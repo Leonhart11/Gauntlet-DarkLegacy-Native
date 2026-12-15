@@ -1,0 +1,54 @@
+# Gauntlet - Dark Legacy (GUNE5D) decompilation
+
+A matching decompilation of the GameCube version of Gauntlet - Dark Legacy (USA, Revision 1), built with
+[decomp.wtf](https://decomp.wtf) on [dtk-template](https://github.com/encounter/dtk-template), the layout
+GameCube and Wii decomps use. Every build rebuilds `main.dol` from C/C++ source and checks it against your
+copy of the game, byte for byte.
+
+## Status
+
+Complete: all 275 units are linked and all 2990 functions match. Code and data are 100% linked, and the
+rebuilt `main.dol` is identical to the original. It is a base for ports and mods.
+
+## Working on it
+
+- [`docs/HANDBOOK.md`](docs/HANDBOOK.md): how to make changes safely, what is left to make the source
+  readable and faithful, and how the game engine works.
+- [`AGENTS.md`](AGENTS.md): the same plan for AI coding agents, as rules, task specifications and commands.
+
+## Building
+
+1. Put your own copy of the game in `orig/GUNE5D/` (never commit it). The build only reads
+   `orig/GUNE5D/sys/main.dol`; extract it from your disc image with `dtk` or Dolphin.
+2. `python configure.py` (downloads the tools it needs), then `ninja`.
+3. The build ends with `build/GUNE5D/main.dol: OK` when the result matches `config/GUNE5D/build.sha1`.
+
+Three assets embedded in `main.dol` (the "static" model, its animation set and the default font) are extracted
+from your copy at build time (`extract:` in `config/GUNE5D/config.yml`) and included by
+`src/game/sys/staticdata.c`; they are not in the repository.
+
+## Compilers
+
+Each library uses the CodeWarrior version its original was built with (`mw_version` per object in
+`configure.py`): the game and the C/C++ runtime use GC/1.2.5, the Dolphin SDK GC/1.2.5n, and MetroTRK GC/1.1p1.
+The linker is GC/1.2.5.
+
+## Layout
+
+- `src/game/`: the game, one file per original translation unit (names from the Xbox build's PDB where known)
+- `src/dolphin/`, `src/MSL/`, `src/Runtime.PPCEABI.H/`, `src/TRK_MINNOW_DOLPHIN/`, `src/zlib/`: SDK and libraries
+- `src/auto/`: two units whose original file names are unknown
+- `include/`: shared headers
+- `config/GUNE5D/`: splits, symbols and build config for `dtk`
+
+## Notes
+
+- A few constructs reproduce the original bytes without being certain recoveries of the original source; they
+  are marked `GUESS` in the source and in the commit messages (`git log --grep=GUESS`).
+- `Runtime.PPCEABI.H/ExceptionPPC.cpp` uses dtk's `extab_padding` option: two bytes of uninitialized compiler
+  padding in its exception table are `01 05` in the retail DOL, and no compiler version emits them on its own.
+- Define `NON_MATCHING` (e.g. add `-DNON_MATCHING` to a port's compiler flags) to fix spots where the original
+  code relies on undefined behaviour, such as an uninitialized variable in `G3DAnalogToStickXY`; the default
+  build leaves them as the original compiled them.
+- `objdiff` scores data below 100% in some units because its labels for compiler-generated objects (strings,
+  pools) differ from the original's; the linked bytes are identical.

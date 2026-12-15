@@ -1,0 +1,60 @@
+# Made by decomp.wtf. See config.example.yml for every option.
+object_base: orig/GUNE5D
+object: sys/main.dol
+hash: 7cba77aa496eb0fc5ffec60efd9680aa9635d679
+symbols: config/GUNE5D/symbols.txt
+splits: config/GUNE5D/splits.txt
+mw_comment_version: 8
+detect_objects: true
+detect_strings: true
+write_asm: true
+block_relocations:
+# data words that fall inside mb_objects.c's object arrays, not pointers
+- source: .data:0x80178470
+- source: .data:0x801B8188
+- source: .data:0x801BB518
+- source: .data:0x801BE8EC
+# bytecode word 0x800098E7 inside data, not a pointer into extabindex
+- source: .data:0x801796CC
+# false pointers to extab 0x80008000 inside image data
+- source: .data:0x80201140
+- source: .data:0x80201144
+- source: .data:0x80202168
+# bytecode word 0x80008C63 inside data, not a pointer into extabindex
+- source: .data:0x80200748
+# pixel word 0x80004100 in image data, not a pointer into the TRK vector table
+- source: .data:0x802050A4
+# pixel words 0x80008421 in image data, not pointers into extab
+- source: .data:0x80200814
+- source: .data:0x80200890
+# sample words 0x80200000 in a dcs.c table, not pointers into the static model
+- source: .data:0x80129598
+- source: .data:0x801295A8
+# false pointers into audio .bss (gFileBuf, dcs.c buffer) inside the static model
+- source: .data:0x801352F8
+- source: .data:0x8015CD40
+- source: .data:0x8016BCC4
+extract:
+- symbol: gStaticModelData
+  binary: assets/static_model.bin
+  header: assets/static_model.inc
+  header_type: raw
+- symbol: gStaticAnimData
+  binary: assets/static_anim.bin
+  header: assets/static_anim.inc
+  header_type: raw
+- symbol: gDefaultFontData
+  binary: assets/default_font.bin
+  header: assets/default_font.inc
+  header_type: raw
+force_active:
+  - pbg_spare0
+  - pbg_spare1
+  - gWinPacketScratch
+  - PlayerMissileDesc
+  - PlayerMissileInfo
+  - DmgTypeDesc
+  - BallistaMissileInfo
+  - BossElecMissileInfo
+  - BossAcidMissileInfo
+  - missile_start_offset

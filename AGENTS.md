@@ -1,0 +1,262 @@
+# AGENTS.md: Gauntlet Dark Legacy (GC, GUNE5D) matching decompilation
+
+Machine-oriented operating manual and task specification. Human-readable version: `docs/HANDBOOK.md`.
+Metrics are baseline values at commit `6784c106d`; recompute with the commands in §7 before relying on them.
+
+## 0. Invariants (never violate)
+
+| ID | Rule |
+|---|---|
+| I1 | After every change, `ninja` output must contain `build/GUNE5D/main.dol: OK`. A change that prints `FAILED` is reverted or reworked before anything else. |
+| I2 | Never commit `orig/`, `build/`, the DOL, ISO or extracted assets. |
+| I3 | No layout changes: struct offsets/sizes, symbol addresses/sizes, section placement stay identical. |
+| I4 | Keep `config/GUNE5D/symbols.txt`, `config/GUNE5D/config.yml` (`force_active`) and source names consistent. |
+| I5 | Mark uncertain reconstructions `GUESS` in a comment; never present a guess as recovered fact. |
+| I6 | `NON_MATCHING` branches may diverge from the original; the default (undefined) branch must match. |
+| I7 | One logical change per commit; commit message states evidence for any name. |
+| I8 | Do not modify or commit `.decomp.wtf.json` (per-machine decomp.wtf setup; ignored by git). |
+| I9 | Prefer an honest `unkXX` over a name without evidence. |
+
+## 1. Environment
+
+| Item | Value |
+|---|---|
+| Configure | `python configure.py` (downloads tools); decomp.wtf setups pass `--dtk --binutils --compilers --objdiff --sjiswrap --wrapper` paths (decomp.wtf keeps them in the local, untracked `.decomp.wtf.json`) |
+| Build + verify | `ninja` → expect `build/GUNE5D/main.dol: OK` |
+| Expected SHA-1 | `7cba77aa496eb0fc5ffec60efd9680aa9635d679` (`config/GUNE5D/build.sha1`) |
+| Required input | `orig/GUNE5D/sys/main.dol` (user's copy) |
+| Per-unit diff | `objdiff` with `objdiff.json`; report `build/GUNE5D/report.json` |
+| One unit's compile command | `ninja -t commands build/GUNE5D/src/<path>.o \| tail -1` |
+| Disassemble | `build/binutils/powerpc-eabi-objdump -d <obj>` |
+| Compilers | game + runtime GC/1.2.5; Dolphin SDK GC/1.2.5n; TRK GC/1.1p1; linker GC/1.2.5 (per-object `mw_version` in `configure.py`) |
+| Warnings | MWCC prints warnings only when it recompiles a file; capture the build output of that file. |
+| Xbox symbols | Not in this repository; expected in a local checkout at `../gauntlet-dark-legacy-decompilation/research/xbox_symbols/`: `functions_by_module.txt` (functions `F`, data `D`, per original .obj), `xbox_structs.tsv` (`S name size header` then `F offset size field`), headers `game.h misc.h audio.h graphics.h ps2.h util.h` |
+| Sibling project | `../gauntlet-dark-legacy-decompilation/`, a separate earlier decompilation, not in this repository (names mostly right; verify) |
+
+## 2. Repository map
+
+| Path | Content |
+|---|---|
+| `src/game/{anim,audio,boss,crt,enemy,g3d,game,mb,movie,pb,ps2,sfx,shop,sound,sys,ui,world}/` | 106 game TUs |
+| `src/dolphin/ src/MSL/ src/Runtime/ src/Runtime.PPCEABI.H/ src/TRK_MINNOW_DOLPHIN/ src/zlib/` | SDK/libs (out of scope for readability tasks) |
+| `src/auto/text_80074598.c`, `src/auto/text_800A1864.c` | units with unknown file names |
+| `include/game/*.h`, `include/game/movie/*.h` | 34 game headers (incomplete) |
+| `config/GUNE5D/symbols.txt` | `name = .section:0xADDR; // type:function|object size:0xN [scope:local] [data:...]` |
+| `config/GUNE5D/splits.txt` | per-TU section ranges |
+| `config/GUNE5D/config.yml` | dtk config, `extract:` assets, `force_active:` symbol list |
+| `configure.py` | object list, per-object `mw_version` and `cflags` |
+
+## 3. Pitfalls (known failure modes)
+
+| ID | Pitfall | Mitigation |
+|---|---|---|
+| P1 | Whole-word rename hits struct fields/params/locals with the same spelling | Inspect `git diff`; revert non-symbol hits |
+| P2 | Renaming a symbol listed in `config.yml` `force_active` drops it at link | Update `force_active` in the same commit |
+| P3 | Field names (`unk_10`) repeat across structs | Rename per declaration; fix uses from compiler errors; never sed file-wide |
+| P4 | `extern` with wrong/unknown array size changes small-data (r13/r2) addressing | Copy exact type and size from the definition |
+| P5 | Missing/different prototype changes float argument promotion and call codegen | Build after each header inclusion; resolve per call site |
+| P6 | Adding/removing `const`/`volatile` changes codegen | Use casts at use sites when only a warning is the goal |
+| P7 | Making an inline body visible in a header can inline where the original did not | No new `inline` bodies in headers |
+| P8 | Two TUs with same static name | `scope:local` in `symbols.txt` |
+| P9 | MWCC .bss order depends on definition/first-use order; .sdata vs .sbss on initialiser | Do not move or reorder global definitions |
+| P10 | C/C++ mix | Headers used from `.cpp` need `extern "C"` guards; C++ symbols are mangled in `symbols.txt` |
+| P11 | decomp.wtf stores per-function source in its DB | Direct file edits make it stale; resync/reimport before using decomp.wtf on those functions |
+| P12 | Removing an unreferenced static helper can drop its string literals from .rodata | Keep helpers marked `GUESS` in `ml_error.c` etc. |
+
+## 4. Work items
+
+Status field: all `open` at baseline. Each item: Goal / Scope / Procedure / Done when / Verify.
+
+### R. Readability
+
+#### R1 Declarations in .c files → module headers
+- Baseline: 4987 `extern` lines + 2980 file-scope prototypes in `src/game`; 551 of 1929 extern-declared names declared in >1 file; 88/106 game TUs lack a header. Top: `world/camera.c` 1082, `world/items.c` 536, `game/player.c` 471, `game/gamemain.c` 280, `sfx/sfx.c` 258.
+- Implemented by task H (§5).
+
+#### R2 View structs
+- Baseline: 176 struct types named `*View*`; 411 address-suffixed identifiers (excl. `lbl_`/`fn_`) in game code.
+- Procedure per view: identify real type (same base pointer source, offsets match real struct fields) → replace type, map fields → build. If hash fails, revert to view, rename `<RealType>View_<Purpose>`, add comment `/* view of <RealType>; real type changes codegen: <reason> */`.
+- Done when: no address-suffixed type names; every remaining view has the comment.
+
+#### R3 Address-named inline helpers
+- Baseline: 243 `fn_XXXXXXXX_*` names; top `player.c` 58, `sfx.c` 54, `memcard.c` 27, `items.c` 21.
+- Procedure: name by behaviour; prefer Xbox function with identical body (Xbox `functions_by_module.txt`, same module). Renames only.
+- Done when: `grep -rhoE '\bfn_[0-9A-F]{8}\w*' src/game | sort -u` is empty.
+
+#### R4 Raw offset access
+- Baseline: 151 derefs of form `*(T *)((u8 *)p + N)`; 147 `M2C_*` macro uses. Top: `camera.c` 44.
+- Procedure: type the base pointer; use field; build.
+- Done when: both counts 0 or each remaining has a comment explaining the codegen reason.
+
+#### R5 Unknown names
+- Baseline: 210 unknown field uses (`pb_objregs.cpp` 71, `mb_blit.c` 40, `gpads.c` 28, `buffile.c` 16, `movieplayer.cpp` 13); 66 `lbl_` referenced in code; 3206 `lbl_` objects in `symbols.txt` (mostly compiler literals; out of scope).
+- Procedure: evidence-only naming (I9).
+
+#### R6 History comments and banners
+- Baseline: 976 banners `/* ===== auto/text_XXXXXXXX.c ===== */` or `/* ===== <old file> ===== */`; ~528 process-note hits (regex in §7).
+- Procedure: delete banners; rewrite or delete process notes; KEEP notes that state a matching constraint on the current code.
+- Done when: banner count 0.
+
+#### R7 Alias and dead macros
+- Baseline: 31 `#define A B` name aliases where B is an identifier (top `pmotion.c` 8, `dyngrid.c` 8), excluding legitimate `va_*` built-in maps in `crt/vsprintf.c`; `#define ASM asm` in 14 files with 0 uses.
+- Procedure: substitute alias uses with the target name; delete define. Delete unused `ASM` defines.
+
+#### R8 Padding arrays
+- Baseline: 1119 `pad`-named arrays (structs + locals). Struct pads: name from Xbox struct when available. Locals: task F3.
+
+### H. Module headers (implements R1)
+
+- Target layout: `include/game/<dir>/<tu>.h` for each `src/game/<dir>/<tu>.{c,cpp}`; shared basics in `include/game/types.h`.
+- Existing `include/game/*.h` move into subdirectories; leave a forwarding header at the old path until all includes are updated.
+- Header content: non-static function prototypes (with parameter names), non-static global `extern`s (exact type and size from the definition), interface structs/enums/constants. No statics, no pragmas, no new inline bodies, `extern "C"` guards if any includer is C++.
+- Struct ownership: module that allocates/frees the type, or whose Xbox .obj/header declares it. Known: `Player`→`game/player.h`; `Critter`,`CritterHeader`→`enemy/critter.h`; `Camera`→`world/camera.h`; `Effect`,`EffectHeader`→`sfx/sfx.h`; movie types→`movie/movie.h` (exists); `camera_data`,`bosscam_data`→`world/worlddata.h` (exists).
+- Procedure per module M:
+  1. List exported symbols: non-static definitions in M.
+  2. Find every declaration of them elsewhere: `grep -rnwE '<names>' src/game include | grep -E 'extern|\);'`.
+  3. Write header from definitions; `#include` it in M; build (catches header/definition mismatch).
+  4. For each other TU: delete its copies of M's declarations, add `#include`, build. On hash failure: the TU's copy differed in type/size/prototype → keep a cast at the call site or record `/* original called this as ... */`.
+  5. Commit per module.
+- Order: `ps2/*`, `sys/ml_mem`, `sys/*`, `mb/*`, `pb/*`, `g3d/*`, `anim/*`, `audio/*`, `sound/*`, `world/*`, `enemy/*`, `sfx/*`, `game/*`, `boss/*`, `shop/*`, `movie/*`, `ui/*`, `game/gamemain`.
+- Done when: `grep -rcE '^\s*extern\b' src/game` totals only intra-module/linker-symbol cases each with a comment; every game TU includes its own header; each struct defined once.
+
+### F. Faithfulness
+
+#### F1 Pragmas
+- Baseline (game code): 3829 pragma lines; 2107 `push`/`pop`; 1722 directives: `optimize_for_size` 470 on / 237 reset; `exceptions on` 366; `opt_propagation` 107 off / 90 reset; `scheduling` 110; `opt_lifetimes` 83; `dont_inline` 62; `opt_common_subs` 60; `peephole` 40; `auto_inline` 19; `opt_strength_reduction` 18; `readonly_strings` 15; `cplusplus` 10; `opt_loop_invariants` 8; `inline_depth` 6; `force_active` 4; `optimization_level` 4; `use_lmw_stmw` 3; `pool_data` 2; `always_inline` 1; `defer_codegen` 1. `push` 1057 vs `pop` 1050: 7 unbalanced pushes (find and fix first). Top files: `sound/sounds.c` 316, `game/player.c` 302, `sys/registry.c` 213, `sfx/sfx.c` 211, `world/camera.c` 197, `mb/mb_particle.c` 194, `world/items.c` 162.
+- Pass 1 (mechanical, per file): for each `#pragma push … #pragma pop` block and each standalone pragma, delete → rebuild that unit → keep deletion iff `main.dol: OK`. Order: `exceptions on` in C files first, then settings equal to the file's cflags.
+- Pass 2: if all functions in a file still need the same setting, move it to the object's cflags in `configure.py`; verify.
+- Pass 3: per remaining function-scoped pragma, search for source that matches without it; else keep with comment `/* needs <pragma>: <reason or "no pragma-free source found"> */`.
+- Report: per file, pragma lines before/after.
+
+#### F2 Per-file cflags
+- Baseline: 106 game objects use 23 distinct `cflags=` expressions (6 distinct inline lists, `cflags_demo` ± `-inline noauto`/`-inline auto,deferred`, `cflags_base`, `cflags_enemy`, default).
+- Procedure: compute minimal set cover; for each outlier test the majority flags; record reasons in a comment by the object.
+
+#### F3 Stack-padding locals
+- Baseline: ~304 pad/unused/dummy locals in function bodies (top `critter.c` 41, `enemy.c` 31, `ml_fmath.c` 20, `player.c` 19, `camera.c` 18, `items.c` 15).
+- Procedure: try restoring inlined helpers (Xbox function list of the same module shows candidates); else real temporaries; keep pad only with comment.
+
+#### F4 volatile
+- Baseline: 275 in game code; 76 inside function bodies; 37 `(volatile T *)` casts. Top `camera.c` 41, `soundmgr.c` 21, `mb_blit.c` 18.
+- Keep: hardware registers, IRQ/thread-shared state. Remove/rework: locals and casts used to force loads/stores.
+
+#### F5 Compiler-shaped code
+- Baseline: 28 `(void)expr;` statements, 11 `do { } while (0)` non-macro blocks; others found by reading.
+
+#### F6 GUESS items (17 lines, 13 files)
+`audio/dcs.c:97`, `audio/dcsdrv.c:39,44,48,50`, `audio/soundmgr.c:171`, `boss/bosscam.c:1161`, `game/controls.c:273`, `pb/pb_frame.c:304`, `pb/pb_global.c:36`, `pb/pb_objects.c:181`, `pb/pb_window.c:1026`, `ps2/ml_error.c:275,383`, `sys/memcard.c:197`, `sys/staticdata.c:12`, `world/lights.c:21`.
+- Procedure: check against Xbox module function/data order; resolve or keep.
+
+#### F7 File names
+- `src/auto/text_80074598.c`, `src/auto/text_800A1864.c`; guessed: `sys/staticdata.c`, `movie/codec.cpp`, `mb/mb_stats.c`. Match functions to Xbox `functions_by_module.txt` modules.
+
+#### F8 ExceptionPPC
+- `config.yml` `extab_padding` supplies 2 bytes in `Runtime.PPCEABI.H/ExceptionPPC.cpp`. Low priority.
+
+### D. Documentation
+- D1 Engine architecture: §6 of this file and `docs/HANDBOOK.md` §6. Update when subsystems are clarified.
+- D2 Contributor guide: `docs/HANDBOOK.md` §2.
+
+## 5. Recommended execution order and parallelism
+
+1. R6, R7, F1-pass-1 (mechanical; per-file parallel).
+2. H per module in dependency order (one agent per module; never two agents in one TU).
+3. R2, R4 per module after its H.
+4. F1 passes 2–3, F2–F5 per function.
+5. R3, R5, F6, F7 opportunistically.
+
+Parallel safety: assign disjoint TU sets. Shared headers have a single owner per batch. Merge with
+3-way apply; rebuild and verify after every merge.
+
+## 6. Engine architecture (reference)
+
+Narrative version: `docs/HANDBOOK.md` §6. Line numbers are as of commit `6784c106d`; locate by function name if they drift. `(inferred)` = not directly shown by code.
+
+### 6.1 Prefixes
+`ml*` Midway support lib (mem/file/error/text/timer/math) · `MB*`/`mb_*` model/blit/scene layer · `MBOX_*` model table (`mb_model.c`) · `pb*` render backend (only GX user besides blits/movies/boot) · `sce*` PS2 SDK shims (`ps2/fakelib.c`) · `G3D*` GC helpers (pads, math classes, AX voices) · `dcs*` DCS sound driver (ex-PS2 IOP module `dcs.irx`).
+
+### 6.2 Boot (`sys/main.c` `main` :315)
+`main_init` (:209: `DEMOInit`, spin on `DVDOpen("check.txt")`, 2D GX state, `ARInit/ARQInit/AIInit/AXInit`, `sndVoiceInit`) → `mbInitControlPads`, `padInit` → `game_init_once` (:509: `default_options`, `ResetClock`, `InitMemHandler`, `init_psx2` [IOP stubs + real `dcsInit`], `AdsAllocBuffer`, `pbLoadPalettes`, `InitErrors`, `dbgTextInit`, `MBInit`, `LoadModel("static")`, `FontInitDefault`, `AudioLoadRom`, `InitControls`, `LockModels(0)`) → Sony splash → `game_init_data` (gamemain.c:2002) → `OptionsSetup`, `FontInit` → `ResetModels` (gamemain.c:2042; pdata, player models, weapons, powerups, `LoadWorldData`) → `LockModels(1)` → `init_attract_mode(-1)`.
+
+### 6.3 Frame loop (`main.c` :367–462)
+`pbPulseTime` → `srand` → `ClockOncePerFrame` → `LoadVU1GameLogic` (empty) → `PlayerControls` (→`ReadControls`→`scePadRead` shim; `joyReadPad`→`sysResetService`→`PADRead`) → `CheckFingerLoModes` (empty) → `ScreenSaver` (also pumps `LoadGauntWorldDone(0,0)`) → `DoOptions` → `sndFxQueUpdate`, `AudioSysSync(1)` → [diag: `pbDiagDrawMenu`, `DebugCamUpdate`] / `DoLighting(0)` → `game_main` → camera (`TriggerCamUpdate` | `MBCameraUpdate` | `BossCameraUpdate`/`do_camera` | `UpdateCam`) → `UpdateCompass` → `MBEndFrame` → `serve_io`.
+`MBEndFrame` (`mb/mb_main.c` :282): `DEMOSwapBuffers` (present previous) → busy-wait `sSeconds - LastFrame < 0x22` (34 ms ⇒ ≤ ~29.4 fps) → `pbSetupFrame`, `pbWinSetup`, `MBPsysStartFrame` → `pbResetTextures` → `pbTreeTraverse` (`pb/pb_tree.cpp` :161) → `pbRenderNode` by node type {2 model, 3 alpha marker, 4 clear, 7/8/9 sorted/dist/psys lists, 10 poly, 13 blits, 14 psys, 15 text} → `DEMODoneRender`. `SetMaxFPS` only stores.
+
+### 6.4 Game modes (`include/game/gamemode.h`; `game_main` gamemain.c:1164)
+Attract `0x8000|n`: CREDITS 0, TITLEMOVIE 1, MOVIE 2, INSTRUCT 3, SCREEN2D 4, CONTEST 5, DEMO 6, HSTABLE 7, FLYBY 8, TITLESCREEN 9, VIEWMENU A. Game `0x4000|n`: PLAYER_SELECT B, ROUND_START C, WORLD_SELECT D, GAMEMOVIE E, MAPSCREEN F, PLAY 10, VICTORY 11, SHOP 12, LEVEL_ADVANCE 13, OVER 14, ENDING 15, STATS 16, GWIZ_SPEECH 17.
+Transitions set `gGameMode` in: `new_attract_mode`/`init_attract_mode` (attract.c), `init_player_select` (select.c:1288), `init_shop` (shop.c:1157), `init_gamemovie` (auxscreen.c:655), `init_mapscreen` (auxscreen.c:959; starts next level load), `init_next_level` (gamemain.c:1838 → MG_ROUND_START → MG_PLAY).
+MG_PLAY per frame: `world_update` (gauntworld.c), `do_items` (items.c), `do_enemies`, `enemy_update` (enemy.c), `do_players` (player.c), `ProcessEffects` (sfx.c). Exit routing by `level_exit_code`, boss type, tower rules.
+Worlds (`sWorldDataTypes[14]`, gauntworld.c:147): 1 castle A, 2 mount B, 3 desert C, 4 forest D, 5 temple E, 6 hell F, 7 town G, 8 battle H, 9 ice I, 10 dream J, 11 sky K, 13 tower L (hub), 12 secret S, 0 test T. Wave id = `(world<<8)|level`; tower = 0xD00.
+
+### 6.5 Layers and GX access
+game (`game world enemy boss sfx ui shop sound`) → `mb` (`MBOX_NewObject`, `MBNewBlit`, `MBTreeSet*`, fonts, psys) → `pb` (`pbTreeTraverse`→`pbRenderNode`→`MBSetupObject`→`pbDrawObject` pb_objects.c:122→`pbSetDORegs` pb_objregs.cpp:1038→`sDrawGeom` :695→`pbDrawVerts` :466 `GXBegin(tri strip)`) → Dolphin GX/DEMO.
+Direct GX callers (count): pb_objregs.cpp 58, sys/main.c 51, mb_blit.c 41, pb_texture.c 22, movieplayer.cpp 15, mb_poly.c 4, mb_particle.c 4, mb_main.c 2, moviestream.cpp 1.
+Geometry = PS2 VIF-style packets (tags 0x69/0x6A pos, 0x6D/0x66 uv; inferred VIF UNPACK codes), CPU-lit, immediate-mode strips.
+PS2 shims (`ps2/fakelib.c`): `sceOpen/sceRead` → DVD, single `StreamEntry` slot, 0x4000 window; `sceFileSize/Exists`; `scePadRead` builds DS2 report from G3D pad state; `sceGs*`, SIF, semaphores = stubs. Sound: `sndCmdN` (soundmgr.c) → `dcsHandleRequest` → `dcsMain` (dcsdrv.c:111) → ARAM (`ARQPostRequest`) + AX (`dcsVoiceStartAx` dcs.c:1264).
+Endianness: all data LE; swapped in place by loaders (`SetupModel`, `sSetupWorldHeader`, `SetupAtreeList`, `MBSetupWad`).
+
+### 6.6 Memory (`sys/ml_mem.c`)
+`InitMemHandler` (:358) takes ~all of `DemoHeap`. `AllocMem` = bump from low end, 16-byte rounding, no free. Lock stack 8 slots: `LockMem(n)` / `FreeUnlockedMem(n)`; used slots 0 boot/static, 1 persistent game data, 2 current level; mirrored by `MBOX_LockModels`, `MBLockFonts`, `AtreeListLock`. `AllocHiMem` = top-down temporary, 128-byte aligned, released together by `ResetAllocTot`/file completion; single user (`StartFileRead` fatal if `alloctot != 0`). Pools: atree nodes/anims (`AtreeAlloc` atree.c:1157), `Effects[64]` (sfx.c), 25 `gEnemies`, 21 model slots, ARAM block pool (`audio/mempool.c`, ARAM 0x4000..0x9DC000), pb scratch (`pb_mem.c`). ARAM top 0x310000 = memcard swap.
+
+### 6.7 Loading call chains
+- Path: `get_path` (ml_mem.c): `/gauntlet/<dir>/<name>` + `.ps2` if no extension and not `WAD*`. Sync: `MLMReadFile`, `AllocFile`, `FileSize`, `FileExists`. Async: `StartFileRead` → `serve_io` → `do_threaded_io`, 0x8000 bytes/frame, single `finfo_list[0]`.
+- Level: `LoadWorldData` (all `wdata/*.wad` at boot) · `ResolveWorldData(wave)` (gauntworld.c:1591; chunks WRLD LEVL ENMY CAMS AUDS SNDS MAPS BCAM → `gWorldData`, `gCurLevel`) · `LoadGauntWorldStart` (:629; `levels/level<name>`, `LoadWorldDone` reserves model+`worlds`+`anim`, enemy/critter reservations, `InitItems`, `LockModels(2)`) · `LoadGauntWorldDone` (:480) state machine {0 model BG start, 1 wait, 2 `StartWorldLoad` (worlds), 3/4 anim, 10–14 per enemy type (`GetEnemyDir` → `monsters/...`), 20/21 critters, 100 done}; pumped by map screen, title, screen2d, select, `ScreenSaver`; blocking wrapper `GauntLoadWorld`. Then `InitWorldInfo` (world.c:1433), `CreateWorldNode`/`NewWorldObject`, `GauntWorldInit` (gauntworld.c:1029); `init_next_level` also `AllocMBMem`, `SetupDynGrid`, `CreateDynobjGrid`, `InitCamera`, `load_player`, `BGMusicStart`.
+- Model: `LoadModel(name, &anim, texmods, slot)` (world/glue.c:48) → `MBOX_LoadModelFixed` (mb_model.c:647: alloc from `FileSize(objects.ngc/textures.ngc)`, read, `SetupModel` :499, `pbSetupTexture` pb_texture.c:474) + optional `anim` → `SetupAtreeList`. BG: `MBOX_BGLoadModelStart/Done` (:715) states 0–3, one model at a time. Max 21 models. Instancing: `MBOX_NewObject` → `MBOX_ReallyFindObject` (bsearch OBJDEF names; returns `(model<<16)|obj`; fallback `AAANULLOBJ`) → `MBNewObject` (mb_objects.c:429; `mbnode` 0x80). Unload: `MBOX_ResetUnlockedModels(n)`.
+- Texture: `pbSetupTextures` (pb_texture.c:260): format high nibble palette type (1–2 → 4-bit, 3–4 → 8-bit; palettes 0x20/0x40/0x200/0x400 bytes precede pixels), type 0 → 16-bit; → `GX_TF_C4/C8` + RGB5A3 TLUT, or RGB5A3. TLUT regions per draw in `pbLoadTex` (LRU). Lightmaps `pbLoadLightMaps`. Name lookup `MBOX_FindTexture` (TEXDEF bsearch).
+- Sound: `AudioLoadRom` (sndfx.c:1049) · `AudioLoadPart` (:918) → `sndCmd4` → `dcsBankLoad` (dcs.c:605) → `BankReadHeader` (:1391), `dcsReadCalls`, `dcsReadVags` (:696; stage in `AllocHiMem`, upload to ARAM). Limits 16 banks, 2048 samples, 12 channels. Play: `sndFxPlay3D/PlayEx/...` (sndfx.c:1514) → AX. Streams: `AudioBuildStreamName`→`AudioStreamPlay` (sndfx.c:869) → `AdsNew/AdsOpen` (dcsdrv.c:376) → `adsMoveFileToRaw/RawToCooked/CookedToSpu` (adstream.c:187–412), buffer 0x40000.
+- Movie: `PlayVQMovie(name)` (movieplayer.cpp:1624, blocking) → `MoviePlayer::Open` (:1429; `Gauntlet/VQMovies/<name>.avi`, fallback `KnotVQ.avi`, width must be 512) → `VQCodec` → RGB565 texture → full-screen quad.
+- Save: `sys/memcard.c` + `sys/cardutil.c` (worker thread). Pages 0x310000 bytes of high memory to ARAM top during card access.
+
+### 6.8 File formats (all LE; offsets relocated on load)
+| File | Layout | Code |
+|---|---|---|
+| WAD / text ROM | +0 u32 TOC offset, +4 u32 count; entry 0x10 `{u32 tag(4CC), u32 off, u32 size, u32 pad}` | ml_mem.c:145–217 |
+| `wdata/*.wad` | WRLD, LEVL (`level_data` 0x10C, leveldata.h), ENMY, CAMS (`camera_data` 0x6C), AUDS, SNDS, MAPS, BCAM (`bosscam_data` 0x54) | gauntworld.c:1607 |
+| `pdata/*.wad` | PDAT, SFXX, DAMG | psfx.c:1150 |
+| `critter/*.wad` | SFXX DAMG MOVE PTRN NODE DESC TYPE ADDA | critter.c (`CritterInitHeader`) |
+| `shpdata/shop.wad` | ITEM | shop.c:1923 |
+| `text/*.rom` | FONT TEXT TOFF STRS LOFF LIST DEFS SDEF LDEF | btext.c:925 |
+| `objects.ngc` | header 0xA0: DirName[32] 0x00, ModelName[32] 0x20, Version 0x40 (=0xF00B000D), romobj_cnt 0x44, romtex_cnt 0x48, objdef_cnt 0x4C, texdef_cnt 0x50, romobjs 0x54, romtexs 0x58, objdefs 0x5C, texdefs 0x60, subobjs 0x64, geom 0x68, obj_end 0x6C, tex_start 0x70, tex_end 0x74, texbits 0x78, lmtex_first u16 0x7C, lmtex_num u16 0x7E, texinfo 0x80. ROMOBJECT 0x40 (InvRad, BndRad, Flags, SubObjCnt, SubObj0{QWC,TexIdx,LMIdx,LodK}, SubObjPtr, DataPtr, VertCount, TriCount, IDnum, ObjDef). SUBOBJECT 8. ROMTEX 0x40 (PS2 GS layout; GC reads Format, Flags, TexBase, TexShiftIdx, Width 0x16, Height 0x18). OBJDEF 0x18 `{name[16], bndrad, s16 index, u16 nframes}`. TEXDEF 0x24 `{Name[30], s16 Index, u16 Width, u16 Height}` | mb_model.c:51–136, :499 |
+| `textures.ngc` | pixels at `TexBase` from `tex_start`; palettes precede pixels | pb_texture.c |
+| `anim.ps2` | `atreelist` 0x18 `{s16 natrees, s16 version, atreeinfo, s32 ntexmods, texmods, s32 npsys, psys}` (psys if version ≥ 8); atreeinfo 0x24; atreeheader 0x38; sequence 0x30; node def 0x3C; animheader 0x1C (compressed PYR/XYZ/scale keys); TexMod 0x58; WORLDPSYS 0x138 | atree.c, anim.c, anim_play.c |
+| `worlds.ps2` | header 0x78 (30 words: nwobjs, wobjoffset, nctris, ctrioffset, ngridentries, gridentryoffset, ngridlistvals, gridlistoffset, gridrowoffset, worldmin[3], worldmax[3], gridsize, gridnumx, gridnumz, niteminfos, iteminfooffset, niteminsts, iteminstoffset, nlocators, locatoroffset, worldformat, animheaderoffset, nworldanims, worldanimoffset, nworldpsys, worldpsysoffset); worldobj 0x3C; coltri 0x28; GRIDROW 8; iteminfo 0x50; iteminst 0x3C; locator 0x1C; worldanim 0x10; animdata 0xA0 | world.c:1340, :1433 |
+| `audio/audatps2.rom` | `SndHeader` 0x18 {numModes, numEntries, numSounds, modes, entries, sounds}; SndMode {name[16], count, SndPart[32]}; SndPart 0x124; SndBank 0x2C; SndSound 0x1C | sndfx.c:10–46 |
+| `audio/*.vbk` | header 0x10 `{'VBNK'|'KNBV', size, type, count}` (+u32 sample count if type 0x106); call list (≤0x4FF); samples: 0x30 `VAGp` header (+0x60 DSP-ADPCM coef block for type 0x28/0x29) (inferred DSP-ADPCM) | dcs.c:1391–1535 |
+| `streams/*.ads` | `SShd {id, size, format, rate, channels, sizeBlock, loopStart, loopEnd}` + `SSbd {id, size}` (swapped `dhSS/dbSS` accepted); format 0x20 → per-channel 0x60 `NGCADPCMHeader` | adstream.c:1007–1050 |
+| `vqmovies/*.avi` | RIFF AVI, `vids` strh/strf (BMP-style), optional `auds`; 512 px wide; VQ codec | movieplayer.cpp:1390 |
+| `fonts/*.fnt` | `FontInfo` 0xC {Name, Height, Letters}; `FontLetter` 0x10 {Letter, Width, X, Y} until Letter 0; ≤0x80 (0x100 kanji) | btext.c:1295 |
+| memcard file | `SaveRecord` {checksum, okay='OKAY' 0x4F4B4159, GameOpts[8 words], SaveFileBlock files[8] (5172 B each), dir[128]}; file size 0xFA88 | memcard.c:127, :790 |
+
+Embedded in DOL (`config.yml` `extract:` → `assets/*.inc` → `sys/staticdata.c`): `gStaticModelData` 0x10E460 (static model objects.ngc+textures.ngc), `gStaticAnimData` 0xC0 (static anim.ps2: 2 TexMods GREENCIRCTRANS), `gDefaultFontData` 0x630 (font8x8.fnt).
+Disc: root `Gauntlet/` dirs WEAPONS WDATA TITLE TEXT STATIC SONY SHPDATA SELECT POWERUPS PLAYERS PDATA MONSTERS MAPS LEVELS ITEMS GROUP1 FONTS CRITTER CREDITS AUDIO INVENTORY STREAMS VQMOVIES; plus `check.txt`, `opening.bnr`, `carddemo/`. Unreferenced on disc: `SHPDATA/ERRORS.ERR`, `BAKENGLISH.ROM`, `PS2ENGLISH.ROM`, AUDIO tool leftovers, `MONSTERS/PBOSS/*.new`.
+
+## 7. Measurement commands
+
+Run from repo root. Python snippets assume `G` = game TUs:
+
+```sh
+# game TUs
+git ls-files 'src/game/*.c' 'src/game/*.cpp'
+# R1 extern lines
+grep -rhcE '^\s*extern\b' src/game | paste -sd+ | bc
+# R3 fn_ helpers
+grep -rhoE '\bfn_[0-9A-F]{8}\w*' src/game | sort -u | wc -l
+# R4 raw offsets
+grep -rhoE '\*\s*\(\s*\w+\s*\*+\s*\)\s*\(\s*\(\s*(u8|char|s8)\s*\*\s*\)' src/game | wc -l
+grep -rhoE 'M2C_(FIELD|ERROR|UNK)' src/game | wc -l
+# R5 unknown fields / labels
+grep -rhoE '(->|\.)\s*(unk_?[0-9A-Fa-fx_]+|f[0-9a-fA-F]{1,3}|field_?(0x)?[0-9A-Fa-f]+)\b' src/game | wc -l
+grep -rhoE '\blbl_[0-9A-F]{8}\b' src include | sort -u | wc -l
+# R6 banners
+grep -rhcE '/\* ===== .* ===== \*/' src/game | paste -sd+ | bc
+# R7 alias defines (identifier values, excluding ASM and va_*)
+grep -rhE '^#define\s+\w+\s+[A-Za-z_]\w*\s*$' src/game | grep -vE 'define ASM asm|define va_' | wc -l
+# F1 pragma directives by kind
+grep -rhoE '#pragma\s+\w+(\s+\w+)?' src/game | sort | uniq -c | sort -rn
+# F4 volatile
+grep -rhow volatile src/game | wc -l
+# F6 GUESS
+grep -rn GUESS src
+```
+
+Counts in §4 used comment-stripped source; grep counts include comments and will be slightly higher.

@@ -1,0 +1,1656 @@
+Sections:
+	.init       type:code align:4
+	extab       type:rodata align:8
+	extabindex  type:rodata align:32
+	.text       type:code align:32
+	.ctors      type:rodata align:32
+	.dtors      type:rodata align:32
+	.rodata     type:rodata align:32
+	.data       type:data align:4
+	.bss        type:bss align:32
+	.sdata      type:data align:32
+	.sbss       type:bss align:8
+	.sdata2     type:rodata align:16
+
+game/world/worldcol.c:
+	extab       start:0x800054E0 end:0x80005548
+	extabindex  start:0x800087A0 end:0x8000883C
+	.text       start:0x8000CF40 end:0x8000E8E8
+	.rodata     start:0x80110720 end:0x80110730
+	.bss        start:0x8023CA40 end:0x8023CBA0
+	.sbss       start:0x80344160 end:0x803441A8
+	.sdata2     start:0x80345720 end:0x803457B0
+
+game/anim/anim.c:
+	extab       start:0x80005548 end:0x80005580
+	extabindex  start:0x8000883C end:0x80008890
+	.text       start:0x8000E8E8 end:0x8000F628
+	.rodata     start:0x80110730 end:0x80110780
+	.sbss       start:0x803441A8 end:0x803441B0
+	.sdata2     start:0x803457B0 end:0x803457F0
+
+game/anim/anim_play.c:
+	extab       start:0x80005580 end:0x80005590
+	extabindex  start:0x80008890 end:0x800088A8
+	.text       start:0x8000F628 end:0x80010A4C
+	.data       start:0x80118100 end:0x80118128
+	.bss        start:0x8023CBA0 end:0x8023CFA0
+	.sbss       start:0x803441B0 end:0x803441C0
+	.sdata2     start:0x803457F0 end:0x80345848
+
+game/anim/atree.c:
+	extab       start:0x80005590 end:0x80005678
+	extabindex  start:0x800088A8 end:0x80008A04
+	.text       start:0x80010A4C end:0x800137BC
+	.rodata     start:0x80110780 end:0x80110900
+	.data       start:0x80118128 end:0x80118188
+	.bss        start:0x8023CFA0 end:0x8023D1E0
+	.sbss       start:0x803441C0 end:0x803441EC
+	.sdata2     start:0x80345848 end:0x80345860
+
+game/ui/attract.c:
+	extab       start:0x80005678 end:0x800056F0
+	extabindex  start:0x80008A04 end:0x80008AB8
+	.text       start:0x800137BC end:0x8001516C
+	.rodata     start:0x80110900 end:0x801112C8
+	.data       start:0x80118188 end:0x8011897C
+	.bss        start:0x8023D1E0 end:0x8023D200
+	.sdata      start:0x80343B00 end:0x80343B48
+	.sbss       start:0x803441F0 end:0x803442A0
+	.sdata2     start:0x80345860 end:0x80345930
+
+game/audio/sndfx.c:
+	extab       start:0x800056F0 end:0x80005838
+	extabindex  start:0x80008AB8 end:0x80008CA4
+	.text       start:0x8001516C end:0x800183FC
+	.rodata     start:0x801112C8 end:0x80111640
+	.bss        start:0x8023D200 end:0x8023DE18
+	.sdata      start:0x80343B48 end:0x80343B50
+	.sbss       start:0x803442A0 end:0x80344310
+	.sdata2     start:0x80345930 end:0x803459B8
+
+game/g3d/auxanim.c:
+	extab       start:0x80005838 end:0x80005878
+	extabindex  start:0x80008CA4 end:0x80008D04
+	.text       start:0x800183FC end:0x80019090
+	.rodata     start:0x80111640 end:0x801116F0
+	.bss        start:0x8023DE18 end:0x8023DFD0
+	.sbss       start:0x80344310 end:0x80344318
+	.sdata2     start:0x803459B8 end:0x803459F0
+
+game/ui/auxscreen.c:
+	extab       start:0x80005878 end:0x800058C0
+	extabindex  start:0x80008D04 end:0x80008D70
+	.text       start:0x80019090 end:0x8001A960
+	.rodata     start:0x801116F0 end:0x80111748
+	.data       start:0x80118980 end:0x801189DC
+	.bss        start:0x8023DFD0 end:0x8023E608
+	.sdata      start:0x80343B50 end:0x80343B70
+	.sbss       start:0x80344318 end:0x80344378
+	.sdata2     start:0x803459F0 end:0x80345AB8
+
+game/boss/boss.c:
+	extab       start:0x800058C0 end:0x80005908
+	extabindex  start:0x80008D70 end:0x80008DDC
+	.text       start:0x8001A960 end:0x8001BC88
+	.rodata     start:0x80111748 end:0x801117B8
+	.data       start:0x801189E0 end:0x80118AF8
+	.bss        start:0x8023E608 end:0x8023E880
+	.sdata      start:0x80343B70 end:0x80343B80
+	.sbss       start:0x80344378 end:0x803443A8
+	.sdata2     start:0x80345AB8 end:0x80345B80
+
+game/boss/bosscam.c:
+	extab       start:0x80005908 end:0x80005970
+	extabindex  start:0x80008DDC end:0x80008E78
+	.text       start:0x8001BC88 end:0x8001EAE0
+	.rodata     start:0x801117B8 end:0x801118D0
+	.bss        start:0x8023E880 end:0x8023EAE0
+	.sdata      start:0x80343B80 end:0x80343BB0
+	.sbss       start:0x803443A8 end:0x803443D8
+	.sdata2     start:0x80345B80 end:0x80345C70
+
+game/ui/btext.c:
+	extab       start:0x80005970 end:0x80005A68
+	extabindex  start:0x80008E78 end:0x80008FEC
+	.text       start:0x8001EAE0 end:0x8002109C
+	.rodata     start:0x801118D0 end:0x80111A08
+	.data       start:0x80118AF8 end:0x80118B60
+	.bss        start:0x8023EAE0 end:0x8023F7E8
+	.sdata      start:0x80343BB0 end:0x80343BD8
+	.sbss       start:0x803443D8 end:0x803443F0
+	.sdata2     start:0x80345C70 end:0x80345D40
+
+game/world/btricol.c:
+	extab       start:0x80005A68 end:0x80005A80
+	extabindex  start:0x80008FEC end:0x80009010
+	.text       start:0x8002109C end:0x80022734
+	.bss        start:0x8023F7E8 end:0x8023F808
+	.sdata2     start:0x80345D40 end:0x80345DB8
+
+game/world/camera.c:
+	extab       start:0x80005A80 end:0x80005BB0
+	extabindex  start:0x80009010 end:0x800091D8
+	.text       start:0x80022734 end:0x8002EFE8
+	.rodata     start:0x80111A08 end:0x80111DE0
+	.data       start:0x80118B60 end:0x80118DF8
+	.bss        start:0x8023F808 end:0x80240560
+	.sdata      start:0x80343BD8 end:0x80343BE0
+	.sbss       start:0x803443F0 end:0x80344558
+	.sdata2     start:0x80345DB8 end:0x803462E8
+
+game/game/clock.c:
+	extab       start:0x80005BB0 end:0x80005BB8
+	extabindex  start:0x800091D8 end:0x800091E4
+	.text       start:0x8002EFE8 end:0x8002F2D4
+	.sbss       start:0x80344558 end:0x80344598
+	.sdata2     start:0x803462E8 end:0x80346310
+
+game/game/combat.c:
+	extab       start:0x80005BB8 end:0x80005C18
+	extabindex  start:0x800091E4 end:0x80009274
+	.text       start:0x8002F2D4 end:0x8003104C
+	.rodata     start:0x80111DE0 end:0x80111F70
+	.data       start:0x80118DF8 end:0x8011A220
+	.bss        start:0x80240560 end:0x802407B8
+	.sbss       start:0x80344598 end:0x803445C4
+	.sdata2     start:0x80346310 end:0x803463F8
+
+game/game/controls.c:
+	extab       start:0x80005C18 end:0x80005CE0
+	extabindex  start:0x80009274 end:0x800093A0
+	.text       start:0x8003104C end:0x80034CFC
+	.rodata     start:0x80111F70 end:0x801120E0
+	.data       start:0x8011A220 end:0x8011AEA0
+	.bss        start:0x802407B8 end:0x80240FD0
+	.sdata      start:0x80343BE0 end:0x80343BE8
+	.sbss       start:0x803445C8 end:0x80344628
+	.sdata2     start:0x803463F8 end:0x80346470
+
+game/enemy/critter.c:
+	extab       start:0x80005CE0 end:0x80005F30
+	extabindex  start:0x800093A0 end:0x80009718
+	.text       start:0x80034CFC end:0x80042394
+	.rodata     start:0x801120E0 end:0x80112360
+	.data       start:0x8011AEA0 end:0x8011AF44
+	.bss        start:0x80240FD0 end:0x8024C0DC
+	.sdata      start:0x80343BE8 end:0x80343BF0
+	.sbss       start:0x80344628 end:0x80344670
+	.sdata2     start:0x80346470 end:0x803466A0
+
+game/sys/dbmodes.c:
+	.text       start:0x80042394 end:0x8004239C
+
+game/audio/soundmgr.c:
+	extab       start:0x80005F30 end:0x80005FF8
+	extabindex  start:0x80009718 end:0x80009844
+	.text       start:0x8004239C end:0x800433EC
+	.bss        start:0x8024C0E0 end:0x8024CE00
+	.sbss       start:0x80344670 end:0x803446A0
+
+game/world/dyngrid.c:
+	.text       start:0x800433EC end:0x80043A78
+	.bss        start:0x8024CE00 end:0x80250E00
+	.sbss       start:0x803446A0 end:0x803446F0
+	.sdata2     start:0x803466A0 end:0x803466B0
+
+game/world/dynobjgrid.c:
+	extab       start:0x80005FF8 end:0x80006018
+	extabindex  start:0x80009844 end:0x80009874
+	.text       start:0x80043A78 end:0x800444C0
+	.rodata     start:0x80112360 end:0x80112370
+	.sdata      start:0x80343BF0 end:0x80343BF8
+	.sbss       start:0x803446F0 end:0x80344718
+	.sdata2     start:0x803466B0 end:0x803466D0
+
+game/enemy/enemy.c:
+	extab       start:0x80006018 end:0x80006258
+	extabindex  start:0x80009874 end:0x80009BD4
+	.text       start:0x800444C0 end:0x8005207C
+	.rodata     start:0x80112370 end:0x80112538
+	.data       start:0x8011AF48 end:0x8011C2FC
+	.bss        start:0x80250E00 end:0x80257590
+	.sdata      start:0x80343BF8 end:0x80343C00
+	.sbss       start:0x80344718 end:0x80344758
+	.sdata2     start:0x803466D0 end:0x80346AAC
+
+game/game/gamedefs.c:
+	extab       start:0x80006258 end:0x80006260
+	extabindex  start:0x80009BD4 end:0x80009BE0
+	.text       start:0x8005207C end:0x80052134
+	.bss        start:0x80257590 end:0x802575C0
+	.sbss       start:0x80344758 end:0x80344760
+
+game/game/gamemain.c:
+	extab       start:0x80006260 end:0x80006320
+	extabindex  start:0x80009BE0 end:0x80009D00
+	.text       start:0x80052134 end:0x80055CB8
+	.rodata     start:0x80112538 end:0x80112788
+	.data       start:0x8011C300 end:0x8011C3C0
+	.bss        start:0x802575C0 end:0x80257680
+	.sdata      start:0x80343C00 end:0x80343C28
+	.sbss       start:0x80344760 end:0x80344838
+	.sdata2     start:0x80346AB0 end:0x80346BE0
+
+game/world/gauntworld.c:
+	extab       start:0x80006320 end:0x800063A0
+	extabindex  start:0x80009D00 end:0x80009DC0
+	.text       start:0x80055CB8 end:0x8005A1EC
+	.rodata     start:0x80112788 end:0x80112AB8
+	.data       start:0x8011C3C0 end:0x8011C848
+	.bss        start:0x80257680 end:0x802577F0
+	.sdata      start:0x80343C28 end:0x80343C38
+	.sbss       start:0x80344838 end:0x803448E0
+	.sdata2     start:0x80346BE0 end:0x80346D08
+
+game/world/glue.c:
+	extab       start:0x800063A0 end:0x800063D8
+	extabindex  start:0x80009DC0 end:0x80009E14
+	.text       start:0x8005A1EC end:0x8005A738
+	.sdata2     start:0x80346D08 end:0x80346D18
+
+game/world/hiscore.c:
+	extab       start:0x800063D8 end:0x800063E8
+	extabindex  start:0x80009E14 end:0x80009E2C
+	.text       start:0x8005A738 end:0x8005ACE0
+	.data       start:0x8011C848 end:0x8011C8A8
+	.sdata      start:0x80343C38 end:0x80343C48
+	.sdata2     start:0x80346D18 end:0x80346DC0
+
+game/world/items.c:
+	extab       start:0x800063E8 end:0x80006608
+	extabindex  start:0x80009E2C end:0x8000A15C
+	.text       start:0x8005ACE0 end:0x80067904
+	.rodata     start:0x80112AB8 end:0x80113028
+	.data       start:0x8011C8A8 end:0x8011CD58
+	.bss        start:0x802577F0 end:0x8025EDE8
+	.sdata      start:0x80343C48 end:0x80343C58
+	.sbss       start:0x803448E0 end:0x80344980
+	.sdata2     start:0x80346DC0 end:0x80347180
+
+game/world/lights.c:
+	extab       start:0x80006608 end:0x80006618
+	extabindex  start:0x8000A15C end:0x8000A174
+	.text       start:0x80067904 end:0x80067AE0
+	.sbss       start:0x80344980 end:0x803449A0
+	.sdata2     start:0x80347180 end:0x803471B8
+
+game/sys/main.c:
+	extab       start:0x80006618 end:0x80006650
+	extabindex  start:0x8000A174 end:0x8000A1C8
+	.text       start:0x80067AE0 end:0x800685EC
+	.rodata     start:0x80113028 end:0x801131C0
+	.data       start:0x8011CD58 end:0x8011CDE0
+	.bss        start:0x8025EDE8 end:0x8025EE80
+	.sdata      start:0x80343C58 end:0x80343C68
+	.sbss       start:0x803449A0 end:0x803449D0
+	.sdata2     start:0x803471B8 end:0x803472D8
+
+game/sys/memcard.c:
+	extab       start:0x80006650 end:0x80006718
+	extabindex  start:0x8000A1C8 end:0x8000A2F4
+	.text       start:0x800685EC end:0x8006B210
+	.rodata     start:0x801131C0 end:0x801135A0
+	.data       start:0x8011CDE0 end:0x8011D568
+	.bss        start:0x8025EE80 end:0x80274600
+	.sdata      start:0x80343C68 end:0x80343C80
+	.sbss       start:0x803449D0 end:0x80344A28
+	.sdata2     start:0x803472D8 end:0x80347300
+
+game/ui/screensaver.c:
+	extab       start:0x80006718 end:0x800067A8
+	extabindex  start:0x8000A2F4 end:0x8000A3CC
+	.text       start:0x8006B210 end:0x8006DC2C
+	.rodata     start:0x801135A0 end:0x801137C0
+	.data       start:0x8011D568 end:0x8011DD1C
+	.bss        start:0x80274600 end:0x80274AA0
+	.sdata      start:0x80343C80 end:0x80343CD0
+	.sbss       start:0x80344A28 end:0x80344A68
+	.sdata2     start:0x80347300 end:0x80347448
+
+game/world/newcam.c:
+	extab       start:0x800067A8 end:0x80006840
+	extabindex  start:0x8000A3CC end:0x8000A4B0
+	.text       start:0x8006DC2C end:0x80070A60
+	.rodata     start:0x801137C0 end:0x80113830
+	.bss        start:0x80274AA0 end:0x80274E00
+	.sdata      start:0x80343CD0 end:0x80343D00
+	.sbss       start:0x80344A68 end:0x80344A98
+	.sdata2     start:0x80347448 end:0x80347510
+
+game/ui/options.c:
+	extab       start:0x80006840 end:0x80006900
+	extabindex  start:0x8000A4B0 end:0x8000A5D0
+	.text       start:0x80070A60 end:0x80074598
+	.rodata     start:0x80113830 end:0x80113AE0
+	.data       start:0x8011DD20 end:0x8011FC44
+	.bss        start:0x80274E00 end:0x80274EA0
+	.sdata      start:0x80343D00 end:0x80343D68
+	.sbss       start:0x80344A98 end:0x80344AF8
+	.sdata2     start:0x80347510 end:0x80347608
+
+auto/text_80074598.c:
+	.text       start:0x80074598 end:0x80074640
+
+game/game/player.c:
+	extab       start:0x80006900 end:0x80006B30
+	extabindex  start:0x8000A5D0 end:0x8000A918
+	.text       start:0x80074640 end:0x8008091C
+	.rodata     start:0x80113AE0 end:0x80114220
+	.data       start:0x8011FC48 end:0x80120BEC
+	.bss        start:0x80274EA0 end:0x80282850
+	.sdata      start:0x80343D68 end:0x80343DB0
+	.sbss       start:0x80344AF8 end:0x80344B30
+	.sdata2     start:0x80347608 end:0x80347B00
+
+game/game/pmotion.c:
+	extab       start:0x80006B30 end:0x80006BE8
+	extabindex  start:0x8000A918 end:0x8000AA2C
+	.text       start:0x8008091C end:0x80089120
+	.rodata     start:0x80114220 end:0x80114288
+	.data       start:0x80120BF0 end:0x80120DA0
+	.bss        start:0x80282850 end:0x802828B0
+	.sbss       start:0x80344B30 end:0x80344B40
+	.sdata2     start:0x80347B00 end:0x80347D98
+
+game/sfx/psfx.c:
+	extab       start:0x80006BE8 end:0x80006C50
+	extabindex  start:0x8000AA2C end:0x8000AAC8
+	.text       start:0x80089120 end:0x8008BC50
+	.rodata     start:0x80114288 end:0x801142F0
+	.data       start:0x80120DA0 end:0x80120E94
+	.bss        start:0x802828B0 end:0x80282940
+	.sdata      start:0x80343DB0 end:0x80343DB8
+	.sbss       start:0x80344B40 end:0x80344B48
+	.sdata2     start:0x80347D98 end:0x80347E70
+
+game/sys/rfont.c:
+	.data       start:0x80120E98 end:0x80121688
+
+game/sys/psx2.c:
+	extab       start:0x80006C50 end:0x80006C60
+	extabindex  start:0x8000AAC8 end:0x8000AAE0
+	.text       start:0x8008BC50 end:0x8008BF88
+	.rodata     start:0x801142F0 end:0x801143F8
+	.sbss       start:0x80344B48 end:0x80344B50
+	.sdata2     start:0x80347E70 end:0x80347E90
+
+game/sys/recorder.c:
+	extab       start:0x80006C60 end:0x80006C80
+	extabindex  start:0x8000AAE0 end:0x8000AB10
+	.text       start:0x8008BF88 end:0x8008C52C
+	.bss        start:0x80282940 end:0x80284878
+	.sbss       start:0x80344B50 end:0x80344B90
+
+game/ui/select.c:
+	extab       start:0x80006C80 end:0x80006D00
+	extabindex  start:0x8000AB10 end:0x8000ABD0
+	.text       start:0x8008C52C end:0x800911C8
+	.rodata     start:0x801143F8 end:0x80114790
+	.data       start:0x80121688 end:0x80122088
+	.bss        start:0x80284878 end:0x80285018
+	.sdata      start:0x80343DB8 end:0x80343DF0
+	.sbss       start:0x80344B90 end:0x80344BD0
+	.sdata2     start:0x80347E90 end:0x80348058
+
+game/sfx/sfx.c:
+	extab       start:0x80006D00 end:0x80006EB0
+	extabindex  start:0x8000ABD0 end:0x8000AE58
+	.text       start:0x800911C8 end:0x800988A4
+	.rodata     start:0x80114790 end:0x80114918
+	.data       start:0x80122088 end:0x80122ED0
+	.bss        start:0x80285018 end:0x802897D0
+	.sdata      start:0x80343DF0 end:0x80343E00
+	.sbss       start:0x80344BD0 end:0x80344C00
+	.sdata2     start:0x80348058 end:0x803482F8
+
+game/shop/shop.c:
+	extab       start:0x80006EB0 end:0x80006F18
+	extabindex  start:0x8000AE58 end:0x8000AEF4
+	.text       start:0x800988A4 end:0x8009C32C
+	.rodata     start:0x80114918 end:0x80114A48
+	.data       start:0x80122ED0 end:0x801232C8
+	.bss        start:0x802897D0 end:0x8028B5D0
+	.sdata      start:0x80343E00 end:0x80343E18
+	.sbss       start:0x80344C00 end:0x80344C20
+	.sdata2     start:0x803482F8 end:0x80348450
+
+game/sound/sounds.c:
+	extab       start:0x80006F18 end:0x80007398
+	extabindex  start:0x8000AEF4 end:0x8000B5B4
+	.text       start:0x8009C32C end:0x800A1864
+	.rodata     start:0x80114A48 end:0x80114D50
+	.data       start:0x801232C8 end:0x80124454
+	.bss        start:0x8028B5D0 end:0x8028BCB8
+	.sdata      start:0x80343E18 end:0x80343E48
+	.sbss       start:0x80344C20 end:0x80344C40
+	.sdata2     start:0x80348450 end:0x80348588
+
+auto/text_800A1864.c:
+	.text       start:0x800A1864 end:0x800A18AC
+	.bss        start:0x8028BCB8 end:0x8028BCC0
+	.sbss       start:0x80344C40 end:0x80344C48
+
+game/game/timing.c:
+	extab       start:0x80007398 end:0x800073A0
+	extabindex  start:0x8000B5B4 end:0x8000B5C0
+	.text       start:0x800A18AC end:0x800A18E8
+	.data       start:0x80124458 end:0x80124C70
+	.bss        start:0x8028BCC0 end:0x8028C288
+
+game/world/tower.c:
+	extab       start:0x800073A0 end:0x80007410
+	extabindex  start:0x8000B5C0 end:0x8000B668
+	.text       start:0x800A18E8 end:0x800A4870
+	.rodata     start:0x80114D50 end:0x80114E80
+	.data       start:0x80124C70 end:0x80124E58
+	.bss        start:0x8028C288 end:0x8028C378
+	.sdata      start:0x80343E48 end:0x80343E60
+	.sbss       start:0x80344C48 end:0x80344C98
+	.sdata2     start:0x80348588 end:0x80348618
+
+game/ui/message.c:
+	extab       start:0x80007410 end:0x80007430
+	extabindex  start:0x8000B668 end:0x8000B698
+	.text       start:0x800A4870 end:0x800A573C
+	.rodata     start:0x80114E80 end:0x80114E90
+	.data       start:0x80124E58 end:0x80126A98
+	.bss        start:0x8028C378 end:0x8028C388
+	.sbss       start:0x80344C98 end:0x80344CD0
+	.sdata2     start:0x80348618 end:0x80348620
+
+game/sys/version.c:
+	.data       start:0x80126A98 end:0x80126AA0
+
+game/pb/pb_diag.c:
+	extab       start:0x80007430 end:0x80007490
+	extabindex  start:0x8000B698 end:0x8000B728
+	.text       start:0x800A573C end:0x800A87C8
+	.rodata     start:0x80114E90 end:0x801151D8
+	.data       start:0x80126AA0 end:0x80126C30
+	.bss        start:0x8028C388 end:0x8028C9A8
+	.sdata      start:0x80343E60 end:0x80343E78
+	.sbss       start:0x80344CD0 end:0x80344D68
+	.sdata2     start:0x80348620 end:0x80348768
+
+game/world/world.c:
+	extab       start:0x80007490 end:0x80007520
+	extabindex  start:0x8000B728 end:0x8000B800
+	.text       start:0x800A87C8 end:0x800AB8E0
+	.rodata     start:0x801151D8 end:0x801152C0
+	.data       start:0x80126C30 end:0x80126C68
+	.bss        start:0x8028C9A8 end:0x8028CB30
+	.sbss       start:0x80344D68 end:0x80344DB8
+	.sdata2     start:0x80348768 end:0x803487C0
+
+game/anim/action.c:
+	extab       start:0x80007520 end:0x80007538
+	extabindex  start:0x8000B800 end:0x8000B824
+	.text       start:0x800AB8E0 end:0x800ADE30
+	.rodata     start:0x801152C0 end:0x80115860
+	.data       start:0x80126C68 end:0x80127798
+	.sdata2     start:0x803487C0 end:0x80348A40
+
+game/g3d/g3dMath3D.cpp:
+	extab       start:0x80007538 end:0x800075B8
+	extabindex  start:0x8000B824 end:0x8000B8E4
+	.text       start:0x800ADE30 end:0x800AEA54
+	.sdata2     start:0x80348A40 end:0x80348A50
+
+game/ps2/fakelib.c:
+	extab       start:0x800075B8 end:0x80007618
+	extabindex  start:0x8000B8E4 end:0x8000B974
+	.text       start:0x800AEA54 end:0x800AF574
+	.rodata     start:0x80115860 end:0x80115A70
+	.data       start:0x80127798 end:0x80127870
+	.bss        start:0x8028CB30 end:0x802953C0
+	.sdata      start:0x80343E78 end:0x80343EA0
+	.sbss       start:0x80344DB8 end:0x80344DC0
+	.sdata2     start:0x80348A50 end:0x80348A74
+
+zlib/zutil.c:
+	extab       start:0x80007618 end:0x80007620
+	extabindex  start:0x8000B974 end:0x8000B980
+	.text       start:0x800AF574 end:0x800AF59C
+
+zlib/infblock.c:
+	extab       start:0x80007620 end:0x80007640
+	extabindex  start:0x8000B980 end:0x8000B9B0
+	.text       start:0x800AF59C end:0x800B05A4
+	.rodata     start:0x80115A70 end:0x80115AE8
+	.data       start:0x80127870 end:0x801278E8
+
+zlib/infcodes.c:
+	extab       start:0x80007640 end:0x80007658
+	extabindex  start:0x8000B9B0 end:0x8000B9D4
+	.text       start:0x800B05A4 end:0x800B0F70
+	.rodata     start:0x80115AE8 end:0x80115B20
+	.data       start:0x801278E8 end:0x80127910
+
+zlib/inffast.c:
+	.text       start:0x800B0F70 end:0x800B135C
+	.rodata     start:0x80115B20 end:0x80115B58
+
+zlib/inflate.c:
+	extab       start:0x80007658 end:0x80007678
+	extabindex  start:0x8000B9D4 end:0x8000BA04
+	.text       start:0x800B135C end:0x800B1C08
+	.rodata     start:0x80115B58 end:0x80115BC8
+	.data       start:0x80127910 end:0x80127948
+	.sdata2     start:0x80348A78 end:0x80348A80
+
+zlib/inftrees.c:
+	extab       start:0x80007678 end:0x800076A0
+	extabindex  start:0x8000BA04 end:0x8000BA40
+	.text       start:0x800B1C08 end:0x800B263C
+	.rodata     start:0x80115BC8 end:0x80115C58
+	.data       start:0x80127948 end:0x80127B60
+	.bss        start:0x802953C0 end:0x80296450
+	.sbss       start:0x80344DC0 end:0x80344DD8
+
+zlib/infutil.c:
+	extab       start:0x800076A0 end:0x800076A8
+	extabindex  start:0x8000BA40 end:0x8000BA4C
+	.text       start:0x800B263C end:0x800B27C4
+	.data       start:0x80127B60 end:0x80127BA4
+
+game/mb/mb_blit.c:
+	extab       start:0x800076A8 end:0x80007768
+	extabindex  start:0x8000BA4C end:0x8000BB6C
+	.text       start:0x800B27C4 end:0x800B53B4
+	.ctors      start:0x801106E4 end:0x801106E8
+	.rodata     start:0x80115C58 end:0x80115CE8
+	.bss        start:0x80296450 end:0x8029E378
+	.sdata      start:0x80343EA0 end:0x80343EB0
+	.sbss       start:0x80344DD8 end:0x80344E08
+	.sdata2     start:0x80348A80 end:0x80348B28
+
+game/mb/mb_camera.c:
+	extab       start:0x80007768 end:0x80007798
+	extabindex  start:0x8000BB6C end:0x8000BBB4
+	.text       start:0x800B53B4 end:0x800B5AA8
+	.bss        start:0x8029E378 end:0x8029E3C8
+	.sbss       start:0x80344E08 end:0x80344E10
+	.sdata2     start:0x80348B28 end:0x80348B44
+
+game/mb/mb_font.c:
+	extab       start:0x80007798 end:0x800077C8
+	extabindex  start:0x8000BBB4 end:0x8000BBFC
+	.text       start:0x800B5AA8 end:0x800B6CDC
+	.rodata     start:0x80115CE8 end:0x80115D6F
+	.data       start:0x80127BA8 end:0x80127C00
+	.bss        start:0x8029E3C8 end:0x802A4B30
+	.sdata      start:0x80343EB0 end:0x80343EB8
+	.sbss       start:0x80344E10 end:0x80344E68
+	.sdata2     start:0x80348B48 end:0x80348B8C
+
+game/mb/mb_lights.c:
+	extab       start:0x800077C8 end:0x800077D0
+	extabindex  start:0x8000BBFC end:0x8000BC08
+	.text       start:0x800B6CDC end:0x800B6ED8
+	.rodata     start:0x80115D70 end:0x80115D90
+
+game/mb/mb_main.c:
+	extab       start:0x800077D0 end:0x800077E0
+	extabindex  start:0x8000BC08 end:0x8000BC20
+	.text       start:0x800B6ED8 end:0x800B7758
+	.rodata     start:0x80115D90 end:0x80115DA8
+	.bss        start:0x802A4B30 end:0x802A5CF0
+	.sdata      start:0x80343EB8 end:0x80343EC0
+	.sbss       start:0x80344E68 end:0x80344E88
+	.sdata2     start:0x80348B90 end:0x80348C28
+
+game/mb/mb_model.c:
+	extab       start:0x800077E0 end:0x80007880
+	extabindex  start:0x8000BC20 end:0x8000BD10
+	.text       start:0x800B7758 end:0x800B90A4
+	.rodata     start:0x80115DA8 end:0x80116010
+	.bss        start:0x802A5CF0 end:0x802A61B8
+	.sbss       start:0x80344E88 end:0x80344E90
+	.sdata2     start:0x80348C28 end:0x80348C38
+
+game/mb/mb_objects.c:
+	extab       start:0x80007880 end:0x80007900
+	extabindex  start:0x8000BD10 end:0x8000BDD0
+	.text       start:0x800B90A4 end:0x800B9E4C
+	.rodata     start:0x80116010 end:0x80116098
+	.bss        start:0x802A61B8 end:0x802C29B8
+	.sdata      start:0x80343EC0 end:0x80343EC8
+	.sbss       start:0x80344E90 end:0x80344EC0
+	.sdata2     start:0x80348C38 end:0x80348CA0
+
+game/mb/mb_stats.c:
+	.text       start:0x800B9E4C end:0x800B9EBC
+	.bss        start:0x802C29B8 end:0x802C2A28
+	.sbss       start:0x80344EC0 end:0x80344EC8
+
+game/mb/mb_struct.c:
+	extab       start:0x80007900 end:0x80007918
+	extabindex  start:0x8000BDD0 end:0x8000BDF4
+	.text       start:0x800B9EBC end:0x800BA084
+	.rodata     start:0x80116098 end:0x801160B0
+
+game/mb/mb_tree.c:
+	extab       start:0x80007918 end:0x800079A0
+	extabindex  start:0x8000BDF4 end:0x8000BEC0
+	.text       start:0x800BA084 end:0x800BB5F4
+	.rodata     start:0x801160B0 end:0x801160E8
+	.bss        start:0x802C2A28 end:0x802C3228
+	.sbss       start:0x80344EC8 end:0x80344EE8
+	.sdata2     start:0x80348CA0 end:0x80348CC8
+
+game/mb/mb_util.c:
+	extab       start:0x800079A0 end:0x800079B8
+	extabindex  start:0x8000BEC0 end:0x8000BEE4
+	.text       start:0x800BB5F4 end:0x800BB804
+
+game/mb/mb_window.c:
+	extab       start:0x800079B8 end:0x800079F0
+	extabindex  start:0x8000BEE4 end:0x8000BF38
+	.text       start:0x800BB804 end:0x800BC2EC
+	.bss        start:0x802C3228 end:0x802C38C8
+	.sdata      start:0x80343EC8 end:0x80343ED0
+	.sbss       start:0x80344EE8 end:0x80344EF0
+	.sdata2     start:0x80348CC8 end:0x80348D58
+
+game/ps2/ml_error.c:
+	extab       start:0x800079F0 end:0x80007A20
+	extabindex  start:0x8000BF38 end:0x8000BF80
+	.text       start:0x800BC2EC end:0x800BC8D8
+	.rodata     start:0x801160E8 end:0x80116198
+	.data       start:0x80127C00 end:0x80127D00
+	.bss        start:0x802C38C8 end:0x802C4348
+	.sdata      start:0x80343ED0 end:0x80343ED8
+	.sbss       start:0x80344EF0 end:0x80344F08
+	.sdata2     start:0x80348D58 end:0x80348D60
+
+game/ps2/ml_ffsincos.c:
+	extab       start:0x80007A20 end:0x80007A30
+	extabindex  start:0x8000BF80 end:0x8000BF98
+	.text       start:0x800BC8D8 end:0x800BCAAC
+	.rodata     start:0x80116198 end:0x801161B0
+	.sdata2     start:0x80348D60 end:0x80348DA0
+
+game/ps2/ml_fmath.c:
+	extab       start:0x80007A30 end:0x80007AF0
+	extabindex  start:0x8000BF98 end:0x8000C0B8
+	.text       start:0x800BCAAC end:0x800BE964
+	.data       start:0x80127D00 end:0x80127DE0
+	.sbss       start:0x80344F08 end:0x80344F18
+	.sdata2     start:0x80348DA0 end:0x80348ED8
+
+game/sys/ml_mem.c:
+	extab       start:0x80007AF0 end:0x80007B70
+	extabindex  start:0x8000C0B8 end:0x8000C178
+	.text       start:0x800BE964 end:0x800BFC80
+	.rodata     start:0x801161B0 end:0x80116450
+	.data       start:0x80127DE0 end:0x80127DE8
+	.bss        start:0x802C4348 end:0x802C45C0
+	.sbss       start:0x80344F18 end:0x80344F50
+	.sdata2     start:0x80348ED8 end:0x80348EF0
+
+game/ps2/ml_text.c:
+	extab       start:0x80007B70 end:0x80007B98
+	extabindex  start:0x8000C178 end:0x8000C1B4
+	.text       start:0x800BFC80 end:0x800C031C
+	.sdata      start:0x80343ED8 end:0x80343EDC
+	.sbss       start:0x80344F50 end:0x80344F6C
+
+game/ps2/ml_timer.c:
+	extab       start:0x80007B98 end:0x80007BA8
+	extabindex  start:0x8000C1B4 end:0x8000C1CC
+	.text       start:0x800C031C end:0x800C0ADC
+	.rodata     start:0x80116450 end:0x801164C0
+	.data       start:0x80127DE8 end:0x80128088
+	.bss        start:0x802C45C0 end:0x802C4750
+	.sbss       start:0x80344F70 end:0x80344F88
+	.sdata2     start:0x80348EF0 end:0x80348EF8
+
+game/pb/pb_winglobals.c:
+	extab       start:0x80007BA8 end:0x80007BD8
+	extabindex  start:0x8000C1CC end:0x8000C214
+	.text       start:0x800C0ADC end:0x800C1174
+	.bss        start:0x802C4750 end:0x802C4DB8
+	.sdata      start:0x80343EE0 end:0x80343EE8
+	.sbss       start:0x80344F88 end:0x80344F90
+	.sdata2     start:0x80348EF8 end:0x80348F10
+
+game/pb/pb_error.c:
+	extab       start:0x80007BD8 end:0x80007BF0
+	extabindex  start:0x8000C214 end:0x8000C238
+	.text       start:0x800C1174 end:0x800C151C
+	.rodata     start:0x801164C0 end:0x801164D4
+	.bss        start:0x802C4DB8 end:0x802C4DE0
+	.sdata      start:0x80343EE8 end:0x80343EF8
+	.sbss       start:0x80344F90 end:0x80344F98
+
+game/pb/pb_frame.c:
+	extab       start:0x80007BF0 end:0x80007C20
+	extabindex  start:0x8000C238 end:0x8000C280
+	.text       start:0x800C151C end:0x800C33FC
+	.rodata     start:0x801164D8 end:0x80116580
+	.data       start:0x80128088 end:0x80128174
+	.bss        start:0x802C4DE0 end:0x802C5230
+	.sdata      start:0x80343EF8 end:0x80343F28
+	.sbss       start:0x80344F98 end:0x80344FC0
+	.sdata2     start:0x80348F10 end:0x80348F38
+
+game/pb/pb_global.c:
+	extab       start:0x80007C20 end:0x80007C30
+	extabindex  start:0x8000C280 end:0x8000C298
+	.text       start:0x800C33FC end:0x800C3674
+	.rodata     start:0x80116580 end:0x801165B4
+	.bss        start:0x802C5230 end:0x802C52C0
+	.sbss       start:0x80344FC0 end:0x80345018
+
+game/pb/pb_irqhandle.c:
+	.text       start:0x800C3674 end:0x800C3680
+	.sbss       start:0x80345018 end:0x80345020
+
+game/pb/pb_mem.c:
+	extab       start:0x80007C30 end:0x80007C48
+	extabindex  start:0x8000C298 end:0x8000C2BC
+	.text       start:0x800C3680 end:0x800C3880
+	.data       start:0x80128178 end:0x80128190
+	.bss        start:0x802C52C0 end:0x802C52D8
+	.sdata      start:0x80343F28 end:0x80343F38
+	.sbss       start:0x80345020 end:0x80345030
+
+game/pb/pb_model.c:
+	.text       start:0x800C3880 end:0x800C38C0
+	.bss        start:0x802C52D8 end:0x802C5430
+
+game/pb/pb_objects.c:
+	extab       start:0x80007C48 end:0x80007C68
+	extabindex  start:0x8000C2BC end:0x8000C2EC
+	.text       start:0x800C38C0 end:0x800C3F58
+	.rodata     start:0x801165B8 end:0x801168D8
+	.data       start:0x80128190 end:0x80128290
+	.sdata      start:0x80343F38 end:0x80343F48
+	.sdata2     start:0x80348F38 end:0x80348F50
+
+game/pb/pb_objregs.cpp:
+	extab       start:0x80007C68 end:0x80007CE0
+	extabindex  start:0x8000C2EC end:0x8000C3A0
+	.text       start:0x800C3F58 end:0x800C6AD4
+	.rodata     start:0x801168D8 end:0x80116AB0
+	.data       start:0x80128290 end:0x801283C0
+	.bss        start:0x802C5430 end:0x802C7438
+	.sdata      start:0x80343F48 end:0x80343F6C
+	.sbss       start:0x80345030 end:0x803450D8
+	.sdata2     start:0x80348F50 end:0x80348FC8
+
+game/pb/pb_texture.c:
+	extab       start:0x80007CE0 end:0x80007D40
+	extabindex  start:0x8000C3A0 end:0x8000C430
+	.text       start:0x800C6AD4 end:0x800C79E4
+	.rodata     start:0x80116AB0 end:0x80116AE0
+	.data       start:0x801283C0 end:0x80128428
+	.bss        start:0x802C7438 end:0x802C7CF8
+	.sdata      start:0x80343F70 end:0x80343F90
+	.sbss       start:0x803450D8 end:0x80345120
+	.sdata2     start:0x80348FC8 end:0x80348FE8
+
+game/pb/pb_tree.cpp:
+	extab       start:0x80007D40 end:0x80007D60
+	extabindex  start:0x8000C430 end:0x8000C460
+	.text       start:0x800C79E4 end:0x800C8044
+	.rodata     start:0x80116AE0 end:0x80116B28
+	.data       start:0x80128428 end:0x801284A8
+	.bss        start:0x802C7CF8 end:0x802C93F8
+	.sdata      start:0x80343F90 end:0x80343FAC
+	.sbss       start:0x80345120 end:0x80345134
+	.sdata2     start:0x80348FE8 end:0x80349018
+
+game/pb/pbutils.c:
+	extab       start:0x80007D60 end:0x80007D80
+	extabindex  start:0x8000C460 end:0x8000C490
+	.text       start:0x800C8044 end:0x800C8294
+	.sdata      start:0x80343FB0 end:0x80343FB8
+	.sbss       start:0x80345138 end:0x80345158
+
+game/pb/pb_window.c:
+	extab       start:0x80007D80 end:0x80007DC0
+	extabindex  start:0x8000C490 end:0x8000C4F0
+	.text       start:0x800C8294 end:0x800C9B08
+	.rodata     start:0x80116B28 end:0x80116B70
+	.data       start:0x801284A8 end:0x80128508
+	.bss        start:0x802C93F8 end:0x802C9C08
+	.sdata      start:0x80343FB8 end:0x80343FC0
+	.sbss       start:0x80345158 end:0x80345168
+	.sdata2     start:0x80349018 end:0x80349088
+
+zlib/uncompr.c:
+	extab       start:0x80007DC0 end:0x80007DC8
+	extabindex  start:0x8000C4F0 end:0x8000C4FC
+	.text       start:0x800C9B08 end:0x800C9BD0
+	.sdata2     start:0x80349088 end:0x80349090
+
+game/crt/vsprintf.c:
+	extab       start:0x80007DC8 end:0x80007DE8
+	extabindex  start:0x8000C4FC end:0x8000C52C
+	.text       start:0x800C9BD0 end:0x800CAEE8
+	.rodata     start:0x80116B70 end:0x80116BD8
+	.data       start:0x80128508 end:0x80128670
+	.sdata2     start:0x80349090 end:0x803490D8
+
+zlib/adler32.c:
+	.text       start:0x800CAEE8 end:0x800CB060
+
+game/g3d/gcontrolpads.c:
+	extab       start:0x80007DE8 end:0x80007DF8
+	extabindex  start:0x8000C52C end:0x8000C544
+	.text       start:0x800CB060 end:0x800CB600
+	.data       start:0x80128670 end:0x801286D0
+	.sdata2     start:0x803490D8 end:0x80349100
+
+dolphin/demo/DEMOInit.c:
+	extab       start:0x80007DF8 end:0x80007E20
+	extabindex  start:0x8000C544 end:0x8000C580
+	.text       start:0x800CB600 end:0x800CBC4C
+	.rodata     start:0x80116BD8 end:0x80116D70
+	.bss        start:0x802C9C08 end:0x802C9C44
+	.sdata      start:0x80343FC0 end:0x80343FC8
+	.sbss       start:0x80345168 end:0x80345188
+	.sdata2     start:0x80349100 end:0x80349120
+
+game/mb/mb_particle.c:
+	extab       start:0x80007E20 end:0x80007F28
+	extabindex  start:0x8000C580 end:0x8000C70C
+	.text       start:0x800CBC4C end:0x800D190C
+	.rodata     start:0x80116D70 end:0x80116F58
+	.data       start:0x801286D0 end:0x80129588
+	.bss        start:0x802C9C48 end:0x802C9EE0
+	.sdata      start:0x80343FC8 end:0x80343FF8
+	.sbss       start:0x80345188 end:0x803451F8
+	.sdata2     start:0x80349120 end:0x803492B0
+
+game/ps2/mathfunc.c:
+	extab       start:0x80007F28 end:0x80007F78
+	extabindex  start:0x8000C70C end:0x8000C784
+	.text       start:0x800D190C end:0x800D1E04
+	.sdata2     start:0x803492B0 end:0x803492B8
+
+game/audio/dcs.c:
+	extab       start:0x80007F78 end:0x80008068
+	extabindex  start:0x8000C784 end:0x8000C8EC
+	.text       start:0x800D1E04 end:0x800D4308
+	.rodata     start:0x80116F58 end:0x801171B0
+	.data       start:0x80129588 end:0x801295C8
+	.bss        start:0x802C9EE0 end:0x802FE0A0
+	.sdata      start:0x80343FF8 end:0x80343FFC
+	.sbss       start:0x803451F8 end:0x80345238
+	.sdata2     start:0x803492B8 end:0x80349300
+
+game/audio/buffile.c:
+	extab       start:0x80008068 end:0x80008098
+	extabindex  start:0x8000C8EC end:0x8000C934
+	.text       start:0x800D4308 end:0x800D4960
+	.rodata     start:0x801171B0 end:0x80117268
+	.bss        start:0x802FE0A0 end:0x8031E0E0
+
+game/audio/dcsdrv.c:
+	extab       start:0x80008098 end:0x800080B0
+	extabindex  start:0x8000C934 end:0x8000C958
+	.text       start:0x800D4960 end:0x800D5260
+	.rodata     start:0x80117268 end:0x801172A0
+	.data       start:0x801295C8 end:0x80129680
+	.bss        start:0x8031E0E0 end:0x8031EB00
+	.sbss       start:0x80345238 end:0x80345250
+
+game/audio/mempool.c:
+	extab       start:0x800080B0 end:0x80008118
+	extabindex  start:0x8000C958 end:0x8000C9F4
+	.text       start:0x800D5260 end:0x800D6234
+	.rodata     start:0x801172A0 end:0x801174A8
+	.bss        start:0x8031EB00 end:0x80320B00
+	.sbss       start:0x80345250 end:0x80345264
+	.sdata2     start:0x80349300 end:0x80349308
+
+game/audio/adstream.c:
+	extab       start:0x80008118 end:0x800081A8
+	extabindex  start:0x8000C9F4 end:0x8000CACC
+	.text       start:0x800D6234 end:0x800D7CFC
+	.rodata     start:0x801174A8 end:0x80117528
+	.bss        start:0x80320B00 end:0x80320C80
+	.sbss       start:0x80345268 end:0x80345298
+	.sdata2     start:0x80349308 end:0x80349350
+
+game/g3d/g3dpad.c:
+	extab       start:0x800081A8 end:0x800081B8
+	extabindex  start:0x8000CACC end:0x8000CAE4
+	.text       start:0x800D7CFC end:0x800D860C
+	.bss        start:0x80320C80 end:0x80321308
+	.sbss       start:0x80345298 end:0x803452A8
+	.sdata2     start:0x80349350 end:0x80349390
+
+game/movie/movieplayer.cpp:
+	extab       start:0x800081B8 end:0x80008420
+	extabindex  start:0x8000CAE4 end:0x8000CC34
+	.text       start:0x800D860C end:0x800DB29C
+	.rodata     start:0x80117528 end:0x80117698
+	.data       start:0x80129680 end:0x801296C0
+	.bss        start:0x80321308 end:0x80321340
+	.sdata      start:0x80344000 end:0x80344010
+	.sbss       start:0x803452A8 end:0x803452B8
+	.sdata2     start:0x80349390 end:0x803493C0
+
+game/movie/moviestream.cpp:
+	extab       start:0x80008420 end:0x80008510
+	extabindex  start:0x8000CC34 end:0x8000CCA0
+	.text       start:0x800DB29C end:0x800DBE98
+	.data       start:0x801296C0 end:0x801296F0
+	.bss        start:0x80321340 end:0x80321440
+	.sdata      start:0x80344010 end:0x80344020
+	.sbss       start:0x803452B8 end:0x803452C0
+	.sdata2     start:0x803493C0 end:0x803493D0
+
+game/movie/codec.cpp:
+	extab       start:0x80008510 end:0x80008560
+	extabindex  start:0x8000CCA0 end:0x8000CCB8
+	.text       start:0x800DBE98 end:0x800DC180
+	.data       start:0x801296F0 end:0x80129710
+	.bss        start:0x80321440 end:0x80321760
+	.sdata      start:0x80344020 end:0x80344030
+	.sbss       start:0x803452C0 end:0x803452C8
+	.sdata2     start:0x803493D0 end:0x803493F8
+
+game/sys/cardutil.c:
+	extab       start:0x80008560 end:0x800085F0
+	extabindex  start:0x8000CCB8 end:0x8000CD90
+	.text       start:0x800DC180 end:0x800DD180
+	.rodata     start:0x80117698 end:0x801176B0
+	.data       start:0x80129710 end:0x80129734
+	.bss        start:0x80321760 end:0x80321AD8
+
+game/sys/staticdata.c:
+	.data       start:0x80129740 end:0x80238290 align:32
+	.sdata2     start:0x803493F8 end:0x80349438
+
+game/sys/sysservice.c:
+	extab       start:0x800085F0 end:0x80008628
+	extabindex  start:0x8000CD90 end:0x8000CDE4
+	.text       start:0x800DD180 end:0x800DDE34
+	.rodata     start:0x801176B0 end:0x801177B8
+	.bss        start:0x80321AD8 end:0x80321C30
+	.sdata      start:0x80344030 end:0x80344048
+	.sbss       start:0x803452C8 end:0x80345300
+
+game/mb/mb_poly.c:
+	extab       start:0x80008628 end:0x80008668
+	extabindex  start:0x8000CDE4 end:0x8000CE44
+	.text       start:0x800DDE34 end:0x800DE928
+	.rodata     start:0x801177B8 end:0x80117843
+	.bss        start:0x80321C30 end:0x80326F30
+	.sbss       start:0x80345300 end:0x80345318
+
+TRK_MINNOW_DOLPHIN/Portable/mainloop.c:
+	.text       start:0x800DE928 end:0x800DEA90
+
+TRK_MINNOW_DOLPHIN/Portable/nubevent.c:
+	.text       start:0x800DEA90 end:0x800DECEC
+	.bss        start:0x80326F30 end:0x80326F58
+
+TRK_MINNOW_DOLPHIN/Portable/nubinit.c:
+	.text       start:0x800DECEC end:0x800DEE80
+	.rodata     start:0x80117848 end:0x80117868
+	.bss        start:0x80326F58 end:0x80326F60
+
+TRK_MINNOW_DOLPHIN/Portable/msg.c:
+	.text       start:0x800DEE80 end:0x800DEEA8
+
+TRK_MINNOW_DOLPHIN/Portable/msgbuf.c:
+	.text       start:0x800DEEA8 end:0x800DF6F0
+	.bss        start:0x80326F60 end:0x80328910
+
+TRK_MINNOW_DOLPHIN/Portable/serpoll.c:
+	.text       start:0x800DF6F0 end:0x800DF8B8
+	.bss        start:0x80328910 end:0x80328928
+
+TRK_MINNOW_DOLPHIN/Portable/usr_put.c:
+	.text       start:0x800DF8B8 end:0x800DF8BC
+
+TRK_MINNOW_DOLPHIN/Portable/dispatch.c:
+	.text       start:0x800DF8BC end:0x800DF954
+	.data       start:0x80238290 end:0x80238318
+	.bss        start:0x80328928 end:0x80328930
+
+TRK_MINNOW_DOLPHIN/Portable/msghndlr.c:
+	.text       start:0x800DF954 end:0x800E0BC0
+
+TRK_MINNOW_DOLPHIN/Portable/support.c:
+	.text       start:0x800E0BC0 end:0x800E103C
+
+TRK_MINNOW_DOLPHIN/Portable/mutex_TRK.c:
+	.text       start:0x800E103C end:0x800E1054
+
+TRK_MINNOW_DOLPHIN/Portable/notify.c:
+	.text       start:0x800E1054 end:0x800E112C
+
+TRK_MINNOW_DOLPHIN/ppc/Generic/flush_cache.c:
+	.text       start:0x800E112C end:0x800E1164
+
+TRK_MINNOW_DOLPHIN/ppc/Generic/targimpl.c:
+	.text       start:0x800E1164 end:0x800E2740
+	.rodata     start:0x80117868 end:0x801178B4
+	.data       start:0x80238318 end:0x80238348
+	.bss        start:0x80328930 end:0x80328EB0
+
+TRK_MINNOW_DOLPHIN/Portable/mem_TRK.c:
+	.init       start:0x80003100 end:0x80003124
+
+TRK_MINNOW_DOLPHIN/ppc/Generic/__exception.s:
+	.init       start:0x80003124 end:0x80005058
+
+TRK_MINNOW_DOLPHIN/Os/dolphin/dolphin_trk.c:
+	.init       start:0x80005058 end:0x80005078
+	.text       start:0x800E2740 end:0x800E2934
+	.data       start:0x80238348 end:0x80238384
+
+TRK_MINNOW_DOLPHIN/ppc/Generic/mpc_7xx_603e.c:
+	.text       start:0x800E2934 end:0x800E2CA4
+
+TRK_MINNOW_DOLPHIN/Portable/main_TRK.c:
+	.text       start:0x800E2CA4 end:0x800E2CF4
+	.bss        start:0x80328EB0 end:0x80328EB8
+
+TRK_MINNOW_DOLPHIN/Os/dolphin/dolphin_trk_glue.c:
+	.text       start:0x800E2CF4 end:0x800E304C
+	.data       start:0x80238388 end:0x802383A4
+
+TRK_MINNOW_DOLPHIN/Os/dolphin/targcont.c:
+	.text       start:0x800E304C end:0x800E3080
+
+Runtime.PPCEABI.H/__va_arg.c:
+	.text       start:0x800E3080 end:0x800E3174
+
+Runtime.PPCEABI.H/global_destructor_chain.c:
+	.text       start:0x800E3174 end:0x800E31D4
+	.dtors      start:0x80110708 end:0x8011070C
+	.sbss       start:0x80345318 end:0x80345320
+
+Runtime.PPCEABI.H/New.cpp:
+	extab       start:0x80008668 end:0x80008690
+	extabindex  start:0x8000CE44 end:0x8000CE50
+	.text       start:0x800E31D4 end:0x800E324C
+	.rodata     start:0x801178B8 end:0x80117918
+	.data       start:0x802383A8 end:0x802383B8
+	.sdata      start:0x80344048 end:0x80344050
+
+Runtime.PPCEABI.H/NMWException.cpp:
+	extab       start:0x80008690 end:0x800086F8
+	extabindex  start:0x8000CE50 end:0x8000CEBC
+	.text       start:0x800E324C end:0x800E38C4
+	.sdata      start:0x80344050 end:0x80344058
+
+Runtime.PPCEABI.H/ExceptionPPC.cpp:
+	extab       start:0x800086F8 end:0x8000878C
+	extabindex  start:0x8000CEBC end:0x8000CF10
+	.text       start:0x800E38C4 end:0x800E4D34
+	.rodata     start:0x80117918 end:0x801179B0
+	.data       start:0x802383B8 end:0x802384B0
+	.bss        start:0x80328EB8 end:0x80328EC4
+	.sdata      start:0x80344058 end:0x80344068
+
+MSL/ansi_files.c:
+	.data       start:0x802384B0 end:0x80238588
+
+Runtime.PPCEABI.H/runtime.c:
+	.text       start:0x800E4D34 end:0x800E5320
+	.rodata     start:0x801179B0 end:0x801179C8
+
+Runtime.PPCEABI.H/__init_cpp_exceptions.cpp:
+	.text       start:0x800E5320 end:0x800E539C
+	.ctors      start:0x801106E0 end:0x801106E4
+	.dtors      start:0x80110700 end:0x80110708
+	.sdata      start:0x80344068 end:0x80344070
+
+MSL/abort_exit.c:
+	.text       start:0x800E539C end:0x800E555C
+	.bss        start:0x80328EC8 end:0x803290C8
+	.sbss       start:0x80345320 end:0x80345334
+
+MSL/ansi_fp.c:
+	.text       start:0x800E555C end:0x800E5910
+	.rodata     start:0x801179C8 end:0x80117A50
+	.sdata2     start:0x80349438 end:0x80349460
+
+MSL/bsearch.c:
+	.text       start:0x800E5910 end:0x800E5A04
+
+MSL/buffer_io.c:
+	.text       start:0x800E5A04 end:0x800E5B04
+
+MSL/critical_regions.c:
+	.text       start:0x800E5B04 end:0x800E5B08
+
+MSL/ctype.c:
+	.text       start:0x800E5B08 end:0x800E5B58
+	.rodata     start:0x80117A50 end:0x80117D50
+
+MSL/direct_io.c:
+	.text       start:0x800E5B58 end:0x800E5E34
+
+MSL/mbstring.c:
+	.text       start:0x800E5E34 end:0x800E5E70
+
+MSL/mem.c:
+	.text       start:0x800E5E70 end:0x800E5FBC
+
+MSL/mem_funcs.c:
+	.text       start:0x800E5FBC end:0x800E6298
+
+MSL/misc_io.c:
+	.text       start:0x800E6298 end:0x800E629C
+
+MSL/printf.c:
+	.text       start:0x800E629C end:0x800E7BB4
+	.rodata     start:0x80117D50 end:0x80117D60
+	.data       start:0x80238588 end:0x802387A8
+	.sdata      start:0x80344070 end:0x80344072
+	.sdata2     start:0x80349460 end:0x80349468
+
+MSL/qsort.c:
+	.text       start:0x800E7BB4 end:0x800E7D1C
+
+MSL/signal.c:
+	.text       start:0x800E7D1C end:0x800E7DD0
+	.bss        start:0x803290C8 end:0x803290E0
+
+MSL/strfind.c:
+	.text       start:0x800E7DD0 end:0x800E7E84
+
+MSL/string.c:
+	.text       start:0x800E7E84 end:0x800E81A8
+	.sdata      start:0x80344078 end:0x80344080
+
+MSL/time.c:
+	.text       start:0x800E81A8 end:0x800E81E0
+
+MSL/uart_console_io.c:
+	.text       start:0x800E81E0 end:0x800E8360
+	.sbss       start:0x80345338 end:0x80345340
+
+MSL/wchar_io.c:
+	.text       start:0x800E8360 end:0x800E83E0
+
+MSL/get_time.c:
+	.text       start:0x800E83E0 end:0x800E8424
+
+MSL/w_fabs.c:
+	.text       start:0x800E8424 end:0x800E842C
+
+MSL/s_ldexp.c:
+	.text       start:0x800E842C end:0x800E844C
+
+MSL/e_rem_pio2.c:
+	.text       start:0x800E844C end:0x800E8840
+	.rodata     start:0x80117D60 end:0x80117EE8
+	.sdata2     start:0x80349468 end:0x803494C0
+
+MSL/s_fpclassify.c:
+	.text       start:0x800E8840 end:0x800E88C0
+
+MSL/k_cos.c:
+	.text       start:0x800E88C0 end:0x800E89B8
+	.sdata2     start:0x803494C0 end:0x80349508
+
+MSL/k_rem_pio2.c:
+	.text       start:0x800E89B8 end:0x800E9A5C
+	.rodata     start:0x80117EE8 end:0x80117F38
+	.sdata2     start:0x80349508 end:0x80349548
+
+MSL/k_sin.c:
+	.text       start:0x800E9A5C end:0x800E9B00
+	.sdata2     start:0x80349548 end:0x80349580
+
+MSL/k_tan.c:
+	.text       start:0x800E9B00 end:0x800E9D20
+	.rodata     start:0x80117F38 end:0x80117FA0
+	.sdata2     start:0x80349580 end:0x803495B8
+
+MSL/s_atan.c:
+	.text       start:0x800E9D20 end:0x800E9F60
+	.rodata     start:0x80117FA0 end:0x80118038
+	.sdata2     start:0x803495B8 end:0x803495E0
+
+MSL/s_copysign.c:
+	.text       start:0x800E9F60 end:0x800E9F8C
+
+MSL/s_cos.c:
+	.text       start:0x800E9F8C end:0x800EA06C
+	.sdata2     start:0x803495E0 end:0x803495E8
+
+MSL/s_floor.c:
+	.text       start:0x800EA06C end:0x800EA1D8
+	.sdata2     start:0x803495E8 end:0x803495F8
+
+MSL/s_frexp.c:
+	.text       start:0x800EA1D8 end:0x800EA274
+	.sdata2     start:0x803495F8 end:0x80349600
+
+MSL/s_scalbn.c:
+	.text       start:0x800EA274 end:0x800EA3EC
+	.sdata2     start:0x80349600 end:0x80349628
+
+MSL/s_modf.c:
+	.text       start:0x800EA3EC end:0x800EA50C
+
+MSL/s_sin.c:
+	.text       start:0x800EA50C end:0x800EA5F0
+	.sdata2     start:0x80349628 end:0x80349630
+
+MSL/s_tan.c:
+	.text       start:0x800EA5F0 end:0x800EA674
+	.sdata2     start:0x80349630 end:0x80349638
+
+MSL/atanf.c:
+	.text       start:0x800EA674 end:0x800EAAC4
+	.rodata     start:0x80118038 end:0x801180F0
+	.data       start:0x802387A8 end:0x802387B0
+	.sdata2     start:0x80349638 end:0x80349660
+
+MSL/sincos.c:
+	.text       start:0x800EAAC4 end:0x800EAE2C
+	.ctors      start:0x801106E8 end:0x801106EC
+	.rodata     start:0x801180F0 end:0x80118100
+	.data       start:0x802387B0 end:0x80238808
+	.sdata2     start:0x80349660 end:0x80349678
+
+dolphin/vi/vi.c:
+	.text       start:0x800EAE2C end:0x800EC738
+	.data       start:0x80238808 end:0x80238AD0
+	.bss        start:0x803290E0 end:0x80329228
+	.sbss       start:0x80345340 end:0x80345390
+
+dolphin/ar/ar.c:
+	.text       start:0x800EC738 end:0x800ED2BC
+	.sbss       start:0x80345390 end:0x803453B0
+
+dolphin/ar/arq.c:
+	.text       start:0x800ED2BC end:0x800ED650
+	.sbss       start:0x803453B0 end:0x803453D8
+
+dolphin/ax/AX.c:
+	.text       start:0x800ED650 end:0x800ED684
+
+dolphin/ax/AXAlloc.c:
+	.text       start:0x800ED684 end:0x800EDA24
+	.bss        start:0x80329228 end:0x80329328
+	.sbss       start:0x803453D8 end:0x803453E0
+
+dolphin/ax/AXAux.c:
+	.text       start:0x800EDA24 end:0x800EDD30
+	.bss        start:0x80329340 end:0x8032C040
+	.sbss       start:0x803453E0 end:0x80345410
+
+dolphin/ax/AXCL.c:
+	.text       start:0x800EDD30 end:0x800EE1A0
+	.bss        start:0x8032C040 end:0x8032C640
+	.sbss       start:0x80345410 end:0x80345420
+
+dolphin/ax/AXOut.c:
+	.text       start:0x800EE1A0 end:0x800EE80C
+	.bss        start:0x8032C640 end:0x80330E60
+	.sbss       start:0x80345420 end:0x80345440
+
+dolphin/ax/AXSPB.c:
+	.text       start:0x800EE80C end:0x800EECD0
+	.bss        start:0x80330E60 end:0x80330EA0
+	.sbss       start:0x80345440 end:0x80345464
+
+dolphin/ax/AXVPB.c:
+	.text       start:0x800EECD0 end:0x800EFC68
+	.data       start:0x80238AD0 end:0x80238B80
+	.bss        start:0x80330EA0 end:0x80340CA0
+	.sbss       start:0x80345468 end:0x80345478
+
+dolphin/ax/DSPCode.c:
+	.data       start:0x80238B80 end:0x8023A560
+	.sdata      start:0x80344080 end:0x80344088
+
+dolphin/ax/AXProf.c:
+	.text       start:0x800EFC68 end:0x800EFCB0
+	.sbss       start:0x80345478 end:0x80345488
+
+dolphin/base/PPCArch.c:
+	.text       start:0x800EFCB0 end:0x800EFD14
+
+dolphin/card/CARDBios.c:
+	.text       start:0x800EFD14 end:0x800F1034
+	.data       start:0x8023A560 end:0x8023A570
+	.bss        start:0x80340CA0 end:0x80340EE0
+
+dolphin/card/CARDUnlock.c:
+	.text       start:0x800F1034 end:0x800F2248
+	.data       start:0x8023A580 end:0x8023A6E0
+
+dolphin/card/CARDRdwr.c:
+	.text       start:0x800F2248 end:0x800F24E0
+
+dolphin/card/CARDBlock.c:
+	.text       start:0x800F24E0 end:0x800F28E4
+
+dolphin/card/CARDDir.c:
+	.text       start:0x800F28E4 end:0x800F2B48
+
+dolphin/card/CARDCheck.c:
+	.text       start:0x800F2B48 end:0x800F3AB0
+
+dolphin/card/CARDMount.c:
+	.text       start:0x800F3AB0 end:0x800F4560
+	.data       start:0x8023A6E0 end:0x8023A720
+	.sdata      start:0x80344088 end:0x8034408A
+
+dolphin/card/CARDFormat.c:
+	.text       start:0x800F4560 end:0x800F4D50
+
+dolphin/card/CARDOpen.c:
+	.text       start:0x800F4D50 end:0x800F5304
+
+dolphin/card/CARDCreate.c:
+	.text       start:0x800F5304 end:0x800F569C
+
+dolphin/card/CARDRead.c:
+	.text       start:0x800F569C end:0x800F5B14
+
+dolphin/card/CARDWrite.c:
+	.text       start:0x800F5B14 end:0x800F5E90
+
+dolphin/card/CARDDelete.c:
+	.text       start:0x800F5E90 end:0x800F6200
+
+dolphin/card/CARDStat.c:
+	.text       start:0x800F6200 end:0x800F66E0
+
+dolphin/card/CARDRename.c:
+	.text       start:0x800F66E0 end:0x800F69E8
+
+dolphin/db/db.c:
+	.text       start:0x800F69E8 end:0x800F6AD4
+	.data       start:0x8023A720 end:0x8023A738
+	.sbss       start:0x80345488 end:0x80345490
+
+game/g3d/gpads.c:
+	.text       start:0x800F6AD4 end:0x800F6BA8
+	.bss        start:0x80340EE0 end:0x80340F58
+
+dolphin/dsp/dsp.c:
+	.text       start:0x800F6BA8 end:0x800F6DEC
+	.data       start:0x8023A738 end:0x8023A770
+	.sbss       start:0x80345490 end:0x80345498
+
+dolphin/dsp/dsp_debug.c:
+	.text       start:0x800F6DEC end:0x800F6E3C
+
+dolphin/dsp/dsp_task.c:
+	.text       start:0x800F6E3C end:0x800F76C0
+	.data       start:0x8023A770 end:0x8023A8B0
+	.sbss       start:0x80345498 end:0x803454B0
+
+dolphin/dvd/dvdlow.c:
+	.text       start:0x800F76C0 end:0x800F8514
+	.bss        start:0x80340F58 end:0x80341028
+	.sdata      start:0x80344090 end:0x80344094
+	.sbss       start:0x803454B0 end:0x803454F8
+
+dolphin/dvd/dvdfs.c:
+	.text       start:0x800F8514 end:0x800F8D7C
+	.data       start:0x8023A8B0 end:0x8023AA18
+	.sdata      start:0x80344098 end:0x803440A0
+	.sbss       start:0x803454F8 end:0x80345518
+
+dolphin/dvd/dvd.c:
+	.text       start:0x800F8D7C end:0x800FB130
+	.data       start:0x8023AA18 end:0x8023AB2C
+	.bss        start:0x80341040 end:0x80341118
+	.sdata      start:0x803440A0 end:0x803440A8
+	.sbss       start:0x80345518 end:0x80345560
+
+dolphin/dvd/dvdqueue.c:
+	.text       start:0x800FB130 end:0x800FB328
+	.bss        start:0x80341118 end:0x80341138
+
+dolphin/dvd/dvderror.c:
+	.text       start:0x800FB328 end:0x800FB4C0
+	.data       start:0x8023AB30 end:0x8023AB78
+
+dolphin/dvd/fstload.c:
+	.text       start:0x800FB4C0 end:0x800FB700
+	.data       start:0x8023AB78 end:0x8023ABE8
+	.bss        start:0x80341138 end:0x803411A8
+	.sdata      start:0x803440A8 end:0x803440B8
+	.sbss       start:0x80345560 end:0x80345570
+
+game/sys/registry.c:
+	.text       start:0x800FB700 end:0x800FB92C
+	.bss        start:0x803411A8 end:0x803411B8
+	.sbss       start:0x80345570 end:0x80345578
+
+dolphin/gx/GXInit.c:
+	.text       start:0x800FB92C end:0x800FCA18
+	.bss        start:0x803411B8 end:0x80341730
+	.sdata      start:0x803440B8 end:0x803440BC
+	.sbss       start:0x80345578 end:0x80345588
+	.sdata2     start:0x80349678 end:0x80349698
+
+dolphin/gx/GXFifo.c:
+	.text       start:0x800FCA18 end:0x800FD038
+	.sbss       start:0x80345588 end:0x803455A8
+
+dolphin/gx/GXAttr.c:
+	.text       start:0x800FD038 end:0x800FDE50
+	.data       start:0x8023ABE8 end:0x8023AD04
+	.sdata      start:0x803440C0 end:0x803440D0
+
+dolphin/gx/GXMisc.c:
+	.text       start:0x800FDE50 end:0x800FE1F8
+	.sbss       start:0x803455A8 end:0x803455C0
+
+dolphin/gx/GXGeometry.c:
+	.text       start:0x800FE1F8 end:0x800FE5B0
+
+dolphin/gx/GXFrameBuf.c:
+	.text       start:0x800FE5B0 end:0x800FEDA4
+	.data       start:0x8023AD08 end:0x8023ADF8
+	.sdata2     start:0x80349698 end:0x803496A0
+
+dolphin/gx/GXLighting.c:
+	.text       start:0x800FEDA4 end:0x800FF2A4
+
+dolphin/gx/GXTexture.c:
+	.text       start:0x800FF2A4 end:0x800FFEB8
+	.data       start:0x8023ADF8 end:0x8023AE38
+	.sdata      start:0x803440D0 end:0x80344108
+	.sdata2     start:0x803496A0 end:0x803496B0
+
+dolphin/gx/GXBump.c:
+	.text       start:0x800FFEB8 end:0x8010028C
+
+dolphin/gx/GXTev.c:
+	.text       start:0x8010028C end:0x80100BDC
+	.data       start:0x8023AE38 end:0x8023AE60
+
+dolphin/gx/GXPixel.c:
+	.text       start:0x80100BDC end:0x80101324
+	.data       start:0x8023AE60 end:0x8023AE80
+	.sdata2     start:0x803496B0 end:0x803496E0
+
+dolphin/gx/GXStubs.c:
+	.text       start:0x80101324 end:0x80101328
+
+dolphin/gx/GXTransform.c:
+	.text       start:0x80101328 end:0x801018F0
+	.sdata2     start:0x803496E0 end:0x803496F0
+
+dolphin/gx/GXPerf.c:
+	.text       start:0x801018F0 end:0x80102198
+	.data       start:0x8023AE80 end:0x8023AF6C
+
+game/g3d/sndvoice.c:
+	.text       start:0x80102198 end:0x80103BE4
+	.data       start:0x8023AF70 end:0x8023BB2E
+	.bss        start:0x80341730 end:0x80342D30
+	.sbss       start:0x803455C0 end:0x803455D0
+
+dolphin/mtx/mtx.c:
+	.text       start:0x80103BE4 end:0x80103D60
+	.sdata      start:0x80344108 end:0x80344110
+	.sdata2     start:0x803496F0 end:0x803496F8
+
+dolphin/mtx/mtxvec.c:
+	.text       start:0x80103D60 end:0x80103DB4
+
+dolphin/mtx/mtx44.c:
+	.text       start:0x80103DB4 end:0x80103E4C
+	.sdata2     start:0x803496F8 end:0x80349708
+
+dolphin/mtx/vec.c:
+	.text       start:0x80103E4C end:0x80103ECC
+	.sdata2     start:0x80349708 end:0x80349710
+
+dolphin/os/OS.c:
+	.text       start:0x80103ECC end:0x80104764
+	.data       start:0x8023BB30 end:0x8023BCF0
+	.sbss       start:0x803455D0 end:0x803455F0
+
+dolphin/os/OSAlarm.c:
+	.text       start:0x80104764 end:0x80104E0C
+	.sbss       start:0x803455F0 end:0x803455F8
+
+dolphin/os/OSAlloc.c:
+	.text       start:0x80104E0C end:0x80105818
+	.data       start:0x8023BCF0 end:0x8023C088
+	.sdata      start:0x80344110 end:0x80344114
+	.sbss       start:0x803455F8 end:0x80345608
+
+dolphin/os/OSArena.c:
+	.text       start:0x80105818 end:0x80105838
+	.sdata      start:0x80344118 end:0x8034411C
+	.sbss       start:0x80345608 end:0x8034560C
+
+dolphin/os/OSAudioSystem.c:
+	.text       start:0x80105838 end:0x80105ACC
+	.data       start:0x8023C088 end:0x8023C108
+
+dolphin/os/OSCache.c:
+	.text       start:0x80105ACC end:0x80105F18
+	.data       start:0x8023C108 end:0x8023C338
+
+dolphin/os/OSContext.c:
+	.text       start:0x80105F18 end:0x80106780
+	.data       start:0x8023C338 end:0x8023C510
+
+dolphin/os/OSError.c:
+	.text       start:0x80106780 end:0x80106B48
+	.data       start:0x8023C510 end:0x8023C82C
+	.bss        start:0x80342D30 end:0x80342D70
+	.sdata      start:0x80344120 end:0x80344128
+
+dolphin/os/OSFont.c:
+	.text       start:0x80106B48 end:0x80106BA0
+	.sdata      start:0x80344128 end:0x80344130
+
+dolphin/os/OSInterrupt.c:
+	.text       start:0x80106BA0 end:0x80107408
+	.data       start:0x8023C830 end:0x8023C85C
+	.sbss       start:0x80345610 end:0x80345628
+
+dolphin/os/OSLink.c:
+	.text       start:0x80107408 end:0x80107420
+
+dolphin/os/OSMemory.c:
+	.text       start:0x80107420 end:0x80107718
+	.data       start:0x8023C860 end:0x8023C870
+
+dolphin/os/OSMutex.c:
+	.text       start:0x80107718 end:0x80107A78
+
+dolphin/os/OSReboot.c:
+	.text       start:0x80107A78 end:0x80107C90
+	.bss        start:0x80342D80 end:0x80342DA0
+	.sbss       start:0x80345628 end:0x80345634
+
+dolphin/os/OSReset.c:
+	.text       start:0x80107C90 end:0x80108064
+	.sbss       start:0x80345638 end:0x80345640
+
+dolphin/os/OSResetSW.c:
+	.text       start:0x80108064 end:0x801083F0
+	.sbss       start:0x80345640 end:0x80345660
+
+dolphin/os/OSRtc.c:
+	.text       start:0x801083F0 end:0x80108D08
+	.bss        start:0x80342DA0 end:0x80342DF8
+
+dolphin/os/OSSync.c:
+	.text       start:0x80108D08 end:0x80108D8C
+
+dolphin/os/OSThread.c:
+	.text       start:0x80108D8C end:0x80109DDC
+	.bss        start:0x80342DF8 end:0x803437E0
+	.sbss       start:0x80345660 end:0x80345670
+
+dolphin/os/OSTime.c:
+	.text       start:0x80109DDC end:0x80109E60
+
+Runtime.PPCEABI.H/__ppc_eabi_init.c:
+	.text       start:0x80109E60 end:0x80109EF4
+
+dolphin/pad/PADClamp.c:
+	.text       start:0x80109EF4 end:0x8010A12C
+	.sdata      start:0x80344130 end:0x80344138
+
+dolphin/pad/Pad.c:
+	.text       start:0x8010A12C end:0x8010BCAC
+	.data       start:0x8023C870 end:0x8023C880
+	.bss        start:0x803437E0 end:0x80343830
+	.sdata      start:0x80344138 end:0x80344158
+	.sbss       start:0x80345670 end:0x80345698
+
+game/sys/gutil.c:
+	.text       start:0x8010BCAC end:0x8010BDE0
+
+game/sys/texPalette.c:
+	.text       start:0x8010BDE0 end:0x8010C074
+	.data       start:0x8023C880 end:0x8023C8C0
+
+dolphin/ai/ai.c:
+	.text       start:0x8010C074 end:0x8010C91C
+	.sbss       start:0x80345698 end:0x803456D8
+
+dolphin/db/odenotstub.c:
+	.text       start:0x8010C91C end:0x8010D39C
+	.sdata      start:0x80344158 end:0x80344159
+	.sbss       start:0x803456D8 end:0x803456F0
+
+dolphin/db/AmcExi2Stubs.c:
+	.text       start:0x8010D39C end:0x8010D3CC
+
+dolphin/db/odemustubs.c:
+	.text       start:0x8010D3CC end:0x8010D3D4
+
+dolphin/si/SIBios.c:
+	.text       start:0x8010D3D4 end:0x8010EAB4
+	.data       start:0x8023C8C0 end:0x8023C990
+	.bss        start:0x80343830 end:0x80343A30
+	.sbss       start:0x803456F0 end:0x80345700
+
+dolphin/si/SISamplingRate.c:
+	.text       start:0x8010EAB4 end:0x8010EBBC
+	.data       start:0x8023C990 end:0x8023CA23
+	.sbss       start:0x80345700 end:0x80345708
+
+dolphin/exi/EXIBios.c:
+	.text       start:0x8010EBBC end:0x80110458
+	.bss        start:0x80343A30 end:0x80343AF0
+
+dolphin/exi/EXIUart.c:
+	.text       start:0x80110458 end:0x801106D0
+	.sbss       start:0x80345708 end:0x80345718
+
+Runtime/__mem.c:
+	.init       start:0x80005078 end:0x800051BC
+
+dolphin/os/__start.c:
+	.init       start:0x800051BC end:0x80005440

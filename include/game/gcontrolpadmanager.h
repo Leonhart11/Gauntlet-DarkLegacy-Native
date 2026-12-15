@@ -1,0 +1,73 @@
+/* game/gcontrolpadmanager.h: the control-pad manager classes (names from the Xbox build's PDB).
+ *
+ * Included by game/mb/mb_blit.c, which owns the global gPadManager object. That unit is built with -sym on, so the
+ * functions whose bodies come from this header (Initialize, the destructors and the gcontrolpad constructor) go to
+ * a separate ".text" section that the linker places after the unit's main one, while their extab entries stay in
+ * code-generation order.
+ */
+#ifndef GAME_GCONTROLPADMANAGER_H
+#define GAME_GCONTROLPADMANAGER_H
+
+#include "types.h"
+#include "dolphin/pad.h"
+
+extern "C" PADStatus *G3DGetPadStatusBuffer(void);
+
+class gcontrolpad {
+public:
+    u8 unk0;
+
+    gcontrolpad() {}
+    ~gcontrolpad() {}
+};
+
+class gcontrolpadmanager_c {
+public:
+    /* 0x00 */ int mNumActiveControlPads;
+    /* 0x04 */ gcontrolpad pControllers[4];
+
+    gcontrolpadmanager_c() {}
+    ~gcontrolpadmanager_c() {}
+    void Initialize() { mNumActiveControlPads = 0; }
+};
+
+class gcontrolpadmanager : public gcontrolpadmanager_c {
+public:
+    /* 0x08 */ PADStatus *status;
+    /* 0x0C */ int map[4];
+
+    gcontrolpadmanager() {}
+    ~gcontrolpadmanager() {}
+
+#pragma push
+#pragma optimize_for_size on
+    void Initialize() {
+        u32 maskA;
+        u32 maskB;
+        s32 i;
+        u32 bit;
+        s32 pad[2];
+
+        maskA = 0;
+        maskB = 0;
+        mNumActiveControlPads = 0;
+        status = G3DGetPadStatusBuffer();
+        for (i = 0; i < 4; i++) {
+            bit = 0x80000000 >> i;
+            switch (status[i].err) {
+            case -1:
+                maskA |= bit;
+            case -3:
+            case -2:
+            case 0:
+                maskB |= bit;
+                map[mNumActiveControlPads] = i;
+                mNumActiveControlPads++;
+                break;
+            }
+        }
+    }
+#pragma pop
+};
+
+#endif
