@@ -20,6 +20,7 @@
 #include "game/sys/recorder.h"
 #include "game/sys/main.h"
 #include "game/mb/mb_util.h"
+#include "game/mb/mb_camera.h"
 typedef struct Vec3f {
     f32 x, y, z;
 } Vec3f;
@@ -65,7 +66,6 @@ void MBTreeSetAlpha(void*, s32, s32);
 void MBTreeSetAltTex(void *, s32, s32, s32);
 void MBTreeSetFlags(void*, s32, s32);
 void MBTreeSetZsortAdd(void*, s32, s32);
-s32 MBWorldSphereVisible3(void *, f32);
 s32 RegisterItemWobj(WorldObj *, s16, s32, s32, s32);
 void SetItemGeo(Item *, void *, char *, u32);
 void ShakeCamera(s32, s32, s32, f32, s32);

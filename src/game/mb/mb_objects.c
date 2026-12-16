@@ -2,6 +2,7 @@
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
 #include "game/mb/mb_stats.h"
+#include "game/mb/mb_camera.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -303,7 +304,6 @@ typedef struct MBRomObj {
 
 /* ---- externs (resolved via symbols.txt) ---- */
 extern void* MBNewNode(void* parent, void* name, int count); /* render-node/tree alloc */
-extern int MBWorldSphereVisible3(void* p, f32 f);       /* mb_camera.c */
 extern void qsort(void* base, u32 num, u32 size,
                   int (*cmp)(const void*, const void*));
 extern void mbBlitGetPage(void);
@@ -449,7 +449,7 @@ void MBSetObject(MBObject* obj, s32 objid) {
 /* Returns 0 = cull, 1 = draw immediately, 2 = defer to a sort queue. */
 int MBDrawObjectTest(MBObject* obj, void* cam, int allowDefer) {
     int cull;
-    cull = !MBWorldSphereVisible3((u8*)cam + 48, ((MBRomObj*)obj->data.romobj)->BndRad);
+    cull = !MBWorldSphereVisible3((f32*)((u8*)cam + 48), ((MBRomObj*)obj->data.romobj)->BndRad);
     if (gWinDebug[0] != 0 && gWinDebug[1] != 0) {
         cull = 0;
     }

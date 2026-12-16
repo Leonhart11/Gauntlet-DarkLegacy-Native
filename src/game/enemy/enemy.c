@@ -11,6 +11,7 @@
 #include "game/player.h"
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
+#include "game/mb/mb_camera.h"
 
 /* ENEMY.OBJ owns the parallel type tables at 0x8011AF48..0x8011BFF8.
  * The Xbox PDB corroborates the 36-byte type/desc/prefix record and the
@@ -783,7 +784,6 @@ extern void ProcessCritterList(void);
 extern s32 gScriptedCameraState;
 s32 enemy_ai_control(s32 index);
 extern MBTextMsg* DrawTextKeepScale(f32 scale, s32 x, s32 y, s32 font, s32 color, char* txt);
-extern s32 MBWorldSphereVisible3(f32* center, f32 radius);
 extern void find_closest_player(s32 index);
 extern void AudioSuchBravery(s16 sound);
 extern void AudioHeroicEffort(s16 sound);

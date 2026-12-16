@@ -6,6 +6,7 @@
 #include "game/gamemode.h"
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
+#include "game/mb/mb_camera.h"
 
 /* newcam.c -- NEWCAM.OBJ (Gauntlet Dark Legacy camera system), Matching.
  *
@@ -281,15 +282,12 @@ extern f32 sin(f32);
 extern double __frsqrte(double);
 /* rotate/derive a unit vector from a constant seed. */
 /* transform a point through the current matrix stack (dst <- M * src). */
-extern void MBWorldToScreen(Vec3* dst, const Vec3* src);
-extern void MBWorldToScreen3D(Vec3* dst, const Vec3* src);
 
 /* frustum point-clip test core (NewCamLimitPlayerDpos); the public entry StdCamLimitPlayerDpos is
  * a thin wrapper that supplies the live standard-camera pointer. */
 extern s32 NewCamLimitPlayerDpos(NcCamera* cam, NcPlayer* player, f32* vel, s32 slide);
 
 /* MB window/camera projection layer (mb_camera.c / mb_window.c / pb_window.c). */
-extern void MBCameraUpdate(f32* position, f32* matrix);
 extern void MBWindowZoom(f32 zoom);
 extern void MBWindowProjection(f32 angle, f32 aspect);
 extern void pbUpdateMatricies(void);
@@ -1479,7 +1477,7 @@ s32 CamGetPlayerAvgPos(f32 *out, s32 flags) {
             count++;
             if (flags & 2) {
                 if (flags & 1) {
-                    MBWorldToScreen((Vec3 *)a, (Vec3 *)e->pos);
+                    MBWorldToScreen((f32 *)a, (f32 *)e->pos);
                 } else {
                     a[0] = e->pos[0];
                     a[1] = e->pos[1];
@@ -1492,7 +1490,7 @@ s32 CamGetPlayerAvgPos(f32 *out, s32 flags) {
             }
             if (flags & 4) {
                 if (flags & 1) {
-                    MBWorldToScreen((Vec3 *)b, (Vec3 *)e->campos);
+                    MBWorldToScreen((f32 *)b, (f32 *)e->campos);
                 } else {
                     b[0] = e->campos[0];
                     b[1] = e->campos[1];
@@ -1509,7 +1507,7 @@ s32 CamGetPlayerAvgPos(f32 *out, s32 flags) {
         mid[j] = 0.5 * (min[j] + max[j]);
     }
     if (flags & 1) {
-        MBWorldToScreen3D((Vec3 *)out, (Vec3 *)mid);
+        MBWorldToScreen3D((f32 *)out, (f32 *)mid);
     } else {
         out[0] = mid[0];
         out[1] = mid[1];

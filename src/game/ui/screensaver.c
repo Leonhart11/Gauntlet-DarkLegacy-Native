@@ -13,6 +13,7 @@
 #include "game/sys/sysservice.h"
 #include "game/sys/main.h"
 #include "game/mb/mb_struct.h"
+#include "game/mb/mb_camera.h"
 
 typedef struct Vec3f {
     f32 x, y, z;
@@ -113,7 +114,6 @@ void MBTreeClearFlags(MBNodeView *node, s32 mask, s32 val);
 void MBTreeSetFlags(MBNodeView *node, s32 mask, s32 val);
 void MBNodeOrder(MBNodeView *node, MBNodeView *sibling);
 void MBNodeSetParent(void *node, MBNodeView *parent);
-s32 MBWorldSphereClip(f32 *sphere, f32 radius);
 
 void *AtreeMatch(void *, char *, s32);
 anode *AtreeInit(void *, atree *, s32, u32);

@@ -23,6 +23,7 @@
  * All six native bodies are exact under the compiler settings above.
  */
 #include "types.h"
+#include "game/mb/mb_camera.h"
 #include "game/pbwindow.h"
 #include "game/ps2/ml_fmath.h"
 

@@ -15,6 +15,7 @@
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
 #include "game/sys/ml_mem.h"
+#include "game/mb/mb_camera.h"
 /* camera.c -- head of CAMERA.OBJ (game camera system), NonMatching.
  *
  * Function names recovered from shell3D.pdb (CAMERA.OBJ) where anchored by a
@@ -1833,7 +1834,6 @@ extern f32 gCameraTargetPositions[9][3];
 extern f32 gDefaultPlayerPosition[3];
 
 /* --- external projection / math helpers (G3D / pb layer) --- */
-void MBWorldToScreen(f32* out_xy, void* world_pos);                   /* screen projection (INT path) */
 void MBWindowProject(f32* world_pos, f32* camera_matrix, f32* out_eye,
                      s16* out_xy);
 /* CAMERA.OBJ uses the PS2-facing float trig ABI despite the MSL symbol names. */
@@ -1857,7 +1857,6 @@ void cam_orient_to_80029E8C(s32 camIdx);
 int PlayerOnMovingObject(void);
 void ProcCamera_8002E548(s32 camIdx, s32 mode);
 void screen_limitation(void);
-void MBCameraUpdate(f32* position, f32* matrix);
 void MBRemoveBlit(void* blit);
 void AverageCameraTargetPosition_8002A890(f32* out);
 void calc_cam_pyr_8002A97C(s32 camIdx, s32 resetDelta);

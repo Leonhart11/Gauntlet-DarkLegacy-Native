@@ -6,6 +6,7 @@
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
 #include "game/sys/main.h"
+#include "game/mb/mb_camera.h"
 
 typedef struct {
     f32 m[4][4];
@@ -118,7 +119,6 @@ void MBBlitSetColor(s32, s32);
 void mbBlitCvtCoord(s32, f32);
 void mbBlitInit3414(s32, s32);
 s32 MBNewTempBlit(s32, s32, s32, s32, s32);
-void MBCameraUpdate(f32 *, f32 *);
 void LookInDirection(f32 *, f32 *);
 s32 IsGoldActive(void);
 s32 StdCamLimitPlayerDpos(s32 *, f32 *, s32);

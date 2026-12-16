@@ -2,6 +2,7 @@
 #include "common.h"
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
+#include "game/mb/mb_camera.h"
 
 /* ------------------------------------------------------------------ */
 /* menu structures                                                     */
@@ -298,7 +299,6 @@ void *AtreeMatch(void *, char *, s32);
 u32 *AtreeInit(void *, u32 **, s32, s32);
 void AtreeDelete(void *);
 void AnimateATree(void *, s32, s32);
-void MBWorldToScreen3D(f32 *, f32 *);
 s32 FontHeight(s32, f32);
 s32 MBFontStringWidth(char *);
 void MBSetFont(s32);

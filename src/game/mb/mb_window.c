@@ -18,6 +18,7 @@
 
 #include "types.h"
 #include "game/ps2/ml_fmath.h"
+#include "game/mb/mb_camera.h"
 
 typedef struct MBCamNode {
     /* 0x00 */ f32 mat[12];   /* 3x4 camera matrix */
@@ -89,7 +90,6 @@ extern f32 cos(f32);
 extern double tan(double);
 extern double __atan(double);
 
-extern void MBCameraUpdate(f32* position, f32* matrix);    /* mb_camera.c */
 extern void MBWindowProjection(f32 angle, f32 aspect);     /* pb_window.c */
 extern void MBWindowViewport(f32 x, f32 w, f32 h, f32 y);  /* pb_window.c */
 

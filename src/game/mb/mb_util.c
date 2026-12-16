@@ -20,8 +20,8 @@
 #include "game/mbnode.h"
 #include "game/mb/mb_util.h"
 #include "game/ps2/ml_fmath.h"
+#include "game/mb/mb_camera.h"
 
-extern int MBWorldSphereVisible(f32* sphere, f32 radius); /* mb_camera.c:158 */
 
 
 /* 0x800BB5F4 */

@@ -9,6 +9,7 @@
 #include "game/sys/main.h"
 #include "game/mb/mb_util.h"
 #include "game/mb/mb_struct.h"
+#include "game/mb/mb_camera.h"
 /*
  * player.c -- GCN PLAYER.OBJ (shell3D.pdb module .\Release\PLAYER.OBJ), FULL MODULE.
  *
@@ -2643,7 +2644,6 @@ extern void mbBlitCvtCoord(void* blit, f32 z);
 extern void mbBlitUpdateEntry(void* blit, u32 mask, u32 set);
 extern f32 MBSetFontZ(f32 z);
 extern s32 MBSetFontFlags(s32 flags);
-extern void MBWorldToScreen(void *out, void *pos);
 
 /* text */
 extern s32 DrawNormalText(f32 scale, void *text, s32 font);
