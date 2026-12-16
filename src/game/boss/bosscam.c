@@ -12,6 +12,7 @@
 #include "game/world/newcam.h"
 #include "game/world/gauntworld.h"
 #include "game/world/items.h"
+#include "game/sfx/sfx.h"
 
 typedef struct {
     f32 m[4][4];
@@ -24,11 +25,6 @@ typedef struct {
     void *node;
 } ObjGrpView;
 
-typedef struct {
-    u8 _pad00[0x14];
-    u8 *node;
-    u8 _pad18[0xD8];
-} EffectView;
 
 typedef struct {
     u8 pad_0x00[0x54];
@@ -53,14 +49,12 @@ static f32 gPlayerViewPos[3];
 u8 gGameCameraData[0x1B4];
 u8 gBossCamData[0x60];
 extern PlayerCam gPlayers[];
-extern EffectView Effects[];
 extern ObjGrpView gGoodWiz;
 extern s32 SandglassBlit[];
 
 extern s32 gFrameTicks;
 extern u64 gControllerButtons;
 extern s32 time_stop_active;
-extern s32 gWhiteTex;
 extern s32 gBossDead;
 extern s32 gBossDying;
 extern s32 gBossType;
@@ -590,7 +584,7 @@ void BossCamBossCalc(void) {
             pos[1] = p[1] + gBossCamParams->wizattn[1];
             pos[2] = p[2] + gBossCamParams->wizattn[2];
         } else if (gBossKeyBlit >= 0 && Effects[gBossKeyBlit].node != NULL) {
-            p = (f32 *)(Effects[gBossKeyBlit].node + 0x30);
+            p = (f32 *)((u8 *)Effects[gBossKeyBlit].node + 0x30);
             level = 2;
             radius = 5.0f;
             pos[0] = p[0] + gBossCamParams->keyattn[0];

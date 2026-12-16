@@ -15,6 +15,9 @@
 #include "game/world/gauntworld.h"
 #include "game/world/items.h"
 #include "game/enemy/critter.h"
+#include "game/sfx/sfx.h"
+/* sfx/sfx.c; left out of its header: defined void, but its result is used here. */
+s32 InitCustomEffect(s32, char *, s32, s32);
 
 
 typedef struct PowerupItemView {
@@ -106,12 +109,8 @@ s32 HealthMeterY = 8;                              /* HealthMeterY? (Xbox BOSS.O
 f32 genang[2] = {0.7853982f, -0.7853982f}; /* genang? */
 extern u8 gPlayers[];
 
-s32 StartFXSub(s32, void *, s32, s32, f32);
-void SfxSetDamage(s32, s32, s32, f32, f32, f32);
-void SfxSetMorph(s32, s32, s32, f32);
 int sprintf(char *, const char *, ...);
 void StartGoodWizard(void);
-s32 InitCustomEffect(s32, char *, s32, s32);
 extern f32 atan2(f32, f32);
 s32 StartSpewItem(s32 a, s32 b, char *name, s32 d, s32 e, f32 *p, f32 *q, f32 f);
 
@@ -206,7 +205,7 @@ void BossDeath(void) {
     if (gBossType < 42) {
         a = InitCustomEffect((s32)sItemFile1Buf, "BOSSKEY", 0, 0);
         b = InitCustomEffect((s32)sItemFile1Buf, "BOSSKEY2", 0, 0);
-        gBossKeyBlit = StartFXSub(a, &pos, 0x80000040, 0x880, 0.0f);
+        gBossKeyBlit = StartFXSub(a, (f32 *)&pos, 0x80000040, 0x880, 0.0f);
         SfxSetMorph(gBossKeyBlit, b, 0, 30.0f);
         AudioBossKey((f32 *)&pos);
     }

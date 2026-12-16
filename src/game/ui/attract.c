@@ -19,6 +19,7 @@
 #include "game/world/tower.h"
 #include "game/world/camera.h"
 #include "game/world/gauntworld.h"
+#include "game/sfx/sfx.h"
 
 typedef struct {
     s32 x;
@@ -70,7 +71,6 @@ s32 any_level(s32);
 void FontInitSpecial(char *, s32);
 void SetMaxFPS(s32);
 s64 OSGetTime(void);
-void ProcessEffects(void);
 void PlayVQMovie(char *);
 void controls_remove_active_player(s32);
 s32 start_no_assignment(void);

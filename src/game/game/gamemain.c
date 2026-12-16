@@ -6,7 +6,7 @@
 #include "game/enemy/enemy.h"
 #include "game/gamemode.h"
 #include "game/world/items.h"
-#include "game/effect.h"
+#include "game/sfx/sfx.h"
 #include "game/leveldata.h"
 #include "game/mbobject.h"
 #include "game/worldinfo.h"
@@ -336,7 +336,6 @@ extern void do_screen2d(void);
 extern void do_movie(void);
 extern void do_titlescreen(void);
 extern void init_titlescreen(void);
-extern void ProcessEffects(void);
 extern void abort_player(s32 player);
 extern void kill_player(s32 player);
 extern void init_player_select(s32 mode);

@@ -12,6 +12,9 @@
 #include "game/world/items.h"
 #include "game/enemy/enemy.h"
 #include "game/sfx/psfx.h"
+#include "game/sfx/sfx.h"
+/* sfx/sfx.c; left out of its header: defined void, but its result is used here. */
+s32 InitCustomEffect(void *tree, char *name, s32 zmod, s32 arg);
 /* world/items.c, which defines it with the radius last; this order keeps
  * PlayerStartMissile's schedule. */
 void *WeaponItemCollide(f32 radius, f32 *a, f32 *b, f32 *hit, s32 x, s32 owner);
@@ -285,18 +288,6 @@ s32 toupper(s32 c);
 void *WeaponWallCollide(f32 *a, f32 *b, f32 *out, f32 radius);
 s32 StartMissile(s32 owner, f32 *position, f32 *velocity, u32 damageType, MissileInfo *desc,
                  void *missileTree, s32 variant, u32 extraFlags, f32 scale, f32 damageMag);
-void ScaleFX(s32, f32, f32, f32);
-void SfxSetLight(s32, void *, f32);
-s32 StartFXTree(void *tree, f32 *pos, u32 mode, s32 flags, f32 scale);
-void SfxSetPhysics(s32, f32 *, f32 *, f32, f32);
-void SfxSetHit(s32, s32, s32, s32);
-void SfxSetDamage(s32, u32, s32, f32, f32, f32);
-void SfxSetStreak(s32, s32, s32, u32, f32, f32);
-void AddWallHitCol(f32 *pos, u32 flags);
-void AddItemHitCol(f32 *pos, u32 idx, s32 which);
-s32 StartFXSub(s32 effect, f32 *position, u32 flagsA, u32 flagsB, f32 scale);
-s32 DeleteEffect(s32, s32);
-s32 InitCustomEffect(void *tree, char *name, s32 zmod, s32 arg);
 
 typedef struct EnemyView_PlayerDamagedEnemy {
     s32 type;
@@ -824,10 +815,6 @@ s32 EnemyStartMissile(EnemyView_StartMissile *obj, f32 *target, f32 *pos, s32 ki
 }
 
 typedef struct { f32 x, y, z; } Vec3f_PlayerMissile;
-typedef struct { u8 p0[0x78]; void *child; } MBObjectView_Combat;
-typedef struct { u8 p0[0x14]; MBObjectView_Combat *node; void **atree_root; u8 p1C[0x4C]; f32 endtime; u8 p6C[0x7C]; s16 childfx; u8 pEA[6]; } EffectView_Combat;
-extern EffectView_Combat Effects[];
-extern void *EffectInfo[];
 
 s32 PlayerStartMissile(Player *o, Vec3f_PlayerMissile *dir, s32 flags, s32 mode, f32 fa, f32 fb) {
     u8 unused1[4];
@@ -948,7 +935,7 @@ s32 PlayerStartMissile(Player *o, Vec3f_PlayerMissile *dir, s32 flags, s32 mode,
         e.x = dir->x * cosTbl.value[i] + dir->z * sinTbl.value[i];
         e.z = -dir->x * sinTbl.value[i] + dir->z * cosTbl.value[i];
         if ((o->char_type == 2 || o->char_type == 6) && WeapThrowFx[o->index][sub] >= 0 && !special) {
-            sound = EffectInfo[0];
+            sound = EffectInfo[0].atree;
         }
         shot = StartMissile(o->index + 1, (f32 *)&c, (f32 *)&e, flags, cfg, sound, i, var24, weight, power);
         if (shot >= 0) {
@@ -973,7 +960,7 @@ s32 PlayerStartMissile(Player *o, Vec3f_PlayerMissile *dir, s32 flags, s32 mode,
                         shot = -1;
                     } else if (n >= 0) {
                         Effects[shot].childfx = n;
-                        MBNodeSetParent(*Effects[n].atree_root, *Effects[shot].atree_root);
+                        MBNodeSetParent(Effects[n].atree.root->obj, Effects[shot].atree.root->obj);
                     }
                 }
             }

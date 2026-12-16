@@ -1,6 +1,8 @@
 /* game/sfx/psfx.c: 0x80089120-0x8008bc50, merged from 13 single-function units. */
 #include "types.h"
-#include "game/effect.h"
+#include "game/sfx/sfx.h"
+/* sfx/sfx.c; left out of its header: defined void, but its result is used here. */
+s32 InitCustomEffect(void *, char *, s32, s32);
 #include "game/sfx/psfx.h"
 #include "game/mbnode.h"
 #include "game/ps2/ml_error.h"
@@ -31,12 +33,10 @@ static s32 plyr_type[4];
 static void *plyr_buf[4];
 static s32 pdata_size[16];
 plyr_data *gPlyrData[4];
-extern Effect Effects[64];
 u8 *partner_parent;
 s32 weaptrail_dalpha = 32;
 extern u32 gFrameTicks;
 extern s32 pmissile_sfxidx[];
-void ClearCustomEffect(s32 index);
 
 /* Player-data records (see plyr_sfx / plyr_damage in the Xbox PDB). */
 typedef struct PlyrDamage { /* 0x58, Xbox plyr_damage */
@@ -486,12 +486,6 @@ extern f32 gClockTime;
 extern u64 gControllerButtons;
 
 s32 DoPlyrSfxSub(s32 *obj, s32 idx, f32 *pos, s32 flag, s32 arg4);
-void DmgFxAdd(s32 handle);
-void SfxSetLight(s32 handle, PsfxVec *v, f32 scale);
-void SfxSetMorph(s32 handle, s32 arg1, s32 arg2, f32 arg3);
-void SfxSetPhysics(s32 handle, f32 *vel, f32 *rot, f32 arg3, f32 arg4);
-void SfxSetHit(s32 handle, s32 arg1, s32 arg2, s32 arg3);
-void PlaceEffectOnFloor(s32 handle, void *arg1);
 
 static inline void scale800898DC(f32 *v, f32 x, f32 y, f32 z, f32 s) {
     v[0] = x * s;
@@ -563,7 +557,7 @@ s32 PlyrSfxDoDamageSub(PlayerSfxView *obj, PlyrDamage *e, s32 flag, f32 *offset)
         }
         Effects[handle].flags |= flags;
         if ((anim->flags & 0x10) && e->hitfxidx < 0) {
-            PlaceEffectOnFloor(handle, Effects[handle].node);
+            PlaceEffectOnFloor(handle, (u8 *)Effects[handle].node);
         }
         if (0.0f != e->angle) {
             YawMat3((f32 *)Effects[handle].node, e->angle);
@@ -602,9 +596,9 @@ s32 PlyrSfxDoDamageSub(PlayerSfxView *obj, PlyrDamage *e, s32 flag, f32 *offset)
                     }
                 }
                 if (e->radius) {
-                    SfxSetLight(handle, &plight_color.vec[obj->type], 2.0 * e->radius);
+                    SfxSetLight(handle, (f32 *)&plight_color.vec[obj->type], 2.0 * e->radius);
                 } else if (e->hitrad) {
-                    SfxSetLight(handle, &plight_color.vec[obj->type], 2.0 * e->hitrad);
+                    SfxSetLight(handle, (f32 *)&plight_color.vec[obj->type], 2.0 * e->hitrad);
                 }
                 if (e->speed_min > 0.0f) {
                     f32 speed = 0.5f * (e->speed_max - e->speed_min) + e->speed_min;
@@ -660,7 +654,6 @@ s32 PlyrSfxDoDamageSub(PlayerSfxView *obj, PlyrDamage *e, s32 flag, f32 *offset)
 
 
 
-void SetSkinFX(void *, s32, s32, s32, f32);
 void PsfxDoParticle(u8 *, PlyrSfx *, s32);
 s32 DoPlyrSfx(u8 *, PlyrSfx *, f32 *, s32, u32, s32);
 s32 DoPlyrSfxSub(s32 *obj, s32 index, f32 *offset, s32 local, s32 arg4) {
@@ -730,10 +723,6 @@ s32 DoPlyrSfxSub(s32 *obj, s32 index, f32 *offset, s32 local, s32 arg4) {
 
 extern s32 class_color[];
 extern s32 WeaponStreakTex;
-s32 StartFXSub(s32, f32*, u32, u32, f32);
-void SfxSetMat(s32, u8*, f32*);
-void SfxSetParent(s32, void*);
-void SfxSetStreak(s32, s32, s32, s32, f32, f32);
 s32 DoPlyrSfx(u8* obj, PlyrSfx* info, f32* pos, s32 flag, u32 flags, s32 idx) {
     s32 id;
     s32 a;
@@ -895,7 +884,6 @@ void PlayerSfxInitData(PlayerSfxView *arg0, PlyrSfx *arg1, s32 arg2, void *arg3)
     }
 }
 
-s32 InitCustomEffect(void *, char *, s32, s32);
 void PlayerSfxInit(PlayerSfxView *ctx, PlyrSfx *e, void *arg) {
     s32 *node;
     s32 id;

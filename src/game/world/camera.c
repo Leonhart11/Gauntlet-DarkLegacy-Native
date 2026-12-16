@@ -28,6 +28,7 @@
 #include "game/world/worldcol.h"
 #include "game/world/world.h"
 #include "game/world/gauntworld.h"
+#include "game/sfx/sfx.h"
 /* camera.c -- head of CAMERA.OBJ (game camera system), NonMatching.
  *
  * Function names recovered from shell3D.pdb (CAMERA.OBJ) where anchored by a
@@ -1709,11 +1710,6 @@ s32 start_magic();
 /* Low-level combat services recovered in other game TUs.  K&R declarations
  * retain the original vararg/floating-register call contracts. */
 extern s32 damage_player(s32 i, f32 dmg, s32 mode, u32 flags, f32* dir);
-extern s32 StartFXTree();
-extern void SfxSetDamage();
-extern void SfxSetHit();
-extern void SfxSetMat();
-extern void SfxSetOwner();
 
 /* in-TU forward references */
 void recalc_lookat(s32 camIdx, s32 snap);
@@ -1726,8 +1722,6 @@ s32 StartMissile(s32 owner, f32* position, f32* velocity, u32 damageType,
 /* StartMissile FX/vibration constants */
 extern s32 optionsAudioAndPrefs30[8];
 extern u32 class_color[], class_color_alpha[];
-void SfxSetPhysics();
-void SfxSetStreak();
 
 #define PF(base, off, type) (*(type*)((u8*)(base) + (off)))
 #define PLAYER_STRIDE 0x335C
@@ -3228,11 +3222,6 @@ s32 start_magic();
 /* Low-level combat services recovered in other game TUs.  K&R declarations
  * retain the original vararg/floating-register call contracts. */
 extern s32 damage_player(s32 i, f32 dmg, s32 mode, u32 flags, f32* dir);
-extern s32 StartFXTree();
-extern void SfxSetDamage();
-extern void SfxSetHit();
-extern void SfxSetMat();
-extern void SfxSetOwner();
 
 /* in-TU forward references */
 void recalc_lookat(s32 camIdx, s32 snap);
@@ -3245,8 +3234,6 @@ s32 StartMissile(s32 owner, f32* position, f32* velocity, u32 damageType,
 /* StartMissile FX/vibration constants */
 extern s32 optionsAudioAndPrefs30[8];
 extern u32 class_color[], class_color_alpha[];
-void SfxSetPhysics();
-void SfxSetStreak();
 
 #define PF(base, off, type) (*(type*)((u8*)(base) + (off)))
 #define PLAYER_STRIDE 0x335C
@@ -4770,11 +4757,6 @@ s32 start_magic();
 /* Low-level combat services recovered in other game TUs.  K&R declarations
  * retain the original vararg/floating-register call contracts. */
 extern s32 damage_player(s32 i, f32 dmg, s32 mode, u32 flags, f32* dir);
-extern s32 StartFXTree();
-extern void SfxSetDamage();
-extern void SfxSetHit();
-extern void SfxSetMat();
-extern void SfxSetOwner();
 
 /* in-TU forward references */
 void recalc_lookat(s32 camIdx, s32 snap);
@@ -4787,8 +4769,6 @@ s32 StartMissile(s32 owner, f32* position, f32* velocity, u32 damageType,
 /* StartMissile FX/vibration constants */
 extern s32 optionsAudioAndPrefs30[8];
 extern u32 class_color[], class_color_alpha[];
-void SfxSetPhysics();
-void SfxSetStreak();
 
 #define PF(base, off, type) (*(type*)((u8*)(base) + (off)))
 #define PLAYER_STRIDE 0x335C
@@ -5729,11 +5709,6 @@ s32 start_magic();
 /* Low-level combat services recovered in other game TUs.  K&R declarations
  * retain the original vararg/floating-register call contracts. */
 extern s32 damage_player(s32 i, f32 dmg, s32 mode, u32 flags, f32* dir);
-extern s32 StartFXTree();
-extern void SfxSetDamage();
-extern void SfxSetHit();
-extern void SfxSetMat();
-extern void SfxSetOwner();
 
 /* in-TU forward references */
 void recalc_lookat(s32 camIdx, s32 snap);
@@ -5746,8 +5721,6 @@ s32 StartMissile(s32 owner, f32* position, f32* velocity, u32 damageType,
 /* StartMissile FX/vibration constants */
 extern s32 optionsAudioAndPrefs30[8];
 extern u32 class_color[], class_color_alpha[];
-void SfxSetPhysics();
-void SfxSetStreak();
 
 #define PF(base, off, type) (*(type*)((u8*)(base) + (off)))
 #define PLAYER_STRIDE 0x335C
@@ -8986,11 +8959,6 @@ s32 start_magic();
 /* Low-level combat services recovered in other game TUs.  K&R declarations
  * retain the original vararg/floating-register call contracts. */
 extern s32 damage_player(s32 i, f32 dmg, s32 mode, u32 flags, f32* dir);
-extern s32 StartFXTree();
-extern void SfxSetDamage();
-extern void SfxSetHit();
-extern void SfxSetMat();
-extern void SfxSetOwner();
 
 /* in-TU forward references */
 void recalc_lookat(s32 camIdx, s32 snap);
@@ -9003,8 +8971,6 @@ s32 StartMissile(s32 owner, f32* position, f32* velocity, u32 damageType,
 /* StartMissile FX/vibration constants */
 extern s32 optionsAudioAndPrefs30[8];
 extern u32 class_color[], class_color_alpha[];
-void SfxSetPhysics();
-void SfxSetStreak();
 
 #define PF(base, off, type) (*(type*)((u8*)(base) + (off)))
 #define PLAYER_STRIDE 0x335C

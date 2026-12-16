@@ -26,7 +26,7 @@ extern void* WeaponItemCollide();
 /* sfx.c -- GCN SFX.OBJ (shell3D.pdb module .\Release\SFX.OBJ), NonMatching.
  *
  * The effects engine: the Effects[64] live-fx pool (stride 0xF0, see
- * include/game/effect.h), the EffectInfo[218] def table, the Start* spawn
+ * include/game/sfx/sfx.h), the EffectInfo[218] def table, the Start* spawn
  * family, the SfxSet* property setters, the skin-FX flash system, the DmgFx*
  * collision-volume debug visualizers, and the per-frame driver ProcessEffects.
  *
@@ -123,7 +123,7 @@ extern void* WeaponItemCollide();
  *   fn_ Start* bodies above -- kept fn_ until behaviorally pinned).
  *
  * Data:
- *   Effects[64]    .bss  0x80285BB8   live pool (effect.h verified)
+ *   Effects[64]    .bss  0x80285BB8   live pool (sfx.h verified)
  *   EffectInfo[218].bss  0x80285018   resolved def table (EffectHeader[218])
  *   NumEffects     .sbss 0x80344BDC   pool high-water mark
  *   gOneVector     .data 0x80127D10   {1,1,1,0} default SfxSetLight color (ml_fmath
@@ -192,378 +192,7 @@ typedef unsigned long size_t;
 #endif
 
 /* ---- end types.h ---- */
-/* ---- from game/effect.h ---- */
-#ifndef GAME_EFFECT_H
-#define GAME_EFFECT_H
-
-/* types.h: already included above */
-/* ---- from game/atree.h ---- */
-#ifndef GAME_ATREE_H
-#define GAME_ATREE_H
-
-/* types.h: already included above */
-
-struct anodeinfo;     /* the node-description record, completed in atree.c */
-struct atreeseq;      /* one animation sequence (PDB misc.h Id=3262, 0x30);
-                       * defined in full by atree.c, which owns it, and
-                       * completed per TU by anim.c with the one field it
-                       * reads (fixpos @0x26, target 8000ECD8)            */
-
-/*
- * atree.h -- the animation-tree instance record and the two sub-records every
- * animated game object embeds.
- *
- * These three types already existed, GC-verified, inside the OWNING TU
- * (src/game/anim/atree.c); they are moved here unchanged so the consumers that
- * currently reach into them through byte cursors can name the fields.  The
- * Xbox debug PDB corroborates all three field-for-field:
- *
- *   struct atree     misc.h     Id=2219  Size=0x48
- *   struct anode     misc.h     Id=3255  Size=0x28
- *   struct animinfo  graphics.h Id=3256  Size=0x38
- *
- * (An earlier lane note claimed `anode`/`animinfo` were "declared but never
- * defined in the PDB dump".  That was a search error: `anode` is in misc.h and
- * `animinfo` is in graphics.h, not misc.h.  Both are fully defined.)
- *
- * GameCube accesses that pin the layout, independent of the PDB:
- *   anode.obj     +0x00  atree.c AtreeNodeSetParent / critter.c and enemy.c
- *                        read `*(void**)anode` as the scene node handle
- *   anode.type    +0x20  critter.c CritterDamage clears `*(s32*)(anode+0x20)`
- *   anode stride  0x28   every consumer walks `anodes + i * 0x28`
- *   animinfo.animseq   +0x0E  enemy.c reads it s16 (`*(s16*)&c->sound[0x0E]`,
- *                             i.e. Critter+0x78+0x0E)
- *   animinfo.numframes +0x10  enemy.c reads Critter+0x88 as s16
- *   animinfo.frame     +0x18  enemy.c reads Critter+0x90 as f32 and truncates
- *                             it to a frame counter
- *   atree.nanodes      +0x3C  critter.c CritterNewInst / CritterInitGeo read
- *                             the node count beside `anodes`
- *   atree.firstanode   +0x40  the base those `+ i * 0x28` walks index from
- * Every one of those four Critter offsets falls exactly where this layout puts
- * the field, at the width and signedness the target load uses.
- */
-
-/* -- anode (0x28): one node of a live animation tree. -- */
-typedef struct anode {
-    /* 0x00 */ void* obj;          /* scene node handle (PDB: struct mbnode*) */
-    /* 0x04 */ struct anode* parent;
-    /* 0x08 */ struct anode* child;
-    /* 0x0C */ struct anode* next;
-    /* 0x10 */ f32 x;              /* PDB: initpos[3]                        */
-    /* 0x14 */ f32 y;
-    /* 0x18 */ f32 z;
-    /* 0x1C */ void* anim;         /* PDB: union data                        */
-    /* 0x20 */ s32 type;
-    /* 0x24 */ f32 frame;          /* PDB: int offset                        */
-} anode;                           /* size 0x28 */
-
-/* -- animinfo (0x38): atree playback state.  Embedded at atree+0x04, so an
- *    object that embeds an atree has its animinfo 4 bytes further in. -- */
-typedef struct animinfo {
-    /* 0x00 */ struct atreeseq* seqheader;
-    /* 0x04 */ void* animheader;
-    /* 0x08 */ void* oanimheader;
-    /* 0x0C */ s16 numseqs;
-    /* 0x0E */ s16 animseq;
-    /* 0x10 */ s16 numframes;
-    /* 0x12 */ s8  setpanim;
-    /* 0x13 */ u8  flags;
-    /* 0x14 */ f32 transfrac;
-    /* 0x18 */ f32 frame;
-    /* 0x1C */ s16 animseq0;
-    /* 0x1E */ s16 active;
-    /* 0x20 */ f32 starttime;
-    /* 0x24 */ f32 transtime;
-    /* 0x28 */ f32 animscale;
-    /* 0x2C */ f32 seqscale;
-    /* 0x30 */ f32 atime;
-    /* 0x34 */ s16 repeat;
-    /* 0x36 */ u16 stage;
-} animinfo;                        /* size 0x38 */
-
-/* -- atree (0x48): the instance an animated object embeds.  `anodeinfo` is
- *    left as an opaque pointer here: atree.c carries two different types for
- *    that record (a placeholder `char name[0x3C]` and the richer
- *    `AtreeNodeDef`, 0x3C), and picking one is a separate recovery. -- */
-typedef struct atree {
-    /* 0x00 */ anode* root;
-    /* 0x04 */ animinfo animinfo;
-    /* 0x3C */ s32 nanodes;
-    /* 0x40 */ anode* firstanode;
-    /* 0x44 */ struct anodeinfo* anodeinfo;
-} atree;                           /* size 0x48 */
-
-/* Serialized tree definition shared by AtreeInit and its callers. This is
- * the existing atree.c layout, not the unrelated match-table atreeheader.
- * Runtime identity is animinfo.animheader (+8 in an atree) versus this
- * record's animheader (+4); AtreeInitSub copies that pointer on creation. */
-typedef struct AtreeDefinition {
-    /* 0x00 */ struct atreeseq* seqheader;
-    /* 0x04 */ void* animheader;
-    /* 0x08 */ void* oanimheader;
-    /* 0x0C */ struct AtreeNodeDef* nodes;
-    /* 0x10 */ s32 nodeCount;
-    /* 0x14 */ s32 sequenceCount;
-    /* 0x18 */ char objectPrefix[0x1E];
-    /* 0x36 */ s16 objectIndex;
-} AtreeDefinition; /* 0x38 */
-
-#endif /* GAME_ATREE_H */
-
-/* ---- end game/atree.h ---- */
-
-/*
- * SFX live-effect record and effect-definition tables for Gauntlet Dark Legacy.
- *
- * Reconstructed from the Xbox debug PDB (research/xbox_symbols/misc.h):
- *   struct effect       -> Effect        (Id=3298, Size=0xF0)
- *   struct EFFECTHEADER -> EffectHeader  (Id=3354, Size=0x0C)
- *   struct EFFECTINFO   -> (documented below; Id=3504, Size=0x28)
- *   enum   fx_type      (Id spanning 0..217, MAXEFFECTTYPES=218)
- *   enum   DMG_TYPE
- *
- * Every field offset below was VERIFIED against the GameCube (GUNE5D) target
- * asm of the SFX.OBJ effect routines (ZeroEffect@0x800979D4,
- * FindEffectIdx@0x80097394, ChangeEffect, DeleteEffect, ProcessEffects):
- *   - stride is 0xF0  (ZeroEffect/FindEffectIdx: "mulli rX,rIdx,240")
- *   - node   @+0x14   (ChangeEffect: lwz r,20(effect))
- *   - atree  @+0x18   (ChangeEffect: lwz r,24(effect); deref .root at +0)
- *   - type   @+0x60   (FindEffectIdx: stw 0,96(effect) before DeleteEffect)
- *   - flags  @+0x64   (FindEffectIdx: lwz 0,100; andis. ...; ZeroEffect same)
- *   - endtime@+0x68   (FindEffectIdx: lfs f,104(effect) life compare)
- *   - vel[3]@+0x80, pyrvel[3]@+0x8c, colrad@+0x98, weight@+0xa0,
- *     dragx@+0xa4, dragz@+0xa8, fxhit@+0xbe, fxmorph@+0xc0, fxmorph2@+0xc2,
- *     hit_audio@+0xcc, wall_sound@+0xd0, streak@+0xd4, minendtime@+0x70,
- *     damagedelay@+0x7c, childfx@+0xe8  (all confirmed in ZeroEffect stores).
- * The GC layout matches the Xbox `struct effect` byte-for-byte. (The earlier
- * hand notes of node@+0x04 / flags@+0x54 / timer@+0x58 were off by 0x10 and
- * are superseded by the asm above.)
- *
- * Live effect array : Effects[64]   @ .bss 0x80285BB8  (64 * 0xF0 = 0x3C00)
- * Active-slot count : NumEffects    @ .sbss 0x80344BDC (high-water mark)
- * Effect def table  : EffectInfo[]  @ .bss 0x80285018  (0xBA0 = 248 * 0x0C,
- *                     entries are EffectHeader: [atreeheader*, zmod, alpha])
- */
-
-/* Shared engine types referenced only by pointer; defined by their own
- * subsystems. Forward declarations keep this header self-contained. */
-struct mbnode;      /* MB (model-behaviour) scene node */
-struct polyinst;    /* streak / poly instance          */
-struct item;        /* pickup item spawned by an effect */
-struct atreeheader; /* animation-tree header (def table) */
-
-/* Effect / SFX kind. `Effect.type` selects the def-table row. */
-typedef enum fx_type {
-    FX_NONE = 0,
-    FX_HIT = 1,
-    FX_DMG = 2,
-    FX_DIE = 3,
-    FX_BLOODDMG = 4,
-    FX_BLOODDIE = 5,
-    FX_BLOOD1 = 6,
-    FX_BLOOD2 = 7,
-    FX_BLOOD3 = 8,
-    FX_BLOOD4 = 9,
-    FX_FIREHIT = 10,
-    FX_FIREDMG = 11,
-    FX_FIREDIE = 12,
-    FX_ELECHIT = 13,
-    FX_ELECDMG = 14,
-    FX_ELECDIE = 15,
-    FX_LIGHTHIT = 16,
-    FX_LIGHTDMG = 17,
-    FX_LIGHTDIE = 18,
-    FX_ACIDHIT = 19,
-    FX_ACIDDMG = 20,
-    FX_ACIDDIE = 21,
-    FX_EXPLODE = 22,
-    FX_EXPSMALL = 23,
-    FX_EXPBARREL = 24,
-    FX_EXPPOISON = 25,
-    FX_EXPPOISON2 = 26,
-    FX_EXPPOISON3 = 27,
-    FX_EXPRING = 28,
-    FX_EXPCHEST = 29,
-    FX_GENDEST = 30,
-    FX_CHESTDEST = 31,
-    FX_ITEMDEST = 32,
-    FX_DESTSMOKE = 33,
-    FX_START_MAGIC = 34,
-    FX_MAGIC_FIRE = 35,
-    FX_MAGIC_ELEC = 36,
-    FX_MAGIC_LIGHT = 37,
-    FX_MAGIC_ACID = 38,
-    FX_SHIELD_FIRE = 39,
-    FX_SHIELD_ELEC = 40,
-    FX_SHIELD_LIGHT = 41,
-    FX_SHIELD_ACID = 42,
-    FX_MAGIC_THROW_FIRE = 43,
-    FX_MAGIC_THROW_ELEC = 44,
-    FX_MAGIC_THROW_LIGHT = 45,
-    FX_MAGIC_THROW_ACID = 46,
-    FX_HEALFOOD = 47,
-    FX_HEALGOLD = 48,
-    FX_HEALTRAP = 49,
-    FX_HEALENEMY = 50,
-    FX_MAGICHEAL = 51,
-    FX_BREATHE_FIRE = 52,
-    FX_BREATHE_ACID = 53,
-    FX_BREATHE_ELEC = 54,
-    FX_SHLDFX_ELEC = 55,
-    FX_BOSS_BREATHE = 56,
-    FX_LEVELUP_YEL = 57,
-    FX_LEVELUP_BLU = 58,
-    FX_LEVELUP_RED = 59,
-    FX_LEVELUP_GRE = 60,
-    FX_COMBO_SPHERE = 61,
-    FX_COMBO_YEL = 62,
-    FX_COMBO_BLU = 63,
-    FX_COMBO_RED = 64,
-    FX_COMBO_GRE = 65,
-    FX_BLOCK = 66,
-    FX_ENTER = 67,
-    FX_BAG_THROW = 68,
-    FX_BAG_HIT = 69,
-    FX_GEM_ORANGE = 70,
-    FX_GEM_RED = 71,
-    FX_GEM_PURPLE = 72,
-    FX_GEM_CYAN = 73,
-    FX_GEM_GREEN = 74,
-    FX_GEM_YELLOW = 75,
-    FX_GEM_WHITE = 76,
-    FX_GEM_BLACK = 77,
-    FX_GET_GARG = 78,
-    FX_GET_RUNE = 79,
-    FX_SUICIDEEXP = 80,
-    FX_GENFX1 = 81,
-    FX_GENFX2 = 82,
-    FX_GENFX3 = 83,
-    FX_ALTHIT = 84,
-    FX_ALTDIE = 85,
-    FX_ENEATK1 = 86,
-    FX_ENEATK2 = 87,
-    FX_ENEDEATH1 = 88,
-    FX_ENEDEATH2 = 89,
-    FX_LEGEND1 = 90,
-    FX_LEGEND2 = 91,
-    FX_LEGENDHLD = 92,
-    FX_LEGENDPRJ = 93,
-    FX_WORLD_EXP = 94,
-    FX_DEATH_HEALTH = 95,
-    FX_DEATH_EXP = 96,
-    FX_CUSTOM1 = 97,
-    FX_CUSTOM_LAST = 217,
-    MAXEFFECTTYPES = 218
-} fx_type;
-
-/* Damage class + modifier bitmask. `Effect.damagetype` combines a base class
- * (DMG_NORMAL..DMG_MAXTYPES) with modifier bits (DMG_KNOCKBACK and up). */
-typedef enum DMG_TYPE {
-    DMG_NORMAL = 0,
-    DMG_FIRE = 1,
-    DMG_ELEC = 2,
-    DMG_LIGHT = 3,
-    DMG_ACID = 4,
-    DMG_MAXTYPES = 5,
-    DMG_KNOCKBACK = 0x10,
-    DMG_KNOCKDOWN = 0x20,
-    DMG_BLOWNAWAY = 0x40,
-    DMG_STUN = 0x80,
-    DMG_KNOCKOVER = 0x100,
-    DMG_MAGIC = 0x200,
-    DMG_EXPLODE = 0x400,
-    DMG_POISONGAS = 0x800,
-    DMG_DEATHSTUN = 0x1000,
-    DMG_SPIKE = 0x2000,
-    DMG_GRABBED = 0x4000,
-    DMG_THROWN = 0x8000,
-    DMG_WHIRLWIND = 0x10000,
-    DMG_ARROW = 0x20000,
-    DMG_FBALL = 0x40000,
-    DMG_3WAY = 0x80000,
-    DMG_SUPER = 0x100000,
-    DMG_REFLECT = 0x200000,
-    DMG_5WAY = 0x400000,
-    DMG_HEAL = 0x800000,
-    DMG_NOHITFX = 0x1000000,
-    DMG_TURBO = 0x2000000,
-    DMG_STICKY = 0x4000000,
-    DMG_BOSSHIT = 0x8000000,
-    DMG_HAMMER = 0x10000000,
-    DMG_RAPIDFIRE = 0x20000000,
-    DMG_LOW = 0x40000000
-} DMG_TYPE;
-
-/*
- * Effect-definition table entry (Xbox `struct EFFECTHEADER`, 0x0C bytes).
- * This is the element type of the runtime EffectInfo[] table @0x80285018:
- * a resolved animation-tree pointer plus the per-def z-bias and alpha.
- */
-typedef struct EffectHeader {
-    struct atreeheader* atree; /* 0x00 resolved anim-tree for this def   */
-    s32 zmod;                  /* 0x04 z-bias applied to the effect polys */
-    s32 alpha;                 /* 0x08 base alpha / blend for the effect  */
-} EffectHeader; /* size 0x0C */
-
-/*
- * Live SFX effect record. One entry per active on-screen effect;
- * ProcessEffects walks the Effects[64] pool each frame.
- * Xbox `struct effect`, size 0xF0 -- GC layout verified identical.
- */
-typedef struct Effect {
-    f32 lightcolor[4];         /* 0x00 dynamic light RGBA emitted by fx   */
-    f32 lightrad;              /* 0x10 dynamic light radius               */
-    struct mbnode* node;       /* 0x14 owning scene node                  */
-    atree atree;              /* 0x18 runtime animation tree (0x48)       */
-    fx_type type;              /* 0x60 which effect kind (enum fx_type)   */
-    s32 flags;                 /* 0x64 runtime state bits                 */
-    f32 endtime;               /* 0x68 life timer / death time            */
-    f32 maxtime;               /* 0x6c total lifetime                     */
-    f32 minendtime;            /* 0x70 earliest allowed end time          */
-    f32 morphtime;             /* 0x74 time to morph into fxmorph         */
-    f32 webtime;               /* 0x78 web/link timer                     */
-    f32 damagedelay;           /* 0x7c delay before damage is applied     */
-    f32 vel[3];                /* 0x80 linear velocity                    */
-    f32 pyrvel[3];             /* 0x8c pitch/yaw/roll angular velocity    */
-    f32 colrad;                /* 0x98 collision radius                   */
-    f32 mindp;                 /* 0x9c min dot-product for facing tests   */
-    f32 weight;                /* 0xa0 gravity weight                     */
-    f32 dragx;                 /* 0xa4 horizontal drag                    */
-    f32 dragz;                 /* 0xa8 vertical drag                      */
-    f32 damage;                /* 0xac damage dealt on hit                */
-    f32 hitscale;              /* 0xb0 hit scaling factor                 */
-    DMG_TYPE damagetype;       /* 0xb4 damage class + modifier bitmask    */
-    f32 damageradius;          /* 0xb8 splash/AoE radius                  */
-    s16 owner;                 /* 0xbc spawning entity index              */
-    s16 fxhit;                 /* 0xbe fx spawned on hit (fx_type)        */
-    s16 fxmorph;               /* 0xc0 fx to morph into                   */
-    s16 fxmorph2;              /* 0xc2 second morph fx                    */
-    s16 hitcount;              /* 0xc4 remaining hits                     */
-    s16 debugcount;            /* 0xc6 debug counter                      */
-    f32 fxfade;                /* 0xc8 fade rate                          */
-    s32 hit_audio;             /* 0xcc sound id played on hit             */
-    s32 wall_sound;            /* 0xd0 sound id played on wall impact     */
-    struct polyinst* streak;   /* 0xd4 trailing streak poly instance      */
-    f32 streakfwdmul;          /* 0xd8 streak forward multiplier          */
-    f32 streakscale;           /* 0xdc streak width scale                 */
-    struct mbnode* dmgdebug;   /* 0xe0 damage debug node                  */
-    struct mbnode* targetnode; /* 0xe4 homing / attach target node        */
-    s16 childfx;               /* 0xe8 child fx slot index (-1 = none)    */
-    s16 id;                    /* 0xea unique effect id                   */
-    struct item* additem;      /* 0xec item to spawn on completion        */
-} Effect; /* size 0xF0 */
-
-/*
- * Authoring/source effect-def struct (Xbox `struct EFFECTINFO`, 0x28 bytes):
- *   char desc[32];  int zmod;  int alpha;
- * The name string is resolved to an atree pointer at load time, producing the
- * runtime EffectHeader rows above; the GC EffectInfo[] global holds the
- * resolved EffectHeader form, so the source struct is documented here only.
- */
-
-#endif /* GAME_EFFECT_H */
-
-/* ---- end game/effect.h ---- */
+#include "game/sfx/sfx.h"
 /* ---- from game/player.h ---- */
 #include "game/player.h"
 
@@ -757,11 +386,6 @@ extern Player gPlayers[];   /* player-record array, stride 0x335C      */
 extern s32 gEffectIdCounter;    /* running effect-id counter               */
 
 /* forward decls (GC address order puts users first) */
-typedef struct EffectTexDef {
-    char name[0x20];
-    s32 a;
-    s32 b;
-} EffectTexDef;
 void CopyMat3(void *src, void *dst);
 void CopyMat4(void *src, void *dst);
 void WYawMat3(f32 ang, void *mat); /* arg order as the original's call sites evaluate it */
@@ -980,7 +604,7 @@ void DoProcessSkinFX(f32 *arg0, s32 arg1, u8 *arg2) {
 #pragma push
 /* needs #pragma optimize_for_size on: without it DmgFxConeAdd saves f28-f31 with inline stfd/lfd instead of calling _savefpr/_restfpr and r28-r31 with stw instead of stmw ; no pragma-free source found */
 #pragma optimize_for_size on
-u8 *DmgFxConeAdd(s32 arg0, f32 *pos, s32 arg2, f32 a, f32 b, f32 c, f32 d) {
+u8 *DmgFxConeAdd(f32 a, f32 b, f32 c, f32 d, void *parent, f32 *pos, s32 arg2) {
     u8 *obj;
     s32 flags;
     f32 va;
@@ -993,7 +617,7 @@ u8 *DmgFxConeAdd(s32 arg0, f32 *pos, s32 arg2, f32 a, f32 b, f32 c, f32 d) {
         vb = va = 0.01f;
         flags |= 1;
     }
-    obj = (u8 *)MBOX_NewObject((char *)"COLCYL", 0, (void *)arg0, flags);
+    obj = (u8 *)MBOX_NewObject((char *)"COLCYL", 0, parent, flags);
     *(f32 *)(obj + 0x30) = pos[0];
     *(f32 *)(obj + 0x34) = pos[1];
     *(f32 *)(obj + 0x38) = pos[2];
@@ -1011,7 +635,7 @@ u8 *DmgFxConeAdd(s32 arg0, f32 *pos, s32 arg2, f32 a, f32 b, f32 c, f32 d) {
 #pragma push
 /* needs #pragma optimize_for_size on: without it DmgFxCircleAdd saves f28-f31 with inline stfd/lfd instead of calling _savefpr/_restfpr and r28-r31 with stw instead of stmw ; no pragma-free source found */
 #pragma optimize_for_size on
-u8 *DmgFxCircleAdd(s32 arg0, f32 *pos, s32 arg2, f32 a, f32 c, f32 d) {
+u8 *DmgFxCircleAdd(f32 a, f32 c, f32 d, void *parent, f32 *pos, s32 arg2) {
     u8 *obj;
     s32 flags;
     f32 va;
@@ -1024,7 +648,7 @@ u8 *DmgFxCircleAdd(s32 arg0, f32 *pos, s32 arg2, f32 a, f32 c, f32 d) {
         vb = va = 0.01f;
         flags |= 1;
     }
-    obj = (u8 *)MBOX_NewObject((char *)"COLCIR", 0, (void *)arg0, flags);
+    obj = (u8 *)MBOX_NewObject((char *)"COLCIR", 0, parent, flags);
     *(f32 *)(obj + 0x30) = pos[0];
     *(f32 *)(obj + 0x34) = pos[1];
     *(f32 *)(obj + 0x38) = pos[2];
@@ -1039,9 +663,8 @@ u8 *DmgFxCircleAdd(s32 arg0, f32 *pos, s32 arg2, f32 a, f32 c, f32 d) {
 }
 #pragma pop
 
-void DmgFxConeUpdate(void) {
-    M2C_UNK DmgFxNodeUpdate();
-    DmgFxNodeUpdate();
+void DmgFxConeUpdate(u8 *obj, s32 flag, f32 a, f32 b, f32 c, f32 d) {
+    DmgFxNodeUpdate(obj, flag, a, b, c, d);
 }
 
 void DmgFxCircleUpdate(u8 *obj, s32 flag, f32 r) {
@@ -1219,17 +842,17 @@ typedef struct LightFxPool {
 #define EffectInfo (*(LightFxPool *)EffectInfo)
 #define gOneVector (*(Vec3 *)gOneVector)
 
-void SfxSetLight(s32 arg0, Vec3 *arg1, f32 arg2) {
+void SfxSetLight(s32 arg0, f32 *color, f32 arg2) {
     LightFxPool *data = &EffectInfo;
 
     if (arg0 < 0) {
         return;
     }
     data->effects[arg0].lightrad = arg2;
-    if (arg1 != NULL) {
-        data->effects[arg0].lightcolor.x = arg1->x;
-        data->effects[arg0].lightcolor.y = arg1->y;
-        data->effects[arg0].lightcolor.z = arg1->z;
+    if (color != NULL) {
+        data->effects[arg0].lightcolor.x = color[0];
+        data->effects[arg0].lightcolor.y = color[1];
+        data->effects[arg0].lightcolor.z = color[2];
     } else {
         data->effects[arg0].lightcolor.x = gOneVector.x;
         data->effects[arg0].lightcolor.y = gOneVector.y;
@@ -1326,7 +949,7 @@ static inline void SoundAttachInline(DeathFxPool *t, s32 idx, s32 arg0) {
     }
 }
 
-s32 StartDeathFX(s32 arg0, s32 arg1, s32 arg2) {
+s32 StartDeathFX(void *node, s32 arg1, s32 arg2) {
     s32 snd;
     s32 idx;
     DeathFxPool *t = (DeathFxPool *)EffectInfo;
@@ -1334,7 +957,7 @@ s32 StartDeathFX(s32 arg0, s32 arg1, s32 arg2) {
     snd = (arg1 == 2) ? 0x60 : 0x5F;
     idx = SoundPlayInline(t, snd, arg2);
 
-    SoundAttachInline(t, idx, arg0);
+    SoundAttachInline(t, idx, (s32)node);
     t->slots[idx].minendtime = 0.5 + gClockTime;
     return idx;
 }
@@ -1685,13 +1308,13 @@ static inline s32 SoundPlayInline_80091D50(s32 arg0, s32 arg1, s32 arg2, s32 arg
     return idx;
 }
 
-s32 StartEnemyAtkFX(s32 arg0, s32 arg1) {
+s32 StartEnemyAtkFX(f32 *pos, s32 arg1) {
     GenFxPool *t = (GenFxPool *)EffectInfo;
 
     if (t->entries[arg1 + 0x56].atree == 0) {
         return -1;
     }
-    return SoundPlayInline_80091D50(arg1 + 0x56, arg0, 0, 0x800);
+    return SoundPlayInline_80091D50(arg1 + 0x56, (s32)pos, 0, 0x800);
 }
 #undef EffectInfo
 
@@ -1720,7 +1343,7 @@ static inline s32 SoundPlayInline_80091E34(s32 arg0, s32 arg1, s32 arg2, s32 arg
     return idx;
 }
 
-s32 StartGenFX(s32 arg0, s32 arg1) {
+s32 StartGenFX(f32 *pos, s32 arg1) {
     GenFxPool *t = (GenFxPool *)EffectInfo;
     s32 result;
     s32 i;
@@ -1732,7 +1355,7 @@ s32 StartGenFX(s32 arg0, s32 arg1) {
     if (t->entries[i + 0x51].atree == 0) {
         return -1;
     }
-    result = SoundPlayInline_80091E34(arg1 + 0x50, arg0, 0, 0x800);
+    result = SoundPlayInline_80091E34(arg1 + 0x50, (s32)pos, 0, 0x800);
     return result;
 }
 #undef EffectInfo
@@ -1761,17 +1384,17 @@ static inline s32 SoundPlayInline_80091F34(GenFxPool *t, s32 id, s32 arg1, s32 a
     return idx;
 }
 
-s32 StartGemFX(s32 arg0, s32 arg1) {
+s32 StartGemFX(f32 *pos, s32 arg1) {
     GenFxPool *t = (GenFxPool *)EffectInfo;
     s32 flags = 0x80880;
 
     if (arg1 == 0x400) {
-        return SoundPlayInline_80091F34(t, 0x4F, arg0, 0, flags);
+        return SoundPlayInline_80091F34(t, 0x4F, (s32)pos, 0, flags);
     }
     if (arg1 == 0x100) {
-        return SoundPlayInline_80091F34(t, 0x4E, arg0, 0, flags);
+        return SoundPlayInline_80091F34(t, 0x4E, (s32)pos, 0, flags);
     }
-    return SoundPlayInline_80091F34(t, arg1 + 0x45, arg0, 0, flags);
+    return SoundPlayInline_80091F34(t, arg1 + 0x45, (s32)pos, 0, flags);
 }
 #undef EffectInfo
 
@@ -1977,7 +1600,7 @@ static inline void fn_800920E0_move2(BagFxEffect *entries, s32 idx, f32 *pos, f3
     }
 }
 
-s32 StartBagFX(s32 arg0, s32 arg1, f32 scale) {
+s32 StartBagFX(f32 *origin, struct Item *item, f32 scale) {
     BagFxPool *data = (BagFxPool *)EffectInfo;
     f32 spd = 50.0f;
     f32 tm = 1.0f;
@@ -1995,14 +1618,14 @@ s32 StartBagFX(s32 arg0, s32 arg1, f32 scale) {
     rot.x = 0.26179938783333334 + Random(1.0471976f);
     rot.y = 0.0f;
     rot.z = 0.0f;
-    idx = fn_800920E0_playh(data, 0x44, arg0, 0x200004, 0, 3.0f);
+    idx = fn_800920E0_playh(data, 0x44, (s32)origin, 0x200004, 0, 3.0f);
     if (idx >= 0) {
         data->entries[idx].fxhit = 0x45;
         data->entries[idx].hit_audio = 0;
         data->entries[idx].wall_sound = 0;
     }
     fn_800920E0_move2(data->entries, idx, pos, (f32 *)&rot, spd, tm);
-    data->entries[idx].additem = arg1;
+    data->entries[idx].additem = (s32)item;
     return idx;
 }
 #undef EffectInfo
@@ -2046,9 +1669,9 @@ static inline s32 fn_800922A0_inline(s32 arg0, s32 flags, s32 state) {
     return idx;
 }
 
-s32 StartEnterFX(s32 arg0) {
+s32 StartEnterFX(f32 *pos) {
     s32 flags = 0x80880;
-    s32 idx = fn_800922A0_inline(arg0, flags, 0x43);
+    s32 idx = fn_800922A0_inline((s32)pos, flags, 0x43);
     return idx;
 }
 #undef EffectInfo
@@ -2228,7 +1851,7 @@ static inline ComboFxVec *fn_80092464_getVec(ComboFxColorTable *t, s32 n) {
     return (ComboFxVec *)((f32 (*)[3])t->vecs)[t->vecIdx[n]];
 }
 
-s32 StartComboFX(s32 arg0, s32 arg1, s32 arg2) {
+s32 StartComboFX(f32 *pos, s32 arg1, s32 arg2) {
     s32 idx2;
     s32 flags;
     ComboFxColorTable *tbl = &fw_color;
@@ -2237,7 +1860,7 @@ s32 StartComboFX(s32 arg0, s32 arg1, s32 arg2) {
 
     if (arg2 >= 0) {
         flags = 0x80980;
-        idx = fn_80092464_spawnData(data, arg0, tbl->mainType, flags);
+        idx = fn_80092464_spawnData(data, (s32)pos, tbl->mainType, flags);
         if (idx >= 0) {
             MBTreeSetColor((void *)data->entries[idx].node, class_color[arg2], 1);
             MBTreeSetAmbientAdd((void *)data->entries[idx].node, 0x1FF, 1);
@@ -2246,7 +1869,7 @@ s32 StartComboFX(s32 arg0, s32 arg1, s32 arg2) {
     }
     if (arg1 >= 0) {
         flags = 0x400880;
-        idx2 = fn_80092464_spawnData(data, arg0, fn_80092464_getSound(tbl, arg1), flags);
+        idx2 = fn_80092464_spawnData(data, (s32)pos, fn_80092464_getSound(tbl, arg1), flags);
         idx = idx2;
         if (idx2 >= 0) {
             MBTreeSetAmbientAdd((void *)data->entries[idx].node, 0x1FF, 1);
@@ -2450,7 +2073,7 @@ static inline void setSrc_80092794(ShieldFxPool *data, s32 idx, ShieldFxVec *pos
 
 /* needs #pragma optimize_for_size on: without it StartShieldFX saves f29-f31 with inline stfd/lfd instead of calling _savefpr/_restfpr and schedules the prologue differently ; no pragma-free source found */
 #pragma optimize_for_size on
-s32 StartShieldFX(s32 arg0, s32 flags, s32 arg2, f32 arg3, f32 arg4) {
+s32 StartShieldFX(f32 *pos, s32 flags, s32 arg2, f32 arg3, f32 arg4) {
     f32 scale = (1.0 / 12.0) * arg4;
     u32 type = flags & 0xF;
     ShieldFxColorTable *tbl = &fw_color;
@@ -2458,7 +2081,7 @@ s32 StartShieldFX(s32 arg0, s32 flags, s32 arg2, f32 arg3, f32 arg4) {
     s32 idx;
     ShieldFxVec *vecs;
 
-    idx = play_80092794(data, tbl->shieldid[flags & 0xF], arg0, 0x13A, 3.0f, 0, 0, 0, 0);
+    idx = play_80092794(data, tbl->shieldid[flags & 0xF], (s32)pos, 0x13A, 3.0f, 0, 0, 0, 0);
     setVol_80092794(data, idx, arg4);
     setFlags_80092794(data, idx, flags, arg2, arg3, arg4);
     scale = clamp_80092794(scale, 0.33, 1.0);
@@ -2550,10 +2173,10 @@ static inline f32 fn_800929C8_clampScale(f32 s) {
 
 /* needs #pragma opt_lifetimes off: without it StartMagicHealFX computes the effect address in r4 and copies it to r27 instead of reusing r27 for both values of view ; no pragma-free source found */
 #pragma opt_lifetimes off
-s32 StartMagicHealFX(s32 arg0, f32 scale) {
+s32 StartMagicHealFX(f32 *pos, f32 scale) {
     MagicHealFxPool *data = &EffectInfo;
     f32 s = 0.03125 * scale;
-    s32 idx = fn_800929C8_inline(arg0, 0x880, 0x33);
+    s32 idx = fn_800929C8_inline((s32)pos, 0x880, 0x33);
     MagicHealFxPool *view;
     MagicHealFxNode *obj;
 
@@ -2611,15 +2234,15 @@ static inline s32 fn_80092AC0_inline(s32 arg0, s32 flags, s32 state) {
     return idx;
 }
 
-s32 StartMagicPlayerFX(s32 arg0) {
+s32 StartMagicPlayerFX(f32 *pos) {
     s32 flags = 0x880;
-    s32 idx = fn_80092AC0_inline(arg0, flags, 0x22);
+    s32 idx = fn_80092AC0_inline((s32)pos, flags, 0x22);
     return idx;
 }
 #undef EffectInfo
 
 #pragma push
-typedef struct {
+typedef struct ThrowMagicFxVec {
     f32 x, y, z;
 } ThrowMagicFxVec;
 
@@ -2767,7 +2390,7 @@ static inline void fn_80092B58_setpos(ThrowMagicFxPool *data, s32 idx, ThrowMagi
 
 /* needs #pragma optimize_for_size on: without it StartThrowMagicFX saves f28-f31 with inline stfd/lfd instead of calling _savefpr/_restfpr (191 -> 193 instructions) ; no pragma-free source found */
 #pragma optimize_for_size on
-s32 StartThrowMagicFX(s32 arg0, ThrowMagicFxVec *pos, u32 flags, s32 arg3, s32 arg4, f32 vol, f32 arg6, f32 arg7) {
+s32 StartThrowMagicFX(f32 *src, ThrowMagicFxVec *pos, u32 flags, s32 arg3, s32 arg4, f32 vol, f32 arg6, f32 arg7) {
     ThrowMagicFxColorTable *tbl = &fw_color;
     ThrowMagicFxPool *data = &EffectInfo;
     int idx;
@@ -2775,7 +2398,7 @@ s32 StartThrowMagicFX(s32 arg0, ThrowMagicFxVec *pos, u32 flags, s32 arg3, s32 a
     s32 type;
 
     type = flags & 0xF;
-    idx = fn_80092B58_alloc(data, tbl->throwid[(u8)flags & 0xF], arg0);
+    idx = fn_80092B58_alloc(data, tbl->throwid[(u8)flags & 0xF], (s32)src);
     fn_80092B58_setsrc(data->entries, idx, pos, &tbl->pyr, vol);
     fn_80092B58_setsound2(data->entries, idx, tbl->magicid[type], arg4);
     fn_80092B58_setup(data->entries, idx, flags, arg3, arg6, arg7);
@@ -2961,7 +2584,7 @@ static inline void setSrc_80092DF4(MagicFxPool *data, s32 idx, MagicFxVec *pos, 
 
 /* needs #pragma optimize_for_size on: without it StartMagicFX saves f29-f31 with inline stfd/lfd instead of calling _savefpr/_restfpr and schedules the prologue differently ; no pragma-free source found */
 #pragma optimize_for_size on
-s32 StartMagicFX(s32 arg0, s32 flags, s32 arg2, f32 arg3, f32 arg4) {
+s32 StartMagicFX(f32 *origin, s32 flags, s32 arg2, f32 arg3, f32 arg4) {
     f32 scale = 0.03125 * arg4;
     u32 type = flags & 0xF;
     MagicFxColorTable *tbl = &fw_color;
@@ -2970,7 +2593,7 @@ s32 StartMagicFX(s32 arg0, s32 flags, s32 arg2, f32 arg3, f32 arg4) {
     MagicFxVec *vecs;
     MagicFxVec *pos;
 
-    idx = playQuiet_80092DF4(data, tbl->magicid[flags & 0xF], arg0, 0x12A);
+    idx = playQuiet_80092DF4(data, tbl->magicid[flags & 0xF], (s32)origin, 0x12A);
     setFlags_80092DF4(data, idx, flags, arg2, arg3, arg4);
     if (scale > 1.0) {
         scale = 1.0f;
@@ -3980,7 +3603,7 @@ s32 StartExplosion(u8 *obj, s32 type, f32 arg1)
 #pragma pop
 
 #pragma push
-typedef struct {
+typedef struct FamiliarFxVec {
     f32 x, y, z;
 } FamiliarFxVec;
 
@@ -4083,20 +3706,20 @@ static inline void fn_80093918_setorigin(FamiliarFxPool *data, s32 idx, Familiar
 
 /* needs #pragma optimize_for_size on: without it StartFamiliarFireBall saves f29-f31 with inline stfd/lfd instead of calling _savefpr/_restfpr and hoists the fw_color/EffectInfo address loads into the prologue ; no pragma-free source found */
 #pragma optimize_for_size on
-s32 StartFamiliarFireBall(s32 arg0, s32 arg1, s32 arg2, FamiliarFxVec *pos, f32 scale, f32 arg5, f32 arg6) {
+s32 StartFamiliarFireBall(s32 arg0, s32 arg1, f32 *origin, f32 *dir, f32 scale, f32 arg5, f32 arg6) {
     FamiliarFxColorTable *tbl = &fw_color;
     FamiliarFxPool *data = &EffectInfo;
     s32 idx;
     f32 p[3];
     FamiliarFxVec *vecs;
 
-    idx = StartFXTree((void *)FamiliarSpit[arg0], (f32 *)arg2, 0x101000E, 0x880, 3.0f);
+    idx = StartFXTree((void *)FamiliarSpit[arg0], origin, 0x101000E, 0x880, 3.0f);
     if (idx < 0) {
         return -1;
     }
-    p[0] = pos->x * scale;
-    p[1] = pos->y * scale;
-    p[2] = pos->z * scale;
+    p[0] = dir[0] * scale;
+    p[1] = dir[1] * scale;
+    p[2] = dir[2] * scale;
     fn_80093918_setvel(data->entries, idx, (FamiliarFxVec *)p, arg6);
     fn_80093918_setflags(data->entries, idx, tbl->flags[arg0], arg1, arg5);
     vecs = tbl->vecs;
@@ -4134,8 +3757,8 @@ static inline s32 playEntry(s32 arg0, s32 arg1, s32 arg2, s32 arg3) {
     return idx;
 }
 
-s32 StartFXNoLoop(s32 arg0, s32 arg1) {
-    return playEntry(arg0, arg1, 0, 0x800);
+s32 StartFXNoLoop(s32 arg0, f32 *pos) {
+    return playEntry(arg0, (s32)pos, 0, 0x800);
 }
 #undef EffectInfo
 
@@ -4253,14 +3876,14 @@ typedef struct EffectView_SfxSet {
 
 #define Effects ((EffectView_SfxSet *)Effects)
 
-void SfxSetHitTarget(s32 arg0, s32 arg1, f32 arg2) {
+void SfxSetHitTarget(s32 arg0, struct mbnode *target, f32 arg2) {
     EffectView_SfxSet *entry;
 
     if (arg0 < 0) {
         return;
     }
     entry = &Effects[arg0];
-    entry->targetnode = arg1;
+    entry->targetnode = (s32)target;
     entry->weight = arg2;
     entry->flags |= 0x40000000;
 }
@@ -4478,12 +4101,12 @@ typedef struct ParentSetEffect {
 #define Effects ((ParentSetEffect *)Effects)
 
 
-void SfxSetParent(s32 arg0, s32 arg1) {
+void SfxSetParent(s32 arg0, void *parent) {
     ParentSetEffect *entry;
 
     if (arg0 >= 0) {
         entry = &Effects[arg0];
-        MBNodeSetParent((void *)entry->node, (void *)arg1);
+        MBNodeSetParent((void *)entry->node, parent);
         if (entry->atree != NULL) {
             MBTreeSetFlags((void *)*entry->atree, 0x10, 0);
         }
@@ -4534,9 +4157,9 @@ static inline s32 fn_80094080_inline(s32 arg0, s32 sound, s32 flags) {
     return idx;
 }
 
-s32 AddWallHitCol(s32 arg0, u32 arg1) {
-    s32 idx = fn_80094080_inline(arg0, gWallHitFx[arg1 & 0xF], 0x880);
-    AudioEffect(5, (f32 *)arg0);
+s32 AddWallHitCol(f32 *pos, u32 arg1) {
+    s32 idx = fn_80094080_inline((s32)pos, gWallHitFx[arg1 & 0xF], 0x880);
+    AudioEffect(5, pos);
     return idx;
 }
 #undef EffectInfo
@@ -4597,21 +4220,21 @@ static inline s32 fn_80094164_play3(PlayerHitFxPool *data, s32 arg0, s32 *sounds
     return fn_80094164_spawn3(data, arg0, sound);
 }
 
-s32 AddPlayerHitCol(s32 arg0, u32 arg1, s32 arg2) {
+s32 AddPlayerHitCol(f32 *pos, u32 arg1, s32 arg2) {
     PlayerHitFxKindTable *tbl = &fw_color;
     PlayerHitFxPool *data = &EffectInfo;
     s32 type = arg1 & 0xF;
 
     if (sfx_alt_sounds != 0) {
         if (arg2 != 0) {
-            return fn_80094164_play3(data, arg0, tbl->kindidB, type);
+            return fn_80094164_play3(data, (s32)pos, tbl->kindidB, type);
         }
-        return fn_80094164_play3(data, arg0, tbl->kindidA, type);
+        return fn_80094164_play3(data, (s32)pos, tbl->kindidA, type);
     }
     if (arg2 != 0) {
-        return fn_80094164_play3(data, arg0, tbl->kindidD, type);
+        return fn_80094164_play3(data, (s32)pos, tbl->kindidD, type);
     }
-    return fn_80094164_play3(data, arg0, tbl->kindidC, type);
+    return fn_80094164_play3(data, (s32)pos, tbl->kindidC, type);
 }
 #undef fw_color
 #undef EffectInfo
@@ -4649,14 +4272,14 @@ static inline s32 SoundIdAlt(s32 n) {
 }
 
 extern const s32 lbl_80122DAC_c[];
-s32 AddItemHitCol(s32 arg0, s32 arg1, s32 arg2) {
+s32 AddItemHitCol(f32 *pos, s32 arg1, s32 arg2) {
     GenFxPool *t = (GenFxPool *)EffectInfo;
 
     arg1 &= 0xF;
     if (arg2 != 0) {
-        return SoundPlayInline_80094440(t, SoundIdAlt(arg1), arg0, 0, 0x880);
+        return SoundPlayInline_80094440(t, SoundIdAlt(arg1), (s32)pos, 0, 0x880);
     }
-    return SoundPlayInline_80094440(t, SoundId(arg1), arg0, 0, 0x880);
+    return SoundPlayInline_80094440(t, SoundId(arg1), (s32)pos, 0, 0x880);
 }
 #undef EffectInfo
 
@@ -4717,7 +4340,7 @@ static inline s32 fn_800945D0_spawn(EnemyHitFxPool *data, s32 arg0, s32 sound, s
     return idx;
 }
 
-s32 AddEnemyHitCol(s32 arg0, u32 arg1, s32 arg2, s32 arg3, s32 arg4, f32 scale) {
+s32 AddEnemyHitCol(f32 *pos, f32 *mat, s32 arg2, s32 arg3, s32 arg4, f32 scale) {
     EnemyHitFxKindTable *tbl = &fw_color;
     EnemyHitFxPool *data = &EffectInfo;
     s32 type = arg2 & 0xF;
@@ -4757,14 +4380,14 @@ s32 AddEnemyHitCol(s32 arg0, u32 arg1, s32 arg2, s32 arg3, s32 arg4, f32 scale) 
         sound = (gFxSoundToggle & 1) + 8;
         gFxSoundToggle++;
     }
-    idx = fn_800945D0_spawn(data, arg0, sound, 0x880);
+    idx = fn_800945D0_spawn(data, (s32)pos, sound, 0x880);
     if (idx < 0) {
         return idx;
     }
-    if (arg1 != 0 && idx >= 0) {
+    if (mat != NULL && idx >= 0) {
         ent = &((EnemyHitFxEffect *)((u8 *)data + 0xBA0))[idx];
-        if (arg1 != 0) {
-            CopyMat3((void *)arg1, (void *)ent->node);
+        if (mat != NULL) {
+            CopyMat3(mat, (void *)ent->node);
         }
     }
     ent = &((EnemyHitFxEffect *)((u8 *)data + 0xBA0))[idx];
@@ -4952,7 +4575,7 @@ s32 StartFXTree(void *arg0, f32 *arg1, s32 arg2, s32 arg3, f32 arg4) {
 /* sfx.c -- GCN SFX.OBJ (shell3D.pdb module .\Release\SFX.OBJ), NonMatching.
  *
  * The effects engine: the Effects[64] live-fx pool (stride 0xF0, see
- * include/game/effect.h), the EffectInfo[218] def table, the Start* spawn
+ * include/game/sfx/sfx.h), the EffectInfo[218] def table, the Start* spawn
  * family, the SfxSet* property setters, the skin-FX flash system, the DmgFx*
  * collision-volume debug visualizers, and the per-frame driver ProcessEffects.
  *
@@ -5049,7 +4672,7 @@ s32 StartFXTree(void *arg0, f32 *arg1, s32 arg2, s32 arg3, f32 arg4) {
  *   fn_ Start* bodies above -- kept fn_ until behaviorally pinned).
  *
  * Data:
- *   Effects[64]    .bss  0x80285BB8   live pool (effect.h verified)
+ *   Effects[64]    .bss  0x80285BB8   live pool (sfx.h verified)
  *   EffectInfo[218].bss  0x80285018   resolved def table (EffectHeader[218])
  *   NumEffects     .sbss 0x80344BDC   pool high-water mark
  *   gOneVector     .data 0x80127D10   {1,1,1,0} default SfxSetLight color (ml_fmath
@@ -5092,75 +4715,6 @@ s32 StartFXTree(void *arg0, f32 *arg1, s32 arg2, s32 arg3, f32 arg4) {
 #endif
 
 /* ---- end types.h ---- */
-/* ---- from game/effect.h ---- */
-#ifndef GAME_EFFECT_H
-#define GAME_EFFECT_H
-
-/* types.h: already included above */
-/* ---- from game/atree.h ---- */
-#ifndef GAME_ATREE_H
-#define GAME_ATREE_H
-
-/* types.h: already included above */
-
-struct anodeinfo;     /* the node-description record, completed in atree.c */
-struct atreeseq; /* 0x38 */
-
-#endif /* GAME_ATREE_H */
-
-/* ---- end game/atree.h ---- */
-
-/*
- * SFX live-effect record and effect-definition tables for Gauntlet Dark Legacy.
- *
- * Reconstructed from the Xbox debug PDB (research/xbox_symbols/misc.h):
- *   struct effect       -> Effect        (Id=3298, Size=0xF0)
- *   struct EFFECTHEADER -> EffectHeader  (Id=3354, Size=0x0C)
- *   struct EFFECTINFO   -> (documented below; Id=3504, Size=0x28)
- *   enum   fx_type      (Id spanning 0..217, MAXEFFECTTYPES=218)
- *   enum   DMG_TYPE
- *
- * Every field offset below was VERIFIED against the GameCube (GUNE5D) target
- * asm of the SFX.OBJ effect routines (ZeroEffect@0x800979D4,
- * FindEffectIdx@0x80097394, ChangeEffect, DeleteEffect, ProcessEffects):
- *   - stride is 0xF0  (ZeroEffect/FindEffectIdx: "mulli rX,rIdx,240")
- *   - node   @+0x14   (ChangeEffect: lwz r,20(effect))
- *   - atree  @+0x18   (ChangeEffect: lwz r,24(effect); deref .root at +0)
- *   - type   @+0x60   (FindEffectIdx: stw 0,96(effect) before DeleteEffect)
- *   - flags  @+0x64   (FindEffectIdx: lwz 0,100; andis. ...; ZeroEffect same)
- *   - endtime@+0x68   (FindEffectIdx: lfs f,104(effect) life compare)
- *   - vel[3]@+0x80, pyrvel[3]@+0x8c, colrad@+0x98, weight@+0xa0,
- *     dragx@+0xa4, dragz@+0xa8, fxhit@+0xbe, fxmorph@+0xc0, fxmorph2@+0xc2,
- *     hit_audio@+0xcc, wall_sound@+0xd0, streak@+0xd4, minendtime@+0x70,
- *     damagedelay@+0x7c, childfx@+0xe8  (all confirmed in ZeroEffect stores).
- * The GC layout matches the Xbox `struct effect` byte-for-byte. (The earlier
- * hand notes of node@+0x04 / flags@+0x54 / timer@+0x58 were off by 0x10 and
- * are superseded by the asm above.)
- *
- * Live effect array : Effects[64]   @ .bss 0x80285BB8  (64 * 0xF0 = 0x3C00)
- * Active-slot count : NumEffects    @ .sbss 0x80344BDC (high-water mark)
- * Effect def table  : EffectInfo[]  @ .bss 0x80285018  (0xBA0 = 248 * 0x0C,
- *                     entries are EffectHeader: [atreeheader*, zmod, alpha])
- */
-
-/* Shared engine types referenced only by pointer; defined by their own
- * subsystems. Forward declarations keep this header self-contained. */
-struct mbnode;      /* MB (model-behaviour) scene node */
-struct polyinst;    /* streak / poly instance          */
-struct item;        /* pickup item spawned by an effect */
-struct atreeheader; /* size 0xF0 */
-
-/*
- * Authoring/source effect-def struct (Xbox `struct EFFECTINFO`, 0x28 bytes):
- *   char desc[32];  int zmod;  int alpha;
- * The name string is resolved to an atree pointer at load time, producing the
- * runtime EffectHeader rows above; the GC EffectInfo[] global holds the
- * resolved EffectHeader form, so the source struct is documented here only.
- */
-
-#endif /* GAME_EFFECT_H */
-
-/* ---- end game/effect.h ---- */
 /* ---- from game/player.h ---- */
 
 /* ---- end game/player.h ---- */
@@ -6155,7 +5709,7 @@ void ProcessEffects(void)
                                 bosspos[2] = 0.0f;
                                 effect = StartFXSubGutsH(info90, FX_LEGEND1, bosspos,
                                                         0, 0x400880, 28.0f);
-                                SfxSetParent(effect, (s32)critter->node);
+                                SfxSetParent(effect, (void *)critter->node);
                                 gBossRuneBeamEffect = effect;
                                 gBossRuneState = 4;
                                 break;
@@ -6809,8 +6363,8 @@ s32 FindEffectIdx(void) {
 
 /* Functions from 0x80097474 to 0x8009748C, found by decomp-toolkit. */
 #include "common.h"
-s32 SfxGetNode(s32 arg0) {
-    return (s32)Effects[arg0].node;
+void *SfxGetNode(s32 arg0) {
+    return (void *)Effects[arg0].node;
 }
 
 
@@ -6880,12 +6434,12 @@ typedef struct {
 
 #define Effects ((DeleteParentedEffect *)Effects)
 extern s32 NumEffects;
-void SfxDeleteParented(s32 arg0, s32 arg1, s32 arg2) {
+void SfxDeleteParented(void *node, s32 arg1, s32 arg2) {
     s32 i;
 
     for (i = 0; i < NumEffects; i++) {
         if (*(u32 *)((u8 *)Effects + i * sizeof(DeleteParentedEffect) + 0x14) != 0) {
-            SfxDeleteParentedSub(i, (struct ParentedNode *)arg0, arg2, arg1);
+            SfxDeleteParentedSub(i, (struct ParentedNode *)node, arg2, arg1);
         }
     }
 }

@@ -30,6 +30,7 @@
 #include "game/world/items.h"
 #include "game/enemy/critter.h"
 #include "game/enemy/enemy.h"
+#include "game/sfx/sfx.h"
 
 struct audio_data {
     u8 bank[0x10];
@@ -96,15 +97,6 @@ typedef struct MBNodeView_8005674C {
     void *child;
 } MBNodeView_8005674C;
 
-typedef struct EffectView_8005674C {
-    u8 _pad00[0x14];
-    MBNodeView_8005674C *node;
-    u8 _pad18[0x4C];
-    u32 flags;
-    f32 endtime;
-    u8 _pad6C[0x84];
-} EffectView_8005674C;
-
 typedef struct PlayerView_80057024 {
     u8 pad0[0xE8];
     s32 state;
@@ -170,8 +162,6 @@ extern level_data *gNextLevel;
 extern FileInfoView *load_model_read;
 extern BossCritterView_8005674C *gBossObj;
 extern PlayerView_80057024 gPlayers[];
-extern EffectView_8005674C Effects[];
-extern EffectHeaderView EffectInfo[];
 extern f32 gClockTime;
 extern f32 gDefaultPlayerPosition[3];
 extern f32 gPlayerStartYaw;
@@ -251,20 +241,14 @@ void DoWorldAnimation(void);
 void PrintWorldMemSizes(void);
 
 /* ---- functions defined elsewhere ---- */
-s32 StartFXMissile(s32 sound, s32 arg1, f32 *pos, s32 arg3, s32 arg4, s32 arg5, s32 arg6, f32 vol);
-void SfxSetDamage(s32, s32, s32, f32, f32, f32);
-void ScaleFX(s32, f32, f32, f32);
 int sprintf(char *, const char *, ...);
 void LockModels(s32);
 void DoGoodWizard(void);
 void ProcessSpewItems(void);
-void StartEnterFX(f32 *);
 void TransitionBlitShow(s32);
-s32 DeleteEffect(s32 handle, s32 arg1);
 void DoPlayerTexMods(s32);
 void AppendBigapePowerupsToScene(void);
 void mini_inventory_setup(void);
-void InitEffects(void);
 char *strcpy(char *, const char *);
 int toupper(int c);
 
@@ -835,7 +819,7 @@ void world_update(void) {
             gBossRuneState = 6;
         }
         if (gBossRuneBeamEffect >= 0) {
-            EffectView_8005674C *shot = &Effects[gBossRuneBeamEffect];
+            Effect *shot = &Effects[gBossRuneBeamEffect];
             f32 left = shot->endtime - gClockTime;
 
             if (left < 3.0 && !(shot->flags & 0x4020)) {

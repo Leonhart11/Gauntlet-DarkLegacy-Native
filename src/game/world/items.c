@@ -11,7 +11,7 @@
 #include "game/world/camera.h"
 #include "game/leveldata.h"
 #include "game/enemy/critter.h"
-#include "game/effect.h"
+#include "game/sfx/sfx.h"
 #include "game/mbnode.h"
 #include "game/mbobject.h"
 #include "game/ps2/ml_error.h"
@@ -55,10 +55,6 @@ s32 ItemVisible(Item *);
 s32 LineCylinderCollide(f32*, f32, f32, f32*, f32*, f32*, s32);
 s32 RegisterItemWobj(WorldObj *, s16, s32, s32, s32);
 void SetItemGeo(Item *, void *, char *, u32);
-s32 StartExplosion(void *, s32, f32);
-void StartFXMat(s32, void *);
-s32 StartFXNoLoop(s32, void *);
-void StartGenHitFx(void *, s32, s32);
 void TriggerCameraActivate(s32, void *, void *, s32, s32, s32);
 void * add_arrow(int, int, int, f32 *, f32 *, f32 *);
 s32 damage_player(s32, f32, s32, u32, f32*);
@@ -73,7 +69,6 @@ f32 ItemCollSub(Item *, f32*, f32*, f32*, f32, f32);
 f32 ItemObjectCol(Item *, f32 *, f32 *, f32 *, f32 *, f32);
 void ProcessEnemyItem(Item *, Vec3f *, Vec3f *);
 Item *find_closest_item(f32 *, f32, s32, f32 *, f32 *);
-s32 AddItemHitCol(f32*, u32, s32);
 int sprintf(char *, const char *, ...);
 s32 generate_now(Item *, Vec3f *, s32, s32);
 void generate_single(Item *, s32, s32);
@@ -109,7 +104,6 @@ typedef struct RuneCameraVariants {
     s32 value[3];
 } RuneCameraVariants;
 
-extern Effect Effects[];
 extern FloorCollisionResult gFloorCollisionResult;
 extern Player gPlayers[];
 extern RuneCameraVariants sRuneCameraVariants;
@@ -161,7 +155,6 @@ extern s32 gGameplayPauseTimer;
 void ProcessItems(void);
 void SetupPlayerTexMods(s32);
 extern s32 gNextItemIdx;
-extern void StartHealFx(void *, s32);
 extern s32 gNextItemIdx;
 extern s32 sNumItems;
 extern s32 gFrameTicks;
@@ -177,7 +170,6 @@ extern void ControllerMessageBox(s32 a, s32 b, s32 c, s32 d);
 extern s32 heal_player(Player* p, f32 amount);
 extern void PlayerAddPowerup(f32 duration, f32 strength, void* p, s32 type,
                              u32 mask);
-extern void StartGemFX(f32* pos, s32 kind);
 extern s32 wave_timer_muted;
 extern f32 wave_time_left;
 extern s32 welcome_timer;
@@ -259,7 +251,6 @@ extern void ControllerMessageBox(s32 a, s32 b, s32 c, s32 d);
 extern s32  heal_player(Player* p, f32 amount);
 extern void PlayerAddPowerup(f32 duration, f32 strength, void* p, s32 type,
                              u32 mask);
-extern void StartGemFX(f32* pos, s32 kind);
 extern s32   wave_timer_muted;
 extern f32   wave_time_left;
 extern s32   welcome_timer;
@@ -464,7 +455,6 @@ extern void ControllerMessageBox(s32 a, s32 b, s32 c, s32 d);
 extern s32  heal_player(Player* p, f32 amount);
 extern void PlayerAddPowerup(f32 duration, f32 strength, void* p, s32 type,
                              u32 mask);
-extern void StartGemFX(f32* pos, s32 kind);
 extern s32   wave_timer_muted;
 extern f32   wave_time_left;
 extern s32   welcome_timer;
@@ -3687,7 +3677,7 @@ void ProcessItems(void) {
                     pos.x = o->objgrp.coll_pos[0];
                     pos.y = o->objgrp.coll_pos[1];
                     pos.z = o->objgrp.coll_pos[2];
-                    StartExplosion(o->objgrp.worldmat[0], 0x1D, amt);
+                    StartExplosion((u8 *)o->objgrp.worldmat, 0x1D, amt);
                     AudioBarrelExplode((f32 *)&pos);
                     fn_80063ABC_free(o);
                     msgPost(0x89, -1, 0);
@@ -6433,8 +6423,8 @@ f32 (DamageItem)(Item *o, f32 d, u32 flags, s32 idx) {
             }
         default:
             if ((flags & 0x400) && d >= 5.0f) {
-                StartFXMat(0x20, o->objgrp.worldmat[0]);
-                StartFXMat(0x21, o->objgrp.worldmat[0]);
+                StartFXMat(0x20, (u8 *)o->objgrp.worldmat);
+                StartFXMat(0x21, (u8 *)o->objgrp.worldmat);
                 MBOX_NewObject("ITEMEXP0", o->objgrp.node, o->objgrp.node->parent, 0x80800);
                 Remove8005C1DC(o);
                 msgPost(0x87, -1, 0);
@@ -6442,8 +6432,8 @@ f32 (DamageItem)(Item *o, f32 d, u32 flags, s32 idx) {
             break;
         case 1:
             if ((flags & 0x400) && d >= 5.0f) {
-                StartFXMat(0x20, o->objgrp.worldmat[0]);
-                StartFXMat(0x21, o->objgrp.worldmat[0]);
+                StartFXMat(0x20, (u8 *)o->objgrp.worldmat);
+                StartFXMat(0x21, (u8 *)o->objgrp.worldmat);
                 PlayAnim8005C1DC(o, sPowerupsBuf, "TREAS_JUNK");
                 o->data.powerup.value = 10;
             }
@@ -6486,8 +6476,8 @@ f32 (DamageItem)(Item *o, f32 d, u32 flags, s32 idx) {
                 if (def != NULL && EnemyDescType(def->item.desc) == 0x1E) {
                     OpenChest(o, NULL);
                 }
-                StartFXMat(0x1F, o->objgrp.worldmat[0]);
-                StartFXMat(0x21, o->objgrp.worldmat[0]);
+                StartFXMat(0x1F, (u8 *)o->objgrp.worldmat);
+                StartFXMat(0x21, (u8 *)o->objgrp.worldmat);
                 if (s->subtype == 0x30) {
                     MBOX_NewObject("CHESTSEXP0", o->objgrp.node, o->objgrp.node->parent, 0x80800);
                 } else {
@@ -6552,9 +6542,9 @@ f32 (DamageItem)(Item *o, f32 d, u32 flags, s32 idx) {
                     o->armor = -1;
                 }
                 if (level == 0) {
-                    StartGenHitFx(o->objgrp.worldmat[0], *pdc, 1);
+                    StartGenHitFx((u8 *)o->objgrp.worldmat, *pdc, 1);
                 } else {
-                    StartGenHitFx(o->objgrp.worldmat[0], *pdc, 0);
+                    StartGenHitFx((u8 *)o->objgrp.worldmat, *pdc, 0);
                 }
             }
             if (level == 0) {
@@ -6593,7 +6583,7 @@ f32 (DamageItem)(Item *o, f32 d, u32 flags, s32 idx) {
                     f32 time = 30.0 * gCurLevel->trap_damage;
 
                     o->active |= 1;
-                    StartExplosion(o->objgrp.worldmat[0], 0x18, time);
+                    StartExplosion((u8 *)o->objgrp.worldmat, 0x18, time);
                     AudioBarrelExplode(pos);
                     MBOX_NewObject("BAREXP0", o->objgrp.node, o->objgrp.node->parent, 0x80800);
                     show = 0;
@@ -6608,7 +6598,7 @@ f32 (DamageItem)(Item *o, f32 d, u32 flags, s32 idx) {
                     f32 time = 10.0 * gCurLevel->trap_damage;
 
                     o->active |= 1;
-                    StartExplosion(o->objgrp.worldmat[0], 0x19, time);
+                    StartExplosion((u8 *)o->objgrp.worldmat, 0x19, time);
                     AudioPoisonBarrel(pos);
                     MBOX_NewObject("BARPOI0", o->objgrp.node, o->objgrp.node->parent, 0x80800);
                     show = 0;
@@ -6901,7 +6891,7 @@ void HealItem(Item *o, Player *c) {
         break;
     }
     if (a >= 0) {
-        StartHealFx(&o->objgrp, a);
+        StartHealFx((u8 *)&o->objgrp, a);
     }
     if (b >= 0) {
         msgPost(b, c->index, c->pos);

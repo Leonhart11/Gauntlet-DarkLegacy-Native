@@ -15,6 +15,7 @@
 #include "game/world/camera.h"
 #include "game/world/gauntworld.h"
 #include "game/world/items.h"
+#include "game/sfx/sfx.h"
 
 typedef struct AuxObj {
     u8 _pad00[0x30];
@@ -72,8 +73,6 @@ extern s32 gFrameTicks;
 extern s32 gClockStepTicks;
 extern f32 gClockFrameStep;
 extern f32 gGameTime;
-extern s32 gFxNodeRoot;
-extern s32 gDeathLightFx;
 extern s32 level_exit_code;
 extern u64 gControllerButtons;
 extern s32 gGameMode;
@@ -129,7 +128,6 @@ void *map_route_blit;
 
 s32 GetBossBeatFlag(s32);
 s32 GetBossNumRunes(s32);
-void SetSkinFX(void *, s32, f32, s32, s32);
 f32 atan2(f32, f32);
 s32 active_player_edge(s32);
 void delete_map_blits(void);
@@ -460,7 +458,7 @@ void DoGoodWizard(void) {
         if (good_wiz_exit_timer <= wiz_exit_min) {
             for (i = 0; i < 4; i++) {
                 if (gPlayers[i].state == 1) {
-                    SetSkinFX(&gPlayers[i].skinfx_timer, gDeathLightFx, 0.5f, 10, 1);
+                    SetSkinFX(&gPlayers[i].skinfx_timer, gDeathLightFx, 10, 1, 0.5f);
                 }
             }
             good_wiz_state++;

@@ -1,8 +1,12 @@
-#ifndef GAME_EFFECT_H
-#define GAME_EFFECT_H
+#ifndef GAME_SFX_SFX_H
+#define GAME_SFX_SFX_H
 
 #include "types.h"
 #include "game/atree.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 /*
  * SFX live-effect record and effect-definition tables for Gauntlet Dark Legacy.
@@ -253,4 +257,127 @@ typedef struct Effect {
  * resolved EffectHeader form, so the source struct is documented here only.
  */
 
-#endif /* GAME_EFFECT_H */
+/* -- one gEffectTexDefs entry (texture name and two ids) -- */
+typedef struct EffectTexDef {
+    char name[0x20];
+    s32 a;
+    s32 b;
+} EffectTexDef;
+
+struct Item;
+struct ThrowMagicFxVec;
+struct StreakUpdateEffect;
+struct ParentedNode;
+
+/* -- module globals (GC GUNE5D) -- */
+extern Effect Effects[64];              /* live effect pool */
+extern EffectHeader EffectInfo[218];    /* resolved effect definitions */
+extern EffectTexDef gEffectTexDefs[80];
+extern s32 NumEffects;
+extern s32 NumCustomEffects;
+extern s32 gEffectIdCounter;
+extern struct mbnode *gFxNodeRoot;
+extern s32 gFxSoundToggle;
+extern s32 gDeathFx[6];
+extern s32 gDeathAltFx;
+extern s32 gDeathGolemFx;
+extern s32 gDeathLightFx;
+extern s32 gWallHitFx[5];
+extern s32 gItemHitFx[5];
+extern s32 gItemHitFxAlt[5];
+extern s32 gLevelUpFx[4];
+extern s32 fw_color[6];
+extern f32 light_color[7][3];
+extern s32 pclr_idx[4];
+extern s32 mclr_idx[5];
+extern s32 gWhiteTex;
+extern s32 gSplashTex;
+extern s32 gChromeGoldTex;
+extern s32 gChromeSilverTex;
+extern f32 sfx_lightradmul;
+extern f32 sfx_lightattn;
+
+/* Left out: the unnamed lbl_ tables, used only in sfx.c; and
+ * InitCustomEffect(s32 tree, s32 name, s32 zmod, s32 alpha), defined void
+ * while its callers read a result, so they keep their own declarations. */
+
+/* effect pool */
+void InitEffects(void);
+void ProcessEffects(void);
+s32 FindEffectIdx(void);
+s32 DeleteEffect(s32 arg0, s32 arg1);
+void ZeroEffect(s32 arg0);
+void ChangeEffect(s32 arg0, s32 arg1, s32 arg2);
+void ClearCustomEffect(s32 arg0);
+s32 InitCustomEffectSub(void *arg0, char *arg1, s32 arg2, s32 arg3, s32 arg4);
+void *SfxGetNode(s32 arg0);
+void SfxDeleteParented(void *node, s32 arg1, s32 arg2);
+s32 SfxDeleteParentedSub(s32 idx, struct ParentedNode *node, s32 n, s32 mode);
+void PlaceEffectOnFloor(s32 arg0, u8 *arg1);
+void UpdateFXStreak(struct StreakUpdateEffect *obj, f32 *off);
+s32 SfxSkipItem_80096FF4(u8 *p, u32 a, u32 b);
+
+/* starting effects */
+s32 StartFXTree(void *arg0, f32 *arg1, s32 arg2, s32 arg3, f32 arg4);
+s32 StartFXSub(s32 arg0, f32 *arg1, s32 arg2, s32 arg3, f32 arg4);
+s32 StartFXMat(s32 arg0, u8 *arg1);
+s32 StartFXNoLoop(s32 arg0, f32 *pos);
+s32 StartFXMissile(s32 sound, s32 arg1, f32 *pos, s32 arg3, s32 arg4, s32 arg5, s32 arg6, f32 vol);
+s32 StartHealFx(u8 *arg1, s32 arg0);
+s32 StartDeathFX(void *node, s32 arg1, s32 arg2);
+s32 StartGenHitFx(u8 *arg0, s32 arg1, s32 arg2);
+s32 StartEnemyDeathFX(u8 *en);
+s32 StartEnemyAtkFX(f32 *pos, s32 arg1);
+s32 StartGenFX(f32 *pos, s32 arg1);
+s32 StartGemFX(f32 *pos, s32 arg1);
+s32 StartBagFX(f32 *origin, struct Item *item, f32 scale);
+s32 StartEnterFX(f32 *pos);
+s32 StartBlockFX(s32 arg0, f32 f);
+s32 StartComboFX(f32 *pos, s32 arg1, s32 arg2);
+s32 StartLevelUpFX(s32 arg0, s32 arg1);
+s32 StartShieldFX(f32 *pos, s32 flags, s32 arg2, f32 arg3, f32 arg4);
+s32 StartMagicHealFX(f32 *pos, f32 scale);
+s32 StartMagicPlayerFX(f32 *pos);
+s32 StartThrowMagicFX(f32 *src, struct ThrowMagicFxVec *pos, u32 flags, s32 arg3, s32 arg4,
+                      f32 vol, f32 arg6, f32 arg7);
+s32 StartMagicFX(f32 *origin, s32 flags, s32 arg2, f32 arg3, f32 arg4);
+s32 StartFamiliarFireBall(s32 arg0, s32 arg1, f32 *origin, f32 *dir,
+                          f32 scale, f32 arg5, f32 arg6);
+s32 StartExplosion(u8 *obj, s32 type, f32 arg1);
+s32 SuicideExplosion(f32 *pos, f32 dmg);
+
+/* effect settings */
+void SfxSetOwner(s32 arg0, s32 arg1);
+void SfxSetMorph(s32 arg0, s32 arg1, s32 arg2, f32 arg3);
+void SfxSetHit(s32 arg0, s32 arg1, s32 arg2, s32 arg3);
+void SfxSetHitTarget(s32 arg0, struct mbnode *target, f32 arg2);
+void SfxSetStreak(s32 arg0, s32 arg1, s32 arg2, s32 arg3, f32 arg4, f32 arg5);
+void SfxSetPhysics(s32 arg0, f32 *arg1, f32 *arg2, f32 arg3, f32 arg4);
+void SfxSetDamage(s32 arg0, s32 arg1, s32 arg2, f32 arg3, f32 arg4, f32 arg5);
+void SfxSetMat(s32 arg0, u8 *arg1, f32 *arg2);
+void SfxSetParent(s32 arg0, void *parent);
+void SfxSetLight(s32 arg0, f32 *color, f32 arg2);
+void ScaleFX(s32 arg0, f32 x, f32 y, f32 z);
+
+/* hit effects */
+s32 AddWallHitCol(f32 *pos, u32 arg1);
+s32 AddPlayerHitCol(f32 *pos, u32 arg1, s32 arg2);
+s32 AddItemHitCol(f32 *pos, s32 arg1, s32 arg2);
+s32 AddEnemyHitCol(f32 *pos, f32 *mat, s32 arg2, s32 arg3, s32 arg4, f32 scale);
+
+/* skin fx and damage debug shapes */
+void SetSkinFX(void *arg0, s32 arg1, s32 arg2, s32 arg3, f32 farg0);
+s32 ProcessSkinFX(f32 *arg0, s32 arg1, s32 arg2);
+void DoProcessSkinFX(f32 *arg0, s32 arg1, u8 *arg2);
+u8 *DmgFxConeAdd(f32 a, f32 b, f32 c, f32 d, void *parent, f32 *pos, s32 arg2);
+u8 *DmgFxCircleAdd(f32 a, f32 c, f32 d, void *parent, f32 *pos, s32 arg2);
+void DmgFxConeUpdate(u8 *obj, s32 flag, f32 a, f32 b, f32 c, f32 d);
+void DmgFxCircleUpdate(u8 *obj, s32 flag, f32 r);
+void DmgFxNodeUpdate(u8 *obj, s32 flag, f32 a, f32 b, f32 c, f32 d);
+void DmgFxAdd(s32 arg0);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* GAME_SFX_SFX_H */

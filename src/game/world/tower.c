@@ -2,7 +2,9 @@
 #include "game/world/tower.h"
 #include "game/player.h"
 #include "game/leveldata.h"
-#include "game/effect.h"
+#include "game/sfx/sfx.h"
+/* sfx/sfx.c; left out of its header: defined void, but its result is used here. */
+s32 InitCustomEffect(s32, char *, s32, s32);
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
 #include "game/sys/main.h"
@@ -108,11 +110,6 @@ void HintMenu(void);
 char *GetScrollText(s32, s32, s32, s32 *);
 char *GetStringListText(s32, s32, s32, s32 *);
 char *GetStringText(s32, s32, s32 *);
-s32 StartGemFX(s32, s32);
-s32 StartLevelUpFX(s32, s32);
-s32 StartFXSub(s32, void *, s32, s32, f32);
-void SfxSetParent(s32, s32);
-s32 InitCustomEffect(s32, char *, s32, s32);
 s32 ExpToLevel(s32);
 int sprintf(char *, char *, ...);
 
@@ -985,7 +982,6 @@ void TowerCheckMessages(s32 arg0) {
     }
 }
 
-extern Effect Effects[];
 
 static inline void ClearTimers(void) {
     s32 i;
@@ -1269,7 +1265,7 @@ static inline s32 AddIcon(WorldObjView *obj, const char *name, void *info) {
     if (obj != NULL && h >= 0) {
         s32 idx = StartFXSub(h, info, 0x80000, 0x800, 0.0f);
         Effect *e;
-        SfxSetParent(idx, (s32)gSceneRoot);
+        SfxSetParent(idx, gSceneRoot);
         e = &Effects[idx];
         PlaceSlot(&e->atree.animinfo);
         return idx;
@@ -1282,7 +1278,7 @@ static inline void AddShardIcon(WorldObjView *obj, const char *name, void *info)
     if (obj != NULL && h >= 0) {
         s32 idx = StartFXSub(h, info, 0x80000, 0x800, 0.0f);
         Effect *s;
-        SfxSetParent(idx, (s32)gSceneRoot);
+        SfxSetParent(idx, gSceneRoot);
         s = &Effects[idx];
         PlaceSlot(&s->atree.animinfo);
         AtreeKillPsys(&s->atree);
@@ -1374,7 +1370,7 @@ static inline void ShowShards(u16 mask, void *info, void *buf) {
                     h = InitCustomEffect(0, lbl_8028C2B4, 0, 0);
                     if (obj != NULL && h >= 0) {
                         s32 idx = StartFXSub(h, info, 0x80000, 0x800, 0.0f);
-                        SfxSetParent(idx, (s32)gSceneRoot);
+                        SfxSetParent(idx, gSceneRoot);
                         PlaceSlot(&Effects[idx].atree.animinfo);
                         AtreeKillPsys(&Effects[idx].atree);
                     }
@@ -1395,7 +1391,7 @@ static inline void ShowRuneIcons(WorldObjView *obj, u16 mask, void *info) {
             h = InitCustomEffect(0, lbl_8028C2B4, 0, 0);
             if (obj != NULL && h >= 0) {
                 s32 idx = StartFXSub(h, info, 0x80000, 0x800, 0.0f);
-                SfxSetParent(idx, (s32)gSceneRoot);
+                SfxSetParent(idx, gSceneRoot);
                 PlaceSlot(&Effects[idx].atree.animinfo);
             }
         }
@@ -1757,11 +1753,11 @@ void SumnerDoSpeech(void) {
                     }
                     if (sumner_plyr_fxidx < 0 && time >= 240) {
                         sumner_plyr_fxidx = StartLevelUpFX(0, p->class_id);
-                        SfxSetParent(sumner_plyr_fxidx, (s32)p->node);
+                        SfxSetParent(sumner_plyr_fxidx, p->node);
                     }
                     if (sumner_plyr_fxidx2 < 0 && time >= 270) {
                         sumner_plyr_fxidx2 = StartGemFX(0, gem_color[p->class_id]);
-                        SfxSetParent(sumner_plyr_fxidx2, (s32)p->node);
+                        SfxSetParent(sumner_plyr_fxidx2, p->node);
                     }
                     if (done != 0 && time >= 360 && AudioSoundPlaying(sumner_plyr_sidx) == 0) {
                         CaptionTextReset();
@@ -1869,7 +1865,7 @@ void SumnerSpeechEnd(void) {
             GetWorldMat(*(mbnode **)((u8 *)obj + 0x28), (f32 *)buf, 0);
             h = InitCustomEffect(0, "RUNE13", 0, 0);
             if (obj != NULL && h >= 0) {
-                SfxSetParent(StartFXSub(h, info, 0x80000, 0x800, 0.0f), (s32)gSceneRoot);
+                SfxSetParent(StartFXSub(h, (f32 *)info, 0x80000, 0x800, 0.0f), gSceneRoot);
             }
             RuneCamActivate(1);
             MBTreeSetAlpha((mbnode *)*(s32 *)((u8 *)FindExit(0x803) + 0x64), 0xFF, 1);
@@ -1889,7 +1885,7 @@ void SumnerSpeechEnd(void) {
                 sprintf(data->name, "RUNE%d", n + 1);
                 h = InitCustomEffect(0, data->name, 0, 0);
                 if (obj != NULL && h >= 0) {
-                    SfxSetParent(StartFXSub(h, info, 0x80000, 0x800, 0.0f), (s32)gSceneRoot);
+                    SfxSetParent(StartFXSub(h, (f32 *)info, 0x80000, 0x800, 0.0f), gSceneRoot);
                 }
                 RuneCamActivate(0);
                 AudioTowerFX(0x15);
@@ -1919,7 +1915,7 @@ void SumnerSpeechEnd(void) {
             sprintf(data->name, "SHARD%d", n);
             h = InitCustomEffect(0, data->name, 0, 0);
             if (obj != NULL && h >= 0) {
-                SfxSetParent(StartFXSub(h, info, 0x80000, 0x800, 0.0f), (s32)gSceneRoot);
+                SfxSetParent(StartFXSub(h, (f32 *)info, 0x80000, 0x800, 0.0f), gSceneRoot);
             }
             WindowCamActivate(0);
             if ((obj = FindWORLDOBJ("L1XPLIGHTRAY01")) != NULL) {

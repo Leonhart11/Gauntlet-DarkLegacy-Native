@@ -27,6 +27,7 @@
 #include "game/world/tower.h"
 #include "game/world/gauntworld.h"
 #include "game/world/items.h"
+#include "game/sfx/sfx.h"
 
 typedef struct Vec3f {
     f32 x, y, z;
@@ -111,7 +112,6 @@ s32 CheckSoftReset(void);
 
 extern void *gWinGlobals;
 extern int gGameBusy;
-extern s32 gWhiteTex;
 extern s32 pad_lost_mask;
 extern s32 gDrawTextY;
 extern int gGameMode;

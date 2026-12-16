@@ -25,6 +25,7 @@
 #include "game/world/camera.h"
 #include "game/world/gauntworld.h"
 #include "game/enemy/critter.h"
+#include "game/sfx/sfx.h"
 
 /* ENEMY.OBJ owns the parallel type tables at 0x8011AF48..0x8011BFF8.
  * The Xbox PDB corroborates the 36-byte type/desc/prefix record and the
@@ -487,13 +488,11 @@ s32 check_vacancy(s32 index, f32* pos);             /* validate spawn position *
 void enemy_death_fx(Enemy* enemy);                     /* garm2 death-direction FX */
 
 /* --- cross-module callees --- */
-extern s32 DeleteEffect(s32 idx, s32 mode);         /* sfx.c 0x80097790 */
 extern void* EnemyWallCollide(f32 rad, f32* from, f32* to, f32* hitnrm); /* world probe */
                                                     /* wall slide/deflect */
 extern s32 check_enemy_pos(f32* start, f32* out, s32 slot);
                                                     /* player collide + damage */
 extern s32 EnemyStartMissile(void* enemy, f32* aimPosition, f32* pos, s32 kind);
-extern void StartEnemyDeathFX(f32* matrix);
 
 /* --- module data shared with other enemy helpers --- */
 extern s32 gFrameTicks;      /* frame ticks (game speed units this frame) */
@@ -597,8 +596,6 @@ extern s32 AddExp(s32 player, s32 amount, s32 mode);
 extern s32 damage_player(s32 player, f32 amount, s32 mode, u32 flags,
                          f32* direction);
 extern s32 msgPost(s32 message, s32 player, void* position);
-extern s32 StartDeathFX(void* node, s32 kind, s32 flags);
-extern s32 SuicideExplosion(f32* position, f32 damage);
 extern s32 show_path_cancel;
 extern s32 it_player;
 
@@ -674,8 +671,6 @@ extern s32 find_neighbor_milestone(s32 ms, s32 nth); /* 0x8004C9DC */
 extern int sprintf(char* buf, const char* fmt, ...);
 extern int toupper(int c);
 struct Item;
-extern void StartBagFX(f32* pos, struct Item* ip, f32 z); /* toss carried item */
-extern void SfxDeleteParented(struct mbnode* n, s32 a, s32 b);
 extern s32 gTriggerCameraState;
 extern s32 enemy_node_deleting;      /* node-delete reentry guard */
 
@@ -683,15 +678,9 @@ extern s32 heal_player(Player* player, f32 amount);
 extern void do_heal_players(f32 amount, Player* player, f32 (*matrix)[4]);
 extern void ModifyDamage(f32 armor, f32* damage, u32* damage_type, u32 shield);
 extern void SetEnemyObj(Enemy* e, s32 type, s32 level);
-extern s32 AddEnemyHitCol(f32* position, f32* matrix, s32 damage_type, s32 alt,
-                       s32 type, f32 scale);
-extern void SetSkinFX(skinfx* fx, s32 base, s32 frames, s32 loops, f32 rate);
 extern s32 gBossType;
 extern s32 num_live_players;
 extern f32 shrink_scale;
-extern s32 gDeathAltFx;
-extern s32 gDeathGolemFx;
-extern s32 gDeathFx[];
 extern f32 ene_damage_scale[];
 extern f32 ene_health_scale[];
 
@@ -704,7 +693,6 @@ extern s32 MaxRightPathIndex;   /* 0x80344724 active milestone count */
 /* --- generate_enemy externs --- */
 extern s32 check_enemy_pos(f32* start, f32* out, s32 slot);
 extern void init_enemy(s32 slot, f32* pos, s32 type, s32 level, s32 spew);
-extern void StartGenFX(f32* pos, s32 level);
 extern s32 gBossType;
 extern s32 gBossDying;
 extern s32 gGameMode;      /* current game mode; see enum e_mode */
@@ -737,10 +725,8 @@ extern s32 gScriptedCameraState;
 s32 enemy_ai_control(s32 index);
 extern MBTextMsg* DrawTextKeepScale(f32 scale, s32 x, s32 y, s32 font, s32 color, char* txt);
 extern void find_closest_player(s32 index);
-extern void ProcessSkinFX(f32* a, void* node, s32 c);
 extern void enemy_attack_control(Enemy* e);
 extern f32 atan2(f32 y, f32 x);
-extern void SetSkinFX(skinfx* fx, s32 base, s32 frames, s32 loops, f32 rate);
 extern s32 gBoss398;
 extern char gTextFormatBuf[];
 extern s32 level_intro_state;
@@ -748,9 +734,7 @@ extern s32 num_visible_enemies;
 extern f32 shrink_scale;
 extern s32 show_path_cancel;
 extern f32 ene_base_speed[];        /* per-type aggro-decay ramp (0x88) */
-extern s32 gWhiteTex;
 extern s32 heal_player(Player* player, f32 amount);
-extern void StartGemFX(f32* position, s32 kind);
 
 /* 0x8004D958 - per-enemy frame update: lifetime, owner change, boss-death
  * cull, AI step + type-24 hover bob timer */
@@ -5257,7 +5241,7 @@ void do_enemies(void)
                     }
                     e->anim_done = (e->action == e->daction) ? -1 : 0;
                 }
-                ProcessSkinFX((f32*)&e->skinfx, e->objgrp.node, 0);
+                ProcessSkinFX((f32*)&e->skinfx, (s32)e->objgrp.node, 0);
                 UpdateObjWorldMat(&e->objgrp);
                 break;
             case 6:
@@ -5316,7 +5300,7 @@ void do_enemies(void)
                             e->anim_done = 0;
                         }
                     }
-                    ProcessSkinFX((f32*)&e->skinfx, e->objgrp.node, 0);
+                    ProcessSkinFX((f32*)&e->skinfx, (s32)e->objgrp.node, 0);
                     cc = e->action;
                     if ((cc != E_HIT_REACT1 && cc != E_HIT_REACT2 && cc != E_DYING) ||
                         e->skinfx.nframes <= 0.0f) {
@@ -6242,7 +6226,7 @@ void enemy_death_fx(Enemy* enemy)
         direction[2] = player->pos[2] - matrix[3][2];
         NormalVector(direction);
         CreateDirMatrix(&matrix[0][0], direction, 0);
-        StartEnemyDeathFX(&matrix[0][0]);
+        StartEnemyDeathFX((u8 *)matrix);
     }
 }
 

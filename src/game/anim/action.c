@@ -36,14 +36,12 @@
 #include "game/mb/mb_tree.h"
 #include "game/anim/atree.h"
 #include "game/world/gauntworld.h"
+#include "game/sfx/sfx.h"
 
 #ifndef offsetof
 #define offsetof(type, memb) ((u32) & ((type*)0)->memb)
 #endif
 
-void SfxSetParent(void* sfx, void* parent);
-void SfxDeleteParented(void* parent, s32 a, s32 b);
-s32 StartEnemyAtkFX(void* a, s32 b);
 
 extern u32 sFlags;      /* 0x803445CC anim debug flags */
 extern u64 gControllerButtons; /* 0x803445C8 config-word pair */
@@ -456,12 +454,12 @@ enemy_action_type DoEnemyAction(Enemy *obj) {
         case 12:
         case 14:
             if (obj->type == 0x1B) {
-                SfxSetParent((void *)StartEnemyAtkFX(0, 0), obj->objgrp.node);
+                SfxSetParent(StartEnemyAtkFX(NULL, 0), obj->objgrp.node);
             }
             break;
         case 16:
             if (obj->type == 0x1B) {
-                SfxSetParent((void *)StartEnemyAtkFX(0, 1), obj->objgrp.node);
+                SfxSetParent(StartEnemyAtkFX(NULL, 1), obj->objgrp.node);
             }
             break;
         case 13:
