@@ -133,7 +133,6 @@ void towerUpdateCurWorldObj(void) {
 }
 
 
-
 static inline s32 anyPlayerRuneNear(s32 n) {
     s32 i;
     Player *p;
@@ -162,7 +161,6 @@ void DoWaveEndAudio(void) {
         }
     }
 }
-
 
 
 static inline s32 towerWorldReqMet(s32 id) {
@@ -452,7 +450,6 @@ s32 towerBossStatus(s32 arg0, s32 arg1) {
 }
 
 
-
 void towerAdvanceBossRecord(s32 arg0, s32 arg1) {
     s32 i;
     s32 end;
@@ -650,8 +647,6 @@ void TowerNeedCrystalsMsg(s32 arg0, s32 arg1) {
         *p = 10.0 + gGameTime;
     }
 }
-
-
 
 
 static inline void loadWizard_800A2894(void) {
@@ -979,24 +974,6 @@ static inline s32 FindLevel(s32 v) {
     return 0;
 }
 
-static inline s32 ShardState(Player *p, s32 i, s32 v) {
-    s32 x;
-    if (p->state == 0) {
-        return 0;
-    }
-    if (p->hidden_code == player_sumner_desc) {
-        return 2;
-    }
-    x = p->save.stuff[p->character].completion2[i];
-    if (x < 0) {
-        return 2;
-    }
-    if (x == v) {
-        return 1;
-    }
-    return 0;
-}
-
 static inline s32 ShardStateOf(s32 j, s32 i, s32 v) {
     Player *p = &gPlayers[j];
     s32 x;
@@ -1011,24 +988,6 @@ static inline s32 ShardStateOf(s32 j, s32 i, s32 v) {
         return 2;
     }
     if (x == v) {
-        return 1;
-    }
-    return 0;
-}
-
-static inline s32 ItemStateAt(Player *p, s32 i) {
-    s32 x;
-    if (p->state == 0) {
-        return 0;
-    }
-    if (p->hidden_code == player_sumner_desc) {
-        return 2;
-    }
-    x = p->save.stuff[p->character].completion1[i];
-    if (x < 0) {
-        return 2;
-    }
-    if (x == max_garg_items[i]) {
         return 1;
     }
     return 0;
@@ -1051,184 +1010,6 @@ static inline s32 ItemStateOf(s32 j, s32 i) {
         return 1;
     }
     return 0;
-}
-
-static inline s32 ItemStateV(s32 j, s32 i, s32 v) {
-    Player *p = &gPlayers[j];
-    s32 x;
-    if (p->state == 0) {
-        return 0;
-    }
-    if (p->hidden_code == player_sumner_desc) {
-        return 2;
-    }
-    x = p->save.stuff[p->character].completion1[i];
-    if (x < 0) {
-        return 2;
-    }
-    if (x == v) {
-        return 1;
-    }
-    return 0;
-}
-
-static inline void AwardItemsV(void) {
-    s32 i;
-    s32 j;
-    s32 n;
-    for (i = 0; i < 3; i++) {
-        s32 v = max_garg_items[i];
-        n = 0;
-        for (j = 0; j < 4; j++) {
-            if (gDemoMode != 0) {
-                break;
-            }
-            if (ItemStateV(j, i, v) == 2) {
-                break;
-            }
-            n++;
-        }
-        if (n < 4) {
-            ActivateSpecialTrigger(i + 0x65, 1);
-            if (i == 2) {
-                ActivateSpecialTrigger(0x68, 1);
-                ActivateSpecialTrigger(0xC7, 1);
-            }
-        }
-    }
-}
-
-static inline s32 ItemState(Player *p, s32 i, s32 v) {
-    s32 x;
-    if (p->state == 0) {
-        return 0;
-    }
-    if (p->hidden_code == player_sumner_desc) {
-        return 2;
-    }
-    x = p->save.stuff[p->character].completion1[i];
-    if (x < 0) {
-        return 2;
-    }
-    if (x == v) {
-        return 1;
-    }
-    return 0;
-}
-
-static inline void AwardItems2(void) {
-    s32 i;
-    s32 j;
-    s32 n;
-    for (i = 0; i < 3; i++) {
-        s32 t = max_garg_items[i];
-        n = 0;
-        for (j = 0; j < 4; j++) {
-            if (gDemoMode != 0) {
-                break;
-            }
-            if (ItemState(&gPlayers[j], i, t) == 2) {
-                break;
-            }
-            n++;
-        }
-        if (n < 4) {
-            ActivateSpecialTrigger(i + 0x65, 1);
-            if (i == 2) {
-                ActivateSpecialTrigger(0x68, 1);
-                ActivateSpecialTrigger(0xC7, 1);
-            }
-        }
-    }
-}
-
-static inline void AwardAll(void) {
-    s32 i;
-    s32 j;
-    s32 n;
-    for (i = 0; i < 3; i++) {
-        n = 0;
-        for (j = 0; j < 4; j++) {
-            if (gDemoMode != 0) {
-                break;
-            }
-            if (ItemState(&gPlayers[j], i, max_garg_items[i]) == 2) {
-                break;
-            }
-            n++;
-        }
-        if (n < 4) {
-            ActivateSpecialTrigger(i + 0x65, 1);
-            if (i == 2) {
-                ActivateSpecialTrigger(0x68, 1);
-                ActivateSpecialTrigger(0xC7, 1);
-            }
-        }
-    }
-    for (i = 0; i < 8; i++) {
-        s32 t = tower_boss_req[i];
-        s32 lv = crystal_order[i];
-        if (t != 0) {
-            n = 0;
-            for (j = 0; j < 4; j++) {
-                if (gDemoMode != 0 && (lv == 7 || lv == 10 || lv == 11)) {
-                    break;
-                }
-                if (ShardState(&gPlayers[j], i, t) == 2) {
-                    break;
-                }
-                n++;
-            }
-            if (n < 4) {
-                ActivateSpecialTrigger(i, 1);
-            }
-        }
-    }
-}
-
-static inline s32 CurLevel(void) {
-    s32 i;
-    if (tower_start_pos >= 0) {
-        return tower_start_pos;
-    }
-    for (i = 0; i < 14; i++) {
-        if (gLastRealmWorld == crystal_order[i]) {
-            return i;
-        }
-    }
-    return 0;
-}
-
-static inline u16 ShardMask(void) {
-    s32 j;
-    s32 m = 0;
-    for (j = 0; j < 4; j++) {
-        Player *p = &gPlayers[j];
-        if (p->state != 0) {
-            if (p->hidden_code == player_sumner_desc) {
-                m = 0x7FE;
-                break;
-            }
-            m |= p->save_backup.stuff[p->character].rune_stones;
-        }
-    }
-    return m;
-}
-
-static inline u16 ItemMask(void) {
-    s32 j;
-    s32 m = 0;
-    for (j = 0; j < 4; j++) {
-        Player *p = &gPlayers[j];
-        if (p->state != 0) {
-            if (p->hidden_code == player_sumner_desc) {
-                m = 0x1FFF;
-            } else {
-                m |= p->save_backup.stuff[p->character].rune_stones2;
-            }
-        }
-    }
-    return m;
 }
 
 static inline void PlaceSlot(animinfo *s) {
@@ -1266,164 +1047,6 @@ static inline void SpawnShardIcon(WorldObj *obj, const char *name, void *info) {
 }
 static inline void SpawnRuneIcon(WorldObj *obj, const char *name, void *info) {
     AddIcon(obj, name, info);
-}
-
-static inline void AwardItems(void) {
-    s32 i;
-    s32 j;
-    for (i = 0; i < 3; i++) {
-        for (j = 0; j < 4; j++) {
-            if (gDemoMode != 0) {
-                break;
-            }
-            if (ItemStateOf(j, i) == 2) {
-                break;
-            }
-        }
-        if (j < 4) {
-            ActivateSpecialTrigger(i + 0x65, 1);
-            if (i == 2) {
-                ActivateSpecialTrigger(0x68, 1);
-                ActivateSpecialTrigger(0xC7, 1);
-            }
-        }
-    }
-}
-
-static inline void AwardShards(void) {
-    s32 i;
-    s32 j;
-    s32 n;
-    for (i = 0; i < 8; i++) {
-        s32 t = tower_boss_req[i];
-        s32 lv = crystal_order[i];
-        if (t != 0) {
-            n = 0;
-            for (j = 0; j < 4; j++) {
-                if (gDemoMode != 0 && (lv == 7 || lv == 10 || lv == 11)) {
-                    break;
-                }
-                if (ShardState(&gPlayers[j], i, t) == 2) {
-                    break;
-                }
-                n++;
-            }
-            if (n < 4) {
-                ActivateSpecialTrigger(i, 1);
-            }
-        }
-    }
-}
-
-static inline void ShowShards2(u16 mask, void *info, void *buf) {
-    if (mask != 0) {
-        WorldObj *obj = FindWORLDOBJ("L1WINDOWFRAME");
-        if (obj != NULL) {
-            s32 i;
-            GetWorldMat(obj->nodeptr, (f32 *)buf, 0);
-            for (i = 1; i < 9; i++) {
-                if (mask & (1 << i)) {
-                    sprintf(sRuneEffectName, "SHARD%d", i);
-                    AddShardIcon(obj, sRuneEffectName, info);
-                }
-            }
-        } else {
-            ErrorPrintf("No object: WINDOWFRAME");
-        }
-    }
-}
-
-static inline void ShowShards(u16 mask, void *info, void *buf) {
-    if (mask != 0) {
-        WorldObj *obj = FindWORLDOBJ("L1WINDOWFRAME");
-        if (obj != NULL) {
-            s32 i;
-            GetWorldMat(obj->nodeptr, (f32 *)buf, 0);
-            for (i = 1; i < 9; i++) {
-                if (mask & (1 << i)) {
-                    s32 h;
-                    sprintf(sRuneEffectName, "SHARD%d", i);
-                    h = InitCustomEffect(NULL, sRuneEffectName, 0, 0);
-                    if (obj != NULL && h >= 0) {
-                        s32 idx = StartFXSub(h, info, 0x80000, 0x800, 0.0f);
-                        SfxSetParent(idx, gSceneRoot);
-                        PlaceSlot(&Effects[idx].atree.animinfo);
-                        AtreeKillPsys(&Effects[idx].atree);
-                    }
-                }
-            }
-        } else {
-            ErrorPrintf("No object: WINDOWFRAME");
-        }
-    }
-}
-
-static inline void ShowRuneIcons(WorldObj *obj, u16 mask, void *info) {
-    s32 i;
-    for (i = 0; i < 12; i++) {
-        if (mask & (1 << i)) {
-            s32 h;
-            sprintf(sRuneEffectName, "RUNE%d", i + 1);
-            h = InitCustomEffect(NULL, sRuneEffectName, 0, 0);
-            if (obj != NULL && h >= 0) {
-                s32 idx = StartFXSub(h, info, 0x80000, 0x800, 0.0f);
-                SfxSetParent(idx, gSceneRoot);
-                PlaceSlot(&Effects[idx].atree.animinfo);
-            }
-        }
-    }
-}
-
-static inline void ShowRunes(WorldObj *obj, u16 mask, void *info) {
-    s32 k;
-    for (k = 0; k < 12; k++) {
-        if (mask & (1 << k)) {
-            sprintf(sRuneEffectName, "RUNE%d", k + 1);
-            AddIcon(obj, sRuneEffectName, info);
-        }
-    }
-}
-
-static inline s32 ShardBits(void) {
-    s32 j;
-    s32 m = 0;
-    for (j = 0; j < 4; j++) {
-        Player *p = &gPlayers[j];
-        if (p->state != 0) {
-            if (p->hidden_code == player_sumner_desc) {
-                m = 0x7FE;
-            } else {
-                m |= p->save_backup.stuff[p->character].rune_stones;
-            }
-        }
-    }
-    return m;
-}
-
-static inline s32 ItemCount(s32 i) {
-    s32 j;
-    for (j = 0; j < 4; j++) {
-        if (gDemoMode != 0) {
-            break;
-        }
-        if (ItemStateOf(j, i) == 2) {
-            break;
-        }
-    }
-    return j;
-}
-
-static inline s32 ShardCount(s32 i, s32 t, s32 lv) {
-    s32 j;
-    for (j = 0; j < 4; j++) {
-        if (gDemoMode != 0 && (lv == 7 || lv == 10 || lv == 11)) {
-            break;
-        }
-        if (ShardState(&gPlayers[j], i, t) == 2) {
-            break;
-        }
-    }
-    return j;
 }
 
 void EnterTower(void) {

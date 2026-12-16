@@ -145,14 +145,6 @@ void PlayerSfxInitData(Player *, PlyrSfx *, s32, void *);
 #define PSFX_HDR(i) ((PlyrData *)gPlyrData[i])
 void PlayerSfxInit(Player *ctx, PlyrSfx *e, void *arg);
 
-static inline f32 TrailNodeDistSq(mbnode *e, f32 *pos) {
-    f32 dx = e->mat[3][0] - pos[0];
-    f32 dy = e->mat[3][1] - pos[1];
-    f32 dz = e->mat[3][2] - pos[2];
-
-    return dx * dx + dy * dy + dz * dz;
-}
-
 void PlayerDoWeapTrail(Player *player) {
     f32 matrix[16];
     u8 unused[12];
@@ -260,13 +252,6 @@ static inline void shake80089350(Player *obj, Player *other, f32 power) {
     if (other != NULL) {
         other->ambientadd = 2.0f;
     }
-}
-
-static inline f32 *vecMul80089350(f32 *dst, f32 *scale) {
-    dst[0] *= scale[0];
-    dst[1] *= scale[1];
-    dst[2] *= scale[2];
-    return dst;
 }
 
 static inline f32 mod80089350(f32 y, f32 x) {
@@ -422,8 +407,6 @@ void PlyrSfxDoDamage(Player *obj, s32 idx, f32 t0, f32 t1, Player *other, f32 *o
     }
 }
 #pragma pop
-
-
 
 
 s32 DoPlyrSfxSub(s32 *obj, s32 idx, f32 *pos, s32 flag, s32 arg4);
@@ -592,7 +575,6 @@ s32 PlyrSfxDoDamageSub(Player *obj, PlyrDamage *e, s32 flag, f32 *offset) {
     }
     return handle;
 }
-
 
 
 void PsfxDoParticle(Player *, PlyrSfx *, s32);

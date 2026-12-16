@@ -368,7 +368,6 @@ void WorldVectorNorm(f32 *out, f32 *v, f32 x, f32 y, f32 z, f32 s) {
 }
 
 
-
 f32 PointLineDist2D(f32 *, f32 *, f32 *, f32 *);
 /* Not via game/ps2/ml_fmath.h: this code was compiled against an f32 return
  * (no frsp after the call); ml_fmath.c defines it returning f64. */
@@ -419,108 +418,16 @@ f32 LineLineDist3D2D(f32 *a, f32 *b, f32 *out, f32 *c, f32 *d, s32 flag) {
 #include "common.h"
 
 
-static inline f32 closestOnSeg(f32 *p, f32 *d, f32 *q, f32 max, f32 *out) {
-    f32 tmp[3];
-    f32 t;
-
-    if (out == NULL) {
-        out = tmp;
-    }
-    t = (q[0] - p[0]) * d[0] + (q[1] - p[1]) * d[1] + (q[2] - p[2]) * d[2];
-    if (t < 0.0f) {
-        out[0] = p[0];
-        out[1] = p[1];
-        out[2] = p[2];
-    } else if (t >= max) {
-        out[0] = d[0] * max + p[0];
-        out[1] = d[1] * max + p[1];
-        out[2] = d[2] * max + p[2];
-    } else {
-        out[0] = d[0] * t + p[0];
-        out[1] = d[1] * t + p[1];
-        out[2] = d[2] * t + p[2];
-    }
-    return (out[0] - q[0]) * (out[0] - q[0]) + (out[1] - q[1]) * (out[1] - q[1]) +
-           (out[2] - q[2]) * (out[2] - q[2]);
-}
-
-static inline f32 det3(f32 ax, f32 ay, f32 az, f32 bx, f32 by, f32 bz, f32 cx, f32 cy, f32 cz) {
-    f32 m0 = cz * (ax * by);
-    f32 m1 = cx * (ay * bz);
-    f32 m2 = cy * (az * bx);
-    f32 m3 = az * (cx * by);
-    f32 m4 = ax * (cy * bz);
-    f32 m5 = ay * (cz * bx);
-
-    return m2 + (m0 + m1) - m3 - m4 - m5;
-}
-
-static inline f32 det3v(f32 *a, f32 *b, f32 *c) {
-    f32 m0 = c[2] * (a[0] * b[1]);
-    f32 m1 = c[0] * (a[1] * b[2]);
-    f32 m2 = c[1] * (a[2] * b[0]);
-    f32 m3 = a[2] * (c[0] * b[1]);
-    f32 m4 = a[0] * (c[1] * b[2]);
-    f32 m5 = a[1] * (c[2] * b[0]);
-
-    return m2 + (m0 + m1) - m3 - m4 - m5;
-}
-
-static inline f32 dotVec(f32 *a, f32 *b) {
-    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-}
-
 static inline void crossVec(f32 *r, f32 *a, f32 *b) {
     r[0] = a[1] * b[2] - a[2] * b[1];
     r[1] = a[2] * b[0] - a[0] * b[2];
     r[2] = a[0] * b[1] - a[1] * b[0];
 }
 
-static inline void crossVec2(f32 *r, f32 *a, f32 *b) {
-    f32 ax = a[0], ay = a[1], az = a[2];
-    f32 bx = b[0], by = b[1], bz = b[2];
-
-    r[0] = ay * bz - az * by;
-    r[1] = az * bx - ax * bz;
-    r[2] = ax * by - ay * bx;
-}
-
 static inline void subVec(f32 *r, f32 *a, f32 *b) {
     r[0] = a[0] - b[0];
     r[1] = a[1] - b[1];
     r[2] = a[2] - b[2];
-}
-
-static inline f32 closestOnSeg2(f32 *p, f32 *d, f32 *q, f32 max, f32 *out) {
-    f32 tmp[3];
-    f32 v[3];
-    f32 e[3];
-    f32 t;
-
-    if (out == NULL) {
-        out = tmp;
-    }
-    v[0] = q[0] - p[0];
-    v[1] = q[1] - p[1];
-    v[2] = q[2] - p[2];
-    t = v[0] * d[0] + v[1] * d[1] + v[2] * d[2];
-    if (t < 0.0f) {
-        out[0] = p[0];
-        out[1] = p[1];
-        out[2] = p[2];
-    } else if (t >= max) {
-        out[0] = d[0] * max + p[0];
-        out[1] = d[1] * max + p[1];
-        out[2] = d[2] * max + p[2];
-    } else {
-        out[0] = d[0] * t + p[0];
-        out[1] = d[1] * t + p[1];
-        out[2] = d[2] * t + p[2];
-    }
-    e[0] = out[0] - q[0];
-    e[1] = out[1] - q[1];
-    e[2] = out[2] - q[2];
-    return e[0] * e[0] + e[1] * e[1] + e[2] * e[2];
 }
 
 static inline void closestOnSegV(f32 *p, f32 *d, f32 *q, f32 max, f32 *out, f32 *res) {
@@ -553,104 +460,6 @@ static inline void closestOnSegV(f32 *p, f32 *d, f32 *q, f32 max, f32 *out, f32 
     e[1] = out[1] - q[1];
     e[2] = out[2] - q[2];
     *res = e[0] * e[0] + e[1] * e[1] + e[2] * e[2];
-}
-
-static inline f32 closestOnSeg3(f32 *p, f32 *d, f32 *q, f32 max, f32 *out) {
-    f32 tmp[3];
-    f32 v[3];
-    f32 e[3];
-    f32 t;
-
-    if (out == NULL) {
-        out = tmp;
-    }
-    subVec(v, q, p);
-    t = v[0] * d[0] + v[1] * d[1] + v[2] * d[2];
-    if (t < 0.0f) {
-        out[0] = p[0];
-        out[1] = p[1];
-        out[2] = p[2];
-    } else if (t >= max) {
-        out[0] = d[0] * max + p[0];
-        out[1] = d[1] * max + p[1];
-        out[2] = d[2] * max + p[2];
-    } else {
-        out[0] = d[0] * t + p[0];
-        out[1] = d[1] * t + p[1];
-        out[2] = d[2] * t + p[2];
-    }
-    subVec(e, out, q);
-    return e[0] * e[0] + e[1] * e[1] + e[2] * e[2];
-}
-
-static inline f32 distSqVec(f32 *a, f32 *b) {
-    f32 e[3];
-
-    subVec(e, a, b);
-    return e[0] * e[0] + e[1] * e[1] + e[2] * e[2];
-}
-
-static inline void pointOnSeg(f32 *out, f32 *p, f32 *d, f32 *q, f32 max) {
-    f32 v[3];
-    f32 t;
-
-    subVec(v, q, p);
-    t = v[0] * d[0] + v[1] * d[1] + v[2] * d[2];
-    if (t < 0.0f) {
-        out[0] = p[0];
-        out[1] = p[1];
-        out[2] = p[2];
-    } else if (t >= max) {
-        out[0] = d[0] * max + p[0];
-        out[1] = d[1] * max + p[1];
-        out[2] = d[2] * max + p[2];
-    } else {
-        out[0] = d[0] * t + p[0];
-        out[1] = d[1] * t + p[1];
-        out[2] = d[2] * t + p[2];
-    }
-}
-
-static inline f32 closestOnSeg4(f32 *p, f32 *d, f32 *q, f32 max, f32 *out) {
-    f32 tmp[3];
-
-    if (out == NULL) {
-        out = tmp;
-    }
-    pointOnSeg(out, p, d, q, max);
-    return distSqVec(out, q);
-}
-
-static inline f32 closestOnSeg5(f32 *p, f32 *d, f32 *q, f32 max, f32 *out) {
-    f32 v[3];
-    f32 e[3];
-    f32 tmp[3];
-    f32 t;
-
-    if (out == NULL) {
-        out = tmp;
-    }
-    v[0] = q[0] - p[0];
-    v[1] = q[1] - p[1];
-    v[2] = q[2] - p[2];
-    t = v[0] * d[0] + v[1] * d[1] + v[2] * d[2];
-    if (t < 0.0f) {
-        out[0] = p[0];
-        out[1] = p[1];
-        out[2] = p[2];
-    } else if (t >= max) {
-        out[0] = d[0] * max + p[0];
-        out[1] = d[1] * max + p[1];
-        out[2] = d[2] * max + p[2];
-    } else {
-        out[0] = d[0] * t + p[0];
-        out[1] = d[1] * t + p[1];
-        out[2] = d[2] * t + p[2];
-    }
-    e[0] = out[0] - q[0];
-    e[1] = out[1] - q[1];
-    e[2] = out[2] - q[2];
-    return e[0] * e[0] + e[1] * e[1] + e[2] * e[2];
 }
 
 #define CLOSEST_ON_SEG(res, p, d, q, max, outp)                 \

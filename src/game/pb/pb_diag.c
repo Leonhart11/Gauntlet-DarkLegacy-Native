@@ -362,7 +362,6 @@ typedef struct AudioBankTable {
 extern AudioBankTable* sAudioBankTable;
 
 
-
 /* Small inline helpers used by pbDiagDrawAudio. Each inlined call that
  * returns a value keeps its own (dead) stack slot for the result, which is
  * what gives the function its 0xc0 frame; DiagCtrl's copied `cur` argument
@@ -1113,15 +1112,6 @@ static inline s32 GetListStart(s32 count, s32 *end) {
     return start;
 }
 
-static inline void DrawTextLine(atreeheader *list, s32 i, s32 y) {
-    if (i == gDiagListSel) {
-        xyechofc(0xFFFF00, 0x12, y, list->seq[i].name);
-    } else {
-        xyechofc(0xFFFFFF, 0x12, y, list->seq[i].name);
-    }
-}
-
-
 void pbDiagDrawMenuA(atreeheader *list) {
     s32 off;
     s32 colorBase;
@@ -1424,25 +1414,14 @@ s32 pbDiagDrawTexture(void)
 }
 
 
-
-
-
 /* object-browser screen: spawn/manage the preview object, columns, HSV */
-
 
 
 /* animate/adjust the diag color-bar HSV values from pad input */
 
 
-
-
-
-
-
-
 /* top-level diag menu: latch pads, draw/step the 5 entries, dispatch the
  * active entry's handler */
-
 
 
 void pbDiagDrawTexLabel(MODELHEADER *arg0, s32 arg1) {
@@ -1674,10 +1653,6 @@ void pbDiagDrawStrRow(MODELHEADER *arg0) {
 typedef struct DiagPadSet {
     u32 btn[3][4];
 } DiagPadSet;
-
-static inline u32 getPadHeld(s32 i) {
-    return pad_levels[i];
-}
 
 static inline u32 getPadDown(s32 i) {
     return pad_edges[i];

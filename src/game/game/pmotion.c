@@ -153,14 +153,6 @@ static inline f32 fabsf_param(f32 x) {
     return x;
 }
 
-static inline f32 PlayerKnockbackFabs(f32 x) {
-    f32 slots[4];
-
-    slots[3] = x;
-    *(u32*)&slots[3] &= 0x7FFFFFFF;
-    return slots[3];
-}
-
 /* ================================================================== */
 
 #define STUB(address, name) void name(void) {}
@@ -427,7 +419,6 @@ s32 PlayerCollideItems(Player* p, f32* from, f32* to, f32* hit, f32 range,
                        f32 height);
 
 
-
 /*
  * PlayerMotion  0x80081504  (0x4A9C bytes -- the giant per-frame driver).
  *
@@ -465,40 +456,10 @@ static inline s32 PlayerMotion_SfxIndex(Player* p) {
 }
 
 
-
-
-
-
-static inline void PlayerMotion_FloorFXDamage(Player* p, u32 flags, f32* dv)
-{
-    switch (((flags >> 16) & 0xF) << 16) {
-    case 0x10000:
-    case 0x60000:
-    default:
-        p->floor_fx_time = 1.0 + gGameTime;
-        damage_player(p->index, 5.0f, 1, 0, NULL);
-        break;
-    case 0x20000:
-        damage_player(p->index, 10.0f, 1, 16, dv);
-        p->floor_fx_time = 1.0 + gGameTime;
-        break;
-    case 0x30000:
-    case 0x40000:
-    case 0x50000:
-        p->floor_fx_time = 1.0 + gGameTime;
-        damage_player(p->index, 15.0f, 1, 32, dv);
-        AudioWorldHitPlyr(p->effectpos);
-        break;
-    }
-}
-
-
 /* 0x80086470 - advance the player's queued knockback: dispatch on the hit-type
  * flag bits to a reaction code + velocity impulse, retarget the facing angle
  * for the strong reactions, spawn the skin FX, then clear the queue.  Returns
  * the reaction code the motion driver acts on. */
-
-
 
 
 /* 0x80086C78 - pick p's current melee target: start from the incoming
@@ -511,20 +472,6 @@ static inline void PlayerMotion_FloorFXDamage(Player* p, u32 flags, f32* dv)
 
 /* NOTE: correct body; not yet byte-exact (far-field PF address-CSE parks an
  * extra nonvolatile -- needs a 0x93C..0x94C struct overlay; light-touch cap). */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 #undef STUB
@@ -695,7 +642,6 @@ void PlayerMotion_SetAnimState(Player *obj) {
  * claim.law.sizeof-defeats-loop-stride-induction. */
 
 
-
 /* float magnitude via sign-bit clear (matches the inline fabs codegen). */
 static inline f32 fabsf_(f32 x) {
     *(u32*)&x &= 0x7FFFFFFF;
@@ -715,8 +661,6 @@ static inline f32 fabsf_(f32 x) {
  * failure fall back to the level's default start (ring-searched, then the
  * fixed start positions).  `mode` 1 forces the default-start fallback; mode 2
  * accepts a failed partner probe anyway. */
-
-
 
 
 /*
@@ -3036,8 +2980,6 @@ player_motion_grab_done:
  * the reaction code the motion driver acts on. */
 
 
-
-
 /* 0x80086C78 - pick p's current melee target: start from the incoming
  * *outId/*outObj, validate/replace it through the critter/enemy/boss
  * eligibility probes (range + facing dot), run the closest_enemy /
@@ -3047,25 +2989,7 @@ player_motion_grab_done:
  * retail path; the boss-id block under it is dead but shipped. */
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 #undef STUB
-
 
 
 static inline f32 fabs_inline(f32 x) {
@@ -3204,10 +3128,6 @@ void PlayerMotion_FloorFX(Player *arg0, WorldObj *arg1, f32 *arg2, f32 *arg3)
         break;
     }
 }
-
-
-
-
 
 
 s32 PlayerKnockback(Player *obj, f32 *out, f32 facing) {
@@ -3387,8 +3307,6 @@ void PlayerMotion_HitTarget(Player *arg0, Item *arg1, f32 range, s32 arg2) {
         }
     }
 }
-
-
 
 
 s32 PlayerMotion_DamageTarget(Player *arg0, s32 arg1, s32 arg2, f32 *arg3, s32 arg4, f32 speed, f32 delay) {
@@ -3860,7 +3778,6 @@ s32 PlayerCollidePlayers(Player *self, f32 *a, f32 *b, f32 *out, s32 first, f32 
 }
 
 
-
 static inline f32 EntRadius(Enemy *e) {
     return e->rad;
 }
@@ -3974,7 +3891,6 @@ s32 PlayerCollideItems(Player *arg0, f32 *arg1, f32 *arg2, f32 *arg3, f32 radius
     }
     return best;
 }
-
 
 
 s32 PlayerCheckFloor(Player *p, WorldObj *obj, f32 *dpos);
@@ -4305,7 +4221,6 @@ s32 PlayerCheckMovingFloor_80088688(Player *arg0) {
  * claim.law.sizeof-defeats-loop-stride-induction. */
 
 
-
 /* ================================================================== */
 
 #define STUB(address, name) void name(void) {}
@@ -4321,13 +4236,10 @@ s32 PlayerCheckMovingFloor_80088688(Player *arg0) {
  * accepts a failed partner probe anyway. */
 
 
-
 /* 0x80086470 - advance the player's queued knockback: dispatch on the hit-type
  * flag bits to a reaction code + velocity impulse, retarget the facing angle
  * for the strong reactions, spawn the skin FX, then clear the queue.  Returns
  * the reaction code the motion driver acts on. */
-
-
 
 
 /* 0x80086C78 - pick p's current melee target: start from the incoming
@@ -4337,21 +4249,6 @@ s32 PlayerCheckMovingFloor_80088688(Player *arg0) {
  * If nothing survived, fall back to the lunge-direction vector.  Returns the
  * winning distance (limit when no target).  The `flag` local is 0 on every
  * retail path; the boss-id block under it is dead but shipped. */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 /* 0x80088714 - collide the motion segment pos->pos+dpos against the world
@@ -4408,7 +4305,6 @@ s32 PlayerCollideWalls(f32 range, Player* p, f32* pos, f32* dpos) {
     }
     return result;
 }
-
 
 
 #undef STUB

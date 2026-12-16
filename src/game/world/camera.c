@@ -45,7 +45,7 @@
  *
  * Window map (see config/GUNE5D/symbols.txt):
  *   0x80022734 get_screen_pos           world pos -> INT screen x,y            [global]  BODY
- *   0x80022794 get_actual_screen_pos_inline    per-camera projection -> FLOAT x,y     [global]  BODY
+ *   0x80022794 get_actual_screen_pos           per-camera projection -> FLOAT x,y     [global]  BODY
  *   0x80022824 LookInDirection          build camera basis from a look vector  [global]  giant, doc-only
  *   0x800229D0 do_camera                top-level per-frame camera update       [global]  BODY
  *   0x80022DAC camera_init_for_gamemode setup driven by game-mode g_800229D0    (local)   giant, doc-only
@@ -390,13 +390,6 @@ s32 camera_debug_supervisor(s32 playerIndex, f32* movementDelta);
 /* gCameras[6] is declared in game/camera.h (@0x8023F8D0, stride 0x18C). */
 
 
-
-
-
-
-
-
-
 /* .data (0x80118B60): yaw offsets per stage quadrant, then the debug name
  * tables screen_limitation prints, then the boss-type camera-mode map. */
 static f32 yaw_off[4] = { 0.0f, 1.5707964f, 3.1415927f, -1.5707964f };
@@ -594,7 +587,6 @@ void do_camera(void) {
     } while (0)
 
 
-
 #undef CLAMP_PROJECTED
 
 /* These setters are macro-expanded at each state-machine arm.  The retail
@@ -640,23 +632,6 @@ void do_camera(void) {
         gScriptedCameraState = 0;                                             \
         return;                                                               \
     } while (0)
-
-static inline s32 camera_set_modes(Camera* cam, s32 a, s32 c)
-{
-    s32 changed = 0;
-
-    if (cam->c_mode != c) {
-        cam->pc_mode = cam->c_mode;
-        changed |= 1;
-        cam->c_mode = (CAM_MODE)c;
-    }
-    if (a != cam->a_mode) {
-        cam->pa_mode = cam->a_mode;
-        changed |= 2;
-        cam->a_mode = (ATN_MODE)a;
-    }
-    return changed;
-}
 
 static inline void camera_set_modes_idx(CameraStateView* state, s32 idx, s32 c, s32 a)
 {
@@ -825,21 +800,7 @@ general_mode:
 #undef FOLLOW_RENDER
 
 
-
-
-
-
-
 /* Earlier CAMERA.OBJ form of DiffRate, including the no-transmitter path. */
-
-
-
-
-
-
-
-
-
 
 
 /*
@@ -848,12 +809,6 @@ general_mode:
  * step (scaled by the frame delta).  Returns the new yaw; the caller stores
  * it back.  Snaps to the target once within one step.
  */
-
-
-
-
-
-
 
 
 #define CAMERA_LATCH_CHANGE()                                              \
@@ -873,7 +828,6 @@ general_mode:
      *(u32*)&scratch.field &= 0x7FFFFFFF, scratch.field)
 
 
-
 #undef CAMERA_LATCH_CHANGE
 #undef CAMERA_SUPERVISOR_ABS
 
@@ -886,7 +840,6 @@ extern CameraTarget gCameraTargets[15];
 
 extern s32 sFlags;
 extern s32 sPreviousFlagsLo;
-
 
 
 /* cross-TU references */
@@ -918,7 +871,6 @@ void init_targets(void);
 void CameraSupervisor(s32 camIdx);
 
 
-
 /*
  * CameraSupervisor -- integrate camera position, angle, and attention
  * velocities for one camera.  The GCN implementation also applies collision
@@ -943,22 +895,8 @@ typedef struct CombatCameraSupervisorScratch {
 } CombatCameraSupervisorScratch;
 
 
-
-
-
-
-
 /* Initialize or advance the game camera's scripted transition. */
 void write_stage_info(s32 mode);
-
-
-
-
-
-
-
-
-
 
 
 /*
@@ -974,7 +912,6 @@ void write_stage_info(s32 mode);
  * The GCN renderer's integer viewport conversion is folded into the matrix
  * multiply here.
  */
-
 
 
 /*
@@ -1013,98 +950,6 @@ typedef struct DebugNameTables {
 } DebugNameTables;
 
 #pragma push
-
-static inline f32 sqrtf800231D4(f32 x) {
-    volatile f32 y;
-    if (x > 0.0f) {
-        f64 guess = __frsqrte((f64)x);
-        guess = 0.5 * guess * (3.0 - guess * guess * x);
-        guess = 0.5 * guess * (3.0 - guess * guess * x);
-        guess = 0.5 * guess * (3.0 - guess * guess * x);
-        guess = 0.5 * guess * (3.0 - guess * guess * x);
-        y = (f32)(x * guess);
-        x = y;
-    }
-    return x;
-}
-
-static inline void SetView800231D4(s32 arg0, Camera *cam) {
-    f32 dir[3];
-    f32 a[3];
-    f32 b[3];
-
-    a[0] = cam->wpos[0];
-    a[1] = cam->wpos[1];
-    a[2] = cam->wpos[2];
-    b[0] = cam->attn[0];
-    b[1] = cam->attn[1];
-    b[2] = cam->attn[2];
-    StandardCamera_8002B828(arg0);
-    DoShake(a, b);
-    dir[0] = b[0] - a[0];
-    dir[1] = b[1] - a[1];
-    dir[2] = b[2] - a[2];
-    LookInDirection(dir, &cam->mat[0][0]);
-}
-
-static inline void SetDist800231D4(Camera *cam, f32 dist) {
-    f32 d[3];
-
-    d[0] = cam->wpos[0] - cam->attn[0];
-    d[1] = cam->wpos[1] - cam->attn[1];
-    d[2] = cam->wpos[2] - cam->attn[2];
-    SlowNormalVector(d);
-    cam->wpos[0] = d[0] * dist + cam->attn[0];
-    cam->wpos[1] = d[1] * dist + cam->attn[1];
-    cam->wpos[2] = d[2] * dist + cam->attn[2];
-}
-
-static inline void SetDistVec800231D4(f32 *pos, f32 *target, f32 dist) {
-    f32 d[3];
-
-    d[0] = pos[0] - target[0];
-    d[1] = pos[1] - target[1];
-    d[2] = pos[2] - target[2];
-    SlowNormalVector(d);
-    pos[0] = d[0] * dist + target[0];
-    pos[1] = d[1] * dist + target[1];
-    pos[2] = d[2] * dist + target[2];
-}
-
-static inline void PullBack800231D4(Camera *cam) {
-    f32 *pos = &cam->wpos[0];
-    f32 *target = &cam->attn[0];
-    f32 dx = pos[0] - target[0];
-    f32 dy = pos[1] - target[1];
-    f32 dz = pos[2] - target[2];
-
-    cam->radius = sqrtf800231D4(dx * dx + dy * dy + dz * dz) + 2.0 * gClockFrameStep;
-    SetDistVec800231D4(pos, target, cam->radius);
-}
-
-static inline u8 *FindTarget800231D4(void) {
-    s32 i;
-    s32 idx = gCameras[0].pn;
-
-    for (i = 0; i < 4; i++) {
-        Player *p = &gPlayers[idx];
-
-        if (p->state == 1 || p->state == 4) {
-            gCameras[0].pn = idx;
-            return (u8 *)p->mat;
-        }
-        idx++;
-        if (idx >= 4) {
-            idx = 0;
-        }
-    }
-    return NULL;
-}
-
-static inline void SetAngles800231D4(Camera *cam) {
-    cam->pyr[0] = get_pitch(&cam->wpos[0], &cam->attn[0]);
-    cam->pyr[1] = get_yaw(&cam->wpos[0], &cam->attn[0]);
-}
 
 /* needs #pragma opt_propagation off: without it camera_run_mode swaps r5/r7 in the case-4 player search, keeping the gCameras[0].pn cursor in r5 and the player index in r7 ; no pragma-free source found */
 #pragma opt_propagation off
@@ -1546,11 +1391,6 @@ free_attention:
 /* Normalize an angle into (-PI, PI] with a single fold (matches the asm). */
 
 
-
-
-
-
-
 #define CLAMP_PROJECTED(field_)                                                \
     do {                                                                       \
         if ((f64)(field_) < -2000.0) {                                        \
@@ -1559,7 +1399,6 @@ free_attention:
             (field_) = 2000.0f;                                                \
         }                                                                      \
     } while (0)
-
 
 
 #undef CLAMP_PROJECTED
@@ -1695,17 +1534,7 @@ static inline void FollowNormalizePosition(Camera* cam) {
     cam->wpos[2] = cam->attn[2] + offset[2] * radius;
 }
 
-/* Same body as get_actual_screen_pos, which sits earlier in the
- * original camera.c and is inlined into camera_mode_follow. */
-static inline void get_actual_screen_pos_inline(s32 camIdx, f32* x, f32* y, f32* worldPos) {
-    s16 pos[2];
-
-    MBWindowProject(worldPos, (MBCamNode *)&((CameraStateView*)gCameraStateRaw)->cameras[camIdx].mat[0][0], 0, pos);
-    *x = pos[0];
-    *y = pos[1];
-}
-
-/* get_actual_screen_pos_inline with the camera array reached through the state base. */
+/* get_actual_screen_pos with the camera array reached through the state base. */
 static inline void FollowGetScreenPos(Camera* cameras, s32 camIdx, f32* x, f32* y, f32* worldPos) {
     s16 pos[2];
 
@@ -2112,21 +1941,7 @@ void camera_mode_follow(s32 camIdx)
 #undef FOLLOW_RENDER
 
 
-
-
-
-
-
 /* Earlier CAMERA.OBJ form of DiffRate, including the no-transmitter path. */
-
-
-
-
-
-
-
-
-
 
 
 /*
@@ -2135,12 +1950,6 @@ void camera_mode_follow(s32 camIdx)
  * step (scaled by the frame delta).  Returns the new yaw; the caller stores
  * it back.  Snaps to the target once within one step.
  */
-
-
-
-
-
-
 
 
 #define CAMERA_LATCH_CHANGE()                                              \
@@ -2158,7 +1967,6 @@ void camera_mode_follow(s32 camIdx)
 #define CAMERA_SUPERVISOR_ABS(field, value)                                \
     (scratch.field = (value),                                              \
      *(u32*)&scratch.field &= 0x7FFFFFFF, scratch.field)
-
 
 
 #undef CAMERA_LATCH_CHANGE
@@ -2201,7 +2009,6 @@ void init_targets(void);
 void CameraSupervisor(s32 camIdx);
 
 
-
 /*
  * CameraSupervisor -- integrate camera position, angle, and attention
  * velocities for one camera.  The GCN implementation also applies collision
@@ -2210,15 +2017,6 @@ void CameraSupervisor(s32 camIdx);
 
 /* Initialize or advance the game camera's scripted transition. */
 void write_stage_info(s32 mode);
-
-
-
-
-
-
-
-
-
 
 
 /*
@@ -2232,19 +2030,12 @@ void write_stage_info(s32 mode);
  * clear angle and lifting pitch until no tracked target blocks the view. */
 
 
-
-
-
-
-
-
 /*
  * someone_will_be_off_screen -- project active target positions into the
  * current camera and report whether their normalized extents exceed a margin.
  * The GCN renderer's integer viewport conversion is folded into the matrix
  * multiply here.
  */
-
 
 
 /*
@@ -2468,7 +2259,6 @@ void camera_mode_target(s32 arg0) {
 }
 
 
-
 static inline f32 sqrtf_80025640(f32 x) {
     volatile f32 y;
     if (x > 0.0f) {
@@ -2634,7 +2424,6 @@ s32 debug_camera_pos(s32 arg0) {
     }
     return ret;
 }
-
 
 
 static inline f32 fabsf_inline(f32 x) {
@@ -2929,12 +2718,6 @@ typedef struct CameraLevelScratch {
 } CameraLevelScratch;
 
 
-
-
-
-
-
-
 #define CLAMP_PROJECTED(field_)                                                \
     do {                                                                       \
         if ((f64)(field_) < -2000.0) {                                        \
@@ -2943,7 +2726,6 @@ typedef struct CameraLevelScratch {
             (field_) = 2000.0f;                                                \
         }                                                                      \
     } while (0)
-
 
 
 #undef CLAMP_PROJECTED
@@ -3043,15 +2825,7 @@ typedef struct CameraLevelScratch {
 #undef FOLLOW_RENDER
 
 
-
-
-
-
-
 /* Earlier CAMERA.OBJ form of DiffRate, including the no-transmitter path. */
-
-
-
 
 
 /* needs #pragma opt_common_subs off: without it camera_mode_level needs one more saved register (stmw r26 instead of r27) and shifts its player/camera pointers down one register ; no pragma-free source found */
@@ -3393,20 +3167,12 @@ void camera_mode_level(s32 reset)
 }
 
 
-
-
 /*
  * camera_approach_yaw -- rate-limit the camera's yaw field (cam+0xA8) toward
  * `target`, wrapping through the shortest arc, at up to ~2 degrees per frame
  * step (scaled by the frame delta).  Returns the new yaw; the caller stores
  * it back.  Snaps to the target once within one step.
  */
-
-
-
-
-
-
 
 
 #define CAMERA_LATCH_CHANGE()                                              \
@@ -3424,7 +3190,6 @@ void camera_mode_level(s32 reset)
 #define CAMERA_SUPERVISOR_ABS(field, value)                                \
     (scratch.field = (value),                                              \
      *(u32*)&scratch.field &= 0x7FFFFFFF, scratch.field)
-
 
 
 #undef CAMERA_LATCH_CHANGE
@@ -3467,7 +3232,6 @@ void init_targets(void);
 void CameraSupervisor(s32 camIdx);
 
 
-
 /*
  * CameraSupervisor -- integrate camera position, angle, and attention
  * velocities for one camera.  The GCN implementation also applies collision
@@ -3476,15 +3240,6 @@ void CameraSupervisor(s32 camIdx);
 
 /* Initialize or advance the game camera's scripted transition. */
 void write_stage_info(s32 mode);
-
-
-
-
-
-
-
-
-
 
 
 /*
@@ -3500,7 +3255,6 @@ void write_stage_info(s32 mode);
  * The GCN renderer's integer viewport conversion is folded into the matrix
  * multiply here.
  */
-
 
 
 /*
@@ -3595,7 +3349,6 @@ void ShakeCamera(s32 arg0, s32 arg1, s32 arg2, s32 arg3, f32 farg0) {
 }
 
 #pragma push
-
 
 
 /* needs #pragma opt_lifetimes off: without it camera_orbit_update splits cam, forming the slot pointer in r4 and the cams pointer in r30 instead of reusing r30 for both ; no pragma-free source found */
@@ -3722,11 +3475,6 @@ void camera_orbit_update(s32 arg0) {
  * matrices in one object reproduces the retail function's 0x198-byte frame. */
 
 
-
-
-
-
-
 #define CLAMP_PROJECTED(field_)                                                \
     do {                                                                       \
         if ((f64)(field_) < -2000.0) {                                        \
@@ -3735,7 +3483,6 @@ void camera_orbit_update(s32 arg0) {
             (field_) = 2000.0f;                                                \
         }                                                                      \
     } while (0)
-
 
 
 #undef CLAMP_PROJECTED
@@ -3835,13 +3582,7 @@ void camera_orbit_update(s32 arg0) {
 #undef FOLLOW_RENDER
 
 
-
-
-
-
-
 /* Earlier CAMERA.OBJ form of DiffRate, including the no-transmitter path. */
-
 
 
 static inline f32 cam_sqrtf(f32 x) {
@@ -4073,24 +3814,12 @@ s32 camera_collide_step(s32 camIdx, f32 blendThreshold)
 }
 
 
-
-
-
-
-
-
 /*
  * camera_approach_yaw -- rate-limit the camera's yaw field (cam+0xA8) toward
  * `target`, wrapping through the shortest arc, at up to ~2 degrees per frame
  * step (scaled by the frame delta).  Returns the new yaw; the caller stores
  * it back.  Snaps to the target once within one step.
  */
-
-
-
-
-
-
 
 
 #define CAMERA_LATCH_CHANGE()                                              \
@@ -4108,7 +3837,6 @@ s32 camera_collide_step(s32 camIdx, f32 blendThreshold)
 #define CAMERA_SUPERVISOR_ABS(field, value)                                \
     (scratch.field = (value),                                              \
      *(u32*)&scratch.field &= 0x7FFFFFFF, scratch.field)
-
 
 
 #undef CAMERA_LATCH_CHANGE
@@ -4151,7 +3879,6 @@ void init_targets(void);
 void CameraSupervisor(s32 camIdx);
 
 
-
 /*
  * CameraSupervisor -- integrate camera position, angle, and attention
  * velocities for one camera.  The GCN implementation also applies collision
@@ -4160,15 +3887,6 @@ void CameraSupervisor(s32 camIdx);
 
 /* Initialize or advance the game camera's scripted transition. */
 void write_stage_info(s32 mode);
-
-
-
-
-
-
-
-
-
 
 
 /*
@@ -4184,7 +3902,6 @@ void write_stage_info(s32 mode);
  * The GCN renderer's integer viewport conversion is folded into the matrix
  * multiply here.
  */
-
 
 
 /*
@@ -4294,7 +4011,6 @@ void camera_mode_spin(s32 idx) {
 #include "common.h"
 
 #define WRAP_ANGLE(a) ((a) > 3.141592654 ? (a) - 6.283185308 : ((a) <= -3.141592654 ? 6.283185308 + (a) : (a)))
-
 
 
 /* needs #pragma opt_propagation off: without it camera_approach_yaw swaps f4/f5, keeping the current yaw in f4 and the wrapped delta in f5 ; no pragma-free source found */
@@ -5451,19 +5167,6 @@ static inline void Turn_2ABE0(CameraStateView *g) {
     }
 }
 
-static inline BOOL Blocked_2ABE0(Camera *cam) {
-    BOOL hit = FALSE;
-    s32 i;
-    CameraTarget *slot;
-    for (i = 0, slot = ((CameraStateView *)gCameraStateRaw)->targets; i < 15; i++, slot++) {
-        if (slot->active > 0 && CameraCollide(cam->wpos, slot->object->attn_pos)) {
-            hit = TRUE;
-            break;
-        }
-    }
-    return hit;
-}
-
 /* needs #pragma opt_lifetimes off: without it get_cam_wpos_8002ABE0 splits cam, copying old_wpos through r3 instead of r30, and swaps r4/r5 in the cam_dir turn search ; no pragma-free source found */
 #pragma opt_lifetimes off
 void get_cam_wpos_8002ABE0(s32 arg0) {
@@ -5754,16 +5457,6 @@ static inline void decay(f32* x, f32 step) {
     if (fabsf_inline(*x) < step) *x = 0.0f;
 }
 
-static inline f32 wrap(f64 a) {
-    if (a > 3.141592654) a -= 6.283185308;
-    else if (a <= -3.141592654) a = 6.283185308 + a;
-    return a;
-}
-
-static inline void wrapp(f32* a) {
-    *a = *a > 3.141592654 ? *a - 6.283185308 : (*a <= -3.141592654 ? 6.283185308 + *a : *a);
-}
-
 static inline void push_8002B828(f32 ang, f32* v, f32* ox, f32* oy) {
     f32 s;
 
@@ -5788,9 +5481,6 @@ static inline void setDist(f32* x, f32* y, f32* z, f32 cx, f32 cy, f32 cz, f32 k
     *y = v[1] * k + cy;
     *z = v[2] * k + cz;
 }
-
-
-
 
 
 void StandardCamera_8002B828(s32 arg0) {
@@ -5951,9 +5641,6 @@ void StandardCamera_8002B828(s32 arg0) {
 }
 
 
-
-
-
 f32 someone_will_be_off_screen(s32 arg0, f32 *pos) {
     s32 h;
     s32 w;
@@ -6078,7 +5765,6 @@ void del_target(void *arg0) {
 }
 
 
-
 void recalc_lookat(s32, s32);
 
 void add_target(void *arg0) {
@@ -6188,63 +5874,7 @@ void recalc_lookat(s32 idx, s32 flag) {
 f32 atan2(f32, f32);
 
 
-
-
-
-static inline f32 quadrant_xz(f32 angle, f32 dx, f32 dz) {
-    if (dz >= 0.0) {
-        if (dx >= 0.0) {
-            return angle;
-        }
-        return -angle;
-    }
-    if (dx >= 0.0) {
-        return 3.141592654 - angle;
-    }
-    return 3.141592654 + angle;
-}
-
-static inline f32 nonzero_inline(f32 z) {
-    if (z <= 0.001) {
-        z = 0.001f;
-    }
-    return z;
-}
-
-static inline f32 angle_xz(f32 dx, f32 dz) {
-    f32 z;
-    f32 angle;
-
-    z = fabsf_inline(dz);
-    if (z <= 0.001) {
-        z = 0.001f;
-    }
-    angle = atan2(fabsf_inline(dx), z);
-    return quadrant_xz(angle, dx, dz);
-}
-
-static inline f32 angle_points(f32 *a, f32 *b) {
-    f32 dz;
-    f32 dx;
-    f32 z;
-    f32 t;
-    f32 angle;
-
-    dz = a[2] - b[2];
-    dx = a[0] - b[0];
-    t = fabsf_inline(dz);
-    z = t;
-    if (t <= 0.001) {
-        z = 0.001f;
-    }
-    angle = atan2(fabsf_inline(dx), z);
-    return quadrant_xz(angle, dx, dz);
-}
-
-
 f32 atan2(f32, f32);
-
-
 
 
 static inline f32 dummy_unused_placeholder(void);
@@ -6292,9 +5922,6 @@ yaw_done:
     return FixAngle(angle);
 }
 #pragma pop
-
-
-
 
 
 f32 atan2(f32, f32);
@@ -6545,11 +6172,6 @@ void get_attn_pos_8002C9A8(s32 arg0, f32 *out)
  * matrices in one object reproduces the retail function's 0x198-byte frame. */
 
 
-
-
-
-
-
 #define CLAMP_PROJECTED(field_)                                                \
     do {                                                                       \
         if ((f64)(field_) < -2000.0) {                                        \
@@ -6558,7 +6180,6 @@ void get_attn_pos_8002C9A8(s32 arg0, f32 *out)
             (field_) = 2000.0f;                                                \
         }                                                                      \
     } while (0)
-
 
 
 #undef CLAMP_PROJECTED
@@ -6658,21 +6279,7 @@ void get_attn_pos_8002C9A8(s32 arg0, f32 *out)
 #undef FOLLOW_RENDER
 
 
-
-
-
-
-
 /* Earlier CAMERA.OBJ form of DiffRate, including the no-transmitter path. */
-
-
-
-
-
-
-
-
-
 
 
 /*
@@ -6681,12 +6288,6 @@ void get_attn_pos_8002C9A8(s32 arg0, f32 *out)
  * step (scaled by the frame delta).  Returns the new yaw; the caller stores
  * it back.  Snaps to the target once within one step.
  */
-
-
-
-
-
-
 
 
 #define CAMERA_LATCH_CHANGE()                                              \
@@ -6704,7 +6305,6 @@ void get_attn_pos_8002C9A8(s32 arg0, f32 *out)
 #define CAMERA_SUPERVISOR_ABS(field, value)                                \
     (scratch.field = (value),                                              \
      *(u32*)&scratch.field &= 0x7FFFFFFF, scratch.field)
-
 
 
 #undef CAMERA_LATCH_CHANGE
@@ -6747,7 +6347,6 @@ void init_targets(void);
 void CameraSupervisor(s32 camIdx);
 
 
-
 /*
  * CameraSupervisor -- integrate camera position, angle, and attention
  * velocities for one camera.  The GCN implementation also applies collision
@@ -6756,15 +6355,6 @@ void CameraSupervisor(s32 camIdx);
 
 /* Initialize or advance the game camera's scripted transition. */
 void write_stage_info(s32 mode);
-
-
-
-
-
-
-
-
-
 
 
 /*
@@ -6780,7 +6370,6 @@ void write_stage_info(s32 mode);
  * The GCN renderer's integer viewport conversion is folded into the matrix
  * multiply here.
  */
-
 
 
 /*
@@ -7479,10 +7068,6 @@ void CopyCam(void *s, void *d) {
 }
 
 
-static inline Camera *camStateCamera(CameraStateView *mgr, s32 i) {
-    return &mgr->cameras[i];
-}
-
 static inline void camAddVec3(f32 *dst, f32 *a, f32 *b) {
     dst[0] = a[0] + b[0];
     dst[1] = a[1] + b[1];
@@ -7521,22 +7106,6 @@ void ProcCamera_8002E548(s32 arg0, s32 arg1) {
             camCopyVec3(cam->mat[3], mgr->recorder_wpos);
         }
     }
-}
-
-
-
-
-
-static inline int bottomRow(void) {
-    s32 h = MBScreenHeight();
-    int row;
-
-    MBScreenWidth();
-    row = h / 8;
-    if (row != 32) {
-        row -= 2;
-    }
-    return row;
 }
 
 

@@ -514,56 +514,25 @@ extern f32 maxinvanger;
 /* hoisted from uto/text_8004229C.c  */
 
 /* unit-local static helpers (forward declarations for deferred compilation) */
-static inline u32 SwapU32(u32 src);
-static inline u16 SwapU16(u16 src);
-static inline f32 SwapF32(f32 f);
 static inline s32 Def3FC_Find(struct atreeheader *res, char *name);
 static inline s32 Def3FC_FindSub(struct atreeheader *res, CritterMove *n);
 static inline void Def3FC_InitNodeAt(CritterPackedType *def, CritterFileHeader *list, struct atreeheader *info, CritterMove *nodes, s32 i);
 static inline s32 CritterGetNodeIdx(struct atreeheader *res, char *name);
-static inline void GetCritterDescCopy(char *buf, CritterDescriptor *p);
-static inline void formatSlotName_8003F414(char *buf, CritterDescriptor *p);
-static inline CritterSubnode *AllocSlot_8003F1F0(void);
 static inline mbnode *Obj3EE_GetSlot(Critter *o, s32 i);
 static inline s32 Obj3EE_Find(struct atreeheader *res, char *name);
-static inline void clearSubRefs(Critter *ctx, s32 i);
 static inline void *getLinkedEnt(u8 *obj, s32 idx);
 static inline mbnode *Obj3E_GetSlot(Critter *o, s32 i);
-static inline f32 SetArcScaled8003D0A4(Effect *entry, CritterDamageDef *e, f32 time, f32 scale);
 static inline void CritterReleasePlayer_8003CA98(Critter *c, CritterDamageDef *damageDef, f32 *dir, s32 held);
 static inline s32 CritterGetDmoveCopy(Critter *obj);
-static inline u32 CritterActionFrameBits(Critter* a, CritterMove* p, s32 val);
-static inline f64 fabsf_inline_8003C11C(f32 x);
-static inline f32 fmodf_inline(f32 x, f32 y);
 static inline void *GetModel(Critter *obj, s32 idx);
 static inline f32 yaw2(f32 x, f32 z);
-static inline void set_rot_y(void *m, f32 a);
-static inline void initTimers(void);
 static inline void CritGetTgtPrintInfo_80039AD8(Critter *c, f32 *angptr, f32 *distptr, char *mvstr);
 static inline f32 SpeedScale800396A4(f32 range, f32 value);
-static inline s16 PickMove800396A4(Critter *obj);
-static inline f32 MaxEntry800396A4(Critter *obj);
-static inline void expirePush395C8(f32* force, f32* time);
 static inline BOOL CheckGround_80038DDC(Vec3_Process *pos);
-static inline void countPlayers_80038D18(void);
 static inline void AddScore383(s32 player, f32 amount);
 static inline void RemoveSlot383(Critter *obj, void *child);
 static inline s32 LoadPartModel383(Critter *obj, CritterHitNode *e);
 static inline void Kill383(Critter *obj);
-static inline s32 HasActive(Critter *arg0, s32 arg1);
-static inline s32 HasActiveChain_80037A10(Critter *e, s32 id);
-static inline s32 InRange_80037A10(Critter *e, f32 *pos, f32 *dir, f32 *out, f32 range, f32 minDot);
-static inline s32 HasActiveChain(Critter *e, s32 id);
-static inline s32 InRange(Critter *e, f32 *a, f32 *b, f32 *arg2, s32 arg4, f32 r, f32 xz, f32 y);
-static inline f32 fabsf_inline(f32 x);
-static inline BOOL OverMax_800372A0(f32 v, f32 max);
-static inline f32 clampRatio(f32 r, f64 lo);
-static inline f32 calcFactor(f32 num, f32 den, f64 thresh, f64 lo);
-static inline f32 vecLenSq(f32 *v);
-static inline void hitPlayer_80036138(Critter *arg0, CritterDamageDef *arg1, Player *p, f32 *dir);
-static inline void CritterVec3_Add(CritterVec3 *out, CritterVec3 *a, CritterVec3 *b);
-static inline void CritterVec3_Sub(CritterVec3 *out, CritterVec3 *a, CritterVec3 *b);
-static inline void CritterVec3_Scale(CritterVec3 *v, f64 s);
 
 /* -- CRITTER.OBJ internal roster (forward declarations) -- */
 struct CritterDamageDef;
@@ -664,8 +633,6 @@ void CritterInitSfx(CritterFileHeader *, int, int);
 void CritterInitHeader(void *hdr, void *file);
 
 
-
-
 /* -- externs used by CritterDoDamage -- */
 extern f32   acosf(f32 x);
 /* ps2/ml_fmath.c; see the note at AllocFile. */
@@ -711,7 +678,6 @@ static inline void CritterDamagePlayerInlineNode(Player *player, Critter *c,
                                                   f64 damageScale, f32 zero,
                                                   f64 hitTimeBase,
                                                   f32 *damage);
-static inline void CritterDamagedPlayerSub(s32 playerIndex, Critter *c, f32 amount);
 s32 CritterGetTarget(Critter *c, f32 *out);
 s32 CritterGetTargetSub(Critter *, CritterTargetCriteria *, s32);
 f32 CritterReCalcTarget(Critter *c, CritterTargetCriteria *moveTarget, s32 target);
@@ -733,7 +699,6 @@ s32 CritterNoHit(Critter *c, s32 id);
 s32 CritterNoHitSub(Critter *c, s32 id);
 static inline void CritterColnodeUpdateMoves(Critter *c, mbnode *node);
 static inline void CritterKill(Critter *c);
-static inline void CritterRemoveColnodeChildren(Critter *c, mbnode *node);
 static inline void CritterInitPlayerData(void);
 s32 ProcessCritterList(void);
 static inline void CritterUpdateColnodes(Critter *c);
@@ -742,17 +707,12 @@ static inline f32 MaxPlayerDist(Critter *c);
 static inline void CritterActivateChain(Critter *c);
 static inline void CritterResetMoveSelection(Critter *c);
 static inline void CritterSelectReadyMove(Critter *c);
-static inline void CritGetTgtPrintInfo(Critter *c, f32 *angptr, f32 *distptr,
-                                      char *mvstr);
 static inline void CritterCopyParentAnimation(Critter *parent, Critter *child);
 s32 CritterBossAI(Critter *c);
-static inline void GetVectorNormalXZ(f32 *v, f32 *x, f32 *z);
 s32 CritterTranslate(Critter *c, CritterMove *move);
-static inline mbnode *CritterGetNode(Critter *c, s32 idx, mbnode *defnode);
 void CritterMoveSetup(Critter *c, CritterMove *move);
 static inline f32 CritterAnimMod(s32 delta, f32 period);
 u32 CritterCopyAnim(Critter *c, CritterMove *move, s32 frame);
-static inline s32 CritterGetDmove(Critter *c);
 s32 CritterAnimInterrupt(CritterMove *a, CritterMove *b);
 s32 CritterFindMoveType(Critter *c, s32 type, s32 mode);
 static inline s32 CritterGrabPlayer(Critter *c, CritterDamageDef *desc);
@@ -768,11 +728,6 @@ static inline u16 CritterSwap16(u16 v);
 static inline u32 CritterSwap32(u32 v);
 static inline f32 CritterSwapF(f32 v);
 void CritterInit(void);
-
-
-
-
-
 
 
 static inline f32 CritterSwapF(f32 v)
@@ -808,25 +763,6 @@ static inline s32 CritterWadTag(char *s)
 }
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 /* PS2 retains this helper in all three loaders; PDB confirms void(char *,
  * crit_desc *). GC inlines it into LoadDone, LoadStartNext and AllocType.
  * The filename and diagnostic literals form the GC string pool. The world
@@ -856,10 +792,6 @@ static inline void GetCritterDesc(char *buf, CritterDescriptor *desc)
 }
 
 
-
-
-
-
 /* 0x8003F1F0 -- instantiate every auxiliary animation tree attached to a
  * critter type and link the allocated records into the instance. */
 static inline CritterSubnode *CritterNewAnimInst(void)
@@ -881,33 +813,6 @@ static inline CritterSubnode *CritterNewAnimInst(void)
     }
     return &CritterAnimInsts[i];
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 /* The short held-field return and signed collision result are separate paths.
@@ -935,36 +840,6 @@ static inline s32 CritterGrabPlayer(Critter *c, CritterDamageDef *desc)
 }
 
 
-
-
-
-
-
-
-
-/* Original private desired-move lookup, corroborated by Xbox and PS2.
- * GC inlines its pattern lookup and fallback into CritterAnimate.
- * (A second pattern-row reconstruction that lived here -- CritterAnimPatternRow,
- *  s16 sequence[8] @0x22 -- and a later move@0x20 + sequence[7]@0x22 split are
- *  both superseded: CritterPattern now carries the Xbox PDB crit_pattern's
- *  s16 moveidx[8] at 0x20, which the shipped PTRN records and
- *  CritterInitHeader's 8-entry swap loop both confirm, and the readers here
- *  index it as moveidx[c->patidx + 1] -- the same addresses as before.) */
-static inline s32 CritterGetDmove(Critter *c)
-{
-    s32 move;
-    if (c->dpattern >= 0 && c->patidx >= 0 && c->patidx < 8) {
-        move = c->hdr->patterns[c->dpattern].moveidx[c->patidx + 1];
-        if (move >= 0) {
-            return move;
-        }
-    }
-    return c->dmove;
-}
-
-
-
-
 static inline f32 CritterAnimMod(s32 delta, f32 period)
 {
     f64 absPeriod;
@@ -977,65 +852,8 @@ static inline f32 CritterAnimMod(s32 delta, f32 period)
 }
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 /* 0x8003B1CC -- select the critter's current target/node and refresh the
  * world-space movement matrix used by the active move. */
-/* Original local lookup: negative or missing nodes use the caller's default. */
-static inline mbnode *CritterGetNode(Critter *c, s32 idx, mbnode *defnode)
-{
-    mbnode *node;
-
-    if (idx < 0) {
-        return defnode;
-    }
-    node = c->atree.firstanode[idx].obj;
-    if (node == NULL) {
-        node = defnode;
-    }
-    return node;
-}
-
-
-
-
-
-/* Original private normalizer (Xbox/PS2); GC inlines all three calls.
- * Output scalars hold only the normalized X/Z components. */
-static inline void GetVectorNormalXZ(f32 *v, f32 *x, f32 *z)
-{
-    f32 xx = v[0];
-    f32 zz = v[2];
-    f32 dist = fqdist(xx, zz);
-    if (dist > 0.0) {
-        f32 scale = 1.0 / dist;
-        xx *= scale;
-        zz *= scale;
-    }
-    *x = xx;
-    *z = zz;
-}
-
-
-
-
-
-
-
 /* Original CritterCopyAnim, distinguished from the provisionally named
  * frame-event classifier below. GC inlines this parent-to-child state copy. */
 static inline void CritterCopyParentAnimation(Critter *parent, Critter *child)
@@ -1047,41 +865,6 @@ static inline void CritterCopyParentAnimation(Critter *parent, Critter *child)
     child->pattern = -1;
     child->patidx = -1;
 }
-
-/* Both BossAI display sites inline this helper in GC. Its name, four
- * arguments and float outputs are corroborated by the Xbox PDB and the PS2
- * implementation; retain GC's double-precision angle conversion. */
-static inline void CritGetTgtPrintInfo(Critter *c, f32 *angptr, f32 *distptr,
-                                      char *mvstr)
-{
-    f32 dist;
-    f32 ang;
-
-    ang = -1.0f;
-    dist = ang;
-    if (c->ntargets > 0) {
-        dist = c->targets[0].dist;
-        if ((f64)dist >= 1e21) {
-            dist = ang;
-        }
-        ang = (f32)(0.31830988614222805 *
-                    (180.0 * (f64)acosf((f32)(
-                        (f64)c->targets[0].dp < -1.0
-                            ? -1.0
-                            : ((f64)c->targets[0].dp > 1.0
-                                   ? 1.0
-                                   : (f64)c->targets[0].dp)))));
-    }
-    if (c->pattern >= 0) {
-        sprintf(mvstr, "P%d", c->pattern);
-    } else {
-        strcpy(mvstr, "MV");
-    }
-    *angptr = ang;
-    *distptr = dist;
-}
-
-
 
 /* Original private CritterLookForReady (Xbox/PS2), distinguished from
  * the provisionally named attack-search function elsewhere in this file. */
@@ -1143,11 +926,6 @@ static inline f32 MaxPlayerDist(Critter *c)
 }
 
 
-
-
-
-
-
 /* PS2 CritterUpdateColnodes and both ProcessCritter call sites retain this
  * shared scan. GC uses the existing 0x5C hit-node stride rather than PS2's 0x60. */
 static inline void CritterUpdateColnodes(Critter *c)
@@ -1165,7 +943,6 @@ static inline void CritterUpdateColnodes(Critter *c)
         }
     }
 }
-
 
 
 /* Original local helper, also called by PS2 ProcessCritterList. The PS2
@@ -1188,15 +965,6 @@ static inline void CritterInitPlayerData(void)
     CritterNActivePlayers = activePlayers;
 }
 
-
-
-/* Original private child-removal helper; GC inlines its Damage call. */
-static inline void CritterRemoveColnodeChildren(Critter *c, mbnode *node)
-{
-    if (node->child != NULL) {
-        CritterRemoveColnodeSub((Critter *)((Critter *)c), (mbnode *)((mbnode *)node->child), 2);
-    }
-}
 
 /* The original CritterKill helper calls CritterAwardExp; keeping that nested
  * boundary also preserves the GC caller's outlined experience-award call. */
@@ -1250,16 +1018,6 @@ static inline void CritterColnodeUpdateMoves(Critter *c, mbnode *node)
 }
 
 
-
-
-
-
-
-
-
-
-
-
 static inline s32 CritterTimedSlotActive(Critter *c, s32 id)
 {
     s32 i;
@@ -1273,18 +1031,6 @@ static inline s32 CritterTimedSlotActive(Critter *c, s32 id)
     }
     return 0;
 }
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 static inline s32 CritterMoveNoHit(Critter *c, s32 id)
@@ -1312,8 +1058,6 @@ static inline s32 CritterMoveNoHit(Critter *c, s32 id)
 }
 
 
-
-
 static inline f32 CritterCalcTargetScore(f32 distance, f32 dot, f32 *absolute)
 {
     if (dot > 0.5) {
@@ -1323,9 +1067,6 @@ static inline f32 CritterCalcTargetScore(f32 distance, f32 dot, f32 *absolute)
     }
     return 2.0f * distance;
 }
-
-
-
 
 
 /* Original helper, inlined into target selection.  Damage counters and the
@@ -1345,36 +1086,6 @@ static inline f32 CritterPlayerAnger(Critter *c, s32 player)
     return quotient < 0.01 ? 0.01 :
            quotient > maxinvanger ? maxinvanger : quotient;
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-/* The original CritterDamagedPlayerSub is inlined into damage bookkeeping.
- * GC uses a 16-byte per-player record; the Xbox symbols and PS2 helper also
- * identify the received-damage accumulator and its last-update timestamp. */
-static inline void CritterDamagedPlayerSub(s32 playerIndex, Critter *c, f32 amount)
-{
-    c->playerDamage[playerIndex].received += amount;
-    c->playerDamage[playerIndex].receivedTime = gGameTime;
-}
-
-
-
-
-
-
 
 
 static inline void CritterDamagePlayerInlineNode(Player *player, Critter *c,
@@ -1448,22 +1159,6 @@ static inline void CritterDamagePlayerInline(Player *player, Critter *c,
 }
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 void CritterInit(void)
 {
     s32 i, j;
@@ -1494,39 +1189,6 @@ void CritterInit(void)
     HealthMeterInit();
 }
 #define TAG(s) (((s)[0] << 24) | ((s)[1] << 16) | ((s)[2] << 8) | (s)[3])
-
-
-
-
-
-
-
-
-
-
-
-static inline u32 SwapU32(u32 src) {
-    u32 val;
-    u8 *s = (u8 *)&src;
-    u8 *d = (u8 *)&val;
-
-    d[0] = s[3];
-    d[1] = s[2];
-    d[2] = s[1];
-    d[3] = s[0];
-    return val;
-}
-
-static inline u16 SwapU16(u16 src) {
-    u8 *s = (u8 *)&src;
-    return s[0] | (s[1] << 8);
-}
-
-static inline f32 SwapF32(f32 f) {
-    u32 r = SwapU32(*(u32 *)&f);
-    return *(f32 *)&r;
-}
-
 
 
 /* 0x800400F0 -- open all CRITTER WAD sections, convert little-endian
@@ -1847,13 +1509,6 @@ void CritterInitSfx(CritterFileHeader *h, int idx, int arg) {
 }
 
 
-
-
-
-
-
-
-
 static inline s32 Def3FC_Find(struct atreeheader *res, char *name) {
     s32 ret = -1;
     if (res != NULL && name != NULL && name[0] != 0 && name[1] != 0) {
@@ -1972,10 +1627,6 @@ void CritterInitAllMoves(void)
 }
 
 
-
-
-
-
 static inline s32 CritterGetNodeIdx(struct atreeheader *res, char *name) {
     s32 ret = -1;
     if (res != NULL && name != NULL && name[0] != 0 && name[1] != 0) {
@@ -2073,32 +1724,6 @@ void CritterLoadAllTypes(s32 arg0) {
 }
 
 
-
-
-static inline void GetCritterDescCopy(char *buf, CritterDescriptor *p) {
-    s32 k;
-
-    switch (p->etype) {
-    case 3:
-    case 8:
-        sprintf(buf, "monsters/%s/%s", p->name, (u8 *)gWorldData + 4);
-        break;
-    case 7:
-        for (k = 0; k < 8; k++) {
-            s32 *e = (s32 *)gLevelEnemyDesc[k];
-            if (*e == 0x20) {
-                sprintf(buf, "monsters/%s_%s", p, e + 4);
-                break;
-            }
-        }
-        break;
-    default:
-        sprintf(buf, "monsters/%s", p);
-        break;
-    }
-}
-
-
 /* 0x8003F5D4 -- find the next unloaded critter resource and start its model
  * request.  Returns through the module globals consumed by CritterLoadDone. */
 s32 CritterLoadStartNext(void)
@@ -2162,19 +1787,6 @@ void CritterBGLoadFile(MLFILE *loader)
 }
 
 
-
-
-static inline void formatSlotName_8003F414(char *buf, CritterDescriptor *p) {
-    s32 i;
-
-    for (i = 0; i < 8; i++) {
-        if (gLevelEnemyDesc[i]->type == 0x20) {
-            sprintf(buf, "monsters/%s_%s", p->name, gLevelEnemyDesc[i] + 4);
-            break;
-        }
-    }
-}
-
 /* 0x8003F414 -- poll the active background model request and advance it to
  * the texture/model-finalization stage. */
 s32 CritterLoadDone(s32 maxBytes)
@@ -2229,27 +1841,6 @@ s32 CritterLoadFile(const char *wad, const char *name)
 }
 
 
-
-
-
-static inline CritterSubnode *AllocSlot_8003F1F0(void) {
-    s32 i;
-
-    for (i = 0; i < NumCritterAnimInsts; i++) {
-        if (CritterAnimInsts[i].root == NULL) {
-            break;
-        }
-    }
-    if (i >= 1) {
-        ErrorPrintf("Too many Critter Anim Insts: %d", i);
-        return NULL;
-    }
-    if (i == NumCritterAnimInsts) {
-        NumCritterAnimInsts++;
-    }
-    return (CritterSubnode *)&CritterAnimInsts[i];
-}
-
 void CritterAddAnimInsts(Critter *c, f32 *matrix)
 {
     CritterAddAnim *node;
@@ -2297,17 +1888,6 @@ void CritterAddAnimInsts(Critter *c, f32 *matrix)
         node = node->next;
     }
 }
-
-
-
-
-
-
-
-
-
-
-
 
 
 static inline mbnode *Obj3EE_GetSlot(Critter *o, s32 i) {
@@ -2397,15 +1977,6 @@ void CritterInitColnodes(Critter *obj) {
 }
 
 
-static inline void clearSubRefs(Critter *ctx, s32 i) {
-    s32 j;
-    for (j = 0; j < ctx->hdr->nmoves; j++) {
-        if (i == ctx->hdr->moves[j].nodeidx) {
-            ctx->hdr->moves[j].nodeidx = -1;
-        }
-    }
-}
-
 /* 0x8003EDC4 -- recursively remove a collision-node chain and clear every
  * animation/move/hit-node reference that pointed at the removed nodes. */
 void CritterRemoveColnodeSub(Critter *c, mbnode *node, s32 mode)
@@ -2435,10 +2006,6 @@ void CritterRemoveColnodeSub(Critter *c, mbnode *node, s32 mode)
         node = next;
     }
 }
-
-
-
-
 
 
 /* 0x8003EB8C -- step skin effects and service the per-node flash/fade
@@ -2786,14 +2353,6 @@ Critter *CritterEmptyInst(void)
 }
 
 
-
-
-
-
-
-
-
-
 static inline mbnode *Obj3E_GetSlot(Critter *o, s32 i) {
     mbnode *p;
     if (i < 0) {
@@ -2875,7 +2434,6 @@ Critter *CritterNewInst(s32 type, s32 sub, f32 (*arg2)[4]) {
 }
 
 
-
 /* 0x8003DE70 -- create and configure a particle system from one descriptor. */
 void CritterDoParticle(Critter *c, CritterSfxRecord *sfx, s32 node)
 {
@@ -2928,8 +2486,6 @@ void CritterDoParticle(Critter *c, CritterSfxRecord *sfx, s32 node)
         MBPsysSetPSpeed(psys, speed);
     }
 }
-
-
 
 
 /* 0x8003DC64 -- create one ordinary effect and apply owner, parent, color
@@ -3146,31 +2702,6 @@ s32 CritterDoSfx(Critter *c, s32 sfx, f32 *position, s32 parented, s32 parentSfx
         CritterDoSfx(c, entry->nextfxidx, position, parented, result);
     }
     return result;
-}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-static inline f32 SetArcScaled8003D0A4(Effect *entry, CritterDamageDef *e, f32 time, f32 scale) {
-    f32 dur = time * ((level_data *)gCurLevel)->ene_damage;
-    f32 amp = e->radius * scale;
-    f32 grav = e->hitrad * scale;
-
-    entry->damage = dur;
-    entry->mindp = e->arc;
-    entry->damageradius = amp;
-    entry->damagetype = e->dmgtype;
-    return grav;
 }
 
 
@@ -3579,8 +3110,6 @@ static inline void CritterReleasePlayer_8003CA98(Critter *c, CritterDamageDef *d
 }
 
 
-
-
 /* 0x8003C988 -- select an available move of the requested type, preferring
  * the candidate whose cooldown expires first. */
 s32 CritterFindMoveType(Critter *c, s32 type, s32 mode)
@@ -3668,7 +3197,6 @@ s32 CritterAnimInterrupt(CritterMove *a, CritterMove *b)
     }
     return result;
 }
-
 
 
 /* 0x8003C6FC -- record cooldown/pattern progress and install the move that
@@ -3828,35 +3356,6 @@ void CritterAnimate(Critter *obj) {
     }
 }
 
-
-
-
-
-static inline u32 CritterActionFrameBits(Critter* a, CritterMove* p, s32 val) {
-    u32 r = 0;
-
-    if (!(a->didaction & 1) && val >= p->actionframe) {
-        r |= 1;
-    }
-    if (p->actionframe2 >= 0 && !(a->didaction & 2) && val >= p->actionframe2) {
-        r |= 2;
-    }
-    return r;
-}
-
-static inline f64 fabsf_inline_8003C11C(f32 x) {
-    return __fabs(x);
-}
-
-static inline f32 fmodf_inline(f32 x, f32 y) {
-    if (fabsf_inline_8003C11C(y) > fabsf_inline_8003C11C(x)) {
-        return x;
-    }
-    {
-        long long i = x / y;
-        return x - y * i;
-    }
-}
 
 /* 0x8003C11C -- convert move frame windows into the two activation edges
  * consumed by CritterActivate. */
@@ -4107,7 +3606,6 @@ void CritterLookForCriticalMove(Critter *c)
 }
 
 
-
 /* 0x8003B7D8 -- continue the current child-pattern sequence or choose the
  * oldest ready child pattern / critical move and its target. */
 void CritterChildCriticalMove(Critter *c)
@@ -4242,8 +3740,6 @@ void CritterChildCriticalMove(Critter *c)
 }
 
 
-
-
 /* 0x8003B67C -- choose the closest ready move in the 0x30..0x39 family. */
 void CritterLookForReady(Critter *c)
 {
@@ -4312,10 +3808,6 @@ void CritterLookForReady(Critter *c)
         c->dmove = (s16)result;
     }
 }
-
-
-
-
 
 
 /* 0x8003B4CC -- follow an explicit move link or advance to the next legal
@@ -4388,8 +3880,6 @@ void CritterGetNextMove(Critter *c)
         MBTreeClearFlags(c->root->child, 2, 2);
     }
 }
-
-
 
 
 /* 0x8003B300 -- activate frame-gated move actions, sounds and particles. */
@@ -4490,10 +3980,6 @@ static inline f32 yaw2(f32 x, f32 z) {
     return atan2(x, z);
 }
 
-
-static inline void set_rot_y(void *m, f32 a) {
-    YawMat3(a, (f32 *)m);
-}
 
 /* 0x8003AF4C -- turn the critter toward the move-selected player, waypoint
  * or explicit facing, clamping angular speed by the move and header rates. */
@@ -4785,9 +4271,6 @@ s32 CritterTranslate(Critter *obj, CritterMove *move_) {
 }
 
 
-
-
-
 void CritterDropItem(Critter *arg0) {
     char buf[0x20];
     Item *obj;
@@ -4838,23 +4321,6 @@ void CritterDropItem(Critter *arg0) {
     }
 }
 
-
-
-static inline void initTimers(void) {
-    s32 count;
-    s32 i;
-
-    SafeRockNum = CollectSafeRocks(SafeRocks, 16, SafeRockHide);
-    count = SafeRockNum;
-    for (i = 0; i < count; i++) {
-        SafeRockActiveCounter[i] = 0.0f;
-    }
-    if (count <= 0) {
-        SafeRockNum = -1;
-    } else {
-        SafeRockIdx = RandInt(count);
-    }
-}
 
 /* 0x8003A73C -- collect the level's safe rocks once, then count down each
  * reactivation timer and restore the corresponding item when it expires. */
@@ -5213,7 +4679,6 @@ static inline void CritGetTgtPrintInfo_80039AD8(Critter *c, f32 *angptr, f32 *di
 }
 
 
-
 static inline f32 SpeedScale800396A4(f32 range, f32 value) {
     f32 scale;
     f32 result;
@@ -5223,30 +4688,6 @@ static inline f32 SpeedScale800396A4(f32 range, f32 value) {
     scale = 4.5f;
     result = range * scale + 0.5f;
     return result;
-}
-
-static inline s16 PickMove800396A4(Critter *obj) {
-    s32 move = -1;
-
-    if (obj->difficulty < 0.8) {
-        move = CritterFindMoveType((Critter *)(obj), 0x21, 0);
-    }
-    if (move < 0) {
-        move = CritterFindMoveType((Critter *)(obj), 0x20, 1);
-    }
-    return move;
-}
-
-static inline f32 MaxEntry800396A4(Critter *obj) {
-    f32 max = 0.0f;
-    s32 i;
-
-    for (i = 0; i < obj->ntargets; i++) {
-        if ((obj)->targets[i].dist > max) {
-            max = (obj)->targets[i].dist;
-        }
-    }
-    return max;
 }
 
 /* 0x800396A4 -- run the compact golem/general AI path. */
@@ -5364,14 +4805,6 @@ s32 CritterGolemAI(Critter *c)
 /* Functions from 0x800395C8 to 0x800396A4, found by decomp-toolkit. */
 
 
-
-
-static inline void expirePush395C8(f32* force, f32* time) {
-    if (*time > 0.0 && gGameTime - *time > 15.0) {
-        *force = 0.0f;
-        *time = 0.0f;
-    }
-}
 /* 0x800395C8 -- expire the critter's transient move counter and both timed
  * counter pairs for each of its four effect slots. */
 void CritterUpdateCounters(Critter *c)
@@ -5411,8 +4844,6 @@ void CritterUpdateCounters(Critter *c)
         }
     }
 }
-
-
 
 
 /* 0x8003946C -- consume a critter's pending knockback vector, applying the
@@ -5466,14 +4897,6 @@ void CritterDoKnockback(Critter *c)
         c->dmgdir[2] = 0.0f;
     }
 }
-
-
-
-
-
-
-
-
 
 
 s32 ProcessCritter(Critter *c)
@@ -5681,20 +5104,6 @@ ai_done:
 }
 
 
-static inline void countPlayers_80038D18(void) {
-    s32 count = 0;
-    Player *p = (Player *)gPlayers;
-    s32 i;
-
-    for (i = 0; i < 4; i++, p++) {
-        if (p->state == 1) {
-            count++;
-        }
-        CritterPlayerNTargets[i] = 0.0f;
-    }
-    CritterNActivePlayers = count;
-}
-
 /* 0x80038D18 -- per-frame critter list step: reset per-player scratch, count
  * active players, then process every live critter, summing their results. */
 s32 ProcessCritterList(void)
@@ -5713,21 +5122,6 @@ s32 ProcessCritterList(void)
     }
     return total;
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 static inline void AddScore383(s32 player, f32 amount) {
@@ -5978,11 +5372,6 @@ s32 CritterDamage(Critter *obj, f32 damage, s32 player, u32 flags, f32 *pos, f32
 }
 
 
-
-
-
-
-
 /* 0x800380F0 -- score a swept point against a critter's active hit nodes,
  * falling back to its body radius when it has no qualifying node. */
 f32 CritterLineRootColSub(Critter *c, f32 *origin, f32 *forward,
@@ -6084,10 +5473,6 @@ f32 CritterLineRootColSub(Critter *c, f32 *origin, f32 *forward,
 }
 
 
-
-
-
-
 Critter *CritterLineCollide(f32 *arg0, f32 *arg1, f32 farg0, f32 farg1, f32 *arg2, f32 *arg3) {
     f32 x, y, z;
     f32 best;
@@ -6151,7 +5536,6 @@ Critter *CritterLineCollide(f32 *arg0, f32 *arg1, f32 farg0, f32 farg1, f32 *arg
 /* Functions from 0x80037D34 to 0x80037F84, found by decomp-toolkit. */
 
 
-
 /* 0x80037ED0 -- allocate or replace one of the four timed id slots. */
 void CritterSetFxHitTime(f32 add, Critter *c, s32 id)
 {
@@ -6200,17 +5584,6 @@ s32 CritterNoHitSub(Critter *c, s32 id)
     return 0;
 }
 
-static inline s32 HasActive(Critter *arg0, s32 arg1) {
-    s32 i;
-
-    for (i = 0; i < 4; i++) {
-        if (arg0->fxhitidx[i] == arg1 && gGameTime < arg0->fxhittime[i]) {
-            return 1;
-        }
-    }
-    return 0;
-}
-
 /* 0x80037D44 -- search this critter and its immediate family for an active
  * timed slot.  Children are searched only for a root critter. */
 s32 CritterNoHit(Critter *c, s32 id)
@@ -6245,9 +5618,6 @@ void CritterCollideStart(f32 *pt, f32 rad, Critter *skip)
     crit_skipcol = skip;
     crit_colidx = 0;
 }
-
-
-
 
 
 /* 0x80037C08 -- find an active collision node within `radius` and, when
@@ -6292,45 +5662,6 @@ s32 CritterLineNodeColSub(Critter *c, f32 *origin, f32 *forward,
     return 0;
 }
 
-
-
-
-
-
-static inline s32 HasActiveChain_80037A10(Critter *e, s32 id) {
-    Critter *p;
-
-    if (CritterNoHitSub((Critter *)(e), id)) {
-        return 1;
-    }
-    if (e->parent != NULL) {
-        if (CritterNoHitSub((Critter *)(e->parent), id)) {
-            return 1;
-        }
-    } else {
-        for (p = e->child; p != NULL; p = p->child) {
-            if (CritterNoHitSub((Critter *)(p), id)) {
-                return 1;
-            }
-        }
-    }
-    return 0;
-}
-
-static inline s32 InRange_80037A10(Critter *e, f32 *pos, f32 *dir, f32 *out, f32 range, f32 minDot) {
-    f32 unused[3];
-
-    out[0] = e->coll_pos[0] - pos[0];
-    out[1] = e->coll_pos[1] - pos[1];
-    out[2] = e->coll_pos[2] - pos[2];
-    if (NormalVector2D(out) > range + e->hdr->rad) {
-        return 0;
-    }
-    if (minDot > 0.0 && out[0] * dir[0] + out[2] * dir[2] < minDot) {
-        return 0;
-    }
-    return 1;
-}
 
 /* 0x80037A10 -- expanded collision query across all critter roots, excluding
  * families that already own the supplied timed hit id. */
@@ -6388,11 +5719,6 @@ Critter *CritterExpCollide(f32 *origin, f32 *forward, f32 *contact, f32 radius,
 }
 
 
-
-
-
-
-
 /* 0x800378C8 -- test an expanded sphere/capsule against one critter's active
  * hit nodes. */
 s32 CritterExpNodeColSub(Critter *c, f32 radius, f32 squaredExpand,
@@ -6440,10 +5766,6 @@ s32 CritterExpNodeColSub(Critter *c, f32 radius, f32 squaredExpand,
     c->hitnodeidx = -1;
     return 0;
 }
-
-
-
-
 
 
 /* 0x80037734 -- sweep against one critter's active collision nodes and keep
@@ -6523,53 +5845,6 @@ next:
 }
 
 
-
-
-
-static inline s32 HasActiveChain(Critter *e, s32 id) {
-    Critter *p;
-
-    if (CritterNoHitSub((Critter *)(e), id)) {
-        return 1;
-    }
-    if (e->parent != NULL) {
-        if (CritterNoHitSub((Critter *)(e->parent), id)) {
-            return 1;
-        }
-    } else {
-        for (p = e->child; p != NULL; p = p->child) {
-            if (CritterNoHitSub((Critter *)(p), id)) {
-                return 1;
-            }
-        }
-    }
-    return 0;
-}
-
-static inline s32 InRange(Critter *e, f32 *a, f32 *b, f32 *arg2, s32 arg4, f32 r, f32 xz, f32 y) {
-    struct {
-        f32 x;
-        f32 y;
-        f32 z;
-    } d;
-    f32 hh = r + e->hdr->hht;
-    f32 rr = r + e->hdr->rad;
-
-    d.z = e->coll_pos[2] - b[2];
-    d.x = e->coll_pos[0] - b[0];
-    if (d.x * d.x + d.z * d.z > rr * rr + xz) {
-        return 0;
-    }
-    d.y = e->coll_pos[1] - b[1];
-    if (d.y > hh + y) {
-        return 0;
-    }
-    if (LineCylinderCollide(e->coll_pos, rr, hh, a, b, arg2, arg4)) {
-        return 1;
-    }
-    return 0;
-}
-
 /* 0x800374FC -- sweep a movement segment against every other live critter. */
 void *CritterMoveNodeCol(f32 radius, f32 height, f32 *origin,
                          f32 *destination, f32 *contact, s32 ignore,
@@ -6637,15 +5912,6 @@ void *CritterMoveNodeCol(f32 radius, f32 height, f32 *origin,
 }
 
 
-static inline f32 fabsf_inline(f32 x) {
-    *(u32 *)&x &= 0x7FFFFFFF;
-    return x;
-}
-
-
-static inline BOOL OverMax_800372A0(f32 v, f32 max) {
-    return max > 0.0 && v > max;
-}
 /* 0x800372A0 -- calculate range, facing and score for a world-space target. */
 f32 CritterCalcTarget(Critter *c, CritterTargetCriteria *moveTarget, f32 *target,
                       CritterTargetInfo *record)
@@ -6756,20 +6022,6 @@ void CritterInsertTarget(Critter *c, CritterTargetInfo *target)
 }
 
 
-
-
-
-static inline f32 clampRatio(f32 r, f64 lo) {
-    return r < lo ? lo : (r > maxinvanger ? maxinvanger : r);
-}
-
-static inline f32 calcFactor(f32 num, f32 den, f64 thresh, f64 lo) {
-    if (den < thresh) {
-        return thresh + maxinvanger;
-    }
-    return clampRatio(num / den, lo);
-}
-
 /* 0x80036FBC -- collect and distance-sort all eligible player targets. */
 void CritterGetTargetPlayers(Critter *c)
 {
@@ -6828,7 +6080,6 @@ void CritterGetTargetPlayers(Critter *c)
 /* Functions from 0x80036E00 to 0x80036FBC, found by decomp-toolkit. */
 
 
-
 void CritterResolveMultipleTargets(Critter *obj) {
     s32 i;
     CritterTargetInfo *ent;
@@ -6880,8 +6131,6 @@ void CritterResolveMultipleTargets(Critter *obj) {
         }
     }
 }
-
-
 
 
 /* 0x80036C70 -- choose the single best live player target. */
@@ -6971,9 +6220,6 @@ f32 CritterReCalcTarget(Critter *c, CritterTargetCriteria *moveTarget, s32 targe
 }
 
 
-
-
-
 s32 CritterGetTargetSub(Critter *arg0, CritterTargetCriteria *arg1, s32 arg2) {
     f32 best;
     f32 d;
@@ -7007,10 +6253,6 @@ s32 CritterGetTargetSub(Critter *arg0, CritterTargetCriteria *arg1, s32 arg2) {
 }
 
 
-
-static inline f32 vecLenSq(f32 *v) {
-    return v[0] * v[0] + v[1] * v[1] + v[2] * v[2];
-}
 /* 0x80036958 -- resolve a critter target position from either its selected
  * player or the current waypoint chain. */
 s32 CritterGetTarget(Critter *c, f32 *out)
@@ -7078,9 +6320,6 @@ done:
 /* Functions from 0x800368DC to 0x80036958, found by decomp-toolkit. */
 
 
-
-
-
 /* 0x800368DC -- add `amount` to a per-limb counter of the critter whose id
  * matches `id`, then stamp the companion slot with the current game time. */
 void CritterDamagedPlayer(s32 slot, s32 id, f32 amount)
@@ -7124,7 +6363,6 @@ s32 CritterDamagePlayer(s32 *arg0, Critter *arg1, CritterDamageDef *arg2, s32 ar
     arg1->playerDamage[idx].receivedTime = gGameTime;
     return hit;
 }
-
 
 
 /* 0x80036740 -- award experience to one player (who >= 0) or all four active
@@ -7238,28 +6476,6 @@ s32 CritterNodePlayerCollide(Critter *c, struct CritterDamageDef *damage,
     return bestPlayer;
 }
 
-
-
-static inline void hitPlayer_80036138(Critter *arg0, CritterDamageDef *arg1, Player *p, f32 *dir) {
-    s32 flags = (s32)arg1->dmgtype;
-    f32 force = arg1->amount * gCurLevel->ene_damage;
-    s32 idx = p->index;
-    Player *q;
-
-    if (arg1->hitfxidx >= 0) {
-        CritterDoSfx((Critter *)(arg0), arg1->hitfxidx, p->pos, 0, -1);
-        flags |= 0x01000000;
-    }
-    if (arg0->hdr->desc->etype != 4 && shrink_scale < 1.0) {
-        force *= 0.5;
-    }
-    damage_player(idx, force, 1, flags, dir);
-    q = (Player *)((u8 *)&gPlayers[idx]);
-    q->bossdamage = 0.0f;
-    q->fxhittime = 0.25 + gGameTime;
-    (arg0)->playerDamage[idx].received += force;
-    (arg0)->playerDamage[idx].receivedTime = gGameTime;
-}
 
 /* 0x80036138 -- test the critter's forward fire segment against players. */
 void CritterFirePlayerCollide(Critter *c, struct CritterDamageDef *damage)
@@ -7527,24 +6743,6 @@ s32 SafeRockNearestTarget(s32 player)
 }
 
 
-static inline void CritterVec3_Add(CritterVec3 *out, CritterVec3 *a, CritterVec3 *b) {
-    out->x = a->x + b->x;
-    out->y = a->y + b->y;
-    out->z = a->z + b->z;
-}
-
-static inline void CritterVec3_Sub(CritterVec3 *out, CritterVec3 *a, CritterVec3 *b) {
-    out->x = a->x - b->x;
-    out->y = a->y - b->y;
-    out->z = a->z - b->z;
-}
-
-static inline void CritterVec3_Scale(CritterVec3 *v, f64 s) {
-    v->x *= s;
-    v->y *= s;
-    v->z *= s;
-}
-
 /* 0x800359F0 -- damage swarm enemies intersecting an active critter node. */
 s32 CritterNodeEnemyCollide(Critter *c, void *damageDef)
 {
@@ -7644,14 +6842,6 @@ void CritterWorldDamage(Critter *c, void *arg1, f32 *arg2, f32 *arg3) {
         CritterDamage((Critter *)c, scale, -1, type, arg3, dir, 1);
     }
 }
-
-
-
-
-
-
-
-
 
 
 s32 CritterCollideWorld(Critter *c, f32 *delta) {
@@ -7965,7 +7155,6 @@ s32 CritterCollideItems(Critter *c, f32 *delta, s32 hits)
     return 0;
 }
 /* ==================================================================== */
-
 
 
 s32 CritterCollideEnemies(Critter *arg0, f32 *arg1) {

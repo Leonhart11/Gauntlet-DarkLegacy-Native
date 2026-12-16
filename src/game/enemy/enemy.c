@@ -4138,41 +4138,6 @@ void move_logic21(int index)
     }
 }
 
-static inline f32 sqrtf3(f32 x) {
-    volatile f32 y;
-    if (x > 0.0f) {
-        f64 guess = __frsqrte((f64)x);
-        guess = 0.5 * guess * (3.0 - guess * guess * x);
-        guess = 0.5 * guess * (3.0 - guess * guess * x);
-        guess = 0.5 * guess * (3.0 - guess * guess * x);
-        guess = 0.5 * guess * (3.0 - guess * guess * x);
-        y = (f32)(x * guess);
-        return y;
-    }
-    return x;
-}
-
-static inline s32 m22_closest_copy(Enemy* e) {
-    MILESTONE* node = sMilestones;
-    f32 bestDist = 100000.0f;
-    s32 best = -1;
-    s32 i;
-    f32 dist;
-    f32 d[3];
-
-    for (i = 0; i < sNumMilestones; i++, node++) {
-        d[0] = e->objgrp.worldmat[3][0] - node->objgrp.worldmat[3][0];
-        d[1] = e->objgrp.worldmat[3][1] - node->objgrp.worldmat[3][1];
-        d[2] = e->objgrp.worldmat[3][2] - node->objgrp.worldmat[3][2];
-        dist = sqrtf3(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
-        if (dist < bestDist) {
-            best = i;
-            bestDist = dist;
-        }
-    }
-    return best;
-}
-
 static inline f32 m22_sqrtf(f32 x) {
     volatile f32 y;
     if (x > 0.0f) {

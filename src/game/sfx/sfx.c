@@ -887,134 +887,6 @@ typedef struct EnemyDeathFxPool {
 
 #define EffectInfo (*(EnemyDeathFxPool *)EffectInfo)
 
-static inline s32 StartFXSub_EnemyDeath(s32 sound, s32 arg1, s32 arg2, s32 arg3) {
-    EnemyDeathFxPool *data = &EffectInfo;
-    s32 idx = -1;
-    EnemyDeathFxHeader *sub;
-
-    if (sound < 0 || sound >= 0xDA) {
-        ErrorPrintf("Bad Effect type: %d", sound);
-        return -1;
-    }
-    sub = &data->subs[sound];
-    if (sub->atree != 0) {
-        idx = StartFXTree((void *)sub->atree, (f32 *)arg1, arg2, arg3, 0.0f);
-        if (idx >= 0) {
-            MBTreeSetZsortAdd((void *)data->ents[idx].node, sub->zmod, 1);
-            MBTreeSetAlpha((void *)data->ents[idx].node, sub->alpha, 1);
-            data->ents[idx].type = sound;
-        }
-    }
-    return idx;
-}
-
-static inline void SfxSetPhysics_EnemyDeath(EnemyDeathFxPool *data, s32 idx, f32 *pos) {
-    EnemyDeathFxEffect *ent;
-    if (idx >= 0) {
-        ent = &data->ents[idx];
-        {
-            f32 a = atan2(pos[0], pos[2]);
-            ent->vel_x = pos[0];
-            ent->vel_y = pos[1];
-            ent->vel_z = pos[2];
-            if ((u32)ent->node != 0) {
-                YawMat3((void *)ent->node, a);
-            }
-        }
-        ent->weight = 0.0f;
-        ent->colrad = 3.0f;
-    }
-}
-
-
-static inline void enemyDeathVecScale(EnemyDeathFxVec *dst, EnemyDeathFxVec *src, f64 s) {
-    dst->x = s * src->x;
-    dst->y = s * src->y;
-    dst->z = s * src->z;
-}
-
-static inline EnemyDeathFxVec enemyDeathVecScaled(EnemyDeathFxVec *v, f64 s) {
-    EnemyDeathFxVec r;
-    r.x = s * v->x;
-    r.y = s * v->y;
-    r.z = s * v->z;
-    return r;
-}
-
-static inline void SfxSetPhysics_EnemyDeathVec(EnemyDeathFxPool *data, s32 idx, EnemyDeathFxVec pos) {
-    EnemyDeathFxEffect *ent;
-    if (idx >= 0) {
-        ent = &data->ents[idx];
-        {
-            f32 a = atan2(pos.x, pos.z);
-            ent->vel_x = pos.x;
-            ent->vel_y = pos.y;
-            ent->vel_z = pos.z;
-            if ((u32)ent->node != 0) {
-                YawMat3((void *)ent->node, a);
-            }
-        }
-        ent->weight = 0.0f;
-        ent->colrad = 3.0f;
-    }
-}
-
-static inline void SfxSetDamage_EnemyDeathEntry(EnemyDeathFxEffect *ent, s32 flags) {
-    if ((flags & 0xF) >= 5) {
-        flags &= ~0xC;
-    }
-    ent->damage = 50.0f;
-    ent->damagetype = flags;
-    ent->damageradius = 0.0f;
-    ent->damagedelay = 0.0f;
-    ent->owner = 0;
-}
-
-static inline void SfxSetDamage_EnemyDeath(EnemyDeathFxPool *data, s32 idx, s32 flags) {
-    if (idx >= 0) {
-        SfxSetDamage_EnemyDeathEntry(&data->ents[idx], flags);
-    }
-}
-
-
-
-static inline s32 StartFXSub_EnemyDeathPool(EnemyDeathFxPool *data, s32 sound, s32 arg1, s32 arg2, s32 arg3, f32 vol) {
-    EnemyDeathFxHeader *sub = &data->subs[sound];
-    s32 idx = -1;
-    u32 handle = sub->atree;
-
-    if (handle != 0) {
-        idx = StartFXTree((void *)handle, (f32 *)arg1, arg2, arg3, vol);
-        if (idx >= 0) {
-            MBTreeSetZsortAdd((void *)data->ents[idx].node, sub->zmod, 1);
-            MBTreeSetAlpha((void *)data->ents[idx].node, sub->alpha, 1);
-            data->ents[idx].type = sound;
-        }
-    }
-    return idx;
-}
-
-static inline void SfxSetPhysics_EnemyDeathLoop(EnemyDeathFxPool *data, s32 idx, f32 *pos) {
-    EnemyDeathFxEffect *ent;
-    s32 i;
-
-    if (idx >= 0) {
-        ent = &data->ents[idx];
-        {
-            f32 z = pos[2];
-            f32 a = atan2(pos[0], z);
-            for (i = 0; i < 3; i++) {
-                (&ent->vel_x)[i] = pos[i];
-            }
-            if ((u32)ent->node != 0) {
-                YawMat3((void *)ent->node, a);
-            }
-        }
-        ent->weight = 0.0f;
-        ent->colrad = 3.0f;
-    }
-}
-
 static inline void SetEnemyDeathParams_91B98(u8 *base, s32 idx, s32 tf) {
     if (idx >= 0) {
         Effect *mp = (Effect *)(base + idx * 240);
@@ -1151,7 +1023,6 @@ s32 StartEnemyAtkFX(f32 *pos, s32 arg1) {
 #undef EffectInfo
 
 
-
 #define EffectInfo ((u8 *)EffectInfo)
 
 static inline s32 SoundPlayInline_80091E34(s32 arg0, s32 arg1, s32 arg2, s32 arg3) {
@@ -1191,7 +1062,6 @@ s32 StartGenFX(f32 *pos, s32 arg1) {
     return result;
 }
 #undef EffectInfo
-
 
 
 #define EffectInfo ((u8 *)EffectInfo)
@@ -1278,88 +1148,6 @@ typedef struct {
     BagFxEffect entries[1];
 } BagFxPool;
 
-static inline s32 StartFXSub_BagGlobal(s32 sound, s32 arg1, s32 arg2, s32 arg3, f32 vol) {
-    BagFxPool *data = (BagFxPool *)EffectInfo;
-    BagFxHeader *snd = &data->info[sound];
-    s32 idx = -1;
-
-    if (snd->atree != 0) {
-        idx = StartFXTree((void *)snd->atree, (f32 *)arg1, arg2, arg3, vol);
-        if (idx >= 0) {
-            MBTreeSetZsortAdd((void *)data->entries[idx].node, snd->zmod, 1);
-            MBTreeSetAlpha((void *)data->entries[idx].node, snd->alpha, 1);
-            data->entries[idx].type = sound;
-        }
-    }
-    return idx;
-}
-
-static inline s32 StartFXSub_BagPool(BagFxPool *data, s32 sound, s32 arg1, s32 arg2, s32 arg3, f32 vol) {
-    BagFxHeader *snd = &data->info[sound];
-    s32 idx = -1;
-
-    if (snd->atree != 0) {
-        idx = StartFXTree((void *)snd->atree, (f32 *)arg1, arg2, arg3, vol);
-        if (idx >= 0) {
-            MBTreeSetZsortAdd((void *)data->entries[idx].node, snd->zmod, 1);
-            MBTreeSetAlpha((void *)data->entries[idx].node, snd->alpha, 1);
-            data->entries[idx].type = sound;
-        }
-    }
-    return idx;
-}
-
-static inline void SfxSetPhysics_BagArr(BagFxPool *data, s32 idx, f32 *pos, f32 *rot, f32 a0, f32 v98) {
-    BagFxEffect *ent;
-
-    if (idx >= 0) {
-        ent = &data->entries[idx];
-        {
-            f32 a = atan2(pos[0], pos[2]);
-            ent->vel.x = pos[0];
-            ent->vel.y = pos[1];
-            ent->vel.z = pos[2];
-            if ((u32)ent->node != 0) {
-                YawMat3((void *)ent->node, a);
-            }
-        }
-        ent->pyrvel.x = rot[0];
-        ent->pyrvel.y = rot[1];
-        ent->pyrvel.z = rot[2];
-        if (a0 >= 0.0) {
-            ent->weight = a0;
-        }
-        if (v98 >= 0.0) {
-            ent->colrad = v98;
-        }
-    }
-}
-
-static inline void SfxSetPhysics_BagVec(BagFxPool *data, s32 idx, BagFxVec *pos, BagFxVec *rot, f32 a0, f32 v98) {
-    BagFxEffect *ent;
-
-    if (idx >= 0) {
-        ent = &data->entries[idx];
-        {
-            f32 z = pos->z;
-            f32 a = atan2(pos->x, z);
-            ent->vel.x = pos->x;
-            ent->vel.y = pos->y;
-            ent->vel.z = pos->z;
-            if ((u32)ent->node != 0) {
-                YawMat3((void *)ent->node, a);
-            }
-        }
-        ent->pyrvel = *rot;
-        if (a0 >= 0.0) {
-            ent->weight = a0;
-        }
-        if (v98 >= 0.0) {
-            ent->colrad = v98;
-        }
-    }
-}
-
 static inline s32 StartFXSub_Bag(BagFxPool *data, s32 sound, s32 arg1, s32 arg2, s32 arg3, f32 vol) {
     BagFxHeader *snd = &data->info[sound];
     s32 idx = -1;
@@ -1374,34 +1162,6 @@ static inline s32 StartFXSub_Bag(BagFxPool *data, s32 sound, s32 arg1, s32 arg2,
         }
     }
     return idx;
-}
-
-static inline void SfxSetPhysics_BagFixed(BagFxPool *data, s32 idx, f32 *pos, f32 *rot) {
-    BagFxEffect *ent;
-    s32 i;
-
-    if (idx >= 0) {
-        ent = &data->entries[idx];
-        {
-            f32 z = pos[2];
-            f32 a = atan2(pos[0], z);
-            for (i = 0; i < 3; i++) {
-                ((f32 *)&ent->vel)[i] = pos[i];
-            }
-            if ((u32)ent->node != 0) {
-                YawMat3((void *)ent->node, a);
-            }
-        }
-        for (i = 0; i < 3; i++) {
-            ((f32 *)&ent->pyrvel)[i] = rot[i];
-        }
-        if (50.0f >= 0.0) {
-            ent->weight = 50.0f;
-        }
-        if (1.0f >= 0.0) {
-            ent->colrad = 1.0f;
-        }
-    }
 }
 
 static inline void SfxSetPhysics_Bag(BagFxEffect *entries, s32 idx, f32 *pos, f32 *rot, f32 x, f32 y) {
@@ -1971,27 +1731,6 @@ static inline s32 StartFXSub_MagicHeal(s32 arg0, s32 flags, s32 state) {
     return idx;
 }
 
-static inline void ScaleFX_MagicHealIdx(s32 idx, f32 s) {
-    MagicHealFxPool *data = &EffectInfo;
-    MagicHealFxEffect *ent = &data->ents[idx];
-
-    if (ent->node != NULL) {
-        MBTreeSetFlags((mbnode *)ent->node, 8, 0);
-        ent->node->scale_x = s;
-        ent->node->scale_y = s;
-        ent->node->scale_z = s;
-    }
-}
-
-static inline void ScaleFX_MagicHeal(MagicHealFxEffect *ent, f32 s) {
-    if (ent->node != NULL) {
-        MBTreeSetFlags((mbnode *)ent->node, 8, 0);
-        ent->node->scale_x = s;
-        ent->node->scale_y = s;
-        ent->node->scale_z = s;
-    }
-}
-
 static inline f32 clampScaleToOne(f32 s) {
     if (s > 1.0) {
         s = 1.0f;
@@ -2281,69 +2020,9 @@ typedef struct {
 
 #define gOneVector (*(MagicFxVec *)gOneVector)
 
-static inline void SfxSetDamage_MagicEntry(MagicFxEffect *ent, s32 flags, s32 arg2, f32 arg3, f32 arg4) {
-    if ((flags & 0xF) >= 5) {
-        flags &= ~0xC;
-    }
-    ent->damage = arg3;
-    ent->damagetype = flags;
-    ent->damageradius = arg4;
-    ent->damagedelay = 0.0f;
-    ent->owner = arg2 + 1;
-}
-
-static inline void SfxSetDamage_Magic(MagicFxPool *data, s32 idx, s32 flags, s32 arg2, f32 arg3, f32 arg4) {
-    MagicFxEffect *ent;
-    if (idx >= 0) {
-        ent = &data->entries[idx];
-        if ((flags & 0xF) >= 5) {
-            flags &= ~0xC;
-        }
-        ent->damage = arg3;
-        ent->damagetype = flags;
-        ent->damageradius = arg4;
-        ent->damagedelay = 0.0f;
-        ent->owner = arg2 + 1;
-    }
-}
-
-static inline void ScaleFX_Magic(MagicFxEffect *ent, f32 scale) {
-    if ((u32)ent->node != 0) {
-        MBTreeSetFlags((mbnode *)ent->node, 8, 0);
-        *(f32 *)(ent->node + 0x40) = scale;
-        *(f32 *)(ent->node + 0x44) = scale;
-        *(f32 *)(ent->node + 0x48) = scale;
-    }
-}
-
-static inline void SfxSetLight_Magic(MagicFxPool *data, s32 idx, MagicFxVec *pos, f32 v10) {
-    if (idx >= 0) {
-        data->entries[idx].lightrad = v10;
-        if (pos != NULL) {
-            data->entries[idx].lightcolor = *pos;
-        } else {
-            data->entries[idx].lightcolor = gOneVector;
-        }
-    }
-}
-
 #define fw_color (*(MagicFxColorTable *)fw_color)
 #define gOneVector (*(MagicFxVec *)gOneVector)
 #define EffectInfo (*(MagicFxPool *)EffectInfo)
-
-static inline s32 play_80092DF4(MagicFxPool *data, s32 sound, s32 pos, s32 arg2, f32 vol, s32 vel, s32 be,
-                                s32 cc, s32 d0) {
-    s32 idx = StartFXSub(sound, (f32 *)pos, arg2, 0x800, vol);
-    if (idx < 0) {
-        idx = -1;
-    } else {
-        SfxSetPhysics(idx, (f32 *)vel, 0, 0.0f, 0.0f);
-        data->entries[idx].fxhit = be;
-        data->entries[idx].hit_audio = cc;
-        data->entries[idx].wall_sound = d0;
-    }
-    return idx;
-}
 
 static inline s32 playQuiet_80092DF4(MagicFxPool *data, s32 sound, s32 pos, s32 arg2) {
     s32 idx = StartFXSub(sound, (f32 *)pos, arg2, 0x800, 0.0f);
@@ -2373,15 +2052,6 @@ static inline void setFlags_80092DF4(MagicFxPool *data, s32 idx, u32 flags, s32 
     }
 }
 
-static inline void setScale_80092DF4(MagicFxEffect *ent, f32 scale, f32 y) {
-    if ((u32)ent->node != 0) {
-        MBTreeSetFlags((mbnode *)ent->node, 8, 0);
-        *(f32 *)(ent->node + 0x40) = scale;
-        *(f32 *)(ent->node + 0x44) = y;
-        *(f32 *)(ent->node + 0x48) = scale;
-    }
-}
-
 static inline void setScaleAt_80092DF4(MagicFxPool *data, s32 idx, f32 scale, f32 y) {
     MagicFxEffect *ent = &((MagicFxEffect *)((u32)data + 0xBA0))[idx];
 
@@ -2397,17 +2067,6 @@ static inline void setPos_80092DF4(MagicFxPool *data, s32 idx, MagicFxVec *pos) 
     ((MagicFxEffect *)((u32)data + 0xBA0))[idx].lightcolor.x = pos->x;
     data->entries[idx].lightcolor.y = pos->y;
     data->entries[idx].lightcolor.z = pos->z;
-}
-
-static inline void setSrc_80092DF4(MagicFxPool *data, s32 idx, MagicFxVec *pos, f32 v10) {
-    if (idx >= 0) {
-        data->entries[idx].lightrad = v10;
-        if (pos != NULL) {
-            setPos_80092DF4(data, idx, pos);
-        } else {
-            setPos_80092DF4(data, idx, &gOneVector);
-        }
-    }
 }
 
 /* needs #pragma optimize_for_size on: without it StartMagicFX saves f29-f31 with inline stfd/lfd instead of calling _savefpr/_restfpr and schedules the prologue differently ; no pragma-free source found */
@@ -2446,170 +2105,10 @@ s32 StartMagicFX(f32 *origin, s32 flags, s32 arg2, f32 arg3, f32 arg4) {
 #pragma pop
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 /* 0x80091B98 StartEnemyDeathFX -- body below the small clones (bigger). */
-
-/* Shared guts of the Start*FX family and StartFXSub. Defined before all of
- * them so -inline auto folds it into each caller (the standalone copy is
- * deadstripped by mwld). The inlinee's param/retval webs are what give the
- * clones their target register coloring; open-coding the body compiles to
- * the identical opcode stream but rotates the nonvolatile colors. */
-static inline s32 StartFXSubGuts(s32 type, f32* pos, u32 fla, u32 flb, f32 time)
-{
-    EffectPage* page = (EffectPage*)EffectInfo;
-    s32 idx = -1;
-    EffectHeader* h;
-
-    if (type < 0 || type >= MAXEFFECTTYPES) {
-        ErrorPrintf("Bad Effect type: %d", type);
-        return -1;
-    }
-    h = &page->info[type];
-    if (h->atree != NULL && (idx = StartFXTree(h->atree, pos, fla, flb, time)) >= 0) {
-        MBTreeSetZsortAdd(page->fx[idx].node, h->zmod, 1);
-        MBTreeSetAlpha(page->fx[idx].node, h->alpha, 1);
-        page->fx[idx].type = (fx_type)type;
-    }
-    return idx;
-}
-
-
-/* page-explicit clone of StartFXSubGuts: taking the page as a param lets the
- * caller compute EffectInfo once in its prologue (target hoists it to r31). */
-static inline s32 StartFXSubGutsP(EffectPage* page, s32 type, f32* pos, u32 fla, u32 flb, f32 time)
-{
-    s32 idx = -1;
-    EffectHeader* h;
-    struct atreeheader* at;
-
-    if (type < 0 || type >= MAXEFFECTTYPES) {
-        ErrorPrintf("Bad Effect type: %d", type);
-        return -1;
-    }
-    h = &page->info[type];
-    if ((at = h->atree) != NULL && (idx = StartFXTree(at, pos, fla, flb, time)) >= 0) {
-        MBTreeSetZsortAdd(page->fx[idx].node, h->zmod, 1);
-        MBTreeSetAlpha(page->fx[idx].node, h->alpha, 1);
-        page->fx[idx].type = (fx_type)type;
-    }
-    return idx;
-}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 /* 0x80092DF4 StartMagicFX -- bodied below (older pass). */
 
-
-
-
-
-
-/* shared magic-FX param seeding (auto-inlined at each Start* site) */
-static inline void SetMagicParams(u8* base, s32 idx, s32 tf, f32 power, f32 scale,
-                           s32 owner)
-{
-    if (idx >= 0) {
-        u8* mp = base;
-        Effect* fx;
-        mp += idx * 240;
-        fx = (Effect*)(mp + 2976);
-        if ((tf & 15) >= 5) {
-            tf = tf & ~0xC;
-        }
-        fx->damage = power;
-        fx->damagetype = tf;
-        fx->damageradius = scale;
-        fx->damagedelay = 0.0f;
-        fx->owner = owner + 1;
-    }
-}
-
-
-/* 0x80092FC0 SuicideExplosion -- the potion/suicide blast: main explosion,
- * smoke, flash, plus a deathmatch-mode variant.
- * STRUCTURAL MATCH 255/255, opcode streams identical. KEY DEVICES: scoped
- * #pragma opt_propagation off around the fn keeps the inlined (tf&15)>=5
- * test on constant tf (folds otherwise); SetSuicideParamsA/B clones keep
- * the scale-constant lfs under the idx guard; cast-transit e4; direct
- * tbl->colors[0][i]; _spare[16] frame pad. PARKED: renum only (ret r29
- * vs r28, y-block r3/r5, r24/r26). */
-/* per-branch SetMagicParams clones for SuicideExplosion: the scale constant
- * lives inside the body so its lfs stays under the idx guard (a global-load
- * argument is evaluated at the inline boundary), and the caller's scoped
- * opt_propagation off keeps the (tf&15)>=5 test on a constant tf. */
-static inline void SetSuicideParamsA(u8* base, s32 idx, s32 tf, f32 power)
-{
-    if (idx >= 0) {
-        u8* mp = base;
-        Effect* fx;
-        mp += idx * 240;
-        fx = (Effect*)(mp + 2976);
-        if ((tf & 15) >= 5) {
-            tf = tf & ~0xC;
-        }
-        fx->damage = power;
-        fx->damagetype = tf;
-        fx->damageradius = 7.5f;
-        fx->damagedelay = 0.0f;
-        fx->owner = 0;
-    }
-}
-
-static inline void SetSuicideParamsB(u8* base, s32 idx, s32 tf, f32 power)
-{
-    if (idx >= 0) {
-        u8* mp = base;
-        Effect* fx;
-        mp += idx * 240;
-        fx = (Effect*)(mp + 2976);
-        if ((tf & 15) >= 5) {
-            tf = tf & ~0xC;
-        }
-        fx->damage = power;
-        fx->damagetype = tf;
-                    fx->damageradius = 6.0f;
-            fx->damagedelay = 0.0f;
-            fx->owner = 0;
-        }
-}
 
 typedef struct {
     f32 x, y, z;
@@ -2674,39 +2173,6 @@ static inline s32 play_80092FC0(SuicideFxPool* data, s32 sound, f32* pos, s32 ar
     return idx;
 }
 
-static inline s32 spawn_80092FC0(SuicideFxPool* data, f32* pos, s32 sound, s32 arg2, s32 flags)
-{
-    s32 idx = -1;
-    SuicideFxHeader* sub = &data->subs[sound];
-
-    if (sub->atree != 0) {
-        idx = StartFXTree(sub->atree, pos, arg2, flags, 0.0f);
-        if (idx >= 0) {
-            MBTreeSetZsortAdd(data->entries[idx].node, sub->zmod, 1);
-            MBTreeSetAlpha(data->entries[idx].node, sub->alpha, 1);
-            data->entries[idx].type = sound;
-        }
-    }
-    return idx;
-}
-
-static inline void setFlags_80092FC0(SuicideFxPool* data, s32 idx, u32 flags, s32 arg2, f32 arg3, f32 arg4)
-{
-    SuicideFxEffect* ent;
-
-    if (idx >= 0) {
-        ent = &((SuicideFxEffect*)((u8*)(data) + 0xBA0))[idx];
-        if ((s32)(flags & 0xF) >= 5) {
-            flags &= ~0xC;
-        }
-        ent->damage = arg3;
-        ent->damagetype = flags;
-        ent->damageradius = arg4;
-        ent->damagedelay = 0.0f;
-        ent->owner = arg2 + 1;
-    }
-}
-
 static inline void setScaleAt_80092FC0(SuicideFxPool* data, s32 idx, f32 scale, f32 y)
 {
     SuicideFxEffect* ent = &((SuicideFxEffect*)((u32)data + 0xBA0))[idx];
@@ -2757,41 +2223,6 @@ static inline void setDamage_80092FC0(SuicideFxPool* data, s32 idx, SuicideDmgFl
     }
 }
 
-static inline s32 play3d_80092FC0(SuicideFxPool* data, s32 sound, f32* pos, s32 arg2, s32 flags)
-{
-    SuicideFxHeader* sub = &data->subs[sound];
-    struct atreeheader* handle;
-    s32 idx;
-
-    idx = -1;
-    if ((handle = sub->atree) != 0) {
-        idx = StartFXTree(handle, pos, arg2, flags, 0.0f);
-        if (idx >= 0) {
-            MBTreeSetZsortAdd(data->entries[idx].node, sub->zmod, 1);
-            MBTreeSetAlpha(data->entries[idx].node, sub->alpha, 1);
-            data->entries[idx].type = sound;
-        }
-    }
-    return idx;
-}
-
-static inline s32 play3b_80092FC0(SuicideFxPool* data, SuicideFxHeader* sub, s32 sound, f32* pos, s32 arg2, s32 flags)
-{
-    struct atreeheader* handle;
-    s32 idx;
-
-    idx = -1;
-    if ((handle = sub->atree) != 0) {
-        idx = StartFXTree(handle, pos, arg2, flags, 0.0f);
-        if (idx >= 0) {
-            MBTreeSetZsortAdd(data->entries[idx].node, sub->zmod, 1);
-            MBTreeSetAlpha(data->entries[idx].node, sub->alpha, 1);
-            data->entries[idx].type = sound;
-        }
-    }
-    return idx;
-}
-
 static inline void setScaleB_80092FC0(SuicideFxPool* data, s32 idx, f32 scale, f32 y)
 {
     SuicideFxEffect* ent = &((SuicideFxEffect*)((u8*)data + 0xBA0))[idx];
@@ -2806,11 +2237,6 @@ static inline void setScaleB_80092FC0(SuicideFxPool* data, s32 idx, f32 scale, f
 static inline s32 inline_fn(f32* arg0)
 {
     return StartFXSub(28, arg0, (0, 0), 0x800, 0.0f);
-}
-
-static inline SuicideFxHeader* inline_fn2(SuicideFxPool* arg0, int arg1)
-{
-    return &arg0->subs[arg1];
 }
 
 static inline s32 play3p_80092FC0(SuicideFxPool* data, f32* pos)
@@ -2906,34 +2332,6 @@ s32 SuicideExplosion(f32* pos, f32 dmg)
     }
     return ret;
 }
-
-static inline void SetEnemyDeathParams(u8* base, s32 idx, s32 tf)
-{
-    if (idx >= 0) {
-        Effect* mp = (Effect*)(base + idx * 240);
-        mp = (Effect*)((u8*)mp + 2976);
-        if ((tf & 15) >= 5) {
-            tf &= ~0xC;
-        }
-        mp->damage = 50.0f;
-        mp->damagetype = tf;
-        mp->damageradius = 0.0f;
-        mp->damagedelay = 0.0f;
-        mp->owner = 0;
-    }
-}
-
-
-
-
-
-
-
-
-
-
-
-
 
 #define FamiliarSpit ((struct atreeheader* *)FamiliarSpit)
 
@@ -3063,27 +2461,6 @@ struct fxitem {
 /* Advance every live effect.  The Xbox names for the principal locals are
  * `mat`, `omat`, `pos`, `opos`, `dir`, `hitpos`, `hit`, `moved`, and
  * `collision`.  The GC target keeps those same values in a 0x2f0-byte frame. */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 /* 0x80097AA4 InitEffects -- doc-only 0xBAC giant: reads the fx def script,
@@ -3414,7 +2791,6 @@ s32 StartFamiliarFireBall(s32 arg0, s32 arg1, f32 *origin, f32 *dir, f32 scale, 
 #undef EffectInfo
 #undef FamiliarSpit
 #pragma pop
-
 
 
 #define EffectInfo ((u8 *)EffectInfo)
@@ -4118,7 +3494,6 @@ s32 StartFXMat(s32 arg0, u8 *arg1) {
 #pragma pop
 
 
-
 #define EffectInfo ((u8 *)EffectInfo)
 s32 StartFXSub(s32 arg0, f32 *arg1, s32 arg2, s32 arg3, f32 arg4) {
     GenFxPool *t = (GenFxPool *)EffectInfo;
@@ -4362,21 +3737,6 @@ s32 StartFXTree(void *arg0, f32 *arg1, s32 arg2, s32 arg3, f32 arg4) {
 /* forward decls (GC address order puts users first) */
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 /* 0x80091B98 StartEnemyDeathFX -- body below the small clones (bigger). */
 
 /* Shared guts of the Start*FX family and StartFXSub. Defined before all of
@@ -4408,38 +3768,7 @@ static inline s32 StartFXSubGuts_80094BE0(s32 type, f32* pos, u32 fla, u32 flb, 
 }
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 /* 0x80092DF4 StartMagicFX -- bodied below (older pass). */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 #define FamiliarSpit ((struct atreeheader* *)FamiliarSpit)
@@ -5577,25 +4906,6 @@ void ProcessEffects(void)
         }
     }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 /* 0x80097AA4 InitEffects -- doc-only 0xBAC giant: reads the fx def script,

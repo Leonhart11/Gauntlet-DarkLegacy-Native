@@ -110,9 +110,6 @@ typedef unsigned long size_t;
 /* ---- MB_MAIN globals (resolved via symbols.txt / auto data objects) ---- */
 
 
-
-
-
 /* .sdata */
 s32 mb_frame_timeout = 2000;         /* frame-budget threshold (0 = disabled) */
 
@@ -150,27 +147,6 @@ extern u8 __float_huge[];
 static inline int mbNonzero(f64 x, f64 zero)
 {
     return x != zero;
-}
-
-static inline f64 mbSqrt(f64 x)
-{
-    register f64 guess;
-
-    if (x > 0.0) {
-        guess = __frsqrte(x);
-        guess = 0.5 * guess * (3.0 - guess * guess * x);
-        guess = 0.5 * guess * (3.0 - guess * guess * x);
-        guess = 0.5 * guess * (3.0 - guess * guess * x);
-        guess = 0.5 * guess * (3.0 - guess * guess * x);
-        return x * guess;
-    }
-    if (x == 0.0) {
-        return 0.0;
-    }
-    if (mbNonzero(x, 0.0)) {
-        return *(f32*)__float_nan;
-    }
-    return *(f32*)__float_huge;
 }
 
 #define MB_SQRT(result, value)                                                   \

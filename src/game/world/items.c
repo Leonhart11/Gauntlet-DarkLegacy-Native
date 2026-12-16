@@ -85,7 +85,6 @@ int strcmp(void *, void *);
 #define add_arrow(a,b,c,d,e,f) add_arrow(a, b, c, (f32 *)(d), (f32 *)(e), (f32 *)(f))
 
 
-
 typedef struct RuneCameraVariants {
     s32 value[3];
 } RuneCameraVariants;
@@ -1036,21 +1035,6 @@ static inline void LoadItemModel(Item *obj, void *model, char *name, u32 flags, 
     AnimateATree((atree *)obj->atree, obj->daction, 2);
 }
 
-static inline void LoadSound(Item *obj, s32 handle, char *name, u32 allFlags) {
-    if (handle < 0) {
-        ErrorPrintf("SetItem: %s failed", name);
-        InitSnd(obj, 1);
-    } else if (obj->objgrp.node == NULL) {
-        obj->objgrp.node = MBNewObject(handle, gIdentityMatrix, 0, 0);
-        MBTreeSetFlags(obj->objgrp.node, allFlags, 0);
-    } else {
-        MBSetObject(obj->objgrp.node, handle);
-        obj->objgrp.node->type = 2;
-        MBTreeSetFlags(obj->objgrp.node, allFlags, 0);
-    }
-    ((atree *)obj->atree)->root = NULL;
-}
-
 void (SetItemGeo)(Item *obj, void *model, char *name, u32 flags) {
     s32 mode = 1;
     u32 allFlags;
@@ -1236,13 +1220,6 @@ void (SetItemGeo)(Item *obj, void *model, char *name, u32 flags) {
 
 #define WRAP_ANGLE(dst)                                                          do {                                                                             f64 wa_ = (dst);                                                             if (wa_ > 3.141592654) {                                                                 wa_ = wa_ - 6.283185308;                                                      } else if (wa_ <= -3.141592654) {                                                 wa_ = 6.283185308 + wa_;                                                      }                                                                            (dst) = (f32)wa_;                                                        } while (0)
 
-/* gWorldInfo: game/worldinfo.h (WorldInfo, 0x8028CA8C, size 0xA4) */
-
-static inline f32 wfmaxf_(f32 a, f32 b)
-{
-    return b > a ? b : a;
-}
-
 /* max(a, b); the third parameter is unused (it only fixes the inline expansion's stack temporaries) */
 static inline f32 wfmax3_(f32 a, f32 b, f32 c)
 {
@@ -1270,16 +1247,6 @@ static inline s32 GeneratorLevel(s32 level)
         level = 2;
     }
     return level;
-}
-
-static inline s32 GeneratorMax(s32 level)
-{
-    return lbl_8011C8D8[level];
-}
-
-static inline s32 GeneratorRate(s32 level)
-{
-    return lbl_8011C8E4[level];
 }
 
 /*
@@ -2476,15 +2443,6 @@ void (generate_single)(Item *arg0, s32 arg1, s32 arg2) {
 }
 
 
-static inline f32 wrapAngleDouble(f64 a) {
-    if (a > 3.141592654) {
-        a -= 6.283185308;
-    } else if (a <= -3.141592654) {
-        a = 6.283185308 + a;
-    }
-    return a;
-}
-
 void (place_logic12)(gendata *act, s32 idx) {
     Enemy *p;
     f32 m[4][4];
@@ -2871,11 +2829,6 @@ BOOL IsGoldActive(void) {
     }
     return result;
 }
-
-
-
-
-
 
 
 static inline s32 isGate800606FC(Item *o, s32 type) {
@@ -3888,9 +3841,6 @@ void ProcessItems(void) {
 }
 
 
-
-
-
 static inline void initEnt(s32 idx, f32 *dir, enemydata *sub, f32 (*m)[4]) {
     Enemy *ent = &gEnemies[idx];
     f32 x, z;
@@ -4273,39 +4223,10 @@ s32 ItemLineCollide(f32 *pos, f32 *arg1, f32 *target, s32 first, f32 radius) {
 
        /* category name-string table */
 
-/* gWorldInfo: game/worldinfo.h (WorldInfo, 0x8028CA8C, size 0xA4) */
-
-static inline u8* world_record_at(u8** records, s16 index)
-{
-    return *records + index * 80;
-}
-
 /* forward decls for later-defined callees */
 
 /* 0x8005E90C - resolve an item's world-record binding: reroll random slots,
  * spawn the linked pickup/chest contents, seed timers and child algorithm. */
-/* Index of the keyring row in the level's item table, or -1 when the level has
- * no keyring. */
-static inline s32 find_keyring_row(iteminfo* q, WorldInfo *world)
-{
-    s32 i;
-
-    for (i = 0; i < world->niteminfos; i++, q++) {
-        iteminfodata* qdata = &q->item;
-        if (strcmp("KEYRING", qdata->desc) != 0) {
-            continue;
-        }
-        if (q->type != 1) {
-            continue;
-        }
-        if (qdata->subtype != 2) {
-            continue;
-        }
-        return i;
-    }
-    return -1;
-}
-
 /* gWorldInfo: game/worldinfo.h (WorldInfo, 0x8028CA8C, size 0xA4) */
    /* "%s_D", sdata2 size 0x5     */
      /* scratch name buffer          */
@@ -4769,23 +4690,6 @@ los_done:
 
 
 /* look up an item definition by name (+ type / optional level) and spawn it. */
-
-/* find the MB object for name, retrying with the "L1" then "ROOT" suffix
- * appended (Xbox PDB: ItemFindMBObjectL1, static; inlined on GC). */
-static inline s32 ItemFindMBObjectL1(char* name)
-{
-    s32 object = MBOX_ReallyFindObject(name, -1, -1, -1);
-
-    if (object < 0) {
-        strcat(name, "L1");
-        object = MBOX_ReallyFindObject(name, -1, -1, -1);
-    }
-    if (object < 0) {
-        strcat(name, "ROOT");
-        object = MBOX_ReallyFindObject(name, -1, -1, -1);
-    }
-    return object;
-}
 
 #define ADD_TRANSMITTER(camera, loc)                                      \
     do {                                                                  \
@@ -5983,10 +5887,6 @@ static inline s32 FindDef8005C1DC(char *name, s32 sub) {
     return -1;
 }
 
-static inline s32 IsZero8005C1DC(s32 v) {
-    return v == 0 ? 1 : 0;
-}
-
 static inline s32 Damage8005C1DC(Item *o, f32 d) {
     o->health -= Round(d);
     if (o->health < 0) {
@@ -6008,29 +5908,6 @@ static inline s32 LookupModel8005C1DC(char *buf, s32 *out) {
     }
     *out = n;
     return n < 0;
-}
-
-static inline void SetModel8005C1DC(Item *o, s32 n) {
-    if (n < 0) {
-        if (((atree *)o->atree)->root != NULL) {
-            AtreeDelete((atree *)o->atree);
-            ((atree *)o->atree)->root = NULL;
-        }
-        if (o->objgrp.node != NULL) {
-            MBRemoveNode(o->objgrp.node, 0);
-            o->objgrp.node = NULL;
-        }
-        o->active = -1;
-        {
-            s32 idx = o - sItems;
-
-            if (idx < gNextItemIdx) {
-                gNextItemIdx = idx;
-            }
-        }
-    } else {
-        MBSetObject(o->objgrp.node, n);
-    }
 }
 
 f32 (DamageItem)(Item *o, f32 d, u32 flags, s32 idx) {

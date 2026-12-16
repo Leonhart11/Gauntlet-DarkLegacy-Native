@@ -97,14 +97,6 @@ struct MovieHeapObj {
 /* Functions from 0x800D860C to 0x800D8784, found by decomp-toolkit. */
 #include "common.h"
 
-static inline s32 ScaleLuma(u8 c) {
-    return c * 0xE0 / 256 + 0x10;
-}
-
-static inline s32 ScaleChroma(u8 c) {
-    return c * 0xE0 / 512 + 8;
-}
-
 /* needs dont_inline on: stops VQDecodeFull16 and VQDecodeDelta16 from inlining VQCodebookToYUY2/VQCodebookToUYVY ; no pragma-free source found */
 #pragma dont_inline on
 /* needs opt_propagation off, opt_lifetimes off: without them VQCodebookToYUY2/UYVY fold the two +8 chroma offsets of src[1]/src[4] into one add chain and reorder the src[1]/src[4] loads ; no pragma-free source found */
@@ -141,9 +133,6 @@ void VQCodebookToUYVY(void* arg0, u8* src, s32 n) {
     }
 }
 #pragma pop
-
-
-
 
 
 /* Codec seen as the owner of its frame buffer. */
@@ -285,7 +274,6 @@ s32 VQDecodeDelta16(VQDecoder* arg0, s32 arg1, u8* arg2, s32 mode, BmpHeader* ar
 }
 
 
-
 static inline void ConvertRGB565(u8* data, s32 count, VQDecoder* arg0) {
     s32 i;
     s32 n = count * 4;
@@ -406,7 +394,6 @@ s32 VQDecodeFull16(VQDecoder* arg0, s32 arg1, u8* arg2, s32 mode, BmpHeader* arg
 }
 
 
-
 typedef struct {
     u8 color[4][3];
 } PaletteEntry;
@@ -491,8 +478,6 @@ s32 VQDecodeDelta24(VQDecoder* arg0, s32 arg1, u8* arg2, BmpHeader* arg3, u8* ds
     arg0->frameCount++;
     return 0;
 }
-
-
 
 
 s32 VQDecodeFull24(VQDecoder* arg0, s32 arg1, u8* arg2, BmpHeader* arg3, u8* dst) {
@@ -625,15 +610,12 @@ void VQCodec::Decode(VQDecodeArgs* arg1) {
 }
 
 
-
 void VQCodec::SetFormatArgs(VQSetFormatArgs *arg1) {
     s32 b = arg1->dstFormat;
     s32 a = arg1->srcFormat;
 
     SetFormat(a, (BmpHeader*)b);
 }
-
-
 
 
 #define NOTHROW throw()
@@ -755,8 +737,6 @@ s32 VQGetOutputFormat(void* arg0, BmpHeader *arg1, BmpHeader *arg2) {
 #pragma pop
 
 
-
-
 s32 RingBufRead(RingBuf *rb, u8 *dst, s32 len, u8 consume) {
     s32 used;
     s32 n;
@@ -799,8 +779,6 @@ s32 RingBufRead(RingBuf *rb, u8 *dst, s32 len, u8 consume) {
     }
     return 1;
 }
-
-
 
 
 s32 RingBufWrite(RingBuf *rb, u8 *src, s32 len) {
@@ -849,8 +827,6 @@ s32 RingBufUsed(RingBuf *arg0) {
 }
 
 
-
-
 /* RingBuf whose buffer is a movie-heap block. */
 typedef struct RingBufHeap {
     /* 0x00 */ struct MovieHeapObj* data;
@@ -874,8 +850,6 @@ extern "C" void RingBufAlloc(RingBufHeap* this_, s32 arg1) {
     this_->tail = 0;
     this_->head = 0;
 }
-
-
 
 
 /* RingBuf seen as the owner of its buffer. */
@@ -1003,10 +977,6 @@ void MovieServeAudio(MovieAudioState *p) {
 #pragma pop
 
 
-
-
-
-
 extern "C" {
 void DEMODoneRender(void);
 void DEMOSwapBuffers(void);
@@ -1116,8 +1086,6 @@ static inline void vertex_800D9FEC(f32 x, f32 y, f32 z, f32 s, f32 t) {
 #pragma push
 
 
-
-
 typedef struct MoviePath {
     char str[0x100];
 } MoviePath;
@@ -1133,8 +1101,6 @@ const VQMoviePaths gVQMoviePaths = {
     {"Gauntlet/VQMovies/@"},
     "Gauntlet/VQMovies/midway.avi",
 };
-
-
 
 
 #define NOTHROW throw()
@@ -1255,9 +1221,6 @@ static inline void readStrf_800DA60C(BmpHeader* dst, u8* p) {
     dst->masks[2] = ReadF32LE(p + 0x30);
 }
 
-static inline s32 chunkSize_800DA60C(u8* p) {
-    return ReadF32LE(p + 0x4) + 0x8;
-}
 u8 MovieParseAviHeader(MoviePlayer* this_, u8* data) {
     u8* p;
     u8* hdr;

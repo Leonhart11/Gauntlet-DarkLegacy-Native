@@ -241,8 +241,6 @@ long snd_missed_legend[4] = {S_SKORNTAUNT3, S_QUIK2LEAVE, S_SKORNTAUNT4, S_FRGTL
 long snd_missed_rune[4] = {S_SKORNTAUNT1, S_TOOHASTY, S_SKORNTAUNT2, S_SRCHBTTR};
 
 
-
-
 void AudioPlay3DSel(s32 arg0, s32 arg1, f32 *arg2, s32 arg3) {
     if (arg3 != 0) {
         sndFxPlay3DAtten(arg0, arg2, arg1, 0xF);
@@ -733,7 +731,6 @@ void AudioBuzzer(void) {
 }
 
 
-
 void AudioThunderHammer(s32 arg0) {
     sndFxPlay3D(0x50, gPlayers[arg0].col_pos, 0xE0, 0x28);
 }
@@ -749,11 +746,9 @@ void AudioUnshrink(void) {
 }
 
 
-
 void AudioUngrow(s32 arg0) {
     sndFxPlay3D(0x57, gPlayers[arg0].col_pos, 0xE0, 0x28);
 }
-
 
 
 void AudioUnpojo(s32 arg0) {
@@ -1126,8 +1121,6 @@ void AudioEnemyBite(s32 *arg0) {
 }
 
 
-
-
 static inline s32 FindBossSpeechSound(void) {
     if (gBossType > 0) {
         switch (gBossType) {
@@ -1282,10 +1275,6 @@ void AudioSetupBossStreams(s32 arg0, char *name) {
 /* Functions from 0x8009EDF0 to 0x8009EE2C, found by decomp-toolkit. */
 
 
-static inline void SetActiveTrack(s32 idx, s32 val) {
-    sActiveTrackId[idx] = val;
-}
-
 void AudioClearActiveTracks(void) {
     s32 i;
 
@@ -1365,18 +1354,14 @@ void AudioDamageTile(f32 *arg0, s32 arg1) {
 }
 
 
-
 void AudioPlayerXray(s32 arg0) {
     sndFxPlay3D(0x51, gPlayers[arg0].col_pos, 0x7F, 0x3C);
 }
 
 
-
 void AudioPlayerHalo(s32 arg0) {
     sndFxPlay3D(0x52, gPlayers[arg0].col_pos, 0xE0, 0x3C);
 }
-
-
 
 
 void AudioHeartBeat(s32 arg0) {
@@ -1410,8 +1395,6 @@ void AudioPlayerDies(s32 arg0) {
 }
 
 
-
-
 void AudioPlayerHit(s32 arg0, s32 arg1) {
     if (gPlayers[arg0].state == 1) {
         sndFxPlay3D(snd_dmg[arg1][arg0], gPlayers[arg0].pos, 0x7F, 0x4A);
@@ -1428,13 +1411,9 @@ s32 AudioBossKey(f32 *arg0) {
 }
 
 
-
-
 void AudioTurboDefense(s32 arg0) {
     sndFxPlay3D(5, gPlayers[arg0].effectpos, 0x7F, 0x13);
 }
-
-
 
 
 void AudioGauntletR(s32 arg0) {
@@ -1442,13 +1421,9 @@ void AudioGauntletR(s32 arg0) {
 }
 
 
-
-
 void AudioGauntletL(s32 arg0) {
     sndFxPlay3D(0x5C, gPlayers[arg0].col_pos, 0xE0, 0x28);
 }
-
-
 
 
 void AudioMask(s32 arg0) {
@@ -1456,13 +1431,9 @@ void AudioMask(s32 arg0) {
 }
 
 
-
-
 void AudioHorn(s32 arg0) {
     sndFxPlay3D(0x5A, gPlayers[arg0].col_pos, 0xE0, 0x28);
 }
-
-
 
 
 void AudioPlayerBreath(s32 arg0) {
@@ -1556,8 +1527,6 @@ void AudioPlayerSeverePain(s32 arg0) {
         sndFxQueAdd(id, 0xC0, vol, 0x42, -1.0f, 1.0f);
     }
 }
-
-
 
 
 static inline Player *PlayerByIndex(s32 i) {
@@ -1692,13 +1661,6 @@ void AudioCountDown(s32 arg0) {
 }
 
 
-static inline s32 PlayMapDotSound(s32 id) {
-    if (id < 0) {
-        return id;
-    }
-    return sndFxPlayHandle(id, 0xE0, 0x1E);
-}
-
 void AudioMapDot(void) {
     s32 id = snd_mapdot[gCurWorldIdx];
     s32 ret = id;
@@ -1706,7 +1668,6 @@ void AudioMapDot(void) {
         ret = sndFxPlayHandle(ret, 0xE0, 0x1E);
     }
 }
-
 
 
 static inline char *GetWorldSound(s32 idx) {
@@ -1735,8 +1696,6 @@ void AudioEnterNextStage(void) {
         }
     }
 }
-
-
 
 
 void AudioWaitToExit(s32 arg0) {
@@ -1880,7 +1839,6 @@ void AudioWithName(s32 arg0, s32 arg1, s32 arg2, s32 arg3, f32 f) {
         AudioNameQueAdd(arg3, vol, f);
     }
 }
-
 
 
 void InitNameAudio(void) {
@@ -2256,7 +2214,6 @@ void BGMusicStart(void) {
 }
 
 
-
 void AudioRegisterNameBanks(char *arg0, s32 arg1) {
     char buf[16];
     s32 i;
@@ -2363,7 +2320,6 @@ void AudioSetupLevelStreams(void) {
         }
     }
 }
-
 
 
 static inline void FormatElevSoundName(char *buf, char *name, const char *star, const char *a, const char *b) {

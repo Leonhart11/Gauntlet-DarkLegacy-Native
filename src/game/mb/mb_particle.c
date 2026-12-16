@@ -76,7 +76,6 @@
 #define GXFIFO_ADDR 0xCC008000
 
 
-
 /* --- externs (other TUs) --- */
 void* memset(void* p, int c, u32 n);
 /* g3d/g3dMath3D.cpp, by mangled C++ name; that unit has no header. */
@@ -457,25 +456,11 @@ typedef struct PsysList {
     Psys* list;
 } PsysList;
 
-static inline void psysListRemove(PsysList* l, Psys* p) {
-    Psys** h = (Psys**)listFindHandle(p, l);
-    l->cnt--;
-    *h = p->next;
-    p->next = NULL;
-}
-
 static inline void psysListAdd(PsysList* l, Psys* p) {
     l->cnt++;
     p->next = l->list;
     l->list = p;
 }
-
-
-
-
-
-
-
 
 
 /* ======================================================================= *
@@ -491,16 +476,8 @@ static inline void psysListAdd(PsysList* l, Psys* p) {
 /* 0x800CD254 - one shared position per frame (from node origin) */
 
 
-
-
-
-
-
-
 /* 0x800CDA94 - transform the psys base direction by the node basis, normalize.
  * Never inlined in the target (bl getCurrentDir from every caller). */
-
-
 
 
 /* 0x800CD330 - cycling (shared) cone direction */
@@ -513,12 +490,6 @@ static inline void psysListAdd(PsysList* l, Psys* p) {
 
 
 /* 0x800CD90C - cycling (frame) direction */
-
-
-
-
-
-
 
 
 /* 0x800CBC4C - per-frame emitter state machine + particle draw pass.
@@ -1002,36 +973,9 @@ phaseD:
 }
 
 
-
-
-
 /* ======================================================================= *
  *  Emitter setup                                                          *
  * ======================================================================= */
-
-
-
-/* Average a linear rate over the beginning, end, or all of its interval.
- * The Xbox PDB retains these five parameters; the PS2 body and its calls
- * corroborate the repeated inlined arithmetic in the GameCube setup path. */
-static inline f32 calcLineAvg(f32 start, f32 slope, f32 totaltime,
-                              f32 calctime, int section) {
-    f32 average;
-    switch (section) {
-    case 1:
-        start = start + slope * totaltime;
-        average = (f32)(start + 0.5 * (-slope * calctime));
-        break;
-    case 2:
-        average = (f32)(start + 0.5 * (slope * totaltime));
-        break;
-    default:
-        average = (f32)(start + 0.5 * (slope * calctime));
-        break;
-    }
-    return average;
-}
-
 
 
 /* ======================================================================= *
@@ -1088,15 +1032,12 @@ typedef struct WorldPsys { /* 0x138 - WORLDPSYS (Id=3284) */
 } WorldPsys; /* 0x138 */
 
 
-
-
 /* ======================================================================= *
  *  Node stack / traversal registration                                    *
  * ======================================================================= */
 
 /* 0x800CEA18 - push/remove/query the "current draw node" stack (<=100).
  * NOTE: PDB name MBPsysSetDebugNode is inferred, not string-anchored. */
-
 
 
 /* ======================================================================= *
@@ -1122,9 +1063,6 @@ typedef struct WorldPsys { /* 0x138 - WORLDPSYS (Id=3284) */
 /* 0x800CF8EC - flame preset */
 
 
-
-
-
 /* 0x800D08FC - allocate + default-init a psys descriptor (0x130 bytes) */
 
 struct TexPageEnt {
@@ -1133,25 +1071,6 @@ struct TexPageEnt {
     u32 f8;
     u32 fC;
 };
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 /* ======================================================================= *
@@ -1163,12 +1082,8 @@ struct TexPageEnt {
  * then clears that scene node's data.psys at +0x70 before removing it. */
 
 
-
-
 /* 0x800D1530 - freePsysMem: return a block, coalescing neighbours.
  * Documented reconstruction (NonMatching). */
-
-
 
 
 /* 0x800D1800 - MBInitPsys: build the 120000-byte block pool + index arrays.
@@ -1360,12 +1275,6 @@ static inline s32 Emitter_PopIndex(Psys* e) {
     return ret;
 }
 
-static inline void Emitter_Xform(PsysVec3* p, f32 (*m)[4], f32 x, f32 y, f32 z) {
-    p->x = x * m[0][0] + y * m[1][0] + z * m[2][0] + m[3][0];
-    p->y = x * m[0][1] + y * m[1][1] + z * m[2][1] + m[3][1];
-    p->z = x * m[0][2] + y * m[1][2] + z * m[2][2] + m[3][2];
-}
-
 static inline void Emitter_InitPoint(Psys* e, PsysVec3* p, f32 (*m)[4]) {
     f32 x, y, z;
 
@@ -1523,7 +1432,6 @@ static inline PsysVec3 *Emitter_800CD330_Point(Psys *e, s32 idx) {
 }
 
 
-
 s32 getNewDirConeShare(Psys *e, s32 arg1) {
     s32 idx;
     f32 v38[3];
@@ -1560,8 +1468,6 @@ s32 getNewDirConeShare(Psys *e, s32 arg1) {
     p->z = c1 * v20[2] + c2 * v38[2] + s2 * v2C[2];
     return idx;
 }
-
-
 
 
 static inline s32 Emitter_800CD4DC_Alloc(Psys *e) {
@@ -1947,16 +1853,8 @@ s32 MBTraversePsys(mbnode *node, s32 arg1) {
 /* 0x800CD254 - one shared position per frame (from node origin) */
 
 
-
-
-
-
-
-
 /* 0x800CDA94 - transform the psys base direction by the node basis, normalize.
  * Never inlined in the target (bl getCurrentDir from every caller). */
-
-
 
 
 /* 0x800CD330 - cycling (shared) cone direction */
@@ -1971,33 +1869,10 @@ s32 MBTraversePsys(mbnode *node, s32 arg1) {
 /* 0x800CD90C - cycling (frame) direction */
 
 
-
-
-
-
-
-
-
-
-
-
-
-
 /* ======================================================================= *
  *  Emitter setup                                                          *
  * ======================================================================= */
 
-
-
-/* Average a linear rate over the beginning, end, or all of its interval.
- * The Xbox PDB retains these five parameters; the PS2 body and its calls
- * corroborate the repeated inlined arithmetic in the GameCube setup path. */
-static inline f32 calcLineAvg_800CDCE4(f32 start, f32 slope, f32 totaltime,
-                              f32 calctime, int section) {
-    return (section == 1) ? (f32)((start + slope * totaltime) + 0.5 * (-slope * calctime))
-         : (section == 2) ? (f32)(start + 0.5 * (slope * totaltime))
-         : (f32)(start + 0.5 * (slope * calctime));
-}
 
 /* Area under a linear segment: its average rate times its duration. */
 static inline f32 calcLineArea_800CDCE4(f32 avg, f32 time) {
@@ -2585,7 +2460,6 @@ void setupParms(Psys *p) {
 }
 
 
-
 s32 MBPsysSetDebugNode(u32 arg0, s32 arg1) {
     s32 i;
     s32 j;
@@ -2668,7 +2542,6 @@ static inline void SetRange_800CEBC0(PsysDataView *defs, mbnode *obj, s32 type, 
         mat->p_parms[type].v[3] = CLAMP_800CEBC0(d * scale, min, max);
     }
 }
-
 
 
 void setWorldParms(mbnode *obj_, Psys *emit_, PsysDescrip *param_, f32 *dir) {
@@ -3194,17 +3067,6 @@ mbnode *MBNewPsysDescrip(s32 arg0, u32 arg1, s32 arg2, void *params) {
     return obj;
 }
 
-static inline void *defaultPsysParent(void *arg1, s32 arg2) {
-    if (arg1 == NULL) {
-        if (arg2 & 0x2000) {
-            arg1 = gMBPreSceneRoot;
-        } else {
-            arg1 = gSceneRoot;
-        }
-    }
-    return arg1;
-}
-
 mbnode *MBNewPsysDefault(void *arg0, void *arg1, s32 arg2, s32 arg3) {
     mbnode *ret;
     void *def;
@@ -3258,9 +3120,7 @@ void *createPsysNode(s32 arg0, s32 arg1, s32 arg2, s32 arg3) {
 }
 
 
-
 /* psi (PSYSINFO) seen as the active-psys list head (PSYSLIST active @0). */
-
 
 
 static inline PBGLOBAL *Unk800D08FC_GetMgr(void) {
@@ -3372,7 +3232,6 @@ void MBPsysScalePParm(mbnode *node, s32 arg1, f32 arg2) {
         p->p_parms[arg1].v[3] *= arg2;
     }
 }
-
 
 
 void MBPsysSetPParm(mbnode *node, int arg1, float a, float b, float c, float d) {
@@ -3686,19 +3545,6 @@ void *allocPsysMem(s32 size, s32 tag) {
 }
 
 
-static inline void Heap_Merge(PsysMemPool *heap, PsysMemBlock *blk, PsysMemBlock *other) {
-    PsysMemBlock *next = other->next;
-
-    blk->next = next;
-    heap->next = blk;
-    if (next != NULL) {
-        next->prev = blk;
-    } else {
-        heap->last = blk;
-    }
-    heap->free_cnt--;
-}
-
 void freePsysMem(void *ptr) {
     s32 err;
     PsysMemBlock *mnext;
@@ -3906,13 +3752,6 @@ typedef struct {
     void *global_dir_use_lst;
 } PsysInfoFlatFromPresetList;
 
-
-static inline void allocGlobalDirLists(PsysInfoFlat *s) {
-    s32 n = s->global_dir_max;
-    s->global_dir_lst = AllocMem(n * 0xC);
-    s->global_dir_use_lst = AllocMem(n);
-    memset(s->global_dir_use_lst, 0, n);
-}
 
 void MBInitPsys(void) {
     PsysDataView *g = (PsysDataView *)preset_list;

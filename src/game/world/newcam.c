@@ -245,28 +245,6 @@ s32       ZOOM_FRAMES;
 NcCamera* StdCam;
 NcCamera* DebugCam; /* pointer to the live debug camera */
 
-/* fast 2D (XZ) distance approximation (ps2/ml_fmath.c). */
-
-static inline void NcCamMinMaxAvgPos(Vec3* vmin, Vec3* vmax, Vec3* point)
-{
-    s32 k;
-
-    for (k = 0; k < 3; k++) {
-        (&vmin->x)[k] = ((&vmin->x)[k] < (&point->x)[k]) ?
-            (&vmin->x)[k] : (&point->x)[k];
-        (&vmax->x)[k] = ((&vmax->x)[k] > (&point->x)[k]) ?
-            (&vmax->x)[k] : (&point->x)[k];
-    }
-}
-
-static inline f32 ClampPitchLow(f32 pitch, f32 bound)
-{
-    if (pitch < bound) {
-        return pitch;
-    }
-    return bound;
-}
-
 /*
  * CalcFrustrumNormals -- given the camera look basis (fwd/right/up packed as a
  * Vec3 at *look) and a field-of-view angle, build the four view-frustum edge
@@ -300,7 +278,6 @@ f32 CalcDist(Vec3* look, Vec3* point, NcPlane* planes, f32 fov, f32 current);
 s32 StdCamUpdate(NcCamera* cam);
 void StdCamStartUpdate(void);
 void DebugCamControlInputs(void);
-
 
 
 s32 StdCamLimitPlayerDpos(NcPlayer* player, f32* vel, s32 slide) {
@@ -390,7 +367,6 @@ s32 NewCamLimitPlayerDpos(NcCamera *cam, NcPlayer *obj, f32 *vel, s32 slide) {
     vel[1] = vy;
     return ret;
 }
-
 
 
 static inline void TransGetYawPitch(Transmitter *src, f32 *yaw, f32 *pitch) {
@@ -596,14 +572,6 @@ s32 UpdateCam(void) {
 
 #pragma push
 
-/* CalcLookdir is the original two-angle direction helper, preserved
- * as an outlined function by the PS2 and Xbox versions of NEWCAM. */
-static inline void CalcLookdir(Vec3* direction, f32 yaw, f32 pitch)
-{
-    YawVec3(gZAxis, (f32 *)direction, -yaw);
-    PitchVec3((f32*)direction, (f32*)direction, -pitch);
-}
-
 /* NEWCAM's convergence helper is outlined on PS2/Xbox and inlined
  * into both GC startup paths. Stop after enough stationary updates or 100
  * total attempts, updating the projection matrices after each camera tick. */
@@ -627,52 +595,6 @@ static inline void CalcDestination(NcCamera* camera)
         iterations++;
     }
 }
-
-
-
-
-
-
-/* LimitTranslate is a real NEWCAM helper on PS2/Xbox. Its PDB locals vel
- * and desiredVel are both float[3]; these replace the old caller's 8- and
- * 16-byte unexplained reservations. Preserve the GC signed-byte history
- * cursor and double averaging intermediate. The remaining 40-byte caller
- * reservation is still unrecovered source debt. */
-static inline s32 LimitTranslate(NcCamera* cam)
-{
-    f32 vel[3];
-    f32 desiredVel[3];
-    f64 inv;
-    s32 count, end, idx;
-    s8 i;
-
-    count = CAM_HIST_SIZE;
-    desiredVel[0] = 0.0f;
-    desiredVel[1] = 0.0f;
-    desiredVel[2] = 0.0f;
-    i = cam->histIndex;
-    end = cam->histIndex + count;
-    for (; i < end; i++) {
-        idx = i % count;
-        desiredVel[0] += cam->ring_pos[idx].x - cam->attention.x;
-        desiredVel[1] += cam->ring_pos[idx].y - cam->attention.y;
-        desiredVel[2] += cam->ring_pos[idx].z - cam->attention.z;
-    }
-    inv = 1.0 / count;
-    vel[0] = desiredVel[0] * inv;
-    vel[1] = desiredVel[1] * inv;
-    vel[2] = desiredVel[2] * inv;
-    cam->attention.x += vel[0];
-    cam->attention.y += vel[1];
-    cam->attention.z += vel[2];
-
-    return vel[0] != 0.0 || vel[1] != 0.0 || vel[2] != 0.0;
-}
-
-
-
-
-
 
 
 /*
@@ -819,35 +741,11 @@ void StdCamStartUpdate(void) {
 }
 
 
-
-
-
 #define NC_DOT(a, b) \
     ((a)->x * (b)->x + (a)->y * (b)->y + (a)->z * (b)->z)
 
 
-
 #undef NC_DOT
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 #pragma pop
@@ -1021,7 +919,6 @@ void CalcFrustrumNormals(Vec3 *pos, Vec3 *unused, NcPlane *out, f32 angle) {
     out[3].normal.y = d.z * e.x - d.x * e.z;
     out[3].normal.z = d.x * e.y - d.y * e.x;
 }
-
 
 
 static inline void TransGetYawPitchInit(Transmitter *src, f32 *yaw, f32 *pitch) {

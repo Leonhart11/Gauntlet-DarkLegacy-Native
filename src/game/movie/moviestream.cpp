@@ -99,7 +99,6 @@ void* MovieStreamGetChunk(MovieStream* arg0) {
 }
 
 
-
 static inline MovieChunk* lastChunk800DB3D4(MovieStream* s) {
     MovieChunk* c;
 
@@ -117,18 +116,6 @@ static inline void clearSizes800DB3D4(MovieChunk* c) {
     c->junkSize = 0;
     c->videoSize = 0;
     c->audioSize = 0;
-}
-
-static inline u8* ptrAt800DB3D4(MovieStream* s, u32 offset) {
-    return s->buf + offset;
-}
-
-static inline u32 headDist800DB3D4(MovieStream* s, u32 offset) {
-    return s->head - offset;
-}
-
-static inline u8* bufAt800DB3D4(u8* buf, u32 offset) {
-    return buf + offset;
 }
 
 static inline u32 parseStep800DB3D4(MovieChunk* c, MovieStream* s, u32 pos) {
@@ -180,12 +167,6 @@ static inline u32 readTag800DB3D4(MovieStream* s, u32 offset) {
 
 static inline void roundUp800DB3D4(s32* v) {
     *v = (*v + 0x7FF) & ~0x7FF;
-}
-
-static inline void clampMax800DB3D4(s32* v, s32 max) {
-    if (*v > max) {
-        *v = max;
-    }
 }
 
 static inline void clampMaxLt800DB3D4(s32* v, s32 max) {
@@ -314,7 +295,6 @@ void MovieStreamFill(MovieStream* s, s32 file, s32 size) {
 }
 
 
-
 void MovieStreamStart(MovieStream *obj, s32 arg1, s32 arg2) {
     obj->fileSize = sceLseek(arg1, 0, 2);
     sceLseek(arg1, arg2, 0);
@@ -333,8 +313,6 @@ void MovieStreamStart(MovieStream *obj, s32 arg1, s32 arg2) {
     obj->numFrames = 0;
     obj->consumeAudio = 0;
 }
-
-
 
 
 static inline void *alloc_800DB91C(s32 size) {
@@ -401,17 +379,6 @@ extern "C" void MovieStreamFreeBuffers(MovieStream *dec, s32 fd) {
 }
 
 
-
-
-static inline void free_800DBB94(void *p) throw() {
-    if (p != NULL) {
-        gMovieAllocCount--;
-        if (gMovieAllocCount == 0) {
-            ResetAllocTot();
-        }
-    }
-}
-
 MovieStream::~MovieStream() {
     MovieStream* this_ = this;
     {
@@ -475,7 +442,6 @@ u8 VQMaskShift(void* arg0, s32 x) {
     }
     return n;
 }
-
 
 
 /* VQCodec's 8-bit -> 5-bit quantize table and its instance count. */

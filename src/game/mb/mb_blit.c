@@ -75,7 +75,6 @@ extern "C" {
 #include "common.h"
 
 
-
 void MBBlitSetColor4(MBBlit *arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
     arg0->flags |= 0x10;
     arg0->argb[0] = arg1;
@@ -100,7 +99,6 @@ void MBBlitSetColor(MBBlit *arg0, u32 arg1) {
 s32 MBBlitGetTex(MBBlit *arg0) {
     return arg0->tex_idx;
 }
-
 
 
 typedef struct BlitGsAlpha {
@@ -761,31 +759,6 @@ static inline void PosVertex_800B4254(f32 x, f32 y, f32 z) {
     *(volatile f32 *)0xCC008000 = z;
 }
 
-static inline void Vertex_800B448C(f32 x, f32 y, f32 z, u32 col, s32 shade, f32 u, f32 v) {
-    s32 a = (col >> 23) & 0x1FE;
-
-    if (a > 0xFF) {
-        a = 0xFF;
-    }
-    *(volatile f32 *)0xCC008000 = x;
-    *(volatile f32 *)0xCC008000 = y;
-    *(volatile f32 *)0xCC008000 = z;
-    *(volatile u8 *)0xCC008000 = ((col >> 16) & 0xFF) + shade;
-    *(volatile u8 *)0xCC008000 = ((col >> 8) & 0xFF) + shade;
-    *(volatile u8 *)0xCC008000 = (col & 0xFF) + shade;
-    *(volatile u8 *)0xCC008000 = a;
-    *(volatile f32 *)0xCC008000 = u;
-    *(volatile f32 *)0xCC008000 = v;
-}
-
-static inline void TexVertex_800B448C(f32 x, f32 y, f32 z, f32 u, f32 v) {
-    *(volatile f32 *)0xCC008000 = x;
-    *(volatile f32 *)0xCC008000 = y;
-    *(volatile f32 *)0xCC008000 = z;
-    *(volatile f32 *)0xCC008000 = u;
-    *(volatile f32 *)0xCC008000 = v;
-}
-
 void DrawBlitFlatQuad(void *arg0) {
     void PSMTXIdentity(void *);
     void GXLoadPosMtxImm(void *, s32);
@@ -1302,7 +1275,6 @@ void mbBlitStub51E0(void) {
 
 
 } /* extern "C" */
-
 
 
 /* .sdata2: named 1.0f constant used by mb_camera.c. Defined after every

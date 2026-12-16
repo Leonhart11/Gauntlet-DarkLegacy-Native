@@ -82,7 +82,6 @@ typedef struct SaveCardStat {
 } SaveCardStat;
 
 
-
 struct MBFont;
 
 /* ---- data ------------------------------------------------------------- */
@@ -194,16 +193,6 @@ u8 vmu_exists(s32 chan, const char* name, s32* fileNoOut);
 s32 saveMount(s32 port, s32 slot, s32 doFormat);
 
 
-
-static inline AllDirInfo *addFileDirSlot(s32 a, s32 b) {
-    return &(&gCardDirSlots[a])[b];
-}
-
-
-static inline SavedFileInfo *addFileDirEntry(s32 a, s32 b, s32 c) {
-    return addFileDirSlot(a, b)->entries + c;
-}
-
 static inline void setDirEntryInfo(SavedFileInfo *e, const char *name, s32 v0, s32 v4) {
     strncpy(e->name, name, 8);
     e->level = v0;
@@ -250,28 +239,6 @@ s32 add_vmu_file(s32 a, s32 b, s32 c, const char *name, s32 v0, s32 v4) {
         endSaveCacheTransaction();
     }
     return ret;
-}
-
-static inline u8 isValidCardChan(s32 chan) {
-    if (chan < 0 || chan > 1) {
-        return 0;
-    }
-    return 1;
-}
-
-static inline s32 saveFileExistsOnChan(s32 chan, char *name) {
-    s32 fileNo;
-    char buf[0x40];
-
-    fileNo = -1;
-    if (saveMount(chan, 0, 0) <= 0) {
-        return 0;
-    }
-    if (!isValidCardChan(chan)) {
-        return 0;
-    }
-    getSaveFileName(buf, fileNo);
-    return vmu_exists(chan, name, &fileNo);
 }
 
 s32 saveExists(void) {
@@ -532,18 +499,6 @@ static inline s32* GetSlot(s32 i, s32 j) {
     return &GetRow(i)[j];
 }
 
-static inline s32 LookupSlot(s32 i, s32 j) {
-    s32 *p = GetSlot(i, j);
-
-    if (*p >= 0) {
-        return *p;
-    }
-    if (!IsValidIndex(i)) {
-        return -1;
-    }
-    *p = cardGetFreeBytes();
-    return *p;
-}
 s32 saveGetFreeBytes(s32 arg0, s32 arg1) {
     s32 *p = GetSlot(arg0, arg1);
 
@@ -632,7 +587,6 @@ void init_all_dir_info(void) {
     iBackPollPort = -1;
     bBackPollPending = 0;
 }
-
 
 
 static inline AllDirInfo *createDirSlot(s32 a, s32 b) {
@@ -827,7 +781,6 @@ s32 saveMount(s32 arg0, s32 arg1, s32 arg2) {
 }
 
 
-
 static inline void restoreCardHeapAndCache(void) {
     u8 *top;
     s32 size;
@@ -906,7 +859,6 @@ u8 beginSaveCacheTransaction(void) {
     gCardDirBuf = heapAlloc(0x2D44C0);
     return loadGauntletSave();
 }
-
 
 
 static inline u32 checksumForLoad(void *data, u32 size) {
@@ -1321,9 +1273,6 @@ u8 writeGauntletSave(void) {
 }
 
 
-
-
-
 static inline void freeAudioBuffers(void) {
     cardUnmount(0);
     cardWaitResult();
@@ -1399,13 +1348,6 @@ static inline s32 roundUpToCardUnit(s32 n) {
 }
 
 
-static inline u32 *setSaveHdrSize(SaveCardStat *hdr, s32 n) {
-    u32 *size;
-    n = roundUpToCardUnit(n);
-    size = &hdr->size;
-    *size = n;
-    return size;
-}
 static inline void allocSaveWriteBuf(SaveCardStat *hdr, s32 n) {
     u32 *size;
     n = roundUpToCardUnit(n);
@@ -1541,8 +1483,6 @@ void beginSaveTransaction(void) {
     cardWaitResult();
 }
 #pragma pop
-
-
 
 
 void restoreSaveCache(u32 arg0) {

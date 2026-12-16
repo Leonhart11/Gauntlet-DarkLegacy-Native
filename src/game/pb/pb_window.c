@@ -312,40 +312,6 @@ static inline void debugShrink(f32* l, f32* r, f32* t,
     }
 }
 
-/* camera matrices for the current window */
-static inline void calcMatrices(PBWINSTATIC* ws)
-{
-    PBGLOBAL* g = gWinGlobals;
-
-    sceSamp0Normalize(g->cwin_p->cam_look, g->cwin_p->cam_look);
-    mat44LookAt(g->cwin_p->camera, g->cwin_p->cam_pos, g->cwin_p->cam_look, g->cwin_p->cam_up);
-    sceSamp0RotCameraMatrix((f32 (*)[4]) ws->camera, g->cwin_p->cam_pos, g->cwin_p->cam_look, g->cwin_p->cam_up);
-    mat44InvRigid(g->cwin_p->icamera, g->cwin_p->camera);
-    g->cwin_p->cam_dirty = 0;
-}
-
-/* the two small quad packets + hand-off to setupMatrices */
-static inline void setupClipMtxPkt(PBWINSTATIC* ws, u32* p)
-{
-    ws->hdr0[0] = 0x3000000A;
-    ws->hdr0[1] = (u32) ws->quad0;
-    ws->hdr0[2] = 0x01000404;
-    ws->hdr0[3] = 0x10000000;
-    ws->quad0[0] = 0;
-    ws->quad0[1] = 0;
-    ws->quad0[2] = 0;
-    ws->quad0[3] = 0x6C090000;
-    ws->hdr1[0] = 0x3000000A;
-    ws->hdr1[1] = (u32) ws->quad1;
-    ws->hdr1[2] = 0x01000404;
-    ws->hdr1[3] = 0x10000000;
-    ws->quad1[0] = 0;
-    ws->quad1[1] = 0;
-    ws->quad1[2] = 0;
-    ws->quad1[3] = 0x6C090000;
-    setupMatrices((MTXPACKET2*) p, (MTXPACKET*) ws->quad0, (MTXPACKET*) ws->quad1);
-}
-
 /* Xbox PDB type 0x37F3: 50 floats, 200 bytes. The GC projection local
    starts at SP+0x1C; every accessed field agrees with the recorded offset.
    cp_tx/cp_ty/cp_tz are genuine, unused fields, not added frame filler. */

@@ -125,16 +125,6 @@ static inline void QD(s32 x, s32 y, s32 w, s32 h, u32 c)
     MBBlitSetColor(q, c);
 }
 
-inline int inline_fz(u32 arg0)
-{
-    return arg0 == 0;
-}
-
-inline int inline_fnz(u32 arg0)
-{
-    return arg0 != 0;
-}
-
 inline int inline_fn(s32 arg0, int arg1)
 {
     return arg0 < arg1;

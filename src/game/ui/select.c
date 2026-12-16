@@ -325,13 +325,6 @@ static inline f32 pulseScale80090D6C(s32 t) {
     return 1.0 + 0.025 * t;
 }
 
-static inline s32 clampMax80090D6C(s32 v, s32 max) {
-    if (v > max) {
-        return max;
-    }
-    return v;
-}
-
 s32 serve_blits(s32 player) {
     s32 i;
     s32 count = 0;

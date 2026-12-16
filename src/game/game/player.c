@@ -865,24 +865,7 @@ u32 opt_force_player;
 /* enemy/anim */
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 /* Rune-stone / crystal collection icons; live while welcome_timer runs. */
-
-
 
 
 /* Debug HUD: floor name, position, facing. */
@@ -911,12 +894,6 @@ typedef struct {
     f32 x, y, z;
 } Vec3f;
 
-static inline void SetVec3f(Vec3f *v, f32 x, f32 y, f32 z) {
-    v->x = x;
-    v->y = y;
-    v->z = z;
-}
-
 void PlayerUnsetGrabbed(Player *arg0, s32 arg1) {
     f32 pad[16];
     if (arg1 == 1) {
@@ -930,7 +907,6 @@ void PlayerUnsetGrabbed(Player *arg0, s32 arg1) {
     MBNodeSetParent((void *)arg0->node, player_root_node);
     arg0->hud_flags = (s16) (arg0->hud_flags & 0xFFFFFFDF);
 }
-
 
 
 static inline void Vec3f_Sub(Vec3f *out, Vec3f *a, Vec3f *b) {
@@ -982,7 +958,6 @@ void PlayerSetGrabbed(Player *arg0_pl, void *arg1, f32 *arg2) {
     GetObjWorldMat((OBJGRP*)arg0->mat, arg0->anchor_fwd, arg0->anchor_pos);
     arg0->hud_flags |= 0x20;
 }
-
 
 
 void del_player_blits(s32 arg0) {
@@ -1319,9 +1294,6 @@ void write_health_and_items(s32 arg0) {
 }
 
 
-
-
-
 void debug_player_pos(s32 arg0) {
     s32 unused[4];
     s32 old;
@@ -1382,11 +1354,6 @@ void write_gold(s32 arg0, s32 arg1) {
         }
     }
 }
-
-
-
-
-
 
 
 static inline MBBlit **getRow(MBBlit *(*objs)[7], s32 player) {
@@ -1527,13 +1494,6 @@ void draw_power_meter(s32 idx) {
     }
     p->meter_timer += gFrameTicks;
 }
-
-
-
-
-
-
-
 
 
 static inline s32 getStr(char *s) { return (s32)MBOX_FindTexture_Err(s, 0, 1); }
@@ -1683,7 +1643,6 @@ static void SetPlayerLevel(Player* p, f32 flevel) {
 #pragma auto_inline off
 
 
-
 static inline s32 levelDeltaExpPercent(u8 *p) {
     s32 time;
     if (((Player *)p)->level <= 60) {
@@ -1791,7 +1750,6 @@ s32 ModifyExp(u8 *p, s32 amount) {
 }
 
 
-
 s32 ExpToLevel(s32 exp) {
     s32 level;
 
@@ -1828,7 +1786,6 @@ typedef struct MagicVec3 {
 } MagicVec3;
 
 
-
 static inline void leadByVelocity(MagicVec3 *dst, MagicVec3 *vel) {
     dst->x = 2.0 * vel->x + dst->x;
     dst->y = 2.0 * vel->y + dst->y;
@@ -1843,10 +1800,6 @@ static inline s32 effectNode(s32 idx) {
 static inline void liftAbovePos(MagicVec3 *dst) {
     dst->y += 4.0;
 }
-
-
-
-
 
 
 void start_magic(f32 vol, s32 player, f32 *pos, u32 flags, s32 mode) {
@@ -1919,30 +1872,7 @@ void start_magic(f32 vol, s32 player, f32 *pos, u32 flags, s32 mode) {
 #pragma push
 /* ------------------------------------------------------------------ */
 /* experience / gold                                                   */
-/* ------------------------------------------------------------------ */
-
-static inline s32 CalcLevelExp(s32 lv) {
-    s32 product;
-    s32 result;
-
-    if (lv <= 60) {
-        return (lv - 1) * (lv * 30 + 1000);
-    }
-    product = (lv - 60) * 4600;
-    result = 0x28550;
-    result += product;
-    return result;
-}
-
-
 /* (sibling static ModifyExp copy removed: the real ModifyExp is defined above) */
-
-
-
-
-
-
-
 
 
 /* ------------------------------------------------------------------ */
@@ -2581,8 +2511,6 @@ BOOL PlayerSelecting(s32 arg0) {
 }
 
 
-
-
 void do_exit(Player *arg0, s32 arg1) {
     f32 x;
     f32 y;
@@ -2710,7 +2638,6 @@ s32 all_players_go_to_same_level(void) {
 /* Functions from 0x800781C0 to 0x800782D8, found by decomp-toolkit. */
 
 
-
 s32 PlayerOnMovingObject(void) {
     s32 i;
 
@@ -2750,7 +2677,6 @@ BOOL OtherPlayerOnOtherMovingObject(s32 arg0, WorldObj *arg1) {
     }
     return FALSE;
 }
-
 
 
 static inline f32 maxHealthForPlayer(Player *p) {
@@ -2835,10 +2761,6 @@ f32 player_max_health(Player *arg0) {
 }
 
 
-
-
-
-
 static inline f32 dirYaw(f32 x, f32 z) {
     return atan2(x, z);
 }
@@ -2851,24 +2773,6 @@ static inline s32 canBeDamaged(Player *p) {
         return 0;
     }
     return 1;
-}
-
-static inline f32 wrapAnglePi(f32 a) {
-    if (a > 3.141592654) {
-        return a - 6.283185308;
-    } else if (a <= (-3.141592654)) {
-        return 6.283185308 + a;
-    }
-    return a;
-}
-
-static inline f32 clampDamageScale(f32 x) {
-    if (x < 0.333) {
-        return 0.333;
-    } else if (x > 1.0) {
-        return 1.0;
-    }
-    return x;
 }
 
 s32 damage_player(s32 idx, f32 damage, s32 type, s32 flags, f32 *dir) {
@@ -3100,9 +3004,6 @@ s32 player_can_be_damaged(Player *arg0) {
 }
 
 
-
-
-
 static inline void copyVec3(f32 *dst, f32 *src) {
     dst[0] = src[0];
     dst[1] = src[1];
@@ -3113,22 +3014,6 @@ static inline void removeGotItBlit(void **pp) {
     if (*pp != NULL) {
         MBRemoveBlit((void *)*pp);
         *pp = NULL;
-    }
-}
-
-static inline void **gotItBlit1Slot(GotIt *s) {
-    return &s->blit1;
-}
-
-static inline void **gotItBlit2Slot(GotIt *s) {
-    return &s->blit2;
-}
-
-static inline void clearGotItForPlayer(GotIt *s, s32 idx) {
-    if (idx == s->player) {
-        s->state = 0;
-        removeGotItBlit(gotItBlit1Slot(s));
-        removeGotItBlit(gotItBlit2Slot(s));
     }
 }
 
@@ -3204,29 +3089,6 @@ void kill_player(s32 idx) {
 }
 
 
-
-/* WriteName_80079100 is also a local helper in the Xbox/PS2 builds. The GC caller
- * places its eight-character buffer after the four-float screen vector.
- * MBWorldToScreen writes all four components, not only displayed X/Y. */
-static inline void WriteName_80079100(Player* p) {
-    char name[8];
-    f32 screen[4];
-    s32 j;
-
-    for (j = 0; j < 8; j++) {
-        name[j] = p->save.name[j];
-        if (name[j] == '_') {
-            name[j] = ' ';
-        }
-    }
-    name[6] = 0;
-    MBWorldToScreen(screen, p->col_pos);
-    DrawTextKeepScale(-(s32)screen[0], (s32)screen[1], 7,
-                      0xFFFFFF, 0.5f, name);
-}
-
-
-
 /* ================================================================== */
 /* BACK SLICE (0x80077BF0..0x8008091C) -- wired 2026-07-27.            */
 /* Faithful Ghidra transcriptions pending match passes; giants noted.  */
@@ -3263,36 +3125,10 @@ extern f64 __fabs(f64 x);
 /* ------------------------------------------------------------------ */
 
 
-
-static inline f64 PlayerScaleMultiply(f32 value, const f64* factor)
-{
-    return (f64)value * *factor;
-}
-
 /* Decay the shrink/grow potion scale back toward 1 and clamp tiny.    */
 
 
-
-
-
-
-
-
-
-
-
 /* Player index+1 if someone is riding a moving lift/platform.         */
-
-
-
-
-
-
-
-
-
-
-
 
 
 /* ------------------------------------------------------------------ */
@@ -3367,7 +3203,6 @@ static inline void player_dies(s32 i) {
 }
 
 
-
 static inline void restore_inactive_player(s32 i) {
     Player* p = PT(i);
     f32 cap;
@@ -3405,13 +3240,6 @@ void inactivate_player(s32 i) {
     }
     setup_player_display(i);
 }
-
-
-
-
-
-
-
 
 
 static inline void removeGotItBlitAbort(void** pp) {
@@ -3508,7 +3336,6 @@ void abort_player(s32 arg0) {
 }
 
 /* Functions from 0x80079770 to 0x800797C8, found by decomp-toolkit. */
-
 
 
 void GetPlayerColPos(s32 arg0, f32 *arg1) {
@@ -3610,7 +3437,6 @@ void remove_player_geo(s32 arg0) {
 }
 
 
-
 static inline void setPlayerCharacter(Player *p, s32 type) {
     p->character = type;
     p->char_type = type;
@@ -3655,7 +3481,6 @@ void new_player(s32 arg0) {
     p->sel_file_cursor = -1;
     sel_set_inactive(arg0);
 }
-
 
 
 static inline void clearPlayerPowerups(Player *p) {
@@ -3745,13 +3570,6 @@ void clear_player(s32 arg0, s32 arg1) {
 }
 
 
-
-
-
-
-
-
-
 s32 activate_player(s32 arg0) {
     Player *p = &gPlayers[arg0];
     s32 i;
@@ -3791,29 +3609,6 @@ s32 activate_player(s32 arg0) {
 }
 
 
-
-/* WriteName_80079F44 is also a local helper in the Xbox/PS2 builds. The GC caller
- * places its eight-character buffer after the four-float screen vector.
- * MBWorldToScreen writes all four components, not only displayed X/Y. */
-static inline void WriteName_80079F44(Player* p) {
-    char name[8];
-    f32 screen[4];
-    s32 j;
-
-    for (j = 0; j < 8; j++) {
-        name[j] = p->save.name[j];
-        if (name[j] == '_') {
-            name[j] = ' ';
-        }
-    }
-    name[6] = 0;
-    MBWorldToScreen(screen, p->col_pos);
-    DrawTextKeepScale(-(s32)screen[0], (s32)screen[1], 7,
-                      0xFFFFFF, 0.5f, name);
-}
-
-
-
 /* ================================================================== */
 /* BACK SLICE (0x80077BF0..0x8008091C) -- wired 2026-07-27.            */
 /* Faithful Ghidra transcriptions pending match passes; giants noted.  */
@@ -3845,114 +3640,15 @@ extern f64 __fabs(f64 x);
 /* AddItem: game/item.h (items.c defines Item* AddItem(void*, void*)). */
 
 
-
 /* Decay the shrink/grow potion scale back toward 1 and clamp tiny.    */
-
-
-
-
-
-
-
 
 
 /* Player index+1 if someone is riding a moving lift/platform.         */
 
 
-
-
-
-
-
-
-
-
-
-
-
 /* ------------------------------------------------------------------ */
 /* damage / death / lifecycle                                          */
 /* ------------------------------------------------------------------ */
-
-
-/*
- * player_dies_80079F44 teardown -- static on Xbox, auto-inlined on GC into
- * kill_player / inactivate_player / abort_player (inlined-shared-helper
- * law; the standalone copy deadstrips).  Stops motion, unhooks the
- * grab proxy, clears got-it entries, and drops the keyring item.
- */
-static inline void player_dies_80079F44(s32 i) {
-    Player* p = PT(i);
-    s32* chest;
-    s32 j;
-    f32 m[16];
-
-    del_target((void *)p->mat);
-    if (gSeeThruAtree[i].root != NULL) {
-        AtreeDelete(&gSeeThruAtree[i]);
-    }
-    MBTreeSetFlags((void*)gSeeThruObj[i], 1, 0);
-    /* restore the see-thru chest proxy to its tree */
-    if (gSeeThruItem[i] != NULL && gSeeThruItem[i]->objgrp.node != NULL) {
-        MBNodeSetParent((void *)gSeeThruItem[i]->objgrp.node, (void*)gSeeThruItemParent[i]);
-        MBTreeSetAlpha((void *)gSeeThruItem[i]->objgrp.node, 0, 1);
-        CopyMat3((f32*)gSeeThruSavedNode[i], (f32*)gSeeThruItem[i]->objgrp.node);
-        gSeeThruItem[i]->objgrp.node->mat[3][0] = gSeeThruSavedNode[i]->mat[3][0];
-        gSeeThruItem[i]->objgrp.node->mat[3][1] = gSeeThruSavedNode[i]->mat[3][1];
-        gSeeThruItem[i]->objgrp.node->mat[3][2] = gSeeThruSavedNode[i]->mat[3][2];
-    }
-    gSeeThruItem[i] = NULL;
-    for (j = 0; j < 24; j++) {
-        if (got_it[j].player == i) {
-            got_it[j].state = 0;
-            if (got_it[j].blit1 != NULL) {
-                MBRemoveBlit((void *)got_it[j].blit1);
-                got_it[j].blit1 = NULL;
-            }
-            if (got_it[j].blit2 != NULL) {
-                MBRemoveBlit((void *)got_it[j].blit2);
-                got_it[j].blit2 = NULL;
-            }
-        }
-    }
-    if (p->keys > 0 && gCurWorldIdx != 0xD) {
-        CopyMat4((void *)gIdentityMatrix, m);
-        m[12] = gDefaultPlayerPosition[0];
-        m[13] = gDefaultPlayerPosition[1];
-        m[14] = gDefaultPlayerPosition[2];
-        CopyMat4((void *)p->mat, m);
-        if (gBossType < 0) {
-            chest = (s32*)PlaceItem(1, 2,
-                                    (p->keys == 1) ? "KEY" : "KEYRING",
-                                    m);
-            if (chest != NULL) {
-                chest[0x38] = p->keys;
-            }
-        }
-    }
-    p->keys = 0;
-    remove_player_geo(i);
-    AudioPlayEvt102();
-    for (j = 0; j < 11; j++) {
-        memset(&p->powerup[j], 0, sizeof(PlayerPowerup));
-    }
-    p->npowerups = 0;
-    p->flags = 0;
-}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 /* The live-gameplay block reset of load_player (only ever inlined). */
@@ -4117,11 +3813,6 @@ void load_player(s32 i) {
 }
 
 
-
-
-
-
-
 s32 PlayerLoadSaveFile(s32 arg0, s32 arg1) {
     Player *p = &gPlayers[arg0];
     s32 ret;
@@ -4193,7 +3884,6 @@ void PlayersRestoreHealth(void) {
 }
 
 
-
 void PlayerRestoreState(s32 arg0) {
     Player *p = (gPlayers + arg0);
     f32 f;
@@ -4209,7 +3899,6 @@ void PlayerRestoreState(s32 arg0) {
     p->save = p->save_backup;
     player_get_from_save(p, -1);
 }
-
 
 
 void PlayerSaveState(s32 arg0, s32 arg1) {
@@ -4234,13 +3923,6 @@ static inline s32 levelFromExp(s32 xp) {
         }
     }
     return 1;
-}
-
-static inline f32 minFloat(f32 a, f32 b) {
-    if (a > b) {
-        a = b;
-    }
-    return a;
 }
 
 static inline f32 maxHealthForLevel(s32 lvl) {
@@ -4328,8 +4010,6 @@ void player_get_from_save(Player *p, s32 arg1) {
 }
 
 
-
-
 static inline s32 expNeededForLevel(s32 level) {
     s32 exp;
 
@@ -4396,7 +4076,6 @@ void player_store_in_save(Player *p) {
 }
 
 /* Functions from 0x8007AC58 to 0x8007ACC8, found by decomp-toolkit. */
-
 
 
 void player_save_controls(s32 arg0) {
@@ -4466,14 +4145,6 @@ void set_player_default_atts(s32 *arg0) {
 
 // Stand-in for tb_info: the code reaches it as a file static.
 // Stand-in for lbl_80113AE0 (strings), also reached as a file static.
-
-static inline void Lower7AEF0(char *s) {
-    while (*s != 0) {
-        s8 c = toupper(*s);
-        *s = c;
-        s++;
-    }
-}
 
 void load_player_geo(s32 arg0, Player *o)
 {
@@ -4680,8 +4351,6 @@ void load_player_geo(s32 arg0, Player *o)
 #pragma push
 
 
-
-
 static inline BOOL UserYes(char *msg) {
     char *opts[2];
     opts[0] = (char *)opt_yes;
@@ -4867,7 +4536,6 @@ s32 set_hidden_player(Player *p) {
 #pragma pop
 
 
-
 static inline void initSlotTexMods(PlayerModelSlot *e) {
     InitTexMods((atreelist *)e->model_buf, (u32)e->arena);
     InitTexMods((atreelist *)e->anim_buf, (u32)e->arena);
@@ -4900,10 +4568,6 @@ s32 load_player_model(s32 arg0, s32 *arg1, s32 arg2, s32 arg3) {
     initSlotTexMods(&player_model_slots[arg0]);
     return ret;
 }
-
-
-
-
 
 
 static inline void loadAnimFile(char *buf, s32 n, char **res, s32 *anim, s32 h) {
@@ -4963,8 +4627,6 @@ void DoPlayerTexMods(s32 arg0) {
 }
 
 
-
-
 static inline void ClearEntries8007C298(void) {
     GotIt *p = ((GotIt *)got_it);
     s32 i;
@@ -5010,28 +4672,6 @@ void init_players(void) {
 #pragma push
 
 
-/* WriteName_8007C3FC is also a local helper in the Xbox/PS2 builds. The GC caller
- * places its eight-character buffer after the four-float screen vector.
- * MBWorldToScreen writes all four components, not only displayed X/Y. */
-static inline void WriteName_8007C3FC(Player* p) {
-    char name[8];
-    f32 screen[4];
-    s32 j;
-
-    for (j = 0; j < 8; j++) {
-        name[j] = p->save.name[j];
-        if (name[j] == '_') {
-            name[j] = ' ';
-        }
-    }
-    name[6] = 0;
-    MBWorldToScreen(screen, p->col_pos);
-    DrawTextKeepScale(-(s32)screen[0], (s32)screen[1], 7,
-                      0xFFFFFF, 0.5f, name);
-}
-
-
-
 /* ================================================================== */
 /* BACK SLICE (0x80077BF0..0x8008091C) -- wired 2026-07-27.            */
 /* Faithful Ghidra transcriptions pending match passes; giants noted.  */
@@ -5063,29 +4703,10 @@ extern f64 __fabs(f64 x);
 /* AddItem: game/item.h (items.c defines Item* AddItem(void*, void*)). */
 
 
-
 /* Decay the shrink/grow potion scale back toward 1 and clamp tiny.    */
 
 
-
-
-
-
-
-
-
 /* Player index+1 if someone is riding a moving lift/platform.         */
-
-
-
-
-
-
-
-
-
-
-
 
 
 /* ------------------------------------------------------------------ */
@@ -5093,127 +4714,12 @@ extern f64 __fabs(f64 x);
 /* ------------------------------------------------------------------ */
 
 
-/*
- * player_dies_8007C3FC teardown -- static on Xbox, auto-inlined on GC into
- * kill_player / inactivate_player / abort_player (inlined-shared-helper
- * law; the standalone copy deadstrips).  Stops motion, unhooks the
- * grab proxy, clears got-it entries, and drops the keyring item.
- */
-static inline void player_dies_8007C3FC(s32 i) {
-    Player* p = PT(i);
-    s32* chest;
-    s32 j;
-    f32 m[16];
-
-    del_target((void *)p->mat);
-    if (gSeeThruAtree[i].root != NULL) {
-        AtreeDelete(&gSeeThruAtree[i]);
-    }
-    MBTreeSetFlags((void*)gSeeThruObj[i], 1, 0);
-    /* restore the see-thru chest proxy to its tree */
-    if (gSeeThruItem[i] != NULL && gSeeThruItem[i]->objgrp.node != NULL) {
-        MBNodeSetParent((void *)gSeeThruItem[i]->objgrp.node, (void*)gSeeThruItemParent[i]);
-        MBTreeSetAlpha((void *)gSeeThruItem[i]->objgrp.node, 0, 1);
-        CopyMat3((f32*)gSeeThruSavedNode[i], (f32*)gSeeThruItem[i]->objgrp.node);
-        gSeeThruItem[i]->objgrp.node->mat[3][0] = gSeeThruSavedNode[i]->mat[3][0];
-        gSeeThruItem[i]->objgrp.node->mat[3][1] = gSeeThruSavedNode[i]->mat[3][1];
-        gSeeThruItem[i]->objgrp.node->mat[3][2] = gSeeThruSavedNode[i]->mat[3][2];
-    }
-    gSeeThruItem[i] = NULL;
-    for (j = 0; j < 24; j++) {
-        if (got_it[j].player == i) {
-            got_it[j].state = 0;
-            if (got_it[j].blit1 != NULL) {
-                MBRemoveBlit((void *)got_it[j].blit1);
-                got_it[j].blit1 = NULL;
-            }
-            if (got_it[j].blit2 != NULL) {
-                MBRemoveBlit((void *)got_it[j].blit2);
-                got_it[j].blit2 = NULL;
-            }
-        }
-    }
-    if (p->keys > 0 && gCurWorldIdx != 0xD) {
-        CopyMat4((void *)gIdentityMatrix, m);
-        m[12] = gDefaultPlayerPosition[0];
-        m[13] = gDefaultPlayerPosition[1];
-        m[14] = gDefaultPlayerPosition[2];
-        CopyMat4((void *)p->mat, m);
-        if (gBossType < 0) {
-            chest = (s32*)PlaceItem(1, 2,
-                                    (p->keys == 1) ? "KEY" : "KEYRING",
-                                    m);
-            if (chest != NULL) {
-                chest[0x38] = p->keys;
-            }
-        }
-    }
-    p->keys = 0;
-    remove_player_geo(i);
-    AudioPlayEvt102();
-    for (j = 0; j < 11; j++) {
-        memset(&p->powerup[j], 0, sizeof(PlayerPowerup));
-    }
-    p->npowerups = 0;
-    p->flags = 0;
-}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 /* Unpack the per-character slots into the live fields.  type < 0      */
 /* re-reads the character stamped in the image.  The active hidden     */
 /* character instead gets the fixed lv99 loadout.                      */
 
 
-
-
-
-
-
-
-
-
-
-
-
-
 /* Load the class model + sfx model set into player slot i.            */
-
-
-
-
-
-
-
-
 
 
 /* Stand-in for the 0x2C4 bytes of the TU's .rodata pool that precede this unit's literals (target addresses them as lbl_80113AE0+0x60C..). */
@@ -5327,9 +4833,6 @@ void reset_players(void) {
 }
 
 
-
-
-
 static inline void initEntry(s32 i) {
     s32 r = (s32)MBOX_AllocModelMem(player_model_slots[i].model_max, player_model_slots[i].arena_max, tbuf);
     PlayerModelSlot *e = getEntry(i);
@@ -5357,10 +4860,6 @@ void setup_player_models(void) {
 }
 
 /* Functions from 0x8007CA8C to 0x8007CC48, found by decomp-toolkit. */
-
-
-
-
 
 
 void GetMaxPlayerModelSize(void) {
@@ -5421,11 +4920,6 @@ void GetMaxPlayerModelSize(void) {
 s32 PlayerModel(s32 arg0) {
     return (s32)player_model_slots[arg0].arena;
 }
-
-
-
-
-
 
 
 f64 __sin(f64 x);
@@ -5887,10 +5381,6 @@ void PlayerProcessPowerups(Player *p) {
 }
 
 
-
-
-
-
 static inline s32 AttachModel8007E540(Player *obj, AtreeDefinition *def, void *parent) {
     if (obj->familiar.root != NULL && (def == NULL || obj->familiar.animinfo.animheader != def->animheader)) {
         AtreeDelete(&obj->familiar);
@@ -6067,8 +5557,6 @@ void AppendBigapePowerupsToScene(void) {
 }
 
 
-
-
 void AppendItemToLevel(const char *name, s32 arg1, f32 x, f32 y, f32 z) {
     char *buf;
     Item *obj;
@@ -6111,7 +5599,6 @@ typedef struct {
     s16 list[34];
     char *name;
 } SeeThruItemDef;
-
 
 
 static inline void setDef_8007EDE8(s32 n, s32 *anim, SeeThruItemDef **def) {
@@ -6218,8 +5705,6 @@ void do_see_thru(u8 *obj) {
         gSeeThruItem[player] = NULL;
     }
 }
-
-
 
 
 static inline void sub_8007F32C(f32 *out, f32 *a, f32 *b) {
@@ -6363,7 +5848,6 @@ void PlayerIncFight(Player *arg0, s32 arg1) {
 }
 
 
-
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 
 void PlayerUpdateAtts(Player *p, s32 idx, PlayerSaveAttributes *e) {
@@ -6435,9 +5919,6 @@ void SetPlayerWindows(s32 arg0) {
     }
     player_windows_on = arg0;
 }
-
-
-
 
 
 static inline void **gotItBlit1Ptr(GotIt *e) {
@@ -6591,8 +6072,6 @@ void do_got_it_8007FC80(void) {
 }
 
 
-
-
 static inline void freeHandle(void **p) {
     if (*p != NULL) {
         MBRemoveBlit((void *)*p);
@@ -6613,7 +6092,6 @@ void kill_got_it(s32 arg0) {
 }
 
 /* Functions from 0x800801EC to 0x80080270, found by decomp-toolkit. */
-
 
 
 void add_got_it(s32 arg0, s32 arg1, s32 arg2) {
@@ -6671,10 +6149,6 @@ void UpdatePlayerWorldMat(Player *arg0_pl, s32 arg1) {
         }
     }
 }
-
-
-
-
 
 
 // the file's .data and .bss have to be defined here for mwcc to address each from
@@ -6804,9 +6278,6 @@ void mini_inventory_update(s32 arg0) {
 #pragma push
 
 
-
-
-
 /* needs #pragma opt_propagation off: without it mini_inventory_draw_label loads label_string into r4 and copies it to r7 instead of loading it into r7 ; no pragma-free source found */
 #pragma opt_propagation off
 void mini_inventory_draw_label(s32 arg0) {
@@ -6830,9 +6301,6 @@ void mini_inventory_draw_label(s32 arg0) {
 #pragma pop
 
 /* Functions from 0x800807CC to 0x800808D4, found by decomp-toolkit. */
-
-
-
 
 
 s32 mini_inventory_find_previous_selectable_item(s32 arg0) {

@@ -468,59 +468,12 @@ BOOL OptionsDone(void) {
 }
 
 
-
 static inline u32 PackColor(s32 *c) {
     return ((c[0] & 0xFF) << 16) | ((c[1] & 0xFF) << 8) | (c[2] & 0xFF);
 }
 
-static inline s32 IsHeld64(u64 mask) {
-    return (gControllerButtons & mask) != 0;
-}
-
 static inline s32 ClampInt(s32 v, s32 lo, s32 hi) {
     return (v < lo) ? lo : ((v > hi) ? hi : v);
-}
-
-static inline void FreeWin(void **win) {
-    *win = MBRemoveBlit(*win);
-}
-
-static inline void FreeVolumeBar(VolumeBar *bar) {
-    FreeWin(&bar->win[1]);
-    FreeWin(&bar->win[2]);
-    FreeWin(&bar->win[0]);
-    FreeWin(&bar->win[4]);
-    FreeWin(&bar->win[3]);
-}
-
-static inline void FreeWinChecked(void **win) {
-    if (*win != NULL) {
-        *win = MBRemoveBlit(*win);
-    }
-}
-
-static inline void MarkSelected(OPTMENU *menu, s32 *selected) {
-    s32 i;
-
-    for (i = 0; i < menu->num_items; i++) {
-        if (i == *selected) {
-            menu->items[i].on = 1;
-        } else {
-            menu->items[i].on = 0;
-        }
-    }
-}
-
-static inline void MarkToggle(OPTMENU *menu, s32 *flag) {
-    s32 i;
-
-    for (i = 0; i < menu->num_items; i++) {
-        if (i == !*flag) {
-            menu->items[i].on = 1;
-        } else {
-            menu->items[i].on = 0;
-        }
-    }
 }
 
 static inline void LoadSprite(CTLBLIT *s) {
@@ -1172,7 +1125,6 @@ s32 OptionsStart(s32 arg0) {
 }
 
 
-
 static inline void DrawSprite(s32 tex, s32 x, s32 y, s32 w, s32 h, f32 scale) {
     void *p = MBNewTempBlit(tex, x, y, w, h);
     if (p != NULL) {
@@ -1296,8 +1248,6 @@ void do_audiomenu(OPTMENU *obj) {
 }
 
 
-
-
 static const char sFontParch[] = "FONT32_PARCH";
 
 void position_audioslider(VolumeBar *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5) {
@@ -1344,7 +1294,6 @@ void start_audioslider(VolumeBar *arg0) {
     mbBlitInit3414(arg0->win[2], 1);
     mbBlitInit3414(arg0->win[3], 1);
 }
-
 
 
 s32 do_optmenu(OPTMENU *obj, s32 arg1) {
@@ -1476,20 +1425,6 @@ typedef struct OPTCOLORS {
 } OPTCOLORS;
 
 #define PACK_COLOR(c) ((((c)[0] & 0xFF) << 16) | (((c)[1] & 0xFF) << 8) | ((c)[2] & 0xFF))
-
-static inline s32 PulsePhase(s32 time, s32 ramp) {
-    s32 period = ramp * 2;
-    s32 m = time % (OPTMENU_FADE_HOLD + period);
-    s32 t = m;
-
-    if (m > period) {
-        t = 0;
-    } else if (t > ramp) {
-        t = period - t;
-    }
-    m == 2;
-    return t;
-}
 
 static inline s32 PulseLerpR(s32 t, s32 range, s32 r) {
     s32 n = t * range - 1;
@@ -1901,7 +1836,6 @@ void end_optmenu(s32 arg0, s32 arg1) {
         obj->title_blit = MBRemoveBlit(obj->title_blit);
     }
 }
-
 
 
 static inline s32 reset_options_stack(void) {
