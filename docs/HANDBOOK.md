@@ -216,6 +216,8 @@ The table summarises the issues; each is described in detail below.
 - **Fix:** rename each after what it does (`memcard_ask_retry`, `player_confirm_prompt`). Where an Xbox
   function with the same body exists, use its name: on Xbox many of these were real functions that the
   GameCube compiler inlined.
+- **Status:** done. Every helper has a name; where the body is a copy of a known Xbox function, it
+  carries that name.
 
 ### R4. Raw byte-offset access
 
