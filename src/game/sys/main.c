@@ -1,5 +1,6 @@
 /* game/sys/main.c: 0x80067ae0-0x800685ec, merged from 8 single-function units. */
 #include "common.h"
+#include "game/ps2/ml_timer.h"
 
 void DEMOInit(s32);
 void ARInit(s32, s32);
@@ -64,7 +65,6 @@ extern s32 sMainTimerTicks;
 extern s32 debugcam_mode;
 extern s32 mlmMemLimit;
 extern s32 *mlmMemBase;
-extern s32 timers_enabled;
 extern u8 pbMeasureLoad;
 extern char *game_frame_count;
 extern char *sDbgPrintPtr;
@@ -115,7 +115,6 @@ void bulletproof_printf(char *, ...);
 void serve_io(void);
 void adsPoll(void);
 s32 BytesFree(void);
-void TimerPrint(void);
 void srand(u32);
 u32 pbGetTime(void);
 void pbPulseTime(void);

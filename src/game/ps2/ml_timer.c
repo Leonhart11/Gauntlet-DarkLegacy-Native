@@ -7,7 +7,7 @@
  */
 #include "types.h"
 #include "game/ml_text.h"
-#include "game/timing.h"
+#include "game/ps2/ml_timer.h"
 
 /* ------------------------------------------------------------------ */
 /* module state (.sdata / .sbss)                                       */
@@ -21,7 +21,6 @@ void* MBNewTempQuad(void);                           /* mb_blit.c */
 void mbBlitCalcWidth(void*, s32 x, s32 y, f32 depth); /* mb_blit.c */
 void mbBlitProject(void*, s32 a, s32 c);             /* mb_blit.c */
 void MBBlitSetColor(void*, u32 bright);              /* mb_blit.c */
-s32 timer_print(s32 line);
 
 /* Unrecovered 12-byte ML_TIMER .bss object placed before TimersFYB. The
  * two reset routines below address TimersFYB through this pooled .bss base;

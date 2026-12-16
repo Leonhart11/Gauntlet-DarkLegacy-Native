@@ -61,41 +61,7 @@ typedef unsigned long size_t;
 #endif
 
 /* ---- end types.h ---- */
-/* ---- from game/timing.h ---- */
-#ifndef GAME_TIMING_H
-#define GAME_TIMING_H
-
-/* types.h: already included above */
-
-/* Xbox TIMERDESCFYB/TIMERFYB corroborate the GameCube profiling records.
- * The timer renderer uses 28-byte descriptors and 16-byte timer samples. */
-typedef struct TimerDesc {
-    char name[16];
-    s32 level;
-    u32 color;
-    u32 precision;
-} TimerDesc;
-
-typedef struct TimerSample {
-    u32 frame;
-    u32 count;
-    u32 current;
-    u32 last_frame;
-} TimerSample;
-
-/* TimersFYB: 24 platform profiling samples at GC 0x802C45CC, distinct
- * from the registered game timers. */
-extern TimerSample TimersFYB[24];
-
-struct MBBlit;
-
-/* TimersAddList: existing GC label retained pending a coordinated rename. */
-void TimersAddList(TimerSample* timers, TimerDesc* descriptors,
-                struct MBBlit** blits, s32 count);
-
-#endif
-
-/* ---- end game/timing.h ---- */
+#include "game/ps2/ml_timer.h"
 
 /* Midway "MB" model-buffer library main file (GCN MB_MAIN.CPP TU,
  * .text 0x800B6ED8-0x800B7758). This is the top of the MB graphics
@@ -184,7 +150,6 @@ extern void pbGsSyncPath(int a, int b, const char* s);
 extern void pbResetTextures(void);
 extern void pbTreeTraverse(void);
 extern void pbInitDORegs(void);
-extern void reset_timer_funcFYB(int layer);
 extern void pbDmaSchedule(int a, void* b, int c);
 extern void pbSetVirtualScreenSize(f32 w, f32 h);
 extern void MBInitStats(void);

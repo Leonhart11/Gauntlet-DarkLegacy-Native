@@ -1,6 +1,7 @@
 /* game/mb/mb_tree.c: 0x800BA084-0x800BB5F4. From sabishii-bit's Gauntlet decomp (game/mb/mb_tree.c), names mapped to this project's symbols. */
 #include "types.h"
 #include "game/mbnode.h"
+#include "game/ps2/ml_timer.h"
 
 /*
  * mb_tree.c - MB scene-graph node tree (MB_TREE.OBJ).
@@ -83,7 +84,6 @@ extern void CopyMat4(const f32* src, f32* dst);
 extern void MBInitObjects(s32 enable);
 extern void MBInitBlits(s32 makeNodes);
 extern void MBInitPolys(s32 useHash);
-extern void reset_timer_funcFYB(s32 layer);
 void MBNodeInit(mbnode* node, s32 type);
 mbnode* MBCreateNode(void);
 

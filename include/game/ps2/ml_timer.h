@@ -1,0 +1,45 @@
+#ifndef GAME_PS2_ML_TIMER_H
+#define GAME_PS2_ML_TIMER_H
+
+#include "types.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* Xbox TIMERDESCFYB/TIMERFYB corroborate the GameCube profiling records.
+ * The timer renderer uses 28-byte descriptors and 16-byte timer samples. */
+typedef struct TimerDesc {
+    char name[16];
+    s32 level;
+    u32 color;
+    u32 precision;
+} TimerDesc;
+
+typedef struct TimerSample {
+    u32 frame;
+    u32 count;
+    u32 current;
+    u32 last_frame;
+} TimerSample;
+
+struct MBBlit;
+
+/* 24 platform profiling samples, separate from the registered game timers. */
+extern TimerSample TimersFYB[24];
+extern s32 timers_enabled;
+extern TimerSample* extern_timers;
+extern TimerDesc* extern_timerdescs;
+extern u32 extern_num;
+extern struct MBBlit** extern_timerblits;
+
+void TimersAddList(TimerSample* timers, TimerDesc* descriptors, struct MBBlit** blits, s32 count);
+void TimerPrint(void);
+s32 timer_print(s32 line);
+void reset_timer_funcFYB(s32 idx);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif
