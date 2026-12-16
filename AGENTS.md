@@ -1,7 +1,7 @@
 # AGENTS.md: Gauntlet Dark Legacy (GC, GUNE5D) matching decompilation
 
 Machine-oriented operating manual and task specification. Human-readable version: `docs/HANDBOOK.md`.
-Metrics are baseline values at commit `6784c106d`; recompute with the commands in §7 before relying on them.
+Metrics are baseline values at the initial commit `eb3366bb1` (main was squashed; the counts match those first measured on the pre-squash commit `6784c106d`). `Status:` lines in §4 record progress since. Recompute with the commands in §7 before relying on any count.
 
 ## 0. Invariants (never violate)
 
@@ -62,10 +62,12 @@ Metrics are baseline values at commit `6784c106d`; recompute with the commands i
 | P10 | C/C++ mix | Headers used from `.cpp` need `extern "C"` guards; C++ symbols are mangled in `symbols.txt` |
 | P11 | decomp.wtf stores per-function source in its DB | Direct file edits make it stale; resync/reimport before using decomp.wtf on those functions |
 | P12 | Removing an unreferenced static helper can drop its string literals from .rodata | Keep helpers marked `GUESS` in `ml_error.c` etc. |
+| P13 | Per-object byte compare gives false mismatches: `mb_blit.o` and `movieplayer.o` carry `.line`/`.debug`, which shift when any source line is added or removed; anonymous `@N` label names renumber when a function gains or loses a compiler temporary | Compare objects excluding `.line`/`.debug` and with `@N` names normalized; `main.dol: OK` decides |
+| P14 | Deleting a pragma `reset` so two neighbouring `off` regions merge compiles the same | That only widens the region; don't count it as a removal |
 
 ## 4. Work items
 
-Status field: all `open` at baseline. Each item: Goal / Scope / Procedure / Done when / Verify.
+Status: `open` unless the item has a `Status:` line. Each item: Goal / Scope / Procedure / Done when / Verify.
 
 ### R. Readability
 
@@ -96,10 +98,12 @@ Status field: all `open` at baseline. Each item: Goal / Scope / Procedure / Done
 - Baseline: 976 banners `/* ===== auto/text_XXXXXXXX.c ===== */` or `/* ===== <old file> ===== */`; ~528 process-note hits (regex in §7).
 - Procedure: delete banners; rewrite or delete process notes; KEEP notes that state a matching constraint on the current code.
 - Done when: banner count 0.
+- Status: banners done (count 0, `8da6ede26`). Process notes open.
 
 #### R7 Alias and dead macros
 - Baseline: 31 `#define A B` name aliases where B is an identifier (top `pmotion.c` 8, `dyngrid.c` 8), excluding legitimate `va_*` built-in maps in `crt/vsprintf.c`; `#define ASM asm` in 14 files with 0 uses.
 - Procedure: substitute alias uses with the target name; delete define. Delete unused `ASM` defines.
+- Status: done (`8da6ede26`). 24 aliases substituted, all `ASM` defines removed. The §7 regex still counts 7 defines that stay on purpose: `pb_window.c` maps 3 C names to mangled C++ symbols; `sfx.c` `sEffectAnimA/B` → `lbl_` (substitute once those symbols are named, R5); `#define __abs abs` in `enemy.c`/`g3dpad.c` is the non-MWCC fallback in an `#else`, not an alias.
 
 #### R8 Padding arrays
 - Baseline: 1119 `pad`-named arrays (structs + locals). Struct pads: name from Xbox struct when available. Locals: task F3.
@@ -127,6 +131,7 @@ Status field: all `open` at baseline. Each item: Goal / Scope / Procedure / Done
 - Pass 2: if all functions in a file still need the same setting, move it to the object's cflags in `configure.py`; verify.
 - Pass 3: per remaining function-scoped pragma, search for source that matches without it; else keep with comment `/* needs <pragma>: <reason or "no pragma-free source found"> */`.
 - Report: per file, pragma lines before/after.
+- Status: passes 1–3 done (`471fe9397`, `e56fcdc55`, `721f35cb3`, `abdb8c977`, `0eaf38c96`, `173f4d3ba`, `cc06c8625`, `16b111c4b`). Pushes balanced. Pragma lines 3829 → 257; 123 settings remain, each with a `/* needs <pragma>: <effect> ; no pragma-free source found */` comment. Mostly `optimize_for_size on` (stmw/lmw or `_savefpr` prologues), `exceptions on` in `fakelib.c` (extab only), `dont_inline`/`auto_inline`, and `opt_propagation`/`opt_lifetimes` register or frame differences. Pass 2 moved settings into cflags for 10 objects; 4 of those came from a single function (`soundmgr.c` `dont_inline`, `sfx.c` `inline_depth(4)`, `select.c` `opt_propagation off`, `gauntworld.c` `opt_strength_reduction off`): revisit under F2. Near misses (pair with F3): `msgWidth` (one `add` operand order), `DrawScrollListText` and `pbDiagDrawObject` (`pad[4]` locals next to the pragma).
 
 #### F2 Per-file cflags
 - Baseline: 106 game objects use 23 distinct `cflags=` expressions (6 distinct inline lists, `cflags_demo` ± `-inline noauto`/`-inline auto,deferred`, `cflags_base`, `cflags_enemy`, default).
@@ -159,10 +164,10 @@ Status field: all `open` at baseline. Each item: Goal / Scope / Procedure / Done
 
 ## 5. Recommended execution order and parallelism
 
-1. R6, R7, F1-pass-1 (mechanical; per-file parallel).
+1. R6, R7, F1-pass-1 (mechanical; per-file parallel). Done except R6 process notes.
 2. H per module in dependency order (one agent per module; never two agents in one TU).
 3. R2, R4 per module after its H.
-4. F1 passes 2–3, F2–F5 per function.
+4. F1 passes 2–3 (done), F2–F5 per function.
 5. R3, R5, F6, F7 opportunistically.
 
 Parallel safety: assign disjoint TU sets. Shared headers have a single owner per batch. Merge with
@@ -170,7 +175,7 @@ Parallel safety: assign disjoint TU sets. Shared headers have a single owner per
 
 ## 6. Engine architecture (reference)
 
-Narrative version: `docs/HANDBOOK.md` §6. Line numbers are as of commit `6784c106d`; locate by function name if they drift. `(inferred)` = not directly shown by code.
+Narrative version: `docs/HANDBOOK.md` §6. Line numbers are as of commit `eb3366bb1`; later cleanups shifted many, so locate by function name. `(inferred)` = not directly shown by code.
 
 ### 6.1 Prefixes
 `ml*` Midway support lib (mem/file/error/text/timer/math) · `MB*`/`mb_*` model/blit/scene layer · `MBOX_*` model table (`mb_model.c`) · `pb*` render backend (only GX user besides blits/movies/boot) · `sce*` PS2 SDK shims (`ps2/fakelib.c`) · `G3D*` GC helpers (pads, math classes, AX voices) · `dcs*` DCS sound driver (ex-PS2 IOP module `dcs.irx`).

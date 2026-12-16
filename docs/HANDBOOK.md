@@ -7,8 +7,9 @@ the game engine works.
 There is a companion document, [`AGENTS.md`](../AGENTS.md), with the same plan written for AI coding
 agents: rules, commands and task specifications in a compact, checkable form.
 
-All counts below were measured on commit `6784c106d` (December 2026). They will shrink as the work
-proceeds; the commands that produce them are in `AGENTS.md`.
+All counts below were measured on the initial commit `eb3366bb1` (December 2026). They will shrink as
+the work proceeds; the commands that produce them are in `AGENTS.md`, whose `Status:` lines record
+what is already done.
 
 ---
 
@@ -167,8 +168,8 @@ The table summarises the issues; each is described in detail below.
 | R3 | Inline helpers with address names | 243 `fn_XXXXXXXX_…` names | Medium |
 | R4 | Raw byte-offset access | 151 casts like `*(s32 *)((u8 *)p + 0x40)`, 147 `M2C_FIELD` macros | Medium |
 | R5 | Leftover unknown names | 210 unknown field uses, 66 data labels | Small, open-ended |
-| R6 | Decompilation-history comments and banners | 528 process notes, 976 `/* ===== auto/… ===== */` banners | Small |
-| R7 | Macro aliases and dead macros | 31 `#define` name aliases, `#define ASM asm` in 14 files | Small |
+| R6 | Decompilation-history comments and banners | 528 process notes, 976 `/* ===== auto/… ===== */` banners (banners now removed) | Small |
+| R7 | Macro aliases and dead macros | 31 `#define` name aliases, `#define ASM asm` in 14 files (done) | Small |
 | R8 | Padding arrays | 1119 `pad` arrays in structs and locals | Medium (overlaps F3) |
 
 ### R1. Declarations pasted into `.c` files
@@ -245,6 +246,7 @@ The table summarises the issues; each is described in detail below.
 - **Fix:** delete the banners. Rewrite process notes as statements about the code, or delete them; keep
   any that explain a non-obvious matching constraint ("this local must stay `volatile`: …"), because the
   next person to touch the function needs that.
+- **Status:** the banners are gone. The process notes are still to do.
 
 ### R7. Macro aliases and dead macros
 
@@ -254,6 +256,9 @@ The table summarises the issues; each is described in detail below.
   `va_*` defines in `crt/vsprintf.c` map to compiler built-ins and are legitimate.
 - **Why it matters:** an alias means a reader sees one name and the debugger another; searches miss it.
 - **Fix:** replace each alias's uses with the real name and delete the define.
+- **Status:** done. Seven defines stay on purpose: three in `pb_window.c` that map C names to mangled
+  C++ symbols, two in `sfx.c` that point at still-unnamed `lbl_` data, and `#define __abs abs`, which
+  is the fallback for compilers other than MWCC rather than an alias.
 
 ### R8. Padding arrays
 
@@ -356,7 +361,7 @@ on the original team might actually have written, with the compiler settings the
 
 | # | Issue | How much |
 |---|---|---|
-| F1 | Compiler pragmas inside game files | 1722 directive lines (plus 2107 `push`/`pop`) |
+| F1 | Compiler pragmas inside game files | 1722 directive lines (plus 2107 `push`/`pop`); now 123 settings, all explained |
 | F2 | Per-file compiler flag lists in `configure.py` | 23 different flag expressions for 106 game files |
 | F3 | Stack-padding locals | about 300 |
 | F4 | `volatile` | 275 uses in game code, 76 inside function bodies, 37 casts |
@@ -389,6 +394,12 @@ on the original team might actually have written, with the compiler settings the
   3. **Rework the rest.** For a pragma that only one function needs, try to find source for that
      function that matches without it: a different loop shape, declaration order, temporaries,
      expression order. Where no version without it is found, keep it with a comment that says so.
+- **Status:** all three passes are done. Pragma lines went from 3829 to 257. Each of the 123 settings
+  left has a comment saying which function changes without it and how. Most are `optimize_for_size`,
+  which decides whether a function saves registers with `stmw` or with separate stores, something
+  source code cannot control. When checking an object by hand, ignore the `.line`/`.debug` sections
+  (only `mb_blit.o` and `movieplayer.o` have them) and the numbering of anonymous `@N` labels: neither
+  reaches `main.dol`.
 
 ### F2. Per-file compiler flags
 
@@ -678,7 +689,7 @@ and tool leftovers in `audio/`.
 1. **Set up CI** so every change is checked against the hash. The build needs the original `main.dol`,
    which must never be public, so CI has to get it from a private source.
 2. **Cleanups that cannot break anything:** remove history banners and dead macros (R6, R7), then the
-   first, mechanical pragma pass (F1 step 1).
+   first, mechanical pragma pass (F1 step 1). Done, except the R6 process notes.
 3. **Module headers** (section 4), leaf modules first. This is the largest and most valuable change.
 4. **Views and offsets** (R2, R4), module by module, right after that module has its header.
 5. **Faithfulness** (F1 steps 2 and 3, F2 to F5), function by function.
