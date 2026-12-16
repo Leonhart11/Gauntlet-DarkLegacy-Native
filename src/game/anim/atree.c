@@ -16,6 +16,7 @@
 #include "game/pb/pb_error.h"
 #include "game/g3d/auxanim.h"
 #include "game/anim/anim_play.h"
+#include "game/anim/anim.h"
 
 /* ---- types ---- */
 
@@ -162,10 +163,6 @@ extern int strncmp(const char *, const char *, unsigned long);
 extern char *strncpy(char *, const char *, u32);
 extern char *strncat(char *, const char *, u32);
 extern u32 strlen(const char *);
-extern void InitAnimInfo(animinfo *, s32);
-extern s32 AnimateTreeFrame(animinfo *, s32, s32, s32, f32);
-extern s32 AnimateTree(animinfo *, s32, s32, s32, f32);
-extern s32 DoAnimation(void *, animinfo *, s32, s32, void *);
 
 /* ---- external data ---- */
 
@@ -549,7 +546,6 @@ static inline void LinkSub_8001267C(atreeheader *sub, TEXMOD *base, s16 id) {
 }
 
 void AtreeXlatPSys(WorldPsysDef *p);
-u32 SetupAnimHeader(u32 base, void *dst);
 
 s32 SetupAtreeList(atreelist *hdr, s32 arg1, s32 slot) {
     s32 k;
@@ -634,7 +630,7 @@ s32 SetupAtreeList(atreelist *hdr, s32 arg1, s32 slot) {
             e->parentidx = swap32(e->parentidx);
         }
         if (sub->animheader != 0) {
-            sub->animheader = SetupAnimHeader((u32) sub + sub->animheader, NULL);
+            sub->animheader = (u32)SetupAnimHeader((int *)((u32) sub + sub->animheader), NULL);
         }
         if (sub->oanimheader != NULL) {
             sub->oanimheader = (objanimheader *) ((u8 *) sub + (u32) sub->oanimheader);
@@ -971,7 +967,7 @@ void AnimateNode(anode *node, animinfo *anim, s32 arg2) {
         switch (node->type) {
         case 1:
             if (arg2 != 0) {
-                ret = DoAnimation(node->anim, anim, (s32)node->obj, (s32)node->obj + 0x40, &node->x);
+                ret = DoAnimation((int *)node->anim, anim, (f32 *)node->obj, (s32 *)((s32)node->obj + 0x40), &node->x);
             } else {
                 ret = DoAnimation(node->anim, anim, 0, 0, NULL);
             }
@@ -1052,7 +1048,7 @@ s32 DoAnimateTree(atree *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, f32 arg5)
     if (arg0 == NULL || arg0->root == NULL || anim == NULL) {
         return 0;
     }
-    result = AnimateTree(anim, arg1, arg2, arg3, arg5);
+    result = AnimateTree(arg5, anim, arg1, arg2, arg3);
     if (result & 8) {
         fn_80011134_applyRootMotion(owner);
         anim->setpanim = 1;
@@ -1088,7 +1084,7 @@ static inline void applyEntry(AtreeObj *obj, atreeseq *e, s32 frame) {
 s32 DoAnimateTreeFrame(atree *arg0, s32 arg1, s32 arg2, s32 arg3) {
     animinfo *anim = &arg0->animinfo;
     anode *owner = arg0->root;
-    s32 ret = AnimateTreeFrame(anim, arg1, arg2, arg2, 0.0f);
+    s32 ret = AnimateTreeFrame(0.0f, anim, arg1, arg2, arg2);
 
     if (arg3 > 0) {
         if (anim->seqheader != NULL) {

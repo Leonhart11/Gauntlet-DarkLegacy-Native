@@ -15,6 +15,7 @@
 #include "game/mb/mb_model.h"
 #include "game/mb/mb_tree.h"
 #include "game/mb/mb_particle.h"
+#include "game/anim/anim.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -2215,7 +2216,6 @@ extern void  SfxSetPhysics(s32 effect, f32 *velocity, f32 *angularVelocity,
                          f32 weight, f32 radius);
 extern void  DmgFxAdd(s32 effect);
 extern s32   AnimateATree(void *tree, s32 sequence, s32 transition);
-extern s32   AnimDone(void *animation);
 extern s32   StartFXSub(s32 effect, f32 *position, u32 flags,
                         u32 treeFlags, f32 time);
 extern void  SfxSetOwner(s32 effect, s32 owner);
@@ -5775,7 +5775,7 @@ void CritterAnimate(u8 *obj) {
     if (anim < 0) {
         FatalError("Critter has seq < 0 (shouldn't happen)", 0x800000);
     }
-    if (cur != next && mode == 0 && gGameTime > *(f32 *)(obj + 0x214) && AnimDone(obj + 0x78) != 0) {
+    if (cur != next && mode == 0 && gGameTime > *(f32 *)(obj + 0x214) && AnimDone((animinfo *)(obj + 0x78)) != 0) {
         mode = 1;
     }
     if (*(s16 *)(obj + 0xAC4) > 0) {
@@ -5796,7 +5796,7 @@ void CritterAnimate(u8 *obj) {
     res &= 3;
     if ((*(s16 *)(obj + 0x122) = res) != 0) {
         CritterMoveDone((Critter *)(obj), newIdx);
-    } else if (newIdx < 0 && AnimDone(obj + 0x78) != 0) {
+    } else if (newIdx < 0 && AnimDone((animinfo *)(obj + 0x78)) != 0) {
         *(s16 *)(obj + 0x118) = -1;
     }
 }

@@ -16,6 +16,7 @@
 #include "game/mb/mb_model.h"
 #include "game/mb/mb_tree.h"
 #include "game/pb/pbutils.h"
+#include "game/anim/anim.h"
 
 /* ENEMY.OBJ owns the parallel type tables at 0x8011AF48..0x8011BFF8.
  * The Xbox PDB corroborates the 36-byte type/desc/prefix record and the
@@ -742,7 +743,6 @@ extern s32 check_enemy_pos(f32* start, f32* out, s32 slot);
 extern void init_enemy(s32 slot, f32* pos, s32 type, s32 level, s32 spew);
 extern void UpdateObjWorldMat(f32* worldmat);              /* claim grid cell */
 extern void UpdateObjOffsets(f32* worldmat, f32* coll_offset, f32* attn_offset);
-extern s32 InitAnim(f32 time, animinfo* info, s32 seq, s32 frame, s32 active);
 extern void StartGenFX(f32* pos, s32 level);
 extern s32 gBossType;
 extern s32 gBossDying;

@@ -26,6 +26,7 @@
 #include "game/mb/mb_blit.h"
 #include "game/pb/pb_diag.h"
 #include "game/g3d/auxanim.h"
+#include "game/anim/anim.h"
 
 /*
  * game/game/gamemain.c -- the top-level game-flow TU (a slice of it).
@@ -119,7 +120,6 @@ extern f32   CompassZ;
 extern s32   CompassAlpha;
 extern void  InitPlayerControls(void);
 extern void  ControlsUpdate(void);
-extern void  AnimInit(void);
 extern void  AtreeInitLists(s32 arg0);
 extern void  AudioRegisterMenu(void);
 extern void  AudioResetInput(void);

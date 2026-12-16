@@ -8,6 +8,7 @@
 #include "game/mb/mb_tree.h"
 #include "game/mb/mb_particle.h"
 #include "game/anim/anim_play.h"
+#include "game/anim/anim.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -742,7 +743,6 @@ extern char* strcpy(char*, const char*);
 /* InitWorldInfo (0x800A9E1C): allocate + initialise one WorldInfo's runtime
  * data from a just-loaded world block, and return the wobjs array base. */
 WorldObj* InitWorldInfo(WorldInfo* wi, void* data);
-extern struct animheader* SetupAnimHeader(void* block, void* arg);
 extern void AtreeXlatPSys(void* psys);
 extern void InitDynobjGrid(void);
 
@@ -1665,7 +1665,7 @@ WorldObj* InitWorldInfo(WorldInfo* wi, void* data) {
 
     if (version >= 1 && blob[0x19] != 0) {
         if (*(s32*)(wg + 228 + offsetof(WorldInfo, inited)) == 0) {
-            wi->animheader = SetupAnimHeader(base + blob[0x19], 0);
+            wi->animheader = (struct animheader *)SetupAnimHeader((int *)(base + blob[0x19]), 0);
         }
         wi->worldanims = (struct worldanim*)(base + blob[0x1B]);
         if (*(s32*)(wg + 228 + offsetof(WorldInfo, inited)) == 0) {
