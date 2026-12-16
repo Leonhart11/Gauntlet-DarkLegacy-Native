@@ -246,7 +246,6 @@ static void* cardThreadMain(void* arg, s32 arg2, s32 arg3) {
     s32 chan;
     s32 res;
     s32 cmdType, fileNo;
-    (void)arg;
 
     cond = &card->mgr.cond;
     mutex2 = &card->mgr.mutex2;

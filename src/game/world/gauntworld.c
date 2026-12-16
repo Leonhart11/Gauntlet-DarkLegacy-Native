@@ -242,12 +242,11 @@ s32 LoadGauntWorldDone(s32 arg0, s32 arg1) {
     s32 ret;
 
     /* Layout only: MWCC places uninitialised globals in .bss in order of first
-     * reference, and these four (referenced by other units) must follow the
+     * reference, and these three (referenced by other units) must follow the
      * statics in the original order. */
     (void)gLevelEnemyDesc;
     (void)gLevelEnemyVariant;
     (void)gEnemyTypeToId;
-    (void)gLevelEnemyIds;
 
     if (load_model_state < 0) {
         return -1;

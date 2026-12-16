@@ -99,7 +99,6 @@ void dcsMain(void)
     s32 i;
     s32 reset;
 
-    (void)scratch;
     if (sWorkerThreadCreated != 0) {
         switch (gDcsCommand) {
         case 1:

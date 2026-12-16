@@ -646,6 +646,7 @@ void msgDraw(void)
             DrawStringTextMulti(-gMessageCenterX, centerY, 2, -1,
                                 gMessageFontFlags, desc->type);
         }
+        /* discarded: without it msgDraw changes */
         (void)lineHeight;
         MBSetFontFlags(oldFlags);
     }

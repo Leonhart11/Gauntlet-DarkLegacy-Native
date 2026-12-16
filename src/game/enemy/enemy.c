@@ -1244,8 +1244,6 @@ int do_enemy_collide(int index, f32 retryThreshold)
     f32 dh;
     u8 unused[4];
 
-    (void)framePad;
-    (void)unused;
 
     enemy = &gEnemies[index];
     type = enemy->type;
@@ -1275,7 +1273,6 @@ int do_enemy_collide(int index, f32 retryThreshold)
             u8 npPad[4];
             s32 wallResult;
 
-            (void)npPad;
             slideRad = (f32)(0.5 * rad);
             slideRad *= 1.5;
             np[0] = oldpos[0] + tr[0];
@@ -1307,7 +1304,6 @@ int do_enemy_collide(int index, f32 retryThreshold)
             u8 npPad[4];
             s32 wallResult;
 
-            (void)npPad;
             slideRad = rad;
             slideRad *= 1.5;
             np[0] = oldpos[0] + tr[0];
@@ -1462,7 +1458,6 @@ void* EnemyCollideFloor(Enemy* enemy, f32 radius, f32 retryThreshold,
     f64 halfRadius;
     f32 floorY;
 
-    (void)unused;
     tolerance = (f32)(2.0 *
                       (0.1 + (f64)(retryThreshold + radius)));
     if (enemy->type == E_GOLEM || (f64)enemy->hht <= 2.0) {
@@ -4981,7 +4976,6 @@ void do_enemies(void)
     s32 i;
     u8 unused[8];
 
-    (void)unused;
 
     ProcessCritterList();
     if (gBoss398 >= 0) {
@@ -5495,7 +5489,6 @@ void enemy_attack_control(Enemy* enemy)
     u8 unused[16];
     s32 hitKind;
 
-    (void)unused;
     playerFlags = 0;
     if (((enemy->algorithm == 28 ||
           (u16)(enemy->algorithm - 29) <= 1) &&

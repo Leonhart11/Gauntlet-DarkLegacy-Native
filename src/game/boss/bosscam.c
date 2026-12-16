@@ -135,6 +135,7 @@ static inline void SnapCam(f32 *pos) {
 static inline void CamDebug(f32 yaw, f32 dist, f32 pitch) {
     u8 unused[4];
 
+    /* discarded: without it BossCamBossCalc and BossCamPlayerCalc, which inline this, change */
     (void)unused;
     if ((gControllerButtons & 1) && (gControllerButtons & 0x10)) {
         dbgTextPrintfCell(0xFFFF00, 1, 0x21, "BCAM DY:%.2f DD:%.2f DP:%.2f ", 0.31830988614222805 * (180.0 * yaw), dist,
@@ -1060,6 +1061,7 @@ static inline f32 VecYaw(f32 x, f32 y, f32 z) {
     v[0] = x;
     v[1] = y;
     v[2] = z;
+    /* discarded comparisons: without them GetActualAvgVec changes */
     (void)(y == 0.0f);
     (void)(z == 0.0f);
     return atan2(v[0], z);
@@ -1166,6 +1168,7 @@ f32 GetActualAvgVec(f32 *out, f32 *pos, s32 flag)
     else
     {
       a1 = VecYaw(x1, y1, z1);
+      /* discarded self-comparisons: without them GetActualAvgVec changes */
       (void)(a1 == a1);
       a2 = VecYaw(x2, y2, z2);
       (void)(a2 == a2);

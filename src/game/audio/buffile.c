@@ -194,7 +194,6 @@ s32 FileBufOpen(FileBuf* file, FILEBUF_OPEN* desc)
     volatile u8 scratch[16];
     s32 result;
 
-    (void)scratch;
     if (file != 0) {
         if (file->fd >= 0) {
             sceClose(file->fd);

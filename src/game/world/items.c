@@ -4264,8 +4264,6 @@ f32 (ItemCollSub)(Item* item, f32* from, f32* pos, f32* out, f32 a, f32 b)
     f32 f1, f2, f3, f4;
     f32 unused[4];
 
-    (void)unused;
-    (void)unused2;
 
     if (item->active == -1) {
         return -1.0f;

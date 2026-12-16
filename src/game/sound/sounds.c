@@ -1992,7 +1992,6 @@ s32 AudioSecretProc(s32 arg0, f32* arg1, s32 arg2, s32 *arg3, s32 *arg4, f32 far
         }
         if (arg2 & 1) {
             f = 1.0 - 0.5 * farg0;
-            (void)1.0;
             scale = 0.5f;
             sMusicFadeCur = gGameTime + scale;
             if (f < 0.0) {

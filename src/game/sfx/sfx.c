@@ -370,6 +370,8 @@ void ZeroEffect(s32 idx);
 #include "common.h"
 
 void SetSkinFX(skinfx *fx, s32 texidx, s32 nframes, s32 repeat, f32 rate) {
+    /* discarded references: without them InitEffects, ProcessEffects and two more functions
+     * change (they set the order of this file's small-data accesses) */
     (void)EffectInfo;
     (void)lbl_80285A50;
     (void)lbl_80285B04;
@@ -4722,6 +4724,7 @@ void ProcessEffects(void)
                 s32 count = e->hitcount - (e->hitcount >> 2) +
                             RandInt(e->hitcount >> 1);
                 struct mbnode* fireNode;
+                /* result unused, but the call still advances the random sequence */
                 (void)Random(0.5f);
                 fireNode = MBNewNode(gFxNodeRoot, mat, 1);
                 MBPsysFirework(0, (s32)fireNode, e->damageradius, 0.0f, count,

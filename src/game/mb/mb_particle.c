@@ -2264,6 +2264,7 @@ static void setupNewPMode_800CDCE4(Psys* p) {
             lim2 = pm2;
         }
         if (nPos < lim2) {
+            /* discarded: without it setupNewPMode_800CDCE4 loses an instruction */
             (void)nPos;
         } else {
             nPos = lim2;
@@ -3636,7 +3637,6 @@ void freePsysMem(void *ptr) {
         size += nsize;
         heap->free_cnt--;
     }
-    (void)new_var;
     if (prev != NULL) {
         prev->next = (next = blk->next);
         heap->next = prev;
