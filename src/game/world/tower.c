@@ -10,6 +10,7 @@
 #include "game/ui/screensaver.h"
 #include "game/ui/auxscreen.h"
 #include "game/game/gamemain.h"
+#include "game/crt/vsprintf.h"
 /* sfx/sfx.c; left out of its header: defined void, but its result is used here. */
 s32 InitCustomEffect(s32, char *, s32, s32);
 #include "game/ps2/ml_error.h"
@@ -93,7 +94,6 @@ void TowerCheckMessages(s32);
 /* ui/options.c HintMenu(s32); the original calls it with no argument (r3 left as is),
  * so this file keeps its own declaration and does not include game/ui/options.h. */
 void HintMenu();
-int sprintf(char *, char *, ...);
 
 /* Functions from 0x800A18E8 to 0x800A194C, found by decomp-toolkit. */
 

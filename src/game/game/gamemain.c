@@ -51,6 +51,7 @@
 #include "game/ui/attract.h"
 #include "game/ui/auxscreen.h"
 #include "game/ui/select.h"
+#include "game/crt/vsprintf.h"
 
 /*
  * game/game/gamemain.c -- the top-level game-flow TU (a slice of it).
@@ -177,7 +178,6 @@ extern s32   time_stop_active;
 extern s32   playing_player_mask;
 
 /* Called helpers; pointer/FPR argument order follows the owning APIs. */
-extern int   sprintf(char* s, const char* fmt, ...);
 
 /* Other game entry points. */
 

@@ -40,6 +40,7 @@
 #include "game/ui/options.h"
 #include "game/ui/auxscreen.h"
 #include "game/game/gamemain.h"
+#include "game/crt/vsprintf.h"
 
 struct audio_data {
     u8 bank[0x10];
@@ -207,7 +208,6 @@ void DoWorldAnimation(void);
 void PrintWorldMemSizes(void);
 
 /* ---- functions defined elsewhere ---- */
-int sprintf(char *, const char *, ...);
 char *strcpy(char *, const char *);
 int toupper(int c);
 

@@ -34,6 +34,7 @@
 #include "game/ui/message.h"
 #include "game/ui/options.h"
 #include "game/game/gamemain.h"
+#include "game/crt/vsprintf.h"
 
 typedef struct Vec3f {
     f32 x, y, z;
@@ -89,7 +90,6 @@ typedef struct NamePair {
 /* ---- other TUs ---- */
 int strcmp(const char *a, const char *b);
 char *strcpy(char *dst, const char *src);
-int sprintf(char *buf, const char *fmt, ...);
 
 
 

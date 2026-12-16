@@ -23,6 +23,7 @@
 #include "game/ui/screensaver.h"
 #include "game/ui/select.h"
 #include "game/game/gamemain.h"
+#include "game/crt/vsprintf.h"
 
 /* ------------------------------------------------------------------ */
 /* menu structures                                                     */
@@ -219,7 +220,6 @@ extern s32 opt_quit_request;
 
 void OSSetSoundMode(u32);
 
-s32 sprintf(char *, const char *, ...);
 
 s32 OptionsStart(s32);
 void do_screenmenu(void);

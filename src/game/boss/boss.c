@@ -21,6 +21,7 @@
 #include "game/game/player.h"
 #include "game/ui/auxscreen.h"
 #include "game/game/gamemain.h"
+#include "game/crt/vsprintf.h"
 /* sfx/sfx.c; left out of its header: defined void, but its result is used here. */
 s32 InitCustomEffect(s32, char *, s32, s32);
 
@@ -95,7 +96,6 @@ s32 gBossActive;
 s32 HealthMeterY = 8;                              /* HealthMeterY? (Xbox BOSS.OBJ) */
 f32 genang[2] = {0.7853982f, -0.7853982f}; /* genang? */
 
-int sprintf(char *, const char *, ...);
 extern f32 atan2(f32, f32);
 s32 StartSpewItem(s32 a, s32 b, char *name, s32 d, s32 e, f32 *p, f32 *q, f32 f);
 

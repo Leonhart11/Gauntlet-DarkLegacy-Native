@@ -8,6 +8,7 @@
 #include "game/sys/staticdata.h"
 #include "game/mb/mb_font.h"
 #include "game/pb/pbutils.h"
+#include "game/crt/vsprintf.h"
 
 #define TRUE 1
 
@@ -64,8 +65,6 @@ s32 shadow_color;
 char *strcpy(char *, const char *);
 char *strcat(char *, const char *);
 int strcmp(const char *, const char *);
-int sprintf(char *, const char *, ...);
-int vsprintf(char *buf, const char *fmt, va_list args);
 
 /* ---- forward declarations (one real signature per function) ---- */
 

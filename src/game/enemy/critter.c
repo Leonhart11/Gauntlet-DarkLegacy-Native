@@ -34,6 +34,7 @@
 #include "game/ui/btext.h"
 #include "game/ui/message.h"
 #include "game/game/gamemain.h"
+#include "game/crt/vsprintf.h"
 /* This file declared gGameTime volatile. CritterTimedSlotActive,
  * CritterNoHitSub, CritterFindMoveType, CritterSetFxHitTime and
  * CritterBossAI read it through a volatile lvalue: plain reads schedule
@@ -632,7 +633,6 @@ typedef struct CritterAddAnim {
     u8 _pad2C[4];
 } CritterAddAnim;   /* size 0x30 */
 
-extern s32   sprintf(char *dst, const char *fmt, ...);
 extern f32   atan2(f32 y, f32 x);
 extern void  YawMat3(f32 angle, f32 *matrix);
 extern void  WPitchMat3(f32 *matrix, f32 angle);

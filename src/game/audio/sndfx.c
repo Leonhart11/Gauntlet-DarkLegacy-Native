@@ -17,6 +17,7 @@
 #include "game/game/clock.h"
 #include "game/game/controls.h"
 #include "game/game/gamemain.h"
+#include "game/crt/vsprintf.h"
 /* This file declared gGameTime volatile. sndFxUpdate reads it through a
  * volatile lvalue: a plain read schedules differently. */
 
@@ -68,7 +69,6 @@ DcsResp sStrmMsg;
 extern s32 AudioKillMask(u32);
 
 
-int sprintf(char *buf, const char *fmt, ...);
 int strncmp(const char *, const char *, s32);
 
 /* Every function of this file, in file order. */

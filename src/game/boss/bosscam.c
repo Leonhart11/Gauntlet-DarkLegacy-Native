@@ -20,6 +20,7 @@
 #include "game/boss/boss.h"
 #include "game/ui/auxscreen.h"
 #include "game/game/gamemain.h"
+#include "game/crt/vsprintf.h"
 
 typedef struct {
     f32 m[4][4];
@@ -88,7 +89,6 @@ void NewCamLimitPlayerDpos(u8 *, u8 *, f32 *, s32);
 f32 atan2(f32, f32);
 f32 cos(f32);
 f32 sin(f32);
-int sprintf(char *buf, const char *fmt, ...);
 unsigned long strlen(const char *);
 void *memset(void *, int, unsigned long);
 

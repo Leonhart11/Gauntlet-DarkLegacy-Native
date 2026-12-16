@@ -15,13 +15,13 @@
 #include "game/ps2/fakelib.h"
 #include "game/audio/dcsdrv.h"
 #include "game/game/controls.h"
+#include "game/crt/vsprintf.h"
 
 s32 dbg_test_2mb;
 
 extern void mathStub2__Fv(s32);
 extern void mathStub3__Fv(s32);
 extern s32 memcmp(const void*, const void*, u32);
-extern s32 sprintf(char*, const char*, ...);
 
 static s32 load_irx_args(char* directory, char* name, s32 fatal,
                          s32 argLength, void* args);

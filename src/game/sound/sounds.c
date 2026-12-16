@@ -19,6 +19,7 @@
 #include "game/boss/bosscam.h"
 #include "game/ui/auxscreen.h"
 #include "game/game/gamemain.h"
+#include "game/crt/vsprintf.h"
 
 /* Slice of Xbox audio_data (level_data.audio): stream name/area info. */
 struct audio_data {
@@ -79,7 +80,6 @@ extern s32 sndFxPlay3DAtten(s32, f32*, s32, s32);
 extern s32 sndFxPlayEx(s32, s32, s32, s32);
 extern s32 AudioSetTrackPan(u32, s32); /* defined with a u16 pan */
 /* sound-engine callees */
-extern void sprintf(char*, const char*, ...);
 extern char* strcat(char*, const char*);
 extern char* strcpy(char*, const char*);
 extern s32 sVoiceRotIdxA;

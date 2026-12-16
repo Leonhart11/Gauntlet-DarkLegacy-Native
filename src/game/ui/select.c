@@ -22,6 +22,7 @@
 #include "game/ui/options.h"
 #include "game/ui/attract.h"
 #include "game/game/gamemain.h"
+#include "game/crt/vsprintf.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -488,8 +489,6 @@ typedef struct OptMenuLayout {
 /* ---- audio / front-end (other TUs) ---- */
 
 /* ---- text / MB blit library (other TUs) ---- */
-extern int  sprintf(char* buf, const char* fmt, ...);
-extern int  vsprintf(char* buf, const char* fmt, va_list ap);
 extern int  strncmp(const char* a, const char* b, unsigned long n);
 extern void* memcpy(void* dst, const void* src, unsigned long size);
 

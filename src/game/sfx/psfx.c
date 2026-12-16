@@ -7,6 +7,7 @@
 #include "game/game/player.h"
 #include "game/ui/message.h"
 #include "game/ui/options.h"
+#include "game/crt/vsprintf.h"
 /* sfx/sfx.c; left out of its header: defined void, but its result is used here. */
 s32 InitCustomEffect(void *, char *, s32, s32);
 #include "game/sfx/psfx.h"
@@ -180,7 +181,6 @@ PsfxLightColors plight_color = { {
 void *plyr_data_type[16] = { NULL };
 
 
-int sprintf(char *, const char *, ...);
 void PlayerSfxClearData(PlyrSfx *, s32);
 void PlayerSfxInitData(PlayerSfxView *, PlyrSfx *, s32, void *);
 #define PSFX_HDR(i) ((PlyrData *)gPlyrData[i])

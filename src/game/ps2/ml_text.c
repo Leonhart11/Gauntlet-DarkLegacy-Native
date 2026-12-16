@@ -9,6 +9,7 @@
 #include "game/ps2/ml_text.h"
 #include "game/mb_font.h"
 #include "game/mb/mb_font.h"
+#include "game/crt/vsprintf.h"
 /* ---- from __va_arg.h ---- */
 #ifndef __VA_ARG_H
 #define __VA_ARG_H
@@ -66,7 +67,6 @@ s32 dbgTextEnable;       /* DoDebug */
 s32 dbgTextLine;         /* text_y */
 s32 dbgTextColor;        /* text_color */
 
-int vsprintf(char* str, const char* fmt, va_list ap);
 
 /* Reset the overlay state. */
 void dbgTextInit(void)

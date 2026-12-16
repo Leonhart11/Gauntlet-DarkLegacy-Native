@@ -24,10 +24,10 @@
 #include "game/ui/screensaver.h"
 #include "game/ui/select.h"
 #include "game/game/gamemain.h"
+#include "game/crt/vsprintf.h"
 
 
 /* Other files' functions. */
-int sprintf(char *buf, const char *fmt, ...);
 /* Defined at the end of this file. */
 s32 ItemDefValid(void *item);
 s32 PlayerItemState(s32 player, void *item);

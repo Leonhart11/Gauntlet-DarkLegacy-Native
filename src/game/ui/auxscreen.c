@@ -26,6 +26,7 @@
 #include "game/ui/attract.h"
 #include "game/ui/select.h"
 #include "game/game/gamemain.h"
+#include "game/crt/vsprintf.h"
 
 /* View of the whole bss block: the map/caption statics below, then the wizard
  * state. */
@@ -104,7 +105,6 @@ s32 CaptionTextSub(char *, s32, s32, s32, f32);
 char *strcpy(char *, const char *);
 char *strcat(char *, const char *);
 char *strchr(const char *, int);
-int sprintf(char *, char *, ...);
 void calc_wizard_pos(f32 *);
 s32 hide_rune_stones(void *);
 s32 CaptionText(s32, s32, s32, s32, s32);

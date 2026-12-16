@@ -1,5 +1,6 @@
 /* game/crt/vsprintf.c: 0x800c9bd0-0x800caee8, merged from 5 single-function units. */
 #include "common.h"
+#include "game/crt/vsprintf.h"
 
 
 extern f64 modf(f64 x, f64 *ip);
@@ -13,11 +14,10 @@ typedef struct __va_list_struct {
 
 #define va_start(ap, fmt) ((void)fmt, __builtin_va_info(&ap))
 
-int vsprintf(char *outp, const char *fmt, va_list args);
-void sprintf(char *arg0, const char *fmt, ...) {
+int sprintf(char *arg0, const char *fmt, ...) {
     va_list args;
     va_start(args, fmt);
-    vsprintf(arg0, fmt, args);
+    return vsprintf(arg0, fmt, args);
 }
 
 /* Functions from 0x800C9C50 to 0x800C9D10, found by decomp-toolkit. */

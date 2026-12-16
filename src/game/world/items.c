@@ -45,6 +45,7 @@
 #include "game/ui/message.h"
 #include "game/ui/screensaver.h"
 #include "game/game/gamemain.h"
+#include "game/crt/vsprintf.h"
 typedef struct Vec3f {
     f32 x, y, z;
 } Vec3f;
@@ -71,7 +72,6 @@ f32 ItemCollSub(Item *, f32*, f32*, f32*, f32, f32);
 f32 ItemObjectCol(Item *, f32 *, f32 *, f32 *, f32 *, f32);
 void ProcessEnemyItem(Item *, Vec3f *, Vec3f *);
 Item *find_closest_item(f32 *, f32, s32, f32 *, f32 *);
-int sprintf(char *, const char *, ...);
 s32 generate_now(Item *, Vec3f *, s32, s32);
 void generate_single(Item *, s32, s32);
 void* memset(void*, s32, u32);

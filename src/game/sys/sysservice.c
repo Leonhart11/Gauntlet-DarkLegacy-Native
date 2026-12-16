@@ -20,6 +20,8 @@ extern void VIWaitForRetrace(void);
 extern void DEMOSwapBuffers(void);
 extern void DEMODoneRender(void);
 extern void AISetStreamPlayState(int);
+/* crt/vsprintf.c; unprototyped on purpose, not via game/crt/vsprintf.h: the
+ * original sets no float-argument flag (crclr) at these calls. */
 int sprintf();
 extern void *memset(void *, int, unsigned long);
 

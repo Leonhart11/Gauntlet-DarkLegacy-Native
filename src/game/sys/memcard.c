@@ -24,9 +24,9 @@
 #include "game/ui/message.h"
 #include "game/ui/screensaver.h"
 #include "game/ui/options.h"
+#include "game/crt/vsprintf.h"
 
 /* ---- libc ------------------------------------------------------------- */
-int sprintf(char* dst, const char* fmt, ...);
 char* strcpy(char* dst, const char* src);
 char* strncpy(char* dst, const char* src, u32 n);
 int strcmp(const char* a, const char* b);

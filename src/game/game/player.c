@@ -29,6 +29,7 @@
 #include "game/world/tower.h"
 #include "game/world/camera.h"
 #include "game/world/gauntworld.h"
+#include "game/crt/vsprintf.h"
 /*
  * player.c -- GCN PLAYER.OBJ (shell3D.pdb module .\Release\PLAYER.OBJ), FULL MODULE.
  *
@@ -1312,7 +1313,6 @@ u32 opt_force_player;
 /* extern functions                                                    */
 /* ------------------------------------------------------------------ */
 
-extern int sprintf(void *buf, void *fmt, ...);
 
 /* mb blit/text library */
 

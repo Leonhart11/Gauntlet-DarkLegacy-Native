@@ -40,6 +40,7 @@
 #include "game/ui/options.h"
 #include "game/ui/attract.h"
 #include "game/game/gamemain.h"
+#include "game/crt/vsprintf.h"
 
 void DEMOInit(s32);
 void ARInit(s32, s32);
@@ -86,7 +87,6 @@ extern s32 sDbgPrintY;
 s64 OSGetTime(void);
 void main_init(void);
 void test_movies(void);
-void sprintf(char *, char *, ...);
 
 typedef struct GXColor {
     u8 r, g, b, a;

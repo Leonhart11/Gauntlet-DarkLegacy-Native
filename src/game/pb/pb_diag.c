@@ -17,6 +17,7 @@
 #include "game/game/clock.h"
 #include "game/game/controls.h"
 #include "game/ui/message.h"
+#include "game/crt/vsprintf.h"
 
 #ifndef offsetof
 #define offsetof(type, memb) ((u32) & ((type*)0)->memb)
@@ -194,7 +195,6 @@ extern s32 sAudioMute;
 
 /* ---- functions ---- */
 extern int strlen(const char* s);
-extern int sprintf(char* dst, const char* fmt, ...);
 extern int printf(const char* fmt, ...);
 extern void audio_init(void);
 extern void AudioEmptyCb2(void);

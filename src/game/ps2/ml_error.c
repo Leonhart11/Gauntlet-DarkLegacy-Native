@@ -6,6 +6,7 @@
 #include "game/sys/version.h"
 #include "game/mb/mb_font.h"
 #include "game/pb/pb_error.h"
+#include "game/crt/vsprintf.h"
 void pbFatalErrorf(); /* called with two arguments and with one; see pb_error.h */
 /*
  * ml_error.c - Midway error/log subsystem (ML_ERROR.OBJ).
@@ -159,8 +160,6 @@ u8 next_error;
 u8 first_error;
 extern MLErrorWinGlobals* gWinGlobals;
 
-int vsprintf(char* dst, const char* format, va_list args);
-int sprintf(char* dst, const char* format, ...);
 int printf(const char* format, ...);
 u32 strlen(const char* text);
 char* strcat(char* dst, const char* src);

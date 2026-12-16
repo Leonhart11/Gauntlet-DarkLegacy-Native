@@ -34,6 +34,7 @@
 #include "game/ui/btext.h"
 #include "game/ui/message.h"
 #include "game/game/gamemain.h"
+#include "game/crt/vsprintf.h"
 
 /* ENEMY.OBJ owns the parallel type tables at 0x8011AF48..0x8011BFF8.
  * The Xbox PDB corroborates the 36-byte type/desc/prefix record and the
@@ -663,7 +664,6 @@ extern f32 angoff10[];    /* 0x8011C064 pack-hunter turn-step ramp */
 extern s32 find_neighbor_milestone(s32 ms, s32 nth); /* 0x8004C9DC */
 
 /* --- kill_enemy externs --- */
-extern int sprintf(char* buf, const char* fmt, ...);
 extern int toupper(int c);
 struct Item;
 extern s32 enemy_node_deleting;      /* node-delete reentry guard */

@@ -31,6 +31,7 @@
 #include "game/ui/options.h"
 #include "game/ui/select.h"
 #include "game/game/gamemain.h"
+#include "game/crt/vsprintf.h"
 
 typedef struct {
     s32 id;
@@ -56,7 +57,6 @@ s32 init_screen2d(s32, s32);
 s32 init_movie(s32, s32);
 void attract_start_screen2d(void);
 void new_attract_mode(s32, s32);
-int sprintf(char *, char *, ...);
 s64 OSGetTime(void);
 
 

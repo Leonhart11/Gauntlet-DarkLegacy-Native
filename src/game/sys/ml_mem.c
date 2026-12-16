@@ -4,6 +4,7 @@
 #include "game/ps2/fakelib.h"
 #include "game/sys/main.h"
 #include "game/pb/pb_error.h"
+#include "game/crt/vsprintf.h"
 
 /* Midway library memory + async file system (Xbox ML_MEM.OBJ).
  *
@@ -32,7 +33,6 @@ extern void* memset(void* dst, int c, u32 n);
 /* ---- diagnostics (ML_ERROR / PB_ERROR, other TUs) ---- */
 
 /* ---- CRT / MSL string + printf (other TUs) ---- */
-extern int sprintf(char* buf, const char* fmt, ...);
 extern u32 strlen(const char* s);
 extern char* strcpy(char* d, const char* s);
 extern char* strncpy(char* d, const char* s, u32 n);
