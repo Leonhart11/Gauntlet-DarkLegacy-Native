@@ -567,7 +567,6 @@ s32 SetupAtreeList(atreelist *hdr, s32 arg1, s32 slot) {
 
 void AtreeXlatPSys(WorldPsysDef *p) {
     s32 i;
-    u8 *b;
 
     p->version = swap32(p->version);
     p->preset = swap16(p->preset);
@@ -593,25 +592,24 @@ void AtreeXlatPSys(WorldPsysDef *p) {
     p->p_reserved8b = swapF32(p->p_reserved8b);
     p->p_reserved8c = swapF32(p->p_reserved8c);
     p->checksum = swap32(p->checksum);
-    b = (u8 *) p;
     for (i = 0; i < 2; i++) {
-        *(f32 *) (b + i * 4 + 0x20) = swapF32(*(f32 *) (b + i * 4 + 0x20));
-        *(f32 *) (b + i * 4 + 0x28) = swapF32(*(f32 *) (b + i * 4 + 0x28));
+        p->e_lifefade[i] = swapF32(p->e_lifefade[i]);
+        p->p_lifefade[i] = swapF32(p->p_lifefade[i]);
     }
     for (i = 0; i < 3; i++) {
-        *(f32 *) (b + i * 4 + 0x60) = swapF32(*(f32 *) (b + i * 4 + 0x60));
-        *(f32 *) (b + i * 4 + 0x6C) = swapF32(*(f32 *) (b + i * 4 + 0x6C));
+        p->e_dir[i] = swapF32(p->e_dir[i]);
+        p->e_vol[i] = swapF32(p->e_vol[i]);
     }
     for (i = 0; i < 4; i++) {
-        *(f32 *) (b + i * 4 + 0xA8) = swapF32(*(f32 *) (b + i * 4 + 0xA8));
-        *(u32 *) (b + i * 4 + 0x98) = swap32(*(u32 *) (b + i * 4 + 0x98));
-        *(f32 *) (b + i * 4 + 0x78) = swapF32(*(f32 *) (b + i * 4 + 0x78));
-        *(f32 *) (b + i * 4 + 0xC8) = swapF32(*(f32 *) (b + i * 4 + 0xC8));
-        *(f32 *) (b + i * 4 + 0xD8) = swapF32(*(f32 *) (b + i * 4 + 0xD8));
-        *(f32 *) (b + i * 4 + 0xE8) = swapF32(*(f32 *) (b + i * 4 + 0xE8));
-        *(f32 *) (b + i * 4 + 0xF8) = swapF32(*(f32 *) (b + i * 4 + 0xF8));
-        *(f32 *) (b + i * 4 + 0x108) = swapF32(*(f32 *) (b + i * 4 + 0x108));
-        *(f32 *) (b + i * 4 + 0x118) = swapF32(*(f32 *) (b + i * 4 + 0x118));
+        p->p_width[i] = swapF32(p->p_width[i]);
+        p->p_rgba[i] = swap32(p->p_rgba[i]);
+        p->e_rate[i] = swapF32(p->e_rate[i]);
+        p->p_reserved2[i] = swapF32(p->p_reserved2[i]);
+        p->p_reserved3[i] = swapF32(p->p_reserved3[i]);
+        p->p_reserved4[i] = swapF32(p->p_reserved4[i]);
+        p->p_reserved5[i] = swapF32(p->p_reserved5[i]);
+        p->p_reserved6[i] = swapF32(p->p_reserved6[i]);
+        p->p_reserved7[i] = swapF32(p->p_reserved7[i]);
     }
 }
 

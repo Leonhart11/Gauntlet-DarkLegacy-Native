@@ -64,7 +64,7 @@ typedef struct AtreeNodeDef {
     /* 0x38 */ s32 parentidx;
 } AtreeNodeDef; /* 0x3C */
 
-/* WORLDPSYS particle-system record (0x138), as AtreeXlatPSys swaps it */
+/* WORLDPSYS particle-system record (0x138, Xbox field names; mb_particle.c has it as WorldPsys) */
 typedef struct {
     u32 version;
     u16 preset;
@@ -75,22 +75,32 @@ typedef struct {
     u32 maxp;
     u32 maxdir;
     u32 maxpos;
-    u8 pad20[0x10];
+    f32 e_lifefade[2];
+    f32 p_lifefade[2];
     u32 reserved1;
     u32 reserved2;
     f32 e_angle;
     u32 p_texcnt;
-    u8 pad40[0x48];
+    char p_texname[32];
+    f32 e_dir[3];
+    f32 e_vol[3];
+    f32 e_rate[4];
     f32 e_rate_rand;
     f32 p_gravity;
     f32 p_drag;
     f32 p_speed;
-    u8 pad98[0x20];
+    u32 p_rgba[4];
+    f32 p_width[4];
     f32 e_delay;
     f32 p_reserved1b;
     f32 p_reserved1c;
     f32 p_reserved1d;
-    u8 padC8[0x60];
+    f32 p_reserved2[4];
+    f32 p_reserved3[4];
+    f32 p_reserved4[4];
+    f32 p_reserved5[4];
+    f32 p_reserved6[4];
+    f32 p_reserved7[4];
     f32 p_reserved8a;
     f32 p_reserved8b;
     f32 p_reserved8c;

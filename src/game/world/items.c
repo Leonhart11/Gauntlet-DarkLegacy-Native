@@ -1519,7 +1519,7 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
                 } else {
                     u8* w = (u8*)gWorldInfo.wobjs + wobj_index * 0x3C;
                     wobj = w;
-                    if (*(void**)(w + 0x28) == NULL) {
+                    if (((WorldObj*)w)->nodeptr == NULL) {
                         ErrorPrintf("ITEM TARGET WOBJ %s: OBJECT NOT FOUND", wobj);
                         wobj = NULL;
                     }

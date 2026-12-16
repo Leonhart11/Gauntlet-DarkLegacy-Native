@@ -951,7 +951,7 @@ static void clear_button_records_32964(u8 *p) {
     int j;
 
     for (j = 0; j < 13; j++) {
-        *(u32 *)(p + j * 8 + 4) = *(u32 *)(p + j * 8) = 0;
+        ((u32 *)p)[j * 2 + 1] = ((u32 *)p)[j * 2] = 0;
     }
 }
 
