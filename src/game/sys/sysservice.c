@@ -8,6 +8,7 @@
 #include "game/g3d/gcontrolpads.h"
 #include "game/audio/soundmgr.h"
 #include "game/game/controls.h"
+#include "game/game/gamemain.h"
 
 
 extern s32 OSGetResetButtonState(void);
@@ -22,7 +23,6 @@ extern void AISetStreamPlayState(int);
 int sprintf();
 extern void *memset(void *, int, unsigned long);
 
-extern s32 game_frame_count;
 
 
 const SysServiceCardStrings gSysCardStrings = {

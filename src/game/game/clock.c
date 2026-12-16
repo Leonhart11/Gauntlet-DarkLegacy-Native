@@ -11,6 +11,7 @@
 #include "game/game/controls.h"
 #include "game/ui/screensaver.h"
 #include "game/ui/options.h"
+#include "game/game/gamemain.h"
 
 /* CLOCK state, .sbss 0x80344558..0x80344598. MWCC emits these tentative
  * definitions in reverse declaration order. The preceding camera state at
@@ -33,8 +34,6 @@ u32 sLastFrameTime;
 s32 sLastTimerCount;
 f32 gClockPreviousTime;
 
-extern s32 gGameplayPauseTimer;
-extern s32 gGameMode;
 
 void ResetClock(void)
 {

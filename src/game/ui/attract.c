@@ -30,6 +30,7 @@
 #include "game/ui/screensaver.h"
 #include "game/ui/options.h"
 #include "game/ui/select.h"
+#include "game/game/gamemain.h"
 
 typedef struct {
     s32 id;
@@ -54,16 +55,10 @@ void init_credits(void);
 s32 init_screen2d(s32, s32);
 s32 init_movie(s32, s32);
 void attract_start_screen2d(void);
-void EndTower(void);
 void new_attract_mode(s32, s32);
-void AllocMBMem(void);
 int sprintf(char *, char *, ...);
-void SetMaxFPS(s32);
 s64 OSGetTime(void);
 
-extern s32 game_mode_timer;
-extern s32 exit_attract_pending;
-extern s32 lbl_803447C0;
 
 /* ---- .data: attract screen sequence, movie names, blit offsets, level screens ---- */
 s32 musictab[4] = { 0, 8, 3, 1 };
@@ -1061,12 +1056,6 @@ s32 attract_check_input(s32 arg0) {
 }
 
 /* Name from the Xbox PDB: ATTRACT.OBJ's static new_attract_mode (between set_logo and attract_advance). */
-extern s32 gGameMode;
-extern s32 exit_progress;
-extern s32 level_exit_code;
-extern s32 game_over_timer;
-void init_moving_objects(s32);
-void GameDataInit(s32, s32, s32);
 
 void new_attract_mode(s32 mode, s32 wave) {
     attract_mode = mode;

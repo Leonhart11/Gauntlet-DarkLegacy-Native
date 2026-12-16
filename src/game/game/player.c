@@ -221,6 +221,7 @@
 #include "game/ui/attract.h"
 #include "game/ui/auxscreen.h"
 #include "game/ui/select.h"
+#include "game/game/gamemain.h"
 /* ---- from game/gamemode.h ---- */
 #ifndef GAME_GAMEMODE_H
 #define GAME_GAMEMODE_H
@@ -1279,17 +1280,7 @@ static PupCheat Cheats[18] = {
 /* controls (pad state, stride 0xF words per player) */
 
 /* game/world state (.sbss/.sdata) */
-extern s32 gGameMode;   /* game state */
-extern s32 active_player_mask;   /* active-player mask */
-extern s32 num_playing_players;
 extern u32 sFlags;   /* sFlags: pause/movie */
-extern s32 level_exit_code;
-extern s32 players_must_stop;   /* any player needs pad */
-extern s32 good_wiz_exit_now;
-extern s32 gScriptedCameraState;
-extern s32 level_intro_state;   /* paused */
-extern s32 wave_end_state;
-extern s32 gGameplayPauseTimer;
 extern u32 opt_force_player;   /* demo-message once flags */
 extern s32 key_blit_idx;   /* key texture id */
 extern s32 player_windows_on;
@@ -1397,13 +1388,8 @@ extern s32 saveMenuPrompt(void *prompt, void *options, s32 n);
 extern s32 got_max_player_sizes;
 
 extern s32 lbl_80285BB8_w[];
-extern s32 ThermBlit[];
-extern s32 lbl_803447C0;
-extern s32 exit_progress;
-extern s32 hidden_chars_allowed;
 extern f32 xray_time_total;
 extern s32 inventory_model;
-extern s32 sLastWorldLevel;
 
 void PlayerUnsetParent(void *arg0) {
     M2C_FIELD(M2C_FIELD(arg0, void **, 0x74), f32 *, 0x30) = (f32) M2C_FIELD(arg0, f32 *, 0x44);
@@ -3870,16 +3856,10 @@ static inline void WriteName_80079100(Player* p) {
  * recovered. */
 extern f64 __frsqrte(f64 value);
 extern f64 __sin(f64 value);
-extern s32 SandglassBlit[4];   /* per-player targeting state cleared at init */
 /* sItems (Item*, stride 0xF0) -- game/item.h; gWorldInfo -- game/worldinfo.h */
-extern s32 hidden_chars_allowed;      /* hidden-characters-allowed count */
 extern s32 got_max_player_sizes;      /* got_max_player_sizes once-flag */
 extern s32 inventory_model;      /* INVENTORY file handle */
-extern s32 sLastWorldLevel;      /* secret-exit destination */
-extern s32 exit_progress;      /* level-clear/exit progress state */
-extern s32 ThermBlit[];   /* cleared at init_players (2 elems; unsized = absolute addr) */
 extern f32 xray_time_total;      /* x-ray range (mask & 8 powerup strength) */
-extern s32 lbl_803447C0;      /* widescreen/mode flag (rune13 blit) */
 
 
 /* extern functions (back slice) */
@@ -4651,16 +4631,10 @@ static inline void WriteName_80079F44(Player* p) {
  * recovered. */
 extern f64 __frsqrte(f64 value);
 extern f64 __sin(f64 value);
-extern s32 SandglassBlit[4];   /* per-player targeting state cleared at init */
 /* sItems (Item*, stride 0xF0) -- game/item.h; gWorldInfo -- game/worldinfo.h */
-extern s32 hidden_chars_allowed;      /* hidden-characters-allowed count */
 extern s32 got_max_player_sizes;      /* got_max_player_sizes once-flag */
 extern s32 inventory_model;      /* INVENTORY file handle */
-extern s32 sLastWorldLevel;      /* secret-exit destination */
-extern s32 exit_progress;      /* level-clear/exit progress state */
-extern s32 ThermBlit[];   /* cleared at init_players (2 elems; unsized = absolute addr) */
 extern f32 xray_time_total;      /* x-ray range (mask & 8 powerup strength) */
-extern s32 lbl_803447C0;      /* widescreen/mode flag (rune13 blit) */
 
 
 /* extern functions (back slice) */
@@ -6041,7 +6015,6 @@ static inline void ClearEntries8007C298(void) {
 }
 
 static void create_player_blits(s32 i);
-extern s32 SandglassBlit[];
 void init_players(void) {
     s32 i;
 
@@ -6111,16 +6084,10 @@ static inline void WriteName_8007C3FC(Player* p) {
  * recovered. */
 extern f64 __frsqrte(f64 value);
 extern f64 __sin(f64 value);
-extern s32 SandglassBlit[4];   /* per-player targeting state cleared at init */
 /* sItems (Item*, stride 0xF0) -- game/item.h; gWorldInfo -- game/worldinfo.h */
-extern s32 hidden_chars_allowed;      /* hidden-characters-allowed count */
 extern s32 got_max_player_sizes;      /* got_max_player_sizes once-flag */
 extern s32 inventory_model;      /* INVENTORY file handle */
-extern s32 sLastWorldLevel;      /* secret-exit destination */
-extern s32 exit_progress;      /* level-clear/exit progress state */
-extern s32 ThermBlit[];   /* cleared at init_players (2 elems; unsized = absolute addr) */
 extern f32 xray_time_total;      /* x-ray range (mask & 8 powerup strength) */
-extern s32 lbl_803447C0;      /* widescreen/mode flag (rune13 blit) */
 
 
 /* extern functions (back slice) */

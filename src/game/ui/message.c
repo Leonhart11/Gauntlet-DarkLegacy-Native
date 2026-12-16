@@ -14,6 +14,7 @@
 #include "game/ui/screensaver.h"
 #include "game/ui/options.h"
 #include "game/ui/attract.h"
+#include "game/game/gamemain.h"
 
 
 /* GDL in-game message / notification queue (GCN MESSAGE.OBJ region,
@@ -55,10 +56,7 @@ void* gMsgBoxes[4];
 
 /* small-data (sda/sbss) globals */
 extern int gCurWorld;
-extern s32 gGameMode;   /* game mode; see enum e_mode */
-extern int gGameplayPauseTimer;
 extern int gMsgIndex;
-extern int lbl_803447C0;                        /* lbl_803447C0 */
 extern int gMessageState;
 extern int gMessageDelayIndex;
 extern int gMessageDelay;

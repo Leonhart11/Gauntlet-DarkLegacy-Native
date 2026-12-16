@@ -21,6 +21,7 @@
 #include "game/ui/message.h"
 #include "game/ui/options.h"
 #include "game/ui/attract.h"
+#include "game/game/gamemain.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -274,9 +275,7 @@ typedef struct BossRuneReq {
 /* ---- select-screen state (small data / bss, shared other TUs) ---- */
 extern s32 select_load_done;   /* load-in-progress flag */
 extern s32 select_model;   /* async load handle      */
-extern u32 active_player_mask;   /* active-player bit mask */
 /* sel_file_items: per-player file-entry menu table, declared below */
-extern s32 gGameMode;
 void hide_select_blits(s32 arg0, s32 flag);
 
 typedef struct StrBlock4 {
@@ -487,7 +486,6 @@ typedef struct OptMenuLayout {
 } OptMenuLayout;
 
 /* ---- audio / front-end (other TUs) ---- */
-extern void LoadTowerAndSelect();
 
 /* ---- text / MB blit library (other TUs) ---- */
 extern int  sprintf(char* buf, const char* fmt, ...);
@@ -496,7 +494,6 @@ extern int  strncmp(const char* a, const char* b, unsigned long n);
 extern void* memcpy(void* dst, const void* src, unsigned long size);
 
 /* ---- async-load primitives (other TUs) ---- */
-extern void LockModels(int a);
 
 /* Functions from 0x8008C52C to 0x8008C5CC, found by decomp-toolkit. */
 #include "common.h"
@@ -509,8 +506,6 @@ extern s32 psel_save_delay;   /* save-list debounce timer */
 extern s32 save_file_size;   /* required save file size */
 extern s32 sFlags;         /* demo / cpu-select flags */
 extern char* strcpy(char* dst, const char* src);
-extern s32 ShowLoading(void);   /* front-end mode poll */
-extern void EndTower(void);  /* front-end teardown */
 void setup_sel_menu(s32 player, s32 mode);
 void init_player_change(s32 idx, s32 arg1);
 s32 setup_file_entries(Player* pl, s32 fromLoad);
@@ -536,8 +531,6 @@ extern s32 sel_attr_text_dy;
 extern s32 sel_attr_lvl_y;
 extern f32 sel_attr_lvl_scale;
 extern s32 sel_attr_lvl_font;
-extern s32 level_exit_code;
-extern s32 good_wiz_exit_timer;
 extern s32 psel_abort_req;
 extern s32 psel_idle_frames;
 extern s32 psel_save_delay;
@@ -549,8 +542,6 @@ extern s32 lbl_80344B98;
 extern s32 lbl_80344B9C;
 extern s32 lbl_80344BA0;
 extern s32 lbl_80344BA4;
-extern s32 sLastWorldLevel;
-extern void AllocMBMem(void);
 
 /* ------------------------------------------------------------------ */
 /* select.c data (.data 0x80121688-0x80121F88, .bss 0x80284878)       */

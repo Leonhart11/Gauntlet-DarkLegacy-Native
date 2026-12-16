@@ -18,6 +18,7 @@
 #include "game/boss/boss.h"
 #include "game/ui/message.h"
 #include "game/ui/options.h"
+#include "game/game/gamemain.h"
 /* sfx/sfx.c; left out of its header: defined void, but its result is used here. */
 s32 InitCustomEffect(void *tree, char *name, s32 zmod, s32 arg);
 /* world/items.c, which defines it with the radius last; this order keeps
@@ -645,7 +646,6 @@ typedef struct {
     f32 ene_macc;
 } LevelDataView_StartMissile;
 
-extern f32 shrink_scale;
 
 s32 EnemyStartMissile(EnemyView_StartMissile *obj, f32 *target, f32 *pos, s32 kind) {
     f32 dir[3];

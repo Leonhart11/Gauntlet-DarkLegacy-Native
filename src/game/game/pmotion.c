@@ -27,6 +27,7 @@
 #include "game/ui/message.h"
 #include "game/ui/options.h"
 #include "game/ui/auxscreen.h"
+#include "game/game/gamemain.h"
 
 /* auto/text_8008091C.c: get_player_pos from sabishii-bit's draft of get_player_pos (game/game/pmotion.c): their file with the other functions removed, names mapped to this project's symbols. */
 /*
@@ -433,14 +434,6 @@ typedef struct PCollideItemLayout {
 /* extern globals (.sbss/.sdata runtime state)                         */
 /* ------------------------------------------------------------------ */
 
-extern s32 gGameMode;   /* game state; see enum e_mode (MG_PLAY = in-game) */
-extern s32 level_intro_state;   /* pause/menu depth */
-extern s32 show_path_cancel;   /* hit-something flag */
-extern s32 level_exit_code;
-extern s32 players_must_stop;
-extern s32 good_wiz_exit_now;
-extern s32 num_live_players;
-extern s32 wave_end_state;
 typedef struct PlayerActionMotionView {
     u8 pad_000[0x8F4];
     s32 heldHistory;
@@ -450,8 +443,6 @@ typedef struct PlayerActionMotionView {
     s16 actionTicks;
 } PlayerActionMotionView;
 extern s32 sFlags;
-extern f32 shrink_scale;
-extern s32 num_joined_players;
 
 /* ------------------------------------------------------------------ */
 /* extern functions                                                    */
@@ -472,7 +463,6 @@ extern void* PlayerWallCollide(f32* from, f32* to, void* ctx, f32 range);
  * game/enemy/enemy.h.  Strides stay bare literals per
  * claim.law.sizeof-defeats-loop-stride-induction. */
 extern f32 atan2(f32 y, f32 x);
-extern s32 time_stop_active;
 /* sItems: Item* pool base (stride 0xF0) -- game/item.h */
 extern s32 combo_player(Player* p, f32 range, f32 minDot);
 extern FloorCollisionResult gFloorCollisionResult; /* 0x8023CAE0 */

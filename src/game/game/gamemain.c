@@ -248,6 +248,9 @@ extern s32 show_path_count;
 extern s32 show_path_old;
 
 extern void* ThermBlit[2];        /* meter blit handles */
+/* After the sized ThermBlit declaration: the header declares it unsized for its other
+ * users, and seen first that unsized form changes this file's data layout. */
+#include "game/game/gamemain.h"
 extern s32 hot_voice1;
 extern s32 hot_voice2;
 extern f32 therm_dist_scale;
@@ -278,10 +281,10 @@ void StartCompass(void);
 void do_over(void);
 s32 do_stats_display(void);
 void ResetModels(void);
-void init_moving_objects(void);
+void init_moving_objects(s32 unused);
 void TransitionBlitHide(void);
 void EndTower(void);
-void ShowLoading(void);
+s32 ShowLoading(void);
 s32 SetMaxFPS(s32 arg0);
 void LockModels(s32 arg0);
 void game_init_data(void);
@@ -1527,9 +1530,9 @@ void LoadTowerAndSelect(void)
 }
 
 /* 0x80053B60 -- start something at slot 1. */
-void ShowLoading(void)
+s32 ShowLoading(void)
 {
-    LoadGauntWorldDone(1, 0);
+    return LoadGauntWorldDone(1, 0);
 }
 
 /* 0x80053B20 -- reset the selection/flow globals and stop select audio. */
@@ -1575,7 +1578,7 @@ void TransitionBlitHide(void)
 }
 
 /* 0x80053A10 -- clear two per-enemy fields for all 25 enemy records. */
-void init_moving_objects(void)
+void init_moving_objects(s32 unused) /* GUESS: unused; attract.c passes 1 */
 {
     Enemy* e = gEnemies;
     s32 i;

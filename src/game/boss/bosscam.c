@@ -19,6 +19,7 @@
 #include "game/game/player.h"
 #include "game/boss/boss.h"
 #include "game/ui/auxscreen.h"
+#include "game/game/gamemain.h"
 
 typedef struct {
     f32 m[4][4];
@@ -48,12 +49,7 @@ static CameraMatrix gTriggerCameraMatrix;
 static f32 gPlayerViewPos[3];
 u8 gGameCameraData[0x1B4];
 u8 gBossCamData[0x60];
-extern s32 SandglassBlit[];
 
-extern s32 time_stop_active;
-extern s32 gGameMode;
-extern s32 level_intro_state;
-extern s32 gScriptedCameraState;
 extern f32 *gStartTransmitter;
 
 /* camera tuning (.sdata 0x80343B80; Xbox BOSSCAM.OBJ: BOSS_MIN_FLIP_ANGLE,

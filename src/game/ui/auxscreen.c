@@ -25,6 +25,7 @@
 #include "game/ui/options.h"
 #include "game/ui/attract.h"
 #include "game/ui/select.h"
+#include "game/game/gamemain.h"
 
 /* View of the whole bss block: the map/caption statics below, then the wizard
  * state. */
@@ -50,10 +51,6 @@ typedef struct MapPosList {
 
 
 
-extern s32 good_wiz_exit_timer;
-extern s32 level_exit_code;
-extern s32 gGameMode;
-extern s32 sLastWorldLevel;
 
 
 /* .bss */
@@ -108,9 +105,6 @@ char *strcpy(char *, const char *);
 char *strcat(char *, const char *);
 char *strchr(const char *, int);
 int sprintf(char *, char *, ...);
-void AllocMBMem(void);
-void GameDataInit(s32, s32, s32);
-void next_world(void);
 void calc_wizard_pos(f32 *);
 s32 hide_rune_stones(void *);
 s32 CaptionText(s32, s32, s32, s32, s32);

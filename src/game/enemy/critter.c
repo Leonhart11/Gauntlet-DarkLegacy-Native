@@ -33,6 +33,7 @@
 #include "game/boss/bosscam.h"
 #include "game/ui/btext.h"
 #include "game/ui/message.h"
+#include "game/game/gamemain.h"
 /* This file declared gGameTime volatile. CritterTimedSlotActive,
  * CritterNoHitSub, CritterFindMoveType, CritterSetFxHitTime and
  * CritterBossAI read it through a volatile lvalue: plain reads schedule
@@ -516,7 +517,6 @@ s32 MaxCritMoves = 0;
 s32 MaxCritPatterns = 0;
 s32 MaxCritColnodes = 0;
 
-extern f32   shrink_scale;            /* boss/player damage scaling gate             */
 /* Original file-static rolling ID; GC stores a halfword at 0x80343BE8. */
 static u16 CritterNewID = 1;
 
@@ -532,7 +532,6 @@ struct Item;
 extern void  MulVecMat3(const f32 *vector, f32 *out, const f32 *matrix);
 extern void  MulVecMat4(const f32 *vector, f32 *out, const f32 *matrix);
 extern void  MulBodyVecMat4(const f32 *vector, f32 *out, const f32 *matrix);
-extern s32   time_stop_active;
 extern f32   NormalVector(f32 *vector);
 extern f32   NormalVector2D(f32 *vector);
 /* Not via game/ps2/ml_fmath.h: CritterCalcTarget was compiled against an f32

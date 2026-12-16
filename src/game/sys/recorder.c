@@ -19,6 +19,7 @@
 #include "game/world/gauntworld.h"
 #include "game/enemy/enemy.h"
 #include "game/game/pmotion.h"
+#include "game/game/gamemain.h"
 
 
 static Camera cam_bak;
@@ -32,7 +33,6 @@ static s16 sItemActive[1520];
 static f32 sSavedPlayerPos[4];
 
 
-extern s32 sLastWorldLevel;
 
 s32 cam1 = 0;
 s32 cam2 = 0;
@@ -50,7 +50,6 @@ s32 gSelMenuResetB = 0;
 s32 gRecordWorldLevel = 0;
 s32 gRecordArg[2];
 
-extern s32 exit_progress;
 
 
 void LoadStage(void);

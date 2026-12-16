@@ -18,6 +18,7 @@
 #include "game/boss/boss.h"
 #include "game/boss/bosscam.h"
 #include "game/ui/auxscreen.h"
+#include "game/game/gamemain.h"
 
 /* Slice of Xbox audio_data (level_data.audio): stream name/area info. */
 struct audio_data {
@@ -81,23 +82,16 @@ extern s32 AudioSetTrackPan(u32, s32); /* defined with a u16 pan */
 extern void sprintf(char*, const char*, ...);
 extern char* strcat(char*, const char*);
 extern char* strcpy(char*, const char*);
-extern void modify_sandglass(f32, f32);
-extern s32 level_intro_state;
-extern s32 num_joined_players;
 extern s32 sVoiceRotIdxA;
 extern s32 sVoiceRotIdxB;
 extern u32 snd_volsfx_idx;
 extern s32 snd_click2[2];
 extern s32 snd_click[2];
 extern s32 snd_volsfx[2];
-extern void* SandglassBlit[4];
 extern s32 sSelectStreamHandle;
 extern s32 sSelectStreamState;
 extern s32 sCurSelectTrack;
 extern s32 sCurMusicVol;
-extern s32 gGameMode;
-extern s32 wave_end_state;
-extern s32 time_stop_active;
 extern s32 sMusicSlot0;
 extern s32 sMusicSlot1;
 extern s32 sMusicSlot2;

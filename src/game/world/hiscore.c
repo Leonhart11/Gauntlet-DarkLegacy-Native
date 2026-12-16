@@ -11,8 +11,8 @@
 #include "game/sound/sounds.h"
 #include "game/game/clock.h"
 #include "game/ui/btext.h"
+#include "game/game/gamemain.h"
 
-extern s32    gGameMode;
 
 extern char* strcpy(char* dst, const char* src);
 

@@ -17,6 +17,7 @@
 #include "game/game/controls.h"
 #include "game/game/pmotion.h"
 #include "game/game/player.h"
+#include "game/game/gamemain.h"
 
 /* newcam.c -- NEWCAM.OBJ (Gauntlet Dark Legacy camera system), Matching.
  *
@@ -212,7 +213,6 @@ extern s32 CAM_HIST_SIZE;   /* consecutive successful camera updates required */
 extern s32 CAM_ROT_FRAMES;   /* interpolation frame count (divisor) */
 extern s32 Cur3DTransmitter;   /* active marker index (also the 3D selector) */
 extern f32 CAM_EPSILON;   /* maximum camera-correction slope */
-extern s32 num_live_players;
 extern u8  curTransAlpha;
 /* The low half of the 64-bit debug flag word is labeled sFlags in
  * the target. Use the same wide view as the other debug consumers. */
@@ -226,10 +226,7 @@ extern void StdCamInit(s32 arg);
 extern s32 StdCamUpdate(NcCamera* cam);
 extern void StdCamStartUpdate(void);
 
-extern s32       gGameMode;   /* game mode; see enum e_mode (MG_PLAY = scripted) */
-extern s32       gScriptedCameraState;   /* scripted-path sub-state */
 extern f32*      gStartTransmitter;  /* active transmitter marker record (f32 view) */
-extern s32       level_intro_state;    /* scripted-path done flag (cleared on finish) */
 
 
 /*

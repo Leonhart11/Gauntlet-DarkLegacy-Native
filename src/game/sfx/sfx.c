@@ -21,6 +21,7 @@
 #include "game/game/combat.h"
 #include "game/boss/boss.h"
 #include "game/ui/message.h"
+#include "game/game/gamemain.h"
 /* world/items.c; left out of its header: called below with an extra float
  * argument, which a prototype would drop. */
 extern void HealItem();
@@ -3193,10 +3194,8 @@ extern f32 gNegZAxis[3];
 
 
 
-extern s32 sfx_alt_sounds;
 
 
-extern s32 sfx_alt_sounds;
 extern s32 gFxSoundToggle;
 
 
@@ -3216,7 +3215,6 @@ extern s32 gFxSoundToggle;
  * CritterDamage / grids), morphs (ChangeEffect), streaks (UpdateFXStreak),
  * skinfx, child/parent bookkeeping, item spawning (PlaceItem), boss hooks. */
 
-extern s32 gGameplayPauseTimer;
 extern void CreateDirMatrix(f32* matrix, f32* direction, f32* up);
 extern void PitchMat3(f32* matrix, f32 angle);
 extern void RollMat3(f32* matrix, f32 angle);
@@ -4173,7 +4171,6 @@ typedef struct {
 
 #define fw_color (*(PlayerHitFxKindTable *)fw_color)
 #define EffectInfo (*(PlayerHitFxPool *)EffectInfo)
-extern s32 sfx_alt_sounds;
 
 
 static inline s32 fn_80094164_spawn3(PlayerHitFxPool *data, s32 arg0, s32 sound) {
@@ -4296,7 +4293,6 @@ typedef struct {
 
 #define fw_color (*(EnemyHitFxKindTable *)fw_color)
 #define EffectInfo (*(EnemyHitFxPool *)EffectInfo)
-extern s32 sfx_alt_sounds;
 extern s32 gFxSoundToggle;
 
 
@@ -4932,10 +4928,8 @@ extern f32 gNegZAxis[3];
 
 
 
-extern s32 sfx_alt_sounds;
 
 
-extern s32 sfx_alt_sounds;
 extern s32 gFxSoundToggle;
 
 
@@ -4955,7 +4949,6 @@ extern s32 gFxSoundToggle;
  * CritterDamage / grids), morphs (ChangeEffect), streaks (UpdateFXStreak),
  * skinfx, child/parent bookkeeping, item spawning (PlaceItem), boss hooks. */
 
-extern s32 gGameplayPauseTimer;
 extern void CreateDirMatrix(f32* matrix, f32* direction, f32* up);
 extern void PitchMat3(f32* matrix, f32 angle);
 extern void RollMat3(f32* matrix, f32 angle);
@@ -6701,7 +6694,7 @@ static inline void LoadTexChecked(s32 i, void *pak, char *name, s32 a, s32 b) {
 }
 
 #define gIdentityMatrix ((u8 *)gIdentityMatrix)
-extern s32 sWeaponsHandle, sPowerupsHandle, gEffectIdCounter, sfx_alt_sounds, gCurWorldIdx;
+extern s32 sWeaponsHandle, sPowerupsHandle, gEffectIdCounter, gCurWorldIdx;
 extern s32 NumCustomEffects, NumEffects, gDeathAltFx, gDeathGolemFx, gSplashTex, gDeathLightFx, gChromeGoldTex, gChromeSilverTex, gWhiteTex;
 void InitEffects(void) {
     s32 i;

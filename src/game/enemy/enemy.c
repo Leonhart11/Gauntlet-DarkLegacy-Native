@@ -33,6 +33,7 @@
 #include "game/boss/bosscam.h"
 #include "game/ui/btext.h"
 #include "game/ui/message.h"
+#include "game/game/gamemain.h"
 
 /* ENEMY.OBJ owns the parallel type tables at 0x8011AF48..0x8011BFF8.
  * The Xbox PDB corroborates the 36-byte type/desc/prefix record and the
@@ -501,7 +502,6 @@ extern s32 check_enemy_pos(f32* start, f32* out, s32 slot);
                                                     /* player collide + damage */
 
 /* --- module data shared with other enemy helpers --- */
-extern s32 gGameplayPauseTimer;
 /* GC-owned module locals, corroborated by Xbox death_touch, num_etypes,
  * and faceang. All target references are direct accesses inside this TU. */
 static s32 death_touch;
@@ -594,7 +594,6 @@ extern void* FloorCollide(f32* pos, s32 a, s32 b, s32 mode, f32 x, f32 y, f32 z)
 s32 damage_enemy(Enemy* e, f32 amount, s32 player_index, s32 damage_type,
                  f32* effect_position, f32* hit_direction, s32 play_effects);
 extern struct mbnode* enemy_root_node;
-extern s32 show_path_cancel;
 
 
 /* ===================================================================== *
@@ -670,8 +669,6 @@ struct Item;
 extern s32 enemy_node_deleting;      /* node-delete reentry guard */
 
 extern void SetEnemyObj(Enemy* e, s32 type, s32 level);
-extern s32 num_live_players;
-extern f32 shrink_scale;
 extern f32 ene_damage_scale[];
 extern f32 ene_health_scale[];
 
@@ -684,8 +681,6 @@ extern s32 MaxRightPathIndex;   /* 0x80344724 active milestone count */
 /* --- generate_enemy externs --- */
 extern s32 check_enemy_pos(f32* start, f32* out, s32 slot);
 extern void init_enemy(s32 slot, f32* pos, s32 type, s32 level, s32 spew);
-extern s32 gGameMode;      /* current game mode; see enum e_mode */
-extern s32 time_stop_active;      /* generators-disabled flag */
 extern s32 RandCnt;      /* random-type rotation counter */
 extern u32 jumptable_8011C25C[];
 
@@ -710,15 +705,11 @@ extern FloorCollisionResult gFloorCollisionResult; /* 0x8023CAE0 */
  * a two-radius visibility cull, and the main per-enemy state machine (alive /
  * stunned / dying) with knockback damping and boss fade-out.  Draws the live
  * enemy count when the debug flags are set. */
-extern s32 gScriptedCameraState;
 s32 enemy_ai_control(s32 index);
 extern void find_closest_player(s32 index);
 extern void enemy_attack_control(Enemy* e);
 extern f32 atan2(f32 y, f32 x);
-extern s32 level_intro_state;
 extern s32 num_visible_enemies;
-extern f32 shrink_scale;
-extern s32 show_path_cancel;
 extern f32 ene_base_speed[];        /* per-type aggro-decay ramp (0x88) */
 
 /* 0x8004D958 - per-enemy frame update: lifetime, owner change, boss-death
@@ -6769,15 +6760,11 @@ void init_enemy(s32 slot, f32* pos, s32 type, s32 level, s32 spew)
 }
 
 /* Enemy loading, targeting and milestone tail: recovered TU ownership. */
-extern s32   num_joined_players;
-extern s32   gNumPlayers;
-extern s32   num_playing_players;
 extern s32   gen_model;
 extern s32   lbl_80344750;
 extern s32   lbl_8034474C;
 extern char* shadowdesc[];
 struct atreeheader;
-extern s32   game_frame_count;
 /* Level variants 4..7 use the retail suffixes A/B/S/F, not a numeric level. */
 char desc_suffix_chars[5] = "ABSF";
 extern s32 find_closest_milestone(f32* pos);

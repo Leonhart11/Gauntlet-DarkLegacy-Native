@@ -33,6 +33,7 @@
 #include "game/ui/btext.h"
 #include "game/ui/message.h"
 #include "game/ui/options.h"
+#include "game/game/gamemain.h"
 
 typedef struct Vec3f {
     f32 x, y, z;
@@ -95,10 +96,8 @@ int sprintf(char *buf, const char *fmt, ...);
 
 
 
-s32 CheckSoftReset(void);
 
 extern void *gWinGlobals;
-extern int gGameMode;
 
 
 void ScreenSaver(void);

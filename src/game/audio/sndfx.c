@@ -16,11 +16,11 @@
 #include "game/world/items.h"
 #include "game/game/clock.h"
 #include "game/game/controls.h"
+#include "game/game/gamemain.h"
 /* This file declared gGameTime volatile. sndFxUpdate reads it through a
  * volatile lvalue: a plain read schedules differently. */
 
 
-extern s32 gGameMode;
 
 /* .sdata */
 s32 sAudioVolSfx = 0x80;

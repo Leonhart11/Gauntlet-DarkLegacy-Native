@@ -8,6 +8,7 @@
 #include "game/sys/sysservice.h"
 #include "game/sys/memcard.h"
 #include "game/game/clock.h"
+#include "game/game/gamemain.h"
 
 /* ------------------------------------------------------------------ */
 /* external code                                                       */
@@ -59,7 +60,6 @@ typedef struct VibeState {
 /* ------------------------------------------------------------------ */
 /* data owned by other TUs                                             */
 /* ------------------------------------------------------------------ */
-extern s32 active_player_mask;
 
 /* ------------------------------------------------------------------ */
 /* TU-owned data, in address order                                     */

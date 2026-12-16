@@ -82,6 +82,7 @@
 #include "game/ui/screensaver.h"
 #include "game/ui/options.h"
 #include "game/ui/attract.h"
+#include "game/game/gamemain.h"
 /* ---- from game/cameradata.h ---- */
 #ifndef GAME_CAMERADATA_H
 #define GAME_CAMERADATA_H
@@ -841,7 +842,6 @@ extern s32 shake_delay;     /* 0x80344488 */
 extern f32 shake_rad;       /* 0x8034448C */
 
 /* --- shared globals referenced by this window (names kept from codebase) --- */
-extern s32 gGameplayPauseTimer;
 extern s32 camera_change_enabled;    /* camera-active gate (checked by do_camera too) */
 
 /* camera_request_change latch (camera-internal state, purpose unconfirmed) */
@@ -851,10 +851,7 @@ extern s32 camreset_mode;    /* request mode */
 extern f32 cam_spd;    /* blend ratio (compared vs 0.9) */
 extern CameraStateHead gCameraState;   /* camera supervisor state; gCameras begins at +0xC8 */
 #define gCameraStateRaw ((u8 *)&gCameraState)
-extern s32 gGameMode;
 extern s32 gNumTransmitters;
-extern s32 gScriptedCameraState;
-extern s32 level_intro_state;
 extern s32 boss_target_added;
 extern s32 ignore_cam_limit;
 extern s32 rot_dir;
@@ -907,8 +904,6 @@ extern s32 cam_start_event_step;
 extern s32 cam_start_event;
 extern s32 lock_zoom_in;
 extern s32 retarget_timer;
-extern s32 wave_end_state;
-extern s32 level_intro_state;
 extern s32 zoom_dir;
 extern void* stageinst_blit;
 extern f32 ts_old;
@@ -1073,7 +1068,6 @@ extern s32 radius_changed;
 extern s32 yaw_timer;
 extern s32 SupervisorMode;
 extern s32 cur_cam_idx;
-extern s32 gGameplayPauseTimer;
 
 typedef struct CameraView_800229D0 {
     /* 0x000 */ s32 active;
@@ -1507,8 +1501,6 @@ extern s32 gCameraTargetCount;
 extern s32 gCameraTargetMode;
 extern s32 gCameraTargetPositionCount;
 
-extern s32 gGameplayPauseTimer;
-extern s32 gGameMode;
 
 extern s32 sFlags;
 extern s32 sPreviousFlagsLo;
@@ -1536,10 +1528,7 @@ extern s32 sprintf(char* dst, const char* fmt, ...);
 extern s32 lock_transmitter;
 extern s32 cam_start_event;
 extern s32 cam_start_event_step;
-extern s32 level_intro_state;
 extern s32 cur_cam_idx;
-extern s32 gScriptedCameraState;
-extern s32 wave_end_state;
 extern s32 gNumTransmitters;
 extern s32 zoom_dir;  /* wall-hug flag */
 extern f32 cam_max_rad;
@@ -1629,7 +1618,6 @@ typedef struct CombatCameraSupervisorScratch {
 
 
 /* Initialize or advance the game camera's scripted transition. */
-extern s32 gScriptedCameraState;
 void write_stage_info(s32 mode);
 
 
@@ -1643,7 +1631,7 @@ void write_stage_info(s32 mode);
 
 
 /* calc_cam_pyr_8002A97C: derive camera pitch/yaw for the active look mode. */
-extern s32 gNumTransmitters, cam_dir, gScriptedCameraState;
+extern s32 gNumTransmitters, cam_dir;
 extern f32 supervisor_pitch, game_cam_pitch, supervisor_yaw;
 
 
@@ -1693,7 +1681,7 @@ extern f32 HorzOffset, VertOffset;
 
 
 
-extern s32 gGameMode, active_player_mask, camhit_edge_skip;
+extern s32 camhit_edge_skip;
 /* This TU's former file-local `CombatItem` was a partial view of the shipped
  * Item (game/item.h): info@0x00, attn_pos@0x44 == objgrp.attn_pos,
  * activetime@0xC6 and data@0xDC all line up, so the real type is used. */
@@ -1705,9 +1693,9 @@ extern s32 gGameMode, active_player_mask, camhit_edge_skip;
 extern s32 disp_find_exit, boss_target_added, camreset_timer, trans_lock_timer, lbl_80344474;
 extern s32 gCameraTargetPositionCount, gCameraTargetMode, prev_transmitter, retarget_timer, lbl_803443F0;
 extern s32 lbl_80344550, shake_type, shaking, shake_count, shake_delay;
-extern s32 shake_priority, wave_end_state, WindowFudge, WindowLeftLim;
+extern s32 shake_priority, WindowFudge, WindowLeftLim;
 extern s32 WindowRightLim, WindowTopLim, WindowBottomLim, cam_screen_min_y, cam_screen_max_y;
-extern s32 cam_screen_min_x, lbl_803447F8;
+extern s32 cam_screen_min_x;
 extern s32 attract_cam_mode, attract_timer;
 extern u8* sSpecialTransmitter;
 extern f32 cam_min_pitch;
@@ -1763,8 +1751,6 @@ typedef struct DebugNameTables {
 
 extern s32 radius_changed;
 extern s32 cam_start_event;
-extern s32 gGameMode;
-extern s32 level_intro_state;
 
 
 static inline f32 sqrtf800231D4(f32 x) {
@@ -2961,8 +2947,6 @@ extern s32 gCameraTargetCount;
 extern s32 gCameraTargetMode;
 extern s32 gCameraTargetPositionCount;
 
-extern s32 gGameplayPauseTimer;
-extern s32 gGameMode;
 
 extern s32 sFlags;
 extern s32 sPreviousFlagsLo;
@@ -2989,10 +2973,7 @@ extern s32 sprintf(char* dst, const char* fmt, ...);
 extern s32 lock_transmitter;
 extern s32 cam_start_event;
 extern s32 cam_start_event_step;
-extern s32 level_intro_state;
 extern s32 cur_cam_idx;
-extern s32 gScriptedCameraState;
-extern s32 wave_end_state;
 extern s32 gNumTransmitters;
 extern s32 zoom_dir;  /* wall-hug flag */
 extern f32 cam_max_rad;
@@ -3055,7 +3036,6 @@ extern s32 closest_trans1, closest_trans2, sNumTriggerCameras, pitch_dir; /* 0x2
 
 
 /* Initialize or advance the game camera's scripted transition. */
-extern s32 gScriptedCameraState;
 void write_stage_info(s32 mode);
 
 
@@ -3069,7 +3049,7 @@ void write_stage_info(s32 mode);
 
 
 /* calc_cam_pyr_8002A97C: derive camera pitch/yaw for the active look mode. */
-extern s32 gNumTransmitters, cam_dir, gScriptedCameraState;
+extern s32 gNumTransmitters, cam_dir;
 extern f32 supervisor_pitch, game_cam_pitch, supervisor_yaw;
 
 
@@ -3122,7 +3102,7 @@ extern f32 HorzOffset, VertOffset;
 
 
 
-extern s32 gGameMode, active_player_mask, camhit_edge_skip;
+extern s32 camhit_edge_skip;
 /* This TU's former file-local `CombatItem` was a partial view of the shipped
  * Item (game/item.h): info@0x00, attn_pos@0x44 == objgrp.attn_pos,
  * activetime@0xC6 and data@0xDC all line up, so the real type is used. */
@@ -3134,9 +3114,9 @@ extern s32 gGameMode, active_player_mask, camhit_edge_skip;
 extern s32 disp_find_exit, boss_target_added, camreset_timer, trans_lock_timer, lbl_80344474;
 extern s32 gCameraTargetPositionCount, gCameraTargetMode, prev_transmitter, retarget_timer, lbl_803443F0;
 extern s32 lbl_80344550, shake_type, shaking, shake_count, shake_delay;
-extern s32 shake_priority, wave_end_state, WindowFudge, WindowLeftLim;
+extern s32 shake_priority, WindowFudge, WindowLeftLim;
 extern s32 WindowRightLim, WindowTopLim, WindowBottomLim, cam_screen_min_y, cam_screen_max_y;
-extern s32 cam_screen_min_x, lbl_803447F8;
+extern s32 cam_screen_min_x;
 extern s32 attract_cam_mode, attract_timer;
 extern u8* sSpecialTransmitter;
 extern f32 cam_min_pitch;
@@ -4438,8 +4418,6 @@ extern s32 gCameraTargetCount;
 extern s32 gCameraTargetMode;
 extern s32 gCameraTargetPositionCount;
 
-extern s32 gGameplayPauseTimer;
-extern s32 gGameMode;
 
 extern s32 sFlags;
 extern s32 sPreviousFlagsLo;
@@ -4466,10 +4444,7 @@ extern s32 sprintf(char* dst, const char* fmt, ...);
 extern s32 lock_transmitter;
 extern s32 cam_start_event;
 extern s32 cam_start_event_step;
-extern s32 level_intro_state;
 extern s32 cur_cam_idx;
-extern s32 gScriptedCameraState;
-extern s32 wave_end_state;
 extern s32 gNumTransmitters;
 extern s32 zoom_dir;  /* wall-hug flag */
 extern f32 cam_max_rad;
@@ -4532,7 +4507,6 @@ extern s32 closest_trans1, closest_trans2, sNumTriggerCameras, pitch_dir; /* 0x2
 
 
 /* Initialize or advance the game camera's scripted transition. */
-extern s32 gScriptedCameraState;
 void write_stage_info(s32 mode);
 
 
@@ -4546,7 +4520,7 @@ void write_stage_info(s32 mode);
 
 
 /* calc_cam_pyr_8002A97C: derive camera pitch/yaw for the active look mode. */
-extern s32 gNumTransmitters, cam_dir, gScriptedCameraState;
+extern s32 gNumTransmitters, cam_dir;
 extern f32 supervisor_pitch, game_cam_pitch, supervisor_yaw;
 
 
@@ -4595,7 +4569,7 @@ extern f32 HorzOffset, VertOffset;
 
 
 
-extern s32 gGameMode, active_player_mask, camhit_edge_skip;
+extern s32 camhit_edge_skip;
 /* This TU's former file-local `CombatItem` was a partial view of the shipped
  * Item (game/item.h): info@0x00, attn_pos@0x44 == objgrp.attn_pos,
  * activetime@0xC6 and data@0xDC all line up, so the real type is used. */
@@ -4607,9 +4581,9 @@ extern s32 gGameMode, active_player_mask, camhit_edge_skip;
 extern s32 disp_find_exit, boss_target_added, camreset_timer, trans_lock_timer, lbl_80344474;
 extern s32 gCameraTargetPositionCount, gCameraTargetMode, prev_transmitter, retarget_timer, lbl_803443F0;
 extern s32 lbl_80344550, shake_type, shaking, shake_count, shake_delay;
-extern s32 shake_priority, wave_end_state, WindowFudge, WindowLeftLim;
+extern s32 shake_priority, WindowFudge, WindowLeftLim;
 extern s32 WindowRightLim, WindowTopLim, WindowBottomLim, cam_screen_min_y, cam_screen_max_y;
-extern s32 cam_screen_min_x, lbl_803447F8;
+extern s32 cam_screen_min_x;
 extern s32 attract_cam_mode, attract_timer;
 extern u8* sSpecialTransmitter;
 extern f32 cam_min_pitch;
@@ -4663,7 +4637,6 @@ extern s32 shake_priority;
 extern s32 shake_count;
 extern s32 shake_delay;
 extern f32 shake_rad;
-extern s32 gGameplayPauseTimer;
 void DoShake(f32 *arg0, f32 *arg1) {
     f32 angle;
 
@@ -4760,8 +4733,6 @@ extern s32 ignore_cam_limit;
 extern f32 supervisor_yaw;
 extern s32 cam_dir;
 extern s32 gNumTransmitters;
-extern s32 level_intro_state;
-extern s32 gScriptedCameraState;
 /* needs #pragma opt_lifetimes off: without it camera_orbit_update splits cam, forming the slot pointer in r4 and the cams pointer in r30 instead of reusing r30 for both ; no pragma-free source found */
 #pragma opt_lifetimes off
 static f32 nearest_dist(f32 *a, f32 *b) {
@@ -5332,8 +5303,6 @@ extern s32 gCameraTargetCount;
 extern s32 gCameraTargetMode;
 extern s32 gCameraTargetPositionCount;
 
-extern s32 gGameplayPauseTimer;
-extern s32 gGameMode;
 
 extern s32 sFlags;
 extern s32 sPreviousFlagsLo;
@@ -5360,10 +5329,7 @@ extern s32 sprintf(char* dst, const char* fmt, ...);
 extern s32 lock_transmitter;
 extern s32 cam_start_event;
 extern s32 cam_start_event_step;
-extern s32 level_intro_state;
 extern s32 cur_cam_idx;
-extern s32 gScriptedCameraState;
-extern s32 wave_end_state;
 extern s32 gNumTransmitters;
 extern s32 zoom_dir;  /* wall-hug flag */
 extern f32 cam_max_rad;
@@ -5426,7 +5392,6 @@ extern s32 closest_trans1, closest_trans2, sNumTriggerCameras, pitch_dir; /* 0x2
 
 
 /* Initialize or advance the game camera's scripted transition. */
-extern s32 gScriptedCameraState;
 void write_stage_info(s32 mode);
 
 
@@ -5440,7 +5405,7 @@ void write_stage_info(s32 mode);
 
 
 /* calc_cam_pyr_8002A97C: derive camera pitch/yaw for the active look mode. */
-extern s32 gNumTransmitters, cam_dir, gScriptedCameraState;
+extern s32 gNumTransmitters, cam_dir;
 extern f32 supervisor_pitch, game_cam_pitch, supervisor_yaw;
 
 
@@ -5489,7 +5454,7 @@ extern f32 HorzOffset, VertOffset;
 
 
 
-extern s32 gGameMode, active_player_mask, camhit_edge_skip;
+extern s32 camhit_edge_skip;
 /* This TU's former file-local `CombatItem` was a partial view of the shipped
  * Item (game/item.h): info@0x00, attn_pos@0x44 == objgrp.attn_pos,
  * activetime@0xC6 and data@0xDC all line up, so the real type is used. */
@@ -5501,9 +5466,9 @@ extern s32 gGameMode, active_player_mask, camhit_edge_skip;
 extern s32 disp_find_exit, boss_target_added, camreset_timer, trans_lock_timer, lbl_80344474;
 extern s32 gCameraTargetPositionCount, gCameraTargetMode, prev_transmitter, retarget_timer, lbl_803443F0;
 extern s32 lbl_80344550, shake_type, shaking, shake_count, shake_delay;
-extern s32 shake_priority, wave_end_state, WindowFudge, WindowLeftLim;
+extern s32 shake_priority, WindowFudge, WindowLeftLim;
 extern s32 WindowRightLim, WindowTopLim, WindowBottomLim, cam_screen_min_y, cam_screen_max_y;
-extern s32 cam_screen_min_x, lbl_803447F8;
+extern s32 cam_screen_min_x;
 extern s32 attract_cam_mode, attract_timer;
 extern u8* sSpecialTransmitter;
 extern f32 cam_min_pitch;
@@ -5573,7 +5538,6 @@ typedef struct CameraStateView_80028394 {
     CameraView_80028394 ents[4];
 } CameraStateView_80028394;
 
-extern s32 gGameMode;
 f32 cos(f32);
 f32 sin(f32);
 
@@ -6424,8 +6388,6 @@ typedef struct CameraStateView_80029E8C {
 #define gCameraState_80029E8C (*(CameraStateView_80029E8C *)gCameraStateRaw)
 extern s32 cur_cam_idx;
 extern s32 gNumTransmitters;
-extern s32 wave_end_state;
-extern s32 level_intro_state;
 
 static f32 nonzero_dist(f32 z) {
     if (z <= 0.001) {
@@ -6479,8 +6441,6 @@ void cam_orient_to_80029E8C(s32 arg0) {
 extern s32 cam_start_event_step;
 extern s32 cam_start_event;
 extern s32 cur_cam_idx;
-extern s32 level_intro_state;
-extern s32 gScriptedCameraState;
 
 
 
@@ -6532,7 +6492,7 @@ s32 MoveCam_walk_8002A024(s32 arg0) {
     return ok == 0;
 }
 
-extern s32 gScriptedCameraState, stage_info_timer, cam_start_event, cam_start_event_step, level_intro_state, cur_cam_idx;
+extern s32 stage_info_timer, cam_start_event, cam_start_event_step, cur_cam_idx;
 #define gCurLevel_8002A124 (*(u8 * *)&gCurLevel)
 extern void *stageinst_blit;
 #define gPlayers_8002A124 ((u8 *)gPlayers)
@@ -6797,7 +6757,6 @@ extern f32 supervisor_pitch;
 extern f32 supervisor_yaw;
 extern s32 cam_dir;
 extern s32 gNumTransmitters;
-extern s32 gScriptedCameraState;
 
 
 
@@ -6924,7 +6883,6 @@ extern s32 pitch_dir;
 extern f32 supervisor_yaw;
 extern s32 cam_dir;
 extern s32 gNumTransmitters;
-extern s32 gScriptedCameraState;
 
 
 
@@ -8093,8 +8051,6 @@ extern s32 camhit_edge_skip;
 extern s32 camhit_edge;
 extern s32 lock_zoom_in;
 extern s32 gNumTransmitters;
-extern s32 gGameMode;
-extern s32 level_intro_state;
 #define lbl_80344824_8002C9A8 (*(void * *)&active_player_mask)
 #define lbl_80344950_8002C9A8 (*(ItemView_8002C9A8 * *)&sItems)
 
@@ -8514,8 +8470,6 @@ extern s32 gCameraTargetCount;
 extern s32 gCameraTargetMode;
 extern s32 gCameraTargetPositionCount;
 
-extern s32 gGameplayPauseTimer;
-extern s32 gGameMode;
 
 extern s32 sFlags;
 extern s32 sPreviousFlagsLo;
@@ -8542,10 +8496,7 @@ extern s32 sprintf(char* dst, const char* fmt, ...);
 extern s32 lock_transmitter;
 extern s32 cam_start_event;
 extern s32 cam_start_event_step;
-extern s32 level_intro_state;
 extern s32 cur_cam_idx;
-extern s32 gScriptedCameraState;
-extern s32 wave_end_state;
 extern s32 gNumTransmitters;
 extern s32 zoom_dir;  /* wall-hug flag */
 extern f32 cam_max_rad;
@@ -8608,7 +8559,6 @@ extern s32 closest_trans1, closest_trans2, sNumTriggerCameras, pitch_dir; /* 0x2
 
 
 /* Initialize or advance the game camera's scripted transition. */
-extern s32 gScriptedCameraState;
 void write_stage_info(s32 mode);
 
 
@@ -8622,7 +8572,7 @@ void write_stage_info(s32 mode);
 
 
 /* calc_cam_pyr_8002A97C: derive camera pitch/yaw for the active look mode. */
-extern s32 gNumTransmitters, cam_dir, gScriptedCameraState;
+extern s32 gNumTransmitters, cam_dir;
 extern f32 supervisor_pitch, game_cam_pitch, supervisor_yaw;
 
 
@@ -8671,7 +8621,7 @@ extern f32 HorzOffset, VertOffset;
 
 
 
-extern s32 gGameMode, active_player_mask, camhit_edge_skip;
+extern s32 camhit_edge_skip;
 /* This TU's former file-local `CombatItem` was a partial view of the shipped
  * Item (game/item.h): info@0x00, attn_pos@0x44 == objgrp.attn_pos,
  * activetime@0xC6 and data@0xDC all line up, so the real type is used. */
@@ -8683,9 +8633,9 @@ extern s32 gGameMode, active_player_mask, camhit_edge_skip;
 extern s32 disp_find_exit, boss_target_added, camreset_timer, trans_lock_timer, lbl_80344474;
 extern s32 gCameraTargetPositionCount, gCameraTargetMode, prev_transmitter, retarget_timer, lbl_803443F0;
 extern s32 lbl_80344550, shake_type, shaking, shake_count, shake_delay;
-extern s32 shake_priority, wave_end_state, WindowFudge, WindowLeftLim;
+extern s32 shake_priority, WindowFudge, WindowLeftLim;
 extern s32 WindowRightLim, WindowTopLim, WindowBottomLim, cam_screen_min_y, cam_screen_max_y;
-extern s32 cam_screen_min_x, lbl_803447F8;
+extern s32 cam_screen_min_x;
 extern s32 attract_cam_mode, attract_timer;
 extern u8* sSpecialTransmitter;
 extern f32 cam_min_pitch;
@@ -9452,7 +9402,6 @@ typedef struct CameraStateView_8002E548 {
 } CameraStateView_8002E548;
 
 #define gCameraState_8002E548 (*(CameraStateView_8002E548 *)gCameraStateRaw)
-extern s32 gGameplayPauseTimer;
 
 static inline CameraView_8002E548 *fn_8002E548_getCam(CameraStateView_8002E548 *mgr, s32 i) {
     return &mgr->cams[i];

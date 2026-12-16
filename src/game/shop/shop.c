@@ -23,10 +23,10 @@
 #include "game/ui/btext.h"
 #include "game/ui/screensaver.h"
 #include "game/ui/select.h"
+#include "game/game/gamemain.h"
 
 
 /* Other files' functions. */
-void TransitionBlitShow(s32);
 int sprintf(char *buf, const char *fmt, ...);
 /* Defined at the end of this file. */
 s32 ItemDefValid(void *item);
@@ -124,8 +124,6 @@ extern s32 shop_from_menu;
 extern s32 shop_nitems;
 extern s32 shop_skip_players;
 
-void TransitionBlitHide(void);
-s32 ShowLoading(void);
 
 
 // Per-player work arrays. They are addressed from one base, so they are
@@ -893,7 +891,6 @@ const char sShopContinue[12] = " Continue";
 
 
 
-void LoadTowerAndSelect(void);
 
 
 
@@ -1045,9 +1042,7 @@ void shop_setup(void)
 
 
 
-extern s32 gGameMode, good_wiz_exit_now, good_wiz_exit_timer, level_exit_code, shop_did_setup, shop_from_menu, shop_skip_players;
-void AllocMBMem(void);
-void GameDataInit(s32, s32, s32);
+extern s32 shop_did_setup, shop_from_menu, shop_skip_players;
 void init_shop(s32 arg0) {
     s32 i;
     Player *p;

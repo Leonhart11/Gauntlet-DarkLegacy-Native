@@ -22,6 +22,7 @@
 #include "game/ui/btext.h"
 #include "game/ui/screensaver.h"
 #include "game/ui/select.h"
+#include "game/game/gamemain.h"
 
 /* ------------------------------------------------------------------ */
 /* menu structures                                                     */
@@ -158,10 +159,6 @@ typedef struct PLAYERREC {
 /* data                                                                */
 /* ------------------------------------------------------------------ */
 
-extern s32 level_intro_state;
-extern s32 active_player_mask;
-extern s32 gGameMode;
-extern s32 sLastWorldLevel;
 extern u8 *gWinGlobals;
 
 extern s32 OPTMENU_FADE;

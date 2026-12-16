@@ -20,6 +20,7 @@
 #include "game/game/clock.h"
 #include "game/game/player.h"
 #include "game/ui/auxscreen.h"
+#include "game/game/gamemain.h"
 /* sfx/sfx.c; left out of its header: defined void, but its result is used here. */
 s32 InitCustomEffect(s32, char *, s32, s32);
 
@@ -91,7 +92,6 @@ s32 gBossDead;
 s32 gBossActive;
 
 /* externs */
-extern s32 num_joined_players;
 s32 HealthMeterY = 8;                              /* HealthMeterY? (Xbox BOSS.OBJ) */
 f32 genang[2] = {0.7853982f, -0.7853982f}; /* genang? */
 

@@ -39,6 +39,7 @@
 #include "game/boss/bosscam.h"
 #include "game/ui/options.h"
 #include "game/ui/auxscreen.h"
+#include "game/game/gamemain.h"
 
 struct audio_data {
     u8 bank[0x10];
@@ -156,21 +157,12 @@ extern f32 WorldStartTime;
 extern f32 WorldEndTime;
 extern f32 gWorldFloorMinY;
 extern f32 gBossRuneTime;
-extern s32 gGameMode;
 /* this file's .sdata (0x80343C28..0x80343C38) */
 s32 sCurWorldType = -1;
 s32 sFirstWorldId = -1;
 s32 load_model_state = -1;
 
-extern s32 gGameplayPauseTimer;
 extern s32 gNumType7Items;
-extern s32 gScriptedCameraState;
-extern s32 num_live_players;
-extern s32 world_mem_used;
-extern s32 wave_end_state;
-extern s32 level_intro_state;
-extern s32 lbl_803447F8;
-extern s32 lbl_803447FC;
 extern s32 lightning_num;
 extern s32 print_world_mem_sizes;
 extern s32 other_mem_size;
@@ -195,11 +187,9 @@ extern s32 gLoadedLevel;
 extern s32 gLoadedWorld;
 extern s32 sCurLevelHasCameras;
 extern s32 sCurWorldIndex;
-extern s32 sLastWorldLevel;
 extern s32 gCurWorldIdx;
 extern s32 gCurLevelIdx;
 extern s32 sWorldDataConst;
-extern void *transition_blit;
 extern void *gLevelPowerups;
 
 /* ---- functions defined in this file ---- */
@@ -218,8 +208,6 @@ void PrintWorldMemSizes(void);
 
 /* ---- functions defined elsewhere ---- */
 int sprintf(char *, const char *, ...);
-void LockModels(s32);
-void TransitionBlitShow(s32);
 char *strcpy(char *, const char *);
 int toupper(int c);
 

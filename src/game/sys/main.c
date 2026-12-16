@@ -39,6 +39,7 @@
 #include "game/ui/screensaver.h"
 #include "game/ui/options.h"
 #include "game/ui/attract.h"
+#include "game/game/gamemain.h"
 
 void DEMOInit(s32);
 void ARInit(s32, s32);
@@ -75,21 +76,14 @@ void AIInit(s32);
 s32 DVDOpen(void *, void *);
 extern s32 sMovieIdx1;
 extern void *sBootModelHandle;
-extern s32 gGameMode;
 extern s32 gDemoMode;
 extern u32 sMainFrames;
 extern s32 sDiagPending;
 extern s32 sSpecialCamInit;
 extern s32 sBootPhase;
-extern char *game_frame_count;
 extern char *sDbgPrintPtr;
 extern s32 sDbgPrintY;
 s64 OSGetTime(void);
-void UpdateCompass(void);
-void ResetModels(void);
-void game_init_data(void);
-void LockModels(s32);
-void game_main(void);
 void main_init(void);
 void test_movies(void);
 void sprintf(char *, char *, ...);
@@ -403,7 +397,7 @@ void main_print_cb(char *arg0) {
     s32 y;
 
     if (arg0 == NULL) {
-        sDbgPrintPtr = game_frame_count;
+        sDbgPrintPtr = (char *)game_frame_count;
         sDbgPrintY = 0x18;
         return;
     }
