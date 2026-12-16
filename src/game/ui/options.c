@@ -9,6 +9,7 @@
 #include "game/mb/mb_blit.h"
 #include "game/pb/pb_frame.h"
 #include "game/anim/atree.h"
+#include "game/audio/sndfx.h"
 
 /* ------------------------------------------------------------------ */
 /* menu structures                                                     */
@@ -237,9 +238,6 @@ extern s32 opt_force_player;
 /* functions                                                           */
 /* ------------------------------------------------------------------ */
 
-s32 AudioSetEnabled(s32);
-s32 AudioSetVolSfx(s32);
-s32 AudioSetVolMusic(s32);
 s32 ScrollTextListNum(s32, s32);
 void DrawScrollListText(s32, s32, s32, s32, s32, s32, s32, s32, s32);
 f32 RestoreDrawStringScale(void);

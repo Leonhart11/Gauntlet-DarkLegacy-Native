@@ -12,6 +12,7 @@
 #include "game/mb/mb_blit.h"
 #include "game/pb/pb_texture.h"
 #include "game/pb/pb_objregs.h"
+#include "game/audio/sndfx.h"
 
 typedef struct {
     s32 x;
@@ -67,8 +68,6 @@ s32 LoadModel(char *, s32, s32, s32);
 void SelectLoadStart(void);
 void AudioSelect(s32);
 int sprintf(char *, char *, ...);
-void AudioStreamStop(void);
-s32 AudioSysUpdate(s32);
 s32 any_level(s32);
 void FontInitSpecial(char *, s32);
 void SetMaxFPS(s32);
@@ -78,8 +77,6 @@ s64 OSGetTime(void);
 void init_targets(void);
 void ProcessEffects(void);
 void PlayVQMovie(char *);
-void AudioReset(s32);
-void AudioEmptyCb1(void);
 void controls_remove_active_player(s32);
 void GauntWorldInit(void);
 s32 NextAttractWave(s32);
@@ -111,7 +108,6 @@ extern s32 debugcam_mode;
 extern f32 gClockFrameStep;
 extern f32 gGameTime;
 extern struct { char pad0[0x24]; int v24; } gGameOptions;
-extern s32 sAudioOverride;
 
 /* ---- .data: attract screen sequence, movie names, blit offsets, level screens ---- */
 s32 musictab[4] = { 0, 8, 3, 1 };

@@ -28,6 +28,7 @@
 #include "game/g3d/auxanim.h"
 #include "game/anim/anim.h"
 #include "game/anim/atree.h"
+#include "game/audio/sndfx.h"
 
 /*
  * game/game/gamemain.c -- the top-level game-flow TU (a slice of it).
@@ -126,7 +127,6 @@ extern void  InitLighting(s32 arg0);
 extern void  reset_sel_menu(void);
 extern void  reset_attract_mode(void);
 extern void  AudioInit(void);
-extern s32   AudioSysUpdate(s32 arg0);
 extern void  ResolveWorldData(s32 worldlevel);
 extern void  SelectLoadStart(void);
 extern s32   SelectLoadDone(void);
@@ -353,7 +353,6 @@ extern void AudioRuneGetCloser(f32* pos);
 extern void AudioRuneIsNear(f32* pos);
 
 extern s32  opt_restart_request;
-extern void AudioReset(s32 force);
 extern s32  good_wiz_exit_timer;
 extern s32  good_wiz_exit_now;
 extern s32  players_must_stop;
@@ -448,7 +447,6 @@ extern s32  do_mapscreen(s32 mode);
 extern s32  do_gamemovie(void);
 extern s32  do_shop(void);
 extern s32  check_active_players(void);
-extern s32  sndFxUpdate(s32 a);
 extern void AudioExitAnim(s32 a, s32 b);
 extern s32  init_mapscreen(s32 a, s32 b);
 extern void towerRecordLevelBeaten(u32 a, s32 b);

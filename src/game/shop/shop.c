@@ -13,6 +13,7 @@
 #include "game/mb/mb_model.h"
 #include "game/mb/mb_font.h"
 #include "game/mb/mb_blit.h"
+#include "game/audio/sndfx.h"
 
 /* Xbox shop_item (0x50). */
 typedef struct ShopItem {
@@ -157,7 +158,6 @@ void init_inventory_panel(s32);
 void end_inventory_panel(s32);
 void AudioCountDown(s32);
 s32 ShowLoading(void);
-s32 sndFxUpdate(s32);
 void AudioStopMusicA(void);
 
 
@@ -1092,8 +1092,6 @@ void shop_setup(void)
 
 
 extern s32 gGameBusy, gGameMode, good_wiz_exit_now, good_wiz_exit_timer, level_exit_code, shop_did_setup, shop_from_menu, shop_skip_players;
-void AudioReset(s32);
-void AudioEmptyCb2(void);
 void AllocMBMem(void);
 void GameDataInit(s32, s32, s32);
 void PlayersRestoreHealth(void);

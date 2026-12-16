@@ -27,6 +27,7 @@
 #include "game/pb/pbutils.h"
 #include "game/g3d/auxanim.h"
 #include "game/anim/atree.h"
+#include "game/audio/sndfx.h"
 typedef struct Vec3f {
     f32 x, y, z;
 } Vec3f;
@@ -292,7 +293,6 @@ extern void* CritterTypeLoaded(s32 type, s32 load);
 extern u32   FindWave(const s8* name);
 extern s32   towerGetLevelFlag(void* player, s32 flag);
 extern s32   towerAllPlayersMetBossReq(s32 flag);
-extern s32   AudioFindSound(char* name, s32 length, s32 load);
 extern s32   FindWorldAnimNode(f32* point, f32 maxdist);
 extern u32   strlen(const char* text);
 extern s32   toupper(s32 c);
@@ -593,7 +593,6 @@ extern void* CritterTypeLoaded(s32 type, s32 load);
 extern u32   FindWave(const s8* name);
 extern s32   towerGetLevelFlag(void* player, s32 flag);
 extern s32   towerAllPlayersMetBossReq(s32 flag);
-extern s32   AudioFindSound(char* name, s32 length, s32 load);
 extern s32   FindWorldAnimNode(f32* point, f32 maxdist);
 extern u32   strlen(const char* text);
 extern s32   toupper(s32 c);

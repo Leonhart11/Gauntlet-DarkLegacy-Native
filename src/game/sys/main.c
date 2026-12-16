@@ -23,6 +23,7 @@
 #include "game/g3d/sndvoice.h"
 #include "game/anim/atree.h"
 #include "game/audio/adstream.h"
+#include "game/audio/sndfx.h"
 
 void DEMOInit(s32);
 void ARInit(s32, s32);
@@ -82,8 +83,6 @@ extern char *sDbgPrintPtr;
 extern s32 sDbgPrintY;
 s64 OSGetTime(void);
 void init_attract_mode(s32);
-void sndFxQueUpdate(void);
-void AudioSysSync(s32);
 s32 TriggerCamUpdate(void);
 s32 BossCameraUpdate(void);
 void FontInit(void);
@@ -108,7 +107,6 @@ void DebugCamUpdate(void);
 s32 DoOptions(void);
 void OptionsSetup(void);
 void DrawText(s32 x, s32 y, s32 arg2, s32 color, char *fmt, ...);
-void AudioLoadRom(void);
 void FontInitDefault(void);
 void FontEndFrame(void);
 void ResetClock(void);

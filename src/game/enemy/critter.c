@@ -17,6 +17,7 @@
 #include "game/mb/mb_particle.h"
 #include "game/anim/anim.h"
 #include "game/anim/atree.h"
+#include "game/audio/sndfx.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -2185,7 +2186,6 @@ typedef struct CritterAddAnim {
 
 extern s32   LoadModel(char *name, void *out, s32 a, s32 b);
 extern s32   AllocModel(char *name, void *out);
-extern s32   AudioFindSound(const char *name, s32 bank, s32 global);
 extern s32   InitCustomEffect(void *atree, char *name, s32 zmod, s32 alpha);
 extern s32   sprintf(char *dst, const char *fmt, ...);
 extern f32   atan2(f32 y, f32 x);

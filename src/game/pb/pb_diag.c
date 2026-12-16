@@ -188,6 +188,8 @@ extern s32 natreelists;
 extern atreelist* whichatree[];
 extern s32 atree_handles[];
 extern u8 atree_scroll[][0x10];
+/* audio/sndfx.c, declared with this file's own AudioBankTable view and
+ * argument types; see game/audio/sndfx.h. */
 extern s32 sAudioQueBusy;
 extern s32 sAudioMute;
 extern f32 gGameTime;

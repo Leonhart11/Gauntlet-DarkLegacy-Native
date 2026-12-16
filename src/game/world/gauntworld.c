@@ -17,6 +17,7 @@
 #include "game/mb/mb_blit.h"
 #include "game/anim/anim_play.h"
 #include "game/anim/atree.h"
+#include "game/audio/sndfx.h"
 
 /* ---- world animation (worldinfo.h only forward-declares these) ---- */
 struct worldanim {
@@ -318,7 +319,6 @@ void StartEnterFX(f32 *);
 void AudioPlayerEnter(f32 *);
 WorldObj *FindWORLDOBJ(char *);
 void TransitionBlitShow(s32);
-s32 sndFxQueUpdate(void);
 s32 DeleteEffect(s32 handle, s32 arg1);
 void AudioLegendItem(s32, s32 *);
 s32 towerGetRuneNearStat(s32, s32);
@@ -345,7 +345,6 @@ char *strcpy(char *, const char *);
 void AudioSetupBossStreams(s32, u8 *);
 void AudioClearActiveTracks(void);
 int toupper(int c);
-s32 AudioFindSound(void *, s32, s32);
 
 struct worldanim *FindWobjWanim(s32 arg0) {
     s32 i;
@@ -1816,7 +1815,7 @@ void ResolveWorldDataPointers(void) {
     }
     for (i = 0; i < gWorldData->numSounds; i++) {
         e2 = &gWorldData->sounds[i];
-        e2->idx = AudioFindSound(e2, 0, 1);
+        e2->idx = AudioFindSound((char *)e2, 0, 1);
     }
 }
 

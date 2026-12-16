@@ -5,6 +5,7 @@
  * reverse of their order in this file (the Xbox build has them in this file's order), and
  * uninitialised globals are laid out in reverse definition order. */
 #include "common.h"
+#include "game/audio/sndfx.h"
 #include "game/camera.h"
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
@@ -13,103 +14,6 @@
 #include "game/mb/mb_particle.h"
 #include "game/audio/soundmgr.h"
 
-
-/* Sound bank file: header with three tables (modes, entries, per-sound info). */
-typedef struct SndPart {
-    /* 0x000 */ char name[0x10];
-    /* 0x010 */ u32 size;
-    /* 0x014 */ u32 maxsounds;
-    /* 0x018 */ s32 count;
-    /* 0x01C */ s32 ids[64];
-    /* 0x11C */ s32 cur;
-    /* 0x120 */ s32 handle;
-} SndPart;
-
-typedef struct SndMode {
-    /* 0x00 */ char name[0x10];
-    /* 0x10 */ s32 count;
-    /* 0x14 */ SndPart parts[32];
-} SndMode;
-
-typedef struct SndBank { /* Xbox s_audbank */
-    /* 0x00 */ char name[0x10];
-    /* 0x10 */ char file[0x10];
-    /* 0x20 */ u32 size;
-    /* 0x24 */ s16 numsounds;
-    /* 0x26 */ s16 index;     /* first sound in SndHeader.sounds */
-    /* 0x28 */ s16 bankidx;   /* DCS bank, -1 = not loaded, -2 = load failed */
-    /* 0x2A */ u16 handle;
-} SndBank;
-
-typedef struct SndSound { /* Xbox s_audsound */
-    /* 0x00 */ char name[0x10];
-    /* 0x10 */ u32 idx;
-    /* 0x14 */ f32 len;       /* seconds */
-    /* 0x18 */ f32 time;      /* frame it was last queued/played */
-} SndSound;
-
-typedef struct SndHeader {
-    /* 0x00 */ s32 numModes;
-    /* 0x04 */ s32 numEntries;
-    /* 0x08 */ s32 numSounds;
-    /* 0x0C */ SndMode *modes;
-    /* 0x10 */ SndBank *entries;
-    /* 0x14 */ SndSound *sounds;
-} SndHeader;
-
-/* One deferred-request slot (sQue[mode][slot]; Xbox audioQue). */
-typedef struct AudioQueEntry {
-    /* 0x00 */ s32 idx;      /* sound id, < 0 = silence */
-    /* 0x04 */ s32 vol;
-    /* 0x08 */ s32 pan;
-    /* 0x0C */ s32 pri;
-    /* 0x10 */ f32 duration; /* frames until the next entry starts */
-} AudioQueEntry;
-
-typedef struct CH_INFO { /* Xbox CH_INFO (ch_info[]) */
-    /* 0x00 */ s32 index;
-    /* 0x04 */ s32 lastidx;
-    /* 0x08 */ s32 num;
-    /* 0x0C */ s32 frame;
-    /* 0x10 */ s32 vol;
-    /* 0x14 */ s32 pan;
-    /* 0x18 */ s32 pri;
-    /* 0x1C */ s32 endframe;
-} CH_INFO;
-
-typedef struct TempTrack { /* first 0x18 bytes of Xbox temptrackdata */
-    /* 0x00 */ s32 idx;
-    /* 0x04 */ s32 pri;      /* 0 = slot free */
-    /* 0x08 */ s32 vol;
-    /* 0x0C */ s32 pos;      /* f32* */
-    /* 0x10 */ s32 pan;
-    /* 0x14 */ s32 tid;
-} TempTrack;
-
-typedef struct temptrackdata { /* Xbox temptrackdata */
-    TempTrack req;
-    DcsResp dcsresp;
-} temptrackdata;
-
-typedef struct audiotrackdata { /* Xbox audiotrackdata */
-    /* 0x00 */ s32 idx;
-    /* 0x04 */ s32 pri;
-    /* 0x08 */ f32 endtime;
-    /* 0x0C */ s32 pos;      /* f32* */
-    /* 0x10 */ s32 tid;
-} audiotrackdata;
-
-/* Streamed bank-part load request / slot (Xbox dcsloaddata). */
-typedef struct DcsLoadReq {
-    /* 0x00 */ s32 pidx;     /* part index, -1 = slot free */
-    /* 0x04 */ s32 bidx;     /* bank index */
-    /* 0x08 */ s32 attempt;
-} DcsLoadReq;
-
-typedef struct dcsloaddata {
-    DcsLoadReq req;
-    DcsResp dcsresp;
-} dcsloaddata;
 
 extern u64 gControllerButtons;
 extern s32 gGameMode;
@@ -159,85 +63,21 @@ CH_INFO sChan[12];
 DcsResp sStrmMsg;
 
 extern f64 DistanceToClosestPlayer(f32 *);
-extern s32 AudioAng(f32 *pos);
 extern s32 AudioKillMask(u32);
-extern void AudioTrackRegister(s32, s32, s32, s32, s32);
 
-f32 sndFxQueAddEx(s32, s32, s32, s32, s32, f32, f32);
-s32 sndFxQueUpdate(void);
-u16 sndFxStartVoice(s32, s32, s32, f32 *, s32, s32);
-void sndFxVoiceUpdateCb(DcsResp *msg);
-void sndFxInitVoices(void);
 
-s32 AudioLoadPart(s32, s32, s32, s32);
-void AudioStreamStop(void);
-void AudioLoadComplete(DcsResp *msg);
-void AudioUnloadPart(const char *name);
-void AudioKillByBank(s32);
-void AudioStreamEndCbLoop(void);
-void AudioStreamEndCbOnce(void);
-s32 AudioSetMode(const char *name);
 int sprintf(char *buf, const char *fmt, ...);
 int strncmp(const char *, const char *, s32);
-void sndDeferSlot(void);
-void sndCmd3();
 
 /* Every function of this file, in file order. */
 void AudioSetListenerPos(u8 *arg0, s32 arg1, f32 *arg2);
-s32 AudioIsActive(void);
-void AudioTrackRegister(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);
 static void DispChannelInfo(void);
-s32 AudioFindSound(u8 *arg0, s32 arg1, s32 arg2);
-f32 AudioGetSoundVol(s32 arg0);
-void AudioEmptyCb2(void);
-void AudioEmptyCb1(void);
-s32 AudioSetVolMusic(s32 arg0);
-s32 AudioSetVolSfx(s32 arg0);
-s32 AudioSetEnabled(s32 arg0);
-void audio_init(void);
-void AudioSysSync(s32 arg0);
-void AudioReset(s32 arg0);
-s32 AudioSysUpdate(s32 arg0);
-void AudioUnloadPart(const char *name);
-void AudioClearTracks(void);
-void AudioLoadComplete(DcsResp *msg);
-void AudioStreamStop(void);
-void AudioStreamEndCbOnce(void);
-void AudioStreamEndCbLoop(void);
-s32 AudioStreamPlay(u16 arg0, s32 arg1, s32 arg2);
-void AudioDeferSlot(void);
-s32 AudioLoadPart(s32 arg0, s32 arg1, s32 arg2, s32 arg3);
-s32 AudioBankQueueName(const char *arg0, const char *arg1, s32 arg2);
-s32 AudioBankLoadName(char *arg0, char *arg1, s32 arg2);
-void AudioLoadRom(void);
-s32 AudioSetMode(const char *name);
-s32 AudioAng(f32 *pos);
 s32 AudioKillMask(u32 arg0);
-void AudioKillByBank(s32 arg0);
-s32 AudioKillBySound(s32 arg0);
-s32 AudioKillByEvent(s32 arg0);
-s32 AudioMaskByInstance(s32 arg0);
-s32 AudioMaskByEvent(s32 arg0);
-s32 AudioSoundPlaying(s32 arg0);
-s32 AudioSoundExists(s32 arg0);
-s32 AudioMaskBySound(s32 arg0);
-s32 AudioSetTrackVolSfx(u32 arg0, s32 arg1);
-s32 AudioSetTrackVolMusic(u32 arg0, s32 arg1);
 s32 AudioSetTrackPan(u32 arg0, u16 arg1);
-void sndFxVoiceUpdateCb(DcsResp *msg);
-u16 sndFxStartVoice(s32 arg0, s32 id, s32 vol, f32 *pos, s32 pan, s32 arg5);
-void sndFxInitVoices(void);
 u16 sndFxPlay3D(s32 arg0, f32 *pos, s32 arg2, s32 arg3);
 u16 sndFxPlayEx(s32 arg0, s32 arg1, s32 arg2, s32 arg3);
 u16 sndFxPlay3DAtten(s32 arg0, f32 *pos, s32 arg2, s32 arg3);
-void sndFxPlayHandle(s32 arg0, s32 arg1, s32 arg2);
-u16 sndFxPlay3DTracked(s32 arg0, f32 *pos, s32 arg2, s32 arg3);
-void sndFxResetVoices(void);
-s32 sndFxQueUpdate(void);
-s32 sndFxUpdate(s32 arg0);
-void sndFxQueEmpty(void);
-f32 sndFxQueAddEx(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, f32 farg0, f32 farg1);
-void sndFxQueAdd(s32 arg0, s32 arg1, s32 arg2, s32 arg3, f32 arg4, f32 arg5);
+u16 sndFxPlayHandle(s32 arg0, s32 arg1, s32 arg2);
 
 /* inlined copy of AudioAng (sound pan from camera-relative position) */
 static inline s32 calcPan(f32 *pos) {
@@ -516,7 +356,7 @@ static void DispChannelInfo(void) {
     }
 }
 
-s32 AudioFindSound(u8 *arg0, s32 arg1, s32 arg2) {
+s32 AudioFindSound(char *arg0, s32 arg1, s32 arg2) {
     s32 off, i, j;
     u8 *grp;
     SndSound *ent;
@@ -532,7 +372,7 @@ s32 AudioFindSound(u8 *arg0, s32 arg1, s32 arg2) {
         grp = (u8 *)sAudioBankTable->entries + off;
         for (j = 0; j < *(s16 *)(grp + 0x24); j++) {
             ent = (SndSound *)((u8 *)sAudioBankTable->sounds + (*(s16 *)(grp + 0x26) + j) * 0x1c);
-            if (strncmp((char *)ent, (char *)arg0, arg1) == 0) {
+            if (strncmp((char *)ent, arg0, arg1) == 0) {
                 return ent->idx;
             }
         }
@@ -583,7 +423,7 @@ s32 AudioSetEnabled(s32 arg0) {
         return 1;
     }
     sAudioInitFlag = !arg0;
-    sndCmd3();
+    sndCmd3(arg0);
     return 1;
 }
 
@@ -873,11 +713,11 @@ s32 AudioStreamPlay(u16 arg0, s32 arg1, s32 arg2) {
     return ret;
 }
 
-void AudioDeferSlot(void) {
+void AudioDeferSlot(s32 slot, f32 volume) {
     if (sAudioSuspend == 0) {
         switch (sAudioDisabled) {
         case 0:
-            sndDeferSlot();
+            sndDeferSlot(slot);
             break;
         }
     }
@@ -1522,8 +1362,8 @@ u16 sndFxPlay3DAtten(s32 arg0, f32 *pos, s32 arg2, s32 arg3) {
     return sndFxStartVoice(-1, arg0, v, pos, pan, arg3);
 }
 
-void sndFxPlayHandle(s32 arg0, s32 arg1, s32 arg2) {
-    sndFxStartVoice(-1, arg0, arg1, 0, 0x7F, arg2);
+u16 sndFxPlayHandle(s32 arg0, s32 arg1, s32 arg2) {
+    return sndFxStartVoice(-1, arg0, arg1, 0, 0x7F, arg2);
 }
 
 u16 sndFxPlay3DTracked(s32 arg0, f32 *pos, s32 arg2, s32 arg3) {

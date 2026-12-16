@@ -9,6 +9,7 @@
 #include "game/sys/main.h"
 #include "game/mb/mb_blit.h"
 #include "game/audio/soundmgr.h"
+#include "game/audio/sndfx.h"
 
 typedef struct ElevSound { /* elev_sound[]: per-elevator-type sound ids */
     s32 move; /* "S_%sROTATE" / "S_ELV%s%c" loop */
@@ -68,37 +69,15 @@ static s32 sBossSnd684[8];
 static s32 sBossSnd6A4[8];
 static s32 sBossSnd6C4[9];
 
-/* sound-engine callees */
-extern f32 sndFxQueAddEx(s32, s32, s32, s32, s32, f32, f32);
-extern void sndFxQueAdd(s32, s32, s32, s32, f32, f32);
-extern void sndFxQueEmpty(void);
-extern s32 sndFxUpdate(s32);
-extern void sndFxResetVoices(void);
-extern u16 sndFxPlay3DTracked(s32, f32*, s32, s32);
+extern s32 AudioKillMask(void); /* as called, without the mask; see game/audio/sndfx.h */
+/* audio/sndfx.c returns u16 from these; this file used s32 returns (see
+ * game/audio/sndfx.h). */
 extern s32 sndFxPlayHandle(s32, s32, s32);
 extern s32 sndFxPlay3D(s32, f32*, s32, s32);
 extern s32 sndFxPlay3DAtten(s32, f32*, s32, s32);
 extern s32 sndFxPlayEx(s32, s32, s32, s32);
-extern s32 AudioSetTrackPan(u32, s32);
-extern s32 AudioSetTrackVolMusic(u32, s32);
-extern s32 AudioSetTrackVolSfx(u32, s32);
-extern s32 AudioMaskByEvent(s32);
-extern s32 AudioMaskBySound(s32);
-extern s32 AudioMaskByInstance(s32);
-extern s32 AudioSoundExists(s32);
-extern s32 AudioKillByEvent(s32);
-extern s32 AudioKillBySound(s32);
-extern s32 AudioKillMask(void);
-extern s32 AudioAng(f32*);
-extern f32 AudioGetSoundVol(s32);
-extern s32 AudioBankLoadName(const char*, const char*, s32);
-extern s32 AudioStreamPlay(u16, s32, s32);
-extern void AudioStreamStop(void);
-extern s32 AudioSysUpdate(s32);
-extern void audio_init(void);
-extern s32 AudioFindSound(char*, s32, s32);
-extern s32 AudioIsActive(void);
-extern void AudioDeferSlot(s32, f32);
+extern s32 AudioSetTrackPan(u32, s32); /* defined with a u16 pan */
+/* sound-engine callees */
 extern char LevelLetter(s32);
 extern void sprintf(char*, const char*, ...);
 extern char* strcat(char*, const char*);
@@ -108,7 +87,6 @@ extern s32 sumnerSpeechActive(void);
 extern s32 level_intro_state;
 extern s32 num_joined_players;
 extern s32 gNextLevelWorld;
-extern s32 sAudioOverride;
 extern s32 sVoiceRotIdxA;
 extern s32 sVoiceRotIdxB;
 extern u32 snd_volsfx_idx;
@@ -124,8 +102,6 @@ extern char player_desc_uc[16][4];
 extern char* player_color_uc[4];
 extern void* SandglassBlit[4];
 extern f32 xray_time_total;
-extern char sStreamNameBuf[];
-extern s32 sAudioVolMusic;
 extern s32 sSelectStreamHandle;
 extern s32 sSelectStreamState;
 extern s32 sCurSelectTrack;
@@ -134,15 +110,10 @@ extern s32 gCurLevelIdx;
 extern s32 gCurWorldIdx;
 extern s32 sMusicSubState;
 extern s32 sMusicSubIndex;
-extern s32 sMusicStreamPart;
 extern s32 gGameMode;
 extern s32 gTriggerCameraState;
 extern s32 wave_end_state;
 extern s32 time_stop_active;
-extern s32 sMusicRepeat;
-extern s32 sMusicLastStreamPart;
-extern s32 sAudioMute;
-extern s32 sAudioInitFlag;
 extern s32 sMusicSlot0;
 extern s32 sMusicSlot1;
 extern s32 sMusicSlot2;

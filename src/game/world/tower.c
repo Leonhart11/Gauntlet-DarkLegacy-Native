@@ -9,6 +9,7 @@
 #include "game/mb/mb_objects.h"
 #include "game/mb/mb_tree.h"
 #include "game/anim/atree.h"
+#include "game/audio/sndfx.h"
 /* game/world/tower.c: 0x800a18e8-0x800a4870, merged from 20 single-function units. */
 
 /* ---- shared declarations ---- */
@@ -117,7 +118,6 @@ void ControllerMessageBox(s32, s32, s32, s32);
 void CaptionTextReset(void);
 s32 CaptionText(s32, s32, s32, s32, s32);
 s32 CaptionTextSub(char *, s32, s32, s32, f32);
-s32 AudioSoundPlaying(s32);
 void AudioTowerFX(s32);
 void AudioRuneSpeech(s32);
 void AudioShardSpeech(s32);

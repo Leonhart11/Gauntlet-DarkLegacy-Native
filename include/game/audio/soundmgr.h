@@ -40,8 +40,8 @@ void sndSysSetBit1(s32 v);
 void sndSysSetBit0(s32 v);
 s32 sndCmd17(u8* a, s32 b);
 s32 sndCmd16(s32 a);
-/* sndDeferSlot(s32) and sndCmd3(s32) are left out: sndfx.c calls each
- * without its argument and keeps its own declarations. */
+s32 sndDeferSlot(s32 a);
+s32 sndCmd3(s32 a);
 s32 sndCmdB(void);
 s32 sndCmdA(s32 a, s32 b, s32 c, DcsResp* cb);
 s32 sndCmd8(char* name, s32 b, s32 c);

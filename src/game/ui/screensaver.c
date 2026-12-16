@@ -22,6 +22,7 @@
 #include "game/mb/mb_blit.h"
 #include "game/anim/atree.h"
 #include "game/audio/soundmgr.h"
+#include "game/audio/sndfx.h"
 
 typedef struct Vec3f {
     f32 x, y, z;
@@ -102,12 +103,8 @@ void EnablePlayerControls(void);
 void WritePlayerInfo(s32);
 void PlayerControls(void);
 void ClockOncePerFrame(void);
-s32 sndFxQueUpdate(void);
-void AudioSysSync(s32);
 void AudioMusicVolUpdate(void);
-void AudioKillBySound(s32);
 void AudioSelectReset(void);
-void AudioStreamStop(void);
 void AudioSelect(s32);
 void ShopMusicStart(void);
 void AudioMenuBurn(void);

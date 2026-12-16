@@ -41,6 +41,7 @@
 #include "game/pb/pb_objregs.h"
 #include "game/audio/adstream.h"
 #include "game/audio/soundmgr.h"
+#include "game/audio/sndfx.h"
 
 extern "C" {
 #undef NULL
@@ -1155,7 +1156,6 @@ const VQMoviePaths gVQMoviePaths = {
 
 
 
-void AudioStreamStop(void);
 #define NOTHROW throw()
 
 static inline void* alloc_800DA60C(s32 size) {
@@ -1419,7 +1419,6 @@ s32 MoviePlayer::Open(char* name) {
 #undef this_
 void MovieServeAudio(MovieAudioState*);
 u32 __cvt_fp2unsigned(f32);
-extern s32 sAudioVolMusic;
 u8 MovieParseAviHeader(MoviePlayer* this_, u8* data);
 bool MoviePlayer::Update(void* buf, f32 dt) {
     MoviePlayer* this_ = (MoviePlayer*)this;

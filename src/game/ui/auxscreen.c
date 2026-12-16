@@ -9,6 +9,7 @@
 #include "game/mb/mb_tree.h"
 #include "game/mb/mb_blit.h"
 #include "game/anim/atree.h"
+#include "game/audio/sndfx.h"
 
 typedef struct AuxObj {
     u8 _pad00[0x30];
@@ -137,7 +138,6 @@ s32 GetBossNumRunes(s32);
 void add_target(void *);
 void AudioGoodWizard(s32, s32);
 s32 IsGoldActive(void);
-s32 sndFxUpdate(s32);
 void SetSkinFX(void *, s32, f32, s32, s32);
 f32 atan2(f32, f32);
 void UpdateObjWorldMat(void *);
@@ -158,7 +158,6 @@ s32 DrawNormalText(char *, s32, f32);
 void DrawTextKeepScale(s32, s32, s32, s32, char *, f32);
 void FontSetShadowColor(s32);
 void DrawGlowText(s32, s32, char *, f32);
-s32 AudioSysUpdate(s32);
 s32 LoadGauntWorldDone(s32, s32);
 void AudioMapDot(void);
 void AudioEnterNextStage(void);
@@ -166,7 +165,6 @@ void AudioStopMusicB(void);
 void AudioRegisterNameBanks(s32, s32);
 s32 LoadModel(char *, s32, s32, s32);
 int sprintf(char *, char *, ...);
-void AudioEmptyCb2(void);
 void AllocMBMem(void);
 void GameDataInit(s32, s32, s32);
 void next_world(void);
