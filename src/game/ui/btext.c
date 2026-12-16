@@ -4,6 +4,7 @@
 #include "game/ps2/ml_text.h"
 #include "game/ps2/ml_error.h"
 #include "game/sys/ml_mem.h"
+#include "game/sys/staticdata.h"
 
 #define TRUE 1
 
@@ -96,7 +97,6 @@ extern StrList gScrollMsgList[2];
 extern StrList gStringMsgList;
 extern char gTextFormatBuf[0x404];
 
-extern u8 gDefaultFontData[];
 
 /* ---- external primitives ---- */
 

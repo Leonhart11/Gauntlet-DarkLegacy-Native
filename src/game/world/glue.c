@@ -6,6 +6,7 @@
 #include "game/mbobject.h"
 #include "game/ps2/ml_fmath.h"
 #include "game/sys/ml_mem.h"
+#include "game/sys/staticdata.h"
 
 
 extern int   strcmp(const char* lhs, const char* rhs);
@@ -15,7 +16,6 @@ extern void  InitTexMods(void* data, s32 model);
 extern void  SetupAtreeList(void* data, s32 model, s32 index);
 extern int   GetWorldMat(void* node, f32* matrix, f32* offset);
 extern void  UnparentMatrix(f32* matrix, void* node);
-extern u8    gStaticAnimData[];
 
 /* --------------------------------------------------------------------------
  * Model + animation loading boundary.

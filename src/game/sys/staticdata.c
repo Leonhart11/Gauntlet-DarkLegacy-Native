@@ -13,6 +13,7 @@
  * 32-byte alignment (16 would give the same layout).
  */
 #include "types.h"
+#include "game/sys/staticdata.h"
 
 u8 gStaticModelData[0x10E460] ATTRIBUTE_ALIGN(32) = {
 #include "assets/static_model.inc"

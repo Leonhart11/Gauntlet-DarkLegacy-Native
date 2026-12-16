@@ -4,6 +4,7 @@
 #include "types.h"
 #include "game/ps2/ml_error.h"
 #include "game/sys/ml_mem.h"
+#include "game/sys/staticdata.h"
 
 /* ---- types ---- */
 typedef struct MBFileHandle {
@@ -161,7 +162,6 @@ int toupper(int c);
 extern void *bsearch(void *key, void *base, u32 num, u32 size, s32 (*cmp)(const void *, const void *));
 
 /* ---- data ---- */
-extern u8 gStaticModelData[];
 s32 mbox_num_models;
 s32 bg_model;
 MBBgLoadInfo mbBgLoadInfo[21];
