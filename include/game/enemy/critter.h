@@ -487,10 +487,9 @@ extern f32 BossActivateTime;
 /* Left out: CritterAnimInsts, CritterFileHdrs, CritterDoParticle,
  * CritterDoSfxSub, CritterInitSfx and CritterBGLoadFile are typed with
  * records critter.c defines for itself (CritterSubnode, CritterFileHeader,
- * CritterSfxRecord, its own MLFILE copy) and have no outside users.
- * CritterExpCollide(f32 *origin, f32 *forward, f32 radius, f32 dot,
- * f32 *contact, s32 timedId) is left out too: its one caller, sfx.c, calls it
- * unprototyped with an extra float argument. */
+ * CritterSfxRecord, its own MLFILE copy) and have no outside users. */
+Critter *CritterExpCollide(f32 *origin, f32 *forward, f32 *contact, f32 radius,
+                           f32 dot, f32 unused3, s32 timedId);
 
 void CritterInit(void);
 

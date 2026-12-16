@@ -415,11 +415,11 @@ void serve_memcard(void) {
 }
 
 
-u8 saveLoad(s32 arg0, s32 arg1, s32 slot, SaveFileBlock *dst) {
+s32 saveLoad(s32 arg0, s32 arg1, s32 slot, SaveFileBlock *dst, s32 *fileSize) {
     u8 valid;
     s32 ret;
     char buf[0x4C];
-    char name[0x54];
+    char name[0x50];
     u8 *top;
     u32 size;
 
@@ -466,12 +466,12 @@ u8 saveLoad(s32 arg0, s32 arg1, s32 slot, SaveFileBlock *dst) {
     sysClearFlags(0x40);
     bulletproof_printf(sFinishSaveCache);
     gSaveImageSrc = 0;
-    return ret;
+    return (u8)ret;
 }
 
-s32 saveSave(s32 arg0, s32 arg1, s32 arg2, SaveFileBlock *arg3) {
+s32 saveSave(s32 arg0, s32 arg1, s32 arg2, SaveFileBlock *arg3, s32 fileSize) {
     char buf[0x50];
-    char name[0x10];
+    char name[0xc];
     u8 *top;
     u32 size;
 
@@ -853,10 +853,9 @@ static inline s32 fn_80069540_flag(void) {
     v = OSGetSoundMode() == NULL ? 0 : 1;
     return v;
 }
-s32 InitPreferences(void) {
+s32 InitPreferences(s32 chan, s32 slot) {
     s32 v;
     s32 ret = 0;
-    char name[8];
 
     if (prefs_loaded == 0) {
         prefs_loaded = 1;

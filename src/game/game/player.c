@@ -30,6 +30,7 @@
 #include "game/world/camera.h"
 #include "game/world/gauntworld.h"
 #include "game/crt/vsprintf.h"
+#include "game/sys/memcard.h"
 /*
  * player.c -- GCN PLAYER.OBJ (shell3D.pdb module .\Release\PLAYER.OBJ), FULL MODULE.
  *
@@ -1382,8 +1383,6 @@ extern void* memcpy(void* d, const void* s, u32 n);
 extern void strcpy(void *dst, void *src);
 extern s32 toupper(s32 c);
 extern void strncpy(void *dst, void *src, s32 n);
-extern s32 memCardErrorPrompt();
-extern s32 saveMenuPrompt(void *prompt, void *options, s32 n);
 /* ---- externs hoisted from the merged units ---- */
 extern s32 got_max_player_sizes;
 
@@ -3870,12 +3869,6 @@ extern f64 __fabs(f64 x);
 /* PlaceItem: game/item.h (items.c defines Item* PlaceItem(s32, s32, char*,
  * void*); this TU's old `s32* PlaceItem(..., f32*)` was a wrong redeclaration). */
 /* AddItem: game/item.h (items.c defines Item* AddItem(void*, void*)). */
-/* Not via game/sys/memcard.h: player.c calls these with extra arguments and
- * reads saveLoad's result as s32 (no clrlwi); memcard.c defines saveLoad
- * returning u8, and extra parameters change the definitions' frames. */
-extern s32 saveLoad(s32 a, s32 b, s32 c, void* buf, s32* size);
-extern s32 saveSave(s32 a, s32 b, s32 c, void* buf, s32 size);
-extern s32 InitPreferences(s32 a, s32 b);
 
 /* per-char save-stat block view: p + 0xA90 + character*0x18 */
 #define CHAR_STATS(p, t) ((s32*)((u8*)(p) + 0xA90 + (t) * 0x18))
@@ -4958,7 +4951,7 @@ s32 PlayerLoadSaveFile(s32 arg0, s32 arg1) {
     s32 i;
     p->sel_file_cursor = arg1;
     do {
-        ret = saveLoad(p->sel_card_chan, p->sel_card_slot, p->sel_file_cursor, &p->save, &size);
+        ret = saveLoad(p->sel_card_chan, p->sel_card_slot, p->sel_file_cursor, (SaveFileBlock *)&p->save, &size);
         if (ret == 0 && !memCardErrorPrompt("Game load failed !!")) {
             break;
         }
@@ -4984,7 +4977,7 @@ s32 PlayerWriteSaveFile(s32 arg0, s32 arg1) {
     *(s32 *)(p + 0x3358) = arg1;
     player_store_in_save((void *)p);
     do {
-        ret = saveSave(*(s32 *)(p + 0x334C), *(s32 *)(p + 0x3350), *(s32 *)(p + 0x3358), p + 0xA80, 0x1434);
+        ret = saveSave(*(s32 *)(p + 0x334C), *(s32 *)(p + 0x3350), *(s32 *)(p + 0x3358), (SaveFileBlock *)(p + 0xA80), 0x1434);
         if (ret == 0 && !memCardErrorPrompt("Game save failed !!")) {
             break;
         }

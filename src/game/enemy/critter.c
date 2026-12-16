@@ -921,8 +921,6 @@ s32  CritterMoveNodeColSub(Critter *c, f32 radius, f32 height,
 s32  CritterExpNodeColSub(Critter *c, f32 radius, f32 squaredExpand,
                          f32 height, f32 *origin, f32 *destination,
                          f32 *contact, s32 mode);
-Critter *CritterExpCollide(f32 *origin, f32 *forward, f32 radius,
-                           f32 dot, f32 *contact, s32 timedId);
 s32  CritterLineNodeColSub(Critter *c, f32 *origin, f32 *forward,
                           f32 *delta, f32 radius, f32 dotThreshold);
 void CritterCollideStart(f32 *pt, f32 rad, Critter *skip);
@@ -6725,13 +6723,13 @@ static inline s32 InRange_80037A10(Critter *e, f32 *pos, f32 *dir, f32 *out, f32
 
 /* 0x80037A10 -- expanded collision query across all critter roots, excluding
  * families that already own the supplied timed hit id. */
-Critter *CritterExpCollide(f32 *origin, f32 *forward, f32 radius,
-                           f32 dot, f32 *contact, s32 timedId)
+Critter *CritterExpCollide(f32 *origin, f32 *forward, f32 *contact, f32 radius,
+                           f32 dot, f32 unused3, s32 timedId) /* unused3: sfx.c passes its fade time */
 {
     Critter *c;
-    u8 unused2[8];
+    u8 unused2[4];
     f32 delta[3];
-    u8 unused[16];
+    u8 unused[12];
     f32 bodyRadius;
     f32 distance;
     s32 result;

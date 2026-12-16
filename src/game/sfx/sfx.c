@@ -23,6 +23,7 @@
 #include "game/ui/message.h"
 #include "game/game/gamemain.h"
 #include "game/crt/vsprintf.h"
+#include "game/world/world.h"
 /* auto/text_80092FC0.c: SuicideExplosion from sabishii-bit's draft of SuicideExplosion (game/sfx/sfx.c): their file with the other functions removed, names mapped to this project's symbols. */
 /* sfx.c -- GCN SFX.OBJ (shell3D.pdb module .\Release\SFX.OBJ), NonMatching.
  *
@@ -3211,10 +3212,6 @@ extern void PitchMat3(f32* matrix, f32 angle);
 extern void RollMat3(f32* matrix, f32 angle);
 extern f32 NormalVector2D(f32* vector);
 struct Critter;
-/* enemy/critter.c; left out of its header: called with an extra float
- * argument (see the call below). */
-extern void* CritterExpCollide();
-extern u32 WorldObjGetAllFlags(void* object);
 extern void ReflectVector(f32* vector, f32* normal, f32* out);
 extern s32 RandInt(s32 limit);
 extern void DmgFxAdd(s32 idx);
@@ -3297,11 +3294,6 @@ struct fxitemdef {
     /* 0x0C */ f32 radius;
     /* 0x10 */ u8 _10[0x40];
 };
-struct fxworldinfo {
-    /* 0x00 */ u8 _00[0x68];
-    /* 0x68 */ struct fxitemdef* itemdefs;
-    /* 0x6C */ u8 _6c[0x38];
-};
 struct fxitem {
     /* 0x00 */ struct fxitemdef* def;
     /* 0x04 */ f32 worldmat[16];
@@ -3332,7 +3324,6 @@ struct fxitem {
     /* 0xEC */ s16 data_value;
     /* 0xEE */ u8 data_tail[2];
 };
-extern struct fxworldinfo gWorldInfo;
 
 
 /* Advance every live effect.  The Xbox names for the principal locals are
@@ -5556,7 +5547,7 @@ void ProcessEffects(void)
                 for (;;) {
                     s32 damage;
 
-                    critter = CritterExpCollide(
+                    critter = (void *)CritterExpCollide(
                         pos, dir, delta, radius, e->mindp, fade,
                         e->id);
                     if (critter == NULL) {
@@ -5692,7 +5683,7 @@ void ProcessEffects(void)
                         if (item->def->type == 2) {
                             s32 dt = item->data_type;
                             if (dt >= 0 &&
-                                gWorldInfo.itemdefs[dt].type == 4) {
+                                gWorldInfo.iteminfo[dt].type == 4) {
                                 special = 1;
                             }
                         }
@@ -6656,7 +6647,7 @@ static inline void LoadTexChecked(s32 i, void *pak, char *name, s32 a, s32 b) {
 }
 
 #define gIdentityMatrix ((u8 *)gIdentityMatrix)
-extern s32 gEffectIdCounter, gCurWorldIdx;
+extern s32 gEffectIdCounter;
 extern s32 NumCustomEffects, NumEffects, gDeathAltFx, gDeathGolemFx, gSplashTex, gDeathLightFx, gChromeGoldTex, gChromeSilverTex, gWhiteTex;
 void InitEffects(void) {
     s32 i;
