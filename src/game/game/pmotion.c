@@ -1,5 +1,6 @@
 /* game/game/pmotion.c: 0x8008091c-0x80089120, merged from 24 single-function units. */
 #include "common.h"
+#include "game/game/pmotion.h"
 #include "game/world/items.h"
 #include "game/world/worldcol.h"
 #include "game/ps2/ml_error.h"

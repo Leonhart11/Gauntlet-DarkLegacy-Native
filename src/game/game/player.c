@@ -209,6 +209,7 @@
 #include "game/game/gamedefs.h"
 #include "game/game/clock.h"
 #include "game/game/controls.h"
+#include "game/game/pmotion.h"
 /* ---- from game/gamemode.h ---- */
 #ifndef GAME_GAMEMODE_H
 #define GAME_GAMEMODE_H
@@ -1457,11 +1458,8 @@ s32 LevelToExp(s32 level);
 void WritePlayerInfo(s32 arg0);
 
 /* motion (PMOTION.OBJ) */
-extern void PlayerMotion(void* p);
-extern void PlayerMotion_SetAnimState(void* p);
 
 /* enemy/anim */
-extern void PlayerCheckMovingFloor_80088688(void* p);
 
 
 
@@ -4034,7 +4032,6 @@ extern void InitPlayerMissiles(void* p);
 extern s32 saveLoad(s32 a, s32 b, s32 c, void* buf, s32* size);
 extern s32 saveSave(s32 a, s32 b, s32 c, void* buf, s32 size);
 extern s32 InitPreferences(s32 a, s32 b);
-extern void get_player_pos(s32 player, s32 mode);
 
 /* per-char save-stat block view: p + 0xA90 + character*0x18 */
 #define CHAR_STATS(p, t) ((s32*)((u8*)(p) + 0xA90 + (t) * 0x18))
@@ -4821,7 +4818,6 @@ extern void InitPlayerMissiles(void* p);
 extern s32 saveLoad(s32 a, s32 b, s32 c, void* buf, s32* size);
 extern s32 saveSave(s32 a, s32 b, s32 c, void* buf, s32 size);
 extern s32 InitPreferences(s32 a, s32 b);
-extern void get_player_pos(s32 player, s32 mode);
 
 /* per-char save-stat block view: p + 0xA90 + character*0x18 */
 #define CHAR_STATS(p, t) ((s32*)((u8*)(p) + 0xA90 + (t) * 0x18))
@@ -6289,7 +6285,6 @@ extern void InitPlayerMissiles(void* p);
 extern s32 saveLoad(s32 a, s32 b, s32 c, void* buf, s32* size);
 extern s32 saveSave(s32 a, s32 b, s32 c, void* buf, s32 size);
 extern s32 InitPreferences(s32 a, s32 b);
-extern void get_player_pos(s32 player, s32 mode);
 
 /* per-char save-stat block view: p + 0xA90 + character*0x18 */
 #define CHAR_STATS(p, t) ((s32*)((u8*)(p) + 0xA90 + (t) * 0x18))

@@ -15,6 +15,7 @@
 #include "game/world/items.h"
 #include "game/game/clock.h"
 #include "game/game/controls.h"
+#include "game/game/pmotion.h"
 
 /* newcam.c -- NEWCAM.OBJ (Gauntlet Dark Legacy camera system), Matching.
  *
@@ -206,8 +207,6 @@ static const NcBlk16 sZeroLook = {{0, 0, 0, 0}};  /* 16-byte zero look template 
 
 /* normalize a Vec3 in place, returning its original length (ps2/ml_fmath.c). */
 extern u32 PlayerWallCollide(void* from, void* to, f32* out, f32 radius);
-extern s32 PlayerCollideFloor(NcPlayer* player, f32* pos, f32* delta, s32 mode,
-                              f32 radius, f32 height);
 
 extern s32 ADJUST_SPF;   /* slow-motion / time-scaling enable */
 extern s32 CAM_HIST_SIZE;   /* consecutive successful camera updates required */
@@ -216,8 +215,6 @@ extern s32 Cur3DTransmitter;   /* active marker index (also the 3D selector) */
 extern f32 CAM_EPSILON;   /* maximum camera-correction slope */
 extern s32 num_live_players;
 extern u8  curTransAlpha;
-extern f32 last_floor_y;
-extern void* last_floor_obj;
 /* The low half of the 64-bit debug flag word is labeled sFlags in
  * the target. Use the same wide view as the other debug consumers. */
 
@@ -415,7 +412,7 @@ s32 NewCamLimitPlayerDpos(NcCamera *cam, NcPlayer *obj, f32 *vel, s32 slide) {
                     end[1] = pos[1] + vel[1];
                     end[2] = pos[2] + vel[2];
                     if (PlayerWallCollide(pos, end, hit, obj->collision_radius) != 0 ||
-                        PlayerCollideFloor(obj, pos, vel, 1, obj->collision_radius, obj->collision_height) <= 0) {
+                        PlayerCollideFloor((Player *)obj, pos, vel, 1, obj->collision_radius, obj->collision_height) <= 0) {
                         vel[0] = 0.0f;
                         vel[1] = 0.0f;
                         vel[2] = 0.0f;
