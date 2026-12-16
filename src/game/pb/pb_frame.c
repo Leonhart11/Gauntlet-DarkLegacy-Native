@@ -132,6 +132,7 @@ typedef struct PBGLOBAL {
     void* volatile geom_p; /* 0x3C */
 } PBGLOBAL;
 
+/* This file's own view of *gWinGlobals; the shared one is PBWINGLOBALS in game/pbwindow.h. */
 extern PBGLOBAL* gWinGlobals;
 
 extern u32* gCurFrameMirror;

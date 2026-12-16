@@ -24,6 +24,7 @@
 #include "game/pb/pb_texture.h"
 #include "game/pb/pb_objregs.h"
 
+/* g3d/g3dMath3D.cpp, by mangled C++ name; that unit has no header. */
 void __as__4vec4FRC4vec4(f32* dst, f32* src); /* vec4::operator= */
 
 /* pool entry, 0x50 bytes */
@@ -101,6 +102,7 @@ typedef struct PBGLOBAL {
     PBGLOBAL_BLIT* volatile blit_p; /* 0x38 */
 } PBGLOBAL;
 
+/* This file's own view of *gWinGlobals; the shared one is PBWINGLOBALS in game/pbwindow.h. */
 extern PBGLOBAL* gWinGlobals;
 PBGLOBAL_ATTRIBUTE pb_global_attribute;          /* default window ctx (0x650) */
 PBGLOBAL_BLIT pb_global_blit;         /* default projection block */

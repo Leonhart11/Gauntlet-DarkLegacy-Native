@@ -109,6 +109,7 @@ typedef struct MBRomObj {
 /* ---- externs (resolved via symbols.txt) ---- */
 extern void qsort(void* base, u32 num, u32 size,
                   int (*cmp)(const void*, const void*));
+/* g3d/g3dMath3D.cpp, by mangled C++ name; that unit has no header. */
 extern void vec4ApplyTrans__FR4vec4R4vec4R5mat44(f32* dst, f32* src,
                                                   f32* mtx);
 extern f32 atan2(f32 y, f32 x);

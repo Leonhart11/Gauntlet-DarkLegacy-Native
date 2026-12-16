@@ -520,6 +520,8 @@ s32 MaxCritColnodes = 0;
 static u16 CritterNewID = 1;
 
 /* -- external helpers -- */
+/* sys/ml_mem.c and ps2/ml_fmath.c, here and below: not via their headers, because
+ * this file needs its own MBSetupWad and SlowNormalVector (see the notes there). */
 extern void *AllocFile(const char *wad, const char *name);
 extern void *memset(void *dst, int c, u32 n);
 extern void *memcpy(void *dst, const void *src, u32 n);
@@ -558,6 +560,7 @@ static MLFILE *atree_finfo;
 /* Resumable collision scan: original private crit_colidx / crit_skipcol. */
 static int crit_colidx;
 static Critter *crit_skipcol;
+/* sys/ml_mem.c; see the note at AllocFile. */
 extern s32   FileSize(char *name, const char *wad);
 extern MLFILE *StartFileRead(char *name, char *wad, int mode, int size,
                              char *dest, void *callback);
@@ -632,6 +635,8 @@ typedef struct CritterAddAnim {
 } CritterAddAnim;   /* size 0x30 */
 
 extern f32   atan2(f32 y, f32 x);
+/* ps2/ml_fmath.c; see the note at AllocFile. YawMat3 takes the angle first, as
+ * this file's calls evaluate it. */
 extern void  YawMat3(f32 angle, f32 *matrix);
 extern void  WPitchMat3(f32 *matrix, f32 angle);
 extern void  YawVec3(f32 *source, f32 *out, f32 angle);
@@ -643,8 +648,10 @@ extern s32   toupper(s32 c);
 extern s32   MBSetupWad(s32 *wad, s32 base);
 extern s32   MBGetFromWad(s32 *wad, s32 key, s32 *sizeOut);
 struct mbnode;
+/* src/auto/text_80074598.c; no header, its file name is not known yet. */
 extern s32   PlayerAttacking(s32 player, s32 mode);
 extern f64   __fabs(f64 x);
+/* ps2/ml_fmath.c; see the note at AllocFile. */
 extern f32   gIdentityMatrix[12];
 /* CRITTER's file-static shadowdesc, roar_damage_mul and damage_mul tables.
  * PDB scopes and GC consumers agree; these were formerly claimed by CONTROLS. */
@@ -986,6 +993,7 @@ void CritterInitHeader(void *hdr, void *file);
 
 /* -- externs used by CritterDoDamage -- */
 extern f32   acosf(f32 x);
+/* ps2/ml_fmath.c; see the note at AllocFile. */
 extern f32   gZeroVector[];
 
 

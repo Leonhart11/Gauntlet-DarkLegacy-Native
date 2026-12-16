@@ -118,6 +118,7 @@ extern s16   CompassPos[2];
 extern f32   CompassScale;
 extern f32   CompassZ;
 extern s32   CompassAlpha;
+/* src/auto/text_800A1864.c; no header, its file name is not known yet. */
 extern void  AudioResetInput(void);
 extern void* white_texture;
 
@@ -263,6 +264,7 @@ extern s32  gScriptedCameraState;
 extern s32  old_game_mode;
 extern u8   prefs_initted;
 
+/* src/auto/text_800A1864.c; no header, its file name is not known yet. */
 extern void AudioClearInputFlag(void);
 
 /* Same-TU entry points; deferred inlining also sees later definitions. */

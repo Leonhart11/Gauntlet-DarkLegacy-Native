@@ -47,6 +47,7 @@ static s32 gnLock;
     "LIST Bad node 0x%08x <- 0x%08x\n\0"                                    \
     "LIST Bad node 0x%08x -> 0x%08x\n"
 
+/* g3d/g3dMath3D.cpp, by mangled C++ name; that unit has no header. */
 void mathStub1__Fv();
 void* memset(void* dst, s32 value, u32 size);
 int printf(const char* format, ...);

@@ -361,12 +361,15 @@ s32 lbl_80285B04[45];                   /* per-enemy hit fx type */
 s32 lbl_80285A50[45];                   /* per-enemy death fx type */
 EffectHeader EffectInfo[218];           /* 0x80285018 */
 extern s32 NumEffects;                         /* 0x80344BDC */
+/* ps2/ml_fmath.c, here and below: not via game/ps2/ml_fmath.h, because this file needs
+ * its own Round, WYawMat3 and WPitchMat3 (see the notes there). */
 extern f32 gOneVector[4];                     /* 0x80127D10 */
 extern f32 gIdentityMatrix[16];                   /* identity matrix */
 extern s32 gChromeGoldTex;                       /* skinfx frame base A */
 extern s32 gChromeSilverTex;                       /* skinfx frame base B */
 
 /* --- MB / engine externs (fn_ names = symbols.txt identities) --- */
+/* ps2/ml_fmath.c; see the note at gOneVector. */
 extern f32 NormalVector(f32* v);                                      /* normalize, ret len */
 extern struct mbnode* gFxNodeRoot; /* fx scene root (flag 0x800)      */
 extern s32 gLevelUpFx[4]; /* levelup fx type by player color (.data) */
@@ -380,6 +383,7 @@ extern s32 NumCustomEffects;    /* count of registered custom fx defs      */
 extern s32 gEffectIdCounter;    /* running effect-id counter               */
 
 /* forward decls (GC address order puts users first) */
+/* ps2/ml_fmath.c; see the note at gOneVector. */
 void CopyMat3(void *src, void *dst);
 void CopyMat4(void *src, void *dst);
 void WYawMat3(f32 ang, void *mat); /* arg order as the original's call sites evaluate it */
@@ -497,6 +501,7 @@ s32 gLevelUpFx[4] = { 57, 58, 59, 60 };
 s32 lbl_80122E70[5] = { 62, 63, 64, 65, 61 };
 s32 lbl_80122E84[5] = { 0, 0, 0, 0, 17 };
 f32 lbl_80122E98[3] = { 31.415926f, 0.0f, 0.0f };
+/* ps2/ml_fmath.c; see the note at gOneVector. */
 void PitchVec3(void *v, void *out, f32 ang);
 void YawVec3(void *v, void *out, f32 ang);
 f32 Random(f32 range);
@@ -3207,6 +3212,7 @@ extern s32 gFxSoundToggle;
  * CritterDamage / grids), morphs (ChangeEffect), streaks (UpdateFXStreak),
  * skinfx, child/parent bookkeeping, item spawning (PlaceItem), boss hooks. */
 
+/* ps2/ml_fmath.c; see the note at gOneVector. */
 extern void CreateDirMatrix(f32* matrix, f32* direction, f32* up);
 extern void PitchMat3(f32* matrix, f32 angle);
 extern void RollMat3(f32* matrix, f32 angle);

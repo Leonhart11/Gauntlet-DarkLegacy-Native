@@ -52,6 +52,7 @@ typedef struct MBWinGlobals {
     /* 0x1C */ MBScene* lights;
 } MBWinGlobals;
 
+/* This file's own view of *gWinGlobals; the shared one is PBWINGLOBALS in game/pbwindow.h. */
 extern MBWinGlobals* gWinGlobals;    /* 0x80344FC0 */
 
 

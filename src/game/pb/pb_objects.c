@@ -76,6 +76,7 @@ typedef struct PBObjDebug {
     u8 pad40[0xA4]; /* 0x40 */
 } PBObjDebug;
 
+/* This file's own view of *gWinGlobals; the shared one is PBWINGLOBALS in game/pbwindow.h. */
 extern PBGlobal *gWinGlobals;
 
 /* .data */
@@ -95,6 +96,7 @@ s32 pb_win_setup_pending = -1;  /* cleared by pbWinSetup (pb_window.c) */
 s32 pb_obj_pos_lights_on = 1;   /* draw-hook enable (Xbox screen_clip_near_objs?) */
 PBObjDebug *odb_p = &odb;
 
+/* pb/pb_objregs.cpp; typed with its local records, see game/pb/pb_objregs.h. */
 s32 pbSetDORegs(s32 a, u32 b, s32 c, u32 d, u32 e, u32 f, f32 *g, void *h, void *i);
 
 s32 pbObjTexSub(PBObject *obj, s32 arg1, s32 arg2, u32 *arg3);

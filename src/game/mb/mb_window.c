@@ -42,6 +42,7 @@ extern double tan(double);
 extern double __atan(double);
 
 
+/* This file's own view of *gWinGlobals; the shared one is PBWINGLOBALS in game/pbwindow.h. */
 extern PBGLOBAL* gWinGlobals;
 
 MBWINDOW* gMBCurWindow;                 /* current window (this TU's .sbss) */

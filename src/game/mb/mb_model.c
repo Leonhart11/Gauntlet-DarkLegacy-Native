@@ -124,6 +124,7 @@ typedef struct MBModelHeader {
 } MBModelHeader;
 
 /* ---- externs ---- */
+/* This file's own view of *gWinGlobals; the shared one is PBWINGLOBALS in game/pbwindow.h. */
 extern MBModelGlobals *gWinGlobals;
 
 char *strcpy(char *, const char *);

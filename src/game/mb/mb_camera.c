@@ -75,6 +75,7 @@ s32 mb_camera_set;
 f32 mb_saved_camera[20];
 
 
+/* g3d/g3dMath3D.cpp, by mangled C++ name; that unit has no header. */
 extern void vec4ApplyTrans__FR4vec4R4vec4R5mat44(f32* dst, f32* src, f32* m);
 
 

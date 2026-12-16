@@ -327,6 +327,7 @@ typedef struct PBGLOBAL {
 /* data                                                                */
 /* ------------------------------------------------------------------ */
 
+/* This file's own view of *gWinGlobals; the shared one is PBWINGLOBALS in game/pbwindow.h. */
 extern PBGLOBAL *gWinGlobals;
 
 /* The .bss block below is addressed by the drawing code as one Work802C5430 view based at rdb. */
@@ -410,6 +411,7 @@ s32 pb_global_text[2];
 f32 atan2(f32, f32);
 f32 atan(f32);
 
+/* g3d/g3dMath3D.cpp, by mangled C++ name; that unit has no header. */
 f32 DotProduct__8Math3D_BFR4vec3R4vec3(void *, void *);
 void vec3Div__FR4vec3R4vec3f(void *, void *, f32);
 void vec4Div__FR4vec4R4vec4f(void *, void *, f32);

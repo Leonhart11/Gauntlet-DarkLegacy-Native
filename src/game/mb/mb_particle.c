@@ -81,6 +81,7 @@
 
 /* --- externs (other TUs) --- */
 void* memset(void* p, int c, u32 n);
+/* g3d/g3dMath3D.cpp, by mangled C++ name; that unit has no header. */
 void  __as__4vec3FRC4vec3(f32* a, f32* b);                          /* copy vec */
 void  GXBegin(s32 prim, s32 fmt, s32 count);
 #define GX_TRIANGLESTRIP 0x98 /* dolphin/gx/GXEnum.h */

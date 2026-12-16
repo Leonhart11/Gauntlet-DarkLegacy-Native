@@ -180,6 +180,7 @@ typedef struct DiagTexDef {
 } DiagTexDef;               /* 0x10 */
 
 /* ---- data ---- */
+/* This file's own view of *gWinGlobals; the shared one is PBWINGLOBALS in game/pbwindow.h. */
 extern PBGLOBAL* gWinGlobals;
 /* anim/atree.c data and functions, declared with this file's own atree,
  * atreelist and atreeheader views (see the top of the file), which clash with
@@ -196,6 +197,7 @@ extern s32 sAudioMute;
 /* ---- functions ---- */
 extern int strlen(const char* s);
 extern int printf(const char* fmt, ...);
+/* audio/sndfx.c and anim/atree.c, through the views noted above. */
 extern void audio_init(void);
 extern void AudioEmptyCb2(void);
 extern void AudioClearTracks(void);
@@ -378,6 +380,7 @@ typedef struct AudioBankTable {
     AudioSubEntry* subs;
     VoiceRec* voices;
 } AudioBankTable;
+/* audio/sndfx.c; see above. */
 extern AudioBankTable* sAudioBankTable;
 
 

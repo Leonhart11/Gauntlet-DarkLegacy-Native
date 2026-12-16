@@ -158,6 +158,7 @@ s32 errors_inited;
 u8 num_errors;
 u8 next_error;
 u8 first_error;
+/* This file's own view of *gWinGlobals; the shared one is PBWINGLOBALS in game/pbwindow.h. */
 extern MLErrorWinGlobals* gWinGlobals;
 
 int printf(const char* format, ...);

@@ -60,6 +60,7 @@ void* ads;
 u32 gDcsCommand;
 u8 sWorkerThreadCreated;
 
+/* g3d/g3dMath3D.cpp, by mangled C++ name; that unit has no header. */
 void mathStub1b__Fv();
 void mathStub0__Fv();
 int printf(const char* format, ...);

@@ -80,6 +80,7 @@ typedef struct PbSpecialTlut {
 } PbSpecialTlut;
 
 /* ---- externs ---- */
+/* This file's own view of *gWinGlobals; the shared one is PBWINGLOBALS in game/pbwindow.h. */
 extern PBGLOBAL *gWinGlobals;
 extern s32 texfmt[];  /* defined at the end: .data 0x801283C0 */
 /* ---- sdata ---- */

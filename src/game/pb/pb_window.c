@@ -20,6 +20,7 @@
 
 typedef float f32;
 
+/* g3d/g3dMath3D.cpp, by mangled C++ name; that unit has no header. */
 void mat44LookAt__FR5mat44R4vec4R4vec4R4vec4(void* m, void* p, void* zd, void* yd);
 void mat44InvRigid__FR5mat44R5mat44(void* d, void* s);
 void mat44Mult__FR5mat44R5mat44R5mat44(void* d, void* a, void* b);
@@ -30,6 +31,7 @@ float atan(float x);
 float atan2(float y, float x);
 float sin(float x);
 float cos(float x);
+/* g3d/g3dMath3D.cpp, by mangled C++ name; that unit has no header. */
 void __as__4vec4FRC4vec4(void* d, const void* s);   /* vec4::operator= */
 void __as__4vec3FRC4vec3(void* d, const void* s);   /* vec3::operator= */
 void __as__5mat44FRC5mat44(void* d, const void* s); /* mat44::operator= */
@@ -130,6 +132,7 @@ void pbProjCalc(void);
 void pbWinSetup(void);
 void pbCameraUpdate();
 static void setupMatrices(MTXPACKET2* p0, MTXPACKET* p1, MTXPACKET* p2);
+/* g3d/g3dMath3D.cpp, by mangled C++ name; that unit has no header. */
 void mat44InvBasis__FR5mat44R4vec4R4vec4R4vec4(void* m, void* a, void* b, void* c);
 void mat44SetRows__FR5mat44R4vec4R4vec4R4vec4R4vec4(void* m, void* a, void* b, void* c, void* d);
 void pbCameraCalc(void);

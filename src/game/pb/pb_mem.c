@@ -24,6 +24,7 @@ typedef struct PBGlobal {
     PBObjPool *pool;
 } PBGlobal;
 
+/* This file's own view of *gWinGlobals; the shared one is PBWINGLOBALS in game/pbwindow.h. */
 extern PBGlobal *gWinGlobals;
 
 /* .sdata */

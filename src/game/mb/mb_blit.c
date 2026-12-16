@@ -124,6 +124,7 @@ typedef struct MBGlobalState {
     MBBlitState *blit_p;
 } MBGlobalState;
 
+/* This file's own view of *gWinGlobals; the shared one is PBWINGLOBALS in game/pbwindow.h. */
 extern MBGlobalState *gWinGlobals;
 
 typedef struct BlitGsAlpha {

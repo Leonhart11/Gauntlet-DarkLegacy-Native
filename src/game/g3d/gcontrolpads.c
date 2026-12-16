@@ -16,6 +16,7 @@ typedef struct GPADMANAGER {
     /* 0x0C */ int map[4];
 } GPADMANAGER;
 
+/* mb/mb_blit.c; a C++ object (game/gcontrolpadmanager.h), seen from C through this view. */
 extern GPADMANAGER gPadManager;
 
 

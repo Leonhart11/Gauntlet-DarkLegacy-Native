@@ -58,12 +58,14 @@ s32 gAdsVoiceId;
 s32 gBuf_z;
 void *gBuf;
 volatile u8 gAdsArqDone;
+/* audio/soundmgr.c; not via game/audio/soundmgr.h, whose AXVPB differs from this file's. */
 extern s32 sConfig;
 /* .bss */
 ADSTREAM gADS[1];
 ARQRequest gAdsArqRequest[2];
 extern AXVPB *sVoice[14]; /* audio/soundmgr.c; own AXVPB view, see game/audio/soundmgr.h */
 
+/* audio/buffile.c; called with only the file (see game/audio/buffile.h). */
 extern s32 FileBufOpen(void *file);
 extern void sndVoiceSetVolume(AXVPB *voice, s32 volume); /* own AXVPB view; see g3d/sndvoice.h */
 extern void *memset(void *, int, unsigned long);

@@ -194,6 +194,7 @@ void PSMTXIdentity(void* m);
 void GXLoadPosMtxImm(void* m, u32 id);
 void GXBegin(s32 prim, s32 fmt, s32 count);
 
+/* pb/pb_objregs.cpp; typed with its local DrawVtx, see game/pb/pb_objregs.h. */
 extern f32* sVertBufferPtr;       /* shared screen-vertex scratch (5 floats each) */
 /* per-type UV template (tri/quad) */
 static const f32 stvals[2][4][2] = {

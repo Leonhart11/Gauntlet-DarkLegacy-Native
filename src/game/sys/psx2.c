@@ -19,6 +19,7 @@
 
 s32 dbg_test_2mb;
 
+/* g3d/g3dMath3D.cpp, by mangled C++ name; that unit has no header. */
 extern void mathStub2__Fv(s32);
 extern void mathStub3__Fv(s32);
 extern s32 memcmp(const void*, const void*, u32);

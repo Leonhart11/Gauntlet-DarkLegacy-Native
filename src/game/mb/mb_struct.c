@@ -39,6 +39,7 @@ typedef struct MBStructGlobals {
     MBRomTexturePage* texturePages;
 } MBStructGlobals;
 
+/* This file's own view of *gWinGlobals; the shared one is PBWINGLOBALS in game/pbwindow.h. */
 extern MBStructGlobals* gWinGlobals;
 
 static inline MBRomTexture* romTexPtr(s32 texidx, MBStructGlobals* globals)

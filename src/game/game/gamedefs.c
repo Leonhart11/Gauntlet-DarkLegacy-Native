@@ -10,6 +10,7 @@
  */
 OPTIONS gGameOptions;
 
+/* src/auto/text_80074598.c; no header, its file name is not known yet. */
 extern void init_prefs(void);
 
 /* SetNumPlayers: preserve existing exported names while other callers are

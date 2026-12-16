@@ -96,6 +96,7 @@ extern "C" {
 
 /* ps2/ml_error.c */
 
+/* This file's own view of *gWinGlobals; the shared one is PBWINGLOBALS in game/pbwindow.h. */
 extern PBWINGLOBALS* gWinGlobals;
 
 /* this TU's fns (definitions below, target emission order) */

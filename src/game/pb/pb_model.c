@@ -10,6 +10,7 @@ typedef struct PBGlobal {
     PBModelTable *model_p;
 } PBGlobal;
 
+/* This file's own view of *gWinGlobals; the shared one is PBWINGLOBALS in game/pbwindow.h. */
 extern PBGlobal *gWinGlobals;
 
 PBModelTable pb_global_model;
