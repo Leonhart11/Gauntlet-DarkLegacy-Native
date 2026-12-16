@@ -217,6 +217,7 @@
 #include "game/ui/btext.h"
 #include "game/ui/message.h"
 #include "game/ui/screensaver.h"
+#include "game/ui/options.h"
 /* ---- from game/gamemode.h ---- */
 #ifndef GAME_GAMEMODE_H
 #define GAME_GAMEMODE_H
@@ -1276,7 +1277,6 @@ static PupCheat Cheats[18] = {
 
 /* game/world state (.sbss/.sdata) */
 extern s32 gGameMode;   /* game state */
-extern s32 options_state;
 extern s32 attract_exit;
 extern s32 active_player_mask;   /* active-player mask */
 extern s32 num_playing_players;
@@ -1288,7 +1288,6 @@ extern s32 gScriptedCameraState;
 extern s32 level_intro_state;   /* paused */
 extern s32 wave_end_state;
 extern s32 gGameplayPauseTimer;
-extern s32 opt_restart_request;
 extern u32 opt_force_player;   /* demo-message once flags */
 extern s32 key_blit_idx;   /* key texture id */
 extern s32 player_windows_on;
@@ -1393,7 +1392,6 @@ extern s32 toupper(s32 c);
 extern void strncpy(void *dst, void *src, s32 n);
 extern s32 memCardErrorPrompt();
 extern s32 saveMenuPrompt(void *prompt, void *options, s32 n);
-extern void OptionsSetup(void);
 /* ---- externs hoisted from the merged units ---- */
 extern s32 good_wiz_state;
 extern s32 got_max_player_sizes;

@@ -95,7 +95,9 @@ void TowerCheckMessages(s32);
 void CaptionTextReset(void);
 s32 CaptionText(s32, s32, s32, s32, s32);
 s32 CaptionTextSub(char *, s32, s32, s32, f32);
-void HintMenu(void);
+/* ui/options.c HintMenu(s32); the original calls it with no argument (r3 left as is),
+ * so this file keeps its own declaration and does not include game/ui/options.h. */
+void HintMenu();
 int sprintf(char *, char *, ...);
 
 /* Functions from 0x800A18E8 to 0x800A194C, found by decomp-toolkit. */

@@ -21,6 +21,7 @@
 #include "game/boss/boss.h"
 #include "game/movie/movieplayer.h"
 #include "game/ui/btext.h"
+#include "game/ui/options.h"
 
 typedef struct AuxObj {
     u8 _pad00[0x30];
@@ -69,7 +70,6 @@ typedef struct BlitPair {
 
 extern BlitPair screen_quad_pos[];
 
-extern s32 good_wiz_enabled;
 extern s32 good_wiz_exit_timer;
 extern s32 level_exit_code;
 extern s32 gGameMode;
@@ -463,7 +463,6 @@ void DoGoodWizard(void) {
 
 void StartGoodWizard(void) {
     extern s32 good_wiz_state;
-    extern s32 good_wiz_enabled;
     good_wiz_state = 1;
     good_wiz_enabled = 1;
 }

@@ -37,6 +37,7 @@
 #include "game/movie/movieplayer.h"
 #include "game/ui/btext.h"
 #include "game/ui/screensaver.h"
+#include "game/ui/options.h"
 
 void DEMOInit(s32);
 void ARInit(s32, s32);
@@ -94,8 +95,6 @@ void LockModels(s32);
 void game_main(void);
 void main_init(void);
 void test_movies(void);
-s32 DoOptions(void);
-void OptionsSetup(void);
 void sprintf(char *, char *, ...);
 
 typedef struct GXColor {

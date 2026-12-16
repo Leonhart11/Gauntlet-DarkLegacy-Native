@@ -27,6 +27,7 @@
 #include "game/movie/movieplayer.h"
 #include "game/ui/btext.h"
 #include "game/ui/screensaver.h"
+#include "game/ui/options.h"
 
 typedef struct {
     s32 x;
@@ -57,10 +58,6 @@ s32 init_screen2d(s32, s32);
 s32 init_movie(s32, s32);
 void attract_start_screen2d(void);
 void EndTower(void);
-s32 HintMenu(s32);
-void TitleMenuEnd(void);
-s32 TitleMenu(s32);
-void TitleMenuInit(s32);
 s32 SelectLoadDone(void);
 void init_player_select(s32);
 void new_attract_mode(s32, s32);
@@ -70,8 +67,6 @@ int sprintf(char *, char *, ...);
 void SetMaxFPS(s32);
 s64 OSGetTime(void);
 
-extern s32 options_state;
-extern s32 optmenu_abortall;
 extern s32 game_mode_timer;
 extern s32 exit_attract_pending;
 extern s32 lbl_803447C0;

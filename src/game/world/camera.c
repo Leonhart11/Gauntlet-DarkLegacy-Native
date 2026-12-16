@@ -80,6 +80,7 @@
 #include "game/ui/btext.h"
 #include "game/ui/message.h"
 #include "game/ui/screensaver.h"
+#include "game/ui/options.h"
 /* ---- from game/cameradata.h ---- */
 #ifndef GAME_CAMERADATA_H
 #define GAME_CAMERADATA_H
@@ -1507,7 +1508,6 @@ extern s32 gCameraTargetCount;
 extern s32 gCameraTargetMode;
 extern s32 gCameraTargetPositionCount;
 
-extern s32 options_state;
 extern s32 gGameplayPauseTimer;
 extern s32 gGameMode;
 
@@ -1565,7 +1565,6 @@ s32 StartMissile(s32 owner, f32* position, f32* velocity, u32 damageType,
                  MissileInfo* desc, void* missileTree, s32 variant,
                  u32 extraFlags, f32 scale, f32 damageMag);
 /* StartMissile FX/vibration constants */
-extern s32 optionsAudioAndPrefs30[8];
 
 #define PF(base, off, type) (*(type*)((u8*)(base) + (off)))
 #define PLAYER_STRIDE 0x335C
@@ -2964,7 +2963,6 @@ extern s32 gCameraTargetCount;
 extern s32 gCameraTargetMode;
 extern s32 gCameraTargetPositionCount;
 
-extern s32 options_state;
 extern s32 gGameplayPauseTimer;
 extern s32 gGameMode;
 
@@ -3021,7 +3019,6 @@ s32 StartMissile(s32 owner, f32* position, f32* velocity, u32 damageType,
                  MissileInfo* desc, void* missileTree, s32 variant,
                  u32 extraFlags, f32 scale, f32 damageMag);
 /* StartMissile FX/vibration constants */
-extern s32 optionsAudioAndPrefs30[8];
 
 #define PF(base, off, type) (*(type*)((u8*)(base) + (off)))
 #define PLAYER_STRIDE 0x335C
@@ -4443,7 +4440,6 @@ extern s32 gCameraTargetCount;
 extern s32 gCameraTargetMode;
 extern s32 gCameraTargetPositionCount;
 
-extern s32 options_state;
 extern s32 gGameplayPauseTimer;
 extern s32 gGameMode;
 
@@ -4500,7 +4496,6 @@ s32 StartMissile(s32 owner, f32* position, f32* velocity, u32 damageType,
                  MissileInfo* desc, void* missileTree, s32 variant,
                  u32 extraFlags, f32 scale, f32 damageMag);
 /* StartMissile FX/vibration constants */
-extern s32 optionsAudioAndPrefs30[8];
 
 #define PF(base, off, type) (*(type*)((u8*)(base) + (off)))
 #define PLAYER_STRIDE 0x335C
@@ -5339,7 +5334,6 @@ extern s32 gCameraTargetCount;
 extern s32 gCameraTargetMode;
 extern s32 gCameraTargetPositionCount;
 
-extern s32 options_state;
 extern s32 gGameplayPauseTimer;
 extern s32 gGameMode;
 
@@ -5396,7 +5390,6 @@ s32 StartMissile(s32 owner, f32* position, f32* velocity, u32 damageType,
                  MissileInfo* desc, void* missileTree, s32 variant,
                  u32 extraFlags, f32 scale, f32 damageMag);
 /* StartMissile FX/vibration constants */
-extern s32 optionsAudioAndPrefs30[8];
 
 #define PF(base, off, type) (*(type*)((u8*)(base) + (off)))
 #define PLAYER_STRIDE 0x335C
@@ -8525,7 +8518,6 @@ extern s32 gCameraTargetCount;
 extern s32 gCameraTargetMode;
 extern s32 gCameraTargetPositionCount;
 
-extern s32 options_state;
 extern s32 gGameplayPauseTimer;
 extern s32 gGameMode;
 
@@ -8582,7 +8574,6 @@ s32 StartMissile(s32 owner, f32* position, f32* velocity, u32 damageType,
                  MissileInfo* desc, void* missileTree, s32 variant,
                  u32 extraFlags, f32 scale, f32 damageMag);
 /* StartMissile FX/vibration constants */
-extern s32 optionsAudioAndPrefs30[8];
 
 #define PF(base, off, type) (*(type*)((u8*)(base) + (off)))
 #define PLAYER_STRIDE 0x335C

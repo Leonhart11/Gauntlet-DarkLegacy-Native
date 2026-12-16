@@ -32,6 +32,7 @@
 #include "game/game/clock.h"
 #include "game/ui/btext.h"
 #include "game/ui/message.h"
+#include "game/ui/options.h"
 
 typedef struct Vec3f {
     f32 x, y, z;
@@ -98,7 +99,6 @@ s32 CheckSoftReset(void);
 
 extern void *gWinGlobals;
 extern int gGameMode;
-extern s32 options_state;
 
 
 void ScreenSaver(void);

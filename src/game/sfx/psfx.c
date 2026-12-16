@@ -6,6 +6,7 @@
 #include "game/game/combat.h"
 #include "game/game/player.h"
 #include "game/ui/message.h"
+#include "game/ui/options.h"
 /* sfx/sfx.c; left out of its header: defined void, but its result is used here. */
 s32 InitCustomEffect(void *, char *, s32, s32);
 #include "game/sfx/psfx.h"
@@ -470,7 +471,6 @@ typedef struct {
     s32 unk1C;
 } OptionsPrefsView;
 
-extern OptionsPrefsView optionsAudioAndPrefs30;
 
 s32 DoPlyrSfxSub(s32 *obj, s32 idx, f32 *pos, s32 flag, s32 arg4);
 
@@ -531,7 +531,7 @@ s32 PlyrSfxDoDamageSub(PlayerSfxView *obj, PlyrDamage *e, s32 flag, f32 *offset)
             break;
         }
         flags |= 0x100;
-        if (optionsAudioAndPrefs30.unk1C == 2) {
+        if (optionsAudioAndPrefs30.data[7] == 2) {
             flags |= 1;
         } else {
             flags |= 0x200;

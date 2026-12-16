@@ -37,6 +37,7 @@
 #include "game/game/player.h"
 #include "game/boss/boss.h"
 #include "game/boss/bosscam.h"
+#include "game/ui/options.h"
 
 struct audio_data {
     u8 bank[0x10];
@@ -192,7 +193,6 @@ extern s32 gLastRealmLevel;
 extern s32 gLastRealmWorld;
 extern s32 gLoadedLevel;
 extern s32 gLoadedWorld;
-extern s32 optionsAudioAndPrefs30[];
 extern s32 sCurLevelHasCameras;
 extern s32 sCurWorldIndex;
 extern s32 sLastWorldLevel;
@@ -1675,7 +1675,7 @@ void ResolveWorldDataPointers(void) {
             if (0.0 == e->trap_damage) {
                 e->trap_damage = def;
             }
-            scale = diff_mul_tab[optionsAudioAndPrefs30[5]];
+            scale = diff_mul_tab[optionsAudioAndPrefs30.data[5]];
             e->difficulty *= scale;
             e->ene_speed *= scale;
             e->ene_visrad *= scale;

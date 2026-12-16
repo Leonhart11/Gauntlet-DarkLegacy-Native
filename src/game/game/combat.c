@@ -17,6 +17,7 @@
 #include "game/game/clock.h"
 #include "game/boss/boss.h"
 #include "game/ui/message.h"
+#include "game/ui/options.h"
 /* sfx/sfx.c; left out of its header: defined void, but its result is used here. */
 s32 InitCustomEffect(void *tree, char *name, s32 zmod, s32 arg);
 /* world/items.c, which defines it with the radius last; this order keeps
@@ -960,7 +961,6 @@ typedef struct {
     u8 padC[0x335C - 0xC];
 } PlayerView_StartMissile;
 
-extern u8 optionsAudioAndPrefs30[];
 s32 StartMissile(s32 player, f32 *arg1, f32 *dir, u32 flags, MissileInfo *def, void *arg5, s32 arg6, u32 mode, f32 scale, f32 arg9) {
     f32 v[3];
     f32 speed;
@@ -995,9 +995,9 @@ s32 StartMissile(s32 player, f32 *arg1, f32 *dir, u32 flags, MissileInfo *def, v
         FatalError("ERROR: ZERO LENGTH MISSILE VEL", 0x800000);
     }
     if (player > 0) {
-        if (*(s32 *)(optionsAudioAndPrefs30 + 0x1C) == 1) {
+        if (optionsAudioAndPrefs30.data[7] == 1) {
             mode |= 0x200F;
-        } else if (*(s32 *)(optionsAudioAndPrefs30 + 0x1C) == 2) {
+        } else if (optionsAudioAndPrefs30.data[7] == 2) {
             mode |= 0xF;
         } else {
             mode |= 0x20E;

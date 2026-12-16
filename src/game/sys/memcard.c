@@ -23,6 +23,7 @@
 #include "game/ui/btext.h"
 #include "game/ui/message.h"
 #include "game/ui/screensaver.h"
+#include "game/ui/options.h"
 
 /* ---- libc ------------------------------------------------------------- */
 int sprintf(char* dst, const char* fmt, ...);
@@ -86,7 +87,6 @@ extern void* gWinGlobals;
 struct MBFont;
 
 /* ---- data ------------------------------------------------------------- */
-extern GameOpts optionsAudioAndPrefs30;
 
 /* .bss 0x8025EE80..0x80274600: MWCC addresses these through one pool base
  * (the first object) once a function touches several of them */

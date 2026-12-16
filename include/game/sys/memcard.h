@@ -3,14 +3,11 @@
 
 #include "types.h"
 #include "game/sys/texPalette.h"
+#include "game/ui/options.h" /* GameOpts */
 
 #ifdef __cplusplus
 extern "C" {
 #endif
-
-typedef struct GameOpts {
-    s32 data[8]; /* 32-byte options block; [2] = stereo */
-} GameOpts;
 
 typedef struct SaveFileBlock {
     u32 w[1293]; /* one 5172-byte per-file save data block */

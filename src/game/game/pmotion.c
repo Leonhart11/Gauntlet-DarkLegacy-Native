@@ -25,6 +25,7 @@
 #include "game/boss/boss.h"
 #include "game/boss/bosscam.h"
 #include "game/ui/message.h"
+#include "game/ui/options.h"
 
 /* auto/text_8008091C.c: get_player_pos from sabishii-bit's draft of get_player_pos (game/game/pmotion.c): their file with the other functions removed, names mapped to this project's symbols. */
 /*
@@ -475,7 +476,6 @@ extern s32 time_stop_active;
 /* sItems: Item* pool base (stride 0xF0) -- game/item.h */
 extern s32 combo_player(Player* p, f32 range, f32 minDot);
 extern FloorCollisionResult gFloorCollisionResult; /* 0x8023CAE0 */
-extern s32 optionsAudioAndPrefs30[];
 extern s32 PlayerCollidePlayers(Player* p, f32* from, f32* to, f32* hit,
                                 s32 stopFirst, f32 range, f32 height);
 extern u8* gStartTransmitter;
@@ -3137,7 +3137,7 @@ store_motion_state:
                     } else if (target != NULL) {
                         PlayerMotion_HitTarget(p, target, damage,
                                                damageFlags);
-                    } else if (optionsAudioAndPrefs30[7] == 2) {
+                    } else if (optionsAudioAndPrefs30.data[7] == 2) {
                         PlayerMotion_FindClosestPlayer(p, targetDir,
                                                        damageFlags,
                                                        damage);
@@ -4100,7 +4100,7 @@ f32 PlayerGetTarget(Player *self, f32 *pos, f32 *dir, f32 *out, int *hitp, u8 **
         }
     }
     if (best >= range) {
-        if (optionsAudioAndPrefs30[5] >= 1) {
+        if (optionsAudioAndPrefs30.data[5] >= 1) {
             cone = 0.707f;
         } else {
             cone = 0.5f;
@@ -4127,7 +4127,7 @@ f32 PlayerGetTarget(Player *self, f32 *pos, f32 *dir, f32 *out, int *hitp, u8 **
             hit = -1;
         }
     }
-    if (optionsAudioAndPrefs30[7] == 2 && best >= range) {
+    if (optionsAudioAndPrefs30.data[7] == 2 && best >= range) {
         for (i = 0; i < 4; i++) {
             p = (u8 *)gPlayers + i * 0x335C;
             if (p != (u8 *)self && *(s32 *)(p + 0xE8) == 1) {

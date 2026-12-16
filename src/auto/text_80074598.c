@@ -1,8 +1,8 @@
 /* Functions from 0x80074598 to 0x80074640, found by decomp-toolkit. */
 #include "common.h"
 #include "game/game/player.h"
+#include "game/ui/options.h"
 
-extern s32 optglobals[];
 void init_prefs(void) {
     u8 *p = (u8 *)optglobals;
     *(s32 *)(p + 0x88) = 1;

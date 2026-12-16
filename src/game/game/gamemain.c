@@ -47,6 +47,7 @@
 #include "game/ui/btext.h"
 #include "game/ui/message.h"
 #include "game/ui/screensaver.h"
+#include "game/ui/options.h"
 
 /*
  * game/game/gamemain.c -- the top-level game-flow TU (a slice of it).
@@ -120,8 +121,6 @@ extern s32   ResetCount;
 extern s32   level_exit_code;
 extern s32   sLastWorldLevel;
 extern void* Compass;
-extern s32   options_state;
-extern s32   optionsAudioAndPrefs30[];
 extern s16   CompassPos[2];
 extern f32   CompassScale;
 extern f32   CompassZ;
@@ -131,8 +130,6 @@ extern void  reset_sel_menu(void);
 extern void  reset_attract_mode(void);
 extern void  SelectLoadStart(void);
 extern s32   SelectLoadDone(void);
-extern void  DeleteOptionBlits(void);
-extern s32   good_wiz_enabled;
 extern s32   good_wiz_state;
 extern void* white_texture;
 
@@ -261,7 +258,6 @@ extern s32 hot_voice1;
 extern s32 hot_voice2;
 extern f32 therm_dist_scale;
 
-extern s32  opt_restart_request;
 extern s32  good_wiz_exit_timer;
 extern s32  good_wiz_exit_now;
 extern s32  players_must_stop;
@@ -276,16 +272,13 @@ extern s32  exit_progress;
 extern s32  level_intro_state;
 extern s32  gGameplayPauseTimer;
 
-extern s32  opt_quit_request;
 extern s32  screen2d_shown;
 extern s32  exit_attract_pending;
 extern s32  gScriptedCameraState;
 extern s32  old_game_mode;
 extern u8   prefs_initted;
 
-extern s32  OptionsDone(void);
 extern void AudioClearInputFlag(void);
-extern void end_all_optmenus(void);
 extern void do_flyby(void);
 extern void do_credits(void);
 extern void do_screen2d(void);
@@ -1995,7 +1988,7 @@ void UpdateCompass(void)
 
     if (Compass != 0) {
         if (options_state != 0 ||
-            optionsAudioAndPrefs30[6] == 0) {
+            optionsAudioAndPrefs30.data[6] == 0) {
             MBTreeSetFlags(Compass, 1, 0);
         } else {
             MBTreeClearFlags(Compass, 1, 0);

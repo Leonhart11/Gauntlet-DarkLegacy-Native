@@ -18,6 +18,7 @@
 #include "game/game/clock.h"
 #include "game/ui/btext.h"
 #include "game/ui/message.h"
+#include "game/ui/options.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -493,7 +494,6 @@ extern int  sprintf(char* buf, const char* fmt, ...);
 extern int  vsprintf(char* buf, const char* fmt, va_list ap);
 extern int  strncmp(const char* a, const char* b, unsigned long n);
 extern void* memcpy(void* dst, const void* src, unsigned long size);
-extern void start_optmenu_nostack(void* menu, s32 player);
 
 /* ---- async-load primitives (other TUs) ---- */
 extern void LockModels(int a);
@@ -508,9 +508,6 @@ extern s32 psel_idle_frames;   /* all-idle frame counter */
 extern s32 psel_save_delay;   /* save-list debounce timer */
 extern s32 save_file_size;   /* required save file size */
 extern s32 sFlags;         /* demo / cpu-select flags */
-extern void show_optmenu();
-extern s32 do_optmenu(void* menu, s32 serve);
-extern void remove_optmenu(void* menu);
 extern char* strcpy(char* dst, const char* src);
 extern s32 ShowLoading(void);   /* front-end mode poll */
 extern void EndTower(void);  /* front-end teardown */
@@ -2128,12 +2125,12 @@ s32 do_player_select(void)
                             }
                         }
                     }
-                    show_optmenu(menu);
-                    choice = do_optmenu(menu, 1);
+                    show_optmenu((struct OPTMENU *)menu);
+                    choice = do_optmenu((struct OPTMENU *)menu, 1);
                     do_sel_menu(pnum, 0);
                     switch (choice) {
                     case -1:
-                        remove_optmenu(menu);
+                        remove_optmenu((struct OPTMENU *)menu);
                         if ((active_player_mask & ~(1 << pnum)) != 0) {
                             abort_player(pnum);
                         } else {
@@ -2142,13 +2139,13 @@ s32 do_player_select(void)
                         }
                         break;
                     case 1000:
-                        remove_optmenu(menu);
+                        remove_optmenu((struct OPTMENU *)menu);
                         *(s32*)(pl + offsetof(Player, sel_step)) = 1;
                         *(s32*)(pl + offsetof(Player, motion_state)) = 3;
                         AudioCursorSelect();
                         break;
                     case 1001:
-                        remove_optmenu(menu);
+                        remove_optmenu((struct OPTMENU *)menu);
                         *(s32*)(pl + offsetof(Player, sel_step)) = 1;
                         *(s32*)(pl + offsetof(Player, motion_state)) = 5;
                         AudioCursorSelect();
@@ -2233,21 +2230,21 @@ s32 do_player_select(void)
                         }
                     }
                 }
-                show_optmenu(menu);
-                choice = do_optmenu(menu, 1);
+                show_optmenu((struct OPTMENU *)menu);
+                choice = do_optmenu((struct OPTMENU *)menu, 1);
                 do_sel_menu(pnum, 1);
                 switch (choice) {
                 case 1005:
                     AudioCursorSelect();
-                    remove_optmenu(menu);
+                    remove_optmenu((struct OPTMENU *)menu);
                     *(s32*)(pl + offsetof(Player, state)) = 3;
                     break;
                 case 1002:
-                    remove_optmenu(menu);
+                    remove_optmenu((struct OPTMENU *)menu);
                     *(s32*)(pl + offsetof(Player, motion_state)) = 10;
                     break;
                 case 1001:
-                    remove_optmenu(menu);
+                    remove_optmenu((struct OPTMENU *)menu);
                     if (*(s8*)(pl + offsetof(Player, save.name) +
                               offsetof(P_SAVE_HEAD, saved)) != 0) {
                         *(s32*)(pl + offsetof(Player, sel_step)) = 1;
@@ -2257,7 +2254,7 @@ s32 do_player_select(void)
                     *(s32*)(pl + offsetof(Player, motion_state)) = 5;
                     break;
                 case 1003: /* resume character */
-                    remove_optmenu(menu);
+                    remove_optmenu((struct OPTMENU *)menu);
                     if (set_hidden_player((struct PlayerHiddenView *)pl) != 0) {
                         s32 pi = *(s32*)pl;
                         init_player_change(pi, *(s32*)(pl + offsetof(Player, character)));
@@ -2280,7 +2277,7 @@ s32 do_player_select(void)
                     }
                     break;
                 case 1004: /* change character */
-                    remove_optmenu(menu);
+                    remove_optmenu((struct OPTMENU *)menu);
                     if (*(s8*)(pl + offsetof(Player, save.name) +
                               offsetof(P_SAVE_HEAD, saved)) != 0) {
                         *(s32*)(pl + offsetof(Player, sel_step)) = 1;
@@ -2301,17 +2298,17 @@ s32 do_player_select(void)
                     if (((OPTMENU*)menu)->active == 0) {
                         setup_sel_menu(pnum, 15);
                     }
-                    show_optmenu(menu);
-                    choice = do_optmenu(menu, 1);
+                    show_optmenu((struct OPTMENU *)menu);
+                    choice = do_optmenu((struct OPTMENU *)menu, 1);
                     do_sel_menu(pnum, 4);
                     switch (choice) {
                     case -1:
                     case 1007:
-                        remove_optmenu(menu);
+                        remove_optmenu((struct OPTMENU *)menu);
                         *(s32*)(pl + offsetof(Player, motion_state)) = 1;
                         break;
                     case 1006:
-                        remove_optmenu(menu);
+                        remove_optmenu((struct OPTMENU *)menu);
                         *(s32*)(pl + offsetof(Player, sel_step)) = 1;
                         break;
                     }
@@ -2334,15 +2331,15 @@ s32 do_player_select(void)
                     if (((OPTMENU*)menu)->active == 0) {
                         setup_sel_menu(pnum, 15);
                     }
-                    show_optmenu(menu);
-                    switch (do_optmenu(menu, 1)) {
+                    show_optmenu((struct OPTMENU *)menu);
+                    switch (do_optmenu((struct OPTMENU *)menu, 1)) {
                     case -1:
                     case 1007:
-                        remove_optmenu(menu);
+                        remove_optmenu((struct OPTMENU *)menu);
                         *(s32*)(pl + offsetof(Player, motion_state)) = *(s32*)(pl + offsetof(Player, motion_state_save));
                         break;
                     case 1006:
-                        remove_optmenu(menu);
+                        remove_optmenu((struct OPTMENU *)menu);
                         *(s32*)(pl + offsetof(Player, sel_step)) = 1;
                         break;
                     }
@@ -2355,22 +2352,22 @@ s32 do_player_select(void)
                         setup_sel_menu(pnum, 5);
                     }
                     *(s32*)(menu + offsetof(OptMenuLayout, num_items)) = 0;
-                    show_optmenu(menu);
-                    choice = do_optmenu(menu, 1);
+                    show_optmenu((struct OPTMENU *)menu);
+                    choice = do_optmenu((struct OPTMENU *)menu, 1);
                     if (vmu_directory_exists() <= 0) {
                         choice = -1;
                     }
                     do_sel_menu(pnum, 5);
                     switch (choice) {
                     case -1:
-                        remove_optmenu(menu);
+                        remove_optmenu((struct OPTMENU *)menu);
                         *(s32*)(pl + offsetof(Player, motion_state)) = *(s32*)(pl + offsetof(Player, motion_state_save));
                         break;
                     default:
                     if (choice >= 1000) {
                         s32 r;
                         set_directory_refresh_flags(-1);
-                        remove_optmenu(menu);
+                        remove_optmenu((struct OPTMENU *)menu);
                         *(s32*)(pl + offsetof(Player, sel_card_chan)) = choice - 1000;
                         *(s32*)(pl + offsetof(Player, sel_card_slot)) = 0;
                         r = setup_file_entries((Player*)pl, 1);
@@ -2426,8 +2423,8 @@ s32 do_player_select(void)
                     setup_sel_menu(pnum, 8);
                 }
                 *(s32*)(menu + offsetof(OptMenuLayout, num_items)) = 0;
-                show_optmenu(menu);
-                choice = do_optmenu(menu, 1);
+                show_optmenu((struct OPTMENU *)menu);
+                choice = do_optmenu((struct OPTMENU *)menu, 1);
                 if (gCardPresent[*(s32*)(pl + offsetof(Player, sel_card_chan))][*(s32*)(pl + offsetof(Player, sel_card_slot))] != 1 ||
                     gCardState[*(s32*)(pl + offsetof(Player, sel_card_chan))][*(s32*)(pl + offsetof(Player, sel_card_slot))] != 3) {
                     choice = -1;
@@ -2436,13 +2433,13 @@ s32 do_player_select(void)
                 do_sel_menu(pnum, 8);
                 switch (choice) {
                 case -1:
-                    remove_optmenu(menu);
+                    remove_optmenu((struct OPTMENU *)menu);
                     *(s32*)(pl + offsetof(Player, motion_state)) = 5;
                     break;
                 default:
                     if (choice >= 1000 &&
                         verify_vmu_file_ok((Player*)pl, choice - 1000) != 0) {
-                        remove_optmenu(menu);
+                        remove_optmenu((struct OPTMENU *)menu);
                         *(s32*)(pl + offsetof(Player, motion_state)) = 9;
                         *(s32*)(pl + offsetof(Player, sel_save_file)) = choice - 1000;
                         *(s32*)(pl + offsetof(Player, sel_file_cursor)) = choice - 1000;
@@ -2513,27 +2510,27 @@ s32 do_player_select(void)
                     setup_sel_menu(pnum, 10);
                 }
                 *(s32*)(menu + offsetof(OptMenuLayout, num_items)) = 0;
-                show_optmenu(menu);
-                choice = do_optmenu(menu, 1);
+                show_optmenu((struct OPTMENU *)menu);
+                choice = do_optmenu((struct OPTMENU *)menu, 1);
                 if (vmu_directory_exists() <= 0) {
                     choice = -1;
                 }
                 do_sel_menu(pnum, 10);
                 switch (choice) {
                 case -1:
-                    remove_optmenu(menu);
+                    remove_optmenu((struct OPTMENU *)menu);
                     *(s32*)(pl + offsetof(Player, motion_state)) = *(s32*)(pl + offsetof(Player, motion_state_save));
                     break;
                 default:
                 if (choice >= 1000) {
                     s32 r;
                     set_directory_refresh_flags(-1);
-                    remove_optmenu(menu);
+                    remove_optmenu((struct OPTMENU *)menu);
                     *(s32*)(pl + offsetof(Player, sel_card_chan)) = choice - 1000;
                     *(s32*)(pl + offsetof(Player, sel_card_slot)) = 0;
                     r = setup_file_entries((Player*)pl, 1);
                     if (r == -2) {
-                        remove_optmenu(menu);
+                        remove_optmenu((struct OPTMENU *)menu);
                         *(s32*)(pl + offsetof(Player, motion_state)) = 10;
                     } else if (r == -1) {
                         s32 busy;
@@ -2606,8 +2603,8 @@ s32 do_player_select(void)
                     if (((OPTMENU*)menu)->active == 0) {
                         setup_sel_menu(pnum, 15);
                     }
-                    show_optmenu(menu);
-                    choice = do_optmenu(menu, 1);
+                    show_optmenu((struct OPTMENU *)menu);
+                    choice = do_optmenu((struct OPTMENU *)menu, 1);
                     if (gCardPresent[*(s32*)(pl + offsetof(Player, sel_card_chan))][*(s32*)(pl + offsetof(Player, sel_card_slot))] != 1) {
                         choice = -1;
                     }
@@ -2642,7 +2639,7 @@ s32 do_player_select(void)
                     switch (choice) {
                     case -1:
                     case 1007:
-                        remove_optmenu(menu);
+                        remove_optmenu((struct OPTMENU *)menu);
                         if ((s32)*(u32*)(pl + offsetof(Player, motion_state)) == 6) {
                             *(s32*)(pl + offsetof(Player, motion_state)) = 5;
                             *(s32*)(pl + offsetof(Player, sel_step)) = 1;
@@ -2651,7 +2648,7 @@ s32 do_player_select(void)
                         }
                         break;
                     case 1006:
-                        remove_optmenu(menu);
+                        remove_optmenu((struct OPTMENU *)menu);
                         *(s32*)(pl + offsetof(Player, sel_step)) = 1;
                         break;
                     }
@@ -2731,21 +2728,21 @@ s32 do_player_select(void)
                 if (((OPTMENU*)menu)->active == 0) {
                     setup_sel_menu(pnum, 13);
                 }
-                show_optmenu(menu);
+                show_optmenu((struct OPTMENU *)menu);
                 setup_file_entries((Player*)pl, 1);
-                choice = do_optmenu(menu, 1);
+                choice = do_optmenu((struct OPTMENU *)menu, 1);
                 if (vmu_directory_exists() <= 0) {
                     choice = -1;
                 }
                 do_sel_menu(pnum, 13);
                 switch (choice) {
                 case -1:
-                    remove_optmenu(menu);
+                    remove_optmenu((struct OPTMENU *)menu);
                     *(s32*)(pl + offsetof(Player, motion_state)) = 10;
                     break;
                 default:
                     if (choice >= 1000 && psel_save_delay == 0) {
-                        remove_optmenu(menu);
+                        remove_optmenu((struct OPTMENU *)menu);
                         *(s32*)(pl + offsetof(Player, motion_state)) = 14;
                         *(s32*)(pl + offsetof(Player, sel_save_file)) = choice - 1000;
                         *(s32*)(pl + offsetof(Player, sel_file_cursor)) = choice - 1000;
@@ -2768,16 +2765,16 @@ s32 do_player_select(void)
                         if (((OPTMENU*)menu)->active == 0) {
                             setup_sel_menu(pnum, 15);
                         }
-                        show_optmenu(menu);
-                        switch (do_optmenu(menu, 1)) {
+                        show_optmenu((struct OPTMENU *)menu);
+                        switch (do_optmenu((struct OPTMENU *)menu, 1)) {
                         case -1:
                         case 1007:
-                            remove_optmenu(menu);
+                            remove_optmenu((struct OPTMENU *)menu);
                             *(s32*)(pl + offsetof(Player, motion_state)) = 13;
                             *(s32*)(pl + offsetof(Player, sel_file_cursor)) = -1;
                             break;
                         case 1006:
-                            remove_optmenu(menu);
+                            remove_optmenu((struct OPTMENU *)menu);
                             *(s32*)(pl + offsetof(Player, sel_step)) = 1;
                             break;
                         }
@@ -2872,7 +2869,7 @@ s32 do_player_select(void)
                     }
                     ((Player*)pl)->save_backup = ((Player*)pl)->save;
                 }
-                choice = do_optmenu((u8*)&sel_menu[pnum], 0);
+                choice = do_optmenu((struct OPTMENU *)&sel_menu[pnum], 0);
                 do_sel_menu(pnum, 2);
                 switch (choice) {
                 case -1:
@@ -2888,7 +2885,7 @@ s32 do_player_select(void)
                 char* texname;
 
                 menu = (u8*)&sel_menu[pnum];
-                choice = do_optmenu(menu, 0);
+                choice = do_optmenu((struct OPTMENU *)menu, 0);
                 do_sel_menu(pnum, 3);
                 switch (choice) {
                 case 7:

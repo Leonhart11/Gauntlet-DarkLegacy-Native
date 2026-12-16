@@ -1,5 +1,6 @@
 /* game/ui/options.c: 0x80070a60-0x800745d0, merged from 26 single-function units. */
 #include "common.h"
+#include "game/ui/options.h"
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
 #include "game/mb/mb_camera.h"
@@ -508,7 +509,7 @@ s32 options_state;
 /* ---- .bss ---- */
 char optglobals[0x40];
 OPTMENU *optionsStack[16];
-s32 optionsAudioAndPrefs30[8];
+GameOpts optionsAudioAndPrefs30;
 
 s32 HintMenu(s32 arg0) {
     if (arg0 < 0) {
