@@ -1,6 +1,7 @@
 /* game/world/hiscore.c: 0x8005A738-0x8005ACE0. From sabishii-bit's Gauntlet decomp (game/world/hiscore.c), names mapped to this project's symbols. */
 /* HISCORE.OBJ: the per-player name-entry screen (.text 0x8005A738..0x8005ACE0). */
 #include "types.h"
+#include "game/world/hiscore.h"
 #include "game/controls.h"
 #include "game/gamemode.h"
 #include "game/options.h"

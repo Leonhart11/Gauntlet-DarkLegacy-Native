@@ -10,6 +10,7 @@
 #include "game/mb/mb_font.h"
 #include "game/mb/mb_blit.h"
 #include "game/sound/sounds.h"
+#include "game/world/hiscore.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -592,8 +593,6 @@ extern char* strcpy(char* dst, const char* src);
 extern void clear_player(s32 i, s32 mode);
 extern void abort_player(s32 i);
 extern s32 set_hidden_player(u8* pl);
-extern void InitGetName(s32 player);
-extern s32  DoGetName(s32 player);   /* -1 skipped, 1 done */
 extern s32 LoadGauntWorldDone(s32 a, s32 b);  /* async card-op poll */
 extern s32 PlayerLoadSaveFile(s32 i, s32 file);
 extern s32 PlayerWriteSaveFile(s32 i, s32 file);
