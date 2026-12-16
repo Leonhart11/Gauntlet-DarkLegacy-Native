@@ -17,6 +17,7 @@
 #include "game/worldobj.h"
 #include "game/mb/mb_tree.h"
 #include "game/world/gauntworld.h"
+#include "game/enemy/enemy.h"
 
 
 static Camera cam_bak;
@@ -53,7 +54,6 @@ extern s32 exit_progress;
 
 extern void get_player_pos(s32 player, s32 mode);
 extern void UpdatePlayerWorldMat(Player* player, s32 force);
-extern void GetRightPath(void);
 
 void LoadStage(void);
 void SaveStage(void);

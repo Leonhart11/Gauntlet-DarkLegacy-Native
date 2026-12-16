@@ -2,7 +2,7 @@
 #include "types.h"
 #include "game/world/items.h"
 #include "game/options.h"
-#include "game/enemy.h"
+#include "game/enemy/enemy.h"
 #include "game/gamemode.h"
 #include "game/worldinfo.h"
 #include "game/worldobj.h"
@@ -50,7 +50,6 @@ void DeleteItem(Item *, s32);
 f32 DistanceToClosestPlayer(f32 *);
 void DoPlayerTexMods(int);
 void DrawText(s32, s32, s32, u32, const char*, ...);
-s32 EnemyDescType(void *);
 void GetPlayerPos(s32, void *);
 s32 ItemVisible(Item *);
 s32 LineCylinderCollide(f32*, f32, f32, f32*, f32*, f32*, s32);
@@ -62,11 +61,8 @@ s32 StartFXNoLoop(s32, void *);
 void StartGenHitFx(void *, s32, s32);
 void TriggerCameraActivate(s32, void *, void *, s32, s32, s32);
 void * add_arrow(int, int, int, f32 *, f32 *, f32 *);
-s32 check_vacancy(s32, void *);
-s32 damage_enemy(void *, f32, s32, s32, s32, s32, s32);
 s32 damage_player(s32, f32, s32, u32, f32*);
 s32 did_generate(void *, s32);
-s32 find_enemy_slot(s32, s32);
 void get_info_type(iteminfo *, s32 *, s32 *, s32 *, s32 *, char **);
 f32 print_closest_item(f32, f32 *, Item **);
 f32 DamageItem(Item *, f32, u32, s32);
@@ -79,7 +75,6 @@ void ProcessEnemyItem(Item *, Vec3f *, Vec3f *);
 Item *find_closest_item(f32 *, f32, s32, f32 *, f32 *);
 s32 AddItemHitCol(f32*, u32, s32);
 int sprintf(char *, const char *, ...);
-s32 generate_enemy(void *, s32, s32, void *, s32, void *, s32, f32);
 s32 generate_now(Item *, Vec3f *, s32, s32);
 void generate_single(Item *, s32, s32);
 void* memset(void*, s32, u32);
@@ -126,7 +121,6 @@ extern f32 gDefaultPlayerPosition[3];
 extern iteminfo* sDeathItemInfo;
 extern s64 gControllerButtons;
 extern Item *sItems; /* the item array, gMaxItems entries */
-extern void* gWadAtreeHeaders[45];
 extern void* sItemsRootNode;
 /* ---- end unified declarations ---- */
 
@@ -169,7 +163,6 @@ void SetupPlayerTexMods(s32);
 extern s32 gNextItemIdx;
 extern void StartHealFx(void *, s32);
 extern s32 gNextItemIdx;
-char *EnemyTypePrefix(s32);
 extern s32 sNumItems;
 extern s32 gFrameTicks;
 s32 EnemyItemCollision(s32, Item *);
@@ -189,7 +182,6 @@ extern s32 wave_timer_muted;
 extern f32 wave_time_left;
 extern s32 welcome_timer;
 extern void *sChestAtree;
-extern s32 sEnemyDefaultAlgorithm[];
 void fn_8005EE18_unused(void);
 extern s32            sNumLookoutParams;
 extern s32            sWindowCameraVariant0;
@@ -209,7 +201,6 @@ extern void*           sDeathIconAtree;
 extern void*           sChestAtree;
 extern s32            gNumPlayers;
 extern s32            gGameMode;
-extern s32            sEnemyDefaultAlgorithm[];
 extern s32            gGameBusy;
 extern s32            gScriptedCameraState;
 extern s32            gFrameTicks;
@@ -217,8 +208,6 @@ extern s32            default_gen_count;
 extern void  SetPlayerVars(void);
 extern void  ProcessItemWobjs(void);
 extern void  LinkItemTriggers(void);
-extern s32   GetEnemyType(s32 type, s32 level);
-extern char* EnemyTypePrefix(s32 type);
 extern u32   strlen(const char* text);
 extern s32   toupper(s32 c);
 extern char* strcpy(char* dst, const char* src);
@@ -245,7 +234,6 @@ extern void  InitItems(void);
 extern void  LoadWeapons(void);
 extern s32   num_live_players;
 extern s32   level_intro_state;
-extern char* enemy_type_names[];
 extern void  add_got_it(s32 player, s32 subtype, s32 count);
 extern char* strcpy(char* dst, const char* src);
 extern void AddItemInstList(void);
@@ -261,7 +249,6 @@ static inline f32 wfabsf_(f32 x)
     *(u32*)&x &= 0x7FFFFFFF;
     return x;
 }
-extern char* EnemyTypePrefix(s32 type);
 extern void PlayerGiveGold(s32 player, s32 amount);
 extern void add_got_it(s32 player, s32 subtype, s32 count);
 extern s32 num_joined_players;
@@ -330,7 +317,6 @@ extern s32 gNumPlayers;
 extern s32 gGameMode;
 extern f32 shrink_scale;
 extern s32 gNextItemIdx;
-extern char *enemy_type_names[];
 f32 atan2(f32, f32);
 static inline f32 sqrtf(f32 x) {
     volatile f32 y;
@@ -425,7 +411,6 @@ extern void*           sDeathIconAtree;
 extern void*           sChestAtree;
 extern s32            gNumPlayers;
 extern s32            gGameMode;
-extern s32            sEnemyDefaultAlgorithm[];
 extern s32            gGameBusy;
 extern s32            gScriptedCameraState;
 extern s32            gFrameTicks;
@@ -433,8 +418,6 @@ extern s32            default_gen_count;
 extern void  SetPlayerVars(void);
 extern void  ProcessItemWobjs(void);
 extern void  LinkItemTriggers(void);
-extern s32   GetEnemyType(s32 type, s32 level);
-extern char* EnemyTypePrefix(s32 type);
 extern u32   strlen(const char* text);
 extern s32   toupper(s32 c);
 extern char* strcpy(char* dst, const char* src);
@@ -461,7 +444,6 @@ extern void  InitItems(void);
 extern void  LoadWeapons(void);
 extern s32   num_live_players;
 extern s32   level_intro_state;
-extern char* enemy_type_names[];
 extern void  add_got_it(s32 player, s32 subtype, s32 count);
 extern char* strcpy(char* dst, const char* src);
 extern void AddItemInstList(void);
@@ -472,7 +454,6 @@ extern void SetupItemTexMods(void);
 extern void InitItemInfoData(void);
 extern s32  wave_end_state;
 extern f64 __fabs(f64 value);
-extern char* EnemyTypePrefix(s32 type);
 extern void PlayerGiveGold(s32 player, s32 amount);
 extern void add_got_it(s32 player, s32 subtype, s32 count);
 extern s32 num_joined_players;
@@ -1763,7 +1744,7 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
             }
             DATA_U8(2) = 1;
         } else if (DATA_S16(0) == 29) {
-            void** hdr = &gWadAtreeHeaders[29];
+            void** hdr = (void **)&gWadAtreeHeaders[29];
             if (*hdr != NULL) {
                 item->active &= ~1;
                 attach_geometry = 1;
@@ -1782,7 +1763,7 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
             }
             DATA_U8(2) = 1;
         } else if (DATA_S16(0) == 30) {
-            void** hdr = &gWadAtreeHeaders[30];
+            void** hdr = (void **)&gWadAtreeHeaders[30];
             if (*hdr != NULL) {
                 item->active &= ~1;
                 attach_geometry = 1;
@@ -2783,7 +2764,7 @@ void (generate_single)(Item *arg0, s32 arg1, s32 arg2) {
     vel.x = arg0->objgrp.worldmat[2][0];
     vel.y = arg0->objgrp.worldmat[2][1];
     vel.z = arg0->objgrp.worldmat[2][2];
-    idx = generate_enemy(&pos, sub->etype, sub->strength, &vel, sub->ai, arg0, arg2, scale);
+    idx = generate_enemy((f32 *)&pos, sub->etype, sub->strength, (f32 *)&vel, sub->ai, arg0, arg2, scale);
     if (idx < 0) {
         return;
     }
@@ -3605,7 +3586,7 @@ void ProcessItems(void) {
                 s->flags = 0;
             }
             imp = f ? 0 : -1;
-            idx = generate_enemy(&pos, s->etype, s->strength, &dir, s->ai, o, imp, ic);
+            idx = generate_enemy((f32 *)&pos, s->etype, s->strength, (f32 *)&dir, s->ai, o, imp, ic);
             if (idx < 0) {
                 break;
             }
@@ -4360,7 +4341,7 @@ void (ProcessEnemyItem)(Item *item, Vec3f *pos, Vec3f *dir) {
         }
         return;
     }
-    idx = generate_enemy(pos, type, sub->strength, dir, sub->ai, NULL, 1, 1.0f);
+    idx = generate_enemy((f32 *)pos, type, sub->strength, (f32 *)dir, sub->ai, NULL, 1, 1.0f);
     if (idx >= 0) {
         initEnt(idx, (f32 *)dir, sub, m);
     } else if (idx > -0x63) {
@@ -6126,7 +6107,7 @@ s32 EnemyItemCollision(s32 arg0, Item *arg1) {
                 ret = 0;
             } else if (q->type == 3 || q->type == 0) {
                 if (arg1->action == 2 || arg1->action == 4) {
-                    damage_enemy(q, *(f32 *)arg1->data.raw, -1, 0, (s32)q->objgrp.attn_pos, 0, 2);
+                    damage_enemy(q, *(f32 *)arg1->data.raw, -1, 0, q->objgrp.attn_pos, NULL, 2);
                 }
                 ret = 0;
             }

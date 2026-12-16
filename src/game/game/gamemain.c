@@ -3,7 +3,7 @@
 #include "game/options.h"
 #include "game/controls.h"
 #include "game/enemy/critter.h"
-#include "game/enemy.h"
+#include "game/enemy/enemy.h"
 #include "game/gamemode.h"
 #include "game/world/items.h"
 #include "game/effect.h"
@@ -212,31 +212,8 @@ extern void  setup_player_models(void);
 extern void  init_prefs(void);
 
 /* Other game entry points. */
-void ResetEnemies(void);
-s32 find_closest_milestone(f32* pos);
-char* EnemyDesc(s32 world, s32 lvl, s32 flag);
 
 /* Entry points now owned by enemy.c. */
-void init_enemy_vars(s32 slot, s32 spew, f32 scale);
-void format_brain(s32 index);
-void SetEnemyObj(Enemy* enemy, s32 type, s32 level);
-void SetupEnemyTexMods(void);
-void FinishEnemyLoad(s32 arg0);
-void AllocEnemy(s32 id, s32 model);
-void LoadEnemy(s32 id, s32 model);
-void GetEnemyDir(char* buf, s32 id, s32 qty);
-s32 GetEnemyType(s32 w, s32 l);
-void ResetEnemies(void);
-void InitEnemies(void);
-int find_next_milestone(int arg0, f32 arg1);
-s32 find_closest_milestone(f32* pos);
-void find_closest_chest(s32 index);
-void find_closest_player(s32 slot);
-void GetRightPath(void);
-char* EnemyDesc(s32 world, s32 lvl, s32 flag);
-void* EnemyTypePrefix(s32 id);
-void* EnemyTypeDesc(s32 id);
-s32 EnemyDescType(const char* name);
 void SetNumPlayers(s32 arg0, s32 arg1, s32 arg2);
 void load_options(void);
 
@@ -333,7 +310,6 @@ extern void setup_player_display(s32 player);
 extern void PlayerSaveState(s32 player, s32 mode);
 extern s32  exit_progress;
 extern void SetPlayerWindows(s32 mode);
-extern void do_enemies(void);
 extern s32  welcome_timer;
 
 extern s32  level_intro_state;
@@ -356,7 +332,6 @@ extern void AudioClearInputFlag(void);
 extern void end_all_optmenus(void);
 extern void FireScrollReset(void);
 extern void load_options(void);
-extern void enemy_update(void);
 extern void do_flyby(void);
 extern void do_credits(void);
 extern void do_screen2d(void);

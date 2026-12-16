@@ -16,6 +16,7 @@
 #include "game/world/gauntworld.h"
 #include "game/world/items.h"
 #include "game/enemy/critter.h"
+#include "game/enemy/enemy.h"
 /* world/items.c; left out of its header: called below with an extra float
  * argument, which a prototype would drop. */
 extern void HealItem();
@@ -3610,7 +3611,6 @@ extern void RollMat3(f32* matrix, f32 angle);
 extern f32 NormalVector2D(f32* vector);
 extern s32 damage_player(s32 player, f32 damage, s32 c, u32 damagetype,
                          f32* dir);
-extern s32 damage_enemy();
 extern void PlayerDamagedEnemy();
 struct Critter;
 /* enemy/critter.c; left out of its header: called with an extra float
@@ -3627,7 +3627,6 @@ extern void BossGenerateEnemy(f32* matrix);
 extern void PlayerDamagedItem();
 extern s32 RandInt(s32 limit);
 extern void DmgFxAdd(s32 idx);
-extern u8 gEnemies[];
 extern f32 gGameTime;
 extern f32 sfx_lightradmul;
 extern f32 sfx_lightattn;
@@ -3778,9 +3777,6 @@ extern struct fxworldinfo gWorldInfo;
  * resolves atree names (AtreeMatch/FindTexMod), fills EffectInfo[], stores
  * the skinfx frame bases (gDeathAltFx..gWhiteTex) and weapon/powerup buffers. */
 
-extern u32 gWadAtreeHeaders[];
-extern s32 etype_has_genfx[];
-extern s32 etype_model_variant[];
 extern s32 sGoodWizObjHack;
 extern s32 gWhiteTex;
 extern s32 gChromeSilverTex;
@@ -5440,7 +5436,6 @@ extern void RollMat3(f32* matrix, f32 angle);
 extern f32 NormalVector2D(f32* vector);
 extern s32 damage_player(s32 player, f32 damage, s32 c, u32 damagetype,
                          f32* dir);
-extern s32 damage_enemy();
 extern void PlayerDamagedEnemy();
 struct Critter;
 extern void* MissileCollidePlayer(f32 radius, f32* oldpos, f32* newpos,
@@ -5454,7 +5449,6 @@ extern void BossGenerateEnemy(f32* matrix);
 extern void PlayerDamagedItem();
 extern s32 RandInt(s32 limit);
 extern void DmgFxAdd(s32 idx);
-extern u8 gEnemies[];
 extern f32 gGameTime;
 extern f32 sfx_lightradmul;
 extern f32 sfx_lightattn;
@@ -5953,7 +5947,7 @@ void ProcessEffects(void)
                 StartItemGrid(pos, radius);
                 while ((enemyIndex = NextGridItem()) >= 0) {
                     struct fxenemy* enemy =
-                        (struct fxenemy*)(gEnemies + enemyIndex * 916);
+                        (struct fxenemy*)((u8 *)gEnemies + enemyIndex * 916);
                     f32 enemyDist;
                     f32 enemyMindp;
                     f32 enemyDp;
@@ -5993,8 +5987,8 @@ void ProcessEffects(void)
                         enemyState = 0;
                     }
                     damage = damage_enemy(
-                        enemy, owner - 1, e->damagetype, 0, delta,
-                        collisionDamage, 2);
+                        (Enemy *)enemy, collisionDamage, owner - 1,
+                        e->damagetype, 0, delta, 2);
                     if (damage >= 0) {
                         if (collisionDamage > 2.0f &&
                             !(e->flags & 0x00800000)) {
@@ -6027,7 +6021,7 @@ void ProcessEffects(void)
                     if (enemyIndex < 0) {
                         break;
                     }
-                    enemy = (struct fxenemy*)(gEnemies + enemyIndex * 916);
+                    enemy = (struct fxenemy*)((u8 *)gEnemies + enemyIndex * 916);
                     if (!(e->flags & 0x400)) {
                         delta[0] = e->vel[0];
                         delta[1] = e->vel[1];
@@ -6039,8 +6033,8 @@ void ProcessEffects(void)
                             enemyState = 0;
                         }
                         damage = damage_enemy(
-                            enemy, owner - 1, e->damagetype, hitpos, delta,
-                            collisionDamage, 2);
+                            (Enemy *)enemy, collisionDamage, owner - 1,
+                            e->damagetype, hitpos, delta, 2);
                         if (damage >= 0) {
                             if (collisionDamage > 2.0f &&
                                 !(e->flags & 0x00800000)) {
@@ -6617,9 +6611,6 @@ void ProcessEffects(void)
  * resolves atree names (AtreeMatch/FindTexMod), fills EffectInfo[], stores
  * the skinfx frame bases (gDeathAltFx..gWhiteTex) and weapon/powerup buffers. */
 
-extern u32 gWadAtreeHeaders[];
-extern s32 etype_has_genfx[];
-extern s32 etype_model_variant[];
 extern s32 sGoodWizObjHack;
 extern s32 gWhiteTex;
 extern s32 gChromeSilverTex;
@@ -7192,9 +7183,6 @@ static inline void LoadTexChecked(s32 i, void *pak, char *name, s32 a, s32 b) {
 }
 
 #define gIdentityMatrix ((u8 *)gIdentityMatrix)
-extern s32 etype_has_genfx[];
-extern u32 gWadAtreeHeaders[];
-extern s32 etype_model_variant[];
 extern s32 sWeaponsHandle, sPowerupsHandle, gEffectIdCounter, gBossType, sfx_alt_sounds, gCurWorldIdx;
 extern s32 NumCustomEffects, NumEffects, gDeathAltFx, gDeathGolemFx, gSplashTex, gDeathLightFx, gChromeGoldTex, gChromeSilverTex, gWhiteTex;
 void InitEffects(void) {

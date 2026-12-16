@@ -15,7 +15,7 @@
  */
 
 #include "types.h"
-#include "game/enemy.h"
+#include "game/enemy/enemy.h"
 
 f32 AnimTimeScale; /* Xbox ANIM.OBJ */
 s32 InitAnim(f32 time, animinfo* info, s32 seq, s32 frame, s32 active);

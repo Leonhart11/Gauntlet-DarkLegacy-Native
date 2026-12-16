@@ -2,7 +2,7 @@
 #define GAME_WORLD_GLUE_H
 
 #include "types.h"
-#include "game/enemy.h"
+#include "game/enemy/enemy.h"
 
 #ifdef __cplusplus
 extern "C" {

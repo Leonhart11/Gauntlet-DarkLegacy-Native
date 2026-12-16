@@ -29,6 +29,7 @@
 #include "game/world/tower.h"
 #include "game/world/items.h"
 #include "game/enemy/critter.h"
+#include "game/enemy/enemy.h"
 
 struct audio_data {
     u8 bank[0x10];
@@ -171,8 +172,6 @@ extern BossCritterView_8005674C *gBossObj;
 extern PlayerView_80057024 gPlayers[];
 extern EffectView_8005674C Effects[];
 extern EffectHeaderView EffectInfo[];
-extern char *enemy_type_names[];
-extern char *etype_model[];
 extern f32 gClockTime;
 extern f32 gDefaultPlayerPosition[3];
 extern f32 gPlayerStartYaw;
@@ -196,8 +195,6 @@ extern s32 gGameplayPauseTimer;
 extern s32 gNumType7Items;
 extern s32 gScriptedCameraState;
 extern s32 good_wiz_state;
-extern s32 etype_model_variant[];
-extern s32 gen_model;
 extern s32 num_live_players;
 extern s32 gTriggerCameraTimer;
 extern s32 world_mem_used;
@@ -234,7 +231,6 @@ extern s32 sLastWorldLevel;
 extern s32 gCurWorldIdx;
 extern s32 gCurLevelIdx;
 extern s32 sWorldDataConst;
-extern u32 gWadAtreeHeaders[];
 extern u64 gControllerButtons;
 extern u8 gGoodWiz[];
 extern void *transition_blit;
@@ -258,18 +254,13 @@ void PrintWorldMemSizes(void);
 s32 StartFXMissile(s32 sound, s32 arg1, f32 *pos, s32 arg3, s32 arg4, s32 arg5, s32 arg6, f32 vol);
 void SfxSetDamage(s32, s32, s32, f32, f32, f32);
 void ScaleFX(s32, f32, f32, f32);
-void GetEnemyDir(char *, s32, s32);
-void FinishEnemyLoad(s32);
 int sprintf(char *, const char *, ...);
-void AllocEnemy(s32, s32);
 void LockModels(s32);
 void DoGoodWizard(void);
 void ProcessSpewItems(void);
 void StartEnterFX(f32 *);
 void TransitionBlitShow(s32);
 s32 DeleteEffect(s32 handle, s32 arg1);
-void SetupEnemyTexMods(void);
-void LoadEnemy(s32, s32);
 void DoPlayerTexMods(s32);
 void AppendBigapePowerupsToScene(void);
 void mini_inventory_setup(void);

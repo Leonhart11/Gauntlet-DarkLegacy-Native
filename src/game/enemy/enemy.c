@@ -1,4 +1,4 @@
-#include "game/enemy.h"
+#include "game/enemy/enemy.h"
 #include "game/options.h"
 #include "game/mb_font.h"
 #include "game/world/items.h"
@@ -32,11 +32,6 @@
  * come from its .data; its 45 name pointers precede 11 state-name pointers.
  * Existing exported labels stay stable for other TUs while their declarations
  * are recovered. These are separate globals, not members of one large struct. */
-typedef struct EnemyTypeName {
-    e_e_tpye type;
-    char desc[16];
-    char prefix[16];
-} EnemyTypeName;
 
 EnemyTypeName enemy_table[44] = {
     { E_SCORP, "sco", "SCO" },
@@ -416,7 +411,7 @@ f32 offset_step5[38] = {
 
 /* --- enemy record array + counts (module data) ---
  * gEnemies[25] @0x80251C18 (stride 0x394) and gNumEnemies @0x80344744 are
- * declared by "game/enemy.h" (the reconstructed Enemy struct header). */
+ * declared by "game/enemy/enemy.h" (the reconstructed Enemy struct header). */
 
 /* Initialized enemy data immediately preceding the AI jump tables. The
  * old broad shadowdesc symbol incorrectly covered all these objects.

@@ -1,7 +1,7 @@
 /* game/world/dyngrid.c: 0x800433EC-0x80043A78. From sabishii-bit's Gauntlet decomp (game/world/dyngrid.c), names mapped to this project's symbols. */
 #include "types.h"
 #include "game/world/dyngrid.h"
-#include "game/enemy.h"
+#include "game/enemy/enemy.h"
 #include "game/world/items.h"
 #include "game/worldinfo.h"
 

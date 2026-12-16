@@ -3,7 +3,7 @@
  * world runtime and the item system (.text 0x8005A1EC..0x8005A738). */
 #include "types.h"
 #include "game/world/glue.h"
-#include "game/enemy.h"
+#include "game/enemy/enemy.h"
 #include "game/mbobject.h"
 #include "game/ps2/ml_fmath.h"
 #include "game/sys/ml_mem.h"

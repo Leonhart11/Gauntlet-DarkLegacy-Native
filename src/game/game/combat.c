@@ -10,6 +10,7 @@
 #include "game/world/worldcol.h"
 #include "game/world/gauntworld.h"
 #include "game/world/items.h"
+#include "game/enemy/enemy.h"
 /* world/items.c, which defines it with the radius last; this order keeps
  * PlayerStartMissile's schedule. */
 void *WeaponItemCollide(f32 radius, f32 *a, f32 *b, f32 *hit, s32 x, s32 owner);
@@ -273,17 +274,12 @@ extern Player gPlayers[4];
 extern u8 *gPlyrData[];
 extern s32 gBossType;
 extern s32 gBossActive;
-extern s32 ene_exp_hit_alt[34];
-extern s32 ene_exp_kill_alt[34];
-extern s32 ene_exp_hit[34];
-extern s32 ene_exp_kill[34];
 
 
 int msgPost(s32, s32, void *);
 s32 AddExp(s32, s32, s32);
 void start_magic(s32 player, f32 *position, u32 flags, s32 mode, f32 scale);
 s32 LineCylinderCollide(f32 *pos, f32 *a, f32 *b, f32 *out, s32 check, f32 radius, f32 height);
-void *EnemyTypeDesc(s32 id);
 s32 sprintf(char *, const char *, ...);
 s32 toupper(s32 c);
 void *WeaponWallCollide(f32 *a, f32 *b, f32 *out, f32 radius);
@@ -552,7 +548,6 @@ typedef struct {
     u8 pad2C4[0x394 - 0x2C4];
 } EnemyView_MissileCollide; /* size 0x394 */
 
-extern u8 gEnemies[];
 extern f32 gGameTime;
 s32 MissileCollideEnemy(f32 *arg0, f32 *arg1, f32 *arg2, s32 arg3, s32 arg4, s32 arg5, f32 r) {
     f32 dx, dy, dz;
@@ -1114,7 +1109,6 @@ void CalcTargetDir(f32 *v, f32 a, f32 b, f32 c, f32 d) {
     v[1] = b * (0.5 * c * (len * b) + (v[1] + d) * (a * scale));
 }
 
-extern void *gWadAtreeHeaders[];
 
 void InitEnemyMissiles(s32 arg0) {
     char buf[32];
@@ -1128,7 +1122,7 @@ void InitEnemyMissiles(s32 arg0) {
                 *p = toupper(*p);
                 p++;
             }
-            EnemyMissileTree[arg0][i] = AtreeMatch(gWadAtreeHeaders[arg0], buf, 0);
+            EnemyMissileTree[arg0][i] = AtreeMatch(((u8 **)gWadAtreeHeaders)[arg0], buf, 0);
         } else {
             EnemyMissileTree[arg0][i] = 0;
         }

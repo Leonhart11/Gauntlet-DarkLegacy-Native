@@ -1,8 +1,14 @@
-#ifndef GAME_ENEMY_H
-#define GAME_ENEMY_H
+#ifndef GAME_ENEMY_ENEMY_H
+#define GAME_ENEMY_ENEMY_H
 
 #include "types.h"
 #include "game/atree.h"
+#include "game/worldobj.h"
+#include "game/world/worldcol.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 /* Gauntlet Dark Legacy - enemy record (the "Enemy" / ENEMY.OBJ struct).
  *
@@ -229,8 +235,156 @@ typedef struct Enemy {
     s32 anim_done;                     /* 0x390                          */
 } Enemy;                               /* size 0x394 (916) */
 
+/* -- one enemy_table entry: type id, description and model prefix -- */
+typedef struct EnemyTypeName {
+    e_e_tpye type;
+    char desc[16];
+    char prefix[16];
+} EnemyTypeName;
+
 /* -- module globals (GC GUNE5D) -- */
 extern Enemy gEnemies[25];  /* 0x80251C18 active enemy records */
 extern s32 gNumEnemies;     /* 0x80344744 number of active slots */
+extern u32 gWadAtreeHeaders[0x8B4 / 4];   /* 0x80251364 */
+extern s32 etype_model[45];
+extern s32 etype_model_variant[45];
+extern s32 etype_has_genfx[45];
+extern EnemyTypeName enemy_table[44];
+extern char* enemy_type_names[45];
+extern char* state_tab[11];
+extern f32 ene_height[34];
+extern f32 ene_width[34];
+extern f32 ene_attn[34];
+extern f32 ene_coll[34];
+extern f32 ene_base_speed[34];
+extern f32 ene_damage_scale[34];
+extern f32 enemy_armor[34];
+extern f32 ene_health_scale[34];
+extern f32 generator_armor[34];
+extern s32 ene_exp_kill[34];
+extern s32 ene_exp_hit[34];
+extern s32 ene_exp_kill_alt[34];
+extern s32 ene_exp_hit_alt[34];
+extern s32 sEnemyDefaultAlgorithm[34];
+extern s32 enemy_damagetype[34];
+extern s32 enemy_armortype[34];
+extern f32 ene_turn_rate[34];
+extern f32 offset_step5[38];
+extern char* shadowdesc[3];
+extern f32 angoff20[8];
+extern f32 angoff10[8];
+extern f32 angoff08[8];
+extern f32 angoff07[8];
+extern f32 angoff00[10];
+extern char desc_suffix_chars[5];
+extern WorldObj* enemy_wall_colobj;
+extern FloorCollisionResult enemy_floor_col;
+extern struct mbnode* enemy_root_node;
+extern s32 slot_steal_count;
+extern s32 suicide_bomber_idx;
+extern s32 enemy_node_deleting;
+extern s32 MaxRightPathIndex;
+extern s32 RandCnt;
+extern s32 num_visible_enemies;
+extern s32 gen_model;
 
-#endif /* GAME_ENEMY_H */
+void InitEnemies(void);
+void ResetEnemies(void);
+void do_enemies(void);
+void enemy_update(void);
+s32 find_enemy_slot(s32 type, s32 level);
+s32 check_vacancy(s32 index, f32* pos);
+s32 check_enemy_pos(f32* start, f32* out, s32 slot);
+s32 get_enemy_spew(s32 type, s32 level, s32 spew);
+s32 generate_enemy(f32* pos, s32 type, s32 level, f32* dir, s32 spew,
+                   struct Item* gen, s32 imp, f32 ang);
+void init_enemy(s32 slot, f32* pos, s32 type, s32 level, s32 spew);
+void init_enemy_vars(int slot, f32 scale, int spew);
+void format_brain(s32 index);
+void kill_enemy(s32 index);
+void uncouple_enemy(s32 index);
+s32 damage_enemy(Enemy* e, f32 amount, s32 player_index, s32 damage_type,
+                 f32* effect_position, f32* hit_direction, s32 play_effects);
+void enemy_death_fx(Enemy* enemy);
+void enemy_mod_alpha(Enemy* enemy, s32 delta);
+f32 closest_enemy(f32 width, f32 range, f32* position, f32* direction,
+                  f32* offset, s32* enemy_index, s32 flags);
+
+/* movement and collision */
+void do_enemy_move(int index);
+int do_enemy_collide(int index, f32 retryThreshold);
+void* EnemyCollideFloor(Enemy* enemy, f32 radius, f32 retryThreshold,
+                        f32* oldPosition, f32* translation, s32 collisionClass);
+int EnemyCollideEnemy(int index, f32* oldc, f32* newc, f32* newc2, f32 rad, f32 hht,
+                      int* hitWorld);
+int EnemyCollidePlayer(int index, int b, f32* oldc, f32* newc, f32 rad, f32 hht);
+void EnemyWorldDamage(Enemy* e, void* wobj, f32* oldpos, f32* hitnrm);
+s32 move_blocked(f32* pos, s32 index);
+void set_enemy_trans(Enemy* enemy, f32 speed, f32 angle);
+f32 turn_enemy_ang(Enemy* e, f32 want);
+s32 get_turn_dir(f32* pos, f32* target);
+s32 set_turn_dir(Enemy* e);
+void DeadEnd(s32 index, s32 ticks);
+
+/* AI */
+s32 do_ai(s32 index);
+s32 enemy_ai_control(s32 index);
+void enemy_attack_control(Enemy* enemy);
+void enemy_knockback_control(Enemy* enemy);
+void do_enemy_attack(s32 index);
+void shoot_missile(Enemy* enemy, f32* aimPosition, f32* pos);
+void find_closest_player(s32 slot);
+void find_closest_chest(s32 index);
+void move_logic00(int index);
+void move_logic01(s32 index);
+void move_logic02(int index);
+void move_logic03(s32 index);
+void move_logic04(int index);
+void move_logic05(int index);
+void move_logic06(int index);
+void move_logic07(int index);
+void move_logic08(int index);
+void move_logic10(int index);
+void move_logic12(int index);
+void move_logic13(int index);
+void move_logic14(int index);
+void move_logic15(int index);
+void move_logic16(int index);
+void move_logic18(s32 index);
+void move_logic19(s32 index);
+void move_logic20(s32 index);
+void move_logic21(int index);
+void move_logic22(int index);
+void move_logic23(s32 index);
+void move_logic24(s32 index);
+void move_logic28(int index);
+void move_logic29(int index);
+void move_logic30(s32 index);
+void move_logic31(int index);
+
+/* milestones (the enemy route through the level) */
+void GetRightPath(void);
+s32 find_closest_milestone(f32* pos);
+int find_next_milestone(int milestone, f32 tolerance);
+s32 find_neighbor_milestone(s32 ms, s32 nth);
+void adjust_msidx(Enemy* enemy);
+void update_enemy_milestone(Enemy* enemy);
+
+/* types, models and loading */
+char* EnemyDesc(s32 world, s32 lvl, s32 flag);
+s32 EnemyDescType(const char* name);
+void* EnemyTypePrefix(s32 id);
+void* EnemyTypeDesc(s32 id);
+s32 GetEnemyType(s32 w, s32 l);
+void GetEnemyDir(char* buf, s32 id, s32 qty);
+void AllocEnemy(s32 id, s32 model);
+void LoadEnemy(s32 id, s32 model);
+void FinishEnemyLoad(s32 arg0);
+void SetupEnemyTexMods(void);
+void SetEnemyObj(Enemy* enemy, s32 type, s32 level);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* GAME_ENEMY_ENEMY_H */

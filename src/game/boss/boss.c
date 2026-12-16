@@ -3,7 +3,7 @@
  * SpewIcons is a plain static defined after BossSpewCoins: its standalone copy
  * is generated first (pooling 2.0f/0.25f/0.5 first) and stripped by the linker. */
 #include "common.h"
-#include "game/enemy.h"
+#include "game/enemy/enemy.h"
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
 #include "game/mb/mb_blit.h"
@@ -105,7 +105,6 @@ extern u32 gFrameTicks;
 s32 HealthMeterY = 8;                              /* HealthMeterY? (Xbox BOSS.OBJ) */
 f32 genang[2] = {0.7853982f, -0.7853982f}; /* genang? */
 extern u8 gPlayers[];
-extern Enemy gEnemies[];
 
 s32 StartFXSub(s32, void *, s32, s32, f32);
 void SfxSetDamage(s32, s32, s32, f32, f32, f32);
@@ -113,7 +112,6 @@ void SfxSetMorph(s32, s32, s32, f32);
 int sprintf(char *, const char *, ...);
 void StartGoodWizard(void);
 s32 InitCustomEffect(s32, char *, s32, s32);
-extern s32 generate_enemy(f32 *, int, int, f32 *, int, void *, int, f32);
 extern f32 atan2(f32, f32);
 s32 StartSpewItem(s32 a, s32 b, char *name, s32 d, s32 e, f32 *p, f32 *q, f32 f);
 
