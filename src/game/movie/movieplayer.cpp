@@ -974,7 +974,7 @@ void VQLzDecompress(u8 *src, s32 size, u8 *dst, s32 *outSize) {
 #pragma push
 
 
-static inline u8 fn_800D9F20_read(u8 *dst, u32 offset, u32 size) {
+static inline u8 MovieReadAudioBlock(u8 *dst, u32 offset, u32 size) {
     return MovieStreamReadAudio(&gMovieStreamState->stream, dst, offset, size);
 }
 
@@ -993,7 +993,7 @@ void MovieServeAudio(MovieAudioState *p) {
                 n = 0xC000;
             }
             p->blockSize = n;
-            if (fn_800D9F20_read(p->buffer, p->readPos, p->blockSize)) {
+            if (MovieReadAudioBlock(p->buffer, p->readPos, p->blockSize)) {
                 p->pending = p->blockSize;
                 p->readPos += p->blockSize;
             }

@@ -393,7 +393,7 @@ s32 NewCamLimitPlayerDpos(NcCamera *cam, NcPlayer *obj, f32 *vel, s32 slide) {
 
 
 
-static inline void fn_8006DF34_angles(Transmitter *src, f32 *yaw, f32 *pitch) {
+static inline void TransGetYawPitch(Transmitter *src, f32 *yaw, f32 *pitch) {
     f64 a;
     f32 lim;
 
@@ -420,7 +420,7 @@ static inline void fn_8006DF34_angles(Transmitter *src, f32 *yaw, f32 *pitch) {
     }
 }
 
-static inline void fn_8006DF34_scale(f32 *v, f32 x, f32 y, f32 z, f64 s) {
+static inline void SetScaledVec3(f32 *v, f32 x, f32 y, f32 z, f64 s) {
     f32 b;
     f32 a;
     f32 c;
@@ -433,7 +433,7 @@ static inline void fn_8006DF34_scale(f32 *v, f32 x, f32 y, f32 z, f64 s) {
     v[2] = c;
 }
 
-static inline void fn_8006DF34_averageAt(NcCamera *cam, f32 *d) {
+static inline void StdCamAvgAttnDelta(NcCamera *cam, f32 *d) {
     f32 z;
     f32 y;
     f32 x;
@@ -447,10 +447,10 @@ static inline void fn_8006DF34_averageAt(NcCamera *cam, f32 *d) {
         y += cam->ring_pos[i % CAM_HIST_SIZE].y - cam->attention.y;
         z += cam->ring_pos[i % CAM_HIST_SIZE].z - cam->attention.z;
     }
-    fn_8006DF34_scale(d, x, y, z, 1.0 / CAM_HIST_SIZE);
+    SetScaledVec3(d, x, y, z, 1.0 / CAM_HIST_SIZE);
 }
 
-static inline f32 fn_8006DF34_averageDist(NcCamera *cam) {
+static inline f32 StdCamAvgDistDelta(NcCamera *cam) {
     f32 sum;
     s8 i;
 
@@ -462,13 +462,13 @@ static inline f32 fn_8006DF34_averageDist(NcCamera *cam) {
     return sum;
 }
 
-static inline void fn_8006DF34_setdir(f32 yaw, Vec3 *dir, f32 pitch) {
+static inline void CalcLookdirUpdate(f32 yaw, Vec3 *dir, f32 pitch) {
     YawVec3(gZAxis, (f32 *)dir, -yaw);
     PitchVec3((f32 *)dir, (f32 *)dir, -pitch);
 }
 
-static inline void fn_8006DF34_apply(NcCamera *cam) {
-    fn_8006DF34_setdir(cam->yaw, &cam->direction, cam->pitch);
+static inline void StdCamApplyView(NcCamera *cam) {
+    CalcLookdirUpdate(cam->yaw, &cam->direction, cam->pitch);
     DoShake((f32 *)&cam->position, (f32 *)&cam->attention);
     cam->position.x = cam->direction.x * -cam->distance + cam->attention.x;
     cam->position.y = cam->direction.y * -cam->distance + cam->attention.y;
@@ -525,10 +525,10 @@ s32 StdCamUpdate(NcCamera *cam) {
         ((f32 *)CamAvgPosArrow)[13] = v[1];
         ((f32 *)CamAvgPosArrow)[14] = v[2];
     }
-    fn_8006DF34_angles(src, &yaw, &pitch);
+    TransGetYawPitch(src, &yaw, &pitch);
     turning = LimitYawPitch(yaw, pitch, cam);
 
-    fn_8006DF34_averageAt(cam, d);
+    StdCamAvgAttnDelta(cam, d);
     cam->attention.x += d[0];
     cam->attention.y += d[1];
     cam->attention.z += d[2];
@@ -547,11 +547,11 @@ s32 StdCamUpdate(NcCamera *cam) {
     cam->ring_dist[cam->histIndex] =
         CalcDist(&cam->direction, &cam->ring_pos[cam->histIndex], cam->planes, cam->yaw, cam->dist_current);
 
-    total = fn_8006DF34_averageDist(cam);
+    total = StdCamAvgDistDelta(cam);
     cam->distance += total;
     zoomed = 0.0 != total;
 
-    fn_8006DF34_apply(cam);
+    StdCamApplyView(cam);
     return zoomed || turning || moved;
 }
 
@@ -886,20 +886,20 @@ void StdCamFreeze(void) {
 }
 
 
-#define fn_8006ED50_Dot(p, n) ((p)[0] * (n).x + (p)[1] * (n).y + (p)[2] * (n).z)
-#define fn_8006ED50_DotV(a, n) ((a).x * (n).x + (a).y * (n).y + (a).z * (n).z)
+#define CalcDistDotPt(p, n) ((p)[0] * (n).x + (p)[1] * (n).y + (p)[2] * (n).z)
+#define CalcDistDotVec(a, n) ((a).x * (n).x + (a).y * (n).y + (a).z * (n).z)
 
-inline s32 fn_8006ED50_IsType(NcPlayer *p) {
+inline s32 CalcDistPlayerStateLive(NcPlayer *p) {
     return p->state == 1 || p->state == 4;
 }
 
-inline f32 fn_8006ED50_PlaneDist(f32 *p, NcVec3 *n, f32 bd, f32 inv) {
-    return inv * (bd - fn_8006ED50_Dot(p, *n));
+inline f32 CalcDistPlaneDist(f32 *p, NcVec3 *n, f32 bd, f32 inv) {
+    return inv * (bd - CalcDistDotPt(p, *n));
 }
 
-inline s32 fn_8006ED50_IsActive(NcPlayer *p) {
+inline s32 CalcDistPlayerValid(NcPlayer *p) {
     s32 ok = 0;
-    if (!(p->ncflags & 0x20) && fn_8006ED50_IsType(p)) {
+    if (!(p->ncflags & 0x20) && CalcDistPlayerStateLive(p)) {
         ok = 1;
     }
     return ok;
@@ -930,16 +930,16 @@ f32 CalcDist(Vec3 *a, Vec3 *b, NcPlane *planes, f32 angle, f32 z) {
     }
     best = 0.0f;
     for (i = 0; i < 4; i++) {
-        inv = 1.0f / fn_8006ED50_DotV(*a, planes[i].normal);
-        bd = fn_8006ED50_DotV(*b, planes[i].normal);
+        inv = 1.0f / CalcDistDotVec(*a, planes[i].normal);
+        bd = CalcDistDotVec(*b, planes[i].normal);
         for (j = 0; j < 4; j++) {
             e = &((NcPlayer *)gPlayers)[j];
-            if (fn_8006ED50_IsActive(e)) {
+            if (CalcDistPlayerValid(e)) {
                 hi = e->campos;
                 lo = e->pos;
-                t = fn_8006ED50_PlaneDist(hi, &planes[i].normal, bd, inv);
+                t = CalcDistPlaneDist(hi, &planes[i].normal, bd, inv);
                 t = best > t ? best : t;
-                u = inv * (bd - fn_8006ED50_Dot(lo, planes[i].normal));
+                u = inv * (bd - CalcDistDotPt(lo, planes[i].normal));
                 t = t > u ? t : u;
                 best = t;
             }
@@ -1024,7 +1024,7 @@ void CalcFrustrumNormals(Vec3 *pos, Vec3 *unused, NcPlane *out, f32 angle) {
 
 
 
-static inline void fn_8006F16C_angles(Transmitter *src, f32 *yaw, f32 *pitch) {
+static inline void TransGetYawPitchInit(Transmitter *src, f32 *yaw, f32 *pitch) {
     f64 a;
     f32 lim;
 
@@ -1051,12 +1051,12 @@ static inline void fn_8006F16C_angles(Transmitter *src, f32 *yaw, f32 *pitch) {
     }
 }
 
-static inline void fn_8006F16C_setdir(f32 yaw, Vec3 *dir, f32 pitch) {
+static inline void CalcLookdirInit(f32 yaw, Vec3 *dir, f32 pitch) {
     YawVec3(gZAxis, (f32 *)dir, -yaw);
     PitchVec3((f32 *)dir, (f32 *)dir, -pitch);
 }
 
-static inline void fn_8006F16C_update(void) {
+static inline void StdCamUpdateProjection(void) {
     MBCameraUpdate(&StdCam->position.x, (f32 *)StdCam);
     MBWindowZoom(StdCam->zoom);
     if (StdCam->aspect > 0.0) {
@@ -1064,7 +1064,7 @@ static inline void fn_8006F16C_update(void) {
     }
 }
 
-static inline void fn_8006F16C_settle(NcCamera *cam) {
+static inline void CalcDestinationInit(NcCamera *cam) {
     s32 i;
     s32 n;
     s32 r;
@@ -1092,8 +1092,8 @@ void StdCamInit(s32 arg0) {
         CamReset(StdCam);
         CamGetPlayerAvgPos(v, 2);
         src = GetTransmitter3D(v);
-        fn_8006F16C_angles(src, &StdCam->yaw, &StdCam->pitch);
-        fn_8006F16C_setdir(StdCam->yaw, &StdCam->direction, StdCam->pitch);
+        TransGetYawPitchInit(src, &StdCam->yaw, &StdCam->pitch);
+        CalcLookdirInit(StdCam->yaw, &StdCam->direction, StdCam->pitch);
         StdCam->attention.x = v[0];
         StdCam->attention.y = v[1];
         StdCam->attention.z = v[2];
@@ -1103,9 +1103,9 @@ void StdCamInit(s32 arg0) {
         StdCam->position.y = StdCam->direction.y * -StdCam->distance + StdCam->attention.y;
         StdCam->position.z = StdCam->direction.z * -StdCam->distance + StdCam->attention.z;
         CamLookInDir(&StdCam->direction.x, StdCam);
-        fn_8006F16C_update();
+        StdCamUpdateProjection();
         pbUpdateMatricies();
-        fn_8006F16C_settle(StdCam);
+        CalcDestinationInit(StdCam);
     } else {
         CamReset(StdCam);
         CamInit(StdCam, gStartTransmitter);
@@ -1257,7 +1257,7 @@ f32 GetPlayerAvgPos(f32 *out, f32 *outMin, f32 *outMax, s32 mode) {
 }
 
 
-inline s32 fn_8006F8F0_IsType(s32 t) {
+inline s32 CamIsPlayerStateLive(s32 t) {
     s32 r = 1;
     if (t != 1 && t != 4) {
         r = 0;
@@ -1265,16 +1265,16 @@ inline s32 fn_8006F8F0_IsType(s32 t) {
     return r;
 }
 
-inline s32 fn_8006F8F0_IsActive(NcPlayer *e) {
+inline s32 CamIsPlayerValid(NcPlayer *e) {
     s32 ok = 0;
-    if (!(e->ncflags & 0x20) && fn_8006F8F0_IsType(e->state)) {
+    if (!(e->ncflags & 0x20) && CamIsPlayerStateLive(e->state)) {
         ok = 1;
     }
     return ok;
 }
 
-inline s32 fn_8006F8F0_IsPlayerActive(s32 i) {
-    return fn_8006F8F0_IsActive(&((NcPlayer *)gPlayers)[i]);
+inline s32 CamIsPlayerIndexValid(s32 i) {
+    return CamIsPlayerValid(&((NcPlayer *)gPlayers)[i]);
 }
 
 s32 CamGetPlayerAvgPos(f32 *out, s32 flags) {
@@ -1297,7 +1297,7 @@ s32 CamGetPlayerAvgPos(f32 *out, s32 flags) {
     min[2] = 1e20f;
     for (i = 0; i < 4; i++) {
         e = &((NcPlayer *)gPlayers)[i];
-        if (fn_8006F8F0_IsPlayerActive(i)) {
+        if (CamIsPlayerIndexValid(i)) {
             count++;
             if (flags & 2) {
                 if (flags & 1) {

@@ -969,7 +969,7 @@ s32 dcsVoiceSetupAdpcm(s32 arg0) {
 }
 
 /* 0x800D3608 */
-static inline s32 fn_800D3608_inner(MemListNode* p, s32 arg1) {
+static inline s32 dcsSampleUploadNode(MemListNode* p, s32 arg1) {
     return dcsSampleUpload(p, arg1);
 }
 
@@ -980,7 +980,7 @@ s32 dcsSampleStream(void* arg0, s32 arg1) {
     p = &((DcsSample*)arg0)->memEE;
     dcsSampleAllocUpload(arg0, 0);
     pool_alloc(&dcsPool, arg0);
-    ret = fn_800D3608_inner(p, arg1);
+    ret = dcsSampleUploadNode(p, arg1);
     p->address = 0;
     p->size = 0;
     ResetAllocTot();
@@ -1009,7 +1009,7 @@ s32 dcsSampleUpload(MemListNode* arg0, s32 arg1) {
 }
 
 /* 0x800D374C */
-static inline BOOL fn_800D374C_IsLoaded(DcsSample* arg0) {
+static inline BOOL dcsSampleInUse(DcsSample* arg0) {
     BOOL found = FALSE;
     s32 i;
     for (i = 0; i < 12; i++) {
@@ -1024,7 +1024,7 @@ static inline BOOL fn_800D374C_IsLoaded(DcsSample* arg0) {
 s32 dcsSampleAllocUpload(DcsSample* arg0, s32 unused) {
     MemListNode* node = &arg0->memEE;
 
-    if (fn_800D374C_IsLoaded(arg0)) {
+    if (dcsSampleInUse(arg0)) {
         return -1;
     }
     if ((u32)BytesFree() < ((arg0->memSPU.size + 0x3F) & ~0x3F)) {

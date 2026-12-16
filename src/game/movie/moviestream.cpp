@@ -6,9 +6,7 @@
  * Classes recovered from the target's vtables/RTTI/extab (names from the binary's RTTI strings):
  *   MoviePlayerBase (abstract: dtor + Open/Update/Close) <- MoviePlayer (members MovieStream at +0x20,
  *   VQCodec at +0x150); Codec <- VQCodec (data first, vptr at +0x20, five virtual slots after the dtor).
- *   MovieStream is a plain class (ctor/dtor).  The member functions replace the old fn_800DA60C /
- *   fn_800DA6A4 / fn_800DA920 / fn_800D8784 / fn_800D9614 / fn_800D9648 / fn_800D967C / fn_800D96B0 /
- *   dtor_800DBB94 / fn_800DBC64 / fn_800DBE04 placeholders (symbols.txt renamed to the mangled names).
+ *   MovieStream is a plain class (ctor/dtor).
  *
  * Where the TU ends: the VQCodec ctor at 0x800DBE04 is the last function (it owns the VQ quantize table
  * at .bss 0x80321340 and the instance count at .sbss 0x803452B8, which ~VQCodec also uses).  Everything

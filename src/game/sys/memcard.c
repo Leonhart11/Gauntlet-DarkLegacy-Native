@@ -195,23 +195,23 @@ s32 saveMount(s32 port, s32 slot, s32 doFormat);
 
 
 
-static inline AllDirInfo *fn_800685EC_slot(s32 a, s32 b) {
+static inline AllDirInfo *addFileDirSlot(s32 a, s32 b) {
     return &(&gCardDirSlots[a])[b];
 }
 
 
-static inline SavedFileInfo *fn_800685EC_entry(s32 a, s32 b, s32 c) {
-    return fn_800685EC_slot(a, b)->entries + c;
+static inline SavedFileInfo *addFileDirEntry(s32 a, s32 b, s32 c) {
+    return addFileDirSlot(a, b)->entries + c;
 }
 
-static inline void fn_800685EC_set(SavedFileInfo *e, const char *name, s32 v0, s32 v4) {
+static inline void setDirEntryInfo(SavedFileInfo *e, const char *name, s32 v0, s32 v4) {
     strncpy(e->name, name, 8);
     e->level = v0;
     e->type = v4;
 }
 
 
-static inline s32 fn_800685EC_check(void) {
+static inline s32 beginSaveCacheOk(void) {
     u8 result;
     s32 ret;
 
@@ -224,7 +224,7 @@ static inline s32 fn_800685EC_check(void) {
     return ret;
 }
 
-static inline void fn_800685EC_reset(void) {
+static inline void endSaveCacheTransaction(void) {
     cardExit();
     cardWaitResult();
     OSSetCurrentHeap(gMemCardPrevHeap);
@@ -239,27 +239,27 @@ s32 add_vmu_file(s32 a, s32 b, s32 c, const char *name, s32 v0, s32 v4) {
     s32 ret;
     s32 unused[2]; /* never used; accounts for 8 bytes of the original's stack frame */
 
-    fn_800685EC_set(&(&gCardDirSlots[a])[b].entries[c], name, v0, v4);
-    ret = fn_800685EC_check();
+    setDirEntryInfo(&(&gCardDirSlots[a])[b].entries[c], name, v0, v4);
+    ret = beginSaveCacheOk();
     if (ret) {
         memcpy(gSaveRecordPtr->dir, &(&gCardDirSlots[a])[b], 0x80);
         writeGauntletSave();
         gSaveCacheDirty[0] |= 0xFFFFFFFF;
-        fn_800685EC_reset();
+        endSaveCacheTransaction();
     } else {
-        fn_800685EC_reset();
+        endSaveCacheTransaction();
     }
     return ret;
 }
 
-static inline u8 fn_80068728_valid(s32 chan) {
+static inline u8 isValidCardChan(s32 chan) {
     if (chan < 0 || chan > 1) {
         return 0;
     }
     return 1;
 }
 
-static inline s32 fn_80068728_inner(s32 chan, char *name) {
+static inline s32 saveFileExistsOnChan(s32 chan, char *name) {
     s32 fileNo;
     char buf[0x40];
 
@@ -267,7 +267,7 @@ static inline s32 fn_80068728_inner(s32 chan, char *name) {
     if (saveMount(chan, 0, 0) <= 0) {
         return 0;
     }
-    if (!fn_80068728_valid(chan)) {
+    if (!isValidCardChan(chan)) {
         return 0;
     }
     getSaveFileName(buf, fileNo);
@@ -317,15 +317,15 @@ s32 saveExists(void) {
     return result;
 }
 
-static inline AllDirInfo *fn_800687FC_slotq(AllDirInfo *slots, s32 a, s32 b) {
+static inline AllDirInfo *dirSlotAt(AllDirInfo *slots, s32 a, s32 b) {
     return slots + a + b;
 }
 
-static inline void fn_800687FC_load(s32 a, s32 b) {
+static inline void copySaveDirToSlot(s32 a, s32 b) {
     memcpy(&((AllDirInfo (*)[1])gCardDirSlots)[a][b], gSaveRecordPtr->dir, 0x80);
 }
 
-static inline s32 fn_800687FC_restore(s32 a, s32 b) {
+static inline s32 refreshVmuDirectory(s32 a, s32 b) {
     s32 bit = a * 4 + b;
     s32 ok = 1;
 
@@ -336,7 +336,7 @@ static inline s32 fn_800687FC_restore(s32 a, s32 b) {
             ok = 0;
         }
         if (ok) {
-            fn_800687FC_load(a, b);
+            copySaveDirToSlot(a, b);
         }
         cardExit();
         cardWaitResult();
@@ -350,7 +350,7 @@ static inline s32 fn_800687FC_restore(s32 a, s32 b) {
             gSaveCacheDirty[0] &= ~(1 << bit);
         }
     } else {
-        fn_800687FC_load(a, b);
+        copySaveDirToSlot(a, b);
     }
     return ok;
 }
@@ -362,10 +362,10 @@ s32 get_vmu_directory(s32 a, s32 b) {
     s32 i;
     s32 unused[2]; /* never used; accounts for 8 bytes of the original's stack frame (as in add_vmu_file) */
 
-    if (!fn_800687FC_restore(a, b)) {
+    if (!refreshVmuDirectory(a, b)) {
         return -1;
     }
-    s = fn_800687FC_slotq(gCardDirSlots, a, b);
+    s = dirSlotAt(gCardDirSlots, a, b);
     for (i = 0; i < 8; i++) {
         e = &s->entries[i];
         if (e->level == -1 || e->name[0] == 0) {
@@ -558,7 +558,7 @@ s32 saveGetFreeBytes(s32 arg0, s32 arg1) {
 }
 
 
-static inline s32 fn_80068E34_check(void) {
+static inline s32 soundModeIsStereo(void) {
     if (OSGetSoundMode() == NULL) {
         return 0;
     }
@@ -584,7 +584,7 @@ void check_prefs_loaded(void) {
         sysClearFlags(0x40);
         bulletproof_printf(msg + i);
         gSaveImageSrc = 0;
-        p->data[2] = fn_80068E34_check();
+        p->data[2] = soundModeIsStereo();
     }
 }
 
@@ -635,16 +635,16 @@ void init_all_dir_info(void) {
 
 
 
-static inline AllDirInfo *fn_80068FBC_slot(s32 a, s32 b) {
+static inline AllDirInfo *createDirSlot(s32 a, s32 b) {
     return gCardDirSlots + a + b;
 }
 
-static inline SavedFileInfo *fn_80068FBC_entry(s32 a, s32 b, s32 c) {
-    return fn_80068FBC_slot(a, b)->entries + c;
+static inline SavedFileInfo *createDirEntry(s32 a, s32 b, s32 c) {
+    return createDirSlot(a, b)->entries + c;
 }
 
 
-static inline void fn_80068FBC_free(void) {
+static inline void freeCardHeapAndCache(void) {
     u8 *top;
     s32 size;
 
@@ -657,12 +657,12 @@ static inline void fn_80068FBC_free(void) {
 }
 
 
-static inline void fn_80068FBC_clear(s32 a, s32 b) {
+static inline void clearDirSlotEntries(s32 a, s32 b) {
     s32 i;
     SavedFileInfo *e;
 
     for (i = 0; i < 8; i++) {
-        e = fn_80068FBC_entry(a, b, i);
+        e = createDirEntry(a, b, i);
         e->level = -1;
         e->type = -1;
         strcpy(e->name, "Empty");
@@ -672,7 +672,7 @@ static inline void fn_80068FBC_clear(s32 a, s32 b) {
 s32 MemCardCreateGaunt(s32 a, s32 b) {
     char buf[0x80];
 
-    fn_80068FBC_clear(a, b);
+    clearDirSlotEntries(a, b);
     if (saveMount(a, b, 1) <= 0) {
         return 0;
     }
@@ -692,7 +692,7 @@ s32 MemCardCreateGaunt(s32 a, s32 b) {
     gSaveCacheDirty[0] |= 0xFFFFFFFF;
     cardExit();
     cardWaitResult();
-    fn_80068FBC_free();
+    freeCardHeapAndCache();
     bulletproof_printf(sFinishSaveCache);
     gSaveImageSrc = 0;
     return 1;
@@ -828,7 +828,7 @@ s32 saveMount(s32 arg0, s32 arg1, s32 arg2) {
 
 
 
-static inline void fn_80069540_free(void) {
+static inline void restoreCardHeapAndCache(void) {
     u8 *top;
     s32 size;
 
@@ -840,7 +840,7 @@ static inline void fn_80069540_free(void) {
     sysClearFlags(0x40);
 }
 
-static inline s32 fn_80069540_flag(void) {
+static inline s32 resetImageSrcIsStereo(void) {
     s32 v;
 
     gSaveImageSrc = 0;
@@ -869,9 +869,9 @@ s32 InitPreferences(s32 chan, s32 slot) {
         }
         cardExit();
         cardWaitResult();
-        fn_80069540_free();
+        restoreCardHeapAndCache();
         bulletproof_printf(sFinishSaveCache);
-        optionsAudioAndPrefs30.data[2] = fn_80069540_flag();
+        optionsAudioAndPrefs30.data[2] = resetImageSrcIsStereo();
     }
     return ret;
 }
@@ -909,7 +909,7 @@ u8 beginSaveCacheTransaction(void) {
 
 
 
-static inline u32 fn_800697D0_sum(void *data, u32 size) {
+static inline u32 checksumForLoad(void *data, u32 size) {
     u8 *p = data;
     u32 sum = 0;
     while (size--) {
@@ -918,7 +918,7 @@ static inline u32 fn_800697D0_sum(void *data, u32 size) {
     return sum;
 }
 
-static inline u8 fn_800697D0_ask(char *msg) {
+static inline u8 askRetryOnLoad(char *msg) {
     switch (saveMenuPrompt(msg, sPromptOptsRetry, 2)) {
     case 0:
         return 1;
@@ -930,7 +930,7 @@ static inline u8 fn_800697D0_ask(char *msg) {
     }
 }
 
-static inline s32 fn_800697D0_choose(char *msg, char **opts) {
+static inline s32 askThreeWayOnLoad(char *msg, char **opts) {
     switch (saveMenuPrompt(msg, opts, 3)) {
     case 0:
         return 0;
@@ -944,7 +944,7 @@ static inline s32 fn_800697D0_choose(char *msg, char **opts) {
     }
 }
 
-static inline void fn_800697D0_draw(char *msg) {
+static inline void drawCardMessageBothBuffers(char *msg) {
     s32 i;
 
     for (i = 0; i < 2; i++) {
@@ -983,14 +983,14 @@ retry:
     mounted = 0;
     needFormat = 0;
     needCheck = 0;
-    fn_800697D0_draw(msgs + 0x6B0);
+    drawCardMessageBothBuffers(msgs + 0x6B0);
     pbPulseTime();
     start = sSeconds;
     do {
         result = CARDProbeEx(0, &memSize, &sectorSize);
         pbPulseTime();
         if ((f32)sSeconds - start > 5000.0f) {
-            if (!fn_800697D0_ask(msgs + 0x41C)) {
+            if (!askRetryOnLoad(msgs + 0x41C)) {
                 return 0;
             }
             goto retry;
@@ -998,13 +998,13 @@ retry:
     } while (result == -1);
     switch (result) {
     case -3:
-        if (!fn_800697D0_ask(msgs + 0x100)) {
+        if (!askRetryOnLoad(msgs + 0x100)) {
             return 0;
         }
         goto retry;
     case -2:
     case -128:
-        if (!fn_800697D0_ask(msgs + 0x41C)) {
+        if (!askRetryOnLoad(msgs + 0x41C)) {
             return 0;
         }
         goto retry;
@@ -1012,7 +1012,7 @@ retry:
         break;
     }
     if (sectorSize != 0x2000) {
-        if (!fn_800697D0_ask(msgs + 0x2C)) {
+        if (!askRetryOnLoad(msgs + 0x2C)) {
             return 0;
         }
         goto retry;
@@ -1032,17 +1032,17 @@ retry:
         break;
     case -128:
     case -5:
-        if (!fn_800697D0_ask((char *)sDeviceDamaged)) {
+        if (!askRetryOnLoad((char *)sDeviceDamaged)) {
             return 0;
         }
         goto retry;
     case -2:
-        if (!fn_800697D0_ask((char *)sAnotherDevice)) {
+        if (!askRetryOnLoad((char *)sAnotherDevice)) {
             return 0;
         }
         goto retry;
     case -3:
-        if (!fn_800697D0_ask(msgs + 0x100)) {
+        if (!askRetryOnLoad(msgs + 0x100)) {
             return 0;
         }
         goto retry;
@@ -1055,12 +1055,12 @@ retry:
             needFormat = 1;
             break;
         case -3:
-            if (!fn_800697D0_ask(msgs + 0x100)) {
+            if (!askRetryOnLoad(msgs + 0x100)) {
                 return 0;
             }
             goto retry;
         case -128:
-            if (!fn_800697D0_ask(msgs + 0x41C)) {
+            if (!askRetryOnLoad(msgs + 0x41C)) {
                 return 0;
             }
             goto retry;
@@ -1069,19 +1069,19 @@ retry:
         }
     }
     if (gCardSerialNo[0][0] != 0 && needFormat) {
-        if (!fn_800697D0_ask(msgs + 0x5EC)) {
+        if (!askRetryOnLoad(msgs + 0x5EC)) {
             return 0;
         }
         goto retry;
     }
     if (needFormat) {
-        switch (fn_800697D0_choose(msg, (char **)(msgs + 0x758))) {
+        switch (askThreeWayOnLoad(msg, (char **)(msgs + 0x758))) {
         case 0:
-            fn_800697D0_draw(msgs + 0x704);
+            drawCardMessageBothBuffers(msgs + 0x704);
             cardFormat(0);
             switch (cardWaitResult()) {
             case -3:
-                if (!fn_800697D0_ask(msgs + 0x100)) {
+                if (!askRetryOnLoad(msgs + 0x100)) {
                     return 0;
                 }
                 goto retry;
@@ -1091,7 +1091,7 @@ retry:
                 gCardPresent[0][0] = 1;
                 break;
             default:
-                if (!fn_800697D0_ask(msgs + 0x41C)) {
+                if (!askRetryOnLoad(msgs + 0x41C)) {
                     return 0;
                 }
                 goto retry;
@@ -1147,7 +1147,7 @@ retry:
             *gSaveRecordPtr = *src;
             sum = gSaveRecordPtr->checksum;
             gSaveRecordPtr->checksum = 0;
-            if (sum != fn_800697D0_sum(gSaveRecordPtr, sizeof(SaveRecord)) || gSaveRecordPtr->okay != 0x4F4B4159) {
+            if (sum != checksumForLoad(gSaveRecordPtr, sizeof(SaveRecord)) || gSaveRecordPtr->okay != 0x4F4B4159) {
                 saveMenuPrompt(sSaveCorrupt, sPromptOptsOk, 1);
                 switch (CARDDelete(0, msgs + 0x770)) {
                 case 0:
@@ -1182,7 +1182,7 @@ retry:
     cardUnmount(0);
     cardWaitResult();
     if (gCardSerialNo[0][0] != 0 && gCardSerialNo[0][0] != serial) {
-        if (!fn_800697D0_ask(msgs + 0x5EC)) {
+        if (!askRetryOnLoad(msgs + 0x5EC)) {
             return 0;
         }
         goto retry;
@@ -1191,7 +1191,7 @@ retry:
         needFiles = 0;
         needBytes = 0;
         if (gCardSerialNo[0][0] != 0 && serial != gCardSerialNo[0][0]) {
-            if (!fn_800697D0_ask(msgs + 0x194)) {
+            if (!askRetryOnLoad(msgs + 0x194)) {
                 return 0;
             }
             goto retry;
@@ -1201,7 +1201,7 @@ retry:
         needFiles = 1;
     }
     if (cardGetUsedPercent() < needBytes || cardGetFreeFiles() < needFiles) {
-        switch (fn_800697D0_choose(msgs + 0x258, (char **)(msgs + 0x764))) {
+        switch (askThreeWayOnLoad(msgs + 0x258, (char **)(msgs + 0x764))) {
         case 0:
             goto retry;
         case 1:
@@ -1236,7 +1236,7 @@ retry:
 }
 
 
-static inline u32 fn_8006A534_sum(void *data, u32 size) {
+static inline u32 checksumForWrite(void *data, u32 size) {
     u32 sum = 0;
     u8 *p = data;
     while (size--) {
@@ -1245,7 +1245,7 @@ static inline u32 fn_8006A534_sum(void *data, u32 size) {
     return sum;
 }
 
-static inline u8 fn_8006A534_ask(char *msg) {
+static inline u8 askRetryOnWrite(char *msg) {
     switch (saveMenuPrompt(msg, sPromptOptsRetry, 2)) {
     case 0:
         return 1;
@@ -1289,7 +1289,7 @@ u8 writeGauntletSave(void) {
             return 0;
         }
         if (gCardSerialNo[0][0] != 0 && id != gCardSerialNo[0][0]) {
-            if (!fn_8006A534_ask(msgs + 0x5EC)) {
+            if (!askRetryOnWrite(msgs + 0x5EC)) {
                 return 0;
             }
             continue;
@@ -1297,7 +1297,7 @@ u8 writeGauntletSave(void) {
         dst = (SaveRecord *)buildSaveImage(msgs + 0x770, gSaveImageSrc, gBannerTexPal, gIconTexPal, 2, 0, strs + 0x2CC);
         gSaveRecordPtr->okay = 0x4F4B4159;
         gSaveRecordPtr->checksum = 0;
-        gSaveRecordPtr->checksum = fn_8006A534_sum(gSaveRecordPtr, sizeof(SaveRecord));
+        gSaveRecordPtr->checksum = checksumForWrite(gSaveRecordPtr, sizeof(SaveRecord));
         *dst = *gSaveRecordPtr;
         for (i = 0; i < 2; i++) {
             pageSaveCacheOut();
@@ -1306,7 +1306,7 @@ u8 writeGauntletSave(void) {
         }
         cardWriteFile(0, &sSaveHdr, gSaveWriteBuf);
         if (cardWaitResult() != 0) {
-            if (!fn_8006A534_ask(msgs + 0x5EC)) {
+            if (!askRetryOnWrite(msgs + 0x5EC)) {
                 return 0;
             }
             continue;
@@ -1393,22 +1393,22 @@ void cardRemovedCallback(s32 chan, s32 result) {
 }
 
 
-static inline s32 fn_8006AA40_round(s32 n) {
+static inline s32 roundUpToCardUnit(s32 n) {
     n = (n + (s32)cardGetTotalBytes() - 1) / (s32)cardGetTotalBytes();
     return n * (s32)cardGetTotalBytes();
 }
 
 
-static inline u32 *fn_8006AA40_setSize(SaveCardStat *hdr, s32 n) {
+static inline u32 *setSaveHdrSize(SaveCardStat *hdr, s32 n) {
     u32 *size;
-    n = fn_8006AA40_round(n);
+    n = roundUpToCardUnit(n);
     size = &hdr->size;
     *size = n;
     return size;
 }
-static inline void fn_8006AA40_alloc(SaveCardStat *hdr, s32 n) {
+static inline void allocSaveWriteBuf(SaveCardStat *hdr, s32 n) {
     u32 *size;
-    n = fn_8006AA40_round(n);
+    n = roundUpToCardUnit(n);
     size = &hdr->size;
     *size = n;
     if (gSaveWriteBuf == NULL) {
@@ -1416,7 +1416,7 @@ static inline void fn_8006AA40_alloc(SaveCardStat *hdr, s32 n) {
     }
     memset(gSaveWriteBuf, 0, *size);
 }
-static inline void fn_8006AA40_setField(SaveCardStat *hdr, s32 off, s32 shift, s32 val) {
+static inline void setSaveHdrIconBits(SaveCardStat *hdr, s32 off, s32 shift, s32 val) {
     u16 *bits = (u16 *)((u8 *)hdr + off);
     *bits = (*bits & ~(3 << shift)) | (val << shift);
 }
@@ -1432,7 +1432,7 @@ u8 *buildSaveImage(char *name, u8 *src, TEXPalette *main, TEXPalette *subs, s32 
     m = mode & 3;
     f = flags & 4;
     memset(&sSaveHdr, 0, sizeof(SaveCardStat));
-    fn_8006AA40_alloc(&sSaveHdr, gSaveFileSize);
+    allocSaveWriteBuf(&sSaveHdr, gSaveFileSize);
     strncpy(sSaveHdr.name, name, 0x20);
     p = gSaveWriteBuf;
     sSaveHdr.commentAddr = 0;
@@ -1469,16 +1469,16 @@ u8 *buildSaveImage(char *name, u8 *src, TEXPalette *main, TEXPalette *subs, s32 
         for (i = 0; i < subs->numDescriptors && (s32)i < 8; i++) {
             switch (TEXGet(subs, i)->textureHeader->format) {
             case 5:
-                fn_8006AA40_setField(&sSaveHdr, 0x34, i * 2, 2);
+                setSaveHdrIconBits(&sSaveHdr, 0x34, i * 2, 2);
                 break;
             case 9:
-                fn_8006AA40_setField(&sSaveHdr, 0x34, i * 2, 1);
+                setSaveHdrIconBits(&sSaveHdr, 0x34, i * 2, 1);
                 break;
             default:
                 OSPanic(sSrcName, 0x385, sBadIconFmt);
                 break;
             }
-            fn_8006AA40_setField(&sSaveHdr, 0x36, i * 2, m);
+            setSaveHdrIconBits(&sSaveHdr, 0x36, i * 2, m);
         }
         { u16 *bits = (u16 *)((u8 *)&sSaveHdr + 0x36);
         for (; (s32)i < 8; i++) {
