@@ -18,6 +18,7 @@
 #include "game/ps2/ml_fmath.h"
 #include "game/sys/ml_mem.h"
 #include "game/sys/recorder.h"
+#include "game/sys/main.h"
 typedef struct Vec3f {
     f32 x, y, z;
 } Vec3f;
@@ -197,7 +198,6 @@ s32 NextGridEnemy(void);
 s32 NextGridEnemy(void);
 extern s32 sNumItems;
 extern s32 sNumItems;
-extern s32 gDemoMode;
 extern s32 towerGetLevelFlag(void *, s32);
 extern s32 WorldOpen(s32);
 extern s32 PlayerHasShard(s32, s32);
@@ -296,7 +296,6 @@ extern void*           sChestAtree;
 extern s32            gNumPlayers;
 extern s32            gGameMode;
 extern s32            gNumType7Items;
-extern s32            gDemoMode;
 extern s32            gSumnerReady;
 extern s32            sEnemyDefaultAlgorithm[];
 extern s32            gGameBusy;
@@ -613,7 +612,6 @@ extern void*           sChestAtree;
 extern s32            gNumPlayers;
 extern s32            gGameMode;
 extern s32            gNumType7Items;
-extern s32            gDemoMode;
 extern s32            gSumnerReady;
 extern s32            sEnemyDefaultAlgorithm[];
 extern s32            gGameBusy;

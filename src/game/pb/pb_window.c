@@ -8,6 +8,7 @@
 #include "game/pbwindow.h"
 #include "game/ps2/mathfunc.h"
 #include "game/ps2/ml_error.h"
+#include "game/sys/main.h"
 
 
 typedef float f32;
@@ -91,7 +92,6 @@ typedef struct PBWINDEBUG {
     f32 x_offset;   /* 0x28 */
     f32 y_offset;   /* 0x2C */
 } PBWINDEBUG;
-extern f32 gScreenData[];     /* gScreenData ([3] = aspect @8025EE70) */
 typedef struct PBSCREEN {
     u32 flags;   /* 0x00 */
     u8 pad[0x1C];

@@ -4,6 +4,7 @@
 #include "game/player.h"
 #include "game/atree.h"
 #include "game/ps2/ml_fmath.h"
+#include "game/sys/main.h"
 
 typedef struct AuxObj {
     u8 _pad00[0x30];
@@ -74,7 +75,6 @@ extern s32 gCurWorldIdx;
 extern void *sItemFile1Buf;
 extern s32 gFxNodeRoot;
 extern s32 gDeathLightFx;
-extern s32 attract_skip;
 extern s32 level_exit_code;
 extern u64 gControllerButtons;
 extern s32 gGameMode;

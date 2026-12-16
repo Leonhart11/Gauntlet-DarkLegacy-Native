@@ -10,6 +10,7 @@
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
 #include "game/sys/ml_mem.h"
+#include "game/sys/main.h"
 
 /* ---- world animation (worldinfo.h only forward-declares these) ---- */
 struct worldanim {
@@ -316,7 +317,6 @@ void AllocEnemy(s32, s32);
 void CritterLoadAllTypes(s32);
 void InitItems(void);
 void LockModels(s32);
-void serve_busy(s32);
 void SetupDynGrid(void);
 void CreateDynobjGrid(void);
 void DoGoodWizard(void);
@@ -326,7 +326,6 @@ s32 CamGetPlayerAvgPos(f32 *, s32);
 void StartEnterFX(f32 *);
 void AudioPlayerEnter(f32 *);
 WorldObj *FindWORLDOBJ(char *);
-void SetAmbientSpecial(f32, f32);
 void TransitionBlitShow(s32);
 void MBBlitSetAlpha(void *, s32);
 s32 sndFxQueUpdate(void);

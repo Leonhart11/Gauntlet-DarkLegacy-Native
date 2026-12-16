@@ -4,6 +4,7 @@
 #include "game/sys/ml_mem.h"
 #include "game/sys/recorder.h"
 #include "game/sys/memcard.h"
+#include "game/sys/main.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -526,7 +527,6 @@ typedef struct BossRuneReq {
 /* ---- select-screen state (small data / bss, shared other TUs) ---- */
 extern s32 select_load_done;   /* load-in-progress flag */
 extern s32 select_model;   /* async load handle      */
-extern s32 gDemoMode;
 extern u32 active_player_mask;   /* active-player bit mask */
 /* sel_file_items: per-player file-entry menu table, declared below */
 extern s32 gLevelBeatenWorld;   /* front-end screen id (8 = in-game shop?) */

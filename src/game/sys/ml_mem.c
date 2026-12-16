@@ -2,6 +2,7 @@
 #include "types.h"
 #include "game/ps2/ml_error.h"
 #include "game/ps2/fakelib.h"
+#include "game/sys/main.h"
 
 /* Midway library memory + async file system (Xbox ML_MEM.OBJ).
  *
@@ -66,7 +67,6 @@ int mlmLockSaveTop;
 int mlmLockSave;   /* saved low watermark */
 int alloctot;      /* bytes taken from the high pool */
 extern int gLowMemMode;   /* selects a smaller managed block            */
-extern int gDemoMode;
 extern int __OSCurrHeap;
 
 /* ================= file-system state ================= */

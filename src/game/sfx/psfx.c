@@ -5,6 +5,7 @@
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
 #include "game/sys/ml_mem.h"
+#include "game/sys/main.h"
 
 static const char psfx_str_psys[] = "Unable to generate psys";
 static const char psfx_str_toolarge[] = "pdata file %s: file on disk go too large for buffer";
@@ -289,7 +290,6 @@ void PlayerDoWeapTrail(PlayerSfxView *player) {
 
 #pragma push
 
-void SetAmbientSpecial(f32, f32);
 void msgPost(s32, s32, void *);
 s32 PlyrSfxDoDamageSub(PlayerSfxView *, PlyrDamage *, s32, f32 *);
 s32 PlayerStartMissile(PlayerSfxView *, f32 *, u32, s32, f32, f32);

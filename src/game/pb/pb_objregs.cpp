@@ -2,6 +2,7 @@
 #include "common.h"
 #include "game/ps2/mathfunc.h"
 #include "game/ps2/ml_error.h"
+#include "game/sys/main.h"
 extern "C" {
 
 /* ------------------------------------------------------------------ */
@@ -321,8 +322,6 @@ typedef struct PBGLOBAL {
 /* data                                                                */
 /* ------------------------------------------------------------------ */
 extern f32 gVpScaleY;
-extern f32 gScreenData[6];
-extern char orthoProjMtx[];
 extern char gPerspProjMtx[];
 
 extern PBGLOBAL *gWinGlobals;

@@ -17,6 +17,7 @@
 #include "game/sys/ml_mem.h"
 #include "game/sys/recorder.h"
 #include "game/sys/memcard.h"
+#include "game/sys/main.h"
 
 /*
  * game/game/gamemain.c -- the top-level game-flow TU (a slice of it).
@@ -101,7 +102,6 @@ extern s32   ResetCount;
 extern s32   level_exit_code;
 extern s32   sLastWorldLevel;
 extern s32   sFirstWorldId;
-extern s32   gDemoMode;
 extern s32   opt_force_player;
 extern void* Compass;
 extern s32   options_state;
@@ -149,7 +149,6 @@ extern void  InitLighting(s32 arg0);
 extern void  reset_sel_menu(void);
 extern void  reset_attract_mode(void);
 extern void  AudioInit(void);
-extern void  serve_busy(s32 arg0);
 extern s32   AudioSysUpdate(s32 arg0);
 extern void  ResolveWorldData(s32 worldlevel);
 extern void  SelectLoadStart(void);

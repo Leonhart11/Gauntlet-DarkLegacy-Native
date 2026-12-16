@@ -9,6 +9,7 @@
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
 #include "game/sys/ml_mem.h"
+#include "game/sys/main.h"
 
 
 /* Sound bank file: header with three tables (modes, entries, per-sound info). */
@@ -119,7 +120,6 @@ typedef struct dcsloaddata {
 
 extern u64 gControllerButtons;
 extern s32 gGameMode;
-extern s32 audio_suspend_seen;
 extern volatile f32 gGameTime;
 
 /* .sdata */
@@ -195,7 +195,6 @@ void sndDeferSlot(void);
 void sndSysSetBit0(s32);
 void sndSysSetBit1(s32);
 s32 sndSysFrameCallback(void);
-void serve_busy(s32);
 s32 sndCmd4(char *path, s32 size, s32 data, DcsResp *msg, s32 mode);
 s32 sndCmd7(s32, u16 *, u16 *);
 s32 sndCmd8(const char *, s32, s32);

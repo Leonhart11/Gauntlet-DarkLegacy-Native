@@ -11,6 +11,7 @@
 #include "game/sys/cardutil.h"
 #include "game/sys/sysservice.h"
 #include "game/sys/memcard.h"
+#include "game/sys/main.h"
 
 /* ---- libc ------------------------------------------------------------- */
 int sprintf(char* dst, const char* fmt, ...);
@@ -53,7 +54,6 @@ void dcsAramRead(u32 src, void* dst, u32 len);
 
 /* ---- misc game services ---------------------------------------------- */
 void pbPulseTime(void);
-void serve_busy(s32 flags);
 
 /* ---- textures / UI ----------------------------------------------------- */
 void msgUpdate(void);

@@ -6,6 +6,7 @@
 #include "game/ps2/ml_fmath.h"
 #include "game/sys/ml_mem.h"
 #include "game/sys/recorder.h"
+#include "game/sys/main.h"
 /*
  * player.c -- GCN PLAYER.OBJ (shell3D.pdb module .\Release\PLAYER.OBJ), FULL MODULE.
  *
@@ -2600,7 +2601,6 @@ extern f32 sumner_appear_time;
 extern s32 gSumnerReady;
 extern s32 sumner_anim_idx;
 extern s32 gMessageActive;
-extern s32 gDemoMode;
 extern s32 gGameBusy;
 extern s32 gTriggerCameraState;
 extern s32 gBossType;

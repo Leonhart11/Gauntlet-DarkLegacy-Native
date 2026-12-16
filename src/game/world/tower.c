@@ -4,6 +4,7 @@
 #include "game/effect.h"
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
+#include "game/sys/main.h"
 /* game/world/tower.c: 0x800a18e8-0x800a4870, merged from 20 single-function units. */
 
 /* ---- shared declarations ---- */
@@ -74,7 +75,6 @@ extern s32 gCurLevelIdx;
 extern s32 sVisibleSumCoinCount;
 extern s32 gGameMode;
 extern s32 gGameBusy;
-extern s32 gDemoMode;
 extern s32 gFrameTicks;
 extern s32 gTriggerCameraState;
 extern s32 gScriptedCameraState;

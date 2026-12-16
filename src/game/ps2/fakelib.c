@@ -2,6 +2,7 @@
 #include "common.h"
 #include "game/ps2/fakelib.h"
 #include "game/sys/sysservice.h"
+#include "game/sys/main.h"
 
 /* An open sceOpen file: handle = (StreamEntry pointer) >> 1.  Reads go through a 32-byte aligned window
  * of buffer that holds file bytes [bufStart, diskPos). */
@@ -25,7 +26,6 @@ typedef struct {
     /* 0x38 */ u8 pad2[0x4];
 } FileInfo;
 
-extern u8 gDvdScratchFileInfo[];
 s32 DVDConvertPathToEntrynum(void);
 s32 DVDOpen(char *path, void *fileInfo);
 s32 DVDClose(void *fileInfo);

@@ -11,6 +11,7 @@
 #include "game/ps2/ml_fmath.h"
 #include "game/sys/psx2.h"
 #include "game/sys/sysservice.h"
+#include "game/sys/main.h"
 
 typedef struct Vec3f {
     f32 x, y, z;
@@ -130,7 +131,6 @@ void EnablePlayerControls(void);
 void WritePlayerInfo(s32);
 void PlayerControls(void);
 void ClockOncePerFrame(void);
-void serve_busy(s32);
 s32 sndFxQueUpdate(void);
 void AudioSysSync(s32);
 void AudioMusicVolUpdate(void);

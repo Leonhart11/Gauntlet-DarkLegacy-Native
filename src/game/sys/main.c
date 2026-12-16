@@ -1,5 +1,6 @@
 /* game/sys/main.c: 0x80067ae0-0x800685ec, merged from 8 single-function units. */
 #include "common.h"
+#include "game/sys/main.h"
 #include "game/ps2/ml_timer.h"
 #include "game/ps2/ml_text.h"
 #include "game/ps2/ml_error.h"
@@ -64,7 +65,6 @@ extern u32 sMainFrames;
 extern s32 sDiagPending;
 extern s32 sSpecialCamInit;
 extern s32 sBootPhase;
-extern s32 sMainTimerTicks;
 extern s32 debugcam_mode;
 extern u8 pbMeasureLoad;
 extern char *game_frame_count;
@@ -93,9 +93,6 @@ s32 LoadModel(const char *, void **, s32, s32);
 void DoLighting(s32);
 void main_init(void);
 void test_movies(void);
-void main_report_cb(char **, s32);
-void main_print_cb(char *);
-void game_init_once(s32 *);
 void ScreenSaver(void);
 void UpdateCam(void);
 void DebugCamExtract(void);

@@ -5,6 +5,7 @@
 #include "game/ps2/ml_fmath.h"
 #include "game/sys/ml_mem.h"
 #include "game/sys/version.h"
+#include "game/sys/main.h"
 
 typedef struct {
     s32 x;
@@ -112,9 +113,6 @@ extern s32 tower_enter_count;
 extern s32 game_mode_timer;
 extern s32 exit_attract_pending;
 extern s32 lbl_803447C0;
-extern s32 attract_skip;
-extern u32 sMainTimerTicks;
-extern s32 sMainFrames;
 extern s32 gSoftResetPending;
 extern s32 debugcam_mode;
 extern s32 pb_draw_marker;
@@ -788,7 +786,7 @@ void do_flyby(void) {
         secs = fly_total_time / (__OSBusClock / 4);
         fly_timing = 0;
         fly_start_time = 0;
-        FlyFrameRate = (f32)sMainTimerTicks / secs;
+        FlyFrameRate = (f32)(u32)sMainTimerTicks / secs;
         AudioSelectReset();
         init_targets();
         if (flyby_logo != NULL) {

@@ -5,6 +5,7 @@
 #include "game/ps2/ml_text.h"
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
+#include "game/sys/main.h"
 
 typedef struct {
     f32 m[4][4];
@@ -58,7 +59,6 @@ extern s32 gBossDead;
 extern s32 gBossDying;
 extern s32 gBossType;
 extern s32 debugcam_mode;
-extern s32 newcam;
 extern s32 gBossActive;
 extern s32 gGameMode;
 extern s32 level_intro_state;
