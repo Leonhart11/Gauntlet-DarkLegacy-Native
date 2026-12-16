@@ -5,6 +5,7 @@
  * 0x80345018 is followed by 6 bytes of TU alignment padding before
  * pb_mem.c's first word at 0x80345020, which only a TU boundary explains. */
 #include "common.h"
+#include "game/pb/pb_irqhandle.h"
 
 s16 pb_last_geom_seq; /* geometry sequence counter */
 

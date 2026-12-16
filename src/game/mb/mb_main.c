@@ -96,6 +96,7 @@ typedef unsigned long size_t;
 #include "game/mb/mb_font.h"
 #include "game/mb/mb_particle.h"
 #include "game/mb/mb_blit.h"
+#include "game/pb/pb_irqhandle.h"
 
 /* ---- MB_MAIN globals (resolved via symbols.txt / auto data objects) ---- */
 /* Screen block hung off PBWINGLOBALS::screen (partial view: only the
@@ -144,7 +145,6 @@ extern void pbCloseGlobal(void);
 extern void GXSetZMode(int enable, int func, int update);
 
 extern void pbDiagMenu(void);
-extern void pbResetSeqCnt(void);
 extern void pbSetupFrame(void);
 extern void pbGsSyncPath(int a, int b, const char* s);
 extern void pbResetTextures(void);
