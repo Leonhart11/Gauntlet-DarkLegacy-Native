@@ -45,6 +45,7 @@
 #include "game/boss/bosscam.h"
 #include "game/shop/shop.h"
 #include "game/ui/btext.h"
+#include "game/ui/message.h"
 
 /*
  * game/game/gamemain.c -- the top-level game-flow TU (a slice of it).
@@ -255,7 +256,6 @@ int sprintf(char* s, const char* fmt, ...);
 extern s32 level_play_ticks;
 extern s32 show_path_count;
 extern s32 show_path_old;
-extern s32 msgPost(s32 message, s32 player, char* position);
 
 extern void* ThermBlit[2];        /* meter blit handles */
 extern s32 hot_voice1;

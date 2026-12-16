@@ -20,6 +20,7 @@
 #include "game/game/clock.h"
 #include "game/game/combat.h"
 #include "game/boss/boss.h"
+#include "game/ui/message.h"
 /* world/items.c; left out of its header: called below with an extra float
  * argument, which a prototype would drop. */
 extern void HealItem();
@@ -507,7 +508,6 @@ f32 Random(f32 range);
 s32 Round(f32 x, f64 unused1, f64 unused2);
 f32 acosf(f32 x);
 f32 atan2(f32 y, f32 x);
-int msgPost(int idx, int param, void *str);
 int strcmp(const char *, const char *);
 int sprintf(char *, const char *, ...);
 s32 StartFXSub(s32 type, f32 *pos, s32 fla, s32 flb, f32 vol);

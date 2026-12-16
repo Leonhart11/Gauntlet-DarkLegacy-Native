@@ -21,6 +21,7 @@
 #include "game/game/clock.h"
 #include "game/game/controls.h"
 #include "game/ui/btext.h"
+#include "game/ui/message.h"
 
 /* ---- libc ------------------------------------------------------------- */
 int sprintf(char* dst, const char* fmt, ...);
@@ -60,7 +61,6 @@ void VIWaitForRetrace(void);
 /* ---- misc game services ---------------------------------------------- */
 
 /* ---- textures / UI ----------------------------------------------------- */
-void msgUpdate(void);
 
 /* ---- types ------------------------------------------------------------- */
 #define SAVE_CACHE_SIZE 0x310000 /* bytes of ARAM/MEM2 save cache */

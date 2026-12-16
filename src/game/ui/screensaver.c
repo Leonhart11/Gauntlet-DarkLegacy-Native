@@ -30,6 +30,7 @@
 #include "game/sfx/sfx.h"
 #include "game/game/clock.h"
 #include "game/ui/btext.h"
+#include "game/ui/message.h"
 
 typedef struct Vec3f {
     f32 x, y, z;
@@ -83,7 +84,6 @@ typedef struct NamePair {
 
 
 /* ---- other TUs ---- */
-void msgUpdate();
 int strcmp(const char *a, const char *b);
 char *strcpy(char *dst, const char *src);
 int sprintf(char *buf, const char *fmt, ...);
@@ -294,7 +294,8 @@ s32 ControllerMessageBox(s32 mask, s32 arg1, s32 page, s32 arg3) {
         WritePlayerInfo(i);
     }
     gGameBusy = 1;
-    msgUpdate(gModalRenderDepth++);
+    gModalRenderDepth++;
+    msgUpdate();
     MBHideMarkedMessages();
     MBLockMessages(gModalRenderDepth - 1);
     tempBlitHold = 1;

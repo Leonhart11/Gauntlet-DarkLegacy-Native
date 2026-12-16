@@ -16,6 +16,7 @@
 #include "game/sfx/sfx.h"
 #include "game/game/clock.h"
 #include "game/boss/boss.h"
+#include "game/ui/message.h"
 /* sfx/sfx.c; left out of its header: defined void, but its result is used here. */
 s32 InitCustomEffect(void *tree, char *name, s32 zmod, s32 arg);
 /* world/items.c, which defines it with the radius last; this order keeps
@@ -252,7 +253,6 @@ s32 WeaponStreakTex;
 
 
 
-int msgPost(s32, s32, void *);
 s32 sprintf(char *, const char *, ...);
 s32 toupper(s32 c);
 void *WeaponWallCollide(f32 *a, f32 *b, f32 *out, f32 radius);

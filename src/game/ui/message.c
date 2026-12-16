@@ -1,4 +1,5 @@
 #include "types.h"
+#include "game/ui/message.h"
 #include "game/sndid.h"
 #include "game/gamemode.h"
 #include "game/game/player.h"
@@ -79,7 +80,6 @@ void msgDraw(void);
 void msgInit(void);
 int  msgWidth(int p0, int idx);
 int  msgWorldFlags(int who, int worldMask);
-int  pbDiagExit(void);
 
 /* --- data --- */
 static MsgCfgBlock sMsgCfg = {
@@ -747,7 +747,7 @@ int msgWorldFlags(int arg0, int arg1) {
     return result;
 }
 
-int pbDiagExit(void) {
+s32 pbDiagExit(void) {
     return 2;
 }
 

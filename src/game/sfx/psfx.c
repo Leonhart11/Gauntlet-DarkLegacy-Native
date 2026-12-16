@@ -5,6 +5,7 @@
 #include "game/game/controls.h"
 #include "game/game/combat.h"
 #include "game/game/player.h"
+#include "game/ui/message.h"
 /* sfx/sfx.c; left out of its header: defined void, but its result is used here. */
 s32 InitCustomEffect(void *, char *, s32, s32);
 #include "game/sfx/psfx.h"
@@ -288,7 +289,6 @@ void PlayerDoWeapTrail(PlayerSfxView *player) {
 
 #pragma push
 
-void msgPost(s32, s32, void *);
 s32 PlyrSfxDoDamageSub(PlayerSfxView *, PlyrDamage *, s32, f32 *);
 
 long long __cvt_dbl_usll(double);

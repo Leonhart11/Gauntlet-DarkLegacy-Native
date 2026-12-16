@@ -42,6 +42,7 @@
 #include "game/boss/boss.h"
 #include "game/boss/bosscam.h"
 #include "game/ui/btext.h"
+#include "game/ui/message.h"
 typedef struct Vec3f {
     f32 x, y, z;
 } Vec3f;
@@ -72,7 +73,6 @@ int sprintf(char *, const char *, ...);
 s32 generate_now(Item *, Vec3f *, s32, s32);
 void generate_single(Item *, s32, s32);
 void* memset(void*, s32, u32);
-int msgPost(s32, s32, void *);
 void place_logic12(gendata *, s32);
 char* strcat(char*, void *);
 int strcmp(void *, void *);

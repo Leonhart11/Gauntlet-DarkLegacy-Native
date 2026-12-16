@@ -32,6 +32,7 @@
 #include "game/boss/boss.h"
 #include "game/boss/bosscam.h"
 #include "game/ui/btext.h"
+#include "game/ui/message.h"
 
 /* ENEMY.OBJ owns the parallel type tables at 0x8011AF48..0x8011BFF8.
  * The Xbox PDB corroborates the 36-byte type/desc/prefix record and the
@@ -593,7 +594,6 @@ extern void* FloorCollide(f32* pos, s32 a, s32 b, s32 mode, f32 x, f32 y, f32 z)
 s32 damage_enemy(Enemy* e, f32 amount, s32 player_index, s32 damage_type,
                  f32* effect_position, f32* hit_direction, s32 play_effects);
 extern struct mbnode* enemy_root_node;
-extern s32 msgPost(s32 message, s32 player, void* position);
 extern s32 show_path_cancel;
 
 

@@ -78,6 +78,7 @@
 #include "game/game/combat.h"
 #include "game/boss/boss.h"
 #include "game/ui/btext.h"
+#include "game/ui/message.h"
 /* ---- from game/cameradata.h ---- */
 #ifndef GAME_CAMERADATA_H
 #define GAME_CAMERADATA_H
@@ -1552,7 +1553,6 @@ extern f32 cam_min_rad;
 extern f32 cam_spd;
 extern s32 cam_screen_max_x, cam_screen_min_x, cam_screen_max_y, cam_screen_min_y;
 extern s32 lock_zoom_in, gCurWorldIdx;
-extern s32 msgPost();
 
 /* Low-level combat services recovered in other game TUs.  K&R declarations
  * retain the original vararg/floating-register call contracts. */
@@ -3010,7 +3010,6 @@ extern f32 cam_min_rad;
 extern f32 cam_spd;
 extern s32 cam_screen_max_x, cam_screen_min_x, cam_screen_max_y, cam_screen_min_y;
 extern s32 lock_zoom_in, gCurWorldIdx;
-extern s32 msgPost();
 
 /* Low-level combat services recovered in other game TUs.  K&R declarations
  * retain the original vararg/floating-register call contracts. */
@@ -4491,7 +4490,6 @@ extern f32 cam_min_rad;
 extern f32 cam_spd;
 extern s32 cam_screen_max_x, cam_screen_min_x, cam_screen_max_y, cam_screen_min_y;
 extern s32 lock_zoom_in, gCurWorldIdx;
-extern s32 msgPost();
 
 /* Low-level combat services recovered in other game TUs.  K&R declarations
  * retain the original vararg/floating-register call contracts. */
@@ -5389,7 +5387,6 @@ extern f32 cam_min_rad;
 extern f32 cam_spd;
 extern s32 cam_screen_max_x, cam_screen_min_x, cam_screen_max_y, cam_screen_min_y;
 extern s32 lock_zoom_in, gCurWorldIdx;
-extern s32 msgPost();
 
 /* Low-level combat services recovered in other game TUs.  K&R declarations
  * retain the original vararg/floating-register call contracts. */
@@ -8578,7 +8575,6 @@ extern f32 cam_min_rad;
 extern f32 cam_spd;
 extern s32 cam_screen_max_x, cam_screen_min_x, cam_screen_max_y, cam_screen_min_y;
 extern s32 lock_zoom_in, gCurWorldIdx;
-extern s32 msgPost();
 
 /* Low-level combat services recovered in other game TUs.  K&R declarations
  * retain the original vararg/floating-register call contracts. */

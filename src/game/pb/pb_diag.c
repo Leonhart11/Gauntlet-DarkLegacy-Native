@@ -16,6 +16,7 @@
 #include "game/world/newcam.h"
 #include "game/game/clock.h"
 #include "game/game/controls.h"
+#include "game/ui/message.h"
 
 #ifndef offsetof
 #define offsetof(type, memb) ((u32) & ((type*)0)->memb)
@@ -221,7 +222,6 @@ s32 pbDiagDrawObject(void);
 s32 pbDiagDrawTexture(void);
 s32 pbDiagDrawInfo(void);
 s32 pbDiagDrawAudio(void);
-s32 pbDiagExit(void);
 
 /* ---- .data ---- */
 static DiagBgColor sDiagBgColors[9] = {

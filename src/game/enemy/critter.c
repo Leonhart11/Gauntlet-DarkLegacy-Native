@@ -32,6 +32,7 @@
 #include "game/boss/boss.h"
 #include "game/boss/bosscam.h"
 #include "game/ui/btext.h"
+#include "game/ui/message.h"
 /* This file declared gGameTime volatile. CritterTimedSlotActive,
  * CritterNoHitSub, CritterFindMoveType, CritterSetFxHitTime and
  * CritterBossAI read it through a volatile lvalue: plain reads schedule
@@ -639,7 +640,6 @@ extern void  WPitchMat3(f32 *matrix, f32 angle);
 extern void  YawVec3(f32 *source, f32 *out, f32 angle);
 extern void  PitchVec3(f32 *source, f32 *out, f32 angle);
 extern f32   Random(f32 range);
-extern void  msgPost(s32 message, s32 target, s32 value);
 extern s32   toupper(s32 c);
 /* Not via game/sys/ml_mem.h: CritterInitHeader was compiled against an int
  * return (no clrlwi; it truncates later); other callers see u8. */

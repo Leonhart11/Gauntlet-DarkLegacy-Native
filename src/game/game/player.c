@@ -215,6 +215,7 @@
 #include "game/boss/bosscam.h"
 #include "game/shop/shop.h"
 #include "game/ui/btext.h"
+#include "game/ui/message.h"
 /* ---- from game/gamemode.h ---- */
 #ifndef GAME_GAMEMODE_H
 #define GAME_GAMEMODE_H
@@ -1316,7 +1317,6 @@ void* it_blit;
 s32 player_windows_on;
 s32 key_blit_idx;
 u32 opt_force_player;
-extern s32 gMessageActive;
 
 /* ------------------------------------------------------------------ */
 /* extern functions                                                    */
@@ -1333,7 +1333,6 @@ extern int sprintf(void *buf, void *fmt, ...);
 /* math / world */
 
 /* tower / sounds / messages */
-extern f32 msgUpdate(void);
 extern void ControllerMessageBox(s32 a, s32 msg, s32 b, s32 c);
 extern void update_class_spec(s32 player);
 

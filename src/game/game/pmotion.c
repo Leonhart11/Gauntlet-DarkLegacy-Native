@@ -24,6 +24,7 @@
 #include "game/game/combat.h"
 #include "game/boss/boss.h"
 #include "game/boss/bosscam.h"
+#include "game/ui/message.h"
 
 /* auto/text_8008091C.c: get_player_pos from sabishii-bit's draft of get_player_pos (game/game/pmotion.c): their file with the other functions removed, names mapped to this project's symbols. */
 /*
@@ -457,7 +458,6 @@ extern s32 good_wiz_state;
 
 extern void* FloorCollide(f32* pos, void* out, s32 flag, s32 mode, f32 radius,
                           f32 dy1, f32 dy2);
-extern s32 msgPost(s32 code, s32 player, void* arg);
 /* wall-collide context: PlayerWallCollide fills it; SlideAlongWall and the
  * floor probes reuse the FloorCollisionResult at +0x18 (size 0x60). */
 static f32 wall_collp[3];

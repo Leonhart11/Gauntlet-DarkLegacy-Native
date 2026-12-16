@@ -17,6 +17,7 @@
 #include "game/sfx/psfx.h"
 #include "game/game/clock.h"
 #include "game/ui/btext.h"
+#include "game/ui/message.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -486,7 +487,6 @@ typedef struct OptMenuLayout {
 extern void init_titlescreen(void);
 extern void init_attract_mode(s32 mode);
 extern void LoadTowerAndSelect();
-extern void msgInit(void);
 
 /* ---- text / MB blit library (other TUs) ---- */
 extern int  sprintf(char* buf, const char* fmt, ...);
