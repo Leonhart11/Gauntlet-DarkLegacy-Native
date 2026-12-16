@@ -11,6 +11,7 @@
 #include "game/mb/mb_font.h"
 #include "game/mb/mb_blit.h"
 #include "game/pb/pb_texture.h"
+#include "game/pb/pb_objregs.h"
 
 typedef struct {
     s32 x;
@@ -107,7 +108,6 @@ extern s32 exit_attract_pending;
 extern s32 lbl_803447C0;
 extern s32 gSoftResetPending;
 extern s32 debugcam_mode;
-extern s32 pb_draw_marker;
 extern f32 gClockFrameStep;
 extern f32 gGameTime;
 extern struct { char pad0[0x24]; int v24; } gGameOptions;

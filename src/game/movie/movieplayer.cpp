@@ -38,6 +38,7 @@
 #include "game/sys/ml_mem.h"
 #include "game/sys/sysservice.h"
 #include "game/pb/pbutils.h"
+#include "game/pb/pb_objregs.h"
 
 extern "C" {
 #undef NULL
@@ -1025,12 +1026,6 @@ void MovieServeAudio(MovieAudioState *p) {
 
 
 extern "C" {
-void SetMultiPassTextureParams(s32);
-void SetCullMode(s32);
-void SetPerspectiveMode(s32);
-void SetViewportHeight(f32);
-void SetVertexFormat(s32);
-void pbTextureFormatTextureCache(s32);
 void DEMODoneRender(void);
 void DEMOSwapBuffers(void);
 void GXBegin(s32, s32, s32);

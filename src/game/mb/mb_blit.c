@@ -17,6 +17,7 @@
 #include "game/pb/pb_winglobals.h"
 #include "game/pb/pb_tree.h"
 #include "game/pb/pb_texture.h"
+#include "game/pb/pb_objregs.h"
 
 #undef NULL
 #define NULL 0
@@ -148,7 +149,6 @@ extern s32 tempBlitsDrawn;
 extern s32 tempQuadCount;
 extern s32 tempQuadsDrawn;
 extern s32 tempBlitHold;
-void pbResetDORegs(void);
 MBBlit *MBCreateBlit(mbnode *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5);
 extern u8 tempQuadPool[];
 
@@ -836,11 +836,6 @@ static inline void TexVertex_800B448C(f32 x, f32 y, f32 z, f32 u, f32 v) {
 }
 
 void DrawBlitFlatQuad(void *arg0) {
-    void SetMultiPassTextureParams(s32);
-    void SetCullMode(s32);
-    void SetPerspectiveMode(s32);
-    void SetViewportHeight(f32);
-    void SetVertexFormat(s32);
     void PSMTXIdentity(void *);
     void GXLoadPosMtxImm(void *, s32);
     void GXSetChanMatColor(s32, GXColor *);
@@ -911,11 +906,6 @@ void DrawBlit(MBBlit* b) {
     void pbBlitSetTexture(u32);
     void pbBlitSetDrawRegs(s32, s32, s32);
     s32 mbBlitCalcLight(s32, s32);
-    void SetMultiPassTextureParams(s32);
-    void SetCullMode(s32);
-    void SetPerspectiveMode(s32);
-    void SetViewportHeight(f32);
-    void SetVertexFormat(s32);
     void PSMTXIdentity(void *);
     void GXLoadPosMtxImm(void *, s32);
     void GXSetChanMatColor(s32, void *);

@@ -61,6 +61,7 @@
 #include "game/pb/pbutils.h"
 #include "game/pb/pb_texture.h"
 #include "game/pb/pb_window.h"
+#include "game/pb/pb_objregs.h"
 
 /* The GameCube write-gather pipe.  include/dolphin/gx/GXVert.h spells this
  * address `#define GXFIFO_ADDR 0xCC008000` and declares
@@ -82,11 +83,6 @@ void  pbBlitSetDrawRegs(u32 a, u32 b, u32 c); /* defined with 2 parameters; see 
 void  __as__4vec3FRC4vec3(f32* a, f32* b);                          /* copy vec */
 void  GXBegin(s32 prim, s32 fmt, s32 count);
 #define GX_TRIANGLESTRIP 0x98 /* dolphin/gx/GXEnum.h */
-void  SetMultiPassTextureParams(s32 n);
-void  SetVertexFormat(s32 fmt);
-void  SetCullMode(s32 mode);
-void  SetPerspectiveMode(s32 mode);
-void  SetViewportHeight(f32 h);
 
 extern void* gWinGlobals;
 extern s32   psys_num_rendered;   /* quads drawn this frame */

@@ -14,6 +14,7 @@
 #include "game/pb/pbutils.h"
 #include "game/pb/pb_objects.h"
 #include "game/pb/pb_frame.h"
+#include "game/pb/pb_objregs.h"
 
 
 typedef float f32;
@@ -128,7 +129,6 @@ void pbProjCalc(void);
 void pbWinSetup(void);
 void pbCameraUpdate();
 static void setupMatrices(MTXPACKET2* p0, MTXPACKET* p1, MTXPACKET* p2);
-void pbResetDORegs(void);
 extern int gWinPacketEnd;     /* packet buffer end (sbss) */
 extern int gWinPacketBase;     /* packet buffer base (sbss) */
 void mat44InvBasis__FR5mat44R4vec4R4vec4R4vec4(void* m, void* a, void* b, void* c);

@@ -24,6 +24,7 @@
 #include "game/mb/mb_tree.h"
 #include "game/mb/mb_blit.h"
 #include "game/pb/pb_texture.h"
+#include "game/pb/pb_objregs.h"
 /* ---- from dolphin/gx/GXVert.h ---- */
 #ifndef _DOLPHIN_GX_GXVERT_H_
 #define _DOLPHIN_GX_GXVERT_H_
@@ -189,11 +190,6 @@ typedef struct PolyWinGlobals {
 
 void* memset(void* p, int c, u32 n);
 u32  __cvt_fp2unsigned(f64 x);
-void SetMultiPassTextureParams(s32 n);
-void SetVertexFormat(s32 fmt);
-void SetCullMode(s32 mode);
-void SetPerspectiveMode(s32 mode);
-void SetViewportHeight(f32 h);
 void PSMTXIdentity(void* m);
 void GXLoadPosMtxImm(void* m, u32 id);
 void pbBlitSetDrawRegs(s32 a, s32 b, s32 c); /* defined with 2 parameters; see mb_blit.h */

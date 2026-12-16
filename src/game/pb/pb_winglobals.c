@@ -22,9 +22,9 @@
 #include "game/mb/mb_blit.h"
 #include "game/pb/pb_frame.h"
 #include "game/pb/pb_texture.h"
+#include "game/pb/pb_objregs.h"
 
 void __as__4vec4FRC4vec4(f32* dst, f32* src); /* vec4::operator= */
-void pbResetDORegs(void);
 
 /* pool entry, 0x50 bytes */
 typedef struct PBPOSLIGHT {

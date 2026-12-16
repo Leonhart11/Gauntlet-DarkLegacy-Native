@@ -1,5 +1,6 @@
 /* game/pb/pb_objregs.c: 0x800c3f58-0x800c6ad4, merged from 20 single-function units. */
 #include "common.h"
+#include "game/pb/pb_objregs.h"
 #include "game/ps2/mathfunc.h"
 #include "game/ps2/ml_error.h"
 #include "game/sys/main.h"
@@ -1694,7 +1695,7 @@ void sSetTexture(s32 arg0, s32 arg1) {
 
 /* pbTextureFormatTextureCache (0x800C6AB4) */
 
-void pbTextureFormatTextureCache(void) {
+void pbTextureFormatTextureCache(s32 unused) {
     if ((s8) sTexCacheFormatted == 0) {
         sTexCacheLast = -1;
         sTexCacheFormatted = 1;

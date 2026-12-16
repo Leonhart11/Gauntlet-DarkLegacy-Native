@@ -5,6 +5,7 @@
 #include "game/sys/ml_mem.h"
 #include "game/mb/mb_struct.h"
 #include "game/mb/mb_model.h"
+#include "game/pb/pb_objregs.h"
 
 /* ---- types ---- */
 typedef struct GXTlutRegion {
@@ -109,8 +110,6 @@ void GXInitTexObjTlut(void *obj, s32 tlut);
 void GXInitTlutObj(void *tlut, void *lut, s32 fmt, u16 n);
 void GXLoadTlut(void *tlut, s32 region);
 void *memset(void *, int, unsigned long);
-void sSetTexture(s32 arg0, s32 arg1);
-void pbTextureFormatTextureCache(s32);
 s32 pbAllocTlutRegion(u8 type, u32 id);
 s32 pbLoadTex(u32 id);
 void pbDeleteModelTextures(s32 idx);

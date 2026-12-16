@@ -10,6 +10,7 @@
 #include "game/pb/pbutils.h"
 #include "game/pb/pb_winglobals.h"
 #include "game/pb/pb_texture.h"
+#include "game/pb/pb_objregs.h"
 
 /* 0x800-byte object push-buffer node (free list). */
 typedef struct PBSPRBUF {
@@ -95,7 +96,6 @@ s32 pb_obj_pos_lights_on = 1;   /* draw-hook enable (Xbox screen_clip_near_objs?
 PBObjDebug *odb_p = &odb;
 
 s32 pbSetDORegs(s32 a, u32 b, s32 c, u32 d, u32 e, u32 f, f32 *g, void *h, void *i);
-void pbSetupPosLights(f32 r, s32 a, void *obj, f32 *m);
 
 s32 pbObjTexSub(PBObject *obj, s32 arg1, s32 arg2, u32 *arg3);
 s32 pbSendObjTexturesSub(s32 arg0, PBRomObject *arg1);
@@ -142,7 +142,7 @@ s32 pbDrawObject(f32 *arg0, PBObject *obj) {
         flags |= 0x20000;
     }
     if ((int)pb_obj_pos_lights_on != 0) {
-        pbSetupPosLights(data->BndRad, 0, obj, arg0);
+        pbSetupPosLights(0, (s32)obj, (f32 (*)[4])arg0, data->BndRad);
     }
     pbSetDORegs(0, tex, s, t, flags, id, arg0, ptr, obj);
     n = pbDrawObjectExtra(data);

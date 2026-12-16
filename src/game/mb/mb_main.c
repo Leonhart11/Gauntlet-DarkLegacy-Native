@@ -104,6 +104,7 @@ typedef unsigned long size_t;
 #include "game/pb/pb_tree.h"
 #include "game/pb/pb_texture.h"
 #include "game/pb/pb_window.h"
+#include "game/pb/pb_objregs.h"
 
 /* ---- MB_MAIN globals (resolved via symbols.txt / auto data objects) ---- */
 /* Screen block hung off PBWINGLOBALS::screen (partial view: only the
@@ -144,7 +145,6 @@ extern void DEMOSwapBuffers(void);
 extern void DEMODoneRender(void);
 extern void GXSetZMode(int enable, int func, int update);
 
-extern void pbInitDORegs(void);
 
 extern f64 sqrt(f64 x);
 extern f64 __frsqrte(f64 x);
