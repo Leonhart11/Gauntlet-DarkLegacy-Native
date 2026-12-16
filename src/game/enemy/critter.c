@@ -18,6 +18,7 @@
 #include "game/anim/anim.h"
 #include "game/anim/atree.h"
 #include "game/audio/sndfx.h"
+#include "game/sound/sounds.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -2241,7 +2242,6 @@ extern void  BossActivate(void *obj, s32 flag);
 extern s32   gTriggerCameraState;
 extern u64   gControllerButtons;      /* 0x803445C8 (low word aliases sFlags)     */
 extern void  SetSkinFX(void *fx, s32 base, s32 frames, s32 loops, f32 rate);
-extern void  AudioPlay3DSel(s32 sound, s32 volume, f32 *position, s32 selector);
 extern void  ShakeCamera(s32 type, s32 count, s32 delay, f32 radius,
                          s32 priority);
 extern void  SafeRockSetup(void);

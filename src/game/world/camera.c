@@ -21,6 +21,7 @@
 #include "game/pb/pbutils.h"
 #include "game/pb/pb_frame.h"
 #include "game/anim/atree.h"
+#include "game/sound/sounds.h"
 /* camera.c -- head of CAMERA.OBJ (game camera system), NonMatching.
  *
  * Function names recovered from shell3D.pdb (CAMERA.OBJ) where anchored by a
@@ -2536,9 +2537,6 @@ extern void* stageinst_blit;
 extern f32 stage_scale;
 extern s32 StringTextWidth(s32 id, s32 a, f32 scale);
 extern s32 StringTextHeight(s32 id, s32 a, s32 b, f32 scale);
-extern void AudioStunPlayers(void);
-extern void AudioGrabGold(void);
-extern void AudioFindExit(void);
 
 /* missile atree lookup */
 extern void* gWadAtreeHeaders[];
@@ -4076,9 +4074,6 @@ extern void* stageinst_blit;
 extern f32 stage_scale;
 extern s32 StringTextWidth(s32 id, s32 a, f32 scale);
 extern s32 StringTextHeight(s32 id, s32 a, s32 b, f32 scale);
-extern void AudioStunPlayers(void);
-extern void AudioGrabGold(void);
-extern void AudioFindExit(void);
 
 /* missile atree lookup */
 extern void* gWadAtreeHeaders[];
@@ -5640,9 +5635,6 @@ extern void* stageinst_blit;
 extern f32 stage_scale;
 extern s32 StringTextWidth(s32 id, s32 a, f32 scale);
 extern s32 StringTextHeight(s32 id, s32 a, s32 b, f32 scale);
-extern void AudioStunPlayers(void);
-extern void AudioGrabGold(void);
-extern void AudioFindExit(void);
 
 /* missile atree lookup */
 extern void* gWadAtreeHeaders[];
@@ -6620,9 +6612,6 @@ extern void* stageinst_blit;
 extern f32 stage_scale;
 extern s32 StringTextWidth(s32 id, s32 a, f32 scale);
 extern s32 StringTextHeight(s32 id, s32 a, s32 b, f32 scale);
-extern void AudioStunPlayers(void);
-extern void AudioGrabGold(void);
-extern void AudioFindExit(void);
 
 /* missile atree lookup */
 extern void* gWadAtreeHeaders[];
@@ -7986,9 +7975,6 @@ s32 init_game_cam(s32 arg0) {
 }
 
 
-void AudioFindExit(void);
-void AudioStunPlayers(void);
-void AudioGrabGold(void);
 extern void *stageinst_blit;
 extern f32 stage_scale;
 extern s32 disp_find_exit;
@@ -9909,9 +9895,6 @@ extern void* stageinst_blit;
 extern f32 stage_scale;
 extern s32 StringTextWidth(s32 id, s32 a, f32 scale);
 extern s32 StringTextHeight(s32 id, s32 a, s32 b, f32 scale);
-extern void AudioStunPlayers(void);
-extern void AudioGrabGold(void);
-extern void AudioFindExit(void);
 
 /* missile atree lookup */
 extern void* gWadAtreeHeaders[];

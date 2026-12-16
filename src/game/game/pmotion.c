@@ -9,6 +9,7 @@
 #include "game/mb/mb_particle.h"
 #include "game/anim/action.h"
 #include "game/anim/atree.h"
+#include "game/sound/sounds.h"
 
 /* auto/text_8008091C.c: get_player_pos from sabishii-bit's draft of get_player_pos (game/game/pmotion.c): their file with the other functions removed, names mapped to this project's symbols. */
 /*
@@ -1919,7 +1920,6 @@ extern s32 sumnerSpeechActive(void);
 extern s32 player_collis_exit(void* p);
 extern s32 msgPost(s32 code, s32 player, void* arg);
 extern u32 WorldObjGetAllFlags(WorldObj* obj);
-extern void AudioWorldHitPlyr(void* p);
 extern s32 damage_player(s32 i, f32 dmg, s32 mode, s32 flags, f32* dir);
 extern f32 DamageItem(void* target, u32 flags, s32 pidx, f32 range); /* hit test -> priority */
 extern void PlayerDamagedItem(Player* p, void* target, s32 exact); /* apply melee hit */
@@ -1963,7 +1963,6 @@ extern f32 ItemCollSub(void* item, f32* from, f32* pos, f32* hit, f32 range, f32
 extern s32 PlayerItemCollision(Player* p, void* item);
 /* sItems: Item* pool base (stride 0xF0) -- game/item.h */
 extern void* player_collis_trans(Player* p);
-extern void AudioTransport(f32* pos);
 extern s32 combo_player(Player* p, f32 range, f32 minDot);
 extern FloorCollisionResult gFloorCollisionResult; /* 0x8023CAE0 */
 extern f32 gWorldFloorMinY;
@@ -2027,21 +2026,16 @@ extern s32 PlayerMotion_DamageTarget(Player* p, s32 targetId, s32 a3, f32* pos,
 extern void DoExit(Player* p);
 extern s32 CameraLimitPlayerDpos(s32 player, f32* dpos, s32 arg);
 extern void PlyrSfxDoDamage(u8* p, s32 idx, f32 t0, f32 t1, u8* other, f32* offset);
-extern void AudioItSwap(s32 pos);
 extern s32 PlayerKnockback(Player* p, f32* out, f32 angle);
 extern f32 PlayerGetTarget(Player* p, f32* pos, f32* dir, f32* out,
                            int* outId, u8** outObj);
 extern s32 StartFXNoLoop(s32 type, f32* pos);
-extern void AudioPlayEvt101IfIdle(s32 pos);
-extern void AudioPlayerHalo(s32 player);
-extern void AudioTurboDefense(s32 player);
 extern void PlayerMotion_FindClosestPlayer(Player* p, f32* direction,
                                             s32 flags, f32 damage);
 extern s32 StartFXSub(s32 type, f32* position, u32 flagsA, u32 flagsB,
                       f32 time);
 extern s32 DeleteEffect(s32 effect, s32 mode);
 extern s32 StartComboFX(f32* position, s32 type, s32 color);
-extern void AudioLegendItem(s32 mode, f32* position);
 extern void SfxSetParent(s32 effect, void* parent);
 extern void SfxSetMorph(s32 effect, s32 morph1, s32 morph2, f32 time);
 extern void SfxSetPhysics(s32 effect, f32* velocity, f32* pyrVelocity,
@@ -2052,27 +2046,18 @@ extern void SfxSetDamage(f32 damage, f32 radius, f32 delay, s32 effect,
 extern s32 player_get_powerup_state(void* p, s32 type, u32 mask, f32 amount);
 extern void ShakeCamera(s32 type, s32 count, s32 delay, f32 radius,
                         s32 priority);
-extern void AudioThunderHammer(s32 player);
-extern void AudioHorn(s32 player);
-extern void AudioMask(s32 player);
-extern void AudioPlayerBreath(s32 player);
-extern void AudioPlayerTurbo(s32 player, s32 a2, s32 a3);
 extern void CalcTargetDir(f32* velocity, f32 targetScale, f32 speed,
                           f32 gravity, f32 lift);
 extern void StartFamiliarFireBall(s32 effect, s32 player, f32* position, f32* velocity,
                         f32 scale, f32 speed, f32 arg);
 extern s32 PlayerStartMissile(u8* player, f32* direction, u32 flags, s32 mode,
                               f32 speed, f32 scale);
-extern void AudioGauntletL(s32 player);
-extern void AudioGauntletR(s32 player);
-extern void AudioPlayerEatSFX(s32 player);
 extern s32 StartMagicPlayerFX(f32* position);
 extern void start_magic(s32 player, f32* position, u32 flags, s32 mode,
                         f32 scale);
 extern f32 ModifyPlayerDpos(Player* p, f32* from, f32* dpos, f32 distance, f32 scale, u32 flags, s32 targetId, u32 target);
 extern void PlayerSetGrabbed(Player* player, void* parent, f32* position);
 extern void PlayerUnsetGrabbed(Player* player, s32 restore);
-extern void AudioWalk(s32 player, s32 variant, s32 kind);
 
 
 
@@ -2435,7 +2420,7 @@ static inline void PlayerMotion_FloorFXDamage(Player* p, u32 flags, f32* dv)
     case 0x50000:
         p->floor_fx_time = 1.0 + gGameTime;
         damage_player(p->index, 15.0f, 1, 32, dv);
-        AudioWorldHitPlyr((u8*)p + 0x64);
+        AudioWorldHitPlyr((f32 *)((u8*)p + 0x64));
         break;
     }
 }
@@ -3610,7 +3595,7 @@ void PlayerMotion(Player* p) {
                 p->is_it = 0;
                 msgPost(50, gPlayers[it_player].index,
                         &gPlayers[it_player].col_pos);
-                AudioItSwap((s32)&gPlayers[it_player].col_pos);
+                AudioItSwap((f32 *)&gPlayers[it_player].col_pos);
             }
         }
     }
@@ -4040,7 +4025,7 @@ collision_done:
                 AudioPlayerHalo(index);
                 p->speak_done = 1;
             }
-            AudioPlayEvt101IfIdle((s32)(enemy + 0x54));
+            AudioPlayEvt101IfIdle((f32 *)(enemy + 0x54));
             p->powerused |= 1;
             if (PF(enemy, 0x206, s16) == 2) {
                 p->powerused |= 2;

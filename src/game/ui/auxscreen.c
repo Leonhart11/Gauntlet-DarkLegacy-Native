@@ -10,6 +10,7 @@
 #include "game/mb/mb_blit.h"
 #include "game/anim/atree.h"
 #include "game/audio/sndfx.h"
+#include "game/sound/sounds.h"
 
 typedef struct AuxObj {
     u8 _pad00[0x30];
@@ -136,15 +137,12 @@ void *map_route_blit;
 s32 GetBossBeatFlag(s32);
 s32 GetBossNumRunes(s32);
 void add_target(void *);
-void AudioGoodWizard(s32, s32);
 s32 IsGoldActive(void);
 void SetSkinFX(void *, s32, f32, s32, s32);
 f32 atan2(f32, f32);
 void UpdateObjWorldMat(void *);
 s32 active_player_edge(s32);
 void delete_map_blits(void);
-void AudioStopSelect(void);
-void AudioSelectReset(void);
 void PlayVQMovie(char *);
 void del_player_blits(s32);
 s32 CaptionTextSub(char *, s32, s32, s32, f32);
@@ -159,10 +157,6 @@ void DrawTextKeepScale(s32, s32, s32, s32, char *, f32);
 void FontSetShadowColor(s32);
 void DrawGlowText(s32, s32, char *, f32);
 s32 LoadGauntWorldDone(s32, s32);
-void AudioMapDot(void);
-void AudioEnterNextStage(void);
-void AudioStopMusicB(void);
-void AudioRegisterNameBanks(s32, s32);
 s32 LoadModel(char *, s32, s32, s32);
 int sprintf(char *, char *, ...);
 void AllocMBMem(void);
@@ -170,7 +164,6 @@ void GameDataInit(s32, s32, s32);
 void next_world(void);
 s32 LoadGauntWorldStart(s32);
 void setup_player_display(s32);
-void MapMusicStart(void);
 void calc_wizard_pos(f32 *);
 s32 hide_rune_stones(void *);
 s32 CaptionText(s32, s32, s32, s32, s32);
@@ -825,7 +818,7 @@ s32 do_mapscreen(s32 arg0) {
         }
         break;
     case 3:
-        AudioRegisterNameBanks(gCurLevel->audio, 1);
+        AudioRegisterNameBanks((char *)gCurLevel->audio, 1);
         map_load_state++;
         break;
     case 4:

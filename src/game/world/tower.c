@@ -10,6 +10,7 @@
 #include "game/mb/mb_tree.h"
 #include "game/anim/atree.h"
 #include "game/audio/sndfx.h"
+#include "game/sound/sounds.h"
 /* game/world/tower.c: 0x800a18e8-0x800a4870, merged from 20 single-function units. */
 
 /* ---- shared declarations ---- */
@@ -106,11 +107,6 @@ s32 ClosestStartPos(f32 *);
 void GetPlayerAvgPos(f32 *, f32 *, f32 *, s32);
 void ResolveWorldData(s32);
 s32 WorldNumLevels(s32);
-s32 AudioGargSpeech(s32);
-s32 AudioCrystalSpeech(s32);
-s32 AudioGainedLevel(s32, s32, s32);
-void AudioMissedLegend(void);
-void AudioMissedRune(void);
 void HideExits(void);
 u8 *FindExit(s32);
 s32 FindStringMessageListSub_8001FC4C(s32, char *);
@@ -118,9 +114,6 @@ void ControllerMessageBox(s32, s32, s32, s32);
 void CaptionTextReset(void);
 s32 CaptionText(s32, s32, s32, s32, s32);
 s32 CaptionTextSub(char *, s32, s32, s32, f32);
-void AudioTowerFX(s32);
-void AudioRuneSpeech(s32);
-void AudioShardSpeech(s32);
 void DisablePlayerControls(void);
 void EnablePlayerControls(void);
 void ActivateSpecialTrigger(s32, s32);

@@ -173,8 +173,7 @@ s32 AudioLoadPart(s32 arg0, s32 arg1, s32 arg2, s32 arg3);
 s32 AudioBankQueueName(const char *arg0, const char *arg1, s32 arg2);
 s32 AudioBankLoadName(char *arg0, char *arg1, s32 arg2);
 void AudioLoadRom(void);
-/* AudioKillMask(u32) is left out: sounds.c calls it without the mask and
- * keeps its own declaration. */
+s32 AudioKillMask(u32 arg0);
 void AudioKillByBank(s32 arg0);
 s32 AudioKillBySound(s32 arg0);
 s32 AudioKillByEvent(s32 arg0);

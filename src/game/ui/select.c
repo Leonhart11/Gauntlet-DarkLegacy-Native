@@ -9,6 +9,7 @@
 #include "game/mb/mb_model.h"
 #include "game/mb/mb_font.h"
 #include "game/mb/mb_blit.h"
+#include "game/sound/sounds.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -547,21 +548,13 @@ typedef struct OptMenuLayout {
 } OptMenuLayout;
 
 /* ---- audio / front-end (other TUs) ---- */
-extern void AudioWelcome(s32 pidx, s32 flag);
-extern void AudioWelcomeBack(s32 pidx, s32 flag);
 extern void change_player(s32 i, s32 type);
 extern char player_desc_uc[][4]; /* 4-char class name table */
-extern void AudioSelectReset(void);
-extern void AudioStopSelect(void);
 extern void init_titlescreen(void);
 extern void init_attract_mode(s32 mode);
 extern void LoadTowerAndSelect();
 extern void remove_player_geo(int a);
 extern void msgInit(void);
-extern void AudioSelect(s32 code);
-extern void AudioCursorSelect(void);
-extern void AudioCursorChar(void);
-extern void AudioBuzzer(void);
 
 /* ---- text / MB blit library (other TUs) ---- */
 extern int  sprintf(char* buf, const char* fmt, ...);

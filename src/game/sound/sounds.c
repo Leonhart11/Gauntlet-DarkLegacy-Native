@@ -1,4 +1,5 @@
 #include "common.h"
+#include "game/sound/sounds.h"
 /* game/sound/sounds.c: 0x800a00a0-0x800a18ac, merged from 31 single-function units. */
 #include "game/sndid.h"
 #include "game/player.h"
@@ -10,11 +11,6 @@
 #include "game/mb/mb_blit.h"
 #include "game/audio/soundmgr.h"
 #include "game/audio/sndfx.h"
-
-typedef struct ElevSound { /* elev_sound[]: per-elevator-type sound ids */
-    s32 move; /* "S_%sROTATE" / "S_ELV%s%c" loop */
-    s32 stop; /* "S_%sSTOP" / "S_ELV%sSTP%c" */
-} ElevSound;
 
 /* Slice of Xbox audio_data (level_data.audio): stream name/area info. */
 struct audio_data {
@@ -69,7 +65,6 @@ static s32 sBossSnd684[8];
 static s32 sBossSnd6A4[8];
 static s32 sBossSnd6C4[9];
 
-extern s32 AudioKillMask(void); /* as called, without the mask; see game/audio/sndfx.h */
 /* audio/sndfx.c returns u16 from these; this file used s32 returns (see
  * game/audio/sndfx.h). */
 extern s32 sndFxPlayHandle(s32, s32, s32);
@@ -712,7 +707,7 @@ void AudioPlayerExit(f32 *arg0) {
 }
 
 
-void AudioPlayerEnter(void) {
+void AudioPlayerEnter(f32* pos) {
     sndFxPlayHandle(2, 0xE0, 9);
 }
 
@@ -735,7 +730,7 @@ void AudioEndGame(void) {
 }
 
 
-void AudioPlayerStart(void) {
+void AudioPlayerStart(s32 player) {
     sndFxPlayHandle(0xC, 0xE0, 4);
 }
 
@@ -829,8 +824,9 @@ s32 AudioElevator(s32 arg0, f32 *arg1, s32 arg2) {
     s32 t;
 
     if (arg0 < 0) {
-        if (AudioMaskByEvent(0x73) != 0) {
-            AudioKillMask();
+        t = AudioMaskByEvent(0x73);
+        if (t != 0) {
+            AudioKillMask(t);
         }
         return 0;
     }
@@ -1569,7 +1565,7 @@ void AudioPlayerEatSFX(s32 arg0) {
 }
 
 
-void AudioPlayerStolen(s32 arg0) {
+void AudioPlayerStolen(s32 arg0, s32 index) {
     Player *p;
     s32 vol;
 
@@ -2009,8 +2005,8 @@ void AudioAmbientUpdate(void) {
     }
 }
 
-void AudioStopAll(void) {
-    AudioKillMask();
+void AudioStopAll(u32 mask) {
+    AudioKillMask(mask);
 }
 
 
@@ -2119,7 +2115,7 @@ void AudioPlayEvt102(void) {
     AudioKillBySound(0x66);
 }
 
-void AudioPlayEvt102Follow(f32* arg0) {
+void AudioPlayEvt102Follow(f32* arg0, s32 player) {
     s32 p;
 
     if (AudioSoundExists(0x66) == 0) {

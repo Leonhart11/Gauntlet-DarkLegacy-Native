@@ -10,6 +10,7 @@
 #include "game/pb/pb_frame.h"
 #include "game/anim/atree.h"
 #include "game/audio/sndfx.h"
+#include "game/sound/sounds.h"
 
 /* ------------------------------------------------------------------ */
 /* menu structures                                                     */
@@ -253,16 +254,6 @@ void player_save_controls(s32);
 void init_player_select(s32);
 void init_shop(s32);
 void ClearAllPlayerControls(s32);
-void AudioPlayerStart(s32);
-void AudioMenuExit(void);
-void AudioCursorSelect(void);
-void AudioCursorH(void);
-void AudioCursorV(void);
-void AudioBuzzer(void);
-void AudioSelectReset(void);
-void AudioVolSfx(s32);
-void AudioClampMusicVol(f32, f32);
-void AudioSetEvt1(s32);
 void SumnerHintsActivate(s32);
 void OSSetSoundMode(u32);
 s32 WorldOpen(s32);

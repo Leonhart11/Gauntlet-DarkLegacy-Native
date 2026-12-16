@@ -19,6 +19,7 @@
 #include "game/anim/anim.h"
 #include "game/anim/action.h"
 #include "game/anim/atree.h"
+#include "game/sound/sounds.h"
 
 /* ENEMY.OBJ owns the parallel type tables at 0x8011AF48..0x8011BFF8.
  * The Xbox PDB corroborates the 36-byte type/desc/prefix record and the
@@ -495,9 +496,6 @@ extern s32 check_enemy_pos(f32* start, f32* out, s32 slot);
 extern s32 DoEnemyItemCollide(s32 index, f32* oldc, f32* newc, s32 moved);
                                                     /* player collide + damage */
 extern s32 EnemyStartMissile(void* enemy, f32* aimPosition, f32* pos, s32 kind);
-extern void AudioDemonFireBall(f32* pos);
-extern void AudioEnemyShootFireball(f32* pos);
-extern void AudioEnemyShootArrow(f32* pos);
 extern void StartEnemyDeathFX(f32* matrix);
 
 /* --- module data shared with other enemy helpers --- */
@@ -604,10 +602,7 @@ extern s32 damage_player(s32 player, f32 amount, s32 mode, u32 flags,
                          f32* direction);
 extern s32 msgPost(s32 message, s32 player, void* position);
 extern s32 StartDeathFX(void* node, s32 kind, s32 flags);
-extern void AudioPlayEvt102Follow(f32* position, s32 player);
-extern void AudioPlayEvt104(f32* position);
 extern s32 SuicideExplosion(f32* position, f32 damage);
-extern void AudioSuicideBomb(f32* position);
 extern s32 show_path_cancel;
 extern s32 it_player;
 extern f32 gWorldFloorMinY;
@@ -629,12 +624,8 @@ extern s32 suicide_bomber_idx;      /* current suicide-bomber slot; -1 when abse
 extern level_data* gCurLevel;         /* 0x8034483C active level record */
 extern f32 sin(f32 x);
 extern f32 cos(f32 x);
-extern void AudioGolemBorn(f32* pos);   /* skeleton assemble fx */
-extern void AudioGolemSwing(f32* pos);   /* skeleton attack fx */
-extern void AudioSuicideYell(f32* pos);   /* dog pounce-ready fx */
 s32 damage_enemy(Enemy* e, f32 amount, s32 player_index, s32 damage_type,
                  f32* effect_position, f32* hit_direction, s32 play_effects);
-extern void AudioEnemyWalk(Enemy* e);   /* skeleton bone-toss fx */
 extern s32 move_blocked(f32* pos, s32 index);   /* wall/object clearance probe */
 extern s32 FastWallCollide(f32* from, f32* to, void* hit, s32 mode); /* ray wall probe */
 extern s32 set_turn_dir(Enemy* e);   /* 0x8004CE38 left/right look-ahead probe dir */
@@ -712,12 +703,6 @@ extern void ModifyDamage(f32 armor, f32* damage, u32* damage_type, u32 shield);
 extern void UpdateObjWorldMat(f32* matrix);
 extern void UpdateObjOffsets(f32* matrix, f32* coll_offset, f32* attn_offset);
 extern void SetEnemyObj(Enemy* e, s32 type, s32 level);
-extern void AudioPlayEvt101(f32* position);
-extern void AudioPlayEvt103(f32* position);
-extern void AudioSuicideYellKill(void);
-extern void AudioEnemyWeaponHit(s32 type, f32* position);
-extern void AudioEnemyHurt(Enemy* enemy, s32 mode);
-extern void AudioEnemyDies(Enemy* enemy, s32 mode);
 extern s32 AddEnemyHitCol(f32* position, f32* matrix, s32 damage_type, s32 alt,
                        s32 type, f32 scale);
 extern void SetSkinFX(skinfx* fx, s32 base, s32 frames, s32 loops, f32 rate);
@@ -780,9 +765,6 @@ extern s32 gScriptedCameraState;
 s32 enemy_ai_control(s32 index);
 extern MBTextMsg* DrawTextKeepScale(f32 scale, s32 x, s32 y, s32 font, s32 color, char* txt);
 extern void find_closest_player(s32 index);
-extern void AudioSuchBravery(s16 sound);
-extern void AudioHeroicEffort(s16 sound);
-extern void AudioPlayEvt102(void);
 extern void ProcessSkinFX(f32* a, void* node, s32 c);
 extern void GetObjWorldMat(f32* mat, f32* colloff, f32* attnoff);
 extern void enemy_attack_control(Enemy* e);
@@ -798,8 +780,6 @@ extern f32 ene_base_speed[];        /* per-type aggro-decay ramp (0x88) */
 extern s32 gWhiteTex;
 extern s32 heal_player(Player* player, f32 amount);
 extern void StartGemFX(f32* position, s32 kind);
-extern void AudioEnemyBite(Enemy* enemy);
-extern void AudioPlayerHit(s32 player, s32 kind);
 
 /* 0x8004D958 - per-enemy frame update: lifetime, owner change, boss-death
  * cull, AI step + type-24 hover bob timer */
@@ -4120,7 +4100,7 @@ move:
         }
         if ((e->prev_frame < 10.0 && ai->frame >= 10.0)
             || (e->prev_frame < 25.0 && ai->frame >= 25.0)) {
-            AudioEnemyWalk(e);
+            AudioEnemyWalk((s32 *)e);
         }
     }
     if ((e->action == 12 || e->action == 14 || e->action == 16)
@@ -5785,7 +5765,7 @@ void enemy_attack_control(Enemy* enemy)
             if (enemy->type == E_DEMON || enemy->type == E_MUMMY ||
                 enemy->type == E_TREEFOLK) {
             generic_hit_sound:
-                AudioEnemyBite(enemy);
+                AudioEnemyBite((s32 *)enemy);
                 damageMode = 0;
             } else if (enemy->type == E_GRUNT || enemy->type == E_KNIGHT ||
                        enemy->type == E_LIZARDMAN) {
@@ -6157,7 +6137,7 @@ s32 damage_enemy(Enemy* e, f32 amount, s32 player_index, s32 damage_type,
             if (e->algorithm == 18) {
                 AudioSuicideYellKill();
             }
-            AudioEnemyDies(e, play_effects);
+            AudioEnemyDies((s32 *)e, play_effects);
         }
         enemy_dies(e, player_index);
         if (player != NULL) {
@@ -6193,7 +6173,7 @@ s32 damage_enemy(Enemy* e, f32 amount, s32 player_index, s32 damage_type,
     }
 
     if (play_effects != 0) {
-        AudioEnemyHurt(e, play_effects);
+        AudioEnemyHurt((s32 *)e, play_effects);
     }
     if ((damage_type & 0x1000000) == 0 && e->type != gBossType) {
         if (effect_position != NULL && (f64)e->hht >= 4.0) {

@@ -7,6 +7,7 @@
 #include "game/player.h"
 #include "game/ps2/ml_fmath.h"
 #include "game/sys/ml_mem.h"
+#include "game/sound/sounds.h"
 
 extern s32    gGameMode;
 extern s64    gControllerButtons;
@@ -19,9 +20,6 @@ extern s32   new_menu_accept(s32 player, s32 allow_start);
 extern s32   new_menu_back(s32 player);
 extern s32   new_up(s32 player);
 extern s32   new_down(s32 player);
-extern void  AudioCursorH(void);
-extern void  AudioCursorV(void);
-extern void  AudioClick2(s32 player, s32 select);
 
 s32 get_initials(s32 pnum);
 

@@ -14,6 +14,7 @@
 #include "game/mb/mb_font.h"
 #include "game/mb/mb_blit.h"
 #include "game/audio/sndfx.h"
+#include "game/sound/sounds.h"
 
 /* Xbox shop_item (0x50). */
 typedef struct ShopItem {
@@ -150,15 +151,11 @@ extern s32 shop_skip_players;
 s32 SelectLoadDone(void);
 void TransitionBlitHide(void);
 void LoadPlyrData(s32, s32, s32);
-void AudioCursorSelect(void);
 void init_panel_blits(s32);
-void AudioTowerFX(s32);
 s32 draw_inventory_panel(s32);
 void init_inventory_panel(s32);
 void end_inventory_panel(s32);
-void AudioCountDown(s32);
 s32 ShowLoading(void);
-void AudioStopMusicA(void);
 
 
 // Per-player work arrays. They are addressed from one base, so they are
@@ -380,7 +377,6 @@ s32 do_shop(void) {
 #undef shop_player_blits
 
 
-void AudioCursorSelect(void);
 
 
 s32 shop_show_final_stats(Player *p)
@@ -489,9 +485,7 @@ s32 shop_show_final_stats(Player *p)
 }
 
 
-extern void AudioCursorSelect(void);
 extern s32 ExpToLevel(s32 exp);
-extern void AudioExp(s32 pad, s32 mode);
 extern void PlayerUpdateAtts(Player *pl, s32 cls, PlayerSaveAttributes *expslot);
 extern char *GetStringText(s32 id, s32 sub, s32 mode);
 extern char *GetStringListText(s32 id, s32 sub, s32 line, s32 mode);
@@ -1096,9 +1090,6 @@ void AllocMBMem(void);
 void GameDataInit(s32, s32, s32);
 void PlayersRestoreHealth(void);
 void SelectLoadStart(void);
-void ShopMusicStart(void);
-void AudioStopSelect(void);
-void AudioSelectReset(void);
 void towerUpdateCurWorldObj(void);
 void init_shop(s32 arg0) {
     s32 i;
@@ -1155,10 +1146,7 @@ s32 new_left(s32 player);
 s32 new_right(s32 player);
 s32 new_menu_back(s32 player);
 s32 new_ctrl(u32 mask, s32 player);
-void AudioClick(s32 player, s32 snd);
 s32 AudioFindPlayerSlot(s32 player, s32 a, s32 b);
-void AudioPickup(s32 player);
-void AudioBuzzer(void);
 void PlayerProcessPowerups(Player *p);
 void PlayerAddPowerup(Player *p, s32 type, s32 mask, f32 amount, f32 scale);
 void PlayerIncSpeed(Player *p, s32 n);

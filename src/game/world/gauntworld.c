@@ -18,6 +18,7 @@
 #include "game/anim/anim_play.h"
 #include "game/anim/atree.h"
 #include "game/audio/sndfx.h"
+#include "game/sound/sounds.h"
 
 /* ---- world animation (worldinfo.h only forward-declares these) ---- */
 struct worldanim {
@@ -292,7 +293,6 @@ s32 DoWorldAnimSub(struct worldanim *, struct animdata *, u8 *);
 s32 StartFXMissile(s32 sound, s32 arg1, f32 *pos, s32 arg3, s32 arg4, s32 arg5, s32 arg6, f32 vol);
 void SfxSetDamage(s32, s32, s32, f32, f32, f32);
 void ScaleFX(s32, f32, f32, f32);
-void AudioWorldExplosion(s32);
 void WorldLoadModelDone(char *);
 s32 WorldLoadModelStart(void);
 s32 StartWorldLoad(s32);
@@ -316,11 +316,9 @@ void DoGoodWizard(void);
 void ProcessSpewItems(void);
 s32 CamGetPlayerAvgPos(f32 *, s32);
 void StartEnterFX(f32 *);
-void AudioPlayerEnter(f32 *);
 WorldObj *FindWORLDOBJ(char *);
 void TransitionBlitShow(s32);
 s32 DeleteEffect(s32 handle, s32 arg1);
-void AudioLegendItem(s32, s32 *);
 s32 towerGetRuneNearStat(s32, s32);
 void CritterInitAllMoves(void);
 void InitDynGrid(f32, f32);
@@ -342,8 +340,6 @@ void InitEffects(void);
 void SumnerInit(void);
 void WorldSaveInitState(void);
 char *strcpy(char *, const char *);
-void AudioSetupBossStreams(s32, u8 *);
-void AudioClearActiveTracks(void);
 int toupper(int c);
 
 struct worldanim *FindWobjWanim(s32 arg0) {
@@ -427,7 +423,7 @@ s32 WorldExplosion(s32 arg0) {
     handle = StartFXMissile(sound, arg0, NULL, 0x2B, 0, 4, 0, 0.0f);
     SfxSetDamage(handle, flags, 0, 50.0f, rate, 0.0f);
     ScaleFX(handle, scale, 1.0f, scale);
-    AudioWorldExplosion(arg0);
+    AudioWorldExplosion((f32 *)arg0);
     return handle;
 }
 
@@ -907,8 +903,8 @@ void world_update(void) {
         if (done) {
             if (gBossRuneEffect >= 0) {
                 gBossRuneEffect = DeleteEffect(gBossRuneEffect, 1);
-                AudioLegendItem(3, gBossObj->movevec);
-                AudioLegendItem(4, gBossObj->movevec);
+                AudioLegendItem(3, (f32 *)gBossObj->movevec);
+                AudioLegendItem(4, (f32 *)gBossObj->movevec);
             }
             gBossRuneState = 6;
         }
@@ -1140,7 +1136,7 @@ void GetEnemyTypes(void) {
             gLevelEnemyIds[i] = ents[idx].type;
             gLevelEnemyVariant[i] = ents[idx].subtype;
             if (ents[idx].subtype != 9 && ents[idx].subtype != 5) {
-                AudioSetupBossStreams(i, ents[idx].audname);
+                AudioSetupBossStreams(i, (char *)ents[idx].audname);
             }
             gLevelEnemyDesc[i] = &ents[idx];
         } else if (gCurLevel->bosstype < 0 && gWorldData->type != 0xD && found == 0) {

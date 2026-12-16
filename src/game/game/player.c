@@ -21,6 +21,7 @@
 #include "game/g3d/auxanim.h"
 #include "game/anim/action.h"
 #include "game/anim/atree.h"
+#include "game/sound/sounds.h"
 /*
  * player.c -- GCN PLAYER.OBJ (shell3D.pdb module .\Release\PLAYER.OBJ), FULL MODULE.
  *
@@ -2455,13 +2456,6 @@ extern s32 msgPost(s32 code, s32 player, void* arg);
 extern s32 FindStringMessageListSub_8001FC4C(s32 list, void *name);
 extern void ControllerMessageBox(s32 a, s32 msg, s32 b, s32 c);
 extern void CrystalCamActivate(void);
-extern void AudioExitAnim(s32 mode, void *pos);
-extern void AudioAmbientUpdate(void);
-extern void AudioWaitToExit(s32 player);
-extern void AudioHeroicEffort(s32 player);
-extern void AudioSuchBravery(s32 player);
-extern void AudioExp(s32 player, s32 a);
-extern void AudioPotion(u32 color, void *pos, s32 heal);
 extern void update_player_milestone(void *player);
 extern void print_item_info(void *pos);
 extern void GrabPowerup(void* p, void *req);
@@ -2631,7 +2625,6 @@ extern void* BreatheElecTree;
 extern void* WingsTree;
 extern void* gFxNodeRoot;
 extern s32 ProcessSkinFX(void *, void *, s32);
-extern void AudioPlayerExit(void *);
 extern s32 NextWorldLevel(s32);
 extern s32 PrevWorldLevel(s32);
 extern void SetSkinFX(void *, s32, s32, s32, f32);
@@ -2642,13 +2635,11 @@ extern f32 atan2(f32, f32);
 extern void ModifyDamage(void *arg0, void *arg1, s32 arg2, f32 farg0);
 extern void do_vibe(s32, s32, s32);
 extern s32 StartBlockFX(s32, f32);
-extern void AudioPlayerHit(s32, s32);
 extern void *memset(void *, int, unsigned long);
 extern s32 strncmp(void *a, void *b, u32 n);
 extern void* memcpy(void* d, const void* s, u32 n);
 extern void StartGemFX(void *pos, s32 n);
 extern s32 StartDeathFX(void* node, s32 kind, u32 flags);
-extern void AudioPlayEvt102Follow(void *pos, s32 player);
 extern void AddItemSub(void *item);
 extern void LoadPlyrData(s32 player, s32 chartype, s32 flag);
 extern void strcpy(void *dst, void *src);
@@ -4400,7 +4391,7 @@ void do_exit(u8 *arg0, s32 arg1) {
     if (*(s16 *)(arg0 + 0x1F2) == 0 && arg1 != 0) {
         *(s16 *)(arg0 + 0x1F2) = level_exit_code != 0 ? 0 : 50;
         if (wave_end_state == 0) {
-            AudioPlayerExit(arg0 + 0x44);
+            AudioPlayerExit((f32 *)(arg0 + 0x44));
             DoWaveEndAudio();
             wave_end_state = 1;
         }
@@ -4458,7 +4449,6 @@ void do_exit(u8 *arg0, s32 arg1) {
 }
 
 
-extern void AudioHeartBeat(s32);
 s32 do_weakening(u8 *obj, s32 arg1) {
     s32 id = *(s32 *)obj;
 
@@ -4699,11 +4689,6 @@ static inline f32 fn_800785CC_clamp(f32 x) {
     return x;
 }
 
-void AudioPlayerDies(s32);
-void AudioPlayerSeverePain(s32);
-void AudioPlayerPoison(s32);
-void AudioPlayerPain(s32);
-void AudioNeedFood(s32, s32);
 s32 damage_player(s32 idx, f32 damage, s32 type, s32 flags, f32 *dir) {
     Player *p = ((Player *)gPlayers + (idx));
     s32 result = 0;
@@ -4961,7 +4946,6 @@ typedef struct {
 } EffectDmgDebugView;
 
 
-void AudioPlayEvt102(void);
 
 static inline Player *fn_80078E54_player(PotionBlitBaseView *game, s32 idx) {
     Player *p = game->players;
@@ -5183,30 +5167,17 @@ extern f64 __fabs(f64 x);
 
 extern s32 FireScrollActive(void);
 extern void DoWaveEndAudio(void);
-extern void AudioHeartBeat(s32 player);
-extern void AudioNeedFood(s32 kind, s32 player);
-extern void AudioPlayerPain(s32 player);
-extern void AudioPlayerPoison(s32 player);
-extern void AudioPlayerSeverePain(s32 player);
-extern void AudioPlayerDies(s32 player);
 /* Signatures from the animation-tree owner. Consumers outside the two
  * typed Player trees still use explicit adapters for unrecovered records. */
 extern s32 DeleteEffect(s32 effect, s32 mode);
-extern void AudioLevitatedown(s32 player);
-extern void AudioUngrow(s32 player);
-extern void AudioUnpojo(s32 player);
 /* PlaceItem: game/item.h (items.c defines Item* PlaceItem(s32, s32, char*,
  * void*); this TU's old `s32* PlaceItem(..., f32*)` was a wrong redeclaration). */
 /* AddItem: game/item.h (items.c defines Item* AddItem(void*, void*)). */
-extern void AudioPlayEvt102(void);
 extern void playerGiveGargItem(s32 player, s32 track, s32 sub);
 extern void sel_set_inactive(s32 player);
 extern s32 other_players_next_level(s32 player);
 extern void controls_remove_active_player(s32 player);
 extern void InitPlayerMissiles(void* p);
-extern void AudioCursorH(void);
-extern void AudioCursorSelect(void);
-extern void AudioCursorV(void);
 extern void StartEnemyGrid(f32* pos, f32 pad);
 extern s32 NextGridEnemy(void);
 /* Not via game/sys/memcard.h: player.c calls these with extra arguments and
@@ -5219,7 +5190,6 @@ extern void ControlsUpdate(void);
 extern void ReadControls(void);
 extern s32 any_level(u32 button);
 extern s32 any(u32 button);
-extern void AudioPlayerXray(s32 player);
 extern void get_player_pos(s32 player, s32 mode);
 extern void ClearPlyrData(s32 player);
 
@@ -5431,7 +5401,6 @@ typedef struct {
 
 
 void controls_remove_active_player(s32);
-void AudioPlayEvt102(void);
 
 static inline void fn_80079484_free(void** pp) {
     if (*pp != NULL) {
@@ -6009,30 +5978,17 @@ extern f64 __fabs(f64 x);
 
 extern s32 FireScrollActive(void);
 extern void DoWaveEndAudio(void);
-extern void AudioHeartBeat(s32 player);
-extern void AudioNeedFood(s32 kind, s32 player);
-extern void AudioPlayerPain(s32 player);
-extern void AudioPlayerPoison(s32 player);
-extern void AudioPlayerSeverePain(s32 player);
-extern void AudioPlayerDies(s32 player);
 /* Signatures from the animation-tree owner. Consumers outside the two
  * typed Player trees still use explicit adapters for unrecovered records. */
 extern s32 DeleteEffect(s32 effect, s32 mode);
-extern void AudioLevitatedown(s32 player);
-extern void AudioUngrow(s32 player);
-extern void AudioUnpojo(s32 player);
 /* PlaceItem: game/item.h (items.c defines Item* PlaceItem(s32, s32, char*,
  * void*); this TU's old `s32* PlaceItem(..., f32*)` was a wrong redeclaration). */
 /* AddItem: game/item.h (items.c defines Item* AddItem(void*, void*)). */
-extern void AudioPlayEvt102(void);
 extern void playerGiveGargItem(s32 player, s32 track, s32 sub);
 extern void sel_set_inactive(s32 player);
 extern s32 other_players_next_level(s32 player);
 extern void controls_remove_active_player(s32 player);
 extern void InitPlayerMissiles(void* p);
-extern void AudioCursorH(void);
-extern void AudioCursorSelect(void);
-extern void AudioCursorV(void);
 extern void StartEnemyGrid(f32* pos, f32 pad);
 extern s32 NextGridEnemy(void);
 extern s32 saveLoad(s32 a, s32 b, s32 c, void* buf, s32* size);
@@ -6042,7 +5998,6 @@ extern void ControlsUpdate(void);
 extern void ReadControls(void);
 extern s32 any_level(u32 button);
 extern s32 any(u32 button);
-extern void AudioPlayerXray(s32 player);
 extern void get_player_pos(s32 player, s32 mode);
 extern void ClearPlyrData(s32 player);
 
@@ -7514,30 +7469,17 @@ extern f64 __fabs(f64 x);
 
 extern s32 FireScrollActive(void);
 extern void DoWaveEndAudio(void);
-extern void AudioHeartBeat(s32 player);
-extern void AudioNeedFood(s32 kind, s32 player);
-extern void AudioPlayerPain(s32 player);
-extern void AudioPlayerPoison(s32 player);
-extern void AudioPlayerSeverePain(s32 player);
-extern void AudioPlayerDies(s32 player);
 /* Signatures from the animation-tree owner. Consumers outside the two
  * typed Player trees still use explicit adapters for unrecovered records. */
 extern s32 DeleteEffect(s32 effect, s32 mode);
-extern void AudioLevitatedown(s32 player);
-extern void AudioUngrow(s32 player);
-extern void AudioUnpojo(s32 player);
 /* PlaceItem: game/item.h (items.c defines Item* PlaceItem(s32, s32, char*,
  * void*); this TU's old `s32* PlaceItem(..., f32*)` was a wrong redeclaration). */
 /* AddItem: game/item.h (items.c defines Item* AddItem(void*, void*)). */
-extern void AudioPlayEvt102(void);
 extern void playerGiveGargItem(s32 player, s32 track, s32 sub);
 extern void sel_set_inactive(s32 player);
 extern s32 other_players_next_level(s32 player);
 extern void controls_remove_active_player(s32 player);
 extern void InitPlayerMissiles(void* p);
-extern void AudioCursorH(void);
-extern void AudioCursorSelect(void);
-extern void AudioCursorV(void);
 extern void StartEnemyGrid(f32* pos, f32 pad);
 extern s32 NextGridEnemy(void);
 extern s32 saveLoad(s32 a, s32 b, s32 c, void* buf, s32* size);
@@ -7547,7 +7489,6 @@ extern void ControlsUpdate(void);
 extern void ReadControls(void);
 extern s32 any_level(u32 button);
 extern s32 any(u32 button);
-extern void AudioPlayerXray(s32 player);
 extern void get_player_pos(s32 player, s32 mode);
 extern void ClearPlyrData(s32 player);
 
@@ -8051,10 +7992,6 @@ typedef struct PlayerPowerupsView {
 
 
 s32 DeleteEffect(s32 handle, s32 arg1);
-void AudioLevitatedown(s32 player);
-void AudioUngrow(s32 player);
-void AudioUnpojo(s32 player);
-void AudioPlayEvt102(void);
 f64 __sin(f64 x);
 
 static inline f32 lerp8007CC48(StatRange *r, f32 t) {
@@ -8445,7 +8382,7 @@ void PlayerProcessPowerups(PlayerPowerupsView *p) {
                 }
                 startSound8007CC48(p, mode);
             }
-            AudioPlayEvt102Follow(p->pos, player);
+            AudioPlayEvt102Follow((f32 *)p->pos, player);
         } else {
             if (p->death_effect >= 0) {
                 p->death_effect = DeleteEffect(p->death_effect, 0);
@@ -8848,7 +8785,6 @@ typedef struct {
 } SeeThruWorldInfoView;
 
 
-void AudioPlayerXray(s32 player);
 
 static inline void setDef_8007EDE8(s32 n, s32 *anim, SeeThruItemDef **def) {
     *anim = n;
@@ -9545,9 +9481,6 @@ static inline void fn_8008033C_update(s32 arg0, s32 n) {
     }
 }
 
-void AudioCursorSelect(void);
-void AudioCursorH(void);
-void AudioCursorV(void);
 void mini_inventory_update(s32 arg0) {
     Player *p = &gPlayers[arg0];
     MiniInvState *sel;

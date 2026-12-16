@@ -9,6 +9,7 @@
 #include "game/mb/mb_particle.h"
 #include "game/pb/pb_winglobals.h"
 #include "game/anim/atree.h"
+#include "game/sound/sounds.h"
 /* auto/text_80092FC0.c: SuicideExplosion from sabishii-bit's draft of SuicideExplosion (game/sfx/sfx.c): their file with the other functions removed, names mapped to this project's symbols. */
 /* sfx.c -- GCN SFX.OBJ (shell3D.pdb module .\Release\SFX.OBJ), NonMatching.
  *
@@ -1014,7 +1015,6 @@ s32 InitCustomEffectSub(void *hdr, char *name, s32 zmod, s32 alpha, s32 err);
 s32 FindEffectIdx(void);
 void ZeroEffect(s32 idx);
 u32 FloorCollide(void *pos, void *obj, s32 flag, s32 mode, f32 radius, f32 dy1, f32 dy2);
-void AudioEffect(s32 evt, f32 *pos);
 extern f32 gClockTime;
 
 /* Functions from 0x800911C8 to 0x80091210, found by decomp-toolkit. */
@@ -3747,8 +3747,6 @@ extern void ReflectVector(f32* vector, f32* normal, f32* out);
 extern void BossGenerateEnemy(f32* matrix);
 extern struct item* PlaceItem(s32 type, s32 subtype, char* name, f32* matrix);
 extern void AddItemSub(struct item* item);
-extern void AudioSplash(f32* pos);
-extern void AudioWeaponReflect();
 extern f32 ItemCollSub();
 extern void HealItem();
 extern f32 DamageItem();
@@ -3757,7 +3755,6 @@ extern void PlayerDamagedItem();
 extern void CritterSetFxHitTime();
 extern s32 RandInt(s32 limit);
 extern void DmgFxAdd(s32 idx);
-extern void AudioLegendItem(s32 mode, f32* position);
 extern u8 gEnemies[];
 extern int NumCritterInsts;
 extern f32 gGameTime;
@@ -5649,8 +5646,6 @@ extern void ReflectVector(f32* vector, f32* normal, f32* out);
 extern void BossGenerateEnemy(f32* matrix);
 extern struct item* PlaceItem(s32 type, s32 subtype, char* name, f32* matrix);
 extern void AddItemSub(struct item* item);
-extern void AudioSplash(f32* pos);
-extern void AudioWeaponReflect();
 extern f32 ItemCollSub();
 extern void HealItem();
 extern f32 DamageItem();
@@ -5659,7 +5654,6 @@ extern void PlayerDamagedItem();
 extern void CritterSetFxHitTime();
 extern s32 RandInt(s32 limit);
 extern void DmgFxAdd(s32 idx);
-extern void AudioLegendItem(s32 mode, f32* position);
 extern u8 gEnemies[];
 extern int NumCritterInsts;
 extern f32 gGameTime;

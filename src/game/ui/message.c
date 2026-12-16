@@ -4,6 +4,7 @@
 #include "game/player.h"
 #include "game/mb/mb_font.h"
 #include "game/mb/mb_blit.h"
+#include "game/sound/sounds.h"
 
 
 /* GDL in-game message / notification queue (GCN MESSAGE.OBJ region,
@@ -89,8 +90,6 @@ char* GetStringListText(int a, int b, int c, u32* d);
 int  GetStringListMsg(int a, int b);
 char* GetStringText(int a, int b, u32* c);
 void get_screen_pos(int camera, int* x, int* y, void* position);
-void AudioGainedLevel(int player, int value, int count);
-void AudioHelp(int player, u32 flags, int arg);
 
 /* --- forward decls (address order) --- */
 void msgUpdate(void);

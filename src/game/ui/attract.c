@@ -13,6 +13,7 @@
 #include "game/pb/pb_texture.h"
 #include "game/pb/pb_objregs.h"
 #include "game/audio/sndfx.h"
+#include "game/sound/sounds.h"
 
 typedef struct {
     s32 x;
@@ -58,21 +59,16 @@ s32 TitleMenu(s32);
 void TitleMenuInit(s32);
 s32 SelectLoadDone(void);
 void init_player_select(s32);
-void AudioPlayerStart(s32);
-void AudioCursorSelect(void);
-void AudioSelectReset(void);
 void new_attract_mode(s32, s32);
 void InitCamera(s32);
 void AllocMBMem(void);
 s32 LoadModel(char *, s32, s32, s32);
 void SelectLoadStart(void);
-void AudioSelect(s32);
 int sprintf(char *, char *, ...);
 s32 any_level(s32);
 void FontInitSpecial(char *, s32);
 void SetMaxFPS(s32);
 s32 LoadGauntWorldStart(s32);
-void AudioBuildStreamName(char *, s32);
 s64 OSGetTime(void);
 void init_targets(void);
 void ProcessEffects(void);

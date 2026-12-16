@@ -23,6 +23,7 @@
 #include "game/anim/atree.h"
 #include "game/audio/soundmgr.h"
 #include "game/audio/sndfx.h"
+#include "game/sound/sounds.h"
 
 typedef struct Vec3f {
     f32 x, y, z;
@@ -103,11 +104,6 @@ void EnablePlayerControls(void);
 void WritePlayerInfo(s32);
 void PlayerControls(void);
 void ClockOncePerFrame(void);
-void AudioMusicVolUpdate(void);
-void AudioSelectReset(void);
-void AudioSelect(s32);
-void ShopMusicStart(void);
-void AudioMenuBurn(void);
 s32 CheckSoftReset(void);
 s32 LoadGauntWorldDone(s32, s32);
 s32 towerGetRuneNearStat(s32, s32);

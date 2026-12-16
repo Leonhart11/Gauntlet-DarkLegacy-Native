@@ -7,6 +7,7 @@
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
 #include "game/mb/mb_blit.h"
+#include "game/sound/sounds.h"
 
 
 typedef struct PowerupItemView {
@@ -117,7 +118,6 @@ void StartGoodWizard(void);
 s32 GetWorldOrder(s32);
 void PlayerGiveRune(s32, s32);
 s32 InitCustomEffect(s32, char *, s32, s32);
-void AudioBossKey(Vec3f *);
 extern u32 CritterTypeLoaded();
 extern PowerupItemView *CritterNewInst(s32, s32, void *);
 extern s32 generate_enemy(f32 *, int, int, f32 *, int, void *, int, f32);
@@ -217,7 +217,7 @@ void BossDeath(void) {
         b = InitCustomEffect(sItemFile1Buf, "BOSSKEY2", 0, 0);
         gBossKeyBlit = StartFXSub(a, &pos, 0x80000040, 0x880, 0.0f);
         SfxSetMorph(gBossKeyBlit, b, 0, 30.0f);
-        AudioBossKey(&pos);
+        AudioBossKey((f32 *)&pos);
     }
     for (i = 0; i < 3; i++) {
         for (j = 0; j < 2; j++) {

@@ -29,6 +29,7 @@
 #include "game/anim/anim.h"
 #include "game/anim/atree.h"
 #include "game/audio/sndfx.h"
+#include "game/sound/sounds.h"
 
 /*
  * game/game/gamemain.c -- the top-level game-flow TU (a slice of it).
@@ -126,7 +127,6 @@ extern void  AudioResetInput(void);
 extern void  InitLighting(s32 arg0);
 extern void  reset_sel_menu(void);
 extern void  reset_attract_mode(void);
-extern void  AudioInit(void);
 extern void  ResolveWorldData(s32 worldlevel);
 extern void  SelectLoadStart(void);
 extern s32   SelectLoadDone(void);
@@ -197,7 +197,6 @@ extern s32   game_over_timer;
 extern s32   gFrameTicks;
 extern s32   game_mode_timer;
 extern s32   attract_after_game;
-extern void  AudioGameOver(void);
 extern f32   SetDrawStringScale(f32 s);
 /* MBTextMsg from game/mb_font.h is returned through the opaque
  * DrawStringText API. GC MBDrawText uses a 44-byte stride and initializes
@@ -224,7 +223,6 @@ extern void  setup_player_models(void);
 extern void  UnloadWeaponsPowerups(void);
 extern void  LoadWeapons(void);
 extern void  LoadWorldData(void);
-extern void  AudioStopSelect(void);
 extern void  init_prefs(void);
 
 /* Other game entry points. */
@@ -277,8 +275,6 @@ extern void DrawTextKeepScale(f32 scale, s32 x, s32 y, s32 flags, s32 color,
                               const char* fmt);
 extern s32  DrawNormalText(f32 scale, char* s, s32 flags);
 extern void WritePlayerInfo(s32 player);
-extern void AudioCountDown(s32 arg0);
-extern void AudioStopMusicA(void);
 extern s32  strcmp(const char* a, const char* b);
 struct MBBLIT;
 
@@ -349,8 +345,6 @@ extern f32 therm_dist_scale;
 extern s32 PlayerHasShard(s32 player, s32 shard);
 extern s32 PlayerHasRune(s32 player, s32 rune);
 extern s32 GetWorldOrder(s32 world);
-extern void AudioRuneGetCloser(f32* pos);
-extern void AudioRuneIsNear(f32* pos);
 
 extern s32  opt_restart_request;
 extern s32  good_wiz_exit_timer;
@@ -382,21 +376,15 @@ extern void setup_player_display(s32 player);
 extern void PlayerSaveState(s32 player, s32 mode);
 extern void camera_mode_level(s32 mode);
 extern s32  exit_progress;
-extern void BGMusicStart(void);
 extern void SetPlayerWindows(s32 mode);
 extern void StdCamInit(s32 arg0);
 extern void do_items(void);
 extern void do_enemies(void);
-extern void AudioMusicVolUpdate(void);
 extern s32  welcome_timer;
 
 extern s32  level_intro_state;
 extern s32  gGameplayPauseTimer;
 extern f32  gClockFrameStep;
-extern void AudioFootstep(s32 n);
-extern void AudioTimeRunsOut(void);
-extern void AudioCountDown(s32 n);
-extern void DoAudioTallySFX(s32 sel);
 extern void init_got_it(void);
 extern void DrawText(s32 x, s32 y, s32 flags, s32 color, ...);
 
@@ -412,8 +400,6 @@ extern u32  gLoadedWorld;
 extern s32  gLoadedLevel;
 
 extern s32  OptionsDone(void);
-extern void AudioSelectReset(void);
-extern void AudioEndGame(void);
 extern void TriggerCameraEnd(void);
 extern void AudioClearInputFlag(void);
 extern void init_targets(void);
@@ -429,7 +415,6 @@ extern void do_movie(void);
 extern void do_titlescreen(void);
 extern void init_titlescreen(void);
 extern void ProcessEffects(void);
-extern void AudioUnshrink(void);
 extern void abort_player(s32 player);
 extern void kill_player(s32 player);
 extern void init_player_select(s32 mode);
@@ -447,7 +432,6 @@ extern s32  do_mapscreen(s32 mode);
 extern s32  do_gamemovie(void);
 extern s32  do_shop(void);
 extern s32  check_active_players(void);
-extern void AudioExitAnim(s32 a, s32 b);
 extern s32  init_mapscreen(s32 a, s32 b);
 extern void towerRecordLevelBeaten(u32 a, s32 b);
 
