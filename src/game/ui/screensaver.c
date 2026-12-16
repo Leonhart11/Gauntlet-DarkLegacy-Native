@@ -12,6 +12,7 @@
 #include "game/sys/psx2.h"
 #include "game/sys/sysservice.h"
 #include "game/sys/main.h"
+#include "game/mb/mb_struct.h"
 
 typedef struct Vec3f {
     f32 x, y, z;
@@ -62,11 +63,6 @@ typedef struct NamePair {
     char *b;
 } NamePair;
 
-typedef struct TexInfo {
-    u16 pad0[5];
-    u16 w;
-    u16 h;
-} TexInfo;
 
 
 /* ---- other TUs ---- */
@@ -97,7 +93,6 @@ void MBBlitSetColor(void *blit, u32 color);
 void MBBlitSetAlpha(void *blit, u32 alpha);
 s32 MBOX_FindTexture(char *name, s32 *out);
 s32 MBOX_FindTexture_Err(char *name, s32 *out, s32 err);
-TexInfo *MBRomTexPtr(s32 texidx);
 
 int FixMLineText(char *src, char *dst, void *lines);
 int DrawNormalText(char *text, int font, f32 scale);
@@ -658,7 +653,7 @@ static void *disp_piece(PanelPiece *arg0, s32 arg1, char *arg2) {
     char buf[32];
     s32 tex;
     void *obj;
-    TexInfo *info;
+    MBRomTexture *info;
 
     if (arg0->name == NULL) {
         return 0;
@@ -673,9 +668,9 @@ static void *disp_piece(PanelPiece *arg0, s32 arg1, char *arg2) {
     info = MBRomTexPtr(tex);
     mbBlitCalcWidth(obj, arg0->x + arg1, arg0->y, 3.0f);
     if (info != NULL) {
-        mbBlitProject(obj, info->w, info->h);
-        arg0->w = info->w;
-        arg0->h = info->h;
+        mbBlitProject(obj, info->width, info->height);
+        arg0->w = info->width;
+        arg0->h = info->height;
     }
     return obj;
 }

@@ -8,6 +8,7 @@
 #include "game/sys/recorder.h"
 #include "game/sys/main.h"
 #include "game/mb/mb_util.h"
+#include "game/mb/mb_struct.h"
 /*
  * player.c -- GCN PLAYER.OBJ (shell3D.pdb module .\Release\PLAYER.OBJ), FULL MODULE.
  *
@@ -2640,7 +2641,6 @@ extern void mbBlitCalcWidth(void* blit, s32 x, s32 y, f32 z);
 extern void mbBlitProject(void* blit, s32 w, s32 h);
 extern void mbBlitCvtCoord(void* blit, f32 z);
 extern void mbBlitUpdateEntry(void* blit, u32 mask, u32 set);
-extern void* MBRomTexPtr(u32 tex);
 extern f32 MBSetFontZ(f32 z);
 extern s32 MBSetFontFlags(s32 flags);
 extern void MBWorldToScreen(void *out, void *pos);

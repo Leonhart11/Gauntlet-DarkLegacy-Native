@@ -17,16 +17,9 @@
  */
 
 #include "types.h"
+#include "game/mb/mb_struct.h"
 #include "game/ps2/ml_error.h"
 
-typedef struct MBRomTexture {
-    u16 field0;
-    u16 field2;
-    u32 word4;
-    u16 field8;
-    u16 fieldA;
-    u32 wordC;
-} MBRomTexture;
 
 typedef struct MBRomTexturePageData {
     u8 _pad00[0x58];
@@ -62,8 +55,6 @@ static inline MBRomTexture* romTexPtr(s32 texidx, MBStructGlobals* globals)
     return &page->data->textures[(u32) texidx & 0xFFFF];
 }
 
-MBRomTexture* MBRomTexPtr(s32 texidx);
-
 /* 0x800B9EBC */
 void MBCopyTexture(s32 sourceIndex, s32 destinationIndex)
 {
@@ -89,11 +80,11 @@ void MBSetRomTexture(s32 texidx, volatile MBRomTexture* texture)
     pbDeleteTexture(texidx);
     globals = gWinGlobals;
     destination = romTexPtr(texidx, globals);
-    keep2 = destination->field2;
-    keep8 = destination->field8;
+    keep2 = destination->flags;
+    keep8 = destination->_unk08;
     *destination = *texture;
-    destination->field2 = keep2;
-    destination->field8 = keep8;
+    destination->flags = keep2;
+    destination->_unk08 = keep8;
 }
 
 /* 0x800BA024 */

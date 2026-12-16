@@ -2,6 +2,7 @@
 #include "common.h"
 #include "game/ps2/ml_error.h"
 #include "game/sys/ml_mem.h"
+#include "game/mb/mb_struct.h"
 
 /* ---- types ---- */
 typedef struct GXTlutRegion {
@@ -10,16 +11,6 @@ typedef struct GXTlutRegion {
 typedef GXTlutRegion *(*GXTlutRegionCallback)(u32 name);
 
 /* GC ROM texture record (0x10 bytes) */
-typedef struct PbRomTexture {
-    u8 format;
-    s8 model;
-    u16 flags;
-    void *data;
-    u16 _unk08;
-    u16 width;
-    u16 height;
-    s16 index;
-} PbRomTexture;
 
 /* 0x30-byte GX texture entry: GXTexObj + GXTlutObj + region selectors */
 typedef struct PbTextureObject {
@@ -34,7 +25,7 @@ typedef struct MODELHEADER {
     u8 _pad00[0x48];
     u32 romtex_cnt;
     u8 _pad4c[0x0c];
-    PbRomTexture *romtexs;
+    MBRomTexture *romtexs;
     u8 _pad5c[0x14];
     s32 dataShift;
     u8 _pad74[4];
@@ -118,7 +109,6 @@ void GXInitTexObjTlut(void *obj, s32 tlut);
 void GXInitTlutObj(void *tlut, void *lut, s32 fmt, u16 n);
 void GXLoadTlut(void *tlut, s32 region);
 void *memset(void *, int, unsigned long);
-void *MBRomTexPtr(s32);
 void sSetTexture(s32 arg0, s32 arg1);
 void pbTextureFormatTextureCache(s32);
 s32 pbAllocTlutRegion(u8 type, u32 id);
@@ -131,7 +121,7 @@ static inline MODELHEADER *PbTexDescAt(PBGLOBAL *mgr, s32 i) {
     return *(MODELHEADER **)((u8 *)mgr->model_p + i * 16 + 4);
 }
 
-static inline PbRomTexture *PbRomTexAt(PBGLOBAL *mgr, u32 id) {
+static inline MBRomTexture *PbRomTexAt(PBGLOBAL *mgr, u32 id) {
     s32 hi = id >> 16;
     s32 lo = id & 0xFFFF;
     return &(*(MODELHEADER **)((u8 *)mgr->model_p + hi * 16 + 4))->romtexs[lo];
@@ -265,11 +255,11 @@ void pbSetupTextures(s32 id) {
     texObjs = desc->texinfo;
 
     while ((u32)i < desc->romtex_cnt) {
-        PbRomTexture* tex;
-        PbRomTexture* texBase;
+        MBRomTexture* tex;
+        MBRomTexture* texBase;
         s32 previousOffset;
         u32 currentData;
-        PbRomTexture* previous;
+        MBRomTexture* previous;
         s32 j;
         u8 found;
 
@@ -277,7 +267,7 @@ void pbSetupTextures(s32 id) {
         obj->region = -1;
         found = 0;
         obj->paletteRegion = -1;
-        tex = (PbRomTexture*)((u8*)(texBase = desc->romtexs) +
+        tex = (MBRomTexture*)((u8*)(texBase = desc->romtexs) +
                               texOffset);
 
         if ((tex->flags & 0x100) == 0) {
@@ -286,7 +276,7 @@ void pbSetupTextures(s32 id) {
             while ((u32)j < (u32)i && !found) {
                 previous = desc->romtexs;
                 if ((currentData = (u32)tex->data) ==
-                    (u32)(previous = (PbRomTexture*)((u8*)previous + previousOffset))->data) {
+                    (u32)(previous = (MBRomTexture*)((u8*)previous + previousOffset))->data) {
                     s32 paletteIndex = previous->index;
                     found = 1;
                     tex->index = paletteIndex;
@@ -441,7 +431,7 @@ void pbSetupTexture(s32 idx) {
     s32 off;
     s8 id;
     MODELHEADER *obj;
-    PbRomTexture *e;
+    MBRomTexture *e;
     s32 add;
     u32 i;
 
@@ -453,7 +443,7 @@ void pbSetupTexture(s32 idx) {
     add = obj->dataShift;
     id = idx;
     for (i = 0; i < obj->romtex_cnt; i++) {
-        off = i * sizeof(PbRomTexture);
+        off = i * sizeof(MBRomTexture);
         e = &obj->romtexs[i];
         e->index = -1;
         e->model = id;
@@ -536,7 +526,7 @@ s32 pbLoadTex(u32 id) {
     u32 lo = id & 0xFFFF;
     u8 flag = 1;
     u8 dirty;
-    PbRomTexture *item;
+    MBRomTexture *item;
     PbTextureObject *elem;
     PbSpecialTlut *res;
     s32 type;

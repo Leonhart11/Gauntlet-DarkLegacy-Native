@@ -7,6 +7,7 @@
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
 #include "game/sys/ml_mem.h"
+#include "game/mb/mb_struct.h"
 
 #undef NULL
 #define NULL 0
@@ -234,7 +235,6 @@ static inline void SetScaledPos_800B3444(MBBLIT *arg0, s32 x, s32 y, f32 z) {
 }
 s32 mbInitBlitEntry(MBBLIT *arg0, s32 arg1, s32 arg2) {
     void mbBlitProject(MBBLIT *, s32, s32);
-    void *MBRomTexPtr(s32);
     s32 old;
     s32 w;
     s32 h;
@@ -292,7 +292,6 @@ s32 mbInitBlitEntry(MBBLIT *arg0, s32 arg1, s32 arg2) {
     return old;
 }
 void mbBlitSetupVerts(MBBLIT *arg0, f32 u0, f32 u1, f32 v0, f32 v1) {
-    void *MBRomTexPtr(s32);
     void *info;
     s16 t;
     f32 w;
@@ -451,7 +450,6 @@ void mbBlitCalcX(MBBLIT *arg0, s32 *arg1, s32 *arg2) {
     }
 }
 
-void *MBRomTexPtr(s32);
 void mbBlitProject(MBBLIT *arg0, s32 arg1, s32 arg2) {
     MBGlobalState *g;
     s32 flags;

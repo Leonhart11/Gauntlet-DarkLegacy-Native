@@ -1,6 +1,7 @@
 /* game/g3d/auxanim.c: 0x800183FC-0x80019090. From sabishii-bit's Gauntlet decomp (game/g3d/auxanim.c), names mapped to this project's symbols. */
 #include "types.h"
 #include "game/ps2/ml_error.h"
+#include "game/mb/mb_struct.h"
 
 /* Gauntlet Dark Legacy texture-mod / object-animation subsystem.
  * Real function names are from the Xbox build's AUXANIM.OBJ (shell3D.pdb).
@@ -39,6 +40,8 @@ typedef struct SCROLL {
     /* 0x0C */ float y1;
 } SCROLL; /* 0x10 */
 
+/* view of MBRomTexture (game/mb/mb_struct.h): reads +0x08 both as s16 and
+ * as u16, which MBRomTexture spells as one u16 field */
 typedef struct ROMTEXTURE {
     /* 0x00 */ u16 unk0;
     /* 0x02 */ u16 flags;
@@ -56,11 +59,8 @@ static int texmod_scrollidx;
 extern int InfFrame;
 extern SCROLL gMBTexScroll[64];
 
-extern void* MBRomTexPtr(int handle);
-extern void MBSetRomTexture(int handle, void* p);
 extern int MBOX_FindTexture_Sub(char* name, int* p, int a, int b, int c);
 extern int MBOX_FindTexture(char* name, int* p);
-extern void MBCopyTexture(int a, int b);
 extern void MBClearTexscroll(void);
 extern void MBTreeSetFlags(int a, int b, int c);
 extern void MBTreeClearFlags(int a, int b, int c);
@@ -173,7 +173,7 @@ void InitTexMod(TEXMOD* tm, int texidx)
                 if (tm->atree != -1) {
                     break;
                 }
-                t = MBRomTexPtr(tex);
+                t = (ROMTEXTURE*)MBRomTexPtr(tex);
                 if ((t->flags & 0x40) != 0) {
                     tm->seqidx = t->scrollIdx.s;
                 } else {

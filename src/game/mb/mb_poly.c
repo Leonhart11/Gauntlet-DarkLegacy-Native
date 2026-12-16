@@ -19,6 +19,7 @@
 #include "game/pbwindow.h"
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
+#include "game/mb/mb_struct.h"
 /* ---- from dolphin/gx/GXVert.h ---- */
 #ifndef _DOLPHIN_GX_GXVERT_H_
 #define _DOLPHIN_GX_GXVERT_H_
@@ -234,15 +235,9 @@ typedef struct PolyWinGlobals {
 } PolyWinGlobals;
 
 /* --- externs --- */
-typedef struct TexInfo {
-    u8  _00[0x0A];
-    u16 w;            /* +0x0A texture width (fixed point) */
-    u16 h;            /* +0x0C texture height */
-} TexInfo;
 
 void* memset(void* p, int c, u32 n);
 PolyContext* MBNewNode(s32 a, void* cfg, s32 n); /* MB hash/context create */
-TexInfo* MBRomTexPtr(s32 tex);                      /* texture bind/lookup */
 u32  __cvt_fp2unsigned(f64 x);
 void mbBlitGetPage(void);
 void mbBlitSetPage(void);
@@ -467,7 +462,7 @@ void MBPolyInstUpdateVerts(PolyInstance* inst, s32 count, f32* src) {
 void MBPolyInstUpdateTex(PolyInstance* inst, s32 tex) {
     s32 n = inst->type;
     PolyVert* v = inst->verts;
-    TexInfo* t;
+    MBRomTexture* t;
     s32 i;
     u8 unused[8];
 
@@ -477,8 +472,8 @@ void MBPolyInstUpdateTex(PolyInstance* inst, s32 tex) {
         /* map each vertex against the per-type UV template, scaled by the
            bound texture's dimensions into fixed-point texcoords. */
         for (i = 0; i < n; i++) {
-            v[i].u = (s16)((f64)t->w * (16.0 * stvals[n - 3][i][0]) + 0.5);
-            v[i].v = (s16)((f64)t->h * (16.0 * stvals[n - 3][i][1]) + 0.5);
+            v[i].u = (s16)((f64)t->width * (16.0 * stvals[n - 3][i][0]) + 0.5);
+            v[i].v = (s16)((f64)t->height * (16.0 * stvals[n - 3][i][1]) + 0.5);
         }
     } else {
         inst->tex = -1;

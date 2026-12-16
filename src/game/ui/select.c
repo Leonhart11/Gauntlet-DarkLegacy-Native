@@ -5,6 +5,7 @@
 #include "game/sys/recorder.h"
 #include "game/sys/memcard.h"
 #include "game/sys/main.h"
+#include "game/mb/mb_struct.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -653,18 +654,6 @@ typedef struct BlitPlacement {
     s32 scale;  /* +0x08 (page+0x28) blit scale, converted to f32 at use     */
 } BlitPlacement;
 
-/* file-local view of the ROM texture header MBRomTexPtr() returns; only the
- * two fields this TU reads are named.  Same offsets and field names as the
- * MBTextureDef reconstruction already verified in game/mb/mb_blit.c (width
- * 0x0A, height 0x0C) -- reused verbatim rather than introducing a third
- * spelling for one record (mb_struct.c calls it MBRomTexture, mb_poly.c
- * TexInfo).  Only used to feed offsetof(); never cast a live pointer. */
-typedef struct MBTextureDef {
-    u8 _pad00[0x0A];
-    u16 width;   /* +0x0A */
-    u16 height;  /* +0x0C */
-} MBTextureDef;
-extern MBTextureDef* MBRomTexPtr(s32 tex);
 
 /* file-local view of the per-class progression slot update_class_attr reads:
  * a 24-byte record array based at the player record + 0x0A90 and indexed by
@@ -1045,7 +1034,7 @@ s32 serve_blits(s32 player) {
             mbBlitInit3414(obj, 1);
             break;
         case 3: {
-            MBTextureDef *tex = MBRomTexPtr(obj->tex);
+            MBRomTexture *tex = MBRomTexPtr(obj->tex);
             s32 w = tex->width;
             s32 h = tex->height;
             f32 scale;
@@ -1112,7 +1101,7 @@ s32 serve_blits(s32 player) {
         case 4: {
             s32 t;
             s32 v;
-            MBTextureDef *tex;
+            MBRomTexture *tex;
             s32 w;
             s32 h;
             f32 scale;
