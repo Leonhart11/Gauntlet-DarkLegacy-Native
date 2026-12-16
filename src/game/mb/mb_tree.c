@@ -5,6 +5,7 @@
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
 #include "game/sys/ml_mem.h"
+#include "game/mb/mb_poly.h"
 
 /*
  * mb_tree.c - MB scene-graph node tree (MB_TREE.OBJ).
@@ -42,7 +43,6 @@ extern mbnode* gMBPreSceneRoot;
 extern mbnode* defaultBlitList;
 extern mbnode* gDiag_DE8;
 extern mbnode* gDiag_DEC;
-extern mbnode* gPolyCtx;
 
 /* .sbss (emitted in reverse definition order) */
 mbnode* gMBFreeNodes;
@@ -80,7 +80,6 @@ void MBNodeInsert(mbnode* node, mbnode* parent);
 extern void MBRemovePsys(mbnode* node);
 extern void MBInitObjects(s32 enable);
 extern void MBInitBlits(s32 makeNodes);
-extern void MBInitPolys(s32 useHash);
 void MBNodeInit(mbnode* node, s32 type);
 mbnode* MBCreateNode(void);
 
@@ -553,9 +552,9 @@ void MBTreeInit(void)
     MBTreeMoveAfter(gMBPsysRoot, gSceneRoot);
     MBTreeMoveAfter(gMBPostSceneRoot, gMBPsysRoot);
     MBTreeMoveAfter(gMBSortObjNode, gMBPostSceneRoot);
-    MBTreeMoveAfter(gPolyCtx, gMBSortObjNode);
-    MBTreeMoveAfter(gMBDistObjNode, gPolyCtx);
-    MBTreeMoveAfter(gPolyCtx, gMBPsysDrawNode);
+    MBTreeMoveAfter((mbnode *)gPolyCtx.value, gMBSortObjNode);
+    MBTreeMoveAfter(gMBDistObjNode, (mbnode *)gPolyCtx.value);
+    MBTreeMoveAfter((mbnode *)gPolyCtx.value, gMBPsysDrawNode);
     MBTreeMoveAfter(defaultBlitList, gMBDistObjNode);
     MBTreeMoveAfter(gMBFontNode, defaultBlitList);
     MBTreeMoveAfter(gDiag_DE8, gMBFontNode);

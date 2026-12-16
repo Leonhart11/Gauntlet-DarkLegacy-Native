@@ -2,6 +2,7 @@
 #include "common.h"
 #include "game/ps2/ml_error.h"
 #include "game/mb/mb_util.h"
+#include "game/mb/mb_poly.h"
 /* auto/text_80092FC0.c: SuicideExplosion from sabishii-bit's draft of SuicideExplosion (game/sfx/sfx.c): their file with the other functions removed, names mapped to this project's symbols. */
 /* sfx.c -- GCN SFX.OBJ (shell3D.pdb module .\Release\SFX.OBJ), NonMatching.
  *
@@ -992,10 +993,6 @@ s32 lbl_80122E84[5] = { 0, 0, 0, 0, 17 };
 f32 lbl_80122E98[3] = { 31.415926f, 0.0f, 0.0f };
 extern struct atreeheader *FamiliarSpit[];
 void *MBNewNode(void *parent, void *mat, s32 flag);
-void *MBNewPoly(void *ctx, s32 type, s32 tex, f32 *verts);
-void MBPolyInstSetColorAlpha(void *p, u32 color, s32 alpha);
-void MBPolyInstUpdateVerts(void *p, s32 nverts, f32 *verts);
-void MBRemovePolyInst(void *p);
 void *MBOX_NewObject(const char *name, void *matrix, void *parent, u32 flags);
 s32 MBOX_FindTexture_Sub(char *name, void *out, s32 a, s32 b, s32 flag);
 void *AtreeMatch(void *buf, char *name, s32 flag);
@@ -7348,7 +7345,7 @@ void ZeroEffect(s32 arg0) {
     *(s32 *)(e + 0xD0) = 0;
     *(f32 *)(e + 0x7C) = 0.0f;
     if (*(u8 **)(e + 0xD4) != NULL) {
-        MBRemovePolyInst(*(u8 **)(e + 0xD4));
+        MBRemovePolyInst(*(PolyInstance **)(e + 0xD4));
     }
     *(u8 **)(e + 0xD4) = NULL;
     *(f32 *)(e + 0x70) = 0.0f;

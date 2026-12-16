@@ -7,6 +7,7 @@
 #include "game/sys/ml_mem.h"
 #include "game/sys/main.h"
 #include "game/mb/mb_util.h"
+#include "game/mb/mb_poly.h"
 
 static const char psfx_str_psys[] = "Unable to generate psys";
 static const char psfx_str_toolarge[] = "pdata file %s: file on disk go too large for buffer";
@@ -296,7 +297,6 @@ s32 PlayerStartMissile(PlayerSfxView *, f32 *, u32, s32, f32, f32);
 
 long long __cvt_dbl_usll(double);
 f32 __cvt_sll_flt(long long);
-void MBRemovePolyInst(void *);
 s32 player_get_powerup_state(PlayerSfxView *, s32, s32, f32);
 
 static inline void shake80089350(PlayerSfxView *obj, PlayerSfxView *other, f32 power) {
@@ -440,7 +440,7 @@ void PlyrSfxDoDamage(PlayerSfxView *obj, s32 idx, f32 t0, f32 t1, PlayerSfxView 
                                 }
                                 if (e->flags & 0x1000) {
                                     if (p->streak != NULL) {
-                                        MBRemovePolyInst(p->streak);
+                                        MBRemovePolyInst((PolyInstance *)p->streak);
                                         p->streak = NULL;
                                     }
                                 }

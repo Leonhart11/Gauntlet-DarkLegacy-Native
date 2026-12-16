@@ -1,6 +1,7 @@
 /* game/pb/pb_tree.cpp: 0x800C79E4-0x800C8044. From sabishii-bit's Gauntlet decomp (game/pb/pb_tree.cpp), names mapped to this project's symbols. */
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
+#include "game/mb/mb_poly.h"
 /*
  * pb_tree.cpp - scene-tree traversal + per-node render dispatch (PB_TREE.OBJ).
  *
@@ -99,7 +100,6 @@ s32 MBTraversePsys(PBTREENODE* node, mat44* mat);
 
 /* mb_blit.c / mb_poly.c / mb_font.c */
 void MBDrawBlits(PBTREENODE* node);
-void MBDrawPolyInsts(PBTREENODE* node);
 void MBRenderText(void);
 
 /* ps2/ml_fmath.c matrix helpers */
@@ -323,7 +323,7 @@ void pbRenderNode(PBTREENODE* node)
 
     case 10:
         if (draw_polys_on != 0) {
-            MBDrawPolyInsts(node);
+            MBDrawPolyInsts((PolyContext *)node);
         }
         break;
 
