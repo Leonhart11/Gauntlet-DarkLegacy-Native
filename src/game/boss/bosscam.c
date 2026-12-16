@@ -40,12 +40,6 @@ typedef struct {
     u8 pad_0x894[0x2AC8];
 } PlayerCam;
 
-typedef struct {
-    u8 pad_0x00[0xBC];
-    f32 attn_vel_dir[3];
-    f32 attn_vel_dir_vel[3];
-} NewCamView;
-
 static CameraMatrix gTriggerCameraMatrix;
 static f32 gPlayerViewPos[3];
 u8 gGameCameraData[0x1B4];
@@ -935,8 +929,8 @@ void BossCamLimitAttn(f32 *pos) {
                                                         CAMMAXDISTVEL, CAMDISTACCEL);
         }
         for (i = 0; i < 3; i++) {
-            ((NewCamView *)gGameCamera)->attn_vel_dir[i] = CamSpring(
-                &((NewCamView *)gGameCamera)->attn_vel_dir_vel[i], ((NewCamView *)gGameCamera)->attn_vel_dir[i], d[i],
+            (gGameCamera + i)[0xBC / 4] = CamSpring(
+                &(gGameCamera + i)[0xC8 / 4], (gGameCamera + i)[0xBC / 4], d[i],
                 CAMMAXDIRVEL, CAMDIRACCEL);
         }
         gGameCamera[0xA4 / 4] = gGameCamera[0xBC / 4] * gGameCamera[0xD4 / 4] + gGameCamera[0xB0 / 4];

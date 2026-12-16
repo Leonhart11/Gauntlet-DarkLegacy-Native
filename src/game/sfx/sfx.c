@@ -192,11 +192,6 @@ typedef struct EffectPage {
 } EffectPage;
 
 /* Authoring row consumed by InitEffects before it becomes EffectHeader. */
-typedef struct EffectSourceInfoView {
-    char desc[32];
-    s32 zmod;
-    s32 alpha;
-} EffectSourceInfoView;
 #define EFFECTS_POOL ((Effect*)&EffectInfo[248])
 
 /* view of the fx .bss page with the per-enemy fx-type tables that sit
@@ -1644,8 +1639,8 @@ typedef struct {
     ComboFxVec vecs[7];
     s32 vecIdx[16];
     u8 padAC[0xDE8 - 0xAC];
-    s32 types[4];     /* ComboFxView.types */
-    s32 mainType;    /* ComboFxView.mainType */
+    s32 types[4];
+    s32 mainType;
 } ComboFxColorTable;
 
 #define fw_color (*(ComboFxColorTable *)fw_color)
@@ -1813,7 +1808,7 @@ typedef struct {
     u8 pad78[0x7C - 0x78];
     s32 vecIdx[16];
     u8 padBC[0xDC4 - 0xBC];
-    s32 shieldid[16];  /* MagicView.shieldid: shield fx type per magic type */
+    s32 shieldid[16];  /* shield fx type per magic type */
 } ShieldFxColorTable;
 
 #define fw_color (*(ShieldFxColorTable *)fw_color)
@@ -2134,10 +2129,10 @@ typedef struct {
     u8 pad78[0x7C - 0x78];
     s32 vecIdx[16];
     u8 padBC[0xD9C - 0xBC];
-    s32 magicid[5];   /* MagicView.magicid */
-    s32 throwid[16];  /* MagicView.throwid */
+    s32 magicid[5];
+    s32 throwid[16];
     u8 padDF0[0xE10 - 0xDF0];
-    ThrowMagicFxVec pyr;    /* +0xE10 throw pyr velocity (MagicView.pyr) */
+    ThrowMagicFxVec pyr;    /* +0xE10 throw pyr velocity */
 } ThrowMagicFxColorTable;
 
 #define fw_color (*(ThrowMagicFxColorTable *)fw_color)
@@ -2290,7 +2285,7 @@ typedef struct {
     u8 pad78[0x7C - 0x78];
     s32 vecIdx[16];
     u8 padBC[0xD9C - 0xBC];
-    s32 magicid[16];  /* MagicView.magicid */
+    s32 magicid[16];
 } MagicFxColorTable;
 
 
@@ -2539,53 +2534,9 @@ static inline s32 StartFXSubGutsP(EffectPage* page, s32 type, f32* pos, u32 fla,
 
 
 
-typedef struct ComboFxView {
-    u8 _0000[24];
-    f32 colors[7][3];
-    s32 colorpick[4];
-    u8 _007C[3436];
-    s32 types[4];
-    s32 mainType;
-} ComboFxView;
 
 
 
-
-
-/* typed view of the magic FX def table at fw_color: MWCC emits the
- * member-array accesses as add(base,scaled-index) + member-offset
- * displacement, which raw byte math refuses to produce */
-typedef struct MagicView {
-    u8 _p0[24];
-    f32 colors[1][3];   /* +24  color triplets, stride 12  */
-    u8 _p1[72];
-    s32 colorpick[1];   /* +108 per-player-class color idx */
-    u8 _p2[12];
-    s32 coloridx[1];    /* +124 per-magic-type color idx   */
-    u8 _p3a[3216];
-    s32 hitmorph[5];    /* +3344 default hit fx by damage type */
-    s32 kindidA[1];     /* +3364 base fx id per element    */
-    u8 _q0[16];
-    s32 kindidB[1];     /* +3384 alt fx id per element     */
-    u8 _q1[16];
-    s32 kindidC[1];     /* +3404 base big fx id            */
-    u8 _q2[16];
-    s32 kindidD[1];     /* +3424 alt big fx id             */
-    u8 _q3[16];
-    s32 kindidE[1];     /* +3444 base beam fx id           */
-    u8 _q4[16];
-    s32 kindidF[1];     /* +3464 alt beam fx id            */
-    u8 _q5[16];
-    s32 magicid[1];     /* +3484 magic fx id per type      */
-    u8 _p3b[16];
-    s32 throwid[1];     /* +3504 throw fx id per type      */
-    u8 _p3c[16];
-    s32 shieldid[1];    /* +3524 shield fx id per type     */
-    u8 _p4[52];
-    s32 fxflags[1];     /* +3580 damage-type flags per fx  */
-    u8 _p5[16];
-    f32 pyr[3];         /* +3600 throw pyr velocity        */
-} MagicView;
 
 
 
@@ -2601,27 +2552,15 @@ typedef struct MagicView {
 
 
 
-/* pool-entry view for the magic-FX param block */
-typedef struct MagicFxView {
-    u8  _pad00[124];
-    f32 damagedelay;              /* 0x7C */
-    u8  _pad80[44];
-    f32 damage;              /* 0xAC */
-    u8  _padB0[4];
-    s32 damagetype;              /* 0xB4 */
-    f32 damageradius;              /* 0xB8 */
-    u16 owner;              /* 0xBC */
-} MagicFxView;
-
 /* shared magic-FX param seeding (auto-inlined at each Start* site) */
 static inline void SetMagicParams(u8* base, s32 idx, s32 tf, f32 power, f32 scale,
                            s32 owner)
 {
     if (idx >= 0) {
         u8* mp = base;
-        MagicFxView* fx;
+        Effect* fx;
         mp += idx * 240;
-        fx = (MagicFxView*)(mp + 2976);
+        fx = (Effect*)(mp + 2976);
         if ((tf & 15) >= 5) {
             tf = tf & ~0xC;
         }
@@ -2650,9 +2589,9 @@ static inline void SetSuicideParamsA(u8* base, s32 idx, s32 tf, f32 power)
 {
     if (idx >= 0) {
         u8* mp = base;
-        MagicFxView* fx;
+        Effect* fx;
         mp += idx * 240;
-        fx = (MagicFxView*)(mp + 2976);
+        fx = (Effect*)(mp + 2976);
         if ((tf & 15) >= 5) {
             tf = tf & ~0xC;
         }
@@ -2668,9 +2607,9 @@ static inline void SetSuicideParamsB(u8* base, s32 idx, s32 tf, f32 power)
 {
     if (idx >= 0) {
         u8* mp = base;
-        MagicFxView* fx;
+        Effect* fx;
         mp += idx * 240;
-        fx = (MagicFxView*)(mp + 2976);
+        fx = (Effect*)(mp + 2976);
         if ((tf & 15) >= 5) {
             tf = tf & ~0xC;
         }
@@ -2980,8 +2919,8 @@ s32 SuicideExplosion(f32* pos, f32 dmg)
 static inline void SetEnemyDeathParams(u8* base, s32 idx, s32 tf)
 {
     if (idx >= 0) {
-        MagicFxView* mp = (MagicFxView*)(base + idx * 240);
-        mp = (MagicFxView*)((u8*)mp + 2976);
+        Effect* mp = (Effect*)(base + idx * 240);
+        mp = (Effect*)((u8*)mp + 2976);
         if ((tf & 15) >= 5) {
             tf &= ~0xC;
         }
@@ -3610,39 +3549,21 @@ s32 StartFXMissile(s32 sound, s32 arg1, f32 *pos, s32 arg3, s32 arg4, s32 arg5, 
 /* Functions from 0x80093D08 to 0x80093D98, found by decomp-toolkit. */
 #include "common.h"
 
-typedef struct EffectView_SfxSet {
-    u8 pad_0x0[0x64];
-    s32 flags;
-    u8 pad_0x68[0x74 - 0x68];
-    f32 morphtime;
-    u8 pad_0x78[0xA0 - 0x78];
-    f32 weight;
-    u8 pad_0xA4[0xBC - 0xA4];
-    s16 owner;
-    u8 pad_0xBE[0xC0 - 0xBE];
-    s16 fxmorph;
-    s16 fxmorph2;
-    u8 pad_0xC4[0xE4 - 0xC4];
-    s32 targetnode;
-    u8 pad_0xE8[0xF0 - 0xE8];
-} EffectView_SfxSet;
-
-#define Effects ((EffectView_SfxSet *)Effects)
 
 void SfxSetHitTarget(s32 arg0, struct mbnode *target, f32 arg2) {
-    EffectView_SfxSet *entry;
+    Effect *entry;
 
     if (arg0 < 0) {
         return;
     }
     entry = &Effects[arg0];
-    entry->targetnode = (s32)target;
+    entry->targetnode = target;
     entry->weight = arg2;
     entry->flags |= 0x40000000;
 }
 
 void SfxSetOwner(s32 arg0, s32 arg1) {
-    EffectView_SfxSet *entry;
+    Effect *entry;
 
     if (arg0 < 0) {
         return;
@@ -3652,7 +3573,7 @@ void SfxSetOwner(s32 arg0, s32 arg1) {
 }
 
 void SfxSetMorph(s32 arg0, s32 arg1, s32 arg2, f32 arg3) {
-    EffectView_SfxSet *entry;
+    Effect *entry;
 
     if (arg0 < 0) {
         return;
@@ -3663,7 +3584,6 @@ void SfxSetMorph(s32 arg0, s32 arg1, s32 arg2, f32 arg3) {
     entry->flags |= 0x4000;
     entry->morphtime = arg3;
 }
-#undef Effects
 
 #pragma push
 
@@ -5078,7 +4998,7 @@ void ProcessEffects(void)
                         enemy->fxhitidx = i;
                         if (owner > 0) {
                             PlayerDamagedEnemy(
-                                (Player *)ownerPlayer, (struct EnemyView_PlayerDamagedEnemy *)enemy,
+                                (Player *)ownerPlayer, (struct Enemy *)enemy,
                                 enemyState, damage, 0);
                         }
                         if (Effects[i].fxhit >= 0) {
@@ -5124,7 +5044,7 @@ void ProcessEffects(void)
                             }
                             if (owner > 0) {
                                 PlayerDamagedEnemy(
-                                    (Player *)ownerPlayer, (struct EnemyView_PlayerDamagedEnemy *)enemy,
+                                    (Player *)ownerPlayer, (struct Enemy *)enemy,
                                     enemyState, damage, 0);
                             }
                             hit = damage != 0 ? 3 : 2;
@@ -5353,7 +5273,7 @@ void ProcessEffects(void)
                             noDmg = 0;
                         }
                         if (itemHit >= 0.0f && owner > 0) {
-                            PlayerDamagedItem((Player *)ownerPlayer, (struct ItemView_PlayerDamagedItem *)item, noDmg);
+                            PlayerDamagedItem((Player *)ownerPlayer, (struct Item *)item, noDmg);
                         }
                         if (collisionDamage > 2.0f &&
                             !(e->flags & 0x00800000)) {
@@ -5393,7 +5313,7 @@ void ProcessEffects(void)
                         if (itemHit >= 0.0f && owner > 0) {
                             PlayerDamagedItem(
                                 (Player *)(gPlayers + (owner - 1) * 13148),
-                                (struct ItemView_PlayerDamagedItem *)item,
+                                (struct Item *)item,
                                 noDmg);
                         }
                         if (collisionDamage > 2.0f &&

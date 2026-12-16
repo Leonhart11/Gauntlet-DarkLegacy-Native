@@ -2220,7 +2220,7 @@ s32 do_players(void) {
                     PlayerProcessPowerups((void *)r);
                     PlayerMotion_SetAnimState(r);
                     PlayerProcessScale((u8 *)r);
-                    PlayerDoWeapTrail((struct PlayerSfxView *)r);
+                    PlayerDoWeapTrail(r);
                     if (!(r->hud_flags & 0x20)) {
                         UpdateObjWorldMat((void *)r->mat);
                     }
@@ -2315,7 +2315,7 @@ s32 do_players(void) {
                     }
                     if (!any) {
                         PlayerProcessScale((u8 *)r);
-                        PlayerDoWeapTrail((struct PlayerSfxView *)r);
+                        PlayerDoWeapTrail(r);
                         do_exit((u8 *)r, exit_level);
                         break;
                     }
@@ -2396,7 +2396,7 @@ s32 do_players(void) {
                     r->fall_frames = 0;
                 }
                 PlayerProcessScale((u8 *)r);
-                PlayerDoWeapTrail((struct PlayerSfxView *)r);
+                PlayerDoWeapTrail(r);
                 do_weakening((u8 *)r, i == it_idx);
                 if (good_wiz_exit_now == 0) {
                     loaded = 0;
@@ -2451,7 +2451,7 @@ s32 do_players(void) {
                 ((mbnode*)r->shadow)->mat[3][2] = r->beacon_pos[2];
                 ((mbnode*)r->shadow)->mat[3][1] = r->pos[1];
                 PlayerProcessScale((u8 *)r);
-                PlayerDoWeapTrail((struct PlayerSfxView *)r);
+                PlayerDoWeapTrail(r);
                 if (r->just_killed <= 0 && r->action != 0x7E) {
                     inactivate_player(i);
                 }
@@ -3969,7 +3969,7 @@ static inline void ResetPlayerState(s32 i, Player* p) {
     p->weap_trail_max = 0;
     p->weap_trail_flag = 0;
     for (j = 0; j < 8; j++) {
-        p->weap_trail_node[j] = zero;
+        p->weap_trail_node[j] = (mbnode *)zero;
     }
     p->action = 0;
     p->daction = 0;

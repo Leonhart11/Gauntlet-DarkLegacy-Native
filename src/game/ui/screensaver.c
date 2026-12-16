@@ -41,16 +41,6 @@ typedef struct Vec3f {
     f32 x, y, z;
 } Vec3f;
 
-/* Scene-node record (MBTreeNode): only the fields this file reads. */
-typedef struct MBNodeView {
-    /* 0x00 */ u8 _pad00[0x30];
-    /* 0x30 */ f32 mat_pos[3];
-    /* 0x3C */ u8 pad3C[0x16];
-    /* 0x52 */ s8 type;
-    /* 0x53 */ u8 pad53[0x29];
-    /* 0x7C */ struct MBNodeView *next;
-} MBNodeView;
-
 /* One bouncing weapon of the screen saver; 4 of them in sWeapons[]. */
 typedef struct SaverWeapon {
     /* 0x00 */ Vec3f pos;
@@ -64,7 +54,7 @@ typedef struct SaverWeapon {
     /* 0x30 */ s32 endtime;
     /* 0x34 */ f32 speed;
     /* 0x38 */ f32 dpitch;
-    /* 0x3C */ MBNodeView *node;
+    /* 0x3C */ mbnode *node;
     /* 0x40 */ atree anim;
 } SaverWeapon;                       /* size 0x88 */
 
@@ -985,14 +975,14 @@ static void ScreenSaverUpdateWeap(s32 arg0) {
     } else if (side == 0) {
         sWeapons[arg0].onscreen = 1;
     }
-    sWeapons[arg0].node->mat_pos[0] = v[0];
-    sWeapons[arg0].node->mat_pos[1] = v[1];
-    sWeapons[arg0].node->mat_pos[2] = v[2];
+    sWeapons[arg0].node->mat[3][0] = v[0];
+    sWeapons[arg0].node->mat[3][1] = v[1];
+    sWeapons[arg0].node->mat[3][2] = v[2];
     AnimateATree(&sWeapons[arg0].anim, 0, 0);
 }
 
 static void ScreenSaverStart(void) {
-    MBNodeView *p;
+    mbnode *p;
     s32 i;
     f64 b;
     f64 a;
@@ -1001,9 +991,9 @@ static void ScreenSaverStart(void) {
     AudioStreamStop();
     gSaverOptionsState = options_state;
     options_state = 100;
-    for (p = (MBNodeView *)gMBTreeRoot; p != NULL; p = p->next) {
-        if (p->type != 7 && p->type != 9 && p != (MBNodeView *)gMBPsysRoot) {
-            MBTreeSetFlags((mbnode *)p, 2, 0);
+    for (p = gMBTreeRoot; p != NULL; p = p->next) {
+        if (p->type != 7 && p->type != 9 && p != gMBPsysRoot) {
+            MBTreeSetFlags(p, 2, 0);
         }
     }
     gScreenSaverNode = MBNewNode(0, 0, 0);
@@ -1027,7 +1017,7 @@ static void ScreenSaverStart(void) {
 }
 
 static void ScreenSaverEnd(void) {
-    MBNodeView *p;
+    mbnode *p;
     s32 i;
 
     for (i = 0; i < 4; i++) {
@@ -1035,8 +1025,8 @@ static void ScreenSaverEnd(void) {
         sWeapons[i].node = (void *)MBRemoveNode((mbnode *)sWeapons[i].node, 1);
     }
     MBRemoveNode(gScreenSaverNode, 1);
-    for (p = (MBNodeView *)gMBTreeRoot; p != NULL; p = p->next) {
-        MBTreeClearFlags((mbnode *)p, 2, 0);
+    for (p = gMBTreeRoot; p != NULL; p = p->next) {
+        MBTreeClearFlags(p, 2, 0);
     }
     ClearAllPlayerControls(-2);
     options_state = gSaverOptionsState;

@@ -35,9 +35,6 @@ typedef struct MissileDescription {
 } MissileDescription;
 
 /* combat.c's views of the enemy and item records, pointer types here */
-struct EnemyView_StartMissile;
-struct EnemyView_PlayerDamagedEnemy;
-struct ItemView_PlayerDamagedItem;
 
 /* missile tables and trees */
 extern MissileInfo PlayerMissileInfo[8];
@@ -78,16 +75,16 @@ void InitEnemyMissiles(s32 arg0);
 s32 StartMissile(s32 player, f32 *arg1, f32 *dir, u32 flags, MissileInfo *def, void *arg5,
                  s32 arg6, u32 mode, f32 scale, f32 arg9);
 s32 PlayerStartMissile(Player *o, f32 *dir, s32 flags, s32 mode, f32 fa, f32 fb);
-s32 EnemyStartMissile(struct EnemyView_StartMissile *obj, f32 *target, f32 *pos, s32 kind);
+s32 EnemyStartMissile(struct Enemy *obj, f32 *target, f32 *pos, s32 kind);
 void CalcTargetDir(f32 *v, f32 a, f32 b, f32 c, f32 d);
 
 /* hits and damage */
 s32 LineCylinderCollide(f32 *pos, f32 radius, f32 height, f32 *a, f32 *b, f32 *out, s32 check);
 s32 MissileCollideEnemy(f32 r, f32 *arg0, f32 *arg1, f32 *arg2, s32 arg3, s32 arg4, s32 arg5);
 Player *MissileCollidePlayer(f32 arg3, f32 *arg0, f32 *arg1, f32 *arg2);
-void PlayerDamagedEnemy(Player *arg0, struct EnemyView_PlayerDamagedEnemy *arg1, s32 arg2, s32 arg3,
+void PlayerDamagedEnemy(Player *arg0, struct Enemy *arg1, s32 arg2, s32 arg3,
                         s32 arg4);
-void PlayerDamagedItem(Player *arg0, struct ItemView_PlayerDamagedItem *arg1, s32 arg2);
+void PlayerDamagedItem(Player *arg0, struct Item *arg1, s32 arg2);
 void ModifyDamage(f32 *arg0, u32 *arg1, s32 arg2, f32 farg0);
 s32 DamageColor(s32 arg0);
 

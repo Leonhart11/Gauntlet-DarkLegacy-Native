@@ -144,15 +144,6 @@ typedef unsigned long size_t;
 
 /* --- structs forward-declared in worldinfo.h, completed here as needed --- */
 
-/* worldanim (Xbox 0x10): one active keyframe-animation track. */
-struct worldanim {
-    /* 0x00 */ s16   objidx;   /* index into gWorldInfo.wobjs                */
-    /* 0x02 */ s16   nframes;  /* frame count                                */
-    /* 0x04 */ u16   fixed;    /* 0x8000 = data offset already relocated     */
-    /* 0x06 */ s16   state;    /* run-time state/direction flag bits         */
-    /* 0x08 */ f32   curframe; /* current frame position (advanced by 30*dt) */
-    /* 0x0C */ void* data;     /* keyframe stream (little-endian in file)    */
-};
 
 /* coltri (Xbox 0x28): a world collision triangle; +0x08 holds a reference
  * point used as the spawn position of a triangle-anchored particle system. */

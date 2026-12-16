@@ -487,13 +487,8 @@ static inline s32 getIndex(BTextPoolView *base, s32 arg0, s32 arg1, s32 arg2) {
     return e->listOff[r->first + arg2];
 }
 
-typedef struct SlotView {
-    u8 pad0[0x838];
-    StrList entry;
-} SlotView;
-
-static inline SlotView *getSlot(BTextPoolView *base, s32 i) {
-    return (SlotView *)((u8 *)base + i * sizeof(StrList));
+static inline BTextPoolView *getSlot(BTextPoolView *base, s32 i) {
+    return (BTextPoolView *)((u8 *)base + i * sizeof(StrList));
 }
 
 /* needs opt_propagation off: without it DrawScrollListText computes the inlined getEntry address as base + (i*68 + 0x838) instead of (base + i*68) + 0x838, and the stack frame shrinks from 88 bytes ; no pragma-free source found */
@@ -504,7 +499,7 @@ void DrawScrollListText(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 ar
     s32 pad[4];
 
     if (arg2 < 0) {
-        arg2 = -(arg2 + StringTextHeightSub(DrawStringScale, &getSlot(base, arg0)->entry, idx, arg8, arg3) / 2);
+        arg2 = -(arg2 + StringTextHeightSub(DrawStringScale, getSlot(base, arg0)->scrollLists, idx, arg8, arg3) / 2);
     }
     DrawScrollText(arg0, arg1, arg2, arg3, arg4, arg5, idx, arg8);
 }

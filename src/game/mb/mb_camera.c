@@ -52,22 +52,6 @@ typedef struct PBGLOBAL_FRAME {
     /* 0x40 */ s32 dirty;
 } PBGLOBAL_FRAME;
 
-/* GC-verified partial view of mb_window.c's current MBWINDOW. Its camera
- * node begins at 0x64; this TU writes the node's fourth row/component and
- * builds the inverse view in the following 4x4 region at 0xA4. The matrix
- * at 0xE4 is initialized from gIdentityMatrix by MBWindowInit and seeds
- * pbTreeTraverse's matrix stack; it is not another inverse camera matrix.
- * These names describe verified roles, not recovered original member names.
- * This local overlay retains the existing cross-TU partial-view aliasing
- * limitation until MBWINDOW has one shared, fully recovered declaration. */
-typedef struct MBCameraWindowView {
-    // lint-allow-next-line FM007: MBWINDOW's existing projection fields occupy bytes 0x00..0x63; this view does not allocate storage or invent local padding.
-    u8 window_parameters[0x64];
-    f32 worldcammat[4][4];
-    f32 invcammat[4][4];
-    f32 cammat[4][4];
-} MBCameraWindowView;
-
 /* .sbss (emitted in reverse definition order) */
 s32 mb_camera_origin_fix;
 s32 mb_camera_set;
@@ -243,10 +227,9 @@ void MBCameraUpdate(f32* position, f32* matrix)
 {
     f32* saved = mb_saved_camera;
     int row;
-    MBCameraWindowView* camera = (MBCameraWindowView*)gMBCurWindow;
-    f32 (*copied)[4] = camera->worldcammat;
-    f32 (*view3)[4] = camera->invcammat;
-    f32 (*traversal)[4] = camera->cammat;
+    f32 (*copied)[4] = (f32 (*)[4])&gMBCurWindow->worldcammat;
+    f32 (*view3)[4] = (f32 (*)[4])gMBCurWindow->invcammat;
+    f32 (*traversal)[4] = (f32 (*)[4])gMBCurWindow->cammat;
     f32 y;
     f32 x;
     f32 z;

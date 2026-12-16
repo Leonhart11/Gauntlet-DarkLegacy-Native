@@ -5693,7 +5693,7 @@ void shoot_missile(Enemy* enemy, f32* aimPosition, f32* pos)
         kind = 2;
     }
 
-    if (EnemyStartMissile((struct EnemyView_StartMissile *)enemy, aimPosition, pos, kind) != 0) {
+    if (EnemyStartMissile((struct Enemy *)enemy, aimPosition, pos, kind) != 0) {
         if (kind == 0) {
             AudioEnemyShootArrow(pos);
         }

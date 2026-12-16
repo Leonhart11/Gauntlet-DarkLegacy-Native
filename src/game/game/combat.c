@@ -257,13 +257,7 @@ s32 toupper(s32 c);
 s32 StartMissile(s32 owner, f32 *position, f32 *velocity, u32 damageType, MissileInfo *desc,
                  void *missileTree, s32 variant, u32 extraFlags, f32 scale, f32 damageMag);
 
-typedef struct EnemyView_PlayerDamagedEnemy {
-    s32 type;
-    u8 pad4[0x2D8 - 0x4];
-    s16 birth_style;
-} EnemyView_PlayerDamagedEnemy;
-
-void PlayerDamagedEnemy(Player *arg0, EnemyView_PlayerDamagedEnemy *arg1, s32 arg2, s32 arg3, s32 arg4) {
+void PlayerDamagedEnemy(Player *arg0, Enemy *arg1, s32 arg2, s32 arg3, s32 arg4) {
     s32 idx;
 
     if (arg1->type == gBossType && gBossActive == 0) {
@@ -305,26 +299,9 @@ typedef struct Vec3f {
     f32 x, y, z;
 } Vec3f;
 
-typedef struct ItemInfoView_PlayerDamagedItem {
-    s32 type;
-    s32 subtype;
-    u8 pad8[0x3C - 0x8];
-    s32 properties;
-} ItemInfoView_PlayerDamagedItem;
 
-typedef struct ItemView_PlayerDamagedItem {
-    ItemInfoView_PlayerDamagedItem *info;
-    u8 pad4[0x44 - 0x4];
-    Vec3f attn_pos;
-    u8 pad50[0xC6 - 0x50];
-    s16 activetime;
-    u8 padC8[0xDC - 0xC8];
-    s16 unkDC;
-} ItemView_PlayerDamagedItem;
-
-
-void PlayerDamagedItem(Player *arg0, ItemView_PlayerDamagedItem *arg1, s32 arg2) {
-    ItemInfoView_PlayerDamagedItem *info = arg1->info;
+void PlayerDamagedItem(Player *arg0, Item *arg1, s32 arg2) {
+    iteminfo *info = arg1->info;
     s32 idx;
     Vec3f pos;
     Vec3f pos2;
@@ -337,7 +314,7 @@ void PlayerDamagedItem(Player *arg0, ItemView_PlayerDamagedItem *arg1, s32 arg2)
         if (arg2 != 0) {
             arg0->save.stats[arg0->character].generators_destroyed++;
         }
-        idx = arg1->unkDC;
+        idx = arg1->data.container.index;
         if (idx == -2) {
             idx = 1;
         } else if (idx == -3) {
@@ -355,18 +332,18 @@ void PlayerDamagedItem(Player *arg0, ItemView_PlayerDamagedItem *arg1, s32 arg2)
         if (arg1->activetime > 0) {
             break;
         }
-        switch (info->subtype) {
+        switch (info->item.subtype) {
         case 4:
-            idx = info->properties;
-            pos.x = arg1->attn_pos.x;
-            pos.y = arg1->attn_pos.y;
-            pos.z = arg1->attn_pos.z;
+            idx = info->item.properties;
+            pos.x = arg1->objgrp.attn_pos[0];
+            pos.y = arg1->objgrp.attn_pos[1];
+            pos.z = arg1->objgrp.attn_pos[2];
             pos2.x = arg0->col_pos[0];
             pos2.y = arg0->col_pos[1];
             pos2.z = arg0->col_pos[2];
             start_magic(0.8f, arg0->index, (f32 *)&pos, idx, 0);
             msgPost(0xE, arg0->index, &pos2);
-            DeleteItem((Item *)arg1, 1);
+            DeleteItem(arg1, 1);
             break;
         }
         break;
@@ -493,24 +470,11 @@ s32 DamageColor(s32 arg0) {
 }
 
 
-typedef struct {
-    u8 pad0[0x54];
-    f32 coll_pos[3];
-    u8 pad60[0xB4 - 0x60];
-    s32 state;
-    u8 padB8[0x238 - 0xB8];
-    f32 rad;
-    f32 hht;
-    u8 pad240[0x2B4 - 0x240];
-    f32 fxhittime[4];
-    u8 pad2C4[0x394 - 0x2C4];
-} EnemyView_MissileCollide; /* size 0x394 */
-
 s32 MissileCollideEnemy(f32 r, f32 *arg0, f32 *arg1, f32 *arg2, s32 arg3, s32 arg4, s32 arg5) {
     f32 dx, dy, dz;
     f32 dxz2, dy2;
     s32 i;
-    EnemyView_MissileCollide *p;
+    Enemy *p;
     f32 ex, ez;
     f32 sz[2];
     f32 h;
@@ -521,7 +485,7 @@ s32 MissileCollideEnemy(f32 r, f32 *arg0, f32 *arg1, f32 *arg2, s32 arg3, s32 ar
     dxz2 = dx * dx + dz * dz;
     dy2 = dy * dy;
     for (i = arg5; i < 25; i++) {
-        p = &((EnemyView_MissileCollide *)gEnemies)[i];
+        p = &gEnemies[i];
         if (p->state != 1 && p->state != 6) {
             continue;
         }
@@ -531,15 +495,15 @@ s32 MissileCollideEnemy(f32 r, f32 *arg0, f32 *arg1, f32 *arg2, s32 arg3, s32 ar
         sz[0] = r + p->rad;
         sz[1] = r + p->hht;
         h = sz[1];
-        ex = p->coll_pos[0] - arg1[0];
-        ez = p->coll_pos[2] - arg1[2];
+        ex = p->objgrp.coll_pos[0] - arg1[0];
+        ez = p->objgrp.coll_pos[2] - arg1[2];
         if (ex * ex + ez * ez > sz[0] * sz[0] + dxz2) {
             continue;
         }
-        if (p->coll_pos[1] - arg1[1] > dy2 + sz[1]) {
+        if (p->objgrp.coll_pos[1] - arg1[1] > dy2 + sz[1]) {
             continue;
         }
-        if (LineCylinderCollide(p->coll_pos, sz[0], h, arg0, arg1, arg2, 0) != 0) {
+        if (LineCylinderCollide(p->objgrp.coll_pos, sz[0], h, arg0, arg1, arg2, 0) != 0) {
             return i;
         }
     }
@@ -628,22 +592,8 @@ s32 LineCylinderCollide(f32 *pos, f32 radius, f32 height, f32 *a, f32 *b, f32 *o
     return 1;
 }
 
-typedef struct EnemyView_StartMissile {
-    s32 type;
-    u8 pad4[0x24 - 0x4];
-    f32 facing[3];
-    u8 pad30[0xC4 - 0x30];
-    u32 flags;
-} EnemyView_StartMissile;
 
-typedef struct {
-    u8 pad0[0xC4];
-    f32 ene_mspeed;
-    f32 ene_macc;
-} LevelDataView_StartMissile;
-
-
-s32 EnemyStartMissile(EnemyView_StartMissile *obj, f32 *target, f32 *pos, s32 kind) {
+s32 EnemyStartMissile(Enemy *obj, f32 *target, f32 *pos, s32 kind) {
     f32 dir[3];
     f32 start[3];
     f32 end[3];
@@ -693,10 +643,10 @@ s32 EnemyStartMissile(EnemyView_StartMissile *obj, f32 *target, f32 *pos, s32 ki
     unit[1] = dir[1];
     unit[2] = dir[2];
     NormalVector2D(unit);
-    if (unit[0] * obj->facing[0] + unit[2] * obj->facing[2] < 0.707) {
+    if (unit[0] * obj->objgrp.worldmat[2][0] + unit[2] * obj->objgrp.worldmat[2][2] < 0.707) {
         return 0;
     }
-    flags = obj->flags;
+    flags = obj->atts.damagetype;
     start[0] = pos[0];
     start[1] = pos[1];
     start[2] = pos[2];
@@ -950,13 +900,6 @@ s32 PlayerStartMissile(Player *o, f32 *dir, s32 flags, s32 mode, f32 fa, f32 fb)
     return i;
 }
 
-typedef struct {
-    u8 pad0[4];
-    s32 class_id;
-    s32 char_type;
-    u8 padC[0x335C - 0xC];
-} PlayerView_StartMissile;
-
 s32 StartMissile(s32 player, f32 *arg1, f32 *dir, u32 flags, MissileInfo *def, void *arg5, s32 arg6, u32 mode, f32 scale, f32 arg9) {
     f32 v[3];
     f32 speed;
@@ -1026,8 +969,8 @@ s32 StartMissile(s32 player, f32 *arg1, f32 *dir, u32 flags, MissileInfo *def, v
             color = 0xFFFFFF;
             alpha = 0x40;
         } else {
-            color = class_color[((PlayerView_StartMissile *)gPlayers)[player - 1].class_id];
-            alpha = class_color_alpha[((PlayerView_StartMissile *)gPlayers)[player - 1].char_type];
+            color = class_color[gPlayers[player - 1].class_id];
+            alpha = class_color_alpha[gPlayers[player - 1].char_type];
             if (big) {
                 alpha += 0x40;
                 if (alpha >= 0xFF) {

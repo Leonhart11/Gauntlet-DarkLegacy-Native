@@ -304,10 +304,6 @@ typedef struct CameraSupervisorScratch {
 } CameraSupervisorScratch; /* 0x94; allocated at r1+0x30 */
 
 
-/* (The former CameraLevelRecordView local view is gone: gCurLevel is now
- * declared with its real game/leveldata.h type, whose GC-verified `camera`
- * member sits at exactly the +0x60 the view reconstructed.) */
-
 /* Address-taken roots and closest-point output used by camera_collide_step.
  * The gaps reproduce CAMERA.OBJ's 0x90-byte frame. */
 typedef struct CameraCollideScratch {
@@ -5800,7 +5796,6 @@ static inline void setDist(f32* x, f32* y, f32* z, f32 cx, f32 cy, f32 cz, f32 k
 
 
 
-/* CameraStateView_8002B828 is a view of the gCameraState block (see the cameradata.h comment above). */
 
 
 void StandardCamera_8002B828(s32 arg0) {

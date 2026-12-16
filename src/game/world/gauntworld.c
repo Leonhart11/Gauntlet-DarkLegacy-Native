@@ -60,12 +60,6 @@ struct map_data {
 
 
 /* ---- world animation (worldinfo.h only forward-declares these) ---- */
-struct worldanim {
-    /* 0x00 */ s16 wobjidx;
-    /* 0x02 */ u8 _pad02[0xA];
-    /* 0x0C */ void *seqinfo;
-};
-
 struct animheader {
     /* 0x00 */ s32 CompressAng;
     /* 0x04 */ s32 CompressPos;
@@ -79,25 +73,6 @@ struct animheader {
 
 
 
-
-typedef struct FileInfoView {
-    u8 _pad00[0x10];
-    s32 done;
-} FileInfoView;
-
-typedef struct EffectHeaderView {
-    void *atree;
-    s32 zmod;
-    s32 alpha;
-} EffectHeaderView;
-
-typedef struct PlayerView_80057024 {
-    u8 pad0[0xE8];
-    s32 state;
-    u8 padEC[0x834 - 0xEC];
-    s32 unk834;
-    u8 pad838[0x335C - 0x838];
-} PlayerView_80057024;
 
 /* ---- .data (sWorldLevelTable is only referenced as the .data anchor) ---- */
 s32 sWorldLevelTable[0x3A] = {
@@ -151,7 +126,7 @@ s32 gLevelEnemyIds[9];
 
 /* ---- externs ---- */
 /* Defined further down, where the .sbss order needs it; used before that. */
-extern FileInfoView *load_model_read;
+extern MLFILE *load_model_read;
 /* this file's .sdata (0x80343C28..0x80343C38) */
 s32 sCurWorldType = -1;
 s32 sFirstWorldId = -1;
@@ -182,7 +157,7 @@ struct worldanim *FindWobjWanim(s32 arg0) {
 
     for (i = 0; i < gWorldInfo.nworldanims; i++) {
         entry = &gWorldInfo.worldanims[i];
-        if (entry->wobjidx == idx) {
+        if (entry->objidx == idx) {
             return entry;
         }
     }
@@ -209,7 +184,7 @@ void DoWorldAnimation(void) {
             AnimXYZDeltas = (f32 *)hdr->CompressPos;
             AnimScaleDeltas = (f32 *)hdr->CompressUnit;
             for (i = 0; i < *count; i++) {
-                if (p->worldanims[i].seqinfo != NULL) {
+                if (p->worldanims[i].data != NULL) {
                     DoWorldAnimSub(&p->worldanims[i], (void **)(p->animdata + i), arg);
                 }
             }
@@ -336,7 +311,7 @@ s32 LoadGauntWorldDone(s32 arg0, s32 arg1) {
         u32 *res = &gWadAtreeHeaders[gLevelEnemyIds[enemy_typeidx]];
         if (*res != 0) {
             GetEnemyDir(buf, gLevelEnemyIds[enemy_typeidx], gLevelEnemyVariant[enemy_typeidx]);
-            load_model_read = (FileInfoView *)StartFileRead(buf, "anim", 0, FileSize(buf, "anim"), (void *)*res, BGLoadFile);
+            load_model_read = StartFileRead(buf, "anim", 0, FileSize(buf, "anim"), (void *)*res, BGLoadFile);
             load_model_state = 13;
         } else {
             load_model_state = 14;
@@ -386,15 +361,7 @@ s32 LoadGauntWorldDone(s32 arg0, s32 arg1) {
     return 0;
 }
 
-typedef struct MLFILEView {
-    /* 0x00 */ s32 complete;
-    /* 0x04 */ s32 destbuf;
-    /* 0x08 */ s32 destbufsize;
-    /* 0x0C */ s32 bytes_read;
-    /* 0x10 */ s32 done;
-} MLFILEView;
-
-void BGLoadFile(MLFILEView *arg0) {
+void BGLoadFile(MLFILE *arg0) {
     if (arg0->done != 2) {
         arg0->destbuf += arg0->destbufsize;
     }
@@ -770,17 +737,17 @@ static inline int IsLevel80057024(const level_data *level, const char *world) {
 }
 
 static inline void CheckPlayer80057024(s32 i) {
-    PlayerView_80057024 *p = &((PlayerView_80057024 *)gPlayers)[i];
+    Player *p = &gPlayers[i];
 
     if (p->state == 1 || p->state == 5 || p->state == 3) {
         if (gBossRuneState != 0) {
-            p->unk834 = 0;
+            p->quest_state = 0;
         } else if (towerGetRuneNearStat(i, gCurWorldIdx) != 0) {
-            p->unk834 = 1;
+            p->quest_state = 1;
             gBossRuneState = 1;
             gBossRuneTime = 0.0f;
         } else {
-            p->unk834 = 0;
+            p->quest_state = 0;
         }
     }
 }
@@ -916,6 +883,7 @@ void GauntWorldInit(void) {
 
 
 void PrintWorldMemSizes(void) {
+    /* sBuf and the statics after it, addressed from sBuf as the original does */
     typedef struct {
         char pad0[0x8C];
         s32 memUsed[8];
@@ -1708,7 +1676,7 @@ void * gLevelPowerups;
 s32 lbl_80344884;
 f32 gWorldFloorMinY;
 s32 world_data_idx;
-FileInfoView * load_model_read;
+MLFILE * load_model_read;
 s32 load_model_time;
 s32 enemy_typeidx;
 s32 fog_fadein_color;

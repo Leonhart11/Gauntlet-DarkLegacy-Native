@@ -111,14 +111,6 @@ typedef struct PCollideItemLayout {
 /* extern globals (.sbss/.sdata runtime state)                         */
 /* ------------------------------------------------------------------ */
 
-typedef struct PlayerActionMotionView {
-    u8 pad_000[0x8F4];
-    s32 heldHistory;
-    s32 edgeHistory;
-    u8 pad_8FC[0x5A];
-    s16 actionFlags;
-    s16 actionTicks;
-} PlayerActionMotionView;
 extern s32 sFlags;
 
 /* ------------------------------------------------------------------ */
@@ -174,20 +166,6 @@ static inline f32 PlayerKnockbackFabs(f32 x) {
 
 #define STUB(address, name) void name(void) {}
 
-/* get_player_pos spawn view: kills the PF() address-CSE on the rotation
- * triple and the floor-object word (L7 -- struct-displacement view). */
-typedef struct PSpawnView {
-    u8  _000[0xC4];
-    f32 rot[3];          /* 0xC4 euler rotation */
-    u8  _0D0[0x7E4];
-    f32 floor_y;         /* 0x8B4 last floor height */
-    u8  _8B8[8];
-    u32 floor_flags;     /* 0x8C0 */
-    u32 floor_obj;       /* 0x8C4 */
-    u8  _8C8[0x38];
-    u32 act_bits;        /* 0x900 melee/effect pending bits */
-} PSpawnView;
-#define SV(p) ((PSpawnView*)(p))
 
 /* 0x8008091C - compute the spawn position for player `playerIdx`: gate on the
  * music state, then (in attract/0x400C modes) first try to drop next to an
@@ -213,8 +191,6 @@ void get_player_pos(s32 playerIdx, s32 mode) {
     s32 partner = -1;
     s32 found = -1;
     Player* other;
-    PSpawnView* sv;
-    PSpawnView* osv;
     f32 sx;
     f32 sz;
     f32 s;
@@ -231,8 +207,7 @@ void get_player_pos(s32 playerIdx, s32 mode) {
         return;
     }
     p = &gPlayers[playerIdx];
-    sv = SV(p);
-    sv->floor_obj = 0;
+    p->floor_wobj = NULL;
     if (p->state != 1 && p->state != 4) {
         return;
     }
@@ -259,9 +234,9 @@ void get_player_pos(s32 playerIdx, s32 mode) {
             Player* o = &gPlayers[i];
             o->floor_base = o->pos[1];
             CopyMat4(o->mat, p->mat);
-            SV(p)->rot[0] = SV(o)->rot[0];
-            SV(p)->rot[1] = SV(o)->rot[1];
-            SV(p)->rot[2] = SV(o)->rot[2];
+            p->angles[0] = o->angles[0];
+            p->angles[1] = o->angles[1];
+            p->angles[2] = o->angles[2];
             r = 0.5 + o->col_radius;
             pos[0] = o->effectpos[0];
             pos[1] = o->effectpos[1];
@@ -292,7 +267,6 @@ void get_player_pos(s32 playerIdx, s32 mode) {
                 continue;
             }
             other = &players[i];
-            osv = SV(other);
             if (other->state != 1 && other->state != 4 && other->state != 8) {
                 continue;
             }
@@ -309,9 +283,9 @@ void get_player_pos(s32 playerIdx, s32 mode) {
                 pos2[1] = other->pos[1];
                 pos2[2] = other->pos[2];
             }
-            osv->floor_obj = (u32)FloorCollide(pos2, &floor_col, 1, 1,
+            other->floor_wobj = FloorCollide(pos2, &floor_col, 1, 1,
                 0.5f, 4.0f, (-10.0f));
-            SV(other)->floor_flags = (floor_col.obj != NULL)
+            other->floor_surf = (floor_col.obj != NULL)
                                          ? floor_col.obj->flags
                                          : 0;
             other->floor_base = floor_col.mtx[3][1];
@@ -319,9 +293,9 @@ void get_player_pos(s32 playerIdx, s32 mode) {
             p->pos[0] = pos2[0];
             p->pos[1] = pos2[1];
             p->pos[2] = pos2[2];
-            SV(p)->rot[0] = SV(other)->rot[0];
-            SV(p)->rot[1] = SV(other)->rot[1];
-            SV(p)->rot[2] = SV(other)->rot[2];
+            p->angles[0] = other->angles[0];
+            p->angles[1] = other->angles[1];
+            p->angles[2] = other->angles[2];
             c = 0.5 + other->col_radius;
             k = 0;
             do {
@@ -338,7 +312,7 @@ void get_player_pos(s32 playerIdx, s32 mode) {
             } while (k < 16);
             if (found >= 0) {
                 MBNodeSetParent((mbnode *)p->node, (mbnode *)*(void**)(other->node + 0x74));
-                sv->floor_obj = osv->floor_obj;
+                p->floor_wobj = other->floor_wobj;
                 break;
             }
         }
@@ -347,11 +321,10 @@ void get_player_pos(s32 playerIdx, s32 mode) {
     if (found < 0) {
         if (partner >= 0) {
             other = &gPlayers[partner];
-            osv = SV(other);
             CopyMat4(other->mat, p->mat);
-            SV(p)->rot[0] = SV(other)->rot[0];
-            SV(p)->rot[1] = SV(other)->rot[1];
-            SV(p)->rot[2] = SV(other)->rot[2];
+            p->angles[0] = other->angles[0];
+            p->angles[1] = other->angles[1];
+            p->angles[2] = other->angles[2];
             if (resultItem >= 0) {
                 p->pos[0] = resultPos[0];
                 p->pos[1] = resultPos[1];
@@ -367,7 +340,7 @@ void get_player_pos(s32 playerIdx, s32 mode) {
                 p->floor_base = FloorPos(p->pos, 1, p->pos[1], 0.5f);
                 p->pos[1] = p->floor_base;
                 MBNodeSetParent((mbnode *)p->node, (mbnode *)*(void**)(other->node + 0x74));
-                sv->floor_obj = osv->floor_obj;
+                p->floor_wobj = other->floor_wobj;
                 ErrorPrintf("Can't find start near other player");
             }
         } else {
@@ -432,9 +405,9 @@ void get_player_pos(s32 playerIdx, s32 mode) {
             mat[13] = y;
             p->floor_base = y;
             CopyMat4(mat, p->mat);
-            SV(p)->rot[0] = 0.0f;
-            SV(p)->rot[1] = gPlayerStartYaw;
-            SV(p)->rot[2] = 0.0f;
+            p->angles[0] = 0.0f;
+            p->angles[1] = gPlayerStartYaw;
+            p->angles[2] = 0.0f;
         }
     } else {
         if (gGameMode == MG_ROUND_START) {
@@ -442,9 +415,9 @@ void get_player_pos(s32 playerIdx, s32 mode) {
             ang = gPlayerStartYaw;
             YawMat3(mat, ang);
             CopyMat3(mat, p->mat);
-            SV(p)->rot[0] = 0.0f;
-            SV(p)->rot[1] = gPlayerStartYaw;
-            SV(p)->rot[2] = 0.0f;
+            p->angles[0] = 0.0f;
+            p->angles[1] = gPlayerStartYaw;
+            p->angles[2] = 0.0f;
         }
     }
 
@@ -528,11 +501,6 @@ static inline void PlayerMotion_FloorFXDamage(Player* p, u32 flags, f32* dv)
 
 
 
-typedef struct EnemyDamageView {
-    u8 _000[0x2B8];
-    f32 hitCooldown[4];
-} EnemyDamageView;
-
 
 /* 0x80086C78 - pick p's current melee target: start from the incoming
  * *outId/*outObj, validate/replace it through the critter/enemy/boss
@@ -544,12 +512,6 @@ typedef struct EnemyDamageView {
 
 /* NOTE: correct body; not yet byte-exact (far-field PF address-CSE parks an
  * extra nonvolatile -- needs a 0x93C..0x94C struct overlay; light-touch cap). */
-typedef struct {
-    u8  _pad[0x93C];
-    s32 counter; /* 0x93C */
-    s32 timer;   /* 0x940 */
-} TransView;
-
 
 
 
@@ -746,7 +708,6 @@ static inline f32 fabsf_(f32 x) {
 
 #define STUB(address, name) void name(void) {}
 
-#define SV(p) ((PSpawnView*)(p))
 
 /* 0x8008091C - compute the spawn position for player `playerIdx`: gate on the
  * music state, then (in attract/0x400C modes) first try to drop next to an
@@ -1094,7 +1055,7 @@ void PlayerMotion(Player* p) {
                 s32 sfxProbe = PlayerMotion_SfxIndex(p);
                 sfx = sfxProbe;
                 if (sfxProbe >= 0) {
-                    PlyrSfxDoDamage((struct PlayerSfxView *)p->grab_partner, sfx, (-1.0f), 1.0f, (struct PlayerSfxView *)p, to);
+                    PlyrSfxDoDamage(p->grab_partner, sfx, (-1.0f), 1.0f, p, to);
                 }
             }
             hitKind = 1;
@@ -1174,8 +1135,8 @@ void PlayerMotion(Player* p) {
     } else {
         p->floor_cur = p->floor_base;
     }
-    if (SV(p)->floor_obj != 0) {
-        PlayerMotion_FloorFX(p, (WorldObj*)SV(p)->floor_obj, oldpos,
+    if (p->floor_wobj != NULL) {
+        PlayerMotion_FloorFX(p, p->floor_wobj, oldpos,
                              floor_col.mtx[3]);
     }
     if ((floorResult >= 1) ||
@@ -1254,7 +1215,7 @@ void PlayerMotion(Player* p) {
                     s32 sfxProbe = PlayerMotion_SfxIndex(p);
                     sfx = sfxProbe;
                     if (sfxProbe >= 0) {
-                        PlyrSfxDoDamage((struct PlayerSfxView *)p->grab_partner, sfx, (-1.0f), 1.0f, (struct PlayerSfxView *)p, to);
+                        PlyrSfxDoDamage(p->grab_partner, sfx, (-1.0f), 1.0f, p, to);
                     }
                 }
                 hitKind = 1;
@@ -1344,7 +1305,7 @@ void PlayerMotion(Player* p) {
                         s32 sfxProbe = PlayerMotion_SfxIndex(p);
                         sfx = sfxProbe;
                         if (sfxProbe >= 0) {
-                            PlyrSfxDoDamage((struct PlayerSfxView *)p->grab_partner, sfx, (-1.0f), 1.0f, (struct PlayerSfxView *)p, hit);
+                            PlyrSfxDoDamage(p->grab_partner, sfx, (-1.0f), 1.0f, p, hit);
                         }
                     }
                 }
@@ -1369,13 +1330,13 @@ void PlayerMotion(Player* p) {
         if (last_floor_obj != 0) {
             p->floor_cur = last_floor_y;
         } else {
-            p->floor_cur = SV(p)->floor_y;
+            p->floor_cur = p->floor_base;
         }
     }
     goto collision_done;
 
 detach_floor:
-    SV(p)->floor_obj = 0;
+    p->floor_wobj = NULL;
     MBNodeSetParent((mbnode *)p->node, (mbnode *)player_root_node);
     p->hud_flags |= 1;
     p->floor_base = gWorldFloorMinY;
@@ -2402,7 +2363,7 @@ store_motion_state:
             s32 effect = StartFXSub(28, NULL, 42, 0x880, 0.0f);
             SfxSetParent(effect, p->node);
             SfxSetDamage(effect, 32, index + 1, 100.0f, 35.0f, 0.1f);
-            SV(p)->act_bits = p->act_bits & ~0x02000000;
+            p->act_bits = p->act_bits & ~0x02000000;
             player_get_powerup_state(p, 5, 0x10000000, 1.0f);
             ShakeCamera(0, 0, 30, 200, 0.3f);
             AudioThunderHammer(p->index);
@@ -2453,7 +2414,7 @@ store_motion_state:
                     0.866f;
                 player_get_powerup_state(p, 9, 0x70, 1.0f);
             }
-            SV(p)->act_bits = p->act_bits & ~0x01000000;
+            p->act_bits = p->act_bits & ~0x01000000;
         }
 
         targetDir[0] = sin(controlYaw);
@@ -2511,7 +2472,7 @@ store_motion_state:
                                 shotSpeed, projectileHeight);
                 }
             }
-            SV(p)->act_bits = p->act_bits & ~0x10000000;
+            p->act_bits = p->act_bits & ~0x10000000;
         }
 
         /* Target +0x3824: low-byte melee/target resolution. */
@@ -2615,10 +2576,10 @@ store_motion_state:
             if ((p->act_bits & 1) != 0) {
                 p->combo_fade = gGameTime;
                 if ((p->flags & 0x400) != 0) {
-                    SV(p)->act_bits = p->act_bits | 0x20000000;
+                    p->act_bits = p->act_bits | 0x20000000;
                 }
             }
-            SV(p)->act_bits = p->act_bits & ~0xFFU;
+            p->act_bits = p->act_bits & ~0xFFU;
         }
 
         /* Target +0x3B80: missile powerup byte. */
@@ -2674,8 +2635,8 @@ store_motion_state:
             } else {
                 AudioPlayerEatSFX(index);
             }
-            SV(p)->act_bits = p->act_bits & ~0xFF00U;
-            SV(p)->act_bits = p->act_bits | 0x10000000;
+            p->act_bits = p->act_bits & ~0xFF00U;
+            p->act_bits = p->act_bits | 0x10000000;
         }
 
         /* Target +0x3CE4: magic-player and potion magic triggers. */
@@ -2690,7 +2651,7 @@ store_motion_state:
                 MBTreeSetFlags(Effects[effect].node,
                                0x04000000, 0);
             }
-            SV(p)->act_bits = p->act_bits & ~0x10000U;
+            p->act_bits = p->act_bits & ~0x10000U;
         }
 
         if ((p->act_bits & 0x60000) != 0) {
@@ -2717,7 +2678,7 @@ store_motion_state:
                 }
                 p->start_magic = 128;
             }
-            SV(p)->act_bits = p->act_bits & ~0x60000U;
+            p->act_bits = p->act_bits & ~0x60000U;
         }
 
         {
@@ -2822,7 +2783,7 @@ store_motion_state:
                     kind = 4;
                 } else if ((p->shield_flags & 0x10000) != 0) {
                     kind = 3;
-                } else if ((SV(p)->floor_flags & 8) != 0) {
+                } else if ((p->floor_surf & 8) != 0) {
                     kind = 2;
                 } else {
                     kind = 0;
@@ -3060,10 +3021,10 @@ player_motion_grab_done:
                 }
 
                 if (sfx1 >= 0) {
-                    PlyrSfxDoDamage((struct PlayerSfxView *)p, sfx1, p->combo_cd, stickAngle, (struct PlayerSfxView *)p->grab_partner, NULL);
+                    PlyrSfxDoDamage(p, sfx1, p->combo_cd, stickAngle, p->grab_partner, NULL);
                 }
                 if (sfx2 >= 0) {
-                    PlyrSfxDoDamage((struct PlayerSfxView *)p, sfx2, p->combo_cd, stickAngle, (struct PlayerSfxView *)p->grab_partner, NULL);
+                    PlyrSfxDoDamage(p, sfx2, p->combo_cd, stickAngle, p->grab_partner, NULL);
                 }
             }
             p->combo_cd = stickAngle;
@@ -3431,40 +3392,31 @@ void PlayerMotion_HitTarget(Player *arg0, void *arg1, f32 range, s32 arg2) {
 }
 
 
-typedef struct {
-    u8 pad0[0xB4];
-    s32 state;
-    u8 padB8[0x200 - 0xB8];
-    f32 health;
-    u8 pad204[0x2B8 - 0x204];
-    f32 fxhittime_player[1];
-} EnemyDamageTargetView;
-
 
 
 s32 PlayerMotion_DamageTarget(Player *arg0, s32 arg1, s32 arg2, f32 *arg3, s32 arg4, f32 speed, f32 delay) {
-    EnemyDamageTargetView *obj;
-    EnemyDamageTargetView *ent;
+    Critter *obj;
+    Enemy *ent;
     s32 ret = -1;
     s32 type;
     f32 vec[5];
 
     if (arg1 >= 0x10000) {
-        obj = (EnemyDamageTargetView *)((u8 *)gCritterPool + (u16)arg1 * 0xAE0);
+        obj = (Critter *)((u8 *)gCritterPool + (u16)arg1 * 0xAE0);
         ent = NULL;
     } else if (arg1 >= 0) {
-        ent = (EnemyDamageTargetView *)((u8 *)gEnemies + arg1 * 0x394);
+        ent = (Enemy *)((u8 *)gEnemies + arg1 * 0x394);
         obj = NULL;
     } else {
         return -1;
     }
     if (delay > 0.0) {
         if (ent != NULL) {
-            if (gGameTime < ent->fxhittime_player[arg0->index]) {
+            if (gGameTime < ent->fxhittime[arg0->index + 1]) {
                 return -1;
             }
         } else if (obj != NULL) {
-            if (CritterNoHit((Critter *)obj, arg0->index + 1) != 0) {
+            if (CritterNoHit(obj, arg0->index + 1) != 0) {
                 return -1;
             }
         }
@@ -3486,18 +3438,18 @@ s32 PlayerMotion_DamageTarget(Player *arg0, s32 arg1, s32 arg2, f32 *arg3, s32 a
         s32 t = ent->state;
         type = t;
         if (ent->health > 0.0 && (t == 1 || t == 6)) {
-            ret = damage_enemy((Enemy *)ent, speed, arg0->index, arg2, arg3, vec, 1);
+            ret = damage_enemy(ent, speed, arg0->index, arg2, arg3, vec, 1);
         }
         if (ret >= 0) {
-            PlayerDamagedEnemy(arg0, (struct EnemyView_PlayerDamagedEnemy *)ent, type, ret, arg4);
+            PlayerDamagedEnemy(arg0, ent, type, ret, arg4);
         }
         if (delay > 0.0) {
-            ent->fxhittime_player[arg0->index] = gGameTime + delay;
+            ent->fxhittime[arg0->index + 1] = gGameTime + delay;
         }
     } else if (obj != NULL) {
-        ret = CritterDamage((Critter *)obj, speed, arg0->index, arg2, arg3, vec, 1);
+        ret = CritterDamage(obj, speed, arg0->index, arg2, arg3, vec, 1);
         if (delay > 0.0) {
-            CritterSetFxHitTime(delay, (Critter *)obj, arg0->index + 1);
+            CritterSetFxHitTime(delay, obj, arg0->index + 1);
         }
     }
     return ret;
@@ -4362,7 +4314,6 @@ s32 PlayerCheckMovingFloor_80088688(Player *arg0) {
 
 #define STUB(address, name) void name(void) {}
 
-#define SV(p) ((PSpawnView*)(p))
 
 /* 0x8008091C - compute the spawn position for player `playerIdx`: gate on the
  * music state, then (in attract/0x400C modes) first try to drop next to an
@@ -4405,8 +4356,6 @@ s32 PlayerCheckMovingFloor_80088688(Player *arg0) {
 
 
 
-typedef struct { u8 pad[0x10]; f32 nx, ny, nz; } WallCollisionNormalView;
-#define WN ((WallCollisionNormalView*)&gWallCollisionResult)
 
 
 /* 0x80088714 - collide the motion segment pos->pos+dpos against the world
@@ -4425,9 +4374,9 @@ s32 PlayerCollideWalls(f32 range, Player* p, f32* pos, f32* dpos) {
     wall_colobj = PlayerWallCollide(pos, to, wall_collp, range);
     wall = (WorldObj*)wall_colobj;
     if (wall != NULL) {
-        wall_normal[0] = WN->nx;
-        wall_normal[1] = WN->ny;
-        wall_normal[2] = WN->nz;
+        wall_normal[0] = gWallCollisionResult.mtx[1][0];
+        wall_normal[1] = gWallCollisionResult.mtx[1][1];
+        wall_normal[2] = gWallCollisionResult.mtx[1][2];
         result = 1;
 
         if ((wall->flags & 0x38) != 0) {
@@ -4452,8 +4401,8 @@ s32 PlayerCollideWalls(f32 range, Player* p, f32* pos, f32* dpos) {
                 pos, to, wall_collp, (f32)(0.95 * range));
             if (wall != NULL) {
                 wall_colobj = wall;
-                if (WN->nx * wall_normal[0] + WN->ny * wall_normal[1] +
-                        WN->nz * wall_normal[2] < 0.5) {
+                if (gWallCollisionResult.mtx[1][0] * wall_normal[0] + gWallCollisionResult.mtx[1][1] * wall_normal[1] +
+                        gWallCollisionResult.mtx[1][2] * wall_normal[2] < 0.5) {
                     dpos[0] = 0.0f;
                     dpos[1] = 0.0f;
                     dpos[2] = 0.0f;

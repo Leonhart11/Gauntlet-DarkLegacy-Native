@@ -109,10 +109,9 @@ extern void * gLevelPowerups;
 extern level_data * gNextLevel;
 extern level_data * gCurLevel;
 extern world_data * gWorldData;
-/* load_model_read and BGLoadFile are left out: gauntworld.c types them
- * with its local views of MLFILE. */
-
 void world_update(void);
+struct fileinfo; /* MLFILE, game/sys/ml_mem.h */
+void BGLoadFile(struct fileinfo *arg0);
 void GetEnemyTypes(void);
 void ResolveWorldDataPointers(void);
 void DoWorldAnimation(void);

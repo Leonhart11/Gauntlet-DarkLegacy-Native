@@ -449,82 +449,6 @@ extern f32   acosf(f32 value);
 typedef struct Vec3_Process {
     f32 x, y, z;
 } Vec3_Process;
-typedef struct MBObjectView_Process {
-    u8 pad0[0x30];
-    Vec3_Process pos;
-    u8 pad3C[0x24];
-    u32 flags;
-    u8 pad64[0x10];
-    void *parent;
-} MBObjectView_Process;
-typedef struct CritterHitNodeView_Process {
-    u8 *colnode;
-    void *mbnode;
-    u8 pad8[4];
-    u8 matrix[0x50];
-} CritterHitNodeView_Process;
-typedef struct CritterDescriptorView_Process {
-    u8 pad0[0x20];
-    s16 etype;
-    u8 pad22[4];
-    s16 didcount;
-    void *atreelist;
-} CritterDescriptorView_Process;
-typedef struct CritterMoveView_Process {
-    u32 type;
-    u32 flags;
-    u8 pad8[0x88];
-} CritterMoveView_Process;
-typedef struct CritterTypeView_Process {
-    u8 pad0[0xB0];
-    f32 y_offset;
-    f32 y_attn;
-    u8 padB8[8];
-    u8 coll[0x24];
-    f32 health;
-    f32 base_exp;
-    u8 padEC[0x118 - 0xEC];
-    s16 ncolnodes;
-    u8 pad11A[6];
-    CritterDescriptorView_Process *desc;
-    CritterMoveView_Process *parts;
-} CritterTypeView_Process;
-typedef struct CritterView_Process {
-    u8 pad0[4];
-    CritterTypeView_Process *hdr;
-    s32 state;
-    u8 mtx[0x30];
-    Vec3_Process worldpos;
-    u8 pad48[4];
-    Vec3_Process attn_pos;
-    u8 pad58[4];
-    Vec3_Process coll_pos;
-    u8 pad68[4];
-    MBObjectView_Process *mbnode;
-    u8 pad70[0xC0 - 0x70];
-    MBObjectView_Process *root;
-    MBObjectView_Process *shadow;
-    u8 padC8[8];
-    void *movenode;
-    u8 padD4[0x118 - 0xD4];
-    s16 part;
-    u8 pad11A[0x398 - 0x11A];
-    u8 worldMoveMatrix[0x30];
-    Vec3_Process moveOrigin;
-    u8 pad3D4[0x44C - 0x3D4];
-    s16 meteridx;
-    u8 pad44E;
-    s8 activekids;
-    u8 geometer[0x48];
-    void *geometer_bar;
-    u8 pad49C[0x14];
-    f32 health;
-    u8 pad4B4[0x44];
-    CritterHitNodeView_Process colnodes[16];
-    u8 padAB8[0xAD8 - 0xAB8];
-    struct CritterView_Process *child;
-    struct CritterView_Process *parent;
-} CritterView_Process;
 /* hoisted from uto/text_8003946C.c  */
 /* hoisted from uto/text_8003A838.c  */
 /* hoisted from uto/text_8003B300.c  */
@@ -551,7 +475,7 @@ typedef struct Glob { char pad[8]; char c; } Glob;
 /* hoisted from uto/text_800359F0.c  */
 typedef struct {
     f32 x, y, z;
-} Vec3_800359F0;
+} CritterVec3;
 /* hoisted from uto/text_80035BC8.c  */
 /* hoisted from uto/text_80036138.c  */
 /* hoisted from uto/text_80036740.c  */
@@ -620,12 +544,7 @@ static inline f32 SpeedScale800396A4(f32 range, f32 value);
 static inline s16 PickMove800396A4(u8 *obj);
 static inline f32 MaxEntry800396A4(u8 *obj);
 static inline void expirePush395C8(f32* force, f32* time);
-static inline void UpdatePos_80038DDC(CritterView_Process *obj);
-static inline void UpdateElems_80038DDC(CritterView_Process *obj);
-static inline void UpdateEffect_80038DDC(CritterView_Process *obj);
-static inline s32 CountAlive_80038DDC(CritterView_Process *obj);
 static inline BOOL CheckGround_80038DDC(Vec3_Process *pos);
-static inline s32 CountDead_80038DDC(CritterView_Process *obj);
 static inline void countPlayers_80038D18(void);
 static inline void AddScore383(s32 player, f32 amount);
 static inline void RemoveSlot383(Critter *obj, void *child);
@@ -642,9 +561,9 @@ static inline f32 clampRatio(f32 r, f64 lo);
 static inline f32 calcFactor(f32 num, f32 den, f64 thresh, f64 lo);
 static inline f32 vecLenSq(f32 *v);
 static inline void hitPlayer_80036138(u8 *arg0, u8 *arg1, u8 *p, f32 *dir);
-static inline void Vec3_800359F0_Add(Vec3_800359F0 *out, Vec3_800359F0 *a, Vec3_800359F0 *b);
-static inline void Vec3_800359F0_Sub(Vec3_800359F0 *out, Vec3_800359F0 *a, Vec3_800359F0 *b);
-static inline void Vec3_800359F0_Scale(Vec3_800359F0 *v, f64 s);
+static inline void CritterVec3_Add(CritterVec3 *out, CritterVec3 *a, CritterVec3 *b);
+static inline void CritterVec3_Sub(CritterVec3 *out, CritterVec3 *a, CritterVec3 *b);
+static inline void CritterVec3_Scale(CritterVec3 *v, f64 s);
 
 /* -- CRITTER.OBJ internal roster (forward declarations) -- */
 struct CritterDamageDef;
@@ -5560,75 +5479,6 @@ void CritterDoKnockback(Critter *c)
 
 
 
-static inline void UpdatePos_80038DDC(CritterView_Process *obj) {
-    obj->attn_pos.x = obj->worldpos.x;
-    obj->attn_pos.y = obj->worldpos.y + obj->hdr->y_attn;
-    obj->attn_pos.z = obj->worldpos.z;
-    MulVec4Mat3((f32 *)obj->hdr->coll, (f32 *)&obj->coll_pos, (f32 *)obj->mtx);
-    obj->coll_pos.x = obj->worldpos.x + obj->coll_pos.x;
-    obj->coll_pos.y = obj->worldpos.y + obj->coll_pos.y;
-    obj->coll_pos.z = obj->worldpos.z + obj->coll_pos.z;
-}
-
-static inline void UpdateElems_80038DDC(CritterView_Process *obj) {
-    s32 i;
-
-    for (i = 0; i < obj->hdr->ncolnodes; i++) {
-        CritterHitNodeView_Process *e = &obj->colnodes[i];
-        if (e->mbnode != NULL) {
-            GetWorldMat(e->mbnode, (f32 *)e->matrix, (f32 *)(e->colnode + 0x20));
-        } else {
-            CopyMat4((f32 *)obj->mtx, (f32 *)e->matrix);
-        }
-    }
-}
-
-static inline void UpdateEffect_80038DDC(CritterView_Process *obj) {
-    if (obj->meteridx >= 0) {
-        HealthMeterUpdate(obj->meteridx, obj->health);
-    }
-    if (obj->geometer_bar != NULL) {
-        f32 r = obj->health / (obj->hdr->health * *(f32 *) ((u8 *)gCurLevel + 0xAC));
-        if (obj->health <= 0.0) {
-            AtreeDelete((atree *)obj->geometer);
-            obj->geometer_bar = NULL;
-        } else {
-            MBTreeSetScale((mbnode *)obj->geometer_bar, r, 1.0f, 1.0f);
-        }
-    }
-}
-
-static inline s32 CountAlive_80038DDC(CritterView_Process *obj) {
-    CritterView_Process *p;
-    s32 count = 0;
-
-    for (p = obj->child; p != NULL; p = p->child) {
-        if (p->health > 0.0f) {
-            count++;
-        }
-    }
-    return count;
-}
-
-static inline BOOL CheckGround_80038DDC(Vec3_Process *pos) {
-    void *hit = FloorCollide((f32 *)pos, 0, 0, 2, 5.0f, 4.0f, -1000.0f);
-    return hit ? TRUE : FALSE;
-}
-
-static inline s32 CountDead_80038DDC(CritterView_Process *obj) {
-    s32 n = 1;
-    CritterView_Process *p;
-
-    for (p = obj->child; p != NULL; p = p->child) {
-        if (n > 0 && p->health <= 0.0f) {
-            n++;
-        } else {
-            n = 0;
-        }
-    }
-    return n;
-}
-
 s32 ProcessCritter(Critter *c)
 {
     s32 alive;
@@ -7680,19 +7530,19 @@ s32 SafeRockNearestTarget(s32 player)
 }
 
 
-static inline void Vec3_800359F0_Add(Vec3_800359F0 *out, Vec3_800359F0 *a, Vec3_800359F0 *b) {
+static inline void CritterVec3_Add(CritterVec3 *out, CritterVec3 *a, CritterVec3 *b) {
     out->x = a->x + b->x;
     out->y = a->y + b->y;
     out->z = a->z + b->z;
 }
 
-static inline void Vec3_800359F0_Sub(Vec3_800359F0 *out, Vec3_800359F0 *a, Vec3_800359F0 *b) {
+static inline void CritterVec3_Sub(CritterVec3 *out, CritterVec3 *a, CritterVec3 *b) {
     out->x = a->x - b->x;
     out->y = a->y - b->y;
     out->z = a->z - b->z;
 }
 
-static inline void Vec3_800359F0_Scale(Vec3_800359F0 *v, f64 s) {
+static inline void CritterVec3_Scale(CritterVec3 *v, f64 s) {
     v->x *= s;
     v->y *= s;
     v->z *= s;

@@ -30,6 +30,16 @@ extern s32 world_load_state;
 /* world_finfo and atree_finfo are left out: world.c types them with its
  * local FInfo view of MLFILE. */
 
+/* worldanim (Xbox 0x10): one active keyframe-animation track. */
+struct worldanim {
+    /* 0x00 */ s16   objidx;   /* index into gWorldInfo.wobjs                */
+    /* 0x02 */ s16   nframes;  /* frame count                                */
+    /* 0x04 */ u16   fixed;    /* 0x8000 = data offset already relocated     */
+    /* 0x06 */ s16   state;    /* run-time state/direction flag bits         */
+    /* 0x08 */ f32   curframe; /* current frame position (advanced by 30*dt) */
+    /* 0x0C */ void* data;     /* keyframe stream (little-endian in file)    */
+};
+
 WorldObj* InitWorldInfo(WorldInfo* wi, void* data);
 void* NewWorldObject(WorldObj* obj, WorldObj* parent);
 WorldObj* FindWorldObject(WorldObj* node, char* name);

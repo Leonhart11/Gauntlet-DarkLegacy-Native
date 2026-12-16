@@ -518,7 +518,7 @@ typedef struct Player {
     /* 0x07FC */ f32 ambientadd;      /* rune-near display pulse [player.c] */
     /* 0x0800 */ s32 weap_trail_max;  /* PDB player.weap_trail_max; cleared in load_player [player.c] */
     /* 0x0804 */ s32 weap_trail_flag; /* PDB player.weap_trail_flag; set by the attack actions [action.c] */
-    /* 0x0808 */ s32 weap_trail_node[8]; /* PDB: struct mbnode* weap_trail_node[8]; cleared by an
+    /* 0x0808 */ struct mbnode* weap_trail_node[8]; /* live weapon-trail nodes; cleared by an
                                       * 8-iteration loop in load_player [player.c] */
     /* 0x0828 */ f32 power_target;   /* power-meter target [player.c] */
     /* 0x082C */ f32 power_level;    /* power-meter shown level [player.c] */

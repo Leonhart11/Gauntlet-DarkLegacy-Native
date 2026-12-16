@@ -187,7 +187,7 @@ typedef struct DoRegs {
     void *ptrF0;
 } DoRegs;
 
-typedef struct Work802C5430 {
+typedef struct ObjRegsWork {
     u8 pad0[0xF8];
     f32 unkF8[4];
     f32 unk108[4];
@@ -202,9 +202,9 @@ typedef struct Work802C5430 {
     f32 unk1F78[4];
     f32 unk1F88[4][4];
     f32 unk1FC8[4][4];
-} Work802C5430;
+} ObjRegsWork;
 
-typedef struct Uv80128290 {
+typedef struct ObjRegsUv {
     u32 words[0x3C];
     f32 scaleU;
     f32 scaleV;
@@ -213,7 +213,7 @@ typedef struct Uv80128290 {
     f32 offV;
     f32 unk108;
     u32 unk10C;
-} Uv80128290;
+} ObjRegsUv;
 
 /* texture-shift / chrome context (*texsh) */
 typedef struct TexShiftCtx {
@@ -232,19 +232,6 @@ typedef struct TexShiftCtx {
     s32 m40;
     s32 m44;
 } TexShiftCtx;
-
-/* current window (gWinGlobals->cwin_p), Xbox PBWINDOW partial view */
-typedef struct PBWindowView {
-    u8 pad0[0x18];
-    f32 cam_pos[4];
-    u8 pad28[0x10];
-    f32 cam_up[4];
-    f32 cam_pitch;
-    f32 cam_yaw;
-    u8 pad50[0x1B0];
-    f32 camera[4][4];
-    f32 icamera[4][4];
-} PBWindowView;
 
 typedef struct EnvBlk {
     u8 pad0[0x30];
@@ -308,7 +295,7 @@ typedef struct PBGLOBAL_TEXTURE {
 /* *gWinGlobals */
 typedef struct PBGLOBAL {
     u8 pad0[4];
-    PBWindowView *cwin_p;
+    PBWINDOW *cwin_p;
     EnvBlk *cfrm_p;
     u8 padC[8];
     void *render_p;
@@ -330,14 +317,14 @@ typedef struct PBGLOBAL {
 /* This file's own view of *gWinGlobals; the shared one is PBWINGLOBALS in game/pbwindow.h. */
 extern PBGLOBAL *gWinGlobals;
 
-/* The .bss block below is addressed by the drawing code as one Work802C5430 view based at rdb. */
+/* The .bss block below is addressed by the drawing code as one ObjRegsWork view based at rdb. */
 u8 rdb[0xF8];
 f32 sChromeS[4];
 f32 sChromeT[16];
 u32 sDrawTexIds[0x18];
 DrawVtx sVertBuffer[200];
 PBPOSLIGHTVU sPosLightList[18];
-Uv80128290 ordb = {
+ObjRegsUv ordb = {
     {
         0x00000000, 0x00000001, 0x00000000, 0x00000000, 0x00004000, 0x00040000,
         0x00080000, 0x00100000, 0x00200000, 0x00400000, 0x00000000, 0x00000000,
@@ -624,7 +611,7 @@ void SetMultiPassTextureParams(s32 arg0) {
 
 /* sDrawGeom (0x800C45C4) */
 
-static inline void sFlushVertBuffer(Work802C5430 *w, s32 count) {
+static inline void sFlushVertBuffer(ObjRegsWork *w, s32 count) {
     s32 start = 0;
     s32 k;
 
@@ -671,8 +658,8 @@ void sDrawGeom(u32 *dl, void *mtx, DoRegs *p, u32 mode) {
     s32 uvStride;
     bool inRange;
     bool hideStrip;
-    Work802C5430 *w = (Work802C5430 *)rdb;
-    Uv80128290 *uvw = &ordb;
+    ObjRegsWork *w = (ObjRegsWork *)rdb;
+    ObjRegsUv *uvw = &ordb;
     bool blend;
     u32 i;
     s32 strip;
@@ -1233,7 +1220,7 @@ s32 pbSetupPosLights(s32 arg0, s32 arg1, f32 (*arg2)[4], f32 radius) {
 /* setupKeepA (0x800C5D44) */
 
 void setupKeepA(DoRegs *arg0, s32 arg1) {
-    Work802C5430 *p = (Work802C5430 *)rdb;
+    ObjRegsWork *p = (ObjRegsWork *)rdb;
     s32 val;
 
     arg0->r00.w[0] = 0x5C000;
@@ -1421,7 +1408,7 @@ s32 setChrome(DoRegs *obj, s32 arg1, Material *mat, f32 (*mtx)[4]) {
 
 /* setPrimAlpha / setPrimColor (0x800C6350) */
 
-static inline void fn_800C6350_setPose(DoRegs *obj, Work802C5430 *s, s32 big) {
+static inline void fn_800C6350_setPose(DoRegs *obj, ObjRegsWork *s, s32 big) {
     s64 v = big ? 0x48 : 0x44;
     if (obj->r30.q != v) {
         if (big) {
@@ -1438,7 +1425,7 @@ static inline void fn_800C6350_setPose(DoRegs *obj, Work802C5430 *s, s32 big) {
 
 void setPrimAlpha(DoRegs *obj, s32 flags, s32 mask, Material *mat) {
     PBGLOBAL *g = gWinGlobals;
-    Work802C5430 *s = (Work802C5430 *)rdb;
+    ObjRegsWork *s = (ObjRegsWork *)rdb;
     s32 mode;
 
     if (mask & 0x80) {
@@ -1611,7 +1598,7 @@ void setTexInfo(DoRegs *ctx, u32 id) {
 /* setLmapInfo and gWinGlobals hook setters (0x800C68F4) */
 
 void setLmapInfo(DoRegs *arg0, s32 arg1, s32 arg2) {
-    Work802C5430 *p = (Work802C5430 *)rdb;
+    ObjRegsWork *p = (ObjRegsWork *)rdb;
 
     arg0->r00.w[0] = 0x5C000;
     arg0->r00.w[1] = 0x89;

@@ -24,17 +24,8 @@
 #include "game/crt/vsprintf.h"
 
 
-typedef struct PowerupItemView {
-    u8 _pad00[0xDC];
-    s32 properties;
-    s32 value;
-    f32 duration;
-    u8 container[4];
-    s16 nograb;
-} PowerupItemView;
-
 typedef struct ItemSpew {
-    PowerupItemView *item;
+    Item *item;
     f32 vx;
     f32 vy;
     f32 vz;
@@ -328,7 +319,7 @@ s32 StartSpewItem(s32 a, s32 b, char *name, s32 d, s32 e, f32 *p, f32 *q, f32 f)
     mtx[3][0] = p[0];
     mtx[3][1] = p[1];
     mtx[3][2] = p[2];
-    sSpewItems[gNumSpewItems].item = (PowerupItemView *)PlaceItem(a, b, name, mtx);
+    sSpewItems[gNumSpewItems].item = PlaceItem(a, b, name, mtx);
     if (sSpewItems[gNumSpewItems].item == 0) {
         return -1;
     }
@@ -336,10 +327,10 @@ s32 StartSpewItem(s32 a, s32 b, char *name, s32 d, s32 e, f32 *p, f32 *q, f32 f)
     sSpewItems[gNumSpewItems].vy = q[1];
     sSpewItems[gNumSpewItems].vz = q[2];
     if (a == 1) {
-        sSpewItems[gNumSpewItems].item->value = d;
-        sSpewItems[gNumSpewItems].item->properties = e;
-        sSpewItems[gNumSpewItems].item->duration = f;
-        sSpewItems[gNumSpewItems].item->nograb = 0x78;
+        sSpewItems[gNumSpewItems].item->data.powerup.value = d;
+        *(s32 *)&sSpewItems[gNumSpewItems].item->data = e;
+        *(f32 *)sSpewItems[gNumSpewItems].item->data.powerup._pad08 = f;
+        sSpewItems[gNumSpewItems].item->data.powerup.nograb = 0x78;
     }
     gNumSpewItems++;
     return gNumSpewItems - 1;
@@ -407,7 +398,7 @@ static inline s32 AddCoin2(s32 a, s32 b, char *name, s32 value, s32 e, f32 *p, f
     mtx[3][0] = p[0];
     mtx[3][1] = p[1];
     mtx[3][2] = p[2];
-    sSpewItems[gNumSpewItems].item = (PowerupItemView *)PlaceItem(a, b, name, mtx);
+    sSpewItems[gNumSpewItems].item = PlaceItem(a, b, name, mtx);
     if (sSpewItems[gNumSpewItems].item == NULL) {
         return -1;
     }
@@ -415,10 +406,10 @@ static inline s32 AddCoin2(s32 a, s32 b, char *name, s32 value, s32 e, f32 *p, f
     sSpewItems[gNumSpewItems].vy = vel[1];
     sSpewItems[gNumSpewItems].vz = vel[2];
     if (a == 1) {
-        sSpewItems[gNumSpewItems].item->value = value;
-        sSpewItems[gNumSpewItems].item->properties = e;
-        sSpewItems[gNumSpewItems].item->duration = f;
-        sSpewItems[gNumSpewItems].item->nograb = 0x78;
+        sSpewItems[gNumSpewItems].item->data.powerup.value = value;
+        *(s32 *)&sSpewItems[gNumSpewItems].item->data = e;
+        *(f32 *)sSpewItems[gNumSpewItems].item->data.powerup._pad08 = f;
+        sSpewItems[gNumSpewItems].item->data.powerup.nograb = 0x78;
     }
     gNumSpewItems++;
     return gNumSpewItems - 1;

@@ -450,11 +450,6 @@ static inline s32 useable_class(Player *p, s32 cls) {
     return FALSE;
 }
 
-typedef struct {
-    u8 _pad00[4];
-    s32 tex;
-} MBBlitView_80090D6C;
-
 static inline f32 pulseScale80090D6C(s32 t) {
     if (t >= 0x20) {
         t = 0x20 - (t & 0x1F);
@@ -472,7 +467,7 @@ static inline s32 clampMax80090D6C(s32 v, s32 max) {
 s32 serve_blits(s32 player) {
     s32 i;
     s32 count = 0;
-    MBBlitView_80090D6C *obj;
+    MBBlit *obj;
 
     for (i = 0; i < 11; i++) {
         obj = sel_blits[player][i].handle;
@@ -482,10 +477,10 @@ s32 serve_blits(s32 player) {
         case 1:
             sel_blits[player][i].mode = 0;
             sel_blits[player][i].timer = 0;
-            mbBlitInit3414((MBBlit *)obj, 1);
+            mbBlitInit3414(obj, 1);
             break;
         case 3: {
-            MBRomTexture *tex = MBRomTexPtr(obj->tex);
+            MBRomTexture *tex = MBRomTexPtr(obj->tex_idx);
             s32 w = tex->width;
             s32 h = tex->height;
             f32 scale;
@@ -497,9 +492,9 @@ s32 serve_blits(s32 player) {
                 s32 nh = h * scale;
                 BlitPlacement *s = &sel_bg_pos[i];
 
-                mbBlitCalcWidth((MBBlit *)obj, s->x - nw / 2 + sel_xpos[player],
+                mbBlitCalcWidth(obj, s->x - nw / 2 + sel_xpos[player],
                             s->y - nh / 2, s->scale);
-                mbBlitProject((MBBlit *)obj, nw, nh);
+                mbBlitProject(obj, nw, nh);
             }
             break;
         }
@@ -514,15 +509,15 @@ s32 serve_blits(s32 player) {
             v = t * t;
             x = sel_xpos[player] + (sx = v / 8);
             sx = sel_bg_pos[i].x;
-            mbBlitCalcWidth((MBBlit *)obj, sx + x, v + t * 3, sel_bg_pos[i].scale);
-            MBBlitSetAlpha((MBBlit *)obj, v);
-            mbBlitProject((MBBlit *)obj, 0x80, 0x100 - v);
+            mbBlitCalcWidth(obj, sx + x, v + t * 3, sel_bg_pos[i].scale);
+            MBBlitSetAlpha(obj, v);
+            mbBlitProject(obj, 0x80, 0x100 - v);
             if (v >= 0x100) {
                 sel_blits[player][i].mode = 0;
                 sel_blits[player][i].timer = 0;
-                mbBlitInit3414((MBBlit *)obj, 1);
+                mbBlitInit3414(obj, 1);
             } else {
-                mbBlitInit3414((MBBlit *)obj, 0);
+                mbBlitInit3414(obj, 0);
             }
             count++;
             break;
@@ -540,11 +535,11 @@ s32 serve_blits(s32 player) {
                 }
             }
             v = t * t;
-            MBBlitSetAlpha((MBBlit *)obj, v);
+            MBBlitSetAlpha(obj, v);
             if (v >= 0x100) {
                 sel_blits[player][i].mode = 0;
                 sel_blits[player][i].timer = 0;
-                mbBlitInit3414((MBBlit *)obj, 1);
+                mbBlitInit3414(obj, 1);
             }
             count++;
             break;
@@ -558,7 +553,7 @@ s32 serve_blits(s32 player) {
             f32 scale;
 
             t = (sel_blits[player][i].timer += gFrameTicks) >> 1;
-            tex = MBRomTexPtr(obj->tex);
+            tex = MBRomTexPtr(obj->tex_idx);
             v = t * t;
             w = tex->width;
             h = tex->height;
@@ -567,14 +562,14 @@ s32 serve_blits(s32 player) {
                 s32 nw = w * scale;
                 s32 nh = h * scale;
 
-                mbBlitCalcWidth((MBBlit *)obj, w / 2 + sel_bg_pos[i].x - nw / 2 + sel_xpos[player],
+                mbBlitCalcWidth(obj, w / 2 + sel_bg_pos[i].x - nw / 2 + sel_xpos[player],
                             h / 2 + sel_bg_pos[i].y - nh / 2, sel_bg_pos[i].scale);
-                mbBlitProject((MBBlit *)obj, nw, nh);
+                mbBlitProject(obj, nw, nh);
             }
             if (v >= 0x100) {
                 sel_blits[player][i].mode = 0;
                 sel_blits[player][i].timer = 0;
-                mbBlitInit3414((MBBlit *)obj, 1);
+                mbBlitInit3414(obj, 1);
             }
             count++;
             break;
@@ -590,7 +585,7 @@ s32 serve_blits(s32 player) {
             if (sq > 0x100) {
                 v = 0x100;
             }
-            MBBlitSetAlpha((MBBlit *)obj, 0x100 - v);
+            MBBlitSetAlpha(obj, 0x100 - v);
             if (v >= 0x100) {
                 sel_blits[player][i].mode = 0;
                 sel_blits[player][i].timer = 0;
@@ -958,17 +953,6 @@ substate:
 /* Animate the per-player select blits (one 12-byte entry per slot: handle,
  * mode, timer).  Returns how many entries are still mid-animation. */
 
-typedef struct PlyrDataView_8008FFF0 {
-    u8 _pad00[0x28];
-    f32 fight_min;
-    u8 _pad2C[0x30 - 0x2C];
-    f32 speed_min;
-    u8 _pad34[0x38 - 0x34];
-    f32 armor_min;
-    u8 _pad3C[0x40 - 0x3C];
-    f32 magic_min;
-} PlyrDataView_8008FFF0;
-
 static inline void drawText8008FFF0(s32 x, s32 y, s32 font, char* text, f32 scale) {
     DrawTextKeepScale(x, y, font, 0xFFFFFF, scale, text);
 }
@@ -1004,7 +988,7 @@ void update_class_attr(s32 player) {
                     level = 99;
                     best = -1;
                 } else {
-                    PlyrDataView_8008FFF0* info;
+                    plyr_data* info;
                     s32 bonus;
                     s32 max;
 
@@ -1012,7 +996,7 @@ void update_class_attr(s32 player) {
                     level = ExpToLevel(stats->exp);
                     LoadPlyrData(player, p->respawn_char, 0);
                     bonus = (level - 1) * 5;
-                    info = (struct PlyrDataView_8008FFF0 *)gPlyrData[player];
+                    info = gPlyrData[player];
                     values[0] = stats->fight_add + (info->fight_min + bonus);
                     values[1] = stats->speed_add + (info->speed_min + bonus);
                     values[2] = stats->armor_add + (info->armor_min + bonus);
@@ -1315,11 +1299,6 @@ s32 verify_vmu_file_ok(Player *arg0, s32 arg1) {
     return TRUE;
 }
 
-
-typedef struct {
-    char unk0[8];
-    char names[8][16];
-} DirSlotNamesView;
 
 s32 setup_file_entries(Player *arg0, s32 arg1) {
     s32 n;

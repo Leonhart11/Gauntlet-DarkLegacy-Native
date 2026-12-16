@@ -168,12 +168,6 @@ static inline s32 FindInfoIndex(s32 type, s32 level, char* name)
     }
     return -1;
 }
-typedef struct WorldAnimView_8005FF60 {
-    u8 _pad00[0x2];
-    s16 nframes;
-    u8 _pad04[0x4];
-    f32 frame;
-} WorldAnimView_8005FF60;
 f32 atan2(f32, f32);
 static inline f32 sqrtf(f32 x) {
     volatile f32 y;
@@ -4051,7 +4045,7 @@ void ActivateSpecialTrigger(s32 arg0, s32 arg1) {
     Item *p;
     Item *q;
     WorldObj *act;
-    WorldAnimView_8005FF60 *sub;
+    struct worldanim *sub;
     s32 n;
     s32 j;
     s32 unused;
@@ -4068,14 +4062,14 @@ void ActivateSpecialTrigger(s32 arg0, s32 arg1) {
             if (act != NULL) {
                 act->triggerstate = 0x2F;
                 if (act->flags & 0x02000000) {
-                    sub = (WorldAnimView_8005FF60 *)FindWobjWanim((s32)act);
+                    sub = FindWobjWanim((s32)act);
                     act->ptriggerstate = 0x2F;
                     act->triggerstate = 0x2F;
                     act->flags |= 0x200000;
                     if (arg1 != 0) {
                         act->flags |= 0x800000;
                         if (sub != NULL) {
-                            sub->frame = sub->nframes - 1;
+                            sub->curframe = sub->nframes - 1;
                         }
                     }
                 } else if (arg1 != 0) {

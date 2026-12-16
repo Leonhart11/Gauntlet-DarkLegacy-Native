@@ -148,7 +148,7 @@ typedef char _plyr_damage_size_check[sizeof(plyr_damage) == 0x58 ? 1 : -1];
  * plyr_damage and the player), declared here only as pointer types. */
 struct PlyrSfx;
 struct PlyrDamage;
-struct PlayerSfxView;
+struct Player;
 struct PsfxLightColors;
 
 /* The loaded record for each active player. */
@@ -163,12 +163,12 @@ void LoadPlyrData(s32 player, s32 type, s32 init);
 void ClearPlyrData(s32 idx);
 void ClearAllPlyrData(void);
 void PlayerSfxClearData(struct PlyrSfx *p, s32 n);
-void PlayerSfxInitData(struct PlayerSfxView *arg0, struct PlyrSfx *arg1, s32 arg2, void *arg3);
-void PlayerSfxInit(struct PlayerSfxView *ctx, struct PlyrSfx *e, void *arg);
-void PlayerDoWeapTrail(struct PlayerSfxView *player);
-s32 PlyrSfxDoDamageSub(struct PlayerSfxView *obj, struct PlyrDamage *e, s32 flag, f32 *offset);
-void PlyrSfxDoDamage(struct PlayerSfxView *obj, s32 idx, f32 t0, f32 t1,
-                     struct PlayerSfxView *other, f32 *offset);
+void PlayerSfxInitData(struct Player *arg0, struct PlyrSfx *arg1, s32 arg2, void *arg3);
+void PlayerSfxInit(struct Player *ctx, struct PlyrSfx *e, void *arg);
+void PlayerDoWeapTrail(struct Player *player);
+s32 PlyrSfxDoDamageSub(struct Player *obj, struct PlyrDamage *e, s32 flag, f32 *offset);
+void PlyrSfxDoDamage(struct Player *obj, s32 idx, f32 t0, f32 t1,
+                     struct Player *other, f32 *offset);
 s32 DoPlyrSfxSub(s32 *obj, s32 index, f32 *offset, s32 local, s32 arg4);
 s32 DoPlyrSfx(u8 *obj, struct PlyrSfx *info, f32 *pos, s32 flag, u32 flags, s32 idx);
 void PsfxDoParticle(u8 *arg0, struct PlyrSfx *arg1, s32 arg2);

@@ -126,45 +126,6 @@ typedef struct PlyrData { /* 0x180, Xbox plyr_data (PDAT chunk of the pdata wad)
     /* 0x17C */ f32 streakfwdmul;
 } PlyrData;
 
-/* View of the player struct (gPlayers[], Player, 0x335C) as the player-sfx code
- * uses it.  Names follow the Xbox `player` struct where the GC layout matches it
- * (GC = Xbox - 0x164 from weapnode on). */
-typedef struct PlayerSfxView {
-    /* 0x000 */ s32 index;
-    /* 0x004 */ u8 plyr_color[4];    /* s32; class_color[] index */
-    /* 0x008 */ s32 type;            /* plyr type: plight_color[] index */
-    /* 0x00C */ u8 unkC[8];
-    /* 0x014 */ f32 mtx[8];          /* objgrp.worldmat rows 0-1 */
-    /* 0x034 */ f32 fwd[3];          /* objgrp.worldmat row 2: facing axis */
-    /* 0x040 */ u8 unk40[0x14];
-    /* 0x054 */ f32 pos[3];          /* objgrp.attn_pos */
-    /* 0x060 */ u8 unk60[0x14];
-    /* 0x074 */ struct mbnode *node; /* objgrp.node */
-    /* 0x078 */ u8 unk78[4];
-    /* 0x07C */ void *atree;
-    /* 0x080 */ u8 unk80[0x84];
-    /* 0x104 */ f32 fight;           /* atts.fight (damage stat) */
-    /* 0x108 */ u8 unk108[0x14];
-    /* 0x11C */ u32 atts_damagetype;     /* atts.damagetype */
-    /* 0x120 */ u8 unk120[0x5A0];
-    /* 0x6C0 */ char prefix[8];      /* model-name prefix */
-    /* 0x6C8 */ u8 unk6C8[0x18];
-    /* 0x6E0 */ struct mbnode *weapnode;
-    /* 0x6E4 */ u8 unk6E4[0x110];
-    /* 0x7F4 */ s32 model;
-    /* 0x7F8 */ u8 unk7F8[4];        /* weap_texmod */
-    /* 0x7FC */ f32 ambientadd;
-    /* 0x800 */ s32 weap_trail_max;  /* highest live weap_trail_node index */
-    /* 0x804 */ s32 weap_trail_flag;
-    /* 0x808 */ struct mbnode *weap_trail_node[8];
-    /* 0x828 */ f32 power;
-    /* 0x82C */ u8 unk82C[0x90];
-    /* 0x8BC */ f32 floorslope;
-    /* 0x8C0 */ u32 floor_surf;
-    /* 0x8C4 */ u8 unk8C4[0x4C];
-    /* 0x910 */ f32 powsub;
-} PlayerSfxView;
-
 typedef struct PsfxVec {
     f32 x, y, z;
 } PsfxVec;
@@ -180,9 +141,9 @@ void *plyr_data_type[16] = { NULL };
 
 
 void PlayerSfxClearData(PlyrSfx *, s32);
-void PlayerSfxInitData(PlayerSfxView *, PlyrSfx *, s32, void *);
+void PlayerSfxInitData(Player *, PlyrSfx *, s32, void *);
 #define PSFX_HDR(i) ((PlyrData *)gPlyrData[i])
-void PlayerSfxInit(PlayerSfxView *ctx, PlyrSfx *e, void *arg);
+void PlayerSfxInit(Player *ctx, PlyrSfx *e, void *arg);
 
 static inline f32 TrailNodeDistSq(mbnode *e, f32 *pos) {
     f32 dx = e->mat[3][0] - pos[0];
@@ -192,7 +153,7 @@ static inline f32 TrailNodeDistSq(mbnode *e, f32 *pos) {
     return dx * dx + dy * dy + dz * dz;
 }
 
-void PlayerDoWeapTrail(PlayerSfxView *player) {
+void PlayerDoWeapTrail(Player *player) {
     f32 matrix[16];
     u8 unused[12];
     mbnode **slot;
@@ -259,7 +220,7 @@ void PlayerDoWeapTrail(PlayerSfxView *player) {
             } else {
                 chosenIndex = maximumIndex;
             }
-            GetWorldMat(player->weapnode, matrix, 0);
+            GetWorldMat(player->weaphold_node, matrix, 0);
             if (minimumIndex <= lastIndex) {
                 node = player->weap_trail_node[minimumIndex];
                 if (node != NULL) {
@@ -272,9 +233,9 @@ void PlayerDoWeapTrail(PlayerSfxView *player) {
                 }
             }
 
-            node = player->weapnode;
+            node = player->weaphold_node;
             slot = (mbnode **)((u8 *)player + chosenIndex * 4);
-            object = (((mbnode *)node)->index & 0xFFFF) | (player->model << 16);
+            object = (((mbnode *)node)->index & 0xFFFF) | (player->geo_handle << 16);
             if (*(slot += 0x202) != NULL) {
                 MBRemoveNode(*slot, 1);
             }
@@ -288,12 +249,12 @@ void PlayerDoWeapTrail(PlayerSfxView *player) {
 
 #pragma push
 
-s32 PlyrSfxDoDamageSub(PlayerSfxView *, PlyrDamage *, s32, f32 *);
+s32 PlyrSfxDoDamageSub(Player *, PlyrDamage *, s32, f32 *);
 
 long long __cvt_dbl_usll(double);
 f32 __cvt_sll_flt(long long);
 
-static inline void shake80089350(PlayerSfxView *obj, PlayerSfxView *other, f32 power) {
+static inline void shake80089350(Player *obj, Player *other, f32 power) {
     SetAmbientSpecial(0.033333335f, power);
     obj->ambientadd = 2.0f;
     if (other != NULL) {
@@ -319,7 +280,7 @@ static inline f32 mod80089350(f32 y, f32 x) {
 
 /* needs #pragma opt_lifetimes off: without it PlyrSfxDoDamage gives the reused `end` loop counter of the e->delay loop its own register (f26) instead of end's f30, reshuffling f26-f31 in case 10 ; no pragma-free source found */
 #pragma opt_lifetimes off
-void PlyrSfxDoDamage(PlayerSfxView *obj, s32 idx, f32 t0, f32 t1, PlayerSfxView *other, f32 *offset) {
+void PlyrSfxDoDamage(Player *obj, s32 idx, f32 t0, f32 t1, Player *other, f32 *offset) {
     PlyrDamage *e;
     f32 start;
     f32 end;
@@ -345,16 +306,16 @@ void PlyrSfxDoDamage(PlayerSfxView *obj, s32 idx, f32 t0, f32 t1, PlayerSfxView 
             end += 1.0f;
         }
         if (t0 < 1.0f && t1 >= 1.0f && e->helpidx >= 0) {
-            msgPost(e->helpidx, obj->index, obj->pos);
+            msgPost(e->helpidx, obj->index, obj->col_pos);
         }
         if (e->flags & 0x400) {
             if (t1 >= start && t1 < end) {
-                if (obj->weapnode != NULL) {
-                    MBTreeSetFlags(obj->weapnode, 2, 0);
+                if (obj->weaphold_node != NULL) {
+                    MBTreeSetFlags(obj->weaphold_node, 2, 0);
                 }
             } else {
-                if (obj->weapnode != NULL) {
-                    MBTreeClearFlags(obj->weapnode, 2, 0);
+                if (obj->weaphold_node != NULL) {
+                    MBTreeClearFlags(obj->weaphold_node, 2, 0);
                 }
             }
         }
@@ -363,7 +324,7 @@ void PlyrSfxDoDamage(PlayerSfxView *obj, s32 idx, f32 t0, f32 t1, PlayerSfxView 
         }
         if (t1 >= start && t0 < end) {
             if (0.0f != e->amount) {
-                obj->power -= obj->powsub;
+                obj->power_target -= obj->powsub;
                 obj->powsub = 0.0f;
             }
             partner_parent = (u8 *)other;
@@ -385,15 +346,15 @@ void PlyrSfxDoDamage(PlayerSfxView *obj, s32 idx, f32 t0, f32 t1, PlayerSfxView 
                     u32 mask = obj->atts_damagetype & 0xFFB7FFFF;
                     if (start == end) {
                         if (0.0 == e->delay) {
-                            YawVec3(obj->fwd, v, e->angle);
-                            count = PlayerStartMissile((Player *)obj, v, mask, 0, -1.0f, 2.0f);
+                            YawVec3(&obj->mat[8], v, e->angle);
+                            count = PlayerStartMissile(obj, v, mask, 0, -1.0f, 2.0f);
                         } else {
                             for (end = 0.0f; end < 1.0; end += 1.0 / e->delay) {
-                                YawVec3(obj->fwd, v, e->angle * end);
+                                YawVec3(&obj->mat[8], v, e->angle * end);
                                 v[0] *= 0.3;
                                 v[1] *= 1.5;
                                 v[2] *= 0.3;
-                                count += PlayerStartMissile((Player *)obj, v, mask, 0, 5.0f, 2.0f);
+                                count += PlayerStartMissile(obj, v, mask, 0, 5.0f, 2.0f);
                             }
                         }
                     } else {
@@ -416,7 +377,7 @@ void PlyrSfxDoDamage(PlayerSfxView *obj, s32 idx, f32 t0, f32 t1, PlayerSfxView 
                                 }
                                 angle *= scale;
                             }
-                            YawVec3(obj->fwd, v, angle);
+                            YawVec3(&obj->mat[8], v, angle);
                         }
                         v[1] = 1.0f;
                         {
@@ -425,7 +386,7 @@ void PlyrSfxDoDamage(PlayerSfxView *obj, s32 idx, f32 t0, f32 t1, PlayerSfxView 
                             p[1] *= e->offset[1];
                             *(p += 2) *= e->offset[2];
                         }
-                        count = PlayerStartMissile((Player *)obj, v, mask, 0, -1.0f, 2.0f);
+                        count = PlayerStartMissile(obj, v, mask, 0, -1.0f, 2.0f);
                         for (i = 0; i < count; i++) {
                             if (*(s32 *)((u8 *)pmissile_sfxidx + i * 4) >= 0) {
                                 Effect *p = &Effects[*(s32 *)((u8 *)pmissile_sfxidx + i * 4)];
@@ -445,7 +406,7 @@ void PlyrSfxDoDamage(PlayerSfxView *obj, s32 idx, f32 t0, f32 t1, PlayerSfxView 
                         }
                     }
                     if (count > 0 && (obj->atts_damagetype & 0x100000)) {
-                        player_get_powerup_state((Player *)obj, 5, 0x100000, 1.0f);
+                        player_get_powerup_state(obj, 5, 0x100000, 1.0f);
                     }
                 }
                 break;
@@ -464,11 +425,6 @@ void PlyrSfxDoDamage(PlayerSfxView *obj, s32 idx, f32 t0, f32 t1, PlayerSfxView 
 
 
 
-typedef struct {
-    u8 unk0[0x1C];
-    s32 unk1C;
-} OptionsPrefsView;
-
 
 s32 DoPlyrSfxSub(s32 *obj, s32 idx, f32 *pos, s32 flag, s32 arg4);
 
@@ -478,7 +434,7 @@ static inline void scale800898DC(f32 *v, f32 x, f32 y, f32 z, f32 s) {
     v[2] = z * s;
 }
 
-s32 PlyrSfxDoDamageSub(PlayerSfxView *obj, PlyrDamage *e, s32 flag, f32 *offset) {
+s32 PlyrSfxDoDamageSub(Player *obj, PlyrDamage *e, s32 flag, f32 *offset) {
     u8 pad0[8];
     f32 pos[3];
     f32 vel[3];
@@ -495,18 +451,18 @@ s32 PlyrSfxDoDamageSub(PlayerSfxView *obj, PlyrDamage *e, s32 flag, f32 *offset)
         pos[1] = e->offset[1];
         pos[2] = e->offset[2];
         if (offset != NULL) {
-            MulBodyVecMat4(offset, offset, obj->mtx);
+            MulBodyVecMat4(offset, offset, obj->mat);
             pos[0] = offset[0] + pos[0];
             pos[1] = offset[1] + pos[1];
             pos[2] = offset[2] + pos[2];
         }
     } else if (offset != NULL) {
-        MulVecMat3(e->offset, pos, obj->mtx);
+        MulVecMat3(e->offset, pos, obj->mat);
         pos[0] = offset[0] + pos[0];
         pos[1] = offset[1] + pos[1];
         pos[2] = offset[2] + pos[2];
     } else {
-        MulVecMat4(e->offset, pos, obj->mtx);
+        MulVecMat4(e->offset, pos, obj->mat);
     }
     handle = DoPlyrSfxSub((s32 *)obj, e->fxidx, pos, flag, -1);
     if (handle >= 0) {
@@ -554,7 +510,7 @@ s32 PlyrSfxDoDamageSub(PlayerSfxView *obj, PlyrDamage *e, s32 flag, f32 *offset)
             f32 time = e->amount;
 
             if (time < 0.0f) {
-                time = obj->fight * -time;
+                time = obj->stat_damage * -time;
             }
             if (time > 0.0f) {
                 Effects[handle].damage = time;
@@ -581,17 +537,17 @@ s32 PlyrSfxDoDamageSub(PlayerSfxView *obj, PlyrDamage *e, s32 flag, f32 *offset)
                     }
                 }
                 if (e->radius) {
-                    SfxSetLight(handle, (f32 *)&plight_color.vec[obj->type], 2.0 * e->radius);
+                    SfxSetLight(handle, (f32 *)&plight_color.vec[obj->char_type], 2.0 * e->radius);
                 } else if (e->hitrad) {
-                    SfxSetLight(handle, (f32 *)&plight_color.vec[obj->type], 2.0 * e->hitrad);
+                    SfxSetLight(handle, (f32 *)&plight_color.vec[obj->char_type], 2.0 * e->hitrad);
                 }
                 if (e->speed_min > 0.0f) {
                     f32 speed = 0.5f * (e->speed_max - e->speed_min) + e->speed_min;
 
                     if (e->flags & 4) {
-                        vel[0] = obj->fwd[0];
-                        vel[1] = obj->fwd[1];
-                        vel[2] = obj->fwd[2];
+                        vel[0] = obj->mat[8];
+                        vel[1] = obj->mat[9];
+                        vel[2] = obj->mat[10];
                     } else {
                         f32 y = obj->floorslope;
 
@@ -603,7 +559,7 @@ s32 PlyrSfxDoDamageSub(PlayerSfxView *obj, PlyrDamage *e, s32 flag, f32 *offset)
                                 y = 0.5f;
                             }
                         }
-                        scale800898DC(vel, obj->fwd[0], y, obj->fwd[2], speed);
+                        scale800898DC(vel, obj->mat[8], y, obj->mat[10], speed);
                     }
                     if (e->type == 2) {
                         if (0.0f != e->angle) {
@@ -855,7 +811,7 @@ void PlayerSfxClearData(PlyrSfx *p, s32 n) {
     }
 }
 
-void PlayerSfxInitData(PlayerSfxView *arg0, PlyrSfx *arg1, s32 arg2, void *arg3) {
+void PlayerSfxInitData(Player *arg0, PlyrSfx *arg1, s32 arg2, void *arg3) {
     s32 i;
 
     for (i = 0; i < arg2; i++) {
@@ -867,7 +823,7 @@ void PlayerSfxInitData(PlayerSfxView *arg0, PlyrSfx *arg1, s32 arg2, void *arg3)
     }
 }
 
-void PlayerSfxInit(PlayerSfxView *ctx, PlyrSfx *e, void *arg) {
+void PlayerSfxInit(Player *ctx, PlyrSfx *e, void *arg) {
     s32 *node;
     s32 id;
     s32 t;
@@ -891,8 +847,8 @@ void PlayerSfxInit(PlayerSfxView *ctx, PlyrSfx *e, void *arg) {
         if (e->flags & 0x0F000000) {
             if (e->snddesc[0] != 0) {
                 sprintf(tbuf, "%s%s", ctx->prefix, e->snddesc);
-                id = MBOX_ReallyFindObject(tbuf, ctx->model, ctx->model, 1);
-                node = (s32 *)AtreeFindMbidxNode(ctx->atree, id);
+                id = MBOX_ReallyFindObject(tbuf, ctx->geo_handle, ctx->geo_handle, 1);
+                node = (s32 *)AtreeFindMbidxNode((void *)ctx->atree_root, id);
                 if (node != NULL) {
                     e->sndidx = *node;
                 } else {
@@ -982,7 +938,7 @@ void *memcpy(void *dst, const void *src, unsigned long n);
 static inline void initEmitters(s32 player) {
     PlyrData *hdr = (PlyrData *) gPlyrData[player];
 
-    PlayerSfxInitData((PlayerSfxView *) &gPlayers[player], (PlyrSfx *) hdr->sfx, *(s16 *) hdr, (void *) player_model_slots[player].sfx_buf);
+    PlayerSfxInitData(&gPlayers[player], (PlyrSfx *) hdr->sfx, *(s16 *) hdr, (void *) player_model_slots[player].sfx_buf);
     ((PlyrData *) gPlyrData[player])->initflag = 1;
 }
 

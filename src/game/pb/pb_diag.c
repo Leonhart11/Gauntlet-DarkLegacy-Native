@@ -159,14 +159,6 @@ typedef struct ROMOBJECT {
     OBJDEF* ObjDef;
 } ROMOBJECT;
 
-/* texture-screen views */
-typedef struct BtnView {
-    u8  _pad0[112];
-    s32 cursors[70];        /* 0x70 */
-    u32 blits[8];           /* 0x188 */
-    u32 f424;               /* 0x1A8 */
-} BtnView;
-
 typedef struct DiagModelInfo {
     MODELHEADER* header;
     u8 _pad04[8];
@@ -1216,7 +1208,7 @@ s32 pbDiagDrawTexture(void)
   char buf[60];
   register s32 *gdi = (s32 *) sDiagBgColors;
   u32 *b = sPadHeld;
-  register BtnView *bv = (BtnView *) sPadHeld;
+  register DiagState *bv = (DiagState *) sPadHeld;
   register u8 *texdef;
   register PBGLOBAL *wg;
   register int x;
