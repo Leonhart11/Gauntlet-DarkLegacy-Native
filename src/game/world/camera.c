@@ -26,6 +26,7 @@
 #include "game/world/glue.h"
 #include "game/world/worldcol.h"
 #include "game/world/world.h"
+#include "game/world/gauntworld.h"
 /* camera.c -- head of CAMERA.OBJ (game camera system), NonMatching.
  *
  * Function names recovered from shell3D.pdb (CAMERA.OBJ) where anchored by a
@@ -1694,7 +1695,6 @@ typedef struct CombatTriggerCamera {
 } CombatTriggerCamera; /* 0x28 */
 extern CombatTriggerCamera sTriggerCameras[];
 extern Player gPlayers[4];   /* game/player.h; stride 0x335C verified */
-extern level_data* gCurLevel;
 extern u8* gStartTransmitter;
 /* gWorldInfo: see game/worldinfo.h (GC-verified WorldInfo, worldmin/worldmax
  * at +0x18/+0x24 confirmed against this TU's own target disassembly). */
@@ -2417,8 +2417,6 @@ void DeleteItem(void* item, s32 immediate);
 extern void* memset(void* dst, int value, size_t size);
 
 /* stage-info banner (combat.c title-card display) */
-extern level_data* gCurLevel;
-extern s32 gCurLevelIdx;
 extern s32 stage_info_timer;
 extern s32 disp_find_exit;
 extern void* stageinst_blit;
@@ -2636,7 +2634,6 @@ extern f32 gCameraWindowScaleY, gCameraWindowScaleX;
 extern f32 att_face_yaw_vel, att_face_pitch_vel, att_move_yaw_vel, att_move_pitch_vel;
 extern f32 att_move_pitch, att_move_yaw, adp, ady;
 extern f32 att_face_pitch, att_face_yaw;
-extern f32 gWorldFloorMinY;
 extern f32 gDefaultPlayerPosition[];
 void ChangeWindow(void);
 s32 find_closest_milestone(f32* pos);
@@ -3954,8 +3951,6 @@ void DeleteItem(void* item, s32 immediate);
 extern void* memset(void* dst, int value, size_t size);
 
 /* stage-info banner (combat.c title-card display) */
-extern level_data* gCurLevel;
-extern s32 gCurLevelIdx;
 extern s32 stage_info_timer;
 extern s32 disp_find_exit;
 extern void* stageinst_blit;
@@ -4149,7 +4144,6 @@ extern f32 gCameraWindowScaleY, gCameraWindowScaleX;
 extern f32 att_face_yaw_vel, att_face_pitch_vel, att_move_yaw_vel, att_move_pitch_vel;
 extern f32 att_move_pitch, att_move_yaw, adp, ady;
 extern f32 att_face_pitch, att_face_yaw;
-extern f32 gWorldFloorMinY;
 extern f32 gDefaultPlayerPosition[];
 void ChangeWindow(void);
 s32 find_closest_milestone(f32* pos);
@@ -5515,8 +5509,6 @@ void DeleteItem(void* item, s32 immediate);
 extern void* memset(void* dst, int value, size_t size);
 
 /* stage-info banner (combat.c title-card display) */
-extern level_data* gCurLevel;
-extern s32 gCurLevelIdx;
 extern s32 stage_info_timer;
 extern s32 disp_find_exit;
 extern void* stageinst_blit;
@@ -5706,7 +5698,6 @@ extern f32 gCameraWindowScaleY, gCameraWindowScaleX;
 extern f32 att_face_yaw_vel, att_face_pitch_vel, att_move_yaw_vel, att_move_pitch_vel;
 extern f32 att_move_pitch, att_move_yaw, adp, ady;
 extern f32 att_face_pitch, att_face_yaw;
-extern f32 gWorldFloorMinY;
 extern f32 gDefaultPlayerPosition[];
 void ChangeWindow(void);
 s32 find_closest_milestone(f32* pos);
@@ -6492,8 +6483,6 @@ void DeleteItem(void* item, s32 immediate);
 extern void* memset(void* dst, int value, size_t size);
 
 /* stage-info banner (combat.c title-card display) */
-extern level_data* gCurLevel;
-extern s32 gCurLevelIdx;
 extern s32 stage_info_timer;
 extern s32 disp_find_exit;
 extern void* stageinst_blit;
@@ -6683,7 +6672,6 @@ extern f32 gCameraWindowScaleY, gCameraWindowScaleX;
 extern f32 att_face_yaw_vel, att_face_pitch_vel, att_move_yaw_vel, att_move_pitch_vel;
 extern f32 att_move_pitch, att_move_yaw, adp, ady;
 extern f32 att_face_pitch, att_face_yaw;
-extern f32 gWorldFloorMinY;
 extern f32 gDefaultPlayerPosition[];
 void ChangeWindow(void);
 s32 find_closest_milestone(f32* pos);
@@ -7866,7 +7854,6 @@ s32 init_game_cam(s32 arg0) {
 extern void *stageinst_blit;
 extern f32 stage_scale;
 extern s32 disp_find_exit;
-extern s32 gCurLevelIdx;
 void write_stage_info(s32 arg0) {
     f32 prev;
     u32 flags;
@@ -7909,7 +7896,6 @@ s32 StringTextWidth(s32, s32, f32);
 extern f32 stage_scale;
 extern s32 stage_info_timer;
 extern s32 disp_find_exit;
-extern s32 gCurLevelIdx;
 void init_stage_info(void) {
     s32 h;
     s32 w;
@@ -8395,7 +8381,6 @@ extern s32 cam_screen_min_x;
 extern f32 cam_max_rad;
 extern f32 cam_min_rad;
 extern s32 gCameraTargetCount;
-extern s32 gCurWorldIdx;
 extern s32 gCamTargetItemIdx;
 f32 get_cam_dist(s32 idx) {
     Camera *obj;
@@ -9289,7 +9274,6 @@ extern s32 gNumTransmitters;
 extern s32 gGameMode;
 extern s32 level_intro_state;
 #define lbl_80344824_8002C9A8 (*(void * *)&active_player_mask)
-extern s32 gCurWorldIdx;
 #define lbl_80344950_8002C9A8 (*(ItemView_8002C9A8 * *)&sItems)
 extern s32 gCamTargetItemIdx;
 
@@ -9775,8 +9759,6 @@ void DeleteItem(void* item, s32 immediate);
 extern void* memset(void* dst, int value, size_t size);
 
 /* stage-info banner (combat.c title-card display) */
-extern level_data* gCurLevel;
-extern s32 gCurLevelIdx;
 extern s32 stage_info_timer;
 extern s32 disp_find_exit;
 extern void* stageinst_blit;
@@ -9966,7 +9948,6 @@ extern f32 gCameraWindowScaleY, gCameraWindowScaleX;
 extern f32 att_face_yaw_vel, att_face_pitch_vel, att_move_yaw_vel, att_move_pitch_vel;
 extern f32 att_move_pitch, att_move_yaw, adp, ady;
 extern f32 att_face_pitch, att_face_yaw;
-extern f32 gWorldFloorMinY;
 extern f32 gDefaultPlayerPosition[];
 void ChangeWindow(void);
 s32 find_closest_milestone(f32* pos);

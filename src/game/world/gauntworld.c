@@ -1,5 +1,6 @@
 /* game/world/gauntworld.c: 0x80055cb8-0x8005a1ec, merged from 21 single-function units. */
 #include "common.h"
+#include "game/world/gauntworld.h"
 #include "types.h"
 #include "game/worldinfo.h"
 #include "game/leveldata.h"
@@ -27,6 +28,23 @@
 #include "game/world/newcam.h"
 #include "game/world/tower.h"
 
+struct audio_data {
+    u8 bank[0x10];
+    u16 entersnd;
+    u16 hitsnd;
+    u32 namesnd;
+    u8 stream[0x10];
+    u16 nareas;
+    u16 stereo;
+    u16 nparts[8];
+};
+
+struct map_data {
+    f32 offset[2];
+    f32 dash[8][2];
+};
+
+
 /* ---- world animation (worldinfo.h only forward-declares these) ---- */
 struct worldanim {
     /* 0x00 */ s16 wobjidx;
@@ -41,66 +59,12 @@ struct animheader {
     /* 0x0C */ u8 *blocks;
 };
 
-/* ---- world data blob (gWorldData) ---- */
-typedef struct enemy_data {
-    s32 type;
-    s32 subtype;
-    u8 audname[0x10];
-} enemy_data;
 
-struct audio_data {
-    u8 bank[0x10];
-    u16 entersnd;
-    u16 hitsnd;
-    u32 namesnd;
-    u8 stream[0x10];
-    u16 nareas;
-    u16 stereo;
-    u16 nparts[8];
-};
 
-typedef struct sound_data {
-    u8 desc[0x10];
-    u32 idx;
-    u16 vol;
-    u16 pri;
-} sound_data;
 
-struct map_data {
-    f32 offset[2];
-    f32 dash[8][2];
-};
 
-typedef struct world_data {
-    /* 0x00 */ s32 type;
-    /* 0x04 */ char wavename[0x10];
-    /* 0x14 */ u16 bosskey;
-    /* 0x16 */ s16 curLevel;
-    /* 0x18 */ s16 numLevels;
-    /* 0x1A */ s16 numSounds;
-    /* 0x1C */ level_data *levels;
-    /* 0x20 */ enemy_data *enemies;
-    /* 0x24 */ struct camera_data *cameras;
-    /* 0x28 */ struct audio_data *audio;
-    /* 0x2C */ sound_data *sounds;
-    /* 0x30 */ struct map_data *maps;
-    /* 0x34 */ struct bosscam_data *bosscams;
-} world_data;
 
-/* ---- world / level table (sWorldDataTypes) ---- */
-typedef struct WorldTypeList {
-    /* 0x00 */ s32 nlevels;
-    /* 0x04 */ s32 difficulty;
-    /* 0x08 */ char powerups[0xC];
-    /* 0x14 */ s32 attlevel;
-} WorldTypeList;
 
-typedef struct WorldType {
-    /* 0x00 */ s32 type;
-    /* 0x04 */ char name[0xC];  /* name[0xB] is the level letter */
-    /* 0x10 */ s32 exists;
-    /* 0x14 */ WorldTypeList list;
-} WorldType;
 
 typedef struct FileInfoView {
     u8 _pad00[0x10];
@@ -275,7 +239,6 @@ extern void *transition_blit;
 extern void *gLevelPowerups;
 
 /* ---- functions defined in this file ---- */
-s32 WorldExplosion(s32);
 s32 LoadGauntWorldDone(s32, s32);
 void BGLoadFile();
 s32 LoadGauntWorldStart(s32);
@@ -369,7 +332,7 @@ void DoWorldAnimation(void) {
     }
 }
 
-void WorldObjectExplode(WorldObj *arg0, s32 arg1) {
+void WorldObjectExplode(WorldObj *arg0, f32 *arg1) {
     WorldExplosion(arg1);
     while (arg0 != NULL) {
         MBTreeSetFlags(arg0->nodeptr, 2, 0);
@@ -378,7 +341,7 @@ void WorldObjectExplode(WorldObj *arg0, s32 arg1) {
     }
 }
 
-s32 WorldExplosion(s32 arg0) {
+s32 WorldExplosion(f32 *arg0) {
     s32 handle;
     s32 flags;
     f32 rate;
@@ -405,10 +368,10 @@ s32 WorldExplosion(s32 arg0) {
         sound = 0x16;
         flags = 0x21;
     }
-    handle = StartFXMissile(sound, arg0, NULL, 0x2B, 0, 4, 0, 0.0f);
+    handle = StartFXMissile(sound, (s32)arg0, NULL, 0x2B, 0, 4, 0, 0.0f);
     SfxSetDamage(handle, flags, 0, 50.0f, rate, 0.0f);
     ScaleFX(handle, scale, 1.0f, scale);
-    AudioWorldExplosion((f32 *)arg0);
+    AudioWorldExplosion(arg0);
     return handle;
 }
 

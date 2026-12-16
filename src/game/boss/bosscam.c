@@ -10,6 +10,7 @@
 #include "game/mb/mb_window.h"
 #include "game/mb/mb_blit.h"
 #include "game/world/newcam.h"
+#include "game/world/gauntworld.h"
 
 typedef struct {
     f32 m[4][4];
@@ -69,7 +70,6 @@ extern s32 gScriptedCameraState;
 extern s32 good_wiz_state;
 extern s32 gBossKeyBlit;
 extern u8 *gBossObj;
-extern u8 *gCurLevel;
 extern f32 *gStartTransmitter;
 extern f32 gClockFrameStep;
 extern f32 gClockFrameReciprocal;
@@ -481,7 +481,7 @@ s32 BossCameraUpdate(void) {
             gGameCamera[0xEC / 4] = yaw;
             gGameCamera[0x104 / 4] = pitch;
             gGameCamera[0xF4 / 4] = dist;
-        } else if (*(void **)(gCurLevel + 0x6C) != NULL) {
+        } else if (gCurLevel->bosscam != NULL) {
             if (gBossActive == 0) {
                 BossCamPlayerCalc();
             } else {
@@ -989,7 +989,7 @@ void BossCameraStart(void) {
     bosscam_data *p;
     f32 *q;
 
-    gBossCamParams = *(bosscam_data **)(gCurLevel + 0x6C);
+    gBossCamParams = gCurLevel->bosscam;
     if (gBossCamParams != NULL) {
         gBossCamParams->cosmaxyaw = cos(gBossCamParams->maxyaw);
         p = gBossCamParams;

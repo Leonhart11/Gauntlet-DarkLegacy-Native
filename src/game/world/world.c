@@ -12,6 +12,7 @@
 #include "game/anim/anim.h"
 #include "game/anim/atree.h"
 #include "game/world/dynobjgrid.h"
+#include "game/world/gauntworld.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -565,7 +566,6 @@ extern float  gClockFrameStep;  /* per-frame delta time (seconds)              *
 
 
 /* --- external API --- */
-extern void  WorldObjectExplode(WorldObj*, f32*);
 extern int   strcmp(const char*, const char*);
 extern char* strstr(const char*, const char*);
 extern char* strcpy(char*, const char*);

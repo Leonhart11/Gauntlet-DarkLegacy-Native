@@ -11,6 +11,7 @@
 #include "game/mb/mb_window.h"
 #include "game/mb/mb_tree.h"
 #include "game/pb/pb_window.h"
+#include "game/world/gauntworld.h"
 
 /* newcam.c -- NEWCAM.OBJ (Gauntlet Dark Legacy camera system), Matching.
  *
@@ -172,7 +173,6 @@ extern f32       MAX_ZOOM_ADJUST;
 extern f32       ADJUST_MAX_RAD;      /* max-distance scale (0.9375) */
 extern f32       ADJUST_MAX_RAD_1PLAYER;      /* min-distance scale (0.8) */
 extern f32       spfmul;      /* debug-camera speed ramp factor */
-extern struct NcLevelData* gCurLevel;   /* level record; +0x60 = active CAMERA* (bounds) */
 
 
 

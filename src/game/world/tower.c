@@ -14,6 +14,7 @@
 #include "game/sound/sounds.h"
 #include "game/world/world.h"
 #include "game/world/newcam.h"
+#include "game/world/gauntworld.h"
 /* game/world/tower.c: 0x800a18e8-0x800a4870, merged from 20 single-function units. */
 
 /* ---- shared declarations ---- */
@@ -73,13 +74,10 @@ typedef struct {
 } WorldObjView;
 extern void *FindLookoutParam(s32);
 extern Player gPlayers[4];
-extern level_data *gCurLevel;
 extern char *player_sumner_desc;
 extern f32 gGameTime;
 extern f32 gClockTime;
 extern f32 gClockFrameStep;
-extern s32 gCurWorldIdx;
-extern s32 gCurLevelIdx;
 extern s32 sVisibleSumCoinCount;
 extern s32 gGameMode;
 extern s32 gGameBusy;
@@ -91,9 +89,6 @@ extern s32 tower_preload_id;
 extern s32 gTriggerCameraTimer;
 extern s32 gTriggerCameraHoldTimer;
 extern s32 level_intro_state;
-extern s32 gLevelBeatenLevel;
-extern s32 gLevelBeatenWorld;
-extern s32 gLastRealmWorld;
 extern s32 lbl_80344A28;
 extern s32 **sSpecialItem10;
 extern s32 **sSpecialItem13;
@@ -106,8 +101,6 @@ void SumnerDoSpeech(void);
 void SumnerSpeechEnd(void);
 void TowerCheckMessages(s32);
 s32 ClosestStartPos(f32 *);
-void ResolveWorldData(s32);
-s32 WorldNumLevels(s32);
 void HideExits(void);
 u8 *FindExit(s32);
 s32 FindStringMessageListSub_8001FC4C(s32, char *);

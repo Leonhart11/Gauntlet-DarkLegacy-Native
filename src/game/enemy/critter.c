@@ -24,6 +24,7 @@
 #include "game/world/dyngrid.h"
 #include "game/world/world.h"
 #include "game/world/camera.h"
+#include "game/world/gauntworld.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -1972,7 +1973,6 @@ s32 MaxCritColnodes = 0;
 
 extern f32   gClockFrameStep;         /* 0x80344590 frame delta                     */
 extern f32   shrink_scale;            /* boss/player damage scaling gate             */
-extern s32   gCurWorldIdx;
 /* Original file-static rolling ID; GC stores a halfword at 0x80343BE8. */
 static u16 CritterNewID = 1;
 extern volatile f32 gGameTime;   /* 0x80344594 shared game-time / fade base   */
@@ -2044,8 +2044,6 @@ static MLFILE *atree_finfo;
 /* Resumable collision scan: original private crit_colidx / crit_skipcol. */
 static int crit_colidx;
 static Critter *crit_skipcol;
-extern s32  *gLevelEnemyDesc[8];         /* 0x8025776C item/def pointer table          */
-extern void *gWorldData;              /* 0x80344838 world data record                */
 extern s32   FileSize(char *name, const char *wad);
 extern MLFILE *StartFileRead(char *name, char *wad, int mode, int size,
                              char *dest, void *callback);
@@ -2144,7 +2142,6 @@ extern void  SfxSetMat(s32 effect, f32 *matrix, void *unused);
 extern void  AddItemSub(Item *item);
 extern void  StartBagFX(f32 *position, void *item, f32 scale);
 extern void  msgPost(s32 message, s32 target, s32 value);
-extern char *LevelEnemyDesc(s32 slot);
 extern s32   toupper(s32 c);
 /* Not via game/sys/ml_mem.h: CritterInitHeader was compiled against an int
  * return (no clrlwi; it truncates later); other callers see u8. */
@@ -2157,7 +2154,6 @@ extern s32   player_can_be_damaged(void *player);
 extern void  GetPlayerColPos(s32 i, f32 *out);
 extern f64   __fabs(f64 x);
 extern f32   gIdentityMatrix[12];
-extern level_data *gCurLevel;         /* current level record (game/leveldata.h)  */
 extern void *FloorCollide(f32 *pos, void *out, s32 b, s32 mode, f32 x, f32 y,
                           f32 z);
 extern FloorCollisionResult gFloorCollisionResult; /* 0x8023CAE0 */
@@ -2494,7 +2490,6 @@ void CritterGetDoAction(Critter *c);
 u32  CritterCopyAnim(Critter *c, CritterMove *move, s32 frame);
 void CritterAnimate(u8 *);
 void CritterMoveDone(Critter *c, s32 moveIndex);
-extern s32 gBossRuneState;
 s32  CritterAnimInterrupt(CritterMove *a, CritterMove *b);
 s32  CritterFindMoveType(Critter *c, s32 type, s32 mode);
 void CritterDoDamage(Critter *c, s32 action, s32 phase, s32 active);
@@ -2718,7 +2713,7 @@ static inline void GetCritterDesc(char *buf, CritterDescriptor *desc)
         break;
     case 7:
         for (i = 0; i < 8; i++) {
-            s32 *entry = gLevelEnemyDesc[i];
+            s32 *entry = (s32 *)gLevelEnemyDesc[i];
             if (*entry == 32) {
                 sprintf(buf, "monsters/%s_%s", desc->name, (char *)entry + 16);
                 break;
@@ -3962,7 +3957,7 @@ static inline void fn_8003F5D4_name(char *buf, CritterDescriptor *p) {
         break;
     case 7:
         for (k = 0; k < 8; k++) {
-            s32 *e = gLevelEnemyDesc[k];
+            s32 *e = (s32 *)gLevelEnemyDesc[k];
             if (*e == 0x20) {
                 sprintf(buf, "monsters/%s_%s", p, e + 4);
                 break;
@@ -4045,7 +4040,7 @@ static inline void formatSlotName_8003F414(char *buf, CritterDescriptor *p) {
     s32 i;
 
     for (i = 0; i < 8; i++) {
-        if (*gLevelEnemyDesc[i] == 0x20) {
+        if (gLevelEnemyDesc[i]->type == 0x20) {
             sprintf(buf, "monsters/%s_%s", p->name, gLevelEnemyDesc[i] + 4);
             break;
         }

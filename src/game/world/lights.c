@@ -4,6 +4,7 @@
 #include "game/leveldata.h"
 #include "game/mb/mb_lights.h"
 #include "game/pb/pb_winglobals.h"
+#include "game/world/gauntworld.h"
 
 #ifndef offsetof
 #define offsetof(type, memb) ((u32)&((type*)0)->memb)
@@ -12,7 +13,6 @@
 /* LIGHTS.OBJ: the contiguous lighting text and exception records follow
  * ITEMS.OBJ in the GameCube image. Only the recovered zero literal is owned
  * here; surrounding constants and mutable state remain externally defined. */
-extern level_data* gCurLevel;
 extern f32 sLevelAmbient;
 extern f32 sLevelAmbientScale;
 extern f32 sLightingScratchY;

@@ -16,6 +16,7 @@
 #include "game/world/world.h"
 #include "game/world/tower.h"
 #include "game/world/camera.h"
+#include "game/world/gauntworld.h"
 
 /* auto/text_8008091C.c: get_player_pos from sabishii-bit's draft of get_player_pos (game/game/pmotion.c): their file with the other functions removed, names mapped to this project's symbols. */
 /*
@@ -1833,20 +1834,16 @@ extern f32 gGameTime; /* gGameTime */
 extern s64 gControllerButtons;
 extern s32 sFlags;
 extern f32 gClockFrameStep;
-extern s32 gBossRuneState;
 extern s32 gBossActive;
 extern s32 it_player;
 extern u8* gPlyrData[4];
 extern f32 shrink_scale;
-extern s32 gInWorld12;
 extern s32 num_visible_enemies;
 extern s32 num_joined_players;
 extern s32 gBoss398;
 extern s32 good_wiz_state;
 extern s32 gBossDead;
 extern Effect Effects[]; /* live SFX pool, stride 0xF0 -- game/effect.h */
-extern s32 gBossRuneBeamEffect;
-extern s32 gBossRuneEffect;
 extern s32 gSplashTex;
 
 /* ------------------------------------------------------------------ */
@@ -1896,7 +1893,6 @@ extern s32 PlayerItemCollision(Player* p, void* item);
 extern void* player_collis_trans(Player* p);
 extern s32 combo_player(Player* p, f32 range, f32 minDot);
 extern FloorCollisionResult gFloorCollisionResult; /* 0x8023CAE0 */
-extern f32 gWorldFloorMinY;
 extern s32 gBossCamActive;
 extern void* ItemCollide(f32* from, f32* to, f32* out, s32 all, f32 radius);
 extern u8* gBossObj;
@@ -1906,7 +1902,6 @@ extern f32 closest_enemy(f32 a, f32 b, f32* pos, f32* dir, f32* out, s32* id,
 extern f32 closest_generator(f32* pos, f32* dir, f32* hit, u8** obj, f32 a, f32 b);
 extern s32 PlayerCollidePlayers(Player* p, f32* from, f32* to, f32* hit,
                                 s32 stopFirst, f32 range, f32 height);
-extern s32 gCurWorldIdx;
 extern u8* gStartTransmitter;
 static f32 startxz[4][2] = {
     { 2.0f, 0.0f }, { -1.0f, 0.0f }, { 3.0f, 2.0f }, { -2.0f, 2.0f },

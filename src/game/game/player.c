@@ -27,6 +27,7 @@
 #include "game/world/world.h"
 #include "game/world/tower.h"
 #include "game/world/camera.h"
+#include "game/world/gauntworld.h"
 /*
  * player.c -- GCN PLAYER.OBJ (shell3D.pdb module .\Release\PLAYER.OBJ), FULL MODULE.
  *
@@ -2359,12 +2360,6 @@ extern s32 gClockStepTicks; /* vb elapsed */
 extern f32 gClockFrameStep; /* frame delta (float) */
 extern f32 gGameTime;
 extern s32 sVisibleSumCoinCount;   /* total visible sum-coin count */
-extern s32 gCurWorldIdx;   /* music track */
-extern s32 gCurLevelIdx;
-extern s32 gLevelBeatenWorld;
-extern s32 gLevelBeatenLevel;
-extern s32 gBossRuneState;
-extern level_data* gCurLevel;   /* 0x8034483C active level record */
 extern s32 level_exit_code;
 extern s32 players_must_stop;   /* any player needs pad */
 extern s32 good_wiz_exit_now;
@@ -2602,8 +2597,6 @@ extern void* BreatheElecTree;
 extern void* WingsTree;
 extern void* gFxNodeRoot;
 extern s32 ProcessSkinFX(void *, void *, s32);
-extern s32 NextWorldLevel(s32);
-extern s32 PrevWorldLevel(s32);
 extern void SetSkinFX(void *, s32, s32, s32, f32);
 extern s32 player_collis_exit(void *);
 extern void StartHealFx(s32, s32);
@@ -2626,7 +2619,6 @@ extern s32 memCardErrorPrompt();
 extern s32 saveMenuPrompt(void *prompt, void *options, s32 n);
 extern void OptionsSetup(void);
 extern void ShopLoadData(void);
-extern s32 InLevel(void *entry);
 extern void SfxDeleteParented(void *node, s32 a, s32 player);
 /* ---- externs hoisted from the merged units ---- */
 extern s32 gBoss398;
@@ -2649,7 +2641,6 @@ extern s32 gChromeSilverTex;
 extern s32 sLastWorldLevel;
 extern void * sPowerupsBuf;
 extern void * sWeaponsBuf;
-extern s32 sWorldDataConst;
 
 void PlayerUnsetParent(void *arg0) {
     M2C_FIELD(M2C_FIELD(arg0, void **, 0x74), f32 *, 0x30) = (f32) M2C_FIELD(arg0, f32 *, 0x44);
@@ -5126,7 +5117,6 @@ extern s32 inventory_model;      /* INVENTORY file handle */
 extern void* sPowerupsBuf;    /* global atree bank */
 extern s32 gDeathLightFx;      /* exit FX color */
 extern s32 sLastWorldLevel;      /* secret-exit destination */
-extern s32 sWorldDataConst;      /* town level id */
 extern s32 gClockFrameNumber; /* frame parity counter */
 extern s32 exit_progress;      /* level-clear/exit progress state */
 extern s32 ThermBlit[];   /* cleared at init_players (2 elems; unsized = absolute addr) */
@@ -5932,7 +5922,6 @@ extern s32 inventory_model;      /* INVENTORY file handle */
 extern void* sPowerupsBuf;    /* global atree bank */
 extern s32 gDeathLightFx;      /* exit FX color */
 extern s32 sLastWorldLevel;      /* secret-exit destination */
-extern s32 sWorldDataConst;      /* town level id */
 extern s32 gClockFrameNumber; /* frame parity counter */
 extern s32 exit_progress;      /* level-clear/exit progress state */
 extern s32 ThermBlit[];   /* cleared at init_players (2 elems; unsized = absolute addr) */
@@ -7418,7 +7407,6 @@ extern s32 inventory_model;      /* INVENTORY file handle */
 extern void* sPowerupsBuf;    /* global atree bank */
 extern s32 gDeathLightFx;      /* exit FX color */
 extern s32 sLastWorldLevel;      /* secret-exit destination */
-extern s32 sWorldDataConst;      /* town level id */
 extern s32 gClockFrameNumber; /* frame parity counter */
 extern s32 exit_progress;      /* level-clear/exit progress state */
 extern s32 ThermBlit[];   /* cleared at init_players (2 elems; unsized = absolute addr) */

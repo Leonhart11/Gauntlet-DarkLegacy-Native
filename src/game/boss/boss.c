@@ -12,6 +12,7 @@
 #include "game/world/worldcol.h"
 #include "game/world/tower.h"
 #include "game/world/camera.h"
+#include "game/world/gauntworld.h"
 
 
 typedef struct PowerupItemView {
@@ -97,11 +98,9 @@ s32 gBossActive;
 
 /* externs */
 extern s32 num_joined_players;
-extern s32 gCurWorldIdx;
 extern s32 sMusicSubState;
 extern s32 sMusicSubIndex;
 extern f32 gClockFrameStep;
-extern f32 gWorldFloorMinY;
 extern u32 gFrameTicks;
 s32 HealthMeterY = 8;                              /* HealthMeterY? (Xbox BOSS.OBJ) */
 f32 genang[2] = {0.7853982f, -0.7853982f}; /* genang? */

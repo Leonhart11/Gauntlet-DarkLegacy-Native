@@ -35,6 +35,7 @@
 #include "game/leveldata.h"
 #include "game/mb/mb_tree.h"
 #include "game/anim/atree.h"
+#include "game/world/gauntworld.h"
 
 #ifndef offsetof
 #define offsetof(type, memb) ((u32) & ((type*)0)->memb)
@@ -46,7 +47,6 @@ s32 StartEnemyAtkFX(void* a, s32 b);
 
 extern u32 sFlags;      /* 0x803445CC anim debug flags */
 extern u64 gControllerButtons; /* 0x803445C8 config-word pair */
-extern level_data* gCurLevel;   /* game/leveldata.h; 0x8034483C */
 
 enemy_action_type DoEnemyAction(Enemy* enemy);
 void DoPlayerAction(Player* pl);

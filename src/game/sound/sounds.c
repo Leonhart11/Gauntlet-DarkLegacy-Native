@@ -12,6 +12,7 @@
 #include "game/audio/soundmgr.h"
 #include "game/audio/sndfx.h"
 #include "game/world/tower.h"
+#include "game/world/gauntworld.h"
 
 /* Slice of Xbox audio_data (level_data.audio): stream name/area info. */
 struct audio_data {
@@ -33,7 +34,6 @@ void AudioSetupLevelStreams(void);
 void AudioBuildMusicName(void);
 void InitNameAudio(void);
 
-extern level_data* gCurLevel;
 extern f32 sMusicVolScale;
 extern f32 sMusicVolPrev;
 extern f32 gGameTime;
@@ -74,24 +74,19 @@ extern s32 sndFxPlay3DAtten(s32, f32*, s32, s32);
 extern s32 sndFxPlayEx(s32, s32, s32, s32);
 extern s32 AudioSetTrackPan(u32, s32); /* defined with a u16 pan */
 /* sound-engine callees */
-extern char LevelLetter(s32);
 extern void sprintf(char*, const char*, ...);
 extern char* strcat(char*, const char*);
 extern char* strcpy(char*, const char*);
 extern void modify_sandglass(f32, f32);
 extern s32 level_intro_state;
 extern s32 num_joined_players;
-extern s32 gNextLevelWorld;
 extern s32 sVoiceRotIdxA;
 extern s32 sVoiceRotIdxB;
 extern u32 snd_volsfx_idx;
 extern s32 snd_click2[2];
 extern s32 snd_click[2];
 extern s32 snd_volsfx[2];
-extern s32 gLevelEnemyVariant[];
-extern s32 gLevelEnemyIds[];
 extern s32 gBossType;
-extern char* gWorldData;
 extern s32 good_wiz_state;
 extern char player_desc_uc[16][4];
 extern char* player_color_uc[4];
@@ -101,8 +96,6 @@ extern s32 sSelectStreamHandle;
 extern s32 sSelectStreamState;
 extern s32 sCurSelectTrack;
 extern s32 sCurMusicVol;
-extern s32 gCurLevelIdx;
-extern s32 gCurWorldIdx;
 extern s32 sMusicSubState;
 extern s32 sMusicSubIndex;
 extern s32 gGameMode;
@@ -449,7 +442,7 @@ void AudioExplodeWall(f32 *arg0, s32 arg1) {
     if (arg1 > 0) {
         s32 idx = gCurLevel->audio->hitsnd;
         if (idx >= 0) {
-            char *e = *(char **)(gWorldData + 0x2C) + idx * 0x18;
+            char *e = (char *)gWorldData->sounds + idx * 0x18;
             if (*(s32 *)(e + 0x10) >= 0) {
                 s32 vol = *(s16 *)(e + 0x14) ? *(s16 *)(e + 0x14) : 0xE0;
                 s32 pitch = *(s16 *)(e + 0x16) ? *(s16 *)(e + 0x16) : 0x7E;
@@ -954,7 +947,7 @@ void AudioTimeBomb(void) {
 static inline void PlayLevelSfx(f32 *pos) {
     s32 idx = gCurLevel->audio->hitsnd;
     if (idx >= 0) {
-        char *e = *(char **)(gWorldData + 0x2C) + idx * 0x18;
+        char *e = (char *)gWorldData->sounds + idx * 0x18;
         if (*(s32 *)(e + 0x10) >= 0) {
             s32 vol = *(s16 *)(e + 0x14) ? *(s16 *)(e + 0x14) : 0xE0;
             s32 pitch = *(s16 *)(e + 0x16) ? *(s16 *)(e + 0x16) : 0x7E;
@@ -1746,7 +1739,7 @@ void AudioMapDot(void) {
 
 static inline char *fn_8009FD84_GetEntry(s32 idx) {
     if (idx >= 0) {
-        char *e = *(char **)(gWorldData + 0x2C) + idx * 0x18;
+        char *e = (char *)gWorldData->sounds + idx * 0x18;
         if (*(s32 *)(e + 0x10) >= 0) {
             return e;
         }

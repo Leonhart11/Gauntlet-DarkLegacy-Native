@@ -13,6 +13,7 @@
 #include "game/sound/sounds.h"
 #include "game/world/glue.h"
 #include "game/world/camera.h"
+#include "game/world/gauntworld.h"
 
 typedef struct AuxObj {
     u8 _pad00[0x30];
@@ -53,14 +54,6 @@ typedef struct MapPosList {
     MapPos pos[8];
 } MapPosList;
 
-/* Active level descriptor (gCurLevel). */
-typedef struct AuxLevel {
-    u8 _pad00[8];
-    char name[0x2C];
-    char movie[0x30];
-    s32 audio;
-    MapPosList *mapdata;
-} AuxLevel;
 
 typedef struct BlitPair {
     s32 a;
@@ -68,7 +61,6 @@ typedef struct BlitPair {
 } BlitPair;
 
 extern Player gPlayers[4];
-extern AuxLevel *gCurLevel;
 extern BlitPair screen_quad_pos[];
 extern f32 gBossPos[3];
 
@@ -79,7 +71,6 @@ extern s32 gFrameTicks;
 extern s32 gClockStepTicks;
 extern f32 gClockFrameStep;
 extern f32 gGameTime;
-extern s32 gCurWorldIdx;
 extern void *sItemFile1Buf;
 extern s32 gFxNodeRoot;
 extern s32 gDeathLightFx;
@@ -156,12 +147,10 @@ s32 DrawNormalText(char *, s32, f32);
 void DrawTextKeepScale(s32, s32, s32, s32, char *, f32);
 void FontSetShadowColor(s32);
 void DrawGlowText(s32, s32, char *, f32);
-s32 LoadGauntWorldDone(s32, s32);
 int sprintf(char *, char *, ...);
 void AllocMBMem(void);
 void GameDataInit(s32, s32, s32);
 void next_world(void);
-s32 LoadGauntWorldStart(s32);
 void setup_player_display(s32);
 void calc_wizard_pos(f32 *);
 s32 hide_rune_stones(void *);
@@ -183,11 +172,11 @@ static inline void freeHandle(void **p) {
 }
 
 static inline MapPos *GetMapPos(s32 i) {
-    return gCurLevel->mapdata != NULL ? &gCurLevel->mapdata->pos[i] : NULL;
+    return gCurLevel->mapdata != NULL ? &((MapPosList *)gCurLevel->mapdata)->pos[i] : NULL;
 }
 
 static inline MapPos *GetStartPos(void) {
-    MapPosList *list = gCurLevel->mapdata;
+    MapPosList *list = (MapPosList *)gCurLevel->mapdata;
     return list != NULL ? &list->start : NULL;
 }
 

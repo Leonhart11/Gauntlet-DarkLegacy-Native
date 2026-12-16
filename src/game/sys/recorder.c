@@ -16,6 +16,7 @@
 #include "game/world/camera.h"
 #include "game/worldobj.h"
 #include "game/mb/mb_tree.h"
+#include "game/world/gauntworld.h"
 
 extern Item* sItems;
 
@@ -54,7 +55,6 @@ s32 gRecordArg[2];
 
 extern s32 exit_progress;
 
-extern void ResolveWorldData(s32 level);
 extern void get_player_pos(s32 player, s32 mode);
 extern void UpdatePlayerWorldMat(Player* player, s32 force);
 extern void GetRightPath(void);

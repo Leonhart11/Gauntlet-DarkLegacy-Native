@@ -8,6 +8,7 @@
 #include "game/mb/mb_tree.h"
 #include "game/anim/atree.h"
 #include "game/world/worldcol.h"
+#include "game/world/gauntworld.h"
 
 
 #ifndef offsetof
@@ -689,7 +690,6 @@ typedef struct {
     f32 ene_macc;
 } LevelDataView_StartMissile;
 
-extern LevelDataView_StartMissile *gCurLevel;
 extern f32 shrink_scale;
 
 s32 EnemyStartMissile(EnemyView_StartMissile *obj, f32 *target, f32 *pos, s32 kind) {

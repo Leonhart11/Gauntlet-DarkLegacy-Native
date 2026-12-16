@@ -18,6 +18,7 @@
 #include "game/world/newcam.h"
 #include "game/world/tower.h"
 #include "game/world/camera.h"
+#include "game/world/gauntworld.h"
 
 typedef struct {
     s32 x;
@@ -54,8 +55,6 @@ void *DrawTextKeepScale(s32, s32, s32, s32, const char *, f32);
 s32 controls_first_active_player(void);
 s32 new_start(s32);
 void EndTower(void);
-s32 LoadGauntWorldDone(s32, s32);
-void LoadWorldData(void);
 s32 FireScrollActive(void);
 s32 HintMenu(s32);
 void TitleMenuEnd(void);
@@ -70,13 +69,10 @@ int sprintf(char *, char *, ...);
 s32 any_level(s32);
 void FontInitSpecial(char *, s32);
 void SetMaxFPS(s32);
-s32 LoadGauntWorldStart(s32);
 s64 OSGetTime(void);
 void ProcessEffects(void);
 void PlayVQMovie(char *);
 void controls_remove_active_player(s32);
-void GauntWorldInit(void);
-s32 NextAttractWave(s32);
 s32 start_no_assignment(void);
 s32 any(u32);
 
@@ -92,10 +88,6 @@ extern s32 aux_sel_active;
 extern s32 options_state;
 extern s32 optmenu_abortall;
 extern s32 opt_force_player;
-extern s32 gLevelBeatenLevel;
-extern s32 gLevelBeatenWorld;
-extern s32 gLastRealmLevel;
-extern s32 gLastRealmWorld;
 extern s32 game_mode_timer;
 extern s32 exit_attract_pending;
 extern s32 lbl_803447C0;

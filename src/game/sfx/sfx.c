@@ -13,6 +13,7 @@
 #include "game/world/dyngrid.h"
 #include "game/world/worldcol.h"
 #include "game/world/camera.h"
+#include "game/world/gauntworld.h"
 /* auto/text_80092FC0.c: SuicideExplosion from sabishii-bit's draft of SuicideExplosion (game/sfx/sfx.c): their file with the other functions removed, names mapped to this project's symbols. */
 /* sfx.c -- GCN SFX.OBJ (shell3D.pdb module .\Release\SFX.OBJ), NonMatching.
  *
@@ -746,13 +747,10 @@ extern void* sWeaponsBuf;   /* 0x80344970 */
 extern void* sPowerupsBuf;  /* 0x8034496C */
 extern void* sGoodWizObj;   /* 0x80344978 */
 extern void* sItemFile1Buf; /* 0x80344974 */
-extern s32 gBossRuneState;    /* in-world flag gating the boss rename    */
 extern s32 gBossType;       /* current boss id (35 = STUMPL 'Q' skin)  */
 extern s32 NumCustomEffects;    /* count of registered custom fx defs      */
 extern Player gPlayers[];   /* player-record array, stride 0x335C      */
 extern s32 gEffectIdCounter;    /* running effect-id counter               */
-extern s32 gBossRuneBeamEffect;    /* tracked live-fx slot A (cleared on del) */
-extern s32 gBossRuneEffect;    /* tracked live-fx slot B (cleared on del) */
 extern s32 sItemFile1Handle;
 
 /* forward decls (GC address order puts users first) */
@@ -879,7 +877,6 @@ s32 lbl_80122E70[5] = { 62, 63, 64, 65, 61 };
 s32 lbl_80122E84[5] = { 0, 0, 0, 0, 17 };
 f32 lbl_80122E98[3] = { 31.415926f, 0.0f, 0.0f };
 extern struct atreeheader *FamiliarSpit[];
-s32 InLevel(char *name);
 void PitchVec3(void *v, void *out, f32 ang);
 void YawVec3(void *v, void *out, f32 ang);
 f32 Random(f32 range);
@@ -3177,7 +3174,6 @@ static inline void SetMagicParams(u8* base, s32 idx, s32 tf, f32 power, f32 scal
     }
 }
 
-extern s32 gCurWorldIdx;
 
 /* 0x80092FC0 SuicideExplosion -- the potion/suicide blast: main explosion,
  * smoke, flash, plus a deathmatch-mode variant.
@@ -3606,7 +3602,6 @@ extern s32 gFxSoundToggle;
 extern s32 gGameBusy;
 extern s32 gGameplayPauseTimer;
 extern f32 gClockFrameStep;
-extern f32 gWorldFloorMinY;
 extern void CreateDirMatrix(f32* matrix, f32* direction, f32* up);
 extern void PitchMat3(f32* matrix, f32 angle);
 extern void RollMat3(f32* matrix, f32 angle);
@@ -3629,7 +3624,6 @@ extern s32 ItemLineCollide(f32 radius, f32* from, f32* to,
 extern void* WeaponWallCollide(f32 radius, f32* oldpos, f32* newpos,
                                f32* hitpos);
 extern u32 WorldObjGetAllFlags(void* object);
-extern void WorldObjectExplode(void* object, f32* hitpos);
 extern void ReflectVector(f32* vector, f32* normal, f32* out);
 extern void BossGenerateEnemy(f32* matrix);
 extern struct item* PlaceItem(s32 type, s32 subtype, char* name, f32* matrix);
@@ -3820,7 +3814,6 @@ typedef struct {
     ExplosionFxVec vecs[8];
 } ExplosionFxColorTable;
 
-extern s32 gCurWorldIdx;
 
 static inline s32 play_800933BC(s32 sound, f32 *pos, s32 arg2, f32 vol, f32 *vel, s32 be, s32 cc, s32 d0) {
     s32 idx = StartFXSub(sound, pos, arg2, 0x800, vol);
@@ -5305,12 +5298,9 @@ extern void* sWeaponsBuf;   /* 0x80344970 */
 extern void* sPowerupsBuf;  /* 0x8034496C */
 extern void* sGoodWizObj;   /* 0x80344978 */
 extern void* sItemFile1Buf; /* 0x80344974 */
-extern s32 gBossRuneState;    /* in-world flag gating the boss rename    */
 extern s32 gBossType;       /* current boss id (35 = STUMPL 'Q' skin)  */
 extern s32 NumCustomEffects;    /* count of registered custom fx defs      */
 extern s32 gEffectIdCounter;    /* running effect-id counter               */
-extern s32 gBossRuneBeamEffect;    /* tracked live-fx slot A (cleared on del) */
-extern s32 gBossRuneEffect;    /* tracked live-fx slot B (cleared on del) */
 extern s32 sItemFile1Handle;
 
 /* forward decls (GC address order puts users first) */
@@ -5390,7 +5380,6 @@ static inline s32 StartFXSubGuts_80094BE0(s32 type, f32* pos, u32 fla, u32 flb, 
 
 
 
-extern s32 gCurWorldIdx;
 
 
 
@@ -5463,7 +5452,6 @@ extern s32 gFxSoundToggle;
 extern s32 gGameBusy;
 extern s32 gGameplayPauseTimer;
 extern f32 gClockFrameStep;
-extern f32 gWorldFloorMinY;
 extern void CreateDirMatrix(f32* matrix, f32* direction, f32* up);
 extern void PitchMat3(f32* matrix, f32 angle);
 extern void RollMat3(f32* matrix, f32 angle);
@@ -5486,7 +5474,6 @@ extern s32 ItemLineCollide(f32 radius, f32* from, f32* to,
 extern void* WeaponWallCollide(f32 radius, f32* oldpos, f32* newpos,
                                f32* hitpos);
 extern u32 WorldObjGetAllFlags(void* object);
-extern void WorldObjectExplode(void* object, f32* hitpos);
 extern void ReflectVector(f32* vector, f32* normal, f32* out);
 extern void BossGenerateEnemy(f32* matrix);
 extern struct item* PlaceItem(s32 type, s32 subtype, char* name, f32* matrix);
@@ -7047,8 +7034,6 @@ static inline void ClearRefs80097790(void *model, s32 arg1, s32 arg2) {
 #define Effects ((DeleteFxEffect *)Effects)
 #define gPlayers ((DeleteFxPlayer *)gPlayers)
 extern s32 gEffectIdCounter;
-extern s32 gBossRuneBeamEffect;
-extern s32 gBossRuneEffect;
 extern s32 NumEffects;
 s32 DeleteEffect(s32 arg0, s32 arg1) {
     DeleteFxEffect *p;
@@ -7410,7 +7395,6 @@ typedef struct {
 
 #define EffectInfo ((CustomFxEntry *)EffectInfo)
 extern s32 gBossType;
-extern s32 gBossRuneState;
 extern void *sPowerupsBuf;
 extern void *sWeaponsBuf;
 extern void *sItemFile1Buf;

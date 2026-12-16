@@ -13,6 +13,7 @@
 #include "game/world/hiscore.h"
 #include "game/world/tower.h"
 #include "game/world/camera.h"
+#include "game/world/gauntworld.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -330,8 +331,6 @@ extern s32 select_load_done;   /* load-in-progress flag */
 extern s32 select_model;   /* async load handle      */
 extern u32 active_player_mask;   /* active-player bit mask */
 /* sel_file_items: per-player file-entry menu table, declared below */
-extern s32 gLevelBeatenWorld;   /* front-end screen id (8 = in-game shop?) */
-extern s32 gLevelBeatenLevel;   /* front-end sub-state                     */
 extern char* player_sumner_desc; /* the Sumner hidden-character tag  */
 extern s32 gGameMode;
 extern char* player_color_uc[]; /* per-class texture-name pointer table  */
@@ -595,7 +594,6 @@ extern char* strcpy(char* dst, const char* src);
 extern void clear_player(s32 i, s32 mode);
 extern void abort_player(s32 i);
 extern s32 set_hidden_player(u8* pl);
-extern s32 LoadGauntWorldDone(s32 a, s32 b);  /* async card-op poll */
 extern s32 PlayerLoadSaveFile(s32 i, s32 file);
 extern s32 PlayerWriteSaveFile(s32 i, s32 file);
 extern s32 ShowLoading(void);   /* front-end mode poll */

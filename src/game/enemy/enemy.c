@@ -23,6 +23,7 @@
 #include "game/world/glue.h"
 #include "game/world/world.h"
 #include "game/world/camera.h"
+#include "game/world/gauntworld.h"
 
 /* ENEMY.OBJ owns the parallel type tables at 0x8011AF48..0x8011BFF8.
  * The Xbox PDB corroborates the 36-byte type/desc/prefix record and the
@@ -606,8 +607,6 @@ extern s32 StartDeathFX(void* node, s32 kind, s32 flags);
 extern s32 SuicideExplosion(f32* position, f32 damage);
 extern s32 show_path_cancel;
 extern s32 it_player;
-extern f32 gWorldFloorMinY;
-extern level_data* gCurLevel;
 
 
 /* ===================================================================== *
@@ -621,7 +620,6 @@ extern void format_brain(s32 index);           /* AI-change transition hook */
 extern void set_enemy_trans(Enemy* e, f32 spd, f32 ang); /* accel along angle */
 extern f32 offset_step5[];    /* 0x8011BF60 imp retreat-speed ramp table */
 extern s32 suicide_bomber_idx;      /* current suicide-bomber slot; -1 when absent */
-extern level_data* gCurLevel;         /* 0x8034483C active level record */
 extern f32 sin(f32 x);
 extern f32 cos(f32 x);
 s32 damage_enemy(Enemy* e, f32 amount, s32 player_index, s32 damage_type,
@@ -686,7 +684,6 @@ extern s32 find_neighbor_milestone(s32 ms, s32 nth); /* 0x8004C9DC */
 /* --- kill_enemy externs --- */
 extern int sprintf(char* buf, const char* fmt, ...);
 extern int toupper(int c);
-extern char* LevelEnemyDesc(s32 slot);                 /* current-level tag string */
 struct Item;
 extern struct Item* PlaceItem(s32 a, s32 b, char* name, void* c);
 extern void StartBagFX(f32* pos, struct Item* ip, f32 z); /* toss carried item */
@@ -791,7 +788,6 @@ extern void CritterCollideStart(f32 *pt, f32 rad, struct Critter *skip);
 extern void* CritterMoveNodeCol(f32 rad, f32 zero, f32* from, f32* to,
                                 void* hit, s32 a, s32 b);
 
-extern f32 gWorldFloorMinY;
 extern void init_enemy_vars(int slot, f32 scale, int spew);
 
 
@@ -6829,7 +6825,6 @@ void init_enemy(s32 slot, f32* pos, s32 type, s32 level, s32 spew)
 }
 
 /* Enemy loading, targeting and milestone tail: recovered TU ownership. */
-extern s32  gLevelEnemyIds[];
 extern s32   num_joined_players;
 extern s32   gNumPlayers;
 extern s32   num_playing_players;
@@ -6840,7 +6835,6 @@ extern void* sGoodWizObj;
 extern char* shadowdesc[];
 struct atreeheader;
 extern s32   game_frame_count;
-extern s32   gEnemyTypeToId[];
 extern void  InitEnemyMissiles(s32 idx);
 extern f32 gDefaultPlayerPosition[3];
 /* Level variants 4..7 use the retail suffixes A/B/S/F, not a numeric level. */

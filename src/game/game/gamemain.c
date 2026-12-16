@@ -36,6 +36,7 @@
 #include "game/world/world.h"
 #include "game/world/newcam.h"
 #include "game/world/tower.h"
+#include "game/world/gauntworld.h"
 
 /*
  * game/game/gamemain.c -- the top-level game-flow TU (a slice of it).
@@ -62,7 +63,6 @@
  * Stock output retains game_main's adjacent instruction-order difference;
  * the disclosed 1.2.5s profile closes it without object postprocessing. */
 
-extern level_data* gCurLevel;
 extern s32 soft_reset[];
 extern void* SandglassBlit[4];
 
@@ -84,8 +84,6 @@ extern s32   gSoftResetPending;
 extern s32   tower_preload_id;
 extern s32   select_model;
 extern s32   title_model;
-extern s32   gLevelBeatenWorld;
-extern s32   gLevelBeatenLevel;
 extern void* transition_blit;
 extern s32   gBossType;            /* 0x8034439C */
 
@@ -117,7 +115,6 @@ extern s32   player_windows_on;
 extern s32   ResetCount;
 extern s32   level_exit_code;
 extern s32   sLastWorldLevel;
-extern s32   sFirstWorldId;
 extern s32   opt_force_player;
 extern void* Compass;
 extern s32   options_state;
@@ -132,7 +129,6 @@ extern void  AudioRegisterMenu(void);
 extern void  AudioResetInput(void);
 extern void  reset_sel_menu(void);
 extern void  reset_attract_mode(void);
-extern void  ResolveWorldData(s32 worldlevel);
 extern void  SelectLoadStart(void);
 extern s32   SelectLoadDone(void);
 extern void  FontInitSpecial(void* def, s32 font);
@@ -151,7 +147,6 @@ extern void* white_texture;
 extern void* glow_tex;
 
 /* World-load / blit / fx externs. */
-extern s32   sWorldDataConst;      /* 0x80344848 */
 /* World IDs from WAVETYPE in the Xbox symbols, independently confirmed by
  * the little-endian WRLD.type in all 14 Gauntlet/WDATA/*.WAD files. The
  * GC ResolveWorldData path stores worldlevel >> 8 in gCurWorldIdx: despite
@@ -174,7 +169,6 @@ enum WAVETYPE {
     TOWER = 13,
     NUMWORLDS = 14
 };
-extern s32   gCurWorldIdx;        /* 0x803448D8: current WAVETYPE, or -1 */
 extern s32   world_mem_used;
 extern s32   show_path_cancel;
 extern s32   show_path;
@@ -183,7 +177,6 @@ extern s32   show_path_timer;
 extern s32   wave_timer_muted;
 extern f32   wave_time_total;
 extern f32   wave_time_left;
-extern s32   LoadValidWave(s32 code, s32 mask);
 extern void  init_players(void);
 extern void  ResetItems(void);
 extern void  ClearControls(void);
@@ -217,29 +210,14 @@ extern s32   playing_player_mask;
 
 /* Called helpers; pointer/FPR argument order follows the owning APIs. */
 extern int   sprintf(char* s, const char* fmt, ...);
-extern void* LevelEnemyDesc(s32 key);
 extern void  reset_players(void);
 extern void  LoadPdataFile(void);
 extern void  setup_player_models(void);
 extern void  UnloadWeaponsPowerups(void);
 extern void  LoadWeapons(void);
-extern void  LoadWorldData(void);
 extern void  init_prefs(void);
 
 /* Other game entry points. */
-extern s32 LoadGauntWorldStart(s32 arg0);   /* gauntworld.obj */
-void GetEnemyTypes(void);
-void world_update(void);
-void PrintWorldMemSizes(void);
-s32  GetEnemySubtype(s32 type);
-s32  InLevel(const char* tag);
-s32  LevelLetter(s32 arg0);
-s32  NextAttractWave(s32 level);
-s32  PrevWorldLevel(s32 waveMask);
-s32  NextWorldLevel(s32 waveMask);
-s32  WorldExplosion(s32 arg0);
-s32  LoadGauntWorldDone(s32 arg0, s32 arg1);
-s32  GauntLoadWorld(s32 arg0, s32 arg1);
 void ResetEnemies(void);
 s32 find_closest_milestone(f32* pos);
 char* EnemyDesc(s32 world, s32 lvl, s32 flag);
@@ -330,7 +308,6 @@ s32 CompassAlpha = 128;
 #define CHAR_STAT(p) ((p)->save.stats[(p)->character])
 
 int sprintf(char* s, const char* fmt, ...);
-void* LevelEnemyDesc(s32 key);
 
 extern s32 level_play_ticks;
 extern s32 show_path_count;
@@ -352,11 +329,7 @@ extern s32  lbl_803447C8;
 extern s32  lbl_803447C4;
 extern s32  game_preload_wave;
 extern s32  game_preload_model;
-extern s32  gCurLevelIdx;
-extern s32  gNextLevelWorld;
-extern s32  gNextLevelLevel;
 extern void SetScrollLevelMsgList(s32 mode, void* list);
-void GauntWorldInit(void);
 extern void player_store_in_save(void* pl);
 extern void PlayerRestoreState(s32 player);
 extern u32  active_player_mask;
@@ -386,8 +359,6 @@ extern s32  gScriptedCameraState;
 extern f32  gThermometerPos[];
 extern s32  old_game_mode;
 extern u8   prefs_initted;
-extern u32  gLoadedWorld;
-extern s32  gLoadedLevel;
 
 extern s32  OptionsDone(void);
 extern void TriggerCameraEnd(void);
@@ -409,7 +380,6 @@ extern void init_player_select(s32 mode);
 extern void init_shop(s32 mode);
 extern s32  init_gamemovie(s32 mode);
 extern void WritePlayerInfo(s32 player);
-extern s32  LoadGauntWorldDone(s32 a, s32 b);
 extern s32  new_start(s32 a);
 extern s32  assigned_controller(s32 a);
 extern void assign_controller(s32 a);

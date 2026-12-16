@@ -16,6 +16,7 @@
 #include "game/audio/sndfx.h"
 #include "game/sound/sounds.h"
 #include "game/world/tower.h"
+#include "game/world/gauntworld.h"
 
 /* Xbox shop_item (0x50). */
 typedef struct ShopItem {
@@ -141,8 +142,6 @@ ShopPair shop_powerup_map[64] = { {0,0}, {0,0}, {0x5,0x200000}, {0,0}, {0,0}, {0
 #define shop_player_blits ((void *(*)[6])shop_player_blits)
 
 extern s32 gGameBusy;
-extern s32 gLastRealmLevel;
-extern s32 gLastRealmWorld;
 extern s32 lbl_80344A28;
 extern s32 shop_did_setup;
 extern s32 shop_from_menu;
@@ -836,9 +835,6 @@ static inline s32 Clamp9A0AC(s32 v, s32 lo, s32 hi) {
 }
 
 
-extern level_data *gCurLevel;
-extern s32 sWorldDataConst;
-void ResolveWorldData(s32);
 void init_piles(s32 player) {
     Player *p;
     s32 range;
@@ -1139,8 +1135,6 @@ void init_shop(s32 arg0) {
 
 
 
-extern s32 gItemBodyHiMax;
-extern s32 gItemBodyLoMax;
 
 s32 new_left(s32 player);
 s32 new_right(s32 player);

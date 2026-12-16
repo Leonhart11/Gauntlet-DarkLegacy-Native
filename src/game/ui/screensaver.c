@@ -25,6 +25,7 @@
 #include "game/audio/sndfx.h"
 #include "game/sound/sounds.h"
 #include "game/world/tower.h"
+#include "game/world/gauntworld.h"
 
 typedef struct Vec3f {
     f32 x, y, z;
@@ -106,7 +107,6 @@ void WritePlayerInfo(s32);
 void PlayerControls(void);
 void ClockOncePerFrame(void);
 s32 CheckSoftReset(void);
-s32 LoadGauntWorldDone(s32, s32);
 
 extern void *gWinGlobals;
 extern int gGameBusy;

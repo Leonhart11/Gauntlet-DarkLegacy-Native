@@ -16,6 +16,7 @@
 #include "game/audio/sndfx.h"
 #include "game/sound/sounds.h"
 #include "game/world/camera.h"
+#include "game/world/gauntworld.h"
 
 static const char psfx_str_psys[] = "Unable to generate psys";
 static const char psfx_str_toolarge[] = "pdata file %s: file on disk go too large for buffer";
@@ -1012,7 +1013,6 @@ extern PlayerWork gPlayers[];
 extern u64 gControllerButtons;
 
 void *memcpy(void *dst, const void *src, unsigned long n);
-s32 LoadGauntWorldDone(s32, s32);
 
 #define HDRP(p) ((PlyrData *) gPlyrData[p])
 static inline void initEmitters(s32 player) {
