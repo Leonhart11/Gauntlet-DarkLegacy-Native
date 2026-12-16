@@ -3,6 +3,7 @@
 #include "game/sfx/sfx.h"
 #include "game/game/clock.h"
 #include "game/game/controls.h"
+#include "game/game/combat.h"
 /* sfx/sfx.c; left out of its header: defined void, but its result is used here. */
 s32 InitCustomEffect(void *, char *, s32, s32);
 #include "game/sfx/psfx.h"
@@ -37,7 +38,6 @@ static s32 pdata_size[16];
 plyr_data *gPlyrData[4];
 u8 *partner_parent;
 s32 weaptrail_dalpha = 32;
-extern s32 pmissile_sfxidx[];
 
 /* Player-data records (see plyr_sfx / plyr_damage in the Xbox PDB). */
 typedef struct PlyrDamage { /* 0x58, Xbox plyr_damage */
@@ -300,7 +300,6 @@ void PlayerDoWeapTrail(PlayerSfxView *player) {
 
 void msgPost(s32, s32, void *);
 s32 PlyrSfxDoDamageSub(PlayerSfxView *, PlyrDamage *, s32, f32 *);
-s32 PlayerStartMissile(PlayerSfxView *, f32 *, u32, s32, f32, f32);
 
 long long __cvt_dbl_usll(double);
 f32 __cvt_sll_flt(long long);
@@ -399,14 +398,14 @@ void PlyrSfxDoDamage(PlayerSfxView *obj, s32 idx, f32 t0, f32 t1, PlayerSfxView 
                     if (start == end) {
                         if (0.0 == e->delay) {
                             YawVec3(obj->fwd, v, e->angle);
-                            count = PlayerStartMissile(obj, v, mask, 0, -1.0f, 2.0f);
+                            count = PlayerStartMissile((Player *)obj, v, mask, 0, -1.0f, 2.0f);
                         } else {
                             for (end = 0.0f; end < 1.0; end += 1.0 / e->delay) {
                                 YawVec3(obj->fwd, v, e->angle * end);
                                 v[0] *= 0.3;
                                 v[1] *= 1.5;
                                 v[2] *= 0.3;
-                                count += PlayerStartMissile(obj, v, mask, 0, 5.0f, 2.0f);
+                                count += PlayerStartMissile((Player *)obj, v, mask, 0, 5.0f, 2.0f);
                             }
                         }
                     } else {
@@ -438,7 +437,7 @@ void PlyrSfxDoDamage(PlayerSfxView *obj, s32 idx, f32 t0, f32 t1, PlayerSfxView 
                             p[1] *= e->offset[1];
                             *(p += 2) *= e->offset[2];
                         }
-                        count = PlayerStartMissile(obj, v, mask, 0, -1.0f, 2.0f);
+                        count = PlayerStartMissile((Player *)obj, v, mask, 0, -1.0f, 2.0f);
                         for (i = 0; i < count; i++) {
                             if (*(s32 *)((u8 *)pmissile_sfxidx + i * 4) >= 0) {
                                 Effect *p = &Effects[*(s32 *)((u8 *)pmissile_sfxidx + i * 4)];
@@ -720,8 +719,6 @@ s32 DoPlyrSfxSub(s32 *obj, s32 index, f32 *offset, s32 local, s32 arg4) {
     return result;
 }
 
-extern s32 class_color[];
-extern s32 WeaponStreakTex;
 s32 DoPlyrSfx(u8* obj, PlyrSfx* info, f32* pos, s32 flag, u32 flags, s32 idx) {
     s32 id;
     s32 a;

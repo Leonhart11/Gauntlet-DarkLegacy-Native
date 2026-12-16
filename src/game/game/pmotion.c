@@ -21,6 +21,7 @@
 #include "game/world/gauntworld.h"
 #include "game/sfx/psfx.h"
 #include "game/game/clock.h"
+#include "game/game/combat.h"
 
 /* auto/text_8008091C.c: get_player_pos from sabishii-bit's draft of get_player_pos (game/game/pmotion.c): their file with the other functions removed, names mapped to this project's symbols. */
 /*
@@ -468,9 +469,6 @@ extern void* FloorCollide(f32* pos, void* out, s32 flag, s32 mode, f32 radius,
 extern s32 OtherPlayerOnOtherMovingObject(s32 i, u8* obj);
 extern s32 msgPost(s32 code, s32 player, void* arg);
 extern s32 damage_player(s32 i, f32 dmg, s32 mode, s32 flags, f32* dir);
-extern void PlayerDamagedItem(Player* p, void* target, s32 exact); /* apply melee hit */
-extern s32 LineCylinderCollide(f32* otherPos, f32* from, f32* to, f32* hitOut,
-                               s32 flag, f32 r, f32 p3);
 /* wall-collide context: PlayerWallCollide fills it; SlideAlongWall and the
  * floor probes reuse the FloorCollisionResult at +0x18 (size 0x60). */
 static f32 wall_collp[3];
@@ -483,7 +481,6 @@ extern void* PlayerWallCollide(f32* from, f32* to, void* ctx, f32 range);
 /* gCritterPool (stride 0xAE0) / gEnemies (stride 0x394): game/enemy/critter.h,
  * game/enemy/enemy.h.  Strides stay bare literals per
  * claim.law.sizeof-defeats-loop-stride-induction. */
-extern void PlayerDamagedEnemy(Player* p, void* enemy, s32 state, s32 hit, s32 a5);
 extern f32 atan2(f32 y, f32 x);
 extern s32 time_stop_active;
 /* sItems: Item* pool base (stride 0xF0) -- game/item.h */
@@ -538,10 +535,6 @@ extern f32 PlayerGetTarget(Player* p, f32* pos, f32* dir, f32* out,
 extern void PlayerMotion_FindClosestPlayer(Player* p, f32* direction,
                                             s32 flags, f32 damage);
 extern s32 player_get_powerup_state(void* p, s32 type, u32 mask, f32 amount);
-extern void CalcTargetDir(f32* velocity, f32 targetScale, f32 speed,
-                          f32 gravity, f32 lift);
-extern s32 PlayerStartMissile(u8* player, f32* direction, u32 flags, s32 mode,
-                              f32 speed, f32 scale);
 extern void start_magic(s32 player, f32* position, u32 flags, s32 mode,
                         f32 scale);
 extern f32 ModifyPlayerDpos(Player* p, f32* from, f32* dpos, f32 distance, f32 scale, u32 flags, s32 targetId, u32 target);
@@ -3229,7 +3222,7 @@ store_motion_state:
 
             {
                 f32 adjusted = ModifyPlayerDpos(p, targetDir, attackDir, targetDistance, missileDamage, missileFlags, item, (u32)target);
-                PlayerStartMissile((u8*)p, attackDir, missileFlags,
+                PlayerStartMissile(p, attackDir, missileFlags,
                                    missileMode, adjusted, missileScale);
             }
             if ((p->flags & 0x8000) != 0) {
@@ -4054,7 +4047,7 @@ s32 PlayerMotion_DamageTarget(Player *arg0, s32 arg1, s32 arg2, f32 *arg3, s32 a
             ret = damage_enemy((Enemy *)ent, speed, arg0->index, arg2, arg3, vec, 1);
         }
         if (ret >= 0) {
-            PlayerDamagedEnemy(arg0, ent, type, ret, arg4);
+            PlayerDamagedEnemy(arg0, (struct EnemyView_PlayerDamagedEnemy *)ent, type, ret, arg4);
         }
         if (delay > 0.0) {
             ent->fxhittime_player[arg0->index] = gGameTime + delay;
@@ -4444,7 +4437,7 @@ s32 PlayerCollidePlayers(Player *self, f32 *a, f32 *b, f32 *out, s32 first, f32 
         if (v1[0] * v2[0] + v1[2] * v2[2] < 0.0f) {
             continue;
         }
-        if (LineCylinderCollide(q->effectpos, a, b, hit, 1, radius + q->col_radius, height) != 0) {
+        if (LineCylinderCollide(q->effectpos, radius + q->col_radius, height, a, b, hit, 1) != 0) {
             d = fqdist(hit[0] - b[0], hit[2] - b[2]);
             if (result < 0 || d < best) {
                 result = i;
@@ -4515,7 +4508,7 @@ s32 PlayerCollideItems(Player *arg0, f32 *arg1, f32 *arg2, f32 *arg3, f32 radius
                 delta[1] = *(f32 *)(e + 0x58) - arg2[1];
                 if (delta[0] * delta[0] + delta[2] * delta[2] < rad * rad &&
                     fabsf_inline(delta[1]) < *(f32 *)(e + 0x23C) &&
-                    LineCylinderCollide((f32 *)(e + 0x54), arg1, arg2, hit, 1, rad, h) != 0) {
+                    LineCylinderCollide((f32 *)(e + 0x54), rad, h, arg1, arg2, hit, 1) != 0) {
                     diff1[0] = hit[0] - arg2[0];
                     diff1[2] = hit[2] - arg2[2];
                     d = fqdist(diff1[0], diff1[2]);

@@ -28,6 +28,7 @@
 #include "game/sfx/sfx.h"
 #include "game/game/clock.h"
 #include "game/game/controls.h"
+#include "game/game/combat.h"
 
 /* ENEMY.OBJ owns the parallel type tables at 0x8011AF48..0x8011BFF8.
  * The Xbox PDB corroborates the 36-byte type/desc/prefix record and the
@@ -494,7 +495,6 @@ extern void* EnemyWallCollide(f32 rad, f32* from, f32* to, f32* hitnrm); /* worl
                                                     /* wall slide/deflect */
 extern s32 check_enemy_pos(f32* start, f32* out, s32 slot);
                                                     /* player collide + damage */
-extern s32 EnemyStartMissile(void* enemy, f32* aimPosition, f32* pos, s32 kind);
 
 /* --- module data shared with other enemy helpers --- */
 extern s32 gGameplayPauseTimer;
@@ -674,7 +674,6 @@ extern s32 enemy_node_deleting;      /* node-delete reentry guard */
 
 extern s32 heal_player(Player* player, f32 amount);
 extern void do_heal_players(f32 amount, Player* player, f32 (*matrix)[4]);
-extern void ModifyDamage(f32 armor, f32* damage, u32* damage_type, u32 shield);
 extern void SetEnemyObj(Enemy* e, s32 type, s32 level);
 extern s32 gBossType;
 extern s32 num_live_players;
@@ -738,8 +737,6 @@ extern s32 heal_player(Player* player, f32 amount);
  * cull, AI step + type-24 hover bob timer */
 extern s32 gBossDying;
 
-extern s32 LineCylinderCollide(f32* center, f32 radius, f32 halfHeight,
-                               f32* from, f32* to, f32* hit, s32 directional);
 
 /* EnemyCollideEnemy @0x8004646C -- sweep the enemy's move (oldc->newc) against the
  * critter-node mesh and the neighbouring enemies pulled from the item grid,
@@ -5775,7 +5772,7 @@ void shoot_missile(Enemy* enemy, f32* aimPosition, f32* pos)
         kind = 2;
     }
 
-    if (EnemyStartMissile(enemy, aimPosition, pos, kind) != 0) {
+    if (EnemyStartMissile((struct EnemyView_StartMissile *)enemy, aimPosition, pos, kind) != 0) {
         if (kind == 0) {
             AudioEnemyShootArrow(pos);
         }
@@ -6005,7 +6002,7 @@ s32 damage_enemy(Enemy* e, f32 amount, s32 player_index, s32 damage_type,
 
     {
         u32 shield = e->atts.armortype;
-        ModifyDamage(e->atts.armor, &amount, (u32*)&damage_type, shield);
+        ModifyDamage(&amount, (u32*)&damage_type, shield, e->atts.armor);
     }
     if ((f64)shrink_scale < 1.0) {
         amount *= 2.0;
@@ -6794,7 +6791,6 @@ extern s32   lbl_8034474C;
 extern char* shadowdesc[];
 struct atreeheader;
 extern s32   game_frame_count;
-extern void  InitEnemyMissiles(s32 idx);
 extern f32 gDefaultPlayerPosition[3];
 /* Level variants 4..7 use the retail suffixes A/B/S/F, not a numeric level. */
 char desc_suffix_chars[5] = "ABSF";

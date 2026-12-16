@@ -28,6 +28,7 @@
 #include "game/world/gauntworld.h"
 #include "game/game/clock.h"
 #include "game/game/controls.h"
+#include "game/game/combat.h"
 /* This file declared gGameTime volatile. CritterTimedSlotActive,
  * CritterNoHitSub, CritterFindMoveType, CritterSetFxHitTime and
  * CritterBossAI read it through a volatile lvalue: plain reads schedule
@@ -536,8 +537,6 @@ struct Item;
 extern void  MulVecMat3(const f32 *vector, f32 *out, const f32 *matrix);
 extern void  MulVecMat4(const f32 *vector, f32 *out, const f32 *matrix);
 extern void  MulBodyVecMat4(const f32 *vector, f32 *out, const f32 *matrix);
-extern s32   LineCylinderCollide(f32 *p1, f32 a, f32 b, f32 *p2, f32 *dest,
-                                 f32 *contact, s32 flag);
 extern s32   time_stop_active;
 extern s32   damage_player(s32 player, f32 damage, s32 mode, u32 flags,
                            f32 *direction);
@@ -649,8 +648,6 @@ extern void  WPitchMat3(f32 *matrix, f32 angle);
 extern void  YawVec3(f32 *source, f32 *out, f32 angle);
 extern void  PitchVec3(f32 *source, f32 *out, f32 angle);
 extern f32   Random(f32 range);
-extern void  CalcTargetDir(f32 *velocity, f32 targetScale, f32 speed,
-                           f32 gravity, f32 lift);
 extern void  msgPost(s32 message, s32 target, s32 value);
 extern s32   toupper(s32 c);
 /* Not via game/sys/ml_mem.h: CritterInitHeader was compiled against an int
@@ -694,8 +691,6 @@ extern char *strcpy(char *dst, const char *src);
 extern f32   acosf(f32 value);
 extern void  DrawText(s32 x, s32 y, s32 font, u32 color,
                       const char *format, ...);
-extern void  ModifyDamage(f32 *damage, u32 *damageType, u32 shield,
-                          f32 armor);
 extern void  do_heal_players(f32 amount, Player *player, f32 (*matrix)[4]);
 extern void  BossDying(void);
 

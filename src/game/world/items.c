@@ -38,6 +38,7 @@
 #include "game/world/gauntworld.h"
 #include "game/game/clock.h"
 #include "game/game/controls.h"
+#include "game/game/combat.h"
 typedef struct Vec3f {
     f32 x, y, z;
 } Vec3f;
@@ -54,7 +55,6 @@ void DoPlayerTexMods(int);
 void DrawText(s32, s32, s32, u32, const char*, ...);
 void GetPlayerPos(s32, void *);
 s32 ItemVisible(Item *);
-s32 LineCylinderCollide(f32*, f32, f32, f32*, f32*, f32*, s32);
 s32 RegisterItemWobj(WorldObj *, s16, s32, s32, s32);
 void SetItemGeo(Item *, void *, char *, u32);
 void TriggerCameraActivate(s32, void *, void *, s32, s32, s32);

@@ -18,6 +18,7 @@
 #include "game/enemy/critter.h"
 #include "game/enemy/enemy.h"
 #include "game/game/clock.h"
+#include "game/game/combat.h"
 /* world/items.c; left out of its header: called below with an extra float
  * argument, which a prototype would drop. */
 extern void HealItem();
@@ -373,7 +374,6 @@ extern s32 gChromeSilverTex;                       /* skinfx frame base B */
 extern f32 NormalVector(f32* v);                                      /* normalize, ret len */
 extern struct mbnode* gFxNodeRoot; /* fx scene root (flag 0x800)      */
 extern s32 gLevelUpFx[4]; /* levelup fx type by player color (.data) */
-extern s32 class_color[];  /* block-fx frame by player class  (.data) */
 extern s32 fw_color[];   /* combo/magic FX definition page (.data) */
 extern s32 gWallHitFx[5]; /* fx type by index (.data)               */
 extern s32 gItemHitFx[];  /* fx type table A by index (.data)       */
@@ -503,7 +503,6 @@ s32 gLevelUpFx[4] = { 57, 58, 59, 60 };
 s32 lbl_80122E70[5] = { 62, 63, 64, 65, 61 };
 s32 lbl_80122E84[5] = { 0, 0, 0, 0, 17 };
 f32 lbl_80122E98[3] = { 31.415926f, 0.0f, 0.0f };
-extern struct atreeheader *FamiliarSpit[];
 void PitchVec3(void *v, void *out, f32 ang);
 void YawVec3(void *v, void *out, f32 ang);
 f32 Random(f32 range);
@@ -1709,7 +1708,6 @@ typedef struct BlockFxPlayer {
 } BlockFxPlayer;
 
 #define EffectInfo (*(BlockFxPool *)EffectInfo)
-extern s32 class_color[];
 
 
 static inline void fn_8009233C_attachSound(BlockFxPool *t, s32 idx, s32 parent) {
@@ -1803,7 +1801,6 @@ typedef struct {
 #define fw_color (*(ComboFxColorTable *)fw_color)
 #define EffectInfo (*(ComboFxPool *)EffectInfo)
 #define gOneVector (*(ComboFxVec *)gOneVector)
-extern s32 class_color[];
 
 
 static inline s32 fn_80092464_spawnData(ComboFxPool *data, s32 arg0, s32 sound, s32 flags) {
@@ -3230,20 +3227,15 @@ extern void RollMat3(f32* matrix, f32 angle);
 extern f32 NormalVector2D(f32* vector);
 extern s32 damage_player(s32 player, f32 damage, s32 c, u32 damagetype,
                          f32* dir);
-extern void PlayerDamagedEnemy();
 struct Critter;
 /* enemy/critter.c; left out of its header: called with an extra float
  * argument (see the call below). */
 extern void* CritterExpCollide();
-extern void* MissileCollidePlayer(f32 radius, f32* oldpos, f32* newpos,
-                                  f32* hitpos);
-extern s32 MissileCollideEnemy();
 extern void* WeaponWallCollide(f32 radius, f32* oldpos, f32* newpos,
                                f32* hitpos);
 extern u32 WorldObjGetAllFlags(void* object);
 extern void ReflectVector(f32* vector, f32* normal, f32* out);
 extern void BossGenerateEnemy(f32* matrix);
-extern void PlayerDamagedItem();
 extern s32 RandInt(s32 limit);
 extern void DmgFxAdd(s32 idx);
 extern f32 sfx_lightradmul;
@@ -4818,7 +4810,6 @@ extern s32 gChromeSilverTex;                       /* skinfx frame base B */
 extern f32 NormalVector(f32* v);                                      /* normalize, ret len */
 extern struct mbnode* gFxNodeRoot; /* fx scene root (flag 0x800)      */
 extern s32 gLevelUpFx[4]; /* levelup fx type by player color (.data) */
-extern s32 class_color[];  /* block-fx frame by player class  (.data) */
 extern s32 fw_color[];   /* combo/magic FX definition page (.data) */
 extern s32 gWallHitFx[5]; /* fx type by index (.data)               */
 extern s32 gItemHitFx[];  /* fx type table A by index (.data)       */
@@ -4982,17 +4973,12 @@ extern void RollMat3(f32* matrix, f32 angle);
 extern f32 NormalVector2D(f32* vector);
 extern s32 damage_player(s32 player, f32 damage, s32 c, u32 damagetype,
                          f32* dir);
-extern void PlayerDamagedEnemy();
 struct Critter;
-extern void* MissileCollidePlayer(f32 radius, f32* oldpos, f32* newpos,
-                                  f32* hitpos);
-extern s32 MissileCollideEnemy();
 extern void* WeaponWallCollide(f32 radius, f32* oldpos, f32* newpos,
                                f32* hitpos);
 extern u32 WorldObjGetAllFlags(void* object);
 extern void ReflectVector(f32* vector, f32* normal, f32* out);
 extern void BossGenerateEnemy(f32* matrix);
-extern void PlayerDamagedItem();
 extern s32 RandInt(s32 limit);
 extern void DmgFxAdd(s32 idx);
 extern f32 sfx_lightradmul;
@@ -5543,7 +5529,7 @@ void ProcessEffects(void)
                         enemy->fxhitidx = i;
                         if (owner > 0) {
                             PlayerDamagedEnemy(
-                                ownerPlayer, enemy,
+                                (Player *)ownerPlayer, (struct EnemyView_PlayerDamagedEnemy *)enemy,
                                 enemyState, damage, 0);
                         }
                         if (Effects[i].fxhit >= 0) {
@@ -5589,7 +5575,7 @@ void ProcessEffects(void)
                             }
                             if (owner > 0) {
                                 PlayerDamagedEnemy(
-                                    ownerPlayer, enemy,
+                                    (Player *)ownerPlayer, (struct EnemyView_PlayerDamagedEnemy *)enemy,
                                     enemyState, damage, 0);
                             }
                             hit = damage != 0 ? 3 : 2;
@@ -5818,7 +5804,7 @@ void ProcessEffects(void)
                             noDmg = 0;
                         }
                         if (itemHit >= 0.0f && owner > 0) {
-                            PlayerDamagedItem(ownerPlayer, item, noDmg);
+                            PlayerDamagedItem((Player *)ownerPlayer, (struct ItemView_PlayerDamagedItem *)item, noDmg);
                         }
                         if (collisionDamage > 2.0f &&
                             !(e->flags & 0x00800000)) {
@@ -5857,7 +5843,8 @@ void ProcessEffects(void)
                         }
                         if (itemHit >= 0.0f && owner > 0) {
                             PlayerDamagedItem(
-                                gPlayers + (owner - 1) * 13148, item,
+                                (Player *)(gPlayers + (owner - 1) * 13148),
+                                (struct ItemView_PlayerDamagedItem *)item,
                                 noDmg);
                         }
                         if (collisionDamage > 2.0f &&

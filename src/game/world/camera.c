@@ -75,6 +75,7 @@
 #include "game/game/gamedefs.h"
 #include "game/game/clock.h"
 #include "game/game/controls.h"
+#include "game/game/combat.h"
 /* ---- from game/cameradata.h ---- */
 #ifndef GAME_CAMERADATA_H
 #define GAME_CAMERADATA_H
@@ -1523,57 +1524,7 @@ extern s32 sFlags;
 extern s32 sPreviousFlagsLo;
 extern Player gPlayers[];
 
-typedef struct MissileInfo {
-    u32 damageType;
-    f32 damage;
-    f32 speed;
-    f32 collisionRadius;
-    f32 hitRadius;
-    f32 angularVelocity[3];
-    f32 weight;
-    s32 hitEffect;
-    s32 hitSound;
-    s32 wallSound;
-} MissileInfo;
 
-typedef struct MissileTreeInfo {
-    void* throwHeader;
-    u32 throwFlags;
-} MissileTreeInfo;
-
-typedef struct MissileDescription {
-    char throwDescription[4];
-    char throwLevel[11];
-    u8 _pad0F;
-    u32 flags;
-} MissileDescription;
-
-extern s32 pmissile_sfxidx[5];
-extern s32 WeapThrowFx[4][5];
-extern void* WeapHoldFxTree[4][5];
-extern void* FamiliarSpit[5];
-extern void* FamiliarTree[4][2];
-extern void* EnemyMissileTree[28][3];
-extern MissileTreeInfo PlayerMissileTreeInfo[4];
-extern void* BallistaTree;
-extern void* BossElecTree;
-extern void* BossAcidTree;
-extern void* FireShieldTree;
-extern void* PhoenixTree;
-extern void* WingsTree;
-extern void* PojoTree;
-extern void* BreatheFireTree;
-extern void* BreatheAcidTree;
-extern void* BreatheElecTree;
-extern s32 WeaponStreakTex;
-extern MissileInfo PlayerMissileInfo[8];
-extern MissileInfo EnemyMissileInfo[28][3];
-extern MissileInfo BallistaMissileInfo;
-extern MissileInfo BossElecMissileInfo;
-extern MissileInfo BossAcidMissileInfo;
-extern char EnemyMissileDesc[3][8];
-extern MissileDescription PlayerMissileDesc[16];
-extern char DmgTypeDesc[5][8];
 
 /* cross-TU references */
 extern f64 __frsqrte(f64 x);
@@ -1632,7 +1583,6 @@ s32 StartMissile(s32 owner, f32* position, f32* velocity, u32 damageType,
                  u32 extraFlags, f32 scale, f32 damageMag);
 /* StartMissile FX/vibration constants */
 extern s32 optionsAudioAndPrefs30[8];
-extern u32 class_color[], class_color_alpha[];
 
 #define PF(base, off, type) (*(type*)((u8*)(base) + (off)))
 #define PLAYER_STRIDE 0x335C
@@ -3042,32 +2992,6 @@ extern s32 sFlags;
 extern s32 sPreviousFlagsLo;
 extern Player gPlayers[];
 
-extern s32 pmissile_sfxidx[5];
-extern s32 WeapThrowFx[4][5];
-extern void* WeapHoldFxTree[4][5];
-extern void* FamiliarSpit[5];
-extern void* FamiliarTree[4][2];
-extern void* EnemyMissileTree[28][3];
-extern MissileTreeInfo PlayerMissileTreeInfo[4];
-extern void* BallistaTree;
-extern void* BossElecTree;
-extern void* BossAcidTree;
-extern void* FireShieldTree;
-extern void* PhoenixTree;
-extern void* WingsTree;
-extern void* PojoTree;
-extern void* BreatheFireTree;
-extern void* BreatheAcidTree;
-extern void* BreatheElecTree;
-extern s32 WeaponStreakTex;
-extern MissileInfo PlayerMissileInfo[8];
-extern MissileInfo EnemyMissileInfo[28][3];
-extern MissileInfo BallistaMissileInfo;
-extern MissileInfo BossElecMissileInfo;
-extern MissileInfo BossAcidMissileInfo;
-extern char EnemyMissileDesc[3][8];
-extern MissileDescription PlayerMissileDesc[16];
-extern char DmgTypeDesc[5][8];
 
 /* cross-TU references */
 extern f64 __frsqrte(f64 x);
@@ -3126,7 +3050,6 @@ s32 StartMissile(s32 owner, f32* position, f32* velocity, u32 damageType,
                  u32 extraFlags, f32 scale, f32 damageMag);
 /* StartMissile FX/vibration constants */
 extern s32 optionsAudioAndPrefs30[8];
-extern u32 class_color[], class_color_alpha[];
 
 #define PF(base, off, type) (*(type*)((u8*)(base) + (off)))
 #define PLAYER_STRIDE 0x335C
@@ -4560,32 +4483,6 @@ extern s32 sFlags;
 extern s32 sPreviousFlagsLo;
 extern Player gPlayers[];
 
-extern s32 pmissile_sfxidx[5];
-extern s32 WeapThrowFx[4][5];
-extern void* WeapHoldFxTree[4][5];
-extern void* FamiliarSpit[5];
-extern void* FamiliarTree[4][2];
-extern void* EnemyMissileTree[28][3];
-extern MissileTreeInfo PlayerMissileTreeInfo[4];
-extern void* BallistaTree;
-extern void* BossElecTree;
-extern void* BossAcidTree;
-extern void* FireShieldTree;
-extern void* PhoenixTree;
-extern void* WingsTree;
-extern void* PojoTree;
-extern void* BreatheFireTree;
-extern void* BreatheAcidTree;
-extern void* BreatheElecTree;
-extern s32 WeaponStreakTex;
-extern MissileInfo PlayerMissileInfo[8];
-extern MissileInfo EnemyMissileInfo[28][3];
-extern MissileInfo BallistaMissileInfo;
-extern MissileInfo BossElecMissileInfo;
-extern MissileInfo BossAcidMissileInfo;
-extern char EnemyMissileDesc[3][8];
-extern MissileDescription PlayerMissileDesc[16];
-extern char DmgTypeDesc[5][8];
 
 /* cross-TU references */
 extern f64 __frsqrte(f64 x);
@@ -4644,7 +4541,6 @@ s32 StartMissile(s32 owner, f32* position, f32* velocity, u32 damageType,
                  u32 extraFlags, f32 scale, f32 damageMag);
 /* StartMissile FX/vibration constants */
 extern s32 optionsAudioAndPrefs30[8];
-extern u32 class_color[], class_color_alpha[];
 
 #define PF(base, off, type) (*(type*)((u8*)(base) + (off)))
 #define PLAYER_STRIDE 0x335C
@@ -5494,32 +5390,6 @@ extern s32 sFlags;
 extern s32 sPreviousFlagsLo;
 extern Player gPlayers[];
 
-extern s32 pmissile_sfxidx[5];
-extern s32 WeapThrowFx[4][5];
-extern void* WeapHoldFxTree[4][5];
-extern void* FamiliarSpit[5];
-extern void* FamiliarTree[4][2];
-extern void* EnemyMissileTree[28][3];
-extern MissileTreeInfo PlayerMissileTreeInfo[4];
-extern void* BallistaTree;
-extern void* BossElecTree;
-extern void* BossAcidTree;
-extern void* FireShieldTree;
-extern void* PhoenixTree;
-extern void* WingsTree;
-extern void* PojoTree;
-extern void* BreatheFireTree;
-extern void* BreatheAcidTree;
-extern void* BreatheElecTree;
-extern s32 WeaponStreakTex;
-extern MissileInfo PlayerMissileInfo[8];
-extern MissileInfo EnemyMissileInfo[28][3];
-extern MissileInfo BallistaMissileInfo;
-extern MissileInfo BossElecMissileInfo;
-extern MissileInfo BossAcidMissileInfo;
-extern char EnemyMissileDesc[3][8];
-extern MissileDescription PlayerMissileDesc[16];
-extern char DmgTypeDesc[5][8];
 
 /* cross-TU references */
 extern f64 __frsqrte(f64 x);
@@ -5578,7 +5448,6 @@ s32 StartMissile(s32 owner, f32* position, f32* velocity, u32 damageType,
                  u32 extraFlags, f32 scale, f32 damageMag);
 /* StartMissile FX/vibration constants */
 extern s32 optionsAudioAndPrefs30[8];
-extern u32 class_color[], class_color_alpha[];
 
 #define PF(base, off, type) (*(type*)((u8*)(base) + (off)))
 #define PLAYER_STRIDE 0x335C
@@ -8723,32 +8592,6 @@ extern s32 sFlags;
 extern s32 sPreviousFlagsLo;
 extern Player gPlayers[];
 
-extern s32 pmissile_sfxidx[5];
-extern s32 WeapThrowFx[4][5];
-extern void* WeapHoldFxTree[4][5];
-extern void* FamiliarSpit[5];
-extern void* FamiliarTree[4][2];
-extern void* EnemyMissileTree[28][3];
-extern MissileTreeInfo PlayerMissileTreeInfo[4];
-extern void* BallistaTree;
-extern void* BossElecTree;
-extern void* BossAcidTree;
-extern void* FireShieldTree;
-extern void* PhoenixTree;
-extern void* WingsTree;
-extern void* PojoTree;
-extern void* BreatheFireTree;
-extern void* BreatheAcidTree;
-extern void* BreatheElecTree;
-extern s32 WeaponStreakTex;
-extern MissileInfo PlayerMissileInfo[8];
-extern MissileInfo EnemyMissileInfo[28][3];
-extern MissileInfo BallistaMissileInfo;
-extern MissileInfo BossElecMissileInfo;
-extern MissileInfo BossAcidMissileInfo;
-extern char EnemyMissileDesc[3][8];
-extern MissileDescription PlayerMissileDesc[16];
-extern char DmgTypeDesc[5][8];
 
 /* cross-TU references */
 extern f64 __frsqrte(f64 x);
@@ -8807,7 +8650,6 @@ s32 StartMissile(s32 owner, f32* position, f32* velocity, u32 damageType,
                  u32 extraFlags, f32 scale, f32 damageMag);
 /* StartMissile FX/vibration constants */
 extern s32 optionsAudioAndPrefs30[8];
-extern u32 class_color[], class_color_alpha[];
 
 #define PF(base, off, type) (*(type*)((u8*)(base) + (off)))
 #define PLAYER_STRIDE 0x335C

@@ -210,6 +210,7 @@
 #include "game/game/clock.h"
 #include "game/game/controls.h"
 #include "game/game/pmotion.h"
+#include "game/game/combat.h"
 /* ---- from game/gamemode.h ---- */
 #ifndef GAME_GAMEMODE_H
 #define GAME_GAMEMODE_H
@@ -1359,7 +1360,6 @@ extern s32 DrawText(s32 x, s32 y, s32 font, u32 rgb, void *fmt, ...);
 /* scene nodes */
 
 /* math / world */
-extern s32 DamageColor(u32 flags);
 
 /* tower / sounds / messages */
 extern f32 msgUpdate(void);
@@ -1502,17 +1502,7 @@ struct PlayerAttsView;
 struct PlayerPowerupStateView;
 struct PlayerHealView;
 struct MagicVec3;
-extern void* FamiliarTree[4][2];
-extern void* WeapHoldFxTree[4][5];
-extern void* PojoTree;
-extern void* FireShieldTree;
-extern void* PhoenixTree;
-extern void* BreatheFireTree;
-extern void* BreatheAcidTree;
-extern void* BreatheElecTree;
-extern void* WingsTree;
 extern f32 atan2(f32, f32);
-extern void ModifyDamage(void *arg0, void *arg1, s32 arg2, f32 farg0);
 extern void *memset(void *, int, unsigned long);
 extern s32 strncmp(void *a, void *b, u32 n);
 extern void* memcpy(void* d, const void* s, u32 n);
@@ -3593,7 +3583,7 @@ s32 damage_player(s32 idx, f32 damage, s32 type, s32 flags, f32 *dir) {
             damage *= (*(level_data * *)&gCurLevel)->damagemul;
         }
     }
-    ModifyDamage(&damage, &flags, p->shield_flags, p->stat_armor);
+    ModifyDamage(&damage, (u32 *)&flags, p->shield_flags, p->stat_armor);
     if ((flags & 0x40000000) && (p->flags & 1)) {
         damage = 0.0f;
     }
@@ -4025,7 +4015,6 @@ extern s32 FireScrollActive(void);
 /* AddItem: game/item.h (items.c defines Item* AddItem(void*, void*)). */
 extern void sel_set_inactive(s32 player);
 extern s32 other_players_next_level(s32 player);
-extern void InitPlayerMissiles(void* p);
 /* Not via game/sys/memcard.h: player.c calls these with extra arguments and
  * reads saveLoad's result as s32 (no clrlwi); memcard.c defines saveLoad
  * returning u8, and extra parameters change the definitions' frames. */
@@ -4814,7 +4803,6 @@ extern s32 FireScrollActive(void);
 /* AddItem: game/item.h (items.c defines Item* AddItem(void*, void*)). */
 extern void sel_set_inactive(s32 player);
 extern s32 other_players_next_level(s32 player);
-extern void InitPlayerMissiles(void* p);
 extern s32 saveLoad(s32 a, s32 b, s32 c, void* buf, s32* size);
 extern s32 saveSave(s32 a, s32 b, s32 c, void* buf, s32 size);
 extern s32 InitPreferences(s32 a, s32 b);
@@ -5604,7 +5592,6 @@ void set_player_default_atts(s32 *arg0) {
 }
 
 #define F(p, o, t) (*(t *)((u8 *)(p) + (o)))
-extern void InitPlayerMissiles(void *);
 typedef struct PlayerGeoView {
     u8 pad0[4];
     s32 class_id;
@@ -6281,7 +6268,6 @@ extern s32 FireScrollActive(void);
 /* AddItem: game/item.h (items.c defines Item* AddItem(void*, void*)). */
 extern void sel_set_inactive(s32 player);
 extern s32 other_players_next_level(s32 player);
-extern void InitPlayerMissiles(void* p);
 extern s32 saveLoad(s32 a, s32 b, s32 c, void* buf, s32* size);
 extern s32 saveSave(s32 a, s32 b, s32 c, void* buf, s32 size);
 extern s32 InitPreferences(s32 a, s32 b);

@@ -40,6 +40,7 @@
 #include "game/sfx/psfx.h"
 #include "game/game/timing.h"
 #include "game/game/clock.h"
+#include "game/game/combat.h"
 
 /*
  * game/game/gamemain.c -- the top-level game-flow TU (a slice of it).
@@ -133,7 +134,6 @@ extern void  FontInitSpecial(void* def, s32 font);
 extern void  ShopLoadData(void);
 extern void  EndFireScroll(void);
 extern void  DeleteOptionBlits(void);
-extern void  ResetPlayerMissiles(void);
 extern s32   good_wiz_enabled;
 extern s32   good_wiz_state;
 extern void* white_texture;

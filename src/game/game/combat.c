@@ -1,5 +1,6 @@
 /* game/game/combat.c: 0x8002f2d4-0x8003104c, merged from 13 single-function units. */
 #include "types.h"
+#include "game/game/combat.h"
 
 #include "game/player.h"
 #include "game/ps2/ml_error.h"
@@ -25,33 +26,6 @@ void *WeaponItemCollide(f32 radius, f32 *a, f32 *b, f32 *hit, s32 x, s32 owner);
 #define offsetof(type, memb) ((u32) & ((type*)0)->memb)
 #endif
 #define PF(base, off, type) (*(type*)((u8*)(base) + (off)))
-
-/* Missile description: EnemyMissileInfo[type][kind] / PlayerMissileInfo[] row, 0x30 bytes. */
-typedef struct MissileInfo {
-    u32 damageType;
-    f32 damage;
-    f32 speed;
-    f32 collisionRadius;
-    f32 hitRadius;
-    f32 angularVelocity[3];
-    f32 weight;
-    s32 hitEffect;
-    s32 hitSound;
-    s32 wallSound;
-} MissileInfo;
-
-typedef struct MissileTreeInfo {
-    void* throwHeader;
-    u32 throwFlags;
-} MissileTreeInfo;
-
-typedef struct MissileDescription {
-    char throwDescription[4];
-    char throwLevel[11];
-    u8 _pad0F;
-    u32 flags;
-} MissileDescription;
-
 
 /* ---- .rodata ---- */
 /* PlayerStartMissile's 5-way spread: cosine and sine of 0, +/-15 and +/-30 degrees. */
@@ -283,7 +257,6 @@ extern s32 gBossActive;
 int msgPost(s32, s32, void *);
 s32 AddExp(s32, s32, s32);
 void start_magic(s32 player, f32 *position, u32 flags, s32 mode, f32 scale);
-s32 LineCylinderCollide(f32 *pos, f32 *a, f32 *b, f32 *out, s32 check, f32 radius, f32 height);
 s32 sprintf(char *, const char *, ...);
 s32 toupper(s32 c);
 void *WeaponWallCollide(f32 *a, f32 *b, f32 *out, f32 radius);
@@ -409,7 +382,7 @@ void PlayerDamagedItem(Player *arg0, ItemView_PlayerDamagedItem *arg1, s32 arg2)
 /* Functions from 0x8002F5D8 to 0x8002F86C, found by decomp-toolkit. */
 #include "common.h"
 
-void ModifyDamage(f32 *arg0, s32 *arg1, s32 arg2, f32 farg0) {
+void ModifyDamage(f32 *arg0, u32 *arg1, s32 arg2, f32 farg0) {
     extern s32 gBossType;
     f32 var_f2;
     f32 var_f3;
@@ -540,7 +513,7 @@ typedef struct {
     u8 pad2C4[0x394 - 0x2C4];
 } EnemyView_MissileCollide; /* size 0x394 */
 
-s32 MissileCollideEnemy(f32 *arg0, f32 *arg1, f32 *arg2, s32 arg3, s32 arg4, s32 arg5, f32 r) {
+s32 MissileCollideEnemy(f32 r, f32 *arg0, f32 *arg1, f32 *arg2, s32 arg3, s32 arg4, s32 arg5) {
     f32 dx, dy, dz;
     f32 dxz2, dy2;
     s32 i;
@@ -573,7 +546,7 @@ s32 MissileCollideEnemy(f32 *arg0, f32 *arg1, f32 *arg2, s32 arg3, s32 arg4, s32
         if (p->coll_pos[1] - arg1[1] > dy2 + sz[1]) {
             continue;
         }
-        if (LineCylinderCollide(p->coll_pos, arg0, arg1, arg2, 0, sz[0], h) != 0) {
+        if (LineCylinderCollide(p->coll_pos, sz[0], h, arg0, arg1, arg2, 0) != 0) {
             return i;
         }
     }
@@ -584,10 +557,10 @@ s32 MissileCollideEnemy(f32 *arg0, f32 *arg1, f32 *arg2, s32 arg3, s32 arg4, s32
 static inline s32 fn_8002F9C4_check(Player *p, f32 *arg0, f32 *arg1, f32 *arg2, f32 h) {
     f32 y = h + p->col_height;
     f32 x = h + p->col_radius;
-    return LineCylinderCollide(p->effectpos, arg0, arg1, arg2, 0, x, y);
+    return LineCylinderCollide(p->effectpos, x, y, arg0, arg1, arg2, 0);
 }
 
-Player *MissileCollidePlayer(f32 *arg0, f32 *arg1, f32 *arg2, f32 arg3) {
+Player *MissileCollidePlayer(f32 arg3, f32 *arg0, f32 *arg1, f32 *arg2) {
     s32 i;
     u8 *base = (u8 *)gPlayers;
 
@@ -608,7 +581,7 @@ static inline f32 fabs_inline(f32 x) {
     return r;
 }
 
-s32 LineCylinderCollide(f32 *pos, f32 *a, f32 *b, f32 *out, s32 check, f32 radius, f32 height) {
+s32 LineCylinderCollide(f32 *pos, f32 radius, f32 height, f32 *a, f32 *b, f32 *out, s32 check) {
     f32 hit[3];
     f32 d[3];
     f32 e[3];
@@ -662,7 +635,7 @@ s32 LineCylinderCollide(f32 *pos, f32 *a, f32 *b, f32 *out, s32 check, f32 radiu
     return 1;
 }
 
-typedef struct {
+typedef struct EnemyView_StartMissile {
     s32 type;
     u8 pad4[0x24 - 0x4];
     f32 facing[3];
@@ -816,7 +789,7 @@ s32 EnemyStartMissile(EnemyView_StartMissile *obj, f32 *target, f32 *pos, s32 ki
 
 typedef struct { f32 x, y, z; } Vec3f_PlayerMissile;
 
-s32 PlayerStartMissile(Player *o, Vec3f_PlayerMissile *dir, s32 flags, s32 mode, f32 fa, f32 fb) {
+s32 PlayerStartMissile(Player *o, f32 *dir, s32 flags, s32 mode, f32 fa, f32 fb) {
     u8 unused1[4];
     Vec3f_PlayerMissile a, b, c, e;
     Vec3f_PlayerMissile hitPos;
@@ -859,12 +832,12 @@ s32 PlayerStartMissile(Player *o, Vec3f_PlayerMissile *dir, s32 flags, s32 mode,
     a.x = o->effectpos[0] + a.x;
     a.y = o->effectpos[1] + a.y;
     a.z = o->effectpos[2] + a.z;
-    b.x = -3.0 * dir->x + a.x;
-    b.y = -3.0 * dir->y + a.y;
-    b.z = -3.0 * dir->z + a.z;
-    c.x = 2.0 * dir->x + a.x;
-    c.y = 2.0 * dir->y + a.y;
-    c.z = 2.0 * dir->z + a.z;
+    b.x = -3.0 * dir[0] + a.x;
+    b.y = -3.0 * dir[1] + a.y;
+    b.z = -3.0 * dir[2] + a.z;
+    c.x = 2.0 * dir[0] + a.x;
+    c.y = 2.0 * dir[1] + a.y;
+    c.z = 2.0 * dir[2] + a.z;
     if (!(flags & 0x100000) && WeaponWallCollide((f32 *)&b, (f32 *)&c, (f32 *)&hitPos, cfg->collisionRadius)) {
         if (flags & 0x200000) {
             c.x = b.x;
@@ -896,16 +869,16 @@ s32 PlayerStartMissile(Player *o, Vec3f_PlayerMissile *dir, s32 flags, s32 mode,
     if (!(flags & 0x100000) && fa > 0.0) {
         f32 grav, len, inv, t;
         f32 yoff = -0.5f;
-        dir->x *= fa;
-        dir->y *= fa;
-        dir->z *= fa;
+        dir[0] *= fa;
+        dir[1] *= fa;
+        dir[2] *= fa;
         grav = cfg->weight;
-        len = fqdist(dir->x, dir->z);
+        len = fqdist(dir[0], dir[2]);
         inv = (len > 0.001) ? 1.0 / len : 1.0;
         t = len * invWeight;
-        dir->x *= inv;
-        dir->z *= inv;
-        dir->y = invWeight * (0.5 * grav * t + (dir->y + yoff) * (weight * inv));
+        dir[0] *= inv;
+        dir[2] *= inv;
+        dir[1] = invWeight * (0.5 * grav * t + (dir[1] + yoff) * (weight * inv));
     }
     if (o->flags & 0x8000) {
         sound = BossElecTree;
@@ -931,9 +904,9 @@ s32 PlayerStartMissile(Player *o, Vec3f_PlayerMissile *dir, s32 flags, s32 mode,
         if (i > 2 && !(flags & 0x400000)) {
             break;
         }
-        e.y = dir->y;
-        e.x = dir->x * cosTbl.value[i] + dir->z * sinTbl.value[i];
-        e.z = -dir->x * sinTbl.value[i] + dir->z * cosTbl.value[i];
+        e.y = dir[1];
+        e.x = dir[0] * cosTbl.value[i] + dir[2] * sinTbl.value[i];
+        e.z = -dir[0] * sinTbl.value[i] + dir[2] * cosTbl.value[i];
         if ((o->char_type == 2 || o->char_type == 6) && WeapThrowFx[o->index][sub] >= 0 && !special) {
             sound = EffectInfo[0].atree;
         }
