@@ -14,6 +14,7 @@
 #include "game/pb/pb_window.h"
 #include "game/sound/sounds.h"
 #include "game/world/newcam.h"
+#include "game/game/clock.h"
 
 #ifndef offsetof
 #define offsetof(type, memb) ((u32) & ((type*)0)->memb)
@@ -180,8 +181,6 @@ extern PBGLOBAL* gWinGlobals;
 extern u32 pad_repedges[4];
 extern u32 pad_edges[4];
 extern u32 pad_levels[4];
-extern s32 gGameBusy;
-extern f32 gClockFrameStep;
 extern u64 gControllerButtons;
 /* anim/atree.c data and functions, declared with this file's own atree,
  * atreelist and atreeheader views (see the top of the file), which clash with
@@ -194,7 +193,6 @@ extern u8 atree_scroll[][0x10];
  * argument types; see game/audio/sndfx.h. */
 extern s32 sAudioQueBusy;
 extern s32 sAudioMute;
-extern f32 gGameTime;
 
 /* ---- functions ---- */
 extern int strlen(const char* s);

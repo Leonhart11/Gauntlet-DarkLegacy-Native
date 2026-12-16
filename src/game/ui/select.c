@@ -15,6 +15,7 @@
 #include "game/world/camera.h"
 #include "game/world/gauntworld.h"
 #include "game/sfx/psfx.h"
+#include "game/game/clock.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -558,8 +559,6 @@ extern s32 save_file_size;   /* required save file size */
 extern s32 aux_sel_active;   /* in-select flag */
 extern s32 sFlags;         /* demo / cpu-select flags */
 extern s64 gControllerButtons; /* 64-bit; low half aliases sFlags */
-extern s32 gClockStepTicks;
-extern s32 gFrameTicks;
 extern void show_optmenu();
 extern s32 do_optmenu(void* menu, s32 serve);
 extern void remove_optmenu(void* menu);
@@ -599,7 +598,6 @@ extern f32 sel_attr_lvl_scale;
 extern s32 sel_attr_lvl_font;
 extern s32 ExpToLevel(s32 exp);
 extern void player_store_in_save(u8* pl);
-extern s32 gGameBusy;
 extern s32 level_exit_code;
 extern s32 good_wiz_exit_timer;
 extern s32 welcome_timer;

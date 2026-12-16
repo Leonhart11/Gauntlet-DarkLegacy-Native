@@ -5,6 +5,7 @@
  */
 
 #include "types.h"
+#include "game/game/clock.h"
 #include "game/gamemode.h"
 #include "game/sys/ml_mem.h"
 

@@ -17,6 +17,7 @@
 #include "game/world/items.h"
 #include "game/enemy/critter.h"
 #include "game/enemy/enemy.h"
+#include "game/game/clock.h"
 /* world/items.c; left out of its header: called below with an extra float
  * argument, which a prototype would drop. */
 extern void HealItem();
@@ -365,7 +366,6 @@ extern s32 NumEffects;                         /* 0x80344BDC */
 extern f32 gOneVector[4];                     /* 0x80127D10 */
 extern f32 gIdentityMatrix[16];                   /* identity matrix */
 extern f32 gFloorCollisionResult[16];                   /* floor-probe result matrix */
-extern u32 gFrameTicks;                       /* frame delta */
 extern s32 gChromeGoldTex;                       /* skinfx frame base A */
 extern s32 gChromeSilverTex;                       /* skinfx frame base B */
 
@@ -531,7 +531,6 @@ s32 InitCustomEffectSub(void *hdr, char *name, s32 zmod, s32 alpha, s32 err);
 s32 FindEffectIdx(void);
 void ZeroEffect(s32 idx);
 u32 FloorCollide(void *pos, void *obj, s32 flag, s32 mode, f32 radius, f32 dy1, f32 dy2);
-extern f32 gClockTime;
 
 /* Functions from 0x800911C8 to 0x80091210, found by decomp-toolkit. */
 #include "common.h"
@@ -550,7 +549,6 @@ void SetSkinFX(void *arg0, s32 arg1, s32 arg2, s32 arg3, f32 farg0) {
 }
 
 
-extern u32 gFrameTicks;
 s32 ProcessSkinFX(f32 *arg0, s32 arg1, s32 arg2) {
     if (arg0[0] > 0.0f) {
         arg0[1] += arg0[2] * (f32)(gFrameTicks >> 1);
@@ -3225,9 +3223,7 @@ extern s32 gFxSoundToggle;
  * CritterDamage / grids), morphs (ChangeEffect), streaks (UpdateFXStreak),
  * skinfx, child/parent bookkeeping, item spawning (PlaceItem), boss hooks. */
 
-extern s32 gGameBusy;
 extern s32 gGameplayPauseTimer;
-extern f32 gClockFrameStep;
 extern void CreateDirMatrix(f32* matrix, f32* direction, f32* up);
 extern void PitchMat3(f32* matrix, f32 angle);
 extern void RollMat3(f32* matrix, f32 angle);
@@ -3250,7 +3246,6 @@ extern void BossGenerateEnemy(f32* matrix);
 extern void PlayerDamagedItem();
 extern s32 RandInt(s32 limit);
 extern void DmgFxAdd(s32 idx);
-extern f32 gGameTime;
 extern f32 sfx_lightradmul;
 extern f32 sfx_lightattn;
 extern u8 gWallCollisionResult[];
@@ -4816,7 +4811,6 @@ extern s32 NumEffects;                         /* 0x80344BDC */
 extern f32 gOneVector[4];                     /* 0x80127D10 */
 extern f32 gIdentityMatrix[16];                   /* identity matrix */
 extern f32 gFloorCollisionResult[16];                   /* floor-probe result matrix */
-extern u32 gFrameTicks;                       /* frame delta */
 extern s32 gChromeGoldTex;                       /* skinfx frame base A */
 extern s32 gChromeSilverTex;                       /* skinfx frame base B */
 
@@ -4981,9 +4975,7 @@ extern s32 gFxSoundToggle;
  * CritterDamage / grids), morphs (ChangeEffect), streaks (UpdateFXStreak),
  * skinfx, child/parent bookkeeping, item spawning (PlaceItem), boss hooks. */
 
-extern s32 gGameBusy;
 extern s32 gGameplayPauseTimer;
-extern f32 gClockFrameStep;
 extern void CreateDirMatrix(f32* matrix, f32* direction, f32* up);
 extern void PitchMat3(f32* matrix, f32 angle);
 extern void RollMat3(f32* matrix, f32 angle);
@@ -5003,7 +4995,6 @@ extern void BossGenerateEnemy(f32* matrix);
 extern void PlayerDamagedItem();
 extern s32 RandInt(s32 limit);
 extern void DmgFxAdd(s32 idx);
-extern f32 gGameTime;
 extern f32 sfx_lightradmul;
 extern f32 sfx_lightattn;
 extern u8 gWallCollisionResult[];

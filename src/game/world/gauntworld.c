@@ -32,6 +32,7 @@
 #include "game/enemy/enemy.h"
 #include "game/sfx/sfx.h"
 #include "game/game/gamedefs.h"
+#include "game/game/clock.h"
 
 struct audio_data {
     u8 bank[0x10];
@@ -163,18 +164,15 @@ extern level_data *gNextLevel;
 extern FileInfoView *load_model_read;
 extern BossCritterView_8005674C *gBossObj;
 extern PlayerView_80057024 gPlayers[];
-extern f32 gClockTime;
 extern f32 gDefaultPlayerPosition[3];
 extern f32 gPlayerStartYaw;
 extern f32 WorldStartTime;
 extern f32 WorldEndTime;
 extern f32 gWorldFloorMinY;
 extern f32 gBossRuneTime;
-extern f32 gGameTime;
 extern s32 gBoss398;
 extern s32 gBossDead;
 extern s32 gBossType;
-extern s32 gGameBusy;
 extern s32 gGameMode;
 /* this file's .sdata (0x80343C28..0x80343C38) */
 s32 sCurWorldType = -1;

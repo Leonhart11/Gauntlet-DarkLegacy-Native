@@ -19,6 +19,7 @@
 #include "game/world/camera.h"
 #include "game/world/gauntworld.h"
 #include "game/sfx/psfx.h"
+#include "game/game/clock.h"
 
 /* auto/text_8008091C.c: get_player_pos from sabishii-bit's draft of get_player_pos (game/game/pmotion.c): their file with the other functions removed, names mapped to this project's symbols. */
 /*
@@ -461,8 +462,6 @@ typedef struct PCollideItemLayout {
 /* ------------------------------------------------------------------ */
 
 extern s32 gGameMode;   /* game state; see enum e_mode (MG_PLAY = in-game) */
-extern f32 gClockFrameReciprocal; /* inverse frame delta */
-extern s32 gFrameTicks;   /* frame delta (int) */
 extern s32 level_intro_state;   /* pause/menu depth */
 extern s32 show_path_cancel;   /* hit-something flag */
 extern void* player_root_node; /* world root node */
@@ -481,10 +480,8 @@ typedef struct PlayerActionMotionView {
     s16 actionFlags;
     s16 actionTicks;
 } PlayerActionMotionView;
-extern f32 gGameTime; /* gGameTime */
 extern s64 gControllerButtons;
 extern s32 sFlags;
-extern f32 gClockFrameStep;
 extern s32 gBossActive;
 extern s32 it_player;
 extern f32 shrink_scale;

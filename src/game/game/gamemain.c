@@ -39,6 +39,7 @@
 #include "game/world/gauntworld.h"
 #include "game/sfx/psfx.h"
 #include "game/game/timing.h"
+#include "game/game/clock.h"
 
 /*
  * game/game/gamemain.c -- the top-level game-flow TU (a slice of it).
@@ -136,7 +137,6 @@ extern void  ShopLoadData(void);
 extern void  EndFireScroll(void);
 extern void  DeleteOptionBlits(void);
 extern void  ResetPlayerMissiles(void);
-extern void  InitializeClockIRQ(void);
 extern void  vibrators_off(void);
 extern s32   good_wiz_enabled;
 extern s32   good_wiz_state;
@@ -182,9 +182,7 @@ extern void  BossCameraInit(void);
 
 
 /* do_over / SetPlayerVars externs. */
-extern s32   gGameBusy;
 extern s32   game_over_timer;
-extern s32   gFrameTicks;
 extern s32   game_mode_timer;
 extern s32   attract_after_game;
 extern f32   SetDrawStringScale(f32 s);
@@ -310,7 +308,6 @@ extern s32  welcome_timer;
 
 extern s32  level_intro_state;
 extern s32  gGameplayPauseTimer;
-extern f32  gClockFrameStep;
 extern void init_got_it(void);
 extern void DrawText(s32 x, s32 y, s32 flags, s32 color, ...);
 

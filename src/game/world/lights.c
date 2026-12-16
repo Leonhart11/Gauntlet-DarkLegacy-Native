@@ -5,6 +5,7 @@
 #include "game/mb/mb_lights.h"
 #include "game/pb/pb_winglobals.h"
 #include "game/world/gauntworld.h"
+#include "game/game/clock.h"
 
 #ifndef offsetof
 #define offsetof(type, memb) ((u32)&((type*)0)->memb)
@@ -26,7 +27,6 @@ extern f32 AmbientSpecialCurValue;
  * non-const objects placed in .sdata2 before the code */
 __declspec(section ".sdata2") f32 sOne = 1.0f;
 __declspec(section ".sdata2") f32 sNegativeHalf = -0.5f;
-extern volatile f32 gGameTime;
 extern const f32 sNegativeOne;
 extern const f64 sAmbientMinimum;
 extern const f64 sAmbientDecay;

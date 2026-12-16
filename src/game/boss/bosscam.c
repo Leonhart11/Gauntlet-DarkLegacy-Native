@@ -13,6 +13,7 @@
 #include "game/world/gauntworld.h"
 #include "game/world/items.h"
 #include "game/sfx/sfx.h"
+#include "game/game/clock.h"
 
 typedef struct {
     f32 m[4][4];
@@ -52,7 +53,6 @@ extern PlayerCam gPlayers[];
 extern ObjGrpView gGoodWiz;
 extern s32 SandglassBlit[];
 
-extern s32 gFrameTicks;
 extern u64 gControllerButtons;
 extern s32 time_stop_active;
 extern s32 gBossDead;
@@ -66,8 +66,6 @@ extern s32 good_wiz_state;
 extern s32 gBossKeyBlit;
 extern u8 *gBossObj;
 extern f32 *gStartTransmitter;
-extern f32 gClockFrameStep;
-extern f32 gClockFrameReciprocal;
 
 /* camera tuning (.sdata 0x80343B80; Xbox BOSSCAM.OBJ: BOSS_MIN_FLIP_ANGLE,
  * BOSS_DIST_FACTOR, CAMMAXYAWVEL, CAMYAWACCEL, CAMMAXPITCHVEL, CAMPITCHACCEL,

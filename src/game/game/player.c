@@ -207,6 +207,7 @@
 
 /* types.h: already included above */
 #include "game/game/gamedefs.h"
+#include "game/game/clock.h"
 /* ---- from game/controls.h ---- */
 #ifndef GAME_CONTROLS_H
 #define GAME_CONTROLS_H
@@ -1330,10 +1331,6 @@ extern s32 active_player_mask;   /* active-player mask */
 extern s32 num_playing_players;
 extern u32 sFlags;   /* sFlags: pause/movie */
 extern u64 gControllerButtons;
-extern s32 gFrameTicks;   /* frame delta (int) */
-extern s32 gClockStepTicks; /* vb elapsed */
-extern f32 gClockFrameStep; /* frame delta (float) */
-extern f32 gGameTime;
 extern s32 level_exit_code;
 extern s32 players_must_stop;   /* any player needs pad */
 extern s32 good_wiz_exit_now;
@@ -1372,7 +1369,6 @@ s32 player_windows_on;
 s32 key_blit_idx;
 u32 opt_force_player;
 extern s32 gMessageActive;
-extern s32 gGameBusy;
 extern s32 gTriggerCameraState;
 extern s32 gBossType;
 extern s32 gBossActive;
@@ -1565,7 +1561,6 @@ extern void OptionsSetup(void);
 extern void ShopLoadData(void);
 /* ---- externs hoisted from the merged units ---- */
 extern s32 gBoss398;
-extern s32 gClockFrameNumber;
 extern s32 good_wiz_state;
 extern s32 got_max_player_sizes;
 
@@ -4048,7 +4043,6 @@ extern s32 hidden_chars_allowed;      /* hidden-characters-allowed count */
 extern s32 got_max_player_sizes;      /* got_max_player_sizes once-flag */
 extern s32 inventory_model;      /* INVENTORY file handle */
 extern s32 sLastWorldLevel;      /* secret-exit destination */
-extern s32 gClockFrameNumber; /* frame parity counter */
 extern s32 exit_progress;      /* level-clear/exit progress state */
 extern s32 ThermBlit[];   /* cleared at init_players (2 elems; unsized = absolute addr) */
 extern f32 xray_time_total;      /* x-ray range (mask & 8 powerup strength) */
@@ -4845,7 +4839,6 @@ extern s32 hidden_chars_allowed;      /* hidden-characters-allowed count */
 extern s32 got_max_player_sizes;      /* got_max_player_sizes once-flag */
 extern s32 inventory_model;      /* INVENTORY file handle */
 extern s32 sLastWorldLevel;      /* secret-exit destination */
-extern s32 gClockFrameNumber; /* frame parity counter */
 extern s32 exit_progress;      /* level-clear/exit progress state */
 extern s32 ThermBlit[];   /* cleared at init_players (2 elems; unsized = absolute addr) */
 extern f32 xray_time_total;      /* x-ray range (mask & 8 powerup strength) */
@@ -6323,7 +6316,6 @@ extern s32 hidden_chars_allowed;      /* hidden-characters-allowed count */
 extern s32 got_max_player_sizes;      /* got_max_player_sizes once-flag */
 extern s32 inventory_model;      /* INVENTORY file handle */
 extern s32 sLastWorldLevel;      /* secret-exit destination */
-extern s32 gClockFrameNumber; /* frame parity counter */
 extern s32 exit_progress;      /* level-clear/exit progress state */
 extern s32 ThermBlit[];   /* cleared at init_players (2 elems; unsized = absolute addr) */
 extern f32 xray_time_total;      /* x-ray range (mask & 8 powerup strength) */

@@ -18,6 +18,7 @@
 #include "game/world/tower.h"
 #include "game/world/gauntworld.h"
 #include "game/sfx/psfx.h"
+#include "game/game/clock.h"
 
 /* Xbox shop_item (0x50). */
 typedef struct ShopItem {
@@ -69,7 +70,6 @@ s32 calculate_player_shopping_parameters_8009C0F0(s32 player, ShopItem *item);
 
 /* Other files' data. */
 extern Player gPlayers[4];
-extern u32 gFrameTicks;
 
 /* .rodata views (sShopText, .rodata+0x44, is defined with the .data below). */
 extern const char sShopText[0x98];
@@ -142,7 +142,6 @@ ShopPair shop_powerup_map[64] = { {0,0}, {0,0}, {0x5,0x200000}, {0,0}, {0,0}, {0
 
 #define shop_player_blits ((void *(*)[6])shop_player_blits)
 
-extern s32 gGameBusy;
 extern s32 lbl_80344A28;
 extern s32 shop_did_setup;
 extern s32 shop_from_menu;
@@ -1082,7 +1081,7 @@ void shop_setup(void)
 
 
 
-extern s32 gGameBusy, gGameMode, good_wiz_exit_now, good_wiz_exit_timer, level_exit_code, shop_did_setup, shop_from_menu, shop_skip_players;
+extern s32 gGameMode, good_wiz_exit_now, good_wiz_exit_timer, level_exit_code, shop_did_setup, shop_from_menu, shop_skip_players;
 void AllocMBMem(void);
 void GameDataInit(s32, s32, s32);
 void PlayersRestoreHealth(void);

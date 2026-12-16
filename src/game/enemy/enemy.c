@@ -26,6 +26,7 @@
 #include "game/world/gauntworld.h"
 #include "game/enemy/critter.h"
 #include "game/sfx/sfx.h"
+#include "game/game/clock.h"
 
 /* ENEMY.OBJ owns the parallel type tables at 0x8011AF48..0x8011BFF8.
  * The Xbox PDB corroborates the 36-byte type/desc/prefix record and the
@@ -495,10 +496,7 @@ extern s32 check_enemy_pos(f32* start, f32* out, s32 slot);
 extern s32 EnemyStartMissile(void* enemy, f32* aimPosition, f32* pos, s32 kind);
 
 /* --- module data shared with other enemy helpers --- */
-extern s32 gFrameTicks;      /* frame ticks (game speed units this frame) */
-extern s32 gGameBusy;
 extern s32 gGameplayPauseTimer;
-extern f32 gClockFrameStep;   /* knockback integration scale */
 /* GC-owned module locals, corroborated by Xbox death_touch, num_etypes,
  * and faceang. All target references are direct accesses inside this TU. */
 static s32 death_touch;

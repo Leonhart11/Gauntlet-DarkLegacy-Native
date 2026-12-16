@@ -13,6 +13,7 @@
 #include "game/enemy/enemy.h"
 #include "game/sfx/psfx.h"
 #include "game/sfx/sfx.h"
+#include "game/game/clock.h"
 /* sfx/sfx.c; left out of its header: defined void, but its result is used here. */
 s32 InitCustomEffect(void *tree, char *name, s32 zmod, s32 arg);
 /* world/items.c, which defines it with the radius last; this order keeps
@@ -539,7 +540,6 @@ typedef struct {
     u8 pad2C4[0x394 - 0x2C4];
 } EnemyView_MissileCollide; /* size 0x394 */
 
-extern f32 gGameTime;
 s32 MissileCollideEnemy(f32 *arg0, f32 *arg1, f32 *arg2, s32 arg3, s32 arg4, s32 arg5, f32 r) {
     f32 dx, dy, dz;
     f32 dxz2, dy2;

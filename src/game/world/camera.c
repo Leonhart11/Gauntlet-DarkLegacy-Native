@@ -73,6 +73,7 @@
 
 /* types.h: already included above */
 #include "game/game/gamedefs.h"
+#include "game/game/clock.h"
 /* ---- from game/controls.h ---- */
 #ifndef GAME_CONTROLS_H
 #define GAME_CONTROLS_H
@@ -867,8 +868,6 @@ extern s32 shake_delay;     /* 0x80344488 */
 extern f32 shake_rad;       /* 0x8034448C */
 
 /* --- shared globals referenced by this window (names kept from codebase) --- */
-extern u32 gFrameTicks;    /* integer frame delta (shared w/ auxscreen.c) */
-extern s32 gGameBusy;    /* shake pause flag A (shared w/ sndfx.c) */
 extern s32 gGameplayPauseTimer;
 extern s32 camera_change_enabled;    /* camera-active gate (checked by do_camera too) */
 
@@ -937,7 +936,6 @@ extern s32 attract_cam_mode;
 extern s32 attract_timer;
 extern s32 cam_start_event_step;
 extern s32 cam_start_event;
-extern f32 gClockFrameStep;
 extern s32 lock_zoom_in;
 extern s32 retarget_timer;
 extern s32 wave_end_state;
@@ -1112,7 +1110,6 @@ extern s32 radius_changed;
 extern s32 yaw_timer;
 extern s32 SupervisorMode;
 extern s32 cur_cam_idx;
-extern s32 gGameBusy;
 extern s32 gGameplayPauseTimer;
 
 typedef struct CameraView_800229D0 {
@@ -1546,22 +1543,7 @@ extern f32 gRecorderCameraPosition[3];
 extern s32 gCameraTargetCount;
 extern s32 gCameraTargetMode;
 extern s32 gCameraTargetPositionCount;
-extern s32 gClockFrameNumber;
-extern f32 gGameTime;
-extern f32 gClockTime;
-extern s32 InfFrame;
-extern s32 sLastVBlankCounter;
-extern f32 gClockFrameReciprocal;
-extern f32 gClockFrameStep;
-extern f32 gClockPreviousTime;
-extern s32 sLastTimerCount;
-extern u32 sLastFrameTime;
-extern s32 sClockAccumulator;
-extern u32 gClockElapsedTime;
-extern u32 gClockCurrentTime;
-extern s32 gClockStepTicks;
 
-extern s32 gGameBusy;
 extern s32 options_state;
 extern s32 gGameplayPauseTimer;
 extern s32 gModalRenderDepth;
@@ -1895,7 +1877,6 @@ typedef struct DebugNameTables {
 extern s32 flyby_orbit;
 extern s32 radius_changed;
 extern s32 cam_start_event;
-extern f32 gClockFrameStep;
 extern s32 gGameMode;
 extern s32 level_intro_state;
 
@@ -3093,22 +3074,7 @@ extern f32 gRecorderCameraPosition[3];
 extern s32 gCameraTargetCount;
 extern s32 gCameraTargetMode;
 extern s32 gCameraTargetPositionCount;
-extern s32 gClockFrameNumber;
-extern f32 gGameTime;
-extern f32 gClockTime;
-extern s32 InfFrame;
-extern s32 sLastVBlankCounter;
-extern f32 gClockFrameReciprocal;
-extern f32 gClockFrameStep;
-extern f32 gClockPreviousTime;
-extern s32 sLastTimerCount;
-extern u32 sLastFrameTime;
-extern s32 sClockAccumulator;
-extern u32 gClockElapsedTime;
-extern u32 gClockCurrentTime;
-extern s32 gClockStepTicks;
 
-extern s32 gGameBusy;
 extern s32 options_state;
 extern s32 gGameplayPauseTimer;
 extern s32 gModalRenderDepth;
@@ -4628,22 +4594,7 @@ extern f32 gRecorderCameraPosition[3];
 extern s32 gCameraTargetCount;
 extern s32 gCameraTargetMode;
 extern s32 gCameraTargetPositionCount;
-extern s32 gClockFrameNumber;
-extern f32 gGameTime;
-extern f32 gClockTime;
-extern s32 InfFrame;
-extern s32 sLastVBlankCounter;
-extern f32 gClockFrameReciprocal;
-extern f32 gClockFrameStep;
-extern f32 gClockPreviousTime;
-extern s32 sLastTimerCount;
-extern u32 sLastFrameTime;
-extern s32 sClockAccumulator;
-extern u32 gClockElapsedTime;
-extern u32 gClockCurrentTime;
-extern s32 gClockStepTicks;
 
-extern s32 gGameBusy;
 extern s32 options_state;
 extern s32 gGameplayPauseTimer;
 extern s32 gModalRenderDepth;
@@ -4911,7 +4862,6 @@ extern s32 shake_priority;
 extern s32 shake_count;
 extern s32 shake_delay;
 extern f32 shake_rad;
-extern s32 gGameBusy;
 extern s32 gGameplayPauseTimer;
 void DoShake(f32 *arg0, f32 *arg1) {
     f32 angle;
@@ -5580,22 +5530,7 @@ extern f32 gRecorderCameraPosition[3];
 extern s32 gCameraTargetCount;
 extern s32 gCameraTargetMode;
 extern s32 gCameraTargetPositionCount;
-extern s32 gClockFrameNumber;
-extern f32 gGameTime;
-extern f32 gClockTime;
-extern s32 InfFrame;
-extern s32 sLastVBlankCounter;
-extern f32 gClockFrameReciprocal;
-extern f32 gClockFrameStep;
-extern f32 gClockPreviousTime;
-extern s32 sLastTimerCount;
-extern u32 sLastFrameTime;
-extern s32 sClockAccumulator;
-extern u32 gClockElapsedTime;
-extern u32 gClockCurrentTime;
-extern s32 gClockStepTicks;
 
-extern s32 gGameBusy;
 extern s32 options_state;
 extern s32 gGameplayPauseTimer;
 extern s32 gModalRenderDepth;
@@ -8830,22 +8765,7 @@ extern f32 gRecorderCameraPosition[3];
 extern s32 gCameraTargetCount;
 extern s32 gCameraTargetMode;
 extern s32 gCameraTargetPositionCount;
-extern s32 gClockFrameNumber;
-extern f32 gGameTime;
-extern f32 gClockTime;
-extern s32 InfFrame;
-extern s32 sLastVBlankCounter;
-extern f32 gClockFrameReciprocal;
-extern f32 gClockFrameStep;
-extern f32 gClockPreviousTime;
-extern s32 sLastTimerCount;
-extern u32 sLastFrameTime;
-extern s32 sClockAccumulator;
-extern u32 gClockElapsedTime;
-extern u32 gClockCurrentTime;
-extern s32 gClockStepTicks;
 
-extern s32 gGameBusy;
 extern s32 options_state;
 extern s32 gGameplayPauseTimer;
 extern s32 gModalRenderDepth;
@@ -9826,7 +9746,6 @@ typedef struct CameraStateView_8002E548 {
 } CameraStateView_8002E548;
 
 #define gCameraState_8002E548 (*(CameraStateView_8002E548 *)gCameraStateRaw)
-extern s32 gGameBusy;
 extern s32 gGameplayPauseTimer;
 
 static inline CameraView_8002E548 *fn_8002E548_getCam(CameraStateView_8002E548 *mgr, s32 i) {

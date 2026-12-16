@@ -16,6 +16,7 @@
 #include "game/world/gauntworld.h"
 #include "game/world/items.h"
 #include "game/sfx/sfx.h"
+#include "game/game/clock.h"
 
 typedef struct AuxObj {
     u8 _pad00[0x30];
@@ -69,14 +70,9 @@ extern f32 gBossPos[3];
 extern s32 good_wiz_enabled;
 extern s32 good_wiz_exit_timer;
 extern s32 gBossType;
-extern s32 gFrameTicks;
-extern s32 gClockStepTicks;
-extern f32 gClockFrameStep;
-extern f32 gGameTime;
 extern s32 level_exit_code;
 extern u64 gControllerButtons;
 extern s32 gGameMode;
-extern s32 gGameBusy;
 extern s32 gLanguageId;
 extern s32 sLastWorldLevel;
 

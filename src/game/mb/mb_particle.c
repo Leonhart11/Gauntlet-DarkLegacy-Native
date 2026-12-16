@@ -62,6 +62,7 @@
 #include "game/pb/pb_texture.h"
 #include "game/pb/pb_window.h"
 #include "game/pb/pb_objregs.h"
+#include "game/game/clock.h"
 
 /* The GameCube write-gather pipe.  include/dolphin/gx/GXVert.h spells this
  * address `#define GXFIFO_ADDR 0xCC008000` and declares
@@ -1140,7 +1141,6 @@ extern s8  start_frame_unused_init;
 extern s32 start_frame_unused;
 extern s8  slow_mode_init;
 extern s32 slow_mode;
-extern u32 gClockElapsedTime;
 extern s32 psys_num_rendered;
 extern s32 MBdebugTask;
 extern s32 MBdebugPsys;

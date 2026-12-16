@@ -6,6 +6,7 @@
 #include "game/mb/mb_blit.h"
 #include "game/sound/sounds.h"
 #include "game/world/camera.h"
+#include "game/game/clock.h"
 
 
 /* GDL in-game message / notification queue (GCN MESSAGE.OBJ region,
@@ -51,8 +52,6 @@ extern u16 box_cx[];
 extern int gCurWorld;
 extern int gLanguageId;
 extern s32 gGameMode;   /* game mode; see enum e_mode */
-extern int gGameBusy;
-extern int gFrameTicks;
 extern int gGameplayPauseTimer;
 extern int gMsgIndex;
 extern int gTriggerCameraState;

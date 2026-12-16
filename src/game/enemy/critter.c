@@ -26,6 +26,11 @@
 #include "game/world/world.h"
 #include "game/world/camera.h"
 #include "game/world/gauntworld.h"
+#include "game/game/clock.h"
+/* This file declared gGameTime volatile. CritterTimedSlotActive,
+ * CritterNoHitSub, CritterFindMoveType, CritterSetFxHitTime and
+ * CritterBossAI read it through a volatile lvalue: plain reads schedule
+ * differently. */
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -509,12 +514,9 @@ s32 MaxCritMoves = 0;
 s32 MaxCritPatterns = 0;
 s32 MaxCritColnodes = 0;
 
-extern f32   gClockFrameStep;         /* 0x80344590 frame delta                     */
 extern f32   shrink_scale;            /* boss/player damage scaling gate             */
 /* Original file-static rolling ID; GC stores a halfword at 0x80343BE8. */
 static u16 CritterNewID = 1;
-extern volatile f32 gGameTime;   /* 0x80344594 shared game-time / fade base   */
-extern f32   gClockTime;
 
 /* -- external helpers -- */
 extern void *AllocFile(const char *wad, const char *name);
@@ -548,7 +550,6 @@ extern void  CopyMat3(const f32 *src, f32 *dst);
 extern void  CopyMat4(const f32 *src, f32 *dst);
 extern void  MulVec4Mat3(const f32 *src, f32 *dst, const f32 *matrix);
 extern s32   gBossType;
-extern s32   gFrameTicks;
 /* -- CritterSubnode (0x54): one auxiliary animation tree attached to a
  *    critter instance.  The record opens with a whole atree, which is why
  *    AtreeInit/AtreeDelete/AnimateATree are handed the record base. -- */
@@ -1632,7 +1633,7 @@ static inline s32 CritterTimedSlotActive(Critter *c, s32 id)
 
     for (i = 0; i < 4; i++) {
         if (c->fxhitidx[i] == id) {
-            if (gGameTime < c->fxhittime[i]) {
+            if ((*(volatile f32 *)&gGameTime) < c->fxhittime[i]) {
                 return 1;
             }
         }
@@ -2852,7 +2853,7 @@ void CritterUpdateSkinfx(Critter *c)
         c->flashwhite = -1;
     }
     if (c->freezetime > 0) {
-        c->freezetime -= gFrameTicks;
+        c->freezetime -= (s32)gFrameTicks;
         if (c->freezetime <= 0) {
             /* lint-allow-next-line FM007: MBTreeSetAltTex all-ones mask: the API's "no alternate texture" argument */
             MBTreeSetAltTex(c->root, 0xFFFFFFFF, 0, 1);
@@ -3970,7 +3971,7 @@ s32 CritterFindMoveType(Critter *c, s32 type, s32 mode)
         move = &hdr->moves[i];
         if ((move->flags & 4) == 0 && move->type == type) {
             if ((f64)move->interval > 0.0) {
-                remaining = c->movetime[i] + move->interval - gGameTime;
+                remaining = c->movetime[i] + move->interval - (*(volatile f32 *)&gGameTime);
             } else {
                 remaining = 0.0f;
             }
@@ -5300,9 +5301,9 @@ s32 CritterBossAI(Critter *c)
     if (c->state == 0) {
         if ((f64)BossActivateTime == 0.0) {
             if ((c->hdr->flags & 0x80) == 0) {
-                BossActivateTime = (f32)(2.0 + (f64)gGameTime);
+                BossActivateTime = (f32)(2.0 + (f64)(*(volatile f32 *)&gGameTime));
             }
-        } else if ((f64)gGameTime >= (f64)BossActivateTime) {
+        } else if ((f64)(*(volatile f32 *)&gGameTime) >= (f64)BossActivateTime) {
             wakeDistance = c->hdr->activedist;
             best = MaxPlayerDist(c);
             if ((f64)wakeDistance <= 0.0 || best < wakeDistance) {
@@ -5415,14 +5416,14 @@ s32 CritterBossAI(Critter *c)
         switch (move->type) {
         case MOVE_DEATH:
             if (done == 0) {
-                c->holdtime = gGameTime + duration;
-            } else if ((f64)gGameTime >= (f64)c->holdtime) {
+                c->holdtime = (*(volatile f32 *)&gGameTime) + duration;
+            } else if ((f64)(*(volatile f32 *)&gGameTime) >= (f64)c->holdtime) {
                 if ((gControllerButtons & 0x80) == 0) {
                     CritterDelInst((Critter *)c);
                     return 0;
                 }
             } else if ((gControllerButtons & 0x80) == 0) {
-                f32 remaining = c->holdtime - gGameTime;
+                f32 remaining = c->holdtime - (*(volatile f32 *)&gGameTime);
                 gBossDead = 1;
                 if ((f64)remaining < 0.5) {
                     s32 fade = 255 -
@@ -5433,7 +5434,7 @@ s32 CritterBossAI(Critter *c)
             break;
         default:
             if (done == 0 || (f64)c->holdtime == 0.0) {
-                c->holdtime = gGameTime + duration;
+                c->holdtime = (*(volatile f32 *)&gGameTime) + duration;
             }
             break;
         }
@@ -5500,7 +5501,7 @@ s32 CritterBossAI(Critter *c)
                 }
             }
             if ((surfaceFlags & 0x10) != 0) {
-                BossActivateTime = (f32)(2.0 + (f64)gGameTime);
+                BossActivateTime = (f32)(2.0 + (f64)(*(volatile f32 *)&gGameTime));
                 BossActivate(c, 0);
             }
         }
@@ -6606,9 +6607,9 @@ void CritterSetFxHitTime(f32 add, Critter *c, s32 id)
     }
 
     for (i = 0, offset = 0; i < 4; i++, offset += sizeof(f32)) {
-        if (gGameTime > c->fxhittime[i]) {
+        if ((*(volatile f32 *)&gGameTime) > c->fxhittime[i]) {
             c->fxhitidx[i] = id;
-            c->fxhittime[i] = gGameTime + add;
+            c->fxhittime[i] = (*(volatile f32 *)&gGameTime) + add;
             return;
         }
         if ((f64)oldest_time < 0.0 ||
@@ -6621,7 +6622,7 @@ void CritterSetFxHitTime(f32 add, Critter *c, s32 id)
         return;
     }
     c->fxhitidx[oldest] = id;
-    c->fxhittime[oldest] = gGameTime + add;
+    c->fxhittime[oldest] = (*(volatile f32 *)&gGameTime) + add;
 }
 
 /* 0x80037E80 -- test whether a timed per-player slot is active for `id`. */
@@ -6631,7 +6632,7 @@ s32 CritterNoHitSub(Critter *c, s32 id)
 
     for (i = 0; i < 4; i++) {
         if (c->fxhitidx[i] == id) {
-            if (gGameTime < c->fxhittime[i]) {
+            if ((*(volatile f32 *)&gGameTime) < c->fxhittime[i]) {
                 return 1;
             }
         }
@@ -7896,7 +7897,7 @@ void CritterLookAtPlayer(u8 *obj, s32 *msg) {
     t = *(s16 *)(obj + 0xAC6);
     if (t > 0) {
         flag = 1;
-        *(s16 *)(obj + 0xAC6) = t - gFrameTicks;
+        *(s16 *)(obj + 0xAC6) = t - (s32)gFrameTicks;
     }
     if (flag == 0 && *(s16 *)(obj + 0x124) >= 0) {
         e = (u8 *)&gPlayers[*(s16 *)(obj + 0x124)];

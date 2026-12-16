@@ -14,6 +14,7 @@
 #include "game/world/tower.h"
 #include "game/world/gauntworld.h"
 #include "game/world/items.h"
+#include "game/game/clock.h"
 
 /* ------------------------------------------------------------------ */
 /* menu structures                                                     */
@@ -173,7 +174,6 @@ extern u32 all_levels;
 extern s32 level_intro_state;
 extern s32 active_player_mask;
 extern s32 gInventoryPanelsShown;
-extern s32 gClockStepTicks;
 extern u64 gControllerButtons;
 extern s32 gDrawTextY;
 extern s32 gLineSpacing;

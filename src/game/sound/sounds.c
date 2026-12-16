@@ -14,6 +14,7 @@
 #include "game/world/tower.h"
 #include "game/world/gauntworld.h"
 #include "game/world/items.h"
+#include "game/game/clock.h"
 
 /* Slice of Xbox audio_data (level_data.audio): stream name/area info. */
 struct audio_data {
@@ -37,7 +38,6 @@ void InitNameAudio(void);
 
 extern f32 sMusicVolScale;
 extern f32 sMusicVolPrev;
-extern f32 gGameTime;
 extern f32 sMusicFadeCur;
 
 /* shared .sdata2 pool of the audio TU (also read by sounds_evt code) */

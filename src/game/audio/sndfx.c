@@ -14,11 +14,13 @@
 #include "game/mb/mb_particle.h"
 #include "game/audio/soundmgr.h"
 #include "game/world/items.h"
+#include "game/game/clock.h"
+/* This file declared gGameTime volatile. sndFxUpdate reads it through a
+ * volatile lvalue: a plain read schedules differently. */
 
 
 extern u64 gControllerButtons;
 extern s32 gGameMode;
-extern volatile f32 gGameTime;
 
 /* .sdata */
 s32 sAudioVolSfx = 0x80;
@@ -1451,7 +1453,7 @@ s32 sndFxUpdate(s32 arg0) {
     for (i = 0; i < 12; i++) {
         u8 *p = (u8 *)sUpd + off;
         f32 f = *(f32 *)(p + 8);
-        if (*(s32 *)p != 0 && f > 0.0f && gGameTime < f) {
+        if (*(s32 *)p != 0 && f > 0.0f && (*(volatile f32 *)&gGameTime) < f) {
             break;
         }
         off += 0x14;

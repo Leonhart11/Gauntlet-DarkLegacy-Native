@@ -6,6 +6,7 @@
 #include "game/mb/mb_objects.h"
 #include "game/mb/mb_model.h"
 #include "game/mb/mb_tree.h"
+#include "game/game/clock.h"
 
 /* Gauntlet Dark Legacy texture-mod / object-animation subsystem.
  * Real function names are from the Xbox build's AUXANIM.OBJ (shell3D.pdb).
@@ -35,7 +36,6 @@ typedef struct ROMTEXTURE {
 static TEXMOD special_texmods[5];
 static int special_texmod_num;
 static int texmod_scrollidx;
-extern int InfFrame;
 
 
 float CalcTexScroll(float t, float lo, float hi, int frame, float* out);

@@ -30,6 +30,7 @@
 #include "game/world/newcam.h"
 #include "game/world/camera.h"
 #include "game/game/gamedefs.h"
+#include "game/game/clock.h"
 
 void DEMOInit(s32);
 void ARInit(s32, s32);
@@ -73,7 +74,6 @@ extern s32 attract_wave;
 extern u8 fly_timing;
 extern s64 fly_start_time;
 extern void *gBossObj;
-extern s32 gGameBusy;
 extern s32 gGameMode;
 extern s32 gDemoMode;
 extern u32 sMainFrames;
@@ -88,7 +88,6 @@ void init_attract_mode(s32);
 s32 TriggerCamUpdate(void);
 s32 BossCameraUpdate(void);
 void FontInit(void);
-void ClockOncePerFrame();
 void PlayerControls(void);
 void ControlsUpdate(void);
 void ReadControls(void);
@@ -105,7 +104,6 @@ void OptionsSetup(void);
 void DrawText(s32 x, s32 y, s32 arg2, s32 color, char *fmt, ...);
 void FontInitDefault(void);
 void FontEndFrame(void);
-void ResetClock(void);
 void InitControls(void);
 void sprintf(char *, char *, ...);
 
@@ -122,7 +120,6 @@ GXColor sBootClearColor = {0, 0, 0, 0};
 
 
 void SetAmbientSpecial(f32 farg0, f32 farg1) {
-    extern f32 gGameTime;
     f32 temp_f1;
 
     temp_f1 = (f32) (0.0333333333 + (f64) (gGameTime + farg0));

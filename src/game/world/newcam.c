@@ -13,6 +13,7 @@
 #include "game/pb/pb_window.h"
 #include "game/world/gauntworld.h"
 #include "game/world/items.h"
+#include "game/game/clock.h"
 
 /* newcam.c -- NEWCAM.OBJ (Gauntlet Dark Legacy camera system), Matching.
  *
@@ -209,7 +210,6 @@ extern s32 PlayerCollideFloor(NcPlayer* player, f32* pos, f32* delta, s32 mode,
 
 extern s32 ADJUST_SPF;   /* slow-motion / time-scaling enable */
 extern s32 CAM_HIST_SIZE;   /* consecutive successful camera updates required */
-extern f32 gClockFrameStep; /* time scale (frame delta) */
 extern s32 CAM_ROT_FRAMES;   /* interpolation frame count (divisor) */
 extern s32 Cur3DTransmitter;   /* active marker index (also the 3D selector) */
 extern f32 CAM_EPSILON;   /* maximum camera-correction slope */
@@ -230,8 +230,6 @@ extern void StdCamInit(s32 arg);
 extern s32 StdCamUpdate(NcCamera* cam);
 extern void StdCamStartUpdate(void);
 
-extern s32       gGameBusy;   /* master camera-disable flag */
-extern u32       gFrameTicks;   /* camera-enable gate (nonzero to run) */
 extern s32       gGameMode;   /* game mode; see enum e_mode (MG_PLAY = scripted) */
 extern s32       gScriptedCameraState;   /* scripted-path sub-state */
 extern f32*      gStartTransmitter;  /* active transmitter marker record (f32 view) */

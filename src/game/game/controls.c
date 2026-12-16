@@ -7,6 +7,7 @@
 #include "game/ps2/fakelib.h"
 #include "game/sys/sysservice.h"
 #include "game/sys/memcard.h"
+#include "game/game/clock.h"
 
 /* ------------------------------------------------------------------ */
 /* external code                                                       */
@@ -64,7 +65,6 @@ typedef struct VibeState {
 /* ------------------------------------------------------------------ */
 extern Player gPlayers[];
 extern s32 active_player_mask;
-extern s32 gClockStepTicks;
 
 /* ------------------------------------------------------------------ */
 /* TU-owned data, in address order                                     */

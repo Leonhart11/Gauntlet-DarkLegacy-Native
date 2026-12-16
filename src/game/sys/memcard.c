@@ -18,6 +18,7 @@
 #include "game/mb/mb_blit.h"
 #include "game/pb/pbutils.h"
 #include "game/audio/dcs.h"
+#include "game/game/clock.h"
 
 /* ---- libc ------------------------------------------------------------- */
 int sprintf(char* dst, const char* fmt, ...);
@@ -87,7 +88,6 @@ typedef struct SaveCardStat {
 extern void* gWinGlobals;
 extern char gTextWorkBuf[0x800];
 extern char gTextFormatBuf[0x404];
-extern s32 gGameBusy;
 extern s32 gModalRenderDepth;
 extern u8 gDiskErrorShown;
 extern u8 gMsgBoxShown;

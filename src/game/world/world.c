@@ -14,6 +14,7 @@
 #include "game/anim/atree.h"
 #include "game/world/dynobjgrid.h"
 #include "game/world/gauntworld.h"
+#include "game/game/clock.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -211,7 +212,6 @@ s32    WorldDisplay;     /* display mode                                */
 FInfo* atree_finfo;      /* anim-tree file read handle                  */
 s32    world_load_state; /* load state machine (0..5)                   */
 extern s32    time_stop_active;     /* global animation pause/step flag            */
-extern float  gClockFrameStep;  /* per-frame delta time (seconds)              */
 
 
 /* --- external API --- */

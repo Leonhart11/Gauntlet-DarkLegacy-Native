@@ -16,10 +16,10 @@
 
 #include "types.h"
 #include "game/enemy/enemy.h"
+#include "game/game/clock.h"
 
 f32 AnimTimeScale; /* Xbox ANIM.OBJ */
 s32 InitAnim(f32 time, animinfo* info, s32 seq, s32 frame, s32 active);
-extern f32 gClockTime;                 /* 0x80344584 */
 f32 floorf(f32 x);                     /* 0x800EAA1C */
 f32 fabsf(f32 x);
 s32 CalcAnimInfo(animinfo* info);

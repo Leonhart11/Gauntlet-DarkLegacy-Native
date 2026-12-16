@@ -28,6 +28,7 @@
 #include "game/world/gauntworld.h"
 #include "game/world/items.h"
 #include "game/sfx/sfx.h"
+#include "game/game/clock.h"
 
 typedef struct Vec3f {
     f32 x, y, z;
@@ -107,15 +108,12 @@ void ClearAllPlayerControls(s32);
 void EnablePlayerControls(void);
 void WritePlayerInfo(s32);
 void PlayerControls(void);
-void ClockOncePerFrame(void);
 s32 CheckSoftReset(void);
 
 extern void *gWinGlobals;
-extern int gGameBusy;
 extern s32 pad_lost_mask;
 extern s32 gDrawTextY;
 extern int gGameMode;
-extern u32 gClockStepTicks;
 extern u64 gControllerButtons;
 extern s32 options_state;
 extern u32 pad_edges[];
@@ -744,7 +742,7 @@ s32 draw_inventory_panel(s32 arg0) {
     }
     switch (sState[arg0]) {
     case 0:
-        sTimer[arg0] += gPanelTimerStep * gClockStepTicks;
+        sTimer[arg0] += gPanelTimerStep * (u32)gClockStepTicks;
         if (sTimer[arg0] >= 120) {
             sState[arg0] = 1;
         }
@@ -752,7 +750,7 @@ s32 draw_inventory_panel(s32 arg0) {
     case 1:
         break;
     case 2:
-        sTimer[arg0] += gPanelTimerStep * gClockStepTicks;
+        sTimer[arg0] += gPanelTimerStep * (u32)gClockStepTicks;
         if (sTimer[arg0] >= 15) {
             ret = 1;
         }
@@ -920,7 +918,7 @@ static void ScreenSaverUpdateWeap(s32 arg0) {
     s32 side;
     s32 period;
 
-    dt = (f32)gClockStepTicks / 30.0;
+    dt = (f32)(u32)gClockStepTicks / 30.0;
     speed = dt * ssave_speed;
     sWeapons[arg0].timer += gClockStepTicks;
     if (sWeapons[arg0].timer < (period = sWeapons[arg0].period)) {

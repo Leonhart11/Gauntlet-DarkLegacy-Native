@@ -1,6 +1,7 @@
 /* game/sfx/psfx.c: 0x80089120-0x8008bc50, merged from 13 single-function units. */
 #include "types.h"
 #include "game/sfx/sfx.h"
+#include "game/game/clock.h"
 /* sfx/sfx.c; left out of its header: defined void, but its result is used here. */
 s32 InitCustomEffect(void *, char *, s32, s32);
 #include "game/sfx/psfx.h"
@@ -35,7 +36,6 @@ static s32 pdata_size[16];
 plyr_data *gPlyrData[4];
 u8 *partner_parent;
 s32 weaptrail_dalpha = 32;
-extern u32 gFrameTicks;
 extern s32 pmissile_sfxidx[];
 
 /* Player-data records (see plyr_sfx / plyr_damage in the Xbox PDB). */
@@ -482,7 +482,6 @@ typedef struct {
 } OptionsPrefsView;
 
 extern OptionsPrefsView optionsAudioAndPrefs30;
-extern f32 gClockTime;
 extern u64 gControllerButtons;
 
 s32 DoPlyrSfxSub(s32 *obj, s32 idx, f32 *pos, s32 flag, s32 arg4);

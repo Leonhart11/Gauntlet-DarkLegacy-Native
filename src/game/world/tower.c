@@ -3,6 +3,7 @@
 #include "game/player.h"
 #include "game/leveldata.h"
 #include "game/sfx/sfx.h"
+#include "game/game/clock.h"
 /* sfx/sfx.c; left out of its header: defined void, but its result is used here. */
 s32 InitCustomEffect(s32, char *, s32, s32);
 #include "game/ps2/ml_error.h"
@@ -77,12 +78,7 @@ typedef struct {
 } WorldObjView;
 extern Player gPlayers[4];
 extern char *player_sumner_desc;
-extern f32 gGameTime;
-extern f32 gClockTime;
-extern f32 gClockFrameStep;
 extern s32 gGameMode;
-extern s32 gGameBusy;
-extern s32 gFrameTicks;
 extern s32 gTriggerCameraState;
 extern s32 gScriptedCameraState;
 extern s32 tower_preload_id;

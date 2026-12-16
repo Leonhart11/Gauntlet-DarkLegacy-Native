@@ -13,6 +13,7 @@
 #include "game/mb/mb_particle.h"
 #include "game/pb/pbutils.h"
 #include "game/pb/pb_texture.h"
+#include "game/game/clock.h"
 
 /* ---- types ---- */
 
@@ -123,7 +124,6 @@ typedef struct MBModelHeader {
 } MBModelHeader;
 
 /* ---- externs ---- */
-extern s32 gClockFrameNumber;
 extern MBModelGlobals *gWinGlobals;
 
 char *strcpy(char *, const char *);

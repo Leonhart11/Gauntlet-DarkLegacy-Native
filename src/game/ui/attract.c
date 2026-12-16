@@ -21,6 +21,7 @@
 #include "game/world/gauntworld.h"
 #include "game/sfx/sfx.h"
 #include "game/game/gamedefs.h"
+#include "game/game/clock.h"
 
 typedef struct {
     s32 x;
@@ -79,9 +80,6 @@ s32 any(u32);
 
 extern u32 pad_edges[];
 extern u32 pad_levels[];
-extern s32 gClockStepTicks;
-extern s32 gFrameTicks;
-extern s32 gGameBusy;
 extern u64 gControllerButtons;
 extern u64 sPreviousFlags;
 extern u32 all_levels;
@@ -93,8 +91,6 @@ extern s32 game_mode_timer;
 extern s32 exit_attract_pending;
 extern s32 lbl_803447C0;
 extern s32 gSoftResetPending;
-extern f32 gClockFrameStep;
-extern f32 gGameTime;
 
 /* ---- .data: attract screen sequence, movie names, blit offsets, level screens ---- */
 s32 musictab[4] = { 0, 8, 3, 1 };
