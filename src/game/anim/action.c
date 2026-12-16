@@ -1,5 +1,6 @@
 /* game/anim/action.c: 0x800ab8e0-0x800ade30, merged from 5 single-function units. */
 #include "common.h"
+#include "game/anim/action.h"
 #include "game/ps2/ml_text.h"
 /*
  * action.c - enemy/player action state machines (ACTION.OBJ).

@@ -19,6 +19,7 @@
 #include "game/pb/pbutils.h"
 #include "game/pb/pb_winglobals.h"
 #include "game/g3d/auxanim.h"
+#include "game/anim/action.h"
 /*
  * player.c -- GCN PLAYER.OBJ (shell3D.pdb module .\Release\PLAYER.OBJ), FULL MODULE.
  *
@@ -2323,7 +2324,6 @@ extern s32 tower_boss_req[];   /* crystal totals per color {0,15,100,...,250} */
 extern char crystal_names[][8];  /* crystal color names, 8-byte entries "TOWER".. */
 extern s32 garg_item_totals[];   /* boss-item totals {12,20,28} */
 extern char garg_item_names[][14];  /* boss item names, 0xE entries "FANGS".. */
-extern s32 p_actnames[];   /* action-init bank table (InitActions 3rd arg) */
 /* The HUD name/flag tables (0x801200B0..0x80120598) sit inside the
  * tb_info .data blob; the original code addressed them off the blob
  * base with folded byte offsets (target asm: 1128/1212/1276/1340/2384). */
@@ -2567,7 +2567,6 @@ extern void PlayerMotion(void* p);
 extern void PlayerMotion_SetAnimState(void* p);
 
 /* enemy/anim */
-extern void DoPlayerAction(void* p);
 extern void PlayerCheckMovingFloor_80088688(void* p);
 extern void PlayerDoWeapTrail(void* p);
 
@@ -2659,7 +2658,6 @@ extern void strcpy(void *dst, void *src);
 extern s32 toupper(s32 c);
 extern void strncpy(void *dst, void *src, s32 n);
 extern void* AtreeListInit(void* modelbuf, void *name, void* atree_out, void *tmp, s32 size);
-extern void InitActions(void* atree, void* animctx, s32 bank);
 extern s32* AtreeFindMbidxNode(void* atree, s32 idx);
 extern void DrawGlowText(f32 scale, s32 x, s32 y, void *text);
 extern s32 memCardErrorPrompt();
@@ -6946,7 +6944,7 @@ void load_player_geo(s32 arg0, PlayerGeoView *o)
     FatalErrorf("Player Atree %s not found", player_desc_uc[new_var->char_type]);
   }
   MBNodeSetParent((void *)*((s32 *) o->atree_root), (void *)new_var->node);
-  InitActions(&new_var->atree_root, new_var->actionlist, (s32)p_actnames);
+  InitActions((atree *)&new_var->atree_root, (ACTIONANIM *)new_var->actionlist, p_actnames);
   if ((((gGameMode != 0x4012) && (gGameMode != 0x400d)) && (gGameMode != 0x400f)) && (gGameMode != 0x4016))
   {
     LoadPlyrData(arg0, new_var->character, 1);

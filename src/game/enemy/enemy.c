@@ -17,6 +17,7 @@
 #include "game/mb/mb_tree.h"
 #include "game/pb/pbutils.h"
 #include "game/anim/anim.h"
+#include "game/anim/action.h"
 
 /* ENEMY.OBJ owns the parallel type tables at 0x8011AF48..0x8011BFF8.
  * The Xbox PDB corroborates the 36-byte type/desc/prefix record and the
@@ -611,7 +612,6 @@ extern s32 show_path_cancel;
 extern s32 it_player;
 extern f32 gWorldFloorMinY;
 extern level_data* gCurLevel;
-extern void RequestEnemyAction(Enemy* enemy, s32 action);
 
 
 /* ===================================================================== *
@@ -621,7 +621,6 @@ extern void RequestEnemyAction(Enemy* enemy, s32 action);
  * ===================================================================== */
 
 /* --- move_logic shared externs --- */
-extern void RequestEnemyAction(Enemy* e, s32 action);
 extern f32 get_yaw(f32* to, f32* from);       /* dir angle from->to */
 extern void format_brain(s32 index);           /* AI-change transition hook */
 extern void set_enemy_trans(Enemy* e, f32 spd, f32 ang); /* accel along angle */
@@ -6879,11 +6878,9 @@ extern s32   lbl_80344750;
 extern s32   lbl_8034474C;
 extern void* sGoodWizObj;
 extern char* shadowdesc[];
-extern char* e_actnames[];
 struct atreeheader;
 extern void* AtreeListInit(struct atreeheader* model, char* name, void* atreeOut,
                         char* scrollName, u32 flags);
-extern void  InitActions(atree* tree, ACTIONANIM* defs, char** names);
 extern s32   game_frame_count;
 extern s32   gEnemyTypeToId[];
 extern void  InitEnemyMissiles(s32 idx);
