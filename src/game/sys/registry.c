@@ -393,3 +393,7 @@ void regFreeNode(REGNODE **node) {
         *node = NULL;
     }
 }
+#pragma pop
+#pragma pop
+#pragma pop
+#pragma pop

@@ -1430,6 +1430,7 @@ void mbBlitStub51E0(void) {
     blit_lastflags = -1;
     blit_lastzflags = -1;
 }
+#pragma pop
 
 
 } /* extern "C" */

@@ -1259,6 +1259,7 @@ void LoadPlyrData(s32 player, s32 type, s32 init) {
     }
 }
 #pragma pop
+#pragma pop
 /* ===== auto/text_8008BAF0.c ===== */
 #pragma push
 #pragma optimize_for_size on

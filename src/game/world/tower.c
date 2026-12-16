@@ -743,6 +743,7 @@ s32 PlayerHasShard(s32 arg0, s32 arg1) {
     return 0;
 }
 #pragma pop
+#pragma pop
 
 /* ===== auto/text_800A2758.c ===== */
 #pragma push
