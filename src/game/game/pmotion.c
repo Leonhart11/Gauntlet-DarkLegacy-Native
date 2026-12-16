@@ -2,6 +2,7 @@
 #include "common.h"
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
+#include "game/mb/mb_util.h"
 
 /* auto/text_8008091C.c: get_player_pos from sabishii-bit's draft of get_player_pos (game/game/pmotion.c): their file with the other functions removed, names mapped to this project's symbols. */
 /*
@@ -2169,7 +2170,6 @@ extern s32 PlayerItemCollision(Player* p, void* item);
 /* sItems: Item* pool base (stride 0xF0) -- game/item.h */
 extern void MBTreeSetAlpha(void* node, s32 alpha, s32 mode);
 extern void* player_collis_trans(Player* p);
-extern s32 PointVisible(f32 y, f32* pos);
 extern void AudioTransport(f32* pos);
 extern s32 combo_player(Player* p, f32 range, f32 minDot);
 extern FloorCollisionResult gFloorCollisionResult; /* 0x8023CAE0 */
@@ -2239,7 +2239,6 @@ extern s32 PlayerKnockback(Player* p, f32* out, f32 angle);
 extern f32 PlayerGetTarget(Player* p, f32* pos, f32* dir, f32* out,
                            int* outId, u8** outObj);
 extern s32 StartFXNoLoop(s32 type, f32* pos);
-extern s32 GetWorldMat(void* node, f32* matrix, f32* offset);
 extern void AudioPlayEvt101IfIdle(s32 pos);
 extern void AudioPlayerHalo(s32 player);
 extern void AudioTurboDefense(s32 player);

@@ -19,6 +19,7 @@
 #include "game/sys/ml_mem.h"
 #include "game/sys/recorder.h"
 #include "game/sys/main.h"
+#include "game/mb/mb_util.h"
 typedef struct Vec3f {
     f32 x, y, z;
 } Vec3f;
@@ -48,7 +49,6 @@ void * FindWORLDOBJ(void *);
 s16* FindWobjWanim(void *);
 f32 FloorPos(f32, f32, f32*, s32);
 void GetPlayerPos(s32, void *);
-int GetWorldMat(void*, void *, f32*);
 void InitTexMods(void*, int);
 s32 ItemVisible(Item *);
 char* LevelItemDesc(void);

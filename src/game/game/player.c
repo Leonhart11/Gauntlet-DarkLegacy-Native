@@ -7,6 +7,7 @@
 #include "game/sys/ml_mem.h"
 #include "game/sys/recorder.h"
 #include "game/sys/main.h"
+#include "game/mb/mb_util.h"
 /*
  * player.c -- GCN PLAYER.OBJ (shell3D.pdb module .\Release\PLAYER.OBJ), FULL MODULE.
  *
@@ -2897,7 +2898,6 @@ extern void MBPsysSetDebugNode(void* node, s32 a);
 extern s32 AddSpecialTexmod(s32 model, void *fmt, void *code, void *d, s32 e, s32 f);
 extern void mbBlitCalcRect(void* blit, void *x, void *y, void *z);
 extern void DrawGlowText(f32 scale, s32 x, s32 y, void *text);
-extern s32 PointVisible(f32 r, void *pos);
 extern s32 memCardErrorPrompt();
 extern s32 saveMenuPrompt(void *prompt, void *options, s32 n);
 extern void OptionsSetup(void);

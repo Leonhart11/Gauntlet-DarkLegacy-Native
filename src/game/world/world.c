@@ -2,6 +2,7 @@
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
 #include "game/sys/ml_mem.h"
+#include "game/mb/mb_util.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -736,7 +737,6 @@ extern void  MBOX_BGLoadModelStart(s32, s32);  /* model-load finish             
 extern void  SetupAtreeList(void*, s32, s32); /* close/abort file read            */
 extern void  MBOX_SetObject(void*, void*);
 extern G3DNode* MBNewNode(void*, void*, s32); /* create child display node    */
-extern void  GetWorldMat(void*, f32*, s32);     /* fetch node world state       */
 extern void  MBTreeSetZsortAdd(void*, s32, s32);
 extern void  MBTreeSetAltTex(void*, s32, s32, s32);
 extern void  MBNewWorldPsys(s32, void*, void*, s32, void*, void*); /* spawn psys   */

@@ -1,6 +1,7 @@
 /* game/sfx/sfx.c: 0x800911c8-0x800988a4, merged from 61 single-function units. */
 #include "common.h"
 #include "game/ps2/ml_error.h"
+#include "game/mb/mb_util.h"
 /* auto/text_80092FC0.c: SuicideExplosion from sabishii-bit's draft of SuicideExplosion (game/sfx/sfx.c): their file with the other functions removed, names mapped to this project's symbols. */
 /* sfx.c -- GCN SFX.OBJ (shell3D.pdb module .\Release\SFX.OBJ), NonMatching.
  *
@@ -3732,11 +3733,9 @@ extern s32 gGameBusy;
 extern s32 gGameplayPauseTimer;
 extern f32 gClockFrameStep;
 extern f32 gWorldFloorMinY;
-extern void GetWorldMat(struct mbnode* node, f32* matrix, f32* offset);
 extern void CreateDirMatrix(f32* matrix, f32* direction, f32* up);
 extern void PitchMat3(f32* matrix, f32 angle);
 extern void RollMat3(f32* matrix, f32 angle);
-extern void UnparentMatrix(struct mbnode* node, f32* matrix);
 extern f32 NormalVector2D(f32* vector);
 extern s32 AnimateATree(void* tree, s32 sequence, s32 transition);
 extern s32 damage_player(s32 player, f32 damage, s32 c, u32 damagetype,
@@ -5646,11 +5645,9 @@ extern s32 gGameBusy;
 extern s32 gGameplayPauseTimer;
 extern f32 gClockFrameStep;
 extern f32 gWorldFloorMinY;
-extern void GetWorldMat(struct mbnode* node, f32* matrix, f32* offset);
 extern void CreateDirMatrix(f32* matrix, f32* direction, f32* up);
 extern void PitchMat3(f32* matrix, f32 angle);
 extern void RollMat3(f32* matrix, f32 angle);
-extern void UnparentMatrix(struct mbnode* node, f32* matrix);
 extern f32 NormalVector2D(f32* vector);
 extern s32 AnimateATree(void* tree, s32 sequence, s32 transition);
 extern s32 damage_player(s32 player, f32 damage, s32 c, u32 damagetype,
@@ -6834,7 +6831,7 @@ void ProcessEffects(void)
             mat[13] = pos[1];
             mat[14] = pos[2];
             CopyMat4(mat, e->node);
-            UnparentMatrix(e->node, (f32*)e->node->parent);
+            UnparentMatrix((f32*)e->node, e->node->parent);
         }
     }
 }

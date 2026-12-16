@@ -10,6 +10,7 @@
  */
 #include "common.h"
 #include "game/ps2/ml_error.h"
+#include "game/mb/mb_util.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -2248,7 +2249,6 @@ extern void *memset(void *dst, int c, u32 n);
 extern void *memcpy(void *dst, const void *src, u32 n);
 extern void  MBRemoveNode(void *node, s32 kind);
 extern void  MBSetObject(MBObject *node, s32 object);
-extern s32   GetWorldMat(void *node, f32 *matrix, f32 *offset);
 extern void  GetYawPitch(const f32 *vector, f32 *yaw, f32 *pitch);
 extern void  ExtractPYR(void *matrix, f32 *angles);
 extern void  CreatePYRMatrix(void *matrix, const f32 *angles);
@@ -2306,7 +2306,6 @@ extern void *MBNewNode(void *parent, const f32 *matrix, s32 mode);
 extern void  CopyMat3(const f32 *src, f32 *dst);
 extern void  CopyMat4(const f32 *src, f32 *dst);
 extern void  MulVec4Mat3(const f32 *src, f32 *dst, const f32 *matrix);
-extern void  UnparentMatrix(void *node, f32 *matrix);
 extern void *enemy_root_node;
 extern s32   gBossType;
 extern s32   gFrameTicks;
@@ -4926,7 +4925,7 @@ void CritterInitGeo(Critter *arg0_, f32 (*arg1_)[4], s32 arg2) {
         *(f32 *)(arg0 + 0x40) += *(f32 *)(def + 0xB0);
     }
     CopyMat4((f32 *)(arg0 + 0xC), *(void **)(arg0 + 0x6C));
-    UnparentMatrix(*(void **)(arg0 + 0x6C), (f32 *)(*(s32 *)(*(u8 **)(arg0 + 0x6C) + 0x74)));
+    UnparentMatrix(*(f32 **)(arg0 + 0x6C), (mbnode *)(*(s32 *)(*(u8 **)(arg0 + 0x6C) + 0x74)));
     CopyMat3((f32 *)(arg0 + 0xC), (f32 *)(arg0 + 0x3D8));
     *(f32 *)(arg0 + 0x418) = *(f32 *)(arg0 + 0x3C);
     *(f32 *)(arg0 + 0x41C) = *(f32 *)(arg0 + 0x40);
@@ -5291,7 +5290,7 @@ s32 CritterDoSfx(Critter *c, s32 sfx, f32 *position, s32 parented, s32 parentSfx
             world[2] = c->initpos[2] + color[2];
         } else if ((flags & 0x40) != 0) {
             if (c->movenode != NULL) {
-                GetWorldMat(c->movenode, mtxTmp, color);
+                GetWorldMat((mbnode *)c->movenode, mtxTmp, color);
                 world[0] = mtxTmp[12];
                 world[1] = mtxTmp[13];
                 world[2] = mtxTmp[14];
@@ -7775,7 +7774,7 @@ s32 ProcessCritter(Critter *c)
     }
     c->activekids = (s8)alive;
 
-    GetWorldMat(c->mbnode, &c->mtx[0][0], NULL);
+    GetWorldMat((mbnode *)c->mbnode, &c->mtx[0][0], NULL);
     c->attn_pos[0] = c->worldpos[0];
     c->attn_pos[1] = c->worldpos[1] + c->hdr->y_attn;
     c->attn_pos[2] = c->worldpos[2];
@@ -7814,7 +7813,7 @@ s32 ProcessCritter(Critter *c)
             current->coll_pos[1] = c->coll_pos[1];
             current->coll_pos[2] = c->coll_pos[2];
             if (current->movenode != NULL) {
-                GetWorldMat(current->movenode, current->worldMoveMatrix, NULL);
+                GetWorldMat((mbnode *)current->movenode, current->worldMoveMatrix, NULL);
                 current->worldpos[0] = current->moveOrigin[0];
                 current->worldpos[1] = current->moveOrigin[1];
                 current->worldpos[2] = current->moveOrigin[2];
@@ -7945,7 +7944,7 @@ ai_done:
             CritterCounter;
     }
     CopyMat4(&c->mtx[0][0], (f32 *)c->mbnode);
-    UnparentMatrix(c->mbnode, (f32 *)c->mbnode->parent);
+    UnparentMatrix((f32 *)c->mbnode, (mbnode *)c->mbnode->parent);
 
     c->attn_pos[0] = c->worldpos[0];
     c->attn_pos[1] = c->worldpos[1] + c->hdr->y_attn;

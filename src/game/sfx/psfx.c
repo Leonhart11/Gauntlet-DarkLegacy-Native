@@ -6,6 +6,7 @@
 #include "game/ps2/ml_fmath.h"
 #include "game/sys/ml_mem.h"
 #include "game/sys/main.h"
+#include "game/mb/mb_util.h"
 
 static const char psfx_str_psys[] = "Unable to generate psys";
 static const char psfx_str_toolarge[] = "pdata file %s: file on disk go too large for buffer";
@@ -25,7 +26,6 @@ extern u32 gFrameTicks;
 extern s32 pmissile_sfxidx[];
 void *MBRemoveNode(void *node, s32 mode);
 void MBTreeSetAlpha(void *node, s32 alpha, s32 mode);
-void GetWorldMat(void *node, f32 *matrix, void *offset);
 void *MBNewObject(s32 object, f32 *matrix, void *parent, u32 flags);
 void MBTreeSetFlags(void *node, u32 flags, s32 recurse);
 void MBTreeClearFlags(void *node, u32 flags, s32 recurse);

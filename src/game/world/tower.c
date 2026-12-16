@@ -5,6 +5,7 @@
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
 #include "game/sys/main.h"
+#include "game/mb/mb_util.h"
 /* game/world/tower.c: 0x800a18e8-0x800a4870, merged from 20 single-function units. */
 
 /* ---- shared declarations ---- */
@@ -147,7 +148,6 @@ s32 StartLevelUpFX(s32, s32);
 s32 StartFXSub(s32, void *, s32, s32, f32);
 void SfxSetParent(s32, s32);
 s32 InitCustomEffect(s32, char *, s32, s32);
-void GetWorldMat(s32, void *, s32);
 s32 ExpToLevel(s32);
 int sprintf(char *, char *, ...);
 
@@ -1383,7 +1383,7 @@ static inline void ShowShards2(u16 mask, void *info, void *buf) {
         WorldObjView *obj = FindWORLDOBJ("L1WINDOWFRAME");
         if (obj != NULL) {
             s32 i;
-            GetWorldMat(obj->nodeptr, buf, 0);
+            GetWorldMat((mbnode *)obj->nodeptr, (f32 *)buf, 0);
             for (i = 1; i < 9; i++) {
                 if (mask & (1 << i)) {
                     sprintf(lbl_8028C2B4, "SHARD%d", i);
@@ -1401,7 +1401,7 @@ static inline void ShowShards(u16 mask, void *info, void *buf) {
         WorldObjView *obj = FindWORLDOBJ("L1WINDOWFRAME");
         if (obj != NULL) {
             s32 i;
-            GetWorldMat(obj->nodeptr, buf, 0);
+            GetWorldMat((mbnode *)obj->nodeptr, (f32 *)buf, 0);
             for (i = 1; i < 9; i++) {
                 if (mask & (1 << i)) {
                     s32 h;
@@ -1574,7 +1574,7 @@ void EnterTower(void) {
     if ((u16)m != 0) {
         WorldObjView *obj = FindWORLDOBJ("L1WINDOWFRAME");
         if (obj != NULL) {
-            GetWorldMat(obj->nodeptr, buf, 0);
+            GetWorldMat((mbnode *)obj->nodeptr, (f32 *)buf, 0);
             pinfo = info;
             for (i = 1; i < 9; i++) {
                 if ((u16)m & (1 << i)) {
@@ -1609,7 +1609,7 @@ void EnterTower(void) {
             ActivateSpecialTrigger(0xFF, 1);
         }
         if ((obj = FindWORLDOBJ("L1RUNEPLACE")) != NULL) {
-            GetWorldMat(obj->nodeptr, buf, 0);
+            GetWorldMat((mbnode *)obj->nodeptr, (f32 *)buf, 0);
             pinfo2 = info;
             {
                 s32 q;
@@ -1626,7 +1626,7 @@ void EnterTower(void) {
         obj = FindWORLDOBJ("L1RUNE13");
         if (obj != NULL) {
             if (f != 0) {
-                GetWorldMat(obj->nodeptr, buf, 0);
+                GetWorldMat((mbnode *)obj->nodeptr, (f32 *)buf, 0);
                 AddIcon(obj, "RUNE13", info);
             }
         } else {
@@ -1901,7 +1901,7 @@ void SumnerSpeechEnd(void) {
     n = sumner_speech_idx;
     if (n == 0x70) {
         if ((obj = FindWORLDOBJ("L1RUNE13")) != NULL) {
-            GetWorldMat(*(s32 *)((u8 *)obj + 0x28), buf, 0);
+            GetWorldMat(*(mbnode **)((u8 *)obj + 0x28), (f32 *)buf, 0);
             h = InitCustomEffect(0, "RUNE13", 0, 0);
             if (obj != NULL && h >= 0) {
                 SfxSetParent(StartFXSub(h, info, 0x80000, 0x800, 0.0f), gSceneRoot);
@@ -1920,7 +1920,7 @@ void SumnerSpeechEnd(void) {
         n -= 0x64;
         if (n <= 0xE && (obj = FindWORLDOBJ("L1RUNEPLACE")) != NULL) {
             if (n < 0xD) {
-                GetWorldMat(*(s32 *)((u8 *)obj + 0x28), buf, 0);
+                GetWorldMat(*(mbnode **)((u8 *)obj + 0x28), (f32 *)buf, 0);
                 sprintf(data->name, "RUNE%d", n + 1);
                 h = InitCustomEffect(0, data->name, 0, 0);
                 if (obj != NULL && h >= 0) {
@@ -1950,7 +1950,7 @@ void SumnerSpeechEnd(void) {
         }
     } else if (n >= 0) {
         if (n < 9 && (obj = FindWORLDOBJ("L1WINDOWFRAME")) != NULL) {
-            GetWorldMat(*(s32 *)((u8 *)obj + 0x28), buf, 0);
+            GetWorldMat(*(mbnode **)((u8 *)obj + 0x28), (f32 *)buf, 0);
             sprintf(data->name, "SHARD%d", n);
             h = InitCustomEffect(0, data->name, 0, 0);
             if (obj != NULL && h >= 0) {

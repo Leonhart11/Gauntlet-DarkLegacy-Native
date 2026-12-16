@@ -17,17 +17,12 @@
  * Status: NonMatching wired skeleton (stubs). Full bodies not reconstructed.
  */
 #include "types.h"
+#include "game/mbnode.h"
+#include "game/mb/mb_util.h"
 #include "game/ps2/ml_fmath.h"
 
 extern int MBWorldSphereVisible(f32* sphere, f32 radius); /* mb_camera.c:158 */
 
-typedef struct MBUtilNode {
-    /* 0x00 */ f32 matrix[16];
-    /* 0x40 */ u8 _pad40[0x20];
-    /* 0x60 */ u32 flags;
-    /* 0x64 */ u8 _pad64[0x10];
-    /* 0x74 */ struct MBUtilNode* next;
-} MBUtilNode;
 
 /* 0x800BB5F4 */
 /* Callers (pmotion.c:3903, player.c:5863) pass the radius in f1 and the
@@ -40,12 +35,12 @@ int PointVisible(f32 radius, f32* sphere) {
 }
 
 /* 0x800BB614 */
-int GetWorldMat(MBUtilNode* node, f32* matrix, f32* offset)
+int GetWorldMat(mbnode* node, f32* matrix, f32* offset)
 {
-    MBUtilNode* parent;
+    mbnode* parent;
     int translationOnly;
 
-    CopyMat4((f32 *)node, matrix);
+    CopyMat4(&node->mat[0][0], matrix);
     if (offset != NULL) {
         matrix[12] += offset[0];
         matrix[13] += offset[1];
@@ -53,48 +48,48 @@ int GetWorldMat(MBUtilNode* node, f32* matrix, f32* offset)
     }
 
     translationOnly = (node->flags & 4) ? 1 : 0;
-    parent = node->next;
+    parent = node->parent;
     while (parent != NULL) {
         if ((parent->flags & 4) == 0) {
-            MulMat4((f32 *)parent, matrix, matrix);
+            MulMat4(&parent->mat[0][0], matrix, matrix);
             translationOnly = 0;
         } else {
-            matrix[12] = parent->matrix[12] + matrix[12];
-            matrix[13] = parent->matrix[13] + matrix[13];
-            matrix[14] = parent->matrix[14] + matrix[14];
+            matrix[12] = parent->mat[3][0] + matrix[12];
+            matrix[13] = parent->mat[3][1] + matrix[13];
+            matrix[14] = parent->mat[3][2] + matrix[14];
         }
-        parent = parent->next;
+        parent = parent->parent;
     }
     return translationOnly;
 }
 
 /* 0x800BB704 */
-void UnparentMatrix(f32* matrix, MBUtilNode* node)
+void UnparentMatrix(f32* matrix, mbnode* node)
 {
     f32 inverseNode[16];
     f32 inverseParent[16];
-    MBUtilNode* parent;
+    mbnode* parent;
 
     if (node != NULL) {
-        if ((parent = node->next) != NULL) {
-            UnparentMatrix(matrix, parent->next);
+        if ((parent = node->parent) != NULL) {
+            UnparentMatrix(matrix, parent->parent);
             if ((parent->flags & 4) == 0) {
-                InvertMat4((f32 *)parent, inverseParent);
+                InvertMat4(&parent->mat[0][0], inverseParent);
                 MulMat4(inverseParent, matrix, matrix);
             } else {
-                matrix[12] -= parent->matrix[12];
-                matrix[13] -= parent->matrix[13];
-                matrix[14] -= parent->matrix[14];
+                matrix[12] -= parent->mat[3][0];
+                matrix[13] -= parent->mat[3][1];
+                matrix[14] -= parent->mat[3][2];
             }
         }
 
         if ((node->flags & 4) == 0) {
-            InvertMat4((f32 *)node, inverseNode);
+            InvertMat4(&node->mat[0][0], inverseNode);
             MulMat4(inverseNode, matrix, matrix);
         } else {
-            matrix[12] -= node->matrix[12];
-            matrix[13] -= node->matrix[13];
-            matrix[14] -= node->matrix[14];
+            matrix[12] -= node->mat[3][0];
+            matrix[13] -= node->mat[3][1];
+            matrix[14] -= node->mat[3][2];
         }
     }
 }
