@@ -19,6 +19,7 @@
 #include "game/ui/btext.h"
 #include "game/ui/message.h"
 #include "game/ui/options.h"
+#include "game/ui/attract.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -485,8 +486,6 @@ typedef struct OptMenuLayout {
 } OptMenuLayout;
 
 /* ---- audio / front-end (other TUs) ---- */
-extern void init_titlescreen(void);
-extern void init_attract_mode(s32 mode);
 extern void LoadTowerAndSelect();
 
 /* ---- text / MB blit library (other TUs) ---- */

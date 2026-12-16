@@ -1,5 +1,6 @@
 /* game/ui/attract.c: 0x800137bc-0x8001516c, merged from 16 single-function units. */
 #include "common.h"
+#include "game/ui/attract.h"
 #include "game/ps2/ml_text.h"
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
@@ -28,11 +29,6 @@
 #include "game/ui/btext.h"
 #include "game/ui/screensaver.h"
 #include "game/ui/options.h"
-
-typedef struct {
-    s32 x;
-    s32 y;
-} ScreenQuadPos;
 
 typedef struct {
     s32 id;

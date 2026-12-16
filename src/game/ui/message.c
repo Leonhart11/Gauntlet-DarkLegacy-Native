@@ -13,6 +13,7 @@
 #include "game/ui/btext.h"
 #include "game/ui/screensaver.h"
 #include "game/ui/options.h"
+#include "game/ui/attract.h"
 
 
 /* GDL in-game message / notification queue (GCN MESSAGE.OBJ region,
@@ -70,7 +71,6 @@ extern int gCurrentMessage;
 extern int gMessageActive;
 extern int gMsgDescCount;
 extern int gMessageTimer;
-extern int attract_exit;
 extern int sFlags;
 
 /* --- forward decls (address order) --- */

@@ -81,6 +81,7 @@
 #include "game/ui/message.h"
 #include "game/ui/screensaver.h"
 #include "game/ui/options.h"
+#include "game/ui/attract.h"
 /* ---- from game/cameradata.h ---- */
 #ifndef GAME_CAMERADATA_H
 #define GAME_CAMERADATA_H
@@ -865,8 +866,6 @@ extern s32 gCameraTargetPositionCount;
 extern s32 lock_transmitter;
 extern s32 closest_trans2;
 extern s32 closest_trans1;
-extern s32 flyby_cam_time;
-extern s32 flyby_orbit;
 extern s32 pitch_dir;
 extern s32 prev_transmitter;
 extern s32 trans_lock_timer;
@@ -1589,7 +1588,7 @@ void CameraSupervisor(s32 camIdx);
  */
 extern f32 att_blend_ratio, att_unit_dy_old, att_unit_dp, att_unit_dp_old;
 extern f32 supervisor_pitch, game_cam_pitch;
-extern s32 closest_trans1, closest_trans2, sNumTriggerCameras, flyby_cam_time, pitch_dir;
+extern s32 closest_trans1, closest_trans2, sNumTriggerCameras, pitch_dir;
 
 /* Trigger-camera (rail) marker record, stride 0x28.  Field boundaries are
  * confirmed by this TU's own accesses (active flag @0, an "armed this frame"
@@ -1709,7 +1708,7 @@ extern s32 lbl_80344550, shake_type, shaking, shake_count, shake_delay;
 extern s32 shake_priority, wave_end_state, WindowFudge, WindowLeftLim;
 extern s32 WindowRightLim, WindowTopLim, WindowBottomLim, cam_screen_min_y, cam_screen_max_y;
 extern s32 cam_screen_min_x, lbl_803447F8;
-extern s32 flyby_orbit, attract_cam_mode, attract_timer;
+extern s32 attract_cam_mode, attract_timer;
 extern u8* sSpecialTransmitter;
 extern f32 cam_min_pitch;
 extern f32 ts_old, trans_speed, shake_rad;
@@ -1762,7 +1761,6 @@ typedef struct DebugNameTables {
 
 #pragma push
 
-extern s32 flyby_orbit;
 extern s32 radius_changed;
 extern s32 cam_start_event;
 extern s32 gGameMode;
@@ -3043,7 +3041,7 @@ void CameraSupervisor(s32 camIdx);
  */
 extern f32 att_blend_ratio, att_unit_dy_old, att_unit_dp, att_unit_dp_old;
 extern f32 supervisor_pitch, game_cam_pitch;
-extern s32 closest_trans1, closest_trans2, sNumTriggerCameras, flyby_cam_time, pitch_dir; /* 0x28 */
+extern s32 closest_trans1, closest_trans2, sNumTriggerCameras, pitch_dir; /* 0x28 */
 
 #define TC_X(i) (*(f32*)((u8 *)sTriggerCameras + (i) * 0x28 + offsetof(CombatTriggerCamera, x)))
 #define TC_Y(i) (*(f32*)((u8 *)sTriggerCameras + (i) * 0x28 + offsetof(CombatTriggerCamera, y)))
@@ -3139,7 +3137,7 @@ extern s32 lbl_80344550, shake_type, shaking, shake_count, shake_delay;
 extern s32 shake_priority, wave_end_state, WindowFudge, WindowLeftLim;
 extern s32 WindowRightLim, WindowTopLim, WindowBottomLim, cam_screen_min_y, cam_screen_max_y;
 extern s32 cam_screen_min_x, lbl_803447F8;
-extern s32 flyby_orbit, attract_cam_mode, attract_timer;
+extern s32 attract_cam_mode, attract_timer;
 extern u8* sSpecialTransmitter;
 extern f32 cam_min_pitch;
 extern f32 ts_old, trans_speed, shake_rad;
@@ -4520,7 +4518,7 @@ void CameraSupervisor(s32 camIdx);
  */
 extern f32 att_blend_ratio, att_unit_dy_old, att_unit_dp, att_unit_dp_old;
 extern f32 supervisor_pitch, game_cam_pitch;
-extern s32 closest_trans1, closest_trans2, sNumTriggerCameras, flyby_cam_time, pitch_dir; /* 0x28 */
+extern s32 closest_trans1, closest_trans2, sNumTriggerCameras, pitch_dir; /* 0x28 */
 
 #define TC_X(i) (*(f32*)((u8 *)sTriggerCameras + (i) * 0x28 + offsetof(CombatTriggerCamera, x)))
 #define TC_Y(i) (*(f32*)((u8 *)sTriggerCameras + (i) * 0x28 + offsetof(CombatTriggerCamera, y)))
@@ -4612,7 +4610,7 @@ extern s32 lbl_80344550, shake_type, shaking, shake_count, shake_delay;
 extern s32 shake_priority, wave_end_state, WindowFudge, WindowLeftLim;
 extern s32 WindowRightLim, WindowTopLim, WindowBottomLim, cam_screen_min_y, cam_screen_max_y;
 extern s32 cam_screen_min_x, lbl_803447F8;
-extern s32 flyby_orbit, attract_cam_mode, attract_timer;
+extern s32 attract_cam_mode, attract_timer;
 extern u8* sSpecialTransmitter;
 extern f32 cam_min_pitch;
 extern f32 ts_old, trans_speed, shake_rad;
@@ -5414,7 +5412,7 @@ void CameraSupervisor(s32 camIdx);
  */
 extern f32 att_blend_ratio, att_unit_dy_old, att_unit_dp, att_unit_dp_old;
 extern f32 supervisor_pitch, game_cam_pitch;
-extern s32 closest_trans1, closest_trans2, sNumTriggerCameras, flyby_cam_time, pitch_dir; /* 0x28 */
+extern s32 closest_trans1, closest_trans2, sNumTriggerCameras, pitch_dir; /* 0x28 */
 
 #define TC_X(i) (*(f32*)((u8 *)sTriggerCameras + (i) * 0x28 + offsetof(CombatTriggerCamera, x)))
 #define TC_Y(i) (*(f32*)((u8 *)sTriggerCameras + (i) * 0x28 + offsetof(CombatTriggerCamera, y)))
@@ -5506,7 +5504,7 @@ extern s32 lbl_80344550, shake_type, shaking, shake_count, shake_delay;
 extern s32 shake_priority, wave_end_state, WindowFudge, WindowLeftLim;
 extern s32 WindowRightLim, WindowTopLim, WindowBottomLim, cam_screen_min_y, cam_screen_max_y;
 extern s32 cam_screen_min_x, lbl_803447F8;
-extern s32 flyby_orbit, attract_cam_mode, attract_timer;
+extern s32 attract_cam_mode, attract_timer;
 extern u8* sSpecialTransmitter;
 extern f32 cam_min_pitch;
 extern f32 ts_old, trans_speed, shake_rad;
@@ -5862,7 +5860,6 @@ typedef struct TransmitterView_80028A74 {
 } TransmitterView_80028A74;
 
 #define sTriggerCameras_80028A74 ((TransmitterView_80028A74 *)sTriggerCameras)
-extern s32 flyby_cam_time;
 extern s32 radius_changed;
 extern f32 game_cam_pitch;
 extern s32 attract_cam_mode;
@@ -6210,7 +6207,6 @@ typedef struct TransmitterView_800297A8 {
 
 
 #define sTriggerCameras_800297A8 ((TransmitterView_800297A8 *)sTriggerCameras)
-extern s32 flyby_cam_time;
 extern s32 rot_dir;
 extern s32 pitch_dir;
 extern f32 game_cam_pitch;
@@ -8598,7 +8594,7 @@ void CameraSupervisor(s32 camIdx);
  */
 extern f32 att_blend_ratio, att_unit_dy_old, att_unit_dp, att_unit_dp_old;
 extern f32 supervisor_pitch, game_cam_pitch;
-extern s32 closest_trans1, closest_trans2, sNumTriggerCameras, flyby_cam_time, pitch_dir; /* 0x28 */
+extern s32 closest_trans1, closest_trans2, sNumTriggerCameras, pitch_dir; /* 0x28 */
 
 #define TC_X(i) (*(f32*)((u8 *)sTriggerCameras + (i) * 0x28 + offsetof(CombatTriggerCamera, x)))
 #define TC_Y(i) (*(f32*)((u8 *)sTriggerCameras + (i) * 0x28 + offsetof(CombatTriggerCamera, y)))
@@ -8690,7 +8686,7 @@ extern s32 lbl_80344550, shake_type, shaking, shake_count, shake_delay;
 extern s32 shake_priority, wave_end_state, WindowFudge, WindowLeftLim;
 extern s32 WindowRightLim, WindowTopLim, WindowBottomLim, cam_screen_min_y, cam_screen_max_y;
 extern s32 cam_screen_min_x, lbl_803447F8;
-extern s32 flyby_orbit, attract_cam_mode, attract_timer;
+extern s32 attract_cam_mode, attract_timer;
 extern u8* sSpecialTransmitter;
 extern f32 cam_min_pitch;
 extern f32 ts_old, trans_speed, shake_rad;

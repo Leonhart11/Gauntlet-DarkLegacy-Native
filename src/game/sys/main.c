@@ -38,6 +38,7 @@
 #include "game/ui/btext.h"
 #include "game/ui/screensaver.h"
 #include "game/ui/options.h"
+#include "game/ui/attract.h"
 
 void DEMOInit(s32);
 void ARInit(s32, s32);
@@ -74,9 +75,6 @@ void AIInit(s32);
 s32 DVDOpen(void *, void *);
 extern s32 sMovieIdx1;
 extern void *sBootModelHandle;
-extern s32 attract_wave;
-extern u8 fly_timing;
-extern s64 fly_start_time;
 extern s32 gGameMode;
 extern s32 gDemoMode;
 extern u32 sMainFrames;
@@ -87,7 +85,6 @@ extern char *game_frame_count;
 extern char *sDbgPrintPtr;
 extern s32 sDbgPrintY;
 s64 OSGetTime(void);
-void init_attract_mode(s32);
 void UpdateCompass(void);
 void ResetModels(void);
 void game_init_data(void);

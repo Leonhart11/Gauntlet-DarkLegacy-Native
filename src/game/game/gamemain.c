@@ -48,6 +48,7 @@
 #include "game/ui/message.h"
 #include "game/ui/screensaver.h"
 #include "game/ui/options.h"
+#include "game/ui/attract.h"
 
 /*
  * game/game/gamemain.c -- the top-level game-flow TU (a slice of it).
@@ -92,7 +93,6 @@ enum {
 extern s32   oldfps;
 extern s32   tower_preload_id;
 extern s32   select_model;
-extern s32   title_model;
 extern void* transition_blit;
 
 /* Game-mode ids held in gGameMode: enum e_mode, now in game/gamemode.h
@@ -127,7 +127,6 @@ extern f32   CompassZ;
 extern s32   CompassAlpha;
 extern void  AudioResetInput(void);
 extern void  reset_sel_menu(void);
-extern void  reset_attract_mode(void);
 extern void  SelectLoadStart(void);
 extern s32   SelectLoadDone(void);
 extern s32   good_wiz_state;
@@ -169,14 +168,12 @@ extern f32   wave_time_left;
 /* do_over / SetPlayerVars externs. */
 extern s32   game_over_timer;
 extern s32   game_mode_timer;
-extern s32   attract_after_game;
 /* MBTextMsg from game/mb_font.h is returned through the opaque
  * DrawStringText API. GC MBDrawText uses a 44-byte stride and initializes
  * the complete record; its +0x10 pointer addresses copied character data.
  * do_over truncates that copy, not the original string resource. */
 /* DrawStringText's GC va_list starts after six GPR arguments; the message
  * index is fixed, not the first variadic argument. */
-extern void  init_attract_mode(s32 mode);
 extern f32   old_shrink_scale;
 extern f32   shrink_scale;
 extern s32   time_stop_active;
@@ -272,22 +269,14 @@ extern s32  exit_progress;
 extern s32  level_intro_state;
 extern s32  gGameplayPauseTimer;
 
-extern s32  screen2d_shown;
 extern s32  exit_attract_pending;
 extern s32  gScriptedCameraState;
 extern s32  old_game_mode;
 extern u8   prefs_initted;
 
 extern void AudioClearInputFlag(void);
-extern void do_flyby(void);
-extern void do_credits(void);
-extern void do_screen2d(void);
-extern void do_movie(void);
-extern void do_titlescreen(void);
-extern void init_titlescreen(void);
 extern void init_player_select(s32 mode);
 extern s32  init_gamemovie(s32 mode);
-extern s32  ExitAttract(void);
 extern s32  do_player_select(void);
 extern s32  do_mapscreen(s32 mode);
 extern s32  do_gamemovie(void);

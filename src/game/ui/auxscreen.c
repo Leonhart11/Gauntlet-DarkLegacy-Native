@@ -22,6 +22,7 @@
 #include "game/movie/movieplayer.h"
 #include "game/ui/btext.h"
 #include "game/ui/options.h"
+#include "game/ui/attract.h"
 
 typedef struct AuxObj {
     u8 _pad00[0x30];
@@ -63,12 +64,6 @@ typedef struct MapPosList {
 } MapPosList;
 
 
-typedef struct BlitPair {
-    s32 a;
-    s32 b;
-} BlitPair;
-
-extern BlitPair screen_quad_pos[];
 
 extern s32 good_wiz_exit_timer;
 extern s32 level_exit_code;
@@ -883,10 +878,10 @@ s32 init_mapscreen(s32 arg0, s32 arg1) {
         map_bg_blit = LoadModel(sMapBuf, 0, 0, -1);
         for (i = 0; i < 4; i++) {
             sprintf(sMapBuf, "map_%s_%02d", gCurLevel->name, i);
-            sBlit40[i] = MBNewBlit(sMapBuf, screen_quad_pos[i].a, screen_quad_pos[i].b);
+            sBlit40[i] = MBNewBlit(sMapBuf, screen_quad_pos[i].x, screen_quad_pos[i].y);
             mbBlitCvtCoord(sBlit40[i], 64100.0f);
             sprintf(sMapBuf, "ldmap_%s_%02d", gCurLevel->name, i);
-            sBlit50[i] = MBNewBlit(sMapBuf, screen_quad_pos[i].a, screen_quad_pos[i].b);
+            sBlit50[i] = MBNewBlit(sMapBuf, screen_quad_pos[i].x, screen_quad_pos[i].y);
             mbBlitCvtCoord(sBlit50[i], 63950.0f);
             MBBlitSetAlpha(sBlit50[i], 0xFF);
         }
