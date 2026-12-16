@@ -95,7 +95,7 @@ Status: `open` unless the item has a `Status:` line. Each item: Goal / Scope / P
 - Baseline: 243 `fn_XXXXXXXX_*` names; top `player.c` 58, `sfx.c` 54, `memcard.c` 27, `items.c` 21.
 - Procedure: name by behaviour; prefer Xbox function with identical body (Xbox `functions_by_module.txt`, same module). Renames only.
 - Done when: `grep -rhoE '\bfn_[0-9A-F]{8}\w*' src/game | sort -u` is empty.
-- Status: done (240 → 0). About 40 take the name of the Xbox function they are an inlined copy of (by body; a few by position and size, said so in the commit message), e.g. `StartFXSub_*`, `SfxSetPhysics_*` in `sfx.c`, `use_key`, `make_skiplist`, `AnimFixPos`. Copies of a function that the same file also defines carry a `Copy` suffix. Open: many of these helpers are never called (duplicate inline bodies); deleting them should not change the object, but check P12 (string literals) per file.
+- Status: done (240 → 0). About 40 take the name of the Xbox function they are an inlined copy of (by body; a few by position and size, said so in the commit message), e.g. `StartFXSub_*`, `SfxSetPhysics_*` in `sfx.c`, `use_key`, `make_skiplist`, `AnimFixPos`. Copies of a function that the same file also defines carry a `Copy` suffix. Afterwards 195 `static inline` functions with no caller were deleted (`64ab92e92`); every object stayed identical.
 
 #### R4 Raw offset access
 - Baseline: 151 derefs of form `*(T *)((u8 *)p + N)`; 147 `M2C_*` macro uses. Top: `camera.c` 44.
