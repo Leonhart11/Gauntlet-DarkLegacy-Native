@@ -87,9 +87,6 @@ typedef unsigned long size_t;
 
 /* ---- end types.h ---- */
 
-#ifndef offsetof
-#define offsetof(type, memb) ((u32) & ((type*)0)->memb)
-#endif
 
 /* projection block (gWinGlobals->proj; shared with pb_winglobals) */
 
@@ -104,18 +101,39 @@ s32 pb_scrn_smode;
 volatile u32 pb_swap_ok;
 volatile u32 pb_swapping;
 
-/* GS register bitfield overlays (write shapes for pbFrameDebugSet). */
-typedef struct GsFldH9 { u16 hi : 9; u16 lo : 7; } GsFldH9;
-typedef struct GsFldB6 { u8 top : 1; u8 mid : 6; u8 low : 1; } GsFldB6;
-typedef struct GsFldW5 { u32 a : 15; u32 b : 5; u32 c : 12; } GsFldW5;
-typedef struct GsFldH11 { u16 hi : 11; u16 lo : 5; } GsFldH11;
-typedef struct GsFldW11a { u32 a : 11; u32 b : 11; u32 c : 10; } GsFldW11a;
-typedef struct GsFldH12 { u16 hi : 12; u16 lo : 4; } GsFldH12;
-typedef struct GsFldW11b { u32 a : 12; u32 b : 11; u32 c : 9; } GsFldW11b;
-typedef struct GsFldH4 { u16 a : 7; u16 b : 4; u16 c : 5; } GsFldH4;
-typedef struct GsFldB2 { u8 a : 3; u8 b : 2; u8 c : 3; } GsFldB2;
-typedef struct GsFldB1a { u8 a : 1; u8 rest : 7; } GsFldB1a;
-typedef struct GsFldB1b { u8 a : 1; u8 b : 1; u8 rest : 6; } GsFldB1b;
+/* PS2 GS register layouts (Xbox PDB tGS_*), in this compiler's big-endian bit order. */
+typedef struct PbGSFrame { u32 FBP : 9; u32 p0 : 23; u32 p1; } PbGSFrame;
+typedef struct PbGSZbuf { u32 ZBP : 9; u32 p0 : 23; u32 p1; } PbGSZbuf;
+typedef struct PbGSPmode {
+    u32 EN1 : 1;
+    u32 EN2 : 1;
+    u32 CRTMD : 3;
+    u32 MMOD : 1;
+    u32 AMOD : 1;
+    u32 SLBG : 1;
+    u32 ALP : 8;
+    u32 p0 : 16;
+    u32 p1;
+} PbGSPmode;
+typedef struct PbGSDispfb {
+    u32 FBP : 9;
+    u32 FBW : 6;
+    u32 PSM : 5;
+    u32 p0 : 12;
+    u32 DBX : 11;
+    u32 DBY : 11;
+    u32 p1 : 10;
+} PbGSDispfb;
+typedef struct PbGSDisplay {
+    u32 DX : 12;
+    u32 DY : 11;
+    u32 MAGH : 4;
+    u32 MAGV : 2;
+    u32 p0 : 3;
+    u32 DW : 12;
+    u32 DH : 11;
+    u32 p1 : 9;
+} PbGSDisplay;
 
 /* pbFrameMode support */
 typedef struct P8 { u32 a; u32 b; } P8;
@@ -125,6 +143,12 @@ typedef union PBGSReg {
     u32 w[2];
     u16 h[4];
     u8 b[8];
+    f64 f; /* copied as a whole through a float register */
+    PbGSFrame frame;
+    PbGSZbuf zbuf;
+    PbGSPmode pmode;
+    PbGSDispfb dispfb;
+    PbGSDisplay display;
 } PBGSReg;
 /* Xbox PDB struct PBFRAMEBUF (shell3D.pdb, Size=0x200): a DMA tag, a GIF
  * tag, then a fixed A+D (address+data) register-write list -- each
@@ -311,22 +335,6 @@ typedef struct PbClearTpl {
     u8 _pad24[4];
     P8 xyz2b;
 } PbClearTpl;
-/* tGS_DISPLAY2 in the Xbox PDB: two 32-bit GS display-register words.
- * GC accesses confirm DX at bits 0..11 and MAGH at bits 23..26 in the
- * compiler's big-endian bitfield layout. MAGH + 1 is the width of one
- * magnified pixel; the second display is displaced by that width. */
-typedef struct PbGSDisplay {
-    u32 DX : 12;
-    u32 DY : 11;
-    u32 MAGH : 4;
-    u32 MAGV : 2;
-    u32 p0 : 3;
-    u32 DW : 12;
-    u32 DH : 11;
-    u32 p1 : 9;
-} PbGSDisplay;
-
-typedef struct GsFldB5b1 { u8 a : 5; u8 b : 1; u8 c : 2; } GsFldB5b1;
 extern f64 sPbFrameIntBias;
 
 /* Latch a frame buffer + publish its packet pointers
@@ -435,7 +443,7 @@ void pbFrameMode(s32 mode, s32 flag)
     u32 colorMask;                        /* 688 */
     u32 kBig;                             /* 740 */
     u32 kNop;                             /* 748 */
-    u8* tplA2p;                           /* 752 */
+    PbDrawEnv1Tpl* tplA2p; /* 752 */
     s32 loopW;                            /* r27 */
     s32 loopH;                            /* r31 */
     s32 loopCnt;                          /* r28 */
@@ -448,16 +456,16 @@ void pbFrameMode(s32 mode, s32 flag)
     s32 k;                                /* r23 */
     s32 envOff;                           /* r29 reuse */
     s32 bufOff;                           /* r28 reuse */
-    u8* buf;
-    u8* env;
-    u8* pA1;
-    u8* pB1;
-    u8* pB2;
-    u8* pC1;
-    u8* pC2;
-    u8* tA;
-    u8* tB;
-    u8* tC;
+    PBFRAMEBUF* buf;
+    PbDispEnv* env;
+    PbDrawEnv1Tpl* pA1;
+    PbDrawEnv2Tpl* pB1;
+    PbDrawEnv2Tpl* pB2;
+    PbClearTpl* pC1;
+    PbClearTpl* pC2;
+    PbDrawEnv1Tpl* tA;
+    PbDrawEnv2Tpl* tB;
+    PbClearTpl* tC;
     s32 smode;
 
     g = gWinGlobals;
@@ -535,31 +543,31 @@ void pbFrameMode(s32 mode, s32 flag)
     sceMtapPortClose(dispenv, (s16)loopCnt, (s16)loopW, (s16)loopH, 3,
                      (s16)loopChan, 1);
 
-    tplA2p = tplA2;
-    pA1 = tplA1;
-    pB1 = tplB1;
-    pB2 = tplB2;
-    pC1 = tplC1;
-    pC2 = tplC2;
+    tplA2p = (PbDrawEnv1Tpl*)tplA2;
+    pA1 = (PbDrawEnv1Tpl*)tplA1;
+    pB1 = (PbDrawEnv2Tpl*)tplB1;
+    pB2 = (PbDrawEnv2Tpl*)tplB2;
+    pC1 = (PbClearTpl*)tplC1;
+    pC2 = (PbClearTpl*)tplC2;
     gifTag2 = 0x60712435;
     colorMask = 0x1000000 - 1;
     kNop = 0x7000001A;
     kBig = 0x10000000;
     bufOff = envOff = k = 0;
     while (k < 2) {
-        buf = g->frame_p->buf + bufOff;
-        env = dispenv + envOff;
+        buf = (PBFRAMEBUF*)(g->frame_p->buf + bufOff);
+        env = (PbDispEnv*)(dispenv + envOff);
         tA = (k != 0) ? tplA2p : pA1;
         tB = (k != 0) ? pB1 : pB2;
         tC = (k != 0) ? pC1 : pC2;
-        *(P8*)(buf + (offsetof(PBFRAMEBUF, o__pmode))) = *(P8*)env;
-        *(P8*)(buf + (offsetof(PBFRAMEBUF, o__pmode) + 8)) = *(P8*)env;
-        *(P8*)(buf + (offsetof(PBFRAMEBUF, o__smode2))) = *(P8*)(env + (offsetof(PbDispEnv, smode2)));
-        *(P8*)(buf + (offsetof(PBFRAMEBUF, o__bgcolor))) = *(P8*)(env + (offsetof(PbDispEnv, bgcolor)));
-        *(P8*)(buf + (offsetof(PBFRAMEBUF, o2_dispfb))) = *(P8*)(env + (offsetof(PbDispEnv, dispfb)));
-        *(P8*)(buf + (offsetof(PBFRAMEBUF, o2_display))) = *(P8*)(env + (offsetof(PbDispEnv, display)));
-        *(P8*)(buf + (offsetof(PBFRAMEBUF, o1_dispfb))) = *(P8*)(env + (offsetof(PbDispEnv, dispfb)));
-        *(P8*)(buf + (offsetof(PBFRAMEBUF, o1_display))) = *(P8*)(env + (offsetof(PbDispEnv, display)));
+        buf->o__pmode[0].words = env->pmode.words;
+        buf->o__pmode[1].words = env->pmode.words;
+        buf->o__smode2.words = env->smode2.words;
+        buf->o__bgcolor.words = env->bgcolor.words;
+        buf->o2_dispfb.words = env->dispfb.words;
+        buf->o2_display.words = env->display.words;
+        buf->o1_dispfb.words = env->dispfb.words;
+        buf->o1_display.words = env->display.words;
 
         smode = pb_scrn_smode;
         if (smode == 0) {
@@ -567,37 +575,37 @@ void pbFrameMode(s32 mode, s32 flag)
             s32 one = 1;
             s32 zero = 0;
 
-            ((GsFldB1a*)(buf + (offsetof(PBFRAMEBUF, o__pmode))))->a = one;
-            ((GsFldB1b*)(buf + (offsetof(PBFRAMEBUF, o__pmode))))->b = one;
-            *(u8*)(buf + (offsetof(PBFRAMEBUF, o__pmode) + 1)) = 128;
-            *(f64*)(buf + (offsetof(PBFRAMEBUF, o__pmode) + 8)) = *(f64*)(buf + (offsetof(PBFRAMEBUF, o__pmode)));
-            ((GsFldH11*)(buf + (offsetof(PBFRAMEBUF, o1_dispfb) + 4)))->hi = one;
-            ((GsFldW11a*)(buf + (offsetof(PBFRAMEBUF, o1_dispfb) + 4)))->b = zero;
-            ((GsFldH4*)(buf + (offsetof(PBFRAMEBUF, o1_display) + 2)))->b = ((GsFldH4*)(env + (offsetof(PbDispEnv, display) + 2)))->b;
-            ((GsFldB2*)(buf + (offsetof(PBFRAMEBUF, o1_display) + 3)))->b = ((GsFldB2*)(env + (offsetof(PbDispEnv, display) + 3)))->b;
-            ((GsFldH12*)(buf + (offsetof(PBFRAMEBUF, o1_display))))->hi =
-                ((u32)*(u16*)(env + (offsetof(PbDispEnv, display))) >> 4 & 0xFFF) +
+            buf->o__pmode[0].pmode.EN1 = one;
+            buf->o__pmode[0].pmode.EN2 = one;
+            buf->o__pmode[0].pmode.ALP = 128;
+            buf->o__pmode[1].f = buf->o__pmode[0].f;
+            buf->o1_dispfb.dispfb.DBX = one;
+            buf->o1_dispfb.dispfb.DBY = zero;
+            buf->o1_display.display.MAGH = env->display.display.MAGH;
+            buf->o1_display.display.MAGV = env->display.display.MAGV;
+            buf->o1_display.display.DX =
+                env->display.display.DX +
                 pb_scrn_border_x + pb_scrn_adjust_x;
-            ((GsFldW11b*)(buf + (offsetof(PBFRAMEBUF, o1_display))))->b =
-                (*(u32*)(env + (offsetof(PbDispEnv, display))) >> 9 & 0x7FF) + pb_scrn_border_y + xoff;
-            ((GsFldH12*)(buf + (offsetof(PBFRAMEBUF, o1_display) + 4)))->hi =
-                ((u32)*(u16*)(env + (offsetof(PbDispEnv, display) + 4)) >> 4 & 0xFFF) - 4 - pb_scrn_border_x * 2;
-            ((GsFldW11b*)(buf + (offsetof(PBFRAMEBUF, o1_display) + 4)))->b =
-                (*(u32*)(env + (offsetof(PbDispEnv, display) + 4)) >> 9 & 0x7FF) - pb_scrn_border_y * 2;
-            ((GsFldH11*)(buf + (offsetof(PBFRAMEBUF, o2_dispfb) + 4)))->hi = one;
-            ((GsFldW11a*)(buf + (offsetof(PBFRAMEBUF, o2_dispfb) + 4)))->b = one;
-            ((GsFldH4*)(buf + (offsetof(PBFRAMEBUF, o2_display) + 2)))->b = ((GsFldH4*)(env + (offsetof(PbDispEnv, display) + 2)))->b;
-            ((GsFldB2*)(buf + (offsetof(PBFRAMEBUF, o2_display) + 3)))->b = ((GsFldB2*)(env + (offsetof(PbDispEnv, display) + 3)))->b;
-            ((PbGSDisplay*)(buf + offsetof(PBFRAMEBUF, o2_display)))->DX =
-                ((PbGSDisplay*)(env + offsetof(PbDispEnv, display)))->DX +
-                (((PbGSDisplay*)(env + offsetof(PbDispEnv, display)))->MAGH + 1) +
+            buf->o1_display.display.DY =
+                env->display.display.DY + pb_scrn_border_y + xoff;
+            buf->o1_display.display.DW =
+                env->display.display.DW - 4 - pb_scrn_border_x * 2;
+            buf->o1_display.display.DH =
+                env->display.display.DH - pb_scrn_border_y * 2;
+            buf->o2_dispfb.dispfb.DBX = one;
+            buf->o2_dispfb.dispfb.DBY = one;
+            buf->o2_display.display.MAGH = env->display.display.MAGH;
+            buf->o2_display.display.MAGV = env->display.display.MAGV;
+            buf->o2_display.display.DX =
+                env->display.display.DX +
+                (env->display.display.MAGH + 1) +
                 pb_scrn_border_x + pb_scrn_adjust_x;
-            ((GsFldW11b*)(buf + (offsetof(PBFRAMEBUF, o2_display))))->b =
-                (*(u32*)(env + (offsetof(PbDispEnv, display))) >> 9 & 0x7FF) + pb_scrn_border_y + xoff;
-            ((GsFldH12*)(buf + (offsetof(PBFRAMEBUF, o2_display) + 4)))->hi =
-                ((u32)*(u16*)(env + (offsetof(PbDispEnv, display) + 4)) >> 4 & 0xFFF) - 4 - pb_scrn_border_x * 2;
-            ((GsFldW11b*)(buf + (offsetof(PBFRAMEBUF, o2_display) + 4)))->b =
-                (*(u32*)(env + (offsetof(PbDispEnv, display) + 4)) >> 9 & 0x7FF) - 1 - pb_scrn_border_y * 2;
+            buf->o2_display.display.DY =
+                env->display.display.DY + pb_scrn_border_y + xoff;
+            buf->o2_display.display.DW =
+                env->display.display.DW - 4 - pb_scrn_border_x * 2;
+            buf->o2_display.display.DH =
+                env->display.display.DH - 1 - pb_scrn_border_y * 2;
         } else {
             s32 aR;
             s32 aG;
@@ -638,146 +646,146 @@ void pbFrameMode(s32 mode, s32 flag)
                 aG = 64;
             }
             if (smode == 8) {
-                ((GsFldB1a*)(buf + (offsetof(PBFRAMEBUF, o__pmode))))->a = one;
-                ((GsFldB1b*)(buf + (offsetof(PBFRAMEBUF, o__pmode))))->b = one;
-                ((GsFldB5b1*)(buf + (offsetof(PBFRAMEBUF, o__pmode))))->b = one;
-                *(u8*)(buf + (offsetof(PBFRAMEBUF, o__pmode) + 1)) = 128;
-                *(f64*)(buf + (offsetof(PBFRAMEBUF, o__pmode) + 8)) = *(f64*)(buf + (offsetof(PBFRAMEBUF, o__pmode)));
-                ((GsFldW11b*)(buf + (offsetof(PBFRAMEBUF, o2_display) + 4)))->b =
-                    (*(u32*)(env + (offsetof(PbDispEnv, display) + 4)) >> 9 & 0x7FF) - 1;
+                buf->o__pmode[0].pmode.EN1 = one;
+                buf->o__pmode[0].pmode.EN2 = one;
+                buf->o__pmode[0].pmode.MMOD = one;
+                buf->o__pmode[0].pmode.ALP = 128;
+                buf->o__pmode[1].f = buf->o__pmode[0].f;
+                buf->o2_display.display.DH =
+                    env->display.display.DH - 1;
             } else if (smode == 9) {
-                ((GsFldH11*)(buf + (offsetof(PBFRAMEBUF, o2_dispfb) + 4)))->hi = 0;
-                ((GsFldW11a*)(buf + (offsetof(PBFRAMEBUF, o2_dispfb) + 4)))->b = 1;
-                ((GsFldW11b*)(buf + (offsetof(PBFRAMEBUF, o2_display) + 4)))->b =
-                    (*(u32*)(env + (offsetof(PbDispEnv, display) + 4)) >> 9 & 0x7FF) - 1;
+                buf->o2_dispfb.dispfb.DBX = 0;
+                buf->o2_dispfb.dispfb.DBY = 1;
+                buf->o2_display.display.DH =
+                    env->display.display.DH - 1;
             } else {
-            ((GsFldB1a*)(buf + (offsetof(PBFRAMEBUF, o__pmode))))->a = one;
-            ((GsFldB1b*)(buf + (offsetof(PBFRAMEBUF, o__pmode))))->b = one;
-            *(u8*)(buf + (offsetof(PBFRAMEBUF, o__pmode) + 1)) = (u8)aR;
-            ((GsFldB1a*)(buf + (offsetof(PBFRAMEBUF, o__pmode) + 8)))->a = one;
-            ((GsFldB1b*)(buf + (offsetof(PBFRAMEBUF, o__pmode) + 8)))->b = one;
-            *(u8*)(buf + (offsetof(PBFRAMEBUF, o__pmode) + 9)) = (u8)aG;
-            ((GsFldH11*)(buf + (offsetof(PBFRAMEBUF, o1_dispfb) + 4)))->hi = 0;
-            ((GsFldW11a*)(buf + (offsetof(PBFRAMEBUF, o1_dispfb) + 4)))->b = 0;
-            ((GsFldH4*)(buf + (offsetof(PBFRAMEBUF, o1_display) + 2)))->b = ((GsFldH4*)(env + (offsetof(PbDispEnv, display) + 2)))->b;
-            ((GsFldB2*)(buf + (offsetof(PBFRAMEBUF, o1_display) + 3)))->b = ((GsFldB2*)(env + (offsetof(PbDispEnv, display) + 3)))->b;
-            ((GsFldH12*)(buf + (offsetof(PBFRAMEBUF, o1_display))))->hi =
-                ((u32)*(u16*)(env + (offsetof(PbDispEnv, display))) >> 4 & 0xFFF) +
-                noBlend * (((u32)*(u16*)(env + (offsetof(PbDispEnv, display) + 2)) >> 5 & 0xF) + 1);
-            ((GsFldW11b*)(buf + (offsetof(PBFRAMEBUF, o1_display))))->b =
-                (*(u32*)(env + (offsetof(PbDispEnv, display))) >> 9 & 0x7FF) +
-                selB * (((u32)*(u8*)(env + (offsetof(PbDispEnv, display) + 3)) >> 3 & 3) + 1);
-            ((GsFldH12*)(buf + (offsetof(PBFRAMEBUF, o1_display) + 4)))->hi =
-                (u32)*(u16*)(env + (offsetof(PbDispEnv, display) + 4)) >> 4 & 0xFFF;
-            ((GsFldW11b*)(buf + (offsetof(PBFRAMEBUF, o1_display) + 4)))->b = *(u32*)(env + (offsetof(PbDispEnv, display) + 4)) >> 9 & 0x7FF;
-            ((GsFldH11*)(buf + (offsetof(PBFRAMEBUF, o2_dispfb) + 4)))->hi = 0;
-            ((GsFldW11a*)(buf + (offsetof(PBFRAMEBUF, o2_dispfb) + 4)))->b = one;
-            ((GsFldH4*)(buf + (offsetof(PBFRAMEBUF, o2_display) + 2)))->b = ((GsFldH4*)(env + (offsetof(PbDispEnv, display) + 2)))->b;
-            ((GsFldB2*)(buf + (offsetof(PBFRAMEBUF, o2_display) + 3)))->b = ((GsFldB2*)(env + (offsetof(PbDispEnv, display) + 3)))->b;
-            ((GsFldH12*)(buf + (offsetof(PBFRAMEBUF, o2_display))))->hi =
-                ((u32)*(u16*)(env + (offsetof(PbDispEnv, display))) >> 4 & 0xFFF) +
-                flag * (((u32)*(u16*)(env + (offsetof(PbDispEnv, display) + 2)) >> 5 & 0xF) + 1);
-            ((GsFldW11b*)(buf + (offsetof(PBFRAMEBUF, o2_display))))->b =
-                (*(u32*)(env + (offsetof(PbDispEnv, display))) >> 9 & 0x7FF) +
-                selC * (((u32)*(u8*)(env + (offsetof(PbDispEnv, display) + 3)) >> 3 & 3) + 1);
-            ((GsFldH12*)(buf + (offsetof(PBFRAMEBUF, o2_display) + 4)))->hi =
-                (u32)*(u16*)(env + (offsetof(PbDispEnv, display) + 4)) >> 4 & 0xFFF;
-            ((GsFldW11b*)(buf + (offsetof(PBFRAMEBUF, o2_display) + 4)))->b =
-                (*(u32*)(env + (offsetof(PbDispEnv, display) + 4)) >> 9 & 0x7FF) - 1;
+            buf->o__pmode[0].pmode.EN1 = one;
+            buf->o__pmode[0].pmode.EN2 = one;
+            buf->o__pmode[0].pmode.ALP = (u8)aR;
+            buf->o__pmode[1].pmode.EN1 = one;
+            buf->o__pmode[1].pmode.EN2 = one;
+            buf->o__pmode[1].pmode.ALP = (u8)aG;
+            buf->o1_dispfb.dispfb.DBX = 0;
+            buf->o1_dispfb.dispfb.DBY = 0;
+            buf->o1_display.display.MAGH = env->display.display.MAGH;
+            buf->o1_display.display.MAGV = env->display.display.MAGV;
+            buf->o1_display.display.DX =
+                env->display.display.DX +
+                noBlend * (env->display.display.MAGH + 1);
+            buf->o1_display.display.DY =
+                env->display.display.DY +
+                selB * (env->display.display.MAGV + 1);
+            buf->o1_display.display.DW =
+                env->display.display.DW;
+            buf->o1_display.display.DH = env->display.display.DH;
+            buf->o2_dispfb.dispfb.DBX = 0;
+            buf->o2_dispfb.dispfb.DBY = one;
+            buf->o2_display.display.MAGH = env->display.display.MAGH;
+            buf->o2_display.display.MAGV = env->display.display.MAGV;
+            buf->o2_display.display.DX =
+                env->display.display.DX +
+                flag * (env->display.display.MAGH + 1);
+            buf->o2_display.display.DY =
+                env->display.display.DY +
+                selC * (env->display.display.MAGV + 1);
+            buf->o2_display.display.DW =
+                env->display.display.DW;
+            buf->o2_display.display.DH =
+                env->display.display.DH - 1;
             }
         }
 
-        *(u64*)(buf + (offsetof(PBFRAMEBUF, c1_frame))) = *(u64*)tA;
-        *(u64*)(buf + (offsetof(PBFRAMEBUF, c1_zbuf))) = *(u64*)(tA + (offsetof(PbDrawEnv1Tpl, zbuf1)));
-        *(u64*)(buf + (offsetof(PBFRAMEBUF, c1_xyoffset))) = *(u64*)(tA + (offsetof(PbDrawEnv1Tpl, xyoffset1)));
-        *(u64*)(buf + (offsetof(PBFRAMEBUF, c1_scissor))) = *(u64*)(tA + (offsetof(PbDrawEnv1Tpl, scissor1)));
-        *(u64*)(buf + (offsetof(PBFRAMEBUF, c1_test))) = *(u64*)(tA + (offsetof(PbDrawEnv1Tpl, test1)));
-        *(u64*)(buf + (offsetof(PBFRAMEBUF, c2_frame))) = *(u64*)tB;
-        *(u64*)(buf + (offsetof(PBFRAMEBUF, c2_zbuf))) = *(u64*)(tB + (offsetof(PbDrawEnv2Tpl, zbuf2)));
-        *(u64*)(buf + (offsetof(PBFRAMEBUF, c2_xyoffset))) = *(u64*)(tB + (offsetof(PbDrawEnv2Tpl, xyoffset2)));
-        *(u64*)(buf + (offsetof(PBFRAMEBUF, c2_scissor))) = *(u64*)(tB + (offsetof(PbDrawEnv2Tpl, scissor2)));
-        *(u64*)(buf + (offsetof(PBFRAMEBUF, c2_test))) = *(u64*)(tB + (offsetof(PbDrawEnv2Tpl, test2)));
-        *(u64*)(buf + (offsetof(PBFRAMEBUF, prmodecont))) = *(u64*)(tA + (offsetof(PbDrawEnv1Tpl, prmodecont)));
-        *(u64*)(buf + (offsetof(PBFRAMEBUF, colclamp))) = *(u64*)(tA + (offsetof(PbDrawEnv1Tpl, colclamp)));
-        pb_colclamp_on = (*(u64*)(buf + (offsetof(PBFRAMEBUF, colclamp))) & 1) != 0;
-        *(u64*)(buf + (offsetof(PBFRAMEBUF, dthe))) = *(u64*)(tA + (offsetof(PbDrawEnv1Tpl, dthe)));
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, c1_fba) + 4)) = 0;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, c1_fba))) = 0;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, c2_fba) + 4)) = 0;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, c2_fba))) = 0;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, dimx))) = 0x71603524;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, dimx) + 4)) = gifTag2;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, scanmsk) + 4)) = 0;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, scanmsk))) = 0;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, fogcol) + 4)) = colorMask;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, fogcol))) = 0;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, pabe) + 4)) = 0;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, pabe))) = 0;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, texa))) = 0;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, texa) + 4)) = 128;
-        *(u64*)(buf + (offsetof(PBFRAMEBUF, clr_test))) = *(u64*)tC;
-        *(u64*)(buf + (offsetof(PBFRAMEBUF, clr_prim))) = *(u64*)(tC + (offsetof(PbClearTpl, prim)));
-        *(u64*)(buf + (offsetof(PBFRAMEBUF, clr_rgbaq))) = *(u64*)(tC + (offsetof(PbClearTpl, rgbaq)));
-        *(u64*)(buf + (offsetof(PBFRAMEBUF, clr_xyz2a))) = *(u64*)(tC + (offsetof(PbClearTpl, xyz2a)));
-        *(u64*)(buf + (offsetof(PBFRAMEBUF, clr_xyz2b))) = *(u64*)(tC + (offsetof(PbClearTpl, xyz2b)));
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, c1_frame) + 12)) = 76;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, c1_frame) + 8)) = 0;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, c1_zbuf) + 12)) = 78;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, c1_zbuf) + 8)) = 0;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, c1_xyoffset) + 12)) = 24;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, c1_xyoffset) + 8)) = 0;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, c1_scissor) + 12)) = 64;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, c1_scissor) + 8)) = 0;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, c1_fba) + 12)) = 74;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, c1_fba) + 8)) = 0;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, c1_test) + 12)) = 71;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, c1_test) + 8)) = 0;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, c2_frame) + 12)) = 77;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, c2_frame) + 8)) = 0;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, c2_zbuf) + 12)) = 79;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, c2_zbuf) + 8)) = 0;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, c2_xyoffset) + 12)) = 25;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, c2_xyoffset) + 8)) = 0;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, c2_scissor) + 12)) = 65;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, c2_scissor) + 8)) = 0;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, c2_fba) + 12)) = 75;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, c2_fba) + 8)) = 0;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, c2_test) + 12)) = 72;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, c2_test) + 8)) = 0;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, prmodecont) + 12)) = 26;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, prmodecont) + 8)) = 0;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, colclamp) + 12)) = 70;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, colclamp) + 8)) = 0;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, dthe) + 12)) = 69;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, dthe) + 8)) = 0;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, dimx) + 12)) = 68;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, dimx) + 8)) = 0;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, scanmsk) + 12)) = 34;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, scanmsk) + 8)) = 0;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, fogcol) + 12)) = 61;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, fogcol) + 8)) = 0;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, pabe) + 12)) = 73;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, pabe) + 8)) = 0;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, texa) + 12)) = 59;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, texa) + 8)) = 0;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, clr_test) + 12)) = 71;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, clr_test) + 8)) = 0;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, clr_prim) + 12)) = 0;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, clr_prim) + 8)) = 0;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, clr_rgbaq) + 12)) = 1;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, clr_rgbaq) + 8)) = 0;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, clr_xyz2a) + 12)) = 5;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, clr_xyz2a) + 8)) = 0;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, clr_xyz2b) + 12)) = 5;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, clr_xyz2b) + 8)) = 0;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, pad) + 4)) = 0;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, pad))) = 0;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, gif_tag))) = 0x8019;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, gif_tag) + 4)) = kBig;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, gif_tag) + 12)) = 14;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, gif_tag) + 8)) = 0;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, dma_tag))) = kNop;
-        *(u32*)(buf + (offsetof(PBFRAMEBUF, dma_tag) + 4)) = 0;
+        buf->c1_frame[0].d = *(u64*)&tA->frame1;
+        buf->c1_zbuf[0].d = *(u64*)&tA->zbuf1;
+        buf->c1_xyoffset[0].d = *(u64*)&tA->xyoffset1;
+        buf->c1_scissor[0].d = *(u64*)&tA->scissor1;
+        buf->c1_test[0].d = *(u64*)&tA->test1;
+        buf->c2_frame[0].d = *(u64*)&tB->frame2;
+        buf->c2_zbuf[0].d = *(u64*)&tB->zbuf2;
+        buf->c2_xyoffset[0].d = *(u64*)&tB->xyoffset2;
+        buf->c2_scissor[0].d = *(u64*)&tB->scissor2;
+        buf->c2_test[0].d = *(u64*)&tB->test2;
+        buf->prmodecont[0].d = *(u64*)&tA->prmodecont;
+        buf->colclamp[0].d = *(u64*)&tA->colclamp;
+        pb_colclamp_on = (buf->colclamp[0].d & 1) != 0;
+        buf->dthe[0].d = *(u64*)&tA->dthe;
+        buf->c1_fba[0].w[1] = 0;
+        buf->c1_fba[0].w[0] = 0;
+        buf->c2_fba[0].w[1] = 0;
+        buf->c2_fba[0].w[0] = 0;
+        buf->dimx[0].w[0] = 0x71603524;
+        buf->dimx[0].w[1] = gifTag2;
+        buf->scanmsk[0].w[1] = 0;
+        buf->scanmsk[0].w[0] = 0;
+        buf->fogcol[0].w[1] = colorMask;
+        buf->fogcol[0].w[0] = 0;
+        buf->pabe[0].w[1] = 0;
+        buf->pabe[0].w[0] = 0;
+        buf->texa[0].w[0] = 0;
+        buf->texa[0].w[1] = 128;
+        buf->clr_test[0].d = *(u64*)&tC->testa;
+        buf->clr_prim[0].d = *(u64*)&tC->prim;
+        buf->clr_rgbaq[0].d = *(u64*)&tC->rgbaq;
+        buf->clr_xyz2a[0].d = *(u64*)&tC->xyz2a;
+        buf->clr_xyz2b[0].d = *(u64*)&tC->xyz2b;
+        buf->c1_frame[1].w[1] = 76;
+        buf->c1_frame[1].w[0] = 0;
+        buf->c1_zbuf[1].w[1] = 78;
+        buf->c1_zbuf[1].w[0] = 0;
+        buf->c1_xyoffset[1].w[1] = 24;
+        buf->c1_xyoffset[1].w[0] = 0;
+        buf->c1_scissor[1].w[1] = 64;
+        buf->c1_scissor[1].w[0] = 0;
+        buf->c1_fba[1].w[1] = 74;
+        buf->c1_fba[1].w[0] = 0;
+        buf->c1_test[1].w[1] = 71;
+        buf->c1_test[1].w[0] = 0;
+        buf->c2_frame[1].w[1] = 77;
+        buf->c2_frame[1].w[0] = 0;
+        buf->c2_zbuf[1].w[1] = 79;
+        buf->c2_zbuf[1].w[0] = 0;
+        buf->c2_xyoffset[1].w[1] = 25;
+        buf->c2_xyoffset[1].w[0] = 0;
+        buf->c2_scissor[1].w[1] = 65;
+        buf->c2_scissor[1].w[0] = 0;
+        buf->c2_fba[1].w[1] = 75;
+        buf->c2_fba[1].w[0] = 0;
+        buf->c2_test[1].w[1] = 72;
+        buf->c2_test[1].w[0] = 0;
+        buf->prmodecont[1].w[1] = 26;
+        buf->prmodecont[1].w[0] = 0;
+        buf->colclamp[1].w[1] = 70;
+        buf->colclamp[1].w[0] = 0;
+        buf->dthe[1].w[1] = 69;
+        buf->dthe[1].w[0] = 0;
+        buf->dimx[1].w[1] = 68;
+        buf->dimx[1].w[0] = 0;
+        buf->scanmsk[1].w[1] = 34;
+        buf->scanmsk[1].w[0] = 0;
+        buf->fogcol[1].w[1] = 61;
+        buf->fogcol[1].w[0] = 0;
+        buf->pabe[1].w[1] = 73;
+        buf->pabe[1].w[0] = 0;
+        buf->texa[1].w[1] = 59;
+        buf->texa[1].w[0] = 0;
+        buf->clr_test[1].w[1] = 71;
+        buf->clr_test[1].w[0] = 0;
+        buf->clr_prim[1].w[1] = 0;
+        buf->clr_prim[1].w[0] = 0;
+        buf->clr_rgbaq[1].w[1] = 1;
+        buf->clr_rgbaq[1].w[0] = 0;
+        buf->clr_xyz2a[1].w[1] = 5;
+        buf->clr_xyz2a[1].w[0] = 0;
+        buf->clr_xyz2b[1].w[1] = 5;
+        buf->clr_xyz2b[1].w[0] = 0;
+        buf->pad.w[1] = 0;
+        buf->pad.w[0] = 0;
+        buf->gif_tag[0].w[0] = 0x8019;
+        buf->gif_tag[0].w[1] = kBig;
+        buf->gif_tag[1].w[1] = 14;
+        buf->gif_tag[1].w[0] = 0;
+        buf->dma_tag.w[0] = kNop;
+        buf->dma_tag.w[1] = 0;
         k++;
         envOff += 40;
         bufOff += 512;
@@ -785,21 +793,21 @@ void pbFrameMode(s32 mode, s32 flag)
 
     scr = g->frame_p;
     {
-        u8* pkt = scr->buf;
+        PBFRAMEBUF* pkt = (PBFRAMEBUF*)scr->buf;
 
-        ((GsFldH9*)(pkt + 480))->hi = (u16)blocks;
-        ((GsFldH9*)(pkt + 496))->hi = (u16)blocks;
-        ((GsFldH9*)(pkt + 32))->hi = 0;
-        ((GsFldH9*)(pkt + 112))->hi = 0;
-        ((GsFldH9*)(pkt + 48))->hi = (u16)dblBlocks;
-        ((GsFldH9*)(pkt + 128))->hi = (u16)dblBlocks;
-        pkt = g->frame_p->buf + 512;
-        ((GsFldH9*)(pkt + 480))->hi = 0;
-        ((GsFldH9*)(pkt + 496))->hi = 0;
-        ((GsFldH9*)(pkt + 32))->hi = (u16)blocks;
-        ((GsFldH9*)(pkt + 112))->hi = (u16)blocks;
-        ((GsFldH9*)(pkt + 48))->hi = (u16)dblBlocks;
-        ((GsFldH9*)(pkt + 128))->hi = (u16)dblBlocks;
+        pkt->o1_dispfb.dispfb.FBP = blocks;
+        pkt->o2_dispfb.dispfb.FBP = blocks;
+        pkt->c1_frame[0].frame.FBP = 0;
+        pkt->c2_frame[0].frame.FBP = 0;
+        pkt->c1_zbuf[0].zbuf.ZBP = dblBlocks;
+        pkt->c2_zbuf[0].zbuf.ZBP = dblBlocks;
+        pkt = (PBFRAMEBUF*)(g->frame_p->buf + sizeof(PBFRAMEBUF));
+        pkt->o1_dispfb.dispfb.FBP = 0;
+        pkt->o2_dispfb.dispfb.FBP = 0;
+        pkt->c1_frame[0].frame.FBP = blocks;
+        pkt->c2_frame[0].frame.FBP = blocks;
+        pkt->c1_zbuf[0].zbuf.ZBP = dblBlocks;
+        pkt->c2_zbuf[0].zbuf.ZBP = dblBlocks;
     }
     g->frame_p->mode = mode;
     FlushCache(0);
@@ -834,63 +842,63 @@ void pbFrameDebugSet(void)
             s->out2.pixel_width_ref = (f32)(s32)s->out2.dw / (f32)(s32)s->out2.magh;
             s->out2.line_height_ref = (f32)(s32)s->out2.dh / (f32)(s32)s->out2.magv;
 
-            ((GsFldH9*)(s->buf_u + 0x1E0))->hi = (u16)s->out1.fbp_buf0;
-            ((GsFldB6*)(s->buf_u + 0x1E1))->mid = (u8)s->out1.fbw;
-            ((GsFldW5*)(s->buf_u + 0x1E0))->b = s->out1.psm;
-            ((GsFldH11*)(s->buf_u + 0x1E4))->hi = (u16)s->out1.dbx;
-            ((GsFldW11a*)(s->buf_u + 0x1E4))->b = s->out1.dby;
-            ((GsFldH12*)(s->buf_u + 0x1E8))->hi = (u16)s->out1.dx;
-            ((GsFldW11b*)(s->buf_u + 0x1E8))->b = s->out1.dy;
-            ((GsFldH4*)(s->buf_u + 0x1EA))->b = (u16)s->out1.magh;
-            ((GsFldB2*)(s->buf_u + 0x1EB))->b = (u8)s->out1.magv;
-            ((GsFldH12*)(s->buf_u + 0x1EC))->hi = (u16)s->out1.dw;
-            ((GsFldW11b*)(s->buf_u + 0x1EC))->b = s->out1.dh;
-            ((GsFldH9*)(s->buf_u + 0x1F0))->hi = (u16)s->out2.fbp_buf0;
-            ((GsFldB6*)(s->buf_u + 0x1F1))->mid = (u8)s->out2.fbw;
-            ((GsFldW5*)(s->buf_u + 0x1F0))->b = s->out2.psm;
-            ((GsFldH11*)(s->buf_u + 0x1F4))->hi = (u16)s->out2.dbx;
-            ((GsFldW11a*)(s->buf_u + 0x1F4))->b = s->out2.dby;
-            ((GsFldH12*)(s->buf_u + 0x1F8))->hi = (u16)s->out2.dx;
-            ((GsFldW11b*)(s->buf_u + 0x1F8))->b = s->out2.dy;
-            ((GsFldH4*)(s->buf_u + 0x1FA))->b = (u16)s->out2.magh;
-            ((GsFldB2*)(s->buf_u + 0x1FB))->b = (u8)s->out2.magv;
-            ((GsFldH12*)(s->buf_u + 0x1FC))->hi = (u16)s->out2.dw;
-            ((GsFldW11b*)(s->buf_u + 0x1FC))->b = s->out2.dh;
+            ((PBFRAMEBUF*)s->buf_u)[0].o1_dispfb.dispfb.FBP = s->out1.fbp_buf0;
+            ((PBFRAMEBUF*)s->buf_u)[0].o1_dispfb.dispfb.FBW = s->out1.fbw;
+            ((PBFRAMEBUF*)s->buf_u)[0].o1_dispfb.dispfb.PSM = s->out1.psm;
+            ((PBFRAMEBUF*)s->buf_u)[0].o1_dispfb.dispfb.DBX = s->out1.dbx;
+            ((PBFRAMEBUF*)s->buf_u)[0].o1_dispfb.dispfb.DBY = s->out1.dby;
+            ((PBFRAMEBUF*)s->buf_u)[0].o1_display.display.DX = s->out1.dx;
+            ((PBFRAMEBUF*)s->buf_u)[0].o1_display.display.DY = s->out1.dy;
+            ((PBFRAMEBUF*)s->buf_u)[0].o1_display.display.MAGH = s->out1.magh;
+            ((PBFRAMEBUF*)s->buf_u)[0].o1_display.display.MAGV = s->out1.magv;
+            ((PBFRAMEBUF*)s->buf_u)[0].o1_display.display.DW = s->out1.dw;
+            ((PBFRAMEBUF*)s->buf_u)[0].o1_display.display.DH = s->out1.dh;
+            ((PBFRAMEBUF*)s->buf_u)[0].o2_dispfb.dispfb.FBP = s->out2.fbp_buf0;
+            ((PBFRAMEBUF*)s->buf_u)[0].o2_dispfb.dispfb.FBW = s->out2.fbw;
+            ((PBFRAMEBUF*)s->buf_u)[0].o2_dispfb.dispfb.PSM = s->out2.psm;
+            ((PBFRAMEBUF*)s->buf_u)[0].o2_dispfb.dispfb.DBX = s->out2.dbx;
+            ((PBFRAMEBUF*)s->buf_u)[0].o2_dispfb.dispfb.DBY = s->out2.dby;
+            ((PBFRAMEBUF*)s->buf_u)[0].o2_display.display.DX = s->out2.dx;
+            ((PBFRAMEBUF*)s->buf_u)[0].o2_display.display.DY = s->out2.dy;
+            ((PBFRAMEBUF*)s->buf_u)[0].o2_display.display.MAGH = s->out2.magh;
+            ((PBFRAMEBUF*)s->buf_u)[0].o2_display.display.MAGV = s->out2.magv;
+            ((PBFRAMEBUF*)s->buf_u)[0].o2_display.display.DW = s->out2.dw;
+            ((PBFRAMEBUF*)s->buf_u)[0].o2_display.display.DH = s->out2.dh;
 
-            ((GsFldH9*)(s->buf_u + 0x3E0))->hi = (u16)s->out1.fbp_buf1;
-            ((GsFldB6*)(s->buf_u + 0x3E1))->mid = (u8)s->out1.fbw;
-            ((GsFldW5*)(s->buf_u + 0x3E0))->b = s->out1.psm;
-            ((GsFldH11*)(s->buf_u + 0x3E4))->hi = (u16)s->out1.dbx;
-            ((GsFldW11a*)(s->buf_u + 0x3E4))->b = s->out1.dby;
-            ((GsFldH12*)(s->buf_u + 0x3E8))->hi = (u16)s->out1.dx;
-            ((GsFldW11b*)(s->buf_u + 0x3E8))->b = s->out1.dy;
-            ((GsFldH4*)(s->buf_u + 0x3EA))->b = (u16)s->out1.magh;
-            ((GsFldB2*)(s->buf_u + 0x3EB))->b = (u8)s->out1.magv;
-            ((GsFldH12*)(s->buf_u + 0x3EC))->hi = (u16)s->out1.dw;
-            ((GsFldW11b*)(s->buf_u + 0x3EC))->b = s->out1.dh;
-            ((GsFldH9*)(s->buf_u + 0x3F0))->hi = (u16)s->out2.fbp_buf1;
-            ((GsFldB6*)(s->buf_u + 0x3F1))->mid = (u8)s->out2.fbw;
-            ((GsFldW5*)(s->buf_u + 0x3F0))->b = s->out2.psm;
-            ((GsFldH11*)(s->buf_u + 0x3F4))->hi = (u16)s->out2.dbx;
-            ((GsFldW11a*)(s->buf_u + 0x3F4))->b = s->out2.dby;
-            ((GsFldH12*)(s->buf_u + 0x3F8))->hi = (u16)s->out2.dx;
-            ((GsFldW11b*)(s->buf_u + 0x3F8))->b = s->out2.dy;
-            ((GsFldH4*)(s->buf_u + 0x3FA))->b = (u16)s->out2.magh;
-            ((GsFldB2*)(s->buf_u + 0x3FB))->b = (u8)s->out2.magv;
-            ((GsFldH12*)(s->buf_u + 0x3FC))->hi = (u16)s->out2.dw;
-            ((GsFldW11b*)(s->buf_u + 0x3FC))->b = s->out2.dh;
+            ((PBFRAMEBUF*)s->buf_u)[1].o1_dispfb.dispfb.FBP = s->out1.fbp_buf1;
+            ((PBFRAMEBUF*)s->buf_u)[1].o1_dispfb.dispfb.FBW = s->out1.fbw;
+            ((PBFRAMEBUF*)s->buf_u)[1].o1_dispfb.dispfb.PSM = s->out1.psm;
+            ((PBFRAMEBUF*)s->buf_u)[1].o1_dispfb.dispfb.DBX = s->out1.dbx;
+            ((PBFRAMEBUF*)s->buf_u)[1].o1_dispfb.dispfb.DBY = s->out1.dby;
+            ((PBFRAMEBUF*)s->buf_u)[1].o1_display.display.DX = s->out1.dx;
+            ((PBFRAMEBUF*)s->buf_u)[1].o1_display.display.DY = s->out1.dy;
+            ((PBFRAMEBUF*)s->buf_u)[1].o1_display.display.MAGH = s->out1.magh;
+            ((PBFRAMEBUF*)s->buf_u)[1].o1_display.display.MAGV = s->out1.magv;
+            ((PBFRAMEBUF*)s->buf_u)[1].o1_display.display.DW = s->out1.dw;
+            ((PBFRAMEBUF*)s->buf_u)[1].o1_display.display.DH = s->out1.dh;
+            ((PBFRAMEBUF*)s->buf_u)[1].o2_dispfb.dispfb.FBP = s->out2.fbp_buf1;
+            ((PBFRAMEBUF*)s->buf_u)[1].o2_dispfb.dispfb.FBW = s->out2.fbw;
+            ((PBFRAMEBUF*)s->buf_u)[1].o2_dispfb.dispfb.PSM = s->out2.psm;
+            ((PBFRAMEBUF*)s->buf_u)[1].o2_dispfb.dispfb.DBX = s->out2.dbx;
+            ((PBFRAMEBUF*)s->buf_u)[1].o2_dispfb.dispfb.DBY = s->out2.dby;
+            ((PBFRAMEBUF*)s->buf_u)[1].o2_display.display.DX = s->out2.dx;
+            ((PBFRAMEBUF*)s->buf_u)[1].o2_display.display.DY = s->out2.dy;
+            ((PBFRAMEBUF*)s->buf_u)[1].o2_display.display.MAGH = s->out2.magh;
+            ((PBFRAMEBUF*)s->buf_u)[1].o2_display.display.MAGV = s->out2.magv;
+            ((PBFRAMEBUF*)s->buf_u)[1].o2_display.display.DW = s->out2.dw;
+            ((PBFRAMEBUF*)s->buf_u)[1].o2_display.display.DH = s->out2.dh;
 
-            ((GsFldB1a*)(s->buf_u + 0x1C0))->a = (u8)s->out1.on;
-            ((GsFldB1b*)(s->buf_u + 0x1C0))->b = (u8)s->out2.on;
-            *(u8*)(s->buf_u + offsetof(PBFRAMEBUF, o__pmode) + 1) = s->alpha;
-            *(f64*)(s->buf_u + offsetof(PBFRAMEBUF, o__pmode) + 8) =
-                *(f64*)(s->buf_u + offsetof(PBFRAMEBUF, o__pmode));
-            ((GsFldB1a*)(s->buf_u + 0x3C0))->a = (u8)s->out1.on;
-            ((GsFldB1b*)(s->buf_u + 0x3C0))->b = (u8)s->out2.on;
-            *(u8*)(s->buf_u + sizeof(PBFRAMEBUF) + offsetof(PBFRAMEBUF, o__pmode) + 1) =
+            ((PBFRAMEBUF*)s->buf_u)[0].o__pmode[0].pmode.EN1 = s->out1.on;
+            ((PBFRAMEBUF*)s->buf_u)[0].o__pmode[0].pmode.EN2 = s->out2.on;
+            ((PBFRAMEBUF*)s->buf_u)[0].o__pmode[0].pmode.ALP = s->alpha;
+            ((PBFRAMEBUF*)s->buf_u)[0].o__pmode[1].f =
+                ((PBFRAMEBUF*)s->buf_u)[0].o__pmode[0].f;
+            ((PBFRAMEBUF*)s->buf_u)[1].o__pmode[0].pmode.EN1 = s->out1.on;
+            ((PBFRAMEBUF*)s->buf_u)[1].o__pmode[0].pmode.EN2 = s->out2.on;
+            ((PBFRAMEBUF*)s->buf_u)[1].o__pmode[0].pmode.ALP =
                 s->alpha;
-            *(f64*)(s->buf_u + sizeof(PBFRAMEBUF) + offsetof(PBFRAMEBUF, o__pmode) + 8) =
-                *(f64*)(s->buf_u + sizeof(PBFRAMEBUF) + offsetof(PBFRAMEBUF, o__pmode));
+            ((PBFRAMEBUF*)s->buf_u)[1].o__pmode[1].f =
+                ((PBFRAMEBUF*)s->buf_u)[1].o__pmode[0].f;
 
             s->buf[0].o__smode2.d &= ~3;
             s->buf[0].o__smode2.d |= (s32)s->interlace;
@@ -912,33 +920,33 @@ void pbFrameDebugGrab(void)
     u8 unused[8];
 
     if (s->buf != 0) {
-        s->out1.fbp_buf0 = (((PBFRAMEBUF*)s->buf_u)[0].o1_dispfb.h[0] >> 7) & 0x1FF;
-        s->out1.fbp_buf1 = (((PBFRAMEBUF*)s->buf_u)[1].o1_dispfb.h[0] >> 7) & 0x1FF;
-        s->out1.fbw = (((PBFRAMEBUF*)s->buf_u)[0].o1_dispfb.b[1] >> 1) & 0x3F;
-        s->out1.psm = (((PBFRAMEBUF*)s->buf_u)[0].o1_dispfb.w[0] >> 12) & 0x1F;
-        s->out1.dbx = (((PBFRAMEBUF*)s->buf_u)[0].o1_dispfb.h[2] >> 5) & 0x7FF;
-        s->out1.dby = (((PBFRAMEBUF*)s->buf_u)[0].o1_dispfb.w[1] >> 10) & 0x7FF;
-        s->out1.dx = (((PBFRAMEBUF*)s->buf_u)[0].o1_display.h[0] >> 4) & 0xFFF;
-        s->out1.dy = (((PBFRAMEBUF*)s->buf_u)[0].o1_display.w[0] >> 9) & 0x7FF;
-        s->out1.magh = (((PBFRAMEBUF*)s->buf_u)[0].o1_display.h[1] >> 5) & 0xF;
-        s->out1.magv = (((PBFRAMEBUF*)s->buf_u)[0].o1_display.b[3] >> 3) & 3;
-        s->out1.dw = (((PBFRAMEBUF*)s->buf_u)[0].o1_display.h[2] >> 4) & 0xFFF;
-        s->out1.dh = (((PBFRAMEBUF*)s->buf_u)[0].o1_display.w[1] >> 9) & 0x7FF;
-        s->out2.fbp_buf0 = (((PBFRAMEBUF*)s->buf_u)[0].o2_dispfb.h[0] >> 7) & 0x1FF;
-        s->out2.fbp_buf1 = (((PBFRAMEBUF*)s->buf_u)[1].o2_dispfb.h[0] >> 7) & 0x1FF;
-        s->out2.fbw = (((PBFRAMEBUF*)s->buf_u)[0].o2_dispfb.b[1] >> 1) & 0x3F;
-        s->out2.psm = (((PBFRAMEBUF*)s->buf_u)[0].o2_dispfb.w[0] >> 12) & 0x1F;
-        s->out2.dbx = (((PBFRAMEBUF*)s->buf_u)[0].o2_dispfb.h[2] >> 5) & 0x7FF;
-        s->out2.dby = (((PBFRAMEBUF*)s->buf_u)[0].o2_dispfb.w[1] >> 10) & 0x7FF;
-        s->out2.dx = (((PBFRAMEBUF*)s->buf_u)[0].o2_display.h[0] >> 4) & 0xFFF;
-        s->out2.dy = (((PBFRAMEBUF*)s->buf_u)[0].o2_display.w[0] >> 9) & 0x7FF;
-        s->out2.magh = (((PBFRAMEBUF*)s->buf_u)[0].o2_display.h[1] >> 5) & 0xF;
-        s->out2.magv = (((PBFRAMEBUF*)s->buf_u)[0].o2_display.b[3] >> 3) & 3;
-        s->out2.dw = (((PBFRAMEBUF*)s->buf_u)[0].o2_display.h[2] >> 4) & 0xFFF;
-        s->out2.dh = (((PBFRAMEBUF*)s->buf_u)[0].o2_display.w[1] >> 9) & 0x7FF;
-        s->out1.on = (((PBFRAMEBUF*)s->buf_u)[0].o__pmode[0].b[0] >> 7) & 1;
-        s->out2.on = (((PBFRAMEBUF*)s->buf_u)[0].o__pmode[0].b[0] >> 6) & 1;
-        s->alpha = ((PBFRAMEBUF*)s->buf_u)[0].o__pmode[0].b[1];
+        s->out1.fbp_buf0 = ((PBFRAMEBUF*)s->buf_u)[0].o1_dispfb.dispfb.FBP;
+        s->out1.fbp_buf1 = ((PBFRAMEBUF*)s->buf_u)[1].o1_dispfb.dispfb.FBP;
+        s->out1.fbw = ((PBFRAMEBUF*)s->buf_u)[0].o1_dispfb.dispfb.FBW;
+        s->out1.psm = ((PBFRAMEBUF*)s->buf_u)[0].o1_dispfb.dispfb.PSM;
+        s->out1.dbx = ((PBFRAMEBUF*)s->buf_u)[0].o1_dispfb.dispfb.DBX;
+        s->out1.dby = ((PBFRAMEBUF*)s->buf_u)[0].o1_dispfb.dispfb.DBY;
+        s->out1.dx = ((PBFRAMEBUF*)s->buf_u)[0].o1_display.display.DX;
+        s->out1.dy = ((PBFRAMEBUF*)s->buf_u)[0].o1_display.display.DY;
+        s->out1.magh = ((PBFRAMEBUF*)s->buf_u)[0].o1_display.display.MAGH;
+        s->out1.magv = ((PBFRAMEBUF*)s->buf_u)[0].o1_display.display.MAGV;
+        s->out1.dw = ((PBFRAMEBUF*)s->buf_u)[0].o1_display.display.DW;
+        s->out1.dh = ((PBFRAMEBUF*)s->buf_u)[0].o1_display.display.DH;
+        s->out2.fbp_buf0 = ((PBFRAMEBUF*)s->buf_u)[0].o2_dispfb.dispfb.FBP;
+        s->out2.fbp_buf1 = ((PBFRAMEBUF*)s->buf_u)[1].o2_dispfb.dispfb.FBP;
+        s->out2.fbw = ((PBFRAMEBUF*)s->buf_u)[0].o2_dispfb.dispfb.FBW;
+        s->out2.psm = ((PBFRAMEBUF*)s->buf_u)[0].o2_dispfb.dispfb.PSM;
+        s->out2.dbx = ((PBFRAMEBUF*)s->buf_u)[0].o2_dispfb.dispfb.DBX;
+        s->out2.dby = ((PBFRAMEBUF*)s->buf_u)[0].o2_dispfb.dispfb.DBY;
+        s->out2.dx = ((PBFRAMEBUF*)s->buf_u)[0].o2_display.display.DX;
+        s->out2.dy = ((PBFRAMEBUF*)s->buf_u)[0].o2_display.display.DY;
+        s->out2.magh = ((PBFRAMEBUF*)s->buf_u)[0].o2_display.display.MAGH;
+        s->out2.magv = ((PBFRAMEBUF*)s->buf_u)[0].o2_display.display.MAGV;
+        s->out2.dw = ((PBFRAMEBUF*)s->buf_u)[0].o2_display.display.DW;
+        s->out2.dh = ((PBFRAMEBUF*)s->buf_u)[0].o2_display.display.DH;
+        s->out1.on = ((PBFRAMEBUF*)s->buf_u)[0].o__pmode[0].pmode.EN1;
+        s->out2.on = ((PBFRAMEBUF*)s->buf_u)[0].o__pmode[0].pmode.EN2;
+        s->alpha = ((PBFRAMEBUF*)s->buf_u)[0].o__pmode[0].pmode.ALP;
         s->interlace = (u32)(s->buf[0].o__smode2.d & 1);
         s->every_line = (u32)(s->buf[0].o__smode2.d & 2);
         s->out1.pixel_width_ref = (f32)(s32)s->out1.dw / (f32)(s32)s->out1.magh;
