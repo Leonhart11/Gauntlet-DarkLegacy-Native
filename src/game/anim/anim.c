@@ -1,6 +1,7 @@
 /* game/anim/anim.c: 0x8000E8E8-0x8000F628. From sabishii-bit's Gauntlet decomp (game/anim/anim.c), names mapped to this project's symbols. */
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
+#include "game/anim/anim_play.h"
 /*
  * anim.c -- GCN ANIM.OBJ scaffold.
  *
@@ -423,17 +424,11 @@ extern s32 gNumEnemies;     /* 0x80344744 number of active slots */
 /* ---- end game/enemy.h ---- */
 
 f32 AnimTimeScale; /* Xbox ANIM.OBJ */
-void InitAnimInvDeltaTable(void);
 s32 InitAnim(f32 time, animinfo* info, s32 seq, s32 frame, s32 active);
-s32 GetAnimAngXYZVal();                /* 0x8000F7F4 */
-void InterpPYR();                      /* 0x8000F788 */
-void InterpXYZ();                      /* 0x8000F74C */
-extern u32 AnimPYRDeltas, AnimXYZDeltas, AnimScaleDeltas;
 extern f32 gClockTime;                 /* 0x80344584 */
 f32 floorf(f32 x);                     /* 0x800EAA1C */
 f32 fabsf(f32 x);
 s32 CalcAnimInfo(animinfo* info);
-void ZeroAnimData(int* node);          /* 0x8000F628 */
 s32 CalcAnimation();                   /* 0x8000F534 */
 
 void AnimInit(void)
@@ -538,9 +533,9 @@ u32 AnimateTree(f32 time, animinfo* info, s32 seq, s32 frame, s32 mode)
     s32 rep;
     u8 unused[8];
 
-    AnimPYRDeltas = ((u32*)info->animheader)[0];
-    AnimXYZDeltas = ((u32*)info->animheader)[1];
-    AnimScaleDeltas = ((u32*)info->animheader)[2];
+    AnimPYRDeltas = ((f32 **)info->animheader)[0];
+    AnimXYZDeltas = ((f32 **)info->animheader)[1];
+    AnimScaleDeltas = ((f32 **)info->animheader)[2];
     status = CalcAnimInfo(info);
     curseq = info->animseq;
     done = ((info->stage & 0xFF) == 0xFF) ? 1 : 0;
@@ -749,9 +744,9 @@ s32 AnimateTreeFrame(f32 time, animinfo* info, s32 seq, s32 lo, s32 hi)
     }
     info->transtime = 0.0f;
     info->setpanim = 1;
-    AnimPYRDeltas = ((u32*)info->animheader)[0];
-    AnimXYZDeltas = ((u32*)info->animheader)[1];
-    AnimScaleDeltas = ((u32*)info->animheader)[2];
+    AnimPYRDeltas = ((f32 **)info->animheader)[0];
+    AnimXYZDeltas = ((f32 **)info->animheader)[1];
+    AnimScaleDeltas = ((f32 **)info->animheader)[2];
     return 1;
 }
 
@@ -811,7 +806,7 @@ u32 DoAnimation(int* node, animinfo* info, f32* outmtx, s32* outrot,
                 outmtx[0xE] = 0.0f;
             }
         }
-        ZeroAnimData(node);
+        ZeroAnimData((AnimData*)node);
     } else if (CalcAnimation(node, pose, data, info, flags, next) != 0) {
         if (outmtx != NULL) {
             if ((flags & 0x8000) != 0) {
@@ -864,13 +859,13 @@ s32 CalcAnimation(register u8* mtx, register u8* pose, u32* p3,
     f32 tf;
 
     tf = info->transfrac;
-    ok = GetAnimAngXYZVal(info->frame, mtx, pose, p3, p5, p6,
+    ok = GetAnimAngXYZVal(info->frame, (AnimData*)mtx, (f32*)pose, p3, p5, p6,
                           info->numframes);
     if (ok != 0) {
         if (0.0 != (f64)tf) {
-            InterpPYR(tf, pyrMtx, poseLocal, poseLocal);
-            InterpXYZ(tf, xyzMtx, pyr, pyr);
-            InterpXYZ(tf, xyzMtx2, xyz, xyz);
+            InterpPYR(tf, (f32*)pyrMtx, (f32*)poseLocal, (f32*)poseLocal);
+            InterpXYZ(tf, (f32*)xyzMtx, pyr, pyr);
+            InterpXYZ(tf, (f32*)xyzMtx2, xyz, xyz);
         }
         if ((info->flags & 1) != 0) {
             *(f32*)(poseLocal + 4) = -*(f32*)(poseLocal + 4);

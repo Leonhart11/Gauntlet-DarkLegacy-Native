@@ -15,6 +15,7 @@
 #include "game/mb/mb_model.h"
 #include "game/mb/mb_tree.h"
 #include "game/mb/mb_blit.h"
+#include "game/anim/anim_play.h"
 
 /* ---- world animation (worldinfo.h only forward-declares these) ---- */
 struct worldanim {
@@ -229,9 +230,6 @@ extern s32 good_wiz_state;
 extern s32 etype_model_variant[];
 extern s32 gen_model;
 extern s32 num_live_players;
-extern s32 AnimScaleDeltas;
-extern s32 AnimXYZDeltas;
-extern s32 AnimPYRDeltas;
 extern s32 gTriggerCameraTimer;
 extern s32 world_mem_used;
 extern s32 wave_end_state;
@@ -385,9 +383,9 @@ void DoWorldAnimation(void) {
         count = &p->nworldanims;
         if (*count != 0 && (hdr = p->animheader) != NULL) {
             arg = hdr->blocks;
-            AnimPYRDeltas = hdr->CompressAng;
-            AnimXYZDeltas = hdr->CompressPos;
-            AnimScaleDeltas = hdr->CompressUnit;
+            AnimPYRDeltas = (f32 *)hdr->CompressAng;
+            AnimXYZDeltas = (f32 *)hdr->CompressPos;
+            AnimScaleDeltas = (f32 *)hdr->CompressUnit;
             for (i = 0; i < *count; i++) {
                 if (p->worldanims[i].seqinfo != NULL) {
                     DoWorldAnimSub(&p->worldanims[i], p->animdata + i, arg);

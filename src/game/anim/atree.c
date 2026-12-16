@@ -15,6 +15,7 @@
 #include "game/mb/mb_tree.h"
 #include "game/pb/pb_error.h"
 #include "game/g3d/auxanim.h"
+#include "game/anim/anim_play.h"
 
 /* ---- types ---- */
 
@@ -229,7 +230,6 @@ animdata *AnimDataNodeNew(void) {
     return &AnimDataList[i];
 }
 
-extern void InitAnimData(void *, s32);
 extern void *AudioSetListenerPos(void *, s32, void *);
 
 void AtreeNodeInit(anode *inst, anode *parent, char *name, s32 *bases, AtreeNodeDef *def, s32 arg5) {

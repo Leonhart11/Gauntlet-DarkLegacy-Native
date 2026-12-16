@@ -7,6 +7,7 @@
 #include "game/mb/mb_model.h"
 #include "game/mb/mb_tree.h"
 #include "game/mb/mb_particle.h"
+#include "game/anim/anim_play.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -733,8 +734,6 @@ extern float  gClockFrameStep;  /* per-frame delta time (seconds)              *
 
 /* --- external API --- */
 extern void  SetupAtreeList(void*, s32, s32); /* close/abort file read            */
-extern void  ZeroAnimData(void*);
-extern s32   CalcAnimData(void*, f32*, void*, s32, s32, s32, f32); /* sample anim */
 extern void  WorldObjectExplode(WorldObj*, f32*);
 extern int   strcmp(const char*, const char*);
 extern char* strstr(const char*, const char*);
@@ -744,7 +743,6 @@ extern char* strcpy(char*, const char*);
  * data from a just-loaded world block, and return the wobjs array base. */
 WorldObj* InitWorldInfo(WorldInfo* wi, void* data);
 extern struct animheader* SetupAnimHeader(void* block, void* arg);
-extern void InitAnimData(void* adata, void* stream);
 extern void AtreeXlatPSys(void* psys);
 extern void InitDynobjGrid(void);
 
@@ -855,10 +853,10 @@ s32 DoWorldAnimSub(struct worldanim* wa, void** panim, u8* animBase) {
     if ((mode & 0xFFF) == 0) {
         /* No keyframes: reset to the template pose. */
         CopyMat4(gIdentityMatrix, (f32 *)node);
-        ZeroAnimData(panim);
+        ZeroAnimData((AnimData*)panim);
     } else {
         curframe = wa->curframe;
-        if (CalcAnimData(panim, xf, sequence, mode, hdr2, wa->nframes, curframe) != 0) {
+        if (CalcAnimData(curframe, (AnimData*)panim, xf, (u32*)sequence, mode, hdr2, wa->nframes) != 0) {
             /* Rotation. */
             if (mode & 7) {
                 if (mode & 0x8000) {
@@ -1737,7 +1735,7 @@ WorldObj* InitWorldInfo(WorldInfo* wi, void* data) {
                     base + (s32)wi->worldanims[i].data;
                 wi->worldanims[i].fixed |= 0x8000;
             }
-            InitAnimData(&wi->animdata[i], wi->worldanims[i].data);
+            InitAnimData((AnimData*)&wi->animdata[i], (u32)wi->worldanims[i].data);
             wi->worldanims[i].state = 0x101;
             wi->wobjs[wi->worldanims[i].objidx].flags |=
                 0x2000000;
