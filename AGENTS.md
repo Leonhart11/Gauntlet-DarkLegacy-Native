@@ -163,6 +163,7 @@ Status: `open` unless the item has a `Status:` line. Each item: Goal / Scope / P
 #### F4 volatile
 - Baseline: 275 in game code; 76 inside function bodies; 37 `(volatile T *)` casts. Top `camera.c` 41, `soundmgr.c` 21, `mb_blit.c` 18.
 - Keep: hardware registers, IRQ/thread-shared state. Remove/rework: locals and casts used to force loads/stores.
+- Status: inside functions, 101 → 68 (`3984b24cf`); every removal left the objects identical. Kept on purpose: `pbLoad` (interrupt-driven timer), the GX FIFO `0xCC008000`, `sFrameCb` (audio thread), and the `volatile f32` result local of the inlined Newton sqrt helpers (the MSL `sqrtf` idiom; removing it changes the code). The remaining `gGameTime`/`SafeRockIdx` volatile reads and byte-swap unions change the code without it and are commented. File-scope `volatile` declarations not reviewed yet.
 
 #### F5 Compiler-shaped code
 - Baseline: 28 `(void)expr;` statements, 11 `do { } while (0)` non-macro blocks; others found by reading.
