@@ -22,6 +22,7 @@
 #include "game/mb/mb_objects.h"
 #include "game/mb/mb_model.h"
 #include "game/mb/mb_tree.h"
+#include "game/mb/mb_font.h"
 
 /*
  * game/game/gamemain.c -- the top-level game-flow TU (a slice of it).
@@ -145,14 +146,6 @@ extern s32   good_wiz_enabled;
 extern s32   good_wiz_state;
 extern void* white_texture;
 extern void* glow_tex;
-extern void* button_x_tex;
-extern void* button_tri_tex;
-extern void* button_sq_tex;
-extern void* button_o_tex;
-extern void* button_l_tex;
-extern void* button_r_tex;
-extern void* button_u_tex;
-extern void* button_d_tex;
 
 /* World-load / blit / fx externs. */
 extern s32   sWorldDataConst;      /* 0x80344848 */
@@ -1665,14 +1658,14 @@ s32 GameDataInit(s32 wave, s32 mode, s32 loadResult)
     transition_blit = 0;
     white_texture = (void *)MBOX_FindTexture("AAAWHITE", 0);
     glow_tex = (void *)MBOX_FindTexture("FONT32_GLOW", 0);
-    button_x_tex = (void *)MBOX_FindTexture("BUTTON_X", 0);
-    button_tri_tex = (void *)MBOX_FindTexture("BUTTON_TRI", 0);
-    button_sq_tex = (void *)MBOX_FindTexture("BUTTON_SQ", 0);
-    button_o_tex = (void *)MBOX_FindTexture("BUTTON_O", 0);
-    button_l_tex = (void *)MBOX_FindTexture("BUTTON_L", 0);
-    button_r_tex = (void *)MBOX_FindTexture("BUTTON_R", 0);
-    button_u_tex = (void *)MBOX_FindTexture("BUTTON_U", 0);
-    button_d_tex = (void *)MBOX_FindTexture("BUTTON_D", 0);
+    button_x_tex = MBOX_FindTexture("BUTTON_X", 0);
+    button_tri_tex = MBOX_FindTexture("BUTTON_TRI", 0);
+    button_sq_tex = MBOX_FindTexture("BUTTON_SQ", 0);
+    button_o_tex = MBOX_FindTexture("BUTTON_O", 0);
+    button_l_tex = MBOX_FindTexture("BUTTON_L", 0);
+    button_r_tex = MBOX_FindTexture("BUTTON_R", 0);
+    button_u_tex = MBOX_FindTexture("BUTTON_U", 0);
+    button_d_tex = MBOX_FindTexture("BUTTON_D", 0);
     AudioRegisterMenu();
     InitLighting(0);
     return result;

@@ -5,6 +5,7 @@
 #include "game/ps2/ml_error.h"
 #include "game/sys/ml_mem.h"
 #include "game/sys/staticdata.h"
+#include "game/mb/mb_font.h"
 
 #define TRUE 1
 
@@ -100,17 +101,6 @@ extern char gTextFormatBuf[0x404];
 
 /* ---- external primitives ---- */
 
-s32 MBFontHeight(s32 font);
-s32 MBFontStringWidth(char *str);
-s32 MBSetFont(s32 font);
-void MBSetFontColor(u32 color);
-s32 MBSetFontFlags(s32 flags);
-void MBSetFontAlpha(s32 alpha);
-void MBSetFontScale(f32 sx, f32 sy);
-void MBSetFontScaleSpace(f32 sx, f32 sy);
-MBTextMsg* MBDrawText(s32 x, s32 y, char *str);
-s32 MBNewFont(void *def, s32 space, s32 nglyphs, s32 perRow);
-void MBInitFonts(void);
 char *strcpy(char *, const char *);
 char *strcat(char *, const char *);
 int strcmp(const char *, const char *);
@@ -1194,7 +1184,7 @@ void LoadFonts(s32 idx, s32 id, s32 arg2) {
         e->X = swap32(e->X);
         e->Y = swap32(e->Y);
     }
-    MBNewFont(h, arg2, count, size);
+    MBNewFont((MBFontDef *)h, arg2, count, size);
     font_info[idx] = h;
 }
 

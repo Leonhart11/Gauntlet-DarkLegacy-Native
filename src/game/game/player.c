@@ -13,6 +13,7 @@
 #include "game/mb/mb_objects.h"
 #include "game/mb/mb_model.h"
 #include "game/mb/mb_tree.h"
+#include "game/mb/mb_font.h"
 /*
  * player.c -- GCN PLAYER.OBJ (shell3D.pdb module .\Release\PLAYER.OBJ), FULL MODULE.
  *
@@ -2414,8 +2415,6 @@ extern f32 trans_ratio;
 extern s32 lock_transmitter;
 extern s32 closest_trans2;
 extern s32 closest_trans1;
-extern void* button_tri_tex;   /* HUD button textures */
-extern void* button_x_tex;
 
 /* ------------------------------------------------------------------ */
 /* extern functions                                                    */
@@ -2435,8 +2434,6 @@ extern void mbBlitCalcWidth(void* blit, s32 x, s32 y, f32 z);
 extern void mbBlitProject(void* blit, s32 w, s32 h);
 extern void mbBlitCvtCoord(void* blit, f32 z);
 extern void mbBlitUpdateEntry(void* blit, u32 mask, u32 set);
-extern f32 MBSetFontZ(f32 z);
-extern s32 MBSetFontFlags(s32 flags);
 
 /* text */
 extern s32 DrawNormalText(f32 scale, void *text, s32 font);
@@ -3031,8 +3028,8 @@ void write_health_and_items(s32 arg0) {
     if (gGameMode == 0x4010 && num_playing_players > 0 && p->state == 0xB && p->motion_state == 1) {
         hide = 1;
         x = box_lx[arg0] + 6;
-        MBNewTempBlit(button_x_tex, x, 0x14C, 0xE, 0xE);
-        MBNewTempBlit(button_tri_tex, x, 0x160, 0xE, 0xE);
+        MBNewTempBlit((void *)button_x_tex, x, 0x14C, 0xE, 0xE);
+        MBNewTempBlit((void *)button_tri_tex, x, 0x160, 0xE, 0xE);
         DrawTextKeepScale(1.2f, x + 0xE, 0x150, 1, 0xFFFFFF, "Wait In Tower");
         DrawTextKeepScale(1.2f, x + 0xE, 0x164, 1, 0xFFFFFF, "Quit Game");
         timer = 0;

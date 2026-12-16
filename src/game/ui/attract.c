@@ -8,6 +8,7 @@
 #include "game/sys/main.h"
 #include "game/mb/mb_window.h"
 #include "game/mb/mb_model.h"
+#include "game/mb/mb_font.h"
 
 typedef struct {
     s32 x;
@@ -41,7 +42,6 @@ void DrawGlowText(s32, s32, char *, f32);
 void DrawGlowTextMLines(s32, s32, char *, f32);
 void *DrawText(s32, s32, s32, s32, const char *, ...);
 void *DrawTextKeepScale(s32, s32, s32, s32, const char *, f32);
-s32 MBFontMsgSetAlpha(void *, u32);
 s32 controls_first_active_player(void);
 s32 new_start(s32);
 void EndTower(void);

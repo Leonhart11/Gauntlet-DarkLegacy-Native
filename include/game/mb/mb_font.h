@@ -1,0 +1,119 @@
+#ifndef GAME_MB_MB_FONT_H
+#define GAME_MB_MB_FONT_H
+
+#include "types.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* Queued text message: 44-byte records. */
+typedef struct MBTextMsg {
+    u32 flags;    /* 0x00: 0x02000000 marks the record; bit 0 hides it */
+    s32 x;        /* 0x04 */
+    s32 y;        /* 0x08 */
+    f32 z;        /* 0x0C */
+    char* text;   /* 0x10: copied text in the message character buffer */
+    f32 xspace;   /* 0x14 */
+    f32 xscale;   /* 0x18 */
+    f32 yspace;   /* 0x1C */
+    f32 yscale;   /* 0x20 */
+    s16 font;     /* 0x24 */
+    s16 seq;      /* 0x26: alternate texture index; -1 uses the font */
+    u32 color;    /* 0x28 */
+} MBTextMsg;
+
+/* GC letter record: 36-byte stride in MBNewFont / MBRenderText's local. */
+typedef struct MBBlitCell {
+    u32 flags;     /* 0x00 */
+    u32 tex;       /* 0x04 */
+    s16 x;         /* 0x08 */
+    s16 y;         /* 0x0A */
+    s32 depth;     /* 0x0C */
+    u16 width;     /* 0x10 */
+    u16 height;    /* 0x12 */
+    u16 s_left;    /* 0x14 */
+    u16 s_right;   /* 0x16 */
+    u16 t_top;     /* 0x18 */
+    u16 t_bot;     /* 0x1A */
+    u32 color;     /* 0x1C */
+    u16 w;         /* 0x20: original glyph width */
+    u16 h;         /* 0x22: original glyph height */
+} MBBlitCell;
+
+typedef struct MBFont {
+    s32 height;        /* 0x0 */
+    MBBlitCell* cells; /* 0x4  maxCode+1 blit cells, 36B each */
+    s32 count;         /* 0x8 */
+    u32 flags;         /* 0xC  bit0 = remap punctuation/extended chars */
+} MBFont;
+
+typedef struct MBGlyphDef {
+    s32 code;
+    s32 w;
+    s32 u;
+    s32 v;
+} MBGlyphDef;
+
+typedef struct MBFontDef {
+    char* texname;
+    u32 flags;          /* low byte = glyph height; 0x100 = additive */
+    MBGlyphDef* glyphs;
+} MBFontDef;
+
+extern s32 message_lock_level;
+extern f32 font_screen_scale;
+extern f32 font_xspace;
+extern f32 font_yspace;
+extern f32 font_xscale;
+extern f32 font_yscale;
+extern u32 font_color;
+extern s32 font_flags;
+extern f32 font_z;
+extern s32 button_x_tex;
+extern s32 button_tri_tex;
+extern s32 button_sq_tex;
+extern s32 button_o_tex;
+extern s32 button_l_tex;
+extern s32 button_r_tex;
+extern s32 button_u_tex;
+extern s32 button_d_tex;
+extern s32 fonts_changed;
+extern s32 save_message_count;
+extern s32 message_count;
+extern s32 save_textbuf_count;
+extern s32 textbuf_count;
+extern s32 current_font_index;
+extern s32 font_count;
+extern MBFont* mbfonts[35];
+
+s32 MBFontStringWidth(const char* str);
+s32 MBFontMsgSetAlpha(MBTextMsg* arg0, u32 arg1);
+s32 MBFontHeight(s32 arg0);
+void MBUnlockMessages(s32 arg0);
+void MBLockMessages(s32 arg0);
+void MBClearText(void);
+void MBRenderText(void);
+s32 MBSetFont(s32 arg0);
+s32 MBSetFontColor(u32 arg0);
+f32 MBSetFontZ(f32 farg0);
+s32 MBSetFontFlags(s32 arg0);
+s32 MBSetFontAlpha(u32 arg0);
+void MBSetFontScale(f32 farg0, f32 farg1);
+void MBSetFontScaleSpace(f32 farg0, f32 farg1);
+MBTextMsg* MBDrawSysText(s32 x, s32 y, char* str);
+MBTextMsg* MBDrawText(s32 x, s32 y, const char* str);
+s32 MBNewFont(MBFontDef* desc, s32 key, s32 n, s32 perRow);
+void MBFontUpdateWindow(f32 sx, f32 sy);
+void MBInitFonts(void);
+void MBHideMarkedMessages(void);
+void MBResetFonts(void);
+void MBLockFonts(s32 arg0);
+void MBResetUnlockedFonts(s32 arg0);
+void MBResetFontData(void);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

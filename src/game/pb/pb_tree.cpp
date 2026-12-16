@@ -5,6 +5,7 @@
 #include "game/mb/mb_window.h"
 #include "game/mb/mb_objects.h"
 #include "game/mb/mb_tree.h"
+#include "game/mb/mb_font.h"
 /*
  * pb_tree.cpp - scene-tree traversal + per-node render dispatch (PB_TREE.OBJ).
  *
@@ -92,7 +93,6 @@ s32 MBTraversePsys(PBTREENODE* node, mat44* mat);
 
 /* mb_blit.c / mb_poly.c / mb_font.c */
 void MBDrawBlits(PBTREENODE* node);
-void MBRenderText(void);
 
 /* ps2/ml_fmath.c matrix helpers */
 

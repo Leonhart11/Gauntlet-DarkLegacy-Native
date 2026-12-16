@@ -14,6 +14,7 @@
 #include "game/sys/main.h"
 #include "game/mb/mb_main.h"
 #include "game/mb/mb_model.h"
+#include "game/mb/mb_font.h"
 
 /* ---- libc ------------------------------------------------------------- */
 int sprintf(char* dst, const char* fmt, ...);
@@ -70,9 +71,6 @@ void mbBlitProject(void* blit, int w, int h);
 void mbBlitCalcWidth(void* blit, int x, int y, f32 z);
 void DrawTextSub(int x, int y, int color, f32 s1, int style, f32 s2, const char* text);
 void vibrators_off(void);
-void MBHideMarkedMessages(void);
-void MBLockMessages(int a);
-void MBUnlockMessages(int a);
 void MBBlitSetColor(void* blit, int a);
 
 /* ---- types ------------------------------------------------------------- */
@@ -105,7 +103,6 @@ extern s32 gMemCardMsgFont;
 extern float gMemCardMsgScale;
 extern s32 gMemCardMsgScrollImg;
 struct MBFont;
-extern struct MBFont* mbfonts[35];
 
 /* ---- data ------------------------------------------------------------- */
 extern GameOpts optionsAudioAndPrefs30;

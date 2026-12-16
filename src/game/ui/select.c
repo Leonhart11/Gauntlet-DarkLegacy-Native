@@ -7,6 +7,7 @@
 #include "game/sys/main.h"
 #include "game/mb/mb_struct.h"
 #include "game/mb/mb_model.h"
+#include "game/mb/mb_font.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -631,12 +632,6 @@ extern s32 sel_namemsg_y;
 extern s32 sel_vmumsg_dy;
 extern s32 sel_msg_font;
 extern s32 save_file_size;
-extern void* button_d_tex;
-extern void* button_u_tex;
-extern void* button_r_tex;
-extern void* button_l_tex;
-extern void* button_tri_tex;
-extern void* button_x_tex;
 s32 sel_set_choice(s32 player, s32 mode);
 extern s32 sel_attr_pos[2];
 extern s32 sel_attr_text_font;
@@ -1776,16 +1771,16 @@ void do_sel_menu(s32 player, s32 type) {
         x2_2 += 0xA;
         x1_2 = x2_2 - w;
         y_2 = sel_namemsg_y;
-        MBNewTempBlit(button_u_tex, x1_2, y_2, w, h);
-        MBNewTempBlit(button_d_tex, x2_2, y_2, w, h);
+        MBNewTempBlit((void *)button_u_tex, x1_2, y_2, w, h);
+        MBNewTempBlit((void *)button_d_tex, x2_2, y_2, w, h);
         tx_2 = x2_2 + w + new_var;
         TEXT(tx_2, y_2 + 4, "Change");
-        MBNewTempBlit(button_l_tex, x1_2, y_2 + 0x14, w, h);
-        MBNewTempBlit(button_r_tex, x2_2, y_2 + 0x14, w, h);
+        MBNewTempBlit((void *)button_l_tex, x1_2, y_2 + 0x14, w, h);
+        MBNewTempBlit((void *)button_r_tex, x2_2, y_2 + 0x14, w, h);
         TEXT(tx_2, y_2 + 0x18, "Edit");
-        MBNewTempBlit(button_x_tex, x2_2, y_2 + 0x28, w, h);
+        MBNewTempBlit((void *)button_x_tex, x2_2, y_2 + 0x28, w, h);
         TEXT(tx_2, y_2 + 0x2C, "Accept");
-        MBNewTempBlit(button_tri_tex, x2_2, y_2 + 0x3C, w, h);
+        MBNewTempBlit((void *)button_tri_tex, x2_2, y_2 + 0x3C, w, h);
         TEXT(tx_2, y_2 + 0x40, "Cancel");
         showSelect = 0;
         break;
@@ -1795,8 +1790,8 @@ void do_sel_menu(s32 player, s32 type) {
         x2_3 = x + w;
         x2_3 += 0xA;
         line = 0x14;
-        MBNewTempBlit(button_l_tex, x2_3 - w, y_3, w, h);
-        MBNewTempBlit(button_r_tex, x2_3, y_3, w, h);
+        MBNewTempBlit((void *)button_l_tex, x2_3 - w, y_3, w, h);
+        MBNewTempBlit((void *)button_r_tex, x2_3, y_3, w, h);
         TEXT(x2_3 + w + new_var, y_3 + 4, "Change");
         if (useable_class(p, p->respawn_char)) {
             showSelect = 1;
@@ -2031,7 +2026,7 @@ void do_sel_menu(s32 player, s32 type) {
     if (showSelect) {
         s32 px = *pos + 0x14;
 
-        MBNewTempBlit(button_x_tex, px, 0xFC, w, h);
+        MBNewTempBlit((void *)button_x_tex, px, 0xFC, w, h);
         TEXT(px + w + new_var, 0x100, "Select");
     }
     if (showBack) {
@@ -2044,7 +2039,7 @@ void do_sel_menu(s32 player, s32 type) {
             py = line + 0x106;
         }
         px = *pos + 0x14;
-        MBNewTempBlit(button_tri_tex, px, py, w, h);
+        MBNewTempBlit((void *)button_tri_tex, px, py, w, h);
         TEXT(px + w + new_var, py + 4, "Back");
     }
 }

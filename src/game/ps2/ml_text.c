@@ -8,6 +8,7 @@
 #include "types.h"
 #include "game/ps2/ml_text.h"
 #include "game/mb_font.h"
+#include "game/mb/mb_font.h"
 /* ---- from __va_arg.h ---- */
 #ifndef __VA_ARG_H
 #define __VA_ARG_H
@@ -66,8 +67,6 @@ s32 dbgTextLine;         /* text_y */
 s32 dbgTextColor;        /* text_color */
 
 int vsprintf(char* str, const char* fmt, va_list ap);
-u32 MBSetFontColor(u32 color);
-MBTextMsg* MBDrawSysText(int x, int y, const char* text);
 
 /* Reset the overlay state. */
 void dbgTextInit(void)

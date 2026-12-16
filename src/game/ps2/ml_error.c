@@ -4,6 +4,7 @@
 #include "game/ps2/fakelib.h"
 #include "game/sys/ml_mem.h"
 #include "game/sys/version.h"
+#include "game/mb/mb_font.h"
 /*
  * ml_error.c - Midway error/log subsystem (ML_ERROR.OBJ).
  *
@@ -164,8 +165,6 @@ u32 strlen(const char* text);
 char* strcat(char* dst, const char* src);
 void pbFatalErrorf();
 void pbErrorDie(void);
-u32 MBSetFontColor(u32 color);
-void MBDrawText(s32 x, s32 y, char* text);
 
 
 /* 0x800BC2EC */

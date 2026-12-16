@@ -5,6 +5,7 @@
 #include "game/mb/mb_camera.h"
 #include "game/mb/mb_model.h"
 #include "game/mb/mb_tree.h"
+#include "game/mb/mb_font.h"
 
 /* ------------------------------------------------------------------ */
 /* menu structures                                                     */
@@ -165,13 +166,6 @@ extern u32 all_levels;
 extern s32 level_intro_state;
 extern s32 active_player_mask;
 extern s32 gInventoryPanelsShown;
-extern s32 button_d_tex;
-extern s32 button_u_tex;
-extern s32 button_r_tex;
-extern s32 button_l_tex;
-extern s32 button_o_tex;
-extern s32 button_tri_tex;
-extern s32 button_x_tex;
 extern s32 gClockStepTicks;
 extern u64 gControllerButtons;
 extern s32 gDrawTextY;
@@ -296,14 +290,6 @@ u32 *AtreeInit(void *, u32 **, s32, s32);
 void AtreeDelete(void *);
 void AnimateATree(void *, s32, s32);
 s32 FontHeight(s32, f32);
-s32 MBFontStringWidth(char *);
-void MBSetFont(s32);
-void MBSetFontColor(u32);
-s32 MBSetFontFlags(s32);
-void MBSetFontAlpha(s32);
-void MBSetFontScale(f32, f32);
-void MBSetFontScaleSpace(f32, f32);
-TextObj *MBDrawText(s32, s32, char *);
 TextObj *DrawTextKeepScale(s32, s32, s32, u32, f32, char *);
 s32 DrawNormalText(char *, s32, f32);
 s32 DrawStringText(s32, s32, s32, s32, s32, s32, ...);
@@ -1886,7 +1872,7 @@ void show_optmenu(OPTMENU *menu) {
             x = menu->x;
             str = entry->text;
         }
-        obj = MBDrawText(x, y, str);
+        obj = (void *)MBDrawText(x, y, str);
         if (entryZ != 0) {
             obj->z = (s16)entryZ;
         } else if (entryTex != 0) {
@@ -1894,7 +1880,7 @@ void show_optmenu(OPTMENU *menu) {
         }
         x += DrawNormalText(str, OPTMENU_FONT, menu->scale);
         if (entry->on > 0 && entry->on == arrow + 1) {
-            obj = MBDrawText(x, y, " ~");
+            obj = (void *)MBDrawText(x, y, " ~");
             x += DrawNormalText(" ~", OPTMENU_FONT, menu->scale);
             if (entryZ != 0) {
                 obj->z = (s16)entryZ;

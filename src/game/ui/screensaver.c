@@ -18,6 +18,7 @@
 #include "game/mb/mb_window.h"
 #include "game/mb/mb_model.h"
 #include "game/mb/mb_tree.h"
+#include "game/mb/mb_font.h"
 
 typedef struct Vec3f {
     f32 x, y, z;
@@ -74,9 +75,6 @@ typedef struct NamePair {
 void sndTestStopAll(void);
 void vibrators_off(void);
 void msgUpdate();
-void MBHideMarkedMessages(void);
-void MBLockMessages(int depth);
-void MBUnlockMessages(int depth);
 int strcmp(const char *a, const char *b);
 char *strcpy(char *dst, const char *src);
 int sprintf(char *buf, const char *fmt, ...);
@@ -103,7 +101,6 @@ int TextMLines(char *text);
 void DrawTextSub(s32 x, s32 y, s32 font, f32 scale, s32 color, f32 shScale, char *text);
 void DrawGlowText(f32 scale, s32 x, s32 y, char *str);
 void *DrawTextKeepScale(f32 scale, s32 x, s32 y, u32 font, u32 color, char *str);
-s32 MBFontMsgSetAlpha(void *msg, u32 alpha);
 s32 ScrollTextNum(s32, s32);
 s32 ScrollTextHeight(f32 scale, s32 list, s32 msg, s32 idx, s32 spacing);
 s32 ScrollTextWidth(f32 scale, s32 list, s32 msg, s32 idx);
@@ -139,10 +136,7 @@ s32 PlayerHasRune(s32, s32);
 extern void *gWinGlobals;
 extern int gGameBusy;
 extern int tempBlitHold;
-extern struct MBFont *mbfonts[35];
 extern s32 gWhiteTex;
-extern s32 button_tri_tex;
-extern s32 button_x_tex;
 extern s32 pad_lost_mask;
 extern s32 gDrawTextY;
 extern int gGameMode;

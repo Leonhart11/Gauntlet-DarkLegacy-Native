@@ -11,6 +11,7 @@
 #include "game/ps2/ml_fmath.h"
 #include "game/sys/ml_mem.h"
 #include "game/mb/mb_model.h"
+#include "game/mb/mb_font.h"
 
 /* Xbox shop_item (0x50). */
 typedef struct ShopItem {
@@ -68,7 +69,6 @@ s32 calculate_player_shopping_parameters_8009C0F0(s32 player, ShopItem *item);
 /* Other files' data. */
 extern Player gPlayers[4];
 extern u32 gFrameTicks;
-extern s32 button_x_tex;
 
 /* .rodata views (sShopText, .rodata+0x44, is defined with the .data below). */
 extern const char sShopText[0x98];
@@ -1557,14 +1557,12 @@ s32 do_shopping_8009AA48(s32 player) {
 
 
 
-void MBFontMsgSetAlpha(s32 obj, u32 alpha);
 s32 DrawGlowTextMLines(s32 x, s32 y, char *str, f32 scale);
-u32 MBSetFontAlpha(u32 alpha);
 s32 DrawTextMLines(s32 x, s32 y, s32 font, s32 color, char *str, f32 scale);
 
 static inline void SetAlpha_8009B7E0(s32 text, u32 alpha) {
     if ((u32)text != 0) {
-        MBFontMsgSetAlpha(text, alpha);
+        MBFontMsgSetAlpha((MBTextMsg *)text, alpha);
     }
 }
 
@@ -1606,9 +1604,7 @@ extern s32 shop_boty;
 void mbBlitCalcRect(s32 obj, s32 *x, s32 *y, f32 *z);
 s32 MBBlitGetTex(s32 obj);
 void MBBlitSetAlpha(s32 obj, u32 alpha);
-void MBFontMsgSetAlpha(s32 obj, u32 alpha);
 s32 DrawGlowTextMLines(s32 x, s32 y, char *str, f32 scale);
-u32 MBSetFontAlpha(u32 alpha);
 s32 DrawTextMLines(s32 x, s32 y, s32 font, s32 color, char *str, f32 scale);
 s32 write_shop_menu(s32 player, s32 speed) {
     Player *p = &gPlayers[player];

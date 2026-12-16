@@ -28,8 +28,7 @@ typedef struct MBBgLoadInfo {
 
 /* Texture definition record, 0x24 bytes, binary searched by id. */
 typedef struct MBTexDef {
-    s8 Name;
-    u8 pad1[0x1D];
+    char Name[30];
     s16 Index;
     u16 Width;
     u16 Height;

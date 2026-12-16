@@ -2,6 +2,7 @@
 #include "game/sndid.h"
 #include "game/gamemode.h"
 #include "game/player.h"
+#include "game/mb/mb_font.h"
 
 
 /* GDL in-game message / notification queue (GCN MESSAGE.OBJ region,
@@ -86,7 +87,6 @@ float SetDrawStringScale(float scale);
 char* GetStringListText(int a, int b, int c, u32* d);
 int  GetStringListMsg(int a, int b);
 char* GetStringText(int a, int b, u32* c);
-u32  MBSetFontFlags(u32 a);
 void mbBlitInit3414(void* box, int flag);
 void MBRemoveBlit(void* box);
 void* MBNewBlit(char* name, int x, int y);

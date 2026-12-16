@@ -9,6 +9,7 @@
 #include "game/mb/mb_stats.h"
 #include "game/mb/mb_objects.h"
 #include "game/mb/mb_tree.h"
+#include "game/mb/mb_font.h"
 
 /* ---- types ---- */
 
@@ -126,9 +127,6 @@ s32 pbGetCPUTime(void);
 void pbSetTime(s32);
 void pbSetupTexture(s32 idx);
 void pbRemoveAllTextures(s32 arg0);
-void MBLockFonts(s32);
-void MBResetUnlockedFonts(s32);
-void MBResetFonts(void);
 void MBInitPsys(void);
 char *strcpy(char *, const char *);
 char *strncpy(char *, const char *, u32);
@@ -551,7 +549,7 @@ void SetupModel(s32 idx, const char *name) {
         }
     }
     for (j = o->texdef_cnt - 1; j >= 0; j--) {
-        if (o->texdefs[j].Name != 0) {
+        if (o->texdefs[j].Name[0] != 0) {
             break;
         }
         o->texdef_cnt--;

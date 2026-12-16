@@ -7,50 +7,13 @@
  * (all held in the 0x80344E10.. sdata block).
  */
 #include "types.h"
+#include "game/mb/mb_font.h"
 #include "game/ps2/ml_error.h"
 #include "game/sys/ml_mem.h"
 #include "game/mb/mb_model.h"
 
-/* Queued text message: 44-byte records. */
-typedef struct MBTextMsg {
-    u32 flags;    /* 0x00: 0x02000000 marks the record; bit 0 hides it */
-    s32 x;        /* 0x04 */
-    s32 y;        /* 0x08 */
-    f32 z;        /* 0x0C */
-    char* text;   /* 0x10 */
-    f32 xspace;   /* 0x14 */
-    f32 xscale;   /* 0x18 */
-    f32 yspace;   /* 0x1C */
-    f32 yscale;   /* 0x20 */
-    s16 font;     /* 0x24 */
-    s16 seq;      /* 0x26: alternate texture index; -1 uses the font */
-    u32 color;    /* 0x28 */
-} MBTextMsg;
 
-/* GC letter record: 36-byte stride in MBNewFont / MBRenderText's local. */
-typedef struct MBBlitCell {
-    u32 flags;     /* 0x00 */
-    u32 tex;       /* 0x04 */
-    s16 x;         /* 0x08 */
-    s16 y;         /* 0x0A */
-    s32 depth;     /* 0x0C */
-    u16 width;     /* 0x10 */
-    u16 height;    /* 0x12 */
-    u16 s_left;    /* 0x14 */
-    u16 s_right;   /* 0x16 */
-    u16 t_top;     /* 0x18 */
-    u16 t_bot;     /* 0x1A */
-    u32 color;     /* 0x1C */
-    u16 w;         /* 0x20: original glyph width */
-    u16 h;         /* 0x22: original glyph height */
-} MBBlitCell;
 
-typedef struct MBFont {
-    s32 height;        /* 0x0 */
-    MBBlitCell* cells; /* 0x4  maxCode+1 blit cells, 36B each */
-    s32 count;         /* 0x8 */
-    u32 flags;         /* 0xC  bit0 = remap punctuation/extended chars */
-} MBFont;
 
 
 /* .sdata */
@@ -542,25 +505,8 @@ MBTextMsg* MBDrawText(s32 x, s32 y, const char* str) {
     return e;
 }
 
-typedef struct MBGlyphDef {
-    s32 code;
-    s32 w;
-    s32 u;
-    s32 v;
-} MBGlyphDef;
 
-typedef struct MBFontDef {
-    char* texname;
-    u32 flags;          /* low byte = glyph height; 0x100 = additive */
-    MBGlyphDef* glyphs;
-} MBFontDef;
 
-typedef struct MBTexHdr {
-    char Name[30];
-    s16 Index;
-    u16 Width;
-    u16 Height;
-} MBTexHdr;
 
 s32 MBNewFont(MBFontDef* desc, s32 key, s32 n, s32 perRow) {
     s32 i;
@@ -573,13 +519,13 @@ s32 MBNewFont(MBFontDef* desc, s32 key, s32 n, s32 perRow) {
     s32 j;
     f32 su;
     f32 sv;
-    MBTexHdr* tex;
+    MBTexDef* tex;
     MBGlyphDef* c;
 
     su = 0.125f;
     tex = NULL;
     sv = su;
-    base = MBCreateBlit(0, MBOX_FindTexture_Err(desc->texname, (MBTexDef **)&tex, 1), 0, 0, -1, -1);
+    base = MBCreateBlit(0, MBOX_FindTexture_Err(desc->texname, &tex, 1), 0, 0, -1, -1);
     if (base == NULL) {
         FatalError("MBNewFont: MBNewBlit failed", 0x800000);
     }
