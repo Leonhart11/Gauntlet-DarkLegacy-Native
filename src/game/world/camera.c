@@ -83,475 +83,47 @@
 #include "game/ui/options.h"
 #include "game/ui/attract.h"
 #include "game/game/gamemain.h"
-/* ---- from game/cameradata.h ---- */
-#ifndef GAME_CAMERADATA_H
-#define GAME_CAMERADATA_H
-
-/* types.h: already included above */
-
+#include "game/worlddata.h"
 /*
- * cameradata.h -- shared VIEW of the camera-supervisor .bss block that
- * src/game/game/combat.c and src/game/world/camera.c walk through the
- * `gCameraState` base symbol.
+ * The camera supervisor block.
  *
- * WHY A VIEW AND NOT A TYPE FOR gCameraState
- * ------------------------------------------
- * `gCameraState` is NOT one object.  Per config/GUNE5D/symbols.txt its linked
- * symbol is only 0x34 bytes, yet both TUs address well past +0x97C off it.
- * The walk crosses five CONSECUTIVE .bss symbols that the linker happens to
- * lay out contiguously:
+ * The original addresses six consecutive .bss variables from the first one,
+ * gCameraState (config/GUNE5D/symbols.txt; each ends where the next starts):
  *
- *   0x8023F808  gCameraState             size 0x34    -> view +0x00 .. +0x34
- *   0x8023F83C  gRecorderCameraPosition  size 0x0C    -> view +0x34 .. +0x40
- *   0x8023F848  gCameraTargetDepths             size 0x1C    -> view +0x40 .. +0x5C
- *   0x8023F864  gCameraTargetPositions   size 0x6C    -> view +0x5C .. +0xC8
- *   0x8023F8D0  gCameras                 size 0x948   -> view +0xC8 .. +0xA10
- *   0x80240218  gCameraTargets           size 0x348   -> view +0xA10 .. +0xD58
+ *   0x8023F808  gCameraState             size 0x34    block +0x000
+ *   0x8023F83C  gRecorderCameraPosition  size 0x0C    block +0x034
+ *   0x8023F848  gCameraTargetDepths      size 0x1C    block +0x040
+ *   0x8023F864  gCameraTargetPositions   size 0x6C    block +0x05C
+ *   0x8023F8D0  gCameras                 size 0x948   block +0x0C8
+ *   0x80240218  gCameraTargets           size 0x348   block +0xA10
  *
- * (Each symbol's end address equals the next symbol's start, so the run is
- * gap-free; 0x8023F8D0 - 0x8023F808 == 0xC8 is where gCameras begins, and
- * 0x80240218 - 0x8023F808 == 0xA10 is where the target array begins.)
- *
- * Therefore this header does NOT retype gCameraState and MUST NOT be used to
- * re-base any access.  Per claim.law.walked-base-symbol-identity the symbol a
- * displacement belongs to is a per-function fact about the target's own
- * relocations, not something inferable from the offset.  That check was run
- * for this region and is recorded here as verified evidence:
- *
- *   tools/gdl/fnasm.py <unit> <fn>, reading the lis/addi relocation pair:
- *     combat.c   DiffRate_8002951C, cam_orient_to_80029E8C, init_game_cam,
- *                get_cam_wpos_8002ABE0, someone_will_be_off_screen,
- *                StandardCamera_8002B828, add_target, get_attn_pos_8002C9A8,
- *                InitCamera, ProcCamera_8002E548 ......... @gCameraState
- *     camera.c   do_camera, camera_init_for_gamemode, camera_mode_follow,
- *                camera_orbit_update, camera_mode_level, camera_mode_spin,
- *                debug_camera_pos, camera_debug_supervisor ... @gCameraState
- *     camera.c   camera_collide_step ......................... @gCameras
- *
- * Every one of those functions materialises exactly ONE base register and
- * reaches the whole block by displacement -- including the camera fields at
- * +0xC8 and beyond, which are NOT relocated against `gCameras`.  The single
- * exception is camera_collide_step, which really does relocate against
- * `gCameras`: its accesses must stay `&gCameras[i]`-derived and must NOT be
- * routed through this view.
- *
- * HOW TO USE IT
- * -------------
- * Only as an offsetof() addend on the ORIGINAL raw base expression, never as
- * a pointer cast and never as a replacement base:
- *
- *     *(f32*)(cs + offsetof(CameraStateData, attn_min[0]))          -- yes
- *     ((CameraStateData*)gCameraState)->attn_min[0]                 -- NO
- *
- * The cast form would change the alias/CSE web (claim.law.typed-global-member
- * -vs-view-cast-diverges) and re-attribute the address to the wrong symbol.
- *
- * Fields at +0xC8 and above belong to the `Camera` array and are spelled with
- * game/camera.h's already-verified `Camera` type instead, as
- *
- *     cs + CAMERA_STATE_CAMERAS_OFF + i * CAMERA_STATE_CAMERA_STRIDE
- *        + offsetof(Camera, field)
- *
- * so that no aggregate-typed member ever enters this header -- see
- * claim.law.embedded-struct-member-whole-tu-cascade, which showed that adding
- * a struct-typed member to a shared header can regress unrelated functions
- * across the whole including TU.  Everything below is a scalar or an array of
- * scalars for exactly that reason.
- *
- * camera.c keeps a FILE-LOCAL aggregate companion, `CameraStateView`, for the
- * two functions (do_camera, camera_init_for_gamemode) that really do use
- * member access on a cast pointer.  It draws its prefix size from
- * CAMERA_STATE_CAMERAS_OFF below, so these two descriptions cannot drift.
- * Keep any future aggregate view file-local for the same reason.
+ * CameraStateView (below) describes the whole block; functions reach it through
+ * a cast of gCameraState. Which base a function uses is fixed by the original's
+ * relocations: camera_collide_step, for one, works from gCameras, so moving a
+ * function from one base to the other changes its code.
  */
 
 /* gCameras - gCameraState.  Verified from symbols.txt addresses above. */
 #define CAMERA_STATE_CAMERAS_OFF 0xC8
 
-/* gCameraTargets - gCameraState (0xA10 == 2576), i.e. one element past the
- * end of the six-camera array.  Both TUs reconstruct the element type as a
- * 0x38-byte file-local `CameraTarget`; that type stays file-local here too,
- * because it is an aggregate (embedded-struct-member-whole-tu-cascade). */
+/* gCameraTargets - gCameraState. */
 #define CAMERA_STATE_TARGETS_OFF 0xA10
 
 /* sizeof(Camera) == 0x18C.  Keep this spelled as the literal 396 in loop
- * strides: claim.law.sizeof-defeats-loop-stride-induction says a sizeof()
- * stride breaks MWCC's induction-variable form. */
+ * strides: a sizeof() stride breaks MWCC's induction-variable form. */
 #define CAMERA_STATE_CAMERA_STRIDE 396
 
 /*
- * Scalar view of the 0xC8-byte prefix that precedes the camera array.
- *
- * Field-name evidence (behaviour-derived; no matching CAMERASTATE record
- * was found in the reference PDB material):
- *   +0x10 yaw_hist    zeroed as a 3-element run by InitCamera; camera_rotate
- *                     shifts cams[0].pyr[1] through it (newest first).
- *   +0x1C start_wpos  InitCamera seeds cameras[0].wpos from these three
- *                     (x scaled by sin, z by cos, y copied straight).
- *   +0x28 start_attn  same three-term seeding of cameras[0].attn.
- *   +0x34 recorder_wpos   IS gRecorderCameraPosition; recorder.c copies its
- *                     saved camera position in and out of it.
- *   +0x40 reticle_depth   IS gCameraTargetDepths[7]; recorder.c mirrors it to a
- *                     static named lenbak, one entry per reticle.
- *   +0x5C reticle_pos IS gCameraTargetPositions[0..20]; recorder.c mirrors it
- *                     to posbak[7][3].
- *   +0xB0 attn_max    get_attn_pos_8002C9A8 clamps a candidate attention point
- *   +0xBC attn_min    DOWN to attn_max and UP to attn_min, per component --
- *                     the comparison direction in that loop is what fixes
- *                     which of the two trailing vectors is which.
- *
- * WIDTH RECONCILIATION (recorded, not guessed): gCameraTargetPositions is
- * declared `[27]` in combat.c but `[7][3]` (== 21) in camera.c and
- * recorder.c.  symbols.txt gives size 0x6C == 108 bytes == 27 f32, so `[27]`
- * is the true extent and `[7][3]` is a partial under-declaration covering
- * only the reticle positions.  The 6 f32 it omits are exactly the attn_max /
- * attn_min pair above, which is why they read as "past the end" of the
- * target-position array.  The two declarations do not contradict each other
- * about any shared byte; neither was changed by this pass.
- */
-typedef struct CameraStateData {
-    /* 0x00 */ s32 dir_blocked[4];  /* per cam_dir quadrant: get_cam_wpos_8002ABE0 */
-    /* 0x10 */ f32 yaw_hist[3];
-    /* 0x1C */ f32 start_wpos[3];
-    /* 0x28 */ f32 start_attn[3];
-    /* 0x34 */ f32 recorder_wpos[3];
-    /* 0x40 */ f32 reticle_depth[7];
-    /* 0x5C */ f32 reticle_pos[21];
-    /* 0xB0 */ f32 attn_max[3];
-    /* 0xBC */ f32 attn_min[3];
-} CameraStateData; /* 0xC8 == CAMERA_STATE_CAMERAS_OFF */
-
-#endif /* GAME_CAMERADATA_H */
-
-/* ---- end game/cameradata.h ---- */
-/* ---- from game/gamemode.h ---- */
-#ifndef GAME_GAMEMODE_H
-#define GAME_GAMEMODE_H
-
-/*
- * e_mode -- the game-mode vocabulary held in the global `gGameMode`.
- *
- * Source of names + values: shell3D.pdb "enum e_mode", see
- * research/xbox_symbols/misc.h.  Every value below was re-verified against
- * that dump verbatim (the dump spells them in decimal; the hex spelling here
- * is the same value in the form the GC target disassembly compares against),
- * and the declaration order is the PDB's own -- note MG_WORLD_SELECT precedes
- * MG_ROUND_START there, which is why they appear out of numeric order.
- *
- * The mode id carries its group in the high bits: 0x8000 marks the
- * attract-loop modes (MA_*) and 0x4000 the in-game modes (MG_*), which is why
- * the code tests `gGameMode & 0x8000` / `& 0x4000` to classify a mode without
- * listing its members.  The bare M_* ids are the ungrouped/base modes and the
- * low byte of a grouped id is its M_* counterpart (MG_SHOP 0x4012 -> M_SHOP
- * 18), so the three families are one numbering scheme, not three.
- *
- * This header holds no prototypes and no aggregate types: it is pure enum
- * text, so adopting it is a value-identity respelling that constant-folds and
- * is byte-neutral by construction
- * (claim.law.raw-offset-form-supplies-value-identity-not-addressing-shape).
- * It is deliberately NOT the place for a gamemain.h with declarations -- see
- * claim.gamemode-enum-needs-a-header-owner.20260831.v1.
- */
-enum e_mode {
-    M_CREDITS         = 0,
-    M_TITLEMOVIE      = 1,
-    M_MOVIE           = 2,
-    M_INSTRUCT        = 3,
-    M_SCREEN2D        = 4,
-    M_CONTEST         = 5,
-    M_DEMO            = 6,
-    M_HSTABLE         = 7,
-    M_FLYBY           = 8,
-    M_TITLESCREEN     = 9,
-    M_VIEWMENU        = 10,
-    M_PLAYER_SELECT   = 11,
-    M_ROUND_START     = 12,
-    M_WORLD_SELECT    = 13,
-    M_GAMEMOVIE       = 14,
-    M_MAPSCREEN       = 15,
-    M_PLAY            = 16,
-    M_VICTORY         = 17,
-    M_SHOP            = 18,
-    M_LEVEL_ADVANCE   = 19,
-    M_OVER            = 20,
-    M_ENDING          = 21,
-    M_STATS           = 22,
-    M_GWIZ_SPEECH     = 23,
-    M_CHAR_MANAGEMENT = 24,
-
-    MA_CREDITS        = 0x8000,
-    MA_TITLEMOVIE     = 0x8001,
-    MA_MOVIE          = 0x8002,
-    MA_INSTRUCT       = 0x8003,
-    MA_SCREEN2D       = 0x8004,
-    MA_CONTEST        = 0x8005,
-    MA_DEMO           = 0x8006,
-    MA_HSTABLE        = 0x8007,
-    MA_FLYBY          = 0x8008,
-    MA_TITLESCREEN    = 0x8009,
-    MA_VIEWMENU       = 0x800A,
-
-    MG_PLAYER_SELECT  = 0x400B,
-    MG_WORLD_SELECT   = 0x400D,
-    MG_ROUND_START    = 0x400C,
-    MG_GAMEMOVIE      = 0x400E,
-    MG_MAPSCREEN      = 0x400F,
-    MG_PLAY           = 0x4010,
-    MG_VICTORY        = 0x4011,
-    MG_SHOP           = 0x4012,
-    MG_LEVEL_ADVANCE  = 0x4013,
-    MG_OVER           = 0x4014,
-    MG_ENDING         = 0x4015,
-    MG_STATS          = 0x4016,
-    MG_GWIZ_SPEECH    = 0x4017
-};
-
-/*
- * Family-bit masks for the groups described above.
- *
- * DERIVATION (from the enum values alone, then corroborated at every use
- * site).  Partitioning all 49 e_mode constants by their high bits gives a
- * clean, disjoint three-way split with no exceptions:
- *
- *   bit 0x8000 set : exactly the 11 MA_* ids, MA_CREDITS(0x8000) through
- *                    MA_VIEWMENU(0x800A) -- i.e. base ids 0..10.
- *   bit 0x4000 set : exactly the 13 MG_* ids, MG_PLAYER_SELECT(0x400B)
- *                    through MG_GWIZ_SPEECH(0x4017) -- i.e. base ids 11..23.
- *   neither set    : exactly the 25 bare M_* ids, 0..24.
- *   both set       : NO constant.  The two groups are disjoint, and no
- *                    grouped id's low bits collide with the other group's
- *                    (MA_* covers base 0..10, MG_* covers base 11..23), so
- *                    `& 0x8000` and `& 0x4000` each select one whole family
- *                    and nothing else.
- *
- * The names come from the enum's own prefixes -- MA_ = attract, MG_ = game --
- * not from an interpretation of behaviour; the use sites merely agree.  They
- * do: gamemain.c tests `& 0x8000` inside the attract-loop dispatch itself
- * (the MA_FLYBY arm's `attract_tail`) and to let a start press assign a
- * controller, and gauntworld.c writes `(gGameMode & 0x8000) && gGameMode !=
- * MA_DEMO && gGameMode != MA_INSTRUCT`, excluding two MA_* ids from the very
- * set the mask selects.  The `& 0x4000` sites are in-game-session work --
- * per-player display setup, shard checks, per-player timers.
- *
- * Spelled as macros rather than enumerators deliberately: an e_mode
- * enumerator would assert these masks are themselves modes (they are not),
- * and a macro expanding to the identical literal token keeps every converted
- * site byte-identical by construction rather than by constant folding.
- */
-#define MODE_GROUP_ATTRACT 0x8000
-#define MODE_GROUP_GAME    0x4000
-
-#endif /* GAME_GAMEMODE_H */
-
-/* ---- end game/gamemode.h ---- */
-/* ---- from game/leveldata.h ---- */
-#ifndef GAME_LEVELDATA_H
-#define GAME_LEVELDATA_H
-
-/* types.h: already included above */
-
-/* level_data - the active level descriptor (gCurLevel @ 0x8034483C points
- * at one of these).
- *
- * Authoritative field names + offsets: Xbox shell3D.pdb dump,
- *   research/xbox_symbols/misc.h -> "struct level_data // Size=0x10c (Id=3267)".
- *
- * GC offset verification (2026-08-30), three independent anchors:
- *   +0x60 camera     matches newcam.c's documented "+0x60 = active CAMERA*"
- *   +0x9C plevel     matches DamageItem's gold-ramp f32 read (matched region)
- *   +0xCC..0xDC gen_health..trap_damage
- *                    match items.c's generator/trap tuning reads
- * GC offset verification (2026-08-30 secondary enemy.c de-fakematch pass),
- * four more anchors confirmed by fnasm.py displacement + byte-gate (two of
- * the five converting functions are byte-exact MATCHED, unchanged after):
- *   +0xAC ene_health do_enemy_attack(x0)/damage_enemy(fight-threshold)/
- *                    init_enemy(scale) - lfs ...,172(rN) in all three
- *   +0xB0 ene_speed  do_enemies per-type speed-table refresh -
- *                    lfs ...,176(rN)
- *   +0xBC ene_damage do_enemy_attack(x2, MATCHED fn unchanged)/damage_enemy(x3)
- *                    suicide-explosion scale - lfs ...,188(rN)
- *   +0xC0 ene_mrate  move_logic30 (MATCHED fn unchanged) dead-end timer -
- *                    lfs ...,192(rN)
- * See attempt.enemy-c-defakematch-tupass.20260830.v2.
- * GC offset verification (2026-08-30 gauntworld-defake2 pass), two more:
- *   +0xB4 ene_visrad ProcessEnemyItem (game/world/gauntworld.c) - fnasm.py on the
- *                    TARGET showed `lwz r3,0(0) @gCurLevel; lfs f0,180(r3)`
- *                    at both call sites; the pre-existing source had
- *                    `*(f32*)(gCurLevel + 180)` with NO `(u8*)` cast, so it
- *                    scaled by sizeof(level_data) instead of by 1 - a real
- *                    latent bug, not just an unnamed offset. Casting/naming
- *                    it fixed the bug and improved ProcessEnemyItem's real diff
- *                    (299 -> 293); see attempt.gauntworld-defake2-tupass.
- *   +0xA8..0xDC (difficulty..trap_damage, all 14 consecutive f32 fields)
- *                    ResolveWorldDataPointers's per-level float-normalise
- *                    loop (byte-exact MATCHED, unchanged after conversion)
- *                    touches offsets 168/172/.../220 in lockstep 4-byte
- *                    steps with zero gaps - independently confirms this
- *                    whole span's stride/order against the struct below
- *                    (does not by itself confirm the Xbox NAMES for the
- *                    still-unmarked fields in this span, only the layout).
- * Remaining fields carry the Xbox names unverified; verify a field's
- * displacement against GC target asm before relying on it in matching work.
+ * Evidence for the CameraStateView field names (no Xbox record was found):
+ *   yaw_hist       zeroed as a 3-element run by InitCamera; camera_orbit_update
+ *                  shifts cameras[0].pyr[1] through it, newest first.
+ *   start_wpos     InitCamera seeds cameras[0].wpos from it (x by sin, z by cos).
+ *   start_attn     same for cameras[0].attn.
+ *   attn_max/min   get_attn_pos_8002C9A8 clamps the attention point down to
+ *                  attn_max and up to attn_min.
  */
 
-struct camera_data;   /* Xbox camera_data 0x6C (misc.h Id=3269) */
-struct audio_data;
-struct map_data;
-struct bosscam_data;
-
-typedef struct level_data {
-    s32   flags;              /* 0x00 */
-    s16   enabled;            /* 0x04 */
-    s16   setup;              /* 0x06 */
-    char  name[4];            /* 0x08 */
-    s16   wavetime;           /* 0x0C */
-    s16   dummy;              /* 0x0E */
-    char  prep[4];            /* 0x10 */
-    char  title[16];          /* 0x14 */
-    char  audbank[16];        /* 0x24 */
-    char  movie[16];          /* 0x34 */
-    s32   bosstype;           /* 0x44 */
-    s32   earlyenemies;       /* 0x48 */
-    s16   enemytype[6];       /* 0x4C */
-    s16   camidx;             /* 0x58 */
-    s16   audidx;             /* 0x5A */
-    s16   mapidx;             /* 0x5C */
-    u8    align0[2];          /* 0x5E */
-    struct camera_data*  camera;   /* 0x60 GC-VERIFIED (newcam bounds) */
-    struct audio_data*   audio;    /* 0x64 */
-    struct map_data*     mapdata;  /* 0x68 */
-    struct bosscam_data* bosscam;  /* 0x6C */
-    u8    fog[0x1C];          /* 0x70 fog_data (misc.h Id near 3267) */
-    s16   bosscamidx;         /* 0x8C */
-    s16   maxenemies;         /* 0x8E */
-    s16   rune;               /* 0x90 */
-    s16   legend;             /* 0x92 */
-    f32   musicvol;           /* 0x94 */
-    f32   soundvol;           /* 0x98 */
-    f32   plevel;             /* 0x9C GC-VERIFIED (DamageItem gold ramp) */
-    f32   xpmul;              /* 0xA0 */
-    f32   damagemul;          /* 0xA4 */
-    f32   difficulty;         /* 0xA8 */
-    f32   ene_health;         /* 0xAC GC-VERIFIED (enemy.c fight threshold/scale) */
-    f32   ene_speed;          /* 0xB0 GC-VERIFIED (do_enemies speed-table refresh) */
-    f32   ene_visrad;         /* 0xB4 GC-VERIFIED (ProcessEnemyItem lfs 180(rN)) */
-    f32   ene_attack;         /* 0xB8 */
-    f32   ene_damage;         /* 0xBC GC-VERIFIED (enemy.c suicide-explosion scale) */
-    f32   ene_mrate;          /* 0xC0 GC-VERIFIED (move_logic30 dead-end timer) */
-    f32   ene_mspeed;         /* 0xC4 */
-    f32   ene_macc;           /* 0xC8 */
-    f32   gen_health;         /* 0xCC GC-VERIFIED (items generator tuning) */
-    f32   gen_rate;           /* 0xD0 */
-    f32   gen_max;            /* 0xD4 */
-    f32   trap_rate;          /* 0xD8 */
-    f32   trap_damage;        /* 0xDC */
-    s32   shop_maxgold;       /* 0xE0 */
-    s32   shop_maxkills;      /* 0xE4 */
-    s32   shop_maxexp;        /* 0xE8 */
-    f32   ambient;            /* 0xEC */
-    f32   lightdir[3];        /* 0xF0 */
-    f32   lightcolor_fp[3];   /* 0xFC */
-    f32   lightinten;         /* 0x108 */
-} level_data;                 /* size 0x10C */
-
-#ifdef __MWERKS__
-/* offset-exact size guard */
-typedef char _level_data_size_check[sizeof(level_data) == 0x10C ? 1 : -1];
-#endif
-
-#endif /* GAME_LEVELDATA_H */
-
-/* ---- end game/leveldata.h ---- */
 #include "game/game/player.h"
-/* ---- from game/worldinfo.h ---- */
-#ifndef GAME_WORLDINFO_H
-#define GAME_WORLDINFO_H
-
-/* types.h: already included above */
-
-/* WorldInfo - the loaded world/level scene descriptor.
- *
- * GameCube global: gWorldInfo @ 0x8028CA8C, size 0xA4 (see config symbols.txt).
- *
- * Source of truth for the field names and offsets is the Xbox debug PDB:
- *   research/xbox_symbols/misc.h  ->  struct WORLDINFO  // Size=0xa4 (Id=2207)
- * The GameCube build uses this layout byte-for-byte; every offset below that
- * could be reached in the DOL was cross-checked against the GameCube
- * disassembly of the world/collision/item/camera consumers and matched the
- * Xbox layout exactly (no GC deltas).  Verified field offsets (base gWorldInfo):
- *   +0x04 wobjs   (obj array, stride 0x3C)   world.o, items.o
- *   +0x08 ctris                              WorldObjCollide
- *   +0x0C gridrow                            WorldCollide
- *   +0x18 worldmin[3] (lfs)                  camera.o, dyngrid.o, dynobjgrid.o
- *   +0x24 worldmax[3] (lfs)                  dyngrid.o, dynobjgrid.o
- *   +0x48 gridsize / +0x4C invgridsize (lfs) NextGrid
- *   +0x50 gridnumx / +0x54 gridnumz          NextGrid
- *   +0x58 checknum / +0x5C coltrichecked     WorldCollide / CTriListCollide
- *   +0x60 nwobjs                             items.o
- *   +0x68 iteminfo +0x6C iteminst +0x70 locators
- *   +0x74 niteminfos +0x78 niteminsts +0x7C nlocators   items.o
- *   +0x80 atreelist +0x84 model              world.o
- *
- * NOTE: the Xbox PDB struct tag is WORLDINFO; it is exposed here as WorldInfo
- * to match the GameCube global name gWorldInfo.  The world.c NonMatching model
- * treats a larger struct starting 0xE4 (228) bytes earlier at 0x8028C9A8 (a
- * separate preceding name/state buffer) so its documented offsets (obj@232,
- * count@324, ...) are (this struct's offset + 228): 232->+0x04, 324->+0x60.
- */
-
-struct worldobj;   /* Xbox worldobj   0x3C */
-struct coltri;     /* Xbox coltri     0x28 */
-struct GRIDROW;    /* Xbox GRIDROW    0x08 */
-struct GRIDENTRY;  /* Xbox GRIDENTRY  0x04 */
-struct iteminfo;   /* Xbox iteminfo   0x50 */
-struct iteminst;   /* Xbox iteminst   0x3C */
-struct locator;    /* Xbox locator    0x1C */
-struct atreelist;  /* Xbox atreelist  0x18 */
-struct worldanim;  /* Xbox worldanim  0x10 */
-struct animheader; /* Xbox animheader 0x1C */
-struct animdata;   /* Xbox animdata   0xA0 */
-struct WORLDPSYS;  /* Xbox WORLDPSYS  0x138 */
-
-typedef struct WorldInfo {
-    /* 0x00 */ s32                inited;
-    /* 0x04 */ struct worldobj*   wobjs;
-    /* 0x08 */ struct coltri*     ctris;
-    /* 0x0C */ struct GRIDROW*    gridrow;
-    /* 0x10 */ struct GRIDENTRY*  grid;
-    /* 0x14 */ char*              gridobjlist;
-    /* 0x18 */ f32                worldmin[3];
-    /* 0x24 */ f32                worldmax[3];
-    /* 0x30 */ f32                worldsize[3];
-    /* 0x3C */ f32                worldcenter[3];
-    /* 0x48 */ f32                gridsize;
-    /* 0x4C */ f32                invgridsize;
-    /* 0x50 */ s32                gridnumx;
-    /* 0x54 */ s32                gridnumz;
-    /* 0x58 */ s32                checknum;
-    /* 0x5C */ char*              coltrichecked;
-    /* 0x60 */ s32                nwobjs;
-    /* 0x64 */ s32                nctris;
-    /* 0x68 */ struct iteminfo*   iteminfo;
-    /* 0x6C */ struct iteminst*   iteminst;
-    /* 0x70 */ struct locator*    locators;
-    /* 0x74 */ s32                niteminfos;
-    /* 0x78 */ s32                niteminsts;
-    /* 0x7C */ s32                nlocators;
-    /* 0x80 */ struct atreelist*  atreelist;
-    /* 0x84 */ s32                model;
-    /* 0x88 */ s32                whitetex;
-    /* 0x8C */ struct worldanim*  worldanims;
-    /* 0x90 */ s32                nworldanims;
-    /* 0x94 */ struct animheader* animheader;
-    /* 0x98 */ struct animdata*   animdata;
-    /* 0x9C */ struct WORLDPSYS*  worldpsys;
-    /* 0xA0 */ s32                nworldpsys;
-} WorldInfo; /* size 0xA4 */
-
-
-#endif /* GAME_WORLDINFO_H */
-
-/* ---- end game/worldinfo.h ---- */
 #include "game/sfx/psfx.h"
 #include "game/enemy/enemy.h"
 
@@ -560,25 +132,18 @@ typedef struct WorldInfo {
 #define offsetof(type, memb) ((u32) & ((type*)0)->memb)
 #endif
 
-typedef struct Vec3_80022DAC {
+typedef struct Vec3f {
     f32 x;
     f32 y;
     f32 z;
-} Vec3_80022DAC;
+} Vec3f;
 
 /* OBJGRP prefix used by camera projection.  The GC target accesses the
  * world-matrix translation row at +0x30 and the attention position at +0x40. */
-typedef struct CameraObjectView {
-    f32 worldmat[4][4];
-    f32 attn_pos[4];
-    f32 coll_pos[4];
-    struct mbnode* node;
-} CameraObjectView;
-
 
 typedef struct CameraTarget {
     /* 0x00 */ s32 active;
-    /* 0x04 */ CameraObjectView* object;
+    /* 0x04 */ OBJGRP* object;
     /* 0x08 */ f32 position[3];
     /* 0x14 */ u8 _pad14[4];
     /* 0x18 */ f32 projectedTop[2];
@@ -587,25 +152,25 @@ typedef struct CameraTarget {
     /* 0x30 */ f32 limitedBottom[2];
 } CameraTarget; /* 0x38 */
 
-/* Aggregate companion to game/cameradata.h's CameraStateData.  It stays
- * FILE-LOCAL on purpose: it carries struct-typed members, which must never
- * enter a shared header (claim.law.embedded-struct-member-whole-tu-cascade).
- * Only do_camera and camera_init_for_gamemode still use it, and only through
- * genuine member access (state->cameras[i], state->targets) -- per
- * claim.law.typed-global-member-vs-view-cast-diverges that cast form is
- * evidence about the original source shape, not debt to remove.  Every other
- * site in this TU now spells the same addresses as offsetof() addends on the
- * raw base.  The layout constants come from the header so there is one
- * authority for them. */
+/* The camera supervisor block: six consecutive .bss variables that the original addresses
+ * from the first one, gCameraState (see the note at the top of the file for the symbols). */
 typedef struct CameraStateView {
-    u8 _pad00[CAMERA_STATE_CAMERAS_OFF];
-    Camera cameras[6];
-    CameraTarget targets[15];
+    /* 0x000 */ s32 dir_blocked[4];  /* per cam_dir quadrant: get_cam_wpos_8002ABE0 */
+    /* 0x010 */ f32 yaw_hist[3];
+    /* 0x01C */ f32 start_wpos[3];
+    /* 0x028 */ f32 start_attn[3];
+    /* 0x034 */ f32 recorder_wpos[3];   /* gRecorderCameraPosition */
+    /* 0x040 */ f32 reticle_depth[7];   /* gCameraTargetDepths */
+    /* 0x05C */ f32 reticle_pos[21];    /* gCameraTargetPositions[0..6] */
+    /* 0x0B0 */ f32 attn_max[3];        /* gCameraTargetPositions[7] */
+    /* 0x0BC */ f32 attn_min[3];        /* gCameraTargetPositions[8] */
+    /* 0x0C8 */ Camera cameras[6];      /* gCameras */
+    /* 0xA10 */ CameraTarget targets[15]; /* gCameraTargets */
 } CameraStateView;
 
 /* .bss: camera supervisor block (gCameraState) and the arrays laid out after it. */
 typedef struct CameraStateHead {
-    u8 _pad00[0x10];
+    s32 dir_blocked[4];
     f32 yaw_hist[3];
     f32 start_wpos[3];
     f32 start_attn[3];
@@ -707,34 +272,6 @@ s32 radius_changed;
 s32 lbl_803443F0;
 
 
-/* Address-taken workspace used by camera_mode_level.  Keeping both camera
- * matrices in one object reproduces the retail function's 0x198-byte frame. */
-typedef struct CameraLevelScratch {
-    u8 _pad00[0x0C];
-    Vec3_80022DAC overheadDirection;        /* stack +0x18 */
-    Vec3_80022DAC overheadPosition;         /* stack +0x24 */
-    Vec3_80022DAC overheadAttention;        /* stack +0x30 */
-    u8 _pad30[8];
-    Vec3_80022DAC transmitterDirection;     /* stack +0x44 */
-    Vec3_80022DAC transmitterPosition;      /* stack +0x50 */
-    Vec3_80022DAC transmitterAttention;     /* stack +0x5C */
-    u8 _pad5C[8];
-    volatile f32 transmitterRoot;  /* stack +0x70 */
-    u8 _pad68[8];
-    Vec3_80022DAC levelDirection;           /* stack +0x7C */
-    Vec3_80022DAC levelPosition;            /* stack +0x88 */
-    Vec3_80022DAC levelAttention;           /* stack +0x94 */
-    f32 normalizeLevel[3];         /* stack +0xA0 */
-    u8 _padA0[0x14];
-    f32 transmitterMatrix[16];     /* stack +0xC0 */
-    u8 _padF4[0x0C];
-    Vec3_80022DAC transformed;              /* stack +0x10C */
-    u8 _pad10C[0x0C];
-    Vec3_80022DAC offset;                   /* stack +0x124 */
-    f32 overheadMatrix[16];        /* stack +0x130 */
-    u8 _pad164[8];
-} CameraLevelScratch; /* 0x16C; allocated at r1+0xC */
-
 typedef struct CameraDebugScratch {
     f32 direction[3];              /* stack +0x18 */
     f32 position[3];               /* stack +0x24 */
@@ -765,18 +302,6 @@ typedef struct CameraSupervisorScratch {
     u8 _padA4[8];
     f32 futurePosition[3];           /* stack +0xB8 */
 } CameraSupervisorScratch; /* 0x94; allocated at r1+0x30 */
-
-/* Partial view of mb_window.c's MBWINDOW (the live projection window; this
- * TU's .sbss pointer gMBCurWindow shares that global with game/world/newcam.c
- * (NcProjWindow: cam.mat/cam.pos at +0x64) and game/boss/bosscam.c (cam.pos
- * at +0x94/+0x98/+0x9C) -- only xcenter/ycenter (+0x008/+0x00C), the fields
- * this TU touches, per mb_window.c's own MBWINDOW typedef (the TU that owns
- * and types the full 0x1A8 struct); not invented. */
-typedef struct CameraProjWindowView {
-    u8  _pad00[0x008];
-    f32 xcenter;   /* 0x008 */
-    f32 ycenter;   /* 0x00C */
-} CameraProjWindowView;
 
 
 /* (The former CameraLevelRecordView local view is gone: gCurLevel is now
@@ -895,12 +420,12 @@ static char *door_status[3] = { "CLOSED", "OPENING", "OPEN" };
 static s32 obj_type_class[14] = { 5, 1, 2, 4, 0, 2, 1, 3, 5, 6, 7, 8, 9, 10 };
 static s32 boss_cam_mode[8] = { 12, 12, 12, 10, 12, 12, 12, 12 };
 
-typedef struct Vec4_80022734 {
+typedef struct Vec4f {
     f32 x, y, z, w;
-} Vec4_80022734;
+} Vec4f;
 
 void get_screen_pos(s32 arg0, s32 *arg1, s32 *arg2, void *arg3) {
-    Vec4_80022734 sp18;
+    Vec4f sp18;
 
     MBWorldToScreen(&sp18.x, arg3);
     *arg1 = (s32) sp18.x;
@@ -957,32 +482,10 @@ void LookInDirection(f32 *d, f32 *mtx) {
     up->z = fwd->x * right->y - fwd->y * right->x;
 }
 
-typedef struct CameraView_800229D0 {
-    /* 0x000 */ s32 active;
-    /* 0x004 */ f32 mtx[12];
-    /* 0x034 */ f32 pos[3];
-    /* 0x040 */ u8 _pad40[0xAC];
-    /* 0x0EC */ s32 c_mode;
-    /* 0x0F0 */ u8 _padF0[0x9C];
-} CameraView_800229D0;
-
-typedef struct CameraTargetView_800229D0 {
-    /* 0x00 */ s32 state;
-    /* 0x04 */ s32 obj;
-    /* 0x08 */ u8 _pad08[0x10];
-    /* 0x18 */ f32 scr[4][2];
-} CameraTargetView_800229D0;
-
-typedef struct CameraStateView_800229D0 {
-    /* 0x000 */ u8 _pad00[0xC8];
-    /* 0x0C8 */ CameraView_800229D0 cams[6];
-    /* 0xA10 */ CameraTargetView_800229D0 ents[15];
-} CameraStateView_800229D0;
-
-static inline void updateCams_800229D0(CameraView_800229D0 *cam) {
+static inline void updateCams(Camera *cam) {
     s32 i;
     for (i = 0; i < 6; i++, cam++) {
-        if (cam->active == 1) {
+        if (cam->state == 1) {
             if ((gGameBusy | gGameplayPauseTimer) == 0) {
                 radius_changed = 0;
                 camera_init_for_gamemode(i);
@@ -996,44 +499,44 @@ static inline void updateCams_800229D0(CameraView_800229D0 *cam) {
 }
 
 void do_camera(void) {
-    CameraStateView_800229D0 *mgr = (CameraStateView_800229D0 *)gCameraStateRaw;
+    CameraStateView *mgr = (CameraStateView *)gCameraStateRaw;
     f32 *view;
     f32 unused[2];
 
     camera_change_enabled = PlayerOnMovingObject() ? 0 : 1;
-    view = mgr->cams[0].mtx;
+    view = mgr->cameras[0].mat[0];
     {
         s32 i;
-        CameraTargetView_800229D0 *ent;
-        for (ent = mgr->ents, i = 0; i < 15; i++, ent++) {
-            if (__abs(ent->state) == 1) {
+        CameraTarget *ent;
+        for (ent = mgr->targets, i = 0; i < 15; i++, ent++) {
+            if (__abs(ent->active) == 1) {
                 s16 a[2];
                 s16 b[2];
-                MBWindowProject((f32 *)(ent->obj + 0x40), (MBCamNode *)view, 0, a);
-                ent->scr[0][0] = a[0];
-                ent->scr[0][1] = a[1];
-                if (ent->scr[0][0] < -2000.0) {
-                    ent->scr[0][0] = -2000.0f;
-                } else if (ent->scr[0][0] > 2000.0) {
-                    ent->scr[0][0] = 2000.0f;
+                MBWindowProject(ent->object->attn_pos, (MBCamNode *)view, 0, a);
+                ent->projectedTop[0] = a[0];
+                ent->projectedTop[1] = a[1];
+                if (ent->projectedTop[0] < -2000.0) {
+                    ent->projectedTop[0] = -2000.0f;
+                } else if (ent->projectedTop[0] > 2000.0) {
+                    ent->projectedTop[0] = 2000.0f;
                 }
-                if (ent->scr[0][1] < -2000.0) {
-                    ent->scr[0][1] = -2000.0f;
-                } else if (ent->scr[0][1] > 2000.0) {
-                    ent->scr[0][1] = 2000.0f;
+                if (ent->projectedTop[1] < -2000.0) {
+                    ent->projectedTop[1] = -2000.0f;
+                } else if (ent->projectedTop[1] > 2000.0) {
+                    ent->projectedTop[1] = 2000.0f;
                 }
-                MBWindowProject((f32 *)(ent->obj + 0x30), (MBCamNode *)view, 0, b);
-                ent->scr[1][0] = b[0];
-                ent->scr[1][1] = b[1];
-                if (ent->scr[1][0] < -2000.0) {
-                    ent->scr[1][0] = -2000.0f;
-                } else if (ent->scr[1][0] > 2000.0) {
-                    ent->scr[1][0] = 2000.0f;
+                MBWindowProject(ent->object->worldmat[3], (MBCamNode *)view, 0, b);
+                ent->projectedBottom[0] = b[0];
+                ent->projectedBottom[1] = b[1];
+                if (ent->projectedBottom[0] < -2000.0) {
+                    ent->projectedBottom[0] = -2000.0f;
+                } else if (ent->projectedBottom[0] > 2000.0) {
+                    ent->projectedBottom[0] = 2000.0f;
                 }
-                if (ent->scr[1][1] < -2000.0) {
-                    ent->scr[1][1] = -2000.0f;
-                } else if (ent->scr[1][1] > 2000.0) {
-                    ent->scr[1][1] = 2000.0f;
+                if (ent->projectedBottom[1] < -2000.0) {
+                    ent->projectedBottom[1] = -2000.0f;
+                } else if (ent->projectedBottom[1] > 2000.0) {
+                    ent->projectedBottom[1] = 2000.0f;
                 }
             }
         }
@@ -1042,45 +545,45 @@ void do_camera(void) {
     if ((gGameBusy | gGameplayPauseTimer) == 0 && yaw_timer > 0) {
         yaw_timer -= (s32)gFrameTicks;
     }
-    updateCams_800229D0(mgr->cams);
+    updateCams(mgr->cameras);
     {
-        CameraTargetView_800229D0 *ent;
+        CameraTarget *ent;
         s32 i;
-        for (ent = mgr->ents, i = 0; i < 15; i++, ent++) {
-            if (__abs(ent->state) == 1) {
+        for (ent = mgr->targets, i = 0; i < 15; i++, ent++) {
+            if (__abs(ent->active) == 1) {
                 s16 c[2];
                 s16 d[2];
-                MBWindowProject((f32 *)(ent->obj + 0x40), (MBCamNode *)view, 0, c);
-                ent->scr[2][0] = c[0];
-                ent->scr[2][1] = c[1];
-                if (ent->scr[2][0] < -2000.0) {
-                    ent->scr[2][0] = -2000.0f;
-                } else if (ent->scr[2][0] > 2000.0) {
-                    ent->scr[2][0] = 2000.0f;
+                MBWindowProject(ent->object->attn_pos, (MBCamNode *)view, 0, c);
+                ent->limitedTop[0] = c[0];
+                ent->limitedTop[1] = c[1];
+                if (ent->limitedTop[0] < -2000.0) {
+                    ent->limitedTop[0] = -2000.0f;
+                } else if (ent->limitedTop[0] > 2000.0) {
+                    ent->limitedTop[0] = 2000.0f;
                 }
-                if (ent->scr[2][1] < -2000.0) {
-                    ent->scr[2][1] = -2000.0f;
-                } else if (ent->scr[2][1] > 2000.0) {
-                    ent->scr[2][1] = 2000.0f;
+                if (ent->limitedTop[1] < -2000.0) {
+                    ent->limitedTop[1] = -2000.0f;
+                } else if (ent->limitedTop[1] > 2000.0) {
+                    ent->limitedTop[1] = 2000.0f;
                 }
-                MBWindowProject((f32 *)(ent->obj + 0x30), (MBCamNode *)view, 0, d);
-                ent->scr[3][0] = d[0];
-                ent->scr[3][1] = d[1];
-                if (ent->scr[3][0] < -2000.0) {
-                    ent->scr[3][0] = -2000.0f;
-                } else if (ent->scr[3][0] > 2000.0) {
-                    ent->scr[3][0] = 2000.0f;
+                MBWindowProject(ent->object->worldmat[3], (MBCamNode *)view, 0, d);
+                ent->limitedBottom[0] = d[0];
+                ent->limitedBottom[1] = d[1];
+                if (ent->limitedBottom[0] < -2000.0) {
+                    ent->limitedBottom[0] = -2000.0f;
+                } else if (ent->limitedBottom[0] > 2000.0) {
+                    ent->limitedBottom[0] = 2000.0f;
                 }
-                if (ent->scr[3][1] < -2000.0) {
-                    ent->scr[3][1] = -2000.0f;
-                } else if (ent->scr[3][1] > 2000.0) {
-                    ent->scr[3][1] = 2000.0f;
+                if (ent->limitedBottom[1] < -2000.0) {
+                    ent->limitedBottom[1] = -2000.0f;
+                } else if (ent->limitedBottom[1] > 2000.0) {
+                    ent->limitedBottom[1] = 2000.0f;
                 }
             }
         }
     }
     screen_limitation();
-    MBCameraUpdate(mgr->cams[cur_cam_idx].pos, mgr->cams[cur_cam_idx].mtx);
+    MBCameraUpdate(mgr->cameras[cur_cam_idx].mat[3], mgr->cameras[cur_cam_idx].mat[0]);
 }
 
 /* auto/text_80022DAC.c: camera_init_for_gamemode from sabishii-bit's draft of camera_init_for_gamemode (game/world/camera.c): their file with the other functions removed, names mapped to this project's symbols. */
@@ -1317,7 +820,7 @@ general_mode:
     } while (0)
 
 #define backup                   ((Camera*)(state + CAMERA_STATE_CAMERAS_OFF + 5 * CAMERA_STATE_CAMERA_STRIDE))
-#define followPositions          ((f32 (*)[3])(state + offsetof(CameraStateData, reticle_pos[0])))
+#define followPositions          ((f32 (*)[3])(state + offsetof(CameraStateView, reticle_pos[0])))
 
 
 #undef backup
@@ -1615,7 +1118,6 @@ static f32 yaw_from_offset(f32 base, f32 d, f32 scale) {
 }
 
 void camera_run_mode(s32 camIdx) {
-    typedef struct { f32 x, y, z; } V3_800231D4;
     Camera *cam = &gCameras[camIdx];
     s32 attentionMode = cam->a_mode;
     s32 playerIndex;
@@ -1641,9 +1143,9 @@ void camera_run_mode(s32 camIdx) {
     volatile f32 rootVector;
     u8 rootVectorPad[8];
     f32 normalizeVector[3];
-    V3_800231D4 vectorAttention;
-    V3_800231D4 vectorPosition;
-    V3_800231D4 vectorDirection;
+    Vec3f vectorAttention;
+    Vec3f vectorPosition;
+    Vec3f vectorDirection;
     u8 vectorPad[0x18];
     volatile f32 rootGame;
     f32 normalizeGame[3];
@@ -2040,40 +1542,8 @@ free_attention:
 #define offsetof(type, memb) ((u32) & ((type*)0)->memb)
 #endif
 
-typedef struct Vec3_80023ED0 {
-    f32 x;
-    f32 y;
-    f32 z;
-} Vec3_80023ED0;
-
 /* Address-taken workspace used by camera_mode_level.  Keeping both camera
  * matrices in one object reproduces the retail function's 0x198-byte frame. */
-typedef struct CameraLevelScratch_80023ED0 {
-    u8 _pad00[0x0C];
-    Vec3_80023ED0 overheadDirection;        /* stack +0x18 */
-    Vec3_80023ED0 overheadPosition;         /* stack +0x24 */
-    Vec3_80023ED0 overheadAttention;        /* stack +0x30 */
-    u8 _pad30[8];
-    Vec3_80023ED0 transmitterDirection;     /* stack +0x44 */
-    Vec3_80023ED0 transmitterPosition;      /* stack +0x50 */
-    Vec3_80023ED0 transmitterAttention;     /* stack +0x5C */
-    u8 _pad5C[8];
-    volatile f32 transmitterRoot;  /* stack +0x70 */
-    u8 _pad68[8];
-    Vec3_80023ED0 levelDirection;           /* stack +0x7C */
-    Vec3_80023ED0 levelPosition;            /* stack +0x88 */
-    Vec3_80023ED0 levelAttention;           /* stack +0x94 */
-    f32 normalizeLevel[3];         /* stack +0xA0 */
-    u8 _padA0[0x14];
-    f32 transmitterMatrix[16];     /* stack +0xC0 */
-    u8 _padF4[0x0C];
-    Vec3_80023ED0 transformed;              /* stack +0x10C */
-    u8 _pad10C[0x0C];
-    Vec3_80023ED0 offset;                   /* stack +0x124 */
-    f32 overheadMatrix[16];        /* stack +0x130 */
-    u8 _pad164[8];
-} CameraLevelScratch_80023ED0;
-
 
 
 /* gCameras[6] is declared in game/camera.h (@0x8023F8D0, stride 0x18C). */
@@ -2199,9 +1669,9 @@ static inline f32 sqrtf(f32 x) {
     } while (0)
 
 static inline void FollowRender(s32 camIdx, Camera* cam) {
-    Vec3_80023ED0 direction;
-    Vec3_80023ED0 position;
-    Vec3_80023ED0 attention;
+    Vec3f direction;
+    Vec3f position;
+    Vec3f attention;
 
     position.x = cam->wpos[0];
     position.y = cam->wpos[1];
@@ -2268,7 +1738,7 @@ static inline void camera_set_modes_idx_80023ED0(CameraStateView* state, s32 idx
 }
 
 #define backup                   ((Camera*)(state + CAMERA_STATE_CAMERAS_OFF + 5 * CAMERA_STATE_CAMERA_STRIDE))
-#define followPositions          ((f32 (*)[3])(state + offsetof(CameraStateData, reticle_pos[0])))
+#define followPositions          ((f32 (*)[3])(state + offsetof(CameraStateView, reticle_pos[0])))
 
 /* Main gameplay camera.  This is the retail transition supervisor: it keeps
  * a short focus history, blends scripted camera changes, controls camera
@@ -2813,7 +2283,7 @@ void ChangeWindow(void);
 
 f32 atan2(f32, f32);
 
-static inline u8 *FindTarget_80024F30(void) {
+static inline u8 *FindTarget(void) {
     s32 i;
     s32 idx = gCameras[0].pn;
     for (i = 0; i < 4; i++) {
@@ -2830,7 +2300,7 @@ static inline u8 *FindTarget_80024F30(void) {
     return NULL;
 }
 
-static inline f32 TargetAngle_80024F30(u8 *obj) {
+static inline f32 TargetAngle(u8 *obj) {
     f32 z = *(f32 *)(obj + 0x28);
     f32 x = *(f32 *)(obj + 0x20);
     return atan2(x, z);
@@ -2847,7 +2317,7 @@ static inline void SetCamDist_80024F30(Camera *cam, f32 dist) {
     cam->attn[2] = d[2] * dist + cam->wpos[2];
 }
 
-static inline void SetView_80024F30(s32 arg0, Camera *cam) {
+static inline void SetView(s32 arg0, Camera *cam) {
     f32 dir[3];
     f32 a[3];
     f32 b[3];
@@ -2884,12 +2354,12 @@ void camera_mode_target(s32 arg0) {
     f32 turn;
 
     reset = (cam->camobj == NULL) ? -1 : 0;
-    cam->camobj = (struct OBJGRP *)FindTarget_80024F30();
+    cam->camobj = (struct OBJGRP *)FindTarget();
     if (cam->camobj != NULL && *(u32 *)((u8 *)cam->camobj + 0x60) != 0) {
         if (reset != 0) {
             cam->trans_mode = 0;
         }
-        base = TargetAngle_80024F30((u8 *)cam->camobj);
+        base = TargetAngle((u8 *)cam->camobj);
         switch (cam->trans_mode) {
         case 0:
             cam->pyr[0] = 0.0f;
@@ -2935,7 +2405,7 @@ void camera_mode_target(s32 arg0) {
                 cam->radius = sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
                 cam->pyr[0] = get_pitch(&cam->wpos[0], &cam->attn[0]);
                 cam->pyr[1] = get_yaw(&cam->wpos[0], &cam->attn[0]);
-                SetView_80024F30(arg0, cam);
+                SetView(arg0, cam);
             } else {
                 cam->pyr[1] = AddAngle(cam->pyr[1], 3.141592654);
                 cam->radius = 15.0f;
@@ -2998,30 +2468,12 @@ void camera_mode_target(s32 arg0) {
             if (radius_changed != 0) {
                 SetCamDist_80024F30(cam, cam->radius);
             }
-            SetView_80024F30(arg0, cam);
+            SetView(arg0, cam);
         }
     }
 }
 
-#define gPlayers_80025640 ((u8 *)gPlayers)
 #define F(o) (*(f32 *)(b + (o)))
-
-typedef struct CameraView_80025640 {
-    /* 0x00 */ s32 active;
-    /* 0x04 */ f32 mtx[12];
-    /* 0x34 */ u8 _pad34[0x158];
-} CameraView_80025640;
-
-typedef struct CameraStateMatView_80025640 {
-    /* 0x00 */ u8 _pad00[0xCC];
-    /* 0xCC */ f32 mtx[12];
-    /* 0xFC */ u8 _padFC[0x90];
-} CameraStateMatView_80025640;
-
-typedef struct CameraStateView_80025640 {
-    /* 0x00 */ u8 _pad00[0xC8];
-    /* 0xC8 */ CameraView_80025640 cams[6];
-} CameraStateView_80025640;
 
 
 static inline f32 sqrtf_80025640(f32 x) {
@@ -3128,10 +2580,9 @@ static inline void shiftState(u8 *b, s32 mode) {
     *(s32 *)b = 0;
 }
 
-#define sCams (((CameraStateView_80025640 *)gCameraStateRaw)->cams)
 s32 debug_camera_pos(s32 arg0) {
     u8 *base = gCameraStateRaw;
-    u8 *b = (u8 *)&sCams[5];
+    u8 *b = (u8 *)&((CameraStateView *)gCameraStateRaw)->cameras[5];
     u8 *p;
     s32 i;
     s32 n = 5;
@@ -3140,7 +2591,7 @@ s32 debug_camera_pos(s32 arg0) {
     f32 len;
     f32 mx;
     f32 sc;
-    CameraView_80025640 *cams = sCams;
+    Camera *cams = ((CameraStateView *)gCameraStateRaw)->cameras;
 
     CopyCam((u8 *)cams, b);
     get_attn_pos_8002C9A8(5, cur);
@@ -3179,7 +2630,7 @@ s32 debug_camera_pos(s32 arg0) {
         dbgTextPrintfCol(0x28, 9, "PRE CAM=(%3d,%3d,%3d)", (s32)F(0x64), (s32)F(0x68), (s32)F(0x6C));
         dbgTextPrintfCol(0x28, 0xA, "PRE ATN=(%3d,%3d,%3d)", (s32)F(0x12C), (s32)F(0x130), (s32)F(0x134));
     }
-    for (i = 0, p = gPlayers_80025640; i <= arg0; i++, p += 0x335C) {
+    for (i = 0, p = ((u8 *)gPlayers); i <= arg0; i++, p += 0x335C) {
         if (*(s32 *)(p + 0xE8) == 1) {
             checkOnScreen(p, &((Camera *)(base + CAMERA_STATE_CAMERAS_OFF))[n].mat[0][0], n, i, &ret);
         }
@@ -3191,52 +2642,6 @@ s32 debug_camera_pos(s32 arg0) {
     return ret;
 }
 
-typedef struct {
-    /* 0x00 */ u8 pad0[4];
-    /* 0x04 */ void *obj;
-    /* 0x08 */ u8 pad8[0x24];
-    /* 0x2C */ f32 adj_scrnHY;
-    /* 0x30 */ u8 pad30[4];
-    /* 0x34 */ f32 adj_scrnFY;
-} CameraTargetView_80025CEC;
-
-typedef struct {
-    /* 0x000 */ u8 pad0[0xCC];
-    /* 0x0CC */ f32 view[48];
-    /* 0x18C */ f32 radius;
-    /* 0x190 */ u8 pad190[0x64];
-    /* 0x1F4 */ f32 attn[3];
-    /* 0x200 */ u8 pad200[0xA10 - 0x200];
-    /* 0xA10 */ CameraTargetView_80025CEC entries[15];
-} CameraStateView_80025CEC;
-
-typedef struct {
-    /* 0x000 */ u8 pad0[0x14];
-    /* 0x014 */ u8 obj[0x30];
-    /* 0x044 */ f32 pos44[3];
-    /* 0x050 */ u8 pad50[4];
-    /* 0x054 */ f32 pos[3];
-    /* 0x060 */ u8 pad60[0x204 - 0x60];
-    /* 0x204 */ s32 state;
-    /* 0x208 */ u8 pad208[0x838 - 0x208];
-    /* 0x838 */ f32 offset[3];
-    /* 0x844 */ u8 pad844[0x8A0 - 0x844];
-    /* 0x8A0 */ f32 scrX;
-    /* 0x8A4 */ f32 scrY;
-    /* 0x8A8 */ u8 pad8A8[0x335C - 0x8A8];
-} PlayerView_80025CEC;
-
-/* view of MBWINDOW (game/mb/mb_window.h); real type changes codegen:
- * reading gMBCurWindow->hcenter/vcenter directly reorders screen_limitation */
-typedef struct {
-    u8 pad0[8];
-    f32 hcenter;
-    f32 vcenter;
-} WindowView_80025CEC;
-
-#define gCameraState_80025CEC (*(CameraStateView_80025CEC *)gCameraStateRaw)
-#define gPlayers_80025CEC ((PlayerView_80025CEC *)gPlayers)
-#define lbl_80344EE8_80025CEC ((WindowView_80025CEC *)gMBCurWindow)
 
 
 static inline f32 fabsf_inline(f32 x) {
@@ -3279,7 +2684,7 @@ static inline f32 VecLen80025CEC(f32 *v) { return sqrtf80025CEC(v[0] * v[0] + v[
 
 s32 camera_debug_supervisor(s32 arg0, f32 *move) {
     CameraStateView *mgr = (CameraStateView *)gCameraStateRaw;
-    PlayerView_80025CEC *p = &gPlayers_80025CEC[arg0];
+    Player *p = &gPlayers[arg0];
     s32 h = MBScreenHeight();
     s32 w = MBScreenWidth();
     f32 pos[3];
@@ -3300,30 +2705,30 @@ s32 camera_debug_supervisor(s32 arg0, f32 *move) {
     CameraTarget *e;
     s32 i;
 
-    if (p->state == 0x1D) {
+    if (p->pmotion == 0x1D) {
         return 0;
     }
 
     view = &mgr->cameras[0].mat[0][0];
-    prevX = p->scrX;
-    prevY = p->scrY;
-    pos[0] = p->pos[0] + move[0];
-    pos[1] = p->pos[1] + move[1];
-    pos[2] = p->pos[2] + move[2];
+    prevX = p->floor_hi;
+    prevY = p->floor_lo;
+    pos[0] = p->col_pos[0] + move[0];
+    pos[1] = p->col_pos[1] + move[1];
+    pos[2] = p->col_pos[2] + move[2];
     MBWindowProject(pos, (MBCamNode *)view, 0, scr);
     x = scr[0];
     y = scr[1];
 
     for (i = 0, e = mgr->targets; i < 15; i++, e++) {
-        if (e->object == (CameraObjectView *)p->obj) {
+        if (e->object == (OBJGRP *)p->mat) {
             break;
         }
     }
     if (i < 15) {
         if (e->limitedTop[1] - e->limitedBottom[1] >= 0.6 * (MAX_Y - MIN_Y)) {
-            pos2[0] = p->pos44[0] + move[0];
-            pos2[1] = p->pos44[1] + move[1];
-            pos2[2] = p->pos44[2] + move[2];
+            pos2[0] = p->pos[0] + move[0];
+            pos2[1] = p->pos[1] + move[1];
+            pos2[2] = p->pos[2] + move[2];
             MBWindowProject(pos2, (MBCamNode *)view, 0, scr2);
             if (e->limitedTop[1] - e->limitedBottom[1] <= y - scr2[1]) {
                 move[0] = 0.0f;
@@ -3342,7 +2747,7 @@ s32 camera_debug_supervisor(s32 arg0, f32 *move) {
     }
 
     if (prevX > MIN_X && prevX < MAX_X && x > MIN_X && x < MAX_X &&
-        fabsf_inline(prevY - lbl_80344EE8_80025CEC->vcenter) > fabsf_inline(y - lbl_80344EE8_80025CEC->vcenter)) {
+        fabsf_inline(prevY - gMBCurWindow->vcenter) > fabsf_inline(y - gMBCurWindow->vcenter)) {
         if (gCameraTargetCount > 1 && (prevY <= MIN_Y || prevY >= MAX_Y) &&
             (mgr->cameras[0].radius >= 80.0 || gCamTargetItemIdx < 0)) {
             SetLock80025CEC(60, 1);
@@ -3351,7 +2756,7 @@ s32 camera_debug_supervisor(s32 arg0, f32 *move) {
     }
 
     if (prevY > MIN_Y && prevY < MAX_Y && y > MIN_Y && y < MAX_Y &&
-        fabsf_inline(prevX - lbl_80344EE8_80025CEC->hcenter) > fabsf_inline(x - lbl_80344EE8_80025CEC->hcenter)) {
+        fabsf_inline(prevX - gMBCurWindow->hcenter) > fabsf_inline(x - gMBCurWindow->hcenter)) {
         if (gCameraTargetCount > 1 && (prevX <= MIN_X || prevX >= MAX_X) &&
             (mgr->cameras[0].radius >= 80.0 || gCamTargetItemIdx < 0)) {
             SetLock80025CEC(60, 1);
@@ -3359,8 +2764,8 @@ s32 camera_debug_supervisor(s32 arg0, f32 *move) {
         return 3;
     }
 
-    if (fabsf_inline(prevY - lbl_80344EE8_80025CEC->vcenter) > fabsf_inline(y - lbl_80344EE8_80025CEC->vcenter) &&
-        fabsf_inline(prevX - lbl_80344EE8_80025CEC->hcenter) > fabsf_inline(x - lbl_80344EE8_80025CEC->hcenter)) {
+    if (fabsf_inline(prevY - gMBCurWindow->vcenter) > fabsf_inline(y - gMBCurWindow->vcenter) &&
+        fabsf_inline(prevX - gMBCurWindow->hcenter) > fabsf_inline(x - gMBCurWindow->hcenter)) {
         if (gCameraTargetCount > 1 && (prevX <= MIN_X || prevX >= MAX_X || prevY <= MIN_Y || prevY >= MAX_Y) &&
             (mgr->cameras[0].radius >= 80.0 || gCamTargetItemIdx < 0)) {
             SetLock80025CEC(60, 1);
@@ -3387,9 +2792,9 @@ s32 camera_debug_supervisor(s32 arg0, f32 *move) {
          * schedule this block a second time. */
         attn = ((Camera *)((u8 *)mgr + CAMERA_STATE_CAMERAS_OFF))->attn;
         attnZ = &mgr->cameras[0].attn[2];
-        rel[0] = p->pos44[0] + p->offset[0];
-        rel[1] = p->pos44[1] + p->offset[1];
-        rel[2] = p->pos44[2] + p->offset[2];
+        rel[0] = p->pos[0] + p->anchor_pos[0];
+        rel[1] = p->pos[1] + p->anchor_pos[1];
+        rel[2] = p->pos[2] + p->anchor_pos[2];
         rel[0] -= mgr->cameras[0].attn[0];
         rel[1] -= mgr->cameras[0].attn[1];
         rel[2] -= attn[2];
@@ -3417,8 +2822,8 @@ s32 camera_debug_supervisor(s32 arg0, f32 *move) {
                 }
             }
         } else if (distNew > distPrev) {
-            f32 dx = *attn - p->pos[0];
-            f32 dz = *attnZ - p->pos[2];
+            f32 dx = *attn - p->col_pos[0];
+            f32 dz = *attnZ - p->col_pos[2];
             f32 old = dx * dx + dz * dz;
 
             dx -= move[0];
@@ -3461,20 +2866,20 @@ s32 camera_debug_supervisor(s32 arg0, f32 *move) {
         return 5;
     }
 
-    pos[0] = p->pos44[0];
-    pos[1] = p->pos44[1];
-    pos[2] = p->pos44[2];
-    p->pos44[0] += move[0];
-    p->pos44[1] += move[1];
-    p->pos44[2] += move[2];
-    UpdateObjAttnOffset((struct OBJGRP *)p->obj, p->offset);
+    pos[0] = p->pos[0];
+    pos[1] = p->pos[1];
+    pos[2] = p->pos[2];
+    p->pos[0] += move[0];
+    p->pos[1] += move[1];
+    p->pos[2] += move[2];
+    UpdateObjAttnOffset((struct OBJGRP *)p->mat, p->anchor_pos);
     if (debug_camera_pos(arg0) != 0) {
         SetLock80025CEC(60, 1);
     }
-    p->pos44[0] = pos[0];
-    p->pos44[1] = pos[1];
-    p->pos44[2] = pos[2];
-    UpdateObjAttnOffset((struct OBJGRP *)p->obj, p->offset);
+    p->pos[0] = pos[0];
+    p->pos[1] = pos[1];
+    p->pos[2] = pos[2];
+    UpdateObjAttnOffset((struct OBJGRP *)p->mat, p->anchor_pos);
     return 6;
 }
 
@@ -3501,38 +2906,34 @@ void camera_request_change(s32 arg0, s32 arg1) {
 #define offsetof(type, memb) ((u32) & ((type*)0)->memb)
 #endif
 
-typedef struct Vec3_80026CF0 {
-    f32 x;
-    f32 y;
-    f32 z;
-} Vec3_80026CF0;
-
 /* Address-taken workspace used by camera_mode_level.  Keeping both camera
  * matrices in one object reproduces the retail function's 0x198-byte frame. */
-typedef struct CameraLevelScratch_80026CF0 {
+/* Address-taken workspace used by camera_mode_level.  Keeping both camera
+ * matrices in one object reproduces the retail function's 0x198-byte frame. */
+typedef struct CameraLevelScratch {
     u8 _pad00[0x0C];
-    Vec3_80026CF0 overheadDirection;        /* stack +0x18 */
-    Vec3_80026CF0 overheadPosition;         /* stack +0x24 */
-    Vec3_80026CF0 overheadAttention;        /* stack +0x30 */
+    Vec3f overheadDirection;        /* stack +0x18 */
+    Vec3f overheadPosition;         /* stack +0x24 */
+    Vec3f overheadAttention;        /* stack +0x30 */
     u8 _pad30[8];
-    Vec3_80026CF0 transmitterDirection;     /* stack +0x44 */
-    Vec3_80026CF0 transmitterPosition;      /* stack +0x50 */
-    Vec3_80026CF0 transmitterAttention;     /* stack +0x5C */
+    Vec3f transmitterDirection;     /* stack +0x44 */
+    Vec3f transmitterPosition;      /* stack +0x50 */
+    Vec3f transmitterAttention;     /* stack +0x5C */
     u8 _pad5C[8];
     volatile f32 transmitterRoot;  /* stack +0x70 */
     u8 _pad68[8];
-    Vec3_80026CF0 levelDirection;           /* stack +0x7C */
-    Vec3_80026CF0 levelPosition;            /* stack +0x88 */
-    Vec3_80026CF0 levelAttention;           /* stack +0x94 */
+    Vec3f levelDirection;           /* stack +0x7C */
+    Vec3f levelPosition;            /* stack +0x88 */
+    Vec3f levelAttention;           /* stack +0x94 */
     f32 normalizeLevel[3];         /* stack +0xA0 */
     u8 _padA0[0x14];
     f32 transmitterMatrix[16];     /* stack +0xC0 */
     u8 _padF4[0x0C];
-    Vec3_80026CF0 transformed;              /* stack +0x10C */
+    Vec3f transformed;              /* stack +0x10C */
     u8 _pad10C[0x0C];
-    Vec3_80026CF0 offset;                   /* stack +0x124 */
+    Vec3f offset;                   /* stack +0x124 */
     f32 overheadMatrix[16];        /* stack +0x130 */
-} CameraLevelScratch_80026CF0;
+} CameraLevelScratch;
 
 
 
@@ -3640,7 +3041,7 @@ typedef struct CameraLevelScratch_80026CF0 {
     } while (0)
 
 #define backup                   ((Camera*)(state + CAMERA_STATE_CAMERAS_OFF + 5 * CAMERA_STATE_CAMERA_STRIDE))
-#define followPositions          ((f32 (*)[3])(state + offsetof(CameraStateData, reticle_pos[0])))
+#define followPositions          ((f32 (*)[3])(state + offsetof(CameraStateView, reticle_pos[0])))
 
 
 #undef backup
@@ -3674,7 +3075,7 @@ void camera_mode_level(s32 reset)
   f64 wrappedAngle;
   Camera *cam1;
   f32 zeroValue;
-  CameraLevelScratch_80026CF0 scratch;
+  CameraLevelScratch scratch;
   Camera *cam3;
   Player *p2;
   f32 dz;
@@ -3704,12 +3105,12 @@ void camera_mode_level(s32 reset)
     LevelBoundAdd((f32 *)(levelCamera + 0x0C), gWorldInfo.worldmin, 8.0f, 0.0f, 8.0f);
     LevelBoundAdd((f32 *)(levelCamera + 0x18), gWorldInfo.worldmax, -8.0f, 4.0f, -8.0f);
   }
-  *((f32 *) (state + ((u32) (&((CameraStateData *) 0)->attn_min[0])))) = *((f32 *) (levelCamera + 0x0C));
-  *((f32 *) (state + ((u32) (&((CameraStateData *) 0)->attn_min[1])))) = *((f32 *) (levelCamera + 0x10));
-  *((f32 *) (state + ((u32) (&((CameraStateData *) 0)->attn_min[2])))) = *((f32 *) (levelCamera + 0x14));
-  *((f32 *) (state + ((u32) (&((CameraStateData *) 0)->attn_max[0])))) = *((f32 *) (levelCamera + 0x18));
-  *((f32 *) (state + ((u32) (&((CameraStateData *) 0)->attn_max[1])))) = *((f32 *) (levelCamera + 0x1C));
-  *((f32 *) (state + ((u32) (&((CameraStateData *) 0)->attn_max[2])))) = *((f32 *) (levelCamera + 0x20));
+  *((f32 *) (state + ((u32) (&((CameraStateView *) 0)->attn_min[0])))) = *((f32 *) (levelCamera + 0x0C));
+  *((f32 *) (state + ((u32) (&((CameraStateView *) 0)->attn_min[1])))) = *((f32 *) (levelCamera + 0x10));
+  *((f32 *) (state + ((u32) (&((CameraStateView *) 0)->attn_min[2])))) = *((f32 *) (levelCamera + 0x14));
+  *((f32 *) (state + ((u32) (&((CameraStateView *) 0)->attn_max[0])))) = *((f32 *) (levelCamera + 0x18));
+  *((f32 *) (state + ((u32) (&((CameraStateView *) 0)->attn_max[1])))) = *((f32 *) (levelCamera + 0x1C));
+  *((f32 *) (state + ((u32) (&((CameraStateView *) 0)->attn_max[2])))) = *((f32 *) (levelCamera + 0x20));
   camhit_edge_skip = 2;
   cam0 = (Camera *) (state + 0xC8);
   {
@@ -4202,30 +3603,9 @@ void ShakeCamera(s32 arg0, s32 arg1, s32 arg2, s32 arg3, f32 farg0) {
 }
 
 #pragma push
-typedef struct CameraView_80027870 {
-    /* 0x000 */ u8 _pad00[0xA4];
-    /* 0x0A4 */ f32 pyr[8];
-    /* 0x0C4 */ u8 _padC4[0xC8];
-} CameraView_80027870;
-
-typedef struct CameraStateView_80027870 {
-    /* 0x00 */ u8 _pad00[0x10];
-    /* 0x10 */ f32 yaw_hist0;
-    /* 0x14 */ f32 yaw_hist12[2];
-    /* 0x1C */ u8 _pad1C[0xAC];
-    /* 0xC8 */ CameraView_80027870 cams[1];
-} CameraStateView_80027870;
-
-/* view of CameraStateView_80027870 offset by whole cameras: cams[i] is slot[i].cam */
-typedef struct CameraStateSlotView_80027870 {
-    /* 0x000 */ u8 _pad00[0xC8];
-    /* 0x0C8 */ u8 cam[0xC4];
-} CameraStateSlotView_80027870;
 
 
 
-
-#define gCameraState_80027870 (*(CameraStateView_80027870 *)gCameraStateRaw)
 /* needs #pragma opt_lifetimes off: without it camera_orbit_update splits cam, forming the slot pointer in r4 and the cams pointer in r30 instead of reusing r30 for both ; no pragma-free source found */
 #pragma opt_lifetimes off
 static f32 nearest_dist(f32 *a, f32 *b) {
@@ -4239,7 +3619,7 @@ static f32 nearest_dist(f32 *a, f32 *b) {
 
 void camera_orbit_update(s32 arg0) {
     f32 *tbl = yaw_off;
-    CameraStateView_80027870 *mgr = &gCameraState_80027870;
+    CameraStateView *mgr = (CameraStateView *)gCameraStateRaw;
     f32 old;
 
     if (gNumTransmitters == 0) {
@@ -4275,20 +3655,20 @@ void camera_orbit_update(s32 arg0) {
     }
 
     {
-        CameraView_80027870 *cam = (CameraView_80027870 *)((u8 *)mgr + arg0 * sizeof(CameraView_80027870));
-        f32 prev = ((CameraStateView_80027870 *)cam)->cams[0].pyr[1];
+        Camera *cam = (Camera *)((u8 *)mgr + arg0 * sizeof(Camera));
+        f32 prev = ((CameraStateView *)cam)->cameras[0].pyr[1];
         f32 *hist;
         f32 diff;
         f32 step;
 
-        cam = ((CameraStateView_80027870 *)cam)->cams;
+        cam = ((CameraStateView *)cam)->cameras;
         if (level_intro_state != 0 || ignore_cam_limit != 0) {
             return;
         }
-        hist = mgr->yaw_hist12;
-        mgr->yaw_hist12[1] = mgr->yaw_hist12[0];
-        mgr->yaw_hist12[0] = mgr->yaw_hist0;
-        mgr->yaw_hist0 = prev;
+        hist = &mgr->yaw_hist[1];
+        mgr->yaw_hist[2] = mgr->yaw_hist[1];
+        mgr->yaw_hist[1] = mgr->yaw_hist[0];
+        mgr->yaw_hist[0] = prev;
         camera_collide_step(arg0, 0.33333334f);
         diff = fabsf_inline(supervisor_yaw - cam->pyr[1]);
         if (diff > 3.141592654) {
@@ -4331,8 +3711,8 @@ void camera_orbit_update(s32 arg0) {
             cam->pyr[1] = supervisor_yaw;
             rot_dir = 0;
         }
-        if ((cam->pyr[1] > 0.0f && hist[0] > 0.0f && mgr->yaw_hist0 < 0.0f) ||
-            (cam->pyr[1] < 0.0f && hist[0] < 0.0f && mgr->yaw_hist0 > 0.0f)) {
+        if ((cam->pyr[1] > 0.0f && hist[0] > 0.0f && mgr->yaw_hist[0] < 0.0f) ||
+            (cam->pyr[1] < 0.0f && hist[0] < 0.0f && mgr->yaw_hist[0] > 0.0f)) {
             cam->pyr[1] = supervisor_yaw;
             rot_dir = 0;
         }
@@ -4346,40 +3726,8 @@ void camera_orbit_update(s32 arg0) {
 #define offsetof(type, memb) ((u32) & ((type*)0)->memb)
 #endif
 
-typedef struct Vec3_80027CA4 {
-    f32 x;
-    f32 y;
-    f32 z;
-} Vec3_80027CA4;
-
 /* Address-taken workspace used by camera_mode_level.  Keeping both camera
  * matrices in one object reproduces the retail function's 0x198-byte frame. */
-typedef struct CameraLevelScratch_80027CA4 {
-    u8 _pad00[0x0C];
-    Vec3_80027CA4 overheadDirection;        /* stack +0x18 */
-    Vec3_80027CA4 overheadPosition;         /* stack +0x24 */
-    Vec3_80027CA4 overheadAttention;        /* stack +0x30 */
-    u8 _pad30[8];
-    Vec3_80027CA4 transmitterDirection;     /* stack +0x44 */
-    Vec3_80027CA4 transmitterPosition;      /* stack +0x50 */
-    Vec3_80027CA4 transmitterAttention;     /* stack +0x5C */
-    u8 _pad5C[8];
-    volatile f32 transmitterRoot;  /* stack +0x70 */
-    u8 _pad68[8];
-    Vec3_80027CA4 levelDirection;           /* stack +0x7C */
-    Vec3_80027CA4 levelPosition;            /* stack +0x88 */
-    Vec3_80027CA4 levelAttention;           /* stack +0x94 */
-    f32 normalizeLevel[3];         /* stack +0xA0 */
-    u8 _padA0[0x14];
-    f32 transmitterMatrix[16];     /* stack +0xC0 */
-    u8 _padF4[0x0C];
-    Vec3_80027CA4 transformed;              /* stack +0x10C */
-    u8 _pad10C[0x0C];
-    Vec3_80027CA4 offset;                   /* stack +0x124 */
-    f32 overheadMatrix[16];        /* stack +0x130 */
-    u8 _pad164[8];
-} CameraLevelScratch_80027CA4;
-
 
 
 
@@ -4486,7 +3834,7 @@ typedef struct CameraLevelScratch_80027CA4 {
     } while (0)
 
 #define backup                   ((Camera*)(state + CAMERA_STATE_CAMERAS_OFF + 5 * CAMERA_STATE_CAMERA_STRIDE))
-#define followPositions          ((f32 (*)[3])(state + offsetof(CameraStateData, reticle_pos[0])))
+#define followPositions          ((f32 (*)[3])(state + offsetof(CameraStateView, reticle_pos[0])))
 
 
 #undef backup
@@ -4878,29 +4226,6 @@ void ChangeWindow(void);
 
 #pragma push
 
-typedef struct CameraView_80028394 {
-    u8 pad0[0x64];
-    f32 wpos[3];
-    u8 pad70[0xA8 - 0x70];
-    f32 yaw;
-    u8 padAC[0xC4 - 0xAC];
-    f32 radius;
-    u8 padC8[0xE0 - 0xC8];
-    f32 num1;
-    f32 num2;
-    u8 padE8[0x12C - 0xE8];
-    f32 attn[3];
-    u8 pad138[0x18C - 0x138];
-} CameraView_80028394;
-
-typedef struct CameraStateView_80028394 {
-    u8 pad0[0x1C];
-    f32 start_wpos[3];
-    f32 start_attn[3];
-    u8 pad34[0xC8 - 0x34];
-    CameraView_80028394 ents[4];
-} CameraStateView_80028394;
-
 f32 cos(f32);
 f32 sin(f32);
 
@@ -4918,7 +4243,7 @@ static inline f32 sqrtf_80028394(f32 x) {
     return x;
 }
 
-static inline void MoveEnt28394(CameraView_80028394 *e, f32 x, f32 y, f32 z) {
+static inline void MoveEnt28394(Camera *e, f32 x, f32 y, f32 z) {
     f32 v[2];
 
     v[0] = x;
@@ -4941,8 +4266,8 @@ static f32 pitch_step(f32 diff, f32 rate) {
 }
 
 void camera_mode_spin(s32 idx) {
-    CameraStateView_80028394 *w = (CameraStateView_80028394 *)gCameraStateRaw;
-    CameraView_80028394 *e = (CameraView_80028394 *)((u8 *)w + 0xC8) + idx;
+    CameraStateView *w = (CameraStateView *)gCameraStateRaw;
+    Camera *e = (Camera *)((u8 *)w + CAMERA_STATE_CAMERAS_OFF) + idx;
     f32 ang;
     f32 s, c;
     f32 dx, dy, dz;
@@ -4950,20 +4275,20 @@ void camera_mode_spin(s32 idx) {
     s32 unused[6];
 
     if (idx == 0 && (gGameMode == 0x400D || gGameMode == 0x4013 || gGameMode == 0x4017)) {
-        e->yaw = camera_approach_yaw(e, e->num1);
-        e = &w->ents[0];
-        ang = w->ents[0].yaw;
+        e->pyr[1] = camera_approach_yaw(e, e->num1);
+        e = &w->cameras[0];
+        ang = w->cameras[0].pyr[1];
         s = sin(ang);
         c = cos(ang);
-        w->ents[0].wpos[0] = s * w->start_wpos[0];
-        w->ents[0].wpos[1] = w->start_wpos[1];
-        w->ents[0].wpos[2] = c * w->start_wpos[2];
-        w->ents[0].attn[0] = s * w->start_attn[0];
-        w->ents[0].attn[1] = w->start_attn[1];
-        w->ents[0].attn[2] = c * w->start_attn[2];
-        dx = w->ents[0].wpos[0] - w->ents[0].attn[0];
-        dy = w->ents[0].wpos[1] - w->ents[0].attn[1];
-        dz = w->ents[0].wpos[2] - w->ents[0].attn[2];
+        w->cameras[0].wpos[0] = s * w->start_wpos[0];
+        w->cameras[0].wpos[1] = w->start_wpos[1];
+        w->cameras[0].wpos[2] = c * w->start_wpos[2];
+        w->cameras[0].attn[0] = s * w->start_attn[0];
+        w->cameras[0].attn[1] = w->start_attn[1];
+        w->cameras[0].attn[2] = c * w->start_attn[2];
+        dx = w->cameras[0].wpos[0] - w->cameras[0].attn[0];
+        dy = w->cameras[0].wpos[1] - w->cameras[0].attn[1];
+        dz = w->cameras[0].wpos[2] - w->cameras[0].attn[2];
         dx = dx * dx + dy * dy + dz * dz;
         e->radius = sqrtf_80028394(dx);
         vx = s * e->num2;
@@ -5035,12 +4360,6 @@ f32 camera_approach_yaw(void *cam, f32 target) {
 }
 #pragma pop
 
-
-typedef struct ObjGrpView_80028670 {
-    /* 0x00 */ u8 _pad00[0x30];
-    /* 0x30 */ f32 position[3];
-    /* 0x3C */ u8 _pad3C[0x2C];
-} ObjGrpView_80028670;
 
 f32 cos(f32);
 f32 sin(f32);
@@ -5178,12 +4497,12 @@ f32 camera_lerp_yaw(f32 from, f32 to) {
 }
 
 #define PI_80028A74 3.141592654
-#define WRAP_PI_80028A74(x)                                  \
+#define WRAP_PI(x)                                  \
     ((x) > PI_80028A74 ? (x) - 2.0 * PI_80028A74             \
                        : (x) <= -PI_80028A74 ? 2.0 * PI_80028A74 + (x) : (x))
-#define RAD2DEG_80028A74(x) ((1.0 / PI_80028A74) * (180.0 * (x)))
+#define RAD2DEG(x) ((1.0 / PI_80028A74) * (180.0 * (x)))
 
-static inline f32 sqrtfL_80028A74(f32 x) {
+static inline f32 sqrtfL(f32 x) {
     volatile f32 y;
     if (x > 0.0f) {
         f64 guess = __frsqrte((f64)x);
@@ -5250,7 +4569,7 @@ void camera_mode_dest(s32 arg0) {
         break;
     case 1:
         cam->pyr[1] += (f32)(0.0026179938783333335 * gFrameTicks);
-        cam->pyr[1] = WRAP_PI_80028A74(cam->pyr[1]);
+        cam->pyr[1] = WRAP_PI(cam->pyr[1]);
         in[0] = 0.0f;
         in[1] = 0.0f;
         in[2] = cam->radius;
@@ -5275,7 +4594,7 @@ void camera_mode_dest(s32 arg0) {
             f32 a;
             adp = get_pitch(&cam->wpos[0], sTriggerCameras[closest_trans2].pos);
             ady = get_yaw(&cam->wpos[0], sTriggerCameras[closest_trans2].pos);
-            a = RAD2DEG_80028A74(FixAngle(2.0 * PI_80028A74 - ady));
+            a = RAD2DEG(FixAngle(2.0 * PI_80028A74 - ady));
             if (a < 0.0f) {
                 a += 360.0;
             }
@@ -5283,7 +4602,7 @@ void camera_mode_dest(s32 arg0) {
                 a = 0.0f;
             }
             if (lbl_80344A28 == 0) {
-                dbgTextPrintfCol(2, 3, "DEST P=%d, Y=%4.1f", (s32)RAD2DEG_80028A74(adp), a);
+                dbgTextPrintfCol(2, 3, "DEST P=%d, Y=%4.1f", (s32)RAD2DEG(adp), a);
             }
         }
         if (closest_trans1 != closest_trans2) {
@@ -5308,7 +4627,7 @@ void camera_mode_dest(s32 arg0) {
             out[2] = 0.0f;
             flyby_cam_time += gFrameTicks;
         }
-        len = sqrtfL_80028A74(out[0] * out[0] + out[1] * out[1] + out[2] * out[2]);
+        len = sqrtfL(out[0] * out[0] + out[1] * out[1] + out[2] * out[2]);
         if (len >= 4.0 || closest_trans1 != closest_trans2) {
             if (att_face_pitch < adp) {
                 if (att_face_pitch_vel < PI_80028A74 / 360.0) {
@@ -5338,7 +4657,7 @@ void camera_mode_dest(s32 arg0) {
             }
             done = 0;
             diff = ady - att_face_yaw;
-            diff = WRAP_PI_80028A74(diff);
+            diff = WRAP_PI(diff);
             step = att_face_yaw_vel * gFrameTicks;
             if (diff > 0.0f) {
                 if (att_face_yaw_vel < PI_80028A74 / 360.0) {
@@ -5367,9 +4686,9 @@ void camera_mode_dest(s32 arg0) {
                 }
             }
             att_face_yaw += step;
-            att_face_yaw = WRAP_PI_80028A74(att_face_yaw);
+            att_face_yaw = WRAP_PI(att_face_yaw);
             rot[0] = att_face_pitch;
-            rot[1] = WRAP_PI_80028A74(PI_80028A74 + att_face_yaw);
+            rot[1] = WRAP_PI(PI_80028A74 + att_face_yaw);
             rot[2] = 0.0f;
             CreateYPRMatrix(m, rot);
             in[0] = 0.0f;
@@ -5410,21 +4729,6 @@ void camera_mode_dest(s32 arg0) {
 }
 
 #pragma push
-typedef struct CameraView_8002951C {
-    /* 0x000 */ u8 _pad00[0xA4];
-    /* 0x0A4 */ f32 pyr[8];
-    /* 0x0C4 */ u8 _padC4[0xC8];
-} CameraView_8002951C;
-
-typedef struct CameraStateView_8002951C {
-    /* 0x00 */ u8 _pad00[0x10];
-    /* 0x10 */ f32 yaw_hist0;
-    /* 0x14 */ f32 yaw_hist12[2];
-    /* 0x1C */ u8 _pad1C[0xAC];
-    /* 0xC8 */ CameraView_8002951C cams[1];
-} CameraStateView_8002951C;
-
-#define gCameraState_8002951C (*(CameraStateView_8002951C *)gCameraStateRaw)
 void CameraSupervisor(s32 arg0);
 
 static inline f32 fabsf_inline2(f32 x) {
@@ -5437,17 +4741,17 @@ static inline f32 fabsf_inline2(f32 x) {
 /* needs #pragma opt_lifetimes off: without it DiffRate_8002951C splits cam, forming the slot pointer in r4 and the cams pointer in r30 instead of reusing r29 for both ; no pragma-free source found */
 #pragma opt_lifetimes off
 void DiffRate_8002951C(s32 arg0) {
-    CameraStateView_8002951C *mgr = &gCameraState_8002951C;
-    f32 *hist = mgr->yaw_hist12;
-    CameraView_8002951C *cam = (CameraView_8002951C *)((u8 *)mgr + arg0 * sizeof(CameraView_8002951C));
-    f32 prev = ((CameraStateView_8002951C *)cam)->cams[0].pyr[1];
+    CameraStateView *mgr = (CameraStateView *)gCameraStateRaw;
+    f32 *hist = &mgr->yaw_hist[1];
+    Camera *cam = (Camera *)((u8 *)mgr + arg0 * sizeof(Camera));
+    f32 prev = ((CameraStateView *)cam)->cameras[0].pyr[1];
     f32 diff;
     f32 step;
 
-    cam = ((CameraStateView_8002951C *)cam)->cams;
-    mgr->yaw_hist12[1] = mgr->yaw_hist12[0];
-    mgr->yaw_hist12[0] = mgr->yaw_hist0;
-    mgr->yaw_hist0 = prev;
+    cam = ((CameraStateView *)cam)->cameras;
+    mgr->yaw_hist[2] = mgr->yaw_hist[1];
+    mgr->yaw_hist[1] = mgr->yaw_hist[0];
+    mgr->yaw_hist[0] = prev;
     CameraSupervisor(arg0);
     diff = fabsf_inline2(supervisor_yaw - cam->pyr[1]);
     step = att_unit_dy * gFrameTicks;
@@ -5483,8 +4787,8 @@ void DiffRate_8002951C(s32 arg0) {
         cam->pyr[1] = supervisor_yaw;
         rot_dir = 0;
     }
-    if ((cam->pyr[1] > 0.0f && hist[0] > 0.0f && mgr->yaw_hist0 < 0.0f) ||
-        (cam->pyr[1] < 0.0f && hist[0] < 0.0f && mgr->yaw_hist0 > 0.0f)) {
+    if ((cam->pyr[1] > 0.0f && hist[0] > 0.0f && mgr->yaw_hist[0] < 0.0f) ||
+        (cam->pyr[1] < 0.0f && hist[0] < 0.0f && mgr->yaw_hist[0] > 0.0f)) {
         cam->pyr[1] = supervisor_yaw;
         rot_dir = 0;
     }
@@ -5670,28 +4974,6 @@ void CameraSupervisor(s32 arg0) {
     }
 }
 
-typedef struct CameraView_80029E8C {
-    /* 0x000 */ s32 state;
-    /* 0x004 */ f32 mat[12];
-    /* 0x034 */ f32 mat_pos[3];
-    /* 0x040 */ u8 _pad40[0x24];
-    /* 0x064 */ f32 wpos[3];
-    /* 0x070 */ u8 _pad70[0x14];
-    /* 0x084 */ f32 vel[4];
-    /* 0x094 */ f32 avel[4];
-    /* 0x0A4 */ f32 pyr[8];
-    /* 0x0C4 */ f32 radius;
-    /* 0x0C8 */ u8 _padC8[0x64];
-    /* 0x12C */ f32 attn[3];
-    /* 0x138 */ u8 _pad138[0x54];
-} CameraView_80029E8C;
-
-typedef struct CameraStateView_80029E8C {
-    /* 0x00 */ u8 _pad00[0xC8];
-    /* 0xC8 */ CameraView_80029E8C cams[4];
-} CameraStateView_80029E8C;
-
-#define gCameraState_80029E8C (*(CameraStateView_80029E8C *)gCameraStateRaw)
 
 static f32 nonzero_dist(f32 z) {
     if (z <= 0.001) {
@@ -5704,8 +4986,8 @@ void cam_orient_to_80029E8C(s32 arg0) {
     f32 m[16];
     f32 in[3];
     f32 out[3];
-    CameraStateView_80029E8C *mgr = &gCameraState_80029E8C;
-    CameraView_80029E8C *cam = (CameraView_80029E8C *)((u8 *)(mgr + 0) + 0xC8) + arg0;
+    CameraStateView *mgr = (CameraStateView *)gCameraStateRaw;
+    Camera *cam = (Camera *)((u8 *)(mgr + 0) + CAMERA_STATE_CAMERAS_OFF) + arg0;
 
     if (level_intro_state != 0 || wave_end_state != 0 || gNumTransmitters == 0) {
         return;
@@ -5723,9 +5005,9 @@ void cam_orient_to_80029E8C(s32 arg0) {
         }
         cam->avel[2] = cam->avel[1] = cam->avel[0] =
             cam->vel[2] = cam->vel[1] = cam->vel[0] = 0.0f;
-        cam->attn[0] = mgr->cams[0].attn[0];
-        cam->attn[1] = mgr->cams[0].attn[1];
-        cam->attn[2] = mgr->cams[0].attn[2];
+        cam->attn[0] = mgr->cameras[0].attn[0];
+        cam->attn[1] = mgr->cameras[0].attn[1];
+        cam->attn[2] = mgr->cameras[0].attn[2];
         CreateYPRMatrix(m, cam->pyr);
         in[0] = 0.0f;
         in[1] = 0.0f;
@@ -5741,7 +5023,6 @@ void cam_orient_to_80029E8C(s32 arg0) {
 /* Functions from 0x8002A024 to 0x8002A124, found by decomp-toolkit. */
 #include "common.h"
 
-#define gPlayers_8002A024 ((u8 *)gPlayers)
 
 s32 MoveCam_walk_8002A024(s32 arg0) {
     s32 a;
@@ -5751,7 +5032,7 @@ s32 MoveCam_walk_8002A024(s32 arg0) {
 
     switch (cam_start_event) {
     case 1: {
-        Player *q = (Player *)gPlayers_8002A024;
+        Player *q = gPlayers;
         s32 i;
 
         ok = 1;
@@ -5791,9 +5072,6 @@ s32 MoveCam_walk_8002A024(s32 arg0) {
     return ok == 0;
 }
 
-#define gCurLevel_8002A124 (*(u8 * *)&gCurLevel)
-#define gPlayers_8002A124 ((u8 *)gPlayers)
-#define PlayerControl_8002A124 ((u8 *)PlayerControl)
 void write_stage_info(s32);
 typedef struct CameraBlob {
     u8 data[0x18C];
@@ -5825,7 +5103,7 @@ s32 init_game_cam(s32 arg0) {
     s32 b;
 
     n = 2;
-    obj = *(u8 **)(gCurLevel_8002A124 + 0x60);
+    obj = (u8 *)gCurLevel->camera;
     base = gCameraStateRaw;
     p = (u8 *)&((CameraBlob *)(base + 0xC8))[arg0];
     if (arg0 != 2) {
@@ -5839,8 +5117,8 @@ s32 init_game_cam(s32 arg0) {
         }
         if (gScriptedCameraState < 0x2D) {
             for (i = 0; i < 4; i++) {
-                if (*(s32 *)(gPlayers_8002A124 + i * 0x335C + 0xE8) == 1 &&
-                    (*(u32 *)(PlayerControl_8002A124 + i * 0x3C + 0x8) & 0x020000FF)) {
+                if (*(s32 *)(((u8 *)gPlayers) + i * 0x335C + 0xE8) == 1 &&
+                    (*(u32 *)(((u8 *)PlayerControl) + i * 0x3C + 0x8) & 0x020000FF)) {
                     gScriptedCameraState = 2;
                 }
             }
@@ -5850,8 +5128,8 @@ s32 init_game_cam(s32 arg0) {
     write_stage_info(gScriptedCameraState);
     if (old > 1 && gScriptedCameraState == 1) {
         for (i = 0; i < 4; i++) {
-            if (*(s32 *)(gPlayers_8002A124 + i * 0x335C + 0xE8) == 1) {
-                *(s32 *)(gPlayers_8002A124 + i * 0x335C + 0x91C) = 4;
+            if (*(s32 *)(((u8 *)gPlayers) + i * 0x335C + 0xE8) == 1) {
+                *(s32 *)(((u8 *)gPlayers) + i * 0x335C + 0x91C) = 4;
             }
         }
     }
@@ -6119,36 +5397,6 @@ void calc_cam_pyr_8002A97C(s32 arg0, s32 arg1) {
 }
 
 #pragma push
-typedef struct { f32 x, y, z; } Vec3_8002ABE0;
-typedef struct {
-    u8 _pad00[0x64];
-    Vec3_8002ABE0 wpos;
-    u8 p1[4];
-    Vec3_8002ABE0 old_wpos;
-    u8 _pad80[0xa4 - 0x80];
-    f32 pyr[4];
-    f32 pyr_delta_x;
-    u8 _padB8[0xc4 - 0xb8];
-    f32 radius;
-    u8 _padC8[4];
-    s32 timer;
-    u8 _padD0[0x12c - 0xd0];
-    Vec3_8002ABE0 attn;
-    u8 _pad138[0x18c - 0x138];
-} CameraView_8002ABE0;
-typedef struct {
-    s32 state;
-    u8 *obj;
-    u8 _pad08[0x30];
-} CameraTargetView_8002ABE0;
-typedef struct {
-    s32 dir_blocked[4];
-    u8 _pad10[0xc8 - 0x10];
-    CameraView_8002ABE0 cams[6];
-    CameraTargetView_8002ABE0 targets[15];
-} CameraStateView_8002ABE0;
-
-#define gCameraState_8002ABE0 (*(CameraStateView_8002ABE0 *)gCameraStateRaw)
 
 #define PI_2ABE0 3.141592654
 static const f64 kMaxPitch2ABE0 = 89.8 * PI_2ABE0 / 180.0;
@@ -6157,23 +5405,23 @@ static const f32 kStep2ABE0 = 0.02f;
     ((x) > PI_2ABE0 ? (x) - 2.0 * PI_2ABE0                \
                     : (x) <= -PI_2ABE0 ? 2.0 * PI_2ABE0 + (x) : (x))
 
-static inline void Orbit_2ABE0(CameraView_8002ABE0 *cam, f32 *m, f32 *in, f32 *out) {
+static inline void Orbit_2ABE0(Camera *cam, f32 *m, f32 *in, f32 *out) {
     CreateYPRMatrix(m, cam->pyr);
     in[0] = 0.0f;
     in[1] = 0.0f;
     in[2] = cam->radius;
     WorldVector(in, out, m);
-    cam->wpos.x = cam->attn.x + out[0];
-    cam->wpos.y = cam->attn.y + out[1];
-    cam->wpos.z = cam->attn.z + out[2];
+    cam->wpos[0] = cam->attn[0] + out[0];
+    cam->wpos[1] = cam->attn[1] + out[1];
+    cam->wpos[2] = cam->attn[2] + out[2];
 }
 
-static inline BOOL Hit_2ABE0(CameraStateView_8002ABE0 *g, CameraView_8002ABE0 *cam) {
-    CameraTargetView_8002ABE0 *slot;
+static inline BOOL Hit_2ABE0(CameraStateView *g, Camera *cam) {
+    CameraTarget *slot;
     s32 i;
     BOOL hit = FALSE;
     for (i = 0, slot = g->targets; i < 15; i++, slot++) {
-        if (slot->state > 0 && CameraCollide(&cam->wpos, slot->obj + 0x40)) {
+        if (slot->active > 0 && CameraCollide(cam->wpos, slot->object->attn_pos)) {
             hit = TRUE;
             break;
         }
@@ -6181,7 +5429,7 @@ static inline BOOL Hit_2ABE0(CameraStateView_8002ABE0 *g, CameraView_8002ABE0 *c
     return hit;
 }
 
-static inline void Turn_2ABE0(CameraStateView_8002ABE0 *g) {
+static inline void Turn_2ABE0(CameraStateView *g) {
     s32 found;
     s32 i;
     s32 j;
@@ -6212,12 +5460,12 @@ static inline void Turn_2ABE0(CameraStateView_8002ABE0 *g) {
     }
 }
 
-static inline BOOL Blocked_2ABE0(CameraView_8002ABE0 *cam) {
+static inline BOOL Blocked_2ABE0(Camera *cam) {
     BOOL hit = FALSE;
     s32 i;
-    CameraTargetView_8002ABE0 *slot;
-    for (i = 0, slot = gCameraState_8002ABE0.targets; i < 15; i++, slot++) {
-        if (slot->state > 0 && CameraCollide(&cam->wpos, slot->obj + 0x40)) {
+    CameraTarget *slot;
+    for (i = 0, slot = ((CameraStateView *)gCameraStateRaw)->targets; i < 15; i++, slot++) {
+        if (slot->active > 0 && CameraCollide(cam->wpos, slot->object->attn_pos)) {
             hit = TRUE;
             break;
         }
@@ -6228,8 +5476,8 @@ static inline BOOL Blocked_2ABE0(CameraView_8002ABE0 *cam) {
 /* needs #pragma opt_lifetimes off: without it get_cam_wpos_8002ABE0 splits cam, copying old_wpos through r3 instead of r30, and swaps r4/r5 in the cam_dir turn search ; no pragma-free source found */
 #pragma opt_lifetimes off
 void get_cam_wpos_8002ABE0(s32 arg0) {
-    CameraStateView_8002ABE0 *g = &gCameraState_8002ABE0;
-    CameraView_8002ABE0 *cam;
+    CameraStateView *g = (CameraStateView *)gCameraStateRaw;
+    Camera *cam;
     f32 m[16];
     f32 in[3];
     f32 out[3];
@@ -6240,11 +5488,11 @@ void get_cam_wpos_8002ABE0(s32 arg0) {
     f32 sx, sy, sz, sb;
     f32 step;
 
-    cam = (CameraView_8002ABE0 *)((u8 *)g + arg0 * sizeof(CameraView_8002ABE0));
-    ((CameraStateView_8002ABE0 *)cam)->cams[0].old_wpos.x = ((CameraStateView_8002ABE0 *)cam)->cams[0].wpos.x;
-    ((CameraStateView_8002ABE0 *)cam)->cams[0].old_wpos.y = ((CameraStateView_8002ABE0 *)cam)->cams[0].wpos.y;
-    ((CameraStateView_8002ABE0 *)cam)->cams[0].old_wpos.z = ((CameraStateView_8002ABE0 *)cam)->cams[0].wpos.z;
-    cam = ((CameraStateView_8002ABE0 *)cam)->cams;
+    cam = (Camera *)((u8 *)g + arg0 * sizeof(Camera));
+    ((CameraStateView *)cam)->cameras[0].old_wpos[0] = ((CameraStateView *)cam)->cameras[0].wpos[0];
+    ((CameraStateView *)cam)->cameras[0].old_wpos[1] = ((CameraStateView *)cam)->cameras[0].wpos[1];
+    ((CameraStateView *)cam)->cameras[0].old_wpos[2] = ((CameraStateView *)cam)->cameras[0].wpos[2];
+    cam = ((CameraStateView *)cam)->cameras;
     if (gNumTransmitters == 0 && yaw_timer <= 0) {
         for (i = 0; i < 4; i++) {
             g->dir_blocked[i] = 0;
@@ -6261,10 +5509,10 @@ void get_cam_wpos_8002ABE0(s32 arg0) {
         }
     }
     Orbit_2ABE0(cam, m, in, out);
-    sx = cam->wpos.x;
-    sy = cam->wpos.y;
-    sz = cam->wpos.z;
-    sb = cam->pyr_delta_x;
+    sx = cam->wpos[0];
+    sy = cam->wpos[1];
+    sz = cam->wpos[2];
+    sb = cam->pyr_delta[0];
     if (gNumTransmitters == 0) {
         if (!Hit_2ABE0(g, cam)) {
             if (cam->timer >= 0) {
@@ -6272,38 +5520,38 @@ void get_cam_wpos_8002ABE0(s32 arg0) {
             }
             if (cam->timer < 0) {
                 if (pitch_dir > 0) {
-                    if (cam->pyr_delta_x > 0.0) {
-                        cam->pyr_delta_x -= 0.02f;
-                        if (cam->pyr_delta_x < 0.0) {
-                            cam->pyr_delta_x = 0.0f;
+                    if (cam->pyr_delta[0] > 0.0) {
+                        cam->pyr_delta[0] -= 0.02f;
+                        if (cam->pyr_delta[0] < 0.0) {
+                            cam->pyr_delta[0] = 0.0f;
                         }
                         cam->pyr[0] -= 0.02f;
                         Orbit_2ABE0(cam, m, in, out);
                         if (Hit_2ABE0(g, cam)) {
-                            cam->pyr_delta_x = sb;
-                            cam->wpos.x = sx;
-                            cam->wpos.y = sy;
-                            cam->wpos.z = sz;
+                            cam->pyr_delta[0] = sb;
+                            cam->wpos[0] = sx;
+                            cam->wpos[1] = sy;
+                            cam->wpos[2] = sz;
                         }
                     } else {
-                        cam->pyr_delta_x = 0.0f;
+                        cam->pyr_delta[0] = 0.0f;
                     }
                 } else {
-                    if (cam->pyr_delta_x < 0.0) {
-                        cam->pyr_delta_x += 0.02f;
-                        if (cam->pyr_delta_x > 0.0) {
-                            cam->pyr_delta_x = 0.0f;
+                    if (cam->pyr_delta[0] < 0.0) {
+                        cam->pyr_delta[0] += 0.02f;
+                        if (cam->pyr_delta[0] > 0.0) {
+                            cam->pyr_delta[0] = 0.0f;
                         }
                         cam->pyr[0] += 0.02f;
                         Orbit_2ABE0(cam, m, in, out);
                         if (Hit_2ABE0(g, cam)) {
-                            cam->pyr_delta_x = sb;
-                            cam->wpos.x = sx;
-                            cam->wpos.y = sy;
-                            cam->wpos.z = sz;
+                            cam->pyr_delta[0] = sb;
+                            cam->wpos[0] = sx;
+                            cam->wpos[1] = sy;
+                            cam->wpos[2] = sz;
                         }
                     } else {
-                        cam->pyr_delta_x = 0.0f;
+                        cam->pyr_delta[0] = 0.0f;
                     }
                 }
             }
@@ -6315,13 +5563,13 @@ void get_cam_wpos_8002ABE0(s32 arg0) {
             if (pitch_dir > 0) {
                 step = 0.02f;
                 if (cam->pyr[0] <= 89.8 * PI_2ABE0 / 180.0 - step) {
-                    cam->pyr_delta_x += 0.02f;
+                    cam->pyr_delta[0] += 0.02f;
                     cam->pyr[0] += 0.02f;
                     Orbit_2ABE0(cam, m, in, out);
                 }
             } else {
                 if (cam->pyr[0] >= 0.02f) {
-                    cam->pyr_delta_x -= 0.02f;
+                    cam->pyr_delta[0] -= 0.02f;
                     cam->pyr[0] -= 0.02f;
                     Orbit_2ABE0(cam, m, in, out);
                 }
@@ -6331,29 +5579,18 @@ void get_cam_wpos_8002ABE0(s32 arg0) {
 }
 #pragma pop
 
-typedef struct CameraDataView {
-    u8 pad0[0x36];
-    s16 special_radius;
-} CameraDataView;
-
-typedef struct LevelDataCameraView {
-    u8 pad0[0x60];
-    CameraDataView *camera;
-} LevelDataCameraView;
-
-#define gCurLevel_8002B2D4 (*(LevelDataCameraView * *)&gCurLevel)
 f32 get_cam_dist(s32);
 
 s32 adjust_radius_8002B2D4(s32 arg0) {
     Camera *cam = &gCameras[arg0];
-    CameraDataView *obj;
+    camera_data *obj;
     f32 target;
     f32 diff;
     f32 step;
     f32 k;
 
     target = get_cam_dist(arg0);
-    obj = gCurLevel_8002B2D4->camera;
+    obj = gCurLevel->camera;
     if (0.0 == target) {
         return 0;
     }
@@ -6382,7 +5619,7 @@ s32 adjust_radius_8002B2D4(s32 arg0) {
             cam->radius += step;
             radius_changed = 1;
         } else if (target < cam->radius) {
-            if (camhit_edge == 0 || obj->special_radius != 0) {
+            if (camhit_edge == 0 || (s16)obj->special_radius != 0) {
                 cam->radius -= step;
                 radius_changed = 1;
             }
@@ -6394,20 +5631,9 @@ s32 adjust_radius_8002B2D4(s32 arg0) {
 /* Functions from 0x8002B450 to 0x8002B828, found by decomp-toolkit. */
 #include "common.h"
 
-typedef struct CameraTargetBoxView {
-    s32 state;
-    u8 pad4[0x14];
-    f32 scrnHX;
-    f32 scrnHY;
-    u8 pad20[4];
-    f32 scrnFY;
-    u8 pad28[0x10];
-} CameraTargetBoxView;
-
-#define gCameraTargets_8002B450 ((CameraTargetBoxView *)gCameraTargets)
 f32 get_cam_dist(s32 idx) {
     Camera *obj;
-    CameraTargetBoxView *box;
+    CameraTarget *box;
     s32 i;
     f32 result;
     f32 zoomOut;
@@ -6443,12 +5669,12 @@ f32 get_cam_dist(s32 idx) {
     minX = minZ = 10000000.0f;
     maxX = maxZ = -10000000.0f;
     result = obj->radius;
-    box = gCameraTargets_8002B450;
+    box = gCameraTargets;
     for (i = 0; i < 15; i++, box++) {
-        if (box->state > 0) {
-            x = box->scrnHX;
-            z1 = box->scrnHY;
-            z0 = box->scrnFY;
+        if (box->active > 0) {
+            x = box->projectedTop[0];
+            z1 = box->projectedTop[1];
+            z0 = box->projectedBottom[1];
             if (x < minX) {
                 minX = x;
             }
@@ -6525,44 +5751,10 @@ f32 get_cam_dist(s32 idx) {
     return result;
 }
 
-typedef struct CameraView_8002B828 {
-    u8 pad0[0x64];
-    f32 wpos_x, wpos_y, wpos_z;
-    u8 pad70[0x38];
-    f32 yaw;
-    u8 padAC[0x18];
-    f32 radius;
-    u8 padC8[0x24];
-    s32 c_mode;
-    u8 padF0[0x3C];
-    f32 attn_x, attn_y, attn_z;
-    u8 pad138[0x28];
-    f32 attn_dest_y;
-    u8 pad164[0x28];
-} CameraView_8002B828;
-
-typedef struct CameraTargetView_8002B828 {
-    s32 state;
-    f32* obj;
-    u8 pad8[0x20];
-    f32 adj_scrnHX, adj_scrnHY;
-    u8 pad30[4];
-    f32 adj_scrnFY;
-    u8 pad38[0];
-} CameraTargetView_8002B828;
-
-typedef struct CameraStateView_8002B828 {
-    u8 pad0[0x34];
-    f32 recorder_wpos_x, recorder_wpos_y, recorder_wpos_z;
-    u8 pad40[0x88];
-    CameraView_8002B828 cams[6];
-    CameraTargetView_8002B828 ents[15];
-} CameraStateView_8002B828;
-
 extern f32 sin(f32);
 extern f32 cos(f32);
 
-static inline void decay_8002B828(f32* x, f32 step) {
+static inline void decay(f32* x, f32 step) {
     if (*x > 0.0) {
         if ((*x -= step) <= 0.0) *x = 0.0f;
     } else if (*x < 0.0) {
@@ -6571,13 +5763,13 @@ static inline void decay_8002B828(f32* x, f32 step) {
     if (fabsf_inline(*x) < step) *x = 0.0f;
 }
 
-static inline f32 wrap_8002B828(f64 a) {
+static inline f32 wrap(f64 a) {
     if (a > 3.141592654) a -= 6.283185308;
     else if (a <= -3.141592654) a = 6.283185308 + a;
     return a;
 }
 
-static inline void wrapp_8002B828(f32* a) {
+static inline void wrapp(f32* a) {
     *a = *a > 3.141592654 ? *a - 6.283185308 : (*a <= -3.141592654 ? 6.283185308 + *a : *a);
 }
 
@@ -6590,12 +5782,11 @@ static inline void push_8002B828(f32 ang, f32* v, f32* ox, f32* oy) {
     *oy += s * fabsf_inline(*v);
 }
 
-#define gCurLevel_8002B828 (*(u8 * *)&gCurLevel)
 extern f32 sin(f32);
 extern f32 cos(f32);
 
 /* sets the distance of a point from (cx, cy, cz) to k times the normalised offset */
-static inline void setDist_8002B828(f32* x, f32* y, f32* z, f32 cx, f32 cy, f32 cz, f32 k) {
+static inline void setDist(f32* x, f32* y, f32* z, f32 cx, f32 cy, f32 cz, f32 k) {
     f32 v[3];
 
     v[0] = *x - cx;
@@ -6610,12 +5801,11 @@ static inline void setDist_8002B828(f32* x, f32* y, f32* z, f32 cx, f32 cy, f32 
 
 
 /* CameraStateView_8002B828 is a view of the gCameraState block (see the cameradata.h comment above). */
-#define gCameraState_8002B828 (*(CameraStateView_8002B828 *)gCameraStateRaw)
 
 
 void StandardCamera_8002B828(s32 arg0) {
-    CameraStateView_8002B828 *mgr = &gCameraState_8002B828;
-    CameraView_8002B828* c = (CameraView_8002B828 *)((u8 *)mgr + 0xC8) + arg0;
+    CameraStateView *mgr = (CameraStateView *)gCameraStateRaw;
+    Camera *c = (Camera *)((u8 *)mgr + CAMERA_STATE_CAMERAS_OFF) + arg0;
     s32 prev = SupervisorMode;
     s32 h;
     s32 w;
@@ -6638,8 +5828,8 @@ void StandardCamera_8002B828(s32 arg0) {
 
     h = (minX = 1000.0f, maxX = -1000.0f, dx = 0.0f, (0, minY = 1000.0f), maxY = -1000.0f, dy = 0.0f, MBScreenHeight());
     w = MBScreenWidth();
-    if (gCurLevel_8002B828 != 0) {
-        u8* p = *(u8**)(gCurLevel_8002B828 + 0x60);
+    if (gCurLevel != NULL) {
+        u8* p = (u8 *)gCurLevel->camera;
         if (arg0 == 0 && cur_cam_idx == 0 && c->c_mode == 3) {
             if (gBossType >= 0) { (void)w; } else if (gBossType == 0x22) { } else {
                 ox = 0.0f;
@@ -6654,14 +5844,14 @@ void StandardCamera_8002B828(s32 arg0) {
                     cam_max_rad = *(f32*)(p + 0x30);
                 }
                 if (gCameraTargetCount > 0) {
-                    CameraTargetView_8002B828* e;
+                    CameraTarget * e;
                     s32 i;
-                    for (e = mgr->ents, i = 0; i < 15; i++, e++) {
-                        if (e->state != 0) {
-                            if (minX > e->adj_scrnHX) minX = e->adj_scrnHX;
-                            if (maxX < e->adj_scrnHX) maxX = e->adj_scrnHX;
-                            if (maxY < e->adj_scrnHY) maxY = e->adj_scrnHY;
-                            if (minY > e->adj_scrnFY) minY = e->adj_scrnFY;
+                    for (e = mgr->targets, i = 0; i < 15; i++, e++) {
+                        if (e->active != 0) {
+                            if (minX > e->limitedTop[0]) minX = e->limitedTop[0];
+                            if (maxX < e->limitedTop[0]) maxX = e->limitedTop[0];
+                            if (maxY < e->limitedTop[1]) maxY = e->limitedTop[1];
+                            if (minY > e->limitedBottom[1]) minY = e->limitedBottom[1];
                         }
                     }
                     if (gCameraTargetCount == 1) minY = maxY;
@@ -6670,27 +5860,27 @@ void StandardCamera_8002B828(s32 arg0) {
                 }
                 if (gCameraTargetCount < 1 || c->radius <= *(f32*)(p + 0x30) || (camreset_mode == 0 && lock_zoom_in != 0 && SupervisorMode == 0) || cam_spd < 0.6) {
                     if (dx >= 6.0) {
-                        decay_8002B828(&HorzOffset, 0.02f);
+                        decay(&HorzOffset, 0.02f);
                     }
                     if (dy >= 6.0) {
-                        decay_8002B828(&VertOffset, 0.02f);
+                        decay(&VertOffset, 0.02f);
                     }
                 } else {
                     if ((fabsf_inline(dx) >= 16.0 && 0.0 == HorzOffset) || (fabsf_inline(dx) >= 6.0 && 0.0 != HorzOffset)) {
                         if (dx >= 0.0) HorzOffset += 0.02;
                         else HorzOffset -= 0.02;
                     } else if (fabsf_inline(dx) < 4.0) {
-                        decay_8002B828(&HorzOffset, 0.01f);
+                        decay(&HorzOffset, 0.01f);
                     }
                     if ((fabsf_inline(dy) >= 16.0 && 0.0 == VertOffset) || (fabsf_inline(dy) >= 6.0 && 0.0 != VertOffset)) {
                         if (dy >= 0.0) VertOffset -= 0.02;
                         else VertOffset += 0.02;
                     } else if (fabsf_inline(dy) < 4.0) {
-                        decay_8002B828(&VertOffset, 0.01f);
+                        decay(&VertOffset, 0.01f);
                     }
                 }
                 if (0.0 != HorzOffset) {
-                    f32 a = c->yaw;
+                    f32 a = c->pyr[1];
                     f64 d;
                     if (HorzOffset > 0.0) a -= 1.570796327;
                     else a += 1.570796327;
@@ -6703,7 +5893,7 @@ void StandardCamera_8002B828(s32 arg0) {
                     SupervisorMode = 1;
                 }
                 if (0.0 != VertOffset) {
-                    f32 a = c->yaw;
+                    f32 a = c->pyr[1];
                     f64 d;
                     if (!(VertOffset > 0.0)) a += 3.141592654;
                     d = a;
@@ -6719,46 +5909,46 @@ void StandardCamera_8002B828(s32 arg0) {
                     SupervisorTimer = 0;
                 } else {
                     f32 lo = 10000000.0f, hi = -10000000.0f;
-                    CameraTargetView_8002B828* e;
+                    CameraTarget * e;
                     s32 i;
                     f32* py;
                     f32* pz;
-                    for (e = mgr->ents, i = 0; i < 15; i++, e++) {
-                        if (e->state > 0) {
-                            f32 z = e->obj[0x44 / 4];
+                    for (e = mgr->targets, i = 0; i < 15; i++, e++) {
+                        if (e->active > 0) {
+                            f32 z = e->object->attn_pos[1];
                             if (z < lo) lo = z;
                             if (z > hi) hi = z;
                         }
                     }
-                    py = &mgr->recorder_wpos_y;
-                    pz = &mgr->recorder_wpos_z;
-                    mgr->recorder_wpos_x = ox + c->wpos_x;
-                    *py = oz + c->wpos_y;
-                    *pz = oy + c->wpos_z;
-                    tx = ox + c->attn_x;
+                    py = &mgr->recorder_wpos[1];
+                    pz = &mgr->recorder_wpos[2];
+                    mgr->recorder_wpos[0] = ox + c->wpos[0];
+                    *py = oz + c->wpos[1];
+                    *pz = oy + c->wpos[2];
+                    tx = ox + c->attn[0];
                     ty = 0.5 * (hi + lo);
-                    tz = oy + c->attn_z;
-                    c->attn_y = ty;
-                    c->attn_dest_y = ty;
-                    setDist_8002B828(&mgr->recorder_wpos_x, py, pz, tx, ty, tz, c->radius);
+                    tz = oy + c->attn[2];
+                    c->attn[1] = ty;
+                    c->attn_dest[1] = ty;
+                    setDist(&mgr->recorder_wpos[0], py, pz, tx, ty, tz, c->radius);
                 }
                 if (SupervisorMode != 0) {
-                    f32 a = someone_will_be_off_screen(arg0, &c->wpos_x);
-                    if (a < someone_will_be_off_screen(arg0, &mgr->recorder_wpos_x)) {
+                    f32 a = someone_will_be_off_screen(arg0, &c->wpos[0]);
+                    if (a < someone_will_be_off_screen(arg0, &mgr->recorder_wpos[0])) {
                         SupervisorMode = 0;
                         SupervisorTimer = 0;
                         HorzOffset = 0.0f;
                         VertOffset = 0.0f;
-                        mgr->recorder_wpos_x = c->wpos_x;
-                        mgr->recorder_wpos_y = c->wpos_y;
-                        mgr->recorder_wpos_z = c->wpos_z;
+                        mgr->recorder_wpos[0] = c->wpos[0];
+                        mgr->recorder_wpos[1] = c->wpos[1];
+                        mgr->recorder_wpos[2] = c->wpos[2];
                     } else {
-                        c->wpos_x = mgr->recorder_wpos_x;
-                        c->wpos_y = mgr->recorder_wpos_y;
-                        c->wpos_z = mgr->recorder_wpos_z;
-                        c->attn_x += ox;
-                        c->attn_y += oz;
-                        c->attn_z += oy;
+                        c->wpos[0] = mgr->recorder_wpos[0];
+                        c->wpos[1] = mgr->recorder_wpos[1];
+                        c->wpos[2] = mgr->recorder_wpos[2];
+                        c->attn[0] += ox;
+                        c->attn[1] += oz;
+                        c->attn[2] += oy;
                     }
                 }
                 if (prev == 0 && SupervisorMode == 1) {
@@ -6771,36 +5961,14 @@ void StandardCamera_8002B828(s32 arg0) {
 }
 
 
-typedef struct CameraTargetView_8002C180 {
-    /* 0x00 */ s32 state;
-    /* 0x04 */ u8 *obj;
-    /* 0x08 */ u8 _pad08[0x30];
-} CameraTargetView_8002C180;
 
-
-
-#define gCameraState_8002C180 (*(CameraStateView_8002C180 *)gCameraStateRaw)
-typedef struct CameraView_8002C180 {
-    /* 0x000 */ u8 _pad00[4];
-    /* 0x004 */ f32 mtx[3][4];
-    /* 0x034 */ f32 mat_pos_x;
-    /* 0x038 */ f32 mat_pos_y;
-    /* 0x03C */ f32 mat_pos_z;
-    /* 0x040 */ u8 _pad40[0x14C];
-} CameraView_8002C180;
-
-typedef struct CameraStateView_8002C180 {
-    /* 0x000 */ u8 _pad00[0xC8];
-    /* 0x0C8 */ CameraView_8002C180 views[6];
-    /* 0xA10 */ CameraTargetView_8002C180 entries[15];
-} CameraStateView_8002C180;
 
 
 f32 someone_will_be_off_screen(s32 arg0, f32 *pos) {
     s32 h;
     s32 w;
-    CameraStateView_8002C180 *mgr = &gCameraState_8002C180;
-    CameraTargetView_8002C180 *ent;
+    CameraStateView *mgr = (CameraStateView *)gCameraStateRaw;
+    CameraTarget *ent;
     s32 i;
     f32 oldX;
     f32 oldY;
@@ -6829,15 +5997,15 @@ f32 someone_will_be_off_screen(s32 arg0, f32 *pos) {
     maxY = maxX;
     h = MBScreenHeight();
     w = MBScreenWidth();
-    oldX = mgr->views[arg0].mat_pos_x;
-    oldY = mgr->views[arg0].mat_pos_y;
-    oldZ = mgr->views[arg0].mat_pos_z;
-    mgr->views[arg0].mat_pos_x = pos[0];
-    mgr->views[arg0].mat_pos_y = pos[1];
-    mgr->views[arg0].mat_pos_z = pos[2];
-    for (i = 0, ent = mgr->entries; i < 15; i++, ent++) {
-        if (ent->state != 0) {
-            MBWindowProject((f32 *)(ent->obj + 0x40), (MBCamNode *)&((CameraStateView *)gCameraStateRaw)->cameras[arg0].mat[0][0], 0, sc0);
+    oldX = mgr->cameras[arg0].mat[3][0];
+    oldY = mgr->cameras[arg0].mat[3][1];
+    oldZ = mgr->cameras[arg0].mat[3][2];
+    mgr->cameras[arg0].mat[3][0] = pos[0];
+    mgr->cameras[arg0].mat[3][1] = pos[1];
+    mgr->cameras[arg0].mat[3][2] = pos[2];
+    for (i = 0, ent = mgr->targets; i < 15; i++, ent++) {
+        if (ent->active != 0) {
+            MBWindowProject(ent->object->attn_pos, (MBCamNode *)&((CameraStateView *)gCameraStateRaw)->cameras[arg0].mat[0][0], 0, sc0);
             x = sc0[0];
             y = sc0[1];
             if (x < minX) {
@@ -6852,7 +6020,7 @@ f32 someone_will_be_off_screen(s32 arg0, f32 *pos) {
             if (y > maxY) {
                 maxY = y;
             }
-            MBWindowProject((f32 *)(ent->obj + 0x30), (MBCamNode *)&((CameraStateView *)gCameraStateRaw)->cameras[arg0].mat[0][0], 0, sc1);
+            MBWindowProject(ent->object->worldmat[3], (MBCamNode *)&((CameraStateView *)gCameraStateRaw)->cameras[arg0].mat[0][0], 0, sc1);
             x = sc1[0];
             y = sc1[1];
             if (x < minX) {
@@ -6886,39 +6054,29 @@ f32 someone_will_be_off_screen(s32 arg0, f32 *pos) {
     if (sx < sy) {
         sx = sy;
     }
-    mgr->views[arg0].mat_pos_x = oldX;
-    mgr->views[arg0].mat_pos_y = oldY;
-    mgr->views[arg0].mat_pos_z = oldZ;
+    mgr->cameras[arg0].mat[3][0] = oldX;
+    mgr->cameras[arg0].mat[3][1] = oldY;
+    mgr->cameras[arg0].mat[3][2] = oldZ;
     return sx;
 }
 
 
-typedef struct CameraTargetView_8002C49C {
-    /* 0x00 */ s32 state;
-    /* 0x04 */ u32 obj;
-    /* 0x08 */ f32 pos_x;
-    /* 0x0C */ f32 pos_y;
-    /* 0x10 */ f32 pos_z;
-    /* 0x14 */ u8 _pad14[0x24];
-} CameraTargetView_8002C49C;
-
-#define gCameraTargets_8002C49C ((CameraTargetView_8002C49C *)gCameraTargets)
 void recalc_lookat(s32, s32);
 
 void del_target(void *arg0) {
-    CameraTargetView_8002C49C *p;
+    CameraTarget *p;
     s32 i;
     s32 found = 0;
 
     if (gCameraTargetCount != 0) {
-        for (i = 0, p = gCameraTargets_8002C49C; i < 15; i++, p++) {
-            if (p->state != 0 && (u32)arg0 == p->obj) {
-                p->state = 0;
+        for (i = 0, p = gCameraTargets; i < 15; i++, p++) {
+            if (p->active != 0 && (struct OBJGRP *)arg0 == p->object) {
+                p->active = 0;
                 found = 1;
-                p->obj = 0;
-                p->pos_x = 0.0f;
-                p->pos_y = 0.0f;
-                p->pos_z = 0.0f;
+                p->object = NULL;
+                p->position[0] = 0.0f;
+                p->position[1] = 0.0f;
+                p->position[2] = 0.0f;
                 gCameraTargetCount--;
                 break;
             }
@@ -6931,17 +6089,11 @@ void del_target(void *arg0) {
 
 
 
-typedef struct CameraStateView_8002C53C {
-    /* 0x000 */ u8 _pad00[0xA10];
-    /* 0xA10 */ CameraTargetView_8002C49C targets[15];
-} CameraStateView_8002C53C;
-
-#define gCameraState_8002C53C (*(CameraStateView_8002C53C *)gCameraStateRaw)
 void recalc_lookat(s32, s32);
 
 void add_target(void *arg0) {
-    CameraStateView_8002C53C *base = &gCameraState_8002C53C;
-    CameraTargetView_8002C49C *p;
+    CameraStateView *base = (CameraStateView *)gCameraStateRaw;
+    CameraTarget *p;
     s32 i;
     s32 found = 0;
 
@@ -6949,24 +6101,24 @@ void add_target(void *arg0) {
         if (gCameraTargetCount == 0) {
             f32 zero = 0.0f;
             for (i = 0, p = base->targets; i < 15; i++, p++) {
-                p->state = 0;
-                p->obj = 0;
-                p->pos_x = zero;
-                p->pos_y = zero;
-                p->pos_z = zero;
+                p->active = 0;
+                p->object = NULL;
+                p->position[0] = zero;
+                p->position[1] = zero;
+                p->position[2] = zero;
             }
             gCameraTargetCount = 0;
         }
         for (i = 0, p = base->targets; i < 15; i++, p++) {
-            if ((u32)arg0 == p->obj) {
+            if ((struct OBJGRP *)arg0 == p->object) {
                 return;
             }
         }
         for (i = 0, p = base->targets; i < 15; i++, p++) {
-            if (p->state == 0) {
-                p->state = 1;
+            if (p->active == 0) {
+                p->active = 1;
                 found = 1;
-                p->obj = (u32)arg0;
+                p->object = (struct OBJGRP *)arg0;
                 gCameraTargetCount++;
                 break;
             }
@@ -6982,27 +6134,17 @@ void add_target(void *arg0) {
 /* Functions from 0x8002C640 to 0x8002C680, found by decomp-toolkit. */
 #include "common.h"
 
-typedef struct CameraTargetView_8002C640 {
-    /* 0x00 */ s32 state;
-    /* 0x04 */ s32 obj;
-    /* 0x08 */ f32 pos_x;
-    /* 0x0C */ f32 pos_y;
-    /* 0x10 */ f32 pos_z;
-    /* 0x14 */ u8 _pad14[0x24];
-} CameraTargetView_8002C640;
-
-#define gCameraTargets_8002C640 ((CameraTargetView_8002C640 *)gCameraTargets)
 
 void init_targets(void) {
-    CameraTargetView_8002C640 *p;
+    CameraTarget *p;
     s32 i;
 
-    for (i = 0, p = gCameraTargets_8002C640; i < 15; i++, p++) {
-        p->state = 0;
-        p->obj = 0;
-        p->pos_x = 0.0f;
-        p->pos_y = 0.0f;
-        p->pos_z = 0.0f;
+    for (i = 0, p = gCameraTargets; i < 15; i++, p++) {
+        p->active = 0;
+        p->object = NULL;
+        p->position[0] = 0.0f;
+        p->position[1] = 0.0f;
+        p->position[2] = 0.0f;
     }
     gCameraTargetCount = 0;
 }
@@ -7202,80 +6344,18 @@ f32 get_pitch(f32 *a, f32 *b) {
 }
 
 
-typedef struct {
-    u8 _pad00[0x40];
-    f32 attn_pos[3];
-} ObjGrpView_8002C9A8;
-
-typedef struct {
-    /* 0x000 */ u8 _pad00[0xA4];
-    /* 0x0A4 */ f32 pitch;
-    /* 0x0A8 */ f32 yaw;
-    /* 0x0AC */ u8 _padAC[0x2C];
-    /* 0x0D8 */ s32 unvib;
-    /* 0x0DC */ u8 _padDC[0x10];
-    /* 0x0EC */ s32 c_mode;
-    /* 0x0F0 */ u8 _padF0[8];
-    /* 0x0F8 */ s32 a_mode;
-    /* 0x0FC */ u8 _padFC[0x18];
-    /* 0x114 */ s32 cn;
-    /* 0x118 */ ObjGrpView_8002C9A8 *attnobj;
-    /* 0x11C */ u8 _pad11C[0x10];
-    /* 0x12C */ f32 attn[3];
-    /* 0x138 */ u8 _pad138[4];
-    /* 0x13C */ f32 old_attn[3];
-    /* 0x148 */ u8 _pad148[0x14];
-    /* 0x15C */ f32 attn_dest[3];
-    /* 0x168 */ u8 _pad168[4];
-    /* 0x16C */ f32 attn_dest_no_offset[3];
-    /* 0x178 */ u8 _pad178[0x14];
-} CameraView_8002C9A8;
-
-typedef struct {
-    s32 state;
-    ObjGrpView_8002C9A8 *obj;
-    u8 _pad08[0x30];
-} CameraTargetView_8002C9A8;
-
-typedef struct {
-    /* 0x000 */ u8 _pad00[0xB0];
-    /* 0x0B0 */ f32 attn_max[3];
-    /* 0x0BC */ f32 attn_min[3];
-    /* 0x0C8 */ CameraView_8002C9A8 cams[6];
-    /* 0xA10 */ CameraTargetView_8002C9A8 ents[15];
-} CameraStateView_8002C9A8;
-
-typedef struct {
-    u8 _pad00[0x30];
-    f32 mat_pos[3];
-} MBNodeView_8002C9A8;
-
-typedef struct {
-    u8 _pad00[0x28];
-    MBNodeView_8002C9A8 *nodeptr;
-} WorldObjView_8002C9A8;
-
-typedef struct {
-    u8 _pad00[0xDC];
-    WorldObjView_8002C9A8 *trigger_target;
-    u8 _padE0[0x10];
-} ItemView_8002C9A8;
-
 f32 cos(f32);
 f32 sin(f32);
-#define gCameraState_8002C9A8 (*(CameraStateView_8002C9A8 *)gCameraStateRaw)
-#define lbl_80344824_8002C9A8 (*(void * *)&active_player_mask)
-#define lbl_80344950_8002C9A8 (*(ItemView_8002C9A8 * *)&sItems)
 
-static inline f32 CamSin_8002C9A8(f32 a) {
+static inline f32 CamSin(f32 a) {
     return cos(a);
 }
 
-static inline f32 CamCos_8002C9A8(f32 a) {
+static inline f32 CamCos(f32 a) {
     return sin(a);
 }
 
-static inline void CopyVec_8002C9A8(f32 *dst, f32 *src) {
+static inline void CopyVec(f32 *dst, f32 *src) {
     dst[0] = src[0];
     dst[1] = src[1];
     dst[2] = src[2];
@@ -7284,9 +6364,9 @@ static inline void CopyVec_8002C9A8(f32 *dst, f32 *src) {
 
 void get_attn_pos_8002C9A8(s32 arg0, f32 *out)
 {
-  CameraStateView_8002C9A8 *mgr = &gCameraState_8002C9A8;
-  CameraView_8002C9A8 *cam = (CameraView_8002C9A8 *)((u8 *)mgr + 0xC8) + arg0;
-  CameraTargetView_8002C9A8 *ent;
+  CameraStateView *mgr = (CameraStateView *)gCameraStateRaw;
+  Camera *cam = (Camera *)((u8 *)mgr + CAMERA_STATE_CAMERAS_OFF) + arg0;
+  CameraTarget *ent;
   s32 i;
   s32 mode;
   f32 minX;
@@ -7306,7 +6386,7 @@ void get_attn_pos_8002C9A8(s32 arg0, f32 *out)
   f32 dz;
   u8 unused[0x50];
 
-  CopyVec_8002C9A8(cam->old_attn, cam->attn);
+  CopyVec(cam->old_attn, cam->attn);
   mode = cam->a_mode;
   if (gCurWorldIdx < 0)
   {
@@ -7315,17 +6395,17 @@ void get_attn_pos_8002C9A8(s32 arg0, f32 *out)
       cam->attn[0] = 0.0f;
       cam->attn[1] = 0.0f;
       cam->attn[2] = 0.0f;
-      CopyVec_8002C9A8(out, cam->attn);
+      CopyVec(out, cam->attn);
     }
-    CopyVec_8002C9A8(cam->attn_dest, out);
-    CopyVec_8002C9A8(cam->attn_dest_no_offset, out);
+    CopyVec(cam->attn_dest, out);
+    CopyVec(cam->attn_dest_no_offset, out);
     return;
   }
-  if ((mode == 1) || ((gGameMode & 0x4000) && (lbl_80344824_8002C9A8 == ((void *) 0))))
+  if ((mode == 1) || ((gGameMode & 0x4000) && (active_player_mask == 0)))
   {
-    CopyVec_8002C9A8(out, cam->attn);
-    CopyVec_8002C9A8(cam->attn_dest, out);
-    CopyVec_8002C9A8(cam->attn_dest_no_offset, out);
+    CopyVec(out, cam->attn);
+    CopyVec(cam->attn_dest, out);
+    CopyVec(cam->attn_dest_no_offset, out);
     return;
   }
   if ((mode == 3) || (((u32) (mode - 5)) <= 4))
@@ -7338,10 +6418,10 @@ void get_attn_pos_8002C9A8(s32 arg0, f32 *out)
     }
     else
     {
-      CopyVec_8002C9A8(out, cam->attn);
+      CopyVec(out, cam->attn);
     }
-    CopyVec_8002C9A8(cam->attn_dest, out);
-    CopyVec_8002C9A8(cam->attn_dest_no_offset, out);
+    CopyVec(cam->attn_dest, out);
+    CopyVec(cam->attn_dest_no_offset, out);
     return;
   }
   if (mode == 10)
@@ -7354,10 +6434,10 @@ void get_attn_pos_8002C9A8(s32 arg0, f32 *out)
     }
     else
     {
-      CopyVec_8002C9A8(out, cam->attn);
+      CopyVec(out, cam->attn);
     }
-    CopyVec_8002C9A8(cam->attn_dest, out);
-    CopyVec_8002C9A8(cam->attn_dest_no_offset, out);
+    CopyVec(cam->attn_dest, out);
+    CopyVec(cam->attn_dest_no_offset, out);
     return;
   }
   if (lock_zoom_in == 0)
@@ -7366,22 +6446,22 @@ void get_attn_pos_8002C9A8(s32 arg0, f32 *out)
   }
   if ((cam->unvib >= 180) && (gCamTargetItemIdx >= 0))
   {
-    out[0] = lbl_80344950_8002C9A8[gCamTargetItemIdx].trigger_target->nodeptr->mat_pos[0];
-    out[1] = lbl_80344950_8002C9A8[gCamTargetItemIdx].trigger_target->nodeptr->mat_pos[1];
-    out[2] = lbl_80344950_8002C9A8[gCamTargetItemIdx].trigger_target->nodeptr->mat_pos[2];
-    CopyVec_8002C9A8(cam->attn_dest, out);
-    CopyVec_8002C9A8(cam->attn_dest_no_offset, out);
+    out[0] = sItems[gCamTargetItemIdx].data.trigger.target->nodeptr->mat[3][0];
+    out[1] = sItems[gCamTargetItemIdx].data.trigger.target->nodeptr->mat[3][1];
+    out[2] = sItems[gCamTargetItemIdx].data.trigger.target->nodeptr->mat[3][2];
+    CopyVec(cam->attn_dest, out);
+    CopyVec(cam->attn_dest_no_offset, out);
     return;
   }
   minX = (minY = (minZ = 10000000.0f));
   maxX = (maxY = (maxZ = -10000000.0f));
-  for (i = 0, ent = mgr->ents; i < 15; i++, ent++)
+  for (i = 0, ent = mgr->targets; i < 15; i++, ent++)
   {
-    if (ent->state > 0)
+    if (ent->active > 0)
     {
-      x = ent->obj->attn_pos[0];
-      y = ent->obj->attn_pos[1];
-      z = ent->obj->attn_pos[2];
+      x = ent->object->attn_pos[0];
+      y = ent->object->attn_pos[1];
+      z = ent->object->attn_pos[2];
       if (x < minX)
       {
         minX = x;
@@ -7412,20 +6492,20 @@ void get_attn_pos_8002C9A8(s32 arg0, f32 *out)
   out[0] = 0.5 * (minX + maxX);
   out[1] = 0.5 * (minY + maxY);
   out[2] = 0.5 * (minZ + maxZ);
-  CopyVec_8002C9A8(cam->attn_dest_no_offset, out);
+  CopyVec(cam->attn_dest_no_offset, out);
   if (cam->c_mode == 3)
   {
     if (gNumTransmitters == 0)
     {
-      out[2] += 0.5 * ((0.5 * (maxZ - minZ)) * cos(cam->pitch));
+      out[2] += 0.5 * ((0.5 * (maxZ - minZ)) * cos(cam->pyr[0]));
     }
     else
     {
-      out[0] += (((f32) (0.75 * (0.5 * (maxX - minX)))) * CamSin_8002C9A8(cam->pitch)) * CamCos_8002C9A8(cam->yaw);
-      out[2] += (((f32) (0.75 * (0.5 * (maxZ - minZ)))) * CamSin_8002C9A8(cam->pitch)) * CamSin_8002C9A8(cam->yaw);
+      out[0] += (((f32) (0.75 * (0.5 * (maxX - minX)))) * CamSin(cam->pyr[0])) * CamCos(cam->pyr[1]);
+      out[2] += (((f32) (0.75 * (0.5 * (maxZ - minZ)))) * CamSin(cam->pyr[0])) * CamSin(cam->pyr[1]);
     }
   }
-  CopyVec_8002C9A8(cam->attn_dest, out);
+  CopyVec(cam->attn_dest, out);
   saveX = out[0];
   saveY = out[1];
   saveZ = out[2];
@@ -7471,40 +6551,8 @@ void get_attn_pos_8002C9A8(s32 arg0, f32 *out)
 #define offsetof(type, memb) ((u32) & ((type*)0)->memb)
 #endif
 
-typedef struct Vec3_8002CF78 {
-    f32 x;
-    f32 y;
-    f32 z;
-} Vec3_8002CF78;
-
 /* Address-taken workspace used by camera_mode_level.  Keeping both camera
  * matrices in one object reproduces the retail function's 0x198-byte frame. */
-typedef struct CameraLevelScratch_8002CF78 {
-    u8 _pad00[0x0C];
-    Vec3_8002CF78 overheadDirection;        /* stack +0x18 */
-    Vec3_8002CF78 overheadPosition;         /* stack +0x24 */
-    Vec3_8002CF78 overheadAttention;        /* stack +0x30 */
-    u8 _pad30[8];
-    Vec3_8002CF78 transmitterDirection;     /* stack +0x44 */
-    Vec3_8002CF78 transmitterPosition;      /* stack +0x50 */
-    Vec3_8002CF78 transmitterAttention;     /* stack +0x5C */
-    u8 _pad5C[8];
-    volatile f32 transmitterRoot;  /* stack +0x70 */
-    u8 _pad68[8];
-    Vec3_8002CF78 levelDirection;           /* stack +0x7C */
-    Vec3_8002CF78 levelPosition;            /* stack +0x88 */
-    Vec3_8002CF78 levelAttention;           /* stack +0x94 */
-    f32 normalizeLevel[3];         /* stack +0xA0 */
-    u8 _padA0[0x14];
-    f32 transmitterMatrix[16];     /* stack +0xC0 */
-    u8 _padF4[0x0C];
-    Vec3_8002CF78 transformed;              /* stack +0x10C */
-    u8 _pad10C[0x0C];
-    Vec3_8002CF78 offset;                   /* stack +0x124 */
-    f32 overheadMatrix[16];        /* stack +0x130 */
-    u8 _pad164[8];
-} CameraLevelScratch_8002CF78;
-
 
 
 
@@ -7611,7 +6659,7 @@ typedef struct CameraLevelScratch_8002CF78 {
     } while (0)
 
 #define backup                   ((Camera*)(state + CAMERA_STATE_CAMERAS_OFF + 5 * CAMERA_STATE_CAMERA_STRIDE))
-#define followPositions          ((f32 (*)[3])(state + offsetof(CameraStateData, reticle_pos[0])))
+#define followPositions          ((f32 (*)[3])(state + offsetof(CameraStateView, reticle_pos[0])))
 
 
 #undef backup
@@ -7787,7 +6835,7 @@ void InitCamera(s32 resetAll)
     f32 out[3];
     s32 scrW = MBScreenWidth();
     s32 uiFov = 0;
-    CameraStateData* new_var = (CameraStateData*)0;
+    CameraStateView* new_var = (CameraStateView*)0;
     f32 zero;
     s32 zi;
     f32 m2[16];
@@ -7959,22 +7007,22 @@ void InitCamera(s32 resetAll)
             c0->pyr[1] = c0->num1;
             c0->num2 = 0.0f;
             wxz = -22.6f;
-            *(f32*)(cs + offsetof(CameraStateData, start_wpos[0])) = wxz;
-            ((CameraStateData*)cs)->start_wpos[1] = 8.2f;
-            ((CameraStateData*)cs)->start_wpos[2] = wxz;
+            *(f32*)(cs + offsetof(CameraStateView, start_wpos[0])) = wxz;
+            ((CameraStateView*)cs)->start_wpos[1] = 8.2f;
+            ((CameraStateView*)cs)->start_wpos[2] = wxz;
             axz = 32.8f;
-            *(f32*)(cs + offsetof(CameraStateData, start_attn[0])) = axz;
-            ((CameraStateData*)cs)->start_attn[1] = 1.1f;
-            ((CameraStateData*)cs)->start_attn[2] = axz;
+            *(f32*)(cs + offsetof(CameraStateView, start_attn[0])) = axz;
+            ((CameraStateView*)cs)->start_attn[1] = 1.1f;
+            ((CameraStateView*)cs)->start_attn[2] = axz;
             ang = *(f32*)(cs + CAMERA_STATE_CAMERAS_OFF + ((u32)&inline_fn(0)->pyr[1]));
             s = sin(ang);
             c = cos(ang);
             *(f32*)(cs + CAMERA_STATE_CAMERAS_OFF + ((u32)&inline_fn(0)->wpos[0])) = s * *(f32*)(cs + ((u32)&new_var->start_wpos[0]));
-            *(f32*)(cs + CAMERA_STATE_CAMERAS_OFF + ((u32)&inline_fn(0)->wpos[1])) = ((CameraStateData*)cs)->start_wpos[1];
-            *(f32*)(cs + CAMERA_STATE_CAMERAS_OFF + ((u32)&inline_fn(0)->wpos[2])) = c * ((CameraStateData*)cs)->start_wpos[2];
-            *(f32*)(cs + CAMERA_STATE_CAMERAS_OFF + ((u32)&inline_fn(0)->attn[0])) = s * *(f32*)(cs + offsetof(CameraStateData, start_attn[0]));
-            *(f32*)(cs + CAMERA_STATE_CAMERAS_OFF + ((u32)&inline_fn(0)->attn[1])) = ((CameraStateData*)cs)->start_attn[1];
-            *(f32*)(cs + CAMERA_STATE_CAMERAS_OFF + ((u32)&inline_fn(0)->attn[2])) = c * ((CameraStateData*)cs)->start_attn[2];
+            *(f32*)(cs + CAMERA_STATE_CAMERAS_OFF + ((u32)&inline_fn(0)->wpos[1])) = ((CameraStateView*)cs)->start_wpos[1];
+            *(f32*)(cs + CAMERA_STATE_CAMERAS_OFF + ((u32)&inline_fn(0)->wpos[2])) = c * ((CameraStateView*)cs)->start_wpos[2];
+            *(f32*)(cs + CAMERA_STATE_CAMERAS_OFF + ((u32)&inline_fn(0)->attn[0])) = s * *(f32*)(cs + offsetof(CameraStateView, start_attn[0]));
+            *(f32*)(cs + CAMERA_STATE_CAMERAS_OFF + ((u32)&inline_fn(0)->attn[1])) = ((CameraStateView*)cs)->start_attn[1];
+            *(f32*)(cs + CAMERA_STATE_CAMERAS_OFF + ((u32)&inline_fn(0)->attn[2])) = c * ((CameraStateView*)cs)->start_attn[2];
             dx = *(f32*)(cs + CAMERA_STATE_CAMERAS_OFF + ((u32)&inline_fn(0)->wpos[0])) - *(f32*)(cs + CAMERA_STATE_CAMERAS_OFF + ((u32)&inline_fn(0)->attn[0]));
             dy = *(f32*)(cs + CAMERA_STATE_CAMERAS_OFF + ((u32)&inline_fn(0)->wpos[1])) - *(f32*)(cs + CAMERA_STATE_CAMERAS_OFF + ((u32)&inline_fn(0)->attn[1]));
             dz = *(f32*)(cs + CAMERA_STATE_CAMERAS_OFF + ((u32)&inline_fn(0)->wpos[2])) - *(f32*)(cs + CAMERA_STATE_CAMERAS_OFF + ((u32)&inline_fn(0)->attn[2]));
@@ -8367,54 +7415,29 @@ void ChangeWindow(void) {
     MBWindowSetRegion(WindowLeft, WindowRight, WindowTop, WindowBottom, WindowFudge);
 }
 
-typedef struct {
-    f32 x;
-    f32 y;
-    f32 z;
-    f32 w;
-} Vec4_8002E328;
-
-typedef struct {
-    u8 _pad00[4];
-    char mat[0x60];
-    Vec4_8002E328 wpos[6];
-    f32 radius;
-    s32 trans_mode;
-    s32 timer;
-    s32 mode;
-    s32 flags;
-    s32 unvib;
-    f32 value;
-    f32 num1;
-    f32 num2;
-    f32 num3;
-    s32 c_mode[12];
-    Vec4_8002E328 offset[7];
-} CameraCopyView;
-
 
 void CopyCam(void *s, void *d) {
-    CameraCopyView *src = s;
-    CameraCopyView *dst = d;
-    CopyMat4((f32 *)src->mat, (f32 *)dst->mat);
-    dst->wpos[0].x = src->wpos[0].x;
-    dst->wpos[0].y = src->wpos[0].y;
-    dst->wpos[0].z = src->wpos[0].z;
-    dst->wpos[1].x = src->wpos[1].x;
-    dst->wpos[1].y = src->wpos[1].y;
-    dst->wpos[1].z = src->wpos[1].z;
-    dst->wpos[2].x = src->wpos[2].x;
-    dst->wpos[2].y = src->wpos[2].y;
-    dst->wpos[2].z = src->wpos[2].z;
-    dst->wpos[3].x = src->wpos[3].x;
-    dst->wpos[3].y = src->wpos[3].y;
-    dst->wpos[3].z = src->wpos[3].z;
-    dst->wpos[4].x = src->wpos[4].x;
-    dst->wpos[4].y = src->wpos[4].y;
-    dst->wpos[4].z = src->wpos[4].z;
-    dst->wpos[5].x = src->wpos[5].x;
-    dst->wpos[5].y = src->wpos[5].y;
-    dst->wpos[5].z = src->wpos[5].z;
+    Camera *src = s;
+    Camera *dst = d;
+    CopyMat4(src->mat[0], dst->mat[0]);
+    dst->wpos[0] = src->wpos[0];
+    dst->wpos[1] = src->wpos[1];
+    dst->wpos[2] = src->wpos[2];
+    dst->old_wpos[0] = src->old_wpos[0];
+    dst->old_wpos[1] = src->old_wpos[1];
+    dst->old_wpos[2] = src->old_wpos[2];
+    dst->vel[0] = src->vel[0];
+    dst->vel[1] = src->vel[1];
+    dst->vel[2] = src->vel[2];
+    dst->avel[0] = src->avel[0];
+    dst->avel[1] = src->avel[1];
+    dst->avel[2] = src->avel[2];
+    dst->pyr[0] = src->pyr[0];
+    dst->pyr[1] = src->pyr[1];
+    dst->pyr[2] = src->pyr[2];
+    dst->pyr_delta[0] = src->pyr_delta[0];
+    dst->pyr_delta[1] = src->pyr_delta[1];
+    dst->pyr_delta[2] = src->pyr_delta[2];
     dst->unvib = src->unvib;
     dst->radius = src->radius;
     dst->trans_mode = src->trans_mode;
@@ -8425,70 +7448,44 @@ void CopyCam(void *s, void *d) {
     dst->num1 = src->num1;
     dst->num2 = src->num2;
     dst->num3 = src->num3;
-    dst->c_mode[0] = src->c_mode[0];
-    dst->c_mode[1] = src->c_mode[1];
-    dst->c_mode[2] = src->c_mode[2];
-    dst->c_mode[3] = src->c_mode[3];
-    dst->c_mode[4] = src->c_mode[4];
-    dst->c_mode[5] = src->c_mode[5];
-    dst->c_mode[6] = src->c_mode[6];
-    dst->c_mode[7] = src->c_mode[7];
-    dst->c_mode[8] = src->c_mode[8];
-    dst->c_mode[9] = src->c_mode[9];
-    dst->c_mode[10] = src->c_mode[10];
-    dst->c_mode[11] = src->c_mode[11];
-    dst->offset[0].x = src->offset[0].x;
-    dst->offset[0].y = src->offset[0].y;
-    dst->offset[0].z = src->offset[0].z;
-    dst->offset[1].x = src->offset[1].x;
-    dst->offset[1].y = src->offset[1].y;
-    dst->offset[1].z = src->offset[1].z;
-    dst->offset[2].x = src->offset[2].x;
-    dst->offset[2].y = src->offset[2].y;
-    dst->offset[2].z = src->offset[2].z;
-    dst->offset[3].x = src->offset[3].x;
-    dst->offset[3].y = src->offset[3].y;
-    dst->offset[3].z = src->offset[3].z;
-    dst->offset[4].x = src->offset[4].x;
-    dst->offset[4].y = src->offset[4].y;
-    dst->offset[4].z = src->offset[4].z;
-    dst->offset[5].x = src->offset[5].x;
-    dst->offset[5].y = src->offset[5].y;
-    dst->offset[5].z = src->offset[5].z;
-    dst->offset[6].x = src->offset[6].x;
-    dst->offset[6].y = src->offset[6].y;
-    dst->offset[6].z = src->offset[6].z;
+    dst->c_mode = src->c_mode;
+    dst->pc_mode = src->pc_mode;
+    dst->camobj = src->camobj;
+    dst->a_mode = src->a_mode;
+    dst->pa_mode = src->pa_mode;
+    dst->pn = src->pn;
+    dst->en = src->en;
+    dst->gn = src->gn;
+    dst->mn = src->mn;
+    dst->ln = src->ln;
+    dst->cn = src->cn;
+    dst->attnobj = src->attnobj;
+    dst->offset[0] = src->offset[0];
+    dst->offset[1] = src->offset[1];
+    dst->offset[2] = src->offset[2];
+    dst->attn[0] = src->attn[0];
+    dst->attn[1] = src->attn[1];
+    dst->attn[2] = src->attn[2];
+    dst->old_attn[0] = src->old_attn[0];
+    dst->old_attn[1] = src->old_attn[1];
+    dst->old_attn[2] = src->old_attn[2];
+    dst->delta[0] = src->delta[0];
+    dst->delta[1] = src->delta[1];
+    dst->delta[2] = src->delta[2];
+    dst->attn_dest[0] = src->attn_dest[0];
+    dst->attn_dest[1] = src->attn_dest[1];
+    dst->attn_dest[2] = src->attn_dest[2];
+    dst->attn_dest_no_offset[0] = src->attn_dest_no_offset[0];
+    dst->attn_dest_no_offset[1] = src->attn_dest_no_offset[1];
+    dst->attn_dest_no_offset[2] = src->attn_dest_no_offset[2];
+    dst->cam_dest[0] = src->cam_dest[0];
+    dst->cam_dest[1] = src->cam_dest[1];
+    dst->cam_dest[2] = src->cam_dest[2];
 }
 
-typedef struct CameraView_8002E548 {
-    /* 0x000 */ s32 state;
-    /* 0x004 */ f32 mat[12];
-    /* 0x034 */ f32 mat_pos[3];
-    /* 0x040 */ u8 _pad40[0x24];
-    /* 0x064 */ f32 wpos[3];
-    /* 0x070 */ u8 _pad70[0x14];
-    /* 0x084 */ f32 vel[4];
-    /* 0x094 */ f32 avel[4];
-    /* 0x0A4 */ f32 pyr[18];
-    /* 0x0EC */ s32 c_mode;
-    /* 0x0F0 */ u8 _padF0[8];
-    /* 0x0F8 */ s32 a_mode;
-    /* 0x0FC */ u8 _padFC[0x30];
-    /* 0x12C */ f32 attn[3];
-    /* 0x138 */ u8 _pad138[0x54];
-} CameraView_8002E548;
 
-typedef struct CameraStateView_8002E548 {
-    /* 0x00 */ u8 _pad00[0x34];
-    /* 0x34 */ f32 recorder_wpos[3];
-    /* 0x40 */ u8 _pad40[0x88];
-    /* 0xC8 */ CameraView_8002E548 cams[1];
-} CameraStateView_8002E548;
-
-#define gCameraState_8002E548 (*(CameraStateView_8002E548 *)gCameraStateRaw)
-
-static inline CameraView_8002E548 *fn_8002E548_getCam(CameraStateView_8002E548 *mgr, s32 i) {
-    return &mgr->cams[i];
+static inline Camera *fn_8002E548_getCam(CameraStateView *mgr, s32 i) {
+    return &mgr->cameras[i];
 }
 
 static inline void fn_8002E548_addVec(f32 *dst, f32 *a, f32 *b) {
@@ -8504,28 +7501,28 @@ static inline void fn_8002E548_copy(f32 *dst, f32 *src) {
 }
 
 void ProcCamera_8002E548(s32 arg0, s32 arg1) {
-    CameraStateView_8002E548 *mgr = &gCameraState_8002E548;
-    u8 *p = (u8 *)&((CameraView_8002E548 *)mgr)[arg0];
-    CameraView_8002E548 *cam;
+    CameraStateView *mgr = (CameraStateView *)gCameraStateRaw;
+    u8 *p = (u8 *)&((Camera *)mgr)[arg0];
+    Camera *cam;
     f32 m[4];
     f32 v[3];
     f32 v2[3];
 
     if (*(s32 *)(p += 0xC8) != 0) {
-        cam = (CameraView_8002E548 *)p;
+        cam = (Camera *)p;
         if (cam->a_mode == 0 && cam->c_mode != 4 && cam->c_mode != 5) {
-            CreateYPRMatrix(cam->mat, cam->pyr);
+            CreateYPRMatrix(cam->mat[0], cam->pyr);
         }
         if ((gGameBusy | gGameplayPauseTimer) == 0) {
-            WorldVector(cam->vel, v, cam->mat);
+            WorldVector(cam->vel, v, cam->mat[0]);
             fn_8002E548_addVec(cam->wpos, cam->wpos, v);
-            WorldVector(cam->avel, v, cam->mat);
+            WorldVector(cam->avel, v, cam->mat[0]);
             fn_8002E548_addVec(cam->attn, cam->attn, v);
         }
         if (arg1 == 0 || arg0 != 0 || cam->c_mode != 3) {
-            fn_8002E548_copy(cam->mat_pos, cam->wpos);
+            fn_8002E548_copy(cam->mat[3], cam->wpos);
         } else {
-            fn_8002E548_copy(cam->mat_pos, mgr->recorder_wpos);
+            fn_8002E548_copy(cam->mat[3], mgr->recorder_wpos);
         }
     }
 }
@@ -8533,30 +7530,8 @@ void ProcCamera_8002E548(s32 arg0, s32 arg1) {
 
 
 
-typedef struct {
-    iteminfo *info;
-    u8 pad4[0xC4];
-    s8 action;
-    u8 padC9[3];
-    s8 minplayers;
-    u8 padCD[2];
-    s8 armor;
-    s16 health;
-    u8 padD2[0xA];
-    union {
-        s16 h;
-        s32 i;
-        f32 f;
-        s8 b[4];
-    } data;
-    u8 padE0[2];
-    s8 gen_strength;
-    s8 gen_ai;
-    u8 padE4[0xC];
-} ItemView_8002E69C;
 
-
-static inline int bottomRow_8002E69C(void) {
+static inline int bottomRow(void) {
     s32 h = MBScreenHeight();
     int row;
 
@@ -8569,16 +7544,14 @@ static inline int bottomRow_8002E69C(void) {
 }
 
 
-static inline f64 radToDeg_8002E69C(f32 x) {
+static inline f64 radToDeg(f32 x) {
     return (1.0 / 3.141592654) * (180.0 * x);
 }
 
-#define lbl_80344950_8002E69C (*(s32 *)&sItems)
-#define gEnemies_8002E69C ((u8 *)gEnemies)
 void screen_limitation(void) {
 
     if (gControllerButtons & 1) {
-        ItemView_8002E69C *obj;
+        Item *obj;
         Camera *cam;
         int n;
         int row;
@@ -8592,7 +7565,7 @@ void screen_limitation(void) {
         if (row != 32) {
             row -= 2;
         }
-        deg = radToDeg_8002E69C(FixAngle(2.0 * 3.141592654 - cam->pyr[1]));
+        deg = radToDeg(FixAngle(2.0 * 3.141592654 - cam->pyr[1]));
         if (deg < 0.0f) {
             deg += 360.0;
         }
@@ -8649,7 +7622,7 @@ void screen_limitation(void) {
             dbgTextPrintfCol(14, row - 6, "                               ");
             break;
         case 6: {
-            u8 *p = gEnemies_8002E69C + cam->en * 0x394;
+            u8 *p = (u8 *)gEnemies + cam->en * 0x394;
             dbgTextPrintfCol(18, row - 7, "ENEMY %02X    ", cam->en);
             dbgTextPrintfCol(14, row - 6, "%s (AI=%d)                     ", enemy_type_names[*(s32 *)p], *(s16 *)(p + 0x310));
             break;
@@ -8667,7 +7640,7 @@ void screen_limitation(void) {
             dbgTextPrintfCol(14, row - 6, "                               ");
             break;
         case 7:
-            obj = &((ItemView_8002E69C *)lbl_80344950_8002E69C)[cam->gn];
+            obj = &sItems[cam->gn];
             dbgTextPrintfCol(18, row - 7, "ITEM %02X (%dP)", cam->gn, obj->minplayers);
             n = obj->info->type;
             if (n < 0) {
@@ -8675,7 +7648,7 @@ void screen_limitation(void) {
             }
             switch (n) {
             case 2: {
-                iteminfo *e = &gWorldInfo.iteminfo[obj->data.h];
+                iteminfo *e = &gWorldInfo.iteminfo[obj->data.container.index];
                 int k = e->type;
                 if (k < 0) {
                     k = 0;
@@ -8705,17 +7678,17 @@ void screen_limitation(void) {
             }
             case 3: {
                 char *name = obj_type_names[n];
-                char *item = enemy_type_names[obj->data.h];
-                int count = obj->gen_ai;
+                char *item = enemy_type_names[obj->data.gen.etype];
+                int count = obj->data.gen.ai;
                 dbgTextPrintfCol(14, row - 6, "%s (%s-%d) Lv%d Max=%d   ", name, item,
-                            count, obj->gen_strength, obj->data.b[3]);
+                            count, obj->data.gen.strength, obj->data.gen.maxenemies);
                 break;
             }
             case 7:
                 dbgTextPrintfCol(14, row - 6, "%s (%s)                      ", obj_type_names[n], door_status[obj->action]);
                 break;
             case 11:
-                dbgTextPrintfCol(14, row - 6, "%s (%d)                      ", obj_type_names[n], obj->data.i);
+                dbgTextPrintfCol(14, row - 6, "%s (%d)                      ", obj_type_names[n], obj->data.trans.id);
                 break;
             case 8:
             case 9:
@@ -8732,7 +7705,7 @@ void screen_limitation(void) {
                 dbgTextPrintfCol(14, row - 6, "%s (GRP=%d)                  ", obj_type_names[n], obj->info->item.subtype);
                 break;
             case 13:
-                dbgTextPrintfCol(14, row - 6, "%s (%s: RAD=%d)             ", obj_type_names[n], obj->info->item.desc, (s32)obj->data.f);
+                dbgTextPrintfCol(14, row - 6, "%s (%s: RAD=%d)             ", obj_type_names[n], obj->info->item.desc, (s32)obj->data.sound.radius);
                 break;
             case -1: {
                 int k = obj->info->item.subtype;
