@@ -1,5 +1,6 @@
 /* game/g3d/gcontrolpads.c: 0x800CB060-0x800CB600. From sabishii-bit's Gauntlet decomp (game/g3d/gcontrolpads.c), names mapped to this project's symbols. */
 #include "types.h"
+#include "game/g3d/gcontrolpads.h"
 #include "dolphin/pad.h"
 #include "game/g3d/g3dpad.h"
 #include "game/sys/sysservice.h"

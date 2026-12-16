@@ -5,6 +5,7 @@
 #include "game/sys/sysservice.h"
 #include "game/mb/mb_main.h"
 #include "game/pb/pbutils.h"
+#include "game/g3d/gcontrolpads.h"
 
 
 extern s32 OSGetResetButtonState(void);
@@ -16,7 +17,6 @@ extern void VIWaitForRetrace(void);
 extern void DEMOSwapBuffers(void);
 extern void DEMODoneRender(void);
 extern void AISetStreamPlayState(int);
-extern void G3DReadControlPadStates(void);
 extern void sndTestStopAll(void);
 extern void vibrators_off(void);
 int sprintf();

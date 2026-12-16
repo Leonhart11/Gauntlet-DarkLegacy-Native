@@ -36,6 +36,9 @@ s32 DVDGetCommandBlockStatus(void *block);
 void sndTestStartAll(void);
 extern u8 gDiskErrorShown;
 u8 sDvdBusy;                     /* .sbss */
+/* g3d/gcontrolpads.c functions as these PS2 shims call them: pointer pads,
+ * u8 results and float rumble arguments, unlike the definitions in
+ * game/g3d/gcontrolpads.h. Kept as the calls below were written. */
 u8 G3DIsPadEnabled(s32*);
 void G3DSetRumble(f32, f32, s32);
 s32 G3DGetActivePadCount(void);
