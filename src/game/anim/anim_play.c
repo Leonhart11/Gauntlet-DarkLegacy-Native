@@ -155,10 +155,11 @@ static inline u32 SwapWord(const u32* input)
     } s, d;
 
     s.w = *input;
-    *(volatile u8*)&d.b[0] = *(volatile u8*)&s.b[3];
-    *(volatile u8*)&d.b[1] = *(volatile u8*)&s.b[2];
-    *(volatile u8*)&d.b[2] = *(volatile u8*)&s.b[1];
-    *(volatile u8*)&d.b[3] = *(volatile u8*)&s.b[0];
+    d.b[0] = s.b[3];
+    /* the casts on these two lines change the scheduling; without them the code differs */
+    *(u8*)&d.b[1] = *(u8*)&s.b[2];
+    *(u8*)&d.b[2] = s.b[1];
+    d.b[3] = s.b[0];
     return d.w;
 }
 

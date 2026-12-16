@@ -191,7 +191,7 @@ s32 FileBufReopen(FileBuf* file)
 /* 0x800D4790  open a file ("OPEN FILE %s"), sceOpen */
 s32 FileBufOpen(FileBuf* file, FILEBUF_OPEN* desc)
 {
-    volatile u8 scratch[16];
+    u8 scratch[16];
     s32 result;
 
     if (file != 0) {

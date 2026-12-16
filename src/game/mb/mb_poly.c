@@ -466,7 +466,7 @@ static inline f32 mbPolyFactor(void) {
 
 /* 0x800DE52C - set GX state and stream one instance's quad into the FIFO */
 s32 DoPolyInstSub(PolyInstance* inst, s32 useScratch) {
-    volatile u8 frameTail[16];
+    u8 frameTail[16];
     PBGLOBAL* globals;
     s32 texScale;
     s32 unusedScale;
@@ -480,7 +480,7 @@ s32 DoPolyInstSub(PolyInstance* inst, s32 useScratch) {
     s32 j;
     f32* scratch;
     f32* out;
-    volatile u8 unused[16];
+    u8 unused[16];
     u8 mtx[0x30];
 
     globals = gWinGlobals;

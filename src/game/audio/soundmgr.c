@@ -152,7 +152,7 @@ void sndSysSetBit0(s32 v)
 /* 0x8004245C  cmd 0x17 */
 s32 sndCmd17(u8* a, s32 b)
 {
-    volatile s32 _fpad[2];
+    s32 _fpad[2];
 
     memset(sIn, 0, 0x20);
     sIn[0] = (s32)a;
@@ -269,7 +269,7 @@ s32 sndCmd8(char* name, s32 b, s32 c)
 /* 0x800427E0  cmd 0xc */
 s32 sndCmdC(void)
 {
-    volatile s32 _fpad[2];
+    s32 _fpad[2];
 
     memset(sIn, 0, 0x20);
     sndSysSync();
@@ -285,7 +285,7 @@ s32 sndCmdC(void)
 /* 0x80042858  cmd 0xd, then clear pending callbacks */
 s32 sndCmdD(void)
 {
-    volatile s32 _fpad[2];
+    s32 _fpad[2];
 
     memset(sIn, 0, 0x20);
     sndSysSync();
@@ -332,7 +332,7 @@ s32 sndRegisterPair(s32* items, s32 count, DcsResp* tag)
 /* 0x800429F4 */
 s32 sndRegisterList(u32* items, s32 count)
 {
-    volatile s32 _fpad[2];
+    s32 _fpad[2];
     s32 i;
 
     for (i = 0; i < count; i++) {
@@ -434,7 +434,7 @@ s32 sndCmd18(s32 a)
 /* 0x80042D00  cmd 0x1, then clear pending callbacks */
 s32 sndCmd1(void)
 {
-    volatile s32 _fpad[2];
+    s32 _fpad[2];
 
     sPending = -2;
     memset(sIn, 0, 0x20);
@@ -582,7 +582,7 @@ s32 sndSysFlush(void)
     s32 i;
     s32 n;
     s32* e = sDefer;
-    volatile s32 _fpad[2];
+    s32 _fpad[2];
 
     if (sCount2 > 0) {
         sCmdQueue[sCount2] = 0;
@@ -626,7 +626,7 @@ void sndSysClear(void)
 /* 0x800432EC  synchronise: emit begin/end commands (0xc, 0xd) */
 void sndSysSync(void)
 {
-    volatile s32 _fpad[4];
+    s32 _fpad[4];
     s32 want = gControllerButtons & 0x20;
 
     if (sInSync != 0) {

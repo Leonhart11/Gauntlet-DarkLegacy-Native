@@ -1024,6 +1024,7 @@ static inline s32 CritterTimedSlotActive(Critter *c, s32 id)
 
     for (i = 0; i < 4; i++) {
         if (c->fxhitidx[i] == id) {
+            /* gGameTime is read through a volatile cast here: a plain read changes the code */
             if ((*(volatile f32 *)&gGameTime) < c->fxhittime[i]) {
                 return 1;
             }
@@ -3130,6 +3131,7 @@ s32 CritterFindMoveType(Critter *c, s32 type, s32 mode)
         move = &hdr->moves[i];
         if ((move->flags & 4) == 0 && move->type == type) {
             if ((f64)move->interval > 0.0) {
+                /* gGameTime is read through a volatile cast here: a plain read changes the code */
                 remaining = c->movetime[i] + move->interval - (*(volatile f32 *)&gGameTime);
             } else {
                 remaining = 0.0f;
@@ -4396,9 +4398,9 @@ s32 CritterBossAI(Critter *c)
     if (c->state == 0) {
         if ((f64)BossActivateTime == 0.0) {
             if ((c->hdr->flags & 0x80) == 0) {
-                BossActivateTime = (f32)(2.0 + (f64)(*(volatile f32 *)&gGameTime));
+                BossActivateTime = (f32)(2.0 + (f64)gGameTime);
             }
-        } else if ((f64)(*(volatile f32 *)&gGameTime) >= (f64)BossActivateTime) {
+        } else if ((f64)gGameTime >= (f64)BossActivateTime) {
             wakeDistance = c->hdr->activedist;
             best = MaxPlayerDist(c);
             if ((f64)wakeDistance <= 0.0 || best < wakeDistance) {
@@ -4511,13 +4513,14 @@ s32 CritterBossAI(Critter *c)
         switch (move->type) {
         case MOVE_DEATH:
             if (done == 0) {
-                c->holdtime = (*(volatile f32 *)&gGameTime) + duration;
-            } else if ((f64)(*(volatile f32 *)&gGameTime) >= (f64)c->holdtime) {
+                c->holdtime = gGameTime + duration;
+            } else if ((f64)gGameTime >= (f64)c->holdtime) {
                 if ((gControllerButtons & 0x80) == 0) {
                     CritterDelInst(c);
                     return 0;
                 }
             } else if ((gControllerButtons & 0x80) == 0) {
+                /* gGameTime is read through a volatile cast here: a plain read changes the code */
                 f32 remaining = c->holdtime - (*(volatile f32 *)&gGameTime);
                 gBossDead = 1;
                 if ((f64)remaining < 0.5) {
@@ -4529,7 +4532,7 @@ s32 CritterBossAI(Critter *c)
             break;
         default:
             if (done == 0 || (f64)c->holdtime == 0.0) {
-                c->holdtime = (*(volatile f32 *)&gGameTime) + duration;
+                c->holdtime = gGameTime + duration;
             }
             break;
         }
@@ -4596,7 +4599,7 @@ s32 CritterBossAI(Critter *c)
                 }
             }
             if ((surfaceFlags & 0x10) != 0) {
-                BossActivateTime = (f32)(2.0 + (f64)(*(volatile f32 *)&gGameTime));
+                BossActivateTime = (f32)(2.0 + (f64)gGameTime);
                 BossActivate(c, 0);
             }
         }
@@ -5551,6 +5554,7 @@ void CritterSetFxHitTime(f32 add, Critter *c, s32 id)
     }
 
     for (i = 0, offset = 0; i < 4; i++, offset += sizeof(f32)) {
+        /* gGameTime is read through a volatile cast here: a plain read changes the code */
         if ((*(volatile f32 *)&gGameTime) > c->fxhittime[i]) {
             c->fxhitidx[i] = id;
             c->fxhittime[i] = (*(volatile f32 *)&gGameTime) + add;
@@ -5566,7 +5570,7 @@ void CritterSetFxHitTime(f32 add, Critter *c, s32 id)
         return;
     }
     c->fxhitidx[oldest] = id;
-    c->fxhittime[oldest] = (*(volatile f32 *)&gGameTime) + add;
+    c->fxhittime[oldest] = gGameTime + add;
 }
 
 /* 0x80037E80 -- test whether a timed per-player slot is active for `id`. */
@@ -5576,6 +5580,7 @@ s32 CritterNoHitSub(Critter *c, s32 id)
 
     for (i = 0; i < 4; i++) {
         if (c->fxhitidx[i] == id) {
+            /* gGameTime is read through a volatile cast here: a plain read changes the code */
             if ((*(volatile f32 *)&gGameTime) < c->fxhittime[i]) {
                 return 1;
             }
@@ -6451,7 +6456,7 @@ s32 CritterNodePlayerCollide(Critter *c, struct CritterDamageDef *damage,
         deltaFromNode[1] = start[1] - nodeY;
         deltaFromNode[2] = start[2] - nodeZ;
         deltaFromCritter[0] = playerPos[0] - c->coll_pos[0];
-        *(volatile f32 *)&deltaFromCritter[1] =
+        deltaFromCritter[1] =
             playerPos[1] - c->coll_pos[1];
         deltaFromCritter[2] = playerPos[2] - c->coll_pos[2];
         deltaFromCritter[1] = 1.0f;
@@ -6713,6 +6718,7 @@ s32 SafeRockNearestTarget(s32 player)
     if (player < 0) {
         s32 sum;
         for (i = 0; i < SafeRockNum; i++) {
+            /* SafeRockIdx is read through a volatile cast here: a plain read changes the code */
             sum = *(volatile s32 *)&SafeRockIdx + i;
             sum++;
             bestIndex = sum % SafeRockNum;

@@ -93,7 +93,7 @@ void dcsInit(void)
 /* 0x800D49E4  per-frame driver tick ("dcs_driver") */
 void dcsMain(void)
 {
-    volatile u8 scratch[16];
+    u8 scratch[16];
     void* stream;
     s32 count;
     s32 i;

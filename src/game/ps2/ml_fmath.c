@@ -288,7 +288,7 @@ void CreateYPRMatrix(f32* matrix, const f32* angles)
 /* 0x800BD154 */
 void CreateRYPMatrix(f32* matrix, const f32* angles)
 {
-    volatile u8 unused[8];
+    u8 unused[8];
     f32 c0 = ffcos(angles[0]);
     f32 s0 = -ffsin(angles[0]);
     f32 c1 = ffcos(angles[1]);

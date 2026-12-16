@@ -114,6 +114,7 @@ void ClockOncePerFrame(void)
         gGameTime += gClockFrameStep;
         if (gGameTime > 18000.0f) {
             gGameTime =
+                /* gGameTime is read through a volatile cast here: a plain read changes the code */
                 *(volatile f32*)&gGameTime - 18000.0f;
         }
         gClockFrameNumber =

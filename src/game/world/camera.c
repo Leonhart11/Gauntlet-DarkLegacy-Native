@@ -2928,9 +2928,9 @@ void camera_mode_level(s32 reset)
   {
     gStartTransmitter->active = 0;
     camera_collide_step(0, 0.5f);
-    *((volatile f32 *) (&game_cam_pitch)) = *((volatile f32 *) (&supervisor_pitch));
-    cam0->pyr[0] = *((volatile f32 *) (&game_cam_pitch));
-    cam0->pyr[1] = *((volatile f32 *) (&supervisor_yaw));
+    game_cam_pitch = supervisor_pitch;
+    cam0->pyr[0] = game_cam_pitch;
+    cam0->pyr[1] = supervisor_yaw;
   }
   calc_cam_pyr_8002A97C(0, 1);
   get_cam_wpos_8002ABE0(0);

@@ -1450,6 +1450,7 @@ s32 sndFxUpdate(s32 arg0) {
     for (i = 0; i < 12; i++) {
         audiotrackdata *p = (audiotrackdata *)((u8 *)sUpd + off);
         f32 f = p->endtime;
+        /* gGameTime is read through a volatile cast here: a plain read changes the code */
         if (p->idx != 0 && f > 0.0f && (*(volatile f32 *)&gGameTime) < f) {
             break;
         }
