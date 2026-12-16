@@ -18,6 +18,7 @@
 #include "game/game/controls.h"
 #include "game/game/player.h"
 #include "game/shop/shop.h"
+#include "game/ui/btext.h"
 
 /* ------------------------------------------------------------------ */
 /* menu structures                                                     */
@@ -154,13 +155,9 @@ typedef struct PLAYERREC {
 /* data                                                                */
 /* ------------------------------------------------------------------ */
 
-extern f32 glow_scale;
-extern s32 glow_tex;
 extern s32 level_intro_state;
 extern s32 active_player_mask;
 extern s32 gInventoryPanelsShown;
-extern s32 gDrawTextY;
-extern s32 gLineSpacing;
 extern s32 gGameMode;
 extern s32 sLastWorldLevel;
 extern u8 *gWinGlobals;
@@ -221,11 +218,6 @@ extern s32 opt_quit_request;
 /* functions                                                           */
 /* ------------------------------------------------------------------ */
 
-s32 ScrollTextListNum(s32, s32);
-void DrawScrollListText(s32, s32, s32, s32, s32, s32, s32, s32, s32);
-f32 RestoreDrawStringScale(void);
-f32 SetDrawStringScale(f32);
-char *GetScrollText(s32, s32, s32, s32 *);
 void draw_fullscreen_inventory(void);
 void draw_panels(void);
 s32 ServeFireScroll(void);
@@ -233,16 +225,8 @@ s32 FireScrollActive(void);
 void ticks_for_firescroll(void);
 void init_player_select(s32);
 void OSSetSoundMode(u32);
-s32 GetScrollListMsg(s32, s32, s32, s32);
 void *StartFireScroll(char *, s32, s32, s32, s32, s32, s32, f32);
 
-s32 FontHeight(s32, f32);
-TextObj *DrawTextKeepScale(s32, s32, s32, u32, f32, char *);
-s32 DrawNormalText(char *, s32, f32);
-s32 DrawStringText(s32, s32, s32, s32, s32, s32, ...);
-s32 GetStringListMsg(s32, s32);
-s32 StringTextWidth(s32, s32, f32);
-s32 StringTextHeight(s32, s32, s32, f32);
 s32 sprintf(char *, const char *, ...);
 
 s32 OptionsStart(s32);
@@ -1643,7 +1627,7 @@ static inline void DrawButtonText(s32 x, s32 y, u32 color, char *str, s32 z) {
     if (OPTMSG_SHADOW != 0) {
         DrawTextKeepScale(-(x + OPTMSG_SHADOW), y + OPTMSG_SHADOW, OPTMENU_FONT, 0, msg_scale, str);
     }
-    obj = DrawTextKeepScale(-x, y, OPTMENU_FONT, color, msg_scale, str);
+    obj = (TextObj *)DrawTextKeepScale(-x, y, OPTMENU_FONT, color, msg_scale, str);
     SetTextZ(obj, z);
 }
 
@@ -1709,7 +1693,7 @@ void show_optmenu(OPTMENU *menu) {
             DrawTextKeepScale(tx + OPTMENU_SHADOW, ty + OPTMENU_SHADOW, OPTMENU_FONT, 0, menu->title_scale, menu->title);
         }
         c = PACK_COLOR(colors->color);
-        obj = DrawTextKeepScale(tx, ty, OPTMENU_FONT, c, menu->title_scale, menu->title);
+        obj = (TextObj *)DrawTextKeepScale(tx, ty, OPTMENU_FONT, c, menu->title_scale, menu->title);
         SetTextZ(obj, tex);
     }
     if (menu->flags & 0x200) {
@@ -1860,7 +1844,7 @@ void show_optmenu(OPTMENU *menu) {
             TextObj *obj;
 
             sprintf(optglobals, "Player %d", player + 1);
-            obj = DrawTextKeepScale(-px, py, OPTMENU_FONT, PackColor(colors->color), optplyr_scale, optglobals);
+            obj = (TextObj *)DrawTextKeepScale(-px, py, OPTMENU_FONT, PackColor(colors->color), optplyr_scale, optglobals);
             SetTextZ(obj, tex);
         }
     }

@@ -20,6 +20,7 @@
 #include "game/audio/dcs.h"
 #include "game/game/clock.h"
 #include "game/game/controls.h"
+#include "game/ui/btext.h"
 
 /* ---- libc ------------------------------------------------------------- */
 int sprintf(char* dst, const char* fmt, ...);
@@ -60,11 +61,6 @@ void VIWaitForRetrace(void);
 
 /* ---- textures / UI ----------------------------------------------------- */
 void msgUpdate(void);
-int FixMLineText(const char* text, char* work, void* lineOut);
-int DrawNormalText(const char* text, int color, f32 scale);
-int FontHeight(int color, f32 scale);
-int TextMLines(const char* text);
-void DrawTextSub(int x, int y, int color, f32 s1, int style, f32 s2, const char* text);
 
 /* ---- types ------------------------------------------------------------- */
 #define SAVE_CACHE_SIZE 0x310000 /* bytes of ARAM/MEM2 save cache */
@@ -86,8 +82,6 @@ typedef struct SaveCardStat {
 
 
 extern void* gWinGlobals;
-extern char gTextWorkBuf[0x800];
-extern char gTextFormatBuf[0x404];
 extern s32 gModalRenderDepth;
 extern u8 gDiskErrorShown;
 extern u8 gMsgBoxShown;

@@ -41,6 +41,7 @@
 #include "game/game/combat.h"
 #include "game/boss/boss.h"
 #include "game/boss/bosscam.h"
+#include "game/ui/btext.h"
 typedef struct Vec3f {
     f32 x, y, z;
 } Vec3f;
@@ -52,7 +53,6 @@ u8 * AtreeMatchAnyHeader(char *, s32);
 f32 CTriListCollide(f32, s32, s32, void *, void *, f32*, s32, s32, s32);
 void DeleteItem(Item *, s32);
 f32 DistanceToClosestPlayer(f32 *);
-void DrawText(s32, s32, s32, u32, const char*, ...);
 s32 ItemVisible(Item *);
 s32 RegisterItemWobj(WorldObj *, s16, s32, s32, s32);
 void SetItemGeo(Item *, void *, char *, u32);
@@ -152,7 +152,6 @@ extern s32 gNextItemIdx;
 extern s32 sNumItems;
 s32 EnemyItemCollision(s32, Item *);
 extern s32 num_joined_players;
-extern s32 FindStringMessageListSub_8001FC4C(s32 a, char* name);
 extern void ControllerMessageBox(s32 a, s32 b, s32 c, s32 d);
 extern s32 wave_timer_muted;
 extern f32 wave_time_left;
@@ -217,7 +216,6 @@ static inline f32 wfabsf_(f32 x)
     return x;
 }
 extern s32 num_joined_players;
-extern s32  FindStringMessageListSub_8001FC4C(s32 a, char* name);
 extern void ControllerMessageBox(s32 a, s32 b, s32 c, s32 d);
 extern s32   wave_timer_muted;
 extern f32   wave_time_left;
@@ -391,7 +389,6 @@ extern void InitItemInfoData(void);
 extern s32  wave_end_state;
 extern f64 __fabs(f64 value);
 extern s32 num_joined_players;
-extern s32  FindStringMessageListSub_8001FC4C(s32 a, char* name);
 extern void ControllerMessageBox(s32 a, s32 b, s32 c, s32 d);
 extern s32   wave_timer_muted;
 extern f32   wave_time_left;

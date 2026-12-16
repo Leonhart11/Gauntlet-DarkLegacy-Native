@@ -31,6 +31,7 @@
 #include "game/game/combat.h"
 #include "game/boss/boss.h"
 #include "game/boss/bosscam.h"
+#include "game/ui/btext.h"
 
 /* ENEMY.OBJ owns the parallel type tables at 0x8011AF48..0x8011BFF8.
  * The Xbox PDB corroborates the 36-byte type/desc/prefix record and the
@@ -711,11 +712,9 @@ extern FloorCollisionResult gFloorCollisionResult; /* 0x8023CAE0 */
  * enemy count when the debug flags are set. */
 extern s32 gScriptedCameraState;
 s32 enemy_ai_control(s32 index);
-extern MBTextMsg* DrawTextKeepScale(f32 scale, s32 x, s32 y, s32 font, s32 color, char* txt);
 extern void find_closest_player(s32 index);
 extern void enemy_attack_control(Enemy* e);
 extern f32 atan2(f32 y, f32 x);
-extern char gTextFormatBuf[];
 extern s32 level_intro_state;
 extern s32 num_visible_enemies;
 extern f32 shrink_scale;
@@ -5374,7 +5373,7 @@ void do_enemies(void)
         (gControllerButtons & 1) != 0) {
         MBTextMsg* message;
         sprintf(gTextFormatBuf, "%d", shown);
-        message = DrawTextKeepScale(1.2f, -0x100, 0x144, 0, 0xFF0000,
+        message = DrawTextKeepScale(-0x100, 0x144, 0, 0xFF0000, 1.2f,
                                     gTextFormatBuf);
         message->flags |= 0x40000;
     }

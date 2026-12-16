@@ -35,6 +35,7 @@
 #include "game/boss/boss.h"
 #include "game/boss/bosscam.h"
 #include "game/movie/movieplayer.h"
+#include "game/ui/btext.h"
 
 void DEMOInit(s32);
 void ARInit(s32, s32);
@@ -85,7 +86,6 @@ extern char *sDbgPrintPtr;
 extern s32 sDbgPrintY;
 s64 OSGetTime(void);
 void init_attract_mode(s32);
-void FontInit(void);
 void UpdateCompass(void);
 void ResetModels(void);
 void game_init_data(void);
@@ -96,9 +96,6 @@ void test_movies(void);
 void ScreenSaver(void);
 s32 DoOptions(void);
 void OptionsSetup(void);
-void DrawText(s32 x, s32 y, s32 arg2, s32 color, char *fmt, ...);
-void FontInitDefault(void);
-void FontEndFrame(void);
 void sprintf(char *, char *, ...);
 
 typedef struct GXColor {

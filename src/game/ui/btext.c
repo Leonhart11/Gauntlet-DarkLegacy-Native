@@ -1,5 +1,6 @@
 /* game/ui/btext.c: bitmap/box text and the SCROLLS message-resource system. */
 #include "types.h"
+#include "game/ui/btext.h"
 #include "game/mb_font.h"
 #include "game/ps2/ml_text.h"
 #include "game/ps2/ml_error.h"
@@ -10,43 +11,6 @@
 
 #define TRUE 1
 
-/* ---- message-resource structures (SCROLLS files) ---- */
-
-typedef struct MsgEnt {   /* 0x14 - one message */
-    /* 0x00 */ s32 count; /* number of sub-lines */
-    /* 0x04 */ s32 first; /* first index into the text-offset table */
-    /* 0x08 */ s32 font;  /* font-descriptor index, -1 = inherit */
-    /* 0x0C */ f32 scale;
-    /* 0x10 */ f32 shScale;
-} MsgEnt;
-
-typedef struct ListEnt {  /* 0x08 - one nested message list */
-    /* 0x00 */ s32 count;
-    /* 0x04 */ s32 first;
-} ListEnt;
-
-typedef struct FontDesc { /* 0x14 - one font descriptor */
-    /* 0x00 */ u8 _pad[0x10];
-    /* 0x10 */ u32 color;
-} FontDesc;
-
-typedef struct StrList {  /* 0x44 - a loaded SCROLLS resource */
-    /* 0x00 */ u8 arc[0xC];   /* archive handle */
-    /* 0x0C */ FontDesc* fontDesc;
-    /* 0x10 */ u8* textData;
-    /* 0x14 */ s32* textOff;
-    /* 0x18 */ MsgEnt* msgs;
-    /* 0x1C */ s32* listOff;
-    /* 0x20 */ ListEnt* lists;
-    /* 0x24 */ u8* nameData;
-    /* 0x28 */ s32* nameOff;
-    /* 0x2C */ u8* ldef;
-    /* 0x30 */ s32 nFont;
-    /* 0x34 */ s32 nMsg;
-    /* 0x38 */ s32 nList;
-    /* 0x3C */ s32 nName;
-    /* 0x40 */ s32 nLdef;
-} StrList;
 
 typedef struct __va_list_struct {
     char gpr;
@@ -93,11 +57,6 @@ s32 gLineSpacing;
 s32 gDrawTextY;
 s32 shadow_color;
 
-extern void* font_info[14];
-extern char gTextWorkBuf[0x800];
-extern StrList gScrollMsgList[2];
-extern StrList gStringMsgList;
-extern char gTextFormatBuf[0x404];
 
 
 /* ---- external primitives ---- */
@@ -114,7 +73,7 @@ s32 FixMLineText(char *src, char *buf, char **lines);
 void DrawGlowText(f32 scale, s32 x, s32 y, char *str);
 s32 StringTextHeightSub(f32 scale, StrList *p, s32 msg, s32 idx, s32 spacing);
 s32 StringTextWidthSub(f32 scale, StrList *p, s32 msg, s32 idx);
-MBTextMsg *DrawTextSub(f32 scale, f32 shScale, s32 x, s32 y, s32 flags, s32 color, char *str);
+MBTextMsg *DrawTextSub(s32 x, s32 y, s32 flags, f32 scale, s32 color, f32 shScale, char *str);
 char *GetStringTextSub(StrList *p, s32 msg, s32 idx, s32 *fontOut);
 MBTextMsg *DrawStringTextSub(StrList *p, s32 msg, s32 x, s32 y, s32 spacing, s32 font, s32 color);
 MBTextMsg *DrawScrollText(s32 list, s32 x, s32 y, s32 spacing, s32 font, s32 color, s32 msg, s32 idx);
@@ -415,7 +374,7 @@ s32 DrawStringTextMLines(s32 arg0, s32 x, s32 spacing, s32 size, s32 arg4, s32 i
     vsprintf(base->workBuf, &base->workBuf[0x400], args);
     FixMLineText(base->workBuf, base->formatBuf, lines);
     for (j = 0; j < i; j++) {
-        DrawTextSub(scale, f30, arg0, x, size, arg4, lines[j]);
+        DrawTextSub(arg0, x, size, scale, arg4, f30, lines[j]);
         x += spacing;
     }
     gDrawTextY = x;
@@ -476,7 +435,7 @@ s32 DrawStringTextMulti(s32 arg0, s32 x, s32 spacing, s32 size, s32 arg4, s32 id
             }
             break;
         }
-        DrawTextSub(scale, f30, arg0, x, size, arg4, str);
+        DrawTextSub(arg0, x, size, scale, arg4, f30, str);
         x += spacing;
     }
     gDrawTextY = x;
@@ -494,7 +453,7 @@ s32 ScrollTextListNum(s32 arg0, s32 arg1) {
     return gScrollMsgList[arg0].lists[arg1].count;
 }
 
-s32 GetScrollListMsg(s32 arg0, s32 arg1, s32 arg2) {
+s32 GetScrollListMsg(s32 arg0, s32 arg1, s32 arg2, s32 arg3) { /* GUESS: arg3 unused; options.c passes it */
     BTextPoolView *base = (BTextPoolView *)font_info;
     u8 *e;
     ListEnt *r;
@@ -671,7 +630,7 @@ MBTextMsg *DrawStringTextSub(StrList *arg0, s32 arg1, s32 arg2, s32 arg3, s32 ar
     arg4 += (s32)w;
     count = FixMLineText(gTextFormatBuf, gTextWorkBuf, toks);
     for (i = 0; i < count; i++) {
-        MBTextMsg *r = DrawTextSub(sx, sy, arg2, arg3, arg5, arg6, toks[i]);
+        MBTextMsg *r = DrawTextSub(arg2, arg3, arg5, sx, arg6, sy, toks[i]);
         if (ret == 0) {
             ret = r;
         }
@@ -747,7 +706,7 @@ static inline char *getData(StrList *e, s32 idx, s32 arg2, s32 *arg3) {
     return (char *)e->textData + off;
 }
 
-f32 GetScrollScale(s32 arg0, s32 arg1) {
+f32 GetScrollScale(s32 arg0, s32 arg1, s32 line) { /* GUESS: line unused; auxscreen.c passes it */
     StrList *e = &gStringMsgList;
     if (arg0 >= 0) {
         e = &gScrollMsgList[arg0];
@@ -963,10 +922,10 @@ s32 FontHeight(s32 font, f32 arg0) {
 }
 #pragma pop
 
-s32 DrawNormalText(f32 farg0, char *arg0, u8 arg1) {
+s32 DrawNormalText(char *arg0, s32 arg1, f32 farg0) {
     s32 ret;
     s32 old;
-    s32 id = arg1;
+    s32 id = arg1 & 0xFF; /* font is a byte; callers pass an int */
 
     old = MBSetFont(id);
     MBSetFontScaleSpace(farg0, 0.0f);
@@ -990,26 +949,26 @@ s32 DrawTextMLines(f32 scale, s32 arg0, s32 arg1, s32 arg2, s32 arg3, char *arg4
     step = w;
     count = FixMLineText(arg4, gTextFormatBuf, toks);
     for (i = 0; i < count; i++) {
-        DrawTextSub(scale, 1.0f, arg0, arg1, arg2, arg3, toks[i]);
+        DrawTextSub(arg0, arg1, arg2, scale, arg3, 1.0f, toks[i]);
         arg1 += step;
     }
     return count * step;
 }
 
-MBTextMsg *DrawTextKeepScale(f32 scale, s32 arg0, s32 arg1, s32 arg2, s32 arg3, char *arg4) {
-    return DrawTextSub(scale, 1.0f, arg0, arg1, arg2, arg3, arg4);
+MBTextMsg *DrawTextKeepScale(s32 arg0, s32 arg1, s32 arg2, s32 arg3, f32 scale, char *arg4) {
+    return DrawTextSub(arg0, arg1, arg2, scale, arg3, 1.0f, arg4);
 }
 
-void DrawText(s32 arg0, s32 arg1, s32 arg2, s32 arg3, const char *fmt, ...) {
+MBTextMsg *DrawText(s32 arg0, s32 arg1, s32 arg2, s32 arg3, const char *fmt, ...) {
     va_list args;
     s32 x;
     va_start(args, fmt);
     vsprintf(gTextFormatBuf, fmt, args);
     x = arg0;
-    DrawTextSub(1.0f, 1.0f, x, arg1, arg2, arg3, gTextFormatBuf);
+    return DrawTextSub(x, arg1, arg2, 1.0f, arg3, 1.0f, gTextFormatBuf);
 }
 
-MBTextMsg *DrawTextSub(f32 scale, f32 farg1, s32 x, s32 y, s32 flags, s32 arg3, char *str) {
+MBTextMsg *DrawTextSub(s32 x, s32 y, s32 flags, f32 scale, s32 arg3, f32 farg1, char *str) {
     f32 var_f31;
     MBTextMsg *result;
     s32 old;
@@ -1098,8 +1057,8 @@ void FontSetShadowColor(s32 arg0) {
     shadow_color = arg0;
 }
 
-void FontInitSpecial(s32 arg0, s32 arg1) {
-    LoadFonts(0xD, arg0, arg1);
+void FontInitSpecial(char *name, s32 arg1) {
+    LoadFonts(0xD, (s32)name, arg1);
 }
 
 void FontInitDefault(void) {

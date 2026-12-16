@@ -25,6 +25,7 @@
 #include "game/game/controls.h"
 #include "game/game/player.h"
 #include "game/movie/movieplayer.h"
+#include "game/ui/btext.h"
 
 typedef struct {
     s32 x;
@@ -54,10 +55,6 @@ void init_credits(void);
 s32 init_screen2d(s32, s32);
 s32 init_movie(s32, s32);
 void attract_start_screen2d(void);
-void DrawGlowText(s32, s32, char *, f32);
-void DrawGlowTextMLines(s32, s32, char *, f32);
-void *DrawText(s32, s32, s32, s32, const char *, ...);
-void *DrawTextKeepScale(s32, s32, s32, s32, const char *, f32);
 void EndTower(void);
 s32 FireScrollActive(void);
 s32 HintMenu(s32);
@@ -70,7 +67,6 @@ void new_attract_mode(s32, s32);
 void AllocMBMem(void);
 void SelectLoadStart(void);
 int sprintf(char *, char *, ...);
-void FontInitSpecial(char *, s32);
 void SetMaxFPS(s32);
 s64 OSGetTime(void);
 
@@ -381,7 +377,7 @@ void do_titlescreen(void) {
         TitleMenuInit(ret);
     }
     if (options_state == 0 && optmenu_abortall == 0) {
-        DrawGlowText(-0x100, 0x140, "Press Start", 1.0f);
+        DrawGlowText(1.0f, -0x100, 0x140, "Press Start");
         if ((gControllerButtons & 0x10) && (all_levels & 0x0F000000)) {
             titlescreen_timeout = 0;
         }
@@ -409,14 +405,14 @@ void do_titlescreen(void) {
             }
         }
         if (ok) {
-            DrawGlowText(-0x100, 0x140, "Loading...", 1.0f);
+            DrawGlowText(1.0f, -0x100, 0x140, "Loading...");
             TitleMenuEnd();
             LoadWorldData();
             aux_sel_active = 0;
             init_player_select(0);
             HintMenu(-1);
         } else {
-            DrawGlowText(-0x100, 0x140, "Loading...", 1.0f);
+            DrawGlowText(1.0f, -0x100, 0x140, "Loading...");
         }
     } else if (state == 1) {
         titlescreen_timeout = 1800;
@@ -562,7 +558,7 @@ s32 scroll_credits(void) {
     for (i = 0; i < 0x28; i++) {
         if (y < 0) break;
         if (y < 0x180) {
-            p = DrawTextKeepScale(0x20, 0x17F - y, 0xD, 0xFFFFFF, credit_text2[i], 0.833f);
+            p = DrawTextKeepScale(0x20, 0x17F - y, 0xD, 0xFFFFFF, 0.833f, credit_text2[i]);
             if (p != NULL) {
                 d = 0x180 - y;
                 if (d < 0x10) {
@@ -579,7 +575,7 @@ s32 scroll_credits(void) {
     for (i = 0; i < 0xA; i++) {
         if (y < 0) break;
         if (y < 0x180) {
-            p = DrawTextKeepScale(0x20, 0x17F - y, 0xD, 0xFFFFFF, credit_text3[i], 0.833f);
+            p = DrawTextKeepScale(0x20, 0x17F - y, 0xD, 0xFFFFFF, 0.833f, credit_text3[i]);
             if (p != NULL) {
                 d = 0x180 - y;
                 if (d < 0x10) {
@@ -662,11 +658,11 @@ void do_screen2d(void) {
     }
     attract_check_input(0);
     if (exit_attract_pending != 0) {
-        DrawGlowTextMLines(-0x1A0, -0x140, "Loading...", 1.0f);
+        DrawGlowTextMLines(1.0f, -0x1A0, -0x140, "Loading...");
         return;
     }
     if (attract_exit == 0) {
-        DrawGlowTextMLines(-0x1B0, -0x140, "Press\nStart", 1.0f);
+        DrawGlowTextMLines(1.0f, -0x1B0, -0x140, "Press\nStart");
     }
 }
 
@@ -775,7 +771,7 @@ void do_flyby(void) {
         MBSetTexMipK(v - 4);
     }
     if (attract_exit == 0) {
-        DrawGlowText(-0x100, 0x140, "Press Start", 1.0f);
+        DrawGlowText(1.0f, -0x100, 0x140, "Press Start");
     }
 }
 

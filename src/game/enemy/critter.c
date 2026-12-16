@@ -31,6 +31,7 @@
 #include "game/game/combat.h"
 #include "game/boss/boss.h"
 #include "game/boss/bosscam.h"
+#include "game/ui/btext.h"
 /* This file declared gGameTime volatile. CritterTimedSlotActive,
  * CritterNoHitSub, CritterFindMoveType, CritterSetFxHitTime and
  * CritterBossAI read it through a volatile lvalue: plain reads schedule
@@ -674,8 +675,6 @@ f32 BossActivateTime; /* BossActivateTime: absolute activation deadline */
 extern u32   sFlags;
 extern char *strcpy(char *dst, const char *src);
 extern f32   acosf(f32 value);
-extern void  DrawText(s32 x, s32 y, s32 font, u32 color,
-                      const char *format, ...);
 
 /* hoisted from uto/text_80035408.c  */
 typedef struct WorldPolyView_CollideWorld {

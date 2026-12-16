@@ -20,6 +20,7 @@
 #include "game/game/controls.h"
 #include "game/boss/boss.h"
 #include "game/movie/movieplayer.h"
+#include "game/ui/btext.h"
 
 typedef struct AuxObj {
     u8 _pad00[0x30];
@@ -72,7 +73,6 @@ extern s32 good_wiz_enabled;
 extern s32 good_wiz_exit_timer;
 extern s32 level_exit_code;
 extern s32 gGameMode;
-extern s32 gLanguageId;
 extern s32 sLastWorldLevel;
 
 
@@ -126,16 +126,9 @@ s32 GetBossNumRunes(s32);
 f32 atan2(f32, f32);
 void delete_map_blits(void);
 s32 CaptionTextSub(char *, s32, s32, s32, f32);
-s32 ScrollTextNum(s32, s32);
-f32 GetScrollScale(s32, s32, s32);
-char *GetScrollText(s32, s32, s32, s32 *);
 char *strcpy(char *, const char *);
 char *strcat(char *, const char *);
 char *strchr(const char *, int);
-s32 DrawNormalText(char *, s32, f32);
-void DrawTextKeepScale(s32, s32, s32, s32, char *, f32);
-void FontSetShadowColor(s32);
-void DrawGlowText(s32, s32, char *, f32);
 int sprintf(char *, char *, ...);
 void AllocMBMem(void);
 void GameDataInit(s32, s32, s32);
@@ -723,7 +716,7 @@ s32 CaptionTextSub(char *str, s32 font, s32 height, s32 y, f32 scale)
         sCaptionLine[n] = 0;
         if (n > 0)
         {
-          DrawTextKeepScale(0x100 - (DrawNormalText(sCaptionLine, font, scale) >> 1), y, font | 0x100, 0xFFFFFF, sCaptionLine, scale);
+          DrawTextKeepScale(0x100 - (DrawNormalText(sCaptionLine, font, scale) >> 1), y, font | 0x100, 0xFFFFFF, scale, sCaptionLine);
         }
         y = y + lineh;
         start = q;
@@ -761,7 +754,7 @@ s32 CaptionTextSub(char *str, s32 font, s32 height, s32 y, f32 scale)
     {
       *nl = 0;
     }
-    DrawTextKeepScale(0x100 - (DrawNormalText(start, font, scale) >> 1), y, font | 0x100, 0xFFFFFF, sCaptionLine, scale);
+    DrawTextKeepScale(0x100 - (DrawNormalText(start, font, scale) >> 1), y, font | 0x100, 0xFFFFFF, scale, sCaptionLine);
   }
   return done;
 }
@@ -839,7 +832,7 @@ s32 do_mapscreen(s32 arg0) {
                     MBBlitSetAlpha(sBlit50[i], 255 - map_fade_alpha);
                 }
                 if (map_fade_alpha == 255) {
-                    DrawGlowText(0x154, 0x140, "Loading...", 1.0f);
+                    DrawGlowText(1.0f, 0x154, 0x140, "Loading...");
                 } else {
                     map_load_timer = 60;
                 }

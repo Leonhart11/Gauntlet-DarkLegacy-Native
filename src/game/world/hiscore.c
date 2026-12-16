@@ -10,11 +10,11 @@
 #include "game/sys/ml_mem.h"
 #include "game/sound/sounds.h"
 #include "game/game/clock.h"
+#include "game/ui/btext.h"
 
 extern s32    gGameMode;
 
 extern char* strcpy(char* dst, const char* src);
-extern void  DrawTextKeepScale(f32 scale, s32 x, s32 y, u32 font, u32 color, u8* str);
 
 s32 get_initials(s32 pnum);
 
@@ -58,8 +58,8 @@ s32 DoGetName(s32 player)
             p->name_timer = 0;
             ret = 1;
         } else if (p->name_timer & 16) {
-            DrawTextKeepScale(0.75f, -sNameX[player], 340, 7, sNameColors[player],
-                              (u8*)p->save.name);
+            DrawTextKeepScale(-sNameX[player], 340, 7, sNameColors[player], 0.75f,
+                              (char *)p->save.name);
         }
     }
 out:
@@ -166,17 +166,17 @@ s32 get_initials(s32 pnum)
     chr[1] = 0;
     for (i = 0; i < p->world_name_len; i++, x += 18) {
         chr[0] = p->save.name[i];
-        DrawTextKeepScale(0.9f, (u16)x - 4, 340, 7, sNameColors[pnum], (u8*)chr);
+        DrawTextKeepScale((u16)x - 4, 340, 7, sNameColors[pnum], 0.9f, (char *)chr);
     }
     if (i < 6) {
         color = (pbLoad & 0x10) ? white : 0x404040;
         chr[0] = (s8)p->world_name_tail;
-        DrawTextKeepScale(0.9f, (u16)x - 4, 340, 7, color, (u8*)chr);
+        DrawTextKeepScale((u16)x - 4, 340, 7, color, 0.9f, (char *)chr);
         x += 18;
     }
     i++;
     while (i < 6) {
-        DrawTextKeepScale(0.9f, (u16)x - 4, 340, 7, white, (u8*)"_");
+        DrawTextKeepScale((u16)x - 4, 340, 7, white, 0.9f, "_");
         i++;
         x += 18;
     }

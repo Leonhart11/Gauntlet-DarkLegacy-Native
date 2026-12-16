@@ -44,6 +44,7 @@
 #include "game/boss/boss.h"
 #include "game/boss/bosscam.h"
 #include "game/shop/shop.h"
+#include "game/ui/btext.h"
 
 /*
  * game/game/gamemain.c -- the top-level game-flow TU (a slice of it).
@@ -110,7 +111,6 @@ extern f64   __frsqrte(f64 x);
 /* game_init_data externs. */
 extern s32   game_frame_count;
 extern s32   lbl_803447C0;
-extern s32   gLanguageId;
 extern s32   lbl_80344830;
 extern s32   sfx_alt_sounds;
 extern s32   hidden_chars_allowed;
@@ -130,13 +130,11 @@ extern void  reset_sel_menu(void);
 extern void  reset_attract_mode(void);
 extern void  SelectLoadStart(void);
 extern s32   SelectLoadDone(void);
-extern void  FontInitSpecial(void* def, s32 font);
 extern void  EndFireScroll(void);
 extern void  DeleteOptionBlits(void);
 extern s32   good_wiz_enabled;
 extern s32   good_wiz_state;
 extern void* white_texture;
-extern void* glow_tex;
 
 /* World-load / blit / fx externs. */
 /* World IDs from WAVETYPE in the Xbox symbols, independently confirmed by
@@ -175,16 +173,12 @@ extern f32   wave_time_left;
 extern s32   game_over_timer;
 extern s32   game_mode_timer;
 extern s32   attract_after_game;
-extern f32   SetDrawStringScale(f32 s);
 /* MBTextMsg from game/mb_font.h is returned through the opaque
  * DrawStringText API. GC MBDrawText uses a 44-byte stride and initializes
  * the complete record; its +0x10 pointer addresses copied character data.
  * do_over truncates that copy, not the original string resource. */
 /* DrawStringText's GC va_list starts after six GPR arguments; the message
  * index is fixed, not the first variadic argument. */
-extern void* DrawStringText(s32 x, s32 y, u32 flags, u32 color,
-                            s32 message, s32 index, ...);
-extern f32   RestoreDrawStringScale(void);
 extern void  init_attract_mode(s32 mode);
 extern f32   old_shrink_scale;
 extern f32   shrink_scale;
@@ -203,9 +197,6 @@ extern void  init_prefs(void);
 /* Shared controller record, as reconstructed by controls.c (0x3C stride).
  * The tally helpers read held buttons, not a character descriptor. */
 
-extern void DrawTextKeepScale(f32 scale, s32 x, s32 y, s32 flags, s32 color,
-                              const char* fmt);
-extern s32  DrawNormalText(f32 scale, char* s, s32 flags);
 extern s32  strcmp(const char* a, const char* b);
 struct MBBLIT;
 
@@ -279,14 +270,12 @@ extern s32  lbl_803447C8;
 extern s32  lbl_803447C4;
 extern s32  game_preload_wave;
 extern s32  game_preload_model;
-extern void SetScrollLevelMsgList(s32 mode, void* list);
 extern u32  active_player_mask;
 extern f32  restore_pos[4][3];
 extern s32  exit_progress;
 
 extern s32  level_intro_state;
 extern s32  gGameplayPauseTimer;
-extern void DrawText(s32 x, s32 y, s32 flags, s32 color, ...);
 
 extern s32  opt_quit_request;
 extern s32  screen2d_shown;
@@ -429,8 +418,8 @@ static inline void disp_pname(Player* pp)
     if (strcmp(buf, "___") == 0) {
         strcpy(buf, "NO NAME");
     }
-    DrawTextKeepScale(0.6f, -stat_cx[pp->index],
-                      stat_yoff[0] + stat_ty[pp->index], 7, TEXT_RGB_WHITE, buf);
+    DrawTextKeepScale(-stat_cx[pp->index],
+                      stat_yoff[0] + stat_ty[pp->index], 7, TEXT_RGB_WHITE, 0.6f, buf);
 }
 
 
@@ -439,12 +428,12 @@ static inline void disp_enemies(Player* pp)
     char buf[16];
     int width;
 
-    DrawTextKeepScale(0.5f, stat_lx[pp->index] + 7,
-                      stat_yoff[1] + stat_ty[pp->index], 7, TEXT_RGB_WHITE, "ENEMIES");
+    DrawTextKeepScale(stat_lx[pp->index] + 7,
+                      stat_yoff[1] + stat_ty[pp->index], 7, TEXT_RGB_WHITE, 0.5f, "ENEMIES");
     sprintf(buf, "%d", tbuf_enemies[pp->index]);
-    width = DrawNormalText(0.5f, buf, 7);
-    DrawTextKeepScale(0.5f, stat_rx[pp->index] - width,
-                      stat_yoff[1] + stat_ty[pp->index], 7, TEXT_RGB_WHITE, buf);
+    width = DrawNormalText(buf, 7, 0.5f);
+    DrawTextKeepScale(stat_rx[pp->index] - width,
+                      stat_yoff[1] + stat_ty[pp->index], 7, TEXT_RGB_WHITE, 0.5f, buf);
 }
 
 
@@ -453,12 +442,12 @@ static inline void disp_generators(Player* pp)
     char buf[16];
     int width;
 
-    DrawTextKeepScale(0.5f, stat_lx[pp->index] + 7,
-                      stat_yoff[2] + stat_ty[pp->index], 7, TEXT_RGB_WHITE, stats_generators_label);
+    DrawTextKeepScale(stat_lx[pp->index] + 7,
+                      stat_yoff[2] + stat_ty[pp->index], 7, TEXT_RGB_WHITE, 0.5f, stats_generators_label);
     sprintf(buf, "%d", tbuf_generators[pp->index]);
-    width = DrawNormalText(0.5f, buf, 7);
-    DrawTextKeepScale(0.5f, stat_rx[pp->index] - width,
-                      stat_yoff[2] + stat_ty[pp->index], 7, TEXT_RGB_WHITE, buf);
+    width = DrawNormalText(buf, 7, 0.5f);
+    DrawTextKeepScale(stat_rx[pp->index] - width,
+                      stat_yoff[2] + stat_ty[pp->index], 7, TEXT_RGB_WHITE, 0.5f, buf);
 }
 
 
@@ -467,12 +456,12 @@ static inline void disp_treasures(Player* pp)
     char buf[16];
     int width;
 
-    DrawTextKeepScale(0.5f, stat_lx[pp->index] + 7,
-                      stat_yoff[3] + stat_ty[pp->index], 7, TEXT_RGB_WHITE, stats_treasures_label);
+    DrawTextKeepScale(stat_lx[pp->index] + 7,
+                      stat_yoff[3] + stat_ty[pp->index], 7, TEXT_RGB_WHITE, 0.5f, stats_treasures_label);
     sprintf(buf, "%d", tbuf_treasures[pp->index]);
-    width = DrawNormalText(0.5f, buf, 7);
-    DrawTextKeepScale(0.5f, stat_rx[pp->index] - width,
-                      stat_yoff[3] + stat_ty[pp->index], 7, TEXT_RGB_WHITE, buf);
+    width = DrawNormalText(buf, 7, 0.5f);
+    DrawTextKeepScale(stat_rx[pp->index] - width,
+                      stat_yoff[3] + stat_ty[pp->index], 7, TEXT_RGB_WHITE, 0.5f, buf);
 }
 
 
@@ -487,12 +476,12 @@ static inline void disp_playtime(Player* pp)
     minutes = time % 60;
     time /= 60;
 
-    DrawTextKeepScale(0.5f, stat_lx[pp->index] + 7,
-                      stat_yoff[5] + stat_ty[pp->index], 7, TEXT_RGB_WHITE, stats_playtime_label);
+    DrawTextKeepScale(stat_lx[pp->index] + 7,
+                      stat_yoff[5] + stat_ty[pp->index], 7, TEXT_RGB_WHITE, 0.5f, stats_playtime_label);
     sprintf(buf, stats_playtime_format, time, minutes, seconds);
-    width = DrawNormalText(0.5f, buf, 7);
-    DrawTextKeepScale(0.5f, stat_rx[pp->index] - width,
-                      stat_yoff[5] + stat_ty[pp->index], 7, TEXT_RGB_WHITE, buf);
+    width = DrawNormalText(buf, 7, 0.5f);
+    DrawTextKeepScale(stat_rx[pp->index] - width,
+                      stat_yoff[5] + stat_ty[pp->index], 7, TEXT_RGB_WHITE, 0.5f, buf);
 }
 
 /* This exit-reason test recurs in next_world, level entry and game_main.
@@ -1506,7 +1495,7 @@ s32 GameDataInit(s32 wave, s32 mode, s32 loadResult)
 
     transition_blit = 0;
     white_texture = (void *)MBOX_FindTexture("AAAWHITE", 0);
-    glow_tex = (void *)MBOX_FindTexture("FONT32_GLOW", 0);
+    glow_tex = (s32)MBOX_FindTexture("FONT32_GLOW", 0);
     button_x_tex = MBOX_FindTexture("BUTTON_X", 0);
     button_tri_tex = MBOX_FindTexture("BUTTON_TRI", 0);
     button_sq_tex = MBOX_FindTexture("BUTTON_SQ", 0);
@@ -1851,7 +1840,7 @@ s32 do_stats_display(void)
     int stalled = 0;
     int done = 1;
 
-    DrawTextKeepScale(0.75f, -256, 0, 7, TEXT_RGB_WHITE, stats_title);
+    DrawTextKeepScale(-256, 0, 7, TEXT_RGB_WHITE, 0.75f, stats_title);
     for (i = 0, p = gPlayers; i < 4; i++, p++) {
         if (p->state != 1 && p->state != 5 && p->state != 4) {
             continue;

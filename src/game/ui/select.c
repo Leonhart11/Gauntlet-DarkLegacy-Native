@@ -16,6 +16,7 @@
 #include "game/world/gauntworld.h"
 #include "game/sfx/psfx.h"
 #include "game/game/clock.h"
+#include "game/ui/btext.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -491,10 +492,6 @@ extern void msgInit(void);
 extern int  sprintf(char* buf, const char* fmt, ...);
 extern int  vsprintf(char* buf, const char* fmt, va_list ap);
 extern int  strncmp(const char* a, const char* b, unsigned long n);
-extern void DrawGlowText(s32 x, s32 y, char* txt, f32 scale);
-extern s32 DrawNormalText(char* txt, u8 font, f32 scale);
-extern s32 DrawTextKeepScale(s32 x, s32 y, s32 font, s32 color, f32 scale, char* txt);
-extern char* GetStringText(s32 id, s32 sub, s32 mode);
 extern void* memcpy(void* dst, const void* src, unsigned long size);
 extern void start_optmenu_nostack(void* menu, s32 player);
 
@@ -1266,7 +1263,7 @@ void update_class_attr(s32 player) {
                         s32 x = right - DrawNormalText(name, 6, scale);
 
                         if (best == i) {
-                            DrawGlowText(x, y - 2, name, scale);
+                            DrawGlowText(scale, x, y - 2, name);
                         } else {
                             drawText8008FFF0(x, y - 2, 6, name, scale);
                         }
@@ -2039,7 +2036,7 @@ s32 do_player_select(void)
         if (psel_load_audio == 0) {
             AudioSelect(1);
         } else {
-            DrawGlowText(0x154, 0x104, "Loading...", 1.0f);
+            DrawGlowText(1.0f, 0x154, 0x104, "Loading...");
         }
     }
     aux_sel_active = 1;
@@ -3093,7 +3090,7 @@ s32 do_player_select(void)
         s32 r = ShowLoading();
         if (r == 0) {
             if (allIdle != 0 || psel_abort_req != 0) {
-                DrawGlowText(-0x100, 0xEA, "Loading...", 1.0f);
+                DrawGlowText(1.0f, -0x100, 0xEA, "Loading...");
                 WritePlayerInfo(-1);
             }
             allIdle = 0;

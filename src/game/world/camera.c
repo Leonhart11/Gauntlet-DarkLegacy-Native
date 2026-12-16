@@ -77,6 +77,7 @@
 #include "game/game/controls.h"
 #include "game/game/combat.h"
 #include "game/boss/boss.h"
+#include "game/ui/btext.h"
 /* ---- from game/cameradata.h ---- */
 #ifndef GAME_CAMERADATA_H
 #define GAME_CAMERADATA_H
@@ -957,8 +958,6 @@ void camera_orbit_update(s32 camIdx);
 s32 camera_collide_step(s32 camIdx, f32 blendThreshold);
 void LookInDirection(f32* dir, f32* matrix);
 void DoShake(f32* position, f32* attention);
-void* DrawTextKeepScale(s32 x, s32 y, s32 font, u32 color, f32 scale, char* str);
-int DrawStringText(s32 x, s32 y, u32 flags, u32 color, s32 text, s32 param, ...);
 void camera_init_for_gamemode(s32 camIdx);
 void camera_run_mode(s32 camIdx);
 void camera_mode_follow(s32 camIdx);
@@ -1529,8 +1528,6 @@ extern s32 stage_info_timer;
 extern s32 disp_find_exit;
 extern void* stageinst_blit;
 extern f32 stage_scale;
-extern s32 StringTextWidth(s32 id, s32 a, f32 scale);
-extern s32 StringTextHeight(s32 id, s32 a, s32 b, f32 scale);
 
 /* missile atree lookup */
 extern s32 toupper(s32 c);
@@ -2989,8 +2986,6 @@ extern s32 stage_info_timer;
 extern s32 disp_find_exit;
 extern void* stageinst_blit;
 extern f32 stage_scale;
-extern s32 StringTextWidth(s32 id, s32 a, f32 scale);
-extern s32 StringTextHeight(s32 id, s32 a, s32 b, f32 scale);
 
 /* missile atree lookup */
 extern s32 toupper(s32 c);
@@ -4472,8 +4467,6 @@ extern s32 stage_info_timer;
 extern s32 disp_find_exit;
 extern void* stageinst_blit;
 extern f32 stage_scale;
-extern s32 StringTextWidth(s32 id, s32 a, f32 scale);
-extern s32 StringTextHeight(s32 id, s32 a, s32 b, f32 scale);
 
 /* missile atree lookup */
 extern s32 toupper(s32 c);
@@ -5372,8 +5365,6 @@ extern s32 stage_info_timer;
 extern s32 disp_find_exit;
 extern void* stageinst_blit;
 extern f32 stage_scale;
-extern s32 StringTextWidth(s32 id, s32 a, f32 scale);
-extern s32 StringTextHeight(s32 id, s32 a, s32 b, f32 scale);
 
 /* missile atree lookup */
 extern s32 toupper(s32 c);
@@ -6747,8 +6738,6 @@ void write_stage_info(s32 arg0) {
 }
 
 
-s32 StringTextHeight(s32, s32, s32, f32);
-s32 StringTextWidth(s32, s32, f32);
 extern f32 stage_scale;
 extern s32 stage_info_timer;
 extern s32 disp_find_exit;
@@ -8565,8 +8554,6 @@ extern s32 stage_info_timer;
 extern s32 disp_find_exit;
 extern void* stageinst_blit;
 extern f32 stage_scale;
-extern s32 StringTextWidth(s32 id, s32 a, f32 scale);
-extern s32 StringTextHeight(s32 id, s32 a, s32 b, f32 scale);
 
 /* missile atree lookup */
 extern s32 toupper(s32 c);

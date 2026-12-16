@@ -29,6 +29,7 @@
 #include "game/world/items.h"
 #include "game/sfx/sfx.h"
 #include "game/game/clock.h"
+#include "game/ui/btext.h"
 
 typedef struct Vec3f {
     f32 x, y, z;
@@ -88,17 +89,6 @@ char *strcpy(char *dst, const char *src);
 int sprintf(char *buf, const char *fmt, ...);
 
 
-int FixMLineText(char *src, char *dst, void *lines);
-int DrawNormalText(char *text, int font, f32 scale);
-int FontHeight(int font, f32 scale);
-int TextMLines(char *text);
-void DrawTextSub(s32 x, s32 y, s32 font, f32 scale, s32 color, f32 shScale, char *text);
-void DrawGlowText(f32 scale, s32 x, s32 y, char *str);
-void *DrawTextKeepScale(f32 scale, s32 x, s32 y, u32 font, u32 color, char *str);
-s32 ScrollTextNum(s32, s32);
-s32 ScrollTextHeight(f32 scale, s32 list, s32 msg, s32 idx, s32 spacing);
-s32 ScrollTextWidth(f32 scale, s32 list, s32 msg, s32 idx);
-void DrawScrollText(s32, s32, s32, s32, s32, s32, s32, s32);
 
 
 
@@ -106,11 +96,8 @@ void DrawScrollText(s32, s32, s32, s32, s32, s32, s32, s32);
 s32 CheckSoftReset(void);
 
 extern void *gWinGlobals;
-extern s32 gDrawTextY;
 extern int gGameMode;
 extern s32 options_state;
-extern char gTextWorkBuf[];
-extern char gTextFormatBuf[];
 
 
 void ScreenSaver(void);
@@ -562,7 +549,7 @@ s32 ServeFireScroll(void) {
 }
 
 static inline void *draw_8006D18C(f32 scale, s32 x, s32 y, s32 font, u32 color, char *str) {
-    return DrawTextKeepScale(scale, x, y, font, color, str);
+    return DrawTextKeepScale(x, y, font, color, scale, str);
 }
 
 void print_n_of_m(s32 idx, s32 val, s32 max, s32 xoff, u32 alpha) {
@@ -750,7 +737,7 @@ s32 draw_inventory_panel(s32 arg0) {
         MBNewTempBlit(button_x_tex, xoff + 0x10, 0x118, 0x10, 0x10);
         DrawGlowText(0.5f, xoff + 0x28, 0x118, "Continue");
     }
-    DrawTextKeepScale(0.45f, -(xoff + 0x40), 8, 6, 0, "Inv");
+    DrawTextKeepScale(-(xoff + 0x40), 8, 6, 0, 0.45f, "Inv");
     return ret;
 }
 

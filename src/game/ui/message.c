@@ -9,6 +9,7 @@
 #include "game/game/clock.h"
 #include "game/game/controls.h"
 #include "game/boss/bosscam.h"
+#include "game/ui/btext.h"
 
 
 /* GDL in-game message / notification queue (GCN MESSAGE.OBJ region,
@@ -50,7 +51,6 @@ void* gMsgBoxes[4];
 
 /* small-data (sda/sbss) globals */
 extern int gCurWorld;
-extern int gLanguageId;
 extern s32 gGameMode;   /* game mode; see enum e_mode */
 extern int gGameplayPauseTimer;
 extern int gMsgIndex;
@@ -71,22 +71,6 @@ extern int gMsgDescCount;
 extern int gMessageTimer;
 extern int attract_exit;
 extern int sFlags;
-
-/* --- text library --- */
-int  StringTextNum(int text);
-int  StringTextHeight(int text, int param, int lines, float scale);
-int  StringTextWidth(int text, int param, float scale);
-int  DrawStringTextMLines(int x, int y, int spacing, int font, u32 color,
-                          int text, ...);
-int  DrawStringTextMulti(int x, int y, int spacing, int font, int color,
-                         int text);
-int  DrawStringText(int x, int y, u32 flags, u32 color, int text, int param,
-                    ...);
-float RestoreDrawStringScale(void);
-float SetDrawStringScale(float scale);
-char* GetStringListText(int a, int b, int c, u32* d);
-int  GetStringListMsg(int a, int b);
-char* GetStringText(int a, int b, u32* c);
 
 /* --- forward decls (address order) --- */
 void msgUpdate(void);
@@ -603,11 +587,11 @@ void msgDraw(void)
         if (gCurrentMessage == 0x65 && gMessageValue >= 10) {
         tens = gMessageValue / 10;
         if (gMessageValue == 99) {
-            text = GetStringText(0x15, 0, &color);
+            text = GetStringText(0x15, 0, (s32 *)&color);
         } else {
-            text = GetStringListText(0, playerClass, tens >> 1, &color);
+            text = GetStringListText(0, playerClass, tens >> 1, (s32 *)&color);
         }
-        worldText = GetStringText(2, playerWorld, (u32*)scratch);
+        worldText = GetStringText(2, playerWorld, (s32 *)scratch);
         classText = GetStringText(3, playerClass, 0);
         lineHeight = StringTextHeight(0x18, 0, 2, 1.0f) + 2;
 

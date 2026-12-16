@@ -214,6 +214,7 @@
 #include "game/boss/boss.h"
 #include "game/boss/bosscam.h"
 #include "game/shop/shop.h"
+#include "game/ui/btext.h"
 /* ---- from game/gamemode.h ---- */
 #ifndef GAME_GAMEMODE_H
 #define GAME_GAMEMODE_H
@@ -1326,9 +1327,6 @@ extern int sprintf(void *buf, void *fmt, ...);
 /* mb blit/text library */
 
 /* text */
-extern s32 DrawNormalText(f32 scale, void *text, s32 font);
-extern void DrawTextKeepScale(f32 scale, s32 x, s32 y, s32 font, u32 rgb, void *text);
-extern s32 DrawText(s32 x, s32 y, s32 font, u32 rgb, void *fmt, ...);
 
 /* scene nodes */
 
@@ -1336,7 +1334,6 @@ extern s32 DrawText(s32 x, s32 y, s32 font, u32 rgb, void *fmt, ...);
 
 /* tower / sounds / messages */
 extern f32 msgUpdate(void);
-extern s32 FindStringMessageListSub_8001FC4C(s32 list, void *name);
 extern void ControllerMessageBox(s32 a, s32 msg, s32 b, s32 c);
 extern void update_class_spec(s32 player);
 
@@ -1398,7 +1395,6 @@ extern void* memcpy(void* d, const void* s, u32 n);
 extern void strcpy(void *dst, void *src);
 extern s32 toupper(s32 c);
 extern void strncpy(void *dst, void *src, s32 n);
-extern void DrawGlowText(f32 scale, s32 x, s32 y, void *text);
 extern s32 memCardErrorPrompt();
 extern s32 saveMenuPrompt(void *prompt, void *options, s32 n);
 extern void OptionsSetup(void);
@@ -1632,7 +1628,7 @@ void show_crystals(u8 *p) {
             cnt = total;
         }
         sprintf(tbuf, "%d/%d", cnt, total);
-        DrawTextKeepScale(1.5f, box_lx[i] + 0x30, 0x124, 1, 0xFFFFFF, tbuf);
+        DrawTextKeepScale(box_lx[i] + 0x30, 0x124, 1, 0xFFFFFF, 1.5f, tbuf);
     }
 }
 
@@ -1740,15 +1736,15 @@ void write_health_and_items(s32 arg0) {
         x = box_lx[arg0] + 6;
         MBNewTempBlit(button_x_tex, x, 0x14C, 0xE, 0xE);
         MBNewTempBlit(button_tri_tex, x, 0x160, 0xE, 0xE);
-        DrawTextKeepScale(1.2f, x + 0xE, 0x150, 1, 0xFFFFFF, "Wait In Tower");
-        DrawTextKeepScale(1.2f, x + 0xE, 0x164, 1, 0xFFFFFF, "Quit Game");
+        DrawTextKeepScale(x + 0xE, 0x150, 1, 0xFFFFFF, 1.2f, "Wait In Tower");
+        DrawTextKeepScale(x + 0xE, 0x164, 1, 0xFFFFFF, 1.2f, "Quit Game");
         timer = 0;
     }
     if ((p->state == 5 || p->state == 0xB) && gGameMode != 0x400D && gGameMode != 0x4013 && gGameMode != 0x4017 && hide == 0) {
         hide = 1;
         setup_player_display(arg0);
         if (p->state == 0xB) {
-            DrawTextKeepScale(1.2f, -box_cx[arg0], 0x154, 1, color, "IN TOWER");
+            DrawTextKeepScale(-box_cx[arg0], 0x154, 1, color, 1.2f, "IN TOWER");
         } else {
             hide = 0;
         }
@@ -1760,7 +1756,7 @@ void write_health_and_items(s32 arg0) {
                 p->health = 9999.0f;
             }
             sprintf(time, "%d", (s32)p->health);
-            DrawText(box_lx[arg0] + 0x74 - DrawNormalText(1.0f, time, 4), 0x167, 4, player_pal[p->class_id], time);
+            DrawText(box_lx[arg0] + 0x74 - DrawNormalText(time, 4, 1.0f), 0x167, 4, player_pal[p->class_id], time);
             mbBlitInit3414((void *)frame_blit[arg0][5], 0);
         }
     } else {
@@ -1775,7 +1771,7 @@ void write_health_and_items(s32 arg0) {
     switch (p->display_mode) {
     case 6:
         if (hide == 0) {
-            DrawTextKeepScale(0.667f, -box_cx[arg0], 0x153, 7, color, p->save.name);
+            DrawTextKeepScale(-box_cx[arg0], 0x153, 7, color, 0.667f, p->save.name);
         }
         break;
     case 1:
@@ -1790,7 +1786,7 @@ void write_health_and_items(s32 arg0) {
         }
     case 5:
         if (hide == 0) {
-            DrawTextKeepScale(0.667f, -box_cx[arg0], 0x153, 7, color, p->save.name);
+            DrawTextKeepScale(-box_cx[arg0], 0x153, 7, color, 0.667f, p->save.name);
         }
         if (lbl_80344A28 != 0 || hide == 0) {
             sprintf(text, "LV %d", p->level);
@@ -1806,12 +1802,12 @@ void write_health_and_items(s32 arg0) {
         if (p->keys > 0) {
             mbBlitCvtCoord(MBNewTempBlit(key_blit_idx, box_lx[arg0] + 8, 0x143, -1, -1), 64000.0f);
             sprintf(text, "%d", p->keys);
-            DrawTextKeepScale(0.8f, box_lx[arg0] + 0x1A, 0x147, 4, color, text);
+            DrawTextKeepScale(box_lx[arg0] + 0x1A, 0x147, 4, color, 0.8f, text);
         }
         if (p->numpotions > 0) {
             mbBlitCvtCoord(MBNewTempBlit((s32)potion_blit_idx[p->potion_type[p->numpotions - 1]], box_lx[arg0] + 0x66, 0x143, -1, -1), 64000.0f);
             sprintf(text, "%d", p->numpotions);
-            DrawTextKeepScale(0.8f, box_lx[arg0] + 0x5C, 0x147, 4, color, text);
+            DrawTextKeepScale(box_lx[arg0] + 0x5C, 0x147, 4, color, 0.8f, text);
         }
     }
     if (p->health > 0.0f && gInventoryPanelsShown == 0) {
@@ -1890,7 +1886,7 @@ void write_gold(s32 arg0, s32 arg1) {
         }
         if (arg1 != 0) {
             sprintf(buf, "%d", *(s32 *)(p + 0x1EC4));
-            DrawText(box_lx[arg0] + 0x3C - DrawNormalText(1.0f, buf, 4), 0x167, 4,
+            DrawText(box_lx[arg0] + 0x3C - DrawNormalText(buf, 4, 1.0f), 0x167, 4,
                         player_pal[*(s32 *)(p + 0x4)], buf);
             mbBlitInit3414((void *)*h, 0);
         } else {
@@ -2514,8 +2510,8 @@ static inline void WriteName(Player* p) {
     }
     name[6] = 0;
     MBWorldToScreen(screen, p->col_pos);
-    DrawTextKeepScale(0.5f, -(s32)screen[0], (s32)screen[1], 7,
-                      0xFFFFFF, name);
+    DrawTextKeepScale(-(s32)screen[0], (s32)screen[1], 7,
+                      0xFFFFFF, 0.5f, name);
 }
 
 /* Is any player still walking in or ghost-walking?  Inlined into the
@@ -3855,8 +3851,8 @@ static inline void WriteName_80079100(Player* p) {
     }
     name[6] = 0;
     MBWorldToScreen(screen, p->col_pos);
-    DrawTextKeepScale(0.5f, -(s32)screen[0], (s32)screen[1], 7,
-                      0xFFFFFF, name);
+    DrawTextKeepScale(-(s32)screen[0], (s32)screen[1], 7,
+                      0xFFFFFF, 0.5f, name);
 }
 
 
@@ -4642,8 +4638,8 @@ static inline void WriteName_80079F44(Player* p) {
     }
     name[6] = 0;
     MBWorldToScreen(screen, p->col_pos);
-    DrawTextKeepScale(0.5f, -(s32)screen[0], (s32)screen[1], 7,
-                      0xFFFFFF, name);
+    DrawTextKeepScale(-(s32)screen[0], (s32)screen[1], 7,
+                      0xFFFFFF, 0.5f, name);
 }
 
 
@@ -6106,8 +6102,8 @@ static inline void WriteName_8007C3FC(Player* p) {
     }
     name[6] = 0;
     MBWorldToScreen(screen, p->col_pos);
-    DrawTextKeepScale(0.5f, -(s32)screen[0], (s32)screen[1], 7,
-                      0xFFFFFF, name);
+    DrawTextKeepScale(-(s32)screen[0], (s32)screen[1], 7,
+                      0xFFFFFF, 0.5f, name);
 }
 
 
@@ -8266,7 +8262,7 @@ void mini_inventory_draw_label(s32 arg0) {
         switch (gPlayers[arg0].powerup_state[e->selection]) {
         case 1:
         case 3:
-            DrawTextKeepScale(0.45f, x, y, 6, 0xFFFFFF, str);
+            DrawTextKeepScale(x, y, 6, 0xFFFFFF, 0.45f, str);
             break;
         case 2:
             DrawGlowText(0.45f, x, y, str);

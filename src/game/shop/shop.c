@@ -20,12 +20,11 @@
 #include "game/world/gauntworld.h"
 #include "game/sfx/psfx.h"
 #include "game/game/clock.h"
+#include "game/ui/btext.h"
 
 
 /* Other files' functions. */
 void TransitionBlitShow(s32);
-void DrawGlowText(s32 x, s32 y, const char *str, f32 scale);
-s32 DrawTextKeepScale(s32 x, s32 y, s32 font, s32 color, const char *str, f32 scale);
 int sprintf(char *buf, const char *fmt, ...);
 /* Defined at the end of this file. */
 s32 ItemDefValid(void *item);
@@ -197,7 +196,7 @@ s32 do_shop(void) {
     WritePlayerInfo(-1);
     if (ok == 0) {
         TransitionBlitShow(0);
-        DrawGlowText(0x154, 0x104, sShopText, 1.0f);
+        DrawGlowText(1.0f, 0x154, 0x104, sShopText);
         return 0;
     }
     if (shop_skip_players == 0) {
@@ -334,7 +333,7 @@ s32 do_shop(void) {
     }
     if (ShowLoading() == 0) {
         if (ret != 0) {
-            DrawGlowText(0x154, 0x104, sShopText, 1.0f);
+            DrawGlowText(1.0f, 0x154, 0x104, sShopText);
         }
         ret = 0;
     }
@@ -379,49 +378,49 @@ s32 shop_show_final_stats(Player *p)
     left = -center;
 
     y = 0x20;
-    DrawGlowText(left, y, str + 0x50, 0.56f);
+    DrawGlowText(0.56f, left, y, str + 0x50);
     y += 0x1C;
     if (t > 0x5A && t < 0x96) {
-        DrawGlowText(left, y, str + 0x5C, scale);
+        DrawGlowText(scale, left, y, str + 0x5C);
     } else {
-        DrawTextKeepScale(left, y, 6, 0xFFFFFF, str + 0x5C, scale);
+        DrawTextKeepScale(left, y, 6, 0xFFFFFF, scale, str + 0x5C);
     }
     y += 0x12;
     if (t > 0x5A) {
         sprintf(buf, "%d", stats->enemies_killed);
-        DrawGlowText(left, y, buf, scale);
+        DrawGlowText(scale, left, y, buf);
     }
     y += 0x14;
     if (t > 0x96 && t < 0xD2) {
-        DrawGlowText(left, y, str + 0x6C, scale);
+        DrawGlowText(scale, left, y, str + 0x6C);
         y += 0x12;
-        DrawGlowText(left, y, str + 0x78, scale);
+        DrawGlowText(scale, left, y, str + 0x78);
     } else {
-        DrawTextKeepScale(left, y, 6, 0xFFFFFF, str + 0x6C, scale);
+        DrawTextKeepScale(left, y, 6, 0xFFFFFF, scale, str + 0x6C);
         y += 0x12;
-        DrawTextKeepScale(left, y, 6, 0xFFFFFF, str + 0x78, scale);
+        DrawTextKeepScale(left, y, 6, 0xFFFFFF, scale, str + 0x78);
     }
     y += 0x12;
     if (t > 0x96) {
         sprintf(buf, "%d", stats->generators_destroyed);
-        DrawGlowText(left, y, buf, scale);
+        DrawGlowText(scale, left, y, buf);
     }
     y += 0x14;
     if (t > 0xD2 && t < 0x10E) {
-        DrawGlowText(left, y, str + 0x84, scale);
+        DrawGlowText(scale, left, y, str + 0x84);
     } else {
-        DrawTextKeepScale(left, y, 6, 0xFFFFFF, str + 0x84, scale);
+        DrawTextKeepScale(left, y, 6, 0xFFFFFF, scale, str + 0x84);
     }
     y += 0x12;
     if (t > 0xD2) {
         sprintf(buf, "%d", stats->gold_found);
-        DrawGlowText(left, y, buf, scale);
+        DrawGlowText(scale, left, y, buf);
     }
     y += 0x14;
     if (t > 0x10E && t < 0x14A) {
-        DrawGlowText(left, y, str + 0x90, scale);
+        DrawGlowText(scale, left, y, str + 0x90);
     } else {
-        DrawTextKeepScale(left, y, 6, 0xFFFFFF, str + 0x90, scale);
+        DrawTextKeepScale(left, y, 6, 0xFFFFFF, scale, str + 0x90);
     }
     time = stats->total_playtime;
     days = time / 5184000.0;
@@ -432,13 +431,13 @@ s32 shop_show_final_stats(Player *p)
     y += 0x12;
     if (t > 0x10E) {
         sprintf(buf, "%d Days", days);
-        DrawGlowText(left, y, buf, scale);
+        DrawGlowText(scale, left, y, buf);
         y += 0x12;
         sprintf(buf, str + 0xA0, hours);
-        DrawGlowText(left, y, buf, scale);
+        DrawGlowText(scale, left, y, buf);
         y += 0x12;
         sprintf(buf, str + 0xAC, mins);
-        DrawGlowText(left, y, buf, scale);
+        DrawGlowText(scale, left, y, buf);
     }
     if (t >= 0x14A) {
         done = 1;
@@ -450,19 +449,16 @@ s32 shop_show_final_stats(Player *p)
             return 1;
         }
         MBNewTempBlit(button_x_tex, x + 8, 0x118, 0x10, 0x10);
-        DrawGlowText(x + 0x20, 0x118, str + 0xB8, 0.5f);
+        DrawGlowText(0.5f, x + 0x20, 0x118, str + 0xB8);
     }
     {
         f32 tscale = 0.45f;
-        DrawTextKeepScale(left, 8, 6, 0, "Stats", tscale);
+        DrawTextKeepScale(left, 8, 6, 0, tscale, "Stats");
     }
     return 0;
 }
 
 
-extern char *GetStringText(s32 id, s32 sub, s32 mode);
-extern char *GetStringListText(s32 id, s32 sub, s32 line, s32 mode);
-extern void DrawStringText(s32 x, s32 y, s32 font, u32 rgb, s32 msg, ...);
 
 
 s32 shop_show_lv(Player *pl, s32 final)
@@ -518,9 +514,9 @@ s32 shop_show_lv(Player *pl, s32 final)
     }
     sprintf(buf, fmts + 196, pl->level);
     if (anim != 0) {
-        DrawGlowText(-xcol, 32, buf, 0.75f);
+        DrawGlowText(0.75f, -xcol, 32, buf);
     } else {
-        DrawTextKeepScale(-xcol, 32, 6, 0xFFFFFF, buf, 0.75f);
+        DrawTextKeepScale(-xcol, 32, 6, 0xFFFFFF, 0.75f, buf);
     }
     {
         s32 lv = pl->level;
@@ -534,7 +530,7 @@ s32 shop_show_lv(Player *pl, s32 final)
             name = GetStringListText(0, pl->character, tens >> 1, 0);
         }
         xcol = -xcol;
-        DrawTextKeepScale(xcol, 64, 6, 0xFFFFFF, name, 0.6f);
+        DrawTextKeepScale(xcol, 64, 6, 0xFFFFFF, 0.6f, name);
     }
     {
         s32 old = pl->level;
@@ -549,64 +545,64 @@ s32 shop_show_lv(Player *pl, s32 final)
     }
     chg = (d1 != pl->att_fight);
     if (d1 != pl->att_fight && tick > rowgate && tick < rowgate + 60) {
-        DrawGlowText(x1, 96, fmts + 208, kScale);
+        DrawGlowText(kScale, x1, 96, fmts + 208);
     } else {
-        DrawTextKeepScale(x1, 96, 6, 0xFFFFFF, fmts + 208, kScale);
+        DrawTextKeepScale(x1, 96, 6, 0xFFFFFF, kScale, fmts + 208);
     }
     if (chg != 0 && tick > rowgate) {
         sprintf(buf, "%d", (s32)pl->att_fight);
-        DrawGlowText(x2, 96, buf, kScale);
+        DrawGlowText(kScale, x2, 96, buf);
     } else {
         sprintf(buf, "%d", (s32)d1);
-        DrawTextKeepScale(x2, 96, 6, 0xFFFFFF, buf, kScale);
+        DrawTextKeepScale(x2, 96, 6, 0xFFFFFF, kScale, buf);
     }
     if (chg != 0) {
         rowgate += 60;
     }
     chg = (d2 != pl->att_armor);
     if (d2 != pl->att_armor && tick > rowgate && tick < rowgate + 60) {
-        DrawGlowText(x1, 116, "Armor", kScale);
+        DrawGlowText(kScale, x1, 116, "Armor");
     } else {
-        DrawTextKeepScale(x1, 116, 6, 0xFFFFFF, "Armor", kScale);
+        DrawTextKeepScale(x1, 116, 6, 0xFFFFFF, kScale, "Armor");
     }
     if (chg != 0 && tick > rowgate) {
         sprintf(buf, "%d", (s32)pl->att_armor);
-        DrawGlowText(x2, 116, buf, kScale);
+        DrawGlowText(kScale, x2, 116, buf);
     } else {
         sprintf(buf, "%d", (s32)d2);
-        DrawTextKeepScale(x2, 116, 6, 0xFFFFFF, buf, kScale);
+        DrawTextKeepScale(x2, 116, 6, 0xFFFFFF, kScale, buf);
     }
     if (chg != 0) {
         rowgate += 60;
     }
     chg = (d3 != pl->att_magic);
     if (d3 != pl->att_magic && tick > rowgate && tick < rowgate + 60) {
-        DrawGlowText(x1, 136, "Magic", kScale);
+        DrawGlowText(kScale, x1, 136, "Magic");
     } else {
-        DrawTextKeepScale(x1, 136, 6, 0xFFFFFF, "Magic", kScale);
+        DrawTextKeepScale(x1, 136, 6, 0xFFFFFF, kScale, "Magic");
     }
     if (chg != 0 && tick > rowgate) {
         sprintf(buf, "%d", (s32)pl->att_magic);
-        DrawGlowText(x2, 136, buf, kScale);
+        DrawGlowText(kScale, x2, 136, buf);
     } else {
         sprintf(buf, "%d", (s32)d3);
-        DrawTextKeepScale(x2, 136, 6, 0xFFFFFF, buf, kScale);
+        DrawTextKeepScale(x2, 136, 6, 0xFFFFFF, kScale, buf);
     }
     if (chg != 0) {
         rowgate += 60;
     }
     chg = (d4 != pl->att_speed);
     if (d4 != pl->att_speed && tick > rowgate && tick < rowgate + 60) {
-        DrawGlowText(x1, 156, "Speed", kScale);
+        DrawGlowText(kScale, x1, 156, "Speed");
     } else {
-        DrawTextKeepScale(x1, 156, 6, 0xFFFFFF, "Speed", kScale);
+        DrawTextKeepScale(x1, 156, 6, 0xFFFFFF, kScale, "Speed");
     }
     if (chg != 0 && tick > rowgate) {
         sprintf(buf, "%d", (s32)pl->att_speed);
-        DrawGlowText(x2, 156, buf, kScale);
+        DrawGlowText(kScale, x2, 156, buf);
     } else {
         sprintf(buf, "%d", (s32)d4);
-        DrawTextKeepScale(x2, 156, 6, 0xFFFFFF, buf, kScale);
+        DrawTextKeepScale(x2, 156, 6, 0xFFFFFF, kScale, buf);
     }
     if (chg != 0) {
         rowgate += 60;
@@ -617,15 +613,15 @@ s32 shop_show_lv(Player *pl, s32 final)
         exps = (PlayerSaveAttributes *)1;
     }
     if ((s32)exps != 0 && tick > rowgate && tick < rowgate + 60) {
-        DrawGlowText(x1, 188, "Max", kScale);
-        DrawGlowText(x1, 204, "Health", kScale);
+        DrawGlowText(kScale, x1, 188, "Max");
+        DrawGlowText(kScale, x1, 204, "Health");
     } else {
-        DrawTextKeepScale(x1, 188, 6, 0xFFFFFF, "Max", kScale);
-        DrawTextKeepScale(x1, 204, 6, 0xFFFFFF, "Health", kScale);
+        DrawTextKeepScale(x1, 188, 6, 0xFFFFFF, kScale, "Max");
+        DrawTextKeepScale(x1, 204, 6, 0xFFFFFF, kScale, "Health");
     }
     if ((s32)exps != 0 && tick > rowgate) {
         sprintf(buf, "%d", (s32)player_max_health((u8 *)pl));
-        DrawGlowText(x2, 196, buf, kScale);
+        DrawGlowText(kScale, x2, 196, buf);
         pl->shop_sub |= 0x10000;
     } else {
         s32 v = (s32)player_max_health((u8 *)pl);
@@ -633,7 +629,7 @@ s32 shop_show_lv(Player *pl, s32 final)
             v = (s32)(v - 100.0 * (pl->level - lvl));
         }
         sprintf(buf, "%d", v);
-        DrawTextKeepScale(x2, 196, 6, 0xFFFFFF, buf, kScale);
+        DrawTextKeepScale(x2, 196, 6, 0xFFFFFF, kScale, buf);
     }
     if ((s32)exps != 0) {
         rowgate += 60;
@@ -656,9 +652,9 @@ s32 shop_show_lv(Player *pl, s32 final)
             return 1;
         }
         MBNewTempBlit(button_x_tex, x1 + 8, 280, 16, 16);
-        DrawGlowText(x1 + 32, 280, fmts + 184, 0.5f);
+        DrawGlowText(0.5f, x1 + 32, 280, fmts + 184);
     }
-    DrawTextKeepScale(xcol, 8, 6, 0, "Stats", 0.45f);
+    DrawTextKeepScale(xcol, 8, 6, 0, 0.45f, "Stats");
     return 0;
 }
 
@@ -785,19 +781,19 @@ s32 show_gold(s32 arg0) {
         n = t->label_y[*pIdx];
         sprintf(buf, "%s: %d", t->labels[*pIdx + 4], pile_val[arg0][i]);
         if (flag) {
-            DrawGlowText(x + 0x10, n, buf, 0.5f);
+            DrawGlowText(0.5f, x + 0x10, n, buf);
         } else {
-            DrawTextKeepScale(x + 0x10, n, 6, 0xFFFFFF, buf, 0.5f);
+            DrawTextKeepScale(x + 0x10, n, 6, 0xFFFFFF, 0.5f, buf);
         }
     }
     {
         s32 n = t->label_y[3];
         if (done == 0) {
-            DrawGlowText(x + 0x20, n, sShopContinue, 0.5f);
+            DrawGlowText(0.5f, x + 0x20, n, sShopContinue);
             MBNewTempBlit(button_x_tex, x + 0x10, n - 3, 0x14, 0x14);
         }
     }
-    DrawTextKeepScale(-y, 8, 6, 0, "Stats", 0.45f);
+    DrawTextKeepScale(-y, 8, 6, 0, 0.45f, "Stats");
     return done;
 }
 #undef shop_parts
@@ -1477,15 +1473,13 @@ s32 do_shopping_8009AA48(s32 player) {
         speed = -1;
     }
     curfreeze[player] = write_shop_menu(player, speed);
-    DrawTextKeepScale(-shop_cx[player], 8, 6, 0, "Shop", 0.45f);
+    DrawTextKeepScale(-shop_cx[player], 8, 6, 0, 0.45f, "Shop");
     return result;
 }
 
 
 
 
-s32 DrawGlowTextMLines(s32 x, s32 y, char *str, f32 scale);
-s32 DrawTextMLines(s32 x, s32 y, s32 font, s32 color, char *str, f32 scale);
 
 static inline void SetAlpha_8009B7E0(s32 text, u32 alpha) {
     if ((u32)text != 0) {
@@ -1495,9 +1489,9 @@ static inline void SetAlpha_8009B7E0(s32 text, u32 alpha) {
 
 static inline void DrawPrice_8009B7E0(s32 selected, s32 x, s32 y, s32 color, char *str, u32 alpha) {
     if (selected) {
-        DrawGlowText(x, y, str, 0.5f);
+        DrawGlowText(0.5f, x, y, str);
     } else {
-        SetAlpha_8009B7E0(DrawTextKeepScale(x, y, 6, color, str, 0.5f), alpha);
+        SetAlpha_8009B7E0((s32)DrawTextKeepScale(x, y, 6, color, 0.5f, str), alpha);
     }
 }
 
@@ -1506,10 +1500,10 @@ static inline s32 DrawDesc_8009B7E0(s32 selected, s32 x, s32 y, s32 color, ShopI
     s32 h;
 
     if (selected) {
-        h = DrawGlowTextMLines(x, y, item->desc, 0.5 * item->scale);
+        h = DrawGlowTextMLines(0.5 * item->scale, x, y, item->desc);
     } else {
         old = MBSetFontAlpha(alpha);
-        h = DrawTextMLines(x, y, 6, color, item->desc, 0.5 * item->scale);
+        h = DrawTextMLines(0.5 * item->scale, x, y, 6, color, item->desc);
         MBSetFontAlpha(old);
     }
     return h;
@@ -1528,8 +1522,6 @@ extern s32 shop_boty;
 
 
 
-s32 DrawGlowTextMLines(s32 x, s32 y, char *str, f32 scale);
-s32 DrawTextMLines(s32 x, s32 y, s32 font, s32 color, char *str, f32 scale);
 s32 write_shop_menu(s32 player, s32 speed) {
     Player *p = &gPlayers[player];
     s32 moved = 0;
@@ -1692,7 +1684,6 @@ s32 write_shop_menu(s32 player, s32 speed) {
 
 
 
-s32 TextHeightMLines(s32 font, char *str, f32 scale);
 
 void calc_shop_ypos(s32 player) {
     Player *p = &gPlayers[player];
