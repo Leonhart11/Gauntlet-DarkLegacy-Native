@@ -198,7 +198,6 @@ static inline s32 cardDoRead(s32 chan, s32 fileNo, void* data, CardMgrBuf* card)
 }
 
 /* 0x800DC1F4 - init sync objects, spawn the worker, wait until it's idle */
-#pragma optimize_for_size on
 void cardStart(void* stack, u32 stackSize, s32 priority) {
     /* Unrecovered local storage: removal changes the native frame 48 -> 40. */
     u8 unused[8];

@@ -709,8 +709,6 @@ s32 pbDiagDrawAudio(void)
     return 0;
 }
 
-#pragma push
-#pragma opt_strength_reduction off
 void pbDiagDrawSoundRow(void)
 {
   s32 m;
@@ -830,12 +828,8 @@ void pbDiagDrawSoundRow(void)
 
   }
 }
-#pragma opt_strength_reduction reset
-#pragma pop
 
-#pragma push
 
-#pragma optimize_for_size on
 #define DBG_SEQ() ((atreeheader *)((u8 *)list + list->atreeinfo[work->menuList[gDiagMenuIdx]].offset))
 
 static inline void DbgClearFrames(void)
@@ -874,14 +868,12 @@ static inline void DbgPrevItem(DiagState *work, atreelist *list)
     }
 }
 
-#pragma optimize_for_size on
 
 static inline s32 DbgMenu(s32 row, s32 cur, s32 max)
 {
     return pbDiagCtrlInt(row, 0, cur, 1, 0, max);
 }
 
-#pragma optimize_for_size on
 s32 pbDiagDrawInfo(void)
 {
   char sp64[0x44];
@@ -1140,10 +1132,7 @@ s32 pbDiagDrawInfo(void)
   }
   return 0;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 
 static inline s32 GetListStart(s32 count, s32 *end) {
     s32 start;
@@ -1174,7 +1163,6 @@ static inline void DrawTextLine(atreeheader *list, s32 i, s32 y) {
 }
 
 
-#pragma inline_depth(8)
 void pbDiagDrawMenuA(atreeheader *list) {
     s32 off;
     s32 colorBase;
@@ -1198,10 +1186,7 @@ void pbDiagDrawMenuA(atreeheader *list) {
         off += 48;
     }
 }
-#pragma inline_depth(smart)
-#pragma pop
 
-#pragma push
 // Finds the range of list items to show (38 lines at most); returns the first.
 static inline s32 GetListWindow(atreelist *list, s32 *count, s32 *end) {
     s32 total;
@@ -1224,7 +1209,6 @@ static inline s32 GetListWindow(atreelist *list, s32 *count, s32 *end) {
     return total;
 }
 
-#pragma optimize_for_size on
 void pbDiagDrawMenuB(atreelist *list) {
     s32 line = 3;
     s32 i;
@@ -1245,10 +1229,7 @@ void pbDiagDrawMenuB(atreelist *list) {
         }
     }
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 s32 pbDiagDrawTexture(void)
 {
   char buf[60];
@@ -1488,16 +1469,11 @@ s32 pbDiagDrawTexture(void)
 
 
 /* object-browser screen: spawn/manage the preview object, columns, HSV */
-#pragma opt_lifetimes off
 
-#pragma opt_propagation reset
-#pragma opt_lifetimes reset
 
 
 /* animate/adjust the diag color-bar HSV values from pad input */
-#pragma opt_propagation off
 
-#pragma opt_propagation reset
 
 
 
@@ -1509,11 +1485,7 @@ extern u32 pad_repedges[4];
 
 /* top-level diag menu: latch pads, draw/step the 5 entries, dispatch the
  * active entry's handler */
-#pragma opt_lifetimes off
-#pragma opt_propagation off
 
-#pragma opt_lifetimes reset
-#pragma pop
 
 
 void pbDiagDrawTexLabel(MODELHEADER *arg0, s32 arg1) {
@@ -1570,7 +1542,6 @@ void pbDiagDrawTexLabel(MODELHEADER *arg0, s32 arg1) {
 
 #pragma push
 #pragma push
-#pragma optimize_for_size on
 #pragma opt_propagation off
 s32 pbDiagDrawObject(void) {
     char buf[0x40];
@@ -1671,8 +1642,6 @@ s32 pbDiagDrawObject(void) {
 #pragma pop
 #pragma pop
 
-#pragma push
-#pragma optimize_for_size on
 void pbDiagDrawColorBars(void) {
     f32 step;
 
@@ -1702,10 +1671,7 @@ void pbDiagDrawColorBars(void) {
     sDiagPos[1] = pbDiagCtrlFloat(4, 1, sDiagPos[1], 0.1 * gDiag_E68, -1e+04f, 1e+04f);
     sDiagPos[2] = pbDiagCtrlFloat(2, 1, sDiagPos[2], 0.1 * gDiag_E68, -1e+04f, 1e+04f);
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 // Finds the range of list entries to show (38 lines at most); returns the first.
 static inline s32 GetListWindow_800A8120(MODELHEADER *list, u32 *count, s32 *end) {
     s32 total;
@@ -1727,7 +1693,6 @@ static inline s32 GetListWindow_800A8120(MODELHEADER *list, u32 *count, s32 *end
     return total;
 }
 
-#pragma optimize_for_size on
 void pbDiagDrawStrRow(MODELHEADER *arg0) {
     s32 i;
     s32 line = 3;
@@ -1749,10 +1714,7 @@ void pbDiagDrawStrRow(MODELHEADER *arg0) {
         line++;
     }
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 typedef struct DiagPadSet {
     u32 btn[3][4];
 } DiagPadSet;
@@ -1780,7 +1742,6 @@ static inline void drawMainMenu_800A825C(void) {
     }
 }
 
-#pragma optimize_for_size on
 s32 pbDiagDrawMenu(void)
 {
   s32 i;
@@ -1847,11 +1808,8 @@ s32 pbDiagDrawMenu(void)
   }
   return new_var;
 }
-#pragma pop
 
-#pragma push
 
-#pragma optimize_for_size on
 void pbInitDiag(s32 arg0) {
     DiagData *src = (DiagData *)sDiagBgColors;
     DiagState *dst = (DiagState *)sPadHeld;
@@ -1871,11 +1829,8 @@ void pbInitDiag(s32 arg0) {
     gDiag_D4 = 0;
     pbInitDiagMenu();
 }
-#pragma pop
 
-#pragma push
 /* Functions from 0x800A8534 to 0x800A87C8, found by decomp-toolkit. */
-#pragma optimize_for_size on
 void pbInitDiagMenu(void) {
     s32 i;
 
@@ -2004,5 +1959,3 @@ s32 pbDiagCtrlInt(s32 arg0, s32 arg1, s32 value, s32 step, s32 min, s32 max) {
     return value;
 }
 
-#pragma optimize_for_size reset
-#pragma pop

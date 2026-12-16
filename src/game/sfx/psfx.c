@@ -192,7 +192,6 @@ void PlayerSfxInitData(PlayerSfxView *, PlyrSfx *, s32, void *);
 #define PSFX_HDR(i) ((PlyrData *)gPlyrData[i])
 void PlayerSfxInit(PlayerSfxView *ctx, PlyrSfx *e, void *arg);
 
-#pragma push
 static inline f32 TrailNodeDistSq(mbnode *e, f32 *pos) {
     f32 dx = e->mat[3][0] - pos[0];
     f32 dy = e->mat[3][1] - pos[1];
@@ -201,7 +200,6 @@ static inline f32 TrailNodeDistSq(mbnode *e, f32 *pos) {
     return dx * dx + dy * dy + dz * dz;
 }
 
-#pragma optimize_for_size on
 void PlayerDoWeapTrail(PlayerSfxView *player) {
     f32 matrix[16];
     u8 unused[12];
@@ -295,7 +293,6 @@ void PlayerDoWeapTrail(PlayerSfxView *player) {
         }
     }
 }
-#pragma pop
 
 #pragma push
 
@@ -333,7 +330,6 @@ static inline f32 mod80089350(f32 y, f32 x) {
     return x - y * __cvt_sll_flt(n);
 }
 
-#pragma optimize_for_size on
 #pragma opt_lifetimes off
 void PlyrSfxDoDamage(PlayerSfxView *obj, s32 idx, f32 t0, f32 t1, PlayerSfxView *other, f32 *offset) {
     PlyrDamage *e;
@@ -478,7 +474,6 @@ void PlyrSfxDoDamage(PlayerSfxView *obj, s32 idx, f32 t0, f32 t1, PlayerSfxView 
 }
 #pragma pop
 
-#pragma push
 
 
 typedef struct {
@@ -509,7 +504,6 @@ static inline void scale800898DC(f32 *v, f32 x, f32 y, f32 z, f32 s) {
     v[2] = z * s;
 }
 
-#pragma optimize_for_size on
 s32 PlyrSfxDoDamageSub(PlayerSfxView *obj, PlyrDamage *e, s32 flag, f32 *offset) {
     u8 pad0[8];
     f32 pos[3];
@@ -668,8 +662,6 @@ s32 PlyrSfxDoDamageSub(PlayerSfxView *obj, PlyrDamage *e, s32 flag, f32 *offset)
     }
     return handle;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 
 
@@ -826,7 +818,6 @@ s32 DoPlyrSfx(u8* obj, PlyrSfx* info, f32* pos, s32 flag, u32 flags, s32 idx) {
     return handle;
 }
 
-#pragma push
 extern char gIdentityMatrix[];
 void *MBNewPsysDefault(void *, void *, s32, s32);
 void MBPsysSetEVolume(void *, f32, f32);
@@ -841,7 +832,6 @@ static inline f32 AngleToRad(s16 angle) {
     return 0.01 * angle;
 }
 
-#pragma optimize_for_size on
 void PsfxDoParticle(u8 *arg0, PlyrSfx *arg1, s32 arg2) {
     f32 scale = 30.0 * arg1->radius;
     f32 rot = AngleToRad(arg1->alphamod);
@@ -898,11 +888,7 @@ void PsfxDoParticle(u8 *arg0, PlyrSfx *arg1, s32 arg2) {
     MBPsysSetPSpeed(p, rot);
     MBPsysSetPTex(p, sfxidx);
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
-#pragma optimize_for_size on
 void PlayerSfxClearData(PlyrSfx *p, s32 n) {
     s32 i;
 
@@ -913,12 +899,7 @@ void PlayerSfxClearData(PlyrSfx *p, s32 n) {
         }
     }
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
-#pragma push
-#pragma optimize_for_size on
 void PlayerSfxInitData(PlayerSfxView *arg0, PlyrSfx *arg1, s32 arg2, void *arg3) {
     s32 i;
 
@@ -930,16 +911,12 @@ void PlayerSfxInitData(PlayerSfxView *arg0, PlyrSfx *arg1, s32 arg2, void *arg3)
         PlayerSfxInit(arg0, arg1 + i, arg3);
     }
 }
-#pragma pop
-#pragma pop
 
-#pragma push
 s32 *AtreeFindMbidxNode(void *, s32);
 s32 AudioFindSound(char *, s32, s32);
 s32 InitCustomEffect(void *, char *, s32, s32);
 s32 MBOX_FindTexture_Sub(char *, s32, s32, s32, s32);
 s32 MBOX_ReallyFindObject(char *, s32, s32, s32);
-#pragma optimize_for_size on
 void PlayerSfxInit(PlayerSfxView *ctx, PlyrSfx *e, void *arg) {
     s32 *node;
     s32 id;
@@ -981,12 +958,10 @@ void PlayerSfxInit(PlayerSfxView *ctx, PlyrSfx *e, void *arg) {
         }
     }
 }
-#pragma pop
 
 #pragma push
 
 #pragma inline_depth(0)
-#pragma optimize_for_size on
 void ClearAllPlyrData(void) {
     s32 i;
 
@@ -997,13 +972,9 @@ void ClearAllPlyrData(void) {
         }
     }
 }
-#pragma inline_depth(smart)
 #pragma pop
 
-#pragma push
 
-#pragma push
-#pragma optimize_for_size on
 static inline void ClearItems(u8 *p, s32 n) {
     s32 i;
 
@@ -1021,10 +992,7 @@ void ClearPlyrData(s32 idx) {
     ClearItems((u8 *)(*pp)->sfx, (*pp)->numsfx);
     (*pp)->initflag = 0;
 }
-#pragma pop
-#pragma pop
 
-#pragma push
 #define TAG(s) (((s)[0] << 24) | ((s)[1] << 16) | ((s)[2] << 8) | (s)[3])
 
 static inline u32 swap32(u32 value) {
@@ -1095,8 +1063,6 @@ static inline s32 LoadPdata(s32 i) {
     return pdata_size[i];
 }
 
-#pragma push
-#pragma optimize_for_size on
 void LoadPlyrData(s32 player, s32 type, s32 init) {
     s32 mode = 0;
     ChunkTable table;
@@ -1236,10 +1202,6 @@ void LoadPlyrData(s32 player, s32 type, s32 init) {
         }
     }
 }
-#pragma pop
-#pragma pop
-#pragma push
-#pragma optimize_for_size on
 
 
 void LoadPdataFile(void)
@@ -1256,5 +1218,4 @@ void LoadPdataFile(void)
     gPlyrData[i] = NULL;
   }
 }
-#pragma pop
 

@@ -370,8 +370,6 @@ static MsgDesc gMsgDescTable[256] = {
     {0, 0, 0, 0, 0, 0, 0},
 };
 
-#pragma push
-#pragma optimize_for_size on
 void msgUpdate(void) {
     void **snd;
     int i;
@@ -434,10 +432,7 @@ void msgUpdate(void) {
         }
     }
 }
-#pragma pop
 
-#pragma push
-#pragma optimize_for_size on
 int msgPost(int arg0, int arg1, void *arg2) {
     int font;
     int lines;
@@ -580,7 +575,6 @@ int msgPost(int arg0, int arg1, void *arg2) {
     }
     return -1;
 }
-#pragma pop
 
 /* Render the active message, including the localized player/world variants. */
 void msgDraw(void)
@@ -697,8 +691,6 @@ void msgDraw(void)
     }
 }
 
-#pragma push
-#pragma optimize_for_size on
 void msgInit(void) {
     int i;
 
@@ -713,11 +705,8 @@ void msgInit(void) {
     gMsgIndex = 0;
     gMsgDescCount = 0x100;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 #pragma push
-#pragma optimize_for_size on
 #pragma opt_lifetimes off
 #pragma opt_propagation off
 int msgWidth(int unused, int arg1) {

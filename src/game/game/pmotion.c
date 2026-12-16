@@ -1,7 +1,6 @@
 /* game/game/pmotion.c: 0x8008091c-0x80089120, merged from 24 single-function units. */
 #include "common.h"
 
-#pragma push
 /* auto/text_8008091C.c: get_player_pos from sabishii-bit's draft of get_player_pos (game/game/pmotion.c): their file with the other functions removed, names mapped to this project's symbols. */
 /*
  * pmotion.c -- GCN PMOTION.OBJ (player motion / collision / transporter).
@@ -2685,11 +2684,7 @@ static inline void PlayerMotion_FloorFXDamage(Player* p, u32 flags, f32* dv)
  * flag bits to a reaction code + velocity impulse, retarget the facing angle
  * for the strong reactions, spawn the skin FX, then clear the queue.  Returns
  * the reaction code the motion driver acts on. */
-#pragma opt_propagation off
-#pragma opt_common_subs off
 
-#pragma opt_common_subs reset
-#pragma opt_propagation reset
 
 
 typedef struct EnemyDamageView {
@@ -2705,11 +2700,7 @@ typedef struct EnemyDamageView {
  * If nothing survived, fall back to the lunge-direction vector.  Returns the
  * winning distance (limit when no target).  The `flag` local is 0 on every
  * retail path; the boss-id block under it is dead but shipped. */
-#pragma opt_lifetimes off
-#pragma opt_common_subs off
 
-#pragma opt_common_subs reset
-#pragma opt_lifetimes reset
 /* NOTE: correct body; not yet byte-exact (far-field PF address-CSE parks an
  * extra nonvolatile -- needs a 0x93C..0x94C struct overlay; light-touch cap). */
 typedef struct {
@@ -2736,16 +2727,13 @@ extern FloorCollisionResult gFloorCollisionInfo;
 
 
 #undef STUB
-#pragma pop
 
-#pragma push
 
 static inline f32 fabsf_inline(f32 x) {
     *(u32 *)&x &= 0x7FFFFFFF;
     return x;
 }
 
-#pragma optimize_for_size on
 s32 try_location(u8 *a, Player *b, f32 *pos, f32 *out, s32 *outRes, s32 flag) {
     f32 x;
     f32 y;
@@ -2815,8 +2803,6 @@ s32 try_location(u8 *a, Player *b, f32 *pos, f32 *out, s32 *outRes, s32 flag) {
     }
     return 1;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 static inline void *fn_80081434_get74(Player *obj) {
     void *p = obj->node;
@@ -2864,7 +2850,6 @@ void PlayerMotion_SetAnimState(Player *obj) {
     DoPlayerAction(obj);
 }
 
-#pragma push
 /* auto/text_80081504.c: PlayerMotion from sabishii-bit's draft of PlayerMotion (game/game/pmotion.c): their file with the other functions removed, names mapped to this project's symbols. */
 /*
  * pmotion.c -- GCN PMOTION.OBJ (player motion / collision / transporter).
@@ -5858,11 +5843,7 @@ player_motion_grab_done:
  * flag bits to a reaction code + velocity impulse, retarget the facing angle
  * for the strong reactions, spawn the skin FX, then clear the queue.  Returns
  * the reaction code the motion driver acts on. */
-#pragma opt_propagation off
-#pragma opt_common_subs off
 
-#pragma opt_common_subs reset
-#pragma opt_propagation reset
 
 
 
@@ -5873,11 +5854,7 @@ player_motion_grab_done:
  * If nothing survived, fall back to the lunge-direction vector.  Returns the
  * winning distance (limit when no target).  The `flag` local is 0 on every
  * retail path; the boss-id block under it is dead but shipped. */
-#pragma opt_lifetimes off
-#pragma opt_common_subs off
 
-#pragma opt_common_subs reset
-#pragma opt_lifetimes reset
 
 
 
@@ -5897,9 +5874,7 @@ player_motion_grab_done:
 
 
 #undef STUB
-#pragma pop
 
-#pragma push
 
 
 static inline f32 fabs_inline(f32 x) {
@@ -5907,8 +5882,6 @@ static inline f32 fabs_inline(f32 x) {
     return x;
 }
 
-#pragma push
-#pragma optimize_for_size on
 f32 ModifyPlayerDpos(Player *arg0, f32 *a, f32 *b, f32 farg0, f32 farg1, u32 flags, s32 arg4, u32 arg5) {
     f32 dot;
     f32 len;
@@ -5954,8 +5927,6 @@ f32 ModifyPlayerDpos(Player *arg0, f32 *a, f32 *b, f32 farg0, f32 farg1, u32 fla
     }
     return 200.0 * farg1 + 15.0;
 }
-#pragma pop
-#pragma pop
 
 /* Functions from 0x8008619C to 0x800862DC, found by decomp-toolkit. */
 #include "common.h"
@@ -6000,8 +5971,6 @@ int PlayerMotion_ClipDpos(Player *self, s32 unused, f32 *vel, f32 *a, f32 *b) {
     return n;
 }
 
-#pragma push
-#pragma optimize_for_size on
 void PlayerMotion_FloorFX(Player *arg0, WorldObj *arg1, f32 *arg2, f32 *arg3)
 {
     f32 dir[3];
@@ -6044,16 +6013,12 @@ void PlayerMotion_FloorFX(Player *arg0, WorldObj *arg1, f32 *arg2, f32 *arg3)
         break;
     }
 }
-#pragma optimize_for_size reset
-#pragma pop
-
-#pragma push
 
 
 
 
 
-#pragma optimize_for_size on
+
 s32 PlayerKnockback(Player *obj, f32 *out, f32 facing) {
     s32 ret = 0;
     u32 prev;
@@ -6164,12 +6129,8 @@ s32 PlayerKnockback(Player *obj, f32 *out, f32 facing) {
     obj->damagetype = 0;
     return ret;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 
-#pragma optimize_for_size on
 void PlayerMotion_FindClosestPlayer(Player *self, f32 *dir, s32 arg2, f32 farg0) {
     f32 v[4];
     s32 i;
@@ -6201,12 +6162,8 @@ void PlayerMotion_FindClosestPlayer(Player *self, f32 *dir, s32 arg2, f32 farg0)
         damage_player(best_i, farg0, 2, arg2, v);
     }
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 
-#pragma optimize_for_size on
 void PlayerMotion_HitTarget(Player *arg0, void *arg1, f32 range, s32 arg2) {
     f32 pos[3];
     f32 dist;
@@ -6239,10 +6196,7 @@ void PlayerMotion_HitTarget(Player *arg0, void *arg1, f32 range, s32 arg2) {
         }
     }
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 
 typedef struct {
     u8 pad0[0xB4];
@@ -6255,7 +6209,6 @@ typedef struct {
 
 
 
-#pragma optimize_for_size on
 s32 PlayerMotion_DamageTarget(Player *arg0, s32 arg1, s32 arg2, f32 *arg3, s32 arg4, f32 speed, f32 delay) {
     EnemyDamageTargetView *obj;
     EnemyDamageTargetView *ent;
@@ -6316,10 +6269,7 @@ s32 PlayerMotion_DamageTarget(Player *arg0, s32 arg1, s32 arg2, f32 *arg3, s32 a
     }
     return ret;
 }
-#pragma pop
 
-#pragma push
-#pragma optimize_for_size on
 f32 PlayerGetTarget(Player *self, f32 *pos, f32 *dir, f32 *out, int *hitp, u8 **itemp) {
     s32 force;
     f32 best;
@@ -6479,10 +6429,7 @@ f32 PlayerGetTarget(Player *self, f32 *pos, f32 *dir, f32 *out, int *hitp, u8 **
     }
     return best;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 
 typedef struct TransporterVec3 {
     f32 x, y, z;
@@ -6499,7 +6446,6 @@ static inline void *fn_80087280_Ground(TransporterVec3 *pos, f32 radius) {
     return FloorCollide((f32 *)pos, NULL, 0, 1, radius, 4.0f, (-10.0f));
 }
 
-#pragma optimize_for_size on
 s32 DoTransporter(Player *arg0, f32 *arg1, f32 *arg2, f32 farg0) {
     TransporterVec3 pos;
     f32 dx;
@@ -6549,8 +6495,6 @@ s32 DoTransporter(Player *arg0, f32 *arg1, f32 *arg2, f32 farg0) {
     }
     return 0;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 
 static inline s32 fn_80087490_check(Player *arg0) {
@@ -6586,9 +6530,7 @@ void DoExit(Player *arg0) {
     }
 }
 
-#pragma push
 
-#pragma optimize_for_size on
 s32 PlayerCollideEnemies(Player *arg0, f32 *arg1, f32 *arg2, f32 *arg3, s32 arg4, u8 **arg5, f32 farg0, f32 farg1) {
     f32 pos[3];
     u8 *p;
@@ -6668,12 +6610,8 @@ s32 PlayerCollideEnemies(Player *arg0, f32 *arg1, f32 *arg2, f32 *arg3, s32 arg4
     }
     return count;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 
-#pragma optimize_for_size on
 s32 PlayerCollidePlayers(Player *self, f32 *a, f32 *b, f32 *out, s32 first, f32 radius, f32 height) {
     f32 v1[3];
     f32 hit[3];
@@ -6738,10 +6676,7 @@ s32 PlayerCollidePlayers(Player *self, f32 *a, f32 *b, f32 *out, s32 first, f32 
     }
     return result;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 
 
 static inline f32 EntRadius(u8 *e) {
@@ -6752,7 +6687,6 @@ static inline f32 EntHeight(u8 *e) {
     return *(f32 *)(e + 0x23C);
 }
 
-#pragma optimize_for_size on
 s32 PlayerCollideItems(Player *arg0, f32 *arg1, f32 *arg2, f32 *arg3, f32 radius, f32 height) {
     f32 bestDist = 0.0f;
     s32 best = -1;
@@ -6858,13 +6792,10 @@ s32 PlayerCollideItems(Player *arg0, f32 *arg1, f32 *arg2, f32 *arg3, f32 radius
     }
     return best;
 }
-#pragma pop
 
-#pragma push
 
 
 s32 PlayerCheckFloor(Player *p, WorldObj *obj, f32 *dpos);
-#pragma optimize_for_size on
 int PlayerNewFloor(FloorCollisionResult *a, Player *b, f32 *out) {
     WorldObj *obj;
     s32 ret;
@@ -6898,10 +6829,8 @@ int PlayerNewFloor(FloorCollisionResult *a, Player *b, f32 *out) {
     b->floor_surf = a->obj != NULL ? a->obj->flags : 0;
     return ret;
 }
-#pragma pop
 
 #pragma push
-#pragma optimize_for_size on
 #pragma cplusplus on
 extern "C" s32 PlayerCheckFloor(Player *arg0, WorldObj *arg1, f32 *arg2) {
     s32 found;
@@ -6934,8 +6863,6 @@ extern "C" s32 PlayerCheckFloor(Player *arg0, WorldObj *arg1, f32 *arg2) {
 }
 #pragma pop
 
-#pragma push
-#pragma optimize_for_size on
 static inline f32 AbsF(f32 x) { *(u32 *)&x &= 0x7FFFFFFF; return x; }
 static inline f32 VelAngle(f32 *v) { return fqdist(v[0], v[2]); }
 static inline f32 AbsDiff(f32 a, f32 b) { f32 d = a - b; *(u32 *)&d &= 0x7FFFFFFF; return d; }
@@ -7140,7 +7067,6 @@ s32 PlayerCollideFloor(Player *arg0, f32 *arg1, f32 *arg2, s32 arg3, f32 farg0, 
     return 0;
   }
 }
-#pragma pop
 
 s32 PlayerCheckMovingFloor_80088688(Player *arg0) {
     f32 angle = -(3.0 + arg0->col_height);
@@ -7155,7 +7081,6 @@ s32 PlayerCheckMovingFloor_80088688(Player *arg0) {
     return 0;
 }
 
-#pragma push
 /* auto/text_80088714.c: PlayerCollideWalls from sabishii-bit's draft of PlayerCollideWalls (game/game/pmotion.c): their file with the other functions removed, names mapped to this project's symbols. */
 /*
  * pmotion.c -- GCN PMOTION.OBJ (player motion / collision / transporter).
@@ -7822,11 +7747,7 @@ struct atreeheader; /* size 0xF0 */
  * flag bits to a reaction code + velocity impulse, retarget the facing angle
  * for the strong reactions, spawn the skin FX, then clear the queue.  Returns
  * the reaction code the motion driver acts on. */
-#pragma opt_propagation off
-#pragma opt_common_subs off
 
-#pragma opt_common_subs reset
-#pragma opt_propagation reset
 
 
 
@@ -7837,11 +7758,7 @@ struct atreeheader; /* size 0xF0 */
  * If nothing survived, fall back to the lunge-direction vector.  Returns the
  * winning distance (limit when no target).  The `flag` local is 0 on every
  * retail path; the boss-id block under it is dead but shipped. */
-#pragma opt_lifetimes off
-#pragma opt_common_subs off
 
-#pragma opt_common_subs reset
-#pragma opt_lifetimes reset
 
 
 
@@ -7918,15 +7835,12 @@ s32 PlayerCollideWalls(f32 range, Player* p, f32* pos, f32* dpos) {
 
 
 #undef STUB
-#pragma pop
 
-#pragma push
 #define PI 3.141592654
 
 #define WRAP_ANGLE(a) ((a) > PI ? (a) - 2 * PI : (a) <= -PI ? 2 * PI + (a) : (a))
 
 
-#pragma optimize_for_size on
 s32 GetPlayerDMotion(Player *obj, f32 dir) {
     PLAYERCONTROL *pad = &PlayerControl[obj->index];
     f32 angle = dir + pad->joyang - obj->move_yaw;
@@ -8069,10 +7983,7 @@ s32 GetPlayerDMotion(Player *obj, f32 dir) {
     }
     return action;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 static inline f32 fabsf_inline_80088EF4(f32 x) {
     f32 y;
     *(u32 *)&x &= 0x7FFFFFFF;
@@ -8081,7 +7992,6 @@ static inline f32 fabsf_inline_80088EF4(f32 x) {
 }
 
 
-#pragma optimize_for_size on
 s32 combo_player(Player *p, f32 maxDist, f32 minDot) {
     f32 bestDist;
     s32 i;
@@ -8164,5 +8074,3 @@ s32 combo_player(Player *p, f32 maxDist, f32 minDot) {
     }
     return best;
 }
-#pragma optimize_for_size reset
-#pragma pop

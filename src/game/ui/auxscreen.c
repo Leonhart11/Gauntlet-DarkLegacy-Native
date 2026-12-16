@@ -215,8 +215,6 @@ static inline MapPos *GetStartPos(void) {
 }
 
 
-#pragma push
-#pragma optimize_for_size on
 void DoGoodWizard(void) {
     AuxScene *menu = (AuxScene *)sMapBuf;
     f32 pos[3];
@@ -515,7 +513,6 @@ void DoGoodWizard(void) {
         good_wiz_exit_timer = WizDelayNoGold < good_wiz_exit_timer ? WizDelayNoGold : good_wiz_exit_timer;
     }
 }
-#pragma pop
 
 void StartGoodWizard(void) {
     extern s32 good_wiz_state;
@@ -524,8 +521,6 @@ void StartGoodWizard(void) {
     good_wiz_enabled = 1;
 }
 
-#pragma push
-#pragma optimize_for_size on
 s32 hide_rune_stones(void *arg) {
     Player *p;
     s32 i;
@@ -550,10 +545,7 @@ s32 hide_rune_stones(void *arg) {
     }
     return result;
 }
-#pragma pop
 
-#pragma push
-#pragma optimize_for_size on
 void calc_good_wiz_attn(s32 arg0, s32 arg1) {
         f32 delta;
     f32 max;
@@ -595,10 +587,7 @@ void calc_good_wiz_attn(s32 arg0, s32 arg1) {
     CreatePYRMatrix(gGoodWiz.worldmat, v);
     UpdateObjWorldMat(gGoodWiz.worldmat);
 }
-#pragma pop
 
-#pragma push
-#pragma optimize_for_size on
 void calc_wizard_pos(f32 *out) {
     f32 count = 1.0f;
     s32 i;
@@ -622,7 +611,6 @@ void calc_wizard_pos(f32 *out) {
         *o = *o / count;
     }
 }
-#pragma pop
 
 s32 do_gamemovie(void) {
     if ((s32) movieactive == 0) {
@@ -643,8 +631,6 @@ s32 do_gamemovie(void) {
     return 0;
 }
 
-#pragma push
-#pragma optimize_for_size on
 s32 init_gamemovie(s32 arg0) {
     gGameMode = 0x400E;
     movieactive = 0;
@@ -670,10 +656,7 @@ s32 init_gamemovie(s32 arg0) {
     kill_gamemovie = 0;
     return movieactive;
 }
-#pragma pop
 
-#pragma push
-#pragma optimize_for_size on
 void delete_map_blits(void) {
     s32 j;
     s32 i;
@@ -694,7 +677,6 @@ void delete_map_blits(void) {
         del_player_blits(j);
     }
 }
-#pragma pop
 
 void CaptionTextReset(void) {
     caption_line = 0;
@@ -830,8 +812,6 @@ s32 CaptionTextSub(char *str, s32 font, s32 height, s32 y, f32 scale)
   return done;
 }
 
-#pragma push
-#pragma optimize_for_size on
 s32 do_mapscreen(s32 arg0) {
     s32 done = 1;
     s32 i;
@@ -934,10 +914,7 @@ s32 do_mapscreen(s32 arg0) {
     }
     return 0;
 }
-#pragma pop
 
-#pragma push
-#pragma optimize_for_size on
 s32 init_mapscreen(s32 arg0, s32 arg1) {
     s32 i;
     s32 ret;
@@ -1002,4 +979,3 @@ s32 init_mapscreen(s32 arg0, s32 arg1) {
     AllocMBMem();
     return ret;
 }
-#pragma pop

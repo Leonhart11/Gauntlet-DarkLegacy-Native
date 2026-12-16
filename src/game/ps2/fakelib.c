@@ -133,8 +133,6 @@ s32 sceFileSize(char *path) {
     }
     return length;
 }
-#pragma opt_loop_invariants reset
-#pragma optimize_for_size reset
 #pragma pop
 
 /* Functions from 0x800AEB94 to 0x800AEBF4, found by decomp-toolkit. */
@@ -322,7 +320,6 @@ s32 sceIoctl(s32 fd, s32 req, void *arg) {
 #pragma exceptions on
 
 #pragma push
-#pragma optimization_level 4
 #pragma optimize_for_size on
 #pragma opt_loop_invariants off
 s32 sceClose(s32 len) {
@@ -418,7 +415,6 @@ s32 sceOpen(char *path, u32 flags, ...) {
     e->bufStart = 0;
     return (u32)e >> 1;
 }
-#pragma opt_loop_invariants reset
 #pragma pop
 
 /* Functions from 0x800AF1B8 to 0x800AF210, found by decomp-toolkit. */
@@ -551,7 +547,6 @@ s32 scePadRead(s32 index, s32 *pads, u8 *out) {
     }
     return 0x20;
 }
-#pragma opt_strength_reduction reset
 #pragma pop
 
 #pragma push

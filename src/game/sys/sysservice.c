@@ -212,7 +212,6 @@ void sysResetService(void) {
         break;
     }
 }
-#pragma optimize_for_size reset
 
 void sysHandleReset(void) {
     int i;
@@ -265,7 +264,6 @@ void sysFadeToBlack(void) {
     AISetStreamPlayState(0);
 }
 
-#pragma optimize_for_size on
 void padInit(void) {
     s32 i;
     for (i = 0; i < 2; i++) {
@@ -281,9 +279,7 @@ void padInit(void) {
         gPadPrev[i].err = -2;
     }
 }
-#pragma optimize_for_size reset
 
-#pragma optimize_for_size on
 s32 sysPollResetButton(void) {
     s32 ret = 0;
     s32 state;
@@ -313,13 +309,11 @@ s32 sysPollResetButton(void) {
     }
     return ret;
 }
-#pragma optimize_for_size reset
 
 u8 sysResetReady(void) {
     return 1;
 }
 
-#pragma optimize_for_size on
 u8 padUpdate(void) {
     u32 reset = 0;
     s32 i;
@@ -372,9 +366,7 @@ u8 padUpdate(void) {
     }
     return 0;
 }
-#pragma optimize_for_size reset
 
-#pragma optimize_for_size on
 s32 padMenuStickY(u32 mask) {
     s32 i;
 
@@ -422,7 +414,6 @@ s32 padButtonReleased(u32 mask, u32 buttons) {
     }
     return result;
 }
-#pragma optimize_for_size reset
 PADStatus *G3DGetPadStatusBuffer(void) {
     return gPadCur;
 }
@@ -439,7 +430,6 @@ static inline void sysAssertCopy(char *src, s32 which) {
     dst[i] = 0;
 }
 
-#pragma optimize_for_size on
 void sysAssertFailed(s32 arg0, s32 arg1, s32 arg2) {
     char buf[256];
     s32 flag;

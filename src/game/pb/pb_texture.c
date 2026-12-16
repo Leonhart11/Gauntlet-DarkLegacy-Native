@@ -165,10 +165,6 @@ static PbSpecialTlut sTlutSpecial[2];
 static PBGLOBAL_TEXTURE sDefaultCtx __attribute__((aligned(8)));
 static u8 sScratch[0x28];
 
-#pragma push
-#pragma optimize_for_size on
-#pragma opt_loop_invariants off
-#pragma opt_strength_reduction on
 void pbInitTlutRegions(void) {
     s32 i;
     s32 addr;
@@ -187,14 +183,11 @@ void pbInitTlutRegions(void) {
         sTlutHandles[i] = -1;
     }
 }
-#pragma pop
 
 static GXTlutRegion *sTlutRegionCallback(u32 name) {
     return &sTlutRegions[name];
 }
 
-#pragma push
-#pragma optimize_for_size on
 s32 pbAllocTlutRegion(u8 type, u32 id) {
     s32 i;
     u64 used;
@@ -246,11 +239,7 @@ s32 pbAllocTlutRegion(u8 type, u32 id) {
     *slot = id;
     return i;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
-#pragma optimize_for_size on
 void pbSetupTextures(s32 id) {
     u8* lookup;
     MODELHEADER* desc;
@@ -393,10 +382,7 @@ void pbSetupTextures(s32 id) {
         objOffset += 0x30;
     }
 }
-#pragma pop
 
-#pragma push
-#pragma optimize_for_size on
 void pbResetTextures(void) {
     PBGLOBAL *obj;
     s32 i;
@@ -415,15 +401,11 @@ void pbResetTextures(void) {
     lbl_80343F80 = -1;
     lbl_80343F84 = -1;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 void pbDeleteTexture(void) {
 
 }
 
-#pragma push
-#pragma optimize_for_size on
 void pbDeleteModelTextures(s32 idx) {
     PBMODELINFO *ent = &gWinGlobals->model_p->info[idx];
     MODELHEADER *obj;
@@ -453,11 +435,7 @@ void pbDeleteModelTextures(s32 idx) {
         }
     }
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
-#pragma opt_strength_reduction off
 void pbSetupTexture(s32 idx) {
     PBMODELINFO *slot;
     s32 off;
@@ -488,11 +466,7 @@ void pbSetupTexture(s32 idx) {
     }
     pbSetupTextures(idx);
 }
-#pragma opt_strength_reduction reset
-#pragma pop
 
-#pragma push
-#pragma opt_strength_reduction off
 void pbLoadLightMaps(void) {
     PBGLOBAL *mgr;
     s32 i;
@@ -521,11 +495,7 @@ void pbLoadLightMaps(void) {
     }
     loading_lightmaps = 0;
 }
-#pragma opt_strength_reduction reset
-#pragma pop
 
-#pragma push
-#pragma optimize_for_size on
 void pbLoadPalettes(void) {
     s32 i;
     s32 *slot;
@@ -559,11 +529,7 @@ void pbLoadPalettes(void) {
         sSpecialTlutState = 1;
     }
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
-#pragma optimize_for_size on
 s32 pbLoadTex(u32 id) {
     PBGLOBAL *mgr = gWinGlobals;
     u32 hi = id >> 16;
@@ -648,11 +614,7 @@ s32 pbLoadTex(u32 id) {
     }
     return 1;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
-#pragma optimize_for_size on
 s32 pbTexLoaded(s32 arg0, s32 arg1, s32 arg2) {
     s32 i;
     s32 bit;
@@ -670,8 +632,6 @@ s32 pbTexLoaded(s32 arg0, s32 arg1, s32 arg2) {
     }
     return 0;
 }
-#pragma optimize_for_size reset
-#pragma pop
 void MBSetTexMipK(s32 arg0) {
     gWinGlobals->texture_p->mip_k = arg0;
 }
@@ -680,8 +640,6 @@ s32 MBGetTexMipK(void) {
     return gWinGlobals->texture_p->mip_k;
 }
 
-#pragma push
-#pragma optimize_for_size on
 void pbRemoveAllTextures(s32 arg0) {
     PBGLOBAL *p = gWinGlobals;
 
@@ -692,7 +650,6 @@ void pbRemoveAllTextures(s32 arg0) {
         pbDeleteModelTextures(mbox_num_models);
     }
 }
-#pragma pop
 
 void pbGetCurrentTextureDim(s32 *arg0, s32 *arg1) {
     *arg0 = sCurrentWidth;

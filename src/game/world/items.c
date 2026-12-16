@@ -4878,7 +4878,6 @@ s32 ItemLineCollide(f32 *pos, f32 *arg1, f32 *target, s32 first, f32 radius) {
     return result;
 }
 
-#pragma push
 /* auto/text_8005F0F4.c: ItemCollSub from sabishii-bit's draft of ItemCollSub (game/world/items.c): their file with the other functions removed, names mapped to this project's symbols. */
 
 /* ------------------------------------------------------------------ */
@@ -5409,9 +5408,7 @@ los_done:
  * could inline it; now that the split map puts it in this file, -inline auto
  * folds it in and this function stops matching (measured 2026-09-04:
  * 100.0000% -> 77.3853% without this bracket). */
-#pragma dont_inline on
 
-#pragma dont_inline reset
 
 /* look up an item definition by name (+ type / optional level) and spawn it. */
 
@@ -5446,7 +5443,6 @@ static inline s32 ItemFindMBObjectL1(char* name)
         (camera)->target[1] = (loc)->pyr[1];                              \
         (camera)->target[2] = (loc)->pyr[2];                              \
     } while (0)
-#pragma pop
 
 
 static inline s32 fn_8005EFAC_skip(Item *p) {

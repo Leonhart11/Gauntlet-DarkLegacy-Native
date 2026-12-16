@@ -377,11 +377,9 @@ u8 fly_timing;
 void *screen2dblit[4];
 void *titleblit[4];
 
-#pragma push
 
 
 
-#pragma optimize_for_size on
 void do_titlescreen(void) {
     s32 ok;
     s32 ret;
@@ -485,11 +483,8 @@ void do_titlescreen(void) {
         }
     }
 }
-#pragma pop
 
-#pragma push
 
-#pragma optimize_for_size on
 void init_titlescreen(void) {
     char buf[32];
     s32 i;
@@ -535,11 +530,7 @@ void init_titlescreen(void) {
     MBBlitSetAlpha(titleglow, 0xFF);
     bulletproof_printf("Init titlescreen done.\n");
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
-#pragma optimize_for_size on
 void do_credits(void) {
     s32 pad[2];
     s32 var_r31 = 0;
@@ -572,12 +563,8 @@ void do_credits(void) {
     }
     attract_check_input(0);
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 
-#pragma optimize_for_size on
 s32 scroll_credits(void) {
     s32 y;
     s32 extra;
@@ -657,11 +644,7 @@ s32 scroll_credits(void) {
     }
     return done;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
-#pragma optimize_for_size on
 void init_credits(void) {
     char buf[32];
     s32 i;
@@ -686,8 +669,6 @@ void init_credits(void) {
     AudioBuildStreamName("castle2b", 1);
     AllocMBMem();
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 void do_screen2d(void) {
     s32 unused[2];
@@ -739,8 +720,6 @@ void attract_start_screen2d(void) {
     init_attract_mode(-1);
 }
 
-#pragma push
-#pragma optimize_for_size on
 s32 init_screen2d(s32 arg0, s32 arg1) {
     Screen2DEntry *levels;
     char buf[0x20];
@@ -787,12 +766,8 @@ s32 init_screen2d(s32 arg0, s32 arg1) {
     AllocMBMem();
     return loading_model;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 
-#pragma optimize_for_size on
 extern u32 __OSBusClock : 0x800000F8;
 void do_flyby(void) {
     s32 paused = 0;
@@ -845,12 +820,8 @@ void do_flyby(void) {
         DrawGlowText(-0x100, 0x140, "Press Start", 1.0f);
     }
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 
-#pragma optimize_for_size on
 s32 do_movie(void) {
     s32 i;
     s32 state;
@@ -894,7 +865,6 @@ s32 do_movie(void) {
     game_movie_state = 0x63;
     return 0;
 }
-#pragma pop
 
 
 s32 init_movie(s32 arg0, s32 arg1) {
@@ -941,10 +911,7 @@ s32 ExitAttract(void) {
     return 1;
 }
 
-#pragma push
 
-#pragma push
-#pragma optimize_for_size on
 s32 init_attract_mode(s32 arg0) {
     s32 ret = 0;
     s32 cur;
@@ -1089,8 +1056,6 @@ s32 init_attract_mode(s32 arg0) {
     }
     return ret;
 }
-#pragma pop
-#pragma pop
 
 /* Functions from 0x80014F34 to 0x80014FC8, found by decomp-toolkit. */
 #include "common.h"
@@ -1130,9 +1095,7 @@ void reset_attract_mode(void) {
     attract_movie_idx = -1;
 }
 
-#pragma push
 
-#pragma optimize_for_size on
 s32 attract_check_input(s32 arg0) {
     s32 result;
 
@@ -1154,7 +1117,6 @@ s32 attract_check_input(s32 arg0) {
     }
     return result;
 }
-#pragma pop
 
 /* Name from the Xbox PDB: ATTRACT.OBJ's static new_attract_mode (between set_logo and attract_advance). */
 extern s32 gGameMode;

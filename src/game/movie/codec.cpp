@@ -116,8 +116,6 @@ u16 ReadU16LE(u8* src) {
 }
 }
 
-#pragma push
-#pragma optimize_for_size on
 Codec::Codec() {
     s32 i;
 
@@ -134,15 +132,11 @@ Codec::Codec() {
     gDTextInitCount++;
     data = 0;
 }
-#pragma pop
 
-#pragma push
-#pragma optimize_for_size on
 Codec::~Codec() {
     gDTextInitCount--;
     delete data;
 }
-#pragma pop
 
 extern "C" void VQYCbCrToRGB(void* arg0, u8* p) {
     f32 y, cb, cr;

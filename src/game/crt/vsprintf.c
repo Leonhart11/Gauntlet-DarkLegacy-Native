@@ -55,7 +55,6 @@ char *exponent(char *p, s32 exp, s32 e) {
     }
     return p;
 }
-#pragma optimize_for_size reset
 #pragma pop
 
 #pragma push
@@ -100,7 +99,6 @@ char *sRound(s32 *arg0, char *arg1, char *arg2, s8 arg3, char *arg4, f64 x) {
     }
     return arg1;
 }
-#pragma optimize_for_size reset
 #pragma pop
 
 #pragma push
@@ -652,6 +650,4 @@ done:
     *outp = '\0';
     return strlen(start);
 }
-#pragma optimize_for_size reset
-#pragma readonly_strings reset
 #pragma pop

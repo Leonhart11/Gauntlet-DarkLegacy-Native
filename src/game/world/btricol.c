@@ -108,12 +108,10 @@ s32 TriLineCol(coltri *o, f32 *out) {
     }
     return 1;
 }
-#pragma optimize_for_size reset
 #pragma pop
 
 #pragma push
 
-#pragma optimize_for_size on
 extern f32 col_end_local[];
 void BodyVectorNorm(f32 *in, f32 *out, f32 *v, f32 s);
 void WorldVectorNorm(f32 *out, f32 *v, f32 x, f32 y, f32 z, f32 s);

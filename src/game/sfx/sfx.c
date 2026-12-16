@@ -1097,7 +1097,6 @@ void DoProcessSkinFX(f32 *arg0, s32 arg1, u8 *arg2) {
         *(s32 *)(arg2 + 0x60) = saved;
     }
 }
-#pragma optimize_for_size reset
 #pragma pop
 
 #pragma push
@@ -1241,7 +1240,6 @@ void DmgFxNodeUpdate(u8 *obj, s32 flag, f32 a, f32 b, f32 c, f32 d) {
         }
     }
 }
-#pragma optimize_for_size reset
 #undef gIdentityMatrix
 #pragma pop
 
@@ -1262,7 +1260,6 @@ static void DmgFxUpdate(Effect *e, f32 radius)
 }
 
 #pragma push
-#pragma optimize_for_size on
 #define Effects ((u8 *)Effects)
 
 #pragma optimize_for_size on
@@ -1313,7 +1310,6 @@ void DmgFxAdd(s32 arg0) {
     *(f32 *)(obj + 0x48) = scale;
     *(u8 **)(p + 0xE0) = obj;
 }
-#pragma scheduling reset
 #undef Effects
 #pragma pop
 
@@ -1388,7 +1384,6 @@ s32 StartHealFx(u8 *arg1, s32 arg0) {
     }
     return ret;
 }
-#pragma optimize_for_size reset
 #undef Effects
 #pragma pop
 
@@ -1503,7 +1498,6 @@ s32 StartGenHitFx(u8 *arg0, s32 arg1, s32 arg2) {
     }
     return ret;
 }
-#pragma optimize_for_size reset
 #undef EffectInfo
 #pragma pop
 
@@ -1698,7 +1692,6 @@ static inline void SetEnemyDeathParams_91B98(u8 *base, s32 idx, s32 tf) {
     }
 }
 
-#pragma optimize_for_size on
 #pragma opt_propagation off
 s32 StartEnemyDeathFX(u8 *en) {
     u8 *base = (u8 *)&EffectInfo;
@@ -1761,7 +1754,6 @@ s32 StartEnemyDeathFX(u8 *en) {
 done:
     return idx;
 }
-#pragma opt_propagation reset
 #undef EffectInfo
 #pragma pop
 
@@ -1898,7 +1890,6 @@ s32 StartGemFX(s32 arg0, s32 arg1) {
 }
 #undef EffectInfo
 
-#pragma push
 typedef struct {
     f32 x, y, z;
 } BagFxVec;
@@ -2101,7 +2092,6 @@ static inline void fn_800920E0_move2(BagFxEffect *entries, s32 idx, f32 *pos, f3
     }
 }
 
-#pragma use_lmw_stmw on
 s32 StartBagFX(s32 arg0, s32 arg1, f32 scale) {
     BagFxPool *data = (BagFxPool *)EffectInfo;
     f32 spd = 50.0f;
@@ -2130,12 +2120,9 @@ s32 StartBagFX(s32 arg0, s32 arg1, f32 scale) {
     data->entries[idx].additem = arg1;
     return idx;
 }
-#pragma use_lmw_stmw reset
 #undef EffectInfo
 #undef gYAxis
-#pragma pop
 
-#pragma push
 typedef struct EnterFxHeader {
     u32 atree;
     s32 zmod;
@@ -2158,7 +2145,6 @@ typedef struct EnterFxPool {
 
 #define EffectInfo (*(EnterFxPool *)EffectInfo)
 
-#pragma optimize_for_size on
 static inline s32 fn_800922A0_inline(s32 arg0, s32 flags, s32 state) {
     EnterFxPool *data = &EffectInfo;
     EnterFxHeader *sub = &data->sub;
@@ -2174,17 +2160,13 @@ static inline s32 fn_800922A0_inline(s32 arg0, s32 flags, s32 state) {
     }
     return idx;
 }
-#pragma optimize_for_size reset
 
-#pragma optimize_for_size on
 s32 StartEnterFX(s32 arg0) {
     s32 flags = 0x80880;
     s32 idx = fn_800922A0_inline(arg0, flags, 0x43);
     return idx;
 }
-#pragma optimize_for_size reset
 #undef EffectInfo
-#pragma pop
 
 typedef struct BlockFxHeader {
     u32 atree;
@@ -2391,7 +2373,6 @@ s32 StartComboFX(s32 arg0, s32 arg1, s32 arg2) {
 #undef EffectInfo
 #undef gOneVector
 
-#pragma push
 
 extern s32 gLevelUpFx[];
 typedef struct LevelUpFxHeader {
@@ -2415,7 +2396,6 @@ typedef struct LevelUpFxPool {
 
 #define EffectInfo (*(LevelUpFxPool *)EffectInfo)
 
-#pragma optimize_for_size on
 static inline s32 fn_800926BC_inline(s32 arg0, s32 sound, s32 flags) {
     LevelUpFxPool *data = &EffectInfo;
     s32 idx = -1;
@@ -2436,14 +2416,11 @@ static inline s32 fn_800926BC_inline(s32 arg0, s32 sound, s32 flags) {
     }
     return idx;
 }
-#pragma optimize_for_size on
 s32 StartLevelUpFX(s32 arg0, s32 arg1) {
     s32 idx = fn_800926BC_inline(arg0, gLevelUpFx[arg1], 0x880800);
     return idx;
 }
-#pragma optimize_for_size reset
 #undef EffectInfo
-#pragma pop
 
 #pragma push
 typedef struct {
@@ -2605,7 +2582,6 @@ s32 StartShieldFX(s32 arg0, s32 flags, s32 arg2, f32 arg3, f32 arg4) {
     setSrc_80092794(data, idx, &vecs[tbl->vecIdx[type]], 1.5 * arg4);
     return idx;
 }
-#pragma optimize_for_size reset
 #undef fw_color
 #undef gOneVector
 #undef EffectInfo
@@ -2706,11 +2682,9 @@ s32 StartMagicHealFX(s32 arg0, f32 scale) {
     }
     return idx;
 }
-#pragma opt_lifetimes reset
 #undef EffectInfo
 #pragma pop
 
-#pragma push
 
 typedef struct MagicPlayerFxHeader {
     u32 atree;
@@ -2734,7 +2708,6 @@ typedef struct MagicPlayerFxPool {
 
 #define EffectInfo (*(MagicPlayerFxPool *)EffectInfo)
 
-#pragma optimize_for_size on
 static inline s32 fn_80092AC0_inline(s32 arg0, s32 flags, s32 state) {
     MagicPlayerFxPool *data = &EffectInfo;
     MagicPlayerFxHeader *sub = &data->sub;
@@ -2756,9 +2729,7 @@ s32 StartMagicPlayerFX(s32 arg0) {
     s32 idx = fn_80092AC0_inline(arg0, flags, 0x22);
     return idx;
 }
-#pragma optimize_for_size reset
 #undef EffectInfo
-#pragma pop
 
 #pragma push
 typedef struct {
@@ -3128,14 +3099,12 @@ s32 StartMagicFX(s32 arg0, s32 flags, s32 arg2, f32 arg3, f32 arg4) {
     }
     return idx;
 }
-#pragma optimize_for_size reset
 #undef gOneVector
 #undef fw_color
 #undef gOneVector
 #undef EffectInfo
 #pragma pop
 
-#pragma push
 
 
 
@@ -3276,9 +3245,7 @@ typedef struct MagicView {
 
 
 
-#pragma opt_lifetimes off
 
-#pragma opt_lifetimes reset
 
 
 
@@ -3682,9 +3649,7 @@ static inline void SetEnemyDeathParams(u8* base, s32 idx, s32 tf)
     }
 }
 
-#pragma opt_propagation off
 
-#pragma opt_propagation reset
 
 
 
@@ -3973,7 +3938,6 @@ extern s32 gSplashTex;
 extern s32 gDeathGolemFx;
 extern s32 gDeathAltFx;
 #undef FamiliarSpit
-#pragma pop
 
 #pragma push
 typedef struct {
@@ -4290,14 +4254,12 @@ s32 StartFamiliarFireBall(s32 arg0, s32 arg1, s32 arg2, FamiliarFxVec *pos, f32 
     fn_80093918_setorigin(data, arg0, &vecs[tbl->vecIdx[gPlayers[arg1].class_id]]);
     return idx;
 }
-#pragma optimize_for_size reset
 #undef fw_color
 #undef gOneVector
 #undef EffectInfo
 #undef FamiliarSpit
 #pragma pop
 
-#pragma push
 
 
 #define EffectInfo ((u8 *)EffectInfo)
@@ -4323,15 +4285,11 @@ static inline s32 playEntry(s32 arg0, s32 arg1, s32 arg2, s32 arg3) {
     return idx;
 }
 
-#pragma optimize_for_size on
 s32 StartFXNoLoop(s32 arg0, s32 arg1) {
     return playEntry(arg0, arg1, 0, 0x800);
 }
-#pragma optimize_for_size reset
 #undef EffectInfo
-#pragma pop
 
-#pragma push
 typedef struct MissileFxHeader {
     u32 atree;
     s32 zmod;
@@ -4412,7 +4370,6 @@ static inline void fn_80093BC0_set(MissileFxPool *data, s32 idx, s16 a, s32 b, s
     data->ents[idx].wall_sound = c;
 }
 
-#pragma optimize_for_size on
 s32 StartFXMissile(s32 sound, s32 arg1, f32 *pos, s32 arg3, s32 arg4, s32 arg5, s32 arg6, f32 vol) {
     MissileFxPool *data = &EffectInfo;
     s32 idx = fn_80093BC0_play(sound, arg1, arg3, vol);
@@ -4423,9 +4380,7 @@ s32 StartFXMissile(s32 sound, s32 arg1, f32 *pos, s32 arg3, s32 arg4, s32 arg5, 
     fn_80093BC0_set(data, idx, arg4, arg5, arg6);
     return idx;
 }
-#pragma optimize_for_size reset
 #undef EffectInfo
-#pragma pop
 
 /* Functions from 0x80093D08 to 0x80093D98, found by decomp-toolkit. */
 #include "common.h"
@@ -4521,7 +4476,6 @@ void SfxSetStreak(s32 arg0, s32 arg1, s32 arg2, s32 arg3, f32 arg4, f32 arg5) {
         entry->streakscale = entry->colrad;
     }
 }
-#pragma optimize_for_size reset
 #undef Effects
 #pragma pop
 
@@ -4571,7 +4525,6 @@ void SfxSetPhysics(s32 arg0, f32 *arg1, f32 *arg2, f32 arg3, f32 arg4) {
         entry->colrad = arg4;
     }
 }
-#pragma optimize_for_size reset
 #undef Effects
 #pragma pop
 
@@ -4660,7 +4613,6 @@ void SfxSetMat(s32 arg0, u8 *arg1, f32 *arg2) {
         }
     }
 }
-#pragma optimize_for_size reset
 #undef Effects
 #pragma pop
 
@@ -4687,7 +4639,6 @@ void SfxSetParent(s32 arg0, s32 arg1) {
 }
 #undef Effects
 
-#pragma push
 
 typedef struct WallHitFxHeader {
     u32 atree;
@@ -4710,7 +4661,6 @@ typedef struct WallHitFxPool {
 
 extern s32 gWallHitFx[];
 #define EffectInfo (*(WallHitFxPool *)EffectInfo)
-#pragma optimize_for_size on
 static inline s32 fn_80094080_inline(s32 arg0, s32 sound, s32 flags) {
     WallHitFxPool *data = &EffectInfo;
     s32 idx = -1;
@@ -4731,17 +4681,13 @@ static inline s32 fn_80094080_inline(s32 arg0, s32 sound, s32 flags) {
     }
     return idx;
 }
-#pragma optimize_for_size reset
 
-#pragma optimize_for_size on
 s32 AddWallHitCol(s32 arg0, u32 arg1) {
     s32 idx = fn_80094080_inline(arg0, gWallHitFx[arg1 & 0xF], 0x880);
     AudioEffect(5, (f32 *)arg0);
     return idx;
 }
-#pragma optimize_for_size reset
 #undef EffectInfo
-#pragma pop
 
 #pragma push
 typedef struct {
@@ -4865,7 +4811,6 @@ s32 AddItemHitCol(s32 arg0, s32 arg1, s32 arg2) {
 }
 #undef EffectInfo
 
-#pragma push
 
 typedef struct {
     u32 atree;
@@ -4923,7 +4868,6 @@ static inline s32 fn_800945D0_spawn(EnemyHitFxPool *data, s32 arg0, s32 sound, s
     return idx;
 }
 
-#pragma optimize_for_size on
 s32 AddEnemyHitCol(s32 arg0, u32 arg1, s32 arg2, s32 arg3, s32 arg4, f32 scale) {
     EnemyHitFxKindTable *tbl = &fw_color;
     EnemyHitFxPool *data = &EffectInfo;
@@ -4984,10 +4928,8 @@ s32 AddEnemyHitCol(s32 arg0, u32 arg1, s32 arg2, s32 arg3, s32 arg4, f32 scale) 
     MBTreeSetZsortAdd((void *)ent->node, 0.5 + vol * data->subs[type].zmod, 1);
     return idx;
 }
-#pragma optimize_for_size reset
 #undef fw_color
 #undef EffectInfo
-#pragma pop
 
 #pragma push
 
@@ -5019,7 +4961,6 @@ void ScaleFX(s32 arg0, f32 x, f32 y, f32 z) {
         entry->node->scale_z = z;
     }
 }
-#pragma optimize_for_size reset
 #undef Effects
 #pragma pop
 
@@ -5070,7 +5011,6 @@ s32 StartFXSub(s32 arg0, f32 *arg1, s32 arg2, s32 arg3, f32 arg4) {
 }
 #undef EffectInfo
 
-#pragma push
 typedef struct FxTreeSeq { /* atreeseq */
     u8 pad_0x0[0x20];
     s16 numframes;
@@ -5097,7 +5037,6 @@ typedef struct FxTreeEffect {
 
 #define Effects ((FxTreeEffect *)Effects)
 #define gIdentityMatrix ((char *)gIdentityMatrix)
-#pragma optimize_for_size on
 s32 StartFXTree(void *arg0, f32 *arg1, s32 arg2, s32 arg3, f32 arg4) {
     s32 idx;
     FxTreeEffect *p;
@@ -5151,10 +5090,8 @@ s32 StartFXTree(void *arg0, f32 *arg1, s32 arg2, s32 arg3, f32 arg4) {
     }
     return idx;
 }
-#pragma optimize_for_size reset
 #undef Effects
 #undef gIdentityMatrix
-#pragma pop
 
 #pragma push
 #pragma optimize_for_size on
@@ -5608,9 +5545,7 @@ static inline s32 StartFXSubGuts_80094BE0(s32 type, f32* pos, u32 fla, u32 flb, 
 
 
 
-#pragma opt_lifetimes off
 
-#pragma opt_lifetimes reset
 
 
 
@@ -5620,14 +5555,10 @@ static inline s32 StartFXSubGuts_80094BE0(s32 type, f32* pos, u32 fla, u32 flb, 
 
 extern s32 gCurWorldIdx;
 
-#pragma opt_propagation off
-
-#pragma opt_propagation reset
 
 
-#pragma opt_propagation off
 
-#pragma opt_propagation reset
+
 
 
 
@@ -7078,7 +7009,6 @@ void UpdateFXStreak(struct StreakUpdateEffect *obj, f32 *off) {
     scaleAdd_8009716C(pts[3], c, -side, b);
     MBPolyInstUpdateVerts((void *)obj->streak, 4, (f32 *)pts);
 }
-#pragma optimize_for_size reset
 #pragma pop
 
 #pragma push
@@ -7197,7 +7127,6 @@ void SfxDeleteParented(s32 arg0, s32 arg1, s32 arg2) {
 }
 #undef Effects
 
-#pragma push
 typedef struct ParentedNode {
     u8 pad0[0x78];
     struct ParentedNode *child; /* mbnode.child */
@@ -7223,7 +7152,6 @@ static inline ParentedEffect *fn_800976C0_GetSlot(s32 idx) {
     return &Effects[idx];
 }
 
-#pragma optimize_for_size on
 s32 SfxDeleteParentedSub(s32 idx, struct ParentedNode *node, s32 n, s32 mode) {
     ParentedEffect *slot = fn_800976C0_GetSlot(idx);
 
@@ -7242,9 +7170,7 @@ s32 SfxDeleteParentedSub(s32 idx, struct ParentedNode *node, s32 n, s32 mode) {
     }
     return 0;
 }
-#pragma optimize_for_size reset
 #undef Effects
-#pragma pop
 
 typedef struct {
     u8 pad0[0x10];
@@ -7437,7 +7363,6 @@ typedef struct InitFxEffect {
 
 
 #pragma optimize_for_size on
-#pragma readonly_strings on
 
 
 static inline BOOL IsTexLoaded(s32 i) {

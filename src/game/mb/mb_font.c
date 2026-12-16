@@ -127,8 +127,6 @@ s32 MBFontHeight(s32 arg0) {
     return mbfonts[arg0]->height;
 }
 
-#pragma opt_strength_reduction off
-#pragma opt_loop_invariants off
 s32 MBFontStringWidth(const char* str) {
     s32 total = 0;
     const u8* p = (const u8*)str;
@@ -174,8 +172,6 @@ s32 MBFontStringWidth(const char* str) {
     }
     return total;
 }
-#pragma opt_loop_invariants reset
-#pragma opt_strength_reduction reset
 
 void MBUnlockMessages(s32 arg0) {
     message_lock_level = arg0 - 1;
@@ -510,8 +506,6 @@ MBTextMsg* MBDrawSysText(s32 x, s32 y, char* str) {
     return e;
 }
 
-#pragma push
-#pragma optimize_for_size on
 MBTextMsg* MBDrawText(s32 x, s32 y, const char* str) {
     s32 len;
     MBTextMsg* e;
@@ -548,8 +542,6 @@ MBTextMsg* MBDrawText(s32 x, s32 y, const char* str) {
     textbuf_count += len;
     return e;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 typedef struct MBGlyphDef {
     s32 code;
@@ -571,8 +563,6 @@ typedef struct MBTexHdr {
     u16 Height;
 } MBTexHdr;
 
-#pragma push
-#pragma optimize_for_size on
 s32 MBNewFont(MBFontDef* desc, s32 key, s32 n, s32 perRow) {
     s32 i;
     MBGlyphDef* cell;
@@ -642,7 +632,6 @@ s32 MBNewFont(MBFontDef* desc, s32 key, s32 n, s32 perRow) {
     }
     return font_count - 1;
 }
-#pragma pop
 
 /* Unsigned view of the blit record: the window rescale reads x/y with lhz
  * (the renderer's glow adjustment reads the same halfwords with lha). */

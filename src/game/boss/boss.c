@@ -133,7 +133,6 @@ extern f32 atan2(f32, f32);
 s32 StartSpewItem(s32 a, s32 b, char *name, s32 d, s32 e, f32 *p, f32 *q, f32 f);
 
 
-#pragma optimize_for_size on
 void BossInit(void) {
     s32 i;
     s32 j;
@@ -152,7 +151,6 @@ void BossInit(void) {
     }
 }
 
-#pragma optimize_for_size reset
 
 void AddBoss(SpawnMatrix *arg0) {
     gBossObj = 0;
@@ -169,7 +167,6 @@ static inline f32 DirYaw(f32 *dir) {
     return atan2(dir[0], z);
 }
 
-#pragma optimize_for_size on
 void BossGenerateEnemy(SpawnMatrix *obj) {
     s32 i;
     f32 pos[3];
@@ -196,13 +193,11 @@ void BossGenerateEnemy(SpawnMatrix *obj) {
         break;
     }
 }
-#pragma optimize_for_size reset
 
 void BossDying(void) {
     gBossDying = 1;
 }
 
-#pragma optimize_for_size on
 void BossDeath(void) {
     s32 i;
     s32 j;
@@ -243,7 +238,6 @@ void BossDeath(void) {
         }
     }
 }
-#pragma optimize_for_size reset
 
 void BossActivate(u8 *arg0, s32 arg1) {
     gBossActive = 1;
@@ -263,7 +257,6 @@ void HealthMeterInit(void) {
     HealthMeterNextX = 0;
 }
 
-#pragma optimize_for_size on
 s32 HealthMeterStart(char *name, s32 n, s32 size, s32 arg3, s32 arg4, s32 flag, f32 f) {
     char buf[0x20];
     s32 idx;
@@ -359,7 +352,6 @@ void HealthMeterUpdate(s32 i, f32 target) {
     }
 }
 
-#pragma optimize_for_size reset
 
 s32 StartSpewItem(s32 a, s32 b, char *name, s32 d, s32 e, f32 *p, f32 *q, f32 f) {
     f32 mtx[4][4];
@@ -398,7 +390,6 @@ static inline void damp(f32 *v, f32 fr) {
     }
 }
 
-#pragma optimize_for_size on
 void ProcessSpewItems(void) {
     char *obj;
     s32 i;
@@ -440,11 +431,7 @@ void ProcessSpewItems(void) {
         UpdateObjWorldMat((char *)sSpewItems[i].item + 4);
     }
 }
-#pragma optimize_for_size reset
 
-#pragma push
-#pragma optimize_for_size on
-#pragma always_inline on
 static inline s32 AddCoin2(s32 a, s32 b, char *name, s32 value, s32 e, f32 *p, f32 *vel, f32 f) {
     f32 mtx[4][4];
 
@@ -553,4 +540,3 @@ static void SpewIcons(f32 *p, f32 *pos, f32 t) {
     }
 }
 
-#pragma pop

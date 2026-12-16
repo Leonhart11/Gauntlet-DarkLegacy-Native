@@ -388,7 +388,6 @@ struct worldanim *FindWobjWanim(s32 arg0) {
     }
     return NULL;
 }
-#pragma optimize_for_size reset
 #pragma pop
 
 #pragma push
@@ -420,7 +419,6 @@ void DoWorldAnimation(void) {
         }
     }
 }
-#pragma optimize_for_size reset
 #pragma pop
 
 void WorldObjectExplode(WorldObj *arg0, s32 arg1) {
@@ -610,7 +608,6 @@ void BGLoadFile(MLFILEView *arg0) {
 }
 
 #pragma push
-#pragma optimize_for_size on
 
 #pragma optimize_for_size on
 s32 LoadGauntWorldStart(s32 level) {
@@ -742,7 +739,6 @@ s32 GauntLoadWorld(s32 arg0, s32 arg1) {
     }
     return total;
 }
-#pragma optimize_for_size reset
 #pragma pop
 
 #pragma push
@@ -979,7 +975,6 @@ void world_update(void) {
     }
     }
 }
-#pragma optimize_for_size reset
 #pragma pop
 
 #pragma push
@@ -1136,7 +1131,6 @@ void GauntWorldInit(void) {
     mini_inventory_setup();
     AppendBigapePowerupsToScene();
 }
-#pragma optimize_for_size reset
 #pragma pop
 
 #pragma push
@@ -1501,7 +1495,6 @@ s32 NextWorldLevel(s32 mask) {
 #pragma pop
 
 #pragma push
-#pragma optimize_for_size on
 #pragma optimize_for_size on
 s32 LoadValidWave(s32 arg0, s32 arg1) {
     s32 result;
@@ -1907,11 +1900,9 @@ void ResolveWorldDataPointers(void) {
         e2->idx = AudioFindSound(e2, 0, 1);
     }
 }
-#pragma optimize_for_size reset
 #pragma pop
 
 #pragma push
-#pragma opt_propagation off
 #pragma opt_strength_reduction off
 void LoadWorldData(void) {
     u32 i;
@@ -1946,7 +1937,6 @@ void LoadWorldData(void) {
     gGameOptions[9] = LoadValidWave(gGameOptions[9], 1);
     sWorldDataConst = 0xD00;
 }
-#pragma opt_strength_reduction reset
 #pragma pop
 
 /* this file's .sbss (0x80344838..0x803448E0), defined after the code and in

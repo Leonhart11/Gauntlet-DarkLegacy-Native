@@ -461,8 +461,6 @@ void setTexInfo(DoRegs *ctx, u32 id);
 void setLmapInfo(DoRegs *ctx, s32 arg1, s32 arg2);
 
 /* pbDrawVerts (0x800C3F58) */
-#pragma push
-#pragma optimize_for_size on
 void pbDrawVerts(s32 n, DrawVtx *v) {
     s32 i;
     s32 tex;
@@ -483,7 +481,6 @@ void pbDrawVerts(s32 n, DrawVtx *v) {
         }
     }
 }
-#pragma pop
 
 /* sSetGFXEnv (0x800C40B8) */
 #pragma push
@@ -505,12 +502,9 @@ void sSetGFXEnv(GfxEnv *arg0) {
     GXSetColorUpdate(arg0->colorUpd);
     GXSetAlphaUpdate(arg0->alphaUpd);
 }
-#pragma dont_inline reset
 #pragma pop
 
 /* SetViewportHeight (0x800C41A8) */
-#pragma push
-#pragma optimize_for_size on
 void SetViewportHeight(f32 x) {
     f32 *p0;
     f32 *p1;
@@ -531,8 +525,6 @@ void SetViewportHeight(f32 x) {
         GXSetScissor(__cvt_fp2unsigned(*p0), __cvt_fp2unsigned(*p1), __cvt_fp2unsigned(*p2), __cvt_fp2unsigned(x * *p3));
     }
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 /* SetPerspectiveMode (0x800C4278) */
 void SetPerspectiveMode(s32 arg0) {
@@ -559,8 +551,6 @@ void SetCullMode(s32 arg0) {
 }
 
 /* SetVertexFormat (0x800C4330) */
-#pragma push
-#pragma optimize_for_size on
 void SetVertexFormat(s32 mode) {
     s32 a;
     s32 b;
@@ -595,12 +585,9 @@ void SetVertexFormat(s32 mode) {
         GXSetVtxDesc(0xB, d);
     }
 }
-#pragma pop
 
 /* SetMultiPassTextureParams (0x800C43FC) */
-#pragma push
 
-#pragma optimize_for_size on
 void SetMultiPassTextureParams(s32 arg0) {
     s32 mode;
     s32 prev;
@@ -645,10 +632,8 @@ void SetMultiPassTextureParams(s32 arg0) {
         GXSetNumTevStages(mode);
     }
 }
-#pragma pop
 
 /* sDrawGeom (0x800C45C4) */
-#pragma push
 
 static inline void sFlushVertBuffer(Work802C5430 *w, s32 count) {
     s32 start = 0;
@@ -687,7 +672,6 @@ static inline f32 SwapF32(f32 f) {
     return *(f32 *)&r;
 }
 
-#pragma optimize_for_size on
 void sDrawGeom(u32 *dl, void *mtx, DoRegs *p, u32 mode) {
     f32 *diffuse;
     f32 d;
@@ -1024,12 +1008,10 @@ void sDrawGeom(u32 *dl, void *mtx, DoRegs *p, u32 mode) {
     }
     pb_draw_count++;
 }
-#pragma pop
 
 /* pbSetDORegs (0x800C5598) */
 #pragma push
 
-#pragma optimize_for_size on
 #pragma opt_lifetimes off
 s32 pbSetDORegs(s32 a, u32 b, s32 c, u32 d, u32 flags, u32 id, f32 (*g)[4], u32 *h, Material *mat) {
     PBGLOBAL *mgr = gWinGlobals;
@@ -1170,8 +1152,6 @@ s32 pbSetDORegs(s32 a, u32 b, s32 c, u32 d, u32 flags, u32 id, f32 (*g)[4], u32 
     sDrawGeom(h, g, ctx, count);
     return 0;
 }
-#pragma opt_lifetimes reset
-#pragma optimize_for_size reset
 #pragma pop
 
 /* pbInitDORegs (0x800C5B1C) */
@@ -1230,9 +1210,7 @@ void pbResetDORegs(void) {
 }
 
 /* pbSetupPosLights (0x800C5C24) */
-#pragma push
 
-#pragma optimize_for_size on
 s32 pbSetupPosLights(s32 arg0, s32 arg1, f32 (*arg2)[4], f32 radius) {
     PBPOSLIGHTVU *lights;
     PBPOSLIGHTVU *dst;
@@ -1268,14 +1246,9 @@ s32 pbSetupPosLights(s32 arg0, s32 arg1, f32 (*arg2)[4], f32 radius) {
     spaddr_doregs->numLights = 0;
     return 0;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 /* setupKeepA (0x800C5D44) */
-#pragma push
 
-#pragma push
-#pragma opt_propagation off
 void setupKeepA(DoRegs *arg0, s32 arg1) {
     Work802C5430 *p = (Work802C5430 *)rdb;
     s32 val;
@@ -1293,11 +1266,8 @@ void setupKeepA(DoRegs *arg0, s32 arg1) {
     p->defState2.zCmpEn = 1;
     p->defState2.zFunc = 6;
 }
-#pragma pop
-#pragma pop
 
 /* setChrome (0x800C5DA8) */
-#pragma push
 
 static inline f32 sqrtf_800C5DA8(f32 x) {
     static const f64 _half = 0.5;
@@ -1328,7 +1298,6 @@ static inline f32 Atan_800C5DA8(f32 x) {
     return atan(x);
 }
 
-#pragma optimize_for_size on
 s32 setChrome(DoRegs *obj, s32 arg1, Material *mat, f32 (*mtx)[4]) {
     f32 inv[4][4];
     f32 look[4];
@@ -1466,8 +1435,6 @@ s32 setChrome(DoRegs *obj, s32 arg1, Material *mat, f32 (*mtx)[4]) {
     }
     return 0;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 /* setPrimAlpha / setPrimColor (0x800C6350) */
 
@@ -1565,9 +1532,7 @@ void setPrimColor(DoRegs *obj, u32 flags, Material *src) {
 }
 
 /* setTexShift (0x800C65E8) */
-#pragma push
 
-#pragma optimize_for_size on
 void setTexShift(DoRegs *obj, f32 *a, f32 *b, s32 c)
 {
     s32 flag = 1;
@@ -1616,8 +1581,6 @@ void setTexShift(DoRegs *obj, f32 *a, f32 *b, s32 c)
     }
     obj->shiftOn = flag;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 /* setTexInfo (0x800C677C) */
 
@@ -1663,10 +1626,7 @@ void setTexInfo(DoRegs *ctx, u32 id) {
 }
 
 /* setLmapInfo and gWinGlobals hook setters (0x800C68F4) */
-#pragma push
 
-#pragma push
-#pragma opt_propagation off
 void setLmapInfo(DoRegs *arg0, s32 arg1, s32 arg2) {
     Work802C5430 *p = (Work802C5430 *)rdb;
 
@@ -1684,7 +1644,6 @@ void setLmapInfo(DoRegs *arg0, s32 arg1, s32 arg2) {
     p->defState.srcFactor = 4;
     p->defState.dstFactor = 5;
 }
-#pragma pop
 void pbResetRender(void) {
     PBGLOBAL *p = gWinGlobals;
     if (p->render_p == NULL) {
@@ -1728,12 +1687,9 @@ void pbResetText(void) {
 void pbInitText(void) {
     gWinGlobals->text_p = &pb_global_text;
 }
-#pragma pop
 
 /* sSetTexture (0x800C6A10) */
-#pragma push
 
-#pragma optimize_for_size on
 void sSetTexture(s32 arg0, s32 arg1) {
     u8 *tbl = (u8 *)gWinGlobals->model_p;
     s16 hi = (u32)arg0 >> 16;
@@ -1755,8 +1711,6 @@ void sSetTexture(s32 arg0, s32 arg1) {
         sCurrentHeight = e->height;
     }
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 /* pbTextureFormatTextureCache (0x800C6AB4) */
 

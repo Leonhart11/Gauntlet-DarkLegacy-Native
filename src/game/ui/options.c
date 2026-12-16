@@ -675,7 +675,6 @@ BOOL OptionsDone(void) {
     return TRUE;
 }
 
-#pragma push
 
 
 static inline u32 PackColor(s32 *c) {
@@ -737,7 +736,6 @@ static inline void LoadSprite(CTLBLIT *s) {
     mbBlitProject(s->win, s->w, s->h);
 }
 
-#pragma optimize_for_size on
 s32 DoOptions(void) {
     s32 act;
     s32 player;
@@ -1334,11 +1332,8 @@ s32 DoOptions(void) {
     }
     return 1;
 }
-#pragma pop
 
-#pragma push
 
-#pragma optimize_for_size on
 s32 OptionsStart(s32 arg0) {
     u8 *base = (u8 *)optitems_audio;
     OPTITEM *e;
@@ -1383,7 +1378,6 @@ s32 OptionsStart(s32 arg0) {
     }
     return options_state;
 }
-#pragma pop
 
 
 
@@ -1423,7 +1417,6 @@ void do_screenmenu(void) {
 #define CTL_RGB(d) ((u8)((s32 *)((d) + 0xE4))[2] | ((u8)((s32 *)((d) + 0xE4))[0] << 16 | (u8)((s32 *)((d) + 0xE4))[1] << 8))
 
 #pragma push
-#pragma opt_strength_reduction off
 #pragma opt_propagation off
 void do_controlsmenu(OPTMENU *menu, s32 arg1) {
     u8 *d = (u8 *)optitems_audio;
@@ -1517,14 +1510,11 @@ void do_audiomenu(OPTMENU *obj) {
     }
 }
 
-#pragma push
 
-#pragma optimize_for_size on
 
 
 static const char sFontParch[] = "FONT32_PARCH";
 
-#pragma optimize_for_size on
 void position_audioslider(VolumeBar *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5) {
     s32 temp;
     s32 var_r31;
@@ -1555,11 +1545,7 @@ void position_audioslider(VolumeBar *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg
     MBBlitSetAlpha(arg0->win[2], arg5 * 160);
     MBBlitSetAlpha(arg0->win[3], temp_r31);
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
-#pragma optimize_for_size on
 
 void start_audioslider(VolumeBar *arg0) {
     arg0->win[1] = MBNewBlit("empty_bar", 0, 0);
@@ -1574,12 +1560,8 @@ void start_audioslider(VolumeBar *arg0) {
     mbBlitInit3414(arg0->win[3], 1);
 }
 
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 
-#pragma optimize_for_size on
 s32 do_optmenu(OPTMENU *obj, s32 arg1) {
     u32 held;
     u32 pressed;
@@ -1701,7 +1683,6 @@ s32 do_optmenu(OPTMENU *obj, s32 arg1) {
     }
     return 0;
 }
-#pragma pop
 
 #pragma push
 typedef struct OPTCOLORS {
@@ -1746,7 +1727,6 @@ static inline void DrawButtonText(s32 x, s32 y, u32 color, char *str, s32 z) {
     SetTextZ(obj, z);
 }
 
-#pragma optimize_for_size on
 #pragma opt_propagation off
 void show_optmenu(OPTMENU *menu) {
     u8 *game = gWinGlobals;
@@ -2066,11 +2046,8 @@ void show_optmenu(OPTMENU *menu) {
         }
     }
 }
-#pragma opt_propagation reset
-#pragma optimize_for_size reset
 #pragma pop
 
-#pragma push
 /* same as remove_optmenu */
 inline void fn_80073718_reset(OPTMENU *arg0) {
     AtreeDelete(&arg0->anim);
@@ -2087,7 +2064,6 @@ inline void fn_80073718_reset(OPTMENU *arg0) {
     arg0->finish_timer = 0;
 }
 
-#pragma optimize_for_size on
 void end_optmenu(s32 arg0, s32 arg1) {
     OPTMENU *obj;
     s32 release = 1;
@@ -2139,10 +2115,7 @@ void end_optmenu(s32 arg0, s32 arg1) {
         obj->title_blit = MBRemoveBlit(obj->title_blit);
     }
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 
 
 static inline s32 fn_80073998_clear(void) {
@@ -2156,7 +2129,6 @@ static inline s32 fn_80073998_clear(void) {
     return 0;
 }
 
-#pragma optimize_for_size on
 s32 finish_optmenu(OPTMENU *obj, s32 force) {
     if (obj->active == 0 || obj->finish_timer == 0) {
         return fn_80073998_clear();
@@ -2183,8 +2155,6 @@ s32 finish_optmenu(OPTMENU *obj, s32 force) {
     show_optmenu(obj);
     return 1;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 void remove_optmenu(OPTMENU *arg0) {
     AtreeDelete(&arg0->anim);
@@ -2208,9 +2178,7 @@ void end_all_optmenus(void) {
     }
 }
 
-#pragma push
 
-#pragma optimize_for_size on
 void start_optmenu(OPTMENU *arg0, s32 arg1) {
     ClearAllPlayerControls(2);
     if (arg0 != NULL) {
@@ -2234,15 +2202,12 @@ void start_optmenu(OPTMENU *arg0, s32 arg1) {
     start_optmenu_nostack(arg0, arg1);
     arg0->active = options_level + 1;
 }
-#pragma pop
 
-#pragma push
 
 static inline s32 fn_80073C78_lineHeight(OPTMENU *obj) {
     return FontHeight(OPTMENU_FONT, obj->scale);
 }
 
-#pragma optimize_for_size on
 void start_optmenu_nostack(OPTMENU *obj, s32 id) {
     s32 total = 0;
     s32 i;
@@ -2331,11 +2296,7 @@ void start_optmenu_nostack(OPTMENU *obj, s32 id) {
         obj->burn_blit = 0;
     }
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
-#pragma optimize_for_size on
 void next_rune_hint(s32 arg0)
 {
   s32 ret = 0;
@@ -2405,10 +2366,7 @@ void next_rune_hint(s32 arg0)
 
   rune_hint_pass = ret + 1;
 }
-#pragma pop
 
-#pragma push
-#pragma optimize_for_size on
 void next_legend_hint(s32 arg0) {
     s32 result = 0;
     s32 i;
@@ -2460,10 +2418,7 @@ retry:
     }
     legend_hint_pass = result + 1;
 }
-#pragma pop
 
-#pragma push
-#pragma optimize_for_size on
 void next_boss_hint(s32 arg0) {
     s32 result = 0;
     s32 i;
@@ -2515,8 +2470,6 @@ retry:
     }
     boss_hint_pass = result + 1;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 
 void next_general_hint(s32 arg0) {

@@ -727,8 +727,6 @@ s32 CalcAnimInfo(animinfo* info)
 }
 /* SetupAnimHeader @0x8000F184 -- snap an animinfo to sequence `seq`, frame
  * interpolated across [lo,hi], and cache the animheader's first three words. */
-#pragma opt_lifetimes off
-#pragma opt_propagation off
 s32 AnimateTreeFrame(f32 time, animinfo* info, s32 seq, s32 lo, s32 hi)
 {
     if (seq >= info->numseqs) {
@@ -760,8 +758,6 @@ s32 AnimateTreeFrame(f32 time, animinfo* info, s32 seq, s32 lo, s32 hi)
     AnimScaleDeltas = ((u32*)info->animheader)[2];
     return 1;
 }
-#pragma opt_lifetimes reset
-#pragma opt_propagation reset
 
 /* DoAnimation @0x8000F2D8 -- evaluate one tree node's animation for this
  * frame: locate the (byte-swapped) key data, blend the pose, and build the

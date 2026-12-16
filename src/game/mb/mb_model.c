@@ -224,8 +224,6 @@ s32 objcmp(const void *a, const void *b) {
     return strncmp(a, b, 15);
 }
 
-#pragma push
-#pragma optimize_for_size on
 s32 MBOX_ReallyFindObject(char *name, s32 start, s32 end, s32 flag) {
     MBModelGlobals *g;
     MBObjDef *rec;
@@ -282,7 +280,6 @@ s32 MBOX_ReallyFindObject(char *name, s32 start, s32 end, s32 flag) {
     }
     return (idx & 0xFFFF) | (i << 16);
 }
-#pragma pop
 
 void MBOX_FindObject(char *arg0) {
     MBOX_ReallyFindObject(arg0, -1, -1, 0);
@@ -292,12 +289,9 @@ void MBOX_SetObject(s32 arg0, char *arg1) {
     MBSetObject(arg0, MBOX_ReallyFindObject(arg1, -1, -1, 1));
 }
 
-#pragma push
-#pragma optimize_for_size on
 void MBOX_NewObject(char *arg0, s32 arg1, s32 arg2, s32 arg3) {
     MBNewObject(MBOX_ReallyFindObject(arg0, -1, -1, 1), arg1, arg2, arg3);
 }
-#pragma pop
 
 s32 texidxcmp(const void *a, const void *b) {
     return ((MBTexDef *)a)->Index - ((MBTexDef *)b)->Index;
@@ -340,8 +334,6 @@ s32 texcmp(const void *a, const void *b) {
     return strncmp(a, b, 30);
 }
 
-#pragma push
-#pragma scheduling 603
 s32 MBOX_FindTexture_Sub(char *name, MBTexDef **out, s32 first, s32 last, s32 mode) {
     char *d;
     char buf[0x2C];
@@ -395,7 +387,6 @@ s32 MBOX_FindTexture_Sub(char *name, MBTexDef **out, s32 first, s32 last, s32 mo
     }
     return ret;
 }
-#pragma pop
 
 void MBOX_FindTexture_Err(char *name, MBTexDef **out, s32 mode) {
     MBOX_FindTexture_Sub(name, out, 0, mbox_num_models - 1, mode);
@@ -415,8 +406,6 @@ void MBOX_ResetModels(void) {
     bg_model = -1;
 }
 
-#pragma push
-#pragma optimize_for_size on
 void MBOX_ResetUnlockedModels(s32 arg0) {
     MBModelGlobals *p = gWinGlobals;
 
@@ -432,7 +421,6 @@ void MBOX_ResetUnlockedModels(s32 arg0) {
         MBInitPsys();
     }
 }
-#pragma pop
 
 void MBOX_LockModels(s32 arg0) {
     LockMem(arg0);
@@ -484,18 +472,13 @@ s32 MBOX_AllocModelMem(s32 addr, s32 size, char *name) {
 }
 
 
-#pragma push
-#pragma optimize_for_size on
 s32 MBOX_AllocModel(char *arg0) {
     s32 a = FileSize(arg0, sGeoFileName);
     s32 b = FileSize(arg0, sTexFileName);
 
     return MBOX_AllocModelMem(a, b, arg0);
 }
-#pragma pop
 
-#pragma push
-#pragma optimize_for_size on
 void SetupModel(s32 idx, char *name) {
     MBModelGlobals *mgr = gWinGlobals;
     MBModelHeader *o = *(MBModelHeader **) ((u8 *) mgr->model_p + idx * 16 + 4); /* cast view kept: typed form changes regalloc */
@@ -633,7 +616,6 @@ void SetupModel(s32 idx, char *name) {
         o->romobjs[o->objdefs[i].index].ObjDef = (u32) &o->objdefs[i];
     }
 }
-#pragma pop
 
 static inline void MBOX_CheckTexLoad(char *name, s32 idx) {
     MBModelInfo *s = &gWinGlobals->model_p->info[idx];
@@ -710,8 +692,6 @@ void BGLoadTextures(MBFileHandle *arg0) {
     }
 }
 
-#pragma push
-#pragma optimize_for_size on
 s32 MBOX_BGLoadModelStart(char *name, s32 idx) {
     MBModelGlobals *g;
     MBModelInfo *e;
@@ -739,7 +719,6 @@ s32 MBOX_BGLoadModelStart(char *name, s32 idx) {
     bg_model = idx;
     return idx;
 }
-#pragma pop
 
 s32 MBOX_BGLoadModelDone(void) {
     MBModelGlobals *g = gWinGlobals;

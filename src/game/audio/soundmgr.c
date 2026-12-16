@@ -705,10 +705,8 @@ void sndSysClear(void)
     sCount1 = 0;
     memset(sDefer, 0, 0x400);
 }
-#pragma dont_inline off
 
 /* 0x800432EC  synchronise: emit begin/end commands (0xc, 0xd) */
-#pragma opt_strength_reduction off
 void sndSysSync(void)
 {
     volatile s32 _fpad[4];
@@ -742,4 +740,3 @@ void sndSysSync(void)
     }
     sMode = want;
 }
-#pragma opt_strength_reduction reset

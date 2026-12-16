@@ -87,10 +87,8 @@ void list_insert_tail(MemList* list, MemListNode* node);
 void list_remove(MemList* list, MemListNode* node);
 
 /* 0x800D5260  no-op hook called on list-verify failure */
-#pragma dont_inline on
 void listVerifyHook(void) {
 }
-#pragma dont_inline off
 
 /* 0x800D5264  memlock acquire stub (returns 1) */
 s32 dcsMemLock(void) {

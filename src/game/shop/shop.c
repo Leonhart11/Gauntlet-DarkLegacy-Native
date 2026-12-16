@@ -117,8 +117,6 @@ static s32 shop_player_blits[4][6];
 static s32 shop_top_blits[4][5];
 
 
-#pragma push
-#pragma readonly_strings on
 /* The first part name doubles as the .rodata base the functions index. */
 const char sShpGold[12] = "SHP_GOLD";
 ShopMisc shop_parts[6] = {
@@ -135,10 +133,8 @@ s32 shop_rx[4] = { 0x7A, 0xFA, 0x17A, 0x1FA };
 char *pcol[7] = { "YEL", "BLU", "RED", "GRE", "Gold", "Kills", "Exp." };
 s32 pile_ypos[4] = { 0x20, 0x34, 0x48, 0x5C };
 ShopPair shop_powerup_map[64] = { {0,0}, {0,0}, {0x5,0x200000}, {0,0}, {0,0}, {0,0}, {0,0}, {0,0}, {0,0}, {0x6,0x20000}, {0x9,0x80}, {0x5,0x20000000}, {0x5,0x80000}, {0x5,0x10000000}, {0x6,0x400000}, {0x6,0x200000}, {0,0}, {0,0}, {0x9,0x1}, {0,0}, {0x5,0x1}, {0x5,0x2}, {0x5,0x3}, {0x5,0x4}, {0x5,0x100000}, {0x9,0x10}, {0x9,0x40}, {0x9,0x20}, {0x9,0x10000}, {0,0}, {0x9,0x4}, {0x6,0x10000}, {0x9,0x2}, {0x6,0x2008}, {0x5,0x400000}, {0x6,0x80000}, {0x9,0x200000}, {0x9,0x400000}, {0x9,0x100000}, {0x9,0x8} };
-#pragma pop
 
 
-#pragma push
 #define shop_player_blits ((void *(*)[6])shop_player_blits)
 
 extern s32 gGameBusy;
@@ -165,7 +161,6 @@ s32 ShowLoading(void);
 s32 sndFxUpdate(s32);
 void AudioStopMusicA(void);
 
-#pragma optimize_for_size on
 
 // Per-player work arrays. They are addressed from one base, so they are
 // separate statics; the unused ones only keep the offsets.
@@ -384,7 +379,6 @@ s32 do_shop(void) {
     return ret;
 }
 #undef shop_player_blits
-#pragma pop
 
 
 void AudioCursorSelect(void);
@@ -496,7 +490,6 @@ s32 shop_show_final_stats(Player *p)
 }
 
 
-#pragma push
 extern void AudioCursorSelect(void);
 extern s32 ExpToLevel(s32 exp);
 extern void AudioExp(s32 pad, s32 mode);
@@ -505,7 +498,6 @@ extern char *GetStringText(s32 id, s32 sub, s32 mode);
 extern char *GetStringListText(s32 id, s32 sub, s32 line, s32 mode);
 extern void DrawStringText(s32 x, s32 y, s32 font, u32 rgb, s32 msg, ...);
 
-#pragma optimize_for_size on
 
 s32 shop_show_lv(Player *pl, s32 final)
 {
@@ -703,14 +695,11 @@ s32 shop_show_lv(Player *pl, s32 final)
     DrawTextKeepScale(xcol, 8, 6, 0, "Stats", 0.45f);
     return 0;
 }
-#pragma pop
 
 
-#pragma push
 extern s32 PILE_TOPY;
 extern s32 PILE_BOTY;
 extern s32 PILE_MINY;
-#pragma optimize_for_size on
 s32 show_piles(s32 arg0) {
     Player *player;
     s32 val;
@@ -762,11 +751,8 @@ s32 show_piles(s32 arg0) {
     }
     return ret;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 
-#pragma push
 /* The .data tables are addressed from one base (shop_parts); the view
    below names that layout. */
 #define shop_parts (*(ShopTables *)shop_parts)
@@ -779,7 +765,6 @@ typedef struct {
     s32 label_y[4];     /* pile_ypos */
 } ShopTables;
 
-#pragma optimize_for_size on
 s32 show_gold(s32 arg0) {
     char buf[32];
     s32 y;
@@ -850,10 +835,8 @@ s32 show_gold(s32 arg0) {
     return done;
 }
 #undef shop_parts
-#pragma pop
 
 
-#pragma push
 static inline s32 Clamp9A0AC(s32 v, s32 lo, s32 hi) {
     return (v < lo) ? lo : (v > hi) ? hi : v;
 }
@@ -862,7 +845,6 @@ static inline s32 Clamp9A0AC(s32 v, s32 lo, s32 hi) {
 extern level_data *gCurLevel;
 extern s32 sWorldDataConst;
 void ResolveWorldData(s32);
-#pragma optimize_for_size on
 void init_piles(s32 player) {
     Player *p;
     s32 range;
@@ -927,7 +909,6 @@ void init_piles(s32 player) {
     pile_val[player][iB] = dB;
     ResolveWorldData(sWorldDataConst);
 }
-#pragma pop
 
 
 
@@ -936,8 +917,6 @@ void init_piles(s32 player) {
    after the functions that address them (sShopText / sShopContinue views;
    they also index from the .rodata base sShpGold). Placed here, after the
    .data part names' literals and before shop_setup's literals. */
-#pragma push
-#pragma readonly_strings on
 
 const char sShopText[0x98] =
     "Loading...\0\0"
@@ -953,9 +932,7 @@ const char sShopText[0x98] =
     "Level %d\0\0\0\0"
     "Strength\0\0\0\0";
 const char sShopContinue[12] = " Continue";
-#pragma pop
 
-#pragma push
 
 
 
@@ -970,7 +947,6 @@ void mbBlitUpdateEntry(s32 obj, s32 a, s32 flags);
 s32 mbNewBlitSized(char *name, s32 x, s32 y, s32 w, s32 h);
 s32 MBNewBlit(char *name, s32 x, s32 y);
 
-#pragma readonly_strings on
 
 
 
@@ -1025,7 +1001,6 @@ static inline void fn_8009A314_setLocked(s32 player) {
     }
 }
 
-#pragma optimize_for_size on
 void shop_setup(void)
 {
   s32 i;
@@ -1120,10 +1095,8 @@ void shop_setup(void)
   timer = 0;
   shop_did_setup = 1;
 }
-#pragma pop
 
 
-#pragma push
 
 extern s32 gGameBusy, gGameMode, good_wiz_exit_now, good_wiz_exit_timer, level_exit_code, shop_did_setup, shop_from_menu, shop_skip_players;
 void AudioReset(s32);
@@ -1137,7 +1110,6 @@ void AudioStopSelect(void);
 void AudioSelectReset(void);
 void towerUpdateCurWorldObj(void);
 void InitErrors(s32, s32);
-#pragma optimize_for_size on
 void init_shop(s32 arg0) {
     s32 i;
     Player *p;
@@ -1176,16 +1148,12 @@ void init_shop(s32 arg0) {
     if (shop_skip_players != 0) TransitionBlitShow(0);
     AllocMBMem();
 }
-#pragma optimize_for_size reset
-#pragma pop
-
-
-#pragma push
 
 
 
 
-#pragma readonly_strings on
+
+
 
 
 
@@ -1275,8 +1243,6 @@ static inline void fn_8009AA48_setFlags(s32 player) {
     }
 }
 
-#pragma readonly_strings on
-#pragma optimize_for_size on
 s32 do_shopping_8009AA48(s32 player) {
     s32 result = 0;
     s32 speed;
@@ -1585,10 +1551,8 @@ s32 do_shopping_8009AA48(s32 player) {
     DrawTextKeepScale(-shop_cx[player], 8, 6, 0, "Shop", 0.45f);
     return result;
 }
-#pragma pop
 
 
-#pragma push
 
 
 void MBFontMsgSetAlpha(s32 obj, u32 alpha);
@@ -1631,7 +1595,6 @@ static inline s32 IsSelected_8009B7E0(s32 i, Player *p) {
     return 0;
 }
 
-#pragma optimize_for_size on
 extern s32 shop_dim_dy;
 extern s32 shop_topy;
 extern s32 shop_boty;
@@ -1646,8 +1609,6 @@ s32 DrawGlowTextMLines(s32 x, s32 y, char *str, f32 scale);
 u32 MBSetFontAlpha(u32 alpha);
 s32 DrawTextMLines(s32 x, s32 y, s32 font, s32 color, char *str, f32 scale);
 s32 MBOX_FindTexture(char *name, s32 arg1);
-#pragma optimize_for_size on
-#pragma optimize_for_size on
 s32 write_shop_menu(s32 player, s32 speed) {
     Player *p = &gPlayers[player];
     s32 moved = 0;
@@ -1807,15 +1768,12 @@ s32 write_shop_menu(s32 player, s32 speed) {
     }
     return 0;
 }
-#pragma pop
 
 
-#pragma push
 
 s32 MBBlitGetTex(s32 obj);
 s32 TextHeightMLines(s32 font, char *str, f32 scale);
 
-#pragma optimize_for_size on
 void calc_shop_ypos(s32 player) {
     Player *p = &gPlayers[player];
     s32 *pos = shop_item_ypos[player];
@@ -1849,8 +1807,6 @@ void calc_shop_ypos(s32 player) {
         }
     }
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 
 typedef struct WAD {

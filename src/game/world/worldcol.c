@@ -167,8 +167,6 @@ BOOL CameraCollide(void* from, void* to) {
     return FALSE;
 }
 
-#pragma push
-#pragma optimize_for_size on
 void WeaponWallCollide(void* from, void* to, f32* out, f32 radius) {
     u32 res;
     col_flags = 7;
@@ -187,7 +185,6 @@ void WeaponWallCollide(void* from, void* to, f32* out, f32 radius) {
         }
     }
 }
-#pragma pop
 
 /* SlideAlongWall @0x8000D034 -- push a horizontal move `vel` back out of a wall plane (point
  * `point`, unit `normal`) ..., sliding along the surface unless the remaining motion is too
@@ -237,8 +234,6 @@ s32 SlideAlongWall(f32 *pos, f32 *vel, f32 *point, f32 *normal, f32 dist) {
     return 0;
 }
 
-#pragma push
-#pragma optimize_for_size on
 void EnemyWallCollide(void* from, void* to, f32* out, f32 radius) {
     u32 res;
     col_flags = 7;
@@ -257,10 +252,7 @@ void EnemyWallCollide(void* from, void* to, f32* out, f32 radius) {
         }
     }
 }
-#pragma pop
 
-#pragma push
-#pragma optimize_for_size on
 void PlayerWallCollide(void* from, void* to, f32* out, f32 radius) {
     u32 res;
     col_flags = 7;
@@ -279,10 +271,7 @@ void PlayerWallCollide(void* from, void* to, f32* out, f32 radius) {
         }
     }
 }
-#pragma pop
 
-#pragma push
-#pragma optimize_for_size on
 static inline void* WallProbe(f32* a, f32* b, f32* out, s32 flags, s32 mode, f32 r) {
     WorldCollisionResult* base = WCHAN;
     u32 res;
@@ -316,7 +305,6 @@ s32 FastWallCollide(f32* a, f32* b, f32* out, s32 mode) {
     hit = res != NULL ? 1 : 0;
     return hit;
 }
-#pragma pop
 
 static inline s32 FloorProbe(f32* pos, s32 mode, f32 radius) {
     CollisionPoint from;
@@ -708,8 +696,6 @@ s32 NextGrid(s32* colp, s32* rowp, f32 a, f32 b, f32 c, f32 d) {
     return 1;
 }
 
-#pragma push
-#pragma optimize_for_size on
 void WorldObjCollide(f32 radius, WObj* obj, s32 count, s16* indices, f32* mtx) {
     f32 unused[3];
     f32 v[3];
@@ -906,7 +892,6 @@ f32 CTriListCollide(f32 radius, s32 base, s32 count, WorldTri** outTri,
     }
     return result;
 }
-#pragma pop
 
 void CreateMat3Norm(f32 s, f32* m, f32* v) {
     f32 y = v[1];
@@ -941,8 +926,6 @@ void CreateMat3Norm(f32 s, f32* m, f32* v) {
     m[11] = 0.0f;
 }
 
-#pragma push
-#pragma optimize_for_size on
 f32 PointLineColl(f32 *pos, f32 *a, f32 *b, f32 *out) {
     f32 dir[3];
     f32 d[3];
@@ -992,7 +975,6 @@ f32 PointLineColl(f32 *pos, f32 *a, f32 *b, f32 *out) {
     }
     return len;
 }
-#pragma pop
 
 /* this file's .bss (0x8023CA40..0x8023CBA0); defined after the code so the
  * functions above address them as externs, and in reverse address order

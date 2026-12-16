@@ -472,9 +472,6 @@ void* AllocMem32(int size)
 }
 
 #ifdef __MWERKS__
-#pragma optimization_level 4
-#pragma peephole on
-#pragma scheduling on
 #endif
 
 void* AllocHiMem(u32 size)
@@ -677,7 +674,6 @@ int xReadFileSection(char* wad, char* name, register int maxLen, register void* 
     sceClose(fd);
     return read;
 }
-#pragma opt_propagation reset
 
 void ClearMemLocks(void)
 {

@@ -104,8 +104,6 @@ void MovieStreamPopChunk(MovieStream *arg0) {
     }
 }
 
-#pragma push
-#pragma optimize_for_size on
 u8 MovieStreamReadAudio(MovieStream *arg0, u8 *arg1, s32 arg2, s32 arg3) {
     s32 pad[2];
     if (RingBufUsed(&arg0->audio) < arg3) {
@@ -116,8 +114,6 @@ u8 MovieStreamReadAudio(MovieStream *arg0, u8 *arg1, s32 arg2, s32 arg3) {
     RingBufRead(&arg0->audio, arg1, arg3, arg0->consumeAudio);
     return 1;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 /* Functions from 0x800DB36C to 0x800DB3D4, found by decomp-toolkit. */
 #include "common.h"
@@ -350,10 +346,8 @@ void MovieStreamFill(MovieStream* s, s32 file, s32 size) {
     }
 }
 
-#pragma push
 
 
-#pragma optimize_for_size on
 void MovieStreamStart(MovieStream *obj, s32 arg1, s32 arg2) {
     obj->fileSize = sceLseek(arg1, 0, 2);
     sceLseek(arg1, arg2, 0);
@@ -372,9 +366,7 @@ void MovieStreamStart(MovieStream *obj, s32 arg1, s32 arg2) {
     obj->numFrames = 0;
     obj->consumeAudio = 0;
 }
-#pragma pop
 
-#pragma push
 
 
 
@@ -385,7 +377,6 @@ static inline void *alloc_800DB91C(s32 size) {
     return p;
 }
 
-#pragma optimize_for_size on
 u8 MovieDecoderInitBuffers(MovieStream *this_, u32 size, u8 flag) {
     s32 i;
 
@@ -420,12 +411,8 @@ u8 MovieDecoderInitBuffers(MovieStream *this_, u32 size, u8 flag) {
     this_->chunkPool[i].next = NULL;
     return (this_->buf != 0) & 0xFF;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 
-#pragma optimize_for_size on
 extern "C" void MovieStreamFreeBuffers(MovieStream *dec, s32 fd) {
     MovieStream *self = dec;
 
@@ -445,10 +432,7 @@ extern "C" void MovieStreamFreeBuffers(MovieStream *dec, s32 fd) {
     self->chunks = 0;
     self->chunkPool = 0;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 
 
 
@@ -461,7 +445,6 @@ static inline void free_800DBB94(void *p) throw() {
     }
 }
 
-#pragma optimize_for_size on
 MovieStream::~MovieStream() {
     MovieStream* this_ = this;
     {
@@ -483,8 +466,6 @@ MovieStream::~MovieStream() {
         RingBufDestroy((RingBufDataOwner*)&this_->audio, -1);
     }
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 
 MovieStream::MovieStream() {
@@ -533,7 +514,6 @@ u8 VQMaskShift(void* arg0, s32 x) {
 /* VQCodec's 8-bit -> 5-bit quantize table and its instance count. */
 u8 gVQQuant5Table[256];
 u32 gVQCodecCount;
-#pragma optimize_for_size on
 static inline void free_800DBD30(void* p) throw() {
     if (p != NULL) {
         gMovieAllocCount--;
@@ -547,10 +527,7 @@ VQCodec::~VQCodec() {
     free_800DBD30(unk30);
     gVQCodecCount--;
 }
-#pragma optimize_for_size reset
 
-#pragma push
-#pragma optimize_for_size on
 VQCodec::VQCodec() {
     s32 i;
 
@@ -562,6 +539,5 @@ VQCodec::VQCodec() {
     gVQCodecCount++;
     unk30 = 0;
 }
-#pragma pop
 
 }

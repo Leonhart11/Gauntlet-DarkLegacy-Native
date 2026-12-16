@@ -310,7 +310,6 @@ u8 vmu_exists(s32 chan, const char* name, s32* fileNoOut);
 s32 saveMount(s32 port, s32 slot, s32 doFormat);
 void drawMemCardMessage(const char* msg, char** options, s32 count1, s32 count2);
 
-#pragma push
 
 
 static inline AllDirInfo *fn_800685EC_slot(s32 a, s32 b) {
@@ -353,7 +352,6 @@ static inline void fn_800685EC_reset(void) {
     gSaveImageSrc = 0;
 }
 
-#pragma optimize_for_size on
 s32 add_vmu_file(s32 a, s32 b, s32 c, const char *name, s32 v0, s32 v4) {
     s32 ret;
     s32 unused[2]; /* never used; accounts for 8 bytes of the original's stack frame */
@@ -370,10 +368,7 @@ s32 add_vmu_file(s32 a, s32 b, s32 c, const char *name, s32 v0, s32 v4) {
     }
     return ret;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 static inline u8 fn_80068728_valid(s32 chan) {
     if (chan < 0 || chan > 1) {
         return 0;
@@ -396,8 +391,6 @@ static inline s32 fn_80068728_inner(s32 chan, char *name) {
     return vmu_exists(chan, name, &fileNo);
 }
 
-#pragma optimize_for_size on
-#pragma opt_propagation off
 s32 saveExists(void) {
     union {
         char *ptr;
@@ -440,11 +433,7 @@ s32 saveExists(void) {
     }
     return result;
 }
-#pragma opt_propagation reset
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 static inline AllDirInfo *fn_800687FC_slotq(AllDirInfo *slots, s32 a, s32 b) {
     return slots + a + b;
 }
@@ -483,7 +472,6 @@ static inline s32 fn_800687FC_restore(s32 a, s32 b) {
     return ok;
 }
 
-#pragma optimize_for_size on
 s32 get_vmu_directory(s32 a, s32 b) {
     AllDirInfo *s;
     char *name;
@@ -508,8 +496,6 @@ s32 get_vmu_directory(s32 a, s32 b) {
     }
     return i;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 
 s32 vmu_directory_exists(void) {
@@ -539,9 +525,7 @@ void serve_memcard(void) {
     }
 }
 
-#pragma push
 
-#pragma optimize_for_size on
 u8 saveLoad(s32 arg0, s32 arg1, s32 slot, SaveFileBlock *dst) {
     u8 valid;
     s32 ret;
@@ -595,12 +579,7 @@ u8 saveLoad(s32 arg0, s32 arg1, s32 slot, SaveFileBlock *dst) {
     gSaveImageSrc = 0;
     return ret;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
-#pragma push
-#pragma optimize_for_size on
 s32 saveSave(s32 arg0, s32 arg1, s32 arg2, SaveFileBlock *arg3) {
     char buf[0x50];
     char name[0x10];
@@ -644,8 +623,6 @@ s32 saveSave(s32 arg0, s32 arg1, s32 arg2, SaveFileBlock *arg3) {
     gSaveImageSrc = 0;
     return 1;
 }
-#pragma pop
-#pragma pop
 
 
 s32 saveFileSize(void) {
@@ -697,7 +674,6 @@ s32 saveGetFreeBytes(s32 arg0, s32 arg1) {
     return *GetSlot(arg0, arg1);
 }
 
-#pragma push
 
 static inline s32 fn_80068E34_check(void) {
     if (OSGetSoundMode() == NULL) {
@@ -706,7 +682,6 @@ static inline s32 fn_80068E34_check(void) {
     return 1;
 }
 
-#pragma optimize_for_size on
 void check_prefs_loaded(void) {
     GameOpts *p = &optionsAudioAndPrefs30;
     const char *msg = sFinishSaveCache;
@@ -729,10 +704,7 @@ void check_prefs_loaded(void) {
         p->data[2] = fn_80068E34_check();
     }
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 
 static inline AllDirInfo *GetSlot_80068F18(s32 a, s32 b) {
     return &(&gCardDirSlots[a])[b];
@@ -754,7 +726,6 @@ static inline void ClearSlot(s32 a, s32 b) {
     }
 }
 
-#pragma optimize_for_size on
 
 void init_all_dir_info(void) {
     char buf[0x20];
@@ -778,9 +749,7 @@ void init_all_dir_info(void) {
     iBackPollPort = -1;
     bBackPollPending = 0;
 }
-#pragma pop
 
-#pragma push
 
 
 static inline AllDirInfo *fn_80068FBC_slot(s32 a, s32 b) {
@@ -817,7 +786,6 @@ static inline void fn_80068FBC_clear(s32 a, s32 b) {
     }
 }
 
-#pragma optimize_for_size on
 s32 MemCardCreateGaunt(s32 a, s32 b) {
     char buf[0x80];
 
@@ -846,11 +814,7 @@ s32 MemCardCreateGaunt(s32 a, s32 b) {
     gSaveImageSrc = 0;
     return 1;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
-#pragma optimize_for_size on
 s32 saveMount(s32 arg0, s32 arg1, s32 arg2) {
     s32 *status;
     s32 *state;
@@ -978,10 +942,7 @@ s32 saveMount(s32 arg0, s32 arg1, s32 arg2) {
     gCardSerialNo[arg0][arg1] = 0;
     return -1;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 
 
 static inline void fn_80069540_free(void) {
@@ -1003,7 +964,6 @@ static inline s32 fn_80069540_flag(void) {
     v = OSGetSoundMode() == NULL ? 0 : 1;
     return v;
 }
-#pragma optimize_for_size on
 s32 InitPreferences(void) {
     s32 v;
     s32 ret = 0;
@@ -1033,8 +993,6 @@ s32 InitPreferences(void) {
     }
     return ret;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 void getSaveFileName(char *arg0, s32 arg1) {
 
@@ -1052,9 +1010,7 @@ void set_directory_refresh_flags(s32 arg0) {
     gSaveCacheDirty[0] |= arg0;
 }
 
-#pragma push
 
-#pragma optimize_for_size on
 u8 beginSaveCacheTransaction(void) {
     s32 unused[4]; // never accessed; the original frame has these 16 extra bytes
 
@@ -1068,10 +1024,7 @@ u8 beginSaveCacheTransaction(void) {
     gCardDirBuf = heapAlloc(0x2D44C0);
     return loadGauntletSave();
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 
 
 static inline u32 fn_800697D0_sum(void *data, u32 size) {
@@ -1119,7 +1072,6 @@ static inline void fn_800697D0_draw(char *msg) {
     }
 }
 
-#pragma optimize_for_size on
 u8 loadGauntletSave(void) {
     char *msgs = sPromptOkYesNo;
     s32 fileNo;
@@ -1400,10 +1352,7 @@ retry:
     }
     return ok;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 
 static inline u32 fn_8006A534_sum(void *data, u32 size) {
     u32 sum = 0;
@@ -1426,7 +1375,6 @@ static inline u8 fn_8006A534_ask(char *msg) {
     }
 }
 
-#pragma optimize_for_size on
 u8 writeGauntletSave(void) {
     char *msgs = sPromptOkYesNo;
     char *strs = (char *)sFinishSaveCache;
@@ -1489,13 +1437,9 @@ u8 writeGauntletSave(void) {
         return 1;
     }
 }
-#pragma optimize_for_size reset
-#pragma pop
-
-#pragma push
 
 
-#pragma optimize_for_size on
+
 
 
 static inline void freeAudioBuffers(void) {
@@ -1516,9 +1460,7 @@ static inline void freeHeaps3(void) {
     dcsAramReadTop(top - 0x310000, size);
     sysClearFlags(0x40);
 }
-#pragma optimize_for_size reset
 
-#pragma optimize_for_size on
 u8 vmu_exists(s32 chan, const char *name, s32 *out) {
     s32 found;
     s32 allocSize;
@@ -1557,8 +1499,6 @@ u8 vmu_exists(s32 chan, const char *name, s32 *out) {
     freeHeaps3();
     return found;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 void cardRemovedCallback(s32 chan, s32 result) {
     if (chan == 0) {
@@ -1570,7 +1510,6 @@ void cardRemovedCallback(s32 chan, s32 result) {
     }
 }
 
-#pragma push
 
 static inline s32 fn_8006AA40_round(s32 n) {
     n = (n + (s32)cardGetTotalBytes() - 1) / (s32)cardGetTotalBytes();
@@ -1599,7 +1538,6 @@ static inline void fn_8006AA40_setField(SaveCardStat *hdr, s32 off, s32 shift, s
     u16 *bits = (u16 *)((u8 *)hdr + off);
     *bits = (*bits & ~(3 << shift)) | (val << shift);
 }
-#pragma optimize_for_size on
 u8 *buildSaveImage(char *name, u8 *src, ResList *main, ResList *subs, s32 mode, s32 flags, char *desc) {
     u32 j;
     u32 i;
@@ -1687,11 +1625,7 @@ u8 *buildSaveImage(char *name, u8 *src, ResList *main, ResList *subs, s32 mode, 
     }
     return p;
 }
-#pragma pop
 
-#pragma push
-#pragma push
-#pragma optimize_for_size on
 void *loadOpeningBanner(void) {
     s32 size;
     void *buf;
@@ -1705,14 +1639,10 @@ void *loadOpeningBanner(void) {
     sceClose(file);
     return buf;
 }
-#pragma pop
-#pragma pop
 
 #pragma push
 
 #pragma push
-#pragma optimize_for_size on
-#pragma opt_propagation off
 #pragma scheduling 750
 void beginSaveTransaction(void) {
     u8 *top;
@@ -1732,18 +1662,14 @@ void beginSaveTransaction(void) {
 #pragma pop
 #pragma pop
 
-#pragma push
 
 
 
-#pragma opt_propagation off
 void restoreSaveCache(u32 arg0) {
     u8 *now = GetHiMemCacheTop();
     u32 start = arg0;
     dcsAramReadTop(now - start, start);
 }
-#pragma opt_propagation reset
-#pragma pop
 
 
 s32 memCardErrorPrompt(const char *arg0) {

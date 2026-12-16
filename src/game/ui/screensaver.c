@@ -343,7 +343,6 @@ static inline void DrawPrompt(void *win) {
     DrawGlowText(gDoneMsgScale, -0x100, y + 8, donemsg);
 }
 
-#pragma optimize_for_size on
 s32 ControllerMessageBox(s32 mask, s32 arg1, s32 page, s32 arg3) {
     s32 saved;
     s32 end;

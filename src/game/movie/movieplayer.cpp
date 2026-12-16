@@ -1684,7 +1684,6 @@ extern "C" void PlayVQMovie(char *name)
   delete[] gMovieStreamState;
   ResetAllocTot();
 }
-#pragma optimize_for_size reset
 #pragma pop
 
 }

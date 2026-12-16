@@ -1,6 +1,5 @@
 /* game/game/player.c: 0x80074640-0x8008091c, merged from 83 single-function units. */
 #include "common.h"
-#pragma auto_inline off
 
 /* ---- from game/ml_text.h ---- */
 #ifndef GAME_ML_TEXT_H
@@ -2045,11 +2044,9 @@ typedef struct PlayerModelSlot {
     /* 0x48 */ char* sfx_buf;      /* sfx file buffer */
 } PlayerModelSlot;
 PlayerModelSlot player_model_slots[4];
-#pragma auto_inline on
 static PlayerModelSlot *getEntry(s32 i) {
     return &player_model_slots[i];
 }
-#pragma auto_inline off
  /* 0x514 (0x802753B4) */
 
 
@@ -2078,11 +2075,9 @@ static inline void vec_copy(f32* dst, f32* src) {
     dst[2] = src[2];
 }
 
-#pragma auto_inline on
 static void get_death_pos(f32* dst, f32* tmp) {
     vec_copy(dst, gDefaultPlayerPosition);
 }
-#pragma auto_inline off
 
 
 /* mini-inventory per-player state at 0x802757E0: the Xbox PDB's
@@ -3090,9 +3085,7 @@ void PlayerSetParent(u8 *arg0, s32 arg1, Vec3f *arg2) {
     *(u32 *)(arg0 + 0x8D4) |= 0x4000;
 }
 
-#pragma push
 
-#pragma optimize_for_size on
 void PlayerSetGrabbed(u8 *arg0, s32 arg1, f32 *arg2) {
     *(f32 *)(arg0 + 0xDC) = *(f32 *)(arg0 + 0x44);
     *(f32 *)(arg0 + 0xE0) = *(f32 *)(arg0 + 0x48);
@@ -3107,14 +3100,9 @@ void PlayerSetGrabbed(u8 *arg0, s32 arg1, f32 *arg2) {
     GetObjWorldMat((f32 *)(arg0 + 0x14), (f32 *)(arg0 + 0x844), (f32 *)(arg0 + 0x838));
     *(s16 *)(arg0 + 0x964) |= 0x20;
 }
-#pragma optimize_for_size reset
-#pragma pop
-
-#pragma push
 
 
-#pragma optimize_for_size on
-#pragma opt_propagation off
+
 void del_player_blits(s32 arg0) {
     s32 i;
 
@@ -3134,9 +3122,6 @@ void del_player_blits(s32 arg0) {
     mbBlitInit3414(quest_blit[arg0], 1);
     mbBlitInit3414(rune13_blit[arg0], 1);
 }
-#pragma opt_propagation reset
-#pragma optimize_for_size reset
-#pragma pop
 
 
 void WritePlayerInfo(s32 arg0) {
@@ -3200,9 +3185,7 @@ void WritePlayerInfo(s32 arg0) {
     }
 }
 
-#pragma push
 
-#pragma optimize_for_size on
 void show_crystals(u8 *p) {
     s32 i;
     s32 cnt;
@@ -3254,10 +3237,7 @@ void show_crystals(u8 *p) {
         DrawTextKeepScale(1.5f, box_lx[i] + 0x30, 0x124, 1, 0xFFFFFF, tbuf);
     }
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 
 static inline s32 BitClear_80074D64(s32 mask, s32 bit) {
     if (mask & (1 << bit)) {
@@ -3276,7 +3256,6 @@ static inline void ShowObjs_80074D64(void *(*objs)[8], s32 player) {
         }
     }
 }
-#pragma optimize_for_size on
 void ShowRuneStones(void) {
     s32 i;
     s32 j;
@@ -3328,10 +3307,7 @@ void ShowRuneStones(void) {
         }
     }
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 
 // the file's .data and .rodata have to be defined here for mwcc to address each from
 // one base; only the layout is right so far, not the values
@@ -3345,7 +3321,6 @@ static inline void hudShowIcons(void *(*icons)[7], s32 player) {
     }
 }
 
-#pragma optimize_for_size on
 void write_health_and_items(s32 arg0) {
     Player *p = &gPlayers[arg0];
     s32 hide = 0;
@@ -3460,8 +3435,6 @@ void write_health_and_items(s32 arg0) {
     }
     MBSetFontZ(old);
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 #pragma push
 
@@ -3506,16 +3479,13 @@ void debug_player_pos(s32 arg0) {
         MBSetFontFlags(old);
     }
 }
-#pragma opt_propagation reset
 #pragma pop
 
-#pragma push
 typedef struct FrameBlitEntry {
     u8 unk_0x0[0x10];
     u32 unk_0x10;
     u8 unk_0x14[0x4];
 } FrameBlitEntry;
-#pragma optimize_for_size on
 void write_gold(s32 arg0, s32 arg1) {
     char buf[16];
     void **h = (void **)((FrameBlitEntry *)frame_blit);
@@ -3537,10 +3507,7 @@ void write_gold(s32 arg0, s32 arg1) {
         }
     }
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 
 
 
@@ -3557,7 +3524,6 @@ static inline MBBlit **getRow(MBBlit *(*objs)[7], s32 player) {
     return row;
 }
 
-#pragma optimize_for_size on
 void draw_power_meter(s32 idx) {
     s32 frame;
     s32 state;
@@ -3691,9 +3657,7 @@ void draw_power_meter(s32 idx) {
     }
     p->meter_timer += gFrameTicks;
 }
-#pragma pop
 
-#pragma push
 
 
 
@@ -3703,7 +3667,6 @@ void draw_power_meter(s32 idx) {
 
 
 static inline s32 getStr(char *s) { return (s32)MBOX_FindTexture_Err(s, 0, 1); }
-#pragma optimize_for_size on
 void setup_player_display(s32 arg0) {
     Player *p = &gPlayers[arg0];
     u16 x = box_lx[arg0];
@@ -3776,7 +3739,6 @@ void setup_player_display(s32 arg0) {
         mbBlitUpdateEntry((void *)frame_blit[arg0][2], -0x4011, 0);
     }
 }
-#pragma pop
 
 /* Functions from 0x800760C8 to 0x800761B0, found by decomp-toolkit. */
 
@@ -3827,7 +3789,6 @@ static f32 player_scale_att(f32* att, f32* range)
     return 0.001 * *att * (range[1] - range[0]) + range[0];
 }
 
-#pragma auto_inline on
 /* Stamp a level on p: its exp, the class norms and full health.  Not
  * called out of line in the shipped build (load_player inlines it). */
 static void SetPlayerLevel(Player* p, f32 flevel) {
@@ -3911,7 +3872,6 @@ s32 AddExp(s32 idx, s32 amount, s32 mode) {
     return result;
 }
 
-#pragma push
 
 static inline s32 expForLevel(s32 level) {
     s32 exp;
@@ -3929,8 +3889,6 @@ static inline s32 getLevel(u8 *p) {
     return level;
 }
 
-#pragma push
-#pragma optimize_for_size on
 s32 ModifyExp(u8 *p, s32 amount) {
     s32 result = 0;
     s32 next;
@@ -3958,14 +3916,9 @@ s32 ModifyExp(u8 *p, s32 amount) {
     }
     return result;
 }
-#pragma pop
-#pragma pop
-
-#pragma push
 
 
-#pragma push
-#pragma optimize_for_size on
+
 s32 ExpToLevel(s32 exp) {
     s32 level;
 
@@ -3976,7 +3929,6 @@ s32 ExpToLevel(s32 exp) {
     }
     return 1;
 }
-#pragma pop
 s32 LevelToExp(s32 level) {
     s32 exp;
 
@@ -3996,9 +3948,7 @@ void PlayerGiveGold(s32 player, s32 amount) {
         *(s32 *)(p + 0x1EC4) = 99999;
     }
 }
-#pragma pop
 
-#pragma push
 
 typedef struct MagicVec3 {
     f32 x, y, z;
@@ -4040,7 +3990,6 @@ static inline void fn_80076684_lift(MagicVec3 *dst) {
 
 
 
-#pragma optimize_for_size on
 void start_magic(s32 player, MagicVec3 *pos, u32 flags, s32 mode, f32 vol) {
     f32 pitch = 1.0f;
     f32 v;
@@ -4107,8 +4056,6 @@ void start_magic(s32 player, MagicVec3 *pos, u32 flags, s32 mode, f32 vol) {
         SfxSetParent(StartMagicHealFX(0, v), (void *)p->node);
     }
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 #pragma push
 /* ------------------------------------------------------------------ */
@@ -4775,13 +4722,11 @@ BOOL PlayerSelecting(s32 arg0) {
     return FALSE;
 }
 
-#pragma push
 
 
 extern s32 FireScrollActive(void);
 extern void DoWaveEndAudio(void);
 
-#pragma optimize_for_size on
 void do_exit(u8 *arg0, s32 arg1) {
     f32 x;
     f32 y;
@@ -4851,8 +4796,6 @@ void do_exit(u8 *arg0, s32 arg1) {
         *(s16 *)(arg0 + 0x964) |= 1;
     }
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 
 extern void AudioHeartBeat(s32);
@@ -4884,9 +4827,7 @@ s32 do_weakening(u8 *obj, s32 arg1) {
     return 0;
 }
 
-#pragma push
 
-#pragma optimize_for_size on
 s32 all_players_go_to_same_level(void) {
     u8 *p = ((u8 *)gPlayers);
     s32 i;
@@ -4910,10 +4851,7 @@ s32 all_players_go_to_same_level(void) {
     }
     return ret;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 /* Functions from 0x800781C0 to 0x800782D8, found by decomp-toolkit. */
 
 
@@ -4926,7 +4864,6 @@ typedef struct PlayerFloorObjView {
 } PlayerFloorObjView;
 
 
-#pragma optimize_for_size on
 s32 PlayerOnMovingObject(void) {
     s32 i;
 
@@ -4966,10 +4903,7 @@ BOOL OtherPlayerOnOtherMovingObject(s32 arg0, WorldObj *arg1) {
     }
     return FALSE;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 typedef struct PlayerHealView {
     s32 index;
     u8 pad_0x4[0x44 - 0x4];
@@ -5013,7 +4947,6 @@ static inline s32 fn_800784E0_inline(PlayerHealView *p, f32 amount) {
     return 2;
 }
 
-#pragma optimize_for_size on
 void do_heal_players(PlayerHealView *p, s32 arg1, f32 amount) {
     s32 i;
     s32 snd = -1;
@@ -5040,7 +4973,6 @@ void do_heal_players(PlayerHealView *p, s32 arg1, f32 amount) {
         StartHealFx(arg1, snd);
     }
 }
-#pragma pop
 
 /* Functions from 0x800784E0 to 0x800785CC, found by decomp-toolkit. */
 
@@ -5071,7 +5003,6 @@ f32 player_max_health(u8 *arg0) {
     return max;
 }
 
-#pragma push
 
 
 
@@ -5114,7 +5045,6 @@ void AudioPlayerSeverePain(s32);
 void AudioPlayerPoison(s32);
 void AudioPlayerPain(s32);
 void AudioNeedFood(s32, s32);
-#pragma optimize_for_size on
 s32 damage_player(s32 idx, f32 damage, s32 type, s32 flags, f32 *dir) {
     Player *p = ((Player *)gPlayers + (idx));
     s32 result = 0;
@@ -5330,7 +5260,6 @@ s32 damage_player(s32 idx, f32 damage, s32 type, s32 flags, f32 *dir) {
     }
     return result;
 }
-#pragma pop
 
 /* Functions from 0x80078E0C to 0x80078E54, found by decomp-toolkit. */
 
@@ -5344,7 +5273,6 @@ s32 player_can_be_damaged(void *arg0) {
     return 1;
 }
 
-#pragma push
 
 
 typedef struct {
@@ -5474,7 +5402,6 @@ static inline void fn_80078E54_restoreModel(s32 idx) {
     ((ItemNodeView * *)gSeeThruItem)[idx] = NULL;
 }
 
-#pragma optimize_for_size on
 void kill_player(s32 idx) {
     Player *p = &gPlayers[idx];
     union {
@@ -5525,10 +5452,7 @@ void kill_player(s32 idx) {
         setup_player_display(idx);
     }
 }
-#pragma pop
 
-#pragma push
-#pragma opt_common_subs reset
 
 
 /* WriteName_80079100 is also a local helper in the Xbox/PS2 builds. The GC caller
@@ -5689,11 +5613,7 @@ static inline f64 PlayerScaleMultiply(f32 value, const f64* factor)
 }
 
 /* Decay the shrink/grow potion scale back toward 1 and clamp tiny.    */
-#pragma opt_common_subs off
-#pragma opt_propagation off
 
-#pragma opt_propagation reset
-#pragma opt_common_subs reset
 
 
 
@@ -5705,9 +5625,7 @@ static inline f64 PlayerScaleMultiply(f32 value, const f64* factor)
 
 
 /* Player index+1 if someone is riding a moving lift/platform.         */
-#pragma opt_propagation off
 
-#pragma opt_propagation reset
 
 
 
@@ -5830,9 +5748,7 @@ void inactivate_player(s32 i) {
     }
     setup_player_display(i);
 }
-#pragma pop
 
-#pragma push
 typedef struct {
     u8 pad0[0x14];
     u8 objgrp[0x60];
@@ -5957,7 +5873,6 @@ static inline void fn_80079484_showList(void* list) {
     }
 }
 
-#pragma optimize_for_size on
 void abort_player(s32 arg0) {
     Player* p = &gPlayers[arg0];
     f32 mtx[16];
@@ -6009,7 +5924,6 @@ void abort_player(s32 arg0) {
     }
     clear_player(arg0, 1);
 }
-#pragma pop
 
 /* Functions from 0x80079770 to 0x800797C8, found by decomp-toolkit. */
 
@@ -6027,8 +5941,6 @@ void GetPlayerPos(s32 arg0, f32 *arg1) {
     arg1[2] = gPlayers[arg0].pos[2];
 }
 
-#pragma push
-#pragma optimize_for_size on
 
 void DelSpecialTexmod(s32 arg0);
 void MBRemoveNode(void *arg0, s32 arg1);
@@ -6117,9 +6029,7 @@ void remove_player_geo(s32 arg0) {
     *(void **)(p + 0x6C8) = NULL;
     ClearPlyrData(arg0);
 }
-#pragma pop
 
-#pragma push
 typedef struct PlayerChangeView {
     s32 index;
     s32 class_id;
@@ -6151,7 +6061,6 @@ static inline void fn_80079A6C_Refresh(s32 idx) {
     }
 }
 
-#pragma optimize_for_size on
 void change_player(s32 arg0, s32 arg1) {
     PlayerChangeView *p = ((PlayerChangeView *)gPlayers + (arg0));
 
@@ -6167,9 +6076,7 @@ void change_player(s32 arg0, s32 arg1) {
     player_get_from_save((void *)p, arg1);
     fn_80079A6C_Refresh(arg0);
 }
-#pragma pop
 
-#pragma push
 typedef struct PlayerNewView {
     u8 pad_0x0[0xE8];
     s32 state;
@@ -6183,7 +6090,6 @@ typedef struct PlayerNewView {
 
 
 void sel_set_inactive(s32 arg0);
-#pragma optimize_for_size on
 void new_player(s32 arg0) {
     PlayerNewView *p = ((PlayerNewView *)gPlayers + (arg0));
 
@@ -6194,9 +6100,7 @@ void new_player(s32 arg0) {
     p->sel_file_cursor = -1;
     sel_set_inactive(arg0);
 }
-#pragma pop
 
-#pragma push
 
 
 typedef struct {
@@ -6296,7 +6200,6 @@ static inline void fn_80079BA0_resetAnims(PlayerClearView *p) {
     PlayerUpdateAtts((void *)p, type, 0);
 }
 
-#pragma optimize_for_size on
 void clear_player(s32 arg0, s32 arg1) {
     PlayerClearView *p = &((PlayerClearView *)((u8 *)gPlayers))[arg0];
     s32 i;
@@ -6339,8 +6242,6 @@ void clear_player(s32 arg0, s32 arg1) {
     }
     fn_80079BA0_resetAnims(p);
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 
 
@@ -6389,8 +6290,6 @@ s32 activate_player(s32 arg0) {
     return 1;
 }
 
-#pragma push
-#pragma opt_common_subs reset
 
 
 /* WriteName_80079F44 is also a local helper in the Xbox/PS2 builds. The GC caller
@@ -6541,11 +6440,7 @@ extern void ClearPlyrData(s32 player);
 
 
 /* Decay the shrink/grow potion scale back toward 1 and clamp tiny.    */
-#pragma opt_common_subs off
-#pragma opt_propagation off
 
-#pragma opt_propagation reset
-#pragma opt_common_subs reset
 
 
 
@@ -6555,9 +6450,7 @@ extern void ClearPlyrData(s32 player);
 
 
 /* Player index+1 if someone is riding a moving lift/platform.         */
-#pragma opt_propagation off
 
-#pragma opt_propagation reset
 
 
 
@@ -6815,9 +6708,7 @@ void load_player(s32 i) {
     }
     ResetPlayerState(i, p);
 }
-#pragma pop
 
-#pragma push
 
 
 
@@ -6826,7 +6717,6 @@ s32 InitPreferences(s32, s32);
 
 
 
-#pragma optimize_for_size on
 s32 PlayerLoadSaveFile(s32 arg0, s32 arg1) {
     Player *p = &gPlayers[arg0];
     s32 ret;
@@ -6851,12 +6741,8 @@ s32 PlayerLoadSaveFile(s32 arg0, s32 arg1) {
     change_player(arg0, p->character);
     return ret;
 }
-#pragma pop
 
-#pragma push
 s32 saveSave(s32, s32, s32, void *, s32);
-#pragma push
-#pragma optimize_for_size on
 s32 PlayerWriteSaveFile(s32 arg0, s32 arg1) {
     u8 *p;
     s32 ret;
@@ -6873,13 +6759,9 @@ s32 PlayerWriteSaveFile(s32 arg0, s32 arg1) {
     p[0xA8B] = 1;
     return ret;
 }
-#pragma pop
-#pragma pop
 
-#pragma push
 /* Functions from 0x8007A560 to 0x8007A614, found by decomp-toolkit. */
 
-#pragma optimize_for_size on
 void PlayersRestoreHealth(void) {
     s32 unused[2];
     f32 f;
@@ -6905,8 +6787,6 @@ void PlayersRestoreHealth(void) {
         p += 0x335C;
     }
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 
 typedef struct PlayerSaveRaw {
@@ -6945,7 +6825,6 @@ void PlayerRestoreState(s32 arg0) {
     player_get_from_save((void *)p, -1);
 }
 
-#pragma push
 
 
 typedef struct PlayerSaveStateView {
@@ -6960,7 +6839,6 @@ typedef struct PlayerSaveStateView {
     u8 pad3300[0x335C - (0x1ECC + 0x1434)];
 } PlayerSaveStateView;
 
-#pragma optimize_for_size on
 void PlayerSaveState(s32 arg0, s32 arg1) {
     PlayerSaveStateView *p = ((PlayerSaveStateView *)gPlayers + (arg0));
 
@@ -6973,10 +6851,7 @@ void PlayerSaveState(s32 arg0, s32 arg1) {
     }
     p->save.data[0xB] = 0;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 typedef struct {
     u8 pad0[0x8];
     s16 last_alttype;
@@ -7023,7 +6898,6 @@ typedef struct PlayerGetFromSaveView {
     u8 pad3328[0x34];
 } PlayerGetFromSaveView;
 
-#pragma optimize_for_size on
 static inline s32 fn_8007A7A4_GetLevel(s32 xp) {
     s32 lvl;
 
@@ -7125,10 +6999,7 @@ void player_get_from_save(PlayerGetFromSaveView *p, s32 arg1) {
     PlayerControl[idx].autoattack = p->save.controls[2];
     PlayerControl[idx].autoaim = p->save.controls[3];
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 
 
 
@@ -7193,7 +7064,6 @@ static inline s32 fn_8007AA4C_LevelForExp(s32 exp) {
     return 1;
 }
 
-#pragma optimize_for_size on
 void player_store_in_save(PlayerStoreInSaveView *p) {
     s32 type = p->character;
     s32 total = 0;
@@ -7235,7 +7105,6 @@ void player_store_in_save(PlayerStoreInSaveView *p) {
         player_get_from_save((void *)p, -1);
     }
 }
-#pragma pop
 
 /* Functions from 0x8007AC58 to 0x8007ACC8, found by decomp-toolkit. */
 
@@ -7304,9 +7173,6 @@ void check_player_atts(PlayerAttsView *p) {
     }
 }
 
-#pragma push
-#pragma push
-#pragma optimize_for_size on
 void set_player_default_atts(s32 *arg0) {
     s32 i;
     s32 p0;
@@ -7327,10 +7193,7 @@ void set_player_default_atts(s32 *arg0) {
     }
     PlayerUpdateAtts((void *)arg0, pc, 0);
 }
-#pragma pop
-#pragma pop
 
-#pragma push
 #define F(p, o, t) (*(t *)((u8 *)(p) + (o)))
 extern void InitPlayerMissiles(void *);
 typedef struct PlayerGeoView {
@@ -7374,9 +7237,7 @@ static inline void Lower7AEF0(char *s) {
         s++;
     }
 }
-#pragma optimize_for_size on
 
-#pragma optimize_for_size on
 void load_player_geo(s32 arg0, PlayerGeoView *o)
 {
   s32 a;
@@ -7578,7 +7439,6 @@ void load_player_geo(s32 arg0, PlayerGeoView *o)
     }
   }
 }
-#pragma pop
 
 #pragma push
 
@@ -7627,9 +7487,7 @@ static inline BOOL fn_8007B558_ask(char *msg) {
     return saveMenuPrompt(msg, opts, 2) == 0 ? TRUE : FALSE;
 }
 
-#pragma optimize_for_size on
 #pragma opt_propagation off
-#pragma readonly_strings on
 s32 set_hidden_player(PlayerHiddenView *p) {
     char *ok[1];
     u32 mask;
@@ -7805,7 +7663,6 @@ s32 set_hidden_player(PlayerHiddenView *p) {
 }
 #pragma pop
 
-#pragma push
 
 
 static inline void fn_8007BEC8_sync(PlayerModelSlot *e) {
@@ -7816,7 +7673,6 @@ static inline void fn_8007BEC8_sync(PlayerModelSlot *e) {
 static inline s32 fn_8007BEC8_type(s32 i) {
     return gPlayers[i].class_id;
 }
-#pragma optimize_for_size on
 s32 load_player_model(s32 arg0, s32 *arg1, s32 arg2, s32 arg3) {
     s32 h;
     s32 type;
@@ -7841,10 +7697,7 @@ s32 load_player_model(s32 arg0, s32 *arg1, s32 arg2, s32 arg3) {
     fn_8007BEC8_sync(&player_model_slots[arg0]);
     return ret;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 
 
 
@@ -7858,7 +7711,6 @@ static inline void fn_8007C008_load(char *buf, s32 n, char **res, s32 *anim, s32
     }
     *anim = SetupAtreeList(*res, h, *anim);
 }
-#pragma optimize_for_size on
 s32 load_player_model_sub(s32 arg0, Player *p, s32 type, u32 arg3, PlayerModelSlot *e) {
     s32 h;
     s32 d;
@@ -7890,8 +7742,6 @@ s32 load_player_model_sub(s32 arg0, Player *p, s32 type, u32 arg3, PlayerModelSl
     fn_8007C008_load(tbuf, e->model_buf_max, &e->model_buf, &e->anim_remap, h);
     return h;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 void SetupPlayerTexMods(s32 arg0) {
     if (player_model_slots[arg0].cur_class >= 0) {
@@ -7901,8 +7751,6 @@ void SetupPlayerTexMods(s32 arg0) {
     }
 }
 
-#pragma push
-#pragma optimize_for_size on
 void DoPlayerTexMods(s32 arg0) {
     if (player_model_slots[arg0].cur_class >= 0) {
         InitTexMods(player_model_slots[arg0].model_buf, (u32)player_model_slots[arg0].arena);
@@ -7910,11 +7758,8 @@ void DoPlayerTexMods(s32 arg0) {
         InitTexMods(player_model_slots[arg0].sfx_buf, (u32)player_model_slots[arg0].sfx_arena);
     }
 }
-#pragma pop
 
-#pragma push
 
-#pragma optimize_for_size on
 
 
 static inline void ClearEntries8007C298(void) {
@@ -7959,10 +7804,8 @@ void init_players(void) {
         potion_blit_idx[i] = MBOX_FindTexture(potionicon_tab[i], 0);
     }
 }
-#pragma pop
 
 #pragma push
-#pragma opt_common_subs reset
 
 
 /* WriteName_8007C3FC is also a local helper in the Xbox/PS2 builds. The GC caller
@@ -8113,11 +7956,7 @@ extern void ClearPlyrData(s32 player);
 
 
 /* Decay the shrink/grow potion scale back toward 1 and clamp tiny.    */
-#pragma opt_common_subs off
-#pragma opt_propagation off
 
-#pragma opt_propagation reset
-#pragma opt_common_subs reset
 
 
 
@@ -8127,9 +7966,7 @@ extern void ClearPlyrData(s32 player);
 
 
 /* Player index+1 if someone is riding a moving lift/platform.         */
-#pragma opt_propagation off
 
-#pragma opt_propagation reset
 
 
 
@@ -8245,17 +8082,13 @@ static inline void player_dies_8007C3FC(s32 i) {
 /* Unpack the per-character slots into the live fields.  type < 0      */
 /* re-reads the character stamped in the image.  The active hidden     */
 /* character instead gets the fixed lv99 loadout.                      */
-#pragma dont_inline on
-
-#pragma dont_inline off
 
 
 
 
 
-#pragma opt_propagation off
 
-#pragma opt_propagation reset
+
 
 
 
@@ -8264,11 +8097,9 @@ static inline void player_dies_8007C3FC(s32 i) {
 
 
 /* Load the class model + sfx model set into player slot i.            */
-#pragma opt_common_subs off
 
 
 
-#pragma opt_common_subs reset
 
 
 
@@ -8291,7 +8122,6 @@ static f32 sqrtf_8007F32C(f32 x) {
     }
     return x;
 }
-#pragma auto_inline off
 
 static inline u16 bxat(u16* a, s32 k) { return a[k]; }
 /* Create every per-player HUD blit set (portrait frames, runes,       */
@@ -8375,9 +8205,7 @@ static void create_player_blits(s32 i) {
 }
 #pragma pop
 
-#pragma push
 
-#pragma optimize_for_size on
 void reset_players(void) {
     s32 i;
 
@@ -8387,9 +8215,7 @@ void reset_players(void) {
         gPlayers[i].index = i;
     }
 }
-#pragma pop
 
-#pragma push
 
 s32 BytesFree(void);
 
@@ -8410,7 +8236,6 @@ static inline void initEntry(s32 i) {
     e->sfx_remap = -1;
 }
 
-#pragma optimize_for_size on
 void setup_player_models(void) {
     s32 i;
 
@@ -8421,10 +8246,7 @@ void setup_player_models(void) {
         initEntry(i);
     }
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 /* Functions from 0x8007CA8C to 0x8007CC48, found by decomp-toolkit. */
 
 
@@ -8432,7 +8254,6 @@ void setup_player_models(void) {
 
 
 
-#pragma optimize_for_size on
 void GetMaxPlayerModelSize(void) {
     PlayerModelSlot *s;
     s32 i;
@@ -8491,9 +8312,7 @@ void GetMaxPlayerModelSize(void) {
 s32 PlayerModel(s32 arg0) {
     return (s32)player_model_slots[arg0].arena;
 }
-#pragma pop
 
-#pragma push
 
 typedef struct PowerupNodeView {
     u8 pad0[0x30];
@@ -8670,7 +8489,6 @@ static inline void startSound8007CC48(PlayerPowerupsView *p, u32 value) {
     }
 }
 
-#pragma optimize_for_size on
 void PlayerProcessPowerups(PlayerPowerupsView *p) {
     s32 player = p->index;
     u32 old;
@@ -9070,10 +8888,7 @@ void PlayerProcessPowerups(PlayerPowerupsView *p) {
     p->stat_missile_dmg = clamp8007CC48(p->stat_missile_dmg, ((StatRange *)&(*(StatRange *)&stat_missile_damage_range)));
     p->stat_missile_spd = clamp8007CC48(p->stat_missile_spd, ((StatRange *)&(*(StatRange *)&stat_missile_speed_range)));
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 
 typedef struct {
     u8 pad0[0x30];
@@ -9120,7 +8935,6 @@ static inline s32 AttachModel8007E540(PlayerSkinFXView *obj, AtreeDefinition *de
     return 0;
 }
 
-#pragma optimize_for_size on
 void PlayerProcessSkinFX(PlayerSkinFXView *obj) {
     s32 created = 0;
     s32 a;
@@ -9165,10 +8979,7 @@ void PlayerProcessSkinFX(PlayerSkinFXView *obj) {
         }
     }
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 static inline s32 fn_8007E950_findSlot(u8 *obj) {
     s32 i;
 
@@ -9208,7 +9019,6 @@ static inline void fn_8007E950_open(u8 *obj, s32 slot) {
     }
 }
 
-#pragma optimize_for_size on
 void PlayerProcessMikeyPUP(u8 *obj) {
     u8 unused[8];
     s32 t = *(s16 *)(obj + 0xA1C);
@@ -9291,10 +9101,7 @@ live:
         *(s16 *)(obj + 0xA1C) = 300;
     }
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 static inline void fn_8007EC24_spawn(BigapePowerupSpawn *e) {
     f32 pos[3];
     BigapePowerupInfo *t = &gOverlayPUPParams[e->type];
@@ -9304,8 +9111,6 @@ static inline void fn_8007EC24_spawn(BigapePowerupSpawn *e) {
     AppendItemToLevel(t->name, t->flags, pos[0], pos[1], pos[2]);
 }
 
-#pragma push
-#pragma optimize_for_size on
 void AppendBigapePowerupsToScene(void) {
     BigapePowerupSpawn *e;
     s32 i;
@@ -9317,10 +9122,7 @@ void AppendBigapePowerupsToScene(void) {
         }
     }
 }
-#pragma pop
-#pragma pop
 
-#pragma push
 
 
 
@@ -9338,7 +9140,6 @@ typedef struct AppendedItemView {
     s16 powerup_nograb;
 } AppendedItemView;
 
-#pragma optimize_for_size on
 void AppendItemToLevel(const char *name, s32 arg1, f32 x, f32 y, f32 z) {
     char *buf;
     AppendedItemView *obj;
@@ -9373,10 +9174,7 @@ void AppendItemToLevel(const char *name, s32 arg1, f32 x, f32 y, f32 z) {
     obj->pos_z = z;
     AddItemSub(obj);
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 
 typedef struct SeeThruNodeView {
     u8 pad_0x0[0x30];
@@ -9445,7 +9243,6 @@ static inline void detach_8007EDE8(s32 player) {
     }
 }
 
-#pragma optimize_for_size on
 void do_see_thru(u8 *obj) {
     SeeThruItemView *ent = NULL;
     s32 player = *(s32 *)obj;
@@ -9534,10 +9331,7 @@ void do_see_thru(u8 *obj) {
         ((SeeThruItemView * *)gSeeThruItem)[player] = NULL;
     }
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 typedef struct ChestItemView {
     s32 *info;
     u8 pad_0x4[0x30];
@@ -9570,7 +9364,6 @@ static inline f32 len_8007F32C(f32 *v) {
     return sqrtf_8007F32C(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
 }
 
-#pragma optimize_for_size on
 s32 ClosestChest(u8 *obj) {
     f32 best = 10.0f;
     s32 result = -1;
@@ -9600,10 +9393,7 @@ s32 ClosestChest(u8 *obj) {
     }
     return result;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 /* Functions from 0x8007F4A8 to 0x8007F704, found by decomp-toolkit. */
 typedef struct PlayerPowerupSlotView {
     f32 timeleft;
@@ -9620,7 +9410,6 @@ typedef struct PlayerPowerupStateView {
 } PlayerPowerupStateView;
 
 
-#pragma optimize_for_size on
 s32 player_get_powerup_state(PlayerPowerupStateView *p, s32 type, s32 mask, f32 amount) {
     s32 i;
     s32 ret = 0;
@@ -9648,9 +9437,6 @@ s32 player_get_powerup_state(PlayerPowerupStateView *p, s32 type, s32 mask, f32 
     }
     return ret;
 }
-#pragma optimize_for_size reset
-#pragma optimize_for_size on
-#pragma opt_strength_reduction off
 void PlayerAddPowerup(PlayerPowerupStateView *p, s32 type, s32 mask, f32 amount, f32 scale) {
     f32 best = -2.0f;
     s32 bestIdx = 0;
@@ -9700,9 +9486,6 @@ void PlayerAddPowerup(PlayerPowerupStateView *p, s32 type, s32 mask, f32 amount,
     }
     p->powerup_state[bestIdx] = 1;
 }
-#pragma opt_strength_reduction reset
-#pragma optimize_for_size reset
-#pragma pop
 
 typedef struct SpeedAddEntry {
     /* 0x00 */ f32 speed_add;
@@ -9775,7 +9558,6 @@ void PlayerIncFight(PlayerIncFightView *arg0, s32 arg1) {
     PlayerUpdateAtts((void *)arg0, arg0->character, 0);
 }
 
-#pragma push
 typedef struct PlayerAttAddsEntry {
     u8 pad_0x0[0x8];
     f32 fight_add;
@@ -9804,7 +9586,6 @@ typedef struct PlayerUpdateAttsView {
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 
-#pragma optimize_for_size on
 void PlayerUpdateAtts(PlayerUpdateAttsView *p, s32 idx, PlayerAttAddsEntry *e) {
     s32 type = p->index;
     f32 v;
@@ -9830,12 +9611,8 @@ void PlayerUpdateAtts(PlayerUpdateAttsView *p, s32 idx, PlayerAttAddsEntry *e) {
     v = MIN(v, ((plyr_data * *)gPlyrData)[type]->speed_max);
     p->att_speed = MIN(v + e->speed_add, 999.0);
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 
-#pragma optimize_for_size on
 void SetPlayerWindows(s32 arg0) {
     s32 i;
     s32 alpha;
@@ -9878,11 +9655,7 @@ void SetPlayerWindows(s32 arg0) {
     }
     player_windows_on = arg0;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
-#pragma optimize_for_size on
 
 
 
@@ -10037,9 +9810,7 @@ void do_got_it_8007FC80(void) {
         }
     }
 }
-#pragma pop
 
-#pragma push
 
 
 
@@ -10050,8 +9821,6 @@ static inline void freeHandle(void **p) {
     }
 }
 
-#pragma push
-#pragma optimize_for_size on
 void kill_got_it(s32 arg0) {
     s32 i;
 
@@ -10063,16 +9832,11 @@ void kill_got_it(s32 arg0) {
         }
     }
 }
-#pragma pop
-#pragma pop
 
-#pragma push
 /* Functions from 0x800801EC to 0x80080270, found by decomp-toolkit. */
 
 
 
-#pragma push
-#pragma optimize_for_size on
 void add_got_it(s32 arg0, s32 arg1, s32 arg2) {
     GotIt *p;
     s32 i;
@@ -10099,13 +9863,8 @@ void add_got_it(s32 arg0, s32 arg1, s32 arg2) {
         break;
     }
 }
-#pragma pop
-#pragma pop
 
-#pragma push
 
-#pragma push
-#pragma optimize_for_size on
 void init_got_it(void) {
     GotIt *p;
     s32 i;
@@ -10123,11 +9882,7 @@ void init_got_it(void) {
         }
     }
 }
-#pragma pop
-#pragma pop
 
-#pragma push
-#pragma optimize_for_size on
 void UpdatePlayerWorldMat(u8 *arg0, s32 arg1) {
     if (!(*(s16 *)(arg0 + 0x964) & 0x20)) {
         UpdateObjWorldMat(arg0 + 0x14);
@@ -10136,9 +9891,7 @@ void UpdatePlayerWorldMat(u8 *arg0, s32 arg1) {
         }
     }
 }
-#pragma pop
 
-#pragma push
 
 
 
@@ -10170,7 +9923,6 @@ static inline void fn_8008033C_update(s32 arg0, s32 n) {
     }
 }
 
-#pragma optimize_for_size on
 void AudioCursorSelect(void);
 void AudioCursorH(void);
 void AudioCursorV(void);
@@ -10271,7 +10023,6 @@ void mini_inventory_update(s32 arg0) {
         break;
     }
 }
-#pragma pop
 
 #pragma push
 
@@ -10300,14 +10051,12 @@ void mini_inventory_draw_label(s32 arg0) {
 }
 #pragma pop
 
-#pragma push
 /* Functions from 0x800807CC to 0x800808D4, found by decomp-toolkit. */
 
 
 
 
 
-#pragma optimize_for_size on
 s32 mini_inventory_find_previous_selectable_item(s32 arg0) {
     s32 cur = mini_inv[arg0].selection;
     Player *p = ((Player *)gPlayers + (arg0));
@@ -10354,8 +10103,6 @@ s32 mini_inventory_find_next_selectable_item(s32 arg0) {
     }
     return i;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 void mini_inventory_setup(void) {
     inventory_model = 0;

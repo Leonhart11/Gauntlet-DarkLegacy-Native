@@ -602,7 +602,6 @@ static inline void getLights(PBWINGLOBALS* g, f32** lights)
     }
 }
 
-#pragma optimize_for_size on
 void pbWinSetup(void)
 {
     u8* base = (u8*) gWindows;
@@ -733,7 +732,6 @@ void pbWinSetup(void)
     setupMatrices((MTXPACKET2*) pkt, (MTXPACKET*) (base + 0x3E0), (MTXPACKET*) (base + 0x480));
     pb_win_setup_pending = 0;
 }
-#pragma optimize_for_size reset
 
 
 /* 0x800C92B8 */

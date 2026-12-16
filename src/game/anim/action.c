@@ -1909,7 +1909,6 @@ void InitActions(atree *arg0, ACTIONANIM *out, char **names) {
         }
     }
 }
-#pragma optimize_for_size reset
 
 void RequestEnemyAction(Enemy *arg0, s32 arg1) {
     if (arg1 >= 12 && arg1 <= 20 && arg0->idle_secs > 0.0f) {

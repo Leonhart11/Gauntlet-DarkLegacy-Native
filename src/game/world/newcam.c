@@ -497,8 +497,6 @@ s32 StdCamLimitPlayerDpos(NcPlayer* player, f32* vel, s32 slide) {
     return NewCamLimitPlayerDpos(StdCam, player, vel, slide);
 }
 
-#pragma push
-#pragma optimize_for_size on
 s32 NewCamLimitPlayerDpos(NcCamera *cam, NcPlayer *obj, f32 *vel, s32 slide) {
     f32 a[3];
     f32 b[3];
@@ -582,11 +580,8 @@ s32 NewCamLimitPlayerDpos(NcCamera *cam, NcPlayer *obj, f32 *vel, s32 slide) {
     vel[1] = vy;
     return ret;
 }
-#pragma pop
 
-#pragma push
 
-#pragma optimize_for_size on
 
 static inline void fn_8006DF34_angles(NcMarker *src, f32 *yaw, f32 *pitch) {
     f64 a;
@@ -689,9 +684,7 @@ static inline void fn_8006DF34_apply(NcCamera *cam) {
     }
 }
 
-#pragma optimize_for_size reset
 
-#pragma optimize_for_size on
 s32 StdCamUpdate(NcCamera *cam) {
     f32 v[5];
     u8 unused[12];
@@ -751,8 +744,6 @@ s32 StdCamUpdate(NcCamera *cam) {
     fn_8006DF34_apply(cam);
     return zoomed || turning || moved;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 
 s32 UpdateCam(void) {
@@ -806,7 +797,6 @@ static inline void CalcLookdir(Vec3* direction, f32 yaw, f32 pitch)
 /* NEWCAM's convergence helper is outlined on PS2/Xbox and inlined
  * into both GC startup paths. Stop after enough stationary updates or 100
  * total attempts, updating the projection matrices after each camera tick. */
-#pragma opt_propagation off
 static inline void CalcDestination(NcCamera* camera)
 {
     s32 result;
@@ -832,7 +822,6 @@ static inline void CalcDestination(NcCamera* camera)
 
 
 
-#pragma opt_propagation off
 
 /* LimitTranslate is a real NEWCAM helper on PS2/Xbox. Its PDB locals vel
  * and desiredVel are both float[3]; these replace the old caller's 8- and
@@ -872,11 +861,9 @@ static inline s32 LimitTranslate(NcCamera* cam)
 
 
 
-#pragma opt_propagation reset
 
 
 
-#pragma opt_propagation off
 
 /*
  * StdCamStartUpdate -- scripted-camera-path update (UpdateCam's gGameMode 0x4010
@@ -1037,11 +1024,6 @@ void StdCamStartUpdate(void) {
 
 
 
-#pragma opt_propagation off
-
-
-
-#pragma opt_propagation reset
 
 
 
@@ -1051,11 +1033,12 @@ void StdCamStartUpdate(void) {
 
 
 
-#pragma opt_propagation off
 
 
 
-#pragma opt_propagation reset
+
+
+
 #pragma pop
 
 
@@ -1091,7 +1074,6 @@ void StdCamFreeze(void) {
     StdCamFrozen = 1;
 }
 
-#pragma push
 
 #define fn_8006ED50_Dot(p, n) ((p)[0] * (n).x + (p)[1] * (n).y + (p)[2] * (n).z)
 #define fn_8006ED50_DotV(a, n) ((a).x * (n).x + (a).y * (n).y + (a).z * (n).z)
@@ -1112,7 +1094,6 @@ inline s32 fn_8006ED50_IsActive(NcPlayer *p) {
     return ok;
 }
 
-#pragma optimize_for_size on
 f32 CalcDist(Vec3 *a, Vec3 *b, NcPlane *planes, f32 angle, f32 z) {
     f32 best;
     f32 inv;
@@ -1168,11 +1149,7 @@ f32 CalcDist(Vec3 *a, Vec3 *b, NcPlane *planes, f32 angle, f32 z) {
     }
     return best + MAX_ZOOM_ADJUST;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
-#pragma optimize_for_size on
 void CalcFrustrumNormals(Vec3 *pos, Vec3 *unused, NcPlane *out, f32 angle) {
     Vec3 v;
     Vec3 c;
@@ -1233,12 +1210,8 @@ void CalcFrustrumNormals(Vec3 *pos, Vec3 *unused, NcPlane *out, f32 angle) {
     out[3].normal.y = d.z * e.x - d.x * e.z;
     out[3].normal.z = d.x * e.y - d.y * e.x;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 
-#pragma optimize_for_size on
 
 static inline void fn_8006F16C_angles(NcMarker *src, f32 *yaw, f32 *pitch) {
     f64 a;
@@ -1327,9 +1300,7 @@ void StdCamInit(s32 arg0) {
         CamInit(StdCam, (NcMarker *)gStartTransmitter);
     }
 }
-#pragma pop
 
-#pragma push
 
 static inline f32 sqrtf(f32 x) {
     static const f64 _half = .5;
@@ -1347,7 +1318,6 @@ static inline f32 sqrtf(f32 x) {
     return x;
 }
 
-#pragma optimize_for_size on
 void CamInit(NcCamera *cam, NcMarker *src) {
     f32 yaw;
     f32 pitch;
@@ -1403,12 +1373,8 @@ void CamInit(NcCamera *cam, NcMarker *src) {
     cam->attention.y = cam->direction.y * cam->distance + cam->position.y;
     cam->attention.z = cam->direction.z * cam->distance + cam->position.z;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 /* Functions from 0x8006F678 to 0x8006F8F0, found by decomp-toolkit. */
-#pragma optimize_for_size on
 f32 GetPlayerAvgPos(f32 *out, f32 *outMin, f32 *outMax, s32 mode) {
     f32 count;
     f32 min[3];
@@ -1478,10 +1444,7 @@ f32 GetPlayerAvgPos(f32 *out, f32 *outMin, f32 *outMax, s32 mode) {
     }
     return count;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 
 inline s32 fn_8006F8F0_IsType(s32 t) {
     s32 r = 1;
@@ -1503,7 +1466,6 @@ inline s32 fn_8006F8F0_IsPlayerActive(s32 i) {
     return fn_8006F8F0_IsActive(&gPlayers[i]);
 }
 
-#pragma optimize_for_size on
 s32 CamGetPlayerAvgPos(f32 *out, s32 flags) {
     f32 mid[4];
     f32 min[4];
@@ -1570,10 +1532,7 @@ s32 CamGetPlayerAvgPos(f32 *out, s32 flags) {
     }
     return count > 0;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 
 static inline f32 EntDist(f32 *pos, NcMarker *e) {
     f32 dx = pos[0] - e->x;
@@ -1583,7 +1542,6 @@ static inline f32 EntDist(f32 *pos, NcMarker *e) {
     return dist;
 }
 
-#pragma optimize_for_size on
 NcMarker *GetTransmitter(f32 *pos) {
     s32 i;
     s32 best = -1;
@@ -1607,10 +1565,7 @@ NcMarker *GetTransmitter(f32 *pos) {
     }
     return &sTriggerCameras[CurTransmitter];
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 
 static inline f32 EntDistSq(f32 *p, NcMarker *e) {
     f32 dx = p[0] - e->x;
@@ -1620,8 +1575,6 @@ static inline f32 EntDistSq(f32 *p, NcMarker *e) {
 }
 
 
-#pragma push
-#pragma optimize_for_size on
 NcMarker *GetTransmitter3D(f32 *p) {
     f32 dx, dy, dz;
     s32 best = -1;
@@ -1655,8 +1608,6 @@ NcMarker *GetTransmitter3D(f32 *p) {
     }
     return &sTriggerCameras[Cur3DTransmitter];
 }
-#pragma pop
-#pragma pop
 
 
 void DebugCamExtract(void) {
@@ -1679,8 +1630,6 @@ void DebugCamExtract(void) {
     GetYawPitch(&DebugCam->direction.x, &DebugCam->yaw, &DebugCam->pitch);
 }
 
-#pragma push
-#pragma optimize_for_size on
 s32 DebugCamUpdate(void) {
     NcCamera *cam;
     f32 pitch;
@@ -1721,8 +1670,6 @@ s32 DebugCamUpdate(void) {
     }
     return 1;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 /* Functions from 0x80070144 to 0x80070340, found by decomp-toolkit. */
 
@@ -1763,8 +1710,6 @@ s32 LimitYawPitch(f32 farg0, f32 farg1, NcCamera *arg0) {
     return 1;
 }
 
-#pragma push
-#pragma optimize_for_size on
 void CamLookInDir(f32 *dir, NcCamera *camera) {
     Vec3 *right = (Vec3 *)camera;
     Vec3 *up = (Vec3 *)((f32 *)camera + 4);
@@ -1800,10 +1745,7 @@ void CamLookInDir(f32 *dir, NcCamera *camera) {
     up->y = fwd->z * right->x - fwd->x * right->z;
     up->z = fwd->x * right->y - fwd->y * right->x;
 }
-#pragma pop
 
-#pragma push
-#pragma optimize_for_size on
 void DebugCamControlInputs(void) {
     f32 t;
     f32 s0, c0, s1, c1;
@@ -1879,8 +1821,6 @@ void DebugCamControlInputs(void) {
         DebugCam->pitch = wrapAngle(DebugCam->pitch);
     }
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 
 void DebugCamInit(void) {
@@ -1889,10 +1829,8 @@ void DebugCamInit(void) {
     newcam_inited = 1;
 }
 
-#pragma push
 /* Functions from 0x80070968 to 0x80070A60, found by decomp-toolkit. */
 
-#pragma optimize_for_size on
 void CamReset(NcCamera *p) {
     s32 i;
     f32 zero;
@@ -1947,4 +1885,3 @@ void CamReset(NcCamera *p) {
     p->frameCount = zero;
     CamAvgPosArrow = NULL;
 }
-#pragma pop

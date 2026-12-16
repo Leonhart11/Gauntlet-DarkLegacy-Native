@@ -204,7 +204,6 @@ void dcsChannelPlay(u32 arg0) {
 }
 
 /* 0x800D1ED0 */
-#pragma push
 static inline void ShiftSlots(u16* p) {
     s32 j;
     s32 delta;
@@ -222,7 +221,6 @@ static inline void ShiftSlots(u16* p) {
     }
 }
 
-#pragma optimize_for_size on
 s32 update_chinfo(s32 arg0) {
     s32 i;
     s32 bits;
@@ -246,12 +244,8 @@ s32 update_chinfo(s32 arg0) {
     }
     return 0;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 /* 0x800D1FFC */
-#pragma push
-#pragma optimize_for_size on
 s32 dcsChannelSetVolPan(s32 arg0, s16 arg1) {
     u16 vol[2];
     DcsChannel* e;
@@ -317,12 +311,9 @@ s32 dcsChannelSetVolPan(s32 arg0, s16 arg1) {
     }
     return 0;
 }
-#pragma pop
 
 /* 0x800D21B4 */
-#pragma push
 #define ABS800D21B4(x) ((((x) >> 31) ^ (x)) - ((x) >> 31))
-#pragma optimize_for_size on
 s32 dcsChannelSetVolPan2(s32 mask, s32 target) {
     u16 vol[2];
     DcsChannel* voice;
@@ -368,7 +359,6 @@ s32 dcsChannelSetVolPan2(s32 mask, s32 target) {
     }
     return 0;
 }
-#pragma pop
 
 /* 0x800D2314 */
 static inline s32 fn_800D2314_inline(MemList* list) {
@@ -395,8 +385,6 @@ s32 dcsBankQuery(s32 arg0, s32* arg1, s32* arg2) {
 }
 
 /* 0x800D23A0 */
-#pragma push
-#pragma optimize_for_size on
 static inline u16* FindMarker(u16* table, s32 count, s32 start) {
     u16* s;
 
@@ -447,8 +435,6 @@ s32 dcsVoiceStart(s32 arg0, s32 arg1, s32 arg2) {
     }
     return ret;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 /* 0x800D2534 */
 s32 AudioStillLoading(void) {
@@ -466,7 +452,6 @@ void dcsQuePoll(void) {
 }
 
 /* 0x800D258C */
-#pragma push
 static inline void freeEntry800D258C(u16* q) {
     s32 idx = *q & 0xFFF;
     DcsSample* slot;
@@ -510,7 +495,6 @@ static inline s32 entryLen800D258C(s32 i) {
     return len;
 }
 
-#pragma optimize_for_size on
 s32 AudioQueUpdate(s32 arg0) {
     s32 len;
     s32 i;
@@ -570,10 +554,8 @@ s32 AudioQueUpdate(s32 arg0) {
     pool_garbage_collect(&dcsPool, (void*)dcsSampleStream);
     return ret;
 }
-#pragma pop
 
 /* 0x800D285C */
-#pragma push
 static inline s32 findFreeSlot(DcsBankEntry* banks) {
     s32 i;
     for (i = 0; i < 16; i++) {
@@ -584,7 +566,6 @@ static inline s32 findFreeSlot(DcsBankEntry* banks) {
     return i;
 }
 
-#pragma optimize_for_size on
 s32 dcsBankLoad(s32 arg0) {
     BankHeader sp14;
     s32 ret = 0;
@@ -630,7 +611,6 @@ s32 dcsBankLoad(s32 arg0) {
     dcsResetPending = 0;
     return ret;
 }
-#pragma pop
 
 /* 0x800D29D4 */
 void dcsRequestReset(void) {
@@ -638,8 +618,6 @@ void dcsRequestReset(void) {
 }
 
 /* 0x800D29E0 */
-#pragma push
-#pragma optimize_for_size on
 s32 dcsBankUnload(u32* arg0) {
     s32 i;
 
@@ -655,7 +633,6 @@ s32 dcsBankUnload(u32* arg0) {
     }
     return 0;
 }
-#pragma pop
 
 /* 0x800D2A68 */
 #pragma push
@@ -756,12 +733,9 @@ s32 dcsReadVags(FileBuf* file, BankHeader* hdr) {
     }
     return err;
 }
-#pragma opt_lifetimes reset
 #pragma pop
 
 /* 0x800D2CEC */
-#pragma push
-#pragma optimize_for_size on
 s32 dcsReadCalls(FileBuf* file, BankHeader* hdr) {
     s32 ret;
     u16* dst;
@@ -873,7 +847,6 @@ s32 dcsReadCalls(FileBuf* file, BankHeader* hdr) {
 done:
     return ret;
 }
-#pragma pop
 
 /* 0x800D30B4 */
 #pragma push
@@ -904,15 +877,12 @@ extern "C" s32 dcsBankCheckSamples(s32 arg0, s32 arg1) {
     }
     return 0;
 }
-#pragma cplusplus reset
 #pragma pop
 
 /* 0x800D3184 */
-#pragma push
 static inline u32 getPos0(AXPBADDR* p) { return (p->endAddressHi << 16) + p->endAddressLo; }
 static inline u32 getPos1(AXPBADDR* p) { return (p->currentAddressHi << 16) + p->currentAddressLo; }
 
-#pragma optimize_for_size on
 void dcsServiceQueue(void) {
     s32 i;
 
@@ -925,12 +895,8 @@ void dcsServiceQueue(void) {
         }
     }
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 /* 0x800D321C */
-#pragma push
-#pragma optimize_for_size on
 static inline void ScaleSlots800D321C(s32 n) {
     s32 j;
 
@@ -988,11 +954,8 @@ s32 dcsVoicePlay(s32 arg0) {
     }
     return best;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 /* 0x800D33B8 */
-#pragma push
 static inline void AdjustSlots800D33B8(s32 delta) {
     s32 j;
 
@@ -1005,7 +968,6 @@ static inline void AdjustSlots800D33B8(s32 delta) {
     }
 }
 
-#pragma optimize_for_size on
 s32 dcsVoiceSetupAdpcm(s32 arg0) {
     s32 delta;
     s32 cur;
@@ -1074,15 +1036,12 @@ s32 dcsVoiceSetupAdpcm(s32 arg0) {
     }
     return 0;
 }
-#pragma pop
 
 /* 0x800D3608 */
-#pragma push
 static inline s32 fn_800D3608_inner(MemListNode* p, s32 arg1) {
     return dcsSampleUpload(p, arg1);
 }
 
-#pragma optimize_for_size on
 s32 dcsSampleStream(void* arg0, s32 arg1) {
     s32 ret;
     MemListNode* p;
@@ -1096,11 +1055,8 @@ s32 dcsSampleStream(void* arg0, s32 arg1) {
     ResetAllocTot();
     return ret;
 }
-#pragma pop
 
 /* 0x800D3674 */
-#pragma push
-#pragma optimize_for_size on
 s32 dcsSampleUpload(MemListNode* arg0, s32 arg1) {
     DcsLayout* p = (DcsLayout*)dcsBanks;
     u32* dst = (u32*)((u8*)arg0 + ((u8*)&p->samples[0].memSPU - (u8*)&p->samples[0].memEE));
@@ -1120,11 +1076,8 @@ s32 dcsSampleUpload(MemListNode* arg0, s32 arg1) {
     }
     return 0;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 /* 0x800D374C */
-#pragma push
 static inline BOOL fn_800D374C_IsLoaded(DcsSample* arg0) {
     BOOL found = FALSE;
     s32 i;
@@ -1137,7 +1090,6 @@ static inline BOOL fn_800D374C_IsLoaded(DcsSample* arg0) {
     return found;
 }
 
-#pragma optimize_for_size on
 s32 dcsSampleAllocUpload(DcsSample* arg0, s32 unused) {
     MemListNode* node = &arg0->memEE;
 
@@ -1159,12 +1111,8 @@ s32 dcsSampleAllocUpload(DcsSample* arg0, s32 unused) {
     DCInvalidateRange((void*)node->address, arg0->memSPU.size);
     return 0;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 /* 0x800D3874 */
-#pragma push
-#pragma optimize_for_size on
 void dcsAramReadTop(void* dst, u32 len) {
     u32 src;
     dcsAramBusy = 1;
@@ -1175,12 +1123,8 @@ void dcsAramReadTop(void* dst, u32 len) {
     }
     DCInvalidateRange(dst, len);
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 /* 0x800D38F8 */
-#pragma push
-#pragma optimize_for_size on
 void dcsAramWriteTop(void* src, u32 len) {
     u32 dst;
     dcsAramBusy = 1;
@@ -1190,12 +1134,8 @@ void dcsAramWriteTop(void* src, u32 len) {
     while (dcsAramBusy != 0) {
     }
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 /* 0x800D3970 */
-#pragma push
-#pragma optimize_for_size on
 void dcsAramWrite(void* src, u32 dst, u32 len) {
     dcsAramBusy = 1;
     DCFlushRange(src, len);
@@ -1203,12 +1143,8 @@ void dcsAramWrite(void* src, u32 dst, u32 len) {
     while (dcsAramBusy != 0) {
     }
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 /* 0x800D39E8 */
-#pragma push
-#pragma optimize_for_size on
 void dcsAramRead(u32 src, void* dst, u32 len) {
     dcsAramBusy = 1;
     DCFlushRange(dst, len);
@@ -1217,8 +1153,6 @@ void dcsAramRead(u32 src, void* dst, u32 len) {
     }
     DCInvalidateRange(dst, len);
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 /* 0x800D3A70 */
 void dcsAramCallback(void) {
@@ -1230,8 +1164,6 @@ void dcsSampleCallback(void) {
 }
 
 /* 0x800D3A88 */
-#pragma push
-#pragma optimize_for_size on
 s32 dcsVoiceStartAx(s32 arg0) {
     DcsChannel* e = &ch_info[arg0];
     u16 left;
@@ -1276,8 +1208,6 @@ s32 dcsVoiceStartAx(s32 arg0) {
     AXSetVoiceState(*h, 1);
     return 1;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 /* 0x800D3C40 */
 void dcsVoiceSetMaster(s32 arg0, u32 arg1, u32 arg2) {
@@ -1301,7 +1231,6 @@ void dcsVoiceSetMaster(s32 arg0, u32 arg1, u32 arg2) {
 }
 
 /* 0x800D3CCC */
-#pragma push
 static inline DcsChannel* GetVoice800D3CCC(s32 i) {
     return &ch_info[i];
 }
@@ -1321,7 +1250,6 @@ static inline void SetVoiceVol800D3CCC(u16* vol, s32 v) {
     }
 }
 
-#pragma optimize_for_size on
 void dcsVoiceUpdate(s32 arg0) {
     u16 vol[2];
     AXVPB** handle;
@@ -1334,7 +1262,6 @@ void dcsVoiceUpdate(s32 arg0) {
     sndVoiceSetPan(*handle, __abs(0x100 - ((voice->pan + 0x180) & 0x1FF)) >> 1);
     dcsVoiceSetMaster(arg0, vol[0], vol[0]);
 }
-#pragma pop
 
 /* 0x800D3DC4 */
 BOOL dcsVoiceInUse(s32 arg0) {
@@ -1350,10 +1277,8 @@ BOOL dcsVoiceInUse(s32 arg0) {
 }
 
 /* 0x800D3E24 */
-#pragma push
 #define SWAP32_MASKED(x) (((x) << 24) | (((x) << 8) & 0xFF0000) | (((x) >> 24) & 0xFF) | (((x) >> 8) & 0xFF00))
 
-#pragma optimize_for_size on
 s32 BankReadHeader(FileBuf* file, BankHeader* hdr) {
     s32 ret;
     s32 swap;
@@ -1421,7 +1346,6 @@ s32 BankReadHeader(FileBuf* file, BankHeader* hdr) {
     }
     return ret;
 }
-#pragma pop
 
 /* 0x800D4048 */
 s32 BankParseHeader(BankHeader* arg0, s32* arg1, s32* arg2) {

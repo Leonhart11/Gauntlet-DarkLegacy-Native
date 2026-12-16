@@ -850,7 +850,6 @@ s32 AdsPutBuffer(ADSTREAM *s, u8 *src, u32 len) {
     }
     return len;
 }
-#pragma opt_lifetimes reset
 
 /* 0x800D76A4 */
 s32 AdsStart(ADSTREAM *s) {

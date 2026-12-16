@@ -224,7 +224,6 @@ void DoWaveEndAudio(void) {
         }
     }
 }
-#pragma optimize_for_size reset
 #pragma pop
 
 #pragma push
@@ -319,7 +318,6 @@ s32 towerAwardWorldRunes(void) {
     }
     return ret;
 }
-#pragma optimize_for_size reset
 s32 towerGetLevelFlag(Player *arg0, s32 arg1) {
     if (arg0->hidden_code == player_sumner_desc) {
         return -1;
@@ -339,8 +337,6 @@ typedef struct PlayerView_800A1D30 {
     u16 flagsB[2];
 } PlayerView_800A1D30;
 
-#pragma use_lmw_stmw on
-#pragma optimization_level 3
 #pragma optimize_for_size on
 void towerRecordLevelBeaten(s32 arg0, s32 arg1) {
     s32 i;
@@ -763,7 +759,6 @@ void TowerNeedCrystalsMsg(s32 arg0, s32 arg1) {
         *p = 10.0 + gGameTime;
     }
 }
-#pragma optimize_for_size reset
 #pragma pop
 
 #pragma push
@@ -1075,7 +1070,6 @@ void TowerCheckMessages(s32 arg0) {
         }
     }
 }
-#pragma optimize_for_size reset
 #pragma pop
 
 #pragma push
@@ -1550,7 +1544,6 @@ static inline s32 ShardCount(s32 i, s32 t, s32 lv) {
 }
 
 #pragma optimize_for_size on
-#pragma inline_depth(8)
 void EnterTower(void) {
     s32 level;
     u8 info[0x10];
@@ -1947,7 +1940,6 @@ void SumnerDoSpeech(void) {
         }
     }
 }
-#pragma optimize_for_size reset
 #pragma pop
 
 #pragma push
@@ -2049,7 +2041,6 @@ void SumnerSpeechEnd(void) {
         }
     }
 }
-#pragma optimize_for_size reset
 #pragma pop
 
 #pragma push
@@ -2105,7 +2096,6 @@ s32 sumnerCheckLevelUp(void) {
     CaptionTextReset();
     return count;
 }
-#pragma optimize_for_size reset
 #pragma pop
 
 /* Functions from 0x800A4708 to 0x800A471C, found by decomp-toolkit. */

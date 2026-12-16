@@ -937,7 +937,6 @@ void PitchMat3(f32* matrix, f32 angle)
 #pragma opt_propagation reset
 
 /* Post-multiply by a yaw rotation. */
-#pragma opt_lifetimes off
 #pragma opt_propagation off
 void YawMat3(f32* matrix, f32 angle)
 {
@@ -970,7 +969,6 @@ void YawMat3(f32* matrix, f32 angle)
     }
 }
 #pragma opt_propagation reset
-#pragma opt_lifetimes reset
 
 /* Pre-multiply by a roll rotation. */
 #pragma opt_propagation off

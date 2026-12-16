@@ -64,8 +64,6 @@ void *pbSPBufMalloc(void) {
     return node;
 }
 
-#pragma push
-#pragma optimize_for_size on
 void pbSPFreeAll(void) {
     PBGlobal *p = gWinGlobals;
     s32 i;
@@ -80,8 +78,6 @@ void pbSPFreeAll(void) {
     }
     p->pool->head[7].next = 0;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 void pbResetMem(void) {
     PBGlobal *p = gWinGlobals;
@@ -91,7 +87,6 @@ void pbResetMem(void) {
     pb_mem_initialized = 1;
 }
 
-#pragma push
 static inline void pbInitMemSet(PBObjPool *s) {
     PBGlobal *p;
     s32 i;
@@ -109,11 +104,8 @@ static inline void pbInitMemSet(PBObjPool *s) {
     p->pool->head[7].next = 0;
 }
 
-#pragma optimize_for_size on
 void pbInitMem(void) {
     s32 pad[2];
     pbInitMemSet((PBObjPool *)pb_global_mem);
     pb_mem_initialized = 1;
 }
-#pragma optimize_for_size reset
-#pragma pop

@@ -47,8 +47,6 @@ static inline void DrawChar(u32 *data, s32 off, char c) {
         }
     }
 }
-#pragma push
-#pragma optimize_for_size on
 void pbFatalErrorf(char *str) {
     PbErrorDBuff *p = &pb_error_dbuff;
     u8 buf[0x50];
@@ -111,10 +109,7 @@ void pbFatalErrorf(char *str) {
         y += 12;
     }
 }
-#pragma pop
 
-#pragma push
-#pragma optimize_for_size on
 void fb_all_clear(void) {
     u32 data[0x400];
     u8 buf[0xA4];
@@ -135,7 +130,6 @@ void fb_all_clear(void) {
         }
     }
 }
-#pragma pop
 
 u32 pb_global_error;
 volatile s32 pb_error_die_mode;

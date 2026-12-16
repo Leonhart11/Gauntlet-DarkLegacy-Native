@@ -408,12 +408,10 @@ void pbPageEnd(void)
 }
 
 /* Deci2Call(unused, (u16)flags, data). */
-#pragma peephole on
 void pbGsSyncPath(s32 unused, s32 flags, void* data)
 {
     Deci2Call(unused, (u16)flags, data);
 }
-#pragma peephole off
 
 void pbPathWait(void)
 {

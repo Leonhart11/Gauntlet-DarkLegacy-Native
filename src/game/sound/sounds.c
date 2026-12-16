@@ -507,9 +507,7 @@ s32 AudioTransport(f32 *arg0) {
     return ret;
 }
 
-#pragma push
 
-#pragma optimize_for_size on
 void AudioLegendItem(s32 arg0, f32 *arg1) {
     s32 i = gCurWorldIdx - 1;
 
@@ -532,7 +530,6 @@ void AudioLegendItem(s32 arg0, f32 *arg1) {
         break;
     }
 }
-#pragma pop
 
 void AudioExp(s32 arg0, s32 arg1) {
     if (arg1 > 0) {
@@ -604,8 +601,6 @@ void AudioHelp(s32 arg0, s32 id, s32 arg2) {
     }
 }
 
-#pragma push
-#pragma optimize_for_size on
 s32 AudioGainedLevel(s32 arg0, s32 arg1, s32 arg2) {
     s32 id;
 
@@ -617,8 +612,6 @@ s32 AudioGainedLevel(s32 arg0, s32 arg1, s32 arg2) {
     AudioWithName(-1, arg0, id, -1, 5.0f);
     return id;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 void AudioKey(s32 arg0) {
     sndFxPlayEx(0x25, pantab[arg0], 0x7F, 0x42);
@@ -674,9 +667,7 @@ void AudioPickupSpecial(s32 arg0, s32 arg1, u32 arg2) {
     sndFxPlayEx(id, snd, vol, 0x42);
 }
 
-#pragma push
 
-#pragma opt_propagation off
 void AudioPickupGold(s32 arg0, s32 arg1) {
     s32 id = 0x26;
     s32 snd = pantab[arg0];
@@ -696,8 +687,6 @@ void AudioPickupGold(s32 arg0, s32 arg1) {
     }
     sndFxPlayEx(id, snd, 0x7F, 0x42);
 }
-#pragma opt_propagation reset
-#pragma pop
 
 void AudioPickup(s32 arg0) {
     sndFxPlayEx(0x26, pantab[arg0], 0x7F, 0x42);
@@ -847,9 +836,6 @@ void AudioSplash(f32 *arg0) {
     sndFxPlay3DAtten(0x24, arg0, 0xB4, 0x78);
 }
 
-#pragma push
-#pragma push
-#pragma optimize_for_size on
 void AudioExitAnim(s32 arg0, f32 *arg1) {
     s32 p;
 
@@ -865,8 +851,6 @@ void AudioExitAnim(s32 arg0, f32 *arg1) {
         AudioKillBySound(3);
     }
 }
-#pragma pop
-#pragma pop
 
 
 s32 AudioElevator(s32 arg0, f32 *arg1, s32 arg2) {
@@ -913,8 +897,6 @@ s32 AudioElevator(s32 arg0, f32 *arg1, s32 arg2) {
     return ret;
 }
 
-#pragma push
-#pragma optimize_for_size on
 void AudioRotator(s32 arg0, f32 *arg1) {
     s32 id = snd_rotate[gCurWorldIdx];
     s32 id2 = snd_rotate_stop[gCurWorldIdx];
@@ -937,7 +919,6 @@ void AudioRotator(s32 arg0, f32 *arg1) {
         }
     }
 }
-#pragma pop
 
 s32 AudioLeafFall(f32 *arg0) {
     s32 id = snd_plantbreak[gCurWorldIdx];
@@ -1004,8 +985,6 @@ void AudioTimeBomb(void) {
     sndFxPlayHandle(0x2D, 0xE0, 0x14);
 }
 
-#pragma push
-#pragma optimize_for_size on
 
 static inline void PlayLevelSfx(f32 *pos) {
     s32 idx = gCurLevel->audio->hitsnd;
@@ -1018,7 +997,6 @@ static inline void PlayLevelSfx(f32 *pos) {
         }
     }
 }
-#pragma optimize_for_size on
 void AudioEffect(s32 id, f32 *arg0) {
     s32 sfx;
     s32 vol;
@@ -1091,7 +1069,6 @@ void AudioEffect(s32 id, f32 *arg0) {
         sndFxPlay3DAtten(sfx, arg0, vol, pitch);
     }
 }
-#pragma pop
 
 
 void AudioItSwap(f32 *arg0) {
@@ -1372,7 +1349,6 @@ void AudioSetupBossStreams(s32 arg0, char *name) {
     }
 }
 
-#pragma push
 /* Functions from 0x8009EDF0 to 0x8009EE2C, found by decomp-toolkit. */
 
 
@@ -1380,7 +1356,6 @@ static inline void fn_8009EDF0_Set(s32 idx, s32 val) {
     sActiveTrackId[idx] = val;
 }
 
-#pragma optimize_for_size on
 void AudioClearActiveTracks(void) {
     s32 i;
 
@@ -1391,7 +1366,6 @@ void AudioClearActiveTracks(void) {
     sMusicSlot1 = -1;
     sMusicSlot2 = -1;
 }
-#pragma pop
 
 
 void AudioVolSfx(s32 arg0) {
@@ -1625,10 +1599,7 @@ void AudioPlayerEatSFX(s32 arg0) {
     }
 }
 
-#pragma push
 
-#pragma push
-#pragma optimize_for_size on
 void AudioPlayerStolen(s32 arg0) {
     Player *p;
     s32 vol;
@@ -1639,12 +1610,7 @@ void AudioPlayerStolen(s32 arg0) {
         sndFxQueAdd(snd_stolen[p->char_type], 0xC0, vol, 0x6E, -1.0f, 1.0f);
     }
 }
-#pragma pop
-#pragma pop
 
-#pragma push
-#pragma push
-#pragma optimize_for_size on
 void AudioPlayerSeverePain(s32 arg0) {
     Player *p;
     s32 id;
@@ -1660,10 +1626,7 @@ void AudioPlayerSeverePain(s32 arg0) {
         sndFxQueAdd(id, 0xC0, vol, 0x42, -1.0f, 1.0f);
     }
 }
-#pragma pop
-#pragma pop
 
-#pragma push
 
 
 
@@ -1671,8 +1634,6 @@ static inline Player *fn_8009F860_Player(s32 i) {
     return &gPlayers[i];
 }
 
-#pragma push
-#pragma optimize_for_size on
 void AudioPlayerEatFood(s32 arg0, s32 arg1) {
     Player *p = fn_8009F860_Player(arg0);
     s32 vol;
@@ -1695,8 +1656,6 @@ void AudioPlayerEatFood(s32 arg0, s32 arg1) {
         }
     }
 }
-#pragma pop
-#pragma pop
 
 void AudioPlayerPoison(s32 arg0) {
     Player *p;
@@ -1715,10 +1674,7 @@ void AudioPlayerPoison(s32 arg0) {
     }
 }
 
-#pragma push
 
-#pragma push
-#pragma optimize_for_size on
 void AudioPlayerPain(s32 arg0) {
     Player *p;
     s32 id;
@@ -1734,8 +1690,6 @@ void AudioPlayerPain(s32 arg0) {
         sndFxQueAdd(id, 0xE0, vol, 0x64, -1.0f, 1.0f);
     }
 }
-#pragma pop
-#pragma pop
 
 
 void AudioTimeRunsOut(void) {
@@ -1852,20 +1806,15 @@ void AudioEnterNextStage(void) {
     }
 }
 
-#pragma push
 
 
 
-#pragma push
-#pragma opt_propagation off
 void AudioWaitToExit(s32 arg0) {
     s32 id = (gCurWorldIdx == 0xD) ? 0x30014 : 0x2000C;
     s32 player = -1;
 
     AudioWithName(player, arg0, id, -1, 5.0f);
 }
-#pragma pop
-#pragma pop
 
 void AudioHeroicEffort(s32 arg0) {
     s32 vol = pantab[arg0];
@@ -2002,10 +1951,8 @@ void AudioWithName(s32 arg0, s32 arg1, s32 arg2, s32 arg3, f32 f) {
     }
 }
 
-#pragma push
 
 
-#pragma optimize_for_size on
 void InitNameAudio(void) {
     s32 i;
     s32 j;
@@ -2031,8 +1978,6 @@ void InitNameAudio(void) {
         sNameF[i] = -1;
     }
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 void AudioFootstep(s32 arg0) {
     s32 id;
@@ -2045,9 +1990,7 @@ void AudioFootstep(s32 arg0) {
     sndFxPlay3D(id, 0, 0x7F, 4);
 }
 
-#pragma push
 
-#pragma optimize_for_size on
 void AudioAmbientUpdate(void) {
     s32 state;
     s32 i;
@@ -2096,8 +2039,6 @@ void AudioAmbientUpdate(void) {
         AudioKillBySound(0x53);
     }
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 void AudioStopAll(void) {
     AudioKillMask();
@@ -2209,9 +2150,6 @@ void AudioPlayEvt102(void) {
     AudioKillBySound(0x66);
 }
 
-#pragma push
-#pragma push
-#pragma optimize_for_size on
 void AudioPlayEvt102Follow(f32* arg0) {
     s32 p;
 
@@ -2223,17 +2161,12 @@ void AudioPlayEvt102Follow(f32* arg0) {
         AudioSetTrackPan(p, AudioAng(arg0));
     }
 }
-#pragma pop
-#pragma pop
 
-#pragma push
-#pragma optimize_for_size on
 void AudioBuildStreamName(char *arg0, s32 arg1) {
     sprintf(sStreamNameBuf, "%s", arg0);
     strcat(sStreamNameBuf, ".ads");
     AudioStreamPlay(sAudioVolMusic & 0xFFFF, 0, arg1);
 }
-#pragma pop
 
 /* Functions from 0x800A0CF8 to 0x800A0D44, found by decomp-toolkit. */
 
@@ -2264,9 +2197,7 @@ void AudioStopMusicA(void) {
     AudioKillByEvent(1);
 }
 
-#pragma push
 
-#pragma optimize_for_size on
 void ShopMusicStart(void) {
     s8 c;
     s32 h;
@@ -2288,15 +2219,11 @@ void ShopMusicStart(void) {
         sndFxPlayHandle(h, sAudioVolMusic, 1);
     }
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 void AudioStopMusicB(void) {
     AudioKillByEvent(1);
 }
 
-#pragma push
-#pragma optimize_for_size on
 void MapMusicStart(void) {
     s8 c = LevelLetter(0);
     s32 h;
@@ -2316,7 +2243,6 @@ void MapMusicStart(void) {
         }
     }
 }
-#pragma pop
 
 void AudioSelect(s32 arg0) {
     if (sCurSelectTrack != arg0) {
@@ -2377,9 +2303,7 @@ void AudioStopSelect(void) {
     sSelectStreamState = -1;
 }
 
-#pragma push
 
-#pragma optimize_for_size on
 void BGMusicStart(void) {
     s32 val = (gCurWorldIdx << 8) | (gCurLevelIdx & 0xFF);
 
@@ -2400,8 +2324,6 @@ void BGMusicStart(void) {
     AudioSetupLevelStreams();
     AudioBuildMusicName();
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 
 
@@ -2435,8 +2357,6 @@ void AudioRegisterNameBanks(char *arg0, s32 arg1) {
     }
 }
 
-#pragma push
-#pragma optimize_for_size on
 void AudioSetupLevelStreams(void) {
     s32 err = 0;
     s32 track;
@@ -2514,9 +2434,7 @@ void AudioSetupLevelStreams(void) {
         }
     }
 }
-#pragma pop
 
-#pragma push
 
 
 static inline void fn_800A1614_Format(char *buf, char *name, const char *star, const char *a, const char *b) {
@@ -2529,7 +2447,6 @@ static inline void fn_800A1614_Format(char *buf, char *name, const char *star, c
     }
 }
 
-#pragma optimize_for_size on
 void AudioBuildMusicName(void) {
     u32 i;
     ElevSound best = sElevPairNone;
@@ -2549,16 +2466,12 @@ void AudioBuildMusicName(void) {
         }
     }
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 void AudioSelectReset(void) {
     sndFxResetVoices();
     sCurSelectTrack = 0;
 }
 
-#pragma push
-#pragma optimize_for_size on
 void AudioInit(void) {
     s32 i;
 
@@ -2572,7 +2485,6 @@ void AudioInit(void) {
     sMusicSlot1 = -1;
     sMusicSlot2 = -1;
 }
-#pragma pop
 
 
 /* .sdata */

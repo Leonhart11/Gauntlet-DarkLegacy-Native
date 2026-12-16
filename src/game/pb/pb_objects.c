@@ -237,7 +237,6 @@ s32 pbObjTexSub(PBObject *obj, s32 arg1, s32 arg2, u32 *arg3) {
     return result;
 }
 
-#pragma push
 static inline void fn_800C3AFC_SetState(s32 state, PBObject *obj, char *name) {
     odb_p->step = state;
     odb_p->obj = obj;
@@ -247,7 +246,6 @@ static inline void fn_800C3AFC_SetState(s32 state, PBObject *obj, char *name) {
     }
 }
 
-#pragma optimize_for_size on
 s32 pbSendObjTextures(PBObject *obj) {
     s32 load;
     s32 ok;
@@ -306,11 +304,7 @@ s32 pbSendObjTextures(PBObject *obj) {
     }
     return ok;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
-#pragma optimize_for_size on
 s32 pbSendObjTexturesSub(s32 arg0, PBRomObject *arg1) {
     PBSubObject *e;
     u32 hi;
@@ -342,8 +336,6 @@ s32 pbSendObjTexturesSub(s32 arg0, PBRomObject *arg1) {
     } while (--n != 0);
     return 1;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 void pbDebugObjSStep(PBObject *arg0, s32 arg1) {
     u32 time;

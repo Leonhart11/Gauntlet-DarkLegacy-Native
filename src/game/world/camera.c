@@ -2207,7 +2207,6 @@ void do_camera(void) {
     MBCameraUpdate(mgr->cams[cur_cam_idx].pos, mgr->cams[cur_cam_idx].mtx);
 }
 
-#pragma push
 /* auto/text_80022DAC.c: camera_init_for_gamemode from sabishii-bit's draft of camera_init_for_gamemode (game/world/camera.c): their file with the other functions removed, names mapped to this project's symbols. */
 
 #define CLAMP_PROJECTED(field_)                                                \
@@ -2409,9 +2408,7 @@ general_mode:
  * mode's scratch vectors separate, which is why the local arrays below are
  * intentionally not shared between the switch arms.
  */
-#pragma opt_propagation off
 
-#pragma opt_propagation reset
 
 /* Keep the rendered view in sync with the simulation camera.  CAMERA.OBJ
  * expands this sequence at each early-out and transition arm. */
@@ -2459,16 +2456,12 @@ general_mode:
 
 
 /* Earlier CAMERA.OBJ form of DiffRate, including the no-transmitter path. */
-#pragma opt_lifetimes off
-
-#pragma opt_lifetimes reset
 
 
 
 
-#pragma opt_common_subs off
 
-#pragma opt_common_subs on
+
 
 
 
@@ -2480,17 +2473,12 @@ general_mode:
  * step (scaled by the frame delta).  Returns the new yaw; the caller stores
  * it back.  Snaps to the target once within one step.
  */
-#pragma opt_propagation off
-
-#pragma opt_propagation reset
 
 
 
-#pragma opt_common_subs off
 
-#pragma opt_common_subs on
 
-#pragma opt_common_subs off
+
 
 
 #define CAMERA_LATCH_CHANGE()                                              \
@@ -2513,7 +2501,6 @@ general_mode:
 
 #undef CAMERA_LATCH_CHANGE
 #undef CAMERA_SUPERVISOR_ABS
-#pragma opt_common_subs on
 
 /* ------------------------------------------------------------------ */
 /* CAMERA.OBJ tail, 0x8002951C..0x8002EFE8 (previously carried by combat.c). */
@@ -2834,13 +2821,9 @@ extern f32 HorzOffset, VertOffset;
 
 
 
-#pragma opt_propagation off
 
-#pragma opt_propagation reset
 
-#pragma opt_propagation off
 
-#pragma opt_propagation reset
 
 extern s32 gGameMode, active_player_mask, camhit_edge_skip;
 /* This TU's former file-local `CombatItem` was a partial view of the shipped
@@ -2849,9 +2832,7 @@ extern s32 gGameMode, active_player_mask, camhit_edge_skip;
 
 
 
-#pragma opt_propagation off
 
-#pragma opt_propagation reset
 
 extern s32 disp_find_exit, boss_target_added, camreset_timer, trans_lock_timer, lbl_80344474;
 extern s32 gCameraTargetPositionCount, gCameraTargetMode, prev_transmitter, retarget_timer, lbl_803443F0;
@@ -2915,7 +2896,6 @@ typedef struct DebugNameTables {
     char* subtype[59];
     char* action[17];
 } DebugNameTables;
-#pragma pop
 
 #pragma push
 
@@ -3442,10 +3422,8 @@ free_attention:
         break;
     }
 }
-#pragma opt_propagation reset
 #pragma pop
 
-#pragma push
 /* auto/text_80023ED0.c: camera_mode_follow from sabishii-bit's draft of camera_mode_follow (game/world/camera.c): their file with the other functions removed, names mapped to this project's symbols. */
 
 #ifndef offsetof
@@ -3564,9 +3542,7 @@ typedef struct CameraLevelScratch_80023ED0 {
  * mode's scratch vectors separate, which is why the local arrays below are
  * intentionally not shared between the switch arms.
  */
-#pragma opt_propagation off
 
-#pragma opt_propagation reset
 
 static inline f32 sqrtf(f32 x) {
     volatile f32 y;
@@ -4067,16 +4043,12 @@ void camera_mode_follow(s32 camIdx)
 
 
 /* Earlier CAMERA.OBJ form of DiffRate, including the no-transmitter path. */
-#pragma opt_lifetimes off
-
-#pragma opt_lifetimes reset
 
 
 
 
-#pragma opt_common_subs off
 
-#pragma opt_common_subs on
+
 
 
 
@@ -4088,17 +4060,12 @@ void camera_mode_follow(s32 camIdx)
  * step (scaled by the frame delta).  Returns the new yaw; the caller stores
  * it back.  Snaps to the target once within one step.
  */
-#pragma opt_propagation off
-
-#pragma opt_propagation reset
 
 
 
-#pragma opt_common_subs off
 
-#pragma opt_common_subs on
 
-#pragma opt_common_subs off
+
 
 
 #define CAMERA_LATCH_CHANGE()                                              \
@@ -4121,7 +4088,6 @@ void camera_mode_follow(s32 camIdx)
 
 #undef CAMERA_LATCH_CHANGE
 #undef CAMERA_SUPERVISOR_ABS
-#pragma opt_common_subs on
 
 /* ------------------------------------------------------------------ */
 /* CAMERA.OBJ tail, 0x8002951C..0x8002EFE8 (previously carried by combat.c). */
@@ -4383,13 +4349,9 @@ extern f32 HorzOffset, VertOffset;
 
 
 
-#pragma opt_propagation off
 
-#pragma opt_propagation reset
 
-#pragma opt_propagation off
 
-#pragma opt_propagation reset
 
 extern s32 gGameMode, active_player_mask, camhit_edge_skip;
 /* This TU's former file-local `CombatItem` was a partial view of the shipped
@@ -4398,9 +4360,7 @@ extern s32 gGameMode, active_player_mask, camhit_edge_skip;
 
 
 
-#pragma opt_propagation off
 
-#pragma opt_propagation reset
 
 extern s32 disp_find_exit, boss_target_added, camreset_timer, trans_lock_timer, lbl_80344474;
 extern s32 gCameraTargetPositionCount, gCameraTargetMode, prev_transmitter, retarget_timer, lbl_803443F0;
@@ -4457,7 +4417,6 @@ extern s32 WindowLeft, WindowRight, WindowTop, WindowBottom, WindowFudge;
  */
 extern s32 EnemyDescType(char* desc);
 extern char* enemy_type_names[];
-#pragma pop
 
 
 extern s32 radius_changed;
@@ -5276,9 +5235,7 @@ typedef struct CameraLevelScratch_80026CF0 {
  * mode's scratch vectors separate, which is why the local arrays below are
  * intentionally not shared between the switch arms.
  */
-#pragma opt_propagation off
 
-#pragma opt_propagation reset
 
 /* Keep the rendered view in sync with the simulation camera.  CAMERA.OBJ
  * expands this sequence at each early-out and transition arm. */
@@ -5326,9 +5283,7 @@ typedef struct CameraLevelScratch_80026CF0 {
 
 
 /* Earlier CAMERA.OBJ form of DiffRate, including the no-transmitter path. */
-#pragma opt_lifetimes off
 
-#pragma opt_lifetimes reset
 
 
 
@@ -5679,17 +5634,12 @@ void camera_mode_level(s32 reset)
  * step (scaled by the frame delta).  Returns the new yaw; the caller stores
  * it back.  Snaps to the target once within one step.
  */
-#pragma opt_propagation off
-
-#pragma opt_propagation reset
 
 
 
-#pragma opt_common_subs off
 
-#pragma opt_common_subs on
 
-#pragma opt_common_subs off
+
 
 
 #define CAMERA_LATCH_CHANGE()                                              \
@@ -5712,7 +5662,6 @@ void camera_mode_level(s32 reset)
 
 #undef CAMERA_LATCH_CHANGE
 #undef CAMERA_SUPERVISOR_ABS
-#pragma opt_common_subs on
 
 /* ------------------------------------------------------------------ */
 /* CAMERA.OBJ tail, 0x8002951C..0x8002EFE8 (previously carried by combat.c). */
@@ -5970,13 +5919,9 @@ extern f32 HorzOffset, VertOffset;
 
 
 
-#pragma opt_propagation off
 
-#pragma opt_propagation reset
 
-#pragma opt_propagation off
 
-#pragma opt_propagation reset
 
 extern s32 gGameMode, active_player_mask, camhit_edge_skip;
 /* This TU's former file-local `CombatItem` was a partial view of the shipped
@@ -5985,9 +5930,7 @@ extern s32 gGameMode, active_player_mask, camhit_edge_skip;
 
 
 
-#pragma opt_propagation off
 
-#pragma opt_propagation reset
 
 extern s32 disp_find_exit, boss_target_added, camreset_timer, trans_lock_timer, lbl_80344474;
 extern s32 gCameraTargetPositionCount, gCameraTargetMode, prev_transmitter, retarget_timer, lbl_803443F0;
@@ -6265,10 +6208,8 @@ void camera_orbit_update(s32 arg0) {
         }
     }
 }
-#pragma opt_lifetimes reset
 #pragma pop
 
-#pragma push
 /* auto/text_80027CA4.c: camera_collide_step from sabishii-bit's draft of camera_collide_step (game/world/camera.c): their file with the other functions removed, names mapped to this project's symbols. */
 
 #ifndef offsetof
@@ -6382,9 +6323,7 @@ typedef struct CameraLevelScratch_80027CA4 {
  * mode's scratch vectors separate, which is why the local arrays below are
  * intentionally not shared between the switch arms.
  */
-#pragma opt_propagation off
 
-#pragma opt_propagation reset
 
 /* Keep the rendered view in sync with the simulation camera.  CAMERA.OBJ
  * expands this sequence at each early-out and transition arm. */
@@ -6432,9 +6371,7 @@ typedef struct CameraLevelScratch_80027CA4 {
 
 
 /* Earlier CAMERA.OBJ form of DiffRate, including the no-transmitter path. */
-#pragma opt_lifetimes off
 
-#pragma opt_lifetimes reset
 
 /* Trigger-camera rail node (sTriggerCameras, stride 0x28). */
 typedef struct Transmitter {
@@ -6677,9 +6614,7 @@ s32 camera_collide_step(s32 camIdx, f32 blendThreshold)
 }
 
 
-#pragma opt_common_subs off
 
-#pragma opt_common_subs on
 
 
 
@@ -6691,17 +6626,12 @@ s32 camera_collide_step(s32 camIdx, f32 blendThreshold)
  * step (scaled by the frame delta).  Returns the new yaw; the caller stores
  * it back.  Snaps to the target once within one step.
  */
-#pragma opt_propagation off
-
-#pragma opt_propagation reset
 
 
 
-#pragma opt_common_subs off
 
-#pragma opt_common_subs on
 
-#pragma opt_common_subs off
+
 
 
 #define CAMERA_LATCH_CHANGE()                                              \
@@ -6724,7 +6654,6 @@ s32 camera_collide_step(s32 camIdx, f32 blendThreshold)
 
 #undef CAMERA_LATCH_CHANGE
 #undef CAMERA_SUPERVISOR_ABS
-#pragma opt_common_subs on
 
 /* ------------------------------------------------------------------ */
 /* CAMERA.OBJ tail, 0x8002951C..0x8002EFE8 (previously carried by combat.c). */
@@ -6982,13 +6911,9 @@ extern f32 HorzOffset, VertOffset;
 
 
 
-#pragma opt_propagation off
 
-#pragma opt_propagation reset
 
-#pragma opt_propagation off
 
-#pragma opt_propagation reset
 
 extern s32 gGameMode, active_player_mask, camhit_edge_skip;
 /* This TU's former file-local `CombatItem` was a partial view of the shipped
@@ -6997,9 +6922,7 @@ extern s32 gGameMode, active_player_mask, camhit_edge_skip;
 
 
 
-#pragma opt_propagation off
 
-#pragma opt_propagation reset
 
 extern s32 disp_find_exit, boss_target_added, camreset_timer, trans_lock_timer, lbl_80344474;
 extern s32 gCameraTargetPositionCount, gCameraTargetMode, prev_transmitter, retarget_timer, lbl_803443F0;
@@ -7056,7 +6979,6 @@ extern s32 WindowLeft, WindowRight, WindowTop, WindowBottom, WindowFudge;
  */
 extern s32 EnemyDescType(char* desc);
 extern char* enemy_type_names[];
-#pragma pop
 
 #pragma push
 
@@ -7214,7 +7136,6 @@ f32 camera_approach_yaw(void *cam, f32 target) {
     }
     return (f32)result;
 }
-#pragma opt_propagation reset
 #pragma pop
 
 
@@ -8634,7 +8555,6 @@ void get_cam_wpos_8002ABE0(s32 arg0) {
         }
     }
 }
-#pragma opt_lifetimes reset
 #pragma pop
 
 typedef struct CameraDataView {
@@ -9104,7 +9024,6 @@ void StandardCamera_8002B828(s32 arg0) {
     }
 }
 
-#pragma push
 
 typedef struct CameraTargetView_8002C180 {
     /* 0x00 */ s32 state;
@@ -9131,7 +9050,6 @@ typedef struct CameraStateView_8002C180 {
 } CameraStateView_8002C180;
 
 
-#pragma opt_propagation on
 f32 someone_will_be_off_screen(s32 arg0, f32 *pos) {
     s32 h;
     s32 w;
@@ -9227,7 +9145,6 @@ f32 someone_will_be_off_screen(s32 arg0, f32 *pos) {
     mgr->views[arg0].mat_pos_z = oldZ;
     return sx;
 }
-#pragma pop
 
 
 typedef struct CameraTargetView_8002C49C {
@@ -9506,7 +9423,6 @@ f32 get_yaw(f32 *to, f32 *from) {
 yaw_done:
     return FixAngle(angle);
 }
-#pragma opt_propagation reset
 #pragma pop
 
 
@@ -9829,7 +9745,6 @@ void get_attn_pos_8002C9A8(s32 arg0, f32 *out)
   cam->unvib += (s32)gFrameTicks;
 }
 
-#pragma push
 /* auto/text_8002CF78.c: InitCamera from sabishii-bit's draft of InitCamera (game/world/camera.c): their file with the other functions removed, names mapped to this project's symbols. */
 
 #ifndef offsetof
@@ -9943,9 +9858,7 @@ typedef struct CameraLevelScratch_8002CF78 {
  * mode's scratch vectors separate, which is why the local arrays below are
  * intentionally not shared between the switch arms.
  */
-#pragma opt_propagation off
 
-#pragma opt_propagation reset
 
 /* Keep the rendered view in sync with the simulation camera.  CAMERA.OBJ
  * expands this sequence at each early-out and transition arm. */
@@ -9993,16 +9906,12 @@ typedef struct CameraLevelScratch_8002CF78 {
 
 
 /* Earlier CAMERA.OBJ form of DiffRate, including the no-transmitter path. */
-#pragma opt_lifetimes off
-
-#pragma opt_lifetimes reset
 
 
 
 
-#pragma opt_common_subs off
 
-#pragma opt_common_subs on
+
 
 
 
@@ -10014,17 +9923,12 @@ typedef struct CameraLevelScratch_8002CF78 {
  * step (scaled by the frame delta).  Returns the new yaw; the caller stores
  * it back.  Snaps to the target once within one step.
  */
-#pragma opt_propagation off
-
-#pragma opt_propagation reset
 
 
 
-#pragma opt_common_subs off
 
-#pragma opt_common_subs on
 
-#pragma opt_common_subs off
+
 
 
 #define CAMERA_LATCH_CHANGE()                                              \
@@ -10047,7 +9951,6 @@ typedef struct CameraLevelScratch_8002CF78 {
 
 #undef CAMERA_LATCH_CHANGE
 #undef CAMERA_SUPERVISOR_ABS
-#pragma opt_common_subs on
 
 /* ------------------------------------------------------------------ */
 /* CAMERA.OBJ tail, 0x8002951C..0x8002EFE8 (previously carried by combat.c). */
@@ -10305,13 +10208,9 @@ extern f32 HorzOffset, VertOffset;
 
 
 
-#pragma opt_propagation off
 
-#pragma opt_propagation reset
 
-#pragma opt_propagation off
 
-#pragma opt_propagation reset
 
 extern s32 gGameMode, active_player_mask, camhit_edge_skip;
 /* This TU's former file-local `CombatItem` was a partial view of the shipped
@@ -10320,9 +10219,7 @@ extern s32 gGameMode, active_player_mask, camhit_edge_skip;
 
 
 
-#pragma opt_propagation off
 
-#pragma opt_propagation reset
 
 extern s32 disp_find_exit, boss_target_added, camreset_timer, trans_lock_timer, lbl_80344474;
 extern s32 gCameraTargetPositionCount, gCameraTargetMode, prev_transmitter, retarget_timer, lbl_803443F0;
@@ -10946,7 +10843,6 @@ extern s32 WindowLeft, WindowRight, WindowTop, WindowBottom, WindowFudge;
  */
 extern s32 EnemyDescType(char* desc);
 extern char* enemy_type_names[];
-#pragma pop
 
 
 extern s32 WindowLeftLim;

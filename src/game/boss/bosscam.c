@@ -220,7 +220,6 @@ static inline f32 CamSpringAngle(f32 *vel, f32 cur, f32 target, f32 max, f32 rat
     return LimitCamVal2(vel, 1, cur, target, -max, max, rate, 0.1f);
 }
 
-#pragma optimize_for_size on
 s32 TriggerCamUpdate(void) {
     f32* x;
     f32* y;
@@ -287,7 +286,6 @@ s32 TriggerCamUpdate(void) {
     }
     return gTriggerCameraState;
 }
-#pragma optimize_for_size reset
 
 void TriggerCameraEnd(void) {
     gTriggerCameraDelay = 0;
@@ -327,8 +325,6 @@ void TriggerCameraActivate(u8 *arg0, f32 *arg1, f32 *arg2, s32 arg3, s32 arg4, s
     vibrators_off();
 }
 
-#pragma push
-#pragma optimize_for_size on
 s32 CameraLimitPlayerDpos(s32 idx, f32 *pos, s32 arg2) {
     s32 result;
     s32 *obj;
@@ -353,11 +349,7 @@ s32 CameraLimitPlayerDpos(s32 idx, f32 *pos, s32 arg2) {
     }
     return result;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
-#pragma optimize_for_size on
 void CamLimitPlayerDpos(u8 *camera, u8 *ps, f32 *dpos, s32 arg) {
     f32 padTop[3];
     f32 world[3];
@@ -428,8 +420,6 @@ void CamLimitPlayerDpos(u8 *camera, u8 *ps, f32 *dpos, s32 arg) {
         dpos[2] = world[2] - *(f32 *)(ps + 0x54 + 8);
     }
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 static inline void CheckPlane(f32 dist, s32 bit, f32 *best, s32 *side, s32 *mask) {
     if (dist < *best) {
@@ -558,7 +548,6 @@ s32 BossCameraUpdate(void) {
     return 1;
 }
 
-#pragma push
 static inline f32 CamAtan2(f32 y, f32 x) {
     return atan2(y, x);
 }
@@ -586,7 +575,6 @@ static inline void CamTurn(f32 yaw, f32 dist, f32 pitch) {
     CamDebug(yaw, dist, pitch);
 }
 
-#pragma optimize_for_size on
 void BossCamBossCalc(void) {
     u8 unused0[20];
     f32 yaw;
@@ -842,10 +830,7 @@ void BossCamBossCalc(void) {
         CamTurn(yaw, dist, pitch);
     }
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 static inline f32 MinPlayerDist_8001D750(f32 *cam) {
     f32 pt[3];
     f32 minDist;
@@ -885,7 +870,6 @@ static inline void CamFollow_8001D750(f32 *pos, f32 yaw, f32 dist, f32 pitch) {
 }
 
 
-#pragma optimize_for_size on
 void BossCamPlayerCalc(void) {
     f32 pos[3];
     u8 unused[4];
@@ -954,14 +938,10 @@ void BossCamPlayerCalc(void) {
         CamFollow_8001D750(pos, yaw, target, pitch);
     }
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 static inline f32 CamSpring(f32 *vel, f32 cur, f32 target, f32 max, f32 rate) {
     return LimitCamVal2(vel, 0, cur, target, -max, max, rate, 0.0f);
 }
-#pragma optimize_for_size on
 void BossCamLimitAttn(f32 *pos) {
     char buf[0x24];
     f32 d[3];
@@ -1032,7 +1012,6 @@ void BossCamLimitAttn(f32 *pos) {
         }
     }
 }
-#pragma pop
 
 void BossCameraStart(void) {
     bosscam_data *p;
@@ -1062,9 +1041,6 @@ void BossCameraStart(void) {
         gGameCamera[0x108 / 4] = gGameCamera[0xF8 / 4] = gGameCamera[0xF0 / 4] = 0.0f;
 }
 
-#pragma push
-#pragma cplusplus on
-#pragma optimize_for_size on
 f32 GetPlayerViewDist(f32 *arg0) {
     f32 r;
     f32 d;
@@ -1091,15 +1067,12 @@ f32 GetPlayerViewDist(f32 *arg0) {
     }
     return best;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 static inline void scaleVec(f32* v, f64 s) {
     v[0] *= s;
     v[1] *= s;
     v[2] *= s;
 }
-#pragma optimize_for_size on
 void GetBossAvgPos(f32* out, f32* minIn, f32* maxIn, s32 mode, f32 t) {
     f32* target = (f32*)(gBossObj + 0x4C);
     f32 lo[3];
@@ -1146,10 +1119,7 @@ void GetBossAvgPos(f32* out, f32* minIn, f32* maxIn, s32 mode, f32 t) {
         out[i] = 0.5 * (lo[i] + hi[i]);
     }
 }
-#pragma optimize_for_size reset
 
-#pragma push
-#pragma optimize_for_size on
 /* GUESS - hypothetical helper. The original source of this part is unknown; this
  * form is reconstructed from two kinds of evidence in the target code:
  *  - the frame of GetActualAvgVec holds 12 unused float words, which is what two
@@ -1300,7 +1270,6 @@ f32 GetActualAvgVec(f32 *out, f32 *pos, s32 flag)
   }
   return total;
 }
-#pragma pop
 
 void GameCameraInit(void) {
     gGameCamera = (f32 *)gGameCameraData;

@@ -276,8 +276,6 @@ u64 sPreviousFlags;
 u64 gControllerButtons;
 
 
-#pragma push
-#pragma optimize_for_size on
 BOOL active_player_edge(u32 arg0) {
     s32 i;
 
@@ -288,7 +286,6 @@ BOOL active_player_edge(u32 arg0) {
     }
     return FALSE;
 }
-#pragma pop
 
 /* staged pad arrays (static, but defined after PlayerControl is first used) */
 static f32 right_jstick_ang[4];
@@ -320,8 +317,6 @@ s32 new_menu_back(s32 arg0) {
     return 0;
 }
 
-#pragma push
-#pragma optimize_for_size on
 void controls_remove_active_player(s32 plyr) {
     int i;
 
@@ -362,8 +357,6 @@ s32 controls_first_active_player(void) {
     }
     return -1;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 s32 new_menu_accept(s32 arg0, s32 arg1) {
     s32 ret;
@@ -383,8 +376,6 @@ s32 new_menu_accept(s32 arg0, s32 arg1) {
     return 0;
 }
 
-#pragma push
-#pragma optimize_for_size on
 s32 start_no_assignment(void) {
     s32 i;
     for (i = 0; i < 4; i++) {
@@ -394,8 +385,6 @@ s32 start_no_assignment(void) {
     }
     return 0;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 
 s32 and_edges(u32 arg0);
@@ -466,8 +455,6 @@ s32 new_right(s32 arg0) {
     return 0;
 }
 
-#pragma push
-#pragma optimize_for_size on
 BOOL any_level(u32 arg0) {
     s32 i;
 
@@ -488,8 +475,6 @@ BOOL any(u32 arg0) {
     }
     return FALSE;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 
 s32 and_edges(u32 arg0);
@@ -503,7 +488,6 @@ s32 new_ctrl(u32 arg0, s32 arg1) {
     return 0;
 }
 
-#pragma push
 s32 assign_controller(s32);
 
 static inline BOOL isPresent(s32 i) {
@@ -513,7 +497,6 @@ static inline BOOL isPresent(s32 i) {
     return FALSE;
 }
 
-#pragma optimize_for_size on
 s32 and_edges(u32 mask) {
     s32 i;
     s32 hit;
@@ -545,8 +528,6 @@ s32 and_edges(u32 mask) {
     }
     return 0;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 BOOL assigned_controller(s32 arg0) {
     if (pad_to_player[arg0] >= 0) {
@@ -597,7 +578,6 @@ s32 assign_controller(s32 arg0) {
     return -1;
 }
 
-#pragma push
 static inline void SendPadData(s32 chan) {
     u8 buf[6];
 
@@ -607,8 +587,6 @@ static inline void SendPadData(s32 chan) {
     }
 }
 
-#pragma push
-#pragma optimize_for_size on
 void vibrators_off(void) {
     PadCmds cmds = vibe_off_cmds;
     s32 i;
@@ -623,11 +601,7 @@ void vibrators_off(void) {
     }
     PADControlAllMotors(cmds.cmd);
 }
-#pragma pop
-#pragma pop
 
-#pragma push
-#pragma optimize_for_size on
 static inline void SendPadStrength(s32 chan, f32 strength) {
     u8 buf[6];
 
@@ -654,12 +628,9 @@ void do_vibe(s32 arg0, s32 arg1, s32 arg2) {
         *(s32 *)(base + arg0 * 8 + 0x65C) = arg2;
     }
 }
-#pragma pop
 
-#pragma push
 s32 joyReadPad(s32 arg0, PadButton *out);
 
-#pragma optimize_for_size on
 u8 joyGetStatus(s32 arg0, PadButton *arg1) {
     s32 next;
     s32 slot;
@@ -810,8 +781,6 @@ u8 joyGetStatus(s32 arg0, PadButton *arg1) {
     pad_lock = 0;
     return 0;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 #define CLAMP_ANALOG(v) (((v) <= 0) ? 0 : ((v) >= 0xFF) ? 0xFF : (u8)(v))
 
@@ -941,7 +910,6 @@ s32 joyReadPad(s32 arg0, PadButton *out)
   return 1;
 }
 
-#pragma push
 void ClearPlayerControl(s32, s32);
 void ClearAllPlayerControls(s32);
 
@@ -959,26 +927,17 @@ static inline void clearSlots(s32 val) {
     }
 }
 
-#pragma optimize_for_size on
 void EnablePlayerControls(void) {
     clearSlots(disable_player_controls = 0);
     ClearAllPlayerControls(4);
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
-#pragma push
-#pragma optimize_for_size on
 void DisablePlayerControls(void) {
     clearSlots(disable_player_controls = 0);
     ClearAllPlayerControls(4);
     disable_player_controls = 1;
 }
-#pragma pop
-#pragma pop
 
-#pragma push
 static inline void resetSlot(s32 i, s32 val) {
     PlayerControl[i].inactive = val;
     PlayerControl[i].levels = 0;
@@ -993,7 +952,6 @@ static inline void resetSlot(s32 i, s32 val) {
     PlayerControl[i].firemag = 0.0f;
 }
 
-#pragma optimize_for_size on
 void ClearControls(void) {
     s32 i;
     s32 j;
@@ -1008,10 +966,7 @@ void ClearControls(void) {
         pad_old_levels[i] = 0;
     }
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 void InitJoyAng(void);
 
 static void clear_button_records_32964(u8 *p) {
@@ -1022,7 +977,6 @@ static void clear_button_records_32964(u8 *p) {
     }
 }
 
-#pragma optimize_for_size on
 void InitPlayerControls(void) {
     int i, j;
 
@@ -1052,14 +1006,9 @@ void InitPlayerControls(void) {
     }
     InitJoyAng();
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 void ClearPlayerControl(s32 arg0, s32 arg1);
 
-#pragma push
-#pragma optimize_for_size on
 static inline void clearFlags(s32 value) {
     s32 i;
 
@@ -1093,7 +1042,6 @@ void ClearAllPlayerControls(s32 arg0) {
     all_edges = 0;
     all_repedges = 0;
 }
-#pragma pop
 
 void ClearPlayerControl(s32 arg0, s32 arg1) {
     PlayerControl[arg0].inactive = arg1;
@@ -1108,9 +1056,7 @@ void ClearPlayerControl(s32 arg0, s32 arg1) {
     PlayerControl[arg0].fireang = 0.0f;
     PlayerControl[arg0].firemag = 0.0f;
 }
-#pragma pop
 
-#pragma push
 void ReadControls(void);
 void ControlsUpdate(void);
 s32 CheckSpecials(s32, u32);
@@ -1178,7 +1124,6 @@ static inline void fn_80032B84_print(void) {
     }
 }
 
-#pragma optimize_for_size on
 void PlayerControls(void) {
     s32 n;
     PLAYERCONTROL *e;
@@ -1263,14 +1208,11 @@ void PlayerControls(void) {
         pad_trace_point = 0x1F3;
     }
 }
-#pragma pop
 
-#pragma push
 static const f64 kHalfPi = 1.570796327;
 static const f64 kNegHalfPi = -1.570796327;
 static const f64 kZero = 0.0;
 static const f64 kPi = 3.141592654;
-#pragma optimize_for_size on
 void InitJoyAng(void) {
     f32 zero;
     f32 yy;
@@ -1311,10 +1253,7 @@ void InitJoyAng(void) {
         y += 1.0;
     }
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 static inline void PadCopy(void* dst, void* src, s32 n)
 {
     u8* p = src;
@@ -1354,7 +1293,6 @@ static inline s32 PFs4(s32 now, s32 old) { if (now && !old) return now << 4; ret
 static inline s32 PFs2(s32 now, s32 old) { if (now && !old) return now << 2; return 0; }
 static inline s32 PFs0(s32 now, s32 old) { if (now && !old) return now << 0; return 0; }
 void serve_mtap();
-#pragma optimize_for_size on
 void ControlsUpdate(void) {
     u32 n6, n4, n2;
     u32 m1;
@@ -1524,9 +1462,7 @@ void ControlsUpdate(void) {
     ctrls_updating = 0;
     pad_trace_point = 399;
 }
-#pragma pop
 
-#pragma push
 static inline void ResetCombo(ComboState *s) {
     s->step = 0;
     s->timer = 0;
@@ -1542,8 +1478,6 @@ static inline void ResetCombos(ComboState *states) {
 
 
 
-#pragma push
-#pragma optimize_for_size on
 s32 CheckSpecials(s32 player, u32 buttons) {
     u32 input;
     Combo *combo;
@@ -1610,8 +1544,6 @@ s32 CheckSpecials(s32 player, u32 buttons) {
     }
     return result;
 }
-#pragma pop
-#pragma pop
 
 f32 sqrtf(f32);
 s32 get_button(PadButton *, s32);
@@ -1799,7 +1731,6 @@ void ReadControls(void) {
     pad_trace_point = 0x12B;
 }
 
-#pragma push
 extern void init_controls(void);
 
 static inline void ClearArrays(s32 val) {
@@ -1810,17 +1741,13 @@ static inline void ClearArrays(s32 val) {
     }
 }
 
-#pragma optimize_for_size on
 void InitControls(void) {
     init_controls();
     ClearArrays(0);
     init_all_dir_info();
     ctrls_initialized = 1;
 }
-#pragma pop
 
-#pragma push
-#pragma optimize_for_size on
 static inline s32 fn_8003480C_test(s32 i) {
     s32 r = sceMtapPortOpen(i);
     return r;
@@ -1851,8 +1778,6 @@ void serve_mtap(void) {
     }
     pad_trace_point = 199;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 s32 get_button(PadButton *arg0, s32 arg1) {
     if (arg0->flags & 1) {
@@ -1882,9 +1807,7 @@ s32 get_button(PadButton *arg0, s32 arg1) {
     return 0;
 }
 
-#pragma push
 void MtapOpenPort();
-#pragma optimize_for_size on
 void init_controls(void) {
     s32 i;
     s32 chan;
@@ -1938,11 +1861,7 @@ void init_controls(void) {
     memset(aiPadTermID, 0, 0x10);
     memset(abHasActuator, 0, 4);
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
-#pragma optimize_for_size on
 static inline s32 fn_80034B3C_test(s32 i) {
     s32 r = sceMtapPortOpen(i);
     return r;
@@ -1993,7 +1912,6 @@ void MtapOpenPort(s32 i) {
         }
     }
 }
-#pragma pop
 
 f32 sqrtf(f32 x) {
     volatile f32 y;

@@ -178,7 +178,6 @@ void serve_busy(s32 arg0) {
     }
 }
 
-#pragma push
 char* movie_list1[] = {
     "midway", "opening", "title2", "jes_arc", "val_kni", "war_dwa", "wiz_sor",
 };
@@ -194,7 +193,6 @@ static const GXColor sBootKColor = {0, 0, 0, 2};
 u8 gDvdScratchFileInfo[0x3C];
 u8 orthoProjMtx[0x40];
 f32 gScreenData[7];
-#pragma optimize_for_size on
 void main_init(void) {
     u8 mtx[0x30];
     GXColor clear;
@@ -244,13 +242,9 @@ void main_init(void) {
     AXInit();
     sndVoiceInit();
 }
-#pragma optimize_for_size reset
-#pragma pop
-
-#pragma push
 
 
-#pragma optimize_for_size on
+
 void test_movies(void) {
     LockMem(1);
     while (dbg_test_movies != 0) {
@@ -291,12 +285,8 @@ void test_movies(void) {
         }
     }
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 
-#pragma optimize_for_size on
 void main(void) {
     void* data;
     char work[16];
@@ -446,8 +436,6 @@ void main(void) {
         }
     }
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 void main_report_cb(char **arg0, s32 arg1) {
     switch (arg1) {
@@ -479,8 +467,6 @@ void main_print_cb(char *arg0) {
     sDbgPrintY += 0xC;
 }
 
-#pragma push
-#pragma optimize_for_size on
 void game_init_once(s32 *arg0) {
     char buf[32];
 
@@ -509,8 +495,6 @@ void game_init_once(s32 *arg0) {
     pbDmaSchedule(0x145, gDmaNullPacket, 0);
     bulletproof_printf("Initialization Done. MEM=%d\n", BytesFree());
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 /* this file's .sbss (0x803449A0..0x803449D0), defined after the code and in
  * reverse address order (MWCC allocates .sbss in reverse order of definition) */

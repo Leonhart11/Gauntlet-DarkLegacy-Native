@@ -1,7 +1,6 @@
 /* game/mb/mb_particle.c: 0x800cbc4c-0x800d190c, merged from 44 single-function units. */
 #include "common.h"
 
-#pragma push
 /* auto/text_800CBC4C.c: MBDrawPsys from sabishii-bit's draft of MBDrawPsys (game/mb/mb_particle.c): their file with the other functions removed, names mapped to this project's symbols. */
 /*
  * mb_particle.c - MB particle system (MB_PARTICLE.OBJ).
@@ -945,25 +944,13 @@ static inline void psysListAdd(PsysList* l, Psys* p) {
  * ======================================================================= */
 
 /* 0x800CCE8C - cycling (shared) rect position */
-#pragma opt_lifetimes on
-#pragma opt_propagation off
 
-#pragma opt_lifetimes reset
-#pragma opt_propagation reset
 
 /* 0x800CD02C - unique (free-slot) rect position */
-#pragma opt_lifetimes on
-#pragma opt_propagation off
 
-#pragma opt_lifetimes reset
-#pragma opt_propagation reset
 
 /* 0x800CD254 - one shared position per frame (from node origin) */
-#pragma opt_lifetimes on
-#pragma opt_propagation off
 
-#pragma opt_lifetimes reset
-#pragma opt_propagation reset
 
 
 
@@ -973,35 +960,21 @@ static inline void psysListAdd(PsysList* l, Psys* p) {
 
 /* 0x800CDA94 - transform the psys base direction by the node basis, normalize.
  * Never inlined in the target (bl getCurrentDir from every caller). */
-#pragma dont_inline on
 
-#pragma dont_inline off
 
 
 
 /* 0x800CD330 - cycling (shared) cone direction */
-#pragma opt_lifetimes on
-#pragma opt_propagation off
 
-#pragma opt_lifetimes reset
-#pragma opt_propagation reset
 
 /* 0x800CD4DC - unique (free-slot) cone direction */
-#pragma opt_lifetimes off
 
-#pragma opt_lifetimes reset
 
 /* 0x800CD718 - random spherical direction (unit cube rejection + normalize) */
-#pragma opt_lifetimes off
 
-#pragma opt_lifetimes reset
 
 /* 0x800CD90C - cycling (frame) direction */
-#pragma opt_lifetimes on
-#pragma opt_propagation off
 
-#pragma opt_lifetimes reset
-#pragma opt_propagation reset
 
 
 
@@ -1497,9 +1470,7 @@ phaseD:
  *  Emitter setup                                                          *
  * ======================================================================= */
 
-#pragma opt_propagation off
 
-#pragma opt_propagation reset
 
 /* Average a linear rate over the beginning, end, or all of its interval.
  * The Xbox PDB retains these five parameters; the PS2 body and its calls
@@ -1587,9 +1558,7 @@ typedef struct WorldPsys { /* 0x138 - WORLDPSYS (Id=3284) */
 /* 0x800CEA18 - push/remove/query the "current draw node" stack (<=100).
  * NOTE: PDB name MBPsysSetDebugNode is inferred, not string-anchored. */
 
-#pragma opt_propagation off
 
-#pragma opt_propagation reset
 
 /* ======================================================================= *
  *  Creation API                                                           *
@@ -1690,25 +1659,19 @@ extern f32 dbg_flame_f3;
 /* 0x800D138C - release a Psys, its scene node and its pool-backed buffers.
  * The argument is the retired-list record: GC loads Psys.node at +0x28,
  * then clears that scene node's data.psys at +0x70 before removing it. */
-#pragma opt_common_subs off
 
-#pragma opt_common_subs reset
 
 
 
 /* 0x800D1530 - freePsysMem: return a block, coalescing neighbours.
  * Documented reconstruction (NonMatching). */
-#pragma opt_lifetimes off
 
-#pragma opt_lifetimes reset
 
 
 
 /* 0x800D1800 - MBInitPsys: build the 120000-byte block pool + index arrays.
  * Documented reconstruction (NonMatching). */
-#pragma pop
 
-#pragma push
 /* PBWINDOW seen from DrawPsysSub: clip planes and the projection scale terms. */
 typedef struct PsysWindowView { u8 pad[0x58]; f32 near_z; f32 far_z; u8 pad2[0x20]; f32 proj_xx; u8 pad3[0x10]; f32 proj_yy; } PsysWindowView;
 /* *gWinGlobals (PBGLOBAL): cwin_p = current window. */
@@ -1742,7 +1705,6 @@ static inline void VecScaleAdd(f32 *out, f32 *axis, f32 s, f32 *base) {
 
 void GXSetChanMatColor(s32, GXColor);
 
-#pragma optimize_for_size on
 void DrawPsysSub(f32 *pos, u32 color, s32 unused, s32 s, s32 t, f32 size) {
     unsigned int alpha;
     u8 red;
@@ -1847,8 +1809,6 @@ void DrawPsysSub(f32 *pos, u32 color, s32 unused, s32 s, s32 t, f32 size) {
         psys_num_rendered++;
     }
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 /* Functions from 0x800CCD7C to 0x800CCE8C, found by decomp-toolkit. */
 #include "common.h"
@@ -1877,7 +1837,6 @@ void getPPosLinear(Psys *arg0, f32 *arg1, f32 *arg2, f32 *arg3, f32 farg0) {
     M2C_FIELD(arg1, f32 *, 8) = (f32) ((M2C_FIELD(arg2, f32 *, 8) * farg0) + M2C_FIELD(arg3, f32 *, 8));
 }
 
-#pragma push
 typedef struct PsysVec3 {
     f32 x, y, z;
 } PsysVec3;
@@ -1937,7 +1896,6 @@ static inline PsysVec3* Emitter_GetPoint(PsysPosShareView* e, s32 idx) {
     return &e->init_pos_lst[idx];
 }
 
-#pragma optimize_for_size on
 s32 getNewPosRectShare(PsysPosShareView* e, f32 (*m)[4]) {
     s32 idx;
 
@@ -1948,10 +1906,7 @@ s32 getNewPosRectShare(PsysPosShareView* e, f32 (*m)[4]) {
     Emitter_InitPoint(e, Emitter_GetPoint(e, idx), m);
     return idx;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 typedef struct {
     u8 pad0[0x10];
     f32 *init_pos_lst;
@@ -1965,7 +1920,6 @@ typedef struct {
 
 extern u32 pbRand(void);
 
-#pragma optimize_for_size on
 s32 getNewPosRectUnique(PsysPosUniqueView *e, f32 (*m)[4]) {
     s32 count;
     s32 idx;
@@ -2013,8 +1967,6 @@ done:
     p[2] = x * m[0][2] + y * m[1][2] + z * m[2][2] + m[3][2];
     return idx;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 /* Functions from 0x800CD254 to 0x800CD330, found by decomp-toolkit. */
 #include "common.h"
@@ -2092,7 +2044,6 @@ s32 getNewPosSingle1(PsysPosSlotView *arg0, PsysMtxTrans *arg1) {
     return 0;
 }
 
-#pragma push
 typedef struct {
     u8 pad0[0xC];
     PsysVec3 *init_dir_lst;
@@ -2126,7 +2077,6 @@ static inline PsysVec3 *Emitter_800CD330_Point(PsysDirShareView *e, s32 idx) {
 
 
 
-#pragma optimize_for_size on
 s32 getNewDirConeShare(PsysDirShareView *e, s32 arg1) {
     s32 idx;
     f32 v38[3];
@@ -2163,10 +2113,7 @@ s32 getNewDirConeShare(PsysDirShareView *e, s32 arg1) {
     p->z = c1 * v20[2] + c2 * v38[2] + s2 * v2C[2];
     return idx;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 typedef struct {
     u8 pad0[0xC];
     PsysVec3 *init_dir_lst;
@@ -2213,7 +2160,6 @@ static inline s32 Emitter_800CD4DC_Alloc(PsysDirUniqueView *e) {
 }
 
 
-#pragma optimize_for_size on
 s32 getNewDirConeUnique(PsysDirUniqueView *e, s32 arg1)
 {
   s32 idx;
@@ -2260,7 +2206,6 @@ s32 getNewDirConeUnique(PsysDirUniqueView *e, s32 arg1)
   p->z = ((c1 * v20[2]) + (c2 * v38[2])) + (s2 * v2C[2]);
   return idx;
 }
-#pragma pop
 
 /* Unreferenced static sin/cos helper between the cone and sphere generators.
  * The linker dead-strips it, but compiling it here is what pools getSinCos's
@@ -2286,7 +2231,6 @@ static f32 calcSinCos(f32 *out, f32 x) {
     return x * u + x;
 }
 
-#pragma push
 typedef struct {
     u8 pad0[0xC];
     f32 *init_dir_lst;
@@ -2297,7 +2241,6 @@ typedef struct {
 } PsysDirSphereView;
 
 extern u32 pbRand(void);
-#pragma optimize_for_size on
 s32 getNewDirSphere(PsysDirSphereView *e) {
     s32 count;
     s32 idx;
@@ -2358,10 +2301,7 @@ done:
     }
     return idx;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 typedef struct {
     u8 pad0[0xC];
     u8 *init_dir_lst;
@@ -2388,7 +2328,6 @@ static inline s32 fn_800CD90C_prev(PsysDirSlotView *arg0) {
     return idx;
 }
 
-#pragma optimize_for_size on
 s32 getNewDirFrame(PsysDirSlotView *arg0, s32 arg1) {
     PsysModuleGlobals *s = &psi;
     s32 idx;
@@ -2404,8 +2343,6 @@ s32 getNewDirFrame(PsysDirSlotView *arg0, s32 arg1) {
     s->dirSlot = idx;
     return idx;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 /* Functions from 0x800CD9B0 to 0x800CD9B8, found by decomp-toolkit. */
 #include "common.h"
@@ -2457,7 +2394,6 @@ void getOrthoVecs(f32 *arg0, f32 *arg1, f32 *arg2) {
 
 #pragma push
 #pragma cplusplus on
-#pragma optimize_for_size on
 extern "C" void getCurrentDir(Psys *obj, f32 *m, f32 *out) {
     f32 rx, ry, rz;
     f32 len;
@@ -2601,25 +2537,13 @@ s32 MBTraversePsys(void *arg0, s32 arg1) {
  */
 
 /* 0x800CCE8C - cycling (shared) rect position */
-#pragma opt_lifetimes on
-#pragma opt_propagation off
 
-#pragma opt_lifetimes reset
-#pragma opt_propagation reset
 
 /* 0x800CD02C - unique (free-slot) rect position */
-#pragma opt_lifetimes on
-#pragma opt_propagation off
 
-#pragma opt_lifetimes reset
-#pragma opt_propagation reset
 
 /* 0x800CD254 - one shared position per frame (from node origin) */
-#pragma opt_lifetimes on
-#pragma opt_propagation off
 
-#pragma opt_lifetimes reset
-#pragma opt_propagation reset
 
 
 
@@ -2629,35 +2553,21 @@ s32 MBTraversePsys(void *arg0, s32 arg1) {
 
 /* 0x800CDA94 - transform the psys base direction by the node basis, normalize.
  * Never inlined in the target (bl getCurrentDir from every caller). */
-#pragma dont_inline on
 
-#pragma dont_inline off
 
 
 
 /* 0x800CD330 - cycling (shared) cone direction */
-#pragma opt_lifetimes on
-#pragma opt_propagation off
 
-#pragma opt_lifetimes reset
-#pragma opt_propagation reset
 
 /* 0x800CD4DC - unique (free-slot) cone direction */
-#pragma opt_lifetimes off
 
-#pragma opt_lifetimes reset
 
 /* 0x800CD718 - random spherical direction (unit cube rejection + normalize) */
-#pragma opt_lifetimes off
 
-#pragma opt_lifetimes reset
 
 /* 0x800CD90C - cycling (frame) direction */
-#pragma opt_lifetimes on
-#pragma opt_propagation off
 
-#pragma opt_lifetimes reset
-#pragma opt_propagation reset
 
 
 
@@ -2675,9 +2585,7 @@ s32 MBTraversePsys(void *arg0, s32 arg1) {
  *  Emitter setup                                                          *
  * ======================================================================= */
 
-#pragma opt_propagation off
 
-#pragma opt_propagation reset
 
 /* Average a linear rate over the beginning, end, or all of its interval.
  * The Xbox PDB retains these five parameters; the PS2 body and its calls
@@ -2720,12 +2628,10 @@ static inline u8 psysHasVolume(Psys* p) {
     return vol;
 }
 
-#pragma opt_propagation off
 static inline int inline_fn(Psys *arg0, Psys *arg1)
 {
   return arg0->dir_bits + arg1->pos_bits;
 }
-#pragma opt_propagation reset
 
 /* 0x800CDCE4 - choose spawn generators + size the ring/index/usage buffers.
  * Wires dir_func/pos_func/ppos_func based on the emit distribution and
@@ -3184,10 +3090,8 @@ static void setupNewPMode_800CDCE4(Psys* p) {
         p->pos_last = 0xFFFF;
     }
 }
-#pragma opt_propagation reset
 #pragma pop
 
-#pragma push
 /* Functions from 0x800CE758 to 0x800CEAF0, found by decomp-toolkit. */
 #include "common.h"
 
@@ -3303,7 +3207,6 @@ void setupParms(Psys *pp) {
 
 
 
-#pragma optimize_for_size on
 s32 MBPsysSetDebugNode(u32 arg0, s32 arg1) {
     s32 i;
     s32 j;
@@ -3335,13 +3238,8 @@ s32 MBPsysSetDebugNode(u32 arg0, s32 arg1) {
     }
     return 0;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 #pragma push
-#pragma optimize_for_size on
-#pragma cplusplus on
-#pragma optimize_for_size on
 #pragma cplusplus on
 extern "C" u8 *MBNewWorldPsys(s32 arg0, s32 arg1, u32 arg2, s32 arg3, char *arg4, s32 arg5) {
     u8 *data;
@@ -3369,11 +3267,8 @@ extern "C" u8 *MBNewWorldPsys(s32 arg0, s32 arg1, u32 arg2, s32 arg3, char *arg4
     }
     return obj;
 }
-#pragma cplusplus reset
-#pragma optimize_for_size reset
 #pragma pop
 
-#pragma push
 /* PSYS viewed with its PSYSPARM unions as plain float quads (the MBPsysSet*
  * setters and setWorldParms write e_rate / p_parms element-wise). */
 typedef struct PsysFlat {
@@ -3472,7 +3367,6 @@ static inline void SetRange_800CEBC0(PsysPresetView *defs, PsysNode *obj, s32 ty
 
 
 
-#pragma optimize_for_size on
 void setWorldParms(MBObject *obj_, Psys *emit_, PsysDescrip *param_, f32 *dir) {
     PsysNode *obj = (PsysNode *)obj_;
     PsysFlat *emit = (PsysFlat *)emit_;
@@ -3649,9 +3543,7 @@ void setWorldParms(MBObject *obj_, Psys *emit_, PsysDescrip *param_, f32 *dir) {
     }
     obj->flags = flags;
 }
-#pragma pop
 
-#pragma push
 
 static inline void normalize(f32 *out, f32 *in) {
     f32 len;
@@ -3678,7 +3570,6 @@ static inline void normalize(f32 *out, f32 *in) {
     out[1] = y;
     out[2] = z;
 }
-#pragma optimize_for_size on
 MBObject *MBPsysFlame(s32 arg0, s32 arg1, f32 *dir, f32 f1, f32 f2, f32 f3) {
     u8 *base = (u8 *)preset_list;
 
@@ -3715,8 +3606,6 @@ MBObject *MBPsysFlame(s32 arg0, s32 arg1, f32 *dir, f32 f1, f32 f2, f32 f3) {
     }
     return MBNewPsysDescrip(arg0, arg1, 0, base + 0xD0C);
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 MBObject *MBPsysFirework(s32 arg0, s32 arg1, f32 f1, f32 f2, s32 arg2, s32 arg3, s32 arg4, s32 arg5, f32 f3, f32 f4, f32 f5) {
     u8 *p = (u8 *)preset_list;
@@ -3745,7 +3634,6 @@ MBObject *MBPsysFirework(s32 arg0, s32 arg1, f32 f1, f32 f2, s32 arg2, s32 arg3,
     return r;
 }
 
-#pragma push
 #define PSYS_CLAMP(x, lo, hi) ((x) < (lo) ? (lo) : ((x) > (hi) ? (hi) : (x)))
 #define PSYS_BYTE(c, shift) ((1.0f / 255.0f) * (u8)((c) >> (shift)))
 
@@ -3876,7 +3764,6 @@ static inline void psysSetTexName(PsysNode *obj, char *name) {
     psysSetTexObj(obj, id);
 }
 
-#pragma optimize_for_size on
 MBObject *MBNewPsysDescrip(s32 arg0, u32 arg1, s32 arg2, void *params) {
     PsysPresetView *g = (PsysPresetView *)preset_list;
     PsysDescrip *p = params;
@@ -4002,7 +3889,6 @@ MBObject *MBNewPsysDescrip(s32 arg0, u32 arg1, s32 arg2, void *params) {
     }
     return (MBObject *)obj;
 }
-#pragma pop
 
 static inline void *fn_800D079C_default(void *arg1, s32 arg2) {
     if (arg1 == NULL) {
@@ -4032,9 +3918,7 @@ MBObject *MBNewPsysDefault(void *arg0, void *arg1, s32 arg2) {
     return ret;
 }
 
-#pragma push
 
-#pragma optimize_for_size on
 void *createPsysNode(s32 arg0, s32 arg1, s32 arg2, s32 arg3) {
     u8 *base = (u8 *)&psi;
     u8 *obj;
@@ -4069,9 +3953,7 @@ void *createPsysNode(s32 arg0, s32 arg1, s32 arg2, s32 arg3) {
     *(f32 *)(sub + 0xA4) = 10.0f;
     return obj;
 }
-#pragma pop
 
-#pragma push
 
 
 /* psi (PSYSINFO) seen as the active-psys list head (PSYSLIST active @0). */
@@ -4182,7 +4064,6 @@ static inline u32 Unk800D08FC_GetEntry(PsysPbGlobal *mgr, long id) {
     return (u32)&mgr->model_p->info[id >> 16].header->romtexs[id & 0xFFFF];
 }
 
-#pragma optimize_for_size on
 void *allocPsys(s32 arg0)
 {
   PsysPbGlobal *mgr = Unk800D08FC_GetMgr();
@@ -4255,7 +4136,6 @@ void *allocPsys(s32 arg0)
   obj->p_tex = 0;
   return obj;
 }
-#pragma pop
 
 /* Functions from 0x800D0B14 to 0x800D0B44, found by decomp-toolkit. */
 #include "common.h"
@@ -4413,7 +4293,6 @@ void MBPsysSetETime(PsysNode *arg0, f32 x, f32 y) {
     }
 }
 
-#pragma push
 typedef struct {
     s32 active_cnt;
     s32 active_list;
@@ -4488,7 +4367,6 @@ extern s32 start_frame_unused;
 extern s8 start_frame_unused_init;
 extern s32 slow_mode;
 extern s8 slow_mode_init;
-#pragma optimize_for_size on
 void MBPsysStartFrame(void) {
     PsysStartFrameView *b = (PsysStartFrameView *)preset_list;
     PsysInfoDebugView *s = (PsysInfoDebugView *)&b->active_cnt;
@@ -4537,8 +4415,6 @@ void MBPsysStartFrame(void) {
         MBdebugFlag = 0;
     }
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 void MBRemovePsys(u8 *obj) {
     u8 *p;
@@ -4571,8 +4447,6 @@ void **listFindHandle(void *node_, void *list_) {
     return (void **)link;
 }
 
-#pragma push
-#pragma optimize_for_size on
 void freePsys(Psys *arg0) {
     if (arg0->node != NULL) {
         ((MBObject *)arg0->node)->data.psys = NULL;
@@ -4587,8 +4461,6 @@ void freePsys(Psys *arg0) {
         freePsysMem(arg0);
     }
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 /* Functions from 0x800D1404 to 0x800D1530, found by decomp-toolkit. */
 #include "common.h"
@@ -4830,7 +4702,6 @@ void initPresetList(void) {
     }
 }
 
-#pragma push
 typedef struct {
     s32 bytes;
     s32 next;
@@ -4895,8 +4766,6 @@ static inline void fn_800D1800_Alloc(PsysInfoFlat *s) {
     memset(s->global_dir_use_lst, 0, n);
 }
 
-#pragma optimize_for_size on
-#pragma opt_lifetimes on
 void MBInitPsys(void) {
     u8 *pi = (u8 *)preset_list;
     s32 *psize = (s32 *)(pi + 0x6C);
@@ -4939,5 +4808,3 @@ void MBInitPsys(void) {
     memset(*(void **)(m + 0x50), 0, size);
     initPresetList();
 }
-#pragma opt_lifetimes reset
-#pragma pop
