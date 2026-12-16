@@ -380,7 +380,7 @@ config.libs = [
             Object(Matching, "game/ui/select.c", cflags=[*cflags_demo, "-inline noauto,deferred", "-pragma \"opt_propagation off\""]),
             Object(Matching, "game/sfx/sfx.c", cflags=[*cflags_base, "-Cpp_exceptions on", "-str reuse,readonly", "-pragma \"inline_depth(4)\""]),
             Object(Matching, "game/sound/sounds.c", cflags=cflags_demo),
-            Object(Matching, "auto/text_800A1864.c", cflags=cflags_demo),
+            Object(Matching, "game/game/stats.c", cflags=cflags_demo),
             Object(Matching, "game/world/tower.c", cflags=[*cflags_base, "-str reuse,readonly", "-Cpp_exceptions on", "-O4,s"]),
             Object(Matching, "game/ui/message.c", mw_version="GC/1.2.5", cflags=["-nodefaults", "-proc", "gekko", "-align", "powerpc", "-enum", "int", "-fp", "hardware", "-Cpp_exceptions", "off", "-O4", "-inline", "auto", "-pragma \"cats off\"", "-pragma \"warn_notinlined off\"", "-maxerrors", "1", "-nosyspath", "-RTTI", "off", "-fp_contract", "on", "-str", "reuse", "-multibyte", "-i", "include", "-i", "build/GUNE5D/include", "-DBUILD_VERSION=0", "-DVERSION_GUNE5D", "-DNDEBUG=1", "-Cpp_exceptions", "on", "-str", "reuse,readonly", "-lang=c"]),
             Object(Matching, "game/sys/version.c", cflags=cflags_demo),

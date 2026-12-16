@@ -423,7 +423,7 @@ game/sound/sounds.c:
 	.sbss       start:0x80344C20 end:0x80344C40
 	.sdata2     start:0x80348450 end:0x80348588
 
-auto/text_800A1864.c:
+game/game/stats.c:
 	.text       start:0x800A1864 end:0x800A18AC
 	.bss        start:0x8028BCB8 end:0x8028BCC0
 	.sbss       start:0x80344C40 end:0x80344C48

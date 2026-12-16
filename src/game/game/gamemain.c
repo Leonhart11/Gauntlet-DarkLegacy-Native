@@ -52,6 +52,7 @@
 #include "game/ui/auxscreen.h"
 #include "game/ui/select.h"
 #include "game/crt/vsprintf.h"
+#include "game/game/stats.h"
 
 /*
  * game/game/gamemain.c -- the top-level game-flow TU (a slice of it).
@@ -96,7 +97,6 @@ extern f64   __frsqrte(f64 x);
 
 
 /* src/auto/text_800A1864.c; no header, its file name is not known yet. */
-extern void  AudioResetInput(void);
 
 /* World-load / blit / fx externs. */
 /* World IDs from WAVETYPE in the Xbox symbols, independently confirmed by
@@ -198,7 +198,6 @@ extern void* ThermBlit[2];        /* meter blit handles */
 #include "game/game/gamemain.h"
 
 /* src/auto/text_800A1864.c; no header, its file name is not known yet. */
-extern void AudioClearInputFlag(void);
 
 /* Same-TU entry points; deferred inlining also sees later definitions. */
 void StartCompass(void);
