@@ -11,6 +11,7 @@
  * incompletely recovered.
  */
 #include "types.h"
+#include "game/audio/dcsdrv.h"
 #include "game/audio/dcs.h"
 #include "game/audio/mempool.h"
 #include "game/audio/buffile.h"

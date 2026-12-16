@@ -19,9 +19,8 @@
 #include "game/audio/mempool.h"
 #include "game/ps2/fakelib.h"
 #include "game/sys/ml_mem.h"
+#include "game/audio/dcsdrv.h"
 
-extern s32 gDcsMemLockOwner; /* dcsdrv.c */
-extern u32 gDcsMemLockTable[];
 struct MemListNode;
 /* File-local pool state: block table/count, semaphore, owner and lock depth.
  * GC accesses five four-byte objects at 0x80345250..0x80345264; MEMPOOL.OBJ's

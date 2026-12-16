@@ -13,13 +13,13 @@
 #include "game/sys/psx2.h"
 #include "game/ps2/ml_error.h"
 #include "game/ps2/fakelib.h"
+#include "game/audio/dcsdrv.h"
 
 extern s32 mtap_enabled;
 s32 dbg_test_2mb;
 
 extern void mathStub2__Fv(s32);
 extern void mathStub3__Fv(s32);
-extern void dcsInit(void);
 extern s32 memcmp(const void*, const void*, u32);
 extern s32 sprintf(char*, const char*, ...);
 

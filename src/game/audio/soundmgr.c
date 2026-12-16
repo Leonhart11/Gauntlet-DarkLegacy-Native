@@ -1,6 +1,7 @@
 /* game/audio/soundmgr.c: 0x8004239C-0x800433EC. From sabishii-bit's Gauntlet decomp (game/audio/soundmgr.c), names mapped to this project's symbols. */
 #include "game/g3d/sndvoice.h"
 #include "game/audio/dcs.h"
+#include "game/audio/dcsdrv.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -111,7 +112,6 @@ char* strncpy(char* dst, const char* src, u32 n);
 u32 strlen(const char* s);
 
 /* command dispatch to the sound/resource server: id + in/out param blocks */
-s32 dcsHandleRequest(s32 id, void* in, void* out);   /* server message dispatch */
 s32 adsPoll(void);                               /* ADSTREAM per-frame poll (adsPoll) */
 
 /* GameCube audio (sndvoice.c / AX / AR) */
