@@ -16,6 +16,7 @@
 #include "game/mb/mb_tree.h"
 #include "game/mb/mb_blit.h"
 #include "game/anim/anim_play.h"
+#include "game/anim/atree.h"
 
 /* ---- world animation (worldinfo.h only forward-declares these) ---- */
 struct worldanim {
@@ -29,10 +30,6 @@ struct animheader {
     /* 0x04 */ s32 CompressPos;
     /* 0x08 */ s32 CompressUnit;
     /* 0x0C */ u8 *blocks;
-};
-
-struct animdata {
-    u8 pad0[0xA0];
 };
 
 /* ---- world data blob (gWorldData) ---- */
@@ -290,7 +287,6 @@ void DoWorldAnimation(void);
 void PrintWorldMemSizes(void);
 
 /* ---- functions defined elsewhere ---- */
-void DoTexMods(void *);
 s32 DoWorldAnimSub(struct worldanim *, struct animdata *, u8 *);
 s32 StartFXMissile(s32 sound, s32 arg1, f32 *pos, s32 arg3, s32 arg4, s32 arg5, s32 arg6, f32 vol);
 void SfxSetDamage(s32, s32, s32, f32, f32, f32);
@@ -302,7 +298,6 @@ s32 StartWorldLoad(s32);
 s32 StartLoadWorldAnim(char *);
 s32 FinishLoadWorldAnim(void);
 void GetEnemyDir(char *, s32, s32);
-void SetupAtreeList(u32, char *, s32);
 void FinishEnemyLoad(s32);
 s32 CritterLoadStartNext(void);
 s32 CritterLoadDone(s32);
@@ -327,7 +322,6 @@ s32 sndFxQueUpdate(void);
 s32 DeleteEffect(s32 handle, s32 arg1);
 void AudioLegendItem(s32, s32 *);
 s32 towerGetRuneNearStat(s32, s32);
-void InitTexMods(void *, s32);
 void CritterInitAllMoves(void);
 void InitDynGrid(f32, f32);
 void SetupEnemyTexMods(void);
@@ -525,7 +519,7 @@ s32 LoadGauntWorldDone(s32 arg0, s32 arg1) {
         if (load_model_read->done != 0) {
             load_model_read->done = -1;
             id = gLevelEnemyIds[enemy_typeidx];
-            SetupAtreeList(gWadAtreeHeaders[id], etype_model[id], -1);
+            SetupAtreeList((atreelist *)gWadAtreeHeaders[id], (s32)etype_model[id], -1);
             load_model_state = arg1 ? 100 : 14;
             load_model_time = pbLoad;
         }

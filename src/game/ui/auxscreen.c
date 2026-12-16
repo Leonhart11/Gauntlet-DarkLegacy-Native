@@ -8,6 +8,7 @@
 #include "game/mb/mb_model.h"
 #include "game/mb/mb_tree.h"
 #include "game/mb/mb_blit.h"
+#include "game/anim/atree.h"
 
 typedef struct AuxObj {
     u8 _pad00[0x30];
@@ -133,10 +134,7 @@ void *map_route_blit;
 
 s32 GetBossBeatFlag(s32);
 s32 GetBossNumRunes(s32);
-void *AtreeMatch(void *, char *, s32);
-anode *AtreeInit(void *, atree *, s32, u32);
 void add_target(void *);
-void AnimateATree(void *, s32, s32);
 void AudioGoodWizard(s32, s32);
 s32 IsGoldActive(void);
 s32 sndFxUpdate(s32);

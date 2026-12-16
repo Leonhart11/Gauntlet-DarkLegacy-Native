@@ -8,6 +8,7 @@
 #include "game/mb/mb_font.h"
 #include "game/mb/mb_blit.h"
 #include "game/pb/pb_frame.h"
+#include "game/anim/atree.h"
 
 /* ------------------------------------------------------------------ */
 /* menu structures                                                     */
@@ -274,10 +275,6 @@ s32 PlayerHasRune(s32, s32);
 s32 GetScrollListMsg(s32, s32, s32, s32);
 void *StartFireScroll(char *, s32, s32, s32, s32, s32, s32, f32);
 
-void *AtreeMatch(void *, char *, s32);
-u32 *AtreeInit(void *, u32 **, s32, s32);
-void AtreeDelete(void *);
-void AnimateATree(void *, s32, s32);
 s32 FontHeight(s32, f32);
 TextObj *DrawTextKeepScale(s32, s32, s32, u32, f32, char *);
 s32 DrawNormalText(char *, s32, f32);
@@ -1946,7 +1943,7 @@ void show_optmenu(OPTMENU *menu) {
             f32 a = angle;
             PitchMat3((f32 *)menu->icon_node, a);
         }
-        AnimateATree(&menu->anim, 0, 0);
+        AnimateATree((atree *)&menu->anim, 0, 0);
     }
     if (menu->burn_blit != NULL) {
         mbInitBlitEntry(menu->burn_blit, (u32)menu->burn_frames, (menu->time >> 3) % 5);
@@ -2014,7 +2011,7 @@ void show_optmenu(OPTMENU *menu) {
 
 /* same as remove_optmenu */
 inline void fn_80073718_reset(OPTMENU *arg0) {
-    AtreeDelete(&arg0->anim);
+    AtreeDelete((atree *)&arg0->anim);
     if (arg0->icon_node != NULL) {
         arg0->icon_node = (void *)MBRemoveNode((mbnode *)arg0->icon_node, 1);
     }
@@ -2048,7 +2045,7 @@ void end_optmenu(s32 arg0, s32 arg1) {
         options_level = 0;
     }
     obj = optionsStack[options_level];
-    AtreeDelete(&obj->anim);
+    AtreeDelete((atree *)&obj->anim);
     if (obj->icon_node != NULL) {
         obj->icon_node = (void *)MBRemoveNode((mbnode *)obj->icon_node, 1);
     }
@@ -2099,7 +2096,7 @@ s32 finish_optmenu(OPTMENU *obj, s32 force) {
     }
     obj->finish_timer += vb_elapsed_menu;
     if (obj->finish_timer > OPTMENU_FINISH_FRAMES || force != 0) {
-        AtreeDelete(&obj->anim);
+        AtreeDelete((atree *)&obj->anim);
         if (obj->icon_node != NULL) {
             obj->icon_node = (void *)MBRemoveNode((mbnode *)obj->icon_node, 1);
         }
@@ -2121,7 +2118,7 @@ s32 finish_optmenu(OPTMENU *obj, s32 force) {
 }
 
 void remove_optmenu(OPTMENU *arg0) {
-    AtreeDelete(&arg0->anim);
+    AtreeDelete((atree *)&arg0->anim);
     if (arg0->icon_node != NULL) {
         arg0->icon_node = (void *)MBRemoveNode((mbnode *)arg0->icon_node, 1);
     }
@@ -2192,7 +2189,7 @@ void start_optmenu_nostack(OPTMENU *obj, s32 id) {
     if (obj->icon != 0) {
         obj->icon_node = (void *)MBNewNode(0, 0, 0);
         MBTreeSetFlags((mbnode *)obj->icon_node, 8, 0);
-        obj->anim = AtreeInit(AtreeMatch(sPowerupsBuf, "ICON_ARROW", 0), &obj->anim, 0, 0);
+        obj->anim = (unsigned long *)AtreeInit(AtreeMatch(sPowerupsBuf, "ICON_ARROW", 0), (atree *)&obj->anim, 0, 0);
         if (obj->anim != NULL && *obj->anim != 0) {
             MBNodeSetParent((mbnode *)*obj->anim, (mbnode *)obj->icon_node);
         }

@@ -27,6 +27,7 @@
 #include "game/pb/pb_diag.h"
 #include "game/g3d/auxanim.h"
 #include "game/anim/anim.h"
+#include "game/anim/atree.h"
 
 /*
  * game/game/gamemain.c -- the top-level game-flow TU (a slice of it).
@@ -95,7 +96,6 @@ extern MILESTONE sMilestones[];
 extern s32   sNumMilestones;
 extern f64   __frsqrte(f64 x);
 
-extern void  AtreeAlloc(s32 a, s32 b);
 
 /* game_init_data externs. */
 extern s32   game_frame_count;
@@ -120,7 +120,6 @@ extern f32   CompassZ;
 extern s32   CompassAlpha;
 extern void  InitPlayerControls(void);
 extern void  ControlsUpdate(void);
-extern void  AtreeInitLists(s32 arg0);
 extern void  AudioRegisterMenu(void);
 extern void  AudioResetInput(void);
 extern void  InitLighting(s32 arg0);
@@ -225,7 +224,6 @@ extern void  setup_player_models(void);
 extern void  UnloadWeaponsPowerups(void);
 extern void  LoadWeapons(void);
 extern void  LoadWorldData(void);
-extern void  AtreeListLock(s32 arg0);
 extern void  AudioStopSelect(void);
 extern void  init_prefs(void);
 

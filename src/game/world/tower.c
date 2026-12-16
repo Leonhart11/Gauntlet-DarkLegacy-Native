@@ -8,6 +8,7 @@
 #include "game/mb/mb_util.h"
 #include "game/mb/mb_objects.h"
 #include "game/mb/mb_tree.h"
+#include "game/anim/atree.h"
 /* game/world/tower.c: 0x800a18e8-0x800a4870, merged from 20 single-function units. */
 
 /* ---- shared declarations ---- */
@@ -113,11 +114,6 @@ void HideExits(void);
 u8 *FindExit(s32);
 s32 FindStringMessageListSub_8001FC4C(s32, char *);
 void ControllerMessageBox(s32, s32, s32, s32);
-s32 AnimateATree(void *, s32, s32);
-u32 AtreeMatch(s32, char *, s32);
-s32 *AtreeInit(u32, void *, s32, s32);
-void AtreeDelete(void *);
-void AtreeKillPsys(void *);
 void CaptionTextReset(void);
 s32 CaptionText(s32, s32, s32, s32, s32);
 s32 CaptionTextSub(char *, s32, s32, s32, f32);
@@ -715,8 +711,8 @@ static inline void loadWizard_800A2894(void) {
     u8 *bss = (u8 *)tower_door_mtime;
     u32 h;
 
-    if (sumner_wiz_node == 0 && (h = AtreeMatch(sGoodWizObj, "WIZARD", 0)) != 0) {
-        *(s32 **)(bss + 0x5C) = AtreeInit(h, bss + 0x5C, 0, 0xC00880);
+    if (sumner_wiz_node == 0 && (h = (u32)AtreeMatch((u8 *)sGoodWizObj, "WIZARD", 0)) != 0) {
+        *(s32 **)(bss + 0x5C) = (s32 *)AtreeInit((AtreeDefinition *)h, (atree *)(bss + 0x5C), 0, 0xC00880);
         sumner_wiz_node = (u32)MBNewNode((mbnode *)(s32)gSceneRoot, gIdentityMatrix, 1);
         MBNodeSetParent((mbnode *)**(s32 **)(bss + 0x5C), (mbnode *)sumner_wiz_node);
     }
@@ -733,7 +729,7 @@ void TowerCheckMessages(s32 arg0) {
     if (gGameMode == 0x4010) {
         SumnerDoSpeech();
         if (sSumnerObj != 0) {
-            if (AnimateATree(bss + 0xA4, sumner_anim_idx, sumner_anim_oneshot ? 2 : 0)) {
+            if (AnimateATree((atree *)(bss + 0xA4), sumner_anim_idx, sumner_anim_oneshot ? 2 : 0)) {
                 if (++sumner_anim_idx > 2) {
                     sumner_anim_idx = 0;
                 }
@@ -741,7 +737,7 @@ void TowerCheckMessages(s32 arg0) {
             }
         }
         if (sumner_wiz_node != 0) {
-            AnimateATree(bss + 0x5C, sumner_wiz_anim, 0);
+            AnimateATree((atree *)(bss + 0x5C), sumner_wiz_anim, 0);
         }
     }
     if (gScriptedCameraState != 0 || level_intro_state != 0) {
@@ -1733,10 +1729,10 @@ void SumnerDoSpeech(void) {
     if (sumner_cam_active == 0) {
         u32 h;
 
-        if (sumner_wiz_node == 0 && (h = AtreeMatch(sGoodWizObj, "WIZARD", 0)) != 0) {
+        if (sumner_wiz_node == 0 && (h = (u32)AtreeMatch((u8 *)sGoodWizObj, "WIZARD", 0)) != 0) {
             SumnerBlockView_800A3B94 *data = (SumnerBlockView_800A3B94 *)tower_door_mtime;
 
-            data->wiz_atree = AtreeInit(h, &data->wiz_atree, 0, 0xC00880);
+            data->wiz_atree = (s32 *)AtreeInit((AtreeDefinition *)h, (atree *)&data->wiz_atree, 0, 0xC00880);
             sumner_wiz_node = (u32)MBNewNode((mbnode *)(s32)gSceneRoot, gIdentityMatrix, 1);
             MBNodeSetParent((mbnode *)*data->wiz_atree, (mbnode *)sumner_wiz_node);
         }
@@ -1887,7 +1883,7 @@ void SumnerSpeechEnd(void) {
     u8 buf[0x30];
 
     if (sumner_wiz_node != 0) {
-        AtreeDelete(data->wiz_atree);
+        AtreeDelete((atree *)data->wiz_atree);
         sumner_wiz_node = (u32)MBRemoveNode((mbnode *)sumner_wiz_node, 1);
     }
     TriggerCameraEnd();
@@ -2007,8 +2003,8 @@ s32 sumnerCheckLevelUp(void) {
     if (count == 0) {
         return 0;
     }
-    if (sumner_wiz_node == 0 && (h = AtreeMatch(sGoodWizObj, "WIZARD", 0)) != 0) {
-        *(s32 **)(base + 0x5C) = AtreeInit(h, base + 0x5C, 0, 0xC00880);
+    if (sumner_wiz_node == 0 && (h = (u32)AtreeMatch((u8 *)sGoodWizObj, "WIZARD", 0)) != 0) {
+        *(s32 **)(base + 0x5C) = (s32 *)AtreeInit((AtreeDefinition *)h, (atree *)(base + 0x5C), 0, 0xC00880);
         sumner_wiz_node = (u32)MBNewNode((mbnode *)(s32)gSceneRoot, gIdentityMatrix, 1);
         MBNodeSetParent((mbnode *)**(s32 **)(base + 0x5C), (mbnode *)sumner_wiz_node);
     }
@@ -2054,7 +2050,7 @@ void SumnerInit(void) {
     u8 *base = (u8 *)tower_door_mtime;
     void *h;
 
-    *(s32 **)(base + 0xA4) = AtreeInit(AtreeMatch(sGoodWizObj, "GWIZ", 0), base + 0xA4, 0, 0x800);
+    *(s32 **)(base + 0xA4) = (s32 *)AtreeInit(AtreeMatch((u8 *)sGoodWizObj, "GWIZ", 0), (atree *)(base + 0xA4), 0, 0x800);
     sSumnerObj = (u32)MBNewNode((mbnode *)(s32)gSceneRoot, gIdentityMatrix, 1);
     MBNodeSetParent((mbnode *)**(s32 **)(base + 0xA4), (mbnode *)sSumnerObj);
     if ((h = FindLookoutParam(0)) != 0) {

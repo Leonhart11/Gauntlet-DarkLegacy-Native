@@ -9,11 +9,10 @@
 #include "game/sys/staticdata.h"
 #include "game/mb/mb_util.h"
 #include "game/mb/mb_model.h"
+#include "game/anim/atree.h"
 
 
 extern int   strcmp(const char* lhs, const char* rhs);
-extern void  InitTexMods(void* data, s32 model);
-extern void  SetupAtreeList(void* data, s32 model, s32 index);
 
 /* --------------------------------------------------------------------------
  * Model + animation loading boundary.

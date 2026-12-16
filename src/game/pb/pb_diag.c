@@ -181,6 +181,9 @@ extern u32 pad_levels[4];
 extern s32 gGameBusy;
 extern f32 gClockFrameStep;
 extern u64 gControllerButtons;
+/* anim/atree.c data and functions, declared with this file's own atree,
+ * atreelist and atreeheader views (see the top of the file), which clash with
+ * game/anim/atree.h. */
 extern s32 natreelists;
 extern atreelist* whichatree[];
 extern s32 atree_handles[];

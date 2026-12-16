@@ -21,6 +21,7 @@
 #include "game/pb/pb_winglobals.h"
 #include "game/pb/pb_texture.h"
 #include "game/g3d/sndvoice.h"
+#include "game/anim/atree.h"
 
 void DEMOInit(s32);
 void ARInit(s32, s32);
@@ -79,8 +80,6 @@ extern char *game_frame_count;
 extern char *sDbgPrintPtr;
 extern s32 sDbgPrintY;
 s64 OSGetTime(void);
-void AtreeInitLists(s32);
-void AtreeAlloc(s32, s32);
 void init_attract_mode(s32);
 void sndFxQueUpdate(void);
 void AudioSysSync(s32);

@@ -8,6 +8,7 @@
 #include "game/mb/mb_tree.h"
 #include "game/mb/mb_particle.h"
 #include "game/pb/pb_winglobals.h"
+#include "game/anim/atree.h"
 /* auto/text_80092FC0.c: SuicideExplosion from sabishii-bit's draft of SuicideExplosion (game/sfx/sfx.c): their file with the other functions removed, names mapped to this project's symbols. */
 /* sfx.c -- GCN SFX.OBJ (shell3D.pdb module .\Release\SFX.OBJ), NonMatching.
  *
@@ -985,10 +986,7 @@ s32 lbl_80122E70[5] = { 62, 63, 64, 65, 61 };
 s32 lbl_80122E84[5] = { 0, 0, 0, 0, 17 };
 f32 lbl_80122E98[3] = { 31.415926f, 0.0f, 0.0f };
 extern struct atreeheader *FamiliarSpit[];
-void *AtreeMatch(void *buf, char *name, s32 flag);
-void AtreeDelete(void *atree);
 s32 InLevel(char *name);
-s32 FindTexMod(void *buf, char *name, s32 flag);
 void PitchVec3(void *v, void *out, f32 ang);
 void YawVec3(void *v, void *out, f32 ang);
 f32 Random(f32 range);
@@ -1002,8 +1000,6 @@ int strcmp(const char *, const char *);
 int sprintf(char *, const char *, ...);
 s32 StartFXSub(s32 type, f32 *pos, s32 fla, s32 flb, f32 vol);
 s32 StartFXTree(void *hdr, f32 *pos, s32 fla, s32 flb, f32 vol);
-void *AtreeInit(void *hdr, void *atree, s32 a, s32 b);
-void *AtreeInitSub(void *hdr, void *atree, s32 a, u32 flb, s32 b);
 void DmgFxNodeUpdate(u8 *obj, s32 flag, f32 a, f32 b, f32 c, f32 d);
 void DoProcessSkinFX(f32 *arg0, s32 arg1, u8 *arg2);
 s32 DeleteEffect(s32 idx, s32 mode);
@@ -3723,7 +3719,6 @@ extern void CreateDirMatrix(f32* matrix, f32* direction, f32* up);
 extern void PitchMat3(f32* matrix, f32 angle);
 extern void RollMat3(f32* matrix, f32 angle);
 extern f32 NormalVector2D(f32* vector);
-extern s32 AnimateATree(void* tree, s32 sequence, s32 transition);
 extern s32 damage_player(s32 player, f32 damage, s32 c, u32 damagetype,
                          f32* dir);
 extern s32 damage_enemy();
@@ -5045,7 +5040,7 @@ s32 StartFXTree(void *arg0, f32 *arg1, s32 arg2, s32 arg3, f32 arg4) {
     }
     idx = FindEffectIdx();
     p = &Effects[idx];
-    p->atree = AtreeInitSub(arg0, &p->atree, 0, arg3, 0);
+    p->atree = (s32 *)AtreeInitSub(arg0, (atree *)&p->atree, 0, arg3, 0);
     if (p->atree == NULL) {
         return -1;
     }
@@ -5058,7 +5053,7 @@ s32 StartFXTree(void *arg0, f32 *arg1, s32 arg2, s32 arg3, f32 arg4) {
     }
     p->node = (void *)MBNewNode(heap, (const f32 *)gIdentityMatrix, 1);
     if (p->node == NULL) {
-        AtreeDelete(&p->atree);
+        AtreeDelete((atree *)&p->atree);
         return -1;
     }
     MBNodeSetParent((void *)*p->atree, (void *)p->node);
@@ -5626,7 +5621,6 @@ extern void CreateDirMatrix(f32* matrix, f32* direction, f32* up);
 extern void PitchMat3(f32* matrix, f32 angle);
 extern void RollMat3(f32* matrix, f32 angle);
 extern f32 NormalVector2D(f32* vector);
-extern s32 AnimateATree(void* tree, s32 sequence, s32 transition);
 extern s32 damage_player(s32 player, f32 damage, s32 c, u32 damagetype,
                          f32* dir);
 extern s32 damage_enemy();
@@ -7082,8 +7076,8 @@ void ChangeEffect(s32 arg0, s32 arg1, s32 arg2) {
         o = (ChangeFxNode *)*s->atree;
         v = o->ambient_add;
         arg2 |= o->flags & 0x890;
-        AtreeDelete(&s->atree);
-        s->atree = AtreeInit((void *)e->atree, (void *)(&s->atree), 0, 0);
+        AtreeDelete((atree *)&s->atree);
+        s->atree = (void **)AtreeInit((void *)e->atree, (void *)(&s->atree), 0, 0);
         MBNodeSetParent((void *)*s->atree, (void *)s->node);
         MBTreeSetZsortAdd((void *)s->node, e->zmod, 1);
         MBTreeSetAlpha((void *)s->node, e->alpha, 1);
@@ -7253,7 +7247,7 @@ s32 DeleteEffect(s32 arg0, s32 arg1) {
         p->childfx = -1;
     }
     if (p->atree != 0) {
-        AtreeDelete(&p->atree);
+        AtreeDelete((atree *)&p->atree);
     }
     if ((model = p->node) != NULL) {
         if (*(u32 *)((u8 *)model + 0x78) != 0) {

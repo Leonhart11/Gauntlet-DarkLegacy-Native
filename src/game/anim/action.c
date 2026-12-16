@@ -34,30 +34,14 @@
 #include "game/player.h"
 #include "game/leveldata.h"
 #include "game/mb/mb_tree.h"
+#include "game/anim/atree.h"
 
 #ifndef offsetof
 #define offsetof(type, memb) ((u32) & ((type*)0)->memb)
 #endif
 
-/* Sequence records are shared with atree.c: InitActions reads signed
- * numframes at +0x20 with a 0x30 stride. The other fields follow that
- * existing GC-verified definition, not a synthetic byte-index view. */
-typedef struct atreeseq {
-    char name[0x20];
-    s16 numframes;
-    s16 framerate;
-    s16 repeat;
-    s16 fixpos;
-    s16 ntexmods;
-    s16 flags;
-    struct TEXMOD* texmods;
-} atreeseq;
-
-s32 AtreeFindSeq(atree* tree, char* name);
 void SfxSetParent(void* sfx, void* parent);
 void SfxDeleteParented(void* parent, s32 a, s32 b);
-s32 AnimateATree(atree* node, s32 seq, s32 mode);
-u32 DoAnimateTree(f32 t, void* node, s32 seq, u32 frame, s32 mode, s32 e);
 s32 StartEnemyAtkFX(void* a, s32 b);
 
 extern u32 sFlags;      /* 0x803445CC anim debug flags */
@@ -1425,7 +1409,7 @@ void DoPlayerAction(Player* pl)
         atree->animscale = 1.0f;
     }
 
-    adv = DoAnimateTree(speed, node, seq, frame, mode, 1);
+    adv = DoAnimateTree((struct atree *)node, seq, frame, mode, 1, speed);
     if (adv != 0) {
         seq = PlayerAttackType(act);
     } else {

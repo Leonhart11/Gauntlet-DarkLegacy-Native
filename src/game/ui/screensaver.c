@@ -20,6 +20,7 @@
 #include "game/mb/mb_tree.h"
 #include "game/mb/mb_font.h"
 #include "game/mb/mb_blit.h"
+#include "game/anim/atree.h"
 
 typedef struct Vec3f {
     f32 x, y, z;
@@ -94,10 +95,6 @@ s32 ScrollTextWidth(f32 scale, s32 list, s32 msg, s32 idx);
 void DrawScrollText(s32, s32, s32, s32, s32, s32, s32, s32);
 
 
-void *AtreeMatch(void *, char *, s32);
-anode *AtreeInit(void *, atree *, s32, u32);
-void AtreeDelete(void *);
-void AnimateATree(void *, s32, s32);
 
 
 void ClearAllPlayerControls(s32);
@@ -113,7 +110,6 @@ void AudioSelectReset(void);
 void AudioStreamStop(void);
 void AudioSelect(s32);
 void ShopMusicStart(void);
-void DoTexMods();
 void AudioMenuBurn(void);
 s32 CheckSoftReset(void);
 s32 LoadGauntWorldDone(s32, s32);

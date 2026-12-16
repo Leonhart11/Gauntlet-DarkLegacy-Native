@@ -1,0 +1,162 @@
+#ifndef GAME_ANIM_ATREE_H
+#define GAME_ANIM_ATREE_H
+
+#include "types.h"
+#include "game/atree.h"
+#include "game/g3d/auxanim.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* per-model atree/texmod/psys table */
+typedef struct atreelist {
+    /* 0x00 */ s16 natrees;
+    /* 0x02 */ s16 version;
+    /* 0x04 */ struct atreeinfo *atreeinfo;
+    /* 0x08 */ s32 ntexmods;
+    /* 0x0C */ TEXMOD *texmods;
+    /* 0x10 */ s32 npsys;
+    /* 0x14 */ u8 *psys;        /* WORLDPSYS records (0x138 each) */
+} atreelist; /* 0x18 */
+
+/* animdata: playback record in the AnimData pool. Xbox: struct animdata (0xA0). */
+typedef struct animdata {
+    /* 0x00 */ void *seq;
+    /* 0x04 */ s32 used;
+    /* 0x08 */ s16 pidx;
+    /* 0x0A */ s16 nidx;
+    /* 0x0C */ s32 keycount;
+    /* 0x10 */ f32 ppyr[4];
+    /* 0x20 */ f32 npyr[4];
+    /* 0x30 */ f32 xpyr[4];
+    /* 0x40 */ f32 ppos[4];
+    /* 0x50 */ f32 npos[4];
+    /* 0x60 */ f32 xpos[4];
+    /* 0x70 */ f32 pscale[4];
+    /* 0x80 */ f32 nscale[4];
+    /* 0x90 */ f32 xscale[4];
+} animdata; /* 0xA0 */
+
+/* one animation sequence, reached as animinfo.seqheader[n] */
+typedef struct atreeseq {
+    /* 0x00 */ char name[0x20];
+    /* 0x20 */ s16 numframes;
+    /* 0x22 */ s16 framerate;
+    /* 0x24 */ s16 repeat;
+    /* 0x26 */ s16 fixpos;
+    /* 0x28 */ s16 ntexmods;
+    /* 0x2A */ s16 flags;
+    /* 0x2C */ TEXMOD *texmods;
+} atreeseq; /* 0x30 */
+
+/* one serialized node-description record */
+typedef struct AtreeNodeDef {
+    /* 0x00 */ char name[0x14];
+    /* 0x14 */ u8 audioParams[0xC];
+    /* 0x20 */ f32 x;
+    /* 0x24 */ f32 y;
+    /* 0x28 */ f32 z;
+    /* 0x2C */ s16 type;
+    /* 0x2E */ s16 flags;
+    /* 0x30 */ s32 mbflags;
+    /* 0x34 */ s32 offset;
+    /* 0x38 */ s32 parentidx;
+} AtreeNodeDef; /* 0x3C */
+
+/* WORLDPSYS particle-system record (0x138), as AtreeXlatPSys swaps it */
+typedef struct {
+    u32 version;
+    u16 preset;
+    u8 pad06[2];
+    u32 flags;
+    u32 flag_enables;
+    u32 enables;
+    u32 maxp;
+    u32 maxdir;
+    u32 maxpos;
+    u8 pad20[0x10];
+    u32 reserved1;
+    u32 reserved2;
+    f32 e_angle;
+    u32 p_texcnt;
+    u8 pad40[0x48];
+    f32 e_rate_rand;
+    f32 p_gravity;
+    f32 p_drag;
+    f32 p_speed;
+    u8 pad98[0x20];
+    f32 e_delay;
+    f32 p_reserved1b;
+    f32 p_reserved1c;
+    f32 p_reserved1d;
+    u8 padC8[0x60];
+    f32 p_reserved8a;
+    f32 p_reserved8b;
+    f32 p_reserved8c;
+    u32 checksum;
+} WorldPsysDef;
+
+typedef struct atreeinfo {
+    char name[0x20];
+    s32 offset;
+} atreeinfo; /* 0x24 */
+
+extern s32 atreelist_save[24];
+extern void* whichatree[24];
+extern char atree_scroll[24][0x10];
+extern s32 atree_handles[24];
+extern s32 natreelists;
+extern s32 AnimDataPeak;
+extern s32 AtreeNodePeak;
+extern s32 AnimDataMax;
+extern animdata * AnimDataList;
+extern s32 AnimDataFirstFree;
+extern s32 AnimDataNum;
+extern s32 AnodeMax;
+extern anode * AtreeNodeList;
+extern s32 AtreeNodeFirstFree;
+extern s32 AtreeNumNodes;
+
+void AtreeSetEmpty(void);
+anode *AtreeNodeLastSibling(anode *node);
+anode *AtreeNodePrevNode(anode *node, anode *first);
+void AtreeRemovePsysSub(anode *node);
+void AtreeRemoveNodeChild(anode *node);
+void AtreeRemoveNodeSub(anode *arg0);
+anode *AtreeRemoveNode(anode *node, s32 freeChildren, anode *head);
+anode *AtreeInitSub(AtreeDefinition *definition, atree *tree, char *objectPrefix, s32 treeFlags, s32 reportError);
+void AtreeNodeInit(anode *inst, anode *parent, char *name, s32 *bases, AtreeNodeDef *def, s32 arg5);
+void AtreeNodeInsert(anode *node, anode *parent, anode *sibling);
+anode *AtreeNewNode(s32 count);
+animdata *AnimDataNodeNew(void);
+void AnimateNode(anode *node, animinfo *anim, s32 arg2);
+anode *AtreeInit(AtreeDefinition *arg0, atree *arg1, char *arg2, s32 arg3);
+void AtreeXlatPSys(WorldPsysDef *p);
+s32 SetupAtreeList(atreelist *hdr, s32 arg1, s32 slot);
+AtreeDefinition *AtreeMatch(u8 *arg0, char *arg1, s32 arg2);
+anode *AtreeListInit(u8 *arg0, char *arg1, atree *arg2, char *arg3, s32 arg4);
+s32 AtreeModel(void *arg0);
+void AtreeKillPsys(atree *arg0);
+void AtreeNodeSetParent(anode *node, anode *parent, anode *first, s32 arg3);
+void AtreeDelete(atree *tree);
+anode *AtreeFindMbidxNode(anode *node, u32 key);
+s32 DoAnimateTree(atree *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, f32 arg5);
+s32 AnimateATree(atree *arg0, s32 arg1, s32 arg2);
+s32 DoAnimateTreeFrame(atree *arg0, s32 arg1, s32 arg2, s32 arg3);
+void AtreeAlloc(s32 arg0, s32 arg1);
+void AtreeListLock(s32 idx);
+void AtreeInitLists(s32 arg0);
+s32 AtreeFindSeq(atree *arg0, char *arg1);
+s32 AtreeHeaderFindSeq(s32 *arg0, void *arg1);
+s32 AtreeFindNodeIdx(char *arg0, s32 arg1, char *arg2, s32 arg3);
+s32 AtreeFindNode(atree *tree, char *arg1, s32 arg2);
+void InitTexMods(atreelist *arg0, s32 arg1);
+s32 FindTexMod(atreelist *table, const char *name, TEXMOD **out);
+void DoTexMods(atreelist *arg0);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

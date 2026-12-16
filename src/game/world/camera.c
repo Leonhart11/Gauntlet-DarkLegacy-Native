@@ -20,6 +20,7 @@
 #include "game/mb/mb_blit.h"
 #include "game/pb/pbutils.h"
 #include "game/pb/pb_frame.h"
+#include "game/anim/atree.h"
 /* camera.c -- head of CAMERA.OBJ (game camera system), NonMatching.
  *
  * Function names recovered from shell3D.pdb (CAMERA.OBJ) where anchored by a
@@ -2523,7 +2524,6 @@ extern f32 atan2(f32 y, f32 x);
 extern f32 sin(f32 angle);
 extern f32 cos(f32 angle);
 void* EnemyTypePrefix(s32 enemyType);
-void* AtreeMatch(void* tree, char* name, s32 required);
 void DeleteItem(void* item, s32 immediate);
 extern void* memset(void* dst, int value, size_t size);
 
@@ -4064,7 +4064,6 @@ extern f32 atan2(f32 y, f32 x);
 extern f32 sin(f32 angle);
 extern f32 cos(f32 angle);
 void* EnemyTypePrefix(s32 enemyType);
-void* AtreeMatch(void* tree, char* name, s32 required);
 void DeleteItem(void* item, s32 immediate);
 extern void* memset(void* dst, int value, size_t size);
 
@@ -5629,7 +5628,6 @@ extern f32 atan2(f32 y, f32 x);
 extern f32 sin(f32 angle);
 extern f32 cos(f32 angle);
 void* EnemyTypePrefix(s32 enemyType);
-void* AtreeMatch(void* tree, char* name, s32 required);
 void DeleteItem(void* item, s32 immediate);
 extern void* memset(void* dst, int value, size_t size);
 
@@ -6610,7 +6608,6 @@ extern f32 atan2(f32 y, f32 x);
 extern f32 sin(f32 angle);
 extern f32 cos(f32 angle);
 void* EnemyTypePrefix(s32 enemyType);
-void* AtreeMatch(void* tree, char* name, s32 required);
 void DeleteItem(void* item, s32 immediate);
 extern void* memset(void* dst, int value, size_t size);
 
@@ -9900,7 +9897,6 @@ extern f32 atan2(f32 y, f32 x);
 extern f32 sin(f32 angle);
 extern f32 cos(f32 angle);
 void* EnemyTypePrefix(s32 enemyType);
-void* AtreeMatch(void* tree, char* name, s32 required);
 void DeleteItem(void* item, s32 immediate);
 extern void* memset(void* dst, int value, size_t size);
 

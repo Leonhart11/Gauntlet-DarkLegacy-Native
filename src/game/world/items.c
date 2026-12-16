@@ -26,6 +26,7 @@
 #include "game/mb/mb_tree.h"
 #include "game/pb/pbutils.h"
 #include "game/g3d/auxanim.h"
+#include "game/anim/atree.h"
 typedef struct Vec3f {
     f32 x, y, z;
 } Vec3f;
@@ -34,9 +35,6 @@ typedef struct Vec3f {
 void AddBoss(void *);
 void AddItemSub(Item *);
 void AddItemWobj(Item *);
-s32 AnimateATree(void*, s32, s32);
-void* AtreeInit(void*, void*, const char*, u32);
-void* AtreeMatch(void*, void *, s32);
 u8 * AtreeMatchAnyHeader(char *, s32);
 void AudioBridgeClose(void *);
 void AudioBridgeOpen(void *);
@@ -55,7 +53,6 @@ void * FindWORLDOBJ(void *);
 s16* FindWobjWanim(void *);
 f32 FloorPos(f32, f32, f32*, s32);
 void GetPlayerPos(s32, void *);
-void InitTexMods(void*, int);
 s32 ItemVisible(Item *);
 char* LevelItemDesc(void);
 s32 LineCylinderCollide(f32*, f32, f32, f32*, f32*, f32*, s32);
@@ -192,16 +189,13 @@ extern s32 sNumItems;
 extern s32 towerGetLevelFlag(void *, s32);
 extern s32 WorldOpen(s32);
 extern s32 PlayerHasShard(s32, s32);
-extern void AtreeDelete(void *);
 extern s32 gGameMode;
 extern s32 level_exit_code;
 extern s32 gGameBusy;
 extern s32 gGameplayPauseTimer;
-void DoTexMods(void *);
 void ProcessItems(void);
 void SetupPlayerTexMods(s32);
 extern s32 gNextItemIdx;
-extern void AtreeDelete(void *);
 extern void StartHealFx(void *, s32);
 extern s32 gNextItemIdx;
 char *EnemyTypePrefix(s32);
@@ -210,7 +204,6 @@ void AudioGeneratorDies(f32 *, s32);
 void AudioExplodeWall(f32 *, s32);
 void AudioPoisonBarrel(f32 *);
 void AudioWeaponHitBarrel(f32 *);
-void AtreeDelete(void *);
 void AudioWoodBarrel(f32 *);
 void AudioPlayEvt101(f32 *);
 extern s32 sNumItems;
@@ -259,7 +252,6 @@ extern f32 wave_time_left;
 extern s32 welcome_timer;
 extern void *sChestAtree;
 extern s32 sEnemyDefaultAlgorithm[];
-void AtreeDelete(void *);
 void AudioTimeBomb(void);
 s32 NextGridEnemy(void);
 void fn_8005EE18_unused(void);
@@ -302,13 +294,11 @@ extern s32   towerGetLevelFlag(void* player, s32 flag);
 extern s32   towerAllPlayersMetBossReq(s32 flag);
 extern s32   AudioFindSound(char* name, s32 length, s32 load);
 extern s32   FindWorldAnimNode(f32* point, f32 maxdist);
-extern void* AtreeFindMbidxNode(void* tree, s32 mbidx);
 extern u32   strlen(const char* text);
 extern s32   toupper(s32 c);
 extern char* strcpy(char* dst, const char* src);
 extern char* strncpy(char* dst, const char* src, u32 count);
 extern f32   atan2(f32 y, f32 x);
-extern void  AtreeDelete(void* p);
 extern s32   PlayerSelecting(s32 idx);
 extern s32   WorldOpen(s32 handle);
 extern s32   gCurWorldIdx;
@@ -324,12 +314,10 @@ extern s32   sNumTriggerCameras;
 extern s32   gNumTransmitters;
 extern s32   sLastTransmitter;
 extern f32     gPlayerStartYaw;
-extern void  DoTexMods(void* data);
 extern void  SetupPlayerTexMods(s32 player);
 extern void  ProcessItems(void);
 extern s32   level_exit_code;
 extern s32   gGameplayPauseTimer;
-extern void  AtreeDelete(void* atree);
 extern s32   WorldOpen(s32 world);
 extern s32   PlayerHasShard(s32 player, s32 shard);
 extern s32   gItemBodyHiMax;
@@ -358,7 +346,6 @@ extern s32  wave_end_state;
 extern f64 __fabs(f64 value);
 extern void get_screen_pos(s32 camera, s32* x, s32* y, void* position);
 extern void AudioTimeBomb(void);
-extern void  AtreeDelete(void* atree);
 extern s32  towerAllPlayersMetBossReq(s32 level);
 static inline f32 wfabsf_(f32 x)
 {
@@ -476,7 +463,6 @@ extern f32 shrink_scale;
 extern s32 gEnemiesEnabled;
 extern s32 gNextItemIdx;
 extern char *enemy_type_names[];
-void AtreeDelete(void *);
 f32 atan2(f32, f32);
 static inline f32 sqrtf(f32 x) {
     volatile f32 y;
@@ -541,7 +527,6 @@ s32 towerAllPlayersMetLevelReq(s32);
 s32 towerAllPlayersMetBossReq(s32);
 void TowerNeedGargItemsMsg(s32, s32);
 void TowerNeedCrystalsMsg(s32, s32);
-void AtreeDelete(void *);
 extern s32 sNumItems;
 extern s32 gFrameTicks;
 extern f32 gClockFrameStep;
@@ -557,7 +542,6 @@ extern s32 default_gen_count;
 extern s32 gGameMode;
 s32 PlayerSelecting(s32);
 extern s32 gNextItemIdx;
-void AtreeDelete(void *);
 extern s32 gBossType;
 extern s32 sSafeRockCount;
 extern s32 sNumItems;
@@ -611,13 +595,11 @@ extern s32   towerGetLevelFlag(void* player, s32 flag);
 extern s32   towerAllPlayersMetBossReq(s32 flag);
 extern s32   AudioFindSound(char* name, s32 length, s32 load);
 extern s32   FindWorldAnimNode(f32* point, f32 maxdist);
-extern void* AtreeFindMbidxNode(void* tree, s32 mbidx);
 extern u32   strlen(const char* text);
 extern s32   toupper(s32 c);
 extern char* strcpy(char* dst, const char* src);
 extern char* strncpy(char* dst, const char* src, u32 count);
 extern f32   atan2(f32 y, f32 x);
-extern void  AtreeDelete(void* p);
 extern s32   PlayerSelecting(s32 idx);
 extern s32   WorldOpen(s32 handle);
 extern s32   gCurWorldIdx;
@@ -633,12 +615,10 @@ extern s32   sNumTriggerCameras;
 extern s32   gNumTransmitters;
 extern s32   sLastTransmitter;
 extern f32     gPlayerStartYaw;
-extern void  DoTexMods(void* data);
 extern void  SetupPlayerTexMods(s32 player);
 extern void  ProcessItems(void);
 extern s32   level_exit_code;
 extern s32   gGameplayPauseTimer;
-extern void  AtreeDelete(void* atree);
 extern s32   WorldOpen(s32 world);
 extern s32   PlayerHasShard(s32 player, s32 shard);
 extern s32   gItemBodyHiMax;
@@ -667,7 +647,6 @@ extern s32  wave_end_state;
 extern f64 __fabs(f64 value);
 extern void get_screen_pos(s32 camera, s32* x, s32* y, void* position);
 extern void AudioTimeBomb(void);
-extern void  AtreeDelete(void* atree);
 extern s32  towerAllPlayersMetBossReq(s32 level);
 extern char* EnemyTypePrefix(s32 type);
 extern void  AudioPlayEvt101(f32* pos);
@@ -898,18 +877,18 @@ u8 * (AtreeMatchAnyHeader)(char *name, s32 searchAll) {
         return NULL;
     }
     if (sGoodWizObj != NULL) {
-        res = AtreeMatch(sGoodWizObj, name, 0);
+        res = (u8 *)AtreeMatch(sGoodWizObj, name, 0);
     }
     if (res == NULL && sPowerupsBuf != NULL) {
-        res = AtreeMatch(sPowerupsBuf, name, 0);
+        res = (u8 *)AtreeMatch(sPowerupsBuf, name, 0);
     }
     if (res == NULL && sItemFile1Buf != NULL) {
-        res = AtreeMatch(sItemFile1Buf, name, 0);
+        res = (u8 *)AtreeMatch(sItemFile1Buf, name, 0);
     }
     if (res == NULL && searchAll != 0) {
         for (i = 0; i < 45; i++) {
             if (gWadAtreeHeaders[i] != 0) {
-                res = AtreeMatch((void *)gWadAtreeHeaders[i], name, 0);
+                res = (u8 *)AtreeMatch((void *)gWadAtreeHeaders[i], name, 0);
                 if (res != NULL) {
                     break;
                 }
@@ -1612,7 +1591,7 @@ static inline void LoadItemModel(Item *obj, void *model, char *name, u32 flags, 
     if (obj->active & 1) {
         obj->daction = (obj->active & 4) ? 0 : 1;
     }
-    AnimateATree(obj->atree, obj->daction, 2);
+    AnimateATree((atree *)obj->atree, obj->daction, 2);
 }
 
 static inline void LoadSound(Item *obj, s32 handle, char *name, u32 allFlags) {
@@ -2408,7 +2387,7 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
     }
 
     if (*(void**)item->atree != NULL) {
-        AtreeDelete(item->atree);
+        AtreeDelete((atree *)item->atree);
         *(void**)item->atree = NULL;
     }
 
@@ -2841,7 +2820,7 @@ static inline void fn_80063ABC_free(Item *p) {
     s32 idx;
 
     if (((atree *)p->atree)->root != NULL) {
-        AtreeDelete(p->atree);
+        AtreeDelete((atree *)p->atree);
         ((atree *)p->atree)->root = NULL;
     }
     if (p->objgrp.node != NULL) {
@@ -3679,7 +3658,7 @@ void ProcessItems(void) {
                     }
                     mode = 1;
                 }
-                if (AnimateATree(o->atree, dact, mode) & 3) {
+                if (AnimateATree((atree *)o->atree, dact, mode) & 3) {
                     o->action = o->daction;
                 }
             }
@@ -3704,7 +3683,7 @@ void ProcessItems(void) {
             if (o->action == o->daction) {
                 m = 0;
             }
-            if (AnimateATree(o->atree, o->daction, m) & 3) {
+            if (AnimateATree((atree *)o->atree, o->daction, m) & 3) {
                 if (!(o->active & 0x400)) {
                     s32 t;
                     s32 d;
@@ -4510,7 +4489,7 @@ static inline void initEnt(s32 idx, f32 *dir, enemydata *sub, f32 (*m)[4]) {
 static inline void freeItem(Item *p) {
     s32 idx;
     if (((atree *)p->atree)->root != NULL) {
-        AtreeDelete(p->atree);
+        AtreeDelete((atree *)p->atree);
         ((atree *)p->atree)->root = NULL;
     }
     if (p->objgrp.node != NULL) {
@@ -5577,7 +5556,7 @@ void (OpenChest)(Item *obj, s32 *arg1) {
         flags = 0;
         if (sChestAtree != NULL) {
             if (((atree *)obj->atree)->root != NULL) {
-                AtreeDelete(obj->atree);
+                AtreeDelete((atree *)obj->atree);
             }
             flags |= 0x800;
             flags |= def->item.mbflags;
@@ -6483,7 +6462,7 @@ void DoEnemyPickupItems(void) {
 
 static inline void SetAnim8005C1DC(Item *o, s32 h) {
     if (((atree *)o->atree)->root != NULL) {
-        AtreeDelete(o->atree);
+        AtreeDelete((atree *)o->atree);
     }
     ((atree *)o->atree)->root = AtreeInit(h, o->atree, 0, 0x800);
     MBNodeSetParent(((atree *)o->atree)->root->obj, o->objgrp.node);
@@ -6497,7 +6476,7 @@ static inline void PlayAnim8005C1DC(Item *o, void *bank, char *name) {
 
 static inline void Free8005C1DC(Item *o) {
     if (((atree *)o->atree)->root != NULL) {
-        AtreeDelete(o->atree);
+        AtreeDelete((atree *)o->atree);
         ((atree *)o->atree)->root = NULL;
     }
     if (o->objgrp.node != NULL) {
@@ -6522,7 +6501,7 @@ static inline void Remove8005C1DC(Item *o) {
         DeleteItem(o->data.container.contents, 0);
     }
     if (((atree *)o->atree)->root != NULL) {
-        AtreeDelete(o->atree);
+        AtreeDelete((atree *)o->atree);
         ((atree *)o->atree)->root = NULL;
     }
     if (o->objgrp.node != NULL) {
@@ -6591,7 +6570,7 @@ static inline s32 LookupModel8005C1DC(char *buf, s32 *out) {
 static inline void SetModel8005C1DC(Item *o, s32 n) {
     if (n < 0) {
         if (((atree *)o->atree)->root != NULL) {
-            AtreeDelete(o->atree);
+            AtreeDelete((atree *)o->atree);
             ((atree *)o->atree)->root = NULL;
         }
         if (o->objgrp.node != NULL) {
@@ -6924,7 +6903,7 @@ f32 (DamageItem)(Item *o, f32 d, u32 flags, s32 idx) {
 
 static inline void SetAnim(Item *o, s32 h) {
     if (((atree *)o->atree)->root != NULL) {
-        AtreeDelete(o->atree);
+        AtreeDelete((atree *)o->atree);
     }
     ((atree *)o->atree)->root = AtreeInit(h, o->atree, 0, 0x800);
     MBNodeSetParent(((atree *)o->atree)->root->obj, o->objgrp.node);
@@ -6938,7 +6917,7 @@ static inline void PlayAnim(Item *o, void *bank, char *name) {
 
 static inline void ClearAnim(Item *o) {
     if (((atree *)o->atree)->root != NULL) {
-        AtreeDelete(o->atree);
+        AtreeDelete((atree *)o->atree);
         ((atree *)o->atree)->root = NULL;
     }
     if (o->objgrp.node != NULL) {
@@ -7155,7 +7134,7 @@ void HealItem(Item *o, Player *c) {
                 o->action = 0;
                 o->daction = 0;
                 o->activetime = 0x258;
-                AnimateATree(o->atree, o->daction, 3);
+                AnimateATree((atree *)o->atree, o->daction, 3);
                 b = 0x8D;
             }
         }
@@ -7315,7 +7294,7 @@ void HideExits(void) {
             val = (s32)obj->objgrp.node->parent;
             CopyMat4((f32 *)obj->objgrp.node, (f32 *)buf);
             if (((atree *)obj->atree)->root != NULL) {
-                AtreeDelete(obj->atree);
+                AtreeDelete((atree *)obj->atree);
                 ((atree *)obj->atree)->root = NULL;
             }
             if (obj->objgrp.node != NULL) {

@@ -6,6 +6,7 @@
  * definitions below run from the highest address to the lowest).
  */
 #include "types.h"
+#include "game/anim/atree.h"
 #include "game/atree.h"
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
@@ -20,35 +21,6 @@
 
 /* ---- types ---- */
 
-/* per-model atree/texmod/psys table */
-typedef struct atreelist {
-    /* 0x00 */ s16 natrees;
-    /* 0x02 */ s16 version;
-    /* 0x04 */ struct atreeinfo *atreeinfo;
-    /* 0x08 */ s32 ntexmods;
-    /* 0x0C */ TEXMOD *texmods;
-    /* 0x10 */ s32 npsys;
-    /* 0x14 */ u8 *psys;        /* WORLDPSYS records (0x138 each) */
-} atreelist; /* 0x18 */
-
-/* animdata: playback record in the AnimData pool. Xbox: struct animdata (0xA0). */
-typedef struct animdata {
-    /* 0x00 */ void *seq;
-    /* 0x04 */ s32 inuse;          /* Xbox: used */
-    /* 0x08 */ s16 pidx;
-    /* 0x0A */ s16 nidx;
-    /* 0x0C */ s32 keycount;
-    /* 0x10 */ f32 ppyr[4];
-    /* 0x20 */ f32 npyr[4];
-    /* 0x30 */ f32 xpyr[4];
-    /* 0x40 */ f32 ppos[4];
-    /* 0x50 */ f32 npos[4];
-    /* 0x60 */ f32 xpos[4];
-    /* 0x70 */ f32 pscale[4];
-    /* 0x80 */ f32 nscale[4];
-    /* 0x90 */ f32 xscale[4];
-} animdata; /* 0xA0 */
-
 /* anode.data when the node is a particle system: the mbnode itself. */
 typedef struct AtreePsysNode {
     /* 0x00 */ u8 pad0[0x52];
@@ -56,32 +28,6 @@ typedef struct AtreePsysNode {
     /* 0x53 */ u8 pad53[0x21];
     /* 0x74 */ void *parent;       /* mbnode.parent */
 } AtreePsysNode;
-
-/* one animation sequence, reached as animinfo.seqheader[n] */
-typedef struct atreeseq {
-    /* 0x00 */ char name[0x20];
-    /* 0x20 */ s16 numframes;
-    /* 0x22 */ s16 framerate;
-    /* 0x24 */ s16 repeat;
-    /* 0x26 */ s16 fixpos;
-    /* 0x28 */ s16 ntexmods;
-    /* 0x2A */ s16 flags;
-    /* 0x2C */ TEXMOD *texmods;
-} atreeseq; /* 0x30 */
-
-/* one serialized node-description record */
-typedef struct AtreeNodeDef {
-    /* 0x00 */ char name[0x14];
-    /* 0x14 */ u8 audioParams[0xC];
-    /* 0x20 */ f32 x;
-    /* 0x24 */ f32 y;
-    /* 0x28 */ f32 z;
-    /* 0x2C */ s16 type;
-    /* 0x2E */ s16 flags;
-    /* 0x30 */ s32 mbflags;
-    /* 0x34 */ s32 offset;
-    /* 0x38 */ s32 parentidx;
-} AtreeNodeDef; /* 0x3C */
 
 typedef struct AtreeVec {
     f32 x, y, z;
@@ -119,43 +65,6 @@ static inline f32 swapF32(f32 value) {
 
     return *(f32 *) &result;
 }
-
-typedef struct {
-    u32 version;
-    u16 preset;
-    u8 pad06[2];
-    u32 flags;
-    u32 flag_enables;
-    u32 enables;
-    u32 maxp;
-    u32 maxdir;
-    u32 maxpos;
-    u8 pad20[0x10];
-    u32 reserved1;
-    u32 reserved2;
-    f32 e_angle;
-    u32 p_texcnt;
-    u8 pad40[0x48];
-    f32 e_rate_rand;
-    f32 p_gravity;
-    f32 p_drag;
-    f32 p_speed;
-    u8 pad98[0x20];
-    f32 e_delay;
-    f32 p_reserved1b;
-    f32 p_reserved1c;
-    f32 p_reserved1d;
-    u8 padC8[0x60];
-    f32 p_reserved8a;
-    f32 p_reserved8b;
-    f32 p_reserved8c;
-    u32 checksum;
-} WorldPsysDef;
-
-typedef struct atreeinfo {
-    char name[0x20];
-    s32 offset;
-} atreeinfo; /* 0x24 */
 
 /* ---- external functions ---- */
 extern int strcmp(const char *, const char *);
@@ -223,7 +132,7 @@ animdata *AnimDataNodeNew(void) {
         }
     }
     AnimDataFirstFree = i + 1;
-    AnimDataList[i].inuse = 1;
+    AnimDataList[i].used = 1;
     return &AnimDataList[i];
 }
 
@@ -705,7 +614,7 @@ void AtreeXlatPSys(WorldPsysDef *p) {
     }
 }
 
-u8 *AtreeMatch(u8 *arg0, void *arg1, s32 arg2) {
+AtreeDefinition *AtreeMatch(u8 *arg0, char *arg1, s32 arg2) {
     s32 i;
     atreeinfo *base;
 
@@ -715,7 +624,7 @@ u8 *AtreeMatch(u8 *arg0, void *arg1, s32 arg2) {
     base = *(atreeinfo **)(arg0 + 4);
     for (i = 0; i < *(s16 *)arg0; i++) {
         if (strcmp(arg1, base[i].name) == 0) {
-            return arg0 + base[i].offset;
+            return (AtreeDefinition *)(arg0 + base[i].offset);
         }
     }
     if (arg2 != 0) {
@@ -734,9 +643,9 @@ static inline u8 *first_entry(u8 *arg0) {
     return entry_at(arg0, 0);
 }
 
-anode *AtreeListInit(u8 *arg0, void *arg1, atree *arg2, char *arg3, s32 arg4) {
+anode *AtreeListInit(u8 *arg0, char *arg1, atree *arg2, char *arg3, s32 arg4) {
     s32 i;
-    u8 *p;
+    AtreeDefinition *p;
 
     for (i = 0; i < natreelists; i++) {
         if (whichatree[i] == arg0) {
@@ -748,7 +657,7 @@ anode *AtreeListInit(u8 *arg0, void *arg1, atree *arg2, char *arg3, s32 arg4) {
         if (p == NULL) {
             return NULL;
         }
-        return AtreeInitSub((AtreeDefinition *)p, arg2, arg3, arg4, 1);
+        return AtreeInitSub(p, arg2, arg3, arg4, 1);
     }
     return AtreeInitSub((AtreeDefinition *)first_entry(arg0), arg2, arg3, arg4, 1);
 }
@@ -772,7 +681,7 @@ void AtreeRemoveNodeSub(anode *arg0) {
         switch (arg0->type) {
         case 1:
             p = arg0->anim;
-            p->inuse = 0;
+            p->used = 0;
             idx = p - AnimDataList;
             if (idx >= 0 && idx < AnimDataFirstFree) {
                 AnimDataFirstFree = idx;
@@ -919,18 +828,18 @@ void AtreeNodeSetParent(anode *node, anode *parent, anode *first, s32 arg3) {
     }
 }
 
-void AtreeDelete(anode **arg0) {
+void AtreeDelete(atree *tree) {
     anode *head;
     anode *next;
     anode *node;
 
-    head = node = *arg0;
+    head = node = tree->root;
     while (node != NULL) {
         next = node->next;
         head = AtreeRemoveNode(node, 1, head);
         node = next;
     }
-    *arg0 = NULL;
+    tree->root = NULL;
 }
 
 anode *AtreeFindMbidxNode(anode *node, u32 key) {
@@ -1066,8 +975,8 @@ s32 DoAnimateTree(atree *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, f32 arg5)
     return result;
 }
 
-void AnimateATree(atree *arg0, s32 arg1, s32 arg2) {
-    DoAnimateTree(arg0, arg1, 0, arg2, 1, 0.0f);
+s32 AnimateATree(atree *arg0, s32 arg1, s32 arg2) {
+    return DoAnimateTree(arg0, arg1, 0, arg2, 1, 0.0f);
 }
 
 static inline void applyEntry(AtreeObj *obj, atreeseq *e, s32 frame) {
@@ -1170,13 +1079,13 @@ void AtreeInitLists(s32 arg0) {
     AtreeSetEmpty();
 }
 
-s32 AtreeFindSeq(u8 *arg0, void *arg1) {
+s32 AtreeFindSeq(atree *arg0, char *arg1) {
     s32 off;
     s32 i;
     u8 *p;
     u8 *base;
 
-    p = arg0 + 4;
+    p = (u8 *)&arg0->animinfo;
     i = 0;
     off = 0;
     base = *(u8 **)p;
@@ -1236,11 +1145,11 @@ static inline s32 findName(char *names, s32 count, char *name, s32 len) {
     return -1;
 }
 
-s32 AtreeFindNode(char *arg0, char *arg1, s32 arg2) {
-    s32 idx = findName(*(char **)(arg0 + 0x44), *(s32 *)(arg0 + 0x3C), arg1, arg2);
+s32 AtreeFindNode(atree *tree, char *arg1, s32 arg2) {
+    s32 idx = findName((char *)tree->anodeinfo, tree->nanodes, arg1, arg2);
 
     if (idx >= 0) {
-        return *(s32 *)(*(char **)(arg0 + 0x40) + idx * 0x28);
+        return (s32)tree->firstanode[idx].obj;
     }
     return 0;
 }

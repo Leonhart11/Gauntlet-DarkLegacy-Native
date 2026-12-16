@@ -12,6 +12,7 @@
 #include "game/mb/mb_model.h"
 #include "game/mb/mb_tree.h"
 #include "game/mb/mb_particle.h"
+#include "game/anim/atree.h"
 
 static const char psfx_str_psys[] = "Unable to generate psys";
 static const char psfx_str_toolarge[] = "pdata file %s: file on disk go too large for buffer";
@@ -891,7 +892,6 @@ void PlayerSfxInitData(PlayerSfxView *arg0, PlyrSfx *arg1, s32 arg2, void *arg3)
     }
 }
 
-s32 *AtreeFindMbidxNode(void *, s32);
 s32 AudioFindSound(char *, s32, s32);
 s32 InitCustomEffect(void *, char *, s32, s32);
 void PlayerSfxInit(PlayerSfxView *ctx, PlyrSfx *e, void *arg) {
@@ -919,7 +919,7 @@ void PlayerSfxInit(PlayerSfxView *ctx, PlyrSfx *e, void *arg) {
             if (e->snddesc[0] != 0) {
                 sprintf(tbuf, "%s%s", ctx->prefix, e->snddesc);
                 id = MBOX_ReallyFindObject(tbuf, ctx->model, ctx->model, 1);
-                node = AtreeFindMbidxNode(ctx->atree, id);
+                node = (s32 *)AtreeFindMbidxNode(ctx->atree, id);
                 if (node != NULL) {
                     e->sndidx = *node;
                 } else {

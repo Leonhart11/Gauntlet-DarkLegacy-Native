@@ -6,6 +6,7 @@
 #include "game/ps2/ml_fmath.h"
 #include "game/mb/mb_model.h"
 #include "game/mb/mb_tree.h"
+#include "game/anim/atree.h"
 
 
 #ifndef offsetof
@@ -279,7 +280,6 @@ void start_magic(s32 player, f32 *position, u32 flags, s32 mode, f32 scale);
 void DeleteItem(void *, s32);
 s32 LineCylinderCollide(f32 *pos, f32 *a, f32 *b, f32 *out, s32 check, f32 radius, f32 height);
 f32 PointLineColl(f32 *pos, f32 *a, f32 *b, f32 *out);
-void *AtreeMatch(void *tree, char *name, s32 required);
 void *EnemyTypeDesc(s32 id);
 s32 sprintf(char *, const char *, ...);
 s32 toupper(s32 c);

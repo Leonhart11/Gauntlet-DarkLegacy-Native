@@ -8,6 +8,7 @@
 #include "game/mb/mb_tree.h"
 #include "game/mb/mb_particle.h"
 #include "game/anim/action.h"
+#include "game/anim/atree.h"
 
 /* auto/text_8008091C.c: get_player_pos from sabishii-bit's draft of get_player_pos (game/game/pmotion.c): their file with the other functions removed, names mapped to this project's symbols. */
 /*
@@ -2056,7 +2057,6 @@ extern void AudioHorn(s32 player);
 extern void AudioMask(s32 player);
 extern void AudioPlayerBreath(s32 player);
 extern void AudioPlayerTurbo(s32 player, s32 a2, s32 a3);
-extern s32* AtreeFindMbidxNode(void* tree, s32 mbidx);
 extern void CalcTargetDir(f32* velocity, f32 targetScale, f32 speed,
                           f32 gravity, f32 lift);
 extern void StartFamiliarFireBall(s32 effect, s32 player, f32* position, f32* velocity,
@@ -4918,7 +4918,7 @@ store_motion_state:
                         "POJOBODY1_HE#1", sPowerupsHandle,
                         sPowerupsHandle, 1);
                     s32* found;
-                    if ((found = AtreeFindMbidxNode(p->special_anim.root,
+                    if ((found = (s32 *)AtreeFindMbidxNode(p->special_anim.root,
                                                     object)) != NULL) {
                         SfxSetParent(effect, (void*)*found);
                     }

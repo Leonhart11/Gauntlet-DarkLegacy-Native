@@ -20,6 +20,7 @@
 #include "game/pb/pb_winglobals.h"
 #include "game/g3d/auxanim.h"
 #include "game/anim/action.h"
+#include "game/anim/atree.h"
 /*
  * player.c -- GCN PLAYER.OBJ (shell3D.pdb module .\Release\PLAYER.OBJ), FULL MODULE.
  *
@@ -2642,13 +2643,9 @@ extern void ModifyDamage(void *arg0, void *arg1, s32 arg2, f32 farg0);
 extern void do_vibe(s32, s32, s32);
 extern s32 StartBlockFX(s32, f32);
 extern void AudioPlayerHit(s32, s32);
-extern void AtreeDelete(void *root);
 extern void *memset(void *, int, unsigned long);
 extern s32 strncmp(void *a, void *b, u32 n);
 extern void* memcpy(void* d, const void* s, u32 n);
-extern void* AtreeMatch(void* bank, void *name, s32 a);
-extern void* AtreeInit(void *header, void *tree, void *prefix, u32 flags);
-extern s32 AnimateATree(void *tree, s32 a, s32 b);
 extern void StartGemFX(void *pos, s32 n);
 extern s32 StartDeathFX(void* node, s32 kind, u32 flags);
 extern void AudioPlayEvt102Follow(void *pos, s32 player);
@@ -2657,15 +2654,10 @@ extern void LoadPlyrData(s32 player, s32 chartype, s32 flag);
 extern void strcpy(void *dst, void *src);
 extern s32 toupper(s32 c);
 extern void strncpy(void *dst, void *src, s32 n);
-extern void* AtreeListInit(void* modelbuf, void *name, void* atree_out, void *tmp, s32 size);
-extern s32* AtreeFindMbidxNode(void* atree, s32 idx);
 extern void DrawGlowText(f32 scale, s32 x, s32 y, void *text);
 extern s32 memCardErrorPrompt();
 extern s32 saveMenuPrompt(void *prompt, void *options, s32 n);
 extern void OptionsSetup(void);
-extern s32 InitTexMods(void* modelbuf, u32 arena);
-extern void DoTexMods(void* modelbuf);
-extern s32 SetupAtreeList(void* hdr, s32 arg1, s32 slot);
 extern void UpdateObjOffsets(void *mat, void *fwd, void *pos);
 extern void ShopLoadData(void);
 extern s32 InLevel(void *entry);
@@ -5080,7 +5072,7 @@ void kill_player(s32 idx) {
         if (p->node != 0) {
             del_target((void *)p->mat);
             if (((u32 (*)[0x12])gSeeThruAtree)[idx][0] != 0) {
-                AtreeDelete(((u32 (*)[0x12])gSeeThruAtree)[idx]);
+                AtreeDelete((atree *)((u32 (*)[0x12])gSeeThruAtree)[idx]);
             }
             MBTreeSetFlags((void *)((s32 *)gSeeThruObj)[idx], 1, 0);
             if (((ItemNodeView * *)gSeeThruItem)[idx] != NULL && ((ItemNodeView * *)gSeeThruItem)[idx]->node != NULL) {
@@ -5318,7 +5310,7 @@ static inline void player_dies(s32 i) {
 
     del_target((void *)p->mat);
     if (gSeeThruAtree[i][0] != NULL) {
-        AtreeDelete((anode**)&gSeeThruAtree[i][0]);
+        AtreeDelete((atree *)&gSeeThruAtree[i][0]);
     }
     MBTreeSetFlags((void*)gSeeThruObj[i], 1, 0);
     /* restore the see-thru chest proxy to its tree */
@@ -5544,7 +5536,7 @@ void abort_player(s32 arg0) {
     if (p->node != 0) {
         del_target((void *)p->mat);
         if (((u32 (*)[0x12])gSeeThruAtree)[arg0][0] != 0) {
-            AtreeDelete(&((u32 (*)[0x12])gSeeThruAtree)[arg0][0]);
+            AtreeDelete((atree *)&((u32 (*)[0x12])gSeeThruAtree)[arg0][0]);
         }
         MBTreeSetFlags((void *)((s32 *)gSeeThruObj)[arg0], 1, 0);
         if (((ItemNodeView * *)gSeeThruItem)[arg0] != NULL && ((ItemNodeView * *)gSeeThruItem)[arg0]->node != NULL) {
@@ -5621,13 +5613,13 @@ void remove_player_geo(s32 arg0) {
         *(void **)(p + 0x6E0) = NULL;
     }
     if (*(void **)(p + 0x748) != NULL) {
-        AtreeDelete(p + 0x748);
+        AtreeDelete((atree *)(p + 0x748));
     }
     if (*(void **)(p + 0x790) != NULL) {
-        AtreeDelete(p + 0x790);
+        AtreeDelete((atree *)(p + 0x790));
     }
     if (*(void **)(p + 0x6E4) != NULL) {
-        AtreeDelete(p + 0x6E4);
+        AtreeDelete((atree *)(p + 0x6E4));
     }
     if (*(void **)(p + 0x730) != NULL) {
         MBRemoveNode(*(void **)(p + 0x730), 0);
@@ -5654,11 +5646,11 @@ void remove_player_geo(s32 arg0) {
         *(void **)(p + 0x968) = NULL;
     }
     if (*(void **)(p + 0x96C) != NULL) {
-        AtreeDelete(p + 0x96C);
+        AtreeDelete((atree *)(p + 0x96C));
     }
     *(s16 *)(p + 0xA1C) = 0;
     if (*(void **)(p + 0x96C) != NULL) {
-        AtreeDelete(p + 0x96C);
+        AtreeDelete((atree *)(p + 0x96C));
     }
     if (*(void **)(p + 0xA14) != NULL) {
         MBRemoveNode(*(void **)(p + 0xA14), 1);
@@ -5673,7 +5665,7 @@ void remove_player_geo(s32 arg0) {
         }
     }
     SfxDeleteParented(*(void **)(p + 0x74), 1, arg0);
-    AtreeDelete(p + 0x7C);
+    AtreeDelete((atree *)(p + 0x7C));
     if (*(u8 **)(p + 0x74) != NULL) {
         if (*(u8 **)(p + 0x74) != NULL && *(void **)(*(u8 **)(p + 0x74) + 0x78) != NULL) {
             ErrorPrintf("PLAYER OBJ NODE HAS KIDS AFTER ATREEDELETE");
@@ -6126,7 +6118,7 @@ static inline void player_dies_80079F44(s32 i) {
 
     del_target((void *)p->mat);
     if (gSeeThruAtree[i][0] != NULL) {
-        AtreeDelete((anode**)&gSeeThruAtree[i][0]);
+        AtreeDelete((atree *)&gSeeThruAtree[i][0]);
     }
     MBTreeSetFlags((void*)gSeeThruObj[i], 1, 0);
     /* restore the see-thru chest proxy to its tree */
@@ -6938,7 +6930,7 @@ void load_player_geo(s32 arg0, PlayerGeoView *o)
   o->node = (u32)MBNewNode(player_root_node, (f32 *)gIdentityMatrix, 1);
   o->objgrp_flags = 0;
   new_var = o;
-  new_var->atree_root = (u32)AtreeListInit(player_model_slots[arg0].model_buf, player_desc_uc[new_var->char_type], &new_var->atree_root, tbuf, 0x800);
+  new_var->atree_root = (u32)AtreeListInit((u8 *)player_model_slots[arg0].model_buf, player_desc_uc[new_var->char_type], (atree *)&new_var->atree_root, tbuf, 0x800);
   if (o->atree_root == 0)
   {
     FatalErrorf("Player Atree %s not found", player_desc_uc[new_var->char_type]);
@@ -6952,7 +6944,7 @@ void load_player_geo(s32 arg0, PlayerGeoView *o)
   new_var->dmgdbgnode = 0;
   sprintf(tbuf, "%s%s", new_var->prefix, player_rhand[b]);
   i = MBOX_ReallyFindObject(tbuf, o->geo_handle, new_var->geo_handle, 1);
-  p = AtreeFindMbidxNode((void *)new_var->atree_root, i);
+  p = (s32 *)AtreeFindMbidxNode((void *)new_var->atree_root, i);
   if (p != 0)
   {
     new_var->hand_node = *p;
@@ -6962,7 +6954,7 @@ void load_player_geo(s32 arg0, PlayerGeoView *o)
     o->hand_node = 0;
   }
   sprintf(tbuf, "%s%s", o->prefix, player_lhand[b]);
-  p = AtreeFindMbidxNode((void *)o->atree_root, MBOX_ReallyFindObject(tbuf, new_var->geo_handle, o->geo_handle, 1));
+  p = (s32 *)AtreeFindMbidxNode((void *)o->atree_root, MBOX_ReallyFindObject(tbuf, new_var->geo_handle, o->geo_handle, 1));
   if (p != 0)
   {
     o->lhand = *p;
@@ -6973,7 +6965,7 @@ void load_player_geo(s32 arg0, PlayerGeoView *o)
   }
   sprintf(tbuf, "%sCFGLOW", o->prefix);
   i = MBOX_ReallyFindObject(tbuf, o->geo_handle, new_var->geo_handle, -1);
-  p = (i < 0) ? (0) : (AtreeFindMbidxNode((void *)new_var->atree_root, i));
+  p = (i < 0) ? (0) : ((s32 *)AtreeFindMbidxNode((void *)new_var->atree_root, i));
   if (p)
   {
     new_var->glow = *p;
@@ -6984,7 +6976,7 @@ void load_player_geo(s32 arg0, PlayerGeoView *o)
     o->glow = 0;
   }
   sprintf(tbuf, "%sHEAD", o->prefix);
-  p = AtreeFindMbidxNode((void *)o->atree_root, MBOX_ReallyFindObject(tbuf, new_var->geo_handle, new_var->geo_handle, 1));
+  p = (s32 *)AtreeFindMbidxNode((void *)o->atree_root, MBOX_ReallyFindObject(tbuf, new_var->geo_handle, new_var->geo_handle, 1));
   if (p != 0)
   {
     new_var->weapon_node = *p;
@@ -6994,7 +6986,7 @@ void load_player_geo(s32 arg0, PlayerGeoView *o)
     o->weapon_node = 0;
   }
   sprintf(tbuf, "%sDUMMY", new_var->prefix);
-  p = AtreeFindMbidxNode((void *)o->atree_root, MBOX_ReallyFindObject(tbuf, o->geo_handle, o->geo_handle, 1));
+  p = (s32 *)AtreeFindMbidxNode((void *)o->atree_root, MBOX_ReallyFindObject(tbuf, o->geo_handle, o->geo_handle, 1));
   if (p != 0)
   {
     new_var->grab_node = *p;
@@ -7311,9 +7303,9 @@ s32 set_hidden_player(PlayerHiddenView *p) {
 
 
 static inline void fn_8007BEC8_sync(PlayerModelSlot *e) {
-    InitTexMods(e->model_buf, (u32)e->arena);
-    InitTexMods(e->anim_buf, (u32)e->arena);
-    InitTexMods(e->sfx_buf, (u32)e->sfx_arena);
+    InitTexMods((atreelist *)e->model_buf, (u32)e->arena);
+    InitTexMods((atreelist *)e->anim_buf, (u32)e->arena);
+    InitTexMods((atreelist *)e->sfx_buf, (u32)e->sfx_arena);
 }
 static inline s32 fn_8007BEC8_type(s32 i) {
     return gPlayers[i].class_id;
@@ -7338,7 +7330,7 @@ s32 load_player_model(s32 arg0, s32 *arg1, s32 arg2, s32 arg3) {
     h = MBOX_LoadModelFixed(tbuf, player_model_slots[arg0].sfx_max, 0, 0, (u32)player_model_slots[arg0].sfx_arena);
     player_model_slots[arg0].sfx_arena = (void *)h;
     MLMReadFile(tbuf, "anim", player_model_slots[arg0].sfx_buf_max, player_model_slots[arg0].sfx_buf);
-    player_model_slots[arg0].sfx_remap = SetupAtreeList(player_model_slots[arg0].sfx_buf, h, player_model_slots[arg0].sfx_remap);
+    player_model_slots[arg0].sfx_remap = SetupAtreeList((atreelist *)player_model_slots[arg0].sfx_buf, h, player_model_slots[arg0].sfx_remap);
     fn_8007BEC8_sync(&player_model_slots[arg0]);
     return ret;
 }
@@ -7354,7 +7346,7 @@ static inline void fn_8007C008_load(char *buf, s32 n, char **res, s32 *anim, s32
     } else {
         *res = AllocFile(buf, "anim");
     }
-    *anim = SetupAtreeList(*res, h, *anim);
+    *anim = SetupAtreeList((atreelist *)*res, h, *anim);
 }
 s32 load_player_model_sub(s32 arg0, Player *p, s32 type, u32 arg3, PlayerModelSlot *e) {
     s32 h;
@@ -7390,17 +7382,17 @@ s32 load_player_model_sub(s32 arg0, Player *p, s32 type, u32 arg3, PlayerModelSl
 
 void SetupPlayerTexMods(s32 arg0) {
     if (player_model_slots[arg0].cur_class >= 0) {
-        DoTexMods(player_model_slots[arg0].model_buf);
-        DoTexMods(player_model_slots[arg0].anim_buf);
-        DoTexMods(player_model_slots[arg0].sfx_buf);
+        DoTexMods((atreelist *)player_model_slots[arg0].model_buf);
+        DoTexMods((atreelist *)player_model_slots[arg0].anim_buf);
+        DoTexMods((atreelist *)player_model_slots[arg0].sfx_buf);
     }
 }
 
 void DoPlayerTexMods(s32 arg0) {
     if (player_model_slots[arg0].cur_class >= 0) {
-        InitTexMods(player_model_slots[arg0].model_buf, (u32)player_model_slots[arg0].arena);
-        InitTexMods(player_model_slots[arg0].anim_buf, (u32)player_model_slots[arg0].arena);
-        InitTexMods(player_model_slots[arg0].sfx_buf, (u32)player_model_slots[arg0].sfx_arena);
+        InitTexMods((atreelist *)player_model_slots[arg0].model_buf, (u32)player_model_slots[arg0].arena);
+        InitTexMods((atreelist *)player_model_slots[arg0].anim_buf, (u32)player_model_slots[arg0].arena);
+        InitTexMods((atreelist *)player_model_slots[arg0].sfx_buf, (u32)player_model_slots[arg0].sfx_arena);
     }
 }
 
@@ -7631,7 +7623,7 @@ static inline void player_dies_8007C3FC(s32 i) {
 
     del_target((void *)p->mat);
     if (gSeeThruAtree[i][0] != NULL) {
-        AtreeDelete((anode**)&gSeeThruAtree[i][0]);
+        AtreeDelete((atree *)&gSeeThruAtree[i][0]);
     }
     MBTreeSetFlags((void*)gSeeThruObj[i], 1, 0);
     /* restore the see-thru chest proxy to its tree */
@@ -8227,7 +8219,7 @@ void PlayerProcessPowerups(PlayerPowerupsView *p) {
             do_see_thru((u8 *)p);
         } else if (old & 2) {
             if (gSeeThruAtree[player][0] != NULL) {
-                AtreeDelete(&((PowerupAtreeSlot *)gSeeThruAtree + (player))->node);
+                AtreeDelete((atree *)&((PowerupAtreeSlot *)gSeeThruAtree + (player))->node);
             }
             MBTreeSetFlags((mbnode *)((PowerupNodeView * *)gSeeThruObj)[player], 1, 0);
             detach8007CC48(player);
@@ -8338,7 +8330,7 @@ void PlayerProcessPowerups(PlayerPowerupsView *p) {
             if (p->weaphold_node != NULL) {
                 MBTreeSetFlags((void *)p->weaphold_node, 2, 0);
             }
-            AtreeDelete(&p->weaphold_tree);
+            AtreeDelete((atree *)&p->weaphold_tree);
         } else {
             s32 type = p->atts_damagetype & 0xF;
             if (type != 0) {
@@ -8356,10 +8348,10 @@ void PlayerProcessPowerups(PlayerPowerupsView *p) {
                     }
                 }
             } else if (p->weaphold_tree.root != NULL) {
-                AtreeDelete(&p->weaphold_tree);
+                AtreeDelete((atree *)&p->weaphold_tree);
             }
             if (p->weaphold_tree.root != NULL) {
-                AnimateATree(&p->weaphold_tree, 0, 0);
+                AnimateATree((atree *)&p->weaphold_tree, 0, 0);
             }
             if (p->weaphold_node != NULL) {
                 MBTreeClearFlags((void *)p->weaphold_node, 2, 0);
@@ -8381,7 +8373,7 @@ void PlayerProcessPowerups(PlayerPowerupsView *p) {
         } else if (p->flags & 1) {
             attach8007CC48(&p->special_anim, (*(AtreeDefinition * *)&WingsTree), p->node->parent->parent, 0x800);
         } else if (p->special_anim.root != NULL) {
-            AtreeDelete(&p->special_anim);
+            AtreeDelete((atree *)&p->special_anim);
         }
 
         if (p->special_anim.root != NULL) {
@@ -8435,7 +8427,7 @@ void PlayerProcessPowerups(PlayerPowerupsView *p) {
             if (p->special_anim_animseq == 0) {
                 b = 2;
             }
-            AnimateATree(&p->special_anim, a, b);
+            AnimateATree((atree *)&p->special_anim, a, b);
             if (shine >= 0.0 && shine < 1.0) {
                 MBTreeSetAlpha((void *)p->special_anim.root->obj, 255.0 * (1.0 - shine), 1);
             }
@@ -8555,10 +8547,10 @@ typedef struct PlayerSkinFXView {
 
 static inline s32 AttachModel8007E540(PlayerSkinFXView *obj, AtreeDefinition *def, void *parent) {
     if (obj->familiar != NULL && (def == NULL || obj->familiar_animheader != def->animheader)) {
-        AtreeDelete(&obj->familiar);
+        AtreeDelete((atree *)&obj->familiar);
     }
     if (obj->familiar == NULL && def != NULL) {
-        obj->familiar = AtreeInit(def, &obj->familiar, 0, 0x800);
+        obj->familiar = (SkinFXAnodeView *)AtreeInit(def, (atree *)&obj->familiar, 0, 0x800);
         MBTreeSetFlags((void *)obj->familiar->node, 0x10, 0);
         MBNodeSetParent((void *)obj->familiar->node, parent);
         MBTreeSetAlpha((void *)obj->familiar->node, 0, 1);
@@ -8577,7 +8569,7 @@ void PlayerProcessSkinFX(PlayerSkinFXView *obj) {
     } else if (obj->level >= 30) {
         created = AttachModel8007E540(obj, FamiliarTree[obj->index][0], obj->node);
     } else if (obj->familiar != NULL) {
-        AtreeDelete(&obj->familiar);
+        AtreeDelete((atree *)&obj->familiar);
     }
     if (created != 0 && obj->familiar != NULL) {
         if (obj->level >= 99) {
@@ -8607,7 +8599,7 @@ void PlayerProcessSkinFX(PlayerSkinFXView *obj) {
                 a = 1;
                 b = 2;
             }
-            AnimateATree(&obj->familiar, a, b);
+            AnimateATree((atree *)&obj->familiar, a, b);
         }
     }
 }
@@ -8627,7 +8619,7 @@ static inline void fn_8007E950_open(u8 *obj, s32 slot) {
     f32 v[3];
 
     if (obj[slot + 0x1E0] == 2) {
-        *(void **)(obj + 0x96C) = AtreeInit(AtreeMatch(sPowerupsBuf, "MIKEYPUP_ON", 1), obj + 0x96C, 0, 0);
+        *(void **)(obj + 0x96C) = AtreeInit(AtreeMatch(sPowerupsBuf, "MIKEYPUP_ON", 1), (atree *)(obj + 0x96C), 0, 0);
         *(s16 *)(obj + 0x9A4) = 1;
         *(u8 **)(obj + 0xA14) = (void *)MBNewNode(gFxNodeRoot, gIdentityMatrix, 1);
         *(s32 *)(obj + 0xA18) = 0;
@@ -8683,7 +8675,7 @@ hatch:
         return;
     }
     atree = (void *)AtreeMatch(sPowerupsBuf, "MIKEYPUP_ON", 1);
-    *(void **)(obj + 0x96C) = AtreeInit((void *)atree, obj + 0x96C, 0, 0);
+    *(void **)(obj + 0x96C) = AtreeInit((AtreeDefinition *)atree, (struct atree *)(obj + 0x96C), 0, 0);
     one = 1;
     *(s16 *)(obj + 0x9A4) = one;
     *(u8 **)(obj + 0xA14) = (void *)MBNewNode(gFxNodeRoot, gIdentityMatrix, 1);
@@ -8710,7 +8702,7 @@ hatch:
 
 despawn:
     slot = fn_8007E950_findSlot(obj);
-    AtreeDelete(obj + 0x96C);
+    AtreeDelete((struct atree *)(obj + 0x96C));
     MBRemoveNode((mbnode *)*(u8 **)(obj + 0xA14), 1);
     *(u8 **)(obj + 0xA14) = NULL;
     *(s16 *)(obj + 0xA1C) = 0;
@@ -8719,7 +8711,7 @@ despawn:
 
 live:
     MBTreeClearFlags(**(void ***)(obj + 0x96C), 2, 0);
-    AnimateATree(obj + 0x96C, 0, 0);
+    AnimateATree((struct atree *)(obj + 0x96C), 0, 0);
     {
         s32 timer = *(s16 *)(obj + 0xA1C);
         if (timer < 0x3C && timer % 10 == 0) {
@@ -8930,8 +8922,8 @@ void do_see_thru(u8 *obj) {
             if ((changed && ((SeeThruAtreeSlot *)gSeeThruAtree)[player].node == NULL) || anim != gSeeThruAnim[player]) {
                 gSeeThruAnim[player] = anim;
                 if (((SeeThruAtreeSlot *)gSeeThruAtree)[player].node != NULL)
-                    AtreeDelete(&((SeeThruAtreeSlot *)gSeeThruAtree + (player))->node);
-                ((SeeThruAtreeSlot *)gSeeThruAtree)[player].node = AtreeInit(name, &((SeeThruAtreeSlot *)gSeeThruAtree + (player))->node, 0, 0x80);
+                    AtreeDelete((atree *)&((SeeThruAtreeSlot *)gSeeThruAtree + (player))->node);
+                ((SeeThruAtreeSlot *)gSeeThruAtree)[player].node = (SeeThruAnodeView *)AtreeInit((AtreeDefinition *)name, (atree *)&((SeeThruAtreeSlot *)gSeeThruAtree + (player))->node, 0, 0x80);
                 MBTreeSetFlags((mbnode *)((SeeThruAtreeSlot *)gSeeThruAtree)[player].node->obj, 8, 0);
                 ((SeeThruAtreeSlot *)gSeeThruAtree)[player].node->obj->scale[0] = 0.65f;
                 ((SeeThruAtreeSlot *)gSeeThruAtree)[player].node->obj->scale[1] = 0.65f;
@@ -8956,7 +8948,7 @@ void do_see_thru(u8 *obj) {
 
     if (gSeeThruAnim[player] == -1) {
         if (((SeeThruAtreeSlot *)gSeeThruAtree)[player].node != NULL)
-            AtreeDelete(&((SeeThruAtreeSlot *)gSeeThruAtree + (player))->node);
+            AtreeDelete((atree *)&((SeeThruAtreeSlot *)gSeeThruAtree + (player))->node);
         MBTreeSetFlags((mbnode *)((SeeThruNodeView * *)gSeeThruObj)[player], 1, 0);
         detach_8007EDE8(player);
         ((SeeThruItemView * *)gSeeThruItem)[player] = NULL;

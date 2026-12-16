@@ -9,6 +9,7 @@
 #include "game/mb/mb_particle.h"
 #include "game/anim/anim_play.h"
 #include "game/anim/anim.h"
+#include "game/anim/atree.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -662,31 +663,6 @@ struct WORLDPSYS {
     /* 0x07 */ u8 _pad7[0x138 - 7];
 };
 
-/* animdata (0xA0, PDB struct "animdata"/graphics.h): per-track keyframe
- * interpolation state, one entry per worldanim (InitWorldInfo allocates
- * nworldanims of these).  Every field offset below is confirmed by this
- * TU's own byte-swap loop (InitWorldInfo) and WorldRestoreInitState's reset
- * check landing exactly on these displacements; GC size 0xA0 matches the
- * allocation stride.  Each PYR/pos/scale slot is a 4-float group but only
- * the first 3 are byte-swapped/used here - the 4th is unswapped padding in
- * every access in this TU. */
-struct animdata {
-    /* 0x00 */ s32 seq;
-    /* 0x04 */ s32 used;
-    /* 0x08 */ s16 pidx;
-    /* 0x0A */ s16 nidx;
-    /* 0x0C */ s32 keycount;
-    /* 0x10 */ f32 ppyr[4];
-    /* 0x20 */ f32 npyr[4];
-    /* 0x30 */ f32 xpyr[4];
-    /* 0x40 */ f32 ppos[4];
-    /* 0x50 */ f32 npos[4];
-    /* 0x60 */ f32 xpos[4];
-    /* 0x70 */ f32 pscale[4];
-    /* 0x80 */ f32 nscale[4];
-    /* 0x90 */ f32 xscale[4];
-};
-
 /* g3d display node (created by MBNewNode): translation @0x30, scale @0x40,
  * flags @0x60.  WorldObj.nodeptr points at one of these. */
 typedef struct G3DNode {
@@ -734,7 +710,6 @@ extern float  gClockFrameStep;  /* per-frame delta time (seconds)              *
 
 
 /* --- external API --- */
-extern void  SetupAtreeList(void*, s32, s32); /* close/abort file read            */
 extern void  WorldObjectExplode(WorldObj*, f32*);
 extern int   strcmp(const char*, const char*);
 extern char* strstr(const char*, const char*);
@@ -743,7 +718,6 @@ extern char* strcpy(char*, const char*);
 /* InitWorldInfo (0x800A9E1C): allocate + initialise one WorldInfo's runtime
  * data from a just-loaded world block, and return the wobjs array base. */
 WorldObj* InitWorldInfo(WorldInfo* wi, void* data);
-extern void AtreeXlatPSys(void* psys);
 extern void InitDynobjGrid(void);
 
 /* forward declarations (same TU) */
@@ -1752,7 +1726,7 @@ WorldObj* InitWorldInfo(WorldInfo* wi, void* data) {
         wi->nworldpsys = blob[0x1C];
         if (*(s32*)(wg + 228 + offsetof(WorldInfo, inited)) == 0) {
             for (i = 0; i < blob[0x1C]; i++) {
-                AtreeXlatPSys((u8*)wi->worldpsys + i * 0x138);
+                AtreeXlatPSys((WorldPsysDef *)((u8*)wi->worldpsys + i * 0x138));
             }
         }
     } else {

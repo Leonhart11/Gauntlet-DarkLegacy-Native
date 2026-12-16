@@ -18,6 +18,7 @@
 #include "game/pb/pbutils.h"
 #include "game/anim/anim.h"
 #include "game/anim/action.h"
+#include "game/anim/atree.h"
 
 /* ENEMY.OBJ owns the parallel type tables at 0x8011AF48..0x8011BFF8.
  * The Xbox PDB corroborates the 36-byte type/desc/prefix record and the
@@ -493,7 +494,6 @@ extern s32 SlideAlongWall(f32 rad, f32* pos, f32* trans, f32* hitnrm, f32* out);
 extern s32 check_enemy_pos(f32* start, f32* out, s32 slot);
 extern s32 DoEnemyItemCollide(s32 index, f32* oldc, f32* newc, s32 moved);
                                                     /* player collide + damage */
-extern void DoTexMods(void* data);
 extern s32 EnemyStartMissile(void* enemy, f32* aimPosition, f32* pos, s32 kind);
 extern void AudioDemonFireBall(f32* pos);
 extern void AudioEnemyShootFireball(f32* pos);
@@ -703,7 +703,6 @@ extern void StartBagFX(f32* pos, struct Item* ip, f32 z); /* toss carried item *
 extern void AddItemSub(struct Item* ip);           /* commit placed item */
 extern void del_target(f32* worldmat);               /* release camera target */
 extern void SfxDeleteParented(struct mbnode* n, s32 a, s32 b);
-extern void AtreeDelete(void* atree);               /* free anim tree */
 extern s32 gTriggerCameraState;
 extern s32 enemy_node_deleting;      /* node-delete reentry guard */
 
@@ -825,7 +824,6 @@ extern f32 gWorldFloorMinY;
 extern f32 FloorPos(f32 fallback, f32 radius, f32* position, s32 mode);
 extern void init_enemy_vars(int slot, f32 scale, int spew);
 extern void GetObjWorldMat(f32* worldmat, f32* coll_offset, f32* attn_offset);
-extern u16 AnimateATree(void* tree, s32 sequence, s32 transition);
 
 
 /* Forward declarations for the whole TU.  The definition order below is
@@ -6879,14 +6877,11 @@ extern s32   lbl_8034474C;
 extern void* sGoodWizObj;
 extern char* shadowdesc[];
 struct atreeheader;
-extern void* AtreeListInit(struct atreeheader* model, char* name, void* atreeOut,
-                        char* scrollName, u32 flags);
 extern s32   game_frame_count;
 extern s32   gEnemyTypeToId[];
 extern void  InitEnemyMissiles(s32 idx);
 extern s32   AllocModel(const char* name, void** outData);
 extern s32   LoadModel(const char* name, void** outData, s32 initTexMods, s32 model);
-extern void  InitTexMods(void* tex, s32 arg1);
 extern f32 gDefaultPlayerPosition[3];
 /* Level variants 4..7 use the retail suffixes A/B/S/F, not a numeric level. */
 char desc_suffix_chars[5] = "ABSF";
@@ -7177,7 +7172,7 @@ void SetEnemyObj(Enemy* enemy, s32 type, s32 level)
         SfxDeleteParented(enemy->objgrp.node, 0, -1);
     }
     if (enemy->atree.root != 0) {
-        AtreeDelete(&enemy->atree.root);
+        AtreeDelete((atree *)&enemy->atree.root);
     }
     if (enemy->objgrp.node != 0) {
         enemy_node_deleting = 1;
@@ -7190,12 +7185,12 @@ void SetEnemyObj(Enemy* enemy, s32 type, s32 level)
 
     if (type == 31) {
         enemy->atree.root = (anode*)AtreeListInit(
-            (struct atreeheader*)sGoodWizObj, "IT", &enemy->atree.root, "IT", 2048);
+            (u8 *)sGoodWizObj, "IT", &enemy->atree, "IT", 2048);
         enemy->flooroffset = 3.0f;
     } else if (((void**)gWadAtreeHeaders)[type] != 0) {
         char* name = EnemyDesc(type, level, 0);
         enemy->atree.root = (anode*)AtreeListInit(
-            ((struct atreeheader**)gWadAtreeHeaders)[type], name, &enemy->atree.root, name, 2048);
+            ((u8 **)gWadAtreeHeaders)[type], name, &enemy->atree, name, 2048);
     }
 
     if (enemy->atree.root != 0) {

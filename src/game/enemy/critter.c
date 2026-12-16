@@ -16,6 +16,7 @@
 #include "game/mb/mb_tree.h"
 #include "game/mb/mb_particle.h"
 #include "game/anim/anim.h"
+#include "game/anim/atree.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -2047,17 +2048,9 @@ extern void  ExtractPYR(void *matrix, f32 *angles);
 extern void  CreatePYRMatrix(void *matrix, const f32 *angles);
 extern s32   HealthMeterStart(void *header, s32 x, s32 y, s32 width,
                               s32 height, s32 style, f32 health);
-extern void *AtreeMatch(void *header, const char *name, s32 report);
-extern void *AtreeInit(void *header, void *tree, s32 flags, s32 size);
-extern void *AtreeFindNode(void *tree, const char *name, s32 length);
-extern s32   AtreeFindNodeIdx(void *tree, s32 count, const char *name,
-                              s32 length);
-extern void  AtreeNodeSetParent(void *node, void *parent, void *root,
-                                s32 reparent);
 extern void  SfxDeleteParented(void *sfx, s32 a, s32 b);
 extern void  BossDeath(void);
 extern void  del_target(void *mtx);
-extern void  AtreeDelete(void *handle);
 extern s32   CollectSafeRocks(s32 *out, s32 max, s32 flags);
 extern void  SafeRockActivate(s32 index);
 extern u32   RandInt(u32 limit);
@@ -2190,14 +2183,9 @@ typedef struct CritterAddAnim {
     u8 _pad2C[4];
 } CritterAddAnim;   /* size 0x30 */
 
-extern void  SetupAtreeList(s32 handle, s32 index, s32 flag);
-extern void  InitTexMods(s32 handle, s32 index);
 extern s32   LoadModel(char *name, void *out, s32 a, s32 b);
 extern s32   AllocModel(char *name, void *out);
-extern s32   AtreeHeaderFindSeq(void *atree, const char *name);
-extern s32   FindTexMod(void *atree, const char *name, void *unused);
 extern s32   AudioFindSound(const char *name, s32 bank, s32 global);
-extern s32   AtreeModel(void *atree);
 extern s32   InitCustomEffect(void *atree, char *name, s32 zmod, s32 alpha);
 extern s32   sprintf(char *dst, const char *fmt, ...);
 extern f32   atan2(f32 y, f32 x);
@@ -2215,7 +2203,6 @@ extern void  SfxSetMorph(f32 time, s32 effect, s32 morph1, s32 morph2);
 extern void  SfxSetPhysics(s32 effect, f32 *velocity, f32 *angularVelocity,
                          f32 weight, f32 radius);
 extern void  DmgFxAdd(s32 effect);
-extern s32   AnimateATree(void *tree, s32 sequence, s32 transition);
 extern s32   StartFXSub(s32 effect, f32 *position, u32 flags,
                         u32 treeFlags, f32 time);
 extern void  SfxSetOwner(s32 effect, s32 owner);
@@ -2226,7 +2213,6 @@ extern void  StartBagFX(f32 *position, void *item, f32 scale);
 extern void  msgPost(s32 message, s32 target, s32 value);
 extern char *LevelEnemyDesc(s32 slot);
 extern s32   toupper(s32 c);
-extern void  DoTexMods(void *atree);
 /* Not via game/sys/ml_mem.h: CritterInitHeader was compiled against an int
  * return (no clrlwi; it truncates later); other callers see u8. */
 extern s32   MBSetupWad(s32 *wad, s32 base);
@@ -2278,8 +2264,6 @@ extern s32   gBossDead;
 extern char *strcpy(char *dst, const char *src);
 extern f32   acosf(f32 value);
 extern void  camera_request_change(s32 value, s32 mode);
-extern s32   DoAnimateTreeFrame(void *tree, s32 sequence, s32 frame,
-                                s32 recurse);
 extern void  DrawText(s32 x, s32 y, s32 font, u32 color,
                       const char *format, ...);
 extern void  ModifyDamage(f32 *damage, u32 *damageType, u32 shield,
@@ -3843,7 +3827,7 @@ static inline void Def3FC_InitNodeAt(CritterPackedType *def, CritterFileHeader *
     }
     if (n->seqidx < 0) {
         if (n->anim[0] != 0) {
-            n->seqidx = AtreeHeaderFindSeq(info, n->anim);
+            n->seqidx = AtreeHeaderFindSeq((s32 *)info, n->anim);
             if (n->seqidx < 0) {
                 ErrorPrintf("Critter %s: unable to find anim %s", def->desc->prefix, n->anim);
                 n->seqidx = 0;
@@ -3994,7 +3978,7 @@ void CritterAllocType(void *hdr, void *move, s32 arg)
             desc->model = LoadModel(buf, &desc->atreelist, 0, -1);
             desc->loaded = 2;
             if (desc->atreelist != NULL) {
-                InitTexMods((s32)desc->atreelist, desc->model);
+                InitTexMods((atreelist *)(s32)desc->atreelist, desc->model);
                 desc->loaded = 3;
             }
         } else {
@@ -4172,8 +4156,8 @@ s32 CritterLoadDone(s32 maxBytes)
             if (*done != FINFO_IN_USE) {
                 *done = FINFO_FREE;
                 desc->loaded = 3;
-                SetupAtreeList((s32)desc->atreelist, desc->model, -1);
-                InitTexMods((s32)desc->atreelist, desc->model);
+                SetupAtreeList((atreelist *)(s32)desc->atreelist, desc->model, -1);
+                InitTexMods((atreelist *)(s32)desc->atreelist, desc->model);
                 result = 1;
             }
         } else {
@@ -4240,7 +4224,7 @@ void CritterAddAnimInsts(Critter *c, f32 *matrix)
                 parent = enemy_root_node;
                 if ((node->flags & 1) != 0) {
                     if ((s8)node->node[0] != 0) {
-                        parent = AtreeFindNode(&c->atree,
+                        parent = (void *)AtreeFindNode(&c->atree,
                                                node->node, 8);
                         if (parent == NULL) {
                             parent = c->root;
@@ -4619,7 +4603,7 @@ void CritterAddHealthMeter(Critter *c)
                 c->hdr->meterdelta[2];
 
             c->geometer_bar =
-                AtreeFindNode(&c->geometer, "RED_FILLE", 9);
+                (mbnode *)AtreeFindNode(&c->geometer, "RED_FILLE", 9);
         }
     }
 }
@@ -4657,7 +4641,7 @@ void CritterInitGeo(Critter *arg0_, f32 (*arg1_)[4], s32 arg2) {
     if (!(*(u32 *)(def + 0x5C) & 0x1000)) {
         flags |= 0x800;
     }
-    *(void **)(arg0 + 0x74) = AtreeInit((void *)(*(s32 *)(def + 0x138)), arg0 + 0x74, 0, flags);
+    *(void **)(arg0 + 0x74) = AtreeInit((void *)(*(s32 *)(def + 0x138)), (atree *)(arg0 + 0x74), 0, flags);
     *(s32 *)(arg0 + 0xC0) = **(s32 **)(arg0 + 0x74);
     MBNodeSetParent((void *)(**(s32 **)(arg0 + 0x74)), *(void **)(arg0 + 0x6C));
     if (*(u32 *)(def + 0x5C) & 1) {
@@ -5782,7 +5766,7 @@ void CritterAnimate(u8 *obj) {
         res = 0;
         *(f32 *)(obj + 0x98) += gClockFrameStep;
     } else {
-        res = AnimateATree(obj + 0x74, anim, mode);
+        res = AnimateATree((atree *)(obj + 0x74), anim, mode);
     }
     if (cur != NULL && cur == next && *(s32 *)cur == 0) {
         res = 0;
@@ -5791,7 +5775,7 @@ void CritterAnimate(u8 *obj) {
         if (anim >= *(s16 *)(p + 0x10)) {
             anim = 0;
         }
-        AnimateATree(p, anim, mode);
+        AnimateATree((atree *)p, anim, mode);
     }
     res &= 3;
     if ((*(s16 *)(obj + 0x122) = res) != 0) {
@@ -7480,7 +7464,7 @@ static inline void UpdateEffect_80038DDC(CritterView_Process *obj) {
     if (obj->geometer_bar != NULL) {
         f32 r = obj->health / (obj->hdr->health * *(f32 *) ((u8 *)gCurLevel + 0xAC));
         if (obj->health <= 0.0) {
-            AtreeDelete(obj->geometer);
+            AtreeDelete((atree *)obj->geometer);
             obj->geometer_bar = NULL;
         } else {
             MBTreeSetScale((mbnode *)obj->geometer_bar, r, 1.0f, 1.0f);
