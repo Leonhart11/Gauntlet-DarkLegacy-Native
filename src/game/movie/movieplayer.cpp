@@ -692,8 +692,8 @@ s32 MovieValidateFrameFormat(void *unused, void *arg1, s32 unused2) {
     s32 h;
     s32 dh;
 
-    src = *(BmpHeader **)((u8 *)arg1 + 4);
-    dst = *(BmpHeader **)((u8 *)arg1 + 0xC);
+    src = (BmpHeader *)((VQDecodeArgs *)arg1)->srcFormat;
+    dst = ((VQDecodeArgs *)arg1)->dstFormat;
     w = src->width;
     h = src->height;
 

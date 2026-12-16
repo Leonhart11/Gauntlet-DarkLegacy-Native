@@ -511,11 +511,11 @@ u32 WorldCollide(f32 radius, void* fromv, void* tov, f32* result,
                 s32 off = word & 0x3FFFFF;
                 s32 cnt = word >> 22;
                 for (i = 0; i < cnt; i++) {
-                    u8* entry = gWorldInfo.lists + off;
-                    s16 tcount = *(s16*)(entry + 2);
+                    s16* entry = (s16*)(gWorldInfo.lists + off); /* object, triangle count, triangles */
+                    s16 tcount = entry[1];
                     if (tcount != 0) {
                         s32 grp;
-                        obj = (WObj*)(gWorldInfo.objs + *(s16*)entry * 0x3C);
+                        obj = (WObj*)(gWorldInfo.objs + entry[0] * 0x3C);
                         grp = (s8)obj->group;
                         if (obj->parent != 0) {
                             grp |= (s8)obj->parent->group;
@@ -523,7 +523,7 @@ u32 WorldCollide(f32 radius, void* fromv, void* tov, f32* result,
                         if ((obj->flags & flags) != 0 && (grp & mode) == 0 &&
                             obj->triBase >= 0) {
                             WorldObjCollide(radius, obj, tcount,
-                                            (s16*)(entry + 4), 0);
+                                            (s16*)(entry + 2), 0);
                         }
                         if ((col_flags & 0x20) != 0 &&
                             0.0 == col_dist) {

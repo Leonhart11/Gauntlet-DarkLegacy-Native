@@ -615,7 +615,7 @@ static s32 cardDoLoad(s32 chan, void* dirBuf) {
  * directory cache, and refresh free space. */
 static s32 cardDoDelete(s32 chan, s32 fileNo) {
     s32 res;
-    u8* e;
+    CardDirEntry* e;
 
     M.totalXfer = 0x4000;
     res = CARDFastDelete(chan, fileNo);
@@ -623,13 +623,13 @@ static s32 cardDoDelete(s32 chan, s32 fileNo) {
         return res;
     }
     if (M.dir != NULL) {
-        for (e = (u8*)M.dir; e < (u8*)M.dir + M.dirCount * 0x5b40; e += 0x5b40) {
-            if (*(s32*)(e + 0x5a40) == fileNo) {
+        for (e = (CardDirEntry*)M.dir; e < (CardDirEntry*)M.dir + M.dirCount; e++) {
+            if (e->fileNo == fileNo) {
                 OSLockMutex(&M.mutex2);
-                memmove(e, e + 0x5b40,
-                        ((u8*)M.dir + M.dirCount * 0x5b40) - (e + 0x5b40));
+                memmove(e, e + 1,
+                        (u8*)((CardDirEntry*)M.dir + M.dirCount) - (u8*)(e + 1));
                 M.dirCount--;
-                DCStoreRange(e, ((u8*)M.dir + M.dirCount * 0x5b40) - e);
+                DCStoreRange(e, (u8*)((CardDirEntry*)M.dir + M.dirCount) - (u8*)e);
                 OSUnlockMutex(&M.mutex2);
             }
         }

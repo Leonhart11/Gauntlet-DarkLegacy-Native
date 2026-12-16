@@ -3930,7 +3930,7 @@ void MBInitPsys(void) {
     g->psi.defaultTexXp = NULL;
     g->psi.frame = 0;
     g->psi.frameFrac = 0.0f;
-    *(s32 *)(psd + 20) = 0;
+    *(s32 *)(psd + 20) = 0; /* psd is not recovered */
     g->psi.pool.world_bytes = 0;
     size = 120000;
     g->psi.pool.pool_bytes = size;

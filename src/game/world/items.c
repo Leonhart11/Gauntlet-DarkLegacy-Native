@@ -1302,7 +1302,7 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
 
     /* Random descriptors contain a count and an array of s16 info indices. */
     while (info->type == -1) {
-        s32 count = *(s32*)((u8*)info + 4);
+        s32 count = info->item.subtype;
         s32 choice;
 
         if (count != 0) {
@@ -1313,7 +1313,7 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
         }
         sItemRandSeed += 439;
         info = &gWorldInfo.iteminfo[
-            *(s16*)((u8*)info + 8 + choice * sizeof(s16))];
+            (&info->item.coltype)[choice]];
     }
 
     type = info->type;
@@ -1420,9 +1420,9 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
                 item->active &= ~1;
                 attach_geometry = 1;
                 loaded = CritterTypeLoaded(7, 0);
-                header = *(void**)((u8*)loaded + 0x120);
+                header = ((CritterPackedType*)loaded)->desc;
                 atree_header = (void*)AtreeMatch(
-                    (atreelist *)(*(void**)((u8*)header + 0x28)),
+                    (atreelist *)((CritterDescriptor*)header)->atreelist,
                     "GAR_STATUE", 1);
             }
             DATA_U8(2) = 1;
@@ -1439,9 +1439,9 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
                 item->active &= ~1;
                 attach_geometry = 1;
                 loaded = CritterTypeLoaded(3, 0);
-                header = *(void**)((u8*)loaded + 0x120);
+                header = ((CritterPackedType*)loaded)->desc;
                 atree_header = (void*)AtreeMatch(
-                    (atreelist *)(*(void**)((u8*)header + 0x28)),
+                    (atreelist *)((CritterDescriptor*)header)->atreelist,
                     "GOL_STATUE", 1);
             }
             DATA_U8(2) = 1;

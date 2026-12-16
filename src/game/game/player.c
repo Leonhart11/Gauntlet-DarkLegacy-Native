@@ -940,6 +940,7 @@ static inline void Vec3f_Sub(Vec3f *out, Vec3f *a, Vec3f *b) {
 }
 
 
+/* The node is read by offset: through arg0->node PlayerSetParent gains an instruction. */
 static inline void fn_80074734_SetPos(u8 *arg0, s32 arg1, f32 *pos) {
     ((Player *)arg0)->saved_pos[0] = ((Player *)arg0)->pos[0];
     ((Player *)arg0)->saved_pos[1] = ((Player *)arg0)->pos[1];
@@ -1754,6 +1755,8 @@ static inline s32 expForLevel(s32 level) {
     return exp;
 }
 
+/* getLevel, ModifyExp, AddExp and fn_800761B0_secs read some fields by offset: with the
+ * fields throughout, ModifyExp inlined in AddExp is one instruction longer. */
 static inline s32 getLevel(u8 *p) {
     s32 level = *(s32 *)(p + 0x3324);
     return level;

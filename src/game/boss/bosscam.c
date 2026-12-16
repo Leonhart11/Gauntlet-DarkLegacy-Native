@@ -276,6 +276,7 @@ s32 CameraLimitPlayerDpos(s32 idx, f32 *pos, s32 arg2) {
     return result;
 }
 
+/* ps is a Player; reading all of it through the type adds 3 instructions. */
 void CamLimitPlayerDpos(u8 *camera, u8 *ps, f32 *dpos, s32 arg) {
     f32 padTop[3];
     f32 world[3];

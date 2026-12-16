@@ -2382,9 +2382,7 @@ s32 do_player_select(void)
                 s32 t = pl->sel_step;
                 switch (t) {
                 case 0:
-                    if (*(s32*)((u8*)gCardDirSlots + pl->sel_card_chan * 132 +
-                                pl->sel_card_slot * 132 +
-                                pl->sel_save_file * 16) < 0) {
+                    if (((AllDirInfo (*)[1])gCardDirSlots)[pl->sel_card_chan][pl->sel_card_slot].entries[pl->sel_save_file].level < 0) {
                         pl->sel_step = 1;
                     } else {
                         menu = &sel_menu[pnum];

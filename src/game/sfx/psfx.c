@@ -388,8 +388,8 @@ void PlyrSfxDoDamage(Player *obj, s32 idx, f32 t0, f32 t1, Player *other, f32 *o
                         }
                         count = PlayerStartMissile(obj, v, mask, 0, -1.0f, 2.0f);
                         for (i = 0; i < count; i++) {
-                            if (*(s32 *)((u8 *)pmissile_sfxidx + i * 4) >= 0) {
-                                Effect *p = &Effects[*(s32 *)((u8 *)pmissile_sfxidx + i * 4)];
+                            if (pmissile_sfxidx[i] >= 0) {
+                                Effect *p = &Effects[pmissile_sfxidx[i]];
                                 if (e->weight > 0.0f) {
                                     p->weight *= e->weight;
                                 }

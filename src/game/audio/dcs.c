@@ -1363,6 +1363,6 @@ void dcsSetStreamFlag(void* arg0, s32 arg1) {
         } else {
             var_r0 = 1;
         }
-        *(s32*)((u8*)arg0 + 0x1C) = var_r0;
+        *(s32*)((u8*)arg0 + 0x1C) = var_r0; /* a FileBuf; the word at 0x1C is inside its reserved[] */
     }
 }

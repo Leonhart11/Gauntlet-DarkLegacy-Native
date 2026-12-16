@@ -215,7 +215,7 @@ void pbSetupTextures(s32 id) {
     s32 paletteEntries;
     u8 unused[12];
 
-    lookup = (u8 *)texfmt;
+    lookup = (u8 *)texfmt; /* the tables read at 0x28, 0x3C and 0x50 follow it in .data */
     i = 0;
     texOffset = 0;
     objOffset = 0;

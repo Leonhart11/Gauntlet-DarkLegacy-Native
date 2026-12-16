@@ -200,6 +200,7 @@ static void SetObjectGuts(mbnode* obj, s32 objid) {
         obj->index = objid;
         obj->data.romobj = 0;
     } else {
+        /* table is model_p->info[], then the model's MODELHEADER (romobjs at 0x54) */
         void** table = (void * *)mgr->model_p;
         table = (void**)table[(objid >> 16) * 4 + 1];
         obj->index = objid;

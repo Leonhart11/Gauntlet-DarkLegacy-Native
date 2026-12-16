@@ -1624,6 +1624,7 @@ void pbInitText(void) {
 
 /* sSetTexture (0x800C6A10) */
 
+/* grp and owner are MODELHEADERs (romtexs at 0x58, the GX texture objects at 0x80) */
 void sSetTexture(s32 arg0, s32 arg1) {
     u8 *tbl = (u8 *)gWinGlobals->model_p;
     s16 hi = (u32)arg0 >> 16;

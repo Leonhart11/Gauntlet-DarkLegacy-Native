@@ -1079,7 +1079,7 @@ static inline void fn_80032B84_updateStops(void) {
                 *timer = 0;
                 *p = 0;
                 fn_80032B84_stop(player_to_pad[i]);
-                PADControlMotor(*(s32 *)((u8 *)player_to_pad + i * sizeof(s32)), 0);
+                PADControlMotor(((s32 *)player_to_pad)[i], 0);
             }
         }
     }

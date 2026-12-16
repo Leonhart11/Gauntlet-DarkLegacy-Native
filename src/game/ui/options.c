@@ -1127,7 +1127,7 @@ s32 DoOptions(void) {
 
 
 s32 OptionsStart(s32 arg0) {
-    u8 *base = (u8 *)optitems_audio;
+    u8 *base = (u8 *)optitems_audio; /* the original reaches the OPTMENUs after it from here */
     OPTITEM *e;
     s32 i;
 

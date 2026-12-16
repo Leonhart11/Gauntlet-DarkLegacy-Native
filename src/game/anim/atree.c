@@ -118,7 +118,7 @@ animdata *AnimDataNodeNew(void) {
     s32 i;
 
     for (i = AnimDataFirstFree; i < AnimDataNum; i++) {
-        if (*(s32 *)((u8 *)AnimDataList + i * sizeof(animdata) + 4) == 0) {
+        if (AnimDataList[i].used == 0) {
             break;
         }
     }
@@ -220,7 +220,7 @@ anode *AtreeNewNode(s32 count) {
     base = AtreeNodeList;
     found = start;
     for (i = start; i < end; i++) {
-        if (*(s32 *)((u8 *)base + i * sizeof(anode) + 0x20) != -1) {
+        if (base[i].type != -1) {
             found = i + 1;
         } else if (i + 1 - found >= count) {
             break;
@@ -1012,12 +1012,12 @@ void AtreeSetEmpty(void) {
 
     if (AtreeNodeList != NULL) {
         for (i = 0; i < AnodeMax; i++) {
-            *(s32 *)((u8 *)AtreeNodeList + i * sizeof(anode) + 0x20) = -1;
+            AtreeNodeList[i].type = -1;
         }
     }
     if (AnimDataList != NULL) {
         for (i = 0; i < AnimDataMax; i++) {
-            *(s32 *)((u8 *)AnimDataList + i * sizeof(animdata) + 4) = 0;
+            AnimDataList[i].used = 0;
         }
     }
 }
@@ -1028,12 +1028,12 @@ static inline void AtreeSetEmptyInline(void) {
 
     if (AtreeNodeList != NULL) {
         for (i = 0; i < AnodeMax; i++) {
-            *(s32 *)((u8 *)AtreeNodeList + i * sizeof(anode) + 0x20) = -1;
+            AtreeNodeList[i].type = -1;
         }
     }
     if (AnimDataList != NULL) {
         for (i = 0; i < AnimDataMax; i++) {
-            *(s32 *)((u8 *)AnimDataList + i * sizeof(animdata) + 4) = 0;
+            AnimDataList[i].used = 0;
         }
     }
 }

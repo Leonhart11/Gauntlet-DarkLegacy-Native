@@ -27,7 +27,6 @@
 #ifndef offsetof
 #define offsetof(type, memb) ((u32) & ((type*)0)->memb)
 #endif
-#define PF(base, off, type) (*(type*)((u8*)(base) + (off)))
 
 /* ---- .rodata ---- */
 /* PlayerStartMissile's 5-way spread: cosine and sine of 0, +/-15 and +/-30 degrees. */
@@ -1026,9 +1025,9 @@ void InitEnemyMissiles(s32 arg0) {
 void InitPlayerMissiles(void* player)
 {
     u8* data = (u8*)combat_data_start;
-    s32 idx = PF(player, offsetof(Player, index), s32);
-    s32 charType = PF(player, offsetof(Player, character), s32);
-    s32 throwLevel = PF(player, offsetof(Player, level), s32) / 10;
+    s32 idx = ((Player *)player)->index;
+    s32 charType = ((Player *)player)->character;
+    s32 throwLevel = ((Player *)player)->level / 10;
     MissileDescription* desc = (MissileDescription*)(data + 0x30) + charType;
     char* charName = desc->throwDescription;
     void* powerupWad;

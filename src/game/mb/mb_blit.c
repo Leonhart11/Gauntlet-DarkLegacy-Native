@@ -569,7 +569,7 @@ static inline s32 *Alloc_800B3AFC(void) {
     s32 i;
 
     for (i = 0; i < n; i++) {
-        if (*(s32 *)((u8 *)blitPool + i * 0x38) & 2) {
+        if (((MBBlit *)blitPool)[i].flags & 2) {
             break;
         }
     }

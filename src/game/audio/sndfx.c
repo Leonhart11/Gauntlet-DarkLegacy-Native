@@ -577,8 +577,8 @@ void AudioClearTracks(void) {
 
     if (sAudioSuspend == 0) {
         for (i = 0; i < gAudioBankTbl->count; i++) {
-            *(s32 *)((u8 *)gAudioBankTbl + i * sizeof(SndPart) + 0x130) = -1;
-            *(s32 *)((u8 *)gAudioBankTbl + i * sizeof(SndPart) + 0x134) = -1;
+            gAudioBankTbl->parts[i].cur = -1;
+            gAudioBankTbl->parts[i].handle = -1;
         }
         for (i = 0; i < sAudioBankTable->numEntries; i++) {
             *(s16 *)((u8 *)sAudioBankTable->entries + i * sizeof(SndBank) + 0x28) = 0;

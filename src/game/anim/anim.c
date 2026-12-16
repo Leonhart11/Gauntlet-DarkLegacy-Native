@@ -350,7 +350,7 @@ s32 AnimateTreeFrame(f32 time, animinfo* info, s32 seq, s32 lo, s32 hi)
 u32 DoAnimation(int* node, animinfo* info, f32* outmtx, s32* outrot,
                 f32* posoff)
 {
-    u16* key;
+    animseqinfo* key;
     void* data;
     u32 flags;
     u32 next;
@@ -369,22 +369,22 @@ u32 DoAnimation(int* node, animinfo* info, f32* outmtx, s32* outrot,
     if (*(u32*)node == 0) {
         return 0;
     }
-    key = (u16*)(*node + info->animseq * 8);
-    so.w = *(u32*)(key + 2);
+    key = (animseqinfo*)(*node + info->animseq * sizeof(animseqinfo));
+    so.w = key->animidx;
     sd.b[0] = so.b[3];
     sd.b[1] = so.b[2];
     sd.b[2] = so.b[1];
     sd.b[3] = so.b[0];
     data = (void*)(((s32*)info->animheader)[3] + sd.w);
-    flagRaw = key[0];
+    flagRaw = key->type;
     bytes = (u8*)&flagRaw;
     flags = (u16)(bytes[0] | (bytes[1] << 8));
-    nextRaw = key[1];
+    nextRaw = key->size;
     bytes = (u8*)&nextRaw;
     next = (u16)(bytes[0] | (bytes[1] << 8));
     if (info->setpanim != 0) {
-        *(s16*)((u8*)node + 8) = -1;
-        *(u16*)((u8*)node + 10) = 0;
+        ((AnimData*)node)->pidx = -1;
+        ((AnimData*)node)->nidx = 0;
         info->setpanim = 2;
     }
     if ((flags & 0xFFF) == 0) {
@@ -462,8 +462,8 @@ s32 CalcAnimation(register u8* mtx, register u8* pose, u32* p3,
             InterpXYZ(tf, (f32*)xyzMtx2, xyz, xyz);
         }
         if ((info->flags & 1) != 0) {
-            *(f32*)(poseLocal + 4) = -*(f32*)(poseLocal + 4);
-            *(f32*)(poseLocal + 8) = -*(f32*)(poseLocal + 8);
+            ((f32*)poseLocal)[1] = -((f32*)poseLocal)[1];
+            ((f32*)poseLocal)[2] = -((f32*)poseLocal)[2];
             *pyr = -*pyr;
             *xyz = -*xyz;
         }

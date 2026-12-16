@@ -200,7 +200,6 @@ typedef struct EnemyFxPage {
 #define EFFECTS_POOL_AT(i) ((Effect*)((u8*)EffectInfo + (i) * 240 + 2976))
 /* fully-flat scalar view: keeps every +0xBA0-based constant inside the store
  * displacement (no CSE of the +2976 term) */
-#define FX_POOL_F32(i, off) (*(f32*)((u8*)EffectInfo + (i) * 240 + (off)))
 
 /* Effect.atree is stored inline (0x48 bytes); root anode* is its first word */
 #define ATREE_ROOT(e) ((e)->atree.root)
@@ -548,6 +547,7 @@ static inline void fn_800915BC_getParentScale(mbnode *obj, f32 *x, f32 *y, f32 *
 #define gIdentityMatrix ((u8 *)gIdentityMatrix)
 /* needs #pragma optimize_for_size on: without it DmgFxNodeUpdate saves f30-f31 with inline stfd/lfd instead of calling _savefpr/_restfpr ; no pragma-free source found */
 #pragma optimize_for_size on
+/* obj is an mbnode; dividing scale[] through the type changes the code. */
 void DmgFxNodeUpdate(u8 *obj, s32 flag, f32 a, f32 b, f32 c, f32 d) {
     f32 sx;
     f32 sy;
@@ -1036,7 +1036,7 @@ s32 StartEnemyDeathFX(f32 *mtx) {
     u8 *base = (u8 *)&EffectInfo;
     s32 idx;
     f32 *ep;
-    u8 *q = base + 1056;
+    u8 *q = base + 1056; /* &EffectInfo[88]; typed, it takes other registers */
     u8 *fxp;
     s32 off;
     s32 node;
@@ -4353,7 +4353,6 @@ s32 StartFXTree(void *arg0, f32 *arg1, s32 arg2, s32 arg3, f32 arg4) {
 #define EFFECTS_POOL_AT(i) ((Effect*)((u8*)EffectInfo + (i) * 240 + 2976))
 /* fully-flat scalar view: keeps every +0xBA0-based constant inside the store
  * displacement (no CSE of the +2976 term) */
-#define FX_POOL_F32(i, off) (*(f32*)((u8*)EffectInfo + (i) * 240 + (off)))
 
 /* Effect.atree is stored inline (0x48 bytes); root anode* is its first word */
 #define ATREE_ROOT(e) ((e)->atree.root)
@@ -5862,7 +5861,7 @@ void SfxDeleteParented(void *node, s32 arg1, s32 arg2) {
     s32 i;
 
     for (i = 0; i < NumEffects; i++) {
-        if (*(u32 *)((u8 *)Effects + i * sizeof(DeleteParentedEffect) + 0x14) != 0) {
+        if (((Effect *)((u8 *)Effects + i * sizeof(Effect)))->node != NULL) {
             SfxDeleteParentedSub(i, (struct ParentedNode *)node, arg2, arg1);
         }
     }
@@ -5957,7 +5956,7 @@ static inline void ClearRefs80097790(void *model, s32 arg1, s32 arg2) {
     s32 i;
 
     for (i = 0; i < NumEffects; i++) {
-        if (*(u32 *)((u8 *)Effects + i * sizeof(DeleteFxEffect) + 0x14) != 0) {
+        if (((Effect *)((u8 *)Effects + i * sizeof(Effect)))->node != NULL) {
             SfxDeleteParentedSub(i, model, arg2, arg1);
         }
     }

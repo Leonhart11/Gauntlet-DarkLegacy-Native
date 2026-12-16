@@ -266,7 +266,7 @@ s32 DoWorldAnimSub(struct worldanim* wa, void** panim, u8* animBase) {
     WorldObj* obj;
     G3DNode* node;
     void* data;
-    u8* d;
+    animseqinfo* d;
     u8* sequence;
     u32 f;
     s32 m1;
@@ -310,10 +310,10 @@ s32 DoWorldAnimSub(struct worldanim* wa, void** panim, u8* animBase) {
 
     /* Read the stream header (stored little-endian).  Byte-swaps go through
      * memory (the sSwap* helpers), matching the original's stack-slot swaps. */
-    d = (u8*)data;
-    sequence = animBase + sSwapU32(*(u32*)(d + 4));
-    mode = sSwapU16(*(u16*)(d + 0));
-    hdr2 = sSwapU16(*(u16*)(d + 2));
+    d = (animseqinfo*)data;
+    sequence = animBase + sSwapU32(d->animidx);
+    mode = sSwapU16(d->type);
+    hdr2 = sSwapU16(d->size);
 
     if ((mode & 0xFFF) == 0) {
         /* No keyframes: reset to the template pose. */

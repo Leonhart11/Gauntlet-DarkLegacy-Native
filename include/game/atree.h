@@ -93,6 +93,14 @@ typedef struct atree {
     /* 0x44 */ struct anodeinfo* anodeinfo;
 } atree;                           /* size 0x48 */
 
+/* One animation track of one sequence as stored in the file, little-endian
+ * (Xbox animseqinfo). */
+typedef struct animseqinfo {
+    /* 0x00 */ u16 type;    /* which channels are keyed, and how */
+    /* 0x02 */ u16 size;    /* bytes per key */
+    /* 0x04 */ u32 animidx; /* offset of the keys in the animation data */
+} animseqinfo;
+
 /* Serialized tree definition shared by AtreeInit and its callers. This is
  * the existing atree.c layout, not the unrelated match-table atreeheader.
  * Runtime identity is animinfo.animheader (+8 in an atree) versus this
