@@ -6,6 +6,7 @@
 #include "game/sys/memcard.h"
 #include "game/sys/main.h"
 #include "game/mb/mb_struct.h"
+#include "game/mb/mb_model.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -570,7 +571,6 @@ extern s32 DrawTextKeepScale(s32 x, s32 y, s32 font, s32 color, f32 scale, char*
 extern char* GetStringText(s32 id, s32 sub, s32 mode);
 extern void* MBNewTempBlit(void* tex, int x, int y, int w, int h);
 extern int  MBCreateBlit(int a, int b, int c, int d, int e, int f);
-extern s32 MBOX_FindTexture_Err(char* name, s32* out, s32 err);
 extern void mbBlitInit3414(void* blit, s32 hide);
 extern void mbBlitProject(void* blit, s32 w, s32 h);
 extern void mbInitBlitEntry(void* blit, s32 tex, s32 frame);
@@ -582,8 +582,6 @@ extern void ClearPlayerControl(s32 player, s32 code);
 extern void start_optmenu_nostack(void* menu, s32 player);
 
 /* ---- async-load primitives (other TUs) ---- */
-extern int  MBOX_BGLoadModelStart(void* name, int a);
-extern int  MBOX_BGLoadModelDone(void);
 extern void LockModels(int a);
 
 /* Functions from 0x8008C52C to 0x8008C5CC, found by decomp-toolkit. */
@@ -649,7 +647,6 @@ extern f32 sel_attr_lvl_scale;
 extern s32 sel_attr_lvl_font;
 extern void* gPlyrData[4];
 extern s32 ExpToLevel(s32 exp);
-extern void* MBOX_FindTexture(char* name, s32 mode);
 extern void player_store_in_save(u8* pl);
 extern void init_targets(void);
 extern void InitCamera(s32 mode);
@@ -1390,7 +1387,7 @@ void update_class_attr(s32 player) {
                         x = sel_attr_pos[0] + sel_xpos[player];
                         sprintf(buf, "%03d", values[i]);
                         if (best == i) {
-                            MBNewTempBlit(MBOX_FindTexture("ATT_GLOW", 0), x - 6, y - 6, 0x44, -1);
+                            MBNewTempBlit((void *)MBOX_FindTexture("ATT_GLOW", 0), x - 6, y - 6, 0x44, -1);
                         }
                         drawText8008FFF0(x, y, sel_attr_text_font, buf, scale);
                         y += sel_attr_text_dy;

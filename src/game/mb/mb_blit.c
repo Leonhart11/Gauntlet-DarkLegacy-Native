@@ -9,6 +9,7 @@
 #include "game/sys/ml_mem.h"
 #include "game/mb/mb_struct.h"
 #include "game/mb/mb_stats.h"
+#include "game/mb/mb_model.h"
 
 #undef NULL
 #define NULL 0
@@ -176,7 +177,6 @@ extern s32 tempQuadsDrawn;
 extern s32 tempBlitHold;
 void pbSPFreeAll(void);
 void pbResetDORegs(void);
-s32 MBOX_FindTexture_Err(s32 arg0, s32 arg1, s32 arg2);
 MBBLIT *MBCreateBlit(MBNODE *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5);
 extern u8 tempQuadPool[];
 
@@ -599,11 +599,11 @@ void *MBNewTempQuad(void) {
 
 
 void mbNewBlitSized(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
-    MBCreateBlit(0, MBOX_FindTexture_Err(arg0, 0, 1), arg1, arg2, arg3, arg4);
+    MBCreateBlit(0, MBOX_FindTexture_Err((const char *)arg0, 0, 1), arg1, arg2, arg3, arg4);
 }
 
 void MBNewBlit(s32 arg0, s32 arg1, s32 arg2) {
-    MBCreateBlit(0, MBOX_FindTexture_Err(arg0, 0, 1), arg1, arg2, -1, -1);
+    MBCreateBlit(0, MBOX_FindTexture_Err((const char *)arg0, 0, 1), arg1, arg2, -1, -1);
 }
 
 void *memset(void *, int, unsigned long);

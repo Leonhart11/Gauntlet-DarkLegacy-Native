@@ -3,6 +3,7 @@
 #include "game/ps2/ml_error.h"
 #include "game/sys/ml_mem.h"
 #include "game/mb/mb_struct.h"
+#include "game/mb/mb_model.h"
 
 /* ---- types ---- */
 typedef struct GXTlutRegion {
@@ -88,8 +89,6 @@ s32 lbl_80343F80 = -1;
 s32 lbl_80343F84 = -1;
 s32 lbl_80343F88 = -1;
 s32 lbl_80343F8C = -1;
-extern s32 mbox_num_models;
-extern s32 mbox_locked_models[];
 
 /* ---- data ---- */
 extern s32 texfmt[];

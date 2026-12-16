@@ -13,6 +13,7 @@
 #include "game/sys/memcard.h"
 #include "game/sys/main.h"
 #include "game/mb/mb_main.h"
+#include "game/mb/mb_model.h"
 
 /* ---- libc ------------------------------------------------------------- */
 int sprintf(char* dst, const char* fmt, ...);
@@ -102,7 +103,6 @@ extern u8 gDiskErrorShown;
 extern u8 gMsgBoxShown;
 extern s32 gMemCardMsgFont;
 extern float gMemCardMsgScale;
-extern u8 mbox_model_names[];
 extern s32 gMemCardMsgScrollImg;
 struct MBFont;
 extern struct MBFont* mbfonts[35];

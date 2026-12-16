@@ -4,6 +4,7 @@
 #include "game/ps2/ml_fmath.h"
 #include "game/mb/mb_util.h"
 #include "game/mb/mb_window.h"
+#include "game/mb/mb_model.h"
 
 /* auto/text_8008091C.c: get_player_pos from sabishii-bit's draft of get_player_pos (game/game/pmotion.c): their file with the other functions removed, names mapped to this project's symbols. */
 /*
@@ -2045,7 +2046,6 @@ extern void AudioLegendItem(s32 mode, f32* position);
 extern void SfxSetParent(s32 effect, void* parent);
 extern void MBTreeSetAmbientAdd(void* node, s32 value, s32 recurse);
 extern void MBTreeSetAltTex(void* node, s32 index, s32 texture, s32 recurse);
-extern s32 MBOX_FindTexture(const char* name, void** result);
 extern void SfxSetMorph(s32 effect, s32 morph1, s32 morph2, f32 time);
 extern void MBTreeSetColor(void* node, u32 color, s32 recurse);
 extern void SfxSetPhysics(s32 effect, f32* velocity, f32* pyrVelocity,
@@ -2070,8 +2070,6 @@ extern void AudioHorn(s32 player);
 extern void AudioMask(s32 player);
 extern void AudioPlayerBreath(s32 player);
 extern void AudioPlayerTurbo(s32 player, s32 a2, s32 a3);
-extern s32 MBOX_ReallyFindObject(const char* name, s32 first, s32 last,
-                                 s32 exact);
 extern s32* AtreeFindMbidxNode(void* tree, s32 mbidx);
 extern void CalcTargetDir(f32* velocity, f32 targetScale, f32 speed,
                           f32 gravity, f32 lift);

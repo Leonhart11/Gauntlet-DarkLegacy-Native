@@ -5,6 +5,7 @@
 #include "game/atree.h"
 #include "game/ps2/ml_fmath.h"
 #include "game/sys/main.h"
+#include "game/mb/mb_model.h"
 
 typedef struct AuxObj {
     u8 _pad00[0x30];
@@ -147,7 +148,6 @@ s32 active_player_edge(s32);
 void delete_map_blits(void);
 void AudioStopSelect(void);
 void AudioSelectReset(void);
-void MBOX_ResetUnlockedModels(s32);
 void PlayVQMovie(char *);
 void MBRemoveBlit(void *);
 void del_player_blits(s32);
@@ -173,8 +173,6 @@ void mbBlitCvtCoord(void *, f32);
 void mbBlitInit3414(void *, s32);
 void *MBCreateBlit(s32, s32, s32, s32, s32, s32);
 void *MBNewBlit(char *, s32, s32);
-s32 MBOX_FindTexture(char *, s32);
-s32 MBOX_FindTexture_Sub(char *, s32, s32, s32, s32);
 s32 LoadModel(char *, s32, s32, s32);
 int sprintf(char *, char *, ...);
 void AudioEmptyCb2(void);

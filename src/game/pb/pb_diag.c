@@ -6,6 +6,7 @@
 #include "game/ps2/ml_fmath.h"
 #include "game/mb/mb_lights.h"
 #include "game/mb/mb_objects.h"
+#include "game/mb/mb_model.h"
 
 #ifndef offsetof
 #define offsetof(type, memb) ((u32) & ((type*)0)->memb)
@@ -202,22 +203,17 @@ extern void AudioSelectReset(void);
 extern void DebugCamInit(void);
 extern void MBTreeInit(void);
 extern void MBWindowViewport(f32 a, f32 b, f32 c, f32 d);
-extern mbnode* MBOX_NewObject(char* name, f32* mtx, s32 a, s32 b);
-extern s32 MBOX_FindTexture_Err(char* name, s32 a, s32 b);
-extern s32 MBOX_FindTexture(void* name, s32 arg);
 extern s32 MBCreateBlit(s32 a, s32 tex, s32 b, s32 c, s32 d, s32 e);
 extern void mbBlitCvtCoord(u32 blit, f32 v);
 extern void MBBlitSetColor(u32 blit, s32 color);
 extern void MBTreeSetAltTex(mbnode* obj, s32 idx, s32 tex, s32 a);
 extern void MBTreeSetAmbientAdd(s32 node, s32 amount, s32 a);
 extern void MBNodeSetParent(s32 node, mbnode* parent);
-extern s32 MBOX_ReallyFindObject(OBJDEF* entry, s32 a, s32 b, s32 c);
 extern void InitTexMods(atreelist* menu, s32 arg);
 extern void DoTexMods(atreelist* menu);
 extern void AtreeDelete(atree* slot);
 extern s32* AtreeInit(atreeheader* list, atree* slot, void* params, s32 a);
 extern void DoAnimateTreeFrame(atree* slot, s32 sel, s32 frame, s32 mode);
-extern void* MBOX_GetTexDef(u32 id);
 extern void MBSetTexMipK(int a);
 extern void mbBlitUpdateEntry(u32 blit, int idx, u32 flags);
 extern void MBRemoveBlit(u32 blit);
@@ -1582,7 +1578,7 @@ s32 pbDiagDrawObject(void) {
         printf("OBJ %s\n", &model->objdefs[gDiagBtns_B8[gDiag_F4]]);
         gDiag_D0C = 0;
     }
-    frame = MBOX_ReallyFindObject(&model->objdefs[gDiagBtns_B8[gDiag_F4]], gDiag_F4, gDiag_F4, 1);
+    frame = MBOX_ReallyFindObject((const char *)&model->objdefs[gDiagBtns_B8[gDiag_F4]], gDiag_F4, gDiag_F4, 1);
     frame += gDiag_D0C;
     if (gDiag_F4 != gDiag_E6C || gDiag_E70 != gDiagBtns_B8[gDiag_F4]) {
         gDiag_E6C = gDiag_F4;

@@ -12,6 +12,7 @@
 #include "game/ps2/ml_error.h"
 #include "game/mb/mb_util.h"
 #include "game/mb/mb_objects.h"
+#include "game/mb/mb_model.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -2199,14 +2200,9 @@ extern void  SetupAtreeList(s32 handle, s32 index, s32 flag);
 extern void  InitTexMods(s32 handle, s32 index);
 extern s32   LoadModel(char *name, void *out, s32 a, s32 b);
 extern s32   AllocModel(char *name, void *out);
-extern s32   MBOX_BGLoadModelDone(void);
-extern void  MBOX_BGLoadModelStart(const char *name, s32 model);
 extern s32   AtreeHeaderFindSeq(void *atree, const char *name);
 extern s32   FindTexMod(void *atree, const char *name, void *unused);
 extern s32   AudioFindSound(const char *name, s32 bank, s32 global);
-extern s32   MBOX_FindTexture(const char *name, void *unused);
-extern s32   MBOX_FindTexture_Sub(const char *name, void *unused,
-                                  s32 model, s32 fallback, s32 mode);
 extern s32   AtreeModel(void *atree);
 extern s32   InitCustomEffect(void *atree, char *name, s32 zmod, s32 alpha);
 extern s32   sprintf(char *dst, const char *fmt, ...);
@@ -2259,8 +2255,6 @@ extern void  GetPlayerColPos(s32 i, f32 *out);
 extern f64   __fabs(f64 x);
 extern f32   gIdentityMatrix[12];
 extern level_data *gCurLevel;         /* current level record (game/leveldata.h)  */
-extern s32   MBOX_ReallyFindObject(const char *name, s32 type1, s32 type2,
-                                  s32 exact);
 extern void *FloorCollide(f32 *pos, void *out, s32 b, s32 mode, f32 x, f32 y,
                           f32 z);
 extern FloorCollisionResult gFloorCollisionResult; /* 0x8023CAE0 */

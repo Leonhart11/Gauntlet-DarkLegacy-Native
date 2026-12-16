@@ -8,11 +8,10 @@
 #include "game/sys/ml_mem.h"
 #include "game/sys/staticdata.h"
 #include "game/mb/mb_util.h"
+#include "game/mb/mb_model.h"
 
 
 extern int   strcmp(const char* lhs, const char* rhs);
-extern s32   MBOX_LoadModel(const char* name);
-extern s32   MBOX_AllocModel(const char* name);
 extern void  InitTexMods(void* data, s32 model);
 extern void  SetupAtreeList(void* data, s32 model, s32 index);
 

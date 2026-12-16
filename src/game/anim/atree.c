@@ -11,6 +11,7 @@
 #include "game/ps2/ml_fmath.h"
 #include "game/sys/ml_mem.h"
 #include "game/mb/mb_objects.h"
+#include "game/mb/mb_model.h"
 
 /* ---- types ---- */
 
@@ -177,7 +178,6 @@ extern void *MBRemoveNode(void *, s32);
 extern void MBNodeSetParent(void *, void *);
 extern void MBTreeSetFlags(void *, u32, s32);
 extern void MBTreeClearFlags(void *, u32, s32);
-extern s32 MBOX_ReallyFindObject(char *, s32, s32, s32);
 extern void InitAnimInfo(animinfo *, s32);
 extern s32 AnimateTreeFrame(animinfo *, s32, s32, s32, f32);
 extern s32 AnimateTree(animinfo *, s32, s32, s32, f32);
@@ -251,14 +251,13 @@ animdata *AnimDataNodeNew(void) {
 
 extern void InitAnimData(void *, s32);
 extern void *AudioSetListenerPos(void *, s32, void *);
-extern void *MBOX_NewObject(s32, s32, s32, s32);
 
 void AtreeNodeInit(anode *inst, anode *parent, char *name, s32 *bases, AtreeNodeDef *def, s32 arg5) {
     s32 off;
     s32 res;
 
     if ((def->flags & 1) || *name == '\0') {
-        inst->obj = MBOX_NewObject(0, 0, parent != NULL ? (s32)parent->obj : 0, 0);
+        inst->obj = MBOX_NewObject(0, 0, parent != NULL ? parent->obj : 0, 0);
         if (def == NULL || def->type != 2) {
             MBTreeSetFlags(inst->obj, 1, 0);
         }

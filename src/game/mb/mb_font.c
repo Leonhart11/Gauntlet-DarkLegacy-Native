@@ -9,6 +9,7 @@
 #include "types.h"
 #include "game/ps2/ml_error.h"
 #include "game/sys/ml_mem.h"
+#include "game/mb/mb_model.h"
 
 /* Queued text message: 44-byte records. */
 typedef struct MBTextMsg {
@@ -96,7 +97,6 @@ extern void mbBlitCalcX(void*, s32*, s32*);
 extern void mbBlitGetPage(void);
 extern void mbBlitSetPage(void);
 extern void DrawBlit(void*);
-extern s32 MBOX_FindTexture_Err(const char* name, void* out, s32 err);
 
 /* .bss, in GameCube order. The statics are laid out in declaration order
  * (before the global); the font table is shared with other units. */
@@ -579,7 +579,7 @@ s32 MBNewFont(MBFontDef* desc, s32 key, s32 n, s32 perRow) {
     su = 0.125f;
     tex = NULL;
     sv = su;
-    base = MBCreateBlit(0, MBOX_FindTexture_Err(desc->texname, &tex, 1), 0, 0, -1, -1);
+    base = MBCreateBlit(0, MBOX_FindTexture_Err(desc->texname, (MBTexDef **)&tex, 1), 0, 0, -1, -1);
     if (base == NULL) {
         FatalError("MBNewFont: MBNewBlit failed", 0x800000);
     }

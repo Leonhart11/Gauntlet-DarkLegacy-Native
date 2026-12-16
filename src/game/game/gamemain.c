@@ -20,6 +20,7 @@
 #include "game/sys/main.h"
 #include "game/mb/mb_window.h"
 #include "game/mb/mb_objects.h"
+#include "game/mb/mb_model.h"
 
 /*
  * game/game/gamemain.c -- the top-level game-flow TU (a slice of it).
@@ -89,7 +90,6 @@ extern s32   sNumMilestones;
 extern f64   __frsqrte(f64 x);
 
 extern void  AtreeAlloc(s32 a, s32 b);
-extern void* MBOX_NewObject(const char* name, f32* matrix, void* parent, u32 flags);
 
 /* game_init_data externs. */
 extern s32   game_frame_count;
@@ -137,7 +137,6 @@ extern void  ClearAllPlyrData(void);
 extern void  InitializeClockIRQ(void);
 extern void  vibrators_off(void);
 extern void  WorldRestoreInitState(void);
-extern void  MBOX_ResetUnlockedModels(s32 mode);
 extern void  ResetTexmods(void);
 extern void  MBCompVertScaleAddUV(s32 a, s32 b, f32 x, f32 y, f32 z,
                                   f32 u, f32 v);
@@ -197,8 +196,6 @@ extern void  ClearControls(void);
 extern void  BossInit(void);
 extern void  GameCameraInit(void);
 extern void  BossCameraInit(void);
-extern void* MBOX_FindTexture(const char* name, s32 arg1);
-extern s32   MBOX_FindTexture_Err(const char* name, void** out, s32 flag);
 extern void* MBCreateBlit(s32 a, void* tex, s32 c, s32 d, s32 e, s32 f);
 extern void  mbInitBlitEntry(void* blit, u32 texture, s32 frame);
 extern void  mbBlitProject(void* blit, s32 a, s32 b);
@@ -207,7 +204,6 @@ extern void  mbBlitSetupVerts(void* blit, f32 a, f32 b, f32 c, f32 d);
 extern void  mbBlitCalcY(void* blit, s32 y);
 extern void  MBBlitSetAlpha(void* blit, s32 a);
 
-extern s32 MBOX_BGLoadModelDone(void);
 
 /* do_over / SetPlayerVars externs. */
 extern s32   gGameBusy;
@@ -243,7 +239,6 @@ extern void  setup_player_models(void);
 extern void  UnloadWeaponsPowerups(void);
 extern void  LoadWeapons(void);
 extern void  LoadWorldData(void);
-extern void  MBOX_LockModels(s32 slot);
 extern void  AtreeListLock(s32 arg0);
 extern void  AudioStopSelect(void);
 extern void  init_prefs(void);
@@ -1672,16 +1667,16 @@ s32 GameDataInit(s32 wave, s32 mode, s32 loadResult)
     }
 
     transition_blit = 0;
-    white_texture = MBOX_FindTexture("AAAWHITE", 0);
-    glow_tex = MBOX_FindTexture("FONT32_GLOW", 0);
-    button_x_tex = MBOX_FindTexture("BUTTON_X", 0);
-    button_tri_tex = MBOX_FindTexture("BUTTON_TRI", 0);
-    button_sq_tex = MBOX_FindTexture("BUTTON_SQ", 0);
-    button_o_tex = MBOX_FindTexture("BUTTON_O", 0);
-    button_l_tex = MBOX_FindTexture("BUTTON_L", 0);
-    button_r_tex = MBOX_FindTexture("BUTTON_R", 0);
-    button_u_tex = MBOX_FindTexture("BUTTON_U", 0);
-    button_d_tex = MBOX_FindTexture("BUTTON_D", 0);
+    white_texture = (void *)MBOX_FindTexture("AAAWHITE", 0);
+    glow_tex = (void *)MBOX_FindTexture("FONT32_GLOW", 0);
+    button_x_tex = (void *)MBOX_FindTexture("BUTTON_X", 0);
+    button_tri_tex = (void *)MBOX_FindTexture("BUTTON_TRI", 0);
+    button_sq_tex = (void *)MBOX_FindTexture("BUTTON_SQ", 0);
+    button_o_tex = (void *)MBOX_FindTexture("BUTTON_O", 0);
+    button_l_tex = (void *)MBOX_FindTexture("BUTTON_L", 0);
+    button_r_tex = (void *)MBOX_FindTexture("BUTTON_R", 0);
+    button_u_tex = (void *)MBOX_FindTexture("BUTTON_U", 0);
+    button_d_tex = (void *)MBOX_FindTexture("BUTTON_D", 0);
     AudioRegisterMenu();
     InitLighting(0);
     return result;
@@ -1765,7 +1760,7 @@ void TransitionBlitShow(s32 arg0)
         coord = 64100.0f;
     }
     if (transition_blit == 0) {
-        void* tex = MBOX_FindTexture("TRANSITION_SCREEN", 0);
+        void* tex = (void *)MBOX_FindTexture("TRANSITION_SCREEN", 0);
         transition_blit = MBCreateBlit(0, tex, 0, 0, 512, sz);
     }
     mbBlitProject(transition_blit, 0, sz);

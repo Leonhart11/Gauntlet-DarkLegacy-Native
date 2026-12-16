@@ -3,6 +3,7 @@
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
 #include "game/mb/mb_camera.h"
+#include "game/mb/mb_model.h"
 
 /* ------------------------------------------------------------------ */
 /* menu structures                                                     */
@@ -289,7 +290,6 @@ void *MBNewTempBlit(s32, s32, s32, s32, s32);
 void *mbNewBlitSized(char *, s32, s32, s32, s32);
 void *MBRemoveBlit(void *);
 void MBBlitOrder(void *, void *);
-s32 MBOX_FindTexture(char *, s32);
 void MBTreeSetFlags(void *, s32, s32);
 void MBTreeClearFlags(void *, s32, s32);
 OPTNODE *MBNewNode(s32, s32, s32);

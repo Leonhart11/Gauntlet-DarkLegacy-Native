@@ -11,6 +11,7 @@
 #include "game/mb/mb_struct.h"
 #include "game/mb/mb_camera.h"
 #include "game/mb/mb_objects.h"
+#include "game/mb/mb_model.h"
 /*
  * player.c -- GCN PLAYER.OBJ (shell3D.pdb module .\Release\PLAYER.OBJ), FULL MODULE.
  *
@@ -2422,9 +2423,6 @@ extern void* button_x_tex;
 extern int sprintf(void *buf, void *fmt, ...);
 
 /* mb blit/text library */
-extern void* MBOX_FindTexture(void *name, void *out);
-extern void* MBOX_FindTexture_Err(void *name, void *out, s32 err);
-extern void* MBOX_FindTexture_Sub(void *name, void *out, s32 a, s32 b, s32 err);
 extern void* MBNewBlit(void *name, s32 x, s32 y);
 extern void* MBNewTempBlit(void* tex, s32 x, s32 y, s32 w, s32 h);
 extern void* MBRemoveBlit(void* blit);
@@ -2449,7 +2447,6 @@ extern void MBNodeSetParent(void* node, void* parent);
 extern void MBTreeClearFlags(void* node, s32 mask, s32 set);
 extern void* MBTreeSetFlags(void* node, s32 mask, s32 set);
 extern void MBTreeSetScale(void* node, f32 r, f32 g, f32 b);
-extern s32 MBBackgroundLoading(void);
 
 /* math / world */
 extern void GetObjWorldMat(void *mat, void *fwd, void *pos);
@@ -2666,10 +2663,6 @@ extern int rand(void);
 extern s32 strncmp(void *a, void *b, u32 n);
 extern void* memcpy(void* d, const void* s, u32 n);
 extern void* AtreeMatch(void* bank, void *name, s32 a);
-extern u32 MBOX_LoadModelFixed(void *name, u32 arena, s32 a, void *b, u32 c);
-extern void* MBOX_AllocModelMem(s32 objectSize, s32 textureSize, void *name);
-extern s32 MBOX_FindObject(void *name);
-extern void* MBOX_NewObject(void *name, void *mat, void* parent, u32 flags);
 extern void* AtreeInit(void *header, void *tree, void *prefix, u32 flags);
 extern s32 AnimateATree(void *tree, s32 a, s32 b);
 extern void StartGemFX(void *pos, s32 n);
@@ -2683,7 +2676,6 @@ extern void strncpy(void *dst, void *src, s32 n);
 extern void* MBNewNode(void* parent, void *mat, s32 a);
 extern void* AtreeListInit(void* modelbuf, void *name, void* atree_out, void *tmp, s32 size);
 extern void InitActions(void* atree, void* animctx, s32 bank);
-extern s32 MBOX_ReallyFindObject(void *name, s32 a, s32 b, s32 dir);
 extern s32* AtreeFindMbidxNode(void* atree, s32 idx);
 extern void MBPsysSetDebugNode(void* node, s32 a);
 extern s32 AddSpecialTexmod(s32 model, void *fmt, void *code, void *d, s32 e, s32 f);
@@ -2932,7 +2924,7 @@ void show_crystals(u8 *p) {
             sprintf(tbuf, "SM_CRYSTAL_%s", crystal_names[type]);
         }
         tbuf[14] = 0;
-        tex = MBOX_FindTexture(tbuf, 0);
+        tex = (void *)MBOX_FindTexture(tbuf, 0);
         MBNewTempBlit(tex, box_lx[i] + 0x1C, 0x120, 0x10, 0x10);
         if (cnt < 0) {
             cnt = total;
@@ -5266,7 +5258,6 @@ extern s32 any_level(u32 button);
 extern s32 any(u32 button);
 extern void AudioPlayerXray(s32 player);
 extern void get_player_pos(s32 player, s32 mode);
-extern u32 MBOX_FindTexture2(char* name, s32* out); /* MBOX_FindTexture */
 extern void DelSpecialTexmod(s32 sfx);
 extern void ClearPlyrData(s32 player);
 
@@ -6099,7 +6090,6 @@ extern s32 any_level(u32 button);
 extern s32 any(u32 button);
 extern void AudioPlayerXray(s32 player);
 extern void get_player_pos(s32 player, s32 mode);
-extern u32 MBOX_FindTexture2(char* name, s32* out); /* MBOX_FindTexture */
 extern void DelSpecialTexmod(s32 sfx);
 extern void ClearPlyrData(s32 player);
 
@@ -7495,7 +7485,7 @@ void init_players(void) {
     player_windows_on = 0;
     key_blit_idx = (s32)MBOX_FindTexture("KEY_ICON", 0);
     for (i = 0; i < 5; i++) {
-        potion_blit_idx[i] = MBOX_FindTexture(potionicon_tab[i], 0);
+        potion_blit_idx[i] = (void *)MBOX_FindTexture(potionicon_tab[i], 0);
     }
 }
 
@@ -7612,7 +7602,6 @@ extern s32 any_level(u32 button);
 extern s32 any(u32 button);
 extern void AudioPlayerXray(s32 player);
 extern void get_player_pos(s32 player, s32 mode);
-extern u32 MBOX_FindTexture2(char* name, s32* out); /* MBOX_FindTexture */
 extern void DelSpecialTexmod(s32 sfx);
 extern void ClearPlyrData(s32 player);
 
@@ -7921,7 +7910,7 @@ static inline void initEntry(s32 i) {
     e->anim_remap = -1;
     e->anim_buf = AllocMem(e->anim_max);
     e->anim_remap2 = -1;
-    e->sfx_arena = MBOX_AllocModelMem(e->sfx_max, e->sfx_arena_max, tbuf);
+    e->sfx_arena = (void *)MBOX_AllocModelMem(e->sfx_max, e->sfx_arena_max, tbuf);
     e->sfx_buf = AllocMem(e->sfx_buf_max);
     e->sfx_remap = -1;
 }

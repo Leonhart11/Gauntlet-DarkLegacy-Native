@@ -4,6 +4,7 @@
 #include "game/player.h"
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
+#include "game/mb/mb_model.h"
 
 
 #ifndef offsetof
@@ -299,7 +300,6 @@ s32 StartFXSub(s32 effect, f32 *position, u32 flagsA, u32 flagsB, f32 scale);
 s32 DeleteEffect(s32, s32);
 void MBTreeSetFlags(void *, u32, s32);
 void MBNodeSetParent(void *, void *);
-void *MBOX_FindTexture(char *name, void *arg);
 s32 InitCustomEffect(void *tree, char *name, s32 zmod, s32 arg);
 
 typedef struct EnemyView_PlayerDamagedEnemy {

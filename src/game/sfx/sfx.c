@@ -4,6 +4,7 @@
 #include "game/mb/mb_util.h"
 #include "game/mb/mb_poly.h"
 #include "game/mb/mb_objects.h"
+#include "game/mb/mb_model.h"
 /* auto/text_80092FC0.c: SuicideExplosion from sabishii-bit's draft of SuicideExplosion (game/sfx/sfx.c): their file with the other functions removed, names mapped to this project's symbols. */
 /* sfx.c -- GCN SFX.OBJ (shell3D.pdb module .\Release\SFX.OBJ), NonMatching.
  *
@@ -992,8 +993,6 @@ s32 lbl_80122E84[5] = { 0, 0, 0, 0, 17 };
 f32 lbl_80122E98[3] = { 31.415926f, 0.0f, 0.0f };
 extern struct atreeheader *FamiliarSpit[];
 void *MBNewNode(void *parent, void *mat, s32 flag);
-void *MBOX_NewObject(const char *name, void *matrix, void *parent, u32 flags);
-s32 MBOX_FindTexture_Sub(char *name, void *out, s32 a, s32 b, s32 flag);
 void *AtreeMatch(void *buf, char *name, s32 flag);
 void AtreeDelete(void *atree);
 s32 InLevel(char *name);
@@ -1115,7 +1114,7 @@ u8 *DmgFxConeAdd(s32 arg0, f32 *pos, s32 arg2, f32 a, f32 b, f32 c, f32 d) {
         vb = va = 0.01f;
         flags |= 1;
     }
-    obj = MBOX_NewObject((char *)"COLCYL", 0, (void *)arg0, flags);
+    obj = (u8 *)MBOX_NewObject((char *)"COLCYL", 0, (void *)arg0, flags);
     *(f32 *)(obj + 0x30) = pos[0];
     *(f32 *)(obj + 0x34) = pos[1];
     *(f32 *)(obj + 0x38) = pos[2];
@@ -1146,7 +1145,7 @@ u8 *DmgFxCircleAdd(s32 arg0, f32 *pos, s32 arg2, f32 a, f32 c, f32 d) {
         vb = va = 0.01f;
         flags |= 1;
     }
-    obj = MBOX_NewObject((char *)"COLCIR", 0, (void *)arg0, flags);
+    obj = (u8 *)MBOX_NewObject((char *)"COLCIR", 0, (void *)arg0, flags);
     *(f32 *)(obj + 0x30) = pos[0];
     *(f32 *)(obj + 0x34) = pos[1];
     *(f32 *)(obj + 0x38) = pos[2];
@@ -1285,11 +1284,11 @@ void DmgFxAdd(s32 arg0) {
         scale = 0.01 * *(f32 *)(p + 0x98);
         if (n & 1) {
             angle = 0.2617994f;
-            *(u8 **)(p + 0xE0) = MBOX_NewObject((char *)"COLARC", 0, (void *)(*(s32 *)(p + 0x14)), flags);
+            *(u8 **)(p + 0xE0) = (u8 *)MBOX_NewObject((char *)"COLARC", 0, (void *)(*(s32 *)(p + 0x14)), flags);
             n--;
         } else {
             angle = 0.1308997f;
-            *(u8 **)(p + 0xE0) = MBOX_NewObject(NULL, 0, (void *)(*(s32 *)(p + 0x14)), flags);
+            *(u8 **)(p + 0xE0) = (u8 *)MBOX_NewObject(NULL, 0, (void *)(*(s32 *)(p + 0x14)), flags);
         }
         *(f32 *)(*(u8 **)(p + 0xE0) + 0x40) = scale;
         *(f32 *)(*(u8 **)(p + 0xE0) + 0x44) = 0.5 * scale;
@@ -1308,7 +1307,7 @@ void DmgFxAdd(s32 arg0) {
     } else {
         scale = 0.01 * *(f32 *)(p + 0x98);
     }
-    obj = MBOX_NewObject((char *)"COLCIR", 0, (void *)(*(s32 *)(p + 0x14)), flags);
+    obj = (u8 *)MBOX_NewObject((char *)"COLCIR", 0, (void *)(*(s32 *)(p + 0x14)), flags);
     *(f32 *)(obj + 0x40) = scale;
     *(f32 *)(obj + 0x44) = scale;
     *(f32 *)(obj + 0x48) = scale;
@@ -3776,7 +3775,6 @@ extern void* MBPsysFirework(s32 a, struct mbnode* node, s32 count, s32 m0,
                             s32 m1, s32 m2, f32 rate, f32 power, f32 sc0,
                             f32 sc1, f32 sc2);
 extern void DmgFxAdd(s32 idx);
-extern void* MBOX_FindObject(char* name);
 extern void AudioLegendItem(s32 mode, f32* position);
 extern u8 gEnemies[];
 extern int NumCritterInsts;
@@ -5684,7 +5682,6 @@ extern void* MBPsysFirework(s32 a, struct mbnode* node, s32 count, s32 m0,
                             s32 m1, s32 m2, f32 rate, f32 power, f32 sc0,
                             f32 sc1, f32 sc2);
 extern void DmgFxAdd(s32 idx);
-extern void* MBOX_FindObject(char* name);
 extern void AudioLegendItem(s32 mode, f32* position);
 extern u8 gEnemies[];
 extern int NumCritterInsts;

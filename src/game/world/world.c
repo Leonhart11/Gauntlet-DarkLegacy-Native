@@ -4,6 +4,7 @@
 #include "game/sys/ml_mem.h"
 #include "game/mb/mb_util.h"
 #include "game/mb/mb_objects.h"
+#include "game/mb/mb_model.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -732,10 +733,7 @@ extern float  gClockFrameStep;  /* per-frame delta time (seconds)              *
 extern void  MBTreeSetFlags();          /* set node display flag / show           */
 extern void  MBTreeClearFlags();          /* clear node display flag / hide         */
 extern void  MBRemovePsys(void*);     /* free particle system                   */
-extern void  MBOX_BGLoadModelDone(void);      /* model-load start                       */
-extern void  MBOX_BGLoadModelStart(s32, s32);  /* model-load finish                      */
 extern void  SetupAtreeList(void*, s32, s32); /* close/abort file read            */
-extern void  MBOX_SetObject(void*, void*);
 extern G3DNode* MBNewNode(void*, void*, s32); /* create child display node    */
 extern void  MBTreeSetZsortAdd(void*, s32, s32);
 extern void  MBTreeSetAltTex(void*, s32, s32, s32);
@@ -746,8 +744,6 @@ extern void  WorldObjectExplode(WorldObj*, f32*);
 extern int   strcmp(const char*, const char*);
 extern char* strstr(const char*, const char*);
 extern char* strcpy(char*, const char*);
-extern void* MBOX_FindTexture_Sub(void*, s32, s32, s32, s32);
-extern s32   MBOX_AllocModel(const char*);
 
 /* InitWorldInfo (0x800A9E1C): allocate + initialise one WorldInfo's runtime
  * data from a just-loaded world block, and return the wobjs array base. */
@@ -1194,7 +1190,7 @@ void WorldLoadModelStart(void) {
 
 /* WorldLoadModelDone: finish the world model load using the loaded handle. */
 void WorldLoadModelDone(s32 a) {
-    MBOX_BGLoadModelStart(a, gWorldInfo.model);
+    MBOX_BGLoadModelStart((const char *)a, gWorldInfo.model);
 }
 
 /* StartWorldLoad: multi-file "worlds"/"anim" load state machine. */
@@ -1797,7 +1793,7 @@ void CreateWorldNode(WorldObj* base, WorldObj* obj, void* parent) {
         } else if (obj->nodeptr == (struct mbnode*)1 ||
                    (obj->flags & 0x80000000)) {
             obj->nodeptr = NewWorldObject(obj, parent);
-            MBOX_SetObject(obj->nodeptr, obj);
+            MBOX_SetObject((mbnode *)obj->nodeptr, (const char *)obj);
             obj->flags |= 0x80000000;
         } else {
             obj->nodeptr = NewWorldObject(obj, parent);

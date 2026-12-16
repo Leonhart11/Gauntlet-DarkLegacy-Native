@@ -22,6 +22,7 @@
 #include "game/mb/mb_util.h"
 #include "game/mb/mb_camera.h"
 #include "game/mb/mb_objects.h"
+#include "game/mb/mb_model.h"
 typedef struct Vec3f {
     f32 x, y, z;
 } Vec3f;
@@ -57,7 +58,6 @@ char* LevelItemDesc(void);
 s32 LineCylinderCollide(f32*, f32, f32, f32*, f32*, f32*, s32);
 void* MBNewNode(void*, void *, s32);
 void MBNodeSetParent(void*, void*);
-void* MBOX_NewObject(const char*, void*, void*, u32);
 void MBRemoveNode(void*, s32);
 s32 MBTreeClearFlags(void*, s32, s32);
 s32 MBTreeGetAlpha(void *);
@@ -218,7 +218,6 @@ void AudioGeneratorDies(f32 *, s32);
 void AudioExplodeWall(f32 *, s32);
 void AudioPoisonBarrel(f32 *);
 void AudioWeaponHitBarrel(f32 *);
-s32 MBOX_ReallyFindObject(char *, s32, s32, s32);
 void AtreeDelete(void *);
 void AudioWoodBarrel(f32 *);
 void AudioPlayEvt101(f32 *);
@@ -325,7 +324,6 @@ extern s32     sLastPlayerStart;
 extern f32 gGameTime;
 extern f64   __frsqrte(f64 value);
 extern void  CurTransmitterBlink(s32 idx);
-extern s32   MBOX_ReallyFindObject(char* name, s32 a, s32 b, s32 c);
 extern void  MBTreeSetZMod(void* node, f32 value, s32 recurse);
 extern s32   sShownMilestones;
 extern s32   game_frame_count;
@@ -377,7 +375,6 @@ static inline f32 wfabsf_(f32 x)
     *(u32*)&x &= 0x7FFFFFFF;
     return x;
 }
-extern s32   MBOX_ReallyFindObject(char* name, s32 a, s32 b, s32 c);
 extern char* EnemyTypePrefix(s32 type);
 extern void  AudioPlayEvt101(f32* pos);
 extern void  AudioExplodeWall(f32* pos, s32 health);
@@ -575,7 +572,6 @@ extern s32 gNextItemIdx;
 void AtreeDelete(void *);
 extern s32 gBossType;
 extern s32 sSafeRockCount;
-s32 MBOX_ReallyFindObject(char *, s32, s32, s32);
 extern s32 sNumItems;
 extern s32 sVisibleSumCoinCount;
 extern s32 gMaxItems;
@@ -641,7 +637,6 @@ extern s32     sLastPlayerStart;
 extern f32 gGameTime;
 extern f64   __frsqrte(f64 value);
 extern void  CurTransmitterBlink(s32 idx);
-extern s32   MBOX_ReallyFindObject(char* name, s32 a, s32 b, s32 c);
 extern void  MBTreeSetZMod(void* node, f32 value, s32 recurse);
 extern s32   sShownMilestones;
 extern s32   game_frame_count;
@@ -688,7 +683,6 @@ extern void get_screen_pos(s32 camera, s32* x, s32* y, void* position);
 extern void AudioTimeBomb(void);
 extern void  AtreeDelete(void* atree);
 extern s32  towerAllPlayersMetBossReq(s32 level);
-extern s32   MBOX_ReallyFindObject(char* name, s32 a, s32 b, s32 c);
 extern char* EnemyTypePrefix(s32 type);
 extern void  AudioPlayEvt101(f32* pos);
 extern void  AudioExplodeWall(f32* pos, s32 health);
@@ -759,7 +753,6 @@ extern f32 shrink_scale;
 extern void MBTreeSetScale(void* node, f32 x, f32 y, f32 z);
 extern f32 atan2(f32 y, f32 x);
 extern s32 lbl_80344A28;
-s32 MBOX_ReallyFindObject(char *, s32, s32, s32);
 extern s32 gNumPlayers;
 extern s32 gGameMode;
 extern s32 sNumItemWobjs;

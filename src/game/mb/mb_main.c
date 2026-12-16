@@ -91,6 +91,7 @@ typedef unsigned long size_t;
 #include "game/mb/mb_stats.h"
 #include "game/mb/mb_window.h"
 #include "game/mb/mb_objects.h"
+#include "game/mb/mb_model.h"
 
 /* ---- MB_MAIN globals (resolved via symbols.txt / auto data objects) ---- */
 /* Screen block hung off PBWINGLOBALS::screen (partial view: only the
@@ -149,7 +150,6 @@ extern void pbTreeTraverse(void);
 extern void pbInitDORegs(void);
 extern void pbDmaSchedule(int a, void* b, int c);
 extern void pbSetVirtualScreenSize(f32 w, f32 h);
-extern void MBOX_ResetModels(void);
 extern void MBTreeInit(void);
 extern void MBResetFontData(void);
 extern void MBClearText(void);

@@ -9,6 +9,7 @@
 #include "game/mb/mb_util.h"
 #include "game/mb/mb_poly.h"
 #include "game/mb/mb_objects.h"
+#include "game/mb/mb_model.h"
 
 static const char psfx_str_psys[] = "Unable to generate psys";
 static const char psfx_str_toolarge[] = "pdata file %s: file on disk go too large for buffer";
@@ -903,8 +904,6 @@ void PlayerSfxInitData(PlayerSfxView *arg0, PlyrSfx *arg1, s32 arg2, void *arg3)
 s32 *AtreeFindMbidxNode(void *, s32);
 s32 AudioFindSound(char *, s32, s32);
 s32 InitCustomEffect(void *, char *, s32, s32);
-s32 MBOX_FindTexture_Sub(char *, s32, s32, s32, s32);
-s32 MBOX_ReallyFindObject(char *, s32, s32, s32);
 void PlayerSfxInit(PlayerSfxView *ctx, PlyrSfx *e, void *arg) {
     s32 *node;
     s32 id;

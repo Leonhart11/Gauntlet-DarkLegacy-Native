@@ -3,6 +3,7 @@
 #include "game/ps2/ml_error.h"
 #include "game/mb/mb_struct.h"
 #include "game/mb/mb_objects.h"
+#include "game/mb/mb_model.h"
 
 /* Gauntlet Dark Legacy texture-mod / object-animation subsystem.
  * Real function names are from the Xbox build's AUXANIM.OBJ (shell3D.pdb).
@@ -60,8 +61,6 @@ static int texmod_scrollidx;
 extern int InfFrame;
 extern SCROLL gMBTexScroll[64];
 
-extern int MBOX_FindTexture_Sub(char* name, int* p, int a, int b, int c);
-extern int MBOX_FindTexture(char* name, int* p);
 extern void MBClearTexscroll(void);
 extern void MBTreeSetFlags(int a, int b, int c);
 extern void MBTreeClearFlags(int a, int b, int c);
@@ -69,7 +68,6 @@ extern void MBTreeSetAlpha(int a, int b, int c);
 extern void MBTreeSetAltTex(int a, int b, int c, int d);
 extern void MBTreeSetUVScaleAdd(float uScale, float uAdd, float vScale, float vAdd,
                                 int node, int recurse);
-extern int MBOX_ReallyFindObject(OANIM* node, int a, int b, int c);
 
 float CalcTexScroll(float t, float lo, float hi, int frame, float* out);
 
@@ -491,7 +489,7 @@ void InitOAnimList(OANIMHDR* hdr, int arg)
     i = 0;
     while (i < hdr->numoanims) {
         if (p->name[0] != '\0') {
-            p->tex = MBOX_ReallyFindObject(p, arg, arg, -1);
+            p->tex = MBOX_ReallyFindObject((const char *)p, arg, arg, -1);
             if (p->tex == -1) {
                 ErrorPrintf("InitOAnimList: Unable to find %s (%d)", p->name, i);
             }

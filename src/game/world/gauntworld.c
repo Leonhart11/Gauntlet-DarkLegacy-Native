@@ -12,6 +12,7 @@
 #include "game/sys/ml_mem.h"
 #include "game/sys/main.h"
 #include "game/mb/mb_objects.h"
+#include "game/mb/mb_model.h"
 
 /* ---- world animation (worldinfo.h only forward-declares these) ---- */
 struct worldanim {
@@ -304,8 +305,6 @@ s32 StartWorldLoad(s32);
 s32 StartLoadWorldAnim(char *);
 s32 FinishLoadWorldAnim(void);
 void GetEnemyDir(char *, s32, s32);
-void MBOX_BGLoadModelStart(char *, char *);
-s32 MBOX_BGLoadModelDone(void);
 void SetupAtreeList(u32, char *, s32);
 void FinishEnemyLoad(s32);
 s32 CritterLoadStartNext(void);
@@ -330,7 +329,6 @@ WorldObj *FindWORLDOBJ(char *);
 void TransitionBlitShow(s32);
 void MBBlitSetAlpha(void *, s32);
 s32 sndFxQueUpdate(void);
-s32 MBOX_FindObject(char *);
 s32 DeleteEffect(s32 handle, s32 arg1);
 void AudioLegendItem(s32, s32 *);
 s32 towerGetRuneNearStat(s32, s32);
@@ -505,7 +503,7 @@ s32 LoadGauntWorldDone(s32 arg0, s32 arg1) {
         id = slot;
         if (slot >= 0) {
             GetEnemyDir(buf, id, gLevelEnemyVariant[enemy_typeidx]);
-            MBOX_BGLoadModelStart(buf, etype_model[id]);
+            MBOX_BGLoadModelStart(buf, (s32)etype_model[id]);
             load_model_state = 11;
         } else {
             load_model_state = 14;

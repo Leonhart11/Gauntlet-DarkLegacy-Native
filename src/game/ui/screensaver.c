@@ -16,6 +16,7 @@
 #include "game/mb/mb_camera.h"
 #include "game/mb/mb_main.h"
 #include "game/mb/mb_window.h"
+#include "game/mb/mb_model.h"
 
 typedef struct Vec3f {
     f32 x, y, z;
@@ -93,8 +94,6 @@ void mbBlitInit3414(void *blit, s32 arg);
 void MBBlitOrder(void *blit, void *other);
 void MBBlitSetColor(void *blit, u32 color);
 void MBBlitSetAlpha(void *blit, u32 alpha);
-s32 MBOX_FindTexture(char *name, s32 *out);
-s32 MBOX_FindTexture_Err(char *name, s32 *out, s32 err);
 
 int FixMLineText(char *src, char *dst, void *lines);
 int DrawNormalText(char *text, int font, f32 scale);
@@ -146,7 +145,6 @@ extern void *gWinGlobals;
 extern int gGameBusy;
 extern int tempBlitHold;
 extern struct MBFont *mbfonts[35];
-extern char mbox_model_names[];
 extern s32 gWhiteTex;
 extern s32 button_tri_tex;
 extern s32 button_x_tex;
@@ -1208,7 +1206,7 @@ void ScrollMessageBox(char *msg) {
     {
         void *quad;
 
-        if (hdr != 0 && *(s32 *)(hdr + 12) == 0 && strcmp(mbox_model_names, "static") == 0) {
+        if (hdr != 0 && *(s32 *)(hdr + 12) == 0 && strcmp(mbox_model_names[0], "static") == 0) {
             blit = MBNewBlit(gScrollMsgScrollImg, 0, 0);
         } else {
             quad = MBNewTempQuad();
@@ -1306,7 +1304,7 @@ void drawMemCardMessage(char *msg, char **options, s32 count1, s32 count2) {
     if (gWinGlobals != 0 && *(u8 **)(win + 0x30) != 0) {
         extra = *(u8 **)(win + 0x30) + 4;
     }
-    if (extra != 0 && *(s32 *)(extra + 12) == 0 && strcmp(mbox_model_names, "static") == 0) {
+    if (extra != 0 && *(s32 *)(extra + 12) == 0 && strcmp(mbox_model_names[0], "static") == 0) {
         blit = MBNewBlit(gMemCardMsgScrollImg, 0, 0);
     } else {
         quad = MBNewTempQuad();

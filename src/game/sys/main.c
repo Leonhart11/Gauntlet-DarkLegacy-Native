@@ -13,6 +13,7 @@
 #include "game/mb/mb_camera.h"
 #include "game/mb/mb_main.h"
 #include "game/mb/mb_window.h"
+#include "game/mb/mb_model.h"
 
 void DEMOInit(s32);
 void ARInit(s32, s32);
@@ -106,7 +107,6 @@ s32 pbDiagDrawMenu(void);
 void pbInitDiag(s32);
 void mbInitControlPads(void);
 s32 MBNewBlit(char *, s32, s32);
-void MBOX_ResetUnlockedModels(s32);
 void adsPoll(void);
 void srand(u32);
 u32 pbGetTime(void);

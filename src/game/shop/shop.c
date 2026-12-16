@@ -10,6 +10,7 @@
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
 #include "game/sys/ml_mem.h"
+#include "game/mb/mb_model.h"
 
 /* Xbox shop_item (0x50). */
 typedef struct ShopItem {
@@ -1609,7 +1610,6 @@ void MBFontMsgSetAlpha(s32 obj, u32 alpha);
 s32 DrawGlowTextMLines(s32 x, s32 y, char *str, f32 scale);
 u32 MBSetFontAlpha(u32 alpha);
 s32 DrawTextMLines(s32 x, s32 y, s32 font, s32 color, char *str, f32 scale);
-s32 MBOX_FindTexture(char *name, s32 arg1);
 s32 write_shop_menu(s32 player, s32 speed) {
     Player *p = &gPlayers[player];
     s32 moved = 0;
