@@ -3,25 +3,9 @@
 #include "dolphin/ax.h"
 #include "game/g3d/sndvoice.h"
 #include "game/sys/ml_mem.h"
+#include "game/audio/mempool.h"
 
 typedef struct FileBuf FileBuf;
-
-typedef struct MemListNode {
-    u32 address;
-    u32 size;
-    struct MemListNode* prev;
-    struct MemListNode* next;
-} MemListNode;
-
-typedef struct MemList {
-    MemListNode* head;
-} MemList;
-
-typedef struct MemPoolLists {
-    MemList primary;
-    MemList secondary;
-    s32 alignmentShift;
-} MemPoolLists;
 
 typedef struct ARQRequest {
     struct ARQRequest* next;
@@ -138,17 +122,6 @@ void DCFlushRange(void* addr, u32 nBytes);
 void DCInvalidateRange(void* addr, u32 nBytes);
 void ARQPostRequest(ARQRequest* req, u32 owner, u32 type, u32 priority, u32 src, u32 dst, u32 len, void* cb);
 
-void listVerifyHook(void);
-s32 dcsMemLock(s32);
-s32 dcsMemUnlock(s32);
-void dcsMemLockTag(s32 slot, u32 tag);
-u32 pool_new(MemList* list);
-void pool_alloc(MemPoolLists* pool, MemListNode* node);
-void pool_free(MemPoolLists* pool, MemListNode* node);
-s32 pool_dispose(MemPoolLists* pool, u32 address, u32 size, s32 mode);
-s32 pool_garbage_collect(MemPoolLists* pool, s32 (*cb)(void*, s32));
-s32 pool_alloc_at(MemPoolLists* pool, MemListNode* node, s32 size, s32 arg);
-s32 pool_dispose_and_alloc(MemPoolLists* pool, MemListNode* node, s32 size);
 
 FileBuf* FileBufStart(s32 id);
 s32 FileBufReopen(FileBuf* file);

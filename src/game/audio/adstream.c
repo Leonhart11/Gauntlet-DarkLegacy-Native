@@ -5,6 +5,7 @@
  */
 #include "types.h"
 #include "game/sys/ml_mem.h"
+#include "game/audio/mempool.h"
 
 typedef struct AXPBADPCM {
     u16 a[8][2];
@@ -129,8 +130,6 @@ extern void FileBufSeek(void *file, s32 offset, s32 mode);
 extern s32 FileBufGet(void *file, void *dst, s32 size);
 extern void FileBufReopen(void *file);
 extern void dcsSetStreamFlag(void *stream, s32 looping);
-extern void dcsMemTryLock(u32 addr, s32 voice, void *cb, s32 arg3);
-extern s32 dcsMemLockOwner(s32, s32);
 extern void dcsVoiceSetMaster(s32 channel, u32 left, u32 right);
 extern void sndVoiceSetVolume(AXVPB *voice, s32 volume); /* own AXVPB view; see g3d/sndvoice.h */
 extern void *memset(void *, int, unsigned long);

@@ -12,6 +12,7 @@
  */
 #include "types.h"
 #include "game/dcs.h"
+#include "game/audio/mempool.h"
 
 /* FileBufStart consumes these three words at offsets 0, 4 and 8. */
 typedef struct FILEBUF_OPEN {
@@ -64,7 +65,6 @@ extern s32 sReset;
 
 void mathStub1b__Fv();
 void mathStub0__Fv();
-u32 pool_init(u32 size);
 void AdsSetVolumeDirect(void* ads, s32 volume);
 void AdsKeyVoices(void* ads);
 u32 AdsGetStatus(void* ads);

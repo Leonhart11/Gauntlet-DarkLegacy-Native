@@ -16,6 +16,7 @@
  * NonMatching: reconstruction scaffold.
  */
 #include "types.h"
+#include "game/audio/mempool.h"
 #include "game/ps2/fakelib.h"
 #include "game/sys/ml_mem.h"
 
@@ -54,26 +55,6 @@ void qsort(void* base, u32 count, u32 width,
            s32 (*compare)(const void*, const void*));
 s32 pool_query(const void* lhs, const void* rhs);
 
-/* GC uses these numeric byte addresses for ARAM, including ARQ destinations.
- * Xbox _memblk names the corresponding fields addr/size, but its pointer type
- * does not establish a CPU-accessible pointer for this device-address pool. */
-typedef struct MemListNode {
-    u32 address;
-    u32 size;
-    struct MemListNode* prev;
-    struct MemListNode* next;
-} MemListNode;
-
-typedef struct MemList {
-    MemListNode* head;
-} MemList;
-
-typedef struct MemPoolLists {
-    MemList primary;
-    MemList secondary;
-    s32 alignmentShift;
-} MemPoolLists;
-
 /* MEMPOOL.OBJ's gcSort is a file-local _memblk*[2048] in the Xbox PDB.
  * GC pool_garbage_collect uses four-byte entries at 0x8031EB00; the
  * complete 0x2000-byte range ends immediately before adstream's gADS. */
@@ -89,22 +70,22 @@ void listVerifyHook(void) {
 }
 
 /* 0x800D5264  memlock acquire stub (returns 1) */
-s32 dcsMemLock(void) {
+s32 dcsMemLock(s32 bits) {
     return 1;
 }
 
 /* 0x800D526C  memlock release stub (returns 1) */
-s32 dcsMemUnlock(void) {
+s32 dcsMemUnlock(s32 bits) {
     return 1;
 }
 
 /* 0x800D5274  memlock try stub (returns 1) */
-s32 dcsMemTryLock(void) {
+s32 dcsMemTryLock(u32 address, s32 voice, void* callback, s32 arg) {
     return 1;
 }
 
 /* 0x800D527C  return current lock owner */
-s32 dcsMemLockOwner(void) {
+s32 dcsMemLockOwner(s32 arg0, s32 arg1) {
     return gDcsMemLockOwner;
 }
 
