@@ -20,6 +20,7 @@
 #include "game/audio/sndfx.h"
 #include "game/sound/sounds.h"
 #include "game/world/glue.h"
+#include "game/world/dyngrid.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -2057,15 +2058,11 @@ extern void  del_target(void *mtx);
 extern s32   CollectSafeRocks(s32 *out, s32 max, s32 flags);
 extern void  SafeRockActivate(s32 index);
 extern u32   RandInt(u32 limit);
-extern s32   NextGridEnemy(void);
-extern void  StartEnemyGrid(f32 *position, f32 radius);
 extern s32   CritterColItem(Critter *c, Item *item);
 extern f32   ItemCollSub(Item *item, f32 *nodepos, f32 *center, f32 *out,
                          f32 radius, f32 height);
 struct Item;
 extern f32   DamageItem(struct Item *item, f32 damage, s32 flags, s32 owner);
-extern s32   NextGridItem(void);
-extern void  StartItemGrid(f32 *position, f32 radius);
 extern void  MulVecMat3(const f32 *vector, f32 *out, const f32 *matrix);
 extern void  MulVecMat4(const f32 *vector, f32 *out, const f32 *matrix);
 extern void  MulBodyVecMat4(const f32 *vector, f32 *out, const f32 *matrix);

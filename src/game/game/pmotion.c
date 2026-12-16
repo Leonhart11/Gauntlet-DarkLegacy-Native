@@ -11,6 +11,7 @@
 #include "game/anim/atree.h"
 #include "game/sound/sounds.h"
 #include "game/world/glue.h"
+#include "game/world/dyngrid.h"
 
 /* auto/text_8008091C.c: get_player_pos from sabishii-bit's draft of get_player_pos (game/game/pmotion.c): their file with the other functions removed, names mapped to this project's symbols. */
 /*
@@ -1951,10 +1952,6 @@ extern s32 gWhiteTex; /* skin-fx texture id */
 extern f32 atan2(f32 y, f32 x);
 extern void AddPlayerHitCol(void* pos, u32 flags, s32 a3);
 extern void SetSkinFX(void* node, s32 tex, s32 a3, s32 a4, f32 dur);
-extern void StartEnemyGrid(f32* pos, f32 range);
-extern s32 NextGridEnemy(void);
-extern void StartItemGrid(f32* position, f32 radius);
-extern s32 NextGridItem(void);
 extern s32 FastWallCollide(f32* from, f32* to, f32* normal, s32 mode);
 extern void CritterCollideStart(f32 *pt, f32 rad, Critter *skip);
 extern void* CritterMoveNodeCol(f32 radius, f32 zero, f32* from, f32* to,

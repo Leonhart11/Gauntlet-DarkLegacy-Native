@@ -1,6 +1,6 @@
 /* game/world/dyngrid.c: 0x800433EC-0x80043A78. From sabishii-bit's Gauntlet decomp (game/world/dyngrid.c), names mapped to this project's symbols. */
 #include "types.h"
-#include "game/dyngrid.h"
+#include "game/world/dyngrid.h"
 #include "game/enemy.h"
 #include "game/item.h"
 #include "game/worldinfo.h"
@@ -32,13 +32,7 @@
  * inlined by the GC compiler and have no standalone GC address.
  */
 
-/* --- grid geometry --- */
-typedef struct DynGridCell {
-    s16 item;  /* head index into the item list for this cell (-1 == empty) */
-    s16 enemy; /* head index into the enemy list for this cell (-1 == empty) */
-} DynGridCell;
 
-#define DYNGRID_DIM 64
 
 /* External object pools / counts (owned by the enemy & item managers).
  * The Enemy-named iterators walk sItems; the Item-named ones walk gEnemies. */

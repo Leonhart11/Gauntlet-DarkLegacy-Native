@@ -31,6 +31,7 @@
 #include "game/sound/sounds.h"
 #include "game/world/btricol.h"
 #include "game/world/glue.h"
+#include "game/world/dyngrid.h"
 typedef struct Vec3f {
     f32 x, y, z;
 } Vec3f;
@@ -57,7 +58,6 @@ s32 LineCylinderCollide(f32*, f32, f32, f32*, f32*, f32*, s32);
 s32 RegisterItemWobj(WorldObj *, s16, s32, s32, s32);
 void SetItemGeo(Item *, void *, char *, u32);
 void ShakeCamera(s32, s32, s32, f32, s32);
-void StartEnemyGrid(f32*, f32);
 s32 StartExplosion(void *, s32, f32);
 void StartFXMat(s32, void *);
 s32 StartFXNoLoop(s32, void *);
@@ -170,8 +170,6 @@ f32 sPlayerStartPositions[14][3];
 
 /* ---- per-function declarations (hoisted) ---- */
 void get_screen_pos(s32 arg0, s32 *arg1, s32 *arg2, void *arg3);
-s32 NextGridEnemy(void);
-s32 NextGridEnemy(void);
 extern s32 sNumItems;
 extern s32 sNumItems;
 extern s32 towerGetLevelFlag(void *, s32);
@@ -188,7 +186,6 @@ extern void StartHealFx(void *, s32);
 extern s32 gNextItemIdx;
 char *EnemyTypePrefix(s32);
 extern s32 sNumItems;
-s32 NextGridEnemy(void);
 extern s32 gFrameTicks;
 s32 EnemyItemCollision(s32, Item *);
 extern s32 gCurWorldIdx;
@@ -221,9 +218,7 @@ extern f32 wave_time_left;
 extern s32 welcome_timer;
 extern void *sChestAtree;
 extern s32 sEnemyDefaultAlgorithm[];
-s32 NextGridEnemy(void);
 void fn_8005EE18_unused(void);
-s32 NextGridEnemy(void);
 extern s32            sNumLookoutParams;
 extern s32            sWindowCameraVariant0;
 extern s32            sWindowCameraVariant1;
@@ -476,7 +471,6 @@ extern f32 gClockFrameStep;
 extern s32 level_intro_state;
 extern s32 sNumItemWobjs;
 extern s32 lbl_80344A28;
-s32 NextGridEnemy(void);
 extern s32 gGameBusy;
 extern s32 gFrameTicks;
 extern s32 gGameMode;

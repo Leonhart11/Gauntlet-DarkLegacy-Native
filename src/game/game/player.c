@@ -23,6 +23,7 @@
 #include "game/anim/atree.h"
 #include "game/sound/sounds.h"
 #include "game/world/glue.h"
+#include "game/world/dyngrid.h"
 /*
  * player.c -- GCN PLAYER.OBJ (shell3D.pdb module .\Release\PLAYER.OBJ), FULL MODULE.
  *
@@ -5176,8 +5177,6 @@ extern void sel_set_inactive(s32 player);
 extern s32 other_players_next_level(s32 player);
 extern void controls_remove_active_player(s32 player);
 extern void InitPlayerMissiles(void* p);
-extern void StartEnemyGrid(f32* pos, f32 pad);
-extern s32 NextGridEnemy(void);
 /* Not via game/sys/memcard.h: player.c calls these with extra arguments and
  * reads saveLoad's result as s32 (no clrlwi); memcard.c defines saveLoad
  * returning u8, and extra parameters change the definitions' frames. */
@@ -5987,8 +5986,6 @@ extern void sel_set_inactive(s32 player);
 extern s32 other_players_next_level(s32 player);
 extern void controls_remove_active_player(s32 player);
 extern void InitPlayerMissiles(void* p);
-extern void StartEnemyGrid(f32* pos, f32 pad);
-extern s32 NextGridEnemy(void);
 extern s32 saveLoad(s32 a, s32 b, s32 c, void* buf, s32* size);
 extern s32 saveSave(s32 a, s32 b, s32 c, void* buf, s32 size);
 extern s32 InitPreferences(s32 a, s32 b);
@@ -7478,8 +7475,6 @@ extern void sel_set_inactive(s32 player);
 extern s32 other_players_next_level(s32 player);
 extern void controls_remove_active_player(s32 player);
 extern void InitPlayerMissiles(void* p);
-extern void StartEnemyGrid(f32* pos, f32 pad);
-extern s32 NextGridEnemy(void);
 extern s32 saveLoad(s32 a, s32 b, s32 c, void* buf, s32* size);
 extern s32 saveSave(s32 a, s32 b, s32 c, void* buf, s32 size);
 extern s32 InitPreferences(s32 a, s32 b);
@@ -8907,8 +8902,6 @@ typedef struct ChestItemView {
 } ChestItemView;
 
 
-s32 NextGridEnemy(void);
-void StartEnemyGrid(f32 *pos, f32 r);
 
 
 static inline void sub_8007F32C(f32 *out, f32 *a, f32 *b) {

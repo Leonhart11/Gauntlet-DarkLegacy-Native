@@ -10,6 +10,7 @@
 #include "game/pb/pb_winglobals.h"
 #include "game/anim/atree.h"
 #include "game/sound/sounds.h"
+#include "game/world/dyngrid.h"
 /* auto/text_80092FC0.c: SuicideExplosion from sabishii-bit's draft of SuicideExplosion (game/sfx/sfx.c): their file with the other functions removed, names mapped to this project's symbols. */
 /* sfx.c -- GCN SFX.OBJ (shell3D.pdb module .\Release\SFX.OBJ), NonMatching.
  *
@@ -3725,10 +3726,6 @@ extern s32 damage_enemy();
 extern s32 CritterDamage();
 extern void CritterDamagedPlayer(f32 damage, s32 player, s32 owner);
 extern void PlayerDamagedEnemy();
-extern void StartEnemyGrid(f32* pos, f32 radius);
-extern s32 NextGridEnemy(void);
-extern void StartItemGrid(f32* pos, f32 radius);
-extern s32 NextGridItem(void);
 struct Critter;
 extern void CritterCollideStart(f32 *pt, f32 rad, struct Critter *skip);
 extern void* CritterExpCollide();
@@ -5624,10 +5621,6 @@ extern s32 damage_enemy();
 extern s32 CritterDamage();
 extern void CritterDamagedPlayer(f32 damage, s32 player, s32 owner);
 extern void PlayerDamagedEnemy();
-extern void StartEnemyGrid(f32* pos, f32 radius);
-extern s32 NextGridEnemy(void);
-extern void StartItemGrid(f32* pos, f32 radius);
-extern s32 NextGridItem(void);
 struct Critter;
 extern void CritterCollideStart(f32 *pt, f32 rad, struct Critter *skip);
 extern void* CritterExpCollide();

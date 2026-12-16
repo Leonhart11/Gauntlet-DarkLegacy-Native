@@ -5,7 +5,7 @@
 #include "game/gamemode.h"
 #include "game/worldobj.h"
 #include "game/worldcol.h"
-#include "game/dyngrid.h"
+#include "game/world/dyngrid.h"
 #include "game/leveldata.h"
 #include "game/mbnode.h"
 #include "game/player.h"
@@ -793,7 +793,6 @@ struct Critter;
 extern void CritterCollideStart(f32 *pt, f32 rad, struct Critter *skip);
 extern void* CritterMoveNodeCol(f32 rad, f32 zero, f32* from, f32* to,
                                 void* hit, s32 a, s32 b);
-extern s32 NextGridItem(void);
 
 extern f32 gWorldFloorMinY;
 extern f32 FloorPos(f32 fallback, f32 radius, f32* position, s32 mode);
@@ -1826,7 +1825,6 @@ void do_enemy_attack(s32 index)
     }
 }
 
-extern s32 NextGridItem(void);
 
 /* Xbox ENEMY.OBJ names this source helper is_tail(int, int).  The retail
  * Xbox body and the GC inlined body both walk next_enemy through a pointer;
@@ -6857,8 +6855,6 @@ extern void  InitEnemyMissiles(s32 idx);
 extern f32 gDefaultPlayerPosition[3];
 /* Level variants 4..7 use the retail suffixes A/B/S/F, not a numeric level. */
 char desc_suffix_chars[5] = "ABSF";
-extern void StartEnemyGrid(f32* pos, f32 radius);
-extern s32 NextGridEnemy(void);
 extern void load_options(void);
 extern s32 find_closest_milestone(f32* pos);
 extern char* EnemyDesc(s32 world, s32 lvl, s32 flag);

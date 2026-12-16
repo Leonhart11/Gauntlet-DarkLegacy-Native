@@ -22,6 +22,7 @@
 #include "game/world/lights.h"
 #include "game/world/dynobjgrid.h"
 #include "game/world/glue.h"
+#include "game/world/dyngrid.h"
 
 /* ---- world animation (worldinfo.h only forward-declares these) ---- */
 struct worldanim {
@@ -311,7 +312,6 @@ void AllocEnemy(s32, s32);
 void CritterLoadAllTypes(s32);
 void InitItems(void);
 void LockModels(s32);
-void SetupDynGrid(void);
 void DoGoodWizard(void);
 void ProcessSpewItems(void);
 s32 CamGetPlayerAvgPos(f32 *, s32);
@@ -321,7 +321,6 @@ void TransitionBlitShow(s32);
 s32 DeleteEffect(s32 handle, s32 arg1);
 s32 towerGetRuneNearStat(s32, s32);
 void CritterInitAllMoves(void);
-void InitDynGrid(f32, f32);
 void SetupEnemyTexMods(void);
 void LoadEnemy(s32, s32);
 void DoEnemyPickupItems(void);
