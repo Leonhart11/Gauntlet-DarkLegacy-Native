@@ -10,6 +10,7 @@
 #include "game/anim/anim_play.h"
 #include "game/anim/anim.h"
 #include "game/anim/atree.h"
+#include "game/world/dynobjgrid.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -718,7 +719,6 @@ extern char* strcpy(char*, const char*);
 /* InitWorldInfo (0x800A9E1C): allocate + initialise one WorldInfo's runtime
  * data from a just-loaded world block, and return the wobjs array base. */
 WorldObj* InitWorldInfo(WorldInfo* wi, void* data);
-extern void InitDynobjGrid(void);
 
 /* forward declarations (same TU) */
 static void sSetupWorldHeader(u32* w);

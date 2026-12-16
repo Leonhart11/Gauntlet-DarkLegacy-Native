@@ -31,6 +31,7 @@
 #include "game/audio/sndfx.h"
 #include "game/sound/sounds.h"
 #include "game/world/lights.h"
+#include "game/world/dynobjgrid.h"
 
 /*
  * game/game/gamemain.c -- the top-level game-flow TU (a slice of it).
@@ -361,7 +362,6 @@ extern void SetScrollLevelMsgList(s32 mode, void* list);
 extern void sumnerUpdatePresence(void);
 void GauntWorldInit(void);
 extern void SetupDynGrid(void);
-extern void CreateDynobjGrid(void);
 extern void player_store_in_save(void* pl);
 extern void PlayerRestoreState(s32 player);
 extern void EnterTower(void);

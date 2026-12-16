@@ -20,6 +20,7 @@
 #include "game/audio/sndfx.h"
 #include "game/sound/sounds.h"
 #include "game/world/lights.h"
+#include "game/world/dynobjgrid.h"
 
 /* ---- world animation (worldinfo.h only forward-declares these) ---- */
 struct worldanim {
@@ -311,7 +312,6 @@ void CritterLoadAllTypes(s32);
 void InitItems(void);
 void LockModels(s32);
 void SetupDynGrid(void);
-void CreateDynobjGrid(void);
 void DoGoodWizard(void);
 void ProcessSpewItems(void);
 s32 CamGetPlayerAvgPos(f32 *, s32);

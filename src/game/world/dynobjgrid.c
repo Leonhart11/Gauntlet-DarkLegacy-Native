@@ -1,6 +1,7 @@
 /* game/world/dynobjgrid.c: 0x80043A78-0x800444C0. From sabishii-bit's Gauntlet decomp (game/world/dynobjgrid.c), names mapped to this project's symbols. */
 
 #include "types.h"
+#include "game/world/dynobjgrid.h"
 #include "game/mbobject.h"
 #include "game/worldinfo.h"
 #include "game/worldobj.h"
@@ -27,18 +28,7 @@
  * remain reconstruction debt, not recovered original declarations.
  */
 
-/* A per-object record tracked by the grid (0x44 bytes). */
-typedef struct DynObj {
-    f32 mat[4][4]; /* +0x00 world transform; translation at +0x30 */
-    s16 obj_idx;   /* +0x40 index of the source world object */
-    u16 mark;      /* +0x42 last ObjCheckNum that visited this entry */
-} DynObj;
 
-/* GC loads the object index signed and the next-entry index unsigned. */
-typedef struct DynGridEntry {
-    s16 dynobj_idx;
-    u16 next;
-} DynGridEntry;
 
 
 /* --- module state --- */
