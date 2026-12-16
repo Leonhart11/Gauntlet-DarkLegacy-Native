@@ -2011,7 +2011,6 @@ static char *door_status[3] = { "CLOSED", "OPENING", "OPEN" };
 static s32 obj_type_class[14] = { 5, 1, 2, 4, 0, 2, 1, 3, 5, 6, 7, 8, 9, 10 };
 static s32 boss_cam_mode[8] = { 12, 12, 12, 10, 12, 12, 12, 12 };
 
-#pragma push
 typedef struct Vec4_80022734 {
     f32 x, y, z, w;
 } Vec4_80022734;
@@ -2023,11 +2022,8 @@ void get_screen_pos(s32 arg0, s32 *arg1, s32 *arg2, void *arg3) {
     *arg1 = (s32) sp18.x;
     *arg2 = (s32) sp18.y;
 }
-#pragma pop
 
-#pragma push
 
-#pragma push
 void get_actual_screen_pos(s32 arg0, f32 *arg1, f32 *arg2, s32 arg3) {
     s16 pos[2];
 
@@ -2035,10 +2031,7 @@ void get_actual_screen_pos(s32 arg0, f32 *arg1, f32 *arg2, s32 arg3) {
     *arg1 = pos[0];
     *arg2 = pos[1];
 }
-#pragma pop
-#pragma pop
 
-#pragma push
 typedef struct Vec3 {
     f32 x, y, z;
 } Vec3;
@@ -2079,9 +2072,7 @@ void LookInDirection(f32 *d, f32 *mtx) {
     up->y = fwd->z * right->x - fwd->x * right->z;
     up->z = fwd->x * right->y - fwd->y * right->x;
 }
-#pragma pop
 
-#pragma push
 extern s32 camera_change_enabled;
 extern s32 radius_changed;
 extern s32 yaw_timer;
@@ -2215,7 +2206,6 @@ void do_camera(void) {
     screen_limitation();
     MBCameraUpdate(mgr->cams[cur_cam_idx].pos, mgr->cams[cur_cam_idx].mtx);
 }
-#pragma pop
 
 #pragma push
 /* auto/text_80022DAC.c: camera_init_for_gamemode from sabishii-bit's draft of camera_init_for_gamemode (game/world/camera.c): their file with the other functions removed, names mapped to this project's symbols. */
@@ -4469,7 +4459,6 @@ extern s32 EnemyDescType(char* desc);
 extern char* enemy_type_names[];
 #pragma pop
 
-#pragma push
 
 extern s32 radius_changed;
 f32 atan2(f32, f32);
@@ -4663,9 +4652,7 @@ void camera_mode_target(s32 arg0) {
         }
     }
 }
-#pragma pop
 
-#pragma push
 #define gPlayers_80025640 ((u8 *)gPlayers)
 extern s32 radius_changed, gCamTargetItemIdx, lbl_80344A28, cam_screen_min_x, cam_screen_max_x, cam_screen_max_y, cam_screen_min_y, lock_zoom_in;
 extern f32 cam_spd, ld_max, trans_speed, cam_max_rad, game_cam_pitch;
@@ -4855,9 +4842,7 @@ s32 debug_camera_pos(s32 arg0) {
     }
     return ret;
 }
-#pragma pop
 
-#pragma push
 typedef struct {
     /* 0x00 */ u8 pad0[4];
     /* 0x04 */ void *obj;
@@ -5156,9 +5141,7 @@ s32 camera_debug_supervisor(s32 arg0, f32 *move) {
     UpdateObjAttnOffset((struct OBJGRP *)p->obj, p->offset);
     return 6;
 }
-#pragma pop
 
-#pragma push
 /* Functions from 0x80026CA4 to 0x80026CF0, found by decomp-toolkit. */
 #include "common.h"
 
@@ -5179,7 +5162,6 @@ void camera_request_change(s32 arg0, s32 arg1) {
         }
     }
 }
-#pragma pop
 
 #pragma push
 /* auto/text_80026CF0.c: camera_mode_level from sabishii-bit's draft of camera_mode_level (game/world/camera.c): their file with the other functions removed, names mapped to this project's symbols. */
@@ -6064,7 +6046,6 @@ extern s32 EnemyDescType(char* desc);
 extern char* enemy_type_names[];
 #pragma pop
 
-#pragma push
 f32 cos(f32);
 f32 sin(f32);
 extern s32 shake_type;
@@ -6120,9 +6101,7 @@ void DoShake(f32 *arg0, f32 *arg1) {
         break;
     }
 }
-#pragma pop
 
-#pragma push
 /* Functions from 0x80027838 to 0x80027870, found by decomp-toolkit. */
 #include "common.h"
 
@@ -6142,7 +6121,6 @@ void ShakeCamera(s32 arg0, s32 arg1, s32 arg2, s32 arg3, f32 farg0) {
         shake_priority = arg3;
     }
 }
-#pragma pop
 
 #pragma push
 typedef struct CameraView_80027870 {
@@ -7239,7 +7217,6 @@ f32 camera_approach_yaw(void *cam, f32 target) {
 #pragma opt_propagation reset
 #pragma pop
 
-#pragma push
 
 typedef struct ObjGrpView_80028670 {
     /* 0x00 */ u8 _pad00[0x30];
@@ -7327,9 +7304,7 @@ void camera_mode_orbit(s32 arg0) {
         LookInDirection(dir, &cam->mat[0][0]);
     }
 }
-#pragma pop
 
-#pragma push
 /* Functions from 0x80028938 to 0x80028A74, found by decomp-toolkit. */
 #include "common.h"
 
@@ -7383,9 +7358,7 @@ f32 camera_lerp_yaw(f32 from, f32 to) {
     }
     return t;
 }
-#pragma pop
 
-#pragma push
 
 typedef struct TransmitterView_80028A74 {
     u8 attract;
@@ -7645,7 +7618,6 @@ void camera_mode_dest(s32 arg0) {
         break;
     }
 }
-#pragma pop
 
 #pragma push
 typedef struct CameraView_8002951C {
@@ -7732,7 +7704,6 @@ void DiffRate_8002951C(s32 arg0) {
 #pragma pop
 #pragma pop
 
-#pragma push
 typedef struct TransmitterView_800297A8 {
     u8 attract;
     u8 pad1;
@@ -7940,9 +7911,7 @@ void CameraSupervisor(s32 arg0) {
         sTriggerCameras[old].active = 0;
     }
 }
-#pragma pop
 
-#pragma push
 typedef struct CameraView_80029E8C {
     /* 0x000 */ s32 state;
     /* 0x004 */ f32 mat[12];
@@ -8014,9 +7983,7 @@ void cam_orient_to_80029E8C(s32 arg0) {
         cur_cam_idx = 0;
     }
 }
-#pragma pop
 
-#pragma push
 /* Functions from 0x8002A024 to 0x8002A124, found by decomp-toolkit. */
 #include "common.h"
 
@@ -8078,9 +8045,7 @@ s32 MoveCam_walk_8002A024(s32 arg0) {
     }
     return ok == 0;
 }
-#pragma pop
 
-#pragma push
 extern s32 gScriptedCameraState, stage_info_timer, cam_start_event, cam_start_event_step, level_intro_state, cur_cam_idx;
 #define gCurLevel_8002A124 (*(u8 * *)&gCurLevel)
 extern void *stageinst_blit;
@@ -8228,9 +8193,7 @@ s32 init_game_cam(s32 arg0) {
     }
     return -1;
 }
-#pragma pop
 
-#pragma push
 
 void AudioFindExit(void);
 void AudioStunPlayers(void);
@@ -8274,9 +8237,7 @@ void write_stage_info(s32 arg0) {
         }
     }
 }
-#pragma pop
 
-#pragma push
 
 s32 StringTextHeight(s32, s32, s32, f32);
 s32 StringTextWidth(s32, s32, f32);
@@ -8313,9 +8274,7 @@ void init_stage_info(void) {
         mbBlitProject(stageinst_blit, w, h);
     }
 }
-#pragma pop
 
-#pragma push
 /* Functions from 0x8002A890 to 0x8002A97C, found by decomp-toolkit. */
 #include "common.h"
 
@@ -8353,9 +8312,7 @@ void chg_target_state(s32 arg0) {
     gCameraTargetMode = arg0;
     gCameraTargetPositionCount = 0;
 }
-#pragma pop
 
-#pragma push
 
 
 extern f32 game_cam_pitch;
@@ -8452,7 +8409,6 @@ void calc_cam_pyr_8002A97C(s32 arg0, s32 arg1) {
         cam->pyr[2] += cam->pyr_delta[2];
     }
 }
-#pragma pop
 
 #pragma push
 typedef struct { f32 x, y, z; } Vec3_8002ABE0;
@@ -8681,7 +8637,6 @@ void get_cam_wpos_8002ABE0(s32 arg0) {
 #pragma opt_lifetimes reset
 #pragma pop
 
-#pragma push
 typedef struct CameraDataView {
     u8 pad0[0x36];
     s16 special_radius;
@@ -8747,9 +8702,7 @@ s32 adjust_radius_8002B2D4(s32 arg0) {
     }
     return -1;
 }
-#pragma pop
 
-#pragma push
 /* Functions from 0x8002B450 to 0x8002B828, found by decomp-toolkit. */
 #include "common.h"
 
@@ -8898,9 +8851,7 @@ f32 get_cam_dist(s32 idx) {
     }
     return result;
 }
-#pragma pop
 
-#pragma push
 typedef struct CameraView_8002B828 {
     u8 pad0[0x64];
     f32 wpos_x, wpos_y, wpos_z;
@@ -9152,7 +9103,6 @@ void StandardCamera_8002B828(s32 arg0) {
         }
     }
 }
-#pragma pop
 
 #pragma push
 
@@ -9279,7 +9229,6 @@ f32 someone_will_be_off_screen(s32 arg0, f32 *pos) {
 }
 #pragma pop
 
-#pragma push
 
 typedef struct CameraTargetView_8002C49C {
     /* 0x00 */ s32 state;
@@ -9317,9 +9266,7 @@ void del_target(u32 arg0) {
         }
     }
 }
-#pragma pop
 
-#pragma push
 
 
 typedef struct CameraStateView_8002C53C {
@@ -9372,9 +9319,7 @@ void add_target(u32 arg0) {
         }
     }
 }
-#pragma pop
 
-#pragma push
 /* Functions from 0x8002C640 to 0x8002C680, found by decomp-toolkit. */
 #include "common.h"
 
@@ -9403,9 +9348,7 @@ void init_targets(void) {
     }
     gCameraTargetCount = 0;
 }
-#pragma pop
 
-#pragma push
 
 
 extern s32 lock_transmitter;
@@ -9456,7 +9399,6 @@ void recalc_lookat(s32 idx, s32 flag) {
         cam->radius = dx;
     }
 }
-#pragma pop
 
 #pragma push
 f32 atan2(f32, f32);
@@ -9567,7 +9509,6 @@ yaw_done:
 #pragma opt_propagation reset
 #pragma pop
 
-#pragma push
 
 
 
@@ -9607,9 +9548,7 @@ f32 get_pitch(f32 *a, f32 *b) {
     }
     return FixAngle(len);
 }
-#pragma pop
 
-#pragma push
 
 typedef struct {
     u8 _pad00[0x40];
@@ -9707,7 +9646,6 @@ static inline void CopyVec_8002C9A8(f32 *dst, f32 *src) {
 }
 
 
-#pragma push
 void get_attn_pos_8002C9A8(s32 arg0, f32 *out)
 {
   CameraStateView_8002C9A8 *mgr = &gCameraState_8002C9A8;
@@ -9890,8 +9828,6 @@ void get_attn_pos_8002C9A8(s32 arg0, f32 *out)
   }
   cam->unvib += (s32)gFrameTicks;
 }
-#pragma pop
-#pragma pop
 
 #pragma push
 /* auto/text_8002CF78.c: InitCamera from sabishii-bit's draft of InitCamera (game/world/camera.c): their file with the other functions removed, names mapped to this project's symbols. */
@@ -11012,7 +10948,6 @@ extern s32 EnemyDescType(char* desc);
 extern char* enemy_type_names[];
 #pragma pop
 
-#pragma push
 
 extern s32 WindowLeftLim;
 extern s32 WindowRightLim;
@@ -11050,9 +10985,7 @@ void ChangeWindow(void) {
     }
     MBWindowSetRegion(WindowLeft, WindowRight, WindowTop, WindowBottom, WindowFudge);
 }
-#pragma pop
 
-#pragma push
 typedef struct {
     f32 x;
     f32 y;
@@ -11145,9 +11078,7 @@ void CopyCam(void *s, void *d) {
     dst->offset[6].y = src->offset[6].y;
     dst->offset[6].z = src->offset[6].z;
 }
-#pragma pop
 
-#pragma push
 typedef struct CameraView_8002E548 {
     /* 0x000 */ s32 state;
     /* 0x004 */ f32 mat[12];
@@ -11219,9 +11150,7 @@ void ProcCamera_8002E548(s32 arg0, s32 arg1) {
         }
     }
 }
-#pragma pop
 
-#pragma push
 
 
 
@@ -11457,7 +11386,6 @@ void screen_limitation(void) {
         text_set_color(-1);
     }
 }
-#pragma pop
 
 /* .bss: camera supervisor block and the arrays laid out after it. */
 CameraTarget gCameraTargets[15];

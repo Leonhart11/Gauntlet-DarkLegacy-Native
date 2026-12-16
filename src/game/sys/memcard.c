@@ -511,7 +511,6 @@ s32 get_vmu_directory(s32 a, s32 b) {
 #pragma optimize_for_size reset
 #pragma pop
 
-#pragma push
 
 s32 vmu_directory_exists(void) {
     s32 ret = 0;
@@ -539,7 +538,6 @@ void serve_memcard(void) {
         vmu_update_counter = 0;
     }
 }
-#pragma pop
 
 #pragma push
 
@@ -649,14 +647,11 @@ s32 saveSave(s32 arg0, s32 arg1, s32 arg2, SaveFileBlock *arg3) {
 #pragma pop
 #pragma pop
 
-#pragma push
 
 s32 saveFileSize(void) {
     return 0x1F510;
 }
-#pragma pop
 
-#pragma push
 
 static inline u8 IsValidIndex(s32 i) {
     u8 valid;
@@ -701,7 +696,6 @@ s32 saveGetFreeBytes(s32 arg0, s32 arg1) {
     *GetSlot(arg0, arg1) = cardGetFreeBytes();
     return *GetSlot(arg0, arg1);
 }
-#pragma pop
 
 #pragma push
 
@@ -1042,7 +1036,6 @@ s32 InitPreferences(void) {
 #pragma optimize_for_size reset
 #pragma pop
 
-#pragma push
 void getSaveFileName(char *arg0, s32 arg1) {
 
     if (arg1 == -2) {
@@ -1053,14 +1046,11 @@ void getSaveFileName(char *arg0, s32 arg1) {
         sprintf(arg0, sSaveNameFmt, arg1 + 1);
     }
 }
-#pragma pop
 
-#pragma push
 
 void set_directory_refresh_flags(s32 arg0) {
     gSaveCacheDirty[0] |= arg0;
 }
-#pragma pop
 
 #pragma push
 
@@ -1570,7 +1560,6 @@ u8 vmu_exists(s32 chan, const char *name, s32 *out) {
 #pragma optimize_for_size reset
 #pragma pop
 
-#pragma push
 void cardRemovedCallback(s32 chan, s32 result) {
     if (chan == 0) {
         pageSaveCacheOut();
@@ -1580,7 +1569,6 @@ void cardRemovedCallback(s32 chan, s32 result) {
         pageSaveCacheIn();
     }
 }
-#pragma pop
 
 #pragma push
 
@@ -1757,7 +1745,6 @@ void restoreSaveCache(u32 arg0) {
 #pragma opt_propagation reset
 #pragma pop
 
-#pragma push
 
 s32 memCardErrorPrompt(const char *arg0) {
     s32 ret = saveMenuPrompt(arg0, sPromptOptsRetry, 2);
@@ -1773,9 +1760,7 @@ s32 memCardErrorPrompt(const char *arg0) {
     }
     return ret;
 }
-#pragma pop
 
-#pragma push
 s32 saveMenuPrompt(const char *arg0, char **arg1, s32 arg2) {
     s32 stick;
     s32 sel;
@@ -1821,21 +1806,16 @@ s32 saveMenuPrompt(const char *arg0, char **arg1, s32 arg2) {
     }
     return sel;
 }
-#pragma pop
 
-#pragma push
 void pageSaveCacheIn(void) {
     dcsAramWrite(GetHiMemCacheTop() - 0x310000, 0xCF0000, 0x310000);
     dcsAramRead(0x9E0000, GetHiMemCacheTop() - 0x310000, 0x310000);
 }
-#pragma pop
 
-#pragma push
 void pageSaveCacheOut(void) {
     dcsAramWrite(GetHiMemCacheTop() - 0x310000, 0x9E0000, 0x310000);
     dcsAramRead(0xCF0000, GetHiMemCacheTop() - 0x310000, 0x310000);
 }
-#pragma pop
 
 /* .data prompt pool (0x8011CDE0..0x8011D568) */
 char sPromptOkYesNo[0xC] =

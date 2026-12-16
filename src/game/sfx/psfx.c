@@ -671,7 +671,6 @@ s32 PlyrSfxDoDamageSub(PlayerSfxView *obj, PlyrDamage *e, s32 flag, f32 *offset)
 #pragma optimize_for_size reset
 #pragma pop
 
-#pragma push
 
 
 void SetSkinFX(void *, s32, s32, s32, f32);
@@ -744,9 +743,7 @@ s32 DoPlyrSfxSub(s32 *obj, s32 index, f32 *offset, s32 local, s32 arg4) {
     }
     return result;
 }
-#pragma pop
 
-#pragma push
 extern s32 class_color[];
 extern s32 WeaponStreakTex;
 s32 StartFXSub(s32, f32*, u32, u32, f32);
@@ -828,7 +825,6 @@ s32 DoPlyrSfx(u8* obj, PlyrSfx* info, f32* pos, s32 flag, u32 flags, s32 idx) {
     }
     return handle;
 }
-#pragma pop
 
 #pragma push
 extern char gIdentityMatrix[];

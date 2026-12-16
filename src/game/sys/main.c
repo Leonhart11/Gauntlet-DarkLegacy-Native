@@ -152,7 +152,6 @@ s32 sMovieIdx2 = -1;
 GXColor sBootClearColor = {0, 0, 0, 0};
 
 
-#pragma push
 
 void SetAmbientSpecial(f32 farg0, f32 farg1) {
     extern f32 gGameTime;
@@ -166,9 +165,7 @@ void SetAmbientSpecial(f32 farg0, f32 farg1) {
         AmbientSpecialValue = farg1;
     }
 }
-#pragma pop
 
-#pragma push
 void serve_busy(s32 arg0) {
     if (arg0 & 1) {
         pbPulseTime();
@@ -180,7 +177,6 @@ void serve_busy(s32 arg0) {
         adsPoll();
     }
 }
-#pragma pop
 
 #pragma push
 char* movie_list1[] = {
@@ -453,7 +449,6 @@ void main(void) {
 #pragma optimize_for_size reset
 #pragma pop
 
-#pragma push
 void main_report_cb(char **arg0, s32 arg1) {
     switch (arg1) {
     case 0:
@@ -464,9 +459,7 @@ void main_report_cb(char **arg0, s32 arg1) {
         break;
     }
 }
-#pragma pop
 
-#pragma push
 void main_print_cb(char *arg0) {
     s32 color;
     s32 y;
@@ -485,7 +478,6 @@ void main_print_cb(char *arg0) {
     DrawText(0x10, y, 0, color, arg0);
     sDbgPrintY += 0xC;
 }
-#pragma pop
 
 #pragma push
 #pragma optimize_for_size on

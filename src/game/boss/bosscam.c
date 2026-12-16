@@ -296,7 +296,6 @@ void TriggerCameraEnd(void) {
     gTriggerCameraObject = 0;
 }
 
-#pragma push
 void TriggerCameraActivate(u8 *arg0, f32 *arg1, f32 *arg2, s32 arg3, s32 arg4, s32 arg5) {
     f32 q[4];
     s32 n;
@@ -327,7 +326,6 @@ void TriggerCameraActivate(u8 *arg0, f32 *arg1, f32 *arg2, s32 arg3, s32 arg4, s
     LookInDirection(q, (f32 *)&gTriggerCameraMatrix);
     vibrators_off();
 }
-#pragma pop
 
 #pragma push
 #pragma optimize_for_size on
@@ -472,14 +470,11 @@ f32 PointViewDist(f32 *pos, f32 radius) {
     return best;
 }
 
-#pragma push
 void BossCameraInit(void) {
     lbl_803443AC = 0;
     memset(gBossCamData, 0, 0x60);
 }
-#pragma pop
 
-#pragma push
 s32 BossCameraUpdate(void) {
     f32 pitch;
     f32 yaw;
@@ -562,7 +557,6 @@ s32 BossCameraUpdate(void) {
     }
     return 1;
 }
-#pragma pop
 
 #pragma push
 static inline f32 CamAtan2(f32 y, f32 x) {
@@ -1040,7 +1034,6 @@ void BossCamLimitAttn(f32 *pos) {
 }
 #pragma pop
 
-#pragma push
 void BossCameraStart(void) {
     bosscam_data *p;
     f32 *q;
@@ -1068,7 +1061,6 @@ void BossCameraStart(void) {
         gGameCamera[0xC4 / 4] = gGameCamera[0xC0 / 4] = gGameCamera[0xBC / 4] =
         gGameCamera[0x108 / 4] = gGameCamera[0xF8 / 4] = gGameCamera[0xF0 / 4] = 0.0f;
 }
-#pragma pop
 
 #pragma push
 #pragma cplusplus on

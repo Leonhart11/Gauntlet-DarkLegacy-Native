@@ -323,7 +323,6 @@ f32 BTriLineCol(u8 *obj, f32 *res, f32 r) {
 }
 #pragma pop
 
-#pragma push
 /* Functions from 0x80021AE8 to 0x80021C4C, found by decomp-toolkit. */
 #include "common.h"
 
@@ -386,7 +385,6 @@ void WorldVectorNorm(f32 *out, f32 *v, f32 x, f32 y, f32 z, f32 s) {
     out[1] = y * vy + s * (z * (1.0f - vy * vy));
     out[2] = zs * (nz * vy) + (x * xs + y * vz);
 }
-#pragma pop
 
 #pragma push
 

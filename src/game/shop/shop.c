@@ -387,7 +387,6 @@ s32 do_shop(void) {
 #pragma pop
 
 
-#pragma push
 void AudioCursorSelect(void);
 
 
@@ -495,7 +494,6 @@ s32 shop_show_final_stats(Player *p)
     }
     return 0;
 }
-#pragma pop
 
 
 #pragma push
@@ -1855,7 +1853,6 @@ void calc_shop_ypos(s32 player) {
 #pragma pop
 
 
-#pragma push
 typedef struct WAD {
     s32 base;
     u32 TOCentries;
@@ -1911,10 +1908,8 @@ void ShopLoadData(void) {
     }
     shop_minprice = shop_items[1].price;
 }
-#pragma pop
 
 
-#pragma push
 
 s32 calculate_player_shopping_parameters_8009C0F0(s32 arg0, ShopItem *item) {
     Player *p = gPlayers + arg0;
@@ -1964,10 +1959,8 @@ s32 calculate_player_shopping_parameters_8009C0F0(s32 arg0, ShopItem *item) {
     }
     return 1;
 }
-#pragma pop
 
 
-#pragma push
 /* Small shop/player item-query helpers. Names describe observed behaviour;
  * exact Midway identifiers are unconfirmed. */
 s32 ItemDefValid(void *arg)
@@ -2018,10 +2011,8 @@ body_hi:
 ret:
     return -1;
 }
-#pragma pop
 
 
-#pragma push
 /* Index of the player's active powerup slot holding (class, flags), or -1.
  * Its 0.0f is this TU's pooled .sdata2 constant (0x8034832C), which places it
  * in the shop's object. Like retail, the slot cursor stays put on an inactive
@@ -2041,4 +2032,3 @@ s32 AudioFindPlayerSlot(s32 pidx, s32 class_, s32 type)
     }
     return -1;
 }
-#pragma pop

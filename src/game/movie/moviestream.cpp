@@ -90,7 +90,6 @@ struct RingBufDataOwner* RingBufDestroy(struct RingBufDataOwner* this_, s16 flag
 void MovieStreamFreeBuffers(MovieStream* dec, s32 fd);
 void VQLzDecompress(u8* src, s32 size, u8* dst, s32* outSize);
 
-#pragma push
 /* Functions from 0x800DB29C to 0x800DB2F4, found by decomp-toolkit. */
 #include "common.h"
 void MovieStreamPopChunk(MovieStream *arg0) {
@@ -104,7 +103,6 @@ void MovieStreamPopChunk(MovieStream *arg0) {
         arg0->tail = 0;
     }
 }
-#pragma pop
 
 #pragma push
 #pragma optimize_for_size on
@@ -121,7 +119,6 @@ u8 MovieStreamReadAudio(MovieStream *arg0, u8 *arg1, s32 arg2, s32 arg3) {
 #pragma optimize_for_size reset
 #pragma pop
 
-#pragma push
 /* Functions from 0x800DB36C to 0x800DB3D4, found by decomp-toolkit. */
 #include "common.h"
 
@@ -137,9 +134,7 @@ void* MovieStreamGetChunk(MovieStream* arg0) {
     }
     return temp_r0;
 }
-#pragma pop
 
-#pragma push
 
 
 static inline MovieChunk* lastChunk800DB3D4(MovieStream* s) {
@@ -354,7 +349,6 @@ void MovieStreamFill(MovieStream* s, s32 file, s32 size) {
         s->pending = *req;
     }
 }
-#pragma pop
 
 #pragma push
 
@@ -492,7 +486,6 @@ MovieStream::~MovieStream() {
 #pragma optimize_for_size reset
 #pragma pop
 
-#pragma push
 
 MovieStream::MovieStream() {
     MovieStream* arg0 = this;
@@ -503,9 +496,7 @@ MovieStream::MovieStream() {
     arg0->unk24 = 0;
     arg0->chunks = arg0->chunkPool = arg0->freeList = 0;
 }
-#pragma pop
 
-#pragma push
 /* Functions from 0x800DBCCC to 0x800DBD30, found by decomp-toolkit. */
 #include "common.h"
 
@@ -536,7 +527,6 @@ u8 VQMaskShift(void* arg0, s32 x) {
     }
     return n;
 }
-#pragma pop
 
 
 

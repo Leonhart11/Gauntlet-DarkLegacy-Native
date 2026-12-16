@@ -689,7 +689,6 @@ void init_credits(void) {
 #pragma optimize_for_size reset
 #pragma pop
 
-#pragma push
 void do_screen2d(void) {
     s32 unused[2];
     if (screen2d_timer > 0) {
@@ -731,9 +730,7 @@ void do_screen2d(void) {
         DrawGlowTextMLines(-0x1B0, -0x140, "Press\nStart", 1.0f);
     }
 }
-#pragma pop
 
-#pragma push
 void attract_start_screen2d(void) {
     screen2d_port = 0;
     screen2d_vmu_state = 0;
@@ -741,7 +738,6 @@ void attract_start_screen2d(void) {
     screen2d_shown = 2;
     init_attract_mode(-1);
 }
-#pragma pop
 
 #pragma push
 #pragma optimize_for_size on
@@ -900,7 +896,6 @@ s32 do_movie(void) {
 }
 #pragma pop
 
-#pragma push
 
 s32 init_movie(s32 arg0, s32 arg1) {
     char **p;
@@ -931,9 +926,7 @@ s32 init_movie(s32 arg0, s32 arg1) {
     init_movie_state = 99;
     return 1;
 }
-#pragma pop
 
-#pragma push
 s32 ExitAttract(void) {
     attract_exit = 2;
     if (LoadGauntWorldDone(0, 1) == 0) {
@@ -947,7 +940,6 @@ s32 ExitAttract(void) {
     SetMaxFPS(0x1E);
     return 1;
 }
-#pragma pop
 
 #pragma push
 
@@ -1100,7 +1092,6 @@ s32 init_attract_mode(s32 arg0) {
 #pragma pop
 #pragma pop
 
-#pragma push
 /* Functions from 0x80014F34 to 0x80014FC8, found by decomp-toolkit. */
 #include "common.h"
 
@@ -1138,7 +1129,6 @@ void reset_attract_mode(void) {
     preload_model = -1;
     attract_movie_idx = -1;
 }
-#pragma pop
 
 #pragma push
 
@@ -1177,7 +1167,6 @@ void GameDataInit(s32, s32, s32);
 void InitErrors(s32, s32);
 void text_clear(void);
 
-#pragma push
 void new_attract_mode(s32 mode, s32 wave) {
     attract_mode = mode;
     gGameMode = mode;
@@ -1199,4 +1188,3 @@ void new_attract_mode(s32 mode, s32 wave) {
     bulletproof_printf("Init moving objects.\n");
     init_moving_objects(1);
 }
-#pragma pop

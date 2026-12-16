@@ -152,7 +152,6 @@ s32 ExpToLevel(s32);
 void ErrorPrintf(char *, ...);
 int sprintf(char *, char *, ...);
 
-#pragma push
 /* Functions from 0x800A18E8 to 0x800A194C, found by decomp-toolkit. */
 
 void TowerInit(void) {
@@ -179,7 +178,6 @@ void TowerInit(void) {
     sumner_event_shownode = 0;
     sumner_event_showitem = 0;
 }
-#pragma pop
 
 #pragma push
 #pragma exceptions on
@@ -2110,14 +2108,12 @@ s32 sumnerCheckLevelUp(void) {
 #pragma optimize_for_size reset
 #pragma pop
 
-#pragma push
 /* Functions from 0x800A4708 to 0x800A471C, found by decomp-toolkit. */
 
 void SumnerHintsActivate(void) {
     sumner_anim_idx = 4;
     sumner_anim_oneshot = 1;
 }
-#pragma pop
 
 #pragma push
 #pragma exceptions on
@@ -2137,14 +2133,12 @@ s32 SumnerAnimate(void) {
 }
 #pragma pop
 
-#pragma push
 /* Functions from 0x800A4798 to 0x800A47A8, found by decomp-toolkit. */
 
 void SumnerEnd(void) {
         sSumnerObj = 0;
     sumner_wiz_node = 0;
 }
-#pragma pop
 
 #pragma push
 #pragma exceptions on

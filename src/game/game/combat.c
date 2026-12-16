@@ -429,7 +429,6 @@ void PlayerDamagedItem(Player *arg0, ItemView_PlayerDamagedItem *arg1, s32 arg2)
 }
 #pragma pop
 
-#pragma push
 /* Functions from 0x8002F5D8 to 0x8002F86C, found by decomp-toolkit. */
 #include "common.h"
 
@@ -549,7 +548,6 @@ s32 DamageColor(s32 arg0) {
         return 3;
     }
 }
-#pragma pop
 
 #pragma push
 
@@ -611,7 +609,6 @@ s32 MissileCollideEnemy(f32 *arg0, f32 *arg1, f32 *arg2, s32 arg3, s32 arg4, s32
 #pragma optimize_for_size reset
 #pragma pop
 
-#pragma push
 
 static inline s32 fn_8002F9C4_check(Player *p, f32 *arg0, f32 *arg1, f32 *arg2, f32 h) {
     f32 y = h + p->col_height;
@@ -631,7 +628,6 @@ Player *MissileCollidePlayer(f32 *arg0, f32 *arg1, f32 *arg2, f32 arg3) {
     }
     return NULL;
 }
-#pragma pop
 
 #pragma push
 
@@ -1186,7 +1182,6 @@ extern "C" void InitEnemyMissiles(s32 arg0) {
 #pragma pop
 #pragma pop
 
-#pragma push
 typedef struct CombatPlayerModelSlot {
     u8 _pad00[0x30];
     void* powerupWad;
@@ -1270,12 +1265,9 @@ void InitPlayerMissiles(void* player)
         FatalError("InitPlayerMissiles failed.", 0x800000);
     }
 }
-#pragma pop
 
-#pragma push
 
 extern void* memset(void* dst, int val, u32 n);
 void ResetPlayerMissiles(void) {
     memset(PlayerMissileTreeInfo, 0, 0x20);
 }
-#pragma pop

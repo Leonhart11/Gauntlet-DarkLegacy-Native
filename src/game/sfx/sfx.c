@@ -1032,7 +1032,6 @@ void AudioEffect(s32 evt, f32 *pos);
 void MBPsysFlame(s32 a, void *node, f32 *dir, f32 t, f32 x, f32 y);
 extern f32 gClockTime;
 
-#pragma push
 /* Functions from 0x800911C8 to 0x80091210, found by decomp-toolkit. */
 #include "common.h"
 
@@ -1048,9 +1047,7 @@ void SetSkinFX(void *arg0, s32 arg1, s32 arg2, s32 arg3, f32 farg0) {
     M2C_FIELD(arg0, s32 *, 0x10) = arg3;
     M2C_FIELD(arg0, f32 *, 0x14) = (f32) 999.0f;
 }
-#pragma pop
 
-#pragma push
 
 extern u32 gFrameTicks;
 s32 ProcessSkinFX(f32 *arg0, s32 arg1, s32 arg2) {
@@ -1069,7 +1066,6 @@ s32 ProcessSkinFX(f32 *arg0, s32 arg1, s32 arg2) {
     }
     return 0;
 }
-#pragma pop
 
 #pragma push
 extern s32 gChromeGoldTex;
@@ -1164,18 +1160,14 @@ u8 *DmgFxCircleAdd(s32 arg0, f32 *pos, s32 arg2, f32 a, f32 c, f32 d) {
 }
 #pragma pop
 
-#pragma push
 void DmgFxConeUpdate(void) {
     M2C_UNK DmgFxNodeUpdate();
     DmgFxNodeUpdate();
 }
-#pragma pop
 
-#pragma push
 void DmgFxCircleUpdate(u8 *obj, s32 flag, f32 r) {
     DmgFxNodeUpdate(obj, flag, r, r, 0.0f, 0.0f);
 }
-#pragma pop
 
 #pragma push
 typedef struct DmgFxNode {
@@ -1325,7 +1317,6 @@ void DmgFxAdd(s32 arg0) {
 #undef Effects
 #pragma pop
 
-#pragma push
 /* Functions from 0x800918AC to 0x8009190C, found by decomp-toolkit. */
 #include "common.h"
 typedef struct Vec3 {
@@ -1369,7 +1360,6 @@ void SfxSetLight(s32 arg0, Vec3 *arg1, f32 arg2) {
 }
 #undef EffectInfo
 #undef gOneVector
-#pragma pop
 
 #pragma push
 typedef struct HealFxEffect {
@@ -1402,7 +1392,6 @@ s32 StartHealFx(u8 *arg1, s32 arg0) {
 #undef Effects
 #pragma pop
 
-#pragma push
 
 typedef struct {
     u32 atree;
@@ -1472,7 +1461,6 @@ s32 StartDeathFX(s32 arg0, s32 arg1, s32 arg2) {
     return idx;
 }
 #undef EffectInfo
-#pragma pop
 
 #pragma push
 typedef struct GenHitFxEffect {
@@ -1777,7 +1765,6 @@ done:
 #undef EffectInfo
 #pragma pop
 
-#pragma push
 
 typedef struct {
     u32 atree;
@@ -1830,9 +1817,7 @@ s32 StartEnemyAtkFX(s32 arg0, s32 arg1) {
     return SoundPlayInline_80091D50(arg1 + 0x56, arg0, 0, 0x800);
 }
 #undef EffectInfo
-#pragma pop
 
-#pragma push
 
 
 #define EffectInfo ((u8 *)EffectInfo)
@@ -1874,9 +1859,7 @@ s32 StartGenFX(s32 arg0, s32 arg1) {
     return result;
 }
 #undef EffectInfo
-#pragma pop
 
-#pragma push
 
 
 #define EffectInfo ((u8 *)EffectInfo)
@@ -1914,7 +1897,6 @@ s32 StartGemFX(s32 arg0, s32 arg1) {
     return SoundPlayInline_80091F34(t, arg1 + 0x45, arg0, 0, flags);
 }
 #undef EffectInfo
-#pragma pop
 
 #pragma push
 typedef struct {
@@ -2204,7 +2186,6 @@ s32 StartEnterFX(s32 arg0) {
 #undef EffectInfo
 #pragma pop
 
-#pragma push
 typedef struct BlockFxHeader {
     u32 atree;
     s32 zmod;
@@ -2295,9 +2276,7 @@ s32 StartBlockFX(s32 arg0, f32 f) {
     return idx;
 }
 #undef EffectInfo
-#pragma pop
 
-#pragma push
 typedef struct {
     f32 x, y, z;
 } ComboFxVec;
@@ -2411,7 +2390,6 @@ s32 StartComboFX(s32 arg0, s32 arg1, s32 arg2) {
 #undef fw_color
 #undef EffectInfo
 #undef gOneVector
-#pragma pop
 
 #pragma push
 
@@ -4449,7 +4427,6 @@ s32 StartFXMissile(s32 sound, s32 arg1, f32 *pos, s32 arg3, s32 arg4, s32 arg5, 
 #undef EffectInfo
 #pragma pop
 
-#pragma push
 /* Functions from 0x80093D08 to 0x80093D98, found by decomp-toolkit. */
 #include "common.h"
 
@@ -4507,7 +4484,6 @@ void SfxSetMorph(s32 arg0, s32 arg1, s32 arg2, f32 arg3) {
     entry->morphtime = arg3;
 }
 #undef Effects
-#pragma pop
 
 #pragma push
 
@@ -4599,7 +4575,6 @@ void SfxSetPhysics(s32 arg0, f32 *arg1, f32 *arg2, f32 arg3, f32 arg4) {
 #undef Effects
 #pragma pop
 
-#pragma push
 /* Functions from 0x80093F30 to 0x80093FA0, found by decomp-toolkit. */
 #include "common.h"
 
@@ -4650,7 +4625,6 @@ void SfxSetHit(s32 arg0, s32 arg1, s32 arg2, s32 arg3) {
     entry->wall_sound = arg3;
 }
 #undef Effects
-#pragma pop
 
 #pragma push
 
@@ -4690,7 +4664,6 @@ void SfxSetMat(s32 arg0, u8 *arg1, f32 *arg2) {
 #undef Effects
 #pragma pop
 
-#pragma push
 typedef struct ParentSetEffect {
     /* 0x00 */ u8 unk_0x0[0x14];
     /* 0x14 */ s32 node;
@@ -4713,7 +4686,6 @@ void SfxSetParent(s32 arg0, s32 arg1) {
     }
 }
 #undef Effects
-#pragma pop
 
 #pragma push
 
@@ -4849,7 +4821,6 @@ s32 AddPlayerHitCol(s32 arg0, u32 arg1, s32 arg2) {
 #undef EffectInfo
 #pragma pop
 
-#pragma push
 #define EffectInfo ((u8 *)EffectInfo)
 extern s32 gItemHitFx[];
 extern s32 gItemHitFxAlt[];
@@ -4893,7 +4864,6 @@ s32 AddItemHitCol(s32 arg0, s32 arg1, s32 arg2) {
     return SoundPlayInline_80094440(t, SoundId(arg1), arg0, 0, 0x880);
 }
 #undef EffectInfo
-#pragma pop
 
 #pragma push
 
@@ -5075,7 +5045,6 @@ s32 StartFXMat(s32 arg0, u8 *arg1) {
 #undef Effects
 #pragma pop
 
-#pragma push
 
 
 #define EffectInfo ((u8 *)EffectInfo)
@@ -5100,7 +5069,6 @@ s32 StartFXSub(s32 arg0, f32 *arg1, s32 arg2, s32 arg3, f32 arg4) {
     return idx;
 }
 #undef EffectInfo
-#pragma pop
 
 #pragma push
 typedef struct FxTreeSeq { /* atreeseq */
@@ -6963,7 +6931,6 @@ extern s32 gDeathAltFx;
 #undef gPlayers
 #pragma pop
 
-#pragma push
 /* Functions from 0x80096FF4 to 0x8009716C, found by decomp-toolkit. */
 #include "common.h"
 
@@ -7039,7 +7006,6 @@ s32 SfxSkipItem_80096FF4(u8 *p, u32 a, u32 b) {
     }
     return r;
 }
-#pragma pop
 
 #pragma push
 typedef struct StreakUpdateEffect {
@@ -7148,15 +7114,12 @@ s32 FindEffectIdx(void) {
 }
 #pragma pop
 
-#pragma push
 /* Functions from 0x80097474 to 0x8009748C, found by decomp-toolkit. */
 #include "common.h"
 s32 SfxGetNode(s32 arg0) {
     return (s32)Effects[arg0].node;
 }
-#pragma pop
 
-#pragma push
 
 #define Effects ((u8 *)Effects)
 #define gFloorCollisionResult ((u8 *)gFloorCollisionResult)
@@ -7178,7 +7141,6 @@ void PlaceEffectOnFloor(s32 arg0, u8 *arg1) {
 #undef Effects
 #undef gFloorCollisionResult
 #undef gIdentityMatrix
-#pragma pop
 
 #pragma push
 typedef struct { u32 atree; s32 zmod; s32 alpha; } ChangeFxHeader;
@@ -7216,7 +7178,6 @@ void ChangeEffect(s32 arg0, s32 arg1, s32 arg2) {
 #undef Effects
 #pragma pop
 
-#pragma push
 typedef struct {
     u8 pad[0x14];
     u32 node;
@@ -7235,7 +7196,6 @@ void SfxDeleteParented(s32 arg0, s32 arg1, s32 arg2) {
     }
 }
 #undef Effects
-#pragma pop
 
 #pragma push
 typedef struct ParentedNode {
@@ -7286,7 +7246,6 @@ s32 SfxDeleteParentedSub(s32 idx, struct ParentedNode *node, s32 n, s32 mode) {
 #undef Effects
 #pragma pop
 
-#pragma push
 typedef struct {
     u8 pad0[0x10];
     f32 lightrad;
@@ -7417,9 +7376,7 @@ s32 DeleteEffect(s32 arg0, s32 arg1) {
 #undef Effects
 #undef Effects
 #undef gPlayers
-#pragma pop
 
-#pragma push
 
 #define Effects ((u8 *)Effects)
 #define gIdentityMatrix ((u8 *)gIdentityMatrix)
@@ -7454,7 +7411,6 @@ void ZeroEffect(s32 arg0) {
 }
 #undef Effects
 #undef gIdentityMatrix
-#pragma pop
 
 #pragma push
 typedef struct EffectTex {
@@ -7667,7 +7623,6 @@ void InitEffects(void) {
 #undef sEffects
 #pragma pop
 
-#pragma push
 /* Functions from 0x80098650 to 0x8009867C, found by decomp-toolkit. */
 #include "common.h"
 typedef struct {
@@ -7688,15 +7643,11 @@ void ClearCustomEffect(s32 arg0) {
     EffectInfo[arg0].atree = 0;
 }
 #undef EffectInfo
-#pragma pop
 
-#pragma push
 void InitCustomEffect(s32 arg0, s32 arg1, s32 arg2, s32 arg3) {
     InitCustomEffectSub((void *)arg0, (char *)arg1, arg2, arg3, 1);
 }
-#pragma pop
 
-#pragma push
 
 typedef struct {
     void *atree;
@@ -7779,7 +7730,6 @@ s32 InitCustomEffectSub(void *arg0, char *arg1, s32 arg2, s32 arg3, s32 arg4) {
     return handle;
 }
 #undef EffectInfo
-#pragma pop
 
 /* .sdata */
 s32 gEffectIdCounter = 0x100;              /* running effect-id counter */

@@ -182,7 +182,6 @@ void dcsAramCallback(void);
 #define SWAP32(x) (((x) << 24) | (((x) << 8) & 0xFF0000) | ((x) >> 24) | (((x) >> 8) & 0xFF00))
 
 /* 0x800D1E04 */
-#pragma push
 void dcsChannelPlay(u32 arg0) {
     if (arg0 != dcsCodeLastInput) {
         dcsCodeLastInput = arg0;
@@ -203,7 +202,6 @@ void dcsChannelPlay(u32 arg0) {
         }
     }
 }
-#pragma pop
 
 /* 0x800D1ED0 */
 #pragma push
@@ -373,7 +371,6 @@ s32 dcsChannelSetVolPan2(s32 mask, s32 target) {
 #pragma pop
 
 /* 0x800D2314 */
-#pragma push
 static inline s32 fn_800D2314_inline(MemList* list) {
     s32 result = pool_new(list);
     return result;
@@ -381,10 +378,8 @@ static inline s32 fn_800D2314_inline(MemList* list) {
 void dcsAllocReset(s32* arg0) {
     *arg0 = fn_800D2314_inline(&dcsPool.primary);
 }
-#pragma pop
 
 /* 0x800D2350 */
-#pragma push
 s32 dcsBankQuery(s32 arg0, s32* arg1, s32* arg2) {
     s32 i = arg0 - 1;
     s32 ret = 1;
@@ -398,7 +393,6 @@ s32 dcsBankQuery(s32 arg0, s32* arg1, s32* arg2) {
     }
     return ret;
 }
-#pragma pop
 
 /* 0x800D23A0 */
 #pragma push
@@ -457,7 +451,6 @@ s32 dcsVoiceStart(s32 arg0, s32 arg1, s32 arg2) {
 #pragma pop
 
 /* 0x800D2534 */
-#pragma push
 s32 AudioStillLoading(void) {
     s32 cur;
 
@@ -466,14 +459,11 @@ s32 AudioStillLoading(void) {
     }
     return 1;
 }
-#pragma pop
 
 /* 0x800D2568 */
-#pragma push
 void dcsQuePoll(void) {
     AudioQueUpdate(dcsNumBanks);
 }
-#pragma pop
 
 /* 0x800D258C */
 #pragma push
@@ -643,11 +633,9 @@ s32 dcsBankLoad(s32 arg0) {
 #pragma pop
 
 /* 0x800D29D4 */
-#pragma push
 void dcsRequestReset(void) {
     dcsResetPending = 1;
 }
-#pragma pop
 
 /* 0x800D29E0 */
 #pragma push
@@ -1233,7 +1221,6 @@ void dcsAramRead(u32 src, void* dst, u32 len) {
 #pragma pop
 
 /* 0x800D3A70 */
-#pragma push
 void dcsAramCallback(void) {
     dcsAramBusy = 0;
 }
@@ -1241,7 +1228,6 @@ void dcsAramCallback(void) {
 void dcsSampleCallback(void) {
     dcsSampleBusy = 0;
 }
-#pragma pop
 
 /* 0x800D3A88 */
 #pragma push
@@ -1294,7 +1280,6 @@ s32 dcsVoiceStartAx(s32 arg0) {
 #pragma pop
 
 /* 0x800D3C40 */
-#pragma push
 void dcsVoiceSetMaster(s32 arg0, u32 arg1, u32 arg2) {
     s32 vol;
     u32 bit;
@@ -1314,7 +1299,6 @@ void dcsVoiceSetMaster(s32 arg0, u32 arg1, u32 arg2) {
     }
     sndVoiceSetMaster(sVoice[arg0], vol);
 }
-#pragma pop
 
 /* 0x800D3CCC */
 #pragma push
@@ -1353,7 +1337,6 @@ void dcsVoiceUpdate(s32 arg0) {
 #pragma pop
 
 /* 0x800D3DC4 */
-#pragma push
 BOOL dcsVoiceInUse(s32 arg0) {
     DcsChannel* entry = &ch_info[arg0];
     BOOL ret = FALSE;
@@ -1365,7 +1348,6 @@ BOOL dcsVoiceInUse(s32 arg0) {
     }
     return ret;
 }
-#pragma pop
 
 /* 0x800D3E24 */
 #pragma push
@@ -1442,7 +1424,6 @@ s32 BankReadHeader(FileBuf* file, BankHeader* hdr) {
 #pragma pop
 
 /* 0x800D4048 */
-#pragma push
 s32 BankParseHeader(BankHeader* arg0, s32* arg1, s32* arg2) {
     char tag[4];
     s32 ret = 0;
@@ -1470,7 +1451,6 @@ s32 BankParseHeader(BankHeader* arg0, s32* arg1, s32* arg2) {
     }
     return ret;
 }
-#pragma pop
 
 /* 0x800D415C */
 s32 VagParseHeader(FileBuf* file, VagHeader* hdr, DcsSample* info) {
@@ -1519,7 +1499,6 @@ s32 VagParseHeader(FileBuf* file, VagHeader* hdr, DcsSample* info) {
 }
 
 /* 0x800D42E4 */
-#pragma push
 void dcsSetStreamFlag(void* arg0, s32 arg1) {
     s32 var_r0;
 
@@ -1532,4 +1511,3 @@ void dcsSetStreamFlag(void* arg0, s32 arg1) {
         *(s32*)((u8*)arg0 + 0x1C) = var_r0;
     }
 }
-#pragma pop

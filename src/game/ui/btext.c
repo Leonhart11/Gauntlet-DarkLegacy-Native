@@ -240,11 +240,9 @@ s32 ScrollTextHeight(f32 scale, s32 arg0, s32 arg1, s32 arg2, s32 arg3) {
     return StringTextHeightSub(scale, ptr, arg1, arg2, arg3);
 }
 
-#pragma push
 s32 StringTextHeight(s32 arg0, s32 arg1, s32 arg2, f32 scale) {
     return StringTextHeightSub(scale, &gStringMsgList, arg0, arg1, arg2);
 }
-#pragma pop
 
 #pragma push
 static inline s32 fontScaledHeight(s32 font, f32 s) {
@@ -321,11 +319,9 @@ s32 ScrollTextWidth(f32 scale, s32 arg0, s32 arg1, s32 arg2) {
     return StringTextWidthSub(scale, ptr, arg1, arg2);
 }
 
-#pragma push
 s32 StringTextWidth(s32 arg0, s32 arg1, f32 scale) {
     return StringTextWidthSub(scale, &gStringMsgList, arg0, arg1);
 }
-#pragma pop
 
 #pragma push
 static inline s32 GetWordWidth(char *str, s32 font, f32 scale) {
@@ -593,7 +589,6 @@ void DrawScrollListText(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 ar
 #pragma opt_propagation reset
 #pragma pop
 
-#pragma push
 static inline char *getData3(StrList *e, s32 idx, s32 arg2, s32 *arg3) {
     MsgEnt *s = &e->msgs[idx];
     char *ret;
@@ -650,9 +645,7 @@ MBTextMsg *DrawScrollText(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 
     strcpy(base->formatBuf, data);
     return DrawStringTextSub(e, arg6, arg1, arg2, arg3, arg4, arg5);
 }
-#pragma pop
 
-#pragma push
 static inline char *getTextC(StrList *e, s32 idx, s32 arg2, s32 *arg3) {
     MsgEnt *s = &e->msgs[idx];
     char *ret;
@@ -691,7 +684,6 @@ MBTextMsg *DrawStringText(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 
     vsprintf(base->formatBuf, data, args);
     return DrawStringTextSub(e, arg4, arg0, arg1, -1, arg2, arg3);
 }
-#pragma pop
 
 #pragma push
 #pragma optimize_for_size on
@@ -790,7 +782,6 @@ s32 FindStringMessageSub(StrList *t, char *name) {
 #pragma optimize_for_size reset
 #pragma pop
 
-#pragma push
 static inline char *getData(StrList *e, s32 idx, s32 arg2, s32 *arg3) {
     MsgEnt *s = &e->msgs[idx];
     s32 off;
@@ -864,7 +855,6 @@ char *GetStringTextSub(StrList *e, s32 idx, s32 arg2, s32 *arg3) {
     }
     return (char *)e->textData + off;
 }
-#pragma pop
 
 #pragma push
 static inline u32 swap32(u32 v) {
@@ -973,7 +963,6 @@ void StringInitSub(char *mode, StrList *p) {
 }
 #pragma pop
 
-#pragma push
 static inline char *find_char(char *str, char c) {
     char ch;
     char *p;
@@ -1015,7 +1004,6 @@ s32 TextHeightMLines(s32 font, char *str, f32 scale) {
     lines = count_newlines(str);
     return (lines + 1) * height;
 }
-#pragma pop
 
 #pragma push
 #pragma optimization_level 1
@@ -1070,7 +1058,6 @@ MBTextMsg *DrawTextKeepScale(f32 scale, s32 arg0, s32 arg1, s32 arg2, s32 arg3, 
     return DrawTextSub(scale, 1.0f, arg0, arg1, arg2, arg3, arg4);
 }
 
-#pragma push
 void DrawText(s32 arg0, s32 arg1, s32 arg2, s32 arg3, const char *fmt, ...) {
     va_list args;
     s32 x;
@@ -1079,7 +1066,6 @@ void DrawText(s32 arg0, s32 arg1, s32 arg2, s32 arg3, const char *fmt, ...) {
     x = arg0;
     DrawTextSub(1.0f, 1.0f, x, arg1, arg2, arg3, gTextFormatBuf);
 }
-#pragma pop
 
 #pragma push
 #pragma optimize_for_size on
@@ -1181,12 +1167,10 @@ void FontInitSpecial(s32 arg0, s32 arg1) {
     LoadFonts(0xD, arg0, arg1);
 }
 
-#pragma push
 void FontInitDefault(void) {
     char **p = gFontDefs8x8;
     LoadFonts(0, (s32)*p, gFontDefs[0]);
 }
-#pragma pop
 
 #pragma push
 static inline void loadTables(void) {
@@ -1211,12 +1195,10 @@ void FontInit(void) {
 #pragma optimize_for_size reset
 #pragma pop
 
-#pragma push
 void FontEndFrame(void) {
     MBInitFonts();
     shadow_color = 0;
 }
-#pragma pop
 
 #pragma push
 typedef struct FontLetter {

@@ -3,7 +3,6 @@
 #include "game/ml_text.h"
 #include "game/mbobject.h"
 
-#pragma push
 #ifndef offsetof
 #define offsetof(type, memb) ((u32) & ((type*)0)->memb)
 #endif
@@ -709,7 +708,6 @@ s32 pbDiagDrawAudio(void)
     }
     return 0;
 }
-#pragma pop
 
 #pragma push
 #pragma opt_strength_reduction off
@@ -1517,7 +1515,6 @@ extern u32 pad_repedges[4];
 #pragma opt_lifetimes reset
 #pragma pop
 
-#pragma push
 
 void pbDiagDrawTexLabel(MODELHEADER *arg0, s32 arg1) {
     s32 line;
@@ -1570,7 +1567,6 @@ void pbDiagDrawTexLabel(MODELHEADER *arg0, s32 arg1) {
         line++;
     }
 }
-#pragma pop
 
 #pragma push
 #pragma push

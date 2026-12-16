@@ -1,7 +1,6 @@
 /* game/ps2/fakelib.c: 0x800aea54-0x800af574, merged from 19 single-function units. */
 #include "common.h"
 
-#pragma push
 /* An open sceOpen file: handle = (StreamEntry pointer) >> 1.  Reads go through a 32-byte aligned window
  * of buffer that holds file bytes [bufStart, diskPos). */
 typedef struct {
@@ -54,9 +53,7 @@ ButtonMap sce_button_bits[16] = {
 ButtonMap sce_pressure_ids[12] = {
     {1}, {0}, {2}, {3}, {7}, {6}, {4}, {5}, {10}, {12}, {11}, {13},
 };
-#pragma pop
 
-#pragma push
 /* Functions from 0x800AEA54 to 0x800AEA98, found by decomp-toolkit. */
 #include "common.h"
 
@@ -92,7 +89,6 @@ s32 sceSifLoadElfPart(s32 arg0, s32 arg1, s32 *arg2) {
 s32 sceFsReset(void) {
     return 0;
 }
-#pragma pop
 
 #pragma push
 #pragma exceptions on
@@ -141,7 +137,6 @@ s32 sceFileSize(char *path) {
 #pragma optimize_for_size reset
 #pragma pop
 
-#pragma push
 /* Functions from 0x800AEB94 to 0x800AEBF4, found by decomp-toolkit. */
 #include "common.h"
 
@@ -167,7 +162,6 @@ s32 sceLseek(s32 arg0, s32 arg1, s32 arg2) {
 s32 sceWrite(void) {
     return 0;
 }
-#pragma pop
 
 #pragma push
 #pragma exceptions on
@@ -427,7 +421,6 @@ s32 sceOpen(char *path, u32 flags, ...) {
 #pragma opt_loop_invariants reset
 #pragma pop
 
-#pragma push
 /* Functions from 0x800AF1B8 to 0x800AF210, found by decomp-toolkit. */
 #include "common.h"
 
@@ -478,7 +471,6 @@ s32 scePadSetMainMode(void) {
 s32 scePadGetReqState(void) {
     return 0;
 }
-#pragma pop
 
 /* Unreferenced PS2 VU0 helper (Xbox fakelib.obj), stripped by mwld; its
  * s32->f32 conversion pools the magic double first in .sdata2. */
@@ -500,14 +492,12 @@ s32 scePadGetState(s32 arg0, s32* arg1) {
 }
 #pragma pop
 
-#pragma push
 /* Functions from 0x800AF24C to 0x800AF254, found by decomp-toolkit. */
 #include "common.h"
 
 s32 scePadSetActAlign(void) {
     return 1;
 }
-#pragma pop
 
 #pragma push
 #pragma exceptions on
@@ -518,7 +508,6 @@ s32 scePadSetActDirect(s32 arg0, s32 arg1, u8 *arg2) {
 }
 #pragma pop
 
-#pragma push
 /* Functions from 0x800AF2CC to 0x800AF2DC, found by decomp-toolkit. */
 #include "common.h"
 
@@ -529,7 +518,6 @@ s32 scePadInfoMode(void) {
 s32 scePadInfoAct(void) {
     return 0;
 }
-#pragma pop
 
 #pragma push
 #pragma exceptions on
@@ -580,14 +568,12 @@ BOOL scePadPortOpen(s32 arg0, s32 arg1) {
 }
 #pragma pop
 
-#pragma push
 /* Functions from 0x800AF4A8 to 0x800AF4B0, found by decomp-toolkit. */
 #include "common.h"
 
 s32 scePadPortClose(void) {
     return 1;
 }
-#pragma pop
 
 #pragma push
 #pragma exceptions on
@@ -610,7 +596,6 @@ BOOL sceMtapGetConnection(s32 arg0) {
 }
 #pragma pop
 
-#pragma push
 /* auto/text_800AF538.c: 0x800AF538-0x800AF574. Split from auto/text_800AF538.c at sabishii-bit's file boundaries. */
 #include "common.h"
 
@@ -653,4 +638,3 @@ void sceGsResetPath(void) {
 void sceGsResetGraph(void) {
 
 }
-#pragma pop

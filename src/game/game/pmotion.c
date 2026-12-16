@@ -2818,7 +2818,6 @@ s32 try_location(u8 *a, Player *b, f32 *pos, f32 *out, s32 *outRes, s32 flag) {
 #pragma optimize_for_size reset
 #pragma pop
 
-#pragma push
 static inline void *fn_80081434_get74(Player *obj) {
     void *p = obj->node;
     return p;
@@ -2864,7 +2863,6 @@ void PlayerMotion_SetAnimState(Player *obj) {
     }
     DoPlayerAction(obj);
 }
-#pragma pop
 
 #pragma push
 /* auto/text_80081504.c: PlayerMotion from sabishii-bit's draft of PlayerMotion (game/game/pmotion.c): their file with the other functions removed, names mapped to this project's symbols. */
@@ -5959,7 +5957,6 @@ f32 ModifyPlayerDpos(Player *arg0, f32 *a, f32 *b, f32 farg0, f32 farg1, u32 fla
 #pragma pop
 #pragma pop
 
-#pragma push
 /* Functions from 0x8008619C to 0x800862DC, found by decomp-toolkit. */
 #include "common.h"
 
@@ -6002,7 +5999,6 @@ int PlayerMotion_ClipDpos(Player *self, s32 unused, f32 *vel, f32 *a, f32 *b) {
     }
     return n;
 }
-#pragma pop
 
 #pragma push
 #pragma optimize_for_size on
@@ -6556,7 +6552,6 @@ s32 DoTransporter(Player *arg0, f32 *arg1, f32 *arg2, f32 farg0) {
 #pragma optimize_for_size reset
 #pragma pop
 
-#pragma push
 
 static inline s32 fn_80087490_check(Player *arg0) {
     if (level_exit_code != 0 && (players_must_stop != 0 || good_wiz_exit_now != 0)) {
@@ -6590,7 +6585,6 @@ void DoExit(Player *arg0) {
         arg0->state = 1;
     }
 }
-#pragma pop
 
 #pragma push
 
@@ -7148,7 +7142,6 @@ s32 PlayerCollideFloor(Player *arg0, f32 *arg1, f32 *arg2, s32 arg3, f32 farg0, 
 }
 #pragma pop
 
-#pragma push
 s32 PlayerCheckMovingFloor_80088688(Player *arg0) {
     f32 angle = -(3.0 + arg0->col_height);
 
@@ -7161,7 +7154,6 @@ s32 PlayerCheckMovingFloor_80088688(Player *arg0) {
     }
     return 0;
 }
-#pragma pop
 
 #pragma push
 /* auto/text_80088714.c: PlayerCollideWalls from sabishii-bit's draft of PlayerCollideWalls (game/game/pmotion.c): their file with the other functions removed, names mapped to this project's symbols. */

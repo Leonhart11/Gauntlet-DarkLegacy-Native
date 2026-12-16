@@ -604,7 +604,6 @@ s32 options_state;
 char optglobals[0x40];
 OPTMENU *optionsStack[16];
 s32 optionsAudioAndPrefs30[8];
-#pragma push
 
 s32 HintMenu(s32 arg0) {
     if (arg0 < 0) {
@@ -625,9 +624,7 @@ s32 HintMenu(s32 arg0) {
     start_optmenu(&hintmenu_menu, arg0);
     return 1;
 }
-#pragma pop
 
-#pragma push
 
 void TitleMenuEnd(void) {
     if (options_state != 0) {
@@ -635,9 +632,7 @@ void TitleMenuEnd(void) {
     }
     optmenu_abortall = 0;
 }
-#pragma pop
 
-#pragma push
 /* Functions from 0x80070B3C to 0x80070BA4, found by decomp-toolkit. */
 s32 TitleMenu(s32 arg0) {
     s32 ret;
@@ -657,25 +652,19 @@ s32 TitleMenu(s32 arg0) {
     }
     return ret;
 }
-#pragma pop
 
-#pragma push
 
 void TitleMenuInit(s32 arg0) {
     optmenu_nochoice = 0;
     start_optmenu(&titlemenu_menu, arg0);
 }
-#pragma pop
 
-#pragma push
 /* Functions from 0x80070BD8 to 0x80070BDC, found by decomp-toolkit. */
 
 void DeleteOptionBlits(void) {
 
 }
-#pragma pop
 
-#pragma push
 BOOL OptionsDone(void) {
     if (FireScrollActive() != 0) {
         return FALSE;
@@ -685,7 +674,6 @@ BOOL OptionsDone(void) {
     }
     return TRUE;
 }
-#pragma pop
 
 #pragma push
 
@@ -1397,7 +1385,6 @@ s32 OptionsStart(s32 arg0) {
 }
 #pragma pop
 
-#pragma push
 
 
 static inline void DrawSprite(s32 tex, s32 x, s32 y, s32 w, s32 h, f32 scale) {
@@ -1431,7 +1418,6 @@ void do_screenmenu(void) {
     DrawSprite(button_r_tex, 0x120 - w / 2, 0xB0, w, w, scale);
     DrawSprite(button_d_tex, 0x100 - w / 2, 0xD0, w, w, scale);
 }
-#pragma pop
 
 #pragma push
 #define CTL_RGB(d) ((u8)((s32 *)((d) + 0xE4))[2] | ((u8)((s32 *)((d) + 0xE4))[0] << 16 | (u8)((s32 *)((d) + 0xE4))[1] << 8))
@@ -1489,7 +1475,6 @@ void do_controlsmenu(OPTMENU *menu, s32 arg1) {
 #pragma pop
 #pragma pop
 
-#pragma push
 static inline void fn_8007234C_draw(VolumeBar *bar, OPTMENU *obj, OPTITEM *e, s32 t, s32 sel) {
     s32 x = t + OPTMENU_VOL_DY;
     position_audioslider(bar, obj->x, e->draw_y + x, OPTAUDIO_VOL_WIDTH, OPTAUDIO_VOL_HEIGHT, sel);
@@ -1531,7 +1516,6 @@ void do_audiomenu(OPTMENU *obj) {
         i++;
     }
 }
-#pragma pop
 
 #pragma push
 
@@ -2202,7 +2186,6 @@ s32 finish_optmenu(OPTMENU *obj, s32 force) {
 #pragma optimize_for_size reset
 #pragma pop
 
-#pragma push
 void remove_optmenu(OPTMENU *arg0) {
     AtreeDelete(&arg0->anim);
     if (arg0->icon_node != NULL) {
@@ -2217,16 +2200,13 @@ void remove_optmenu(OPTMENU *arg0) {
     arg0->active = 0;
     arg0->finish_timer = 0;
 }
-#pragma pop
 
-#pragma push
 
 void end_all_optmenus(void) {
     while (options_level >= 0) {
         end_optmenu(-1, 1);
     }
 }
-#pragma pop
 
 #pragma push
 
@@ -2538,7 +2518,6 @@ retry:
 #pragma optimize_for_size reset
 #pragma pop
 
-#pragma push
 
 void next_general_hint(s32 arg0) {
     s32 count;
@@ -2564,13 +2543,10 @@ void next_general_hint(s32 arg0) {
         general_hint_index--;
     }
 }
-#pragma pop
 
-#pragma push
 void OptionsSetup(void) {
     AudioSetVolMusic(OPTG.music_vol);
     AudioSetVolSfx(OPTG.sfx_vol);
     AudioSetEnabled(OPTG.sound_mode);
     pbScreenSetAdjust(OPTG.screen_dx, OPTG.screen_dy);
 }
-#pragma pop

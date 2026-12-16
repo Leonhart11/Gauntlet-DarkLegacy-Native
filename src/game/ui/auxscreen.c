@@ -517,14 +517,12 @@ void DoGoodWizard(void) {
 }
 #pragma pop
 
-#pragma push
 void StartGoodWizard(void) {
     extern s32 good_wiz_state;
     extern s32 good_wiz_enabled;
     good_wiz_state = 1;
     good_wiz_enabled = 1;
 }
-#pragma pop
 
 #pragma push
 #pragma optimize_for_size on
@@ -626,7 +624,6 @@ void calc_wizard_pos(f32 *out) {
 }
 #pragma pop
 
-#pragma push
 s32 do_gamemovie(void) {
     if ((s32) movieactive == 0) {
         return movie_state;
@@ -645,7 +642,6 @@ s32 do_gamemovie(void) {
     }
     return 0;
 }
-#pragma pop
 
 #pragma push
 #pragma optimize_for_size on
@@ -700,15 +696,12 @@ void delete_map_blits(void) {
 }
 #pragma pop
 
-#pragma push
 void CaptionTextReset(void) {
     caption_line = 0;
     caption_page = 0;
     caption_timer = 0x3C;
 }
-#pragma pop
 
-#pragma push
 s32 CaptionText(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
     s32 sp1C;
     f32 scale;
@@ -738,9 +731,7 @@ s32 CaptionText(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
     }
     return result;
 }
-#pragma pop
 
-#pragma push
 s32 CaptionTextSub(char *str, s32 font, s32 height, s32 y, f32 scale)
 {
   s32 n = 0;
@@ -838,7 +829,6 @@ s32 CaptionTextSub(char *str, s32 font, s32 height, s32 y, f32 scale)
   }
   return done;
 }
-#pragma pop
 
 #pragma push
 #pragma optimize_for_size on

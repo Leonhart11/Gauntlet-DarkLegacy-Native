@@ -59,7 +59,6 @@ void mbInitControlPads(void) {
 
 extern "C" {
 
-#pragma push
 /* Functions from 0x800B28EC to 0x800B2988, found by decomp-toolkit. */
 #include "common.h"
 
@@ -119,7 +118,6 @@ void MBBlitSetColor(MBBLIT *arg0, u32 arg1) {
 s32 MBBlitGetTex(void *arg0) {
     return M2C_FIELD(arg0, s32 *, 4);
 }
-#pragma pop
 
 #pragma push
 

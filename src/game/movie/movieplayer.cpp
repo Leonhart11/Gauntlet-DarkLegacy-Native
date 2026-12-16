@@ -530,7 +530,6 @@ s32 VQDecodeDelta24(VQDecoder* arg0, s32 arg1, u8* arg2, BmpHeader* arg3, u8* ds
 #pragma opt_propagation reset
 #pragma pop
 
-#pragma push
 
 
 
@@ -598,9 +597,7 @@ s32 VQDecodeFull24(VQDecoder* arg0, s32 arg1, u8* arg2, BmpHeader* arg3, u8* dst
     arg0->frameCount++;
     return 0;
 }
-#pragma pop
 
-#pragma push
 s32 VQDecodeFrame(VQDecoder* arg0, s32 arg1, s32 arg2, u8* arg3, BmpHeader* arg4, u8* arg5) {
     u8 sp20[8];
     s32 size;
@@ -648,9 +645,7 @@ s32 VQDecodeFrame(VQDecoder* arg0, s32 arg1, s32 arg2, u8* arg3, BmpHeader* arg4
     }
     return -1;
 }
-#pragma pop
 
-#pragma push
 void VQCodec::DecodeAlt(VQDecodeArgs* arg1) {
     s32 a = arg1->srcFormat;
     BmpHeader* b = arg1->dstFormat;
@@ -658,9 +653,7 @@ void VQCodec::DecodeAlt(VQDecodeArgs* arg1) {
     u8* d = arg1->dstData;
     VQDecodeFrame(this, arg1->unk_0x0, a, c, b, d);
 }
-#pragma pop
 
-#pragma push
 void VQCodec::Decode(VQDecodeArgs* arg1) {
     s32 a = arg1->srcFormat;
     BmpHeader* b = arg1->dstFormat;
@@ -668,9 +661,7 @@ void VQCodec::Decode(VQDecodeArgs* arg1) {
     u8* d = arg1->dstData;
     VQDecodeFrame(this, arg1->unk_0x0, a, c, b, d);
 }
-#pragma pop
 
-#pragma push
 
 
 void VQCodec::SetFormatArgs(VQSetFormatArgs *arg1) {
@@ -679,7 +670,6 @@ void VQCodec::SetFormatArgs(VQSetFormatArgs *arg1) {
 
     SetFormat(a, (BmpHeader*)b);
 }
-#pragma pop
 
 #pragma push
 
@@ -734,7 +724,6 @@ s32 VQCodec::SetFormat(s32 unused, BmpHeader* hdr) {
 #pragma optimize_for_size reset
 #pragma pop
 
-#pragma push
 /* Functions from 0x800D9874 to 0x800D99AC, found by decomp-toolkit. */
 #include "common.h"
 
@@ -785,7 +774,6 @@ s32 MovieValidateFrameFormat(void *unused, void *arg1, s32 unused2) {
     }
     return 0;
 }
-#pragma pop
 
 #pragma push
 
@@ -994,7 +982,6 @@ void RingBufInit(RingBuf *arg0) {
 #pragma dont_inline reset
 #pragma pop
 
-#pragma push
 
 s32 VQUnpack(void* arg0, u8* arg1, s32 arg2, u8* arg3) {
     s32 result;
@@ -1002,7 +989,6 @@ s32 VQUnpack(void* arg0, u8* arg1, s32 arg2, u8* arg3) {
     VQLzDecompress(arg1, arg2, arg3, &result);
     return result;
 }
-#pragma pop
 
 #pragma push
 
@@ -1090,7 +1076,6 @@ void MovieServeAudio(MovieAudioState *p) {
 #pragma auto_inline reset
 #pragma pop
 
-#pragma push
 
 
 
@@ -1212,7 +1197,6 @@ static inline void vertex_800D9FEC(f32 x, f32 y, f32 z, f32 s, f32 t) {
     GXWGFifo_800D9FEC.f32 = t;
 }
 
-#pragma pop
 
 #pragma push
 

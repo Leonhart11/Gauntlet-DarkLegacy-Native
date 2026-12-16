@@ -113,7 +113,6 @@ s32 pbObjTexSub(PBObject *obj, s32 arg1, s32 arg2, u32 *arg3);
 s32 pbSendObjTexturesSub(s32 arg0, PBRomObject *arg1);
 void pbDebugObjSStep(PBObject *arg0, s32 arg1);
 
-#pragma push
 static inline s32 pbDrawObjectExtra(PBRomObject *data) {
     return data->SubObjCnt - 1;
 }
@@ -175,7 +174,6 @@ s32 pbDrawObject(f32 *arg0, PBObject *obj) {
     }
     return 0;
 }
-#pragma pop
 
 /* GUESS: pbObjectBsearch and printSelObj (Xbox pb_objects.obj, between
  * pbDrawObject and pbObjTexSub in reverse) are dead-stripped from the GC DOL,
@@ -347,7 +345,6 @@ s32 pbSendObjTexturesSub(s32 arg0, PBRomObject *arg1) {
 #pragma optimize_for_size reset
 #pragma pop
 
-#pragma push
 void pbDebugObjSStep(PBObject *arg0, s32 arg1) {
     u32 time;
     u32 flags;
@@ -387,4 +384,3 @@ void pbDebugObjSStep(PBObject *arg0, s32 arg1) {
         }
     }
 }
-#pragma pop

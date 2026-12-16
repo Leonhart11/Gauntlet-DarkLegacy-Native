@@ -582,7 +582,6 @@ int msgPost(int arg0, int arg1, void *arg2) {
 }
 #pragma pop
 
-#pragma push
 /* Render the active message, including the localized player/world variants. */
 void msgDraw(void)
 {
@@ -697,7 +696,6 @@ void msgDraw(void)
         MBSetFontFlags(oldFlags);
     }
 }
-#pragma pop
 
 #pragma push
 #pragma optimize_for_size on
@@ -759,7 +757,6 @@ int msgWidth(int unused, int arg1) {
 }
 #pragma pop
 
-#pragma push
 int msgWorldFlags(int arg0, int arg1) {
     int end;
     u32 result = 0x100;
@@ -787,7 +784,6 @@ int msgWorldFlags(int arg0, int arg1) {
 int pbDiagExit(void) {
     return 2;
 }
-#pragma pop
 
 /* .sbss (emitted in reverse definition order) */
 int gMessageTimer;

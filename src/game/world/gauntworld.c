@@ -423,7 +423,6 @@ void DoWorldAnimation(void) {
 #pragma optimize_for_size reset
 #pragma pop
 
-#pragma push
 void WorldObjectExplode(WorldObj *arg0, s32 arg1) {
     WorldExplosion(arg1);
     while (arg0 != NULL) {
@@ -432,7 +431,6 @@ void WorldObjectExplode(WorldObj *arg0, s32 arg1) {
         arg0 = arg0->parent;
     }
 }
-#pragma pop
 
 #pragma push
 #pragma optimize_for_size on
@@ -471,7 +469,6 @@ s32 WorldExplosion(s32 arg0) {
 }
 #pragma pop
 
-#pragma push
 s32 LoadGauntWorldDone(s32 arg0, s32 arg1) {
     s32 id;
     char buf[0x108];
@@ -597,9 +594,7 @@ s32 LoadGauntWorldDone(s32 arg0, s32 arg1) {
     }
     return 0;
 }
-#pragma pop
 
-#pragma push
 typedef struct MLFILEView {
     /* 0x00 */ s32 complete;
     /* 0x04 */ s32 destbuf;
@@ -613,7 +608,6 @@ void BGLoadFile(MLFILEView *arg0) {
         arg0->destbuf += arg0->destbufsize;
     }
 }
-#pragma pop
 
 #pragma push
 #pragma optimize_for_size on

@@ -535,7 +535,6 @@ void SetViewportHeight(f32 x) {
 #pragma pop
 
 /* SetPerspectiveMode (0x800C4278) */
-#pragma push
 void SetPerspectiveMode(s32 arg0) {
     if (!sPerspModeInit) {
         sPerspMode = 0;
@@ -550,17 +549,14 @@ void SetPerspectiveMode(s32 arg0) {
         }
     }
 }
-#pragma pop
 
 /* SetCullMode (0x800C42EC) */
-#pragma push
 void SetCullMode(s32 arg0) {
     if (arg0 != sCullMode) {
         sCullMode = arg0;
         GXSetCullMode(sCullModeTable[arg0]);
     }
 }
-#pragma pop
 
 /* SetVertexFormat (0x800C4330) */
 #pragma push
@@ -1179,14 +1175,11 @@ s32 pbSetDORegs(s32 a, u32 b, s32 c, u32 d, u32 flags, u32 id, f32 (*g)[4], u32 
 #pragma pop
 
 /* pbInitDORegs (0x800C5B1C) */
-#pragma push
 void pbInitDORegs(void) {
     pbResetDORegs();
 }
-#pragma pop
 
 /* pbResetDORegs (0x800C5B3C) */
-#pragma push
 
 void pbResetDORegs(void) {
     DoRegs *p = spaddr_doregs;
@@ -1235,7 +1228,6 @@ void pbResetDORegs(void) {
     p->m58 = 0;
     p->m5c = 0;
 }
-#pragma pop
 
 /* pbSetupPosLights (0x800C5C24) */
 #pragma push
@@ -1478,7 +1470,6 @@ s32 setChrome(DoRegs *obj, s32 arg1, Material *mat, f32 (*mtx)[4]) {
 #pragma pop
 
 /* setPrimAlpha / setPrimColor (0x800C6350) */
-#pragma push
 
 static inline void fn_800C6350_setPose(DoRegs *obj, Work802C5430 *s, s32 big) {
     s64 v = big ? 0x48 : 0x44;
@@ -1572,7 +1563,6 @@ void setPrimColor(DoRegs *obj, u32 flags, Material *src) {
     }
     obj->dirty = 4;
 }
-#pragma pop
 
 /* setTexShift (0x800C65E8) */
 #pragma push
@@ -1630,7 +1620,6 @@ void setTexShift(DoRegs *obj, f32 *a, f32 *b, s32 c)
 #pragma pop
 
 /* setTexInfo (0x800C677C) */
-#pragma push
 
 void setTexInfo(DoRegs *ctx, u32 id) {
     PBGLOBAL *mgr = gWinGlobals;
@@ -1672,7 +1661,6 @@ void setTexInfo(DoRegs *ctx, u32 id) {
         ctx->ptrEC = NULL;
     }
 }
-#pragma pop
 
 /* setLmapInfo and gWinGlobals hook setters (0x800C68F4) */
 #pragma push
@@ -1771,7 +1759,6 @@ void sSetTexture(s32 arg0, s32 arg1) {
 #pragma pop
 
 /* pbTextureFormatTextureCache (0x800C6AB4) */
-#pragma push
 
 void pbTextureFormatTextureCache(void) {
     if ((s8) sTexCacheFormatted == 0) {
@@ -1779,6 +1766,5 @@ void pbTextureFormatTextureCache(void) {
         sTexCacheFormatted = 1;
     }
 }
-#pragma pop
 
 }

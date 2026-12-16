@@ -492,12 +492,10 @@ void StdCamStartUpdate(void);
 void DebugCamControlInputs(void);
 
 
-#pragma push
 
 s32 StdCamLimitPlayerDpos(NcPlayer* player, f32* vel, s32 slide) {
     return NewCamLimitPlayerDpos(StdCam, player, vel, slide);
 }
-#pragma pop
 
 #pragma push
 #pragma optimize_for_size on
@@ -756,7 +754,6 @@ s32 StdCamUpdate(NcCamera *cam) {
 #pragma optimize_for_size reset
 #pragma pop
 
-#pragma push
 
 s32 UpdateCam(void) {
     s32 var_r0;
@@ -794,7 +791,6 @@ s32 UpdateCam(void) {
     StdCamUpdate(StdCam);
     return 1;
 }
-#pragma pop
 
 
 #pragma push
@@ -1062,7 +1058,6 @@ void StdCamStartUpdate(void) {
 #pragma opt_propagation reset
 #pragma pop
 
-#pragma push
 
 void CurTransmitterBlink(s32 arg0) {
     u8 buf[0x40];
@@ -1080,9 +1075,7 @@ void CurTransmitterBlink(s32 arg0) {
         CamAvgPosArrow = NULL;
     }
 }
-#pragma pop
 
-#pragma push
 void StdCamReturn(void) {
     f32 t;
     MBCameraUpdate(&StdCam->position.x, (f32 *)StdCam);
@@ -1092,14 +1085,11 @@ void StdCamReturn(void) {
         MBWindowProjection(0.31830988614222805 * (180.0 * StdCam->zoom), 1.0 / t);
     }
 }
-#pragma pop
 
-#pragma push
 /* Functions from 0x8006ED44 to 0x8006ED50, found by decomp-toolkit. */
 void StdCamFreeze(void) {
     StdCamFrozen = 1;
 }
-#pragma pop
 
 #pragma push
 
@@ -1668,7 +1658,6 @@ NcMarker *GetTransmitter3D(f32 *p) {
 #pragma pop
 #pragma pop
 
-#pragma push
 
 void DebugCamExtract(void) {
     if (newcam_inited == 0) {
@@ -1689,7 +1678,6 @@ void DebugCamExtract(void) {
     DebugCam->distance = 0.0f;
     GetYawPitch(&DebugCam->direction.x, &DebugCam->yaw, &DebugCam->pitch);
 }
-#pragma pop
 
 #pragma push
 #pragma optimize_for_size on
@@ -1736,7 +1724,6 @@ s32 DebugCamUpdate(void) {
 #pragma optimize_for_size reset
 #pragma pop
 
-#pragma push
 /* Functions from 0x80070144 to 0x80070340, found by decomp-toolkit. */
 
 static inline f64 wrapAngle(f64 a) {
@@ -1775,7 +1762,6 @@ s32 LimitYawPitch(f32 farg0, f32 farg1, NcCamera *arg0) {
     arg0->frameCount += step;
     return 1;
 }
-#pragma pop
 
 #pragma push
 #pragma optimize_for_size on
@@ -1896,14 +1882,12 @@ void DebugCamControlInputs(void) {
 #pragma optimize_for_size reset
 #pragma pop
 
-#pragma push
 
 void DebugCamInit(void) {
     DebugCam = &DebugCamera;
     CamReset(DebugCam);
     newcam_inited = 1;
 }
-#pragma pop
 
 #pragma push
 /* Functions from 0x80070968 to 0x80070A60, found by decomp-toolkit. */

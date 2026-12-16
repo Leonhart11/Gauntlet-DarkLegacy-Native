@@ -137,7 +137,6 @@ void fb_all_clear(void) {
 }
 #pragma pop
 
-#pragma push
 u32 pb_global_error;
 volatile s32 pb_error_die_mode;
 void sceGsSyncPath(s32);
@@ -156,9 +155,7 @@ void pbErrorDie(void) {
         break;
     }
 }
-#pragma pop
 
-#pragma push
 /* Functions from 0x800C14F0 to 0x800C151C, found by decomp-toolkit. */
 #include "common.h"
 
@@ -174,4 +171,3 @@ void pbInitError(void) {
     extern void *gWinGlobals;
     M2C_FIELD(gWinGlobals, u32 **, 0xC) = &pb_global_error;
 }
-#pragma pop

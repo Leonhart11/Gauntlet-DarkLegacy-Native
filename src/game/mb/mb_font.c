@@ -474,7 +474,6 @@ void MBSetFontScaleSpace(f32 farg0, f32 farg1) {
     }
 }
 
-#pragma push
 MBTextMsg* MBDrawSysText(s32 x, s32 y, char* str) {
     s32 len;
     MBTextMsg* e;
@@ -510,7 +509,6 @@ MBTextMsg* MBDrawSysText(s32 x, s32 y, char* str) {
     textbuf_count += len;
     return e;
 }
-#pragma pop
 
 #pragma push
 #pragma optimize_for_size on
