@@ -24,6 +24,7 @@
  */
 #include "types.h"
 #include "game/pbwindow.h"
+#include "game/ps2/ml_fmath.h"
 
 #ifndef offsetof
 #define offsetof(type, memb) ((u32) & ((type*)0)->memb)
@@ -76,7 +77,6 @@ extern void pbProjCalc(void);
 extern void pbCameraCalc(void);
 extern void pbInitCamera(f32* position, f32* look);
 extern void vec4ApplyTrans__FR4vec4R4vec4R5mat44(f32* dst, f32* src, f32* m);
-extern void CopyMat3(f32* src, f32* dst);
 
 
 int MBWorldSphereClip(f32* sphere, f32 radius);

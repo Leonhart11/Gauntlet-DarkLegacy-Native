@@ -1,5 +1,6 @@
 /* game/anim/anim.c: 0x8000E8E8-0x8000F628. From sabishii-bit's Gauntlet decomp (game/anim/anim.c), names mapped to this project's symbols. */
 #include "game/ps2/ml_error.h"
+#include "game/ps2/ml_fmath.h"
 /*
  * anim.c -- GCN ANIM.OBJ scaffold.
  *
@@ -432,12 +433,8 @@ extern f32 gClockTime;                 /* 0x80344584 */
 f32 floorf(f32 x);                     /* 0x800EAA1C */
 f32 fabsf(f32 x);
 s32 CalcAnimInfo(animinfo* info);
-void CopyMat3(void* src, void* dst);   /* 0x800BE8C8 */
 void ZeroAnimData(int* node);          /* 0x8000F628 */
-void CreateRYPMatrix(f32* matrix, const f32* angles); /* 0x800BD154 */
-void CreatePYRMatrix(f32* matrix, const f32* angles); /* 0x800BD254 */
 s32 CalcAnimation();                   /* 0x8000F534 */
-extern f32 gIdentityMatrix[];
 
 void AnimInit(void)
 {

@@ -3,6 +3,7 @@
 #include "game/effect.h"
 #include "game/mbnode.h"
 #include "game/ps2/ml_error.h"
+#include "game/ps2/ml_fmath.h"
 
 static const char psfx_str_psys[] = "Unable to generate psys";
 static const char psfx_str_toolarge[] = "pdata file %s: file on disk go too large for buffer";
@@ -26,9 +27,6 @@ void GetWorldMat(void *node, f32 *matrix, void *offset);
 void *MBNewObject(s32 object, f32 *matrix, void *parent, u32 flags);
 void MBTreeSetFlags(void *node, u32 flags, s32 recurse);
 void MBTreeClearFlags(void *node, u32 flags, s32 recurse);
-void YawVec3(f32 *src, f32 *out, f32 yaw);
-void MulVecMat3(const f32 *vector, f32 *out, const f32 *matrix);
-void MulVecMat4(const f32 *vector, f32 *out, const f32 *matrix);
 void ClearCustomEffect(s32 index);
 
 /* Player-data records (see plyr_sfx / plyr_damage in the Xbox PDB). */
@@ -492,11 +490,6 @@ void SfxSetMorph(s32 handle, s32 arg1, s32 arg2, f32 arg3);
 void SfxSetPhysics(s32 handle, f32 *vel, f32 *rot, f32 arg3, f32 arg4);
 void SfxSetHit(s32 handle, s32 arg1, s32 arg2, s32 arg3);
 void PlaceEffectOnFloor(s32 handle, void *arg1);
-void MulBodyVecMat4(f32 *in, f32 *out, f32 *mtx);
-void PitchVec3(f32 *in, f32 *out, f32 angle);
-void PitchMat3(void *obj, f32 angle);
-void YawMat3(void *obj, f32 angle);
-f32 Random(f32 range);
 
 static inline void scale800898DC(f32 *v, f32 x, f32 y, f32 z, f32 s) {
     v[0] = x * s;
@@ -571,10 +564,10 @@ s32 PlyrSfxDoDamageSub(PlayerSfxView *obj, PlyrDamage *e, s32 flag, f32 *offset)
             PlaceEffectOnFloor(handle, Effects[handle].node);
         }
         if (0.0f != e->angle) {
-            YawMat3(Effects[handle].node, e->angle);
+            YawMat3((f32 *)Effects[handle].node, e->angle);
         }
         if (0.0f != e->pitch) {
-            PitchMat3(Effects[handle].node, e->pitch);
+            PitchMat3((f32 *)Effects[handle].node, e->pitch);
         }
         {
             f32 time = e->amount;
@@ -818,7 +811,6 @@ s32 DoPlyrSfx(u8* obj, PlyrSfx* info, f32* pos, s32 flag, u32 flags, s32 idx) {
     return handle;
 }
 
-extern char gIdentityMatrix[];
 void *MBNewPsysDefault(void *, void *, s32, s32);
 void MBPsysSetEVolume(void *, f32, f32);
 void MBPsysScalePParm(void *, s32, f32);

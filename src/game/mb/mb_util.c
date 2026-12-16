@@ -17,11 +17,9 @@
  * Status: NonMatching wired skeleton (stubs). Full bodies not reconstructed.
  */
 #include "types.h"
+#include "game/ps2/ml_fmath.h"
 
 extern int MBWorldSphereVisible(f32* sphere, f32 radius); /* mb_camera.c:158 */
-extern void CopyMat4(void* src, f32* dst);
-extern void MulMat4(void* a, f32* b, f32* dst);
-extern void InvertMat4(void* src, f32* dst);
 
 typedef struct MBUtilNode {
     /* 0x00 */ f32 matrix[16];
@@ -47,7 +45,7 @@ int GetWorldMat(MBUtilNode* node, f32* matrix, f32* offset)
     MBUtilNode* parent;
     int translationOnly;
 
-    CopyMat4(node, matrix);
+    CopyMat4((f32 *)node, matrix);
     if (offset != NULL) {
         matrix[12] += offset[0];
         matrix[13] += offset[1];
@@ -58,7 +56,7 @@ int GetWorldMat(MBUtilNode* node, f32* matrix, f32* offset)
     parent = node->next;
     while (parent != NULL) {
         if ((parent->flags & 4) == 0) {
-            MulMat4(parent, matrix, matrix);
+            MulMat4((f32 *)parent, matrix, matrix);
             translationOnly = 0;
         } else {
             matrix[12] = parent->matrix[12] + matrix[12];
@@ -81,7 +79,7 @@ void UnparentMatrix(f32* matrix, MBUtilNode* node)
         if ((parent = node->next) != NULL) {
             UnparentMatrix(matrix, parent->next);
             if ((parent->flags & 4) == 0) {
-                InvertMat4(parent, inverseParent);
+                InvertMat4((f32 *)parent, inverseParent);
                 MulMat4(inverseParent, matrix, matrix);
             } else {
                 matrix[12] -= parent->matrix[12];
@@ -91,7 +89,7 @@ void UnparentMatrix(f32* matrix, MBUtilNode* node)
         }
 
         if ((node->flags & 4) == 0) {
-            InvertMat4(node, inverseNode);
+            InvertMat4((f32 *)node, inverseNode);
             MulMat4(inverseNode, matrix, matrix);
         } else {
             matrix[12] -= node->matrix[12];

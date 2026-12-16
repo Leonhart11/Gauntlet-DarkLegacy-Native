@@ -12,8 +12,8 @@
  */
 
 #include "types.h"
+#include "game/ps2/ml_fmath.h"
 
-extern f32 gOneVector[4];
 
 /*
  * Per-node anim channel state. Xbox: struct animdata (0xA0): three channel

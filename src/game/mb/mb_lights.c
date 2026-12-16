@@ -17,7 +17,7 @@
  * cflags_demo (-O4 no-peephole, -Cpp_exceptions on, -str reuse,readonly).
  */
 #include "types.h"
-#include "game/ml_fmath.h"
+#include "game/ps2/ml_fmath.h"
 #include "game/ps2/ml_error.h"
 
 /* g3d scene / render context reached via gWinGlobals (window/model-mgr ctx). */

@@ -13,6 +13,7 @@
 
 #include "game/ps2/ml_text.h"
 #include "game/ps2/ml_error.h"
+#include "game/ps2/ml_fmath.h"
 /* camera.c -- head of CAMERA.OBJ (game camera system), NonMatching.
  *
  * Function names recovered from shell3D.pdb (CAMERA.OBJ) where anchored by a
@@ -1834,31 +1835,19 @@ extern f32 gDefaultPlayerPosition[3];
 void MBWorldToScreen(f32* out_xy, void* world_pos);                   /* screen projection (INT path) */
 void MBWindowProject(f32* world_pos, f32* camera_matrix, f32* out_eye,
                      s16* out_xy);
-f32  FixAngle(f32 rad);                                            /* angle wrap/reduce for sin/cos */
-f32  SlowNormalVector(f32* vector);
-void CopyMat3(const f32* src, f32* dst);
 /* CAMERA.OBJ uses the PS2-facing float trig ABI despite the MSL symbol names. */
 extern f32 sin(f32 x);
 extern f32 cos(f32 x);
 extern f64 __frsqrte(f64 x);
 extern f64 __fabs(f64 x);
 extern f32 atan2(f32 y, f32 x);
-extern const f32 gYAxis[3];
-extern const f32 gZAxis[3];
-extern const f32 gNegZAxis[3];
-extern const f32 gIdentityMatrix[];
 extern CameraMilestone sMilestones[];
 
 f32 FloorPos(f32* pos, s32 mode, f32 def, f32 radius);
-f32 fqdist(f32 x, f32 y);
 int find_next_milestone(int milestone, f32 turnLimit);
 f32 get_yaw(f32* to, f32* from);
-void CreateYPRMatrix(f32* matrix, const f32* angles);
-void WorldVector(const f32* vector, f32* out, const f32* matrix);
 void StandardCamera_8002B828(s32 camIdx);
 f32 PointLineColl(f32* point, f32* from, f32* to, f32* closest);
-f32 AddAngle(f32 angle, f32 amount);
-f32 SubAngle(f32 angle, f32 amount);
 f32 get_pitch(f32* from, f32* to);
 void get_attn_pos_8002C9A8(s32 camIdx, f32* out);
 s32 init_game_cam(s32 camIdx);
@@ -2532,13 +2521,10 @@ extern MissileDescription PlayerMissileDesc[16];
 extern char DmgTypeDesc[5][8];
 
 /* cross-TU references */
-void CopyMat4(f32* src, f32* dst);
 extern f64 __frsqrte(f64 x);
 extern f32 atan2(f32 y, f32 x);
 extern f32 sin(f32 angle);
 extern f32 cos(f32 angle);
-f32 smallsqrt(f32 value);
-f32 NormalVector2D(f32* v);
 void MBWindowSetRegion(f32 left, f32 right, f32 top, f32 bottom, f32 depth);
 u32 pbGetTime(void);
 void MBWindowZoom(f32 zoom);
@@ -4083,13 +4069,10 @@ extern MissileDescription PlayerMissileDesc[16];
 extern char DmgTypeDesc[5][8];
 
 /* cross-TU references */
-void CopyMat4(f32* src, f32* dst);
 extern f64 __frsqrte(f64 x);
 extern f32 atan2(f32 y, f32 x);
 extern f32 sin(f32 angle);
 extern f32 cos(f32 angle);
-f32 smallsqrt(f32 value);
-f32 NormalVector2D(f32* v);
 void MBWindowSetRegion(f32 left, f32 right, f32 top, f32 bottom, f32 depth);
 u32 pbGetTime(void);
 void MBWindowZoom(f32 zoom);
@@ -5656,13 +5639,10 @@ extern MissileDescription PlayerMissileDesc[16];
 extern char DmgTypeDesc[5][8];
 
 /* cross-TU references */
-void CopyMat4(f32* src, f32* dst);
 extern f64 __frsqrte(f64 x);
 extern f32 atan2(f32 y, f32 x);
 extern f32 sin(f32 angle);
 extern f32 cos(f32 angle);
-f32 smallsqrt(f32 value);
-f32 NormalVector2D(f32* v);
 void MBWindowSetRegion(f32 left, f32 right, f32 top, f32 bottom, f32 depth);
 u32 pbGetTime(void);
 void MBWindowZoom(f32 zoom);
@@ -6647,13 +6627,10 @@ extern MissileDescription PlayerMissileDesc[16];
 extern char DmgTypeDesc[5][8];
 
 /* cross-TU references */
-void CopyMat4(f32* src, f32* dst);
 extern f64 __frsqrte(f64 x);
 extern f32 atan2(f32 y, f32 x);
 extern f32 sin(f32 angle);
 extern f32 cos(f32 angle);
-f32 smallsqrt(f32 value);
-f32 NormalVector2D(f32* v);
 void MBWindowSetRegion(f32 left, f32 right, f32 top, f32 bottom, f32 depth);
 u32 pbGetTime(void);
 void MBWindowZoom(f32 zoom);
@@ -9947,13 +9924,10 @@ extern MissileDescription PlayerMissileDesc[16];
 extern char DmgTypeDesc[5][8];
 
 /* cross-TU references */
-void CopyMat4(f32* src, f32* dst);
 extern f64 __frsqrte(f64 x);
 extern f32 atan2(f32 y, f32 x);
 extern f32 sin(f32 angle);
 extern f32 cos(f32 angle);
-f32 smallsqrt(f32 value);
-f32 NormalVector2D(f32* v);
 void MBWindowSetRegion(f32 left, f32 right, f32 top, f32 bottom, f32 depth);
 u32 pbGetTime(void);
 void MBWindowZoom(f32 zoom);

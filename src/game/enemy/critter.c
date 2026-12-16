@@ -2295,6 +2295,8 @@ extern s32   damage_player(s32 player, f32 damage, s32 mode, u32 flags,
 extern f32   NormalVector(f32 *vector);
 extern f32   NormalVector2D(f32 *vector);
 extern u32   WorldObjGetAllFlags(void *object);
+/* Not via game/ps2/ml_fmath.h: CritterCalcTarget was compiled against an f32
+ * return (no frsp after the call); ml_fmath.c defines it returning f64. */
 extern f32   SlowNormalVector(f32 *vector);
 extern f32   fqdist(f32 x, f32 z);
 extern s32   ItemLineCollide(f32 radius, f32 *from, f32 *to,

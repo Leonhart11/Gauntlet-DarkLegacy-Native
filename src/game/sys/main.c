@@ -3,6 +3,7 @@
 #include "game/ps2/ml_timer.h"
 #include "game/ps2/ml_text.h"
 #include "game/ps2/ml_error.h"
+#include "game/ps2/ml_fmath.h"
 
 void DEMOInit(s32);
 void ARInit(s32, s32);
@@ -47,8 +48,6 @@ extern u32 all_levels;
 extern void *sBootModelHandle;
 extern char gDmaNullPacket[4];
 extern char Version[];
-extern f32 gZeroVector[];
-extern f32 gIdentityMatrix[];
 extern s32 attract_wave;
 extern s32 gErrorCode;
 extern u8 fly_timing;

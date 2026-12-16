@@ -3,6 +3,7 @@
 #include "game/leveldata.h"
 #include "game/effect.h"
 #include "game/ps2/ml_error.h"
+#include "game/ps2/ml_fmath.h"
 /* game/world/tower.c: 0x800a18e8-0x800a4870, merged from 20 single-function units. */
 
 /* ---- shared declarations ---- */
@@ -65,7 +66,6 @@ extern void *FindLookoutParam(s32);
 extern Player gPlayers[4];
 extern level_data *gCurLevel;
 extern char *player_sumner_desc;
-extern u8 gIdentityMatrix[0x40];
 extern f32 gGameTime;
 extern f32 gClockTime;
 extern f32 gClockFrameStep;
@@ -122,7 +122,6 @@ void MBNodeSetParent(s32, u32);
 void MBTreeClearFlags(s32, s32, s32);
 void MBTreeSetAlpha(s32, s32, s32);
 void MBTreeSetFlags(s32, s32, s32);
-void CopyMat4(void *, u32);
 void CaptionTextReset(void);
 s32 CaptionText(s32, s32, s32, s32, s32);
 s32 CaptionTextSub(char *, s32, s32, s32, f32);
@@ -1750,7 +1749,7 @@ void SumnerDoSpeech(void) {
         obj = FindClosestWaypoint(pos, 1, 100000.0f);
         if (obj != NULL) {
             kind = 0;
-            CopyMat4(obj, sumner_wiz_node);
+            CopyMat4((f32 *)obj, (f32 *)sumner_wiz_node);
             if (flag != 0) {
                 kind = 0;
             } else if (sumner_speech_idx >= 100) {
@@ -2064,7 +2063,7 @@ void SumnerInit(void) {
     sSumnerObj = MBNewNode(gSceneRoot, gIdentityMatrix, 1);
     MBNodeSetParent(**(s32 **)(base + 0xA4), sSumnerObj);
     if ((h = FindLookoutParam(0)) != 0) {
-        CopyMat4(h, sSumnerObj);
+        CopyMat4((f32 *)h, (f32 *)sSumnerObj);
     }
     sumner_anim_idx = 0;
     sumner_anim_oneshot = 0;

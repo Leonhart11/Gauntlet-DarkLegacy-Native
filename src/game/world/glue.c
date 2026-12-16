@@ -4,7 +4,7 @@
 #include "types.h"
 #include "game/enemy.h"
 #include "game/mbobject.h"
-#include "game/ml_fmath.h"
+#include "game/ps2/ml_fmath.h"
 
 
 extern int   FileExists(const char* dev, const char* path);
@@ -19,7 +19,6 @@ extern void  SetupAtreeList(void* data, s32 model, s32 index);
 extern int   GetWorldMat(void* node, f32* matrix, f32* offset);
 extern void  UnparentMatrix(f32* matrix, void* node);
 extern u8    gStaticAnimData[];
-extern f32   gIdentityMatrix[16];
 
 /* --------------------------------------------------------------------------
  * Model + animation loading boundary.

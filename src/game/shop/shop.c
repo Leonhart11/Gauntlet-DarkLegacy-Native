@@ -8,6 +8,7 @@
 #include "game/player.h"
 #include "game/leveldata.h"
 #include "game/ps2/ml_error.h"
+#include "game/ps2/ml_fmath.h"
 
 /* Xbox shop_item (0x50). */
 typedef struct ShopItem {
@@ -1176,7 +1177,6 @@ void PlayerIncMagic(Player *p, s32 n);
 void PlayerIncArmor(Player *p, s32 n);
 void PlayerIncFight(Player *p, s32 n);
 s32 heal_player(Player *p, f32 amount);
-s32 RandInt(s32 n);
 
 static inline s32 fn_8009AA48_find(s32 player, ShopItem *item) {
     if (ItemDefValid(item)) {

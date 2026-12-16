@@ -3,6 +3,7 @@
 #include "game/gamemode.h"
 #include "game/player.h"
 #include "game/atree.h"
+#include "game/ps2/ml_fmath.h"
 
 typedef struct AuxObj {
     u8 _pad00[0x30];
@@ -61,7 +62,6 @@ extern Player gPlayers[4];
 extern AuxLevel *gCurLevel;
 extern BlitPair screen_quad_pos[];
 extern f32 gBossPos[3];
-extern char gIdentityMatrix[];
 
 extern s32 good_wiz_enabled;
 extern s32 good_wiz_exit_timer;
@@ -134,7 +134,6 @@ void *AtreeMatch(void *, char *, s32);
 anode *AtreeInit(void *, atree *, s32, u32);
 AuxObj *MBNewNode(s32, void *, s32);
 void MBNodeSetParent(void *, void *);
-void CopyMat4(void *, void *);
 void add_target(void *);
 void MBTreeSetAlpha(void *, s32, s32);
 void AnimateATree(void *, s32, s32);
@@ -143,7 +142,6 @@ s32 IsGoldActive(void);
 s32 sndFxUpdate(s32);
 void SetSkinFX(void *, s32, f32, s32, s32);
 f32 atan2(f32, f32);
-void CreatePYRMatrix(void *, void *);
 void UpdateObjWorldMat(void *);
 s32 active_player_edge(s32);
 void delete_map_blits(void);
@@ -284,7 +282,7 @@ void DoGoodWizard(void) {
         (*obj)->mat_pos[0] = pos[0];
         (*obj)->mat_pos[1] = pos[1];
         (*obj)->mat_pos[2] = pos[2];
-        CopyMat4(*obj, menu->wiz.worldmat);
+        CopyMat4((f32 *)*obj, (f32 *)menu->wiz.worldmat);
         menu->wiz.attn_pos[0] = (*obj)->mat_pos[0];
         menu->wiz.attn_pos[1] = (*obj)->mat_pos[1];
         menu->wiz.attn_pos[2] = (*obj)->mat_pos[2];

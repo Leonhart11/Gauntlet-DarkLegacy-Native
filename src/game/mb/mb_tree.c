@@ -3,6 +3,7 @@
 #include "game/mbnode.h"
 #include "game/ps2/ml_timer.h"
 #include "game/ps2/ml_error.h"
+#include "game/ps2/ml_fmath.h"
 
 /*
  * mb_tree.c - MB scene-graph node tree (MB_TREE.OBJ).
@@ -61,8 +62,6 @@ typedef struct MBTexScroll {
 } MBTexScroll;
 MBUVScaleAdd gMBUVScaleAdd[64];
 MBTexScroll gMBTexScroll[64];
-extern f32 gIdentityMatrix[16];
-extern f32 gOneVector[4];
 extern void* gWinGlobals;
 
 const char sTooManyUVScaleAddStr[] = "Too many UV Scale Add nodes active\n";
@@ -79,7 +78,6 @@ mbnode* MBNodePrevNode(mbnode* node);
 void MBNodeInsert(mbnode* node, mbnode* parent);
 extern void MBRemovePsys(mbnode* node);
 extern void* AllocMem(u32 size);
-extern void CopyMat4(const f32* src, f32* dst);
 extern void MBInitObjects(s32 enable);
 extern void MBInitBlits(s32 makeNodes);
 extern void MBInitPolys(s32 useHash);

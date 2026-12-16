@@ -4,6 +4,7 @@
 #include "game/player.h"
 #include "game/leveldata.h"
 #include "game/ps2/ml_error.h"
+#include "game/ps2/ml_fmath.h"
 
 typedef struct ElevSound { /* elev_sound[]: per-elevator-type sound ids */
     s32 move; /* "S_%sROTATE" / "S_ELV%s%c" loop */
@@ -86,7 +87,6 @@ extern s32 AudioKillBySound(s32);
 extern s32 AudioKillMask(void);
 extern s32 AudioAng(f32*);
 extern f32 AudioGetSoundVol(s32);
-extern u32 RandInt(u32);
 extern s32 AudioBankLoadName(const char*, const char*, s32);
 extern s32 AudioStreamPlay(u16, s32, s32);
 extern void AudioStreamStop(void);

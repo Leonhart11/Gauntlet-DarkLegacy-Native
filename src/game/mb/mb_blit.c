@@ -5,6 +5,7 @@
 #include "common.h"
 #include "dolphin/pad.h"
 #include "game/ps2/ml_error.h"
+#include "game/ps2/ml_fmath.h"
 
 #undef NULL
 #define NULL 0
@@ -177,7 +178,6 @@ MBBLIT *MBCreateBlit(MBNODE *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 a
 extern u8 tempQuadPool[];
 
 MBNODE *MBNewNode(s32, char *, s32);
-extern char gIdentityMatrix[];
 extern MBNODE *defaultBlitList;
 extern MBNODE *gDiag_DE8;
 extern MBNODE *gDiag_DEC;
@@ -203,7 +203,7 @@ s32 tempQuadsDrawn;
 s32 tempBlitHold;
 
 static inline MBNODE *NewNode_800B3924(void) {
-    MBNODE *p = MBNewNode(0, gIdentityMatrix, 0xD);
+    MBNODE *p = MBNewNode(0, (char *)gIdentityMatrix, 0xD);
     if (p != NULL) {
         p->flags = 0;
         p->blit = 0;

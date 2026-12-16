@@ -18,6 +18,7 @@
 #include "types.h"
 #include "game/pbwindow.h"
 #include "game/ps2/ml_error.h"
+#include "game/ps2/ml_fmath.h"
 /* ---- from dolphin/gx/GXVert.h ---- */
 #ifndef _DOLPHIN_GX_GXVERT_H_
 #define _DOLPHIN_GX_GXVERT_H_
@@ -242,7 +243,6 @@ typedef struct TexInfo {
 void* memset(void* p, int c, u32 n);
 PolyContext* MBNewNode(s32 a, void* cfg, s32 n); /* MB hash/context create */
 TexInfo* MBRomTexPtr(s32 tex);                      /* texture bind/lookup */
-void MulVec4Mat4(PolyVert* v, void* out, void* xf); /* xform vertex */
 u32  __cvt_fp2unsigned(f64 x);
 void mbBlitGetPage(void);
 void mbBlitSetPage(void);
@@ -258,7 +258,6 @@ void pbBlitSetDrawRegs(s32 a, s32 b, s32 c);
 void pbGetCurrentTextureDim(void* a, void* b);
 void GXBegin(s32 prim, s32 fmt, s32 count);
 
-extern f32 gIdentityMatrix[16];   /* identity matrix (transform arg to MBNewNode) */
 extern f32* sVertBufferPtr;       /* shared screen-vertex scratch (5 floats each) */
 /* per-type UV template (tri/quad) */
 static const f32 stvals[2][4][2] = {
@@ -630,7 +629,7 @@ void PolyXfrmVerts(PolyVert* verts, s32 count) {
             continue;
         }
         v->sClip = 1.0f;
-        MulVec4Mat4(v, out, wg->cwin_p->world_screen);
+        MulVec4Mat4((f32 *)v, out, (f32 *)wg->cwin_p->world_screen);
         if (out[3] <= 0.0) {
             v->sz = 0;
             continue;

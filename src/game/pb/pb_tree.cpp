@@ -1,5 +1,6 @@
 /* game/pb/pb_tree.cpp: 0x800C79E4-0x800C8044. From sabishii-bit's Gauntlet decomp (game/pb/pb_tree.cpp), names mapped to this project's symbols. */
 #include "game/ps2/ml_error.h"
+#include "game/ps2/ml_fmath.h"
 /*
  * pb_tree.cpp - scene-tree traversal + per-node render dispatch (PB_TREE.OBJ).
  *
@@ -102,12 +103,6 @@ void MBDrawPolyInsts(PBTREENODE* node);
 void MBRenderText(void);
 
 /* ps2/ml_fmath.c matrix helpers */
-void MulMat4(mat44* a, void* b, mat44* dst);
-void CopyMat4(void* src, void* dst);
-void MulMat3(void* pyr, void* mat, mat44* dst);
-void ExtractScaleMat4(mat44* mat, vec3* out);
-void MulMat4Scale(mat44* a, void* b, mat44* dst, f32* scale);
-void ScaleMat3Vec3(mat44* dst, mat44* a, vec3* v);
 
 /* ps2/ml_error.c */
 
@@ -160,7 +155,7 @@ u32 view_flag[0x180];      /* 0x802C8DF8  node-vis bitmask (MBNodeSetVis/IsVis) 
 void pbTreeTraverse(void)
 {
     InitSortObjects();
-    CopyMat4(gMBCurWindow + 228, matrix_stack);
+    CopyMat4((f32 *)(gMBCurWindow + 228), (f32 *)matrix_stack);
     node_flags[0] = 1;
     matrix_level = 0;
     alpha_tree_dist = -1.0f;
@@ -208,11 +203,11 @@ s32 pbTraverseDrawObjects(PBTREENODE* node, PBTREENODE* stop, s32 mode)
         node_flags[l] = node_flags[l - 1];
 
         if (node->flags & 8) {
-            MulMat4Scale(&matrix_stack[l - 1], node, &matrix_stack[l],
-                         node->scale);
+            MulMat4Scale((f32 *)&matrix_stack[l - 1], (f32 *)node, (f32 *)&matrix_stack[l],
+                         (f32 *)node->scale);
             node_flags[matrix_level] |= 2;
         } else {
-            MulMat4(&matrix_stack[l - 1], node, &matrix_stack[l]);
+            MulMat4((f32 *)&matrix_stack[l - 1], (f32 *)node, (f32 *)&matrix_stack[l]);
         }
 
         if (node->flags & 0x0F000000) {
@@ -378,11 +373,11 @@ void CameraFace(u32 flags)
         break;
     case 0x04000000:
         if (fl & 2) {
-            ExtractScaleMat4(mat, &tmp);
-            MulMat3(camfacemat, win->cur + 576, mat);
-            ScaleMat3Vec3(mat, mat, &tmp);
+            ExtractScaleMat4((f32 *)mat, (f32 *)&tmp);
+            MulMat3((f32 *)camfacemat, (f32 *)(win->cur + 576), (f32 *)mat);
+            ScaleMat3Vec3((f32 *)mat, (f32 *)mat, (f32 *)&tmp);
         } else {
-            MulMat3(camfacemat, win->cur + 576, mat);
+            MulMat3((f32 *)camfacemat, (f32 *)(win->cur + 576), (f32 *)mat);
         }
         break;
     case 0x05000000:

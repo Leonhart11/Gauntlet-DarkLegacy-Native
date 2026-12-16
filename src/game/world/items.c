@@ -15,6 +15,7 @@
 #include "game/mbnode.h"
 #include "game/mbobject.h"
 #include "game/ps2/ml_error.h"
+#include "game/ps2/ml_fmath.h"
 typedef struct Vec3f {
     f32 x, y, z;
 } Vec3f;
@@ -35,20 +36,15 @@ s32 AudioSecretProc(f32, s32, f32*, u32, s32*, s32*);
 void AudioStopAll(s32);
 void AudioWorldObjectMotion(void *, s32);
 f32 CTriListCollide(f32, s32, s32, void *, void *, f32*, s32, s32, s32);
-void CopyMat3(void *, void *);
-void CopyMat4(void *, void *);
-void CreateYPRMatrix(void *, void *);
 void * CritterNewInst(s32, s32, void *);
 void DeleteItem(Item *, s32);
 f32 DistanceToClosestPlayer(f32 *);
 void DoPlayerTexMods(int);
 void DrawText(s32, s32, s32, u32, const char*, ...);
 s32 EnemyDescType(void *);
-void ExtractYPR(void *, void *);
 int FileExists(char *, char *);
 void * FindWORLDOBJ(void *);
 s16* FindWobjWanim(void *);
-f32 FixAngle(f64);
 f32 FloorPos(f32, f32, f32*, s32);
 void GetPlayerPos(s32, void *);
 int GetWorldMat(void*, void *, f32*);
@@ -69,10 +65,6 @@ void MBTreeSetAltTex(void *, s32, s32, s32);
 void MBTreeSetFlags(void*, s32, s32);
 void MBTreeSetZsortAdd(void*, s32, s32);
 s32 MBWorldSphereVisible3(void *, f32);
-void MulBodyVecMat4(void *, f32*, void *);
-void MulVecMat4(void *, void *, void *);
-void NormalVector2D(void *);
-u32 RandInt(u32);
 s32 RegisterItemWobj(WorldObj *, s16, s32, s32, s32);
 void SaveAllRecords(s32, s32, f32*, u32);
 void SetItemGeo(Item *, void *, char *, u32);
@@ -84,14 +76,9 @@ s32 StartFXNoLoop(s32, void *);
 void StartGenHitFx(void *, s32, s32);
 void TriggerCameraActivate(s32, void *, void *, s32, s32, s32);
 void UpdateObjWorldMat(void *);
-void WPitchMat3(f32, f32*);
-void WRollMat3(f32, f32*);
-void WYawMat3(f32, f32*);
 char* WorldItemDesc(void);
 void WorldPsysActivate(void *);
 void WorldPsysDeActivate(void *);
-void WorldVector(void *, void *, void *);
-void YawMat3(void *, f32);
 void * add_arrow(int, int, int, f32 *, f32 *, f32 *);
 s32 check_vacancy(s32, void *);
 s32 damage_enemy(void *, f32, s32, s32, s32, s32, s32);
@@ -158,8 +145,6 @@ extern Transmitter* sSpecialTransmitter;
 extern Transmitter* sWindowCameras[2];
 extern char col_stamp;
 extern f32 gDefaultPlayerPosition[3];
-extern f32 gIdentityMatrix[16];
-extern f32 gZeroVector[4];
 extern f32 col_end_local[3];
 extern f32 col_start_local[3];
 extern iteminfo* sDeathItemInfo;
@@ -211,10 +196,7 @@ f32 sPlayerStartPositions[14][3];
 /* ---- per-function declarations (hoisted) ---- */
 void get_screen_pos(s32 arg0, s32 *arg1, s32 *arg2, void *arg3);
 s32 NextGridEnemy(void);
-f32 NormalVector(f32* v);
 s32 NextGridEnemy(void);
-f32 fqdist(f32, f32);
-f32 NormalVector(f32 *v);
 extern s32 sNumItems;
 extern s32 sNumItems;
 extern s32 gDemoMode;
@@ -244,10 +226,8 @@ s32 MBOX_ReallyFindObject(char *, s32, s32, s32);
 void AtreeDelete(void *);
 void AudioWoodBarrel(f32 *);
 void AudioPlayEvt101(f32 *);
-s32 Round(f32);
 extern s32 sNumItems;
 s32 NextGridEnemy(void);
-f32 fqdist(f32 x, f32 z);
 extern s32 gFrameTicks;
 s32 EnemyItemCollision(s32, Item *);
 extern s32 gCurWorldIdx;
@@ -256,7 +236,6 @@ extern f32 gGameTime;
 void PlayerGiveGold(s32, s32);
 void AudioPickup(s32);
 void add_got_it(s32, s32, s32);
-f32 fqdist(f32, f32);
 void AudioLeafFall(f32 *);
 s32 SumnerAnimate(s32);
 extern s32 sSpecialItem10;
@@ -347,7 +326,6 @@ extern void  AtreeDelete(void* p);
 extern s32   PlayerSelecting(s32 idx);
 extern s32   WorldOpen(s32 handle);
 extern s32   gCurWorldIdx;
-extern f32   fqdist(f32 x, f32 y);
 extern s32     sLastPlayerStart;
 extern f32 gGameTime;
 extern f64   __frsqrte(f64 value);
@@ -366,7 +344,6 @@ extern void  DoTexMods(void* data);
 extern void  DoSpecialTexmods(void);
 extern void  SetupPlayerTexMods(s32 player);
 extern void  ProcessItems(void);
-extern f32   NormalVector(f32* vector);
 extern s32   level_exit_code;
 extern s32   gGameplayPauseTimer;
 extern void  AtreeDelete(void* atree);
@@ -388,7 +365,6 @@ u32   FindWave(const s8* s);
 extern f32  gWorldFloorMinY;
 extern s32  gEnemiesEnabled;
 extern char* strcpy(char* dst, const char* src);
-extern f32  Random(f32 range);
 extern void AddItemInstList(void);
 extern void AddLocatorInstList(void);
 extern void DoEnemyPickupItems(void);
@@ -398,8 +374,6 @@ extern void InitItemInfoData(void);
 extern s32  wave_end_state;
 extern f64 __fabs(f64 value);
 extern void get_screen_pos(s32 camera, s32* x, s32* y, void* position);
-extern f32 fqdist(f32 x, f32 y);
-extern f32 fqdist(f32 x, f32 y);
 extern void AudioTimeBomb(void);
 extern void  AtreeDelete(void* atree);
 extern s32  towerAllPlayersMetBossReq(s32 level);
@@ -417,7 +391,6 @@ extern void  AudioPoisonBarrel(f32* pos);
 extern void  AudioWeaponHitBarrel(f32* pos);
 extern void  AudioGeneratorDies(f32* pos, s32 gen);
 extern void  AudioGeneratorDamaged(f32* pos, s32 gen);
-extern s32   Round(f32 value);
 extern void PlayerGiveGold(s32 player, s32 amount);
 extern void add_got_it(s32 player, s32 subtype, s32 count);
 extern void AudioPickup(s32 player);
@@ -451,7 +424,6 @@ extern s32   wave_timer_muted;
 extern f32   wave_time_left;
 extern s32   welcome_timer;
 extern void  SetPlayerVars(void);
-extern f32   Random(f32 scale);
 extern void ProcessItemWobjs(void);
 extern void  add_target(void* id);
 extern void  del_target(void* id);
@@ -506,7 +478,6 @@ static inline s32 FindInfoIndex(s32 type, s32 level, char* name)
     return -1;
 }
 extern s32 sNumItems;
-f32 fqdist(f32, f32);
 extern s32 col_flags;
 extern f32 col_max_ny;
 extern f32 col_min_ny;
@@ -590,8 +561,6 @@ s32 towerAllPlayersMetLevelReq(s32);
 s32 towerAllPlayersMetBossReq(s32);
 void TowerNeedGargItemsMsg(s32, s32);
 void TowerNeedCrystalsMsg(s32, s32);
-f32 fqdist(f32, f32);
-f32 Random(f32);
 void AtreeDelete(void *);
 extern s32 sNumItems;
 extern s32 gFrameTicks;
@@ -600,7 +569,6 @@ extern s32 level_intro_state;
 extern s32 sNumItemWobjs;
 extern s32 lbl_80344A28;
 s32 NextGridEnemy(void);
-f32 fqdist(f32, f32);
 extern s32 gGameBusy;
 extern s32 gFrameTicks;
 extern s32 gGameMode;
@@ -675,7 +643,6 @@ extern void  AtreeDelete(void* p);
 extern s32   PlayerSelecting(s32 idx);
 extern s32   WorldOpen(s32 handle);
 extern s32   gCurWorldIdx;
-extern f32   fqdist(f32 x, f32 y);
 extern s32     sLastPlayerStart;
 extern f32 gGameTime;
 extern f64   __frsqrte(f64 value);
@@ -694,7 +661,6 @@ extern void  DoTexMods(void* data);
 extern void  DoSpecialTexmods(void);
 extern void  SetupPlayerTexMods(s32 player);
 extern void  ProcessItems(void);
-extern f32   NormalVector(f32* vector);
 extern s32   level_exit_code;
 extern s32   gGameplayPauseTimer;
 extern void  AtreeDelete(void* atree);
@@ -716,7 +682,6 @@ u32   FindWave(const s8* s);
 extern f32  gWorldFloorMinY;
 extern s32  gEnemiesEnabled;
 extern char* strcpy(char* dst, const char* src);
-extern f32  Random(f32 range);
 extern void AddItemInstList(void);
 extern void AddLocatorInstList(void);
 extern void DoEnemyPickupItems(void);
@@ -726,8 +691,6 @@ extern void InitItemInfoData(void);
 extern s32  wave_end_state;
 extern f64 __fabs(f64 value);
 extern void get_screen_pos(s32 camera, s32* x, s32* y, void* position);
-extern f32 fqdist(f32 x, f32 y);
-extern f32 fqdist(f32 x, f32 y);
 extern void AudioTimeBomb(void);
 extern void  AtreeDelete(void* atree);
 extern s32  towerAllPlayersMetBossReq(s32 level);
@@ -740,7 +703,6 @@ extern void  AudioPoisonBarrel(f32* pos);
 extern void  AudioWeaponHitBarrel(f32* pos);
 extern void  AudioGeneratorDies(f32* pos, s32 gen);
 extern void  AudioGeneratorDamaged(f32* pos, s32 gen);
-extern s32   Round(f32 value);
 extern void PlayerGiveGold(s32 player, s32 amount);
 extern void add_got_it(s32 player, s32 subtype, s32 count);
 extern void AudioPickup(s32 player);
@@ -774,7 +736,6 @@ extern s32   wave_timer_muted;
 extern f32   wave_time_left;
 extern s32   welcome_timer;
 extern void  SetPlayerVars(void);
-extern f32   Random(f32 scale);
 extern void ProcessItemWobjs(void);
 extern void  add_target(void* id);
 extern void  del_target(void* id);
@@ -809,7 +770,6 @@ extern s32 gNumPlayers;
 extern s32 gGameMode;
 extern s32 sNumItemWobjs;
 extern s32 ShowMilestones(s32);
-extern f32 fqdist(f32, f32);
 extern s32 sNumMilestones;
 extern s32 sNumTriggerCameras;
 extern s32 sLastTransmitter;
@@ -1457,7 +1417,7 @@ void AddLocatorInstList(void) {
             if (gGameMode != 0x400B) {
                 f32 mtx[4][4];
 
-                CreateYPRMatrix(mtx, loc->pyr);
+                CreateYPRMatrix((f32 *)mtx, (f32 *)loc->pyr);
                 mtx[3][0] = loc->pos[0];
                 mtx[3][1] = loc->pos[1];
                 mtx[3][2] = loc->pos[2];
@@ -2725,16 +2685,21 @@ static inline Item *NewItem(iteminst *ents, s32 i) {
     Item *obj;
     iteminst *e;
     f32 m[4][4];
+    f32 angle;
 
     obj = NewItemPtr();
     FetchItemInst(ents, i, &e);
     if (e->index < 0) {
         FatalError("NewItem: bad index", 0x800000);
     }
-    CopyMat3(gIdentityMatrix, m);
-    WPitchMat3(e->pyr[0], m[0]);
-    WYawMat3(e->pyr[1], m[0]);
-    WRollMat3(e->pyr[2], m[0]);
+    CopyMat3(gIdentityMatrix, m[0]);
+    /* angle loaded before the matrix address, as the original evaluates it */
+    angle = e->pyr[0];
+    WPitchMat3(m[0], angle);
+    angle = e->pyr[1];
+    WYawMat3(m[0], angle);
+    angle = e->pyr[2];
+    WRollMat3(m[0], angle);
     m[3][0] = e->pos[0];
     m[3][1] = e->pos[1];
     m[3][2] = e->pos[2];
@@ -3155,11 +3120,11 @@ void (place_logic12)(gendata *act, s32 idx) {
             rot[0] = 0.0f;
             rot[1] = a;
             rot[2] = 0.0f;
-            CreateYPRMatrix(&m[0][0], rot);
+            CreateYPRMatrix((f32 *)&m[0][0], rot);
             in[0] = 0.0f;
             in[1] = 0.0f;
             in[2] = 3.5f;
-            WorldVector(in, out, m);
+            WorldVector(in, out, (f32 *)m);
             p->dest[0] = x + out[0];
             p->dest[1] = y + out[1];
             p->dest[2] = z + out[2];
@@ -3185,11 +3150,11 @@ void (place_logic12)(gendata *act, s32 idx) {
             rot[0] = 0.0f;
             rot[1] = a;
             rot[2] = 0.0f;
-            CreateYPRMatrix(&m[0][0], rot);
+            CreateYPRMatrix((f32 *)&m[0][0], rot);
             in[0] = 0.0f;
             in[1] = 0.0f;
             in[2] = 3.5f;
-            WorldVector(in, out, m);
+            WorldVector(in, out, (f32 *)m);
             p->dest[0] = x + out[0];
             p->dest[1] = y + out[1];
             p->dest[2] = z + out[2];
@@ -3975,7 +3940,7 @@ void ProcessItems(void) {
                     rot.y += (o->data.container.timer & 8 ? 3.141592654 / 45 : -3.141592654 / 45);
                     wrapP(&rot.y);
                 }
-                CreateYPRMatrix(o->objgrp.worldmat[0], &rot);
+                CreateYPRMatrix((f32 *)o->objgrp.worldmat[0], (f32 *)&rot);
                 UpdateObjWorldMat(&o->objgrp);
             }
             c = o->data.container.contents;
@@ -4213,7 +4178,7 @@ void ProcessItems(void) {
                     o->daction = 2;
                     if (t->nodeptr != NULL) {
                         t->flags &= ~1;
-                        YawMat3(t->nodeptr, fw);
+                        YawMat3((f32 *)t->nodeptr, fw);
                     }
                 }
             } else if (o->info->item.subtype == 2) {
@@ -4230,7 +4195,7 @@ void ProcessItems(void) {
                         o->daction = 2;
                         if (t->nodeptr != NULL) {
                             t->flags &= ~1;
-                            YawMat3(t->nodeptr, fw);
+                            YawMat3((f32 *)t->nodeptr, fw);
                         }
                     }
                 }
@@ -4468,7 +4433,7 @@ void ProcessItems(void) {
                         v.x = o->objgrp.worldmat[3][0] - lbl_8025EDD8[0];
                         v.y = o->objgrp.worldmat[3][1] - lbl_8025EDD8[1];
                         v.z = o->objgrp.worldmat[3][2] - lbl_8025EDD8[2];
-                        NormalVector2D(&v);
+                        NormalVector2D((f32 *)&v);
                         o->data.obsticle.vel[0] = 10.0 * v.x;
                         o->data.obsticle.vel[1] = 10.0 * v.y;
                         o->data.obsticle.vel[2] = 10.0 * v.z;
@@ -4489,7 +4454,7 @@ void ProcessItems(void) {
                     Vec3f v;
                     s32 unused44[6];
 
-                    ExtractYPR(o->objgrp.worldmat[0], &v);
+                    ExtractYPR((f32 *)o->objgrp.worldmat[0], (f32 *)&v);
                     if (o->info->item.subtype == 0x31) {
                         o->data.obsticle.vel[1] -= 1.0;
                         /* 10 and 20 degrees in radians; the stored doubles are one ulp above PI / 18 and PI / 9 */
@@ -4504,7 +4469,7 @@ void ProcessItems(void) {
                         v.x += 0.3490658504444445 * sx * gClockFrameStep;
                         v.z += 0.3490658504444445 * sz * gClockFrameStep;
                     }
-                    CreateYPRMatrix(o->objgrp.worldmat[0], &v);
+                    CreateYPRMatrix((f32 *)o->objgrp.worldmat[0], (f32 *)&v);
                     o->objgrp.worldmat[3][0] += o->data.obsticle.vel[0] * gClockFrameStep;
                     o->objgrp.worldmat[3][1] += o->data.obsticle.vel[1] * gClockFrameStep;
                     o->objgrp.worldmat[3][2] += o->data.obsticle.vel[2] * gClockFrameStep;
@@ -4768,8 +4733,8 @@ f32 (ItemObjectCol)(Item *item, f32 *arg1, f32 *arg2, f32 *arg3, f32 *arg4, f32 
         hi = arg1[1] + radius;
     }
     fn_8005FDA8_newMark(&gWorldInfo.checknum, 0);
-    MulBodyVecMat4(arg1, col_start_local, (u8 *)m);
-    MulBodyVecMat4(arg2, col_end_local, (u8 *)m);
+    MulBodyVecMat4(arg1, col_start_local, (f32 *)m);
+    MulBodyVecMat4(arg2, col_end_local, (f32 *)m);
     ylo = 64.0 * (m[5] * (lo - m[13]));
     yhi = 64.0 * (m[5] * (hi - m[13]));
     fn_8005FDA8_setBounds(-0.5f, 2.0f);
@@ -7376,7 +7341,7 @@ void HideExits(void) {
         }
         if (doit) {
             val = (s32)obj->objgrp.node->parent;
-            CopyMat4(obj->objgrp.node, buf);
+            CopyMat4((f32 *)obj->objgrp.node, (f32 *)buf);
             if (((atree *)obj->atree)->root != NULL) {
                 AtreeDelete(obj->atree);
                 ((atree *)obj->atree)->root = NULL;

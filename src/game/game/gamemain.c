@@ -13,6 +13,7 @@
 #include "game/player.h"
 #include "game/camera.h"
 #include "game/ps2/ml_error.h"
+#include "game/ps2/ml_fmath.h"
 
 /*
  * game/game/gamemain.c -- the top-level game-flow TU (a slice of it).
@@ -80,7 +81,6 @@ typedef struct MILESTONE {
 extern MILESTONE sMilestones[];
 extern s32   sNumMilestones;
 extern f64   __frsqrte(f64 x);
-extern f32   gIdentityMatrix[];       /* identity matrix */
 
 extern void  AtreeAlloc(s32 a, s32 b);
 extern void* MBOX_NewObject(const char* name, f32* matrix, void* parent, u32 flags);
@@ -159,7 +159,6 @@ extern void  LoadItems(void);
 extern void  EndFireScroll(void);
 extern void  DeleteOptionBlits(void);
 extern void  SumnerEnd(void);
-extern void  Randomize(u32 seed);
 extern void  ResetPlayerMissiles(void);
 extern void  ClearAllPlyrData(void);
 extern void  InitializeClockIRQ(void);
@@ -234,7 +233,6 @@ extern void  mbBlitProject(void* blit, s32 a, s32 b);
 extern void  mbBlitCvtCoord(void* blit, f32 c);
 extern void  mbBlitSetupVerts(void* blit, f32 a, f32 b, f32 c, f32 d);
 extern void  mbBlitCalcY(void* blit, s32 y);
-extern s32   Round(f32 value);
 extern void  MBBlitSetAlpha(void* blit, s32 a);
 
 extern s32 MBOX_BGLoadModelDone(void);
@@ -436,7 +434,6 @@ extern u32  active_player_mask;
 extern void load_player(s32 player);
 extern void add_target(void* mat);
 extern void LoadPlyrData(s32 player, s32 pad, s32 mode);
-extern void CopyMat3(f32* src, f32* dst);
 extern f32  restore_pos[4][3];
 extern void UpdatePlayerWorldMat(void* player, s32 force);
 extern void setup_player_display(s32 player);

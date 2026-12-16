@@ -2,6 +2,7 @@
 #include "common.h"
 #include "game/ps2/mathfunc.h"
 #include "game/ps2/ml_error.h"
+#include "game/ps2/ml_fmath.h"
 
 /* auto/text_800CBC4C.c: MBDrawPsys from sabishii-bit's draft of MBDrawPsys (game/mb/mb_particle.c): their file with the other functions removed, names mapped to this project's symbols. */
 /*
@@ -558,7 +559,6 @@ void  MBRemoveNode(MBObject* node, s32 mode);              /* scene-node free */
 int   AddPsysObject(void* fn, MBObject* node);            /* traverse visitor */
 int   MBWorldSphereVisible3(f32* sphere, f32 radius);              /* frustum/sphere cull */
 f32   mbInvSqrtLookup(f64 x);                                 /* rsqrt / normalize */
-f32   fqdist(f32 a, f32 b);                          /* hypot accumulate */
 void  pbBlitSetTexture(s32 tex);                               /* bind texture page */
 void  pbBlitSetDrawRegs(u32 a, u32 b, u32 c);                   /* set blend/tev mode */
 void  pbGetCurrentTextureDim(void* a, void* b);                      /* project helper */

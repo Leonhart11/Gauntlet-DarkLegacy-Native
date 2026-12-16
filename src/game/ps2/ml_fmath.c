@@ -15,7 +15,7 @@
  * C++ mat44 primitives. cflags_demo, C++ exceptions on.
  */
 #include "types.h"
-#include "game/ml_fmath.h"
+#include "game/ps2/ml_fmath.h"
 #include "game/ps2/ml_ffsincos.h"
 #include "game/ps2/mathfunc.h"
 

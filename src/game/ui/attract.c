@@ -2,6 +2,7 @@
 #include "common.h"
 #include "game/ps2/ml_text.h"
 #include "game/ps2/ml_error.h"
+#include "game/ps2/ml_fmath.h"
 
 typedef struct {
     s32 x;
@@ -90,7 +91,6 @@ s32 NextAttractWave(s32);
 s32 start_no_assignment(void);
 s32 any(u32);
 
-extern char gIdentityMatrix[];
 extern char Version[];
 extern u32 pad_edges[];
 extern u32 pad_levels[];
@@ -493,7 +493,7 @@ void init_titlescreen(void) {
     if (title_model < 0) {
         EndTower();
         new_attract_mode(0x8009, -1);
-        MBOX_NewObject("AAANULLOBJ", gIdentityMatrix, 0, 0);
+        MBOX_NewObject("AAANULLOBJ", (char *)gIdentityMatrix, 0, 0);
         bulletproof_printf("Load titlescreen.\n");
         title_model = LoadModel("title", 0, 1, -1);
     } else {
@@ -656,7 +656,7 @@ void init_credits(void) {
     preload_wave = -1;
     preload_model = -1;
     new_attract_mode(0x8000, -1);
-    MBOX_NewObject("AAANULLOBJ", gIdentityMatrix, 0, 0);
+    MBOX_NewObject("AAANULLOBJ", (char *)gIdentityMatrix, 0, 0);
     LoadGauntWorldStart(-1);
     cred_model = LoadModel("credits", 0, 1, -1);
     FontInitSpecial("credits", 8);
@@ -730,7 +730,7 @@ s32 init_screen2d(s32 arg0, s32 arg1) {
     preload_wave = -1;
     preload_model = -1;
     new_attract_mode(0x8004, -2);
-    MBOX_NewObject("AAANULLOBJ", gIdentityMatrix, 0, 0);
+    MBOX_NewObject("AAANULLOBJ", (char *)gIdentityMatrix, 0, 0);
     if (arg1 == 0) {
         screen2d_shown = 1;
         cur_screen2d_scrolltex = MBNewBlit("Scroll_A", 0, 0);

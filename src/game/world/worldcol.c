@@ -117,6 +117,8 @@ extern f32 gIdentityMatrix[16];
 extern f32 gFlipYZMatrix[16];
 
 void FatalError(const char* msg, s32 code); /* ml_error.c; not via game/ps2/ml_error.h, which pulls in types.h (see the s32 note above) */
+/* ml_fmath.c; not via game/ps2/ml_fmath.h, which pulls in types.h (see the
+ * s32 note above). */
 f32 fqdist(f32 a, f32 b);
 f32 NormalVector(f32* v);
 void CopyMat3(void* src, void* dst);

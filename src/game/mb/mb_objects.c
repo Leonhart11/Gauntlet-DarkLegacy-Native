@@ -1,5 +1,6 @@
 /* game/mb/mb_objects.c: 0x800B90A4-0x800B9E4C. From sabishii-bit's Gauntlet decomp (game/mb/mb_objects.c), names mapped to this project's symbols. */
 #include "game/ps2/ml_error.h"
+#include "game/ps2/ml_fmath.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -302,7 +303,6 @@ typedef struct MBRomObj {
 /* ---- externs (resolved via symbols.txt) ---- */
 extern void* MBNewNode(void* parent, void* name, int count); /* render-node/tree alloc */
 extern int MBWorldSphereVisible3(void* p, f32 f);       /* mb_camera.c */
-extern void CopyMat4(void* mtx, MBObjEntry* e);     /* fill entry transform */
 extern void qsort(void* base, u32 num, u32 size,
                   int (*cmp)(const void*, const void*));
 extern void mbBlitGetPage(void);
@@ -311,12 +311,8 @@ extern void pbSendObjTextures(MBObject* obj);          /* 0x800C3AFC */
 extern s32 MBDrawPsys(MBObject* obj, void* e);        /* GX special dispatch */
 extern u32* pbDrawObject(f32* matrix, MBObject* obj, u32* buffer); /* GX draw object */
 extern void pbGsSyncPath(int a, int b, void* c);        /* debug bbox draw */
-extern f32 NormalVector(f32* vec);
 extern void vec4ApplyTrans__FR4vec4R4vec4R5mat44(f32* dst, f32* src,
                                                   f32* mtx);
-extern void GetYawPitch(f32* vec, f32* yaw, f32* pitch);
-extern void YawMat3(f32* mtx, f32 yaw);
-extern void PitchMat3(f32* mtx, f32 pitch);
 extern f32 atan2(f32 y, f32 x);
 extern f64 __sin(f64 angle);
 extern f64 __cos(f64 angle);
@@ -346,7 +342,6 @@ f32 front_face_cos;
 s32 dbg_sync_sort_objects;                /* debug-bbox enable (DrawSortObjectsSub) */
 
 /* mb_objects render trees (purpose unconfirmed -> kept as lbl_ names) */
-extern f32 gIdentityMatrix[16];   /* identity matrix (transform arg to MBNewNode) */
 
 /* shared globals owned by other MB TUs */
 extern s32* gWinDebug;               /* 0x80343FB8 : ptr; [0]=hide-objs [1]=... */
@@ -693,7 +688,7 @@ int AddPsysObject(void* mtx, MBObject* obj) {
         return 0;
     }
     e = &mbPsysObjects[mbNumPsysObjects++];
-    CopyMat4(mtx, e);
+    CopyMat4(mtx, (f32 *)e);
     e->key = sZero;
     e->obj = obj;
     e->page = mb_blit_page[1];
@@ -710,7 +705,7 @@ int AddDistObject(void* mtx, MBObject* obj, f32 dist) {
         dist = 536870912.0f;
     }
     e = &mbDistObjects[mbNumDistObjects++];
-    CopyMat4(mtx, e);
+    CopyMat4(mtx, (f32 *)e);
     e->key = dist + obj->zsort_add;
     e->obj = obj;
     e->page = mb_blit_page[1];
@@ -732,7 +727,7 @@ int AddSortObject(void* mtx, MBObject* obj, f32 key) {
         key = 536870912.0f;
     }
     e = &mbSortObjects[mbNumSortObjects++];
-    CopyMat4(mtx, e);
+    CopyMat4(mtx, (f32 *)e);
     e->key = key + obj->zsort_add;
     e->obj = obj;
     e->page = mb_blit_page[1];

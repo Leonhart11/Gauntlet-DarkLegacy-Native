@@ -4,6 +4,7 @@
 #include "game/worlddata.h"
 #include "game/ps2/ml_text.h"
 #include "game/ps2/ml_error.h"
+#include "game/ps2/ml_fmath.h"
 
 typedef struct {
     f32 m[4][4];
@@ -44,7 +45,6 @@ static CameraMatrix gTriggerCameraMatrix;
 static f32 gPlayerViewPos[3];
 u8 gGameCameraData[0x1B4];
 u8 gBossCamData[0x60];
-extern f32 gZAxis[];
 extern PlayerCam gPlayers[];
 extern EffectView Effects[];
 extern ObjGrpView gGoodWiz;
@@ -120,23 +120,14 @@ void mbBlitInit3414(s32, s32);
 s32 MBNewTempBlit(s32, s32, s32, s32, s32);
 void MBCameraUpdate(f32 *, f32 *);
 void LookInDirection(f32 *, f32 *);
-void PitchVec3(f32 *, f32 *, f32);
-void YawVec3(f32 *, f32 *, f32);
 s32 IsGoldActive(void);
 s32 StdCamLimitPlayerDpos(s32 *, f32 *, s32);
 s32 camera_debug_supervisor(s32, f32 *);
 void NewCamLimitPlayerDpos(u8 *, u8 *, f32 *, s32);
 void CalcFrustrumNormals(u8 *, u8 *, u8 *, f32);
-void MulBodyVecMat4(f32 *, f32 *, void *);
-void MulVecMat4(f32 *, f32 *, void *);
 f32 GetPlayerAvgPos(f32 *, f32 *, f32 *, s32);
 f32 *GetTransmitter(f32 *);
 void DoShake(f32 *, f32 *);
-void ExtractYPR(f32 *, f32 *);
-void GetYawPitch(f32 *, f32 *, f32 *);
-void SlowNormalVector2D(f32 *);
-f32 NormalVector2D(f32 *);
-f32 NormalVector(f32 *);
 f32 atan2(f32, f32);
 f32 cos(f32);
 f32 sin(f32);
@@ -374,14 +365,14 @@ void CamLimitPlayerDpos(u8 *camera, u8 *ps, f32 *dpos, s32 arg) {
         arg = 0;
     }
     radius0 = 1.5 * *(f32 *)(ps + 0x854);
-    MulBodyVecMat4((f32 *)(ps + 0x54), gPlayerViewPos, camera);
+    MulBodyVecMat4((f32 *)(ps + 0x54), gPlayerViewPos, (f32 *)camera);
     radius0 = PointViewDist(gPlayerViewPos, radius0);
 
     world[0] = *(f32 *)(ps + 0x54) + dpos[0];
     world[1] = *(f32 *)(ps + 0x54 + 4) + dpos[1];
     world[2] = *(f32 *)(ps + 0x54 + 8) + dpos[2];
     radius1 = 1.5 * *(f32 *)(ps + 0x854);
-    MulBodyVecMat4(world, gPlayerViewPos, camera);
+    MulBodyVecMat4(world, gPlayerViewPos, (f32 *)camera);
     dist = PointViewDist(gPlayerViewPos, radius1);
     if (!(dist < 0.0)) return;
     if (!(dist < radius0)) return;
@@ -394,7 +385,7 @@ void CamLimitPlayerDpos(u8 *camera, u8 *ps, f32 *dpos, s32 arg) {
         dpos[2] = 0.0f;
     } else {
         if (flags == 0) return;
-        MulBodyVecMat4((f32 *)(ps + 0x54), viewpt, camera);
+        MulBodyVecMat4((f32 *)(ps + 0x54), viewpt, (f32 *)camera);
         py = &gPlayerViewPos[1];
         pz = &gPlayerViewPos[2];
         dx = gPlayerViewPos[0] - (v0 = viewpt[0]);
@@ -414,7 +405,7 @@ void CamLimitPlayerDpos(u8 *camera, u8 *ps, f32 *dpos, s32 arg) {
         gPlayerViewPos[0] = v0 + dx;
         *py = v1 + dy;
         *pz = v2 + dz;
-        MulVecMat4(gPlayerViewPos, world, camera);
+        MulVecMat4(gPlayerViewPos, world, (f32 *)camera);
         dpos[0] = world[0] - *(f32 *)(ps + 0x54);
         dpos[1] = world[1] - *(f32 *)(ps + 0x54 + 4);
         dpos[2] = world[2] - *(f32 *)(ps + 0x54 + 8);

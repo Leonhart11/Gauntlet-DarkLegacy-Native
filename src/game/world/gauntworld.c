@@ -8,6 +8,7 @@
 #include "game/mbnode.h"
 #include "game/ps2/ml_text.h"
 #include "game/ps2/ml_error.h"
+#include "game/ps2/ml_fmath.h"
 
 /* ---- world animation (worldinfo.h only forward-declares these) ---- */
 struct worldanim {
@@ -330,7 +331,6 @@ void StartEnterFX(f32 *);
 void AudioPlayerEnter(f32 *);
 WorldObj *FindWORLDOBJ(char *);
 void SetAmbientSpecial(f32, f32);
-f32 Random(f32);
 void TransitionBlitShow(s32);
 void MBBlitSetAlpha(void *, s32);
 s32 sndFxQueUpdate(void);

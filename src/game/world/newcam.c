@@ -5,6 +5,7 @@
 #include "game/ps2/ml_text.h"
 #include "game/gamemode.h"
 #include "game/ps2/ml_error.h"
+#include "game/ps2/ml_fmath.h"
 
 /* newcam.c -- NEWCAM.OBJ (Gauntlet Dark Legacy camera system), Matching.
  *
@@ -272,7 +273,6 @@ typedef struct NcProjWindow {
 
 extern NcProjWindow* gMBCurWindow;
 /* seed vector for YawVec3 (a fixed unit direction). */
-extern const f32 gNegXAxis[4];
 
 /* ----- external helpers (G3D math layer) ----- */
 extern double tan(double);
@@ -280,9 +280,6 @@ extern f32 cos(f32);
 extern f32 sin(f32);
 extern double __frsqrte(double);
 /* rotate/derive a unit vector from a constant seed. */
-extern void YawVec3(const void* seed, Vec3* out, f32 angle);
-extern void PitchVec3(const f32* vector, f32* out, f32 angle);
-extern void CopyMat4(const f32* src, f32* dst);
 /* transform a point through the current matrix stack (dst <- M * src). */
 extern void MBWorldToScreen(Vec3* dst, const Vec3* src);
 extern void MBWorldToScreen3D(Vec3* dst, const Vec3* src);
@@ -307,17 +304,12 @@ extern void MBTreeClearFlags(void* node, s32 a, s32 b);
 extern void MBRemoveNode(void* node, s32 a);
 
 extern void* CamAvgPosArrow;          /* the debug-overlay arrow node handle */
-extern f32   gZAxis[4];       /* default arrow angle vector */
 typedef struct NcBlk16 { u32 w[4]; } NcBlk16;
 static const NcBlk16 sZeroLook = {{0, 0, 0, 0}};  /* 16-byte zero look template */
 
 /* copy a 3x3 (row-major) basis; GetYawPitch derives a look basis from 3 vecs. */
-extern void CopyMat3(f32* src, f32* dst);
-extern void GetYawPitch(f32* a, f32* b, f32* c);
 
 /* normalize a Vec3 in place, returning its original length (ps2/ml_fmath.c). */
-extern f32 SlowNormalVector(f32* vector);
-extern f32 NormalVector(f32* vector);
 extern u32 PlayerWallCollide(void* from, void* to, f32* out, f32 radius);
 extern s32 PlayerCollideFloor(NcPlayer* player, f32* pos, f32* delta, s32 mode,
                               f32 radius, f32 height);
@@ -336,10 +328,7 @@ extern void* last_floor_obj;
  * the target. Use the same wide view as the other debug consumers. */
 extern u64 gControllerButtons;
 
-extern const f32 gYAxis[4];  /* up ref: general */
 /* gZAxis (up ref: looking up) declared above for CurTransmitterBlink */
-extern const f32 gNegZAxis[4];  /* up ref: looking down */
-extern f32 gIdentityMatrix[16];   /* default identity-ish basis */
 
 void CamReset(NcCamera* cam);   /* defined below; forward decl for early callers */
 
@@ -433,7 +422,6 @@ NcCamera* StdCam;
 NcCamera* DebugCam;
 
 /* fast 2D (XZ) distance approximation (ps2/ml_fmath.c). */
-extern f32 fqdist(f32 x, f32 y);
 
 static inline void NcCamMinMaxAvgPos(Vec3* vmin, Vec3* vmax, Vec3* point)
 {
@@ -653,7 +641,7 @@ static inline f32 fn_8006DF34_averageDist(NcCamera *cam) {
 }
 
 static inline void fn_8006DF34_setdir(f32 yaw, Vec3 *dir, f32 pitch) {
-    YawVec3(gZAxis, dir, -yaw);
+    YawVec3(gZAxis, (f32 *)dir, -yaw);
     PitchVec3((f32 *)dir, (f32 *)dir, -pitch);
 }
 
@@ -790,7 +778,7 @@ s32 UpdateCam(void) {
  * as an outlined function by the PS2 and Xbox versions of NEWCAM. */
 static inline void CalcLookdir(Vec3* direction, f32 yaw, f32 pitch)
 {
-    YawVec3(gZAxis, direction, -yaw);
+    YawVec3(gZAxis, (f32 *)direction, -yaw);
     PitchVec3((f32*)direction, (f32*)direction, -pitch);
 }
 
@@ -961,7 +949,7 @@ void StdCamStartUpdate(void) {
 
     cam = StdCam;
     pitch = cam->pitch;
-    YawVec3(gZAxis, &cam->direction, -cam->yaw);
+    YawVec3(gZAxis, (f32 *)&cam->direction, -cam->yaw);
     PitchVec3((f32*)&cam->direction, (f32*)&cam->direction, -pitch);
     DoShake(&cam->position, &cam->attention);
 
@@ -1160,7 +1148,7 @@ void CalcFrustrumNormals(Vec3 *pos, Vec3 *unused, NcPlane *out, f32 angle) {
     Vec3 e;
     f32 sx, sy;
 
-    YawVec3(gNegXAxis, &v, -angle);
+    YawVec3(gNegXAxis, (f32 *)&v, -angle);
     c.x = pos->y * v.z - pos->z * v.y;
     c.y = pos->z * v.x - pos->x * v.z;
     c.z = pos->x * v.y - pos->y * v.x;
@@ -1242,7 +1230,7 @@ static inline void fn_8006F16C_angles(NcMarker *src, f32 *yaw, f32 *pitch) {
 }
 
 static inline void fn_8006F16C_setdir(f32 yaw, Vec3 *dir, f32 pitch) {
-    YawVec3(gZAxis, dir, -yaw);
+    YawVec3(gZAxis, (f32 *)dir, -yaw);
     PitchVec3((f32 *)dir, (f32 *)dir, -pitch);
 }
 
@@ -1348,7 +1336,7 @@ void CamInit(NcCamera *cam, NcMarker *src) {
         lim = -gCurLevel->camera->minpitch;
         pitch = pitch < lim ? pitch : lim;
     }
-    YawVec3(gZAxis, &cam->direction, -yaw);
+    YawVec3(gZAxis, (f32 *)&cam->direction, -yaw);
     PitchVec3(&cam->direction.x, &cam->direction.x, -pitch);
     cam->yaw = yaw;
     cam->pitch = pitch;
@@ -1644,7 +1632,7 @@ s32 DebugCamUpdate(void) {
     curTransAlpha += 8;
     DebugCamControlInputs();
     pitch = (cam = DebugCam)->pitch;
-    YawVec3(gZAxis, &cam->direction, -cam->yaw);
+    YawVec3(gZAxis, (f32 *)&cam->direction, -cam->yaw);
     PitchVec3(&cam->direction.x, &cam->direction.x, -pitch);
     DoShake(&cam->position, &cam->attention);
     cam->position.x = cam->direction.x * -cam->distance + cam->attention.x;

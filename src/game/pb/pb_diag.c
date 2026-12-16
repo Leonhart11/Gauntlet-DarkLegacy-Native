@@ -3,6 +3,7 @@
 #include "game/ps2/ml_text.h"
 #include "game/mbobject.h"
 #include "game/ps2/ml_error.h"
+#include "game/ps2/ml_fmath.h"
 
 #ifndef offsetof
 #define offsetof(type, memb) ((u32) & ((type*)0)->memb)
@@ -169,7 +170,6 @@ extern PBGLOBAL* gWinGlobals;
 extern u32 pad_repedges[4];
 extern u32 pad_edges[4];
 extern u32 pad_levels[4];
-extern f32 gIdentityMatrix[];
 extern s32 gDiag_DE8;
 extern s32 gDiag_DEC;
 extern s32 gGameBusy;
@@ -189,8 +189,6 @@ extern int sprintf(char* dst, const char* fmt, ...);
 extern int printf(const char* fmt, ...);
 extern void audio_init(void);
 extern void AudioEmptyCb2(void);
-extern s32 RandInt(s32 range);
-extern f32 Random(f32 range);
 extern void AudioClearTracks(void);
 extern s32 AudioBankQueueName(u8* snd, u8* name, int a);
 extern s32 sndFxStartVoice(s32 slot, u32 id, s32 volA, s32 a, s32 volB, s32 pan);
@@ -215,7 +213,6 @@ extern void MBSetObject(MBObject* obj, s32 id);
 extern void MBTreeSetAltTex(MBObject* obj, s32 idx, s32 tex, s32 a);
 extern void MBTreeSetAmbientAdd(s32 node, s32 amount, s32 a);
 extern void MBNodeSetParent(s32 node, MBObject* parent);
-extern void CreatePYRMatrix(MBObject* obj, f32* pyr);
 extern s32 MBOX_ReallyFindObject(OBJDEF* entry, s32 a, s32 b, s32 c);
 extern void InitTexMods(atreelist* menu, s32 arg);
 extern void DoTexMods(atreelist* menu);
@@ -1055,7 +1052,7 @@ s32 pbDiagDrawInfo(void)
   }
   work->frames[gDiagListSel] = gDiag_D24;
   pbDiagDrawColorBars();
-  CreatePYRMatrix(gDiag_FC, work->rot);
+  CreatePYRMatrix((f32 *)gDiag_FC, (f32 *)work->rot);
   posY = &work->pos[1];
   posZ = &work->pos[2];
   gDiag_FC->mat[3][0] = work->pos[0];
@@ -1607,7 +1604,7 @@ s32 pbDiagDrawObject(void) {
         }
     }
     pbDiagDrawColorBars();
-    CreatePYRMatrix(gDiag_FC, sDiagRot);
+    CreatePYRMatrix((f32 *)gDiag_FC, sDiagRot);
     gDiag_FC->mat[3][0] = sDiagPos[0];
     gDiag_FC->mat[3][1] = sDiagPos[1];
     gDiag_FC->mat[3][2] = sDiagPos[2];

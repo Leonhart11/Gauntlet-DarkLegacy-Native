@@ -8,6 +8,7 @@
 #include "types.h"
 #include "game/atree.h"
 #include "game/ps2/ml_error.h"
+#include "game/ps2/ml_fmath.h"
 
 /* ---- types ---- */
 
@@ -182,7 +183,6 @@ extern s32 AnimateTree(animinfo *, s32, s32, s32, f32);
 extern s32 DoAnimation(void *, animinfo *, s32, s32, void *);
 extern void DoObjAnimation(void *, void *, s32, s32);
 extern void DoTexModSeqSub(AtreeObj *, TexMod *, s32);
-extern void WorldVector(AtreeVec *, AtreeVec *, AtreeObj *);
 
 /* ---- external data ---- */
 extern s32 gErrorCode;
@@ -1033,7 +1033,7 @@ static inline void fn_80011134_applyRootMotion(anode *owner) {
     anode *node = owner->child;
 
     if (node != NULL) {
-        WorldVector(&NODE_OBJ(node)->pos, &v, NODE_OBJ(owner));
+        WorldVector((f32 *)&NODE_OBJ(node)->pos, (f32 *)&v, (f32 *)NODE_OBJ(owner));
         v.y = 0.0f;
         NODE_OBJ(owner)->pos.x = NODE_OBJ(owner)->pos.x + v.x;
         NODE_OBJ(owner)->pos.y = NODE_OBJ(owner)->pos.y + v.y;

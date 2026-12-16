@@ -3,6 +3,7 @@
 
 #include "game/player.h"
 #include "game/ps2/ml_error.h"
+#include "game/ps2/ml_fmath.h"
 
 
 #ifndef offsetof
@@ -276,10 +277,6 @@ void start_magic(s32 player, f32 *position, u32 flags, s32 mode, f32 scale);
 void DeleteItem(void *, s32);
 s32 LineCylinderCollide(f32 *pos, f32 *a, f32 *b, f32 *out, s32 check, f32 radius, f32 height);
 f32 PointLineColl(f32 *pos, f32 *a, f32 *b, f32 *out);
-f32 fqdist(f32, f32);
-f32 NormalVector(f32 *v);
-f32 NormalVector2D(f32 *v);
-f32 Random(f32);
 void *AtreeMatch(void *tree, char *name, s32 required);
 void *EnemyTypeDesc(s32 id);
 s32 sprintf(char *, const char *, ...);
@@ -302,7 +299,6 @@ s32 StartFXSub(s32 effect, f32 *position, u32 flagsA, u32 flagsB, f32 scale);
 s32 DeleteEffect(s32, s32);
 void MBTreeSetFlags(void *, u32, s32);
 void MBNodeSetParent(void *, void *);
-void MulVecMat3(const f32 *vector, f32 *out, const f32 *matrix);
 void *MBOX_FindTexture(char *name, void *arg);
 s32 InitCustomEffect(void *tree, char *name, s32 zmod, s32 arg);
 
@@ -1100,7 +1096,6 @@ s32 StartMissile(s32 player, f32 *arg1, f32 *dir, u32 flags, MissileInfo *def, v
 }
 
 
-f32 fqdist(f32, f32);
 
 static inline f32 safe_inv(f32 len) {
     f32 inv;

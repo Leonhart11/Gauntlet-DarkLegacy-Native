@@ -1004,7 +1004,9 @@ s32 FindTexMod(void *buf, char *name, s32 flag);
 void PitchVec3(void *v, void *out, f32 ang);
 void YawVec3(void *v, void *out, f32 ang);
 f32 Random(f32 range);
-s32 Round(f32 x, f64 unused1, f64 unused2); /* extra args: needed for the original's f2/f3 constant allocation */
+/* Not via game/ps2/ml_fmath.h: DmgFxAdd needs this three-argument view of
+ * Round(f32) to reproduce the original's f2/f3 constant allocation. */
+s32 Round(f32 x, f64 unused1, f64 unused2);
 f32 acosf(f32 x);
 f32 atan2(f32 y, f32 x);
 int msgPost(int idx, int param, void *str);

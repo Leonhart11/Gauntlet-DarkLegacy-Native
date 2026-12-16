@@ -17,7 +17,7 @@
  */
 
 #include "types.h"
-#include "game/ml_fmath.h"
+#include "game/ps2/ml_fmath.h"
 
 typedef struct MBCamNode {
     /* 0x00 */ f32 mat[12];   /* 3x4 camera matrix */
@@ -101,8 +101,6 @@ extern s32 mb_blit_page[4];             /* dirty flags; [2]/[3] cleared here */
 extern s32 pb_screen_width;                /* default screen w (640) */
 extern s32 pb_screen_height;                /* default screen h (448) */
 f32 mbWindowAspect = 1.0f;                /* projection aspect (.sdata) */
-extern f32 gZeroVector[];              /* default camera position */
-extern f32 gIdentityMatrix[];              /* identity matrix */
 
 MBWINDOW* MBWindowInit(f32 ang, f32 hang);
 void MBWindowSetAng(f32 ang, f32 hang);

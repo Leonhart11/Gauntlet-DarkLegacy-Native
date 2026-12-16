@@ -7,6 +7,7 @@
 #include "common.h"
 #include "game/camera.h"
 #include "game/ps2/ml_error.h"
+#include "game/ps2/ml_fmath.h"
 
 
 /* Sound bank file: header with three tables (modes, entries, per-sound info). */
@@ -165,7 +166,6 @@ CH_INFO sChan[12];
 DcsResp sStrmMsg;
 
 extern s32 sndSysUpdate(f32);
-extern f32 NormalVector(f32 *);
 extern f64 DistanceToClosestPlayer(f32 *);
 extern s32 AudioAng(f32 *pos);
 extern s32 AudioKillMask(u32);

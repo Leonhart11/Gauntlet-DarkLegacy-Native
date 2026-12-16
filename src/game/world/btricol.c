@@ -380,6 +380,8 @@ void WorldVectorNorm(f32 *out, f32 *v, f32 x, f32 y, f32 z, f32 s) {
 
 
 f32 PointLineDist2D(f32 *, f32 *, f32 *, f32 *);
+/* Not via game/ps2/ml_fmath.h: this code was compiled against an f32 return
+ * (no frsp after the call); ml_fmath.c defines it returning f64. */
 f32 SlowNormalVector(f32 *);
 f32 LineLineDist3D2D(f32 *a, f32 *b, f32 *out, f32 *c, f32 *d, s32 flag) {
     f32 ab[4];

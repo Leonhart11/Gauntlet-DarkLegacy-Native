@@ -1,6 +1,7 @@
 /* game/ui/options.c: 0x80070a60-0x800745d0, merged from 26 single-function units. */
 #include "common.h"
 #include "game/ps2/ml_error.h"
+#include "game/ps2/ml_fmath.h"
 
 /* ------------------------------------------------------------------ */
 /* menu structures                                                     */
@@ -297,8 +298,6 @@ void *AtreeMatch(void *, char *, s32);
 u32 *AtreeInit(void *, u32 **, s32, s32);
 void AtreeDelete(void *);
 void AnimateATree(void *, s32, s32);
-void CopyMat3(void *, void *);
-void PitchMat3(void *, f32);
 void MBWorldToScreen3D(f32 *, f32 *);
 s32 FontHeight(s32, f32);
 s32 MBFontStringWidth(char *);
@@ -1971,10 +1970,10 @@ void show_optmenu(OPTMENU *menu) {
         pos[2] = optmenu_icon_z;
         MBWorldToScreen3D(menu->icon_node->pos, pos);
         menu->icon_node->scale[2] = menu->icon_node->scale[1] = menu->icon_node->scale[0] = menu->icon_scale;
-        CopyMat3(*(u8 **)(game + 4) + 0x240, menu->icon_node);
+        CopyMat3((f32 *)(*(u8 **)(game + 4) + 0x240), (f32 *)menu->icon_node);
         {
             f32 a = angle;
-            PitchMat3(menu->icon_node, a);
+            PitchMat3((f32 *)menu->icon_node, a);
         }
         AnimateATree(&menu->anim, 0, 0);
     }

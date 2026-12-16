@@ -1,5 +1,6 @@
 /* game/world/world.c: 0x800A87C8-0x800AB8E0. From sabishii-bit's Gauntlet decomp (game/world/world.c), names mapped to this project's symbols. */
 #include "game/ps2/ml_error.h"
+#include "game/ps2/ml_fmath.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -725,7 +726,6 @@ extern s32    time_stop_active;     /* global animation pause/step flag         
 extern float  gClockFrameStep;  /* per-frame delta time (seconds)              */
 
 extern s32    mlmMemUsed;
-extern u8     gIdentityMatrix[];   /* node template / name data (.data)           */
 
 /* --- external API --- */
 extern void  MBTreeSetFlags();          /* set node display flag / show           */
@@ -740,11 +740,8 @@ extern void  GetWorldMat(void*, f32*, s32);     /* fetch node world state       
 extern void  MBTreeSetZsortAdd(void*, s32, s32);
 extern void  MBTreeSetAltTex(void*, s32, s32, s32);
 extern void  MBNewWorldPsys(s32, void*, void*, s32, void*, void*); /* spawn psys   */
-extern void  CopyMat4(void*, void*);
 extern void  ZeroAnimData(void*);
 extern s32   CalcAnimData(void*, f32*, void*, s32, s32, s32, f32); /* sample anim */
-extern void  CreatePYRMatrix(void*, f32*);  /* apply anim rotation (variant A)      */
-extern void  CreateRYPMatrix(void*, f32*);  /* apply anim rotation (variant B)      */
 extern void  WorldObjectExplode(WorldObj*, f32*);
 extern int   strcmp(const char*, const char*);
 extern char* strstr(const char*, const char*);
@@ -871,7 +868,7 @@ s32 DoWorldAnimSub(struct worldanim* wa, void** panim, u8* animBase) {
 
     if ((mode & 0xFFF) == 0) {
         /* No keyframes: reset to the template pose. */
-        CopyMat4(gIdentityMatrix, node);
+        CopyMat4(gIdentityMatrix, (f32 *)node);
         ZeroAnimData(panim);
     } else {
         curframe = wa->curframe;
@@ -879,9 +876,9 @@ s32 DoWorldAnimSub(struct worldanim* wa, void** panim, u8* animBase) {
             /* Rotation. */
             if (mode & 7) {
                 if (mode & 0x8000) {
-                    CreatePYRMatrix(node, xf);
+                    CreatePYRMatrix((f32 *)node, xf);
                 } else {
-                    CreateRYPMatrix(node, xf);
+                    CreateRYPMatrix((f32 *)node, xf);
                 }
             }
             /* Translation = object origin + sampled offset. */

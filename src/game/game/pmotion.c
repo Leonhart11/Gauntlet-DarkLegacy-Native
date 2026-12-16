@@ -1,6 +1,7 @@
 /* game/game/pmotion.c: 0x8008091c-0x80089120, merged from 24 single-function units. */
 #include "common.h"
 #include "game/ps2/ml_error.h"
+#include "game/ps2/ml_fmath.h"
 
 /* auto/text_8008091C.c: get_player_pos from sabishii-bit's draft of get_player_pos (game/game/pmotion.c): their file with the other functions removed, names mapped to this project's symbols. */
 /*
@@ -2107,7 +2108,6 @@ extern Effect Effects[]; /* live SFX pool, stride 0xF0 -- game/effect.h */
 extern s32 gBossRuneBeamEffect;
 extern s32 gBossRuneEffect;
 extern s32 gSplashTex;
-extern f32 gZeroVector[];
 
 /* ------------------------------------------------------------------ */
 /* extern functions                                                    */
@@ -2124,11 +2124,6 @@ extern s32 sumnerSpeechActive(void);
 extern s32 player_collis_exit(void* p);
 extern s32 msgPost(s32 code, s32 player, void* arg);
 extern u32 WorldObjGetAllFlags(WorldObj* obj);
-extern f32 NormalVector2D(f32* vec);
-extern f32 NormalVector(f32* vec);
-extern void CopyMat3(f32* src, f32* dst);
-extern f32 fqdist(f32 x, f32 y);
-extern f32 smallsqrt(f32 v);
 extern void AudioWorldHitPlyr(void* p);
 extern s32 damage_player(s32 i, f32 dmg, s32 mode, s32 flags, f32* dir);
 extern f32 DamageItem(void* target, u32 flags, s32 pidx, f32 range); /* hit test -> priority */
@@ -2215,10 +2210,6 @@ static f32 new_offset[16][2] = {
 extern f32 gDefaultPlayerPosition[];
 extern f32 sPlayerStartPositions[];
 extern f32 gPlayerStartYaw;
-extern u8 gIdentityMatrix[];
-extern void YawMat3(f32* mat, f32 yaw);
-extern void CopyMat4(f32* src, f32* dst);
-extern s32 RandInt(s32 limit);
 extern void GetObjWorldMat(f32* mat, f32* fwd, f32* anchor);
 extern void UpdatePlayerWorldMat(Player* p, s32 a2);
 extern f32 sin(f32 angle);
@@ -2248,7 +2239,6 @@ extern s32 PlayerKnockback(Player* p, f32* out, f32 angle);
 extern f32 PlayerGetTarget(Player* p, f32* pos, f32* dir, f32* out,
                            int* outId, u8** outObj);
 extern s32 StartFXNoLoop(s32 type, f32* pos);
-extern void CreateDirMatrix(f32* matrix, f32* direction, f32* up);
 extern s32 GetWorldMat(void* node, f32* matrix, f32* offset);
 extern void AudioPlayEvt101IfIdle(s32 pos);
 extern void AudioPlayerHalo(s32 player);
@@ -2280,7 +2270,6 @@ extern void MBPsysSetPTex(void* psys, s32 texture);
 extern void MBPsysSetERate4(void* psys, f32 a, f32 b, f32 c, f32 d);
 extern void MBPsysSetETime(void* psys, f32 duration, f32 repeat);
 extern void MBPsysSetPSpeed(void* psys, f32 speed);
-extern void CreateYPRMatrix(f32* matrix, f32* angles);
 extern s32 player_get_powerup_state(void* p, s32 type, u32 mask, f32 amount);
 extern void ShakeCamera(s32 type, s32 count, s32 delay, f32 radius,
                         s32 priority);
@@ -2292,7 +2281,6 @@ extern void AudioPlayerTurbo(s32 player, s32 a2, s32 a3);
 extern s32 MBOX_ReallyFindObject(const char* name, s32 first, s32 last,
                                  s32 exact);
 extern s32* AtreeFindMbidxNode(void* tree, s32 mbidx);
-extern void MulVecMat4(f32* vector, f32* out, f32* matrix);
 extern void CalcTargetDir(f32* velocity, f32 targetScale, f32 speed,
                           f32 gravity, f32 lift);
 extern void StartFamiliarFireBall(s32 effect, s32 player, f32* position, f32* velocity,
@@ -2306,8 +2294,6 @@ extern s32 StartMagicPlayerFX(f32* position);
 extern void start_magic(s32 player, f32* position, u32 flags, s32 mode,
                         f32 scale);
 extern f32 ModifyPlayerDpos(Player* p, f32* from, f32* dpos, f32 distance, f32 scale, u32 flags, s32 targetId, u32 target);
-extern void ReflectVector2D(const f32* vector, const f32* normal, f32* out);
-extern f64 SlowNormalVector(f32* vector);
 extern void PlayerSetGrabbed(Player* player, void* parent, f32* position);
 extern void PlayerUnsetGrabbed(Player* player, s32 restore);
 extern void AudioWalk(s32 player, s32 variant, s32 kind);

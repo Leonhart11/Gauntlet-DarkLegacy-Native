@@ -10,6 +10,7 @@
 #include "game/mbnode.h"
 #include "game/player.h"
 #include "game/ps2/ml_error.h"
+#include "game/ps2/ml_fmath.h"
 
 /* ENEMY.OBJ owns the parallel type tables at 0x8011AF48..0x8011BFF8.
  * The Xbox PDB corroborates the 36-byte type/desc/prefix record and the
@@ -442,8 +443,6 @@ void move_logic19(s32 index); void move_logic20(s32 index); void move_logic21(in
 void move_logic22(int index); void move_logic23(s32 index); void move_logic24(s32 index);
 void move_logic28(int index); void move_logic29(int index); void move_logic30(s32 index);
 void move_logic31(int index);
-extern void CreateYPRMatrix(f32* mat, f32* pyr);        /* pyr -> rotation matrix (fwd) */
-extern void CopyMat3(f32* src, f32* dst);           /* 0x800BE8C8 (fwd) */
 
 /* MWCC provides the integer route-magnitude operation directly. */
 #ifdef __MWERKS__
@@ -479,8 +478,6 @@ s32 check_vacancy(s32 index, f32* pos);             /* validate spawn position *
 void enemy_death_fx(Enemy* enemy);                     /* garm2 death-direction FX */
 
 /* --- cross-module callees --- */
-extern f32 fqdist(f32 x, f32 z);               /* 2D magnitude */
-extern f32 NormalVector(f32* vector);
 extern void UpdateObjColOffset(f32* worldmat, f32* coll_offset); /* refresh coll_pos */
 extern s32 DeleteEffect(s32 idx, s32 mode);         /* sfx.c 0x80097790 */
 extern void* EnemyWallCollide(f32 rad, f32* from, f32* to, f32* hitnrm); /* world probe */
@@ -489,8 +486,6 @@ extern s32 SlideAlongWall(f32 rad, f32* pos, f32* trans, f32* hitnrm, f32* out);
 extern s32 check_enemy_pos(f32* start, f32* out, s32 slot);
 extern s32 DoEnemyItemCollide(s32 index, f32* oldc, f32* newc, s32 moved);
                                                     /* player collide + damage */
-extern void CreateYPRMatrix(f32* mat, f32* pyr);        /* pyr -> rotation matrix */
-extern void CopyMat3(f32* src, f32* dst);           /* 0x800BE8C8 */
 extern void MBTreeSetFlags(struct mbnode* n, s32 a, s32 b); /* node show/update */
 extern void MBTreeClearFlags(struct mbnode* n, s32 a, s32 b); /* node update */
 extern s32 MBTreeGetAlpha(struct mbnode* n);
@@ -500,7 +495,6 @@ extern s32 EnemyStartMissile(void* enemy, f32* aimPosition, f32* pos, s32 kind);
 extern void AudioDemonFireBall(f32* pos);
 extern void AudioEnemyShootFireball(f32* pos);
 extern void AudioEnemyShootArrow(f32* pos);
-extern void CreateDirMatrix(f32* matrix, f32* direction, f32* up);
 extern void StartEnemyDeathFX(f32* matrix);
 
 /* --- module data shared with other enemy helpers --- */
@@ -632,7 +626,6 @@ extern void format_brain(s32 index);           /* AI-change transition hook */
 extern void set_enemy_trans(Enemy* e, f32 spd, f32 ang); /* accel along angle */
 extern f32 offset_step5[];    /* 0x8011BF60 imp retreat-speed ramp table */
 extern s32 suicide_bomber_idx;      /* current suicide-bomber slot; -1 when absent */
-extern s32 RandInt(s32 n);
 extern level_data* gCurLevel;         /* 0x8034483C active level record */
 extern f32 sin(f32 x);
 extern f32 cos(f32 x);
@@ -718,7 +711,6 @@ extern s32 enemy_node_deleting;      /* node-delete reentry guard */
 extern s32 heal_player(Player* player, f32 amount);
 extern void do_heal_players(f32 amount, Player* player, f32 (*matrix)[4]);
 extern void ModifyDamage(f32 armor, f32* damage, u32* damage_type, u32 shield);
-extern void CopyMat4(f32* source, f32* destination);
 extern void UpdateObjWorldMat(f32* matrix);
 extern void UpdateObjOffsets(f32* matrix, f32* coll_offset, f32* attn_offset);
 extern void SetEnemyObj(Enemy* e, s32 type, s32 level);
@@ -748,7 +740,6 @@ extern f32 ene_health_scale[];
 extern s32 MaxRightPathIndex;   /* 0x80344724 active milestone count */
 
 /* --- generate_enemy externs --- */
-extern s32 RandInt(s32 n);
 extern s32 check_enemy_pos(f32* start, f32* out, s32 slot);
 extern void init_enemy(s32 slot, f32* pos, s32 type, s32 level, s32 spew);
 extern void UpdateObjWorldMat(f32* worldmat);              /* claim grid cell */
@@ -779,7 +770,6 @@ extern s32 EnemyItemCollision(s32 a, void* obj);
 
 /* 0x80045FE4 - enemy-vs-world-object damage (type from wobj flag nibble) */
 extern u32 WorldObjGetAllFlags(void* wobj);
-extern f32 NormalVector2D(f32* v);
 
 /* 0x8004CE38 - pick turn direction: which of +/-step headings nears the player */
 
@@ -5400,7 +5390,7 @@ void do_enemies(void)
                     if ((cc != E_HIT_REACT1 && cc != E_HIT_REACT2 && cc != E_DYING) ||
                         e->skinfx.nframes <= 0.0f) {
                         if (e->type == E_GOLEM) {
-                            if (RandInt(2) == 0) {
+                            if ((s32)RandInt(2) == 0) {
                                 AudioSuchBravery(e->area);
                             } else {
                                 AudioHeroicEffort(e->area);
@@ -6563,7 +6553,7 @@ s32 get_enemy_spew(s32 type, s32 level, s32 spew)
     case 21:
     case 22:
         if (spew != 2 && spew != 4) {
-            spew = RandInt(1) != 0 ? 4 : 2;
+            spew = (s32)RandInt(1) != 0 ? 4 : 2;
         }
         break;
     case 2:
@@ -6891,7 +6881,6 @@ extern s32   gen_model;
 extern s32   lbl_80344750;
 extern s32   lbl_8034474C;
 extern struct mbnode* gSceneRoot;
-extern f32   gIdentityMatrix[];
 extern void* sGoodWizObj;
 extern char* shadowdesc[];
 extern char* e_actnames[];

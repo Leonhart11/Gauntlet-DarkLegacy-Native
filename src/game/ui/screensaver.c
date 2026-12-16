@@ -8,6 +8,7 @@
 #include "game/player.h"
 #include "game/atree.h"
 #include "game/controls.h"
+#include "game/ps2/ml_fmath.h"
 
 typedef struct Vec3f {
     f32 x, y, z;
@@ -122,13 +123,6 @@ anode *AtreeInit(void *, atree *, s32, u32);
 void AtreeDelete(void *);
 void AnimateATree(void *, s32, s32);
 
-f32 Random(f32 range);
-s32 RandInt(s32 range);
-void NormalVector(Vec3f *v);
-void CreateDirMatrix(f32 (*mtx)[4], Vec3f *dir, s32 up);
-void PitchMat3(f32 (*mtx)[4], f32 angle);
-void MulMat3(f32 (*mtx)[4], void *src, MBNodeView *out);
-void MulVec4Mat4(Vec3f *v, f32 *out, void *mtx);
 
 void ClearAllPlayerControls(s32);
 void EnablePlayerControls(void);
@@ -990,7 +984,7 @@ static void ScreenSaverUpdateWeap(s32 arg0) {
         sWeapons[arg0].vel.x = sStartVel[arg0].x;
         sWeapons[arg0].vel.y = sStartVel[arg0].y;
         sWeapons[arg0].vel.z = sStartVel[arg0].z;
-        NormalVector(&sWeapons[arg0].vel);
+        NormalVector((f32 *)&sWeapons[arg0].vel);
         sWeapons[arg0].angle = 0.0f;
         sWeapons[arg0].onscreen = 0;
         sWeapons[arg0].speed = ssave_speed * (0.9 + Random(0.2f));
@@ -1003,10 +997,10 @@ static void ScreenSaverUpdateWeap(s32 arg0) {
     sWeapons[arg0].pos.z = sWeapons[arg0].pos.z + speed * sWeapons[arg0].vel.z;
     sWeapons[arg0].angle += -ssave_dpitch * dt;
     wrapAngle(&sWeapons[arg0].angle);
-    CreateDirMatrix(mtx, &sWeapons[arg0].vel, 0);
-    PitchMat3(mtx, getAngle(arg0));
-    MulMat3(mtx, gMBCurWindow + 0x64, sWeapons[arg0].node);
-    MulVec4Mat4(&sWeapons[arg0].pos, v, gMBCurWindow + 0x64);
+    CreateDirMatrix((f32 *)mtx, (f32 *)&sWeapons[arg0].vel, 0);
+    PitchMat3((f32 *)mtx, getAngle(arg0));
+    MulMat3((f32 *)mtx, (f32 *)(gMBCurWindow + 0x64), (f32 *)sWeapons[arg0].node);
+    MulVec4Mat4((f32 *)&sWeapons[arg0].pos, v, (f32 *)(gMBCurWindow + 0x64));
     if (sWeapons[arg0].pos.z > ssave_max_z) {
         side = 5;
     } else if (sWeapons[arg0].pos.z < ssave_min_z) {
@@ -1055,7 +1049,7 @@ static void ScreenSaverUpdateWeap(s32 arg0) {
             break;
         }
         if (side != 0) {
-            NormalVector(&sWeapons[arg0].vel);
+            NormalVector((f32 *)&sWeapons[arg0].vel);
             sWeapons[arg0].onscreen = -10;
         }
     } else if (sWeapons[arg0].onscreen < 0) {

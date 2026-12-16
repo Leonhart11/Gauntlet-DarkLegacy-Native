@@ -5,6 +5,7 @@
 #include "game/gamemode.h"
 #include "game/options.h"
 #include "game/player.h"
+#include "game/ps2/ml_fmath.h"
 
 extern s32    gGameMode;
 extern s64    gControllerButtons;
@@ -13,7 +14,6 @@ extern s32    gFrameTicks;
 extern u32    pbLoad;
 
 extern char* strcpy(char* dst, const char* src);
-extern s32   RandInt(s32 range);
 extern void  DrawTextKeepScale(f32 scale, s32 x, s32 y, u32 font, u32 color, u8* str);
 extern s32   new_menu_accept(s32 player, s32 allow_start);
 extern s32   new_menu_back(s32 player);

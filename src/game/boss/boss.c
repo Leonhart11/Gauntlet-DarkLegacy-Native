@@ -5,6 +5,7 @@
 #include "common.h"
 #include "game/enemy.h"
 #include "game/ps2/ml_error.h"
+#include "game/ps2/ml_fmath.h"
 
 
 typedef struct PowerupItemView {
@@ -89,7 +90,6 @@ s32 gBossDead;
 s32 gBossActive;
 
 /* externs */
-extern u8 gIdentityMatrix[];
 extern s32 num_joined_players;
 extern s32 gCurWorldIdx;
 extern s32 sMusicSubState;
@@ -105,12 +105,9 @@ extern s32 sItemFile1Buf;
 extern Enemy gEnemies[];
 
 PowerupItemView *PlaceItem(s32, s32, char *, void *);
-void CopyMat4(void *, void *);
 s32 StartFXSub(s32, void *, s32, s32, f32);
 void SfxSetDamage(s32, s32, s32, f32, f32, f32);
 void SfxSetMorph(s32, s32, s32, f32);
-f32 Random(f32);
-void YawVec3(f32 *, f32 *, f32);
 f32 FloorPos(void *pos, s32, f32, f32);
 void UpdateObjWorldMat(void *);
 int sprintf(char *, const char *, ...);
@@ -359,7 +356,7 @@ s32 StartSpewItem(s32 a, s32 b, char *name, s32 d, s32 e, f32 *p, f32 *q, f32 f)
     if (gNumSpewItems >= 0x20) {
         return -1;
     }
-    CopyMat4(gIdentityMatrix, mtx);
+    CopyMat4(gIdentityMatrix, (f32 *)mtx);
     mtx[3][0] = p[0];
     mtx[3][1] = p[1];
     mtx[3][2] = p[2];
@@ -438,7 +435,7 @@ static inline s32 AddCoin2(s32 a, s32 b, char *name, s32 value, s32 e, f32 *p, f
     if (gNumSpewItems >= 0x20) {
         return -1;
     }
-    CopyMat4(gIdentityMatrix, mtx);
+    CopyMat4(gIdentityMatrix, (f32 *)mtx);
     mtx[3][0] = p[0];
     mtx[3][1] = p[1];
     mtx[3][2] = p[2];
