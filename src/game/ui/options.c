@@ -1253,7 +1253,7 @@ void do_controlsmenu(OPTMENU *menu, s32 arg1) {
     }
 }
 
-static inline void fn_8007234C_draw(VolumeBar *bar, OPTMENU *obj, OPTITEM *e, s32 t, s32 sel) {
+static inline void place_volume_slider(VolumeBar *bar, OPTMENU *obj, OPTITEM *e, s32 t, s32 sel) {
     s32 x = t + OPTMENU_VOL_DY;
     position_audioslider(bar, obj->x, e->draw_y + x, OPTAUDIO_VOL_WIDTH, OPTAUDIO_VOL_HEIGHT, sel);
 }
@@ -1281,10 +1281,10 @@ void do_audiomenu(OPTMENU *obj) {
         sel = (i == obj->sel) ? 0 : 1;
         switch (e->code) {
         case 23:
-            fn_8007234C_draw((VolumeBar *)(base + 0x50), obj, e, t, sel);
+            place_volume_slider((VolumeBar *)(base + 0x50), obj, e, t, sel);
             break;
         case 24:
-            fn_8007234C_draw((VolumeBar *)(base + 0x68), obj, e, t, sel);
+            place_volume_slider((VolumeBar *)(base + 0x68), obj, e, t, sel);
             break;
         case 25:
             e->on = *p + 1;
@@ -1835,7 +1835,7 @@ void show_optmenu(OPTMENU *menu) {
 #pragma pop
 
 /* same as remove_optmenu */
-inline void fn_80073718_reset(OPTMENU *arg0) {
+inline void remove_optmenu_copy(OPTMENU *arg0) {
     AtreeDelete((atree *)&arg0->anim);
     if (arg0->icon_node != NULL) {
         arg0->icon_node = (void *)MBRemoveNode((mbnode *)arg0->icon_node, 1);
@@ -1863,7 +1863,7 @@ void end_optmenu(s32 arg0, s32 arg1) {
     if (arg1 < 0) {
         for (i = 0; i < options_level; i++) {
             if (optionsStack[i] != NULL) {
-                fn_80073718_reset(optionsStack[i]);
+                remove_optmenu_copy(optionsStack[i]);
             }
         }
         optionsStack[0] = optionsStack[options_level];
@@ -1880,7 +1880,7 @@ void end_optmenu(s32 arg0, s32 arg1) {
     if (arg1 <= 0 && (obj->flags & 0x20)) {
         obj->finish_timer = 1;
     } else {
-        fn_80073718_reset(obj);
+        remove_optmenu_copy(obj);
     }
     if (arg0 < 0) {
         options_level--;
@@ -1904,7 +1904,7 @@ void end_optmenu(s32 arg0, s32 arg1) {
 
 
 
-static inline s32 fn_80073998_clear(void) {
+static inline s32 reset_options_stack(void) {
     s32 i;
     if (options_state == 1) {
         options_state = 0;
@@ -1917,7 +1917,7 @@ static inline s32 fn_80073998_clear(void) {
 
 s32 finish_optmenu(OPTMENU *obj, s32 force) {
     if (obj->active == 0 || obj->finish_timer == 0) {
-        return fn_80073998_clear();
+        return reset_options_stack();
     }
     obj->finish_timer += vb_elapsed_menu;
     if (obj->finish_timer > OPTMENU_FINISH_FRAMES || force != 0) {
@@ -1934,7 +1934,7 @@ s32 finish_optmenu(OPTMENU *obj, s32 force) {
         obj->active = 0;
         obj->finish_timer = 0;
         {
-            s32 ret = fn_80073998_clear();
+            s32 ret = reset_options_stack();
             return ret;
         }
     }
@@ -1990,7 +1990,7 @@ void start_optmenu(OPTMENU *arg0, s32 arg1) {
 }
 
 
-static inline s32 fn_80073C78_lineHeight(OPTMENU *obj) {
+static inline s32 optmenu_line_height(OPTMENU *obj) {
     return FontHeight(OPTMENU_FONT, obj->scale);
 }
 
@@ -2032,7 +2032,7 @@ void start_optmenu_nostack(OPTMENU *obj, s32 id) {
     obj->finish_timer = 0;
     obj->time = 0;
     if (obj->h <= 0) {
-        h = fn_80073C78_lineHeight(obj);
+        h = optmenu_line_height(obj);
         for (i = 0; i < obj->num_items; i++) {
             total += obj->items[i].dy + h;
         }

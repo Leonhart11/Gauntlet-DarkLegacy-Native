@@ -7479,17 +7479,17 @@ void CopyCam(void *s, void *d) {
 }
 
 
-static inline Camera *fn_8002E548_getCam(CameraStateView *mgr, s32 i) {
+static inline Camera *camStateCamera(CameraStateView *mgr, s32 i) {
     return &mgr->cameras[i];
 }
 
-static inline void fn_8002E548_addVec(f32 *dst, f32 *a, f32 *b) {
+static inline void camAddVec3(f32 *dst, f32 *a, f32 *b) {
     dst[0] = a[0] + b[0];
     dst[1] = a[1] + b[1];
     dst[2] = a[2] + b[2];
 }
 
-static inline void fn_8002E548_copy(f32 *dst, f32 *src) {
+static inline void camCopyVec3(f32 *dst, f32 *src) {
     dst[0] = src[0];
     dst[1] = src[1];
     dst[2] = src[2];
@@ -7511,14 +7511,14 @@ void ProcCamera_8002E548(s32 arg0, s32 arg1) {
         }
         if ((gGameBusy | gGameplayPauseTimer) == 0) {
             WorldVector(cam->vel, v, cam->mat[0]);
-            fn_8002E548_addVec(cam->wpos, cam->wpos, v);
+            camAddVec3(cam->wpos, cam->wpos, v);
             WorldVector(cam->avel, v, cam->mat[0]);
-            fn_8002E548_addVec(cam->attn, cam->attn, v);
+            camAddVec3(cam->attn, cam->attn, v);
         }
         if (arg1 == 0 || arg0 != 0 || cam->c_mode != 3) {
-            fn_8002E548_copy(cam->mat[3], cam->wpos);
+            camCopyVec3(cam->mat[3], cam->wpos);
         } else {
-            fn_8002E548_copy(cam->mat[3], mgr->recorder_wpos);
+            camCopyVec3(cam->mat[3], mgr->recorder_wpos);
         }
     }
 }

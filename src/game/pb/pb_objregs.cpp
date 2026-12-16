@@ -1372,7 +1372,7 @@ s32 setChrome(DoRegs *obj, s32 arg1, Material *mat, f32 (*mtx)[4]) {
 
 /* setPrimAlpha / setPrimColor (0x800C6350) */
 
-static inline void fn_800C6350_setPose(DoRegs *obj, ObjRegsWork *s, s32 big) {
+static inline void setPrimBlend(DoRegs *obj, ObjRegsWork *s, s32 big) {
     s64 v = big ? 0x48 : 0x44;
     if (obj->r30.q != v) {
         if (big) {
@@ -1428,7 +1428,7 @@ void setPrimAlpha(DoRegs *obj, s32 flags, s32 mask, Material *mat) {
         }
     }
     if (!(obj->flags & 2)) {
-        fn_800C6350_setPose(obj, s, flags & 0x800000);
+        setPrimBlend(obj, s, flags & 0x800000);
     }
 }
 

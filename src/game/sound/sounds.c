@@ -1128,7 +1128,7 @@ void AudioEnemyBite(s32 *arg0) {
 
 
 
-static inline s32 fn_8009E108_load(void) {
+static inline s32 FindBossSpeechSound(void) {
     if (gBossType > 0) {
         switch (gBossType) {
         case 0x29:
@@ -1235,46 +1235,46 @@ void AudioSetupBossStreams(s32 arg0, char *name) {
         }
 
         sprintf(sSpeechNameBuf, "S_%s%sCLOSE", first, death);
-        sBossSnd564[arg0] = fn_8009E108_load();
+        sBossSnd564[arg0] = FindBossSpeechSound();
         sprintf(sSpeechNameBuf, "S_%s%sCLOSE", second, death);
-        sBossSnd584[arg0] = fn_8009E108_load();
+        sBossSnd584[arg0] = FindBossSpeechSound();
         sprintf(sSpeechNameBuf, "S_%s%sFAR", first, death);
-        sBossSnd5A4[arg0] = fn_8009E108_load();
+        sBossSnd5A4[arg0] = FindBossSpeechSound();
         sprintf(sSpeechNameBuf, "S_%s%sFAR", second, death);
-        sBossSnd5C4[arg0] = fn_8009E108_load();
+        sBossSnd5C4[arg0] = FindBossSpeechSound();
         if (count < 2) {
             sprintf(sSpeechNameBuf, "S_%sHITCLOSE", first);
-            sBossSnd5E4[arg0] = fn_8009E108_load();
+            sBossSnd5E4[arg0] = FindBossSpeechSound();
             sprintf(sSpeechNameBuf, "S_%sHITFAR", first);
-            sBossSnd604[arg0] = fn_8009E108_load();
+            sBossSnd604[arg0] = FindBossSpeechSound();
         }
         if (count != 0) {
             sprintf(sSpeechNameBuf, "S_%sHIT1CLOSE", second);
-            sBossSnd624[arg0] = fn_8009E108_load();
+            sBossSnd624[arg0] = FindBossSpeechSound();
             sprintf(sSpeechNameBuf, "S_%sHIT2CLOSE", second);
-            sBossSnd644[arg0] = fn_8009E108_load();
+            sBossSnd644[arg0] = FindBossSpeechSound();
             sprintf(sSpeechNameBuf, "S_%sHIT1FAR", second);
-            sBossSnd664[arg0] = fn_8009E108_load();
+            sBossSnd664[arg0] = FindBossSpeechSound();
             sprintf(sSpeechNameBuf, "S_%sHIT2FAR", second);
-            sBossSnd684[arg0] = fn_8009E108_load();
+            sBossSnd684[arg0] = FindBossSpeechSound();
         } else {
             sprintf(sSpeechNameBuf, "S_%sHITCLOSE", second);
-            sBossSnd624[arg0] = fn_8009E108_load();
+            sBossSnd624[arg0] = FindBossSpeechSound();
             sBossSnd644[arg0] = sBossSnd624[arg0];
             sprintf(sSpeechNameBuf, "S_%sHITFAR", second);
-            sBossSnd664[arg0] = fn_8009E108_load();
+            sBossSnd664[arg0] = FindBossSpeechSound();
             sBossSnd684[arg0] = sBossSnd664[arg0];
         }
         if (variant == 2) {
             sprintf(sSpeechNameBuf, "S_%sSTRIKE", first);
-            sBossSnd6A4[arg0] = fn_8009E108_load();
+            sBossSnd6A4[arg0] = FindBossSpeechSound();
             sprintf(sSpeechNameBuf, "S_%sSTRIKE", second);
-            sBossSnd6C4[arg0] = fn_8009E108_load();
+            sBossSnd6C4[arg0] = FindBossSpeechSound();
         } else if (variant == 1) {
             sprintf(sSpeechNameBuf, "S_%sBITE", first);
-            sBossSnd6A4[arg0] = fn_8009E108_load();
+            sBossSnd6A4[arg0] = FindBossSpeechSound();
             sprintf(sSpeechNameBuf, "S_%sBITE", second);
-            sBossSnd6C4[arg0] = fn_8009E108_load();
+            sBossSnd6C4[arg0] = FindBossSpeechSound();
         }
     }
 }
@@ -1282,7 +1282,7 @@ void AudioSetupBossStreams(s32 arg0, char *name) {
 /* Functions from 0x8009EDF0 to 0x8009EE2C, found by decomp-toolkit. */
 
 
-static inline void fn_8009EDF0_Set(s32 idx, s32 val) {
+static inline void SetActiveTrack(s32 idx, s32 val) {
     sActiveTrackId[idx] = val;
 }
 
@@ -1560,12 +1560,12 @@ void AudioPlayerSeverePain(s32 arg0) {
 
 
 
-static inline Player *fn_8009F860_Player(s32 i) {
+static inline Player *PlayerByIndex(s32 i) {
     return &gPlayers[i];
 }
 
 void AudioPlayerEatFood(s32 arg0, s32 arg1) {
-    Player *p = fn_8009F860_Player(arg0);
+    Player *p = PlayerByIndex(arg0);
     s32 vol;
 
     if ((s32)RandInt(4) == 0) {
@@ -1692,7 +1692,7 @@ void AudioCountDown(s32 arg0) {
 }
 
 
-static inline s32 fn_8009FD38_inline(s32 id) {
+static inline s32 PlayMapDotSound(s32 id) {
     if (id < 0) {
         return id;
     }
@@ -1709,7 +1709,7 @@ void AudioMapDot(void) {
 
 
 
-static inline char *fn_8009FD84_GetEntry(s32 idx) {
+static inline char *GetWorldSound(s32 idx) {
     if (idx >= 0) {
         char *e = (char *)gWorldData->sounds + idx * 0x18;
         if ((s32)((sound_data *)e)->idx >= 0) {
@@ -1721,7 +1721,7 @@ static inline char *fn_8009FD84_GetEntry(s32 idx) {
 
 void AudioEnterNextStage(void) {
     struct audio_data *p = gCurLevel->audio;
-    sound_data *e = (sound_data *)(fn_8009FD84_GetEntry(p->entersnd));
+    sound_data *e = (sound_data *)(GetWorldSound(p->entersnd));
     s32 id;
 
     if (e != NULL && p->namesnd >= 0) {
@@ -1816,7 +1816,7 @@ void AudioWelcomeBack(s32 arg0, s32 arg1) {
     }
 }
 
-static inline f32 fn_800A01A8_play(s32 id, s32 vol, f32 f) {
+static inline f32 AudioNameQueAdd(s32 id, s32 vol, f32 f) {
     if (good_wiz_state > 2) {
         return 0.0f;
     }
@@ -1845,7 +1845,7 @@ void AudioWithName(s32 arg0, s32 arg1, s32 arg2, s32 arg3, f32 f) {
     }
 
     if (arg0 >= 0) {
-        f = fn_800A01A8_play(arg0, vol, f);
+        f = AudioNameQueAdd(arg0, vol, f);
         if (f) {
             f = -1.0f;
         } else {
@@ -1853,7 +1853,7 @@ void AudioWithName(s32 arg0, s32 arg1, s32 arg2, s32 arg3, f32 f) {
         }
     }
     if (id1 >= 0) {
-        f = fn_800A01A8_play(id1, vol, f);
+        f = AudioNameQueAdd(id1, vol, f);
         if (f) {
             f = -1.0f;
         } else {
@@ -1861,7 +1861,7 @@ void AudioWithName(s32 arg0, s32 arg1, s32 arg2, s32 arg3, f32 f) {
         }
     }
     if (id2 >= 0) {
-        f = fn_800A01A8_play(id2, vol, f);
+        f = AudioNameQueAdd(id2, vol, f);
         if (f) {
             f = -1.0f;
         } else {
@@ -1869,7 +1869,7 @@ void AudioWithName(s32 arg0, s32 arg1, s32 arg2, s32 arg3, f32 f) {
         }
     }
     if (arg2 >= 0) {
-        f = fn_800A01A8_play(arg2, vol, f);
+        f = AudioNameQueAdd(arg2, vol, f);
         if (f) {
             f = -1.0f;
         } else {
@@ -1877,7 +1877,7 @@ void AudioWithName(s32 arg0, s32 arg1, s32 arg2, s32 arg3, f32 f) {
         }
     }
     if (arg3 >= 0) {
-        fn_800A01A8_play(arg3, vol, f);
+        AudioNameQueAdd(arg3, vol, f);
     }
 }
 
@@ -2366,7 +2366,7 @@ void AudioSetupLevelStreams(void) {
 
 
 
-static inline void fn_800A1614_Format(char *buf, char *name, const char *star, const char *a, const char *b) {
+static inline void FormatElevSoundName(char *buf, char *name, const char *star, const char *a, const char *b) {
     if (*name == '*') {
         sprintf(buf, star, name + 1);
     } else if (gCurLevel->bosstype >= 0) {
@@ -2383,10 +2383,10 @@ void AudioBuildMusicName(void) {
     s32 b;
 
     for (i = 0; i < 6; i++) {
-        fn_800A1614_Format(sSpeechNameBuf, elev_desc[i], "S_%sROTATE", "S_ELV%s%cB", "S_ELV%s%c");
+        FormatElevSoundName(sSpeechNameBuf, elev_desc[i], "S_%sROTATE", "S_ELV%s%cB", "S_ELV%s%c");
         elev_sound[i].move = AudioFindSound(sSpeechNameBuf, -1, 0);
         if (elev_sound[i].move >= 0) {
-            fn_800A1614_Format(sSpeechNameBuf, elev_desc[i], "S_%sSTOP", "S_ELV%sSTP%cB", "S_ELV%sSTP%c");
+            FormatElevSoundName(sSpeechNameBuf, elev_desc[i], "S_%sSTOP", "S_ELV%sSTP%cB", "S_ELV%sSTP%c");
             elev_sound[i].stop = AudioFindSound(sSpeechNameBuf, -1, 0);
             if (best.move < 0 && (a = elev_sound[i].move) >= 0 && (b = elev_sound[i].stop) >= 0) {
                 best.move = a;

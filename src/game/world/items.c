@@ -123,7 +123,6 @@ f32 sPlayerStartPositions[14][3];
 /* ---- per-function declarations (hoisted) ---- */
 void ProcessItems(void);
 s32 EnemyItemCollision(s32, Item *);
-void fn_8005EE18_unused(void);
 extern s32            sWindowCameraVariant0;
 extern s32            sWindowCameraVariant1;
 extern u32   strlen(const char* text);
@@ -665,7 +664,7 @@ void SetPlayerStartPos(s32 idx) {
 }
 
 
-static inline f32 fn_800668F8_distSq(f32 *a, f32 *b) {
+static inline f32 distSq3(f32 *a, f32 *b) {
     f32 dx = a[0] - b[0];
     f32 dy = a[1] - b[1];
     f32 dz = a[2] - b[2];
@@ -686,7 +685,7 @@ s32 (ClosestStartPos)(f32 *pos) {
         if (WorldOpen(crystal_order[i]) == 0) {
             continue;
         }
-        d = fn_800668F8_distSq(sPlayerStartPositions[i], pos);
+        d = distSq3(sPlayerStartPositions[i], pos);
         if (best < 0.0 || d < best) {
             best = d;
             found = i;
@@ -2027,7 +2026,7 @@ Item* (NewItemPtr)(void) {
     return p;
 }
 
-static inline s32 fn_80064154_type(Item *obj) {
+static inline s32 ItemInfoType(Item *obj) {
     s32 type = obj->info->type;
     return type;
 }
@@ -2052,7 +2051,7 @@ void (AddItemSub)(Item *obj) {
             MBNodeSetParent(obj->objgrp.node, m);
         }
         UpdateObjWorldMat(&obj->objgrp);
-        switch (fn_80064154_type(obj)) {
+        switch (ItemInfoType(obj)) {
         case 5:
             if (obj->data.trigger.flags & 0x400) {
                 t = obj->data.trigger.target;
@@ -2157,7 +2156,7 @@ s32 CollectSafeRocks(s32 *out, s32 max, s32 flag) {
 }
 
 
-static inline s32 fn_80063DB0_level(Item *arg0) {
+static inline s32 ItemDamageLevel(Item *arg0) {
     s32 cur = arg0->health;
     s32 max = arg0->info->item.hitpoints;
 
@@ -2171,7 +2170,7 @@ static inline s32 fn_80063DB0_level(Item *arg0) {
     return 3;
 }
 
-static inline s32 fn_80063DB0_find(char *buf) {
+static inline s32 ItemFindMBObjectL1Copy(char *buf) {
     s32 id;
 
     id = MBOX_ReallyFindObject(buf, -1, -1, -1);
@@ -2191,11 +2190,11 @@ void (AddItemWobj)(Item *arg0) {
     s32 level;
     int id;
 
-    level = fn_80063DB0_level(arg0);
+    level = ItemDamageLevel(arg0);
     if (level != arg0->data.obsticle.strength) {
         arg0->data.obsticle.strength = level;
         sprintf(buf, "%s%d", arg0->info->item.desc, arg0->data.obsticle.strength);
-        id = fn_80063DB0_find(buf);
+        id = ItemFindMBObjectL1Copy(buf);
         if (id < 0) {
             MBTreeSetFlags(arg0->objgrp.node, 1, 1);
             arg0->data.obsticle.strength = -1;
@@ -2260,7 +2259,7 @@ struct mbnode* (ItemGetNode)(s32 arg0) {
     return sItems[arg0].objgrp.node;
 }
 
-static inline void fn_80063ABC_free(Item *p) {
+static inline void RemoveItemGeo(Item *p) {
     s32 idx;
 
     if (((atree *)p->atree)->root != NULL) {
@@ -2281,13 +2280,13 @@ static inline void fn_80063ABC_free(Item *p) {
 void (DeleteItem)(Item *arg0, s32 arg1) {
     if (arg1 != 0) {
         if (arg0->info->type == 1 && arg0->data.powerup.container != NULL) {
-            fn_80063ABC_free(arg0->data.powerup.container);
+            RemoveItemGeo(arg0->data.powerup.container);
         }
         if (arg0->info->type == 2 && arg0->data.container.contents != NULL) {
-            fn_80063ABC_free(arg0->data.container.contents);
+            RemoveItemGeo(arg0->data.container.contents);
         }
     }
-    fn_80063ABC_free(arg0);
+    RemoveItemGeo(arg0);
 }
 
 Item* (AddItem)(void* arg0, void *arg1) {
@@ -2303,7 +2302,7 @@ Item* (AddItem)(void* arg0, void *arg1) {
     return (Item*)(ret);
 }
 
-static inline s32 fn_80063928_find(s32 type, s32 id, char *name) {
+static inline s32 FindInfoIndexCopy(s32 type, s32 id, char *name) {
     iteminfo *e;
     s32 i;
 
@@ -2319,7 +2318,7 @@ static inline s32 fn_80063928_find(s32 type, s32 id, char *name) {
     return -1;
 }
 
-static inline Item *fn_80063928_make(iteminfo *entry, f32 *arg1) {
+static inline Item *AddItemCopy(iteminfo *entry, f32 *arg1) {
     Item *ret;
 
     ret = NewItemPtr();
@@ -2336,12 +2335,12 @@ Item* (PlaceItem)(s32 type, s32 id, char *name, void *arg3) {
     s32 i;
     Item *ret;
 
-    i = fn_80063928_find(type, id, name);
+    i = FindInfoIndexCopy(type, id, name);
     if (i < 0) {
         ErrorPrintf("Unable to AddItem '%s'", name);
         return NULL;
     }
-    ret = fn_80063928_make(&gWorldInfo.iteminfo[i], arg3);
+    ret = AddItemCopy(&gWorldInfo.iteminfo[i], arg3);
     return ret;
 }
 
@@ -2477,7 +2476,7 @@ void (generate_single)(Item *arg0, s32 arg1, s32 arg2) {
 }
 
 
-static inline f32 fn_800631AC_wrap(f64 a) {
+static inline f32 wrapAngleDouble(f64 a) {
     if (a > 3.141592654) {
         a -= 6.283185308;
     } else if (a <= -3.141592654) {
@@ -3084,7 +3083,7 @@ void ProcessItems(void) {
             o->activetime -= gFrameTicks;
         }
         if ((o->active & 0x100) && o->activetime <= 0) {
-            fn_80063ABC_free(o);
+            RemoveItemGeo(o);
         } else if (!(o->active & 1)) {
             if (((atree *)o->atree)->root != NULL) {
                 s32 mode;
@@ -3373,10 +3372,10 @@ void ProcessItems(void) {
                     pos.z = o->objgrp.coll_pos[2];
                     StartExplosion((u8 *)o->objgrp.worldmat, 0x1D, amt);
                     AudioBarrelExplode((f32 *)&pos);
-                    fn_80063ABC_free(o);
+                    RemoveItemGeo(o);
                     msgPost(0x89, -1, 0);
                 } else if (o->data.container.contents == NULL && sub != 0x2B && sub != 0x2F) {
-                    fn_80063ABC_free(o);
+                    RemoveItemGeo(o);
                 }
                 for (k = 0; k < 25; k++) {
                     Enemy *e = &gEnemies[k];
@@ -3810,7 +3809,7 @@ void ProcessItems(void) {
                     if (best <= 9.0) {
                         msgPost(o->info->item.subtype == 0x2C ? 0x2C : 0x2D, -1, o->objgrp.attn_pos);
                     }
-                    fn_80063ABC_free(o);
+                    RemoveItemGeo(o);
                 }
                 break;
             case 0x33:
@@ -3870,7 +3869,7 @@ void ProcessItems(void) {
                     o->objgrp.worldmat[3][2] += o->data.obsticle.vel[2] * gClockFrameStep;
                     UpdateObjWorldMat(&o->objgrp);
                     if (o->objgrp.worldmat[3][1] < gWorldFloorMinY - 200.0) {
-                        fn_80063ABC_free(o);
+                        RemoveItemGeo(o);
                     }
                 }
                 break;
@@ -4092,7 +4091,7 @@ void ActivateSpecialTrigger(s32 arg0, s32 arg1) {
 }
 
 
-static inline void fn_8005FDA8_newMark(s32 *mark, s32 flags) {
+static inline void NewColStamp(s32 *mark, s32 flags) {
     (*mark)++;
     if (*mark > 0xFF) {
         *mark = 1;
@@ -4101,7 +4100,7 @@ static inline void fn_8005FDA8_newMark(s32 *mark, s32 flags) {
     col_flags = flags;
 }
 
-static inline void fn_8005FDA8_setBounds(f32 min, f32 max) {
+static inline void SetColNormalYRange(f32 min, f32 max) {
     col_min_ny = min;
     col_max_ny = max;
 }
@@ -4127,12 +4126,12 @@ f32 (ItemObjectCol)(Item *item, f32 *arg1, f32 *arg2, f32 *arg3, f32 *arg4, f32 
         lo = arg2[1] - radius;
         hi = arg1[1] + radius;
     }
-    fn_8005FDA8_newMark(&gWorldInfo.checknum, 0);
+    NewColStamp(&gWorldInfo.checknum, 0);
     MulBodyVecMat4(arg1, col_start_local, (f32 *)m);
     MulBodyVecMat4(arg2, col_end_local, (f32 *)m);
     ylo = 64.0 * (m[5] * (lo - m[13]));
     yhi = 64.0 * (m[5] * (hi - m[13]));
-    fn_8005FDA8_setBounds(-0.5f, 2.0f);
+    SetColNormalYRange(-0.5f, 2.0f);
     result = CTriListCollide(radius, item->ctriidx, item->nctris, &tri, 0, sp24, ylo, yhi, 0);
     if (result >= 0.0) {
         if (arg4 != NULL) {
@@ -4146,17 +4145,17 @@ f32 (ItemObjectCol)(Item *item, f32 *arg1, f32 *arg2, f32 *arg3, f32 *arg4, f32 
 }
 
 
-static inline void fn_8005FB48_flat(f32 *v, f32 *to, f32 *from) {
+static inline void flatDelta(f32 *v, f32 *to, f32 *from) {
     v[0] = to[0] - from[0];
     v[1] = 0.0f;
     v[2] = to[2] - from[2];
 }
 
-static inline f32 fn_8005FB48_len(f32 *v) {
+static inline f32 flatLength(f32 *v) {
     return fqdist(v[0], v[2]);
 }
 
-static inline s32 fn_8005FB48_hit(Item *p, f32 *pos, f32 *arg1, f32 *out, f32 radius) {
+static inline s32 ItemLineHits(Item *p, f32 *pos, f32 *arg1, f32 *out, f32 radius) {
     if (p->info->item.coltype == 4) {
         if ((s32)ItemObjectCol(p, pos, arg1, 0, 0, radius) >= 0.0) {
             return 1;
@@ -4177,8 +4176,8 @@ s32 ItemLineCollide(f32 *pos, f32 *arg1, f32 *target, s32 first, f32 radius) {
     f32 d;
 
     if (target != NULL) {
-        fn_8005FB48_flat(v, target, pos);
-        maxDist = fn_8005FB48_len(v);
+        flatDelta(v, target, pos);
+        maxDist = flatLength(v);
     } else {
         maxDist = 1000000000000000000000.0f;
     }
@@ -4219,9 +4218,9 @@ s32 ItemLineCollide(f32 *pos, f32 *arg1, f32 *target, s32 first, f32 radius) {
         default:
             continue;
         }
-        if (fn_8005FB48_hit(p, pos, arg1, v, radius)) {
-            fn_8005FB48_flat(v, p->objgrp.coll_pos, pos);
-            d = fn_8005FB48_len(v);
+        if (ItemLineHits(p, pos, arg1, v, radius)) {
+            flatDelta(v, p->objgrp.coll_pos, pos);
+            d = flatLength(v);
             if (result >= 0 && d >= 0.0f) {
                 continue;
             }
@@ -4804,7 +4803,7 @@ static inline s32 ItemFindMBObjectL1(char* name)
     } while (0)
 
 
-static inline s32 fn_8005EFAC_skip(Item *p) {
+static inline s32 SkipItem(Item *p) {
     s32 skip = 0;
 
     switch (p->info->type) {
@@ -4839,7 +4838,7 @@ Item *ItemCollide(f32 *from, f32 *to, f32 *out, s32 all, f32 radius) {
     StartEnemyGrid(to, radius);
     while ((i = NextGridEnemy()) >= 0) {
         p = &sItems[i];
-        if (!fn_8005EFAC_skip(p)) {
+        if (!SkipItem(p)) {
             d = ItemCollSub(p, from, to, out, radius, height);
             if (d >= 0.0 && d < best) {
                 best = d;
@@ -4853,7 +4852,7 @@ Item *ItemCollide(f32 *from, f32 *to, f32 *out, s32 all, f32 radius) {
     return result;
 }
 
-static inline int fn_8005EE18_isZero(Item *o) {
+static inline int genStrengthIsZero(Item *o) {
     return o->data.gen.strength ? 0 : 1;
 }
 
@@ -4883,7 +4882,7 @@ int (WeaponCheckItemCollision)(Item *o, int arg) {
         ret = 1;
         break;
     case 3:
-        if (fn_8005EE18_isZero(o) == 0) {
+        if (genStrengthIsZero(o) == 0) {
             ret = 1;
         }
         break;
@@ -4961,7 +4960,7 @@ Item *WeaponItemCollide(f32 farg0, f32 *arg0, f32 *arg1, f32 *arg2, s32 arg3, s3
     return result;
 }
 
-static inline u32 fn_8005E90C_rand(u32 arg0, s32 arg1, s32 arg2) {
+static inline u32 RandItemIdxCopy(u32 arg0, s32 arg1, s32 arg2) {
     u32 ret;
 
     if (arg1 != 0) {
@@ -4975,7 +4974,7 @@ static inline u32 fn_8005E90C_rand(u32 arg0, s32 arg1, s32 arg2) {
     return ret;
 }
 
-static inline s32 fn_8005E90C_indexOf(Item *obj, Item *base) {
+static inline s32 ItemIndexOf(Item *obj, Item *base) {
     return obj - base;
 }
 
@@ -4993,7 +4992,7 @@ void (OpenChest)(Item *obj, s32 *arg1) {
         return;
     }
     while (entry->type == -1) {
-        obj->data.container.index = (&entry->item.coltype)[fn_8005E90C_rand(fn_8005E90C_indexOf(obj, sItems), entry->item.subtype, 1)];
+        obj->data.container.index = (&entry->item.coltype)[RandItemIdxCopy(ItemIndexOf(obj, sItems), entry->item.subtype, 1)];
         entry = &gWorldInfo.iteminfo[obj->data.container.index];
     }
     if (def->item.subtype == 0x30 && entry->type == 1 && entry->item.subtype == 1) {
@@ -5024,13 +5023,13 @@ void (OpenChest)(Item *obj, s32 *arg1) {
         switch (entry->item.subtype) {
         case 2:
             if (obj->data.container.value > 1) {
-                entry = &gWorldInfo.iteminfo[fn_80063928_find(1, 2, "KEYRING")];
+                entry = &gWorldInfo.iteminfo[FindInfoIndexCopy(1, 2, "KEYRING")];
             }
             break;
         }
     }
     if (entry->type == 1 && obj->data.container.attatch != NULL) {
-        child = fn_80063928_make(entry, NULL);
+        child = AddItemCopy(entry, NULL);
         MBNodeSetParent(child->objgrp.node, obj->data.container.attatch);
         obj->data.container.contents = child;
         child->data.powerup.container = obj;
@@ -5040,7 +5039,7 @@ void (OpenChest)(Item *obj, s32 *arg1) {
         child->objgrp.node->scale[1] = 0.2f;
         child->objgrp.node->scale[2] = 0.2f;
     } else {
-        child = fn_80063928_make(entry, obj->objgrp.worldmat[0]);
+        child = AddItemCopy(entry, obj->objgrp.worldmat[0]);
         if (def->item.subtype == 0x2B) {
             child->opener = arg1 != NULL ? *arg1 : -2;
         } else {
@@ -5427,7 +5426,7 @@ done:
 }
 
 
-static inline s32 fn_8005D730_check(Player *w) {
+static inline s32 use_key(Player *w) {
     if (w->keys > 0) {
         w->keys--;
         return -1;
@@ -5438,11 +5437,11 @@ static inline s32 fn_8005D730_check(Player *w) {
     return 0;
 }
 
-static inline s32 fn_8005D730_isClear(s8 v) {
+static inline s32 isZeroS8(s8 v) {
     return v ? 0 : 1;
 }
 
-static inline s32 fn_8005D730_not(s32 v) {
+static inline s32 logicalNot(s32 v) {
     return v ? 0 : 1;
 }
 
@@ -5489,7 +5488,7 @@ s32 PlayerItemCollision(Player *w, Item *obj) {
                 }
             }
         } else if ((obj->active & 0x10) && obj->action == 0 && !(obj->active & 1)) {
-            if (fn_8005D730_check(w)) {
+            if (use_key(w)) {
                 AudioOpenChest(pos);
                 obj->active |= 1;
                 obj->opener = w->index;
@@ -5503,7 +5502,7 @@ s32 PlayerItemCollision(Player *w, Item *obj) {
         break;
     }
     case 3:
-        result = fn_8005D730_not(fn_8005D730_isClear(obj->data.gen.strength));
+        result = logicalNot(isZeroS8(obj->data.gen.strength));
         break;
     case 4:
         if (obj->data.enemy.rad >= 0.0) {
@@ -5519,7 +5518,7 @@ s32 PlayerItemCollision(Player *w, Item *obj) {
         if (obj->action == 0 && !(obj->active & 1)) {
             if ((center[0] - w->prev_pos[0]) * (pos[0] - center[0]) + (center[2] - w->prev_pos[2]) * (pos[2] - center[2]) < 0.0f) {
                 result = 1;
-            } else if (fn_8005D730_check(w)) {
+            } else if (use_key(w)) {
                 obj->active |= 1;
                 AudioDoor(pos, info->subtype);
             } else {

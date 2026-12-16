@@ -873,15 +873,15 @@ const char sShopContinue[12] = " Continue";
 
 
 
-static inline s32 fn_8009A314_find(s32 player, ShopItem *item) {
+static inline s32 player_item_powerup_slot(s32 player, ShopItem *item) {
     if (ItemDefValid(item)) {
         return AudioFindPlayerSlot(player, shop_powerup_map[item->type].kind, shop_powerup_map[item->type].mask);
     }
     return -1;
 }
 
-static inline s32 fn_8009A314_owns(s32 player, ShopItem *item) {
-    if (fn_8009A314_find(player, item) >= 0) {
+static inline s32 player_owns_item(s32 player, ShopItem *item) {
+    if (player_item_powerup_slot(player, item) >= 0) {
         return 1;
     }
     if (PlayerItemState(player, item) >= 0) {
@@ -890,7 +890,7 @@ static inline s32 fn_8009A314_owns(s32 player, ShopItem *item) {
     return 0;
 }
 
-static inline void fn_8009A314_setFlags(s32 player) {
+static inline void set_player_shop_state(s32 player) {
     ShopItem *item;
     s32 *flags;
     s32 j;
@@ -899,7 +899,7 @@ static inline void fn_8009A314_setFlags(s32 player) {
     flags = player_shop_state[player];
     for (j = 1; j < shop_nitems; j++) {
         flags[j] = 0;
-        if (fn_8009A314_owns(player, item)) {
+        if (player_owns_item(player, item)) {
             flags[j] |= 4;
         }
         if (calculate_player_shopping_parameters_8009C0F0(player, item)) {
@@ -909,11 +909,11 @@ static inline void fn_8009A314_setFlags(s32 player) {
     }
 }
 
-static inline void fn_8009A314_setLocked(s32 player) {
+static inline void make_skiplist(s32 player) {
     s32 j;
 
     for (j = 1; j < shop_nitems; j++) {
-        if (calculate_player_shopping_parameters_8009C0F0(player, &shop_items[j]) || fn_8009A314_owns(player, &shop_items[j])) {
+        if (calculate_player_shopping_parameters_8009C0F0(player, &shop_items[j]) || player_owns_item(player, &shop_items[j])) {
             shop_skiplist[player][j] = 0;
         } else {
             shop_skiplist[player][j] = 1;
@@ -1006,8 +1006,8 @@ void shop_setup(void)
         }
 
         shop_item_ypos[i][0] = -1;
-        fn_8009A314_setFlags(i);
-        fn_8009A314_setLocked(i);
+        set_player_shop_state(i);
+        make_skiplist(i);
       }
     }
   }
@@ -1066,15 +1066,15 @@ void init_shop(s32 arg0) {
 
 
 
-static inline s32 fn_8009AA48_find(s32 player, ShopItem *item) {
+static inline s32 player_item_powerup_slot_copy(s32 player, ShopItem *item) {
     if (ItemDefValid(item)) {
         return AudioFindPlayerSlot(player, shop_powerup_map[item->type].kind, shop_powerup_map[item->type].mask);
     }
     return -1;
 }
 
-static inline s32 fn_8009AA48_owns(s32 player, ShopItem *item) {
-    if (fn_8009AA48_find(player, item) >= 0) {
+static inline s32 player_owns_item_copy(s32 player, ShopItem *item) {
+    if (player_item_powerup_slot_copy(player, item) >= 0) {
         return 1;
     }
     if (PlayerItemState(player, item) >= 0) {
@@ -1083,46 +1083,46 @@ static inline s32 fn_8009AA48_owns(s32 player, ShopItem *item) {
     return 0;
 }
 
-static inline s32 fn_8009AA48_hasPair(ShopItem *item) {
+static inline s32 item_is_powerup(ShopItem *item) {
     if (shop_powerup_map[item->type].kind != 0 && shop_powerup_map[item->type].mask != 0) {
         return 1;
     }
     return 0;
 }
 
-static inline s32 fn_8009AA48_findPair(s32 player, ShopItem *item) {
-    if (fn_8009AA48_hasPair(item)) {
+static inline s32 player_find_powerup_slot(s32 player, ShopItem *item) {
+    if (item_is_powerup(item)) {
         return AudioFindPlayerSlot(player, shop_powerup_map[item->type].kind, shop_powerup_map[item->type].mask);
     }
     return -1;
 }
 
-static inline void fn_8009AA48_removePower(Player *p, s32 slot) {
+static inline void clear_player_powerup_slot(Player *p, s32 slot) {
     p->powerup[slot].timeleft = 0.0f;
     p->powerup[slot].attributeadd = (s32)(p->powerup[slot].specialflags = p->powerup[slot].type = 0);
 }
 
 
-static inline void fn_8009AA48_count(s32 player, Player *p, s32 *count) {
+static inline void recalc_last_available_idx(s32 player, Player *p, s32 *count) {
     s32 i;
     ShopItem *item;
 
     *count = 0;
     for (i = 0, item = shop_items; i < shop_nitems; i++, item++) {
-        if (p->gold >= item->price || fn_8009AA48_owns(player, item)) {
+        if (p->gold >= item->price || player_owns_item_copy(player, item)) {
             *count = i;
         }
     }
     (*count)++;
 }
 
-static inline void fn_8009AA48_setFlags(s32 player) {
+static inline void set_player_shop_state_copy(s32 player) {
     s32 i;
     ShopItem *item;
 
     for (item = &shop_items[1], i = 1; i < shop_nitems; item++, i++) {
         player_shop_state[player][i] = 0;
-        if (fn_8009AA48_owns(player, item)) {
+        if (player_owns_item_copy(player, item)) {
             player_shop_state[player][i] |= 4;
         }
         if (calculate_player_shopping_parameters_8009C0F0(player, item)) {
@@ -1181,7 +1181,7 @@ s32 do_shopping_8009AA48(s32 player) {
                 speed = curfreeze[player] + 1;
             }
             if (--p->shop_y < 0) {
-                fn_8009AA48_count(player, p, &last_available[player]);
+                recalc_last_available_idx(player, p, &last_available[player]);
                 p->shop_y = last_available[player] - 1;
                 cursor_y[player] = p->shop_y;
                 top_y[player] = cursor_y[player] - 6;
@@ -1219,8 +1219,8 @@ s32 do_shopping_8009AA48(s32 player) {
             break;
         case 2:
         default:
-            if (fn_8009AA48_hasPair(&shop_items[p->shop_y])) {
-                fn_8009AA48_removePower(p, fn_8009AA48_findPair(player, &shop_items[p->shop_y]));
+            if (item_is_powerup(&shop_items[p->shop_y])) {
+                clear_player_powerup_slot(p, player_find_powerup_slot(player, &shop_items[p->shop_y]));
                 sold = 1;
             }
             break;
@@ -1392,9 +1392,9 @@ s32 do_shopping_8009AA48(s32 player) {
     }
 
     if (bought || sold) {
-        fn_8009AA48_setFlags(player);
+        set_player_shop_state_copy(player);
         for (i = 1; i < shop_nitems; i++) {
-            if (calculate_player_shopping_parameters_8009C0F0(player, &shop_items[i]) || fn_8009AA48_owns(player, &shop_items[i])) {
+            if (calculate_player_shopping_parameters_8009C0F0(player, &shop_items[i]) || player_owns_item_copy(player, &shop_items[i])) {
                 shop_skiplist[player][i] = 0;
             } else {
                 shop_skiplist[player][i] = 1;
@@ -1406,7 +1406,7 @@ s32 do_shopping_8009AA48(s32 player) {
         }
         if (p->shop_y < top_y[player]) {
             top_y[player] = p->shop_y;
-            fn_8009AA48_count(player, p, &last_available[player]);
+            recalc_last_available_idx(player, p, &last_available[player]);
             wrapped = 1;
         }
         for (i = p->shop_y + 1; i < shop_nitems; i++) {

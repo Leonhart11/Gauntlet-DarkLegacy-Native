@@ -520,8 +520,8 @@ static inline f32 SwapF32(f32 f);
 static inline s32 Def3FC_Find(struct atreeheader *res, char *name);
 static inline s32 Def3FC_FindSub(struct atreeheader *res, CritterMove *n);
 static inline void Def3FC_InitNodeAt(CritterPackedType *def, CritterFileHeader *list, struct atreeheader *info, CritterMove *nodes, s32 i);
-static inline s32 fn_8003F9F4_find(struct atreeheader *res, char *name);
-static inline void fn_8003F5D4_name(char *buf, CritterDescriptor *p);
+static inline s32 CritterGetNodeIdx(struct atreeheader *res, char *name);
+static inline void GetCritterDescCopy(char *buf, CritterDescriptor *p);
 static inline void formatSlotName_8003F414(char *buf, CritterDescriptor *p);
 static inline CritterSubnode *AllocSlot_8003F1F0(void);
 static inline mbnode *Obj3EE_GetSlot(Critter *o, s32 i);
@@ -531,8 +531,8 @@ static inline void *getLinkedEnt(u8 *obj, s32 idx);
 static inline mbnode *Obj3E_GetSlot(Critter *o, s32 i);
 static inline f32 SetArcScaled8003D0A4(Effect *entry, CritterDamageDef *e, f32 time, f32 scale);
 static inline void CritterReleasePlayer_8003CA98(Critter *c, CritterDamageDef *damageDef, f32 *dir, s32 held);
-static inline s32 fn_8003C40C_GetIdx(Critter *obj);
-static inline u32 fn_8003C11C_check(Critter* a, CritterMove* p, s32 val);
+static inline s32 CritterGetDmoveCopy(Critter *obj);
+static inline u32 CritterActionFrameBits(Critter* a, CritterMove* p, s32 val);
 static inline f64 fabsf_inline_8003C11C(f32 x);
 static inline f32 fmodf_inline(f32 x, f32 y);
 static inline void *GetModel(Critter *obj, s32 idx);
@@ -1976,7 +1976,7 @@ void CritterInitAllMoves(void)
 
 
 
-static inline s32 fn_8003F9F4_find(struct atreeheader *res, char *name) {
+static inline s32 CritterGetNodeIdx(struct atreeheader *res, char *name) {
     s32 ret = -1;
     if (res != NULL && name != NULL && name[0] != 0 && name[1] != 0) {
         ret = AtreeFindNodeIdx(res->nodeinfo, res->numnodes, name, 0x10);
@@ -2005,9 +2005,9 @@ void CritterLoadFinish(CritterPackedType *arg0) {
         for (n = arg0->addanim; n != NULL; n = n->next) {
             n->atreehdr = AtreeMatch((atreelist *)arg0->desc->atreelist, n->desc, 1);
         }
-        arg0->headidx = fn_8003F9F4_find(arg0->atreehdr, arg0->headnode);
-        arg0->eyeidx = fn_8003F9F4_find(arg0->atreehdr, arg0->eyenode);
-        arg0->noskinfxidx = fn_8003F9F4_find(arg0->atreehdr, arg0->noskinfxnode);
+        arg0->headidx = CritterGetNodeIdx(arg0->atreehdr, arg0->headnode);
+        arg0->eyeidx = CritterGetNodeIdx(arg0->atreehdr, arg0->eyenode);
+        arg0->noskinfxidx = CritterGetNodeIdx(arg0->atreehdr, arg0->noskinfxnode);
     }
 }
 
@@ -2075,7 +2075,7 @@ void CritterLoadAllTypes(s32 arg0) {
 
 
 
-static inline void fn_8003F5D4_name(char *buf, CritterDescriptor *p) {
+static inline void GetCritterDescCopy(char *buf, CritterDescriptor *p) {
     s32 k;
 
     switch (p->etype) {
@@ -3740,7 +3740,7 @@ void CritterMoveDone(Critter *c, s32 moveIndex)
     c->holdtime = 0.0f;
 }
 
-static inline s32 fn_8003C40C_GetIdx(Critter *obj) {
+static inline s32 CritterGetDmoveCopy(Critter *obj) {
     s16 a = obj->dpattern;
     s16 b;
     s32 idx;
@@ -3758,7 +3758,7 @@ void CritterAnimate(Critter *obj) {
     u8 *cur = NULL;
     u8 *next = NULL;
     s32 curIdx = (obj)->move;
-    s32 idx = fn_8003C40C_GetIdx(obj);
+    s32 idx = CritterGetDmoveCopy(obj);
     s32 newIdx = idx;
     s32 anim;
     s32 mode;
@@ -3832,7 +3832,7 @@ void CritterAnimate(Critter *obj) {
 
 
 
-static inline u32 fn_8003C11C_check(Critter* a, CritterMove* p, s32 val) {
+static inline u32 CritterActionFrameBits(Critter* a, CritterMove* p, s32 val) {
     u32 r = 0;
 
     if (!(a->didaction & 1) && val >= p->actionframe) {

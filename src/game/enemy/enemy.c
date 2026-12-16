@@ -4152,7 +4152,7 @@ static inline f32 sqrtf3(f32 x) {
     return x;
 }
 
-static inline s32 fn_8004B788_closest3(Enemy* e) {
+static inline s32 m22_closest_copy(Enemy* e) {
     MILESTONE* node = sMilestones;
     f32 bestDist = 100000.0f;
     s32 best = -1;

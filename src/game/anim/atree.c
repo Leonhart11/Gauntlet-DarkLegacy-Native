@@ -910,7 +910,7 @@ void AnimateNode(anode *node, animinfo *anim, s32 arg2) {
     }
 }
 
-static inline void fn_80011134_applyRootMotion(anode *owner) {
+static inline void AnimFixPos(anode *owner) {
     AtreeVec v;
     anode *node = owner->child;
 
@@ -931,7 +931,7 @@ static inline void fn_80011134_applyRootMotion(anode *owner) {
     }
 }
 
-static inline void fn_80011134_seqTexMods(AtreeObj *context, atreeseq *seq, s32 frame) {
+static inline void DoSeqTexMods(AtreeObj *context, atreeseq *seq, s32 frame) {
     s32 i;
     TEXMOD *texmod;
     s32 period;
@@ -958,7 +958,7 @@ s32 DoAnimateTree(atree *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, f32 arg5)
     }
     result = AnimateTree(arg5, anim, arg1, arg2, arg3);
     if (result & 8) {
-        fn_80011134_applyRootMotion(owner);
+        AnimFixPos(owner);
         anim->setpanim = 1;
     }
     if (arg4 > 0 && anim->seqheader != NULL) {
@@ -968,7 +968,7 @@ s32 DoAnimateTree(atree *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, f32 arg5)
         } else {
             frame = (s32)(0.5 + anim->frame);
         }
-        fn_80011134_seqTexMods(NODE_OBJ(owner), entry, frame);
+        DoSeqTexMods(NODE_OBJ(owner), entry, frame);
         AnimateNode(owner, anim, arg4);
     }
     return result;

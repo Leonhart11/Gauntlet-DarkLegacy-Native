@@ -219,7 +219,7 @@ s32 pbObjTexSub(PBObject *obj, s32 arg1, s32 arg2, u32 *arg3) {
     return result;
 }
 
-static inline void fn_800C3AFC_SetState(s32 state, PBObject *obj, char *name) {
+static inline void pbDebugObjStart(s32 state, PBObject *obj, char *name) {
     odb_p->step = state;
     odb_p->obj = obj;
     odb_p->defName = name ? name : "NO-ObjDef";
@@ -235,7 +235,7 @@ s32 pbSendObjTextures(PBObject *obj) {
 
     ok = 1;
     id = 0xFFFFFFFF;
-    fn_800C3AFC_SetState(2, obj, obj->data->ObjDef);
+    pbDebugObjStart(2, obj, obj->data->ObjDef);
     switch (obj->texchangeidx) {
     case -1:
         load = 1;

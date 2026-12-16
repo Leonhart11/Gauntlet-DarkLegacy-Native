@@ -134,7 +134,7 @@ void towerUpdateCurWorldObj(void) {
 
 
 
-static inline s32 fn_800A1994_anyPlayerHasBit(s32 n) {
+static inline s32 anyPlayerRuneNear(s32 n) {
     s32 i;
     Player *p;
     for (i = 0; i < 4; i++) {
@@ -152,7 +152,7 @@ void DoWaveEndAudio(void) {
         return;
     }
     if (sSpecialItem13 != NULL && (obj = *(s32 **)sSpecialItem13, obj[0] == 1) && obj[1] == 0xD) {
-        if (!fn_800A1994_anyPlayerHasBit(((s32 *)sSpecialItem13)[0xE0 / 4])) {
+        if (!anyPlayerRuneNear(((s32 *)sSpecialItem13)[0xE0 / 4])) {
             AudioMissedLegend();
         }
     } else if (sSpecialItem10 != NULL) {
@@ -165,7 +165,7 @@ void DoWaveEndAudio(void) {
 
 
 
-static inline s32 fn_800A1A9C_inline(s32 id) {
+static inline s32 towerWorldReqMet(s32 id) {
     s32 i;
     s32 max = 0;
 
@@ -208,7 +208,7 @@ s32 WorldOpen(s32 arg0) {
         }
         break;
     default:
-        if (fn_800A1A9C_inline(world_open_req[arg0])) {
+        if (towerWorldReqMet(world_open_req[arg0])) {
             result = 1;
         }
         break;

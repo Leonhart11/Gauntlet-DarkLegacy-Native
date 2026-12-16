@@ -1451,7 +1451,7 @@ typedef struct {
     f32 trans_z;
 } PsysMtxTrans;
 
-static inline s32 fn_800CD254_prev(Psys *arg0) {
+static inline s32 prevPosSlot(Psys *arg0) {
     s32 idx = arg0->pos_next;
     s32 start = arg0->pos_last;
     s32 count = arg0->pos_max;
@@ -1475,7 +1475,7 @@ s32 getNewPosFrame(Psys *arg0, PsysMtxTrans *arg1) {
     if (s->posSlot >= 0) {
         return s->posSlot;
     }
-    idx = fn_800CD254_prev(arg0);
+    idx = prevPosSlot(arg0);
     if (idx < 0) {
         return idx;
     }
@@ -1727,7 +1727,7 @@ done:
     return idx;
 }
 
-static inline s32 fn_800CD90C_prev(Psys *arg0) {
+static inline s32 prevDirSlot(Psys *arg0) {
     s32 idx = arg0->dir_next;
     s32 start = arg0->dir_last;
     s32 count = arg0->dir_max;
@@ -1750,7 +1750,7 @@ s32 getNewDirFrame(Psys *arg0, s32 arg1) {
     if (s->dirSlot >= 0) {
         return s->dirSlot;
     }
-    idx = fn_800CD90C_prev(arg0);
+    idx = prevDirSlot(arg0);
     if (idx < 0) {
         return idx;
     }
@@ -1853,7 +1853,7 @@ f32 getSinCos(f32 *out, f32 x) {
     return x * u + x;
 }
 
-static inline s32 fn_800CDBE0_inline(Psys *p, s32 arg1) {
+static inline s32 psysVisibleTest(Psys *p, s32 arg1) {
     s32 var_r3;
 
     if (p->e_phase >= 6U) {
@@ -1869,7 +1869,7 @@ static inline s32 fn_800CDBE0_inline(Psys *p, s32 arg1) {
 }
 
 s32 MBDrawPsysTest(mbnode *node, s32 arg1) {
-    if (fn_800CDBE0_inline(node->data.psys, arg1) != 0) {
+    if (psysVisibleTest(node->data.psys, arg1) != 0) {
         return 1;
     }
     return 0;
@@ -3194,7 +3194,7 @@ mbnode *MBNewPsysDescrip(s32 arg0, u32 arg1, s32 arg2, void *params) {
     return obj;
 }
 
-static inline void *fn_800D079C_default(void *arg1, s32 arg2) {
+static inline void *defaultPsysParent(void *arg1, s32 arg2) {
     if (arg1 == NULL) {
         if (arg2 & 0x2000) {
             arg1 = gMBPreSceneRoot;
@@ -3499,7 +3499,7 @@ void MBPsysSetETime(mbnode *node, f32 x, f32 y) {
 }
 
 
-static inline void fn_800D1074_FreeAll(PsysDataView *b) {
+static inline void freeQueuedPsys(PsysDataView *b) {
     PsysModuleGlobals *x = &b->psi;
     Psys *n = x->removeQueue;
     Psys *next;
@@ -3512,7 +3512,7 @@ static inline void fn_800D1074_FreeAll(PsysDataView *b) {
     x->removed = 0;
 }
 
-static inline void fn_800D1074_Play(PsysDataView *b, void *p) {
+static inline void startDebugPsys(PsysDataView *b, void *p) {
     PsysModuleGlobals *x = &b->psi;
     void *r = x->ndebug;
     if (r == NULL) {
@@ -3521,10 +3521,10 @@ static inline void fn_800D1074_Play(PsysDataView *b, void *p) {
     x->debug_node = MBNewPsysDescrip(0, (s32)r, 0, p);
 }
 
-static inline void fn_800D1074_Flush2(PsysDataView *b, PsysModuleGlobals *s) {
+static inline void flushPendingDebugPsys(PsysDataView *b, PsysModuleGlobals *s) {
     void *p = s->ddebug;
     if (p != NULL) {
-        fn_800D1074_Play(b, p);
+        startDebugPsys(b, p);
         s->ddebug = NULL;
     }
 }
@@ -3563,8 +3563,8 @@ void MBPsysStartFrame(void) {
         s->frame += (s32)s->frameFrac;
         s->frameFrac -= (s32)s->frameFrac;
     }
-    fn_800D1074_FreeAll(b);
-    fn_800D1074_Flush2(b, s);
+    freeQueuedPsys(b);
+    flushPendingDebugPsys(b, s);
     if (MBdebugTask != 0) {
         if (MBdebugTask == 1) {
             MBdebugPsys = (s32)MBPsysFirework(0, MBPsysSetDebugNode(0, 0), dbg_fw_rate, dbg_fw_power, dbg_fw_count, dbg_fw_color0, dbg_fw_color1, dbg_fw_color2, dbg_fw_scale0, dbg_fw_scale1, dbg_fw_scale2);
@@ -3907,7 +3907,7 @@ typedef struct {
 } PsysInfoFlatFromPresetList;
 
 
-static inline void fn_800D1800_Alloc(PsysInfoFlat *s) {
+static inline void allocGlobalDirLists(PsysInfoFlat *s) {
     s32 n = s->global_dir_max;
     s->global_dir_lst = AllocMem(n * 0xC);
     s->global_dir_use_lst = AllocMem(n);
