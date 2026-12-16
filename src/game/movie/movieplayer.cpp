@@ -36,6 +36,7 @@
 #include "common.h"
 #include "game/ps2/fakelib.h"
 #include "game/sys/ml_mem.h"
+#include "game/sys/sysservice.h"
 
 extern "C" {
 #undef NULL
@@ -1032,8 +1033,6 @@ void pbTextureFormatTextureCache(s32);
 void pbPulseTime(void);
 void DEMODoneRender(void);
 void DEMOSwapBuffers(void);
-void sysResetService(void);
-PADStatus *G3DGetPadStatusBuffer(void);
 void GXBegin(s32, s32, s32);
 void GXSetChanMatColor(s32, GXColor);
 void GXInitTexObj(void *obj, void *image, u16 width, u16 height, s32 format, s32 wrapS, s32 wrapT, u8 mipmap);
@@ -1321,7 +1320,6 @@ u8 MovieParseAviHeader(MoviePlayer* this_, u8* data) {
     return 1;
 }
 
-void sysAssertFailed(char*, char*, s32);
 s32 MoviePlayer::Open(char* name) {
     const VQMoviePaths* strings = &gVQMoviePaths;
     u8 raw[0x1020];

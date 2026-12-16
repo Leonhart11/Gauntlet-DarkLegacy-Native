@@ -10,6 +10,7 @@
 #include "game/controls.h"
 #include "game/ps2/ml_fmath.h"
 #include "game/sys/psx2.h"
+#include "game/sys/sysservice.h"
 
 typedef struct Vec3f {
     f32 x, y, z;
@@ -68,7 +69,6 @@ typedef struct TexInfo {
 
 
 /* ---- other TUs ---- */
-void sysResetService(void);
 void sndTestStopAll(void);
 void vibrators_off(void);
 void msgUpdate();

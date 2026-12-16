@@ -2,6 +2,7 @@
 #include "types.h"
 #include "dolphin/pad.h"
 #include "game/g3dpad.h"
+#include "game/sys/sysservice.h"
 
 /* GameCube control-pad query layer. Function names are the real ones from
  * the Xbox build's gcontrolpads.obj (shell3D.pdb). Xbox retains C wrappers
@@ -16,7 +17,6 @@ typedef struct GPADMANAGER {
 
 extern GPADMANAGER gPadManager;
 
-PADStatus* G3DGetPadStatusBuffer(void);
 
 void G3DSetRumble(int pad, int rumble)
 {

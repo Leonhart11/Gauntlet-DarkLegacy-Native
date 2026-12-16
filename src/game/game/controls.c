@@ -5,6 +5,7 @@
 #include "game/player.h"
 #include "game/ps2/ml_error.h"
 #include "game/ps2/fakelib.h"
+#include "game/sys/sysservice.h"
 
 /* ------------------------------------------------------------------ */
 /* external code                                                       */
@@ -19,7 +20,6 @@ extern void PADControlMotor(s32 chan, u32 cmd);
 extern void PADControlAllMotors(const u32* cmds);
 
 /* PS2 scePad/sceMtap shim layer (game/ps2/fakelib) */
-extern void sysResetService(void);
 
 /* special-move combo program (0x8011A2A8, 0xC8 per record) */
 typedef struct ComboStep {

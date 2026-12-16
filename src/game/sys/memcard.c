@@ -9,6 +9,7 @@
 #include "game/sys/texPalette.h"
 #include "game/sys/ml_mem.h"
 #include "game/sys/cardutil.h"
+#include "game/sys/sysservice.h"
 
 /* ---- libc ------------------------------------------------------------- */
 int sprintf(char* dst, const char* fmt, ...);
@@ -42,14 +43,6 @@ void VIWaitForRetrace(void);
 /* ---- game/sys/cardutil.c (CARD command server) ----------------------- */
 
 /* ---- game/sys/sysservice.c ------------------------------------------- */
-void sysHandleReset(void);
-s32 sysTestFlags(s32 flag);
-void sysClearFlags(s32 flag);
-void sysSetFlags(s32 flag);
-void sysResetService(void);
-s32 padMenuStickY(s32 pad);
-s32 padButtonPressed(s32 pad, u32 mask);
-s32 padButtonReleased(s32 pad, u32 mask);
 
 /* ---- audio ARAM helpers ----------------------------------------------- */
 void dcsAramReadTop(void* dst, u32 len);

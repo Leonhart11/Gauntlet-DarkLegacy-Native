@@ -2,33 +2,8 @@
  * Per-frame system service: reset/eject handling, the assert message pump, the
  * system-flag word and the controller-pad manager. */
 #include "common.h"
+#include "game/sys/sysservice.h"
 
-
-typedef struct PADStatus {
-    u16 button;
-    s8 stickX;
-    s8 stickY;
-    s8 substickX;
-    s8 substickY;
-    u8 triggerL;
-    u8 triggerR;
-    u8 analogA;
-    u8 analogB;
-    s8 err;
-    u8 pad;
-} PADStatus;
-
-typedef struct SysServiceCardStrings {
-    char cardCorruptPrompt[0x20];
-    char cardCorruptUnusable[0x24];
-    char resetReleased[0x14];
-} SysServiceCardStrings;
-
-typedef struct SysServiceResetStrings {
-    char resetInvoked[0x10];
-    char pressReset[0x1C];
-    char assertFailedPress[0x3C];
-} SysServiceResetStrings;
 
 extern s32 OSGetResetButtonState(void);
 extern void OSResetSystem(int, unsigned, int);
@@ -39,10 +14,6 @@ extern void VIWaitForRetrace(void);
 extern void DEMOSwapBuffers(void);
 extern void DEMODoneRender(void);
 extern void AISetStreamPlayState(int);
-extern void PADRead(PADStatus *);
-extern void PADClamp(PADStatus *);
-extern void PADReset(u32);
-extern void PADRecalibrate(u32);
 extern void G3DReadControlPadStates(void);
 extern void sndTestStopAll(void);
 extern void vibrators_off(void);
@@ -53,11 +24,6 @@ extern void *memset(void *, int, unsigned long);
 extern u32 sSeconds;
 extern s32 game_frame_count;
 
-s32 sysPollResetButton(void);
-void sysFadeToBlack(void);
-u8 sysResetReady(void);
-u8 padUpdate(void);
-void sysResetService(void);
 
 const SysServiceCardStrings gSysCardStrings = {
     "Card is corrupted, format it?",
@@ -72,7 +38,7 @@ const SysServiceResetStrings gSysResetStrings = {
 const char gSysAssertFmt[0x1F] = "Assert Failed: File:%s Line:%d";
 const char gSysMessageFmt[0x25] = "Message: %s Press RESET to continue.";
 
-static void (*gSysResetCallback)(void);
+static void (*gSysResetCallback)(char **, s32);
 static void (*gMsgCallback)(const char *);
 static u32 gPadErrMask;
 static s32 gLastResetBtnState;
@@ -428,7 +394,7 @@ static inline void sysAssertCopy(char *src, s32 which) {
     dst[i] = 0;
 }
 
-void sysAssertFailed(s32 arg0, s32 arg1, s32 arg2) {
+void sysAssertFailed(const char *msg, const char *file, s32 line) {
     char buf[256];
     s32 flag;
     s32 flag2;
@@ -437,9 +403,9 @@ void sysAssertFailed(s32 arg0, s32 arg1, s32 arg2) {
     if (flag) {
         return;
     }
-    sprintf(buf, gSysAssertFmt, arg1, arg2);
+    sprintf(buf, gSysAssertFmt, file, line);
     sysAssertCopy(buf, 0);
-    sprintf(buf, gSysMessageFmt, arg0);
+    sprintf(buf, gSysMessageFmt, msg);
     sysAssertCopy(buf, 1);
     flag2 = sysFlagTest(0x20);
     if (flag2) {
@@ -472,6 +438,6 @@ void sysSetMsgCallback(void (*arg0)(const char *)) {
     gMsgCallback = arg0;
 }
 
-void sysSetResetCallback(void (*arg0)(void)) {
+void sysSetResetCallback(void (*arg0)(char **, s32)) {
     gSysResetCallback = arg0;
 }

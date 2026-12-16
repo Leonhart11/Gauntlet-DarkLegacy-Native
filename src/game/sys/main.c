@@ -8,6 +8,7 @@
 #include "game/sys/dbmodes.h"
 #include "game/sys/psx2.h"
 #include "game/sys/version.h"
+#include "game/sys/sysservice.h"
 
 void DEMOInit(s32);
 void ARInit(s32, s32);
@@ -112,10 +113,6 @@ void adsPoll(void);
 void srand(u32);
 u32 pbGetTime(void);
 void pbPulseTime(void);
-void padInit(void);
-s32 sysTestFlags(s32);
-void sysSetMsgCallback(void (*)(char *));
-void sysSetResetCallback(void (*)(char **, s32));
 void DrawText(s32 x, s32 y, s32 arg2, s32 color, char *fmt, ...);
 void AudioLoadRom(void);
 void FontInitDefault(void);
@@ -285,7 +282,7 @@ void main(void) {
     mbInitControlPads();
     padInit();
     sysSetResetCallback(main_report_cb);
-    sysSetMsgCallback(main_print_cb);
+    sysSetMsgCallback((void (*)(const char *))main_print_cb);
     pbPulseTime();
     gErrorCode = 0xFF;
     sBootPhase = 0;

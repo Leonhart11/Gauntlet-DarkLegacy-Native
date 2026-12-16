@@ -10,8 +10,7 @@
 
 #include "types.h"
 #include "dolphin/pad.h"
-
-extern "C" PADStatus *G3DGetPadStatusBuffer(void);
+#include "game/sys/sysservice.h"
 
 class gcontrolpad {
 public:

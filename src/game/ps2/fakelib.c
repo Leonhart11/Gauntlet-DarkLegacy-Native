@@ -1,6 +1,7 @@
 /* game/ps2/fakelib.c: 0x800aea54-0x800af574, merged from 19 single-function units. */
 #include "common.h"
 #include "game/ps2/fakelib.h"
+#include "game/sys/sysservice.h"
 
 /* An open sceOpen file: handle = (StreamEntry pointer) >> 1.  Reads go through a 32-byte aligned window
  * of buffer that holds file bytes [bufStart, diskPos). */
@@ -32,7 +33,6 @@ void *memcpy(void *dst, const void *src, u32 n);
 void ScrollMessageBox(char *msg);
 s32 DVDReadAsyncPrio(void *fileInfo, void *addr, s32 length, s32 offset, void (*callback)(s32, void *), s32 prio);
 s32 DVDGetCommandBlockStatus(void *block);
-void sysHandleReset(void);
 void sndTestStartAll(void);
 extern u8 gDiskErrorShown;
 u8 sDvdBusy;                     /* .sbss */
