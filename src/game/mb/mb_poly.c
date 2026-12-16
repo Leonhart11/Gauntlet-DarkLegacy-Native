@@ -23,6 +23,7 @@
 #include "game/mb/mb_struct.h"
 #include "game/mb/mb_tree.h"
 #include "game/mb/mb_blit.h"
+#include "game/pb/pb_texture.h"
 /* ---- from dolphin/gx/GXVert.h ---- */
 #ifndef _DOLPHIN_GX_GXVERT_H_
 #define _DOLPHIN_GX_GXVERT_H_
@@ -196,7 +197,6 @@ void SetViewportHeight(f32 h);
 void PSMTXIdentity(void* m);
 void GXLoadPosMtxImm(void* m, u32 id);
 void pbBlitSetDrawRegs(s32 a, s32 b, s32 c); /* defined with 2 parameters; see mb_blit.h */
-void pbGetCurrentTextureDim(void* a, void* b);
 void GXBegin(s32 prim, s32 fmt, s32 count);
 
 extern f32* sVertBufferPtr;       /* shared screen-vertex scratch (5 floats each) */

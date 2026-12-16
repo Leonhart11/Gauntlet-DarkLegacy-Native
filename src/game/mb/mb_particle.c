@@ -59,6 +59,7 @@
 #include "game/mbobject.h"
 #include "game/mb/mb_blit.h"
 #include "game/pb/pbutils.h"
+#include "game/pb/pb_texture.h"
 
 /* The GameCube write-gather pipe.  include/dolphin/gx/GXVert.h spells this
  * address `#define GXFIFO_ADDR 0xCC008000` and declares
@@ -77,7 +78,6 @@
 /* --- externs (other TUs) --- */
 void* memset(void* p, int c, u32 n);
 void  pbBlitSetDrawRegs(u32 a, u32 b, u32 c); /* defined with 2 parameters; see mb_blit.h */
-void  pbGetCurrentTextureDim(void* a, void* b);                      /* project helper */
 void  __as__4vec3FRC4vec3(f32* a, f32* b);                          /* copy vec */
 void  GXBegin(s32 prim, s32 fmt, s32 count);
 #define GX_TRIANGLESTRIP 0x98 /* dolphin/gx/GXEnum.h */

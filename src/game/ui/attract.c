@@ -10,6 +10,7 @@
 #include "game/mb/mb_model.h"
 #include "game/mb/mb_font.h"
 #include "game/mb/mb_blit.h"
+#include "game/pb/pb_texture.h"
 
 typedef struct {
     s32 x;
@@ -75,8 +76,6 @@ void AudioBuildStreamName(char *, s32);
 s64 OSGetTime(void);
 void init_targets(void);
 void ProcessEffects(void);
-void MBSetTexMipK(s32);
-s32 MBGetTexMipK(void);
 void PlayVQMovie(char *);
 void AudioReset(s32);
 void AudioEmptyCb1(void);

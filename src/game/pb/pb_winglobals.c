@@ -21,6 +21,7 @@
 #include "game/ps2/fakelib.h"
 #include "game/mb/mb_blit.h"
 #include "game/pb/pb_frame.h"
+#include "game/pb/pb_texture.h"
 
 void __as__4vec4FRC4vec4(f32* dst, f32* src); /* vec4::operator= */
 void pbResetDORegs(void);
@@ -105,10 +106,9 @@ PBGLOBAL_ATTRIBUTE pb_global_attribute;          /* default window ctx (0x650) *
 PBGLOBAL_BLIT pb_global_blit;         /* default projection block */
 
 s32 pos_light_id = 1;          /* window id counter */
-extern s32 sTexPage;       /* texture-stamp flip index */
-extern s32 sPrevTexPage;       /* previous flip index */
 
 u32 pb_global_diag[2];           /* default hook28 block */
+/* pb_texture.c's u32[2] tables, declared unsized as the original did (see pb_texture.h). */
 extern u32 sTexPageStart[];     /* per-flip source values */
 extern u32 sTexPageCur[];     /* per-flip current values */
 

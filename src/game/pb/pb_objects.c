@@ -9,6 +9,7 @@
 #include "game/pb/pb_model.h"
 #include "game/pb/pbutils.h"
 #include "game/pb/pb_winglobals.h"
+#include "game/pb/pb_texture.h"
 
 /* 0x800-byte object push-buffer node (free list). */
 typedef struct PBSPRBUF {
@@ -93,7 +94,6 @@ s32 pb_win_setup_pending = -1;  /* cleared by pbWinSetup (pb_window.c) */
 s32 pb_obj_pos_lights_on = 1;   /* draw-hook enable (Xbox screen_clip_near_objs?) */
 PBObjDebug *odb_p = &odb;
 
-s32 pbLoadTex(u32);
 s32 pbSetDORegs(s32 a, u32 b, s32 c, u32 d, u32 e, u32 f, f32 *g, void *h, void *i);
 void pbSetupPosLights(f32 r, s32 a, void *obj, f32 *m);
 

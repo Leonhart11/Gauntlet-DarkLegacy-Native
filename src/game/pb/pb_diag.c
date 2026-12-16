@@ -10,6 +10,7 @@
 #include "game/mb/mb_model.h"
 #include "game/mb/mb_tree.h"
 #include "game/mb/mb_blit.h"
+#include "game/pb/pb_texture.h"
 
 #ifndef offsetof
 #define offsetof(type, memb) ((u32) & ((type*)0)->memb)
@@ -208,7 +209,6 @@ extern void DoTexMods(atreelist* menu);
 extern void AtreeDelete(atree* slot);
 extern s32* AtreeInit(atreeheader* list, atree* slot, void* params, s32 a);
 extern void DoAnimateTreeFrame(atree* slot, s32 sel, s32 frame, s32 mode);
-extern void MBSetTexMipK(int a);
 f32 pbDiagCtrlFloat(s32 axis, s32 pad, f32 val, f32 inc, f32 min, f32 max);
 s32 pbDiagCtrlInt(s32 axis, s32 pad, s32 val, s32 inc, s32 min, s32 max);
 void pbDiagDrawColorBars(void);

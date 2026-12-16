@@ -1,5 +1,6 @@
 /* game/pb/pb_texture.c: 0x800c6ad4-0x800c79e4, merged from 17 single-function units. */
 #include "common.h"
+#include "game/pb/pb_texture.h"
 #include "game/ps2/ml_error.h"
 #include "game/sys/ml_mem.h"
 #include "game/mb/mb_struct.h"
@@ -391,7 +392,7 @@ void pbResetTextures(void) {
     lbl_80343F84 = -1;
 }
 
-void pbDeleteTexture(void) {
+void pbDeleteTexture(s32 texidx) {
 
 }
 

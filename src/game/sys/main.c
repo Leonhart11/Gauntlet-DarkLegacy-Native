@@ -19,6 +19,7 @@
 #include "game/pb/pb_error.h"
 #include "game/pb/pbutils.h"
 #include "game/pb/pb_winglobals.h"
+#include "game/pb/pb_texture.h"
 
 void DEMOInit(s32);
 void ARInit(s32, s32);
@@ -114,7 +115,6 @@ void FontEndFrame(void);
 void ResetClock(void);
 void InitControls(void);
 void default_options(void);
-void pbLoadPalettes(void);
 void sprintf(char *, char *, ...);
 void AdsAllocBuffer(void);
 

@@ -5,6 +5,7 @@
 #include "game/sys/main.h"
 #include "game/mb/mb_tree.h"
 #include "game/pb/pb_tree.h"
+#include "game/pb/pb_texture.h"
 extern "C" {
 
 /* ------------------------------------------------------------------ */
@@ -330,9 +331,6 @@ extern PBGLOBAL *gWinGlobals;
 extern f32 gLightColorMtx[];
 extern f32 gLightDirMtx[];
 extern f32 gCameraMtx[];
-extern s32 sCurrentWidth;
-extern s32 sCurrentHeight;
-extern s32 sDefaultTexIndex;
 
 /* The .bss block below is addressed by the drawing code as one Work802C5430 view based at rdb. */
 u8 rdb[0xF8];
@@ -408,8 +406,6 @@ s32 pb_global_screen[2];
 s32 pb_global_stats[2];
 s32 pb_global_text[2];
 
-extern s32 sTexCacheLast;
-extern u8 sTexCacheFormatted;
 
 /* ------------------------------------------------------------------ */
 /* functions                                                           */
@@ -435,8 +431,6 @@ void vec4Normalize__FR4vec4R4vec4(void *, void *);
 void mat44InvRigid__FR5mat44R5mat44(f32 (*dst)[4], void *src);
 void vec4ApplyTrans__FR4vec4R4vec4R5mat44(void *dst, void *src, f32 (*mtx)[4]);
 f32 vec3LengthSquared__FR4vec3(void *arg0);
-void pbSetTexture(u32 arg0, s32 arg1);
-void pbLoadTex(s32);
 
 void pbDrawVerts(s32, DrawVtx *);
 void sSetGFXEnv(GfxEnv *);

@@ -16,6 +16,7 @@
 #include "game/pb/pb_mem.h"
 #include "game/pb/pb_winglobals.h"
 #include "game/pb/pb_tree.h"
+#include "game/pb/pb_texture.h"
 
 #undef NULL
 #define NULL 0
@@ -137,10 +138,7 @@ typedef struct _GXColor {
     u8 r, g, b, a;
 } GXColor;
 s32 __cvt_fp2unsigned(f32 arg0);
-s32 pbTexLoaded(u32 arg0, u16 arg1, s32 arg2);
-s32 pbLoadTex(u32 arg0);
-void pbSetTexture(u32 arg0, s32 arg1);
-extern u8 sBlitTexChanged;
+s32 pbTexLoaded(u32 arg0, u16 arg1, s32 arg2); /* see pb_texture.h */
 
 extern s32 blit_lasttex;
 extern s32 blit_lastflags;
@@ -918,7 +916,6 @@ void DrawBlit(MBBlit* b) {
     void SetPerspectiveMode(s32);
     void SetViewportHeight(f32);
     void SetVertexFormat(s32);
-    void pbGetCurrentTextureDim(s32 *, s32 *);
     void PSMTXIdentity(void *);
     void GXLoadPosMtxImm(void *, s32);
     void GXSetChanMatColor(s32, void *);

@@ -19,6 +19,7 @@
 #include "types.h"
 #include "game/mb/mb_struct.h"
 #include "game/ps2/ml_error.h"
+#include "game/pb/pb_texture.h"
 
 
 typedef struct MBRomTexturePageData {
@@ -39,7 +40,6 @@ typedef struct MBStructGlobals {
 } MBStructGlobals;
 
 extern MBStructGlobals* gWinGlobals;
-extern void pbDeleteTexture(s32 texidx);
 
 static inline MBRomTexture* romTexPtr(s32 texidx, MBStructGlobals* globals)
 {

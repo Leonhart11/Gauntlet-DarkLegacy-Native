@@ -12,6 +12,7 @@
 #include "game/mb/mb_font.h"
 #include "game/mb/mb_particle.h"
 #include "game/pb/pbutils.h"
+#include "game/pb/pb_texture.h"
 
 /* ---- types ---- */
 
@@ -125,8 +126,6 @@ typedef struct MBModelHeader {
 extern s32 gClockFrameNumber;
 extern MBModelGlobals *gWinGlobals;
 
-void pbSetupTexture(s32 idx);
-void pbRemoveAllTextures(s32 arg0);
 char *strcpy(char *, const char *);
 char *strncpy(char *, const char *, u32);
 s32 strcmp(char *, char *);

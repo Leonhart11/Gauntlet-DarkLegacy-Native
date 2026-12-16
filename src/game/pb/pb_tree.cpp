@@ -10,6 +10,7 @@
 #include "game/mb/mb_particle.h"
 #include "game/mb/mb_blit.h"
 #include "game/pb/pb_winglobals.h"
+#include "game/pb/pb_texture.h"
 /*
  * pb_tree.cpp - scene-tree traversal + per-node render dispatch (PB_TREE.OBJ).
  *
@@ -85,8 +86,6 @@ typedef struct PBWINGLOBALS {
 extern "C" {
 
 /* pb_frame / pb_texture hooks */
-void pbLoadLightMaps(void);
-void pbLoadPalettes(void);
 
 
 /* mb_particle.c */

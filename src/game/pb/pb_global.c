@@ -7,6 +7,7 @@
 #include "game/pb/pb_error.h"
 #include "game/pb/pb_frame.h"
 #include "game/pb/pb_winglobals.h"
+#include "game/pb/pb_texture.h"
 
 /* pb_global.c -- Midway "pb" graphics library global init/reset/close layer
  * (pb_global.obj on Xbox, 4 fns; the GCN build keeps 3 -- pbResetGlobal is
@@ -80,8 +81,6 @@ extern void pbResetStats(void);
 extern void pbInitStats(void);
 extern void pbResetText(void);
 extern void pbInitText(void);
-extern void pbResetTexture(void);
-extern void pbInitTexture(void);
 
 void pbSetupPBGPtrs(void);
 void pbCloseGlobal(void);
