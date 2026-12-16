@@ -7,6 +7,7 @@
 #include "game/sys/main.h"
 #include "game/mb/mb_model.h"
 #include "game/mb/mb_tree.h"
+#include "game/mb/mb_blit.h"
 
 typedef struct AuxObj {
     u8 _pad00[0x30];
@@ -147,7 +148,6 @@ void delete_map_blits(void);
 void AudioStopSelect(void);
 void AudioSelectReset(void);
 void PlayVQMovie(char *);
-void MBRemoveBlit(void *);
 void del_player_blits(s32);
 s32 CaptionTextSub(char *, s32, s32, s32, f32);
 s32 ScrollTextNum(s32, s32);
@@ -166,11 +166,6 @@ void AudioMapDot(void);
 void AudioEnterNextStage(void);
 void AudioStopMusicB(void);
 void AudioRegisterNameBanks(s32, s32);
-void MBBlitSetAlpha(void *, s32);
-void mbBlitCvtCoord(void *, f32);
-void mbBlitInit3414(void *, s32);
-void *MBCreateBlit(s32, s32, s32, s32, s32, s32);
-void *MBNewBlit(char *, s32, s32);
 s32 LoadModel(char *, s32, s32, s32);
 int sprintf(char *, char *, ...);
 void AudioEmptyCb2(void);

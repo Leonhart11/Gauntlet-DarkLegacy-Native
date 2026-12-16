@@ -15,6 +15,7 @@
 #include "game/mb/mb_tree.h"
 #include "game/mb/mb_font.h"
 #include "game/mb/mb_particle.h"
+#include "game/mb/mb_blit.h"
 /*
  * player.c -- GCN PLAYER.OBJ (shell3D.pdb module .\Release\PLAYER.OBJ), FULL MODULE.
  *
@@ -2424,17 +2425,6 @@ extern s32 closest_trans1;
 extern int sprintf(void *buf, void *fmt, ...);
 
 /* mb blit/text library */
-extern void* MBNewBlit(void *name, s32 x, s32 y);
-extern void* MBNewTempBlit(void* tex, s32 x, s32 y, s32 w, s32 h);
-extern void* MBRemoveBlit(void* blit);
-extern void mbBlitInit3414(void* blit, s32 hide);
-extern void mbInitBlitEntry(void* blit, u32 frames, s32 frame);
-extern void MBBlitSetColor(void* blit, u32 rgb);
-extern void MBBlitSetAlpha(void* blit, s32 alpha);
-extern void mbBlitCalcWidth(void* blit, s32 x, s32 y, f32 z);
-extern void mbBlitProject(void* blit, s32 w, s32 h);
-extern void mbBlitCvtCoord(void* blit, f32 z);
-extern void mbBlitUpdateEntry(void* blit, u32 mask, u32 set);
 
 /* text */
 extern s32 DrawNormalText(f32 scale, void *text, s32 font);
@@ -2671,7 +2661,6 @@ extern void* AtreeListInit(void* modelbuf, void *name, void* atree_out, void *tm
 extern void InitActions(void* atree, void* animctx, s32 bank);
 extern s32* AtreeFindMbidxNode(void* atree, s32 idx);
 extern s32 AddSpecialTexmod(s32 model, void *fmt, void *code, void *d, s32 e, s32 f);
-extern void mbBlitCalcRect(void* blit, void *x, void *y, void *z);
 extern void DrawGlowText(f32 scale, s32 x, s32 y, void *text);
 extern s32 memCardErrorPrompt();
 extern s32 saveMenuPrompt(void *prompt, void *options, s32 n);
@@ -2917,7 +2906,7 @@ void show_crystals(u8 *p) {
         }
         tbuf[14] = 0;
         tex = (void *)MBOX_FindTexture(tbuf, 0);
-        MBNewTempBlit(tex, box_lx[i] + 0x1C, 0x120, 0x10, 0x10);
+        MBNewTempBlit((s32)tex, box_lx[i] + 0x1C, 0x120, 0x10, 0x10);
         if (cnt < 0) {
             cnt = total;
         }
@@ -3028,8 +3017,8 @@ void write_health_and_items(s32 arg0) {
     if (gGameMode == 0x4010 && num_playing_players > 0 && p->state == 0xB && p->motion_state == 1) {
         hide = 1;
         x = box_lx[arg0] + 6;
-        MBNewTempBlit((void *)button_x_tex, x, 0x14C, 0xE, 0xE);
-        MBNewTempBlit((void *)button_tri_tex, x, 0x160, 0xE, 0xE);
+        MBNewTempBlit(button_x_tex, x, 0x14C, 0xE, 0xE);
+        MBNewTempBlit(button_tri_tex, x, 0x160, 0xE, 0xE);
         DrawTextKeepScale(1.2f, x + 0xE, 0x150, 1, 0xFFFFFF, "Wait In Tower");
         DrawTextKeepScale(1.2f, x + 0xE, 0x164, 1, 0xFFFFFF, "Quit Game");
         timer = 0;
@@ -3094,12 +3083,12 @@ void write_health_and_items(s32 arg0) {
     }
     if (p->state != 2 && p->display_mode != 0 && player_windows_on == 0) {
         if (p->keys > 0) {
-            mbBlitCvtCoord(MBNewTempBlit((void *)key_blit_idx, box_lx[arg0] + 8, 0x143, -1, -1), 64000.0f);
+            mbBlitCvtCoord(MBNewTempBlit(key_blit_idx, box_lx[arg0] + 8, 0x143, -1, -1), 64000.0f);
             sprintf(text, "%d", p->keys);
             DrawTextKeepScale(0.8f, box_lx[arg0] + 0x1A, 0x147, 4, color, text);
         }
         if (p->numpotions > 0) {
-            mbBlitCvtCoord(MBNewTempBlit(potion_blit_idx[p->potion_type[p->numpotions - 1]], box_lx[arg0] + 0x66, 0x143, -1, -1), 64000.0f);
+            mbBlitCvtCoord(MBNewTempBlit((s32)potion_blit_idx[p->potion_type[p->numpotions - 1]], box_lx[arg0] + 0x66, 0x143, -1, -1), 64000.0f);
             sprintf(text, "%d", p->numpotions);
             DrawTextKeepScale(0.8f, box_lx[arg0] + 0x5C, 0x147, 4, color, text);
         }
@@ -5225,9 +5214,6 @@ extern void sel_set_inactive(s32 player);
 extern s32 other_players_next_level(s32 player);
 extern void controls_remove_active_player(s32 player);
 extern void InitPlayerMissiles(void* p);
-extern void* MBCreateBlit(s32 a, u32 tex, s32 x, s32 y, s32 w, s32 h);
-extern s32 MBBlitGetTex(void* blit);
-extern void mbBlitCalcY(void* blit, s32 y);
 extern void AudioCursorH(void);
 extern void AudioCursorSelect(void);
 extern void AudioCursorV(void);
@@ -6056,9 +6042,6 @@ extern void sel_set_inactive(s32 player);
 extern s32 other_players_next_level(s32 player);
 extern void controls_remove_active_player(s32 player);
 extern void InitPlayerMissiles(void* p);
-extern void* MBCreateBlit(s32 a, u32 tex, s32 x, s32 y, s32 w, s32 h);
-extern s32 MBBlitGetTex(void* blit);
-extern void mbBlitCalcY(void* blit, s32 y);
 extern void AudioCursorH(void);
 extern void AudioCursorSelect(void);
 extern void AudioCursorV(void);
@@ -7565,9 +7548,6 @@ extern void sel_set_inactive(s32 player);
 extern s32 other_players_next_level(s32 player);
 extern void controls_remove_active_player(s32 player);
 extern void InitPlayerMissiles(void* p);
-extern void* MBCreateBlit(s32 a, u32 tex, s32 x, s32 y, s32 w, s32 h);
-extern s32 MBBlitGetTex(void* blit);
-extern void mbBlitCalcY(void* blit, s32 y);
 extern void AudioCursorH(void);
 extern void AudioCursorSelect(void);
 extern void AudioCursorV(void);
@@ -9316,7 +9296,6 @@ void SetPlayerWindows(s32 arg0) {
 
 
 
-void mbBlitCalcY(void *, s32);
 
 static inline void **fn_8007FC80_icon(GotIt *e) {
     return &e->blit1;

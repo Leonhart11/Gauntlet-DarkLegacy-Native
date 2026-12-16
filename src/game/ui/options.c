@@ -6,6 +6,7 @@
 #include "game/mb/mb_model.h"
 #include "game/mb/mb_tree.h"
 #include "game/mb/mb_font.h"
+#include "game/mb/mb_blit.h"
 
 /* ------------------------------------------------------------------ */
 /* menu structures                                                     */
@@ -273,18 +274,6 @@ s32 PlayerHasRune(s32, s32);
 s32 GetScrollListMsg(s32, s32, s32, s32);
 void *StartFireScroll(char *, s32, s32, s32, s32, s32, s32, f32);
 
-void mbBlitProject(void *, s32, s32);
-void mbBlitInit3414(void *, s32);
-void mbBlitCvtCoord(void *, f32);
-void mbBlitCalcWidth(void *, s32, s32, f32);
-void MBBlitSetAlpha(void *, s32);
-s32 MBBlitGetTex(void *);
-void mbInitBlitEntry(void *, s32, s32);
-void *MBNewBlit(char *, s32, s32);
-void *MBNewTempBlit(s32, s32, s32, s32, s32);
-void *mbNewBlitSized(char *, s32, s32, s32, s32);
-void *MBRemoveBlit(void *);
-void MBBlitOrder(void *, void *);
 void *AtreeMatch(void *, char *, s32);
 u32 *AtreeInit(void *, u32 **, s32, s32);
 void AtreeDelete(void *);

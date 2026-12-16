@@ -8,6 +8,7 @@
 #include "game/mb/mb_objects.h"
 #include "game/mb/mb_model.h"
 #include "game/mb/mb_tree.h"
+#include "game/mb/mb_blit.h"
 
 #ifndef offsetof
 #define offsetof(type, memb) ((u32) & ((type*)0)->memb)
@@ -174,8 +175,6 @@ extern PBGLOBAL* gWinGlobals;
 extern u32 pad_repedges[4];
 extern u32 pad_edges[4];
 extern u32 pad_levels[4];
-extern s32 gDiag_DE8;
-extern s32 gDiag_DEC;
 extern s32 gGameBusy;
 extern f32 gClockFrameStep;
 extern u64 gControllerButtons;
@@ -203,21 +202,12 @@ extern void AudioStopSelect(void);
 extern void AudioSelectReset(void);
 extern void DebugCamInit(void);
 extern void MBWindowViewport(f32 a, f32 b, f32 c, f32 d);
-extern s32 MBCreateBlit(s32 a, s32 tex, s32 b, s32 c, s32 d, s32 e);
-extern void mbBlitCvtCoord(u32 blit, f32 v);
-extern void MBBlitSetColor(u32 blit, s32 color);
 extern void InitTexMods(atreelist* menu, s32 arg);
 extern void DoTexMods(atreelist* menu);
 extern void AtreeDelete(atree* slot);
 extern s32* AtreeInit(atreeheader* list, atree* slot, void* params, s32 a);
 extern void DoAnimateTreeFrame(atree* slot, s32 sel, s32 frame, s32 mode);
 extern void MBSetTexMipK(int a);
-extern void mbBlitUpdateEntry(u32 blit, int idx, u32 flags);
-extern void MBRemoveBlit(u32 blit);
-extern void mbInitBlitEntry(u32 blit, u32 id, int a);
-extern void mbBlitCalcRect(u32 blit, s32* x, s32* y, int a);
-extern void mbBlitCalcWidth(u32 blit, s32 x, s32 y, f32 v);
-extern s32 mbBlitStub343C(u32 blit);
 f32 pbDiagCtrlFloat(s32 axis, s32 pad, f32 val, f32 inc, f32 min, f32 max);
 s32 pbDiagCtrlInt(s32 axis, s32 pad, s32 val, s32 inc, s32 min, s32 max);
 void pbDiagDrawColorBars(void);
@@ -903,12 +893,12 @@ s32 pbDiagDrawInfo(void)
   if (gDiag_D00 == 0)
   {
     s32 tex = MBOX_FindTexture_Err("AAAWHITE", 0, 1);
-    gDiag_D00 = MBCreateBlit(gDiag_DEC, tex, 0, 0, 0x200, 0x180);
-    mbBlitCvtCoord(gDiag_D00, -1.0f);
+    gDiag_D00 = (u32)MBCreateBlit(gDiag_DEC, tex, 0, 0, 0x200, 0x180);
+    mbBlitCvtCoord((MBBlit *)gDiag_D00, -1.0f);
   }
   if (gDiag_D00 != 0)
   {
-    MBBlitSetColor(gDiag_D00, data->bgColor[gDiag_D8]);
+    MBBlitSetColor((MBBlit *)gDiag_D00, data->bgColor[gDiag_D8]);
   }
   MBSetBGColor(data->bg[gDiag_D8].r, data->bg[gDiag_D8].g, data->bg[gDiag_D8].b);
   prev = gDiagMenuIdx;
@@ -1252,12 +1242,12 @@ s32 pbDiagDrawTexture(void)
   if (gDiag_D00 == 0)
   {
     tex = MBOX_FindTexture_Err("AAAWHITE", 0, 1);
-    gDiag_D00 = MBCreateBlit(gDiag_DEC, tex, 0, 0, 512, 384);
-    mbBlitCvtCoord(gDiag_D00, -1.0f);
+    gDiag_D00 = (u32)MBCreateBlit(gDiag_DEC, tex, 0, 0, 512, 384);
+    mbBlitCvtCoord((MBBlit *)gDiag_D00, -1.0f);
   }
   if (gDiag_D00 != 0)
   {
-    MBBlitSetColor(gDiag_D00, (&gdi[gDiag_D8])[27]);
+    MBBlitSetColor((MBBlit *)gDiag_D00, (&gdi[gDiag_D8])[27]);
   }
   if (gDiag_D14 != 0)
   {
@@ -1273,16 +1263,16 @@ s32 pbDiagDrawTexture(void)
         u32 *bp;
         tw = ((s16 *) (&gd[i]))[164];
         th = ((s16 *) (&gd[i]))[165];
-        blit = MBCreateBlit(gDiag_DE8, 0, ((s16 *) (&gd[i * 4]))[108], ((s16 *) (&gd[i * 4]))[109], tw, th);
+        blit = (u32)MBCreateBlit(gDiag_DE8, 0, ((s16 *) (&gd[i * 4]))[108], ((s16 *) (&gd[i * 4]))[109], tw, th);
         bp = &b[i];
         bp[98] = blit;
-        mbBlitUpdateEntry(bp[98], -1, 0x01000200);
+        mbBlitUpdateEntry((MBBlit *)bp[98], -1, 0x01000200);
       }
 
     }
     if (gDiag_D04 != 0)
     {
-      MBRemoveBlit(gDiag_D04);
+      MBRemoveBlit((MBBlit *)gDiag_D04);
       gDiag_D04 = 0;
     }
   }
@@ -1290,8 +1280,8 @@ s32 pbDiagDrawTexture(void)
   {
     if (gDiag_D04 == 0)
     {
-      gDiag_D04 = MBCreateBlit(gDiag_DE8, 0, 256, 64, -2, -2);
-      mbBlitUpdateEntry(gDiag_D04, -1, 0x01000000);
+      gDiag_D04 = (u32)MBCreateBlit(gDiag_DE8, 0, 256, 64, -2, -2);
+      mbBlitUpdateEntry((MBBlit *)gDiag_D04, -1, 0x01000000);
       gDiag_D8 = 0;
     }
     if (((u32) (&b[0])[98]) != 0)
@@ -1299,7 +1289,7 @@ s32 pbDiagDrawTexture(void)
       for (i = 0; i < 6; i++)
       {
         bp = &b[i];
-        MBRemoveBlit(bp[98]);
+        MBRemoveBlit((MBBlit *)bp[98]);
       }
 
       (&b[0])[98] = 0;
@@ -1331,14 +1321,14 @@ s32 pbDiagDrawTexture(void)
       {
         bp = &b[i];
         cp = &b[gDiag_F4];
-        mbInitBlitEntry(bp[98], ((u16) cp[28]) | (gDiag_F4 << 16), 0);
+        mbInitBlitEntry((MBBlit *)bp[98], ((u16) cp[28]) | (gDiag_F4 << 16), 0);
       }
 
     }
     else
       if (gDiag_D04 != 0)
     {
-      mbInitBlitEntry(gDiag_D04, ((u16) (&b[gDiag_F4])[28]) | (gDiag_F4 << 16), 0);
+      mbInitBlitEntry((MBBlit *)gDiag_D04, ((u16) (&b[gDiag_F4])[28]) | (gDiag_F4 << 16), 0);
     }
   }
   for (i = 0; i < gDiag_F0; i++)
@@ -1373,7 +1363,7 @@ s32 pbDiagDrawTexture(void)
   }
   if (gDiag_D04 != 0)
   {
-    mbBlitCalcRect(gDiag_D04, &rectX, &rectY, 0);
+    mbBlitCalcRect((MBBlit *)gDiag_D04, &rectX, &rectY, 0);
     w = b[1];
     if (w & 3)
     {
@@ -1391,7 +1381,7 @@ s32 pbDiagDrawTexture(void)
     {
       rectY = rectY - 1;
     }
-    mbBlitCalcWidth(gDiag_D04, rectX, rectY, -1.0f);
+    mbBlitCalcWidth((MBBlit *)gDiag_D04, rectX, rectY, -1.0f);
   }
   if (b[0] & 0x01000000)
   {
@@ -1420,7 +1410,7 @@ s32 pbDiagDrawTexture(void)
   {
     if (gDiag_D04 != 0)
     {
-      mbBlitUpdateEntry(gDiag_D04, -1, mbBlitStub343C(gDiag_D04) ^ 256);
+      mbBlitUpdateEntry((MBBlit *)gDiag_D04, -1, mbBlitStub343C((MBBlit *)gDiag_D04) ^ 256);
     }
   }
   if ((*bp) & 0x02000000)
@@ -1556,13 +1546,13 @@ s32 pbDiagDrawObject(void) {
         gDiag_D8 = 1;
         gDiag_D0C = 0;
         tex = (char *)MBOX_FindTexture_Err("AAAWHITE", 0, 1);
-        gDiag_D00 = MBCreateBlit(gDiag_DEC, (s32)tex, 0, 0, 0x200, 0x180);
-        mbBlitCvtCoord(gDiag_D00, -1.0f);
+        gDiag_D00 = (u32)MBCreateBlit(gDiag_DEC, (s32)tex, 0, 0, 0x200, 0x180);
+        mbBlitCvtCoord((MBBlit *)gDiag_D00, -1.0f);
     }
     MBSetBGColor(sDiagBgColors[gDiag_D8].r, sDiagBgColors[gDiag_D8].g,
                 sDiagBgColors[gDiag_D8].b);
     if (gDiag_D00 != NULL) {
-        MBBlitSetColor(gDiag_D00, sDiagBlitColors[gDiag_D8]);
+        MBBlitSetColor((MBBlit *)gDiag_D00, sDiagBlitColors[gDiag_D8]);
     }
     max = gDiag_F0;
     sel = pbDiagCtrlInt(0, 0, gDiag_F4, 1, 0, max);

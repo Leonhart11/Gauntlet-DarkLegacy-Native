@@ -3,6 +3,7 @@
 #include "game/gamemode.h"
 #include "game/player.h"
 #include "game/mb/mb_font.h"
+#include "game/mb/mb_blit.h"
 
 
 /* GDL in-game message / notification queue (GCN MESSAGE.OBJ region,
@@ -87,11 +88,6 @@ float SetDrawStringScale(float scale);
 char* GetStringListText(int a, int b, int c, u32* d);
 int  GetStringListMsg(int a, int b);
 char* GetStringText(int a, int b, u32* c);
-void mbBlitInit3414(void* box, int flag);
-void MBRemoveBlit(void* box);
-void* MBNewBlit(char* name, int x, int y);
-void mbBlitProject(void* box, int width, int height);
-void MBBlitSetAlpha(void* box, u32 alpha);
 void get_screen_pos(int camera, int* x, int* y, void* position);
 void AudioGainedLevel(int player, int value, int count);
 void AudioHelp(int player, u32 flags, int arg);

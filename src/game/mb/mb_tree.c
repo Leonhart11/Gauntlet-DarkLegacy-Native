@@ -9,6 +9,7 @@
 #include "game/mb/mb_poly.h"
 #include "game/mb/mb_objects.h"
 #include "game/mb/mb_particle.h"
+#include "game/mb/mb_blit.h"
 
 /*
  * mb_tree.c - MB scene-graph node tree (MB_TREE.OBJ).
@@ -31,9 +32,6 @@
 
 
 
-extern mbnode* defaultBlitList;
-extern mbnode* gDiag_DE8;
-extern mbnode* gDiag_DEC;
 
 /* .sbss (emitted in reverse definition order) */
 mbnode* gMBFreeNodes;
@@ -62,7 +60,6 @@ void MBRemoveNodeChild(mbnode* node);
 mbnode* MBNodeLastSibling(mbnode* node);
 mbnode* MBNodePrevNode(mbnode* node);
 void MBNodeInsert(mbnode* node, mbnode* parent);
-extern void MBInitBlits(s32 makeNodes);
 void MBNodeInit(mbnode* node, s32 type);
 mbnode* MBCreateNode(void);
 

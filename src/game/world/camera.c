@@ -17,6 +17,7 @@
 #include "game/sys/ml_mem.h"
 #include "game/mb/mb_camera.h"
 #include "game/mb/mb_window.h"
+#include "game/mb/mb_blit.h"
 /* camera.c -- head of CAMERA.OBJ (game camera system), NonMatching.
  *
  * Function names recovered from shell3D.pdb (CAMERA.OBJ) where anchored by a
@@ -1855,7 +1856,6 @@ void cam_orient_to_80029E8C(s32 camIdx);
 int PlayerOnMovingObject(void);
 void ProcCamera_8002E548(s32 camIdx, s32 mode);
 void screen_limitation(void);
-void MBRemoveBlit(void* blit);
 void AverageCameraTargetPosition_8002A890(f32* out);
 void calc_cam_pyr_8002A97C(s32 camIdx, s32 resetDelta);
 void get_cam_wpos_8002ABE0(s32 camIdx);
@@ -2537,8 +2537,6 @@ extern void* stageinst_blit;
 extern f32 stage_scale;
 extern s32 StringTextWidth(s32 id, s32 a, f32 scale);
 extern s32 StringTextHeight(s32 id, s32 a, s32 b, f32 scale);
-extern void* MBNewBlit(void* tex, s32 x, s32 y);
-extern void mbBlitProject(void* blit, s32 w, s32 h);
 extern void AudioStunPlayers(void);
 extern void AudioGrabGold(void);
 extern void AudioFindExit(void);
@@ -4081,8 +4079,6 @@ extern void* stageinst_blit;
 extern f32 stage_scale;
 extern s32 StringTextWidth(s32 id, s32 a, f32 scale);
 extern s32 StringTextHeight(s32 id, s32 a, s32 b, f32 scale);
-extern void* MBNewBlit(void* tex, s32 x, s32 y);
-extern void mbBlitProject(void* blit, s32 w, s32 h);
 extern void AudioStunPlayers(void);
 extern void AudioGrabGold(void);
 extern void AudioFindExit(void);
@@ -5649,8 +5645,6 @@ extern void* stageinst_blit;
 extern f32 stage_scale;
 extern s32 StringTextWidth(s32 id, s32 a, f32 scale);
 extern s32 StringTextHeight(s32 id, s32 a, s32 b, f32 scale);
-extern void* MBNewBlit(void* tex, s32 x, s32 y);
-extern void mbBlitProject(void* blit, s32 w, s32 h);
 extern void AudioStunPlayers(void);
 extern void AudioGrabGold(void);
 extern void AudioFindExit(void);
@@ -6633,8 +6627,6 @@ extern void* stageinst_blit;
 extern f32 stage_scale;
 extern s32 StringTextWidth(s32 id, s32 a, f32 scale);
 extern s32 StringTextHeight(s32 id, s32 a, s32 b, f32 scale);
-extern void* MBNewBlit(void* tex, s32 x, s32 y);
-extern void mbBlitProject(void* blit, s32 w, s32 h);
 extern void AudioStunPlayers(void);
 extern void AudioGrabGold(void);
 extern void AudioFindExit(void);
@@ -9926,8 +9918,6 @@ extern void* stageinst_blit;
 extern f32 stage_scale;
 extern s32 StringTextWidth(s32 id, s32 a, f32 scale);
 extern s32 StringTextHeight(s32 id, s32 a, s32 b, f32 scale);
-extern void* MBNewBlit(void* tex, s32 x, s32 y);
-extern void mbBlitProject(void* blit, s32 w, s32 h);
 extern void AudioStunPlayers(void);
 extern void AudioGrabGold(void);
 extern void AudioFindExit(void);

@@ -15,6 +15,7 @@
 #include "game/mb/mb_main.h"
 #include "game/mb/mb_model.h"
 #include "game/mb/mb_font.h"
+#include "game/mb/mb_blit.h"
 
 /* ---- libc ------------------------------------------------------------- */
 int sprintf(char* dst, const char* fmt, ...);
@@ -60,18 +61,12 @@ void pbPulseTime(void);
 
 /* ---- textures / UI ----------------------------------------------------- */
 void msgUpdate(void);
-void* MBNewBlit(void* tex, int a, int b);
-void* MBNewTempQuad(void);
-void MBRemoveBlit(void* blit);
 int FixMLineText(const char* text, char* work, void* lineOut);
 int DrawNormalText(const char* text, int color, f32 scale);
 int FontHeight(int color, f32 scale);
 int TextMLines(const char* text);
-void mbBlitProject(void* blit, int w, int h);
-void mbBlitCalcWidth(void* blit, int x, int y, f32 z);
 void DrawTextSub(int x, int y, int color, f32 s1, int style, f32 s2, const char* text);
 void vibrators_off(void);
-void MBBlitSetColor(void* blit, int a);
 
 /* ---- types ------------------------------------------------------------- */
 #define SAVE_CACHE_SIZE 0x310000 /* bytes of ARAM/MEM2 save cache */

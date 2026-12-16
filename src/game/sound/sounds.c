@@ -7,6 +7,7 @@
 #include "game/ps2/ml_fmath.h"
 #include "game/sys/ml_mem.h"
 #include "game/sys/main.h"
+#include "game/mb/mb_blit.h"
 
 typedef struct ElevSound { /* elev_sound[]: per-elevator-type sound ids */
     s32 move; /* "S_%sROTATE" / "S_ELV%s%c" loop */
@@ -101,7 +102,6 @@ extern char LevelLetter(s32);
 extern void sprintf(char*, const char*, ...);
 extern char* strcat(char*, const char*);
 extern char* strcpy(char*, const char*);
-extern void mbBlitInit3414(void*, s32);
 extern void modify_sandglass(f32, f32);
 extern s32 sumnerSpeechActive(void);
 extern s32 sndSysFrameCallback(void);

@@ -7,6 +7,7 @@
 #include "game/mb/mb_tree.h"
 #include "game/mb/mb_font.h"
 #include "game/mb/mb_particle.h"
+#include "game/mb/mb_blit.h"
 /*
  * pb_tree.cpp - scene-tree traversal + per-node render dispatch (PB_TREE.OBJ).
  *
@@ -91,7 +92,6 @@ void pbLoadPalettes(void);
 /* mb_particle.c */
 
 /* mb_blit.c / mb_poly.c / mb_font.c */
-void MBDrawBlits(PBTREENODE* node);
 
 /* ps2/ml_fmath.c matrix helpers */
 
@@ -318,7 +318,7 @@ void pbRenderNode(PBTREENODE* node)
 
     case 13:
         if (draw_blits_on != 0) {
-            MBDrawBlits(node);
+            MBDrawBlits((mbnode *)node);
         }
         break;
 

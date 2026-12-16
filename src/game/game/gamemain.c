@@ -23,6 +23,7 @@
 #include "game/mb/mb_model.h"
 #include "game/mb/mb_tree.h"
 #include "game/mb/mb_font.h"
+#include "game/mb/mb_blit.h"
 
 /*
  * game/game/gamemain.c -- the top-level game-flow TU (a slice of it).
@@ -188,13 +189,6 @@ extern void  ClearControls(void);
 extern void  BossInit(void);
 extern void  GameCameraInit(void);
 extern void  BossCameraInit(void);
-extern void* MBCreateBlit(s32 a, void* tex, s32 c, s32 d, s32 e, s32 f);
-extern void  mbInitBlitEntry(void* blit, u32 texture, s32 frame);
-extern void  mbBlitProject(void* blit, s32 a, s32 b);
-extern void  mbBlitCvtCoord(void* blit, f32 c);
-extern void  mbBlitSetupVerts(void* blit, f32 a, f32 b, f32 c, f32 d);
-extern void  mbBlitCalcY(void* blit, s32 y);
-extern void  MBBlitSetAlpha(void* blit, s32 a);
 
 
 /* do_over / SetPlayerVars externs. */
@@ -224,7 +218,6 @@ extern s32   playing_player_mask;
 /* Called helpers; pointer/FPR argument order follows the owning APIs. */
 extern int   sprintf(char* s, const char* fmt, ...);
 extern void* LevelEnemyDesc(s32 key);
-extern void  mbBlitInit3414(void* blit, s32 hide);
 extern void  reset_players(void);
 extern void  LoadPdataFile(void);
 extern void  setup_player_models(void);
@@ -289,7 +282,6 @@ extern void AudioCountDown(s32 arg0);
 extern void AudioStopMusicA(void);
 extern s32  strcmp(const char* a, const char* b);
 struct MBBLIT;
-extern int MBRemoveBlit(struct MBBLIT* blit);
 
 /* Independent GAMEMAIN statics: GC references establish the element widths
  * and layout; Xbox GAMEMAIN.OBJ corroborates these names and array bounds. */
@@ -355,7 +347,6 @@ extern Item* sSpecialItem10;
 extern s32 hot_voice1;
 extern s32 hot_voice2;
 extern f32 therm_dist_scale;
-extern s32 mbBlitReset33F8(void* blit);
 extern s32 PlayerHasShard(s32 player, s32 shard);
 extern s32 PlayerHasRune(s32 player, s32 rune);
 extern s32 GetWorldOrder(s32 world);
@@ -1750,7 +1741,7 @@ void TransitionBlitShow(s32 arg0)
     }
     if (transition_blit == 0) {
         void* tex = (void *)MBOX_FindTexture("TRANSITION_SCREEN", 0);
-        transition_blit = MBCreateBlit(0, tex, 0, 0, 512, sz);
+        transition_blit = MBCreateBlit(0, (s32)tex, 0, 0, 512, sz);
     }
     mbBlitProject(transition_blit, 0, sz);
     mbBlitCvtCoord(transition_blit, coord);

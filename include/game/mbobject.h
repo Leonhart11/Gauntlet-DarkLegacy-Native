@@ -24,10 +24,6 @@
  *   GC asm (offset verification, fnasm.py on the mb_* TUs):
  *     MBCreateBlit / MBNewObject / DrawSortObjectsSub / AddDistObject
  *     MBNewPoly / MBPolyInstUpdateTex / DoPolyInst
- *
- * NonMatching TUs that model these records inline today:
- *   src/game/mb/mb_blit.c    (MBBLIT / MBNODE)
- *   src/game/mb/mb_objects.c (mbnode / MBObjEntry)
  */
 
 #include "types.h"

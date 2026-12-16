@@ -8,6 +8,7 @@
 #include "game/sys/main.h"
 #include "game/mb/mb_camera.h"
 #include "game/mb/mb_window.h"
+#include "game/mb/mb_blit.h"
 
 typedef struct {
     f32 m[4][4];
@@ -115,10 +116,6 @@ void DisablePlayerControls(void);
 void StdCamReturn(void);
 void StdCamFreeze(void);
 void vibrators_off(void);
-void MBBlitSetColor(s32, s32);
-void mbBlitCvtCoord(s32, f32);
-void mbBlitInit3414(s32, s32);
-s32 MBNewTempBlit(s32, s32, s32, s32, s32);
 void LookInDirection(f32 *, f32 *);
 s32 IsGoldActive(void);
 s32 StdCamLimitPlayerDpos(s32 *, f32 *, s32);
@@ -239,15 +236,15 @@ s32 TriggerCamUpdate(void) {
     gCameras[0].mat[3][0] = fx;
     gCameras[0].mat[3][1] = fy;
     gCameras[0].mat[3][2] = fz;
-    h = MBNewTempBlit(gWhiteTex, 0, 0, 0x200, BORDER_HT);
-    MBBlitSetColor(h, 0);
-    mbBlitCvtCoord(h, 0.5f);
-    h = MBNewTempBlit(gWhiteTex, 0, 0x130, 0x200, 0x50);
-    MBBlitSetColor(h, 0);
-    mbBlitCvtCoord(h, 0.5f);
+    h = (s32)MBNewTempBlit(gWhiteTex, 0, 0, 0x200, BORDER_HT);
+    MBBlitSetColor((MBBlit *)h, 0);
+    mbBlitCvtCoord((MBBlit *)h, 0.5f);
+    h = (s32)MBNewTempBlit(gWhiteTex, 0, 0x130, 0x200, 0x50);
+    MBBlitSetColor((MBBlit *)h, 0);
+    mbBlitCvtCoord((MBBlit *)h, 0.5f);
     if (time_stop_active != 0) {
         for (i = 0; i < 4; i++) {
-            mbBlitInit3414(SandglassBlit[i], 1);
+            mbBlitInit3414((MBBlit *)SandglassBlit[i], 1);
         }
     }
     gTriggerCameraTimer -= gFrameTicks;
@@ -261,7 +258,7 @@ s32 TriggerCamUpdate(void) {
             gTriggerCameraState = 0;
             if (time_stop_active != 0) {
                 for (i = 0; i < 4; i++) {
-                    mbBlitInit3414(SandglassBlit[i], 0);
+                    mbBlitInit3414((MBBlit *)SandglassBlit[i], 0);
                 }
             }
             if (gControllerButtons & 2) {

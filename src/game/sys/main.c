@@ -14,6 +14,7 @@
 #include "game/mb/mb_main.h"
 #include "game/mb/mb_window.h"
 #include "game/mb/mb_model.h"
+#include "game/mb/mb_blit.h"
 
 void DEMOInit(s32);
 void ARInit(s32, s32);
@@ -105,8 +106,6 @@ s32 DoOptions(void);
 void OptionsSetup(void);
 s32 pbDiagDrawMenu(void);
 void pbInitDiag(s32);
-void mbInitControlPads(void);
-s32 MBNewBlit(char *, s32, s32);
 void adsPoll(void);
 void srand(u32);
 u32 pbGetTime(void);

@@ -14,6 +14,7 @@
 #include "game/mb/mb_objects.h"
 #include "game/mb/mb_model.h"
 #include "game/mb/mb_tree.h"
+#include "game/mb/mb_blit.h"
 
 /* ---- world animation (worldinfo.h only forward-declares these) ---- */
 struct worldanim {
@@ -324,7 +325,6 @@ void StartEnterFX(f32 *);
 void AudioPlayerEnter(f32 *);
 WorldObj *FindWORLDOBJ(char *);
 void TransitionBlitShow(s32);
-void MBBlitSetAlpha(void *, s32);
 s32 sndFxQueUpdate(void);
 s32 DeleteEffect(s32 handle, s32 arg1);
 void AudioLegendItem(s32, s32 *);
@@ -832,7 +832,7 @@ void world_update(void) {
             t = gGameTime - WorldEndTime;
             if (t < 2.0) {
                 if (transition_blit != NULL) {
-                    MBBlitSetAlpha(transition_blit, 255.0 * (1.0 - 0.5 * t));
+                    MBBlitSetAlpha(transition_blit, (s32)(255.0 * (1.0 - 0.5 * t)));
                 }
                 sLevelAmbientScale = 1.0 - t;
             } else {

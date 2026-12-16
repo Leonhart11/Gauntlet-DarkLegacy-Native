@@ -11,6 +11,7 @@
 #include "game/ps2/ml_error.h"
 #include "game/sys/ml_mem.h"
 #include "game/mb/mb_model.h"
+#include "game/mb/mb_blit.h"
 
 
 
@@ -48,18 +49,8 @@ extern u8* gWinGlobals;
 
 extern u32 strlen(const char* s);
 extern char* strcpy(char* d, const char* s);
-extern void* MBCreateBlit(s32, s32, s32, s32, s32, s32);
-extern void MBRemoveBlit(void*);
 extern void* memset(void* p, s32 c, u32 n);
 extern void* memcpy(void* d, const void* s, u32 n);
-extern void mbInitBlitEntry(void*, s32, s32);
-extern void mbBlitProject(void*, s32, s32);
-extern void mbBlitSetupVerts(void*, f32, f32, f32, f32);
-extern void mbBlitCalcClip(void*, f32, f32);
-extern void mbBlitCalcX(void*, s32*, s32*);
-extern void mbBlitGetPage(void);
-extern void mbBlitSetPage(void);
-extern void DrawBlit(void*);
 
 /* .bss, in GameCube order. The statics are laid out in declaration order
  * (before the global); the font table is shared with other units. */
@@ -122,7 +113,7 @@ s32 MBFontStringWidth(const char* str) {
                     break;
                 }
             }
-            mbBlitCalcX(&font->cells[c], &width, 0);
+            mbBlitCalcX((MBBlit *)&font->cells[c], &width, 0);
             width = (f32)width * font_xscale;
             if (width == 0 && c == ' ') {
                 width = font_xscale * (f32)mbfont_space[current_font_index];
@@ -329,16 +320,16 @@ void MBRenderText(void)
                         goto next_char;
                     }
                     y -= 2;
-                    mbInitBlitEntry(ent, hb, 0);
-                    mbBlitProject(ent, glyph, glyph);
-                    mbBlitSetupVerts(ent, 0.0f, 1.0f, 0.0f, 1.0f);
+                    mbInitBlitEntry((MBBlit *)ent, hb, 0);
+                    mbBlitProject((MBBlit *)ent, glyph, glyph);
+                    mbBlitSetupVerts((MBBlit *)ent, 0.0f, 1.0f, 0.0f, 1.0f);
                     ent->color = white;
                     glyph -= 2;
                 } else {
                     if (msg->seq >= 0) {
-                        mbInitBlitEntry(ent, msg->seq, 0);
+                        mbInitBlitEntry((MBBlit *)ent, msg->seq, 0);
                     } else if (extra > 0) {
-                        mbInitBlitEntry(ent, -1, extra);
+                        mbInitBlitEntry((MBBlit *)ent, -1, extra);
                     }
                 }
                 wp = *(f32**)(wg + 0x38);
@@ -349,7 +340,7 @@ void MBRenderText(void)
                     (s16)(s32)(0.5 + (f32)y * wp[1]);
                 ent->depth = (s32)(32.0 * msg->z);
                 if (doClip) {
-                    mbBlitCalcClip(ent, clipX, clipY);
+                    mbBlitCalcClip((MBBlit *)ent, clipX, clipY);
                 }
                 if (msg->flags & 0x4000) {
                     ent->x -= sx;
@@ -358,7 +349,7 @@ void MBRenderText(void)
                     ent->height += sy2;
                 }
                 x += (s32)((f32)glyph * msg->xscale);
-                DrawBlit(ent);
+                DrawBlit((MBBlit*)ent);
                 if (hb > 0) {
                     ent->color = msg->color;
                 }
@@ -557,11 +548,11 @@ s32 MBNewFont(MBFontDef* desc, s32 key, s32 n, s32 perRow) {
     for (i = 0; i < n && (id = cell->code) != 0; i++, cell++) {
         item = (u8*)set->cells + id * 0x24;
         memcpy(item, base, 0x24);
-        mbInitBlitEntry(item, -1, i / perRow);
-        mbBlitProject(item, cell->w, set->height);
+        mbInitBlitEntry((MBBlit *)item, -1, i / perRow);
+        mbBlitProject((MBBlit *)item, cell->w, set->height);
         *(u16*)(item + 0x20) = cell->w;
         *(u16*)(item + 0x22) = set->height;
-        mbBlitSetupVerts(item, (f32)cell->u * su, su * (f32)(cell->u + cell->w),
+        mbBlitSetupVerts((MBBlit *)item, (f32)cell->u * su, su * (f32)(cell->u + cell->w),
                     (f32)cell->v * sv, sv * (f32)(cell->v + set->height));
     }
     MBRemoveBlit(base);

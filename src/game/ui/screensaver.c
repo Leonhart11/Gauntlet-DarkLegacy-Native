@@ -19,6 +19,7 @@
 #include "game/mb/mb_model.h"
 #include "game/mb/mb_tree.h"
 #include "game/mb/mb_font.h"
+#include "game/mb/mb_blit.h"
 
 typedef struct Vec3f {
     f32 x, y, z;
@@ -79,20 +80,6 @@ int strcmp(const char *a, const char *b);
 char *strcpy(char *dst, const char *src);
 int sprintf(char *buf, const char *fmt, ...);
 
-void *MBNewBlit(char *name, s32 x, s32 y);
-void *MBNewTempQuad(void);
-void *MBNewTempBlit(s32 tex, s32 x, s32 y, s32 w, s32 h);
-void *MBCreateBlit(void *owner, s32 tex, s32 x, s32 y, s32 w, s32 h);
-void *MBRemoveBlit(void *blit);
-void mbBlitProject(void *blit, s32 w, s32 h);
-void mbBlitCalcWidth(void *blit, s32 x, s32 y, f32 depth);
-void mbBlitCvtCoord(void *blit, f32 depth);
-void mbBlitUpdateEntry(void *blit, s32 keepMask, s32 setBits);
-void mbInitBlitEntry(void *blit, s32 frame, s32 arg);
-void mbBlitInit3414(void *blit, s32 arg);
-void MBBlitOrder(void *blit, void *other);
-void MBBlitSetColor(void *blit, u32 color);
-void MBBlitSetAlpha(void *blit, u32 alpha);
 
 int FixMLineText(char *src, char *dst, void *lines);
 int DrawNormalText(char *text, int font, f32 scale);
@@ -135,7 +122,6 @@ s32 PlayerHasRune(s32, s32);
 
 extern void *gWinGlobals;
 extern int gGameBusy;
-extern int tempBlitHold;
 extern s32 gWhiteTex;
 extern s32 pad_lost_mask;
 extern s32 gDrawTextY;
@@ -150,7 +136,6 @@ extern u32 pad_levels[];
 extern Player gPlayers[4];
 extern char gTextWorkBuf[];
 extern char gTextFormatBuf[];
-extern void *gDiag_DE8;
 
 
 void ScreenSaver(void);

@@ -8,6 +8,7 @@
 #include "game/mb/mb_struct.h"
 #include "game/mb/mb_model.h"
 #include "game/mb/mb_font.h"
+#include "game/mb/mb_blit.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -570,14 +571,6 @@ extern void DrawGlowText(s32 x, s32 y, char* txt, f32 scale);
 extern s32 DrawNormalText(char* txt, u8 font, f32 scale);
 extern s32 DrawTextKeepScale(s32 x, s32 y, s32 font, s32 color, f32 scale, char* txt);
 extern char* GetStringText(s32 id, s32 sub, s32 mode);
-extern void* MBNewTempBlit(void* tex, int x, int y, int w, int h);
-extern int  MBCreateBlit(int a, int b, int c, int d, int e, int f);
-extern void mbBlitInit3414(void* blit, s32 hide);
-extern void mbBlitProject(void* blit, s32 w, s32 h);
-extern void mbInitBlitEntry(void* blit, s32 tex, s32 frame);
-extern void mbBlitUpdateEntry(void* blit, u32 mask, u32 set);
-extern void MBBlitSetAlpha(void* blit, s32 alpha);
-extern void MBBlitSetColor4(void* blit, u32 a, u32 b, u32 c, u32 d);
 extern void* memcpy(void* dst, const void* src, unsigned long size);
 extern void ClearPlayerControl(s32 player, s32 code);
 extern void start_optmenu_nostack(void* menu, s32 player);
@@ -664,8 +657,6 @@ extern s32 sLastWorldLevel;
 extern void AllocMBMem(void);
 extern void towerUpdateCurWorldObj(void);
 extern void PlayersRestoreHealth(void);
-extern void mbBlitCvtCoord(void* blit, f32 c);
-extern void mbBlitCalcWidth(void* blit, s32 x, s32 w, f32 h);
 
 /* ------------------------------------------------------------------ */
 /* select.c data (.data 0x80121688-0x80121F88, .bss 0x80284878)       */
@@ -816,7 +807,7 @@ s32 serve_blits(s32 player) {
         case 1:
             sel_blits[player][i].mode = 0;
             sel_blits[player][i].timer = 0;
-            mbBlitInit3414(obj, 1);
+            mbBlitInit3414((MBBlit *)obj, 1);
             break;
         case 3: {
             MBRomTexture *tex = MBRomTexPtr(obj->tex);
@@ -831,9 +822,9 @@ s32 serve_blits(s32 player) {
                 s32 nh = h * scale;
                 BlitPlacement *s = &sel_bg_pos[i];
 
-                mbBlitCalcWidth(obj, s->x - nw / 2 + sel_xpos[player],
+                mbBlitCalcWidth((MBBlit *)obj, s->x - nw / 2 + sel_xpos[player],
                             s->y - nh / 2, s->scale);
-                mbBlitProject(obj, nw, nh);
+                mbBlitProject((MBBlit *)obj, nw, nh);
             }
             break;
         }
@@ -848,15 +839,15 @@ s32 serve_blits(s32 player) {
             v = t * t;
             x = sel_xpos[player] + (sx = v / 8);
             sx = sel_bg_pos[i].x;
-            mbBlitCalcWidth(obj, sx + x, v + t * 3, sel_bg_pos[i].scale);
-            MBBlitSetAlpha(obj, v);
-            mbBlitProject(obj, 0x80, 0x100 - v);
+            mbBlitCalcWidth((MBBlit *)obj, sx + x, v + t * 3, sel_bg_pos[i].scale);
+            MBBlitSetAlpha((MBBlit *)obj, v);
+            mbBlitProject((MBBlit *)obj, 0x80, 0x100 - v);
             if (v >= 0x100) {
                 sel_blits[player][i].mode = 0;
                 sel_blits[player][i].timer = 0;
-                mbBlitInit3414(obj, 1);
+                mbBlitInit3414((MBBlit *)obj, 1);
             } else {
-                mbBlitInit3414(obj, 0);
+                mbBlitInit3414((MBBlit *)obj, 0);
             }
             count++;
             break;
@@ -874,11 +865,11 @@ s32 serve_blits(s32 player) {
                 }
             }
             v = t * t;
-            MBBlitSetAlpha(obj, v);
+            MBBlitSetAlpha((MBBlit *)obj, v);
             if (v >= 0x100) {
                 sel_blits[player][i].mode = 0;
                 sel_blits[player][i].timer = 0;
-                mbBlitInit3414(obj, 1);
+                mbBlitInit3414((MBBlit *)obj, 1);
             }
             count++;
             break;
@@ -901,14 +892,14 @@ s32 serve_blits(s32 player) {
                 s32 nw = w * scale;
                 s32 nh = h * scale;
 
-                mbBlitCalcWidth(obj, w / 2 + sel_bg_pos[i].x - nw / 2 + sel_xpos[player],
+                mbBlitCalcWidth((MBBlit *)obj, w / 2 + sel_bg_pos[i].x - nw / 2 + sel_xpos[player],
                             h / 2 + sel_bg_pos[i].y - nh / 2, sel_bg_pos[i].scale);
-                mbBlitProject(obj, nw, nh);
+                mbBlitProject((MBBlit *)obj, nw, nh);
             }
             if (v >= 0x100) {
                 sel_blits[player][i].mode = 0;
                 sel_blits[player][i].timer = 0;
-                mbBlitInit3414(obj, 1);
+                mbBlitInit3414((MBBlit *)obj, 1);
             }
             count++;
             break;
@@ -924,7 +915,7 @@ s32 serve_blits(s32 player) {
             if (sq > 0x100) {
                 v = 0x100;
             }
-            MBBlitSetAlpha(obj, 0x100 - v);
+            MBBlitSetAlpha((MBBlit *)obj, 0x100 - v);
             if (v >= 0x100) {
                 sel_blits[player][i].mode = 0;
                 sel_blits[player][i].timer = 0;
@@ -1382,7 +1373,7 @@ void update_class_attr(s32 player) {
                         x = sel_attr_pos[0] + sel_xpos[player];
                         sprintf(buf, "%03d", values[i]);
                         if (best == i) {
-                            MBNewTempBlit((void *)MBOX_FindTexture("ATT_GLOW", 0), x - 6, y - 6, 0x44, -1);
+                            MBNewTempBlit(MBOX_FindTexture("ATT_GLOW", 0), x - 6, y - 6, 0x44, -1);
                         }
                         drawText8008FFF0(x, y, sel_attr_text_font, buf, scale);
                         y += sel_attr_text_dy;
@@ -1771,16 +1762,16 @@ void do_sel_menu(s32 player, s32 type) {
         x2_2 += 0xA;
         x1_2 = x2_2 - w;
         y_2 = sel_namemsg_y;
-        MBNewTempBlit((void *)button_u_tex, x1_2, y_2, w, h);
-        MBNewTempBlit((void *)button_d_tex, x2_2, y_2, w, h);
+        MBNewTempBlit(button_u_tex, x1_2, y_2, w, h);
+        MBNewTempBlit(button_d_tex, x2_2, y_2, w, h);
         tx_2 = x2_2 + w + new_var;
         TEXT(tx_2, y_2 + 4, "Change");
-        MBNewTempBlit((void *)button_l_tex, x1_2, y_2 + 0x14, w, h);
-        MBNewTempBlit((void *)button_r_tex, x2_2, y_2 + 0x14, w, h);
+        MBNewTempBlit(button_l_tex, x1_2, y_2 + 0x14, w, h);
+        MBNewTempBlit(button_r_tex, x2_2, y_2 + 0x14, w, h);
         TEXT(tx_2, y_2 + 0x18, "Edit");
-        MBNewTempBlit((void *)button_x_tex, x2_2, y_2 + 0x28, w, h);
+        MBNewTempBlit(button_x_tex, x2_2, y_2 + 0x28, w, h);
         TEXT(tx_2, y_2 + 0x2C, "Accept");
-        MBNewTempBlit((void *)button_tri_tex, x2_2, y_2 + 0x3C, w, h);
+        MBNewTempBlit(button_tri_tex, x2_2, y_2 + 0x3C, w, h);
         TEXT(tx_2, y_2 + 0x40, "Cancel");
         showSelect = 0;
         break;
@@ -1790,8 +1781,8 @@ void do_sel_menu(s32 player, s32 type) {
         x2_3 = x + w;
         x2_3 += 0xA;
         line = 0x14;
-        MBNewTempBlit((void *)button_l_tex, x2_3 - w, y_3, w, h);
-        MBNewTempBlit((void *)button_r_tex, x2_3, y_3, w, h);
+        MBNewTempBlit(button_l_tex, x2_3 - w, y_3, w, h);
+        MBNewTempBlit(button_r_tex, x2_3, y_3, w, h);
         TEXT(x2_3 + w + new_var, y_3 + 4, "Change");
         if (useable_class(p, p->respawn_char)) {
             showSelect = 1;
@@ -2026,7 +2017,7 @@ void do_sel_menu(s32 player, s32 type) {
     if (showSelect) {
         s32 px = *pos + 0x14;
 
-        MBNewTempBlit((void *)button_x_tex, px, 0xFC, w, h);
+        MBNewTempBlit(button_x_tex, px, 0xFC, w, h);
         TEXT(px + w + new_var, 0x100, "Select");
     }
     if (showBack) {
@@ -2039,7 +2030,7 @@ void do_sel_menu(s32 player, s32 type) {
             py = line + 0x106;
         }
         px = *pos + 0x14;
-        MBNewTempBlit((void *)button_tri_tex, px, py, w, h);
+        MBNewTempBlit(button_tri_tex, px, py, w, h);
         TEXT(px + w + new_var, py + 4, "Back");
     }
 }

@@ -6,6 +6,7 @@
 #include "game/enemy.h"
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
+#include "game/mb/mb_blit.h"
 
 
 typedef struct PowerupItemView {
@@ -111,12 +112,6 @@ void SfxSetMorph(s32, s32, s32, f32);
 f32 FloorPos(void *pos, s32, f32, f32);
 void UpdateObjWorldMat(void *);
 int sprintf(char *, const char *, ...);
-s32 MBNewBlit(void *, s32, s32);
-void MBBlitSetAlpha(s32, s32);
-void mbBlitProject(void *, s32, s32);
-void mbBlitSetupVerts(void *, f32, f32, f32, f32);
-void MBBlitSetColor(void *, s32);
-void mbBlitInit3414(void *, s32);
 void add_target(void *);
 void StartGoodWizard(void);
 s32 GetWorldOrder(s32);
@@ -271,13 +266,13 @@ s32 HealthMeterStart(char *name, s32 n, s32 size, s32 arg3, s32 arg4, s32 flag, 
         for (i = 0; i < n; i++) {
             sprintf(buf, "%s%sMETER_BG%d", name, *name ? "_" : "", i + 1);
             sMeterBG[idx][i] = (void *)MBNewBlit(buf, HealthMeterX + i * 0x100, HealthMeterY);
-            MBBlitSetAlpha((s32)sMeterBG[idx][i], 0x70);
+            MBBlitSetAlpha((MBBlit *)sMeterBG[idx][i], 0x70);
         }
     }
     for (i = 0; i < n; i++) {
         sprintf(buf, "%s%sMETER_FG%d", name, *name ? "_" : "", i + 1);
         sMeterFG[idx][i] = (void *)MBNewBlit(buf, HealthMeterX + i * 0x100, HealthMeterY);
-        MBBlitSetAlpha((s32)sMeterFG[idx][i], 0x70);
+        MBBlitSetAlpha((MBBlit *)sMeterFG[idx][i], 0x70);
     }
     sMeterNPieces[idx] = n;
     sMeterMax[idx] = f;

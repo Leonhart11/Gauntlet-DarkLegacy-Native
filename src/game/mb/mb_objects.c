@@ -8,6 +8,7 @@
 #include "game/mb/mb_window.h"
 #include "game/mb/mb_tree.h"
 #include "game/mb/mb_particle.h"
+#include "game/mb/mb_blit.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -103,8 +104,6 @@ typedef struct MBRomObj {
 /* ---- externs (resolved via symbols.txt) ---- */
 extern void qsort(void* base, u32 num, u32 size,
                   int (*cmp)(const void*, const void*));
-extern void mbBlitGetPage(void);
-extern void mbBlitSetPage(void);
 extern void pbSendObjTextures(mbnode* obj);          /* 0x800C3AFC */
 extern u32* pbDrawObject(f32* matrix, mbnode* obj, u32* buffer); /* GX draw object */
 extern void pbGsSyncPath(int a, int b, void* c);        /* debug bbox draw */

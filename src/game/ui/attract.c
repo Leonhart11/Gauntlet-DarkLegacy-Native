@@ -9,6 +9,7 @@
 #include "game/mb/mb_window.h"
 #include "game/mb/mb_model.h"
 #include "game/mb/mb_font.h"
+#include "game/mb/mb_blit.h"
 
 typedef struct {
     s32 x;
@@ -57,18 +58,12 @@ void init_player_select(s32);
 void AudioPlayerStart(s32);
 void AudioCursorSelect(void);
 void AudioSelectReset(void);
-void MBBlitSetAlpha(void *, s32);
-s32 mbInitBlitEntry(void *, s32, s32);
-void mbBlitCvtCoord(void *, f32);
-void mbBlitInit3414(void *, s32);
 void new_attract_mode(s32, s32);
 void InitCamera(s32);
 void AllocMBMem(void);
 s32 LoadModel(char *, s32, s32, s32);
 void SelectLoadStart(void);
 void AudioSelect(s32);
-void *MBNewBlit(char *, s32, s32);
-void *MBCreateBlit(s32, s32, s32, s32, s32, s32);
 int sprintf(char *, char *, ...);
 void AudioStreamStop(void);
 s32 AudioSysUpdate(s32);
@@ -80,7 +75,6 @@ void AudioBuildStreamName(char *, s32);
 s64 OSGetTime(void);
 void init_targets(void);
 void ProcessEffects(void);
-s32 MBRemoveBlit(void *);
 void MBSetTexMipK(s32);
 s32 MBGetTexMipK(void);
 void PlayVQMovie(char *);
