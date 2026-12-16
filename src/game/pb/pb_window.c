@@ -102,7 +102,7 @@ typedef struct PBSCREEN {
     s32 dirty;   /* 0x40 */
 } PBSCREEN;
 
-/* PBWINLIST / PBWINGLOBALS / PBWINSTATIC and the gWinGlobals / gCurWindowMirror
+/* PBWINLIST / PBGLOBAL / PBWINSTATIC and the gWinGlobals / gCurWindowMirror
  * / gDefaultWinList / gWindows / gCameraMtx externs now live in
  * include/game/pbwindow.h */
 
@@ -159,7 +159,7 @@ void pbInitWindow(void);
    `python tools/gdl/datadiff.py game/pb/pb_window --sections`. */
 static void pbWindowDefaults(void)
 {
-    PBWINGLOBALS* g = gWinGlobals;
+    PBGLOBAL* g = gWinGlobals;
     f32 w;
 
     g->cwin_p->left = 0.0f;
@@ -177,7 +177,7 @@ static void pbWindowDefaults(void)
 /* 0x800C8294 */
 void pbCloseWindow(void)
 {
-    PBWINGLOBALS* g = gWinGlobals;
+    PBGLOBAL* g = gWinGlobals;
 
     if (g->utils_p != 0) {
         return;
@@ -194,7 +194,7 @@ void pbSetDefaultWindow(void)
 /* 0x800C82C0 */
 void pbUpdateMatricies(void)
 {
-    PBWINGLOBALS* g;
+    PBGLOBAL* g;
     PBWINDOW* w;
 
     pbProjCalc();
@@ -219,7 +219,7 @@ void pbUpdateMatricies(void)
 /* 0x800C838C: debug window scissor override */
 static void debugScissor(u32* p)
 {
-    PBWINGLOBALS* g = gWinGlobals;
+    PBGLOBAL* g = gWinGlobals;
     s32 mode;
     int x0, x1, y0, y1;
     f32 s1, s2;
@@ -272,7 +272,7 @@ static void debugScissor(u32* p)
    editing or deleting it. */
 static f32 pbAspectRatio(f32 w, f32 h)
 {
-    PBWINGLOBALS* g = gWinGlobals;
+    PBGLOBAL* g = gWinGlobals;
     f32 ratio;
 
     ratio = (g->cwin_p->aspect * w) / h;
@@ -285,7 +285,7 @@ static f32 pbAspectRatio(f32 w, f32 h)
 /* debugShrink is retained by name and float-pointer signature in the Xbox
    PDB and PS2. Its six outputs are ordinary projection locals, not volatile
    device state. */
-static inline void debugClip(PBWINGLOBALS* g, PBWINDEBUG* d, f32* w, f32* h)
+static inline void debugClip(PBGLOBAL* g, PBWINDEBUG* d, f32* w, f32* h)
 {
     f32* zoom;
     f32 clipzoom;
@@ -298,7 +298,7 @@ static inline void debugClip(PBWINGLOBALS* g, PBWINDEBUG* d, f32* w, f32* h)
 static inline void debugShrink(f32* l, f32* r, f32* t,
                                    f32* b, f32* w, f32* h)
 {
-    PBWINGLOBALS* g = gWinGlobals;
+    PBGLOBAL* g = gWinGlobals;
     PBWINDEBUG* d = gWinDebug;
     if (d->enable != 0) {
         f32 sc = (f32) (0.5 * (1.0 - (double) d->win_scrn_scale));
@@ -315,7 +315,7 @@ static inline void debugShrink(f32* l, f32* r, f32* t,
 /* camera matrices for the current window */
 static inline void calcMatrices(PBWINSTATIC* ws)
 {
-    PBWINGLOBALS* g = gWinGlobals;
+    PBGLOBAL* g = gWinGlobals;
 
     sceSamp0Normalize(g->cwin_p->cam_look, g->cwin_p->cam_look);
     mat44LookAt(g->cwin_p->camera, g->cwin_p->cam_pos, g->cwin_p->cam_look, g->cwin_p->cam_up);
@@ -430,7 +430,7 @@ static inline void calcZoom(void* pv)
    clip_screen and the screen-space quads from the window parameters. */
 void pbProjCalc(void)
 {
-  PBWINGLOBALS *g = gWinGlobals;
+  PBGLOBAL *g = gWinGlobals;
   PBWINSTATIC *ws = (PBWINSTATIC *) gWindows;
   PROJCALCINFO p;
   u8 argpad[4];
@@ -578,7 +578,7 @@ void pbProjCalc(void)
 /* 0x800C8E4C: builds the frame's matrix packet (GIF-tag heritage),
    scissor words, directional light matrices, camera matrices and the two
    small quad packets, then hands everything to setupMatrices. */
-static inline void getLights(PBWINGLOBALS* g, f32** lights)
+static inline void getLights(PBGLOBAL* g, f32** lights)
 {
     s32 i;
 
@@ -593,7 +593,7 @@ static inline void getLights(PBWINGLOBALS* g, f32** lights)
 void pbWinSetup(void)
 {
     u8* base = (u8*) gWindows;
-    PBWINGLOBALS* g = gWinGlobals;
+    PBGLOBAL* g = gWinGlobals;
     u32* pkt;
     PBSCREEN* o = (PBSCREEN*) g->cfrm_p;
     u32* tag;
@@ -690,7 +690,7 @@ void pbWinSetup(void)
     pbCameraUpdate(pkt);
 
     {
-        PBWINGLOBALS* p = gWinGlobals;
+        PBGLOBAL* p = gWinGlobals;
 
         sceSamp0Normalize(p->cwin_p->cam_look, p->cwin_p->cam_look);
         mat44LookAt__FR5mat44R4vec4R4vec4R4vec4(p->cwin_p->camera, p->cwin_p->cam_pos, p->cwin_p->cam_look, p->cwin_p->cam_up);
@@ -725,7 +725,7 @@ void pbWinSetup(void)
 /* 0x800C92B8 */
 static void setupMatrices(MTXPACKET2* p0, MTXPACKET* p1, MTXPACKET* p2)
 {
-    PBWINGLOBALS* g = gWinGlobals;
+    PBGLOBAL* g = gWinGlobals;
     PBWINDOW* w;
 
     w = g->cwin_p;
@@ -765,7 +765,7 @@ static inline f32 pbAtan2Ordered(f32 x, f32 z)
 #pragma opt_common_subs off
 void pbCameraUpdate()
 {
-    PBWINGLOBALS* g = gWinGlobals;
+    PBGLOBAL* g = gWinGlobals;
     int ri;
     int pi;
     PBLIGHT* l;
@@ -832,7 +832,7 @@ void pbCameraUpdate()
 /* 0x800C9638 */
 void pbCameraCalc(void)
 {
-    PBWINGLOBALS* g = gWinGlobals;
+    PBGLOBAL* g = gWinGlobals;
     PBWINDOW* w;
 
     sceSamp0Normalize(g->cwin_p->cam_look, g->cwin_p->cam_look);
@@ -847,7 +847,7 @@ void pbCameraCalc(void)
 /* 0x800C96C0 */
 void pbInitCamera(f32* pos, f32* look)
 {
-    PBWINGLOBALS* g = gWinGlobals;
+    PBGLOBAL* g = gWinGlobals;
 
     g->cwin_p->cam_pos[0] = pos[0];
     g->cwin_p->cam_pos[1] = pos[1];
@@ -861,7 +861,7 @@ void pbInitCamera(f32* pos, f32* look)
 /* 0x800C971C */
 void MBWindowClip(f32 w, f32 h, f32 nearz, f32 farz)
 {
-    PBWINGLOBALS* g = gWinGlobals;
+    PBGLOBAL* g = gWinGlobals;
 
     if (w == 0.0) {
         w = 4095.0f;
@@ -879,7 +879,7 @@ void MBWindowClip(f32 w, f32 h, f32 nearz, f32 farz)
 /* 0x800C9770 */
 void MBWindowProjection(f32 angle, f32 aspect)
 {
-    PBWINGLOBALS* g = gWinGlobals;
+    PBGLOBAL* g = gWinGlobals;
 
     if (aspect <= 0.0f) {
         aspect = 1.0f;
@@ -892,7 +892,7 @@ void MBWindowProjection(f32 angle, f32 aspect)
 /* 0x800C97A8 */
 void MBWindowViewport(f32 l, f32 r, f32 t, f32 b)
 {
-    PBWINGLOBALS* g = gWinGlobals;
+    PBGLOBAL* g = gWinGlobals;
 
     g->cwin_p->left = l;
     g->cwin_p->right = r;
@@ -907,7 +907,7 @@ void MBWindowViewport(f32 l, f32 r, f32 t, f32 b)
    projection/camera resets are written out inline (Midway paste style). */
 void MBSetCurrentWindow(void)
 {
-    PBWINGLOBALS* g = gWinGlobals;
+    PBGLOBAL* g = gWinGlobals;
 
     if (g->window_p == 0) {
         g->window_p = &gDefaultWinList;
@@ -959,7 +959,7 @@ void MBSetCurrentWindow(void)
 /* 0x800C9978: unconditional variant of the window init/reset */
 void pbInitWindow(void)
 {
-    PBWINGLOBALS* g = gWinGlobals;
+    PBGLOBAL* g = gWinGlobals;
 
     g->window_p = &gDefaultWinList;
     g->window_p->list = gWindows;

@@ -277,7 +277,7 @@ void MBSetupObject(mbnode* obj, MBObjEntry* entry, int allowDefer,
 
         vec4ApplyTrans__FR4vec4R4vec4R5mat44(
             transformed, &entry->mtx[12],
-            (f32*)((u8*)gWinGlobals->cwin_p + 0x2C0));
+            (f32*)gWinGlobals->cwin_p->world_screen);
         if ((obj->flags & 0x00100000) != 0) {
             fade = (f32)(transformed[3] * (255.0 / ALPHADIST2MAX));
         } else {
@@ -301,7 +301,7 @@ void MBSetupObject(mbnode* obj, MBObjEntry* entry, int allowDefer,
 
         vec4ApplyTrans__FR4vec4R4vec4R5mat44(
             sortTransformed, &entry->mtx[12],
-            (f32*)((u8*)gWinGlobals->cwin_p + 0x2C0));
+            (f32*)gWinGlobals->cwin_p->world_screen);
         if (0.0 == sortOverride) {
             key = sortTransformed[3];
         } else {

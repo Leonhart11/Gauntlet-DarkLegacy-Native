@@ -1683,11 +1683,11 @@ typedef struct WAD {
     void *TOC;
 } WAD;
 
-typedef union Swap32_8009BF54 {
+typedef union ShopSwap32 {
     u32 w;
     f32 f;
     u8 b[4];
-} Swap32_8009BF54;
+} ShopSwap32;
 
 static inline u32 swap32_8009BF54(u32 v) {
     u32 out;

@@ -1141,7 +1141,7 @@ void DrawPsysSub(f32 *pos, u32 color, s32 unused, s32 s, s32 t, f32 size) {
     unsigned int alpha;
     u8 red;
     u8 green;
-    PBWINGLOBALS *mgr = gWinGlobals;
+    PBGLOBAL *mgr = gWinGlobals;
     f32 *cam = gMBCurWindow->worldcammat.mat;
     f32 p[4];
     f32 q[4];
@@ -2631,21 +2631,6 @@ typedef struct PsysModelHeader {
     /* 0x00 */ u8 _pad00[0x58];
     /* 0x58 */ PsysRomTex *romtexs;
 } PsysModelHeader;
-typedef struct PsysModelInfo { /* PBMODELINFO */
-    /* 0x0 */ PsysModelHeader *header;
-    /* 0x4 */ u32 geo_size;
-    /* 0x8 */ u32 tex_size;
-    /* 0xC */ s32 unready;
-} PsysModelInfo;
-typedef struct PsysModelTable { /* PBGLOBAL_MODEL */
-    /* 0x0 */ s32 count;
-    /* 0x4 */ PsysModelInfo info[21];
-} PsysModelTable;
-typedef struct PsysPbGlobal { /* *gWinGlobals (PBGLOBAL) */
-    /* 0x00 */ u8 _pad00[0x30];
-    /* 0x30 */ PsysModelTable *model_p;
-} PsysPbGlobal;
-
 /* psi's clamp ranges and the WORLDPSYS preset records, addressed from preset_list's base. */
 #define CLAMP_800CEBC0(x, lo, hi) ((x) < (lo) ? (lo) : (x) > (hi) ? (hi) : (x))
 
@@ -2794,12 +2779,12 @@ void setWorldParms(mbnode *obj_, Psys *emit_, PsysDescrip *param_, f32 *dir) {
     if (param->enables & 0x4000) {
         u32 tex = MBOX_FindTexture(param->p_texname, 0);
         PsysFlat *mat;
-        PsysPbGlobal *mgr;
+        PBGLOBAL *mgr;
 
-        mgr = (PsysPbGlobal *)gWinGlobals;
+        mgr = gWinGlobals;
         mat = obj->psys;
         mat->p_texidx = tex;
-        mat->p_tex = &mgr->model_p->info[tex >> 16].header->romtexs[tex & 0xFFFF];
+        mat->p_tex = &((PsysModelHeader *)mgr->model_p->info[tex >> 16].header)->romtexs[tex & 0xFFFF];
     }
     if (param->enables & 0x8000) {
         emit->texcnt = param->p_texcnt;
@@ -3053,11 +3038,11 @@ static inline void psysSetForeverS(PsysFlat *s) {
 }
 
 static inline void psysSetTexObj(PsysNode *obj, u32 id) {
-    PsysPbGlobal *mgr = (PsysPbGlobal *)gWinGlobals;
+    PBGLOBAL *mgr = gWinGlobals;
     PsysFlat *s = obj->psys;
 
     s->p_texidx = id;
-    s->p_tex = &mgr->model_p->info[id >> 16].header->romtexs[id & 0xFFFF];
+    s->p_tex = &((PsysModelHeader *)mgr->model_p->info[id >> 16].header)->romtexs[id & 0xFFFF];
 }
 
 static inline void psysSetTexName(PsysNode *obj, char *name) {
@@ -3261,17 +3246,17 @@ void *createPsysNode(s32 arg0, s32 arg1, s32 arg2, s32 arg3) {
 
 
 
-static inline PsysPbGlobal *Unk800D08FC_GetMgr(void) {
-    return (PsysPbGlobal *)gWinGlobals;
+static inline PBGLOBAL *Unk800D08FC_GetMgr(void) {
+    return gWinGlobals;
 }
 
-static inline u32 Unk800D08FC_GetEntry(PsysPbGlobal *mgr, long id) {
-    return (u32)&mgr->model_p->info[id >> 16].header->romtexs[id & 0xFFFF];
+static inline u32 Unk800D08FC_GetEntry(PBGLOBAL *mgr, long id) {
+    return (u32)&((PsysModelHeader *)mgr->model_p->info[id >> 16].header)->romtexs[id & 0xFFFF];
 }
 
 void *allocPsys(s32 arg0)
 {
-  PsysPbGlobal *mgr = Unk800D08FC_GetMgr();
+  PBGLOBAL *mgr = Unk800D08FC_GetMgr();
   PsysModuleGlobals *s = &psi;
   PsysFlat *obj;
   s32 i;
@@ -3333,7 +3318,7 @@ void *allocPsys(s32 arg0)
     }
     else
     {
-      s->defaultTexA = (struct ROMTEX *)mgr->model_p->info[0].header->romtexs;
+      s->defaultTexA = (struct ROMTEX *)((PsysModelHeader *)mgr->model_p->info[0].header)->romtexs;
       s->defaultTexXp = 0;
     }
   }
@@ -3353,7 +3338,7 @@ void MBPsysSetPTex(void *arg0, u32 arg1) {
     p = (void *)gWinGlobals;
     M2C_FIELD(temp_r6, u32 *, 0x88) = arg1;
     M2C_FIELD(temp_r6, PsysRomTex **, 0x8C) =
-        &((PsysPbGlobal *)p)->model_p->info[arg1 >> 16].header->romtexs[arg1 & 0xFFFF];
+        &((PsysModelHeader *)((PBGLOBAL *)p)->model_p->info[arg1 >> 16].header)->romtexs[arg1 & 0xFFFF];
 }
 
 

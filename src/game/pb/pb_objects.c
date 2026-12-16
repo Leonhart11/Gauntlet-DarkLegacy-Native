@@ -11,6 +11,7 @@
 #include "game/pb/pb_winglobals.h"
 #include "game/pb/pb_texture.h"
 #include "game/pb/pb_objregs.h"
+#include "game/pbwindow.h"
 
 /* 0x800-byte object push-buffer node (free list). */
 typedef struct PBSPRBUF {
@@ -22,12 +23,6 @@ typedef struct PBGLOBAL_MEM {
     s32 spr_buf_sema_id;
     PBSPRBUF *spr_free_head;
 } PBGLOBAL_MEM;
-
-typedef struct PBGlobal {
-    u8 pad0[0x2C];
-    PBGLOBAL_MEM *mem_p;
-    PBModelTable *model_p;
-} PBGlobal;
 
 typedef struct PBSubObject {
     u16 QWC;
@@ -76,8 +71,6 @@ typedef struct PBObjDebug {
     u8 pad40[0xA4]; /* 0x40 */
 } PBObjDebug;
 
-/* This file's own view of *gWinGlobals; the shared one is PBWINGLOBALS in game/pbwindow.h. */
-extern PBGlobal *gWinGlobals;
 
 /* .data */
 char *pb_odb_state_names[7] = {
@@ -108,7 +101,7 @@ static inline s32 pbDrawObjectExtra(PBRomObject *data) {
 }
 
 s32 pbDrawObject(f32 *arg0, PBObject *obj, u32 *buffer) {
-    PBGlobal *mgr = gWinGlobals;
+    PBGLOBAL *mgr = gWinGlobals;
     u32 pad0[1];
     u32 flags;
     PBRomObject *data;
@@ -299,7 +292,7 @@ s32 pbSendObjTexturesSub(s32 arg0, PBRomObject *arg1) {
     u32 hi;
     s32 n;
     s32 v;
-    PBModelTable *list;
+    PBGLOBAL_MODEL *list;
 
     list = gWinGlobals->model_p;
     if (list->info[arg0].unready != 0) {

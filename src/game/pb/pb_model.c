@@ -4,26 +4,20 @@
  * 8-aligned after pb_mem.c's pool block. */
 #include "common.h"
 #include "game/pb/pb_model.h"
+#include "game/pbwindow.h"
 
-typedef struct PBGlobal {
-    u8 pad0[0x30];
-    PBModelTable *model_p;
-} PBGlobal;
 
-/* This file's own view of *gWinGlobals; the shared one is PBWINGLOBALS in game/pbwindow.h. */
-extern PBGlobal *gWinGlobals;
-
-PBModelTable pb_global_model;
+PBGLOBAL_MODEL pb_global_model;
 
 void pbResetModel(void) {
-    PBGlobal *p = gWinGlobals;
+    PBGLOBAL *p = gWinGlobals;
     if (p->model_p == NULL) {
         p->model_p = &pb_global_model;
     }
 }
 
 void pbInitModel(void) {
-    PBGlobal *p = gWinGlobals;
+    PBGLOBAL *p = gWinGlobals;
     p->model_p = &pb_global_model;
     p->model_p->count = 0;
 }

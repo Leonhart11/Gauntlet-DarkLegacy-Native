@@ -6,6 +6,7 @@
 #include "game/mb/mb_struct.h"
 #include "game/mb/mb_model.h"
 #include "game/pb/pb_objregs.h"
+#include "game/pbwindow.h"
 
 /* ---- types ---- */
 typedef struct GXTlutRegion {
@@ -38,13 +39,6 @@ typedef struct MODELHEADER {
     PbTextureObject *texinfo;
 } MODELHEADER;
 
-typedef struct PBMODELINFO {
-    MODELHEADER *header;
-    s32 geo_size;
-    s32 tex_size;
-    s32 unready;
-} PBMODELINFO;
-
 typedef struct TEXDESCENT {
     u32 key;
     MODELHEADER *header;
@@ -52,36 +46,12 @@ typedef struct TEXDESCENT {
     u32 unkC;
 } TEXDESCENT;
 
-typedef struct PBGLOBAL_MODEL {
-    s32 count;
-    PBMODELINFO info[1];
-} PBGLOBAL_MODEL;
-
-typedef struct PBGLOBAL_TEXTURE {
-    u8 _pad00[0x2b0];
-    s32 last_tex;
-    s32 mip_k;
-    s32 mip_l;
-    s32 mip_minfilter;
-    s32 mip_magfilter;
-    u8 _pad2c4[4];
-} PBGLOBAL_TEXTURE;
-
-typedef struct PBGLOBAL {
-    u8 _pad00[0x30];
-    PBGLOBAL_MODEL *model_p;
-    u8 _pad34[0x0c];
-    PBGLOBAL_TEXTURE *texture_p;
-} PBGLOBAL;
-
 typedef struct PbSpecialTlut {
     u8 object[0xC];
     s32 handle;
 } PbSpecialTlut;
 
 /* ---- externs ---- */
-/* This file's own view of *gWinGlobals; the shared one is PBWINGLOBALS in game/pbwindow.h. */
-extern PBGLOBAL *gWinGlobals;
 /* ---- sdata ---- */
 s32 sCurrentWidth = 256;
 s32 sCurrentHeight = 256;
@@ -379,7 +349,7 @@ void pbResetTextures(void) {
     for (i = 0; i < obj->model_p->count; i++) {
         PBMODELINFO *e = &obj->model_p->info[i];
         if (e->unready == 0) {
-            memset(e->header->texbits, 0, (e->header->romtex_cnt + 7) & ~7);
+            memset(((MODELHEADER *)e->header)->texbits, 0, (((MODELHEADER *)e->header)->romtex_cnt + 7) & ~7);
         }
     }
     sTexPage = -1;
@@ -468,11 +438,11 @@ void pbLoadLightMaps(void) {
     loading_lightmaps = 1;
     for (i = 0; i < mgr->model_p->count; i++) {
         entry = &mgr->model_p->info[i];
-        if (entry->unready == 0 && entry->header->lmtex_num != 0) {
-            base = entry->header->lmtex_first;
-            for (j = 0; j < entry->header->lmtex_num; j++) {
+        if (entry->unready == 0 && ((MODELHEADER *)entry->header)->lmtex_num != 0) {
+            base = ((MODELHEADER *)entry->header)->lmtex_first;
+            for (j = 0; j < ((MODELHEADER *)entry->header)->lmtex_num; j++) {
                 if (pbLoadTex((i << 16) | (u16)(base + j)) == 0) {
-                    FatalErrorf("Lightmaps > %dK, %d/%d: %s", 0x200, j + 1, entry->header->lmtex_num, mgr->model_p->info[i].header);
+                    FatalErrorf("Lightmaps > %dK, %d/%d: %s", 0x200, j + 1, ((MODELHEADER *)entry->header)->lmtex_num, mgr->model_p->info[i].header);
                 }
                 found++;
             }
@@ -541,7 +511,7 @@ s32 pbLoadTex(u32 id) {
         item = MBRomTexPtr(0);
     }
     if (loading_lightmaps == 0) {
-        mgr->model_p->info[hi].header->texbits[lo] |= 1 << sTexPage;
+        ((MODELHEADER *)mgr->model_p->info[hi].header)->texbits[lo] |= 1 << sTexPage;
     }
     type = item->format >> 4;
     if (!(type & 8) && type <= 0) {
@@ -606,7 +576,7 @@ s32 pbLoadTex(u32 id) {
 s32 pbTexLoaded(s32 arg0, s32 arg1, s32 arg2) {
     s32 i;
     s32 bit;
-    arg2 &= gWinGlobals->model_p->info[arg0].header->texbits[arg1];
+    arg2 &= ((MODELHEADER *)gWinGlobals->model_p->info[arg0].header)->texbits[arg1];
     if (arg2 != 0) {
         i = 0;
         bit = 1;

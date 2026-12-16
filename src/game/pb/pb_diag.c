@@ -18,6 +18,7 @@
 #include "game/game/controls.h"
 #include "game/ui/message.h"
 #include "game/crt/vsprintf.h"
+#include "game/pbwindow.h"
 
 #ifndef offsetof
 #define offsetof(type, memb) ((u32) & ((type*)0)->memb)
@@ -80,19 +81,6 @@ typedef struct MODELHEADER {
     u8*  romtexs;              /* 0x58: 16-byte texdef records */
     OBJDEF* objdefs;          /* 0x5C: 24-byte objdefs */
 } MODELHEADER;
-
-/* wg->f30 object-view entry: 16-byte stride, view ptr at +4 */
-typedef struct ObjEnt {
-    s32 a;
-    MODELHEADER* header;
-    s32 c;
-    s32 d;
-} ObjEnt;
-
-typedef struct PBGLOBAL {
-    u8 _pad0[0x30];
-    ObjEnt* model_p;
-} PBGLOBAL;
 
 typedef struct atree {
     s32* root;
@@ -172,8 +160,6 @@ typedef struct DiagTexDef {
 } DiagTexDef;               /* 0x10 */
 
 /* ---- data ---- */
-/* This file's own view of *gWinGlobals; the shared one is PBWINGLOBALS in game/pbwindow.h. */
-extern PBGLOBAL* gWinGlobals;
 /* anim/atree.c data and functions, declared with this file's own atree,
  * atreelist and atreeheader views (see the top of the file), which clash with
  * game/anim/atree.h. */
@@ -1066,7 +1052,7 @@ s32 pbDiagDrawInfo(void)
   color = text_set_color(0xFFFFFF);
   if (seq != ((void *) 0))
   {
-    char *name = (char *) gWinGlobals->model_p[gDiag_F4].header;
+    char *name = (char *) gWinGlobals->model_p->info[gDiag_F4].header;
     if (name[0x20] != 0)
     {
       xyechofc(0xFFFF00, 0x3D - strlen(name + 0x20), 3, name + 0x20);
@@ -1295,9 +1281,9 @@ s32 pbDiagDrawTexture(void)
   old2 = gDiag_F0;
   v = pbDiagCtrlInt(0, 0, gDiag_F4, 1, 0, old2);
   gDiag_F4 = v;
-  tb = ((DiagModelInfo *) ((u8 *) wg->model_p + 4))[v].header;
+  tb = wg->model_p->info[v].header;
   old = (s32) (&b[v])[28];
-  if (((DiagModelInfo *) ((u8 *) wg->model_p + 4))[v].unready == 0)
+  if (wg->model_p->info[v].unready == 0)
   {
     old2 = pbDiagCtrlInt(1, 0, old, 1, 0, tb->romtex_cnt);
     v = gDiag_F4;
@@ -1337,7 +1323,7 @@ s32 pbDiagDrawTexture(void)
   {
     xyechofc(0x00FFFF00, 61 - strlen(tb->ModelName), 3, tb->ModelName);
   }
-  if (((DiagModelInfo *) ((u8 *) wg->model_p + 4))[gDiag_F4].unready == 0)
+  if (wg->model_p->info[gDiag_F4].unready == 0)
   {
     pbDiagDrawTexLabel(tb, gDiag_F4);
     saved = text_set_color(0x00FFFFFF);
@@ -1550,7 +1536,7 @@ s32 pbDiagDrawObject(void) {
     max = gDiag_F0;
     sel = pbDiagCtrlInt(0, 0, gDiag_F4, 1, 0, max);
     gDiag_F4 = sel;
-    model = list->model_p[sel].header;
+    model = list->model_p->info[sel].header;
     i = gDiagBtns_B8[sel];
     gDiagBtns_B8[gDiag_F4] = pbDiagCtrlInt(1, 0, gDiagBtns_B8[gDiag_F4], 1, 0, model->objdef_cnt);
     gDiagBtns_B8[gDiag_F4] = pbDiagCtrlInt(4, 0, gDiagBtns_B8[gDiag_F4], 10, 0, model->objdef_cnt);
@@ -1804,7 +1790,7 @@ void pbInitDiag(s32 arg0) {
 void pbInitDiagMenu(void) {
     s32 i;
 
-    gDiag_F0 = *(s32 *)gWinGlobals->model_p;
+    gDiag_F0 = gWinGlobals->model_p->count;
     gDiag_F4 = 0;
     for (i = 0; i < 16; i++) {
         gDiagBtns_B8[i] = 0;

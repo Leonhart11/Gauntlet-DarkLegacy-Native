@@ -4,7 +4,7 @@
  *
  * A tiny TU sitting just below mb_main in the MB graphics library: it owns the
  * per-scene light list and ambient/background colour held in the g3d render
- * context (gWinGlobals->lights / gWinGlobals->screen). MBInitLights clears the
+ * context (gWinGlobals->attribute_p / gWinGlobals->screen). MBInitLights clears the
  * light count each frame; MBAddLight installs up to three directional lights
  * (colour scaled by intensity, direction normalised); MBSetAmbient/MBSetBGColor
  * set the scene ambient RGB and clear colour.
@@ -20,6 +20,7 @@
 #include "game/mb/mb_lights.h"
 #include "game/ps2/ml_fmath.h"
 #include "game/ps2/ml_error.h"
+#include "game/pbwindow.h"
 
 /* g3d scene / render context reached via gWinGlobals (window/model-mgr ctx). */
 typedef struct MBLight {   /* 0x20 */
@@ -29,31 +30,15 @@ typedef struct MBLight {   /* 0x20 */
     /* 0x1C */ f32 unk1C;
 } MBLight;
 
-typedef struct MBScene {
+typedef struct PBGLOBAL_ATTRIBUTE {
     /* 0x00 */ u8 _pad0[0x9C];
     /* 0x9C */ s32 lightCount;
     /* 0xA0 */ f32 _padA0;
     /* 0xA4 */ f32 ambient[3];
     /* 0xB0 */ u8 _padB0[0xC];
     /* 0xBC */ MBLight lights[3];
-} MBScene;
+} PBGLOBAL_ATTRIBUTE;
 
-typedef struct MBScreen {
-    /* 0x00 */ u8 _pad0[0x1C];
-    /* 0x1C */ u32 bgColor;
-    /* 0x20 */ u8 _pad20[0x20];
-    /* 0x40 */ s32 dirty;
-} MBScreen;
-
-typedef struct MBWinGlobals {
-    /* 0x00 */ u8 _pad00[0x10];
-    /* 0x10 */ MBScreen* screen;
-    /* 0x14 */ u8 _pad14[0x08];
-    /* 0x1C */ MBScene* lights;
-} MBWinGlobals;
-
-/* This file's own view of *gWinGlobals; the shared one is PBWINGLOBALS in game/pbwindow.h. */
-extern MBWinGlobals* gWinGlobals;    /* 0x80344FC0 */
 
 
 /* light_default_dir @0x80115D70 : {-0.3f, -1.4f, 1.0f} */
@@ -62,66 +47,66 @@ static const f32 light_default_dir[3] = {-0.3f, -1.4f, 1.0f};
 /* 0x800B6CDC - MBSetAmbient */
 void MBSetAmbient(f32 intensity, f32* rgb)
 {
-    MBWinGlobals* wg = gWinGlobals;
+    PBGLOBAL* wg = gWinGlobals;
 
     if (rgb) {
-        wg->lights->ambient[0] = rgb[0] * intensity;
-        wg->lights->ambient[1] = rgb[1] * intensity;
-        wg->lights->ambient[2] = rgb[2] * intensity;
+        wg->attribute_p->ambient[0] = rgb[0] * intensity;
+        wg->attribute_p->ambient[1] = rgb[1] * intensity;
+        wg->attribute_p->ambient[2] = rgb[2] * intensity;
     } else {
-        wg->lights->ambient[0] = intensity;
-        wg->lights->ambient[1] = intensity;
-        wg->lights->ambient[2] = intensity;
+        wg->attribute_p->ambient[0] = intensity;
+        wg->attribute_p->ambient[1] = intensity;
+        wg->attribute_p->ambient[2] = intensity;
     }
 }
 
 /* 0x800B6D38 - MBSetBGColor */
 void MBSetBGColor(int r, int g, int b)
 {
-    MBWinGlobals* wg = gWinGlobals;
+    PBGLOBAL* wg = gWinGlobals;
 
-    wg->screen->bgColor = (r << 16) | (g << 8) | b;
-    wg->screen->dirty = 1;
+    *(u32*)wg->frame_p->clear_color = (r << 16) | (g << 8) | b;
+    wg->frame_p->dirty = 1;
 }
 
 /* 0x800B6D64 - MBInitLights */
 void MBInitLights(void)
 {
-    gWinGlobals->lights->lightCount = 0;
+    gWinGlobals->attribute_p->lightCount = 0;
 }
 
 /* 0x800B6D78 - MBAddLight */
 int MBAddLight(f32* dir, f32* color, f32 intensity)
 {
-    MBWinGlobals* wg = gWinGlobals;
+    PBGLOBAL* wg = gWinGlobals;
     int idx;
 
-    if (wg->lights->lightCount >= 3) {
+    if (wg->attribute_p->lightCount >= 3) {
         ErrorPrintf("Too many lights");
         return -1;
     }
-    idx = wg->lights->lightCount++;
+    idx = wg->attribute_p->lightCount++;
 
     if (color) {
-        wg->lights->lights[idx].color[0] = color[0] * intensity;
-        wg->lights->lights[idx].color[1] = color[1] * intensity;
-        wg->lights->lights[idx].color[2] = color[2] * intensity;
+        wg->attribute_p->lights[idx].color[0] = color[0] * intensity;
+        wg->attribute_p->lights[idx].color[1] = color[1] * intensity;
+        wg->attribute_p->lights[idx].color[2] = color[2] * intensity;
     } else {
-        wg->lights->lights[idx].color[0] = intensity;
-        wg->lights->lights[idx].color[1] = intensity;
-        wg->lights->lights[idx].color[2] = intensity;
+        wg->attribute_p->lights[idx].color[0] = intensity;
+        wg->attribute_p->lights[idx].color[1] = intensity;
+        wg->attribute_p->lights[idx].color[2] = intensity;
     }
 
     if (dir) {
-        wg->lights->lights[idx].dir[0] = dir[0];
-        wg->lights->lights[idx].dir[1] = dir[1];
-        wg->lights->lights[idx].dir[2] = dir[2];
+        wg->attribute_p->lights[idx].dir[0] = dir[0];
+        wg->attribute_p->lights[idx].dir[1] = dir[1];
+        wg->attribute_p->lights[idx].dir[2] = dir[2];
     } else {
-        wg->lights->lights[idx].dir[0] = light_default_dir[0];
-        wg->lights->lights[idx].dir[1] = light_default_dir[1];
-        wg->lights->lights[idx].dir[2] = light_default_dir[2];
+        wg->attribute_p->lights[idx].dir[0] = light_default_dir[0];
+        wg->attribute_p->lights[idx].dir[1] = light_default_dir[1];
+        wg->attribute_p->lights[idx].dir[2] = light_default_dir[2];
     }
 
-    NormalVector(wg->lights->lights[idx].dir);
+    NormalVector(wg->attribute_p->lights[idx].dir);
     return idx;
 }

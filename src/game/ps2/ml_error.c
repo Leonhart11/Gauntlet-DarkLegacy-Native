@@ -7,6 +7,7 @@
 #include "game/mb/mb_font.h"
 #include "game/pb/pb_error.h"
 #include "game/crt/vsprintf.h"
+#include "game/pbwindow.h"
 void pbFatalErrorf(); /* called with two arguments and with one; see pb_error.h */
 /*
  * ml_error.c - Midway error/log subsystem (ML_ERROR.OBJ).
@@ -128,16 +129,6 @@ void* __va_arg(_va_list_struct*, u8);
 
 /* ---- end __va_arg.h ---- */
 
-typedef struct MLErrorScreen {
-    u8 pad00[0x24];
-    s32 height;
-} MLErrorScreen;
-
-typedef struct MLErrorWinGlobals {
-    u8 pad00[0x10];
-    MLErrorScreen* screen;
-} MLErrorWinGlobals;
-
 
 /* .data */
 char error_log_path[0x100] = "";  /* log file path (empty: no log file) */
@@ -158,8 +149,6 @@ s32 errors_inited;
 u8 num_errors;
 u8 next_error;
 u8 first_error;
-/* This file's own view of *gWinGlobals; the shared one is PBWINGLOBALS in game/pbwindow.h. */
-extern MLErrorWinGlobals* gWinGlobals;
 
 int printf(const char* format, ...);
 u32 strlen(const char* text);
@@ -199,7 +188,7 @@ void bulletproof_printf(const char* format, ...)
 /* 0x800BC418 */
 void InitErrors(s32 startLine, s32 count)
 {
-    MLErrorWinGlobals* globals;
+    PBGLOBAL* globals;
     s32 i;
 
     globals = gWinGlobals;
@@ -218,7 +207,7 @@ void InitErrors(s32 startLine, s32 count)
     if (startLine >= 0) {
         error_row = error_max_lines + startLine;
     } else {
-        error_row = globals->screen->height / 8 - 2;
+        error_row = globals->frame_p->height / 8 - 2;
     }
     if (count > 0) {
         error_max_lines = count;

@@ -179,13 +179,6 @@ FUNC_1PARAM(GXMatrixIndex, u8)
 
 /* ---- end dolphin/gx/GXVert.h ---- */
 
-typedef struct PolyWinGlobals {
-    u8 _00[0x10];
-    u8* screen;                 /* +0x10, depth scale at +0x34 */
-    u8 _14[0x24];
-    u8* display;                /* +0x38, width/height at +0x10/+0x14 */
-} PolyWinGlobals;
-
 /* --- externs --- */
 
 void* memset(void* p, int c, u32 n);
@@ -474,7 +467,7 @@ static inline f32 mbPolyFactor(void) {
 /* 0x800DE52C - set GX state and stream one instance's quad into the FIFO */
 s32 DoPolyInstSub(PolyInstance* inst, s32 useScratch) {
     volatile u8 frameTail[16];
-    PolyWinGlobals* globals;
+    PBGLOBAL* globals;
     s32 texScale;
     s32 unusedScale;
     s32 color;
@@ -490,7 +483,7 @@ s32 DoPolyInstSub(PolyInstance* inst, s32 useScratch) {
     volatile u8 unused[16];
     u8 mtx[0x30];
 
-    globals = (PolyWinGlobals*)gWinGlobals;
+    globals = gWinGlobals;
     if (inst->nverts < 3) {
         return 0;
     }
@@ -527,16 +520,16 @@ s32 DoPolyInstSub(PolyInstance* inst, s32 useScratch) {
         out = &scratch[i * 5];
         out[2] =
             (f32)((vert->sx - 0x6C00) * 2) /
-                (f32)*(s32*)(globals->display + 0x10) -
+                (f32)globals->blit_p->screen_width -
             1.0f;
         out[3] =
             1.0f -
             (f32)((vert->sy - 0x7200) * 2) /
-                (f32)*(s32*)(globals->display + 0x14);
+                (f32)globals->blit_p->screen_height;
         out[4] =
             1.0f -
-            (f32)((u32)(*(s32*)(globals->screen + 0x34) - depth) * 2) /
-                (f32)*(s32*)(globals->screen + 0x34);
+            (f32)((u32)(globals->frame_p->zmax - depth) * 2) /
+                (f32)globals->frame_p->zmax;
         out[0] = ((f32)vert->u / (f32)texScale) * mbPolyFactor();
         out[1] = ((f32)vert->v / (f32)texScale) * mbPolyFactor();
     }
@@ -555,7 +548,7 @@ s32 DoPolyInstSub(PolyInstance* inst, s32 useScratch) {
 void PolyXfrmVerts(PolyVert* verts, s32 count) {
     PolyVert* v;
     s32 i;
-    PBWINGLOBALS* wg = gWinGlobals;
+    PBGLOBAL* wg = gWinGlobals;
     f32 out[4];
     f32 scale;
     u32 sx;

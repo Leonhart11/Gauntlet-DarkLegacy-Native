@@ -20,6 +20,7 @@
 #include "game/mb/mb_struct.h"
 #include "game/ps2/ml_error.h"
 #include "game/pb/pb_texture.h"
+#include "game/pbwindow.h"
 
 
 typedef struct MBRomTexturePageData {
@@ -34,15 +35,8 @@ typedef struct MBRomTexturePage {
     u32 unk0C;
 } MBRomTexturePage;
 
-typedef struct MBStructGlobals {
-    u8 _pad00[0x30];
-    MBRomTexturePage* texturePages;
-} MBStructGlobals;
 
-/* This file's own view of *gWinGlobals; the shared one is PBWINGLOBALS in game/pbwindow.h. */
-extern MBStructGlobals* gWinGlobals;
-
-static inline MBRomTexture* romTexPtr(s32 texidx, MBStructGlobals* globals)
+static inline MBRomTexture* romTexPtr(s32 texidx, PBGLOBAL* globals)
 {
     MBRomTexturePage* page;
     s32 pageOffset;
@@ -51,7 +45,7 @@ static inline MBRomTexture* romTexPtr(s32 texidx, MBStructGlobals* globals)
         FatalError("MBRomTexPtr: texidx < 0", 0x800000);
     }
     pageOffset = (texidx >> 16) << 4;
-    page = globals->texturePages;
+    page = (MBRomTexturePage*)globals->model_p;
     page = (MBRomTexturePage*) ((u8*) page + pageOffset);
     return &page->data->textures[(u32) texidx & 0xFFFF];
 }
@@ -76,7 +70,7 @@ void MBSetRomTexture(s32 texidx, volatile MBRomTexture* texture)
     register u16 keep8;
     register u16 keep2;
     MBRomTexture* destination;
-    MBStructGlobals* globals;
+    PBGLOBAL* globals;
 
     pbDeleteTexture(texidx);
     globals = gWinGlobals;

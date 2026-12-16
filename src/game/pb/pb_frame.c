@@ -5,6 +5,7 @@
 #include "game/mb/mb_blit.h"
 #include "game/pb/pb_winglobals.h"
 #include "game/pb/pb_global.h"
+#include "game/pbwindow.h"
 /* pb_frame.c -- Midway "pb" library frame / display-mode TU.
  *
  * Xbox counterpart: PB_FRAME.OBJ (shell3D.pdb: pbCloseFrame / MBInitFrameMode
@@ -90,50 +91,7 @@ typedef unsigned long size_t;
 #define offsetof(type, memb) ((u32) & ((type*)0)->memb)
 #endif
 
-typedef struct PBGLOBAL_FRAME {
-    s32 flags;           /* 0x00 */
-    s32 frame_cnt;           /* 0x04 */
-    s32 odd_frame;           /* 0x08 */
-    u8* buf;        /* 0x0C : frame-buffer base */
-    s32 mode;           /* 0x10 : pending mode */
-    s32 new_mode;           /* 0x14 : requested mode */
-    s32 default_mode;           /* 0x18 : default mode */
-    u8  clear_color[4];
-    s32 width;         /* 0x20 */
-    s32 height;        /* 0x24 */
-    s32 virtual_width;           /* 0x28 */
-    s32 virtual_height;           /* 0x2C */
-    s32 zmin;           /* 0x30 : set 1 on mode reprogram */
-    s32 zmax;           /* 0x34 : GS field-mask (0xFFFFFF or 0xFFFF) */
-    f32 center_x;           /* 0x38 */
-    f32 center_y;           /* 0x3C */
-    s32 dirty;           /* 0x40 */
-    s32 vram_tex_base;           /* 0x44 : block-count total (halfBlocks+dblBlocks) */
-    s32 reset;           /* 0x48 : force-refresh flag */
-} PBGLOBAL_FRAME;
-
 /* projection block (gWinGlobals->proj; shared with pb_winglobals) */
-typedef struct PBGLOBAL_BLIT {
-    f32 scale_x;           /* 0x00 */
-    f32 scale_y;           /* 0x04 */
-    s32 screen_left;           /* 0x08 */
-    s32 screen_top;           /* 0x0C */
-    s32 screen_width;           /* 0x10 */
-    s32 screen_height;           /* 0x14 */
-} PBGLOBAL_BLIT;
-
-typedef struct PBGLOBAL {
-    u8       _pad00[8];
-    u8*      cfrm_p;    /* 0x08 : current cfrm_p pointer */
-    u8       _pad0c[4];
-    PBGLOBAL_FRAME* frame_p;  /* 0x10 */
-    u8       _pad14[0x24];
-    PBGLOBAL_BLIT*  blit_p;     /* 0x38 */
-    void* volatile geom_p; /* 0x3C */
-} PBGLOBAL;
-
-/* This file's own view of *gWinGlobals; the shared one is PBWINGLOBALS in game/pbwindow.h. */
-extern PBGLOBAL* gWinGlobals;
 
 /* .sbss: MWCC lays these out in reverse definition order. */
 u32 pb_global_geom;

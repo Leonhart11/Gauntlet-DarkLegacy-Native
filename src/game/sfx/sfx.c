@@ -2748,9 +2748,9 @@ static inline void setSrc_80092FC0(SuicideFxPool* data, s32 idx, SuicideFxVec* p
     }
 }
 
-typedef enum DmgFlags_80092FC0 { DMGF_NONE_80092FC0 = 0, DMGF_ALL_80092FC0 = 0x7FFFFFFF } DmgFlags_80092FC0;
+typedef enum SuicideDmgFlags { DMGF_NONE_80092FC0 = 0, DMGF_ALL_80092FC0 = 0x7FFFFFFF } SuicideDmgFlags;
 
-static inline void setDamage_80092FC0(SuicideFxPool* data, s32 idx, DmgFlags_80092FC0 flags, s32 arg2, f32 arg3, f32 arg4)
+static inline void setDamage_80092FC0(SuicideFxPool* data, s32 idx, SuicideDmgFlags flags, s32 arg2, f32 arg3, f32 arg4)
 {
     SuicideFxEffect* ent;
 

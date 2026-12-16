@@ -20,7 +20,7 @@ static long sTime;
 static long sCPUTime;
 static u32 sLoadBase;
 static u32 sSeed;
-/* default PBWINGLOBALS::unk44 block (pb_window.c takes its address); it sits
+/* default PBGLOBAL::unk44 block (pb_window.c takes its address); it sits
  * in this unit's .sbss before pb_window's 8-aligned .sbss. */
 u32 gWinDefault;
 u32 sSeconds;

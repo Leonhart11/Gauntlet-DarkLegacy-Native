@@ -14,27 +14,11 @@
 #include "game/pb/pbutils.h"
 #include "game/pb/pb_texture.h"
 #include "game/game/clock.h"
+#include "game/pbwindow.h"
 
 /* ---- types ---- */
 
 /* One row of the model table, 0x10 bytes, following a 4-byte count. */
-typedef struct MBModelInfo {
-    u8 *header;
-    s32 geo_size;
-    s32 tex_size;
-    s32 unready;
-} MBModelInfo;
-
-typedef struct MBModelTable {
-    s32 count;
-    MBModelInfo info[1];
-} MBModelTable;
-
-typedef struct MBModelGlobals {
-    u8 pad0[0x30];
-    MBModelTable *model_p;
-} MBModelGlobals;
-
 
 /* All of the TU's .bss, one object. */
 typedef struct MBModelState {
@@ -124,8 +108,6 @@ typedef struct MBModelHeader {
 } MBModelHeader;
 
 /* ---- externs ---- */
-/* This file's own view of *gWinGlobals; the shared one is PBWINGLOBALS in game/pbwindow.h. */
-extern MBModelGlobals *gWinGlobals;
 
 char *strcpy(char *, const char *);
 char *strncpy(char *, const char *, u32);
@@ -187,7 +169,7 @@ s32 objcmp(const void *a, const void *b) {
 }
 
 s32 MBOX_ReallyFindObject(const char *name, s32 start, s32 end, s32 flag) {
-    MBModelGlobals *g;
+    PBGLOBAL *g;
     MBObjDef *rec;
     s32 i;
     char key[0x18];
@@ -261,7 +243,7 @@ s32 texidxcmp(const void *a, const void *b) {
 
 static inline void *MBOX_LookupTexDef(s32 handle) {
     MBTexDef key;
-    MBModelGlobals *mgr;
+    PBGLOBAL *mgr;
     s32 idx;
     s32 lo;
     MBModelHeader *m;
@@ -300,7 +282,7 @@ s32 MBOX_FindTexture_Sub(const char *name, MBTexDef **out, s32 first, s32 last, 
     char *d;
     char buf[0x2C];
     char *s;
-    MBModelGlobals *mgr;
+    PBGLOBAL *mgr;
     MBTexDef *found;
     s32 i;
     s32 ret;
@@ -359,7 +341,7 @@ s32 MBOX_FindTexture(const char *name, MBTexDef **out) {
 }
 
 void MBOX_ResetModels(void) {
-    MBModelGlobals *p = gWinGlobals;
+    PBGLOBAL *p = gWinGlobals;
 
     MBResetFonts();
     pbRemoveAllTextures(0);
@@ -369,7 +351,7 @@ void MBOX_ResetModels(void) {
 }
 
 void MBOX_ResetUnlockedModels(s32 arg0) {
-    MBModelGlobals *p = gWinGlobals;
+    PBGLOBAL *p = gWinGlobals;
 
     pbRemoveAllTextures(arg0);
     FreeUnlockedMem(arg0);
@@ -391,7 +373,7 @@ void MBOX_LockModels(s32 arg0) {
 }
 
 s32 MBOX_AllocModelMem(s32 addr, s32 size, const char *name) {
-    MBModelGlobals *g;
+    PBGLOBAL *g;
     s32 before;
     s32 idx;
     s32 avail;
@@ -442,7 +424,7 @@ s32 MBOX_AllocModel(const char *arg0) {
 }
 
 void SetupModel(s32 idx, const char *name) {
-    MBModelGlobals *mgr = gWinGlobals;
+    PBGLOBAL *mgr = gWinGlobals;
     MBModelHeader *o = *(MBModelHeader **) ((u8 *) mgr->model_p + idx * 16 + 4); /* cast view kept: typed form changes regalloc */
     u8 swapped = TRUE;
     MBRomTex *b;
@@ -580,8 +562,8 @@ void SetupModel(s32 idx, const char *name) {
 }
 
 static inline void MBOX_CheckTexLoad(const char *name, s32 idx) {
-    MBModelInfo *s = &gWinGlobals->model_p->info[idx];
-    u32 size = (MLMReadFile(name, sTexFileName, s->tex_size, *(void **)(s->header + 0x70)) + 0xF) & ~0xF;
+    PBMODELINFO *s = &gWinGlobals->model_p->info[idx];
+    u32 size = (MLMReadFile(name, sTexFileName, s->tex_size, *(void **)((u8 *)s->header + 0x70)) + 0xF) & ~0xF;
 
     if (size > s->tex_size) {
         ErrorPrintf("tex %s load size (%x) > alloc size (%x)\n", name, size, s->tex_size);
@@ -589,8 +571,8 @@ static inline void MBOX_CheckTexLoad(const char *name, s32 idx) {
 }
 
 s32 MBOX_LoadModelFixed(const char *name, s32 arg1, s32 arg2, s32 arg3, s32 idx) {
-    MBModelGlobals *mgr = gWinGlobals;
-    MBModelInfo *slot;
+    PBGLOBAL *mgr = gWinGlobals;
+    PBMODELINFO *slot;
     u8 *obj;
     u32 size;
     s32 off;
@@ -655,8 +637,8 @@ void BGLoadTextures(MBFileHandle *arg0) {
 }
 
 s32 MBOX_BGLoadModelStart(const char *name, s32 idx) {
-    MBModelGlobals *g;
-    MBModelInfo *e;
+    PBGLOBAL *g;
+    PBMODELINFO *e;
 
     g = gWinGlobals;
     pbSetTime(0);
@@ -683,10 +665,10 @@ s32 MBOX_BGLoadModelStart(const char *name, s32 idx) {
 }
 
 s32 MBOX_BGLoadModelDone(void) {
-    MBModelGlobals *g = gWinGlobals;
-    MBModelTable *tbl;
+    PBGLOBAL *g = gWinGlobals;
+    PBGLOBAL_MODEL *tbl;
     MBBgLoadInfo *slot;
-    MBModelInfo *row;
+    PBMODELINFO *row;
     s32 idx;
     s32 *done;
     s32 size;

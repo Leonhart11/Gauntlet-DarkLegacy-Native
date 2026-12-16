@@ -7,10 +7,10 @@
 extern "C" {
 #endif
 
-/* Not declared here: pb_global (PBGlobal is local to pb_global.c) and
- * gWinGlobals (pbg), which pb, mb and ui TUs read through their own
- * partial views of the PBGLOBAL block; declaring it needs the real
- * PBGLOBAL type first. */
+/* gWinGlobals (Xbox pbg) and its type PBGLOBAL are declared in game/pbwindow.h.
+ * pb_global.c, which defines them, sees the block as its own PBGlobal (status
+ * word, module blocks, snapshot) and the pointer as volatile, so it does not
+ * include that header; pb_global itself has no other users. */
 extern u32 pbg_cfrm;
 extern void* pbg_spare1;
 extern void* pbg_spare0;

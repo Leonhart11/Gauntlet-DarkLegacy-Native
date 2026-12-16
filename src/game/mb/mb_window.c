@@ -23,18 +23,8 @@
 #include "game/mb/mb_main.h"
 #include "game/pb/pb_frame.h"
 #include "game/pb/pb_window.h"
+#include "game/pbwindow.h"
 
-
-typedef struct PBGLOBAL_FRAME {
-    u8 _pad[32];
-    /* 0x20 */ s32 width;
-    /* 0x24 */ s32 height;
-} PBGLOBAL_FRAME;
-
-typedef struct PBGLOBAL {
-    u8 _pad[16];
-    /* 0x10 */ PBGLOBAL_FRAME* frame_p;
-} PBGLOBAL;
 
 extern f32 sin(f32);        /* PS2-port math shim: float trig */
 extern f32 cos(f32);
@@ -42,8 +32,6 @@ extern double tan(double);
 extern double __atan(double);
 
 
-/* This file's own view of *gWinGlobals; the shared one is PBWINGLOBALS in game/pbwindow.h. */
-extern PBGLOBAL* gWinGlobals;
 
 MBWINDOW* gMBCurWindow;                 /* current window (this TU's .sbss) */
 MBWINDOW gMBWindows[4];               /* window array (.bss) */

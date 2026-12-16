@@ -19,6 +19,7 @@
 #include "game/pb/pb_texture.h"
 #include "game/pb/pb_objregs.h"
 #include "game/g3d/g3dpad.h"
+#include "game/pbwindow.h"
 
 #undef NULL
 #define NULL 0
@@ -101,31 +102,6 @@ s32 MBBlitGetTex(MBBlit *arg0) {
 }
 
 
-typedef struct MBBlitState {
-    f32 scale_x;
-    f32 scale_y;
-    s32 screen_left;
-    s32 screen_top;
-    s32 screen_width;
-    s32 screen_height;
-} MBBlitState;
-
-typedef struct MBFrameState {
-    u8 _unrecovered00[0x34];
-    s32 zmax;
-} MBFrameState;
-
-typedef struct MBGlobalState {
-    u8 _pad00[0x10];
-    MBFrameState *frame_p;
-    u8 _pad14[0x1C];
-    void *model_p;
-    u8 _pad34[4];
-    MBBlitState *blit_p;
-} MBGlobalState;
-
-/* This file's own view of *gWinGlobals; the shared one is PBWINGLOBALS in game/pbwindow.h. */
-extern MBGlobalState *gWinGlobals;
 
 typedef struct BlitGsAlpha {
     /* 0x0 */ u8 mode : 2;
@@ -173,7 +149,7 @@ static inline mbnode *NewNode_800B3924(void) {
     return p;
 }
 static inline void SetScaledPos_800B3444(MBBlit *arg0, s32 x, s32 y, f32 z) {
-    MBGlobalState *g = gWinGlobals;
+    PBGLOBAL *g = gWinGlobals;
 
     if (arg0->flags & 0x40) {
         x *= 0x10;
@@ -283,7 +259,7 @@ void mbBlitSetupVerts(MBBlit *arg0, f32 u0, f32 u1, f32 v0, f32 v1) {
     }
 }
 void mbBlitCalcRect(MBBlit *arg0, s32 *arg1, s32 *arg2, f32 *arg3) {
-    MBGlobalState *g = gWinGlobals;
+    PBGLOBAL *g = gWinGlobals;
     s32 v;
     s32 res;
     f32 r;
@@ -316,7 +292,7 @@ void mbBlitCalcRect(MBBlit *arg0, s32 *arg1, s32 *arg2, f32 *arg3) {
 }
 
 void mbBlitCalcWidth(MBBlit *arg0, s32 arg1, s32 arg2, f32 arg3) {
-    MBGlobalState *g = gWinGlobals;
+    PBGLOBAL *g = gWinGlobals;
     s32 v;
 
     if (arg0->flags & 0x40) {
@@ -348,7 +324,7 @@ void mbBlitCvtCoord(MBBlit *arg0, f32 arg1) {
 }
 
 void mbBlitCalcY(MBBlit *arg0, s32 arg1) {
-    MBGlobalState *g = gWinGlobals;
+    PBGLOBAL *g = gWinGlobals;
     s32 v;
 
     if (arg0->flags & 0x40) {
@@ -386,7 +362,7 @@ void mbBlitCalcClip(MBBlit *arg0, f32 arg1, f32 arg2) {
 }
 
 void mbBlitCalcX(MBBlit *arg0, s32 *arg1, s32 *arg2) {
-    MBGlobalState *g = gWinGlobals;
+    PBGLOBAL *g = gWinGlobals;
     s32 v;
 
     if (arg1 != NULL) {
@@ -410,7 +386,7 @@ void mbBlitCalcX(MBBlit *arg0, s32 *arg1, s32 *arg2) {
 }
 
 void mbBlitProject(MBBlit *arg0, s32 arg1, s32 arg2) {
-    MBGlobalState *g;
+    PBGLOBAL *g;
     s32 flags;
     void *info;
 
@@ -722,7 +698,7 @@ float floorf(float x);
 void DrawBlit(struct MBBlit *b);
 void DrawBlitFlatQuad(void *);
 s32 MBDrawBlits(mbnode *arg0) {
-    MBGlobalState *g = gWinGlobals;
+    PBGLOBAL *g = gWinGlobals;
     MBBlit *node;
     f32 t;
     f32 q;
@@ -816,7 +792,7 @@ void DrawBlitFlatQuad(void *arg0) {
     void GXSetChanMatColor(s32, GXColor *);
     void GXBegin(s32, s32, s32);
     MBBlit *o = (MBBlit *)arg0;
-    MBGlobalState *g = gWinGlobals;
+    PBGLOBAL *g = gWinGlobals;
     u8 unused0[0x5C];
     f32 mtx[3][4];
     GXColor c;
@@ -884,7 +860,7 @@ void DrawBlit(MBBlit* b) {
     void GXLoadPosMtxImm(void *, s32);
     void GXSetChanMatColor(s32, void *);
     void GXBegin(s32, s32, u16);
-    MBGlobalState* window;
+    PBGLOBAL* window;
     u8 unused[84];
     s32 textureWidth;
     s32 textureHeight;
@@ -915,7 +891,7 @@ void DrawBlit(MBBlit* b) {
     s32 texture;
     s32 drawMode;
 
-    window = (MBGlobalState *)gWinGlobals;
+    window = gWinGlobals;
     texture = b->tex_idx;
     modelIndex = texture >> 16;
     /* Typed info indexing currently changes exact DrawBlit: direct 74 words,

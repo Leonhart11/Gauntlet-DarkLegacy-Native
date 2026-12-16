@@ -108,15 +108,6 @@ typedef unsigned long size_t;
 #include "game/world/world.h"
 
 /* ---- MB_MAIN globals (resolved via symbols.txt / auto data objects) ---- */
-/* Screen block hung off PBWINGLOBALS::screen (partial view: only the
- * fields MBEndFrame touches). */
-typedef struct PBGLOBAL_FRAME {
-    /* 0x00 */ u8 unk00[4];
-    /* 0x04 */ s32 frame_cnt;
-    /* 0x08 */ u8 unk08[8];
-    /* 0x10 */ s32 mode;           /* 1 = skip the full present path */
-} PBGLOBAL_FRAME;
-
 
 
 
@@ -227,7 +218,7 @@ f32 mbInvSqrtLookup(f64 x);
 
 /* MBEndFrame @0x800B6ED8 : end-of-frame present + window-layer flush. */
 void MBEndFrame(void) {
-    PBWINGLOBALS* wg = gWinGlobals;
+    PBGLOBAL* wg = gWinGlobals;
     u8 unused[8];
 
     DEMOSwapBuffers();
@@ -237,7 +228,7 @@ void MBEndFrame(void) {
     }
     LastFrame = sSeconds;
 
-    if (((PBGLOBAL_FRAME*)wg->frame_p)->mode == 1) {
+    if (wg->frame_p->mode == 1) {
         MBClearText();
         return;
     }
@@ -263,7 +254,7 @@ void MBEndFrame(void) {
     reset_timer_funcFYB(4);
     reset_timer_funcFYB(3);
 
-    ((PBGLOBAL_FRAME*)wg->frame_p)->frame_cnt++;
+    wg->frame_p->frame_cnt++;
 
     pbSetupFrame();
     FlushCache(0);

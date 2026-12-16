@@ -1101,8 +1101,8 @@ typedef union {
     s64 s64;
     f32 f32;
     f64 f64;
-} PPCWGPipe_800D9FEC;
-volatile PPCWGPipe_800D9FEC GXWGFifo_800D9FEC : 0xCC008000;
+} MovieFifo;
+volatile MovieFifo GXWGFifo_800D9FEC : 0xCC008000;
 
 static inline void vertex_800D9FEC(f32 x, f32 y, f32 z, f32 s, f32 t) {
     GXWGFifo_800D9FEC.f32 = x;

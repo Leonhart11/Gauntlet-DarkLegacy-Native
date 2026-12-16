@@ -8,6 +8,7 @@
 #include "game/pb/pb_tree.h"
 #include "game/pb/pb_texture.h"
 #include "game/pb/pb_window.h"
+#include "game/pbwindow.h"
 extern "C" {
 
 /* ------------------------------------------------------------------ */
@@ -274,48 +275,11 @@ typedef struct PBModelHeader {
 } PBModelHeader;
 
 /* Xbox: PBMODELINFO (0x10) / PBGLOBAL_MODEL { count; info[21]; }. */
-typedef struct PBModelInfo {
-    PBModelHeader *header;
-    u32 geo_size;
-    u32 tex_size;
-    s32 unready;
-} PBModelInfo;
-
-typedef struct PBModelTable {
-    s32 count;
-    PBModelInfo info[21];
-} PBModelTable;
-
-typedef struct PBGLOBAL_TEXTURE {
-    u8 pad0[0x2BC];
-    s32 mip_minfilter;
-    s32 mip_magfilter;
-} PBGLOBAL_TEXTURE;
-
 /* *gWinGlobals */
-typedef struct PBGLOBAL {
-    u8 pad0[4];
-    PBWINDOW *cwin_p;
-    EnvBlk *cfrm_p;
-    u8 padC[8];
-    void *render_p;
-    u8 pad18[4];
-    PBGLOBAL_ATTRIBUTE *attribute_p;
-    void *screen_p;
-    void *stats_p;
-    u8 pad28[8];
-    PBModelTable *model_p;
-    void *text_p;
-    u8 pad38[8];
-    PBGLOBAL_TEXTURE *texture_p;
-} PBGLOBAL;
-
 /* ------------------------------------------------------------------ */
 /* data                                                                */
 /* ------------------------------------------------------------------ */
 
-/* This file's own view of *gWinGlobals; the shared one is PBWINGLOBALS in game/pbwindow.h. */
-extern PBGLOBAL *gWinGlobals;
 
 /* The .bss block below is addressed by the drawing code as one ObjRegsWork view based at rdb. */
 u8 rdb[0xF8];
@@ -1430,7 +1394,7 @@ void setPrimAlpha(DoRegs *obj, s32 flags, s32 mask, Material *mat) {
 
     if (mask & 0x80) {
         s32 on = 0;
-        void *val = g->cfrm_p->m30;
+        void *val = ((EnvBlk *)g->cfrm_p)->m30;
         s32 i;
         if (flags & 0x80) {
             on = 1;
@@ -1557,13 +1521,13 @@ void setTexShift(DoRegs *obj, f32 *a, f32 *b, s32 c)
 void setTexInfo(DoRegs *ctx, u32 id) {
     PBGLOBAL *mgr = gWinGlobals;
     s32 n = ctx->count;
-    PBModelTable *model = mgr->model_p;
-    PBModelHeader *set = model->info[id >> 16].header;
+    PBGLOBAL_MODEL *model = mgr->model_p;
+    PBModelHeader *set = (PBModelHeader *)model->info[id >> 16].header;
     PBRomTex *ent = &set->romtexs[id & 0xFFFF];
     s32 v;
 
     if (ent->flags & 0x100) {
-        PBModelHeader *def = model->info[0].header;
+        PBModelHeader *def = (PBModelHeader *)model->info[0].header;
         s32 idx = sDefaultTexIndex;
         ent = &def->romtexs[idx];
         v = def->texbits[idx];

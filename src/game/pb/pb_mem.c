@@ -7,6 +7,7 @@
 #include "common.h"
 #include "game/pb/pb_mem.h"
 #include "game/ps2/fakelib.h"
+#include "game/pbwindow.h"
 
 /* 0x800-byte object push-buffer node (free list). */
 typedef struct Blk800 {
@@ -14,18 +15,11 @@ typedef struct Blk800 {
     u8 pad[0x7FC];
 } Blk800;
 
-typedef struct PBObjPool {
+typedef struct PBGLOBAL_MEM {
     s32 sema;
     Blk800 *head;
-} PBObjPool;
+} PBGLOBAL_MEM;
 
-typedef struct PBGlobal {
-    u8 pad0[0x2C];
-    PBObjPool *pool;
-} PBGlobal;
-
-/* This file's own view of *gWinGlobals; the shared one is PBWINGLOBALS in game/pbwindow.h. */
-extern PBGlobal *gWinGlobals;
 
 /* .sdata */
 static s32 pb_spr_buf_sema_id = -1;                               /* pb_spr_buf_sema_id */
@@ -41,7 +35,7 @@ s32 pb_mem_initialized; /* module open flag */
 
 
 void *pbSPBufMalloc(void) {
-    PBGlobal *p;
+    PBGLOBAL *p;
     Blk800 **head;
     Blk800 *node;
     void *result;
@@ -52,9 +46,9 @@ void *pbSPBufMalloc(void) {
         return result;
     }
     p = gWinGlobals;
-    WaitSema(p->pool->sema);
+    WaitSema(p->mem_p->sema);
     DIntr();
-    head = &p->pool->head;
+    head = &p->mem_p->head;
     node = *head;
     *head = node->next;
     EIntr();
@@ -62,47 +56,47 @@ void *pbSPBufMalloc(void) {
 }
 
 void pbSPFreeAll(void) {
-    PBGlobal *p = gWinGlobals;
+    PBGLOBAL *p = gWinGlobals;
     s32 i;
 
     if (pb_spr_buf_sema_id == -1) {
         pb_spr_buf_sema_id = CreateSema(pb_spr_buf_sema_param);
     }
-    p->pool->sema = pb_spr_buf_sema_id;
-    p->pool->head = (Blk800 *)fake_spr_mem0;
+    p->mem_p->sema = pb_spr_buf_sema_id;
+    p->mem_p->head = (Blk800 *)fake_spr_mem0;
     for (i = 0; i < 7; i++) {
-        p->pool->head[i].next = &p->pool->head[i + 1];
+        p->mem_p->head[i].next = &p->mem_p->head[i + 1];
     }
-    p->pool->head[7].next = 0;
+    p->mem_p->head[7].next = 0;
 }
 
 void pbResetMem(void) {
-    PBGlobal *p = gWinGlobals;
-    if (p->pool == NULL) {
-        p->pool = (PBObjPool *)pb_global_mem;
+    PBGLOBAL *p = gWinGlobals;
+    if (p->mem_p == NULL) {
+        p->mem_p = (PBGLOBAL_MEM *)pb_global_mem;
     }
     pb_mem_initialized = 1;
 }
 
-static inline void pbInitMemSet(PBObjPool *s) {
-    PBGlobal *p;
+static inline void pbInitMemSet(PBGLOBAL_MEM *s) {
+    PBGLOBAL *p;
     s32 i;
 
-    gWinGlobals->pool = s;
+    gWinGlobals->mem_p = s;
     p = gWinGlobals;
     if (pb_spr_buf_sema_id == -1) {
         pb_spr_buf_sema_id = CreateSema(pb_spr_buf_sema_param);
     }
-    p->pool->sema = pb_spr_buf_sema_id;
-    p->pool->head = (Blk800 *)fake_spr_mem0;
+    p->mem_p->sema = pb_spr_buf_sema_id;
+    p->mem_p->head = (Blk800 *)fake_spr_mem0;
     for (i = 0; i < 7; i++) {
-        p->pool->head[i].next = &p->pool->head[i + 1];
+        p->mem_p->head[i].next = &p->mem_p->head[i + 1];
     }
-    p->pool->head[7].next = 0;
+    p->mem_p->head[7].next = 0;
 }
 
 void pbInitMem(void) {
     s32 pad[2];
-    pbInitMemSet((PBObjPool *)pb_global_mem);
+    pbInitMemSet((PBGLOBAL_MEM *)pb_global_mem);
     pb_mem_initialized = 1;
 }

@@ -34,24 +34,6 @@
 #define offsetof(type, memb) ((u32) & ((type*)0)->memb)
 #endif
 
-/* File-local partial view of the frame-global block (*gWinGlobals)->frame_p.
- * Xbox: struct PBGLOBAL_FRAME (Size=0x4c); field names from the PDB.
- * MBWorldToScreen3D forms the per-axis scale as width/virtual_width and
- * height/virtual_height, and MBWorldToScreen offsets by center_x/center_y. */
-typedef struct PBGLOBAL_FRAME {
-    /* 0x00 */ u32 flags;
-    /* 0x04 */ u8 pad[0x1C];
-    /* 0x20 */ s32 width;
-    /* 0x24 */ s32 height;
-    /* 0x28 */ s32 virtual_width;
-    /* 0x2C */ s32 virtual_height;
-    /* 0x30 */ s32 zmin;
-    /* 0x34 */ s32 zmax;
-    /* 0x38 */ f32 center_x;
-    /* 0x3C */ f32 center_y;
-    /* 0x40 */ s32 dirty;
-} PBGLOBAL_FRAME;
-
 /* .sbss (emitted in reverse definition order) */
 s32 mb_camera_origin_fix;
 s32 mb_camera_set;
@@ -76,7 +58,7 @@ int MBWorldSphereClip(f32* sphere, f32 radius);
  * the coordinate for its depth multiply; the addition is not reassociated. */
 void MBWorldToScreen3D(f32* dst, f32* world)
 {
-    PBWINGLOBALS* globals = gWinGlobals;
+    PBGLOBAL* globals = gWinGlobals;
     PBGLOBAL_FRAME* viewport;
     PBWINDOW* camera;
     f32 xScale;
@@ -91,7 +73,7 @@ void MBWorldToScreen3D(f32* dst, f32* world)
     f32 projected[4];
 
     if (globals->cwin_p->proj_dirty != 0 ||
-        ((PBGLOBAL_FRAME*)globals->frame_p)->dirty != 0) {
+        globals->frame_p->dirty != 0) {
         pbProjCalc();
     }
     if (globals->cwin_p->cam_dirty != 0) {
@@ -99,7 +81,7 @@ void MBWorldToScreen3D(f32* dst, f32* world)
     }
 
     projected[2] = world[2];
-    viewport = (PBGLOBAL_FRAME*)globals->frame_p;
+    viewport = globals->frame_p;
     camera = globals->cwin_p;
     xScale = (f32)viewport->width / (f32)viewport->virtual_width;
     yScale = (f32)viewport->height / (f32)viewport->virtual_height;
@@ -133,10 +115,10 @@ void MBWorldToScreen(f32* dst, f32* world)
     f32 invW;
     f32 portWidth;
     f32 portHeight;
-    PBWINGLOBALS* globals = gWinGlobals;
+    PBGLOBAL* globals = gWinGlobals;
 
     if (globals->cwin_p->proj_dirty != 0 ||
-        ((PBGLOBAL_FRAME*)globals->frame_p)->dirty != 0) {
+        globals->frame_p->dirty != 0) {
         pbProjCalc();
     }
     if (globals->cwin_p->cam_dirty != 0) {
@@ -146,14 +128,14 @@ void MBWorldToScreen(f32* dst, f32* world)
         dst, world, (f32*)globals->cwin_p->world_screen);
 
     invW = mbFloatOne / dst[3];
-    portWidth = (f32)((PBGLOBAL_FRAME*)globals->frame_p)->width;
-    portHeight = (f32)((PBGLOBAL_FRAME*)globals->frame_p)->height;
+    portWidth = (f32)globals->frame_p->width;
+    portHeight = (f32)globals->frame_p->height;
     dst[0] = (0.5f * portWidth + dst[0] * invW) -
-             ((PBGLOBAL_FRAME*)globals->frame_p)->center_x;
+             globals->frame_p->center_x;
     dst[1] = (0.5f * portHeight + dst[1] * invW) -
-             ((PBGLOBAL_FRAME*)globals->frame_p)->center_y;
-    dst[0] *= (f32)((PBGLOBAL_FRAME*)globals->frame_p)->virtual_width / portWidth;
-    dst[1] *= (f32)((PBGLOBAL_FRAME*)globals->frame_p)->virtual_height / portHeight;
+             globals->frame_p->center_y;
+    dst[0] *= (f32)globals->frame_p->virtual_width / portWidth;
+    dst[1] *= (f32)globals->frame_p->virtual_height / portHeight;
     dst[2] = dst[3];
     dst[3] = mbFloatOne;
 }
@@ -191,7 +173,7 @@ int MBWorldSphereClip(f32* sphere, f32 radius)
     f32 transformed[4];
     f32 bound;
     f32 scaled;
-    PBWINGLOBALS* globals = gWinGlobals;
+    PBGLOBAL* globals = gWinGlobals;
     PBWINDOW* camera;
 
     vec4ApplyTrans__FR4vec4R4vec4R5mat44(

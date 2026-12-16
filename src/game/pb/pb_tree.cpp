@@ -11,6 +11,7 @@
 #include "game/mb/mb_blit.h"
 #include "game/pb/pb_winglobals.h"
 #include "game/pb/pb_texture.h"
+#include "game/pbwindow.h"
 /*
  * pb_tree.cpp - scene-tree traversal + per-node render dispatch (PB_TREE.OBJ).
  *
@@ -78,11 +79,6 @@ typedef struct PBTREENODE {
     /* 0x7C */ struct PBTREENODE* next;
 } PBTREENODE;
 
-typedef struct PBWINGLOBALS {
-    /* 0x00 */ s32 unk00;
-    /* 0x04 */ char* cur; /* current PBWINDOW* */
-} PBWINGLOBALS;
-
 extern "C" {
 
 /* pb_frame / pb_texture hooks */
@@ -96,8 +92,6 @@ extern "C" {
 
 /* ps2/ml_error.c */
 
-/* This file's own view of *gWinGlobals; the shared one is PBWINGLOBALS in game/pbwindow.h. */
-extern PBWINGLOBALS* gWinGlobals;
 
 /* this TU's fns (definitions below, target emission order) */
 void pbTreeTraverse(void); /* = pbTreeTraverse */
@@ -242,7 +236,7 @@ void pbRenderNode(PBTREENODE* node)
     PBTREENODE* p;
     u32* fp;
     u32 fl;
-    PBWINGLOBALS* win;
+    PBGLOBAL* win;
     mat44* mat;
 
     mat = &matrix_stack[matrix_level];
@@ -256,7 +250,7 @@ void pbRenderNode(PBTREENODE* node)
             ErrorPrintf("ALPHATREE_NODE child of ALPHATREE_NODE");
         }
         vec4ApplyTrans__FR4vec4R4vec4R5mat44(res, *(vec4*)((char*)mat + 48),
-                       *(mat44*)(win->cur + 704));
+                       *(mat44*)win->cwin_p->world_screen);
         alpha_tree_dist = res.w;
         alpha_tree_dist_add = 0.0f;
         clear_alpha_dist = 1;
@@ -343,7 +337,7 @@ void pbRenderNode(PBTREENODE* node)
 void CameraFace(u32 flags)
 {
     vec3 tmp;
-    PBWINGLOBALS* win = gWinGlobals;
+    PBGLOBAL* win = gWinGlobals;
     mat44* mat = &matrix_stack[matrix_level];
     u32 fl = *(u32*)((char*)node_flags + matrix_level * 4);
 
@@ -363,10 +357,10 @@ void CameraFace(u32 flags)
     case 0x04000000:
         if (fl & 2) {
             ExtractScaleMat4((f32 *)mat, (f32 *)&tmp);
-            MulMat3((f32 *)camfacemat, (f32 *)(win->cur + 576), (f32 *)mat);
+            MulMat3((f32 *)camfacemat, (f32 *)win->cwin_p->icamera, (f32 *)mat);
             ScaleMat3Vec3((f32 *)mat, (f32 *)mat, (f32 *)&tmp);
         } else {
-            MulMat3((f32 *)camfacemat, (f32 *)(win->cur + 576), (f32 *)mat);
+            MulMat3((f32 *)camfacemat, (f32 *)win->cwin_p->icamera, (f32 *)mat);
         }
         break;
     case 0x05000000:

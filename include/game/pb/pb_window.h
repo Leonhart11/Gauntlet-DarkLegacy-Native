@@ -86,7 +86,7 @@ typedef struct PBWINDOW {
     /* 0x3A0 */ f32 screen2clip[2][4];
 } PBWINDOW; /* 0x3C0 */
 
-/* Window list node held by PBWINGLOBALS::list (gDefaultWinList @0x802C9B78). */
+/* Window list node held by PBGLOBAL::list (gDefaultWinList @0x802C9B78). */
 typedef struct PBWINLIST { /* Xbox: PBGLOBAL_WINDOW */
     /* 0x0 */ PBWINDOW* list;
     /* 0x4 */ s32 count;

@@ -23,6 +23,7 @@
 #include "game/pb/pb_frame.h"
 #include "game/pb/pb_texture.h"
 #include "game/pb/pb_objregs.h"
+#include "game/pbwindow.h"
 
 /* g3d/g3dMath3D.cpp, by mangled C++ name; that unit has no header. */
 void __as__4vec4FRC4vec4(f32* dst, f32* src); /* vec4::operator= */
@@ -58,15 +59,6 @@ typedef struct PBGLOBAL_ATTRIBUTE {
 } PBGLOBAL_ATTRIBUTE;
 
 /* projection defaults block (*gWinGlobals->proj; default = pb_global_blit) */
-typedef struct PBGLOBAL_BLIT {
-    f32 scale_x;               /* 0x00 */
-    f32 scale_y;               /* 0x04 */
-    s32 screen_left;               /* 0x08 */
-    s32 screen_top;               /* 0x0C */
-    u32 screen_width;               /* 0x10 */
-    u32 screen_height;               /* 0x14 */
-} PBGLOBAL_BLIT;
-
 /* texture bank views (shared shape with pb_objregs/pb_texture) */
 typedef struct MODELHEADER {
     u8   _pad00[0x48];
@@ -79,31 +71,6 @@ typedef struct MODELHEADER {
  * pointer at (table + i*0x10 + 4), so the 16-byte entries start one word
  * into the table: entry i has its bank pointer at +0x00 and its busy flag
  * at +0x0C, behind a leading count word. */
-typedef struct PBMODELINFO {   /* 16 bytes */
-    MODELHEADER* header;        /* 0x00 */
-    u8  _pad04[8];
-    s32 unready;              /* 0x0C */
-} PBMODELINFO;
-
-typedef struct PBGLOBAL_MODEL {
-    s32 count;             /* 0x00 */
-    PBMODELINFO info[1];   /* 0x04 */
-} PBGLOBAL_MODEL;
-
-/* *gWinGlobals view used by this TU */
-typedef struct PBGLOBAL {
-    u8    _pad00[0x1c];
-    PBGLOBAL_ATTRIBUTE* attribute_p;          /* 0x1C */
-    u8    _pad20[0x08];
-    u32* volatile diag_p;  /* 0x28 */
-    u8    _pad2c[0x04];
-    PBGLOBAL_MODEL* model_p;  /* 0x30 */
-    u8    _pad34[0x04];
-    PBGLOBAL_BLIT* volatile blit_p; /* 0x38 */
-} PBGLOBAL;
-
-/* This file's own view of *gWinGlobals; the shared one is PBWINGLOBALS in game/pbwindow.h. */
-extern PBGLOBAL* gWinGlobals;
 PBGLOBAL_ATTRIBUTE pb_global_attribute;          /* default window ctx (0x650) */
 PBGLOBAL_BLIT pb_global_blit;         /* default projection block */
 
