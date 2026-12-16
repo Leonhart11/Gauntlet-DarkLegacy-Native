@@ -12,6 +12,7 @@
 #include "game/sys/sysservice.h"
 #include "game/sys/memcard.h"
 #include "game/sys/main.h"
+#include "game/mb/mb_main.h"
 
 /* ---- libc ------------------------------------------------------------- */
 int sprintf(char* dst, const char* fmt, ...);
@@ -59,7 +60,6 @@ void pbPulseTime(void);
 void msgUpdate(void);
 void* MBNewBlit(void* tex, int a, int b);
 void* MBNewTempQuad(void);
-void MBEndFrame(void);
 void MBRemoveBlit(void* blit);
 int FixMLineText(const char* text, char* work, void* lineOut);
 int DrawNormalText(const char* text, int color, f32 scale);

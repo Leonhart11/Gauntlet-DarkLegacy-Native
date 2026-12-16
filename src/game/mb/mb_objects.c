@@ -3,6 +3,7 @@
 #include "game/ps2/ml_fmath.h"
 #include "game/mb/mb_stats.h"
 #include "game/mb/mb_camera.h"
+#include "game/mb/mb_main.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -348,7 +349,6 @@ s32 dbg_sync_sort_objects;                /* debug-bbox enable (DrawSortObjectsS
 extern s32* gWinDebug;               /* 0x80343FB8 : ptr; [0]=hide-objs [1]=... */
 extern s32 draw_psys_on;              /* 0xE-dispatch enable */
 extern u8* gWinGlobals;               /* 0x80344FC0 : window/model-mgr context */
-extern s32 mb_blit_page[6];           /* current blit page block (.bss 0x18) */
 extern u8* gMBCurWindow;
 
 

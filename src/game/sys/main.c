@@ -11,6 +11,7 @@
 #include "game/sys/version.h"
 #include "game/sys/sysservice.h"
 #include "game/mb/mb_camera.h"
+#include "game/mb/mb_main.h"
 
 void DEMOInit(s32);
 void ARInit(s32, s32);
@@ -104,7 +105,6 @@ s32 pbDiagDrawMenu(void);
 void pbInitDiag(s32);
 void mbInitControlPads(void);
 s32 MBNewBlit(char *, s32, s32);
-void MBEndFrame(void);
 void MBOX_ResetUnlockedModels(s32);
 void adsPoll(void);
 void srand(u32);
@@ -117,7 +117,6 @@ void FontEndFrame(void);
 void ResetClock(void);
 void InitControls(void);
 void default_options(void);
-void MBInit(void);
 void MBWindowZoom(f32);
 void pbDmaSchedule(s32, char *, s32);
 void pbLoadPalettes(void);

@@ -62,6 +62,7 @@ typedef unsigned long size_t;
 
 /* ---- end types.h ---- */
 #include "game/ps2/ml_timer.h"
+#include "game/mb/mb_main.h"
 
 /* Midway "MB" model-buffer library main file (GCN MB_MAIN.CPP TU,
  * .text 0x800B6ED8-0x800B7758). This is the top of the MB graphics
@@ -126,7 +127,7 @@ s32 mb_slow_frame;                /* slow-frame (over-budget) counter */
 u32 LastFrame;                /* sSeconds latch for the frame gate */
 
 /* .bss */
-u32 mb_blit_page[6];             /* current blit page block */
+s32 mb_blit_page[6];             /* current blit page block */
 u32 mb_cpu_time_hist[128];           /* per-frame pbGetCPUTime history ring */
 f32 mb_invsqrt_table[1001];          /* MB 1/sqrt lookup table (built by mbInitInvSqrtTable) */
 

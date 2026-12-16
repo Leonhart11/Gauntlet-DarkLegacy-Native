@@ -3,6 +3,7 @@
  * system-flag word and the controller-pad manager. */
 #include "common.h"
 #include "game/sys/sysservice.h"
+#include "game/mb/mb_main.h"
 
 
 extern s32 OSGetResetButtonState(void);
@@ -17,7 +18,6 @@ extern void AISetStreamPlayState(int);
 extern void G3DReadControlPadStates(void);
 extern void sndTestStopAll(void);
 extern void vibrators_off(void);
-extern void MBEndFrame(void);
 int sprintf();
 extern void *memset(void *, int, unsigned long);
 

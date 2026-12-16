@@ -14,6 +14,7 @@
 #include "game/sys/main.h"
 #include "game/mb/mb_struct.h"
 #include "game/mb/mb_camera.h"
+#include "game/mb/mb_main.h"
 
 typedef struct Vec3f {
     f32 x, y, z;
@@ -73,7 +74,6 @@ void msgUpdate();
 void MBHideMarkedMessages(void);
 void MBLockMessages(int depth);
 void MBUnlockMessages(int depth);
-void MBEndFrame(void);
 int strcmp(const char *a, const char *b);
 char *strcpy(char *dst, const char *src);
 int sprintf(char *buf, const char *fmt, ...);

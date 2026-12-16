@@ -5,6 +5,7 @@
 #include "game/ps2/ml_fmath.h"
 #include "game/sys/ml_mem.h"
 #include "game/mb/mb_camera.h"
+#include "game/mb/mb_main.h"
 
 /* auto/text_800CBC4C.c: MBDrawPsys from sabishii-bit's draft of MBDrawPsys (game/mb/mb_particle.c): their file with the other functions removed, names mapped to this project's symbols. */
 /*
@@ -558,7 +559,6 @@ s32   MBOX_FindTexture(const char* name, s32* out);   /* texture-by-name lookup 
 MBObject* MBNewNode(MBObject* parent, void* tmpl, s32 mode);     /* scene-node create */
 void  MBRemoveNode(MBObject* node, s32 mode);              /* scene-node free */
 int   AddPsysObject(void* fn, MBObject* node);            /* traverse visitor */
-f32   mbInvSqrtLookup(f64 x);                                 /* rsqrt / normalize */
 void  pbBlitSetTexture(s32 tex);                               /* bind texture page */
 void  pbBlitSetDrawRegs(u32 a, u32 b, u32 c);                   /* set blend/tev mode */
 void  pbGetCurrentTextureDim(void* a, void* b);                      /* project helper */
