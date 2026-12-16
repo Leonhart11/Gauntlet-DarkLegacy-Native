@@ -8,6 +8,7 @@
 #include "game/ps2/fakelib.h"
 #include "game/sys/texPalette.h"
 #include "game/sys/ml_mem.h"
+#include "game/sys/cardutil.h"
 
 /* ---- libc ------------------------------------------------------------- */
 int sprintf(char* dst, const char* fmt, ...);
@@ -39,23 +40,6 @@ s32 CARDGetSerialNo(s32 chan, u64* serialNo);
 void VIWaitForRetrace(void);
 
 /* ---- game/sys/cardutil.c (CARD command server) ----------------------- */
-void cardInit(void);
-void cardExit(void);
-void cardStart(void* stack, u32 stackSize, s32 priority);
-s32 cardWaitResult(void);
-s32 cardGetResult(void);
-void cardMount(s32 chan, void* workArea, void (*detachCb)(s32, s32));
-void cardUnmount(s32 chan);
-void cardLoadFile(s32 chan, void* buf);
-void cardReadFile(s32 chan, s32 fileNo, void* data);
-void cardWriteFile(s32 chan, void* stat, void* data);
-void cardFormat(s32 chan);
-s32 cardLock(void);
-void cardUnlock(void);
-s32 cardGetFreeBytes(void);
-s32 cardGetTotalBytes(void);
-s32 cardGetFreeFiles(void);
-s32 cardGetUsedPercent(void);
 
 /* ---- game/sys/sysservice.c ------------------------------------------- */
 void sysHandleReset(void);

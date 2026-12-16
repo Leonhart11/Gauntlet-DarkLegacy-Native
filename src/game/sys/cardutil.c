@@ -10,6 +10,7 @@
  * Matching: built with cflags_demo (exceptions on, -str reuse,readonly).
  */
 #include "types.h"
+#include "game/sys/cardutil.h"
 
 /* --- dolphin/os --- */
 typedef struct OSMutex { u8 _[0x18]; } OSMutex;
@@ -318,12 +319,12 @@ static void* cardThreadMain(void* arg, s32 arg2, s32 arg3) {
 }
 
 /* command wrappers 0x800DC4D4..0x800DC5C4 */
-s32 cardWriteFile(s32 chan, s32 fileNo, void* data) { return cardSubmitCommand(chan, CARDCMD_WRITE, fileNo, data, 0); }
+s32 cardWriteFile(s32 chan, void* stat, void* data) { return cardSubmitCommand(chan, CARDCMD_WRITE, (s32)stat, data, 0); }
 s32 cardReadFile(s32 chan, s32 fileNo, void* data)  { return cardSubmitCommand(chan, CARDCMD_READ, fileNo, data, 0); }
 s32 cardFormat(s32 chan)                            { return cardSubmitCommand(chan, CARDCMD_FORMAT, 0, NULL, 0); }
 s32 cardLoadFile(s32 chan, void* data)              { return cardSubmitCommand(chan, CARDCMD_LOAD, 0, data, 0); }
 s32 cardUnmount(s32 chan)                           { return cardSubmitCommand(chan, CARDCMD_UNMOUNT, 0, NULL, 0); }
-s32 cardMount(s32 chan, void* workArea, s32 arg3)   { return cardSubmitCommand(chan, CARDCMD_MOUNT, 0, workArea, arg3); }
+s32 cardMount(s32 chan, void* workArea, void (*detachCb)(s32, s32)) { return cardSubmitCommand(chan, CARDCMD_MOUNT, 0, workArea, (s32)detachCb); }
 
 /* 0x800DC5F4 */
 s32 cardGetResult(void) { return gCardMgr.result; }
