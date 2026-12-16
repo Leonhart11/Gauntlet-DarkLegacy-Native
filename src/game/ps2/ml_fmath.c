@@ -16,6 +16,7 @@
  */
 #include "types.h"
 #include "game/ml_fmath.h"
+#include "game/ps2/ml_ffsincos.h"
 
 extern void srand(u32 seed);
 extern u32 pbRand(void);
@@ -29,8 +30,6 @@ extern f64 __frsqrte(f64 x);
 extern f32 sin(f32 x);
 extern f32 cos(f32 x);
 extern f32 atan2(f32 y, f32 x);
-extern f32 ffsin(f32 x);
-extern f32 ffcos(f32 x);
 extern void sceSamp0TransposeMatrix(f32* dst, const f32* src);
 extern void sceSamp0CopyMatrix34(f32* dst, const f32* src);
 extern void mat44Mult__FR5mat44R5mat44R5mat44(f32* dst, f32* lhs, f32* rhs);
