@@ -606,13 +606,6 @@ typedef struct CritterFileHeader {
 
 /* Independent CRITTER arrays, corroborated by Xbox/PS2 records.
  * GC accesses determine each extent and binding; they are not one struct. */
-extern struct CritterHeader *gCritterHeaders[9][6];
-extern CritterSubnode CritterAnimInsts[1];
-extern CritterFileHeader CritterFileHdrs[4];
-extern void *CritterFiles[4];
-extern s32 SafeRocks[16];
-extern f32 SafeRockActiveCounter[16];
-extern f32 CritterPlayerNTargets[4];
 
 /* -- CritterAddAnim (0x30): one file->addanim[] entry, a singly-linked list
  *    node CritterInitHeader threads onto its owning type's
@@ -809,9 +802,7 @@ extern f32 maxinvanger;
 /* hoisted from uto/text_800395C8.c  */
 /* hoisted from uto/text_8003B67C.c  */
 /* hoisted from uto/text_8003BC28.c  */
-extern f32 crit_player_roar_damage_mul[];
 /* hoisted from uto/text_8003BDF4.c  */
-extern s32 crit_debug;
 /* hoisted from uto/text_8003C40C.c  */
 /* hoisted from uto/text_8003C6FC.c  */
 /* hoisted from uto/text_8003C988.c  */
@@ -827,9 +818,6 @@ extern s32 crit_debug;
 /* hoisted from uto/text_8003F5D4.c  */
 /* hoisted from uto/text_8003F9F4.c  */
 /* hoisted from uto/text_8003FC4C.c  */
-extern s32 MaxCritMoves;
-extern s32 MaxCritPatterns;
-extern s32 MaxCritColnodes;
 /* hoisted from uto/text_800400F0.c  */
 /* hoisted from uto/text_8004229C.c  */
 

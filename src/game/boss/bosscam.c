@@ -375,8 +375,6 @@ static inline void CheckPlane(f32 dist, s32 bit, f32 *best, s32 *side, s32 *mask
     }
 }
 
-extern s32 gPointViewNearPlane;
-extern s32 gPointViewClipFlags;
 f32 PointViewDist(f32 *pos, f32 radius) {
     s32 mask = 0;
     s32 side = 0;

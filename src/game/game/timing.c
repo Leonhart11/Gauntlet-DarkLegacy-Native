@@ -84,9 +84,6 @@ TimerDesc timer_descs[74] = {
     {"CAMERA         ", 1, 0xffff, 0},
 };
 
-extern struct MBBlit* timer_blits[74];
-extern TimerSample timer_samples[74];
-
 /* InitGameTimers; keep the existing GC export until callers are renamed. */
 void AudioRegisterMenu(void)
 {

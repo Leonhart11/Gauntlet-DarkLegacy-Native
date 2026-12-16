@@ -78,9 +78,6 @@
  * Stock output retains game_main's adjacent instruction-order difference;
  * the disclosed 1.2.5s profile closes it without object postprocessing. */
 
-extern s32 soft_reset[];
-extern void* SandglassBlit[4];
-
 /* These names describe verified uses, not recovered original identifiers.
  * The renderer accepts packed RGB; FatalError records its second argument as
  * an error code. next_world adds WORLD_OVERRIDE_BASE to an explicit selection,
@@ -92,35 +89,14 @@ enum {
     WORLD_RANDOM_SEED = 0x12D687
 };
 
-/* SDA-relative scalars (all in .sdata/.sbss). */
-extern s32   oldfps;
-extern s32   tower_preload_id;
-extern void* transition_blit;
-
 /* Game-mode ids held in gGameMode: enum e_mode, now in game/gamemode.h
  * (included above) so consumer TUs can reference the names too. */
 
-extern s32   gGameMode;
 extern f64   __frsqrte(f64 x);
 
 
-/* game_init_data externs. */
-extern s32   game_frame_count;
-extern s32   lbl_803447C0;
-extern s32   lbl_80344830;
-extern s32   sfx_alt_sounds;
-extern s32   hidden_chars_allowed;
-extern s32   ResetCount;
-extern s32   level_exit_code;
-extern s32   sLastWorldLevel;
-extern void* Compass;
-extern s16   CompassPos[2];
-extern f32   CompassScale;
-extern f32   CompassZ;
-extern s32   CompassAlpha;
 /* src/auto/text_800A1864.c; no header, its file name is not known yet. */
 extern void  AudioResetInput(void);
-extern void* white_texture;
 
 /* World-load / blit / fx externs. */
 /* World IDs from WAVETYPE in the Xbox symbols, independently confirmed by
@@ -145,29 +121,13 @@ enum WAVETYPE {
     TOWER = 13,
     NUMWORLDS = 14
 };
-extern s32   world_mem_used;
-extern s32   show_path_cancel;
-extern s32   show_path;
-extern s32   lbl_803447F0;
-extern s32   show_path_timer;
-extern s32   wave_timer_muted;
-extern f32   wave_time_total;
-extern f32   wave_time_left;
 
-
-/* do_over / SetPlayerVars externs. */
-extern s32   game_over_timer;
-extern s32   game_mode_timer;
 /* MBTextMsg from game/mb_font.h is returned through the opaque
  * DrawStringText API. GC MBDrawText uses a 44-byte stride and initializes
  * the complete record; its +0x10 pointer addresses copied character data.
  * do_over truncates that copy, not the original string resource. */
 /* DrawStringText's GC va_list starts after six GPR arguments; the message
  * index is fixed, not the first variadic argument. */
-extern f32   old_shrink_scale;
-extern f32   shrink_scale;
-extern s32   time_stop_active;
-extern s32   playing_player_mask;
 
 /* Called helpers; pointer/FPR argument order follows the owning APIs. */
 
@@ -232,37 +192,10 @@ s32 CompassAlpha = 128;
 
 #define CHAR_STAT(p) ((p)->save.stats[(p)->character])
 
-
-extern s32 level_play_ticks;
-extern s32 show_path_count;
-extern s32 show_path_old;
-
 extern void* ThermBlit[2];        /* meter blit handles */
 /* After the sized ThermBlit declaration: the header declares it unsized for its other
  * users, and seen first that unsized form changes this file's data layout. */
 #include "game/game/gamemain.h"
-extern s32 hot_voice1;
-extern s32 hot_voice2;
-extern f32 therm_dist_scale;
-
-extern s32  good_wiz_exit_timer;
-extern s32  good_wiz_exit_now;
-extern s32  players_must_stop;
-extern s32  lbl_803447C8;
-extern s32  lbl_803447C4;
-extern s32  game_preload_wave;
-extern s32  game_preload_model;
-extern u32  active_player_mask;
-extern f32  restore_pos[4][3];
-extern s32  exit_progress;
-
-extern s32  level_intro_state;
-extern s32  gGameplayPauseTimer;
-
-extern s32  exit_attract_pending;
-extern s32  gScriptedCameraState;
-extern s32  old_game_mode;
-extern u8   prefs_initted;
 
 /* src/auto/text_800A1864.c; no header, its file name is not known yet. */
 extern void AudioClearInputFlag(void);

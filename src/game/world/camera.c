@@ -610,11 +610,10 @@ typedef struct CameraStateHead {
     f32 start_wpos[3];
     f32 start_attn[3];
 } CameraStateHead;
-extern CameraStateHead gCameraState;
-extern f32 gCameraTargetDepths[7];
+CameraStateHead gCameraState;
 
 /* .sdata */
-s32 camera_change_enabled = 1;
+s32 camera_change_enabled = 1; /* camera-active gate (checked by do_camera too) */
 
 /* .sbss */
 s32 lbl_80344550;
@@ -814,80 +813,9 @@ typedef struct CameraCollideScratch {
 #define CAM_TURN_RATE_1DEG 0.017453292522222223 /* 0.017453292522222223 (~1 deg) */
 #define SHAKE_FREQ         0.6632251158444444 /* 0.6632251158444444 = 38 deg at CAM_PI */
 
-/* --- camera shake state (CAMERA.OBJ .sbss globals, names from PDB) --- */
-extern s32 shake_type;      /* 0x80344478 */
-extern s32 shaking;         /* 0x8034447C */
-extern s32 shake_priority;  /* 0x80344480 */
-extern s32 shake_count;     /* 0x80344484 */
-extern s32 shake_delay;     /* 0x80344488 */
-extern f32 shake_rad;       /* 0x8034448C */
-
-/* --- shared globals referenced by this window (names kept from codebase) --- */
-extern s32 camera_change_enabled;    /* camera-active gate (checked by do_camera too) */
-
-/* camera_request_change latch (camera-internal state, purpose unconfirmed) */
-extern s32 camreset_timer;    /* running-max request value */
-extern s32 need_camreset;    /* request-pending flag */
-extern s32 camreset_mode;    /* request mode */
-extern f32 cam_spd;    /* blend ratio (compared vs 0.9) */
-extern CameraStateHead gCameraState;   /* camera supervisor state; gCameras begins at +0xC8 */
 #define gCameraStateRaw ((u8 *)&gCameraState)
-extern s32 gNumTransmitters;
-extern s32 boss_target_added;
-extern s32 ignore_cam_limit;
-extern s32 rot_dir;
-extern s32 cam_dir;
-extern s32 cur_cam_idx;
-extern s32 gCameraTargetCount;
-extern s32 gCameraTargetMode;
-extern s32 gCameraTargetPositionCount;
-extern s32 lock_transmitter;
-extern s32 closest_trans2;
-extern s32 closest_trans1;
-extern s32 pitch_dir;
-extern s32 prev_transmitter;
-extern s32 trans_lock_timer;
-extern s32 supervisor_trans2;
-extern s32 supervisor_trans1;
-extern s32 SupervisorMode;
-extern s32 radius_changed;
-extern s32 yaw_timer;
-extern f32 supervisor_yaw;
-extern f32 supervisor_pitch;
-extern f32 cam_min_pitch;
-extern f32 trans_ratio;
-extern f32 game_cam_pitch;
-extern f32 att_unit_dy;
-extern f32 att_blend_ratio;
-extern f32 att_unit_dy_old;
-extern f32 att_unit_dp;
-extern f32 att_unit_dp_old;
 /* gWorldInfo: see game/worldinfo.h (GC-verified WorldInfo, worldmin/worldmax
  * at +0x18/+0x24 confirmed against this TU's own target disassembly). */
-extern s32 camhit_edge_skip;
-extern s32 attract_cam_mode;
-extern s32 attract_timer;
-extern s32 cam_start_event_step;
-extern s32 cam_start_event;
-extern s32 lock_zoom_in;
-extern s32 retarget_timer;
-extern s32 zoom_dir;
-extern void* stageinst_blit;
-extern f32 ts_old;
-extern f32 att_face_pitch_vel;
-extern f32 att_face_yaw_vel;
-extern f32 att_face_pitch;
-extern f32 att_face_yaw;
-extern f32 adp;
-extern f32 ady;
-extern f32 trans_speed;
-extern f32 ld_max;
-extern f32 cam_max_rad;
-extern s32 cam_screen_min_y;
-extern s32 cam_screen_max_y;
-extern s32 cam_screen_max_x;
-extern s32 cam_screen_min_x;
-extern f32 gCameraTargetPositions[9][3];
 
 /* --- external projection / math helpers (G3D / pb layer) --- */
 /* CAMERA.OBJ uses the PS2-facing float trig ABI despite the MSL symbol names. */
@@ -1028,12 +956,6 @@ void LookInDirection(f32 *d, f32 *mtx) {
     up->y = fwd->z * right->x - fwd->x * right->z;
     up->z = fwd->x * right->y - fwd->y * right->x;
 }
-
-extern s32 camera_change_enabled;
-extern s32 radius_changed;
-extern s32 yaw_timer;
-extern s32 SupervisorMode;
-extern s32 cur_cam_idx;
 
 typedef struct CameraView_800229D0 {
     /* 0x000 */ s32 active;
@@ -1460,13 +1382,8 @@ general_mode:
 /* CAMERA.OBJ tail, 0x8002951C..0x8002EFE8 (previously carried by combat.c). */
 /* ------------------------------------------------------------------ */
 
+/* Defined further down, where the .bss order needs it. */
 extern CameraTarget gCameraTargets[15];
-extern f32 gRecorderCameraPosition[3];
-
-extern s32 gCameraTargetCount;
-extern s32 gCameraTargetMode;
-extern s32 gCameraTargetPositionCount;
-
 
 extern s32 sFlags;
 extern s32 sPreviousFlagsLo;
@@ -1480,31 +1397,8 @@ extern f32 sin(f32 angle);
 extern f32 cos(f32 angle);
 extern void* memset(void* dst, int value, size_t size);
 
-/* stage-info banner (combat.c title-card display) */
-extern s32 stage_info_timer;
-extern s32 disp_find_exit;
-extern void* stageinst_blit;
-extern f32 stage_scale;
-
 /* missile atree lookup */
 extern s32 toupper(s32 c);
-
-/* shared camera math constants (.sdata2) */
-extern s32 lock_transmitter;
-extern s32 cam_start_event;
-extern s32 cam_start_event_step;
-extern s32 cur_cam_idx;
-extern s32 gNumTransmitters;
-extern s32 zoom_dir;  /* wall-hug flag */
-extern f32 cam_max_rad;
-extern s32 radius_changed;  /* radius-moved flag */
-extern s32 ignore_cam_limit;
-extern s32 camhit_edge;
-/* get_cam_dist: FOV/screen-fit constants + wall-hug state */
-extern f32 cam_min_rad;
-extern f32 cam_spd;
-extern s32 cam_screen_max_x, cam_screen_min_x, cam_screen_max_y, cam_screen_min_y;
-extern s32 lock_zoom_in;
 
 /* Low-level combat services recovered in other game TUs.  K&R declarations
  * retain the original vararg/floating-register call contracts. */
@@ -1523,9 +1417,6 @@ void init_targets(void);
  * the destination and rate state; wrapping before the comparison is critical
  * because the shortest turn can cross +/-pi.
  */
-extern f32 att_unit_dy;
-extern f32 supervisor_yaw;
-extern s32 rot_dir;
 void CameraSupervisor(s32 camIdx);
 
 
@@ -1535,11 +1426,6 @@ void CameraSupervisor(s32 camIdx);
  * velocities for one camera.  The GCN implementation also applies collision
  * limits; those limits are represented by the per-axis limit vectors.
  */
-extern f32 att_blend_ratio, att_unit_dy_old, att_unit_dp, att_unit_dp_old;
-extern f32 supervisor_pitch, game_cam_pitch;
-extern s32 closest_trans1, closest_trans2, pitch_dir;
-
-
 
 /* Address-taken roots, absolute-value temporaries, and closest-point output.
  * Their order is fixed by CameraSupervisor's target stack accesses. */
@@ -1577,26 +1463,12 @@ void write_stage_info(s32 mode);
 
 
 
-/* calc_cam_pyr_8002A97C: derive camera pitch/yaw for the active look mode. */
-extern s32 gNumTransmitters, cam_dir;
-extern f32 supervisor_pitch, game_cam_pitch, supervisor_yaw;
-
-
-
 /*
  * get_cam_wpos_8002ABE0 -- derive a collision-safe world position for the camera.
  * The target performs several world traces; retaining the radial placement
  * and last-good-position fallback makes this usable by a native port even
  * before the world-collision adapter is available.
  */
-extern s32 yaw_timer;
-
-
-
-
-
-
-
 
 /*
  * someone_will_be_off_screen -- project active target positions into the
@@ -1611,45 +1483,11 @@ extern s32 yaw_timer;
  * StandardCamera_8002B828 -- multiplayer framing loop.  It updates the focus point,
  * radius and radial camera position, then derives the camera orientation.
  */
-extern s32 SupervisorMode, supervisor_trans1, supervisor_trans2, camreset_mode;
-extern s32 SupervisorTimer;
-extern f32 HorzOffset, VertOffset;
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-extern s32 camhit_edge_skip;
 /* This TU's former file-local `CombatItem` was a partial view of the shipped
  * Item (game/item.h): info@0x00, attn_pos@0x44 == objgrp.attn_pos,
  * activetime@0xC6 and data@0xDC all line up, so the real type is used. */
 
-
-
-
-
-extern s32 disp_find_exit, boss_target_added, camreset_timer, trans_lock_timer, lbl_80344474;
-extern s32 gCameraTargetPositionCount, gCameraTargetMode, prev_transmitter, retarget_timer, lbl_803443F0;
-extern s32 lbl_80344550, shake_type, shaking, shake_count, shake_delay;
-extern s32 shake_priority, WindowFudge, WindowLeftLim;
-extern s32 WindowRightLim, WindowTopLim, WindowBottomLim, cam_screen_min_y, cam_screen_max_y;
-extern s32 cam_screen_min_x;
-extern s32 attract_cam_mode, attract_timer;
-extern f32 cam_min_pitch;
-extern f32 ts_old, trans_speed, shake_rad;
-extern f32 gCameraWindowScaleY, gCameraWindowScaleX;
-extern f32 att_face_yaw_vel, att_face_pitch_vel, att_move_yaw_vel, att_move_pitch_vel;
-extern f32 att_move_pitch, att_move_yaw, adp, ady;
-extern f32 att_face_pitch, att_face_yaw;
 void ChangeWindow(void);
 
 #define CAM_SET_CMODE(camp, m)                                                \
@@ -1662,23 +1500,6 @@ void ChangeWindow(void);
         (camp)->pa_mode = (camp)->a_mode;                                     \
         (camp)->a_mode = (m);                                                 \
     }
-
-
-
-extern s32 WindowLeftLim;
-extern s32 WindowRightLim;
-extern s32 WindowTopLim;
-extern s32 WindowBottomLim;
-extern f32 gCameraWindowScaleY;
-extern f32 gCameraWindowScaleX;
-
-extern s32 WindowLeft, WindowRight, WindowTop, WindowBottom, WindowFudge;
-
-
-
-
-
-
 
 /*
  * screen_limitation -- keep the active camera inside its configured world
@@ -1694,10 +1515,6 @@ typedef struct DebugNameTables {
 } DebugNameTables;
 
 #pragma push
-
-extern s32 radius_changed;
-extern s32 cam_start_event;
-
 
 static inline f32 sqrtf800231D4(f32 x) {
     volatile f32 y;
@@ -2886,14 +2703,6 @@ void camera_mode_follow(s32 camIdx)
 /* CAMERA.OBJ tail, 0x8002951C..0x8002EFE8 (previously carried by combat.c). */
 /* ------------------------------------------------------------------ */
 
-extern CameraTarget gCameraTargets[15];
-extern f32 gRecorderCameraPosition[3];
-
-extern s32 gCameraTargetCount;
-extern s32 gCameraTargetMode;
-extern s32 gCameraTargetPositionCount;
-
-
 extern s32 sFlags;
 extern s32 sPreviousFlagsLo;
 
@@ -2905,31 +2714,8 @@ extern f32 sin(f32 angle);
 extern f32 cos(f32 angle);
 extern void* memset(void* dst, int value, size_t size);
 
-/* stage-info banner (combat.c title-card display) */
-extern s32 stage_info_timer;
-extern s32 disp_find_exit;
-extern void* stageinst_blit;
-extern f32 stage_scale;
-
 /* missile atree lookup */
 extern s32 toupper(s32 c);
-
-/* shared camera math constants (.sdata2) */
-extern s32 lock_transmitter;
-extern s32 cam_start_event;
-extern s32 cam_start_event_step;
-extern s32 cur_cam_idx;
-extern s32 gNumTransmitters;
-extern s32 zoom_dir;  /* wall-hug flag */
-extern f32 cam_max_rad;
-extern s32 radius_changed;  /* radius-moved flag */
-extern s32 ignore_cam_limit;
-extern s32 camhit_edge;
-/* get_cam_dist: FOV/screen-fit constants + wall-hug state */
-extern f32 cam_min_rad;
-extern f32 cam_spd;
-extern s32 cam_screen_max_x, cam_screen_min_x, cam_screen_max_y, cam_screen_min_y;
-extern s32 lock_zoom_in;
 
 /* Low-level combat services recovered in other game TUs.  K&R declarations
  * retain the original vararg/floating-register call contracts. */
@@ -2948,9 +2734,6 @@ void init_targets(void);
  * the destination and rate state; wrapping before the comparison is critical
  * because the shortest turn can cross +/-pi.
  */
-extern f32 att_unit_dy;
-extern f32 supervisor_yaw;
-extern s32 rot_dir;
 void CameraSupervisor(s32 camIdx);
 
 
@@ -2960,17 +2743,6 @@ void CameraSupervisor(s32 camIdx);
  * velocities for one camera.  The GCN implementation also applies collision
  * limits; those limits are represented by the per-axis limit vectors.
  */
-extern f32 att_blend_ratio, att_unit_dy_old, att_unit_dp, att_unit_dp_old;
-extern f32 supervisor_pitch, game_cam_pitch;
-extern s32 closest_trans1, closest_trans2, pitch_dir; /* 0x28 */
-
-
-
-
-
-
-
-
 
 /* Initialize or advance the game camera's scripted transition. */
 void write_stage_info(s32 mode);
@@ -2985,19 +2757,12 @@ void write_stage_info(s32 mode);
 
 
 
-/* calc_cam_pyr_8002A97C: derive camera pitch/yaw for the active look mode. */
-extern s32 gNumTransmitters, cam_dir;
-extern f32 supervisor_pitch, game_cam_pitch, supervisor_yaw;
-
-
-
 /*
  * get_cam_wpos_8002ABE0 -- derive a collision-safe world position for the camera.
  * The target performs several world traces; retaining the radial placement
  * and last-good-position fallback makes this usable by a native port even
  * before the world-collision adapter is available.
  */
-extern s32 yaw_timer;
 
 /* Place the camera radially behind its attention point, rotating yaw to a
  * clear angle and lifting pitch until no tracked target blocks the view. */
@@ -3022,45 +2787,11 @@ extern s32 yaw_timer;
  * StandardCamera_8002B828 -- multiplayer framing loop.  It updates the focus point,
  * radius and radial camera position, then derives the camera orientation.
  */
-extern s32 SupervisorMode, supervisor_trans1, supervisor_trans2, camreset_mode;
-extern s32 SupervisorTimer;
-extern f32 HorzOffset, VertOffset;
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-extern s32 camhit_edge_skip;
 /* This TU's former file-local `CombatItem` was a partial view of the shipped
  * Item (game/item.h): info@0x00, attn_pos@0x44 == objgrp.attn_pos,
  * activetime@0xC6 and data@0xDC all line up, so the real type is used. */
 
-
-
-
-
-extern s32 disp_find_exit, boss_target_added, camreset_timer, trans_lock_timer, lbl_80344474;
-extern s32 gCameraTargetPositionCount, gCameraTargetMode, prev_transmitter, retarget_timer, lbl_803443F0;
-extern s32 lbl_80344550, shake_type, shaking, shake_count, shake_delay;
-extern s32 shake_priority, WindowFudge, WindowLeftLim;
-extern s32 WindowRightLim, WindowTopLim, WindowBottomLim, cam_screen_min_y, cam_screen_max_y;
-extern s32 cam_screen_min_x;
-extern s32 attract_cam_mode, attract_timer;
-extern f32 cam_min_pitch;
-extern f32 ts_old, trans_speed, shake_rad;
-extern f32 gCameraWindowScaleY, gCameraWindowScaleX;
-extern f32 att_face_yaw_vel, att_face_pitch_vel, att_move_yaw_vel, att_move_pitch_vel;
-extern f32 att_move_pitch, att_move_yaw, adp, ady;
-extern f32 att_face_pitch, att_face_yaw;
 void ChangeWindow(void);
 
 #define CAM_SET_CMODE(camp, m)                                                \
@@ -3074,31 +2805,12 @@ void ChangeWindow(void);
         (camp)->a_mode = (m);                                                 \
     }
 
-
-
-extern s32 WindowLeftLim;
-extern s32 WindowRightLim;
-extern s32 WindowTopLim;
-extern s32 WindowBottomLim;
-extern f32 gCameraWindowScaleY;
-extern f32 gCameraWindowScaleX;
-
-extern s32 WindowLeft, WindowRight, WindowTop, WindowBottom, WindowFudge;
-
-
-
-
-
-
-
 /*
  * screen_limitation -- keep the active camera inside its configured world
  * limits.  The debug build also printed selectable object information here;
  * clamping is the runtime-relevant part of the routine.
  */
 
-
-extern s32 radius_changed;
 f32 atan2(f32, f32);
 
 static inline u8 *FindTarget_80024F30(void) {
@@ -3292,8 +3004,6 @@ void camera_mode_target(s32 arg0) {
 }
 
 #define gPlayers_80025640 ((u8 *)gPlayers)
-extern s32 radius_changed, cam_screen_min_x, cam_screen_max_x, cam_screen_max_y, cam_screen_min_y, lock_zoom_in;
-extern f32 cam_spd, ld_max, trans_speed, cam_max_rad, game_cam_pitch;
 #define F(o) (*(f32 *)(b + (o)))
 
 typedef struct CameraView_80025640 {
@@ -3526,18 +3236,6 @@ typedef struct {
 
 #define gCameraState_80025CEC (*(CameraStateView_80025CEC *)gCameraStateRaw)
 #define gPlayers_80025CEC ((PlayerView_80025CEC *)gPlayers)
-extern s32 camera_change_enabled;
-extern s32 ignore_cam_limit;
-extern f32 cam_spd;
-extern s32 camreset_timer;
-extern s32 need_camreset;
-extern s32 camreset_mode;
-extern s32 cam_screen_min_y;
-extern s32 cam_screen_max_y;
-extern s32 cam_screen_max_x;
-extern s32 cam_screen_min_x;
-extern f32 cam_max_rad;
-extern s32 gCameraTargetCount;
 #define lbl_80344EE8_80025CEC ((WindowView_80025CEC *)gMBCurWindow)
 
 
@@ -3783,11 +3481,6 @@ s32 camera_debug_supervisor(s32 arg0, f32 *move) {
 /* Functions from 0x80026CA4 to 0x80026CF0, found by decomp-toolkit. */
 #include "common.h"
 
-extern s32 camera_change_enabled;
-extern f32 cam_spd;
-extern s32 camreset_timer;
-extern s32 need_camreset;
-extern s32 camreset_mode;
 void camera_request_change(s32 arg0, s32 arg1) {
     if (camera_change_enabled != 0) {
         camreset_mode = arg1;
@@ -4347,14 +4040,6 @@ void camera_mode_level(s32 reset)
 /* CAMERA.OBJ tail, 0x8002951C..0x8002EFE8 (previously carried by combat.c). */
 /* ------------------------------------------------------------------ */
 
-extern CameraTarget gCameraTargets[15];
-extern f32 gRecorderCameraPosition[3];
-
-extern s32 gCameraTargetCount;
-extern s32 gCameraTargetMode;
-extern s32 gCameraTargetPositionCount;
-
-
 extern s32 sFlags;
 extern s32 sPreviousFlagsLo;
 
@@ -4366,31 +4051,8 @@ extern f32 sin(f32 angle);
 extern f32 cos(f32 angle);
 extern void* memset(void* dst, int value, size_t size);
 
-/* stage-info banner (combat.c title-card display) */
-extern s32 stage_info_timer;
-extern s32 disp_find_exit;
-extern void* stageinst_blit;
-extern f32 stage_scale;
-
 /* missile atree lookup */
 extern s32 toupper(s32 c);
-
-/* shared camera math constants (.sdata2) */
-extern s32 lock_transmitter;
-extern s32 cam_start_event;
-extern s32 cam_start_event_step;
-extern s32 cur_cam_idx;
-extern s32 gNumTransmitters;
-extern s32 zoom_dir;  /* wall-hug flag */
-extern f32 cam_max_rad;
-extern s32 radius_changed;  /* radius-moved flag */
-extern s32 ignore_cam_limit;
-extern s32 camhit_edge;
-/* get_cam_dist: FOV/screen-fit constants + wall-hug state */
-extern f32 cam_min_rad;
-extern f32 cam_spd;
-extern s32 cam_screen_max_x, cam_screen_min_x, cam_screen_max_y, cam_screen_min_y;
-extern s32 lock_zoom_in;
 
 /* Low-level combat services recovered in other game TUs.  K&R declarations
  * retain the original vararg/floating-register call contracts. */
@@ -4409,9 +4071,6 @@ void init_targets(void);
  * the destination and rate state; wrapping before the comparison is critical
  * because the shortest turn can cross +/-pi.
  */
-extern f32 att_unit_dy;
-extern f32 supervisor_yaw;
-extern s32 rot_dir;
 void CameraSupervisor(s32 camIdx);
 
 
@@ -4421,17 +4080,6 @@ void CameraSupervisor(s32 camIdx);
  * velocities for one camera.  The GCN implementation also applies collision
  * limits; those limits are represented by the per-axis limit vectors.
  */
-extern f32 att_blend_ratio, att_unit_dy_old, att_unit_dp, att_unit_dp_old;
-extern f32 supervisor_pitch, game_cam_pitch;
-extern s32 closest_trans1, closest_trans2, pitch_dir; /* 0x28 */
-
-
-
-
-
-
-
-
 
 /* Initialize or advance the game camera's scripted transition. */
 void write_stage_info(s32 mode);
@@ -4446,25 +4094,12 @@ void write_stage_info(s32 mode);
 
 
 
-/* calc_cam_pyr_8002A97C: derive camera pitch/yaw for the active look mode. */
-extern s32 gNumTransmitters, cam_dir;
-extern f32 supervisor_pitch, game_cam_pitch, supervisor_yaw;
-
-
-
 /*
  * get_cam_wpos_8002ABE0 -- derive a collision-safe world position for the camera.
  * The target performs several world traces; retaining the radial placement
  * and last-good-position fallback makes this usable by a native port even
  * before the world-collision adapter is available.
  */
-extern s32 yaw_timer;
-
-
-
-
-
-
 
 /*
  * someone_will_be_off_screen -- project active target positions into the
@@ -4479,45 +4114,11 @@ extern s32 yaw_timer;
  * StandardCamera_8002B828 -- multiplayer framing loop.  It updates the focus point,
  * radius and radial camera position, then derives the camera orientation.
  */
-extern s32 SupervisorMode, supervisor_trans1, supervisor_trans2, camreset_mode;
-extern s32 SupervisorTimer;
-extern f32 HorzOffset, VertOffset;
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-extern s32 camhit_edge_skip;
 /* This TU's former file-local `CombatItem` was a partial view of the shipped
  * Item (game/item.h): info@0x00, attn_pos@0x44 == objgrp.attn_pos,
  * activetime@0xC6 and data@0xDC all line up, so the real type is used. */
 
-
-
-
-
-extern s32 disp_find_exit, boss_target_added, camreset_timer, trans_lock_timer, lbl_80344474;
-extern s32 gCameraTargetPositionCount, gCameraTargetMode, prev_transmitter, retarget_timer, lbl_803443F0;
-extern s32 lbl_80344550, shake_type, shaking, shake_count, shake_delay;
-extern s32 shake_priority, WindowFudge, WindowLeftLim;
-extern s32 WindowRightLim, WindowTopLim, WindowBottomLim, cam_screen_min_y, cam_screen_max_y;
-extern s32 cam_screen_min_x;
-extern s32 attract_cam_mode, attract_timer;
-extern f32 cam_min_pitch;
-extern f32 ts_old, trans_speed, shake_rad;
-extern f32 gCameraWindowScaleY, gCameraWindowScaleX;
-extern f32 att_face_yaw_vel, att_face_pitch_vel, att_move_yaw_vel, att_move_pitch_vel;
-extern f32 att_move_pitch, att_move_yaw, adp, ady;
-extern f32 att_face_pitch, att_face_yaw;
 void ChangeWindow(void);
 
 #define CAM_SET_CMODE(camp, m)                                                \
@@ -4531,23 +4132,6 @@ void ChangeWindow(void);
         (camp)->a_mode = (m);                                                 \
     }
 
-
-
-extern s32 WindowLeftLim;
-extern s32 WindowRightLim;
-extern s32 WindowTopLim;
-extern s32 WindowBottomLim;
-extern f32 gCameraWindowScaleY;
-extern f32 gCameraWindowScaleX;
-
-extern s32 WindowLeft, WindowRight, WindowTop, WindowBottom, WindowFudge;
-
-
-
-
-
-
-
 /*
  * screen_limitation -- keep the active camera inside its configured world
  * limits.  The debug build also printed selectable object information here;
@@ -4557,12 +4141,6 @@ extern s32 WindowLeft, WindowRight, WindowTop, WindowBottom, WindowFudge;
 
 f32 cos(f32);
 f32 sin(f32);
-extern s32 shake_type;
-extern s32 shaking;
-extern s32 shake_priority;
-extern s32 shake_count;
-extern s32 shake_delay;
-extern f32 shake_rad;
 void DoShake(f32 *arg0, f32 *arg1) {
     f32 angle;
 
@@ -4613,12 +4191,6 @@ void DoShake(f32 *arg0, f32 *arg1) {
 #include "common.h"
 
 void ShakeCamera(s32 arg0, s32 arg1, s32 arg2, s32 arg3, f32 farg0) {
-    extern s32 shake_type;
-    extern s32 shaking;
-    extern s32 shake_priority;
-    extern s32 shake_count;
-    extern s32 shake_delay;
-    extern f32 shake_rad;
     if (((s32) shaking == 0) || (arg3 >= (s32) shake_priority)) {
         shake_type = arg0;
         shaking = 1;
@@ -4654,11 +4226,6 @@ typedef struct CameraStateSlotView_80027870 {
 
 
 #define gCameraState_80027870 (*(CameraStateView_80027870 *)gCameraStateRaw)
-extern s32 rot_dir;
-extern s32 ignore_cam_limit;
-extern f32 supervisor_yaw;
-extern s32 cam_dir;
-extern s32 gNumTransmitters;
 /* needs #pragma opt_lifetimes off: without it camera_orbit_update splits cam, forming the slot pointer in r4 and the cams pointer in r30 instead of reusing r30 for both ; no pragma-free source found */
 #pragma opt_lifetimes off
 static f32 nearest_dist(f32 *a, f32 *b) {
@@ -5211,14 +4778,6 @@ s32 camera_collide_step(s32 camIdx, f32 blendThreshold)
 /* CAMERA.OBJ tail, 0x8002951C..0x8002EFE8 (previously carried by combat.c). */
 /* ------------------------------------------------------------------ */
 
-extern CameraTarget gCameraTargets[15];
-extern f32 gRecorderCameraPosition[3];
-
-extern s32 gCameraTargetCount;
-extern s32 gCameraTargetMode;
-extern s32 gCameraTargetPositionCount;
-
-
 extern s32 sFlags;
 extern s32 sPreviousFlagsLo;
 
@@ -5230,31 +4789,8 @@ extern f32 sin(f32 angle);
 extern f32 cos(f32 angle);
 extern void* memset(void* dst, int value, size_t size);
 
-/* stage-info banner (combat.c title-card display) */
-extern s32 stage_info_timer;
-extern s32 disp_find_exit;
-extern void* stageinst_blit;
-extern f32 stage_scale;
-
 /* missile atree lookup */
 extern s32 toupper(s32 c);
-
-/* shared camera math constants (.sdata2) */
-extern s32 lock_transmitter;
-extern s32 cam_start_event;
-extern s32 cam_start_event_step;
-extern s32 cur_cam_idx;
-extern s32 gNumTransmitters;
-extern s32 zoom_dir;  /* wall-hug flag */
-extern f32 cam_max_rad;
-extern s32 radius_changed;  /* radius-moved flag */
-extern s32 ignore_cam_limit;
-extern s32 camhit_edge;
-/* get_cam_dist: FOV/screen-fit constants + wall-hug state */
-extern f32 cam_min_rad;
-extern f32 cam_spd;
-extern s32 cam_screen_max_x, cam_screen_min_x, cam_screen_max_y, cam_screen_min_y;
-extern s32 lock_zoom_in;
 
 /* Low-level combat services recovered in other game TUs.  K&R declarations
  * retain the original vararg/floating-register call contracts. */
@@ -5273,9 +4809,6 @@ void init_targets(void);
  * the destination and rate state; wrapping before the comparison is critical
  * because the shortest turn can cross +/-pi.
  */
-extern f32 att_unit_dy;
-extern f32 supervisor_yaw;
-extern s32 rot_dir;
 void CameraSupervisor(s32 camIdx);
 
 
@@ -5285,17 +4818,6 @@ void CameraSupervisor(s32 camIdx);
  * velocities for one camera.  The GCN implementation also applies collision
  * limits; those limits are represented by the per-axis limit vectors.
  */
-extern f32 att_blend_ratio, att_unit_dy_old, att_unit_dp, att_unit_dp_old;
-extern f32 supervisor_pitch, game_cam_pitch;
-extern s32 closest_trans1, closest_trans2, pitch_dir; /* 0x28 */
-
-
-
-
-
-
-
-
 
 /* Initialize or advance the game camera's scripted transition. */
 void write_stage_info(s32 mode);
@@ -5310,25 +4832,12 @@ void write_stage_info(s32 mode);
 
 
 
-/* calc_cam_pyr_8002A97C: derive camera pitch/yaw for the active look mode. */
-extern s32 gNumTransmitters, cam_dir;
-extern f32 supervisor_pitch, game_cam_pitch, supervisor_yaw;
-
-
-
 /*
  * get_cam_wpos_8002ABE0 -- derive a collision-safe world position for the camera.
  * The target performs several world traces; retaining the radial placement
  * and last-good-position fallback makes this usable by a native port even
  * before the world-collision adapter is available.
  */
-extern s32 yaw_timer;
-
-
-
-
-
-
 
 /*
  * someone_will_be_off_screen -- project active target positions into the
@@ -5343,45 +4852,11 @@ extern s32 yaw_timer;
  * StandardCamera_8002B828 -- multiplayer framing loop.  It updates the focus point,
  * radius and radial camera position, then derives the camera orientation.
  */
-extern s32 SupervisorMode, supervisor_trans1, supervisor_trans2, camreset_mode;
-extern s32 SupervisorTimer;
-extern f32 HorzOffset, VertOffset;
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-extern s32 camhit_edge_skip;
 /* This TU's former file-local `CombatItem` was a partial view of the shipped
  * Item (game/item.h): info@0x00, attn_pos@0x44 == objgrp.attn_pos,
  * activetime@0xC6 and data@0xDC all line up, so the real type is used. */
 
-
-
-
-
-extern s32 disp_find_exit, boss_target_added, camreset_timer, trans_lock_timer, lbl_80344474;
-extern s32 gCameraTargetPositionCount, gCameraTargetMode, prev_transmitter, retarget_timer, lbl_803443F0;
-extern s32 lbl_80344550, shake_type, shaking, shake_count, shake_delay;
-extern s32 shake_priority, WindowFudge, WindowLeftLim;
-extern s32 WindowRightLim, WindowTopLim, WindowBottomLim, cam_screen_min_y, cam_screen_max_y;
-extern s32 cam_screen_min_x;
-extern s32 attract_cam_mode, attract_timer;
-extern f32 cam_min_pitch;
-extern f32 ts_old, trans_speed, shake_rad;
-extern f32 gCameraWindowScaleY, gCameraWindowScaleX;
-extern f32 att_face_yaw_vel, att_face_pitch_vel, att_move_yaw_vel, att_move_pitch_vel;
-extern f32 att_move_pitch, att_move_yaw, adp, ady;
-extern f32 att_face_pitch, att_face_yaw;
 void ChangeWindow(void);
 
 #define CAM_SET_CMODE(camp, m)                                                \
@@ -5394,23 +4869,6 @@ void ChangeWindow(void);
         (camp)->pa_mode = (camp)->a_mode;                                     \
         (camp)->a_mode = (m);                                                 \
     }
-
-
-
-extern s32 WindowLeftLim;
-extern s32 WindowRightLim;
-extern s32 WindowTopLim;
-extern s32 WindowBottomLim;
-extern f32 gCameraWindowScaleY;
-extern f32 gCameraWindowScaleX;
-
-extern s32 WindowLeft, WindowRight, WindowTop, WindowBottom, WindowFudge;
-
-
-
-
-
-
 
 /*
  * screen_limitation -- keep the active camera inside its configured world
@@ -5719,23 +5177,6 @@ f32 camera_lerp_yaw(f32 from, f32 to) {
     return t;
 }
 
-
-extern s32 radius_changed;
-extern f32 game_cam_pitch;
-extern s32 attract_cam_mode;
-extern s32 attract_timer;
-extern f32 att_face_pitch_vel;
-extern f32 att_face_yaw_vel;
-extern f32 att_face_pitch;
-extern f32 att_face_yaw;
-extern f32 adp;
-extern f32 ady;
-extern f32 att_unit_dp;
-extern f32 att_blend_ratio;
-extern s32 closest_trans2;
-extern s32 closest_trans1;
-extern f32 supervisor_pitch;
-
 #define PI_80028A74 3.141592654
 #define WRAP_PI_80028A74(x)                                  \
     ((x) > PI_80028A74 ? (x) - 2.0 * PI_80028A74             \
@@ -5984,9 +5425,6 @@ typedef struct CameraStateView_8002951C {
 } CameraStateView_8002951C;
 
 #define gCameraState_8002951C (*(CameraStateView_8002951C *)gCameraStateRaw)
-extern s32 rot_dir;
-extern f32 att_unit_dy;
-extern f32 supervisor_yaw;
 void CameraSupervisor(s32 arg0);
 
 static inline f32 fabsf_inline2(f32 x) {
@@ -6053,21 +5491,6 @@ void DiffRate_8002951C(s32 arg0) {
 }
 #pragma pop
 #pragma pop
-
-extern s32 rot_dir;
-extern s32 pitch_dir;
-extern f32 game_cam_pitch;
-extern f32 att_unit_dy;
-extern f32 att_unit_dp;
-extern f32 att_unit_dy_old;
-extern f32 att_unit_dp_old;
-extern f32 att_blend_ratio;
-extern s32 lock_transmitter;
-extern s32 closest_trans2;
-extern s32 closest_trans1;
-extern f32 supervisor_pitch;
-extern f32 supervisor_yaw;
-
 
 static inline f32 sqrtf_l(f32 x) {
     volatile f32 y;
@@ -6269,8 +5692,6 @@ typedef struct CameraStateView_80029E8C {
 } CameraStateView_80029E8C;
 
 #define gCameraState_80029E8C (*(CameraStateView_80029E8C *)gCameraStateRaw)
-extern s32 cur_cam_idx;
-extern s32 gNumTransmitters;
 
 static f32 nonzero_dist(f32 z) {
     if (z <= 0.001) {
@@ -6321,11 +5742,6 @@ void cam_orient_to_80029E8C(s32 arg0) {
 #include "common.h"
 
 #define gPlayers_8002A024 ((u8 *)gPlayers)
-extern s32 cam_start_event_step;
-extern s32 cam_start_event;
-extern s32 cur_cam_idx;
-
-
 
 s32 MoveCam_walk_8002A024(s32 arg0) {
     s32 a;
@@ -6375,9 +5791,7 @@ s32 MoveCam_walk_8002A024(s32 arg0) {
     return ok == 0;
 }
 
-extern s32 stage_info_timer, cam_start_event, cam_start_event_step, cur_cam_idx;
 #define gCurLevel_8002A124 (*(u8 * *)&gCurLevel)
-extern void *stageinst_blit;
 #define gPlayers_8002A124 ((u8 *)gPlayers)
 #define PlayerControl_8002A124 ((u8 *)PlayerControl)
 void write_stage_info(s32);
@@ -6521,10 +5935,6 @@ s32 init_game_cam(s32 arg0) {
     return -1;
 }
 
-
-extern void *stageinst_blit;
-extern f32 stage_scale;
-extern s32 disp_find_exit;
 void write_stage_info(s32 arg0) {
     f32 prev;
     u32 flags;
@@ -6561,10 +5971,6 @@ void write_stage_info(s32 arg0) {
     }
 }
 
-
-extern f32 stage_scale;
-extern s32 stage_info_timer;
-extern s32 disp_find_exit;
 void init_stage_info(void) {
     s32 h;
     s32 w;
@@ -6599,8 +6005,6 @@ void init_stage_info(void) {
 #include "common.h"
 
 void AverageCameraTargetPosition_8002A890(f32 *out) {
-    extern f32 gCameraTargetPositions[][3];
-    extern s32 gCameraTargetPositionCount;
     s32 n = gCameraTargetPositionCount;
     s32 i;
     s32 j;
@@ -6627,24 +6031,9 @@ void AverageCameraTargetPosition_8002A890(f32 *out) {
     }
 }
 void chg_target_state(s32 arg0) {
-    extern s32 gCameraTargetMode;
-    extern s32 gCameraTargetPositionCount;
     gCameraTargetMode = arg0;
     gCameraTargetPositionCount = 0;
 }
-
-
-
-extern f32 game_cam_pitch;
-extern f32 supervisor_pitch;
-extern f32 supervisor_yaw;
-extern s32 cam_dir;
-extern s32 gNumTransmitters;
-
-
-
-
-
 
 void calc_cam_pyr_8002A97C(s32 arg0, s32 arg1) {
     Camera *cam = &gCameras[arg0];
@@ -6760,19 +6149,6 @@ typedef struct {
 } CameraStateView_8002ABE0;
 
 #define gCameraState_8002ABE0 (*(CameraStateView_8002ABE0 *)gCameraStateRaw)
-extern s32 yaw_timer;
-extern s32 rot_dir;
-extern s32 pitch_dir;
-extern f32 supervisor_yaw;
-extern s32 cam_dir;
-extern s32 gNumTransmitters;
-
-
-
-
-
-
-
 
 #define PI_2ABE0 3.141592654
 static const f64 kMaxPitch2ABE0 = 89.8 * PI_2ABE0 / 180.0;
@@ -6965,11 +6341,6 @@ typedef struct LevelDataCameraView {
     CameraDataView *camera;
 } LevelDataCameraView;
 
-extern s32 radius_changed;
-extern s32 zoom_dir;
-extern s32 camhit_edge;
-extern s32 ignore_cam_limit;
-extern f32 cam_max_rad;
 #define gCurLevel_8002B2D4 (*(LevelDataCameraView * *)&gCurLevel)
 f32 get_cam_dist(s32);
 
@@ -7034,18 +6405,6 @@ typedef struct CameraTargetBoxView {
 } CameraTargetBoxView;
 
 #define gCameraTargets_8002B450 ((CameraTargetBoxView *)gCameraTargets)
-extern s32 zoom_dir;
-extern s32 camhit_edge;
-extern s32 ignore_cam_limit;
-extern f32 cam_spd;
-extern s32 lock_zoom_in;
-extern s32 cam_screen_min_y;
-extern s32 cam_screen_max_y;
-extern s32 cam_screen_max_x;
-extern s32 cam_screen_min_x;
-extern f32 cam_max_rad;
-extern f32 cam_min_rad;
-extern s32 gCameraTargetCount;
 f32 get_cam_dist(s32 idx) {
     Camera *obj;
     CameraTargetBoxView *box;
@@ -7231,15 +6590,9 @@ static inline void push_8002B828(f32 ang, f32* v, f32* ox, f32* oy) {
     *oy += s * fabsf_inline(*v);
 }
 
-extern s32 supervisor_trans2, supervisor_trans1, SupervisorTimer, SupervisorMode;
-extern f32 VertOffset, HorzOffset, cam_spd;
-extern s32 lock_zoom_in, camreset_mode, closest_trans2, closest_trans1;
-extern f32 cam_max_rad;
-extern s32 cur_cam_idx, gCameraTargetCount;
 #define gCurLevel_8002B828 (*(u8 * *)&gCurLevel)
 extern f32 sin(f32);
 extern f32 cos(f32);
-extern f32 someone_will_be_off_screen(s32, f32*);
 
 /* sets the distance of a point from (cx, cy, cz) to k times the normalised offset */
 static inline void setDist_8002B828(f32* x, f32* y, f32* z, f32 cx, f32 cy, f32 cz, f32 k) {
@@ -7550,7 +6903,6 @@ typedef struct CameraTargetView_8002C49C {
 } CameraTargetView_8002C49C;
 
 #define gCameraTargets_8002C49C ((CameraTargetView_8002C49C *)gCameraTargets)
-extern s32 gCameraTargetCount;
 void recalc_lookat(s32, s32);
 
 void del_target(void *arg0) {
@@ -7585,9 +6937,6 @@ typedef struct CameraStateView_8002C53C {
 } CameraStateView_8002C53C;
 
 #define gCameraState_8002C53C (*(CameraStateView_8002C53C *)gCameraStateRaw)
-extern s32 gCameraTargetCount;
-extern s32 gCameraTargetMode;
-extern s32 gCameraTargetPositionCount;
 void recalc_lookat(s32, s32);
 
 void add_target(void *arg0) {
@@ -7643,7 +6992,6 @@ typedef struct CameraTargetView_8002C640 {
 } CameraTargetView_8002C640;
 
 #define gCameraTargets_8002C640 ((CameraTargetView_8002C640 *)gCameraTargets)
-extern s32 gCameraTargetCount;
 
 void init_targets(void) {
     CameraTargetView_8002C640 *p;
@@ -7658,12 +7006,6 @@ void init_targets(void) {
     }
     gCameraTargetCount = 0;
 }
-
-
-
-extern s32 lock_transmitter;
-extern s32 gCameraTargetMode;
-extern s32 gCameraTargetPositionCount;
 
 static inline f32 sqrtf_8002C680(f32 x) {
     volatile f32 y;
@@ -7922,10 +7264,6 @@ typedef struct {
 f32 cos(f32);
 f32 sin(f32);
 #define gCameraState_8002C9A8 (*(CameraStateView_8002C9A8 *)gCameraStateRaw)
-extern s32 camhit_edge_skip;
-extern s32 camhit_edge;
-extern s32 lock_zoom_in;
-extern s32 gNumTransmitters;
 #define lbl_80344824_8002C9A8 (*(void * *)&active_player_mask)
 #define lbl_80344950_8002C9A8 (*(ItemView_8002C9A8 * *)&sItems)
 
@@ -8338,14 +7676,6 @@ typedef struct CameraLevelScratch_8002CF78 {
 /* CAMERA.OBJ tail, 0x8002951C..0x8002EFE8 (previously carried by combat.c). */
 /* ------------------------------------------------------------------ */
 
-extern CameraTarget gCameraTargets[15];
-extern f32 gRecorderCameraPosition[3];
-
-extern s32 gCameraTargetCount;
-extern s32 gCameraTargetMode;
-extern s32 gCameraTargetPositionCount;
-
-
 extern s32 sFlags;
 extern s32 sPreviousFlagsLo;
 
@@ -8357,31 +7687,8 @@ extern f32 sin(f32 angle);
 extern f32 cos(f32 angle);
 extern void* memset(void* dst, int value, size_t size);
 
-/* stage-info banner (combat.c title-card display) */
-extern s32 stage_info_timer;
-extern s32 disp_find_exit;
-extern void* stageinst_blit;
-extern f32 stage_scale;
-
 /* missile atree lookup */
 extern s32 toupper(s32 c);
-
-/* shared camera math constants (.sdata2) */
-extern s32 lock_transmitter;
-extern s32 cam_start_event;
-extern s32 cam_start_event_step;
-extern s32 cur_cam_idx;
-extern s32 gNumTransmitters;
-extern s32 zoom_dir;  /* wall-hug flag */
-extern f32 cam_max_rad;
-extern s32 radius_changed;  /* radius-moved flag */
-extern s32 ignore_cam_limit;
-extern s32 camhit_edge;
-/* get_cam_dist: FOV/screen-fit constants + wall-hug state */
-extern f32 cam_min_rad;
-extern f32 cam_spd;
-extern s32 cam_screen_max_x, cam_screen_min_x, cam_screen_max_y, cam_screen_min_y;
-extern s32 lock_zoom_in;
 
 /* Low-level combat services recovered in other game TUs.  K&R declarations
  * retain the original vararg/floating-register call contracts. */
@@ -8400,9 +7707,6 @@ void init_targets(void);
  * the destination and rate state; wrapping before the comparison is critical
  * because the shortest turn can cross +/-pi.
  */
-extern f32 att_unit_dy;
-extern f32 supervisor_yaw;
-extern s32 rot_dir;
 void CameraSupervisor(s32 camIdx);
 
 
@@ -8412,17 +7716,6 @@ void CameraSupervisor(s32 camIdx);
  * velocities for one camera.  The GCN implementation also applies collision
  * limits; those limits are represented by the per-axis limit vectors.
  */
-extern f32 att_blend_ratio, att_unit_dy_old, att_unit_dp, att_unit_dp_old;
-extern f32 supervisor_pitch, game_cam_pitch;
-extern s32 closest_trans1, closest_trans2, pitch_dir; /* 0x28 */
-
-
-
-
-
-
-
-
 
 /* Initialize or advance the game camera's scripted transition. */
 void write_stage_info(s32 mode);
@@ -8437,25 +7730,12 @@ void write_stage_info(s32 mode);
 
 
 
-/* calc_cam_pyr_8002A97C: derive camera pitch/yaw for the active look mode. */
-extern s32 gNumTransmitters, cam_dir;
-extern f32 supervisor_pitch, game_cam_pitch, supervisor_yaw;
-
-
-
 /*
  * get_cam_wpos_8002ABE0 -- derive a collision-safe world position for the camera.
  * The target performs several world traces; retaining the radial placement
  * and last-good-position fallback makes this usable by a native port even
  * before the world-collision adapter is available.
  */
-extern s32 yaw_timer;
-
-
-
-
-
-
 
 /*
  * someone_will_be_off_screen -- project active target positions into the
@@ -8470,45 +7750,11 @@ extern s32 yaw_timer;
  * StandardCamera_8002B828 -- multiplayer framing loop.  It updates the focus point,
  * radius and radial camera position, then derives the camera orientation.
  */
-extern s32 SupervisorMode, supervisor_trans1, supervisor_trans2, camreset_mode;
-extern s32 SupervisorTimer;
-extern f32 HorzOffset, VertOffset;
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-extern s32 camhit_edge_skip;
 /* This TU's former file-local `CombatItem` was a partial view of the shipped
  * Item (game/item.h): info@0x00, attn_pos@0x44 == objgrp.attn_pos,
  * activetime@0xC6 and data@0xDC all line up, so the real type is used. */
 
-
-
-
-
-extern s32 disp_find_exit, boss_target_added, camreset_timer, trans_lock_timer, lbl_80344474;
-extern s32 gCameraTargetPositionCount, gCameraTargetMode, prev_transmitter, retarget_timer, lbl_803443F0;
-extern s32 lbl_80344550, shake_type, shaking, shake_count, shake_delay;
-extern s32 shake_priority, WindowFudge, WindowLeftLim;
-extern s32 WindowRightLim, WindowTopLim, WindowBottomLim, cam_screen_min_y, cam_screen_max_y;
-extern s32 cam_screen_min_x;
-extern s32 attract_cam_mode, attract_timer;
-extern f32 cam_min_pitch;
-extern f32 ts_old, trans_speed, shake_rad;
-extern f32 gCameraWindowScaleY, gCameraWindowScaleX;
-extern f32 att_face_yaw_vel, att_face_pitch_vel, att_move_yaw_vel, att_move_pitch_vel;
-extern f32 att_move_pitch, att_move_yaw, adp, ady;
-extern f32 att_face_pitch, att_face_yaw;
 void ChangeWindow(void);
 
 static inline f32 Length3(f32 x, f32 y, f32 z) { f32 r = sqrtf80025CEC(x * x + y * y + z * z); return r; }
@@ -9090,39 +8336,12 @@ void InitCamera(s32 resetAll)
     }
 }
 
-extern s32 WindowLeftLim;
-extern s32 WindowRightLim;
-extern s32 WindowTopLim;
-extern s32 WindowBottomLim;
-extern f32 gCameraWindowScaleY;
-extern f32 gCameraWindowScaleX;
-
-extern s32 WindowLeft, WindowRight, WindowTop, WindowBottom, WindowFudge;
-
-
-
-
-
-
-
 /*
  * screen_limitation -- keep the active camera inside its configured world
  * limits.  The debug build also printed selectable object information here;
  * clamping is the runtime-relevant part of the routine.
  */
 
-
-extern s32 WindowLeftLim;
-extern s32 WindowRightLim;
-extern s32 WindowTopLim;
-extern s32 WindowBottomLim;
-extern s32 WindowLeft;
-extern s32 WindowRight;
-extern s32 WindowTop;
-extern s32 WindowBottom;
-extern s32 WindowFudge;
-extern f32 gCameraWindowScaleY;
-extern f32 gCameraWindowScaleX;
 void ChangeWindow(void) {
     s32 w = 0.5 * (WindowRightLim - WindowLeftLim);
     s32 cx = 0.5 * (WindowRightLim + WindowLeftLim);
@@ -9354,7 +8573,6 @@ static inline f64 radToDeg_8002E69C(f32 x) {
     return (1.0 / 3.141592654) * (180.0 * x);
 }
 
-extern s32 cur_cam_idx;
 #define lbl_80344950_8002E69C (*(s32 *)&sItems)
 #define gEnemies_8002E69C ((u8 *)gEnemies)
 void screen_limitation(void) {
@@ -9550,4 +8768,3 @@ Camera gCameras[6];
 f32 gCameraTargetPositions[9][3];
 f32 gCameraTargetDepths[7];
 f32 gRecorderCameraPosition[3];
-CameraStateHead gCameraState;

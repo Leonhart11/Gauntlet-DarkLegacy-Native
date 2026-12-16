@@ -164,22 +164,6 @@ typedef struct NcPlayer {
 /* PDB/PS2 file-static cameras; GC init references and adjacent 0x1B0 extents agree. */
 static NcCamera  DebugCamera;      /* DebugCamera instance */
 static NcCamera  StdCamera;      /* StdCamera instance */
-extern NcCamera* DebugCam;      /* DebugCam: pointer to the live debug camera */
-extern s32       ZOOM_FRAMES;
-extern s32       newcam_inited;      /* debug-camera active flag */
-extern s32       debugcam_mode;      /* debug-camera controls enable */
-extern u32       debugcam_levels;      /* debug-camera input bitmask */
-extern u32       oldlevels;      /* previous input bitmask (accel ramp) */
-extern s32       camPerformanceTest;
-extern s32       StdCamFrozen;      /* StdCam freeze flag */
-extern s32       MAX_ZOOM_FRAMES;
-extern f32       ZOOM_ADJUST;
-extern f32       MAX_ZOOM_ADJUST;
-extern f32       ADJUST_MAX_RAD;      /* max-distance scale (0.9375) */
-extern f32       ADJUST_MAX_RAD_1PLAYER;      /* min-distance scale (0.8) */
-extern f32       spfmul;      /* debug-camera speed ramp factor */
-
-
 
 /* seed vector for YawVec3 (a fixed unit direction). */
 
@@ -192,12 +176,8 @@ extern double __frsqrte(double);
 /* transform a point through the current matrix stack (dst <- M * src). */
 
 
-/* MB window/camera projection layer (mb_camera.c / mb_window.c / pb_window.c). */
-extern void DebugCamControlInputs(void);
-
 /* MB scene-tree node ops + the level-arrow blit factory (world/items.c). */
 
-extern void* CamAvgPosArrow;          /* the debug-overlay arrow node handle */
 typedef struct NcBlk16 { u32 w[4]; } NcBlk16;
 static const NcBlk16 sZeroLook = {{0, 0, 0, 0}};  /* 16-byte zero look template */
 
@@ -205,25 +185,12 @@ static const NcBlk16 sZeroLook = {{0, 0, 0, 0}};  /* 16-byte zero look template 
 
 /* normalize a Vec3 in place, returning its original length (ps2/ml_fmath.c). */
 
-extern s32 ADJUST_SPF;   /* slow-motion / time-scaling enable */
-extern s32 CAM_HIST_SIZE;   /* consecutive successful camera updates required */
-extern s32 CAM_ROT_FRAMES;   /* interpolation frame count (divisor) */
-extern s32 Cur3DTransmitter;   /* active marker index (also the 3D selector) */
-extern f32 CAM_EPSILON;   /* maximum camera-correction slope */
-extern u8  curTransAlpha;
 /* The low half of the 64-bit debug flag word is labeled sFlags in
  * the target. Use the same wide view as the other debug consumers. */
 
 /* gZAxis (up ref: looking up) declared above for CurTransmitterBlink */
 
 void CamReset(NcCamera* cam);   /* defined below; forward decl for early callers */
-
-/* per-mode camera updaters + the combat camera-tick hook (game/game/combat.c). */
-extern void StdCamInit(s32 arg);
-extern s32 StdCamUpdate(NcCamera* cam);
-extern void StdCamStartUpdate(void);
-
-
 
 /*
  * Level camera-bounds record (Xbox misc.h camera_data, Id=3269, size 0x6C;
@@ -251,35 +218,32 @@ typedef struct NcLevelData {
     camera_data* camera;    /* 0x60 */
 } NcLevelData;
 
-extern s32 CurTransmitter;         /* current selection (2D XZ selector) */
-extern s32 Cur3DTransmitter;         /* current selection (3D selector) */
-
 /* .sdata (definition order) */
-s32 CAM_HIST_SIZE = 9;
+s32 CAM_HIST_SIZE = 9; /* consecutive successful camera updates required */
 s32 MAX_ZOOM_FRAMES = 10;
 f32 ZOOM_ADJUST = 10.0f;
 f32 MAX_ZOOM_ADJUST = 4.0f;
 s32 ADJUST_SPF = 1;
-f32 ADJUST_MAX_RAD = 0.9375f;
+f32 ADJUST_MAX_RAD = 0.9375f; /* max-distance scale (0.9375) */
 f32 ADJUST_MAX_RAD_1PLAYER = 0.8f;
-s32 CAM_ROT_FRAMES = 50;
-f32 CAM_EPSILON = 0.0001f;
-s32 CurTransmitter = -1;
-s32 Cur3DTransmitter = -1;
-f32 spfmul = 0.5f;
+s32 CAM_ROT_FRAMES = 50; /* interpolation frame count (divisor) */
+f32 CAM_EPSILON = 0.0001f; /* maximum camera-correction slope */
+s32 CurTransmitter = -1; /* current selection (2D XZ selector) */
+s32 Cur3DTransmitter = -1; /* active marker index (also the 3D selector) */
+f32 spfmul = 0.5f; /* debug-camera speed ramp factor */
 
 /* .sbss (emitted in reverse definition order) */
-s32       StdCamFrozen;
+s32       StdCamFrozen; /* StdCam freeze flag */
 s32       camPerformanceTest;
-u32       oldlevels;
-u32       debugcam_levels;
-s32       debugcam_mode;
-s32       newcam_inited;
-void*     CamAvgPosArrow;
+u32       oldlevels; /* previous input bitmask (accel ramp) */
+u32       debugcam_levels; /* debug-camera input bitmask */
+s32       debugcam_mode; /* debug-camera controls enable */
+s32       newcam_inited; /* debug-camera active flag */
+void*     CamAvgPosArrow; /* the debug-overlay arrow node handle */
 u8        curTransAlpha;
 s32       ZOOM_FRAMES;
 NcCamera* StdCam;
-NcCamera* DebugCam;
+NcCamera* DebugCam; /* pointer to the live debug camera */
 
 /* fast 2D (XZ) distance approximation (ps2/ml_fmath.c). */
 

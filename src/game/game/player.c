@@ -696,7 +696,6 @@ typedef struct WorldInfo {
 /* player records                                                      */
 /* ------------------------------------------------------------------ */
 
-extern Player gPlayers[]; /* gPlayerRecords[4], stride 0x335C */
 #define PREC_STRIDE 0x335C
 #define P(i)          (&gPlayers[i])
 #define PT(i)         P(i)
@@ -1095,7 +1094,6 @@ static const s32 lbl_80113E18[4] = { 1, 15, 37, 51 };
 
 /* heart_rate: declared first with an unknown size, so MWCC keeps the
  * 4-byte definition in .data (not .sdata) like the DOL does. */
-extern u8 heart_rate[];
 u8 heart_rate[4] = { 0x00, 0x5A, 0x3C, 0x1E };
 static u32 player_pal[4] = { 0x00FFFF80, 0x0087CEEB, 0x00FFC0E0, 0x0080FF80 };
 static u32 player_rgb[4] = { 0x00787800, 0x001E1E78, 0x00780000, 0x00006400 };
@@ -1283,27 +1281,17 @@ static PupCheat Cheats[18] = {
 
 /* game/world state (.sbss/.sdata) */
 extern u32 sFlags;   /* sFlags: pause/movie */
-extern u32 opt_force_player;   /* demo-message once flags */
-extern s32 key_blit_idx;   /* key texture id */
-extern s32 player_windows_on;
-extern void* it_blit; /* it_blit */
-extern s32 firstgetidx;   /* speech round-robin counter */
-extern s32 welcome_delay;   /* welcome-speech delay */
-extern s32 randpottype;   /* magic color cycle counter */
-extern s32 welcome_timer;   /* welcome_timer */
-extern s32 it_player;   /* "it" player */
-extern void* player_root_node; /* world root node */
 
 /* .sbss 0x80344AF8..0x80344B30 (MWCC emits these globals in reverse declaration order) */
-void* player_root_node;
-s32 inventory_model;
+void* player_root_node; /* world root node */
+s32 inventory_model; /* INVENTORY file handle */
 s32 it_player;
 f32 xray_time_total;
 s32 welcome_timer;
 f32 gPlayerStartYaw;
-s32 randpottype;
-s32 welcome_delay;
-s32 firstgetidx;
+s32 randpottype; /* magic color cycle counter */
+s32 welcome_delay; /* welcome-speech delay */
+s32 firstgetidx; /* speech round-robin counter */
 s32 got_max_player_sizes;
 void* it_blit;
 s32 player_windows_on;
@@ -1383,12 +1371,8 @@ extern void* memcpy(void* d, const void* s, u32 n);
 extern void strcpy(void *dst, void *src);
 extern s32 toupper(s32 c);
 extern void strncpy(void *dst, void *src, s32 n);
-/* ---- externs hoisted from the merged units ---- */
-extern s32 got_max_player_sizes;
 
 extern s32 lbl_80285BB8_w[];
-extern f32 xray_time_total;
-extern s32 inventory_model;
 
 void PlayerUnsetParent(void *arg0) {
     M2C_FIELD(M2C_FIELD(arg0, void **, 0x74), f32 *, 0x30) = (f32) M2C_FIELD(arg0, f32 *, 0x44);
@@ -3855,11 +3839,6 @@ static inline void WriteName_80079100(Player* p) {
  * recovered. */
 extern f64 __frsqrte(f64 value);
 extern f64 __sin(f64 value);
-/* sItems (Item*, stride 0xF0) -- game/item.h; gWorldInfo -- game/worldinfo.h */
-extern s32 got_max_player_sizes;      /* got_max_player_sizes once-flag */
-extern s32 inventory_model;      /* INVENTORY file handle */
-extern f32 xray_time_total;      /* x-ray range (mask & 8 powerup strength) */
-
 
 /* extern functions (back slice) */
 extern f64 __fabs(f64 x);
@@ -4624,11 +4603,6 @@ static inline void WriteName_80079F44(Player* p) {
  * recovered. */
 extern f64 __frsqrte(f64 value);
 extern f64 __sin(f64 value);
-/* sItems (Item*, stride 0xF0) -- game/item.h; gWorldInfo -- game/worldinfo.h */
-extern s32 got_max_player_sizes;      /* got_max_player_sizes once-flag */
-extern s32 inventory_model;      /* INVENTORY file handle */
-extern f32 xray_time_total;      /* x-ray range (mask & 8 powerup strength) */
-
 
 /* extern functions (back slice) */
 extern f64 __fabs(f64 x);
@@ -6071,11 +6045,6 @@ static inline void WriteName_8007C3FC(Player* p) {
  * recovered. */
 extern f64 __frsqrte(f64 value);
 extern f64 __sin(f64 value);
-/* sItems (Item*, stride 0xF0) -- game/item.h; gWorldInfo -- game/worldinfo.h */
-extern s32 got_max_player_sizes;      /* got_max_player_sizes once-flag */
-extern s32 inventory_model;      /* INVENTORY file handle */
-extern f32 xray_time_total;      /* x-ray range (mask & 8 powerup strength) */
-
 
 /* extern functions (back slice) */
 extern f64 __fabs(f64 x);

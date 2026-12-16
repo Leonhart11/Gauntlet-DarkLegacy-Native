@@ -434,7 +434,6 @@ void DoGoodWizard(void) {
 }
 
 void StartGoodWizard(void) {
-    extern s32 good_wiz_state;
     good_wiz_state = 1;
     good_wiz_enabled = 1;
 }

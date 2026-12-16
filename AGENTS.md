@@ -80,7 +80,7 @@ Status: `open` unless the item has a `Status:` line. Each item: Goal / Scope / P
 #### R1 Declarations in .c files → module headers
 - Baseline: 4987 `extern` lines + 2980 file-scope prototypes in `src/game`; 551 of 1929 extern-declared names declared in >1 file; 88/106 game TUs lack a header. Top: `world/camera.c` 1082, `world/items.c` 536, `game/player.c` 471, `game/gamemain.c` 280, `sfx/sfx.c` 258.
 - Implemented by task H.
-- Status: 1649 `extern` lines left; see H for the split.
+- Status: 376 `extern` lines left; see H for the split.
 
 #### R2 View structs
 - Baseline: 176 struct types named `*View*`; 411 address-suffixed identifiers (excl. `lbl_`/`fn_`) in game code.
@@ -130,9 +130,10 @@ Status: `open` unless the item has a `Status:` line. Each item: Goal / Scope / P
   5. Commit per module.
 - Order: `ps2/*`, `sys/ml_mem`, `sys/*`, `mb/*`, `pb/*`, `g3d/*`, `anim/*`, `audio/*`, `sound/*`, `world/*`, `enemy/*`, `sfx/*`, `game/*`, `boss/*`, `shop/*`, `movie/*`, `ui/*`, `game/gamemain`.
 - Done when: `grep -rcE '^\s*extern\b' src/game` totals only intra-module/linker-symbol cases each with a comment; every game TU includes its own header; each struct defined once.
-- Status: every module in the order above has its header, and 105 of 106 game TUs include their own (missing: `g3d/g3dMath3D.cpp`, skipped). `extern` lines 4987 → 1649, roughly: 1280 name a symbol of the same file (`world/camera.c` 498, `world/items.c` 143, `ui/options.c` 108), 270 SDK/MSL symbols, 106 another game TU's.
+- Status: every module in the order above has its header, and 105 of 106 game TUs include their own (missing: `g3d/g3dMath3D.cpp`, skipped). `extern` lines 4987 → 376: about 265 SDK/MSL or linker symbols, 106 another game TU's, 6 of the same file.
 - Cross-TU declarations: 171 left including prototypes, each block with a comment saying why. Groups: `g3dMath3D.cpp` functions by mangled name; `src/auto` units; `gWinGlobals` views (R2); TUs that need another prototype than the header's (`critter.c`, `sfx.c`, `worldcol.c`, `btricol.c`, `pb_diag.c`, `fakelib.c`, `sounds.c`).
-- Open: same-file `extern`s (delete, keep with a comment only if the object changes); SDK/MSL `extern`s → `dolphin/`/MSL headers (mind P5); a C view header for `g3dMath3D.cpp`; unused forwarding headers `include/game/{g3dpad,gutil,ml_fmath,ml_mem,ml_text,sndvoice}.h` (0 includers) and `mb_font.h` (4).
+- Same-file `extern`s: done. The 6 left are needed (`.bss`/`.sbss` order, `ThermBlit` size, `DoTransporter`'s extra argument) and commented.
+- Open: SDK/MSL `extern`s → `dolphin/`/MSL headers (mind P5); a C view header for `g3dMath3D.cpp`; unused forwarding headers `include/game/{g3dpad,gutil,ml_fmath,ml_mem,ml_text,sndvoice}.h` (0 includers) and `mb_font.h` (4).
 
 ### F. Faithfulness
 

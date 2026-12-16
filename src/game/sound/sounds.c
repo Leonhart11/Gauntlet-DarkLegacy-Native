@@ -41,10 +41,6 @@ void AudioSetupLevelStreams(void);
 void AudioBuildMusicName(void);
 void InitNameAudio(void);
 
-extern f32 sMusicVolScale;
-extern f32 sMusicVolPrev;
-extern f32 sMusicFadeCur;
-
 /* shared .sdata2 pool of the audio TU (also read by sounds_evt code) */
 
 /* Speech/music name tables and boss-stream ids (one contiguous .bss block). */
@@ -82,20 +78,6 @@ extern s32 AudioSetTrackPan(u32, s32); /* defined with a u16 pan */
 /* sound-engine callees */
 extern char* strcat(char*, const char*);
 extern char* strcpy(char*, const char*);
-extern s32 sVoiceRotIdxA;
-extern s32 sVoiceRotIdxB;
-extern u32 snd_volsfx_idx;
-extern s32 snd_click2[2];
-extern s32 snd_click[2];
-extern s32 snd_volsfx[2];
-extern s32 sSelectStreamHandle;
-extern s32 sSelectStreamState;
-extern s32 sCurSelectTrack;
-extern s32 sCurMusicVol;
-extern s32 sMusicSlot0;
-extern s32 sMusicSlot1;
-extern s32 sMusicSlot2;
-
 
 const ElevSound sElevPairNone = {-1, -1};
 long pantab[5] = {127, 127, 127, 127, 127};

@@ -163,7 +163,7 @@ The table summarises the issues; each is described in detail below.
 
 | # | Issue | How much | Fix effort |
 |---|---|---|---|
-| R1 | Declarations pasted into `.c` files | 4987 `extern` lines and 2980 bare prototypes (1649 `extern` lines left) | Large (section 4) |
+| R1 | Declarations pasted into `.c` files | 4987 `extern` lines and 2980 bare prototypes (376 `extern` lines left) | Large (section 4) |
 | R2 | Partial "view" structs | 176 types named `*View*`, 411 address-suffixed identifiers | Large |
 | R3 | Inline helpers with address names | 243 `fn_XXXXXXXX_…` names | Medium |
 | R4 | Raw byte-offset access | 151 casts like `*(s32 *)((u8 *)p + 0x40)`, 147 `M2C_FIELD` macros | Medium |
@@ -184,9 +184,9 @@ The table summarises the issues; each is described in detail below.
   other files that declared it differently; they keep calling it the old way. Readers have to scroll past
   hundreds of declarations to reach the code, and cannot jump to a single authoritative declaration.
 - **Fix:** section 4.
-- **Status:** the module headers exist. Of the 1649 `extern` lines left, most declare a symbol of the
-  same file, some name SDK functions, and the few that still name another game file have a comment
-  saying why.
+- **Status:** the module headers exist. Of the 376 `extern` lines left, most name SDK or standard library
+  functions. Those that name another game file, or one of the file's own globals, have a comment saying
+  why.
 
 ### R2. Partial "view" structs
 

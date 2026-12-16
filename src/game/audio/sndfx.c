@@ -66,9 +66,6 @@ AudioQueEntry sQue[2][16];
 CH_INFO sChan[12];
 DcsResp sStrmMsg;
 
-extern s32 AudioKillMask(u32);
-
-
 int strncmp(const char *, const char *, s32);
 
 /* Every function of this file, in file order. */

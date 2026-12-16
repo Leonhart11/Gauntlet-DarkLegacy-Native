@@ -48,11 +48,6 @@ s32 calculate_player_shopping_parameters_8009C0F0(s32 player, ShopItem *item);
 
 /* Other files' data. */
 
-/* .rodata views (sShopText, .rodata+0x44, is defined with the .data below). */
-extern const char sShopText[0x98];
-extern const char sShopContinue[12];
-extern const char sShpGold[12];
-
 /* .sdata 0x80343E00-0x80343E18 */
 s32 shop_dim_dy = 0x40;
 s32 shop_topy = 0x48;
@@ -70,14 +65,6 @@ s32 shop_from_menu;
 s32 shop_did_setup;
 s32 shop_minprice;
 s32 timer;
-
-extern ShopMisc shop_parts[6];
-extern s32 shop_lx[4];
-extern s32 shop_cx[4];
-extern s32 shop_rx[4];
-extern char *pcol[7];
-extern s32 pile_ypos[4];
-extern ShopPair shop_powerup_map[64];
 
 /* .bss 0x802897D0-0x8028B5D0 */
 static s32 cursor_y[4];
@@ -118,13 +105,6 @@ ShopPair shop_powerup_map[64] = { {0,0}, {0,0}, {0x5,0x200000}, {0,0}, {0,0}, {0
 
 
 #define shop_player_blits ((void *(*)[6])shop_player_blits)
-
-extern s32 shop_did_setup;
-extern s32 shop_from_menu;
-extern s32 shop_nitems;
-extern s32 shop_skip_players;
-
-
 
 // Per-player work arrays. They are addressed from one base, so they are
 // separate statics; the unused ones only keep the offsets.
@@ -652,10 +632,6 @@ s32 shop_show_lv(Player *pl, s32 final)
     return 0;
 }
 
-
-extern s32 PILE_TOPY;
-extern s32 PILE_BOTY;
-extern s32 PILE_MINY;
 s32 show_piles(s32 arg0) {
     Player *player;
     s32 val;
@@ -1040,9 +1016,6 @@ void shop_setup(void)
   shop_did_setup = 1;
 }
 
-
-
-extern s32 shop_did_setup, shop_from_menu, shop_skip_players;
 void init_shop(s32 arg0) {
     s32 i;
     Player *p;
@@ -1506,12 +1479,6 @@ static inline s32 IsSelected_8009B7E0(s32 i, Player *p) {
     return 0;
 }
 
-extern s32 shop_dim_dy;
-extern s32 shop_topy;
-extern s32 shop_boty;
-
-
-
 s32 write_shop_menu(s32 player, s32 speed) {
     Player *p = &gPlayers[player];
     s32 moved = 0;
@@ -1747,7 +1714,6 @@ static inline void swapEntry_8009BF54(ShopItem *e) {
     e->amount = swap32_8009BF54(e->amount);
 }
 
-extern s32 shop_minprice;
 void ShopLoadData(void) {
     WAD table;
     u8 ok;

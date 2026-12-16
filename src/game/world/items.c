@@ -91,9 +91,6 @@ typedef struct RuneCameraVariants {
 } RuneCameraVariants;
 
 extern RuneCameraVariants sRuneCameraVariants;
-extern iteminfo* sDeathItemInfo;
-extern Item *sItems; /* the item array, gMaxItems entries */
-extern void* sItemsRootNode;
 /* ---- end unified declarations ---- */
 
 
@@ -124,68 +121,26 @@ LookoutParam sLookoutParams[20];
 f32 sPlayerStartPositions[14][3];
 
 /* ---- per-function declarations (hoisted) ---- */
-extern s32 sNumItems;
-extern s32 sNumItems;
 void ProcessItems(void);
-extern s32 gNextItemIdx;
-extern s32 gNextItemIdx;
-extern s32 sNumItems;
 s32 EnemyItemCollision(s32, Item *);
-extern void *sChestAtree;
 void fn_8005EE18_unused(void);
-extern s32            sNumLookoutParams;
 extern s32            sWindowCameraVariant0;
 extern s32            sWindowCameraVariant1;
-extern s32            sNumItems;
-extern s32            gMaxItems;
-extern s32            gNextItemIdx;
-extern s32            sNumItemWobjs;
-extern s32            sVisibleSumCoinCount;
-extern s32            sUnusedItemState;
-extern s32            sUnusedResetState;
-extern s32            sSafeRockCount;
-extern s32            sPreviousSafeRockCount;
-extern void*           sKeyringAtree;
-extern void*           sDeathIconAtree;
-extern void*           sChestAtree;
-extern s32            default_gen_count;
-extern void  ProcessItemWobjs(void);
-extern void  LinkItemTriggers(void);
 extern u32   strlen(const char* text);
 extern s32   toupper(s32 c);
 extern char* strcpy(char* dst, const char* src);
 extern char* strncpy(char* dst, const char* src, u32 count);
 extern f32   atan2(f32 y, f32 x);
-extern s32     sLastPlayerStart;
 extern f64   __frsqrte(f64 value);
-extern s32   sShownMilestones;
-extern s32   sShownCameras;
-extern s32   sNumMilestones;
-extern s32   sNumTriggerCameras;
-extern s32   sLastTransmitter;
-extern void  ProcessItems(void);
 extern s32   toupper(s32 c);
-extern void  LoadItems(void);
-extern void  InitItems(void);
-extern void  LoadWeapons(void);
 extern char* strcpy(char* dst, const char* src);
-extern void AddItemInstList(void);
-extern void AddLocatorInstList(void);
-extern void DoEnemyPickupItems(void);
-extern void SetupWeaponPowerupTexMods(void);
-extern void SetupItemTexMods(void);
-extern void InitItemInfoData(void);
 extern f64 __fabs(f64 value);
 static inline f32 wfabsf_(f32 x)
 {
     *(u32*)&x &= 0x7FFFFFFF;
     return x;
 }
-extern void ProcessItemWobjs(void);
 extern f64   __frsqrte(f64 x);
-extern s32   gCamTargetItemIdx;
-extern s32   sMusicSubIndex;
-extern s32   sMusicSubState;
 /* this file's .sdata (0x80343C48..0x80343C58) */
 s32 sWeaponsHandle = -1;
 s32 sPowerupsHandle = -1;
@@ -213,16 +168,12 @@ static inline s32 FindInfoIndex(s32 type, s32 level, char* name)
     }
     return -1;
 }
-extern s32 sNumItems;
 typedef struct WorldAnimView_8005FF60 {
     u8 _pad00[0x2];
     s16 nframes;
     u8 _pad04[0x4];
     f32 frame;
 } WorldAnimView_8005FF60;
-extern s32 sNumItemWobjs;
-extern s32 sNumItems;
-extern s32 gNextItemIdx;
 f32 atan2(f32, f32);
 static inline f32 sqrtf(f32 x) {
     volatile f32 y;
@@ -245,116 +196,27 @@ static inline f32 wrapAngle(f64 a) {
     }
     return a;
 }
-extern f32 debugcam_item_dist_sq;
-extern s32 sMusicSubState;
-extern s32 sMusicSubIndex;
-extern s32 sNumLookoutParams;
-extern s32 gNextItemIdx;
-extern s32 sNumItems;
-extern s32 sPreviousSafeRockCount;
-extern s32 sSafeRockCount;
-extern s32 default_gen_count;
-extern s32 gCamTargetItemIdx;
 void ProcessItemWobjs(void);
-extern s32 sNumItems;
-extern s32 sNumItemWobjs;
-extern s32 default_gen_count;
-extern s32 gNextItemIdx;
-extern s32 sSafeRockCount;
-extern s32 sNumItems;
-extern s32 sVisibleSumCoinCount;
-extern s32 gMaxItems;
-extern s32 sNumItems;
 void ProcessItemWobjs(void);
 void LinkItemTriggers(void);
 void MatchTransporters(void);
-extern s32 gNextItemIdx;
-extern s32 gMaxItems;
-extern s32 sNumItems;
-extern s32 sNumItems;
-extern s32 sNumItems;
-extern s32            sNumLookoutParams;
 extern s32            sWindowCameraVariant0;
 extern s32            sWindowCameraVariant1;
-extern s32            sNumItems;
-extern s32            gMaxItems;
-extern s32            gNextItemIdx;
-extern s32            sNumItemWobjs;
-extern s32            sVisibleSumCoinCount;
-extern s32            sUnusedItemState;
-extern s32            sUnusedResetState;
-extern s32            sSafeRockCount;
-extern s32            sPreviousSafeRockCount;
-extern void*           sKeyringAtree;
-extern void*           sDeathIconAtree;
-extern void*           sChestAtree;
-extern s32            default_gen_count;
-extern void  ProcessItemWobjs(void);
-extern void  LinkItemTriggers(void);
 extern u32   strlen(const char* text);
 extern s32   toupper(s32 c);
 extern char* strcpy(char* dst, const char* src);
 extern char* strncpy(char* dst, const char* src, u32 count);
 extern f32   atan2(f32 y, f32 x);
-extern s32     sLastPlayerStart;
 extern f64   __frsqrte(f64 value);
-extern s32   sShownMilestones;
-extern s32   sShownCameras;
-extern s32   sNumMilestones;
-extern s32   sNumTriggerCameras;
-extern s32   sLastTransmitter;
-extern void  ProcessItems(void);
 extern s32   toupper(s32 c);
-extern void  LoadItems(void);
-extern void  InitItems(void);
-extern void  LoadWeapons(void);
 extern char* strcpy(char* dst, const char* src);
-extern void AddItemInstList(void);
-extern void AddLocatorInstList(void);
-extern void DoEnemyPickupItems(void);
-extern void SetupWeaponPowerupTexMods(void);
-extern void SetupItemTexMods(void);
-extern void InitItemInfoData(void);
 extern f64 __fabs(f64 value);
-extern void ProcessItemWobjs(void);
 extern f64   __frsqrte(f64 x);
-extern s32   gCamTargetItemIdx;
-extern s32   sMusicSubIndex;
-extern s32   sMusicSubState;
-extern f32   debugcam_item_dist_sq;
 extern char* strcpy(char* d, const char* s);
 extern f32 atan2(f32 y, f32 x);
-extern s32 sNumItemWobjs;
-extern s32 ShowMilestones(s32);
-extern s32 sNumMilestones;
-extern s32 sNumTriggerCameras;
-extern s32 sLastTransmitter;
-extern s32 sNumLookoutParams;
-extern s32 sLastPlayerStart;
-extern s32 sShownCameras;
-extern s32 sShownMilestones;
 void LinkTriggerToCam(s32, s32);
 s32 ShowCameras(s32);
 void SetPlayerStartPos(s32 idx);
-extern s32 sLastPlayerStart;
-extern s32 sNumItems;
-extern s32 sShownMilestones;
-extern s32 sNumMilestones;
-extern s32 sShownCameras;
-extern s32 sNumTriggerCameras;
-extern s32 sNumLookoutParams;
-extern s32 sNumLookoutParams;
-extern void *sKeyringAtree;
-extern void *sDeathIconAtree;
-extern void *sChestAtree;
-extern s32 sUnusedResetState;
-extern s32 sUnusedItemState;
-extern s32 sNumItemWobjs;
-extern s32 gNextItemIdx;
-extern s32 gMaxItems;
-extern s32 sNumItems;
-extern s32 sPreviousSafeRockCount;
-extern s32 sSafeRockCount;
 
 /* ---- file-scope data (.rodata/.data) ---- */
 const char sObjectsFile[] = "objects.ngc";
@@ -364,8 +226,6 @@ s32 lbl_8011C8D8[3] = { 10, 5, 2 };  /* generator max by level */
 s32 lbl_8011C8E4[3] = { 5, 10, 15 }; /* generator rate by level */
 
 void InitItems(void) {
-    extern s32 sItemFile1Handle;
-    extern s32 sItemFile0Handle;
     sGoodWizObj = 0;
     sItemFile0Handle = -1;
     sItemFile1Buf = 0;
@@ -416,8 +276,6 @@ void SetupItemTexMods(void) {
 }
 
 void UnloadWeaponsPowerups(void) {
-    extern s32 sWeaponsHandle;
-    extern s32 sPowerupsHandle;
     sWeaponsHandle = -1;
     sPowerupsHandle = -1;
 }
@@ -1017,7 +875,6 @@ static inline MILESTONE *GetMilestone(MILESTONE *table, s32 idx) {
 }
 
 void (update_player_milestone)(struct Player* obj) {
-    extern s32 sNumMilestones;
     f32 pos[3];
     f32 d[3];
     f32 ady;
@@ -7178,7 +7035,7 @@ s32 gCamTargetItemIdx;
 s32 default_gen_count;
 s32 sSafeRockCount;
 s32 sPreviousSafeRockCount;
-Item * sItems;
+Item * sItems; /* the item array, gMaxItems entries */
 s32 sNumItems;
 s32 gMaxItems;
 s32 gNextItemIdx;

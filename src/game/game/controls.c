@@ -1709,8 +1709,6 @@ void ReadControls(void) {
     pad_trace_point = 0x12B;
 }
 
-extern void init_controls(void);
-
 static inline void ClearArrays(s32 val) {
     int i;
 

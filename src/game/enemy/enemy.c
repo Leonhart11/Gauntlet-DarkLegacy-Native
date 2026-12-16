@@ -300,6 +300,7 @@ s32 enemy_armortype[34] = {
     0, 0, 0, 0,
 };
 
+/* per-type turn-rate table */
 f32 ene_turn_rate[34] = {
     0.0490873866f, 0.0490873866f, 0.0490873866f, 0.0490873866f, 0.0490873866f, 0.0490873866f,
     0.0490873866f, 0.0490873866f, 0.0490873866f, 0.0490873866f, 0.0490873866f, 0.0490873866f,
@@ -309,6 +310,7 @@ f32 ene_turn_rate[34] = {
     0.0490873866f, 0.0490873866f, 0.0490873866f, 0.0490873866f,
 };
 
+/* imp retreat-speed ramp table */
 f32 offset_step5[38] = {
     0.0872664601f, -0.0872664601f, 0.17453292f, -0.17453292f, 0.261799395f, -0.261799395f,
     0.34906584f, -0.34906584f, 0.436332315f, -0.436332315f, 0.52359879f, -0.52359879f,
@@ -437,11 +439,16 @@ static int cathedral_rand_enemy[4] = { 16, 23, 14, 13 };
 static int cathedral_rand_ai[4] = { 7, 7, 7, 7 };
 static int hell_rand_enemy[4] = { 2, 24, 20, 25 };
 static int hell_rand_ai[4] = { 30, 30, 7, 7 };
+/* flee corner search-angle offsets */
 f32 angoff20[8] = { 0.0f, 0.392699093f, 0.785398185f, 1.17809725f, 1.57079637f, 1.96349537f, 2.3561945f, 2.7488935f };
+/* pack-hunter turn-step ramp */
 f32 angoff10[8] = { 0.0f, 0.392699093f, 0.785398185f, 1.17809725f, 1.57079637f, 1.96349537f, 2.3561945f, 2.7488935f };
+/* guard corner search-angle offsets */
 f32 angoff08[8] = { 0.0f, 0.392699093f, 0.785398185f, 1.17809725f, 1.57079637f, 1.96349537f, 2.3561945f, 2.7488935f };
+/* corner search-angle offsets */
 f32 angoff07[8] = { 0.0f, 0.392699093f, 0.785398185f, 1.17809725f, 1.57079637f, 1.96349537f, 2.3561945f, 2.7488935f };
 #pragma force_active reset
+/* wander search-angle offsets */
 f32 angoff00[10] = { 0.0f, 0.392699093f, 0.392699093f, 0.392699093f, 0.392699093f, 0.392699093f, 0.392699093f, 0.392699093f, 0.392699093f, 0.392699093f };
 
 /* forward decls for the cross-referenced enemy entry points */
@@ -480,13 +487,7 @@ extern int abs(int value);
  * original local/helper storage remains unresolved; direct callers use __abs. */
 #define ABS_REVERSED(x) ((((x) >> 31) ^ (x)) - ((x) >> 31))
 
-/* --- same-TU statics not yet reconstructed (extern until written) --- */
-extern void EnemyWorldDamage(Enemy* e, void* wobj, f32* oldpos, f32* hitnrm);
-extern void do_enemy_attack(s32 index);                 /* generator-contact retreat */
-extern int EnemyCollideEnemy(int index, f32* oldc, f32* newc, f32* newc2,
-                       f32 rad, f32 hht, int* hitWorld);  /* enemy-vs-enemy probe */
-extern int EnemyCollidePlayer(int index, int b, f32* oldc, f32* newc, f32 rad,
-                       f32 hht);                    /* generator-contact probe */
+/* --- defined later in this file --- */
 s32 get_turn_dir(f32* pos, f32* target);             /* turn direction (route) */
 void DeadEnd(s32 index, s32 ticks);             /* set dead_end/turn timer */
 void enemy_mod_alpha(Enemy* enemy, s32 delta);           /* fade enemy tree alpha */
@@ -498,7 +499,6 @@ void enemy_death_fx(Enemy* enemy);                     /* garm2 death-direction 
 
 /* --- cross-module callees --- */
                                                     /* wall slide/deflect */
-extern s32 check_enemy_pos(f32* start, f32* out, s32 slot);
                                                     /* player collide + damage */
 
 /* --- module data shared with other enemy helpers --- */
@@ -507,9 +507,6 @@ extern s32 check_enemy_pos(f32* start, f32* out, s32 slot);
 static s32 death_touch;
 static s32 num_etypes;
 static f32 faceang;      /* current retreat/turn base angle */
-extern WorldObj* enemy_wall_colobj; /* last world object hit by an enemy move */
-extern s32 slot_steal_count;
-extern f32 ene_turn_rate[];  /* 0x8011BED8 per-type turn-rate table */ /* wall-slide scratch; [1] = output vector */
 
 /* gEnemies is a separate object at .bss +0xE18. MWCC can address several
  * globals through one section anchor; this is not evidence of an enclosing
@@ -587,12 +584,8 @@ static void enemy_bss_order(void)
  * the per-behaviour dead-end timers (turn/reverse).  Finally applies gravity
  * toward the floor target, dealing fall damage past the drop threshold.
  * Returns the collision class (0 none, 1 wall, 2 blocked). */
-extern void* EnemyCollideFloor(Enemy* e, f32 rad, f32 arg, f32* oldpos, f32* trans,
-                         s32 collided);
 s32 damage_enemy(Enemy* e, f32 amount, s32 player_index, s32 damage_type,
                  f32* effect_position, f32* hit_direction, s32 play_effects);
-extern struct mbnode* enemy_root_node;
-
 
 /* ===================================================================== *
  *  AI MOVE-LOGIC STATE HANDLERS  (do_ai jumptable, 0x80046B54..0x8004C650)
@@ -600,27 +593,13 @@ extern struct mbnode* enemy_root_node;
  *  calls do_enemy_move(index) to commit the move + resolve collisions.
  * ===================================================================== */
 
-/* --- move_logic shared externs --- */
-extern void format_brain(s32 index);           /* AI-change transition hook */
-extern void set_enemy_trans(Enemy* e, f32 spd, f32 ang); /* accel along angle */
-extern f32 offset_step5[];    /* 0x8011BF60 imp retreat-speed ramp table */
-extern s32 suicide_bomber_idx;      /* current suicide-bomber slot; -1 when absent */
 extern f32 sin(f32 x);
 extern f32 cos(f32 x);
 s32 damage_enemy(Enemy* e, f32 amount, s32 player_index, s32 damage_type,
                  f32* effect_position, f32* hit_direction, s32 play_effects);
-extern s32 move_blocked(f32* pos, s32 index);   /* wall/object clearance probe */
-extern s32 set_turn_dir(Enemy* e);   /* 0x8004CE38 left/right look-ahead probe dir */
-extern void find_closest_chest(s32 index); /* 0x80051568 guard-target refresh */
 struct Item;
-extern f32 angoff00[];    /* 0x8011C0C4 wander search-angle offsets */
-extern f32 angoff07[];    /* 0x8011C0A4 corner search-angle offsets */
-extern f32 angoff08[];    /* 0x8011C084 guard corner search-angle offsets */
-extern f32 angoff20[];    /* 0x8011C044 flee corner search-angle offsets */
 extern f64 __frsqrte(f64 x);
 extern s32 sFlags;            /* 0x803445CC packed config flags */
-
-extern int find_next_milestone(int idx, f32 turn);        /* 0x800511D0 next-node picker */
 
 /* move_logic05 @0x80047844 (state 5, one of the two "wander" fallbacks reached
  * from the recognized/closest gate).  IT-flee, drift a heading on a dead_end
@@ -646,28 +625,15 @@ extern int find_next_milestone(int idx, f32 turn);        /* 0x800511D0 next-nod
  * nonvolatile.  Uses the mbdesc + index*916 + 3608 anchor like the others.
  * The entry's pointer-copy shape remains unresolved; exact count alone is
  * not a complete register-renaming proof. */
-extern f32 angoff10[];    /* 0x8011C064 pack-hunter turn-step ramp */
-extern s32 find_neighbor_milestone(s32 ms, s32 nth); /* 0x8004C9DC */
 
 /* --- kill_enemy externs --- */
 extern int toupper(int c);
 struct Item;
-extern s32 enemy_node_deleting;      /* node-delete reentry guard */
-
-extern void SetEnemyObj(Enemy* e, s32 type, s32 level);
-extern f32 ene_damage_scale[];
-extern f32 ene_health_scale[];
 
 /* kill_enemy @0x8004EFE4.  Drop the carried item (or place a "GARG<level>"
  * egg for gargoyles), then tear the enemy down: health/state clear, grid
  * release, shadow + special fx + scene node deletion, generator uncouple. */
 
-extern s32 MaxRightPathIndex;   /* 0x80344724 active milestone count */
-
-/* --- generate_enemy externs --- */
-extern s32 check_enemy_pos(f32* start, f32* out, s32 slot);
-extern void init_enemy(s32 slot, f32* pos, s32 type, s32 level, s32 spew);
-extern s32 RandCnt;      /* random-type rotation counter */
 extern u32 jumptable_8011C25C[];
 
 /* check_enemy_pos @0x8004F9AC -- validate a candidate spawn point for enemy
@@ -690,11 +656,7 @@ extern u32 jumptable_8011C25C[];
  * stunned / dying) with knockback damping and boss fade-out.  Draws the live
  * enemy count when the debug flags are set. */
 s32 enemy_ai_control(s32 index);
-extern void find_closest_player(s32 index);
-extern void enemy_attack_control(Enemy* e);
 extern f32 atan2(f32 y, f32 x);
-extern s32 num_visible_enemies;
-extern f32 ene_base_speed[];        /* per-type aggro-decay ramp (0x88) */
 
 /* 0x8004D958 - per-enemy frame update: lifetime, owner change, boss-death
  * cull, AI step + type-24 hover bob timer */
@@ -706,9 +668,6 @@ extern f32 ene_base_speed[];        /* per-type aggro-decay ramp (0x88) */
  * 0x10000), skipping self, dead/idle occupants, already-linked pack members,
  * and short obstacles when charging.  -1 = clear. */
 struct Critter;
-
-extern void init_enemy_vars(int slot, f32 scale, int spew);
-
 
 /* Forward declarations for the whole TU.  The definition order below is
  * the target's .text order, so a callee is routinely defined after its
@@ -6744,15 +6703,11 @@ void init_enemy(s32 slot, f32* pos, s32 type, s32 level, s32 spew)
 }
 
 /* Enemy loading, targeting and milestone tail: recovered TU ownership. */
-extern s32   gen_model;
-extern s32   lbl_80344750;
-extern s32   lbl_8034474C;
-extern char* shadowdesc[];
+s32 lbl_80344750;
+s32 lbl_8034474C;
 struct atreeheader;
 /* Level variants 4..7 use the retail suffixes A/B/S/F, not a numeric level. */
 char desc_suffix_chars[5] = "ABSF";
-extern s32 find_closest_milestone(f32* pos);
-extern char* EnemyDesc(s32 world, s32 lvl, s32 flag);
 #define DIST3(dst, av, bv, kZ, kH, kT)     {         f32 dy_ = (av)[1] - (bv)[1];         f32 dx_ = (av)[0] - (bv)[0];         f32 dz_ = (av)[2] - (bv)[2];         (dst) = dx_ * dx_ + dy_ * dy_;         (dst) = dz_ * dz_ + (dst);         if ((dst) > (kZ)) {             volatile f32 tmp_;             f64 y_ = __frsqrte((dst));             y_ = (kH) * y_ * ((kT) - y_ * y_ * (dst));             y_ = (kH) * y_ * ((kT) - y_ * y_ * (dst));             y_ = (kH) * y_ * ((kT) - y_ * y_ * (dst));             tmp_ = (f32)((dst) * ((kH) * y_ * ((kT) - y_ * y_ * (dst))));             (dst) = tmp_;         }     }
 
 static s32 PlayersAverageLevel(void)
@@ -7624,15 +7579,13 @@ s32 EnemyDescType(const char* name)
 
 /* this file's .sbss (0x80344724..0x80344758), defined after the code and in
  * reverse address order (MWCC allocates .sbss in reverse order of definition) */
-s32 lbl_80344750;
-s32 lbl_8034474C;
-s32 suicide_bomber_idx;
+s32 suicide_bomber_idx; /* current suicide-bomber slot; -1 when absent */
 s32 gNumEnemies;
 s32 num_visible_enemies;
 struct mbnode* enemy_root_node;
 s32 gen_model;
-s32 enemy_node_deleting;
-WorldObj* enemy_wall_colobj;
-s32 RandCnt;
+s32 enemy_node_deleting; /* node-delete reentry guard */
+WorldObj* enemy_wall_colobj; /* last world object hit by an enemy move */
+s32 RandCnt; /* random-type rotation counter */
 s32 slot_steal_count;
-s32 MaxRightPathIndex;
+s32 MaxRightPathIndex; /* active milestone count */

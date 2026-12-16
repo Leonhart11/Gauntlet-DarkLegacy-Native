@@ -460,9 +460,6 @@ static void* wall_colobj;
  * claim.law.sizeof-defeats-loop-stride-induction. */
 extern f32 atan2(f32 y, f32 x);
 /* sItems: Item* pool base (stride 0xF0) -- game/item.h */
-extern s32 combo_player(Player* p, f32 range, f32 minDot);
-extern s32 PlayerCollidePlayers(Player* p, f32* from, f32* to, f32* hit,
-                                s32 stopFirst, f32 range, f32 height);
 static f32 startxz[4][2] = {
     { 2.0f, 0.0f }, { -1.0f, 0.0f }, { 3.0f, 2.0f }, { -2.0f, 2.0f },
 };
@@ -481,29 +478,6 @@ extern f32 sin(f32 angle);
 extern f32 cos(f32 angle);
 WorldObj* last_floor_obj; /* last floor WorldObj hit (read by newcam.c) */
 f32 last_floor_y;       /* its floor height */
-
-extern s32 GetPlayerDMotion(Player* p, f32 angle);
-extern s32 PlayerCollideEnemies(Player* p, f32* from, f32* pos, f32* out,
-                                s32 a5, u8** out2, f32 range, f32 height);
-extern int PlayerMotion_ClipDpos(Player* p, s32 unused, f32* dpos, f32* from,
-                              f32* to);
-extern void PlayerMotion_FloorFX(Player* p, WorldObj* obj, f32* v1, f32* v2);
-extern s32 PlayerCollideFloor(Player* p, f32* pos, f32* dpos, s32 mode, f32 rad,
-                              f32 height);
-extern int PlayerNewFloor(FloorCollisionResult* m, Player* p, f32* dpos);
-extern s32 PlayerCollideWalls(f32 range, Player* p, f32* pos, f32* dpos);
-extern void PlayerMotion_HitTarget(Player* p, void* target, f32 range, s32 arg);
-extern s32 PlayerMotion_DamageTarget(Player* p, s32 targetId, s32 a3, f32* pos,
-                                     s32 a5, f32 dmg, f32 priority);
-extern void DoExit(Player* p);
-extern s32 PlayerKnockback(Player* p, f32* out, f32 angle);
-extern f32 PlayerGetTarget(Player* p, f32* pos, f32* dir, f32* out,
-                           int* outId, u8** outObj);
-extern void PlayerMotion_FindClosestPlayer(Player* p, f32* direction,
-                                            s32 flags, f32 damage);
-extern f32 ModifyPlayerDpos(Player* p, f32* from, f32* dpos, f32 distance, f32 scale, u32 flags, s32 targetId, u32 target);
-
-
 
 
 static inline f32 fabsf_param(f32 x) {
@@ -1247,7 +1221,6 @@ struct WORLDPSYS; /* size 0xA4 */
 /* gCritterPool (stride 0xAE0) / gEnemies (stride 0x394): game/enemy/critter.h,
  * game/enemy/enemy.h.  Strides stay bare literals per
  * claim.law.sizeof-defeats-loop-stride-induction. */
-/* sItems: Item* pool base (stride 0xF0) -- game/item.h */
 
 
 
@@ -1329,7 +1302,6 @@ static inline f32 atan2_inline(f32 x, f32 z) {
     return atan2(x, z);
 }
 #define WRAPM(angle) ((f32)(((angle) > 3.141592654) ? (angle) - 6.283185308 : ((angle) <= (-3.141592654)) ? 6.283185308 + (angle) : (angle)))
-extern void PlayerMotion_HitTarget(Player* p, void* target, f32 range, s32 arg);
 typedef struct PMVec { f32 x, y, z; } PMVec;
 static inline f32 Dot2D(f32 ax, f32 az, f32 bx, f32 bz) {
     return ax * bx + az * bz;
@@ -5036,7 +5008,6 @@ struct WORLDPSYS; /* size 0xA4 */
 /* gCritterPool (stride 0xAE0) / gEnemies (stride 0x394): game/enemy/critter.h,
  * game/enemy/enemy.h.  Strides stay bare literals per
  * claim.law.sizeof-defeats-loop-stride-induction. */
-/* sItems: Item* pool base (stride 0xF0) -- game/item.h */
 
 
 

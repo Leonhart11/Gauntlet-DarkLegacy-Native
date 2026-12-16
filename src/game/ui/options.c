@@ -161,59 +161,6 @@ typedef struct PLAYERREC {
 /* data                                                                */
 /* ------------------------------------------------------------------ */
 
-
-extern s32 OPTMENU_FADE;
-extern s32 OPTMENU_FADE_HOLD;
-extern s32 OPTMENU_FONT;
-extern s32 OPTMENU_MARGIN_X;
-extern s32 OPTMENU_MARGIN_Y;
-extern s32 OPTMENU_MARGIN_TITLE;
-extern s32 OPTMENU_MARGIN_PLAYER;
-extern f32 OPTMENU_SCROLLZ;
-extern s32 OPTMENU_ICON_TIME;
-extern s32 general_hint_index;
-extern s32 boss_hint_index;
-extern s32 legend_hint_index;
-extern s32 rune_hint_index;
-extern s32 options_level;
-extern s32 OPTMENU_FINISH_FRAMES;
-extern s32 optmenu_choice_twice;
-extern f32 optmenu_icon_z;
-extern f32 msg_scale;
-extern f32 optplyr_scale;
-extern s32 slider_dxl;
-extern s32 slider_dxr;
-extern s32 OPTAUDIO_VOL_WIDTH;
-extern s32 OPTAUDIO_VOL_HEIGHT;
-extern s32 OPTCTL_FONT;
-extern f32 OPTCTL_SCALE;
-extern s32 OPTCTL_DY;
-
-extern s32 options_state;
-extern s32 good_wiz_enabled;
-extern s32 optmenu_nochoice;
-extern s32 vb_elapsed_menu;
-extern s32 screen_dx;
-extern s32 screen_dy;
-extern s32 control_style;
-extern s32 OPTMENU_SHADOW;
-extern s32 OPTMSG_SHADOW;
-extern s32 hint_submenu;
-extern s32 general_hint_num;
-extern s32 boss_hint_pass;
-extern s32 boss_hint_num;
-extern s32 legend_hint_pass;
-extern s32 legend_hint_num;
-extern s32 rune_hint_pass;
-extern s32 rune_hint_num;
-extern s32 sfx_sound_count;
-extern s32 OPTMENU_VOL_DY;
-extern s32 optmenu_abortall;
-extern s32 title_choice;
-extern s32 hints_inited;
-extern s32 opt_restart_request;
-extern s32 opt_quit_request;
-
 /* ------------------------------------------------------------------ */
 /* functions                                                           */
 /* ------------------------------------------------------------------ */
@@ -241,64 +188,6 @@ void next_boss_hint(s32);
 void next_general_hint(s32);
 
 /* ---- .data: option menus (0x8011DD20) ---- */
-extern OPTITEM optitems_audio[4];
-extern s32 titlemenu_rgb_off[3];
-extern s32 titlemenu_rgb_on[3];
-extern s32 titlemenu_rgb_hi[3];
-extern s32 optmenu_rgb_off[3];
-extern s32 optmenu_rgb_on[3];
-extern s32 optmenu_rgb_hi[3];
-extern s32 optmenu_rgb_text[3];
-extern s32 optmenu_rgb_ctls[3];
-extern char optstr_icon_arrow[11];
-extern char optstr_scroll_a1[9];
-extern char optstr_logo_burn1[11];
-extern char optstr_scroll_a2[9];
-extern char optstr_yesno[2][8];
-extern OPTITEM optitems_8011DE50[3];
-extern OPTMENU titlemenu_menu;
-extern OPTITEM optitems_8011DFA4[5];
-extern OPTMENU optmenu_8011E058;
-extern OPTITEM optitems_8011E140[6];
-extern OPTMENU optmenu_8011E218;
-extern OPTITEM optitems_8011E300[4];
-extern OPTMENU optmenu_8011E390;
-extern OPTITEM optitems_8011E478[3];
-extern OPTMENU optmenu_8011E4E4;
-extern OPTITEM optitems_8011E5CC[3];
-extern OPTMENU optmenu_8011E638;
-extern OPTITEM optitems_8011E720[3];
-extern OPTMENU optmenu_8011E78C;
-extern OPTITEM optitems_8011E874[3];
-extern OPTMENU optmenu_8011E8E0;
-extern OPTMENU optmenu_8011E9C8;
-extern OPTITEM optitems_8011EAB0[3];
-extern OPTMENU optmenu_8011EB1C;
-extern OPTITEM optitems_8011EC04[4];
-extern OPTMENU optmenu_8011EC94;
-extern OPTITEM optitems_8011ED7C[4];
-extern OPTMENU optmenu_8011EE0C;
-extern OPTITEM optitems_8011EEF4[3];
-extern OPTMENU optmenu_8011EF60;
-extern char optstr_styles[4][16];
-extern OPTITEM optitems_8011F088[5];
-extern OPTMENU optmenu_8011F13C;
-extern OPTITEM optitems_8011F224[2];
-extern OPTMENU optmenu_8011F26C;
-extern OPTITEM optitems_8011F354[3];
-extern OPTMENU optmenu_8011F3C0;
-extern OPTITEM optitems_8011F4A8[3];
-extern OPTMENU optmenu_8011F514;
-extern OPTITEM optitems_8011F5FC[3];
-extern OPTMENU optmenu_8011F668;
-extern OPTITEM optitems_8011F750[5];
-extern OPTMENU hintmenu_menu;
-extern OPTITEM optitems_8011F8EC[1];
-extern OPTMENU optmenu_8011F910;
-extern s32 rune_idx_table[13];
-extern f32 opt_vec_8011FA2C[3];
-extern CTLLABEL ctl_label_pos[16];
-extern CTLBLIT ctl_blits[3];
 
 OPTITEM optitems_audio[4] = {
     {"Music Volume", 23, 52, 0, 0x0, 0, 0, 0, 0},

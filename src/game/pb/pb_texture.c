@@ -82,7 +82,6 @@ typedef struct PbSpecialTlut {
 /* ---- externs ---- */
 /* This file's own view of *gWinGlobals; the shared one is PBWINGLOBALS in game/pbwindow.h. */
 extern PBGLOBAL *gWinGlobals;
-extern s32 texfmt[];  /* defined at the end: .data 0x801283C0 */
 /* ---- sdata ---- */
 s32 sCurrentWidth = 256;
 s32 sCurrentHeight = 256;
@@ -94,7 +93,6 @@ s32 lbl_80343F88 = -1;
 s32 lbl_80343F8C = -1;
 
 /* ---- data ---- */
-extern s32 texfmt[];
 const u64 sTlutRegionMasks[2] = { 0x000000000000FFFFULL, 0x00007FFFFFFF0000ULL };
 const s32 sTlutRegionFirst[2] = { 0, 0x10 };
 const s32 sTlutRegionEnd[2] = { 0x10, 0x2F };

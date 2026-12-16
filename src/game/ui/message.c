@@ -55,20 +55,6 @@ typedef struct MsgCfgBlock {
 void* gMsgBoxes[4];
 
 /* small-data (sda/sbss) globals */
-extern int gCurWorld;
-extern int gMsgIndex;
-extern int gMessageState;
-extern int gMessageDelayIndex;
-extern int gMessageDelay;
-extern int gMessageValue;
-extern int gMessageTextArg;
-extern int gMessageFontFlags;
-extern int gMessageCenterY;
-extern int gMessageCenterX;
-extern int gCurrentMessage;
-extern int gMessageActive;
-extern int gMsgDescCount;
-extern int gMessageTimer;
 extern int sFlags;
 
 /* --- forward decls (address order) --- */

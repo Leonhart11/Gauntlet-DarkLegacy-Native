@@ -350,7 +350,6 @@ typedef struct EnemyFxPage {
 /* Effect.atree is stored inline (0x48 bytes); root anode* is its first word */
 #define ATREE_ROOT(e) ((e)->atree.root)
 
-/* --- TU data --- */
 /* the TU's .bss: defined here, laid out by first reference */
 /* .bss objects are laid out by mwcc in REVERSE declaration order, so declare them
  * from the highest address down: the .o then has the real 0x80285018.. layout
@@ -360,27 +359,13 @@ Effect Effects[64];                     /* 0x80285BB8 */
 s32 lbl_80285B04[45];                   /* per-enemy hit fx type */
 s32 lbl_80285A50[45];                   /* per-enemy death fx type */
 EffectHeader EffectInfo[218];           /* 0x80285018 */
-extern s32 NumEffects;                         /* 0x80344BDC */
 /* ps2/ml_fmath.c, here and below: not via game/ps2/ml_fmath.h, because this file needs
  * its own Round, WYawMat3 and WPitchMat3 (see the notes there). */
 extern f32 gOneVector[4];                     /* 0x80127D10 */
 extern f32 gIdentityMatrix[16];                   /* identity matrix */
-extern s32 gChromeGoldTex;                       /* skinfx frame base A */
-extern s32 gChromeSilverTex;                       /* skinfx frame base B */
 
-/* --- MB / engine externs (fn_ names = symbols.txt identities) --- */
 /* ps2/ml_fmath.c; see the note at gOneVector. */
 extern f32 NormalVector(f32* v);                                      /* normalize, ret len */
-extern struct mbnode* gFxNodeRoot; /* fx scene root (flag 0x800)      */
-extern s32 gLevelUpFx[4]; /* levelup fx type by player color (.data) */
-extern s32 fw_color[];   /* combo/magic FX definition page (.data) */
-extern s32 gWallHitFx[5]; /* fx type by index (.data)               */
-extern s32 gItemHitFx[];  /* fx type table A by index (.data)       */
-extern s32 gItemHitFxAlt[];  /* fx type table B by index (.data)       */
-
-/* item-archive buffers searched by InitCustomEffectSub (owned by items.c) */
-extern s32 NumCustomEffects;    /* count of registered custom fx defs      */
-extern s32 gEffectIdCounter;    /* running effect-id counter               */
 
 /* forward decls (GC address order puts users first) */
 /* ps2/ml_fmath.c; see the note at gOneVector. */
@@ -393,6 +378,7 @@ extern f32 gYAxis[3];
 extern f32 gZAxis[3];
 extern f32 gNegZAxis[3];
 /* .data (0x80122088..): PDB names fw_color, light_color, pclr_idx, mclr_idx, EffectInfo, pyrvel */
+/* combo/magic FX definition page */
 s32 fw_color[6] = { 0xFFFF0000, 0xFF00FF00, 0xFF0000FF, 0xFFFFFF00, 0xFFFF00FF, 0xFF00FFFF };
 f32 light_color[7][3] = {
     { 2.0f, 0.0f, 0.0f },
@@ -487,9 +473,9 @@ EffectTexDef gEffectTexDefs[80] = {
     { "GETGARG", 0xFFFFFE00, 0 },
     { "GETRUNE", 0xFFFFFE00, 0 },
 };
-s32 gWallHitFx[5] = { 1, 10, 13, 16, 19 };
-s32 gItemHitFx[5] = { 2, 11, 14, 17, 20 };
-s32 gItemHitFxAlt[5] = { 3, 12, 15, 18, 21 };
+s32 gWallHitFx[5] = { 1, 10, 13, 16, 19 }; /* fx type by index */
+s32 gItemHitFx[5] = { 2, 11, 14, 17, 20 }; /* fx type table A by index */
+s32 gItemHitFxAlt[5] = { 3, 12, 15, 18, 21 }; /* fx type table B by index */
 s32 lbl_80122DD4[5] = { 4, 11, 14, 17, 20 };
 s32 lbl_80122DE8[5] = { 5, 12, 15, 18, 21 };
 s32 lbl_80122DFC[5] = { 84, 11, 14, 17, 20 };
@@ -497,7 +483,7 @@ s32 lbl_80122E10[5] = { 85, 12, 15, 18, 21 };
 s32 lbl_80122E24[5] = { 35, 35, 36, 37, 38 };
 s32 lbl_80122E38[5] = { 43, 43, 44, 45, 46 };
 s32 lbl_80122E4C[5] = { 39, 39, 40, 41, 42 };
-s32 gLevelUpFx[4] = { 57, 58, 59, 60 };
+s32 gLevelUpFx[4] = { 57, 58, 59, 60 }; /* levelup fx type by player color */
 s32 lbl_80122E70[5] = { 62, 63, 64, 65, 61 };
 s32 lbl_80122E84[5] = { 0, 0, 0, 0, 17 };
 f32 lbl_80122E98[3] = { 31.415926f, 0.0f, 0.0f };
@@ -562,8 +548,6 @@ s32 ProcessSkinFX(f32 *arg0, s32 arg1, s32 arg2) {
 }
 
 #pragma push
-extern s32 gChromeGoldTex;
-extern s32 gChromeSilverTex;
 /* needs #pragma optimize_for_size on: without it DoProcessSkinFX saves/restores r28-r31 with separate stw/lwz instead of stmw/lmw ; no pragma-free source found */
 #pragma optimize_for_size on
 void DoProcessSkinFX(f32 *arg0, s32 arg1, u8 *arg2) {
@@ -1872,8 +1856,6 @@ s32 StartComboFX(f32 *pos, s32 arg1, s32 arg2) {
 #undef EffectInfo
 #undef gOneVector
 
-
-extern s32 gLevelUpFx[];
 typedef struct LevelUpFxHeader {
     u32 atree;
     s32 zmod;
@@ -2625,16 +2607,6 @@ s32 StartMagicFX(f32 *origin, s32 flags, s32 arg2, f32 arg3, f32 arg4) {
 
 
 
-/* 0x80091700 DmgFxAdd - dmgdebug node: COLCIR sphere or COLARC fan */
-extern Effect Effects[64];
-
-
-
-
-
-
-
-
 /* 0x80091B98 StartEnemyDeathFX -- body below the small clones (bigger). */
 
 /* Shared guts of the Start*FX family and StartFXSub. Defined before all of
@@ -3165,47 +3137,6 @@ static inline void SetEnemyDeathParams(u8* base, s32 idx, s32 tf)
 
 #define FamiliarSpit ((struct atreeheader* *)FamiliarSpit)
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-extern s32 gFxSoundToggle;
-
-
-
-
-
-
-
-
-
-
-
-
 /* 0x80094BE0 ProcessEffects -- 0x2414 doc-only giant: per-frame walk of
  * Effects[0..NumEffects): motion integration (vel/pyrvel/weight/drag), floor
  * + wall collision (wall_sound), damage application (damage_enemy /
@@ -3220,9 +3151,6 @@ extern f32 NormalVector2D(f32* vector);
 struct Critter;
 extern void ReflectVector(f32* vector, f32* normal, f32* out);
 extern s32 RandInt(s32 limit);
-extern void DmgFxAdd(s32 idx);
-extern f32 sfx_lightradmul;
-extern f32 sfx_lightattn;
 
 struct fxworldobj {
     /* 0x00 */ u8 _00[0x10];
@@ -3363,13 +3291,6 @@ struct fxitem {
  * the skinfx frame bases (gDeathAltFx..gWhiteTex) and weapon/powerup buffers. */
 
 extern s32 sGoodWizObjHack;
-extern s32 gWhiteTex;
-extern s32 gChromeSilverTex;
-extern s32 gChromeGoldTex;
-extern s32 gDeathLightFx;
-extern s32 gSplashTex;
-extern s32 gDeathGolemFx;
-extern s32 gDeathAltFx;
 #undef FamiliarSpit
 
 #pragma push
@@ -4096,7 +4017,6 @@ typedef struct WallHitFxPool {
     WallHitFxEffect ents[1];
 } WallHitFxPool;
 
-extern s32 gWallHitFx[];
 #define EffectInfo (*(WallHitFxPool *)EffectInfo)
 static inline s32 fn_80094080_inline(s32 arg0, s32 sound, s32 flags) {
     WallHitFxPool *data = &EffectInfo;
@@ -4201,8 +4121,6 @@ s32 AddPlayerHitCol(f32 *pos, u32 arg1, s32 arg2) {
 #undef EffectInfo
 
 #define EffectInfo ((u8 *)EffectInfo)
-extern s32 gItemHitFx[];
-extern s32 gItemHitFxAlt[];
 
 static inline s32 SoundPlayInline_80094440(GenFxPool *t, s32 arg0, s32 arg1, s32 arg2, s32 arg3) {
     GenFxHeader *entry;
@@ -4277,8 +4195,6 @@ typedef struct {
 
 #define fw_color (*(EnemyHitFxKindTable *)fw_color)
 #define EffectInfo (*(EnemyHitFxPool *)EffectInfo)
-extern s32 gFxSoundToggle;
-
 
 static inline s32 fn_800945D0_spawn(EnemyHitFxPool *data, s32 arg0, s32 sound, s32 flags) {
     s32 idx = -1;
@@ -4766,25 +4682,6 @@ typedef struct mbnode {
 /* Effect.atree is stored inline (0x48 bytes); root anode* is its first word */
 #define ATREE_ROOT(e) ((e)->atree.root)
 
-/* --- TU data --- */
-extern Effect Effects[64];                     /* 0x80285BB8 */
-extern EffectHeader EffectInfo[218];
-extern s32 NumEffects;                         /* 0x80344BDC */
-extern s32 gChromeGoldTex;                       /* skinfx frame base A */
-extern s32 gChromeSilverTex;                       /* skinfx frame base B */
-
-/* --- MB / engine externs (fn_ names = symbols.txt identities) --- */
-extern struct mbnode* gFxNodeRoot; /* fx scene root (flag 0x800)      */
-extern s32 gLevelUpFx[4]; /* levelup fx type by player color (.data) */
-extern s32 fw_color[];   /* combo/magic FX definition page (.data) */
-extern s32 gWallHitFx[5]; /* fx type by index (.data)               */
-extern s32 gItemHitFx[];  /* fx type table A by index (.data)       */
-extern s32 gItemHitFxAlt[];  /* fx type table B by index (.data)       */
-
-/* item-archive buffers searched by InitCustomEffectSub (owned by items.c) */
-extern s32 NumCustomEffects;    /* count of registered custom fx defs      */
-extern s32 gEffectIdCounter;    /* running effect-id counter               */
-
 /* forward decls (GC address order puts users first) */
 
 
@@ -4795,16 +4692,6 @@ extern s32 gEffectIdCounter;    /* running effect-id counter               */
 
 
 
-
-
-
-
-
-
-
-
-/* 0x80091700 DmgFxAdd - dmgdebug node: COLCIR sphere or COLARC fan */
-extern Effect Effects[64];
 
 
 
@@ -4880,47 +4767,6 @@ static inline s32 StartFXSubGuts_80094BE0(s32 type, f32* pos, u32 fla, u32 flb, 
 
 #define FamiliarSpit ((struct atreeheader* *)FamiliarSpit)
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-extern s32 gFxSoundToggle;
-
-
-
-
-
-
-
-
-
-
-
-
 /* 0x80094BE0 ProcessEffects -- 0x2414 doc-only giant: per-frame walk of
  * Effects[0..NumEffects): motion integration (vel/pyrvel/weight/drag), floor
  * + wall collision (wall_sound), damage application (damage_enemy /
@@ -4928,11 +4774,6 @@ extern s32 gFxSoundToggle;
  * skinfx, child/parent bookkeeping, item spawning (PlaceItem), boss hooks. */
 
 struct Critter;
-extern void DmgFxAdd(s32 idx);
-extern f32 sfx_lightradmul;
-extern f32 sfx_lightattn;
-
-
 
 /* header-passed clone of StartFXSubGuts_80094BE0 for the constant-type (FX_LEGEND1) call */
 static inline s32 StartFXSubGutsH(EffectHeader* h, s32 type, f32* pos, u32 fla, u32 flb, f32 time)
@@ -6085,13 +5926,6 @@ void ProcessEffects(void)
  * the skinfx frame bases (gDeathAltFx..gWhiteTex) and weapon/powerup buffers. */
 
 extern s32 sGoodWizObjHack;
-extern s32 gWhiteTex;
-extern s32 gChromeSilverTex;
-extern s32 gChromeGoldTex;
-extern s32 gDeathLightFx;
-extern s32 gSplashTex;
-extern s32 gDeathGolemFx;
-extern s32 gDeathAltFx;
 #undef FamiliarSpit
 #undef gPlayers
 #pragma pop
@@ -6248,7 +6082,6 @@ void UpdateFXStreak(struct StreakUpdateEffect *obj, f32 *off) {
 #pragma push
 /* needs #pragma optimize_for_size on: without it FindEffectIdx strength-reduces its Effects[i] loop to a moving pointer instead of base+offset and grows its frame from 16 to 24 bytes ; no pragma-free source found */
 #pragma optimize_for_size on
-extern s32 NumEffects;
 
 s32 FindEffectIdx(void) {
     s32 best = 0;
@@ -6349,7 +6182,6 @@ typedef struct {
 } DeleteParentedEffect;
 
 #define Effects ((DeleteParentedEffect *)Effects)
-extern s32 NumEffects;
 void SfxDeleteParented(void *node, s32 arg1, s32 arg2) {
     s32 i;
 
@@ -6443,7 +6275,6 @@ typedef struct {
 } DeleteFxPlayer;
 
 #define Effects ((DeleteFxEffect *)Effects)
-extern s32 NumEffects;
 
 /* inlined copy of SfxDeleteParented */
 static inline void ClearRefs80097790(void *model, s32 arg1, s32 arg2) {
@@ -6458,8 +6289,6 @@ static inline void ClearRefs80097790(void *model, s32 arg1, s32 arg2) {
 
 #define Effects ((DeleteFxEffect *)Effects)
 #define gPlayers ((DeleteFxPlayer *)gPlayers)
-extern s32 gEffectIdCounter;
-extern s32 NumEffects;
 s32 DeleteEffect(s32 arg0, s32 arg1) {
     DeleteFxEffect *p;
     void *model;
@@ -6653,8 +6482,6 @@ static inline void LoadTexChecked(s32 i, void *pak, char *name, s32 a, s32 b) {
 }
 
 #define gIdentityMatrix ((u8 *)gIdentityMatrix)
-extern s32 gEffectIdCounter;
-extern s32 NumCustomEffects, NumEffects, gDeathAltFx, gDeathGolemFx, gSplashTex, gDeathLightFx, gChromeGoldTex, gChromeSilverTex, gWhiteTex;
 void InitEffects(void) {
     s32 i;
     char unused[0x154];
@@ -6815,7 +6642,6 @@ typedef struct {
 } CustomFxPool;
 
 #define EffectInfo ((CustomFxEntry *)EffectInfo)
-extern s32 NumCustomEffects;
 s32 InitCustomEffectSub(void *arg0, char *arg1, s32 arg2, s32 arg3, s32 arg4) {
     void *res = NULL;
     u8 *table = (u8 *)EffectInfo;

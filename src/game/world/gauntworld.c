@@ -150,48 +150,12 @@ s32 gEnemyTypeToId[8];
 s32 gLevelEnemyIds[9];
 
 /* ---- externs ---- */
-extern world_data *gWorldData;
-extern level_data *gCurLevel;
-extern level_data *gNextLevel;
+/* Defined further down, where the .sbss order needs it; used before that. */
 extern FileInfoView *load_model_read;
-extern f32 WorldStartTime;
-extern f32 WorldEndTime;
-extern f32 gWorldFloorMinY;
-extern f32 gBossRuneTime;
 /* this file's .sdata (0x80343C28..0x80343C38) */
 s32 sCurWorldType = -1;
 s32 sFirstWorldId = -1;
 s32 load_model_state = -1;
-
-extern s32 gNumType7Items;
-extern s32 lightning_num;
-extern s32 print_world_mem_sizes;
-extern s32 other_mem_size;
-extern s32 weap_mem_size;
-extern s32 item_mem_size;
-extern s32 did_fog_init;
-extern s32 fog_fadein_color;
-extern s32 enemy_typeidx;
-extern s32 load_model_time;
-extern s32 world_data_idx;
-extern s32 lbl_80344884;
-extern s32 gEnemiesEnabled;
-extern s32 gBossRuneBeamEffect;
-extern s32 gBossRuneEffect;
-extern s32 gBossRuneState;
-extern s32 gItemBodyHiMax;
-extern s32 gItemBodyLoMax;
-extern s32 gInWorld12;
-extern s32 gLastRealmLevel;
-extern s32 gLastRealmWorld;
-extern s32 gLoadedLevel;
-extern s32 gLoadedWorld;
-extern s32 sCurLevelHasCameras;
-extern s32 sCurWorldIndex;
-extern s32 gCurWorldIdx;
-extern s32 gCurLevelIdx;
-extern s32 sWorldDataConst;
-extern void *gLevelPowerups;
 
 /* ---- functions defined in this file ---- */
 s32 LoadGauntWorldDone(s32, s32);

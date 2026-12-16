@@ -38,32 +38,6 @@
  * The Enemy-named iterators walk sItems; the Item-named ones walk gEnemies. */
 
 
-/* Tuning constants that live in the module's read-only pool. */
-extern const f32 sGridZero;   /* 0.0f */
-extern const f32 sGridExtentMul;   /* grid extent multiplier */
-extern const f64 sGridDim;   /* 1.0 */
-
-
-/* --- module state (DYNGRID.OBJ file-locals) --- */
-extern DynGridCell enegrid[DYNGRID_DIM][DYNGRID_DIM]; /* enegrid */
-
-extern s32 itm_x, itm_z;                 /* current item iterator cell */
-extern s32 itm_min_x, itm_min_z;         /* item query bbox (cells) */
-extern s32 itm_max_x, itm_max_z;
-extern s32 itm_idx;                      /* current item list index */
-
-extern s32 ene_x, ene_z;                 /* current enemy iterator cell */
-extern s32 ene_min_x, ene_min_z;         /* enemy query bbox (cells) */
-extern s32 ene_max_x, ene_max_z;
-extern s32 ene_idx;                      /* current enemy list index */
-
-extern f32 enegrid_ene_pad;              /* radius margin for enemy queries */
-extern f32 enegrid_itm_pad;              /* radius margin for item queries */
-extern f32 enegrid_z0;                   /* grid origin Z (world min Z) */
-extern f32 enegrid_x0;                   /* grid origin X (world min X) */
-extern f32 enegrid_invwidth;             /* cells per world unit */
-extern f32 enegrid_width;                /* grid physical size */
-
 static int clampcell(int v)
 {
     if (v < 0)
@@ -247,24 +221,24 @@ const f64 sGridDim = 1.0;
 
 /* this module's state (.sbss 0x803446A0..0x803446F0, .bss enegrid); defined
  * after the code and in reverse address order (MWCC allocates in reverse) */
-f32 enegrid_width;
-f32 enegrid_invwidth;
-f32 enegrid_x0;
-f32 enegrid_z0;
-f32 enegrid_itm_pad;
-f32 enegrid_ene_pad;
-s32 ene_idx;
+f32 enegrid_width; /* grid physical size */
+f32 enegrid_invwidth; /* cells per world unit */
+f32 enegrid_x0; /* grid origin X (world min X) */
+f32 enegrid_z0; /* grid origin Z (world min Z) */
+f32 enegrid_itm_pad; /* radius margin for item queries */
+f32 enegrid_ene_pad; /* radius margin for enemy queries */
+s32 ene_idx; /* current enemy list index */
 s32 ene_max_z;
 s32 ene_max_x;
 s32 ene_min_z;
-s32 ene_min_x;
+s32 ene_min_x; /* enemy query bbox (cells) */
 s32 ene_z;
-s32 ene_x;
-s32 itm_idx;
+s32 ene_x; /* current enemy iterator cell */
+s32 itm_idx; /* current item list index */
 s32 itm_max_z;
 s32 itm_max_x;
 s32 itm_min_z;
-s32 itm_min_x;
+s32 itm_min_x; /* item query bbox (cells) */
 s32 itm_z;
-s32 itm_x;
+s32 itm_x; /* current item iterator cell */
 DynGridCell enegrid[DYNGRID_DIM][DYNGRID_DIM];

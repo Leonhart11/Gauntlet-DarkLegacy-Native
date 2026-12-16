@@ -274,15 +274,12 @@ typedef struct BossRuneReq {
 } BossRuneReq;     /* 0x24 */
 
 /* ---- select-screen state (small data / bss, shared other TUs) ---- */
-extern s32 select_load_done;   /* load-in-progress flag */
-extern s32 select_model;   /* async load handle      */
 /* sel_file_items: per-player file-entry menu table, declared below */
 void hide_select_blits(s32 arg0, s32 flag);
 
 typedef struct StrBlock4 {
     char* s[4];
 } StrBlock4;
-extern s32 sel_msg_y;
 
 void setup_tex(s32 id, s32 slot, s32 flags, s32 hide, const char* fmt, ...);
 
@@ -498,11 +495,6 @@ extern void* memcpy(void* dst, const void* src, unsigned long size);
 #include "common.h"
 
 /* ---- declarations used by the functions below ---- */
-extern s32 psel_load_audio;   /* select-audio countdown */
-extern s32 psel_abort_req;   /* leave-select flag */
-extern s32 psel_idle_frames;   /* all-idle frame counter */
-extern s32 psel_save_delay;   /* save-list debounce timer */
-extern s32 save_file_size;   /* required save file size */
 extern s32 sFlags;         /* demo / cpu-select flags */
 extern char* strcpy(char* dst, const char* src);
 void setup_sel_menu(s32 player, s32 mode);
@@ -516,31 +508,7 @@ void update_class_attr(s32 player);
 void update_class_spec(s32 player);
 void do_sel_menu(s32 player, s32 type);
 s32 LimitSeltype(Player *p, s32 sel, s32 step);
-extern s32 sel_msg_dy;
-extern f32 sel_msg_scale;
-extern s32 sel_namemsg_y;
-extern s32 sel_vmumsg_dy;
-extern s32 sel_msg_font;
-extern s32 save_file_size;
 s32 sel_set_choice(s32 player, s32 mode);
-extern s32 sel_attr_pos[2];
-extern s32 sel_attr_text_font;
-extern f32 sel_attr_text_scale;
-extern s32 sel_attr_text_dy;
-extern s32 sel_attr_lvl_y;
-extern f32 sel_attr_lvl_scale;
-extern s32 sel_attr_lvl_font;
-extern s32 psel_abort_req;
-extern s32 psel_idle_frames;
-extern s32 psel_save_delay;
-extern s32 lbl_80344BC8;
-extern s32 psel_load_audio;
-extern s32 lbl_80344B90;
-extern s32 lbl_80344B94;
-extern s32 lbl_80344B98;
-extern s32 lbl_80344B9C;
-extern s32 lbl_80344BA0;
-extern s32 lbl_80344BA4;
 
 /* ------------------------------------------------------------------ */
 /* select.c data (.data 0x80121688-0x80121F88, .bss 0x80284878)       */
@@ -634,13 +602,13 @@ s8 letter[4] = { 'A', 'B', 'C', 'D' }; /* letter */
 /* .sbss (MWCC lays these out in reverse definition order) */
 s32 lbl_80344BC8;
 s32 sel_msg_font;   /* sel_msg_font */
-s32 select_load_done;
+s32 select_load_done; /* load-in-progress flag */
 s32 sel_attr_lvl_font;   /* sel_attr_lvl_font */
 s32 save_file_size;   /* save_file_size */
-s32 psel_save_delay;
+s32 psel_save_delay; /* save-list debounce timer */
 s32 psel_load_audio;   /* psel_load_audio? */
-s32 psel_idle_frames;
-s32 psel_abort_req;
+s32 psel_idle_frames; /* all-idle frame counter */
+s32 psel_abort_req; /* leave-select flag */
 s32 lbl_80344BA4;
 s32 lbl_80344BA0;
 s32 lbl_80344B9C;

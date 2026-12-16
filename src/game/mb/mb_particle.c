@@ -86,22 +86,6 @@ void  __as__4vec3FRC4vec3(f32* a, f32* b);                          /* copy vec 
 void  GXBegin(s32 prim, s32 fmt, s32 count);
 #define GX_TRIANGLESTRIP 0x98 /* dolphin/gx/GXEnum.h */
 
-extern s32   psys_num_rendered;   /* quads drawn this frame */
-extern f32   psys_clip_left;   /* screen cull min x */
-extern f32   psys_clip_right;   /* screen cull max x */
-extern f32   psys_clip_top;   /* screen cull min y */
-extern f32   psys_clip_bot;   /* screen cull max y */
-extern f32   psys_projpix_x;   /* min quad width */
-extern f32   psys_projpix_y;   /* min quad height */
-extern s32 psys_proj_left;
-extern s32 psys_proj_right;
-extern s32 psys_proj_top;
-extern s32 psys_proj_bot;
-extern f32 psys_proj16pix_x;
-extern f32 psys_proj16pix_y;
-
-extern PSYSPRESETDEF preset_list[8]; /* Xbox PSYSPRESETDEF preset_list[PSYSPRESET_END]: {id, name} */
-
 /* psi, viewed from preset_list's base (psi follows it at +0x40).  Offsets 0x40..0x98 are verified by
  * MBDrawPsys, allocPsys, MBPsysStartFrame, and exact MBInitPsys. */
 typedef struct PsysInfoRuntimeView {
@@ -168,7 +152,6 @@ typedef struct PsysModuleGlobals {
     PsysRange ranges[5];
 } PsysModuleGlobals;
 
-extern PsysModuleGlobals psi; /* retail module-global data block */
 typedef struct PsysPresetRecord {
     u32 id;
     u32 payload[76];
@@ -178,9 +161,6 @@ typedef struct PsysPresetBlock {
     PsysPresetRecord rec[9];
     u32 rest[148]; /* firework + flame PsysDescrip scratch blocks and tail */
 } PsysPresetBlock;
-extern PsysPresetBlock psysPresetTable;
-extern s32 preset_list_done;
-extern s8 preset_list_done_init;
 
 /* --- TU-owned globals (real addresses in .data/.bss/.sbss) --- */
 extern s32   gPsysDisabled;        /* 0x80128768 traverse filter / disable id */
@@ -371,12 +351,12 @@ f32 dbg_flame_f3 = 2.0f;
 
 f32 psys_proj16pix_y;
 f32 psys_proj16pix_x;
-f32 psys_projpix_y;
-f32 psys_projpix_x;
-f32 psys_clip_bot;
-f32 psys_clip_top;
-f32 psys_clip_right;
-f32 psys_clip_left;
+f32 psys_projpix_y; /* min quad height */
+f32 psys_projpix_x; /* min quad width */
+f32 psys_clip_bot; /* screen cull max y */
+f32 psys_clip_top; /* screen cull min y */
+f32 psys_clip_right; /* screen cull max x */
+f32 psys_clip_left; /* screen cull min x */
 s32 psys_proj_bot;
 s32 psys_proj_top;
 s32 psys_proj_right;
@@ -395,7 +375,7 @@ s8 preset_list_done_init;
 s32 preset_list_done;
 s32 debug_node_pushed;
 s32 MBdebugFlag;
-s32 psys_num_rendered;
+s32 psys_num_rendered; /* quads drawn this frame */
 
 
 /* --- forward decls (behavioural helpers, static in the PDB) --- */
@@ -1072,15 +1052,6 @@ typedef struct WorldPsys { /* 0x138 - WORLDPSYS (Id=3284) */
  *  Creation API                                                           *
  * ======================================================================= */
 
-/* 0x800CEAF0 - create a named world psys node and apply a descriptor */
-extern s8 new_world_psys_unused_init;
-extern s32 new_world_psys_unused;
-
-
-
-
-
-
 /* Two PsysDescrip (0xE8) preset scratch descriptors live inside the preset_list
  * block and are filled in place, then handed straight to MBNewPsysDescrip.
  * Both bases are proven by the target's own argument setup -- MBPsysFirework's
@@ -1135,31 +1106,6 @@ struct TexPageEnt {
 /* ======================================================================= *
  *  Per-frame driver, removal, and pool management                         *
  * ======================================================================= */
-
-/* 0x800D1074 - advance the clock, free queued psys, spawn deferred effects. */
-extern s8  start_frame_unused_init;
-extern s32 start_frame_unused;
-extern s8  slow_mode_init;
-extern s32 slow_mode;
-extern s32 psys_num_rendered;
-extern s32 MBdebugTask;
-extern s32 MBdebugPsys;
-extern s32 MBdebugFlag;
-extern f32 dbg_fw_rate;   /* 2.0f  */
-extern f32 dbg_fw_power;   /* 3.0f  */
-extern s32 dbg_fw_count;         /* 255   */
-extern s32 dbg_fw_color0;
-extern s32 dbg_fw_color1;
-extern s32 dbg_fw_color2;
-extern f32 dbg_fw_scale0;   /* 0.01f */
-extern f32 dbg_fw_scale1;   /* 0.5f  */
-extern f32 dbg_fw_scale2;   /* 0.1f  */
-extern f32 dbg_flame_f2;   /* 0.28f */
-extern f32 dbg_flame_f3;   
-
-
-
-
 
 /* 0x800D138C - release a Psys, its scene node and its pool-backed buffers.
  * The argument is the retired-list record: GC loads Psys.node at +0x28,
@@ -2612,10 +2558,6 @@ typedef struct {
     PsysOParm p_parms[5];
 } PsysSetupView;
 
-extern s32 debug_node_pushed;
-extern s32 debug_node_cnt;
-extern s8 debug_node_cnt_init;
-
 void setupParms(Psys *pp) {
     PsysSetupView *p = (PsysSetupView *)pp;
     u8 *g = (u8 *)gWinGlobals;
@@ -3841,25 +3783,6 @@ static inline void fn_800D1074_Flush2(PsysStartFrameView *b, PsysInfoDebugView *
     }
 }
 
-extern f32 dbg_fw_rate;
-extern f32 dbg_fw_power;
-extern s32 dbg_fw_count;
-extern s32 dbg_fw_color0;
-extern s32 dbg_fw_color1;
-extern s32 dbg_fw_color2;
-extern f32 dbg_fw_scale0;
-extern f32 dbg_fw_scale1;
-extern f32 dbg_fw_scale2;
-extern f32 dbg_flame_f2;
-extern f32 dbg_flame_f3;
-extern s32 psys_num_rendered;
-extern s32 MBdebugFlag;
-extern s32 MBdebugTask;
-extern s32 MBdebugPsys;
-extern s32 start_frame_unused;
-extern s8 start_frame_unused_init;
-extern s32 slow_mode;
-extern s8 slow_mode_init;
 void MBPsysStartFrame(void) {
     PsysStartFrameView *b = (PsysStartFrameView *)preset_list;
     PsysInfoDebugView *s = (PsysInfoDebugView *)&b->active_cnt;
@@ -4156,8 +4079,6 @@ error:
 /* Functions from 0x800D1724 to 0x800D1800, found by decomp-toolkit. */
 #include "common.h"
 
-extern s32 preset_list_done;
-extern s8 preset_list_done_init;
 void initPresetList(void) {
     s32 i;
     WorldPsys* e;

@@ -141,20 +141,7 @@ typedef struct _GXColor {
 s32 __cvt_fp2unsigned(f32 arg0);
 s32 pbTexLoaded(u32 arg0, u16 arg1, s32 arg2); /* see pb_texture.h */
 
-extern s32 blit_lasttex;
-extern s32 blit_lastflags;
-extern s32 blit_lastzflags;
-extern s32 tempBlitCount;
-extern s32 tempBlitsDrawn;
-extern s32 tempQuadCount;
-extern s32 tempQuadsDrawn;
-extern s32 tempBlitHold;
 MBBlit *MBCreateBlit(mbnode *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5);
-extern u8 tempQuadPool[];
-
-extern mbnode *defaultBlitList;
-extern mbnode *gDiag_DE8;
-extern mbnode *gDiag_DEC;
 
 /* .sdata */
 f32 HILITE_FRAMES = 150.0f;
@@ -526,7 +513,6 @@ s32 mbBlitUpdateEntry(MBBlit *arg0, s32 arg1, s32 arg2) {
     return old;
 }
 MBBlit *MBNewTempBlit(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
-    extern u8 tempBlitPool[];
     s32 *p;
     f32 f = 1.0f;
 
@@ -578,8 +564,6 @@ MBBlit *MBNewBlit(const char *name, s32 x, s32 y) {
 }
 
 void *memset(void *, int, unsigned long);
-extern s32 blitPool[];
-extern s32 blitCount;
 void MBInitBlits(s32 arg0) {
     memset(blitPool, 0, 0x5400);
     blitPool[1] = -1;
@@ -706,10 +690,6 @@ MBBlit *MBRemoveBlit(MBBlit *node) {
     return 0;
 }
 
-extern s32 blitPool[];
-extern s32 blitCount;
-extern u8 tempBlitPool[];
-
 static inline void ScaleObj_800B3DEC(MBBlit *o, f32 sx, f32 sy) {
     if (!(o->flags & 2) && !(o->flags & 0x40)) {
         o->x = (s16)(s32)(0.5 + o->x * sx);
@@ -741,11 +721,6 @@ void MBResetBlits(void) {
 float floorf(float x);
 void DrawBlit(struct MBBlit *b);
 void DrawBlitFlatQuad(void *);
-extern f32 HILITE_FRAMES;
-extern f32 HILITE_FRAC;
-extern f32 HILITE_END;
-extern f32 HILITE_END_INV;
-extern u8 tempBlitPool[];
 s32 MBDrawBlits(mbnode *arg0) {
     MBGlobalState *g = gWinGlobals;
     MBBlit *node;
@@ -1159,8 +1134,6 @@ void DrawBlit(MBBlit* b) {
 
 
 s32 mbBlitCalcLight(s32 arg0, s32 arg1) {
-    extern f32 HILITE_FRAC;
-    extern f32 HILITE_END_INV;
     f32 s;
     f32 h;
     f32 v;

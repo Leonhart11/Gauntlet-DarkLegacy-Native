@@ -14,25 +14,11 @@
 /* LIGHTS.OBJ: the contiguous lighting text and exception records follow
  * ITEMS.OBJ in the GameCube image. Only the recovered zero literal is owned
  * here; surrounding constants and mutable state remain externally defined. */
-extern f32 sLevelAmbient;
-extern f32 sLevelAmbientScale;
-extern f32 sLightingScratchY;
-extern f32 sLightingScratchZ;
-extern f32 sLightingScratchX;
-extern f32 AmbientSpecialTime;
-extern f32 AmbientSpecialValue;
-extern f32 AmbientSpecialCurValue;
 /* GUESS: sOne/sNegativeHalf sit in .sdata2 ahead of InitLighting's 0.0f
  * literal and are read as memory (not propagated), so they are written as
  * non-const objects placed in .sdata2 before the code */
 __declspec(section ".sdata2") f32 sOne = 1.0f;
 __declspec(section ".sdata2") f32 sNegativeHalf = -0.5f;
-extern const f32 sNegativeOne;
-extern const f64 sAmbientMinimum;
-extern const f64 sAmbientDecay;
-extern const f64 sAmbientBrightenStep;
-extern const f64 sAmbientDarkenStep;
-extern const f64 sAmbientMaximum;
 
 void DoLighting(s32 flag);
 

@@ -93,12 +93,6 @@ static u8 sMemCardWork[0xB444]; /* GUESS: never referenced by name (pool base on
 static SaveCardStat sSaveHdr;
 static SaveRecord sSaveRecord;
 AllDirInfo gCardDirSlots[1];
-extern char sPromptOkYesNo[];
-extern char sPromptRetry[];
-extern char sPromptContinueNoSave[];
-extern struct PromptPool sPromptPool;
-extern char sPromptFormat[];
-extern char sSaveGameName[];
 
 /* .sdata */
 char* sPromptOptsOk[1] = {sPromptOkYesNo};

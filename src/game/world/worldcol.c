@@ -105,6 +105,7 @@ typedef struct WorldGridInfo {
     u8  _pad60[0x44];
 } WorldGridInfo;
 
+/* Defined at the end of the file, where the .bss order needs them. */
 extern u8 col_pos[0x10];
 extern f32 gCameraCollisionResult[18];
 /* typed view of the collision channel (WorldCollide itself needs the raw array) */

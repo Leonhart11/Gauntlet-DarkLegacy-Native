@@ -22,8 +22,6 @@ static inline f32 sqrtf_accurate(f32 x) {
     return x;
 }
 
-
-extern f32 col_end_local[]; /* [0..3] query end, [4..7] = col_start_local query origin */
 void BodyVectorNorm(f32 *in, f32 *out, f32 *v, f32 s);
 void WorldVectorNorm(f32 *out, f32 *v, f32 x, f32 y, f32 z, f32 s);
 /* ps2/ml_fmath.c; not via its header, see the note at SlowNormalVector. */
@@ -101,8 +99,6 @@ s32 TriLineCol(coltri *o, f32 *out) {
     return 1;
 }
 
-
-extern f32 col_end_local[];
 void BodyVectorNorm(f32 *in, f32 *out, f32 *v, f32 s);
 void WorldVectorNorm(f32 *out, f32 *v, f32 x, f32 y, f32 z, f32 s);
 f32 LineLineDist3D2D(f32 *a, f32 *b, f32 *out, f32 *c, f32 *d, s32 flag);

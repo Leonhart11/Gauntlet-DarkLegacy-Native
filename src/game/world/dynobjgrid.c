@@ -33,16 +33,6 @@
 
 
 /* --- module state --- */
-extern u16* dyngrid;         /* cell -> head entry index */
-extern s32 dyngridsize;      /* num_dyngridx * num_dyngridz */
-extern s32 num_dyngridx;
-extern s32 num_dyngridz;
-extern s32 ObjCheckNum;      /* rolling per-query stamp */
-extern s32 dyngrid_index;    /* write cursor into dyngrid_list */
-extern DynObj* dynobj_list;  /* per-object records */
-extern s32 dynobj_count;
-extern DynGridEntry* dyngrid_list; /* pool of object/next-entry pairs */
-extern s32 dyngrid_count;
 f32 dyngrid_width = 10.0f;   /* cell size */
 f32 dyngrid_invwidth = 0.1f; /* 1.0 / cell size */
 
@@ -308,13 +298,13 @@ void InitDynobjGrid(void)
 
 /* this module's .sbss (0x803446F0..0x80344718), defined in reverse address
  * order (MWCC allocates .sbss in reverse order of definition) */
-s32 ObjCheckNum;
+s32 ObjCheckNum; /* rolling per-query stamp */
 s32 num_dyngridz;
 s32 num_dyngridx;
-s32 dyngridsize;
-u16* dyngrid;
-s32 dyngrid_index;
+s32 dyngridsize; /* num_dyngridx * num_dyngridz */
+u16* dyngrid; /* cell -> head entry index */
+s32 dyngrid_index; /* write cursor into dyngrid_list */
 s32 dyngrid_count;
-DynGridEntry* dyngrid_list;
+DynGridEntry* dyngrid_list; /* pool of object/next-entry pairs */
 s32 dynobj_count;
-DynObj* dynobj_list;
+DynObj* dynobj_list; /* per-object records */

@@ -135,9 +135,6 @@ typedef struct PBGLOBAL {
 /* This file's own view of *gWinGlobals; the shared one is PBWINGLOBALS in game/pbwindow.h. */
 extern PBGLOBAL* gWinGlobals;
 
-extern u32* gCurFrameMirror;
-extern s32 pb_fb_height;
-extern s32 pb_screen_height;
 /* .sbss: MWCC lays these out in reverse definition order. */
 u32 pb_global_geom;
 u8 pb_colclamp_on;
@@ -148,8 +145,6 @@ s32 pb_scrn_border_x;
 s32 pb_scrn_smode;
 volatile u32 pb_swap_ok;
 volatile u32 pb_swapping;
-
-extern void pbFrameMode(s32 mode, s32 flag);
 
 /* GS register bitfield overlays (write shapes for pbFrameDebugSet). */
 typedef struct GsFldH9 { u16 hi : 9; u16 lo : 7; } GsFldH9;
@@ -375,10 +370,6 @@ typedef struct PbGSDisplay {
 
 typedef struct GsFldB5b1 { u8 a : 5; u8 b : 1; u8 c : 2; } GsFldB5b1;
 extern f64 sPbFrameIntBias;
-extern void pbSetupFrameSize(void);
-
-extern void pbFrameDebugSet(void);
-extern void pbFrameDebugGrab(void);
 
 /* Latch a frame buffer + publish its packet pointers
  * (references PB_FRAME.C:__LINE__). */
