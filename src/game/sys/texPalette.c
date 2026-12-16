@@ -2,46 +2,12 @@
 #include "types.h"
 #include "dolphin/dvd.h"
 #include "game/sys/registry.h"
+#include "game/sys/texPalette.h"
 
 /* Dolphin charPipeline texPalette.c, modified by the game to cache loaded
  * palettes in the file registry instead of the charPipeline fileCache. */
 
 typedef char* Ptr;
-
-typedef struct CLUTHeader {
-    /* 0x00 */ u16 numEntries;
-    /* 0x02 */ u8 unpacked;
-    /* 0x03 */ u8 pad8;
-    /* 0x04 */ u32 format;
-    /* 0x08 */ Ptr data;
-} CLUTHeader, *CLUTHeaderPtr;
-
-typedef struct TEXHeader {
-    /* 0x00 */ u16 height;
-    /* 0x02 */ u16 width;
-    /* 0x04 */ u32 format;
-    /* 0x08 */ Ptr data;
-    /* 0x0C */ u32 wrapS;
-    /* 0x10 */ u32 wrapT;
-    /* 0x14 */ u32 minFilter;
-    /* 0x18 */ u32 magFilter;
-    /* 0x1C */ f32 LODBias;
-    /* 0x20 */ u8 edgeLODEnable;
-    /* 0x21 */ u8 minLOD;
-    /* 0x22 */ u8 maxLOD;
-    /* 0x23 */ u8 unpacked;
-} TEXHeader, *TEXHeaderPtr;
-
-typedef struct TEXDescriptor {
-    /* 0x00 */ TEXHeaderPtr textureHeader;
-    /* 0x04 */ CLUTHeaderPtr CLUTHeader;
-} TEXDescriptor, *TEXDescriptorPtr;
-
-typedef struct TEXPalette {
-    /* 0x00 */ u32 versionNumber;
-    /* 0x04 */ u32 numDescriptors;
-    /* 0x08 */ TEXDescriptorPtr descriptorArray;
-} TEXPalette, *TEXPalettePtr;
 
 typedef s32 OSHeapHandle;
 extern volatile OSHeapHandle __OSCurrHeap;

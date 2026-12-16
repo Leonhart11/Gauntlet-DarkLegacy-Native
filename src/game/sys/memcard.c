@@ -6,6 +6,7 @@
 #include "types.h"
 #include "game/ps2/ml_error.h"
 #include "game/ps2/fakelib.h"
+#include "game/sys/texPalette.h"
 #include "game/sys/ml_mem.h"
 
 /* ---- libc ------------------------------------------------------------- */
@@ -149,26 +150,7 @@ typedef struct SaveCardStat {
     /* 0x3C */ u8 pad3C[0x30];    /* offsetBanner .. offsetData */
 } SaveCardStat;
 
-typedef struct ResItem {
-    s32 unk0;
-    s32 type;
-    void* data;
-} ResItem;
-
-typedef struct ResEntry {
-    ResItem* a;
-    ResItem* b;
-} ResEntry;
-
-typedef struct ResList {
-    s32 unk0;
-    u32 count;
-    ResEntry* entries;
-} ResList;
-
-ResEntry* TEXGet(ResList* bank, s32 index);
-void TEXGetPalette(ResList** out, const char* name);
-u8* buildSaveImage(char* name, u8* src, ResList* main, ResList* subs, s32 mode, s32 flags, char* desc);
+u8* buildSaveImage(char* name, u8* src, TEXPalette* main, TEXPalette* subs, s32 mode, s32 flags, char* desc);
 
 
 extern void* gWinGlobals;
@@ -226,8 +208,8 @@ u8* gSaveWriteBuf;
 s32 vmu_update_counter;
 s32 gSaveFileSize;
 u8* gSaveImageSrc;
-ResList* gIconTexPal;
-ResList* gBannerTexPal;
+TEXPalette* gIconTexPal;
+TEXPalette* gBannerTexPal;
 s32 iBackPollPort;
 s32 iBackPollCountdown;
 u8 bBackPollPending;
@@ -1534,14 +1516,14 @@ static inline void fn_8006AA40_setField(SaveCardStat *hdr, s32 off, s32 shift, s
     u16 *bits = (u16 *)((u8 *)hdr + off);
     *bits = (*bits & ~(3 << shift)) | (val << shift);
 }
-u8 *buildSaveImage(char *name, u8 *src, ResList *main, ResList *subs, s32 mode, s32 flags, char *desc) {
+u8 *buildSaveImage(char *name, u8 *src, TEXPalette *main, TEXPalette *subs, s32 mode, s32 flags, char *desc) {
     u32 j;
     u32 i;
     s32 last;
     u8 *p;
     s32 f;
     s32 m;
-    ResEntry *e;
+    TEXDescriptor *e;
 
     m = mode & 3;
     f = flags & 4;
@@ -1559,7 +1541,7 @@ u8 *buildSaveImage(char *name, u8 *src, ResList *main, ResList *subs, s32 mode, 
         p += 0x1840;
     } else {
         e = TEXGet(main, 0);
-        switch (e->a->type) {
+        switch (e->textureHeader->format) {
         case 5:
             sSaveHdr.bannerFormat = 2;
             break;
@@ -1571,17 +1553,17 @@ u8 *buildSaveImage(char *name, u8 *src, ResList *main, ResList *subs, s32 mode, 
             break;
         }
         if ((sSaveHdr.bannerFormat & 3) == 2) {
-            memcpy(p + 0x40, e->a->data, 0x1800);
+            memcpy(p + 0x40, e->textureHeader->data, 0x1800);
             p += 0x1840;
         } else {
-            memcpy(p + 0x40, e->a->data, 0xC00);
-            memcpy(p + 0xC40, e->b->data, 0x200);
+            memcpy(p + 0x40, e->textureHeader->data, 0xC00);
+            memcpy(p + 0xC40, e->CLUTHeader->data, 0x200);
             p += 0xE40;
         }
     }
     if (subs != NULL) {
-        for (i = 0; i < subs->count && (s32)i < 8; i++) {
-            switch (TEXGet(subs, i)->a->type) {
+        for (i = 0; i < subs->numDescriptors && (s32)i < 8; i++) {
+            switch (TEXGet(subs, i)->textureHeader->format) {
             case 5:
                 fn_8006AA40_setField(&sSaveHdr, 0x34, i * 2, 2);
                 break;
@@ -1600,22 +1582,22 @@ u8 *buildSaveImage(char *name, u8 *src, ResList *main, ResList *subs, s32 mode, 
         } }
         last = -1;
         sSaveHdr.bannerFormat |= f;
-        for (j = 0; j < subs->count && (s32)j < 8; j++) {
+        for (j = 0; j < subs->numDescriptors && (s32)j < 8; j++) {
             e = TEXGet(subs, j);
             switch ((sSaveHdr.iconFormat >> (j * 2)) & 3) {
             case 2:
-                memcpy(p, e->a->data, 0x800);
+                memcpy(p, e->textureHeader->data, 0x800);
                 p += 0x800;
                 break;
             case 1:
-                memcpy(p, e->a->data, 0x400);
+                memcpy(p, e->textureHeader->data, 0x400);
                 last = j;
                 p += 0x400;
                 break;
             }
         }
         if (last >= 0) {
-            memcpy(p, TEXGet(subs, j)->b->data, 0x200);
+            memcpy(p, TEXGet(subs, j)->CLUTHeader->data, 0x200);
             p += 0x200;
         }
     }
