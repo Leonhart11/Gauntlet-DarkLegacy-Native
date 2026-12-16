@@ -6,6 +6,7 @@
 #include "game/ps2/ml_fmath.h"
 #include "game/sys/ml_mem.h"
 #include "game/sys/dbmodes.h"
+#include "game/sys/psx2.h"
 
 void DEMOInit(s32);
 void ARInit(s32, s32);
@@ -100,7 +101,6 @@ void DebugCamExtract(void);
 void DebugCamUpdate(void);
 s32 DoOptions(void);
 void OptionsSetup(void);
-void LoadVU1GameLogic(void);
 s32 pbDiagDrawMenu(void);
 void pbInitDiag(s32);
 void mbInitControlPads(void);
@@ -123,7 +123,6 @@ void FontEndFrame(void);
 void ResetClock(void);
 void InitControls(void);
 void default_options(void);
-void init_psx2(s32);
 void MBInit(void);
 void MBWindowZoom(f32);
 void pbDmaSchedule(s32, char *, s32);

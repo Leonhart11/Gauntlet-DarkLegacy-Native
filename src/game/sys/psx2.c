@@ -10,6 +10,7 @@
  */
 
 #include "types.h"
+#include "game/sys/psx2.h"
 #include "game/ps2/ml_error.h"
 #include "game/ps2/fakelib.h"
 

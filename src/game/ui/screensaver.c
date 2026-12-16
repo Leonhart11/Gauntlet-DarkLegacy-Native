@@ -9,6 +9,7 @@
 #include "game/atree.h"
 #include "game/controls.h"
 #include "game/ps2/ml_fmath.h"
+#include "game/sys/psx2.h"
 
 typedef struct Vec3f {
     f32 x, y, z;
@@ -138,7 +139,6 @@ void AudioSelectReset(void);
 void AudioStreamStop(void);
 void AudioSelect(s32);
 void ShopMusicStart(void);
-void LoadVU1GameLogic(void);
 void DoTexMods();
 void AudioMenuBurn(void);
 s32 CheckSoftReset(void);
