@@ -4645,9 +4645,6 @@ extern f64 __fabs(f64 x);
 /* PlaceItem: game/item.h (items.c defines Item* PlaceItem(s32, s32, char*,
  * void*); this TU's old `s32* PlaceItem(..., f32*)` was a wrong redeclaration). */
 /* AddItem: game/item.h (items.c defines Item* AddItem(void*, void*)). */
-extern s32 saveLoad(s32 a, s32 b, s32 c, void* buf, s32* size);
-extern s32 saveSave(s32 a, s32 b, s32 c, void* buf, s32 size);
-extern s32 InitPreferences(s32 a, s32 b);
 
 /* per-char save-stat block view: p + 0xA90 + character*0x18 */
 #define CHAR_STATS(p, t) ((s32*)((u8*)(p) + 0xA90 + (t) * 0x18))
@@ -4951,8 +4948,6 @@ void load_player(s32 i) {
 
 
 
-s32 saveLoad(s32, s32, s32, void *, s32 *);
-s32 InitPreferences(s32, s32);
 
 
 
@@ -4981,7 +4976,6 @@ s32 PlayerLoadSaveFile(s32 arg0, s32 arg1) {
     return ret;
 }
 
-s32 saveSave(s32, s32, s32, void *, s32);
 s32 PlayerWriteSaveFile(s32 arg0, s32 arg1) {
     u8 *p;
     s32 ret;
@@ -6098,9 +6092,6 @@ extern f64 __fabs(f64 x);
 /* PlaceItem: game/item.h (items.c defines Item* PlaceItem(s32, s32, char*,
  * void*); this TU's old `s32* PlaceItem(..., f32*)` was a wrong redeclaration). */
 /* AddItem: game/item.h (items.c defines Item* AddItem(void*, void*)). */
-extern s32 saveLoad(s32 a, s32 b, s32 c, void* buf, s32* size);
-extern s32 saveSave(s32 a, s32 b, s32 c, void* buf, s32 size);
-extern s32 InitPreferences(s32 a, s32 b);
 
 /* per-char save-stat block view: p + 0xA90 + character*0x18 */
 #define CHAR_STATS(p, t) ((s32*)((u8*)(p) + 0xA90 + (t) * 0x18))

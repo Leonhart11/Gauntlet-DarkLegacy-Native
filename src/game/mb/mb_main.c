@@ -118,7 +118,6 @@ typedef struct PBGLOBAL_FRAME {
 } PBGLOBAL_FRAME;
 
 
-extern PBWINGLOBALS* gWinGlobals; /* 0x80344FC0 : window/model-mgr context ptr */
 
 
 

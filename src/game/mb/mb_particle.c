@@ -3635,7 +3635,6 @@ void *allocPsys(s32 arg0)
 #include "common.h"
 
 void MBPsysSetPTex(void *arg0, u32 arg1) {
-    extern void *gWinGlobals;
     void *p;
     void *temp_r6;
 

@@ -1522,7 +1522,6 @@ extern f32 stage_scale;
 
 /* missile atree lookup */
 extern s32 toupper(s32 c);
-extern s32 sprintf(char* dst, const char* fmt, ...);
 
 /* shared camera math constants (.sdata2) */
 extern s32 lock_transmitter;
@@ -1539,7 +1538,7 @@ extern s32 camhit_edge;
 extern f32 cam_min_rad;
 extern f32 cam_spd;
 extern s32 cam_screen_max_x, cam_screen_min_x, cam_screen_max_y, cam_screen_min_y;
-extern s32 lock_zoom_in, gCurWorldIdx;
+extern s32 lock_zoom_in;
 
 /* Low-level combat services recovered in other game TUs.  K&R declarations
  * retain the original vararg/floating-register call contracts. */
@@ -1547,11 +1546,6 @@ extern s32 lock_zoom_in, gCurWorldIdx;
 /* in-TU forward references */
 void recalc_lookat(s32 camIdx, s32 snap);
 void init_targets(void);
-s32 LineCylinderCollide(f32* center, f32 radius, f32 halfHeight,
-                        f32* from, f32* to, f32* hit, s32 directional);
-s32 StartMissile(s32 owner, f32* position, f32* velocity, u32 damageType,
-                 MissileInfo* desc, void* missileTree, s32 variant,
-                 u32 extraFlags, f32 scale, f32 damageMag);
 /* StartMissile FX/vibration constants */
 
 #define PF(base, off, type) (*(type*)((u8*)(base) + (off)))
@@ -1577,7 +1571,7 @@ void CameraSupervisor(s32 camIdx);
  */
 extern f32 att_blend_ratio, att_unit_dy_old, att_unit_dp, att_unit_dp_old;
 extern f32 supervisor_pitch, game_cam_pitch;
-extern s32 closest_trans1, closest_trans2, sNumTriggerCameras, pitch_dir;
+extern s32 closest_trans1, closest_trans2, pitch_dir;
 
 /* Trigger-camera (rail) marker record, stride 0x28.  Field boundaries are
  * confirmed by this TU's own accesses (active flag @0, an "armed this frame"
@@ -2967,7 +2961,6 @@ extern f32 stage_scale;
 
 /* missile atree lookup */
 extern s32 toupper(s32 c);
-extern s32 sprintf(char* dst, const char* fmt, ...);
 
 /* shared camera math constants (.sdata2) */
 extern s32 lock_transmitter;
@@ -2984,7 +2977,7 @@ extern s32 camhit_edge;
 extern f32 cam_min_rad;
 extern f32 cam_spd;
 extern s32 cam_screen_max_x, cam_screen_min_x, cam_screen_max_y, cam_screen_min_y;
-extern s32 lock_zoom_in, gCurWorldIdx;
+extern s32 lock_zoom_in;
 
 /* Low-level combat services recovered in other game TUs.  K&R declarations
  * retain the original vararg/floating-register call contracts. */
@@ -2992,11 +2985,6 @@ extern s32 lock_zoom_in, gCurWorldIdx;
 /* in-TU forward references */
 void recalc_lookat(s32 camIdx, s32 snap);
 void init_targets(void);
-s32 LineCylinderCollide(f32* center, f32 radius, f32 halfHeight,
-                        f32* from, f32* to, f32* hit, s32 directional);
-s32 StartMissile(s32 owner, f32* position, f32* velocity, u32 damageType,
-                 MissileInfo* desc, void* missileTree, s32 variant,
-                 u32 extraFlags, f32 scale, f32 damageMag);
 /* StartMissile FX/vibration constants */
 
 #define PF(base, off, type) (*(type*)((u8*)(base) + (off)))
@@ -3022,7 +3010,7 @@ void CameraSupervisor(s32 camIdx);
  */
 extern f32 att_blend_ratio, att_unit_dy_old, att_unit_dp, att_unit_dp_old;
 extern f32 supervisor_pitch, game_cam_pitch;
-extern s32 closest_trans1, closest_trans2, sNumTriggerCameras, pitch_dir; /* 0x28 */
+extern s32 closest_trans1, closest_trans2, pitch_dir; /* 0x28 */
 
 #define TC_X(i) (*(f32*)((u8 *)sTriggerCameras + (i) * 0x28 + offsetof(CombatTriggerCamera, x)))
 #define TC_Y(i) (*(f32*)((u8 *)sTriggerCameras + (i) * 0x28 + offsetof(CombatTriggerCamera, y)))
@@ -3118,7 +3106,6 @@ extern s32 shake_priority, WindowFudge, WindowLeftLim;
 extern s32 WindowRightLim, WindowTopLim, WindowBottomLim, cam_screen_min_y, cam_screen_max_y;
 extern s32 cam_screen_min_x;
 extern s32 attract_cam_mode, attract_timer;
-extern u8* sSpecialTransmitter;
 extern f32 cam_min_pitch;
 extern f32 ts_old, trans_speed, shake_rad;
 extern f32 gCameraWindowScaleY, gCameraWindowScaleX;
@@ -3356,7 +3343,7 @@ void camera_mode_target(s32 arg0) {
 }
 
 #define gPlayers_80025640 ((u8 *)gPlayers)
-extern s32 radius_changed, gCamTargetItemIdx, cam_screen_min_x, cam_screen_max_x, cam_screen_max_y, cam_screen_min_y, lock_zoom_in;
+extern s32 radius_changed, cam_screen_min_x, cam_screen_max_x, cam_screen_max_y, cam_screen_min_y, lock_zoom_in;
 extern f32 cam_spd, ld_max, trans_speed, cam_max_rad, game_cam_pitch;
 #define F(o) (*(f32 *)(b + (o)))
 
@@ -4438,7 +4425,6 @@ extern f32 stage_scale;
 
 /* missile atree lookup */
 extern s32 toupper(s32 c);
-extern s32 sprintf(char* dst, const char* fmt, ...);
 
 /* shared camera math constants (.sdata2) */
 extern s32 lock_transmitter;
@@ -4455,7 +4441,7 @@ extern s32 camhit_edge;
 extern f32 cam_min_rad;
 extern f32 cam_spd;
 extern s32 cam_screen_max_x, cam_screen_min_x, cam_screen_max_y, cam_screen_min_y;
-extern s32 lock_zoom_in, gCurWorldIdx;
+extern s32 lock_zoom_in;
 
 /* Low-level combat services recovered in other game TUs.  K&R declarations
  * retain the original vararg/floating-register call contracts. */
@@ -4463,11 +4449,6 @@ extern s32 lock_zoom_in, gCurWorldIdx;
 /* in-TU forward references */
 void recalc_lookat(s32 camIdx, s32 snap);
 void init_targets(void);
-s32 LineCylinderCollide(f32* center, f32 radius, f32 halfHeight,
-                        f32* from, f32* to, f32* hit, s32 directional);
-s32 StartMissile(s32 owner, f32* position, f32* velocity, u32 damageType,
-                 MissileInfo* desc, void* missileTree, s32 variant,
-                 u32 extraFlags, f32 scale, f32 damageMag);
 /* StartMissile FX/vibration constants */
 
 #define PF(base, off, type) (*(type*)((u8*)(base) + (off)))
@@ -4493,7 +4474,7 @@ void CameraSupervisor(s32 camIdx);
  */
 extern f32 att_blend_ratio, att_unit_dy_old, att_unit_dp, att_unit_dp_old;
 extern f32 supervisor_pitch, game_cam_pitch;
-extern s32 closest_trans1, closest_trans2, sNumTriggerCameras, pitch_dir; /* 0x28 */
+extern s32 closest_trans1, closest_trans2, pitch_dir; /* 0x28 */
 
 #define TC_X(i) (*(f32*)((u8 *)sTriggerCameras + (i) * 0x28 + offsetof(CombatTriggerCamera, x)))
 #define TC_Y(i) (*(f32*)((u8 *)sTriggerCameras + (i) * 0x28 + offsetof(CombatTriggerCamera, y)))
@@ -4585,7 +4566,6 @@ extern s32 shake_priority, WindowFudge, WindowLeftLim;
 extern s32 WindowRightLim, WindowTopLim, WindowBottomLim, cam_screen_min_y, cam_screen_max_y;
 extern s32 cam_screen_min_x;
 extern s32 attract_cam_mode, attract_timer;
-extern u8* sSpecialTransmitter;
 extern f32 cam_min_pitch;
 extern f32 ts_old, trans_speed, shake_rad;
 extern f32 gCameraWindowScaleY, gCameraWindowScaleX;
@@ -5323,7 +5303,6 @@ extern f32 stage_scale;
 
 /* missile atree lookup */
 extern s32 toupper(s32 c);
-extern s32 sprintf(char* dst, const char* fmt, ...);
 
 /* shared camera math constants (.sdata2) */
 extern s32 lock_transmitter;
@@ -5340,7 +5319,7 @@ extern s32 camhit_edge;
 extern f32 cam_min_rad;
 extern f32 cam_spd;
 extern s32 cam_screen_max_x, cam_screen_min_x, cam_screen_max_y, cam_screen_min_y;
-extern s32 lock_zoom_in, gCurWorldIdx;
+extern s32 lock_zoom_in;
 
 /* Low-level combat services recovered in other game TUs.  K&R declarations
  * retain the original vararg/floating-register call contracts. */
@@ -5348,11 +5327,6 @@ extern s32 lock_zoom_in, gCurWorldIdx;
 /* in-TU forward references */
 void recalc_lookat(s32 camIdx, s32 snap);
 void init_targets(void);
-s32 LineCylinderCollide(f32* center, f32 radius, f32 halfHeight,
-                        f32* from, f32* to, f32* hit, s32 directional);
-s32 StartMissile(s32 owner, f32* position, f32* velocity, u32 damageType,
-                 MissileInfo* desc, void* missileTree, s32 variant,
-                 u32 extraFlags, f32 scale, f32 damageMag);
 /* StartMissile FX/vibration constants */
 
 #define PF(base, off, type) (*(type*)((u8*)(base) + (off)))
@@ -5378,7 +5352,7 @@ void CameraSupervisor(s32 camIdx);
  */
 extern f32 att_blend_ratio, att_unit_dy_old, att_unit_dp, att_unit_dp_old;
 extern f32 supervisor_pitch, game_cam_pitch;
-extern s32 closest_trans1, closest_trans2, sNumTriggerCameras, pitch_dir; /* 0x28 */
+extern s32 closest_trans1, closest_trans2, pitch_dir; /* 0x28 */
 
 #define TC_X(i) (*(f32*)((u8 *)sTriggerCameras + (i) * 0x28 + offsetof(CombatTriggerCamera, x)))
 #define TC_Y(i) (*(f32*)((u8 *)sTriggerCameras + (i) * 0x28 + offsetof(CombatTriggerCamera, y)))
@@ -5470,7 +5444,6 @@ extern s32 shake_priority, WindowFudge, WindowLeftLim;
 extern s32 WindowRightLim, WindowTopLim, WindowBottomLim, cam_screen_min_y, cam_screen_max_y;
 extern s32 cam_screen_min_x;
 extern s32 attract_cam_mode, attract_timer;
-extern u8* sSpecialTransmitter;
 extern f32 cam_min_pitch;
 extern f32 ts_old, trans_speed, shake_rad;
 extern f32 gCameraWindowScaleY, gCameraWindowScaleX;
@@ -8490,7 +8463,6 @@ extern f32 stage_scale;
 
 /* missile atree lookup */
 extern s32 toupper(s32 c);
-extern s32 sprintf(char* dst, const char* fmt, ...);
 
 /* shared camera math constants (.sdata2) */
 extern s32 lock_transmitter;
@@ -8507,7 +8479,7 @@ extern s32 camhit_edge;
 extern f32 cam_min_rad;
 extern f32 cam_spd;
 extern s32 cam_screen_max_x, cam_screen_min_x, cam_screen_max_y, cam_screen_min_y;
-extern s32 lock_zoom_in, gCurWorldIdx;
+extern s32 lock_zoom_in;
 
 /* Low-level combat services recovered in other game TUs.  K&R declarations
  * retain the original vararg/floating-register call contracts. */
@@ -8515,11 +8487,6 @@ extern s32 lock_zoom_in, gCurWorldIdx;
 /* in-TU forward references */
 void recalc_lookat(s32 camIdx, s32 snap);
 void init_targets(void);
-s32 LineCylinderCollide(f32* center, f32 radius, f32 halfHeight,
-                        f32* from, f32* to, f32* hit, s32 directional);
-s32 StartMissile(s32 owner, f32* position, f32* velocity, u32 damageType,
-                 MissileInfo* desc, void* missileTree, s32 variant,
-                 u32 extraFlags, f32 scale, f32 damageMag);
 /* StartMissile FX/vibration constants */
 
 #define PF(base, off, type) (*(type*)((u8*)(base) + (off)))
@@ -8545,7 +8512,7 @@ void CameraSupervisor(s32 camIdx);
  */
 extern f32 att_blend_ratio, att_unit_dy_old, att_unit_dp, att_unit_dp_old;
 extern f32 supervisor_pitch, game_cam_pitch;
-extern s32 closest_trans1, closest_trans2, sNumTriggerCameras, pitch_dir; /* 0x28 */
+extern s32 closest_trans1, closest_trans2, pitch_dir; /* 0x28 */
 
 #define TC_X(i) (*(f32*)((u8 *)sTriggerCameras + (i) * 0x28 + offsetof(CombatTriggerCamera, x)))
 #define TC_Y(i) (*(f32*)((u8 *)sTriggerCameras + (i) * 0x28 + offsetof(CombatTriggerCamera, y)))
@@ -8637,7 +8604,6 @@ extern s32 shake_priority, WindowFudge, WindowLeftLim;
 extern s32 WindowRightLim, WindowTopLim, WindowBottomLim, cam_screen_min_y, cam_screen_max_y;
 extern s32 cam_screen_min_x;
 extern s32 attract_cam_mode, attract_timer;
-extern u8* sSpecialTransmitter;
 extern f32 cam_min_pitch;
 extern f32 ts_old, trans_speed, shake_rad;
 extern f32 gCameraWindowScaleY, gCameraWindowScaleX;

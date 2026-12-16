@@ -178,7 +178,6 @@ extern s32   playing_player_mask;
 
 /* Called helpers; pointer/FPR argument order follows the owning APIs. */
 extern int   sprintf(char* s, const char* fmt, ...);
-extern void  init_prefs(void);
 
 /* Other game entry points. */
 
@@ -241,7 +240,6 @@ s32 CompassAlpha = 128;
 
 #define CHAR_STAT(p) ((p)->save.stats[(p)->character])
 
-int sprintf(char* s, const char* fmt, ...);
 
 extern s32 level_play_ticks;
 extern s32 show_path_count;

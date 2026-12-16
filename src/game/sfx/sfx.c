@@ -3158,8 +3158,6 @@ static inline void SetEnemyDeathParams(u8* base, s32 idx, s32 tf)
 
 
 
-extern f32 gZAxis[3];
-extern f32 gNegZAxis[3];
 
 
 
@@ -4786,14 +4784,10 @@ typedef struct mbnode {
 extern Effect Effects[64];                     /* 0x80285BB8 */
 extern EffectHeader EffectInfo[218];
 extern s32 NumEffects;                         /* 0x80344BDC */
-extern f32 gOneVector[4];                     /* 0x80127D10 */
-extern f32 gIdentityMatrix[16];                   /* identity matrix */
-extern f32 gFloorCollisionResult[16];                   /* floor-probe result matrix */
 extern s32 gChromeGoldTex;                       /* skinfx frame base A */
 extern s32 gChromeSilverTex;                       /* skinfx frame base B */
 
 /* --- MB / engine externs (fn_ names = symbols.txt identities) --- */
-extern f32 NormalVector(f32* v);                                      /* normalize, ret len */
 extern struct mbnode* gFxNodeRoot; /* fx scene root (flag 0x800)      */
 extern s32 gLevelUpFx[4]; /* levelup fx type by player color (.data) */
 extern s32 fw_color[];   /* combo/magic FX definition page (.data) */
@@ -4892,8 +4886,6 @@ static inline s32 StartFXSubGuts_80094BE0(s32 type, f32* pos, u32 fla, u32 flb, 
 
 
 
-extern f32 gZAxis[3];
-extern f32 gNegZAxis[3];
 
 
 
@@ -4949,26 +4941,14 @@ extern s32 gFxSoundToggle;
  * CritterDamage / grids), morphs (ChangeEffect), streaks (UpdateFXStreak),
  * skinfx, child/parent bookkeeping, item spawning (PlaceItem), boss hooks. */
 
-extern void CreateDirMatrix(f32* matrix, f32* direction, f32* up);
-extern void PitchMat3(f32* matrix, f32 angle);
-extern void RollMat3(f32* matrix, f32 angle);
-extern f32 NormalVector2D(f32* vector);
 struct Critter;
-extern void* WeaponWallCollide(f32 radius, f32* oldpos, f32* newpos,
-                               f32* hitpos);
-extern u32 WorldObjGetAllFlags(void* object);
-extern void ReflectVector(f32* vector, f32* normal, f32* out);
-extern s32 RandInt(s32 limit);
 extern void DmgFxAdd(s32 idx);
 extern f32 sfx_lightradmul;
 extern f32 sfx_lightattn;
-extern u8 gWallCollisionResult[];
-extern u8 gFloorCollisionInfo[];
 struct fxcolinfo {
     /* 0x00 */ u8 _00[0x44];
     /* 0x44 */ u32 obj; /* FloorCollisionResult.obj */
 };
-extern struct fxworldinfo gWorldInfo;
 
 
 
@@ -6230,7 +6210,6 @@ static inline void scaleAdd_8009716C(f32 *out, f32 *v, f32 s, f32 *base) {
 }
 
 
-f32 NormalVector(f32 *v);
 /* needs #pragma optimize_for_size on: without it UpdateFXStreak saves f28-f31 with inline stfd/lfd instead of calling _savefpr/_restfpr and r30-r31 with stw instead of stmw ; no pragma-free source found */
 #pragma optimize_for_size on
 void UpdateFXStreak(struct StreakUpdateEffect *obj, f32 *off) {
@@ -6694,7 +6673,7 @@ static inline void LoadTexChecked(s32 i, void *pak, char *name, s32 a, s32 b) {
 }
 
 #define gIdentityMatrix ((u8 *)gIdentityMatrix)
-extern s32 sWeaponsHandle, sPowerupsHandle, gEffectIdCounter, gCurWorldIdx;
+extern s32 gEffectIdCounter, gCurWorldIdx;
 extern s32 NumCustomEffects, NumEffects, gDeathAltFx, gDeathGolemFx, gSplashTex, gDeathLightFx, gChromeGoldTex, gChromeSilverTex, gWhiteTex;
 void InitEffects(void) {
     s32 i;

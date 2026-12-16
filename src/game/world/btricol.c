@@ -105,7 +105,6 @@ extern f32 col_end_local[];
 void BodyVectorNorm(f32 *in, f32 *out, f32 *v, f32 s);
 void WorldVectorNorm(f32 *out, f32 *v, f32 x, f32 y, f32 z, f32 s);
 f32 LineLineDist3D2D(f32 *a, f32 *b, f32 *out, f32 *c, f32 *d, s32 flag);
-f32 fqdist(f32, f32);
 f32 BTriLineCol(u8 *obj, f32 *res, f32 r) {
     f32 r2;
     f32 best;

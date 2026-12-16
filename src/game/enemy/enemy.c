@@ -689,7 +689,6 @@ extern u32 jumptable_8011C25C[];
  * snap Y to the floor, then reject overlaps with world objects or other
  * enemies (unless the overlap is the enemy's own generator).  Returns 1 when
  * the position is usable, 0 when blocked by geometry/occupant, -1 on failure. */
-extern void* FloorCollide(f32* pos, s32 a, s32 b, s32 mode, f32 x, f32 y, f32 z);
 /* FloorCollisionResult is declared near do_enemy_collide above. */
 extern FloorCollisionResult gFloorCollisionResult; /* 0x8023CAE0 */
 

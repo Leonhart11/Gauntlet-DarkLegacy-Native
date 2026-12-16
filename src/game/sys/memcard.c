@@ -83,7 +83,6 @@ typedef struct SaveCardStat {
 
 
 
-extern void* gWinGlobals;
 struct MBFont;
 
 /* ---- data ------------------------------------------------------------- */
