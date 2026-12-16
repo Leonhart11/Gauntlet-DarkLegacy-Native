@@ -226,6 +226,11 @@ The table summarises the issues; each is described in detail below.
   hides the code from searches for a field, and silently breaks if a struct ever changes.
 - **Fix:** give the pointer its real type and use the field. This rarely changes code generation, but
   check: a different pointer type can change aliasing assumptions.
+- **Status:** done. 9 raw dereferences and no `M2C_*` uses are left, each with a comment saying why:
+  either the typed form changes the code or the type is not known yet. Along the way `Player` got its
+  real animation-tree, `OBJGRP`, skin-effect and scene-node fields, and several private partial copies
+  of shared structs were removed. Old comments claiming a typed pointer "changes codegen" were often
+  wrong, so test them before trusting them.
 
 ### R5. Leftover unknown names
 
