@@ -1832,7 +1832,7 @@ void SumnerSpeechEnd(void) {
                 SfxSetParent(StartFXSub(h, (f32 *)info, 0x80000, 0x800, 0.0f), gSceneRoot);
             }
             RuneCamActivate(1);
-            MBTreeSetAlpha((mbnode *)*(s32 *)((u8 *)FindExit(0x803) + 0x64), 0xFF, 1);
+            MBTreeSetAlpha(((Item *)FindExit(0x803))->objgrp.node, 0xFF, 1);
             if (PlayerHasShard(-1, 0x1FFF)) {
                 sumner_event_flag = 0x1E;
             } else {
@@ -1868,7 +1868,7 @@ void SumnerSpeechEnd(void) {
                 sumner_event_flag = 0x16;
             }
             if (sumner_event_flag != 0) {
-                MBTreeSetAlpha((mbnode *)*(s32 *)((u8 *)FindExit(0x600) + 0x64), 0xFF, 1);
+                MBTreeSetAlpha(((Item *)FindExit(0x600))->objgrp.node, 0xFF, 1);
             }
         } else if (n < 0xD) {
             ErrorPrintf("No object: RUNEPLACE");
@@ -1886,7 +1886,7 @@ void SumnerSpeechEnd(void) {
                 MBTreeSetFlags((mbnode *)(s32)obj->nodeptr, 2, 0);
             }
             if (PlayerHasRune(-1, 0x1FE)) {
-                MBTreeSetAlpha((mbnode *)*(s32 *)((u8 *)FindExit(0x500) + 0x64), 0xFF, 1);
+                MBTreeSetAlpha(((Item *)FindExit(0x500))->objgrp.node, 0xFF, 1);
                 sumner_event_flag = 0xA;
                 AudioTowerFX(0xA);
             } else {

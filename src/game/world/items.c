@@ -1528,6 +1528,7 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
             DATA_S32(0) = (s32)wobj;
             if (wobj != NULL) {
                 if (((WorldObj*)wobj)->flags & 0x800) {
+                    /* wobj is a WorldObj; through the type the flag updates change */
                     *(u32*)(wobj + offsetof(WorldObj, flags)) |= 0x10000000;
                 }
                 RegisterItemWobj(
@@ -1575,7 +1576,7 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
                         flags |= towerGetLevelFlag((Player *)p, 8);
                         player_index = ((Player*)p)->character;
                         player_flags |=
-                            *(u16*)(p + player_index * 240 + 8738);
+                            ((Player*)p)->save_backup.stuff[player_index].rune_stones2;
                     }
                 }
                 if (flags & 1) {

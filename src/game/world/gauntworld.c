@@ -908,7 +908,7 @@ void PrintWorldMemSizes(void) {
         bulletproof_printf("WEAPONS:       %8d\n", weap_mem_size);
         for (i = 0; i < 8; i++) {
             s32 *counts = p->memUsed;
-            total += *(s32 *)((char *)counts + i * sizeof(s32));
+            total += ((s32 *)counts)[i];
         }
         bulletproof_printf("ENEMIES:       %8d\n", total);
         for (i = 0; i < 8; i++) {

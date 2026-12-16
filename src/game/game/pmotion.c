@@ -3898,7 +3898,7 @@ s32 PlayerCollideItems(Player *arg0, f32 *arg1, f32 *arg2, f32 *arg3, f32 radius
                 delta[2] = ((Enemy *)e)->objgrp.coll_pos[2] - arg2[2];
                 delta[1] = ((Enemy *)e)->objgrp.coll_pos[1] - arg2[1];
                 if (delta[0] * delta[0] + delta[2] * delta[2] < rad * rad &&
-                    fabsf_inline(delta[1]) < *(f32 *)(e + 0x23C) &&
+                    fabsf_inline(delta[1]) < *(f32 *)(e + 0x23C) /* Enemy.hht; typed, the code changes */ &&
                     LineCylinderCollide((f32 *)(e + 0x54), rad, h, arg1, arg2, hit, 1) != 0) {
                     diff1[0] = hit[0] - arg2[0];
                     diff1[2] = hit[2] - arg2[2];
@@ -3947,7 +3947,7 @@ s32 PlayerCollideItems(Player *arg0, f32 *arg1, f32 *arg2, f32 *arg3, f32 radius
                 dir[0] = arg2[0] - ((Critter *)e)->coll_pos[0];
                 dir[1] = 0.0f;
                 dir[2] = arg2[2] - ((Critter *)e)->coll_pos[2];
-                r = *(f32 *)((u8 *)((Critter *)e)->hdr + 0x7C);
+                r = ((Critter *)e)->hdr->rad;
             } else {
                 e = (u8 *)gEnemies + best * 0x394;
                 dir[0] = arg2[0] - ((Enemy *)e)->objgrp.coll_pos[0];

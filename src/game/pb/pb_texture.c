@@ -86,13 +86,13 @@ void pbInitTlutRegions(void);
 void pbSetupTextures(s32 id);
 
 static inline MODELHEADER *PbTexDescAt(PBGLOBAL *mgr, s32 i) {
-    return *(MODELHEADER **)((u8 *)mgr->model_p + i * 16 + 4);
+    return *(MODELHEADER **)&mgr->model_p->info[i].header;
 }
 
 static inline MBRomTexture *PbRomTexAt(PBGLOBAL *mgr, u32 id) {
     s32 hi = id >> 16;
     s32 lo = id & 0xFFFF;
-    return &(*(MODELHEADER **)((u8 *)mgr->model_p + hi * 16 + 4))->romtexs[lo];
+    return &(*(MODELHEADER **)&mgr->model_p->info[hi].header)->romtexs[lo];
 }
 
 static GXTlutRegion *sTlutRegionCallback(u32 name);
@@ -215,7 +215,7 @@ void pbSetupTextures(s32 id) {
     s32 paletteEntries;
     u8 unused[12];
 
-    lookup = (u8 *)texfmt; /* the tables read at 0x28, 0x3C and 0x50 follow it in .data */
+    lookup = (u8 *)texfmt; /* three tables: formats at [10], palette sizes at [15], direct formats at [20] */
     i = 0;
     texOffset = 0;
     objOffset = 0;
@@ -278,7 +278,7 @@ void pbSetupTextures(s32 id) {
                         {
                             u8* entry = lookup;
                             entry += formatOffset;
-                            loadedFormat = *(s32*)(entry + 0x28);
+                            loadedFormat = ((s32*)entry)[10];
                         }
                         paletteEntries = 0x100;
                         if ((format = loadedFormat, loadedFormat == 0x14)) {
@@ -290,12 +290,12 @@ void pbSetupTextures(s32 id) {
                         {
                             u8* entry = lookup;
                             entry += formatOffset;
-                            data += *(s32*)(entry + 0x3C);
+                            data += ((s32*)entry)[15];
                         }
                     } else {
                         u8* subtypeEntry = lookup;
                         subtypeEntry += subtype * 4;
-                        format = *(s32*)(subtypeEntry + 0x50);
+                        format = ((s32*)subtypeEntry)[20];
                     }
                 }
 

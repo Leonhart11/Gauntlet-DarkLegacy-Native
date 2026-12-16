@@ -339,7 +339,7 @@ void CameraFace(u32 flags)
     vec3 tmp;
     PBGLOBAL* win = gWinGlobals;
     mat44* mat = &matrix_stack[matrix_level];
-    u32 fl = *(u32*)((char*)node_flags + matrix_level * 4);
+    u32 fl = node_flags[matrix_level];
 
     switch (u32 mode = flags & 0x0F000000) {
     case 0x01000000:

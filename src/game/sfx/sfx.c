@@ -6373,7 +6373,7 @@ s32 InitCustomEffectSub(void *arg0, char *arg1, s32 arg2, s32 arg3, s32 arg4) {
         NumCustomEffects++;
     }
     handle = i + 0x61;
-    *(void **)(table + handle * 0xC) = res;
+    *(void **)(table + handle * 0xC) = res; /* CustomFxEntry.atree; typed, the code changes */
     ((CustomFxEntry *)table)[handle].zmod = arg2;
     ((CustomFxEntry *)table)[handle].alpha = arg3;
     return handle;

@@ -581,8 +581,8 @@ void AudioClearTracks(void) {
             gAudioBankTbl->parts[i].handle = -1;
         }
         for (i = 0; i < sAudioBankTable->numEntries; i++) {
-            *(s16 *)((u8 *)sAudioBankTable->entries + i * sizeof(SndBank) + 0x28) = 0;
-            *(s16 *)((u8 *)sAudioBankTable->entries + i * sizeof(SndBank) + 0x2A) = 0;
+            sAudioBankTable->entries[i].bankidx = 0;
+            sAudioBankTable->entries[i].handle = 0;
         }
         sndCmd6();
     }
