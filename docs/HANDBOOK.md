@@ -201,10 +201,8 @@ The table summarises the issues; each is described in detail below.
   field misses the views.
 - **Fix:** for each view, find the real type it describes (offsets and the code that creates the object
   tell you), replace the view with the real type, and replace view-only accesses with the real field.
-- **Status:** started. `world/camera.c` and `game/player.c`, which had the most, are done: their 94 view
-  types became one. 66 remain in the whole game, 17 of them in `mb/mb_particle.c`.
-  If the swap changes code generation (it sometimes does, through different types or alignment), keep
-  the view but name it after what it views and add a comment pointing at the real type.
+- **Status:** done. 158 view types became 7. The ones left are not partial: most describe a run of
+  neighbouring variables that the original code reaches from the first one, and each has a comment.
 
 ### R3. Inline helpers with address names
 

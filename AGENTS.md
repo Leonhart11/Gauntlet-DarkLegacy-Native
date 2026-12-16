@@ -86,7 +86,10 @@ Status: `open` unless the item has a `Status:` line. Each item: Goal / Scope / P
 - Baseline: 176 struct types named `*View*`; 411 address-suffixed identifiers (excl. `lbl_`/`fn_`) in game code.
 - Procedure per view: identify real type (same base pointer source, offsets match real struct fields) → replace type, map fields → build. If hash fails, revert to view, rename `<RealType>View_<Purpose>`, add comment `/* view of <RealType>; real type changes codegen: <reason> */`.
 - Done when: no address-suffixed type names; every remaining view has the comment.
-- Status: open. 158 → 66 view types when typedef names are counted too (the baseline counted struct tags only); 305 → 212 address-suffixed identifiers. `world/camera.c` (49 → 1: `CameraStateView`, the complete layout of six consecutive variables, stays) and `game/player.c` (45 → 0) done. Next: `mb/mb_particle.c` 17, `game/combat.c` 7, `enemy/critter.c` 6, `game/pmotion.c` 6. Most views convert directly now that the real types come from module headers; where `&arr[i]` changes the code, keep the original's `(T *)((u8 *)base + off) + i` form. 15 TUs read `*gWinGlobals` through a private view of `PBWINGLOBALS` (`game/pbwindow.h`).
+- Status: done. View types 158 → 7 (counting typedef names; the baseline counted struct tags only); no address-suffixed type names. The 7 left are commented: `CameraStateView`, `PsysDataView`, `TowerStaticsView` and `BTextPoolView` are complete layouts of consecutive variables that the original addresses from the first one; `ScratchView` (`gauntworld.c`) and `TimerSampleView` (`ml_timer.c`) do the same for one function each; `CodecVtblView` keeps calls virtual.
+- `*gWinGlobals` has one type, `PBGLOBAL` (`game/pbwindow.h`), with its frame, blit, model and texture blocks; the 15 private copies are gone. Not settled: `PBGLOBAL_ATTRIBUTE`, whose light arrays overlap between `mb_lights.c`, `pb_winglobals.c` and `pb_objregs.cpp`.
+- Lessons: most views convert field by field. Where the typed form changed the code: keep `(T *)((u8 *)base + off) + i` instead of `&arr[i]`; drop a local that only existed to hold the view pointer (it costs a stack slot); compare signedness (`cmpwi`/`cmplwi`) with the real field, which may be the one that is wrong.
+- Left for R3/R5: 193 address-suffixed function and variable names.
 
 #### R3 Address-named inline helpers
 - Baseline: 243 `fn_XXXXXXXX_*` names; top `player.c` 58, `sfx.c` 54, `memcard.c` 27, `items.c` 21.
@@ -131,7 +134,7 @@ Status: `open` unless the item has a `Status:` line. Each item: Goal / Scope / P
 - Order: `ps2/*`, `sys/ml_mem`, `sys/*`, `mb/*`, `pb/*`, `g3d/*`, `anim/*`, `audio/*`, `sound/*`, `world/*`, `enemy/*`, `sfx/*`, `game/*`, `boss/*`, `shop/*`, `movie/*`, `ui/*`, `game/gamemain`.
 - Done when: `grep -rcE '^\s*extern\b' src/game` totals only intra-module/linker-symbol cases each with a comment; every game TU includes its own header; each struct defined once.
 - Status: every module in the order above has its header, and 105 of 106 game TUs include their own (missing: `g3d/g3dMath3D.cpp`, skipped). `extern` lines 4987 → 376: about 265 SDK/MSL or linker symbols, 106 another game TU's, 6 of the same file.
-- Cross-TU declarations: 171 left including prototypes, each block with a comment saying why. Groups: `g3dMath3D.cpp` functions by mangled name; `src/auto` units; `gWinGlobals` views (R2); TUs that need another prototype than the header's (`critter.c`, `sfx.c`, `worldcol.c`, `btricol.c`, `pb_diag.c`, `fakelib.c`, `sounds.c`).
+- Cross-TU declarations: 171 left including prototypes, each block with a comment saying why. Groups: `g3dMath3D.cpp` functions by mangled name; `src/auto` units; TUs that need another prototype than the header's (`critter.c`, `sfx.c`, `worldcol.c`, `btricol.c`, `pb_diag.c`, `fakelib.c`, `sounds.c`).
 - Same-file `extern`s: done. The 6 left are needed (`.bss`/`.sbss` order, `ThermBlit` size, `DoTransporter`'s extra argument) and commented.
 - Open: SDK/MSL `extern`s → `dolphin/`/MSL headers (mind P5); a C view header for `g3dMath3D.cpp`; unused forwarding headers `include/game/{g3dpad,gutil,ml_fmath,ml_mem,ml_text,sndvoice}.h` (0 includers) and `mb_font.h` (4).
 
@@ -178,7 +181,7 @@ Status: `open` unless the item has a `Status:` line. Each item: Goal / Scope / P
 
 1. R6, R7, F1-pass-1 (mechanical; per-file parallel). Done except R6 process notes.
 2. H per module in dependency order (one agent per module; never two agents in one TU). Headers done; the open points in H's `Status:` remain.
-3. R2, R4 per module after its H.
+3. R2 (done), R4 per module after its H.
 4. F1 passes 2–3 (done), F2–F5 per function.
 5. R3, R5, F6, F7 opportunistically.
 
