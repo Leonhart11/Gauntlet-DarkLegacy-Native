@@ -6,6 +6,7 @@
 #include "game/sys/ml_mem.h"
 #include "game/sys/version.h"
 #include "game/sys/main.h"
+#include "game/mb/mb_window.h"
 
 typedef struct {
     s32 x;
@@ -69,7 +70,6 @@ void *MBNewBlit(char *, s32, s32);
 void *MBCreateBlit(s32, s32, s32, s32, s32, s32);
 s32 MBOX_FindTexture(char *, s32);
 void MBOX_NewObject(char *, char *, s32, s32);
-void MBWindowZoom(f32);
 int sprintf(char *, char *, ...);
 void AudioStreamStop(void);
 s32 AudioSysUpdate(s32);

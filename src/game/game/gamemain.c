@@ -18,6 +18,7 @@
 #include "game/sys/recorder.h"
 #include "game/sys/memcard.h"
 #include "game/sys/main.h"
+#include "game/mb/mb_window.h"
 
 /*
  * game/game/gamemain.c -- the top-level game-flow TU (a slice of it).
@@ -110,35 +111,6 @@ extern s16   CompassPos[2];
 extern f32   CompassScale;
 extern f32   CompassZ;
 extern s32   CompassAlpha;
-/* Verified partial view of mb_window.c's MBWINDOW/MBCamNode.
- * The camera basis starts at +0x64; position follows its twelve floats. */
-typedef struct GamemainWindowCamera {
-    f32 mat[12];
-    f32 pos[3];
-} GamemainWindowCamera;
-typedef struct GamemainWindowView {
-    f32 xscale;
-    f32 yscale;
-    f32 xcenter;
-    f32 ycenter;
-    f32 invunitscale;
-    f32 width;
-    f32 height;
-    f32 ang;
-    f32 hang;
-    f32 tanAng;
-    f32 tanHang;
-    f32 cotAng;
-    f32 cotHang;
-    f32 cosAng;
-    f32 cosHang;
-    f32 rect1[4];
-    f32 rect2[4];
-    f32 nearZ;
-    f32 farZ;
-    GamemainWindowCamera cam;
-} GamemainWindowView;
-extern GamemainWindowView* gMBCurWindow;
 extern void  InitPlayerControls(void);
 extern void  ControlsUpdate(void);
 extern void  AnimInit(void);
@@ -277,8 +249,6 @@ extern void  init_prefs(void);
 extern void  MBTreeSetFlags(void* node, s32 flags, s32 arg2);
 extern void  MBTreeClearFlags(void* node, s32 flags, s32 arg2);
 extern void  MBTreeSetAlpha(void* node, s32 alpha, s32 arg2);
-extern void  MBWindowTo3D(s16* screen, GamemainWindowCamera* camera,
-                          f32* out, f32 depth);
 
 /* Other game entry points. */
 extern s32 LoadGauntWorldStart(s32 arg0);   /* gauntworld.obj */
@@ -2210,7 +2180,7 @@ void UpdateCompass(void)
             MBTreeSetFlags(Compass, 1, 0);
         } else {
             MBTreeClearFlags(Compass, 1, 0);
-            MBWindowTo3D(CompassPos, &gMBCurWindow->cam,
+            MBWindowTo3D(CompassPos, &gMBCurWindow->worldcammat,
                          ((MBObject*)Compass)->mat[3], CompassZ);
             for (i = 0; i < 3; i++) {
                 ((MBObject*)Compass)->scale[i] = CompassScale;

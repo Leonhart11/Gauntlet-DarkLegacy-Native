@@ -89,6 +89,7 @@ typedef unsigned long size_t;
 #include "game/ps2/fakelib.h"
 #include "game/mb/mb_lights.h"
 #include "game/mb/mb_stats.h"
+#include "game/mb/mb_window.h"
 
 /* ---- MB_MAIN globals (resolved via symbols.txt / auto data objects) ---- */
 /* Screen block hung off PBWINGLOBALS::screen (partial view: only the
@@ -100,16 +101,10 @@ typedef struct PBGLOBAL_FRAME {
     /* 0x10 */ s32 mode;           /* 1 = skip the full present path */
 } PBGLOBAL_FRAME;
 
-/* Partial view of the live MB window (mb_window.c MBWINDOW, 0x1A8 bytes). */
-typedef struct MBWorldWindow {
-    /* 0x00 */ u8 unk00[0x84];
-    /* 0x84 */ f32 frontYaw[1];    /* face-yaw state, start of the block */
-} MBWorldWindow;
 
 extern PBWINGLOBALS* gWinGlobals; /* 0x80344FC0 : window/model-mgr context ptr */
 extern u32 sSeconds;             /* pbutils frame-time counter (owned by pbutils) */
 
-extern MBWorldWindow* gMBCurWindow; /* live MB window */
 
 extern u8 gDmaNullPacket;          /* MBInit registration blob (passed by address) */
 
@@ -156,7 +151,6 @@ extern void pbDmaSchedule(int a, void* b, int c);
 extern void pbSetVirtualScreenSize(f32 w, f32 h);
 extern void MBOX_ResetModels(void);
 extern void MBTreeInit(void);
-extern void MBInitWindows(void);
 extern void MBResetFontData(void);
 extern void MBClearText(void);
 
@@ -309,7 +303,7 @@ void MBEndFrame(void) {
     reset_timer_funcFYB(0x15);
 
     pbResetTextures();
-    InitFrontFaceYaw(gMBCurWindow->frontYaw);
+    InitFrontFaceYaw(&gMBCurWindow->worldcammat.mat[8]);
     pbTreeTraverse();
     MBClearText();
     MBResetBlits();

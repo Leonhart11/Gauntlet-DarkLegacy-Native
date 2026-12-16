@@ -2,6 +2,7 @@
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
 #include "game/mb/mb_poly.h"
+#include "game/mb/mb_window.h"
 /*
  * pb_tree.cpp - scene-tree traversal + per-node render dispatch (PB_TREE.OBJ).
  *
@@ -107,7 +108,6 @@ void MBRenderText(void);
 /* ps2/ml_error.c */
 
 extern PBWINGLOBALS* gWinGlobals;
-extern char* gMBCurWindow;      /* current MB window (mb_window.c) */
 extern PBTREENODE* gMBTreeRoot; /* tree root (mb_tree.c) */
 
 /* this TU's fns (definitions below, target emission order) */
@@ -155,7 +155,7 @@ u32 view_flag[0x180];      /* 0x802C8DF8  node-vis bitmask (MBNodeSetVis/IsVis) 
 void pbTreeTraverse(void)
 {
     InitSortObjects();
-    CopyMat4((f32 *)(gMBCurWindow + 228), (f32 *)matrix_stack);
+    CopyMat4(gMBCurWindow->cammat, (f32 *)matrix_stack);
     node_flags[0] = 1;
     matrix_level = 0;
     alpha_tree_dist = -1.0f;

@@ -12,6 +12,7 @@
 #include "game/sys/sysservice.h"
 #include "game/mb/mb_camera.h"
 #include "game/mb/mb_main.h"
+#include "game/mb/mb_window.h"
 
 void DEMOInit(s32);
 void ARInit(s32, s32);
@@ -117,7 +118,6 @@ void FontEndFrame(void);
 void ResetClock(void);
 void InitControls(void);
 void default_options(void);
-void MBWindowZoom(f32);
 void pbDmaSchedule(s32, char *, s32);
 void pbLoadPalettes(void);
 void sprintf(char *, char *, ...);

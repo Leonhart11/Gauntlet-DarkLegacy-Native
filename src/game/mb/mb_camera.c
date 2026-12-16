@@ -26,6 +26,7 @@
 #include "game/mb/mb_camera.h"
 #include "game/pbwindow.h"
 #include "game/ps2/ml_fmath.h"
+#include "game/mb/mb_window.h"
 
 #ifndef offsetof
 #define offsetof(type, memb) ((u32) & ((type*)0)->memb)
@@ -65,7 +66,6 @@ typedef struct MBCameraWindowView {
     f32 cammat[4][4];
 } MBCameraWindowView;
 
-extern u8* gMBCurWindow;
 /* .sbss (emitted in reverse definition order) */
 s32 mb_camera_origin_fix;
 s32 mb_camera_set;

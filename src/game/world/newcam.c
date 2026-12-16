@@ -7,6 +7,7 @@
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
 #include "game/mb/mb_camera.h"
+#include "game/mb/mb_window.h"
 
 /* newcam.c -- NEWCAM.OBJ (Gauntlet Dark Legacy camera system), Matching.
  *
@@ -250,29 +251,7 @@ extern f32       spfmul;      /* debug-camera speed ramp factor */
 extern struct NcLevelData* gCurLevel;   /* level record; +0x60 = active CAMERA* (bounds) */
 
 
-/*
- * NEWCAM projection-parameter block: the live MB window (mb_window.c's
- * MBWINDOW, .sbss pointer gMBCurWindow).  Partial LOCAL view carrying only
- * the fields this TU touches; field names come from mb_window.c's own
- * MBWINDOW/MBCamNode typedefs (the TU that owns and types the full struct),
- * not invented: half-FOV angles ang/hang at 0x1C/0x20 (newcam takes tan() of
- * them directly, not the struct's precomputed tanAng/tanHang), and the
- * default camera node's basis matrix + position (cam.mat/cam.pos) at 0x64.
- */
-typedef struct NcProjCamNode {
-    f32 mat[12];   /* 0x00 3x4 camera matrix */
-    f32 pos[3];    /* 0x30 camera position */
-} NcProjCamNode;    /* mb_window.c: MBCamNode */
 
-typedef struct NcProjWindow {
-    u8  pad_00[0x1C];
-    f32 ang;            /* 0x1C */
-    f32 hang;           /* 0x20 */
-    u8  pad_24[0x64 - 0x24];
-    NcProjCamNode cam;  /* 0x64 */
-} NcProjWindow;          /* partial view of mb_window.c: MBWINDOW (0x1A8) */
-
-extern NcProjWindow* gMBCurWindow;
 /* seed vector for YawVec3 (a fixed unit direction). */
 
 /* ----- external helpers (G3D math layer) ----- */
@@ -288,7 +267,6 @@ extern double __frsqrte(double);
 extern s32 NewCamLimitPlayerDpos(NcCamera* cam, NcPlayer* player, f32* vel, s32 slide);
 
 /* MB window/camera projection layer (mb_camera.c / mb_window.c / pb_window.c). */
-extern void MBWindowZoom(f32 zoom);
 extern void MBWindowProjection(f32 angle, f32 aspect);
 extern void pbUpdateMatricies(void);
 extern void DoShake(Vec3* position, Vec3* attention);
@@ -1150,8 +1128,8 @@ void CalcFrustrumNormals(Vec3 *pos, Vec3 *unused, NcPlane *out, f32 angle) {
     c.x = pos->y * v.z - pos->z * v.y;
     c.y = pos->z * v.x - pos->x * v.z;
     c.z = pos->x * v.y - pos->y * v.x;
-    sx = tan(gMBCurWindow->ang / 2.0);
-    sy = tan(gMBCurWindow->hang / 2.0);
+    sx = tan(gMBCurWindow->hviewang / 2.0);
+    sy = tan(gMBCurWindow->vviewang / 2.0);
     v.x *= sx;
     v.y *= sx;
     v.z *= sx;
@@ -1603,10 +1581,10 @@ void DebugCamExtract(void) {
         CamReset(DebugCam);
         newcam_inited = 1;
     }
-    CopyMat3(gMBCurWindow->cam.mat, (f32 *)DebugCam);
-    DebugCam->position.x = gMBCurWindow->cam.pos[0];
-    DebugCam->position.y = gMBCurWindow->cam.pos[1];
-    DebugCam->position.z = gMBCurWindow->cam.pos[2];
+    CopyMat3(gMBCurWindow->worldcammat.mat, (f32 *)DebugCam);
+    DebugCam->position.x = gMBCurWindow->worldcammat.pos[0];
+    DebugCam->position.y = gMBCurWindow->worldcammat.pos[1];
+    DebugCam->position.z = gMBCurWindow->worldcammat.pos[2];
     DebugCam->direction.x = ((f32 *)DebugCam)[8];
     DebugCam->direction.y = ((f32 *)DebugCam)[9];
     DebugCam->direction.z = ((f32 *)DebugCam)[10];

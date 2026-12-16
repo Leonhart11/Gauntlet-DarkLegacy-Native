@@ -7,6 +7,7 @@
 #include "game/ps2/ml_fmath.h"
 #include "game/sys/main.h"
 #include "game/mb/mb_camera.h"
+#include "game/mb/mb_window.h"
 
 typedef struct {
     f32 m[4][4];
@@ -71,7 +72,6 @@ extern s32 gBossKeyBlit;
 extern u8 *gBossObj;
 extern u8 *gCurLevel;
 extern f32 *gStartTransmitter;
-extern u8 *gMBCurWindow;
 extern f32 gCameraWindowScaleY;
 extern f32 gCameraWindowScaleX;
 extern f32 gClockFrameStep;
@@ -190,9 +190,9 @@ static inline void SnapCam(f32 *pos) {
     gGameCamera[0xB0 / 4] = pos[0];
     gGameCamera[0xB4 / 4] = pos[1];
     gGameCamera[0xB8 / 4] = pos[2];
-    dir[0] = gGameCamera[0xA4 / 4] - *(f32 *)(gMBCurWindow + 0x94);
-    dir[1] = gGameCamera[0xA8 / 4] - *(f32 *)(gMBCurWindow + 0x98);
-    dir[2] = gGameCamera[0xAC / 4] - *(f32 *)(gMBCurWindow + 0x9C);
+    dir[0] = gGameCamera[0xA4 / 4] - gMBCurWindow->worldcammat.pos[0];
+    dir[1] = gGameCamera[0xA8 / 4] - gMBCurWindow->worldcammat.pos[1];
+    dir[2] = gGameCamera[0xAC / 4] - gMBCurWindow->worldcammat.pos[2];
     gGameCamera[0xF4 / 4] = sqrtf_inline(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
     GetYawPitch(dir, &gGameCamera[0xEC / 4], &gGameCamera[0x104 / 4]);
 }
@@ -424,7 +424,6 @@ static inline void CheckPlane(f32 dist, s32 bit, f32 *best, s32 *side, s32 *mask
 
 extern s32 gPointViewNearPlane;
 extern s32 gPointViewClipFlags;
-extern u8 *gMBCurWindow;
 f32 PointViewDist(f32 *pos, f32 radius) {
     s32 mask = 0;
     s32 side = 0;
@@ -432,19 +431,19 @@ f32 PointViewDist(f32 *pos, f32 radius) {
     f32 best = 1.0e20f;
     f32 d, x, y, hz, vz;
 
-    d = z - *(f32 *)(gMBCurWindow + 0x5C) - radius;
+    d = z - gMBCurWindow->frontclip - radius;
     CheckPlane(d, 1, &best, &side, &mask);
-    hz = z * *(f32 *)(gMBCurWindow + 0x24);
-    vz = z * *(f32 *)(gMBCurWindow + 0x28);
+    hz = z * gMBCurWindow->hvam;
+    vz = z * gMBCurWindow->vvam;
     x = pos[0];
-    d = *(f32 *)(gMBCurWindow + 0x34) * (x + hz) - radius;
+    d = gMBCurWindow->hcos * (x + hz) - radius;
     CheckPlane(d, 0x10, &best, &side, &mask);
-    d = *(f32 *)(gMBCurWindow + 0x34) * (hz - x) - radius;
+    d = gMBCurWindow->hcos * (hz - x) - radius;
     CheckPlane(d, 0x20, &best, &side, &mask);
     y = pos[1];
-    d = *(f32 *)(gMBCurWindow + 0x38) * (y + vz) - radius;
+    d = gMBCurWindow->vcos * (y + vz) - radius;
     CheckPlane(d, 0x200, &best, &side, &mask);
-    d = *(f32 *)(gMBCurWindow + 0x38) * (vz - y) - radius;
+    d = gMBCurWindow->vcos * (vz - y) - radius;
     CheckPlane(d, 0x100, &best, &side, &mask);
     gPointViewNearPlane = side;
     gPointViewClipFlags = mask;
@@ -742,9 +741,9 @@ void BossCamBossCalc(void) {
     }
 
     if (gBossCamActive == 0) {
-        dir[0] = gGameCamera[0xA4 / 4] - *(f32 *)(gMBCurWindow + 0x94);
-        dir[1] = gGameCamera[0xA8 / 4] - *(f32 *)(gMBCurWindow + 0x98);
-        dir[2] = gGameCamera[0xAC / 4] - *(f32 *)(gMBCurWindow + 0x9C);
+        dir[0] = gGameCamera[0xA4 / 4] - gMBCurWindow->worldcammat.pos[0];
+        dir[1] = gGameCamera[0xA8 / 4] - gMBCurWindow->worldcammat.pos[1];
+        dir[2] = gGameCamera[0xAC / 4] - gMBCurWindow->worldcammat.pos[2];
         dist = sqrtf_inline(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
         gGameCamera[0x100 / 4] = 0.0f;
     } else {

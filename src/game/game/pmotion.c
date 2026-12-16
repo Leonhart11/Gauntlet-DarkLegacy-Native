@@ -3,6 +3,7 @@
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
 #include "game/mb/mb_util.h"
+#include "game/mb/mb_window.h"
 
 /* auto/text_8008091C.c: get_player_pos from sabishii-bit's draft of get_player_pos (game/game/pmotion.c): their file with the other functions removed, names mapped to this project's symbols. */
 /*
@@ -2093,7 +2094,6 @@ extern f32 gGameTime; /* gGameTime */
 extern s64 gControllerButtons;
 extern s32 sFlags;
 extern f32 gClockFrameStep;
-extern u8* gMBCurWindow;
 extern s32 gBossRuneState;
 extern s32 gBossActive;
 extern s32 it_player;
@@ -3641,7 +3641,7 @@ void PlayerMotion(Player* p) {
     }
 
     p->hud_flags &= ~1;
-    camYaw = (f32)(atan2_inline(*(f32*)(gMBCurWindow + 0x84), *(f32*)(gMBCurWindow + 0x8C)) + 3.141592654);
+    camYaw = (f32)(atan2_inline(gMBCurWindow->worldcammat.mat[8], gMBCurWindow->worldcammat.mat[10]) + 3.141592654);
     motionType = GetPlayerDMotion(p, camYaw);
     if (motionType == 15) {
         directionKind = 1;

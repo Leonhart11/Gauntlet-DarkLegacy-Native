@@ -16,6 +16,7 @@
 #include "game/ps2/ml_fmath.h"
 #include "game/sys/ml_mem.h"
 #include "game/mb/mb_camera.h"
+#include "game/mb/mb_window.h"
 /* camera.c -- head of CAMERA.OBJ (game camera system), NonMatching.
  *
  * Function names recovered from shell3D.pdb (CAMERA.OBJ) where anchored by a
@@ -1829,13 +1830,10 @@ extern s32 cam_screen_max_x;
 extern s32 cam_screen_min_x;
 extern s32 gCamTargetItemIdx;
 extern s32 lbl_80344A28;
-extern u8* gMBCurWindow;
 extern f32 gCameraTargetPositions[9][3];
 extern f32 gDefaultPlayerPosition[3];
 
 /* --- external projection / math helpers (G3D / pb layer) --- */
-void MBWindowProject(f32* world_pos, f32* camera_matrix, f32* out_eye,
-                     s16* out_xy);
 /* CAMERA.OBJ uses the PS2-facing float trig ABI despite the MSL symbol names. */
 extern f32 sin(f32 x);
 extern f32 cos(f32 x);
@@ -1942,7 +1940,7 @@ void get_screen_pos(s32 arg0, s32 *arg1, s32 *arg2, void *arg3) {
 void get_actual_screen_pos(s32 arg0, f32 *arg1, f32 *arg2, s32 arg3) {
     s16 pos[2];
 
-    MBWindowProject((f32 *)arg3, &gCameras[arg0].mat[0][0], 0, pos);
+    MBWindowProject((f32 *)arg3, (MBCamNode *)&gCameras[arg0].mat[0][0], 0, pos);
     *arg1 = pos[0];
     *arg2 = pos[1];
 }
@@ -2048,7 +2046,7 @@ void do_camera(void) {
             if (__abs(ent->state) == 1) {
                 s16 a[2];
                 s16 b[2];
-                MBWindowProject((f32 *)(ent->obj + 0x40), view, 0, a);
+                MBWindowProject((f32 *)(ent->obj + 0x40), (MBCamNode *)view, 0, a);
                 ent->scr[0][0] = a[0];
                 ent->scr[0][1] = a[1];
                 if (ent->scr[0][0] < -2000.0) {
@@ -2061,7 +2059,7 @@ void do_camera(void) {
                 } else if (ent->scr[0][1] > 2000.0) {
                     ent->scr[0][1] = 2000.0f;
                 }
-                MBWindowProject((f32 *)(ent->obj + 0x30), view, 0, b);
+                MBWindowProject((f32 *)(ent->obj + 0x30), (MBCamNode *)view, 0, b);
                 ent->scr[1][0] = b[0];
                 ent->scr[1][1] = b[1];
                 if (ent->scr[1][0] < -2000.0) {
@@ -2089,7 +2087,7 @@ void do_camera(void) {
             if (__abs(ent->state) == 1) {
                 s16 c[2];
                 s16 d[2];
-                MBWindowProject((f32 *)(ent->obj + 0x40), view, 0, c);
+                MBWindowProject((f32 *)(ent->obj + 0x40), (MBCamNode *)view, 0, c);
                 ent->scr[2][0] = c[0];
                 ent->scr[2][1] = c[1];
                 if (ent->scr[2][0] < -2000.0) {
@@ -2102,7 +2100,7 @@ void do_camera(void) {
                 } else if (ent->scr[2][1] > 2000.0) {
                     ent->scr[2][1] = 2000.0f;
                 }
-                MBWindowProject((f32 *)(ent->obj + 0x30), view, 0, d);
+                MBWindowProject((f32 *)(ent->obj + 0x30), (MBCamNode *)view, 0, d);
                 ent->scr[3][0] = d[0];
                 ent->scr[3][1] = d[1];
                 if (ent->scr[3][0] < -2000.0) {
@@ -2524,9 +2522,7 @@ extern f64 __frsqrte(f64 x);
 extern f32 atan2(f32 y, f32 x);
 extern f32 sin(f32 angle);
 extern f32 cos(f32 angle);
-void MBWindowSetRegion(f32 left, f32 right, f32 top, f32 bottom, f32 depth);
 u32 pbGetTime(void);
-void MBWindowZoom(f32 zoom);
 void* EnemyTypePrefix(s32 enemyType);
 void* AtreeMatch(void* tree, char* name, s32 required);
 void DeleteItem(void* item, s32 immediate);
@@ -2759,7 +2755,6 @@ extern f32 att_move_pitch, att_move_yaw, adp, ady;
 extern f32 att_face_pitch, att_face_yaw;
 extern f32 gWorldFloorMinY;
 extern f32 gDefaultPlayerPosition[];
-extern u8* gMBCurWindow;
 void ChangeWindow(void);
 s32 find_closest_milestone(f32* pos);
 
@@ -3535,7 +3530,7 @@ static inline void FollowNormalizePosition(Camera* cam) {
 static inline void get_actual_screen_pos_inline(s32 camIdx, f32* x, f32* y, f32* worldPos) {
     s16 pos[2];
 
-    MBWindowProject(worldPos, &((Camera*)(gCameraStateRaw + CAMERA_STATE_CAMERAS_OFF))[camIdx].mat[0][0], 0, pos);
+    MBWindowProject(worldPos, (MBCamNode *)&((Camera*)(gCameraStateRaw + CAMERA_STATE_CAMERAS_OFF))[camIdx].mat[0][0], 0, pos);
     *x = pos[0];
     *y = pos[1];
 }
@@ -3544,7 +3539,7 @@ static inline void get_actual_screen_pos_inline(s32 camIdx, f32* x, f32* y, f32*
 static inline void FollowGetScreenPos(Camera* cameras, s32 camIdx, f32* x, f32* y, f32* worldPos) {
     s16 pos[2];
 
-    MBWindowProject(worldPos, &cameras[camIdx].mat[0][0], 0, pos);
+    MBWindowProject(worldPos, (MBCamNode *)&cameras[camIdx].mat[0][0], 0, pos);
     *x = pos[0];
     *y = pos[1];
 }
@@ -4071,9 +4066,7 @@ extern f64 __frsqrte(f64 x);
 extern f32 atan2(f32 y, f32 x);
 extern f32 sin(f32 angle);
 extern f32 cos(f32 angle);
-void MBWindowSetRegion(f32 left, f32 right, f32 top, f32 bottom, f32 depth);
 u32 pbGetTime(void);
-void MBWindowZoom(f32 zoom);
 void* EnemyTypePrefix(s32 enemyType);
 void* AtreeMatch(void* tree, char* name, s32 required);
 void DeleteItem(void* item, s32 immediate);
@@ -4282,7 +4275,6 @@ extern f32 att_move_pitch, att_move_yaw, adp, ady;
 extern f32 att_face_pitch, att_face_yaw;
 extern f32 gWorldFloorMinY;
 extern f32 gDefaultPlayerPosition[];
-extern u8* gMBCurWindow;
 void ChangeWindow(void);
 s32 find_closest_milestone(f32* pos);
 
@@ -4613,7 +4605,7 @@ static inline void updateView(u8 *b) {
 static inline void checkOnScreen(u8 *p, f32 *mtx, s32 cam, s32 i, s32 *ret) {
     f32 v[2];
     s16 pos[2];
-    MBWindowProject((f32 *)(p + 0x54), mtx, 0, pos);
+    MBWindowProject((f32 *)(p + 0x54), (MBCamNode *)mtx, 0, pos);
     v[0] = pos[0];
     v[1] = pos[1];
     if (pos[0] < (f32)(cam_screen_min_x + 0x1E) || v[0] > (f32)(cam_screen_max_x - 0x1E) ||
@@ -4741,6 +4733,8 @@ typedef struct {
     /* 0x8A8 */ u8 pad8A8[0x335C - 0x8A8];
 } PlayerView_80025CEC;
 
+/* view of MBWINDOW (game/mb/mb_window.h); real type changes codegen:
+ * reading gMBCurWindow->hcenter/vcenter directly reorders screen_limitation */
 typedef struct {
     u8 pad0[8];
     f32 hcenter;
@@ -4837,7 +4831,7 @@ s32 camera_debug_supervisor(s32 arg0, f32 *move) {
     pos[0] = p->pos[0] + move[0];
     pos[1] = p->pos[1] + move[1];
     pos[2] = p->pos[2] + move[2];
-    MBWindowProject(pos, view, 0, scr);
+    MBWindowProject(pos, (MBCamNode *)view, 0, scr);
     x = scr[0];
     y = scr[1];
 
@@ -4851,7 +4845,7 @@ s32 camera_debug_supervisor(s32 arg0, f32 *move) {
             pos2[0] = p->pos44[0] + move[0];
             pos2[1] = p->pos44[1] + move[1];
             pos2[2] = p->pos44[2] + move[2];
-            MBWindowProject(pos2, view, 0, scr2);
+            MBWindowProject(pos2, (MBCamNode *)view, 0, scr2);
             if (e->limitedTop[1] - e->limitedBottom[1] <= y - scr2[1]) {
                 move[0] = 0.0f;
                 move[1] = 0.0f;
@@ -5640,9 +5634,7 @@ extern f64 __frsqrte(f64 x);
 extern f32 atan2(f32 y, f32 x);
 extern f32 sin(f32 angle);
 extern f32 cos(f32 angle);
-void MBWindowSetRegion(f32 left, f32 right, f32 top, f32 bottom, f32 depth);
 u32 pbGetTime(void);
-void MBWindowZoom(f32 zoom);
 void* EnemyTypePrefix(s32 enemyType);
 void* AtreeMatch(void* tree, char* name, s32 required);
 void DeleteItem(void* item, s32 immediate);
@@ -5847,7 +5839,6 @@ extern f32 att_move_pitch, att_move_yaw, adp, ady;
 extern f32 att_face_pitch, att_face_yaw;
 extern f32 gWorldFloorMinY;
 extern f32 gDefaultPlayerPosition[];
-extern u8* gMBCurWindow;
 void ChangeWindow(void);
 s32 find_closest_milestone(f32* pos);
 
@@ -6627,9 +6618,7 @@ extern f64 __frsqrte(f64 x);
 extern f32 atan2(f32 y, f32 x);
 extern f32 sin(f32 angle);
 extern f32 cos(f32 angle);
-void MBWindowSetRegion(f32 left, f32 right, f32 top, f32 bottom, f32 depth);
 u32 pbGetTime(void);
-void MBWindowZoom(f32 zoom);
 void* EnemyTypePrefix(s32 enemyType);
 void* AtreeMatch(void* tree, char* name, s32 required);
 void DeleteItem(void* item, s32 immediate);
@@ -6834,7 +6823,6 @@ extern f32 att_move_pitch, att_move_yaw, adp, ady;
 extern f32 att_face_pitch, att_face_yaw;
 extern f32 gWorldFloorMinY;
 extern f32 gDefaultPlayerPosition[];
-extern u8* gMBCurWindow;
 void ChangeWindow(void);
 s32 find_closest_milestone(f32* pos);
 
@@ -8989,7 +8977,7 @@ f32 someone_will_be_off_screen(s32 arg0, f32 *pos) {
     mgr->views[arg0].mat_pos_z = pos[2];
     for (i = 0, ent = mgr->entries; i < 15; i++, ent++) {
         if (ent->state != 0) {
-            MBWindowProject((f32 *)(ent->obj + 0x40), &((CameraStateView *)gCameraStateRaw)->cameras[arg0].mat[0][0], 0, sc0);
+            MBWindowProject((f32 *)(ent->obj + 0x40), (MBCamNode *)&((CameraStateView *)gCameraStateRaw)->cameras[arg0].mat[0][0], 0, sc0);
             x = sc0[0];
             y = sc0[1];
             if (x < minX) {
@@ -9004,7 +8992,7 @@ f32 someone_will_be_off_screen(s32 arg0, f32 *pos) {
             if (y > maxY) {
                 maxY = y;
             }
-            MBWindowProject((f32 *)(ent->obj + 0x30), &((CameraStateView *)gCameraStateRaw)->cameras[arg0].mat[0][0], 0, sc1);
+            MBWindowProject((f32 *)(ent->obj + 0x30), (MBCamNode *)&((CameraStateView *)gCameraStateRaw)->cameras[arg0].mat[0][0], 0, sc1);
             x = sc1[0];
             y = sc1[1];
             if (x < minX) {
@@ -9923,9 +9911,7 @@ extern f64 __frsqrte(f64 x);
 extern f32 atan2(f32 y, f32 x);
 extern f32 sin(f32 angle);
 extern f32 cos(f32 angle);
-void MBWindowSetRegion(f32 left, f32 right, f32 top, f32 bottom, f32 depth);
 u32 pbGetTime(void);
-void MBWindowZoom(f32 zoom);
 void* EnemyTypePrefix(s32 enemyType);
 void* AtreeMatch(void* tree, char* name, s32 required);
 void DeleteItem(void* item, s32 immediate);
@@ -10130,7 +10116,6 @@ extern f32 att_move_pitch, att_move_yaw, adp, ady;
 extern f32 att_face_pitch, att_face_yaw;
 extern f32 gWorldFloorMinY;
 extern f32 gDefaultPlayerPosition[];
-extern u8* gMBCurWindow;
 void ChangeWindow(void);
 s32 find_closest_milestone(f32* pos);
 
@@ -10171,7 +10156,7 @@ void InitCamera(s32 resetAll)
     f32 pitch;
     f32 z0;
     u8* row4;
-    u8* win;
+    MBWINDOW* win;
     f32 zf;
     f32 zv;
     Camera* dc;
@@ -10679,10 +10664,10 @@ void InitCamera(s32 resetAll)
         ChangeWindow();
         MBWindowZoom(1.0471976f);
         win = gMBCurWindow;
-        q20 = (f32*)(win + 20);
-        q8 = (f32*)(win + 8);
-        q24 = (f32*)(win + 24);
-        q12 = (f32*)(win + 12);
+        q20 = &win->width;
+        q8 = &win->hcenter;
+        q24 = &win->height;
+        q12 = &win->vcenter;
         zf = 0.0f;
         cam_screen_min_x = (s32)(*q8 - *q20 / 2.0f);
         cam_screen_max_x = (s32)(*q20 / 2.0f + *q8);
@@ -10748,7 +10733,6 @@ extern s32 WindowBottom;
 extern s32 WindowFudge;
 extern f32 gCameraWindowScaleY;
 extern f32 gCameraWindowScaleX;
-void MBWindowSetRegion(f32 a, f32 b, f32 c, f32 d, f32 e);
 void ChangeWindow(void) {
     s32 w = 0.5 * (WindowRightLim - WindowLeftLim);
     s32 cx = 0.5 * (WindowRightLim + WindowLeftLim);

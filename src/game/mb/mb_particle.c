@@ -6,6 +6,7 @@
 #include "game/sys/ml_mem.h"
 #include "game/mb/mb_camera.h"
 #include "game/mb/mb_main.h"
+#include "game/mb/mb_window.h"
 
 /* auto/text_800CBC4C.c: MBDrawPsys from sabishii-bit's draft of MBDrawPsys (game/mb/mb_particle.c): their file with the other functions removed, names mapped to this project's symbols. */
 /*
@@ -575,7 +576,6 @@ void  pbBlitSetTexture(s32 tex);
 extern void* gWinGlobals;
 extern f32   gVpScaleY;
 extern f32   gCameraMtx[16];
-extern f32*  gMBCurWindow;   /* active view/frustum basis */
 extern s32   psys_num_rendered;   /* quads drawn this frame */
 extern f32   psys_clip_left;   /* screen cull min x */
 extern f32   psys_clip_right;   /* screen cull max x */
@@ -1709,7 +1709,7 @@ void DrawPsysSub(f32 *pos, u32 color, s32 unused, s32 s, s32 t, f32 size) {
     u8 red;
     u8 green;
     PsysWinGlobals *mgr = (PsysWinGlobals *) gWinGlobals;
-    f32 *cam = (f32 *) ((u8 *) gMBCurWindow + 0x64);
+    f32 *cam = gMBCurWindow->worldcammat.mat;
     f32 p[4];
     f32 q[4];
     f32 a[4];

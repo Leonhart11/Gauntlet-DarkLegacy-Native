@@ -4,6 +4,7 @@
 #include "game/mb/mb_stats.h"
 #include "game/mb/mb_camera.h"
 #include "game/mb/mb_main.h"
+#include "game/mb/mb_window.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -349,7 +350,6 @@ s32 dbg_sync_sort_objects;                /* debug-bbox enable (DrawSortObjectsS
 extern s32* gWinDebug;               /* 0x80343FB8 : ptr; [0]=hide-objs [1]=... */
 extern s32 draw_psys_on;              /* 0xE-dispatch enable */
 extern u8* gWinGlobals;               /* 0x80344FC0 : window/model-mgr context */
-extern u8* gMBCurWindow;
 
 
 /* internal helpers (same TU) */
@@ -528,9 +528,9 @@ void MBSetupObject(MBObject* obj, MBObjEntry* entry, int allowDefer,
 void TopFaceMat(f32* mtx) {
     u8 pad[16];
     f32 side[3];
-    f32 dx = *(f32*)(gMBCurWindow + 0x94) - mtx[12];
-    f32 dy = *(f32*)(gMBCurWindow + 0x98) - mtx[13];
-    f32 dz = *(f32*)(gMBCurWindow + 0x9C) - mtx[14];
+    f32 dx = gMBCurWindow->worldcammat.pos[0] - mtx[12];
+    f32 dy = gMBCurWindow->worldcammat.pos[1] - mtx[13];
+    f32 dz = gMBCurWindow->worldcammat.pos[2] - mtx[14];
     f32 length;
 
     side[0] = dy * mtx[10] - dz * mtx[9];
@@ -563,9 +563,9 @@ void FaceCamMat(f32* mtx, f32 limit) {
     f32 cameraPitch;
     u8 pad[8];
 
-    toCamera[0] = *(f32*)(gMBCurWindow + 0x94) - mtx[12];
-    toCamera[1] = *(f32*)(gMBCurWindow + 0x98) - mtx[13];
-    toCamera[2] = *(f32*)(gMBCurWindow + 0x9C) - mtx[14];
+    toCamera[0] = gMBCurWindow->worldcammat.pos[0] - mtx[12];
+    toCamera[1] = gMBCurWindow->worldcammat.pos[1] - mtx[13];
+    toCamera[2] = gMBCurWindow->worldcammat.pos[2] - mtx[14];
     if (feq(limit, sZero)) {
         goto no_pitch;
     } else {
@@ -613,8 +613,8 @@ void QuickYawMat(f32* mtx) {
     u8 pad[16];
     f32 mz = mtx[10];
     f32 objectYaw = atan2(mtx[8], mz);
-    f32 cz = *(f32*)(gMBCurWindow + 0x8C);
-    f32 cameraYaw = atan2(*(f32*)(gMBCurWindow + 0x84), cz);
+    f32 cz = gMBCurWindow->worldcammat.mat[10];
+    f32 cameraYaw = atan2(gMBCurWindow->worldcammat.mat[8], cz);
     f32 yaw = (f32)(3.141592654 + cameraYaw) - objectYaw;
     f64 result;
 

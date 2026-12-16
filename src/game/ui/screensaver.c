@@ -15,6 +15,7 @@
 #include "game/mb/mb_struct.h"
 #include "game/mb/mb_camera.h"
 #include "game/mb/mb_main.h"
+#include "game/mb/mb_window.h"
 
 typedef struct Vec3f {
     f32 x, y, z;
@@ -158,7 +159,6 @@ extern void *sPowerupsBuf;
 extern s32 options_state;
 extern MBNodeView *gMBTreeRoot;
 extern MBNodeView *gMBPsysRoot;
-extern u8 *gMBCurWindow;
 extern s32 tower_boss_req[];
 extern u32 pad_edges[];
 extern u32 pad_levels[];
@@ -994,8 +994,8 @@ static void ScreenSaverUpdateWeap(s32 arg0) {
     wrapAngle(&sWeapons[arg0].angle);
     CreateDirMatrix((f32 *)mtx, (f32 *)&sWeapons[arg0].vel, 0);
     PitchMat3((f32 *)mtx, getAngle(arg0));
-    MulMat3((f32 *)mtx, (f32 *)(gMBCurWindow + 0x64), (f32 *)sWeapons[arg0].node);
-    MulVec4Mat4((f32 *)&sWeapons[arg0].pos, v, (f32 *)(gMBCurWindow + 0x64));
+    MulMat3((f32 *)mtx, gMBCurWindow->worldcammat.mat, (f32 *)sWeapons[arg0].node);
+    MulVec4Mat4((f32 *)&sWeapons[arg0].pos, v, gMBCurWindow->worldcammat.mat);
     if (sWeapons[arg0].pos.z > ssave_max_z) {
         side = 5;
     } else if (sWeapons[arg0].pos.z < ssave_min_z) {
