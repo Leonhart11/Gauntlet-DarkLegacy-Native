@@ -6,6 +6,7 @@
 #include "types.h"
 #include "game/sys/ml_mem.h"
 #include "game/audio/mempool.h"
+#include "game/audio/buffile.h"
 
 typedef struct AXPBADPCM {
     u16 a[8][2];
@@ -123,12 +124,7 @@ ADSTREAM gADS[1];
 ARQRequest gAdsArqRequest[2];
 extern AXVPB *sVoice[14];
 
-extern s32 FileBufClose(void *file);
 extern s32 FileBufOpen(void *file);
-extern void *FileBufStart(s32 desc);
-extern void FileBufSeek(void *file, s32 offset, s32 mode);
-extern s32 FileBufGet(void *file, void *dst, s32 size);
-extern void FileBufReopen(void *file);
 extern void dcsSetStreamFlag(void *stream, s32 looping);
 extern void dcsVoiceSetMaster(s32 channel, u32 left, u32 right);
 extern void sndVoiceSetVolume(AXVPB *voice, s32 volume); /* own AXVPB view; see g3d/sndvoice.h */
@@ -911,7 +907,7 @@ s32 AdsOpen(ADSTREAM *s, s32 arg1) {
             ret = 1;
         }
     } else {
-        s->file = FileBufStart(arg1);
+        s->file = FileBufStart((FILEBUF_OPEN *)arg1);
         if (s->file != NULL) {
             dcsSetStreamFlag(s->file, 1);
             ret = 1;

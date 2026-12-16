@@ -13,13 +13,7 @@
 #include "types.h"
 #include "game/dcs.h"
 #include "game/audio/mempool.h"
-
-/* FileBufStart consumes these three words at offsets 0, 4 and 8. */
-typedef struct FILEBUF_OPEN {
-    char* pathname;
-    u32 start;
-    u32 length;
-} FILEBUF_OPEN;
+#include "game/audio/buffile.h"
 
 /* GC dcsBankUnload consumes +0/+4 as numeric ARAM address/size and +28 as
  * duckScale. addrEE is retained as the stored RPC address word on this port;
@@ -83,7 +77,6 @@ void AdsSetVolume(void* ads, s32 volume);
 void AdsInit(s32 memory, s32 block, s32 mode);
 void* AdsNew(s32 size);
 s32 AdsOpen(void* ads, void* desc);
-void* FileBufStart(void* desc);
 s32 AdsPutBuffer(void* ads, void* data, u32 size, s32 flags);
 s32 adsUpdateStream(void* ads);
 

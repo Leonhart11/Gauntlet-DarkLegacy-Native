@@ -10,25 +10,8 @@
  * NonMatching: reconstruction in progress.
  */
 #include "types.h"
+#include "game/audio/buffile.h"
 #include "game/ps2/fakelib.h"
-
-typedef struct FileBuf {
-    s32 fd;
-    s32 start;
-    s32 size;
-    s32 remaining;
-    s32 bufferSize;
-    s32 available;
-    u8* cursor;
-    u8 reserved[0x24];
-    u8 buffer[0x20000];
-} FileBuf;
-
-typedef struct FileBufDesc {
-    char* path;
-    s32 start;
-    s32 size;
-} FileBufDesc;
 
 /* .bss: Xbox BUFFILE.OBJ gFileBuf (one handle). */
 FileBuf gFileBuf[1];
@@ -206,7 +189,7 @@ s32 FileBufReopen(FileBuf* file)
 }
 
 /* 0x800D4790  open a file ("OPEN FILE %s"), sceOpen */
-s32 FileBufOpen(FileBuf* file, FileBufDesc* desc)
+s32 FileBufOpen(FileBuf* file, FILEBUF_OPEN* desc)
 {
     volatile u8 scratch[16];
     s32 result;
@@ -225,27 +208,27 @@ s32 FileBufOpen(FileBuf* file, FileBufDesc* desc)
     }
 
     result = -1;
-    file->fd = sceOpen(desc->path, 1);
+    file->fd = sceOpen(desc->pathname, 1);
     if (file->fd < 0) {
         printf("DCSERROR: ");
-        printf("OPEN FILE %s\n", desc->path);
+        printf("OPEN FILE %s\n", desc->pathname);
     } else {
         result = 1;
         file->start = desc->start;
-        file->size = desc->size;
+        file->size = desc->length;
     }
     return result;
 }
 
 /* 0x800D4854  alloc handle+buffer and open, sceOpen */
-FileBuf* FileBufStart(FileBufDesc* desc)
+FileBuf* FileBufStart(FILEBUF_OPEN* desc)
 {
     s32 result;
     FileBuf* file;
     s32 i;
 
     file = 0;
-    if (desc->path == 0) {
+    if (desc->pathname == 0) {
         return gFileBuf;
     }
 
@@ -260,14 +243,14 @@ FileBuf* FileBufStart(FileBufDesc* desc)
         printf("No more FILEBUF handles\n");
     } else {
         result = -1;
-        file->fd = sceOpen(desc->path, 1);
+        file->fd = sceOpen(desc->pathname, 1);
         if (file->fd < 0) {
             printf("DCSERROR: ");
-            printf("OPEN FILE %s\n", desc->path);
+            printf("OPEN FILE %s\n", desc->pathname);
         } else {
             result = 1;
             file->start = desc->start;
-            file->size = desc->size;
+            file->size = desc->length;
         }
         if (result >= 0) {
             return file;

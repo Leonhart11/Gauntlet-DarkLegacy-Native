@@ -4,8 +4,9 @@
 #include "game/g3d/sndvoice.h"
 #include "game/sys/ml_mem.h"
 #include "game/audio/mempool.h"
+#include "game/audio/buffile.h"
 
-typedef struct FileBuf FileBuf;
+
 
 typedef struct ARQRequest {
     struct ARQRequest* next;
@@ -123,10 +124,6 @@ void DCInvalidateRange(void* addr, u32 nBytes);
 void ARQPostRequest(ARQRequest* req, u32 owner, u32 type, u32 priority, u32 src, u32 dst, u32 len, void* cb);
 
 
-FileBuf* FileBufStart(s32 id);
-s32 FileBufReopen(FileBuf* file);
-s32 FileBufClose(FileBuf* file);
-s32 FileBufGet(FileBuf* file, void* dst, s32 len);
 
 s32 dcsVoiceStart(s32, s32, s32);
 s32 dcsVoicePlay(s32);
@@ -546,7 +543,7 @@ s32 dcsBankLoad(s32 arg0) {
     s32 i;
     DcsBankEntry* e;
 
-    h = FileBufStart(arg0);
+    h = FileBufStart((FILEBUF_OPEN *)arg0);
     if (h != NULL && FileBufReopen(h) != 0) {
         dcsSetStreamFlag(h, 0);
         err = BankReadHeader(h, &sp14);
