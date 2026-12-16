@@ -89,7 +89,7 @@ Two habits save a lot of time:
 | `src/game/` | The game itself, one file per original source file, grouped by subsystem (see section 6) |
 | `src/dolphin/`, `src/MSL/`, `src/Runtime*`, `src/TRK_MINNOW_DOLPHIN/`, `src/zlib/` | Nintendo SDK, C library, C++ runtime, debugger stub, zlib |
 | `src/auto/` | Two units whose original file names are unknown |
-| `include/game/` | Headers for the game (incomplete; see section 4) |
+| `include/game/` | Headers for the game, one per source file (see section 4) |
 | `config/GUNE5D/symbols.txt` | Every symbol's name, address, size and type. The source of truth for names |
 | `config/GUNE5D/splits.txt` | Which address ranges belong to which source file |
 | `config/GUNE5D/config.yml` | Build tool settings, including assets extracted from the DOL and the `force_active` list |
@@ -163,7 +163,7 @@ The table summarises the issues; each is described in detail below.
 
 | # | Issue | How much | Fix effort |
 |---|---|---|---|
-| R1 | Declarations pasted into `.c` files | 4987 `extern` lines and 2980 bare prototypes | Large (section 4) |
+| R1 | Declarations pasted into `.c` files | 4987 `extern` lines and 2980 bare prototypes (1649 `extern` lines left) | Large (section 4) |
 | R2 | Partial "view" structs | 176 types named `*View*`, 411 address-suffixed identifiers | Large |
 | R3 | Inline helpers with address names | 243 `fn_XXXXXXXX_…` names | Medium |
 | R4 | Raw byte-offset access | 151 casts like `*(s32 *)((u8 *)p + 0x40)`, 147 `M2C_FIELD` macros | Medium |
@@ -184,6 +184,9 @@ The table summarises the issues; each is described in detail below.
   other files that declared it differently; they keep calling it the old way. Readers have to scroll past
   hundreds of declarations to reach the code, and cannot jump to a single authoritative declaration.
 - **Fix:** section 4.
+- **Status:** the module headers exist. Of the 1649 `extern` lines left, most declare a symbol of the
+  same file, some name SDK functions, and the few that still name another game file have a comment
+  saying why.
 
 ### R2. Partial "view" structs
 
@@ -324,7 +327,8 @@ Declarations change code generation in a few specific ways. Each step must be bu
 - **Small-data addressing.** MWCC places small globals (8 bytes or less) in the small data sections and
   reaches them through registers `r13` and `r2`. Whether a file uses that short form depends on the size
   the *declaration* says. `extern u8 sFlags[];` (unknown size) and `extern u8 sFlags[4];` produce
-  different code. Always copy the size from the definition.
+  different code. Always copy the size from the definition. The exception is a small array that other
+  files address the long way: it must stay unsized in the header.
 - **Prototypes versus no prototype.** A call to a function with no prototype passes `float` arguments as
   `double`. Some files may currently rely on a missing or different prototype; the header's prototype
   will expose it.
@@ -332,6 +336,12 @@ Declarations change code generation in a few specific ways. Each step must be bu
   only have one version. The other callers then need a cast at the call site, or the "wrong" copy turns
   out to be what the original did (for example, a function defined `void f()` and called with
   arguments).
+- **Argument order.** The order of parameters decides the order in which a caller evaluates its
+  arguments, even when the registers are the same. If callers disagree with a definition, the callers'
+  order is the better evidence.
+- **Missing parameters.** If callers pass more arguments than a function takes, the function probably
+  has an unused parameter. Adding it makes the stack frame grow; an unused padding variable in the
+  function then usually has to shrink by the same amount.
 - **`const` and `volatile`.** Adding or removing them in a declaration can change code.
 - **Inline functions.** A header must not make a function visible for inlining where it was not before.
   Keep `inline` bodies out of headers unless they were already shared.
@@ -350,6 +360,9 @@ Declarations change code generation in a few specific ways. Each step must be bu
 
 Leaf modules first (those used by many, using few): `ps2/ml_*`, `sys/ml_mem`, `mb/*`, `pb/*`; then
 `anim`, `audio`, `world`, `enemy`, `game`; `ui` and `gamemain` last.
+
+**Status:** every module has been through this, except `g3d/g3dMath3D.cpp`, which still has no header.
+`AGENTS.md` (task H) lists what is left.
 
 ---
 
@@ -691,6 +704,7 @@ and tool leftovers in `audio/`.
 2. **Cleanups that cannot break anything:** remove history banners and dead macros (R6, R7), then the
    first, mechanical pragma pass (F1 step 1). Done, except the R6 process notes.
 3. **Module headers** (section 4), leaf modules first. This is the largest and most valuable change.
+   Done, except for leftover `extern` lines (section 3, R1).
 4. **Views and offsets** (R2, R4), module by module, right after that module has its header.
 5. **Faithfulness** (F1 steps 2 and 3, F2 to F5), function by function.
 6. **Names** (R3, R5, F6, F7) whenever evidence turns up.

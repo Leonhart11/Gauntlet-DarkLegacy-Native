@@ -40,7 +40,8 @@ Metrics are baseline values at the initial commit `eb3366bb1` (main was squashed
 | `src/game/{anim,audio,boss,crt,enemy,g3d,game,mb,movie,pb,ps2,sfx,shop,sound,sys,ui,world}/` | 106 game TUs |
 | `src/dolphin/ src/MSL/ src/Runtime/ src/Runtime.PPCEABI.H/ src/TRK_MINNOW_DOLPHIN/ src/zlib/` | SDK/libs (out of scope for readability tasks) |
 | `src/auto/text_80074598.c`, `src/auto/text_800A1864.c` | units with unknown file names |
-| `include/game/*.h`, `include/game/movie/*.h` | 34 game headers (incomplete) |
+| `include/game/<dir>/<tu>.h` | one header per game TU (task H); declares what other TUs use |
+| `include/game/*.h` | shared record headers (`atree.h`, `gamemode.h`, `leveldata.h`, `mbnode.h`, `mbobject.h`, `pbwindow.h`, `sndid.h`, `worlddata.h`, `worldinfo.h`, `worldobj.h`, ...) and leftover forwarding headers |
 | `config/GUNE5D/symbols.txt` | `name = .section:0xADDR; // type:function|object size:0xN [scope:local] [data:...]` |
 | `config/GUNE5D/splits.txt` | per-TU section ranges |
 | `config/GUNE5D/config.yml` | dtk config, `extract:` assets, `force_active:` symbol list |
@@ -53,7 +54,7 @@ Metrics are baseline values at the initial commit `eb3366bb1` (main was squashed
 | P1 | Whole-word rename hits struct fields/params/locals with the same spelling | Inspect `git diff`; revert non-symbol hits |
 | P2 | Renaming a symbol listed in `config.yml` `force_active` drops it at link | Update `force_active` in the same commit |
 | P3 | Field names (`unk_10`) repeat across structs | Rename per declaration; fix uses from compiler errors; never sed file-wide |
-| P4 | `extern` with wrong/unknown array size changes small-data (r13/r2) addressing | Copy exact type and size from the definition |
+| P4 | `extern` with wrong/unknown array size changes small-data (r13/r2) addressing | Copy exact type and size from the definition. Exception: an array of 8 bytes or less that other TUs address absolutely must stay unsized in the header (`ThermBlit`, `heart_rate`); if the owner then changes, include the header after its own sized declaration (`gamemain.c`) |
 | P5 | Missing/different prototype changes float argument promotion and call codegen | Build after each header inclusion; resolve per call site |
 | P6 | Adding/removing `const`/`volatile` changes codegen | Use casts at use sites when only a warning is the goal |
 | P7 | Making an inline body visible in a header can inline where the original did not | No new `inline` bodies in headers |
@@ -64,6 +65,11 @@ Metrics are baseline values at the initial commit `eb3366bb1` (main was squashed
 | P12 | Removing an unreferenced static helper can drop its string literals from .rodata | Keep helpers marked `GUESS` in `ml_error.c` etc. |
 | P13 | Per-object byte compare gives false mismatches: `mb_blit.o` and `movieplayer.o` carry `.line`/`.debug`, which shift when any source line is added or removed; anonymous `@N` label names renumber when a function gains or loses a compiler temporary | Compare objects excluding `.line`/`.debug` and with `@N` names normalized; `main.dol: OK` decides |
 | P14 | Deleting a pragma `reset` so two neighbouring `off` regions merge compiles the same | That only widens the region; don't count it as a removal |
+| P15 | Parameter order sets argument evaluation order at call sites, even where register assignment is the same (a float is in f1 wherever it stands) | When callers disagree with a definition, use the order the callers evaluate in and reorder the definition |
+| P16 | Callers pass more arguments than the definition takes, and adding the parameter grows the frame | The definition's padding locals stand in for the missing parameter: add it and shrink the pad (usually 4 bytes per parameter). Worked for `saveLoad`, `pbDrawObject`, `AdsPutBuffer` and 4 others; not for `dcsBankLoad` |
+| P17 | A `void` function whose callers read a result | It usually returns its last call's value, still in r3: give it the return type |
+| P18 | The build accepts implicitly declared functions, so a matching build does not prove a prototype is redundant | When deleting prototypes, also compile with `-requireprotos` and check that no new "has no prototype" error appears |
+| P19 | Byte arithmetic on a global that gained a real type scales by the struct size without any warning | Cast first: `(u8 *)p + N`, or use the field |
 
 ## 4. Work items
 
@@ -73,12 +79,14 @@ Status: `open` unless the item has a `Status:` line. Each item: Goal / Scope / P
 
 #### R1 Declarations in .c files → module headers
 - Baseline: 4987 `extern` lines + 2980 file-scope prototypes in `src/game`; 551 of 1929 extern-declared names declared in >1 file; 88/106 game TUs lack a header. Top: `world/camera.c` 1082, `world/items.c` 536, `game/player.c` 471, `game/gamemain.c` 280, `sfx/sfx.c` 258.
-- Implemented by task H (§5).
+- Implemented by task H.
+- Status: 1649 `extern` lines left; see H for the split.
 
 #### R2 View structs
 - Baseline: 176 struct types named `*View*`; 411 address-suffixed identifiers (excl. `lbl_`/`fn_`) in game code.
 - Procedure per view: identify real type (same base pointer source, offsets match real struct fields) → replace type, map fields → build. If hash fails, revert to view, rename `<RealType>View_<Purpose>`, add comment `/* view of <RealType>; real type changes codegen: <reason> */`.
 - Done when: no address-suffixed type names; every remaining view has the comment.
+- Status: open. 158 view types when typedef names are counted too (the baseline counted struct tags only); `world/camera.c` 49, `game/player.c` 45, `mb/mb_particle.c` 17. 305 address-suffixed identifiers. The real types now come from module headers, so many views can be replaced directly, as `gGoodWiz`, `GameOpts`, `Transmitter` and `MILESTONE` were. 15 TUs read `*gWinGlobals` through a private view of `PBWINGLOBALS` (`game/pbwindow.h`).
 
 #### R3 Address-named inline helpers
 - Baseline: 243 `fn_XXXXXXXX_*` names; top `player.c` 58, `sfx.c` 54, `memcard.c` 27, `items.c` 21.
@@ -122,6 +130,9 @@ Status: `open` unless the item has a `Status:` line. Each item: Goal / Scope / P
   5. Commit per module.
 - Order: `ps2/*`, `sys/ml_mem`, `sys/*`, `mb/*`, `pb/*`, `g3d/*`, `anim/*`, `audio/*`, `sound/*`, `world/*`, `enemy/*`, `sfx/*`, `game/*`, `boss/*`, `shop/*`, `movie/*`, `ui/*`, `game/gamemain`.
 - Done when: `grep -rcE '^\s*extern\b' src/game` totals only intra-module/linker-symbol cases each with a comment; every game TU includes its own header; each struct defined once.
+- Status: every module in the order above has its header, and 105 of 106 game TUs include their own (missing: `g3d/g3dMath3D.cpp`, skipped). `extern` lines 4987 → 1649, roughly: 1280 name a symbol of the same file (`world/camera.c` 498, `world/items.c` 143, `ui/options.c` 108), 270 SDK/MSL symbols, 106 another game TU's.
+- Cross-TU declarations: 171 left including prototypes, each block with a comment saying why. Groups: `g3dMath3D.cpp` functions by mangled name; `src/auto` units; `gWinGlobals` views (R2); TUs that need another prototype than the header's (`critter.c`, `sfx.c`, `worldcol.c`, `btricol.c`, `pb_diag.c`, `fakelib.c`, `sounds.c`).
+- Open: same-file `extern`s (delete, keep with a comment only if the object changes); SDK/MSL `extern`s → `dolphin/`/MSL headers (mind P5); a C view header for `g3dMath3D.cpp`; unused forwarding headers `include/game/{g3dpad,gutil,ml_fmath,ml_mem,ml_text,sndvoice}.h` (0 includers) and `mb_font.h` (4).
 
 ### F. Faithfulness
 
@@ -139,7 +150,7 @@ Status: `open` unless the item has a `Status:` line. Each item: Goal / Scope / P
 
 #### F3 Stack-padding locals
 - Baseline: ~304 pad/unused/dummy locals in function bodies (top `critter.c` 41, `enemy.c` 31, `ml_fmath.c` 20, `player.c` 19, `camera.c` 18, `items.c` 15).
-- Procedure: try restoring inlined helpers (Xbox function list of the same module shows candidates); else real temporaries; keep pad only with comment.
+- Procedure: try restoring inlined helpers (Xbox function list of the same module shows candidates); else a missing unused parameter (P16: compare the argument count at the call sites); else real temporaries; keep pad only with comment.
 
 #### F4 volatile
 - Baseline: 275 in game code; 76 inside function bodies; 37 `(volatile T *)` casts. Top `camera.c` 41, `soundmgr.c` 21, `mb_blit.c` 18.
@@ -165,7 +176,7 @@ Status: `open` unless the item has a `Status:` line. Each item: Goal / Scope / P
 ## 5. Recommended execution order and parallelism
 
 1. R6, R7, F1-pass-1 (mechanical; per-file parallel). Done except R6 process notes.
-2. H per module in dependency order (one agent per module; never two agents in one TU).
+2. H per module in dependency order (one agent per module; never two agents in one TU). Headers done; the open points in H's `Status:` remain.
 3. R2, R4 per module after its H.
 4. F1 passes 2–3 (done), F2–F5 per function.
 5. R3, R5, F6, F7 opportunistically.
