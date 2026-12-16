@@ -132,7 +132,7 @@ extern void dcsSetStreamFlag(void *stream, s32 looping);
 extern void dcsMemTryLock(u32 addr, s32 voice, void *cb, s32 arg3);
 extern s32 dcsMemLockOwner(s32, s32);
 extern void dcsVoiceSetMaster(s32 channel, u32 left, u32 right);
-extern void sndVoiceSetVolume(AXVPB *voice, s32 volume);
+extern void sndVoiceSetVolume(AXVPB *voice, s32 volume); /* own AXVPB view; see g3d/sndvoice.h */
 extern void *memset(void *, int, unsigned long);
 extern void *memcpy(void *, const void *, unsigned long);
 extern int strncmp(const char *, const char *, unsigned long);

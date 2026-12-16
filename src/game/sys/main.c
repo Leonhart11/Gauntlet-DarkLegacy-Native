@@ -20,6 +20,7 @@
 #include "game/pb/pbutils.h"
 #include "game/pb/pb_winglobals.h"
 #include "game/pb/pb_texture.h"
+#include "game/g3d/sndvoice.h"
 
 void DEMOInit(s32);
 void ARInit(s32, s32);
@@ -50,7 +51,6 @@ void GXSetProjection(void *, s32);
 void GXLoadPosMtxImm(void *, s32);
 void GXGetViewportv(void *);
 void AIInit(s32);
-void sndVoiceInit(void);
 void PSMTXIdentity(void *);
 void C_MTXOrtho(void *, f32, f32, f32, f32, f32, f32);
 void AIInit(s32);

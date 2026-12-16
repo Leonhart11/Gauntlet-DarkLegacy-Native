@@ -1,7 +1,7 @@
 /* game/g3d/sndvoice.c: 0x80102198-0x80103BE4. From sabishii-bit's Gauntlet decomp (game/g3d/sndvoice.c), names mapped to this project's symbols. */
 #include "types.h"
+#include "game/g3d/sndvoice.h"
 #include "dolphin/ax.h"
-#include "game/sndvoice.h"
 
 int OSDisableInterrupts(void);
 void OSRestoreInterrupts(int level);

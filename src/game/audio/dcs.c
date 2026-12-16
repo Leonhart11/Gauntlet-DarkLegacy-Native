@@ -1,7 +1,7 @@
 /* game/audio/dcs.c: 0x800d1e04-0x800d4308 (DCS audio driver: voices, banks, samples, ARAM). */
 #include "types.h"
 #include "dolphin/ax.h"
-#include "game/sndvoice.h"
+#include "game/g3d/sndvoice.h"
 #include "game/sys/ml_mem.h"
 
 typedef struct FileBuf FileBuf;

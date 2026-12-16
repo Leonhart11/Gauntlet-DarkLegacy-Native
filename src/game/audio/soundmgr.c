@@ -1,4 +1,5 @@
 /* game/audio/soundmgr.c: 0x8004239C-0x800433EC. From sabishii-bit's Gauntlet decomp (game/audio/soundmgr.c), names mapped to this project's symbols. */
+#include "game/g3d/sndvoice.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -149,10 +150,6 @@ s32 dcsHandleRequest(s32 id, void* in, void* out);   /* server message dispatch 
 s32 adsPoll(void);                               /* ADSTREAM per-frame poll (adsPoll) */
 
 /* GameCube audio (sndvoice.c / AX / AR) */
-void sndVoiceStart(s32 voice);
-void sndVoiceStop(s32 voice);
-void sndVoiceUpdateAll(void);
-void sndVoiceSetParams(s32 voice, s32 a, s32 b, s32 c, s32 d, s32 e, s32 f, s32 g);
 s32 AXAcquireVoice(s32 prio, s32 cb, s32 ctx);
 void AXRegisterCallback(void* cb);
 void* ARGetBaseAddress(void);
@@ -598,7 +595,7 @@ void sndTestStartAll(void)
 
     if (sSndActive != 0) {
         for (i = 0; i < 14; i++) {
-            sndVoiceStart(sVoice[i]);
+            sndVoiceStart((AXVPB *)sVoice[i]);
         }
     }
 }
@@ -610,7 +607,7 @@ void sndTestStopAll(void)
 
     if (sSndActive != 0) {
         for (i = 0; i < 14; i++) {
-            sndVoiceStop(sVoice[i]);
+            sndVoiceStop((AXVPB *)sVoice[i]);
         }
     }
 }
@@ -629,7 +626,7 @@ s32 sndTestAcquire(void)
             s32 voice = AXAcquireVoice(0x1f, 0, 0);
 
             sVoice[i] = voice;
-            sndVoiceSetParams(sVoice[i], 0, 0, -0x3e8, -0x3e8,
+            sndVoiceSetParams((AXVPB *)sVoice[i], 0, 0, -0x3e8, -0x3e8,
                               0x40, 0x40, 0);
         }
         AXRegisterCallback(sndTestAXCallback);
