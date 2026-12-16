@@ -10,7 +10,7 @@
 #include "game/player.h"
 #include "game/world/camera.h"
 #include "game/leveldata.h"
-#include "game/critter.h"
+#include "game/enemy/critter.h"
 #include "game/effect.h"
 #include "game/mbnode.h"
 #include "game/mbobject.h"
@@ -46,7 +46,6 @@ void AddItemSub(Item *);
 void AddItemWobj(Item *);
 u8 * AtreeMatchAnyHeader(char *, s32);
 f32 CTriListCollide(f32, s32, s32, void *, void *, f32*, s32, s32, s32);
-void * CritterNewInst(s32, s32, void *);
 void DeleteItem(Item *, s32);
 f32 DistanceToClosestPlayer(f32 *);
 void DoPlayerTexMods(int);
@@ -220,7 +219,6 @@ extern void  ProcessItemWobjs(void);
 extern void  LinkItemTriggers(void);
 extern s32   GetEnemyType(s32 type, s32 level);
 extern char* EnemyTypePrefix(s32 type);
-extern void* CritterTypeLoaded(s32 type, s32 load);
 extern u32   strlen(const char* text);
 extern s32   toupper(s32 c);
 extern char* strcpy(char* dst, const char* src);
@@ -437,7 +435,6 @@ extern void  ProcessItemWobjs(void);
 extern void  LinkItemTriggers(void);
 extern s32   GetEnemyType(s32 type, s32 level);
 extern char* EnemyTypePrefix(s32 type);
-extern void* CritterTypeLoaded(s32 type, s32 load);
 extern u32   strlen(const char* text);
 extern s32   toupper(s32 c);
 extern char* strcpy(char* dst, const char* src);
@@ -4344,13 +4341,13 @@ void (ProcessEnemyItem)(Item *item, Vec3f *pos, Vec3f *dir) {
     dir->z = item->objgrp.worldmat[2][2];
     switch (type) {
     case 0x1D:
-        obj = CritterNewInst(3, 0, &item->objgrp);
+        obj = CritterNewInst(3, 0, item->objgrp.worldmat);
         break;
     case 0x21:
-        obj = CritterNewInst(8, 0, &item->objgrp);
+        obj = CritterNewInst(8, 0, item->objgrp.worldmat);
         break;
     case 0x20:
-        obj = CritterNewInst(7, 0, &item->objgrp);
+        obj = CritterNewInst(7, 0, item->objgrp.worldmat);
         break;
     }
     if (obj != NULL) {

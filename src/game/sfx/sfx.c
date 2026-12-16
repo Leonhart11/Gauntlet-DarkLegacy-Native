@@ -15,6 +15,7 @@
 #include "game/world/camera.h"
 #include "game/world/gauntworld.h"
 #include "game/world/items.h"
+#include "game/enemy/critter.h"
 /* world/items.c; left out of its header: called below with an extra float
  * argument, which a prototype would drop. */
 extern void HealItem();
@@ -3610,13 +3611,11 @@ extern f32 NormalVector2D(f32* vector);
 extern s32 damage_player(s32 player, f32 damage, s32 c, u32 damagetype,
                          f32* dir);
 extern s32 damage_enemy();
-extern s32 CritterDamage();
-extern void CritterDamagedPlayer(f32 damage, s32 player, s32 owner);
 extern void PlayerDamagedEnemy();
 struct Critter;
-extern void CritterCollideStart(f32 *pt, f32 rad, struct Critter *skip);
+/* enemy/critter.c; left out of its header: called with an extra float
+ * argument (see the call below). */
 extern void* CritterExpCollide();
-extern void* CritterMoveNodeCol();
 extern void* MissileCollidePlayer(f32 radius, f32* oldpos, f32* newpos,
                                   f32* hitpos);
 extern s32 MissileCollideEnemy();
@@ -3626,11 +3625,9 @@ extern u32 WorldObjGetAllFlags(void* object);
 extern void ReflectVector(f32* vector, f32* normal, f32* out);
 extern void BossGenerateEnemy(f32* matrix);
 extern void PlayerDamagedItem();
-extern void CritterSetFxHitTime();
 extern s32 RandInt(s32 limit);
 extern void DmgFxAdd(s32 idx);
 extern u8 gEnemies[];
-extern int NumCritterInsts;
 extern f32 gGameTime;
 extern f32 sfx_lightradmul;
 extern f32 sfx_lightattn;
@@ -5444,13 +5441,8 @@ extern f32 NormalVector2D(f32* vector);
 extern s32 damage_player(s32 player, f32 damage, s32 c, u32 damagetype,
                          f32* dir);
 extern s32 damage_enemy();
-extern s32 CritterDamage();
-extern void CritterDamagedPlayer(f32 damage, s32 player, s32 owner);
 extern void PlayerDamagedEnemy();
 struct Critter;
-extern void CritterCollideStart(f32 *pt, f32 rad, struct Critter *skip);
-extern void* CritterExpCollide();
-extern void* CritterMoveNodeCol();
 extern void* MissileCollidePlayer(f32 radius, f32* oldpos, f32* newpos,
                                   f32* hitpos);
 extern s32 MissileCollideEnemy();
@@ -5460,11 +5452,9 @@ extern u32 WorldObjGetAllFlags(void* object);
 extern void ReflectVector(f32* vector, f32* normal, f32* out);
 extern void BossGenerateEnemy(f32* matrix);
 extern void PlayerDamagedItem();
-extern void CritterSetFxHitTime();
 extern s32 RandInt(s32 limit);
 extern void DmgFxAdd(s32 idx);
 extern u8 gEnemies[];
-extern int NumCritterInsts;
 extern f32 gGameTime;
 extern f32 sfx_lightradmul;
 extern f32 sfx_lightattn;
@@ -5830,8 +5820,8 @@ void ProcessEffects(void)
                         damage_player(player->index, collisionDamage, 1,
                                       damagetype, delta);
                         if (e->owner >= 4096) {
-                            CritterDamagedPlayer(collisionDamage, player->index,
-                                               e->owner & 0xfff);
+                            CritterDamagedPlayer(player->index, e->owner & 0xfff,
+                                               collisionDamage);
                         }
                         if (e->damagetype & 0x800) {
                             player->fxhittime = gGameTime + 0.5;
@@ -5893,8 +5883,8 @@ void ProcessEffects(void)
                                 }
                                 if (e->owner >= 4096) {
                                     CritterDamagedPlayer(
-                                        collisionDamage, player->index,
-                                        e->owner & 0xfff);
+                                        player->index, e->owner & 0xfff,
+                                        collisionDamage);
                                 }
                                 if (collisionDamage > 2.0f) {
                                     if (ownerPlayer != NULL &&
@@ -6103,15 +6093,15 @@ void ProcessEffects(void)
                     if (critter == NULL) {
                         break;
                     }
-                    CritterSetFxHitTime(critter, e->id, fade);
+                    CritterSetFxHitTime(fade, (Critter *)critter, e->id);
                     if (critter->header->desc->type == 4 &&
                         (e->flags & 0x800)) {
                         continue;
                     }
                     e->hitcount++;
                     damage = CritterDamage(
-                        critter, owner - 1, e->damagetype, 0, delta,
-                        collisionDamage, 2);
+                        (Critter *)critter, collisionDamage, owner - 1,
+                        e->damagetype, 0, delta, 2);
                     if (damage >= 0 && e->fxhit >= 0) {
                         StartFXSubGuts_80094BE0(e->fxhit, critter->effectpos, 0,
                                        0x880, 0.0f);
@@ -6123,7 +6113,7 @@ void ProcessEffects(void)
                 critter = CritterMoveNodeCol(radius, fade, oldpos, pos,
                                              hitpos, e->id, 0);
                 if (critter != NULL) {
-                    CritterSetFxHitTime(critter, e->id, fade);
+                    CritterSetFxHitTime(fade, (Critter *)critter, e->id);
                     if (critter->header->desc->type == 4) {
                         passThrough = 0;
                     }
@@ -6138,8 +6128,8 @@ void ProcessEffects(void)
                         e->hitcount++;
                         NormalVector(delta);
                         damage = CritterDamage(
-                            critter, owner - 1, e->damagetype, hitpos,
-                            delta, collisionDamage, 2);
+                            (Critter *)critter, collisionDamage, owner - 1,
+                            e->damagetype, hitpos, delta, 2);
                         if (damage >= 0) {
                             hit = damage != 0 ? 3 : 2;
                         } else {

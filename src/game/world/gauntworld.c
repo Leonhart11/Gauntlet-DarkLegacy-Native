@@ -28,6 +28,7 @@
 #include "game/world/newcam.h"
 #include "game/world/tower.h"
 #include "game/world/items.h"
+#include "game/enemy/critter.h"
 
 struct audio_data {
     u8 bank[0x10];
@@ -259,19 +260,14 @@ void SfxSetDamage(s32, s32, s32, f32, f32, f32);
 void ScaleFX(s32, f32, f32, f32);
 void GetEnemyDir(char *, s32, s32);
 void FinishEnemyLoad(s32);
-s32 CritterLoadStartNext(void);
-s32 CritterLoadDone(s32);
 int sprintf(char *, const char *, ...);
-s32 CritterLoadFile(void *, char *);
 void AllocEnemy(s32, s32);
-void CritterLoadAllTypes(s32);
 void LockModels(s32);
 void DoGoodWizard(void);
 void ProcessSpewItems(void);
 void StartEnterFX(f32 *);
 void TransitionBlitShow(s32);
 s32 DeleteEffect(s32 handle, s32 arg1);
-void CritterInitAllMoves(void);
 void SetupEnemyTexMods(void);
 void LoadEnemy(s32, s32);
 void DoPlayerTexMods(s32);

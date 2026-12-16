@@ -24,6 +24,7 @@
 #include "game/world/world.h"
 #include "game/world/camera.h"
 #include "game/world/gauntworld.h"
+#include "game/enemy/critter.h"
 
 /* ENEMY.OBJ owns the parallel type tables at 0x8011AF48..0x8011BFF8.
  * The Xbox PDB corroborates the 36-byte type/desc/prefix record and the
@@ -737,7 +738,6 @@ extern FloorCollisionResult gFloorCollisionResult; /* 0x8023CAE0 */
  * a two-radius visibility cull, and the main per-enemy state machine (alive /
  * stunned / dying) with knockback damping and boss fade-out.  Draws the live
  * enemy count when the debug flags are set. */
-extern void ProcessCritterList(void);
 extern s32 gScriptedCameraState;
 s32 enemy_ai_control(s32 index);
 extern MBTextMsg* DrawTextKeepScale(f32 scale, s32 x, s32 y, s32 font, s32 color, char* txt);
@@ -771,9 +771,6 @@ extern s32 LineCylinderCollide(f32* center, f32 radius, f32 halfHeight,
  * 0x10000), skipping self, dead/idle occupants, already-linked pack members,
  * and short obstacles when charging.  -1 = clear. */
 struct Critter;
-extern void CritterCollideStart(f32 *pt, f32 rad, struct Critter *skip);
-extern void* CritterMoveNodeCol(f32 rad, f32 zero, f32* from, f32* to,
-                                void* hit, s32 a, s32 b);
 
 extern void init_enemy_vars(int slot, f32 scale, int spew);
 

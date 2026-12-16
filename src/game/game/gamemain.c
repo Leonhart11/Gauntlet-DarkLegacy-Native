@@ -2,7 +2,7 @@
 #include "game/mb_font.h"
 #include "game/options.h"
 #include "game/controls.h"
-#include "game/critter.h"
+#include "game/enemy/critter.h"
 #include "game/enemy.h"
 #include "game/gamemode.h"
 #include "game/world/items.h"

@@ -14,6 +14,7 @@
 #include "game/world/camera.h"
 #include "game/world/gauntworld.h"
 #include "game/world/items.h"
+#include "game/enemy/critter.h"
 
 
 typedef struct PowerupItemView {
@@ -112,8 +113,6 @@ void SfxSetMorph(s32, s32, s32, f32);
 int sprintf(char *, const char *, ...);
 void StartGoodWizard(void);
 s32 InitCustomEffect(s32, char *, s32, s32);
-extern u32 CritterTypeLoaded();
-extern PowerupItemView *CritterNewInst(s32, s32, void *);
 extern s32 generate_enemy(f32 *, int, int, f32 *, int, void *, int, f32);
 extern f32 atan2(f32, f32);
 s32 StartSpewItem(s32 a, s32 b, char *name, s32 d, s32 e, f32 *p, f32 *q, f32 f);
@@ -144,7 +143,7 @@ void AddBoss(SpawnMatrix *arg0) {
     gBossPos[1] = arg0->pos_y;
     gBossPos[2] = arg0->pos_z;
     if (CritterTypeLoaded(4, 0) != 0) {
-        gBossObj = (BossCritterView *)CritterNewInst(4, 0, arg0);
+        gBossObj = (BossCritterView *)CritterNewInst(4, 0, (f32 (*)[4])arg0);
     }
 }
 
