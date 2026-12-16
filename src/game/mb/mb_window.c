@@ -22,6 +22,7 @@
 #include "game/mb/mb_camera.h"
 #include "game/mb/mb_main.h"
 #include "game/pb/pb_frame.h"
+#include "game/pb/pb_window.h"
 
 
 typedef struct PBGLOBAL_FRAME {
@@ -40,8 +41,6 @@ extern f32 cos(f32);
 extern double tan(double);
 extern double __atan(double);
 
-extern void MBWindowProjection(f32 angle, f32 aspect);     /* pb_window.c */
-extern void MBWindowViewport(f32 x, f32 w, f32 h, f32 y);  /* pb_window.c */
 
 extern PBGLOBAL* gWinGlobals;
 

@@ -103,6 +103,7 @@ typedef unsigned long size_t;
 #include "game/pb/pb_global.h"
 #include "game/pb/pb_tree.h"
 #include "game/pb/pb_texture.h"
+#include "game/pb/pb_window.h"
 
 /* ---- MB_MAIN globals (resolved via symbols.txt / auto data objects) ---- */
 /* Screen block hung off PBWINGLOBALS::screen (partial view: only the
@@ -141,7 +142,6 @@ f32 mb_invsqrt_table[1001];          /* MB 1/sqrt lookup table (built by mbInitI
 /* ---- externs: functions in sibling TUs (resolved via symbols.txt) ---- */
 extern void DEMOSwapBuffers(void);
 extern void DEMODoneRender(void);
-extern void pbWinSetup(void);
 extern void GXSetZMode(int enable, int func, int update);
 
 extern void pbInitDORegs(void);

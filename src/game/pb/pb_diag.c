@@ -11,6 +11,7 @@
 #include "game/mb/mb_tree.h"
 #include "game/mb/mb_blit.h"
 #include "game/pb/pb_texture.h"
+#include "game/pb/pb_window.h"
 
 #ifndef offsetof
 #define offsetof(type, memb) ((u32) & ((type*)0)->memb)
@@ -203,7 +204,6 @@ extern void sndFxResetVoices(void);
 extern void AudioStopSelect(void);
 extern void AudioSelectReset(void);
 extern void DebugCamInit(void);
-extern void MBWindowViewport(f32 a, f32 b, f32 c, f32 d);
 extern void InitTexMods(atreelist* menu, s32 arg);
 extern void DoTexMods(atreelist* menu);
 extern void AtreeDelete(atree* slot);

@@ -28,6 +28,7 @@
 #include "game/ps2/ml_fmath.h"
 #include "game/mb/mb_window.h"
 #include "game/mb/mb_blit.h"
+#include "game/pb/pb_window.h"
 
 #ifndef offsetof
 #define offsetof(type, memb) ((u32) & ((type*)0)->memb)
@@ -74,9 +75,6 @@ s32 mb_camera_set;
 f32 mb_saved_camera[20];
 
 
-extern void pbProjCalc(void);
-extern void pbCameraCalc(void);
-extern void pbInitCamera(f32* position, f32* look);
 extern void vec4ApplyTrans__FR4vec4R4vec4R5mat44(f32* dst, f32* src, f32* m);
 
 

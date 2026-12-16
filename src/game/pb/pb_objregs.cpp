@@ -6,6 +6,7 @@
 #include "game/mb/mb_tree.h"
 #include "game/pb/pb_tree.h"
 #include "game/pb/pb_texture.h"
+#include "game/pb/pb_window.h"
 extern "C" {
 
 /* ------------------------------------------------------------------ */
@@ -324,13 +325,8 @@ typedef struct PBGLOBAL {
 /* ------------------------------------------------------------------ */
 /* data                                                                */
 /* ------------------------------------------------------------------ */
-extern f32 gVpScaleY;
-extern char gPerspProjMtx[];
 
 extern PBGLOBAL *gWinGlobals;
-extern f32 gLightColorMtx[];
-extern f32 gLightDirMtx[];
-extern f32 gCameraMtx[];
 
 /* The .bss block below is addressed by the drawing code as one Work802C5430 view based at rdb. */
 u8 rdb[0xF8];
@@ -746,9 +742,9 @@ void sDrawGeom(u32 *dl, void *mtx, DoRegs *p, u32 mode) {
     }
     if (mtx != NULL) {
         sceSamp0InversMatrix(m, (f32 (*)[4]) mtx);
-        sceSamp0MulMatrix(w->unk1F88, (f32 (*)[4]) gCameraMtx, m);
-        sceSamp0MulMatrix(w->unk1FC8, (f32 (*)[4]) gLightDirMtx, m);
-        __as__4vec4FRC4vec4(w->unk1F48, gLightColorMtx);
+        sceSamp0MulMatrix(w->unk1F88, gCameraMtx, m);
+        sceSamp0MulMatrix(w->unk1FC8, gLightDirMtx, m);
+        __as__4vec4FRC4vec4(w->unk1F48, gLightColorMtx[0]);
         diffuse = w->unk1F78;
         __as__4vec4FRC4vec4(diffuse, w->unk118);
         sPointLights = p->lights;
@@ -756,7 +752,7 @@ void sDrawGeom(u32 *dl, void *mtx, DoRegs *p, u32 mode) {
         sDoChrome = (p->flags & 0x20) != 0;
         sZMod1 = sZMod;
         sCtrl = p->flags;
-        __as__4vec4FRC4vec4(amb, gLightColorMtx + 12);
+        __as__4vec4FRC4vec4(amb, gLightColorMtx[3]);
         vec4Mul__FR4vec4R4vec4R4vec4(w->unk1F48, w->unk1F48, diffuse);
         sLightMapOn = (p->flags & 2) != 0;
         if (!sLightMapOn) {

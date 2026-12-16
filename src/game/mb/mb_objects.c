@@ -12,6 +12,7 @@
 #include "game/pb/pb_winglobals.h"
 #include "game/pb/pb_objects.h"
 #include "game/pb/pb_tree.h"
+#include "game/pb/pb_window.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -141,7 +142,6 @@ s32 dbg_sync_sort_objects;                /* debug-bbox enable (DrawSortObjectsS
 /* mb_objects render trees (purpose unconfirmed -> kept as lbl_ names) */
 
 /* shared globals owned by other MB TUs */
-extern s32* gWinDebug;               /* 0x80343FB8 : ptr; [0]=hide-objs [1]=... */
 extern u8* gWinGlobals;               /* 0x80344FC0 : window/model-mgr context */
 
 
@@ -243,7 +243,7 @@ void MBSetObject(mbnode* obj, s32 objid) {
 int MBDrawObjectTest(mbnode* obj, void* cam, int allowDefer) {
     int cull;
     cull = !MBWorldSphereVisible3((f32*)((u8*)cam + 48), ((MBRomObj*)obj->data.romobj)->BndRad);
-    if (gWinDebug[0] != 0 && gWinDebug[1] != 0) {
+    if (gWinDebug->enable != 0 && gWinDebug->no_view_cull != 0) {
         cull = 0;
     }
     if (cull) {

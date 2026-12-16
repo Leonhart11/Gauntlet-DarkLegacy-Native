@@ -9,6 +9,7 @@
 #include "game/mb/mb_camera.h"
 #include "game/mb/mb_window.h"
 #include "game/mb/mb_tree.h"
+#include "game/pb/pb_window.h"
 
 /* newcam.c -- NEWCAM.OBJ (Gauntlet Dark Legacy camera system), Matching.
  *
@@ -268,8 +269,6 @@ extern double __frsqrte(double);
 extern s32 NewCamLimitPlayerDpos(NcCamera* cam, NcPlayer* player, f32* vel, s32 slide);
 
 /* MB window/camera projection layer (mb_camera.c / mb_window.c / pb_window.c). */
-extern void MBWindowProjection(f32 angle, f32 aspect);
-extern void pbUpdateMatricies(void);
 extern void DoShake(Vec3* position, Vec3* attention);
 extern void DebugCamControlInputs(void);
 

@@ -5,6 +5,7 @@
  */
 
 #include "types.h"
+#include "game/pb/pb_window.h"
 #include "game/pbwindow.h"
 #include "game/ps2/mathfunc.h"
 #include "game/ps2/ml_error.h"
@@ -12,6 +13,7 @@
 #include "game/pb/pb_mem.h"
 #include "game/pb/pbutils.h"
 #include "game/pb/pb_objects.h"
+#include "game/pb/pb_frame.h"
 
 
 typedef float f32;
@@ -83,18 +85,6 @@ typedef struct PBLIGHTBLOCK {
     f32 radius[12];     /* 0x25C */
 } PBLIGHTBLOCK;
 
-typedef struct PBWINDEBUG {
-    s32 enable;     /* 0x00 */
-    s32 no_view_cull;    /* 0x04 */
-    s32 scissor_fullscreen;  /* 0x08 */
-    f32 win_scrn_scale;     /* 0x0C */
-    f32 clip_scrn_scale; /* 0x10 */
-    u8 unk14[0xC];
-    f32 x_scale;    /* 0x20 */
-    f32 y_scale;    /* 0x24 */
-    f32 x_offset;   /* 0x28 */
-    f32 y_offset;   /* 0x2C */
-} PBWINDEBUG;
 typedef struct PBSCREEN {
     u32 flags;   /* 0x00 */
     u8 pad[0x1C];

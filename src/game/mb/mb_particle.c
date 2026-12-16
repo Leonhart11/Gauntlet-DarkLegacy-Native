@@ -60,6 +60,7 @@
 #include "game/mb/mb_blit.h"
 #include "game/pb/pbutils.h"
 #include "game/pb/pb_texture.h"
+#include "game/pb/pb_window.h"
 
 /* The GameCube write-gather pipe.  include/dolphin/gx/GXVert.h spells this
  * address `#define GXFIFO_ADDR 0xCC008000` and declares
@@ -88,8 +89,6 @@ void  SetPerspectiveMode(s32 mode);
 void  SetViewportHeight(f32 h);
 
 extern void* gWinGlobals;
-extern f32   gVpScaleY;
-extern f32   gCameraMtx[16];
 extern s32   psys_num_rendered;   /* quads drawn this frame */
 extern f32   psys_clip_left;   /* screen cull min x */
 extern f32   psys_clip_right;   /* screen cull max x */
@@ -1257,7 +1256,7 @@ void DrawPsysSub(f32 *pos, u32 color, s32 unused, s32 s, s32 t, f32 size) {
         VecScaleAdd(p, cam, -size, pos);
         VecScaleAdd(p, cam + 4, -size, p);
         __as__4vec3FRC4vec3(q, p);
-        sceSamp0MultVec(a, (f32 (*)[4]) gCameraMtx, q);
+        sceSamp0MultVec(a, gCameraMtx, q);
         if (a[2] <= mgr->cwin_p->near_z || a[2] >= mgr->cwin_p->far_z) {
             return;
         }
@@ -1272,7 +1271,7 @@ void DrawPsysSub(f32 *pos, u32 color, s32 unused, s32 s, s32 t, f32 size) {
         VecScaleAdd(p, cam, size, pos);
         VecScaleAdd(p, cam + 4, size, p);
         __as__4vec3FRC4vec3(q, p);
-        sceSamp0MultVec(b, (f32 (*)[4]) gCameraMtx, q);
+        sceSamp0MultVec(b, gCameraMtx, q);
         x1 = b[0] * mgr->cwin_p->proj_xx / b[2];
         y1 = b[1] * mgr->cwin_p->proj_yy / b[2];
         if (x1 < psys_clip_left || x1 >= psys_clip_right) {
