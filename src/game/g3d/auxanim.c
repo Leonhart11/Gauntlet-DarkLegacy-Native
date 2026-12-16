@@ -2,6 +2,7 @@
 #include "types.h"
 #include "game/ps2/ml_error.h"
 #include "game/mb/mb_struct.h"
+#include "game/mb/mb_objects.h"
 
 /* Gauntlet Dark Legacy texture-mod / object-animation subsystem.
  * Real function names are from the Xbox build's AUXANIM.OBJ (shell3D.pdb).
@@ -64,7 +65,6 @@ extern int MBOX_FindTexture(char* name, int* p);
 extern void MBClearTexscroll(void);
 extern void MBTreeSetFlags(int a, int b, int c);
 extern void MBTreeClearFlags(int a, int b, int c);
-extern void MBSetObject(void* obj, int objid);
 extern void MBTreeSetAlpha(int a, int b, int c);
 extern void MBTreeSetAltTex(int a, int b, int c, int d);
 extern void MBTreeSetUVScaleAdd(float uScale, float uAdd, float vScale, float vAdd,

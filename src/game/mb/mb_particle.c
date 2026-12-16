@@ -7,6 +7,7 @@
 #include "game/mb/mb_camera.h"
 #include "game/mb/mb_main.h"
 #include "game/mb/mb_window.h"
+#include "game/mb/mb_objects.h"
 
 /* auto/text_800CBC4C.c: MBDrawPsys from sabishii-bit's draft of MBDrawPsys (game/mb/mb_particle.c): their file with the other functions removed, names mapped to this project's symbols. */
 /*
@@ -352,7 +353,6 @@ u32   pbRand(void);
 s32   MBOX_FindTexture(const char* name, s32* out);   /* texture-by-name lookup */
 mbnode* MBNewNode(mbnode* parent, void* tmpl, s32 mode);     /* scene-node create */
 void  MBRemoveNode(mbnode* node, s32 mode);              /* scene-node free */
-int   AddPsysObject(void* fn, mbnode* node);            /* traverse visitor */
 void  pbBlitSetTexture(s32 tex);                               /* bind texture page */
 void  pbBlitSetDrawRegs(u32 a, u32 b, u32 c);                   /* set blend/tev mode */
 void  pbGetCurrentTextureDim(void* a, void* b);                      /* project helper */
@@ -1364,8 +1364,6 @@ extern s32 new_world_psys_unused;
 
 
 
-extern mbnode* gMBPreSceneRoot;
-extern mbnode* gSceneRoot;
 
 /* Two PsysDescrip (0xE8) preset scratch descriptors live inside the preset_list
  * block and are filled in place, then handed straight to MBNewPsysDescrip.
@@ -2262,7 +2260,6 @@ s32 MBDrawPsysTest(void *arg0, s32 arg1) {
 }
 
 s32 MBTraversePsys(void *arg0, s32 arg1) {
-    void AddPsysObject(s32, void *);
     s32 *p;
     PsysModuleGlobals *g;
 
@@ -2277,7 +2274,7 @@ s32 MBTraversePsys(void *arg0, s32 arg1) {
             return 0;
         }
     }
-    AddPsysObject(arg1, arg0);
+    AddPsysObject((void *)arg1, arg0);
     return 0;
 }
 

@@ -10,6 +10,7 @@
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
 #include "game/sys/ml_mem.h"
+#include "game/mb/mb_objects.h"
 
 /* ---- types ---- */
 
@@ -251,7 +252,6 @@ animdata *AnimDataNodeNew(void) {
 extern void InitAnimData(void *, s32);
 extern void *AudioSetListenerPos(void *, s32, void *);
 extern void *MBOX_NewObject(s32, s32, s32, s32);
-extern void *MBNewObject(s32, s32, s32, s32);
 
 void AtreeNodeInit(anode *inst, anode *parent, char *name, s32 *bases, AtreeNodeDef *def, s32 arg5) {
     s32 off;
@@ -264,7 +264,7 @@ void AtreeNodeInit(anode *inst, anode *parent, char *name, s32 *bases, AtreeNode
         }
     } else {
         res = MBOX_ReallyFindObject(name, arg5, arg5, 1);
-        inst->obj = MBNewObject(res, 0, parent != NULL ? (s32)parent->obj : 0, 0);
+        inst->obj = MBNewObject(res, 0, parent != NULL ? parent->obj : 0, 0);
     }
     if (inst->obj == NULL) {
         gErrorCode = 0xFFFF00;

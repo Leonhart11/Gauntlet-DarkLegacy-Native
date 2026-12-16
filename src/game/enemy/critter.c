@@ -11,6 +11,7 @@
 #include "common.h"
 #include "game/ps2/ml_error.h"
 #include "game/mb/mb_util.h"
+#include "game/mb/mb_objects.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -2025,7 +2026,6 @@ s32 MaxCritColnodes = 0;
 extern f32   gClockFrameStep;         /* 0x80344590 frame delta                     */
 extern f32   shrink_scale;            /* boss/player damage scaling gate             */
 extern s32   gCurWorldIdx;
-extern void *gMBPostSceneRoot;
 /* Original file-static rolling ID; GC stores a halfword at 0x80343BE8. */
 static u16 CritterNewID = 1;
 extern volatile f32 gGameTime;   /* 0x80344594 shared game-time / fade base   */
@@ -2041,7 +2041,6 @@ extern void  HealthMeterUpdate(f32 value, s32 meter);
 extern void *memset(void *dst, int c, u32 n);
 extern void *memcpy(void *dst, const void *src, u32 n);
 extern void  MBRemoveNode(void *node, s32 kind);
-extern void  MBSetObject(mbnode *node, s32 object);
 extern void  GetYawPitch(const f32 *vector, f32 *yaw, f32 *pitch);
 extern void  ExtractPYR(void *matrix, f32 *angles);
 extern void  CreatePYRMatrix(void *matrix, const f32 *angles);
@@ -2262,7 +2261,6 @@ extern f32   gIdentityMatrix[12];
 extern level_data *gCurLevel;         /* current level record (game/leveldata.h)  */
 extern s32   MBOX_ReallyFindObject(const char *name, s32 type1, s32 type2,
                                   s32 exact);
-extern mbnode *MBNewObject(s32 object, void *matrix, void *parent, u32 flags);
 extern void *FloorCollide(f32 *pos, void *out, s32 b, s32 mode, f32 x, f32 y,
                           f32 z);
 extern FloorCollisionResult gFloorCollisionResult; /* 0x8023CAE0 */

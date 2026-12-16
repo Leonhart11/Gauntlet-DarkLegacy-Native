@@ -5,6 +5,7 @@
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
 #include "game/mb/mb_lights.h"
+#include "game/mb/mb_objects.h"
 
 #ifndef offsetof
 #define offsetof(type, memb) ((u32) & ((type*)0)->memb)
@@ -207,7 +208,6 @@ extern s32 MBOX_FindTexture(void* name, s32 arg);
 extern s32 MBCreateBlit(s32 a, s32 tex, s32 b, s32 c, s32 d, s32 e);
 extern void mbBlitCvtCoord(u32 blit, f32 v);
 extern void MBBlitSetColor(u32 blit, s32 color);
-extern void MBSetObject(mbnode* obj, s32 id);
 extern void MBTreeSetAltTex(mbnode* obj, s32 idx, s32 tex, s32 a);
 extern void MBTreeSetAmbientAdd(s32 node, s32 amount, s32 a);
 extern void MBNodeSetParent(s32 node, mbnode* parent);

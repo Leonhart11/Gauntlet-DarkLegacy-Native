@@ -11,6 +11,7 @@
 #include "game/ps2/ml_fmath.h"
 #include "game/sys/ml_mem.h"
 #include "game/sys/main.h"
+#include "game/mb/mb_objects.h"
 
 /* ---- world animation (worldinfo.h only forward-declares these) ---- */
 struct worldanim {
@@ -330,7 +331,6 @@ void TransitionBlitShow(s32);
 void MBBlitSetAlpha(void *, s32);
 s32 sndFxQueUpdate(void);
 s32 MBOX_FindObject(char *);
-void MBSetObject(void *, s32);
 s32 DeleteEffect(s32 handle, s32 arg1);
 void AudioLegendItem(s32, s32 *);
 s32 towerGetRuneNearStat(s32, s32);

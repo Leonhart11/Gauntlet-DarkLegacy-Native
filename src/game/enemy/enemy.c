@@ -12,6 +12,7 @@
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
 #include "game/mb/mb_camera.h"
+#include "game/mb/mb_objects.h"
 
 /* ENEMY.OBJ owns the parallel type tables at 0x8011AF48..0x8011BFF8.
  * The Xbox PDB corroborates the 36-byte type/desc/prefix record and the
@@ -6880,7 +6881,6 @@ extern s32   num_playing_players;
 extern s32   gen_model;
 extern s32   lbl_80344750;
 extern s32   lbl_8034474C;
-extern struct mbnode* gSceneRoot;
 extern void* sGoodWizObj;
 extern char* shadowdesc[];
 extern char* e_actnames[];
@@ -6892,7 +6892,6 @@ extern void* AtreeListInit(struct atreeheader* model, char* name, void* atreeOut
 extern void  InitActions(atree* tree, ACTIONANIM* defs, char** names);
 extern void* MBOX_NewObject(const char* name, f32* matrix, void* parent, u32 flags);
 extern void* MBOX_ReallyFindObject(const char* name, s32 type1, s32 type2, s32 exact);
-extern void* MBNewObject(void* object, f32* matrix, void* parent, u32 flags);
 extern s32   game_frame_count;
 extern s32   gEnemyTypeToId[];
 extern void  InitEnemyMissiles(s32 idx);
@@ -7244,7 +7243,7 @@ void SetEnemyObj(Enemy* enemy, s32 type, s32 level)
         level = shadowLevel - 1;
         object = MBOX_ReallyFindObject(shadowdesc[level],
                                        shadowObject, shadowObject, 1);
-        enemy->shadow = MBNewObject(object, (f32*)gIdentityMatrix, 0, 2176);
+        enemy->shadow = MBNewObject((s32)object, (f32*)gIdentityMatrix, 0, 2176);
         enemy->shadow->zsort_add = 3.0f;
         enemy->shadow->zmod = -32;
     }

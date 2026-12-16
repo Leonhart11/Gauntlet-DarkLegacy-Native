@@ -1,5 +1,6 @@
 /* game/mb/mb_objects.c: 0x800B90A4-0x800B9E4C. From sabishii-bit's Gauntlet decomp (game/mb/mb_objects.c), names mapped to this project's symbols. */
 #include "game/ps2/ml_error.h"
+#include "game/mb/mb_objects.h"
 #include "game/ps2/ml_fmath.h"
 #include "game/mb/mb_stats.h"
 #include "game/mb/mb_camera.h"
@@ -211,7 +212,7 @@ static void SetObjectGuts(mbnode* obj, s32 objid) {
 }
 
 /* Create a new object node under a parent tree and bind it to a rom object. */
-mbnode* MBNewObject(s32 objid, void* name, void* parent, u32 flags) {
+mbnode* MBNewObject(s32 objid, void* matrix, void* parent, u32 flags) {
     mbnode* obj;
 
     if (parent == 0) {
@@ -219,9 +220,9 @@ mbnode* MBNewObject(s32 objid, void* name, void* parent, u32 flags) {
     }
 
     if (objid == -1) {
-        obj = (mbnode*)MBNewNode(parent, name, 1);
+        obj = (mbnode*)MBNewNode(parent, matrix, 1);
     } else {
-        obj = (mbnode*)MBNewNode(parent, name, 2);
+        obj = (mbnode*)MBNewNode(parent, matrix, 2);
         if (obj != 0) {
             SetObjectGuts(obj, objid);
             obj->flags |= flags;

@@ -6,6 +6,7 @@
 #include "game/ps2/ml_fmath.h"
 #include "game/sys/ml_mem.h"
 #include "game/mb/mb_poly.h"
+#include "game/mb/mb_objects.h"
 
 /*
  * mb_tree.c - MB scene-graph node tree (MB_TREE.OBJ).
@@ -34,12 +35,6 @@ typedef struct MBUVScaleAdd {
     f32 vAdd;
 } MBUVScaleAdd;
 
-extern mbnode* gMBOverlayDistObjNode;
-extern mbnode* gMBDistObjNode;
-extern mbnode* gMBSortObjNode;
-extern mbnode* gMBPostSceneRoot;
-extern mbnode* gSceneRoot;
-extern mbnode* gMBPreSceneRoot;
 extern mbnode* defaultBlitList;
 extern mbnode* gDiag_DE8;
 extern mbnode* gDiag_DEC;
@@ -78,7 +73,6 @@ mbnode* MBNodeLastSibling(mbnode* node);
 mbnode* MBNodePrevNode(mbnode* node);
 void MBNodeInsert(mbnode* node, mbnode* parent);
 extern void MBRemovePsys(mbnode* node);
-extern void MBInitObjects(s32 enable);
 extern void MBInitBlits(s32 makeNodes);
 void MBNodeInit(mbnode* node, s32 type);
 mbnode* MBCreateNode(void);

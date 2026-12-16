@@ -6,6 +6,7 @@
 #include "game/ps2/ml_fmath.h"
 #include "game/sys/main.h"
 #include "game/mb/mb_util.h"
+#include "game/mb/mb_objects.h"
 /* game/world/tower.c: 0x800a18e8-0x800a4870, merged from 20 single-function units. */
 
 /* ---- shared declarations ---- */
@@ -79,7 +80,6 @@ extern s32 gGameBusy;
 extern s32 gFrameTicks;
 extern s32 gTriggerCameraState;
 extern s32 gScriptedCameraState;
-extern s32 gSceneRoot;
 extern s32 sGoodWizObj;
 extern s32 tower_preload_id;
 extern s32 gTriggerCameraTimer;
@@ -722,7 +722,7 @@ static inline void loadWizard_800A2894(void) {
 
     if (sumner_wiz_node == 0 && (h = AtreeMatch(sGoodWizObj, "WIZARD", 0)) != 0) {
         *(s32 **)(bss + 0x5C) = AtreeInit(h, bss + 0x5C, 0, 0xC00880);
-        sumner_wiz_node = MBNewNode(gSceneRoot, gIdentityMatrix, 1);
+        sumner_wiz_node = MBNewNode((s32)gSceneRoot, gIdentityMatrix, 1);
         MBNodeSetParent(**(s32 **)(bss + 0x5C), sumner_wiz_node);
     }
 }
@@ -1304,7 +1304,7 @@ static inline s32 AddIcon(WorldObjView *obj, const char *name, void *info) {
     if (obj != NULL && h >= 0) {
         s32 idx = StartFXSub(h, info, 0x80000, 0x800, 0.0f);
         Effect *e;
-        SfxSetParent(idx, gSceneRoot);
+        SfxSetParent(idx, (s32)gSceneRoot);
         e = &Effects[idx];
         PlaceSlot(&e->atree.animinfo);
         return idx;
@@ -1317,7 +1317,7 @@ static inline void AddShardIcon(WorldObjView *obj, const char *name, void *info)
     if (obj != NULL && h >= 0) {
         s32 idx = StartFXSub(h, info, 0x80000, 0x800, 0.0f);
         Effect *s;
-        SfxSetParent(idx, gSceneRoot);
+        SfxSetParent(idx, (s32)gSceneRoot);
         s = &Effects[idx];
         PlaceSlot(&s->atree.animinfo);
         AtreeKillPsys(&s->atree);
@@ -1409,7 +1409,7 @@ static inline void ShowShards(u16 mask, void *info, void *buf) {
                     h = InitCustomEffect(0, lbl_8028C2B4, 0, 0);
                     if (obj != NULL && h >= 0) {
                         s32 idx = StartFXSub(h, info, 0x80000, 0x800, 0.0f);
-                        SfxSetParent(idx, gSceneRoot);
+                        SfxSetParent(idx, (s32)gSceneRoot);
                         PlaceSlot(&Effects[idx].atree.animinfo);
                         AtreeKillPsys(&Effects[idx].atree);
                     }
@@ -1430,7 +1430,7 @@ static inline void ShowRuneIcons(WorldObjView *obj, u16 mask, void *info) {
             h = InitCustomEffect(0, lbl_8028C2B4, 0, 0);
             if (obj != NULL && h >= 0) {
                 s32 idx = StartFXSub(h, info, 0x80000, 0x800, 0.0f);
-                SfxSetParent(idx, gSceneRoot);
+                SfxSetParent(idx, (s32)gSceneRoot);
                 PlaceSlot(&Effects[idx].atree.animinfo);
             }
         }
@@ -1742,7 +1742,7 @@ void SumnerDoSpeech(void) {
             SumnerBlockView_800A3B94 *data = (SumnerBlockView_800A3B94 *)tower_door_mtime;
 
             data->wiz_atree = AtreeInit(h, &data->wiz_atree, 0, 0xC00880);
-            sumner_wiz_node = MBNewNode(gSceneRoot, gIdentityMatrix, 1);
+            sumner_wiz_node = MBNewNode((s32)gSceneRoot, gIdentityMatrix, 1);
             MBNodeSetParent(*data->wiz_atree, sumner_wiz_node);
         }
         GetPlayerAvgPos(pos, 0, 0, 0);
@@ -1904,7 +1904,7 @@ void SumnerSpeechEnd(void) {
             GetWorldMat(*(mbnode **)((u8 *)obj + 0x28), (f32 *)buf, 0);
             h = InitCustomEffect(0, "RUNE13", 0, 0);
             if (obj != NULL && h >= 0) {
-                SfxSetParent(StartFXSub(h, info, 0x80000, 0x800, 0.0f), gSceneRoot);
+                SfxSetParent(StartFXSub(h, info, 0x80000, 0x800, 0.0f), (s32)gSceneRoot);
             }
             RuneCamActivate(1);
             MBTreeSetAlpha(*(s32 *)((u8 *)FindExit(0x803) + 0x64), 0xFF, 1);
@@ -1924,7 +1924,7 @@ void SumnerSpeechEnd(void) {
                 sprintf(data->name, "RUNE%d", n + 1);
                 h = InitCustomEffect(0, data->name, 0, 0);
                 if (obj != NULL && h >= 0) {
-                    SfxSetParent(StartFXSub(h, info, 0x80000, 0x800, 0.0f), gSceneRoot);
+                    SfxSetParent(StartFXSub(h, info, 0x80000, 0x800, 0.0f), (s32)gSceneRoot);
                 }
                 RuneCamActivate(0);
                 AudioTowerFX(0x15);
@@ -1954,7 +1954,7 @@ void SumnerSpeechEnd(void) {
             sprintf(data->name, "SHARD%d", n);
             h = InitCustomEffect(0, data->name, 0, 0);
             if (obj != NULL && h >= 0) {
-                SfxSetParent(StartFXSub(h, info, 0x80000, 0x800, 0.0f), gSceneRoot);
+                SfxSetParent(StartFXSub(h, info, 0x80000, 0x800, 0.0f), (s32)gSceneRoot);
             }
             WindowCamActivate(0);
             if ((obj = FindWORLDOBJ("L1XPLIGHTRAY01")) != NULL) {
@@ -2014,7 +2014,7 @@ s32 sumnerCheckLevelUp(void) {
     }
     if (sumner_wiz_node == 0 && (h = AtreeMatch(sGoodWizObj, "WIZARD", 0)) != 0) {
         *(s32 **)(base + 0x5C) = AtreeInit(h, base + 0x5C, 0, 0xC00880);
-        sumner_wiz_node = MBNewNode(gSceneRoot, gIdentityMatrix, 1);
+        sumner_wiz_node = MBNewNode((s32)gSceneRoot, gIdentityMatrix, 1);
         MBNodeSetParent(**(s32 **)(base + 0x5C), sumner_wiz_node);
     }
     sumner_speech_frame = 0;
@@ -2060,7 +2060,7 @@ void SumnerInit(void) {
     void *h;
 
     *(s32 **)(base + 0xA4) = AtreeInit(AtreeMatch(sGoodWizObj, "GWIZ", 0), base + 0xA4, 0, 0x800);
-    sSumnerObj = MBNewNode(gSceneRoot, gIdentityMatrix, 1);
+    sSumnerObj = MBNewNode((s32)gSceneRoot, gIdentityMatrix, 1);
     MBNodeSetParent(**(s32 **)(base + 0xA4), sSumnerObj);
     if ((h = FindLookoutParam(0)) != 0) {
         CopyMat4((f32 *)h, (f32 *)sSumnerObj);

@@ -3,6 +3,7 @@
 #include "game/ps2/ml_fmath.h"
 #include "game/mb/mb_poly.h"
 #include "game/mb/mb_window.h"
+#include "game/mb/mb_objects.h"
 /*
  * pb_tree.cpp - scene-tree traversal + per-node render dispatch (PB_TREE.OBJ).
  *
@@ -83,17 +84,6 @@ void pbPageEnd(s32 arg);
 void pbLoadLightMaps(void);
 void pbLoadPalettes(void);
 
-/* mb_objects.c */
-void InitSortObjects(void);
-s32 MBDrawObjectTest(PBTREENODE* node, mat44* mat, u32 allowDefer);
-void MBSetupObject(PBTREENODE* node, mat44* mat, u32 allowDefer,
-                   f32 sortOverride, f32 zadd);
-void MBDrawPsysObjects(void);
-void MBDrawDistObjects(void);
-void MBDrawSortObjects(void);
-void TopFaceMat(mat44* mat);
-void FaceCamMat(mat44* mat, f32 tilt);
-void QuickYawMat(mat44* mat);
 
 /* mb_particle.c */
 s32 MBDrawPsysTest(PBTREENODE* node, mat44* mat);
@@ -274,16 +264,16 @@ void pbRenderNode(PBTREENODE* node)
         break;
 
     case 2:
-        if (!MBDrawObjectTest(node, mat, (fl << 31) >> 31)) {
+        if (!MBDrawObjectTest((mbnode *)node, mat, (fl << 31) >> 31)) {
             skiped_nodes++;
             break;
         }
         if (alpha_tree_dist >= 0.0) {
-            MBSetupObject(node, mat, fl & 1, alpha_tree_dist,
+            MBSetupObject((mbnode *)node, (MBObjEntry *)mat, fl & 1, alpha_tree_dist,
                           alpha_tree_dist_add);
             alpha_tree_dist_add -= 1.0;
         } else {
-            MBSetupObject(node, mat, fl & 1, 0.0f, 0.0f);
+            MBSetupObject((mbnode *)node, (MBObjEntry *)mat, fl & 1, 0.0f, 0.0f);
         }
         p = node->parent;
         if (p != 0) {
@@ -360,16 +350,16 @@ void CameraFace(u32 flags)
 
     switch (u32 mode = flags & 0x0F000000) {
     case 0x01000000:
-        FaceCamMat(mat, 0.0f);
+        FaceCamMat((f32 *)mat, 0.0f);
         break;
     case 0x08000000:
-        TopFaceMat(mat);
+        TopFaceMat((f32 *)mat);
         break;
     case 0x02000000:
-        QuickYawMat(mat);
+        QuickYawMat((f32 *)mat);
         break;
     case 0x03000000:
-        FaceCamMat(mat, -1.0f);
+        FaceCamMat((f32 *)mat, -1.0f);
         break;
     case 0x04000000:
         if (fl & 2) {
@@ -381,13 +371,13 @@ void CameraFace(u32 flags)
         }
         break;
     case 0x05000000:
-        FaceCamMat(mat, 0.2617993950843811f); /* PI/12 */
+        FaceCamMat((f32 *)mat, 0.2617993950843811f); /* PI/12 */
         break;
     case 0x06000000:
-        FaceCamMat(mat, 0.5235987901687622f); /* PI/6 */
+        FaceCamMat((f32 *)mat, 0.5235987901687622f); /* PI/6 */
         break;
     case 0x07000000:
-        FaceCamMat(mat, 0.7853981852531433f); /* PI/4 */
+        FaceCamMat((f32 *)mat, 0.7853981852531433f); /* PI/4 */
         break;
     }
 }

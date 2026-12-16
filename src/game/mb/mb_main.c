@@ -90,6 +90,7 @@ typedef unsigned long size_t;
 #include "game/mb/mb_lights.h"
 #include "game/mb/mb_stats.h"
 #include "game/mb/mb_window.h"
+#include "game/mb/mb_objects.h"
 
 /* ---- MB_MAIN globals (resolved via symbols.txt / auto data objects) ---- */
 /* Screen block hung off PBWINGLOBALS::screen (partial view: only the
@@ -137,7 +138,6 @@ extern void pbInitGlobal(void);
 extern void pbCloseGlobal(void);
 extern void MBPsysStartFrame(void);       /* 0x800D1074 */
 extern void MBResetBlits(void);           /* 0x800B4028 */
-extern void InitFrontFaceYaw(f32* cam);    /* 0x800B9898 */
 extern void GXSetZMode(int enable, int func, int update);
 
 extern void pbDiagMenu(void);

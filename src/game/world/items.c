@@ -21,6 +21,7 @@
 #include "game/sys/main.h"
 #include "game/mb/mb_util.h"
 #include "game/mb/mb_camera.h"
+#include "game/mb/mb_objects.h"
 typedef struct Vec3f {
     f32 x, y, z;
 } Vec3f;
@@ -55,11 +56,9 @@ s32 ItemVisible(Item *);
 char* LevelItemDesc(void);
 s32 LineCylinderCollide(f32*, f32, f32, f32*, f32*, f32*, s32);
 void* MBNewNode(void*, void *, s32);
-void* MBNewObject(s32, void *, void*, u32);
 void MBNodeSetParent(void*, void*);
 void* MBOX_NewObject(const char*, void*, void*, u32);
 void MBRemoveNode(void*, s32);
-void MBSetObject(void*, s32);
 s32 MBTreeClearFlags(void*, s32, s32);
 s32 MBTreeGetAlpha(void *);
 void MBTreeSetAlpha(void*, s32, s32);
@@ -152,7 +151,6 @@ extern level_data* gCurLevel;
 extern s32 crystal_order[14];
 extern s64 gControllerButtons;
 extern Item *sItems; /* the item array, gMaxItems entries */
-extern void* gSceneRoot;
 extern void* gWadAtreeHeaders[45];
 extern void* sItemsRootNode;
 /* ---- end unified declarations ---- */

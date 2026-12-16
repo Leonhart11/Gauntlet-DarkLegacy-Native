@@ -3,6 +3,7 @@
 #include "game/ps2/ml_error.h"
 #include "game/mb/mb_util.h"
 #include "game/mb/mb_poly.h"
+#include "game/mb/mb_objects.h"
 /* auto/text_80092FC0.c: SuicideExplosion from sabishii-bit's draft of SuicideExplosion (game/sfx/sfx.c): their file with the other functions removed, names mapped to this project's symbols. */
 /* sfx.c -- GCN SFX.OBJ (shell3D.pdb module .\Release\SFX.OBJ), NonMatching.
  *
@@ -834,9 +835,7 @@ extern s32 gChromeSilverTex;                       /* skinfx frame base B */
 
 /* --- MB / engine externs (fn_ names = symbols.txt identities) --- */
 extern f32 NormalVector(f32* v);                                      /* normalize, ret len */
-extern struct mbnode* gMBPreSceneRoot; /* fx scene root (flag 0x2000)     */
 extern struct mbnode* gFxNodeRoot; /* fx scene root (flag 0x800)      */
-extern struct mbnode* gSceneRoot; /* default fx scene root           */
 extern s32 gLevelUpFx[4]; /* levelup fx type by player color (.data) */
 extern s32 class_color[];  /* block-fx frame by player class  (.data) */
 extern s32 fw_color[];   /* combo/magic FX definition page (.data) */
@@ -3778,7 +3777,6 @@ extern void* MBPsysFirework(s32 a, struct mbnode* node, s32 count, s32 m0,
                             f32 sc1, f32 sc2);
 extern void DmgFxAdd(s32 idx);
 extern void* MBOX_FindObject(char* name);
-extern void MBSetObject(struct mbnode* node, void* object);
 extern void AudioLegendItem(s32 mode, f32* position);
 extern u8 gEnemies[];
 extern int NumCritterInsts;
@@ -3933,7 +3931,6 @@ extern struct fxitem* sItems;
  * resolves atree names (AtreeMatch/FindTexMod), fills EffectInfo[], stores
  * the skinfx frame bases (gDeathAltFx..gWhiteTex) and weapon/powerup buffers. */
 
-extern struct mbnode* gMBSortObjNode;
 extern u32 gWadAtreeHeaders[];
 extern s32 etype_has_genfx[];
 extern s32 etype_model_variant[];
@@ -5468,9 +5465,7 @@ extern s32 gChromeSilverTex;                       /* skinfx frame base B */
 
 /* --- MB / engine externs (fn_ names = symbols.txt identities) --- */
 extern f32 NormalVector(f32* v);                                      /* normalize, ret len */
-extern struct mbnode* gMBPreSceneRoot; /* fx scene root (flag 0x2000)     */
 extern struct mbnode* gFxNodeRoot; /* fx scene root (flag 0x800)      */
-extern struct mbnode* gSceneRoot; /* default fx scene root           */
 extern s32 gLevelUpFx[4]; /* levelup fx type by player color (.data) */
 extern s32 class_color[];  /* block-fx frame by player class  (.data) */
 extern s32 fw_color[];   /* combo/magic FX definition page (.data) */
@@ -5690,7 +5685,6 @@ extern void* MBPsysFirework(s32 a, struct mbnode* node, s32 count, s32 m0,
                             f32 sc1, f32 sc2);
 extern void DmgFxAdd(s32 idx);
 extern void* MBOX_FindObject(char* name);
-extern void MBSetObject(struct mbnode* node, void* object);
 extern void AudioLegendItem(s32 mode, f32* position);
 extern u8 gEnemies[];
 extern int NumCritterInsts;
@@ -6409,7 +6403,7 @@ void ProcessEffects(void)
                             case 38:
                                 MBSetObject(
                                     critter->object->node,
-                                    MBOX_FindObject("PBOSSQEYEBALL"));
+                                    (s32)MBOX_FindObject("PBOSSQEYEBALL"));
                                 critter->boss_timer_b = 18000;
                                 break;
                             }
@@ -6857,7 +6851,6 @@ void ProcessEffects(void)
  * resolves atree names (AtreeMatch/FindTexMod), fills EffectInfo[], stores
  * the skinfx frame bases (gDeathAltFx..gWhiteTex) and weapon/powerup buffers. */
 
-extern struct mbnode* gMBSortObjNode;
 extern u32 gWadAtreeHeaders[];
 extern s32 etype_has_genfx[];
 extern s32 etype_model_variant[];

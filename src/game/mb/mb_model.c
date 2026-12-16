@@ -6,6 +6,7 @@
 #include "game/sys/ml_mem.h"
 #include "game/sys/staticdata.h"
 #include "game/mb/mb_stats.h"
+#include "game/mb/mb_objects.h"
 
 /* ---- types ---- */
 typedef struct MBFileHandle {
@@ -152,8 +153,6 @@ void MBResetUnlockedFonts(s32);
 void MBResetFonts(void);
 void MBTreeInit(void);
 void MBInitPsys(void);
-void MBNewObject(s32, s32, s32, s32);
-void MBSetObject(s32, s32);
 char *strcpy(char *, const char *);
 char *strncpy(char *, const char *, u32);
 s32 strcmp(char *, char *);
@@ -275,11 +274,11 @@ void MBOX_FindObject(char *arg0) {
 }
 
 void MBOX_SetObject(s32 arg0, char *arg1) {
-    MBSetObject(arg0, MBOX_ReallyFindObject(arg1, -1, -1, 1));
+    MBSetObject((mbnode *)arg0, MBOX_ReallyFindObject(arg1, -1, -1, 1));
 }
 
 void MBOX_NewObject(char *arg0, s32 arg1, s32 arg2, s32 arg3) {
-    MBNewObject(MBOX_ReallyFindObject(arg0, -1, -1, 1), arg1, arg2, arg3);
+    MBNewObject(MBOX_ReallyFindObject(arg0, -1, -1, 1), (void *)arg1, (void *)arg2, arg3);
 }
 
 s32 texidxcmp(const void *a, const void *b) {

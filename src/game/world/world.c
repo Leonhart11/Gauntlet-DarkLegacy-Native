@@ -3,6 +3,7 @@
 #include "game/ps2/ml_fmath.h"
 #include "game/sys/ml_mem.h"
 #include "game/mb/mb_util.h"
+#include "game/mb/mb_objects.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -723,7 +724,6 @@ s32*   world_init_parents;     /* saved parent (+0x18) fields                 */
 s32    WorldDisplay;     /* display mode                                */
 FInfo* atree_finfo;      /* anim-tree file read handle                  */
 s32    world_load_state; /* load state machine (0..5)                   */
-extern void*  gSceneRoot;     /* default parent node                         */
 extern s32    time_stop_active;     /* global animation pause/step flag            */
 extern float  gClockFrameStep;  /* per-frame delta time (seconds)              */
 

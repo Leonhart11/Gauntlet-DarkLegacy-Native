@@ -10,6 +10,7 @@
 #include "game/mb/mb_util.h"
 #include "game/mb/mb_struct.h"
 #include "game/mb/mb_camera.h"
+#include "game/mb/mb_objects.h"
 /*
  * player.c -- GCN PLAYER.OBJ (shell3D.pdb module .\Release\PLAYER.OBJ), FULL MODULE.
  *
@@ -2644,7 +2645,6 @@ extern void* BreatheFireTree;
 extern void* BreatheAcidTree;
 extern void* BreatheElecTree;
 extern void* WingsTree;
-extern void* gSceneRoot;
 extern void* gFxNodeRoot;
 extern s32 ProcessSkinFX(void *, void *, s32);
 extern void AudioPlayerExit(void *);
@@ -2670,7 +2670,6 @@ extern u32 MBOX_LoadModelFixed(void *name, u32 arena, s32 a, void *b, u32 c);
 extern void* MBOX_AllocModelMem(s32 objectSize, s32 textureSize, void *name);
 extern s32 MBOX_FindObject(void *name);
 extern void* MBOX_NewObject(void *name, void *mat, void* parent, u32 flags);
-extern void MBSetObject(void* node, s32 object);
 extern void* AtreeInit(void *header, void *tree, void *prefix, u32 flags);
 extern s32 AnimateATree(void *tree, s32 a, s32 b);
 extern void StartGemFX(void *pos, s32 n);
@@ -2686,7 +2685,6 @@ extern void* AtreeListInit(void* modelbuf, void *name, void* atree_out, void *tm
 extern void InitActions(void* atree, void* animctx, s32 bank);
 extern s32 MBOX_ReallyFindObject(void *name, s32 a, s32 b, s32 dir);
 extern s32* AtreeFindMbidxNode(void* atree, s32 idx);
-extern void* MBNewObject(s32 node, void *mat, void* c, u32 flags);
 extern void MBPsysSetDebugNode(void* node, s32 a);
 extern s32 AddSpecialTexmod(s32 model, void *fmt, void *code, void *d, s32 e, s32 f);
 extern void mbBlitCalcRect(void* blit, void *x, void *y, void *z);

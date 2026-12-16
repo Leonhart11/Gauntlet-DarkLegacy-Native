@@ -19,6 +19,7 @@
 #include "game/sys/memcard.h"
 #include "game/sys/main.h"
 #include "game/mb/mb_window.h"
+#include "game/mb/mb_objects.h"
 
 /*
  * game/game/gamemain.c -- the top-level game-flow TU (a slice of it).
@@ -292,7 +293,6 @@ s32 EnemyDescType(const char* name);
 void SetNumPlayers(s32 arg0, s32 arg1, s32 arg2);
 void load_options(void);
 
-extern void* gMBOverlayDistObjNode;
 
 /* Shared controller record, as reconstructed by controls.c (0x3C stride).
  * The tally helpers read held buttons, not a character descriptor. */
@@ -433,7 +433,6 @@ extern s32  exit_attract_pending;
 extern s32  shop_skip_players;
 extern s32  gScriptedCameraState;
 extern f32  gThermometerPos[];
-extern void* gMBOverlayDistObjNode;
 extern s32  old_game_mode;
 extern u8   prefs_initted;
 extern u32  gLoadedWorld;
