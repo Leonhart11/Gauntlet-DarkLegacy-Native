@@ -213,6 +213,7 @@
 #include "game/game/combat.h"
 #include "game/boss/boss.h"
 #include "game/boss/bosscam.h"
+#include "game/shop/shop.h"
 /* ---- from game/gamemode.h ---- */
 #ifndef GAME_GAMEMODE_H
 #define GAME_GAMEMODE_H
@@ -1401,7 +1402,6 @@ extern void DrawGlowText(f32 scale, s32 x, s32 y, void *text);
 extern s32 memCardErrorPrompt();
 extern s32 saveMenuPrompt(void *prompt, void *options, s32 n);
 extern void OptionsSetup(void);
-extern void ShopLoadData(void);
 /* ---- externs hoisted from the merged units ---- */
 extern s32 good_wiz_state;
 extern s32 got_max_player_sizes;

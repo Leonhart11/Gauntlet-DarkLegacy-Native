@@ -43,6 +43,7 @@
 #include "game/game/combat.h"
 #include "game/boss/boss.h"
 #include "game/boss/bosscam.h"
+#include "game/shop/shop.h"
 
 /*
  * game/game/gamemain.c -- the top-level game-flow TU (a slice of it).
@@ -130,7 +131,6 @@ extern void  reset_attract_mode(void);
 extern void  SelectLoadStart(void);
 extern s32   SelectLoadDone(void);
 extern void  FontInitSpecial(void* def, s32 font);
-extern void  ShopLoadData(void);
 extern void  EndFireScroll(void);
 extern void  DeleteOptionBlits(void);
 extern s32   good_wiz_enabled;
@@ -291,7 +291,6 @@ extern void DrawText(s32 x, s32 y, s32 flags, s32 color, ...);
 extern s32  opt_quit_request;
 extern s32  screen2d_shown;
 extern s32  exit_attract_pending;
-extern s32  shop_skip_players;
 extern s32  gScriptedCameraState;
 extern s32  old_game_mode;
 extern u8   prefs_initted;
@@ -307,13 +306,11 @@ extern void do_movie(void);
 extern void do_titlescreen(void);
 extern void init_titlescreen(void);
 extern void init_player_select(s32 mode);
-extern void init_shop(s32 mode);
 extern s32  init_gamemovie(s32 mode);
 extern s32  ExitAttract(void);
 extern s32  do_player_select(void);
 extern s32  do_mapscreen(s32 mode);
 extern s32  do_gamemovie(void);
-extern s32  do_shop(void);
 extern s32  check_active_players(void);
 extern s32  init_mapscreen(s32 a, s32 b);
 

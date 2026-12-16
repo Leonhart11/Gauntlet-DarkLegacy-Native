@@ -4,6 +4,7 @@
  * own .data and .bss are defined once here; each function section keeps the
  * pragmas it was matched with. Players are typed through game/player.h. */
 #include "common.h"
+#include "game/shop/shop.h"
 #include "game/game/controls.h"
 #include "game/game/player.h"
 #include "game/leveldata.h"
@@ -20,27 +21,6 @@
 #include "game/sfx/psfx.h"
 #include "game/game/clock.h"
 
-/* Xbox shop_item (0x50). */
-typedef struct ShopItem {
-    /* 0x00 */ char blit[0x20];
-    /* 0x20 */ char desc[0x20];
-    /* 0x40 */ f32 scale;
-    /* 0x44 */ s32 type;
-    /* 0x48 */ s32 price;
-    /* 0x4C */ s32 amount;
-} ShopItem;
-
-typedef struct {
-    char *blit;
-    s32 xoff;
-    s32 yoff;
-    s32 zoff;
-} ShopMisc;
-
-typedef struct {
-    s32 kind;   /* powerup class (PlayerAddPowerup type) */
-    s32 mask;   /* powerup specialflags mask */
-} ShopPair;
 
 /* Other files' functions. */
 void TransitionBlitShow(s32);
@@ -922,13 +902,11 @@ const char sShopContinue[12] = " Continue";
 
 
 void LoadTowerAndSelect(void);
-s32 AudioFindPlayerSlot(s32 player, s32 a, s32 b);
 
 
 
 
 
-extern s32 timer;
 
 static inline s32 fn_8009A314_find(s32 player, ShopItem *item) {
     if (ItemDefValid(item)) {
@@ -1128,7 +1106,6 @@ void init_shop(s32 arg0) {
 
 
 
-s32 AudioFindPlayerSlot(s32 player, s32 a, s32 b);
 
 static inline s32 fn_8009AA48_find(s32 player, ShopItem *item) {
     if (ItemDefValid(item)) {

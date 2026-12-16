@@ -17,6 +17,7 @@
 #include "game/game/clock.h"
 #include "game/game/controls.h"
 #include "game/game/player.h"
+#include "game/shop/shop.h"
 
 /* ------------------------------------------------------------------ */
 /* menu structures                                                     */
@@ -231,7 +232,6 @@ s32 ServeFireScroll(void);
 s32 FireScrollActive(void);
 void ticks_for_firescroll(void);
 void init_player_select(s32);
-void init_shop(s32);
 void OSSetSoundMode(u32);
 s32 GetScrollListMsg(s32, s32, s32, s32);
 void *StartFireScroll(char *, s32, s32, s32, s32, s32, s32, f32);
