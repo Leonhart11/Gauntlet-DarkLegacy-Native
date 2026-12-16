@@ -4,6 +4,7 @@
  * pb_model.c and pb_irqhandle.c: the alignment padding in .sdata/.sbss
  * between their data only fits separate TUs. */
 #include "common.h"
+#include "game/pb/pb_objects.h"
 #include "game/ps2/ml_error.h"
 #include "game/pb/pb_model.h"
 #include "game/pb/pbutils.h"

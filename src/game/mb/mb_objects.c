@@ -10,6 +10,7 @@
 #include "game/mb/mb_particle.h"
 #include "game/mb/mb_blit.h"
 #include "game/pb/pb_winglobals.h"
+#include "game/pb/pb_objects.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -105,8 +106,7 @@ typedef struct MBRomObj {
 /* ---- externs (resolved via symbols.txt) ---- */
 extern void qsort(void* base, u32 num, u32 size,
                   int (*cmp)(const void*, const void*));
-extern void pbSendObjTextures(mbnode* obj);          /* 0x800C3AFC */
-extern u32* pbDrawObject(f32* matrix, mbnode* obj, u32* buffer); /* GX draw object */
+extern u32* pbDrawObject(f32* matrix, mbnode* obj, u32* buffer); /* defined with 2 parameters; see pb_objects.h */
 extern void vec4ApplyTrans__FR4vec4R4vec4R5mat44(f32* dst, f32* src,
                                                   f32* mtx);
 extern f32 atan2(f32 y, f32 x);
@@ -309,7 +309,7 @@ void MBSetupObject(mbnode* obj, MBObjEntry* entry, int allowDefer,
         }
         AddSortObject(entry, obj, key + zadd);
     } else {
-        pbSendObjTextures(obj);
+        pbSendObjTextures((struct PBObject *)obj);
         pbDrawObject(entry->mtx, obj, NULL);
     }
 }
@@ -459,7 +459,7 @@ static void DrawSortObjectsSub(int start, MBObjEntry* base, int count) {
                 MBDrawPsys(e->obj, e);
             }
         } else if (t == 2) {
-            pbSendObjTextures(e->obj);
+            pbSendObjTextures((struct PBObject *)e->obj);
             mb_blit_page[1] = e->page;
             pbDrawObject(e->mtx, e->obj, NULL);
             mbFrameCounters[7]++;
