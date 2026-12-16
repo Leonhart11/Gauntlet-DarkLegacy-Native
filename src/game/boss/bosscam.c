@@ -1,6 +1,6 @@
 /* game/boss/bosscam.c: boss / trigger / game camera control (BOSSCAM.OBJ), 0x8001BC88-0x8001EAE0. */
 #include "types.h"
-#include "game/camera.h"
+#include "game/world/camera.h"
 #include "game/worlddata.h"
 #include "game/ps2/ml_text.h"
 #include "game/ps2/ml_error.h"
@@ -66,15 +66,11 @@ extern s32 gBossActive;
 extern s32 gGameMode;
 extern s32 level_intro_state;
 extern s32 gScriptedCameraState;
-extern s32 cur_cam_idx;
-extern s32 boss_target_added;
 extern s32 good_wiz_state;
 extern s32 gBossKeyBlit;
 extern u8 *gBossObj;
 extern u8 *gCurLevel;
 extern f32 *gStartTransmitter;
-extern f32 gCameraWindowScaleY;
-extern f32 gCameraWindowScaleX;
 extern f32 gClockFrameStep;
 extern f32 gClockFrameReciprocal;
 
@@ -109,17 +105,12 @@ s32 gBossCamActive;
 
 
 
-void do_camera(void);
-void chg_target_state(s32);
 void EnablePlayerControls(void);
 void DisablePlayerControls(void);
 void vibrators_off(void);
-void LookInDirection(f32 *, f32 *);
 s32 IsGoldActive(void);
 s32 StdCamLimitPlayerDpos(s32 *, f32 *, s32);
-s32 camera_debug_supervisor(s32, f32 *);
 void NewCamLimitPlayerDpos(u8 *, u8 *, f32 *, s32);
-void DoShake(f32 *, f32 *);
 f32 atan2(f32, f32);
 f32 cos(f32);
 f32 sin(f32);

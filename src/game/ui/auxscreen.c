@@ -12,6 +12,7 @@
 #include "game/audio/sndfx.h"
 #include "game/sound/sounds.h"
 #include "game/world/glue.h"
+#include "game/world/camera.h"
 
 typedef struct AuxObj {
     u8 _pad00[0x30];
@@ -137,7 +138,6 @@ void *map_route_blit;
 
 s32 GetBossBeatFlag(s32);
 s32 GetBossNumRunes(s32);
-void add_target(void *);
 s32 IsGoldActive(void);
 void SetSkinFX(void *, s32, f32, s32, s32);
 f32 atan2(f32, f32);

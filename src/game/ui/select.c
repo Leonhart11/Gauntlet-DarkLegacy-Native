@@ -12,6 +12,7 @@
 #include "game/sound/sounds.h"
 #include "game/world/hiscore.h"
 #include "game/world/tower.h"
+#include "game/world/camera.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -629,8 +630,6 @@ extern s32 sel_attr_lvl_font;
 extern void* gPlyrData[4];
 extern s32 ExpToLevel(s32 exp);
 extern void player_store_in_save(u8* pl);
-extern void init_targets(void);
-extern void InitCamera(s32 mode);
 extern s32 gGameBusy;
 extern s32 level_exit_code;
 extern s32 good_wiz_exit_timer;

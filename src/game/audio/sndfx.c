@@ -6,7 +6,7 @@
  * uninitialised globals are laid out in reverse definition order. */
 #include "common.h"
 #include "game/audio/sndfx.h"
-#include "game/camera.h"
+#include "game/world/camera.h"
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
 #include "game/sys/ml_mem.h"

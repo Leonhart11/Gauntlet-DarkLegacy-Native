@@ -10,6 +10,7 @@
  * Status: Matching (48 of 48 functions)
  */
 #include "common.h"
+#include "game/world/camera.h"
 
 #include "game/ps2/ml_text.h"
 #include "game/ps2/ml_error.h"
@@ -129,117 +130,6 @@ extern PLAYERCONTROL PlayerControl[4];
 #endif
 
 /* ---- end game/controls.h ---- */
-/* ---- from game/camera.h ---- */
-#ifndef GAME_CAMERA_H
-#define GAME_CAMERA_H
-
-/* types.h: already included above */
-
-/*
- * Camera -- game camera / view descriptor.
- *
- * Source of field names + offsets: shell3D.pdb "struct CAMERA" (Id=2249,
- * Size=0x18c), see research/xbox_symbols/misc.h.  The GameCube (GUNE5D) port
- * kept the layout byte-identical: the global camera array
- *
- *     CAMERA gCameras[6];   // @0x8023F8D0, stride 0x18C (already named)
- *
- * has a 0x18C element stride, matching the Xbox struct size exactly.
- *
- * GC offsets verified against camera.c (CAMERA.OBJ) target disassembly:
- *   get_actual_screen_pos_inline: mulli r_,r_,396 (0x18C stride) + cam+4 -> mat
- *   field loads/stores on &gCameras[i]:
- *     0x04 mat   0x64 wpos  0xA4 pyr  0xC4 radius  0xC8 trans_mode
- *     0xD0 mode  0xE0 num1  0xE4 num2 0xE8 num3    0xEC c_mode
- *     0xF4 camobj (OBJGRP*)  0xF8 a_mode  0x100 pn 0x118 attnobj (OBJGRP*)
- *     0x12C attn 0x14C delta 0x16C attn_dest_no_offset
- *   Every offset < 0x18C matches the Xbox layout; no GC deltas found.
- *
- * The struct is naturally 4-byte packed to exactly 0x18C -- no padding needed.
- */
-
-struct OBJGRP; /* forward decl -- game object group (defined elsewhere) */
-
-/* Camera control mode (shell3D.pdb enum CAM_MODE). */
-typedef enum CAM_MODE {
-    CAM_OFF     = 0,
-    CAM_FREE    = 1,
-    CAM_LOCK    = 2,
-    CAM_GAME    = 3,
-    CAM_OBJEYE  = 4,
-    CAM_VECDIST = 5,
-    CAM_POINT   = 6,
-    CAM_DRAGON  = 7,
-    CAM_CHIMERA = 8,
-    CAM_DJINN   = 9,
-    CAM_DRIDER  = 10,
-    CAM_DEMON   = 11,
-    CAM_BOSS    = 12
-} CAM_MODE;
-
-/* Attention / look-at target mode (shell3D.pdb enum ATN_MODE). */
-typedef enum ATN_MODE {
-    ATN_FREE      = 0,
-    ATN_LOCK      = 1,
-    ATN_TARGET    = 2,
-    ATN_OBJECT    = 3,
-    ATN_POINT     = 4,
-    ATN_PLAYER    = 5,
-    ATN_ENEMY     = 6,
-    ATN_ITEM      = 7,
-    ATN_MILESTONE = 8,
-    ATN_LOOKOUT   = 9,
-    ATN_CAMERA    = 10
-} ATN_MODE;
-
-typedef struct Camera {
-    /* 0x000 */ s32              state;         /* shell3D: enum state (INACTIVE/ACTIVE/...) */
-    /* 0x004 */ f32              mat[4][4];     /* camera transform matrix */
-    /* 0x044 */ f32              limit_pos[4];
-    /* 0x054 */ f32              limit_vel[4];
-    /* 0x064 */ f32              wpos[4];       /* world position */
-    /* 0x074 */ f32              old_wpos[4];
-    /* 0x084 */ f32              vel[4];        /* linear velocity */
-    /* 0x094 */ f32              avel[4];       /* angular velocity */
-    /* 0x0A4 */ f32              pyr[4];        /* pitch/yaw/roll */
-    /* 0x0B4 */ f32              pyr_delta[4];
-    /* 0x0C4 */ f32              radius;
-    /* 0x0C8 */ s32              trans_mode;
-    /* 0x0CC */ s32              timer;
-    /* 0x0D0 */ s32              mode;
-    /* 0x0D4 */ s32              flags;
-    /* 0x0D8 */ s32              unvib;
-    /* 0x0DC */ f32              value;
-    /* 0x0E0 */ f32              num1;
-    /* 0x0E4 */ f32              num2;
-    /* 0x0E8 */ f32              num3;
-    /* 0x0EC */ CAM_MODE         c_mode;        /* current camera mode */
-    /* 0x0F0 */ CAM_MODE         pc_mode;       /* previous camera mode */
-    /* 0x0F4 */ struct OBJGRP*   camobj;
-    /* 0x0F8 */ ATN_MODE         a_mode;        /* current attention mode */
-    /* 0x0FC */ ATN_MODE         pa_mode;       /* previous attention mode */
-    /* 0x100 */ s32              pn;            /* player index */
-    /* 0x104 */ s32              en;            /* enemy index */
-    /* 0x108 */ s32              gn;
-    /* 0x10C */ s32              mn;
-    /* 0x110 */ s32              ln;
-    /* 0x114 */ s32              cn;
-    /* 0x118 */ struct OBJGRP*   attnobj;
-    /* 0x11C */ f32              offset[4];
-    /* 0x12C */ f32              attn[4];       /* current attention point */
-    /* 0x13C */ f32              old_attn[4];
-    /* 0x14C */ f32              delta[4];
-    /* 0x15C */ f32              attn_dest[4];
-    /* 0x16C */ f32              attn_dest_no_offset[4];
-    /* 0x17C */ f32              cam_dest[4];
-} Camera; /* sizeof == 0x18C */
-
-/* The engine's camera array: 6 views, @0x8023F8D0 (GC). */
-extern Camera gCameras[6];
-
-#endif /* GAME_CAMERA_H */
-
-/* ---- end game/camera.h ---- */
 /* ---- from game/cameradata.h ---- */
 #ifndef GAME_CAMERADATA_H
 #define GAME_CAMERADATA_H
@@ -1937,10 +1827,10 @@ void get_screen_pos(s32 arg0, s32 *arg1, s32 *arg2, void *arg3) {
 }
 
 
-void get_actual_screen_pos(s32 arg0, f32 *arg1, f32 *arg2, s32 arg3) {
+void get_actual_screen_pos(s32 arg0, f32 *arg1, f32 *arg2, f32 *arg3) {
     s16 pos[2];
 
-    MBWindowProject((f32 *)arg3, (MBCamNode *)&gCameras[arg0].mat[0][0], 0, pos);
+    MBWindowProject(arg3, (MBCamNode *)&gCameras[arg0].mat[0][0], 0, pos);
     *arg1 = pos[0];
     *arg2 = pos[1];
 }
@@ -9015,14 +8905,14 @@ typedef struct CameraTargetView_8002C49C {
 extern s32 gCameraTargetCount;
 void recalc_lookat(s32, s32);
 
-void del_target(u32 arg0) {
+void del_target(void *arg0) {
     CameraTargetView_8002C49C *p;
     s32 i;
     s32 found = 0;
 
     if (gCameraTargetCount != 0) {
         for (i = 0, p = gCameraTargets_8002C49C; i < 15; i++, p++) {
-            if (p->state != 0 && arg0 == p->obj) {
+            if (p->state != 0 && (u32)arg0 == p->obj) {
                 p->state = 0;
                 found = 1;
                 p->obj = 0;
@@ -9052,7 +8942,7 @@ extern s32 gCameraTargetMode;
 extern s32 gCameraTargetPositionCount;
 void recalc_lookat(s32, s32);
 
-void add_target(u32 arg0) {
+void add_target(void *arg0) {
     CameraStateView_8002C53C *base = &gCameraState_8002C53C;
     CameraTargetView_8002C49C *p;
     s32 i;
@@ -9071,7 +8961,7 @@ void add_target(u32 arg0) {
             gCameraTargetCount = 0;
         }
         for (i = 0, p = base->targets; i < 15; i++, p++) {
-            if (arg0 == p->obj) {
+            if ((u32)arg0 == p->obj) {
                 return;
             }
         }
@@ -9079,7 +8969,7 @@ void add_target(u32 arg0) {
             if (p->state == 0) {
                 p->state = 1;
                 found = 1;
-                p->obj = arg0;
+                p->obj = (u32)arg0;
                 gCameraTargetCount++;
                 break;
             }

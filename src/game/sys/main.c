@@ -28,6 +28,7 @@
 #include "game/world/glue.h"
 #include "game/world/world.h"
 #include "game/world/newcam.h"
+#include "game/world/camera.h"
 
 void DEMOInit(s32);
 void ARInit(s32, s32);
@@ -71,7 +72,6 @@ extern s32 attract_wave;
 extern u8 fly_timing;
 extern s64 fly_start_time;
 extern void *gBossObj;
-extern s32 boss_target_added;
 extern s32 gGameBusy;
 extern s32 doprint;
 extern s32 gGameMode;
@@ -88,7 +88,6 @@ void init_attract_mode(s32);
 s32 TriggerCamUpdate(void);
 s32 BossCameraUpdate(void);
 void FontInit(void);
-void do_camera(void);
 void ClockOncePerFrame();
 void PlayerControls(void);
 void ControlsUpdate(void);

@@ -8,7 +8,7 @@
 #include "game/worldobj.h"
 #include "game/world/worldcol.h"
 #include "game/player.h"
-#include "game/camera.h"
+#include "game/world/camera.h"
 #include "game/leveldata.h"
 #include "game/critter.h"
 #include "game/effect.h"
@@ -58,7 +58,6 @@ char* LevelItemDesc(void);
 s32 LineCylinderCollide(f32*, f32, f32, f32*, f32*, f32*, s32);
 s32 RegisterItemWobj(WorldObj *, s16, s32, s32, s32);
 void SetItemGeo(Item *, void *, char *, u32);
-void ShakeCamera(s32, s32, s32, f32, s32);
 s32 StartExplosion(void *, s32, f32);
 void StartFXMat(s32, void *);
 s32 StartFXNoLoop(s32, void *);
@@ -166,7 +165,6 @@ LookoutParam sLookoutParams[20];
 f32 sPlayerStartPositions[14][3];
 
 /* ---- per-function declarations (hoisted) ---- */
-void get_screen_pos(s32 arg0, s32 *arg1, s32 *arg2, void *arg3);
 extern s32 sNumItems;
 extern s32 sNumItems;
 extern s32 gGameMode;
@@ -254,7 +252,6 @@ extern s32   game_frame_count;
 extern s32   sShownCameras;
 extern s32   sNumMilestones;
 extern s32   sNumTriggerCameras;
-extern s32   gNumTransmitters;
 extern s32   sLastTransmitter;
 extern f32     gPlayerStartYaw;
 extern void  SetupPlayerTexMods(s32 player);
@@ -283,7 +280,6 @@ extern void SetupItemTexMods(void);
 extern void InitItemInfoData(void);
 extern s32  wave_end_state;
 extern f64 __fabs(f64 value);
-extern void get_screen_pos(s32 camera, s32* x, s32* y, void* position);
 static inline f32 wfabsf_(f32 x)
 {
     *(u32*)&x &= 0x7FFFFFFF;
@@ -306,8 +302,6 @@ extern f32   wave_time_left;
 extern s32   welcome_timer;
 extern void  SetPlayerVars(void);
 extern void ProcessItemWobjs(void);
-extern void  add_target(void* id);
-extern void  del_target(void* id);
 extern void  init_got_it(void);
 extern f64   __frsqrte(f64 x);
 extern f32   gClockFrameStep;
@@ -315,7 +309,6 @@ extern s32   gTriggerCameraState;
 extern s32   exit_progress;
 extern s32   time_stop_active;
 extern s32   playing_player_mask;
-extern s32   camreset_mode;
 extern s32   gCamTargetItemIdx;
 extern s32   sMusicSubIndex;
 extern s32   sMusicSubState;
@@ -387,7 +380,6 @@ static inline f32 wrapAngle(f64 a) {
 }
 extern f32 debugcam_item_dist_sq;
 extern s32 gTriggerCameraState;
-extern s32 camreset_mode;
 extern s32 gFrameTicks;
 extern f32 gClockFrameStep;
 extern f32 gGameTime;
@@ -409,8 +401,6 @@ extern s32 sPreviousSafeRockCount;
 extern s32 sSafeRockCount;
 extern s32 default_gen_count;
 extern s32 gCamTargetItemIdx;
-void del_target(void *);
-void add_target(void *);
 void SetPlayerVars(void);
 void ProcessItemWobjs(void);
 void init_got_it(void);
@@ -491,7 +481,6 @@ extern s32   game_frame_count;
 extern s32   sShownCameras;
 extern s32   sNumMilestones;
 extern s32   sNumTriggerCameras;
-extern s32   gNumTransmitters;
 extern s32   sLastTransmitter;
 extern f32     gPlayerStartYaw;
 extern void  SetupPlayerTexMods(s32 player);
@@ -520,7 +509,6 @@ extern void SetupItemTexMods(void);
 extern void InitItemInfoData(void);
 extern s32  wave_end_state;
 extern f64 __fabs(f64 value);
-extern void get_screen_pos(s32 camera, s32* x, s32* y, void* position);
 extern char* EnemyTypePrefix(s32 type);
 extern void PlayerGiveGold(s32 player, s32 amount);
 extern void add_got_it(s32 player, s32 subtype, s32 count);
@@ -538,8 +526,6 @@ extern f32   wave_time_left;
 extern s32   welcome_timer;
 extern void  SetPlayerVars(void);
 extern void ProcessItemWobjs(void);
-extern void  add_target(void* id);
-extern void  del_target(void* id);
 extern void  init_got_it(void);
 extern f64   __frsqrte(f64 x);
 extern f32   gClockFrameStep;
@@ -547,7 +533,6 @@ extern s32   gTriggerCameraState;
 extern s32   exit_progress;
 extern s32   time_stop_active;
 extern s32   playing_player_mask;
-extern s32   camreset_mode;
 extern s32   gCamTargetItemIdx;
 extern s32   sMusicSubIndex;
 extern s32   sMusicSubState;
@@ -569,7 +554,6 @@ extern s32 sShownCameras;
 extern s32 sShownMilestones;
 extern s32 gCurWorldIdx;
 extern s32 gGameMode;
-extern s32 gNumTransmitters;
 extern f32 gPlayerStartYaw;
 void LinkTriggerToCam(s32, s32);
 s32 ShowCameras(s32);
@@ -3925,7 +3909,7 @@ void ProcessItems(void) {
             }
             if (o->daction != 0 && next == 0) {
                 if (fl & 0x1000) {
-                    ShakeCamera(0, 0, 0xB4, 0.1f, 0x64);
+                    ShakeCamera(0, 0, 0xB4, 0x64, 0.1f);
                 }
                 if (fl & 0x2000) {
                     ActivateNearestEnemy(o);

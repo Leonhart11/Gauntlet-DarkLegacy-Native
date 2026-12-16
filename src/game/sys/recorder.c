@@ -13,7 +13,7 @@
 #include "game/sys/recorder.h"
 #include "game/item.h"
 #include "game/player.h"
-#include "game/camera.h"
+#include "game/world/camera.h"
 #include "game/worldobj.h"
 #include "game/mb/mb_tree.h"
 
@@ -31,9 +31,6 @@ static f32 sSavedPlayerPos[4];
 
 extern Player gPlayers[4];
 extern WorldObj* sItemWobjTargets[];
-extern f32 gRecorderCameraPosition[3];
-extern f32 gCameraTargetDepths[7];
-extern f32 gCameraTargetPositions[7][3];
 
 extern s32 sNumItems;
 extern s32 sNumItemWobjs;
@@ -55,23 +52,12 @@ s32 gSelMenuResetB = 0;
 s32 gRecordWorldLevel = 0;
 s32 gRecordArg[2];
 
-extern s32 gCameraTargetPositionCount;
-extern s32 closest_trans1;
-extern s32 closest_trans2;
-extern s32 lock_transmitter;
-extern f32 supervisor_yaw;
-extern f32 supervisor_pitch;
-extern s32 SupervisorMode;
-extern f32 HorzOffset;
-extern f32 VertOffset;
 extern s32 exit_progress;
 
 extern void ResolveWorldData(s32 level);
 extern void get_player_pos(s32 player, s32 mode);
 extern void UpdatePlayerWorldMat(Player* player, s32 force);
-extern void camera_mode_level(s32 mode);
 extern void GetRightPath(void);
-extern void CopyCam(void* source, void* destination);
 
 void LoadStage(void);
 void SaveStage(void);

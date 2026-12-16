@@ -22,6 +22,7 @@
 #include "game/sound/sounds.h"
 #include "game/world/glue.h"
 #include "game/world/world.h"
+#include "game/world/camera.h"
 
 /* ENEMY.OBJ owns the parallel type tables at 0x8011AF48..0x8011BFF8.
  * The Xbox PDB corroborates the 36-byte type/desc/prefix record and the
@@ -616,7 +617,6 @@ extern level_data* gCurLevel;
  * ===================================================================== */
 
 /* --- move_logic shared externs --- */
-extern f32 get_yaw(f32* to, f32* from);       /* dir angle from->to */
 extern void format_brain(s32 index);           /* AI-change transition hook */
 extern void set_enemy_trans(Enemy* e, f32 spd, f32 ang); /* accel along angle */
 extern f32 offset_step5[];    /* 0x8011BF60 imp retreat-speed ramp table */
@@ -691,7 +691,6 @@ struct Item;
 extern struct Item* PlaceItem(s32 a, s32 b, char* name, void* c);
 extern void StartBagFX(f32* pos, struct Item* ip, f32 z); /* toss carried item */
 extern void AddItemSub(struct Item* ip);           /* commit placed item */
-extern void del_target(f32* worldmat);               /* release camera target */
 extern void SfxDeleteParented(struct mbnode* n, s32 a, s32 b);
 extern s32 gTriggerCameraState;
 extern s32 enemy_node_deleting;      /* node-delete reentry guard */

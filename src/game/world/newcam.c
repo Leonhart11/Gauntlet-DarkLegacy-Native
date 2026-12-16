@@ -1,7 +1,7 @@
 /* game/world/newcam.c: 0x8006dc2c-0x80070a60, merged from 23 single-function units. */
 #include "common.h"
 #include "game/world/newcam.h"
-#include "game/camera.h"
+#include "game/world/camera.h"
 #include "game/worlddata.h"
 #include "game/ps2/ml_text.h"
 #include "game/gamemode.h"
@@ -191,7 +191,6 @@ extern double __frsqrte(double);
 extern s32 NewCamLimitPlayerDpos(NcCamera* cam, NcPlayer* player, f32* vel, s32 slide);
 
 /* MB window/camera projection layer (mb_camera.c / mb_window.c / pb_window.c). */
-extern void DoShake(Vec3* position, Vec3* attention);
 extern void DebugCamControlInputs(void);
 
 /* MB scene-tree node ops + the level-arrow blit factory (world/items.c). */
@@ -231,7 +230,6 @@ void CamReset(NcCamera* cam);   /* defined below; forward decl for early callers
 extern void StdCamInit(s32 arg);
 extern s32 StdCamUpdate(NcCamera* cam);
 extern void StdCamStartUpdate(void);
-extern void write_stage_info(s32 mode);
 
 extern s32       gGameBusy;   /* master camera-disable flag */
 extern u32       gFrameTicks;   /* camera-enable gate (nonzero to run) */
@@ -525,7 +523,7 @@ static inline void fn_8006DF34_setdir(f32 yaw, Vec3 *dir, f32 pitch) {
 
 static inline void fn_8006DF34_apply(NcCamera *cam) {
     fn_8006DF34_setdir(cam->yaw, &cam->direction, cam->pitch);
-    DoShake(&cam->position, &cam->attention);
+    DoShake((f32 *)&cam->position, (f32 *)&cam->attention);
     cam->position.x = cam->direction.x * -cam->distance + cam->attention.x;
     cam->position.y = cam->direction.y * -cam->distance + cam->attention.y;
     cam->position.z = cam->direction.z * -cam->distance + cam->attention.z;
@@ -829,7 +827,7 @@ void StdCamStartUpdate(void) {
     pitch = cam->pitch;
     YawVec3(gZAxis, (f32 *)&cam->direction, -cam->yaw);
     PitchVec3((f32*)&cam->direction, (f32*)&cam->direction, -pitch);
-    DoShake(&cam->position, &cam->attention);
+    DoShake((f32 *)&cam->position, (f32 *)&cam->attention);
 
     cam->position.x = cam->direction.x * -cam->distance + cam->attention.x;
     cam->position.y = cam->direction.y * -cam->distance + cam->attention.y;
@@ -1512,7 +1510,7 @@ s32 DebugCamUpdate(void) {
     pitch = (cam = DebugCam)->pitch;
     YawVec3(gZAxis, (f32 *)&cam->direction, -cam->yaw);
     PitchVec3(&cam->direction.x, &cam->direction.x, -pitch);
-    DoShake(&cam->position, &cam->attention);
+    DoShake((f32 *)&cam->position, (f32 *)&cam->attention);
     cam->position.x = cam->direction.x * -cam->distance + cam->attention.x;
     cam->position.y = cam->direction.y * -cam->distance + cam->attention.y;
     cam->position.z = cam->direction.z * -cam->distance + cam->attention.z;

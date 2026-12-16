@@ -15,6 +15,7 @@
 #include "game/anim/atree.h"
 #include "game/audio/sndfx.h"
 #include "game/sound/sounds.h"
+#include "game/world/camera.h"
 
 static const char psfx_str_psys[] = "Unable to generate psys";
 static const char psfx_str_toolarge[] = "pdata file %s: file on disk go too large for buffer";
@@ -659,7 +660,6 @@ s32 PlyrSfxDoDamageSub(PlayerSfxView *obj, PlyrDamage *e, s32 flag, f32 *offset)
 void SetSkinFX(void *, s32, s32, s32, f32);
 void PsfxDoParticle(u8 *, PlyrSfx *, s32);
 s32 DoPlyrSfx(u8 *, PlyrSfx *, f32 *, s32, u32, s32);
-void ShakeCamera(s32, s32, s32, s32, f32);
 void SafeRockSetup(void);
 s32 DoPlyrSfxSub(s32 *obj, s32 index, f32 *offset, s32 local, s32 arg4) {
     f32 final[3];

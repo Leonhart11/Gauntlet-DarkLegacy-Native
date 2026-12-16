@@ -26,6 +26,7 @@
 #include "game/world/dyngrid.h"
 #include "game/world/world.h"
 #include "game/world/tower.h"
+#include "game/world/camera.h"
 /*
  * player.c -- GCN PLAYER.OBJ (shell3D.pdb module .\Release\PLAYER.OBJ), FULL MODULE.
  *
@@ -2407,15 +2408,6 @@ extern s32 gTriggerCameraState;
 extern s32 gBossType;
 extern s32 gBossActive;
 extern s32 gBossDead;
-extern s32 ignore_cam_limit;
-extern s32 lock_zoom_in;
-extern s32 camreset_timer;
-extern s32 need_camreset;
-extern s32 camreset_mode;
-extern f32 trans_ratio;
-extern s32 lock_transmitter;
-extern s32 closest_trans2;
-extern s32 closest_trans1;
 
 /* ------------------------------------------------------------------ */
 /* extern functions                                                    */
@@ -2433,8 +2425,6 @@ extern s32 DrawText(s32 x, s32 y, s32 font, u32 rgb, void *fmt, ...);
 /* scene nodes */
 
 /* math / world */
-extern f32 get_actual_screen_pos(s32 a, void *out1, void *out2, void *pos);
-extern void add_target(void *mat);
 extern s32 DamageColor(u32 flags);
 
 /* tower / sounds / messages */
@@ -2615,7 +2605,6 @@ extern s32 ProcessSkinFX(void *, void *, s32);
 extern s32 NextWorldLevel(s32);
 extern s32 PrevWorldLevel(s32);
 extern void SetSkinFX(void *, s32, s32, s32, f32);
-extern void del_target(void *);
 extern s32 player_collis_exit(void *);
 extern void StartHealFx(s32, s32);
 extern f32 atan2(f32, f32);

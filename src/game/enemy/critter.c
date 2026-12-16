@@ -23,6 +23,7 @@
 #include "game/world/glue.h"
 #include "game/world/dyngrid.h"
 #include "game/world/world.h"
+#include "game/world/camera.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -1991,7 +1992,6 @@ extern s32   HealthMeterStart(void *header, s32 x, s32 y, s32 width,
                               s32 height, s32 style, f32 health);
 extern void  SfxDeleteParented(void *sfx, s32 a, s32 b);
 extern void  BossDeath(void);
-extern void  del_target(void *mtx);
 extern s32   CollectSafeRocks(s32 *out, s32 max, s32 flags);
 extern void  SafeRockActivate(s32 index);
 extern u32   RandInt(u32 limit);
@@ -2172,8 +2172,6 @@ extern void  BossActivate(void *obj, s32 flag);
 extern s32   gTriggerCameraState;
 extern u64   gControllerButtons;      /* 0x803445C8 (low word aliases sFlags)     */
 extern void  SetSkinFX(void *fx, s32 base, s32 frames, s32 loops, f32 rate);
-extern void  ShakeCamera(s32 type, s32 count, s32 delay, f32 radius,
-                         s32 priority);
 extern void  SafeRockSetup(void);
 extern s32   gDeathFx[];          /* 0x802897B8 skinfx palette table          */
 /* Original public SBSS objects (Xbox CRITTER names below, GC widths/uses).
@@ -2193,7 +2191,6 @@ extern u32   sFlags;
 extern s32   gBossDead;
 extern char *strcpy(char *dst, const char *src);
 extern f32   acosf(f32 value);
-extern void  camera_request_change(s32 value, s32 mode);
 extern void  DrawText(s32 x, s32 y, s32 font, u32 color,
                       const char *format, ...);
 extern void  ModifyDamage(f32 *damage, u32 *damageType, u32 shield,
@@ -5011,7 +5008,7 @@ s32 CritterDoSfx(Critter *c, s32 sfx, f32 *position, s32 parented, s32 parentSfx
         }
     }
     if ((flags & 2) != 0) {
-        ShakeCamera(0, 0, 90, 0.1f, 100);
+        ShakeCamera(0, 0, 90, 100, 0.1f);
     }
     if ((flags & 0x20) != 0) {
         SafeRockSetup();

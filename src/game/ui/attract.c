@@ -17,6 +17,7 @@
 #include "game/world/glue.h"
 #include "game/world/newcam.h"
 #include "game/world/tower.h"
+#include "game/world/camera.h"
 
 typedef struct {
     s32 x;
@@ -63,7 +64,6 @@ void TitleMenuInit(s32);
 s32 SelectLoadDone(void);
 void init_player_select(s32);
 void new_attract_mode(s32, s32);
-void InitCamera(s32);
 void AllocMBMem(void);
 void SelectLoadStart(void);
 int sprintf(char *, char *, ...);
@@ -72,7 +72,6 @@ void FontInitSpecial(char *, s32);
 void SetMaxFPS(s32);
 s32 LoadGauntWorldStart(s32);
 s64 OSGetTime(void);
-void init_targets(void);
 void ProcessEffects(void);
 void PlayVQMovie(char *);
 void controls_remove_active_player(s32);

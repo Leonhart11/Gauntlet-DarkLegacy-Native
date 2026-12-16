@@ -11,6 +11,7 @@
 #include "game/world/glue.h"
 #include "game/world/worldcol.h"
 #include "game/world/tower.h"
+#include "game/world/camera.h"
 
 
 typedef struct PowerupItemView {
@@ -99,7 +100,6 @@ extern s32 num_joined_players;
 extern s32 gCurWorldIdx;
 extern s32 sMusicSubState;
 extern s32 sMusicSubIndex;
-extern s32 boss_target_added;
 extern f32 gClockFrameStep;
 extern f32 gWorldFloorMinY;
 extern u32 gFrameTicks;
@@ -114,7 +114,6 @@ s32 StartFXSub(s32, void *, s32, s32, f32);
 void SfxSetDamage(s32, s32, s32, f32, f32, f32);
 void SfxSetMorph(s32, s32, s32, f32);
 int sprintf(char *, const char *, ...);
-void add_target(void *);
 void StartGoodWizard(void);
 s32 InitCustomEffect(s32, char *, s32, s32);
 extern u32 CritterTypeLoaded();

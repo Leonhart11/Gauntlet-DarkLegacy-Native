@@ -15,6 +15,7 @@
 #include "game/world/dyngrid.h"
 #include "game/world/world.h"
 #include "game/world/tower.h"
+#include "game/world/camera.h"
 
 /* auto/text_8008091C.c: get_player_pos from sabishii-bit's draft of get_player_pos (game/game/pmotion.c): their file with the other functions removed, names mapped to this project's symbols. */
 /*
@@ -1897,12 +1898,6 @@ extern s32 combo_player(Player* p, f32 range, f32 minDot);
 extern FloorCollisionResult gFloorCollisionResult; /* 0x8023CAE0 */
 extern f32 gWorldFloorMinY;
 extern s32 gBossCamActive;
-extern s32 camreset_mode;
-extern s32 cam_screen_min_y;
-extern s32 cam_screen_max_y;
-extern s32 cam_screen_max_x;
-extern s32 cam_screen_min_x;
-extern void get_actual_screen_pos(s32 camera, f32* x, f32* y, f32* position);
 extern void* ItemCollide(f32* from, f32* to, f32* out, s32 all, f32 radius);
 extern u8* gBossObj;
 extern s32 optionsAudioAndPrefs30[];
@@ -1970,8 +1965,6 @@ extern void SfxSetHitTarget(s32 effect, void* target, f32 speed);
 extern void SfxSetDamage(f32 damage, f32 radius, f32 delay, s32 effect,
                          s32 type, s32 owner);
 extern s32 player_get_powerup_state(void* p, s32 type, u32 mask, f32 amount);
-extern void ShakeCamera(s32 type, s32 count, s32 delay, f32 radius,
-                        s32 priority);
 extern void CalcTargetDir(f32* velocity, f32 targetScale, f32 speed,
                           f32 gravity, f32 lift);
 extern void StartFamiliarFireBall(s32 effect, s32 player, f32* position, f32* velocity,
@@ -4775,7 +4768,7 @@ store_motion_state:
                          0.1f, effect, 32, index + 1);
             SV(p)->act_bits = p->act_bits & ~0x02000000;
             player_get_powerup_state(p, 5, 0x10000000, 1.0f);
-            ShakeCamera(0, 0, 30, 0.3f, 200);
+            ShakeCamera(0, 0, 30, 200, 0.3f);
             AudioThunderHammer(p->index);
         }
 

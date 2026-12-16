@@ -11,7 +11,7 @@
 #include "game/mbobject.h"
 #include "game/worldinfo.h"
 #include "game/player.h"
-#include "game/camera.h"
+#include "game/world/camera.h"
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
 #include "game/sys/ml_mem.h"
@@ -359,16 +359,13 @@ extern void SetScrollLevelMsgList(s32 mode, void* list);
 void GauntWorldInit(void);
 extern void player_store_in_save(void* pl);
 extern void PlayerRestoreState(s32 player);
-extern void InitCamera(s32 mode);
 extern u32  active_player_mask;
 extern void load_player(s32 player);
-extern void add_target(void* mat);
 extern void LoadPlyrData(s32 player, s32 pad, s32 mode);
 extern f32  restore_pos[4][3];
 extern void UpdatePlayerWorldMat(void* player, s32 force);
 extern void setup_player_display(s32 player);
 extern void PlayerSaveState(s32 player, s32 mode);
-extern void camera_mode_level(s32 mode);
 extern s32  exit_progress;
 extern void SetPlayerWindows(s32 mode);
 extern void do_items(void);
@@ -395,7 +392,6 @@ extern s32  gLoadedLevel;
 extern s32  OptionsDone(void);
 extern void TriggerCameraEnd(void);
 extern void AudioClearInputFlag(void);
-extern void init_targets(void);
 extern void end_all_optmenus(void);
 extern void FireScrollReset(void);
 extern void load_options(void);

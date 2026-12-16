@@ -5,6 +5,7 @@
 #include "game/mb/mb_font.h"
 #include "game/mb/mb_blit.h"
 #include "game/sound/sounds.h"
+#include "game/world/camera.h"
 
 
 /* GDL in-game message / notification queue (GCN MESSAGE.OBJ region,
@@ -89,7 +90,6 @@ float SetDrawStringScale(float scale);
 char* GetStringListText(int a, int b, int c, u32* d);
 int  GetStringListMsg(int a, int b);
 char* GetStringText(int a, int b, u32* c);
-void get_screen_pos(int camera, int* x, int* y, void* position);
 
 /* --- forward decls (address order) --- */
 void msgUpdate(void);
@@ -474,7 +474,7 @@ int msgPost(int arg0, int arg1, void *arg2) {
     if (arg1 < 0) arg1 = 0;
     gMsgIndex = 0;
     if (arg2 != 0) {
-        get_screen_pos(0, &x, &y, arg2);
+        get_screen_pos(0, (s32 *)&x, (s32 *)&y, arg2);
         y -= 0x3E;
     } else if (arg1 >= 0) {
         x = box_cx[arg1];
