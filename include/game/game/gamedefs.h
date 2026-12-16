@@ -28,7 +28,7 @@ typedef struct OPTIONS {
 extern OPTIONS gGameOptions;
 extern s32 doprint;
 
-/* Left out: lbl_80344758, unnamed; gamemain.c declares it for itself. */
+extern s32 lbl_80344758;          /* unnamed; cleared by gamemain.c */
 
 void default_options(void);
 void load_options(void);

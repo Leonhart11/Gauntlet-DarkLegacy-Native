@@ -5,6 +5,7 @@
 #include "game/sys/rfont.h"
 #include "game/pb/pb_frame.h"
 #include "game/pb/pb_winglobals.h"
+#include "game/pbwindow.h"
 
 typedef struct {
     u8 pad0[0x10];
@@ -147,7 +148,6 @@ void pbErrorDie(void) {
 #include "common.h"
 
 void pbResetError(void) {
-    extern void *gWinGlobals;
     void *p = gWinGlobals;
     if (M2C_FIELD(p, u32 **, 0xC) == NULL) {
         M2C_FIELD(p, u32 **, 0xC) = &pb_global_error;
@@ -155,6 +155,5 @@ void pbResetError(void) {
 }
 
 void pbInitError(void) {
-    extern void *gWinGlobals;
-    M2C_FIELD(gWinGlobals, u32 **, 0xC) = &pb_global_error;
+    gWinGlobals->error_p = &pb_global_error;
 }

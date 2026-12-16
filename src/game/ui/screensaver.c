@@ -35,6 +35,7 @@
 #include "game/ui/options.h"
 #include "game/game/gamemain.h"
 #include "game/crt/vsprintf.h"
+#include "game/pbwindow.h"
 
 typedef struct Vec3f {
     f32 x, y, z;
@@ -97,7 +98,6 @@ char *strcpy(char *dst, const char *src);
 
 
 
-extern void *gWinGlobals;
 
 
 void ScreenSaver(void);

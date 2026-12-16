@@ -121,8 +121,9 @@ void CamLookInDir(f32 *dir, NcCamera *camera);
 void CamReset(NcCamera *p);
 void CurTransmitterBlink(s32 arg0);
 
-/* Left out: NewCamLimitPlayerDpos and StdCamLimitPlayerDpos, which take
- * newcam.c's local NcPlayer view of Player. */
+struct NcPlayer; /* newcam.c's view of Player */
+s32 NewCamLimitPlayerDpos(NcCamera *cam, struct NcPlayer *obj, f32 *vel, s32 slide);
+s32 StdCamLimitPlayerDpos(struct NcPlayer *player, f32 *vel, s32 slide);
 
 #ifdef __cplusplus
 }

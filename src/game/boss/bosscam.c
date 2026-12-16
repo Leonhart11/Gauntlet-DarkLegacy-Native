@@ -83,8 +83,6 @@ s32 gBossCamActive;
 
 
 
-s32 StdCamLimitPlayerDpos(s32 *, f32 *, s32);
-void NewCamLimitPlayerDpos(u8 *, u8 *, f32 *, s32);
 f32 atan2(f32, f32);
 f32 cos(f32);
 f32 sin(f32);
@@ -288,7 +286,7 @@ s32 CameraLimitPlayerDpos(s32 idx, f32 *pos, s32 arg2) {
             pos[1] = y;
         }
     } else if (debugcam_mode == 2) {
-        result = StdCamLimitPlayerDpos(obj, pos, arg2);
+        result = StdCamLimitPlayerDpos((struct NcPlayer *)obj, pos, arg2);
     } else {
         result = camera_debug_supervisor(*obj, pos);
         pos[1] = y;
@@ -313,7 +311,7 @@ void CamLimitPlayerDpos(u8 *camera, u8 *ps, f32 *dpos, s32 arg) {
 
     if (newcam != 0) {
         CalcFrustrumNormals((NcVec3 *)(cam + 0xE0), (NcVec3 *)(cam + 0xA4), (NcPlane *)(cam + 64), *(f32 *)(cam + 0xEC));
-        NewCamLimitPlayerDpos(camera, ps, dpos, arg);
+        NewCamLimitPlayerDpos((NcCamera *)camera, (struct NcPlayer *)ps, dpos, arg);
         return;
     }
     if (*(f32 *)(cam + 0xF4) > *(f32 *)(cam + 0xDC)) {

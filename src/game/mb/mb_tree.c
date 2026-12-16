@@ -10,6 +10,7 @@
 #include "game/mb/mb_objects.h"
 #include "game/mb/mb_particle.h"
 #include "game/mb/mb_blit.h"
+#include "game/pbwindow.h"
 
 /*
  * mb_tree.c - MB scene-graph node tree (MB_TREE.OBJ).
@@ -46,7 +47,6 @@ s32 gMBNodeCount;
  * is filled by g3d/auxanim.c) */
 MBUVScaleAdd gMBUVScaleAdd[64];
 MBTexScroll gMBTexScroll[64];
-extern void* gWinGlobals;
 
 const char sTooManyUVScaleAddStr[] = "Too many UV Scale Add nodes active\n";
 const char sTooManyNodesStr[] = "Too many nodes";
@@ -90,7 +90,7 @@ typedef struct MBClearGlobals {
 
 void MBClearTexscroll(void)
 {
-    MBClearGlobals* globals = gWinGlobals;
+    MBClearGlobals* globals = (MBClearGlobals*)gWinGlobals;
     MBClearModel** model;
     s32 i;
 

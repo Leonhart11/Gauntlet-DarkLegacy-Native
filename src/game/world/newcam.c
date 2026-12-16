@@ -191,9 +191,6 @@ extern double __frsqrte(double);
 /* rotate/derive a unit vector from a constant seed. */
 /* transform a point through the current matrix stack (dst <- M * src). */
 
-/* frustum point-clip test core (NewCamLimitPlayerDpos); the public entry StdCamLimitPlayerDpos is
- * a thin wrapper that supplies the live standard-camera pointer. */
-extern s32 NewCamLimitPlayerDpos(NcCamera* cam, NcPlayer* player, f32* vel, s32 slide);
 
 /* MB window/camera projection layer (mb_camera.c / mb_window.c / pb_window.c). */
 extern void DebugCamControlInputs(void);
@@ -327,8 +324,6 @@ void DebugCamExtract(void);
 s32 DebugCamUpdate(void);
 void CurTransmitterBlink(s32 idx);
 void StdCamReturn(void);
-s32 StdCamLimitPlayerDpos(NcPlayer* player, f32* vel, s32 slide);
-s32 NewCamLimitPlayerDpos(NcCamera* cam, NcPlayer* player, f32* vel, s32 slide);
 void CamReset(NcCamera* cam);
 void StdCamFreeze(void);
 void DebugCamInit(void);

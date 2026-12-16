@@ -13,6 +13,7 @@
 #include "game/pb/pb_objects.h"
 #include "game/pb/pb_tree.h"
 #include "game/pb/pb_window.h"
+#include "game/pbwindow.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -142,7 +143,6 @@ s32 dbg_sync_sort_objects;                /* debug-bbox enable (DrawSortObjectsS
 /* mb_objects render trees (purpose unconfirmed -> kept as lbl_ names) */
 
 /* shared globals owned by other MB TUs */
-extern u8* gWinGlobals;               /* 0x80344FC0 : window/model-mgr context */
 
 
 /* internal helpers (same TU) */
@@ -194,7 +194,7 @@ void MBInitObjects(int enable) {
  * the inlinee's param webs are what give MBNewObject its obj=r31/flags=r30
  * coloring; open-coding the body rotates them). */
 static void SetObjectGuts(mbnode* obj, s32 objid) {
-    u8* mgr = gWinGlobals;
+    u8* mgr = (u8*)gWinGlobals;
     if (objid < 0) {
         FatalError("Bad MBSetObject", 0x800000);
         obj->index = objid;
@@ -277,7 +277,7 @@ void MBSetupObject(mbnode* obj, MBObjEntry* entry, int allowDefer,
 
         vec4ApplyTrans__FR4vec4R4vec4R5mat44(
             transformed, &entry->mtx[12],
-            (f32*)(*(u8**)(gWinGlobals + 4) + 0x2C0));
+            (f32*)((u8*)gWinGlobals->cwin_p + 0x2C0));
         if ((obj->flags & 0x00100000) != 0) {
             fade = (f32)(transformed[3] * (255.0 / ALPHADIST2MAX));
         } else {
@@ -301,7 +301,7 @@ void MBSetupObject(mbnode* obj, MBObjEntry* entry, int allowDefer,
 
         vec4ApplyTrans__FR4vec4R4vec4R5mat44(
             sortTransformed, &entry->mtx[12],
-            (f32*)(*(u8**)(gWinGlobals + 4) + 0x2C0));
+            (f32*)((u8*)gWinGlobals->cwin_p + 0x2C0));
         if (0.0 == sortOverride) {
             key = sortTransformed[3];
         } else {

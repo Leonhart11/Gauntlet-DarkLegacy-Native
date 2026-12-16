@@ -63,6 +63,7 @@
 #include "game/pb/pb_window.h"
 #include "game/pb/pb_objregs.h"
 #include "game/game/clock.h"
+#include "game/pbwindow.h"
 
 /* The GameCube write-gather pipe.  include/dolphin/gx/GXVert.h spells this
  * address `#define GXFIFO_ADDR 0xCC008000` and declares
@@ -85,7 +86,6 @@ void  __as__4vec3FRC4vec3(f32* a, f32* b);                          /* copy vec 
 void  GXBegin(s32 prim, s32 fmt, s32 count);
 #define GX_TRIANGLESTRIP 0x98 /* dolphin/gx/GXEnum.h */
 
-extern void* gWinGlobals;
 extern s32   psys_num_rendered;   /* quads drawn this frame */
 extern f32   psys_clip_left;   /* screen cull min x */
 extern f32   psys_clip_right;   /* screen cull max x */
@@ -3246,7 +3246,7 @@ static inline void psysSetForeverS(PsysFlat *s) {
 }
 
 static inline void psysSetTexObj(PsysNode *obj, u32 id) {
-    PsysPbGlobal *mgr = gWinGlobals;
+    PsysPbGlobal *mgr = (PsysPbGlobal *)gWinGlobals;
     PsysFlat *s = obj->psys;
 
     s->p_texidx = id;
@@ -3639,7 +3639,7 @@ void MBPsysSetPTex(void *arg0, u32 arg1) {
     void *temp_r6;
 
     temp_r6 = M2C_FIELD(arg0, void **, 0x70);
-    p = gWinGlobals;
+    p = (void *)gWinGlobals;
     M2C_FIELD(temp_r6, u32 *, 0x88) = arg1;
     M2C_FIELD(temp_r6, PsysRomTex **, 0x8C) =
         &((PsysPbGlobal *)p)->model_p->info[arg1 >> 16].header->romtexs[arg1 & 0xFFFF];

@@ -110,7 +110,6 @@ extern s32   lbl_803447C0;
 extern s32   lbl_80344830;
 extern s32   sfx_alt_sounds;
 extern s32   hidden_chars_allowed;
-extern s32   lbl_80344758;   /* game/gamedefs.c; unnamed, left out of its header */
 extern s32   ResetCount;
 extern s32   level_exit_code;
 extern s32   sLastWorldLevel;

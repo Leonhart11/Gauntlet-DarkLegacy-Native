@@ -12,6 +12,7 @@
 #include "game/sys/ml_mem.h"
 #include "game/mb/mb_model.h"
 #include "game/mb/mb_blit.h"
+#include "game/pbwindow.h"
 
 
 
@@ -44,7 +45,6 @@ s32 save_textbuf_count;
 s32 textbuf_count;
 s32 current_font_index;
 s32 font_count;
-extern u8* gWinGlobals;
 
 
 extern u32 strlen(const char* s);
@@ -164,7 +164,7 @@ void MBClearText(void) {
  * pipeline in two layer passes (flag-8 messages render on the second). */
 void MBRenderText(void)
 {
-    u8* wg = gWinGlobals;
+    u8* wg = (u8*)gWinGlobals;
     s32 layer = 2;
     MBBlitCell e;
     u8 unused[20];
