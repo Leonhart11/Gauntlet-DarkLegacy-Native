@@ -605,29 +605,29 @@ s32 try_location(Player *a, Player *b, f32 *pos, f32 *out, s32 *outRes, s32 flag
     return 1;
 }
 
-static inline void *fn_80081434_get74(Player *obj) {
+static inline void *playerNode(Player *obj) {
     void *p = obj->node;
     return p;
 }
 
-static inline void *fn_80081434_get6C8(Player *obj) {
+static inline void *playerShadow(Player *obj) {
     void *p = obj->shadow;
     return p;
 }
 
-static inline void fn_80081434_on(Player *obj, s32 a, s32 b) {
+static inline void PlayerClearNodeFlags(Player *obj, s32 a, s32 b) {
     void *p;
-    MBTreeClearFlags(fn_80081434_get74(obj), a, b);
-    p = fn_80081434_get6C8(obj);
+    MBTreeClearFlags(playerNode(obj), a, b);
+    p = playerShadow(obj);
     if (p != NULL) {
         MBTreeClearFlags(p, a, b);
     }
 }
 
-static inline void fn_80081434_off(Player *obj, s32 a, s32 b) {
+static inline void PlayerSetNodeFlags(Player *obj, s32 a, s32 b) {
     void *p;
-    MBTreeSetFlags(fn_80081434_get74(obj), a, b);
-    p = fn_80081434_get6C8(obj);
+    MBTreeSetFlags(playerNode(obj), a, b);
+    p = playerShadow(obj);
     if (p != NULL) {
         MBTreeSetFlags(p, a, b);
     }
@@ -635,7 +635,7 @@ static inline void fn_80081434_off(Player *obj, s32 a, s32 b) {
 
 void PlayerMotion_SetAnimState(Player *obj) {
     if (level_intro_state >= 2) {
-        fn_80081434_on(obj, 2, 0);
+        PlayerClearNodeFlags(obj, 2, 0);
         if (obj->action == 0x7C) {
             obj->hud_flags |= 0x1000;
         }
@@ -646,7 +646,7 @@ void PlayerMotion_SetAnimState(Player *obj) {
         }
     } else {
         obj->daction = 0;
-        fn_80081434_off(obj, 2, 0);
+        PlayerSetNodeFlags(obj, 2, 0);
     }
     DoPlayerAction(obj);
 }
@@ -3623,7 +3623,7 @@ static inline void TransporterVec3_Copy(TransporterVec3 *dst, TransporterVec3 *s
     dst->z = src->z;
 }
 
-static inline void *fn_80087280_Ground(TransporterVec3 *pos, f32 radius) {
+static inline void *TransporterFindFloor(TransporterVec3 *pos, f32 radius) {
 
     return FloorCollide((f32 *)pos, NULL, 0, 1, radius, 4.0f, (-10.0f));
 }
@@ -3647,7 +3647,7 @@ s32 DoTransporter(Player *arg0, f32 *arg1, f32 *arg2, f32 farg0) {
         }
         if (prev >= 30 && arg0->trans_count < 30) {
             TransporterVec3_Copy(&pos, (TransporterVec3 *)arg0->transport_pos);
-            fn_80087280_Ground(&pos, farg0);
+            TransporterFindFloor(&pos, farg0);
             dx = pos.x - arg1[0];
             arg2[0] = dx;
             dz = pos.z - arg1[2];
@@ -3665,7 +3665,7 @@ s32 DoTransporter(Player *arg0, f32 *arg1, f32 *arg2, f32 farg0) {
             TransporterVec3_Copy(&pos, (TransporterVec3 *)(target + 0x34));
             TransporterVec3_Copy((TransporterVec3 *)arg0->transport_pos, &pos);
             if (PointVisible(-farg0, (f32 *)&pos) != 0) {
-                if (fn_80087280_Ground(&pos, farg0) != NULL) {
+                if (TransporterFindFloor(&pos, farg0) != NULL) {
                     AudioTransport((f32 *)&pos);
                     arg0->trans_count = 60;
                 }
@@ -3679,7 +3679,7 @@ s32 DoTransporter(Player *arg0, f32 *arg1, f32 *arg2, f32 farg0) {
 }
 
 
-static inline s32 fn_80087490_check(Player *arg0) {
+static inline s32 DoAutoExit(Player *arg0) {
     if (level_exit_code != 0 && (players_must_stop != 0 || good_wiz_exit_now != 0)) {
         arg0->state = 4;
         arg0->timer_exit = 0;
@@ -3689,7 +3689,7 @@ static inline s32 fn_80087490_check(Player *arg0) {
 }
 
 void DoExit(Player *arg0) {
-    if (fn_80087490_check(arg0) || sumnerSpeechActive() || gTriggerCameraState != 0) {
+    if (DoAutoExit(arg0) || sumnerSpeechActive() || gTriggerCameraState != 0) {
         return;
     }
     if (good_wiz_exit_now != 0) {

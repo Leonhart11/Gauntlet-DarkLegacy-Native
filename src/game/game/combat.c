@@ -510,7 +510,7 @@ s32 MissileCollideEnemy(f32 r, f32 *arg0, f32 *arg1, f32 *arg2, s32 arg3, s32 ar
 }
 
 
-static inline s32 fn_8002F9C4_check(Player *p, f32 *arg0, f32 *arg1, f32 *arg2, f32 h) {
+static inline s32 LineHitsPlayer(Player *p, f32 *arg0, f32 *arg1, f32 *arg2, f32 h) {
     f32 y = h + p->col_height;
     f32 x = h + p->col_radius;
     return LineCylinderCollide(p->effectpos, x, y, arg0, arg1, arg2, 0);
@@ -522,7 +522,7 @@ Player *MissileCollidePlayer(f32 arg3, f32 *arg0, f32 *arg1, f32 *arg2) {
 
     for (i = 0; i < 4; i++) {
         Player *p = (Player *)(base + i * sizeof(Player));
-        if (p->state == 1 && fn_8002F9C4_check(p, arg0, arg1, arg2, arg3) != 0) {
+        if (p->state == 1 && LineHitsPlayer(p, arg0, arg1, arg2, arg3) != 0) {
             return p;
         }
     }

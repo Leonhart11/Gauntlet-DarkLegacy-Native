@@ -276,7 +276,7 @@ static u32 pad_spare_state[4];
 static u32 pad_old_levels[4];
 s32 and_edges(u32 arg0);
 
-static inline s32 fn_80031594_inline(u32 arg0, s32 arg1) {
+static inline s32 NewCtrlEdge(u32 arg0, s32 arg1) {
     if (arg1 == -1) {
         return and_edges(arg0);
     }
@@ -287,7 +287,7 @@ static inline s32 fn_80031594_inline(u32 arg0, s32 arg1) {
 }
 
 s32 new_menu_back(s32 arg0) {
-    s32 ret = fn_80031594_inline(0x08000000, arg0);
+    s32 ret = NewCtrlEdge(0x08000000, arg0);
 
     if (ret != 0) {
         return ret;
@@ -346,7 +346,7 @@ s32 new_menu_accept(s32 arg0, s32 arg1) {
     } else {
         mask = 0x02000000;
     }
-    ret = fn_80031594_inline(mask, arg0);
+    ret = NewCtrlEdge(mask, arg0);
     allow_assignments = 0;
     if (ret != 0) {
         return ret;
@@ -1040,7 +1040,7 @@ void ReadControls(void);
 void ControlsUpdate(void);
 s32 CheckSpecials(s32, u32);
 
-static inline void fn_80032B84_stop(s32 chan) {
+static inline void StopPadActuator(s32 chan) {
     u8 buf[0x10];
 
     if (pad_lock == 0) {
@@ -1049,7 +1049,7 @@ static inline void fn_80032B84_stop(s32 chan) {
     }
 }
 
-static inline void fn_80032B84_reset(void) {
+static inline void ClearAllPlayerControlStates(void) {
     s32 i;
 
     for (i = 0; i < 4; i++) {
@@ -1067,7 +1067,7 @@ static inline void fn_80032B84_reset(void) {
     }
 }
 
-static inline void fn_80032B84_updateStops(void) {
+static inline void serve_vibes(void) {
     s32 i;
     s32 *timer;
     s32 *p;
@@ -1079,14 +1079,14 @@ static inline void fn_80032B84_updateStops(void) {
             if (--*timer < 0) {
                 *timer = 0;
                 *p = 0;
-                fn_80032B84_stop(player_to_pad[i]);
+                StopPadActuator(player_to_pad[i]);
                 PADControlMotor(((s32 *)player_to_pad)[i], 0);
             }
         }
     }
 }
 
-static inline void fn_80032B84_print(void) {
+static inline void print_edges(void) {
     s32 j;
     s32 k;
     PLAYERCONTROL *e;
@@ -1117,11 +1117,11 @@ void PlayerControls(void) {
     ReadControls();
     pad_read_count = 0;
     if (disable_player_controls) {
-        fn_80032B84_reset();
+        ClearAllPlayerControlStates();
     } else {
         pad_trace_point = 0x190;
         ControlsUpdate();
-        fn_80032B84_updateStops();
+        serve_vibes();
         for (n = 0; n < 4; n++) {
             idx = player_to_pad[n];
             if (idx != -1 && (e = &PlayerControl[n])->inactive == 0) {
@@ -1182,7 +1182,7 @@ void PlayerControls(void) {
                 e->lastspecial = *state;
             }
         }
-        fn_80032B84_print();
+        print_edges();
         serve_memcard();
         pad_trace_point = 0x1F3;
     }
@@ -1725,12 +1725,12 @@ void InitControls(void) {
     ctrls_initialized = 1;
 }
 
-static inline s32 fn_8003480C_test(s32 i) {
+static inline s32 mtap_open(s32 i) {
     s32 r = sceMtapPortOpen(i);
     return r;
 }
 
-static inline s32 fn_8003480C_check(s32 i) {
+static inline s32 MtapConnection(s32 i) {
     s32 r = sceMtapGetConnection(i);
     return r;
 }
@@ -1743,11 +1743,11 @@ void serve_mtap(void) {
         while (pad_lock != 0) {
         }
         pad_lock = 1;
-        if (fn_8003480C_test(i) != 0 && mtap_state[i] != 2) {
+        if (mtap_open(i) != 0 && mtap_state[i] != 2) {
             mtap_state[i] = 2;
             pad_lost_mask &= ~0xF00;
             bulletproof_printf("MTAP %d CONNECTED\n", i);
-            if (fn_8003480C_check(i + 2) != 0 && fn_8003480C_test(i + 2) != 0) {
+            if (MtapConnection(i + 2) != 0 && mtap_open(i + 2) != 0) {
                 mtap_aux_state[i] = 2;
             }
         }
@@ -1839,19 +1839,19 @@ void init_controls(void) {
     memset(abHasActuator, 0, 4);
 }
 
-static inline s32 fn_80034B3C_test(s32 i) {
+static inline s32 MtapTryOpen(s32 i) {
     s32 r = sceMtapPortOpen(i);
     return r;
 }
 
-static inline s32 fn_80034B3C_check(s32 i) {
+static inline s32 MtapQueryConnection(s32 i) {
     s32 r = sceMtapGetConnection(i);
     return r;
 }
 
-static inline s32 fn_80034B3C_init(s32 i) {
+static inline s32 MtapFirstConnectionCheck(s32 i) {
     if (mtap_conn_checked[i] == 0) {
-        s32 r = fn_80034B3C_check(i);
+        s32 r = MtapQueryConnection(i);
         mtap_conn_checked[i] = 1;
         return r;
     }
@@ -1868,10 +1868,10 @@ void MtapOpenPort(s32 i) {
 
             pad_lock = 1;
             pad_trace_point = 1001;
-            r = fn_80034B3C_init(i);
+            r = MtapFirstConnectionCheck(i);
             pad_trace_point = 1002;
             if (r != 0) {
-                r = fn_80034B3C_test(i);
+                r = MtapTryOpen(i);
                 pad_trace_point = 1003;
                 if (r != 0) {
                     mtap_state[i] = 2;
