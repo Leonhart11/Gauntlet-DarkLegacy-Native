@@ -25,9 +25,9 @@
  * of the 64-byte literal claim are zero alignment supplied by the linker.
  */
 #include "types.h"
+#include "game/g3d/g3dpad.h"
 #include "dolphin/pad.h"
 #include "dolphin/vi/vifuncs.h"
-#include "game/g3dpad.h"
 
 extern f64 __frsqrte(f64 value);
 

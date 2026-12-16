@@ -18,14 +18,13 @@
 #include "game/pb/pb_tree.h"
 #include "game/pb/pb_texture.h"
 #include "game/pb/pb_objregs.h"
+#include "game/g3d/g3dpad.h"
 
 #undef NULL
 #define NULL 0
 
 extern "C" {
 extern s64 OSGetTime(void);
-extern void G3DUpdatePadStatus(void);
-extern void G3DInitPadStatus(s32, s32);
 void mbInitControlPads(void);
 }
 
