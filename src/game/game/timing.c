@@ -1,5 +1,5 @@
 /* game/game/timing.c: 0x800A18AC-0x800A18E8. From sabishii-bit's Gauntlet decomp (game/game/timing.c), names mapped to this project's symbols. */
-#include "game/timing.h"
+#include "game/game/timing.h"
 
 /* TIMING owns the profiling descriptors, samples and display handles.
  * GC: descriptors 0x80124458..0x80124C70, blits 0x8028BCC0..0x8028BDE8,

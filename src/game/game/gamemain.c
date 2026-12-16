@@ -38,6 +38,7 @@
 #include "game/world/tower.h"
 #include "game/world/gauntworld.h"
 #include "game/sfx/psfx.h"
+#include "game/game/timing.h"
 
 /*
  * game/game/gamemain.c -- the top-level game-flow TU (a slice of it).
@@ -125,7 +126,6 @@ extern f32   CompassZ;
 extern s32   CompassAlpha;
 extern void  InitPlayerControls(void);
 extern void  ControlsUpdate(void);
-extern void  AudioRegisterMenu(void);
 extern void  AudioResetInput(void);
 extern void  reset_sel_menu(void);
 extern void  reset_attract_mode(void);
