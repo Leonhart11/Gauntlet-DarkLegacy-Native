@@ -48,7 +48,6 @@ f32 dyngrid_invwidth = 0.1f; /* 1.0 / cell size */
 
 /* Allocator / helpers owned by other modules. */
 extern void* memset(void* p, s32 c, s32 n);
-extern void WorldObjCollide(f32 rad, WorldObj* obj, int count, s16* list, f32* mtx);
 
 s32 NextDynGrid(s32* cellx, s32* cellz, f32 vx, f32 vy, f32 vz, f32 r,
                 s32 ix, s32 iy, s32 iz, s32 iy2);

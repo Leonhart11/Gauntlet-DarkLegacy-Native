@@ -448,24 +448,19 @@ extern s32 sFlags;
 /* extern functions                                                    */
 /* ------------------------------------------------------------------ */
 
-extern void* FloorCollide(f32* pos, void* out, s32 flag, s32 mode, f32 radius,
-                          f32 dy1, f32 dy2);
 /* wall-collide context: PlayerWallCollide fills it; SlideAlongWall and the
  * floor probes reuse the FloorCollisionResult at +0x18 (size 0x60). */
 static f32 wall_collp[3];
 static f32 wall_normal[3];
 static FloorCollisionResult floor_col;
 static void* wall_colobj;
-extern FloorCollisionResult gWallCollisionResult; /* live wall-collide result (normal @+0x10) */
 /* gWorldInfo: WorldInfo (cell touch buffer @+0x5C) -- game/worldinfo.h */
-extern void* PlayerWallCollide(f32* from, f32* to, void* ctx, f32 range);
 /* gCritterPool (stride 0xAE0) / gEnemies (stride 0x394): game/enemy/critter.h,
  * game/enemy/enemy.h.  Strides stay bare literals per
  * claim.law.sizeof-defeats-loop-stride-induction. */
 extern f32 atan2(f32 y, f32 x);
 /* sItems: Item* pool base (stride 0xF0) -- game/item.h */
 extern s32 combo_player(Player* p, f32 range, f32 minDot);
-extern FloorCollisionResult gFloorCollisionResult; /* 0x8023CAE0 */
 extern s32 PlayerCollidePlayers(Player* p, f32* from, f32* to, f32* hit,
                                 s32 stopFirst, f32 range, f32 height);
 extern u8* gStartTransmitter;
@@ -912,7 +907,6 @@ typedef struct {
 
 
 
-extern FloorCollisionResult gFloorCollisionInfo;
 
 
 
@@ -4642,8 +4636,8 @@ s32 PlayerCollideFloor(Player *arg0, f32 *arg1, f32 *arg2, s32 arg3, f32 farg0, 
   p[1] = arg1[1] + arg2[1];
   p[2] = arg1[2] + arg2[2];
   h = FloorCollide(p, &floor_col, 1, 1, farg0, 0.0f, temp_f28);
-  last_floor_obj = gFloorCollisionInfo.obj;
-  last_floor_y = gFloorCollisionInfo.mtx[3][1];
+  last_floor_obj = ((FloorCollisionResult *)gFloorCollisionInfo)->obj;
+  last_floor_y = ((FloorCollisionResult *)gFloorCollisionInfo)->mtx[3][1];
   temp_f27 = VelAngle(arg2);
   t = WorldObjGetAllFlags(arg0->floor_wobj);
   temp_r29 = t & 0x0C000000;

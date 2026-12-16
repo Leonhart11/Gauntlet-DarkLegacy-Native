@@ -648,11 +648,6 @@ struct mbnode;
 extern s32   PlayerAttacking(s32 player, s32 mode);
 extern f64   __fabs(f64 x);
 extern f32   gIdentityMatrix[12];
-extern void *FloorCollide(f32 *pos, void *out, s32 b, s32 mode, f32 x, f32 y,
-                          f32 z);
-extern FloorCollisionResult gFloorCollisionResult; /* 0x8023CAE0 */
-extern FloorCollisionResult gWallCollisionResult; /* wall probe result */
-extern void *EnemyWallCollide(f32 radius, f32 *from, f32 *to, f32 *normal);
 /* CRITTER's file-static shadowdesc, roar_damage_mul and damage_mul tables.
  * PDB scopes and GC consumers agree; these were formerly claimed by CONTROLS. */
 static char *shadowdesc[3] = { "SHADOW1L1", "SHADOW2L1", "SHADOW3L1" };
@@ -676,17 +671,6 @@ extern char *strcpy(char *dst, const char *src);
 extern f32   acosf(f32 value);
 
 /* hoisted from uto/text_80035408.c  */
-typedef struct WorldPolyView_CollideWorld {
-    u8 pad0[0x10];
-    u32 flags;
-    u8 pad14[0x14];
-    void *parent;
-} WorldPolyView_CollideWorld;
-typedef struct FloorResultView_CollideWorld {
-    f32 mtx[3][4];
-    f32 pos[3];
-    u8 pad3C[0xC];
-} FloorResultView_CollideWorld;
 /* hoisted from uto/text_80036A58.c  */
 /* hoisted from uto/text_80036E00.c  */
 /* hoisted from uto/text_800371BC.c  */
@@ -8066,7 +8050,7 @@ void CritterWorldDamage(Critter *c, void *arg1, f32 *arg2, f32 *arg3) {
 s32 CritterCollideWorld(Critter *c, f32 *delta) {
     f32 probe[3];
     f32 direction[3];
-    FloorResultView_CollideWorld floorResult;
+    FloorCollisionResult floorResult;
     f32 contact[3];
     u8 pad[4];
     f32 *cpos;
@@ -8084,8 +8068,8 @@ s32 CritterCollideWorld(Critter *c, f32 *delta) {
     s32 i;
     u32 result;
     s32 grounded;
-    WorldPolyView_CollideWorld *wallSurface;
-    WorldPolyView_CollideWorld *surface;
+    WorldObj *wallSurface;
+    WorldObj *surface;
 
     minRise = (f32)(-16.0 * (f64)gClockFrameStep);
     cpos = c->coll_pos;
@@ -8148,12 +8132,12 @@ s32 CritterCollideWorld(Critter *c, f32 *delta) {
     bottom = -(f64)radius - 3.0;
     if ((surface = FloorCollide(probe, &floorResult, 0, 2, 1.0f, radius, bottom)) != NULL) {
         grounded = 1;
-        CritterWorldDamage((Critter *)c, surface, cpos, floorResult.pos);
+        CritterWorldDamage((Critter *)c, surface, cpos, floorResult.mtx[3]);
         baseY = c->worldpos[1] - c->hdr->y_offset;
-        c->floorpos[0] = floorResult.pos[0];
-        c->floorpos[1] = floorResult.pos[1];
-        c->floorpos[2] = floorResult.pos[2];
-        floorY = floorResult.pos[1];
+        c->floorpos[0] = floorResult.mtx[3][0];
+        c->floorpos[1] = floorResult.mtx[3][1];
+        c->floorpos[2] = floorResult.mtx[3][2];
+        floorY = floorResult.mtx[3][1];
         difference = floorY - baseY;
         if (difference < 0.0f) {
             difference = -difference;
@@ -8168,10 +8152,10 @@ s32 CritterCollideWorld(Critter *c, f32 *delta) {
             if (surface == NULL) {
                 grounded = 0;
             } else {
-                c->floorpos[0] = floorResult.pos[0];
-                c->floorpos[1] = floorResult.pos[1];
-                c->floorpos[2] = floorResult.pos[2];
-                floorY = floorResult.pos[1];
+                c->floorpos[0] = floorResult.mtx[3][0];
+                c->floorpos[1] = floorResult.mtx[3][1];
+                c->floorpos[2] = floorResult.mtx[3][2];
+                floorY = floorResult.mtx[3][1];
             }
         }
         if (grounded == 0) {
@@ -8179,10 +8163,10 @@ s32 CritterCollideWorld(Critter *c, f32 *delta) {
             if (surface == NULL) {
                 floorY = baseY;
             } else {
-                floorY = floorResult.pos[1];
-                c->floorpos[0] = floorResult.pos[0];
-                c->floorpos[1] = floorResult.pos[1];
-                c->floorpos[2] = floorResult.pos[2];
+                floorY = floorResult.mtx[3][1];
+                c->floorpos[0] = floorResult.mtx[3][0];
+                c->floorpos[1] = floorResult.mtx[3][1];
+                c->floorpos[2] = floorResult.mtx[3][2];
             }
         }
         difference = floorY - baseY;
@@ -8199,8 +8183,8 @@ s32 CritterCollideWorld(Critter *c, f32 *delta) {
     }
     c->hitwall = result;
     if (surface != NULL) {
-        if (surface->parent != NULL && ((u32)surface->flags & 0x1000) != 0) {
-            MBNodeSetParent(c->mbnode, surface->parent);
+        if (surface->nodeptr != NULL && ((u32)surface->flags & 0x1000) != 0) {
+            MBNodeSetParent(c->mbnode, surface->nodeptr);
         } else {
             MBNodeSetParent(c->mbnode, enemy_root_node);
         }
@@ -8209,7 +8193,7 @@ s32 CritterCollideWorld(Critter *c, f32 *delta) {
             c->shadow->mat[3][0] = c->worldpos[0];
             c->shadow->mat[3][1] = c->worldpos[1];
             c->shadow->mat[3][2] = c->worldpos[2];
-            c->shadow->mat[3][1] = (f32)(0.1 + (f64)floorResult.pos[1]);
+            c->shadow->mat[3][1] = (f32)(0.1 + (f64)floorResult.mtx[3][1]);
         }
     }
     return result;

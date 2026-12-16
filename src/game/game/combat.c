@@ -257,7 +257,6 @@ s32 WeaponStreakTex;
 
 
 s32 toupper(s32 c);
-void *WeaponWallCollide(f32 *a, f32 *b, f32 *out, f32 radius);
 s32 StartMissile(s32 owner, f32 *position, f32 *velocity, u32 damageType, MissileInfo *desc,
                  void *missileTree, s32 variant, u32 extraFlags, f32 scale, f32 damageMag);
 
@@ -757,7 +756,7 @@ s32 EnemyStartMissile(EnemyView_StartMissile *obj, f32 *target, f32 *pos, s32 ki
     end[0] = 3.0 * dir[0] + start[0];
     end[1] = 3.0 * dir[1] + start[1];
     end[2] = 3.0 * dir[2] + start[2];
-    if (WeaponWallCollide(start, end, 0, def->collisionRadius) != NULL) {
+    if (WeaponWallCollide(def->collisionRadius, start, end, 0) != NULL) {
         return 0;
     }
     if (WeaponItemCollide(def->collisionRadius, start, end, 0, 0, -1) != NULL) {
@@ -834,7 +833,7 @@ s32 PlayerStartMissile(Player *o, f32 *dir, s32 flags, s32 mode, f32 fa, f32 fb)
     c.x = 2.0 * dir[0] + a.x;
     c.y = 2.0 * dir[1] + a.y;
     c.z = 2.0 * dir[2] + a.z;
-    if (!(flags & 0x100000) && WeaponWallCollide((f32 *)&b, (f32 *)&c, (f32 *)&hitPos, cfg->collisionRadius)) {
+    if (!(flags & 0x100000) && WeaponWallCollide(cfg->collisionRadius, (f32 *)&b, (f32 *)&c, (f32 *)&hitPos)) {
         if (flags & 0x200000) {
             c.x = b.x;
             c.y = b.y;

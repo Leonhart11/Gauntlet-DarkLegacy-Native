@@ -367,7 +367,6 @@ EffectHeader EffectInfo[218];           /* 0x80285018 */
 extern s32 NumEffects;                         /* 0x80344BDC */
 extern f32 gOneVector[4];                     /* 0x80127D10 */
 extern f32 gIdentityMatrix[16];                   /* identity matrix */
-extern f32 gFloorCollisionResult[16];                   /* floor-probe result matrix */
 extern s32 gChromeGoldTex;                       /* skinfx frame base A */
 extern s32 gChromeSilverTex;                       /* skinfx frame base B */
 
@@ -526,7 +525,6 @@ void SfxSetPhysics(s32 idx, f32 *a, f32 *b, f32 x, f32 y);
 s32 InitCustomEffectSub(void *hdr, char *name, s32 zmod, s32 alpha, s32 err);
 s32 FindEffectIdx(void);
 void ZeroEffect(s32 idx);
-u32 FloorCollide(void *pos, void *obj, s32 flag, s32 mode, f32 radius, f32 dy1, f32 dy2);
 
 /* Functions from 0x800911C8 to 0x80091210, found by decomp-toolkit. */
 #include "common.h"
@@ -3221,16 +3219,12 @@ struct Critter;
 /* enemy/critter.c; left out of its header: called with an extra float
  * argument (see the call below). */
 extern void* CritterExpCollide();
-extern void* WeaponWallCollide(f32 radius, f32* oldpos, f32* newpos,
-                               f32* hitpos);
 extern u32 WorldObjGetAllFlags(void* object);
 extern void ReflectVector(f32* vector, f32* normal, f32* out);
 extern s32 RandInt(s32 limit);
 extern void DmgFxAdd(s32 idx);
 extern f32 sfx_lightradmul;
 extern f32 sfx_lightattn;
-extern u8 gWallCollisionResult[];
-extern u8 gFloorCollisionInfo[];
 
 struct fxworldobj {
     /* 0x00 */ u8 _00[0x10];
@@ -4945,10 +4939,6 @@ struct Critter;
 extern void DmgFxAdd(s32 idx);
 extern f32 sfx_lightradmul;
 extern f32 sfx_lightattn;
-struct fxcolinfo {
-    /* 0x00 */ u8 _00[0x44];
-    /* 0x44 */ u32 obj; /* FloorCollisionResult.obj */
-};
 
 
 
@@ -5000,7 +4990,7 @@ void ProcessEffects(void)
 
     camz = gCameras[0].mat[2];
     info90 = &EffectInfo[FX_LEGEND1];
-    wn = (f32*)(gWallCollisionResult + 16);
+    wn = gWallCollisionResult.mtx[1];
     for (i = 0; i < NumEffects; i++) {
         Effect* e;
         s32 moved;
@@ -5400,7 +5390,7 @@ void ProcessEffects(void)
                                                 1.0 + colrad,
                                                 5.0 + colrad,
                                                 -10.0f)) {
-                                            CopyMat4(gFloorCollisionResult,
+                                            CopyMat4(gFloorCollisionResult.mtx,
                                                      impactMat);
                                             impactMat[13] += 0.1;
                                         } else {
@@ -5835,7 +5825,7 @@ void ProcessEffects(void)
             if (wall != NULL) {
                 u32 wallFlags = WorldObjGetAllFlags(wall);
 
-                if (((struct fxcolinfo*)gFloorCollisionInfo)->obj != 0) {
+                if (((FloorCollisionResult *)gFloorCollisionInfo)->obj != NULL) {
                     collision = 1;
                 }
                 pos[0] = hitpos[0];
@@ -5993,7 +5983,7 @@ void ProcessEffects(void)
                     mat[14] = pos[2];
                     if (FloorCollide(m + 12, NULL, 1, 0, 1.0 + e->colrad,
                                      5.0 + e->colrad, -10.0f)) {
-                        CopyMat4(gFloorCollisionResult, m);
+                        CopyMat4(gFloorCollisionResult.mtx, m);
                         mat[13] += 0.1;
                     } else {
                         CopyMat3(gIdentityMatrix, m);
@@ -6305,7 +6295,6 @@ void *SfxGetNode(s32 arg0) {
 
 
 #define Effects ((u8 *)Effects)
-#define gFloorCollisionResult ((u8 *)gFloorCollisionResult)
 #define gIdentityMatrix ((u8 *)gIdentityMatrix)
 void PlaceEffectOnFloor(s32 arg0, u8 *arg1) {
     u8 *e = Effects + arg0 * 0xF0;
@@ -6313,16 +6302,15 @@ void PlaceEffectOnFloor(s32 arg0, u8 *arg1) {
     if (arg1 == NULL) {
         arg1 = *(u8 **)(e + 0x14);
     }
-    if (FloorCollide(arg1 + 0x30, 0, 1, 0, (f32)(1.0 + *(f32 *)(e + 0x98)),
+    if (FloorCollide((f32 *)(arg1 + 0x30), NULL, 1, 0, (f32)(1.0 + *(f32 *)(e + 0x98)),
                     (f32)(5.0 + *(f32 *)(e + 0x98)), (-10.0f)) != 0) {
-        CopyMat4(gFloorCollisionResult, arg1);
+        CopyMat4(gFloorCollisionResult.mtx, arg1);
         *(f32 *)(arg1 + 0x34) += 0.1;
     } else {
         CopyMat3(gIdentityMatrix, arg1);
     }
 }
 #undef Effects
-#undef gFloorCollisionResult
 #undef gIdentityMatrix
 
 #pragma push

@@ -18,6 +18,7 @@
 #include "game/game/pmotion.h"
 #include "game/game/player.h"
 #include "game/game/gamemain.h"
+#include "game/world/worldcol.h"
 
 /* newcam.c -- NEWCAM.OBJ (Gauntlet Dark Legacy camera system), Matching.
  *
@@ -206,7 +207,6 @@ static const NcBlk16 sZeroLook = {{0, 0, 0, 0}};  /* 16-byte zero look template 
 /* copy a 3x3 (row-major) basis; GetYawPitch derives a look basis from 3 vecs. */
 
 /* normalize a Vec3 in place, returning its original length (ps2/ml_fmath.c). */
-extern u32 PlayerWallCollide(void* from, void* to, f32* out, f32 radius);
 
 extern s32 ADJUST_SPF;   /* slow-motion / time-scaling enable */
 extern s32 CAM_HIST_SIZE;   /* consecutive successful camera updates required */

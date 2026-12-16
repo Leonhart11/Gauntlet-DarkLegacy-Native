@@ -497,7 +497,6 @@ s32 check_vacancy(s32 index, f32* pos);             /* validate spawn position *
 void enemy_death_fx(Enemy* enemy);                     /* garm2 death-direction FX */
 
 /* --- cross-module callees --- */
-extern void* EnemyWallCollide(f32 rad, f32* from, f32* to, f32* hitnrm); /* world probe */
                                                     /* wall slide/deflect */
 extern s32 check_enemy_pos(f32* start, f32* out, s32 slot);
                                                     /* player collide + damage */
@@ -510,7 +509,6 @@ static s32 num_etypes;
 static f32 faceang;      /* current retreat/turn base angle */
 extern WorldObj* enemy_wall_colobj; /* last world object hit by an enemy move */
 extern s32 slot_steal_count;
-extern f32 gWallCollisionResult[][4];
 extern f32 ene_turn_rate[];  /* 0x8011BED8 per-type turn-rate table */ /* wall-slide scratch; [1] = output vector */
 
 /* gEnemies is a separate object at .bss +0xE18. MWCC can address several
@@ -591,7 +589,6 @@ static void enemy_bss_order(void)
  * Returns the collision class (0 none, 1 wall, 2 blocked). */
 extern void* EnemyCollideFloor(Enemy* e, f32 rad, f32 arg, f32* oldpos, f32* trans,
                          s32 collided);
-extern void* FloorCollide(f32* pos, s32 a, s32 b, s32 mode, f32 x, f32 y, f32 z);
 s32 damage_enemy(Enemy* e, f32 amount, s32 player_index, s32 damage_type,
                  f32* effect_position, f32* hit_direction, s32 play_effects);
 extern struct mbnode* enemy_root_node;
@@ -690,7 +687,6 @@ extern u32 jumptable_8011C25C[];
  * enemies (unless the overlap is the enemy's own generator).  Returns 1 when
  * the position is usable, 0 when blocked by geometry/occupant, -1 on failure. */
 /* FloorCollisionResult is declared near do_enemy_collide above. */
-extern FloorCollisionResult gFloorCollisionResult; /* 0x8023CAE0 */
 
 /* 0x8004C8CC - wall/object clearance probe shared by the move_logic set */
 
@@ -1112,7 +1108,7 @@ void do_enemy_move(int index)
                     if (enemy_wall_colobj->flags & 0x38) {
                         result = 0;
                     } else if (!(e->ai_flags & 1)
-                               && SlideAlongWall(oldpos, e->trans, enemy_wall_collp, gWallCollisionResult[1], rad2) < 0) {
+                               && SlideAlongWall(oldpos, e->trans, enemy_wall_collp, gWallCollisionResult.mtx[1], rad2) < 0) {
                         result = 2;
                         e->trans[2] = 0.0f;
                         e->trans[0] = 0.0f;
@@ -1346,7 +1342,7 @@ int do_enemy_collide(int index, f32 retryThreshold)
                     wallResult = 0;
                 } else {
                     if (!(enemy->ai_flags & 1) &&
-                        SlideAlongWall(oldpos, tr, enemy_wall_collp, gWallCollisionResult[1], slideRad) < 0) {
+                        SlideAlongWall(oldpos, tr, enemy_wall_collp, gWallCollisionResult.mtx[1], slideRad) < 0) {
                         tr[2] = 0.0f;
                         tr[0] = 0.0f;
                         wallResult = 2;
@@ -1378,7 +1374,7 @@ int do_enemy_collide(int index, f32 retryThreshold)
                     wallResult = 0;
                 } else {
                     if (!(enemy->ai_flags & 1) &&
-                        SlideAlongWall(oldpos, tr, enemy_wall_collp, gWallCollisionResult[1], slideRad) < 0) {
+                        SlideAlongWall(oldpos, tr, enemy_wall_collp, gWallCollisionResult.mtx[1], slideRad) < 0) {
                         tr[2] = 0.0f;
                         tr[0] = 0.0f;
                         wallResult = 2;
@@ -1410,7 +1406,7 @@ int do_enemy_collide(int index, f32 retryThreshold)
         }
         tr[2] = 0.0f;
         tr[0] = 0.0f;
-        hit = FloorCollide(oldpos, (s32)&enemy_floor_col, 0, 2,
+        hit = FloorCollide(oldpos, &enemy_floor_col, 0, 2,
                            (f32)(0.5 * rad), enemy->hht,
                            (f32)(-enemy->hht - 5.0));
         if (hit != NULL) {
@@ -1540,8 +1536,8 @@ void* EnemyCollideFloor(Enemy* enemy, f32 radius, f32 retryThreshold,
     probe[2] = oldPosition[2] + step[2];
 
     halfRadius = 0.5 * radius;
-    floorObject = (void*)FloorCollide(
-        probe, (s32)&enemy_floor_col, 0, 2, (f32)halfRadius, enemy->hht,
+    floorObject = FloorCollide(
+        probe, &enemy_floor_col, 0, 2, (f32)halfRadius, enemy->hht,
         (f32)(-enemy->hht - 5.0));
     if (floorObject != 0) {
         EnemyWorldDamage(enemy, floorObject, oldPosition,
@@ -1578,8 +1574,8 @@ void* EnemyCollideFloor(Enemy* enemy, f32 radius, f32 retryThreshold,
             probe[0] = oldPosition[0] + translation[0];
             probe[1] = oldPosition[1] + translation[1];
             probe[2] = oldPosition[2] + translation[2];
-            floorObject = (void*)FloorCollide(
-                probe, (s32)&enemy_floor_col, 0, 2, (f32)halfRadius,
+            floorObject = FloorCollide(
+                probe, &enemy_floor_col, 0, 2, (f32)halfRadius,
                 enemy->hht, (f32)(-enemy->hht - 5.0));
             if (floorObject == 0) {
                 translation[0] = translation[2] = 0.0f;
@@ -1597,7 +1593,7 @@ void* EnemyCollideFloor(Enemy* enemy, f32 radius, f32 retryThreshold,
         if ((enemy->ai_flags & 1) != 0) {
             goto collision_blocked;
         }
-        if (SlideAlongWall(oldPosition, translation, enemy_wall_collp, gWallCollisionResult[1], radius) < 0) {
+        if (SlideAlongWall(oldPosition, translation, enemy_wall_collp, gWallCollisionResult.mtx[1], radius) < 0) {
             f32 zero = 0.0f;
             translation[2] = zero;
             translation[0] = zero;

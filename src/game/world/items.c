@@ -54,7 +54,6 @@ typedef struct Vec3f {
 void AddItemSub(Item *);
 void AddItemWobj(Item *);
 u8 * AtreeMatchAnyHeader(char *, s32);
-f32 CTriListCollide(f32, s32, s32, void *, void *, f32*, s32, s32, s32);
 void DeleteItem(Item *, s32);
 f32 DistanceToClosestPlayer(f32 *);
 s32 ItemVisible(Item *);
@@ -104,7 +103,6 @@ typedef struct RuneCameraVariants {
     s32 value[3];
 } RuneCameraVariants;
 
-extern FloorCollisionResult gFloorCollisionResult;
 extern RuneCameraVariants sRuneCameraVariants;
 extern Transmitter* gStartTransmitter;
 extern Transmitter* sCrystalCamera;
@@ -4275,7 +4273,7 @@ static inline void fn_8005FDA8_setBounds(f32 min, f32 max) {
 
 f32 (ItemObjectCol)(Item *item, f32 *arg1, f32 *arg2, f32 *arg3, f32 *arg4, f32 radius) {
     f32 sp24[5];
-    s32 sp20;
+    coltri *tri;
     f32 lo;
     f32 hi;
     f32 result;
@@ -4300,10 +4298,10 @@ f32 (ItemObjectCol)(Item *item, f32 *arg1, f32 *arg2, f32 *arg3, f32 *arg4, f32 
     ylo = 64.0 * (m[5] * (lo - m[13]));
     yhi = 64.0 * (m[5] * (hi - m[13]));
     fn_8005FDA8_setBounds(-0.5f, 2.0f);
-    result = CTriListCollide(radius, item->ctriidx, item->nctris, &sp20, 0, sp24, ylo, yhi, 0);
+    result = CTriListCollide(radius, item->ctriidx, item->nctris, &tri, 0, sp24, ylo, yhi, 0);
     if (result >= 0.0) {
         if (arg4 != NULL) {
-            WorldVector((void *)(sp20 + 8), arg4, m);
+            WorldVector(tri->norm, arg4, m);
         }
         if (arg3 != NULL) {
             MulVecMat4(sp24, arg3, m);

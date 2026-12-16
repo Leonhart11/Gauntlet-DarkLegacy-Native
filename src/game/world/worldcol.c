@@ -44,11 +44,11 @@ typedef struct WorldCollisionResult {
 } WorldCollisionResult;
 
 /* world object record (collidable prop) */
-typedef struct WObj {
+typedef struct worldobj {
     u8 _pad00[0x10];
     u32 flags;        /* 0x10 */
     u8 _pad14[4];
-    struct WObj* parent; /* 0x18 */
+    struct worldobj* parent; /* 0x18 */
     f32 pos[3];       /* 0x1C */
     f32* mat;         /* 0x28 */
     u8 _pad2c[4];
@@ -67,7 +67,7 @@ typedef struct CollisionPoint {
 } CollisionPoint;
 
 /* one collision triangle record (stride 0x28) */
-typedef struct WorldTri {
+typedef struct coltri {
     s16 layerLo;  /* 0x00 */
     s16 layerHi;  /* 0x02 */
     f32 scale;    /* 0x04 basis scale (inverse XZ length) */
@@ -107,7 +107,6 @@ typedef struct WorldGridInfo {
 
 extern u8 col_pos[0x10];
 extern f32 gCameraCollisionResult[18];
-extern FloorCollisionResult gFloorCollisionResult;
 /* typed view of the collision channel (WorldCollide itself needs the raw array) */
 #define WCHAN ((WorldCollisionResult*)col_pos)
 extern WorldGridInfo gWorldInfo; /* world/world.c WorldInfo, through this file's grid view */
@@ -171,7 +170,7 @@ BOOL CameraCollide(void* from, void* to) {
     return FALSE;
 }
 
-void WeaponWallCollide(void* from, void* to, f32* out, f32 radius) {
+struct worldobj* WeaponWallCollide(f32 radius, f32* from, f32* to, f32* out) {
     u32 res;
     col_flags = 7;
     col_min_ny = -2.0f;
@@ -188,6 +187,7 @@ void WeaponWallCollide(void* from, void* to, f32* out, f32 radius) {
             out[2] = 0.0f;
         }
     }
+    return (struct worldobj*)res;
 }
 
 /* SlideAlongWall @0x8000D034 -- push a horizontal move `vel` back out of a wall plane (point
@@ -238,7 +238,7 @@ s32 SlideAlongWall(f32 *pos, f32 *vel, f32 *point, f32 *normal, f32 dist) {
     return 0;
 }
 
-void EnemyWallCollide(void* from, void* to, f32* out, f32 radius) {
+struct worldobj* EnemyWallCollide(f32 radius, f32* from, f32* to, f32* out) {
     u32 res;
     col_flags = 7;
     col_min_ny = -0.866f;
@@ -255,9 +255,10 @@ void EnemyWallCollide(void* from, void* to, f32* out, f32 radius) {
             out[2] = 0.0f;
         }
     }
+    return (struct worldobj*)res;
 }
 
-void PlayerWallCollide(void* from, void* to, f32* out, f32 radius) {
+struct worldobj* PlayerWallCollide(f32* from, f32* to, f32* out, f32 radius) {
     u32 res;
     col_flags = 7;
     col_min_ny = -0.866f;
@@ -274,6 +275,7 @@ void PlayerWallCollide(void* from, void* to, f32* out, f32 radius) {
             out[2] = 0.0f;
         }
     }
+    return (struct worldobj*)res;
 }
 
 static inline void* WallProbe(f32* a, f32* b, f32* out, s32 flags, s32 mode, f32 r) {
@@ -340,7 +342,8 @@ f32 FloorPos(f32* pos, s32 mode, f32 def, f32 radius) {
     return def;
 }
 
-void FloorCollide(CollisionPoint* pos, FloorCollisionResult* obj, s32 flag, s32 mode, f32 radius, f32 dy1, f32 dy2) {
+struct worldobj* FloorCollide(f32* point, FloorCollisionResult* obj, s32 flag, s32 mode, f32 radius, f32 dy1, f32 dy2) {
+    CollisionPoint* pos = (CollisionPoint*)point;
     CollisionPoint a;
     CollisionPoint b;
 
@@ -362,7 +365,7 @@ void FloorCollide(CollisionPoint* pos, FloorCollisionResult* obj, s32 flag, s32 
     }
     col_min_ny = 0.5f;
     col_max_ny = 2.0f;
-    WorldCollide(radius, &a, &b, (f32*)obj, 0x23C, mode);
+    return (struct worldobj*)WorldCollide(radius, &a, &b, (f32*)obj, 0x23C, mode);
 }
 
 static inline void copyVec(f32* dst, f32* src) {
