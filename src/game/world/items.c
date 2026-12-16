@@ -40,6 +40,7 @@
 #include "game/game/controls.h"
 #include "game/game/combat.h"
 #include "game/boss/boss.h"
+#include "game/boss/bosscam.h"
 typedef struct Vec3f {
     f32 x, y, z;
 } Vec3f;
@@ -55,7 +56,6 @@ void DrawText(s32, s32, s32, u32, const char*, ...);
 s32 ItemVisible(Item *);
 s32 RegisterItemWobj(WorldObj *, s16, s32, s32, s32);
 void SetItemGeo(Item *, void *, char *, u32);
-void TriggerCameraActivate(s32, void *, void *, s32, s32, s32);
 void * add_arrow(int, int, int, f32 *, f32 *, f32 *);
 s32 did_generate(void *, s32);
 void get_info_type(iteminfo *, s32 *, s32 *, s32 *, s32 *, char **);
@@ -224,7 +224,6 @@ extern f32   wave_time_left;
 extern void  SetPlayerVars(void);
 extern void ProcessItemWobjs(void);
 extern f64   __frsqrte(f64 x);
-extern s32   gTriggerCameraState;
 extern s32   exit_progress;
 extern s32   time_stop_active;
 extern s32   playing_player_mask;
@@ -296,7 +295,6 @@ static inline f32 wrapAngle(f64 a) {
     return a;
 }
 extern f32 debugcam_item_dist_sq;
-extern s32 gTriggerCameraState;
 extern s32 wave_end_state;
 extern s32 num_live_players;
 extern s32 gGameMode;
@@ -400,7 +398,6 @@ extern f32   wave_time_left;
 extern void  SetPlayerVars(void);
 extern void ProcessItemWobjs(void);
 extern f64   __frsqrte(f64 x);
-extern s32   gTriggerCameraState;
 extern s32   exit_progress;
 extern s32   time_stop_active;
 extern s32   playing_player_mask;
@@ -3783,7 +3780,7 @@ void ProcessItems(void) {
 
                     s32 pc = p->delay;
 
-                    TriggerCameraActivate((s32)t, p->pos, p->pyr, pc, 30, 0);
+                    TriggerCameraActivate((u8 *)t, p->pos, p->pyr, pc, 30, 0);
                 }
             }
             ((atree *)o->atree)->animinfo.repeat = 0;

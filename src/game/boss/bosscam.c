@@ -1,5 +1,6 @@
 /* game/boss/bosscam.c: boss / trigger / game camera control (BOSSCAM.OBJ), 0x8001BC88-0x8001EAE0. */
 #include "types.h"
+#include "game/boss/bosscam.h"
 #include "game/world/camera.h"
 #include "game/worlddata.h"
 #include "game/ps2/ml_text.h"

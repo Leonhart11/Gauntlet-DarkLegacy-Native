@@ -36,6 +36,7 @@
 #include "game/game/controls.h"
 #include "game/game/player.h"
 #include "game/boss/boss.h"
+#include "game/boss/bosscam.h"
 
 struct audio_data {
     u8 bank[0x10];
@@ -164,7 +165,6 @@ extern s32 gNumType7Items;
 extern s32 gScriptedCameraState;
 extern s32 good_wiz_state;
 extern s32 num_live_players;
-extern s32 gTriggerCameraTimer;
 extern s32 world_mem_used;
 extern s32 wave_end_state;
 extern s32 level_intro_state;

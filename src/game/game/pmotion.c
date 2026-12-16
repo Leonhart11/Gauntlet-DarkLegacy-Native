@@ -23,6 +23,7 @@
 #include "game/game/clock.h"
 #include "game/game/combat.h"
 #include "game/boss/boss.h"
+#include "game/boss/bosscam.h"
 
 /* auto/text_8008091C.c: get_player_pos from sabishii-bit's draft of get_player_pos (game/game/pmotion.c): their file with the other functions removed, names mapped to this project's symbols. */
 /*
@@ -435,7 +436,6 @@ extern s32 show_path_cancel;   /* hit-something flag */
 extern s32 level_exit_code;
 extern s32 players_must_stop;
 extern s32 good_wiz_exit_now;
-extern s32 gTriggerCameraState;
 extern s32 num_live_players;
 extern s32 wave_end_state;
 typedef struct PlayerActionMotionView {
@@ -475,7 +475,6 @@ extern s32 time_stop_active;
 /* sItems: Item* pool base (stride 0xF0) -- game/item.h */
 extern s32 combo_player(Player* p, f32 range, f32 minDot);
 extern FloorCollisionResult gFloorCollisionResult; /* 0x8023CAE0 */
-extern s32 gBossCamActive;
 extern s32 optionsAudioAndPrefs30[];
 extern s32 PlayerCollidePlayers(Player* p, f32* from, f32* to, f32* hit,
                                 s32 stopFirst, f32 range, f32 height);
@@ -513,7 +512,6 @@ extern void PlayerMotion_HitTarget(Player* p, void* target, f32 range, s32 arg);
 extern s32 PlayerMotion_DamageTarget(Player* p, s32 targetId, s32 a3, f32* pos,
                                      s32 a5, f32 dmg, f32 priority);
 extern void DoExit(Player* p);
-extern s32 CameraLimitPlayerDpos(s32 player, f32* dpos, s32 arg);
 extern s32 PlayerKnockback(Player* p, f32* out, f32 angle);
 extern f32 PlayerGetTarget(Player* p, f32* pos, f32* dir, f32* out,
                            int* outId, u8** outObj);

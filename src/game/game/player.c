@@ -212,6 +212,7 @@
 #include "game/game/pmotion.h"
 #include "game/game/combat.h"
 #include "game/boss/boss.h"
+#include "game/boss/bosscam.h"
 /* ---- from game/gamemode.h ---- */
 #ifndef GAME_GAMEMODE_H
 #define GAME_GAMEMODE_H
@@ -1314,7 +1315,6 @@ s32 player_windows_on;
 s32 key_blit_idx;
 u32 opt_force_player;
 extern s32 gMessageActive;
-extern s32 gTriggerCameraState;
 
 /* ------------------------------------------------------------------ */
 /* extern functions                                                    */

@@ -16,6 +16,7 @@
 #include "game/world/items.h"
 #include "game/game/clock.h"
 #include "game/boss/boss.h"
+#include "game/boss/bosscam.h"
 
 /* Slice of Xbox audio_data (level_data.audio): stream name/area info. */
 struct audio_data {
@@ -95,7 +96,6 @@ extern s32 sSelectStreamState;
 extern s32 sCurSelectTrack;
 extern s32 sCurMusicVol;
 extern s32 gGameMode;
-extern s32 gTriggerCameraState;
 extern s32 wave_end_state;
 extern s32 time_stop_active;
 extern s32 sMusicSlot0;

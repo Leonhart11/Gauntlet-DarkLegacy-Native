@@ -8,6 +8,7 @@
 #include "game/world/camera.h"
 #include "game/game/clock.h"
 #include "game/game/controls.h"
+#include "game/boss/bosscam.h"
 
 
 /* GDL in-game message / notification queue (GCN MESSAGE.OBJ region,
@@ -53,7 +54,6 @@ extern int gLanguageId;
 extern s32 gGameMode;   /* game mode; see enum e_mode */
 extern int gGameplayPauseTimer;
 extern int gMsgIndex;
-extern int gTriggerCameraState;
 extern int lbl_803447C0;                        /* lbl_803447C0 */
 extern int gModalRenderDepth;
 extern int options_state;

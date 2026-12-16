@@ -33,6 +33,7 @@
 #include "game/game/clock.h"
 #include "game/game/controls.h"
 #include "game/boss/boss.h"
+#include "game/boss/bosscam.h"
 
 void DEMOInit(s32);
 void ARInit(s32, s32);
@@ -84,8 +85,6 @@ extern char *sDbgPrintPtr;
 extern s32 sDbgPrintY;
 s64 OSGetTime(void);
 void init_attract_mode(s32);
-s32 TriggerCamUpdate(void);
-s32 BossCameraUpdate(void);
 void FontInit(void);
 void UpdateCompass(void);
 void ResetModels(void);

@@ -30,6 +30,7 @@
 #include "game/game/controls.h"
 #include "game/game/combat.h"
 #include "game/boss/boss.h"
+#include "game/boss/bosscam.h"
 /* This file declared gGameTime volatile. CritterTimedSlotActive,
  * CritterNoHitSub, CritterFindMoveType, CritterSetFxHitTime and
  * CritterBossAI read it through a volatile lvalue: plain reads schedule
@@ -657,7 +658,6 @@ extern void *EnemyWallCollide(f32 radius, f32 *from, f32 *to, f32 *normal);
 static char *shadowdesc[3] = { "SHADOW1L1", "SHADOW2L1", "SHADOW3L1" };
 static f32 crit_player_roar_damage_mul[5] = { 1.0f, 1.0f, 1.5f, 2.0f, 2.0f };
 static f32 crit_player_damage_mul[5] = { 1.0f, 1.0f, 0.5f, 0.3f, 0.2f };
-extern s32   gTriggerCameraState;
 /* Original public SBSS objects (Xbox CRITTER names below, GC widths/uses).
  * MWCC emits these tentative definitions in reverse declaration order after
  * the private scan state. The short's alignment gap is compiler-generated.

@@ -30,6 +30,7 @@
 #include "game/game/controls.h"
 #include "game/game/combat.h"
 #include "game/boss/boss.h"
+#include "game/boss/bosscam.h"
 
 /* ENEMY.OBJ owns the parallel type tables at 0x8011AF48..0x8011BFF8.
  * The Xbox PDB corroborates the 36-byte type/desc/prefix record and the
@@ -665,7 +666,6 @@ extern s32 find_neighbor_milestone(s32 ms, s32 nth); /* 0x8004C9DC */
 extern int sprintf(char* buf, const char* fmt, ...);
 extern int toupper(int c);
 struct Item;
-extern s32 gTriggerCameraState;
 extern s32 enemy_node_deleting;      /* node-delete reentry guard */
 
 extern void SetEnemyObj(Enemy* e, s32 type, s32 level);

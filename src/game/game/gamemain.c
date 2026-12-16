@@ -42,6 +42,7 @@
 #include "game/game/clock.h"
 #include "game/game/combat.h"
 #include "game/boss/boss.h"
+#include "game/boss/bosscam.h"
 
 /*
  * game/game/gamemain.c -- the top-level game-flow TU (a slice of it).
@@ -168,8 +169,6 @@ extern s32   show_path_timer;
 extern s32   wave_timer_muted;
 extern f32   wave_time_total;
 extern f32   wave_time_left;
-extern void  GameCameraInit(void);
-extern void  BossCameraInit(void);
 
 
 /* do_over / SetPlayerVars externs. */
@@ -298,7 +297,6 @@ extern s32  old_game_mode;
 extern u8   prefs_initted;
 
 extern s32  OptionsDone(void);
-extern void TriggerCameraEnd(void);
 extern void AudioClearInputFlag(void);
 extern void end_all_optmenus(void);
 extern void FireScrollReset(void);
