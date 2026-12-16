@@ -1,5 +1,5 @@
 /* game/sys/gutil.c: 0x8010BCAC-0x8010BDE0. From sabishii-bit's Gauntlet decomp (game/sys/gutil.c), names mapped to this project's symbols. */
-#include "game/gutil.h"
+#include "game/sys/gutil.h"
 
 /* Generic intrusive list + mini string helpers (game utility TU). Names are
  * provisional. */

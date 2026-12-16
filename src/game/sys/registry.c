@@ -2,6 +2,7 @@
 #include "common.h"
 #include "dolphin/hw_regs.h"
 #include "dolphin/hw_regs.h"
+#include "game/sys/gutil.h"
 typedef struct REGNODE {
     /* 0x00 */ struct REGNODE *prev;
     /* 0x04 */ struct REGNODE *next;
@@ -23,8 +24,6 @@ u8 gFileCacheEnabled;
 
 REGNODE *regAdd(REGLIST *list, char *name, s32 value, void (*callback)(void *)) {
     u8 regAllocNode(REGNODE **);
-    void listInsert(void *, void *, void *);
-    void gstrcpy(char *, char *);
     REGNODE *node;
 
     node = NULL;
@@ -35,13 +34,12 @@ REGNODE *regAdd(REGLIST *list, char *name, s32 value, void (*callback)(void *)) 
     node->value = value;
     node->callback = callback;
     node->refCount = 0;
-    listInsert(&list->link, 0, node);
+    listInsert((GLIST *)&list->link, 0, node);
     return node;
 }
 u8 regAllocNode(REGNODE **node, char *name) {
     void regFreeNode(REGNODE **);
     void *OSAllocFromHeap(s32, s32);
-    s32 gstrlen(char *);
     extern s32 __OSCurrHeap;
     char *nameArg;
 
@@ -60,7 +58,6 @@ u8 regAllocNode(REGNODE **node, char *name) {
     return 1;
 }
 static inline REGNODE *FindNamedEntry(REGLIST *list, char *name) {
-    s8 gstrcmp(char *, char *);
     REGNODE *entry;
 
     entry = list->head;
