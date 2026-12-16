@@ -17,6 +17,7 @@
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
 #include "game/sys/ml_mem.h"
+#include "game/sys/recorder.h"
 typedef struct Vec3f {
     f32 x, y, z;
 } Vec3f;
@@ -65,7 +66,6 @@ void MBTreeSetFlags(void*, s32, s32);
 void MBTreeSetZsortAdd(void*, s32, s32);
 s32 MBWorldSphereVisible3(void *, f32);
 s32 RegisterItemWobj(WorldObj *, s16, s32, s32, s32);
-void SaveAllRecords(s32, s32, f32*, u32);
 void SetItemGeo(Item *, void *, char *, u32);
 void ShakeCamera(s32, s32, s32, f32, s32);
 void StartEnemyGrid(f32*, f32);

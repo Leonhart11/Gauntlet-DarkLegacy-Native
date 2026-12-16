@@ -10,6 +10,7 @@
  */
 
 #include "types.h"
+#include "game/sys/recorder.h"
 #include "game/item.h"
 #include "game/player.h"
 #include "game/camera.h"
@@ -123,7 +124,7 @@ void LoadAllRecords(void) {
     }
 }
 
-void SaveAllRecords(s32 excludedItem, s32 recordArg, f32* playerPos) {
+void SaveAllRecords(s32 excludedItem, s32 recordArg, f32* playerPos, u32 unused) {
     s32 count;
     Item* item;
     WorldObj* player;

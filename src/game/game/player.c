@@ -5,6 +5,7 @@
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
 #include "game/sys/ml_mem.h"
+#include "game/sys/recorder.h"
 /*
  * player.c -- GCN PLAYER.OBJ (shell3D.pdb module .\Release\PLAYER.OBJ), FULL MODULE.
  *
@@ -2922,7 +2923,6 @@ extern s32 exit_progress;
 extern s32 hidden_chars_allowed;
 extern f32 xray_time_total;
 extern s32 inventory_model;
-extern s32 gRecordWorldLevel;
 extern s32 gDeathLightFx;
 extern s32 gChromeGoldTex;
 extern s32 gChromeSilverTex;
@@ -5418,7 +5418,6 @@ extern void* sPowerupsBuf;    /* global atree bank */
 extern s32 gDeathLightFx;      /* exit FX color */
 extern s32 sLastWorldLevel;      /* secret-exit destination */
 extern s32 sWorldDataConst;      /* town level id */
-extern s32 gRecordWorldLevel;      /* battle-tower level id */
 extern s32 gClockFrameNumber; /* frame parity counter */
 extern u32 loaded_world;      /* world loaded */
 extern s32 exit_progress;      /* level-clear/exit progress state */
@@ -6252,7 +6251,6 @@ extern void* sPowerupsBuf;    /* global atree bank */
 extern s32 gDeathLightFx;      /* exit FX color */
 extern s32 sLastWorldLevel;      /* secret-exit destination */
 extern s32 sWorldDataConst;      /* town level id */
-extern s32 gRecordWorldLevel;      /* battle-tower level id */
 extern s32 gClockFrameNumber; /* frame parity counter */
 extern u32 loaded_world;      /* world loaded */
 extern s32 exit_progress;      /* level-clear/exit progress state */
@@ -7766,7 +7764,6 @@ extern void* sPowerupsBuf;    /* global atree bank */
 extern s32 gDeathLightFx;      /* exit FX color */
 extern s32 sLastWorldLevel;      /* secret-exit destination */
 extern s32 sWorldDataConst;      /* town level id */
-extern s32 gRecordWorldLevel;      /* battle-tower level id */
 extern s32 gClockFrameNumber; /* frame parity counter */
 extern u32 loaded_world;      /* world loaded */
 extern s32 exit_progress;      /* level-clear/exit progress state */

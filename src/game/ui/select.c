@@ -2,6 +2,7 @@
 #include "common.h"
 #include "game/ps2/ml_error.h"
 #include "game/sys/ml_mem.h"
+#include "game/sys/recorder.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -522,8 +523,6 @@ typedef struct BossRuneReq {
 } BossRuneReq;     /* 0x24 */
 
 /* ---- select-screen state (small data / bss, shared other TUs) ---- */
-extern s32 gSelMenuResetA;
-extern s32 gSelMenuResetB;
 extern s32 select_load_done;   /* load-in-progress flag */
 extern s32 select_model;   /* async load handle      */
 extern s32 gDemoMode;
@@ -887,7 +886,6 @@ extern void InitCamera(s32 mode);
 extern s32 gGameBusy;
 extern s32 level_exit_code;
 extern s32 good_wiz_exit_timer;
-extern s32 gRecordWorldLevel;
 extern s32 welcome_timer;
 extern s32 psel_abort_req;
 extern s32 psel_idle_frames;

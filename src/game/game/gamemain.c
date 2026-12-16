@@ -15,6 +15,7 @@
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
 #include "game/sys/ml_mem.h"
+#include "game/sys/recorder.h"
 
 /*
  * game/game/gamemain.c -- the top-level game-flow TU (a slice of it).
@@ -94,7 +95,6 @@ extern s32   lbl_80344830;
 extern s32   sfx_alt_sounds;
 extern s32   hidden_chars_allowed;
 extern s32   lbl_80344758;
-extern s32   gRecordWorldLevel;
 extern s32   player_windows_on;
 extern s32   ResetCount;
 extern s32   level_exit_code;
@@ -439,7 +439,6 @@ extern void setup_player_display(s32 player);
 extern void PlayerSaveState(s32 player, s32 mode);
 extern void camera_mode_level(s32 mode);
 extern s32  exit_progress;
-extern void LoadAllRecords(void);
 extern void BGMusicStart(void);
 extern void SetPlayerWindows(s32 mode);
 extern void StdCamInit(s32 arg0);
