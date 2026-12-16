@@ -3436,17 +3436,10 @@ void write_health_and_items(s32 arg0) {
     MBSetFontZ(old);
 }
 
-#pragma push
 
 
 
 
-static inline BOOL isDifferent_800755C4(f32 a, f32 b) {
-    return a != b;
-}
-
-/* needs #pragma opt_propagation off: without it debug_player_pos grows its frame from 112 to 120 bytes and moves x/y/v up 4 bytes; writing the joymag test without isDifferent_800755C4 fixes the frame but swaps f0/f1 or shifts the literal labels ; no pragma-free source found */
-#pragma opt_propagation off
 void debug_player_pos(s32 arg0) {
     s32 unused[4];
     s32 old;
@@ -3462,7 +3455,7 @@ void debug_player_pos(s32 arg0) {
         text_set_color(0x80FF80);
         get_actual_screen_pos(0, &x, &y, p->col_pos);
         dbgTextFlagA = 1;
-        if ((char *)p->wall_wobj && isDifferent_800755C4(PlayerControl[arg0].joymag, 0.0f)) {
+        if ((char *)p->wall_wobj && PlayerControl[arg0].joymag) {
             name = (char *)p->wall_wobj;
         } else if ((char *)p->floor_wobj) {
             name = (char *)p->floor_wobj;
@@ -3480,7 +3473,6 @@ void debug_player_pos(s32 arg0) {
         MBSetFontFlags(old);
     }
 }
-#pragma pop
 
 typedef struct FrameBlitEntry {
     u8 unk_0x0[0x10];

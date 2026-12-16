@@ -773,7 +773,7 @@ static inline f32 pbAtan2Ordered(f32 x, f32 z)
     return atan2(x, z);
 }
 
-/* needs opt_common_subs off: without it pbCameraUpdate keeps cwin_p+72/+76 in a register (lfsu) for the cam_pitch/cam_yaw scaling, computes fx+fz into f1 plus an fmr, and creates 9 more temporaries, shifting later @N labels ; no pragma-free source found */
+/* needs opt_common_subs off: without it pbCameraUpdate keeps cwin_p+72/+76 in a register (lfsu) for the cam_pitch/cam_yaw scaling, computes fx+fz into f1 plus an fmr ; no pragma-free source found */
 #pragma opt_common_subs off
 void pbCameraUpdate()
 {

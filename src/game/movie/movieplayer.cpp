@@ -124,7 +124,7 @@ static inline s32 ScaleChroma(u8 c) {
 
 /* needs dont_inline on: stops VQDecodeFull16 and VQDecodeDelta16 from inlining VQCodebookToYUY2/VQCodebookToUYVY ; no pragma-free source found */
 #pragma dont_inline on
-/* needs opt_propagation off, opt_lifetimes off: without them VQCodebookToYUY2/UYVY fold the two +8 chroma offsets of src[1]/src[4] into one add chain, reorder the src[1]/src[4] loads, and create 2 more temporaries, shifting later @N labels ; no pragma-free source found */
+/* needs opt_propagation off, opt_lifetimes off: without them VQCodebookToYUY2/UYVY fold the two +8 chroma offsets of src[1]/src[4] into one add chain and reorder the src[1]/src[4] loads ; no pragma-free source found */
 #pragma opt_propagation off
 #pragma opt_lifetimes off
 void VQCodebookToYUY2(void* arg0, u8* src, s32 n) {
@@ -422,7 +422,6 @@ s32 VQDecodeFull16(VQDecoder* arg0, s32 arg1, u8* arg2, s32 mode, BmpHeader* arg
     return 0;
 }
 
-#pragma push
 
 
 typedef struct {
@@ -436,8 +435,6 @@ static inline void ConvertEntry(VQDecoder* arg0, u8* entry) {
     VQYCbCrToRGB(arg0, entry + 9);
 }
 
-/* needs opt_propagation off: VQDecodeDelta24 code is the same without it, but it creates 2 more compiler temporaries, shifting every later anonymous @N label ; no pragma-free source found */
-#pragma opt_propagation off
 s32 VQDecodeDelta24(VQDecoder* arg0, s32 arg1, u8* arg2, BmpHeader* arg3, u8* dst) {
     u8* row;
     s32 nbits;
@@ -511,7 +508,6 @@ s32 VQDecodeDelta24(VQDecoder* arg0, s32 arg1, u8* arg2, BmpHeader* arg3, u8* ds
     arg0->frameCount++;
     return 0;
 }
-#pragma pop
 
 
 

@@ -759,7 +759,7 @@ static inline void adsReadHeader(ADSTREAM *s, u8 *dst, s32 size, u8 *end) {
 }
 
 /* 0x800D72AC */
-/* needs #pragma opt_lifetimes off: without it AdsPutBuffer splits src so the ADPCMInfo header copy uses r25 instead of r27 (and the copy length r27 instead of r31), shifting AdsParseHeader's literal labels ; no pragma-free source found */
+/* needs #pragma opt_lifetimes off: without it AdsPutBuffer splits src so the ADPCMInfo header copy uses r25 instead of r27 (and the copy length r27 instead of r31) ; no pragma-free source found */
 #pragma opt_lifetimes off
 s32 AdsPutBuffer(ADSTREAM *s, u8 *src, u32 len) {
     u8 *end;

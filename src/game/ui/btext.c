@@ -507,9 +507,6 @@ s32 ScrollTextListNum(s32 arg0, s32 arg1) {
     return gScrollMsgList[arg0].lists[arg1].count;
 }
 
-/* needs opt_propagation off: GetScrollListMsg code is the same without it, but it creates one more compiler temporary, shifting every later anonymous @N label by one ; no pragma-free source found */
-#pragma push
-#pragma opt_propagation off
 s32 GetScrollListMsg(s32 arg0, s32 arg1, s32 arg2) {
     BTextPoolView *base = (BTextPoolView *)font_info;
     u8 *e;
@@ -529,7 +526,6 @@ s32 GetScrollListMsg(s32 arg0, s32 arg1, s32 arg2) {
     }
     return base->scrollLists[arg0].msgs[idx].count;
 }
-#pragma pop
 
 #pragma push
 static inline s32 getIndex(BTextPoolView *base, s32 arg0, s32 arg1, s32 arg2) {
