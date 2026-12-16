@@ -2284,9 +2284,9 @@ s32 SuicideExplosion(f32* pos, f32 dmg)
     s32 idx;
     s32 ret;
     u8* ha;
-    u8* new_var;
+    u8* poolBytes;
     SuicideFxHeader* sub;
-    SuicideFxHeader* new_var2;
+    SuicideFxHeader* unusedHeader;
     s32 ro;
 
     if (gCurWorldIdx == 11 || gCurWorldIdx == 7) {
@@ -2304,7 +2304,7 @@ s32 SuicideExplosion(f32* pos, f32 dmg)
         }
         ro = ret * 240;
         /* a word of the effect at idx in the pool; typed, the code changes */
-        ha = (new_var = (u8*)data) + 3180;
+        ha = (poolBytes = (u8*)data) + 3180;
         *(s32*)(ha + ro) = 4;
         setDamage_80092FC0(data, ret, 0x421, -1, dmg, 6.0f);
         setScaleAt_80092FC0(data, ret, 1.0f, 1.0f);

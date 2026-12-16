@@ -92,11 +92,11 @@ GXColor sBootClearColor = {0, 0, 0, 0};
 
 
 void SetAmbientSpecial(f32 farg0, f32 farg1) {
-    f32 temp_f1;
+    f32 endTime;
 
-    temp_f1 = (f32) (0.0333333333 + (f64) (gGameTime + farg0));
-    if (temp_f1 > AmbientSpecialTime) {
-        AmbientSpecialTime = temp_f1;
+    endTime = (f32) (0.0333333333 + (f64) (gGameTime + farg0));
+    if (endTime > AmbientSpecialTime) {
+        AmbientSpecialTime = endTime;
         AmbientSpecialValue = farg1;
     }
 }

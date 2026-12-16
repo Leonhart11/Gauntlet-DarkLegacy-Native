@@ -4056,7 +4056,7 @@ static inline void SetColNormalYRange(f32 min, f32 max) {
 }
 
 f32 (ItemObjectCol)(Item *item, f32 *arg1, f32 *arg2, f32 *arg3, f32 *arg4, f32 radius) {
-    f32 sp24[5];
+    f32 hitLocal[5];
     coltri *tri;
     f32 lo;
     f32 hi;
@@ -4082,13 +4082,13 @@ f32 (ItemObjectCol)(Item *item, f32 *arg1, f32 *arg2, f32 *arg3, f32 *arg4, f32 
     ylo = 64.0 * (m[5] * (lo - m[13]));
     yhi = 64.0 * (m[5] * (hi - m[13]));
     SetColNormalYRange(-0.5f, 2.0f);
-    result = CTriListCollide(radius, item->ctriidx, item->nctris, &tri, 0, sp24, ylo, yhi, 0);
+    result = CTriListCollide(radius, item->ctriidx, item->nctris, &tri, 0, hitLocal, ylo, yhi, 0);
     if (result >= 0.0) {
         if (arg4 != NULL) {
             WorldVector(tri->norm, arg4, m);
         }
         if (arg3 != NULL) {
-            MulVecMat4(sp24, arg3, m);
+            MulVecMat4(hitLocal, arg3, m);
         }
     }
     return result;

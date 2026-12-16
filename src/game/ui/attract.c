@@ -470,15 +470,15 @@ void init_titlescreen(void) {
 
 void do_credits(void) {
     s32 pad[2];
-    s32 var_r31 = 0;
-    s32 var_r3;
-    s32 var_r30;
+    s32 scrollState = 0;
+    s32 flags;
+    s32 textFlags;
     if (lbl_803447C0 != 0) {
-        var_r3 = 0x200;
+        flags = 0x200;
     } else {
-        var_r3 = 1;
+        flags = 1;
     }
-    var_r30 = var_r3;
+    textFlags = flags;
     if (attract_exit != 0) {
         AudioStreamStop();
         lbl_80344204 = 1;
@@ -486,16 +486,16 @@ void do_credits(void) {
         return;
     }
     if (any_level(0x400000) != 0 && any_level(0x800000) != 0) {
-        DrawText(0x124, 0x154, var_r30, 0xFFFF80, "Version %s ", Version);
+        DrawText(0x124, 0x154, textFlags, 0xFFFF80, "Version %s ", Version);
     }
     if (gGameBusy == 0) {
-        var_r31 = scroll_credits();
+        scrollState = scroll_credits();
         game_mode_timer += gFrameTicks;
     }
     if (AudioSysUpdate(0x186A0) != 0) {
-        var_r31 = -1;
+        scrollState = -1;
     }
-    if (attract_exit == 0 && gGameBusy == 0 && (gControllerButtons & 4) == 0 && var_r31 >= 0 && (game_mode_timer >= 0x1518 || var_r31 != 0)) {
+    if (attract_exit == 0 && gGameBusy == 0 && (gControllerButtons & 4) == 0 && scrollState >= 0 && (game_mode_timer >= 0x1518 || scrollState != 0)) {
         attract_exit = 1;
     }
     attract_check_input(0);

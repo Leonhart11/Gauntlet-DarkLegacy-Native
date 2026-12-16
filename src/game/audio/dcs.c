@@ -506,7 +506,7 @@ static inline s32 findFreeSlot(DcsBankEntry* banks) {
 }
 
 s32 dcsBankLoad(FILEBUF_OPEN* arg0) {
-    BankHeader sp14;
+    BankHeader header;
     s32 ret = 0;
     s32 err = 0;
     FileBuf* h;
@@ -517,9 +517,9 @@ s32 dcsBankLoad(FILEBUF_OPEN* arg0) {
     h = FileBufStart(arg0);
     if (h != NULL && FileBufReopen(h) != 0) {
         dcsSetStreamFlag(h, 0);
-        err = BankReadHeader(h, &sp14);
+        err = BankReadHeader(h, &header);
         if (err == 0) {
-            err = dcsReadCalls(h, &sp14);
+            err = dcsReadCalls(h, &header);
         }
         if (err == 0) {
             i = findFreeSlot(dcsBanks);
@@ -534,7 +534,7 @@ s32 dcsBankLoad(FILEBUF_OPEN* arg0) {
                 e->start = start;
                 dcsLastBankInstr = dcsCallStart[start];
                 ret = (e - dcsBanks) + 1;
-                err = dcsReadVags(h, &sp14);
+                err = dcsReadVags(h, &header);
                 if (err != 0) {
                     AudioQueUpdate(ret);
                 }
@@ -1356,14 +1356,14 @@ s32 VagParseHeader(FileBuf* file, VagHeader* hdr, DcsSample* info) {
 
 /* 0x800D42E4 */
 void dcsSetStreamFlag(void* arg0, s32 arg1) {
-    s32 var_r0;
+    s32 flag;
 
     if (arg0 != NULL) {
         if (arg1 != 0) {
-            var_r0 = 0;
+            flag = 0;
         } else {
-            var_r0 = 1;
+            flag = 1;
         }
-        *(s32*)((u8*)arg0 + 0x1C) = var_r0; /* a FileBuf; the word at 0x1C is inside its reserved[] */
+        *(s32*)((u8*)arg0 + 0x1C) = flag; /* a FileBuf; the word at 0x1C is inside its reserved[] */
     }
 }

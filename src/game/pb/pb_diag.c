@@ -834,8 +834,8 @@ static inline s32 DbgMenu(s32 row, s32 cur, s32 max)
 
 s32 pbDiagDrawInfo(void)
 {
-  char sp64[0x44];
-  char sp10[0x54];
+  char numText[0x44];
+  char infoLine[0x54];
   DiagData *data = (DiagData *)sDiagBgColors;
   DiagState *work = (DiagState *)sPadHeld;
   f32 *posZ;
@@ -1043,8 +1043,8 @@ s32 pbDiagDrawInfo(void)
   }
   for (i = 0; i < sDiagTreeListCount; i++)
   {
-    sprintf(sp64, "%d ", i);
-    xyechofc((i == gDiagMenuIdx) ? (0xFFFF00) : (0xFFFFFF), y, 2, sp64);
+    sprintf(numText, "%d ", i);
+    xyechofc((i == gDiagMenuIdx) ? (0xFFFF00) : (0xFFFFFF), y, 2, numText);
     y += 3;
   }
 
@@ -1067,11 +1067,11 @@ s32 pbDiagDrawInfo(void)
     {
       rate = 0;
     }
-    sprintf(sp10, "FRAME: %02.1Lf MAX: %02d RATE:%02d  ", work->anim.numframes - 1, rate, work->anim.frame);
+    sprintf(infoLine, "FRAME: %02.1Lf MAX: %02d RATE:%02d  ", work->anim.numframes - 1, rate, work->anim.frame);
   }
-  xyechof(2, 0x2B, sp10);
-  sprintf(sp10, "POS: %.2Lf %.2Lf %.2Lf  PYR: %.2Lf %.2Lf %.2Lf   ", work->pos[0], *posY, *posZ, work->rot[0], work->rot[1], work->rot[2]);
-  xyechof(2, 0x2C, sp10);
+  xyechof(2, 0x2B, infoLine);
+  sprintf(infoLine, "POS: %.2Lf %.2Lf %.2Lf  PYR: %.2Lf %.2Lf %.2Lf   ", work->pos[0], *posY, *posZ, work->rot[0], work->rot[1], work->rot[2]);
+  xyechof(2, 0x2C, infoLine);
   text_set_color(color);
   if (list != ((void *) 0))
   {
@@ -1677,11 +1677,11 @@ s32 pbDiagDrawMenu(void)
 {
   s32 i;
   s32 ret;
-  int new_var;
+  int zero;
   s32 old;
-  new_var = 0;
+  zero = 0;
   text_clear();
-  if (gDiagRepeatDelay > new_var)
+  if (gDiagRepeatDelay > zero)
   {
     gDiagRepeatDelay--;
     gDiagRepeatRate = 2;
@@ -1691,18 +1691,18 @@ s32 pbDiagDrawMenu(void)
     gDiagRepeatDelay = 0;
     gDiagRepeatRate = 8;
   }
-  for (i = new_var; i < 4; i++)
+  for (i = zero; i < 4; i++)
   {
     sPadHeld[i] = pad_levels[i];
     sPadDown[i] = getPadDown(i);
     sPadUp[i] = getPadUp(i);
   }
 
-  if (gDiag_E0 < new_var)
+  if (gDiag_E0 < zero)
   {
-    MBSetBGColor(new_var, new_var, 0);
+    MBSetBGColor(zero, zero, 0);
     old = gDiag_DC;
-    ret = pbDiagCtrlInt(new_var, 0, old, 1, 0, 5);
+    ret = pbDiagCtrlInt(zero, 0, old, 1, 0, 5);
     gDiag_DC = ret;
     if (ret != old)
     {
@@ -1729,7 +1729,7 @@ s32 pbDiagDrawMenu(void)
       return 2;
     }
     gDiag_E4 = gDiag_E0;
-    if (sPadDown[new_var] & 0x100000)
+    if (sPadDown[zero] & 0x100000)
     {
       if ((++gDiag_D8) >= 9)
       {
@@ -1737,7 +1737,7 @@ s32 pbDiagDrawMenu(void)
       }
     }
   }
-  return new_var;
+  return zero;
 }
 
 

@@ -86,16 +86,16 @@ u8 MovieStreamReadAudio(MovieStream *arg0, u8 *arg1, s32 arg2, s32 arg3) {
 #include "common.h"
 
 void* MovieStreamGetChunk(MovieStream* arg0) {
-    MovieChunk *temp_r0;
+    MovieChunk *chunk;
 
-    temp_r0 = arg0->chunks;
-    if ((temp_r0 == NULL) || (((u32) temp_r0->video == 0U) && ((u32) temp_r0->audio == 0U) && (temp_r0->junkSize == 0U))) {
+    chunk = arg0->chunks;
+    if ((chunk == NULL) || (((u32) chunk->video == 0U) && ((u32) chunk->audio == 0U) && (chunk->junkSize == 0U))) {
         return NULL;
     }
-    if (((u32) temp_r0->next == 0U) && (arg0->filePos != arg0->fileSize)) {
+    if (((u32) chunk->next == 0U) && (arg0->filePos != arg0->fileSize)) {
         return NULL;
     }
-    return temp_r0;
+    return chunk;
 }
 
 
@@ -199,7 +199,7 @@ void MovieStreamFill(MovieStream* s, s32 file, s32 size) {
     long off;
     s32* req = &size;
     MovieChunk* nc;
-    int new_var;
+    int sizeFieldOfs;
     u32 sz;
     u32 t;
     u32 tmp;
@@ -265,11 +265,11 @@ void MovieStreamFill(MovieStream* s, s32 file, s32 size) {
                 s->numFrames = s->maxFrames;
                 return;
             }
-            if (c->offset + (sz = c->size + (new_var = 4)) >= s->capacity) {
+            if (c->offset + (sz = c->size + (sizeFieldOfs = 4)) >= s->capacity) {
                 tmp = ReadF32LE(s->buf);
                 len = tmp;
             } else {
-                len = ReadF32LE(s->buf + new_var + (c->offset + c->size));
+                len = ReadF32LE(s->buf + sizeFieldOfs + (c->offset + c->size));
             }
             linkChunk800DB3D4(s, c);
             nc = c->next;

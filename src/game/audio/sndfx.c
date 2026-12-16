@@ -1373,18 +1373,18 @@ u16 sndFxPlay3DTracked(s32 arg0, f32 *pos, s32 arg2, s32 arg3) {
 }
 
 void sndFxResetVoices(void) {
-    s32 temp_r5;
+    s32 wasBusy;
 
     sAudioQueBusy = 1;
     sndCmdD();
-    temp_r5 = sAudioQueBusy;
+    wasBusy = sAudioQueBusy;
     sAudioQueCount[0] = 0;
     sAudioQueBusy = 1;
     sAudioQueCount[1] = 0;
     sAudioQueFade[0] = 0.0f;
     sAudioQueFade[1] = 0.0f;
     audQuePos = 0;
-    if (temp_r5 == 0) {
+    if (wasBusy == 0) {
         sAudioQueBusy = 0;
     }
     AudioKillMask(0x1FFF);
@@ -1461,16 +1461,16 @@ s32 sndFxUpdate(s32 arg0) {
 }
 
 void sndFxQueEmpty(void) {
-    s32 temp_r5;
+    s32 wasBusy;
 
-    temp_r5 = sAudioQueBusy;
+    wasBusy = sAudioQueBusy;
     sAudioQueBusy = 1;
     sAudioQueCount[0] = 0;
     sAudioQueCount[1] = 0;
     sAudioQueFade[0] = 0.0f;
     sAudioQueFade[1] = 0.0f;
     audQuePos = 0;
-    if (temp_r5 == 0) {
+    if (wasBusy == 0) {
         sAudioQueBusy = 0;
     }
 }

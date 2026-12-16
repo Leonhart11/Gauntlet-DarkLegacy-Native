@@ -602,7 +602,7 @@ void CaptionTextReset(void) {
 }
 
 s32 CaptionText(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
-    s32 sp1C;
+    s32 msgFont;
     f32 scale;
     char *ptr;
     s32 n;
@@ -613,9 +613,9 @@ s32 CaptionText(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
         caption_line = arg2;
         caption_page = 0;
     }
-    ptr = GetScrollText(arg0, arg1, caption_line, &sp1C);
+    ptr = GetScrollText(arg0, arg1, caption_line, &msgFont);
     scale *= GetScrollScale(arg0, arg1, caption_line);
-    result = CaptionTextSub(ptr, sp1C, arg3, arg4, scale);
+    result = CaptionTextSub(ptr, msgFont, arg3, arg4, scale);
     if (result != 0 && arg2 < 0) {
         n = ScrollTextNum(arg0, arg1);
         if (caption_line + 1 < n) {

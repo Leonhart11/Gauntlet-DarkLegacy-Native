@@ -1218,7 +1218,7 @@ s32 setup_file_entries(Player *arg0, s32 arg1) {
 void do_sel_menu(s32 player, s32 type) {
     s32 y_6;
     s32 x2_2;
-    s32 new_var;
+    s32 labelGap;
     s32 y_13;
     s32 state_12;
     s32 x1_2;
@@ -1251,7 +1251,7 @@ void do_sel_menu(s32 player, s32 type) {
     s32 base_6;
     Player *p;
 
-    new_var = 8;
+    labelGap = 8;
     line = sel_msg_dy;
     font = sel_msg_font;
     showSelect = 1;
@@ -1280,7 +1280,7 @@ void do_sel_menu(s32 player, s32 type) {
         y_2 = sel_namemsg_y;
         MBNewTempBlit(button_u_tex, x1_2, y_2, w, h);
         MBNewTempBlit(button_d_tex, x2_2, y_2, w, h);
-        tx_2 = x2_2 + w + new_var;
+        tx_2 = x2_2 + w + labelGap;
         TEXT(tx_2, y_2 + 4, "Change");
         MBNewTempBlit(button_l_tex, x1_2, y_2 + 0x14, w, h);
         MBNewTempBlit(button_r_tex, x2_2, y_2 + 0x14, w, h);
@@ -1299,7 +1299,7 @@ void do_sel_menu(s32 player, s32 type) {
         line = 0x14;
         MBNewTempBlit(button_l_tex, x2_3 - w, y_3, w, h);
         MBNewTempBlit(button_r_tex, x2_3, y_3, w, h);
-        TEXT(x2_3 + w + new_var, y_3 + 4, "Change");
+        TEXT(x2_3 + w + labelGap, y_3 + 4, "Change");
         if (useable_class(p, p->respawn_char)) {
             showSelect = 1;
         } else {
@@ -1534,7 +1534,7 @@ void do_sel_menu(s32 player, s32 type) {
         s32 px = *pos + 0x14;
 
         MBNewTempBlit(button_x_tex, px, 0xFC, w, h);
-        TEXT(px + w + new_var, 0x100, "Select");
+        TEXT(px + w + labelGap, 0x100, "Select");
     }
     if (showBack) {
         s32 px;
@@ -1547,7 +1547,7 @@ void do_sel_menu(s32 player, s32 type) {
         }
         px = *pos + 0x14;
         MBNewTempBlit(button_tri_tex, px, py, w, h);
-        TEXT(px + w + new_var, py + 4, "Back");
+        TEXT(px + w + labelGap, py + 4, "Back");
     }
 }
 

@@ -963,7 +963,7 @@ MBTextMsg *DrawText(s32 arg0, s32 arg1, s32 arg2, s32 arg3, const char *fmt, ...
 }
 
 MBTextMsg *DrawTextSub(s32 x, s32 y, s32 flags, f32 scale, s32 arg3, f32 farg1, char *str) {
-    f32 var_f31;
+    f32 scaleX;
     MBTextMsg *result;
     s32 old;
     u8 font;
@@ -975,11 +975,11 @@ MBTextMsg *DrawTextSub(s32 x, s32 y, s32 flags, f32 scale, s32 arg3, f32 farg1, 
         y -= line_height(flags, scale) / 2;
     }
     if (farg1 > 0.0) {
-        var_f31 = farg1 * scale;
+        scaleX = farg1 * scale;
     } else if (farg1 < 0.0) {
-        var_f31 = -farg1;
+        scaleX = -farg1;
     } else {
-        var_f31 = 1.0f;
+        scaleX = 1.0f;
     }
     MBSetFont(font);
     if (flags & 0x200) {
@@ -989,17 +989,17 @@ MBTextMsg *DrawTextSub(s32 x, s32 y, s32 flags, f32 scale, s32 arg3, f32 farg1, 
     if (flags & 0x100) {
         MBSetFontColor(shadow_color);
         MBSetFontScaleSpace(1.18 * scale, 1.18 * scale);
-        MBSetFontScale(var_f31, scale);
+        MBSetFontScale(scaleX, scale);
         MBDrawText(x - 2, y - 2, str);
     }
     MBSetFontColor(arg3);
     MBSetFontScaleSpace(scale, scale);
-    MBSetFontScale(var_f31, scale);
+    MBSetFontScale(scaleX, scale);
     result = MBDrawText(x, y, str);
     if (flags & 0x200) {
         MBSetFontFlags(old);
     }
-    if (1.0 != var_f31) {
+    if (1.0 != scaleX) {
         MBSetFontScale(1.0f, 1.0f);
     }
     return result;

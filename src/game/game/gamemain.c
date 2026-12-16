@@ -843,7 +843,7 @@ void game_main(void)
 {
     s32 i;
     s32 v;
-    s32 new_var;
+    s32 mapLoadTime;
     s32 reset_player;
     s32 cond;
     s32 flag;
@@ -1193,8 +1193,8 @@ void game_main(void)
                     } else {
                         game_preload_wave = sLastWorldLevel;
                     }
-                    new_var = 120;
-                    game_preload_model = init_mapscreen(new_var, flag2);
+                    mapLoadTime = 120;
+                    game_preload_model = init_mapscreen(mapLoadTime, flag2);
                 }
             }
         } else {

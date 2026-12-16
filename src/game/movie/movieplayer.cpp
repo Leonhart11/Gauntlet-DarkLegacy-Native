@@ -546,7 +546,7 @@ s32 VQDecodeFull24(VQDecoder* arg0, s32 arg1, u8* arg2, BmpHeader* arg3, u8* dst
 }
 
 s32 VQDecodeFrame(VQDecoder* arg0, s32 arg1, s32 arg2, u8* arg3, BmpHeader* arg4, u8* arg5) {
-    u8 sp20[8];
+    u8 unpackScratch[8];
     s32 size;
     u8 compressed;
 
@@ -555,7 +555,7 @@ s32 VQDecodeFrame(VQDecoder* arg0, s32 arg1, s32 arg2, u8* arg3, BmpHeader* arg4
         size = ReadF32LE(arg3);
         arg3 += 8;
     }
-    VQUnpack(sp20, arg3, size, arg0->data);
+    VQUnpack(unpackScratch, arg3, size, arg0->data);
     compressed = ReadU16LE(arg0->data + 2) != 0;
     if (!compressed) {
         switch (arg4->compression) {
@@ -815,15 +815,15 @@ s32 RingBufWrite(RingBuf *rb, u8 *src, s32 len) {
 #include "common.h"
 
 s32 RingBufUsed(RingBuf *arg0) {
-    s32 temp_r0;
-    s32 temp_r4;
+    s32 tailIdx;
+    s32 headIdx;
 
-    temp_r4 = arg0->head;
-    temp_r0 = arg0->tail;
-    if (temp_r4 >= temp_r0) {
-        return temp_r4 - temp_r0;
+    headIdx = arg0->head;
+    tailIdx = arg0->tail;
+    if (headIdx >= tailIdx) {
+        return headIdx - tailIdx;
     }
-    return arg0->size + (temp_r4 - temp_r0);
+    return arg0->size + (headIdx - tailIdx);
 }
 
 

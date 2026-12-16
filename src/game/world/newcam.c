@@ -533,7 +533,7 @@ s32 StdCamUpdate(NcCamera *cam) {
 
 
 s32 UpdateCam(void) {
-    s32 var_r0;
+    s32 skipUpdate;
 
     if (gGameBusy != 0 || gFrameTicks == 0) {
         return 1;
@@ -542,7 +542,7 @@ s32 UpdateCam(void) {
         StdCamInit(0);
     }
     if (gGameMode != 0x4010) {
-        var_r0 = 1;
+        skipUpdate = 1;
     } else {
         if (gScriptedCameraState > 2) {
             gScriptedCameraState = 2;
@@ -551,9 +551,9 @@ s32 UpdateCam(void) {
         if (gScriptedCameraState == 1) {
             StdCamStartUpdate();
         }
-        var_r0 = gScriptedCameraState > 0;
+        skipUpdate = gScriptedCameraState > 0;
     }
-    if (var_r0 != 0) {
+    if (skipUpdate != 0) {
         return 1;
     }
     if (StdCamFrozen != 0) {

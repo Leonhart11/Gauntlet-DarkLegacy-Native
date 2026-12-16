@@ -1290,10 +1290,10 @@ void ControlsUpdate(void) {
     s32 j;
     s32 o6, o4, o0, o2;
     u32 prev;
-    u32 new_var;
-    int new_var2;
-    int new_var6;
-    int new_var4;
+    u32 unusedWord;
+    int bits2;
+    int bits6;
+    int bits4;
     s32 delta;
     s32 n0;
 
@@ -1350,15 +1350,15 @@ void ControlsUpdate(void) {
             }
             plr_levels[j] = cur;
 
-            n6 = (new_var6 = (cur8 >> 6) & 3);
+            n6 = (bits6 = (cur8 >> 6) & 3);
             o6 = prev8 & 0xC0;
             v6 = PFs6(n6, o6);
-            n4 = (new_var4 = (cur8 >> 4) & 3);
+            n4 = (bits4 = (cur8 >> 4) & 3);
             o4 = prev8 & 0x30;
             v4 = PFs4(n4, o4);
             o0 = prev8 & 3;
             v0 = PFs0(n0 = cur8 & 3, o0);
-            n2 = (new_var2 = (cur8 >> 2) & 3);
+            n2 = (bits2 = (cur8 >> 2) & 3);
             o2 = prev8 & 0xC;
             v2 = PFs2(n2, o2);
             b18 = PadNewBit2(cur & 0x40000, prev & 0x40000);

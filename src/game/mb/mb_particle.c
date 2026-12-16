@@ -1510,7 +1510,7 @@ s32 getNewDirConeUnique(Psys *e, s32 arg1)
   f32 v20[3];
   f32 c2;
   f32 c1;
-  f32 *new_var;
+  f32 *orthoA;
   f32 unk;
   PsysVec3 *p;
   f32 a;
@@ -1526,8 +1526,8 @@ s32 getNewDirConeUnique(Psys *e, s32 arg1)
     return idx;
   }
   getCurrentDir(e, (f32 *)(arg1 & 0xFFFFFFFFFFFFFFFF), v20);
-  new_var = v38;
-  getOrthoVecs(new_var, v2C, v20);
+  orthoA = v38;
+  getOrthoVecs(orthoA, v2C, v20);
   p = (PsysVec3 *)e->init_dir_lst[idx];
   {
     f32 scale = e->e_angle;
@@ -1760,18 +1760,18 @@ f32 getSinCos(f32 *out, f32 x) {
 }
 
 static inline s32 psysVisibleTest(Psys *p, s32 arg1) {
-    s32 var_r3;
+    s32 visible;
 
     if (p->e_phase >= 6U) {
-        var_r3 = 1;
+        visible = 1;
     } else {
-        var_r3 = MBWorldSphereVisible3((f32 *)(arg1 + 0x30), p->max_dist);
+        visible = MBWorldSphereVisible3((f32 *)(arg1 + 0x30), p->max_dist);
     }
-    p->e_isvis = var_r3;
-    if ((var_r3 == 0) && (p->p_nactive != 0)) {
-        var_r3 = 1;
+    p->e_isvis = visible;
+    if ((visible == 0) && (p->p_nactive != 0)) {
+        visible = 1;
     }
-    return var_r3;
+    return visible;
 }
 
 s32 MBDrawPsysTest(mbnode *node, s32 arg1) {
@@ -3550,7 +3550,7 @@ void freePsysMem(void *ptr) {
     s32 err;
     PsysMemBlock *mnext;
     s32 n;
-    PsysMemBlock *new_var;
+    PsysMemBlock *nextCopy;
     PsysMemBlock *next;
     PsysMemPool *heap;
     unsigned nsize;
@@ -3625,12 +3625,12 @@ void freePsysMem(void *ptr) {
     heap->free_cnt += 1;
     heap->alloc_cnt -= 1;
     if (mnext != NULL) {
-        new_var = mnext->next;
-        next = new_var;
+        nextCopy = mnext->next;
+        next = nextCopy;
         ((PsysMemBlock *)((u8 *)ptr - 0x10))->next = next;
         heap->next = (PsysMemBlock *)((u8 *)ptr - 0x10);
         if (next != NULL) {
-            new_var->prev = (PsysMemBlock *)((u8 *)ptr - 0x10);
+            nextCopy->prev = (PsysMemBlock *)((u8 *)ptr - 0x10);
         } else {
             heap->last = (PsysMemBlock *)((u8 *)ptr - 0x10);
         }

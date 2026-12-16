@@ -353,108 +353,108 @@ void PlayerDamagedItem(Player *arg0, Item *arg1, s32 arg2) {
 #include "common.h"
 
 void ModifyDamage(f32 *arg0, u32 *arg1, s32 arg2, f32 farg0) {
-    f32 var_f2;
-    f32 var_f3;
-    f32 var_f4;
-    f32 var_f5;
-    s32 temp_r8;
+    f32 damage;
+    f32 resistScale;
+    f32 neutralScale;
+    f32 weakScale;
+    s32 targetFlags;
 
-    var_f2 = *arg0;
-    temp_r8 = *arg1;
+    damage = *arg0;
+    targetFlags = *arg1;
     if (arg2 & 0x100000) {
-        if (var_f2 > 1.0) {
-            *arg0 = 0.1 * -var_f2;
+        if (damage > 1.0) {
+            *arg0 = 0.1 * -damage;
             return;
         }
         *arg0 = 0.0f;
         return;
     }
-    if ((arg2 & 0x10000) || ((arg2 & 0x1000) && (temp_r8 & 0x200)) || ((arg2 & 0x2000) && (temp_r8 & 0x800))) {
+    if ((arg2 & 0x10000) || ((arg2 & 0x1000) && (targetFlags & 0x200)) || ((arg2 & 0x2000) && (targetFlags & 0x800))) {
         *arg0 = 0.0f;
         return;
     }
     if (gBossType >= 0) {
-        var_f3 = 0.75f;
-        var_f4 = 1.25f;
-        var_f5 = 1.5f;
+        resistScale = 0.75f;
+        neutralScale = 1.25f;
+        weakScale = 1.5f;
     } else {
-        var_f3 = 0.5f;
-        var_f4 = 1.5f;
-        var_f5 = 2.0f;
+        resistScale = 0.5f;
+        neutralScale = 1.5f;
+        weakScale = 2.0f;
     }
     if (arg2 & 0x40000) {
         *arg1 &= 0xFFFEFE8F;
     }
-    if ((arg2 & 0x10) && (temp_r8 & 0x200)) {
-        var_f2 *= var_f3;
+    if ((arg2 & 0x10) && (targetFlags & 0x200)) {
+        damage *= resistScale;
     }
-    if (!(temp_r8 & 0xA00)) {
-        if (var_f2 >= 0.0f) {
-            if (var_f2 <= farg0) {
-                var_f2 = 0.0f;
+    if (!(targetFlags & 0xA00)) {
+        if (damage >= 0.0f) {
+            if (damage <= farg0) {
+                damage = 0.0f;
             } else {
-                var_f2 -= farg0;
+                damage -= farg0;
             }
         } else {
-            var_f2 = -var_f2;
+            damage = -damage;
         }
     }
-    if (var_f2 > 0.0) {
-        switch (temp_r8 & 0xF) {
+    if (damage > 0.0) {
+        switch (targetFlags & 0xF) {
         case 1:
             if (arg2 & 1) {
-                var_f2 *= var_f3;
+                damage *= resistScale;
             } else if (arg2 & 0x100) {
-                var_f2 = 0.0f;
+                damage = 0.0f;
             } else if ((arg2 & 2) || (arg2 & 0x200)) {
-                var_f2 *= var_f5;
+                damage *= weakScale;
             } else {
-                var_f2 *= var_f4;
+                damage *= neutralScale;
             }
             break;
         case 2:
             if (arg2 & 2) {
-                var_f2 *= var_f3;
+                damage *= resistScale;
             } else if (arg2 & 0x200) {
-                var_f2 = 0.0f;
+                damage = 0.0f;
             } else if ((arg2 & 1) || (arg2 & 0x100)) {
-                var_f2 *= var_f5;
+                damage *= weakScale;
             } else {
-                var_f2 *= var_f4;
+                damage *= neutralScale;
             }
             break;
         case 3:
             if (arg2 & 4) {
-                var_f2 *= var_f3;
+                damage *= resistScale;
             } else if (arg2 & 0x400) {
-                var_f2 = 0.0f;
+                damage = 0.0f;
             } else if ((arg2 & 8) || (arg2 & 0x800)) {
-                var_f2 *= var_f5;
+                damage *= weakScale;
             } else {
-                var_f2 *= var_f4;
+                damage *= neutralScale;
             }
             break;
         case 4:
             if (arg2 & 8) {
-                var_f2 *= var_f3;
+                damage *= resistScale;
             } else if (arg2 & 0x800) {
-                var_f2 = 0.0f;
+                damage = 0.0f;
             } else if ((arg2 & 4) || (arg2 & 0x400)) {
-                var_f2 *= var_f5;
+                damage *= weakScale;
             } else {
-                var_f2 *= var_f4;
+                damage *= neutralScale;
             }
             break;
         }
     }
-    *arg0 = var_f2;
+    *arg0 = damage;
 }
 
 s32 DamageColor(s32 arg0) {
-    s32 temp_r0;
+    s32 damageClass;
 
-    temp_r0 = arg0 & 0xF;
-    switch (temp_r0) {                              /* irregular */
+    damageClass = arg0 & 0xF;
+    switch (damageClass) {                              /* irregular */
     default:
         return -1;
     case 1:

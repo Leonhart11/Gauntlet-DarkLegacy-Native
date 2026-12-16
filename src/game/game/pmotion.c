@@ -3965,32 +3965,32 @@ static inline f32 AbsDiff(f32 a, f32 b) { f32 d = a - b; *(u32 *)&d &= 0x7FFFFFF
 s32 PlayerCollideFloor(Player *arg0, f32 *arg1, f32 *arg2, s32 arg3, f32 farg0, f32 farg1)
 {
   WorldObj *h;
-  s32 temp_r29;
+  s32 floorFlags0C;
   f32 *py;
-  s32 temp_r27;
+  s32 floorFlag20;
   s32 t;
   f32 p[3];
   f32 d[3];
-  f32 var_f31;
-  f32 var_f30;
-  f32 temp_f29;
-  f32 temp_f28;
-  f32 temp_f27;
-  f32 temp_f2;
-  f32 var_f1;
-  f32 sp38;
-  temp_f28 = -(3.0 + farg1);
+  f32 dx;
+  f32 dz;
+  f32 floorY;
+  f32 probeDepth;
+  f32 horizSpeed;
+  f32 heightDiff;
+  f32 dist;
+  f32 stackPad;
+  probeDepth = -(3.0 + farg1);
   p[0] = arg1[0] + arg2[0];
   p[1] = arg1[1] + arg2[1];
   p[2] = arg1[2] + arg2[2];
-  h = FloorCollide(p, &floor_col, 1, 1, farg0, 0.0f, temp_f28);
+  h = FloorCollide(p, &floor_col, 1, 1, farg0, 0.0f, probeDepth);
   last_floor_obj = ((FloorCollisionResult *)gFloorCollisionInfo)->obj;
   last_floor_y = ((FloorCollisionResult *)gFloorCollisionInfo)->mtx[3][1];
-  temp_f27 = VelAngle(arg2);
+  horizSpeed = VelAngle(arg2);
   t = WorldObjGetAllFlags(arg0->floor_wobj);
-  temp_r29 = t & 0x0C000000;
-  temp_r27 = t & 0x20000000;
-  if (((temp_r29 != 0) && (temp_r27 != 0)) && (arg0->floor_wobj != h))
+  floorFlags0C = t & 0x0C000000;
+  floorFlag20 = t & 0x20000000;
+  if (((floorFlags0C != 0) && (floorFlag20 != 0)) && (arg0->floor_wobj != h))
   {
     arg2[0] = 0.0f;
     arg2[1] = 0.0f;
@@ -4003,7 +4003,7 @@ s32 PlayerCollideFloor(Player *arg0, f32 *arg1, f32 *arg2, s32 arg3, f32 farg0, 
   }
   if (h == ((void *) 0))
   {
-    if (temp_f27 < 0.001)
+    if (horizSpeed < 0.001)
     {
       arg0->floor_wobj = 0;
     }
@@ -4015,11 +4015,11 @@ s32 PlayerCollideFloor(Player *arg0, f32 *arg1, f32 *arg2, s32 arg3, f32 farg0, 
     arg0->floor_base = gWorldFloorMinY;
     return -2;
   }
-  temp_f29 = *(py = &floor_col.mtx[3][1]);
-  temp_f2 = AbsF(temp_f29 - arg0->floor_base);
+  floorY = *(py = &floor_col.mtx[3][1]);
+  heightDiff = AbsF(floorY - arg0->floor_base);
   if (arg0->damagetype & 0x8000)
   {
-    if ((arg0->pos[1] - temp_f29) < 0.2)
+    if ((arg0->pos[1] - floorY) < 0.2)
     {
       arg0->damagetype &= 0xFFFF7FFF;
     }
@@ -4028,24 +4028,24 @@ s32 PlayerCollideFloor(Player *arg0, f32 *arg1, f32 *arg2, s32 arg3, f32 farg0, 
       return 0;
     }
   }
-  if ((temp_f27 < 0.001) && (arg0->prev_state == 1))
+  if ((horizSpeed < 0.001) && (arg0->prev_state == 1))
   {
-    if ((temp_f2 > 3.0) || (h->flags & 0x1000))
+    if ((heightDiff > 3.0) || (h->flags & 0x1000))
     {
-      arg0->floor_base = temp_f29;
+      arg0->floor_base = floorY;
     }
-    if (temp_f2 > 0.001)
+    if (heightDiff > 0.001)
     {
       return 1;
     }
     return 0;
   }
-  var_f1 = 3.0f;
+  dist = 3.0f;
   if (floor_col.obj == arg0->floor_wobj)
   {
-    var_f1 += 1.0;
+    dist += 1.0;
   }
-  if (temp_f2 > var_f1)
+  if (heightDiff > dist)
   {
     arg0->floor_base = arg0->pos[1];
     arg2[0] = 0.0f;
@@ -4059,8 +4059,8 @@ s32 PlayerCollideFloor(Player *arg0, f32 *arg1, f32 *arg2, s32 arg3, f32 farg0, 
     p[0] = arg1[0] + arg2[0];
     p[1] = arg1[1] + arg2[1];
     p[2] = arg1[2] + arg2[2];
-    h2 = FloorCollide(p, &floor_col, 0, 1, farg0, 0.0f, temp_f28);
-    if (((temp_r29 != 0) && (temp_r27 != 0)) && (arg0->floor_wobj != h2))
+    h2 = FloorCollide(p, &floor_col, 0, 1, farg0, 0.0f, probeDepth);
+    if (((floorFlags0C != 0) && (floorFlag20 != 0)) && (arg0->floor_wobj != h2))
     {
       arg2[0] = 0.0f;
       arg2[1] = 0.0f;
@@ -4077,12 +4077,12 @@ s32 PlayerCollideFloor(Player *arg0, f32 *arg1, f32 *arg2, s32 arg3, f32 farg0, 
     return 0;
   }
   {
-    f32 var_f27;
-    var_f31 = p[0] - floor_col.mtx[3][0];
-    var_f30 = p[2] - floor_col.mtx[3][2];
-    var_f27 = ((arg2[0] * var_f31) + (arg2[1] * (p[1] - (*py)))) + (arg2[2] * var_f30);
-    var_f1 = fqdist(var_f31, var_f30);
-    if ((var_f1 < 0.001) && (arg3 == 0))
+    f32 dot;
+    dx = p[0] - floor_col.mtx[3][0];
+    dz = p[2] - floor_col.mtx[3][2];
+    dot = ((arg2[0] * dx) + (arg2[1] * (p[1] - (*py)))) + (arg2[2] * dz);
+    dist = fqdist(dx, dz);
+    if ((dist < 0.001) && (arg3 == 0))
     {
       WorldObj *h2;
       d[0] = arg2[0];
@@ -4095,8 +4095,8 @@ s32 PlayerCollideFloor(Player *arg0, f32 *arg1, f32 *arg2, s32 arg3, f32 farg0, 
       p[0] += d[0];
       p[1] += d[1];
       p[2] += d[2];
-      h2 = FloorCollide(p, (void *) 0, 1, 1, farg0, 0.0f, temp_f28);
-      if (((temp_r29 != 0) && (temp_r27 != 0)) && (arg0->floor_wobj != h2))
+      h2 = FloorCollide(p, (void *) 0, 1, 1, farg0, 0.0f, probeDepth);
+      if (((floorFlags0C != 0) && (floorFlag20 != 0)) && (arg0->floor_wobj != h2))
       {
         arg2[0] = 0.0f;
         arg2[1] = 0.0f;
@@ -4106,46 +4106,46 @@ s32 PlayerCollideFloor(Player *arg0, f32 *arg1, f32 *arg2, s32 arg3, f32 farg0, 
       if (h2 != ((void *) 0))
       {
         f32 *qy = &gFloorCollisionResult.mtx[3][1];
-        f32 dy = AbsDiff(*qy, temp_f29);
+        f32 dy = AbsDiff(*qy, floorY);
         if ((gFloorCollisionResult.obj->flags & 8) && (dy < 4.0))
         {
-          var_f1 = 0.0f;
+          dist = 0.0f;
         }
         else
         {
-          var_f31 = p[0] - gFloorCollisionResult.mtx[3][0];
-          var_f30 = p[2] - gFloorCollisionResult.mtx[3][2];
-          var_f27 = ((arg2[0] * var_f31) + (arg2[1] * (p[1] - (*qy)))) + (arg2[2] * var_f30);
-          var_f1 = fqdist(var_f31, var_f30);
+          dx = p[0] - gFloorCollisionResult.mtx[3][0];
+          dz = p[2] - gFloorCollisionResult.mtx[3][2];
+          dot = ((arg2[0] * dx) + (arg2[1] * (p[1] - (*qy)))) + (arg2[2] * dz);
+          dist = fqdist(dx, dz);
         }
       }
       else
       {
-        var_f1 = farg0;
-        var_f31 = d[0];
-        var_f30 = d[2];
-        var_f27 = 0.0f;
+        dist = farg0;
+        dx = d[0];
+        dz = d[2];
+        dot = 0.0f;
       }
     }
-    if ((var_f1 < 0.001) || (var_f27 < 0.0f))
+    if ((dist < 0.001) || (dot < 0.0f))
     {
-      arg0->floor_base = temp_f29;
-      if ((var_f1 < 0.001) || (var_f27 < (-0.25)))
+      arg0->floor_base = floorY;
+      if ((dist < 0.001) || (dot < (-0.25)))
       {
         return 1;
       }
       return 2;
     }
-    arg2[0] -= var_f31;
-    arg2[2] -= var_f30;
+    arg2[0] -= dx;
+    arg2[2] -= dz;
   }
   {
     WorldObj *h2;
     p[0] = arg1[0] + arg2[0];
     p[1] = arg1[1] + arg2[1];
     p[2] = arg1[2] + arg2[2];
-    h2 = FloorCollide(p, &floor_col, 0, 1, farg0, 0.0f, temp_f28);
-    if (((temp_r29 != 0) && (temp_r27 != 0)) && (arg0->floor_wobj != h2))
+    h2 = FloorCollide(p, &floor_col, 0, 1, farg0, 0.0f, probeDepth);
+    if (((floorFlags0C != 0) && (floorFlag20 != 0)) && (arg0->floor_wobj != h2))
     {
       arg2[0] = 0.0f;
       arg2[1] = 0.0f;

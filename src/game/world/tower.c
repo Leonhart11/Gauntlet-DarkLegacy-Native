@@ -124,11 +124,11 @@ void TowerInit(void) {
 }
 
 void towerUpdateCurWorldObj(void) {
-    f32 sp8[3];
+    f32 avgPos[3];
 
     if (tower_preload_id >= 0) {
-        GetPlayerAvgPos(sp8, 0, 0, 0);
-        tower_start_pos = ClosestStartPos(sp8);
+        GetPlayerAvgPos(avgPos, 0, 0, 0);
+        tower_start_pos = ClosestStartPos(avgPos);
     }
 }
 
@@ -1267,7 +1267,7 @@ void SumnerDoSpeech(void) {
     s32 done;
     LookoutParam *obj;
     s32 kind;
-    s32 sp118;
+    s32 msgFont;
     char buf[0x100];
     f32 pos[4];
     f32 scale;
@@ -1330,7 +1330,7 @@ void SumnerDoSpeech(void) {
                     s32 level;
 
                     p = &gPlayers[i];
-                    fmt = GetScrollText(-1, 0x18, 0, &sp118);
+                    fmt = GetScrollText(-1, 0x18, 0, &msgFont);
                     name = GetStringText(0x16, p->class_id, 0);
                     name2 = GetStringText(0x17, p->character, 0);
                     level = p->level / 10;

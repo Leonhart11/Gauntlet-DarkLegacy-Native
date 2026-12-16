@@ -414,11 +414,11 @@ typedef struct Vec4f {
 } Vec4f;
 
 void get_screen_pos(s32 arg0, s32 *arg1, s32 *arg2, void *arg3) {
-    Vec4f sp18;
+    Vec4f screenPos;
 
-    MBWorldToScreen(&sp18.x, arg3);
-    *arg1 = (s32) sp18.x;
-    *arg2 = (s32) sp18.y;
+    MBWorldToScreen(&screenPos.x, arg3);
+    *arg1 = (s32) screenPos.x;
+    *arg2 = (s32) screenPos.y;
 }
 
 
@@ -6417,7 +6417,7 @@ void InitCamera(s32 resetAll)
     f32 out[3];
     s32 scrW = MBScreenWidth();
     s32 uiFov = 0;
-    CameraStateView* new_var = (CameraStateView*)0;
+    CameraStateView* layout = (CameraStateView*)0;
     f32 zero;
     s32 zi;
     f32 m2[16];
@@ -6600,7 +6600,7 @@ void InitCamera(s32 resetAll)
             s = sin(ang);
             c = cos(ang);
             /* start_wpos[0] and start_attn[0]: through the CameraStateView field the code changes */
-            CAM0(wpos[0]) = s * *(f32*)(cs + ((u32)&new_var->start_wpos[0]));
+            CAM0(wpos[0]) = s * *(f32*)(cs + ((u32)&layout->start_wpos[0]));
             CAM0(wpos[1]) = ((CameraStateView*)cs)->start_wpos[1];
             CAM0(wpos[2]) = c * ((CameraStateView*)cs)->start_wpos[2];
             CAM0(attn[0]) = s * *(f32*)(cs + offsetof(CameraStateView, start_attn[0]));
@@ -6914,7 +6914,7 @@ void InitCamera(s32 resetAll)
         for (i = 0; i < 3; i++) {
             row4 = cs + i * 4;
             /* yaw_hist[i]; through the field the code changes */
-            *(f32*)(row4 + ((u32)&new_var->yaw_hist[0])) = z0;
+            *(f32*)(row4 + ((u32)&layout->yaw_hist[0])) = z0;
         }
     }
     {

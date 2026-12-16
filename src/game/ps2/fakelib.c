@@ -139,22 +139,22 @@ s32 sceFileSize(char *path) {
 #include "common.h"
 
 s32 sceLseek(s32 arg0, s32 arg1, s32 arg2) {
-    s32 temp_r3;
-    StreamEntry *temp_r6;
+    s32 newPos;
+    StreamEntry *entry;
 
-    temp_r6 = (StreamEntry *)(arg0 * 2);
+    entry = (StreamEntry *)(arg0 * 2);
     if (arg2 == 0) {
-        temp_r6->pos = arg1;
+        entry->pos = arg1;
     } else if (arg2 == 1) {
-        temp_r6->pos = (s32) (temp_r6->pos + arg1);
+        entry->pos = (s32) (entry->pos + arg1);
     } else {
-        temp_r6->pos = (s32) ((u32) ((FileInfo *)temp_r6->fileInfo)->length + arg1);
+        entry->pos = (s32) ((u32) ((FileInfo *)entry->fileInfo)->length + arg1);
     }
-    temp_r3 = temp_r6->pos;
-    if ((temp_r3 < 0) || ((u32) temp_r3 > (u32) ((FileInfo *)temp_r6->fileInfo)->length)) {
+    newPos = entry->pos;
+    if ((newPos < 0) || ((u32) newPos > (u32) ((FileInfo *)entry->fileInfo)->length)) {
         return -1;
     }
-    return temp_r3;
+    return newPos;
 }
 
 s32 sceWrite(s32 fd, const void* data, s32 length) {

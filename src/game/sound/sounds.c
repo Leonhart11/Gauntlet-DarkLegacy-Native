@@ -299,30 +299,30 @@ void AudioTowerFX(s32 arg0) {
 }
 
 s32 AudioRuneSpeech(s32 arg0) {
-    s32 var_r31;
+    s32 speechId;
 
-    var_r31 = -1;
+    speechId = -1;
     switch (arg0) {                                 /* irregular */
     case 0:
-        var_r31 = 0xE00A4;
+        speechId = 0xE00A4;
         break;
     case 13:
-        var_r31 = 0xE00A8;
+        speechId = 0xE00A8;
         break;
     case 36:
-        var_r31 = 0xE00A7;
+        speechId = 0xE00A7;
         break;
     case 25:
-        var_r31 = 0xE00A5;
+        speechId = 0xE00A5;
         break;
     case 26:
-        var_r31 = 0xE00A6;
+        speechId = 0xE00A6;
         break;
     }
-    if (var_r31 >= 0) {
-        sndFxQueAddEx(1, var_r31, 0xE0, 0x7F, 2, -1.0f, 10.0f);
+    if (speechId >= 0) {
+        sndFxQueAddEx(1, speechId, 0xE0, 0x7F, 2, -1.0f, 10.0f);
     }
-    return var_r31;
+    return speechId;
 }
 
 
@@ -545,21 +545,21 @@ void AudioKey(s32 arg0) {
 }
 
 void AudioPickupRune(s32 arg0) {
-    f32 var_f31;
+    f32 volScale;
     f32 t;
 
     sndFxPlayEx(0x28, pantab[arg0], 0x7F, 0x28);
-    var_f31 = 0.5f;
+    volScale = 0.5f;
     t = AudioGetSoundVol(0x28) - 1.0;
     sMusicFadeCur = gGameTime + t;
-    if (var_f31 < 0.0) {
-        var_f31 = 0.0f;
-    } else if (var_f31 < 0.2) {
-        var_f31 = 0.2f;
-    } else if (var_f31 > 1.0) {
-        var_f31 = 1.0f;
+    if (volScale < 0.0) {
+        volScale = 0.0f;
+    } else if (volScale < 0.2) {
+        volScale = 0.2f;
+    } else if (volScale > 1.0) {
+        volScale = 1.0f;
     }
-    sMusicVolScale = var_f31;
+    sMusicVolScale = volScale;
 }
 
 
@@ -2150,33 +2150,33 @@ void AudioSelect(s32 arg0) {
 }
 
 void AudioMusicVolUpdate(void) {
-    f32 temp_f1;
-    s32 temp_r0;
-    s32 var_r4;
+    f32 newVolF;
+    s32 volDelta;
+    s32 newVol;
 
     if ((AudioIsActive() != 0) && ((s32) sSelectStreamHandle >= 0)) {
         AudioSetupLevelStreams();
         if (((s32) sMusicSubState == 1) && ((s32) sMusicSubIndex != (s32) sSelectStreamState) && ((gCurLevel->audio)->nareas > 1)) {
-            var_r4 = sCurMusicVol;
+            newVol = sCurMusicVol;
             if ((s32) sCurMusicVol > 3) {
-                var_r4 -= 3;
+                newVol -= 3;
             }
         } else if (gGameTime < sMusicFadeCur) {
-            var_r4 = (s32) ((f32) sAudioVolMusic * sMusicVolScale);
+            newVol = (s32) ((f32) sAudioVolMusic * sMusicVolScale);
         } else {
-            var_r4 = sAudioVolMusic;
+            newVol = sAudioVolMusic;
         }
-        if (var_r4 != (s32) sCurMusicVol) {
-            temp_r0 = var_r4 - sCurMusicVol;
-            if (temp_r0 > 8) {
-                var_r4 = sCurMusicVol + 8;
+        if (newVol != (s32) sCurMusicVol) {
+            volDelta = newVol - sCurMusicVol;
+            if (volDelta > 8) {
+                newVol = sCurMusicVol + 8;
             }
-            if (temp_r0 < -8) {
-                var_r4 = sCurMusicVol - 8;
+            if (volDelta < -8) {
+                newVol = sCurMusicVol - 8;
             }
-            sCurMusicVol = var_r4;
-            temp_f1 = (f32) var_r4;
-            AudioDeferSlot((s32) (temp_f1 * gCurLevel->musicvol), temp_f1);
+            sCurMusicVol = newVol;
+            newVolF = (f32) newVol;
+            AudioDeferSlot((s32) (newVolF * gCurLevel->musicvol), newVolF);
         }
     }
 }

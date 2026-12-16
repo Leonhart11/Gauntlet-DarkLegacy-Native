@@ -1516,7 +1516,7 @@ void setup_player_display(s32 arg0) {
     Player *p = &gPlayers[arg0];
     u16 x = box_lx[arg0];
     s32 type = get_display_mode(arg0);
-    void *new_var;
+    void *coinBlit;
     s32 idx = p->class_id;
     s32 idx2;
     s32 i;
@@ -1557,8 +1557,8 @@ void setup_player_display(s32 arg0) {
     case 1:
     case 2:
     case 5:
-        new_var = frame_blit[arg0][4];
-        mbBlitInit3414((void *)new_var, 0);
+        coinBlit = frame_blit[arg0][4];
+        mbBlitInit3414((void *)coinBlit, 0);
         mbBlitInit3414((void *)frame_blit[arg0][5], 0);
         sprintf(buf, "BK_RUNE_STONE_02");
         mbInitBlitEntry((void *)frame_blit[arg0][0], (u32)MBOX_FindTexture_Sub(buf, 0, 0, 0, 1), 0);
@@ -1968,7 +1968,7 @@ s32 do_players(void) {
     f32 best;
     Player* r;
     Player* q;
-    Player* new_var;
+    Player* speakerCopy;
     s32 j;
     s32 it;
     s32 it_idx;
@@ -2447,10 +2447,10 @@ s32 do_players(void) {
         s32 k = (j + i) % 4;
         Player* speaker = PT(k);
 
-        new_var = speaker;
+        speakerCopy = speaker;
         if (speaker->speech_req != NULL) {
             if (speaker->state == 1 && gGameMode == MG_PLAY) {
-                GrabPowerup(speaker, (Item*)new_var->speech_req);
+                GrabPowerup(speaker, (Item*)speakerCopy->speech_req);
                 {
                     s32 peer;
 
@@ -3009,10 +3009,10 @@ s32 damage_player(s32 idx, f32 damage, s32 type, s32 flags, f32 *dir) {
 /* Functions from 0x80078E0C to 0x80078E54, found by decomp-toolkit. */
 
 s32 player_can_be_damaged(Player *arg0) {
-    s32 temp_r0;
+    s32 curAction;
 
-    temp_r0 = arg0->action;
-    if (((temp_r0 >= 0x58) && (temp_r0 <= 0x5A)) || (arg0->attack_type >= 0xB) || (arg0->hud_flags & 0x10) || ((u32) (u32)arg0->grab_partner != 0U)) {
+    curAction = arg0->action;
+    if (((curAction >= 0x58) && (curAction <= 0x5A)) || (arg0->attack_type >= 0xB) || (arg0->hud_flags & 0x10) || ((u32) (u32)arg0->grab_partner != 0U)) {
         return 0;
     }
     return 1;
@@ -4169,7 +4169,7 @@ void load_player_geo(s32 arg0, Player *o)
   s32 i;
   s32 b;
   char buf[0x10];
-  Player *new_var;
+  Player *player;
   u8 pad[0xC];
   if (o->node != NULL)
   {
@@ -4216,46 +4216,46 @@ void load_player_geo(s32 arg0, Player *o)
   strncpy(o->prefix, tbuf, 8);
   o->node = MBNewNode(player_root_node, (f32 *)gIdentityMatrix, 1);
   o->objgrp_flags = 0;
-  new_var = o;
-  new_var->atree.root = AtreeListInit((u8 *)player_model_slots[arg0].model_buf, player_desc_uc[new_var->char_type], &new_var->atree, tbuf, 0x800);
+  player = o;
+  player->atree.root = AtreeListInit((u8 *)player_model_slots[arg0].model_buf, player_desc_uc[player->char_type], &player->atree, tbuf, 0x800);
   if (o->atree.root == NULL)
   {
-    FatalErrorf("Player Atree %s not found", player_desc_uc[new_var->char_type]);
+    FatalErrorf("Player Atree %s not found", player_desc_uc[player->char_type]);
   }
-  MBNodeSetParent(o->atree.root->obj, (void *)new_var->node);
-  InitActions(&new_var->atree, (ACTIONANIM *)new_var->actionlist, p_actnames);
+  MBNodeSetParent(o->atree.root->obj, (void *)player->node);
+  InitActions(&player->atree, (ACTIONANIM *)player->actionlist, p_actnames);
   if ((((gGameMode != 0x4012) && (gGameMode != 0x400d)) && (gGameMode != 0x400f)) && (gGameMode != 0x4016))
   {
-    LoadPlyrData(arg0, new_var->character, 1);
+    LoadPlyrData(arg0, player->character, 1);
   }
-  new_var->dmgdbgnode = 0;
-  sprintf(tbuf, "%s%s", new_var->prefix, player_rhand[b]);
-  i = MBOX_ReallyFindObject(tbuf, o->geo_handle, new_var->geo_handle, 1);
-  p = (s32 *)AtreeFindMbidxNode(new_var->atree.root, i);
+  player->dmgdbgnode = 0;
+  sprintf(tbuf, "%s%s", player->prefix, player_rhand[b]);
+  i = MBOX_ReallyFindObject(tbuf, o->geo_handle, player->geo_handle, 1);
+  p = (s32 *)AtreeFindMbidxNode(player->atree.root, i);
   if (p != 0)
   {
-    new_var->hand_node = (void *)*p;
+    player->hand_node = (void *)*p;
   }
   else
   {
     o->hand_node = NULL;
   }
   sprintf(tbuf, "%s%s", o->prefix, player_lhand[b]);
-  p = (s32 *)AtreeFindMbidxNode(o->atree.root, MBOX_ReallyFindObject(tbuf, new_var->geo_handle, o->geo_handle, 1));
+  p = (s32 *)AtreeFindMbidxNode(o->atree.root, MBOX_ReallyFindObject(tbuf, player->geo_handle, o->geo_handle, 1));
   if (p != 0)
   {
     o->lhand = (void *)*p;
   }
   else
   {
-    new_var->lhand = NULL;
+    player->lhand = NULL;
   }
   sprintf(tbuf, "%sCFGLOW", o->prefix);
-  i = MBOX_ReallyFindObject(tbuf, o->geo_handle, new_var->geo_handle, -1);
-  p = (i < 0) ? (0) : ((s32 *)AtreeFindMbidxNode(new_var->atree.root, i));
+  i = MBOX_ReallyFindObject(tbuf, o->geo_handle, player->geo_handle, -1);
+  p = (i < 0) ? (0) : ((s32 *)AtreeFindMbidxNode(player->atree.root, i));
   if (p)
   {
-    new_var->glow = *p;
+    player->glow = *p;
     MBTreeSetFlags((void *)*p, 0x800810, 0);
   }
   else
@@ -4263,24 +4263,24 @@ void load_player_geo(s32 arg0, Player *o)
     o->glow = 0;
   }
   sprintf(tbuf, "%sHEAD", o->prefix);
-  p = (s32 *)AtreeFindMbidxNode(o->atree.root, MBOX_ReallyFindObject(tbuf, new_var->geo_handle, new_var->geo_handle, 1));
+  p = (s32 *)AtreeFindMbidxNode(o->atree.root, MBOX_ReallyFindObject(tbuf, player->geo_handle, player->geo_handle, 1));
   if (p != 0)
   {
-    new_var->weapon_node = (void *)*p;
+    player->weapon_node = (void *)*p;
   }
   else
   {
     o->weapon_node = NULL;
   }
-  sprintf(tbuf, "%sDUMMY", new_var->prefix);
+  sprintf(tbuf, "%sDUMMY", player->prefix);
   p = (s32 *)AtreeFindMbidxNode(o->atree.root, MBOX_ReallyFindObject(tbuf, o->geo_handle, o->geo_handle, 1));
   if (p != 0)
   {
-    new_var->grab_node = (void *)*p;
+    player->grab_node = (void *)*p;
   }
   else
   {
-    new_var->grab_node = NULL;
+    player->grab_node = NULL;
   }
   if (sWeaponsBuf != 0)
   {
@@ -4300,8 +4300,8 @@ void load_player_geo(s32 arg0, Player *o)
     {
       k = 0;
     }
-    m = new_var->character;
-    if (((player_multiple_models[m] != 0) || (m >= 8)) || (new_var->hidden_code != NULL))
+    m = player->character;
+    if (((player_multiple_models[m] != 0) || (m >= 8)) || (player->hidden_code != NULL))
     {
       sprintf(tbuf, "WEAP_HOLD");
     }
@@ -4309,35 +4309,35 @@ void load_player_geo(s32 arg0, Player *o)
     {
       sprintf(tbuf, "WEAP_%s_HD%d", player_color_uc[a], k + 1);
     }
-    new_var->weaphold_node = MBNewObject(MBOX_ReallyFindObject(tbuf, o->geo_handle, new_var->geo_handle, 1), 0, (void *)new_var->hand_node, 0x810);
-    new_var->texmod_id = -1;
+    player->weaphold_node = MBNewObject(MBOX_ReallyFindObject(tbuf, o->geo_handle, player->geo_handle, 1), 0, (void *)player->hand_node, 0x810);
+    player->texmod_id = -1;
     if (o->char_type == 7)
     {
-      new_var->weaphold_node->flags |= 0x4000000;
-      new_var->texmod_id = AddSpecialTexmod(new_var->geo_handle, "BOMB", (s32)player_model_slots[arg0].sfx_arena, "BOMB00", 5, 1);
+      player->weaphold_node->flags |= 0x4000000;
+      player->texmod_id = AddSpecialTexmod(player->geo_handle, "BOMB", (s32)player_model_slots[arg0].sfx_arena, "BOMB00", 5, 1);
     }
   }
-  new_var->shield_object = NULL;
+  player->shield_object = NULL;
   o->pup_object = NULL;
-  new_var->wand_object = NULL;
-  new_var->familiar.root = NULL;
+  player->wand_object = NULL;
+  player->familiar.root = NULL;
   o->special_anim.root = NULL;
-  new_var->weaphold_tree.root = NULL;
+  player->weaphold_tree.root = NULL;
   o->cloak = NULL;
   o->death_effect = -1;
   o->marker_object = NULL;
   o->gem_object = NULL;
-  new_var->health_vamp_flag = 0;
-  new_var->mikey_dropped_flag = 0;
+  player->health_vamp_flag = 0;
+  player->mikey_dropped_flag = 0;
   o->hand_of_death_flag = 0;
   o->mikey_obj_atree.root = NULL;
-  new_var->mikey_objgrp.node = NULL;
-  o->shadow = MBNewObject(MBOX_ReallyFindObject("SHADOWL1", new_var->geo_handle, o->geo_handle, 1), (f32 *)gIdentityMatrix, 0, 0x880);
-  new_var->shadow->zmod = -0x24;
-  new_var->ambientadd = 0.0f;
-  if (new_var->hand_node != 0)
+  player->mikey_objgrp.node = NULL;
+  o->shadow = MBNewObject(MBOX_ReallyFindObject("SHADOWL1", player->geo_handle, o->geo_handle, 1), (f32 *)gIdentityMatrix, 0, 0x880);
+  player->shadow->zmod = -0x24;
+  player->ambientadd = 0.0f;
+  if (player->hand_node != 0)
   {
-    MBPsysSetDebugNode((u32)new_var->hand_node, 0);
+    MBPsysSetDebugNode((u32)player->hand_node, 0);
   }
   else
     if (o->lhand != 0)
@@ -4345,16 +4345,16 @@ void load_player_geo(s32 arg0, Player *o)
     MBPsysSetDebugNode((u32)o->lhand, 0);
   }
   else
-    if (new_var->weapon_node != 0)
+    if (player->weapon_node != 0)
   {
-    MBPsysSetDebugNode((u32)new_var->weapon_node, 0);
+    MBPsysSetDebugNode((u32)player->weapon_node, 0);
   }
   MBTreeSetFlags((void *)o->node, 2, 0);
   if (o->shadow != 0)
   {
     if ((gCurWorldIdx == 0xc) && (gCurLevelIdx == 8))
     {
-      MBTreeSetFlags((void *)new_var->shadow, 2, 1);
+      MBTreeSetFlags((void *)player->shadow, 2, 1);
     }
     else
     {

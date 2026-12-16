@@ -7078,14 +7078,14 @@ s32 CritterCollideItems(Critter *c, f32 *delta, s32 hits)
     f32 out[3];
     s32 j;
     CritterHitNode *node;
-    f32 new_var;
+    f32 nodeRadius;
     CritterColDescriptor *desc;
     f32 result;
     f32 radius;
     f32 height;
     f32 damage;
     s32 index;
-    f32 *new_var2;
+    f32 *cposCopy;
     s32 type;
     f32 *cpos;
     Item *item;
@@ -7123,10 +7123,10 @@ s32 CritterCollideItems(Critter *c, f32 *delta, s32 hits)
                 center[1] = npos[1] + delta[1];
                 center[2] = npos[2] + delta[2];
                 desc = node->colnode;
-                new_var = desc->rad;
+                nodeRadius = desc->rad;
                 result = ItemCollSub(
                     item, npos,
-                    center, out, new_var, new_var);
+                    center, out, nodeRadius, nodeRadius);
                 if (result >= 0.0) {
                     break;
                 }
@@ -7135,8 +7135,8 @@ s32 CritterCollideItems(Critter *c, f32 *delta, s32 hits)
             center[0] = cpos[0] + delta[0];
             center[1] = cpos[1] + delta[1];
             center[2] = cpos[2] + delta[2];
-            new_var2 = cpos;
-            result = ItemCollSub(item, new_var2, center, out, radius, height);
+            cposCopy = cpos;
+            result = ItemCollSub(item, cposCopy, center, out, radius, height);
         }
         hits = 0;
         if (result >= 0.0) {

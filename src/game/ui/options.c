@@ -1252,14 +1252,14 @@ static const char sFontParch[] = "FONT32_PARCH";
 
 void position_audioslider(VolumeBar *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5) {
     s32 temp;
-    s32 var_r31;
-    s32 temp_r31;
+    s32 fillWidth;
+    s32 alpha;
     s32 pos[2];
 
     temp = (arg3 * arg0->value) / 255;
-    var_r31 = temp;
+    fillWidth = temp;
     if (temp < 1) {
-        var_r31 = 1;
+        fillWidth = 1;
     }
     mbBlitInit3414(arg0->win[0], 0);
     mbBlitInit3414(arg0->win[4], 0);
@@ -1271,14 +1271,14 @@ void position_audioslider(VolumeBar *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg
     mbBlitCalcWidth(arg0->win[1], arg1, arg2 + 0xB, -1.0f);
     mbBlitProject(arg0->win[1], arg3, 0x20);
     mbBlitCalcWidth(arg0->win[2], arg1, arg2 + 0xF, -1.0f);
-    mbBlitProject(arg0->win[2], var_r31, 0x20);
-    mbBlitCalcWidth(arg0->win[3], arg1 + var_r31 - 0x14, arg2 + 2, -1.0f);
-    temp_r31 = arg5 * 100;
-    MBBlitSetAlpha(arg0->win[0], temp_r31);
-    MBBlitSetAlpha(arg0->win[4], temp_r31);
+    mbBlitProject(arg0->win[2], fillWidth, 0x20);
+    mbBlitCalcWidth(arg0->win[3], arg1 + fillWidth - 0x14, arg2 + 2, -1.0f);
+    alpha = arg5 * 100;
+    MBBlitSetAlpha(arg0->win[0], alpha);
+    MBBlitSetAlpha(arg0->win[4], alpha);
     MBBlitSetAlpha(arg0->win[1], arg5 * 150);
     MBBlitSetAlpha(arg0->win[2], arg5 * 160);
-    MBBlitSetAlpha(arg0->win[3], temp_r31);
+    MBBlitSetAlpha(arg0->win[3], alpha);
 }
 
 

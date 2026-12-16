@@ -362,36 +362,36 @@ void MBRenderText(void)
 }
 
 s32 MBSetFont(s32 arg0) {
-    s32 temp_r0;
+    s32 prevFont;
 
-    temp_r0 = current_font_index;
+    prevFont = current_font_index;
     current_font_index = arg0;
-    return temp_r0;
+    return prevFont;
 }
 
 s32 MBSetFontColor(u32 arg0) {
-    s32 temp_r5;
+    s32 prevColor;
 
-    temp_r5 = font_color;
-    font_color = temp_r5 & 0xFF000000;
+    prevColor = font_color;
+    font_color = prevColor & 0xFF000000;
     font_color |= ((arg0 >> 1U) & 0x7F7F7F) + 0x10101;
-    return temp_r5 & 0xFFFFFF;
+    return prevColor & 0xFFFFFF;
 }
 
 f32 MBSetFontZ(f32 farg0) {
-    f32 temp_f0;
+    f32 prevZ;
 
-    temp_f0 = font_z;
+    prevZ = font_z;
     font_z = farg0;
-    return temp_f0;
+    return prevZ;
 }
 
 s32 MBSetFontFlags(s32 arg0) {
-    s32 temp_r0;
+    s32 prevFlags;
 
-    temp_r0 = font_flags;
+    prevFlags = font_flags;
     font_flags = arg0;
-    return temp_r0;
+    return prevFlags;
 }
 
 s32 MBSetFontAlpha(u32 arg0) {
