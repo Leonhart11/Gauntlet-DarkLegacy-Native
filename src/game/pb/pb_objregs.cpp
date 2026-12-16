@@ -142,50 +142,53 @@ typedef union Cmd {
     } w;
 } Cmd;
 
-/* draw-object register block (*spaddr_doregs) */
+/* draw-object register block (*spaddr_doregs): Xbox OBJECTINFO (0xF8), field
+ * names from it. Its four leading blocks (LMPINFO lmap 0x00, PRMINFO prim 0x10,
+ * TEXINFO tex 0x50, OBJINFO obj 0x70) are kept flat here. obj.node is a
+ * struct mbnode * on Xbox; GC keeps a Material * there. */
 typedef struct DoRegs {
-    Reg64 r00;
-    Reg64 r08;
-    f32 f10[4];
-    f32 f20;
-    f32 f24;
-    f32 f28;
-    f32 f2c;
-    Reg64 r30;
-    f32 f38;
-    s32 m3c;
-    u32 m40;
-    s32 m44;
-    f32 f48;
-    f32 f4c;
-    Reg64 r50;
-    s32 m58;
-    s32 m5c;
-    Reg64 r60;
-    u8 pad68[8];
-    s32 numLights;
-    PBPOSLIGHTVU *lights;
-    u32 flags;
-    s32 m7c;
+    Reg64 lm_test_alpha;
+    Reg64 lm_tex0;
+    f32 node_color[4];
+    f32 tx_shift_muls;
+    f32 tx_shift_mult;
+    f32 tx_shift_adds;
+    f32 tx_shift_addt;
+    Reg64 alpha;
+    f32 zmod;
+    s32 prim_pad;
+    u32 test;
+    s32 prim;
+    f32 ambient_add;
+    f32 intensity;
+    Reg64 tex1;
+    s32 tex_nregs;
+    s32 tex_pad;
+    Reg64 tex0;
+    u8 jumps[8];
+    s32 nlights;
+    PBPOSLIGHTVU *light_ptr;
+    u32 ctrl;
+    s32 dbmode;
     Material *mat;
-    u8 pad84[4];
-    Cmd cmds[5];
-    u8 ops[8];
-    s32 count;
-    s32 dirty;
-    s32 mC0;
-    u32 mC4;
-    s32 mC8;
-    s32 mCC;
-    s32 mD0;
-    s32 clamp;
-    Cmd *clampp;
-    f32 fDC;
-    s32 mE0;
-    s32 mE4;
-    s32 shiftOn;
-    void *ptrEC;
-    void *ptrF0;
+    u8 __align0[4];
+    Cmd regs[5];
+    u8 reg_nums[8];
+    s32 nregs;
+    s32 send_prim;
+    s32 o_zmod;
+    u32 o_texidx;
+    s32 o_lodk;
+    s32 o_lm_m_idx;
+    s32 o_zatr_flags;
+    s32 o_clamp;
+    Cmd *o_clamp_ptr;
+    f32 o_ambient_add;
+    s32 o_chrome_mtx;
+    s32 o_alt_tex;
+    s32 o_texshift;
+    void *o_texsh_tex;
+    void *o_texsh_obj;
 } DoRegs;
 
 typedef struct ObjRegsWork {
@@ -667,31 +670,31 @@ void sDrawGeom(u32 *dl, void *mtx, DoRegs *p, u32 mode) {
     f32 diff[4];
     f32 lit[4];
 
-    sObjRegR60 = p->r60.d;
+    sObjRegR60 = p->tex0.d;
     w->state.m00 = w->defState.m00;
-    sObjRegR50 = p->r50.d;
-    blend = (p->flags & 0x80) != 0;
+    sObjRegR50 = p->tex1.d;
+    blend = (p->ctrl & 0x80) != 0;
     w->defState.blendOn = 1;
     w->defState.colorUpd = 1;
     w->defState.alphaUpd = 0;
     if (mode & 4) {
-        sZMod = p->f38;
-        sObjRegM40 = p->m40;
-        sAmbientAdd = p->f48;
-        sIntensity = p->f4c;
-        uvw->offU = p->f28;
-        uvw->offV = p->f2c;
-        sObjRegM44 = p->m44;
-        sObjRegR30 = p->r30.d;
-        __as__4vec4FRC4vec4(w->unk118, p->f10);
-        uvw->scaleU = p->f20;
-        uvw->scaleV = p->f24;
+        sZMod = p->zmod;
+        sObjRegM40 = p->test;
+        sAmbientAdd = p->ambient_add;
+        sIntensity = p->intensity;
+        uvw->offU = p->tx_shift_adds;
+        uvw->offV = p->tx_shift_addt;
+        sObjRegM44 = p->prim;
+        sObjRegR30 = p->alpha.d;
+        __as__4vec4FRC4vec4(w->unk118, p->node_color);
+        uvw->scaleU = p->tx_shift_muls;
+        uvw->scaleV = p->tx_shift_mult;
         w->state = w->defState;
     }
     if (mode & 8) {
-        sLmapRegR00Lo = p->r00.w[0];
-        sLmapRegR00Hi = p->r00.w[1];
-        sLmapRegR08 = p->r08.d;
+        sLmapRegR00Lo = p->lm_test_alpha.w[0];
+        sLmapRegR00Hi = p->lm_test_alpha.w[1];
+        sLmapRegR08 = p->lm_tex0.d;
         w->state2 = w->defState2;
     }
     if (mtx != NULL) {
@@ -701,19 +704,19 @@ void sDrawGeom(u32 *dl, void *mtx, DoRegs *p, u32 mode) {
         __as__4vec4FRC4vec4(w->unk1F48, gLightColorMtx[0]);
         diffuse = w->unk1F78;
         __as__4vec4FRC4vec4(diffuse, w->unk118);
-        sPointLights = p->lights;
-        sNumPointLights = p->numLights;
-        sDoChrome = (p->flags & 0x20) != 0;
+        sPointLights = p->light_ptr;
+        sNumPointLights = p->nlights;
+        sDoChrome = (p->ctrl & 0x20) != 0;
         sZMod1 = sZMod;
-        sCtrl = p->flags;
+        sCtrl = p->ctrl;
         __as__4vec4FRC4vec4(amb, gLightColorMtx[3]);
         vec4Mul__FR4vec4R4vec4R4vec4(w->unk1F48, w->unk1F48, diffuse);
-        sLightMapOn = (p->flags & 2) != 0;
+        sLightMapOn = (p->ctrl & 2) != 0;
         if (!sLightMapOn) {
             for (i = 0; i < 3; i++) {
                 amb[i] += sAmbientAdd;
             }
-            if (!(p->flags & 1)) {
+            if (!(p->ctrl & 1)) {
                 vec3Mul__FR4vec3R4vec3R4vec3(diffuse, diffuse, amb);
             } else {
                 vec3Scale__FR4vec3R4vec3f(diffuse, diffuse, sAmbientAdd);
@@ -961,126 +964,126 @@ s32 pbSetDORegs(s32 a, u32 b, s32 c, u32 d, u32 flags, u32 id, f32 (*g)[4], u32 
     s32 hasArg;
     u8 unused[0x18]; /* never referenced, but the original frame has room for it */
 
-    ctx->count = 0;
-    ctx->clampp = 0;
+    ctx->nregs = 0;
+    ctx->o_clamp_ptr = 0;
     sRegsObjId = id;
     sRegsTex = b;
     if (mat != NULL) {
         sRegsMatId = mat->id;
     }
-    if (ctx->mC4 != b || ctx->mC8 != c) {
-        ctx->mC4 = b;
-        ctx->mC8 = c;
+    if (ctx->o_texidx != b || ctx->o_lodk != c) {
+        ctx->o_texidx = b;
+        ctx->o_lodk = c;
         setTexInfo(ctx, b);
     }
     if (mat != NULL) {
         ctx->mat = mat;
         if (mgr->attribute_p->chrome_acos_mode != 0) {
-            ctx->flags |= 0x40;
+            ctx->ctrl |= 0x40;
         } else {
-            ctx->flags &= ~0x40;
+            ctx->ctrl &= ~0x40;
         }
         if (d != 0 && !(flags & 0x4000)) {
             s32 key = (u16)d | (id << 16);
-            ctx->flags |= 2;
-            if (ctx->mCC != key) {
-                ctx->mCC = key;
+            ctx->ctrl |= 2;
+            if (ctx->o_lm_m_idx != key) {
+                ctx->o_lm_m_idx = key;
                 setLmapInfo(ctx, id, d);
                 count = 8;
             }
             flags |= 0x2000;
         } else {
-            ctx->flags &= ~2;
-            ctx->mCC = -1;
+            ctx->ctrl &= ~2;
+            ctx->o_lm_m_idx = -1;
         }
-        old = ctx->mD0;
+        old = ctx->o_zatr_flags;
         if (old == -1) {
             diff = 0x189AF7C0;
         } else {
             diff = flags ^ old;
             diff |= (flags | old) & 0x181A0700;
         }
-        ctx->mD0 = flags;
-        if (ctx->fDC != mat->ambient_add || (diff & 0x7100)) {
+        ctx->o_zatr_flags = flags;
+        if (ctx->o_ambient_add != mat->ambient_add || (diff & 0x7100)) {
             diff &= ~0x7100;
-            ctx->fDC = mat->ambient_add;
+            ctx->o_ambient_add = mat->ambient_add;
             setPrimColor(ctx, flags, mat);
         }
         if (diff & 0x100600) {
             diff &= ~0x100600;
             if (flags & 0x100600) {
-                ctx->f10[3] = mat->alpha;
-                ctx->flags |= 0x10;
+                ctx->node_color[3] = mat->alpha;
+                ctx->ctrl |= 0x10;
             } else {
-                ctx->f10[3] = 255.0f;
-                ctx->flags &= ~0x10;
+                ctx->node_color[3] = 255.0f;
+                ctx->ctrl &= ~0x10;
             }
-            ctx->dirty = 4;
+            ctx->send_prim = 4;
         }
         if (diff & 0x10000000) {
             diff &= ~0x10000000;
             if (flags & 0x10000000) {
-                ctx->ptrF0 = &gMBUVScaleAdd[mat->tex_shift_idx];
-                ctx->dirty = 4;
-            } else if (ctx->ptrF0 != NULL) {
-                ctx->ptrF0 = NULL;
-                ctx->dirty = 4;
+                ctx->o_texsh_obj = &gMBUVScaleAdd[mat->tex_shift_idx];
+                ctx->send_prim = 4;
+            } else if (ctx->o_texsh_obj != NULL) {
+                ctx->o_texsh_obj = NULL;
+                ctx->send_prim = 4;
             }
         }
         if (diff & 0xA0000) {
             diff &= ~0xA0000;
             if (flags & 0xA0000) {
-                ctx->mE0 = 1;
-                ctx->flags |= 0x20;
+                ctx->o_chrome_mtx = 1;
+                ctx->ctrl |= 0x20;
                 setChrome(ctx, 0, mat, g);
-                ctx->mCC = -1;
-                ctx->mD0 = -1;
+                ctx->o_lm_m_idx = -1;
+                ctx->o_zatr_flags = -1;
             } else {
-                ctx->mE0 = 0;
-                ctx->flags &= ~0x20;
+                ctx->o_chrome_mtx = 0;
+                ctx->ctrl &= ~0x20;
             }
         }
         if (diff & 0x8000000) {
             diff &= ~0x8000000;
             if (flags & 0x8000000) {
-                ctx->mE4 = mat->texaltidx;
-                setupKeepA(ctx, ctx->mE4);
-                ctx->mCC = -1;
+                ctx->o_alt_tex = mat->texaltidx;
+                setupKeepA(ctx, ctx->o_alt_tex);
+                ctx->o_lm_m_idx = -1;
                 count = 8;
-                ctx->flags |= 0x80;
+                ctx->ctrl |= 0x80;
             } else {
-                ctx->flags &= ~0x80;
-                ctx->mE4 = 0;
+                ctx->ctrl &= ~0x80;
+                ctx->o_alt_tex = 0;
             }
         }
-        if (ctx->mC0 != mat->zmod) {
-            ctx->mC0 = mat->zmod;
-            ctx->f38 = mat->zmod * mgr->attribute_p->zmod_multiplier;
-            ctx->dirty = 4;
+        if (ctx->o_zmod != mat->zmod) {
+            ctx->o_zmod = mat->zmod;
+            ctx->zmod = mat->zmod * mgr->attribute_p->zmod_multiplier;
+            ctx->send_prim = 4;
         }
         if (diff != 0) {
             setPrimAlpha(ctx, flags, diff, mat);
         }
-    } else if (ctx->mE4 != 0) {
-        setupKeepA(ctx, ctx->mE4);
+    } else if (ctx->o_alt_tex != 0) {
+        setupKeepA(ctx, ctx->o_alt_tex);
         count = 8;
     } else if (d != 0) {
         s32 key = (u16)d | (id << 16);
-        if (ctx->mCC != key) {
-            ctx->mCC = key;
+        if (ctx->o_lm_m_idx != key) {
+            ctx->o_lm_m_idx = key;
             setLmapInfo(ctx, id, d);
             count = 8;
         }
     }
-    n = ctx->count;
-    if (ctx->dirty != 0) {
-        setTexShift(ctx, (f32*)ctx->ptrEC, (f32*)ctx->ptrF0, ctx->flags & 0x20);
-        count += ctx->dirty;
-        ctx->dirty = 0;
+    n = ctx->nregs;
+    if (ctx->send_prim != 0) {
+        setTexShift(ctx, (f32*)ctx->o_texsh_tex, (f32*)ctx->o_texsh_obj, ctx->ctrl & 0x20);
+        count += ctx->send_prim;
+        ctx->send_prim = 0;
     }
     hasList = n ? 1 : 0;
     hasArg = g ? 2 : 0;
-    ctx->m58 = n;
+    ctx->tex_nregs = n;
     count = hasArg + hasList + count;
     SetPerspectiveMode(1);
     SetViewportHeight(gVpScaleY);
@@ -1097,50 +1100,50 @@ void pbInitDORegs(void) {
 
 void pbResetDORegs(void) {
     DoRegs *p = spaddr_doregs;
-    p->mC4 = -1;
-    p->mC8 = -0x100;
-    p->mCC = -1;
-    p->mD0 = -1;
-    p->clamp = -1;
-    p->clampp = 0;
-    p->shiftOn = 1;
-    p->fDC = 0.0f;
-    p->mC0 = 0;
-    p->mE0 = 0;
-    p->mE4 = 0;
-    p->dirty = 4;
-    p->f10[0] = 128.0f;
-    p->f10[2] = 128.0f;
-    p->f10[1] = 128.0f;
-    p->f10[3] = 255.0f;
-    p->f20 = 256.0f;
-    p->f24 = 256.0f;
-    p->f28 = 0.0f;
-    p->f2c = 0.0f;
-    p->r30.w[1] = -1;
-    p->r30.w[0] = -1;
-    p->m40 = -1;
-    p->m44 = -1;
-    p->f38 = 0.0f;
-    p->m3c = 0;
-    p->f48 = 0.0f;
-    p->f4c = 1.0f;
-    p->m44 = 0x302C4000;
-    p->numLights = 0;
-    p->lights = 0;
-    p->flags = 0;
-    p->m7c = 0;
+    p->o_texidx = -1;
+    p->o_lodk = -0x100;
+    p->o_lm_m_idx = -1;
+    p->o_zatr_flags = -1;
+    p->o_clamp = -1;
+    p->o_clamp_ptr = 0;
+    p->o_texshift = 1;
+    p->o_ambient_add = 0.0f;
+    p->o_zmod = 0;
+    p->o_chrome_mtx = 0;
+    p->o_alt_tex = 0;
+    p->send_prim = 4;
+    p->node_color[0] = 128.0f;
+    p->node_color[2] = 128.0f;
+    p->node_color[1] = 128.0f;
+    p->node_color[3] = 255.0f;
+    p->tx_shift_muls = 256.0f;
+    p->tx_shift_mult = 256.0f;
+    p->tx_shift_adds = 0.0f;
+    p->tx_shift_addt = 0.0f;
+    p->alpha.w[1] = -1;
+    p->alpha.w[0] = -1;
+    p->test = -1;
+    p->prim = -1;
+    p->zmod = 0.0f;
+    p->prim_pad = 0;
+    p->ambient_add = 0.0f;
+    p->intensity = 1.0f;
+    p->prim = 0x302C4000;
+    p->nlights = 0;
+    p->light_ptr = 0;
+    p->ctrl = 0;
+    p->dbmode = 0;
     p->mat = 0;
-    p->r00.w[0] = -1;
-    p->r00.w[1] = -1;
-    p->r08.w[1] = -1;
-    p->r08.w[0] = -1;
-    p->r60.w[1] = -1;
-    p->r60.w[0] = -1;
-    p->r50.w[1] = -1;
-    p->r50.w[0] = -1;
-    p->m58 = 0;
-    p->m5c = 0;
+    p->lm_test_alpha.w[0] = -1;
+    p->lm_test_alpha.w[1] = -1;
+    p->lm_tex0.w[1] = -1;
+    p->lm_tex0.w[0] = -1;
+    p->tex0.w[1] = -1;
+    p->tex0.w[0] = -1;
+    p->tex1.w[1] = -1;
+    p->tex1.w[0] = -1;
+    p->tex_nregs = 0;
+    p->tex_pad = 0;
 }
 
 /* pbSetupPosLights (0x800C5C24) */
@@ -1172,12 +1175,12 @@ s32 pbSetupPosLights(s32 arg0, s32 arg1, f32 (*arg2)[4], f32 radius) {
         }
     }
     if (count != 0) {
-        spaddr_doregs->lights = sPosLightList;
-        spaddr_doregs->numLights = count;
+        spaddr_doregs->light_ptr = sPosLightList;
+        spaddr_doregs->nlights = count;
         return 0;
     }
-    spaddr_doregs->lights = 0;
-    spaddr_doregs->numLights = 0;
+    spaddr_doregs->light_ptr = 0;
+    spaddr_doregs->nlights = 0;
     return 0;
 }
 
@@ -1187,10 +1190,10 @@ void setupKeepA(DoRegs *arg0, s32 arg1) {
     ObjRegsWork *p = (ObjRegsWork *)rdb;
     s32 val;
 
-    arg0->r00.w[0] = 0x5C000;
-    arg0->r00.w[1] = 0x44;
+    arg0->lm_test_alpha.w[0] = 0x5C000;
+    arg0->lm_test_alpha.w[1] = 0x44;
     val = (arg1 >> 16) << 16;
-    arg0->r00.w[1] = 0x44;
+    arg0->lm_test_alpha.w[1] = 0x44;
     p->defState2.m00 = __rlwimi(val, arg1, 0, 16, 31);
     p->defState2.alphaOn = 0;
     p->defState2.alphaRef = 0;
@@ -1220,8 +1223,8 @@ static inline f32 sqrtf_800C5DA8(f32 x) {
 }
 
 static inline void ClearEntry_800C5DA8(DoRegs *obj, s32 i) {
-    obj->cmds[i].w.lo = 0;
-    obj->cmds[i].w.hi = 0;
+    obj->regs[i].w.lo = 0;
+    obj->regs[i].w.hi = 0;
 }
 
 static inline f32 Atan2_800C5DA8(f32 y, f32 x) {
@@ -1342,20 +1345,20 @@ s32 setChrome(DoRegs *obj, s32 arg1, Material *mat, f32 (*mtx)[4]) {
     }
     __as__4vec4FRC4vec4(sChromeS, right);
     __as__4vec4FRC4vec4(sChromeT, up);
-    if (obj->clamp != 0) {
-        Cmd *pair = obj->clampp;
+    if (obj->o_clamp != 0) {
+        Cmd *pair = obj->o_clamp_ptr;
 
         if (pair != NULL) {
             pair->w.hi = pair->w.lo = 0;
         } else {
-            obj->clampp = &obj->cmds[obj->count];
-            ClearEntry_800C5DA8(obj, obj->count);
-            obj->ops[obj->count] = 8;
-            obj->count++;
+            obj->o_clamp_ptr = &obj->regs[obj->nregs];
+            ClearEntry_800C5DA8(obj, obj->nregs);
+            obj->reg_nums[obj->nregs] = 8;
+            obj->nregs++;
         }
-        obj->clamp = 0;
+        obj->o_clamp = 0;
     }
-    obj->dirty = 4;
+    obj->send_prim = 4;
     if (texsh->m18 != 0) {
         g->cwin_p->cam_pitch = Atan_800C5DA8(
             savedLook[1] / sqrtf_800C5DA8(savedLook[0] * savedLook[0] + savedLook[2] * savedLook[2]));
@@ -1374,7 +1377,7 @@ s32 setChrome(DoRegs *obj, s32 arg1, Material *mat, f32 (*mtx)[4]) {
 
 static inline void setPrimBlend(DoRegs *obj, ObjRegsWork *s, s32 big) {
     s64 v = big ? 0x48 : 0x44;
-    if (obj->r30.q != v) {
+    if (obj->alpha.q != v) {
         if (big) {
             s->defState.srcFactor = 4;
             s->defState.dstFactor = 1;
@@ -1382,8 +1385,8 @@ static inline void setPrimBlend(DoRegs *obj, ObjRegsWork *s, s32 big) {
             s->defState.srcFactor = 4;
             s->defState.dstFactor = 5;
         }
-        obj->r30.q = v;
-        obj->dirty = 4;
+        obj->alpha.q = v;
+        obj->send_prim = 4;
     }
 }
 
@@ -1403,11 +1406,11 @@ void setPrimAlpha(DoRegs *obj, s32 flags, s32 mask, Material *mat) {
         if (flags & 0x80) {
             sZWriteEnable = 0;
         }
-        i = obj->count;
-        obj->cmds[i].w.lo = (s32)val;
-        obj->cmds[i].w.hi = on;
-        obj->ops[obj->count] = 0x4E;
-        obj->count++;
+        i = obj->nregs;
+        obj->regs[i].w.lo = (s32)val;
+        obj->regs[i].w.hi = on;
+        obj->reg_nums[obj->nregs] = 0x4E;
+        obj->nregs++;
     }
     if (mask & 0x40) {
         if (flags & 0x40) {
@@ -1415,8 +1418,8 @@ void setPrimAlpha(DoRegs *obj, s32 flags, s32 mask, Material *mat) {
         } else {
             mode = 0x5001D;
         }
-        obj->m40 = mode;
-        obj->dirty = 4;
+        obj->test = mode;
+        obj->send_prim = 4;
         s->defState.alphaOn = 1;
         s->defState.alphaRef = 2;
         s->defState.zCmpEn = 1;
@@ -1427,7 +1430,7 @@ void setPrimAlpha(DoRegs *obj, s32 flags, s32 mask, Material *mat) {
             s->defState.zFunc = 6;
         }
     }
-    if (!(obj->flags & 2)) {
+    if (!(obj->ctrl & 2)) {
         setPrimBlend(obj, s, flags & 0x800000);
     }
 }
@@ -1442,27 +1445,27 @@ void setPrimColor(DoRegs *obj, u32 flags, Material *src) {
         p = g->attribute_p->lmod_lmap;
     } else if (flags & 0x5000) {
         p = g->attribute_p->lmod_noshade;
-        obj->flags |= 1;
+        obj->ctrl |= 1;
     } else {
         ofs = 0.0f;
         p = g->attribute_p->lmod_dlights;
-        obj->flags &= ~1;
+        obj->ctrl &= ~1;
     }
-    obj->f48 = ofs + (p[1] + src->ambient_add);
+    obj->ambient_add = ofs + (p[1] + src->ambient_add);
     if (flags & 0x100) {
         scale = 0.50196081f * p[0];
-        obj->f10[0] = ((src->color >> 16) & 0xFF) * scale;
-        obj->f10[1] = ((src->color >> 8) & 0xFF) * scale;
-        obj->f10[2] = (src->color & 0xFF) * scale;
-        obj->flags |= 8;
+        obj->node_color[0] = ((src->color >> 16) & 0xFF) * scale;
+        obj->node_color[1] = ((src->color >> 8) & 0xFF) * scale;
+        obj->node_color[2] = (src->color & 0xFF) * scale;
+        obj->ctrl |= 8;
     } else {
         scale = 128.0f * p[0];
-        obj->f10[0] = scale;
-        obj->f10[2] = scale;
-        obj->f10[1] = scale;
-        obj->flags &= ~8;
+        obj->node_color[0] = scale;
+        obj->node_color[2] = scale;
+        obj->node_color[1] = scale;
+        obj->ctrl &= ~8;
     }
-    obj->dirty = 4;
+    obj->send_prim = 4;
 }
 
 /* setTexShift (0x800C65E8) */
@@ -1480,7 +1483,7 @@ void setTexShift(DoRegs *obj, f32 *a, f32 *b, s32 c)
     if (a == NULL) {
         if (b == NULL) {
             if (c == 0) {
-                if (obj->shiftOn == 0) {
+                if (obj->o_texshift == 0) {
                     return;
                 }
                 flag = 0;
@@ -1497,30 +1500,30 @@ void setTexShift(DoRegs *obj, f32 *a, f32 *b, s32 c)
         }
         x = 0.5f * a[0] * texsh->f34;
         y = 0.5f * a[2] * texsh->f38;
-        obj->f20 = x;
-        obj->f24 = y;
-        obj->f28 = x + a[1] + g->cwin_p->cam_yaw * texsh->f30;
-        obj->f2c = y + a[3] + g->cwin_p->cam_pitch * texsh->f2C;
+        obj->tx_shift_muls = x;
+        obj->tx_shift_mult = y;
+        obj->tx_shift_adds = x + a[1] + g->cwin_p->cam_yaw * texsh->f30;
+        obj->tx_shift_addt = y + a[3] + g->cwin_p->cam_pitch * texsh->f2C;
         if (dbg & 0x800) {
-            bulletproof_printf("txsh: %6.2Lf %6.2Lf  %6.3Lf %6.3Lf  ", obj->f20, obj->f24, obj->f28, obj->f2c);
+            bulletproof_printf("txsh: %6.2Lf %6.2Lf  %6.3Lf %6.3Lf  ", obj->tx_shift_muls, obj->tx_shift_mult, obj->tx_shift_adds, obj->tx_shift_addt);
         }
         if (dbg & 0x1000) {
             bulletproof_printf("\n");
         }
     } else {
-        obj->f20 = 256.0f * a[0];
-        obj->f24 = 256.0f * a[2];
-        obj->f28 = a[1];
-        obj->f2c = a[3];
+        obj->tx_shift_muls = 256.0f * a[0];
+        obj->tx_shift_mult = 256.0f * a[2];
+        obj->tx_shift_adds = a[1];
+        obj->tx_shift_addt = a[3];
     }
-    obj->shiftOn = flag;
+    obj->o_texshift = flag;
 }
 
 /* setTexInfo (0x800C677C) */
 
 void setTexInfo(DoRegs *ctx, u32 id) {
     PBGLOBAL *mgr = gWinGlobals;
-    s32 n = ctx->count;
+    s32 n = ctx->nregs;
     PBGLOBAL_MODEL *model = mgr->model_p;
     PBModelHeader *set = (PBModelHeader *)model->info[id >> 16].header;
     PBRomTex *ent = &set->romtexs[id & 0xFFFF];
@@ -1537,25 +1540,25 @@ void setTexInfo(DoRegs *ctx, u32 id) {
     if (!v) {
         FatalError("pbSetDODrawRegs: Texture not loaded", 0x800000);
     }
-    ctx->ops[n] = 0x3F;
+    ctx->reg_nums[n] = 0x3F;
     n++;
     sDrawTexIds[0] = id;
     v = clampval[(ent->flags >> 2) & 3];
-    if (ctx->clamp != v) {
-        ctx->clamp = v;
-        ctx->clampp = &ctx->cmds[n];
-        ctx->cmds[n].q = (u32)v;
-        ctx->ops[n] = 8;
+    if (ctx->o_clamp != v) {
+        ctx->o_clamp = v;
+        ctx->o_clamp_ptr = &ctx->regs[n];
+        ctx->regs[n].q = (u32)v;
+        ctx->reg_nums[n] = 8;
         n++;
     }
-    ctx->r50.w[0] = (mgr->texture_p->mip_magfilter << 5) | ((mgr->texture_p->mip_minfilter & 1) << 6);
-    ctx->count = n;
+    ctx->tex1.w[0] = (mgr->texture_p->mip_magfilter << 5) | ((mgr->texture_p->mip_minfilter & 1) << 6);
+    ctx->nregs = n;
     if (ent->flags & 0x40) {
-        ctx->dirty = 4;
-        ctx->ptrEC = &gMBTexScroll[ent->tex_shift_idx];
-    } else if (ctx->ptrEC != NULL) {
-        ctx->dirty = 4;
-        ctx->ptrEC = NULL;
+        ctx->send_prim = 4;
+        ctx->o_texsh_tex = &gMBTexScroll[ent->tex_shift_idx];
+    } else if (ctx->o_texsh_tex != NULL) {
+        ctx->send_prim = 4;
+        ctx->o_texsh_tex = NULL;
     }
 }
 
@@ -1564,9 +1567,9 @@ void setTexInfo(DoRegs *ctx, u32 id) {
 void setLmapInfo(DoRegs *arg0, s32 arg1, s32 arg2) {
     ObjRegsWork *p = (ObjRegsWork *)rdb;
 
-    arg0->r00.w[0] = 0x5C000;
-    arg0->r00.w[1] = 0x89;
-    arg0->r30.w[0] = pb_lm_tex_alpha_reg;
+    arg0->lm_test_alpha.w[0] = 0x5C000;
+    arg0->lm_test_alpha.w[1] = 0x89;
+    arg0->alpha.w[0] = pb_lm_tex_alpha_reg;
     p->defState2.m00 = __rlwimi(arg1 << 16, arg2, 0, 16, 31);
     p->defState2.alphaOn = 0;
     p->defState2.alphaRef = 0;
