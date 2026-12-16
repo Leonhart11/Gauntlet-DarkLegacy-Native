@@ -10,6 +10,7 @@
  * NonMatching: reconstruction in progress.
  */
 #include "types.h"
+#include "game/ps2/fakelib.h"
 
 typedef struct FileBuf {
     s32 fd;
@@ -33,10 +34,6 @@ typedef struct FileBufDesc {
 FileBuf gFileBuf[1];
 
 int printf(const char* format, ...);
-int sceOpen(const char* path, int flags, ...);
-int sceLseek(int fd, int offset, int whence);
-int sceRead(int fd, void* data, int length);
-int sceClose(int fd);
 void* memcpy(void* dst, const void* src, u32 length);
 
 /* 0x800D4308  close handle, sceClose */

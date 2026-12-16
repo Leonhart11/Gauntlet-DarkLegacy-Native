@@ -17,11 +17,11 @@
  */
 
 #include "types.h"
+#include "game/ps2/fakelib.h"
 
 void __as__4vec4FRC4vec4(f32* dst, f32* src); /* vec4::operator= */
 void mbBlitStub51E0(void);
 void pbResetDORegs(void);
-void Deci2Call();
 
 /* pool entry, 0x50 bytes */
 typedef struct PBPOSLIGHT {

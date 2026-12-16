@@ -5,6 +5,7 @@
  * .sdata (0x80343F34) and after pb_spr_use_freelist in .sbss (0x8034502C) are the
  * 8-byte alignment of the next TU's section start. */
 #include "common.h"
+#include "game/ps2/fakelib.h"
 
 /* 0x800-byte object push-buffer node (free list). */
 typedef struct Blk800 {
@@ -23,8 +24,6 @@ typedef struct PBGlobal {
 } PBGlobal;
 
 extern PBGlobal *gWinGlobals;
-extern Blk800 fake_spr_mem0[];
-extern u8 fake_spr_mem1[];
 
 /* .sdata */
 static s32 pb_spr_buf_sema_id = -1;                               /* pb_spr_buf_sema_id */
@@ -38,10 +37,6 @@ s32 pb_spr_use_freelist; /* alloc mode: 0 = ping-pong, else free list (also read
 s32 pb_spr_buf_toggle; /* ping-pong toggle */
 s32 pb_mem_initialized; /* module open flag */
 
-void WaitSema(s32);
-void DIntr(void);
-void EIntr(void *);
-s32 CreateSema(void *);
 
 void *pbSPBufMalloc(void) {
     PBGlobal *p;
@@ -60,7 +55,7 @@ void *pbSPBufMalloc(void) {
     head = &p->pool->head;
     node = *head;
     *head = node->next;
-    EIntr(head);
+    EIntr();
     return node;
 }
 
@@ -72,7 +67,7 @@ void pbSPFreeAll(void) {
         pb_spr_buf_sema_id = CreateSema(pb_spr_buf_sema_param);
     }
     p->pool->sema = pb_spr_buf_sema_id;
-    p->pool->head = fake_spr_mem0;
+    p->pool->head = (Blk800 *)fake_spr_mem0;
     for (i = 0; i < 7; i++) {
         p->pool->head[i].next = &p->pool->head[i + 1];
     }
@@ -97,7 +92,7 @@ static inline void pbInitMemSet(PBObjPool *s) {
         pb_spr_buf_sema_id = CreateSema(pb_spr_buf_sema_param);
     }
     p->pool->sema = pb_spr_buf_sema_id;
-    p->pool->head = fake_spr_mem0;
+    p->pool->head = (Blk800 *)fake_spr_mem0;
     for (i = 0; i < 7; i++) {
         p->pool->head[i].next = &p->pool->head[i + 1];
     }

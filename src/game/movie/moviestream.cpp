@@ -20,6 +20,7 @@
  * `dont_inline`: the original had them as plain calls although they are defined earlier in the file.
  */
 #include "common.h"
+#include "game/ps2/fakelib.h"
 
 extern "C" {
 #undef NULL
@@ -41,8 +42,6 @@ void* memset(void* dst, int c, u32 n);
 void adsPoll(void);
 s32 sndCmd16(s32);
 s32 sndCmd17(u8* arg0, s32 arg1);
-s32 sceLseek(s32, s32, s32);
-s32 sceRead(s32 fd, void* dst, s32 size);
 void VQYCbCrToRGB(void* arg0, u8* p);
 void VQCodebookToYUY2(void* arg0, u8* src, s32 n);
 void VQCodebookToUYVY(void* arg0, u8* src, s32 n);

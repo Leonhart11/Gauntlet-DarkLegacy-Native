@@ -1,0 +1,106 @@
+#ifndef GAME_PS2_FAKELIB_H
+#define GAME_PS2_FAKELIB_H
+
+/* PS2 SDK shims: the PS2 code's sce* and kernel calls kept with stub or
+ * DVD/pad-backed bodies. Parameter lists follow the callers; most stubs
+ * ignore them. */
+
+#include "types.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+typedef struct ButtonMap {
+    s32 mask;
+} ButtonMap;
+
+/* .data / .bss */
+extern ButtonMap sce_button_bits[16];
+extern ButtonMap sce_pressure_ids[12];
+extern const char sStopWatchNames[11][16];
+extern u8 sDvdBusy;
+extern u8 fake_spr_mem1[0x2000];
+extern u8 fake_spr_mem0[0x2000];
+extern u32 fake_reg_dummy[4];
+extern u8 fake_scratch[0x268];
+/* PS2 hardware registers; all point at fake_reg_dummy. */
+extern u32* fake_T0_MODE;
+extern u32* fake_D2_CHCR;
+extern u32* fake_D2_QWC;
+extern u32* fake_D2_TADR;
+extern u32* fake_D_STAT;
+extern u32* fake_GS_SMODE2;
+extern u32* fake_GS_DISPFB1;
+extern u32* fake_GS_DISPLAY1;
+extern u32* fake_GS_DISPFB2;
+extern u32* fake_GS_DISPLAY2;
+
+/* SIF / IOP */
+void sceSifInitRpc(s32 mode);
+s32 sceSifSyncIop(void);
+s32 sceSifRebootIop(const char* image);
+s32 sceSifLoadFileReset(void);
+s32 sceSifLoadModule(const char* path, s32 argc, void* argp);
+s32 sceSifInitIopHeap(void);
+s32 sceSifLoadElfPart(s32 arg0, s32 arg1, s32* arg2);
+
+/* Files (DVD-backed) */
+s32 sceFsReset(void);
+u8 sceFileExists(const char* path);
+s32 sceFileSize(char* path);
+s32 sDvdReadSync(void* fileInfo, void* addr, s32 length, s32 offset);
+s32 sceOpen(char* path, u32 flags, ...);
+s32 sceLseek(s32 fd, s32 offset, s32 whence);
+s32 sceRead(s32 fd, u8* dst, s32 size);
+s32 sceWrite(s32 fd, const void* data, s32 length);
+s32 sceIoctl(s32 fd, s32 req, void* arg);
+s32 sceClose(s32 fd);
+
+/* Kernel */
+s32 WaitSema(s32 sema);
+s32 SignalSema(s32 sema);
+s32 CreateSema(void* param);
+s32 GetThreadId(void);
+void FlushCache(s32 mode);
+s32 DIntr(void);
+s32 EIntr(void);
+s32 Deci2Call(s32 arg0, u16 flags, void* data);
+
+/* VU0 */
+void sceVu0ITOF0Vector(f32* v0, s32* v1);
+
+/* Pads (G3D-backed) */
+s32 scePadEnterPressMode(s32 port, s32 slot);
+s32 scePadInfoPressMode(s32 port, s32 slot);
+s32 scePadSetMainMode(s32 port, s32 slot, s32 mode, s32 lock);
+s32 scePadGetReqState(s32 port, s32 slot);
+s32 scePadGetState(s32 arg0, s32* arg1);
+s32 scePadSetActAlign(s32 port, s32 slot, u8* align);
+s32 scePadSetActDirect(s32 arg0, s32 arg1, u8* arg2);
+s32 scePadInfoMode(s32 port, s32 slot, s32 mode, s32 index);
+s32 scePadInfoAct(s32 port, s32 slot, s32 act, s32 index);
+s32 scePadRead(s32 index, s32* pads, u8* out);
+BOOL scePadPortOpen(s32 arg0, s32 arg1, void* data);
+s32 scePadPortClose(s32 port);
+BOOL sceMtapPortOpen(s32 arg0);
+BOOL sceMtapGetConnection(s32 arg0);
+s32 sceMtapInit(void);
+/* pb_frame.c calls this with sceGsSetDefDispEnv's argument list. */
+void sceMtapPortClose(void* env, s16 cnt, s16 w, s16 h, s32 psm, s16 chan, s32 e);
+
+/* GS */
+void sceGsSyncPath(s32 mode);
+s32 sceGsExecLoadImage(void* buf, void* data);
+s32 sceGsSetDefLoadImage(void* buf, s16 dbp, s16 dbw, s16 dpsm, s16 x, s16 y, s16 w, s16 h);
+s32 sceGsSyncV(s32 mode);
+void sceGsSwapDBuff(void* db);
+void sceGsSetDefDBuff(void* db, s32 psm, s16 w, s16 h, s32 ztest, s32 zpsm);
+void sceGsResetPath(void);
+void sceGsResetGraph(s32 mode, s16 inter, s16 omode, s16 ffmode);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

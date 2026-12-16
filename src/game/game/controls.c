@@ -4,6 +4,7 @@
 #include "game/controls.h"
 #include "game/player.h"
 #include "game/ps2/ml_error.h"
+#include "game/ps2/fakelib.h"
 
 /* ------------------------------------------------------------------ */
 /* external code                                                       */
@@ -18,21 +19,6 @@ extern void PADControlMotor(s32 chan, u32 cmd);
 extern void PADControlAllMotors(const u32* cmds);
 
 /* PS2 scePad/sceMtap shim layer (game/ps2/fakelib) */
-extern s32 scePadGetState(s32 port, s32 slot);
-extern s32 scePadInfoMode(s32 port, s32 slot, s32 mode, s32 index);
-extern s32 scePadRead(s32 port, s32 slot, u8* data);
-extern void scePadSetActDirect(s32 port, s32 slot, u8* data);
-extern s32 scePadPortOpen(s32 port, s32 slot, void* data);
-extern void scePadPortClose(s32 port);
-extern s32 sceMtapPortOpen(s32 port);
-extern s32 sceMtapGetConnection(s32 port);
-extern s32 scePadEnterPressMode(s32 port, s32 slot);
-extern s32 scePadInfoPressMode(s32 port, s32 slot);
-extern s32 scePadSetMainMode(s32 port, s32 slot, s32 mode, s32 lock);
-extern s32 scePadGetReqState(s32 port, s32 slot);
-extern s32 scePadSetActAlign(s32 port, s32 slot, u8* align);
-extern s32 scePadInfoAct(s32 port, s32 slot, s32 act, s32 index);
-extern s32 sceMtapInit(void);
 extern void sysResetService(void);
 
 /* special-move combo program (0x8011A2A8, 0xC8 per record) */
@@ -650,7 +636,7 @@ u8 joyGetStatus(s32 arg0, PadButton *arg1) {
         return 0;
     }
     pad_lock = 1;
-    type = scePadGetState(port, slot);
+    type = scePadGetState(port, (s32*)slot);
     next = aiPadPhase[arg0];
     switch (aiPadPhase[arg0]) {
     case 0:
@@ -727,7 +713,7 @@ u8 joyGetStatus(s32 arg0, PadButton *arg1) {
         }
         break;
     case 0x47:
-        if (scePadGetState(port, slot) != 5) {
+        if (scePadGetState(port, (s32*)slot) != 5) {
             abHasActuator[arg0] = 1;
             next = 0x4B;
         }
@@ -813,7 +799,7 @@ s32 joyReadPad(s32 arg0, PadButton *out)
   {
     return 0;
   }
-  if (scePadRead(port, slot, buf) == 0)
+  if (scePadRead(port, (s32*)slot, buf) == 0)
   {
     return 0;
   }

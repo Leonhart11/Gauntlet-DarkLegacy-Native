@@ -1,6 +1,7 @@
 /* game/ps2/ml_error.c: 0x800BC2EC-0x800BC8D8. From sabishii-bit's Gauntlet decomp (game/ps2/ml_error.c), names mapped to this project's symbols. */
 #include "game/ps2/ml_text.h"
 #include "game/ps2/ml_error.h"
+#include "game/ps2/fakelib.h"
 /*
  * ml_error.c - Midway error/log subsystem (ML_ERROR.OBJ).
  *
@@ -160,12 +161,6 @@ int sprintf(char* dst, const char* format, ...);
 int printf(const char* format, ...);
 u32 strlen(const char* text);
 char* strcat(char* dst, const char* src);
-int sceOpen(const char* path, int flags, ...);
-int sceLseek(int fd, int offset, int whence);
-int sceWrite(int fd, const void* data, int length);
-int sceClose(int fd);
-void WaitSema(s32 sema);
-void SignalSema(s32 sema);
 void ClearMemLocks(void);
 void pbFatalErrorf();
 void pbErrorDie(void);

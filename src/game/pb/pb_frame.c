@@ -1,4 +1,5 @@
 /* game/pb/pb_frame.c: 0x800C151C-0x800C33FC. From sabishii-bit's Gauntlet decomp (game/pb/pb_frame.c), names mapped to this project's symbols. */
+#include "game/ps2/fakelib.h"
 /* pb_frame.c -- Midway "pb" library frame / display-mode TU.
  *
  * Xbox counterpart: PB_FRAME.OBJ (shell3D.pdb: pbCloseFrame / MBInitFrameMode
@@ -129,15 +130,6 @@ typedef struct PBGLOBAL {
 extern PBGLOBAL* gWinGlobals;
 
 extern u32* gCurFrameMirror;
-extern u32* fake_D2_CHCR;
-extern u32* fake_D2_QWC;
-extern u32* fake_D2_TADR;
-extern u32* fake_D_STAT;
-extern u32* fake_GS_SMODE2;
-extern u32* fake_GS_DISPFB1;
-extern u32* fake_GS_DISPLAY1;
-extern u32* fake_GS_DISPFB2;
-extern u32* fake_GS_DISPLAY2;
 extern s32 pb_fb_height;
 extern s32 pb_screen_height;
 /* .sbss: MWCC lays these out in reverse definition order. */
@@ -381,20 +373,12 @@ typedef struct PbGSDisplay {
 typedef struct GsFldB5b1 { u8 a : 5; u8 b : 1; u8 c : 2; } GsFldB5b1;
 extern f64 sPbFrameIntBias;
 extern void pbSetupFrameSize(void);
-extern void sceGsResetGraph(s32 a, s16 b, s16 c, s16 d);
-extern void sceGsResetPath(void);
-extern void sceMtapPortClose(void* env, s16 cnt, s16 w, s16 h, s32 psm,
-                             s16 chan, s32 e);
-extern void FlushCache(s32 mode);
 
 extern void MBBlitUpdateWindow(f32 sx, f32 sy);
 extern void MBFontUpdateWindow(f32 sx, f32 sy);
 extern void pbPathWait(s32 code, char* file);
 extern void pbFrameDebugSet(void);
 extern void pbFrameDebugGrab(void);
-extern void DIntr(void);
-extern void EIntr(void);
-extern u32 sceGsSyncV(s32 mode);
 
 /* Latch a frame buffer + publish its packet pointers
  * (references PB_FRAME.C:__LINE__). */

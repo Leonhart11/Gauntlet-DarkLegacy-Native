@@ -34,6 +34,7 @@
  *    as in g3dMath3D.cpp / mathfunc.c) is compiled before it to pool 0.0f first.
  */
 #include "common.h"
+#include "game/ps2/fakelib.h"
 
 extern "C" {
 #undef NULL
@@ -55,8 +56,6 @@ void* memset(void* dst, int c, u32 n);
 void adsPoll(void);
 s32 sndCmd16(s32);
 s32 sndCmd17(u8* arg0, s32 arg1);
-s32 sceLseek(s32, s32, s32);
-s32 sceRead(s32 fd, void* dst, s32 size);
 void VQYCbCrToRGB(void* arg0, u8* p);
 void VQCodebookToYUY2(void* arg0, u8* src, s32 n);
 void VQCodebookToUYVY(void* arg0, u8* src, s32 n);
@@ -1166,7 +1165,6 @@ const VQMoviePaths gVQMoviePaths = {
 
 
 void AudioStreamStop(void);
-void sceClose(s32);
 #define NOTHROW throw()
 
 static inline void* alloc_800DA60C(s32 size) {
@@ -1324,8 +1322,6 @@ u8 MovieParseAviHeader(MoviePlayer* this_, u8* data) {
     return 1;
 }
 
-u8 sceFileExists(char*);
-s32 sceOpen(char*, ...);
 void sysAssertFailed(char*, char*, s32);
 s32 MoviePlayer::Open(char* name) {
     const VQMoviePaths* strings = &gVQMoviePaths;

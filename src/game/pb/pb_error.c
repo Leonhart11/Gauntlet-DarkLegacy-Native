@@ -1,5 +1,6 @@
 /* game/pb/pb_error.c: 0x800c1174-0x800c151c, merged from 4 single-function units. */
 #include "common.h"
+#include "game/ps2/fakelib.h"
 
 typedef struct {
     u8 pad0[0x10];
@@ -12,14 +13,7 @@ typedef struct {
     u8 pad23[5];
 } PbErrorDBuff;
 
-void sceGsResetPath();
-void sceGsResetGraph(s32, s32, s32, s32);
 void fb_all_clear(void);
-void sceGsSetDefDBuff(void *, s32, s16, s16, s32, s32);
-void FlushCache();
-void sceGsSwapDBuff(void *);
-void sceGsExecLoadImage();
-void sceGsSetDefLoadImage(void *, s16, s16, s16, s16, s16, s16, s16);
 void pbGsSyncPath();
 extern char ramfont[];
 const char sPbErrorLineTag[] = "PB_ERROR.C:__LINE__";
@@ -133,7 +127,6 @@ void fb_all_clear(void) {
 
 u32 pb_global_error;
 volatile s32 pb_error_die_mode;
-void sceGsSyncPath(s32);
 void pbErrorDie(void) {
     while (pb_error_die_mode == 0) {
     }

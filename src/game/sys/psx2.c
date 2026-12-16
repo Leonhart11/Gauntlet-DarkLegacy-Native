@@ -11,18 +11,11 @@
 
 #include "types.h"
 #include "game/ps2/ml_error.h"
+#include "game/ps2/fakelib.h"
 
 extern s32 mtap_enabled;
 s32 dbg_test_2mb;
-extern u32* fake_T0_MODE;
 
-extern void sceSifInitRpc(s32);
-extern s32 sceSifSyncIop(void);
-extern s32 sceSifRebootIop(const char*);
-extern s32 sceSifLoadFileReset(void);
-extern s32 sceSifLoadModule(const char*, s32, void*);
-extern s32 sceSifInitIopHeap(void);
-extern s32 sceFsReset(void);
 extern void mathStub2__Fv(s32);
 extern void mathStub3__Fv(s32);
 extern void dcsInit(void);

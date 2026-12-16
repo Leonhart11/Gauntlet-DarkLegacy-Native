@@ -1,5 +1,6 @@
 /* game/ps2/fakelib.c: 0x800aea54-0x800af574, merged from 19 single-function units. */
 #include "common.h"
+#include "game/ps2/fakelib.h"
 
 /* An open sceOpen file: handle = (StreamEntry pointer) >> 1.  Reads go through a 32-byte aligned window
  * of buffer that holds file bytes [bufStart, diskPos). */
@@ -23,15 +24,10 @@ typedef struct {
     /* 0x38 */ u8 pad2[0x4];
 } FileInfo;
 
-typedef struct {
-    s32 mask;
-} ButtonMap;
-
 extern u8 gDvdScratchFileInfo[];
 s32 DVDConvertPathToEntrynum(void);
 s32 DVDOpen(char *path, void *fileInfo);
 s32 DVDClose(void *fileInfo);
-s32 sDvdReadSync(void *fileInfo, void *addr, s32 length, s32 offset);
 void *memcpy(void *dst, const void *src, u32 n);
 void ScrollMessageBox(char *msg);
 s32 DVDReadAsyncPrio(void *fileInfo, void *addr, s32 length, s32 offset, void (*callback)(s32, void *), s32 prio);
@@ -57,7 +53,7 @@ ButtonMap sce_pressure_ids[12] = {
 /* Functions from 0x800AEA54 to 0x800AEA98, found by decomp-toolkit. */
 #include "common.h"
 
-void sceSifInitRpc(void) {
+void sceSifInitRpc(s32 mode) {
 
 }
 
@@ -65,7 +61,7 @@ s32 sceSifSyncIop(void) {
     return 1;
 }
 
-s32 sceSifRebootIop(void) {
+s32 sceSifRebootIop(const char* image) {
     return 1;
 }
 
@@ -73,7 +69,7 @@ s32 sceSifLoadFileReset(void) {
     return 0;
 }
 
-s32 sceSifLoadModule(void) {
+s32 sceSifLoadModule(const char* path, s32 argc, void* argp) {
     return 0;
 }
 
@@ -94,7 +90,7 @@ s32 sceFsReset(void) {
 #pragma push
 #pragma exceptions on
 
-u8 sceFileExists(void) {
+u8 sceFileExists(const char* path) {
     return DVDConvertPathToEntrynum() >= 0;
 }
 #pragma pop
@@ -159,7 +155,7 @@ s32 sceLseek(s32 arg0, s32 arg1, s32 arg2) {
     return temp_r3;
 }
 
-s32 sceWrite(void) {
+s32 sceWrite(s32 fd, const void* data, s32 length) {
     return 0;
 }
 
@@ -421,15 +417,15 @@ s32 sceOpen(char *path, u32 flags, ...) {
 /* Functions from 0x800AF1B8 to 0x800AF210, found by decomp-toolkit. */
 #include "common.h"
 
-s32 WaitSema(void) {
+s32 WaitSema(s32 sema) {
     return 0;
 }
 
-s32 SignalSema(void) {
+s32 SignalSema(s32 sema) {
     return 0;
 }
 
-s32 CreateSema(void) {
+s32 CreateSema(void* param) {
     return 0;
 }
 
@@ -437,11 +433,11 @@ s32 GetThreadId(void) {
     return 0;
 }
 
-void FlushCache(void) {
+void FlushCache(s32 mode) {
 
 }
 
-void sceGsSyncPath(void) {
+void sceGsSyncPath(s32 mode) {
 
 }
 
@@ -453,19 +449,19 @@ s32 EIntr(void) {
     return 0;
 }
 
-s32 scePadEnterPressMode(void) {
+s32 scePadEnterPressMode(s32 port, s32 slot) {
     return 1;
 }
 
-s32 scePadInfoPressMode(void) {
+s32 scePadInfoPressMode(s32 port, s32 slot) {
     return 0;
 }
 
-s32 scePadSetMainMode(void) {
+s32 scePadSetMainMode(s32 port, s32 slot, s32 mode, s32 lock) {
     return 0;
 }
 
-s32 scePadGetReqState(void) {
+s32 scePadGetReqState(s32 port, s32 slot) {
     return 0;
 }
 
@@ -493,7 +489,7 @@ s32 scePadGetState(s32 arg0, s32* arg1) {
 /* Functions from 0x800AF24C to 0x800AF254, found by decomp-toolkit. */
 #include "common.h"
 
-s32 scePadSetActAlign(void) {
+s32 scePadSetActAlign(s32 port, s32 slot, u8* align) {
     return 1;
 }
 
@@ -510,11 +506,11 @@ s32 scePadSetActDirect(s32 arg0, s32 arg1, u8 *arg2) {
 /* Functions from 0x800AF2CC to 0x800AF2DC, found by decomp-toolkit. */
 #include "common.h"
 
-s32 scePadInfoMode(void) {
+s32 scePadInfoMode(s32 port, s32 slot, s32 mode, s32 index) {
     return 7;
 }
 
-s32 scePadInfoAct(void) {
+s32 scePadInfoAct(s32 port, s32 slot, s32 act, s32 index) {
     return 0;
 }
 
@@ -559,7 +555,7 @@ s32 scePadRead(s32 index, s32 *pads, u8 *out) {
 #pragma exceptions on
 /* needs optimize_for_size on: without it scePadPortOpen saves/restores r30-r31 with 2 stw/lwz pairs instead of stmw/lmw ; no pragma-free source found */
 #pragma optimize_for_size on
-BOOL scePadPortOpen(s32 arg0, s32 arg1) {
+BOOL scePadPortOpen(s32 arg0, s32 arg1, void* data) {
     s32 offset = arg1 + arg0 * 4;
     s32 size = G3DGetActivePadCount();
 
@@ -573,7 +569,7 @@ BOOL scePadPortOpen(s32 arg0, s32 arg1) {
 /* Functions from 0x800AF4A8 to 0x800AF4B0, found by decomp-toolkit. */
 #include "common.h"
 
-s32 scePadPortClose(void) {
+s32 scePadPortClose(s32 port) {
     return 1;
 }
 
@@ -607,31 +603,31 @@ s32 sceMtapInit(void) {
     return 1;
 }
 
-void sceMtapPortClose(void) {
+void sceMtapPortClose(void* env, s16 cnt, s16 w, s16 h, s32 psm, s16 chan, s32 e) {
 
 }
 
-s32 sceGsExecLoadImage(void) {
+s32 sceGsExecLoadImage(void* buf, void* data) {
     return 0;
 }
 
-s32 sceGsSetDefLoadImage(void) {
+s32 sceGsSetDefLoadImage(void* buf, s16 dbp, s16 dbw, s16 dpsm, s16 x, s16 y, s16 w, s16 h) {
     return 0;
 }
 
-s32 Deci2Call(void) {
+s32 Deci2Call(s32 arg0, u16 flags, void* data) {
     return 1;
 }
 
-s32 sceGsSyncV(void) {
+s32 sceGsSyncV(s32 mode) {
     return 1;
 }
 
-void sceGsSwapDBuff(void) {
+void sceGsSwapDBuff(void* db) {
 
 }
 
-void sceGsSetDefDBuff(void) {
+void sceGsSetDefDBuff(void* db, s32 psm, s16 w, s16 h, s32 ztest, s32 zpsm) {
 
 }
 
@@ -639,6 +635,6 @@ void sceGsResetPath(void) {
 
 }
 
-void sceGsResetGraph(void) {
+void sceGsResetGraph(s32 mode, s16 inter, s16 omode, s16 ffmode) {
 
 }

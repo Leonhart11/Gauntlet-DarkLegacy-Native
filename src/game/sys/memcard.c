@@ -5,6 +5,7 @@
  */
 #include "types.h"
 #include "game/ps2/ml_error.h"
+#include "game/ps2/fakelib.h"
 
 /* ---- libc ------------------------------------------------------------- */
 int sprintf(char* dst, const char* fmt, ...);
@@ -15,10 +16,6 @@ void* memcpy(void* dst, const void* src, u32 n);
 void* memset(void* dst, int c, u32 n);
 
 /* ---- PS2 file-shim (game/fakelib.c) ---------------------------------- */
-int sceOpen(const char* path, int flags, ...);
-int sceLseek(int fd, int offset, int whence);
-int sceRead(int fd, void* buf, int len);
-int sceClose(int fd);
 
 /* ---- dolphin/os ------------------------------------------------------- */
 void* OSAllocFromHeap(s32 heap, u32 size);

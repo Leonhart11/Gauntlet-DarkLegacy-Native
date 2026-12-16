@@ -16,6 +16,7 @@
  * NonMatching: reconstruction scaffold.
  */
 #include "types.h"
+#include "game/ps2/fakelib.h"
 
 extern s32 gDcsMemLockOwner; /* dcsdrv.c */
 extern u32 gDcsMemLockTable[];
@@ -49,9 +50,6 @@ void mathStub1__Fv();
 void* AllocMem(u32 size);
 void* memset(void* dst, s32 value, u32 size);
 int printf(const char* format, ...);
-s32 GetThreadId(void);
-void WaitSema(u32 sema);
-void SignalSema(u32 sema);
 void qsort(void* base, u32 count, u32 width,
            s32 (*compare)(const void*, const void*));
 s32 pool_query(const void* lhs, const void* rhs);

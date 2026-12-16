@@ -85,6 +85,7 @@ typedef unsigned long size_t;
  */
 
 #include "game/pbwindow.h"
+#include "game/ps2/fakelib.h"
 
 /* ---- MB_MAIN globals (resolved via symbols.txt / auto data objects) ---- */
 /* Screen block hung off PBWINGLOBALS::screen (partial view: only the
@@ -145,7 +146,6 @@ extern void GXSetZMode(int enable, int func, int update);
 extern void pbDiagMenu(void);
 extern void pbResetSeqCnt(void);
 extern void pbSetupFrame(void);
-extern void FlushCache(int mode);
 extern void pbGsSyncPath(int a, int b, const char* s);
 extern void pbResetTextures(void);
 extern void pbTreeTraverse(void);

@@ -1,6 +1,7 @@
 /* game/sys/ml_mem.c: 0x800BE964-0x800BFC80. From sabishii-bit's Gauntlet decomp (game/sys/ml_mem.c), names mapped to this project's symbols. */
 #include "types.h"
 #include "game/ps2/ml_error.h"
+#include "game/ps2/fakelib.h"
 
 /* Midway library memory + async file system (Xbox ML_MEM.OBJ).
  *
@@ -39,13 +40,6 @@ extern char* strncat(char* d, const char* s, u32 n);
 extern char* strrchr(const char* s, int c);
 
 /* ---- PS2-style file shim (game/ps2/fakelib.c) ---- */
-extern int sceOpen(const char* path, ...);
-extern int sceRead(int fd, void* buf, int len);
-extern int sceSifLoadElfPart(int fd, int arg, int* status);
-extern int sceLseek(int fd, int off, int whence);
-extern int sceClose(int fd);
-extern int sceFileSize(const char* path);
-extern int sceFileExists(const char* path);
 
 /* ---- zlib ---- */
 extern int uncompress(void* dest, int* destLen, void* src, int srcLen);
@@ -297,7 +291,7 @@ int do_threaded_io(MLFILE* f)
     u32 chunk;
     void* buf;
 
-    mlmReadRes = sceSifLoadElfPart(f->fd, 1, &initialStatus);
+    mlmReadRes = sceSifLoadElfPart(f->fd, 1, (s32*)&initialStatus);
     status = initialStatus;
     if (status == 0) {
         if (f->bytes_read >= f->file_len) {
@@ -310,7 +304,7 @@ int do_threaded_io(MLFILE* f)
                 }
             }
             mlmServeTimeout = 0;
-            while ((mlmReadRes = sceSifLoadElfPart(f->fd, 1, &waitStatus),
+            while ((mlmReadRes = sceSifLoadElfPart(f->fd, 1, (s32*)&waitStatus),
                     waitStatus != 0)) {
                 if (++mlmServeTimeout > 1500000000) {
                     gErrorCode = 0xa0;
@@ -331,7 +325,7 @@ int do_threaded_io(MLFILE* f)
             }
             buf = f->compressed ? f->comp_buff : f->destbuf;
             f->cmd = FILE_READING;
-            if (sceRead(f->fd, (char*)buf + f->bytes_read, chunk) >= 0) {
+            if (sceRead(f->fd, (u8*)buf + f->bytes_read, chunk) >= 0) {
                 f->bytes_read += chunk;
             }
         }
