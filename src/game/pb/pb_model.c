@@ -3,18 +3,7 @@
  * pb_objects.c along the Xbox module boundary; its .bss model table starts
  * 8-aligned after pb_mem.c's pool block. */
 #include "common.h"
-
-typedef struct PBMODELINFO {
-    void *header;
-    u32 geo_size;
-    u32 tex_size;
-    s32 unready;
-} PBMODELINFO;
-
-typedef struct PBModelTable {
-    s32 count;
-    PBMODELINFO info[21];
-} PBModelTable;
+#include "game/pb/pb_model.h"
 
 typedef struct PBGlobal {
     u8 pad0[0x30];

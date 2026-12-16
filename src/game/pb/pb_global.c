@@ -1,6 +1,7 @@
 /* game/pb/pb_global.c: 0x800C33FC-0x800C3674. From sabishii-bit's Gauntlet decomp (game/pb/pb_global.c), names mapped to this project's symbols. */
 #include "types.h"
 #include "game/ps2/ml_error.h"
+#include "game/pb/pb_model.h"
 
 /* pb_global.c -- Midway "pb" graphics library global init/reset/close layer
  * (pb_global.obj on Xbox, 4 fns; the GCN build keeps 3 -- pbResetGlobal is
@@ -79,8 +80,6 @@ extern void pbResetGeom(void);
 extern void pbInitGeom(void);
 extern void pbResetMem(void);
 extern void pbInitMem(void);
-extern void pbResetModel(void);
-extern void pbInitModel(void);
 extern void pbResetRender(void);
 extern void pbInitRender(void);
 extern void pbResetScreen(void);

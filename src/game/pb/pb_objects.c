@@ -5,6 +5,7 @@
  * between their data only fits separate TUs. */
 #include "common.h"
 #include "game/ps2/ml_error.h"
+#include "game/pb/pb_model.h"
 
 /* 0x800-byte object push-buffer node (free list). */
 typedef struct PBSPRBUF {
@@ -16,18 +17,6 @@ typedef struct PBGLOBAL_MEM {
     s32 spr_buf_sema_id;
     PBSPRBUF *spr_free_head;
 } PBGLOBAL_MEM;
-
-typedef struct PBMODELINFO {
-    void *header;
-    u32 geo_size;
-    u32 tex_size;
-    s32 unready;
-} PBMODELINFO;
-
-typedef struct PBModelTable {
-    s32 count;
-    PBMODELINFO info[21];
-} PBModelTable;
 
 typedef struct PBGlobal {
     u8 pad0[0x2C];
