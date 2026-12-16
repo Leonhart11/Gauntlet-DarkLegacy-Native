@@ -410,7 +410,6 @@ extern s32   MBSetupWad(s32 *wad, s32 base);
 extern s32   MBGetFromWad(s32 *wad, s32 key, s32 *sizeOut);
 struct mbnode;
 /* src/auto/text_80074598.c; no header, its file name is not known yet. */
-extern s32   PlayerAttacking(s32 player, s32 mode);
 extern f64   __fabs(f64 x);
 /* ps2/ml_fmath.c; see the note at AllocFile. */
 extern f32   gIdentityMatrix[12];

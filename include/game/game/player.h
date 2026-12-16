@@ -883,6 +883,7 @@ void mini_inventory_update(s32 arg0);
 void mini_inventory_draw_label(s32 arg0);
 s32 mini_inventory_find_next_selectable_item(s32 arg0);
 s32 mini_inventory_find_previous_selectable_item(s32 arg0);
+s32 PlayerAttacking(s32 player, s32 mode);
 
 #ifdef __cplusplus
 }

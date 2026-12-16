@@ -2223,3 +2223,14 @@ void OptionsSetup(void) {
     AudioSetEnabled(OPTG.sound_mode);
     pbScreenSetAdjust(OPTG.screen_dx, OPTG.screen_dy);
 }
+
+void init_prefs(void) {
+    OPTG.sound_mode = 1;
+    OPTG.sfx_vol = 0x80;
+    OPTG.music_vol = 0x80;
+    OPTG.screen_dx = 0;
+    OPTG.screen_dy = 0;
+    OPTG.sel94 = 1;
+    OPTG.sel98 = 0;
+    OPTG.sel9C = 0;
+}

@@ -373,7 +373,6 @@ config.libs = [
             Object(Matching, "game/ui/screensaver.c", cflags=[*cflags_demo, "-inline auto,deferred"]),
             Object(Matching, "game/world/newcam.c", cflags=cflags_demo),
             Object(Matching, "game/ui/options.c", cflags=cflags_demo),
-            Object(Matching, "auto/text_80074598.c"),
             Object(Matching, "game/game/player.c", cflags=cflags_demo),
             Object(Matching, "game/game/pmotion.c", cflags=cflags_demo),
             Object(Matching, "game/sys/psx2.c", mw_version="GC/1.2.5", cflags=["-nodefaults", "-proc", "gekko", "-align", "powerpc", "-enum", "int", "-fp", "hardware", "-Cpp_exceptions", "off", "-O4", "-inline", "auto", "-pragma \"cats off\"", "-pragma \"warn_notinlined off\"", "-maxerrors", "1", "-nosyspath", "-RTTI", "off", "-fp_contract", "on", "-str", "reuse", "-multibyte", "-i", "include", "-i", "build/GUNE5D/include", "-DBUILD_VERSION=0", "-DVERSION_GUNE5D", "-DNDEBUG=1", "-Cpp_exceptions", "on", "-str", "reuse,readonly", "-lang=c"]),

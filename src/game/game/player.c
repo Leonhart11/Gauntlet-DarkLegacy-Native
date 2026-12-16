@@ -262,6 +262,21 @@ static void* quest_blit[4];        /* 0x024 QUEST_ICON blits */
 static u8 hud_pad_034[0x4C0];      /* 0x034 (0x80274ED4, unmapped scratch) */
 static char tbuf[0x20];            /* 0x4F4 (0x80275394) sprintf/path scratch */
 
+s32 PlayerAttacking(s32 arg0, s32 arg1) {
+    Player *p = &gPlayers[arg0];
+    s32 v = p->attack_type;
+    if (v >= 0xB) {
+        return 1;
+    }
+    if (arg1 <= 1 && (v == 2 || v == 5 || v == 0xA)) {
+        return 1;
+    }
+    if (arg1 <= 0 && p->attack_type > 1) {
+        return 1;
+    }
+    return 0;
+}
+
 PlayerModelSlot player_model_slots[4];
 static PlayerModelSlot *getEntry(s32 i) {
     return &player_model_slots[i];

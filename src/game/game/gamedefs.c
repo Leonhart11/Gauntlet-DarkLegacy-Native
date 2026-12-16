@@ -2,6 +2,7 @@
 #include "types.h"
 #include "game/game/gamedefs.h"
 #include "game/game/gamemain.h"
+#include "game/ui/options.h"
 
 /* GAMEDEFS owns this option record, not the adjacent enemy/game-flow TUs.
  * Xbox's OPTIONS type and PS2's default_options corroborate all twelve words;
@@ -11,7 +12,6 @@
 OPTIONS gGameOptions;
 
 /* src/auto/text_80074598.c; no header, its file name is not known yet. */
-extern void init_prefs(void);
 
 /* SetNumPlayers: preserve existing exported names while other callers are
  * reconstructed. The Xbox body confirms the clamp and option override. */

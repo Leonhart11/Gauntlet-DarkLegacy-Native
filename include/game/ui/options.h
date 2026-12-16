@@ -112,6 +112,7 @@ void next_legend_hint(s32 arg0);
 void next_boss_hint(s32 arg0);
 void next_general_hint(s32 arg0);
 void OptionsSetup(void);
+void init_prefs(void);
 
 #ifdef __cplusplus
 }
