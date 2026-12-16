@@ -192,7 +192,6 @@ void* memset(void* p, int c, u32 n);
 u32  __cvt_fp2unsigned(f64 x);
 void PSMTXIdentity(void* m);
 void GXLoadPosMtxImm(void* m, u32 id);
-void pbBlitSetDrawRegs(s32 a, s32 b, s32 c); /* defined with 2 parameters; see mb_blit.h */
 void GXBegin(s32 prim, s32 fmt, s32 count);
 
 extern f32* sVertBufferPtr;       /* shared screen-vertex scratch (5 floats each) */

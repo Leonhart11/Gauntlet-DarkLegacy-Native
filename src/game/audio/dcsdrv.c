@@ -18,9 +18,7 @@
 #include "game/audio/adstream.h"
 #include "game/audio/soundmgr.h"
 
-/* audio/dcs.c functions as this driver calls them: the definitions take
- * one argument (see game/audio/dcs.h). */
-void dcsAllocReset(s32* high, s32* current, s32* low);
+/* audio/dcs.c; defined with one parameter, called with two (see game/audio/dcs.h). */
 s32 dcsBankLoad(FILEBUF_OPEN* open, s32 mode);
 
 /* GC dcsBankUnload consumes +0/+4 as numeric ARAM address/size and +28 as
@@ -69,7 +67,6 @@ void* memset(void* dst, s32 value, u32 size);
 void* memcpy(void* dst, const void* src, u32 size);
 char* strcpy(char* dst, const char* src);
 char* strcat(char* dst, const char* src);
-s32 AdsPutBuffer(void* ads, void* data, u32 size, s32 flags);
 
 #define DCS_REQUEST_ARG(base, n) \
     (*(s32*)((u8*)(base) + ((n) * sizeof(s32))))
@@ -398,7 +395,7 @@ static inline void dcsHandleRequestImpl(u32 request, s32* input, s32* output)
     case 23:
         output[0] = 0;
         if (ads != 0) {
-            output[0] = AdsPutBuffer(ads, (void*)input[0], input[1], 0);
+            output[0] = AdsPutBuffer(ads, (u8*)input[0], input[1], 0);
         }
         break;
 

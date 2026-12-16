@@ -8,10 +8,9 @@
 extern "C" {
 #endif
 
-/* gPadManager (C++) is declared in game/gcontrolpadmanager.h.
- * pbBlitSetDrawRegs is not declared here: it is defined with two
- * parameters, every caller passes three, and a third parameter in the
- * definition moves its stack locals. Callers keep their own declaration. */
+/* gPadManager (C++) is declared in game/gcontrolpadmanager.h. */
+
+void pbBlitSetDrawRegs(u32 arg0, u32 arg1, u32 arg2);
 
 extern s32 blitPool[0x1500];
 extern u8 tempBlitPool[0x700];

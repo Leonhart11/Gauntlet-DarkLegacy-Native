@@ -62,8 +62,8 @@ void dcsSampleCallback(void);
 void dcsAramCallback(void);
 s32 update_chinfo(s32 arg0);
 s32 dcsChannelSetVolPan(s32 arg0, s16 arg1);
-/* dcsAllocReset(s32 *) is left out: dcsdrv.c calls it with three pointers
- * and keeps its own declaration (adding the parameters grows the frame). */
+/* dcsdrv.c passes the high, current and low words of its reply; only high is written. */
+void dcsAllocReset(s32* high, s32* current, s32* low);
 s32 dcsBankQuery(s32 arg0, s32* arg1, s32* arg2);
 s32 dcsVoiceStart(s32 arg0, s32 arg1, s32 arg2);
 s32 AudioStillLoading(void);

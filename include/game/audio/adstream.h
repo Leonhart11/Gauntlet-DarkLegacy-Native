@@ -101,8 +101,7 @@ void AdsSetVolume(ADSTREAM *s, u32 vol);
 void adsInitFromHeader(ADSTREAM *s);
 s32 AdsKeyVoices(ADSTREAM *s);
 s32 adsUpdateStream(ADSTREAM *s);
-/* AdsPutBuffer(ADSTREAM *, u8 *, u32) is left out: dcsdrv.c passes a
- * fourth argument and keeps its own declaration (adding it grows the frame). */
+s32 AdsPutBuffer(ADSTREAM *s, u8 *src, u32 len, s32 flags);
 s32 AdsStart(ADSTREAM *s);
 void AdsClose(ADSTREAM *s);
 s32 AdsOpen(ADSTREAM *s, FILEBUF_OPEN *open);

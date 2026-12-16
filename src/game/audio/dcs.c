@@ -304,12 +304,8 @@ s32 dcsChannelSetVolPan2(s32 mask, s32 target) {
 }
 
 /* 0x800D2314 */
-static inline s32 fn_800D2314_inline(MemList* list) {
-    s32 result = pool_new(list);
-    return result;
-}
-void dcsAllocReset(s32* arg0) {
-    *arg0 = fn_800D2314_inline(&dcsPool.primary);
+void dcsAllocReset(s32* arg0, s32* current, s32* low) {
+    *arg0 = pool_new(&dcsPool.primary);
 }
 
 /* 0x800D2350 */

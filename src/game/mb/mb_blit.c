@@ -903,7 +903,6 @@ volatile PPCWGPipe GXWGFifo : 0xCC008000;
 
 void DrawBlit(MBBlit* b) {
     void pbBlitSetTexture(u32);
-    void pbBlitSetDrawRegs(s32, s32, s32);
     s32 mbBlitCalcLight(s32, s32);
     void PSMTXIdentity(void *);
     void GXLoadPosMtxImm(void *, s32);
@@ -1206,10 +1205,10 @@ void GXSetAlphaCompare(u32 comp0, u8 ref0, u32 op, u32 comp1, u8 ref1);
 void GXSetZMode(u8 compare_enable, s32 func, u8 update_enable);
 void GXSetZCompLoc(u8 before_tex);
 void *memset(void *, int, u32);
-void pbBlitSetDrawRegs(u32 arg0, u32 arg1) {
+void pbBlitSetDrawRegs(u32 arg0, u32 arg1, u32 arg2) {
     BlitGsAlpha unused0;
     BlitGsAlpha blend;
-    BlitGsAlpha unused1;
+    u32 unused1[1];
     u8 update;
 
     if (arg0 != blit_lastflags || arg1 != blit_lastzflags) {

@@ -10,10 +10,10 @@ extern "C" {
 /* odb, odb_p, pbObjTexSub, pbSendObjTexturesSub and pbDebugObjSStep use
  * types local to pb_objects.c. pbSendObjTextures takes the object node
  * through PBObject, pb_objects.c's view of mbnode; callers cast their
- * mbnode pointer. pbDrawObject(f32 *, PBObject *) is not declared here:
- * mb_objects.c calls it with a third argument, and a third parameter in
- * the definition moves its stack locals. */
+ * mbnode pointer. */
 struct PBObject;
+
+s32 pbDrawObject(f32 *arg0, struct PBObject *obj, u32 *buffer);
 
 extern char* pb_odb_state_names[7];
 extern s32 pb_win_setup_pending;

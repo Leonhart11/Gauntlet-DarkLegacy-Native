@@ -105,7 +105,7 @@ static inline s32 pbDrawObjectExtra(PBRomObject *data) {
     return data->SubObjCnt - 1;
 }
 
-s32 pbDrawObject(f32 *arg0, PBObject *obj) {
+s32 pbDrawObject(f32 *arg0, PBObject *obj, u32 *buffer) {
     PBGlobal *mgr = gWinGlobals;
     u32 pad0[1];
     u32 flags;
@@ -117,7 +117,6 @@ s32 pbDrawObject(f32 *arg0, PBObject *obj) {
     register u32 *ptr;
     s32 s;
     u32 t;
-    u32 pad[1];
 
     if (obj->index == 0) {
         return 0;

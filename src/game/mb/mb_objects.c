@@ -109,7 +109,6 @@ typedef struct MBRomObj {
 /* ---- externs (resolved via symbols.txt) ---- */
 extern void qsort(void* base, u32 num, u32 size,
                   int (*cmp)(const void*, const void*));
-extern u32* pbDrawObject(f32* matrix, mbnode* obj, u32* buffer); /* defined with 2 parameters; see pb_objects.h */
 extern void vec4ApplyTrans__FR4vec4R4vec4R5mat44(f32* dst, f32* src,
                                                   f32* mtx);
 extern f32 atan2(f32 y, f32 x);
@@ -310,7 +309,7 @@ void MBSetupObject(mbnode* obj, MBObjEntry* entry, int allowDefer,
         AddSortObject(entry, obj, key + zadd);
     } else {
         pbSendObjTextures((struct PBObject *)obj);
-        pbDrawObject(entry->mtx, obj, NULL);
+        pbDrawObject(entry->mtx, (struct PBObject *)obj, NULL);
     }
 }
 
@@ -461,7 +460,7 @@ static void DrawSortObjectsSub(int start, MBObjEntry* base, int count) {
         } else if (t == 2) {
             pbSendObjTextures((struct PBObject *)e->obj);
             mb_blit_page[1] = e->page;
-            pbDrawObject(e->mtx, e->obj, NULL);
+            pbDrawObject(e->mtx, (struct PBObject *)e->obj, NULL);
             mbFrameCounters[7]++;
         }
         if (dbg_sync_sort_objects != 0) {
