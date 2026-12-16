@@ -9,6 +9,7 @@
 #include "game/leveldata.h"
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
+#include "game/sys/ml_mem.h"
 
 /* Xbox shop_item (0x50). */
 typedef struct ShopItem {
@@ -1847,9 +1848,6 @@ static inline void swapEntry_8009BF54(ShopItem *e) {
 }
 
 extern s32 shop_minprice;
-char *AllocFile(char *, char *);
-u8 MBSetupWad(WAD *, char *);
-void *MBGetFromWad(WAD *, u32, s32 *);
 void ShopLoadData(void) {
     WAD table;
     u8 ok;

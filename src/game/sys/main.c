@@ -4,6 +4,7 @@
 #include "game/ps2/ml_text.h"
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
+#include "game/sys/ml_mem.h"
 
 void DEMOInit(s32);
 void ARInit(s32, s32);
@@ -39,8 +40,6 @@ void PSMTXIdentity(void *);
 void C_MTXOrtho(void *, f32, f32, f32, f32, f32, f32);
 void AIInit(s32);
 s32 DVDOpen(void *, void *);
-void LockMem(s32);
-void FreeUnlockedMem(s32);
 void PlayVQMovie(char *);
 extern s32 sMovieIdx1;
 extern u64 gControllerButtons;
@@ -64,8 +63,6 @@ extern s32 sSpecialCamInit;
 extern s32 sBootPhase;
 extern s32 sMainTimerTicks;
 extern s32 debugcam_mode;
-extern s32 mlmMemLimit;
-extern s32 *mlmMemBase;
 extern u8 pbMeasureLoad;
 extern char *game_frame_count;
 extern char *sDbgPrintPtr;
@@ -112,9 +109,7 @@ s32 MBNewBlit(char *, s32, s32);
 void MBCameraUpdate(f32 *, f32 *);
 void MBEndFrame(void);
 void MBOX_ResetUnlockedModels(s32);
-void serve_io(void);
 void adsPoll(void);
-s32 BytesFree(void);
 void srand(u32);
 u32 pbGetTime(void);
 void pbPulseTime(void);
@@ -132,7 +127,6 @@ void default_options(void);
 void init_psx2(s32);
 void MBInit(void);
 void MBWindowZoom(f32);
-void InitMemHandler(void);
 void pbDmaSchedule(s32, char *, s32);
 void pbLoadPalettes(void);
 void sprintf(char *, char *, ...);
@@ -311,7 +305,7 @@ void main(void) {
     game_init_data();
     OptionsSetup();
     FontInit();
-    heap = mlmMemBase;
+    heap = (s32 *)mlmMemBase;
     bulletproof_printf("INITIALIZATION DONE. MEM=%d START=%08d END=%08d\n", BytesFree(), heap, heap + mlmMemLimit / 4);
     ControlsUpdate();
     if (all_levels & 0x02000000) {

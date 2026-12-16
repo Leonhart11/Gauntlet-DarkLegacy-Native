@@ -6,6 +6,7 @@
 #include "types.h"
 #include "game/ps2/ml_error.h"
 #include "game/ps2/fakelib.h"
+#include "game/sys/ml_mem.h"
 
 /* ---- libc ------------------------------------------------------------- */
 int sprintf(char* dst, const char* fmt, ...);
@@ -72,8 +73,6 @@ void dcsAramWrite(void* src, u32 dst, u32 len);
 void dcsAramRead(u32 src, void* dst, u32 len);
 
 /* ---- misc game services ---------------------------------------------- */
-u8* GetHiMemCacheTop(void);
-s32 FileSystemReading(void);
 void pbPulseTime(void);
 void serve_busy(s32 flags);
 

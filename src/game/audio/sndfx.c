@@ -8,6 +8,7 @@
 #include "game/camera.h"
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
+#include "game/sys/ml_mem.h"
 
 
 /* Sound bank file: header with three tables (modes, entries, per-sound info). */
@@ -117,7 +118,6 @@ typedef struct dcsloaddata {
 } dcsloaddata;
 
 extern u64 gControllerButtons;
-extern volatile u32 pbLoad;
 extern s32 gGameMode;
 extern s32 audio_suspend_seen;
 extern volatile f32 gGameTime;
@@ -188,11 +188,8 @@ void AudioKillByBank(s32);
 void AudioStreamEndCbLoop(void);
 void AudioStreamEndCbOnce(void);
 s32 AudioSetMode(const char *name);
-void *AllocFile(char *dir, char *name);
-s32 FileMap(const char *, char *, char *, s32, s32 *, s32 *);
 int sprintf(char *buf, const char *fmt, ...);
 int strncmp(const char *, const char *, s32);
-void FreeHiMem(s32);
 void sndTestAcquire(s32);
 void sndDeferSlot(void);
 void sndSysSetBit0(s32);
@@ -465,7 +462,7 @@ static inline void TrackSetSearch(CH_INFO *p, s32 arg1, s32 arg2, s32 arg3, s32 
     p->index = TrackBase(arg1);
     p->lastidx = p->index;
     p->num = arg1;
-    p->frame = pbLoad;
+    p->frame = *(volatile u32*)&pbLoad;
     p->vol = arg2;
     p->pan = arg3;
     p->pri = arg4;
@@ -483,7 +480,7 @@ static inline void TrackSetIndex(s32 idx, s32 arg1, s32 arg2, s32 arg3, s32 arg4
     p->index = TrackBase(arg1);
     p->lastidx = p->index;
     p->num = arg1;
-    p->frame = pbLoad;
+    p->frame = *(volatile u32*)&pbLoad;
     p->vol = arg2;
     p->pan = arg3;
     p->pri = arg4;
@@ -821,7 +818,7 @@ void AudioStreamStop(void) {
     s32 result;
     s32 i;
 
-    start = pbLoad;
+    start = *(volatile u32*)&pbLoad;
     if (sAudioSuspend != 0) {
         return;
     }
@@ -841,7 +838,7 @@ void AudioStreamStop(void) {
     }
     while (sndSysFrameCallback() != 0) {
         serve_busy(-1);
-        if ((pbLoad - start) * 2 > 900) {
+        if ((*(volatile u32*)&pbLoad - start) * 2 > 900) {
             ErrorPrintf("AudioStreamStop: Timeout");
             sndSysSetBit0(0);
         } else {
@@ -876,7 +873,7 @@ s32 AudioStreamPlay(u16 arg0, s32 arg1, s32 arg2) {
     if (sAudioDisabled != 0) {
         return 0;
     }
-    if (FileMap("streams", sStreamNameBuf, buf, 0x100, &size, &data) == 0) {
+    if (FileMap("streams", sStreamNameBuf, buf, 0x100, (u32 *)&size, &data) == 0) {
         ErrorPrintf("Audio Stream bad file: %s", sStreamNameBuf);
     } else {
         result = sndCmd8(buf, size, data);
@@ -954,7 +951,7 @@ s32 AudioLoadPart(s32 arg0, s32 arg1, s32 arg2, s32 arg3) {
     prev = sAudioQueBusy;
     sAudioQueBusy = 1;
     sprintf(name, "%s.vbk", entry);
-    if (FileMap("audio", name, path, 0x100, &size, &data) == 0) {
+    if (FileMap("audio", name, path, 0x100, (u32 *)&size, &data) == 0) {
         ErrorPrintf("Audio Bank bad file: %s", name);
     } else {
         sStrm[i].req.attempt = arg3;
@@ -1274,7 +1271,7 @@ s32 AudioSoundPlaying(s32 arg0) {
     s32 i;
 
     for (i = 0; i < 12; i++) {
-        if (arg0 == sUpd[i].idx && (f32)pbLoad < sUpd[i].endtime) {
+        if (arg0 == sUpd[i].idx && (f32)*(volatile u32*)&pbLoad < sUpd[i].endtime) {
             return 1;
         }
     }
@@ -1389,13 +1386,13 @@ void sndFxVoiceUpdateCb(DcsResp *msg) {
     id = req->idx;
     mask = msg->response >> 16;
     idx = (id & 0xFFF) + sAudioBankTable->entries[id >> 16].index;
-    sAudioBankTable->sounds[idx].time = (f32)pbLoad;
+    sAudioBankTable->sounds[idx].time = (f32)*(volatile u32*)&pbLoad;
     played = 0;
     for (i = 0; i < 12; i++) {
         if (mask & (1 << i)) {
             sUpd[i].idx = id;
             sUpd[i].pri = req->pri;
-            sUpd[i].endtime = 60.0f * sAudioBankTable->sounds[idx].len + (f32)pbLoad;
+            sUpd[i].endtime = 60.0f * sAudioBankTable->sounds[idx].len + (f32)*(volatile u32*)&pbLoad;
             sUpd[i].pos = req->pos;
             sUpd[i].pri = req->pri;
             sUpd[i].tid = req->tid;
@@ -1606,7 +1603,7 @@ s32 sndFxQueUpdate(void) {
                     sndFxStartVoice(-1, slots[0].idx, slots[0].vol, 0, slots[0].pan, slots[0].pri);
                 }
                 *fade = (f32)pbLoad + slots[0].duration;
-            } else if ((f32)pbLoad >= *fade) {
+            } else if ((f32)*(volatile u32*)&pbLoad >= *fade) {
                 int j;
                 for (j = 1; j < n; j++) {
                     sQue[mode][j - 1] = sQue[mode][j];
@@ -1686,17 +1683,17 @@ f32 sndFxQueAddEx(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, f32 farg0, f
     if (n > 0) {
         sum = sAudioQueFade[arg0];
         if (0.0 == sum) {
-            sum = (f32)pbLoad + sQue[arg0][0].duration;
+            sum = (f32)*(volatile u32*)&pbLoad + sQue[arg0][0].duration;
         }
         slots = sQue[arg0];
         for (i = 1; i < n; i++) {
             sum += slots[i].duration;
         }
-        if (farg1 >= 0.0 && sum - (f32)pbLoad > 60.0f * farg1) {
+        if (farg1 >= 0.0 && sum - (f32)*(volatile u32*)&pbLoad > 60.0f * farg1) {
             return 0.0f;
         }
     } else {
-        sum = (f32)pbLoad;
+        sum = (f32)*(volatile u32*)&pbLoad;
     }
     if (arg1 >= 0) {
         b0 = sAudioBankTable;

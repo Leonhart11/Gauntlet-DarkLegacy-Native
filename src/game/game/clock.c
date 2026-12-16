@@ -6,6 +6,7 @@
 
 #include "types.h"
 #include "game/gamemode.h"
+#include "game/sys/ml_mem.h"
 
 typedef struct ClockInputWords {
     s32 buttons;
@@ -38,7 +39,6 @@ u32 sLastFrameTime;
 s32 sLastTimerCount;
 f32 gClockPreviousTime;
 
-extern u32 pbLoad;
 extern s32 options_state;
 extern s32 gGameplayPauseTimer;
 extern s32 gModalRenderDepth;

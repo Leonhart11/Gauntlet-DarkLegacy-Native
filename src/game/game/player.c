@@ -4,6 +4,7 @@
 #include "game/ps2/ml_text.h"
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
+#include "game/sys/ml_mem.h"
 /*
  * player.c -- GCN PLAYER.OBJ (shell3D.pdb module .\Release\PLAYER.OBJ), FULL MODULE.
  *
@@ -2869,9 +2870,6 @@ extern void *memset(void *, int, unsigned long);
 extern int rand(void);
 extern s32 strncmp(void *a, void *b, u32 n);
 extern void* memcpy(void* d, const void* s, u32 n);
-extern void* AllocMem(u32 size);
-extern void* AllocFile(void *wad, void *name);
-extern int MLMReadFile(void *wad, void *name, int maxLen, void* dest);
 extern void* AtreeMatch(void* bank, void *name, s32 a);
 extern u32 MBOX_LoadModelFixed(void *name, u32 arena, s32 a, void *b, u32 c);
 extern void* MBOX_AllocModelMem(s32 objectSize, s32 textureSize, void *name);
@@ -5431,7 +5429,6 @@ extern s32 lbl_803447C0;      /* widescreen/mode flag (rune13 blit) */
 
 /* extern functions (back slice) */
 extern f64 __fabs(f64 x);
-extern s32 BytesFree(void);
 
 extern void MBTreeSetAmbientAdd(void* node, s32 frame, s32 mode);
 extern void MBTreeSetAltTex(void* node, s32 a, s32 b, s32 c);
@@ -6266,7 +6263,6 @@ extern s32 lbl_803447C0;      /* widescreen/mode flag (rune13 blit) */
 
 /* extern functions (back slice) */
 extern f64 __fabs(f64 x);
-extern s32 BytesFree(void);
 
 extern void MBTreeSetAmbientAdd(void* node, s32 frame, s32 mode);
 extern void MBTreeSetAltTex(void* node, s32 a, s32 b, s32 c);
@@ -7781,7 +7777,6 @@ extern s32 lbl_803447C0;      /* widescreen/mode flag (rune13 blit) */
 
 /* extern functions (back slice) */
 extern f64 __fabs(f64 x);
-extern s32 BytesFree(void);
 
 extern void MBTreeSetAmbientAdd(void* node, s32 frame, s32 mode);
 extern void MBTreeSetAltTex(void* node, s32 a, s32 b, s32 c);
@@ -8122,7 +8117,6 @@ void reset_players(void) {
 }
 
 
-s32 BytesFree(void);
 
 
 

@@ -2,6 +2,7 @@
 #include "game/ps2/ml_text.h"
 #include "game/ps2/ml_error.h"
 #include "game/ps2/fakelib.h"
+#include "game/sys/ml_mem.h"
 /*
  * ml_error.c - Midway error/log subsystem (ML_ERROR.OBJ).
  *
@@ -161,7 +162,6 @@ int sprintf(char* dst, const char* format, ...);
 int printf(const char* format, ...);
 u32 strlen(const char* text);
 char* strcat(char* dst, const char* src);
-void ClearMemLocks(void);
 void pbFatalErrorf();
 void pbErrorDie(void);
 u32 MBSetFontColor(u32 color);

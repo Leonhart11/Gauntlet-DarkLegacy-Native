@@ -4,6 +4,7 @@
 #include "game/mbnode.h"
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
+#include "game/sys/ml_mem.h"
 
 static const char psfx_str_psys[] = "Unable to generate psys";
 static const char psfx_str_toolarge[] = "pdata file %s: file on disk go too large for buffer";
@@ -178,12 +179,7 @@ typedef struct PlayerModelSlot { /* player_model_slots[] (player.c), stride 0x4C
 
 extern PlayerModelSlot player_model_slots[];
 extern char player_desc[][4];
-extern s32 mlmLastFileSize;
 int sprintf(char *, const char *, ...);
-s32 FileExists(char *, char *);
-void *AllocFile(char *, char *);
-s32 MLMReadFile(char *, char *, s32, void *);
-void *AllocMem(s32);
 void PlayerSfxClearData(PlyrSfx *, s32);
 void PlayerSfxInitData(PlayerSfxView *, PlyrSfx *, s32, void *);
 #define PSFX_HDR(i) ((PlyrData *)gPlyrData[i])
@@ -1028,8 +1024,6 @@ extern u64 gControllerButtons;
 
 void *memcpy(void *dst, const void *src, unsigned long n);
 s32 LoadGauntWorldDone(s32, s32);
-u8 MBSetupWad(ChunkTable *, void *);
-void *MBGetFromWad(ChunkTable *, u32, s32 *);
 
 #define HDRP(p) ((PlyrData *) gPlyrData[p])
 static inline void initEmitters(s32 player) {

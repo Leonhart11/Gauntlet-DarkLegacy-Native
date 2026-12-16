@@ -14,6 +14,7 @@
 #include "game/camera.h"
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
+#include "game/sys/ml_mem.h"
 
 /*
  * game/game/gamemain.c -- the top-level game-flow TU (a slice of it).
@@ -99,7 +100,6 @@ extern s32   ResetCount;
 extern s32   level_exit_code;
 extern s32   sLastWorldLevel;
 extern s32   sFirstWorldId;
-extern u32   pbLoad;
 extern s32   gDemoMode;
 extern s32   opt_force_player;
 extern void* Compass;
@@ -216,7 +216,6 @@ extern s32   show_path_timer;
 extern s32   wave_timer_muted;
 extern f32   wave_time_total;
 extern f32   wave_time_left;
-extern s32   BytesFree(void);
 extern s32   LoadValidWave(s32 code, s32 mask);
 extern void  NewWorld(s32 arg0);
 extern void  init_players(void);
@@ -498,7 +497,6 @@ extern void init_shop(s32 mode);
 extern s32  init_gamemovie(s32 mode);
 extern void WritePlayerInfo(s32 player);
 extern s32  LoadGauntWorldDone(s32 a, s32 b);
-extern s32  FileSystemBusy(void);
 extern s32  new_start(s32 a);
 extern s32  assigned_controller(s32 a);
 extern void assign_controller(s32 a);

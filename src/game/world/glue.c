@@ -5,12 +5,9 @@
 #include "game/enemy.h"
 #include "game/mbobject.h"
 #include "game/ps2/ml_fmath.h"
+#include "game/sys/ml_mem.h"
 
 
-extern int   FileExists(const char* dev, const char* path);
-extern int   FileSize(const char* dev, const char* path);
-extern void* AllocMem(int size);
-extern void* AllocFile();
 extern int   strcmp(const char* lhs, const char* rhs);
 extern s32   MBOX_LoadModel(const char* name);
 extern s32   MBOX_AllocModel(const char* name);

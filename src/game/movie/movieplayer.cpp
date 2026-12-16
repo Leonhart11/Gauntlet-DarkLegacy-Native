@@ -35,16 +35,15 @@
  */
 #include "common.h"
 #include "game/ps2/fakelib.h"
+#include "game/sys/ml_mem.h"
 
 extern "C" {
 #undef NULL
 #define NULL 0
 
 /* Shared declarations for the whole translation unit. */
-void* AllocHiMem(u32 size);
 void __dla__FPv(void* p);
 void __dl__FPv(void* p);
-void ResetAllocTot(void);
 void DCFlushRange(void* addr, u32 nBytes);
 void DCInvalidateRange(void* addr, u32 nBytes);
 void GXInvalidateTexAll(void);

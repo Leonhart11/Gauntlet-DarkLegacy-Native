@@ -1,6 +1,7 @@
 /* game/pb/pb_texture.c: 0x800c6ad4-0x800c79e4, merged from 17 single-function units. */
 #include "common.h"
 #include "game/ps2/ml_error.h"
+#include "game/sys/ml_mem.h"
 
 /* ---- types ---- */
 typedef struct GXTlutRegion {
@@ -116,7 +117,6 @@ void GXInitTexObjUserData(void *obj, s32 arg);
 void GXInitTexObjTlut(void *obj, s32 tlut);
 void GXInitTlutObj(void *tlut, void *lut, s32 fmt, u16 n);
 void GXLoadTlut(void *tlut, s32 region);
-void *AllocMem32(s32 size);
 void *memset(void *, int, unsigned long);
 void *MBRomTexPtr(s32);
 void sSetTexture(s32 arg0, s32 arg1);

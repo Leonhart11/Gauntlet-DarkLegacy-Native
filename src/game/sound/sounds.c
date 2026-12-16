@@ -5,6 +5,7 @@
 #include "game/leveldata.h"
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
+#include "game/sys/ml_mem.h"
 
 typedef struct ElevSound { /* elev_sound[]: per-elevator-type sound ids */
     s32 move; /* "S_%sROTATE" / "S_ELV%s%c" loop */
@@ -105,7 +106,6 @@ extern void modify_sandglass(f32, f32);
 extern s32 sumnerSpeechActive(void);
 extern s32 sndSysFrameCallback(void);
 extern void sndSysSetBit0(s32);
-extern int FileExists(char*, char*);
 extern s32 level_intro_state;
 extern s32 num_joined_players;
 extern s32 gNextLevelWorld;

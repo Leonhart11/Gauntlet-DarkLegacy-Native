@@ -8,6 +8,7 @@
  */
 #include "types.h"
 #include "game/ps2/ml_error.h"
+#include "game/sys/ml_mem.h"
 
 /* Queued text message: 44-byte records. */
 typedef struct MBTextMsg {
@@ -85,7 +86,6 @@ extern u32 strlen(const char* s);
 extern char* strcpy(char* d, const char* s);
 extern void* MBCreateBlit(s32, s32, s32, s32, s32, s32);
 extern void MBRemoveBlit(void*);
-extern void* AllocMem(s32);
 extern void* memset(void* p, s32 c, u32 n);
 extern void* memcpy(void* d, const void* s, u32 n);
 extern void mbInitBlitEntry(void*, s32, s32);

@@ -12,13 +12,13 @@
  * parse time, which is why it leads the sdata2 pool; the source below is therefore in reverse address order.
  */
 #include "common.h"
+#include "game/sys/ml_mem.h"
 
 extern "C" {
 #undef NULL
 #define NULL 0
 
 void* memset(void* dst, int c, u32 n);
-void ResetAllocTot(void);
 extern s32 gMovieAllocCount;
 }
 

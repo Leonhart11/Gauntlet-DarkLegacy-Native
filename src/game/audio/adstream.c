@@ -4,6 +4,7 @@
  * cooked -> ARAM pipeline and plays it back on AX voices.
  */
 #include "types.h"
+#include "game/sys/ml_mem.h"
 
 typedef struct AXPBADPCM {
     u16 a[8][2];
@@ -121,7 +122,6 @@ ADSTREAM gADS[1];
 ARQRequest gAdsArqRequest[2];
 extern AXVPB *sVoice[14];
 
-extern void *AllocMem(u32 size);
 extern s32 FileBufClose(void *file);
 extern s32 FileBufOpen(void *file);
 extern void *FileBufStart(s32 desc);

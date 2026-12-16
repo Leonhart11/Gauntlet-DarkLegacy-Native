@@ -6,6 +6,7 @@
 #include "dolphin/pad.h"
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
+#include "game/sys/ml_mem.h"
 
 #undef NULL
 #define NULL 0
@@ -770,7 +771,6 @@ void MBResetBlits(void) {
 float floorf(float x);
 void DrawBlit(struct MBBLIT *b);
 void DrawBlitFlatQuad(void *);
-extern u32 pbLoad;
 extern f32 HILITE_FRAMES;
 extern f32 HILITE_FRAC;
 extern f32 HILITE_END;

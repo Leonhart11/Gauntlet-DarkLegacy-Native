@@ -9,6 +9,7 @@
 #include "game/ps2/ml_text.h"
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
+#include "game/sys/ml_mem.h"
 
 /* ---- world animation (worldinfo.h only forward-declares these) ---- */
 struct worldanim {
@@ -257,9 +258,7 @@ extern s32 gLoadedWorld;
 extern s32 worldobj_mem_size;
 extern s32 worldanim_mem_size;
 extern s32 worldcol_mem_size;
-extern s32 mlmMemUsed;
 extern s32 optionsAudioAndPrefs30[];
-extern s32 pbLoad;
 extern s32 sCurLevelHasCameras;
 extern s32 sCurWorldIndex;
 extern s32 sLastWorldLevel;
@@ -305,8 +304,6 @@ s32 FinishLoadWorldAnim(void);
 void GetEnemyDir(char *, s32, s32);
 void MBOX_BGLoadModelStart(char *, char *);
 s32 MBOX_BGLoadModelDone(void);
-s32 FileSize(char *, char *);
-FileInfoView *StartFileRead(char *, char *, s32, s32, u32, void (*)());
 void SetupAtreeList(u32, char *, s32);
 void FinishEnemyLoad(s32);
 s32 CritterLoadStartNext(void);
@@ -315,7 +312,6 @@ s32 LoadWorldDone(char *);
 int sprintf(char *, const char *, ...);
 s32 LoadModel(const char *, void *, s32, s32);
 s32 CritterLoadFile(void *, char *);
-s32 BytesFree(void);
 void AllocEnemy(s32, s32);
 void CritterLoadAllTypes(s32);
 void InitItems(void);
@@ -363,12 +359,7 @@ char *strcpy(char *, const char *);
 void AudioSetupBossStreams(s32, u8 *);
 void AudioClearActiveTracks(void);
 int toupper(int c);
-u8 MBSetupWad(void *, char *);
-void *MBGetFromWad(void *, u32, s32 *);
 s32 AudioFindSound(void *, s32, s32);
-void *AllocMem(s32);
-s32 FileExists(char *, char *);
-void MLMReadFile(char *, char *, s32, void *);
 
 struct worldanim *FindWobjWanim(s32 arg0) {
     s32 i;
@@ -531,7 +522,7 @@ s32 LoadGauntWorldDone(s32 arg0, s32 arg1) {
         u32 *res = &gWadAtreeHeaders[gLevelEnemyIds[enemy_typeidx]];
         if (*res != 0) {
             GetEnemyDir(buf, gLevelEnemyIds[enemy_typeidx], gLevelEnemyVariant[enemy_typeidx]);
-            load_model_read = StartFileRead(buf, "anim", 0, FileSize(buf, "anim"), *res, BGLoadFile);
+            load_model_read = (FileInfoView *)StartFileRead(buf, "anim", 0, FileSize(buf, "anim"), (void *)*res, BGLoadFile);
             load_model_state = 13;
         } else {
             load_model_state = 14;

@@ -6,12 +6,12 @@
 #include "game/options.h"
 #include "game/player.h"
 #include "game/ps2/ml_fmath.h"
+#include "game/sys/ml_mem.h"
 
 extern s32    gGameMode;
 extern s64    gControllerButtons;
 extern Player gPlayers[4];
 extern s32    gFrameTicks;
-extern u32    pbLoad;
 
 extern char* strcpy(char* dst, const char* src);
 extern void  DrawTextKeepScale(f32 scale, s32 x, s32 y, u32 font, u32 color, u8* str);

@@ -2,6 +2,7 @@
 #include "types.h"
 #include "dolphin/ax.h"
 #include "game/sndvoice.h"
+#include "game/sys/ml_mem.h"
 
 typedef struct FileBuf FileBuf;
 
@@ -137,9 +138,6 @@ void DCFlushRange(void* addr, u32 nBytes);
 void DCInvalidateRange(void* addr, u32 nBytes);
 void ARQPostRequest(ARQRequest* req, u32 owner, u32 type, u32 priority, u32 src, u32 dst, u32 len, void* cb);
 
-s32 BytesFree(void);
-void* AllocHiMem(s32 size);
-void ResetAllocTot(void);
 void listVerifyHook(void);
 s32 dcsMemLock(s32);
 s32 dcsMemUnlock(s32);

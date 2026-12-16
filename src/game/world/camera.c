@@ -14,6 +14,7 @@
 #include "game/ps2/ml_text.h"
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
+#include "game/sys/ml_mem.h"
 /* camera.c -- head of CAMERA.OBJ (game camera system), NonMatching.
  *
  * Function names recovered from shell3D.pdb (CAMERA.OBJ) where anchored by a
@@ -2443,7 +2444,6 @@ extern u32 gClockElapsedTime;
 extern u32 gClockCurrentTime;
 extern s32 gClockStepTicks;
 
-extern u32 pbLoad;
 extern s32 gGameBusy;
 extern s32 options_state;
 extern s32 gGameplayPauseTimer;
@@ -4026,7 +4026,6 @@ extern u32 gClockElapsedTime;
 extern u32 gClockCurrentTime;
 extern s32 gClockStepTicks;
 
-extern u32 pbLoad;
 extern s32 gGameBusy;
 extern s32 options_state;
 extern s32 gGameplayPauseTimer;
@@ -5596,7 +5595,6 @@ extern u32 gClockElapsedTime;
 extern u32 gClockCurrentTime;
 extern s32 gClockStepTicks;
 
-extern u32 pbLoad;
 extern s32 gGameBusy;
 extern s32 options_state;
 extern s32 gGameplayPauseTimer;
@@ -6584,7 +6582,6 @@ extern u32 gClockElapsedTime;
 extern u32 gClockCurrentTime;
 extern s32 gClockStepTicks;
 
-extern u32 pbLoad;
 extern s32 gGameBusy;
 extern s32 options_state;
 extern s32 gGameplayPauseTimer;
@@ -9881,7 +9878,6 @@ extern u32 gClockElapsedTime;
 extern u32 gClockCurrentTime;
 extern s32 gClockStepTicks;
 
-extern u32 pbLoad;
 extern s32 gGameBusy;
 extern s32 options_state;
 extern s32 gGameplayPauseTimer;

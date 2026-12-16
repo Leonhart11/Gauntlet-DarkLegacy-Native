@@ -1,6 +1,7 @@
 /* game/ui/select.c: 0x8008c52c-0x800911c8, merged from 21 single-function units. */
 #include "common.h"
 #include "game/ps2/ml_error.h"
+#include "game/sys/ml_mem.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -538,7 +539,6 @@ extern char* player_sumner_desc; /* the Sumner hidden-character tag  */
 s32 vmu_directory_exists();
 extern s32 gGameMode;
 extern char* player_color_uc[]; /* per-class texture-name pointer table  */
-extern volatile u32 pbLoad;
 void PlayerModel(s32 player);
 void setup_player_display(s32 player);
 void hide_select_blits(s32 arg0, s32 flag);
@@ -1508,7 +1508,7 @@ substate:
 
             /* pbLoad is the unsigned frame counter, so this test is always
              * true; only its (volatile) read survives in the object code. */
-            if (pbLoad >= 0) {
+            if (*(volatile u32*)&pbLoad >= 0) {
                 setup_tex(player, 8, 0, 0, "%s_NAME", name);
             }
         } else {

@@ -3,6 +3,7 @@
 #include "game/mb_font.h"
 #include "game/ps2/ml_text.h"
 #include "game/ps2/ml_error.h"
+#include "game/sys/ml_mem.h"
 
 #define TRUE 1
 
@@ -95,7 +96,6 @@ extern StrList gScrollMsgList[2];
 extern StrList gStringMsgList;
 extern char gTextFormatBuf[0x404];
 
-extern u32 pbLoad;
 extern u8 gDefaultFontData[];
 
 /* ---- external primitives ---- */
@@ -115,9 +115,6 @@ char *strcpy(char *, const char *);
 char *strcat(char *, const char *);
 int strcmp(const char *, const char *);
 s32 stricmp(const char *a, const char *b);
-char *AllocFile(char *directory, char *name);
-u8 MBSetupWad(void *wad, char *base);
-void *MBGetFromWad(void *wad, u32 tag, s32 *sizeOut);
 int sprintf(char *, const char *, ...);
 int vsprintf(char *buf, const char *fmt, va_list args);
 

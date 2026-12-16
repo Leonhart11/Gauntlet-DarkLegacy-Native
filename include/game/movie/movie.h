@@ -9,6 +9,8 @@
 #ifndef GAME_MOVIE_MOVIE_H
 #define GAME_MOVIE_MOVIE_H
 
+#include "game/sys/ml_mem.h"
+
 /* Windows BITMAPINFOHEADER (an .avi 'strf' video format), followed by the three BI_BITFIELDS channel masks. */
 typedef struct BmpHeader {
     /* 0x00 */ u32 size;
@@ -169,7 +171,6 @@ public:
 };
 typedef VQCodec VQDecoder;
 
-void ResetAllocTot(void);
 extern s32 gMovieAllocCount;
 
 class MoviePlayerBase {

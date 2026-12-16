@@ -4,6 +4,7 @@
 #include "game/ps2/ml_timer.h"
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
+#include "game/sys/ml_mem.h"
 
 /*
  * mb_tree.c - MB scene-graph node tree (MB_TREE.OBJ).
@@ -77,7 +78,6 @@ mbnode* MBNodeLastSibling(mbnode* node);
 mbnode* MBNodePrevNode(mbnode* node);
 void MBNodeInsert(mbnode* node, mbnode* parent);
 extern void MBRemovePsys(mbnode* node);
-extern void* AllocMem(u32 size);
 extern void MBInitObjects(s32 enable);
 extern void MBInitBlits(s32 makeNodes);
 extern void MBInitPolys(s32 useHash);

@@ -2456,6 +2456,8 @@ extern void  msgPost(s32 message, s32 target, s32 value);
 extern char *LevelEnemyDesc(s32 slot);
 extern s32   toupper(s32 c);
 extern void  DoTexMods(void *atree);
+/* Not via game/sys/ml_mem.h: CritterInitHeader was compiled against an int
+ * return (no clrlwi; it truncates later); other callers see u8. */
 extern s32   MBSetupWad(s32 *wad, s32 base);
 extern s32   MBGetFromWad(s32 *wad, s32 key, s32 *sizeOut);
 extern s32   SafeRockActive(s32 idx);

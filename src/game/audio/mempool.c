@@ -17,6 +17,7 @@
  */
 #include "types.h"
 #include "game/ps2/fakelib.h"
+#include "game/sys/ml_mem.h"
 
 extern s32 gDcsMemLockOwner; /* dcsdrv.c */
 extern u32 gDcsMemLockTable[];
@@ -47,7 +48,6 @@ static s32 gnLock;
     "LIST Bad node 0x%08x -> 0x%08x\n"
 
 void mathStub1__Fv();
-void* AllocMem(u32 size);
 void* memset(void* dst, s32 value, u32 size);
 int printf(const char* format, ...);
 void qsort(void* base, u32 count, u32 width,

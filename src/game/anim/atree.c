@@ -9,6 +9,7 @@
 #include "game/atree.h"
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
+#include "game/sys/ml_mem.h"
 
 /* ---- types ---- */
 
@@ -169,7 +170,6 @@ extern int strncmp(const char *, const char *, unsigned long);
 extern char *strncpy(char *, const char *, u32);
 extern char *strncat(char *, const char *, u32);
 extern u32 strlen(const char *);
-extern void *AllocMem(s32 size);
 extern void DoTexModSub(TexMod *);
 extern void InitTexMod(TexMod *, s32);
 extern void *MBRemoveNode(void *, s32);

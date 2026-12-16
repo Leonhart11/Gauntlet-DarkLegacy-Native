@@ -1,5 +1,6 @@
 /* game/pb/pbutils.c: 0x800C8044-0x800C8294. From sabishii-bit's Gauntlet decomp (game/pb/pbutils.c), names mapped to this project's symbols. */
 #include "types.h"
+#include "game/sys/ml_mem.h"
 
 /* Midway "bulletproof" utilities (Xbox counterpart: PB_UTILS.OBJ - rand,
  * srand, pbRand, pbGetTime, pbSetTime, pbGetCPUTime, pbPulseTime; stricmp is
@@ -9,7 +10,6 @@ typedef s64 OSTime;
 OSTime OSGetTime(void);
 long time(long* t);
 
-extern u32 pbLoad;
 
 static u8 sNeedSeed = 1;
 

@@ -3,6 +3,7 @@
  * (MB_MODEL.OBJ). cflags_demo (-O4, -Cpp_exceptions on, -str reuse,readonly). */
 #include "types.h"
 #include "game/ps2/ml_error.h"
+#include "game/sys/ml_mem.h"
 
 /* ---- types ---- */
 typedef struct MBFileHandle {
@@ -138,17 +139,8 @@ typedef struct MBModelHeader {
 
 /* ---- externs ---- */
 extern s32 gClockFrameNumber;
-extern s32 mlmMemUsed;
 extern MBModelGlobals *gWinGlobals;
 
-MBFileHandle *StartFileRead(const char *, const char *, s32, s32, s32, void (*)());
-s32 FileSize(const char *, const char *);
-u32 MLMReadFile(const char *, const char *, s32, void *);
-void AllocMem(s32);
-s32 GetMemBase(void);
-s32 BytesFree(void);
-void LockMem(s32);
-void FreeUnlockedMem(s32);
 s32 pbGetCPUTime(void);
 void pbSetTime(s32);
 void pbSetupTexture(s32 idx);
@@ -452,7 +444,7 @@ s32 MBOX_AllocModelMem(s32 addr, s32 size, char *name) {
         if (end > avail) {
             FatalError("Not enough mem to alloc model", 0x800000);
         }
-        p = GetMemBase();
+        p = (s32)GetMemBase();
         end += 0x100 - (p & 0xFF);
         p += 0x100 - (p & 0xFF);
         AllocMem(end);
@@ -740,7 +732,7 @@ s32 MBOX_BGLoadModelDone(void) {
         addr = (s32)row->header;
         size = tbl->info[idx].geo_size;
         row->unready = 2;
-        slot->objRead = StartFileRead(name, sGeoFileName, 0, size, addr, BGLoadObjects);
+        slot->objRead = (MBFileHandle *)StartFileRead(name, sGeoFileName, 0, size, (void *)addr, BGLoadObjects);
         slot->state = 1;
         bulletproof_printf("MBOX loading(%d): %s/objects.ps2 [Time=%d]\n", idx, name, gClockFrameNumber);
         break;
@@ -764,7 +756,7 @@ s32 MBOX_BGLoadModelDone(void) {
         size = row->tex_size;
         addr = (s32)row->header + row->geo_size;
         row->unready = 3;
-        slot->texRead = StartFileRead(name, sTexFileName, 0, size, addr, BGLoadTextures);
+        slot->texRead = (MBFileHandle *)StartFileRead(name, sTexFileName, 0, size, (void *)addr, BGLoadTextures);
         slot->state = 3;
         bulletproof_printf("MBOX loading(%d): %s/textures.ps2 [Time=%d]\n", idx, name, gClockFrameNumber);
         break;

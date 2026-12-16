@@ -70,7 +70,7 @@ extern int gDemoMode;
 extern int __OSCurrHeap;
 
 /* ================= file-system state ================= */
-#include "game/ml_mem.h"
+#include "game/sys/ml_mem.h"
 
 /* ML_MEM owns two separate file records followed by eight lock watermarks.
  * GC record strides and accesses cover 0x12C bytes each; LockMem and
@@ -84,16 +84,11 @@ static int mlmLockStack[8];
 /* empty root path; 8 bytes would default to .sdata, but it lives in .data */
 __declspec(section ".data") char mlmRootPath[8] = "";
 
-/* forward decls (address order kept) */
-int do_threaded_io(MLFILE* f);
-void get_path(char* out, char* wad, char* name);
-int xReadFileSection(char* wad, char* name, int maxLen, void* dest);
-
 /* ============================================================== *
  *  file layer                                                     *
  * ============================================================== */
 
-void FreeHiMem(void)
+void FreeHiMem(int unused)
 {
 }
 
@@ -134,24 +129,24 @@ static inline int* FindWadEntry(int* wad, int key)
 }
 
 /* WAD directory lookup: {count@+4, entries@+8}, entry = {key,ofs,size,pad} */
-int MBGetFromWad(int* wad, int key, int* sizeOut)
+void* MBGetFromWad(void* wad, u32 key, s32* sizeOut)
 {
     int* result;
 
     result = NULL;
     if (wad != NULL) {
-        result = FindWadEntry(wad, key);
+        result = FindWadEntry((int*)wad, key);
     }
     if (result == NULL) {
         if (sizeOut != NULL) {
             *sizeOut = 0;
         }
-        return 0;
+        return NULL;
     }
     if (sizeOut != NULL) {
         *sizeOut = result[2];
     }
-    return result[1];
+    return (void*)result[1];
 }
 
 /* byte-swap a just-loaded WAD directory in place */
@@ -179,8 +174,9 @@ typedef struct MbSwapWorkspace {
     (output) = (swap).dst.word; \
 } while (0)
 
-int MBSetupWad(int* wad, int base)
+u8 MBSetupWad(void* table, char* base)
 {
+    int* wad = (int*)table;
     u32 i;
     u32 offset;
     MbSwapWorkspace work;
@@ -188,27 +184,27 @@ int MBSetupWad(int* wad, int base)
     if (wad == NULL) {
         return 0;
     }
-    *wad = base;
+    *wad = (int)base;
     MB_SWAP32_AT(wad[2], *(u32*)*wad, work.pair[5]);
     MB_SWAP32_AT(wad[1], *(u32*)(*wad + 4), work.pair[4]);
     if ((u32)wad[2] >= (u32)mlmMemBase) {
         return 0;
     }
-    wad[2] += base;
+    wad[2] += (int)base;
     MB_SWAP32_AT(*(u32*)*wad, wad[2], work.pair[3]);
     for (i = 0, offset = 0; i < (u32)wad[1]; i++, offset += 0x10) {
         int* e = (int*)(wad[2] + offset);
         MB_SWAP32_AT(e[0], e[0], work.pair[2]);
         MB_SWAP32_AT(e[1], e[1], work.pair[1]);
         MB_SWAP32_AT(e[2], e[2], work.pair[0]);
-        e[1] += base;
+        e[1] += (int)base;
     }
     return 1;
 }
 
 /* open a file into the async handle slot */
-MLFILE* StartFileRead(char* wad, char* name, int mode, int sizeHint,
-                      char* dest, void* callback)
+MLFILE* StartFileRead(const char* wad, const char* name, int mode, int sizeHint,
+                      void* dest, void* callback)
 {
     char full[256];
     char path[256];
@@ -490,9 +486,9 @@ void* AllocHiMem(u32 size)
     return (void*)result;
 }
 
-int GetHiMemCacheTop(void)
+u8* GetHiMemCacheTop(void)
 {
-    return (int)mlmMemBase + mlmMemLimit;
+    return mlmMemBase + mlmMemLimit;
 }
 
 void ResetAllocTot(void)
@@ -505,7 +501,7 @@ void ResetAllocTot(void)
  *  path + file helpers                                            *
  * ============================================================== */
 
-static inline void get_path_inline(char* out, char* wad, char* name)
+static inline void get_path_inline(char* out, const char* wad, const char* name)
 {
     char tmp[256];
 
@@ -525,7 +521,7 @@ static inline void get_path_inline(char* out, char* wad, char* name)
     strcat(out, tmp);
 }
 
-int FileMap(char* wad, char* name, char* dst, s32 n, u32* handle, s32* sizeOut)
+int FileMap(const char* wad, const char* name, char* dst, s32 n, u32* handle, s32* sizeOut)
 {
     char full[260];
     s32 size;
@@ -551,7 +547,7 @@ int FileMap(char* wad, char* name, char* dst, s32 n, u32* handle, s32* sizeOut)
     return 0;
 }
 
-int FileSize(char* wad, char* name)
+int FileSize(const char* wad, const char* name)
 {
     u8 unused[8];
     char full[256];
@@ -565,7 +561,7 @@ int FileSize(char* wad, char* name)
     return size;
 }
 
-int FileExists(char* wad, char* name)
+int FileExists(const char* wad, const char* name)
 {
     char full[256];
 
@@ -575,7 +571,7 @@ int FileExists(char* wad, char* name)
 
 /* Shared checked-reader behavior is visible in both native callers. The
  * original helper name and header placement have not been recovered. */
-static inline int MLMReadFileInline(char* wad, char* name, int maxLen, void* dest)
+static inline int MLMReadFileInline(const char* wad, const char* name, int maxLen, void* dest)
 {
     int read;
 
@@ -588,7 +584,7 @@ static inline int MLMReadFileInline(char* wad, char* name, int maxLen, void* des
     return read;
 }
 
-void* AllocFile(char* wad, char* name)
+void* AllocFile(const char* wad, const char* name)
 {
     int avail;
     int read;
@@ -610,12 +606,12 @@ void* AllocFile(char* wad, char* name)
     return dest;
 }
 
-int MLMReadFile(char* wad, char* name, int maxLen, void* dest)
+int MLMReadFile(const char* wad, const char* name, int maxLen, void* dest)
 {
     return MLMReadFileInline(wad, name, maxLen, dest);
 }
 
-int xReadFileSection(char* wad, char* name, int maxLen, void* dest)
+int xReadFileSection(const char* wad, const char* name, int maxLen, void* dest)
 {
     char full[256];
     char tmp[256];
@@ -666,7 +662,7 @@ void ClearMemLocks(void)
     mlmLockSaveTop = 0;
 }
 
-void get_path(char* out, char* wad, char* name)
+void get_path(char* out, const char* wad, const char* name)
 {
     char tmp[256];
 

@@ -16,6 +16,7 @@
 #include "game/mbobject.h"
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
+#include "game/sys/ml_mem.h"
 typedef struct Vec3f {
     f32 x, y, z;
 } Vec3f;
@@ -24,7 +25,6 @@ typedef struct Vec3f {
 void AddBoss(void *);
 void AddItemSub(Item *);
 void AddItemWobj(Item *);
-void* AllocMem(u32);
 s32 AnimateATree(void*, s32, s32);
 void* AtreeInit(void*, void*, const char*, u32);
 void* AtreeMatch(void*, void *, s32);
@@ -42,7 +42,6 @@ f32 DistanceToClosestPlayer(f32 *);
 void DoPlayerTexMods(int);
 void DrawText(s32, s32, s32, u32, const char*, ...);
 s32 EnemyDescType(void *);
-int FileExists(char *, char *);
 void * FindWORLDOBJ(void *);
 s16* FindWobjWanim(void *);
 f32 FloorPos(f32, f32, f32*, s32);
@@ -151,7 +150,6 @@ extern iteminfo* sDeathItemInfo;
 extern level_data* gCurLevel;
 extern s32 crystal_order[14];
 extern s64 gControllerButtons;
-extern u32 pbLoad;
 extern Item *sItems; /* the item array, gMaxItems entries */
 extern void* gSceneRoot;
 extern void* gWadAtreeHeaders[45];

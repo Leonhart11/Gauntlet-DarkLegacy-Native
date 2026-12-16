@@ -1,6 +1,7 @@
 /* game/world/world.c: 0x800A87C8-0x800AB8E0. From sabishii-bit's Gauntlet decomp (game/world/world.c), names mapped to this project's symbols. */
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
+#include "game/sys/ml_mem.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -725,7 +726,6 @@ extern void*  gSceneRoot;     /* default parent node                         */
 extern s32    time_stop_active;     /* global animation pause/step flag            */
 extern float  gClockFrameStep;  /* per-frame delta time (seconds)              */
 
-extern s32    mlmMemUsed;
 
 /* --- external API --- */
 extern void  MBTreeSetFlags();          /* set node display flag / show           */
@@ -746,13 +746,8 @@ extern void  WorldObjectExplode(WorldObj*, f32*);
 extern int   strcmp(const char*, const char*);
 extern char* strstr(const char*, const char*);
 extern char* strcpy(char*, const char*);
-extern s32   FileSize(void*, const char*);
-extern s32   FileExists(const char*, const char*);
-extern FInfo* StartFileRead(void*, const char*, s32, s32, void*, void*);
 extern void* MBOX_FindTexture_Sub(void*, s32, s32, s32, s32);
 extern s32   MBOX_AllocModel(const char*);
-extern s32   BytesFree(void);
-extern void* AllocMem(s32);
 
 /* InitWorldInfo (0x800A9E1C): allocate + initialise one WorldInfo's runtime
  * data from a just-loaded world block, and return the wobjs array base. */
@@ -1185,7 +1180,7 @@ s32 FinishLoadWorldAnim(void) {
 s32 StartLoadWorldAnim(void* dir) {
     if (gWorldInfo.atreelist != 0) {
         s32 size = FileSize(dir, "anim");
-        atree_finfo = StartFileRead(dir, "anim", 0, size,
+        atree_finfo = (FInfo *)StartFileRead(dir, "anim", 0, size,
                                     gWorldInfo.atreelist, BGLoadWorldFile);
         return 1;
     }
@@ -1222,7 +1217,7 @@ s32 StartWorldLoad(s32 arg) {
     case 0:
         if (loaded_world != 0) {
             s32 size = FileSize(load.base, "worlds");
-            world_finfo = StartFileRead(load.base, "worlds", 0, size,
+            world_finfo = (FInfo *)StartFileRead(load.base, "worlds", 0, size,
                                          loaded_world, BGLoadWorldFile);
             world_load_state = 1;
         } else {
@@ -1240,7 +1235,7 @@ s32 StartWorldLoad(s32 arg) {
     case 2:
         if (loaded_colworld != 0) {
             s32 size = FileSize(load.base, "colworlds");
-            world_finfo = StartFileRead(load.base, "colworlds", 0, size,
+            world_finfo = (FInfo *)StartFileRead(load.base, "colworlds", 0, size,
                                          loaded_colworld, BGLoadWorldFile);
             world_load_state = 3;
         } else {
