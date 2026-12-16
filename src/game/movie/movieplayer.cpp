@@ -110,7 +110,6 @@ struct MovieHeapObj {
     static void operator delete(void*) {}
 };
 
-/* ===== auto/text_800D860C.c ===== */
 #pragma push
 /* Functions from 0x800D860C to 0x800D8784, found by decomp-toolkit. */
 #include "common.h"
@@ -166,7 +165,6 @@ void VQCodebookToUYVY(void* arg0, u8* src, s32 n) {
 #pragma dont_inline reset
 #pragma pop
 
-/* ===== auto/text_800D8784.c ===== */
 #pragma push
 
 
@@ -190,7 +188,6 @@ s32 VQCodec::Release() {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_800D87FC.c ===== */
 #pragma push
 
 static inline void ConvertRGB565_87FC(u8* table, s32 count, VQDecoder* arg0) {
@@ -318,7 +315,6 @@ s32 VQDecodeDelta16(VQDecoder* arg0, s32 arg1, u8* arg2, s32 mode, BmpHeader* ar
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_800D8BCC.c ===== */
 #pragma push
 
 
@@ -443,7 +439,6 @@ s32 VQDecodeFull16(VQDecoder* arg0, s32 arg1, u8* arg2, s32 mode, BmpHeader* arg
 }
 #pragma pop
 
-/* ===== auto/text_800D8F28.c ===== */
 #pragma push
 
 
@@ -535,7 +530,6 @@ s32 VQDecodeDelta24(VQDecoder* arg0, s32 arg1, u8* arg2, BmpHeader* arg3, u8* ds
 #pragma opt_propagation reset
 #pragma pop
 
-/* ===== auto/text_800D91B4.c ===== */
 #pragma push
 
 
@@ -606,7 +600,6 @@ s32 VQDecodeFull24(VQDecoder* arg0, s32 arg1, u8* arg2, BmpHeader* arg3, u8* dst
 }
 #pragma pop
 
-/* ===== auto/text_800D93D4.c ===== */
 #pragma push
 s32 VQDecodeFrame(VQDecoder* arg0, s32 arg1, s32 arg2, u8* arg3, BmpHeader* arg4, u8* arg5) {
     u8 sp20[8];
@@ -657,7 +650,6 @@ s32 VQDecodeFrame(VQDecoder* arg0, s32 arg1, s32 arg2, u8* arg3, BmpHeader* arg4
 }
 #pragma pop
 
-/* ===== auto/text_800D9614.c ===== */
 #pragma push
 void VQCodec::DecodeAlt(VQDecodeArgs* arg1) {
     s32 a = arg1->srcFormat;
@@ -668,7 +660,6 @@ void VQCodec::DecodeAlt(VQDecodeArgs* arg1) {
 }
 #pragma pop
 
-/* ===== auto/text_800D9648.c ===== */
 #pragma push
 void VQCodec::Decode(VQDecodeArgs* arg1) {
     s32 a = arg1->srcFormat;
@@ -679,7 +670,6 @@ void VQCodec::Decode(VQDecodeArgs* arg1) {
 }
 #pragma pop
 
-/* ===== auto/text_800D967C.c ===== */
 #pragma push
 
 
@@ -691,7 +681,6 @@ void VQCodec::SetFormatArgs(VQSetFormatArgs *arg1) {
 }
 #pragma pop
 
-/* ===== auto/text_800D96B0.c ===== */
 #pragma push
 
 
@@ -745,7 +734,6 @@ s32 VQCodec::SetFormat(s32 unused, BmpHeader* hdr) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_800D9874.c ===== */
 #pragma push
 /* Functions from 0x800D9874 to 0x800D99AC, found by decomp-toolkit. */
 #include "common.h"
@@ -799,7 +787,6 @@ s32 MovieValidateFrameFormat(void *unused, void *arg1, s32 unused2) {
 }
 #pragma pop
 
-/* ===== auto/text_800D99AC.c ===== */
 #pragma push
 
 #pragma auto_inline off
@@ -821,7 +808,6 @@ s32 VQGetOutputFormat(void* arg0, BmpHeader *arg1, BmpHeader *arg2) {
 #pragma auto_inline reset
 #pragma pop
 
-/* ===== auto/text_800D9A14.c ===== */
 #pragma push
 
 
@@ -872,7 +858,6 @@ s32 RingBufRead(RingBuf *rb, u8 *dst, s32 len, u8 consume) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_800D9B48.c ===== */
 #pragma push
 
 
@@ -910,7 +895,6 @@ s32 RingBufWrite(RingBuf *rb, u8 *src, s32 len) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_800D9C34.c ===== */
 #pragma push
 /* Functions from 0x800D9C34 to 0x800D9C5C, found by decomp-toolkit. */
 #include "common.h"
@@ -930,7 +914,6 @@ s32 RingBufUsed(RingBuf *arg0) {
 #pragma dont_inline reset
 #pragma pop
 
-/* ===== auto/text_800D9C5C.c ===== */
 #pragma push
 
 
@@ -964,7 +947,6 @@ extern "C" void RingBufAlloc(RingBufHeap* this_, s32 arg1) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_800D9CF4.c ===== */
 #pragma push
 
 
@@ -998,7 +980,6 @@ extern "C" RingBufDataOwner* RingBufDestroy(RingBufDataOwner* this_, s16 flags) 
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_800D9DA4.c ===== */
 #pragma push
 /* Functions from 0x800D9DA4 to 0x800D9DBC, found by decomp-toolkit. */
 #include "common.h"
@@ -1013,7 +994,6 @@ void RingBufInit(RingBuf *arg0) {
 #pragma dont_inline reset
 #pragma pop
 
-/* ===== auto/text_800D9DBC.c ===== */
 #pragma push
 
 s32 VQUnpack(void* arg0, u8* arg1, s32 arg2, u8* arg3) {
@@ -1024,7 +1004,6 @@ s32 VQUnpack(void* arg0, u8* arg1, s32 arg2, u8* arg3) {
 }
 #pragma pop
 
-/* ===== auto/text_800D9DF0.c ===== */
 #pragma push
 
 #pragma optimize_for_size on
@@ -1080,7 +1059,6 @@ void VQLzDecompress(u8 *src, s32 size, u8 *dst, s32 *outSize) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_800D9F20.c ===== */
 #pragma push
 
 
@@ -1112,7 +1090,6 @@ void MovieServeAudio(MovieAudioState *p) {
 #pragma auto_inline reset
 #pragma pop
 
-/* ===== auto/text_800D9FEC.c ===== */
 #pragma push
 
 
@@ -1237,7 +1214,6 @@ static inline void vertex_800D9FEC(f32 x, f32 y, f32 z, f32 s, f32 t) {
 
 #pragma pop
 
-/* ===== auto/text_800DA60C.c ===== */
 #pragma push
 
 
@@ -1727,5 +1703,4 @@ extern "C" void PlayVQMovie(char *name)
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_800DB21C.c ===== */
 }

@@ -45,20 +45,12 @@ typedef struct DynGridCell {
 extern Item* sItems;    /* sItems pool base (symbol still named lbl_ here) */
 extern s32 sNumItems;         /* sItems pool count */
 
-#define ene_pool sItems
-#define ene_pool_num sNumItems
-#define itm_pool gEnemies
-#define itm_pool_num gNumEnemies
-#define gWorldBounds gWorldInfo
 
 /* Tuning constants that live in the module's read-only pool. */
 extern const f32 sGridZero;   /* 0.0f */
 extern const f32 sGridExtentMul;   /* grid extent multiplier */
 extern const f64 sGridDim;   /* 1.0 */
 
-#define kGridZero sGridZero
-#define kGridExtentMul sGridExtentMul
-#define kGridDim sGridDim
 
 /* --- module state (DYNGRID.OBJ file-locals) --- */
 extern DynGridCell enegrid[DYNGRID_DIM][DYNGRID_DIM]; /* enegrid */
@@ -105,7 +97,7 @@ s32 NextGridEnemy(void)
         ene_idx = enegrid[ene_z][ene_x].enemy;
     }
     if (idx >= 0) {
-        ene_idx = ene_pool[idx].gridnext;
+        ene_idx = sItems[idx].gridnext;
         return idx;
     }
     return -1;
@@ -119,7 +111,7 @@ void StartEnemyGrid(f32* pos, f32 r)
     f32 pad;
     u8 unused[16];
 
-    if (r > kGridZero)
+    if (r > sGridZero)
         pad = enegrid_ene_pad + r;
     else
         pad = -r;
@@ -150,7 +142,7 @@ s32 NextGridItem(void)
         itm_idx = enegrid[itm_z][itm_x].item;
     }
     if (idx >= 0) {
-        itm_idx = itm_pool[idx].gridnext;
+        itm_idx = gEnemies[idx].gridnext;
         return idx;
     }
     return -1;
@@ -162,7 +154,7 @@ void StartItemGrid(f32* pos, f32 r)
     f32 pad;
     u8 unused[16];
 
-    if (r > kGridZero)
+    if (r > sGridZero)
         pad = enegrid_itm_pad + r;
     else
         pad = -r;
@@ -200,10 +192,10 @@ void SetupDynGrid(void)
         cz++;
     }
 
-    for (i = 0; i < ene_pool_num; i++) {
+    for (i = 0; i < sNumItems; i++) {
         s16 old;
         s16* slot;
-        Item* e = &ene_pool[i];
+        Item* e = &sItems[i];
         if (e->active == -1)
             continue;
         if (e->info->type == -1)
@@ -220,10 +212,10 @@ void SetupDynGrid(void)
     f32 itemX0 = enegrid_x0;
     f32 itemInv = enegrid_invwidth;
     f32 itemZ0 = enegrid_z0;
-    for (i = 0; i < itm_pool_num; i++) {
+    for (i = 0; i < gNumEnemies; i++) {
         s16 old;
         s16* slot;
-        Enemy* it = &itm_pool[i];
+        Enemy* it = &gEnemies[i];
         if (!it->state)
             continue;
         cx = clampcell((int)((it->objgrp.worldmat[3][0] - itemX0) * itemInv));
@@ -242,17 +234,17 @@ void InitDynGrid(f32 item_pad, f32 enemy_pad)
 {
     f32 ext_x, ext_z, ext;
 
-    enegrid_x0 = gWorldBounds.worldmin[0];
-    enegrid_z0 = gWorldBounds.worldmin[2];
+    enegrid_x0 = gWorldInfo.worldmin[0];
+    enegrid_z0 = gWorldInfo.worldmin[2];
 
-    ext_x = gWorldBounds.worldmax[0] - enegrid_x0;
-    ext_z = gWorldBounds.worldmax[2] - enegrid_z0;
+    ext_x = gWorldInfo.worldmax[0] - enegrid_x0;
+    ext_z = gWorldInfo.worldmax[2] - enegrid_z0;
     ext = (ext_x > ext_z) ? ext_x : ext_z;
 
     enegrid_itm_pad = item_pad;
     enegrid_ene_pad = enemy_pad;
-    enegrid_width = ext * kGridExtentMul;
-    enegrid_invwidth = (f32)(kGridDim / enegrid_width);
+    enegrid_width = ext * sGridExtentMul;
+    enegrid_invwidth = (f32)(sGridDim / enegrid_width);
 }
 
 /* grid constants (.sdata2 0x803466A0); defined after the code, which reads

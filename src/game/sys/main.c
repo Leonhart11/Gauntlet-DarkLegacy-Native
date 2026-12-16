@@ -152,7 +152,6 @@ s32 sMovieIdx2 = -1;
 GXColor sBootClearColor = {0, 0, 0, 0};
 
 
-/* ===== auto/text_80067AE0.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -170,7 +169,6 @@ void SetAmbientSpecial(f32 farg0, f32 farg1) {
 }
 #pragma pop
 
-/* ===== auto/text_80067B0C.c ===== */
 #pragma push
 #pragma exceptions on
 void serve_busy(s32 arg0) {
@@ -186,7 +184,6 @@ void serve_busy(s32 arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_80067B58.c ===== */
 #pragma push
 #pragma exceptions on
 char* movie_list1[] = {
@@ -258,7 +255,6 @@ void main_init(void) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_80067E00.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -307,7 +303,6 @@ void test_movies(void) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_80067F88.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -464,7 +459,6 @@ void main(void) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_80068408.c ===== */
 #pragma push
 #pragma exceptions on
 void main_report_cb(char **arg0, s32 arg1) {
@@ -479,7 +473,6 @@ void main_report_cb(char **arg0, s32 arg1) {
 }
 #pragma pop
 
-/* ===== auto/text_8006845C.c ===== */
 #pragma push
 #pragma exceptions on
 void main_print_cb(char *arg0) {
@@ -502,7 +495,6 @@ void main_print_cb(char *arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_800684D4.c ===== */
 #pragma push
 #pragma exceptions on
 #pragma optimize_for_size on

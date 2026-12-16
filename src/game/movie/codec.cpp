@@ -83,7 +83,6 @@ u8* gDTextBuf = sClampMid;
 u32 gDTextInitCount;
 }
 
-/* ===== auto/text_800DC100.c ===== */
 extern "C" {
 u32 ReadF32LE(u8* src) {
     u32 val;
@@ -117,7 +116,6 @@ u16 ReadU16LE(u8* src) {
 }
 }
 
-/* ===== auto/text_800DC034.c ===== */
 #pragma push
 #pragma optimize_for_size on
 Codec::Codec() {
@@ -138,7 +136,6 @@ Codec::Codec() {
 }
 #pragma pop
 
-/* ===== auto/text_800DBF6C.c ===== */
 #pragma push
 #pragma optimize_for_size on
 Codec::~Codec() {
@@ -147,7 +144,6 @@ Codec::~Codec() {
 }
 #pragma pop
 
-/* ===== auto/text_800DBE98.c ===== */
 extern "C" void VQYCbCrToRGB(void* arg0, u8* p) {
     f32 y, cb, cr;
     f32 r, g, b;

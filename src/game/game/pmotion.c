@@ -1,7 +1,6 @@
 /* game/game/pmotion.c: 0x8008091c-0x80089120, merged from 24 single-function units. */
 #include "common.h"
 
-/* ===== auto/text_8008091C.c ===== */
 #pragma push
 /* auto/text_8008091C.c: get_player_pos from sabishii-bit's draft of get_player_pos (game/game/pmotion.c): their file with the other functions removed, names mapped to this project's symbols. */
 /*
@@ -61,11 +60,9 @@ typedef unsigned long size_t;
 #ifdef __MWERKS__
 #define DECL_SECT(name) __declspec(section name)
 #define WEAKFUNC __declspec(weak)
-#define ASM asm
 #else
 #define DECL_SECT(name)
 #define WEAKFUNC
-#define ASM
 #endif
 
 #define SECTION_INIT DECL_SECT(".init")
@@ -1620,7 +1617,6 @@ extern s32   sPowerupsHandle;
 extern void* sPowerupsBuf;
 extern s32   sItemFile0Handle;
 extern void* sGoodWizObj;        /* level-zero item resource buffer */
-#define sItemFile0Buf sGoodWizObj
 extern s32   sItemFile1Handle;
 extern void* sItemFile1Buf;
 extern u32   sItemRandSeed;
@@ -2017,7 +2013,6 @@ typedef struct Effect {
 /* ------------------------------------------------------------------ */
 
 extern Player gPlayers[]; /* gPlayerRecords[4], stride 0x335C */
-#define gPlayerRecords gPlayers
 #define PREC_STRIDE 0x335C
 #define PF(p, off, T) (*(T*)((u8*)(p) + (off)))
 #ifndef offsetof
@@ -2743,7 +2738,6 @@ extern FloorCollisionResult gFloorCollisionInfo;
 #undef STUB
 #pragma pop
 
-/* ===== auto/text_80081104.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -2825,7 +2819,6 @@ s32 try_location(u8 *a, Player *b, f32 *pos, f32 *out, s32 *outRes, s32 flag) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_80081434.c ===== */
 #pragma push
 #pragma exceptions on
 static inline void *fn_80081434_get74(Player *obj) {
@@ -2875,7 +2868,6 @@ void PlayerMotion_SetAnimState(Player *obj) {
 }
 #pragma pop
 
-/* ===== auto/text_80081504.c ===== */
 #pragma push
 /* auto/text_80081504.c: PlayerMotion from sabishii-bit's draft of PlayerMotion (game/game/pmotion.c): their file with the other functions removed, names mapped to this project's symbols. */
 /*
@@ -2909,11 +2901,9 @@ void PlayerMotion_SetAnimState(Player *obj) {
 #ifdef __MWERKS__
 #define DECL_SECT(name) __declspec(section name)
 #define WEAKFUNC __declspec(weak)
-#define ASM asm
 #else
 #define DECL_SECT(name)
 #define WEAKFUNC
-#define ASM
 #endif
 
 #define SECTION_INIT DECL_SECT(".init")
@@ -3375,7 +3365,6 @@ typedef struct Item {
 } Item; /* 0xF0 */
 
 /* ---- items.c globals (r13 / SDA-relative in the DOL) --------------------- */
-#define sItemFile0Buf sGoodWizObj
 /* NB: the "weapons"/"powerups" resource names are string literals in
  * LoadWeapons/LoadPowerups (-str readonly: <=8 bytes -> .sdata2/r2). */
 
@@ -3500,7 +3489,6 @@ struct atreeheader; /* size 0xF0 */
 /* player records                                                      */
 /* ------------------------------------------------------------------ */
 
-#define gPlayerRecords gPlayers
 #define PREC_STRIDE 0x335C
 #define PF(p, off, T) (*(T*)((u8*)(p) + (off)))
 #ifndef offsetof
@@ -5915,7 +5903,6 @@ player_motion_grab_done:
 #undef STUB
 #pragma pop
 
-/* ===== auto/text_80085FA0.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -5975,7 +5962,6 @@ f32 ModifyPlayerDpos(Player *arg0, f32 *a, f32 *b, f32 farg0, f32 farg1, u32 fla
 #pragma pop
 #pragma pop
 
-/* ===== auto/text_8008619C.c ===== */
 #pragma push
 /* Functions from 0x8008619C to 0x800862DC, found by decomp-toolkit. */
 #include "common.h"
@@ -6021,7 +6007,6 @@ int PlayerMotion_ClipDpos(Player *self, s32 unused, f32 *vel, f32 *a, f32 *b) {
 }
 #pragma pop
 
-/* ===== auto/text_800862DC.c ===== */
 #pragma push
 #pragma optimize_for_size on
 void PlayerMotion_FloorFX(Player *arg0, WorldObj *arg1, f32 *arg2, f32 *arg3)
@@ -6069,7 +6054,6 @@ void PlayerMotion_FloorFX(Player *arg0, WorldObj *arg1, f32 *arg2, f32 *arg3)
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_80086470.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -6191,7 +6175,6 @@ s32 PlayerKnockback(Player *obj, f32 *out, f32 facing) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_800867F0.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -6230,7 +6213,6 @@ void PlayerMotion_FindClosestPlayer(Player *self, f32 *dir, s32 arg2, f32 farg0)
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_80086924.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -6270,7 +6252,6 @@ void PlayerMotion_HitTarget(Player *arg0, void *arg1, f32 range, s32 arg2) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_80086A24.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -6348,7 +6329,6 @@ s32 PlayerMotion_DamageTarget(Player *arg0, s32 arg1, s32 arg2, f32 *arg3, s32 a
 }
 #pragma pop
 
-/* ===== auto/text_80086C78.c ===== */
 #pragma push
 #pragma exceptions on
 #pragma optimize_for_size on
@@ -6514,7 +6494,6 @@ f32 PlayerGetTarget(Player *self, f32 *pos, f32 *dir, f32 *out, int *hitp, u8 **
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_80087280.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -6586,7 +6565,6 @@ s32 DoTransporter(Player *arg0, f32 *arg1, f32 *arg2, f32 farg0) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_80087490.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -6624,7 +6602,6 @@ void DoExit(Player *arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_8008760C.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -6711,7 +6688,6 @@ s32 PlayerCollideEnemies(Player *arg0, f32 *arg1, f32 *arg2, f32 *arg3, s32 arg4
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_80087830.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -6783,7 +6759,6 @@ s32 PlayerCollidePlayers(Player *self, f32 *a, f32 *b, f32 *out, s32 first, f32 
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_80087A20.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -6904,7 +6879,6 @@ s32 PlayerCollideItems(Player *arg0, f32 *arg1, f32 *arg2, f32 *arg3, f32 radius
 }
 #pragma pop
 
-/* ===== auto/text_80087E14.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -6946,7 +6920,6 @@ int PlayerNewFloor(FloorCollisionResult *a, Player *b, f32 *out) {
 }
 #pragma pop
 
-/* ===== auto/text_80087F88.c ===== */
 #pragma push
 #pragma optimize_for_size on
 #pragma exceptions on
@@ -6982,7 +6955,6 @@ extern "C" s32 PlayerCheckFloor(Player *arg0, WorldObj *arg1, f32 *arg2) {
 }
 #pragma pop
 
-/* ===== auto/text_80088068.c ===== */
 #pragma push
 #pragma exceptions on
 #pragma optimize_for_size on
@@ -7192,7 +7164,6 @@ s32 PlayerCollideFloor(Player *arg0, f32 *arg1, f32 *arg2, s32 arg3, f32 farg0, 
 }
 #pragma pop
 
-/* ===== auto/text_80088688.c ===== */
 #pragma push
 s32 PlayerCheckMovingFloor_80088688(Player *arg0) {
     f32 angle = -(3.0 + arg0->col_height);
@@ -7208,7 +7179,6 @@ s32 PlayerCheckMovingFloor_80088688(Player *arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_80088714.c ===== */
 #pragma push
 /* auto/text_80088714.c: PlayerCollideWalls from sabishii-bit's draft of PlayerCollideWalls (game/game/pmotion.c): their file with the other functions removed, names mapped to this project's symbols. */
 /*
@@ -7242,11 +7212,9 @@ s32 PlayerCheckMovingFloor_80088688(Player *arg0) {
 #ifdef __MWERKS__
 #define DECL_SECT(name) __declspec(section name)
 #define WEAKFUNC __declspec(weak)
-#define ASM asm
 #else
 #define DECL_SECT(name)
 #define WEAKFUNC
-#define ASM
 #endif
 
 #define SECTION_INIT DECL_SECT(".init")
@@ -7708,7 +7676,6 @@ typedef struct Item {
 } Item; /* 0xF0 */
 
 /* ---- items.c globals (r13 / SDA-relative in the DOL) --------------------- */
-#define sItemFile0Buf sGoodWizObj
 /* NB: the "weapons"/"powerups" resource names are string literals in
  * LoadWeapons/LoadPowerups (-str readonly: <=8 bytes -> .sdata2/r2). */
 
@@ -7833,7 +7800,6 @@ struct atreeheader; /* size 0xF0 */
 /* player records                                                      */
 /* ------------------------------------------------------------------ */
 
-#define gPlayerRecords gPlayers
 #define PREC_STRIDE 0x335C
 #define PF(p, off, T) (*(T*)((u8*)(p) + (off)))
 #ifndef offsetof
@@ -7978,7 +7944,6 @@ s32 PlayerCollideWalls(f32 range, Player* p, f32* pos, f32* dpos) {
 #undef STUB
 #pragma pop
 
-/* ===== auto/text_80088938.c ===== */
 #pragma push
 #define PI 3.141592654
 
@@ -8133,7 +8098,6 @@ s32 GetPlayerDMotion(Player *obj, f32 dir) {
 #pragma exceptions reset
 #pragma pop
 
-/* ===== auto/text_80088EF4.c ===== */
 #pragma push
 static inline f32 fabsf_inline_80088EF4(f32 x) {
     f32 y;

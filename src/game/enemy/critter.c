@@ -50,11 +50,9 @@ typedef unsigned long size_t;
 #ifdef __MWERKS__
 #define DECL_SECT(name) __declspec(section name)
 #define WEAKFUNC __declspec(weak)
-#define ASM asm
 #else
 #define DECL_SECT(name)
 #define WEAKFUNC
-#define ASM
 #endif
 
 #define SECTION_INIT DECL_SECT(".init")
@@ -1496,7 +1494,6 @@ extern s32   sPowerupsHandle;
 extern void* sPowerupsBuf;
 extern s32   sItemFile0Handle;
 extern void* sGoodWizObj;        /* level-zero item resource buffer */
-#define sItemFile0Buf sGoodWizObj
 extern s32   sItemFile1Handle;
 extern void* sItemFile1Buf;
 extern u32   sItemRandSeed;
@@ -3661,7 +3658,6 @@ static inline void CritterDamagePlayerInline(Player *player, Critter *c,
 
 
 
-/* ===== auto/text_8004229C.c ===== */
 
 void HealthMeterInit(void);
 void CritterInit(void)
@@ -3693,7 +3689,6 @@ void CritterInit(void)
     gBossDead = 0;
     HealthMeterInit();
 }
-/* ===== auto/text_800400F0.c ===== */
 #define TAG(s) (((s)[0] << 24) | ((s)[1] << 16) | ((s)[2] << 8) | (s)[3])
 
 
@@ -4010,7 +4005,6 @@ void CritterInitHeader(void *hdr, void *file)
     }
 }
 
-/* ===== auto/text_8003FF98.c ===== */
 
 void CritterInitSfx(CritterFileHeader *h, int idx, int arg) {
     char buf[0x20];
@@ -4048,7 +4042,6 @@ void CritterInitSfx(CritterFileHeader *h, int idx, int arg) {
     }
 }
 
-/* ===== auto/text_8003FC4C.c ===== */
 
 
 
@@ -4159,7 +4152,6 @@ void CritterInitMoves(CritterPackedType *def) {
     def->patterns = &list->patterns[def->patternidx];
 }
 
-/* ===== auto/text_8003FBD0.c ===== */
 /* 0x8003FBD0 -- initialize the move tables of every loaded type/subtype. */
 void CritterInitAllMoves(void)
 {
@@ -4175,7 +4167,6 @@ void CritterInitAllMoves(void)
     }
 }
 
-/* ===== auto/text_8003F9F4.c ===== */
 
 
 
@@ -4216,7 +4207,6 @@ void CritterLoadFinish(CritterPackedType *arg0) {
     }
 }
 
-/* ===== auto/text_8003F83C.c ===== */
 /* 0x8003F83C -- bind one type header to its container resource and publish
  * it in the type/subtype lookup table. */
 void CritterAllocType(void *hdr, void *move, s32 arg)
@@ -4255,7 +4245,6 @@ void CritterAllocType(void *hdr, void *move, s32 arg)
 #undef M
 }
 
-/* ===== auto/text_8003F81C.c ===== */
 /* Functions from 0x8003F81C to 0x8003F83C, found by decomp-toolkit. */
 
 /* 0x8003F81C */
@@ -4264,7 +4253,6 @@ struct CritterHeader *CritterTypeLoaded(s32 type, s32 subtype)
     return gCritterHeaders[type][subtype];
 }
 
-/* ===== auto/text_8003F784.c ===== */
 
 void CritterLoadAllTypes(s32 arg0) {
     s32 i;
@@ -4280,7 +4268,6 @@ void CritterLoadAllTypes(s32 arg0) {
     }
 }
 
-/* ===== auto/text_8003F5D4.c ===== */
 
 
 
@@ -4359,7 +4346,6 @@ s32 CritterLoadStartNext(void)
     return 0;
 }
 
-/* ===== auto/text_8003F5B4.c ===== */
 /* Functions from 0x8003F5B4 to 0x8003F5D4, found by decomp-toolkit. */
 
 /* 0x8003F5B4 -- advance the byte destination unless the loader is user-owned. */
@@ -4371,7 +4357,6 @@ void CritterBGLoadFile(MLFILE *loader)
     loader->destbuf += loader->destbufsize;
 }
 
-/* ===== auto/text_8003F414.c ===== */
 
 
 
@@ -4428,7 +4413,6 @@ s32 CritterLoadDone(s32 maxBytes)
     return result;
 }
 
-/* ===== auto/text_8003F3AC.c ===== */
 
 /* 0x8003F3AC -- allocate a load slot, read the file, and build its header. */
 s32 CritterLoadFile(const char *wad, const char *name)
@@ -4440,7 +4424,6 @@ s32 CritterLoadFile(const char *wad, const char *name)
     return idx;
 }
 
-/* ===== auto/text_8003F1F0.c ===== */
 
 
 
@@ -4511,7 +4494,6 @@ void CritterAddAnimInsts(Critter *c, f32 *matrix)
     }
 }
 
-/* ===== auto/text_8003EEF8.c ===== */
 
 
 
@@ -4608,7 +4590,6 @@ void CritterInitColnodes(Critter *obj) {
     }
 }
 
-/* ===== auto/text_8003EDC4.c ===== */
 
 static inline void clearSubRefs(Critter *ctx, s32 i) {
     s32 j;
@@ -4649,7 +4630,6 @@ void CritterRemoveColnodeSub(Critter *c, MBObject *node, s32 mode)
     }
 }
 
-/* ===== auto/text_8003EB8C.c ===== */
 
 
 
@@ -4727,7 +4707,6 @@ void CritterUpdateSkinfx(Critter *c)
     }
 }
 
-/* ===== auto/text_8003EA4C.c ===== */
 
 /* 0x8003EA4C -- tear down a critter instance: detach scene nodes, kill sfx,
  * recurse into linked children, free colnode list, then clear the slot. */
@@ -4776,7 +4755,6 @@ void CritterDelInst(Critter *c)
     c->state = 0;
 }
 
-/* ===== auto/text_8003E920.c ===== */
 /* 0x8003E920 -- bind a fresh critter instance to its loaded header: reset move
  * bookkeeping, scale starting health by the level, and zero the per-move and
  * hit-node scratch tables. */
@@ -4825,7 +4803,6 @@ void CritterInitInst(Critter *c, struct CritterHeader *hdr)
     }
 }
 
-/* ===== auto/text_8003E7D0.c ===== */
 
 /* 0x8003E7D0 -- create the optional HUD meter and attach the optional
  * in-world red health-fill geometry described by the critter header. */
@@ -4877,7 +4854,6 @@ void CritterAddHealthMeter(Critter *c)
     }
 }
 
-/* ===== auto/text_8003E3E8.c ===== */
 
 static inline void *getLinkedEnt(u8 *obj, s32 idx) {
     void *p;
@@ -4972,7 +4948,6 @@ void CritterInitGeo(Critter *arg0_, f32 (*arg1_)[4], s32 arg2) {
     }
 }
 
-/* ===== auto/text_8003E2E8.c ===== */
 /* 0x8003E2E8 -- reserve the first free critter pool slot, wipe it, and stamp
  * it with a fresh index + rolling unique id. */
 Critter *CritterEmptyInst(void)
@@ -5007,7 +4982,6 @@ Critter *CritterEmptyInst(void)
     return c;
 }
 
-/* ===== auto/text_8003E048.c ===== */
 
 
 
@@ -5097,7 +5071,6 @@ Critter *CritterNewInst(s32 type, s32 sub, f32 (*arg2)[4]) {
     return obj;
 }
 
-/* ===== auto/text_8003DE70.c ===== */
 
 
 /* 0x8003DE70 -- create and configure a particle system from one descriptor. */
@@ -5153,7 +5126,6 @@ void CritterDoParticle(Critter *c, CritterSfxRecord *sfx, s32 node)
     }
 }
 
-/* ===== auto/text_8003DC64.c ===== */
 
 
 
@@ -5227,7 +5199,6 @@ done:
     return result;
 }
 
-/* ===== auto/text_8003D7E0.c ===== */
 
 /* 0x8003D7E0 */
 s32 CritterDoSfx(Critter *c, s32 sfx, f32 *position, s32 parented, s32 parentSfxIndex)
@@ -5374,7 +5345,6 @@ s32 CritterDoSfx(Critter *c, s32 sfx, f32 *position, s32 parented, s32 parentSfx
     return result;
 }
 
-/* ===== auto/text_8003D0A4.c ===== */
 
 
 
@@ -5644,7 +5614,6 @@ done:
     return result;
 }
 
-/* ===== auto/text_8003CA98.c ===== */
 static inline void CritterReleasePlayer_8003CA98(Critter *c, CritterDamageDef *damageDef, f32 *dir, s32 held);
 /* 0x8003CA98 -- dispatch one move action descriptor on activation or release. */
 void CritterDoDamage(Critter *c, s32 action, s32 phase, s32 active)
@@ -5811,7 +5780,6 @@ static inline void CritterReleasePlayer_8003CA98(Critter *c, CritterDamageDef *d
     c->grabpidx = -1;
 }
 
-/* ===== auto/text_8003C988.c ===== */
 
 
 
@@ -5858,7 +5826,6 @@ s32 CritterFindMoveType(Critter *c, s32 type, s32 mode)
     return result;
 }
 
-/* ===== auto/text_8003C8D4.c ===== */
 /* Functions from 0x8003C8D4 to 0x8003C988, found by decomp-toolkit. */
 
 /* 0x8003C8D4 -- classify the desired move against the current move's
@@ -5904,7 +5871,6 @@ s32 CritterAnimInterrupt(CritterMove *a, CritterMove *b)
     return result;
 }
 
-/* ===== auto/text_8003C6FC.c ===== */
 
 
 s32 DeleteEffect(s32, s32);
@@ -5977,7 +5943,6 @@ void CritterMoveDone(Critter *c, s32 moveIndex)
     c->holdtime = 0.0f;
 }
 
-/* ===== auto/text_8003C40C.c ===== */
 static inline s32 fn_8003C40C_GetIdx(u8 *obj) {
     s16 a = *(s16 *)(obj + 0x11E);
     s16 b;
@@ -6066,7 +6031,6 @@ void CritterAnimate(u8 *obj) {
     }
 }
 
-/* ===== auto/text_8003C11C.c ===== */
 
 
 
@@ -6199,7 +6163,6 @@ u32 CritterCopyAnim(Critter *c, CritterMove *move, s32 frame)
     return result;
 }
 
-/* ===== auto/text_8003BDF4.c ===== */
 
 /* 0x8003BDF4 -- choose the root critter's next action from lifecycle,
  * explicit links, AI mode and pending damage reactions. */
@@ -6261,7 +6224,6 @@ void CritterGetDoAction(Critter *c)
     c->dmgtype &= ~0x130;
 }
 
-/* ===== auto/text_8003BC28.c ===== */
 
 /* 0x8003BC28 -- select a child-pattern move, with damage reactions taking
  * precedence over the ordinary linked continuation. */
@@ -6298,7 +6260,6 @@ void CritterChildGetPattern(Critter *c)
     }
 }
 
-/* ===== auto/text_8003BAFC.c ===== */
 
 /* 0x8003BAFC -- select a ready critical move when its target player is
  * currently attacking. */
@@ -6348,7 +6309,6 @@ void CritterLookForCriticalMove(Critter *c)
     }
 }
 
-/* ===== auto/text_8003B7D8.c ===== */
 
 
 /* 0x8003B7D8 -- continue the current child-pattern sequence or choose the
@@ -6484,7 +6444,6 @@ void CritterChildCriticalMove(Critter *c)
     }
 }
 
-/* ===== auto/text_8003B67C.c ===== */
 
 
 
@@ -6557,7 +6516,6 @@ void CritterLookForReady(Critter *c)
     }
 }
 
-/* ===== auto/text_8003B4CC.c ===== */
 
 
 
@@ -6634,7 +6592,6 @@ void CritterGetNextMove(Critter *c)
     }
 }
 
-/* ===== auto/text_8003B300.c ===== */
 
 
 
@@ -6687,7 +6644,6 @@ void CritterActivate(Critter *c, CritterMove *move, s32 frame)
     }
 }
 
-/* ===== auto/text_8003B1CC.c ===== */
 
 static inline void *GetModel(u8 *obj, s32 idx) {
     void *model = *(void **)(obj + 0xC0);
@@ -6732,7 +6688,6 @@ void CritterMoveSetup(u8 *arg0, u8 *arg1) {
     GetWorldMat(*(void **)(arg0 + 0xD0), (f32 *)(arg0 + 0x398), 0);
 }
 
-/* ===== auto/text_8003AF4C.c ===== */
 
 static inline f32 yaw2(f32 x, f32 z) {
     return atan2(x, z);
@@ -6829,7 +6784,6 @@ void CritterRotate(Critter *c, CritterMove *move)
     }
 }
 
-/* ===== auto/text_8003A9C4.c ===== */
 
 s32 CritterTranslate(Critter *c_, CritterMove *move_) {
     u8 *obj = (u8 *)c_;
@@ -7034,7 +6988,6 @@ s32 CritterTranslate(Critter *c_, CritterMove *move_) {
     return ret;
 }
 
-/* ===== auto/text_8003A838.c ===== */
 
 
 
@@ -7089,7 +7042,6 @@ void CritterDropItem(Critter *arg0) {
     }
 }
 
-/* ===== auto/text_8003A73C.c ===== */
 
 
 static inline void initTimers(void) {
@@ -7140,7 +7092,6 @@ void CritterProcessSafeRocks(void)
     }
 }
 
-/* ===== auto/text_80039AD8.c ===== */
 static inline void CritGetTgtPrintInfo_80039AD8(Critter *c, f32 *angptr, f32 *distptr,
                                       char *mvstr);
 /* 0x80039AD8 -- run boss target distribution, pattern selection and the
@@ -7465,7 +7416,6 @@ static inline void CritGetTgtPrintInfo_80039AD8(Critter *c, f32 *angptr, f32 *di
     *distptr = dist;
 }
 
-/* ===== auto/text_800396A4.c ===== */
 
 
 static inline f32 SpeedScale800396A4(f32 range, f32 value) {
@@ -7615,7 +7565,6 @@ s32 CritterGolemAI(Critter *c)
     return 1;
 }
 
-/* ===== auto/text_800395C8.c ===== */
 /* Functions from 0x800395C8 to 0x800396A4, found by decomp-toolkit. */
 
 
@@ -7667,7 +7616,6 @@ void CritterUpdateCounters(Critter *c)
     }
 }
 
-/* ===== auto/text_8003946C.c ===== */
 
 
 
@@ -7723,7 +7671,6 @@ void CritterDoKnockback(Critter *c)
     }
 }
 
-/* ===== auto/text_80038DDC.c ===== */
 
 
 
@@ -8008,7 +7955,6 @@ ai_done:
     return 1;
 }
 
-/* ===== auto/text_80038D18.c ===== */
 
 static inline void countPlayers_80038D18(void) {
     s32 count = 0;
@@ -8043,7 +7989,6 @@ s32 ProcessCritterList(void)
     return total;
 }
 
-/* ===== auto/text_800383A8.c ===== */
 
 
 
@@ -8307,7 +8252,6 @@ s32 CritterDamage(Critter *obj, f32 damage, s32 player, u32 flags, f32 *pos, f32
     return 0;
 }
 
-/* ===== auto/text_800380F0.c ===== */
 
 
 
@@ -8414,7 +8358,6 @@ f32 CritterLineRootColSub(Critter *c, f32 *origin, f32 *forward,
     return dist;
 }
 
-/* ===== auto/text_80037F84.c ===== */
 
 
 
@@ -8480,7 +8423,6 @@ Critter *CritterLineCollide(f32 *arg0, f32 *arg1, f32 farg0, f32 farg1, f32 *arg
     return (Critter *)found;
 }
 
-/* ===== auto/text_80037D34.c ===== */
 /* Functions from 0x80037D34 to 0x80037F84, found by decomp-toolkit. */
 
 
@@ -8579,7 +8521,6 @@ void CritterCollideStart(f32 *pt, f32 rad, Critter *skip)
     crit_colidx = 0;
 }
 
-/* ===== auto/text_80037C08.c ===== */
 
 
 
@@ -8626,7 +8567,6 @@ s32 CritterLineNodeColSub(Critter *c, f32 *origin, f32 *forward,
     return 0;
 }
 
-/* ===== auto/text_80037A10.c ===== */
 
 
 
@@ -8722,7 +8662,6 @@ Critter *CritterExpCollide(f32 *origin, f32 *forward, f32 radius,
     return NULL;
 }
 
-/* ===== auto/text_800378C8.c ===== */
 
 
 
@@ -8777,7 +8716,6 @@ s32 CritterExpNodeColSub(Critter *c, f32 radius, f32 squaredExpand,
     return 0;
 }
 
-/* ===== auto/text_80037734.c ===== */
 
 
 
@@ -8859,7 +8797,6 @@ next:
     return 0;
 }
 
-/* ===== auto/text_800374FC.c ===== */
 
 
 
@@ -8974,7 +8911,6 @@ void *CritterMoveNodeCol(f32 radius, f32 height, f32 *origin,
     return NULL;
 }
 
-/* ===== auto/text_800372A0.c ===== */
 
 static inline f32 fabsf_inline(f32 x) {
     *(u32 *)&x &= 0x7FFFFFFF;
@@ -9058,7 +8994,6 @@ f32 CritterCalcTarget(Critter *c, CritterTargetCriteria *moveTarget, f32 *target
     return score;
 }
 
-/* ===== auto/text_800371BC.c ===== */
 /* Functions from 0x800371BC to 0x800372A0, found by decomp-toolkit. */
 
 
@@ -9095,7 +9030,6 @@ void CritterInsertTarget(Critter *c, CritterTargetInfo *target)
     }
 }
 
-/* ===== auto/text_80036FBC.c ===== */
 
 
 
@@ -9166,7 +9100,6 @@ void CritterGetTargetPlayers(Critter *c)
     }
 }
 
-/* ===== auto/text_80036E00.c ===== */
 /* Functions from 0x80036E00 to 0x80036FBC, found by decomp-toolkit. */
 
 
@@ -9223,7 +9156,6 @@ void CritterResolveMultipleTargets(Critter *obj) {
     }
 }
 
-/* ===== auto/text_80036C70.c ===== */
 
 
 
@@ -9272,7 +9204,6 @@ void CritterGetSingleTargetPlayer(Critter *c)
     }
 }
 
-/* ===== auto/text_80036B5C.c ===== */
 
 /* 0x80036B5C -- score one entry in the critter's target list against the
  * optional move targeting constraints. */
@@ -9314,7 +9245,6 @@ f32 CritterReCalcTarget(Critter *c, CritterTargetCriteria *moveTarget, s32 targe
     return range;
 }
 
-/* ===== auto/text_80036A58.c ===== */
 
 
 
@@ -9351,7 +9281,6 @@ s32 CritterGetTargetSub(Critter *arg0, CritterTargetCriteria *arg1, s32 arg2) {
     return result;
 }
 
-/* ===== auto/text_80036958.c ===== */
 
 
 static inline f32 vecLenSq(f32 *v) {
@@ -9421,7 +9350,6 @@ done:
     return result;
 }
 
-/* ===== auto/text_800368DC.c ===== */
 /* Functions from 0x800368DC to 0x80036958, found by decomp-toolkit. */
 
 
@@ -9448,7 +9376,6 @@ void CritterDamagedPlayer(s32 slot, s32 id, f32 amount)
     gCritterPool[i].playerDamage[slot].receivedTime = gGameTime;
 }
 
-/* ===== auto/text_800367CC.c ===== */
 
 s32 CritterDamagePlayer(s32 *arg0, u8 *arg1, u8 *arg2, s32 arg3, f32 *arg4, f32 hitTime, s32 arg5) {
     s32 flags = *(s32 *)(arg2 + 4) | arg3;
@@ -9473,7 +9400,6 @@ s32 CritterDamagePlayer(s32 *arg0, u8 *arg1, u8 *arg2, s32 arg3, f32 *arg4, f32 
     return hit;
 }
 
-/* ===== auto/text_80036740.c ===== */
 
 
 /* 0x80036740 -- award experience to one player (who >= 0) or all four active
@@ -9497,7 +9423,6 @@ void CritterAwardExp(int who, f32 amount)
     }
 }
 
-/* ===== auto/text_80036424.c ===== */
 /* 0x80036424 -- test an expanded critter node/body volume against players. */
 s32 CritterNodePlayerCollide(Critter *c, struct CritterDamageDef *damage,
                               s32 enabled)
@@ -9588,7 +9513,6 @@ s32 CritterNodePlayerCollide(Critter *c, struct CritterDamageDef *damage,
     return bestPlayer;
 }
 
-/* ===== auto/text_80036138.c ===== */
 
 
 static inline void hitPlayer_80036138(u8 *arg0, u8 *arg1, u8 *p, f32 *dir) {
@@ -9727,7 +9651,6 @@ static void CritterSetDifficulty(Critter *c)
     c->difficulty = speed;
 }
 
-/* ===== auto/text_80035E48.c ===== */
 
 #define WRAP_ANGLE(a) ((a) > 3.141592654 ? (a) - 6.283185308 : ((a) <= -3.141592654 ? 6.283185308 + (a) : (a)))
 
@@ -9788,7 +9711,6 @@ void NodeLookAtPos(void *obj, f32 *target, f32 *yaw, f32 *pitch, f32 rotLimitY, 
     CreatePYRMatrix(obj, rot);
 }
 
-/* ===== auto/text_80035D08.c ===== */
 void CritterLookAtPlayer(u8 *obj, s32 *msg) {
     f32 pos[3];
     u8 *data;
@@ -9831,7 +9753,6 @@ void CritterLookAtPlayer(u8 *obj, s32 *msg) {
     }
 }
 
-/* ===== auto/text_80035BC8.c ===== */
 /* 0x80035BC8 -- choose an available safe rock, or the available rock nearest
  * a requested player. */
 s32 SafeRockNearestTarget(s32 player)
@@ -9880,7 +9801,6 @@ s32 SafeRockNearestTarget(s32 player)
     return bestIndex;
 }
 
-/* ===== auto/text_800359F0.c ===== */
 
 static inline void Vec3_800359F0_Add(Vec3_800359F0 *out, Vec3_800359F0 *a, Vec3_800359F0 *b) {
     out->x = a->x + b->x;
@@ -9958,7 +9878,6 @@ s32 CritterNodeEnemyCollide(Critter *c, void *damageDef)
     return count;
 }
 
-/* ===== auto/text_800358B0.c ===== */
 
 void CritterWorldDamage(Critter *c, void *arg1, f32 *arg2, f32 *arg3) {
     f32 dir[3];
@@ -10001,7 +9920,6 @@ void CritterWorldDamage(Critter *c, void *arg1, f32 *arg2, f32 *arg3) {
     }
 }
 
-/* ===== auto/text_80035408.c ===== */
 
 
 
@@ -10163,7 +10081,6 @@ s32 CritterCollideWorld(Critter *c, f32 *delta) {
     return result;
 }
 
-/* ===== auto/text_800351B0.c ===== */
 
 s32 CritterCollidePlayers(u8 *arg0, f32 *arg1) {
     s32 found;
@@ -10232,7 +10149,6 @@ s32 CritterCollidePlayers(u8 *arg0, f32 *arg1) {
     return count;
 }
 
-/* ===== auto/text_80034F60.c ===== */
 /* 0x80034F60 -- stop translation against collidable item records returned by
  * the item grid. */
 s32 CritterCollideItems(Critter *c, f32 *delta, s32 hits)
@@ -10326,7 +10242,6 @@ s32 CritterCollideItems(Critter *c, f32 *delta, s32 hits)
 /* ==================================================================== */
 
 
-/* ===== auto/text_80034CFC.c ===== */
 
 s32 CritterCollideEnemies(u8 *arg0, f32 *arg1) {
     f32 unused[4];

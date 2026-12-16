@@ -492,7 +492,6 @@ void StdCamStartUpdate(void);
 void DebugCamControlInputs(void);
 
 
-/* ===== auto/text_8006DC2C.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -501,7 +500,6 @@ s32 StdCamLimitPlayerDpos(NcPlayer* player, f32* vel, s32 slide) {
 }
 #pragma pop
 
-/* ===== auto/text_8006DC64.c ===== */
 #pragma push
 #pragma optimize_for_size on
 s32 NewCamLimitPlayerDpos(NcCamera *cam, NcPlayer *obj, f32 *vel, s32 slide) {
@@ -589,7 +587,6 @@ s32 NewCamLimitPlayerDpos(NcCamera *cam, NcPlayer *obj, f32 *vel, s32 slide) {
 }
 #pragma pop
 
-/* ===== auto/text_8006DF34.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -761,7 +758,6 @@ s32 StdCamUpdate(NcCamera *cam) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_8006E51C.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -804,7 +800,6 @@ s32 UpdateCam(void) {
 #pragma pop
 
 
-/* ===== auto/text_8006E654.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -1071,7 +1066,6 @@ void StdCamStartUpdate(void) {
 #pragma opt_propagation reset
 #pragma pop
 
-/* ===== auto/text_8006EC18.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -1093,7 +1087,6 @@ void CurTransmitterBlink(s32 arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_8006ECD4.c ===== */
 #pragma push
 void StdCamReturn(void) {
     f32 t;
@@ -1106,7 +1099,6 @@ void StdCamReturn(void) {
 }
 #pragma pop
 
-/* ===== auto/text_8006ED44.c ===== */
 #pragma push
 /* Functions from 0x8006ED44 to 0x8006ED50, found by decomp-toolkit. */
 void StdCamFreeze(void) {
@@ -1114,7 +1106,6 @@ void StdCamFreeze(void) {
 }
 #pragma pop
 
-/* ===== auto/text_8006ED50.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -1196,7 +1187,6 @@ f32 CalcDist(Vec3 *a, Vec3 *b, NcPlane *planes, f32 angle, f32 z) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_8006EF98.c ===== */
 #pragma push
 #pragma optimize_for_size on
 void CalcFrustrumNormals(Vec3 *pos, Vec3 *unused, NcPlane *out, f32 angle) {
@@ -1262,7 +1252,6 @@ void CalcFrustrumNormals(Vec3 *pos, Vec3 *unused, NcPlane *out, f32 angle) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_8006F16C.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -1357,7 +1346,6 @@ void StdCamInit(s32 arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_8006F418.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -1436,7 +1424,6 @@ void CamInit(NcCamera *cam, NcMarker *src) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_8006F678.c ===== */
 #pragma push
 /* Functions from 0x8006F678 to 0x8006F8F0, found by decomp-toolkit. */
 #pragma optimize_for_size on
@@ -1512,7 +1499,6 @@ f32 GetPlayerAvgPos(f32 *out, f32 *outMin, f32 *outMax, s32 mode) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_8006F8F0.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -1606,7 +1592,6 @@ s32 CamGetPlayerAvgPos(f32 *out, s32 flags) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_8006FBAC.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -1645,7 +1630,6 @@ NcMarker *GetTransmitter(f32 *pos) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_8006FCDC.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -1695,7 +1679,6 @@ NcMarker *GetTransmitter3D(f32 *p) {
 #pragma pop
 #pragma pop
 
-/* ===== auto/text_8006FE30.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -1720,7 +1703,6 @@ void DebugCamExtract(void) {
 }
 #pragma pop
 
-/* ===== auto/text_8006FF1C.c ===== */
 #pragma push
 #pragma exceptions on
 #pragma optimize_for_size on
@@ -1767,7 +1749,6 @@ s32 DebugCamUpdate(void) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_80070144.c ===== */
 #pragma push
 /* Functions from 0x80070144 to 0x80070340, found by decomp-toolkit. */
 
@@ -1809,7 +1790,6 @@ s32 LimitYawPitch(f32 farg0, f32 farg1, NcCamera *arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_80070340.c ===== */
 #pragma push
 #pragma optimize_for_size on
 void CamLookInDir(f32 *dir, NcCamera *camera) {
@@ -1849,7 +1829,6 @@ void CamLookInDir(f32 *dir, NcCamera *camera) {
 }
 #pragma pop
 
-/* ===== auto/text_800704EC.c ===== */
 #pragma push
 #pragma optimize_for_size on
 void DebugCamControlInputs(void) {
@@ -1930,7 +1909,6 @@ void DebugCamControlInputs(void) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_80070930.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -1941,7 +1919,6 @@ void DebugCamInit(void) {
 }
 #pragma pop
 
-/* ===== auto/text_80070968.c ===== */
 #pragma push
 /* Functions from 0x80070968 to 0x80070A60, found by decomp-toolkit. */
 

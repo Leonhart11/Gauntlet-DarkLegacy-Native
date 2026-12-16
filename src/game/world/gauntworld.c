@@ -373,7 +373,6 @@ void *AllocMem(s32);
 s32 FileExists(char *, char *);
 void MLMReadFile(char *, char *, s32, void *);
 
-/* ===== auto/text_80055CB8.c ===== */
 #pragma push
 #pragma optimize_for_size on
 struct worldanim *FindWobjWanim(s32 arg0) {
@@ -392,7 +391,6 @@ struct worldanim *FindWobjWanim(s32 arg0) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_80055D08.c ===== */
 #pragma push
 #pragma optimize_for_size on
 void DoWorldAnimation(void) {
@@ -425,7 +423,6 @@ void DoWorldAnimation(void) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_80055E04.c ===== */
 #pragma push
 void WorldObjectExplode(WorldObj *arg0, s32 arg1) {
     WorldExplosion(arg1);
@@ -437,7 +434,6 @@ void WorldObjectExplode(WorldObj *arg0, s32 arg1) {
 }
 #pragma pop
 
-/* ===== auto/text_80055E60.c ===== */
 #pragma push
 #pragma optimize_for_size on
 s32 WorldExplosion(s32 arg0) {
@@ -475,7 +471,6 @@ s32 WorldExplosion(s32 arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_80055F68.c ===== */
 #pragma push
 s32 LoadGauntWorldDone(s32 arg0, s32 arg1) {
     s32 id;
@@ -604,7 +599,6 @@ s32 LoadGauntWorldDone(s32 arg0, s32 arg1) {
 }
 #pragma pop
 
-/* ===== auto/text_8005636C.c ===== */
 #pragma push
 typedef struct MLFILEView {
     /* 0x00 */ s32 complete;
@@ -621,7 +615,6 @@ void BGLoadFile(MLFILEView *arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_8005638C.c ===== */
 #pragma push
 #pragma optimize_for_size on
 
@@ -732,7 +725,6 @@ s32 LoadGauntWorldStart(s32 level) {
 }
 #pragma pop
 
-/* ===== auto/text_80056698.c ===== */
 #pragma push
 #pragma optimize_for_size on
 s32 GauntLoadWorld(s32 arg0, s32 arg1) {
@@ -759,7 +751,6 @@ s32 GauntLoadWorld(s32 arg0, s32 arg1) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_8005674C.c ===== */
 #pragma push
 
 static inline s32 matchName_8005674C(level_data *level, const char *b) {
@@ -997,7 +988,6 @@ void world_update(void) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_80057024.c ===== */
 #pragma push
 static inline int IsLevel80057024(const level_data *level, const char *world) {
     if (level->name[0] == world[0] && (level->name[1] == 0 || level->name[1] == world[1]) &&
@@ -1155,7 +1145,6 @@ void GauntWorldInit(void) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_800575CC.c ===== */
 #pragma push
 
 #pragma optimize_for_size on
@@ -1199,7 +1188,6 @@ void PrintWorldMemSizes(void) {
 }
 #pragma pop
 
-/* ===== auto/text_8005773C.c ===== */
 #pragma push
 #pragma push
 #pragma optimize_for_size on
@@ -1267,7 +1255,6 @@ void GetEnemyTypes(void) {
 #pragma pop
 #pragma pop
 
-/* ===== auto/text_80057978.c ===== */
 #pragma push
 /* Functions from 0x80057978 to 0x80057B30, found by decomp-toolkit. */
 #include "common.h"
@@ -1347,7 +1334,6 @@ char *LevelEnemyDesc(s32 arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_80057B30.c ===== */
 #pragma push
 
 #pragma optimize_for_size on
@@ -1369,7 +1355,6 @@ s32 FindWave(s8 *str) {
 }
 #pragma pop
 
-/* ===== auto/text_80057BC8.c ===== */
 #pragma push
 /* Functions from 0x80057BC8 to 0x80057C14, found by decomp-toolkit. */
 #include "common.h"
@@ -1386,7 +1371,6 @@ s32 WorldNumLevels(s32 arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_80057C14.c ===== */
 #pragma push
 #pragma optimize_for_size on
 s32 NextAttractWave(s32 arg0) {
@@ -1445,7 +1429,6 @@ again:
 }
 #pragma pop
 
-/* ===== auto/text_80057D94.c ===== */
 #pragma push
 /* Functions from 0x80057D94 to 0x80057F44, found by decomp-toolkit. */
 #include "common.h"
@@ -1523,7 +1506,6 @@ s32 NextWorldLevel(s32 mask) {
 }
 #pragma pop
 
-/* ===== auto/text_80057F44.c ===== */
 #pragma push
 #pragma optimize_for_size on
 #pragma optimize_for_size on
@@ -1561,7 +1543,6 @@ s32 LoadValidWave(s32 arg0, s32 arg1) {
 }
 #pragma pop
 
-/* ===== auto/text_80058078.c ===== */
 #pragma push
 #define TAG(s) (((s)[0] << 24) | ((s)[1] << 16) | ((s)[2] << 8) | (s)[3])
 
@@ -1818,7 +1799,6 @@ void ResolveWorldData(s32 idx) {
 }
 #pragma pop
 
-/* ===== auto/text_80059CB4.c ===== */
 #pragma push
 #pragma optimize_for_size on
 void ResolveWorldDataPointers(void) {
@@ -1936,7 +1916,6 @@ void ResolveWorldDataPointers(void) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_8005A098.c ===== */
 #pragma push
 #pragma opt_propagation off
 #pragma opt_strength_reduction off

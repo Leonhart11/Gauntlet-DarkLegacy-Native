@@ -604,7 +604,6 @@ s32 options_state;
 char optglobals[0x40];
 OPTMENU *optionsStack[16];
 s32 optionsAudioAndPrefs30[8];
-/* ===== auto/text_80070A60.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -629,7 +628,6 @@ s32 HintMenu(s32 arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_80070B00.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -641,7 +639,6 @@ void TitleMenuEnd(void) {
 }
 #pragma pop
 
-/* ===== auto/text_80070B3C.c ===== */
 #pragma push
 /* Functions from 0x80070B3C to 0x80070BA4, found by decomp-toolkit. */
 s32 TitleMenu(s32 arg0) {
@@ -664,7 +661,6 @@ s32 TitleMenu(s32 arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_80070BA4.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -674,7 +670,6 @@ void TitleMenuInit(s32 arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_80070BD8.c ===== */
 #pragma push
 /* Functions from 0x80070BD8 to 0x80070BDC, found by decomp-toolkit. */
 
@@ -683,7 +678,6 @@ void DeleteOptionBlits(void) {
 }
 #pragma pop
 
-/* ===== auto/text_80070BDC.c ===== */
 #pragma push
 BOOL OptionsDone(void) {
     if (FireScrollActive() != 0) {
@@ -696,18 +690,16 @@ BOOL OptionsDone(void) {
 }
 #pragma pop
 
-/* ===== auto/text_80070C24.c ===== */
 #pragma push
 #pragma exceptions on
 
-#define HELD64 gControllerButtons
 
 static inline u32 PackColor(s32 *c) {
     return ((c[0] & 0xFF) << 16) | ((c[1] & 0xFF) << 8) | (c[2] & 0xFF);
 }
 
 static inline s32 IsHeld64(u64 mask) {
-    return (HELD64 & mask) != 0;
+    return (gControllerButtons & mask) != 0;
 }
 
 static inline s32 ClampInt(s32 v, s32 lo, s32 hi) {
@@ -1360,7 +1352,6 @@ s32 DoOptions(void) {
 }
 #pragma pop
 
-/* ===== auto/text_80071E1C.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -1411,7 +1402,6 @@ s32 OptionsStart(s32 arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_80071F20.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -1449,7 +1439,6 @@ void do_screenmenu(void) {
 }
 #pragma pop
 
-/* ===== auto/text_800721C8.c ===== */
 #pragma push
 #define CTL_RGB(d) ((u8)((s32 *)((d) + 0xE4))[2] | ((u8)((s32 *)((d) + 0xE4))[0] << 16 | (u8)((s32 *)((d) + 0xE4))[1] << 8))
 
@@ -1506,7 +1495,6 @@ void do_controlsmenu(OPTMENU *menu, s32 arg1) {
 #pragma pop
 #pragma pop
 
-/* ===== auto/text_8007234C.c ===== */
 #pragma push
 #pragma exceptions on
 static inline void fn_8007234C_draw(VolumeBar *bar, OPTMENU *obj, OPTITEM *e, s32 t, s32 sel) {
@@ -1552,7 +1540,6 @@ void do_audiomenu(OPTMENU *obj) {
 }
 #pragma pop
 
-/* ===== auto/text_80072470.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -1595,7 +1582,6 @@ void position_audioslider(VolumeBar *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_800725D8.c ===== */
 #pragma push
 #pragma exceptions on
 #pragma optimize_for_size on
@@ -1616,7 +1602,6 @@ void start_audioslider(VolumeBar *arg0) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_800726A8.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -1744,7 +1729,6 @@ s32 do_optmenu(OPTMENU *obj, s32 arg1) {
 }
 #pragma pop
 
-/* ===== auto/text_80072AA4.c ===== */
 #pragma push
 typedef struct OPTCOLORS {
     u8 pad0[0xD8];
@@ -2113,7 +2097,6 @@ void show_optmenu(OPTMENU *menu) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_80073718.c ===== */
 #pragma push
 /* same as remove_optmenu */
 inline void fn_80073718_reset(OPTMENU *arg0) {
@@ -2187,7 +2170,6 @@ void end_optmenu(s32 arg0, s32 arg1) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_80073998.c ===== */
 #pragma push
 
 
@@ -2232,7 +2214,6 @@ s32 finish_optmenu(OPTMENU *obj, s32 force) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_80073AD8.c ===== */
 #pragma push
 void remove_optmenu(OPTMENU *arg0) {
     AtreeDelete(&arg0->anim);
@@ -2250,7 +2231,6 @@ void remove_optmenu(OPTMENU *arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_80073B54.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -2261,7 +2241,6 @@ void end_all_optmenus(void) {
 }
 #pragma pop
 
-/* ===== auto/text_80073B8C.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -2291,7 +2270,6 @@ void start_optmenu(OPTMENU *arg0, s32 arg1) {
 }
 #pragma pop
 
-/* ===== auto/text_80073C78.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -2391,7 +2369,6 @@ void start_optmenu_nostack(OPTMENU *obj, s32 id) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_80073FE4.c ===== */
 #pragma push
 #pragma exceptions on
 #pragma optimize_for_size on
@@ -2466,7 +2443,6 @@ void next_rune_hint(s32 arg0)
 }
 #pragma pop
 
-/* ===== auto/text_80074164.c ===== */
 #pragma push
 #pragma optimize_for_size on
 void next_legend_hint(s32 arg0) {
@@ -2522,7 +2498,6 @@ retry:
 }
 #pragma pop
 
-/* ===== auto/text_800742F4.c ===== */
 #pragma push
 #pragma optimize_for_size on
 void next_boss_hint(s32 arg0) {
@@ -2579,7 +2554,6 @@ retry:
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_80074484.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -2609,7 +2583,6 @@ void next_general_hint(s32 arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_80074548.c ===== */
 #pragma push
 void OptionsSetup(void) {
     AudioSetVolMusic(OPTG.music_vol);

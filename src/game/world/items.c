@@ -860,7 +860,6 @@ s32 lbl_8011C8B8[8] = { 4, 2, 6, 5, 1, 7, 8, 3 };
 s32 lbl_8011C8D8[3] = { 10, 5, 2 };  /* generator max by level */
 s32 lbl_8011C8E4[3] = { 5, 10, 15 }; /* generator rate by level */
 
-/* ===== auto/text_800678E8.c ===== */
 #pragma push
 void InitItems(void) {
     extern s32 sItemFile1Handle;
@@ -871,7 +870,6 @@ void InitItems(void) {
     sItemFile1Handle = -1;
 }
 #pragma pop
-/* ===== auto/text_8006784C.c ===== */
 #pragma push
 
 void ResetItems(void) {
@@ -895,7 +893,6 @@ void ResetItems(void) {
 }
 #pragma pop
 
-/* ===== auto/text_80067780.c ===== */
 #pragma push
 
 void LoadItems(void) {
@@ -912,7 +909,6 @@ void LoadItems(void) {
 }
 #pragma pop
 
-/* ===== auto/text_8006773C.c ===== */
 #pragma push
 void SetupItemTexMods(void) {
     if (sGoodWizObj != NULL) {
@@ -924,7 +920,6 @@ void SetupItemTexMods(void) {
 }
 #pragma pop
 
-/* ===== auto/text_8006772C.c ===== */
 #pragma push
 void UnloadWeaponsPowerups(void) {
     extern s32 sWeaponsHandle;
@@ -934,7 +929,6 @@ void UnloadWeaponsPowerups(void) {
 }
 #pragma pop
 
-/* ===== auto/text_800676EC.c ===== */
 #pragma push
 
 void LoadWeapons(void) {
@@ -944,7 +938,6 @@ void LoadWeapons(void) {
 }
 #pragma pop
 
-/* ===== auto/text_800676A0.c ===== */
 #pragma push
 void LoadPowerups(char *arg0) {
     if (arg0 == NULL) {
@@ -956,7 +949,6 @@ void LoadPowerups(char *arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_8006763C.c ===== */
 #pragma push
 void SetupWeaponPowerupTexMods(void) {
     s32 i;
@@ -973,7 +965,6 @@ void SetupWeaponPowerupTexMods(void) {
 }
 #pragma pop
 
-/* ===== auto/text_800675F8.c ===== */
 #pragma push
 s32 RandItemIdx(s32 n, s32 mod, s32 advance) {
     s32 r = mod != 0 ? ((sItemRandSeed >> 5) + n) % mod : 0;
@@ -985,7 +976,6 @@ s32 RandItemIdx(s32 n, s32 mod, s32 advance) {
 }
 #pragma pop
 
-/* ===== auto/text_800674F4.c ===== */
 #pragma push
 
 u8 * (AtreeMatchAnyHeader)(char *name, s32 searchAll) {
@@ -1018,7 +1008,6 @@ u8 * (AtreeMatchAnyHeader)(char *name, s32 searchAll) {
 }
 #pragma pop
 
-/* ===== auto/text_8006734C.c ===== */
 #pragma push
 
 void InitItemInfoData(void) {
@@ -1058,7 +1047,6 @@ void InitItemInfoData(void) {
 }
 #pragma pop
 
-/* ===== auto/text_80067210.c ===== */
 #pragma push
 
 LookoutParam* FindClosestWaypoint(f32 maxDist, f32* pos, s32 all) {
@@ -1101,7 +1089,6 @@ LookoutParam* NextWaypoint(LookoutParam* lp) {
 }
 #pragma pop
 
-/* ===== auto/text_800671A8.c ===== */
 #pragma push
 
 LookoutParam* (FindLookoutParam)(s32 arg0) {
@@ -1119,7 +1106,6 @@ LookoutParam* (FindLookoutParam)(s32 arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_80067050.c ===== */
 #pragma push
 
 void * (add_arrow)(int a0, int a1, int a2, f32 *a3, f32 *a4, f32 *m) {
@@ -1160,7 +1146,6 @@ void * (add_arrow)(int a0, int a1, int a2, f32 *a3, f32 *a4, f32 *m) {
 }
 #pragma pop
 
-/* ===== auto/text_80066F48.c ===== */
 #pragma push
 
 s32 ShowCameras(s32 arg0) {
@@ -1202,7 +1187,6 @@ s32 ShowCameras(s32 arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_80066E6C.c ===== */
 #pragma push
 
 s32 ShowMilestones(s32 arg0) {
@@ -1232,7 +1216,6 @@ s32 ShowMilestones(s32 arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_80066C90.c ===== */
 #pragma push
 
 void LinkTriggerToCam(s32 cam, s32 id) {
@@ -1285,7 +1268,6 @@ void LinkTriggerToCam(s32 cam, s32 id) {
 }
 #pragma pop
 
-/* ===== auto/text_80066BF0.c ===== */
 #pragma push
 void RuneCamActivate(s32 a) {
     Transmitter *p = sRuneCameras[a];
@@ -1300,7 +1282,6 @@ void RuneCamActivate(s32 a) {
 }
 #pragma pop
 
-/* ===== auto/text_80066B80.c ===== */
 #pragma push
 void WindowCamActivate(s32 idx) {
     Transmitter *p = sWindowCameras[idx];
@@ -1330,7 +1311,6 @@ char *sItemSubtypeNames[17] = {
     "SPECIAL", "RUNESTONE", "BOSSKEY", "OBELISK", "QUEST", "SCROLL", "GEMSTONE", "FEATHER"
 };
 
-/* ===== auto/text_80066B00.c ===== */
 #pragma push
 void SumnerCamActivate(s32 a, s32 b) {
     Transmitter *p = sSumnerCameras[a][b];
@@ -1344,14 +1324,12 @@ void SumnerCamActivate(s32 a, s32 b) {
 }
 #pragma pop
 
-/* ===== auto/text_80066AC4.c ===== */
 #pragma push
 void CrystalCamActivate(void) {
     TriggerCameraActivate(0, sCrystalCamera->pos, sCrystalCamera->pyr, 0x32, 0, 0);
 }
 #pragma pop
 
-/* ===== auto/text_800669E8.c ===== */
 #pragma push
 
 void SetPlayerStartPos(s32 idx) {
@@ -1375,7 +1353,6 @@ void SetPlayerStartPos(s32 idx) {
 }
 #pragma pop
 
-/* ===== auto/text_800668F8.c ===== */
 #pragma push
 
 static inline f32 fn_800668F8_distSq(f32 *a, f32 *b) {
@@ -1409,7 +1386,6 @@ s32 (ClosestStartPos)(f32 *pos) {
 }
 #pragma pop
 
-/* ===== auto/text_8006626C.c ===== */
 #pragma push
 
 static inline Transmitter *AddTransmitter(locator *loc) {
@@ -1580,7 +1556,6 @@ void AddLocatorInstList(void) {
 }
 #pragma pop
 
-/* ===== auto/text_80066080.c ===== */
 #pragma push
 
 static inline MILESTONE *GetMilestone(MILESTONE *table, s32 idx) {
@@ -1640,7 +1615,6 @@ void (update_player_milestone)(struct Player* obj) {
 }
 #pragma pop
 
-/* ===== auto/text_80066054.c ===== */
 #pragma push
 void (GetMilestonePos)(s32 idx, f32* pos) {
     pos[0] = sMilestones[idx].objgrp.worldmat[3][0];
@@ -1649,7 +1623,6 @@ void (GetMilestonePos)(s32 idx, f32* pos) {
 }
 #pragma pop
 
-/* ===== auto/text_80065E28.c ===== */
 #pragma push
 
 s32 (RegisterItemWobj)(WorldObj* obj, s16 type, s32 x, s32 y, s32 z) {
@@ -1700,7 +1673,6 @@ s32 (RegisterItemWobj)(WorldObj* obj, s16 type, s32 x, s32 y, s32 z) {
 }
 #pragma pop
 
-/* ===== auto/text_80065D98.c ===== */
 #pragma push
 s32 (ItemVisible)(Item *arg0) {
     s32 cur;
@@ -1733,7 +1705,6 @@ s32 (ItemVisible)(Item *arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_80065B60.c ===== */
 #pragma push
 
 static inline void InitSnd(Item *obj, s32 mode) {
@@ -1822,7 +1793,6 @@ void (SetItemGeo)(Item *obj, void *model, char *name, u32 flags) {
 }
 #pragma pop
 
-/* ===== auto/text_800646F8.c ===== */
 #pragma push
 /* auto/text_800646F8.c: SetItem from sabishii-bit's draft of SetItem (game/world/items.c): their file with the other functions removed, names mapped to this project's symbols. */
 
@@ -2654,7 +2624,6 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
 #undef params
 #pragma pop
 
-/* ===== auto/text_80064614.c ===== */
 #pragma push
 void MatchTransporters(void) {
     s32 i;
@@ -2678,7 +2647,6 @@ void MatchTransporters(void) {
 }
 #pragma pop
 
-/* ===== auto/text_80064390.c ===== */
 #pragma push
 
 void LinkItemTriggers(void) {
@@ -2744,7 +2712,6 @@ void LinkItemTriggers(void) {
 }
 #pragma pop
 
-/* ===== auto/text_800642C8.c ===== */
 #pragma push
 Item* (NewItemPtr)(void) {
     s32 i;
@@ -2772,7 +2739,6 @@ Item* (NewItemPtr)(void) {
 }
 #pragma pop
 
-/* ===== auto/text_80064154.c ===== */
 #pragma push
 static inline s32 fn_80064154_type(Item *obj) {
     s32 type = obj->info->type;
@@ -2816,7 +2782,6 @@ void (AddItemSub)(Item *obj) {
 }
 #pragma pop
 
-/* ===== auto/text_80063FC4.c ===== */
 #pragma push
 static inline iteminst *GetItemInst(iteminst *ents, s32 i) {
     return &ents[i];
@@ -2880,7 +2845,6 @@ void AddItemInstList(void) {
 }
 #pragma pop
 
-/* ===== auto/text_80063F10.c ===== */
 #pragma push
 s32 CollectSafeRocks(s32 *out, s32 max, s32 flag) {
     s32 i;
@@ -2905,7 +2869,6 @@ s32 CollectSafeRocks(s32 *out, s32 max, s32 flag) {
 }
 #pragma pop
 
-/* ===== auto/text_80063DB0.c ===== */
 #pragma push
 
 static inline s32 fn_80063DB0_level(Item *arg0) {
@@ -2964,7 +2927,6 @@ void (AddItemWobj)(Item *arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_80063D40.c ===== */
 #pragma push
 void SafeRockActivate(s32 idx) {
     Item *p = &sItems[idx];
@@ -2977,7 +2939,6 @@ void SafeRockActivate(s32 idx) {
 }
 #pragma pop
 
-/* ===== auto/text_80063D0C.c ===== */
 #pragma push
 BOOL SafeRockActive(s32 arg0) {
     Item *p = &sItems[arg0];
@@ -2989,7 +2950,6 @@ BOOL SafeRockActive(s32 arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_80063C58.c ===== */
 #pragma push
 
 void SafeRockSetup(void) {
@@ -3017,14 +2977,12 @@ void SafeRockSetup(void) {
 }
 #pragma pop
 
-/* ===== auto/text_80063C44.c ===== */
 #pragma push
 struct mbnode* (ItemGetNode)(s32 arg0) {
     return sItems[arg0].objgrp.node;
 }
 #pragma pop
 
-/* ===== auto/text_80063ABC.c ===== */
 #pragma push
 static inline void fn_80063ABC_free(Item *p) {
     s32 idx;
@@ -3057,7 +3015,6 @@ void (DeleteItem)(Item *arg0, s32 arg1) {
 }
 #pragma pop
 
-/* ===== auto/text_80063A44.c ===== */
 #pragma push
 #pragma push
 Item* (AddItem)(void* arg0, void *arg1) {
@@ -3075,7 +3032,6 @@ Item* (AddItem)(void* arg0, void *arg1) {
 #pragma pop
 #pragma pop
 
-/* ===== auto/text_80063928.c ===== */
 #pragma push
 static inline s32 fn_80063928_find(s32 type, s32 id, char *name) {
     iteminfo *e;
@@ -3120,7 +3076,6 @@ Item* (PlaceItem)(s32 type, s32 id, char *name, void *arg3) {
 }
 #pragma pop
 
-/* ===== auto/text_80063854.c ===== */
 #pragma push
 s32 (did_generate)(void *arg0, s32 arg1) {
     Player *p;
@@ -3147,7 +3102,6 @@ s32 (did_generate)(void *arg0, s32 arg1) {
 }
 #pragma pop
 
-/* ===== auto/text_8006366C.c ===== */
 #pragma push
 f32 (DistanceToClosestPlayer)(f32 *pos) {
     Player *p;
@@ -3185,7 +3139,6 @@ f32 (DistanceToClosestPlayer)(f32 *pos) {
 }
 #pragma pop
 
-/* ===== auto/text_800635B4.c ===== */
 #pragma push
 s32 (generate_now)(Item *arg0, Vec3f *arg1, s32 arg2, s32 arg3) {
     gendata *p = &arg0->data.gen;
@@ -3213,7 +3166,6 @@ s32 (generate_now)(Item *arg0, Vec3f *arg1, s32 arg2, s32 arg3) {
 }
 #pragma pop
 
-/* ===== auto/text_80063444.c ===== */
 #pragma push
 void (generate_single)(Item *arg0, s32 arg1, s32 arg2) {
     gendata *sub = &arg0->data.gen;
@@ -3263,7 +3215,6 @@ void (generate_single)(Item *arg0, s32 arg1, s32 arg2) {
 }
 #pragma pop
 
-/* ===== auto/text_800631AC.c ===== */
 #pragma push
 
 static inline f32 fn_800631AC_wrap(f64 a) {
@@ -3369,7 +3320,6 @@ void (place_logic12)(gendata *act, s32 idx) {
 }
 #pragma pop
 
-/* ===== auto/text_80062FF0.c ===== */
 #pragma push
 
 Item *(find_closest_item)(f32 *pos, f32 radius, s32 type, f32 *outNear, f32 *outMin) {
@@ -3444,7 +3394,6 @@ Item *(find_closest_item)(f32 *pos, f32 radius, s32 type, f32 *outNear, f32 *out
 }
 #pragma pop
 
-/* ===== auto/text_80062A00.c ===== */
 #pragma push
 
 void ProcessItemWobjs(void) {
@@ -3656,7 +3605,6 @@ void ProcessItemWobjs(void) {
 }
 #pragma pop
 
-/* ===== auto/text_800629B0.c ===== */
 #pragma push
 BOOL IsGoldActive(void) {
     s32 i;
@@ -3672,7 +3620,6 @@ BOOL IsGoldActive(void) {
 }
 #pragma pop
 
-/* ===== auto/text_800606FC.c ===== */
 #pragma push
 
 
@@ -4690,7 +4637,6 @@ void ProcessItems(void) {
 }
 #pragma pop
 
-/* ===== auto/text_80060114.c ===== */
 #pragma push
 
 
@@ -4845,7 +4791,6 @@ void (ProcessEnemyItem)(Item *item, Vec3f *pos, Vec3f *dir) {
 }
 #pragma pop
 
-/* ===== auto/text_8005FF60.c ===== */
 #pragma push
 
 void ActivateSpecialTrigger(s32 arg0, s32 arg1) {
@@ -4899,7 +4844,6 @@ void ActivateSpecialTrigger(s32 arg0, s32 arg1) {
 }
 #pragma pop
 
-/* ===== auto/text_8005FDA8.c ===== */
 #pragma push
 
 static inline void fn_8005FDA8_newMark(s32 *mark, s32 flags) {
@@ -4956,7 +4900,6 @@ f32 (ItemObjectCol)(Item *item, f32 *arg1, f32 *arg2, f32 *arg3, f32 *arg4, f32 
 }
 #pragma pop
 
-/* ===== auto/text_8005FB48.c ===== */
 #pragma push
 
 static inline void fn_8005FB48_flat(f32 *v, f32 *to, f32 *from) {
@@ -5051,7 +4994,6 @@ s32 ItemLineCollide(f32 *pos, f32 *arg1, f32 *target, s32 first, f32 radius) {
 }
 #pragma pop
 
-/* ===== auto/text_8005F0F4.c ===== */
 #pragma push
 /* auto/text_8005F0F4.c: ItemCollSub from sabishii-bit's draft of ItemCollSub (game/world/items.c): their file with the other functions removed, names mapped to this project's symbols. */
 
@@ -5622,7 +5564,6 @@ static inline s32 ItemFindMBObjectL1(char* name)
     } while (0)
 #pragma pop
 
-/* ===== auto/text_8005EFAC.c ===== */
 #pragma push
 
 static inline s32 fn_8005EFAC_skip(Item *p) {
@@ -5675,7 +5616,6 @@ Item *ItemCollide(f32 *from, f32 *to, f32 *out, s32 all, f32 radius) {
 }
 #pragma pop
 
-/* ===== auto/text_8005EE18.c ===== */
 #pragma push
 static inline int fn_8005EE18_isZero(Item *o) {
     return o->data.gen.strength ? 0 : 1;
@@ -5759,7 +5699,6 @@ int (WeaponCheckItemCollision)(Item *o, int arg) {
 }
 #pragma pop
 
-/* ===== auto/text_8005ED44.c ===== */
 #pragma push
 
 Item *WeaponItemCollide(f32 *arg0, f32 *arg1, f32 *arg2, s32 arg3, s32 arg4, f32 farg0) {
@@ -5789,7 +5728,6 @@ Item *WeaponItemCollide(f32 *arg0, f32 *arg1, f32 *arg2, s32 arg3, s32 arg4, f32
 }
 #pragma pop
 
-/* ===== auto/text_8005E90C.c ===== */
 #pragma push
 static inline u32 fn_8005E90C_rand(u32 arg0, s32 arg1, s32 arg2) {
     u32 ret;
@@ -5910,7 +5848,6 @@ void (OpenChest)(Item *obj, s32 *arg1) {
 }
 #pragma pop
 
-/* ===== auto/text_8005DE50.c ===== */
 #pragma push
 #pragma push
 
@@ -6262,7 +6199,6 @@ done:
 #pragma pop
 #pragma pop
 
-/* ===== auto/text_8005D730.c ===== */
 #pragma push
 
 static inline s32 fn_8005D730_check(Player *w) {
@@ -6489,7 +6425,6 @@ s32 PlayerItemCollision(Player *w, Item *obj) {
 }
 #pragma pop
 
-/* ===== auto/text_8005D5C8.c ===== */
 #pragma push
 s32 CritterColItem(Critter *arg0, Item *arg1) {
     iteminfo *msg;
@@ -6569,7 +6504,6 @@ s32 CritterColItem(Critter *arg0, Item *arg1) {
 }
 #pragma pop
 
-/* ===== auto/text_8005D3D8.c ===== */
 #pragma push
 
 s32 EnemyItemCollision(s32 arg0, Item *arg1) {
@@ -6652,7 +6586,6 @@ s32 EnemyItemCollision(s32 arg0, Item *arg1) {
 }
 #pragma pop
 
-/* ===== auto/text_8005D20C.c ===== */
 #pragma push
 s32 DoEnemyItemCollide(s32 arg0, f32 *arg1, f32 *arg2, s32 arg3) {
     Enemy *p = &gEnemies[arg0];
@@ -6692,7 +6625,6 @@ s32 DoEnemyItemCollide(s32 arg0, f32 *arg1, f32 *arg2, s32 arg3) {
 }
 #pragma pop
 
-/* ===== auto/text_8005D0C4.c ===== */
 #pragma push
 
 static inline f32 fabsf_inline(f32 x) {
@@ -6741,7 +6673,6 @@ s32 (EnemyPickupItem)(s32 type, f32 *pos) {
 }
 #pragma pop
 
-/* ===== auto/text_8005D04C.c ===== */
 #pragma push
 
 void DoEnemyPickupItems(void) {
@@ -6757,7 +6688,6 @@ void DoEnemyPickupItems(void) {
 }
 #pragma pop
 
-/* ===== auto/text_8005C1DC.c ===== */
 #pragma push
 
 static inline void SetAnim8005C1DC(Item *o, s32 h) {
@@ -7201,7 +7131,6 @@ f32 (DamageItem)(Item *o, f32 d, u32 flags, s32 idx) {
 }
 #pragma pop
 
-/* ===== auto/text_8005BA1C.c ===== */
 #pragma push
 
 static inline void SetAnim(Item *o, s32 h) {
@@ -7452,7 +7381,6 @@ void HealItem(Item *o, Player *c) {
 }
 #pragma pop
 
-/* ===== auto/text_8005B988.c ===== */
 #pragma push
 
 void do_items(void) {
@@ -7480,7 +7408,6 @@ void do_items(void) {
 }
 #pragma pop
 
-/* ===== auto/text_8005B8FC.c ===== */
 #pragma push
 
 s32 player_collis_exit(Player *arg0) {
@@ -7506,7 +7433,6 @@ s32 player_collis_exit(Player *arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_8005B8B0.c ===== */
 #pragma push
 Item *player_collis_trans(Player *arg0) {
     Item *t = arg0->special_collision_item;
@@ -7522,7 +7448,6 @@ Item *player_collis_trans(Player *arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_8005B5B8.c ===== */
 #pragma push
 
 void HideExits(void) {
@@ -7629,7 +7554,6 @@ void HideExits(void) {
 }
 #pragma pop
 
-/* ===== auto/text_8005B558.c ===== */
 #pragma push
 Item *FindExit(s32 arg0) {
     s32 i;
@@ -7645,7 +7569,6 @@ Item *FindExit(s32 arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_8005B274.c ===== */
 #pragma push
 static inline f32 fabs_inline(f32 x) {
     *(u32 *)&x &= 0x7FFFFFFF;
@@ -7734,7 +7657,6 @@ f32 closest_generator(f32 *pos, f32 *dir, f32 *out, Item **outObj, f32 a, f32 ra
 }
 #pragma pop
 
-/* ===== auto/text_8005B198.c ===== */
 #pragma push
 
 f32 (print_closest_item)(f32 radius, f32 *pos, Item **out) {
@@ -7766,7 +7688,6 @@ f32 (print_closest_item)(f32 radius, f32 *pos, Item **out) {
 }
 #pragma pop
 
-/* ===== auto/text_8005AF98.c ===== */
 #pragma push
 
 static inline f64 fabs(f64 x) {
@@ -7842,7 +7763,6 @@ void (get_info_type)(iteminfo *arg0, s32 *arg1, s32 *arg2, s32 *arg3, s32 *arg4,
 }
 #pragma pop
 
-/* ===== auto/text_8005ACE0.c ===== */
 #pragma push
 
 void print_item_info(f32 *pos) {

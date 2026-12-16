@@ -1,7 +1,6 @@
 /* game/mb/mb_particle.c: 0x800cbc4c-0x800d190c, merged from 44 single-function units. */
 #include "common.h"
 
-/* ===== auto/text_800CBC4C.c ===== */
 #pragma push
 /* auto/text_800CBC4C.c: MBDrawPsys from sabishii-bit's draft of MBDrawPsys (game/mb/mb_particle.c): their file with the other functions removed, names mapped to this project's symbols. */
 /*
@@ -86,11 +85,9 @@ typedef unsigned long size_t;
 #ifdef __MWERKS__
 #define DECL_SECT(name) __declspec(section name)
 #define WEAKFUNC __declspec(weak)
-#define ASM asm
 #else
 #define DECL_SECT(name)
 #define WEAKFUNC
-#define ASM
 #endif
 
 #define SECTION_INIT DECL_SECT(".init")
@@ -1711,7 +1708,6 @@ extern f32 dbg_flame_f3;
  * Documented reconstruction (NonMatching). */
 #pragma pop
 
-/* ===== auto/text_800CC8F4.c ===== */
 #pragma push
 /* PBWINDOW seen from DrawPsysSub: clip planes and the projection scale terms. */
 typedef struct PsysWindowView { u8 pad[0x58]; f32 near_z; f32 far_z; u8 pad2[0x20]; f32 proj_xx; u8 pad3[0x10]; f32 proj_yy; } PsysWindowView;
@@ -1854,7 +1850,6 @@ void DrawPsysSub(f32 *pos, u32 color, s32 unused, s32 s, s32 t, f32 size) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_800CCD7C.c ===== */
 #pragma push
 /* Functions from 0x800CCD7C to 0x800CCE8C, found by decomp-toolkit. */
 #include "common.h"
@@ -1884,7 +1879,6 @@ void getPPosLinear(Psys *arg0, f32 *arg1, f32 *arg2, f32 *arg3, f32 farg0) {
 }
 #pragma pop
 
-/* ===== auto/text_800CCE8C.c ===== */
 #pragma push
 typedef struct PsysVec3 {
     f32 x, y, z;
@@ -1959,7 +1953,6 @@ s32 getNewPosRectShare(PsysPosShareView* e, f32 (*m)[4]) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_800CD02C.c ===== */
 #pragma push
 #pragma exceptions on
 typedef struct {
@@ -2026,7 +2019,6 @@ done:
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_800CD254.c ===== */
 #pragma push
 /* Functions from 0x800CD254 to 0x800CD330, found by decomp-toolkit. */
 #include "common.h"
@@ -2105,7 +2097,6 @@ s32 getNewPosSingle1(PsysPosSlotView *arg0, PsysMtxTrans *arg1) {
 }
 #pragma pop
 
-/* ===== auto/text_800CD330.c ===== */
 #pragma push
 typedef struct {
     u8 pad0[0xC];
@@ -2181,7 +2172,6 @@ s32 getNewDirConeShare(PsysDirShareView *e, s32 arg1) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_800CD4DC.c ===== */
 #pragma push
 #pragma exceptions on
 typedef struct {
@@ -2303,7 +2293,6 @@ static f32 calcSinCos(f32 *out, f32 x) {
     return x * u + x;
 }
 
-/* ===== auto/text_800CD718.c ===== */
 #pragma push
 #pragma exceptions on
 typedef struct {
@@ -2380,7 +2369,6 @@ done:
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_800CD90C.c ===== */
 #pragma push
 #pragma exceptions on
 typedef struct {
@@ -2428,7 +2416,6 @@ s32 getNewDirFrame(PsysDirSlotView *arg0, s32 arg1) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_800CD9B0.c ===== */
 #pragma push
 /* Functions from 0x800CD9B0 to 0x800CD9B8, found by decomp-toolkit. */
 #include "common.h"
@@ -2438,7 +2425,6 @@ s32 getNewDirSingle2(void) {
 }
 #pragma pop
 
-/* ===== auto/text_800CD9B8.c ===== */
 #pragma push
 typedef struct PsysDirSingleView {
     /* 0x00 */ u8 unk_0x00[0xC];
@@ -2457,7 +2443,6 @@ s32 getNewDirSingle1(PsysDirSingleView *arg0, s32 arg1) {
 }
 #pragma pop
 
-/* ===== auto/text_800CD9F8.c ===== */
 #pragma push
 /* Functions from 0x800CD9F8 to 0x800CDA94, found by decomp-toolkit. */
 #include "common.h"
@@ -2485,7 +2470,6 @@ void getOrthoVecs(f32 *arg0, f32 *arg1, f32 *arg2) {
 }
 #pragma pop
 
-/* ===== auto/text_800CDA94.c ===== */
 #pragma push
 #pragma exceptions on
 #pragma cplusplus on
@@ -2511,7 +2495,6 @@ extern "C" void getCurrentDir(Psys *obj, f32 *m, f32 *out) {
 }
 #pragma pop
 
-/* ===== auto/text_800CDB74.c ===== */
 #pragma push
 /* Functions from 0x800CDB74 to 0x800CDBE0, found by decomp-toolkit. */
 #include "common.h"
@@ -2549,7 +2532,6 @@ f32 getSinCos(f32 *out, f32 x) {
 }
 #pragma pop
 
-/* ===== auto/text_800CDBE0.c ===== */
 #pragma push
 static inline s32 fn_800CDBE0_inline(void *temp_r31, s32 arg1) {
     s32 var_r3;
@@ -2574,7 +2556,6 @@ s32 MBDrawPsysTest(void *arg0, s32 arg1) {
 }
 #pragma pop
 
-/* ===== auto/text_800CDC5C.c ===== */
 #pragma push
 s32 MBTraversePsys(void *arg0, s32 arg1) {
     void AddPsysObject(s32, void *);
@@ -2597,7 +2578,6 @@ s32 MBTraversePsys(void *arg0, s32 arg1) {
 }
 #pragma pop
 
-/* ===== auto/text_800CDCE4.c ===== */
 #pragma push
 /* auto/text_800CDCE4.c: setupNewPMode_800CDCE4 from sabishii-bit's draft of setupNewPMode_800CDCE4 (game/mb/mb_particle.c): their file with the other functions removed, names mapped to this project's symbols. */
 /*
@@ -3229,7 +3209,6 @@ static void setupNewPMode_800CDCE4(Psys* p) {
 #pragma opt_propagation reset
 #pragma pop
 
-/* ===== auto/text_800CE758.c ===== */
 #pragma push
 /* Functions from 0x800CE758 to 0x800CEAF0, found by decomp-toolkit. */
 #include "common.h"
@@ -3381,7 +3360,6 @@ s32 MBPsysSetDebugNode(u32 arg0, s32 arg1) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_800CEAF0.c ===== */
 #pragma push
 #pragma exceptions on
 #pragma optimize_for_size on
@@ -3419,7 +3397,6 @@ extern "C" u8 *MBNewWorldPsys(s32 arg0, s32 arg1, u32 arg2, s32 arg3, char *arg4
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_800CEBC0.c ===== */
 #pragma push
 /* PSYS viewed with its PSYSPARM unions as plain float quads (the MBPsysSet*
  * setters and setWorldParms write e_rate / p_parms element-wise). */
@@ -3699,7 +3676,6 @@ void setWorldParms(MBObject *obj_, Psys *emit_, PsysDescrip *param_, f32 *dir) {
 }
 #pragma pop
 
-/* ===== auto/text_800CF8EC.c ===== */
 #pragma push
 
 static inline void normalize(f32 *out, f32 *in) {
@@ -3767,7 +3743,6 @@ MBObject *MBPsysFlame(s32 arg0, s32 arg1, f32 *dir, f32 f1, f32 f2, f32 f3) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_800CFA84.c ===== */
 #pragma push
 #pragma exceptions on
 #pragma exceptions on
@@ -3799,7 +3774,6 @@ MBObject *MBPsysFirework(s32 arg0, s32 arg1, f32 f1, f32 f2, s32 arg2, s32 arg3,
 }
 #pragma pop
 
-/* ===== auto/text_800CFB38.c ===== */
 #pragma push
 #define PSYS_CLAMP(x, lo, hi) ((x) < (lo) ? (lo) : ((x) > (hi) ? (hi) : (x)))
 #define PSYS_BYTE(c, shift) ((1.0f / 255.0f) * (u8)((c) >> (shift)))
@@ -4059,7 +4033,6 @@ MBObject *MBNewPsysDescrip(s32 arg0, u32 arg1, s32 arg2, void *params) {
 }
 #pragma pop
 
-/* ===== auto/text_800D079C.c ===== */
 #pragma push
 static inline void *fn_800D079C_default(void *arg1, s32 arg2) {
     if (arg1 == NULL) {
@@ -4090,7 +4063,6 @@ MBObject *MBNewPsysDefault(void *arg0, void *arg1, s32 arg2) {
 }
 #pragma pop
 
-/* ===== auto/text_800D07FC.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -4131,7 +4103,6 @@ void *createPsysNode(s32 arg0, s32 arg1, s32 arg2, s32 arg3) {
 }
 #pragma pop
 
-/* ===== auto/text_800D08FC.c ===== */
 #pragma push
 
 
@@ -4318,7 +4289,6 @@ void *allocPsys(s32 arg0)
 }
 #pragma pop
 
-/* ===== auto/text_800D0B14.c ===== */
 #pragma push
 /* Functions from 0x800D0B14 to 0x800D0B44, found by decomp-toolkit. */
 #include "common.h"
@@ -4337,7 +4307,6 @@ void MBPsysSetPTex(void *arg0, u32 arg1) {
 }
 #pragma pop
 
-/* ===== auto/text_800D0B44.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -4357,7 +4326,6 @@ void MBPsysScalePParm(void *arg0, s32 arg1, f32 arg2) {
 }
 #pragma pop
 
-/* ===== auto/text_800D0BD8.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -4392,7 +4360,6 @@ void MBPsysSetPParm(void *arg0, int arg1, float a, float b, float c, float d) {
 }
 #pragma pop
 
-/* ===== auto/text_800D0CF0.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -4412,7 +4379,6 @@ void MBPsysSetPTime(void *arg0, f32 arg1) {
 }
 #pragma pop
 
-/* ===== auto/text_800D0D8C.c ===== */
 #pragma push
 /* Functions from 0x800D0D8C to 0x800D0DEC, found by decomp-toolkit. */
 #include "common.h"
@@ -4434,7 +4400,6 @@ void setPTimeVal(Psys *arg0, f32 farg0) {
 }
 #pragma pop
 
-/* ===== auto/text_800D0DEC.c ===== */
 #pragma push
 void MBPsysSetPSpeed(void *arg0, f32 arg1) {
     void *p = M2C_FIELD(arg0, void **, 0x70);
@@ -4446,7 +4411,6 @@ void MBPsysSetPSpeed(void *arg0, f32 arg1) {
 }
 #pragma pop
 
-/* ===== auto/text_800D0E3C.c ===== */
 #pragma push
 void MBPsysSetERate4(void *arg0, f32 r, f32 g, f32 b, f32 a) {
     void *p = M2C_FIELD(arg0, void **, 0x70);
@@ -4462,7 +4426,6 @@ void MBPsysSetERate4(void *arg0, f32 r, f32 g, f32 b, f32 a) {
 }
 #pragma pop
 
-/* ===== auto/text_800D0EB0.c ===== */
 #pragma push
 void MBPsysSetEVolume(void *arg0, f32 x, f32 y) {
     u8 *p = *(u8 **)((u8 *)arg0 + 0x70);
@@ -4478,7 +4441,6 @@ void MBPsysSetEVolume(void *arg0, f32 x, f32 y) {
 }
 #pragma pop
 
-/* ===== auto/text_800D0F68.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -4506,7 +4468,6 @@ void MBPsysSetETime(PsysNode *arg0, f32 x, f32 y) {
 }
 #pragma pop
 
-/* ===== auto/text_800D1074.c ===== */
 #pragma push
 typedef struct {
     s32 active_cnt;
@@ -4634,7 +4595,6 @@ void MBPsysStartFrame(void) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_800D12F0.c ===== */
 #pragma push
 void MBRemovePsys(u8 *obj) {
     u8 *p;
@@ -4656,7 +4616,6 @@ void MBRemovePsys(u8 *obj) {
 }
 #pragma pop
 
-/* ===== auto/text_800D1364.c ===== */
 #pragma push
 /* Functions from 0x800D1364 to 0x800D138C, found by decomp-toolkit. */
 #include "common.h"
@@ -4671,7 +4630,6 @@ void **listFindHandle(void *node_, void *list_) {
 }
 #pragma pop
 
-/* ===== auto/text_800D138C.c ===== */
 #pragma push
 #pragma optimize_for_size on
 void freePsys(Psys *arg0) {
@@ -4691,7 +4649,6 @@ void freePsys(Psys *arg0) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_800D1404.c ===== */
 #pragma push
 /* Functions from 0x800D1404 to 0x800D1530, found by decomp-toolkit. */
 #include "common.h"
@@ -4767,7 +4724,6 @@ void *allocPsysMem(s32 size, s32 tag) {
 }
 #pragma pop
 
-/* ===== auto/text_800D1530.c ===== */
 #pragma push
 
 static inline void Heap_Merge(PsysMemPoolView *heap, PsysMemBlock *blk, PsysMemBlock *other) {
@@ -4895,7 +4851,6 @@ error:
 }
 #pragma pop
 
-/* ===== auto/text_800D1724.c ===== */
 #pragma push
 /* Functions from 0x800D1724 to 0x800D1800, found by decomp-toolkit. */
 #include "common.h"
@@ -4940,7 +4895,6 @@ void initPresetList(void) {
 }
 #pragma pop
 
-/* ===== auto/text_800D1800.c ===== */
 #pragma push
 typedef struct {
     s32 bytes;

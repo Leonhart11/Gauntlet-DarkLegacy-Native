@@ -59,11 +59,9 @@ typedef unsigned long size_t;
 #ifdef __MWERKS__
 #define DECL_SECT(name) __declspec(section name)
 #define WEAKFUNC __declspec(weak)
-#define ASM asm
 #else
 #define DECL_SECT(name)
 #define WEAKFUNC
-#define ASM
 #endif
 
 #define SECTION_INIT DECL_SECT(".init")

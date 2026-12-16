@@ -56,7 +56,6 @@ ButtonMap sce_pressure_ids[12] = {
 };
 #pragma pop
 
-/* ===== auto/text_800AEA54.c ===== */
 #pragma push
 /* Functions from 0x800AEA54 to 0x800AEA98, found by decomp-toolkit. */
 #include "common.h"
@@ -95,7 +94,6 @@ s32 sceFsReset(void) {
 }
 #pragma pop
 
-/* ===== auto/text_800AEA98.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -104,7 +102,6 @@ u8 sceFileExists(void) {
 }
 #pragma pop
 
-/* ===== auto/text_800AEAD0.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -144,7 +141,6 @@ s32 sceFileSize(char *path) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_800AEB94.c ===== */
 #pragma push
 /* Functions from 0x800AEB94 to 0x800AEBF4, found by decomp-toolkit. */
 #include "common.h"
@@ -173,7 +169,6 @@ s32 sceWrite(void) {
 }
 #pragma pop
 
-/* ===== auto/text_800AEBF4.c ===== */
 #pragma push
 #pragma exceptions on
 #pragma readonly_strings on
@@ -239,7 +234,6 @@ s32 sDvdReadSync(void *fileInfo, void *addr, s32 length, s32 offset) {
 }
 #pragma pop
 
-/* ===== auto/text_800AED50.c ===== */
 #pragma push
 
 
@@ -330,7 +324,6 @@ s32 sceIoctl(s32 fd, s32 req, void *arg) {
 }
 #pragma pop
 
-/* ===== auto/text_800AEFB0.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -358,7 +351,6 @@ s32 sceClose(s32 len) {
 #pragma pop
 #pragma pop
 
-/* ===== auto/text_800AF02C.c ===== */
 #pragma push
 
 /* sFileSlots: this file's own .bss, reached through one pooled base */
@@ -435,7 +427,6 @@ s32 sceOpen(char *path, u32 flags, ...) {
 #pragma opt_loop_invariants reset
 #pragma pop
 
-/* ===== auto/text_800AF1B8.c ===== */
 #pragma push
 /* Functions from 0x800AF1B8 to 0x800AF210, found by decomp-toolkit. */
 #include "common.h"
@@ -498,7 +489,6 @@ void sceVu0ITOF0Vector(f32 *v0, s32 *v1) {
     v0[3] = v1[3];
 }
 
-/* ===== auto/text_800AF210.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -510,7 +500,6 @@ s32 scePadGetState(s32 arg0, s32* arg1) {
 }
 #pragma pop
 
-/* ===== auto/text_800AF24C.c ===== */
 #pragma push
 /* Functions from 0x800AF24C to 0x800AF254, found by decomp-toolkit. */
 #include "common.h"
@@ -520,7 +509,6 @@ s32 scePadSetActAlign(void) {
 }
 #pragma pop
 
-/* ===== auto/text_800AF254.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -530,7 +518,6 @@ s32 scePadSetActDirect(s32 arg0, s32 arg1, u8 *arg2) {
 }
 #pragma pop
 
-/* ===== auto/text_800AF2CC.c ===== */
 #pragma push
 /* Functions from 0x800AF2CC to 0x800AF2DC, found by decomp-toolkit. */
 #include "common.h"
@@ -544,7 +531,6 @@ s32 scePadInfoAct(void) {
 }
 #pragma pop
 
-/* ===== auto/text_800AF2DC.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -580,7 +566,6 @@ s32 scePadRead(s32 index, s32 *pads, u8 *out) {
 #pragma opt_strength_reduction reset
 #pragma pop
 
-/* ===== auto/text_800AF45C.c ===== */
 #pragma push
 #pragma exceptions on
 #pragma optimize_for_size on
@@ -595,7 +580,6 @@ BOOL scePadPortOpen(s32 arg0, s32 arg1) {
 }
 #pragma pop
 
-/* ===== auto/text_800AF4A8.c ===== */
 #pragma push
 /* Functions from 0x800AF4A8 to 0x800AF4B0, found by decomp-toolkit. */
 #include "common.h"
@@ -605,7 +589,6 @@ s32 scePadPortClose(void) {
 }
 #pragma pop
 
-/* ===== auto/text_800AF4B0.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -617,7 +600,6 @@ BOOL sceMtapPortOpen(s32 arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_800AF4F4.c ===== */
 #pragma push
 #pragma exceptions on
 BOOL sceMtapGetConnection(s32 arg0) {
@@ -628,7 +610,6 @@ BOOL sceMtapGetConnection(s32 arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_800AF538.c ===== */
 #pragma push
 /* auto/text_800AF538.c: 0x800AF538-0x800AF574. Split from auto/text_800AF538.c at sabishii-bit's file boundaries. */
 #include "common.h"

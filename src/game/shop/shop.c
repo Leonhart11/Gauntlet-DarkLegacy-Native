@@ -117,7 +117,6 @@ static s32 shop_player_blits[4][6];
 static s32 shop_top_blits[4][5];
 
 
-/* ===== the shop's .data ===== */
 #pragma push
 #pragma readonly_strings on
 /* The first part name doubles as the .rodata base the functions index. */
@@ -139,7 +138,6 @@ ShopPair shop_powerup_map[64] = { {0,0}, {0,0}, {0x5,0x200000}, {0,0}, {0,0}, {0
 #pragma pop
 
 
-/* ===== do_shop (was auto/text_800988A4.c) ===== */
 #pragma push
 #define shop_player_blits ((void *(*)[6])shop_player_blits)
 
@@ -389,7 +387,6 @@ s32 do_shop(void) {
 #pragma pop
 
 
-/* ===== shop_show_final_stats (was auto/text_80098FD0.c) ===== */
 #pragma push
 void AudioCursorSelect(void);
 
@@ -502,7 +499,6 @@ s32 shop_show_final_stats(Player *p)
 #pragma pop
 
 
-/* ===== shop_show_lv (was auto/text_80099410.c) ===== */
 #pragma push
 extern void AudioCursorSelect(void);
 extern s32 ExpToLevel(s32 exp);
@@ -714,7 +710,6 @@ s32 shop_show_lv(Player *pl, s32 final)
 #pragma pop
 
 
-/* ===== show_piles (was auto/text_80099CC4.c) ===== */
 #pragma push
 extern s32 PILE_TOPY;
 extern s32 PILE_BOTY;
@@ -775,7 +770,6 @@ s32 show_piles(s32 arg0) {
 #pragma pop
 
 
-/* ===== show_gold (was auto/text_80099E5C.c) ===== */
 #pragma push
 /* The .data tables are addressed from one base (shop_parts); the view
    below names that layout. */
@@ -864,7 +858,6 @@ s32 show_gold(s32 arg0) {
 #pragma pop
 
 
-/* ===== init_piles (was auto/text_8009A0AC.c) ===== */
 #pragma push
 static inline s32 Clamp9A0AC(s32 v, s32 lo, s32 hi) {
     return (v < lo) ? lo : (v > hi) ? hi : v;
@@ -967,7 +960,6 @@ const char sShopText[0x98] =
 const char sShopContinue[12] = " Continue";
 #pragma pop
 
-/* ===== shop_setup (was auto/text_8009A314.c) ===== */
 #pragma push
 #pragma exceptions on
 
@@ -1137,7 +1129,6 @@ void shop_setup(void)
 #pragma pop
 
 
-/* ===== init_shop (was auto/text_8009A908.c) ===== */
 #pragma push
 #pragma exceptions on
 
@@ -1196,7 +1187,6 @@ void init_shop(s32 arg0) {
 #pragma pop
 
 
-/* ===== do_shopping_8009AA48 (was auto/text_8009AA48.c) ===== */
 #pragma push
 #pragma exceptions on
 
@@ -1606,7 +1596,6 @@ s32 do_shopping_8009AA48(s32 player) {
 #pragma pop
 
 
-/* ===== write_shop_menu (was auto/text_8009B7E0.c) ===== */
 #pragma push
 
 
@@ -1832,7 +1821,6 @@ s32 write_shop_menu(s32 player, s32 speed) {
 #pragma pop
 
 
-/* ===== calc_shop_ypos (was auto/text_8009BE24.c) ===== */
 #pragma push
 
 s32 MBBlitGetTex(s32 obj);
@@ -1877,7 +1865,6 @@ void calc_shop_ypos(s32 player) {
 #pragma pop
 
 
-/* ===== ShopLoadData (was auto/text_8009BF54.c) ===== */
 #pragma push
 typedef struct WAD {
     s32 base;
@@ -1937,7 +1924,6 @@ void ShopLoadData(void) {
 #pragma pop
 
 
-/* ===== calculate_player_shopping_parameters_8009C0F0 (was auto/text_8009C0F0.c) ===== */
 #pragma push
 #pragma exceptions on
 
@@ -1992,7 +1978,6 @@ s32 calculate_player_shopping_parameters_8009C0F0(s32 arg0, ShopItem *item) {
 #pragma pop
 
 
-/* ===== ItemDefValid / PlayerItemState (were game/shop/shopquery.c) ===== */
 #pragma push
 /* Small shop/player item-query helpers. Names describe observed behaviour;
  * exact Midway identifiers are unconfirmed. */
@@ -2047,7 +2032,6 @@ ret:
 #pragma pop
 
 
-/* ===== AudioFindPlayerSlot (was auto/text_8009C2CC.c) ===== */
 #pragma push
 /* Index of the player's active powerup slot holding (class, flags), or -1.
  * Its 0.0f is this TU's pooled .sdata2 constant (0x8034832C), which places it

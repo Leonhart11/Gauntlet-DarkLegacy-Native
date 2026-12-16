@@ -165,7 +165,6 @@ static PbSpecialTlut sTlutSpecial[2];
 static PBGLOBAL_TEXTURE sDefaultCtx __attribute__((aligned(8)));
 static u8 sScratch[0x28];
 
-/* ===== 0x800C6AD4 ===== */
 #pragma push
 #pragma exceptions on
 #pragma optimize_for_size on
@@ -191,12 +190,10 @@ void pbInitTlutRegions(void) {
 }
 #pragma pop
 
-/* ===== 0x800C6BA0 ===== */
 static GXTlutRegion *sTlutRegionCallback(u32 name) {
     return &sTlutRegions[name];
 }
 
-/* ===== 0x800C6BB4 ===== */
 #pragma push
 #pragma optimize_for_size on
 s32 pbAllocTlutRegion(u8 type, u32 id) {
@@ -253,7 +250,6 @@ s32 pbAllocTlutRegion(u8 type, u32 id) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== 0x800C6DC8 ===== */
 #pragma push
 #pragma exceptions on
 #pragma optimize_for_size on
@@ -401,7 +397,6 @@ void pbSetupTextures(s32 id) {
 }
 #pragma pop
 
-/* ===== 0x800C702C ===== */
 #pragma push
 #pragma exceptions on
 #pragma optimize_for_size on
@@ -426,12 +421,10 @@ void pbResetTextures(void) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== 0x800C70C4 ===== */
 void pbDeleteTexture(void) {
 
 }
 
-/* ===== 0x800C70C8 ===== */
 #pragma push
 #pragma exceptions on
 #pragma optimize_for_size on
@@ -467,7 +460,6 @@ void pbDeleteModelTextures(s32 idx) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== 0x800C7214 ===== */
 #pragma push
 #pragma exceptions on
 #pragma opt_strength_reduction off
@@ -504,7 +496,6 @@ void pbSetupTexture(s32 idx) {
 #pragma opt_strength_reduction reset
 #pragma pop
 
-/* ===== 0x800C72DC ===== */
 #pragma push
 #pragma exceptions on
 #pragma opt_strength_reduction off
@@ -539,7 +530,6 @@ void pbLoadLightMaps(void) {
 #pragma opt_strength_reduction reset
 #pragma pop
 
-/* ===== 0x800C73E0 ===== */
 #pragma push
 #pragma exceptions on
 #pragma optimize_for_size on
@@ -579,7 +569,6 @@ void pbLoadPalettes(void) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== 0x800C7558 ===== */
 #pragma push
 #pragma exceptions on
 #pragma optimize_for_size on
@@ -670,7 +659,6 @@ s32 pbLoadTex(u32 id) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== 0x800C780C ===== */
 #pragma push
 #pragma optimize_for_size on
 s32 pbTexLoaded(s32 arg0, s32 arg1, s32 arg2) {
@@ -700,7 +688,6 @@ s32 MBGetTexMipK(void) {
     return gWinGlobals->texture_p->mip_k;
 }
 
-/* ===== 0x800C7884 ===== */
 #pragma push
 #pragma optimize_for_size on
 #pragma exceptions on
@@ -716,18 +703,15 @@ void pbRemoveAllTextures(s32 arg0) {
 }
 #pragma pop
 
-/* ===== 0x800C7914 ===== */
 void pbGetCurrentTextureDim(s32 *arg0, s32 *arg1) {
     *arg0 = sCurrentWidth;
     *arg1 = sCurrentHeight;
 }
 
-/* ===== 0x800C7928 ===== */
 void pbSetTexture(s32 arg0, s32 arg1) {
     sSetTexture(arg0, arg1);
 }
 
-/* ===== 0x800C7948 ===== */
 void pbResetTexture(void) {
     PBGLOBAL *p = gWinGlobals;
     if (p->texture_p == NULL) {
@@ -736,7 +720,6 @@ void pbResetTexture(void) {
     p->texture_p->last_tex = -1;
 }
 
-/* ===== 0x800C7974 ===== */
 void pbInitTexture(void) {
     PBGLOBAL *p = gWinGlobals;
     p->texture_p = &sDefaultCtx;

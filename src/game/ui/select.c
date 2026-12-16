@@ -42,11 +42,9 @@ typedef unsigned long size_t;
 #ifdef __MWERKS__
 #define DECL_SECT(name) __declspec(section name)
 #define WEAKFUNC __declspec(weak)
-#define ASM asm
 #else
 #define DECL_SECT(name)
 #define WEAKFUNC
-#define ASM
 #endif
 
 #define SECTION_INIT DECL_SECT(".init")
@@ -812,7 +810,6 @@ extern int  MBOX_BGLoadModelStart(void* name, int a);
 extern int  MBOX_BGLoadModelDone(void);
 extern void LockModels(int a);
 
-/* ===== auto/text_8008C52C.c ===== */
 /* Functions from 0x8008C52C to 0x8008C5CC, found by decomp-toolkit. */
 #include "common.h"
 
@@ -1028,7 +1025,6 @@ static inline s32 useable_class(Player *p, s32 cls) {
     return FALSE;
 }
 
-/* ===== auto/text_80090D6C.c ===== */
 typedef struct {
     u8 _pad00[4];
     s32 tex;
@@ -1182,7 +1178,6 @@ s32 serve_blits(s32 player) {
     return count;
 }
 
-/* ===== auto/text_80090C34.c ===== */
 void setup_tex(s32 a, s32 b, s32 flags, s32 arg3, const char *fmt, ...) {
     va_list args;
     char buf[32];
@@ -1204,7 +1199,6 @@ void setup_tex(s32 a, s32 b, s32 flags, s32 arg3, const char *fmt, ...) {
     }
 }
 
-/* ===== auto/text_80090B6C.c ===== */
 
 void hide_select_blits(s32 arg0, s32 arg1) {
     s32 start;
@@ -1235,7 +1229,6 @@ void hide_select_blits(s32 arg0, s32 arg1) {
     }
 }
 
-/* ===== auto/text_800907B4.c ===== */
 /* auto/text_800907B4.c: init_player_select from sabishii-bit's draft of init_player_select (game/ui/select.c): their file with the other functions removed, names mapped to this project's symbols. */
 /*
  * select.c -- GCN SELECT.OBJ (shell3D.pdb module .\Release\SELECT.OBJ).
@@ -1371,7 +1364,6 @@ void init_player_select(s32 mode)
 /* Animate the per-player select blits (one 12-byte entry per slot: handle,
  * mode, timer).  Returns how many entries are still mid-animation. */
 
-/* ===== auto/text_80090450.c ===== */
 /* auto/text_80090450.c: update_class_spec from sabishii-bit's draft of update_class_spec (game/ui/select.c): their file with the other functions removed, names mapped to this project's symbols. */
 /*
  * select.c -- GCN SELECT.OBJ (shell3D.pdb module .\Release\SELECT.OBJ).
@@ -1541,7 +1533,6 @@ substate:
 /* Animate the per-player select blits (one 12-byte entry per slot: handle,
  * mode, timer).  Returns how many entries are still mid-animation. */
 
-/* ===== auto/text_8008FFF0.c ===== */
 typedef struct PlyrDataView_8008FFF0 {
     u8 _pad00[0x28];
     f32 fight_min;
@@ -1662,7 +1653,6 @@ void update_class_attr(s32 player) {
     }
 }
 
-/* ===== auto/text_8008FFB0.c ===== */
 void SelectLoadStart(void) {
     if (select_model < 0) {
         select_load_done = 0;
@@ -1670,7 +1660,6 @@ void SelectLoadStart(void) {
     }
 }
 
-/* ===== auto/text_8008FF58.c ===== */
 s32 SelectLoadDone(void) {
     if (select_load_done == 0) {
         if (MBOX_BGLoadModelDone() != 0) {
@@ -1683,7 +1672,6 @@ s32 SelectLoadDone(void) {
     return 2;
 }
 
-/* ===== auto/text_8008FED4.c ===== */
 
 #pragma auto_inline on
 s32 check_active_players(void) {
@@ -1707,7 +1695,6 @@ s32 check_active_players(void) {
 }
 #pragma auto_inline reset
 
-/* ===== auto/text_8008FE70.c ===== */
 /* Functions from 0x8008FE70 to 0x8008FED4, found by decomp-toolkit. */
 #include "common.h"
 
@@ -1723,7 +1710,6 @@ s32 other_players_next_level(s32 arg0) {
     return gPlayers[arg0].exit_dest;
 }
 
-/* ===== auto/text_8008FC78.c ===== */
 
 s32 sel_set_choice(s32 arg0, s32 mode) {
     OPTITEM *e;
@@ -1787,7 +1773,6 @@ s32 sel_set_choice(s32 arg0, s32 mode) {
     return result;
 }
 
-/* ===== auto/text_8008FC5C.c ===== */
 /* Functions from 0x8008FC5C to 0x8008FC78, found by decomp-toolkit. */
 #include "common.h"
 
@@ -1795,7 +1780,6 @@ void sel_set_inactive(s32 arg0) {
     sel_menu[arg0].active = 0;
 }
 
-/* ===== auto/text_8008FA70.c ===== */
 
 void setup_sel_menu(s32 id, s32 type) {
     s32 t;
@@ -1854,7 +1838,6 @@ void setup_sel_menu(s32 id, s32 type) {
     start_optmenu_nostack(&sel_menu[id], id);
 }
 
-/* ===== auto/text_8008F984.c ===== */
 void setup_vmu_entries(void) {
     char *buf = sel_vmu_buf;
     s32 *state = mtap_state;
@@ -1887,7 +1870,6 @@ void setup_vmu_entries(void) {
     sel_vmu_items[n].text = 0;
 }
 
-/* ===== auto/text_8008F914.c ===== */
 /* Functions from 0x8008F914 to 0x8008F984, found by decomp-toolkit. */
 #include "common.h"
 
@@ -1907,7 +1889,6 @@ s32 verify_vmu_file_ok(Player *arg0, s32 arg1) {
     return TRUE;
 }
 
-/* ===== auto/text_8008F768.c ===== */
 
 typedef struct {
     char unk0[8];
@@ -1974,7 +1955,6 @@ s32 setup_file_entries(Player *arg0, s32 arg1) {
     return -2;
 }
 
-/* ===== auto/text_8008E4F4.c ===== */
 
 #define TEXT(x, y, s) DrawTextKeepScale((x), (y), font, 0xFFFFFF, scale, (s))
 
@@ -2316,7 +2296,6 @@ void do_sel_menu(s32 player, s32 type) {
 
 #undef TEXT
 
-/* ===== auto/text_8008E3BC.c ===== */
 
 static inline s32 FindActiveUnk830(s32 idx) {
     Player *q = gPlayers;
@@ -2361,7 +2340,6 @@ void init_player_change(s32 arg0, s32 arg1) {
     }
 }
 
-/* ===== auto/text_8008E340.c ===== */
 /* Functions from 0x8008E340 to 0x8008E3BC, found by decomp-toolkit. */
 #include "common.h"
 
@@ -2393,7 +2371,6 @@ s32 LimitSeltype(Player *arg0, s32 arg1, s32 arg2) {
     return arg1;
 }
 
-/* ===== auto/text_8008C5CC.c ===== */
 
 /* ---- extra externs / protos used by do_player_select ---- */
 

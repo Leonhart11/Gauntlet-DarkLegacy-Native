@@ -1,7 +1,6 @@
 /* game/crt/vsprintf.c: 0x800c9bd0-0x800caee8, merged from 5 single-function units. */
 #include "common.h"
 
-/* ===== auto/text_800C9BD0.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -24,7 +23,6 @@ void sprintf(char *arg0, const char *fmt, ...) {
 }
 #pragma pop
 
-/* ===== auto/text_800C9C50.c ===== */
 #pragma push
 /* Functions from 0x800C9C50 to 0x800C9D10, found by decomp-toolkit. */
 #include "common.h"
@@ -60,7 +58,6 @@ char *exponent(char *p, s32 exp, s32 e) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_800C9D10.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -106,7 +103,6 @@ char *sRound(s32 *arg0, char *arg1, char *arg2, s8 arg3, char *arg4, f64 x) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_800C9E50.c ===== */
 #pragma push
 #pragma exceptions on
 #pragma optimize_for_size on
@@ -276,7 +272,6 @@ int cvt(f64 number, int prec, int flags, char *signp, int fmtch, char *startp, c
 }
 #pragma pop
 
-/* ===== auto/text_800CA484.c ===== */
 #pragma push
 #pragma exceptions on
 

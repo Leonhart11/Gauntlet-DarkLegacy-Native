@@ -377,7 +377,6 @@ u8 fly_timing;
 void *screen2dblit[4];
 void *titleblit[4];
 
-/* ===== auto/text_800137BC.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -489,7 +488,6 @@ void do_titlescreen(void) {
 }
 #pragma pop
 
-/* ===== auto/text_80013B30.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -542,7 +540,6 @@ void init_titlescreen(void) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_80013D20.c ===== */
 #pragma push
 #pragma optimize_for_size on
 void do_credits(void) {
@@ -580,7 +577,6 @@ void do_credits(void) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_80013E7C.c ===== */
 #pragma push
 
 #pragma optimize_for_size on
@@ -666,7 +662,6 @@ s32 scroll_credits(void) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_800140CC.c ===== */
 #pragma push
 #pragma exceptions on
 #pragma optimize_for_size on
@@ -697,7 +692,6 @@ void init_credits(void) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_800141E4.c ===== */
 #pragma push
 void do_screen2d(void) {
     s32 unused[2];
@@ -742,7 +736,6 @@ void do_screen2d(void) {
 }
 #pragma pop
 
-/* ===== auto/text_800143A8.c ===== */
 #pragma push
 void attract_start_screen2d(void) {
     screen2d_port = 0;
@@ -753,7 +746,6 @@ void attract_start_screen2d(void) {
 }
 #pragma pop
 
-/* ===== auto/text_800143E8.c ===== */
 #pragma push
 #pragma exceptions on
 #pragma optimize_for_size on
@@ -807,7 +799,6 @@ s32 init_screen2d(s32 arg0, s32 arg1) {
 #pragma exceptions reset
 #pragma pop
 
-/* ===== auto/text_800145F8.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -867,7 +858,6 @@ void do_flyby(void) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_80014810.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -917,7 +907,6 @@ s32 do_movie(void) {
 }
 #pragma pop
 
-/* ===== auto/text_800149A0.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -952,7 +941,6 @@ s32 init_movie(s32 arg0, s32 arg1) {
 }
 #pragma pop
 
-/* ===== auto/text_80014A84.c ===== */
 #pragma push
 s32 ExitAttract(void) {
     attract_exit = 2;
@@ -969,7 +957,6 @@ s32 ExitAttract(void) {
 }
 #pragma pop
 
-/* ===== auto/text_80014AE8.c ===== */
 #pragma push
 
 #pragma push
@@ -1121,7 +1108,6 @@ s32 init_attract_mode(s32 arg0) {
 #pragma pop
 #pragma pop
 
-/* ===== auto/text_80014F34.c ===== */
 #pragma push
 /* Functions from 0x80014F34 to 0x80014FC8, found by decomp-toolkit. */
 #include "common.h"
@@ -1162,7 +1148,6 @@ void reset_attract_mode(void) {
 }
 #pragma pop
 
-/* ===== auto/text_80014FC8.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -1190,7 +1175,6 @@ s32 attract_check_input(s32 arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_800150CC.c ===== */
 /* Name from the Xbox PDB: ATTRACT.OBJ's static new_attract_mode (between set_logo and attract_advance). */
 extern s32 gGameMode;
 extern s32 exit_progress;

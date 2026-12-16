@@ -3,7 +3,6 @@
 
 #pragma exceptions on
 
-/* ===== auto/text_8002109C.c ===== */
 #pragma push
 static inline f32 fabsf_inline(f32 x) {
     *(u32 *)&x &= 0x7FFFFFFF;
@@ -112,7 +111,6 @@ s32 TriLineCol(coltri *o, f32 *out) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_800213E0.c ===== */
 #pragma push
 
 #pragma optimize_for_size on
@@ -325,7 +323,6 @@ f32 BTriLineCol(u8 *obj, f32 *res, f32 r) {
 }
 #pragma pop
 
-/* ===== auto/text_80021AE8.c ===== */
 #pragma push
 /* Functions from 0x80021AE8 to 0x80021C4C, found by decomp-toolkit. */
 #include "common.h"
@@ -391,7 +388,6 @@ void WorldVectorNorm(f32 *out, f32 *v, f32 x, f32 y, f32 z, f32 s) {
 }
 #pragma pop
 
-/* ===== auto/text_80021C4C.c ===== */
 #pragma push
 
 
@@ -443,7 +439,6 @@ f32 LineLineDist3D2D(f32 *a, f32 *b, f32 *out, f32 *c, f32 *d, s32 flag) {
 #pragma pop
 #pragma pop
 
-/* ===== auto/text_80021E48.c ===== */
 #pragma push
 /* Functions from 0x80021E48 to 0x80022734, found by decomp-toolkit. */
 #include "common.h"

@@ -152,7 +152,6 @@ s32 ExpToLevel(s32);
 void ErrorPrintf(char *, ...);
 int sprintf(char *, char *, ...);
 
-/* ===== auto/text_800A18E8.c ===== */
 #pragma push
 /* Functions from 0x800A18E8 to 0x800A194C, found by decomp-toolkit. */
 
@@ -182,7 +181,6 @@ void TowerInit(void) {
 }
 #pragma pop
 
-/* ===== auto/text_800A194C.c ===== */
 #pragma push
 #pragma exceptions on
 void towerUpdateCurWorldObj(void) {
@@ -195,7 +193,6 @@ void towerUpdateCurWorldObj(void) {
 }
 #pragma pop
 
-/* ===== auto/text_800A1994.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -232,7 +229,6 @@ void DoWaveEndAudio(void) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_800A1A9C.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -289,7 +285,6 @@ s32 WorldOpen(s32 arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_800A1C28.c ===== */
 #pragma push
 /* Functions from 0x800A1C28 to 0x800A1D30, found by decomp-toolkit. */
 
@@ -335,7 +330,6 @@ s32 towerGetLevelFlag(Player *arg0, s32 arg1) {
 }
 #pragma pop
 
-/* ===== auto/text_800A1D30.c ===== */
 #pragma push
 #pragma exceptions on
 #include "game/leveldata.h"
@@ -384,7 +378,6 @@ void towerRecordLevelBeaten(s32 arg0, s32 arg1) {
 }
 #pragma pop
 
-/* ===== auto/text_800A1E6C.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -404,7 +397,6 @@ void playerGiveGargItem(s32 arg0, s32 arg1, s32 arg2) {
 #pragma pop
 #pragma pop
 
-/* ===== auto/text_800A1EF8.c ===== */
 #pragma push
 /* Functions from 0x800A1EF8 to 0x800A2758, found by decomp-toolkit. */
 
@@ -745,7 +737,6 @@ s32 PlayerHasShard(s32 arg0, s32 arg1) {
 #pragma pop
 #pragma pop
 
-/* ===== auto/text_800A2758.c ===== */
 #pragma push
 #pragma push
 #pragma exceptions on
@@ -760,7 +751,6 @@ void TowerNeedGargItemsMsg(s32 arg0, s32 arg1) {
 #pragma pop
 #pragma pop
 
-/* ===== auto/text_800A27DC.c ===== */
 #pragma push
 #pragma exceptions on
 #pragma optimize_for_size on
@@ -778,7 +768,6 @@ void TowerNeedCrystalsMsg(s32 arg0, s32 arg1) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_800A2894.c ===== */
 #pragma push
 
 
@@ -1092,7 +1081,6 @@ void TowerCheckMessages(s32 arg0) {
 #pragma exceptions reset
 #pragma pop
 
-/* ===== auto/text_800A3378.c ===== */
 #pragma push
 #pragma exceptions on
 extern Effect Effects[];
@@ -1715,7 +1703,6 @@ void EnterTower(void) {
 }
 #pragma pop
 
-/* ===== auto/text_800A3A90.c ===== */
 #pragma push
 /* Functions from 0x800A3A90 to 0x800A3B94, found by decomp-toolkit. */
 
@@ -1769,7 +1756,6 @@ s32 sumnerSpeechActive(void) {
 }
 #pragma pop
 
-/* ===== auto/text_800A3B94.c ===== */
 #pragma push
 typedef struct {
     u8 pad0[0x4C];
@@ -1968,7 +1954,6 @@ void SumnerDoSpeech(void) {
 #pragma exceptions reset
 #pragma pop
 
-/* ===== auto/text_800A4194.c ===== */
 #pragma push
 #pragma exceptions on
 typedef struct {
@@ -2071,7 +2056,6 @@ void SumnerSpeechEnd(void) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_800A4548.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -2128,7 +2112,6 @@ s32 sumnerCheckLevelUp(void) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_800A4708.c ===== */
 #pragma push
 /* Functions from 0x800A4708 to 0x800A471C, found by decomp-toolkit. */
 
@@ -2138,7 +2121,6 @@ void SumnerHintsActivate(void) {
 }
 #pragma pop
 
-/* ===== auto/text_800A471C.c ===== */
 #pragma push
 #pragma exceptions on
 s32 SumnerAnimate(void) {
@@ -2157,7 +2139,6 @@ s32 SumnerAnimate(void) {
 }
 #pragma pop
 
-/* ===== auto/text_800A4798.c ===== */
 #pragma push
 /* Functions from 0x800A4798 to 0x800A47A8, found by decomp-toolkit. */
 
@@ -2167,7 +2148,6 @@ void SumnerEnd(void) {
 }
 #pragma pop
 
-/* ===== auto/text_800A47A8.c ===== */
 #pragma push
 #pragma exceptions on
 

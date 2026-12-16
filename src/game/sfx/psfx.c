@@ -192,7 +192,6 @@ void PlayerSfxInitData(PlayerSfxView *, PlyrSfx *, s32, void *);
 #define PSFX_HDR(i) ((PlyrData *)gPlyrData[i])
 void PlayerSfxInit(PlayerSfxView *ctx, PlyrSfx *e, void *arg);
 
-/* ===== auto/text_80089120.c ===== */
 #pragma push
 static inline f32 TrailNodeDistSq(mbnode *e, f32 *pos) {
     f32 dx = e->mat[3][0] - pos[0];
@@ -298,7 +297,6 @@ void PlayerDoWeapTrail(PlayerSfxView *player) {
 }
 #pragma pop
 
-/* ===== auto/text_80089350.c ===== */
 #pragma push
 
 void SetAmbientSpecial(f32, f32);
@@ -481,7 +479,6 @@ void PlyrSfxDoDamage(PlayerSfxView *obj, s32 idx, f32 t0, f32 t1, PlayerSfxView 
 }
 #pragma pop
 
-/* ===== auto/text_800898DC.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -676,7 +673,6 @@ s32 PlyrSfxDoDamageSub(PlayerSfxView *obj, PlyrDamage *e, s32 flag, f32 *offset)
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_80089EA8.c ===== */
 #pragma push
 
 
@@ -753,7 +749,6 @@ s32 DoPlyrSfxSub(s32 *obj, s32 index, f32 *offset, s32 local, s32 arg4) {
 }
 #pragma pop
 
-/* ===== auto/text_8008A0E4.c ===== */
 #pragma push
 #pragma exceptions on
 extern s32 class_color[];
@@ -839,7 +834,6 @@ s32 DoPlyrSfx(u8* obj, PlyrSfx* info, f32* pos, s32 flag, u32 flags, s32 idx) {
 }
 #pragma pop
 
-/* ===== auto/text_8008A34C.c ===== */
 #pragma push
 extern char gIdentityMatrix[];
 void *MBNewPsysDefault(void *, void *, s32, s32);
@@ -915,7 +909,6 @@ void PsfxDoParticle(u8 *arg0, PlyrSfx *arg1, s32 arg2) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_8008A584.c ===== */
 #pragma push
 #pragma optimize_for_size on
 void PlayerSfxClearData(PlyrSfx *p, s32 n) {
@@ -931,7 +924,6 @@ void PlayerSfxClearData(PlyrSfx *p, s32 n) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_8008A5F4.c ===== */
 #pragma push
 #pragma push
 #pragma optimize_for_size on
@@ -949,7 +941,6 @@ void PlayerSfxInitData(PlayerSfxView *arg0, PlyrSfx *arg1, s32 arg2, void *arg3)
 #pragma pop
 #pragma pop
 
-/* ===== auto/text_8008A678.c ===== */
 #pragma push
 #pragma exceptions on
 s32 *AtreeFindMbidxNode(void *, s32);
@@ -1001,7 +992,6 @@ void PlayerSfxInit(PlayerSfxView *ctx, PlyrSfx *e, void *arg) {
 }
 #pragma pop
 
-/* ===== auto/text_8008A82C.c ===== */
 #pragma push
 
 #pragma inline_depth(0)
@@ -1019,7 +1009,6 @@ void ClearAllPlyrData(void) {
 #pragma inline_depth(smart)
 #pragma pop
 
-/* ===== auto/text_8008A898.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -1045,7 +1034,6 @@ void ClearPlyrData(s32 idx) {
 #pragma pop
 #pragma pop
 
-/* ===== auto/text_8008A928.c ===== */
 #pragma push
 #define TAG(s) (((s)[0] << 24) | ((s)[1] << 16) | ((s)[2] << 8) | (s)[3])
 
@@ -1260,7 +1248,6 @@ void LoadPlyrData(s32 player, s32 type, s32 init) {
 }
 #pragma pop
 #pragma pop
-/* ===== auto/text_8008BAF0.c ===== */
 #pragma push
 #pragma optimize_for_size on
 
@@ -1282,4 +1269,3 @@ void LoadPdataFile(void)
 }
 #pragma pop
 
-/* ===== data ===== */

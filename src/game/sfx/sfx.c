@@ -1,6 +1,5 @@
 /* game/sfx/sfx.c: 0x800911c8-0x800988a4, merged from 61 single-function units. */
 #include "common.h"
-/* ===== shared preamble (moved from auto/text_80092FC0.c) ===== */
 /* auto/text_80092FC0.c: SuicideExplosion from sabishii-bit's draft of SuicideExplosion (game/sfx/sfx.c): their file with the other functions removed, names mapped to this project's symbols. */
 /* sfx.c -- GCN SFX.OBJ (shell3D.pdb module .\Release\SFX.OBJ), NonMatching.
  *
@@ -155,11 +154,9 @@ typedef unsigned long size_t;
 #ifdef __MWERKS__
 #define DECL_SECT(name) __declspec(section name)
 #define WEAKFUNC __declspec(weak)
-#define ASM asm
 #else
 #define DECL_SECT(name)
 #define WEAKFUNC
-#define ASM
 #endif
 
 #define SECTION_INIT DECL_SECT(".init")
@@ -859,8 +856,6 @@ extern s32 gBossRuneEffect;    /* tracked live-fx slot B (cleared on del) */
 extern s32 sItemFile1Handle;
 
 /* forward decls (GC address order puts users first) */
-/* ===== end shared preamble ===== */
-/* ===== canonical declarations shared by every function of the TU ===== */
 typedef struct EffectTexDef {
     char name[0x20];
     s32 a;
@@ -1036,9 +1031,7 @@ u32 FloorCollide(void *pos, void *obj, s32 flag, s32 mode, f32 radius, f32 dy1, 
 void AudioEffect(s32 evt, f32 *pos);
 void MBPsysFlame(s32 a, void *node, f32 *dir, f32 t, f32 x, f32 y);
 extern f32 gClockTime;
-/* ===== end canonical declarations ===== */
 
-/* ===== auto/text_800911C8.c ===== */
 #pragma push
 /* Functions from 0x800911C8 to 0x80091210, found by decomp-toolkit. */
 #include "common.h"
@@ -1057,7 +1050,6 @@ void SetSkinFX(void *arg0, s32 arg1, s32 arg2, s32 arg3, f32 farg0) {
 }
 #pragma pop
 
-/* ===== auto/text_80091210.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -1080,7 +1072,6 @@ s32 ProcessSkinFX(f32 *arg0, s32 arg1, s32 arg2) {
 }
 #pragma pop
 
-/* ===== auto/text_800912B4.c ===== */
 #pragma push
 extern s32 gChromeGoldTex;
 extern s32 gChromeSilverTex;
@@ -1115,7 +1106,6 @@ void DoProcessSkinFX(f32 *arg0, s32 arg1, u8 *arg2) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_800913A0.c ===== */
 #pragma push
 #pragma exceptions on
 #pragma optimize_for_size on
@@ -1147,7 +1137,6 @@ u8 *DmgFxConeAdd(s32 arg0, f32 *pos, s32 arg2, f32 a, f32 b, f32 c, f32 d) {
 }
 #pragma pop
 
-/* ===== auto/text_80091488.c ===== */
 #pragma push
 #pragma exceptions on
 #pragma optimize_for_size on
@@ -1179,7 +1168,6 @@ u8 *DmgFxCircleAdd(s32 arg0, f32 *pos, s32 arg2, f32 a, f32 c, f32 d) {
 }
 #pragma pop
 
-/* ===== auto/text_80091570.c ===== */
 #pragma push
 void DmgFxConeUpdate(void) {
     M2C_UNK DmgFxNodeUpdate();
@@ -1187,14 +1175,12 @@ void DmgFxConeUpdate(void) {
 }
 #pragma pop
 
-/* ===== auto/text_80091590.c ===== */
 #pragma push
 void DmgFxCircleUpdate(u8 *obj, s32 flag, f32 r) {
     DmgFxNodeUpdate(obj, flag, r, r, 0.0f, 0.0f);
 }
 #pragma pop
 
-/* ===== auto/text_800915BC.c ===== */
 #pragma push
 typedef struct DmgFxNode {
     f32 mtx[4][4];
@@ -1288,7 +1274,6 @@ static void DmgFxUpdate(Effect *e, f32 radius)
     }
 }
 
-/* ===== auto/text_80091700.c ===== */
 #pragma push
 #pragma optimize_for_size on
 #define Effects ((u8 *)Effects)
@@ -1345,7 +1330,6 @@ void DmgFxAdd(s32 arg0) {
 #undef Effects
 #pragma pop
 
-/* ===== auto/text_800918AC.c ===== */
 #pragma push
 /* Functions from 0x800918AC to 0x8009190C, found by decomp-toolkit. */
 #include "common.h"
@@ -1392,7 +1376,6 @@ void SfxSetLight(s32 arg0, Vec3 *arg1, f32 arg2) {
 #undef gOneVector
 #pragma pop
 
-/* ===== auto/text_8009190C.c ===== */
 #pragma push
 #pragma exceptions on
 typedef struct HealFxEffect {
@@ -1425,7 +1408,6 @@ s32 StartHealFx(u8 *arg1, s32 arg0) {
 #undef Effects
 #pragma pop
 
-/* ===== auto/text_8009198C.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -1499,7 +1481,6 @@ s32 StartDeathFX(s32 arg0, s32 arg1, s32 arg2) {
 #undef EffectInfo
 #pragma pop
 
-/* ===== auto/text_80091AC0.c ===== */
 #pragma push
 #pragma exceptions on
 typedef struct GenHitFxEffect {
@@ -1546,7 +1527,6 @@ s32 StartGenHitFx(u8 *arg0, s32 arg1, s32 arg2) {
 #undef EffectInfo
 #pragma pop
 
-/* ===== auto/text_80091B98.c ===== */
 #pragma push
 typedef struct EnemyDeathFxHeader {
     u32 atree;
@@ -1805,7 +1785,6 @@ done:
 #undef EffectInfo
 #pragma pop
 
-/* ===== auto/text_80091D50.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -1862,7 +1841,6 @@ s32 StartEnemyAtkFX(s32 arg0, s32 arg1) {
 #undef EffectInfo
 #pragma pop
 
-/* ===== auto/text_80091E34.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -1908,7 +1886,6 @@ s32 StartGenFX(s32 arg0, s32 arg1) {
 #undef EffectInfo
 #pragma pop
 
-/* ===== auto/text_80091F34.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -1950,7 +1927,6 @@ s32 StartGemFX(s32 arg0, s32 arg1) {
 #undef EffectInfo
 #pragma pop
 
-/* ===== auto/text_800920E0.c ===== */
 #pragma push
 typedef struct {
     f32 x, y, z;
@@ -2188,7 +2164,6 @@ s32 StartBagFX(s32 arg0, s32 arg1, f32 scale) {
 #undef gYAxis
 #pragma pop
 
-/* ===== auto/text_800922A0.c ===== */
 #pragma push
 #pragma exceptions on
 typedef struct EnterFxHeader {
@@ -2241,7 +2216,6 @@ s32 StartEnterFX(s32 arg0) {
 #undef EffectInfo
 #pragma pop
 
-/* ===== auto/text_8009233C.c ===== */
 #pragma push
 typedef struct BlockFxHeader {
     u32 atree;
@@ -2336,7 +2310,6 @@ s32 StartBlockFX(s32 arg0, f32 f) {
 #undef EffectInfo
 #pragma pop
 
-/* ===== auto/text_80092464.c ===== */
 #pragma push
 typedef struct {
     f32 x, y, z;
@@ -2454,7 +2427,6 @@ s32 StartComboFX(s32 arg0, s32 arg1, s32 arg2) {
 #undef gOneVector
 #pragma pop
 
-/* ===== auto/text_800926BC.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -2510,7 +2482,6 @@ s32 StartLevelUpFX(s32 arg0, s32 arg1) {
 #undef EffectInfo
 #pragma pop
 
-/* ===== auto/text_80092794.c ===== */
 #pragma push
 typedef struct {
     f32 x, y, z;
@@ -2678,7 +2649,6 @@ s32 StartShieldFX(s32 arg0, s32 flags, s32 arg2, f32 arg3, f32 arg4) {
 #undef EffectInfo
 #pragma pop
 
-/* ===== auto/text_800929C8.c ===== */
 #pragma push
 #pragma exceptions on
 typedef struct MagicHealFxHeader {
@@ -2779,7 +2749,6 @@ s32 StartMagicHealFX(s32 arg0, f32 scale) {
 #undef EffectInfo
 #pragma pop
 
-/* ===== auto/text_80092AC0.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -2831,7 +2800,6 @@ s32 StartMagicPlayerFX(s32 arg0) {
 #undef EffectInfo
 #pragma pop
 
-/* ===== auto/text_80092B58.c ===== */
 #pragma push
 typedef struct {
     f32 x, y, z;
@@ -3002,7 +2970,6 @@ s32 StartThrowMagicFX(s32 arg0, ThrowMagicFxVec *pos, u32 flags, s32 arg3, s32 a
 #undef EffectInfo
 #pragma pop
 
-/* ===== auto/text_80092DF4.c ===== */
 #pragma push
 typedef struct {
     f32 x, y, z;
@@ -3210,7 +3177,6 @@ s32 StartMagicFX(s32 arg0, s32 flags, s32 arg2, f32 arg3, f32 arg4) {
 #undef EffectInfo
 #pragma pop
 
-/* ===== auto/text_80092FC0.c ===== */
 #pragma push
 
 
@@ -4051,7 +4017,6 @@ extern s32 gDeathAltFx;
 #undef FamiliarSpit
 #pragma pop
 
-/* ===== auto/text_800933BC.c ===== */
 #pragma push
 typedef struct {
     f32 x, y, z;
@@ -4244,7 +4209,6 @@ s32 StartExplosion(u8 *obj, s32 type, f32 arg1)
 }
 #pragma pop
 
-/* ===== auto/text_80093918.c ===== */
 #pragma push
 typedef struct {
     f32 x, y, z;
@@ -4376,7 +4340,6 @@ s32 StartFamiliarFireBall(s32 arg0, s32 arg1, s32 arg2, FamiliarFxVec *pos, f32 
 #undef FamiliarSpit
 #pragma pop
 
-/* ===== auto/text_80093B04.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -4412,7 +4375,6 @@ s32 StartFXNoLoop(s32 arg0, s32 arg1) {
 #undef EffectInfo
 #pragma pop
 
-/* ===== auto/text_80093BC0.c ===== */
 #pragma push
 typedef struct MissileFxHeader {
     u32 atree;
@@ -4510,7 +4472,6 @@ s32 StartFXMissile(s32 sound, s32 arg1, f32 *pos, s32 arg3, s32 arg4, s32 arg5, 
 #undef EffectInfo
 #pragma pop
 
-/* ===== auto/text_80093D08.c ===== */
 #pragma push
 /* Functions from 0x80093D08 to 0x80093D98, found by decomp-toolkit. */
 #include "common.h"
@@ -4571,7 +4532,6 @@ void SfxSetMorph(s32 arg0, s32 arg1, s32 arg2, f32 arg3) {
 #undef Effects
 #pragma pop
 
-/* ===== auto/text_80093D98.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -4613,7 +4573,6 @@ void SfxSetStreak(s32 arg0, s32 arg1, s32 arg2, s32 arg3, f32 arg4, f32 arg5) {
 #undef Effects
 #pragma pop
 
-/* ===== auto/text_80093E50.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -4665,7 +4624,6 @@ void SfxSetPhysics(s32 arg0, f32 *arg1, f32 *arg2, f32 arg3, f32 arg4) {
 #undef Effects
 #pragma pop
 
-/* ===== auto/text_80093F30.c ===== */
 #pragma push
 /* Functions from 0x80093F30 to 0x80093FA0, found by decomp-toolkit. */
 #include "common.h"
@@ -4719,7 +4677,6 @@ void SfxSetHit(s32 arg0, s32 arg1, s32 arg2, s32 arg3) {
 #undef Effects
 #pragma pop
 
-/* ===== auto/text_80093FA0.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -4759,7 +4716,6 @@ void SfxSetMat(s32 arg0, u8 *arg1, f32 *arg2) {
 #undef Effects
 #pragma pop
 
-/* ===== auto/text_80094020.c ===== */
 #pragma push
 typedef struct ParentSetEffect {
     /* 0x00 */ u8 unk_0x0[0x14];
@@ -4785,7 +4741,6 @@ void SfxSetParent(s32 arg0, s32 arg1) {
 #undef Effects
 #pragma pop
 
-/* ===== auto/text_80094080.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -4843,7 +4798,6 @@ s32 AddWallHitCol(s32 arg0, u32 arg1) {
 #undef EffectInfo
 #pragma pop
 
-/* ===== auto/text_80094164.c ===== */
 #pragma push
 typedef struct {
     u32 atree;
@@ -4923,7 +4877,6 @@ s32 AddPlayerHitCol(s32 arg0, u32 arg1, s32 arg2) {
 #undef EffectInfo
 #pragma pop
 
-/* ===== auto/text_80094440.c ===== */
 #pragma push
 #define EffectInfo ((u8 *)EffectInfo)
 extern s32 gItemHitFx[];
@@ -4971,7 +4924,6 @@ s32 AddItemHitCol(s32 arg0, s32 arg1, s32 arg2) {
 #undef EffectInfo
 #pragma pop
 
-/* ===== auto/text_800945D0.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -5097,7 +5049,6 @@ s32 AddEnemyHitCol(s32 arg0, u32 arg1, s32 arg2, s32 arg3, s32 arg4, f32 scale) 
 #undef EffectInfo
 #pragma pop
 
-/* ===== auto/text_80094868.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -5133,7 +5084,6 @@ void ScaleFX(s32 arg0, f32 x, f32 y, f32 z) {
 #undef Effects
 #pragma pop
 
-/* ===== auto/text_800948E8.c ===== */
 #pragma push
 #define Effects ((HealFxEffect *)Effects)
 
@@ -5156,7 +5106,6 @@ s32 StartFXMat(s32 arg0, u8 *arg1) {
 #undef Effects
 #pragma pop
 
-/* ===== auto/text_80094954.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -5185,7 +5134,6 @@ s32 StartFXSub(s32 arg0, f32 *arg1, s32 arg2, s32 arg3, f32 arg4) {
 #undef EffectInfo
 #pragma pop
 
-/* ===== auto/text_80094A04.c ===== */
 #pragma push
 #pragma exceptions on
 typedef struct FxTreeSeq { /* atreeseq */
@@ -5273,7 +5221,6 @@ s32 StartFXTree(void *arg0, f32 *arg1, s32 arg2, s32 arg3, f32 arg4) {
 #undef gIdentityMatrix
 #pragma pop
 
-/* ===== auto/text_80094BE0.c ===== */
 #pragma push
 #pragma optimize_for_size on
 #define gPlayers ((u8 *)gPlayers)
@@ -5405,11 +5352,9 @@ s32 StartFXTree(void *arg0, f32 *arg1, s32 arg2, s32 arg3, f32 arg4) {
 #ifdef __MWERKS__
 #define DECL_SECT(name) __declspec(section name)
 #define WEAKFUNC __declspec(weak)
-#define ASM asm
 #else
 #define DECL_SECT(name)
 #define WEAKFUNC
-#define ASM
 #endif
 
 #define SECTION_INIT DECL_SECT(".init")
@@ -7051,7 +6996,6 @@ extern s32 gDeathAltFx;
 #undef gPlayers
 #pragma pop
 
-/* ===== auto/text_80096FF4.c ===== */
 #pragma push
 /* Functions from 0x80096FF4 to 0x8009716C, found by decomp-toolkit. */
 #include "common.h"
@@ -7130,7 +7074,6 @@ s32 SfxSkipItem_80096FF4(u8 *p, u32 a, u32 b) {
 }
 #pragma pop
 
-/* ===== auto/text_8009716C.c ===== */
 #pragma push
 typedef struct StreakUpdateEffect {
     u8 pad0[0x68];
@@ -7206,7 +7149,6 @@ void UpdateFXStreak(struct StreakUpdateEffect *obj, f32 *off) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_80097394.c ===== */
 #pragma push
 #pragma exceptions on
 #pragma optimize_for_size on
@@ -7241,7 +7183,6 @@ s32 FindEffectIdx(void) {
 }
 #pragma pop
 
-/* ===== auto/text_80097474.c ===== */
 #pragma push
 /* Functions from 0x80097474 to 0x8009748C, found by decomp-toolkit. */
 #include "common.h"
@@ -7250,7 +7191,6 @@ s32 SfxGetNode(s32 arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_8009748C.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -7276,7 +7216,6 @@ void PlaceEffectOnFloor(s32 arg0, u8 *arg1) {
 #undef gIdentityMatrix
 #pragma pop
 
-/* ===== auto/text_80097540.c ===== */
 #pragma push
 #pragma exceptions on
 typedef struct { u32 atree; s32 zmod; s32 alpha; } ChangeFxHeader;
@@ -7314,7 +7253,6 @@ void ChangeEffect(s32 arg0, s32 arg1, s32 arg2) {
 #undef Effects
 #pragma pop
 
-/* ===== auto/text_80097644.c ===== */
 #pragma push
 typedef struct {
     u8 pad[0x14];
@@ -7336,7 +7274,6 @@ void SfxDeleteParented(s32 arg0, s32 arg1, s32 arg2) {
 #undef Effects
 #pragma pop
 
-/* ===== auto/text_800976C0.c ===== */
 #pragma push
 #pragma exceptions on
 typedef struct ParentedNode {
@@ -7387,7 +7324,6 @@ s32 SfxDeleteParentedSub(s32 idx, struct ParentedNode *node, s32 n, s32 mode) {
 #undef Effects
 #pragma pop
 
-/* ===== auto/text_80097790.c ===== */
 #pragma push
 #pragma exceptions on
 typedef struct {
@@ -7522,7 +7458,6 @@ s32 DeleteEffect(s32 arg0, s32 arg1) {
 #undef gPlayers
 #pragma pop
 
-/* ===== auto/text_800979D4.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -7561,7 +7496,6 @@ void ZeroEffect(s32 arg0) {
 #undef gIdentityMatrix
 #pragma pop
 
-/* ===== auto/text_80097AA4.c ===== */
 #pragma push
 typedef struct EffectTex {
     void *tex;
@@ -7584,7 +7518,6 @@ typedef struct InitFxEffect {
 #define sEffectAnimA lbl_80285A50
 #define sEffectAnimB lbl_80285B04
 #define sEffects ((InitFxEffect *)Effects)
-#define sDeathFx gDeathFx
 
 
 #pragma optimize_for_size on
@@ -7746,14 +7679,14 @@ void InitEffects(void) {
     gDeathLightFx = FindTexMod(sWeaponsBuf, "DEATHLIGHT", 0);
     gSplashTex = MBOX_FindTexture_Sub("SPLASH", 0, sPowerupsHandle, sPowerupsHandle, 0);
     if (sfx_alt_sounds != 0) {
-        sDeathFx[0] = FindTexMod((void *)sWeaponsBuf, "DEATHMAGIC", 0);
+        gDeathFx[0] = FindTexMod((void *)sWeaponsBuf, "DEATHMAGIC", 0);
     } else {
-        sDeathFx[0] = FindTexMod((void *)sWeaponsBuf, "DEATHBLOOD", 0);
+        gDeathFx[0] = FindTexMod((void *)sWeaponsBuf, "DEATHBLOOD", 0);
     }
-    sDeathFx[1] = FindTexMod((void *)sWeaponsBuf, "DEATHFIRE", 0);
-    sDeathFx[2] = FindTexMod((void *)sWeaponsBuf, "DEATHELEC", 0);
-    sDeathFx[3] = FindTexMod((void *)sWeaponsBuf, "DEATHLIGHT", 0);
-    sDeathFx[4] = FindTexMod((void *)sWeaponsBuf, "DEATHACID", 0);
+    gDeathFx[1] = FindTexMod((void *)sWeaponsBuf, "DEATHFIRE", 0);
+    gDeathFx[2] = FindTexMod((void *)sWeaponsBuf, "DEATHELEC", 0);
+    gDeathFx[3] = FindTexMod((void *)sWeaponsBuf, "DEATHLIGHT", 0);
+    gDeathFx[4] = FindTexMod((void *)sWeaponsBuf, "DEATHACID", 0);
     if (gWadAtreeHeaders[29] != 0) {
         gDeathGolemFx = FindTexMod((void *)gWadAtreeHeaders[29], "DEATHGOLEM", 0);
     } else {
@@ -7772,10 +7705,8 @@ void InitEffects(void) {
 #undef sEffectAnimA
 #undef sEffectAnimB
 #undef sEffects
-#undef sDeathFx
 #pragma pop
 
-/* ===== auto/text_80098650.c ===== */
 #pragma push
 /* Functions from 0x80098650 to 0x8009867C, found by decomp-toolkit. */
 #include "common.h"
@@ -7799,14 +7730,12 @@ void ClearCustomEffect(s32 arg0) {
 #undef EffectInfo
 #pragma pop
 
-/* ===== auto/text_8009867C.c ===== */
 #pragma push
 void InitCustomEffect(s32 arg0, s32 arg1, s32 arg2, s32 arg3) {
     InitCustomEffectSub((void *)arg0, (char *)arg1, arg2, arg3, 1);
 }
 #pragma pop
 
-/* ===== auto/text_800986A0.c ===== */
 #pragma push
 #pragma exceptions on
 

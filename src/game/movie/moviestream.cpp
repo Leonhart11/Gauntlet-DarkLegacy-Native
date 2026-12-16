@@ -90,7 +90,6 @@ struct RingBufDataOwner* RingBufDestroy(struct RingBufDataOwner* this_, s16 flag
 void MovieStreamFreeBuffers(MovieStream* dec, s32 fd);
 void VQLzDecompress(u8* src, s32 size, u8* dst, s32* outSize);
 
-/* ===== auto/text_800DB29C.c ===== */
 #pragma push
 /* Functions from 0x800DB29C to 0x800DB2F4, found by decomp-toolkit. */
 #include "common.h"
@@ -107,7 +106,6 @@ void MovieStreamPopChunk(MovieStream *arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_800DB2F4.c ===== */
 #pragma push
 #pragma optimize_for_size on
 u8 MovieStreamReadAudio(MovieStream *arg0, u8 *arg1, s32 arg2, s32 arg3) {
@@ -123,7 +121,6 @@ u8 MovieStreamReadAudio(MovieStream *arg0, u8 *arg1, s32 arg2, s32 arg3) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_800DB36C.c ===== */
 #pragma push
 /* Functions from 0x800DB36C to 0x800DB3D4, found by decomp-toolkit. */
 #include "common.h"
@@ -142,7 +139,6 @@ void* MovieStreamGetChunk(MovieStream* arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_800DB3D4.c ===== */
 #pragma push
 
 
@@ -360,7 +356,6 @@ void MovieStreamFill(MovieStream* s, s32 file, s32 size) {
 }
 #pragma pop
 
-/* ===== auto/text_800DB82C.c ===== */
 #pragma push
 
 
@@ -385,7 +380,6 @@ void MovieStreamStart(MovieStream *obj, s32 arg1, s32 arg2) {
 }
 #pragma pop
 
-/* ===== auto/text_800DB91C.c ===== */
 #pragma push
 
 
@@ -435,7 +429,6 @@ u8 MovieDecoderInitBuffers(MovieStream *this_, u32 size, u8 flag) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_800DBA80.c ===== */
 #pragma push
 
 #pragma optimize_for_size on
@@ -461,7 +454,6 @@ extern "C" void MovieStreamFreeBuffers(MovieStream *dec, s32 fd) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_800DBB94.c ===== */
 #pragma push
 
 
@@ -500,7 +492,6 @@ MovieStream::~MovieStream() {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_800DBC64.c ===== */
 #pragma push
 
 MovieStream::MovieStream() {
@@ -514,7 +505,6 @@ MovieStream::MovieStream() {
 }
 #pragma pop
 
-/* ===== auto/text_800DBCCC.c ===== */
 #pragma push
 /* Functions from 0x800DBCCC to 0x800DBD30, found by decomp-toolkit. */
 #include "common.h"
@@ -550,7 +540,6 @@ u8 VQMaskShift(void* arg0, s32 x) {
 
 
 
-/* ===== auto/text_800DBD30.c ===== */
 /* VQCodec's 8-bit -> 5-bit quantize table and its instance count. */
 u8 gVQQuant5Table[256];
 u32 gVQCodecCount;
@@ -570,7 +559,6 @@ VQCodec::~VQCodec() {
 }
 #pragma optimize_for_size reset
 
-/* ===== auto/text_800DBE04.c ===== */
 #pragma push
 #pragma optimize_for_size on
 VQCodec::VQCodec() {

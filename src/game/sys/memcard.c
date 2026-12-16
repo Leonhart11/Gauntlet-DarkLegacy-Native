@@ -310,7 +310,6 @@ u8 vmu_exists(s32 chan, const char* name, s32* fileNoOut);
 s32 saveMount(s32 port, s32 slot, s32 doFormat);
 void drawMemCardMessage(const char* msg, char** options, s32 count1, s32 count2);
 
-/* ===== auto/text_800685EC.c ===== */
 #pragma push
 
 
@@ -375,7 +374,6 @@ s32 add_vmu_file(s32 a, s32 b, s32 c, const char *name, s32 v0, s32 v4) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_80068728.c ===== */
 #pragma push
 static inline u8 fn_80068728_valid(s32 chan) {
     if (chan < 0 || chan > 1) {
@@ -447,7 +445,6 @@ s32 saveExists(void) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_800687FC.c ===== */
 #pragma push
 static inline AllDirInfo *fn_800687FC_slotq(AllDirInfo *slots, s32 a, s32 b) {
     return slots + a + b;
@@ -515,7 +512,6 @@ s32 get_vmu_directory(s32 a, s32 b) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_800689CC.c ===== */
 #pragma push
 
 s32 vmu_directory_exists(void) {
@@ -546,7 +542,6 @@ void serve_memcard(void) {
 }
 #pragma pop
 
-/* ===== auto/text_80068A4C.c ===== */
 #pragma push
 
 #pragma optimize_for_size on
@@ -606,7 +601,6 @@ u8 saveLoad(s32 arg0, s32 arg1, s32 slot, SaveFileBlock *dst) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_80068BEC.c ===== */
 #pragma push
 #pragma exceptions on
 #pragma push
@@ -657,7 +651,6 @@ s32 saveSave(s32 arg0, s32 arg1, s32 arg2, SaveFileBlock *arg3) {
 #pragma pop
 #pragma pop
 
-/* ===== auto/text_80068DA4.c ===== */
 #pragma push
 
 s32 saveFileSize(void) {
@@ -665,7 +658,6 @@ s32 saveFileSize(void) {
 }
 #pragma pop
 
-/* ===== auto/text_80068DB0.c ===== */
 #pragma push
 
 static inline u8 IsValidIndex(s32 i) {
@@ -713,7 +705,6 @@ s32 saveGetFreeBytes(s32 arg0, s32 arg1) {
 }
 #pragma pop
 
-/* ===== auto/text_80068E34.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -750,7 +741,6 @@ void check_prefs_loaded(void) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_80068F18.c ===== */
 #pragma push
 
 static inline AllDirInfo *GetSlot_80068F18(s32 a, s32 b) {
@@ -800,7 +790,6 @@ void init_all_dir_info(void) {
 }
 #pragma pop
 
-/* ===== auto/text_80068FBC.c ===== */
 #pragma push
 
 
@@ -871,7 +860,6 @@ s32 MemCardCreateGaunt(s32 a, s32 b) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_80069164.c ===== */
 #pragma push
 #pragma optimize_for_size on
 s32 saveMount(s32 arg0, s32 arg1, s32 arg2) {
@@ -1004,7 +992,6 @@ s32 saveMount(s32 arg0, s32 arg1, s32 arg2) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_80069540.c ===== */
 #pragma push
 
 
@@ -1060,7 +1047,6 @@ s32 InitPreferences(void) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_80069678.c ===== */
 #pragma push
 void getSaveFileName(char *arg0, s32 arg1) {
 
@@ -1074,7 +1060,6 @@ void getSaveFileName(char *arg0, s32 arg1) {
 }
 #pragma pop
 
-/* ===== auto/text_800696D8.c ===== */
 #pragma push
 
 void set_directory_refresh_flags(s32 arg0) {
@@ -1082,7 +1067,6 @@ void set_directory_refresh_flags(s32 arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_800696E8.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -1103,7 +1087,6 @@ u8 beginSaveCacheTransaction(void) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_800697D0.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -1437,7 +1420,6 @@ retry:
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_8006A534.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -1528,7 +1510,6 @@ u8 writeGauntletSave(void) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_8006A82C.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -1598,7 +1579,6 @@ u8 vmu_exists(s32 chan, const char *name, s32 *out) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_8006A9DC.c ===== */
 #pragma push
 void cardRemovedCallback(s32 chan, s32 result) {
     if (chan == 0) {
@@ -1611,7 +1591,6 @@ void cardRemovedCallback(s32 chan, s32 result) {
 }
 #pragma pop
 
-/* ===== auto/text_8006AA40.c ===== */
 #pragma push
 
 static inline s32 fn_8006AA40_round(s32 n) {
@@ -1731,7 +1710,6 @@ u8 *buildSaveImage(char *name, u8 *src, ResList *main, ResList *subs, s32 mode, 
 }
 #pragma pop
 
-/* ===== auto/text_8006AE1C.c ===== */
 #pragma push
 #pragma push
 #pragma optimize_for_size on
@@ -1751,7 +1729,6 @@ void *loadOpeningBanner(void) {
 #pragma pop
 #pragma pop
 
-/* ===== auto/text_8006AEA8.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -1777,7 +1754,6 @@ void beginSaveTransaction(void) {
 #pragma pop
 #pragma pop
 
-/* ===== auto/text_8006AF44.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -1792,7 +1768,6 @@ void restoreSaveCache(u32 arg0) {
 #pragma opt_propagation reset
 #pragma pop
 
-/* ===== auto/text_8006AF7C.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -1812,7 +1787,6 @@ s32 memCardErrorPrompt(const char *arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_8006AFE0.c ===== */
 #pragma push
 #pragma exceptions on
 s32 saveMenuPrompt(const char *arg0, char **arg1, s32 arg2) {
@@ -1862,7 +1836,6 @@ s32 saveMenuPrompt(const char *arg0, char **arg1, s32 arg2) {
 }
 #pragma pop
 
-/* ===== auto/text_8006B188.c ===== */
 #pragma push
 void pageSaveCacheIn(void) {
     dcsAramWrite(GetHiMemCacheTop() - 0x310000, 0xCF0000, 0x310000);
@@ -1870,7 +1843,6 @@ void pageSaveCacheIn(void) {
 }
 #pragma pop
 
-/* ===== auto/text_8006B1CC.c ===== */
 #pragma push
 void pageSaveCacheOut(void) {
     dcsAramWrite(GetHiMemCacheTop() - 0x310000, 0x9E0000, 0x310000);

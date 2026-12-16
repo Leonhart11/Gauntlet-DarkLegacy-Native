@@ -335,7 +335,6 @@ static Vec3f sStartVel[4] = {
     { 0.0f, 1.0f, 1.0f },
 };
 
-/* ===== 0x8006D7EC ===== */
 static inline void DrawPrompt(void *win) {
     s32 y = gDrawTextY;
 
@@ -469,7 +468,6 @@ s32 ControllerMessageBox(s32 mask, s32 arg1, s32 page, s32 arg3) {
     return 0;
 }
 
-/* ===== 0x8006D7BC ===== */
 #pragma dont_inline on
 s32 ticks_for_firescroll(void) {
     return 0;
@@ -487,7 +485,6 @@ s32 FireScrollActive(void) {
     return 0;
 }
 
-/* ===== 0x8006D4E8 ===== */
 void *StartFireScroll(char *text, s32 index, s32 x, s32 y, s32 w, s32 h, s32 mode, f32 depth) {
     f32 depth2;
     f32 depth1;
@@ -562,7 +559,6 @@ void *StartFireScroll(char *text, s32 index, s32 x, s32 y, s32 w, s32 h, s32 mod
     return gFireScrollMaskBlits[0];
 }
 
-/* ===== 0x8006D458 ===== */
 void EndFireScroll(void) {
     if (gFireScrollImageBlit != NULL) {
         gFireScrollImageBlit = MBRemoveBlit(gFireScrollImageBlit);
@@ -581,7 +577,6 @@ void EndFireScroll(void) {
     }
 }
 
-/* ===== 0x8006D29C ===== */
 s32 ServeFireScroll(void) {
     s32 frame;
     s32 n;
@@ -632,7 +627,6 @@ s32 ServeFireScroll(void) {
     return 1;
 }
 
-/* ===== 0x8006D18C ===== */
 static inline void *draw_8006D18C(f32 scale, s32 x, s32 y, s32 font, u32 color, char *str) {
     return DrawTextKeepScale(scale, x, y, font, color, str);
 }
@@ -692,7 +686,6 @@ static void *disp_piece(PanelPiece *arg0, s32 arg1, char *arg2) {
     return obj;
 }
 
-/* ===== 0x8006CCB8 ===== */
 static void animate_panel_piece(PanelPiece *arg0, void *arg1, s32 arg2, s32 arg3, f32 t) {
     f32 t2;
     f32 s;
@@ -743,7 +736,6 @@ static void animate_panel_piece(PanelPiece *arg0, void *arg1, s32 arg2, s32 arg3
     }
 }
 
-/* ===== 0x8006C644 ===== */
 s32 draw_inventory_panel(s32 arg0) {
     Player *p = &gPlayers[arg0];
     s32 ret = 0;
@@ -828,7 +820,6 @@ s32 draw_inventory_panel(s32 arg0) {
     return ret;
 }
 
-/* ===== 0x8006C5DC ===== */
 void init_panel_blits(s32 arg0) {
     sState[arg0] = 0;
     sTimer[arg0] = 0;
@@ -841,7 +832,6 @@ void init_inventory_panel(s32 arg0) {
     sTimer[arg0] = 0;
 }
 
-/* ===== 0x8006C4D0 ===== */
 /* Frees the handles of one channel's row. */
 static inline void FreeRow(void **p, s32 count) {
     s32 i;
@@ -861,7 +851,6 @@ void end_inventory_panel(s32 chan) {
     FreeRow(sRuneBlits[chan], 9);
 }
 
-/* ===== 0x8006C3A0 ===== */
 static inline BOOL IsBusy(void) {
     if (gFireScrollCircleBlits[0] != 0) {
         return TRUE;
@@ -913,7 +902,6 @@ void draw_panels(void) {
     }
 }
 
-/* ===== 0x8006C2C8 ===== */
 static inline s32 allDone(void) {
     s32 i;
     s32 ok = 1;
@@ -949,7 +937,6 @@ void draw_fullscreen_inventory(void) {
     LoadVU1GameLogic();
 }
 
-/* ===== 0x8006C1D4 ===== */
 #pragma dont_inline on
 static void ScreenSaverStartWeap(s32 idx) {
     sWeapons[idx].node = MBNewNode(gScreenSaverNode, 0, 0);
@@ -968,7 +955,6 @@ static void ScreenSaverStartWeap(s32 idx) {
 }
 #pragma dont_inline reset
 
-/* ===== 0x8006BCA0 ===== */
 static inline void wrapAngle(f32 *a) {
     *a = *a > 3.141592654 ? *a - 6.283185308 : *a <= -3.141592654 ? 6.283185308 + *a : *a;
 }
@@ -1082,7 +1068,6 @@ static void ScreenSaverUpdateWeap(s32 arg0) {
     AnimateATree(&sWeapons[arg0].anim, 0, 0);
 }
 
-/* ===== 0x8006BAF8 ===== */
 static void ScreenSaverStart(void) {
     MBNodeView *p;
     s32 i;
@@ -1118,7 +1103,6 @@ static void ScreenSaverStart(void) {
     }
 }
 
-/* ===== 0x8006BA2C ===== */
 static void ScreenSaverEnd(void) {
     MBNodeView *p;
     s32 i;
@@ -1143,7 +1127,6 @@ static void ScreenSaverEnd(void) {
     }
 }
 
-/* ===== 0x8006B85C ===== */
 void ScreenSaver(void) {
     s32 mode = gGameMode;
     s32 changed = 0;
@@ -1190,7 +1173,6 @@ void ScreenSaver(void) {
     gScreenSaverIdleTicks = 0;
 }
 
-/* ===== 0x8006B540 ===== */
 void ScrollMessageBox(char *msg) {
     char *lines[17];
     u8 pad44[48];
@@ -1302,7 +1284,6 @@ void ScrollMessageBox(char *msg) {
     tempBlitHold = e04;
 }
 
-/* ===== 0x8006B210 ===== */
 void drawMemCardMessage(char *msg, char **options, s32 count1, s32 count2) {
     s32 boxW;
     s32 savedBusy;

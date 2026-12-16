@@ -1,7 +1,6 @@
 /* game/pb/pb_error.c: 0x800c1174-0x800c151c, merged from 4 single-function units. */
 #include "common.h"
 
-/* ===== auto/text_800C1174.c ===== */
 typedef struct {
     u8 pad0[0x10];
     u16 unk10_hi : 9;
@@ -115,7 +114,6 @@ void pbFatalErrorf(char *str) {
 }
 #pragma pop
 
-/* ===== auto/text_800C13CC.c ===== */
 #pragma push
 #pragma exceptions on
 #pragma optimize_for_size on
@@ -141,7 +139,6 @@ void fb_all_clear(void) {
 }
 #pragma pop
 
-/* ===== auto/text_800C1498.c ===== */
 #pragma push
 u32 pb_global_error;
 volatile s32 pb_error_die_mode;
@@ -163,7 +160,6 @@ void pbErrorDie(void) {
 }
 #pragma pop
 
-/* ===== auto/text_800C14F0.c ===== */
 #pragma push
 /* Functions from 0x800C14F0 to 0x800C151C, found by decomp-toolkit. */
 #include "common.h"

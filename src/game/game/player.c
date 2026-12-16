@@ -47,11 +47,9 @@ typedef unsigned long size_t;
 #ifdef __MWERKS__
 #define DECL_SECT(name) __declspec(section name)
 #define WEAKFUNC __declspec(weak)
-#define ASM asm
 #else
 #define DECL_SECT(name)
 #define WEAKFUNC
-#define ASM
 #endif
 
 #define SECTION_INIT DECL_SECT(".init")
@@ -1858,7 +1856,6 @@ extern s32   sPowerupsHandle;
 extern void* sPowerupsBuf;
 extern s32   sItemFile0Handle;
 extern void* sGoodWizObj;        /* level-zero item resource buffer */
-#define sItemFile0Buf sGoodWizObj
 extern s32   sItemFile1Handle;
 extern void* sItemFile1Buf;
 extern u32   sItemRandSeed;
@@ -2000,9 +1997,8 @@ extern WorldInfo gWorldInfo; /* 0x8028CA8C */
 /* ------------------------------------------------------------------ */
 
 extern Player gPlayers[]; /* gPlayerRecords[4], stride 0x335C */
-#define gPlayerRecords gPlayers
 #define PREC_STRIDE 0x335C
-#define P(i)          (&gPlayerRecords[i])
+#define P(i)          (&gPlayers[i])
 #define PT(i)         P(i)
 
 /* ------------------------------------------------------------------ */
@@ -3028,7 +3024,6 @@ extern void * sPowerupsBuf;
 extern void * sWeaponsBuf;
 extern s32 sWorldDataConst;
 
-/* ===== auto/text_80074640.c ===== */
 #pragma push
 void PlayerUnsetParent(void *arg0) {
     M2C_FIELD(M2C_FIELD(arg0, void **, 0x74), f32 *, 0x30) = (f32) M2C_FIELD(arg0, f32 *, 0x44);
@@ -3040,7 +3035,6 @@ void PlayerUnsetParent(void *arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_800746B0.c ===== */
 #pragma push
 typedef struct {
     f32 x, y, z;
@@ -3067,7 +3061,6 @@ void PlayerUnsetGrabbed(void *arg0, s32 arg1) {
 }
 #pragma pop
 
-/* ===== auto/text_80074734.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -3104,7 +3097,6 @@ void PlayerSetParent(u8 *arg0, s32 arg1, Vec3f *arg2) {
 }
 #pragma pop
 
-/* ===== auto/text_80074818.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -3126,7 +3118,6 @@ void PlayerSetGrabbed(u8 *arg0, s32 arg1, f32 *arg2) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_800748BC.c ===== */
 #pragma push
 
 #pragma exceptions on
@@ -3156,7 +3147,6 @@ void del_player_blits(s32 arg0) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_800749D8.c ===== */
 #pragma push
 
 void WritePlayerInfo(s32 arg0) {
@@ -3221,7 +3211,6 @@ void WritePlayerInfo(s32 arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_80074B74.c ===== */
 #pragma push
 #pragma exceptions on
 #pragma exceptions on
@@ -3281,7 +3270,6 @@ void show_crystals(u8 *p) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_80074D64.c ===== */
 #pragma push
 
 static inline s32 BitClear_80074D64(s32 mask, s32 bit) {
@@ -3357,7 +3345,6 @@ void ShowRuneStones(void) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_80074F78.c ===== */
 #pragma push
 
 // the file's .data and .rodata have to be defined here for mwcc to address each from
@@ -3491,7 +3478,6 @@ void write_health_and_items(s32 arg0) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_800755C4.c ===== */
 #pragma push
 
 
@@ -3539,7 +3525,6 @@ void debug_player_pos(s32 arg0) {
 #pragma opt_propagation reset
 #pragma pop
 
-/* ===== auto/text_80075798.c ===== */
 #pragma push
 #pragma exceptions on
 typedef struct FrameBlitEntry {
@@ -3572,7 +3557,6 @@ void write_gold(s32 arg0, s32 arg1) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_80075894.c ===== */
 #pragma push
 
 
@@ -3726,7 +3710,6 @@ void draw_power_meter(s32 idx) {
 }
 #pragma pop
 
-/* ===== auto/text_80075D18.c ===== */
 #pragma push
 
 
@@ -3813,7 +3796,6 @@ void setup_player_display(s32 arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_800760C8.c ===== */
 #pragma push
 /* Functions from 0x800760C8 to 0x800761B0, found by decomp-toolkit. */
 
@@ -3888,7 +3870,6 @@ static void SetPlayerLevel(Player* p, f32 flevel) {
 }
 #pragma auto_inline off
 
-/* ===== auto/text_800761B0.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -3953,7 +3934,6 @@ s32 AddExp(s32 idx, s32 amount, s32 mode) {
 }
 #pragma pop
 
-/* ===== auto/text_80076440.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -4005,7 +3985,6 @@ s32 ModifyExp(u8 *p, s32 amount) {
 #pragma pop
 #pragma pop
 
-/* ===== auto/text_800765B8.c ===== */
 #pragma push
 
 
@@ -4043,7 +4022,6 @@ void PlayerGiveGold(s32 player, s32 amount) {
 }
 #pragma pop
 
-/* ===== auto/text_80076684.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -4157,7 +4135,6 @@ void start_magic(s32 player, MagicVec3 *pos, u32 flags, s32 mode, f32 vol) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_80076998.c ===== */
 #pragma push
 /* ------------------------------------------------------------------ */
 /* experience / gold                                                   */
@@ -4783,7 +4760,6 @@ s32 do_players(void) {
 }
 #pragma pop
 
-/* ===== auto/text_80077BF0.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -4817,7 +4793,6 @@ void PlayerProcessScale(u8 *arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_80077D04.c ===== */
 #pragma push
 /* Functions from 0x80077D04 to 0x80077D38, found by decomp-toolkit. */
 
@@ -4830,7 +4805,6 @@ BOOL PlayerSelecting(s32 arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_80077D38.c ===== */
 #pragma push
 
 
@@ -4911,7 +4885,6 @@ void do_exit(u8 *arg0, s32 arg1) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_80077FBC.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -4945,7 +4918,6 @@ s32 do_weakening(u8 *obj, s32 arg1) {
 }
 #pragma pop
 
-/* ===== auto/text_80078108.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -4976,7 +4948,6 @@ s32 all_players_go_to_same_level(void) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_800781C0.c ===== */
 #pragma push
 /* Functions from 0x800781C0 to 0x800782D8, found by decomp-toolkit. */
 
@@ -5033,7 +5004,6 @@ BOOL OtherPlayerOnOtherMovingObject(s32 arg0, WorldObj *arg1) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_800782D8.c ===== */
 #pragma push
 typedef struct PlayerHealView {
     s32 index;
@@ -5107,7 +5077,6 @@ void do_heal_players(PlayerHealView *p, s32 arg1, f32 amount) {
 }
 #pragma pop
 
-/* ===== auto/text_800784E0.c ===== */
 #pragma push
 /* Functions from 0x800784E0 to 0x800785CC, found by decomp-toolkit. */
 
@@ -5139,7 +5108,6 @@ f32 player_max_health(u8 *arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_800785CC.c ===== */
 #pragma push
 
 
@@ -5401,7 +5369,6 @@ s32 damage_player(s32 idx, f32 damage, s32 type, s32 flags, f32 *dir) {
 }
 #pragma pop
 
-/* ===== auto/text_80078E0C.c ===== */
 #pragma push
 /* Functions from 0x80078E0C to 0x80078E54, found by decomp-toolkit. */
 
@@ -5416,7 +5383,6 @@ s32 player_can_be_damaged(void *arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_80078E54.c ===== */
 #pragma push
 
 
@@ -5601,7 +5567,6 @@ void kill_player(s32 idx) {
 }
 #pragma pop
 
-/* ===== auto/text_80079100.c ===== */
 #pragma push
 #pragma opt_common_subs reset
 
@@ -5907,7 +5872,6 @@ void inactivate_player(s32 i) {
 }
 #pragma pop
 
-/* ===== auto/text_80079484.c ===== */
 #pragma push
 typedef struct {
     u8 pad0[0x14];
@@ -6088,7 +6052,6 @@ void abort_player(s32 arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_80079770.c ===== */
 #pragma push
 /* Functions from 0x80079770 to 0x800797C8, found by decomp-toolkit. */
 
@@ -6107,7 +6070,6 @@ void GetPlayerPos(s32 arg0, f32 *arg1) {
 }
 #pragma pop
 
-/* ===== auto/text_800797C8.c ===== */
 #pragma push
 #pragma exceptions on
 #pragma optimize_for_size on
@@ -6201,7 +6163,6 @@ void remove_player_geo(s32 arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_80079A6C.c ===== */
 #pragma push
 #pragma exceptions on
 typedef struct PlayerChangeView {
@@ -6253,7 +6214,6 @@ void change_player(s32 arg0, s32 arg1) {
 }
 #pragma pop
 
-/* ===== auto/text_80079B38.c ===== */
 #pragma push
 typedef struct PlayerNewView {
     u8 pad_0x0[0xE8];
@@ -6281,7 +6241,6 @@ void new_player(s32 arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_80079BA0.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -6429,7 +6388,6 @@ void clear_player(s32 arg0, s32 arg1) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_80079D94.c ===== */
 #pragma push
 
 
@@ -6479,7 +6437,6 @@ s32 activate_player(s32 arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_80079F44.c ===== */
 #pragma push
 #pragma opt_common_subs reset
 
@@ -6908,7 +6865,6 @@ void load_player(s32 i) {
 }
 #pragma pop
 
-/* ===== auto/text_8007A3B8.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -6946,7 +6902,6 @@ s32 PlayerLoadSaveFile(s32 arg0, s32 arg1) {
 }
 #pragma pop
 
-/* ===== auto/text_8007A4D4.c ===== */
 #pragma push
 s32 saveSave(s32, s32, s32, void *, s32);
 #pragma push
@@ -6970,7 +6925,6 @@ s32 PlayerWriteSaveFile(s32 arg0, s32 arg1) {
 #pragma pop
 #pragma pop
 
-/* ===== auto/text_8007A560.c ===== */
 #pragma push
 /* Functions from 0x8007A560 to 0x8007A614, found by decomp-toolkit. */
 
@@ -7003,7 +6957,6 @@ void PlayersRestoreHealth(void) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_8007A614.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -7044,7 +6997,6 @@ void PlayerRestoreState(s32 arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_8007A6DC.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -7077,7 +7029,6 @@ void PlayerSaveState(s32 arg0, s32 arg1) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_8007A7A4.c ===== */
 #pragma push
 typedef struct {
     u8 pad0[0x8];
@@ -7230,7 +7181,6 @@ void player_get_from_save(PlayerGetFromSaveView *p, s32 arg1) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_8007AA4C.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -7341,7 +7291,6 @@ void player_store_in_save(PlayerStoreInSaveView *p) {
 }
 #pragma pop
 
-/* ===== auto/text_8007AC58.c ===== */
 #pragma push
 /* Functions from 0x8007AC58 to 0x8007ACC8, found by decomp-toolkit. */
 
@@ -7360,7 +7309,6 @@ void player_save_controls(s32 arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_8007ACC8.c ===== */
 #pragma push
 #pragma exceptions on
 typedef struct StatRange {
@@ -7415,7 +7363,6 @@ void check_player_atts(PlayerAttsView *p) {
 }
 #pragma pop
 
-/* ===== auto/text_8007AE68.c ===== */
 #pragma push
 #pragma push
 #pragma optimize_for_size on
@@ -7442,7 +7389,6 @@ void set_player_default_atts(s32 *arg0) {
 #pragma pop
 #pragma pop
 
-/* ===== auto/text_8007AEF0.c ===== */
 #pragma push
 #define F(p, o, t) (*(t *)((u8 *)(p) + (o)))
 extern void InitPlayerMissiles(void *);
@@ -7694,7 +7640,6 @@ void load_player_geo(s32 arg0, PlayerGeoView *o)
 }
 #pragma pop
 
-/* ===== auto/text_8007B558.c ===== */
 #pragma push
 
 
@@ -7920,7 +7865,6 @@ s32 set_hidden_player(PlayerHiddenView *p) {
 }
 #pragma pop
 
-/* ===== auto/text_8007BEC8.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -7961,7 +7905,6 @@ s32 load_player_model(s32 arg0, s32 *arg1, s32 arg2, s32 arg3) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_8007C008.c ===== */
 #pragma push
 
 
@@ -8011,7 +7954,6 @@ s32 load_player_model_sub(s32 arg0, Player *p, s32 type, u32 arg3, PlayerModelSl
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_8007C1D8.c ===== */
 #pragma push
 void SetupPlayerTexMods(s32 arg0) {
     if (player_model_slots[arg0].cur_class >= 0) {
@@ -8022,7 +7964,6 @@ void SetupPlayerTexMods(s32 arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_8007C230.c ===== */
 #pragma push
 #pragma optimize_for_size on
 void DoPlayerTexMods(s32 arg0) {
@@ -8034,7 +7975,6 @@ void DoPlayerTexMods(s32 arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_8007C298.c ===== */
 #pragma push
 
 #pragma optimize_for_size on
@@ -8085,7 +8025,6 @@ void init_players(void) {
 }
 #pragma pop
 
-/* ===== auto/text_8007C3FC.c ===== */
 #pragma push
 #pragma opt_common_subs reset
 
@@ -8500,7 +8439,6 @@ static void create_player_blits(s32 i) {
 }
 #pragma pop
 
-/* ===== auto/text_8007C938.c ===== */
 #pragma push
 
 #pragma optimize_for_size on
@@ -8515,7 +8453,6 @@ void reset_players(void) {
 }
 #pragma pop
 
-/* ===== auto/text_8007C998.c ===== */
 #pragma push
 
 s32 BytesFree(void);
@@ -8551,7 +8488,6 @@ void setup_player_models(void) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_8007CA8C.c ===== */
 #pragma push
 /* Functions from 0x8007CA8C to 0x8007CC48, found by decomp-toolkit. */
 
@@ -8621,7 +8557,6 @@ s32 PlayerModel(s32 arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_8007CC48.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -9203,7 +9138,6 @@ void PlayerProcessPowerups(PlayerPowerupsView *p) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_8007E540.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -9300,7 +9234,6 @@ void PlayerProcessSkinFX(PlayerSkinFXView *obj) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_8007E950.c ===== */
 #pragma push
 static inline s32 fn_8007E950_findSlot(u8 *obj) {
     s32 i;
@@ -9427,7 +9360,6 @@ live:
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_8007EC24.c ===== */
 #pragma push
 static inline void fn_8007EC24_spawn(BigapePowerupSpawn *e) {
     f32 pos[3];
@@ -9454,7 +9386,6 @@ void AppendBigapePowerupsToScene(void) {
 #pragma pop
 #pragma pop
 
-/* ===== auto/text_8007ECB0.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -9512,7 +9443,6 @@ void AppendItemToLevel(const char *name, s32 arg1, f32 x, f32 y, f32 z) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_8007EDE8.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -9675,7 +9605,6 @@ void do_see_thru(u8 *obj) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_8007F32C.c ===== */
 #pragma push
 #pragma exceptions on
 typedef struct ChestItemView {
@@ -9743,7 +9672,6 @@ s32 ClosestChest(u8 *obj) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_8007F4A8.c ===== */
 #pragma push
 /* Functions from 0x8007F4A8 to 0x8007F704, found by decomp-toolkit. */
 typedef struct PlayerPowerupSlotView {
@@ -9845,7 +9773,6 @@ void PlayerAddPowerup(PlayerPowerupStateView *p, s32 type, s32 mask, f32 amount,
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_8007F704.c ===== */
 #pragma push
 typedef struct SpeedAddEntry {
     /* 0x00 */ f32 speed_add;
@@ -9866,7 +9793,6 @@ void PlayerIncSpeed(PlayerIncSpeedView *arg0, s32 arg1) {
 }
 #pragma pop
 
-/* ===== auto/text_8007F760.c ===== */
 #pragma push
 typedef struct {
     f32 magic_add;
@@ -9886,7 +9812,6 @@ void PlayerIncMagic(PlayerIncMagicView *arg0, s32 arg1) {
 }
 #pragma pop
 
-/* ===== auto/text_8007F7BC.c ===== */
 #pragma push
 typedef struct {
     f32 armor_add;
@@ -9907,7 +9832,6 @@ void PlayerIncArmor(PlayerIncArmorView *arg0, s32 arg1) {
 }
 #pragma pop
 
-/* ===== auto/text_8007F818.c ===== */
 #pragma push
 typedef struct {
     f32 fight_add;
@@ -9928,7 +9852,6 @@ void PlayerIncFight(PlayerIncFightView *arg0, s32 arg1) {
 }
 #pragma pop
 
-/* ===== auto/text_8007F874.c ===== */
 #pragma push
 typedef struct PlayerAttAddsEntry {
     u8 pad_0x0[0x8];
@@ -9987,7 +9910,6 @@ void PlayerUpdateAtts(PlayerUpdateAttsView *p, s32 idx, PlayerAttAddsEntry *e) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_8007FAB4.c ===== */
 #pragma push
 
 #pragma exceptions on
@@ -10037,7 +9959,6 @@ void SetPlayerWindows(s32 arg0) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_8007FC80.c ===== */
 #pragma push
 #pragma optimize_for_size on
 #pragma exceptions on
@@ -10197,7 +10118,6 @@ void do_got_it_8007FC80(void) {
 }
 #pragma pop
 
-/* ===== auto/text_80080158.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -10226,7 +10146,6 @@ void kill_got_it(s32 arg0) {
 #pragma pop
 #pragma pop
 
-/* ===== auto/text_800801EC.c ===== */
 #pragma push
 /* Functions from 0x800801EC to 0x80080270, found by decomp-toolkit. */
 
@@ -10263,7 +10182,6 @@ void add_got_it(s32 arg0, s32 arg1, s32 arg2) {
 #pragma pop
 #pragma pop
 
-/* ===== auto/text_80080270.c ===== */
 #pragma push
 
 #pragma push
@@ -10288,7 +10206,6 @@ void init_got_it(void) {
 #pragma pop
 #pragma pop
 
-/* ===== auto/text_800802E4.c ===== */
 #pragma push
 #pragma optimize_for_size on
 void UpdatePlayerWorldMat(u8 *arg0, s32 arg1) {
@@ -10301,7 +10218,6 @@ void UpdatePlayerWorldMat(u8 *arg0, s32 arg1) {
 }
 #pragma pop
 
-/* ===== auto/text_8008033C.c ===== */
 #pragma push
 
 
@@ -10438,7 +10354,6 @@ void mini_inventory_update(s32 arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_80080718.c ===== */
 #pragma push
 
 
@@ -10467,7 +10382,6 @@ void mini_inventory_draw_label(s32 arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_800807CC.c ===== */
 #pragma push
 /* Functions from 0x800807CC to 0x800808D4, found by decomp-toolkit. */
 
@@ -10525,7 +10439,6 @@ s32 mini_inventory_find_next_selectable_item(s32 arg0) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_800808D4.c ===== */
 #pragma push
 void mini_inventory_setup(void) {
     inventory_model = 0;

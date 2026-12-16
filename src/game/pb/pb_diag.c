@@ -3,7 +3,6 @@
 #include "game/ml_text.h"
 #include "game/mbobject.h"
 
-/* ===== auto/text_800A573C.c ===== */
 #pragma push
 #ifndef offsetof
 #define offsetof(type, memb) ((u32) & ((type*)0)->memb)
@@ -712,7 +711,6 @@ s32 pbDiagDrawAudio(void)
 }
 #pragma pop
 
-/* ===== auto/text_800A6418.c ===== */
 #pragma push
 #pragma exceptions on
 #pragma opt_strength_reduction off
@@ -838,7 +836,6 @@ void pbDiagDrawSoundRow(void)
 #pragma opt_strength_reduction reset
 #pragma pop
 
-/* ===== auto/text_800A6884.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -1150,7 +1147,6 @@ s32 pbDiagDrawInfo(void)
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_800A7164.c ===== */
 #pragma push
 
 static inline s32 GetListStart(s32 count, s32 *end) {
@@ -1209,7 +1205,6 @@ void pbDiagDrawMenuA(atreeheader *list) {
 #pragma inline_depth(smart)
 #pragma pop
 
-/* ===== auto/text_800A7240.c ===== */
 #pragma push
 // Finds the range of list items to show (38 lines at most); returns the first.
 static inline s32 GetListWindow(atreelist *list, s32 *count, s32 *end) {
@@ -1258,7 +1253,6 @@ void pbDiagDrawMenuB(atreelist *list) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_800A7364.c ===== */
 #pragma push
 s32 pbDiagDrawTexture(void)
 {
@@ -1526,7 +1520,6 @@ extern u32 pad_repedges[4];
 #pragma opt_lifetimes reset
 #pragma pop
 
-/* ===== auto/text_800A7968.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -1583,7 +1576,6 @@ void pbDiagDrawTexLabel(MODELHEADER *arg0, s32 arg1) {
 }
 #pragma pop
 
-/* ===== auto/text_800A7A5C.c ===== */
 #pragma push
 #pragma push
 #pragma optimize_for_size on
@@ -1687,7 +1679,6 @@ s32 pbDiagDrawObject(void) {
 #pragma pop
 #pragma pop
 
-/* ===== auto/text_800A7F10.c ===== */
 #pragma push
 #pragma optimize_for_size on
 void pbDiagDrawColorBars(void) {
@@ -1722,7 +1713,6 @@ void pbDiagDrawColorBars(void) {
 #pragma optimize_for_size reset
 #pragma pop
 
-/* ===== auto/text_800A8120.c ===== */
 #pragma push
 // Finds the range of list entries to show (38 lines at most); returns the first.
 static inline s32 GetListWindow_800A8120(MODELHEADER *list, u32 *count, s32 *end) {
@@ -1772,7 +1762,6 @@ void pbDiagDrawStrRow(MODELHEADER *arg0) {
 #pragma exceptions reset
 #pragma pop
 
-/* ===== auto/text_800A825C.c ===== */
 #pragma push
 typedef struct DiagPadSet {
     u32 btn[3][4];
@@ -1871,7 +1860,6 @@ s32 pbDiagDrawMenu(void)
 }
 #pragma pop
 
-/* ===== auto/text_800A8490.c ===== */
 #pragma push
 #pragma exceptions on
 
@@ -1897,7 +1885,6 @@ void pbInitDiag(s32 arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_800A8534.c ===== */
 #pragma push
 /* Functions from 0x800A8534 to 0x800A87C8, found by decomp-toolkit. */
 #pragma optimize_for_size on

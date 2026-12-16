@@ -40,11 +40,9 @@ typedef unsigned long size_t;
 #ifdef __MWERKS__
 #define DECL_SECT(name) __declspec(section name)
 #define WEAKFUNC __declspec(weak)
-#define ASM asm
 #else
 #define DECL_SECT(name)
 #define WEAKFUNC
-#define ASM
 #endif
 
 #define SECTION_INIT DECL_SECT(".init")
@@ -516,7 +514,6 @@ extern s32   sPowerupsHandle;
 extern void* sPowerupsBuf;
 extern s32   sItemFile0Handle;
 extern void* sGoodWizObj;        /* level-zero item resource buffer */
-#define sItemFile0Buf sGoodWizObj
 extern s32   sItemFile1Handle;
 extern void* sItemFile1Buf;
 extern u32   sItemRandSeed;
@@ -700,7 +697,6 @@ typedef struct FInfo {
 /* --- .bss: the world name buffer and the secondary world record, then
  * gWorldInfo. The first two are only addressed from the sWorldNameAndInfo2 base. */
 static char sWorldNameAndInfo2[64 + sizeof(WorldInfo)]; /* gWorldName, then gWorldInfo2 (0x8028C9E8) */
-#define gWorldName sWorldNameAndInfo2
 WorldInfo gWorldInfo;                   /* 0x8028CA8C */
 
 /* --- .sbss (emitted in reverse definition order) --- */
@@ -972,7 +968,7 @@ s32 DoWorldAnimSub(struct worldanim* wa, void** panim, u8* animBase) {
  * distance via frsqrte+Newton; the squared-distance comparison used here
  * selects the identical object.) */
 struct mbnode* FindWorldAnimNode(f32* point, f32 maxdist) {
-    u8* base = (u8*)gWorldName;
+    u8* base = (u8*)sWorldNameAndInfo2;
     WorldObj* obj;
     WorldObj* best = NULL;
     f32 bestd = maxdist;
@@ -1024,7 +1020,7 @@ void ResetWorlds(void) {
     register s32* world_blob;
 
     zero = 0;
-    world_blob = (s32*)gWorldName;
+    world_blob = (s32*)sWorldNameAndInfo2;
     world_root0 = (void*)zero;
     world_root1 = (void*)zero;
     loaded_world = (void*)zero;
@@ -1054,7 +1050,7 @@ void NewWorld(void* parent) {
 static inline void sSaveWorldInitState(void) {
     s32 i;
     s32 memBase;
-    char* base = gWorldName;
+    char* base = sWorldNameAndInfo2;
     WorldObj** wobjsp;
 
     memBase = mlmMemUsed;
@@ -1082,7 +1078,7 @@ void WorldSaveInitState(void) {
     char* base;
 
     WorldDisplay = 0;
-    base = gWorldName;
+    base = sWorldNameAndInfo2;
     if (loaded_world != 0) {
         world_objects = InitWorldInfo((WorldInfo*)(base + 228), loaded_world);
         sSaveWorldInitState();
@@ -1222,7 +1218,7 @@ typedef struct WorldNameRef {
 
 s32 StartWorldLoad(s32 arg) {
     WorldNameRef load;
-    load.base = gWorldName;
+    load.base = sWorldNameAndInfo2;
 
     if (world_load_state < 0)
         return 1;
@@ -1296,7 +1292,7 @@ s32 LoadWorldDone(char* name) {
     s32 memBase;
     WorldNameRef load;
     s32 size;
-    load.base = gWorldName;
+    load.base = sWorldNameAndInfo2;
     worldcol_mem_size = 0;
     worldanim_mem_size = 0;
     worldobj_mem_size = 0;
@@ -1435,7 +1431,7 @@ WorldObj* InitWorldInfo(WorldInfo* wi, void* data) {
     u8* base = (u8*)data;
     f32* fblob = (f32*)data;
     s32 memBase = mlmMemUsed;
-    char* wg = gWorldName; /* base ptr; gWorldInfo.inited is *(s32*)(wg+228) */
+    char* wg = sWorldNameAndInfo2; /* base ptr; gWorldInfo.inited is *(s32*)(wg+228) */
     s32 i;
     s32 k;
     s32 n;
@@ -1859,7 +1855,7 @@ static inline s32 GetWorldPsysIdx(s8 id, char* base, u8* tbl) {
 }
 
 s32 WorldPsysActivate(WorldObj* obj) {
-    char* base = gWorldName;
+    char* base = sWorldNameAndInfo2;
     char* tag;
     s32 i;
     f32 pos[3];

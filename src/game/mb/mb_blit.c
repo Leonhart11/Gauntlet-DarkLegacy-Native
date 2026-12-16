@@ -59,7 +59,6 @@ void mbInitControlPads(void) {
 
 extern "C" {
 
-/* ===== auto/text_800B28EC.c ===== */
 #pragma push
 /* Functions from 0x800B28EC to 0x800B2988, found by decomp-toolkit. */
 #include "common.h"
@@ -122,7 +121,6 @@ s32 MBBlitGetTex(void *arg0) {
 }
 #pragma pop
 
-/* ===== auto/text_800B2988.c ===== */
 #pragma push
 
 typedef struct MBBlitState {
