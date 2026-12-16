@@ -8,6 +8,7 @@
 #include "game/boss/bosscam.h"
 #include "game/ui/btext.h"
 #include "game/ui/screensaver.h"
+#include "game/ui/auxscreen.h"
 /* sfx/sfx.c; left out of its header: defined void, but its result is used here. */
 s32 InitCustomEffect(s32, char *, s32, s32);
 #include "game/ps2/ml_error.h"
@@ -92,9 +93,6 @@ s32 sumnerCheckLevelUp(void);
 void SumnerDoSpeech(void);
 void SumnerSpeechEnd(void);
 void TowerCheckMessages(s32);
-void CaptionTextReset(void);
-s32 CaptionText(s32, s32, s32, s32, s32);
-s32 CaptionTextSub(char *, s32, s32, s32, f32);
 /* ui/options.c HintMenu(s32); the original calls it with no argument (r3 left as is),
  * so this file keeps its own declaration and does not include game/ui/options.h. */
 void HintMenu();

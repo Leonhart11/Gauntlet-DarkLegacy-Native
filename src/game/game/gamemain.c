@@ -49,6 +49,7 @@
 #include "game/ui/screensaver.h"
 #include "game/ui/options.h"
 #include "game/ui/attract.h"
+#include "game/ui/auxscreen.h"
 
 /*
  * game/game/gamemain.c -- the top-level game-flow TU (a slice of it).
@@ -129,7 +130,6 @@ extern void  AudioResetInput(void);
 extern void  reset_sel_menu(void);
 extern void  SelectLoadStart(void);
 extern s32   SelectLoadDone(void);
-extern s32   good_wiz_state;
 extern void* white_texture;
 
 /* World-load / blit / fx externs. */
@@ -276,12 +276,8 @@ extern u8   prefs_initted;
 
 extern void AudioClearInputFlag(void);
 extern void init_player_select(s32 mode);
-extern s32  init_gamemovie(s32 mode);
 extern s32  do_player_select(void);
-extern s32  do_mapscreen(s32 mode);
-extern s32  do_gamemovie(void);
 extern s32  check_active_players(void);
-extern s32  init_mapscreen(s32 a, s32 b);
 
 /* Same-TU entry points; deferred inlining also sees later definitions. */
 void StartCompass(void);

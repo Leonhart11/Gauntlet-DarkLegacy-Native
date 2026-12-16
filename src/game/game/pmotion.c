@@ -26,6 +26,7 @@
 #include "game/boss/bosscam.h"
 #include "game/ui/message.h"
 #include "game/ui/options.h"
+#include "game/ui/auxscreen.h"
 
 /* auto/text_8008091C.c: get_player_pos from sabishii-bit's draft of get_player_pos (game/game/pmotion.c): their file with the other functions removed, names mapped to this project's symbols. */
 /*
@@ -451,7 +452,6 @@ typedef struct PlayerActionMotionView {
 extern s32 sFlags;
 extern f32 shrink_scale;
 extern s32 num_joined_players;
-extern s32 good_wiz_state;
 
 /* ------------------------------------------------------------------ */
 /* extern functions                                                    */

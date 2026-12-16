@@ -1,5 +1,6 @@
 /* game/ui/auxscreen.c: 0x80019090-0x8001a960 */
 #include "types.h"
+#include "game/ui/auxscreen.h"
 #include "game/gamemode.h"
 #include "game/game/player.h"
 #include "game/atree.h"
@@ -23,23 +24,6 @@
 #include "game/ui/btext.h"
 #include "game/ui/options.h"
 #include "game/ui/attract.h"
-
-typedef struct AuxObj {
-    u8 _pad00[0x30];
-    f32 mat_pos[3];
-} AuxObj;
-
-/* The good-wizard model state (gGoodWiz), laid out right behind AuxScene. */
-typedef struct AuxWiz {
-    f32 worldmat[16];
-    f32 attn_pos[3];
-    u8 _pad4C[4];
-    f32 coll_pos[3];
-    u8 _pad5C[4];
-    AuxObj *node;
-    s32 flags;
-    atree tree;
-} AuxWiz;
 
 /* View of the whole bss block: the map/caption statics below, then the wizard
  * state. */

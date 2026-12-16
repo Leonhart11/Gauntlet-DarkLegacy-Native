@@ -18,17 +18,12 @@
 #include "game/game/controls.h"
 #include "game/game/player.h"
 #include "game/boss/boss.h"
+#include "game/ui/auxscreen.h"
 
 typedef struct {
     f32 m[4][4];
 } CameraMatrix;
 
-typedef struct {
-    u8 _pad00[0x40];
-    f32 attn_pos[3];
-    u8 _pad4C[0x14];
-    void *node;
-} ObjGrpView;
 
 
 typedef struct {
@@ -53,14 +48,12 @@ static CameraMatrix gTriggerCameraMatrix;
 static f32 gPlayerViewPos[3];
 u8 gGameCameraData[0x1B4];
 u8 gBossCamData[0x60];
-extern ObjGrpView gGoodWiz;
 extern s32 SandglassBlit[];
 
 extern s32 time_stop_active;
 extern s32 gGameMode;
 extern s32 level_intro_state;
 extern s32 gScriptedCameraState;
-extern s32 good_wiz_state;
 extern f32 *gStartTransmitter;
 
 /* camera tuning (.sdata 0x80343B80; Xbox BOSSCAM.OBJ: BOSS_MIN_FLIP_ANGLE,

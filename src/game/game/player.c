@@ -219,6 +219,7 @@
 #include "game/ui/screensaver.h"
 #include "game/ui/options.h"
 #include "game/ui/attract.h"
+#include "game/ui/auxscreen.h"
 /* ---- from game/gamemode.h ---- */
 #ifndef GAME_GAMEMODE_H
 #define GAME_GAMEMODE_H
@@ -1393,7 +1394,6 @@ extern void strncpy(void *dst, void *src, s32 n);
 extern s32 memCardErrorPrompt();
 extern s32 saveMenuPrompt(void *prompt, void *options, s32 n);
 /* ---- externs hoisted from the merged units ---- */
-extern s32 good_wiz_state;
 extern s32 got_max_player_sizes;
 
 extern s32 lbl_80285BB8_w[];
@@ -3871,7 +3871,6 @@ static inline void WriteName_80079100(Player* p) {
 extern f64 __frsqrte(f64 value);
 extern f64 __sin(f64 value);
 extern s32 SandglassBlit[4];   /* per-player targeting state cleared at init */
-extern s32 good_wiz_state;      /* cutscene/no-damage global */
 /* sItems (Item*, stride 0xF0) -- game/item.h; gWorldInfo -- game/worldinfo.h */
 extern s32 hidden_chars_allowed;      /* hidden-characters-allowed count */
 extern s32 got_max_player_sizes;      /* got_max_player_sizes once-flag */
@@ -4657,7 +4656,6 @@ static inline void WriteName_80079F44(Player* p) {
 extern f64 __frsqrte(f64 value);
 extern f64 __sin(f64 value);
 extern s32 SandglassBlit[4];   /* per-player targeting state cleared at init */
-extern s32 good_wiz_state;      /* cutscene/no-damage global */
 /* sItems (Item*, stride 0xF0) -- game/item.h; gWorldInfo -- game/worldinfo.h */
 extern s32 hidden_chars_allowed;      /* hidden-characters-allowed count */
 extern s32 got_max_player_sizes;      /* got_max_player_sizes once-flag */
@@ -6120,7 +6118,6 @@ static inline void WriteName_8007C3FC(Player* p) {
 extern f64 __frsqrte(f64 value);
 extern f64 __sin(f64 value);
 extern s32 SandglassBlit[4];   /* per-player targeting state cleared at init */
-extern s32 good_wiz_state;      /* cutscene/no-damage global */
 /* sItems (Item*, stride 0xF0) -- game/item.h; gWorldInfo -- game/worldinfo.h */
 extern s32 hidden_chars_allowed;      /* hidden-characters-allowed count */
 extern s32 got_max_player_sizes;      /* got_max_player_sizes once-flag */

@@ -38,6 +38,7 @@
 #include "game/boss/boss.h"
 #include "game/boss/bosscam.h"
 #include "game/ui/options.h"
+#include "game/ui/auxscreen.h"
 
 struct audio_data {
     u8 bank[0x10];
@@ -164,7 +165,6 @@ s32 load_model_state = -1;
 extern s32 gGameplayPauseTimer;
 extern s32 gNumType7Items;
 extern s32 gScriptedCameraState;
-extern s32 good_wiz_state;
 extern s32 num_live_players;
 extern s32 world_mem_used;
 extern s32 wave_end_state;
@@ -199,7 +199,6 @@ extern s32 sLastWorldLevel;
 extern s32 gCurWorldIdx;
 extern s32 gCurLevelIdx;
 extern s32 sWorldDataConst;
-extern u8 gGoodWiz[];
 extern void *transition_blit;
 extern void *gLevelPowerups;
 
@@ -220,7 +219,6 @@ void PrintWorldMemSizes(void);
 /* ---- functions defined elsewhere ---- */
 int sprintf(char *, const char *, ...);
 void LockModels(s32);
-void DoGoodWizard(void);
 void TransitionBlitShow(s32);
 char *strcpy(char *, const char *);
 int toupper(int c);
@@ -946,7 +944,7 @@ void GauntWorldInit(void) {
     CreateDynobjGrid();
     DoEnemyPickupItems();
     good_wiz_state = 0;
-    *(s32 *)(gGoodWiz + 0x60) = 0;
+    gGoodWiz.node = NULL;
     lbl_80344884 = 0;
     if (gCurWorldIdx == 0xD) {
         SumnerInit();
