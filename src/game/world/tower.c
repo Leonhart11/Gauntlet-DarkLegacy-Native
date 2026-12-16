@@ -69,18 +69,21 @@ f32 tower_haveall_mtime;
 /* ---- .bss ---- */
 static f32 tower_door_mtime[8];
 static f32 tower_garg_mtime[3];
-static char lbl_8028C2B4[0x20];
-typedef struct LevelUp_800A3B94 {
-    s32 levels[4];
-    s32 *tex;
-} LevelUp_800A3B94;
-static LevelUp_800A3B94 sLevelUp_800A3B94;
-static u8 sBssRest_8028C2E8[0xF0 - 0x60];
+static char sRuneEffectName[0x20]; /* "RUNE%d" / "SHARD%d" scratch */
+static s32 sLevelUp[4];           /* levels each player gained */
+static atree sWizAtree;           /* the wizard shown while Sumner speaks */
+static atree sSumnerAtree;        /* Sumner */
 
-typedef struct {
-    u8 _pad00[0x28];
-    s32 nodeptr;
-} WorldObjView;
+/* The statics above as one record: some functions address them all from
+ * tower_door_mtime, the first. */
+typedef struct TowerStaticsView {
+    /* 0x00 */ f32 door_mtime[8];
+    /* 0x20 */ f32 garg_mtime[3];
+    /* 0x2C */ char effect_name[0x20];
+    /* 0x4C */ s32 level_up[4];
+    /* 0x5C */ atree wiz_atree;
+    /* 0xA4 */ atree sumner_atree;
+} TowerStaticsView; /* 0xEC */
 
 s32 PlayerHasRune(s32, s32);
 s32 PlayerHasShard(s32, s32);
@@ -256,13 +259,6 @@ s32 towerGetLevelFlag(Player *arg0, s32 arg1) {
 
 #include "game/leveldata.h"
 
-/* Player viewed from character * sizeof(PlayerCharSave) into it (matching shape). */
-typedef struct PlayerView_800A1D30 {
-    u8 pad0[0xDDC];
-    u16 flagsA[2];
-    u16 flagsB[2];
-} PlayerView_800A1D30;
-
 void towerRecordLevelBeaten(s32 arg0, s32 arg1) {
     s32 i;
     gLevelBeatenWorld = arg0;
@@ -273,22 +269,22 @@ void towerRecordLevelBeaten(s32 arg0, s32 arg1) {
         if (p->state == 1 || p->state == 4 || p->state == 5) {
             if (gCurLevel->rune > 0) {
                 s32 n = gCurLevel->rune;
-                PlayerView_800A1D30 *c = (PlayerView_800A1D30 *)((u8 *)p + p->character * 0xF0);
-                u16 *flags = c->flagsA;
+                Player *c = (Player *)((u8 *)p + p->character * sizeof(PlayerCharSave));
+                u16 *flags = c->save.stuff[0].level_masks;
                 if (*flags & (1 << (n - 1))) {
-                    c->flagsA[1] |= 1 << (n - 1);
+                    c->save.stuff[0].level_masks[1] |= 1 << (n - 1);
                 } else {
                     *flags |= 1 << (n - 1);
                 }
             }
             if (gCurLevel->legend > 0) {
-                PlayerView_800A1D30 *c = (PlayerView_800A1D30 *)((u8 *)p + p->character * 0xF0);
+                Player *c = (Player *)((u8 *)p + p->character * sizeof(PlayerCharSave));
                 s32 n = gCurLevel->legend;
                 s32 m = 1 << n;
-                if (c->flagsB[0] & m) {
-                    c->flagsB[1] |= m;
+                if (c->save.stuff[0].level_masks[2] & m) {
+                    c->save.stuff[0].level_masks[3] |= m;
                 } else {
-                    ((PlayerView_800A1D30 *)((u8 *)p + p->character * 0xF0))->flagsB[0] |= (1 << n);
+                    ((Player *)((u8 *)p + p->character * sizeof(PlayerCharSave)))->save.stuff[0].level_masks[2] |= (1 << n);
                 }
             }
             p->save.waves[p->character][arg0] |= 1 << arg1;
@@ -659,18 +655,18 @@ void TowerNeedCrystalsMsg(s32 arg0, s32 arg1) {
 
 
 static inline void loadWizard_800A2894(void) {
-    u8 *bss = (u8 *)tower_door_mtime;
+    TowerStaticsView *bss = (TowerStaticsView *)tower_door_mtime;
     u32 h;
 
     if (sumner_wiz_node == 0 && (h = (u32)AtreeMatch((u8 *)sGoodWizObj, "WIZARD", 0)) != 0) {
-        *(s32 **)(bss + 0x5C) = (s32 *)AtreeInit((AtreeDefinition *)h, (atree *)(bss + 0x5C), 0, 0xC00880);
+        bss->wiz_atree.root = (anode *)AtreeInit((AtreeDefinition *)h, &bss->wiz_atree, 0, 0xC00880);
         sumner_wiz_node = (u32)MBNewNode((mbnode *)(s32)gSceneRoot, gIdentityMatrix, 1);
-        MBNodeSetParent((mbnode *)**(s32 **)(bss + 0x5C), (mbnode *)sumner_wiz_node);
+        MBNodeSetParent((mbnode *)bss->wiz_atree.root->obj, (mbnode *)sumner_wiz_node);
     }
 }
 
 void TowerCheckMessages(s32 arg0) {
-    u8 *bss = (u8 *)tower_door_mtime;
+    TowerStaticsView *bss = (TowerStaticsView *)tower_door_mtime;
     s32 i;
     s32 j;
 
@@ -680,7 +676,7 @@ void TowerCheckMessages(s32 arg0) {
     if (gGameMode == 0x4010) {
         SumnerDoSpeech();
         if (sSumnerObj != 0) {
-            if (AnimateATree((atree *)(bss + 0xA4), sumner_anim_idx, sumner_anim_oneshot ? 2 : 0)) {
+            if (AnimateATree(&bss->sumner_atree, sumner_anim_idx, sumner_anim_oneshot ? 2 : 0)) {
                 if (++sumner_anim_idx > 2) {
                     sumner_anim_idx = 0;
                 }
@@ -688,7 +684,7 @@ void TowerCheckMessages(s32 arg0) {
             }
         }
         if (sumner_wiz_node != 0) {
-            AnimateATree((atree *)(bss + 0x5C), sumner_wiz_anim, 0);
+            AnimateATree(&bss->wiz_atree, sumner_wiz_anim, 0);
         }
     }
     if (gScriptedCameraState != 0 || level_intro_state != 0) {
@@ -1240,7 +1236,7 @@ static inline void PlaceSlot(animinfo *s) {
     s->frame = s->numframes;
 }
 
-static inline s32 AddIcon(WorldObjView *obj, const char *name, void *info) {
+static inline s32 AddIcon(WorldObj *obj, const char *name, void *info) {
     s32 h = InitCustomEffect(NULL, (char *)name, 0, 0);
     if (obj != NULL && h >= 0) {
         s32 idx = StartFXSub(h, info, 0x80000, 0x800, 0.0f);
@@ -1253,7 +1249,7 @@ static inline s32 AddIcon(WorldObjView *obj, const char *name, void *info) {
     return -1;
 }
 
-static inline void AddShardIcon(WorldObjView *obj, const char *name, void *info) {
+static inline void AddShardIcon(WorldObj *obj, const char *name, void *info) {
     s32 h = InitCustomEffect(NULL, (char *)name, 0, 0);
     if (obj != NULL && h >= 0) {
         s32 idx = StartFXSub(h, info, 0x80000, 0x800, 0.0f);
@@ -1265,10 +1261,10 @@ static inline void AddShardIcon(WorldObjView *obj, const char *name, void *info)
     }
 }
 
-static inline void SpawnShardIcon(WorldObjView *obj, const char *name, void *info) {
+static inline void SpawnShardIcon(WorldObj *obj, const char *name, void *info) {
     AddShardIcon(obj, name, info);
 }
-static inline void SpawnRuneIcon(WorldObjView *obj, const char *name, void *info) {
+static inline void SpawnRuneIcon(WorldObj *obj, const char *name, void *info) {
     AddIcon(obj, name, info);
 }
 
@@ -1321,14 +1317,14 @@ static inline void AwardShards(void) {
 
 static inline void ShowShards2(u16 mask, void *info, void *buf) {
     if (mask != 0) {
-        WorldObjView *obj = (WorldObjView *)FindWORLDOBJ("L1WINDOWFRAME");
+        WorldObj *obj = FindWORLDOBJ("L1WINDOWFRAME");
         if (obj != NULL) {
             s32 i;
-            GetWorldMat((mbnode *)obj->nodeptr, (f32 *)buf, 0);
+            GetWorldMat(obj->nodeptr, (f32 *)buf, 0);
             for (i = 1; i < 9; i++) {
                 if (mask & (1 << i)) {
-                    sprintf(lbl_8028C2B4, "SHARD%d", i);
-                    AddShardIcon(obj, lbl_8028C2B4, info);
+                    sprintf(sRuneEffectName, "SHARD%d", i);
+                    AddShardIcon(obj, sRuneEffectName, info);
                 }
             }
         } else {
@@ -1339,15 +1335,15 @@ static inline void ShowShards2(u16 mask, void *info, void *buf) {
 
 static inline void ShowShards(u16 mask, void *info, void *buf) {
     if (mask != 0) {
-        WorldObjView *obj = (WorldObjView *)FindWORLDOBJ("L1WINDOWFRAME");
+        WorldObj *obj = FindWORLDOBJ("L1WINDOWFRAME");
         if (obj != NULL) {
             s32 i;
-            GetWorldMat((mbnode *)obj->nodeptr, (f32 *)buf, 0);
+            GetWorldMat(obj->nodeptr, (f32 *)buf, 0);
             for (i = 1; i < 9; i++) {
                 if (mask & (1 << i)) {
                     s32 h;
-                    sprintf(lbl_8028C2B4, "SHARD%d", i);
-                    h = InitCustomEffect(NULL, lbl_8028C2B4, 0, 0);
+                    sprintf(sRuneEffectName, "SHARD%d", i);
+                    h = InitCustomEffect(NULL, sRuneEffectName, 0, 0);
                     if (obj != NULL && h >= 0) {
                         s32 idx = StartFXSub(h, info, 0x80000, 0x800, 0.0f);
                         SfxSetParent(idx, gSceneRoot);
@@ -1362,13 +1358,13 @@ static inline void ShowShards(u16 mask, void *info, void *buf) {
     }
 }
 
-static inline void ShowRuneIcons(WorldObjView *obj, u16 mask, void *info) {
+static inline void ShowRuneIcons(WorldObj *obj, u16 mask, void *info) {
     s32 i;
     for (i = 0; i < 12; i++) {
         if (mask & (1 << i)) {
             s32 h;
-            sprintf(lbl_8028C2B4, "RUNE%d", i + 1);
-            h = InitCustomEffect(NULL, lbl_8028C2B4, 0, 0);
+            sprintf(sRuneEffectName, "RUNE%d", i + 1);
+            h = InitCustomEffect(NULL, sRuneEffectName, 0, 0);
             if (obj != NULL && h >= 0) {
                 s32 idx = StartFXSub(h, info, 0x80000, 0x800, 0.0f);
                 SfxSetParent(idx, gSceneRoot);
@@ -1378,12 +1374,12 @@ static inline void ShowRuneIcons(WorldObjView *obj, u16 mask, void *info) {
     }
 }
 
-static inline void ShowRunes(WorldObjView *obj, u16 mask, void *info) {
+static inline void ShowRunes(WorldObj *obj, u16 mask, void *info) {
     s32 k;
     for (k = 0; k < 12; k++) {
         if (mask & (1 << k)) {
-            sprintf(lbl_8028C2B4, "RUNE%d", k + 1);
-            AddIcon(obj, lbl_8028C2B4, info);
+            sprintf(sRuneEffectName, "RUNE%d", k + 1);
+            AddIcon(obj, sRuneEffectName, info);
         }
     }
 }
@@ -1513,14 +1509,14 @@ void EnterTower(void) {
         }
     }
     if ((u16)m != 0) {
-        WorldObjView *obj = (WorldObjView *)FindWORLDOBJ("L1WINDOWFRAME");
+        WorldObj *obj = FindWORLDOBJ("L1WINDOWFRAME");
         if (obj != NULL) {
-            GetWorldMat((mbnode *)obj->nodeptr, (f32 *)buf, 0);
+            GetWorldMat(obj->nodeptr, (f32 *)buf, 0);
             pinfo = info;
             for (i = 1; i < 9; i++) {
                 if ((u16)m & (1 << i)) {
-                    sprintf(lbl_8028C2B4, "SHARD%d", i);
-                    SpawnShardIcon(obj, lbl_8028C2B4, pinfo);
+                    sprintf(sRuneEffectName, "SHARD%d", i);
+                    SpawnShardIcon(obj, sRuneEffectName, pinfo);
                 }
             }
         } else {
@@ -1544,30 +1540,30 @@ void EnterTower(void) {
     }
     m = (u16)m;
     if (m != 0) {
-        WorldObjView *obj;
+        WorldObj *obj;
         f = m & 0x1000;
         if (f != 0) {
             ActivateSpecialTrigger(0xFF, 1);
         }
-        if ((obj = (WorldObjView *)FindWORLDOBJ("L1RUNEPLACE")) != NULL) {
-            GetWorldMat((mbnode *)obj->nodeptr, (f32 *)buf, 0);
+        if ((obj = FindWORLDOBJ("L1RUNEPLACE")) != NULL) {
+            GetWorldMat(obj->nodeptr, (f32 *)buf, 0);
             pinfo2 = info;
             {
                 s32 q;
                 for (q = 0; q < 12; q++) {
                     if (m & (1 << q)) {
-                        sprintf(lbl_8028C2B4, "RUNE%d", q + 1);
-                        SpawnRuneIcon(obj, lbl_8028C2B4, pinfo2);
+                        sprintf(sRuneEffectName, "RUNE%d", q + 1);
+                        SpawnRuneIcon(obj, sRuneEffectName, pinfo2);
                     }
                 }
             }
         } else {
             ErrorPrintf("No object: RUNEPLACE");
         }
-        obj = (WorldObjView *)FindWORLDOBJ("L1RUNE13");
+        obj = FindWORLDOBJ("L1RUNE13");
         if (obj != NULL) {
             if (f != 0) {
-                GetWorldMat((mbnode *)obj->nodeptr, (f32 *)buf, 0);
+                GetWorldMat(obj->nodeptr, (f32 *)buf, 0);
                 AddIcon(obj, "RUNE13", info);
             }
         } else {
@@ -1626,12 +1622,6 @@ s32 sumnerSpeechActive(void) {
     return 0;
 }
 
-typedef struct {
-    u8 pad0[0x4C];
-    s32 _pad4C[4];
-    s32 *wiz_atree;
-} SumnerBlockView_800A3B94;
-
 
 static inline s32 showLine_800A3B94(s32 snd, s32 line, s32 time) {
     if (snd >= 0) {
@@ -1671,7 +1661,7 @@ void SumnerDoSpeech(void) {
     }
     if (sumner_pidx >= 0) {
         for (i = 0; i < 4; i++) {
-            if (sLevelUp_800A3B94.levels[i] > 0) {
+            if (sLevelUp[i] > 0) {
                 flag = 1;
             }
         }
@@ -1680,11 +1670,11 @@ void SumnerDoSpeech(void) {
         u32 h;
 
         if (sumner_wiz_node == 0 && (h = (u32)AtreeMatch((u8 *)sGoodWizObj, "WIZARD", 0)) != 0) {
-            SumnerBlockView_800A3B94 *data = (SumnerBlockView_800A3B94 *)tower_door_mtime;
+            TowerStaticsView *data = (TowerStaticsView *)tower_door_mtime;
 
-            data->wiz_atree = (s32 *)AtreeInit((AtreeDefinition *)h, (atree *)&data->wiz_atree, 0, 0xC00880);
+            data->wiz_atree.root = (anode *)AtreeInit((AtreeDefinition *)h, &data->wiz_atree, 0, 0xC00880);
             sumner_wiz_node = (u32)MBNewNode((mbnode *)(s32)gSceneRoot, gIdentityMatrix, 1);
-            MBNodeSetParent((mbnode *)*data->wiz_atree, (mbnode *)sumner_wiz_node);
+            MBNodeSetParent((mbnode *)data->wiz_atree.root->obj, (mbnode *)sumner_wiz_node);
         }
         GetPlayerAvgPos(pos, 0, 0, 0);
         obj = (u8 *)FindClosestWaypoint(100000.0f, pos, 1);
@@ -1712,7 +1702,7 @@ void SumnerDoSpeech(void) {
         if (sumner_pidx >= 0) {
             scale = 0.667f;
             while ((i = sumner_pidx) < 4) {
-                if (sLevelUp_800A3B94.levels[i] > 0) {
+                if (sLevelUp[i] > 0) {
                     char *name3;
                     s32 level;
 
@@ -1818,14 +1808,8 @@ void SumnerDoSpeech(void) {
     }
 }
 
-typedef struct {
-    u8 pad0[0x2C];
-    char name[0x30];
-    u8 wiz_atree[4];
-} SumnerBlockView_800A4194;
-
 void SumnerSpeechEnd(void) {
-    SumnerBlockView_800A4194 *data = (SumnerBlockView_800A4194 *)tower_door_mtime;
+    TowerStaticsView *data = (TowerStaticsView *)tower_door_mtime;
     s32 n;
     void *obj;
     s32 h;
@@ -1833,7 +1817,7 @@ void SumnerSpeechEnd(void) {
     u8 buf[0x30];
 
     if (sumner_wiz_node != 0) {
-        AtreeDelete((atree *)data->wiz_atree);
+        AtreeDelete(&data->wiz_atree);
         sumner_wiz_node = (u32)MBRemoveNode((mbnode *)sumner_wiz_node, 1);
     }
     TriggerCameraEnd();
@@ -1862,8 +1846,8 @@ void SumnerSpeechEnd(void) {
         if (n <= 0xE && (obj = FindWORLDOBJ("L1RUNEPLACE")) != NULL) {
             if (n < 0xD) {
                 GetWorldMat(*(mbnode **)((u8 *)obj + 0x28), (f32 *)buf, 0);
-                sprintf(data->name, "RUNE%d", n + 1);
-                h = InitCustomEffect(NULL, data->name, 0, 0);
+                sprintf(data->effect_name, "RUNE%d", n + 1);
+                h = InitCustomEffect(NULL, data->effect_name, 0, 0);
                 if (obj != NULL && h >= 0) {
                     SfxSetParent(StartFXSub(h, (f32 *)info, 0x80000, 0x800, 0.0f), gSceneRoot);
                 }
@@ -1892,8 +1876,8 @@ void SumnerSpeechEnd(void) {
     } else if (n >= 0) {
         if (n < 9 && (obj = FindWORLDOBJ("L1WINDOWFRAME")) != NULL) {
             GetWorldMat(*(mbnode **)((u8 *)obj + 0x28), (f32 *)buf, 0);
-            sprintf(data->name, "SHARD%d", n);
-            h = InitCustomEffect(NULL, data->name, 0, 0);
+            sprintf(data->effect_name, "SHARD%d", n);
+            h = InitCustomEffect(NULL, data->effect_name, 0, 0);
             if (obj != NULL && h >= 0) {
                 SfxSetParent(StartFXSub(h, (f32 *)info, 0x80000, 0x800, 0.0f), gSceneRoot);
             }
@@ -1917,7 +1901,7 @@ void SumnerSpeechEnd(void) {
 
 
 s32 sumnerCheckLevelUp(void) {
-    u8 *base = (u8 *)tower_door_mtime;
+    u8 *base = (u8 *)tower_door_mtime; /* a TowerStaticsView; the typed pointer adds an instruction here */
     s32 count = 0;
     s32 i;
     Player *p;
@@ -1997,12 +1981,12 @@ void SumnerEnd(void) {
 
 
 void SumnerInit(void) {
-    u8 *base = (u8 *)tower_door_mtime;
+    TowerStaticsView *base = (TowerStaticsView *)tower_door_mtime;
     void *h;
 
-    *(s32 **)(base + 0xA4) = (s32 *)AtreeInit(AtreeMatch((u8 *)sGoodWizObj, "GWIZ", 0), (atree *)(base + 0xA4), 0, 0x800);
+    base->sumner_atree.root = (anode *)AtreeInit(AtreeMatch((u8 *)sGoodWizObj, "GWIZ", 0), &base->sumner_atree, 0, 0x800);
     sSumnerObj = (u32)MBNewNode((mbnode *)(s32)gSceneRoot, gIdentityMatrix, 1);
-    MBNodeSetParent((mbnode *)**(s32 **)(base + 0xA4), (mbnode *)sSumnerObj);
+    MBNodeSetParent((mbnode *)base->sumner_atree.root->obj, (mbnode *)sSumnerObj);
     if ((h = FindLookoutParam(0)) != 0) {
         CopyMat4((f32 *)h, (f32 *)sSumnerObj);
     }
