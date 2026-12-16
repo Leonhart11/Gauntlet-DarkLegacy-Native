@@ -187,7 +187,7 @@ void DoGoodWizard(void) {
         }
         break;
     case 3:
-        menu->wiz.tree.root = AtreeInit(AtreeMatch(sItemFile1Buf, "WIZARD", 1), &menu->wiz.tree, 0, 0x881880);
+        menu->wiz.tree.root = AtreeInit(AtreeMatch((atreelist *)sItemFile1Buf, "WIZARD", 1), &menu->wiz.tree, 0, 0x881880);
         menu->wiz.tree.animinfo.repeat = 1;
         *(obj = &menu->wiz.node) = (void *)MBNewNode(gFxNodeRoot, gIdentityMatrix, 1);
         MBNodeSetParent((mbnode *)menu->wiz.tree.root->obj, (mbnode *)menu->wiz.node);

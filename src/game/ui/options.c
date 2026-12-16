@@ -1515,7 +1515,7 @@ static inline void DrawButtonText(s32 x, s32 y, u32 color, char *str, s32 z) {
 /* needs opt_propagation off: without it show_optmenu's frame grows from 216 to 256 bytes, operands of several adds swap and the packed text colours trade registers (r25/r26) ; no pragma-free source found */
 #pragma opt_propagation off
 void show_optmenu(OPTMENU *menu) {
-    u8 *game = (u8 *)gWinGlobals;
+    PBGLOBAL *game = (PBGLOBAL *)((u8 *)gWinGlobals);
     OPTCOLORS *colors = (OPTCOLORS *)optitems_audio;
     s32 i = 0;
     s32 sel;
@@ -1763,7 +1763,7 @@ void show_optmenu(OPTMENU *menu) {
         pos[2] = optmenu_icon_z;
         MBWorldToScreen3D(menu->icon_node->pos, pos);
         menu->icon_node->scale[2] = menu->icon_node->scale[1] = menu->icon_node->scale[0] = menu->icon_scale;
-        CopyMat3((f32 *)(*(u8 **)(game + 4) + 0x240), (f32 *)menu->icon_node);
+        CopyMat3(game->cwin_p->icamera[0], (f32 *)menu->icon_node);
         {
             f32 a = angle;
             PitchMat3((f32 *)menu->icon_node, a);
@@ -2014,7 +2014,7 @@ void start_optmenu_nostack(OPTMENU *obj, s32 id) {
     if (obj->icon != 0) {
         obj->icon_node = (void *)MBNewNode(0, 0, 0);
         MBTreeSetFlags((mbnode *)obj->icon_node, 8, 0);
-        obj->anim = (unsigned long *)AtreeInit(AtreeMatch(sPowerupsBuf, "ICON_ARROW", 0), (atree *)&obj->anim, 0, 0);
+        obj->anim = (unsigned long *)AtreeInit(AtreeMatch((atreelist *)sPowerupsBuf, "ICON_ARROW", 0), (atree *)&obj->anim, 0, 0);
         if (obj->anim != NULL && *obj->anim != 0) {
             MBNodeSetParent((mbnode *)*obj->anim, (mbnode *)obj->icon_node);
         }

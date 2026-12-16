@@ -194,13 +194,13 @@ void MBInitObjects(int enable) {
  * the inlinee's param webs are what give MBNewObject its obj=r31/flags=r30
  * coloring; open-coding the body rotates them). */
 static void SetObjectGuts(mbnode* obj, s32 objid) {
-    u8* mgr = (u8*)gWinGlobals;
+    PBGLOBAL *mgr = (PBGLOBAL *)((u8*)gWinGlobals);
     if (objid < 0) {
         FatalError("Bad MBSetObject", 0x800000);
         obj->index = objid;
         obj->data.romobj = 0;
     } else {
-        void** table = *(void***)(mgr + 0x30);
+        void** table = (void * *)mgr->model_p;
         table = (void**)table[(objid >> 16) * 4 + 1];
         obj->index = objid;
         obj->data.romobj = (u8*)*(void**)((u8*)table + 0x54) +

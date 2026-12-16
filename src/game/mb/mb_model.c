@@ -563,7 +563,7 @@ void SetupModel(s32 idx, const char *name) {
 
 static inline void MBOX_CheckTexLoad(const char *name, s32 idx) {
     PBMODELINFO *s = &gWinGlobals->model_p->info[idx];
-    u32 size = (MLMReadFile(name, sTexFileName, s->tex_size, *(void **)((u8 *)s->header + 0x70)) + 0xF) & ~0xF;
+    u32 size = (MLMReadFile(name, sTexFileName, s->tex_size, (void *)((MBModelHeader *)s->header)->tex_start) + 0xF) & ~0xF;
 
     if (size > s->tex_size) {
         ErrorPrintf("tex %s load size (%x) > alloc size (%x)\n", name, size, s->tex_size);

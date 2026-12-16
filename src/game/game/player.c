@@ -5962,7 +5962,7 @@ static inline void fn_8007E950_open(Player *obj, s32 slot) {
     f32 v[3];
 
     if (((u8 *)obj)[slot + 0x1E0] == 2) {
-        obj->mikey_obj_atree.root = AtreeInit(AtreeMatch(sPowerupsBuf, "MIKEYPUP_ON", 1), &obj->mikey_obj_atree, 0, 0);
+        obj->mikey_obj_atree.root = AtreeInit(AtreeMatch((atreelist *)sPowerupsBuf, "MIKEYPUP_ON", 1), &obj->mikey_obj_atree, 0, 0);
         obj->mikey_obj_atree.animinfo.repeat = 1;
         obj->mikey_objgrp.node = MBNewNode(gFxNodeRoot, gIdentityMatrix, 1);
         obj->mikey_objgrp.flags = 0;
@@ -6017,7 +6017,7 @@ hatch:
     if (obj[slot + 0x1E0] != 2) {
         return;
     }
-    atree = (void *)AtreeMatch(sPowerupsBuf, "MIKEYPUP_ON", 1);
+    atree = (void *)AtreeMatch((atreelist *)sPowerupsBuf, "MIKEYPUP_ON", 1);
     ((Player *)obj)->mikey_obj_atree.root = AtreeInit((AtreeDefinition *)atree, (struct atree *)(obj + 0x96C), 0, 0);
     one = 1;
     ((Player *)obj)->mikey_obj_atree.animinfo.repeat = one;
@@ -6114,7 +6114,7 @@ void AppendItemToLevel(const char *name, s32 arg1, f32 x, f32 y, f32 z) {
     appended_item_template.item.activetype = 0x10;
     appended_item_template.item.activeoff = 0;
     appended_item_template.item.activeon = 0x1E;
-    appended_item_template.item.atreeheader = (void *)AtreeMatch(sPowerupsBuf, buf, 0);
+    appended_item_template.item.atreeheader = (void *)AtreeMatch((atreelist *)sPowerupsBuf, buf, 0);
     obj = AddItem(&appended_item_template, 0);
     obj->minoff = 0;
     MBTreeClearFlags(obj->objgrp.node, 2, 0);

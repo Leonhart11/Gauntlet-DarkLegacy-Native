@@ -136,7 +136,7 @@ animdata *AnimDataNodeNew(void) {
     AnimDataList[i].used = 1;
     return &AnimDataList[i];
 }
-extern void *AudioSetListenerPos(void *, s32, void *); /* as called: the audio/sndfx.c definition returns void; see game/audio/sndfx.h */
+extern void *AudioSetListenerPos(mbnode *, s32, void *); /* as called: the audio/sndfx.c definition returns void; see game/audio/sndfx.h */
 
 
 void AtreeNodeInit(anode *inst, anode *parent, char *name, s32 *bases, AtreeNodeDef *def, s32 arg5) {
@@ -181,7 +181,7 @@ void AtreeNodeInit(anode *inst, anode *parent, char *name, s32 *bases, AtreeNode
             break;
         case 4:
             *(s32 *)&inst->frame = bases[0] + off;
-            inst->anim = AudioSetListenerPos(inst->obj, *(s32 *)&inst->frame, def->audioParams);
+            inst->anim = AudioSetListenerPos((mbnode *)inst->obj, *(s32 *)&inst->frame, def->audioParams);
             break;
         default:
             *(s32 *)&inst->frame = 0;
@@ -615,17 +615,17 @@ void AtreeXlatPSys(WorldPsysDef *p) {
     }
 }
 
-AtreeDefinition *AtreeMatch(u8 *arg0, char *arg1, s32 arg2) {
+AtreeDefinition *AtreeMatch(atreelist *arg0, char *arg1, s32 arg2) {
     s32 i;
     atreeinfo *base;
 
     if (arg0 == NULL) {
         FatalError("AtreeMatch with NULL atree", 0x804060);
     }
-    base = *(atreeinfo **)(arg0 + 4);
-    for (i = 0; i < *(s16 *)arg0; i++) {
+    base = arg0->atreeinfo;
+    for (i = 0; i < arg0->natrees; i++) {
         if (strcmp(arg1, base[i].name) == 0) {
-            return (AtreeDefinition *)(arg0 + base[i].offset);
+            return (AtreeDefinition *)(((u8 *)arg0) + base[i].offset);
         }
     }
     if (arg2 != 0) {
@@ -634,14 +634,14 @@ AtreeDefinition *AtreeMatch(u8 *arg0, char *arg1, s32 arg2) {
     return NULL;
 }
 
-static inline u8 *entry_at(u8 *arg0, s32 idx) {
-    atreeinfo *base = *(atreeinfo **)(arg0 + 4);
+static inline u8 *entry_at(atreelist *arg0, s32 idx) {
+    atreeinfo *base = arg0->atreeinfo;
 
-    return arg0 + base[idx].offset;
+    return ((u8 *)arg0) + base[idx].offset;
 }
 
 static inline u8 *first_entry(u8 *arg0) {
-    return entry_at(arg0, 0);
+    return entry_at((atreelist *)arg0, 0);
 }
 
 anode *AtreeListInit(u8 *arg0, char *arg1, atree *arg2, char *arg3, s32 arg4) {
@@ -654,7 +654,7 @@ anode *AtreeListInit(u8 *arg0, char *arg1, atree *arg2, char *arg3, s32 arg4) {
         }
     }
     if (arg1 != NULL) {
-        p = AtreeMatch(arg0, arg1, 1);
+        p = AtreeMatch((atreelist *)arg0, arg1, 1);
         if (p == NULL) {
             return NULL;
         }
@@ -850,7 +850,7 @@ anode *AtreeFindMbidxNode(anode *node, u32 key) {
         return NULL;
     }
     while (node != NULL) {
-        if (node->obj != NULL && *(u32 *)((u8 *)node->obj + 0x6C) == key) {
+        if (node->obj != NULL && ((mbnode *)node->obj)->index == key) {
             return node;
         }
         if (node->child != NULL) {
@@ -1083,14 +1083,14 @@ void AtreeInitLists(s32 arg0) {
 s32 AtreeFindSeq(atree *arg0, char *arg1) {
     s32 off;
     s32 i;
-    u8 *p;
+    animinfo *p;
     u8 *base;
 
-    p = (u8 *)&arg0->animinfo;
+    p = (animinfo *)((u8 *)&arg0->animinfo);
     i = 0;
     off = 0;
-    base = *(u8 **)p;
-    for (; i < *(s16 *)(p + 0xC); i++, off += 0x30) {
+    base = (u8 *)p->seqheader;
+    for (; i < p->numseqs; i++, off += 0x30) {
         if (strcmp((char *)(base + off), (char *)arg1) == 0) {
             return i;
         }

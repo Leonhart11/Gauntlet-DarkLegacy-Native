@@ -322,18 +322,18 @@ u8 * (AtreeMatchAnyHeader)(char *name, s32 searchAll) {
         return NULL;
     }
     if (sGoodWizObj != NULL) {
-        res = (u8 *)AtreeMatch(sGoodWizObj, name, 0);
+        res = (u8 *)AtreeMatch((atreelist *)sGoodWizObj, name, 0);
     }
     if (res == NULL && sPowerupsBuf != NULL) {
-        res = (u8 *)AtreeMatch(sPowerupsBuf, name, 0);
+        res = (u8 *)AtreeMatch((atreelist *)sPowerupsBuf, name, 0);
     }
     if (res == NULL && sItemFile1Buf != NULL) {
-        res = (u8 *)AtreeMatch(sItemFile1Buf, name, 0);
+        res = (u8 *)AtreeMatch((atreelist *)sItemFile1Buf, name, 0);
     }
     if (res == NULL && searchAll != 0) {
         for (i = 0; i < 45; i++) {
             if (gWadAtreeHeaders[i] != 0) {
-                res = (u8 *)AtreeMatch((void *)gWadAtreeHeaders[i], name, 0);
+                res = (u8 *)AtreeMatch((atreelist *)gWadAtreeHeaders[i], name, 0);
                 if (res != NULL) {
                     break;
                 }
@@ -363,9 +363,9 @@ void InitItemInfoData(void) {
             }
         }
         if (sGoodWizObj != NULL) {
-            sChestAtree = AtreeMatch(sGoodWizObj, "CHESTSG", 0);
-            sDeathIconAtree = AtreeMatch(sPowerupsBuf, "DEATH_ICON", 0);
-            sKeyringAtree = AtreeMatch(sPowerupsBuf, "KEYRING", 0);
+            sChestAtree = AtreeMatch((atreelist *)sGoodWizObj, "CHESTSG", 0);
+            sDeathIconAtree = AtreeMatch((atreelist *)sPowerupsBuf, "DEATH_ICON", 0);
+            sKeyringAtree = AtreeMatch((atreelist *)sPowerupsBuf, "KEYRING", 0);
         }
     }
     for (i = 0; i < 4; i++) {
@@ -1422,7 +1422,7 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
                 loaded = CritterTypeLoaded(7, 0);
                 header = *(void**)((u8*)loaded + 0x120);
                 atree_header = (void*)AtreeMatch(
-                    *(void**)((u8*)header + 0x28),
+                    (atreelist *)(*(void**)((u8*)header + 0x28)),
                     "GAR_STATUE", 1);
             }
             DATA_U8(2) = 1;
@@ -1432,7 +1432,7 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
                 item->active &= ~1;
                 attach_geometry = 1;
                 atree_header =
-                    (void*)AtreeMatch(*hdr, "GOL_STATUE", 1);
+                    (void*)AtreeMatch((atreelist *)(*hdr), "GOL_STATUE", 1);
             } else if (CritterTypeLoaded(3, 0) != NULL) {
                 void* header;
 
@@ -1441,7 +1441,7 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
                 loaded = CritterTypeLoaded(3, 0);
                 header = *(void**)((u8*)loaded + 0x120);
                 atree_header = (void*)AtreeMatch(
-                    *(void**)((u8*)header + 0x28),
+                    (atreelist *)(*(void**)((u8*)header + 0x28)),
                     "GOL_STATUE", 1);
             }
             DATA_U8(2) = 1;
@@ -1456,7 +1456,7 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
                     /* fallthrough */
                 case 0:
                     atree_header = (void*)AtreeMatch(
-                        *hdr, "DEATHSTATUE1", 1);
+                        (atreelist *)(*hdr), "DEATHSTATUE1", 1);
                     DATA_U8(2) = 1;
                     break;
                 case 3:
@@ -1464,7 +1464,7 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
                     /* fallthrough */
                 case 2:
                     atree_header = (void*)AtreeMatch(
-                        *hdr, "DEATHSTATUE2", 1);
+                        (atreelist *)(*hdr), "DEATHSTATUE2", 1);
                     DATA_U8(2) = 2;
                     break;
                 }
@@ -2232,22 +2232,22 @@ BOOL SafeRockActive(s32 arg0) {
 
 
 void SafeRockSetup(void) {
-    void *obj;
+    WorldObj *obj;
 
     switch (gBossType) {
     case 42:
         sSafeRockCount++;
         break;
     case 41:
-        obj = FindWORLDOBJ("G5BIGDIRT");
-        if (obj != NULL && *(void **)((u8 *)obj + 0x28) != NULL) {
-            MBTreeSetFlags(*(void **)((u8 *)obj + 0x28), 1, 0);
+        obj = (WorldObj *)FindWORLDOBJ("G5BIGDIRT");
+        if (obj != NULL && obj->nodeptr != NULL) {
+            MBTreeSetFlags(obj->nodeptr, 1, 0);
         }
         break;
     case 44:
-        obj = FindWORLDOBJ("H4NSFFXL_PURPLE");
-        if (obj != NULL && *(void **)((u8 *)obj + 0x28) != NULL) {
-            MBTreeSetFlags(*(void **)((u8 *)obj + 0x28), 1, 0);
+        obj = (WorldObj *)FindWORLDOBJ("H4NSFFXL_PURPLE");
+        if (obj != NULL && obj->nodeptr != NULL) {
+            MBTreeSetFlags(obj->nodeptr, 1, 0);
         }
         break;
     case 43:
@@ -4286,11 +4286,11 @@ static inline u8* world_record_at(u8** records, s16 index)
  * spawn the linked pickup/chest contents, seed timers and child algorithm. */
 /* Index of the keyring row in the level's item table, or -1 when the level has
  * no keyring. */
-static inline s32 find_keyring_row(iteminfo* q, u8* world)
+static inline s32 find_keyring_row(iteminfo* q, WorldInfo *world)
 {
     s32 i;
 
-    for (i = 0; i < *(s32*)(world + 116); i++, q++) {
+    for (i = 0; i < world->niteminfos; i++, q++) {
         iteminfodata* qdata = &q->item;
         if (strcmp("KEYRING", qdata->desc) != 0) {
             continue;
@@ -5912,7 +5912,7 @@ static inline void SetAnim8005C1DC(Item *o, s32 h) {
 }
 
 static inline void PlayAnim8005C1DC(Item *o, void *bank, char *name) {
-    s32 anim = (s32)AtreeMatch(bank, name, 1);
+    s32 anim = (s32)AtreeMatch((atreelist *)bank, name, 1);
 
     SetAnim8005C1DC(o, anim);
 }
@@ -6353,7 +6353,7 @@ static inline void SetAnim(Item *o, s32 h) {
 }
 
 static inline void PlayAnim(Item *o, void *bank, char *name) {
-    s32 anim = (s32)AtreeMatch(bank, name, 1);
+    s32 anim = (s32)AtreeMatch((atreelist *)bank, name, 1);
 
     SetAnim(o, anim);
 }

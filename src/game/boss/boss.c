@@ -347,7 +347,7 @@ static inline void damp(f32 *v, f32 fr) {
 }
 
 void ProcessSpewItems(void) {
-    char *obj;
+    Item *obj;
     s32 i;
     f32 fr;
     f32 y;
@@ -355,27 +355,27 @@ void ProcessSpewItems(void) {
     f32 diff;
 
     for (i = 0; i < gNumSpewItems; i++) {
-        obj = (char *)sSpewItems[i].item;
+        obj = (Item *)((char *)sSpewItems[i].item);
         if (obj == NULL) continue;
-        if (*(s16 *)(obj + 0xC4) & 0x100) {
+        if (obj->active & 0x100) {
             sSpewItems[i].item = NULL;
             continue;
         }
-        *(f32 *)(obj + 0x34) += gClockFrameStep * sSpewItems[i].vx;
-        *(f32 *)(obj + 0x38) += gClockFrameStep * sSpewItems[i].vy;
-        *(f32 *)(obj + 0x3C) += gClockFrameStep * sSpewItems[i].vz;
+        obj->objgrp.worldmat[3][0] += gClockFrameStep * sSpewItems[i].vx;
+        obj->objgrp.worldmat[3][1] += gClockFrameStep * sSpewItems[i].vy;
+        obj->objgrp.worldmat[3][2] += gClockFrameStep * sSpewItems[i].vz;
         fr = 0.5 * gClockFrameStep;
-        y = *(f32 *)(obj + 0x38);
+        y = obj->objgrp.worldmat[3][1];
         diff = 10.0f;
         if (sSpewItems[i].vy <= 0.0f) {
-            ground = 1.0 + FloorPos((f32 *)(obj + 0x34), 0, gWorldFloorMinY, 1.0f);
+            ground = 1.0 + FloorPos(obj->objgrp.worldmat[3], 0, gWorldFloorMinY, 1.0f);
             diff = y - ground;
             if (diff < 0.1) {
                 sSpewItems[i].vy = 0.4 * -sSpewItems[i].vy;
                 if (sSpewItems[i].vy < 0.1) {
                     sSpewItems[i].vy = 0.0f;
                 }
-                *(f32 *)(obj + 0x38) = ground;
+                obj->objgrp.worldmat[3][1] = ground;
                 fr = 4.0 * gClockFrameStep;
             }
         }

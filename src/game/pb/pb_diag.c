@@ -1476,8 +1476,8 @@ void pbDiagDrawTexLabel(MODELHEADER *arg0, s32 arg1) {
     (void)"IDX_4_I_4";
     (void)"<UNKNOWN>";
     line = 3;
-    if (*(u32 *)((u8 *)arg0 + 0x48) < 38) {
-        end = *(u32 *)((u8 *)arg0 + 0x48);
+    if (((MODELHEADER *)arg0)->romtex_cnt < 38) {
+        end = ((MODELHEADER *)arg0)->romtex_cnt;
         start = 0;
     } else {
         t = gDiagBtns_F8[gDiag_F4] + 19;
@@ -1485,8 +1485,8 @@ void pbDiagDrawTexLabel(MODELHEADER *arg0, s32 arg1) {
         if (t < 38) {
             end = 38;
         }
-        if (end >= *(u32 *)((u8 *)arg0 + 0x48)) {
-            end = *(u32 *)((u8 *)arg0 + 0x48);
+        if (end >= ((MODELHEADER *)arg0)->romtex_cnt) {
+            end = ((MODELHEADER *)arg0)->romtex_cnt;
         }
         start = end - 38;
     }

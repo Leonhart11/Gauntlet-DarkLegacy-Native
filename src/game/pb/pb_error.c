@@ -148,9 +148,9 @@ void pbErrorDie(void) {
 #include "common.h"
 
 void pbResetError(void) {
-    void *p = gWinGlobals;
-    if (M2C_FIELD(p, u32 **, 0xC) == NULL) {
-        M2C_FIELD(p, u32 **, 0xC) = &pb_global_error;
+    PBGLOBAL *p = (PBGLOBAL *)gWinGlobals;
+    if (p->error_p == NULL) {
+        p->error_p = (void *)(&pb_global_error);
     }
 }
 

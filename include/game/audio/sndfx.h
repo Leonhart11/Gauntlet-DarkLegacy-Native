@@ -4,6 +4,8 @@
 #include "types.h"
 #include "game/audio/soundmgr.h"
 
+struct mbnode;
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -151,7 +153,7 @@ void AudioUnloadPart(const char *name);
 void AudioStreamEndCbLoop(void);
 void AudioStreamEndCbOnce(void);
 s32 AudioSetMode(const char *name);
-/* AudioSetListenerPos(u8 *, s32, f32 *) is left out: atree.c stores a
+/* AudioSetListenerPos(mbnode *, s32, f32 *) is left out: atree.c stores a
  * result the definition does not return, and keeps its own declaration. */
 s32 AudioIsActive(void);
 void AudioTrackRegister(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);

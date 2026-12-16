@@ -1991,7 +1991,7 @@ void CritterLoadFinish(CritterPackedType *arg0) {
     if (arg0->atreehdr == NULL) {
         if (arg0->parenttype < 0) {
             sprintf(buf, "%s%s", arg0->desc->prefix, arg0->suffix);
-            arg0->atreehdr = AtreeMatch(arg0->desc->atreelist, buf, 0);
+            arg0->atreehdr = AtreeMatch((atreelist *)arg0->desc->atreelist, buf, 0);
             if (arg0->atreehdr == NULL) {
                 ErrorPrintf("Critter can not find atree %s", buf);
             }
@@ -2003,7 +2003,7 @@ void CritterLoadFinish(CritterPackedType *arg0) {
             }
         }
         for (n = arg0->addanim; n != NULL; n = n->next) {
-            n->atreehdr = AtreeMatch(arg0->desc->atreelist, n->desc, 1);
+            n->atreehdr = AtreeMatch((atreelist *)arg0->desc->atreelist, n->desc, 1);
         }
         arg0->headidx = fn_8003F9F4_find(arg0->atreehdr, arg0->headnode);
         arg0->eyeidx = fn_8003F9F4_find(arg0->atreehdr, arg0->eyenode);
@@ -2636,7 +2636,7 @@ void CritterAddHealthMeter(Critter *c)
     if ((header->flags & 0x800)
         != 0) {
         match = AtreeMatch(
-            c->hdr->desc->atreelist,
+            (atreelist *)c->hdr->desc->atreelist,
             "GMETER", 1);
         if (match != NULL) {
             c->geometer.root =

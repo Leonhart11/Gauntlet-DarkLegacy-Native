@@ -134,7 +134,7 @@ void AnimateNode(anode *node, animinfo *anim, s32 arg2);
 anode *AtreeInit(AtreeDefinition *arg0, atree *arg1, char *arg2, s32 arg3);
 void AtreeXlatPSys(WorldPsysDef *p);
 s32 SetupAtreeList(atreelist *hdr, s32 arg1, s32 slot);
-AtreeDefinition *AtreeMatch(u8 *arg0, char *arg1, s32 arg2);
+AtreeDefinition *AtreeMatch(struct atreelist *arg0, char *arg1, s32 arg2);
 anode *AtreeListInit(u8 *arg0, char *arg1, atree *arg2, char *arg3, s32 arg4);
 s32 AtreeModel(void *arg0);
 void AtreeKillPsys(atree *arg0);

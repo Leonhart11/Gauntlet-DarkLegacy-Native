@@ -2,6 +2,8 @@
 #define GAME_BOSS_BOSSCAM_H
 
 #include "types.h"
+
+struct worldobj;
 #include "game/worlddata.h"
 
 #ifdef __cplusplus
@@ -30,7 +32,7 @@ extern s32 gTriggerCameraState;
 extern s32 gTriggerCameraDelay;
 extern s32 gTriggerCameraTimer;
 extern s32 gTriggerCameraHoldTimer;
-extern u8 *gTriggerCameraObject;
+extern struct worldobj *gTriggerCameraObject;
 extern s32 gPointViewNearPlane;
 extern s32 gPointViewClipFlags;
 

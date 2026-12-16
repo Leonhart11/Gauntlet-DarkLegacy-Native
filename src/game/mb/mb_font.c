@@ -164,7 +164,7 @@ void MBClearText(void) {
  * pipeline in two layer passes (flag-8 messages render on the second). */
 void MBRenderText(void)
 {
-    u8* wg = (u8*)gWinGlobals;
+    PBGLOBAL *wg = (PBGLOBAL *)((u8*)gWinGlobals);
     s32 layer = 2;
     MBBlitCell e;
     u8 unused[20];
@@ -199,7 +199,7 @@ void MBRenderText(void)
         fonts_changed = 0;
         return;
     }
-    wp = *(f32**)(wg + 0x38);
+    wp = (f32 *)wg->blit_p;
     sx = (s32)(0.5 + font_screen_scale * wp[0]);
     sy = (s32)(0.5 + font_screen_scale * wp[1]);
     mbBlitGetPage();
@@ -332,10 +332,10 @@ void MBRenderText(void)
                         mbInitBlitEntry((MBBlit *)ent, -1, extra);
                     }
                 }
-                wp = *(f32**)(wg + 0x38);
+                wp = (f32 *)wg->blit_p;
                 ent->x =
                     (s16)(s32)(0.5 + (f32)x * wp[0]);
-                wp = *(f32**)(wg + 0x38);
+                wp = (f32 *)wg->blit_p;
                 ent->y =
                     (s16)(s32)(0.5 + (f32)y * wp[1]);
                 ent->depth = (s32)(32.0 * msg->z);
@@ -505,7 +505,7 @@ s32 MBNewFont(MBFontDef* desc, s32 key, s32 n, s32 perRow) {
     MBFont* set;
     void* base;
     s32 max;
-    u8* item;
+    MBBlitCell *item;
     s32 id;
     s32 j;
     f32 su;
@@ -546,12 +546,12 @@ s32 MBNewFont(MBFontDef* desc, s32 key, s32 n, s32 perRow) {
 
     cell = desc->glyphs;
     for (i = 0; i < n && (id = cell->code) != 0; i++, cell++) {
-        item = (u8*)set->cells + id * 0x24;
+        item = (MBBlitCell *)((u8*)set->cells + id * 0x24);
         memcpy(item, base, 0x24);
         mbInitBlitEntry((MBBlit *)item, -1, i / perRow);
         mbBlitProject((MBBlit *)item, cell->w, set->height);
-        *(u16*)(item + 0x20) = cell->w;
-        *(u16*)(item + 0x22) = set->height;
+        item->w = cell->w;
+        item->h = set->height;
         mbBlitSetupVerts((MBBlit *)item, (f32)cell->u * su, su * (f32)(cell->u + cell->w),
                     (f32)cell->v * sv, sv * (f32)(cell->v + set->height));
     }

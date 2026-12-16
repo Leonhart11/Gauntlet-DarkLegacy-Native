@@ -853,7 +853,7 @@ void draw_fullscreen_inventory(void) {
 #pragma dont_inline on
 static void ScreenSaverStartWeap(s32 idx) {
     sWeapons[idx].node = (void *)MBNewNode(gScreenSaverNode, 0, 0);
-    sWeapons[idx].anim.root = AtreeInit(AtreeMatch(sPowerupsBuf, sSaverNames[idx], 0), &sWeapons[idx].anim, 0, 0);
+    sWeapons[idx].anim.root = AtreeInit(AtreeMatch((atreelist *)sPowerupsBuf, sSaverNames[idx], 0), &sWeapons[idx].anim, 0, 0);
     if (sWeapons[idx].anim.root != NULL && sWeapons[idx].anim.root->obj != NULL) {
         MBNodeSetParent((mbnode *)sWeapons[idx].anim.root->obj, (mbnode *)sWeapons[idx].node);
     }
@@ -1089,7 +1089,7 @@ void ScreenSaver(void) {
 void ScrollMessageBox(char *msg) {
     char *lines[17];
     u8 pad44[48];
-    u8 *g;
+    PBGLOBAL *g;
     s32 busy;
     void *blit;
     u8 *hdr;
@@ -1106,7 +1106,7 @@ void ScrollMessageBox(char *msg) {
     f32 sB;
 
     gDiskErrorShown = 1;
-    g = (u8 *)gWinGlobals;
+    g = (PBGLOBAL *)((u8 *)gWinGlobals);
     busy = gGameBusy;
     blit = 0;
     gMsgBoxShown = 1;
@@ -1124,8 +1124,8 @@ void ScrollMessageBox(char *msg) {
     MBLockMessages(gModalRenderDepth - 1);
     tempBlitHold = 0;
     if (gWinGlobals != 0) {
-        if (*(u8 **)(g + 0x30) != 0) {
-            hdr = *(u8 **)(g + 0x30) + 4;
+        if (g->model_p != 0) {
+            hdr = (u8 *)g->model_p + 4;
         }
     }
     {
@@ -1201,7 +1201,7 @@ void drawMemCardMessage(char *msg, char **options, s32 count1, s32 count2) {
     s32 boxW;
     s32 savedBusy;
     s32 boxH;
-    u8 *win;
+    PBGLOBAL *win;
     s32 i;
     void *blit = 0;
     char *lines[16];
@@ -1214,7 +1214,7 @@ void drawMemCardMessage(char *msg, char **options, s32 count1, s32 count2) {
     s32 lineH;
     s32 nLines;
 
-    win = (u8 *)gWinGlobals;
+    win = (PBGLOBAL *)((u8 *)gWinGlobals);
     gDiskErrorShown = 1;
     savedBusy = gGameBusy;
     gMsgBoxShown = 1;
@@ -1226,8 +1226,8 @@ void drawMemCardMessage(char *msg, char **options, s32 count1, s32 count2) {
     MBHideMarkedMessages();
     MBLockMessages(gModalRenderDepth - 1);
 
-    if (gWinGlobals != 0 && *(u8 **)(win + 0x30) != 0) {
-        extra = *(u8 **)(win + 0x30) + 4;
+    if (gWinGlobals != 0 && win->model_p != 0) {
+        extra = (u8 *)win->model_p + 4;
     }
     if (extra != 0 && *(s32 *)(extra + 12) == 0 && strcmp(mbox_model_names[0], "static") == 0) {
         blit = MBNewBlit(gMemCardMsgScrollImg, 0, 0);

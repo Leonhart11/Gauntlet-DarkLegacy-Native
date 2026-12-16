@@ -6115,7 +6115,7 @@ static inline void LoadTex(s32 i, void *pak, char *name, s32 a, s32 b) {
     if (pak == 0 || name[0] == 0) {
         sEffectTex[i].tex = 0;
     } else {
-        sEffectTex[i].tex = AtreeMatch(pak, name, 0);
+        sEffectTex[i].tex = AtreeMatch((atreelist *)pak, name, 0);
     }
     sEffectTex[i].a = a;
     sEffectTex[i].b = b;
@@ -6125,7 +6125,7 @@ static inline void LoadTexDef(s32 i, void *pak, char *name, s32 a, s32 b) {
     if (pak == 0 || name == 0 || name[0] == 0) {
         sEffectTex[i].tex = 0;
     } else {
-        sEffectTex[i].tex = AtreeMatch(pak, name, 0);
+        sEffectTex[i].tex = AtreeMatch((atreelist *)pak, name, 0);
     }
     sEffectTex[i].a = a;
     sEffectTex[i].b = b;
@@ -6135,7 +6135,7 @@ static inline void LoadTexDefChecked(s32 i, void *pak, char *name, s32 a, s32 b)
     if (pak == 0 || name == 0 || name[0] == 0) {
         sEffectTex[i].tex = 0;
     } else {
-        sEffectTex[i].tex = AtreeMatch(pak, name, 0);
+        sEffectTex[i].tex = AtreeMatch((atreelist *)pak, name, 0);
         if (sEffectTex[i].tex == 0) {
             ErrorPrintf("Effect %s not found", name);
         }
@@ -6148,7 +6148,7 @@ static inline void LoadTexChecked(s32 i, void *pak, char *name, s32 a, s32 b) {
     if (pak == 0 || name[0] == 0) {
         sEffectTex[i].tex = 0;
     } else {
-        sEffectTex[i].tex = AtreeMatch(pak, name, 0);
+        sEffectTex[i].tex = AtreeMatch((atreelist *)pak, name, 0);
         if (sEffectTex[i].tex == 0) {
             ErrorPrintf("Effect %s not found", name);
         }
@@ -6340,19 +6340,19 @@ s32 InitCustomEffectSub(void *arg0, char *arg1, s32 arg2, s32 arg3, s32 arg4) {
         }
     }
     if (arg0 != NULL) {
-        res = AtreeMatch(arg0, arg1, 0);
+        res = AtreeMatch((atreelist *)arg0, arg1, 0);
     }
     if (res == NULL && sWeaponsBuf != NULL) {
-        res = AtreeMatch(sWeaponsBuf, arg1, 0);
+        res = AtreeMatch((atreelist *)sWeaponsBuf, arg1, 0);
     }
     if (res == NULL && sPowerupsBuf != NULL) {
-        res = AtreeMatch(sPowerupsBuf, arg1, 0);
+        res = AtreeMatch((atreelist *)sPowerupsBuf, arg1, 0);
     }
     if (res == NULL && sGoodWizObj != NULL) {
-        res = AtreeMatch(sGoodWizObj, arg1, 0);
+        res = AtreeMatch((atreelist *)sGoodWizObj, arg1, 0);
     }
     if (res == NULL && sItemFile1Buf != NULL) {
-        res = AtreeMatch(sItemFile1Buf, arg1, 0);
+        res = AtreeMatch((atreelist *)sItemFile1Buf, arg1, 0);
     }
     if (res == NULL) {
         if (arg4 != 0) {

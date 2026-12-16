@@ -28,18 +28,6 @@ typedef struct {
 
 
 
-typedef struct {
-    u8 pad_0x00[0x54];
-    f32 pos[3];
-    u8 pad_0x60[0x88];
-    s32 state;
-    u8 pad_0xEC[0x768];
-    f32 radius;
-    u8 pad_0x858[0x30];
-    f32 offset[3];
-    u8 pad_0x894[0x2AC8];
-} PlayerCam;
-
 static CameraMatrix gTriggerCameraMatrix;
 static f32 gPlayerViewPos[3];
 u8 gGameCameraData[0x1B4];
@@ -66,7 +54,7 @@ f32 *gGameCamera;
 bosscam_data *gBossCamParams;
 s32 gPointViewClipFlags;
 s32 gPointViewNearPlane;
-u8 *gTriggerCameraObject;
+WorldObj *gTriggerCameraObject;
 s32 gTriggerCameraHoldTimer;
 s32 gTriggerCameraTimer;
 s32 gTriggerCameraDelay;
@@ -201,7 +189,7 @@ s32 TriggerCamUpdate(void) {
     if (gTriggerCameraTimer <= 0) {
         if (gTriggerCameraHoldTimer > 0) {
             gTriggerCameraHoldTimer -= gFrameTicks;
-        } else if (gTriggerCameraObject == NULL || !(*(u32*)(gTriggerCameraObject + 0x10) & 0x08000000)) {
+        } else if (gTriggerCameraObject == NULL || !(gTriggerCameraObject->flags & 0x08000000)) {
             if (gTriggerCameraState == 2) {
                 EnablePlayerControls();
             }
@@ -253,7 +241,7 @@ void TriggerCameraActivate(u8 *arg0, f32 *arg1, f32 *arg2, s32 arg3, s32 arg4, s
     }
     gTriggerCameraDelay = arg4;
     gTriggerCameraHoldTimer = arg5;
-    gTriggerCameraObject = arg0;
+    gTriggerCameraObject = (WorldObj *)arg0;
     YawVec3(gZAxis, q, 3.141592654 - arg2[1]);
     PitchVec3(q, q, arg2[0]);
     gTriggerCameraMatrix.m[3][0] = arg1[0];
@@ -268,7 +256,7 @@ s32 CameraLimitPlayerDpos(s32 idx, f32 *pos, s32 arg2) {
     s32 *obj;
     f32 y;
 
-    obj = (s32 *)&((PlayerCam *)gPlayers)[idx];
+    obj = (s32 *)&gPlayers[idx];
     result = 1;
     y = pos[1];
     if (gBossCamActive != 0) {
@@ -301,21 +289,21 @@ void CamLimitPlayerDpos(u8 *camera, u8 *ps, f32 *dpos, s32 arg) {
     f32 dy, dx, dz;
     f32 v0, v1, v2;
 
-    u8 *cam = camera;
+    Camera *cam = (Camera *)camera;
 
     if (newcam != 0) {
-        CalcFrustrumNormals((NcVec3 *)(cam + 0xE0), (NcVec3 *)(cam + 0xA4), (NcPlane *)(cam + 64), *(f32 *)(cam + 0xEC));
+        CalcFrustrumNormals((NcVec3 *)(((u8 *)cam) + 0xE0), (NcVec3 *)(((u8 *)cam) + 0xA4), (NcPlane *)(((u8 *)cam) + 64), *(f32 *)&cam->c_mode);
         NewCamLimitPlayerDpos((NcCamera *)camera, (struct NcPlayer *)ps, dpos, arg);
         return;
     }
-    if (*(f32 *)(cam + 0xF4) > *(f32 *)(cam + 0xDC)) {
+    if (*(f32 *)&cam->camobj > cam->value) {
         arg = 0;
     }
-    radius0 = 1.5 * *(f32 *)(ps + 0x854);
+    radius0 = 1.5 * ((Player *)ps)->col_height;
     MulBodyVecMat4((f32 *)(ps + 0x54), gPlayerViewPos, (f32 *)camera);
     radius0 = PointViewDist(gPlayerViewPos, radius0);
 
-    world[0] = *(f32 *)(ps + 0x54) + dpos[0];
+    world[0] = ((Player *)ps)->col_pos[0] + dpos[0];
     world[1] = *(f32 *)(ps + 0x54 + 4) + dpos[1];
     world[2] = *(f32 *)(ps + 0x54 + 8) + dpos[2];
     radius1 = 1.5 * *(f32 *)(ps + 0x854);
@@ -774,11 +762,11 @@ static inline f32 MinPlayerDist_8001D750(f32 *cam) {
 
     minDist = 1e20f;
     for (i = 0; i < 4; i++) {
-        if (((PlayerCam *)gPlayers)[i].state == 1) {
-            pt[0] = ((PlayerCam *)gPlayers)[i].pos[0] + ((PlayerCam *)gPlayers)[i].offset[0];
-            pt[1] = ((PlayerCam *)gPlayers)[i].pos[1] + ((PlayerCam *)gPlayers)[i].offset[1];
-            pt[2] = ((PlayerCam *)gPlayers)[i].pos[2] + ((PlayerCam *)gPlayers)[i].offset[2];
-            d = CamDist(gPlayerViewPos, pt, cam, ((PlayerCam *)gPlayers)[i].radius);
+        if (gPlayers[i].state == 1) {
+            pt[0] = gPlayers[i].col_pos[0] + gPlayers[i].dpos[0];
+            pt[1] = gPlayers[i].col_pos[1] + gPlayers[i].dpos[1];
+            pt[2] = gPlayers[i].col_pos[2] + gPlayers[i].dpos[2];
+            d = CamDist(gPlayerViewPos, pt, cam, gPlayers[i].col_height);
             if (d < minDist) {
                 minDist = d;
             }
@@ -981,18 +969,18 @@ f32 GetPlayerViewDist(f32 *arg0) {
     f32 d;
     f32 best;
     s32 i;
-    u8 *p;
+    Player *p;
     f32 v[3];
     f32 pos[3];
 
     best = 1.0e20f;
     for (i = 0; i < 4; i++) {
-        p = (u8 *)&((PlayerCam *)gPlayers)[i];
-        if (*(s32 *)(p + 0xE8) == 1) {
-            v[0] = *(f32 *)(p + 0x54) + *(f32 *)(p + 0x888);
-            v[1] = *(f32 *)(p + 0x58) + *(f32 *)(p + 0x88C);
-            v[2] = *(f32 *)(p + 0x5C) + *(f32 *)(p + 0x890);
-            r = *(f32 *)(p + 0x854);
+        p = (Player *)((u8 *)&gPlayers[i]);
+        if (p->state == 1) {
+            v[0] = p->col_pos[0] + p->dpos[0];
+            v[1] = p->col_pos[1] + p->dpos[1];
+            v[2] = p->col_pos[2] + p->dpos[2];
+            r = p->col_height;
             MulBodyVecMat4(v, gPlayerViewPos, arg0);
             d = PointViewDist(gPlayerViewPos, r);
             if (d < best) {
@@ -1113,7 +1101,7 @@ f32 GetActualAvgVec(f32 *out, f32 *pos, s32 flag)
     }
     else
     {
-      pl = (u8 *)&((PlayerCam *)gPlayers)[i];
+      pl = (u8 *)&gPlayers[i];
       if ((*((s32 *) (pl + 0xE8))) != 1)
       {
         continue;

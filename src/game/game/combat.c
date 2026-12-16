@@ -1016,7 +1016,7 @@ void InitEnemyMissiles(s32 arg0) {
                 *p = toupper(*p);
                 p++;
             }
-            EnemyMissileTree[arg0][i] = AtreeMatch(((u8 **)gWadAtreeHeaders)[arg0], buf, 0);
+            EnemyMissileTree[arg0][i] = AtreeMatch((atreelist *)(((u8 **)gWadAtreeHeaders)[arg0]), buf, 0);
         } else {
             EnemyMissileTree[arg0][i] = 0;
         }
@@ -1041,14 +1041,14 @@ void InitPlayerMissiles(void* player)
     powerupWad = player_model_slots[idx].anim_buf;
     if (desc->throwLevel[throwLevel] == '0') {
         sprintf(buf, "%s_THROW0", charName);
-        PlayerMissileTreeInfo[idx].throwHeader = AtreeMatch(powerupWad, buf, 0);
+        PlayerMissileTreeInfo[idx].throwHeader = AtreeMatch((atreelist *)powerupWad, buf, 0);
     } else {
         sprintf(buf, "%s_THROW%c", charName, desc->throwLevel[throwLevel]);
-        PlayerMissileTreeInfo[idx].throwHeader = AtreeMatch(weaponWad, buf, 0);
+        PlayerMissileTreeInfo[idx].throwHeader = AtreeMatch((atreelist *)weaponWad, buf, 0);
     }
     if (PlayerMissileTreeInfo[idx].throwHeader == 0) {
         sprintf(buf, "%s_THROW1", charName);
-        PlayerMissileTreeInfo[idx].throwHeader = AtreeMatch(powerupWad, buf, 0);
+        PlayerMissileTreeInfo[idx].throwHeader = AtreeMatch((atreelist *)powerupWad, buf, 0);
     }
     if (PlayerMissileTreeInfo[idx].throwHeader == 0) {
         ErrorPrintf("Player Missile not found: %s", buf);
@@ -1060,7 +1060,7 @@ void InitPlayerMissiles(void* player)
         if (((char(*)[8])(data + 0x2F0))[i][0] != '\0') {
             sprintf(buf, "WEAP_HOLD_%s", ((char(*)[8])(data + 0x2F0))[i]);
             buf[15] = '\0';
-            WeapHoldFxTree[idx][i] = AtreeMatch(weaponWad, buf, 1);
+            WeapHoldFxTree[idx][i] = AtreeMatch((atreelist *)weaponWad, buf, 1);
             sprintf(buf, "WEAP_TW_%c", ((char(*)[8])(data + 0x2F0))[i][0]);
             buf[15] = '\0';
             WeapThrowFx[idx][i] = InitCustomEffect(weaponWad, buf, 0, 0);
@@ -1070,16 +1070,16 @@ void InitPlayerMissiles(void* player)
         }
     }
     WeaponStreakTex = (s32)MBOX_FindTexture("WEP_STREAK", 0);
-    BallistaTree = AtreeMatch(sWeaponsBuf, "SUPERARROW", 1);
-    BossElecTree = AtreeMatch(sWeaponsBuf, "BOSSG_ELEC", 1);
-    BossAcidTree = AtreeMatch(sWeaponsBuf, "BOSSG_ACID", 1);
+    BallistaTree = AtreeMatch((atreelist *)sWeaponsBuf, "SUPERARROW", 1);
+    BossElecTree = AtreeMatch((atreelist *)sWeaponsBuf, "BOSSG_ELEC", 1);
+    BossAcidTree = AtreeMatch((atreelist *)sWeaponsBuf, "BOSSG_ACID", 1);
     if (sPowerupsBuf != 0) {
-        PhoenixTree = AtreeMatch(sPowerupsBuf, "PHOENIX", 1);
-        WingsTree = AtreeMatch(sPowerupsBuf, "WINGS", 1);
-        PojoTree = AtreeMatch(sPowerupsBuf, "POJO", 1);
-        BreatheFireTree = AtreeMatch(sPowerupsBuf, "HEAD_BREATHEF", 1);
-        BreatheElecTree = AtreeMatch(sPowerupsBuf, "HEAD_BREATHEE", 1);
-        BreatheAcidTree = AtreeMatch(sPowerupsBuf, "HEAD_BREATHEA", 1);
+        PhoenixTree = AtreeMatch((atreelist *)sPowerupsBuf, "PHOENIX", 1);
+        WingsTree = AtreeMatch((atreelist *)sPowerupsBuf, "WINGS", 1);
+        PojoTree = AtreeMatch((atreelist *)sPowerupsBuf, "POJO", 1);
+        BreatheFireTree = AtreeMatch((atreelist *)sPowerupsBuf, "HEAD_BREATHEF", 1);
+        BreatheElecTree = AtreeMatch((atreelist *)sPowerupsBuf, "HEAD_BREATHEE", 1);
+        BreatheAcidTree = AtreeMatch((atreelist *)sPowerupsBuf, "HEAD_BREATHEA", 1);
     } else {
         PhoenixTree = 0;
         WingsTree = 0;
@@ -1088,11 +1088,11 @@ void InitPlayerMissiles(void* player)
         BreatheElecTree = 0;
         BreatheAcidTree = 0;
     }
-    FireShieldTree = AtreeMatch(sWeaponsBuf, "FW_SHLD_ACTIVE", 1);
-    FamiliarTree[idx][0] = AtreeMatch(weaponWad, "FAMILIAR1", 1);
-    FamiliarTree[idx][1] = AtreeMatch(weaponWad, "FAMILIAR2", 1);
-    FamiliarSpit[idx] = AtreeMatch(weaponWad, "FAMILIAR_SPIT", 1);
-    FamiliarSpit[4] = AtreeMatch(sWeaponsBuf, "PHOENIX_FBALL", 1);
+    FireShieldTree = AtreeMatch((atreelist *)sWeaponsBuf, "FW_SHLD_ACTIVE", 1);
+    FamiliarTree[idx][0] = AtreeMatch((atreelist *)weaponWad, "FAMILIAR1", 1);
+    FamiliarTree[idx][1] = AtreeMatch((atreelist *)weaponWad, "FAMILIAR2", 1);
+    FamiliarSpit[idx] = AtreeMatch((atreelist *)weaponWad, "FAMILIAR_SPIT", 1);
+    FamiliarSpit[4] = AtreeMatch((atreelist *)sWeaponsBuf, "PHOENIX_FBALL", 1);
     if (missing) {
         FatalError("InitPlayerMissiles failed.", 0x800000);
     }

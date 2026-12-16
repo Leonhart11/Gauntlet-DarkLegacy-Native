@@ -20,6 +20,7 @@
 #include "game/ui/auxscreen.h"
 #include "game/game/gamemain.h"
 #include "game/crt/vsprintf.h"
+#include "game/enemy/enemy.h"
 
 /* Slice of Xbox audio_data (level_data.audio): stream name/area info. */
 struct audio_data {
@@ -413,11 +414,11 @@ void AudioExplodeWall(f32 *arg0, s32 arg1) {
     if (arg1 > 0) {
         s32 idx = gCurLevel->audio->hitsnd;
         if (idx >= 0) {
-            char *e = (char *)gWorldData->sounds + idx * 0x18;
-            if (*(s32 *)(e + 0x10) >= 0) {
-                s32 vol = *(s16 *)(e + 0x14) ? *(s16 *)(e + 0x14) : 0xE0;
-                s32 pitch = *(s16 *)(e + 0x16) ? *(s16 *)(e + 0x16) : 0x7E;
-                sndFxPlay3DAtten(*(s32 *)(e + 0x10), arg0, vol, pitch);
+            sound_data *e = (sound_data *)((char *)gWorldData->sounds + idx * 0x18);
+            if ((s32)e->idx >= 0) {
+                s32 vol = *(s16 *)&e->vol ? *(s16 *)&e->vol : 0xE0;
+                s32 pitch = *(s16 *)&e->pri ? *(s16 *)&e->pri : 0x7E;
+                sndFxPlay3DAtten((s32)e->idx, arg0, vol, pitch);
             }
         }
     } else {
@@ -918,11 +919,11 @@ void AudioTimeBomb(void) {
 static inline void PlayLevelSfx(f32 *pos) {
     s32 idx = gCurLevel->audio->hitsnd;
     if (idx >= 0) {
-        char *e = (char *)gWorldData->sounds + idx * 0x18;
-        if (*(s32 *)(e + 0x10) >= 0) {
-            s32 vol = *(s16 *)(e + 0x14) ? *(s16 *)(e + 0x14) : 0xE0;
-            s32 pitch = *(s16 *)(e + 0x16) ? *(s16 *)(e + 0x16) : 0x7E;
-            sndFxPlay3DAtten(*(s32 *)(e + 0x10), pos, vol, pitch);
+        sound_data *e = (sound_data *)((char *)gWorldData->sounds + idx * 0x18);
+        if ((s32)e->idx >= 0) {
+            s32 vol = *(s16 *)&e->vol ? *(s16 *)&e->vol : 0xE0;
+            s32 pitch = *(s16 *)&e->pri ? *(s16 *)&e->pri : 0x7E;
+            sndFxPlay3DAtten((s32)e->idx, pos, vol, pitch);
         }
     }
 }
@@ -1058,8 +1059,8 @@ void AudioEnemyHurt(s32 *arg0, s32 arg1) {
     idx = sActiveTrackId[*arg0];
     if (idx >= 0) {
         if (arg1 == 1) {
-            if (*(s16 *)((u8 *)arg0 + 0x206) >= 2) {
-                if (*(s16 *)((u8 *)arg0 + 0x204) <= 1) {
+            if (((Enemy *)arg0)->org_lvl >= 2) {
+                if (((Enemy *)arg0)->damage_count <= 1) {
                     id = sBossSnd624[idx];
                 } else {
                     id = sBossSnd644[idx];
@@ -1067,10 +1068,10 @@ void AudioEnemyHurt(s32 *arg0, s32 arg1) {
             } else {
                 id = sBossSnd5E4[idx];
             }
-            sndFxPlay3DAtten(id, (f32 *)((u8 *)arg0 + 0x34), 0xE0, 0x23);
+            sndFxPlay3DAtten(id, ((Enemy *)arg0)->objgrp.worldmat[3], 0xE0, 0x23);
         } else {
-            if (*(s16 *)((u8 *)arg0 + 0x206) >= 2) {
-                if (*(s16 *)((u8 *)arg0 + 0x204) <= 1) {
+            if (((Enemy *)arg0)->org_lvl >= 2) {
+                if (((Enemy *)arg0)->damage_count <= 1) {
                     id = sBossSnd664[idx];
                 } else {
                     id = sBossSnd684[idx];
@@ -1078,7 +1079,7 @@ void AudioEnemyHurt(s32 *arg0, s32 arg1) {
             } else {
                 id = sBossSnd604[idx];
             }
-            sndFxPlay3DAtten(id, (f32 *)((u8 *)arg0 + 0x34), 0xE0, 0x5F);
+            sndFxPlay3DAtten(id, ((Enemy *)arg0)->objgrp.worldmat[3], 0xE0, 0x5F);
         }
     }
 }
@@ -1091,15 +1092,15 @@ void AudioEnemyDies(s32 *arg0, s32 arg1) {
     idx = sActiveTrackId[*arg0];
     if (idx >= 0) {
         if (arg1 == 1) {
-            id = *(s16 *)((u8 *)arg0 + 0x206) >= 2 ? sBossSnd584[idx] : sBossSnd564[idx];
-            sndFxPlay3DAtten(id, (f32 *)((u8 *)arg0 + 0x34), 0xE0, 0x19);
+            id = ((Enemy *)arg0)->org_lvl >= 2 ? sBossSnd584[idx] : sBossSnd564[idx];
+            sndFxPlay3DAtten(id, ((Enemy *)arg0)->objgrp.worldmat[3], 0xE0, 0x19);
         } else {
-            if (*(s16 *)((u8 *)arg0 + 0x206) >= 2) {
+            if (((Enemy *)arg0)->org_lvl >= 2) {
                 id = sBossSnd5C4[idx];
             } else {
                 id = sBossSnd5A4[idx];
             }
-            sndFxPlay3DAtten(id, (f32 *)((u8 *)arg0 + 0x34), 0xE0, 0x55);
+            sndFxPlay3DAtten(id, ((Enemy *)arg0)->objgrp.worldmat[3], 0xE0, 0x55);
         }
     }
 }
@@ -1119,8 +1120,8 @@ void AudioEnemyBite(s32 *arg0) {
 
     idx = sActiveTrackId[*arg0];
     if (idx >= 0) {
-        id = *(s16 *)((u8 *)arg0 + 0x206) >= 2 ? sBossSnd6C4[idx] : sBossSnd6A4[idx];
-        sndFxPlay3DAtten(id, (f32 *)((u8 *)arg0 + 0x34), 0xB4, 0x4B);
+        id = ((Enemy *)arg0)->org_lvl >= 2 ? sBossSnd6C4[idx] : sBossSnd6A4[idx];
+        sndFxPlay3DAtten(id, ((Enemy *)arg0)->objgrp.worldmat[3], 0xB4, 0x4B);
     }
 }
 
@@ -1711,7 +1712,7 @@ void AudioMapDot(void) {
 static inline char *fn_8009FD84_GetEntry(s32 idx) {
     if (idx >= 0) {
         char *e = (char *)gWorldData->sounds + idx * 0x18;
-        if (*(s32 *)(e + 0x10) >= 0) {
+        if ((s32)((sound_data *)e)->idx >= 0) {
             return e;
         }
     }
@@ -1720,11 +1721,11 @@ static inline char *fn_8009FD84_GetEntry(s32 idx) {
 
 void AudioEnterNextStage(void) {
     char *p = (char *)gCurLevel->audio;
-    char *e = fn_8009FD84_GetEntry(*(s16 *)(p + 0x10));
+    sound_data *e = (sound_data *)(fn_8009FD84_GetEntry(*(s16 *)(p + 0x10)));
     s32 id;
 
     if (e != NULL && *(s32 *)(p + 0x14) >= 0) {
-        id = *(s32 *)(e + 0x10);
+        id = (s32)e->idx;
         if (good_wiz_state <= 2) {
             sndFxQueAddEx(1, id, 0xE0, 0x7F, 2, -1.0f, -1.0f);
         }

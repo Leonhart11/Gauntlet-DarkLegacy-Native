@@ -69,7 +69,7 @@ DcsResp sStrmMsg;
 int strncmp(const char *, const char *, s32);
 
 /* Every function of this file, in file order. */
-void AudioSetListenerPos(u8 *arg0, s32 arg1, f32 *arg2);
+void AudioSetListenerPos(mbnode *arg0, s32 arg1, f32 *arg2);
 static void DispChannelInfo(void);
 s32 AudioKillMask(u32 arg0);
 s32 AudioSetTrackPan(u32 arg0, u16 arg1);
@@ -305,7 +305,7 @@ static inline void TrackSetIndex(s32 idx, s32 arg1, s32 arg2, s32 arg3, s32 arg4
     }
 }
 
-void AudioSetListenerPos(u8 *arg0, s32 arg1, f32 *arg2) {
+void AudioSetListenerPos(mbnode *arg0, s32 arg1, f32 *arg2) {
     f32 v[3];
     s32 i;
 
@@ -313,7 +313,7 @@ void AudioSetListenerPos(u8 *arg0, s32 arg1, f32 *arg2) {
         v[i] = swapF32(arg2[i]);
     }
     MBNewWorldPsys(0, arg0, (PsysDescrip *)arg1, 1, 0, v);
-    *(s32 *)(arg0 + 0x60) |= 1;
+    arg0->flags |= 1;
 }
 
 s32 AudioIsActive(void) {
@@ -357,7 +357,7 @@ static void DispChannelInfo(void) {
 
 s32 AudioFindSound(char *arg0, s32 arg1, s32 arg2) {
     s32 off, i, j;
-    u8 *grp;
+    SndBank *grp;
     SndSound *ent;
     if (*(s8 *)arg0 == 0) {
         return -1;
@@ -368,9 +368,9 @@ s32 AudioFindSound(char *arg0, s32 arg1, s32 arg2) {
     i = 0;
     off = 0;
     for (; i < sAudioBankTable->numEntries; i++, off += 0x2c) {
-        grp = (u8 *)sAudioBankTable->entries + off;
-        for (j = 0; j < *(s16 *)(grp + 0x24); j++) {
-            ent = (SndSound *)((u8 *)sAudioBankTable->sounds + (*(s16 *)(grp + 0x26) + j) * 0x1c);
+        grp = (SndBank *)((u8 *)sAudioBankTable->entries + off);
+        for (j = 0; j < grp->numsounds; j++) {
+            ent = (SndSound *)((u8 *)sAudioBankTable->sounds + (grp->index + j) * 0x1c);
             if (strncmp((char *)ent, arg0, arg1) == 0) {
                 return ent->idx;
             }
@@ -1448,9 +1448,9 @@ s32 sndFxUpdate(s32 arg0) {
         return 1;
     }
     for (i = 0; i < 12; i++) {
-        u8 *p = (u8 *)sUpd + off;
-        f32 f = *(f32 *)(p + 8);
-        if (*(s32 *)p != 0 && f > 0.0f && (*(volatile f32 *)&gGameTime) < f) {
+        audiotrackdata *p = (audiotrackdata *)((u8 *)sUpd + off);
+        f32 f = p->endtime;
+        if (p->idx != 0 && f > 0.0f && (*(volatile f32 *)&gGameTime) < f) {
             break;
         }
         off += 0x14;
