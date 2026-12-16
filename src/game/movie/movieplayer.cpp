@@ -123,7 +123,6 @@ static inline s32 ScaleChroma(u8 c) {
 }
 
 #pragma dont_inline on
-#pragma optimize_for_size on
 #pragma opt_propagation off
 #pragma opt_lifetimes off
 void VQCodebookToYUY2(void* arg0, u8* src, s32 n) {
@@ -141,9 +140,6 @@ void VQCodebookToYUY2(void* arg0, u8* src, s32 n) {
         src += 6;
     }
 }
-#pragma optimize_for_size on
-#pragma opt_propagation off
-#pragma opt_lifetimes off
 void VQCodebookToUYVY(void* arg0, u8* src, s32 n) {
     u32* dst = (u32*)src;
     s32 i;
@@ -159,13 +155,8 @@ void VQCodebookToUYVY(void* arg0, u8* src, s32 n) {
         src += 6;
     }
 }
-#pragma opt_lifetimes reset
-#pragma opt_propagation reset
-#pragma optimize_for_size reset
-#pragma dont_inline reset
 #pragma pop
 
-#pragma push
 
 
 
@@ -176,7 +167,6 @@ struct CodecDataOwner {
     /* 0x18 */ MovieHeapObj* data;
 };
 
-#pragma optimize_for_size on
 s32 VQCodec::Release() {
     CodecDataOwner* this_ = (CodecDataOwner*)this;
     if (this_->data != 0) {
@@ -185,10 +175,7 @@ s32 VQCodec::Release() {
     this_->data = 0;
     return 0;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 
 static inline void ConvertRGB565_87FC(u8* table, s32 count, VQDecoder* arg0) {
     u16* dst = (u16*)table;
@@ -206,7 +193,6 @@ static inline void ConvertRGB565_87FC(u8* table, s32 count, VQDecoder* arg0) {
     }
 }
 
-#pragma optimize_for_size on
 s32 VQDecodeDelta16(VQDecoder* arg0, s32 arg1, u8* arg2, s32 mode, BmpHeader* arg3, u8* dst) {
     u8* mask;
     u8* table;
@@ -312,10 +298,7 @@ s32 VQDecodeDelta16(VQDecoder* arg0, s32 arg1, u8* arg2, s32 mode, BmpHeader* ar
     arg0->frameCount++;
     return 0;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 
 
 static inline void ConvertRGB565(u8* data, s32 count, VQDecoder* arg0) {
@@ -333,7 +316,6 @@ static inline void ConvertRGB565(u8* data, s32 count, VQDecoder* arg0) {
     }
 }
 
-#pragma optimize_for_size on
 s32 VQDecodeFull16(VQDecoder* arg0, s32 arg1, u8* arg2, s32 mode, BmpHeader* arg3, u8* dst) {
     u8* table;
     u8* idx;
@@ -437,7 +419,6 @@ s32 VQDecodeFull16(VQDecoder* arg0, s32 arg1, u8* arg2, s32 mode, BmpHeader* arg
     arg0->frameCount++;
     return 0;
 }
-#pragma pop
 
 #pragma push
 
@@ -527,7 +508,6 @@ s32 VQDecodeDelta24(VQDecoder* arg0, s32 arg1, u8* arg2, BmpHeader* arg3, u8* ds
     arg0->frameCount++;
     return 0;
 }
-#pragma opt_propagation reset
 #pragma pop
 
 
@@ -671,7 +651,6 @@ void VQCodec::SetFormatArgs(VQSetFormatArgs *arg1) {
     SetFormat(a, (BmpHeader*)b);
 }
 
-#pragma push
 
 
 
@@ -683,7 +662,6 @@ static inline void* alloc_800D96B0(s32 size) {
     return ref;
 }
 
-#pragma optimize_for_size on
 s32 VQCodec::SetFormat(s32 unused, BmpHeader* hdr) {
     s32 size;
     s32 half;
@@ -721,8 +699,6 @@ s32 VQCodec::SetFormat(s32 unused, BmpHeader* hdr) {
     frameCount = 0;
     return 0;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 /* Functions from 0x800D9874 to 0x800D99AC, found by decomp-toolkit. */
 #include "common.h"
@@ -793,14 +769,11 @@ s32 VQGetOutputFormat(void* arg0, BmpHeader *arg1, BmpHeader *arg2) {
     arg2->sizeImage = width * height * 3;
     return 0;
 }
-#pragma auto_inline reset
 #pragma pop
 
-#pragma push
 
 
 
-#pragma optimize_for_size on
 s32 RingBufRead(RingBuf *rb, u8 *dst, s32 len, u8 consume) {
     s32 used;
     s32 n;
@@ -843,14 +816,10 @@ s32 RingBufRead(RingBuf *rb, u8 *dst, s32 len, u8 consume) {
     }
     return 1;
 }
-#pragma optimize_for_size reset
-#pragma pop
-
-#pragma push
 
 
 
-#pragma optimize_for_size on
+
 s32 RingBufWrite(RingBuf *rb, u8 *src, s32 len) {
     s32 used;
     s32 n;
@@ -880,14 +849,10 @@ s32 RingBufWrite(RingBuf *rb, u8 *src, s32 len) {
     }
     return 1;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 /* Functions from 0x800D9C34 to 0x800D9C5C, found by decomp-toolkit. */
 #include "common.h"
 
-#pragma dont_inline on
 s32 RingBufUsed(RingBuf *arg0) {
     s32 temp_r0;
     s32 temp_r4;
@@ -899,10 +864,7 @@ s32 RingBufUsed(RingBuf *arg0) {
     }
     return arg0->size + (temp_r4 - temp_r0);
 }
-#pragma dont_inline reset
-#pragma pop
 
-#pragma push
 
 
 
@@ -921,8 +883,6 @@ static inline MovieHeapObj* newRef_800D9C5C(s32 size) {
     return ref;
 }
 
-#pragma optimize_for_size on
-#pragma auto_inline off
 extern "C" void RingBufAlloc(RingBufHeap* this_, s32 arg1) {
     delete this_->data;
     this_->data = 0;
@@ -931,11 +891,7 @@ extern "C" void RingBufAlloc(RingBufHeap* this_, s32 arg1) {
     this_->tail = 0;
     this_->head = 0;
 }
-#pragma auto_inline reset
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 
 
 
@@ -953,8 +909,6 @@ static inline void free_800D9CF4(void* p) throw() {
     }
 }
 
-#pragma optimize_for_size on
-#pragma auto_inline off
 extern "C" RingBufDataOwner* RingBufDestroy(RingBufDataOwner* this_, s16 flags) {
     if (this_ != NULL) {
         delete this_->data;
@@ -964,23 +918,16 @@ extern "C" RingBufDataOwner* RingBufDestroy(RingBufDataOwner* this_, s16 flags) 
     }
     return this_;
 }
-#pragma auto_inline reset
-#pragma optimize_for_size reset
-#pragma pop
 
-#pragma push
 /* Functions from 0x800D9DA4 to 0x800D9DBC, found by decomp-toolkit. */
 #include "common.h"
 
-#pragma dont_inline on
 void RingBufInit(RingBuf *arg0) {
     arg0->size = 0;
     arg0->data = 0;
     arg0->tail = 0;
     arg0->head = 0;
 }
-#pragma dont_inline reset
-#pragma pop
 
 
 s32 VQUnpack(void* arg0, u8* arg1, s32 arg2, u8* arg3) {
@@ -990,9 +937,7 @@ s32 VQUnpack(void* arg0, u8* arg1, s32 arg2, u8* arg3) {
     return result;
 }
 
-#pragma push
 
-#pragma optimize_for_size on
 void VQLzDecompress(u8 *src, s32 size, u8 *dst, s32 *outSize) {
     u8 *out;
     u8 *limit;
@@ -1042,8 +987,6 @@ void VQLzDecompress(u8 *src, s32 size, u8 *dst, s32 *outSize) {
     }
     *outSize = out - dst;
 }
-#pragma optimize_for_size reset
-#pragma pop
 
 #pragma push
 
@@ -1073,7 +1016,6 @@ void MovieServeAudio(MovieAudioState *p) {
         }
     }
 }
-#pragma auto_inline reset
 #pragma pop
 
 
@@ -1293,7 +1235,6 @@ MoviePlayer::MoviePlayer() {
     fd = 0;
     audio = 0;
 }
-#pragma optimize_for_size on
 MoviePlayer::~MoviePlayer() {
     MovieAudioState* lock;
 
@@ -1309,7 +1250,6 @@ MoviePlayer::~MoviePlayer() {
         }
     }
 }
-#pragma optimize_for_size reset
 static inline void readStrh_800DA60C(AviStreamInfo* dst, u8* p) {
     dst->fccType = ReadF32LE(p);
     dst->fccHandler = ReadF32LE(p + 0x4);
@@ -1385,7 +1325,6 @@ u8 MovieParseAviHeader(MoviePlayer* this_, u8* data) {
 u8 sceFileExists(char*);
 s32 sceOpen(char*, ...);
 void sysAssertFailed(char*, char*, s32);
-#pragma readonly_strings on
 s32 MoviePlayer::Open(char* name) {
     const VQMoviePaths* strings = &gVQMoviePaths;
     u8 raw[0x1020];
@@ -1490,7 +1429,6 @@ s32 MoviePlayer::Open(char* name) {
     return 1;
 }
 #undef this_
-#pragma readonly_strings reset
 void sndCmdA(s32, s32, s32, char*);
 void MovieServeAudio(MovieAudioState*);
 u32 __cvt_fp2unsigned(f32);
@@ -1558,7 +1496,6 @@ bool MoviePlayer::Update(void* buf, f32 dt) {
     return true;
 }
 #include "game/movie/movie_delete.h"
-#pragma optimize_for_size on
 void MoviePlayer::Close() {
     MoviePlayer* this_ = (MoviePlayer*)this;
     MovieAudioState* lock;
@@ -1580,7 +1517,6 @@ void MoviePlayer::Close() {
     this_->fd = 0;
 }
 #include "game/movie/movie_delete_arr.h"
-#pragma optimize_for_size on
 extern "C" void PlayVQMovie(char *name)
 {
   u8 unused[0x20];

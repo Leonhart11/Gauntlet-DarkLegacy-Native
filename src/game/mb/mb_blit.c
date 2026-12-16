@@ -18,7 +18,6 @@ void mbInitControlPads(void);
 #include "game/gcontrolpadmanager.h"
 
 #pragma push
-#pragma exceptions on
 
 /* .bss */
 gcontrolpadmanager gPadManager;
@@ -39,7 +38,6 @@ u32 __OSBusClock : 0x800000F8;
 #define GetMs() ((u32)(OSGetTime() / (__OSBusClock / 4 / 1000)))
 
 /* dont_inline keeps gcontrolpadmanager::Initialize out of line, as in the target (it is called twice here). */
-#pragma optimize_for_size on
 #pragma dont_inline on
 void mbInitControlPads(void) {
     f32 t;
@@ -119,7 +117,6 @@ s32 MBBlitGetTex(void *arg0) {
     return M2C_FIELD(arg0, s32 *, 4);
 }
 
-#pragma push
 
 typedef struct MBBlitState {
     f32 scale_x;
@@ -234,8 +231,6 @@ static inline void SetScaledPos_800B3444(MBBLIT *arg0, s32 x, s32 y, f32 z) {
         arg0->z = __cvt_fp2unsigned(w);
     }
 }
-#pragma push
-#pragma optimize_for_size on
 s32 mbInitBlitEntry(MBBLIT *arg0, s32 arg1, s32 arg2) {
     void mbBlitProject(MBBLIT *, s32, s32);
     void *MBRomTexPtr(s32);
@@ -295,9 +290,6 @@ s32 mbInitBlitEntry(MBBLIT *arg0, s32 arg1, s32 arg2) {
     }
     return old;
 }
-#pragma pop
-#pragma push
-#pragma optimize_for_size on
 void mbBlitSetupVerts(MBBLIT *arg0, f32 u0, f32 u1, f32 v0, f32 v1) {
     void *MBRomTexPtr(s32);
     void *info;
@@ -331,7 +323,6 @@ void mbBlitSetupVerts(MBBLIT *arg0, f32 u0, f32 u1, f32 v0, f32 v1) {
         M2C_FIELD(arg0, s16 *, 0x1A) = 16.0 * (v1 * h) + 0.5;
     }
 }
-#pragma pop
 void mbBlitCalcRect(MBBLIT *arg0, s32 *arg1, s32 *arg2, f32 *arg3) {
     MBGlobalState *g = gWinGlobals;
     s32 v;
@@ -529,8 +520,6 @@ static inline void Swap_800B3444(u16 *a, u16 *b) {
     *a = *b;
     *b = t;
 }
-#pragma push
-#pragma optimize_for_size on
 s32 mbBlitUpdateEntry(MBBLIT *arg0, s32 arg1, s32 arg2) {
     s32 diff;
     s32 old;
@@ -590,7 +579,6 @@ MBBLIT *MBNewTempBlit(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
     return (MBBLIT *)p;
 }
 
-#pragma pop
 void *MBNewTempQuad(void) {
     s32 *p;
     if (tempQuadCount >= 0x100) {
@@ -611,8 +599,6 @@ void *MBNewTempQuad(void) {
 
 void ErrorPrintf(const char *fmt, ...);
 
-#pragma push
-#pragma optimize_for_size on
 void mbNewBlitSized(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
     MBCreateBlit(0, MBOX_FindTexture_Err(arg0, 0, 1), arg1, arg2, arg3, arg4);
 }
@@ -647,7 +633,6 @@ void MBInitBlits(s32 arg0) {
     tempBlitHold = 0;
 }
 
-#pragma pop
 static inline s32 *Alloc_800B3AFC(void) {
     s32 *p;
     s32 n = blitCount;
@@ -700,8 +685,6 @@ void MBBlitOrder(MBBLIT *arg0, MBBLIT *arg1) {
     arg0->next = arg1;
 }
 
-#pragma push
-#pragma optimize_for_size on
 MBBLIT *MBCreateBlit(MBNODE *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5) {
     MBBLIT *q;
     s32 *p;
@@ -732,7 +715,6 @@ MBBLIT *MBCreateBlit(MBNODE *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 a
     mbBlitSetupVerts((MBBLIT *)p, 0.0f, 1.0f, 0.0f, 1.0f);
     return (MBBLIT *)p;
 }
-#pragma pop
 
 s32 MBRemoveBlit(MBBLIT *node) {
     if (node == NULL || node->node == NULL) {
@@ -769,8 +751,6 @@ static inline void ScaleObj_800B3DEC(MBBLIT *o, f32 sx, f32 sy) {
     }
 }
 
-#pragma push
-#pragma optimize_for_size on
 void MBBlitUpdateWindow(f32 sx, f32 sy) {
     s32 i;
 
@@ -781,7 +761,6 @@ void MBBlitUpdateWindow(f32 sx, f32 sy) {
         ScaleObj_800B3DEC((MBBLIT *)(tempBlitPool + i * 0x38), sx, sy);
     }
 }
-#pragma pop
 void MBResetBlits(void) {
     if (tempBlitHold == 0) {
         tempBlitCount = tempQuadCount = 0;
@@ -799,8 +778,6 @@ extern f32 HILITE_END;
 extern f32 HILITE_END_INV;
 extern s32 mbFrameCounters[];
 extern u8 tempBlitPool[];
-#pragma push
-#pragma optimize_for_size on
 s32 MBDrawBlits(MBNODE *arg0) {
     MBGlobalState *g = gWinGlobals;
     MBBLIT *node;
@@ -844,7 +821,6 @@ s32 MBDrawBlits(MBNODE *arg0) {
     pbResetDORegs();
     return 0;
 }
-#pragma pop
 
 void mbBlitSetPage(void) {
     blit_lasttex = -1;
@@ -891,8 +867,6 @@ static inline void TexVertex_800B448C(f32 x, f32 y, f32 z, f32 u, f32 v) {
     *(volatile f32 *)0xCC008000 = v;
 }
 
-#pragma push
-#pragma optimize_for_size on
 void DrawBlitFlatQuad(void *arg0) {
     void SetMultiPassTextureParams(s32);
     void SetCullMode(s32);
@@ -965,8 +939,6 @@ typedef union {
 
 volatile PPCWGPipe GXWGFifo : 0xCC008000;
 
-#pragma push
-#pragma optimize_for_size on
 void DrawBlit(MBBLIT* b) {
     void pbBlitSetTexture(u32);
     void pbBlitSetDrawRegs(s32, s32, s32);
@@ -1229,7 +1201,6 @@ void DrawBlit(MBBLIT* b) {
 
     pb_draw_count++;
 }
-#pragma pop
 
 
 s32 mbBlitCalcLight(s32 arg0, s32 arg1) {
@@ -1280,7 +1251,6 @@ void GXSetAlphaCompare(u32 comp0, u8 ref0, u32 op, u32 comp1, u8 ref1);
 void GXSetZMode(u8 compare_enable, s32 func, u8 update_enable);
 void GXSetZCompLoc(u8 before_tex);
 void *memset(void *, int, u32);
-#pragma optimize_for_size on
 void pbBlitSetDrawRegs(u32 arg0, u32 arg1) {
     BlitGsAlpha unused0;
     BlitGsAlpha blend;
@@ -1419,14 +1389,12 @@ void pbBlitSetTexture(u32 arg0) {
         pbSetTexture(arg0, 0);
     }
 }
-#pragma pop
 
 void mbBlitStub51E0(void) {
     blit_lasttex = -1;
     blit_lastflags = -1;
     blit_lastzflags = -1;
 }
-#pragma pop
 
 
 } /* extern "C" */
