@@ -37,9 +37,8 @@ Metrics are baseline values at the initial commit `eb3366bb1` (main was squashed
 
 | Path | Content |
 |---|---|
-| `src/game/{anim,audio,boss,crt,enemy,g3d,game,mb,movie,pb,ps2,sfx,shop,sound,sys,ui,world}/` | 106 game TUs |
+| `src/game/{anim,audio,boss,crt,enemy,g3d,game,mb,movie,pb,ps2,sfx,shop,sound,sys,ui,world}/` | 107 game TUs (106 at baseline, plus `game/stats.c`, formerly `src/auto/text_800A1864.c`) |
 | `src/dolphin/ src/MSL/ src/Runtime/ src/Runtime.PPCEABI.H/ src/TRK_MINNOW_DOLPHIN/ src/zlib/` | SDK/libs (out of scope for readability tasks) |
-| `src/auto/text_80074598.c`, `src/auto/text_800A1864.c` | units with unknown file names |
 | `include/game/<dir>/<tu>.h` | one header per game TU (task H); declares what other TUs use |
 | `include/game/*.h` | shared record headers (`atree.h`, `gamemode.h`, `leveldata.h`, `mbnode.h`, `mbobject.h`, `pbwindow.h`, `sndid.h`, `worlddata.h`, `worldinfo.h`, `worldobj.h`, ...) and leftover forwarding headers |
 | `config/GUNE5D/symbols.txt` | `name = .section:0xADDR; // type:function|object size:0xN [scope:local] [data:...]` |
@@ -108,6 +107,7 @@ Status: `open` unless the item has a `Status:` line. Each item: Goal / Scope / P
 #### R5 Unknown names
 - Baseline: 210 unknown field uses (`pb_objregs.cpp` 71, `mb_blit.c` 40, `gpads.c` 28, `buffile.c` 16, `movieplayer.cpp` 13); 66 `lbl_` referenced in code; 3206 `lbl_` objects in `symbols.txt` (mostly compiler literals; out of scope).
 - Procedure: evidence-only naming (I9).
+- Status: decompiler temporaries (`temp_rN`, `var_rN`, `new_var`, `spXX` locals, about 90 variables in 28 files) all named (`75c925bf7`). `pb_objregs.cpp`'s `DoRegs` takes every field name from Xbox `OBJECTINFO` (`cf2211c1a`). The unknown-field regex in §7 also counts real names (`.f32` union members, `->fd` file descriptors); what is left (`GPADSTATE`, `ObjRegsWork`, `TexShiftCtx`, a few `unk_`) has no Xbox counterpart (GameCube pad layer, PS2 scratch blocks) and keeps `unkXX` names. `argN` parameter names (about 5,400) not started.
 
 #### R6 History comments and banners
 - Baseline: 976 banners `/* ===== auto/text_XXXXXXXX.c ===== */` or `/* ===== <old file> ===== */`; ~528 process-note hits (regex in §7).
@@ -167,17 +167,20 @@ Status: `open` unless the item has a `Status:` line. Each item: Goal / Scope / P
 
 #### F5 Compiler-shaped code
 - Baseline: 28 `(void)expr;` statements, 11 `do { } while (0)` non-macro blocks; others found by reading.
-- Status: `(void)` statements 51 → 36 (`06ab40bec`); each remaining one changes code or data order when removed and has a comment. All `do { } while (0)` left are macro bodies. Other compiler-shaped code (found by reading) remains open.
+- Status: `(void)` statements 51 → 36 (`06ab40bec`); each remaining one changes code or data order when removed and has a comment. All `do { } while (0)` left are macro bodies. Decompiler temporaries named under R5. Other compiler-shaped code (found by reading) remains open.
 
 #### F6 GUESS items (17 lines, 13 files)
 `audio/dcs.c:97`, `audio/dcsdrv.c:39,44,48,50`, `audio/soundmgr.c:171`, `boss/bosscam.c:1161`, `game/controls.c:273`, `pb/pb_frame.c:304`, `pb/pb_global.c:36`, `pb/pb_objects.c:181`, `pb/pb_window.c:1026`, `ps2/ml_error.c:275,383`, `sys/memcard.c:197`, `sys/staticdata.c:12`, `world/lights.c:21`.
 - Procedure: check against Xbox module function/data order; resolve or keep.
+- Status: the list above is out of date; `grep -rn GUESS src include` now gives 23 lines. Resolved (`85d113c7f`): `ml_error.c`'s two unreferenced helpers are Xbox `__matherror` and `breakpoint` (bodies still GUESS); `pb_objects.c`'s `pbObjectBsearch`/`printSelObj` are Xbox names (bodies GUESS). The rest are real unknowns the Xbox lists don't settle: names/types/sizes of unreferenced buffers (`dcs.c`, `dcsdrv.c`, `soundmgr.c`, `memcard.c`, `pb_frame.c`, `pb_global.c`, `pb_window.c`), ownership guesses (`controls.c`, `dcsdrv.c`), `staticdata` names, `lights.c` constants, the `bosscam.c` helper, and unused parameters callers pass (`btext.c`, `gamemain.c`, `items.c`; the sibling project disagrees with itself on these).
 
 #### F7 File names
 - `src/auto/text_80074598.c`, `src/auto/text_800A1864.c`; guessed: `sys/staticdata.c`, `movie/codec.cpp`, `mb/mb_stats.c`. Match functions to Xbox `functions_by_module.txt` modules.
+- Status: done as far as the evidence goes. `text_80074598.c` was the last function of `options.c` (`init_prefs`, Xbox OPTIONS.OBJ) and the first of `player.c` (`PlayerAttacking`, Xbox PLAYER.OBJ), adjacent in both link orders: merged (`0e22e23fc`). `text_800A1864.c` is `game/stats.c` by link position (Xbox SOUNDS, STATS, TIMING, TOWER) and its two flag objects; which `Stat*` functions it holds stays GUESS (`3b393353e`). `mb_stats.c` is confirmed (owns `pixelsDrawn`, an Xbox MB_STATS.OBJ name). `staticdata.c` (GC-only embedded assets) and `codec.cpp` (Xbox has WMV, no VQ codec) have no Xbox counterpart; their names stay descriptive.
 
 #### F8 ExceptionPPC
 - `config.yml` `extab_padding` supplies 2 bytes in `Runtime.PPCEABI.H/ExceptionPPC.cpp`. Low priority.
+- Status: settled. The two bytes (`configure.py` `extab_padding=[0x01, 0x05]`, extab 0x8000872E) are uninitialised compiler padding inside a catch block, not a linker fill; source cannot express them. Linked with this setting since `32f1fd6b4`, by the maintainer's decision.
 
 ### D. Documentation
 - D1 Engine architecture: §6 of this file and `docs/HANDBOOK.md` §6. Update when subsystems are clarified.

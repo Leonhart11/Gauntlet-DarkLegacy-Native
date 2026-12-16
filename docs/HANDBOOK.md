@@ -88,7 +88,6 @@ Two habits save a lot of time:
 |---|---|
 | `src/game/` | The game itself, one file per original source file, grouped by subsystem (see section 6) |
 | `src/dolphin/`, `src/MSL/`, `src/Runtime*`, `src/TRK_MINNOW_DOLPHIN/`, `src/zlib/` | Nintendo SDK, C library, C++ runtime, debugger stub, zlib |
-| `src/auto/` | Two units whose original file names are unknown |
 | `include/game/` | Headers for the game, one per source file (see section 4) |
 | `config/GUNE5D/symbols.txt` | Every symbol's name, address, size and type. The source of truth for names |
 | `config/GUNE5D/splits.txt` | Which address ranges belong to which source file |
@@ -387,7 +386,7 @@ on the original team might actually have written, with the compiler settings the
 | F4 | `volatile` | 275 uses in game code, 76 inside function bodies, 37 casts |
 | F5 | Code shaped for the compiler | for example 28 `(void)` discards, 11 `do { } while (0)` blocks |
 | F6 | `GUESS` items | 17 lines in 13 files |
-| F7 | Unknown file names and boundaries | 2 files in `src/auto/`, several guessed names |
+| F7 | Unknown file names and boundaries | done: `src/auto/` resolved (one merged, one is `game/stats.c`) |
 | F8 | The `ExceptionPPC` padding bytes | 1 build option |
 
 ### F1. Compiler pragmas
@@ -487,6 +486,9 @@ on the original team might actually have written, with the compiler settings the
   guesses (`staticdata.c`, `codec.cpp`, `mb_stats.c`).
 - **Fix:** the Xbox `functions_by_module.txt` lists every original object file and its functions.
   Matching each GameCube unit's functions against it gives most file names directly.
+- **Status:** done as far as the evidence goes. One `src/auto` unit was the tail of `options.c` and
+  the head of `player.c` and has been merged; the other is `game/stats.c`. `staticdata.c` and
+  `codec.cpp` have no Xbox counterpart, so their names stay descriptive.
 
 ### F8. The `ExceptionPPC` padding bytes
 
