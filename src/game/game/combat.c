@@ -15,6 +15,7 @@
 #include "game/sfx/psfx.h"
 #include "game/sfx/sfx.h"
 #include "game/game/clock.h"
+#include "game/boss/boss.h"
 /* sfx/sfx.c; left out of its header: defined void, but its result is used here. */
 s32 InitCustomEffect(void *tree, char *name, s32 zmod, s32 arg);
 /* world/items.c, which defines it with the radius last; this order keeps
@@ -249,8 +250,6 @@ void* BreatheAcidTree;
 void* BreatheElecTree;
 s32 WeaponStreakTex;
 
-extern s32 gBossType;
-extern s32 gBossActive;
 
 
 int msgPost(s32, s32, void *);
@@ -380,7 +379,6 @@ void PlayerDamagedItem(Player *arg0, ItemView_PlayerDamagedItem *arg1, s32 arg2)
 #include "common.h"
 
 void ModifyDamage(f32 *arg0, u32 *arg1, s32 arg2, f32 farg0) {
-    extern s32 gBossType;
     f32 var_f2;
     f32 var_f3;
     f32 var_f4;

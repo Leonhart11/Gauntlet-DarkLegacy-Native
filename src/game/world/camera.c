@@ -76,6 +76,7 @@
 #include "game/game/clock.h"
 #include "game/game/controls.h"
 #include "game/game/combat.h"
+#include "game/boss/boss.h"
 /* ---- from game/cameradata.h ---- */
 #ifndef GAME_CAMERADATA_H
 #define GAME_CAMERADATA_H
@@ -849,7 +850,6 @@ extern s32 gGameMode;
 extern s32 gNumTransmitters;
 extern s32 gScriptedCameraState;
 extern s32 level_intro_state;
-extern s32 gBossType;
 extern s32 boss_target_added;
 extern s32 ignore_cam_limit;
 extern s32 rot_dir;
@@ -1511,7 +1511,6 @@ extern s32 options_state;
 extern s32 gGameplayPauseTimer;
 extern s32 gModalRenderDepth;
 extern s32 gGameMode;
-extern s32 gBossType;
 
 extern s32 sFlags;
 extern s32 sPreviousFlagsLo;
@@ -1556,7 +1555,6 @@ extern f32 cam_min_rad;
 extern f32 cam_spd;
 extern s32 cam_screen_max_x, cam_screen_min_x, cam_screen_max_y, cam_screen_min_y;
 extern s32 lock_zoom_in, gCurWorldIdx;
-extern s32 gBossActive;
 extern s32 msgPost();
 
 /* Low-level combat services recovered in other game TUs.  K&R declarations
@@ -2974,7 +2972,6 @@ extern s32 options_state;
 extern s32 gGameplayPauseTimer;
 extern s32 gModalRenderDepth;
 extern s32 gGameMode;
-extern s32 gBossType;
 
 extern s32 sFlags;
 extern s32 sPreviousFlagsLo;
@@ -3018,7 +3015,6 @@ extern f32 cam_min_rad;
 extern f32 cam_spd;
 extern s32 cam_screen_max_x, cam_screen_min_x, cam_screen_max_y, cam_screen_min_y;
 extern s32 lock_zoom_in, gCurWorldIdx;
-extern s32 gBossActive;
 extern s32 msgPost();
 
 /* Low-level combat services recovered in other game TUs.  K&R declarations
@@ -3628,7 +3624,6 @@ typedef struct {
 #define gCameraState_80025CEC (*(CameraStateView_80025CEC *)gCameraStateRaw)
 #define gPlayers_80025CEC ((PlayerView_80025CEC *)gPlayers)
 extern s32 camera_change_enabled;
-extern s32 gBossType;
 extern s32 ignore_cam_limit;
 extern f32 cam_spd;
 extern s32 camreset_timer;
@@ -4460,7 +4455,6 @@ extern s32 options_state;
 extern s32 gGameplayPauseTimer;
 extern s32 gModalRenderDepth;
 extern s32 gGameMode;
-extern s32 gBossType;
 
 extern s32 sFlags;
 extern s32 sPreviousFlagsLo;
@@ -4504,7 +4498,6 @@ extern f32 cam_min_rad;
 extern f32 cam_spd;
 extern s32 cam_screen_max_x, cam_screen_min_x, cam_screen_max_y, cam_screen_min_y;
 extern s32 lock_zoom_in, gCurWorldIdx;
-extern s32 gBossActive;
 extern s32 msgPost();
 
 /* Low-level combat services recovered in other game TUs.  K&R declarations
@@ -5362,7 +5355,6 @@ extern s32 options_state;
 extern s32 gGameplayPauseTimer;
 extern s32 gModalRenderDepth;
 extern s32 gGameMode;
-extern s32 gBossType;
 
 extern s32 sFlags;
 extern s32 sPreviousFlagsLo;
@@ -5406,7 +5398,6 @@ extern f32 cam_min_rad;
 extern f32 cam_spd;
 extern s32 cam_screen_max_x, cam_screen_min_x, cam_screen_max_y, cam_screen_min_y;
 extern s32 lock_zoom_in, gCurWorldIdx;
-extern s32 gBossActive;
 extern s32 msgPost();
 
 /* Low-level combat services recovered in other game TUs.  K&R declarations
@@ -7232,7 +7223,6 @@ typedef struct CameraTargetBoxView {
 } CameraTargetBoxView;
 
 #define gCameraTargets_8002B450 ((CameraTargetBoxView *)gCameraTargets)
-extern s32 gBossType;
 extern s32 zoom_dir;
 extern s32 camhit_edge;
 extern s32 ignore_cam_limit;
@@ -7430,7 +7420,6 @@ static inline void push_8002B828(f32 ang, f32* v, f32* ox, f32* oy) {
     *oy += s * fabsf_inline(*v);
 }
 
-extern s32 gBossType;
 extern s32 supervisor_trans2, supervisor_trans1, SupervisorTimer, SupervisorMode;
 extern f32 VertOffset, HorzOffset, cam_spd;
 extern s32 lock_zoom_in, camreset_mode, closest_trans2, closest_trans1;
@@ -8559,7 +8548,6 @@ extern s32 options_state;
 extern s32 gGameplayPauseTimer;
 extern s32 gModalRenderDepth;
 extern s32 gGameMode;
-extern s32 gBossType;
 
 extern s32 sFlags;
 extern s32 sPreviousFlagsLo;
@@ -8603,7 +8591,6 @@ extern f32 cam_min_rad;
 extern f32 cam_spd;
 extern s32 cam_screen_max_x, cam_screen_min_x, cam_screen_max_y, cam_screen_min_y;
 extern s32 lock_zoom_in, gCurWorldIdx;
-extern s32 gBossActive;
 extern s32 msgPost();
 
 /* Low-level combat services recovered in other game TUs.  K&R declarations

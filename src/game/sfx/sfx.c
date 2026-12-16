@@ -19,6 +19,7 @@
 #include "game/enemy/enemy.h"
 #include "game/game/clock.h"
 #include "game/game/combat.h"
+#include "game/boss/boss.h"
 /* world/items.c; left out of its header: called below with an extra float
  * argument, which a prototype would drop. */
 extern void HealItem();
@@ -377,7 +378,6 @@ extern s32 gItemHitFx[];  /* fx type table A by index (.data)       */
 extern s32 gItemHitFxAlt[];  /* fx type table B by index (.data)       */
 
 /* item-archive buffers searched by InitCustomEffectSub (owned by items.c) */
-extern s32 gBossType;       /* current boss id (35 = STUMPL 'Q' skin)  */
 extern s32 NumCustomEffects;    /* count of registered custom fx defs      */
 extern s32 gEffectIdCounter;    /* running effect-id counter               */
 
@@ -3229,7 +3229,6 @@ extern void* WeaponWallCollide(f32 radius, f32* oldpos, f32* newpos,
                                f32* hitpos);
 extern u32 WorldObjGetAllFlags(void* object);
 extern void ReflectVector(f32* vector, f32* normal, f32* out);
-extern void BossGenerateEnemy(f32* matrix);
 extern s32 RandInt(s32 limit);
 extern void DmgFxAdd(s32 idx);
 extern f32 sfx_lightradmul;
@@ -4807,7 +4806,6 @@ extern s32 gItemHitFx[];  /* fx type table A by index (.data)       */
 extern s32 gItemHitFxAlt[];  /* fx type table B by index (.data)       */
 
 /* item-archive buffers searched by InitCustomEffectSub (owned by items.c) */
-extern s32 gBossType;       /* current boss id (35 = STUMPL 'Q' skin)  */
 extern s32 NumCustomEffects;    /* count of registered custom fx defs      */
 extern s32 gEffectIdCounter;    /* running effect-id counter               */
 
@@ -4967,7 +4965,6 @@ extern void* WeaponWallCollide(f32 radius, f32* oldpos, f32* newpos,
                                f32* hitpos);
 extern u32 WorldObjGetAllFlags(void* object);
 extern void ReflectVector(f32* vector, f32* normal, f32* out);
-extern void BossGenerateEnemy(f32* matrix);
 extern s32 RandInt(s32 limit);
 extern void DmgFxAdd(s32 idx);
 extern f32 sfx_lightradmul;
@@ -6034,7 +6031,7 @@ void ProcessEffects(void)
                     moved = 1;
                 }
                 if (e->flags & 0x04000000) {
-                    BossGenerateEnemy(mat);
+                    BossGenerateEnemy((f32 (*)[4])mat);
                     e->flags &= ~0x04000000;
                     e->flags |= 0x400;
                 }
@@ -6076,7 +6073,7 @@ void ProcessEffects(void)
                     PlaceItem(3, 0, "BOSSGEN", mat);
                 }
                 if (e->flags & 0x04000000) {
-                    BossGenerateEnemy(mat);
+                    BossGenerateEnemy((f32 (*)[4])mat);
                 }
                 if ((item = (struct fxitem*)e->additem) != NULL) {
                     struct fxitem* spawned;
@@ -6704,7 +6701,7 @@ static inline void LoadTexChecked(s32 i, void *pak, char *name, s32 a, s32 b) {
 }
 
 #define gIdentityMatrix ((u8 *)gIdentityMatrix)
-extern s32 sWeaponsHandle, sPowerupsHandle, gEffectIdCounter, gBossType, sfx_alt_sounds, gCurWorldIdx;
+extern s32 sWeaponsHandle, sPowerupsHandle, gEffectIdCounter, sfx_alt_sounds, gCurWorldIdx;
 extern s32 NumCustomEffects, NumEffects, gDeathAltFx, gDeathGolemFx, gSplashTex, gDeathLightFx, gChromeGoldTex, gChromeSilverTex, gWhiteTex;
 void InitEffects(void) {
     s32 i;
@@ -6866,7 +6863,6 @@ typedef struct {
 } CustomFxPool;
 
 #define EffectInfo ((CustomFxEntry *)EffectInfo)
-extern s32 gBossType;
 extern s32 NumCustomEffects;
 s32 InitCustomEffectSub(void *arg0, char *arg1, s32 arg2, s32 arg3, s32 arg4) {
     void *res = NULL;

@@ -18,6 +18,7 @@
 #include "game/sfx/sfx.h"
 #include "game/game/clock.h"
 #include "game/game/controls.h"
+#include "game/boss/boss.h"
 
 typedef struct AuxObj {
     u8 _pad00[0x30];
@@ -65,11 +66,9 @@ typedef struct BlitPair {
 } BlitPair;
 
 extern BlitPair screen_quad_pos[];
-extern f32 gBossPos[3];
 
 extern s32 good_wiz_enabled;
 extern s32 good_wiz_exit_timer;
-extern s32 gBossType;
 extern s32 level_exit_code;
 extern s32 gGameMode;
 extern s32 gLanguageId;

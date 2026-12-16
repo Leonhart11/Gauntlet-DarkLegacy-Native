@@ -211,6 +211,7 @@
 #include "game/game/controls.h"
 #include "game/game/pmotion.h"
 #include "game/game/combat.h"
+#include "game/boss/boss.h"
 /* ---- from game/gamemode.h ---- */
 #ifndef GAME_GAMEMODE_H
 #define GAME_GAMEMODE_H
@@ -1314,9 +1315,6 @@ s32 key_blit_idx;
 u32 opt_force_player;
 extern s32 gMessageActive;
 extern s32 gTriggerCameraState;
-extern s32 gBossType;
-extern s32 gBossActive;
-extern s32 gBossDead;
 
 /* ------------------------------------------------------------------ */
 /* extern functions                                                    */
@@ -1405,7 +1403,6 @@ extern s32 saveMenuPrompt(void *prompt, void *options, s32 n);
 extern void OptionsSetup(void);
 extern void ShopLoadData(void);
 /* ---- externs hoisted from the merged units ---- */
-extern s32 gBoss398;
 extern s32 good_wiz_state;
 extern s32 got_max_player_sizes;
 
@@ -3886,7 +3883,6 @@ extern f64 __frsqrte(f64 value);
 extern f64 __sin(f64 value);
 extern s32 SandglassBlit[4];   /* per-player targeting state cleared at init */
 extern s32 good_wiz_state;      /* cutscene/no-damage global */
-extern s32 gBoss398;      /* boss floor index */
 /* sItems (Item*, stride 0xF0) -- game/item.h; gWorldInfo -- game/worldinfo.h */
 extern s32 hidden_chars_allowed;      /* hidden-characters-allowed count */
 extern s32 got_max_player_sizes;      /* got_max_player_sizes once-flag */
@@ -4674,7 +4670,6 @@ extern f64 __frsqrte(f64 value);
 extern f64 __sin(f64 value);
 extern s32 SandglassBlit[4];   /* per-player targeting state cleared at init */
 extern s32 good_wiz_state;      /* cutscene/no-damage global */
-extern s32 gBoss398;      /* boss floor index */
 /* sItems (Item*, stride 0xF0) -- game/item.h; gWorldInfo -- game/worldinfo.h */
 extern s32 hidden_chars_allowed;      /* hidden-characters-allowed count */
 extern s32 got_max_player_sizes;      /* got_max_player_sizes once-flag */
@@ -6139,7 +6134,6 @@ extern f64 __frsqrte(f64 value);
 extern f64 __sin(f64 value);
 extern s32 SandglassBlit[4];   /* per-player targeting state cleared at init */
 extern s32 good_wiz_state;      /* cutscene/no-damage global */
-extern s32 gBoss398;      /* boss floor index */
 /* sItems (Item*, stride 0xF0) -- game/item.h; gWorldInfo -- game/worldinfo.h */
 extern s32 hidden_chars_allowed;      /* hidden-characters-allowed count */
 extern s32 got_max_player_sizes;      /* got_max_player_sizes once-flag */

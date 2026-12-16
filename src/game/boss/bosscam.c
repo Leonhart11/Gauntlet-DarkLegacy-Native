@@ -16,6 +16,7 @@
 #include "game/game/clock.h"
 #include "game/game/controls.h"
 #include "game/game/player.h"
+#include "game/boss/boss.h"
 
 typedef struct {
     f32 m[4][4];
@@ -55,16 +56,10 @@ extern ObjGrpView gGoodWiz;
 extern s32 SandglassBlit[];
 
 extern s32 time_stop_active;
-extern s32 gBossDead;
-extern s32 gBossDying;
-extern s32 gBossType;
-extern s32 gBossActive;
 extern s32 gGameMode;
 extern s32 level_intro_state;
 extern s32 gScriptedCameraState;
 extern s32 good_wiz_state;
-extern s32 gBossKeyBlit;
-extern u8 *gBossObj;
 extern f32 *gStartTransmitter;
 
 /* camera tuning (.sdata 0x80343B80; Xbox BOSSCAM.OBJ: BOSS_MIN_FLIP_ANGLE,
@@ -560,7 +555,7 @@ void BossCamBossCalc(void) {
 
     level_intro_state = 0;
     snap = 0;
-    mtx = (f32 *)(gBossObj + 0x3D8);
+    mtx = (f32 *)((u8 *)gBossObj + 0x3D8);
     gGameCamera[0xDC / 4] = gBossCamParams->maxdist;
     if (newcam != 0) {
         gGameCamera[0xDC / 4] *= BOSS_DIST_FACTOR;
@@ -591,7 +586,7 @@ void BossCamBossCalc(void) {
             pos[0] = gGameCamera[0xA4 / 4];
             pos[1] = gGameCamera[0xA8 / 4];
             pos[2] = gGameCamera[0xAC / 4];
-        } else if (gBossObj != NULL && *(u8 **)(gBossObj + 4) != NULL) {
+        } else if (gBossObj != NULL && *(u8 **)((u8 *)gBossObj + 4) != NULL) {
             f32 *src;
             f32 min[3];
             f32 max[3];
@@ -600,21 +595,21 @@ void BossCamBossCalc(void) {
                 GetBossAvgPos(look, min, max, 1, GetPlayerAvgPos(look, min, max, 1));
                 src = look;
             } else if (gBossCamParams->flags & 1) {
-                src = (f32 *)(gBossObj + 0x4C);
+                src = (f32 *)((u8 *)gBossObj + 0x4C);
             } else {
-                src = (f32 *)(gBossObj + 0x418);
+                src = (f32 *)((u8 *)gBossObj + 0x418);
             }
-            p = (f32 *)(gBossObj + 0x4C);
+            p = (f32 *)((u8 *)gBossObj + 0x4C);
             pos[0] = src[0] + off[0];
             pos[1] = src[1] + off[1];
             pos[2] = src[2] + off[2];
-            radius = *(f32 *)(*(u8 **)(gBossObj + 4) + 0x78);
+            radius = *(f32 *)(*(u8 **)((u8 *)gBossObj + 4) + 0x78);
         } else {
             p = pos;
             radius = 5.0f;
-            pos[0] = *(f32 *)(gBossObj + 0x418) + off[0];
-            pos[1] = *(f32 *)(gBossObj + 0x41C) + off[1];
-            pos[2] = *(f32 *)(gBossObj + 0x420) + off[2];
+            pos[0] = *(f32 *)((u8 *)gBossObj + 0x418) + off[0];
+            pos[1] = *(f32 *)((u8 *)gBossObj + 0x41C) + off[1];
+            pos[2] = *(f32 *)((u8 *)gBossObj + 0x420) + off[2];
         }
         dir[0] = gGameCamera[0xA4 / 4] - pos[0];
         dir[1] = gGameCamera[0xA8 / 4] - pos[1];
@@ -625,10 +620,10 @@ void BossCamBossCalc(void) {
         }
     } else {
         p = pos;
-        pos[0] = *(f32 *)(gBossObj + 0x418) + off[0];
-        pos[1] = *(f32 *)(gBossObj + 0x41C) + off[1];
-        pos[2] = *(f32 *)(gBossObj + 0x420) + off[2];
-        radius = *(f32 *)(*(u8 **)(gBossObj + 4) + 0x78);
+        pos[0] = *(f32 *)((u8 *)gBossObj + 0x418) + off[0];
+        pos[1] = *(f32 *)((u8 *)gBossObj + 0x41C) + off[1];
+        pos[2] = *(f32 *)((u8 *)gBossObj + 0x420) + off[2];
+        radius = *(f32 *)(*(u8 **)((u8 *)gBossObj + 4) + 0x78);
     }
 
     if (gBossCamParams->flags & 0x20) {
@@ -1035,7 +1030,7 @@ static inline void scaleVec(f32* v, f64 s) {
     v[2] *= s;
 }
 void GetBossAvgPos(f32* out, f32* minIn, f32* maxIn, s32 mode, f32 t) {
-    f32* target = (f32*)(gBossObj + 0x4C);
+    f32* target = (f32*)((u8 *)gBossObj + 0x4C);
     f32 lo[3];
     f32 hi[3];
     s32 i;
@@ -1133,9 +1128,9 @@ f32 GetActualAvgVec(f32 *out, f32 *pos, s32 flag)
       {
         continue;
       }
-      d[0] = pos[0] - (*((f32 *) (gBossObj + 0x4C)));
-      d[1] = pos[1] - (*((f32 *) (gBossObj + 0x50)));
-      d[2] = pos[2] - (*((f32 *) (gBossObj + 0x54)));
+      d[0] = pos[0] - (*((f32 *) ((u8 *)gBossObj + 0x4C)));
+      d[1] = pos[1] - (*((f32 *) ((u8 *)gBossObj + 0x50)));
+      d[2] = pos[2] - (*((f32 *) ((u8 *)gBossObj + 0x54)));
     }
     else
     {

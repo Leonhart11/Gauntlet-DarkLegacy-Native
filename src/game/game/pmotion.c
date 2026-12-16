@@ -22,6 +22,7 @@
 #include "game/sfx/psfx.h"
 #include "game/game/clock.h"
 #include "game/game/combat.h"
+#include "game/boss/boss.h"
 
 /* auto/text_8008091C.c: get_player_pos from sabishii-bit's draft of get_player_pos (game/game/pmotion.c): their file with the other functions removed, names mapped to this project's symbols. */
 /*
@@ -435,7 +436,6 @@ extern s32 level_exit_code;
 extern s32 players_must_stop;
 extern s32 good_wiz_exit_now;
 extern s32 gTriggerCameraState;
-extern s32 gBossType;
 extern s32 num_live_players;
 extern s32 wave_end_state;
 typedef struct PlayerActionMotionView {
@@ -447,12 +447,9 @@ typedef struct PlayerActionMotionView {
     s16 actionTicks;
 } PlayerActionMotionView;
 extern s32 sFlags;
-extern s32 gBossActive;
 extern f32 shrink_scale;
 extern s32 num_joined_players;
-extern s32 gBoss398;
 extern s32 good_wiz_state;
-extern s32 gBossDead;
 
 /* ------------------------------------------------------------------ */
 /* extern functions                                                    */
@@ -479,7 +476,6 @@ extern s32 time_stop_active;
 extern s32 combo_player(Player* p, f32 range, f32 minDot);
 extern FloorCollisionResult gFloorCollisionResult; /* 0x8023CAE0 */
 extern s32 gBossCamActive;
-extern u8* gBossObj;
 extern s32 optionsAudioAndPrefs30[];
 extern s32 PlayerCollidePlayers(Player* p, f32* from, f32* to, f32* hit,
                                 s32 stopFirst, f32 range, f32 height);
@@ -1472,9 +1468,9 @@ void PlayerMotion(Player* p) {
     speedScale = movement * p->joy_mul;
 
     if (gBossRuneState == 2) {
-        dpos[0] = *(f32*)(gBossObj + 0x3C) - *(f32*)(motion + 0x30);
-        dpos[1] = *(f32*)(gBossObj + 0x40) - *(f32*)(motion + 0x34);
-        dpos[2] = *(f32*)(gBossObj + 0x44) - *(f32*)(motion + 0x38);
+        dpos[0] = *(f32*)((u8 *)gBossObj + 0x3C) - *(f32*)(motion + 0x30);
+        dpos[1] = *(f32*)((u8 *)gBossObj + 0x40) - *(f32*)(motion + 0x34);
+        dpos[2] = *(f32*)((u8 *)gBossObj + 0x44) - *(f32*)(motion + 0x38);
         { f32 tz_ = dpos[2]; f32 tw_ = atan2(dpos[0], tz_); heading = tw_; }
         speedScale = 0.0f;
         facing = heading;
@@ -2694,7 +2690,7 @@ store_motion_state:
 
                 switch (gBossType) {
                 case 35: {
-                    Critter** link = &((Critter *)gBossObj)->child;
+                    Critter** link = &gBossObj->child;
                     hitNode = (*link)->child->headnode;
                     while (((mbnode *)hitNode)->child != NULL) {
                         hitNode = ((mbnode *)hitNode)->child;
@@ -2710,22 +2706,22 @@ store_motion_state:
                     break;
                 }
                 case 38:
-                    hitNode = ((Critter *)gBossObj)->eyenode;
+                    hitNode = gBossObj->eyenode;
                     effectFlags = 0x20000;
                     bossDamage = 20.0f;
                     damageScale =
-                        (f32)(0.1 * ((Critter *)gBossObj)->health);
+                        (f32)(0.1 * gBossObj->health);
                     particleTexture =
                         MBOX_FindTexture("PARTICLE1_A", NULL);
                     break;
                 case 34:
-                    hitNode = ((Critter *)gBossObj)->root;
+                    hitNode = gBossObj->root;
                     bossDamage = 20.0f;
                     bossColor[0] = 12.566371f;
                     bossColor[1] = 0.0f;
                     bossColor[2] = 1.5707964f;
                     damageScale =
-                        (f32)(0.1 * ((Critter *)gBossObj)->health);
+                        (f32)(0.1 * gBossObj->health);
                     particleTexture =
                         MBOX_FindTexture("PARTICLE1_A", NULL);
                     break;
@@ -2737,26 +2733,26 @@ store_motion_state:
                     hit[2] = PF(gBossObj, 0x54, f32);
                     bossDamage = 20.0f;
                     damageScale =
-                        (f32)(0.1 * ((Critter *)gBossObj)->health);
+                        (f32)(0.1 * gBossObj->health);
                     break;
                 case 41:
-                    hit[0] = ((Critter *)gBossObj)->initpos[0];
-                    hit[1] = ((Critter *)gBossObj)->initpos[1];
-                    hit[2] = ((Critter *)gBossObj)->initpos[2];
+                    hit[0] = gBossObj->initpos[0];
+                    hit[1] = gBossObj->initpos[1];
+                    hit[2] = gBossObj->initpos[2];
                     effect = StartFXSub(93, hit, 0, 0x1000000,
                                         0.0f);
                     if (effect >= 0) {
                         SfxSetMorph(effect, 90, 0, 5.0f);
                     }
                     damageScale =
-                        (f32)(0.25 * ((Critter *)gBossObj)->health);
-                    CritterDamage((Critter *)gBossObj, damageScale, p->index, 0, NULL,
+                        (f32)(0.25 * gBossObj->health);
+                    CritterDamage(gBossObj, damageScale, p->index, 0, NULL,
                                   NULL, 0);
                     break;
                 case 39:
-                    hit[0] = ((Critter *)gBossObj)->initpos[0];
-                    hit[1] = ((Critter *)gBossObj)->initpos[1];
-                    hit[2] = ((Critter *)gBossObj)->initpos[2];
+                    hit[0] = gBossObj->initpos[0];
+                    hit[1] = gBossObj->initpos[1];
+                    hit[2] = gBossObj->initpos[2];
                     hit[2] += 85.0;
                     hit[1] = (f32)(hit[1] - 5.0);
                     hit[0] = (f32)(hit[0] - 7.0);
@@ -2770,21 +2766,21 @@ store_motion_state:
                         gBossRuneBeamEffect = effect;
                     }
                     damageScale =
-                        (f32)(0.1 * ((Critter *)gBossObj)->health);
-                    CritterDamage((Critter *)gBossObj, damageScale, p->index, 0, NULL,
+                        (f32)(0.1 * gBossObj->health);
+                    CritterDamage(gBossObj, damageScale, p->index, 0, NULL,
                                   NULL, 0);
-                    ((Critter *)gBossObj)->maxfballtime = 0.5f;
-                    hit[0] = ((Critter *)gBossObj)->initpos[0];
-                    hit[1] = ((Critter *)gBossObj)->initpos[1];
-                    hit[2] = ((Critter *)gBossObj)->initpos[2];
+                    gBossObj->maxfballtime = 0.5f;
+                    hit[0] = gBossObj->initpos[0];
+                    hit[1] = gBossObj->initpos[1];
+                    hit[2] = gBossObj->initpos[2];
                     hit[1] += 10.0;
                     bossDamage = 20.0f;
                     weight = 10.0f;
                     break;
                 case 40:
-                    hit[0] = ((Critter *)gBossObj)->initpos[0];
-                    hit[1] = ((Critter *)gBossObj)->initpos[1];
-                    hit[2] = ((Critter *)gBossObj)->initpos[2];
+                    hit[0] = gBossObj->initpos[0];
+                    hit[1] = gBossObj->initpos[1];
+                    hit[2] = gBossObj->initpos[2];
                     hit[2] += 10.0;
                     hit[1] = (f32)(hit[1] - 5.0);
                     effect = StartFXSub(93, hit, 0, 0x880,
@@ -2794,15 +2790,15 @@ store_motion_state:
                         gBossRuneBeamEffect = effect;
                     }
                     damageScale =
-                        (f32)(0.1 * ((Critter *)gBossObj)->health);
-                    CritterDamage((Critter *)gBossObj, 500.0f, p->index, 0, NULL,
+                        (f32)(0.1 * gBossObj->health);
+                    CritterDamage(gBossObj, 500.0f, p->index, 0, NULL,
                                   NULL, 0);
-                    ((Critter *)gBossObj)->maxfballtime = 0.25f;
+                    gBossObj->maxfballtime = 0.25f;
                     break;
                 case 42:
-                    hit[0] = ((Critter *)gBossObj)->initpos[0];
-                    hit[1] = ((Critter *)gBossObj)->initpos[1];
-                    hit[2] = ((Critter *)gBossObj)->initpos[2];
+                    hit[0] = gBossObj->initpos[0];
+                    hit[1] = gBossObj->initpos[1];
+                    hit[2] = gBossObj->initpos[2];
                     hit[2] += 3.0;
                     hit[1] += 17.0;
                     effect = StartFXSub(93, hit, 0, 0x880,
@@ -2812,10 +2808,10 @@ store_motion_state:
                         gBossRuneBeamEffect = effect;
                     }
                     damageScale =
-                        (f32)(0.1 * ((Critter *)gBossObj)->health);
-                    CritterDamage((Critter *)gBossObj, damageScale, p->index, 0, NULL,
+                        (f32)(0.1 * gBossObj->health);
+                    CritterDamage(gBossObj, damageScale, p->index, 0, NULL,
                                   NULL, 0);
-                    ((Critter *)gBossObj)->maxfballtime = 0.1f;
+                    gBossObj->maxfballtime = 0.1f;
                     break;
                 case 37:
                     hit[0] = 0.0f;
@@ -2827,19 +2823,19 @@ store_motion_state:
                         SfxSetParent(effect, p->node);
                         SfxSetMorph(effect, 90, 0, 3.0f);
                     }
-                    MBTreeSetColor(((Critter *)gBossObj)->mbnode, 0xFF40FF40, 1);
-                    MBTreeSetFlags(((Critter *)gBossObj)->mbnode, 8, 1);
-                    PF(((Critter *)gBossObj)->mbnode, 0x40, f32) =
+                    MBTreeSetColor(gBossObj->mbnode, 0xFF40FF40, 1);
+                    MBTreeSetFlags(gBossObj->mbnode, 8, 1);
+                    PF(gBossObj->mbnode, 0x40, f32) =
                         0.800000011920929f;
-                    PF(((Critter *)gBossObj)->mbnode, 0x44, f32) =
+                    PF(gBossObj->mbnode, 0x44, f32) =
                         0.800000011920929f;
-                    PF(((Critter *)gBossObj)->mbnode, 0x48, f32) =
+                    PF(gBossObj->mbnode, 0x48, f32) =
                         0.800000011920929f;
                     damageScale =
-                        (f32)(0.1 * ((Critter *)gBossObj)->health);
-                    CritterDamage((Critter *)gBossObj, damageScale, p->index, 0, NULL,
+                        (f32)(0.1 * gBossObj->health);
+                    CritterDamage(gBossObj, damageScale, p->index, 0, NULL,
                                   NULL, 0);
-                    ((Critter *)gBossObj)->maxfballtime = 0.5f;
+                    gBossObj->maxfballtime = 0.5f;
                     break;
                 }
 

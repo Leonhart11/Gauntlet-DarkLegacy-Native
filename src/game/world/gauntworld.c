@@ -35,6 +35,7 @@
 #include "game/game/clock.h"
 #include "game/game/controls.h"
 #include "game/game/player.h"
+#include "game/boss/boss.h"
 
 struct audio_data {
     u8 bank[0x10];
@@ -84,22 +85,6 @@ typedef struct EffectHeaderView {
     s32 zmod;
     s32 alpha;
 } EffectHeaderView;
-
-typedef struct BossCritterView_8005674C {
-    u8 _pad00[8];
-    s32 state;
-    u8 _pad0C[0x40];
-    s32 movevec[0x20];
-    struct MBNodeView_8005674C *hitnode1;
-    u8 _padD0[0x9F6];
-    s16 unkAC6;
-    f32 unkAC8;
-} BossCritterView_8005674C;
-
-typedef struct MBNodeView_8005674C {
-    u8 _pad00[0x78];
-    void *child;
-} MBNodeView_8005674C;
 
 typedef struct PlayerView_80057024 {
     u8 pad0[0xE8];
@@ -164,14 +149,10 @@ extern world_data *gWorldData;
 extern level_data *gCurLevel;
 extern level_data *gNextLevel;
 extern FileInfoView *load_model_read;
-extern BossCritterView_8005674C *gBossObj;
 extern f32 WorldStartTime;
 extern f32 WorldEndTime;
 extern f32 gWorldFloorMinY;
 extern f32 gBossRuneTime;
-extern s32 gBoss398;
-extern s32 gBossDead;
-extern s32 gBossType;
 extern s32 gGameMode;
 /* this file's .sdata (0x80343C28..0x80343C38) */
 s32 sCurWorldType = -1;
@@ -240,7 +221,6 @@ void PrintWorldMemSizes(void);
 int sprintf(char *, const char *, ...);
 void LockModels(s32);
 void DoGoodWizard(void);
-void ProcessSpewItems(void);
 void TransitionBlitShow(s32);
 char *strcpy(char *, const char *);
 int toupper(int c);
@@ -777,13 +757,13 @@ void world_update(void) {
         case 0x28:
             if ((f32)(29.0 - elapsed) <= 0.0) {
                 done = 1;
-                gBossObj->unkAC8 = 0.0f;
+                gBossObj->maxfballtime = 0.0f;
             }
             break;
         case 0x2A:
             if ((f32)(29.0 - elapsed) <= 0.0) {
                 done = 1;
-                gBossObj->unkAC8 = 0.0f;
+                gBossObj->maxfballtime = 0.0f;
             }
             break;
         case 0x24:
@@ -795,10 +775,10 @@ void world_update(void) {
             if ((f32)(29.0 - elapsed) <= 0.0) {
                 s32 anim = MBOX_FindObject("PBOSSEYEBALL");
 
-                if (gBossObj->hitnode1 != NULL && gBossObj->hitnode1->child != NULL) {
-                    MBSetObject(gBossObj->hitnode1->child, anim);
+                if (gBossObj->eyenode != NULL && gBossObj->eyenode->child != NULL) {
+                    MBSetObject(gBossObj->eyenode->child, anim);
                 }
-                gBossObj->unkAC6 = 0;
+                gBossObj->blindtime = 0;
                 gBossRuneState = 6;
             }
             break;
@@ -806,8 +786,8 @@ void world_update(void) {
         if (done) {
             if (gBossRuneEffect >= 0) {
                 gBossRuneEffect = DeleteEffect(gBossRuneEffect, 1);
-                AudioLegendItem(3, (f32 *)gBossObj->movevec);
-                AudioLegendItem(4, (f32 *)gBossObj->movevec);
+                AudioLegendItem(3, gBossObj->attn_pos);
+                AudioLegendItem(4, gBossObj->attn_pos);
             }
             gBossRuneState = 6;
         }
@@ -822,7 +802,7 @@ void world_update(void) {
                     while (n > 0xFF) {
                         n -= 0xFF;
                     }
-                    MBTreeSetAlpha(((MBNodeView_8005674C *)shot->node->child)->child, n, 2);
+                    MBTreeSetAlpha(shot->node->child->child, n, 2);
                 }
             }
         }

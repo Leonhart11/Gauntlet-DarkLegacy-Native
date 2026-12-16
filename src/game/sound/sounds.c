@@ -15,6 +15,7 @@
 #include "game/world/gauntworld.h"
 #include "game/world/items.h"
 #include "game/game/clock.h"
+#include "game/boss/boss.h"
 
 /* Slice of Xbox audio_data (level_data.audio): stream name/area info. */
 struct audio_data {
@@ -87,7 +88,6 @@ extern u32 snd_volsfx_idx;
 extern s32 snd_click2[2];
 extern s32 snd_click[2];
 extern s32 snd_volsfx[2];
-extern s32 gBossType;
 extern s32 good_wiz_state;
 extern void* SandglassBlit[4];
 extern s32 sSelectStreamHandle;

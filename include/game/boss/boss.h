@@ -1,0 +1,46 @@
+#ifndef GAME_BOSS_BOSS_H
+#define GAME_BOSS_BOSS_H
+
+#include "types.h"
+#include "game/enemy/critter.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* Boss state, spew items and the boss health meter (BOSS.OBJ). */
+extern Critter *gBossObj;
+extern s32 gBossType;
+extern s32 gBossActive;
+extern s32 gBossDying;
+extern s32 gBossDead;
+extern f32 gBossPos[3];
+extern s32 gBossKeyBlit;
+extern s32 gBoss398;
+extern s32 gBoss3A4;
+extern s32 gNumSpewItems;
+extern f32 genang[2];
+extern s32 HealthMeterNum;
+extern s32 HealthMeterX;
+extern s32 HealthMeterNextX;
+extern s32 HealthMeterY;
+
+void BossInit(void);
+void AddBoss(f32 (*mat)[4]);
+void BossActivate(Critter *arg0, s32 arg1);
+void BossDying(void);
+void BossDeath(void);
+void BossGenerateEnemy(f32 (*mat)[4]);
+void BossSpewCoins(f32 *p, f32 *pos, f32 t);
+s32 StartSpewItem(s32 a, s32 b, char *name, s32 d, s32 e, f32 *p, f32 *q, f32 f);
+void ProcessSpewItems(void);
+
+void HealthMeterInit(void);
+s32 HealthMeterStart(char *name, s32 n, s32 size, s32 arg3, s32 arg4, s32 flag, f32 f);
+void HealthMeterUpdate(s32 i, f32 target);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

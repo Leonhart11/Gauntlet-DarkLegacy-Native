@@ -29,6 +29,7 @@
 #include "game/game/clock.h"
 #include "game/game/controls.h"
 #include "game/game/combat.h"
+#include "game/boss/boss.h"
 
 /* ENEMY.OBJ owns the parallel type tables at 0x8011AF48..0x8011BFF8.
  * The Xbox PDB corroborates the 36-byte type/desc/prefix record and the
@@ -668,7 +669,6 @@ extern s32 gTriggerCameraState;
 extern s32 enemy_node_deleting;      /* node-delete reentry guard */
 
 extern void SetEnemyObj(Enemy* e, s32 type, s32 level);
-extern s32 gBossType;
 extern s32 num_live_players;
 extern f32 shrink_scale;
 extern f32 ene_damage_scale[];
@@ -683,8 +683,6 @@ extern s32 MaxRightPathIndex;   /* 0x80344724 active milestone count */
 /* --- generate_enemy externs --- */
 extern s32 check_enemy_pos(f32* start, f32* out, s32 slot);
 extern void init_enemy(s32 slot, f32* pos, s32 type, s32 level, s32 spew);
-extern s32 gBossType;
-extern s32 gBossDying;
 extern s32 gGameMode;      /* current game mode; see enum e_mode */
 extern s32 time_stop_active;      /* generators-disabled flag */
 extern s32 RandCnt;      /* random-type rotation counter */
@@ -717,7 +715,6 @@ extern MBTextMsg* DrawTextKeepScale(f32 scale, s32 x, s32 y, s32 font, s32 color
 extern void find_closest_player(s32 index);
 extern void enemy_attack_control(Enemy* e);
 extern f32 atan2(f32 y, f32 x);
-extern s32 gBoss398;
 extern char gTextFormatBuf[];
 extern s32 level_intro_state;
 extern s32 num_visible_enemies;
@@ -727,7 +724,6 @@ extern f32 ene_base_speed[];        /* per-type aggro-decay ramp (0x88) */
 
 /* 0x8004D958 - per-enemy frame update: lifetime, owner change, boss-death
  * cull, AI step + type-24 hover bob timer */
-extern s32 gBossDying;
 
 
 /* EnemyCollideEnemy @0x8004646C -- sweep the enemy's move (oldc->newc) against the

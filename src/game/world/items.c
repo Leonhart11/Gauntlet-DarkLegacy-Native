@@ -39,12 +39,12 @@
 #include "game/game/clock.h"
 #include "game/game/controls.h"
 #include "game/game/combat.h"
+#include "game/boss/boss.h"
 typedef struct Vec3f {
     f32 x, y, z;
 } Vec3f;
 
 /* ---- unified declarations ---- */
-void AddBoss(void *);
 void AddItemSub(Item *);
 void AddItemWobj(Item *);
 u8 * AtreeMatchAnyHeader(char *, s32);
@@ -161,7 +161,6 @@ void fn_8005EE18_unused(void);
 extern s32            sNumLookoutParams;
 extern s32            sWindowCameraVariant0;
 extern s32            sWindowCameraVariant1;
-extern s32            gBossType;
 extern s32            sNumItems;
 extern s32            gMaxItems;
 extern s32            gNextItemIdx;
@@ -326,7 +325,6 @@ extern s32 gScriptedCameraState;
 extern s32 default_gen_count;
 extern s32 gGameMode;
 extern s32 gNextItemIdx;
-extern s32 gBossType;
 extern s32 sSafeRockCount;
 extern s32 sNumItems;
 extern s32 sVisibleSumCoinCount;
@@ -344,7 +342,6 @@ extern s32 sNumItems;
 extern s32            sNumLookoutParams;
 extern s32            sWindowCameraVariant0;
 extern s32            sWindowCameraVariant1;
-extern s32            gBossType;
 extern s32            sNumItems;
 extern s32            gMaxItems;
 extern s32            gNextItemIdx;
@@ -441,7 +438,6 @@ extern s32 sNumLookoutParams;
 extern void *sKeyringAtree;
 extern void *sDeathIconAtree;
 extern void *sChestAtree;
-extern s32 gBossType;
 extern s32 sUnusedResetState;
 extern s32 sUnusedItemState;
 extern s32 sNumItemWobjs;

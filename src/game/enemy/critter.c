@@ -29,6 +29,7 @@
 #include "game/game/clock.h"
 #include "game/game/controls.h"
 #include "game/game/combat.h"
+#include "game/boss/boss.h"
 /* This file declared gGameTime volatile. CritterTimedSlotActive,
  * CritterNoHitSub, CritterFindMoveType, CritterSetFxHitTime and
  * CritterBossAI read it through a volatile lvalue: plain reads schedule
@@ -518,15 +519,11 @@ static u16 CritterNewID = 1;
 
 /* -- external helpers -- */
 extern void *AllocFile(const char *wad, const char *name);
-extern void  HealthMeterUpdate(f32 value, s32 meter);
 extern void *memset(void *dst, int c, u32 n);
 extern void *memcpy(void *dst, const void *src, u32 n);
 extern void  GetYawPitch(const f32 *vector, f32 *yaw, f32 *pitch);
 extern void  ExtractPYR(void *matrix, f32 *angles);
 extern void  CreatePYRMatrix(void *matrix, const f32 *angles);
-extern s32   HealthMeterStart(void *header, s32 x, s32 y, s32 width,
-                              s32 height, s32 style, f32 health);
-extern void  BossDeath(void);
 extern u32   RandInt(u32 limit);
 struct Item;
 extern void  MulVecMat3(const f32 *vector, f32 *out, const f32 *matrix);
@@ -542,7 +539,6 @@ extern f32   fqdist(f32 x, f32 z);
 extern void  CopyMat3(const f32 *src, f32 *dst);
 extern void  CopyMat4(const f32 *src, f32 *dst);
 extern void  MulVec4Mat3(const f32 *src, f32 *dst, const f32 *matrix);
-extern s32   gBossType;
 /* -- CritterSubnode (0x54): one auxiliary animation tree attached to a
  *    critter instance.  The record opens with a whole atree, which is why
  *    AtreeInit/AtreeDelete/AnimateATree are handed the record base. -- */
@@ -661,7 +657,6 @@ extern void *EnemyWallCollide(f32 radius, f32 *from, f32 *to, f32 *normal);
 static char *shadowdesc[3] = { "SHADOW1L1", "SHADOW2L1", "SHADOW3L1" };
 static f32 crit_player_roar_damage_mul[5] = { 1.0f, 1.0f, 1.5f, 2.0f, 2.0f };
 static f32 crit_player_damage_mul[5] = { 1.0f, 1.0f, 0.5f, 0.3f, 0.2f };
-extern void  BossActivate(void *obj, s32 flag);
 extern s32   gTriggerCameraState;
 /* Original public SBSS objects (Xbox CRITTER names below, GC widths/uses).
  * MWCC emits these tentative definitions in reverse declaration order after
@@ -677,12 +672,10 @@ s32 SafeRockIdx; /* SafeRockIdx: selected entry in the collected list */
 s32 SafeRockHide; /* SafeRockHide: hide/collect mode */
 f32 BossActivateTime; /* BossActivateTime: absolute activation deadline */
 extern u32   sFlags;
-extern s32   gBossDead;
 extern char *strcpy(char *dst, const char *src);
 extern f32   acosf(f32 value);
 extern void  DrawText(s32 x, s32 y, s32 font, u32 color,
                       const char *format, ...);
-extern void  BossDying(void);
 
 /* hoisted from uto/text_80035408.c  */
 typedef struct WorldPolyView_CollideWorld {
@@ -1014,7 +1007,6 @@ void CritterInitHeader(void *hdr, void *file);
 
 
 /* -- externs used by CritterDoDamage -- */
-extern void  BossSpewCoins(f32 *origin, f32 *dir, f32 angle);
 extern f32   acosf(f32 x);
 extern f32   gZeroVector[];
 
@@ -1027,7 +1019,6 @@ extern f32   gZeroVector[];
  * PS2/Xbox identify the independent arrays. With their GC BSS definitions
  * and deferred compilation, ordinary indexed stores reproduce the entire
  * native function without an address carrier or optimization override. */
-extern void HealthMeterInit(void);
 
 
 /* Deferred compilation allocates these BSS definitions in reverse order.
@@ -1812,7 +1803,6 @@ static inline void CritterDamagePlayerInline(Player *player, Critter *c,
 
 
 
-void HealthMeterInit(void);
 void CritterInit(void)
 {
     s32 i, j;
@@ -2974,7 +2964,7 @@ void CritterAddHealthMeter(Critter *c)
         style = (header->flags & 8)
                 != 0 ? 1 : 0;
         meter = HealthMeterStart(
-            header, header->meternpieces,
+            (char *)header, header->meternpieces,
             header->meterwidth,
             header->meterbordl,
             header->meterbordr,
@@ -5933,7 +5923,7 @@ s32 ProcessCritter(Critter *c)
     CritterDoKnockback((Critter *)c);
     CritterUpdateCounters((Critter *)c);
     if (c->meteridx >= 0) {
-        HealthMeterUpdate(c->health, c->meteridx);
+        HealthMeterUpdate(c->meteridx, c->health);
     }
     if (c->geometer_bar != NULL) {
         scale = c->health /
@@ -5968,7 +5958,7 @@ s32 ProcessCritter(Critter *c)
             CritterUpdateColnodes(current);
             CritterUpdateCounters((Critter *)current);
             if (current->meteridx >= 0) {
-                HealthMeterUpdate(current->health, current->meteridx);
+                HealthMeterUpdate(current->meteridx, current->health);
             }
             if (current->geometer_bar != NULL) {
                 scale = current->health /

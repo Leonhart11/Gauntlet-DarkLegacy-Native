@@ -3,6 +3,7 @@
  * SpewIcons is a plain static defined after BossSpewCoins: its standalone copy
  * is generated first (pooling 2.0f/0.25f/0.5 first) and stripped by the linker. */
 #include "common.h"
+#include "game/boss/boss.h"
 #include "game/enemy/enemy.h"
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
@@ -42,15 +43,6 @@ typedef struct Vec3f {
     f32 x, y, z;
 } Vec3f;
 
-typedef struct BossCritterView {
-    /* 0x000 */ u8 _pad00[4];
-    /* 0x004 */ u8 *hdr;
-    /* 0x008 */ u8 _pad08[0x410];
-    /* 0x418 */ Vec3f prevMovePathPos;
-    /* 0x424 */ u8 _pad424[0xAC4 - 0x424];
-    /* 0xAC4 */ s16 pausecnt;
-} BossCritterView;
-
 typedef struct CoinIconInfo {
     char name[0x10];
     s32 value;
@@ -58,12 +50,6 @@ typedef struct CoinIconInfo {
     f32 duration;
 } CoinIconInfo;
 
-
-typedef struct SpawnMatrix {
-    char rows01[0x20];
-    f32 fwd[4];
-    f32 pos_x, pos_y, pos_z;
-} SpawnMatrix;
 
 /* .data */
 static s32 sCoinCounts[14][3] = {
@@ -91,7 +77,7 @@ f32 gBossPos[3];
 
 /* .sbss */
 s32 gBoss3A4;
-BossCritterView *gBossObj;
+Critter *gBossObj;
 s32 gBossType;
 s32 gBoss398;
 s32 gBossKeyBlit;
@@ -133,13 +119,13 @@ void BossInit(void) {
 }
 
 
-void AddBoss(SpawnMatrix *arg0) {
+void AddBoss(f32 (*mat)[4]) {
     gBossObj = 0;
-    gBossPos[0] = arg0->pos_x;
-    gBossPos[1] = arg0->pos_y;
-    gBossPos[2] = arg0->pos_z;
+    gBossPos[0] = mat[3][0];
+    gBossPos[1] = mat[3][1];
+    gBossPos[2] = mat[3][2];
     if (CritterTypeLoaded(4, 0) != 0) {
-        gBossObj = (BossCritterView *)CritterNewInst(4, 0, (f32 (*)[4])arg0);
+        gBossObj = CritterNewInst(4, 0, mat);
     }
 }
 
@@ -148,7 +134,7 @@ static inline f32 DirYaw(f32 *dir) {
     return atan2(dir[0], z);
 }
 
-void BossGenerateEnemy(SpawnMatrix *obj) {
+void BossGenerateEnemy(f32 (*mat)[4]) {
     s32 i;
     f32 pos[3];
     f32 dir[3];
@@ -157,19 +143,19 @@ void BossGenerateEnemy(SpawnMatrix *obj) {
     switch (gBossType) {
     case 0x2C:
         for (i = 0; i < 2; i++) {
-            YawVec3(obj->fwd, dir, genang[i]);
-            pos[0] = 3.0 * dir[0] + obj->pos_x;
-            pos[1] = 3.0 * dir[1] + obj->pos_y;
-            pos[2] = 3.0 * dir[2] + obj->pos_z;
+            YawVec3(mat[2], dir, genang[i]);
+            pos[0] = 3.0 * dir[0] + mat[3][0];
+            pos[1] = 3.0 * dir[1] + mat[3][1];
+            pos[2] = 3.0 * dir[2] + mat[3][2];
             e = &gEnemies[generate_enemy(pos, 0x1B, 3, dir, -1, 0, 1, 1.0f)];
             e->ang = DirYaw(dir);
             e->angbak = e->ang;
             e->pyr[0] = 0.0f;
             e->pyr[1] = e->ang;
             e->pyr[2] = 0.0f;
-            e->birth_pos[0] = obj->pos_x;
-            e->birth_pos[1] = obj->pos_y;
-            e->birth_pos[2] = obj->pos_z;
+            e->birth_pos[0] = mat[3][0];
+            e->birth_pos[1] = mat[3][1];
+            e->birth_pos[2] = mat[3][2];
         }
         break;
     }
@@ -195,12 +181,12 @@ void BossDeath(void) {
             PlayerGiveRune(i, GetWorldOrder(gCurWorldIdx));
         }
     }
-    pos.x = gBossObj->prevMovePathPos.x;
-    pos.y = gBossObj->prevMovePathPos.y;
-    pos.z = gBossObj->prevMovePathPos.z;
-    pos.x = *(f32*)(gBossObj->hdr + 0xD0) + pos.x;
-    pos.y = *(f32*)(gBossObj->hdr + 0xD4) + pos.y;
-    pos.z = *(f32*)(gBossObj->hdr + 0xD8) + pos.z;
+    pos.x = gBossObj->initpos[0];
+    pos.y = gBossObj->initpos[1];
+    pos.z = gBossObj->initpos[2];
+    pos.x = *(f32*)((u8 *)gBossObj->hdr + 0xD0) + pos.x;
+    pos.y = *(f32*)((u8 *)gBossObj->hdr + 0xD4) + pos.y;
+    pos.z = *(f32*)((u8 *)gBossObj->hdr + 0xD8) + pos.z;
     if (gBossType < 42) {
         a = InitCustomEffect((s32)sItemFile1Buf, "BOSSKEY", 0, 0);
         b = InitCustomEffect((s32)sItemFile1Buf, "BOSSKEY2", 0, 0);
@@ -220,11 +206,11 @@ void BossDeath(void) {
     }
 }
 
-void BossActivate(u8 *arg0, s32 arg1) {
+void BossActivate(Critter *arg0, s32 arg1) {
     gBossActive = 1;
     if (boss_target_added == 0) {
         boss_target_added = 1;
-        add_target(arg0 + 0xC);
+        add_target(arg0->mtx);
     }
     if (arg1 != 0) {
         sMusicSubIndex = 1;
@@ -324,7 +310,7 @@ void HealthMeterUpdate(s32 i, f32 target) {
     }
     for (j = 0; j < sMeterNPieces[i]; j++) {
         if (sMeterBG[i][j] != NULL) {
-            if (gBossObj->pausecnt > 0) {
+            if (gBossObj->freezetime > 0) {
                 MBBlitSetColor(sMeterBG[i][j], 0xFF8080FF);
             } else {
                 MBBlitSetColor(sMeterBG[i][j], -1);

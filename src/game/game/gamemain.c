@@ -41,6 +41,7 @@
 #include "game/game/timing.h"
 #include "game/game/clock.h"
 #include "game/game/combat.h"
+#include "game/boss/boss.h"
 
 /*
  * game/game/gamemain.c -- the top-level game-flow TU (a slice of it).
@@ -88,7 +89,6 @@ extern s32   tower_preload_id;
 extern s32   select_model;
 extern s32   title_model;
 extern void* transition_blit;
-extern s32   gBossType;            /* 0x8034439C */
 
 /* Game-mode ids held in gGameMode: enum e_mode, now in game/gamemode.h
  * (included above) so consumer TUs can reference the names too. */
@@ -168,7 +168,6 @@ extern s32   show_path_timer;
 extern s32   wave_timer_muted;
 extern f32   wave_time_total;
 extern f32   wave_time_left;
-extern void  BossInit(void);
 extern void  GameCameraInit(void);
 extern void  BossCameraInit(void);
 

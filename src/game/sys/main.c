@@ -32,6 +32,7 @@
 #include "game/game/gamedefs.h"
 #include "game/game/clock.h"
 #include "game/game/controls.h"
+#include "game/boss/boss.h"
 
 void DEMOInit(s32);
 void ARInit(s32, s32);
@@ -72,7 +73,6 @@ extern void *sBootModelHandle;
 extern s32 attract_wave;
 extern u8 fly_timing;
 extern s64 fly_start_time;
-extern void *gBossObj;
 extern s32 gGameMode;
 extern s32 gDemoMode;
 extern u32 sMainFrames;
