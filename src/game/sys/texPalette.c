@@ -1,6 +1,7 @@
 /* game/sys/texPalette.c: 0x8010BDE0-0x8010C074. From sabishii-bit's Gauntlet decomp (game/sys/texPalette.c), names mapped to this project's symbols. */
 #include "types.h"
 #include "dolphin/dvd.h"
+#include "game/sys/registry.h"
 
 /* Dolphin charPipeline texPalette.c, modified by the game to cache loaded
  * palettes in the file registry instead of the charPipeline fileCache. */
@@ -50,12 +51,7 @@ void OSPanic(char* file, int line, char* msg, ...);
 
 #define OSRoundUp32B(x) (((u32) (x) + 31) & ~31)
 
-typedef struct REGLIST REGLIST;
-u32 regFind(REGLIST* list, char* name);
-void* regAdd(REGLIST* list, char* name, u32 value, void (*callback)(void*));
 
-extern u8 gFileCacheEnabled;
-extern REGLIST gFileCacheRegistry;
 
 static void LoadTexPalette(TEXPalettePtr* pal, char* name);
 static void UnpackTexPalette(TEXPalettePtr pal);
