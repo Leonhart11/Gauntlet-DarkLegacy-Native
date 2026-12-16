@@ -330,6 +330,7 @@ static inline f32 mod80089350(f32 y, f32 x) {
     return x - y * __cvt_sll_flt(n);
 }
 
+/* needs #pragma opt_lifetimes off: without it PlyrSfxDoDamage gives the reused `end` loop counter of the e->delay loop its own register (f26) instead of end's f30, reshuffling f26-f31 in case 10 ; no pragma-free source found */
 #pragma opt_lifetimes off
 void PlyrSfxDoDamage(PlayerSfxView *obj, s32 idx, f32 t0, f32 t1, PlayerSfxView *other, f32 *offset) {
     PlyrDamage *e;
@@ -961,6 +962,7 @@ void PlayerSfxInit(PlayerSfxView *ctx, PlyrSfx *e, void *arg) {
 
 #pragma push
 
+/* needs #pragma inline_depth(0): without it ClearAllPlyrData inlines PlayerSfxClearData instead of calling it (30 -> 46 instructions) ; no pragma-free source found */
 #pragma inline_depth(0)
 void ClearAllPlyrData(void) {
     s32 i;

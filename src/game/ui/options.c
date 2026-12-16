@@ -1413,11 +1413,8 @@ void do_screenmenu(void) {
     DrawSprite(button_d_tex, 0x100 - w / 2, 0xD0, w, w, scale);
 }
 
-#pragma push
 #define CTL_RGB(d) ((u8)((s32 *)((d) + 0xE4))[2] | ((u8)((s32 *)((d) + 0xE4))[0] << 16 | (u8)((s32 *)((d) + 0xE4))[1] << 8))
 
-#pragma push
-#pragma opt_propagation off
 void do_controlsmenu(OPTMENU *menu, s32 arg1) {
     u8 *d = (u8 *)optitems_audio;
     s32 j;
@@ -1426,8 +1423,8 @@ void do_controlsmenu(OPTMENU *menu, s32 arg1) {
     s32 w;
     s32 i;
     s32 h;
-    u8 *s;
-    u8 *t;
+    CTLBLIT *s;
+    CTLLABEL *t;
     s32 x;
     s32 y;
     u32 color;
@@ -1435,10 +1432,9 @@ void do_controlsmenu(OPTMENU *menu, s32 arg1) {
     if (arg1 >= 0) {
         font = control_style;
         for (i = 0; i < 3; i++) {
-            s = d + i * sizeof(CTLBLIT);
-            s += 0x1DD8;
-            mbBlitCalcWidth(*(void **)(s + 0x14), *(s32 *)(s + 4), *(s32 *)(s + 8), -1.0f);
-            mbBlitProject(((CTLBLIT *)s)->win, ((CTLBLIT *)s)->w, ((CTLBLIT *)s)->h);
+            s = &((CTLBLIT *)(d + 0x1DD8))[i];
+            mbBlitCalcWidth(s->win, s->x, s->y, -1.0f);
+            mbBlitProject(s->win, s->w, s->h);
         }
         SetDrawStringScale(OPTCTL_SCALE);
         gLineSpacing = OPTCTL_DY;
@@ -1446,18 +1442,17 @@ void do_controlsmenu(OPTMENU *menu, s32 arg1) {
             str = GetStringListMsg(3, font);
             w = StringTextWidth(str, j, OPTCTL_SCALE);
             h = StringTextHeight(str, j, -1, OPTCTL_SCALE);
-            t = d + j * sizeof(CTLLABEL);
-            t += 0x1D18;
-            if (((CTLLABEL *)t)->type == 1) {
-                x = -(((CTLLABEL *)t)->x + 0x100);
-            } else if (((CTLLABEL *)t)->type == 2) {
-                x = -(((CTLLABEL *)t)->x + 0x100 - w / 2);
+            t = &((CTLLABEL *)(d + 0x1D18))[j];
+            if (t->type == 1) {
+                x = -(t->x + 0x100);
+            } else if (t->type == 2) {
+                x = -(t->x + 0x100 - w / 2);
             } else {
                 y = w / 2;
-                y = ((CTLLABEL *)t)->x + y;
+                y = t->x + y;
                 x = -(y + 0x100);
             }
-            y = ((CTLLABEL *)t)->y - h / 2;
+            y = t->y - h / 2;
             color = CTL_RGB(d);
             DrawStringText(x, y, OPTCTL_FONT, color, str, j);
         }
@@ -1465,8 +1460,6 @@ void do_controlsmenu(OPTMENU *menu, s32 arg1) {
         gLineSpacing = 0;
     }
 }
-#pragma pop
-#pragma pop
 
 static inline void fn_8007234C_draw(VolumeBar *bar, OPTMENU *obj, OPTITEM *e, s32 t, s32 sel) {
     s32 x = t + OPTMENU_VOL_DY;
@@ -1727,6 +1720,7 @@ static inline void DrawButtonText(s32 x, s32 y, u32 color, char *str, s32 z) {
     SetTextZ(obj, z);
 }
 
+/* needs opt_propagation off: without it show_optmenu's frame grows from 216 to 256 bytes, operands of several adds swap and the packed text colours trade registers (r25/r26) ; no pragma-free source found */
 #pragma opt_propagation off
 void show_optmenu(OPTMENU *menu) {
     u8 *game = gWinGlobals;

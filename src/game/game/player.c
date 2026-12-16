@@ -3445,6 +3445,7 @@ static inline BOOL isDifferent_800755C4(f32 a, f32 b) {
     return a != b;
 }
 
+/* needs #pragma opt_propagation off: without it debug_player_pos grows its frame from 112 to 120 bytes and moves x/y/v up 4 bytes; writing the joymag test without isDifferent_800755C4 fixes the frame but swaps f0/f1 or shifts the literal labels ; no pragma-free source found */
 #pragma opt_propagation off
 void debug_player_pos(s32 arg0) {
     s32 unused[4];
@@ -3809,6 +3810,7 @@ static void SetPlayerLevel(Player* p, f32 flevel) {
     PlayerUpdateAtts((void *)p, p->character, NULL);
     p->health = 100.0 * (level - 1) + 500.0;
 }
+/* needs #pragma auto_inline off: stops PlayerLoadSaveFile from inlining change_player and player_get_from_save from inlining LevelToExp ; no pragma-free source found */
 #pragma auto_inline off
 
 
@@ -4151,6 +4153,7 @@ static inline s32 any_player_walking(void) {
  * the first string used here (functions from the 0x80074F78.. fragments not
  * merged into this file yet). Remove once those functions are merged. */
 
+/* needs #pragma opt_propagation off: without it do_players colors its locals one register lower (r28 for the -1 sentinel instead of r19, r19-r25 instead of r20-r26) ; no pragma-free source found */
 #pragma opt_propagation off
 s32 do_players(void) {
     Player* p;
@@ -7487,6 +7490,7 @@ static inline BOOL fn_8007B558_ask(char *msg) {
     return saveMenuPrompt(msg, opts, 2) == 0 ? TRUE : FALSE;
 }
 
+/* needs #pragma opt_propagation off: without it set_hidden_player grows its frame from 176 to 184 bytes and schedules the li r7,-1 after the powerup_state store ; no pragma-free source found */
 #pragma opt_propagation off
 s32 set_hidden_player(PlayerHiddenView *p) {
     char *ok[1];
@@ -8108,6 +8112,7 @@ static inline void player_dies_8007C3FC(s32 i) {
 
 
 /* Stand-in for the 0x2C4 bytes of the TU's .rodata pool that precede this unit's literals (target addresses them as lbl_80113AE0+0x60C..). */
+/* needs #pragma auto_inline on: lets ClosestChest inline sqrtf_8007F32C under the file's auto_inline off while the out-of-line copy (and its .sdata2 literals) is still emitted; declaring it inline drops that copy ; no pragma-free source found */
 #pragma auto_inline on
 static f32 sqrtf_8007F32C(f32 x) {
     volatile f32 y;
@@ -10030,6 +10035,7 @@ void mini_inventory_update(s32 arg0) {
 
 
 
+/* needs #pragma opt_propagation off: without it mini_inventory_draw_label loads label_string into r4 and copies it to r7 instead of loading it into r7 ; no pragma-free source found */
 #pragma opt_propagation off
 void mini_inventory_draw_label(s32 arg0) {
     MiniInvState *e = &mini_inv[arg0];

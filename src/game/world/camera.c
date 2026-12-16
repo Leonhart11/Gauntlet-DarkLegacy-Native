@@ -2999,6 +2999,7 @@ static inline void SetAngles800231D4(Camera *cam) {
     cam->pyr[1] = get_yaw(&cam->wpos[0], &cam->attn[0]);
 }
 
+/* needs #pragma opt_propagation off: without it camera_run_mode swaps r5/r7 in the case-4 player search, keeping the gCameras[0].pn cursor in r5 and the player index in r7 ; no pragma-free source found */
 #pragma opt_propagation off
 static f32 yaw_from_offset(f32 base, f32 d, f32 scale) {
     return FixAngle(base + d / (10.0 * scale));
@@ -5288,6 +5289,7 @@ typedef struct CameraLevelScratch_80026CF0 {
 
 
 
+/* needs #pragma opt_common_subs off: without it camera_mode_level needs one more saved register (stmw r26 instead of r27) and shifts its player/camera pointers down one register ; no pragma-free source found */
 #pragma opt_common_subs off
 void camera_mode_level(s32 reset)
 {
@@ -6097,6 +6099,7 @@ extern s32 cam_dir;
 extern s32 gNumTransmitters;
 extern s32 level_intro_state;
 extern s32 gScriptedCameraState;
+/* needs #pragma opt_lifetimes off: without it camera_orbit_update splits cam, forming the slot pointer in r4 and the cams pointer in r30 instead of reusing r30 for both ; no pragma-free source found */
 #pragma opt_lifetimes off
 static f32 nearest_dist(f32 *a, f32 *b) {
     f32 best = 100000.0f;
@@ -7035,6 +7038,7 @@ static inline void MoveEnt28394(CameraView_80028394 *e, f32 x, f32 y, f32 z) {
     e->attn[2] += z;
 }
 
+/* needs #pragma opt_propagation off: without it pitch_step multiplies into f0 and rounds into f1 instead of working in f1, and camera_mode_spin grows its frame from 72 to 80 bytes; reusing diff fixes pitch_step but shrinks calc_cam_pyr_8002A97C's frame, which inlines it ; no pragma-free source found */
 #pragma opt_propagation off
 static f32 pitch_step(f32 diff, f32 rate) {
     f32 step = 0.02 * diff;
@@ -7085,6 +7089,7 @@ void camera_mode_spin(s32 idx) {
 
 
 
+/* needs #pragma opt_propagation off: without it camera_approach_yaw swaps f4/f5, keeping the current yaw in f4 and the wrapped delta in f5 ; no pragma-free source found */
 #pragma opt_propagation off
 f32 camera_approach_yaw(void *cam, f32 target) {
     s32 snap;
@@ -7568,6 +7573,7 @@ static inline f32 fabsf_inline2(f32 x) {
 }
 
 #pragma push
+/* needs #pragma opt_lifetimes off: without it DiffRate_8002951C splits cam, forming the slot pointer in r4 and the cams pointer in r30 instead of reusing r29 for both ; no pragma-free source found */
 #pragma opt_lifetimes off
 void DiffRate_8002951C(s32 arg0) {
     CameraStateView_8002951C *mgr = &gCameraState_8002951C;
@@ -8452,6 +8458,7 @@ static inline BOOL Blocked_2ABE0(CameraView_8002ABE0 *cam) {
     return hit;
 }
 
+/* needs #pragma opt_lifetimes off: without it get_cam_wpos_8002ABE0 splits cam, copying old_wpos through r3 instead of r30, and swaps r4/r5 in the cam_dir turn search ; no pragma-free source found */
 #pragma opt_lifetimes off
 void get_cam_wpos_8002ABE0(s32 arg0) {
     CameraStateView_8002ABE0 *g = &gCameraState_8002ABE0;
@@ -9381,6 +9388,7 @@ f32 atan2(f32, f32);
 
 
 static inline f32 dummy_unused_placeholder(void);
+/* needs #pragma opt_propagation off: without it get_yaw grows its frame from 80 to 88 bytes and swaps f30/f31 between dz and dx ; no pragma-free source found */
 #pragma opt_propagation off
 f32 get_yaw(f32 *to, f32 *from) {
     f32 dx = to[0] - from[0];

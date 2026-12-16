@@ -1540,7 +1540,7 @@ void pbDiagDrawTexLabel(MODELHEADER *arg0, s32 arg1) {
     }
 }
 
-#pragma push
+/* needs opt_propagation off: without it pbDiagDrawObject reuses the loop's hoisted 0x1000000 in r25 for the colours after the model-list loop instead of rematerialising it in r27, which moves oldColour from r24 to r27 ; no pragma-free source found */
 #pragma push
 #pragma opt_propagation off
 s32 pbDiagDrawObject(void) {
@@ -1639,7 +1639,6 @@ s32 pbDiagDrawObject(void) {
     }
     return 0;
 }
-#pragma pop
 #pragma pop
 
 void pbDiagDrawColorBars(void) {

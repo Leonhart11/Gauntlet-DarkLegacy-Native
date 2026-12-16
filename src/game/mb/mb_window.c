@@ -126,6 +126,7 @@ void MBWindowTo3D(s16* scr, MBCamNode* node, f32* out, f32 depth) {
 }
 
 /* 0x800BB8E8 - 3D world point -> screen (s16 x,y), optional eye-space out */
+/* needs opt_propagation off: without it MBWindowProject copies sx to f0 (extra fmr) before clamping it and creates one more temporary, shifting later @N labels ; no pragma-free source found */
 #pragma opt_propagation off
 void MBWindowProject(f32* pt, MBCamNode* node, f32* outEye, s16* outScr) {
     f32 rel[3];
@@ -208,10 +209,7 @@ MBWINDOW* MBWindowInit(f32 ang, f32 hang) {
 }
 
 /* 0x800BBB70 - set zoom: vertical FOV -> (ang, hang) via aspect, then
- * projection. Negative zoom uses the raw display aspect.
- * PARKED residual: target materializes z=zoom as fmr f30,f31 in the then
- * branch (copy survives); ours copy-propagates - the gcontrolpads
- * rematerialization/copy class. Structure otherwise exact. */
+ * projection. Negative zoom uses the raw display aspect. */
 /* fmuls operand-order escape: with both operands opaque params the inliner
  * preserves text order (MWCC canonicalizes visible-const mults const-first). */
 static f32 mulf(f32 a, f32 b) {
@@ -222,6 +220,7 @@ static double muld(double a, double b) {
     return a * b;
 }
 
+/* needs opt_lifetimes off, opt_propagation off: without them MBWindowZoom uses zoom (f31) directly in the then-branch tan argument instead of its copy z (fmr f30,f31 first), and creates 3 more temporaries, shifting later @N labels ; no pragma-free source found */
 #pragma opt_lifetimes off
 #pragma opt_propagation off
 void MBWindowZoom(f32 zoom) {

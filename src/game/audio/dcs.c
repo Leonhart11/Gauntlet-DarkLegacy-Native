@@ -635,7 +635,6 @@ s32 dcsBankUnload(u32* arg0) {
 }
 
 /* 0x800D2A68 */
-#pragma push
 static inline s32 findFreeSlotG800D2A68(void) {
     s32 i;
 
@@ -650,7 +649,6 @@ static inline s32 findFreeSlotG800D2A68(void) {
     return i;
 }
 
-#pragma opt_lifetimes off
 s32 dcsReadVags(FileBuf* file, BankHeader* hdr) {
     s32 idx;
     DcsSample* slot;
@@ -674,9 +672,7 @@ s32 dcsReadVags(FileBuf* file, BankHeader* hdr) {
             err = 1;
             break;
         }
-        slot = (DcsSample*)((u8*)dcsBanks + idx * 0x4C);
-        slot = (DcsSample*)((u8*)slot + 0x80);
-        if (slot->memSPU.address != 0 || slot->memEE.address != 0) {
+        if ((slot = &dcsSamples[idx])->memSPU.address != 0 || slot->memEE.address != 0) {
             printf("DCSFATAL: ");
             printf("OVERWRITE existing SAMPLE (%d)\n", idx);
             listVerifyHook();
@@ -733,7 +729,6 @@ s32 dcsReadVags(FileBuf* file, BankHeader* hdr) {
     }
     return err;
 }
-#pragma pop
 
 /* 0x800D2CEC */
 s32 dcsReadCalls(FileBuf* file, BankHeader* hdr) {
@@ -849,9 +844,7 @@ done:
 }
 
 /* 0x800D30B4 */
-#pragma push
-#pragma cplusplus on
-extern "C" s32 dcsBankCheckSamples(s32 arg0, s32 arg1) {
+s32 dcsBankCheckSamples(s32 arg0, s32 arg1) {
     s32 i;
     u16* p;
     s32 v;
@@ -877,7 +870,6 @@ extern "C" s32 dcsBankCheckSamples(s32 arg0, s32 arg1) {
     }
     return 0;
 }
-#pragma pop
 
 /* 0x800D3184 */
 static inline u32 getPos0(AXPBADDR* p) { return (p->endAddressHi << 16) + p->endAddressLo; }

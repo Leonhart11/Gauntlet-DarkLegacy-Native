@@ -352,6 +352,7 @@ void DoTexModSeqSub(int ctx, TEXMOD* tm, int frame)
     }
 }
 
+/* needs #pragma opt_lifetimes off: without it CalcTexScroll splits t/d5 live ranges (t - lo leaves f1, d5 moves from f6 to f5) and reorders its float literals ; no pragma-free source found */
 #pragma opt_lifetimes off
 float CalcTexScroll(float t, float lo, float hi, int frame, float* out)
 {

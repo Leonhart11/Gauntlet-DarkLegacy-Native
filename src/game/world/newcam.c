@@ -875,6 +875,7 @@ static inline s32 LimitTranslate(NcCamera* cam)
  * re-converges (9 ticks), clears the scripted state, and stops the path.
  * [caller: UpdateCam]
  */
+/* needs #pragma opt_propagation off: without it StdCamStartUpdate places tmp at sp+64 instead of sp+60, copies StdCam via r4 before r29, and stores 0 to level_intro_state/gScriptedCameraState from r4 after the ZOOM_FRAMES store ; no pragma-free source found */
 #pragma opt_propagation off
 void StdCamStartUpdate(void) {
     NcCamera tmp;

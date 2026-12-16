@@ -507,6 +507,7 @@ s32 ScrollTextListNum(s32 arg0, s32 arg1) {
     return gScrollMsgList[arg0].lists[arg1].count;
 }
 
+/* needs opt_propagation off: GetScrollListMsg code is the same without it, but it creates one more compiler temporary, shifting every later anonymous @N label by one ; no pragma-free source found */
 #pragma push
 #pragma opt_propagation off
 s32 GetScrollListMsg(s32 arg0, s32 arg1, s32 arg2) {
@@ -554,6 +555,7 @@ static inline SlotView *getSlot(BTextPoolView *base, s32 i) {
     return (SlotView *)((u8 *)base + i * sizeof(StrList));
 }
 
+/* needs opt_propagation off: without it DrawScrollListText computes the inlined getEntry address as base + (i*68 + 0x838) instead of (base + i*68) + 0x838, and the stack frame shrinks from 88 bytes ; no pragma-free source found */
 #pragma opt_propagation off
 void DrawScrollListText(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5, s32 arg6, s32 arg7, s32 arg8) {
     BTextPoolView *base = (BTextPoolView *)font_info;
@@ -968,6 +970,7 @@ s32 TextHeightMLines(s32 font, char *str, f32 scale) {
     return (lines + 1) * height;
 }
 
+/* needs optimization_level 1: without it FontHeight's epilogue loads (lwz r0, mtlr, lfd f31) are not interleaved with the float-to-int conversion ; no pragma-free source found */
 #pragma push
 #pragma optimization_level 1
 s32 FontHeight(s32 font, f32 arg0) {

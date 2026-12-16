@@ -624,19 +624,13 @@ int MLMReadFile(char* wad, char* name, int maxLen, void* dest)
     return MLMReadFileInline(wad, name, maxLen, dest);
 }
 
-#pragma opt_propagation off
-int xReadFileSection(char* wad, char* name, register int maxLen, register void* dest)
+int xReadFileSection(char* wad, char* name, int maxLen, void* dest)
 {
     char full[256];
     char tmp[256];
     int fd;
     int size;
     int read;
-    register void* output;
-    register int limit;
-
-    limit = maxLen;
-    output = dest;
 
     if (wad != NULL) {
         sprintf(tmp, "%s/%s", wad, name);
@@ -667,10 +661,10 @@ int xReadFileSection(char* wad, char* name, register int maxLen, register void* 
     if (size & 0xf) {
         size += 0x10 - (size & 0xf);
     }
-    if (limit <= 0 || limit > size) {
-        limit = size;
+    if (maxLen <= 0 || maxLen > size) {
+        maxLen = size;
     }
-    read = sceRead(fd, output, limit);
+    read = sceRead(fd, dest, maxLen);
     sceClose(fd);
     return read;
 }

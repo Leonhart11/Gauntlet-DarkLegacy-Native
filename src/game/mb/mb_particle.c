@@ -2392,9 +2392,7 @@ void getOrthoVecs(f32 *arg0, f32 *arg1, f32 *arg2) {
     arg1[2] = -(x * x) - y * y;
 }
 
-#pragma push
-#pragma cplusplus on
-extern "C" void getCurrentDir(Psys *obj, f32 *m, f32 *out) {
+void getCurrentDir(Psys *obj, f32 *m, f32 *out) {
     f32 rx, ry, rz;
     f32 len;
     f32 scale;
@@ -2413,7 +2411,6 @@ extern "C" void getCurrentDir(Psys *obj, f32 *m, f32 *out) {
     out[1] = ry * scale;
     out[2] = rz * scale;
 }
-#pragma pop
 
 /* Functions from 0x800CDB74 to 0x800CDBE0, found by decomp-toolkit. */
 #include "common.h"
@@ -2637,6 +2634,7 @@ static inline int inline_fn(Psys *arg0, Psys *arg1)
  * Wires dir_func/pos_func/ppos_func based on the emit distribution and
  * animation flags, then carves the per-psys buffers out of the block pool (or
  * the world arena). Giant (NonMatching); documented flow. */
+/* needs #pragma opt_propagation off: without it setupNewPMode_800CDCE4 grows its frame from 312 to 432 bytes, swaps r29/r30, reorders the float temps of the size estimate and drops the register copies of the getNewPos/getNewDir function pointers ; no pragma-free source found */
 #pragma opt_propagation off
 static void setupNewPMode_800CDCE4(Psys* p) {
     char msg[200];
@@ -3239,9 +3237,7 @@ s32 MBPsysSetDebugNode(u32 arg0, s32 arg1) {
     return 0;
 }
 
-#pragma push
-#pragma cplusplus on
-extern "C" u8 *MBNewWorldPsys(s32 arg0, s32 arg1, u32 arg2, s32 arg3, char *arg4, s32 arg5) {
+u8 *MBNewWorldPsys(s32 arg0, s32 arg1, u32 arg2, s32 arg3, char *arg4, s32 arg5) {
     u8 *data;
     u8 *obj;
 
@@ -3267,7 +3263,6 @@ extern "C" u8 *MBNewWorldPsys(s32 arg0, s32 arg1, u32 arg2, s32 arg3, char *arg4
     }
     return obj;
 }
-#pragma pop
 
 /* PSYS viewed with its PSYSPARM unions as plain float quads (the MBPsysSet*
  * setters and setWorldParms write e_rate / p_parms element-wise). */

@@ -467,6 +467,7 @@ s32 ControllerMessageBox(s32 mask, s32 arg1, s32 page, s32 arg3) {
     return 0;
 }
 
+/* needs dont_inline on: stops ControllerMessageBox from inlining the empty ticks_for_firescroll (deferred auto-inlining in this file) ; no pragma-free source found */
 #pragma dont_inline on
 s32 ticks_for_firescroll(void) {
     return 0;
@@ -936,6 +937,7 @@ void draw_fullscreen_inventory(void) {
     LoadVU1GameLogic();
 }
 
+/* needs dont_inline on: stops ScreenSaverUpdateWeap and ScreenSaverStart from inlining ScreenSaverStartWeap ; no pragma-free source found */
 #pragma dont_inline on
 static void ScreenSaverStartWeap(s32 idx) {
     sWeapons[idx].node = MBNewNode(gScreenSaverNode, 0, 0);

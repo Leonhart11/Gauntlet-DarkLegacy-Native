@@ -328,13 +328,13 @@ s32 cardMount(s32 chan, void* workArea, s32 arg3)   { return cardSubmitCommand(c
 /* 0x800DC5F4 */
 s32 cardGetResult(void) { return gCardMgr.result; }
 
-/* 0x800DC604 - post a command if the worker is idle, else return last result */
-#pragma opt_common_subs off
+/* 0x800DC604 - post a command if the worker is idle, else return last result.
+ * The lock names gCardMgr and the unlock the gCardBuf view (M) of the same
+ * mutex, so the two addresses are not merged into one saved register. */
 static s32 cardSubmitCommand(s32 chan, s32 cmdType, s32 param1, void* param2, s32 param3) {
     s32 ret;
     s32* command;
-    (void)param3;
-    OSLockMutex(&M.mutex);
+    OSLockMutex(&gCardMgr.mutex);
     if (*(command = &M.command) != -1) {
         ret = M.result;
     } else {
@@ -352,7 +352,6 @@ static s32 cardSubmitCommand(s32 chan, s32 cmdType, s32 param1, void* param2, s3
     OSUnlockMutex(&M.mutex);
     return ret;
 }
-#pragma opt_common_subs reset
 
 /* 0x800DC6A4 - create/overwrite a save file (atomically, via a "~name" temp)
  * and refresh the in-RAM directory cache. `stat` describes the file, `data`
@@ -479,6 +478,7 @@ static s32 cardDoWrite(s32 chan, CARDStat* stat, void* data) {
 /* 0x800DCAC0 - (re)build the in-RAM directory: scan every CARD file, keep the
  * ones belonging to the current disc, salvage/purge orphaned "~name" temps,
  * and cache each save's icon/banner block into its directory entry. */
+/* needs opt_propagation off: without it cardDoLoad stores a literal 0 to M.dirCount instead of res (r21), swaps the mutex2/dirCount registers (r30/r29) and the icon-loop temps (r8/r9), and grows the frame from 160 to 168 bytes ; no pragma-free source found */
 #pragma opt_propagation off
 static s32 cardDoLoad(s32 chan, void* dirBuf) {
     CARDFileInfo info;

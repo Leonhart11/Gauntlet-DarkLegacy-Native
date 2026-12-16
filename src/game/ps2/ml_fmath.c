@@ -438,6 +438,7 @@ static inline void createDirNormalize(f32* vector, volatile f32* root)
 }
 
 /* 0x800BD488 */
+/* needs opt_propagation off: without it CreateDirMatrix's stack frame grows from 64 to 104 bytes (all spill slots move) ; no pragma-free source found */
 #pragma opt_propagation off
 void CreateDirMatrix(f32* matrix, f32* direction, f32* up)
 {
@@ -879,6 +880,7 @@ void MulMat4(f32* lhs, f32* rhs, f32* out)
 }
 
 /* Post-multiply by a roll rotation. */
+/* needs opt_propagation off: without it RollMat3's stack frame grows from 64 to 72 bytes (magnitude slot 24 -> 32) ; no pragma-free source found */
 #pragma opt_propagation off
 void RollMat3(f32* matrix, f32 angle)
 {
@@ -908,6 +910,7 @@ void RollMat3(f32* matrix, f32 angle)
 #pragma opt_propagation reset
 
 /* Post-multiply by a pitch rotation. */
+/* needs opt_propagation off: without it PitchMat3's stack frame grows from 64 to 72 bytes (magnitude slot 24 -> 32) ; no pragma-free source found */
 #pragma opt_propagation off
 void PitchMat3(f32* matrix, f32 angle)
 {
@@ -937,6 +940,7 @@ void PitchMat3(f32* matrix, f32 angle)
 #pragma opt_propagation reset
 
 /* Post-multiply by a yaw rotation. */
+/* needs opt_propagation off: without it YawMat3's stack frame grows from 48 to 56 bytes (magnitude slot 24 -> 36) ; no pragma-free source found */
 #pragma opt_propagation off
 void YawMat3(f32* matrix, f32 angle)
 {
@@ -971,6 +975,7 @@ void YawMat3(f32* matrix, f32 angle)
 #pragma opt_propagation reset
 
 /* Pre-multiply by a roll rotation. */
+/* needs opt_propagation off: without it WRollMat3's stack frame grows from 64 to 72 bytes (magnitude slot 24 -> 32) ; no pragma-free source found */
 #pragma opt_propagation off
 void WRollMat3(f32* matrix, f32 angle)
 {
@@ -1002,6 +1007,7 @@ void WRollMat3(f32* matrix, f32 angle)
 #pragma opt_propagation reset
 
 /* Pre-multiply by a pitch rotation. */
+/* needs opt_propagation off: without it WPitchMat3's stack frame grows from 64 to 72 bytes (magnitude slot 24 -> 32) ; no pragma-free source found */
 #pragma opt_propagation off
 void WPitchMat3(f32* matrix, f32 angle)
 {
@@ -1031,6 +1037,7 @@ void WPitchMat3(f32* matrix, f32 angle)
 #pragma opt_propagation reset
 
 /* Pre-multiply by a yaw rotation. */
+/* needs opt_propagation off: without it WYawMat3's stack frame grows from 64 to 72 bytes (magnitude slot 24 -> 32) ; no pragma-free source found */
 #pragma opt_propagation off
 void WYawMat3(f32* matrix, f32 angle)
 {

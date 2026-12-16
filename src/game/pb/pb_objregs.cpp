@@ -483,6 +483,7 @@ void pbDrawVerts(s32 n, DrawVtx *v) {
 }
 
 /* sSetGFXEnv (0x800C40B8) */
+/* needs dont_inline on: stops sDrawGeom from inlining sSetGFXEnv ; no pragma-free source found */
 #pragma push
 #pragma dont_inline on
 void sSetGFXEnv(GfxEnv *arg0) {
@@ -1010,9 +1011,6 @@ void sDrawGeom(u32 *dl, void *mtx, DoRegs *p, u32 mode) {
 }
 
 /* pbSetDORegs (0x800C5598) */
-#pragma push
-
-#pragma opt_lifetimes off
 s32 pbSetDORegs(s32 a, u32 b, s32 c, u32 d, u32 flags, u32 id, f32 (*g)[4], u32 *h, Material *mat) {
     PBGLOBAL *mgr = gWinGlobals;
     DoRegs *ctx = spaddr_doregs;
@@ -1020,7 +1018,6 @@ s32 pbSetDORegs(s32 a, u32 b, s32 c, u32 d, u32 flags, u32 id, f32 (*g)[4], u32 
     s32 n;
     u32 diff;
     s32 old;
-    s32 key;
     s32 hasList;
     s32 hasArg;
     u8 unused[0x18]; /* never referenced, but the original frame has room for it */
@@ -1045,7 +1042,7 @@ s32 pbSetDORegs(s32 a, u32 b, s32 c, u32 d, u32 flags, u32 id, f32 (*g)[4], u32 
             ctx->flags &= ~0x40;
         }
         if (d != 0 && !(flags & 0x4000)) {
-            key = (u16)d | (id << 16);
+            s32 key = (u16)d | (id << 16);
             ctx->flags |= 2;
             if (ctx->mCC != key) {
                 ctx->mCC = key;
@@ -1129,7 +1126,7 @@ s32 pbSetDORegs(s32 a, u32 b, s32 c, u32 d, u32 flags, u32 id, f32 (*g)[4], u32 
         setupKeepA(ctx, ctx->mE4);
         count = 8;
     } else if (d != 0) {
-        key = (u16)d | (id << 16);
+        s32 key = (u16)d | (id << 16);
         if (ctx->mCC != key) {
             ctx->mCC = key;
             setLmapInfo(ctx, id, d);
@@ -1145,14 +1142,12 @@ s32 pbSetDORegs(s32 a, u32 b, s32 c, u32 d, u32 flags, u32 id, f32 (*g)[4], u32 
     hasList = n ? 1 : 0;
     hasArg = g ? 2 : 0;
     ctx->m58 = n;
-    count = hasList + count;
-    count = hasArg + count;
+    count = hasArg + hasList + count;
     SetPerspectiveMode(1);
     SetViewportHeight(gVpScaleY);
     sDrawGeom(h, g, ctx, count);
     return 0;
 }
-#pragma pop
 
 /* pbInitDORegs (0x800C5B1C) */
 void pbInitDORegs(void) {

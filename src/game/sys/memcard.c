@@ -1640,8 +1640,7 @@ void *loadOpeningBanner(void) {
     return buf;
 }
 
-#pragma push
-
+/* needs scheduling 750: without it beginSaveTransaction computes top - 0x310000 (addis r3) before lis r4,0x31 for the dcsAramWriteTop call instead of after ; no pragma-free source found */
 #pragma push
 #pragma scheduling 750
 void beginSaveTransaction(void) {
@@ -1659,7 +1658,6 @@ void beginSaveTransaction(void) {
     cardStart(gCardStartBuf + 0x2000, 0x2000, 0x12);
     cardWaitResult();
 }
-#pragma pop
 #pragma pop
 
 

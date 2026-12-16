@@ -380,7 +380,7 @@ anode *AtreeNodePrevNode(anode *node, anode *first) {
     return p;
 }
 
-/* the target calls these from AtreeNodePrevNode/AtreeNodeSetParent/AtreeNodeInsert callers instead of inlining them */
+/* needs #pragma dont_inline on: stops AtreeNodeSetParent from inlining AtreeNodeLastSibling and AtreeInitSub from inlining AtreeNodeInsert (which would also emit an out-of-line lastSibling) ; no pragma-free source found */
 #pragma dont_inline on
 anode *AtreeNodeLastSibling(anode *node) {
     anode *last;
@@ -1122,6 +1122,7 @@ s32 DoAnimateTreeFrame(atree *arg0, s32 arg1, s32 arg2, s32 arg3) {
     return ret;
 }
 
+/* needs #pragma dont_inline on: stops AtreeInitLists from inlining AtreeSetEmpty (49 -> 76 instructions) ; no pragma-free source found */
 #pragma dont_inline on
 void AtreeSetEmpty(void) {
     s32 i;

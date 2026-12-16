@@ -408,8 +408,7 @@ f32 offset_step5[38] = {
  * address tables through unrelated data anchors rather than their symbols.
  * Remaining placeholder names await independent identity evidence. */
 char* shadowdesc[3] = { "SHADOW1L1", "SHADOW2L1", "SHADOW3L1" };
-/* force_active retains an object even when its remaining callers use only
- * another symbol plus a byte offset. It changes linker metadata, not values. */
+/* needs #pragma force_active on: keeps the spawn-choice and angoff tables in the link although their remaining users reach them only through another symbol plus a byte offset ; no pragma-free source found */
 #pragma force_active on
 /* Four file-local spawn choices, corroborated by the Xbox enemy.obj
  * int[4] declarations and both targets' -2/-3 branch table accesses. */
@@ -2652,6 +2651,7 @@ void move_logic04(int index)
     do_enemy_move(index);
 }
 
+/* needs #pragma opt_propagation off: without it move_logic05 folds the gEnemies+3608 offset into each access (lwz 3608 / lfs 4176 then addi) instead of forming e with lwzu 3608(r31) ; no pragma-free source found */
 #pragma opt_propagation off
 void move_logic05(int index)
 {
@@ -2771,6 +2771,7 @@ void move_logic05(int index)
 /* move_logic06 @0x80047BF0 (state 6, mirror of move_logic05).  Same IT-flee and
  * two-probe clearance search, but every heading correction rotates +pi/2 instead
  * of -pi/2, so it sweeps the opposite way around an obstacle. */
+/* needs #pragma opt_propagation off: without it move_logic06 folds the gEnemies+3608 offset into each access instead of forming e with lwzu, and grows its frame from 128 to 136 bytes ; no pragma-free source found */
 #pragma opt_propagation off
 void move_logic06(int index)
 {
@@ -3007,6 +3008,7 @@ static inline int is_chest(Item* ip)
  * (when >=0) overrides the milestone bearing with the guarded item's heading.  When
  * cornered it also validates the collided item (a live spawner of type 2) before
  * choosing a corner-avoidance offset from angoff08. */
+/* needs #pragma opt_propagation off: without it move_logic08 grows its frame from 112 to 128 bytes, keeps e in r30 instead of r6, and recomputes the player pointer from e->628 for each position access ; no pragma-free source found */
 #pragma opt_propagation off
 void move_logic08(int index)
 {
@@ -4149,6 +4151,7 @@ move:
  * but it always heads 180deg away from the target (pi + the facing bearing) and
  * corner-hugs that flee heading, counting stuck frames and snapping back to the
  * straight flee bearing after 10. */
+/* needs #pragma opt_propagation off: without it move_logic20 grows its frame from 88 to 104 bytes and computes the wrapped heading in f0/f1 with an extra fmr instead of f2 ; no pragma-free source found */
 #pragma opt_propagation off
 void move_logic20(s32 index)
 {

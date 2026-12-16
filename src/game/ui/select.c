@@ -1672,6 +1672,7 @@ s32 SelectLoadDone(void) {
 }
 
 
+/* needs auto_inline on: lets init_player_select and do_player_select inline check_active_players while its out-of-line copy (called from gamemain.c) is still emitted; the inline keyword drops that copy ; no pragma-free source found */
 #pragma auto_inline on
 s32 check_active_players(void) {
     s32 i;

@@ -639,6 +639,7 @@ u32 pool_init(u32 size) {
 }
 
 /* 0x800D5F94  insert a node (verified) */
+/* needs #pragma opt_common_subs off: without it list_insert_size swaps registers, keeping list head in r4 and the scan node in r5 instead of r5/r4 ; no pragma-free source found */
 #pragma opt_common_subs off
 void list_insert_size(MemList* list, MemListNode* node) {
     MemListNode** link;

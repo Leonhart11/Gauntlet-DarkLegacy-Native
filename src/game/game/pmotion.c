@@ -6830,9 +6830,7 @@ int PlayerNewFloor(FloorCollisionResult *a, Player *b, f32 *out) {
     return ret;
 }
 
-#pragma push
-#pragma cplusplus on
-extern "C" s32 PlayerCheckFloor(Player *arg0, WorldObj *arg1, f32 *arg2) {
+s32 PlayerCheckFloor(Player *arg0, WorldObj *arg1, f32 *arg2) {
     s32 found;
     WorldObj *cur;
 
@@ -6861,7 +6859,6 @@ extern "C" s32 PlayerCheckFloor(Player *arg0, WorldObj *arg1, f32 *arg2) {
     }
     return found;
 }
-#pragma pop
 
 static inline f32 AbsF(f32 x) { *(u32 *)&x &= 0x7FFFFFFF; return x; }
 static inline f32 VelAngle(f32 *v) { return fqdist(v[0], v[2]); }

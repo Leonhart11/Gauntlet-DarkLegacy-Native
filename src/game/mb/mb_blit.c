@@ -37,7 +37,7 @@ static const char str_DrawBlitNoTex[] = "DRAWBLIT COULD NOT LOAD TEX";
 u32 __OSBusClock : 0x800000F8;
 #define GetMs() ((u32)(OSGetTime() / (__OSBusClock / 4 / 1000)))
 
-/* dont_inline keeps gcontrolpadmanager::Initialize out of line, as in the target (it is called twice here). */
+/* needs #pragma dont_inline on: without it mbInitControlPads inlines both gcontrolpadmanager::Initialize calls (no out-of-line Initialize__18gcontrolpadmanagerFv) and the gcontrolpad/gcontrolpadmanager_c destructors are generated differently ; no pragma-free source found */
 #pragma dont_inline on
 void mbInitControlPads(void) {
     f32 t;

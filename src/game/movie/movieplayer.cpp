@@ -122,7 +122,9 @@ static inline s32 ScaleChroma(u8 c) {
     return c * 0xE0 / 512 + 8;
 }
 
+/* needs dont_inline on: stops VQDecodeFull16 and VQDecodeDelta16 from inlining VQCodebookToYUY2/VQCodebookToUYVY ; no pragma-free source found */
 #pragma dont_inline on
+/* needs opt_propagation off, opt_lifetimes off: without them VQCodebookToYUY2/UYVY fold the two +8 chroma offsets of src[1]/src[4] into one add chain, reorder the src[1]/src[4] loads, and create 2 more temporaries, shifting later @N labels ; no pragma-free source found */
 #pragma opt_propagation off
 #pragma opt_lifetimes off
 void VQCodebookToYUY2(void* arg0, u8* src, s32 n) {
@@ -434,6 +436,7 @@ static inline void ConvertEntry(VQDecoder* arg0, u8* entry) {
     VQYCbCrToRGB(arg0, entry + 9);
 }
 
+/* needs opt_propagation off: VQDecodeDelta24 code is the same without it, but it creates 2 more compiler temporaries, shifting every later anonymous @N label ; no pragma-free source found */
 #pragma opt_propagation off
 s32 VQDecodeDelta24(VQDecoder* arg0, s32 arg1, u8* arg2, BmpHeader* arg3, u8* dst) {
     u8* row;
@@ -753,6 +756,7 @@ s32 MovieValidateFrameFormat(void *unused, void *arg1, s32 unused2) {
 
 #pragma push
 
+/* needs auto_inline off: stops MoviePlayer::Open from inlining VQGetOutputFormat ; no pragma-free source found */
 #pragma auto_inline off
 s32 VQGetOutputFormat(void* arg0, BmpHeader *arg1, BmpHeader *arg2) {
     s32 width;
@@ -995,6 +999,7 @@ static inline u8 fn_800D9F20_read(u8 *dst, u32 offset, u32 size) {
     return MovieStreamReadAudio(&gMovieStreamState->stream, dst, offset, size);
 }
 
+/* needs auto_inline off: stops MoviePlayer::Update from inlining MovieServeAudio ; no pragma-free source found */
 #pragma auto_inline off
 void MovieServeAudio(MovieAudioState *p) {
     u32 n;
@@ -1229,6 +1234,7 @@ static void MovieResetClock(MoviePlayer* player) {
 }
 
 u8 MovieParseAviHeader(MoviePlayer* this_, u8* data);
+/* needs defer_codegen on: defers codegen of the rest of the file, which sets the .rodata/.sdata2 literal order used by Open/PlayVQMovie/Update and the frame layout of the MoviePlayerBase destructor (39 vs 23 instructions without it) ; no pragma-free source found */
 #pragma defer_codegen on
 #include "game/movie/moviebase_dtor.h"
 MoviePlayer::MoviePlayer() {

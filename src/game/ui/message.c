@@ -706,6 +706,7 @@ void msgInit(void) {
     gMsgDescCount = 0x100;
 }
 
+/* needs opt_lifetimes off, opt_propagation off: without them msgWidth computes (name1 + name2) + 12 in r3 instead of name2 + (name1 + 12) in r4 ; no pragma-free source found */
 #pragma push
 #pragma opt_lifetimes off
 #pragma opt_propagation off

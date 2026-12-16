@@ -230,6 +230,7 @@ f32 missile_start_offset[3] = {0.0f, -0.5f, -1.25f};
 f32 shot_light_color[3] = {2.0f, 0.0f, 0.0f};
 
 /* ---- .bss ---- */
+/* needs #pragma cplusplus on: without it (C mode, extern "C" block removed) the .bss block is laid out EnemyMissileTree, PlayerMissileTreeInfo, FamiliarSpit, ... instead of definition order, shifting the offsets InitPlayerMissiles and PlayerStartMissile use ; no pragma-free source found */
 #pragma push
 #pragma cplusplus on
 extern "C" {
@@ -1120,14 +1121,9 @@ void CalcTargetDir(f32 *v, f32 a, f32 b, f32 c, f32 d) {
     v[1] = b * (0.5 * c * (len * b) + (v[1] + d) * (a * scale));
 }
 
-#pragma push
-#pragma cplusplus on
-
-extern "C" {
 extern void *gWadAtreeHeaders[];
-}
 
-extern "C" void InitEnemyMissiles(s32 arg0) {
+void InitEnemyMissiles(s32 arg0) {
     char buf[32];
     s32 i;
     char *p;
@@ -1145,7 +1141,6 @@ extern "C" void InitEnemyMissiles(s32 arg0) {
         }
     }
 }
-#pragma pop
 
 typedef struct CombatPlayerModelSlot {
     u8 _pad00[0x30];

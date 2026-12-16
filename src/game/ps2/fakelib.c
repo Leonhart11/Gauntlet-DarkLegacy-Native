@@ -90,6 +90,7 @@ s32 sceFsReset(void) {
     return 0;
 }
 
+/* needs exceptions on: emits the extab/extabindex entry for sceFileExists (exception tables only, no source construct controls them) ; no pragma-free source found */
 #pragma push
 #pragma exceptions on
 
@@ -98,9 +99,11 @@ u8 sceFileExists(void) {
 }
 #pragma pop
 
+/* needs exceptions on: emits the extab/extabindex entry for sceFileSize (exception tables only, no source construct controls them) ; no pragma-free source found */
 #pragma push
 #pragma exceptions on
 
+/* needs optimize_for_size on: without it sceFileSize saves/restores r28-r31 with 4 stw/lwz pairs instead of stmw/lmw ; no pragma-free source found */
 #pragma optimize_for_size on
 s32 sceFileSize(char *path) {
     FileInfo info;
@@ -160,6 +163,7 @@ s32 sceWrite(void) {
     return 0;
 }
 
+/* needs exceptions on: emits the extab/extabindex entry for sDvdReadSync (exception tables only, no source construct controls them) ; no pragma-free source found */
 #pragma push
 #pragma exceptions on
 
@@ -237,6 +241,7 @@ static inline s32 StreamAvail(StreamEntry *e, s32 left) {
 }
 
 
+/* needs exceptions on: emits the extab/extabindex entry for sceRead (exception tables only, no source construct controls them) ; no pragma-free source found */
 #pragma exceptions on
 s32 sceRead(s32 fd, u8 *dst, s32 size) {
     s32 toRead;
@@ -311,9 +316,11 @@ s32 sceIoctl(s32 fd, s32 req, void *arg) {
     return -1;
 }
 
+/* needs exceptions on: emits the extab/extabindex entry for sceClose (exception tables only, no source construct controls them) ; no pragma-free source found */
 #pragma push
 #pragma exceptions on
 
+/* needs optimize_for_size on: without it sceClose saves/restores r28-r31 with 4 stw/lwz pairs instead of stmw/lmw ; no pragma-free source found */
 #pragma push
 #pragma optimize_for_size on
 s32 sceClose(s32 len) {
@@ -364,6 +371,7 @@ u32* fake_GS_DISPLAY1 = fake_reg_dummy;
 u32* fake_GS_DISPFB2 = fake_reg_dummy;
 u32* fake_GS_DISPLAY2 = fake_reg_dummy;
 
+/* needs exceptions on: emits the extab/extabindex entry for sceOpen (exception tables only, no source construct controls them) ; no pragma-free source found */
 #pragma exceptions on
 s32 sceOpen(char *path, u32 flags, ...) {
     StreamEntry *e;
@@ -470,6 +478,7 @@ void sceVu0ITOF0Vector(f32 *v0, s32 *v1) {
     v0[3] = v1[3];
 }
 
+/* needs exceptions on: emits the extab/extabindex entry for scePadGetState (exception tables only, no source construct controls them) ; no pragma-free source found */
 #pragma push
 #pragma exceptions on
 
@@ -488,6 +497,7 @@ s32 scePadSetActAlign(void) {
     return 1;
 }
 
+/* needs exceptions on: emits the extab/extabindex entry for scePadSetActDirect (exception tables only, no source construct controls them) ; no pragma-free source found */
 #pragma push
 #pragma exceptions on
 
@@ -508,9 +518,11 @@ s32 scePadInfoAct(void) {
     return 0;
 }
 
+/* needs exceptions on: emits the extab/extabindex entry for scePadRead (exception tables only, no source construct controls them) ; no pragma-free source found */
 #pragma push
 #pragma exceptions on
 
+/* needs opt_strength_reduction off: without it scePadRead walks sce_button_bits/sce_pressure_ids with a pointer instead of base + i*4 offset registers ; no pragma-free source found */
 #pragma opt_strength_reduction off
 s32 scePadRead(s32 index, s32 *pads, u8 *out) {
     f32 x;
@@ -542,8 +554,10 @@ s32 scePadRead(s32 index, s32 *pads, u8 *out) {
 }
 #pragma pop
 
+/* needs exceptions on: emits the extab/extabindex entry for scePadPortOpen (exception tables only, no source construct controls them) ; no pragma-free source found */
 #pragma push
 #pragma exceptions on
+/* needs optimize_for_size on: without it scePadPortOpen saves/restores r30-r31 with 2 stw/lwz pairs instead of stmw/lmw ; no pragma-free source found */
 #pragma optimize_for_size on
 BOOL scePadPortOpen(s32 arg0, s32 arg1) {
     s32 offset = arg1 + arg0 * 4;
@@ -563,6 +577,7 @@ s32 scePadPortClose(void) {
     return 1;
 }
 
+/* needs exceptions on: emits the extab/extabindex entry for sceMtapPortOpen (exception tables only, no source construct controls them) ; no pragma-free source found */
 #pragma push
 #pragma exceptions on
 
@@ -574,6 +589,7 @@ BOOL sceMtapPortOpen(s32 arg0) {
 }
 #pragma pop
 
+/* needs exceptions on: emits the extab/extabindex entry for sceMtapGetConnection (exception tables only, no source construct controls them) ; no pragma-free source found */
 #pragma push
 #pragma exceptions on
 BOOL sceMtapGetConnection(s32 arg0) {

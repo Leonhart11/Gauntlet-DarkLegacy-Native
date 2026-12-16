@@ -301,8 +301,8 @@ struct PBWINDOW** gCurWindowMirror = &pbg_cwin;
 extern u32 pbg_cfrm;
 /* GUESS: unreferenced 8-byte, 8-aligned zero-initialised .sdata object
  * (0x80343F18; the 4 bytes before it are alignment padding). Its real name
- * and type are unknown; an aggregate keeps it in .sdata, and force_active
- * keeps the linker from stripping it (nothing in the DOL references it). */
+ * and type are unknown; an aggregate keeps it in .sdata. */
+/* needs force_active on: keeps the unreferenced pb_frame_unused_reg in the link so the .sdata layout is preserved ; no pragma-free source found */
 #pragma force_active on
 PBGSReg pb_frame_unused_reg = {0};
 #pragma force_active reset
