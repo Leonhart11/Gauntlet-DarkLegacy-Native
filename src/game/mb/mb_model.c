@@ -5,6 +5,7 @@
 #include "game/ps2/ml_error.h"
 #include "game/sys/ml_mem.h"
 #include "game/sys/staticdata.h"
+#include "game/mb/mb_stats.h"
 
 /* ---- types ---- */
 typedef struct MBFileHandle {
@@ -150,7 +151,6 @@ void MBLockFonts(s32);
 void MBResetUnlockedFonts(s32);
 void MBResetFonts(void);
 void MBTreeInit(void);
-void MBInitStats(void);
 void MBInitPsys(void);
 void MBNewObject(s32, s32, s32, s32);
 void MBSetObject(s32, s32);

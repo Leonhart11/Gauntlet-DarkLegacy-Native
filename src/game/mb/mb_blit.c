@@ -8,6 +8,7 @@
 #include "game/ps2/ml_fmath.h"
 #include "game/sys/ml_mem.h"
 #include "game/mb/mb_struct.h"
+#include "game/mb/mb_stats.h"
 
 #undef NULL
 #define NULL 0
@@ -773,7 +774,6 @@ extern f32 HILITE_FRAMES;
 extern f32 HILITE_FRAC;
 extern f32 HILITE_END;
 extern f32 HILITE_END_INV;
-extern s32 mbFrameCounters[];
 extern u8 tempBlitPool[];
 s32 MBDrawBlits(MBNODE *arg0) {
     MBGlobalState *g = gWinGlobals;

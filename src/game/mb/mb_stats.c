@@ -9,6 +9,7 @@
  * (like MB_MAIN.CPP). MBInitStats clears both counter blocks.
  * The split of the 0x70 bytes into objects is inferred from the accesses. */
 #include "types.h"
+#include "game/mb/mb_stats.h"
 
 #ifdef __cplusplus
 extern "C" {

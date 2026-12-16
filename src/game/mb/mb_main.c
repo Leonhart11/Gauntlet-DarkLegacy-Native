@@ -87,6 +87,7 @@ typedef unsigned long size_t;
 #include "game/pbwindow.h"
 #include "game/ps2/fakelib.h"
 #include "game/mb/mb_lights.h"
+#include "game/mb/mb_stats.h"
 
 /* ---- MB_MAIN globals (resolved via symbols.txt / auto data objects) ---- */
 /* Screen block hung off PBWINGLOBALS::screen (partial view: only the
@@ -109,7 +110,6 @@ extern u32 sSeconds;             /* pbutils frame-time counter (owned by pbutils
 
 extern MBWorldWindow* gMBCurWindow; /* live MB window */
 
-extern s32 pixelsDrawn;         /* cleared each MBInit */
 extern u8 gDmaNullPacket;          /* MBInit registration blob (passed by address) */
 
 
@@ -153,7 +153,6 @@ extern void pbTreeTraverse(void);
 extern void pbInitDORegs(void);
 extern void pbDmaSchedule(int a, void* b, int c);
 extern void pbSetVirtualScreenSize(f32 w, f32 h);
-extern void MBInitStats(void);
 extern void MBOX_ResetModels(void);
 extern void MBTreeInit(void);
 extern void MBInitWindows(void);
