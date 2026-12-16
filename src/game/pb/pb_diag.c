@@ -1,6 +1,6 @@
 /* game/pb/pb_diag.c: 0x800a573c-0x800a87c8, merged from 13 single-function units. */
 #include "types.h"
-#include "game/ml_text.h"
+#include "game/ps2/ml_text.h"
 #include "game/mbobject.h"
 
 #ifndef offsetof

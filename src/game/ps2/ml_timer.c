@@ -6,13 +6,12 @@
  * matches natively using the recovered, twice-used init_timersFYB helper.
  */
 #include "types.h"
-#include "game/ml_text.h"
+#include "game/ps2/ml_text.h"
 #include "game/ps2/ml_timer.h"
 
 /* ------------------------------------------------------------------ */
 /* module state (.sdata / .sbss)                                       */
 /* ------------------------------------------------------------------ */
-extern s32 dbgTextFlagA;    /* OR 0x40000 into the drawn glyph flags     */
 
 /* ------------------------------------------------------------------ */
 /* externs (other TUs)                                                 */

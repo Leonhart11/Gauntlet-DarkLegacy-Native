@@ -1,4 +1,5 @@
 /* game/ps2/ml_error.c: 0x800BC2EC-0x800BC8D8. From sabishii-bit's Gauntlet decomp (game/ps2/ml_error.c), names mapped to this project's symbols. */
+#include "game/ps2/ml_text.h"
 /*
  * ml_error.c - Midway error/log subsystem (ML_ERROR.OBJ).
  *
@@ -151,8 +152,6 @@ s32 errors_inited;
 u8 num_errors;
 u8 next_error;
 u8 first_error;
-extern s32 dbgTextFlagA;
-extern s32 dbgTextFlagB;
 extern MLErrorWinGlobals* gWinGlobals;
 
 int vsprintf(char* dst, const char* format, va_list args);

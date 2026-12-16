@@ -2,7 +2,7 @@
 #include "common.h"
 #include "game/camera.h"
 #include "game/worlddata.h"
-#include "game/ml_text.h"
+#include "game/ps2/ml_text.h"
 #include "game/gamemode.h"
 
 /* newcam.c -- NEWCAM.OBJ (Gauntlet Dark Legacy camera system), Matching.

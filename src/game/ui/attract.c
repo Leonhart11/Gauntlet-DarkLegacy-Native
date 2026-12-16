@@ -1,5 +1,6 @@
 /* game/ui/attract.c: 0x800137bc-0x8001516c, merged from 16 single-function units. */
 #include "common.h"
+#include "game/ps2/ml_text.h"
 
 typedef struct {
     s32 x;
@@ -1127,7 +1128,6 @@ extern s32 welcome_timer;
 void init_moving_objects(s32);
 void GameDataInit(s32, s32, s32);
 void InitErrors(s32, s32);
-void text_clear(void);
 
 void new_attract_mode(s32 mode, s32 wave) {
     attract_mode = mode;

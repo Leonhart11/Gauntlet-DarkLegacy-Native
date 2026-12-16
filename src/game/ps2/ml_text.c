@@ -6,7 +6,7 @@
  * GC's rounded frames and every instruction/binding also agree with 70.
  */
 #include "types.h"
-#include "game/ml_text.h"
+#include "game/ps2/ml_text.h"
 #include "game/mb_font.h"
 /* ---- from __va_arg.h ---- */
 #ifndef __VA_ARG_H

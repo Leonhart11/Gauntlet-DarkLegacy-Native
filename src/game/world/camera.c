@@ -11,82 +11,7 @@
  */
 #include "common.h"
 
-/* ---- from game/ml_text.h ---- */
-#ifndef GAME_ML_TEXT_H
-#define GAME_ML_TEXT_H
-
-/* ---- from types.h ---- */
-#ifndef TYPES_H
-#define TYPES_H
-
-typedef signed char s8;
-typedef signed short s16;
-typedef signed long s32;
-typedef signed long long s64;
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned long u32;
-typedef unsigned long long u64;
-
-typedef volatile u8 vu8;
-typedef volatile u16 vu16;
-typedef volatile u32 vu32;
-typedef volatile u64 vu64;
-typedef volatile s8 vs8;
-typedef volatile s16 vs16;
-typedef volatile s32 vs32;
-typedef volatile s64 vs64;
-
-typedef float f32;
-typedef double f64;
-typedef volatile f32 vf32;
-typedef volatile f64 vf64;
-
-typedef int BOOL;
-typedef unsigned int uint;
-typedef unsigned long size_t;
-
-#define TRUE 1
-#define FALSE 0
-
-#ifndef NULL
-#define NULL 0
-#endif
-
-#ifdef __MWERKS__
-#define DECL_SECT(name) __declspec(section name)
-#define WEAKFUNC __declspec(weak)
-#else
-#define DECL_SECT(name)
-#define WEAKFUNC
-#endif
-
-#define SECTION_INIT DECL_SECT(".init")
-
-#ifdef __MWERKS__
-#define ATTRIBUTE_ALIGN(n) __attribute__((aligned(n)))
-#else
-#define ATTRIBUTE_ALIGN(n)
-#endif
-
-#endif
-
-/* ---- end types.h ---- */
-
-/* ML_TEXT entry points. Existing GC exports are retained until a coordinated
- * rename; in particular the color setter returns the previous signed color. */
-void dbgTextInit(void);
-void dbgTextPrintfCell(s32 color, s32 x, s32 line, const char* fmt, ...);
-void dbgTextPrintfCol(s32 x, s32 line, const char* fmt, ...);
-void dbgTextPrintfPx(s32 color, s32 x, s32 line, const char* fmt, ...);
-void xyechofc(s32 color, s32 x, s32 line, const char* fmt, ...);
-void xyechof(s32 x, s32 line, const char* fmt, ...);
-s32 text_set_color(s32 color);
-void text_clear(void);
-
-#endif
-
-/* ---- end game/ml_text.h ---- */
+#include "game/ps2/ml_text.h"
 /* camera.c -- head of CAMERA.OBJ (game camera system), NonMatching.
  *
  * Function names recovered from shell3D.pdb (CAMERA.OBJ) where anchored by a
@@ -10652,7 +10577,6 @@ void InitCamera(s32 resetAll)
                 }
                 case -1:
                 default: {
-                    void dbgTextPrintfCol(s32 x, s32 line, char* fmt, ...);
                     f32 saveA[3];
                     f32 saveW[3];
                     f32 d2[3];

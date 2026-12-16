@@ -1,6 +1,7 @@
 /* game/ui/btext.c: bitmap/box text and the SCROLLS message-resource system. */
 #include "types.h"
 #include "game/mb_font.h"
+#include "game/ps2/ml_text.h"
 
 #define TRUE 1
 
@@ -93,7 +94,6 @@ extern StrList gScrollMsgList[2];
 extern StrList gStringMsgList;
 extern char gTextFormatBuf[0x404];
 
-extern s32 gFontsInited;
 extern u32 pbLoad;
 extern u8 gDefaultFontData[];
 

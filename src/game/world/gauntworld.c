@@ -6,6 +6,7 @@
 #include "game/worlddata.h"
 #include "game/worldobj.h"
 #include "game/mbnode.h"
+#include "game/ps2/ml_text.h"
 
 /* ---- world animation (worldinfo.h only forward-declares these) ---- */
 struct worldanim {
@@ -202,7 +203,6 @@ extern f32 sLevelAmbientScale;
 extern f32 gGameTime;
 extern s32 *loaded_colworld;
 extern s32 *loaded_world;
-extern s32 dbgTextEnable;
 extern s32 gBoss398;
 extern s32 gBossDead;
 extern s32 gBossType;

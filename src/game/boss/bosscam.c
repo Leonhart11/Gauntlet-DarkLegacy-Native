@@ -2,6 +2,7 @@
 #include "types.h"
 #include "game/camera.h"
 #include "game/worlddata.h"
+#include "game/ps2/ml_text.h"
 
 typedef struct {
     f32 m[4][4];
@@ -140,7 +141,6 @@ f32 atan2(f32, f32);
 f32 cos(f32);
 f32 sin(f32);
 void CamReset(f32 *);
-void dbgTextPrintfCell(s32 a, s32 b, s32 id, const char *fmt, ...);
 int sprintf(char *buf, const char *fmt, ...);
 unsigned long strlen(const char *);
 void *memset(void *, int, unsigned long);

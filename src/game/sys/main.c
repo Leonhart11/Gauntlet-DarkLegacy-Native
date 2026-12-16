@@ -1,6 +1,7 @@
 /* game/sys/main.c: 0x80067ae0-0x800685ec, merged from 8 single-function units. */
 #include "common.h"
 #include "game/ps2/ml_timer.h"
+#include "game/ps2/ml_text.h"
 
 void DEMOInit(s32);
 void ARInit(s32, s32);
@@ -134,7 +135,6 @@ void MBInit(void);
 void MBWindowZoom(f32);
 void InitErrors(s32, s32);
 void InitMemHandler(void);
-void dbgTextInit(void);
 void pbDmaSchedule(s32, char *, s32);
 void pbLoadPalettes(void);
 void sprintf(char *, char *, ...);
