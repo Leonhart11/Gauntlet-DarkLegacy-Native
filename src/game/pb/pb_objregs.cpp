@@ -4,6 +4,7 @@
 #include "game/ps2/ml_error.h"
 #include "game/sys/main.h"
 #include "game/mb/mb_tree.h"
+#include "game/pb/pb_tree.h"
 extern "C" {
 
 /* ------------------------------------------------------------------ */
@@ -332,7 +333,6 @@ extern f32 gCameraMtx[];
 extern s32 sCurrentWidth;
 extern s32 sCurrentHeight;
 extern s32 sDefaultTexIndex;
-extern s32 pb_draw_count;
 
 /* The .bss block below is addressed by the drawing code as one Work802C5430 view based at rdb. */
 u8 rdb[0xF8];

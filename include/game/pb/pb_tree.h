@@ -1,0 +1,39 @@
+#ifndef GAME_PB_PB_TREE_H
+#define GAME_PB_PB_TREE_H
+
+#include "types.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* PBTREENODE is pb_tree.cpp's view of mbnode; callers cast. matrix_stack
+ * (mat44[64], a C++ class) stays declared in pb_tree.cpp. */
+struct PBTREENODE;
+
+extern s32 draw_blits_on;
+extern s32 draw_text_on;
+extern s32 draw_polys_on;
+extern s32 draw_psys_on;
+extern s32 draw_sortobjs_on;
+extern s32 draw_distobjs_on;
+extern f32 alpha_tree_dist;
+extern f32 camfacemat[4][4];
+extern s32 matrix_level;
+extern s32 skiped_nodes;
+extern f32 alpha_tree_dist_add;
+extern s32 clear_alpha_dist;
+extern s32 pb_draw_count;
+extern u32 node_flags[64];
+extern u32 view_flag[0x180];
+
+void CameraFace(u32 flags);
+void pbRenderNode(struct PBTREENODE* node);
+s32 pbTraverseDrawObjects(struct PBTREENODE* node, struct PBTREENODE* stop, s32 mode);
+void pbTreeTraverse(void);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

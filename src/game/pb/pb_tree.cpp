@@ -1,5 +1,6 @@
 /* game/pb/pb_tree.cpp: 0x800C79E4-0x800C8044. From sabishii-bit's Gauntlet decomp (game/pb/pb_tree.cpp), names mapped to this project's symbols. */
 #include "game/ps2/ml_error.h"
+#include "game/pb/pb_tree.h"
 #include "game/ps2/ml_fmath.h"
 #include "game/mb/mb_poly.h"
 #include "game/mb/mb_window.h"

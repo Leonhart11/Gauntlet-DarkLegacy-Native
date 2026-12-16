@@ -11,6 +11,7 @@
 #include "game/mb/mb_blit.h"
 #include "game/pb/pb_winglobals.h"
 #include "game/pb/pb_objects.h"
+#include "game/pb/pb_tree.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -141,7 +142,6 @@ s32 dbg_sync_sort_objects;                /* debug-bbox enable (DrawSortObjectsS
 
 /* shared globals owned by other MB TUs */
 extern s32* gWinDebug;               /* 0x80343FB8 : ptr; [0]=hide-objs [1]=... */
-extern s32 draw_psys_on;              /* 0xE-dispatch enable */
 extern u8* gWinGlobals;               /* 0x80344FC0 : window/model-mgr context */
 
 

@@ -15,6 +15,7 @@
 #include "game/mbobject.h"
 #include "game/pb/pb_mem.h"
 #include "game/pb/pb_winglobals.h"
+#include "game/pb/pb_tree.h"
 
 #undef NULL
 #define NULL 0
@@ -922,7 +923,6 @@ void DrawBlit(MBBlit* b) {
     void GXLoadPosMtxImm(void *, s32);
     void GXSetChanMatColor(s32, void *);
     void GXBegin(s32, s32, u16);
-    extern s32 pb_draw_count;
     MBGlobalState* window;
     u8 unused[84];
     s32 textureWidth;
