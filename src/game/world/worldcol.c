@@ -23,10 +23,10 @@ typedef int BOOL;
 #define TRUE 1
 #define FALSE 0
 #define NULL 0
+/* Mark types.h as included so game headers use the primitives above. */
+#define TYPES_H
 
-struct worldobj;
-
-#include "game/worldcol.h"
+#include "game/world/worldcol.h"
 
 /* The shared collision channel at 0x8023CA40. */
 typedef struct WorldCollisionResult {

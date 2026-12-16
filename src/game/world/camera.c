@@ -23,6 +23,7 @@
 #include "game/anim/atree.h"
 #include "game/sound/sounds.h"
 #include "game/world/glue.h"
+#include "game/world/worldcol.h"
 /* camera.c -- head of CAMERA.OBJ (game camera system), NonMatching.
  *
  * Function names recovered from shell3D.pdb (CAMERA.OBJ) where anchored by a
@@ -1848,11 +1849,9 @@ extern f64 __fabs(f64 x);
 extern f32 atan2(f32 y, f32 x);
 extern CameraMilestone sMilestones[];
 
-f32 FloorPos(f32* pos, s32 mode, f32 def, f32 radius);
 int find_next_milestone(int milestone, f32 turnLimit);
 f32 get_yaw(f32* to, f32* from);
 void StandardCamera_8002B828(s32 camIdx);
-f32 PointLineColl(f32* point, f32* from, f32* to, f32* closest);
 f32 get_pitch(f32* from, f32* to);
 void get_attn_pos_8002C9A8(s32 camIdx, f32* out);
 s32 init_game_cam(s32 camIdx);
@@ -1878,7 +1877,6 @@ void LookInDirection(f32* dir, f32* matrix);
 void DoShake(f32* position, f32* attention);
 void* DrawTextKeepScale(s32 x, s32 y, s32 font, u32 color, f32 scale, char* str);
 int DrawStringText(s32 x, s32 y, u32 flags, u32 color, s32 text, s32 param, ...);
-BOOL CameraCollide(void* from, void* to);
 void camera_init_for_gamemode(s32 camIdx);
 void camera_run_mode(s32 camIdx);
 void camera_mode_follow(s32 camIdx);

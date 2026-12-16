@@ -9,6 +9,7 @@
 #include "game/mb/mb_blit.h"
 #include "game/sound/sounds.h"
 #include "game/world/glue.h"
+#include "game/world/worldcol.h"
 
 
 typedef struct PowerupItemView {
@@ -111,7 +112,6 @@ PowerupItemView *PlaceItem(s32, s32, char *, void *);
 s32 StartFXSub(s32, void *, s32, s32, f32);
 void SfxSetDamage(s32, s32, s32, f32, f32, f32);
 void SfxSetMorph(s32, s32, s32, f32);
-f32 FloorPos(void *pos, s32, f32, f32);
 int sprintf(char *, const char *, ...);
 void add_target(void *);
 void StartGoodWizard(void);
@@ -404,7 +404,7 @@ void ProcessSpewItems(void) {
         y = *(f32 *)(obj + 0x38);
         diff = 10.0f;
         if (sSpewItems[i].vy <= 0.0f) {
-            ground = 1.0 + FloorPos(obj + 0x34, 0, gWorldFloorMinY, 1.0f);
+            ground = 1.0 + FloorPos((f32 *)(obj + 0x34), 0, gWorldFloorMinY, 1.0f);
             diff = y - ground;
             if (diff < 0.1) {
                 sSpewItems[i].vy = 0.4 * -sSpewItems[i].vy;

@@ -1,5 +1,11 @@
-#ifndef GAME_WORLDCOL_H
-#define GAME_WORLDCOL_H
+#ifndef GAME_WORLD_WORLDCOL_H
+#define GAME_WORLD_WORLDCOL_H
+
+#include "types.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 /* Deliberately dependency-free: worldcol.c predates types.h and declares
  * its own primitives, and porting it onto types.h moves bytes (`s32` as
@@ -59,4 +65,43 @@ typedef struct FloorCollisionResult {
     /* 0x44 */ struct worldobj* obj; /* surface owner; NULL == no floor     */
 } FloorCollisionResult;       /* size 0x48                                   */
 
-#endif /* GAME_WORLDCOL_H */
+extern f32 col_seg_len;
+extern f32 col_bottom_y;
+extern f32 col_top_y;
+extern f32 col_min_ny;
+extern f32 col_max_ny;
+extern char col_stamp;
+extern s32 col_flags;
+extern s32 col_tri_idx;
+extern f32 worldminz;
+extern f32 worldminx;
+extern f32 endz;
+extern f32 endx;
+extern f32 startz;
+extern f32 startx;
+extern f32 col_dist;
+
+BOOL CameraCollide(void* from, void* to);
+s32 SlideAlongWall(f32 *pos, f32 *vel, f32 *point, f32 *normal, f32 dist);
+s32 FastWallCollide(f32* a, f32* b, f32* out, s32 mode);
+f32 FloorPos(f32* pos, s32 mode, f32 def, f32 radius);
+s32 ExitCollisionEarly(void);
+s32 NextGrid(s32* colp, s32* rowp, f32 a, f32 b, f32 c, f32 d);
+void CreateMat3Norm(f32 s, f32* m, f32* v);
+f32 PointLineColl(f32 *pos, f32 *a, f32 *b, f32 *out);
+u32 WorldCollide(f32 radius, void* from, void* to, f32* result, s32 flags, s32 mode);
+
+/* Left out, typed with worldcol.c's local views (WorldTri, WObj,
+ * CollisionPoint): col_tri, col_obj, CTriListCollide, FloorCollide and
+ * WorldObjCollide. Their callers keep their own declarations.
+ * Also left out: PlayerWallCollide, EnemyWallCollide and WeaponWallCollide,
+ * which return void while callers read the surface left in r3, and the
+ * collision result buffers (gFloorCollisionResult, gWallCollisionResult,
+ * gFloorCollisionInfo, gCameraCollisionResult, col_pos), which every caller
+ * declares through its own view. */
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

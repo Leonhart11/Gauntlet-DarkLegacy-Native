@@ -6,7 +6,7 @@
 #include "game/gamemode.h"
 #include "game/worldinfo.h"
 #include "game/worldobj.h"
-#include "game/worldcol.h"
+#include "game/world/worldcol.h"
 #include "game/player.h"
 #include "game/camera.h"
 #include "game/leveldata.h"
@@ -50,7 +50,6 @@ void DrawText(s32, s32, s32, u32, const char*, ...);
 s32 EnemyDescType(void *);
 void * FindWORLDOBJ(void *);
 s16* FindWobjWanim(void *);
-f32 FloorPos(f32, f32, f32*, s32);
 void GetPlayerPos(s32, void *);
 s32 ItemVisible(Item *);
 char* LevelItemDesc(void);
@@ -122,7 +121,6 @@ extern Transmitter* gStartTransmitter;
 extern Transmitter* sCrystalCamera;
 extern Transmitter* sSpecialTransmitter;
 extern Transmitter* sWindowCameras[2];
-extern char col_stamp;
 extern f32 gDefaultPlayerPosition[3];
 extern iteminfo* sDeathItemInfo;
 extern level_data* gCurLevel;
@@ -358,9 +356,6 @@ s32 sPowerupsHandle = -1;
 f32 debugcam_item_dist_sq = 2500.0f;
 extern f32   sumner_appear_time;
 extern char* strcpy(char* d, const char* s);
-extern s32 col_flags;
-extern f32 col_max_ny;
-extern f32 col_min_ny;
 extern f32 shrink_scale;
 extern f32 atan2(f32 y, f32 x);
 extern s32 lbl_80344A28;
@@ -386,9 +381,6 @@ static inline s32 FindInfoIndex(s32 type, s32 level, char* name)
     return -1;
 }
 extern s32 sNumItems;
-extern s32 col_flags;
-extern f32 col_max_ny;
-extern f32 col_min_ny;
 typedef struct WorldAnimView_8005FF60 {
     u8 _pad00[0x2];
     s16 nframes;
@@ -625,9 +617,6 @@ extern s32   sMusicSubState;
 extern f32   debugcam_item_dist_sq;
 extern f32   sumner_appear_time;
 extern char* strcpy(char* d, const char* s);
-extern s32 col_flags;
-extern f32 col_max_ny;
-extern f32 col_min_ny;
 extern f32 shrink_scale;
 extern f32 atan2(f32 y, f32 x);
 extern s32 lbl_80344A28;
@@ -930,7 +919,7 @@ void * (add_arrow)(int a0, int a1, int a2, f32 *a3, f32 *a4, f32 *m) {
         m[14] = a4[2];
     }
     if (a0 == 0) {
-        m[13] = 0.5 + FloorPos(m[13], 0.2f, &m[12], 0);
+        m[13] = 0.5 + FloorPos(&m[12], 0, m[13], 0.2f);
     }
     if (a1 != 0) {
         r = MBOX_NewObject(sArrowObjectNames[a0], m, 0, 0);
@@ -2513,7 +2502,7 @@ void (AddItemSub)(Item *obj) {
         pos[0] = obj->objgrp.worldmat[3][0];
         pos[1] = obj->objgrp.worldmat[3][1];
         pos[2] = obj->objgrp.worldmat[3][2];
-        obj->objgrp.worldmat[3][1] = 0.1 + FloorPos(pos[1], 1.0f, pos, 0);
+        obj->objgrp.worldmat[3][1] = 0.1 + FloorPos(pos, 0, pos[1], 1.0f);
         hitp = &gFloorCollisionResult.obj;
         if (*hitp == NULL && (gControllerButtons & 0x10)) {
             ErrorPrintf("Bad Item floor pos: '%s'  POS: %.0f %.0f %.0f", obj->info->item.desc, pos[0], pos[1], pos[2]);

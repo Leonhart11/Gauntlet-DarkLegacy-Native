@@ -4,7 +4,7 @@
 #include "game/item.h"
 #include "game/gamemode.h"
 #include "game/worldobj.h"
-#include "game/worldcol.h"
+#include "game/world/worldcol.h"
 #include "game/world/dyngrid.h"
 #include "game/leveldata.h"
 #include "game/mbnode.h"
@@ -490,7 +490,6 @@ void enemy_death_fx(Enemy* enemy);                     /* garm2 death-direction 
 /* --- cross-module callees --- */
 extern s32 DeleteEffect(s32 idx, s32 mode);         /* sfx.c 0x80097790 */
 extern void* EnemyWallCollide(f32 rad, f32* from, f32* to, f32* hitnrm); /* world probe */
-extern s32 SlideAlongWall(f32 rad, f32* pos, f32* trans, f32* hitnrm, f32* out);
                                                     /* wall slide/deflect */
 extern s32 check_enemy_pos(f32* start, f32* out, s32 slot);
 extern s32 DoEnemyItemCollide(s32 index, f32* oldc, f32* newc, s32 moved);
@@ -627,7 +626,6 @@ extern f32 cos(f32 x);
 s32 damage_enemy(Enemy* e, f32 amount, s32 player_index, s32 damage_type,
                  f32* effect_position, f32* hit_direction, s32 play_effects);
 extern s32 move_blocked(f32* pos, s32 index);   /* wall/object clearance probe */
-extern s32 FastWallCollide(f32* from, f32* to, void* hit, s32 mode); /* ray wall probe */
 extern s32 set_turn_dir(Enemy* e);   /* 0x8004CE38 left/right look-ahead probe dir */
 extern void find_closest_chest(s32 index); /* 0x80051568 guard-target refresh */
 struct Item;
@@ -795,7 +793,6 @@ extern void* CritterMoveNodeCol(f32 rad, f32 zero, f32* from, f32* to,
                                 void* hit, s32 a, s32 b);
 
 extern f32 gWorldFloorMinY;
-extern f32 FloorPos(f32 fallback, f32 radius, f32* position, s32 mode);
 extern void init_enemy_vars(int slot, f32 scale, int spew);
 
 
@@ -1186,8 +1183,7 @@ void do_enemy_move(int index)
                     if (enemy_wall_colobj->flags & 0x38) {
                         result = 0;
                     } else if (!(e->ai_flags & 1)
-                               && SlideAlongWall(rad2, oldpos, e->trans,
-                                              enemy_wall_collp, gWallCollisionResult[1]) < 0) {
+                               && SlideAlongWall(oldpos, e->trans, enemy_wall_collp, gWallCollisionResult[1], rad2) < 0) {
                         result = 2;
                         e->trans[2] = 0.0f;
                         e->trans[0] = 0.0f;
@@ -1421,9 +1417,7 @@ int do_enemy_collide(int index, f32 retryThreshold)
                     wallResult = 0;
                 } else {
                     if (!(enemy->ai_flags & 1) &&
-                        SlideAlongWall(slideRad, oldpos, tr,
-                                       enemy_wall_collp,
-                                       gWallCollisionResult[1]) < 0) {
+                        SlideAlongWall(oldpos, tr, enemy_wall_collp, gWallCollisionResult[1], slideRad) < 0) {
                         tr[2] = 0.0f;
                         tr[0] = 0.0f;
                         wallResult = 2;
@@ -1455,9 +1449,7 @@ int do_enemy_collide(int index, f32 retryThreshold)
                     wallResult = 0;
                 } else {
                     if (!(enemy->ai_flags & 1) &&
-                        SlideAlongWall(slideRad, oldpos, tr,
-                                       enemy_wall_collp,
-                                       gWallCollisionResult[1]) < 0) {
+                        SlideAlongWall(oldpos, tr, enemy_wall_collp, gWallCollisionResult[1], slideRad) < 0) {
                         tr[2] = 0.0f;
                         tr[0] = 0.0f;
                         wallResult = 2;
@@ -1676,8 +1668,7 @@ void* EnemyCollideFloor(Enemy* enemy, f32 radius, f32 retryThreshold,
         if ((enemy->ai_flags & 1) != 0) {
             goto collision_blocked;
         }
-        if (SlideAlongWall(radius, oldPosition, translation,
-                           enemy_wall_collp, gWallCollisionResult[1]) < 0) {
+        if (SlideAlongWall(oldPosition, translation, enemy_wall_collp, gWallCollisionResult[1], radius) < 0) {
             f32 zero = 0.0f;
             translation[2] = zero;
             translation[0] = zero;
@@ -6813,7 +6804,7 @@ void init_enemy(s32 slot, f32* pos, s32 type, s32 level, s32 spew)
         e->objgrp.worldmat[3][0] = pos[0];
         e->objgrp.worldmat[3][1] = pos[1];
         e->objgrp.worldmat[3][2] = pos[2];
-        e->objgrp.worldmat[3][1] = FloorPos(gWorldFloorMinY, 0.1f, pos, 2);
+        e->objgrp.worldmat[3][1] = FloorPos(pos, 2, gWorldFloorMinY, 0.1f);
         MBTreeClearFlags(e->objgrp.node, 2, 0);
         e->health = health;
         init_enemy_vars(slot, health, spew);

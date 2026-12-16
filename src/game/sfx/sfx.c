@@ -11,6 +11,7 @@
 #include "game/anim/atree.h"
 #include "game/sound/sounds.h"
 #include "game/world/dyngrid.h"
+#include "game/world/worldcol.h"
 /* auto/text_80092FC0.c: SuicideExplosion from sabishii-bit's draft of SuicideExplosion (game/sfx/sfx.c): their file with the other functions removed, names mapped to this project's symbols. */
 /* sfx.c -- GCN SFX.OBJ (shell3D.pdb module .\Release\SFX.OBJ), NonMatching.
  *
@@ -3739,7 +3740,6 @@ extern void* WeaponWallCollide(f32 radius, f32* oldpos, f32* newpos,
                                f32* hitpos);
 extern u32 WorldObjGetAllFlags(void* object);
 extern void WorldObjectExplode(void* object, f32* hitpos);
-extern f32 FloorPos(f32 fallback, f32 radius, f32* position, s32 mode);
 extern void ReflectVector(f32* vector, f32* normal, f32* out);
 extern void BossGenerateEnemy(f32* matrix);
 extern struct item* PlaceItem(s32 type, s32 subtype, char* name, f32* matrix);
@@ -5634,7 +5634,6 @@ extern void* WeaponWallCollide(f32 radius, f32* oldpos, f32* newpos,
                                f32* hitpos);
 extern u32 WorldObjGetAllFlags(void* object);
 extern void WorldObjectExplode(void* object, f32* hitpos);
-extern f32 FloorPos(f32 fallback, f32 radius, f32* position, s32 mode);
 extern void ReflectVector(f32* vector, f32* normal, f32* out);
 extern void BossGenerateEnemy(f32* matrix);
 extern struct item* PlaceItem(s32 type, s32 subtype, char* name, f32* matrix);
@@ -6584,7 +6583,7 @@ void ProcessEffects(void)
         }
 
         if (hit == 0 && (e->flags & 0x40) && e->vel[1] < 0.1) {
-            f32 floor = 0.1 + FloorPos(gWorldFloorMinY, radius, pos, 0);
+            f32 floor = 0.1 + FloorPos(pos, 0, gWorldFloorMinY, radius);
             if (pos[1] - floor < 0.1) {
                 e->vel[0] = 0.0f;
                 moved = 1;
