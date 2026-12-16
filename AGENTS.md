@@ -166,6 +166,7 @@ Status: `open` unless the item has a `Status:` line. Each item: Goal / Scope / P
 
 #### F5 Compiler-shaped code
 - Baseline: 28 `(void)expr;` statements, 11 `do { } while (0)` non-macro blocks; others found by reading.
+- Status: `(void)` statements 51 → 36 (`06ab40bec`); each remaining one changes code or data order when removed and has a comment. All `do { } while (0)` left are macro bodies. Other compiler-shaped code (found by reading) remains open.
 
 #### F6 GUESS items (17 lines, 13 files)
 `audio/dcs.c:97`, `audio/dcsdrv.c:39,44,48,50`, `audio/soundmgr.c:171`, `boss/bosscam.c:1161`, `game/controls.c:273`, `pb/pb_frame.c:304`, `pb/pb_global.c:36`, `pb/pb_objects.c:181`, `pb/pb_window.c:1026`, `ps2/ml_error.c:275,383`, `sys/memcard.c:197`, `sys/staticdata.c:12`, `world/lights.c:21`.
