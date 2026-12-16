@@ -1,5 +1,6 @@
 /* game/audio/dcs.c: 0x800d1e04-0x800d4308 (DCS audio driver: voices, banks, samples, ARAM). */
 #include "types.h"
+#include "game/audio/dcs.h"
 #include "dolphin/ax.h"
 #include "game/g3d/sndvoice.h"
 #include "game/sys/ml_mem.h"
@@ -24,16 +25,6 @@ typedef struct DcsBankEntry {
     s32 count; /* number of calls, 0 = slot free */
 } DcsBankEntry;
 
-typedef struct DcsSample {
-    MemListNode memSPU; /* 0x00 ARAM allocation */
-    MemListNode memEE;  /* 0x10 staging RAM allocation */
-    u32 rate;           /* 0x20 nonzero = slot in use */
-    u32 length;         /* 0x24 */
-    u16 coef[8][2];     /* 0x28 */
-    u16 predScale;      /* 0x48 */
-    u16 pad4A;
-} DcsSample;
-
 typedef struct DcsChannel {
     s16 volume;
     s16 pan;
@@ -43,22 +34,6 @@ typedef struct DcsChannel {
     s32 cursor; /* call-list index, -1 = none */
     DcsSample* sample;
 } DcsChannel;
-
-typedef struct BankHeader {
-    u32 id;
-    s32 size;
-    u32 type;
-    s32 count;
-    s32 extra;
-} BankHeader;
-
-typedef struct VagHeader { /* PS2 VAG file header ("VAGp") */
-    /* 0x00 */ u32 id;
-    /* 0x04 */ u32 type;       /* version */
-    /* 0x08 */ u32 reserved;
-    /* 0x0C */ u32 dataSize;
-    /* 0x10 */ u32 sampleRate;
-} VagHeader;
 
 /* The data below is one contiguous block; DcsLayout is a view of it for code that addresses it from its base. */
 typedef struct DcsLayout {
@@ -534,7 +509,7 @@ static inline s32 findFreeSlot(DcsBankEntry* banks) {
     return i;
 }
 
-s32 dcsBankLoad(s32 arg0) {
+s32 dcsBankLoad(FILEBUF_OPEN* arg0) {
     BankHeader sp14;
     s32 ret = 0;
     s32 err = 0;
@@ -543,7 +518,7 @@ s32 dcsBankLoad(s32 arg0) {
     s32 i;
     DcsBankEntry* e;
 
-    h = FileBufStart((FILEBUF_OPEN *)arg0);
+    h = FileBufStart(arg0);
     if (h != NULL && FileBufReopen(h) != 0) {
         dcsSetStreamFlag(h, 0);
         err = BankReadHeader(h, &sp14);

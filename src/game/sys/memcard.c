@@ -17,6 +17,7 @@
 #include "game/mb/mb_font.h"
 #include "game/mb/mb_blit.h"
 #include "game/pb/pbutils.h"
+#include "game/audio/dcs.h"
 
 /* ---- libc ------------------------------------------------------------- */
 int sprintf(char* dst, const char* fmt, ...);
@@ -52,10 +53,6 @@ void VIWaitForRetrace(void);
 /* ---- game/sys/sysservice.c ------------------------------------------- */
 
 /* ---- audio ARAM helpers ----------------------------------------------- */
-void dcsAramReadTop(void* dst, u32 len);
-void dcsAramWriteTop(void* src, u32 len);
-void dcsAramWrite(void* src, u32 dst, u32 len);
-void dcsAramRead(u32 src, void* dst, u32 len);
 
 /* ---- misc game services ---------------------------------------------- */
 

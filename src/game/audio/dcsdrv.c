@@ -11,9 +11,14 @@
  * incompletely recovered.
  */
 #include "types.h"
-#include "game/dcs.h"
+#include "game/audio/dcs.h"
 #include "game/audio/mempool.h"
 #include "game/audio/buffile.h"
+
+/* audio/dcs.c functions as this driver calls them: the definitions take
+ * one argument (see game/audio/dcs.h). */
+void dcsAllocReset(s32* high, s32* current, s32* low);
+s32 dcsBankLoad(FILEBUF_OPEN* open, s32 mode);
 
 /* GC dcsBankUnload consumes +0/+4 as numeric ARAM address/size and +28 as
  * duckScale. addrEE is retained as the stored RPC address word on this port;
@@ -115,7 +120,7 @@ void dcsMain(void)
         case 1:
         case 19:
             AudioStillLoading();
-            dcsBankUnload(&bankInfo);
+            dcsBankUnload((u32 *)&bankInfo);
             if (ads != 0) {
                 AdsSetVolumeDirect(ads, 0);
                 stream = ads;
@@ -272,7 +277,7 @@ static inline void dcsHandleRequestImpl(u32 request, s32* input, s32* output)
 
     case 6:
         AudioStillLoading();
-        dcsBankUnload(&bankInfo);
+        dcsBankUnload((u32 *)&bankInfo);
         break;
 
     case 17:
