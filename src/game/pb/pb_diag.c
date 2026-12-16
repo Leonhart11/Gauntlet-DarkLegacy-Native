@@ -4,6 +4,7 @@
 #include "game/mbobject.h"
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
+#include "game/mb/mb_lights.h"
 
 #ifndef offsetof
 #define offsetof(type, memb) ((u32) & ((type*)0)->memb)
@@ -199,10 +200,7 @@ extern void AudioStopSelect(void);
 extern void AudioSelectReset(void);
 extern void DebugCamInit(void);
 extern void MBTreeInit(void);
-extern void MBSetAmbient(f32 intensity, s32 rgb);
-extern void MBAddLight(s32 dir, s32 color, f32 intensity);
 extern void MBWindowViewport(f32 a, f32 b, f32 c, f32 d);
-extern void MBSetBGColor(s32 r, s32 g, s32 b);
 extern MBObject* MBOX_NewObject(char* name, f32* mtx, s32 a, s32 b);
 extern s32 MBOX_FindTexture_Err(char* name, s32 a, s32 b);
 extern s32 MBOX_FindTexture(void* name, s32 arg);

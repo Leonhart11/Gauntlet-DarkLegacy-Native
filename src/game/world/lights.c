@@ -1,6 +1,7 @@
 /* game/world/lights.c: 0x80067904-0x80067AE0. From sabishii-bit's Gauntlet decomp (game/world/lights.c), names mapped to this project's symbols. */
 #include "types.h"
 #include "game/leveldata.h"
+#include "game/mb/mb_lights.h"
 
 #ifndef offsetof
 #define offsetof(type, memb) ((u32)&((type*)0)->memb)
@@ -31,9 +32,6 @@ extern const f64 sAmbientBrightenStep;
 extern const f64 sAmbientDarkenStep;
 extern const f64 sAmbientMaximum;
 
-extern void MBInitLights(void);
-extern int MBAddLight(f32* dir, f32* color, f32 intensity);
-extern void MBSetAmbient(f32 val, f32* p);
 extern void MBPosLightDeleteAll(void);
 extern void MBLightmapMod(double a, double b);
 extern void MBNoShadeMod(double a, double b);

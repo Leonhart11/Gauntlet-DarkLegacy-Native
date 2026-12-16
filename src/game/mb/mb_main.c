@@ -86,6 +86,7 @@ typedef unsigned long size_t;
 
 #include "game/pbwindow.h"
 #include "game/ps2/fakelib.h"
+#include "game/mb/mb_lights.h"
 
 /* ---- MB_MAIN globals (resolved via symbols.txt / auto data objects) ---- */
 /* Screen block hung off PBWINGLOBALS::screen (partial view: only the
@@ -156,8 +157,6 @@ extern void MBInitStats(void);
 extern void MBOX_ResetModels(void);
 extern void MBTreeInit(void);
 extern void MBInitWindows(void);
-extern void MBSetBGColor(int a, int b, int c);
-extern void MBInitLights(void);
 extern void MBResetFontData(void);
 extern void MBClearText(void);
 

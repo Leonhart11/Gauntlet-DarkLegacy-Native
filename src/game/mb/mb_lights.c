@@ -17,6 +17,7 @@
  * cflags_demo (-O4 no-peephole, -Cpp_exceptions on, -str reuse,readonly).
  */
 #include "types.h"
+#include "game/mb/mb_lights.h"
 #include "game/ps2/ml_fmath.h"
 #include "game/ps2/ml_error.h"
 
@@ -58,7 +59,7 @@ extern MBWinGlobals* gWinGlobals;    /* 0x80344FC0 */
 static const f32 light_default_dir[3] = {-0.3f, -1.4f, 1.0f};
 
 /* 0x800B6CDC - MBSetAmbient */
-void MBSetAmbient(f32* rgb, f32 intensity)
+void MBSetAmbient(f32 intensity, f32* rgb)
 {
     MBWinGlobals* wg = gWinGlobals;
 
