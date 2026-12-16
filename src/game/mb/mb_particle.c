@@ -1954,7 +1954,6 @@ s32 getNewPosRectShare(PsysPosShareView* e, f32 (*m)[4]) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 typedef struct {
     u8 pad0[0x10];
     f32 *init_pos_lst;
@@ -2131,7 +2130,6 @@ static inline PsysVec3 *Emitter_800CD330_Point(PsysDirShareView *e, s32 idx) {
 
 
 
-#pragma exceptions on
 #pragma optimize_for_size on
 s32 getNewDirConeShare(PsysDirShareView *e, s32 arg1) {
     s32 idx;
@@ -2173,7 +2171,6 @@ s32 getNewDirConeShare(PsysDirShareView *e, s32 arg1) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 typedef struct {
     u8 pad0[0xC];
     PsysVec3 *init_dir_lst;
@@ -2294,7 +2291,6 @@ static f32 calcSinCos(f32 *out, f32 x) {
 }
 
 #pragma push
-#pragma exceptions on
 typedef struct {
     u8 pad0[0xC];
     f32 *init_dir_lst;
@@ -2370,7 +2366,6 @@ done:
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 typedef struct {
     u8 pad0[0xC];
     u8 *init_dir_lst;
@@ -2471,7 +2466,6 @@ void getOrthoVecs(f32 *arg0, f32 *arg1, f32 *arg2) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 #pragma cplusplus on
 #pragma optimize_for_size on
 extern "C" void getCurrentDir(Psys *obj, f32 *m, f32 *out) {
@@ -3361,10 +3355,8 @@ s32 MBPsysSetDebugNode(u32 arg0, s32 arg1) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 #pragma optimize_for_size on
 #pragma cplusplus on
-#pragma exceptions on
 #pragma optimize_for_size on
 #pragma cplusplus on
 extern "C" u8 *MBNewWorldPsys(s32 arg0, s32 arg1, u32 arg2, s32 arg3, char *arg4, s32 arg5) {
@@ -3497,7 +3489,6 @@ static inline void SetRange_800CEBC0(PsysPresetView *defs, PsysNode *obj, s32 ty
 
 
 #pragma optimize_for_size on
-#pragma exceptions on
 void setWorldParms(MBObject *obj_, Psys *emit_, PsysDescrip *param_, f32 *dir) {
     PsysNode *obj = (PsysNode *)obj_;
     PsysFlat *emit = (PsysFlat *)emit_;
@@ -3744,8 +3735,6 @@ MBObject *MBPsysFlame(s32 arg0, s32 arg1, f32 *dir, f32 f1, f32 f2, f32 f3) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
-#pragma exceptions on
 MBObject *MBPsysFirework(s32 arg0, s32 arg1, f32 f1, f32 f2, s32 arg2, s32 arg3, s32 arg4, s32 arg5, f32 f3, f32 f4, f32 f5) {
     u8 *p = (u8 *)preset_list;
     MBObject *r;
@@ -4064,7 +4053,6 @@ MBObject *MBNewPsysDefault(void *arg0, void *arg1, s32 arg2) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 #pragma optimize_for_size on
 void *createPsysNode(s32 arg0, s32 arg1, s32 arg2, s32 arg3) {
@@ -4292,7 +4280,6 @@ void *allocPsys(s32 arg0)
 #pragma push
 /* Functions from 0x800D0B14 to 0x800D0B44, found by decomp-toolkit. */
 #include "common.h"
-#pragma exceptions on
 
 void MBPsysSetPTex(void *arg0, u32 arg1) {
     extern void *gWinGlobals;
@@ -4308,7 +4295,6 @@ void MBPsysSetPTex(void *arg0, u32 arg1) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 void MBPsysScalePParm(void *arg0, s32 arg1, f32 arg2) {
     u8 *p = M2C_FIELD(arg0, u8 **, 0x70);
@@ -4327,7 +4313,6 @@ void MBPsysScalePParm(void *arg0, s32 arg1, f32 arg2) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 
 void MBPsysSetPParm(void *arg0, int arg1, float a, float b, float c, float d) {
@@ -4361,7 +4346,6 @@ void MBPsysSetPParm(void *arg0, int arg1, float a, float b, float c, float d) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 void MBPsysSetPTime(void *arg0, f32 arg1) {
     void *p = M2C_FIELD(arg0, void **, 0x70);
@@ -4442,7 +4426,6 @@ void MBPsysSetEVolume(void *arg0, f32 x, f32 y) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 void MBPsysSetETime(PsysNode *arg0, f32 x, f32 y) {
     PsysFlat *p = arg0->psys;

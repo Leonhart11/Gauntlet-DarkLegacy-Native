@@ -307,7 +307,6 @@ void MulVecMat3(const f32 *vector, f32 *out, const f32 *matrix);
 void *MBOX_FindTexture(char *name, void *arg);
 s32 InitCustomEffect(void *tree, char *name, s32 zmod, s32 arg);
 #pragma push
-#pragma exceptions on
 
 typedef struct EnemyView_PlayerDamagedEnemy {
     s32 type;
@@ -355,7 +354,6 @@ void PlayerDamagedEnemy(Player *arg0, EnemyView_PlayerDamagedEnemy *arg1, s32 ar
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 typedef struct Vec3f {
     f32 x, y, z;
@@ -554,7 +552,6 @@ s32 DamageColor(s32 arg0) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 typedef struct {
     u8 pad0[0x54];
@@ -615,7 +612,6 @@ s32 MissileCollideEnemy(f32 *arg0, f32 *arg1, f32 *arg2, s32 arg3, s32 arg4, s32
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 static inline s32 fn_8002F9C4_check(Player *p, f32 *arg0, f32 *arg1, f32 *arg2, f32 h) {
     f32 y = h + p->col_height;
@@ -638,7 +634,6 @@ Player *MissileCollidePlayer(f32 *arg0, f32 *arg1, f32 *arg2, f32 arg3) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 static inline f32 fabs_inline(f32 x) {
     f32 r;
@@ -722,7 +717,6 @@ typedef struct {
 extern LevelDataView_StartMissile *gCurLevel;
 extern f32 shrink_scale;
 
-#pragma exceptions on
 #pragma optimize_for_size on
 s32 EnemyStartMissile(EnemyView_StartMissile *obj, f32 *target, f32 *pos, s32 kind) {
     f32 dir[3];
@@ -863,7 +857,6 @@ s32 EnemyStartMissile(EnemyView_StartMissile *obj, f32 *target, f32 *pos, s32 ki
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 typedef struct { f32 x, y, z; } Vec3f_PlayerMissile;
 typedef struct { u8 p0[0x78]; void *child; } MBObjectView_Combat;
 typedef struct { u8 p0[0x14]; MBObjectView_Combat *node; void **atree_root; u8 p1C[0x4C]; f32 endtime; u8 p6C[0x7C]; s16 childfx; u8 pEA[6]; } EffectView_Combat;
@@ -1139,7 +1132,6 @@ s32 StartMissile(s32 player, f32 *arg1, f32 *dir, u32 flags, MissileInfo *def, v
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 f32 fqdist(f32, f32);
 
@@ -1165,7 +1157,6 @@ void CalcTargetDir(f32 *v, f32 a, f32 b, f32 c, f32 d) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 #pragma cplusplus on
 
 extern "C" {
@@ -1196,7 +1187,6 @@ extern "C" void InitEnemyMissiles(s32 arg0) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 typedef struct CombatPlayerModelSlot {
     u8 _pad00[0x30];
     void* powerupWad;
@@ -1283,7 +1273,6 @@ void InitPlayerMissiles(void* player)
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 extern void* memset(void* dst, int val, u32 n);
 void ResetPlayerMissiles(void) {

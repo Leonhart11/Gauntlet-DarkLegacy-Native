@@ -353,7 +353,6 @@ static inline void fn_800685EC_reset(void) {
     gSaveImageSrc = 0;
 }
 
-#pragma exceptions on
 #pragma optimize_for_size on
 s32 add_vmu_file(s32 a, s32 b, s32 c, const char *name, s32 v0, s32 v4) {
     s32 ret;
@@ -602,7 +601,6 @@ u8 saveLoad(s32 arg0, s32 arg1, s32 slot, SaveFileBlock *dst) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 #pragma push
 #pragma optimize_for_size on
 s32 saveSave(s32 arg0, s32 arg1, s32 arg2, SaveFileBlock *arg3) {
@@ -706,7 +704,6 @@ s32 saveGetFreeBytes(s32 arg0, s32 arg1) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 static inline s32 fn_80068E34_check(void) {
     if (OSGetSoundMode() == NULL) {
@@ -763,7 +760,6 @@ static inline void ClearSlot(s32 a, s32 b) {
     }
 }
 
-#pragma exceptions on
 #pragma optimize_for_size on
 
 void init_all_dir_info(void) {
@@ -827,7 +823,6 @@ static inline void fn_80068FBC_clear(s32 a, s32 b) {
     }
 }
 
-#pragma exceptions on
 #pragma optimize_for_size on
 s32 MemCardCreateGaunt(s32 a, s32 b) {
     char buf[0x80];
@@ -1068,7 +1063,6 @@ void set_directory_refresh_flags(s32 arg0) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 #pragma optimize_for_size on
 u8 beginSaveCacheTransaction(void) {
@@ -1088,7 +1082,6 @@ u8 beginSaveCacheTransaction(void) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 
 static inline u32 fn_800697D0_sum(void *data, u32 size) {
@@ -1421,7 +1414,6 @@ retry:
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 static inline u32 fn_8006A534_sum(void *data, u32 size) {
     u32 sum = 0;
@@ -1511,7 +1503,6 @@ u8 writeGauntletSave(void) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 
 #pragma optimize_for_size on
@@ -1730,7 +1721,6 @@ void *loadOpeningBanner(void) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 #pragma push
 #pragma optimize_for_size on
@@ -1755,7 +1745,6 @@ void beginSaveTransaction(void) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 
 
@@ -1769,7 +1758,6 @@ void restoreSaveCache(u32 arg0) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 s32 memCardErrorPrompt(const char *arg0) {
     s32 ret = saveMenuPrompt(arg0, sPromptOptsRetry, 2);
@@ -1788,7 +1776,6 @@ s32 memCardErrorPrompt(const char *arg0) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 s32 saveMenuPrompt(const char *arg0, char **arg1, s32 arg2) {
     s32 stick;
     s32 sel;

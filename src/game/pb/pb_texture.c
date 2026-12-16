@@ -166,7 +166,6 @@ static PBGLOBAL_TEXTURE sDefaultCtx __attribute__((aligned(8)));
 static u8 sScratch[0x28];
 
 #pragma push
-#pragma exceptions on
 #pragma optimize_for_size on
 #pragma opt_loop_invariants off
 #pragma opt_strength_reduction on
@@ -251,7 +250,6 @@ s32 pbAllocTlutRegion(u8 type, u32 id) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 #pragma optimize_for_size on
 void pbSetupTextures(s32 id) {
     u8* lookup;
@@ -398,7 +396,6 @@ void pbSetupTextures(s32 id) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 #pragma optimize_for_size on
 void pbResetTextures(void) {
     PBGLOBAL *obj;
@@ -426,7 +423,6 @@ void pbDeleteTexture(void) {
 }
 
 #pragma push
-#pragma exceptions on
 #pragma optimize_for_size on
 void pbDeleteModelTextures(s32 idx) {
     PBMODELINFO *ent = &gWinGlobals->model_p->info[idx];
@@ -461,7 +457,6 @@ void pbDeleteModelTextures(s32 idx) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 #pragma opt_strength_reduction off
 void pbSetupTexture(s32 idx) {
     PBMODELINFO *slot;
@@ -497,7 +492,6 @@ void pbSetupTexture(s32 idx) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 #pragma opt_strength_reduction off
 void pbLoadLightMaps(void) {
     PBGLOBAL *mgr;
@@ -531,7 +525,6 @@ void pbLoadLightMaps(void) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 #pragma optimize_for_size on
 void pbLoadPalettes(void) {
     s32 i;
@@ -570,7 +563,6 @@ void pbLoadPalettes(void) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 #pragma optimize_for_size on
 s32 pbLoadTex(u32 id) {
     PBGLOBAL *mgr = gWinGlobals;
@@ -690,7 +682,6 @@ s32 MBGetTexMipK(void) {
 
 #pragma push
 #pragma optimize_for_size on
-#pragma exceptions on
 void pbRemoveAllTextures(s32 arg0) {
     PBGLOBAL *p = gWinGlobals;
 

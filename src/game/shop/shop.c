@@ -390,7 +390,6 @@ s32 do_shop(void) {
 #pragma push
 void AudioCursorSelect(void);
 
-#pragma exceptions on
 
 s32 shop_show_final_stats(Player *p)
 {
@@ -509,7 +508,6 @@ extern char *GetStringListText(s32 id, s32 sub, s32 line, s32 mode);
 extern void DrawStringText(s32 x, s32 y, s32 font, u32 rgb, s32 msg, ...);
 
 #pragma optimize_for_size on
-#pragma exceptions on
 
 s32 shop_show_lv(Player *pl, s32 final)
 {
@@ -783,7 +781,6 @@ typedef struct {
     s32 label_y[4];     /* pile_ypos */
 } ShopTables;
 
-#pragma exceptions on
 #pragma optimize_for_size on
 s32 show_gold(s32 arg0) {
     char buf[32];
@@ -961,7 +958,6 @@ const char sShopContinue[12] = " Continue";
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 
 
@@ -1130,7 +1126,6 @@ void shop_setup(void)
 
 
 #pragma push
-#pragma exceptions on
 
 extern s32 gGameBusy, gGameMode, good_wiz_exit_now, good_wiz_exit_timer, level_exit_code, shop_did_setup, shop_from_menu, shop_skip_players;
 void AudioReset(s32);
@@ -1188,7 +1183,6 @@ void init_shop(s32 arg0) {
 
 
 #pragma push
-#pragma exceptions on
 
 
 
@@ -1639,7 +1633,6 @@ static inline s32 IsSelected_8009B7E0(s32 i, Player *p) {
     return 0;
 }
 
-#pragma exceptions on
 #pragma optimize_for_size on
 extern s32 shop_dim_dy;
 extern s32 shop_topy;
@@ -1655,9 +1648,7 @@ s32 DrawGlowTextMLines(s32 x, s32 y, char *str, f32 scale);
 u32 MBSetFontAlpha(u32 alpha);
 s32 DrawTextMLines(s32 x, s32 y, s32 font, s32 color, char *str, f32 scale);
 s32 MBOX_FindTexture(char *name, s32 arg1);
-#pragma exceptions on
 #pragma optimize_for_size on
-#pragma exceptions on
 #pragma optimize_for_size on
 s32 write_shop_menu(s32 player, s32 speed) {
     Player *p = &gPlayers[player];
@@ -1826,7 +1817,6 @@ s32 write_shop_menu(s32 player, s32 speed) {
 s32 MBBlitGetTex(s32 obj);
 s32 TextHeightMLines(s32 font, char *str, f32 scale);
 
-#pragma exceptions on
 #pragma optimize_for_size on
 void calc_shop_ypos(s32 player) {
     Player *p = &gPlayers[player];
@@ -1925,7 +1915,6 @@ void ShopLoadData(void) {
 
 
 #pragma push
-#pragma exceptions on
 
 s32 calculate_player_shopping_parameters_8009C0F0(s32 arg0, ShopItem *item) {
     Player *p = gPlayers + arg0;

@@ -333,7 +333,6 @@ static inline f32 mod80089350(f32 y, f32 x) {
     return x - y * __cvt_sll_flt(n);
 }
 
-#pragma exceptions on
 #pragma optimize_for_size on
 #pragma opt_lifetimes off
 void PlyrSfxDoDamage(PlayerSfxView *obj, s32 idx, f32 t0, f32 t1, PlayerSfxView *other, f32 *offset) {
@@ -480,7 +479,6 @@ void PlyrSfxDoDamage(PlayerSfxView *obj, s32 idx, f32 t0, f32 t1, PlayerSfxView 
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 
 typedef struct {
@@ -682,7 +680,6 @@ s32 DoPlyrSfx(u8 *, PlyrSfx *, f32 *, s32, u32, s32);
 void AudioPlay3DSel(s32, s32, f32 *, s32);
 void ShakeCamera(s32, s32, s32, s32, f32);
 void SafeRockSetup(void);
-#pragma exceptions on
 s32 DoPlyrSfxSub(s32 *obj, s32 index, f32 *offset, s32 local, s32 arg4) {
     f32 final[3];
     f32 pos[3];
@@ -750,7 +747,6 @@ s32 DoPlyrSfxSub(s32 *obj, s32 index, f32 *offset, s32 local, s32 arg4) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 extern s32 class_color[];
 extern s32 WeaponStreakTex;
 s32 StartFXSub(s32, f32*, u32, u32, f32);
@@ -942,7 +938,6 @@ void PlayerSfxInitData(PlayerSfxView *arg0, PlyrSfx *arg1, s32 arg2, void *arg3)
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 s32 *AtreeFindMbidxNode(void *, s32);
 s32 AudioFindSound(char *, s32, s32);
 s32 InitCustomEffect(void *, char *, s32, s32);
@@ -1010,7 +1005,6 @@ void ClearAllPlyrData(void) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 #pragma push
 #pragma optimize_for_size on
@@ -1251,7 +1245,6 @@ void LoadPlyrData(s32 player, s32 type, s32 init) {
 #pragma push
 #pragma optimize_for_size on
 
-#pragma exceptions on
 
 void LoadPdataFile(void)
 {

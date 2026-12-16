@@ -2739,7 +2739,6 @@ extern FloorCollisionResult gFloorCollisionInfo;
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 static inline f32 fabsf_inline(f32 x) {
     *(u32 *)&x &= 0x7FFFFFFF;
@@ -2820,7 +2819,6 @@ s32 try_location(u8 *a, Player *b, f32 *pos, f32 *out, s32 *outRes, s32 flag) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 static inline void *fn_80081434_get74(Player *obj) {
     void *p = obj->node;
     return p;
@@ -5904,7 +5902,6 @@ player_motion_grab_done:
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 
 static inline f32 fabs_inline(f32 x) {
@@ -6055,7 +6052,6 @@ void PlayerMotion_FloorFX(Player *arg0, WorldObj *arg1, f32 *arg2, f32 *arg3)
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 
 
@@ -6176,7 +6172,6 @@ s32 PlayerKnockback(Player *obj, f32 *out, f32 facing) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 #pragma optimize_for_size on
 void PlayerMotion_FindClosestPlayer(Player *self, f32 *dir, s32 arg2, f32 farg0) {
@@ -6214,7 +6209,6 @@ void PlayerMotion_FindClosestPlayer(Player *self, f32 *dir, s32 arg2, f32 farg0)
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 #pragma optimize_for_size on
 void PlayerMotion_HitTarget(Player *arg0, void *arg1, f32 range, s32 arg2) {
@@ -6253,7 +6247,6 @@ void PlayerMotion_HitTarget(Player *arg0, void *arg1, f32 range, s32 arg2) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 typedef struct {
     u8 pad0[0xB4];
@@ -6330,7 +6323,6 @@ s32 PlayerMotion_DamageTarget(Player *arg0, s32 arg1, s32 arg2, f32 *arg3, s32 a
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 #pragma optimize_for_size on
 f32 PlayerGetTarget(Player *self, f32 *pos, f32 *dir, f32 *out, int *hitp, u8 **itemp) {
     s32 force;
@@ -6495,7 +6487,6 @@ f32 PlayerGetTarget(Player *self, f32 *pos, f32 *dir, f32 *out, int *hitp, u8 **
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 typedef struct TransporterVec3 {
     f32 x, y, z;
@@ -6566,7 +6557,6 @@ s32 DoTransporter(Player *arg0, f32 *arg1, f32 *arg2, f32 farg0) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 static inline s32 fn_80087490_check(Player *arg0) {
     if (level_exit_code != 0 && (players_must_stop != 0 || good_wiz_exit_now != 0)) {
@@ -6603,7 +6593,6 @@ void DoExit(Player *arg0) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 #pragma optimize_for_size on
 s32 PlayerCollideEnemies(Player *arg0, f32 *arg1, f32 *arg2, f32 *arg3, s32 arg4, u8 **arg5, f32 farg0, f32 farg1) {
@@ -6689,7 +6678,6 @@ s32 PlayerCollideEnemies(Player *arg0, f32 *arg1, f32 *arg2, f32 *arg3, s32 arg4
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 #pragma optimize_for_size on
 s32 PlayerCollidePlayers(Player *self, f32 *a, f32 *b, f32 *out, s32 first, f32 radius, f32 height) {
@@ -6760,7 +6748,6 @@ s32 PlayerCollidePlayers(Player *self, f32 *a, f32 *b, f32 *out, s32 first, f32 
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 
 static inline f32 EntRadius(u8 *e) {
@@ -6880,7 +6867,6 @@ s32 PlayerCollideItems(Player *arg0, f32 *arg1, f32 *arg2, f32 *arg3, f32 radius
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 
 s32 PlayerCheckFloor(Player *p, WorldObj *obj, f32 *dpos);
@@ -6922,7 +6908,6 @@ int PlayerNewFloor(FloorCollisionResult *a, Player *b, f32 *out) {
 
 #pragma push
 #pragma optimize_for_size on
-#pragma exceptions on
 #pragma cplusplus on
 extern "C" s32 PlayerCheckFloor(Player *arg0, WorldObj *arg1, f32 *arg2) {
     s32 found;
@@ -6956,7 +6941,6 @@ extern "C" s32 PlayerCheckFloor(Player *arg0, WorldObj *arg1, f32 *arg2) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 #pragma optimize_for_size on
 static inline f32 AbsF(f32 x) { *(u32 *)&x &= 0x7FFFFFFF; return x; }
 static inline f32 VelAngle(f32 *v) { return fqdist(v[0], v[2]); }
@@ -7950,7 +7934,6 @@ s32 PlayerCollideWalls(f32 range, Player* p, f32* pos, f32* dpos) {
 #define WRAP_ANGLE(a) ((a) > PI ? (a) - 2 * PI : (a) <= -PI ? 2 * PI + (a) : (a))
 
 
-#pragma exceptions on
 #pragma optimize_for_size on
 s32 GetPlayerDMotion(Player *obj, f32 dir) {
     PLAYERCONTROL *pad = &PlayerControl[obj->index];
@@ -8095,7 +8078,6 @@ s32 GetPlayerDMotion(Player *obj, f32 dir) {
     return action;
 }
 #pragma optimize_for_size reset
-#pragma exceptions reset
 #pragma pop
 
 #pragma push
@@ -8107,7 +8089,6 @@ static inline f32 fabsf_inline_80088EF4(f32 x) {
 }
 
 
-#pragma exceptions on
 #pragma optimize_for_size on
 s32 combo_player(Player *p, f32 maxDist, f32 minDot) {
     f32 bestDist;

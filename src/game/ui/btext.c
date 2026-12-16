@@ -150,7 +150,6 @@ static inline char *findNewline(char *s) {
 }
 
 #pragma push
-#pragma exceptions on
 #pragma optimize_for_size on
 s32 DrawGlowTextMLines(f32 scale, s32 arg0, s32 arg1, char *arg2) {
     s32 step;
@@ -186,7 +185,6 @@ static inline s32 pulse_time(void) {
     return t;
 }
 
-#pragma exceptions on
 #pragma optimize_for_size on
 void DrawGlowText(f32 scale, s32 x, s32 y, char *str) {
     s32 t = pulse_time();
@@ -243,7 +241,6 @@ s32 ScrollTextHeight(f32 scale, s32 arg0, s32 arg1, s32 arg2, s32 arg3) {
 }
 
 #pragma push
-#pragma exceptions on
 s32 StringTextHeight(s32 arg0, s32 arg1, s32 arg2, f32 scale) {
     return StringTextHeightSub(scale, &gStringMsgList, arg0, arg1, arg2);
 }
@@ -276,7 +273,6 @@ static inline s32 entryLines(MsgEnt *e) {
     return e->count;
 }
 
-#pragma exceptions on
 #pragma optimize_for_size on
 s32 StringTextHeightSub(f32 scale, StrList *t, s32 idx, s32 line, s32 spacing) {
     MsgEnt *e = &t->msgs[idx];
@@ -326,14 +322,12 @@ s32 ScrollTextWidth(f32 scale, s32 arg0, s32 arg1, s32 arg2) {
 }
 
 #pragma push
-#pragma exceptions on
 s32 StringTextWidth(s32 arg0, s32 arg1, f32 scale) {
     return StringTextWidthSub(scale, &gStringMsgList, arg0, arg1);
 }
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 static inline s32 GetWordWidth(char *str, s32 font, f32 scale) {
     u8 id = font;
     s32 ret;
@@ -400,7 +394,6 @@ s32 StringTextWidthSub(f32 scale, StrList *p, s32 idx, s32 line) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 #pragma optimize_for_size on
 s32 DrawStringTextMLines(s32 arg0, s32 x, s32 spacing, s32 size, s32 arg4, s32 id, ...) {
     BTextPoolView *base = (BTextPoolView *)font_info;
@@ -563,7 +556,6 @@ s32 GetScrollListMsg(s32 arg0, s32 arg1, s32 arg2) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 static inline s32 getIndex(BTextPoolView *base, s32 arg0, s32 arg1, s32 arg2) {
     StrList *e = &base->stringList;
     ListEnt *r;
@@ -628,7 +620,6 @@ static inline StrList *selectEntryA(BTextPoolView *base, s32 i) {
     return e;
 }
 
-#pragma exceptions on
 MBTextMsg *DrawScrollText(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5, s32 arg6, s32 arg7) {
     BTextPoolView *base = (BTextPoolView *)font_info;
     StrList *e;
@@ -680,7 +671,6 @@ static inline char *getTextC(StrList *e, s32 idx, s32 arg2, s32 *arg3) {
     return ret;
 }
 
-#pragma exceptions on
 MBTextMsg *DrawStringText(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5, ...) {
     BTextPoolView *base = (BTextPoolView *)font_info;
     StrList *e = &base->stringList;
@@ -704,7 +694,6 @@ MBTextMsg *DrawStringText(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 #pragma optimize_for_size on
 MBTextMsg *DrawStringTextSub(StrList *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5, s32 arg6) {
     char *toks[16];
@@ -760,7 +749,6 @@ void SetScrollLevelMsgList(s32 arg0, char *arg1) {
 }
 
 #pragma push
-#pragma exceptions on
 static inline s32 NameTable_Find(s32 idx, char *name) {
     StrList *t = &gScrollMsgList[idx];
     s32 i;
@@ -784,7 +772,6 @@ s32 FindStringMessageListSub_8001FC4C(s32 idx, char *name) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 #pragma optimize_for_size on
 s32 FindStringMessageSub(StrList *t, char *name) {
     s32 i;
@@ -1057,7 +1044,6 @@ s32 DrawNormalText(f32 farg0, char *arg0, u8 arg1) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 #pragma optimize_for_size on
 s32 DrawTextMLines(f32 scale, s32 arg0, s32 arg1, s32 arg2, s32 arg3, char *arg4) {
     char *toks[16];
@@ -1085,7 +1071,6 @@ MBTextMsg *DrawTextKeepScale(f32 scale, s32 arg0, s32 arg1, s32 arg2, s32 arg3, 
 }
 
 #pragma push
-#pragma exceptions on
 void DrawText(s32 arg0, s32 arg1, s32 arg2, s32 arg3, const char *fmt, ...) {
     va_list args;
     s32 x;
@@ -1097,7 +1082,6 @@ void DrawText(s32 arg0, s32 arg1, s32 arg2, s32 arg3, const char *fmt, ...) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 #pragma optimize_for_size on
 MBTextMsg *DrawTextSub(f32 scale, f32 farg1, s32 x, s32 y, s32 flags, s32 arg3, char *str) {
     f32 var_f31;
@@ -1198,7 +1182,6 @@ void FontInitSpecial(s32 arg0, s32 arg1) {
 }
 
 #pragma push
-#pragma exceptions on
 void FontInitDefault(void) {
     char **p = gFontDefs8x8;
     LoadFonts(0, (s32)*p, gFontDefs[0]);
@@ -1206,7 +1189,6 @@ void FontInitDefault(void) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 static inline void loadTables(void) {
     s32 i;
 
@@ -1230,7 +1212,6 @@ void FontInit(void) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 void FontEndFrame(void) {
     MBInitFonts();
     shadow_color = 0;
@@ -1251,7 +1232,6 @@ typedef struct FontInfo {
     FontLetter *Letters;
 } FontInfo;
 
-#pragma exceptions on
 #pragma optimize_for_size on
 void LoadFonts(s32 idx, s32 id, s32 arg2) {
     char buf[0x80];

@@ -371,7 +371,6 @@ static MsgDesc gMsgDescTable[256] = {
 };
 
 #pragma push
-#pragma exceptions on
 #pragma optimize_for_size on
 void msgUpdate(void) {
     void **snd;
@@ -438,7 +437,6 @@ void msgUpdate(void) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 #pragma optimize_for_size on
 int msgPost(int arg0, int arg1, void *arg2) {
     int font;
@@ -721,7 +719,6 @@ void msgInit(void) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 #pragma optimize_for_size on
 #pragma opt_lifetimes off
 #pragma opt_propagation off

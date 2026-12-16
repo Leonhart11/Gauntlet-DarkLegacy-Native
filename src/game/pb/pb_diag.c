@@ -712,7 +712,6 @@ s32 pbDiagDrawAudio(void)
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 #pragma opt_strength_reduction off
 void pbDiagDrawSoundRow(void)
 {
@@ -837,7 +836,6 @@ void pbDiagDrawSoundRow(void)
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 #pragma optimize_for_size on
 #define DBG_SEQ() ((atreeheader *)((u8 *)list + list->atreeinfo[work->menuList[gDiagMenuIdx]].offset))
@@ -1228,7 +1226,6 @@ static inline s32 GetListWindow(atreelist *list, s32 *count, s32 *end) {
     return total;
 }
 
-#pragma exceptions on
 #pragma optimize_for_size on
 void pbDiagDrawMenuB(atreelist *list) {
     s32 line = 3;
@@ -1521,7 +1518,6 @@ extern u32 pad_repedges[4];
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 void pbDiagDrawTexLabel(MODELHEADER *arg0, s32 arg1) {
     s32 line;
@@ -1735,7 +1731,6 @@ static inline s32 GetListWindow_800A8120(MODELHEADER *list, u32 *count, s32 *end
     return total;
 }
 
-#pragma exceptions on
 #pragma optimize_for_size on
 void pbDiagDrawStrRow(MODELHEADER *arg0) {
     s32 i;
@@ -1759,7 +1754,6 @@ void pbDiagDrawStrRow(MODELHEADER *arg0) {
     }
 }
 #pragma optimize_for_size reset
-#pragma exceptions reset
 #pragma pop
 
 #pragma push
@@ -1790,7 +1784,6 @@ static inline void drawMainMenu_800A825C(void) {
     }
 }
 
-#pragma exceptions on
 #pragma optimize_for_size on
 s32 pbDiagDrawMenu(void)
 {
@@ -1861,7 +1854,6 @@ s32 pbDiagDrawMenu(void)
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 #pragma optimize_for_size on
 void pbInitDiag(s32 arg0) {

@@ -114,7 +114,6 @@ s32 pbSendObjTexturesSub(s32 arg0, PBRomObject *arg1);
 void pbDebugObjSStep(PBObject *arg0, s32 arg1);
 
 #pragma push
-#pragma exceptions on
 static inline s32 pbDrawObjectExtra(PBRomObject *data) {
     return data->SubObjCnt - 1;
 }
@@ -241,7 +240,6 @@ s32 pbObjTexSub(PBObject *obj, s32 arg1, s32 arg2, u32 *arg3) {
 }
 
 #pragma push
-#pragma exceptions on
 static inline void fn_800C3AFC_SetState(s32 state, PBObject *obj, char *name) {
     odb_p->step = state;
     odb_p->obj = obj;
@@ -350,7 +348,6 @@ s32 pbSendObjTexturesSub(s32 arg0, PBRomObject *arg1) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 void pbDebugObjSStep(PBObject *arg0, s32 arg1) {
     u32 time;
     u32 flags;

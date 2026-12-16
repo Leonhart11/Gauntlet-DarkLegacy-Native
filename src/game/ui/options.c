@@ -605,7 +605,6 @@ char optglobals[0x40];
 OPTMENU *optionsStack[16];
 s32 optionsAudioAndPrefs30[8];
 #pragma push
-#pragma exceptions on
 
 s32 HintMenu(s32 arg0) {
     if (arg0 < 0) {
@@ -629,7 +628,6 @@ s32 HintMenu(s32 arg0) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 void TitleMenuEnd(void) {
     if (options_state != 0) {
@@ -662,7 +660,6 @@ s32 TitleMenu(s32 arg0) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 void TitleMenuInit(s32 arg0) {
     optmenu_nochoice = 0;
@@ -691,7 +688,6 @@ BOOL OptionsDone(void) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 
 static inline u32 PackColor(s32 *c) {
@@ -1353,7 +1349,6 @@ s32 DoOptions(void) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 #pragma optimize_for_size on
 s32 OptionsStart(s32 arg0) {
@@ -1403,7 +1398,6 @@ s32 OptionsStart(s32 arg0) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 
 static inline void DrawSprite(s32 tex, s32 x, s32 y, s32 w, s32 h, f32 scale) {
@@ -1496,7 +1490,6 @@ void do_controlsmenu(OPTMENU *menu, s32 arg1) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 static inline void fn_8007234C_draw(VolumeBar *bar, OPTMENU *obj, OPTITEM *e, s32 t, s32 sel) {
     s32 x = t + OPTMENU_VOL_DY;
     position_audioslider(bar, obj->x, e->draw_y + x, OPTAUDIO_VOL_WIDTH, OPTAUDIO_VOL_HEIGHT, sel);
@@ -1541,7 +1534,6 @@ void do_audiomenu(OPTMENU *obj) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 #pragma optimize_for_size on
 
@@ -1583,7 +1575,6 @@ void position_audioslider(VolumeBar *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 #pragma optimize_for_size on
 
 void start_audioslider(VolumeBar *arg0) {
@@ -1603,7 +1594,6 @@ void start_audioslider(VolumeBar *arg0) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 #pragma optimize_for_size on
 s32 do_optmenu(OPTMENU *obj, s32 arg1) {
@@ -1773,7 +1763,6 @@ static inline void DrawButtonText(s32 x, s32 y, u32 color, char *str, s32 z) {
 }
 
 #pragma optimize_for_size on
-#pragma exceptions on
 #pragma opt_propagation off
 void show_optmenu(OPTMENU *menu) {
     u8 *game = gWinGlobals;
@@ -2114,7 +2103,6 @@ inline void fn_80073718_reset(OPTMENU *arg0) {
     arg0->finish_timer = 0;
 }
 
-#pragma exceptions on
 #pragma optimize_for_size on
 void end_optmenu(s32 arg0, s32 arg1) {
     OPTMENU *obj;
@@ -2232,7 +2220,6 @@ void remove_optmenu(OPTMENU *arg0) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 void end_all_optmenus(void) {
     while (options_level >= 0) {
@@ -2242,7 +2229,6 @@ void end_all_optmenus(void) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 #pragma optimize_for_size on
 void start_optmenu(OPTMENU *arg0, s32 arg1) {
@@ -2271,7 +2257,6 @@ void start_optmenu(OPTMENU *arg0, s32 arg1) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 static inline s32 fn_80073C78_lineHeight(OPTMENU *obj) {
     return FontHeight(OPTMENU_FONT, obj->scale);
@@ -2370,7 +2355,6 @@ void start_optmenu_nostack(OPTMENU *obj, s32 id) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 #pragma optimize_for_size on
 void next_rune_hint(s32 arg0)
 {
@@ -2555,7 +2539,6 @@ retry:
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 void next_general_hint(s32 arg0) {
     s32 count;

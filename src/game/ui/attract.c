@@ -378,7 +378,6 @@ void *screen2dblit[4];
 void *titleblit[4];
 
 #pragma push
-#pragma exceptions on
 
 
 
@@ -489,7 +488,6 @@ void do_titlescreen(void) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 #pragma optimize_for_size on
 void init_titlescreen(void) {
@@ -663,7 +661,6 @@ s32 scroll_credits(void) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 #pragma optimize_for_size on
 void init_credits(void) {
     char buf[32];
@@ -747,7 +744,6 @@ void attract_start_screen2d(void) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 #pragma optimize_for_size on
 s32 init_screen2d(s32 arg0, s32 arg1) {
     Screen2DEntry *levels;
@@ -796,11 +792,9 @@ s32 init_screen2d(s32 arg0, s32 arg1) {
     return loading_model;
 }
 #pragma optimize_for_size reset
-#pragma exceptions reset
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 #pragma optimize_for_size on
 extern u32 __OSBusClock : 0x800000F8;
@@ -859,7 +853,6 @@ void do_flyby(void) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 #pragma optimize_for_size on
 s32 do_movie(void) {
@@ -908,7 +901,6 @@ s32 do_movie(void) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 s32 init_movie(s32 arg0, s32 arg1) {
     char **p;
@@ -1149,7 +1141,6 @@ void reset_attract_mode(void) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 #pragma optimize_for_size on
 s32 attract_check_input(s32 arg0) {
@@ -1187,7 +1178,6 @@ void InitErrors(s32, s32);
 void text_clear(void);
 
 #pragma push
-#pragma exceptions on
 void new_attract_mode(s32 mode, s32 wave) {
     attract_mode = mode;
     gGameMode = mode;

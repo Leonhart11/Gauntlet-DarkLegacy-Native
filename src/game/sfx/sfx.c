@@ -1051,7 +1051,6 @@ void SetSkinFX(void *arg0, s32 arg1, s32 arg2, s32 arg3, f32 farg0) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 extern u32 gFrameTicks;
 s32 ProcessSkinFX(f32 *arg0, s32 arg1, s32 arg2) {
@@ -1075,7 +1074,6 @@ s32 ProcessSkinFX(f32 *arg0, s32 arg1, s32 arg2) {
 #pragma push
 extern s32 gChromeGoldTex;
 extern s32 gChromeSilverTex;
-#pragma exceptions on
 #pragma optimize_for_size on
 void DoProcessSkinFX(f32 *arg0, s32 arg1, u8 *arg2) {
     s32 saved = 0;
@@ -1107,7 +1105,6 @@ void DoProcessSkinFX(f32 *arg0, s32 arg1, u8 *arg2) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 #pragma optimize_for_size on
 u8 *DmgFxConeAdd(s32 arg0, f32 *pos, s32 arg2, f32 a, f32 b, f32 c, f32 d) {
     u8 *obj;
@@ -1138,7 +1135,6 @@ u8 *DmgFxConeAdd(s32 arg0, f32 *pos, s32 arg2, f32 a, f32 b, f32 c, f32 d) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 #pragma optimize_for_size on
 u8 *DmgFxCircleAdd(s32 arg0, f32 *pos, s32 arg2, f32 a, f32 c, f32 d) {
     u8 *obj;
@@ -1225,7 +1221,6 @@ static inline void fn_800915BC_getParentScale(u8 *obj, f32 *x, f32 *y, f32 *z) {
 }
 
 #define gIdentityMatrix ((u8 *)gIdentityMatrix)
-#pragma exceptions on
 #pragma optimize_for_size on
 void DmgFxNodeUpdate(u8 *obj, s32 flag, f32 a, f32 b, f32 c, f32 d) {
     f32 sx;
@@ -1377,7 +1372,6 @@ void SfxSetLight(s32 arg0, Vec3 *arg1, f32 arg2) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 typedef struct HealFxEffect {
     u8 pad_0x0[0x14];
     s32 node;
@@ -1409,7 +1403,6 @@ s32 StartHealFx(u8 *arg1, s32 arg0) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 typedef struct {
     u32 atree;
@@ -1482,7 +1475,6 @@ s32 StartDeathFX(s32 arg0, s32 arg1, s32 arg2) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 typedef struct GenHitFxEffect {
     u8 pad_0x0[0x14];
     s32 node;
@@ -1786,7 +1778,6 @@ done:
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 typedef struct {
     u32 atree;
@@ -1842,7 +1833,6 @@ s32 StartEnemyAtkFX(s32 arg0, s32 arg1) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 
 #define EffectInfo ((u8 *)EffectInfo)
@@ -1887,7 +1877,6 @@ s32 StartGenFX(s32 arg0, s32 arg1) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 
 #define EffectInfo ((u8 *)EffectInfo)
@@ -2165,7 +2154,6 @@ s32 StartBagFX(s32 arg0, s32 arg1, f32 scale) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 typedef struct EnterFxHeader {
     u32 atree;
     s32 zmod;
@@ -2298,7 +2286,6 @@ static inline s32 fn_8009233C_play(BlockFxPool *t, s32 snd, s32 flags, f32 f) {
     return fn_8009233C_playEntry(t, entry, snd, flags, f);
 }
 
-#pragma exceptions on
 s32 StartBlockFX(s32 arg0, f32 f) {
     BlockFxPool *data = &EffectInfo;
     s32 flags = 0x80980;
@@ -2395,7 +2382,6 @@ static inline ComboFxVec *fn_80092464_getVec(ComboFxColorTable *t, s32 n) {
     return (ComboFxVec *)((f32 (*)[3])t->vecs)[t->vecIdx[n]];
 }
 
-#pragma exceptions on
 s32 StartComboFX(s32 arg0, s32 arg1, s32 arg2) {
     s32 idx2;
     s32 flags;
@@ -2428,7 +2414,6 @@ s32 StartComboFX(s32 arg0, s32 arg1, s32 arg2) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 extern s32 gLevelUpFx[];
 typedef struct LevelUpFxHeader {
@@ -2623,7 +2608,6 @@ static inline void setSrc_80092794(ShieldFxPool *data, s32 idx, ShieldFxVec *pos
     }
 }
 
-#pragma exceptions on
 #pragma optimize_for_size on
 s32 StartShieldFX(s32 arg0, s32 flags, s32 arg2, f32 arg3, f32 arg4) {
     f32 scale = (1.0 / 12.0) * arg4;
@@ -2650,7 +2634,6 @@ s32 StartShieldFX(s32 arg0, s32 flags, s32 arg2, f32 arg3, f32 arg4) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 typedef struct MagicHealFxHeader {
     u32 atree;
     s32 zmod;
@@ -2750,7 +2733,6 @@ s32 StartMagicHealFX(s32 arg0, f32 scale) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 typedef struct MagicPlayerFxHeader {
     u32 atree;
@@ -2947,7 +2929,6 @@ static inline void fn_80092B58_setpos(ThrowMagicFxPool *data, s32 idx, ThrowMagi
     }
 }
 
-#pragma exceptions on
 #pragma optimize_for_size on
 s32 StartThrowMagicFX(s32 arg0, ThrowMagicFxVec *pos, u32 flags, s32 arg3, s32 arg4, f32 vol, f32 arg6, f32 arg7) {
     ThrowMagicFxColorTable *tbl = &fw_color;
@@ -3141,7 +3122,6 @@ static inline void setSrc_80092DF4(MagicFxPool *data, s32 idx, MagicFxVec *pos, 
     }
 }
 
-#pragma exceptions on
 #pragma optimize_for_size on
 s32 StartMagicFX(s32 arg0, s32 flags, s32 arg2, f32 arg3, f32 arg4) {
     f32 scale = 0.03125 * arg4;
@@ -4311,7 +4291,6 @@ static inline void fn_80093918_setorigin(FamiliarFxPool *data, s32 idx, Familiar
     }
 }
 
-#pragma exceptions on
 #pragma optimize_for_size on
 s32 StartFamiliarFireBall(s32 arg0, s32 arg1, s32 arg2, FamiliarFxVec *pos, f32 scale, f32 arg5, f32 arg6) {
     FamiliarFxColorTable *tbl = &fw_color;
@@ -4341,7 +4320,6 @@ s32 StartFamiliarFireBall(s32 arg0, s32 arg1, s32 arg2, FamiliarFxVec *pos, f32 
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 
 #define EffectInfo ((u8 *)EffectInfo)
@@ -4456,7 +4434,6 @@ static inline void fn_80093BC0_set(MissileFxPool *data, s32 idx, s16 a, s32 b, s
     data->ents[idx].wall_sound = c;
 }
 
-#pragma exceptions on
 #pragma optimize_for_size on
 s32 StartFXMissile(s32 sound, s32 arg1, f32 *pos, s32 arg3, s32 arg4, s32 arg5, s32 arg6, f32 vol) {
     MissileFxPool *data = &EffectInfo;
@@ -4533,7 +4510,6 @@ void SfxSetMorph(s32 arg0, s32 arg1, s32 arg2, f32 arg3) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 typedef struct StreakSetEffect {
     u8 pad_0x0[0x64];
@@ -4574,7 +4550,6 @@ void SfxSetStreak(s32 arg0, s32 arg1, s32 arg2, s32 arg3, f32 arg4, f32 arg5) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 typedef struct PhysicsSetEffect {
     u8 pad_0x0[0x14];
@@ -4678,7 +4653,6 @@ void SfxSetHit(s32 arg0, s32 arg1, s32 arg2, s32 arg3) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 typedef struct MatSetNode {
     /* 0x00 */ u8 unk_0x0[0x30];
@@ -4742,7 +4716,6 @@ void SfxSetParent(s32 arg0, s32 arg1) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 typedef struct WallHitFxHeader {
     u32 atree;
@@ -4855,7 +4828,6 @@ static inline s32 fn_80094164_play3(PlayerHitFxPool *data, s32 arg0, s32 *sounds
     return fn_80094164_spawn3(data, arg0, sound);
 }
 
-#pragma exceptions on
 #pragma inline_depth(4)
 s32 AddPlayerHitCol(s32 arg0, u32 arg1, s32 arg2) {
     PlayerHitFxKindTable *tbl = &fw_color;
@@ -4911,7 +4883,6 @@ static inline s32 SoundIdAlt(s32 n) {
 }
 
 extern const s32 lbl_80122DAC_c[];
-#pragma exceptions on
 s32 AddItemHitCol(s32 arg0, s32 arg1, s32 arg2) {
     GenFxPool *t = (GenFxPool *)EffectInfo;
 
@@ -4925,7 +4896,6 @@ s32 AddItemHitCol(s32 arg0, s32 arg1, s32 arg2) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 typedef struct {
     u32 atree;
@@ -5050,7 +5020,6 @@ s32 AddEnemyHitCol(s32 arg0, u32 arg1, s32 arg2, s32 arg3, s32 arg4, f32 scale) 
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 typedef struct ScaleFxNode {
     /* 0x00 */ u8 unk_0x0[0x40];
@@ -5107,7 +5076,6 @@ s32 StartFXMat(s32 arg0, u8 *arg1) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 
 #define EffectInfo ((u8 *)EffectInfo)
@@ -5135,7 +5103,6 @@ s32 StartFXSub(s32 arg0, f32 *arg1, s32 arg2, s32 arg3, f32 arg4) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 typedef struct FxTreeSeq { /* atreeseq */
     u8 pad_0x0[0x20];
     s16 numframes;
@@ -7093,7 +7060,6 @@ static inline void scaleAdd_8009716C(f32 *out, f32 *v, f32 s, f32 *base) {
     out[2] = v[2] * s + base[2];
 }
 
-#pragma exceptions on
 
 f32 NormalVector(f32 *v);
 #pragma optimize_for_size on
@@ -7150,7 +7116,6 @@ void UpdateFXStreak(struct StreakUpdateEffect *obj, f32 *off) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 #pragma optimize_for_size on
 extern s32 NumEffects;
 
@@ -7192,7 +7157,6 @@ s32 SfxGetNode(s32 arg0) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 #define Effects ((u8 *)Effects)
 #define gFloorCollisionResult ((u8 *)gFloorCollisionResult)
@@ -7217,7 +7181,6 @@ void PlaceEffectOnFloor(s32 arg0, u8 *arg1) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 typedef struct { u32 atree; s32 zmod; s32 alpha; } ChangeFxHeader;
 typedef struct { u8 pad0[0x14]; s32 node; void **atree; u8 pad1[0xE8-0x1C]; s16 childfx; u8 pad2[6]; } ChangeFxEffect;
 typedef struct { u8 pad[0x60]; u32 flags; u8 pad2[6]; s16 ambient_add; } ChangeFxNode; /* mbnode */
@@ -7275,7 +7238,6 @@ void SfxDeleteParented(s32 arg0, s32 arg1, s32 arg2) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 typedef struct ParentedNode {
     u8 pad0[0x78];
     struct ParentedNode *child; /* mbnode.child */
@@ -7325,7 +7287,6 @@ s32 SfxDeleteParentedSub(s32 idx, struct ParentedNode *node, s32 n, s32 mode) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 typedef struct {
     u8 pad0[0x10];
     f32 lightrad;
@@ -7459,7 +7420,6 @@ s32 DeleteEffect(s32 arg0, s32 arg1) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 #define Effects ((u8 *)Effects)
 #define gIdentityMatrix ((u8 *)gIdentityMatrix)
@@ -7737,7 +7697,6 @@ void InitCustomEffect(s32 arg0, s32 arg1, s32 arg2, s32 arg3) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 typedef struct {
     void *atree;

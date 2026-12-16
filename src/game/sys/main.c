@@ -153,7 +153,6 @@ GXColor sBootClearColor = {0, 0, 0, 0};
 
 
 #pragma push
-#pragma exceptions on
 
 void SetAmbientSpecial(f32 farg0, f32 farg1) {
     extern f32 gGameTime;
@@ -170,7 +169,6 @@ void SetAmbientSpecial(f32 farg0, f32 farg1) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 void serve_busy(s32 arg0) {
     if (arg0 & 1) {
         pbPulseTime();
@@ -185,7 +183,6 @@ void serve_busy(s32 arg0) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 char* movie_list1[] = {
     "midway", "opening", "title2", "jes_arc", "val_kni", "war_dwa", "wiz_sor",
 };
@@ -201,7 +198,6 @@ static const GXColor sBootKColor = {0, 0, 0, 2};
 u8 gDvdScratchFileInfo[0x3C];
 u8 orthoProjMtx[0x40];
 f32 gScreenData[7];
-#pragma exceptions on
 #pragma optimize_for_size on
 void main_init(void) {
     u8 mtx[0x30];
@@ -256,7 +252,6 @@ void main_init(void) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 
 #pragma optimize_for_size on
@@ -304,7 +299,6 @@ void test_movies(void) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 #pragma optimize_for_size on
 void main(void) {
@@ -460,7 +454,6 @@ void main(void) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 void main_report_cb(char **arg0, s32 arg1) {
     switch (arg1) {
     case 0:
@@ -474,7 +467,6 @@ void main_report_cb(char **arg0, s32 arg1) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 void main_print_cb(char *arg0) {
     s32 color;
     s32 y;
@@ -496,7 +488,6 @@ void main_print_cb(char *arg0) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 #pragma optimize_for_size on
 void game_init_once(s32 *arg0) {
     char buf[32];

@@ -183,7 +183,6 @@ void dcsAramCallback(void);
 
 /* 0x800D1E04 */
 #pragma push
-#pragma exceptions on
 void dcsChannelPlay(u32 arg0) {
     if (arg0 != dcsCodeLastInput) {
         dcsCodeLastInput = arg0;
@@ -208,7 +207,6 @@ void dcsChannelPlay(u32 arg0) {
 
 /* 0x800D1ED0 */
 #pragma push
-#pragma exceptions on
 static inline void ShiftSlots(u16* p) {
     s32 j;
     s32 delta;
@@ -256,7 +254,6 @@ s32 update_chinfo(s32 arg0) {
 /* 0x800D1FFC */
 #pragma push
 #pragma optimize_for_size on
-#pragma exceptions on
 s32 dcsChannelSetVolPan(s32 arg0, s16 arg1) {
     u16 vol[2];
     DcsChannel* e;
@@ -327,7 +324,6 @@ s32 dcsChannelSetVolPan(s32 arg0, s16 arg1) {
 /* 0x800D21B4 */
 #pragma push
 #define ABS800D21B4(x) ((((x) >> 31) ^ (x)) - ((x) >> 31))
-#pragma exceptions on
 #pragma optimize_for_size on
 s32 dcsChannelSetVolPan2(s32 mask, s32 target) {
     u16 vol[2];
@@ -406,7 +402,6 @@ s32 dcsBankQuery(s32 arg0, s32* arg1, s32* arg2) {
 
 /* 0x800D23A0 */
 #pragma push
-#pragma exceptions on
 #pragma optimize_for_size on
 static inline u16* FindMarker(u16* table, s32 count, s32 start) {
     u16* s;
@@ -463,7 +458,6 @@ s32 dcsVoiceStart(s32 arg0, s32 arg1, s32 arg2) {
 
 /* 0x800D2534 */
 #pragma push
-#pragma exceptions on
 s32 AudioStillLoading(void) {
     s32 cur;
 
@@ -590,7 +584,6 @@ s32 AudioQueUpdate(s32 arg0) {
 
 /* 0x800D285C */
 #pragma push
-#pragma exceptions on
 static inline s32 findFreeSlot(DcsBankEntry* banks) {
     s32 i;
     for (i = 0; i < 16; i++) {
@@ -780,7 +773,6 @@ s32 dcsReadVags(FileBuf* file, BankHeader* hdr) {
 
 /* 0x800D2CEC */
 #pragma push
-#pragma exceptions on
 #pragma optimize_for_size on
 s32 dcsReadCalls(FileBuf* file, BankHeader* hdr) {
     s32 ret;
@@ -897,7 +889,6 @@ done:
 
 /* 0x800D30B4 */
 #pragma push
-#pragma exceptions on
 #pragma cplusplus on
 extern "C" s32 dcsBankCheckSamples(s32 arg0, s32 arg1) {
     s32 i;
@@ -930,7 +921,6 @@ extern "C" s32 dcsBankCheckSamples(s32 arg0, s32 arg1) {
 
 /* 0x800D3184 */
 #pragma push
-#pragma exceptions on
 static inline u32 getPos0(AXPBADDR* p) { return (p->endAddressHi << 16) + p->endAddressLo; }
 static inline u32 getPos1(AXPBADDR* p) { return (p->currentAddressHi << 16) + p->currentAddressLo; }
 
@@ -952,7 +942,6 @@ void dcsServiceQueue(void) {
 
 /* 0x800D321C */
 #pragma push
-#pragma exceptions on
 #pragma optimize_for_size on
 static inline void ScaleSlots800D321C(s32 n) {
     s32 j;
@@ -1028,7 +1017,6 @@ static inline void AdjustSlots800D33B8(s32 delta) {
     }
 }
 
-#pragma exceptions on
 #pragma optimize_for_size on
 s32 dcsVoiceSetupAdpcm(s32 arg0) {
     s32 delta;
@@ -1124,7 +1112,6 @@ s32 dcsSampleStream(void* arg0, s32 arg1) {
 
 /* 0x800D3674 */
 #pragma push
-#pragma exceptions on
 #pragma optimize_for_size on
 s32 dcsSampleUpload(MemListNode* arg0, s32 arg1) {
     DcsLayout* p = (DcsLayout*)dcsBanks;
@@ -1150,7 +1137,6 @@ s32 dcsSampleUpload(MemListNode* arg0, s32 arg1) {
 
 /* 0x800D374C */
 #pragma push
-#pragma exceptions on
 static inline BOOL fn_800D374C_IsLoaded(DcsSample* arg0) {
     BOOL found = FALSE;
     s32 i;
@@ -1259,7 +1245,6 @@ void dcsSampleCallback(void) {
 
 /* 0x800D3A88 */
 #pragma push
-#pragma exceptions on
 #pragma optimize_for_size on
 s32 dcsVoiceStartAx(s32 arg0) {
     DcsChannel* e = &ch_info[arg0];
@@ -1333,7 +1318,6 @@ void dcsVoiceSetMaster(s32 arg0, u32 arg1, u32 arg2) {
 
 /* 0x800D3CCC */
 #pragma push
-#pragma exceptions on
 static inline DcsChannel* GetVoice800D3CCC(s32 i) {
     return &ch_info[i];
 }

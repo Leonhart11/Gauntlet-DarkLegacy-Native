@@ -325,7 +325,6 @@ void AudioPlay3DSel(s32 arg0, s32 arg1, f32 *arg2, s32 arg3) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 void AudioMissedRune(void) {
     s32 id = snd_missed_rune[sVoiceRotIdxA];
@@ -353,7 +352,6 @@ void AudioMissedLegend(void) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 void AudioTowerFX(s32 arg0) {
     s32 id = -1;
@@ -412,8 +410,6 @@ s32 AudioRuneSpeech(s32 arg0) {
 
 #pragma push
 
-#pragma exceptions on
-#pragma exceptions on
 s32 AudioGargSpeech(s32 arg0) {
     u32 id = garg_sidx[arg0];
 
@@ -453,7 +449,6 @@ void AudioShardSpeech(s32 arg0) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 void AudioGoodWizard(s32 arg0, s32 arg1) {
     u32 id;
@@ -512,7 +507,6 @@ s32 AudioWorldExplosion(f32 *arg0) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 void AudioExplodeWall(f32 *arg0, s32 arg1) {
     if (arg1 > 0) {
@@ -544,7 +538,6 @@ s32 AudioTransport(f32 *arg0) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 #pragma optimize_for_size on
 void AudioLegendItem(s32 arg0, f32 *arg1) {
@@ -582,7 +575,6 @@ void AudioExp(s32 arg0, s32 arg1) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 void AudioHelp(s32 arg0, s32 id, s32 arg2) {
     s32 vol = pantab[arg0];
@@ -689,7 +681,6 @@ void AudioPickupRune(s32 arg0) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 void AudioPickupSpecial(s32 arg0, s32 arg1, u32 arg2) {
     s32 snd = pantab[arg0];
@@ -724,7 +715,6 @@ void AudioPickupSpecial(s32 arg0, s32 arg1, u32 arg2) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 #pragma opt_propagation off
 void AudioPickupGold(s32 arg0, s32 arg1) {
@@ -756,7 +746,6 @@ void AudioPickup(s32 arg0) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 void AudioOpenChest(f32 *arg0) {
     sndFxPlay3DAtten(0x2C, arg0, 0x7F, 0x40);
@@ -799,7 +788,6 @@ void AudioBridgeClose(f32 *arg0) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 void AudioWorldObjectMotion(f32 *arg0, s32 arg1) {
     s32 id = snd_trap[arg1][gCurWorldIdx];
@@ -813,7 +801,6 @@ void AudioWorldObjectMotion(f32 *arg0, s32 arg1) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 void AudioPlayerExit(f32 *arg0) {
     sndFxPlay3D(4, arg0, 0x7F, 9);
@@ -821,7 +808,6 @@ void AudioPlayerExit(f32 *arg0) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 void AudioPlayerEnter(void) {
     sndFxPlayHandle(2, 0xE0, 9);
@@ -853,7 +839,6 @@ void AudioEndGame(void) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 void AudioPlayerStart(void) {
     sndFxPlayHandle(0xC, 0xE0, 4);
@@ -873,7 +858,6 @@ void AudioMenuExit(void) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 void AudioCursorSelect(void) {
     sndFxPlayHandle(0x11, 0x7F, 3);
@@ -881,7 +865,6 @@ void AudioCursorSelect(void) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 void AudioCursorChar(void) {
     sndFxPlayHandle(0xF, 0x7F, 3);
@@ -889,7 +872,6 @@ void AudioCursorChar(void) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 void AudioCursorH(void) {
     sndFxPlayHandle(0xE, 0x7F, 3);
@@ -897,7 +879,6 @@ void AudioCursorH(void) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 void AudioCursorV(void) {
     sndFxPlayHandle(0xD, 0x7F, 3);
@@ -905,7 +886,6 @@ void AudioCursorV(void) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 void AudioBuzzer(void) {
     sndFxPlayHandle(0xA, 0x7F, 0x30);
@@ -928,7 +908,6 @@ void AudioLevitatedown(s32 arg0) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 void AudioUnshrink(void) {
     sndFxPlayEx(0x55, 0x7F, 0xE0, 0x28);
@@ -952,7 +931,6 @@ void AudioUnpojo(s32 arg0) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 void AudioSplash(f32 *arg0) {
     sndFxPlay3DAtten(0x24, arg0, 0xB4, 0x78);
@@ -981,7 +959,6 @@ void AudioExitAnim(s32 arg0, f32 *arg1) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 s32 AudioElevator(s32 arg0, f32 *arg1, s32 arg2) {
     s32 id;
@@ -1029,7 +1006,6 @@ s32 AudioElevator(s32 arg0, f32 *arg1, s32 arg2) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 #pragma optimize_for_size on
 void AudioRotator(s32 arg0, f32 *arg1) {
     s32 id = snd_rotate[gCurWorldIdx];
@@ -1082,7 +1058,6 @@ void AudioRockFall(f32 *arg0) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 void AudioTentacle(f32 *arg0) {
     sndFxPlay3DAtten(0x250001, arg0, 0xE0, 0x32);
@@ -1124,7 +1099,6 @@ void AudioWoodBarrel(f32 *arg0) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 void AudioSuicideBomb(f32 *arg0) {
     sndFxPlay3DAtten(0x38, arg0, 0xE0, 0x32);
@@ -1132,7 +1106,6 @@ void AudioSuicideBomb(f32 *arg0) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 void AudioTimeBomb(void) {
     sndFxPlayHandle(0x2D, 0xE0, 0x14);
@@ -1140,7 +1113,6 @@ void AudioTimeBomb(void) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 #pragma optimize_for_size on
 
 static inline void PlayLevelSfx(f32 *pos) {
@@ -1154,7 +1126,6 @@ static inline void PlayLevelSfx(f32 *pos) {
         }
     }
 }
-#pragma exceptions on
 #pragma optimize_for_size on
 void AudioEffect(s32 id, f32 *arg0) {
     s32 sfx;
@@ -1231,7 +1202,6 @@ void AudioEffect(s32 id, f32 *arg0) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 void AudioItSwap(f32 *arg0) {
     sndFxPlay3D(0x3A, arg0, 0xB4, 0x14);
@@ -1262,14 +1232,12 @@ void AudioSuicideYellKill(void) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 void AudioSuicideYell(f32 *arg0) {
     sndFxPlay3DAtten(0x37, arg0, 0xE0, 0x34);
 }
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 void AudioGolemSwing(f32 *arg0) {
     sndFxPlay3DAtten(sMusicSlot2, arg0, 0xE0, 0xC);
@@ -1277,7 +1245,6 @@ void AudioGolemSwing(f32 *arg0) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 void AudioGolemBorn(f32 *arg0) {
     sndFxPlay3D(sMusicSlot1, arg0, 0xE0, 0xD);
@@ -1285,7 +1252,6 @@ void AudioGolemBorn(f32 *arg0) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 void AudioEnemyShootFireball(f32 *arg0) {
     sndFxPlay3DAtten(0x32, arg0, 0x7F, 0x7E);
@@ -1293,21 +1259,18 @@ void AudioEnemyShootFireball(f32 *arg0) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 void AudioEnemyShootArrow(f32 *arg0) {
     sndFxPlay3DAtten(0x30, arg0, 0x7F, 0x7E);
 }
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 void AudioEnemyWeaponHit(s32 arg0, f32 *arg1) {
     sndFxPlay3DAtten(0x3C, arg1, 0x7F, 0x78);
 }
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 void AudioEnemyHurt(s32 *arg0, s32 arg1) {
     s32 idx;
@@ -1343,7 +1306,6 @@ void AudioEnemyHurt(s32 *arg0, s32 arg1) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 void AudioEnemyDies(s32 *arg0, s32 arg1) {
     s32 idx;
@@ -1378,7 +1340,6 @@ void AudioEnemyWalk(s32 *arg0) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 void AudioEnemyBite(s32 *arg0) {
     s32 idx;
     s32 id;
@@ -1392,7 +1353,6 @@ void AudioEnemyBite(s32 *arg0) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 
 
@@ -1570,7 +1530,6 @@ void AudioClearActiveTracks(void) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 void AudioVolSfx(s32 arg0) {
     s32 saved = sAudioOverride;
@@ -1588,7 +1547,6 @@ void AudioVolSfx(s32 arg0) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 void AudioClick(s32 arg0, s32 arg1) {
     s32 val = pantab[arg0];
@@ -1604,7 +1562,6 @@ void AudioClick2(s32 arg0, s32 arg1) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 void AudioWeaponHitBarrel(f32 *arg0) {
     sndFxPlay3DAtten(0x3C, arg0, 0x7F, 0x78);
@@ -1672,7 +1629,6 @@ void AudioPlayerHalo(s32 arg0) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 
 
@@ -1777,7 +1733,6 @@ void AudioHorn(s32 arg0) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 
 
@@ -1820,7 +1775,6 @@ void AudioPlayerTurbo(s32 arg0, s32 arg1, s32 arg2) {
 }
 
 #pragma push
-#pragma exceptions on
 
 void AudioPlayerEatSFX(s32 arg0) {
     s32 flags = gPlayers[arg0].atts_damagetype;
@@ -1850,7 +1804,6 @@ void AudioPlayerEatSFX(s32 arg0) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 #pragma push
 #pragma optimize_for_size on
@@ -1896,7 +1849,6 @@ static inline Player *fn_8009F860_Player(s32 i) {
     return &gPlayers[i];
 }
 
-#pragma exceptions on
 #pragma push
 #pragma optimize_for_size on
 void AudioPlayerEatFood(s32 arg0, s32 arg1) {
@@ -1944,7 +1896,6 @@ void AudioPlayerPoison(s32 arg0) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 #pragma push
 #pragma optimize_for_size on
@@ -1967,7 +1918,6 @@ void AudioPlayerPain(s32 arg0) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 void AudioTimeRunsOut(void) {
     sndFxPlayHandle(0xC0085, 0xE0, 0x14);
@@ -1983,7 +1933,6 @@ void AudioGrabGold(void) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 void AudioGameOver(void) {
     sndFxPlayHandle(0x1005A, 0xE0, 0x14);
@@ -2011,7 +1960,6 @@ void DoAudioTallySFX(s32 arg0) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 void AudioNumRunesFound(s32 arg0) {
     s32 id;
@@ -2035,7 +1983,6 @@ void AudioNumRunesFound(s32 arg0) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 void AudioCountDown(s32 arg0) {
     s32 id;
@@ -2073,7 +2020,6 @@ void AudioMapDot(void) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 
 static inline char *fn_8009FD84_GetEntry(s32 idx) {
@@ -2105,7 +2051,6 @@ void AudioEnterNextStage(void) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 
 

@@ -216,7 +216,6 @@ static inline MapPos *GetStartPos(void) {
 
 
 #pragma push
-#pragma exceptions on
 #pragma optimize_for_size on
 void DoGoodWizard(void) {
     AuxScene *menu = (AuxScene *)sMapBuf;
@@ -556,7 +555,6 @@ s32 hide_rune_stones(void *arg) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 #pragma optimize_for_size on
 void calc_good_wiz_attn(s32 arg0, s32 arg1) {
         f32 delta;
@@ -650,7 +648,6 @@ s32 do_gamemovie(void) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 #pragma optimize_for_size on
 s32 init_gamemovie(s32 arg0) {
     gGameMode = 0x400E;
@@ -680,7 +677,6 @@ s32 init_gamemovie(s32 arg0) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 #pragma optimize_for_size on
 void delete_map_blits(void) {
     s32 j;
@@ -713,7 +709,6 @@ void CaptionTextReset(void) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 s32 CaptionText(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
     s32 sp1C;
     f32 scale;
@@ -746,7 +741,6 @@ s32 CaptionText(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 s32 CaptionTextSub(char *str, s32 font, s32 height, s32 y, f32 scale)
 {
   s32 n = 0;
@@ -847,7 +841,6 @@ s32 CaptionTextSub(char *str, s32 font, s32 height, s32 y, f32 scale)
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 #pragma optimize_for_size on
 s32 do_mapscreen(s32 arg0) {
     s32 done = 1;
@@ -954,7 +947,6 @@ s32 do_mapscreen(s32 arg0) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 #pragma optimize_for_size on
 s32 init_mapscreen(s32 arg0, s32 arg1) {
     s32 i;

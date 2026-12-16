@@ -493,7 +493,6 @@ void DebugCamControlInputs(void);
 
 
 #pragma push
-#pragma exceptions on
 
 s32 StdCamLimitPlayerDpos(NcPlayer* player, f32* vel, s32 slide) {
     return NewCamLimitPlayerDpos(StdCam, player, vel, slide);
@@ -588,7 +587,6 @@ s32 NewCamLimitPlayerDpos(NcCamera *cam, NcPlayer *obj, f32 *vel, s32 slide) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 #pragma optimize_for_size on
 
@@ -759,7 +757,6 @@ s32 StdCamUpdate(NcCamera *cam) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 s32 UpdateCam(void) {
     s32 var_r0;
@@ -801,7 +798,6 @@ s32 UpdateCam(void) {
 
 
 #pragma push
-#pragma exceptions on
 
 /* CalcLookdir is the original two-angle direction helper, preserved
  * as an outlined function by the PS2 and Xbox versions of NEWCAM. */
@@ -1067,7 +1063,6 @@ void StdCamStartUpdate(void) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 void CurTransmitterBlink(s32 arg0) {
     u8 buf[0x40];
@@ -1107,7 +1102,6 @@ void StdCamFreeze(void) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 #define fn_8006ED50_Dot(p, n) ((p)[0] * (n).x + (p)[1] * (n).y + (p)[2] * (n).z)
 #define fn_8006ED50_DotV(a, n) ((a).x * (n).x + (a).y * (n).y + (a).z * (n).z)
@@ -1253,7 +1247,6 @@ void CalcFrustrumNormals(Vec3 *pos, Vec3 *unused, NcPlane *out, f32 angle) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 #pragma optimize_for_size on
 
@@ -1347,7 +1340,6 @@ void StdCamInit(s32 arg0) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 static inline f32 sqrtf(f32 x) {
     static const f64 _half = .5;
@@ -1500,7 +1492,6 @@ f32 GetPlayerAvgPos(f32 *out, f32 *outMin, f32 *outMax, s32 mode) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 inline s32 fn_8006F8F0_IsType(s32 t) {
     s32 r = 1;
@@ -1593,7 +1584,6 @@ s32 CamGetPlayerAvgPos(f32 *out, s32 flags) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 static inline f32 EntDist(f32 *pos, NcMarker *e) {
     f32 dx = pos[0] - e->x;
@@ -1631,7 +1621,6 @@ NcMarker *GetTransmitter(f32 *pos) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 static inline f32 EntDistSq(f32 *p, NcMarker *e) {
     f32 dx = p[0] - e->x;
@@ -1680,7 +1669,6 @@ NcMarker *GetTransmitter3D(f32 *p) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 void DebugCamExtract(void) {
     if (newcam_inited == 0) {
@@ -1704,7 +1692,6 @@ void DebugCamExtract(void) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 #pragma optimize_for_size on
 s32 DebugCamUpdate(void) {
     NcCamera *cam;
@@ -1910,7 +1897,6 @@ void DebugCamControlInputs(void) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 void DebugCamInit(void) {
     DebugCam = &DebugCamera;

@@ -3062,7 +3062,6 @@ void PlayerUnsetGrabbed(void *arg0, s32 arg1) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 
 static inline void Vec3f_Sub(Vec3f *out, Vec3f *a, Vec3f *b) {
@@ -3098,7 +3097,6 @@ void PlayerSetParent(u8 *arg0, s32 arg1, Vec3f *arg2) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 #pragma optimize_for_size on
 void PlayerSetGrabbed(u8 *arg0, s32 arg1, f32 *arg2) {
@@ -3120,7 +3118,6 @@ void PlayerSetGrabbed(u8 *arg0, s32 arg1, f32 *arg2) {
 
 #pragma push
 
-#pragma exceptions on
 
 #pragma optimize_for_size on
 #pragma opt_propagation off
@@ -3212,8 +3209,6 @@ void WritePlayerInfo(s32 arg0) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
-#pragma exceptions on
 
 #pragma optimize_for_size on
 void show_crystals(u8 *p) {
@@ -3289,7 +3284,6 @@ static inline void ShowObjs_80074D64(void *(*objs)[8], s32 player) {
         }
     }
 }
-#pragma exceptions on
 #pragma optimize_for_size on
 void ShowRuneStones(void) {
     s32 i;
@@ -3359,7 +3353,6 @@ static inline void hudShowIcons(void *(*icons)[7], s32 player) {
     }
 }
 
-#pragma exceptions on
 #pragma optimize_for_size on
 void write_health_and_items(s32 arg0) {
     Player *p = &gPlayers[arg0];
@@ -3487,7 +3480,6 @@ static inline BOOL isDifferent_800755C4(f32 a, f32 b) {
     return a != b;
 }
 
-#pragma exceptions on
 #pragma opt_propagation off
 void debug_player_pos(s32 arg0) {
     s32 unused[4];
@@ -3526,7 +3518,6 @@ void debug_player_pos(s32 arg0) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 typedef struct FrameBlitEntry {
     u8 unk_0x0[0x10];
     u32 unk_0x10;
@@ -3720,7 +3711,6 @@ void draw_power_meter(s32 idx) {
 
 
 static inline s32 getStr(char *s) { return (s32)MBOX_FindTexture_Err(s, 0, 1); }
-#pragma exceptions on
 #pragma optimize_for_size on
 void setup_player_display(s32 arg0) {
     Player *p = &gPlayers[arg0];
@@ -3871,7 +3861,6 @@ static void SetPlayerLevel(Player* p, f32 flevel) {
 #pragma auto_inline off
 
 #pragma push
-#pragma exceptions on
 
 
 static inline s32 fn_800761B0_secs(u8 *p) {
@@ -3935,7 +3924,6 @@ s32 AddExp(s32 idx, s32 amount, s32 mode) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 static inline s32 expForLevel(s32 level) {
     s32 exp;
@@ -4023,7 +4011,6 @@ void PlayerGiveGold(s32 player, s32 amount) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 typedef struct MagicVec3 {
     f32 x, y, z;
@@ -4761,7 +4748,6 @@ s32 do_players(void) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 static inline f32 fabsf_inline(f32 x) {
     *(u32 *)&x &= 0x7FFFFFFF;
@@ -4811,7 +4797,6 @@ BOOL PlayerSelecting(s32 arg0) {
 extern s32 FireScrollActive(void);
 extern void DoWaveEndAudio(void);
 
-#pragma exceptions on
 #pragma optimize_for_size on
 void do_exit(u8 *arg0, s32 arg1) {
     f32 x;
@@ -4886,7 +4871,6 @@ void do_exit(u8 *arg0, s32 arg1) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 extern void AudioHeartBeat(s32);
 s32 do_weakening(u8 *obj, s32 arg1) {
@@ -4919,7 +4903,6 @@ s32 do_weakening(u8 *obj, s32 arg1) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 #pragma optimize_for_size on
 s32 all_players_go_to_same_level(void) {
@@ -5514,7 +5497,6 @@ static inline void fn_80078E54_restoreModel(s32 idx) {
 }
 
 #pragma optimize_for_size on
-#pragma exceptions on
 void kill_player(s32 idx) {
     Player *p = &gPlayers[idx];
     union {
@@ -5998,7 +5980,6 @@ static inline void fn_80079484_showList(void* list) {
 }
 
 #pragma optimize_for_size on
-#pragma exceptions on
 void abort_player(s32 arg0) {
     Player* p = &gPlayers[arg0];
     f32 mtx[16];
@@ -6071,7 +6052,6 @@ void GetPlayerPos(s32 arg0, f32 *arg1) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 #pragma optimize_for_size on
 
 void DelSpecialTexmod(s32 arg0);
@@ -6164,7 +6144,6 @@ void remove_player_geo(s32 arg0) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 typedef struct PlayerChangeView {
     s32 index;
     s32 class_id;
@@ -6242,7 +6221,6 @@ void new_player(s32 arg0) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 
 typedef struct {
@@ -6866,7 +6844,6 @@ void load_player(s32 i) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 
 
@@ -6958,7 +6935,6 @@ void PlayersRestoreHealth(void) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 typedef struct PlayerSaveRaw {
     u8 data[0x1434];
@@ -6998,7 +6974,6 @@ void PlayerRestoreState(s32 arg0) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 
 typedef struct PlayerSaveStateView {
@@ -7182,7 +7157,6 @@ void player_get_from_save(PlayerGetFromSaveView *p, s32 arg1) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 
 
@@ -7310,7 +7284,6 @@ void player_save_controls(s32 arg0) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 typedef struct StatRange {
     f32 min;
     f32 max;
@@ -7436,7 +7409,6 @@ static inline void Lower7AEF0(char *s) {
 #pragma optimize_for_size on
 
 #pragma optimize_for_size on
-#pragma exceptions on
 void load_player_geo(s32 arg0, PlayerGeoView *o)
 {
   s32 a;
@@ -7866,7 +7838,6 @@ s32 set_hidden_player(PlayerHiddenView *p) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 
 static inline void fn_8007BEC8_sync(PlayerModelSlot *e) {
@@ -7978,7 +7949,6 @@ void DoPlayerTexMods(s32 arg0) {
 #pragma push
 
 #pragma optimize_for_size on
-#pragma exceptions on
 
 
 static inline void ClearEntries8007C298(void) {
@@ -8558,7 +8528,6 @@ s32 PlayerModel(s32 arg0) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 typedef struct PowerupNodeView {
     u8 pad0[0x30];
@@ -9139,7 +9108,6 @@ void PlayerProcessPowerups(PlayerPowerupsView *p) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 typedef struct {
     u8 pad0[0x30];
@@ -9387,7 +9355,6 @@ void AppendBigapePowerupsToScene(void) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 
 
@@ -9444,7 +9411,6 @@ void AppendItemToLevel(const char *name, s32 arg1, f32 x, f32 y, f32 z) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 typedef struct SeeThruNodeView {
     u8 pad_0x0[0x30];
@@ -9606,7 +9572,6 @@ void do_see_thru(u8 *obj) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 typedef struct ChestItemView {
     s32 *info;
     u8 pad_0x4[0x30];
@@ -9912,7 +9877,6 @@ void PlayerUpdateAtts(PlayerUpdateAttsView *p, s32 idx, PlayerAttAddsEntry *e) {
 
 #pragma push
 
-#pragma exceptions on
 #pragma optimize_for_size on
 void SetPlayerWindows(s32 arg0) {
     s32 i;
@@ -9961,7 +9925,6 @@ void SetPlayerWindows(s32 arg0) {
 
 #pragma push
 #pragma optimize_for_size on
-#pragma exceptions on
 
 
 
@@ -10119,7 +10082,6 @@ void do_got_it_8007FC80(void) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 
 
 
@@ -10254,7 +10216,6 @@ static inline void fn_8008033C_update(s32 arg0, s32 n) {
 void AudioCursorSelect(void);
 void AudioCursorH(void);
 void AudioCursorV(void);
-#pragma exceptions on
 void mini_inventory_update(s32 arg0) {
     Player *p = &gPlayers[arg0];
     MiniInvState *sel;
@@ -10360,7 +10321,6 @@ void mini_inventory_update(s32 arg0) {
 
 
 
-#pragma exceptions on
 #pragma opt_propagation off
 void mini_inventory_draw_label(s32 arg0) {
     MiniInvState *e = &mini_inv[arg0];

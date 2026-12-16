@@ -65,7 +65,6 @@ void *pbSPBufMalloc(void) {
 }
 
 #pragma push
-#pragma exceptions on
 #pragma optimize_for_size on
 void pbSPFreeAll(void) {
     PBGlobal *p = gWinGlobals;
@@ -93,7 +92,6 @@ void pbResetMem(void) {
 }
 
 #pragma push
-#pragma exceptions on
 static inline void pbInitMemSet(PBObjPool *s) {
     PBGlobal *p;
     s32 i;

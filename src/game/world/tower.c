@@ -1078,7 +1078,6 @@ void TowerCheckMessages(s32 arg0) {
     }
 }
 #pragma optimize_for_size reset
-#pragma exceptions reset
 #pragma pop
 
 #pragma push
@@ -1951,7 +1950,6 @@ void SumnerDoSpeech(void) {
     }
 }
 #pragma optimize_for_size reset
-#pragma exceptions reset
 #pragma pop
 
 #pragma push

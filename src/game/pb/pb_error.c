@@ -48,7 +48,6 @@ static inline void DrawChar(u32 *data, s32 off, char c) {
     }
 }
 #pragma push
-#pragma exceptions on
 #pragma optimize_for_size on
 void pbFatalErrorf(char *str) {
     PbErrorDBuff *p = &pb_error_dbuff;
@@ -115,7 +114,6 @@ void pbFatalErrorf(char *str) {
 #pragma pop
 
 #pragma push
-#pragma exceptions on
 #pragma optimize_for_size on
 void fb_all_clear(void) {
     u32 data[0x400];
