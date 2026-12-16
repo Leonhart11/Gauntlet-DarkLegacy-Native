@@ -508,8 +508,7 @@ typedef struct Player {
     /* 0x073C */ void* cloak;    /* node handle, MBRemoveNode-cleaned (VERIFIED: not padding -- remove_player_geo teardown) [player.c] */
     /* 0x0740 */ void* marker_object;   /* overhead marker model [player.c] */
     /* 0x0744 */ s32 dmgdbgnode;      /* cleared with the attachment nodes in load_player_geo [player.c] */
-    /* 0x0748 */ void* familiar;    /* atree handle, AtreeDelete-cleaned (VERIFIED: not padding -- remove_player_geo teardown) [player.c] */
-    /* 0x074C */ u8  pad_074C[0x44];  /* rest of the `familiar` atree embed */
+    /* 0x0748 */ struct atree familiar;   /* attached familiar [player.c PlayerProcessSkinFX] */
     /* 0x0790 */ struct atree special_anim; /* runtime powerup overlay, ends at 0x7D8 */
     /* 0x07D8 */ s32 wtreeidx;        /* PDB player.wtreeidx (no GC consumer) */
     /* 0x07DC */ f32 skinfx_timer;   /* SetSkinFX/ProcessSkinFX state head [player.c] */
@@ -785,18 +784,6 @@ typedef struct PlayerModelSlot {
 } PlayerModelSlot;
 
 /* player.c's views of the player record, pointer types here */
-struct PlayerGetFromSaveView;
-struct PlayerIncArmorView;
-struct PlayerIncFightView;
-struct PlayerIncMagicView;
-struct PlayerIncSpeedView;
-struct PlayerPowerupsView;
-struct PlayerStoreInSaveView;
-struct PlayerHiddenView;
-struct PlayerAttsView;
-struct PlayerGeoView;
-struct PlayerSkinFXView;
-struct PlayerAttAddsEntry;
 
 extern Player gPlayers[4];
 extern PlayerModelSlot player_model_slots[4];
@@ -867,17 +854,17 @@ s32 ModifyExp(u8 *p, s32 amount);
 s32 ExpToLevel(s32 exp);
 s32 LevelToExp(s32 level);
 void PlayerGiveGold(s32 player, s32 amount);
-void check_player_atts(struct PlayerAttsView *p);
+void check_player_atts(Player *p);
 void set_player_default_atts(s32 *arg0);
-void PlayerIncSpeed(struct PlayerIncSpeedView *arg0, s32 arg1);
-void PlayerIncMagic(struct PlayerIncMagicView *arg0, s32 arg1);
-void PlayerIncArmor(struct PlayerIncArmorView *arg0, s32 arg1);
-void PlayerIncFight(struct PlayerIncFightView *arg0, s32 arg1);
-void PlayerUpdateAtts(Player *p, s32 idx, struct PlayerAttAddsEntry *e);
+void PlayerIncSpeed(Player *arg0, s32 arg1);
+void PlayerIncMagic(Player *arg0, s32 arg1);
+void PlayerIncArmor(Player *arg0, s32 arg1);
+void PlayerIncFight(Player *arg0, s32 arg1);
+void PlayerUpdateAtts(Player *p, s32 idx, PlayerSaveAttributes *e);
 
 /* powerups */
-void PlayerProcessPowerups(struct PlayerPowerupsView *p);
-void PlayerProcessSkinFX(struct PlayerSkinFXView *obj);
+void PlayerProcessPowerups(Player *p);
+void PlayerProcessSkinFX(Player *obj);
 void PlayerProcessMikeyPUP(u8 *obj);
 s32 player_get_powerup_state(Player *p, s32 type, s32 mask, f32 amount);
 void PlayerAddPowerup(Player *p, s32 type, s32 mask, f32 amount, f32 scale);
@@ -891,8 +878,8 @@ s32 PlayerLoadSaveFile(s32 arg0, s32 arg1);
 s32 PlayerWriteSaveFile(s32 arg0, s32 arg1);
 void PlayerRestoreState(s32 arg0);
 void PlayerSaveState(s32 arg0, s32 arg1);
-void player_get_from_save(struct PlayerGetFromSaveView *p, s32 arg1);
-void player_store_in_save(struct PlayerStoreInSaveView *p);
+void player_get_from_save(Player *p, s32 arg1);
+void player_store_in_save(Player *p);
 void player_save_controls(s32 arg0);
 
 /* models */
@@ -901,9 +888,9 @@ void GetMaxPlayerModelSize(void);
 s32 PlayerModel(s32 arg0);
 s32 load_player_model(s32 arg0, s32 *arg1, s32 arg2, s32 arg3);
 s32 load_player_model_sub(s32 arg0, Player *p, s32 type, u32 arg3, PlayerModelSlot *e);
-void load_player_geo(s32 arg0, struct PlayerGeoView *o);
+void load_player_geo(s32 arg0, Player *o);
 void remove_player_geo(s32 arg0);
-s32 set_hidden_player(struct PlayerHiddenView *p);
+s32 set_hidden_player(Player *p);
 void SetupPlayerTexMods(s32 arg0);
 void DoPlayerTexMods(s32 arg0);
 

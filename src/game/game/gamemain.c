@@ -1586,7 +1586,7 @@ void init_next_level(void)
             Player* player = p;
             s32 st = player->state;
             if (st == 1) {
-                player_store_in_save((struct PlayerStoreInSaveView *)p);
+                player_store_in_save((Player *)p);
             } else if (st == 11) {
                 PlayerRestoreState(i);
                 player->state = one;

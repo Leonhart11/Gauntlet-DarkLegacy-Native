@@ -2,6 +2,7 @@
 #define GAME_WORLD_ITEMS_H
 
 #include "types.h"
+#include "game/atree.h"
 #include "game/worldobj.h"
 
 #ifdef __cplusplus
@@ -310,15 +311,10 @@ typedef struct Item {
 
 
 /* see-thru state (used by the player see-thru code) */
-typedef struct SeeThruSlot {
-    s32 active;
-    u8 pad4[0x44];
-} SeeThruSlot; /* 0x48 */
-
 extern iteminfo* sDeathItemInfo;
 extern void* sItemsRootNode;
 extern f32 lbl_8025EDD8[3];
-extern SeeThruSlot gSeeThruAtree[4];
+extern struct atree gSeeThruAtree[4];
 extern struct mbnode* gSeeThruSavedNode[4];
 extern s32 gSeeThruItemParent[4];
 extern Item* gSeeThruItem[4];

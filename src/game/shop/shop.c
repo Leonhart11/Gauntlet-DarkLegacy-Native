@@ -509,7 +509,7 @@ s32 shop_show_lv(Player *pl, s32 final)
     {
         s32 old = pl->level;
         pl->level = lvl;
-        PlayerUpdateAtts(pl, pl->character, (struct PlayerAttAddsEntry *)exps);
+        PlayerUpdateAtts(pl, pl->character, (PlayerSaveAttributes *)exps);
         d1 = pl->att_fight - pl->shop_dfight;
         d2 = pl->att_armor - pl->shop_darmor;
         d3 = pl->att_magic - pl->shop_dmagic;
@@ -1228,7 +1228,7 @@ s32 do_shopping_8009AA48(s32 player) {
         if (sold) {
             p->gold += shop_items[p->shop_y].price * 3 / 4;
             AudioPickup(player);
-            PlayerProcessPowerups((struct PlayerPowerupsView *)p);
+            PlayerProcessPowerups((Player *)p);
         } else {
             AudioBuzzer();
         }
@@ -1263,19 +1263,19 @@ s32 do_shopping_8009AA48(s32 player) {
                 PlayerAddPowerup(p, 9, 0x100, 0.0f, 30.0f);
                 break;
             case 5:
-                PlayerIncFight((struct PlayerIncFightView *)p, 10);
+                PlayerIncFight((Player *)p, 10);
                 p->shop_dfight += 10.0;
                 break;
             case 6:
-                PlayerIncSpeed((struct PlayerIncSpeedView *)p, 10);
+                PlayerIncSpeed((Player *)p, 10);
                 p->shop_dspeed += 10.0;
                 break;
             case 7:
-                PlayerIncArmor((struct PlayerIncArmorView *)p, 10);
+                PlayerIncArmor((Player *)p, 10);
                 p->shop_darmor += 10.0;
                 break;
             case 8:
-                PlayerIncMagic((struct PlayerIncMagicView *)p, 10);
+                PlayerIncMagic((Player *)p, 10);
                 p->shop_dmagic += 10.0;
                 break;
             case 9:
@@ -1376,7 +1376,7 @@ s32 do_shopping_8009AA48(s32 player) {
                 p->gold -= price;
                 if (p->shop_y != 0) {
                     AudioPickup(player);
-                    PlayerProcessPowerups((struct PlayerPowerupsView *)p);
+                    PlayerProcessPowerups((Player *)p);
                 }
             } else {
                 AudioBuzzer();

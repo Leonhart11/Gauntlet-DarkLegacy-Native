@@ -104,7 +104,7 @@ static char tbuf[32];
 static f32 sPlayerStartYaw[14];
 /* globals are laid out in reverse definition order */
 f32 lbl_8025EDD8[3];
-SeeThruSlot gSeeThruAtree[4];
+atree gSeeThruAtree[4];
 struct mbnode* gSeeThruSavedNode[4];
 s32 gSeeThruItemParent[4];
 Item* gSeeThruItem[4];
@@ -377,7 +377,7 @@ void InitItemInfoData(void) {
     for (i = 0; i < 4; i++) {
         gSeeThruSavedNode[i] = MBNewNode(sItemsRootNode, NULL, 4);
         gSeeThruItemParent[i] = 0;
-        gSeeThruAtree[i].active = 0;
+        gSeeThruAtree[i].root = NULL;
         gSeeThruObj[i] = MBOX_NewObject("SEETHRU", 0, sItemsRootNode, 0x4200000);
         MBTreeSetFlags(gSeeThruObj[i], 1, 0);
         ((s16 *)gSeeThruObj[i])[0x34] = -800;

@@ -239,7 +239,6 @@
 /* player records                                                      */
 /* ------------------------------------------------------------------ */
 
-#define PREC_STRIDE 0x335C
 #define P(i)          (&gPlayers[i])
 #define PT(i)         P(i)
 
@@ -806,7 +805,6 @@ static PupCheat Cheats[18] = {
 /* The HUD name/flag tables (0x801200B0..0x80120598) sit inside the
  * tb_info .data blob; the original code addressed them off the blob
  * base with folded byte offsets (target asm: 1128/1212/1276/1340/2384). */
-#define HUDTAB(off, T)  ((T*)((u8*)tb_info + (off)))
 
 #define pm_bar_x    (((s32*)tb_info)[2])
 #define pm_bar_y    (((s32*)tb_info)[3])
@@ -890,23 +888,6 @@ u32 opt_force_player;
 /* Debug HUD: floor name, position, facing. */
 
 
-struct PlayerGeoView;
-struct PlayerSkinFXView;
-struct PlayerPowerupsView;
-struct PlayerGetFromSaveView;
-struct PlayerHiddenView;
-struct PlayerStoreInSaveView;
-struct PlayerIncSpeedView;
-struct PlayerIncMagicView;
-struct PlayerIncArmorView;
-struct PlayerIncFightView;
-struct PlayerUpdateAttsView;
-struct PlayerAttAddsEntry;
-WorldObj;
-struct PlayerAttsView;
-struct PlayerPowerupStateView;
-struct PlayerHealView;
-struct MagicVec3;
 extern f32 atan2(f32, f32);
 extern void *memset(void *, int, unsigned long);
 extern s32 strncmp(void *a, void *b, u32 n);
@@ -1405,11 +1386,6 @@ void write_gold(s32 arg0, s32 arg1) {
 
 
 
-typedef struct {
-    u8 pad0[0xA];
-    u16 width;
-} PowerMeterTexView;
-
 
 
 static inline MBBlit **getRow(MBBlit *(*objs)[7], s32 player) {
@@ -1505,7 +1481,7 @@ void draw_power_meter(s32 idx) {
             color2 = 0xFFFF00;
             break;
         }
-        width = ((PowerMeterTexView *)MBRomTexPtr(getRow(pm_blit, idx)[0]->tex_idx))->width;
+        width = MBRomTexPtr(getRow(pm_blit, idx)[0]->tex_idx)->width;
         w = (s32)(width * frac) >> 1;
         half = w;
         if (w < 1) {
@@ -1699,7 +1675,7 @@ static void SetPlayerLevel(Player* p, f32 flevel) {
     p->exp = exp;
     p->level = level;
     set_player_default_atts((s32 *)p);
-    PlayerUpdateAtts((void *)p, p->character, NULL);
+    PlayerUpdateAtts(p, p->character, NULL);
     p->health = 100.0 * (level - 1) + 500.0;
 }
 /* needs #pragma auto_inline off: stops PlayerLoadSaveFile from inlining change_player and player_get_from_save from inlining LevelToExp ; no pragma-free source found */
@@ -1848,20 +1824,6 @@ typedef struct MagicVec3 {
     f32 x, y, z;
 } MagicVec3;
 
-typedef struct {
-    u8 pad0[0x34];
-    MagicVec3 mat_row2;
-    u8 pad40[0x34];
-    s32 node;
-    u8 pad78[0x94];
-    f32 magic_power;
-    u8 pad110[0x848];
-    s16 throw_str;
-    u8 pad95A[0x29CA];
-    s32 level;
-    u8 pad3328[0x34];
-} PlayerMagicView;
-
 
 
 static inline void fn_80076684_lead(MagicVec3 *dst, MagicVec3 *vel) {
@@ -1887,7 +1849,7 @@ static inline void fn_80076684_lift(MagicVec3 *dst) {
 void start_magic(f32 vol, s32 player, f32 *pos, u32 flags, s32 mode) {
     f32 pitch = 1.0f;
     f32 v;
-    PlayerMagicView *p = NULL;
+    Player *p = NULL;
     s32 chan;
     MagicVec3 at;
     MagicVec3 vel;
@@ -1895,7 +1857,7 @@ void start_magic(f32 vol, s32 player, f32 *pos, u32 flags, s32 mode) {
     s32 idx;
 
     if (player >= 0) {
-        p = (PlayerMagicView *)((PlayerMagicView *)gPlayers + (player));
+        p = &gPlayers[player];
         v = p->magic_power * vol;
         if (player == DamageColor(flags)) {
             v *= 1.1;
@@ -1919,9 +1881,9 @@ void start_magic(f32 vol, s32 player, f32 *pos, u32 flags, s32 mode) {
     }
     if (mode >= 2) {
         scale = 1.5 * p->throw_str + 5.0;
-        vel.x = p->mat_row2.x;
-        vel.y = p->mat_row2.y;
-        vel.z = p->mat_row2.z;
+        vel.x = p->mat[8];
+        vel.y = p->mat[9];
+        vel.z = p->mat[10];
         at.x = pos[0];
         at.y = pos[1];
         at.z = pos[2];
@@ -2745,14 +2707,6 @@ s32 all_players_go_to_same_level(void) {
 /* Functions from 0x800781C0 to 0x800782D8, found by decomp-toolkit. */
 
 
-typedef struct PlayerFloorObjView {
-    u8 pad_0x0[0xE8];
-    s32 state;
-    u8 pad_0xEC[0x8C4 - 0xEC];
-    WorldObj *floor_wobj;
-    u8 pad_0x8C8[0x335C - 0x8C8];
-} PlayerFloorObjView;
-
 
 s32 PlayerOnMovingObject(void) {
     s32 i;
@@ -2761,7 +2715,7 @@ s32 PlayerOnMovingObject(void) {
         return 0;
     }
     for (i = 0; i < 4; i++) {
-        PlayerFloorObjView *p = ((PlayerFloorObjView *)gPlayers + (i));
+        Player *p = (gPlayers + i);
         if (p->state == 1) {
             WorldObj *obj = p->floor_wobj;
             if (obj != NULL && obj->nodeptr != NULL) {
@@ -2783,7 +2737,7 @@ BOOL OtherPlayerOnOtherMovingObject(s32 arg0, WorldObj *arg1) {
     s32 i;
 
     for (i = 0; i < 4; i++) {
-        PlayerFloorObjView *p = ((PlayerFloorObjView *)gPlayers + (i));
+        Player *p = (gPlayers + i);
         if (i != arg0 && p->state == 1) {
             WorldObj *obj = p->floor_wobj;
             if (obj != NULL && obj != arg1 && obj->nodeptr != NULL && (obj->flags & 0x4000)) {
@@ -2794,26 +2748,9 @@ BOOL OtherPlayerOnOtherMovingObject(s32 arg0, WorldObj *arg1) {
     return FALSE;
 }
 
-typedef struct PlayerHealView {
-    s32 index;
-    u8 pad_0x4[0x44 - 0x4];
-    f32 pos_x;
-    f32 pos_y;
-    f32 pos_z;
-    u8 pad_0x50[0xE8 - 0x50];
-    s32 state;
-    u8 pad_0xEC[0x10C - 0xEC];
-    f32 magic_power;
-    u8 pad_0x110[0x1EB4 - 0x110];
-    f32 health;
-    u8 pad_0x1EB8[0x3324 - 0x1EB8];
-    s32 level;
-    u8 pad_0x3328[0x335C - 0x3328];
-} PlayerHealView;
 
 
-
-static inline f32 fn_8007857C_inline(PlayerHealView *p) {
+static inline f32 fn_8007857C_inline(Player *p) {
     f32 max = 100.0 * (p->level - 1) + 500.0;
 
     if (max > 9999.0f) {
@@ -2822,7 +2759,7 @@ static inline f32 fn_8007857C_inline(PlayerHealView *p) {
     return max;
 }
 
-static inline s32 fn_800784E0_inline(PlayerHealView *p, f32 amount) {
+static inline s32 fn_800784E0_inline(Player *p, f32 amount) {
     f32 max = fn_8007857C_inline(p);
 
     if (amount > 0.0f && p->health >= max) {
@@ -2836,8 +2773,7 @@ static inline s32 fn_800784E0_inline(PlayerHealView *p, f32 amount) {
     return 2;
 }
 
-void do_heal_players(f32 amount, Player *p_pl, f32 (*mtx)[4]) {
-    PlayerHealView *p = (PlayerHealView *)p_pl;
+void do_heal_players(f32 amount, Player *p, f32 (*mtx)[4]) {
     s32 i;
     s32 snd = -1;
 
@@ -2848,16 +2784,17 @@ void do_heal_players(f32 amount, Player *p_pl, f32 (*mtx)[4]) {
         snd = 0x32;
         for (i = 0; i < 4; i++) {
             if (i != p->index) {
-                PlayerHealView *q = ((PlayerHealView *)gPlayers + (i));
+                Player *q = (gPlayers + i);
 
                 if (q->state == 1) {
-                    if (fqdist(p->pos_x - q->pos_x, p->pos_z - q->pos_z) < p->magic_power) {
+                    if (fqdist(p->pos[0] - q->pos[0], p->pos[2] - q->pos[2]) < p->magic_power) {
+                        /* the cast changes which register addresses q->health */
                         fn_800784E0_inline((void *)q, 0.5 * (amount * scale));
                     }
                 }
             }
         }
-        msgPost(0x93, p->index, &p->pos_x);
+        msgPost(0x93, p->index, p->pos);
     }
     if (snd >= 0) {
         StartHealFx((u8 *)mtx, snd);
@@ -3161,45 +3098,7 @@ s32 player_can_be_damaged(void *arg0) {
 
 
 
-typedef struct {
-    u8 pad0[0x694];
-    GotIt got_it[24];
-    f32 default_pos[3];
-    u8 pad940[0xC40 - 0x940];
-    Player players[4];
-} PotionBlitBaseView;
 
-typedef struct {
-    u8 pad0[0x30];
-    f32 x;
-    f32 y;
-    f32 z;
-    u8 pad3C[0x4];
-} NodePosView;
-
-typedef struct {
-    u8 pad0[0x64];
-    NodePosView *node;
-} ItemNodeView;
-
-typedef struct {
-    u8 pad0[0xE0];
-    s32 dmgdebug;
-} EffectDmgDebugView;
-
-
-
-static inline Player *fn_80078E54_player(PotionBlitBaseView *game, s32 idx) {
-    Player *p = game->players;
-
-    return p + idx;
-}
-
-static inline GotIt *fn_80078E54_slot(PotionBlitBaseView *game, s32 i) {
-    GotIt *s = game->got_it;
-
-    return s + i;
-}
 
 static inline void fn_80078E54_copy3(f32 *dst, f32 *src) {
     dst[0] = src[0];
@@ -3230,31 +3129,6 @@ static inline void fn_80078E54_clearSlot(GotIt *s, s32 idx) {
     }
 }
 
-static inline void fn_80078E54_clearAll(PotionBlitBaseView *game, s32 idx) {
-    s32 i;
-
-    for (i = 0; i < 24; i++) {
-        fn_80078E54_clearSlot(fn_80078E54_slot(game, i), idx);
-    }
-}
-
-static inline void fn_80078E54_clearSlot2(s32 idx, GotIt *s) {
-    if (idx == s->player) {
-        s->state = 0;
-        fn_80078E54_free(fn_80078E54_slot14(s));
-        fn_80078E54_free(fn_80078E54_slot18(s));
-    }
-}
-
-
-static inline void fn_80078E54_clearSlotsP(GotIt *slots, s32 idx) {
-    s32 i;
-
-    for (i = 0; i < 24; i++) {
-        fn_80078E54_clearSlot(&slots[i], idx);
-    }
-}
-
 static inline void fn_80078E54_clearSlotsI(s32 idx) {
     s32 i;
 
@@ -3275,51 +3149,39 @@ static inline void fn_80078E54_clear130(Player *p) {
     }
 }
 
-static inline void fn_80078E54_restoreModel(s32 idx) {
-    if (((ItemNodeView * *)gSeeThruItem)[idx] != NULL && ((ItemNodeView * *)gSeeThruItem)[idx]->node != NULL) {
-        MBNodeSetParent((mbnode *)((ItemNodeView * *)gSeeThruItem)[idx]->node, (mbnode *)((s32 *)gSeeThruItemParent)[idx]);
-        MBTreeSetAlpha((mbnode *)((ItemNodeView * *)gSeeThruItem)[idx]->node, 0, 1);
-        CopyMat3((f32 *)((NodePosView * *)gSeeThruSavedNode)[idx], (f32 *)((ItemNodeView * *)gSeeThruItem)[idx]->node);
-        ((ItemNodeView * *)gSeeThruItem)[idx]->node->x = ((NodePosView * *)gSeeThruSavedNode)[idx]->x;
-        ((ItemNodeView * *)gSeeThruItem)[idx]->node->y = ((NodePosView * *)gSeeThruSavedNode)[idx]->y;
-        ((ItemNodeView * *)gSeeThruItem)[idx]->node->z = ((NodePosView * *)gSeeThruSavedNode)[idx]->z;
-    }
-    ((ItemNodeView * *)gSeeThruItem)[idx] = NULL;
-}
-
 void kill_player(s32 idx) {
     Player *p = &gPlayers[idx];
     union {
-        NodePosView o;
+        f32 mat[4][4];
         f64 d;
     } obj;
 
     if (p->state != 0) {
         if (p->node != 0) {
             del_target((void *)p->mat);
-            if (((u32 (*)[0x12])gSeeThruAtree)[idx][0] != 0) {
-                AtreeDelete((atree *)((u32 (*)[0x12])gSeeThruAtree)[idx]);
+            if (gSeeThruAtree[idx].root != NULL) {
+                AtreeDelete(&gSeeThruAtree[idx]);
             }
             MBTreeSetFlags((void *)((s32 *)gSeeThruObj)[idx], 1, 0);
-            if (((ItemNodeView * *)gSeeThruItem)[idx] != NULL && ((ItemNodeView * *)gSeeThruItem)[idx]->node != NULL) {
-                MBNodeSetParent((mbnode *)((ItemNodeView * *)gSeeThruItem)[idx]->node, (mbnode *)((s32 *)gSeeThruItemParent)[idx]);
-                MBTreeSetAlpha((mbnode *)((ItemNodeView * *)gSeeThruItem)[idx]->node, 0, 1);
-                CopyMat3((f32 *)((NodePosView * *)gSeeThruSavedNode)[idx], (f32 *)((ItemNodeView * *)gSeeThruItem)[idx]->node);
-                ((ItemNodeView * *)gSeeThruItem)[idx]->node->x = ((NodePosView * *)gSeeThruSavedNode)[idx]->x;
-                ((ItemNodeView * *)gSeeThruItem)[idx]->node->y = ((NodePosView * *)gSeeThruSavedNode)[idx]->y;
-                ((ItemNodeView * *)gSeeThruItem)[idx]->node->z = ((NodePosView * *)gSeeThruSavedNode)[idx]->z;
+            if (gSeeThruItem[idx] != NULL && gSeeThruItem[idx]->objgrp.node != NULL) {
+                MBNodeSetParent(gSeeThruItem[idx]->objgrp.node, (mbnode *)gSeeThruItemParent[idx]);
+                MBTreeSetAlpha(gSeeThruItem[idx]->objgrp.node, 0, 1);
+                CopyMat3(gSeeThruSavedNode[idx]->mat[0], gSeeThruItem[idx]->objgrp.node->mat[0]);
+                gSeeThruItem[idx]->objgrp.node->mat[3][0] = gSeeThruSavedNode[idx]->mat[3][0];
+                gSeeThruItem[idx]->objgrp.node->mat[3][1] = gSeeThruSavedNode[idx]->mat[3][1];
+                gSeeThruItem[idx]->objgrp.node->mat[3][2] = gSeeThruSavedNode[idx]->mat[3][2];
             }
-            ((ItemNodeView * *)gSeeThruItem)[idx] = NULL;
+            gSeeThruItem[idx] = NULL;
             fn_80078E54_clearSlotsI(idx);
             if (p->keys > 0 && gCurWorldIdx != 13) {
                 CopyMat4((f32 *)gIdentityMatrix, (f32 *)&obj);
-                fn_80078E54_copy3(&obj.o.x, gDefaultPlayerPosition);
+                fn_80078E54_copy3(obj.mat[3], gDefaultPlayerPosition);
                 CopyMat4((f32 *)p->mat, (f32 *)&obj);
                 if (gBossType < 0) {
-                    EffectDmgDebugView *fx = (EffectDmgDebugView *)PlaceItem(1, 2, (char *)(p->keys == 1 ? "KEY" : "KEYRING"), &obj);
+                    Item *fx = PlaceItem(1, 2, (char *)(p->keys == 1 ? "KEY" : "KEYRING"), &obj);
 
                     if (fx != NULL) {
-                        fx->dmgdebug = p->keys;
+                        fx->data.powerup.value = p->keys;
                     }
                 }
             }
@@ -3392,33 +3254,6 @@ extern f64 __fabs(f64 x);
  * void*); this TU's old `s32* PlaceItem(..., f32*)` was a wrong redeclaration). */
 /* AddItem: game/item.h (items.c defines Item* AddItem(void*, void*)). */
 
-/* per-char save-stat block view: p + 0xA90 + character*0x18 */
-#define CHAR_STATS(p, t) ((s32*)((u8*)(p) + 0xA90 + (t) * 0x18))
-/* [0]=exp [1]=health [2]=fight [3]=armor [4]=magic [5]=speed (f32 bits) */
-
-/* per-char item block view: p + 0xDD0 + character*0xF0 */
-#define CHAR_ITEMS(p, t) ((u8*)(p) + 0xDD0 + (t) * 0xF0)
-/* +0 keys(s16) +2 potions(s16) +4 runes(u16) +6 shards(u16) +0xA pottypes +0x30 gold */
-
-/* powerup slot view: p + 0x130 + i*0x10 (11 slots) */
-#define PUP_TIMELEFT(p, i)     (p)->powerup[i].timeleft
-#define PUP_TYPE(p, i)         (p)->powerup[i].type
-#define PUP_ATTRIBUTEADD(p, i) (p)->powerup[i].attributeadd
-#define PUP_SPECIALFLAGS(p, i) (p)->powerup[i].specialflags
-#define PUP_DIRTY(p, i)    (p)->powerup_state[i]
-
-/* attribute norms / derived stats */
-#define ATT_FIGHT(p)   p->att_fight
-#define ATT_ARMOR(p)   p->att_armor
-#define ATT_MAGIC(p)   p->att_magic
-#define ATT_SPEED(p)   p->att_speed
-#define STAT_DMG(p)    p->stat_damage
-#define STAT_ARMOR(p)  p->stat_armor
-#define STAT_MAGIC(p)  p->magic_power
-#define STAT_SPEED(p)  p->light_range
-#define STAT_MDMG(p)   p->stat_missile_dmg
-#define STAT_MSPD(p)   p->stat_missile_spd
-#define HIDDEN_CODE(p) p->hidden_code
 
 /* ------------------------------------------------------------------ */
 /* per-frame processors                                                */
@@ -3478,8 +3313,8 @@ static inline void player_dies(s32 i) {
     s32 j;
 
     del_target((void *)p->mat);
-    if (*(void **)&gSeeThruAtree[i] != NULL) {
-        AtreeDelete((atree *)&gSeeThruAtree[i]);
+    if (gSeeThruAtree[i].root != NULL) {
+        AtreeDelete(&gSeeThruAtree[i]);
     }
     MBTreeSetFlags((void*)gSeeThruObj[i], 1, 0);
     /* restore the see-thru chest proxy to its tree */
@@ -3534,7 +3369,7 @@ static inline void restore_inactive_player(s32 i) {
     Player* p = PT(i);
     f32 cap;
 
-    if (p->character == 2 && HIDDEN_CODE(p) == player_sumner_desc) {
+    if (p->character == 2 && p->hidden_code == player_sumner_desc) {
         cap = 100.0 * (p->level - 1) + 500.0;
         if (cap > 9999.0f) {
             cap = 9999.0f;
@@ -3542,7 +3377,7 @@ static inline void restore_inactive_player(s32 i) {
         p->health = cap;
     } else {
         p->save = p->save_backup;
-        player_get_from_save((void *)p, -1);
+        player_get_from_save(p, -1);
     }
 }
 
@@ -3567,30 +3402,6 @@ void inactivate_player(s32 i) {
     }
     setup_player_display(i);
 }
-
-typedef struct {
-    u8 pad0[0x14];
-    u8 objgrp[0x60];
-    u32 node;
-    u8 pad78[0xE8 - 0x78];
-    s32 state;
-    u8 padEC[0x124 - 0xEC];
-    s32 flags;
-    u8 pad128[0x130 - 0x128];
-    u8 powerup[11][0x10];
-    u8 pad1E0[0x1EC - 0x1E0];
-    s32 npowerups;
-    u8 pad1F0[0x1F4 - 0x1F0];
-    s16 respawn_timer;
-    u8 pad1F6[0x1EB8 - 0x1F6];
-    s32 keys;
-    u8 pad1EBC[0x3328 - 0x1EBC];
-    s32 intower;
-    u8 pad332C[0x3338 - 0x332C];
-    s32 motion_state;
-    s32 motion_state_save;
-    u8 pad3340[0x335C - 0x3340];
-} PlayerInactivateView;
 
 
 
@@ -3641,55 +3452,6 @@ static inline void fn_80079484_clear130(Player* p) {
     }
 }
 
-static inline GotIt* fn_80079484_slotAt(PotionBlitBaseView* base, s32 i) {
-    u8* p = (u8*)base + i * sizeof(GotIt);
-
-    p += 0x694;
-    return (GotIt*)p;
-}
-
-static inline void fn_80079484_clearAll(PotionBlitBaseView* base, s32 arg0) {
-    s32 i;
-
-    for (i = 0; i < 24; i++) {
-        GotIt* slot = fn_80079484_slotAt(base, i);
-
-        if (arg0 == slot->player) {
-            slot->state = 0;
-            fn_80079484_free(&slot->blit1);
-            fn_80079484_free(&slot->blit2);
-        }
-    }
-}
-
-static inline void fn_80079484_reset(PlayerInactivateView* q, s32 arg0) {
-    s32 i;
-
-    q->keys = 0;
-    remove_player_geo(arg0);
-    AudioPlayEvt102();
-    for (i = 0; i < 11; i++) {
-        memset(q->powerup[0] + i * 0x10u, 0, 0x10);
-    }
-    q->npowerups = 0;
-    q->flags = 0;
-}
-
-static inline void** fn_80079484_listAt(PotionBlitBaseView* base, s32 arg0) {
-    u8* p = (u8*)base + arg0 * 0x1C;
-
-    p += 0x9F0;
-    return (void**)p;
-}
-
-static inline void fn_80079484_showList(void* list) {
-    s32 i;
-
-    for (i = 0; i < 7; i++) {
-        mbBlitInit3414(*(void**)((u8*)list + i * sizeof(void*)), 1);
-    }
-}
-
 void abort_player(s32 arg0) {
     Player* p = &gPlayers[arg0];
     f32 mtx[16];
@@ -3702,29 +3464,29 @@ void abort_player(s32 arg0) {
     p->respawn_timer = 0xB4;
     if (p->node != 0) {
         del_target((void *)p->mat);
-        if (((u32 (*)[0x12])gSeeThruAtree)[arg0][0] != 0) {
-            AtreeDelete((atree *)&((u32 (*)[0x12])gSeeThruAtree)[arg0][0]);
+        if (gSeeThruAtree[arg0].root != NULL) {
+            AtreeDelete(&gSeeThruAtree[arg0]);
         }
         MBTreeSetFlags((void *)((s32 *)gSeeThruObj)[arg0], 1, 0);
-        if (((ItemNodeView * *)gSeeThruItem)[arg0] != NULL && ((ItemNodeView * *)gSeeThruItem)[arg0]->node != NULL) {
-            MBNodeSetParent((mbnode *)((ItemNodeView * *)gSeeThruItem)[arg0]->node, (mbnode *)((s32 *)gSeeThruItemParent)[arg0]);
-            MBTreeSetAlpha((mbnode *)((ItemNodeView * *)gSeeThruItem)[arg0]->node, 0, 1);
-            CopyMat3((f32 *)((NodePosView * *)gSeeThruSavedNode)[arg0], (f32 *)((ItemNodeView * *)gSeeThruItem)[arg0]->node);
-            ((ItemNodeView * *)gSeeThruItem)[arg0]->node->x = ((NodePosView * *)gSeeThruSavedNode)[arg0]->x;
-            ((ItemNodeView * *)gSeeThruItem)[arg0]->node->y = ((NodePosView * *)gSeeThruSavedNode)[arg0]->y;
-            ((ItemNodeView * *)gSeeThruItem)[arg0]->node->z = ((NodePosView * *)gSeeThruSavedNode)[arg0]->z;
+        if (gSeeThruItem[arg0] != NULL && gSeeThruItem[arg0]->objgrp.node != NULL) {
+            MBNodeSetParent(gSeeThruItem[arg0]->objgrp.node, (mbnode *)gSeeThruItemParent[arg0]);
+            MBTreeSetAlpha(gSeeThruItem[arg0]->objgrp.node, 0, 1);
+            CopyMat3(gSeeThruSavedNode[arg0]->mat[0], gSeeThruItem[arg0]->objgrp.node->mat[0]);
+            gSeeThruItem[arg0]->objgrp.node->mat[3][0] = gSeeThruSavedNode[arg0]->mat[3][0];
+            gSeeThruItem[arg0]->objgrp.node->mat[3][1] = gSeeThruSavedNode[arg0]->mat[3][1];
+            gSeeThruItem[arg0]->objgrp.node->mat[3][2] = gSeeThruSavedNode[arg0]->mat[3][2];
         }
-        ((ItemNodeView * *)gSeeThruItem)[arg0] = NULL;
+        gSeeThruItem[arg0] = NULL;
         fn_80079484_clearSlotsI(arg0);
         if (p->keys > 0 && gCurWorldIdx != 13) {
             CopyMat4((void *)gIdentityMatrix, mtx);
             fn_80079484_copy3(&mtx[12], gDefaultPlayerPosition);
             CopyMat4((f32 *)p->mat, mtx);
             if (gBossType < 0) {
-                EffectDmgDebugView* fx = (void *)PlaceItem(1, 2, (char *)(p->keys == 1 ? "KEY" : "KEYRING"), mtx);
+                Item *fx = PlaceItem(1, 2, (char *)(p->keys == 1 ? "KEY" : "KEYRING"), mtx);
 
                 if (fx != NULL) {
-                    fx->dmgdebug = p->keys;
+                    fx->data.powerup.value = p->keys;
                 }
             }
         }
@@ -3844,21 +3606,9 @@ void remove_player_geo(s32 arg0) {
     ClearPlyrData(arg0);
 }
 
-typedef struct PlayerChangeView {
-    s32 index;
-    s32 class_id;
-    s32 char_type;
-    s32 character;
-    u8 pad_0x10[0x74 - 0x10];
-    u32 node;
-    u8 pad_0x78[0xF0 - 0x78];
-    s32 hidden_code;
-    u8 pad_0xF4[0x335C - 0xF4];
-} PlayerChangeView;
 
 
-
-static inline void fn_80079A6C_SetType(PlayerChangeView *p, s32 type) {
+static inline void fn_80079A6C_SetType(Player *p, s32 type) {
     p->character = type;
     p->char_type = type;
     if (p->char_type >= 8) {
@@ -3867,114 +3617,49 @@ static inline void fn_80079A6C_SetType(PlayerChangeView *p, s32 type) {
 }
 
 static inline void fn_80079A6C_Refresh(s32 idx) {
-    PlayerChangeView *p = ((PlayerChangeView *)gPlayers + (idx));
+    Player *p = (gPlayers + idx);
 
-    if ((gGameMode == 0x4010 || gGameMode == 0x400B) && p->node != 0) {
+    if ((gGameMode == 0x4010 || gGameMode == 0x400B) && p->node != NULL) {
         remove_player_geo(idx);
         load_player(idx);
     }
 }
 
 void change_player(s32 arg0, s32 arg1) {
-    PlayerChangeView *p = ((PlayerChangeView *)gPlayers + (arg0));
+    Player *p = (gPlayers + arg0);
 
-    player_store_in_save((void *)p);
+    player_store_in_save(p);
     if (arg1 == 0x10) {
         arg1 = 2;
-        p->hidden_code = (s32)(*(s32 *)&player_sumner_desc);
+        p->hidden_code = player_sumner_desc;
     } else {
-        p->hidden_code = 0;
+        p->hidden_code = NULL;
     }
     fn_80079A6C_SetType(p, arg1);
     LoadPlyrData(arg0, arg1, 0);
-    player_get_from_save((void *)p, arg1);
+    player_get_from_save(p, arg1);
     fn_80079A6C_Refresh(arg0);
 }
 
-typedef struct PlayerNewView {
-    u8 pad_0x0[0xE8];
-    s32 state;
-    u8 pad_0xEC[0xA8B - 0xEC];
-    s8 save_saved;
-    u8 pad_0xA8C[0x3338 - 0xA8C];
-    s32 motion_state;
-    u8 pad_0x333C[0x3358 - 0x333C];
-    s32 sel_file_cursor;
-} PlayerNewView;
-
 
 void new_player(s32 arg0) {
-    PlayerNewView *p = ((PlayerNewView *)gPlayers + (arg0));
+    Player *p = (gPlayers + arg0);
 
     clear_player(arg0, 1);
     p->state = 2;
     p->motion_state = 0;
-    p->save_saved = -1;
+    p->save.saved = -1;
     p->sel_file_cursor = -1;
     sel_set_inactive(arg0);
 }
 
 
 
-typedef struct {
-    u8 data[0x10];
-} PlayerPowerupRaw;
-
-typedef struct {
-    f32 fight_add, armor_add, magic_add, speed_add;
-    u8 pad10[8];
-} PlayerAttAddsView;
-
-typedef struct {
-    /* 0x0000 */ s32 index;
-    u8 pad4[4];
-    /* 0x0008 */ s32 char_type;
-    /* 0x000C */ s32 character;
-    u8 pad10[0xE8 - 0x10];
-    /* 0x00E8 */ s32 state;
-    u8 padEC[4];
-    /* 0x00F0 */ s32 hidden_code;
-    u8 padF4[0x124 - 0xF4];
-    /* 0x0124 */ s32 flags;
-    u8 pad128[8];
-    /* 0x0130 */ PlayerPowerupRaw powerup[11];
-    u8 pad1E0[0x1EC - 0x1E0];
-    /* 0x01EC */ s32 npowerups;
-    u8 pad1F0[0x828 - 0x1F0];
-    /* 0x0828 */ f32 power_target;
-    /* 0x082C */ f32 power_level;
-    u8 pad830[0xA80 - 0x830];
-    /* 0x0A80 */ u8 save_head[0x18];
-    /* 0x0A98 */ PlayerAttAddsView save_att_adds[16];
-    u8 padC18[0x1EB4 - 0xC18];
-    /* 0x1EB4 */ f32 health;
-    /* 0x1EB8 */ s32 keys;
-    /* 0x1EBC */ s32 numpotions;
-    /* 0x1EC0 */ s32 exp;
-    /* 0x1EC4 */ s32 gold;
-    /* 0x1EC8 */ u16 runes;
-    /* 0x1ECA */ u16 shards;
-    /* 0x1ECC */ u8 save_backup[0x1434];
-    /* 0x3300 */ s32 potion_type[9];
-    /* 0x3324 */ s32 level;
-    /* 0x3328 */ s32 intower;
-    u8 pad332C[4];
-    /* 0x3330 */ s32 world_name_len;
-    u8 pad3334[4];
-    /* 0x3338 */ s32 motion_state;
-    /* 0x333C */ s32 motion_state_save;
-    u8 pad3340[0x334C - 0x3340];
-    /* 0x334C */ s32 sel_card_chan;
-    /* 0x3350 */ s32 sel_card_slot;
-    /* 0x3354 */ s32 sel_save_file;
-    /* 0x3358 */ s32 sel_file_cursor;
-} PlayerClearView;
-
-static inline void fn_80079BA0_clearSlots(PlayerClearView *p) {
+static inline void fn_80079BA0_clearSlots(Player *p) {
     s32 i;
 
     for (i = 0; i < 11; i++) {
-        memset(&p->powerup[i], 0, sizeof(PlayerPowerupRaw));
+        memset(&p->powerup[i], 0, sizeof(PlayerPowerup));
     }
 }
 
@@ -3992,14 +3677,14 @@ static inline s32 fn_80079BA0_getType(s32 num) {
     }
 }
 
-static inline void fn_80079BA0_clearAnim(PlayerClearView *p, s32 i, f32 v) {
-    p->save_att_adds[i].fight_add = v;
-    p->save_att_adds[i].armor_add = v;
-    p->save_att_adds[i].magic_add = v;
-    p->save_att_adds[i].speed_add = v;
+static inline void fn_80079BA0_clearAnim(Player *p, s32 i, f32 v) {
+    p->save.atts[i].fight_add = v;
+    p->save.atts[i].armor_add = v;
+    p->save.atts[i].magic_add = v;
+    p->save.atts[i].speed_add = v;
 }
 
-static inline void fn_80079BA0_resetAnims(PlayerClearView *p) {
+static inline void fn_80079BA0_resetAnims(Player *p) {
     s32 i;
     s32 id;
     s32 type;
@@ -4010,11 +3695,11 @@ static inline void fn_80079BA0_resetAnims(PlayerClearView *p) {
         LoadPlyrData(id, i, 0);
         fn_80079BA0_clearAnim(p, i, 0.0f);
     }
-    PlayerUpdateAtts((void *)p, type, 0);
+    PlayerUpdateAtts(p, type, 0);
 }
 
 void clear_player(s32 arg0, s32 arg1) {
-    PlayerClearView *p = &((PlayerClearView *)((u8 *)gPlayers))[arg0];
+    Player *p = &gPlayers[arg0];
     s32 i;
 
     p->numpotions = 0;
@@ -4033,7 +3718,7 @@ void clear_player(s32 arg0, s32 arg1) {
     p->sel_card_slot = 0;
     p->sel_save_file = 0;
     p->sel_file_cursor = -1;
-    p->hidden_code = 0;
+    p->hidden_code = NULL;
     fn_80079BA0_clearSlots(p);
     p->npowerups = 0;
     p->flags = 0;
@@ -4047,8 +3732,8 @@ void clear_player(s32 arg0, s32 arg1) {
     p->world_name_len = 0;
     p->intower = 0;
     if (arg1 != 0) {
-        memset(p->save_head, 0, 0x1434);
-        memset(p->save_backup, 0, 0x1434);
+        memset(&p->save, 0, sizeof(PlayerSave));
+        memset(&p->save_backup, 0, sizeof(PlayerSave));
         p->state = 0;
         p->motion_state = 0;
         p->motion_state_save = 0;
@@ -4077,7 +3762,7 @@ s32 activate_player(s32 arg0) {
     }
     load_player(arg0);
     if (level_intro_state == 0) {
-        PlayerAddPowerup((void *)p, 9, 4, 0.0f, 5.0f);
+        PlayerAddPowerup(p, 9, 4, 0.0f, 5.0f);
     }
     for (i = 0; i < gNumEnemies; i++) {
         gEnemies[i].skip_itemcol = 0;
@@ -4156,33 +3841,6 @@ extern f64 __fabs(f64 x);
  * void*); this TU's old `s32* PlaceItem(..., f32*)` was a wrong redeclaration). */
 /* AddItem: game/item.h (items.c defines Item* AddItem(void*, void*)). */
 
-/* per-char save-stat block view: p + 0xA90 + character*0x18 */
-#define CHAR_STATS(p, t) ((s32*)((u8*)(p) + 0xA90 + (t) * 0x18))
-/* [0]=exp [1]=health [2]=fight [3]=armor [4]=magic [5]=speed (f32 bits) */
-
-/* per-char item block view: p + 0xDD0 + character*0xF0 */
-#define CHAR_ITEMS(p, t) ((u8*)(p) + 0xDD0 + (t) * 0xF0)
-/* +0 keys(s16) +2 potions(s16) +4 runes(u16) +6 shards(u16) +0xA pottypes +0x30 gold */
-
-/* powerup slot view: p + 0x130 + i*0x10 (11 slots) */
-#define PUP_TIMELEFT(p, i)     (p)->powerup[i].timeleft
-#define PUP_TYPE(p, i)         (p)->powerup[i].type
-#define PUP_ATTRIBUTEADD(p, i) (p)->powerup[i].attributeadd
-#define PUP_SPECIALFLAGS(p, i) (p)->powerup[i].specialflags
-#define PUP_DIRTY(p, i)    (p)->powerup_state[i]
-
-/* attribute norms / derived stats */
-#define ATT_FIGHT(p)   p->att_fight
-#define ATT_ARMOR(p)   p->att_armor
-#define ATT_MAGIC(p)   p->att_magic
-#define ATT_SPEED(p)   p->att_speed
-#define STAT_DMG(p)    p->stat_damage
-#define STAT_ARMOR(p)  p->stat_armor
-#define STAT_MAGIC(p)  p->magic_power
-#define STAT_SPEED(p)  p->light_range
-#define STAT_MDMG(p)   p->stat_missile_dmg
-#define STAT_MSPD(p)   p->stat_missile_spd
-#define HIDDEN_CODE(p) p->hidden_code
 
 
 /* Decay the shrink/grow potion scale back toward 1 and clamp tiny.    */
@@ -4227,8 +3885,8 @@ static inline void player_dies_80079F44(s32 i) {
     f32 m[16];
 
     del_target((void *)p->mat);
-    if (*(void **)&gSeeThruAtree[i] != NULL) {
-        AtreeDelete((atree *)&gSeeThruAtree[i]);
+    if (gSeeThruAtree[i].root != NULL) {
+        AtreeDelete(&gSeeThruAtree[i]);
     }
     MBTreeSetFlags((void*)gSeeThruObj[i], 1, 0);
     /* restore the see-thru chest proxy to its tree */
@@ -4407,8 +4065,8 @@ static inline void ResetPlayerState(s32 i, Player* p) {
     p->powerused = 0;
     p->oldpowerused = 0;
     for (j = 0; j < 11; j++) {
-        if (PUP_TYPE(p, j) == 9 && (PUP_SPECIALFLAGS(p, j) & 8)) {
-            PUP_TIMELEFT(p, j) = 0.0f;
+        if (p->powerup[j].type == 9 && (p->powerup[j].specialflags & 8)) {
+            p->powerup[j].timeleft = 0.0f;
         }
     }
     p->floor_wobj = NULL;
@@ -4476,7 +4134,7 @@ s32 PlayerLoadSaveFile(s32 arg0, s32 arg1) {
     if (ret != 0 && InitPreferences(p->sel_card_chan, p->sel_card_slot) != 0) {
         OptionsSetup();
     }
-    player_get_from_save((void *)p, -1);
+    player_get_from_save(p, -1);
     p->save.saved = 1;
     p->save_backup = p->save;
     for (i = 0; i < 0x100; i++) {
@@ -4532,31 +4190,12 @@ void PlayersRestoreHealth(void) {
 }
 
 
-typedef struct PlayerSaveRaw {
-    u8 data[0x1434];
-} PlayerSaveRaw;
-
-typedef struct PlayerRestoreStateView {
-    u8 pad0[0xC];
-    s32 character;
-    u8 pad10[0xE0];
-    u32 hidden_code;
-    u8 padF4[0xA80 - 0xF4];
-    PlayerSaveRaw save;
-    f32 health;
-    u8 pad1EB8[0x1ECC - 0x1EB8];
-    PlayerSaveRaw save_backup;
-    u8 pad3300[0x3324 - (0x1ECC + 0x1434)];
-    s32 level;
-    u8 pad3328[0x335C - 0x3328];
-} PlayerRestoreStateView;
-
 
 void PlayerRestoreState(s32 arg0) {
-    PlayerRestoreStateView *p = ((PlayerRestoreStateView *)gPlayers + (arg0));
+    Player *p = (gPlayers + arg0);
     f32 f;
 
-    if (p->character == 2 && p->hidden_code == (*(u32 *)&player_sumner_desc)) {
+    if (p->character == 2 && p->hidden_code == player_sumner_desc) {
         f = 100.0 * (p->level - 1) + 500.0;
         if (f > 9999.0f) {
             f = 9999.0f;
@@ -4565,81 +4204,23 @@ void PlayerRestoreState(s32 arg0) {
         return;
     }
     p->save = p->save_backup;
-    player_get_from_save((void *)p, -1);
+    player_get_from_save(p, -1);
 }
 
 
 
-typedef struct PlayerSaveStateView {
-    u8 pad0[0xC];
-    s32 character;
-    u8 pad10[0xE0];
-    u32 hidden_code;
-    u8 padF4[0xA80 - 0xF4];
-    PlayerSaveRaw save;
-    u8 pad1EB4[0x1ECC - 0x1EB4];
-    PlayerSaveRaw save_backup;
-    u8 pad3300[0x335C - (0x1ECC + 0x1434)];
-} PlayerSaveStateView;
-
 void PlayerSaveState(s32 arg0, s32 arg1) {
-    PlayerSaveStateView *p = ((PlayerSaveStateView *)gPlayers + (arg0));
+    Player *p = (gPlayers + arg0);
 
-    if (p->character == 2 && p->hidden_code == (*(u32 *)&player_sumner_desc)) {
+    if (p->character == 2 && p->hidden_code == player_sumner_desc) {
         return;
     }
-    player_store_in_save((void *)p);
+    player_store_in_save(p);
     if (arg1 != 0 && !(gCurWorldIdx == 5 && gCurLevelIdx == 1) && !(gCurWorldIdx == 6 && gCurLevelIdx == 1)) {
         p->save_backup = p->save;
     }
-    p->save.data[0xB] = 0;
+    p->save.saved = 0;
 }
-
-typedef struct {
-    u8 pad0[0x8];
-    s16 last_alttype;
-    s8 last_color;
-    u8 padB[0x5];
-    PlayerSaveAttributes atts[16];
-    u8 pad190[0x1C0];
-    PlayerCharSave stuff[16];
-    u8 pad1250[0xE0];
-    u8 controls[4];
-    u8 pad1334[0x100];
-} PlayerSaveLoadView;
-typedef struct PlayerGetFromSaveView {
-    s32 index;
-    s32 class_id;
-    s32 char_type;
-    s32 character;
-    u8 pad10[0xE0];
-    u32 hidden_code;
-    f32 att_fight;
-    f32 att_armor;
-    f32 att_magic;
-    f32 att_speed;
-    u8 pad104[0x18];
-    s32 atts_damagetype;
-    s32 shield_flags;
-    s32 flags;
-    u8 pad128[0x8];
-    u8 powerup[11][0x10];
-    u8 pad1E0[0xC];
-    s32 npowerups;
-    u8 pad1F0[0x890];
-    PlayerSaveLoadView save;
-    f32 health;
-    s32 keys;
-    s32 numpotions;
-    s32 exp;
-    s32 gold;
-    u16 runes;
-    u16 shards;
-    PlayerSaveLoadView save_backup;
-    u8 pad3300[0x24];
-    s32 level;
-    u8 pad3328[0x34];
-} PlayerGetFromSaveView;
 
 static inline s32 fn_8007A7A4_GetLevel(s32 xp) {
     s32 lvl;
@@ -4670,14 +4251,14 @@ static inline f32 fn_8007A7A4_LevelScale(s32 lvl) {
     return f;
 }
 
-static inline void fn_8007A7A4_LoadClass(PlayerGetFromSaveView *p, s32 cls) {
-    check_player_atts((void *)p);
+static inline void fn_8007A7A4_LoadClass(Player *p, s32 cls) {
+    check_player_atts(p);
     p->exp = p->save.atts[cls].exp;
     p->level = fn_8007A7A4_GetLevel(p->exp);
     p->health = p->save.atts[cls].health;
 }
 
-static inline void fn_8007A7A4_MaxOut(PlayerGetFromSaveView *p) {
+static inline void fn_8007A7A4_MaxOut(Player *p) {
     s32 i;
     f32 f;
 
@@ -4688,7 +4269,7 @@ static inline void fn_8007A7A4_MaxOut(PlayerGetFromSaveView *p) {
     p->att_armor = f;
     p->att_magic = f;
     p->att_speed = f;
-    check_player_atts((void *)p);
+    check_player_atts(p);
     p->level = 99;
     p->exp = 0x54218;
     p->health = fn_8007A7A4_LevelScale(p->level);
@@ -4698,17 +4279,17 @@ static inline void fn_8007A7A4_MaxOut(PlayerGetFromSaveView *p) {
     p->runes = 0x7FE;
     p->shards = 0x1FFF;
     for (i = 0; i < 11; i++) {
-        memset(p->powerup[i], 0, 0x10);
+        memset(&p->powerup[i], 0, 0x10);
     }
     p->npowerups = 0;
     p->flags = 0;
 }
 
-void player_get_from_save(PlayerGetFromSaveView *p, s32 arg1) {
+void player_get_from_save(Player *p, s32 arg1) {
     s32 idx;
 
     idx = p->index;
-    if (p->character == 2 && p->hidden_code == (*(u32 *)&player_sumner_desc)) {
+    if (p->character == 2 && p->hidden_code == player_sumner_desc) {
         fn_8007A7A4_MaxOut(p);
         return;
     }
@@ -4731,58 +4312,20 @@ void player_get_from_save(PlayerGetFromSaveView *p, s32 arg1) {
     if (p->char_type >= 8) {
         p->char_type -= 8;
     }
-    PlayerUpdateAtts((void *)p, arg1, 0);
+    PlayerUpdateAtts(p, arg1, 0);
     memcpy(p->powerup, p->save.stuff[arg1].powerups, 0xB0);
     p->npowerups = p->save.stuff[arg1].npowerups;
     p->atts_damagetype = 0;
     p->shield_flags = 0;
     p->flags = 0;
-    PlayerControl[idx].scheme = p->save.controls[0];
-    PlayerControl[idx].rumble = p->save.controls[1];
-    PlayerControl[idx].autoattack = p->save.controls[2];
-    PlayerControl[idx].autoaim = p->save.controls[3];
+    PlayerControl[idx].scheme = p->save.control_scheme;
+    PlayerControl[idx].rumble = p->save.control_rumble;
+    PlayerControl[idx].autoattack = p->save.control_autoattack;
+    PlayerControl[idx].autoaim = p->save.control_autoaim;
 }
 
 
 
-
-typedef struct PlayerSaveStoreView {
-    /* 0x0000 */ s32 name_w0;
-    /* 0x0004 */ s32 name_w1;
-    /* 0x0008 */ s16 last_alttype;
-    /* 0x000A */ s8 last_color;
-    /* 0x000C */ s16 class_unlock;
-    /* 0x000E */ u16 leveltot;
-    /* 0x0010 */ PlayerSaveAttributes atts[16];
-    /* 0x0190 */ u8 pad_0x190[0x1C0];
-    /* 0x0350 */ PlayerCharSave stuff[16];
-    /* 0x1250 */ u8 pad_0x1250[0xE0];
-    /* 0x1330 */ u8 controls[4];
-    /* 0x1334 */ u8 pad_0x1334[0x100];
-} PlayerSaveStoreView; /* size 0x1434 */
-
-typedef struct PlayerStoreInSaveView {
-    /* 0x0000 */ s32 index;
-    /* 0x0004 */ s32 class_id;
-    /* 0x0008 */ s32 char_type;
-    /* 0x000C */ s32 character;
-    /* 0x0010 */ u8 pad_0x10[0xE0];
-    /* 0x00F0 */ u32 hidden_code;
-    /* 0x00F4 */ u8 pad_0xF4[0x3C];
-    /* 0x0130 */ u8 powerup[0xB0];
-    /* 0x01E0 */ u8 pad_0x1E0[0xC];
-    /* 0x01EC */ s32 npowerups;
-    /* 0x01F0 */ u8 pad_0x1F0[0x890];
-    /* 0x0A80 */ PlayerSaveStoreView save;
-    /* 0x1EB4 */ f32 health;
-    /* 0x1EB8 */ s32 keys;
-    /* 0x1EBC */ s32 numpotions;
-    /* 0x1EC0 */ s32 exp;
-    /* 0x1EC4 */ s32 gold;
-    /* 0x1EC8 */ u16 runes;
-    /* 0x1ECA */ u16 shards;
-    /* 0x1ECC */ PlayerSaveStoreView save_backup;
-} PlayerStoreInSaveView;
 
 static inline s32 fn_8007AA4C_ExpForLevel(s32 level) {
     s32 exp;
@@ -4807,18 +4350,18 @@ static inline s32 fn_8007AA4C_LevelForExp(s32 exp) {
     return 1;
 }
 
-void player_store_in_save(PlayerStoreInSaveView *p) {
+void player_store_in_save(Player *p) {
     s32 type = p->character;
     s32 total = 0;
     s32 idx = p->index;
     s32 i;
     s32 cur;
 
-    if (type == 2 && p->hidden_code == (*(u32 *)&player_sumner_desc)) {
+    if (type == 2 && p->hidden_code == player_sumner_desc) {
         p->save = p->save_backup;
-        p->hidden_code = 0;
-        player_get_from_save((void *)p, -1);
-        p->hidden_code = (s32)(*(u32 *)&player_sumner_desc);
+        p->hidden_code = NULL;
+        player_get_from_save(p, -1);
+        p->hidden_code = player_sumner_desc;
     }
 
     cur = p->character;
@@ -4839,13 +4382,13 @@ void player_store_in_save(PlayerStoreInSaveView *p) {
 
     memcpy(p->save.stuff[type].powerups, p->powerup, 0xB0);
     p->save.stuff[type].npowerups = p->npowerups;
-    p->save.controls[0] = PlayerControl[idx].scheme;
-    p->save.controls[1] = PlayerControl[idx].rumble;
-    p->save.controls[2] = PlayerControl[idx].autoattack;
-    p->save.controls[3] = PlayerControl[idx].autoaim;
+    p->save.control_scheme = PlayerControl[idx].scheme;
+    p->save.control_rumble = PlayerControl[idx].rumble;
+    p->save.control_autoattack = PlayerControl[idx].autoattack;
+    p->save.control_autoaim = PlayerControl[idx].autoaim;
 
-    if (p->character == 2 && p->hidden_code == (*(u32 *)&player_sumner_desc)) {
-        player_get_from_save((void *)p, -1);
+    if (p->character == 2 && p->hidden_code == player_sumner_desc) {
+        player_get_from_save(p, -1);
     }
 }
 
@@ -4870,38 +4413,19 @@ typedef struct StatRange {
     f32 max;
 } StatRange;
 
-typedef struct PlayerAttsView {
-    s32 index;
-    u8 pad4[4];
-    s32 char_type;
-    s32 character;
-    u8 pad10[0xE0];
-    u32 hidden_code;
-    f32 att_fight;
-    f32 att_armor;
-    f32 att_magic;
-    f32 att_speed;
-    f32 stat_damage;
-    f32 stat_armor;
-    f32 magic_power;
-    f32 light_range;
-    f32 stat_missile_dmg;
-    f32 stat_missile_spd;
-} PlayerAttsView;
-
 
 static inline f32 fn_8007ACC8_Lerp(StatRange *r, f32 t) {
     f32 v = 0.001 * t * (r->max - r->min) + r->min;
     return v;
 }
 
-void check_player_atts(PlayerAttsView *p) {
+void check_player_atts(Player *p) {
     s32 type;
 
     LoadPlyrData(p->index, p->character, 0);
     type = p->character;
-    if (type != 2 || p->hidden_code != (*(u32 *)&player_sumner_desc)) {
-        PlayerUpdateAtts((void *)p, type, 0);
+    if (type != 2 || p->hidden_code != player_sumner_desc) {
+        PlayerUpdateAtts(p, type, 0);
     }
     p->stat_damage = fn_8007ACC8_Lerp(((StatRange *)&(*(StatRange *)&stat_damage_range)), p->att_fight);
     p->stat_armor = fn_8007ACC8_Lerp(((StatRange *)&(*(StatRange *)&stat_armor_range)), p->att_armor);
@@ -4937,38 +4461,6 @@ void set_player_default_atts(s32 *arg0) {
     PlayerUpdateAtts((void *)arg0, pc, 0);
 }
 
-#define F(p, o, t) (*(t *)((u8 *)(p) + (o)))
-typedef struct PlayerGeoView {
-    u8 pad0[4];
-    s32 class_id;
-    s32 char_type;
-    s32 character;
-    u8 pad10[0x74 - 0x10];
-    u32 node;
-    s32 objgrp_flags;
-    u32 atree_root;
-    u8 pad80[0xF0 - 0x80];
-    u32 hidden_code;
-    u8 padF4[0x210 - 0xF4];
-    u8 actionlist[0x6C0 - 0x210];
-    u8 prefix[8];
-    u32 shadow, lhand, hand_node, weapon_node, glow, grab_node, weaphold_node, weaphold_tree_root;
-    u8 pad6E8[0x72C - 0x6E8];
-    s32 pup_object, shield_object, wand_object, death_effect, cloak, marker_object, dmgdbgnode, familiar;
-    u8 pad74C[0x790 - 0x74C];
-    s32 special_anim_root;
-    u8 pad794[0x7F4 - 0x794];
-    s32 geo_handle, texmod_id;
-    f32 ambientadd;
-    u8 pad800[0x968 - 0x800];
-    s32 gem_object, mikey_obj_atree;
-    u8 pad970[0xA14 - 0x970];
-    s32 mikey_objgrp_node;
-    u8 padA18[4];
-    s16 mikey_dropped_flag, hand_of_death_flag, health_vamp_flag;
-    u8 padA22[0x3324 - 0xA22];
-    s32 level;
-} PlayerGeoView;
 // Stand-in for tb_info: the code reaches it as a file static.
 // Stand-in for lbl_80113AE0 (strings), also reached as a file static.
 
@@ -4980,7 +4472,7 @@ static inline void Lower7AEF0(char *s) {
     }
 }
 
-void load_player_geo(s32 arg0, PlayerGeoView *o)
+void load_player_geo(s32 arg0, Player *o)
 {
   s32 a;
   char *s;
@@ -4988,19 +4480,19 @@ void load_player_geo(s32 arg0, PlayerGeoView *o)
   s32 i;
   s32 b;
   char buf[0x10];
-  PlayerGeoView *new_var;
+  Player *new_var;
   u8 pad[0xC];
-  if (o->node != 0)
+  if (o->node != NULL)
   {
     FatalError("PLAYER OBJ NODE EXISTS BEFORE LOAD_PLAYER", 0x800000);
   }
   if (hidden_chars_allowed > 0)
   {
-    set_hidden_player((void *)o);
+    set_hidden_player(o);
   }
-  if (o->hidden_code != 0)
+  if (o->hidden_code != NULL)
   {
-    o->geo_handle = load_player_model(arg0, (s32 *)o, arg0, o->hidden_code);
+    o->geo_handle = load_player_model(arg0, (s32 *)o, arg0, (s32)o->hidden_code);
   }
   else
     if ((((o->character != player_model_slots[arg0].cur_class) || (o->class_id != player_model_slots[arg0].cur_pad)) || (player_model_slots[arg0].cur_override != 0)) || ((o->level / 10) != player_model_slots[arg0].cur_tier))
@@ -5018,9 +4510,9 @@ void load_player_geo(s32 arg0, PlayerGeoView *o)
     InitPlayerMissiles(o);
   }
   b = o->character;
-  if (o->hidden_code != 0)
+  if (o->hidden_code != NULL)
   {
-    strcpy(buf, (char *)o->hidden_code);
+    strcpy(buf, o->hidden_code);
     for (s = buf; (*s) != 0; s++)
     {
       *s = (s8) toupper(*s);
@@ -5032,16 +4524,16 @@ void load_player_geo(s32 arg0, PlayerGeoView *o)
     strcpy(buf, player_color_uc[a]);
   }
   sprintf(tbuf, "%s_%s", player_desc_uc[b], buf);
-  strncpy((char *)o->prefix, tbuf, 8);
-  o->node = (u32)MBNewNode(player_root_node, (f32 *)gIdentityMatrix, 1);
+  strncpy(o->prefix, tbuf, 8);
+  o->node = (u8 *)MBNewNode(player_root_node, (f32 *)gIdentityMatrix, 1);
   o->objgrp_flags = 0;
   new_var = o;
-  new_var->atree_root = (u32)AtreeListInit((u8 *)player_model_slots[arg0].model_buf, player_desc_uc[new_var->char_type], (atree *)&new_var->atree_root, tbuf, 0x800);
-  if (o->atree_root == 0)
+  new_var->atree_root = (s32 **)AtreeListInit((u8 *)player_model_slots[arg0].model_buf, player_desc_uc[new_var->char_type], (atree *)&new_var->atree_root, tbuf, 0x800);
+  if (o->atree_root == NULL)
   {
     FatalErrorf("Player Atree %s not found", player_desc_uc[new_var->char_type]);
   }
-  MBNodeSetParent((void *)*((s32 *) o->atree_root), (void *)new_var->node);
+  MBNodeSetParent((void *)*o->atree_root, (void *)new_var->node);
   InitActions((atree *)&new_var->atree_root, (ACTIONANIM *)new_var->actionlist, p_actnames);
   if ((((gGameMode != 0x4012) && (gGameMode != 0x400d)) && (gGameMode != 0x400f)) && (gGameMode != 0x4016))
   {
@@ -5053,21 +4545,21 @@ void load_player_geo(s32 arg0, PlayerGeoView *o)
   p = (s32 *)AtreeFindMbidxNode((void *)new_var->atree_root, i);
   if (p != 0)
   {
-    new_var->hand_node = *p;
+    new_var->hand_node = (void *)*p;
   }
   else
   {
-    o->hand_node = 0;
+    o->hand_node = NULL;
   }
   sprintf(tbuf, "%s%s", o->prefix, player_lhand[b]);
   p = (s32 *)AtreeFindMbidxNode((void *)o->atree_root, MBOX_ReallyFindObject(tbuf, new_var->geo_handle, o->geo_handle, 1));
   if (p != 0)
   {
-    o->lhand = *p;
+    o->lhand = (void *)*p;
   }
   else
   {
-    new_var->lhand = 0;
+    new_var->lhand = NULL;
   }
   sprintf(tbuf, "%sCFGLOW", o->prefix);
   i = MBOX_ReallyFindObject(tbuf, o->geo_handle, new_var->geo_handle, -1);
@@ -5085,21 +4577,21 @@ void load_player_geo(s32 arg0, PlayerGeoView *o)
   p = (s32 *)AtreeFindMbidxNode((void *)o->atree_root, MBOX_ReallyFindObject(tbuf, new_var->geo_handle, new_var->geo_handle, 1));
   if (p != 0)
   {
-    new_var->weapon_node = *p;
+    new_var->weapon_node = (void *)*p;
   }
   else
   {
-    o->weapon_node = 0;
+    o->weapon_node = NULL;
   }
   sprintf(tbuf, "%sDUMMY", new_var->prefix);
   p = (s32 *)AtreeFindMbidxNode((void *)o->atree_root, MBOX_ReallyFindObject(tbuf, o->geo_handle, o->geo_handle, 1));
   if (p != 0)
   {
-    new_var->grab_node = *p;
+    new_var->grab_node = (void *)*p;
   }
   else
   {
-    new_var->grab_node = 0;
+    new_var->grab_node = NULL;
   }
   if (sWeaponsBuf != 0)
   {
@@ -5120,7 +4612,7 @@ void load_player_geo(s32 arg0, PlayerGeoView *o)
       k = 0;
     }
     m = new_var->character;
-    if (((player_multiple_models[m] != 0) || (m >= 8)) || (new_var->hidden_code != 0))
+    if (((player_multiple_models[m] != 0) || (m >= 8)) || (new_var->hidden_code != NULL))
     {
       sprintf(tbuf, "WEAP_HOLD");
     }
@@ -5128,31 +4620,31 @@ void load_player_geo(s32 arg0, PlayerGeoView *o)
     {
       sprintf(tbuf, "WEAP_%s_HD%d", player_color_uc[a], k + 1);
     }
-    new_var->weaphold_node = (u32)MBNewObject(MBOX_ReallyFindObject(tbuf, o->geo_handle, new_var->geo_handle, 1), 0, (void *)new_var->hand_node, 0x810);
+    new_var->weaphold_node = MBNewObject(MBOX_ReallyFindObject(tbuf, o->geo_handle, new_var->geo_handle, 1), 0, (void *)new_var->hand_node, 0x810);
     new_var->texmod_id = -1;
     if (o->char_type == 7)
     {
-      *((u32 *) (((u8 *) new_var->weaphold_node) + 0x60)) |= 0x4000000;
+      ((mbnode *)new_var->weaphold_node)->flags |= 0x4000000;
       new_var->texmod_id = AddSpecialTexmod(new_var->geo_handle, "BOMB", (s32)player_model_slots[arg0].sfx_arena, "BOMB00", 5, 1);
     }
   }
-  new_var->shield_object = 0;
-  o->pup_object = 0;
-  new_var->wand_object = 0;
-  new_var->familiar = 0;
-  o->special_anim_root = 0;
-  new_var->weaphold_tree_root = 0;
-  o->cloak = 0;
+  new_var->shield_object = NULL;
+  o->pup_object = NULL;
+  new_var->wand_object = NULL;
+  new_var->familiar.root = NULL;
+  o->special_anim.root = NULL;
+  new_var->weaphold_tree.root = NULL;
+  o->cloak = NULL;
   o->death_effect = -1;
-  o->marker_object = 0;
-  o->gem_object = 0;
+  o->marker_object = NULL;
+  o->gem_object = NULL;
   new_var->health_vamp_flag = 0;
   new_var->mikey_dropped_flag = 0;
   o->hand_of_death_flag = 0;
-  o->mikey_obj_atree = 0;
-  new_var->mikey_objgrp_node = 0;
-  o->shadow = (u32)MBNewObject(MBOX_ReallyFindObject("SHADOWL1", new_var->geo_handle, o->geo_handle, 1), (f32 *)gIdentityMatrix, 0, 0x880);
-  *((s16 *) (((u8 *) new_var->shadow) + 0x68)) = -0x24;
+  o->mikey_obj_atree = NULL;
+  new_var->mikey_objgrp_node = NULL;
+  o->shadow = MBNewObject(MBOX_ReallyFindObject("SHADOWL1", new_var->geo_handle, o->geo_handle, 1), (f32 *)gIdentityMatrix, 0, 0x880);
+  ((mbnode *)new_var->shadow)->zmod = -0x24;
   new_var->ambientadd = 0.0f;
   if (new_var->hand_node != 0)
   {
@@ -5186,37 +4678,6 @@ void load_player_geo(s32 arg0, PlayerGeoView *o)
 
 
 
-typedef struct {
-    u16 rune_near;
-    u8 pad2[0x10 - 0x2];
-    s16 completion1[3];
-    s16 completion2[16];
-    u8 pad36[0xF0 - 0x36];
-} PlayerCharSaveTailView;
-
-typedef struct PlayerHiddenView {
-    u8 pad0[0x4];
-    s32 class_id;
-    s32 char_type;
-    s32 character;
-    u8 pad10[0xF0 - 0x10];
-    char *hidden_code;
-    u8 padF4[0x124 - 0xF4];
-    s32 flags;
-    u8 pad128[0xA80 - 0x128];
-    char name[0xDD8 - 0xA80];
-    PlayerCharSaveTailView slots[15];
-    u8 pad_1BE8[0x1CD0 - 0x1BE8];
-    u8 save_waves[16][14];
-    u8 pad1DB0[0x1EB8 - 0x1DB0];
-    s32 keys;
-    s32 numpotions;
-    s32 exp;
-    s32 gold;
-    u16 runes;
-    u16 shards;
-} PlayerHiddenView;
-
 
 static inline BOOL fn_8007B558_ask(char *msg) {
     char *opts[2];
@@ -5227,7 +4688,7 @@ static inline BOOL fn_8007B558_ask(char *msg) {
 
 /* needs #pragma opt_propagation off: without it set_hidden_player grows its frame from 176 to 184 bytes and schedules the li r7,-1 after the powerup_state store ; no pragma-free source found */
 #pragma opt_propagation off
-s32 set_hidden_player(PlayerHiddenView *p) {
+s32 set_hidden_player(Player *p) {
     char *ok[1];
     u32 mask;
     s32 forced;
@@ -5239,12 +4700,12 @@ s32 set_hidden_player(PlayerHiddenView *p) {
     mask = 0;
     forced = FALSE;
     idx = -1;
-    if (strncmp(p->name, "DBRNKR", 6) == 0) {
+    if (strncmp(p->save.name, "DBRNKR", 6) == 0) {
         forced = TRUE;
         idx = 16;
     }
-    if ((strncmp(p->name, "MNTHRX", 6) == 0 || strncmp(p->name, "ARIENT", 6) == 0 ||
-         strncmp(p->name, "AAAAAA", 6) == 0) &&
+    if ((strncmp(p->save.name, "MNTHRX", 6) == 0 || strncmp(p->save.name, "ARIENT", 6) == 0 ||
+         strncmp(p->save.name, "AAAAAA", 6) == 0) &&
         any_level(0x100000) && any_level(0x400000)) {
         ok[0] = opt_ok;
         if (fn_8007B558_ask("Access?")) {
@@ -5291,15 +4752,15 @@ s32 set_hidden_player(PlayerHiddenView *p) {
             if (fn_8007B558_ask("Worlds ?")) {
                 for (i = 0; i < 16; i++) {
                     for (j = 0; j < 14; j++) {
-                        p->save_waves[p->character][j] = 0xFF;
+                        p->save.waves[p->character][j] = 0xFF;
                     }
                     for (j = 0; j < 16; j++) {
-                        p->slots[i].completion2[j] = -1;
+                        p->save.stuff[i].completion2[j] = -1;
                     }
                     m = -1;
-                    p->slots[p->character].rune_near = 0xFFFF;
+                    p->save.stuff[p->character].rune_near = 0xFFFF;
                     for (j = 0; j < 3; j++) {
-                        p->slots[p->character].completion1[j] = m & 0xFFFFFFFFFFFFFFFFu;
+                        p->save.stuff[p->character].completion1[j] = m & 0xFFFFFFFFFFFFFFFFu;
                     }
                 }
             }
@@ -5307,17 +4768,17 @@ s32 set_hidden_player(PlayerHiddenView *p) {
         }
     }
     if (any_level(0x100000) && any_level(0x400000)) {
-        if (strncmp(p->name, "ADMBLY", 6) == 0) {
+        if (strncmp(p->save.name, "ADMBLY", 6) == 0) {
             forced = TRUE;
             idx = (u8)rand() % 27U;
             mask = rand();
         }
-        if (strncmp(p->name, "ZANZI", 6) == 0) {
+        if (strncmp(p->save.name, "ZANZI", 6) == 0) {
             forced = TRUE;
             idx = 5;
             mask = rand();
         }
-        if (strncmp(p->name, "NICO", 6) == 0) {
+        if (strncmp(p->save.name, "NICO", 6) == 0) {
             forced = TRUE;
             idx = 1;
             mask = rand();
@@ -5341,18 +4802,18 @@ s32 set_hidden_player(PlayerHiddenView *p) {
             }
             for (i = 0; i < 16; i++) {
                 for (j = 0; j < 14; j++) {
-                    p->save_waves[p->character][j] = 0xFF;
+                    p->save.waves[p->character][j] = 0xFF;
                 }
                 for (j = 0; j < 16; j++) {
-                    p->slots[i].completion2[j] = -1;
+                    p->save.stuff[i].completion2[j] = -1;
                 }
                 for (j = 0; j < 3; j++) {
-                    p->slots[p->character].completion1[j] = -1;
+                    p->save.stuff[p->character].completion1[j] = -1;
                 }
-                p->slots[p->character].rune_near = 0xFFFF;
+                p->save.stuff[p->character].rune_near = 0xFFFF;
             }
         }
-        if (strncmp(p->name, "SAHARA", 6) == 0) {
+        if (strncmp(p->save.name, "SAHARA", 6) == 0) {
             forced = TRUE;
             idx = 23;
             mask = rand();
@@ -5367,7 +4828,7 @@ s32 set_hidden_player(PlayerHiddenView *p) {
         return 1;
     }
     for (i = 0; i < 27U; i++) {
-        if ((strncmp(p->name, Hidden[i].name, 6) == 0 &&
+        if ((strncmp(p->save.name, Hidden[i].name, 6) == 0 &&
              (Hidden[i].disable == 0 || hidden_chars_allowed > 1)) ||
             (forced && idx == i)) {
             p->class_id = Hidden[i].color;
@@ -5377,7 +4838,7 @@ s32 set_hidden_player(PlayerHiddenView *p) {
         }
     }
     for (i = 0; i < 27U; i++) {
-        if (strncmp(p->name, Cheats[i].name, 6) == 0 || (mask & (1 << i))) {
+        if (strncmp(p->save.name, Cheats[i].name, 6) == 0 || (mask & (1 << i))) {
             switch (Cheats[i].type) {
             case 1:
                 p->gold = Cheats[i].add;
@@ -5390,7 +4851,7 @@ s32 set_hidden_player(PlayerHiddenView *p) {
                 break;
             case 3:
             default:
-                PlayerAddPowerup((void *)p, Cheats[i].type, Cheats[i].flags, Cheats[i].add, (-1.0f));
+                PlayerAddPowerup(p, Cheats[i].type, Cheats[i].flags, Cheats[i].add, (-1.0f));
                 if (Cheats[i].type == 9) {
                     p->flags |= Cheats[i].flags;
                 }
@@ -5598,33 +5059,6 @@ extern f64 __fabs(f64 x);
  * void*); this TU's old `s32* PlaceItem(..., f32*)` was a wrong redeclaration). */
 /* AddItem: game/item.h (items.c defines Item* AddItem(void*, void*)). */
 
-/* per-char save-stat block view: p + 0xA90 + character*0x18 */
-#define CHAR_STATS(p, t) ((s32*)((u8*)(p) + 0xA90 + (t) * 0x18))
-/* [0]=exp [1]=health [2]=fight [3]=armor [4]=magic [5]=speed (f32 bits) */
-
-/* per-char item block view: p + 0xDD0 + character*0xF0 */
-#define CHAR_ITEMS(p, t) ((u8*)(p) + 0xDD0 + (t) * 0xF0)
-/* +0 keys(s16) +2 potions(s16) +4 runes(u16) +6 shards(u16) +0xA pottypes +0x30 gold */
-
-/* powerup slot view: p + 0x130 + i*0x10 (11 slots) */
-#define PUP_TIMELEFT(p, i)     (p)->powerup[i].timeleft
-#define PUP_TYPE(p, i)         (p)->powerup[i].type
-#define PUP_ATTRIBUTEADD(p, i) (p)->powerup[i].attributeadd
-#define PUP_SPECIALFLAGS(p, i) (p)->powerup[i].specialflags
-#define PUP_DIRTY(p, i)    (p)->powerup_state[i]
-
-/* attribute norms / derived stats */
-#define ATT_FIGHT(p)   p->att_fight
-#define ATT_ARMOR(p)   p->att_armor
-#define ATT_MAGIC(p)   p->att_magic
-#define ATT_SPEED(p)   p->att_speed
-#define STAT_DMG(p)    p->stat_damage
-#define STAT_ARMOR(p)  p->stat_armor
-#define STAT_MAGIC(p)  p->magic_power
-#define STAT_SPEED(p)  p->light_range
-#define STAT_MDMG(p)   p->stat_missile_dmg
-#define STAT_MSPD(p)   p->stat_missile_spd
-#define HIDDEN_CODE(p) p->hidden_code
 
 
 /* Decay the shrink/grow potion scale back toward 1 and clamp tiny.    */
@@ -5669,8 +5103,8 @@ static inline void player_dies_8007C3FC(s32 i) {
     f32 m[16];
 
     del_target((void *)p->mat);
-    if (*(void **)&gSeeThruAtree[i] != NULL) {
-        AtreeDelete((atree *)&gSeeThruAtree[i]);
+    if (gSeeThruAtree[i].root != NULL) {
+        AtreeDelete(&gSeeThruAtree[i]);
     }
     MBTreeSetFlags((void*)gSeeThruObj[i], 1, 0);
     /* restore the see-thru chest proxy to its tree */
@@ -5986,115 +5420,9 @@ s32 PlayerModel(s32 arg0) {
 }
 
 
-typedef struct PowerupNodeView {
-    u8 pad0[0x30];
-    f32 pos[3];
-    u8 pad3C[0x4];
-    f32 scale[3];
-    u8 pad4C[0x14];
-    u32 flags;
-    u8 pad64[0x10];
-    struct PowerupNodeView *child;
-    struct PowerupNodeView *parent;
-} PowerupNodeView;
-
-typedef struct {
-    PowerupNodeView *obj;
-} PowerupAnodeView;
-
-
-typedef struct {
-    PowerupAnodeView *root;
-    s32 pad4;
-    void *animheader;
-} PowerupAtreeView;
 
 
 
-typedef struct {
-    PowerupAnodeView *node;
-    u8 pad4[0x44];
-} PowerupAtreeSlot;
-
-typedef struct {
-    u8 pad0[0x64];
-    PowerupNodeView *obj;
-} PowerupItemView;
-
-
-typedef struct PlayerPowerupsView {
-    s32 index;
-    u8 pad4[0x4];
-    s32 char_type;
-    s32 character;
-    u8 pad10[0x34];
-    u8 pos[0x20];
-    u8 effectpos[0x10];
-    PowerupNodeView *node;
-    u8 pad78[0x4];
-    PowerupAnodeView *atree_root;
-    u8 pad80[0x74];
-    f32 att_fight;
-    f32 att_armor;
-    f32 att_magic;
-    f32 att_speed;
-    f32 stat_damage;
-    f32 stat_armor;
-    f32 magic_power;
-    f32 light_range;
-    f32 stat_missile_dmg;
-    f32 stat_missile_spd;
-    u32 atts_damagetype;
-    u32 shield_flags;
-    u32 flags;
-    u32 powerused;
-    u32 oldpowerused;
-    PlayerPowerup powerup[11];
-    u8 powerup_state[11];
-    u8 pad1EB[0x1D];
-    s32 action;
-    u8 pad20C[0x4C0];
-    PowerupNodeView *lhand;
-    PowerupNodeView *hand_node;
-    PowerupNodeView *weapon_node;
-    u8 pad6D8[0x8];
-    PowerupNodeView *weaphold_node;
-    PowerupAtreeView weaphold_tree;
-    u8 pad6F0[0x3C];
-    void *pup_object;
-    void *shield_object;
-    void *wand_object;
-    s32 death_effect;
-    u8 pad73C[0x4];
-    void *marker_object;
-    u8 pad744[0x4C];
-    PowerupAtreeView special_anim;
-    u8 pad79C[0x4];
-    s16 special_anim_numseqs;
-    s16 special_anim_animseq;
-    u8 pad7A4[0x38];
-    u8 skinfx[0x4C];
-    f32 power_target;
-    u8 pad82C[0x8];
-    s32 quest_state;
-    u8 pad838[0xC8];
-    u32 act_bits;
-    u8 pad904[0x50];
-    u16 is_it;
-    u8 pad956[0x8];
-    s16 speak_done;
-    s16 hourglass_flag;
-    u8 pad962[0x2];
-    s16 hud_flags;
-    u8 pad966[0x2];
-    void *gem_object;
-    u8 pad96C[0xB0];
-    s16 mikey_dropped_flag;
-    s16 hand_of_death_flag;
-    s16 health_vamp_flag;
-    u8 padA22[0x2902];
-    s32 level;
-} PlayerPowerupsView;
 
 
 f64 __sin(f64 x);
@@ -6108,17 +5436,17 @@ static inline f32 clamp8007CC48(f32 v, StatRange *r) {
 }
 
 static inline void detach8007CC48(s32 player) {
-    if (((PowerupItemView * *)gSeeThruItem)[player] != NULL && ((PowerupItemView * *)gSeeThruItem)[player]->obj != NULL) {
-        MBNodeSetParent((mbnode *)((PowerupItemView * *)gSeeThruItem)[player]->obj, (mbnode *)((PowerupNodeView * *)gSeeThruItemParent)[player]);
-        MBTreeSetAlpha((mbnode *)((PowerupItemView * *)gSeeThruItem)[player]->obj, 0, 1);
-        CopyMat3((f32 *)((PowerupNodeView * *)gSeeThruSavedNode)[player], (f32 *)((PowerupItemView * *)gSeeThruItem)[player]->obj);
-        ((PowerupItemView * *)gSeeThruItem)[player]->obj->pos[0] = ((PowerupNodeView * *)gSeeThruSavedNode)[player]->pos[0];
-        ((PowerupItemView * *)gSeeThruItem)[player]->obj->pos[1] = ((PowerupNodeView * *)gSeeThruSavedNode)[player]->pos[1];
-        ((PowerupItemView * *)gSeeThruItem)[player]->obj->pos[2] = ((PowerupNodeView * *)gSeeThruSavedNode)[player]->pos[2];
+    if (gSeeThruItem[player] != NULL && gSeeThruItem[player]->objgrp.node != NULL) {
+        MBNodeSetParent(gSeeThruItem[player]->objgrp.node, (mbnode *)gSeeThruItemParent[player]);
+        MBTreeSetAlpha(gSeeThruItem[player]->objgrp.node, 0, 1);
+        CopyMat3(gSeeThruSavedNode[player]->mat[0], gSeeThruItem[player]->objgrp.node->mat[0]);
+        gSeeThruItem[player]->objgrp.node->mat[3][0] = gSeeThruSavedNode[player]->mat[3][0];
+        gSeeThruItem[player]->objgrp.node->mat[3][1] = gSeeThruSavedNode[player]->mat[3][1];
+        gSeeThruItem[player]->objgrp.node->mat[3][2] = gSeeThruSavedNode[player]->mat[3][2];
     }
 }
 
-static inline void playFx8007CC48(void **fx, char *id, PowerupNodeView **parent, s32 flags) {
+static inline void playFx8007CC48(void **fx, char *id, void **parent, s32 flags) {
     char *name = (char *)MBOX_FindObject(id);
     if (*fx == NULL) {
         *fx = MBNewObject((s32)name, 0, *parent, flags);
@@ -6134,28 +5462,28 @@ static inline void stopFx8007CC48(void **fx) {
     *fx = NULL;
 }
 
-static inline s32 attach8007CC48(PowerupAtreeView *model, AtreeDefinition *def, PowerupNodeView *parent, s32 flags) {
-    if (model->root != NULL && (def == NULL || model->animheader != def->animheader)) {
-        AtreeDelete((void *)model);
+static inline s32 attach8007CC48(atree *model, AtreeDefinition *def, void *parent, s32 flags) {
+    if (model->root != NULL && (def == NULL || model->animinfo.animheader != def->animheader)) {
+        AtreeDelete(model);
     }
     if (model->root == NULL && def != NULL) {
         model->root = (void *)AtreeInit((void *)def, (void *)model, 0, flags);
-        MBTreeSetFlags((void *)model->root->obj, 0x10, 0);
-        MBNodeSetParent((mbnode *)model->root->obj, (mbnode *)parent);
-        MBTreeSetAlpha((void *)model->root->obj, 0, 1);
+        MBTreeSetFlags(model->root->obj, 0x10, 0);
+        MBNodeSetParent(model->root->obj, parent);
+        MBTreeSetAlpha(model->root->obj, 0, 1);
         return 1;
     }
     return 0;
 }
 
-static inline void startSound8007CC48(PlayerPowerupsView *p, u32 value) {
+static inline void startSound8007CC48(Player *p, u32 value) {
     s32 mode = value;
     if (p->death_effect < 0) {
         p->death_effect = StartDeathFX(p->node, mode, 0x10);
     }
 }
 
-void PlayerProcessPowerups(PlayerPowerupsView *p) {
+void PlayerProcessPowerups(Player *p) {
     s32 player = p->index;
     u32 old;
     f32 blink = 0.0f;
@@ -6260,12 +5588,12 @@ void PlayerProcessPowerups(PlayerPowerupsView *p) {
         if (p->flags & 2) {
             do_see_thru((u8 *)p);
         } else if (old & 2) {
-            if (*(void **)&gSeeThruAtree[player] != NULL) {
-                AtreeDelete((atree *)&((PowerupAtreeSlot *)gSeeThruAtree + (player))->node);
+            if (gSeeThruAtree[player].root != NULL) {
+                AtreeDelete(&gSeeThruAtree[player]);
             }
-            MBTreeSetFlags((mbnode *)((PowerupNodeView * *)gSeeThruObj)[player], 1, 0);
+            MBTreeSetFlags((mbnode *)gSeeThruObj[player], 1, 0);
             detach8007CC48(player);
-            ((PowerupItemView * *)gSeeThruItem)[player] = NULL;
+            gSeeThruItem[player] = NULL;
         }
         if (p->action == 0x92) {
             f32 alpha = 95.0f;
@@ -6283,11 +5611,11 @@ void PlayerProcessPowerups(PlayerPowerupsView *p) {
         }
         if (p->shield_flags & 0x100000) {
             if (glow < 0.0f || glow > 3.0 || ((s32)(8.0 * glow) & 1)) {
-                SetSkinFX((void *)p->skinfx, gChromeGoldTex, 1, 1, 1.0f);
+                SetSkinFX(&p->skinfx_timer, gChromeGoldTex, 1, 1, 1.0f);
             }
         } else if (p->shield_flags & 0x10000) {
             if (glow < 0.0f || glow > 3.0 || ((s32)(8.0 * glow) & 1)) {
-                SetSkinFX((void *)p->skinfx, gChromeSilverTex, 1, 1, 1.0f);
+                SetSkinFX(&p->skinfx_timer, gChromeSilverTex, 1, 1, 1.0f);
             }
         }
 
@@ -6309,15 +5637,15 @@ void PlayerProcessPowerups(PlayerPowerupsView *p) {
         }
         if (p->pup_object != NULL && had == 0) {
             if (p->char_type == 1 || p->char_type == 5) {
-                p->lhand->child->flags |= 1;
+                ((mbnode *)p->lhand)->parent->flags |= 1;
             } else if (p->char_type == 7) {
-                p->lhand->flags |= 1;
+                ((mbnode *)p->lhand)->flags |= 1;
             }
         } else if (p->pup_object == NULL && had != 0) {
             if (p->char_type == 1 || p->char_type == 5) {
-                p->lhand->child->flags &= ~1;
+                ((mbnode *)p->lhand)->parent->flags &= ~1;
             } else if (p->char_type == 7) {
-                p->lhand->flags &= ~1;
+                ((mbnode *)p->lhand)->flags &= ~1;
             }
         }
         if ((p->flags & 0x100000) && p->mikey_dropped_flag == 0) {
@@ -6327,13 +5655,13 @@ void PlayerProcessPowerups(PlayerPowerupsView *p) {
             if (p->hand_of_death_flag == 0) {
                 playFx8007CC48(&p->gem_object, "HEAD_HANDOFDEATH", &p->weapon_node, 0x810);
                 p->hand_of_death_flag = 1;
-                StartGemFX((f32 *)p->effectpos, 1);
+                StartGemFX(p->effectpos, 1);
             }
         } else if (p->flags & 0x400000) {
             if (p->health_vamp_flag == 0) {
                 playFx8007CC48(&p->gem_object, "HEAD_HEALTHVAMP", &p->weapon_node, 0x810);
                 p->health_vamp_flag = 1;
-                StartGemFX((f32 *)p->effectpos, 1);
+                StartGemFX(p->effectpos, 1);
             }
         } else {
             if (p->gem_object != NULL) {
@@ -6372,28 +5700,28 @@ void PlayerProcessPowerups(PlayerPowerupsView *p) {
             if (p->weaphold_node != NULL) {
                 MBTreeSetFlags((void *)p->weaphold_node, 2, 0);
             }
-            AtreeDelete((atree *)&p->weaphold_tree);
+            AtreeDelete(&p->weaphold_tree);
         } else {
             s32 type = p->atts_damagetype & 0xF;
             if (type != 0) {
                 s32 flags = 0x81880;
                 if (attach8007CC48(&p->weaphold_tree, ((AtreeDefinition * (*)[5])WeapHoldFxTree)[player][type], p->hand_node, flags) && p->weaphold_tree.root != NULL) {
                     s32 n = p->level / 10;
-                    p->weaphold_tree.root->obj->pos[0] = ((plyr_data * *)gPlyrData)[p->index]->weapon_fx_offset[n][0];
-                    p->weaphold_tree.root->obj->pos[1] = ((plyr_data * *)gPlyrData)[p->index]->weapon_fx_offset[n][1];
-                    p->weaphold_tree.root->obj->pos[2] = ((plyr_data * *)gPlyrData)[p->index]->weapon_fx_offset[n][2];
+                    ((mbnode *)p->weaphold_tree.root->obj)->mat[3][0] = ((plyr_data * *)gPlyrData)[p->index]->weapon_fx_offset[n][0];
+                    ((mbnode *)p->weaphold_tree.root->obj)->mat[3][1] = ((plyr_data * *)gPlyrData)[p->index]->weapon_fx_offset[n][1];
+                    ((mbnode *)p->weaphold_tree.root->obj)->mat[3][2] = ((plyr_data * *)gPlyrData)[p->index]->weapon_fx_offset[n][2];
                     if (((plyr_data * *)gPlyrData)[p->index]->weapon_fx_scale[n][0]) {
-                        p->weaphold_tree.root->obj->flags |= 8;
-                        p->weaphold_tree.root->obj->scale[0] = ((plyr_data * *)gPlyrData)[p->index]->weapon_fx_scale[n][0];
-                        p->weaphold_tree.root->obj->scale[1] = ((plyr_data * *)gPlyrData)[p->index]->weapon_fx_scale[n][1];
-                        p->weaphold_tree.root->obj->scale[2] = ((plyr_data * *)gPlyrData)[p->index]->weapon_fx_scale[n][2];
+                        ((mbnode *)p->weaphold_tree.root->obj)->flags |= 8;
+                        ((mbnode *)p->weaphold_tree.root->obj)->scale[0] = ((plyr_data * *)gPlyrData)[p->index]->weapon_fx_scale[n][0];
+                        ((mbnode *)p->weaphold_tree.root->obj)->scale[1] = ((plyr_data * *)gPlyrData)[p->index]->weapon_fx_scale[n][1];
+                        ((mbnode *)p->weaphold_tree.root->obj)->scale[2] = ((plyr_data * *)gPlyrData)[p->index]->weapon_fx_scale[n][2];
                     }
                 }
             } else if (p->weaphold_tree.root != NULL) {
-                AtreeDelete((atree *)&p->weaphold_tree);
+                AtreeDelete(&p->weaphold_tree);
             }
             if (p->weaphold_tree.root != NULL) {
-                AnimateATree((atree *)&p->weaphold_tree, 0, 0);
+                AnimateATree(&p->weaphold_tree, 0, 0);
             }
             if (p->weaphold_node != NULL) {
                 MBTreeClearFlags((void *)p->weaphold_node, 2, 0);
@@ -6413,9 +5741,9 @@ void PlayerProcessPowerups(PlayerPowerupsView *p) {
         } else if (p->flags & 0x40) {
             attach8007CC48(&p->special_anim, (*(AtreeDefinition * *)&BreatheElecTree), p->weapon_node, 0x800);
         } else if (p->flags & 1) {
-            attach8007CC48(&p->special_anim, (*(AtreeDefinition * *)&WingsTree), p->node->parent->parent, 0x800);
+            attach8007CC48(&p->special_anim, (*(AtreeDefinition * *)&WingsTree), ((mbnode *)p->node)->child->child, 0x800);
         } else if (p->special_anim.root != NULL) {
-            AtreeDelete((atree *)&p->special_anim);
+            AtreeDelete(&p->special_anim);
         }
 
         if (p->special_anim.root != NULL) {
@@ -6462,20 +5790,20 @@ void PlayerProcessPowerups(PlayerPowerupsView *p) {
                     b = 2;
                 }
                 p->act_bits &= ~0x20000000;
-            } else if ((p->act_bits & 0x10000000) && p->special_anim_numseqs > 1) {
+            } else if ((p->act_bits & 0x10000000) && p->special_anim.animinfo.numseqs > 1) {
                 a = 1;
                 b = 2;
             }
-            if (p->special_anim_animseq == 0) {
+            if (p->special_anim.animinfo.animseq == 0) {
                 b = 2;
             }
-            AnimateATree((atree *)&p->special_anim, a, b);
+            AnimateATree(&p->special_anim, a, b);
             if (shine >= 0.0 && shine < 1.0) {
                 MBTreeSetAlpha((void *)p->special_anim.root->obj, 255.0 * (1.0 - shine), 1);
             }
         }
 
-        PlayerProcessSkinFX((void *)p);
+        PlayerProcessSkinFX(p);
         PlayerProcessMikeyPUP((u8 *)p);
         if (p->powerused & 1) {
             {
@@ -6487,7 +5815,7 @@ void PlayerProcessPowerups(PlayerPowerupsView *p) {
                 }
                 startSound8007CC48(p, mode);
             }
-            AudioPlayEvt102Follow((f32 *)p->pos, player);
+            AudioPlayEvt102Follow(p->pos, player);
         } else {
             if (p->death_effect >= 0) {
                 p->death_effect = DeleteEffect(p->death_effect, 0);
@@ -6504,9 +5832,9 @@ void PlayerProcessPowerups(PlayerPowerupsView *p) {
             stopFx8007CC48(&p->marker_object);
         }
         if (p->flags & 0x400) {
-            MBTreeSetFlags((void *)p->atree_root->obj, 2, 0);
+            MBTreeSetFlags((void *)*p->atree_root, 2, 0);
         } else {
-            MBTreeClearFlags((void *)p->atree_root->obj, 2, 0);
+            MBTreeClearFlags((void *)*p->atree_root, 2, 0);
             if (old & 0x400) {
                 AudioUnpojo(player);
             }
@@ -6519,9 +5847,9 @@ void PlayerProcessPowerups(PlayerPowerupsView *p) {
             MBTreeSetScale((void *)p->node, 1.2f, 1.2f, 1.2f);
         } else {
             MBTreeClearFlags((void *)p->node, 8, 0);
-            p->node->scale[0] = 1.0f;
-            p->node->scale[1] = 1.0f;
-            p->node->scale[2] = 1.0f;
+            ((mbnode *)p->node)->scale[0] = 1.0f;
+            ((mbnode *)p->node)->scale[1] = 1.0f;
+            ((mbnode *)p->node)->scale[2] = 1.0f;
             if (old & 0x100) {
                 AudioUngrow(p->index);
             }
@@ -6531,9 +5859,9 @@ void PlayerProcessPowerups(PlayerPowerupsView *p) {
         }
         if (p->level >= 99) {
             MBTreeSetFlags((void *)p->weapon_node, 8, 0);
-            p->weapon_node->scale[0] = 1.5f;
-            p->weapon_node->scale[1] = 1.5f;
-            p->weapon_node->scale[2] = 1.5f;
+            ((mbnode *)p->weapon_node)->scale[0] = 1.5f;
+            ((mbnode *)p->weapon_node)->scale[1] = 1.5f;
+            ((mbnode *)p->weapon_node)->scale[2] = 1.5f;
         }
     }
 
@@ -6556,52 +5884,25 @@ void PlayerProcessPowerups(PlayerPowerupsView *p) {
 }
 
 
-typedef struct {
-    u8 pad0[0x30];
-    f32 scale[3];
-} SkinFXNodeView;
-
-typedef struct {
-    SkinFXNodeView *node;
-    u8 pad4[0xC];
-    f32 scale[3];
-} SkinFXAnodeView;
 
 
 
 
-typedef struct PlayerSkinFXView {
-    s32 index;
-    u8 pad4[0x70];
-    void *node;
-    u8 pad78[0xAC];
-    u32 flags;
-    u8 pad128[0x620];
-    SkinFXAnodeView *familiar;
-    u8 pad74C[4];
-    void *familiar_animheader;
-    u8 pad754[0x1AC];
-    u32 act_bits;
-    u8 pad904[0x2A20];
-    s32 level;
-} PlayerSkinFXView;
-
-
-static inline s32 AttachModel8007E540(PlayerSkinFXView *obj, AtreeDefinition *def, void *parent) {
-    if (obj->familiar != NULL && (def == NULL || obj->familiar_animheader != def->animheader)) {
-        AtreeDelete((atree *)&obj->familiar);
+static inline s32 AttachModel8007E540(Player *obj, AtreeDefinition *def, void *parent) {
+    if (obj->familiar.root != NULL && (def == NULL || obj->familiar.animinfo.animheader != def->animheader)) {
+        AtreeDelete(&obj->familiar);
     }
-    if (obj->familiar == NULL && def != NULL) {
-        obj->familiar = (SkinFXAnodeView *)AtreeInit(def, (atree *)&obj->familiar, 0, 0x800);
-        MBTreeSetFlags((void *)obj->familiar->node, 0x10, 0);
-        MBNodeSetParent((void *)obj->familiar->node, parent);
-        MBTreeSetAlpha((void *)obj->familiar->node, 0, 1);
+    if (obj->familiar.root == NULL && def != NULL) {
+        obj->familiar.root = (anode *)AtreeInit(def, &obj->familiar, 0, 0x800);
+        MBTreeSetFlags(obj->familiar.root->obj, 0x10, 0);
+        MBNodeSetParent(obj->familiar.root->obj, parent);
+        MBTreeSetAlpha(obj->familiar.root->obj, 0, 1);
         return 1;
     }
     return 0;
 }
 
-void PlayerProcessSkinFX(PlayerSkinFXView *obj) {
+void PlayerProcessSkinFX(Player *obj) {
     s32 created = 0;
     s32 a;
     s32 b;
@@ -6610,38 +5911,38 @@ void PlayerProcessSkinFX(PlayerSkinFXView *obj) {
         created = AttachModel8007E540(obj, FamiliarTree[obj->index][1], obj->node);
     } else if (obj->level >= 30) {
         created = AttachModel8007E540(obj, FamiliarTree[obj->index][0], obj->node);
-    } else if (obj->familiar != NULL) {
-        AtreeDelete((atree *)&obj->familiar);
+    } else if (obj->familiar.root != NULL) {
+        AtreeDelete(&obj->familiar);
     }
-    if (created != 0 && obj->familiar != NULL) {
+    if (created != 0 && obj->familiar.root != NULL) {
         if (obj->level >= 99) {
-            obj->familiar->scale[0] = 1.2 * ((plyr_data * *)gPlyrData)[obj->index]->familiar_offset[0];
-            obj->familiar->scale[1] = 1.2 * ((plyr_data * *)gPlyrData)[obj->index]->familiar_offset[1];
-            obj->familiar->scale[2] = 1.2 * ((plyr_data * *)gPlyrData)[obj->index]->familiar_offset[2];
-            obj->familiar->node->scale[0] = 1.2 * ((plyr_data * *)gPlyrData)[obj->index]->familiar_offset[0];
-            obj->familiar->node->scale[1] = 1.2 * ((plyr_data * *)gPlyrData)[obj->index]->familiar_offset[1];
-            obj->familiar->node->scale[2] = 1.2 * ((plyr_data * *)gPlyrData)[obj->index]->familiar_offset[2];
+            obj->familiar.root->x = 1.2 * ((plyr_data * *)gPlyrData)[obj->index]->familiar_offset[0];
+            obj->familiar.root->y = 1.2 * ((plyr_data * *)gPlyrData)[obj->index]->familiar_offset[1];
+            obj->familiar.root->z = 1.2 * ((plyr_data * *)gPlyrData)[obj->index]->familiar_offset[2];
+            ((mbnode *)obj->familiar.root->obj)->mat[3][0] = 1.2 * ((plyr_data * *)gPlyrData)[obj->index]->familiar_offset[0];
+            ((mbnode *)obj->familiar.root->obj)->mat[3][1] = 1.2 * ((plyr_data * *)gPlyrData)[obj->index]->familiar_offset[1];
+            ((mbnode *)obj->familiar.root->obj)->mat[3][2] = 1.2 * ((plyr_data * *)gPlyrData)[obj->index]->familiar_offset[2];
         } else {
-            obj->familiar->scale[0] = ((plyr_data * *)gPlyrData)[obj->index]->familiar_offset[0];
-            obj->familiar->scale[1] = ((plyr_data * *)gPlyrData)[obj->index]->familiar_offset[1];
-            obj->familiar->scale[2] = ((plyr_data * *)gPlyrData)[obj->index]->familiar_offset[2];
-            obj->familiar->node->scale[0] = ((plyr_data * *)gPlyrData)[obj->index]->familiar_offset[0];
-            obj->familiar->node->scale[1] = ((plyr_data * *)gPlyrData)[obj->index]->familiar_offset[1];
-            obj->familiar->node->scale[2] = ((plyr_data * *)gPlyrData)[obj->index]->familiar_offset[2];
+            obj->familiar.root->x = ((plyr_data * *)gPlyrData)[obj->index]->familiar_offset[0];
+            obj->familiar.root->y = ((plyr_data * *)gPlyrData)[obj->index]->familiar_offset[1];
+            obj->familiar.root->z = ((plyr_data * *)gPlyrData)[obj->index]->familiar_offset[2];
+            ((mbnode *)obj->familiar.root->obj)->mat[3][0] = ((plyr_data * *)gPlyrData)[obj->index]->familiar_offset[0];
+            ((mbnode *)obj->familiar.root->obj)->mat[3][1] = ((plyr_data * *)gPlyrData)[obj->index]->familiar_offset[1];
+            ((mbnode *)obj->familiar.root->obj)->mat[3][2] = ((plyr_data * *)gPlyrData)[obj->index]->familiar_offset[2];
         }
     }
-    if (obj->familiar != NULL) {
+    if (obj->familiar.root != NULL) {
         a = 0;
         b = 0;
         if (gGameMode == 0x4010 && (obj->flags & 0x80)) {
-            MBTreeSetFlags((void *)obj->familiar->node, 2, 0);
+            MBTreeSetFlags(obj->familiar.root->obj, 2, 0);
         } else {
-            MBTreeClearFlags((void *)obj->familiar->node, 2, 0);
+            MBTreeClearFlags(obj->familiar.root->obj, 2, 0);
             if (obj->act_bits & 0x10000000) {
                 a = 1;
                 b = 2;
             }
-            AnimateATree((atree *)&obj->familiar, a, b);
+            AnimateATree(&obj->familiar, a, b);
         }
     }
 }
@@ -6791,23 +6092,9 @@ void AppendBigapePowerupsToScene(void) {
 
 
 
-typedef struct AppendedItemView {
-    s32 *info;
-    u8 pad4[0x30];
-    f32 pos_x;
-    f32 pos_y;
-    f32 pos_z;
-    u8 pad40[0x24];
-    s32 node;
-    u8 pad68[0x65];
-    u8 minoff;
-    u8 padCE[0x1E];
-    s16 powerup_nograb;
-} AppendedItemView;
-
 void AppendItemToLevel(const char *name, s32 arg1, f32 x, f32 y, f32 z) {
     char *buf;
-    AppendedItemView *obj;
+    Item *obj;
     f32 unused[6];
 
     appended_item_template.type = 1;
@@ -6828,54 +6115,18 @@ void AppendItemToLevel(const char *name, s32 arg1, f32 x, f32 y, f32 z) {
     appended_item_template.item.activeoff = 0;
     appended_item_template.item.activeon = 0x1E;
     appended_item_template.item.atreeheader = (void *)AtreeMatch(sPowerupsBuf, buf, 0);
-    obj = (void *)AddItem(&appended_item_template, 0);
+    obj = AddItem(&appended_item_template, 0);
     obj->minoff = 0;
-    MBTreeClearFlags((void *)obj->node, 2, 0);
-    if (*obj->info == 1) {
-        obj->powerup_nograb = 0x3C;
+    MBTreeClearFlags(obj->objgrp.node, 2, 0);
+    if (obj->info->type == 1) {
+        obj->data.powerup.nograb = 0x3C;
     }
-    obj->pos_x = x;
-    obj->pos_y = y;
-    obj->pos_z = z;
-    AddItemSub((Item *)obj);
+    obj->objgrp.worldmat[3][0] = x;
+    obj->objgrp.worldmat[3][1] = y;
+    obj->objgrp.worldmat[3][2] = z;
+    AddItemSub(obj);
 }
 
-
-typedef struct SeeThruNodeView {
-    u8 pad_0x0[0x30];
-    f32 pos[3];
-    u8 pad_0x3C[0x4];
-    f32 scale[3];
-    u8 pad_0x4C[0x28];
-    struct SeeThruNodeView *parent;
-} SeeThruNodeView;
-
-typedef struct SeeThruAnodeView {
-    SeeThruNodeView *obj;
-} SeeThruAnodeView;
-
-typedef struct {
-    SeeThruAnodeView *node;
-    u8 pad_0x4[0x44];
-} SeeThruAtreeSlot;
-
-typedef struct {
-    u8 pad_0x0[0xC];
-    f32 radius;
-} SeeThruItemInfoView;
-
-typedef struct {
-    SeeThruItemInfoView *info;
-    u8 pad_0x4[0x40];
-    f32 pos[3];
-    u8 pad_0x50[0x14];
-    SeeThruNodeView *obj;
-    u8 pad_0x68[0x74];
-    s16 anim;
-    u8 pad_0xDE[0xE];
-    s16 count;
-    u8 pad_0xEE[0x2];
-} SeeThruItemView;
 
 typedef struct {
     s32 type;
@@ -6884,31 +6135,26 @@ typedef struct {
     char *name;
 } SeeThruItemDef;
 
-typedef struct {
-    u8 pad_0x0[0x68];
-    SeeThruItemDef *defs;
-} SeeThruWorldInfoView;
-
 
 
 static inline void setDef_8007EDE8(s32 n, s32 *anim, SeeThruItemDef **def) {
     *anim = n;
-    *def = &(*(SeeThruWorldInfoView *)&gWorldInfo).defs[n];
+    *def = &((SeeThruItemDef *)gWorldInfo.iteminfo)[n];
 }
 
 static inline void detach_8007EDE8(s32 player) {
-    if (((SeeThruItemView * *)gSeeThruItem)[player] != NULL && ((SeeThruItemView * *)gSeeThruItem)[player]->obj != NULL) {
-        MBNodeSetParent((mbnode *)((SeeThruItemView * *)gSeeThruItem)[player]->obj, (mbnode *)((SeeThruNodeView * *)gSeeThruItemParent)[player]);
-        MBTreeSetAlpha((mbnode *)((SeeThruItemView * *)gSeeThruItem)[player]->obj, 0, 1);
-        CopyMat3((f32 *)((SeeThruNodeView * *)gSeeThruSavedNode)[player], (f32 *)((SeeThruItemView * *)gSeeThruItem)[player]->obj);
-        ((SeeThruItemView * *)gSeeThruItem)[player]->obj->pos[0] = ((SeeThruNodeView * *)gSeeThruSavedNode)[player]->pos[0];
-        ((SeeThruItemView * *)gSeeThruItem)[player]->obj->pos[1] = ((SeeThruNodeView * *)gSeeThruSavedNode)[player]->pos[1];
-        ((SeeThruItemView * *)gSeeThruItem)[player]->obj->pos[2] = ((SeeThruNodeView * *)gSeeThruSavedNode)[player]->pos[2];
+    if (gSeeThruItem[player] != NULL && gSeeThruItem[player]->objgrp.node != NULL) {
+        MBNodeSetParent(gSeeThruItem[player]->objgrp.node, (mbnode *)gSeeThruItemParent[player]);
+        MBTreeSetAlpha(gSeeThruItem[player]->objgrp.node, 0, 1);
+        CopyMat3(gSeeThruSavedNode[player]->mat[0], gSeeThruItem[player]->objgrp.node->mat[0]);
+        gSeeThruItem[player]->objgrp.node->mat[3][0] = gSeeThruSavedNode[player]->mat[3][0];
+        gSeeThruItem[player]->objgrp.node->mat[3][1] = gSeeThruSavedNode[player]->mat[3][1];
+        gSeeThruItem[player]->objgrp.node->mat[3][2] = gSeeThruSavedNode[player]->mat[3][2];
     }
 }
 
 void do_see_thru(u8 *obj) {
-    SeeThruItemView *ent = NULL;
+    Item *ent = NULL;
     s32 player = *(s32 *)obj;
     s32 idx;
     char *name;
@@ -6918,68 +6164,68 @@ void do_see_thru(u8 *obj) {
     s32 i;
     s32 unused[4]; /* the original's frame has 16 more bytes */
 
-    if ((*(SeeThruItemView * *)&sItems) == NULL)
+    if (sItems == NULL)
         return;
 
     idx = ClosestChest(obj);
     if (idx >= 0) {
-        ent = &(*(SeeThruItemView * *)&sItems)[idx];
-        if (PointVisible(2.0f * ent->info->radius, ent->pos) == 0)
+        ent = &sItems[idx];
+        if (PointVisible(2.0f * ent->info->item.radius, ent->objgrp.attn_pos) == 0)
             ent = NULL;
     }
 
     if (ent != NULL) {
-        setDef_8007EDE8(ent->anim, &anim, &def);
+        setDef_8007EDE8(ent->data.container.index, &anim, &def);
         while (def->type == -1) {
             setDef_8007EDE8(def->list[RandItemIdx(idx, def->arg, 0)], &anim, &def);
         }
         if (def->type == 4)
             name = (*(char * *)&sDeathIconAtree);
-        else if (def->type == 1 && def->arg == 2 && ent->count > 1)
+        else if (def->type == 1 && def->arg == 2 && ent->data.container.value > 1)
             name = (*(char * *)&sKeyringAtree);
         else
             name = def->name;
 
         for (i = 0; i < 4; i++) {
-            if (i != player && ((SeeThruItemView * *)gSeeThruItem)[i] == ent)
+            if (i != player && gSeeThruItem[i] == ent)
                 name = NULL;
         }
 
         if (name != NULL) {
             changed = 0;
-            if (((SeeThruItemView * *)gSeeThruItem)[player] != ent) {
+            if (gSeeThruItem[player] != ent) {
                 detach_8007EDE8(player);
-                MBTreeSetAlpha((void *)ent->obj, 0xC0, 1);
-                ((SeeThruNodeView * *)gSeeThruItemParent)[player] = ent->obj->parent;
-                MBNodeSetParent((mbnode *)((SeeThruNodeView * *)gSeeThruSavedNode)[player], (mbnode *)((SeeThruNodeView * *)gSeeThruItemParent)[player]);
-                CopyMat3((f32 *)ent->obj, (f32 *)((SeeThruNodeView * *)gSeeThruSavedNode)[player]);
-                ((SeeThruNodeView * *)gSeeThruSavedNode)[player]->pos[0] = ent->obj->pos[0];
-                ((SeeThruNodeView * *)gSeeThruSavedNode)[player]->pos[1] = ent->obj->pos[1];
-                ((SeeThruNodeView * *)gSeeThruSavedNode)[player]->pos[2] = ent->obj->pos[2];
-                CopyMat4((f32 *)gIdentityMatrix, (f32 *)ent->obj);
-                ((SeeThruItemView * *)gSeeThruItem)[player] = ent;
+                MBTreeSetAlpha(ent->objgrp.node, 0xC0, 1);
+                gSeeThruItemParent[player] = (s32)ent->objgrp.node->parent;
+                MBNodeSetParent((mbnode *)gSeeThruSavedNode[player], (mbnode *)gSeeThruItemParent[player]);
+                CopyMat3(ent->objgrp.node->mat[0], gSeeThruSavedNode[player]->mat[0]);
+                gSeeThruSavedNode[player]->mat[3][0] = ent->objgrp.node->mat[3][0];
+                gSeeThruSavedNode[player]->mat[3][1] = ent->objgrp.node->mat[3][1];
+                gSeeThruSavedNode[player]->mat[3][2] = ent->objgrp.node->mat[3][2];
+                CopyMat4((f32 *)gIdentityMatrix, ent->objgrp.node->mat[0]);
+                gSeeThruItem[player] = ent;
                 changed = 1;
             }
-            if ((changed && ((SeeThruAtreeSlot *)gSeeThruAtree)[player].node == NULL) || anim != gSeeThruAnim[player]) {
+            if ((changed && gSeeThruAtree[player].root == NULL) || anim != gSeeThruAnim[player]) {
                 gSeeThruAnim[player] = anim;
-                if (((SeeThruAtreeSlot *)gSeeThruAtree)[player].node != NULL)
-                    AtreeDelete((atree *)&((SeeThruAtreeSlot *)gSeeThruAtree + (player))->node);
-                ((SeeThruAtreeSlot *)gSeeThruAtree)[player].node = (SeeThruAnodeView *)AtreeInit((AtreeDefinition *)name, (atree *)&((SeeThruAtreeSlot *)gSeeThruAtree + (player))->node, 0, 0x80);
-                MBTreeSetFlags((mbnode *)((SeeThruAtreeSlot *)gSeeThruAtree)[player].node->obj, 8, 0);
-                ((SeeThruAtreeSlot *)gSeeThruAtree)[player].node->obj->scale[0] = 0.65f;
-                ((SeeThruAtreeSlot *)gSeeThruAtree)[player].node->obj->scale[1] = 0.65f;
-                ((SeeThruAtreeSlot *)gSeeThruAtree)[player].node->obj->scale[2] = 0.65f;
+                if (gSeeThruAtree[player].root != NULL)
+                    AtreeDelete(&gSeeThruAtree[player]);
+                gSeeThruAtree[player].root = (anode *)AtreeInit((AtreeDefinition *)name, &gSeeThruAtree[player], 0, 0x80);
+                MBTreeSetFlags((mbnode *)gSeeThruAtree[player].root->obj, 8, 0);
+                ((mbnode *)gSeeThruAtree[player].root->obj)->scale[0] = 0.65f;
+                ((mbnode *)gSeeThruAtree[player].root->obj)->scale[1] = 0.65f;
+                ((mbnode *)gSeeThruAtree[player].root->obj)->scale[2] = 0.65f;
                 changed = 1;
             }
             if (changed) {
-                MBNodeSetParent((mbnode *)((SeeThruNodeView * *)gSeeThruObj)[player], NULL);
-                MBNodeSetParent((mbnode *)((SeeThruItemView * *)gSeeThruItem)[player]->obj, NULL);
-                MBNodeSetParent((mbnode *)((SeeThruAtreeSlot *)gSeeThruAtree)[player].node->obj, (mbnode *)((SeeThruNodeView * *)gSeeThruSavedNode)[player]);
-                MBNodeSetParent((mbnode *)((SeeThruNodeView * *)gSeeThruObj)[player], (mbnode *)((SeeThruNodeView * *)gSeeThruSavedNode)[player]);
-                MBNodeSetParent((mbnode *)((SeeThruItemView * *)gSeeThruItem)[player]->obj, (mbnode *)((SeeThruNodeView * *)gSeeThruSavedNode)[player]);
+                MBNodeSetParent((mbnode *)gSeeThruObj[player], NULL);
+                MBNodeSetParent(gSeeThruItem[player]->objgrp.node, NULL);
+                MBNodeSetParent((mbnode *)gSeeThruAtree[player].root->obj, (mbnode *)gSeeThruSavedNode[player]);
+                MBNodeSetParent((mbnode *)gSeeThruObj[player], (mbnode *)gSeeThruSavedNode[player]);
+                MBNodeSetParent(gSeeThruItem[player]->objgrp.node, (mbnode *)gSeeThruSavedNode[player]);
                 AudioPlayerXray(player);
             }
-            MBTreeClearFlags((mbnode *)((SeeThruNodeView * *)gSeeThruObj)[player], 1, 0);
+            MBTreeClearFlags((mbnode *)gSeeThruObj[player], 1, 0);
         } else {
             gSeeThruAnim[player] = -1;
         }
@@ -6988,30 +6234,13 @@ void do_see_thru(u8 *obj) {
     }
 
     if (gSeeThruAnim[player] == -1) {
-        if (((SeeThruAtreeSlot *)gSeeThruAtree)[player].node != NULL)
-            AtreeDelete((atree *)&((SeeThruAtreeSlot *)gSeeThruAtree + (player))->node);
-        MBTreeSetFlags((mbnode *)((SeeThruNodeView * *)gSeeThruObj)[player], 1, 0);
+        if (gSeeThruAtree[player].root != NULL)
+            AtreeDelete(&gSeeThruAtree[player]);
+        MBTreeSetFlags((mbnode *)gSeeThruObj[player], 1, 0);
         detach_8007EDE8(player);
-        ((SeeThruItemView * *)gSeeThruItem)[player] = NULL;
+        gSeeThruItem[player] = NULL;
     }
 }
-
-typedef struct ChestItemView {
-    s32 *info;
-    u8 pad_0x4[0x30];
-    f32 pos_x;
-    f32 pos_y;
-    f32 pos_z;
-    u8 pad_0x40[0x84];
-    s16 active;
-    u8 pad_0xC6[0x2];
-    s8 action;
-    u8 pad_0xC9[0x4];
-    s8 minoff;
-    u8 pad_0xCE[0xE];
-    s16 container_index;
-    u8 pad_0xDE[0x12];
-} ChestItemView;
 
 
 
@@ -7030,7 +6259,7 @@ s32 ClosestChest(u8 *obj) {
     f32 best = 10.0f;
     s32 result = -1;
     s32 i;
-    ChestItemView *p;
+    Item *p;
     s32 *s;
     s32 *t;
     f32 d;
@@ -7039,12 +6268,12 @@ s32 ClosestChest(u8 *obj) {
 
     StartEnemyGrid((f32 *)(obj + 0x44), best);
     while ((i = NextGridEnemy()) >= 0) {
-        p = &(*(ChestItemView * *)&sItems)[i];
-        s = p->info;
+        p = &sItems[i];
+        s = &p->info->type;
         if (p->active != -1 && *s == 2 && p->minoff == 0 && p->action == 0) {
-            t = (s32 *)((u8 *)(*(WorldInfo *)&gWorldInfo).iteminfo + p->container_index * 0x50);
+            t = (s32 *)((u8 *)gWorldInfo.iteminfo + p->data.container.index * 0x50);
             if (*t == -1 || *t == 4 || *t == 1) {
-                sub_8007F32C(v, &p->pos_x, (f32 *)(obj + 0x44));
+                sub_8007F32C(v, p->objgrp.worldmat[3], (f32 *)(obj + 0x44));
                 d = len_8007F32C(v);
                 if (d < best) {
                     best = d;
@@ -7057,23 +6286,8 @@ s32 ClosestChest(u8 *obj) {
 }
 
 /* Functions from 0x8007F4A8 to 0x8007F704, found by decomp-toolkit. */
-typedef struct PlayerPowerupSlotView {
-    f32 timeleft;
-    s32 type;
-    f32 attributeadd;
-    s32 specialflags;
-} PlayerPowerupSlotView;
 
-typedef struct PlayerPowerupStateView {
-    s32 index;
-    u8 pad_0x4[0x12C];
-    PlayerPowerupSlotView powerup[11];
-    u8 powerup_state[11];
-} PlayerPowerupStateView;
-
-
-s32 player_get_powerup_state(Player *p_pl, s32 type, s32 mask, f32 amount) {
-    PlayerPowerupStateView *p = (PlayerPowerupStateView *)p_pl;
+s32 player_get_powerup_state(Player *p, s32 type, s32 mask, f32 amount) {
     s32 i;
     s32 ret = 0;
 
@@ -7100,16 +6314,15 @@ s32 player_get_powerup_state(Player *p_pl, s32 type, s32 mask, f32 amount) {
     }
     return ret;
 }
-void PlayerAddPowerup(Player *p_pl, s32 type, s32 mask, f32 amount, f32 scale) {
-    PlayerPowerupStateView *p = (PlayerPowerupStateView *)p_pl;
+void PlayerAddPowerup(Player *p, s32 type, s32 mask, f32 amount, f32 scale) {
     f32 best = -2.0f;
     s32 bestIdx = 0;
-    f32 value = scale * ((plyr_data * *)gPlyrData)[*(s32 *)p]->powerup_time;
+    f32 value = scale * ((plyr_data * *)gPlyrData)[p->index]->powerup_time;
     s32 i;
     f32 t;
 
     for (i = 0; i < 11; i++) {
-        if (p->powerup[i].type == type && p->powerup[i].specialflags == mask) {
+        if (p->powerup[i].type == type && (s32)p->powerup[i].specialflags == mask) {
             if (amount > 0.0) {
                 p->powerup[i].attributeadd += amount;
             }
@@ -7151,116 +6364,41 @@ void PlayerAddPowerup(Player *p_pl, s32 type, s32 mask, f32 amount, f32 scale) {
     p->powerup_state[bestIdx] = 1;
 }
 
-typedef struct SpeedAddEntry {
-    /* 0x00 */ f32 speed_add;
-    /* 0x04 */ u8 pad_0x4[0x14];
-} SpeedAddEntry;
 
-typedef struct PlayerIncSpeedView {
-    /* 0x000 */ u8 pad_0x0[0xC];
-    /* 0x00C */ s32 character;
-    /* 0x010 */ u8 pad_0x10[0xA94];
-    /* 0xAA4 */ SpeedAddEntry save_speed_add[1];
-} PlayerIncSpeedView;
-
-
-void PlayerIncSpeed(PlayerIncSpeedView *arg0, s32 arg1) {
-    arg0->save_speed_add[arg0->character].speed_add += arg1;
-    PlayerUpdateAtts((void *)arg0, arg0->character, 0);
+void PlayerIncSpeed(Player *arg0, s32 arg1) {
+    arg0->save.atts[arg0->character].speed_add += arg1;
+    PlayerUpdateAtts(arg0, arg0->character, 0);
 }
 
-typedef struct {
-    f32 magic_add;
-    u8 pad[0x14];
-} MagicAddEntry;
-
-typedef struct PlayerIncMagicView {
-    u8 pad0[0xC];
-    s32 character;
-    u8 pad10[0xAA0 - 0x10];
-    MagicAddEntry save_magic_add[1];
-} PlayerIncMagicView;
-
-void PlayerIncMagic(PlayerIncMagicView *arg0, s32 arg1) {
-    arg0->save_magic_add[arg0->character].magic_add += arg1;
-    PlayerUpdateAtts((void *)arg0, arg0->character, 0);
+void PlayerIncMagic(Player *arg0, s32 arg1) {
+    arg0->save.atts[arg0->character].magic_add += arg1;
+    PlayerUpdateAtts(arg0, arg0->character, 0);
 }
 
-typedef struct {
-    f32 armor_add;
-    f32 magic_add;
-    u8 pad[0x10];
-} ArmorAddEntry;
-
-typedef struct PlayerIncArmorView {
-    u8 pad0[0xC];
-    s32 character;
-    u8 pad10[0xA9C - 0x10];
-    ArmorAddEntry save_armor_add[1];
-} PlayerIncArmorView;
-
-void PlayerIncArmor(PlayerIncArmorView *arg0, s32 arg1) {
-    arg0->save_armor_add[arg0->character].armor_add += arg1;
-    PlayerUpdateAtts((void *)arg0, arg0->character, 0);
+void PlayerIncArmor(Player *arg0, s32 arg1) {
+    arg0->save.atts[arg0->character].armor_add += arg1;
+    PlayerUpdateAtts(arg0, arg0->character, 0);
 }
 
-typedef struct {
-    f32 fight_add;
-    f32 armor_add;
-    u8 pad[0x10];
-} FightAddEntry;
-
-typedef struct PlayerIncFightView {
-    u8 pad0[0xC];
-    s32 character;
-    u8 pad10[0xA98 - 0x10];
-    FightAddEntry save_fight_add[1];
-} PlayerIncFightView;
-
-void PlayerIncFight(PlayerIncFightView *arg0, s32 arg1) {
-    arg0->save_fight_add[arg0->character].fight_add += arg1;
-    PlayerUpdateAtts((void *)arg0, arg0->character, 0);
+void PlayerIncFight(Player *arg0, s32 arg1) {
+    arg0->save.atts[arg0->character].fight_add += arg1;
+    PlayerUpdateAtts(arg0, arg0->character, 0);
 }
-
-typedef struct PlayerAttAddsEntry {
-    u8 pad_0x0[0x8];
-    f32 fight_add;
-    f32 armor_add;
-    f32 magic_add;
-    f32 speed_add;
-} PlayerAttAddsEntry;
-
-typedef struct PlayerUpdateAttsView {
-    s32 index;
-    u8 pad_0x4[0x8];
-    s32 character;
-    u8 pad_0x10[0xE0];
-    u32 hidden_code;
-    f32 att_fight;
-    f32 att_armor;
-    f32 att_magic;
-    f32 att_speed;
-    u8 pad_0x104[0xA90 - 0x104];
-    PlayerAttAddsEntry save_atts[1];
-    u8 pad_0xAA8[0x3324 - 0xAA8];
-    s32 level;
-} PlayerUpdateAttsView;
 
 
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 
-void PlayerUpdateAtts(Player *p_pl, s32 idx, PlayerAttAddsEntry *e) {
-    PlayerUpdateAttsView *p = (PlayerUpdateAttsView *)p_pl;
+void PlayerUpdateAtts(Player *p, s32 idx, PlayerSaveAttributes *e) {
     s32 type = p->index;
     f32 v;
 
-    if (p->character == 2 && p->hidden_code == (*(u32 *)&player_sumner_desc)) {
+    if (p->character == 2 && p->hidden_code == player_sumner_desc) {
         p->att_speed = p->att_magic = p->att_armor = p->att_fight = 999.0f;
         return;
     }
     if (e == NULL) {
-        e = &p->save_atts[idx];
+        e = &p->save.atts[idx];
     }
     LoadPlyrData(type, idx, 0);
     v = ((plyr_data * *)gPlyrData)[type]->fight_min + (f32)((p->level - 1) * 5);

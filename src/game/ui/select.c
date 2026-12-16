@@ -739,7 +739,7 @@ void init_player_select(s32 mode)
         }
         if (p->state == 1) {
             p->state = 3;
-            player_store_in_save((struct PlayerStoreInSaveView *)p);
+            player_store_in_save((Player *)p);
             remove_player_geo(i);
         }
     }
@@ -2036,7 +2036,7 @@ s32 do_player_select(void)
                     break;
                 case 1003: /* resume character */
                     remove_optmenu((struct OPTMENU *)menu);
-                    if (set_hidden_player((struct PlayerHiddenView *)pl) != 0) {
+                    if (set_hidden_player((Player *)pl) != 0) {
                         s32 pi = *(s32*)pl;
                         init_player_change(pi, *(s32*)(pl + offsetof(Player, character)));
                         sel_blits[pi][2].mode = 5;
@@ -2250,7 +2250,7 @@ s32 do_player_select(void)
                 if (t >= 0) {
                     *(s32*)(pl + offsetof(Player, sel_step)) += gFrameTicks;
                     if (*(s32*)(pl + offsetof(Player, sel_step)) >= 0x78) {
-                        if (set_hidden_player((struct PlayerHiddenView *)pl) != 0) {
+                        if (set_hidden_player((Player *)pl) != 0) {
                             s32 pi = *(s32*)pl;
                             init_player_change(pi, *(s32*)(pl + offsetof(Player, character)));
                             sel_blits[pi][2].mode = 5;
@@ -2628,7 +2628,7 @@ s32 do_player_select(void)
                     break;
                 }
                 if (DoGetName(pnum) != 0) {
-                    if (set_hidden_player((struct PlayerHiddenView *)pl) != 0) {
+                    if (set_hidden_player((Player *)pl) != 0) {
                         s32 pi = *(s32*)pl;
                         init_player_change(pi, *(s32*)(pl + offsetof(Player, character)));
                         sel_blits[pi][2].mode = 5;
