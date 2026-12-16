@@ -312,9 +312,9 @@ s32 InitCustomEffectSub(void *arg0, char *arg1, s32 arg2, s32 arg3, s32 arg4);
 void *SfxGetNode(s32 arg0);
 void SfxDeleteParented(void *node, s32 arg1, s32 arg2);
 s32 SfxDeleteParentedSub(s32 idx, struct ParentedNode *node, s32 n, s32 mode);
-void PlaceEffectOnFloor(s32 arg0, u8 *arg1);
+void PlaceEffectOnFloor(s32 arg0, struct mbnode *arg1);
 void UpdateFXStreak(struct StreakUpdateEffect *obj, f32 *off);
-s32 SfxSkipItem_80096FF4(u8 *p, u32 a, u32 b);
+s32 SfxSkipItem_80096FF4(struct Item *p, u32 a, u32 b);
 
 /* starting effects */
 s32 StartFXTree(void *arg0, f32 *arg1, s32 arg2, s32 arg3, f32 arg4);

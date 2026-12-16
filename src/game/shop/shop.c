@@ -509,7 +509,7 @@ s32 shop_show_lv(Player *pl, s32 final)
     {
         s32 old = pl->level;
         pl->level = lvl;
-        PlayerUpdateAtts(pl, pl->character, (PlayerSaveAttributes *)exps);
+        PlayerUpdateAtts(pl, pl->character, exps);
         d1 = pl->att_fight - pl->shop_dfight;
         d2 = pl->att_armor - pl->shop_darmor;
         d3 = pl->att_magic - pl->shop_dmagic;
@@ -594,11 +594,11 @@ s32 shop_show_lv(Player *pl, s32 final)
         DrawTextKeepScale(x1, 204, 6, 0xFFFFFF, kScale, "Health");
     }
     if ((s32)exps != 0 && tick > rowgate) {
-        sprintf(buf, "%d", (s32)player_max_health((u8 *)pl));
+        sprintf(buf, "%d", (s32)player_max_health(pl));
         DrawGlowText(kScale, x2, 196, buf);
         pl->shop_sub |= 0x10000;
     } else {
-        s32 v = (s32)player_max_health((u8 *)pl);
+        s32 v = (s32)player_max_health(pl);
         if (final == 0) {
             v = (s32)(v - 100.0 * (pl->level - lvl));
         }
@@ -1769,7 +1769,7 @@ s32 calculate_player_shopping_parameters_8009C0F0(s32 arg0, ShopItem *item) {
         }
         break;
     case 17:
-        if (p->health >= player_max_health((u8 *)p)) {
+        if (p->health >= player_max_health(p)) {
             return 0;
         }
         break;

@@ -3240,7 +3240,7 @@ s32 CritterDoTexmodNode(Critter *c, s32 action, s32 local, f32 *position)
         MulVecMat4(offset, world, &c->mtx[0][0]);
     }
 
-    result = CritterDoSfx((Critter *)c, desc->fxidx, world, local, -1);
+    result = CritterDoSfx(c, desc->fxidx, world, local, -1);
     if (result < 0) {
         goto done;
     }
@@ -3293,7 +3293,7 @@ s32 CritterDoTexmodNode(Critter *c, s32 action, s32 local, f32 *position)
     Effects[result].flags |= flags;
 
     if ((sfxDesc->flags & 0x10) != 0 && desc->hitfxidx < 0) {
-        PlaceEffectOnFloor(result, (u8 *)Effects[result].node);
+        PlaceEffectOnFloor(result, Effects[result].node);
     }
     if (desc->type != 1) {
         if (0.0f != desc->angle) {
@@ -3358,9 +3358,9 @@ s32 CritterDoTexmodNode(Critter *c, s32 action, s32 local, f32 *position)
                 velocity[2] = c->mtx[2][2];
             } else if ((desc->flags & 1) != 0 && c->tgtpidx >= 0) {
                 GetPlayerColPos(c->tgtpidx, velocity);
-                velocity[0] -= ((mbnode *)Effects[result].node)->mat[3][0];
-                velocity[1] -= ((mbnode *)Effects[result].node)->mat[3][1];
-                velocity[2] -= ((mbnode *)Effects[result].node)->mat[3][2];
+                velocity[0] -= Effects[result].node->mat[3][0];
+                velocity[1] -= Effects[result].node->mat[3][1];
+                velocity[2] -= Effects[result].node->mat[3][2];
             } else {
                 velocity[0] = c->mtx[2][0];
                 velocity[1] = c->mtx[2][1];
@@ -3567,9 +3567,9 @@ static inline void CritterReleasePlayer_8003CA98(Critter *c, CritterDamageDef *d
 
     pp = &gPlayers[held];
     PlayerUnsetParent(pp);
-    dir[0] = ((mbnode *)c->mbnode)->mat[2][0];
-    dir[1] = ((mbnode *)c->mbnode)->mat[2][1];
-    dir[2] = ((mbnode *)c->mbnode)->mat[2][2];
+    dir[0] = c->mbnode->mat[2][0];
+    dir[1] = c->mbnode->mat[2][1];
+    dir[2] = c->mbnode->mat[2][2];
     dir[1] = -0.1f;
     NormalVector(dir);
     flags = DMG_THROWN | DMG_BLOWNAWAY | DMG_KNOCKBACK;
@@ -7345,9 +7345,9 @@ static void CritterReleasePlayer(Critter *c, CritterDamageDef *damageDef, f32 *d
 
     pp = &gPlayers[held];
     PlayerUnsetParent(pp);
-    dir[0] = ((mbnode *)c->mbnode)->mat[2][0];
-    dir[1] = ((mbnode *)c->mbnode)->mat[2][1];
-    dir[2] = ((mbnode *)c->mbnode)->mat[2][2];
+    dir[0] = c->mbnode->mat[2][0];
+    dir[1] = c->mbnode->mat[2][1];
+    dir[2] = c->mbnode->mat[2][2];
     dir[1] = -0.1f;
     NormalVector(dir);
     dir[0] = dir[0] * damageDef->speed_min;

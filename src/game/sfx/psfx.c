@@ -498,7 +498,7 @@ s32 PlyrSfxDoDamageSub(Player *obj, PlyrDamage *e, s32 flag, f32 *offset) {
         }
         Effects[handle].flags |= flags;
         if ((anim->flags & 0x10) && e->hitfxidx < 0) {
-            PlaceEffectOnFloor(handle, (u8 *)Effects[handle].node);
+            PlaceEffectOnFloor(handle, Effects[handle].node);
         }
         if (0.0f != e->angle) {
             YawMat3((f32 *)Effects[handle].node, e->angle);

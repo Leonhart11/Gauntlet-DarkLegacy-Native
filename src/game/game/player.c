@@ -898,13 +898,13 @@ extern void strncpy(void *dst, void *src, s32 n);
 
 extern s32 lbl_80285BB8_w[];
 
-void PlayerUnsetParent(void *arg0) {
-    M2C_FIELD(M2C_FIELD(arg0, void **, 0x74), f32 *, 0x30) = (f32) M2C_FIELD(arg0, f32 *, 0x44);
-    M2C_FIELD(M2C_FIELD(arg0, void **, 0x74), f32 *, 0x34) = (f32) M2C_FIELD(arg0, f32 *, 0x48);
-    M2C_FIELD(M2C_FIELD(arg0, void **, 0x74), f32 *, 0x38) = (f32) M2C_FIELD(arg0, f32 *, 0x4C);
-    MBNodeSetParent(M2C_FIELD(arg0, void **, 0x74), player_root_node);
-    M2C_FIELD(arg0, s16 *, 0x964) = (s16) (M2C_FIELD(arg0, s16 *, 0x964) & 0xFFFFFFDF);
-    M2C_FIELD(arg0, s32 *, 0x8D4) = (s32) (M2C_FIELD(arg0, s32 *, 0x8D4) & 0xFFFFBFFF);
+void PlayerUnsetParent(Player *arg0) {
+    M2C_FIELD((void *)arg0->node, f32 *, 0x30) = arg0->pos[0];
+    M2C_FIELD((void *)arg0->node, f32 *, 0x34) = arg0->pos[1];
+    M2C_FIELD((void *)arg0->node, f32 *, 0x38) = arg0->pos[2];
+    MBNodeSetParent((void *)arg0->node, player_root_node);
+    arg0->hud_flags = (s16) (arg0->hud_flags & 0xFFFFFFDF);
+    arg0->damagetype = (s32) (arg0->damagetype & 0xFFFFBFFF);
 }
 
 typedef struct {
@@ -917,18 +917,18 @@ static inline void SetVec3f(Vec3f *v, f32 x, f32 y, f32 z) {
     v->z = z;
 }
 
-void PlayerUnsetGrabbed(void *arg0, s32 arg1) {
+void PlayerUnsetGrabbed(Player *arg0, s32 arg1) {
     f32 pad[16];
     if (arg1 == 1) {
-        M2C_FIELD(arg0, f32 *, 0x44) = M2C_FIELD(arg0, f32 *, 0xDC);
-        M2C_FIELD(arg0, f32 *, 0x48) = M2C_FIELD(arg0, f32 *, 0xE0);
-        M2C_FIELD(arg0, f32 *, 0x4C) = M2C_FIELD(arg0, f32 *, 0xE4);
+        arg0->pos[0] = arg0->saved_pos[0];
+        arg0->pos[1] = arg0->saved_pos[1];
+        arg0->pos[2] = arg0->saved_pos[2];
     }
-    M2C_FIELD(M2C_FIELD(arg0, void **, 0x74), f32 *, 0x30) = (f32) M2C_FIELD(arg0, f32 *, 0x44);
-    M2C_FIELD(M2C_FIELD(arg0, void **, 0x74), f32 *, 0x34) = (f32) M2C_FIELD(arg0, f32 *, 0x48);
-    M2C_FIELD(M2C_FIELD(arg0, void **, 0x74), f32 *, 0x38) = (f32) M2C_FIELD(arg0, f32 *, 0x4C);
-    MBNodeSetParent(M2C_FIELD(arg0, void **, 0x74), player_root_node);
-    M2C_FIELD(arg0, s16 *, 0x964) = (s16) (M2C_FIELD(arg0, s16 *, 0x964) & 0xFFFFFFDF);
+    M2C_FIELD((void *)arg0->node, f32 *, 0x30) = arg0->pos[0];
+    M2C_FIELD((void *)arg0->node, f32 *, 0x34) = arg0->pos[1];
+    M2C_FIELD((void *)arg0->node, f32 *, 0x38) = arg0->pos[2];
+    MBNodeSetParent((void *)arg0->node, player_root_node);
+    arg0->hud_flags = (s16) (arg0->hud_flags & 0xFFFFFFDF);
 }
 
 
@@ -941,16 +941,16 @@ static inline void Vec3f_Sub(Vec3f *out, Vec3f *a, Vec3f *b) {
 
 
 static inline void fn_80074734_SetPos(u8 *arg0, s32 arg1, f32 *pos) {
-    *(f32 *)(arg0 + 0xDC) = *(f32 *)(arg0 + 0x44);
-    *(f32 *)(arg0 + 0xE0) = *(f32 *)(arg0 + 0x48);
-    *(f32 *)(arg0 + 0xE4) = *(f32 *)(arg0 + 0x4C);
-    MBNodeSetParent(*(void **)(arg0 + 0x74), (void *)arg1);
+    ((Player *)arg0)->saved_pos[0] = ((Player *)arg0)->pos[0];
+    ((Player *)arg0)->saved_pos[1] = ((Player *)arg0)->pos[1];
+    ((Player *)arg0)->saved_pos[2] = ((Player *)arg0)->pos[2];
+    MBNodeSetParent((void *)((Player *)arg0)->node, (void *)arg1);
     CopyMat4((f32 *)gIdentityMatrix, *(void **)(arg0 + 0x74));
     *(f32 *)(*(u8 **)(arg0 + 0x74) + 0x30) = pos[0];
     *(f32 *)(*(u8 **)(arg0 + 0x74) + 0x34) = pos[1];
     *(f32 *)(*(u8 **)(arg0 + 0x74) + 0x38) = pos[2];
-    GetObjWorldMat((OBJGRP*)(f32 *)(arg0 + 0x14), (f32 *)(arg0 + 0x844), (f32 *)(arg0 + 0x838));
-    *(s16 *)(arg0 + 0x964) |= 0x20;
+    GetObjWorldMat((OBJGRP*)((Player *)arg0)->mat, ((Player *)arg0)->anchor_fwd, ((Player *)arg0)->anchor_pos);
+    ((Player *)arg0)->hud_flags |= 0x20;
 }
 
 void PlayerSetParent(Player *arg0_pl, void *arg1, f32 *arg2) {
@@ -962,24 +962,24 @@ void PlayerSetParent(Player *arg0_pl, void *arg1, f32 *arg2) {
     }
     Vec3f_Sub((Vec3f *)v, (Vec3f *)arg2, (Vec3f *)(arg0 + 0x838));
     fn_80074734_SetPos(arg0, (s32)arg1, v);
-    *(u32 *)(arg0 + 0x8D4) |= 0x4000;
+    ((Player *)arg0)->damagetype |= 0x4000;
 }
 
 
 void PlayerSetGrabbed(Player *arg0_pl, void *arg1, f32 *arg2) {
-    u8 *arg0 = (u8 *)arg0_pl;
-    *(f32 *)(arg0 + 0xDC) = *(f32 *)(arg0 + 0x44);
-    *(f32 *)(arg0 + 0xE0) = *(f32 *)(arg0 + 0x48);
-    *(f32 *)(arg0 + 0xE4) = *(f32 *)(arg0 + 0x4C);
-    MBNodeSetParent(*(void **)(arg0 + 0x74), arg1);
-    CopyMat4((f32 *)gIdentityMatrix, *(void **)(arg0 + 0x74));
+    Player *arg0 = (Player *)((u8 *)arg0_pl);
+    arg0->saved_pos[0] = arg0->pos[0];
+    arg0->saved_pos[1] = arg0->pos[1];
+    arg0->saved_pos[2] = arg0->pos[2];
+    MBNodeSetParent((void *)arg0->node, arg1);
+    CopyMat4((f32 *)gIdentityMatrix, (void *)arg0->node);
     if (arg2 != NULL) {
-        *(f32 *)(*(u8 **)(arg0 + 0x74) + 0x30) = arg2[0];
-        *(f32 *)(*(u8 **)(arg0 + 0x74) + 0x34) = arg2[1];
-        *(f32 *)(*(u8 **)(arg0 + 0x74) + 0x38) = arg2[2];
+        *(f32 *)(arg0->node + 0x30) = arg2[0];
+        *(f32 *)(arg0->node + 0x34) = arg2[1];
+        *(f32 *)(arg0->node + 0x38) = arg2[2];
     }
-    GetObjWorldMat((OBJGRP*)(f32 *)(arg0 + 0x14), (f32 *)(arg0 + 0x844), (f32 *)(arg0 + 0x838));
-    *(s16 *)(arg0 + 0x964) |= 0x20;
+    GetObjWorldMat((OBJGRP*)arg0->mat, arg0->anchor_fwd, arg0->anchor_pos);
+    arg0->hud_flags |= 0x20;
 }
 
 
@@ -1006,7 +1006,7 @@ void del_player_blits(s32 arg0) {
 
 
 void WritePlayerInfo(s32 arg0) {
-    u8 *p;
+    Player *p;
     s32 i;
     s32 start;
     s32 end;
@@ -1026,16 +1026,16 @@ void WritePlayerInfo(s32 arg0) {
         start = 0;
         end = 4;
     }
-    p = (u8 *)((u8 *)gPlayers) + start * 0x335C;
-    for (i = start; i < end; i++, p += 0x335C) {
+    p = (Player *)((u8 *)gPlayers + start * 0x335C);
+    for (i = start; i < end; i++, p++) {
         if (!(active_player_mask & (1 << i))) {
             continue;
         }
-        if (*(s16 *)(p + 0x966) & 1) {
+        if (p->hud_flags2 & 1) {
             continue;
         }
-        *(s16 *)(p + 0x966) |= 1;
-        switch (*(u32 *)(p + 0xA60)) {
+        p->hud_flags2 |= 1;
+        switch ((u32)p->display_mode) {
         case 0:
         case 3:
             break;
@@ -1054,20 +1054,20 @@ void WritePlayerInfo(s32 arg0) {
     if (arg0 < 0) {
         ShowRuneStones();
         if (it_blit != NULL) {
-            MBRemoveBlit((void *)it_blit);
+            MBRemoveBlit(it_blit);
             it_blit = NULL;
         }
         idx = it_player;
         if (idx >= 0 && (active_player_mask & (1 << idx))) {
             it_blit = MBNewBlit("IT", box_lx[idx] + 0x22, -0x15D);
-            mbBlitProject((void *)it_blit, 0x20, 0x20);
-            mbBlitCvtCoord((void *)it_blit, 64000.0f);
+            mbBlitProject(it_blit, 0x20, 0x20);
+            mbBlitCvtCoord(it_blit, 64000.0f);
         }
     }
 }
 
 
-void show_crystals(u8 *p) {
+void show_crystals(Player *p) {
     s32 i;
     s32 cnt;
     s32 total;
@@ -1087,12 +1087,12 @@ void show_crystals(u8 *p) {
         return;
     }
 
-    if ((f64)*(f32 *)(p + 0x92C) > 0.0) {
-        i = *(s32 *)p;
-        *(f32 *)(p + 0x92C) = *(f32 *)(p + 0x92C) - gClockFrameStep;
-        type = *(s32 *)(p + 0x928);
+    if ((f64)p->got_timer > 0.0) {
+        i = p->index;
+        p->got_timer = p->got_timer - gClockFrameStep;
+        type = p->got_type;
         if (type >= 0x200) {
-            cnt = *(s32 *)(p + 0x930);
+            cnt = p->got_count;
             total = sVisibleSumCoinCount;
             if (type - 0x200 < 0x10) {
                 sprintf(tbuf, "16_%sCOIN", player_desc_uc[type - 0x200]);
@@ -1140,7 +1140,7 @@ static inline void ShowObjs_80074D64(void *(*objs)[8], s32 player) {
 void ShowRuneStones(void) {
     s32 i;
     s32 j;
-    u8 *p;
+    Player *p;
     s32 state;
     s32 t;
 
@@ -1151,14 +1151,14 @@ void ShowRuneStones(void) {
             welcome_timer = 0;
         }
         for (i = 0; i < 4; i++) {
-            p = (u8 *)&gPlayers[i];
-            state = *(s32 *)(p + 0xE8);
-            if (!(*(s16 *)(p + 0x966) & 2)) {
-                *(s16 *)(p + 0x966) |= 2;
+            p = (Player *)((u8 *)&gPlayers[i]);
+            state = p->state;
+            if (!(p->hud_flags2 & 2)) {
+                p->hud_flags2 |= 2;
                 if (state == 1 || state == 2 || state == 4 || state == 5) {
                     for (j = 0; j < 8; j++) {
                         if (crystal_blit[i][j] != NULL) {
-                            s32 on = BitClear_80074D64(*(u16 *)(p + *(s32 *)(p + 0xC) * 0xF0 + 0xDD4), j);
+                            s32 on = BitClear_80074D64(*(u16 *)((u8 *)p + p->character * 0xF0 + 0xDD4), j);
                             mbBlitInit3414(crystal_blit[i][j], on);
                         }
                     }
@@ -1168,7 +1168,7 @@ void ShowRuneStones(void) {
                 if (!(gGameMode & 0x8000) && (state == 1 || state == 5)) {
                     for (j = 0; j < 12; j++) {
                         if (rune_blit[i][j] != NULL) {
-                            s32 on = BitClear_80074D64(*(u16 *)(p + 0x1ECA), j);
+                            s32 on = BitClear_80074D64(p->shards, j);
                             mbBlitInit3414(rune_blit[i][j], on);
                         }
                     }
@@ -1363,18 +1363,18 @@ typedef struct FrameBlitEntry {
 void write_gold(s32 arg0, s32 arg1) {
     char buf[16];
     void **h = (void **)((FrameBlitEntry *)frame_blit);
-    u8 *p;
+    Player *p;
 
     h += arg0 * 6;
-    p = ((u8 *)((u8 *)gPlayers) + arg0 * 0x335C);
+    p = (Player *)((u8 *)gPlayers + arg0 * 0x335C);
     if (*(h += 4) != 0) {
-        if (*(s32 *)(p + 0x1EC4) > 99999) {
-            *(s32 *)(p + 0x1EC4) = 99999;
+        if (p->gold > 99999) {
+            p->gold = 99999;
         }
         if (arg1 != 0) {
-            sprintf(buf, "%d", *(s32 *)(p + 0x1EC4));
+            sprintf(buf, "%d", p->gold);
             DrawText(box_lx[arg0] + 0x3C - DrawNormalText(buf, 4, 1.0f), 0x167, 4,
-                        player_pal[*(s32 *)(p + 0x4)], buf);
+                        player_pal[p->class_id], buf);
             mbBlitInit3414((void *)*h, 0);
         } else {
             mbBlitInit3414((void *)*h, 1);
@@ -1612,21 +1612,21 @@ void setup_player_display(s32 arg0) {
 /* Functions from 0x800760C8 to 0x800761B0, found by decomp-toolkit. */
 
 s32 get_display_mode(s32 arg0) {
-    u8 *p = (u8 *)((u8 *)gPlayers) + arg0 * 0x335C;
+    Player *p = (Player *)((u8 *)gPlayers + arg0 * 0x335C);
 
-    switch (*(s32 *)(p + 0xE8)) {
+    switch (p->state) {
     case 1:
     case 4:
     case 5:
         if (gGameMode == 0x4012) {
             return 5;
         }
-        if (*(u32 *)(p + 0x74) != 0) {
+        if ((u32)p->node != 0) {
             return 1;
         }
         return 1;
     case 2:
-        switch (*(s32 *)(p + 0x3338)) {
+        switch (p->motion_state) {
         case 3:
             return 3;
         case 1:
@@ -1685,7 +1685,7 @@ static void SetPlayerLevel(Player* p, f32 flevel) {
 
 static inline s32 fn_800761B0_secs(u8 *p) {
     s32 time;
-    if (*(s32 *)(p + 0x3324) <= 60) {
+    if (((Player *)p)->level <= 60) {
         time = (*(s32 *)(p + 0x3324) - 1) * 60 + 1000;
     } else {
         time = 4600;
@@ -1694,7 +1694,7 @@ static inline s32 fn_800761B0_secs(u8 *p) {
 }
 
 s32 AddExp(s32 idx, s32 amount, s32 mode) {
-    u8 *p = (u8 *)((u8 *)gPlayers) + idx * 0x335C;
+    u8 *p = (u8 *)gPlayers + idx * 0x335C;
     s32 result;
     s32 value;
     f32 lvl;
@@ -1702,7 +1702,7 @@ s32 AddExp(s32 idx, s32 amount, s32 mode) {
     s32 secs; /* respawn delay in seconds */
 
     if (mode == -2) {
-        if (amount < 0 && *(s32 *)(p + 0x3324) == 99) {
+        if (amount < 0 && ((Player *)p)->level == 99) {
             return 0;
         }
         secs = fn_800761B0_secs(p);
@@ -1710,8 +1710,8 @@ s32 AddExp(s32 idx, s32 amount, s32 mode) {
     } else {
         lvl = *(f32 *)((*(u8 * *)&gCurLevel) + 0x9C);
         scale = *(f32 *)((*(u8 * *)&gCurLevel) + 0xA0);
-        if (lvl > 0.0f && (f32)*(s32 *)(p + 0x3324) > lvl) {
-            scale = scale * (1.0 / (0.1 * ((f32)*(s32 *)(p + 0x3324) - lvl) + 1.0));
+        if (lvl > 0.0f && (f32)((Player *)p)->level > lvl) {
+            scale = scale * (1.0 / (0.1 * ((f32)((Player *)p)->level - lvl) + 1.0));
         }
         value = (f32)amount * scale;
         if (gControllerButtons & 0x10) {
@@ -1720,10 +1720,10 @@ s32 AddExp(s32 idx, s32 amount, s32 mode) {
     }
     result = ModifyExp(p, value);
     if (mode == 1) {
-        if (*(s32 *)(p + 0x8F0) < 11) {
-            *(f32 *)(p + 0x828) += 0.025 * (f32)value;
+        if (((Player *)p)->attack_type < 11) {
+            ((Player *)p)->power_target += 0.025 * (f32)value;
         }
-        if (*(f32 *)(p + 0x828) > 100.0) {
+        if (((Player *)p)->power_target > 100.0) {
             *(f32 *)(p + 0x828) = 100.0f;
         }
     }
@@ -1732,12 +1732,12 @@ s32 AddExp(s32 idx, s32 amount, s32 mode) {
             AudioExp(idx, -1);
         } else if (value > 0) {
             msgPost(0x22, idx, p + 0x54);
-            SfxSetParent(StartLevelUpFX(0, *(s32 *)(p + 4)), *(void **)(p + 0x74));
-            *(f32 *)(p + 0x1EB4) += 100.0;
+            SfxSetParent(StartLevelUpFX(0, ((Player *)p)->class_id), (void *)((Player *)p)->node);
+            ((Player *)p)->health += 100.0;
         }
     }
-    if (mode >= 0 && *(s32 **)(p + 0x6B8) != NULL) {
-        AddExp(**(s32 **)(p + 0x6B8), value, -1);
+    if (mode >= 0 && ((Player *)p)->grab_partner != NULL) {
+        AddExp(*(s32 *)((Player *)p)->grab_partner, value, -1);
     }
     return result;
 }
@@ -1764,24 +1764,24 @@ s32 ModifyExp(u8 *p, s32 amount) {
     s32 next;
     s32 level;
 
-    *(s32 *)(p + 0x1EC0) += amount;
+    ((Player *)p)->exp += amount;
     if (*(s32 *)(p + 0x1EC0) < 0) {
         *(s32 *)(p + 0x1EC0) = 0;
     }
     if (amount > 0) {
-        for (next = expForLevel(getLevel(p) + 1); *(s32 *)(p + 0x1EC0) >= next && *(s32 *)(p + 0x3324) < 99; next = expForLevel(getLevel(p) + 1)) {
+        for (next = expForLevel(getLevel(p) + 1); *(s32 *)(p + 0x1EC0) >= next && ((Player *)p)->level < 99; next = expForLevel(getLevel(p) + 1)) {
             result = 1;
             *(s32 *)(p + 0x3324) += 1;
-            PlayerUpdateAtts((void *)p, *(s32 *)(p + 0xC), 0);
+            PlayerUpdateAtts((void *)p, ((Player *)p)->character, 0);
         }
     } else if (amount < 0) {
-        while ((level = *(s32 *)(p + 0x3324)) > 1) {
+        while ((level = ((Player *)p)->level) > 1) {
             if (*(s32 *)(p + 0x1EC0) >= expForLevel(level)) {
                 break;
             }
             result = -1;
             *(s32 *)(p + 0x3324) -= 1;
-            PlayerUpdateAtts((void *)p, *(s32 *)(p + 0xC), 0);
+            PlayerUpdateAtts((void *)p, ((Player *)p)->character, 0);
         }
     }
     return result;
@@ -1811,11 +1811,11 @@ s32 LevelToExp(s32 level) {
 }
 
 void PlayerGiveGold(s32 player, s32 amount) {
-    u8 *p = (u8 *)((u8 *)gPlayers) + player * 0x335C;
+    Player *p = (Player *)((u8 *)gPlayers + player * 0x335C);
 
-    *(s32 *)(p + 0x1EC4) += amount;
-    if (*(s32 *)(p + 0x1EC4) > 99999) {
-        *(s32 *)(p + 0x1EC4) = 99999;
+    p->gold += amount;
+    if (p->gold > 99999) {
+        p->gold = 99999;
     }
 }
 
@@ -2027,7 +2027,7 @@ s32 do_players(void) {
     u8 unused[0x48];
 
     exit_level = 0;
-    loaded = (u32)active_player_mask != 0 ? 1 : 0;
+    loaded = active_player_mask != 0 ? 1 : 0;
     it = -1;
     best = 9999.0f;
     if (gControllerButtons & 0x10) {
@@ -2219,7 +2219,7 @@ s32 do_players(void) {
                 if (r->state == 1) {
                     PlayerProcessPowerups((void *)r);
                     PlayerMotion_SetAnimState(r);
-                    PlayerProcessScale((u8 *)r);
+                    PlayerProcessScale(r);
                     PlayerDoWeapTrail(r);
                     if (!(r->hud_flags & 0x20)) {
                         UpdateObjWorldMat((void *)r->mat);
@@ -2302,7 +2302,7 @@ s32 do_players(void) {
                 if (r->prev_state != 4) {
                     MBTreeClearFlags((void *)r->node, 2, 0);
                     if (r->shadow != NULL) {
-                        MBTreeSetFlags((void *)r->shadow, 2, 0);
+                        MBTreeSetFlags(r->shadow, 2, 0);
                     }
                 }
                 if (exit_level != 0 || wave_end_state != 0) {
@@ -2314,9 +2314,9 @@ s32 do_players(void) {
                         any = any_player_walking();
                     }
                     if (!any) {
-                        PlayerProcessScale((u8 *)r);
+                        PlayerProcessScale(r);
                         PlayerDoWeapTrail(r);
-                        do_exit((u8 *)r, exit_level);
+                        do_exit(r, exit_level);
                         break;
                     }
                 }
@@ -2331,7 +2331,7 @@ s32 do_players(void) {
 
                     r->intower = 1;
                     r->save.stats[r->character].total_playtime +=
-                        (f32)(u32)gFrameTicks;
+                        (f32)gFrameTicks;
                     if (gCurLevel->flags & 8) {
                         light_pos[0] = r->col_pos[0];
                         light_pos[1] = r->col_pos[1];
@@ -2373,9 +2373,9 @@ s32 do_players(void) {
                     MBTreeClearFlags((void *)r->node, 2, 0);
                     if (r->shadow != NULL) {
                         if (gCurWorldIdx == 0xC && gCurLevelIdx == 8) {
-                            MBTreeSetFlags((void *)r->shadow, 2, 1);
+                            MBTreeSetFlags(r->shadow, 2, 1);
                         } else {
-                            MBTreeSetFlags((void *)r->shadow, 2, 0);
+                            MBTreeSetFlags(r->shadow, 2, 0);
                         }
                     }
                 }
@@ -2395,9 +2395,9 @@ s32 do_players(void) {
                     r->fall_time = 0.0f;
                     r->fall_frames = 0;
                 }
-                PlayerProcessScale((u8 *)r);
+                PlayerProcessScale(r);
                 PlayerDoWeapTrail(r);
-                do_weakening((u8 *)r, i == it_idx);
+                do_weakening(r, i == it_idx);
                 if (good_wiz_exit_now == 0) {
                     loaded = 0;
                 }
@@ -2450,7 +2450,7 @@ s32 do_players(void) {
                 ((mbnode*)r->shadow)->mat[3][1] = r->beacon_pos[1];
                 ((mbnode*)r->shadow)->mat[3][2] = r->beacon_pos[2];
                 ((mbnode*)r->shadow)->mat[3][1] = r->pos[1];
-                PlayerProcessScale((u8 *)r);
+                PlayerProcessScale(r);
                 PlayerDoWeapTrail(r);
                 if (r->just_killed <= 0 && r->action != 0x7E) {
                     inactivate_player(i);
@@ -2545,25 +2545,25 @@ static inline f32 fabsf_inline(f32 x) {
     return x;
 }
 
-void PlayerProcessScale(u8 *arg0) {
+void PlayerProcessScale(Player *arg0) {
     f32 rate;
 
-    if (0.0 != *(f32 *)(arg0 + 0x7FC)) {
-        rate = *(f32 *)(arg0 + 0x7FC);
-        *(f32 *)(arg0 + 0x7FC) *= 0.9;
-        if (fabsf_inline(*(f32 *)(arg0 + 0x7FC)) < 0.05) {
-            rate = *(f32 *)(arg0 + 0x7FC) = 0.0f;
+    if (0.0 != arg0->ambientadd) {
+        rate = arg0->ambientadd;
+        arg0->ambientadd *= 0.9;
+        if (fabsf_inline(arg0->ambientadd) < 0.05) {
+            rate = arg0->ambientadd = 0.0f;
         }
-        MBTreeSetAmbientAdd(*(void **)(arg0 + 0x74), (s32)(255.0 * rate), 1);
+        MBTreeSetAmbientAdd((void *)arg0->node, (s32)(255.0 * rate), 1);
     }
-    if (*(f32 *)(arg0 + 0x7DC) > 0.0f) {
-        *(s16 *)(arg0 + 0x95A) = 1;
-    } else if (*(s16 *)(arg0 + 0x95A) != 0) {
-        *(s16 *)(arg0 + 0x95A) = 0;
+    if (arg0->skinfx_timer > 0.0f) {
+        arg0->skinfx_on = 1;
+    } else if (arg0->skinfx_on != 0) {
+        arg0->skinfx_on = 0;
     }
-    if (ProcessSkinFX((f32 *)(arg0 + 0x7DC), *(s32 *)(arg0 + 0x74), 0) == 0 && *(s16 *)(*(u8 **)(arg0 + 0x74) + 0x5C) <= -2) {
-        MBTreeSetAltTex(*(void **)(arg0 + 0x74), -1, 0, 1);
-        MBTreeSetAmbientAdd(*(void **)(arg0 + 0x74), 0, 1);
+    if (ProcessSkinFX(&arg0->skinfx_timer, (s32)arg0->node, 0) == 0 && *(s16 *)(arg0->node + 0x5C) <= -2) {
+        MBTreeSetAltTex((void *)arg0->node, -1, 0, 1);
+        MBTreeSetAmbientAdd((void *)arg0->node, 0, 1);
     }
 }
 
@@ -2580,7 +2580,7 @@ BOOL PlayerSelecting(s32 arg0) {
 
 
 
-void do_exit(u8 *arg0, s32 arg1) {
+void do_exit(Player *arg0, s32 arg1) {
     f32 x;
     f32 y;
     f32 z;
@@ -2590,89 +2590,89 @@ void do_exit(u8 *arg0, s32 arg1) {
     if (FireScrollActive() != 0) {
         return;
     }
-    if (*(s16 *)(arg0 + 0x1F2) == 0 && arg1 != 0) {
-        *(s16 *)(arg0 + 0x1F2) = level_exit_code != 0 ? 0 : 50;
+    if (arg0->timer_exit == 0 && arg1 != 0) {
+        arg0->timer_exit = level_exit_code != 0 ? 0 : 50;
         if (wave_end_state == 0) {
-            AudioPlayerExit((f32 *)(arg0 + 0x44));
+            AudioPlayerExit(arg0->pos);
             DoWaveEndAudio();
             wave_end_state = 1;
         }
-        *(f32 *)(arg0 + 0x8B8) = *(f32 *)(arg0 + 0x8B4);
+        arg0->exit_y = arg0->floor_base;
         if (level_exit_code >= 0x10000) {
-            *(s32 *)(arg0 + 0x830) = level_exit_code - 0x10000;
+            arg0->exit_dest = level_exit_code - 0x10000;
         } else if (level_exit_code >= 13) {
-            *(s32 *)(arg0 + 0x830) = gRecordWorldLevel;
+            arg0->exit_dest = gRecordWorldLevel;
         } else if (level_exit_code >= 12) {
-            *(s32 *)(arg0 + 0x830) = sWorldDataConst;
+            arg0->exit_dest = sWorldDataConst;
         } else if (level_exit_code >= 3) {
-            *(s32 *)(arg0 + 0x830) = (u8)(level_exit_code - 3) | 0xC00;
+            arg0->exit_dest = (u8)(level_exit_code - 3) | 0xC00;
         } else if (level_exit_code == 2) {
             if (arg1 < 0) {
-                *(s32 *)(arg0 + 0x830) = sLastWorldLevel;
+                arg0->exit_dest = sLastWorldLevel;
             } else {
-                *(s32 *)(arg0 + 0x830) = arg1;
+                arg0->exit_dest = arg1;
             }
         } else if (level_exit_code == 1) {
             if (arg1 < 0) {
-                *(s32 *)(arg0 + 0x830) = NextWorldLevel(1);
+                arg0->exit_dest = NextWorldLevel(1);
             } else {
-                *(s32 *)(arg0 + 0x830) = arg1;
+                arg0->exit_dest = arg1;
             }
         } else if (level_exit_code == -1) {
             if (arg1 < 0) {
-                *(s32 *)(arg0 + 0x830) = PrevWorldLevel(1);
+                arg0->exit_dest = PrevWorldLevel(1);
             } else {
-                *(s32 *)(arg0 + 0x830) = arg1;
+                arg0->exit_dest = arg1;
             }
         } else {
-            *(s32 *)(arg0 + 0x830) = arg1;
+            arg0->exit_dest = arg1;
         }
-        SetSkinFX(arg0 + 0x7DC, gDeathLightFx, 10, 1, 0.4f);
+        SetSkinFX((u8 *)arg0 + 0x7DC, gDeathLightFx, 10, 1, 0.4f);
     }
-    if ((*(s16 *)(arg0 + 0x1F2) -= gFrameTicks) <= 0) {
-        *(s16 *)(arg0 + 0x1F2) = 0;
-        if (*(s32 *)(arg0 + 0xE8) != 5) {
-            *(s32 *)(arg0 + 0xE8) = 5;
-            del_target(arg0 + 0x14);
+    if ((arg0->timer_exit -= gFrameTicks) <= 0) {
+        arg0->timer_exit = 0;
+        if (arg0->state != 5) {
+            arg0->state = 5;
+            del_target((u8 *)arg0 + 0x14);
         }
-    } else if (1.0 + (2.0 * *(f32 *)(arg0 + 0x854) + *(f32 *)(arg0 + 0x48)) > *(f32 *)(arg0 + 0x8B8)) {
+    } else if (1.0 + (2.0 * arg0->col_height + arg0->pos[1]) > arg0->exit_y) {
         z = x = 0.0f;
         y = (-0.12f);
-        x *= (u32)gFrameTicks;
-        y *= (u32)gFrameTicks;
-        z *= (u32)gFrameTicks;
-        pos = (f32 *)(arg0 + 0x44);
+        x *= gFrameTicks;
+        y *= gFrameTicks;
+        z *= gFrameTicks;
+        pos = arg0->pos;
         pos[0] += x;
         pos[1] += y;
         pos[2] += z;
-        YawMat3((f32 *)(arg0 + 0x14), 9.424777962 * gClockFrameStep);
-        *(s16 *)(arg0 + 0x964) |= 1;
+        YawMat3(arg0->mat, 9.424777962 * gClockFrameStep);
+        arg0->hud_flags |= 1;
     }
 }
 
 
-s32 do_weakening(u8 *obj, s32 arg1) {
-    s32 id = *(s32 *)obj;
+s32 do_weakening(Player *obj, s32 arg1) {
+    s32 id = obj->index;
 
-    if (*(s32 *)(obj + 0xA30) != 0 && *(s32 *)(obj + 0xE8) == 1 && !(gControllerButtons & 4) && gCurWorldIdx != 0xC) {
-        if ((*(s32 *)(obj + 0xA2C) += gFrameTicks) >= *(s32 *)(obj + 0xA30)) {
-            *(s32 *)(obj + 0xA2C) -= *(s32 *)(obj + 0xA30);
+    if (obj->weakening_period != 0 && obj->state == 1 && !(gControllerButtons & 4) && gCurWorldIdx != 0xC) {
+        if ((obj->weakening_elapsed += gFrameTicks) >= obj->weakening_period) {
+            obj->weakening_elapsed -= obj->weakening_period;
         }
     }
-    if (*(f32 *)(obj + 0x1EB4) < 1.0) {
+    if (obj->health < 1.0) {
         return -1;
     }
-    if (arg1 != 0 && *(f32 *)(obj + 0x1EB4) <= 200.0f) {
-        if ((*(s16 *)(obj + 0x1F6) -= gFrameTicks) <= 0) {
-            if (gCurWorldIdx != 0xD && !(*(u32 *)(obj + 0x120) & 0x110000)) {
+    if (arg1 != 0 && obj->health <= 200.0f) {
+        if ((obj->heartbeat_timer -= gFrameTicks) <= 0) {
+            if (gCurWorldIdx != 0xD && !(obj->shield_flags & 0x110000)) {
                 AudioHeartBeat(id);
             }
-            if (*(f32 *)(obj + 0x1EB4) >= 100.0f) {
-                *(s16 *)(obj + 0x1F6) = 0x78;
-            } else if (*(f32 *)(obj + 0x1EB4) >= 25.0f) {
-                *(s16 *)(obj + 0x1F6) = 0x3C;
+            if (obj->health >= 100.0f) {
+                obj->heartbeat_timer = 0x78;
+            } else if (obj->health >= 25.0f) {
+                obj->heartbeat_timer = 0x3C;
             } else {
-                *(s16 *)(obj + 0x1F6) = 0x1E;
+                obj->heartbeat_timer = 0x1E;
             }
         }
     }
@@ -2681,22 +2681,22 @@ s32 do_weakening(u8 *obj, s32 arg1) {
 
 
 s32 all_players_go_to_same_level(void) {
-    u8 *p = ((u8 *)gPlayers);
+    Player *p = (Player *)(((u8 *)gPlayers));
     s32 i;
     s32 ret = 0;
 
     if (exit_progress < 0xE && level_exit_code == 0) {
         return 0;
     }
-    for (i = 0; i < 4; i++, p += 0x335C) {
-        s32 state = *(s32 *)(p + 0xE8);
+    for (i = 0; i < 4; i++, p++) {
+        s32 state = p->state;
         if (state == 1) {
             return 0;
         }
         if (state == 4) {
             if (ret == 0) {
-                ret = player_collis_exit((Player *)p);
-            } else if (ret != player_collis_exit((Player *)p)) {
+                ret = player_collis_exit(p);
+            } else if (ret != player_collis_exit(p)) {
                 return 0;
             }
         }
@@ -2804,25 +2804,25 @@ void do_heal_players(f32 amount, Player *p, f32 (*mtx)[4]) {
 /* Functions from 0x800784E0 to 0x800785CC, found by decomp-toolkit. */
 
 s32 heal_player(Player *arg0_pl, f32 amount) {
-    u8 *arg0 = (u8 *)arg0_pl;
-    f32 max = 100.0 * (*(s32 *)(arg0 + 0x3324) - 1) + 500.0;
+    Player *arg0 = (Player *)((u8 *)arg0_pl);
+    f32 max = 100.0 * (arg0->level - 1) + 500.0;
 
     if (max > 9999.0f) {
         max = 9999.0f;
     }
-    if (amount > 0.0f && *(f32 *)(arg0 + 0x1EB4) >= max) {
+    if (amount > 0.0f && arg0->health >= max) {
         return 0;
     }
-    *(f32 *)(arg0 + 0x1EB4) += amount;
-    if (*(f32 *)(arg0 + 0x1EB4) > max) {
-        *(f32 *)(arg0 + 0x1EB4) = max;
+    arg0->health += amount;
+    if (arg0->health > max) {
+        arg0->health = max;
         return 1;
     }
     return 2;
 }
 
-f32 player_max_health(u8 *arg0) {
-    s32 n = *(s32 *)(arg0 + 0x3324) - 1;
+f32 player_max_health(Player *arg0) {
+    s32 n = arg0->level - 1;
     f32 max = 100.0 * n + 500.0;
 
     if (max > 9999.0f) {
@@ -3086,11 +3086,11 @@ s32 damage_player(s32 idx, f32 damage, s32 type, s32 flags, f32 *dir) {
 
 /* Functions from 0x80078E0C to 0x80078E54, found by decomp-toolkit. */
 
-s32 player_can_be_damaged(void *arg0) {
+s32 player_can_be_damaged(Player *arg0) {
     s32 temp_r0;
 
-    temp_r0 = M2C_FIELD(arg0, s32 *, 0x208);
-    if (((temp_r0 >= 0x58) && (temp_r0 <= 0x5A)) || ((s32) M2C_FIELD(arg0, s32 *, 0x8F0) >= 0xB) || (M2C_FIELD(arg0, s16 *, 0x964) & 0x10) || ((u32) M2C_FIELD(arg0, u32 *, 0x6B8) != 0U)) {
+    temp_r0 = arg0->action;
+    if (((temp_r0 >= 0x58) && (temp_r0 <= 0x5A)) || (arg0->attack_type >= 0xB) || (arg0->hud_flags & 0x10) || ((u32) (u32)arg0->grab_partner != 0U)) {
         return 0;
     }
     return 1;
@@ -3522,87 +3522,87 @@ void GetPlayerPos(s32 arg0, f32 *arg1) {
 
 
 void remove_player_geo(s32 arg0) {
-    u8 *p = (u8 *)((u8 *)gPlayers) + arg0 * 0x335C;
+    Player *p = (Player *)((u8 *)gPlayers + arg0 * 0x335C);
 
-    if (*(void **)(p + 0x6D0) != NULL) {
-        MBPsysSetDebugNode(*(u32 *)(p + 0x6D0), 1);
+    if (p->hand_node != NULL) {
+        MBPsysSetDebugNode((u32)p->hand_node, 1);
     }
-    if (*(void **)(p + 0x6CC) != NULL) {
-        MBPsysSetDebugNode(*(u32 *)(p + 0x6CC), 1);
+    if (p->lhand != NULL) {
+        MBPsysSetDebugNode((u32)p->lhand, 1);
     }
-    if (*(void **)(p + 0x6D4) != NULL) {
-        MBPsysSetDebugNode(*(u32 *)(p + 0x6D4), 1);
+    if (p->weapon_node != NULL) {
+        MBPsysSetDebugNode((u32)p->weapon_node, 1);
     }
-    if (*(s32 *)(p + 0x7F8) >= 0) {
-        DelSpecialTexmod(*(s32 *)(p + 0x7F8));
+    if (p->texmod_id >= 0) {
+        DelSpecialTexmod(p->texmod_id);
     }
-    if (*(void **)(p + 0x6E0) != NULL) {
-        MBRemoveNode(*(void **)(p + 0x6E0), 0);
-        *(void **)(p + 0x6E0) = NULL;
+    if (p->weaphold_node != NULL) {
+        MBRemoveNode(p->weaphold_node, 0);
+        p->weaphold_node = NULL;
     }
-    if (*(void **)(p + 0x748) != NULL) {
-        AtreeDelete((atree *)(p + 0x748));
+    if (p->familiar.root != NULL) {
+        AtreeDelete(&p->familiar);
     }
-    if (*(void **)(p + 0x790) != NULL) {
-        AtreeDelete((atree *)(p + 0x790));
+    if (p->special_anim.root != NULL) {
+        AtreeDelete(&p->special_anim);
     }
-    if (*(void **)(p + 0x6E4) != NULL) {
-        AtreeDelete((atree *)(p + 0x6E4));
+    if (p->weaphold_tree.root != NULL) {
+        AtreeDelete(&p->weaphold_tree);
     }
-    if (*(void **)(p + 0x730) != NULL) {
-        MBRemoveNode(*(void **)(p + 0x730), 0);
-        *(void **)(p + 0x730) = NULL;
+    if (p->shield_object != NULL) {
+        MBRemoveNode(p->shield_object, 0);
+        p->shield_object = NULL;
     }
-    if (*(void **)(p + 0x72C) != NULL) {
-        MBRemoveNode(*(void **)(p + 0x72C), 0);
-        *(void **)(p + 0x72C) = NULL;
+    if (p->pup_object != NULL) {
+        MBRemoveNode(p->pup_object, 0);
+        p->pup_object = NULL;
     }
-    if (*(void **)(p + 0x734) != NULL) {
-        MBRemoveNode(*(void **)(p + 0x734), 0);
-        *(void **)(p + 0x734) = NULL;
+    if (p->wand_object != NULL) {
+        MBRemoveNode(p->wand_object, 0);
+        p->wand_object = NULL;
     }
-    if (*(void **)(p + 0x73C) != NULL) {
-        MBRemoveNode(*(void **)(p + 0x73C), 0);
-        *(void **)(p + 0x73C) = NULL;
+    if (p->cloak != NULL) {
+        MBRemoveNode(p->cloak, 0);
+        p->cloak = NULL;
     }
-    if (*(void **)(p + 0x740) != NULL) {
-        MBRemoveNode(*(void **)(p + 0x740), 0);
-        *(void **)(p + 0x740) = NULL;
+    if (p->marker_object != NULL) {
+        MBRemoveNode(p->marker_object, 0);
+        p->marker_object = NULL;
     }
-    if (*(void **)(p + 0x968) != NULL) {
-        MBRemoveNode(*(void **)(p + 0x968), 0);
-        *(void **)(p + 0x968) = NULL;
+    if (p->gem_object != NULL) {
+        MBRemoveNode(p->gem_object, 0);
+        p->gem_object = NULL;
     }
-    if (*(void **)(p + 0x96C) != NULL) {
-        AtreeDelete((atree *)(p + 0x96C));
+    if (p->mikey_obj_atree != NULL) {
+        AtreeDelete((atree *)((u8 *)p + 0x96C));
     }
-    *(s16 *)(p + 0xA1C) = 0;
-    if (*(void **)(p + 0x96C) != NULL) {
-        AtreeDelete((atree *)(p + 0x96C));
+    p->mikey_dropped_flag = 0;
+    if (p->mikey_obj_atree != NULL) {
+        AtreeDelete((atree *)((u8 *)p + 0x96C));
     }
-    if (*(void **)(p + 0xA14) != NULL) {
-        MBRemoveNode(*(void **)(p + 0xA14), 1);
-        *(void **)(p + 0xA14) = NULL;
+    if (p->mikey_objgrp_node != NULL) {
+        MBRemoveNode(p->mikey_objgrp_node, 1);
+        p->mikey_objgrp_node = NULL;
     }
-    if (*(u8 **)(p + 0xA14) != NULL && *(void **)(*(u8 **)(p + 0xA14) + 0x78) != NULL) {
+    if (p->mikey_objgrp_node != NULL && *(void **)((u8 *)p->mikey_objgrp_node + 0x78) != NULL) {
         ErrorPrintf("mikey_objgrp OBJ NODE HAS KIDS AFTER ATREEDELETE");
     }
-    if (*(u8 **)(p + 0x74) != NULL && *(void **)(*(u8 **)(p + 0x74) + 0x78) != NULL) {
-        while (*(void **)(*(u8 **)(*(u8 **)(p + 0x74) + 0x78) + 0x7C) != NULL) {
-            MBNodeSetParent(*(void **)(*(u8 **)(*(u8 **)(p + 0x74) + 0x78) + 0x7C), *(void **)(*(u8 **)(p + 0x74) + 0x74));
+    if (p->node != NULL && *(void **)(p->node + 0x78) != NULL) {
+        while (*(void **)(*(u8 **)(p->node + 0x78) + 0x7C) != NULL) {
+            MBNodeSetParent(*(void **)(*(u8 **)(p->node + 0x78) + 0x7C), *(void **)(p->node + 0x74));
         }
     }
-    SfxDeleteParented(*(void **)(p + 0x74), 1, arg0);
-    AtreeDelete((atree *)(p + 0x7C));
-    if (*(u8 **)(p + 0x74) != NULL) {
-        if (*(u8 **)(p + 0x74) != NULL && *(void **)(*(u8 **)(p + 0x74) + 0x78) != NULL) {
+    SfxDeleteParented((void *)p->node, 1, arg0);
+    AtreeDelete((atree *)((u8 *)p + 0x7C));
+    if (p->node != NULL) {
+        if (p->node != NULL && *(void **)(p->node + 0x78) != NULL) {
             ErrorPrintf("PLAYER OBJ NODE HAS KIDS AFTER ATREEDELETE");
         }
-        MBRemoveNode(*(void **)(p + 0x74), 1);
-        *(void **)(p + 0x74) = NULL;
+        MBRemoveNode((void *)p->node, 1);
+        p->node = NULL;
     }
-    MBRemoveNode(*(void **)(p + 0x6C8), 0);
-    *(void **)(p + 0x6C8) = NULL;
+    MBRemoveNode(p->shadow, 0);
+    p->shadow = NULL;
     ClearPlyrData(arg0);
 }
 
@@ -4148,11 +4148,11 @@ s32 PlayerWriteSaveFile(s32 arg0, s32 arg1) {
     u8 *p;
     s32 ret;
 
-    p = (u8 *)((u8 *)gPlayers) + arg0 * 0x335C;
-    *(s32 *)(p + 0x3358) = arg1;
+    p = (u8 *)gPlayers + arg0 * 0x335C;
+    ((Player *)p)->sel_file_cursor = arg1;
     player_store_in_save((void *)p);
     do {
-        ret = saveSave(*(s32 *)(p + 0x334C), *(s32 *)(p + 0x3350), *(s32 *)(p + 0x3358), (SaveFileBlock *)(p + 0xA80), 0x1434);
+        ret = saveSave(((Player *)p)->sel_card_chan, ((Player *)p)->sel_card_slot, *(s32 *)(p + 0x3358), (SaveFileBlock *)(p + 0xA80), 0x1434);
         if (ret == 0 && !memCardErrorPrompt("Game save failed !!")) {
             break;
         }
@@ -4167,25 +4167,25 @@ void PlayersRestoreHealth(void) {
     s32 unused[2];
     f32 f;
     s32 type;
-    u8 *p;
+    Player *p;
     s32 i;
 
-    p = ((u8 *)gPlayers);
+    p = (Player *)((u8 *)gPlayers);
     for (i = 0; i < 4; i++) {
-        if (*(s32 *)(p + 0xE8) == 8) {
-            *(s32 *)(p + 0xE8) = 1;
+        if (p->state == 8) {
+            p->state = 1;
         }
-        type = *(s32 *)(p + 0xC);
-        if (type == 2 && *(u32 *)(p + 0xF0) == (*(u32 *)&player_sumner_desc)) {
-            f = 100.0 * (*(s32 *)(p + 0x3324) - 1) + 500.0;
+        type = p->character;
+        if (type == 2 && (u32)p->hidden_code == (*(u32 *)&player_sumner_desc)) {
+            f = 100.0 * (p->level - 1) + 500.0;
             if (f > 9999.0f) {
                 f = 9999.0f;
             }
-            *(f32 *)(p + 0x1EB4) = f;
+            p->health = f;
         } else {
-            *(f32 *)(p + 0x1EB4) = *(f32 *)(p + type * 0x18 + 0xA94);
+            p->health = *(f32 *)((u8 *)p + type * 0x18 + 0xA94);
         }
-        p += 0x335C;
+        p++;
     }
 }
 
@@ -5958,36 +5958,36 @@ static inline s32 fn_8007E950_findSlot(u8 *obj) {
     return -1;
 }
 
-static inline void fn_8007E950_open(u8 *obj, s32 slot) {
+static inline void fn_8007E950_open(Player *obj, s32 slot) {
     f32 v[3];
 
-    if (obj[slot + 0x1E0] == 2) {
-        *(void **)(obj + 0x96C) = AtreeInit(AtreeMatch(sPowerupsBuf, "MIKEYPUP_ON", 1), (atree *)(obj + 0x96C), 0, 0);
-        *(s16 *)(obj + 0x9A4) = 1;
-        *(u8 **)(obj + 0xA14) = (void *)MBNewNode(gFxNodeRoot, gIdentityMatrix, 1);
-        *(s32 *)(obj + 0xA18) = 0;
-        MBNodeSetParent((mbnode *)**(void ***)(obj + 0x96C), (mbnode *)*(u8 **)(obj + 0xA14));
-        v[0] = *(f32 *)(obj + 0x64);
-        v[1] = *(f32 *)(obj + 0x68);
-        v[2] = *(f32 *)(obj + 0x6C);
-        *(f32 *)(*(u8 **)(obj + 0xA14) + 0x30) = v[0];
-        *(f32 *)(*(u8 **)(obj + 0xA14) + 0x34) = v[1];
-        *(f32 *)(*(u8 **)(obj + 0xA14) + 0x38) = v[2];
-        CopyMat4((f32 *)*(u8 **)(obj + 0xA14), (f32 *)(obj + 0x9B4));
-        *(f32 *)(obj + 0x9F4) = *(f32 *)(*(u8 **)(obj + 0xA14) + 0x30);
-        *(f32 *)(obj + 0x9F8) = *(f32 *)(*(u8 **)(obj + 0xA14) + 0x34);
-        *(f32 *)(obj + 0x9FC) = *(f32 *)(*(u8 **)(obj + 0xA14) + 0x38);
-        *(f32 *)(obj + 0xA04) = *(f32 *)(obj + 0x9F4);
-        *(f32 *)(obj + 0xA08) = *(f32 *)(obj + 0x9F8);
-        *(f32 *)(obj + 0xA0C) = *(f32 *)(obj + 0x9FC);
-        *(s16 *)(obj + 0xA1C) = 2;
-        obj[slot + 0x1E0] = 1;
+    if (((u8 *)obj)[slot + 0x1E0] == 2) {
+        obj->mikey_obj_atree = AtreeInit(AtreeMatch(sPowerupsBuf, "MIKEYPUP_ON", 1), (atree *)((u8 *)obj + 0x96C), 0, 0);
+        obj->mikey_anim_state = 1;
+        obj->mikey_objgrp_node = (void *)((void *)MBNewNode(gFxNodeRoot, gIdentityMatrix, 1));
+        obj->mikey_objgrp_flags = 0;
+        MBNodeSetParent((mbnode *)*(void * *)obj->mikey_obj_atree, (mbnode *)obj->mikey_objgrp_node);
+        v[0] = obj->effectpos[0];
+        v[1] = obj->effectpos[1];
+        v[2] = obj->effectpos[2];
+        *(f32 *)((u8 *)obj->mikey_objgrp_node + 0x30) = v[0];
+        *(f32 *)((u8 *)obj->mikey_objgrp_node + 0x34) = v[1];
+        *(f32 *)((u8 *)obj->mikey_objgrp_node + 0x38) = v[2];
+        CopyMat4((f32 *)obj->mikey_objgrp_node, obj->mikey_worldmat[0]);
+        obj->mikey_attn_pos[0] = *(f32 *)((u8 *)obj->mikey_objgrp_node + 0x30);
+        obj->mikey_attn_pos[1] = *(f32 *)((u8 *)obj->mikey_objgrp_node + 0x34);
+        obj->mikey_attn_pos[2] = *(f32 *)((u8 *)obj->mikey_objgrp_node + 0x38);
+        obj->mikey_coll_pos[0] = obj->mikey_attn_pos[0];
+        obj->mikey_coll_pos[1] = obj->mikey_attn_pos[1];
+        obj->mikey_coll_pos[2] = obj->mikey_attn_pos[2];
+        obj->mikey_dropped_flag = 2;
+        ((u8 *)obj)[slot + 0x1E0] = 1;
     }
 }
 
 void PlayerProcessMikeyPUP(u8 *obj) {
     u8 unused[8];
-    s32 t = *(s16 *)(obj + 0xA1C);
+    s32 t = ((Player *)obj)->mikey_dropped_flag;
     void *atree;
     s32 slot;
     s32 one;
@@ -6018,27 +6018,27 @@ hatch:
         return;
     }
     atree = (void *)AtreeMatch(sPowerupsBuf, "MIKEYPUP_ON", 1);
-    *(void **)(obj + 0x96C) = AtreeInit((AtreeDefinition *)atree, (struct atree *)(obj + 0x96C), 0, 0);
+    ((Player *)obj)->mikey_obj_atree = AtreeInit((AtreeDefinition *)atree, (struct atree *)(obj + 0x96C), 0, 0);
     one = 1;
-    *(s16 *)(obj + 0x9A4) = one;
-    *(u8 **)(obj + 0xA14) = (void *)MBNewNode(gFxNodeRoot, gIdentityMatrix, 1);
-    *(s32 *)(obj + 0xA18) = 0;
+    ((Player *)obj)->mikey_anim_state = one;
+    ((Player *)obj)->mikey_objgrp_node = (void *)((void *)MBNewNode(gFxNodeRoot, gIdentityMatrix, 1));
+    ((Player *)obj)->mikey_objgrp_flags = 0;
     MBNodeSetParent((mbnode *)**(void ***)(obj + 0x96C), (mbnode *)*(u8 **)(obj + 0xA14));
     {
-        f32 x = *(f32 *)(obj + 0x64);
-        f32 y = *(f32 *)(obj + 0x68);
-        f32 z = *(f32 *)(obj + 0x6C);
+        f32 x = ((Player *)obj)->effectpos[0];
+        f32 y = ((Player *)obj)->effectpos[1];
+        f32 z = ((Player *)obj)->effectpos[2];
         *(f32 *)(*(u8 **)(obj + 0xA14) + 0x30) = x;
         *(f32 *)(*(u8 **)(obj + 0xA14) + 0x34) = y;
         *(f32 *)(*(u8 **)(obj + 0xA14) + 0x38) = z;
     }
-    CopyMat4((f32 *)*(u8 **)(obj + 0xA14), (f32 *)(obj + 0x9B4));
-    *(f32 *)(obj + 0x9F4) = *(f32 *)(*(u8 **)(obj + 0xA14) + 0x30);
-    *(f32 *)(obj + 0x9F8) = *(f32 *)(*(u8 **)(obj + 0xA14) + 0x34);
-    *(f32 *)(obj + 0x9FC) = *(f32 *)(*(u8 **)(obj + 0xA14) + 0x38);
-    *(f32 *)(obj + 0xA04) = *(f32 *)(obj + 0x9F4);
-    *(f32 *)(obj + 0xA08) = *(f32 *)(obj + 0x9F8);
-    *(f32 *)(obj + 0xA0C) = *(f32 *)(obj + 0x9FC);
+    CopyMat4((f32 *)*(u8 **)(obj + 0xA14), ((Player *)obj)->mikey_worldmat[0]);
+    ((Player *)obj)->mikey_attn_pos[0] = *(f32 *)(*(u8 **)(obj + 0xA14) + 0x30);
+    ((Player *)obj)->mikey_attn_pos[1] = *(f32 *)(*(u8 **)(obj + 0xA14) + 0x34);
+    ((Player *)obj)->mikey_attn_pos[2] = *(f32 *)(*(u8 **)(obj + 0xA14) + 0x38);
+    ((Player *)obj)->mikey_coll_pos[0] = ((Player *)obj)->mikey_attn_pos[0];
+    ((Player *)obj)->mikey_coll_pos[1] = ((Player *)obj)->mikey_attn_pos[1];
+    ((Player *)obj)->mikey_coll_pos[2] = ((Player *)obj)->mikey_attn_pos[2];
     *(s16 *)(obj + 0xA1C) = 2;
     obj[slot + 0x1E0] = one;
     return;
@@ -6046,19 +6046,19 @@ hatch:
 despawn:
     slot = fn_8007E950_findSlot(obj);
     AtreeDelete((struct atree *)(obj + 0x96C));
-    MBRemoveNode((mbnode *)*(u8 **)(obj + 0xA14), 1);
+    MBRemoveNode((mbnode *)(u8 *)((Player *)obj)->mikey_objgrp_node, 1);
     *(u8 **)(obj + 0xA14) = NULL;
     *(s16 *)(obj + 0xA1C) = 0;
     obj[slot + 0x1E0] = 1;
     return;
 
 live:
-    MBTreeClearFlags(**(void ***)(obj + 0x96C), 2, 0);
+    MBTreeClearFlags(*(void * *)((Player *)obj)->mikey_obj_atree, 2, 0);
     AnimateATree((struct atree *)(obj + 0x96C), 0, 0);
     {
         s32 timer = *(s16 *)(obj + 0xA1C);
         if (timer < 0x3C && timer % 10 == 0) {
-            StartGemFX((f32 *)(obj + 0xA04), rand() % 4 + 1);
+            StartGemFX(((Player *)obj)->mikey_coll_pos, rand() % 4 + 1);
         }
     }
     (*(s16 *)(obj + 0xA1C))++;
@@ -6687,10 +6687,10 @@ void init_got_it(void) {
 
 void UpdatePlayerWorldMat(Player *arg0_pl, s32 arg1) {
     u8 *arg0 = (u8 *)arg0_pl;
-    if (!(*(s16 *)(arg0 + 0x964) & 0x20)) {
+    if (!(((Player *)arg0)->hud_flags & 0x20)) {
         UpdateObjWorldMat((OBJGRP*)(arg0 + 0x14));
         if (arg1 != 0) {
-            UpdateObjOffsets((OBJGRP*)(arg0 + 0x14), (f32*)(arg0 + 0x844), (f32*)(arg0 + 0x838));
+            UpdateObjOffsets((OBJGRP*)(arg0 + 0x14), ((Player *)arg0)->anchor_fwd, ((Player *)arg0)->anchor_pos);
         }
     }
 }

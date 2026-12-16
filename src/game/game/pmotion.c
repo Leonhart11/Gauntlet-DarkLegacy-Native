@@ -1039,7 +1039,7 @@ void PlayerMotion(Player* p) {
     firstEnemyHits = PlayerCollideEnemies(
         p, oldpos, to, to, 0, &firstEnemy, radius, height);
     if (firstEnemyHits != 0) {
-        u8* object = (u8*)firstEnemy;
+        u8* object = firstEnemy;
         if ((s8)object[0xCF] >= 0 && *(s16*)(object + 0xD0) > 0 &&
             (directionKind != 0 || p->attack_type != 0)) {
             dpos[0] = 0.0f;

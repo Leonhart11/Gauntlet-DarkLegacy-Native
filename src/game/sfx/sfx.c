@@ -368,7 +368,7 @@ void DmgFxNodeUpdate(u8 *obj, s32 flag, f32 a, f32 b, f32 c, f32 d);
 void DoProcessSkinFX(f32 *arg0, s32 arg1, u8 *arg2);
 s32 DeleteEffect(s32 idx, s32 mode);
 void ChangeEffect(s32 idx, s32 type, s32 newflags);
-s32 SfxSkipItem_80096FF4(u8 *p, u32 a, u32 b);
+s32 SfxSkipItem_80096FF4(Item *p, u32 a, u32 b);
 struct StreakUpdateEffect;
 struct ParentedNode;
 void UpdateFXStreak(struct StreakUpdateEffect *obj, f32 *off);
@@ -460,9 +460,9 @@ u8 *DmgFxConeAdd(f32 a, f32 b, f32 c, f32 d, void *parent, f32 *pos, s32 arg2) {
         flags |= 1;
     }
     obj = (u8 *)MBOX_NewObject((char *)"COLCYL", 0, parent, flags);
-    *(f32 *)(obj + 0x30) = pos[0];
-    *(f32 *)(obj + 0x34) = pos[1];
-    *(f32 *)(obj + 0x38) = pos[2];
+    ((mbnode *)obj)->mat[3][0] = pos[0];
+    ((mbnode *)obj)->mat[3][1] = pos[1];
+    ((mbnode *)obj)->mat[3][2] = pos[2];
     DmgFxNodeUpdate(obj, 1, va, vb, c, d);
     if (flags & 1) {
         MBTreeSetFlags((mbnode *)obj, 1, 0);
@@ -491,9 +491,9 @@ u8 *DmgFxCircleAdd(f32 a, f32 c, f32 d, void *parent, f32 *pos, s32 arg2) {
         flags |= 1;
     }
     obj = (u8 *)MBOX_NewObject((char *)"COLCIR", 0, parent, flags);
-    *(f32 *)(obj + 0x30) = pos[0];
-    *(f32 *)(obj + 0x34) = pos[1];
-    *(f32 *)(obj + 0x38) = pos[2];
+    ((mbnode *)obj)->mat[3][0] = pos[0];
+    ((mbnode *)obj)->mat[3][1] = pos[1];
+    ((mbnode *)obj)->mat[3][2] = pos[2];
     DmgFxNodeUpdate(obj, 1, va, vb, c, d);
     if (flags & 1) {
         MBTreeSetFlags((mbnode *)obj, 1, 0);
@@ -523,10 +523,10 @@ typedef struct DmgFxNode {
     struct DmgFxNode *parent;
 } DmgFxNode;
 
-static inline void fn_800915BC_setScale(u8 *obj, f32 x, f32 y, f32 z) {
-    *(f32 *)(obj + 0x40) = x;
-    *(f32 *)(obj + 0x44) = y;
-    *(f32 *)(obj + 0x48) = z;
+static inline void fn_800915BC_setScale(mbnode *obj, f32 x, f32 y, f32 z) {
+    obj->scale[0] = x;
+    obj->scale[1] = y;
+    obj->scale[2] = z;
 }
 
 
@@ -538,20 +538,20 @@ static inline void fn_800915BC_setScaleXZ(u8 *obj, f32 xy, f32 z) {
     t = z;
     s *= 0.01;
     t *= 0.01;
-    fn_800915BC_setScale(obj, s, s, t);
+    fn_800915BC_setScale((mbnode *)obj, s, s, t);
 }
 
-static inline void fn_800915BC_getParentScale(u8 *obj, f32 *x, f32 *y, f32 *z) {
+static inline void fn_800915BC_getParentScale(mbnode *obj, f32 *x, f32 *y, f32 *z) {
     u8 *p;
 
     *x = 1.0f;
     *y = 1.0f;
     *z = 1.0f;
-    for (p = *(u8 **)(obj + 0x74); p != NULL; p = *(u8 **)(p + 0x74)) {
-        if (*(s32 *)(p + 0x60) & 8) {
-            *x *= *(f32 *)(p + 0x40);
-            *y *= *(f32 *)(p + 0x44);
-            *z *= *(f32 *)(p + 0x48);
+    for (p = (u8 *)obj->parent; p != NULL; p = (u8 *)((mbnode *)p)->parent) {
+        if (((mbnode *)p)->flags & 8) {
+            *x *= ((mbnode *)p)->scale[0];
+            *y *= ((mbnode *)p)->scale[1];
+            *z *= ((mbnode *)p)->scale[2];
         }
     }
 }
@@ -570,7 +570,7 @@ void DmgFxNodeUpdate(u8 *obj, s32 flag, f32 a, f32 b, f32 c, f32 d) {
             CopyMat3(gIdentityMatrix, obj);
             WYawMat3(d, obj);
             WPitchMat3(c, obj);
-            fn_800915BC_getParentScale(obj, &sx, &sy, &sz);
+            fn_800915BC_getParentScale((mbnode *)obj, &sx, &sy, &sz);
             if (0.0 != sx) {
                 *(f32 *)(obj + 0x40) /= sx;
             }
@@ -611,8 +611,8 @@ static void DmgFxUpdate(Effect *e, f32 radius)
 /* needs #pragma optimize_for_size on: without it DmgFxAdd saves f30-f31 with inline stfd/lfd instead of calling _savefpr/_restfpr and r29-r31 with stw instead of stmw ; no pragma-free source found */
 #pragma optimize_for_size on
 void DmgFxAdd(s32 arg0) {
-    u8 *p;
-    u8 *obj;
+    Effect *p;
+    mbnode *obj;
     s32 n;
     s32 flags;
     f32 scale;
@@ -620,42 +620,42 @@ void DmgFxAdd(s32 arg0) {
     f32 r;
     f64 step;
 
-    p = Effects + arg0 * 0xF0;
+    p = (Effect *)(Effects + arg0 * 0xF0);
     flags = 0x401808;
-    if ((*(s32 *)(p + 0x64) & 0x20) && *(f32 *)(p + 0x9C) > (-1.0)) {
-        r = acosf(*(f32 *)(p + 0x9C));
+    if ((p->flags & 0x20) && p->mindp > (-1.0)) {
+        r = acosf(p->mindp);
         n = Round(0.31830988614222805 * (180.0 * r) / 15.0, 180.0, 0.31830988614222805) * 2;
-        scale = 0.01 * *(f32 *)(p + 0x98);
+        scale = 0.01 * p->colrad;
         if (n & 1) {
             angle = 0.2617994f;
-            *(u8 **)(p + 0xE0) = (u8 *)MBOX_NewObject((char *)"COLARC", 0, (void *)(*(s32 *)(p + 0x14)), flags);
+            p->dmgdebug = (struct mbnode *)MBOX_NewObject((char *)"COLARC", 0, p->node, flags);
             n--;
         } else {
             angle = 0.1308997f;
-            *(u8 **)(p + 0xE0) = (u8 *)MBOX_NewObject(NULL, 0, (void *)(*(s32 *)(p + 0x14)), flags);
+            p->dmgdebug = (struct mbnode *)MBOX_NewObject(NULL, 0, p->node, flags);
         }
-        *(f32 *)(*(u8 **)(p + 0xE0) + 0x40) = scale;
-        *(f32 *)(*(u8 **)(p + 0xE0) + 0x44) = 0.5 * scale;
-        *(f32 *)(*(u8 **)(p + 0xE0) + 0x48) = scale;
+        p->dmgdebug->scale[0] = scale;
+        p->dmgdebug->scale[1] = 0.5 * scale;
+        p->dmgdebug->scale[2] = scale;
         step = 0.26179938783333334;
         while (n != 0) {
-            YawMat3(MBOX_NewObject((char *)"COLARC", 0, (void *)(*(s32 *)(p + 0xE0)), flags), angle);
-            YawMat3(MBOX_NewObject((char *)"COLARC", 0, (void *)(*(s32 *)(p + 0xE0)), flags), -angle);
+            YawMat3(MBOX_NewObject((char *)"COLARC", 0, p->dmgdebug, flags), angle);
+            YawMat3(MBOX_NewObject((char *)"COLARC", 0, p->dmgdebug, flags), -angle);
             n -= 2;
             angle += step;
         }
         return;
     }
-    if (*(s32 *)(p + 0x64) & 0x20) {
+    if (p->flags & 0x20) {
         scale = 0.0001f;
     } else {
-        scale = 0.01 * *(f32 *)(p + 0x98);
+        scale = 0.01 * p->colrad;
     }
-    obj = (u8 *)MBOX_NewObject((char *)"COLCIR", 0, (void *)(*(s32 *)(p + 0x14)), flags);
-    *(f32 *)(obj + 0x40) = scale;
-    *(f32 *)(obj + 0x44) = scale;
-    *(f32 *)(obj + 0x48) = scale;
-    *(u8 **)(p + 0xE0) = obj;
+    obj = (mbnode *)MBOX_NewObject((char *)"COLCIR", 0, p->node, flags);
+    obj->scale[0] = scale;
+    obj->scale[1] = scale;
+    obj->scale[2] = scale;
+    p->dmgdebug = obj;
 }
 #undef Effects
 #pragma pop
@@ -1028,16 +1028,16 @@ static inline void fn_80091B98_move(EnemyDeathFxPool *data, s32 idx, f32 *pos) {
 
 static inline void SetEnemyDeathParams_91B98(u8 *base, s32 idx, s32 tf) {
     if (idx >= 0) {
-        u8 *mp = base + idx * 240;
-        mp = mp + 2976;
+        Effect *mp = (Effect *)(base + idx * 240);
+        mp = (Effect *)((u8 *)mp + 2976);
         if ((tf & 15) >= 5) {
             tf &= ~0xC;
         }
-        *(f32 *)(mp + 0xAC) = 50.0f;
-        *(s32 *)(mp + 0xB4) = tf;
-        *(f32 *)(mp + 0xB8) = 0.0f;
-        *(f32 *)(mp + 0x7C) = 0.0f;
-        *(s16 *)(mp + 0xBC) = 0;
+        mp->damage = 50.0f;
+        mp->damagetype = tf;
+        mp->damageradius = 0.0f;
+        mp->damagedelay = 0.0f;
+        mp->owner = 0;
     }
 }
 
@@ -1078,20 +1078,20 @@ s32 StartEnemyDeathFX(u8 *en) {
     v[3] = (f32)(20.0 * *(f32 *)(ep + 36));
     v[4] = (f32)(20.0 * *(f32 *)(ep + 40));
     if (idx >= 0) {
-        u8 *e;
+        Effect *e;
         q = base + idx * 240;
         q += 2976;
-        e = q;
+        e = (Effect *)q;
         yaw = vp[2];
         yaw = atan2(vp[0], yaw);
-        *(f32 *)(e + 0x80) = vp[0];
-        *(f32 *)(e + 0x84) = vp[1];
-        *(f32 *)(e + 0x88) = vp[2];
-        if (*(void **)(e + 0x14) != 0) {
-            YawMat3((void *)(*(s32 *)(e + 0x14)), yaw);
+        e->vel[0] = vp[0];
+        e->vel[1] = vp[1];
+        e->vel[2] = vp[2];
+        if (e->node != 0) {
+            YawMat3(e->node, yaw);
         }
-        *(f32 *)(e + 0xA0) = 0.0f;
-        *(f32 *)(e + 0x98) = 3.0f;
+        e->weight = 0.0f;
+        e->colrad = 3.0f;
     }
     SetEnemyDeathParams_91B98(base, idx, 0x100020);
     if (idx >= 0) {
@@ -2723,9 +2723,9 @@ static inline void setScaleAt_80092FC0(SuicideFxPool* data, s32 idx, f32 scale, 
 
     if ((u32)ent->node != 0) {
         MBTreeSetFlags(ent->node, 8, 0);
-        *(f32*)((u8*)ent->node + 0x40) = scale;
-        *(f32*)((u8*)ent->node + 0x44) = y;
-        *(f32*)((u8*)ent->node + 0x48) = scale;
+        ((mbnode *)ent->node)->scale[0] = scale;
+        ((mbnode *)ent->node)->scale[1] = y;
+        ((mbnode *)ent->node)->scale[2] = scale;
     }
 }
 
@@ -2807,9 +2807,9 @@ static inline void setScaleB_80092FC0(SuicideFxPool* data, s32 idx, f32 scale, f
     SuicideFxEffect* ent = &((SuicideFxEffect*)((u8*)data + 0xBA0))[idx];
     if ((u32)ent->node != 0) {
         MBTreeSetFlags(ent->node, 8, 0);
-        *(f32*)((u8*)ent->node + 0x40) = scale;
-        *(f32*)((u8*)ent->node + 0x44) = y;
-        *(f32*)((u8*)ent->node + 0x48) = scale;
+        ((mbnode *)ent->node)->scale[0] = scale;
+        ((mbnode *)ent->node)->scale[1] = y;
+        ((mbnode *)ent->node)->scale[2] = scale;
     }
 }
 
@@ -2842,7 +2842,7 @@ static inline s32 play3p_80092FC0(SuicideFxPool* data, f32* pos)
 
 static inline void moveY_80092FC0(SuicideFxPool* data, s32 idx, f64 dy)
 {
-    *(f32*)((u8*)data->entries[idx].node + 0x34) += dy;
+    ((mbnode *)data->entries[idx].node)->mat[3][1] += dy;
 }
 
 static inline void setAnim_80092FC0(SuicideFxPool* data, s32 idx, s32 c0, s32 c2, f32 v74)
@@ -5223,7 +5223,7 @@ void ProcessEffects(void)
                         }
                         if (special == 0) {
                             skip = SfxSkipItem_80096FF4(
-                                (u8 *)item, e->flags, (u32)e->damagetype);
+                                (Item *)item, e->flags, (u32)e->damagetype);
                             if (skip == 1) {
                                 continue;
                             }
@@ -5287,7 +5287,7 @@ void ProcessEffects(void)
                     radius, oldpos, pos, hitpos, 1, owner - 1);
                 if (item != NULL) {
                     s32 skip = SfxSkipItem_80096FF4(
-                        (u8 *)item, e->flags, (u32)e->damagetype);
+                        (Item *)item, e->flags, (u32)e->damagetype);
                     if (e->damagetype & DMG_POISONGAS) {
                         skip = 1;
                     }
@@ -5620,8 +5620,8 @@ extern s32 sGoodWizObjHack;
 /* Functions from 0x80096FF4 to 0x8009716C, found by decomp-toolkit. */
 #include "common.h"
 
-s32 SfxSkipItem_80096FF4(u8 *p, u32 a, u32 b) {
-    u32 *info = *(u32 **)p;
+s32 SfxSkipItem_80096FF4(Item *p, u32 a, u32 b) {
+    u32 *info = (u32 *)p->info;
     s32 r = 0;
     u32 type = info[0];
     s32 sub = info[1];
@@ -5639,7 +5639,7 @@ s32 SfxSkipItem_80096FF4(u8 *p, u32 a, u32 b) {
         if (b & 0x200) {
             r = 1;
         }
-        if (*(s8 *)(p + 0xCF) == -1 && !(b & 0x400)) {
+        if (p->armor == -1 && !(b & 0x400)) {
             r = 1;
         }
         if (r != 0 && (b & 0x800000)) {
@@ -5650,7 +5650,7 @@ s32 SfxSkipItem_80096FF4(u8 *p, u32 a, u32 b) {
         if (sub == 0x2B && (a & 0x1000)) {
             r = 1;
         }
-        if (*(s8 *)(p + 0xCF) == -1 && !(b & 0x600)) {
+        if (p->armor == -1 && !(b & 0x600)) {
             r = 1;
         }
         break;
@@ -5662,7 +5662,7 @@ s32 SfxSkipItem_80096FF4(u8 *p, u32 a, u32 b) {
                 r = 1;
             }
         }
-        if (*(s8 *)(p + 0xCF) == -1 && !(b & 0x600)) {
+        if (p->armor == -1 && !(b & 0x600)) {
             r = 1;
         }
         break;
@@ -5674,7 +5674,7 @@ s32 SfxSkipItem_80096FF4(u8 *p, u32 a, u32 b) {
         }
         break;
     case 4:
-        if (*(s16 *)(p + 0xC4) & 1) {
+        if (p->active & 1) {
             r = 1;
             break;
         }
@@ -5685,7 +5685,7 @@ s32 SfxSkipItem_80096FF4(u8 *p, u32 a, u32 b) {
         if (a & 0x100) {
             r = 1;
         }
-        if (*(s8 *)(p + 0xCF) == -1 && !(b & 0x600)) {
+        if (p->armor == -1 && !(b & 0x600)) {
             r = 1;
         }
         break;
@@ -5808,16 +5808,16 @@ void *SfxGetNode(s32 arg0) {
 
 #define Effects ((u8 *)Effects)
 #define gIdentityMatrix ((u8 *)gIdentityMatrix)
-void PlaceEffectOnFloor(s32 arg0, u8 *arg1) {
-    u8 *e = Effects + arg0 * 0xF0;
+void PlaceEffectOnFloor(s32 arg0, mbnode *arg1) {
+    Effect *e = (Effect *)(Effects + arg0 * 0xF0);
 
     if (arg1 == NULL) {
-        arg1 = *(u8 **)(e + 0x14);
+        arg1 = (mbnode *)((u8 *)e->node);
     }
-    if (FloorCollide((f32 *)(arg1 + 0x30), NULL, 1, 0, (f32)(1.0 + *(f32 *)(e + 0x98)),
-                    (f32)(5.0 + *(f32 *)(e + 0x98)), (-10.0f)) != 0) {
+    if (FloorCollide(arg1->mat[3], NULL, 1, 0, (f32)(1.0 + e->colrad),
+                    (f32)(5.0 + e->colrad), (-10.0f)) != 0) {
         CopyMat4(gFloorCollisionResult.mtx, arg1);
-        *(f32 *)(arg1 + 0x34) += 0.1;
+        arg1->mat[3][1] += 0.1;
     } else {
         CopyMat3(gIdentityMatrix, arg1);
     }
@@ -6055,33 +6055,33 @@ s32 DeleteEffect(s32 arg0, s32 arg1) {
 #define Effects ((u8 *)Effects)
 #define gIdentityMatrix ((u8 *)gIdentityMatrix)
 void ZeroEffect(s32 arg0) {
-    u8 *e = Effects + arg0 * 0xF0;
+    Effect *e = (Effect *)(Effects + arg0 * 0xF0);
 
-    *(f32 *)(e + 0x80) = 0.0f;
-    *(f32 *)(e + 0x84) = 0.0f;
-    *(f32 *)(e + 0x88) = 0.0f;
-    *(f32 *)(e + 0x8C) = 0.0f;
-    *(f32 *)(e + 0x90) = 0.0f;
-    *(f32 *)(e + 0x94) = 0.0f;
-    if (*(u8 **)(e + 0x14) != NULL && !(*(u32 *)(e + 0x64) & 0x20000)) {
-        CopyMat3(gIdentityMatrix, *(u8 **)(e + 0x14));
+    e->vel[0] = 0.0f;
+    e->vel[1] = 0.0f;
+    e->vel[2] = 0.0f;
+    e->pyrvel[0] = 0.0f;
+    e->pyrvel[1] = 0.0f;
+    e->pyrvel[2] = 0.0f;
+    if (e->node != NULL && !(e->flags & 0x20000)) {
+        CopyMat3(gIdentityMatrix, (u8 *)e->node);
     }
-    *(f32 *)(e + 0x98) = 1.0f;
-    *(f32 *)(e + 0xA0) = 0.0f;
-    *(f32 *)(e + 0xA4) = 0.0f;
-    *(f32 *)(e + 0xA8) = 0.0f;
-    *(s16 *)(e + 0xBE) = 0;
-    *(s16 *)(e + 0xC0) = 0;
-    *(s16 *)(e + 0xC2) = 0;
-    *(s32 *)(e + 0xCC) = 0;
-    *(s32 *)(e + 0xD0) = 0;
-    *(f32 *)(e + 0x7C) = 0.0f;
-    if (*(u8 **)(e + 0xD4) != NULL) {
-        MBRemovePolyInst(*(PolyInstance **)(e + 0xD4));
+    e->colrad = 1.0f;
+    e->weight = 0.0f;
+    e->dragx = 0.0f;
+    e->dragz = 0.0f;
+    e->fxhit = 0;
+    e->fxmorph = 0;
+    e->fxmorph2 = 0;
+    e->hit_audio = 0;
+    e->wall_sound = 0;
+    e->damagedelay = 0.0f;
+    if (e->streak != NULL) {
+        MBRemovePolyInst((PolyInstance *)e->streak);
     }
-    *(u8 **)(e + 0xD4) = NULL;
-    *(f32 *)(e + 0x70) = 0.0f;
-    *(s16 *)(e + 0xE8) = -1;
+    e->streak = NULL;
+    e->minendtime = 0.0f;
+    e->childfx = -1;
 }
 #undef Effects
 #undef gIdentityMatrix

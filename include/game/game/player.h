@@ -825,27 +825,27 @@ void inactivate_player(s32 i);
 void abort_player(s32 arg0);
 void kill_player(s32 idx);
 void UpdatePlayerWorldMat(Player *arg0, s32 arg1);
-void PlayerProcessScale(u8 *arg0);
+void PlayerProcessScale(struct Player *arg0);
 BOOL PlayerSelecting(s32 arg0);
-void do_exit(u8 *arg0, s32 arg1);
-s32 do_weakening(u8 *obj, s32 arg1);
+void do_exit(struct Player *arg0, s32 arg1);
+s32 do_weakening(struct Player *obj, s32 arg1);
 s32 all_players_go_to_same_level(void);
 s32 PlayerOnMovingObject(void);
 BOOL OtherPlayerOnOtherMovingObject(s32 arg0, WorldObj *arg1);
 void GetPlayerPos(s32 arg0, f32 *arg1);
 void GetPlayerColPos(s32 arg0, f32 *arg1);
 void PlayerSetParent(Player *arg0, void *arg1, f32 *arg2);
-void PlayerUnsetParent(void *arg0);
+void PlayerUnsetParent(struct Player *arg0);
 void PlayerSetGrabbed(Player *arg0, void *arg1, f32 *arg2);
-void PlayerUnsetGrabbed(void *arg0, s32 arg1);
+void PlayerUnsetGrabbed(struct Player *arg0, s32 arg1);
 void start_magic(f32 vol, s32 player, f32 *pos, u32 flags, s32 mode);
 
 /* health and damage */
 s32 damage_player(s32 idx, f32 damage, s32 type, s32 flags, f32 *dir);
-s32 player_can_be_damaged(void *arg0);
+s32 player_can_be_damaged(struct Player *arg0);
 s32 heal_player(Player *arg0, f32 amount);
 void do_heal_players(f32 amount, Player *p, f32 (*mtx)[4]);
-f32 player_max_health(u8 *arg0);
+f32 player_max_health(struct Player *arg0);
 void PlayersRestoreHealth(void);
 
 /* experience, gold and attributes */
@@ -903,7 +903,7 @@ void WritePlayerInfo(s32 arg0);
 void write_health_and_items(s32 arg0);
 void write_gold(s32 arg0, s32 arg1);
 void draw_power_meter(s32 idx);
-void show_crystals(u8 *p);
+void show_crystals(struct Player *p);
 void ShowRuneStones(void);
 void debug_player_pos(s32 arg0);
 void init_got_it(void);
