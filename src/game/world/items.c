@@ -29,6 +29,7 @@
 #include "game/anim/atree.h"
 #include "game/audio/sndfx.h"
 #include "game/sound/sounds.h"
+#include "game/world/btricol.h"
 typedef struct Vec3f {
     f32 x, y, z;
 } Vec3f;
@@ -124,8 +125,6 @@ extern Transmitter* sSpecialTransmitter;
 extern Transmitter* sWindowCameras[2];
 extern char col_stamp;
 extern f32 gDefaultPlayerPosition[3];
-extern f32 col_end_local[3];
-extern f32 col_start_local[3];
 extern iteminfo* sDeathItemInfo;
 extern level_data* gCurLevel;
 extern s32 crystal_order[14];

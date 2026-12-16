@@ -1,5 +1,6 @@
 /* game/world/btricol.c: 0x8002109c-0x80022734, merged from 5 single-function units. */
 #include "common.h"
+#include "game/world/btricol.h"
 
 
 static inline f32 fabsf_inline(f32 x) {
@@ -21,13 +22,6 @@ static inline f32 sqrtf_accurate(f32 x) {
     return x;
 }
 
-typedef struct {
-    s32 miny_maxy;
-    f32 scale;
-    f32 norm[3];
-    f32 V1[3];
-    s16 v2xz_v3xz[4];
-} coltri;
 
 extern f32 col_end_local[]; /* [0..3] query end, [4..7] = col_start_local query origin */
 void BodyVectorNorm(f32 *in, f32 *out, f32 *v, f32 s);

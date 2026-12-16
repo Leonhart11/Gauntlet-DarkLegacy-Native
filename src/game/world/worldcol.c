@@ -111,6 +111,8 @@ extern FloorCollisionResult gFloorCollisionResult;
 /* typed view of the collision channel (WorldCollide itself needs the raw array) */
 #define WCHAN ((WorldCollisionResult*)col_pos)
 extern WorldGridInfo gWorldInfo;
+/* world/btricol.c; declared here because this file cannot include the game
+ * headers (its s32 is signed int, see the top). */
 extern f32 col_end_local[4];   /* query end, object space */
 extern f32 col_start_local[4];   /* query origin, object space */
 extern f32 gIdentityMatrix[16];
