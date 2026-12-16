@@ -4779,6 +4779,7 @@ s32 find_neighbor_milestone(s32 ms, s32 nth)
         f32 dhi;
 
         m_lo = right_path[lo];
+        /* sMilestones[m].objgrp.worldmat[3]; indexed through the type, the code changes */
         milestoneX = (u8*)&sMilestones + offsetof(MILESTONE, objgrp.worldmat[3][0]);
         milestoneY = (u8*)&sMilestones + offsetof(MILESTONE, objgrp.worldmat[3][1]);
         milestoneZ = (u8*)&sMilestones + offsetof(MILESTONE, objgrp.worldmat[3][2]);

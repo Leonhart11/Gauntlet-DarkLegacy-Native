@@ -7010,6 +7010,7 @@ void InitCamera(s32 resetAll)
             ang = CAM0(pyr[1]);
             s = sin(ang);
             c = cos(ang);
+            /* start_wpos[0] and start_attn[0]: through the CameraStateView field the code changes */
             CAM0(wpos[0]) = s * *(f32*)(cs + ((u32)&new_var->start_wpos[0]));
             CAM0(wpos[1]) = ((CameraStateView*)cs)->start_wpos[1];
             CAM0(wpos[2]) = c * ((CameraStateView*)cs)->start_wpos[2];
@@ -7323,6 +7324,7 @@ void InitCamera(s32 resetAll)
         z0 = 0.0f;
         for (i = 0; i < 3; i++) {
             row4 = cs + i * 4;
+            /* yaw_hist[i]; through the field the code changes */
             *(f32*)(row4 + ((u32)&new_var->yaw_hist[0])) = z0;
         }
     }
@@ -7501,6 +7503,7 @@ void ProcCamera_8002E548(s32 arg0, s32 arg1) {
     f32 v[3];
     f32 v2[3];
 
+    /* cameras[arg0].state, from the statics base; typed, the code changes */
     if (*(s32 *)(p += 0xC8) != 0) {
         cam = (Camera *)p;
         if (cam->a_mode == 0 && cam->c_mode != 4 && cam->c_mode != 5) {

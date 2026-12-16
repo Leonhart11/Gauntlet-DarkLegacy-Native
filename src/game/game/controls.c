@@ -592,6 +592,7 @@ static inline void SendPadStrength(s32 chan, f32 strength) {
 }
 void do_vibe(s32 arg0, s32 arg1, s32 arg2) {
     char *base = (char *)plr_levels;
+    /* plr_levels and the statics after it, addressed from its base; layout not recovered */
     if (*(s32 *)(base + arg0 * 0x3C + 0x6A8) != 0 && arg1 >= 0) {
         f32 f;
         if (arg1 < 0) {

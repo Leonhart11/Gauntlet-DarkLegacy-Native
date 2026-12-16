@@ -727,6 +727,7 @@ void update_class_spec(s32 player)
     boff = player * 132;
     eWeap = blitBase;
     eWeap += boff;
+    /* BlitEntry handles of this player; the pointer updates are what the original compiles to */
     mbBlitProject(*(void**)(eWeap += 24), -1, 320);
     eA = blitBase;
     eA += boff;

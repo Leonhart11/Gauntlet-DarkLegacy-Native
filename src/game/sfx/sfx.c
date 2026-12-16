@@ -1057,6 +1057,7 @@ s32 StartEnemyDeathFX(f32 *mtx) {
         off = idx * 240;
         fxp = base;
         fxp += off;
+        /* Effects[idx].node; typed, the code changes */
         node = *(s32 *)(fxp += 2996);
         MBTreeSetZsortAdd((void *)node, *(s32 *)(q + 4), 1);
         MBTreeSetAlpha((void *)(*(s32 *)fxp), *(s32 *)(q + 8), 1);
@@ -2874,6 +2875,7 @@ s32 SuicideExplosion(f32* pos, f32 dmg)
             return -1;
         }
         ro = ret * 240;
+        /* a word of the effect at idx in the pool; typed, the code changes */
         ha = (new_var = (u8*)data) + 3180;
         *(s32*)(ha + ro) = 4;
         setDamage_80092FC0(data, ret, 0x421, -1, dmg, 6.0f);

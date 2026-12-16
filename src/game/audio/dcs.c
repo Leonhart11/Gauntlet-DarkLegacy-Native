@@ -1346,6 +1346,7 @@ s32 VagParseHeader(FileBuf* file, VagHeader* hdr, DcsSample* info) {
             ret = -1;
         }
         memcpy(info->coef, buf + 0x1C, 0x20);
+        /* buf is the raw DSP-ADPCM coefficient block; no record for it */
         info->predScale = *(u16*)(buf + 0x3E);
     } else if (hdr->type == 0x29) {
         info->predScale = 1;
