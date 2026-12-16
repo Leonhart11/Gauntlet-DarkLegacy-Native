@@ -22,7 +22,6 @@
 #include "game/crt/vsprintf.h"
 /* world/items.c, which defines it with the radius last; this order keeps
  * PlayerStartMissile's schedule. */
-void *WeaponItemCollide(f32 radius, f32 *a, f32 *b, f32 *hit, s32 x, s32 owner);
 
 
 #ifndef offsetof

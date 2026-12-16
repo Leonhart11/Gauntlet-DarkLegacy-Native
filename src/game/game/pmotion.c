@@ -463,7 +463,6 @@ extern f32 atan2(f32 y, f32 x);
 extern s32 combo_player(Player* p, f32 range, f32 minDot);
 extern s32 PlayerCollidePlayers(Player* p, f32* from, f32* to, f32* hit,
                                 s32 stopFirst, f32 range, f32 height);
-extern u8* gStartTransmitter;
 static f32 startxz[4][2] = {
     { 2.0f, 0.0f }, { -1.0f, 0.0f }, { 3.0f, 2.0f }, { -2.0f, 2.0f },
 };
@@ -618,7 +617,7 @@ void get_player_pos(s32 playerIdx, s32 mode) {
             pos[2] = o->effectpos[2];
             sx = r * (new_offset_start[playerIdx][0] - new_offset_start[i][0]);
             sz = r * (new_offset_start[playerIdx][1] - new_offset_start[i][1]);
-            ang = gStartTransmitter != NULL ? *(f32*)(gStartTransmitter + 24) : 0.0;
+            ang = gStartTransmitter != NULL ? gStartTransmitter->pyr[1] : 0.0;
             s = sin(ang);
             c = cos(ang);
             pos[0] += sx * c + sz * s;

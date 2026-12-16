@@ -455,14 +455,36 @@ void place_logic12(gendata *act, s32 idx);
 f32 print_closest_item(f32 radius, f32 *pos, Item **out);
 void update_player_milestone(struct Player *obj);
 
-/* Left out: gStartTransmitter, sCrystalCamera, sSpecialTransmitter,
- * sWindowCameras, sMilestones, sTriggerCameras, sStartCameras, sRuneCameras
- * and sSumnerCameras (typed with items.c's Transmitter and MILESTONE records,
- * which camera.c reads through its own views), ProcessEnemyItem and generate_now, which take items.c's local
- * Vec3f and have no callers elsewhere; and HealItem, which sfx.c calls
- * unprototyped with an extra float argument; and WeaponItemCollide, whose
- * callers pass the radius first (moving it last reschedules combat.c's
- * PlayerStartMissile). */
+/* A trigger camera (Xbox TRANSMITTER, misc.h, 0x28). */
+typedef struct Transmitter {
+    /* 0x00 */ u8 attract;
+    /* 0x01 */ u8 delay;
+    /* 0x02 */ s16 active;
+    /* 0x04 */ f32 pos[4];
+    /* 0x14 */ f32 pyr[4];
+    /* 0x24 */ struct mbnode *node;
+} Transmitter; /* 0x28 */
+
+/* A path milestone (Xbox MILESTONE, misc.h). */
+typedef struct MILESTONE {
+    OBJGRP objgrp;
+} MILESTONE; /* 0x68 */
+
+extern MILESTONE sMilestones[128];
+extern Transmitter sTriggerCameras[256];
+extern Transmitter *sStartCameras[14];
+extern Transmitter *sRuneCameras[3];
+extern Transmitter *sSumnerCameras[3][14];
+extern Transmitter *sWindowCameras[2];
+extern Transmitter *gStartTransmitter;
+extern Transmitter *sSpecialTransmitter;
+extern Transmitter *sCrystalCamera;
+
+void HealItem(Item *o, struct Player *c, f32 unused);
+Item *WeaponItemCollide(f32 radius, f32 *from, f32 *to, f32 *hit, s32 closest, s32 owner);
+
+/* Left out: ProcessEnemyItem and generate_now, which take items.c's local
+ * Vec3f and have no callers elsewhere. */
 
 #ifdef __cplusplus
 }

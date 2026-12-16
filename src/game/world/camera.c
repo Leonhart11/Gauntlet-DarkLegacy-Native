@@ -575,11 +575,6 @@ typedef struct CameraObjectView {
     struct mbnode* node;
 } CameraObjectView;
 
-typedef struct CameraMilestone {
-    f32 matrix[12];
-    f32 position[3];
-    u8 _pad3C[0x2C];
-} CameraMilestone; /* 0x68 */
 
 typedef struct CameraTarget {
     /* 0x00 */ s32 active;
@@ -784,20 +779,6 @@ typedef struct CameraProjWindowView {
     f32 ycenter;   /* 0x00C */
 } CameraProjWindowView;
 
-/* Local view of the "transmitter" record (extern gStartTransmitter; also
- * touched raw by game/boss/bosscam.c and game/anim/action.c, no shared
- * struct recovered project-wide yet).  Only the fields this TU reads/
- * writes: a s16 at +0x02 cleared before camera_collide_step (semantics
- * unconfirmed, left unk to avoid inventing a name), world position at
- * +0x04, and pitch/yaw/roll at +0x14 -- the 4-byte gap at +0x10 and the
- * leading 2 bytes are untouched by this TU. */
-typedef struct CameraTransmitterView {
-    u8  _pad00[2];
-    s16 active;     /* 0x02; cleared before camera_collide_step */
-    f32 wpos[3];   /* 0x04 world position */
-    u8  _pad10[4];
-    f32 pyr[3];    /* 0x14 pitch/yaw/roll */
-} CameraTransmitterView;
 
 /* (The former CameraLevelRecordView local view is gone: gCurLevel is now
  * declared with its real game/leveldata.h type, whose GC-verified `camera`
@@ -881,20 +862,6 @@ extern f32 att_blend_ratio;
 extern f32 att_unit_dy_old;
 extern f32 att_unit_dp;
 extern f32 att_unit_dp_old;
-typedef struct CombatTriggerCamera {
-    s8  attract;      /* 0x00 */
-    u8  delay;      /* 0x01 */
-    s16 active;       /* 0x02 */
-    f32 x;           /* 0x04 */
-    f32 y;           /* 0x08 */
-    f32 z;           /* 0x0C */
-    u8  _pad10[4];   /* 0x10 */
-    f32 pitch;       /* 0x14 */
-    f32 yaw;         /* 0x18 */
-    u8  _pad1C[0xC]; /* 0x1C */
-} CombatTriggerCamera; /* 0x28 */
-extern CombatTriggerCamera sTriggerCameras[];
-extern u8* gStartTransmitter;
 /* gWorldInfo: see game/worldinfo.h (GC-verified WorldInfo, worldmin/worldmax
  * at +0x18/+0x24 confirmed against this TU's own target disassembly). */
 extern s32 camhit_edge_skip;
@@ -929,7 +896,6 @@ extern f32 cos(f32 x);
 extern f64 __frsqrte(f64 x);
 extern f64 __fabs(f64 x);
 extern f32 atan2(f32 y, f32 x);
-extern CameraMilestone sMilestones[];
 
 f32 get_yaw(f32* to, f32* from);
 void StandardCamera_8002B828(s32 camIdx);
@@ -1573,20 +1539,7 @@ extern f32 att_blend_ratio, att_unit_dy_old, att_unit_dp, att_unit_dp_old;
 extern f32 supervisor_pitch, game_cam_pitch;
 extern s32 closest_trans1, closest_trans2, pitch_dir;
 
-/* Trigger-camera (rail) marker record, stride 0x28.  Field boundaries are
- * confirmed by this TU's own accesses (active flag @0, an "armed this frame"
- * s16 test @2, world pos @4/8/0xC, pitch @0x14, yaw @0x18).  Same array as
- * game/world/newcam.c's NcMarker (node handle @0x24, confirmed there); the
- * +2 field is unnamed padding in NcMarker because that TU's own selectors
- * never test it, so it is named only here where CameraSupervisor reads it.
- * A view-only type: sTriggerCameras itself stays u8* and every access below
- * keeps its original raw-pointer-walk shape (offsetof spelling only) per
- * claim.law.pointer-walk-array-index-regression -- this loop accumulates
- * `offset` across iterations, so array-style [i] indexing is not attempted. */
 
-#define TC_X(i) (*(f32*)((u8 *)sTriggerCameras + (i) * 0x28 + offsetof(CombatTriggerCamera, x)))
-#define TC_Y(i) (*(f32*)((u8 *)sTriggerCameras + (i) * 0x28 + offsetof(CombatTriggerCamera, y)))
-#define TC_Z(i) (*(f32*)((u8 *)sTriggerCameras + (i) * 0x28 + offsetof(CombatTriggerCamera, z)))
 
 /* Address-taken roots, absolute-value temporaries, and closest-point output.
  * Their order is fixed by CameraSupervisor's target stack accesses. */
@@ -1691,7 +1644,6 @@ extern s32 shake_priority, WindowFudge, WindowLeftLim;
 extern s32 WindowRightLim, WindowTopLim, WindowBottomLim, cam_screen_min_y, cam_screen_max_y;
 extern s32 cam_screen_min_x;
 extern s32 attract_cam_mode, attract_timer;
-extern u8* sSpecialTransmitter;
 extern f32 cam_min_pitch;
 extern f32 ts_old, trans_speed, shake_rad;
 extern f32 gCameraWindowScaleY, gCameraWindowScaleX;
@@ -3012,9 +2964,6 @@ extern f32 att_blend_ratio, att_unit_dy_old, att_unit_dp, att_unit_dp_old;
 extern f32 supervisor_pitch, game_cam_pitch;
 extern s32 closest_trans1, closest_trans2, pitch_dir; /* 0x28 */
 
-#define TC_X(i) (*(f32*)((u8 *)sTriggerCameras + (i) * 0x28 + offsetof(CombatTriggerCamera, x)))
-#define TC_Y(i) (*(f32*)((u8 *)sTriggerCameras + (i) * 0x28 + offsetof(CombatTriggerCamera, y)))
-#define TC_Z(i) (*(f32*)((u8 *)sTriggerCameras + (i) * 0x28 + offsetof(CombatTriggerCamera, z)))
 
 
 
@@ -4116,7 +4065,7 @@ void camera_mode_level(s32 reset)
   supervisor_yaw = yaw_off[cam_dir];
   if (gNumTransmitters != 0)
   {
-    *((s16 *) (gStartTransmitter + ((u32) (&((CameraTransmitterView *) 0)->active)))) = 0;
+    gStartTransmitter->active = 0;
     camera_collide_step(0, 0.5f);
     *((volatile f32 *) (&game_cam_pitch)) = *((volatile f32 *) (&supervisor_pitch));
     cam0->pyr[0] = *((volatile f32 *) (&game_cam_pitch));
@@ -4199,12 +4148,12 @@ void camera_mode_level(s32 reset)
   }
   else
   {
-    cam2->wpos[0] = *((f32 *) (gStartTransmitter + ((u32) (&((CameraTransmitterView *) 0)->wpos[0]))));
-    cam2->wpos[1] = *((f32 *) (gStartTransmitter + ((u32) (&((CameraTransmitterView *) 0)->wpos[1]))));
-    cam2->wpos[2] = *((f32 *) (gStartTransmitter + ((u32) (&((CameraTransmitterView *) 0)->wpos[2]))));
-    cam2->pyr[0] = *((f32 *) (gStartTransmitter + ((u32) (&((CameraTransmitterView *) 0)->pyr[0]))));
-    cam2->pyr[1] = *((f32 *) (gStartTransmitter + ((u32) (&((CameraTransmitterView *) 0)->pyr[1]))));
-    cam2->pyr[2] = *((f32 *) (gStartTransmitter + ((u32) (&((CameraTransmitterView *) 0)->pyr[2]))));
+    cam2->wpos[0] = gStartTransmitter->pos[0];
+    cam2->wpos[1] = gStartTransmitter->pos[1];
+    cam2->wpos[2] = gStartTransmitter->pos[2];
+    cam2->pyr[0] = gStartTransmitter->pyr[0];
+    cam2->pyr[1] = gStartTransmitter->pyr[1];
+    cam2->pyr[2] = gStartTransmitter->pyr[2];
     cam2->pyr[0] = -cam2->pyr[0];
     wrappedAngle = cam2->pyr[1];
     wrappedAngle += 3.141592654;
@@ -4476,9 +4425,6 @@ extern f32 att_blend_ratio, att_unit_dy_old, att_unit_dp, att_unit_dp_old;
 extern f32 supervisor_pitch, game_cam_pitch;
 extern s32 closest_trans1, closest_trans2, pitch_dir; /* 0x28 */
 
-#define TC_X(i) (*(f32*)((u8 *)sTriggerCameras + (i) * 0x28 + offsetof(CombatTriggerCamera, x)))
-#define TC_Y(i) (*(f32*)((u8 *)sTriggerCameras + (i) * 0x28 + offsetof(CombatTriggerCamera, y)))
-#define TC_Z(i) (*(f32*)((u8 *)sTriggerCameras + (i) * 0x28 + offsetof(CombatTriggerCamera, z)))
 
 
 
@@ -4990,17 +4936,6 @@ typedef struct CameraLevelScratch_80027CA4 {
 /* Earlier CAMERA.OBJ form of DiffRate, including the no-transmitter path. */
 
 
-/* Trigger-camera rail node (sTriggerCameras, stride 0x28). */
-typedef struct Transmitter {
-    u8 attract;
-    u8 delay;
-    s16 active;
-    f32 pos[3];
-    f32 pos_w;
-    f32 pitch;  /* 0x14 (CameraTransmitterView pyr[0]) */
-    f32 yaw;    /* 0x18 (CameraTransmitterView pyr[1]) */
-    u8 pad1C[0xC];
-} Transmitter;
 
 static inline f32 cam_sqrtf(f32 x) {
     volatile f32 y;
@@ -5059,7 +4994,7 @@ s32 camera_collide_step(s32 camIdx, f32 blendThreshold)
     }
 
     for (i = 0; i < sNumTriggerCameras; i++) {
-        node = &((Transmitter*)sTriggerCameras)[i];
+        node = &sTriggerCameras[i];
         if (node->attract == 0 && node->active != 0) {
             f32 d;
             delta[0] = cam->attn_dest_no_offset[0] - node->pos[0];
@@ -5077,27 +5012,27 @@ s32 camera_collide_step(s32 camIdx, f32 blendThreshold)
                     secondPitch = nearestPitch;
                     closest_trans1 = i;
                     nearestDist = d;
-                    nearestYaw = node->yaw;
-                    nearestPitch = node->pitch;
+                    nearestYaw = node->pyr[1];
+                    nearestPitch = node->pyr[0];
                 } else if (d < secondDist) {
                     closest_trans2 = i;
                     secondDist = d;
                     count++;
-                    secondYaw = node->yaw;
-                    secondPitch = node->pitch;
+                    secondYaw = node->pyr[1];
+                    secondPitch = node->pyr[0];
                 }
             } else if (i == current) {
                 closest_trans2 = i;
                 secondDist = d;
                 count++;
-                secondYaw = node->yaw;
-                secondPitch = node->pitch;
+                secondYaw = node->pyr[1];
+                secondPitch = node->pyr[0];
             } else if (d < nearestDist) {
                 closest_trans1 = i;
                 nearestDist = d;
                 count++;
-                nearestYaw = node->yaw;
-                nearestPitch = node->pitch;
+                nearestYaw = node->pyr[1];
+                nearestPitch = node->pyr[0];
             }
         }
     }
@@ -5134,8 +5069,8 @@ s32 camera_collide_step(s32 camIdx, f32 blendThreshold)
         f32 ratio;
         f32 diff;
 
-        bestTrigger = &((Transmitter*)sTriggerCameras)[closest_trans1];
-        selectedTrigger = &((Transmitter*)sTriggerCameras)[closest_trans2];
+        bestTrigger = &sTriggerCameras[closest_trans1];
+        selectedTrigger = &sTriggerCameras[closest_trans2];
         if (0.0 == nearestDist + secondDist) {
             return 0;
         }
@@ -5354,9 +5289,6 @@ extern f32 att_blend_ratio, att_unit_dy_old, att_unit_dp, att_unit_dp_old;
 extern f32 supervisor_pitch, game_cam_pitch;
 extern s32 closest_trans1, closest_trans2, pitch_dir; /* 0x28 */
 
-#define TC_X(i) (*(f32*)((u8 *)sTriggerCameras + (i) * 0x28 + offsetof(CombatTriggerCamera, x)))
-#define TC_Y(i) (*(f32*)((u8 *)sTriggerCameras + (i) * 0x28 + offsetof(CombatTriggerCamera, y)))
-#define TC_Z(i) (*(f32*)((u8 *)sTriggerCameras + (i) * 0x28 + offsetof(CombatTriggerCamera, z)))
 
 
 
@@ -5659,8 +5591,8 @@ static inline f32 getCos80028670(f32 angle) {
     return cos(angle);
 }
 
-static inline CameraMilestone *getNode80028670(s32 idx) {
-    CameraMilestone *nodes = sMilestones;
+static inline MILESTONE *getNode80028670(s32 idx) {
+    MILESTONE *nodes = sMilestones;
     return &nodes[idx];
 }
 
@@ -5680,7 +5612,7 @@ void camera_mode_orbit(s32 arg0) {
     f32 c;
     f32 s;
     f64 step;
-    CameraMilestone *node;
+    MILESTONE *node;
 
     if (arg0 == 0) {
         s = sin(cam->num1);
@@ -5696,11 +5628,11 @@ void camera_mode_orbit(s32 arg0) {
         cam->wpos[1] = 4.5 + FloorPos(&cam->wpos[0], 0, cam->wpos[1] - 4.5, 0.1f);
         node = sMilestones;
         node += cam->mode;
-        if (fqdist(node->position[0] - cam->wpos[0],
-                        node->position[2] - cam->wpos[2]) <= 1.5) {
+        if (fqdist(node->objgrp.worldmat[3][0] - cam->wpos[0],
+                        node->objgrp.worldmat[3][2] - cam->wpos[2]) <= 1.5) {
             cam->mode = find_next_milestone(cam->mode, 0.17453292f);
         }
-        cam->num1 = get_yaw(getNode80028670(cam->mode)->position, &cam->wpos[0]);
+        cam->num1 = get_yaw(getNode80028670(cam->mode)->objgrp.worldmat[3], &cam->wpos[0]);
         cam->pyr[1] = camera_lerp_yaw(cam->pyr[1], cam->num1);
         CreateYPRMatrix(m, &cam->pyr[0]);
         in[0] = 0.0f;
@@ -5788,15 +5720,6 @@ f32 camera_lerp_yaw(f32 from, f32 to) {
 }
 
 
-typedef struct TransmitterView_80028A74 {
-    u8 attract;
-    u8 pad1;
-    s16 active;
-    f32 pos[3];
-    u8 _pad10[0x18];
-} TransmitterView_80028A74;
-
-#define sTriggerCameras_80028A74 ((TransmitterView_80028A74 *)sTriggerCameras)
 extern s32 radius_changed;
 extern f32 game_cam_pitch;
 extern s32 attract_cam_mode;
@@ -5909,8 +5832,8 @@ void camera_mode_dest(s32 arg0) {
         cam->pyr[0] = -cam->pyr[0];
         if (closest_trans1 != closest_trans2) {
             f32 a;
-            adp = get_pitch(&cam->wpos[0], &sTriggerCameras[closest_trans2].x);
-            ady = get_yaw(&cam->wpos[0], &sTriggerCameras[closest_trans2].x);
+            adp = get_pitch(&cam->wpos[0], sTriggerCameras[closest_trans2].pos);
+            ady = get_yaw(&cam->wpos[0], sTriggerCameras[closest_trans2].pos);
             a = RAD2DEG_80028A74(FixAngle(2.0 * PI_80028A74 - ady));
             if (a < 0.0f) {
                 a += 360.0;
@@ -5923,15 +5846,15 @@ void camera_mode_dest(s32 arg0) {
             }
         }
         if (closest_trans1 != closest_trans2) {
-            out[0] = sTriggerCameras[closest_trans1].x - cam->wpos[0];
-            out[1] = sTriggerCameras[closest_trans1].y - cam->wpos[1];
-            out[2] = sTriggerCameras[closest_trans1].z - cam->wpos[2];
+            out[0] = sTriggerCameras[closest_trans1].pos[0] - cam->wpos[0];
+            out[1] = sTriggerCameras[closest_trans1].pos[1] - cam->wpos[1];
+            out[2] = sTriggerCameras[closest_trans1].pos[2] - cam->wpos[2];
             out[0] *= att_blend_ratio;
             out[1] *= att_blend_ratio;
             out[2] *= att_blend_ratio;
-            in[0] = sTriggerCameras[closest_trans2].x - cam->wpos[0];
-            in[1] = sTriggerCameras[closest_trans2].y - cam->wpos[1];
-            in[2] = sTriggerCameras[closest_trans2].z - cam->wpos[2];
+            in[0] = sTriggerCameras[closest_trans2].pos[0] - cam->wpos[0];
+            in[1] = sTriggerCameras[closest_trans2].pos[1] - cam->wpos[1];
+            in[2] = sTriggerCameras[closest_trans2].pos[2] - cam->wpos[2];
             in[0] *= 1.0 - att_blend_ratio;
             in[1] *= 1.0 - att_blend_ratio;
             in[2] *= 1.0 - att_blend_ratio;
@@ -6131,19 +6054,6 @@ void DiffRate_8002951C(s32 arg0) {
 #pragma pop
 #pragma pop
 
-typedef struct TransmitterView_800297A8 {
-    u8 attract;
-    u8 pad1;
-    s16 active;
-    f32 pos[3];
-    u8 pad10[4];
-    f32 pitch;
-    f32 yaw;
-    u8 pad1C[0xC];
-} TransmitterView_800297A8;
-
-
-#define sTriggerCameras_800297A8 ((TransmitterView_800297A8 *)sTriggerCameras)
 extern s32 rot_dir;
 extern s32 pitch_dir;
 extern f32 game_cam_pitch;
@@ -6204,13 +6114,13 @@ void CameraSupervisor(s32 arg0) {
     s32 old = closest_trans1;
     s32 n = 0, i;
     f32 d0, d1, ratio, diff, d;
-    TransmitterView_800297A8 *p, *p1, *p2;
+    Transmitter *p, *p1, *p2;
     f32 dir[2];
     f32 out[3];
     f32 len[1];
 
     for (i = 0; i < sNumTriggerCameras; i++) {
-        p = &sTriggerCameras_800297A8[i];
+        p = &sTriggerCameras[i];
         if (p->attract == 1 && p->active != 0) {
             d = dist_l(&cam->wpos[0], p->pos);
             if (d < hi) {
@@ -6221,14 +6131,14 @@ void CameraSupervisor(s32 arg0) {
                 b2 = b1;
                 closest_trans1 = i;
                 hi = d;
-                a1 = p->yaw;
-                b1 = p->pitch;
+                a1 = p->pyr[1];
+                b1 = p->pyr[0];
             } else if (d < lo) {
                 closest_trans2 = i;
                 lo = d;
                 n++;
-                a2 = p->yaw;
-                b2 = p->pitch;
+                a2 = p->pyr[1];
+                b2 = p->pyr[0];
             }
         }
     }
@@ -6240,8 +6150,8 @@ void CameraSupervisor(s32 arg0) {
     }
     if (n != 0) {
         sum = hi + lo;
-        p1 = &sTriggerCameras_800297A8[closest_trans1];
-        p2 = &sTriggerCameras_800297A8[closest_trans2];
+        p1 = &sTriggerCameras[closest_trans1];
+        p2 = &sTriggerCameras[closest_trans2];
         if (n == 1 || 0.0 == sum) {
             flyby_cam_time += (s32)gFrameTicks;
             return;
@@ -6286,7 +6196,7 @@ void CameraSupervisor(s32 arg0) {
             rot_dir = -1;
         }
         if (prev != lock_transmitter) {
-            TransmitterView_800297A8 *q = &sTriggerCameras_800297A8[lock_transmitter];
+            Transmitter *q = &sTriggerCameras[lock_transmitter];
             f32 ex = cam->wpos[0] - q->pos[0];
             f32 ey = cam->wpos[1] - q->pos[1];
             f32 ez = cam->wpos[2] - q->pos[2];
@@ -7994,13 +7904,6 @@ typedef struct {
 } CameraStateView_8002C9A8;
 
 typedef struct {
-    u8 _pad00[2];
-    s16 active;
-    f32 pos[3];
-    u8 _pad10[0x18];
-} TransmitterView_8002C9A8;
-
-typedef struct {
     u8 _pad00[0x30];
     f32 mat_pos[3];
 } MBNodeView_8002C9A8;
@@ -8019,7 +7922,6 @@ typedef struct {
 f32 cos(f32);
 f32 sin(f32);
 #define gCameraState_8002C9A8 (*(CameraStateView_8002C9A8 *)gCameraStateRaw)
-#define sTriggerCameras_8002C9A8 ((TransmitterView_8002C9A8 *)sTriggerCameras)
 extern s32 camhit_edge_skip;
 extern s32 camhit_edge;
 extern s32 lock_zoom_in;
@@ -8106,11 +8008,11 @@ void get_attn_pos_8002C9A8(s32 arg0, f32 *out)
   }
   if (mode == 10)
   {
-    if (sTriggerCameras_8002C9A8[cam->cn].active != 0)
+    if (sTriggerCameras[cam->cn].active != 0)
     {
-      out[0] = sTriggerCameras_8002C9A8[cam->cn].pos[0];
-      out[1] = sTriggerCameras_8002C9A8[cam->cn].pos[1];
-      out[2] = sTriggerCameras_8002C9A8[cam->cn].pos[2];
+      out[0] = sTriggerCameras[cam->cn].pos[0];
+      out[1] = sTriggerCameras[cam->cn].pos[1];
+      out[2] = sTriggerCameras[cam->cn].pos[2];
     }
     else
     {
@@ -8514,9 +8416,6 @@ extern f32 att_blend_ratio, att_unit_dy_old, att_unit_dp, att_unit_dp_old;
 extern f32 supervisor_pitch, game_cam_pitch;
 extern s32 closest_trans1, closest_trans2, pitch_dir; /* 0x28 */
 
-#define TC_X(i) (*(f32*)((u8 *)sTriggerCameras + (i) * 0x28 + offsetof(CombatTriggerCamera, x)))
-#define TC_Y(i) (*(f32*)((u8 *)sTriggerCameras + (i) * 0x28 + offsetof(CombatTriggerCamera, y)))
-#define TC_Z(i) (*(f32*)((u8 *)sTriggerCameras + (i) * 0x28 + offsetof(CombatTriggerCamera, z)))
 
 
 
@@ -8873,7 +8772,7 @@ void InitCamera(s32 resetAll)
                     FloorPos(c0->wpos, 0, gWorldFloorMinY, 0.1f));
                 c0->mode = find_closest_milestone(c0->wpos);
                 c0->pyr[0] = 0.0f;
-                yaw = get_yaw(sMilestones[c0->mode].position,
+                yaw = get_yaw(sMilestones[c0->mode].objgrp.worldmat[3],
                               c0->wpos);
                 c0->num1 = yaw;
                 c0->pyr[1] = yaw;
@@ -9018,15 +8917,15 @@ void InitCamera(s32 resetAll)
                     f32 saveA[3];
                     f32 saveW[3];
                     f32 d2[3];
-                    u8* st = sSpecialTransmitter;
+                    Transmitter* st = sSpecialTransmitter;
                     Camera* k;
                     dc = (Camera*)(cs + CAMERA_STATE_CAMERAS_OFF);
-                    *(f32*)(cs + CAMERA_STATE_CAMERAS_OFF + ((u32)&inline_fn(0)->wpos[0])) = *(f32*)(st + 4);
-                    *(f32*)(cs + CAMERA_STATE_CAMERAS_OFF + ((u32)&inline_fn(0)->wpos[1])) = *(f32*)(st + 8);
-                    *(f32*)(cs + CAMERA_STATE_CAMERAS_OFF + ((u32)&inline_fn(0)->wpos[2])) = *(f32*)(st + 12);
-                    *(f32*)(cs + CAMERA_STATE_CAMERAS_OFF + ((u32)&inline_fn(0)->pyr[0])) = *(f32*)(st + 20);
-                    *(f32*)(cs + CAMERA_STATE_CAMERAS_OFF + ((u32)&inline_fn(0)->pyr[1])) = *(f32*)(st + 24);
-                    *(f32*)(cs + CAMERA_STATE_CAMERAS_OFF + ((u32)&inline_fn(0)->pyr[2])) = *(f32*)(st + 28);
+                    *(f32*)(cs + CAMERA_STATE_CAMERAS_OFF + ((u32)&inline_fn(0)->wpos[0])) = st->pos[0];
+                    *(f32*)(cs + CAMERA_STATE_CAMERAS_OFF + ((u32)&inline_fn(0)->wpos[1])) = st->pos[1];
+                    *(f32*)(cs + CAMERA_STATE_CAMERAS_OFF + ((u32)&inline_fn(0)->wpos[2])) = st->pos[2];
+                    *(f32*)(cs + CAMERA_STATE_CAMERAS_OFF + ((u32)&inline_fn(0)->pyr[0])) = st->pyr[0];
+                    *(f32*)(cs + CAMERA_STATE_CAMERAS_OFF + ((u32)&inline_fn(0)->pyr[1])) = st->pyr[1];
+                    *(f32*)(cs + CAMERA_STATE_CAMERAS_OFF + ((u32)&inline_fn(0)->pyr[2])) = st->pyr[2];
                     CreateYPRMatrix(m2, dc->pyr);
                     *(f32*)(cs + CAMERA_STATE_CAMERAS_OFF + ((u32)&inline_fn(0)->radius)) = 2e+01f;
                     in[0] = 0.0f;
@@ -9064,11 +8963,11 @@ void InitCamera(s32 resetAll)
                     CameraSupervisor(0);
                     if (closest_trans1 != closest_trans2) {
                         f32 v;
-                        CombatTriggerCamera* tp;
+                        Transmitter* tp;
                         tp = &sTriggerCameras[closest_trans2];
-                        adp = get_pitch(k->wpos, &tp->x);
+                        adp = get_pitch(k->wpos, tp->pos);
                         tp = &sTriggerCameras[closest_trans2];
-                        ady = get_yaw(k->wpos, &tp->x);
+                        ady = get_yaw(k->wpos, tp->pos);
                         v = 0.31830988614222805 * (180.0 *
                             (f64)FixAngle((f32)(6.283185308 -
                                                 (f64)ady)));

@@ -73,23 +73,7 @@ typedef struct NcCamera {
 typedef char _nccamera_size_check[sizeof(NcCamera) == 0x1B0 ? 1 : -1];
 #endif
 
-/*
- * Marker/waypoint record (0x28 stride) scanned by the nearest-selectors below.
- * Only the fields the selectors touch are named.  Array base sTriggerCameras.
- */
-typedef struct NcMarker {
-    u8    attract;    /* 0x00 Xbox TRANSMITTER.attract; nonzero = skipped by the selectors */
-    u8    dist;       /* 0x01 Xbox TRANSMITTER.delay; GC uses it as a fixed camera-distance override */
-    u8    _02[2];
-    f32   x;          /* 0x04 */
-    f32   y;          /* 0x08 */
-    f32   z;          /* 0x0C */
-    u8    _10[0x14 - 0x10];
-    f32   pitch;      /* 0x14 */
-    f32   yaw;        /* 0x18 */
-    u8    _1C[0x24 - 0x1C];
-    void* node;       /* 0x24 scene node handle */
-} NcMarker;           /* 0x28 */
+struct Transmitter; /* game/world/items.h */
 
 extern NcCamera* StdCam;
 extern NcCamera* DebugCam;
@@ -127,11 +111,11 @@ s32 StdCamUpdate(NcCamera *cam);
 f32 CalcDist(NcVec3 *a, NcVec3 *b, NcPlane *planes, f32 angle, f32 z);
 void CalcFrustrumNormals(NcVec3 *pos, NcVec3 *unused, NcPlane *out, f32 angle);
 void StdCamInit(s32 arg0);
-void CamInit(NcCamera *cam, NcMarker *src);
+void CamInit(NcCamera *cam, struct Transmitter *src);
 f32 GetPlayerAvgPos(f32 *out, f32 *outMin, f32 *outMax, s32 mode);
 s32 CamGetPlayerAvgPos(f32 *out, s32 flags);
-NcMarker *GetTransmitter(f32 *pos);
-NcMarker *GetTransmitter3D(f32 *p);
+struct Transmitter *GetTransmitter(f32 *pos);
+struct Transmitter *GetTransmitter3D(f32 *p);
 s32 LimitYawPitch(f32 farg0, f32 farg1, NcCamera *arg0);
 void CamLookInDir(f32 *dir, NcCamera *camera);
 void CamReset(NcCamera *p);

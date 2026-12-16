@@ -23,11 +23,6 @@
 #include "game/ui/message.h"
 #include "game/game/gamemain.h"
 #include "game/crt/vsprintf.h"
-/* world/items.c; left out of its header: called below with an extra float
- * argument, which a prototype would drop. */
-extern void HealItem();
-/* world/items.c; called with the radius first (see combat.c). */
-extern void* WeaponItemCollide();
 /* auto/text_80092FC0.c: SuicideExplosion from sabishii-bit's draft of SuicideExplosion (game/sfx/sfx.c): their file with the other functions removed, names mapped to this project's symbols. */
 /* sfx.c -- GCN SFX.OBJ (shell3D.pdb module .\Release\SFX.OBJ), NonMatching.
  *
@@ -5738,7 +5733,7 @@ void ProcessEffects(void)
                             continue;
                         }
                         if ((e->damagetype & DMG_HEAL) && owner > 0) {
-                            HealItem(item, ownerPlayer, damageScale);
+                            HealItem((Item *)item, (Player *)ownerPlayer, damageScale);
                         }
                         if (skip != 0) {
                             continue;

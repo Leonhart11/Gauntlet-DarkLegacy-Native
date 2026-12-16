@@ -620,17 +620,6 @@ extern f32 angoff20[];    /* 0x8011C044 flee corner search-angle offsets */
 extern f64 __frsqrte(f64 x);
 extern s32 sFlags;            /* 0x803445CC packed config flags */
 
-/* World-node tables owned by items.c: LookoutParam is 0x6C bytes and
- * MILESTONE is 0x68. Xbox MILESTONE contains one OBJGRP, corroborated by
- * GC's 104-byte milestone stride, matrix basis at 0x20/0x28, and position
- * at 0x30..0x38. Reuse the established object-group type rather than calling
- * its attention/collision vectors arbitrary positions and padding.
- * This TU-local view preserves the complete native object; items.c's older
- * flattened declaration and its traversal forms are a separate cleanup. */
-typedef struct MILESTONE {
-    OBJGRP objgrp;
-} MILESTONE;
-extern MILESTONE sMilestones[]; /* 0x8025B604; same view as gamemain.c */
 extern int find_next_milestone(int idx, f32 turn);        /* 0x800511D0 next-node picker */
 
 /* move_logic05 @0x80047844 (state 5, one of the two "wander" fallbacks reached

@@ -101,14 +101,6 @@ extern void* transition_blit;
  * (included above) so consumer TUs can reference the names too. */
 
 extern s32   gGameMode;
-/* Xbox MILESTONE is an OBJGRP wrapper (misc.h, size 0x68). GC confirms
- * stride 104 and node at +96 in do_show_path; ShowMilestones supplies the
- * matrix to add_arrow and stores that returned node at the same offset.
- * Keep this declaration local: no shared-header layout change is needed. */
-typedef struct MILESTONE {
-    OBJGRP objgrp;
-} MILESTONE;
-extern MILESTONE sMilestones[];
 extern f64   __frsqrte(f64 x);
 
 

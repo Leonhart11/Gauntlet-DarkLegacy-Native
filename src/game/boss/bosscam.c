@@ -51,7 +51,6 @@ static f32 gPlayerViewPos[3];
 u8 gGameCameraData[0x1B4];
 u8 gBossCamData[0x60];
 
-extern f32 *gStartTransmitter;
 
 /* camera tuning (.sdata 0x80343B80; Xbox BOSSCAM.OBJ: BOSS_MIN_FLIP_ANGLE,
  * BOSS_DIST_FACTOR, CAMMAXYAWVEL, CAMYAWACCEL, CAMMAXPITCHVEL, CAMPITCHACCEL,
@@ -438,7 +437,7 @@ s32 BossCameraUpdate(void) {
             if (gBossObj == NULL) {
                 FatalError("BossCamStartCalc called with no boss", 0x800000);
             }
-            p = gStartTransmitter;
+            p = (f32 *)gStartTransmitter;
             level_intro_state = 1;
             GetPlayerAvgPos(pos, 0, 0, 1);
             d[0] = pos[0] - p[1];
@@ -836,7 +835,7 @@ void BossCamPlayerCalc(void) {
         gGameCamera[0xDC / 4] *= BOSS_DIST_FACTOR;
     }
     GetPlayerAvgPos(pos, 0, 0, 2);
-    p = (level_intro_state != 0) ? gStartTransmitter : (f32 *)GetTransmitter(pos);
+    p = (level_intro_state != 0) ? (f32 *)gStartTransmitter : (f32 *)GetTransmitter(pos);
     if (p != NULL) {
         f32 ang = p[0x18 / 4];
         ang -= 3.141592654;

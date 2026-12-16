@@ -84,19 +84,6 @@ int strcmp(void *, void *);
 #define SetItem(a,b,c,d) SetItem((Item *)(a), (iteminst *)(b), (iteminfo *)(c), (f32 *)(d))
 #define add_arrow(a,b,c,d,e,f) add_arrow(a, b, c, (f32 *)(d), (f32 *)(e), (f32 *)(f))
 
-typedef struct Transmitter {
-    /* 0x00 */ u8  attract;
-    /* 0x01 */ u8  delay;
-    /* 0x02 */ s16 active;
-    /* 0x04 */ f32 pos[4];
-    /* 0x14 */ f32 pyr[3];
-    /* 0x20 */ u8  _pad20[4];
-    /* 0x24 */ void* node;
-} Transmitter; /* 0x28 */
-
-typedef struct MILESTONE {
-    OBJGRP objgrp;
-} MILESTONE; /* 0x68 */
 
 
 typedef struct RuneCameraVariants {
@@ -104,10 +91,6 @@ typedef struct RuneCameraVariants {
 } RuneCameraVariants;
 
 extern RuneCameraVariants sRuneCameraVariants;
-extern Transmitter* gStartTransmitter;
-extern Transmitter* sCrystalCamera;
-extern Transmitter* sSpecialTransmitter;
-extern Transmitter* sWindowCameras[2];
 extern iteminfo* sDeathItemInfo;
 extern Item *sItems; /* the item array, gMaxItems entries */
 extern void* sItemsRootNode;
@@ -5100,7 +5083,7 @@ int (WeaponCheckItemCollision)(Item *o, int arg) {
 }
 
 
-Item *WeaponItemCollide(f32 *arg0, f32 *arg1, f32 *arg2, s32 arg3, s32 arg4, f32 farg0) {
+Item *WeaponItemCollide(f32 farg0, f32 *arg0, f32 *arg1, f32 *arg2, s32 arg3, s32 arg4) {
     f32 best;
     Item *p;
     Item *result;
@@ -6586,7 +6569,7 @@ static inline s32 FindDef(char *name, s32 sub) {
     return -1;
 }
 
-void HealItem(Item *o, Player *c) {
+void HealItem(Item *o, Player *c, f32 unused) { /* GUESS: unused; sfx.c passes its damage scale */
     s32 a = -1;
     s32 b = -1;
     iteminfo *info = GetInfo(o);

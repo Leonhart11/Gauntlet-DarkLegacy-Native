@@ -226,7 +226,6 @@ extern void StdCamInit(s32 arg);
 extern s32 StdCamUpdate(NcCamera* cam);
 extern void StdCamStartUpdate(void);
 
-extern f32*      gStartTransmitter;  /* active transmitter marker record (f32 view) */
 
 
 /*
@@ -255,7 +254,6 @@ typedef struct NcLevelData {
     camera_data* camera;    /* 0x60 */
 } NcLevelData;
 
-extern NcMarker sTriggerCameras[];  /* marker records */
 extern s32 CurTransmitter;         /* current selection (2D XZ selector) */
 extern s32 Cur3DTransmitter;         /* current selection (3D selector) */
 
@@ -323,8 +321,8 @@ static inline f32 ClampPitchLow(f32 pitch, f32 bound)
 s32 LimitYawPitch(f32 targetYaw, f32 targetPitch, NcCamera* cam);
 void CamLookInDir(f32* dir, NcCamera* camera);
 s32 UpdateCam(void);
-struct NcMarker* GetTransmitter(f32* pos);
-struct NcMarker* GetTransmitter3D(f32* pos);
+Transmitter* GetTransmitter(f32* pos);
+Transmitter* GetTransmitter3D(f32* pos);
 void DebugCamExtract(void);
 s32 DebugCamUpdate(void);
 void CurTransmitterBlink(s32 idx);
@@ -337,7 +335,7 @@ void DebugCamInit(void);
 f32 GetPlayerAvgPos(f32* avg, f32* outMin, f32* outMax, s32 mode);
 s32 CamGetPlayerAvgPos(f32* out, s32 flags);
 void StdCamInit(s32 initialise);
-void CamInit(NcCamera* cbase, NcMarker* target);
+void CamInit(NcCamera* cbase, Transmitter* target);
 void CalcFrustrumNormals(Vec3* look, Vec3* unused, NcPlane* out, f32 fov);
 f32 CalcDist(Vec3* look, Vec3* point, NcPlane* planes, f32 fov, f32 current);
 s32 StdCamUpdate(NcCamera* cam);
@@ -436,12 +434,12 @@ s32 NewCamLimitPlayerDpos(NcCamera *cam, NcPlayer *obj, f32 *vel, s32 slide) {
 
 
 
-static inline void fn_8006DF34_angles(NcMarker *src, f32 *yaw, f32 *pitch) {
+static inline void fn_8006DF34_angles(Transmitter *src, f32 *yaw, f32 *pitch) {
     f64 a;
     f32 lim;
 
     if (src != NULL) {
-        a = src->yaw;
+        a = src->pyr[1];
         a -= 3.141592654;
         if (a > 3.141592654) {
             a -= 6.283185308;
@@ -453,7 +451,7 @@ static inline void fn_8006DF34_angles(NcMarker *src, f32 *yaw, f32 *pitch) {
         *yaw = 0.0f;
     }
     if (src != NULL) {
-        *pitch = -src->pitch;
+        *pitch = -src->pyr[0];
     } else {
         *pitch = 0.0f;
     }
@@ -542,7 +540,7 @@ s32 StdCamUpdate(NcCamera *cam) {
     f32 v[5];
     u8 unused[12];
     f32 d[3];
-    NcMarker *src;
+    Transmitter *src;
     f32 yaw;
     f32 pitch;
     s32 turning;
@@ -582,10 +580,10 @@ s32 StdCamUpdate(NcCamera *cam) {
         cam->dist_current = inner->minrad;
     } else if (num_live_players == 1 && camPerformanceTest == 0) {
         cam->dist_current = inner->minrad * ADJUST_MAX_RAD_1PLAYER;
-    } else if (src->dist == 0) {
+    } else if (src->delay == 0) {
         cam->dist_current = inner->maxrad * ADJUST_MAX_RAD;
     } else {
-        cam->dist_current = src->dist;
+        cam->dist_current = src->delay;
     }
     cam->ring_dist[cam->histIndex] =
         CalcDist(&cam->direction, &cam->ring_pos[cam->histIndex], cam->planes, cam->yaw, cam->dist_current);
@@ -741,7 +739,7 @@ void StdCamStartUpdate(void) {
 
     if (ZOOM_FRAMES == MAX_ZOOM_FRAMES) {
         CamReset(&tmp);
-        CamInit(&tmp, (NcMarker*)gStartTransmitter);
+        CamInit(&tmp, gStartTransmitter);
 
         CalcDestination(&tmp);
 
@@ -1067,12 +1065,12 @@ void CalcFrustrumNormals(Vec3 *pos, Vec3 *unused, NcPlane *out, f32 angle) {
 
 
 
-static inline void fn_8006F16C_angles(NcMarker *src, f32 *yaw, f32 *pitch) {
+static inline void fn_8006F16C_angles(Transmitter *src, f32 *yaw, f32 *pitch) {
     f64 a;
     f32 lim;
 
     if (src != NULL) {
-        a = src->yaw;
+        a = src->pyr[1];
         a -= 3.141592654;
         if (a > 3.141592654) {
             a -= 6.283185308;
@@ -1084,7 +1082,7 @@ static inline void fn_8006F16C_angles(NcMarker *src, f32 *yaw, f32 *pitch) {
         *yaw = 0.0f;
     }
     if (src != NULL) {
-        *pitch = -src->pitch;
+        *pitch = -src->pyr[0];
     } else {
         *pitch = 0.0f;
     }
@@ -1128,7 +1126,7 @@ static inline void fn_8006F16C_settle(NcCamera *cam) {
 
 void StdCamInit(s32 arg0) {
     f32 v[5];
-    NcMarker *src;
+    Transmitter *src;
 
     StdCam = &StdCamera;
     if (arg0 != 0) {
@@ -1151,7 +1149,7 @@ void StdCamInit(s32 arg0) {
         fn_8006F16C_settle(StdCam);
     } else {
         CamReset(StdCam);
-        CamInit(StdCam, (NcMarker *)gStartTransmitter);
+        CamInit(StdCam, gStartTransmitter);
     }
 }
 
@@ -1172,7 +1170,7 @@ static inline f32 sqrtf(f32 x) {
     return x;
 }
 
-void CamInit(NcCamera *cam, NcMarker *src) {
+void CamInit(NcCamera *cam, Transmitter *src) {
     f32 yaw;
     f32 pitch;
     f32 v[10];
@@ -1181,7 +1179,7 @@ void CamInit(NcCamera *cam, NcMarker *src) {
     camera_data *inner;
 
     if (src != NULL) {
-        f64 a = src->yaw;
+        f64 a = src->pyr[1];
         a -= 3.141592654;
         if (a > 3.141592654) {
             a -= 6.283185308;
@@ -1193,7 +1191,7 @@ void CamInit(NcCamera *cam, NcMarker *src) {
         yaw = 0.0f;
     }
     if (src != NULL) {
-        pitch = -src->pitch;
+        pitch = -src->pyr[0];
     } else {
         pitch = 0.0f;
     }
@@ -1206,9 +1204,9 @@ void CamInit(NcCamera *cam, NcMarker *src) {
     cam->yaw = yaw;
     cam->pitch = pitch;
     if (src != NULL) {
-        cam->position.x = src->x;
-        cam->position.y = src->y;
-        cam->position.z = src->z;
+        cam->position.x = src->pos[0];
+        cam->position.y = src->pos[1];
+        cam->position.z = src->pos[2];
     }
     inner = gCurLevel->camera;
     cam->dist_current = inner->maxrad;
@@ -1388,15 +1386,15 @@ s32 CamGetPlayerAvgPos(f32 *out, s32 flags) {
 }
 
 
-static inline f32 EntDist(f32 *pos, NcMarker *e) {
-    f32 dx = pos[0] - e->x;
-    f32 dz = pos[2] - e->z;
+static inline f32 EntDist(f32 *pos, Transmitter *e) {
+    f32 dx = pos[0] - e->pos[0];
+    f32 dz = pos[2] - e->pos[2];
     f32 dist = fqdist(dx, dz);
 
     return dist;
 }
 
-NcMarker *GetTransmitter(f32 *pos) {
+Transmitter *GetTransmitter(f32 *pos) {
     s32 i;
     s32 best = -1;
     f32 bestDist = 0.0f;
@@ -1421,15 +1419,15 @@ NcMarker *GetTransmitter(f32 *pos) {
 }
 
 
-static inline f32 EntDistSq(f32 *p, NcMarker *e) {
-    f32 dx = p[0] - e->x;
-    f32 dy = p[1] - e->y;
-    f32 dz = p[2] - e->z;
+static inline f32 EntDistSq(f32 *p, Transmitter *e) {
+    f32 dx = p[0] - e->pos[0];
+    f32 dy = p[1] - e->pos[1];
+    f32 dz = p[2] - e->pos[2];
     return dx * dx + dy * dy + dz * dz;
 }
 
 
-NcMarker *GetTransmitter3D(f32 *p) {
+Transmitter *GetTransmitter3D(f32 *p) {
     f32 dx, dy, dz;
     s32 best = -1;
     f32 bestd = 0.0f;
@@ -1451,10 +1449,10 @@ NcMarker *GetTransmitter3D(f32 *p) {
     if (cur < 0) {
         Cur3DTransmitter = best;
     } else {
-        NcMarker *c = &sTriggerCameras[cur];
-        dx = p[0] - c->x;
-        dy = p[1] - c->y;
-        dz = p[2] - c->z;
+        Transmitter *c = &sTriggerCameras[cur];
+        dx = p[0] - c->pos[0];
+        dy = p[1] - c->pos[1];
+        dz = p[2] - c->pos[2];
         if (bestd <= 0.4444444444444444 * (dx * dx + dy * dy + dz * dz)) {
             MBTreeSetAlpha(c->node, 100, 0);
             Cur3DTransmitter = best;
