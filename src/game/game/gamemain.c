@@ -33,6 +33,7 @@
 #include "game/world/lights.h"
 #include "game/world/dynobjgrid.h"
 #include "game/world/dyngrid.h"
+#include "game/world/world.h"
 
 /*
  * game/game/gamemain.c -- the top-level game-flow TU (a slice of it).
@@ -142,8 +143,6 @@ extern void  ResetPlayerMissiles(void);
 extern void  ClearAllPlyrData(void);
 extern void  InitializeClockIRQ(void);
 extern void  vibrators_off(void);
-extern void  WorldRestoreInitState(void);
-extern void  ResetWorlds(void);
 extern void  InitItems(void);
 extern s32   good_wiz_enabled;
 extern s32   good_wiz_state;
@@ -184,7 +183,6 @@ extern s32   wave_timer_muted;
 extern f32   wave_time_total;
 extern f32   wave_time_left;
 extern s32   LoadValidWave(s32 code, s32 mask);
-extern void  NewWorld(s32 arg0);
 extern void  init_players(void);
 extern void  ResetItems(void);
 extern void  ClearControls(void);

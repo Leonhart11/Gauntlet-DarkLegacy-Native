@@ -32,6 +32,7 @@
 #include "game/world/btricol.h"
 #include "game/world/glue.h"
 #include "game/world/dyngrid.h"
+#include "game/world/world.h"
 typedef struct Vec3f {
     f32 x, y, z;
 } Vec3f;
@@ -48,7 +49,6 @@ f32 DistanceToClosestPlayer(f32 *);
 void DoPlayerTexMods(int);
 void DrawText(s32, s32, s32, u32, const char*, ...);
 s32 EnemyDescType(void *);
-void * FindWORLDOBJ(void *);
 s16* FindWobjWanim(void *);
 void GetPlayerPos(s32, void *);
 s32 ItemVisible(Item *);
@@ -63,8 +63,6 @@ s32 StartFXNoLoop(s32, void *);
 void StartGenHitFx(void *, s32, s32);
 void TriggerCameraActivate(s32, void *, void *, s32, s32, s32);
 char* WorldItemDesc(void);
-void WorldPsysActivate(void *);
-void WorldPsysDeActivate(void *);
 void * add_arrow(int, int, int, f32 *, f32 *, f32 *);
 s32 check_vacancy(s32, void *);
 s32 damage_enemy(void *, f32, s32, s32, s32, s32, s32);
@@ -253,7 +251,6 @@ extern void* CritterTypeLoaded(s32 type, s32 load);
 extern u32   FindWave(const s8* name);
 extern s32   towerGetLevelFlag(void* player, s32 flag);
 extern s32   towerAllPlayersMetBossReq(s32 flag);
-extern s32   FindWorldAnimNode(f32* point, f32 maxdist);
 extern u32   strlen(const char* text);
 extern s32   toupper(s32 c);
 extern char* strcpy(char* dst, const char* src);
@@ -522,7 +519,6 @@ extern void* CritterTypeLoaded(s32 type, s32 load);
 extern u32   FindWave(const s8* name);
 extern s32   towerGetLevelFlag(void* player, s32 flag);
 extern s32   towerAllPlayersMetBossReq(s32 flag);
-extern s32   FindWorldAnimNode(f32* point, f32 maxdist);
 extern u32   strlen(const char* text);
 extern s32   toupper(s32 c);
 extern char* strcpy(char* dst, const char* src);
@@ -2213,7 +2209,7 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
         DATA_S16(16) = PARAM_S16(8, 0);
         DATA_S16(18) = PARAM_S16(10, 0);
         strncpy(item->info->item.desc, instance->desc, 16);
-        DATA_S32(8) = FindWorldAnimNode(&matrix[12], 10.0f);
+        DATA_S32(8) = (s32)FindWorldAnimNode(&matrix[12], 10.0f);
         attach_geometry = 0;
         item->active |= 0x40;
         break;

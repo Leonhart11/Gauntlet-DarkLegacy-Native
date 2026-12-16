@@ -110,7 +110,7 @@ extern f32 gCameraCollisionResult[18];
 extern FloorCollisionResult gFloorCollisionResult;
 /* typed view of the collision channel (WorldCollide itself needs the raw array) */
 #define WCHAN ((WorldCollisionResult*)col_pos)
-extern WorldGridInfo gWorldInfo;
+extern WorldGridInfo gWorldInfo; /* world/world.c WorldInfo, through this file's grid view */
 /* world/btricol.c; declared here because this file cannot include the game
  * headers (its s32 is signed int, see the top). */
 extern f32 col_end_local[4];   /* query end, object space */

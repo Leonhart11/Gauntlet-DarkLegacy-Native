@@ -13,6 +13,7 @@
 #include "game/sound/sounds.h"
 #include "game/world/glue.h"
 #include "game/world/dyngrid.h"
+#include "game/world/world.h"
 
 /* auto/text_8008091C.c: get_player_pos from sabishii-bit's draft of get_player_pos (game/game/pmotion.c): their file with the other functions removed, names mapped to this project's symbols. */
 /*
@@ -1483,7 +1484,6 @@ typedef struct WorldInfo {
     /* 0xA0 */ s32                nworldpsys;
 } WorldInfo; /* size 0xA4 */
 
-extern WorldInfo gWorldInfo; /* 0x8028CA8C */
 
 #endif /* GAME_WORLDINFO_H */
 
@@ -1857,7 +1857,6 @@ extern s32 OtherPlayerOnOtherMovingObject(s32 i, u8* obj);
 extern s32 sumnerSpeechActive(void);
 extern s32 player_collis_exit(void* p);
 extern s32 msgPost(s32 code, s32 player, void* arg);
-extern u32 WorldObjGetAllFlags(WorldObj* obj);
 extern s32 damage_player(s32 i, f32 dmg, s32 mode, s32 flags, f32* dir);
 extern f32 DamageItem(void* target, u32 flags, s32 pidx, f32 range); /* hit test -> priority */
 extern void PlayerDamagedItem(Player* p, void* target, s32 exact); /* apply melee hit */

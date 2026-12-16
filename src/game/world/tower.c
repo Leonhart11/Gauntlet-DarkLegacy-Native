@@ -11,6 +11,7 @@
 #include "game/anim/atree.h"
 #include "game/audio/sndfx.h"
 #include "game/sound/sounds.h"
+#include "game/world/world.h"
 /* game/world/tower.c: 0x800a18e8-0x800a4870, merged from 20 single-function units. */
 
 /* ---- shared declarations ---- */
@@ -68,7 +69,6 @@ typedef struct {
     u8 _pad00[0x28];
     s32 nodeptr;
 } WorldObjView;
-extern WorldObjView *FindWORLDOBJ(char *);
 extern void *FindLookoutParam(s32);
 extern Player gPlayers[4];
 extern level_data *gCurLevel;
@@ -1364,7 +1364,7 @@ static inline void AwardShards(void) {
 
 static inline void ShowShards2(u16 mask, void *info, void *buf) {
     if (mask != 0) {
-        WorldObjView *obj = FindWORLDOBJ("L1WINDOWFRAME");
+        WorldObjView *obj = (WorldObjView *)FindWORLDOBJ("L1WINDOWFRAME");
         if (obj != NULL) {
             s32 i;
             GetWorldMat((mbnode *)obj->nodeptr, (f32 *)buf, 0);
@@ -1382,7 +1382,7 @@ static inline void ShowShards2(u16 mask, void *info, void *buf) {
 
 static inline void ShowShards(u16 mask, void *info, void *buf) {
     if (mask != 0) {
-        WorldObjView *obj = FindWORLDOBJ("L1WINDOWFRAME");
+        WorldObjView *obj = (WorldObjView *)FindWORLDOBJ("L1WINDOWFRAME");
         if (obj != NULL) {
             s32 i;
             GetWorldMat((mbnode *)obj->nodeptr, (f32 *)buf, 0);
@@ -1556,7 +1556,7 @@ void EnterTower(void) {
         }
     }
     if ((u16)m != 0) {
-        WorldObjView *obj = FindWORLDOBJ("L1WINDOWFRAME");
+        WorldObjView *obj = (WorldObjView *)FindWORLDOBJ("L1WINDOWFRAME");
         if (obj != NULL) {
             GetWorldMat((mbnode *)obj->nodeptr, (f32 *)buf, 0);
             pinfo = info;
@@ -1592,7 +1592,7 @@ void EnterTower(void) {
         if (f != 0) {
             ActivateSpecialTrigger(0xFF, 1);
         }
-        if ((obj = FindWORLDOBJ("L1RUNEPLACE")) != NULL) {
+        if ((obj = (WorldObjView *)FindWORLDOBJ("L1RUNEPLACE")) != NULL) {
             GetWorldMat((mbnode *)obj->nodeptr, (f32 *)buf, 0);
             pinfo2 = info;
             {
@@ -1607,7 +1607,7 @@ void EnterTower(void) {
         } else {
             ErrorPrintf("No object: RUNEPLACE");
         }
-        obj = FindWORLDOBJ("L1RUNE13");
+        obj = (WorldObjView *)FindWORLDOBJ("L1RUNE13");
         if (obj != NULL) {
             if (f != 0) {
                 GetWorldMat((mbnode *)obj->nodeptr, (f32 *)buf, 0);

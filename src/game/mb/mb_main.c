@@ -105,6 +105,7 @@ typedef unsigned long size_t;
 #include "game/pb/pb_texture.h"
 #include "game/pb/pb_window.h"
 #include "game/pb/pb_objregs.h"
+#include "game/world/world.h"
 
 /* ---- MB_MAIN globals (resolved via symbols.txt / auto data objects) ---- */
 /* Screen block hung off PBWINGLOBALS::screen (partial view: only the
@@ -120,7 +121,6 @@ typedef struct PBGLOBAL_FRAME {
 extern PBWINGLOBALS* gWinGlobals; /* 0x80344FC0 : window/model-mgr context ptr */
 
 
-extern u8 gDmaNullPacket;          /* MBInit registration blob (passed by address) */
 
 
 /* .sdata */

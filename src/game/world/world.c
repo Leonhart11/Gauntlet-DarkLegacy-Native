@@ -1,5 +1,6 @@
 /* game/world/world.c: 0x800A87C8-0x800AB8E0. From sabishii-bit's Gauntlet decomp (game/world/world.c), names mapped to this project's symbols. */
 #include "game/ps2/ml_error.h"
+#include "game/world/world.h"
 #include "game/ps2/ml_fmath.h"
 #include "game/sys/ml_mem.h"
 #include "game/mb/mb_util.h"
@@ -68,153 +69,6 @@ typedef unsigned long size_t;
 #endif
 
 /* ---- end types.h ---- */
-/* ---- from game/worldinfo.h ---- */
-#ifndef GAME_WORLDINFO_H
-#define GAME_WORLDINFO_H
-
-/* types.h: already included above */
-
-/* WorldInfo - the loaded world/level scene descriptor.
- *
- * GameCube global: gWorldInfo @ 0x8028CA8C, size 0xA4 (see config symbols.txt).
- *
- * Source of truth for the field names and offsets is the Xbox debug PDB:
- *   research/xbox_symbols/misc.h  ->  struct WORLDINFO  // Size=0xa4 (Id=2207)
- * The GameCube build uses this layout byte-for-byte; every offset below that
- * could be reached in the DOL was cross-checked against the GameCube
- * disassembly of the world/collision/item/camera consumers and matched the
- * Xbox layout exactly (no GC deltas).  Verified field offsets (base gWorldInfo):
- *   +0x04 wobjs   (obj array, stride 0x3C)   world.o, items.o
- *   +0x08 ctris                              WorldObjCollide
- *   +0x0C gridrow                            WorldCollide
- *   +0x18 worldmin[3] (lfs)                  camera.o, dyngrid.o, dynobjgrid.o
- *   +0x24 worldmax[3] (lfs)                  dyngrid.o, dynobjgrid.o
- *   +0x48 gridsize / +0x4C invgridsize (lfs) NextGrid
- *   +0x50 gridnumx / +0x54 gridnumz          NextGrid
- *   +0x58 checknum / +0x5C coltrichecked     WorldCollide / CTriListCollide
- *   +0x60 nwobjs                             items.o
- *   +0x68 iteminfo +0x6C iteminst +0x70 locators
- *   +0x74 niteminfos +0x78 niteminsts +0x7C nlocators   items.o
- *   +0x80 atreelist +0x84 model              world.o
- *
- * NOTE: the Xbox PDB struct tag is WORLDINFO; it is exposed here as WorldInfo
- * to match the GameCube global name gWorldInfo.  The world.c NonMatching model
- * treats a larger struct starting 0xE4 (228) bytes earlier at 0x8028C9A8 (a
- * separate preceding name/state buffer) so its documented offsets (obj@232,
- * count@324, ...) are (this struct's offset + 228): 232->+0x04, 324->+0x60.
- */
-
-struct worldobj;   /* Xbox worldobj   0x3C */
-struct coltri;     /* Xbox coltri     0x28 */
-struct GRIDROW;    /* Xbox GRIDROW    0x08 */
-struct GRIDENTRY;  /* Xbox GRIDENTRY  0x04 */
-struct iteminfo;   /* Xbox iteminfo   0x50 */
-struct iteminst;   /* Xbox iteminst   0x3C */
-struct locator;    /* Xbox locator    0x1C */
-struct atreelist;  /* Xbox atreelist  0x18 */
-struct worldanim;  /* Xbox worldanim  0x10 */
-struct animheader; /* Xbox animheader 0x1C */
-struct animdata;   /* Xbox animdata   0xA0 */
-struct WORLDPSYS;  /* Xbox WORLDPSYS  0x138 */
-
-typedef struct WorldInfo {
-    /* 0x00 */ s32                inited;
-    /* 0x04 */ struct worldobj*   wobjs;
-    /* 0x08 */ struct coltri*     ctris;
-    /* 0x0C */ struct GRIDROW*    gridrow;
-    /* 0x10 */ struct GRIDENTRY*  grid;
-    /* 0x14 */ char*              gridobjlist;
-    /* 0x18 */ f32                worldmin[3];
-    /* 0x24 */ f32                worldmax[3];
-    /* 0x30 */ f32                worldsize[3];
-    /* 0x3C */ f32                worldcenter[3];
-    /* 0x48 */ f32                gridsize;
-    /* 0x4C */ f32                invgridsize;
-    /* 0x50 */ s32                gridnumx;
-    /* 0x54 */ s32                gridnumz;
-    /* 0x58 */ s32                checknum;
-    /* 0x5C */ char*              coltrichecked;
-    /* 0x60 */ s32                nwobjs;
-    /* 0x64 */ s32                nctris;
-    /* 0x68 */ struct iteminfo*   iteminfo;
-    /* 0x6C */ struct iteminst*   iteminst;
-    /* 0x70 */ struct locator*    locators;
-    /* 0x74 */ s32                niteminfos;
-    /* 0x78 */ s32                niteminsts;
-    /* 0x7C */ s32                nlocators;
-    /* 0x80 */ struct atreelist*  atreelist;
-    /* 0x84 */ s32                model;
-    /* 0x88 */ s32                whitetex;
-    /* 0x8C */ struct worldanim*  worldanims;
-    /* 0x90 */ s32                nworldanims;
-    /* 0x94 */ struct animheader* animheader;
-    /* 0x98 */ struct animdata*   animdata;
-    /* 0x9C */ struct WORLDPSYS*  worldpsys;
-    /* 0xA0 */ s32                nworldpsys;
-} WorldInfo; /* size 0xA4 */
-
-extern WorldInfo gWorldInfo; /* 0x8028CA8C */
-
-#endif /* GAME_WORLDINFO_H */
-
-/* ---- end game/worldinfo.h ---- */
-/* ---- from game/worldobj.h ---- */
-#ifndef GAME_WORLDOBJ_H
-#define GAME_WORLDOBJ_H
-
-/* types.h: already included above */
-
-/* WorldObj - one node in the Gauntlet world scene-graph (Xbox "WORLD.OBJ").
- *
- * Authoritative field names + offsets come from the Xbox shell3D.pdb dump:
- *   research/xbox_symbols/misc.h  ->  "struct worldobj // Size=0x3c (Id=3253)".
- *
- * Every offset below was re-verified against the GameCube (GUNE5D) DOL asm of
- * src/game/world/world.c (WorldObjGetAllFlags, NewWorldObject, CreateWorldNode,
- * FindWORLDOBJ) via tools/gdl/fnasm.py.  The GC layout is identical to the Xbox
- * layout - same fields, same offsets, same 0x3C stride (CreateWorldNode/
- * FindWORLDOBJ index the array with `mulli ...,60`).
- *
- * GC vs Xbox notes:
- *   - flags lives at 0x10 on BOTH targets (an earlier work-order guess of
- *     "flags@0" was wrong; asm reads `lwz r0,16(r3)`).
- *   - src/game/world/world.c's local struct named 0x2C "child" and 0x2E
- *     "sibling"; that is inverted.  The asm shows 0x2E is recursed into with the
- *     current node passed as parent (= childidx) while 0x2C is iterated at the
- *     same tree level (= nextidx), matching the authoritative Xbox names used
- *     here: nextidx@0x2C, childidx@0x2E.
- *   - The struct is fully packed on both targets: every field is naturally
- *     aligned and contiguous, so no explicit padding members are required.
- */
-
-struct mbnode; /* g3d/mb display node (opaque here) */
-
-typedef struct worldobj {
-    char           desc[16];       /* 0x00 name / strcmp key ("PSYS" etc.)    */
-    s32            flags;          /* 0x10 object flag word                    */
-    s16            triggertype;    /* 0x14                                     */
-    s8             triggerstate;   /* 0x16                                     */
-    s8             ptriggerstate;  /* 0x17 previous trigger state             */
-    struct worldobj* parent;       /* 0x18 parent link (OR'd by GetAllFlags)  */
-    f32            pos[3];         /* 0x1C x, y, z                            */
-    struct mbnode* nodeptr;        /* 0x28 g3d display node                    */
-    s16            nextidx;        /* 0x2C next-sibling index (-1 = none)      */
-    s16            childidx;       /* 0x2E first-child index (-1 = none)       */
-    f32            rad;            /* 0x30 bounding radius                     */
-    s8             checked;        /* 0x34 traversal visited flag             */
-    s8             nocol;          /* 0x35 no-collision flag                   */
-    s16            nctris;         /* 0x36 collision triangle count           */
-    s32            ctriidx;        /* 0x38 collision triangle index           */
-} WorldObj;                        /* sizeof == 0x3C                          */
-
-#ifdef __MWERKS__
-/* offset-exact size guard (included by world.c and enemy.c) */
-typedef char _worldobj_size_check[sizeof(WorldObj) == 0x3C ? 1 : -1];
-#endif
-
-#endif /* GAME_WORLDOBJ_H */
-
-/* ---- end game/worldobj.h ---- */
 /* ---- from game/item.h ---- */
 #ifndef GAME_ITEM_H
 #define GAME_ITEM_H
@@ -1151,13 +1005,13 @@ s32 StartLoadWorldAnim(void* dir) {
 }
 
 /* WorldLoadModelStart: kick off the world model load. */
-void WorldLoadModelStart(void) {
-    MBOX_BGLoadModelDone();
+s32 WorldLoadModelStart(void) {
+    return MBOX_BGLoadModelDone();
 }
 
 /* WorldLoadModelDone: finish the world model load using the loaded handle. */
-void WorldLoadModelDone(s32 a) {
-    MBOX_BGLoadModelStart((const char *)a, gWorldInfo.model);
+void WorldLoadModelDone(const char *name) {
+    MBOX_BGLoadModelStart(name, gWorldInfo.model);
 }
 
 /* StartWorldLoad: multi-file "worlds"/"anim" load state machine. */

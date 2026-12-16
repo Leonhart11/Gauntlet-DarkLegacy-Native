@@ -26,6 +26,7 @@
 #include "game/audio/sndfx.h"
 #include "game/world/lights.h"
 #include "game/world/glue.h"
+#include "game/world/world.h"
 
 void DEMOInit(s32);
 void ARInit(s32, s32);
@@ -65,7 +66,6 @@ extern s32 sMovieIdx1;
 extern u64 gControllerButtons;
 extern u32 all_levels;
 extern void *sBootModelHandle;
-extern char gDmaNullPacket[4];
 extern s32 attract_wave;
 extern u8 fly_timing;
 extern s64 fly_start_time;

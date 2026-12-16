@@ -24,6 +24,7 @@
 #include "game/sound/sounds.h"
 #include "game/world/glue.h"
 #include "game/world/dyngrid.h"
+#include "game/world/world.h"
 /*
  * player.c -- GCN PLAYER.OBJ (shell3D.pdb module .\Release\PLAYER.OBJ), FULL MODULE.
  *
@@ -1721,7 +1722,6 @@ typedef struct WorldInfo {
     /* 0xA0 */ s32                nworldpsys;
 } WorldInfo; /* size 0xA4 */
 
-extern WorldInfo gWorldInfo; /* 0x8028CA8C */
 
 #endif /* GAME_WORLDINFO_H */
 
@@ -2670,7 +2670,6 @@ extern s32 inventory_model;
 extern s32 gDeathLightFx;
 extern s32 gChromeGoldTex;
 extern s32 gChromeSilverTex;
-extern u32 loaded_world;
 extern s32 sLastWorldLevel;
 extern void * sPowerupsBuf;
 extern void * sWeaponsBuf;
@@ -5154,7 +5153,6 @@ extern s32 gDeathLightFx;      /* exit FX color */
 extern s32 sLastWorldLevel;      /* secret-exit destination */
 extern s32 sWorldDataConst;      /* town level id */
 extern s32 gClockFrameNumber; /* frame parity counter */
-extern u32 loaded_world;      /* world loaded */
 extern s32 exit_progress;      /* level-clear/exit progress state */
 extern s32 ThermBlit[];   /* cleared at init_players (2 elems; unsized = absolute addr) */
 extern f32 xray_time_total;      /* x-ray range (mask & 8 powerup strength) */
@@ -5963,7 +5961,6 @@ extern s32 gDeathLightFx;      /* exit FX color */
 extern s32 sLastWorldLevel;      /* secret-exit destination */
 extern s32 sWorldDataConst;      /* town level id */
 extern s32 gClockFrameNumber; /* frame parity counter */
-extern u32 loaded_world;      /* world loaded */
 extern s32 exit_progress;      /* level-clear/exit progress state */
 extern s32 ThermBlit[];   /* cleared at init_players (2 elems; unsized = absolute addr) */
 extern f32 xray_time_total;      /* x-ray range (mask & 8 powerup strength) */
@@ -7452,7 +7449,6 @@ extern s32 gDeathLightFx;      /* exit FX color */
 extern s32 sLastWorldLevel;      /* secret-exit destination */
 extern s32 sWorldDataConst;      /* town level id */
 extern s32 gClockFrameNumber; /* frame parity counter */
-extern u32 loaded_world;      /* world loaded */
 extern s32 exit_progress;      /* level-clear/exit progress state */
 extern s32 ThermBlit[];   /* cleared at init_players (2 elems; unsized = absolute addr) */
 extern f32 xray_time_total;      /* x-ray range (mask & 8 powerup strength) */

@@ -22,6 +22,7 @@
 #include "game/sound/sounds.h"
 #include "game/world/glue.h"
 #include "game/world/dyngrid.h"
+#include "game/world/world.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -2011,7 +2012,6 @@ extern s32   damage_player(s32 player, f32 damage, s32 mode, u32 flags,
                            f32 *direction);
 extern f32   NormalVector(f32 *vector);
 extern f32   NormalVector2D(f32 *vector);
-extern u32   WorldObjGetAllFlags(void *object);
 /* Not via game/ps2/ml_fmath.h: CritterCalcTarget was compiled against an f32
  * return (no frsp after the call); ml_fmath.c defines it returning f64. */
 extern f32   SlowNormalVector(f32 *vector);

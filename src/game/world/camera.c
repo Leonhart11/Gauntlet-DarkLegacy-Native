@@ -24,6 +24,7 @@
 #include "game/sound/sounds.h"
 #include "game/world/glue.h"
 #include "game/world/worldcol.h"
+#include "game/world/world.h"
 /* camera.c -- head of CAMERA.OBJ (game camera system), NonMatching.
  *
  * Function names recovered from shell3D.pdb (CAMERA.OBJ) where anchored by a
@@ -707,7 +708,6 @@ typedef struct WorldInfo {
     /* 0xA0 */ s32                nworldpsys;
 } WorldInfo; /* size 0xA4 */
 
-extern WorldInfo gWorldInfo; /* 0x8028CA8C */
 
 #endif /* GAME_WORLDINFO_H */
 

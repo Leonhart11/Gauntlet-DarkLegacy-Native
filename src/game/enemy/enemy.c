@@ -21,6 +21,7 @@
 #include "game/anim/atree.h"
 #include "game/sound/sounds.h"
 #include "game/world/glue.h"
+#include "game/world/world.h"
 
 /* ENEMY.OBJ owns the parallel type tables at 0x8011AF48..0x8011BFF8.
  * The Xbox PDB corroborates the 36-byte type/desc/prefix record and the
@@ -744,7 +745,6 @@ extern void* ItemCollide(f32 rad, f32* probe, f32* pos, s32 a, s32 b);
 extern s32 EnemyItemCollision(s32 a, void* obj);
 
 /* 0x80045FE4 - enemy-vs-world-object damage (type from wobj flag nibble) */
-extern u32 WorldObjGetAllFlags(void* wobj);
 
 /* 0x8004CE38 - pick turn direction: which of +/-step headings nears the player */
 

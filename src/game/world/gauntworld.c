@@ -23,6 +23,7 @@
 #include "game/world/dynobjgrid.h"
 #include "game/world/glue.h"
 #include "game/world/dyngrid.h"
+#include "game/world/world.h"
 
 /* ---- world animation (worldinfo.h only forward-declares these) ---- */
 struct worldanim {
@@ -212,8 +213,6 @@ extern f32 WorldEndTime;
 extern f32 gWorldFloorMinY;
 extern f32 gBossRuneTime;
 extern f32 gGameTime;
-extern s32 *loaded_colworld;
-extern s32 *loaded_world;
 extern s32 gBoss398;
 extern s32 gBossDead;
 extern s32 gBossType;
@@ -260,9 +259,6 @@ extern s32 gLastRealmLevel;
 extern s32 gLastRealmWorld;
 extern s32 gLoadedLevel;
 extern s32 gLoadedWorld;
-extern s32 worldobj_mem_size;
-extern s32 worldanim_mem_size;
-extern s32 worldcol_mem_size;
 extern s32 optionsAudioAndPrefs30[];
 extern s32 sCurLevelHasCameras;
 extern s32 sCurWorldIndex;
@@ -292,20 +288,13 @@ void DoWorldAnimation(void);
 void PrintWorldMemSizes(void);
 
 /* ---- functions defined elsewhere ---- */
-s32 DoWorldAnimSub(struct worldanim *, struct animdata *, u8 *);
 s32 StartFXMissile(s32 sound, s32 arg1, f32 *pos, s32 arg3, s32 arg4, s32 arg5, s32 arg6, f32 vol);
 void SfxSetDamage(s32, s32, s32, f32, f32, f32);
 void ScaleFX(s32, f32, f32, f32);
-void WorldLoadModelDone(char *);
-s32 WorldLoadModelStart(void);
-s32 StartWorldLoad(s32);
-s32 StartLoadWorldAnim(char *);
-s32 FinishLoadWorldAnim(void);
 void GetEnemyDir(char *, s32, s32);
 void FinishEnemyLoad(s32);
 s32 CritterLoadStartNext(void);
 s32 CritterLoadDone(s32);
-s32 LoadWorldDone(char *);
 int sprintf(char *, const char *, ...);
 s32 CritterLoadFile(void *, char *);
 void AllocEnemy(s32, s32);
@@ -316,7 +305,6 @@ void DoGoodWizard(void);
 void ProcessSpewItems(void);
 s32 CamGetPlayerAvgPos(f32 *, s32);
 void StartEnterFX(f32 *);
-WorldObj *FindWORLDOBJ(char *);
 void TransitionBlitShow(s32);
 s32 DeleteEffect(s32 handle, s32 arg1);
 s32 towerGetRuneNearStat(s32, s32);
@@ -337,7 +325,6 @@ void AppendBigapePowerupsToScene(void);
 void mini_inventory_setup(void);
 void InitEffects(void);
 void SumnerInit(void);
-void WorldSaveInitState(void);
 char *strcpy(char *, const char *);
 int toupper(int c);
 
@@ -376,7 +363,7 @@ void DoWorldAnimation(void) {
             AnimScaleDeltas = (f32 *)hdr->CompressUnit;
             for (i = 0; i < *count; i++) {
                 if (p->worldanims[i].seqinfo != NULL) {
-                    DoWorldAnimSub(&p->worldanims[i], p->animdata + i, arg);
+                    DoWorldAnimSub(&p->worldanims[i], (void **)(p->animdata + i), arg);
                 }
             }
         }
@@ -683,13 +670,13 @@ s32 GauntLoadWorld(s32 arg0, s32 arg1) {
         }
     }
     if (loaded_world != NULL) {
-        total += loaded_world[0] + loaded_world[0x50 / 4] * 3;
-        total += loaded_world[0x58 / 4];
+        total += ((s32 *)loaded_world)[0] + ((s32 *)loaded_world)[0x50 / 4] * 3;
+        total += ((s32 *)loaded_world)[0x58 / 4];
     }
     if (loaded_colworld != NULL) {
-        total += loaded_colworld[0];
-        total += loaded_colworld[0x50 / 4] * 2;
-        total += loaded_colworld[0x58 / 4];
+        total += ((s32 *)loaded_colworld)[0];
+        total += ((s32 *)loaded_colworld)[0x50 / 4] * 2;
+        total += ((s32 *)loaded_colworld)[0x58 / 4];
     }
     return total;
 }
