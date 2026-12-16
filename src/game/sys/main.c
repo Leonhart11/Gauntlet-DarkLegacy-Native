@@ -25,6 +25,7 @@
 #include "game/audio/adstream.h"
 #include "game/audio/sndfx.h"
 #include "game/world/lights.h"
+#include "game/world/glue.h"
 
 void DEMOInit(s32);
 void ARInit(s32, s32);
@@ -97,7 +98,6 @@ void ResetModels(void);
 void game_init_data(void);
 void LockModels(s32);
 void game_main(void);
-s32 LoadModel(const char *, void **, s32, s32);
 void main_init(void);
 void test_movies(void);
 void ScreenSaver(void);

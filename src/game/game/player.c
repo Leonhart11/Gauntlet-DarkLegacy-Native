@@ -22,6 +22,7 @@
 #include "game/anim/action.h"
 #include "game/anim/atree.h"
 #include "game/sound/sounds.h"
+#include "game/world/glue.h"
 /*
  * player.c -- GCN PLAYER.OBJ (shell3D.pdb module .\Release\PLAYER.OBJ), FULL MODULE.
  *
@@ -2439,8 +2440,6 @@ extern s32 DrawText(s32 x, s32 y, s32 font, u32 rgb, void *fmt, ...);
 /* scene nodes */
 
 /* math / world */
-extern void GetObjWorldMat(void *mat, void *fwd, void *pos);
-extern void UpdateObjWorldMat(void *mat);
 extern f32 get_actual_screen_pos(s32 a, void *out1, void *out2, void *pos);
 extern void add_target(void *mat);
 extern s32 DamageColor(u32 flags);
@@ -2649,7 +2648,6 @@ extern void DrawGlowText(f32 scale, s32 x, s32 y, void *text);
 extern s32 memCardErrorPrompt();
 extern s32 saveMenuPrompt(void *prompt, void *options, s32 n);
 extern void OptionsSetup(void);
-extern void UpdateObjOffsets(void *mat, void *fwd, void *pos);
 extern void ShopLoadData(void);
 extern s32 InLevel(void *entry);
 extern void SfxDeleteParented(void *node, s32 a, s32 player);
@@ -2728,7 +2726,7 @@ static inline void fn_80074734_SetPos(u8 *arg0, s32 arg1, f32 *pos) {
     *(f32 *)(*(u8 **)(arg0 + 0x74) + 0x30) = pos[0];
     *(f32 *)(*(u8 **)(arg0 + 0x74) + 0x34) = pos[1];
     *(f32 *)(*(u8 **)(arg0 + 0x74) + 0x38) = pos[2];
-    GetObjWorldMat((f32 *)(arg0 + 0x14), (f32 *)(arg0 + 0x844), (f32 *)(arg0 + 0x838));
+    GetObjWorldMat((OBJGRP*)(f32 *)(arg0 + 0x14), (f32 *)(arg0 + 0x844), (f32 *)(arg0 + 0x838));
     *(s16 *)(arg0 + 0x964) |= 0x20;
 }
 
@@ -2755,7 +2753,7 @@ void PlayerSetGrabbed(u8 *arg0, s32 arg1, f32 *arg2) {
         *(f32 *)(*(u8 **)(arg0 + 0x74) + 0x34) = arg2[1];
         *(f32 *)(*(u8 **)(arg0 + 0x74) + 0x38) = arg2[2];
     }
-    GetObjWorldMat((f32 *)(arg0 + 0x14), (f32 *)(arg0 + 0x844), (f32 *)(arg0 + 0x838));
+    GetObjWorldMat((OBJGRP*)(f32 *)(arg0 + 0x14), (f32 *)(arg0 + 0x844), (f32 *)(arg0 + 0x838));
     *(s16 *)(arg0 + 0x964) |= 0x20;
 }
 
@@ -3877,7 +3875,7 @@ s32 do_players(void) {
                 }
 
                 if (!sel) {
-                    GetObjWorldMat(p->mat, p->anchor_fwd, p->anchor_pos);
+                    GetObjWorldMat((OBJGRP*)p->mat, p->anchor_fwd, p->anchor_pos);
                     if (p->atree_root != NULL && *p->atree_root != 0) {
                         WorldVector((f32*)((u8*)*p->atree_root + 0x30), p->beacon_pos,
                                     p->mat);
@@ -6271,7 +6269,7 @@ static inline void ResetPlayerState(s32 i, Player* p) {
         p->prev_pos[2] = p->pos[2];
         if ((p->hud_flags & 0x20) == 0) {
             UpdateObjWorldMat((void *)p->mat);
-            UpdateObjOffsets(p->mat, p->anchor_fwd, p->anchor_pos);
+            UpdateObjOffsets((OBJGRP*)p->mat, p->anchor_fwd, p->anchor_pos);
         }
         ((mbnode*)p->shadow)->mat[3][0] = ((mbnode*)p->node)->mat[3][0];
         ((mbnode*)p->shadow)->mat[3][1] = ((mbnode*)p->node)->mat[3][1];
@@ -9443,9 +9441,9 @@ void init_got_it(void) {
 
 void UpdatePlayerWorldMat(u8 *arg0, s32 arg1) {
     if (!(*(s16 *)(arg0 + 0x964) & 0x20)) {
-        UpdateObjWorldMat(arg0 + 0x14);
+        UpdateObjWorldMat((OBJGRP*)(arg0 + 0x14));
         if (arg1 != 0) {
-            UpdateObjOffsets(arg0 + 0x14, arg0 + 0x844, arg0 + 0x838);
+            UpdateObjOffsets((OBJGRP*)(arg0 + 0x14), (f32*)(arg0 + 0x844), (f32*)(arg0 + 0x838));
         }
     }
 }

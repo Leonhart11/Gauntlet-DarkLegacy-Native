@@ -10,6 +10,7 @@
 #include "game/anim/action.h"
 #include "game/anim/atree.h"
 #include "game/sound/sounds.h"
+#include "game/world/glue.h"
 
 /* auto/text_8008091C.c: get_player_pos from sabishii-bit's draft of get_player_pos (game/game/pmotion.c): their file with the other functions removed, names mapped to this project's symbols. */
 /*
@@ -1973,7 +1974,6 @@ extern s32 cam_screen_max_y;
 extern s32 cam_screen_max_x;
 extern s32 cam_screen_min_x;
 extern f32 FloorPos(f32* position, s32 mode, f32 fallback, f32 radius);
-extern void UpdateObjOffsets(f32* dst, f32* src1, f32* src2);
 extern void get_actual_screen_pos(s32 camera, f32* x, f32* y, f32* position);
 extern void* ItemCollide(f32* from, f32* to, f32* out, s32 all, f32 radius);
 extern u8* gBossObj;
@@ -2002,14 +2002,12 @@ static f32 new_offset[16][2] = {
 extern f32 gDefaultPlayerPosition[];
 extern f32 sPlayerStartPositions[];
 extern f32 gPlayerStartYaw;
-extern void GetObjWorldMat(f32* mat, f32* fwd, f32* anchor);
 extern void UpdatePlayerWorldMat(Player* p, s32 a2);
 extern f32 sin(f32 angle);
 extern f32 cos(f32 angle);
 WorldObj* last_floor_obj; /* last floor WorldObj hit (read by newcam.c) */
 f32 last_floor_y;       /* its floor height */
 
-extern s32 CheckMat4(f32* mat);
 extern s32 GetPlayerDMotion(Player* p, f32 angle);
 extern s32 PlayerCollideEnemies(Player* p, f32* from, f32* pos, f32* out,
                                 s32 a5, u8** out2, f32 range, f32 height);
@@ -2141,7 +2139,7 @@ void get_player_pos(s32 playerIdx, s32 mode) {
     if (p->state != 1 && p->state != 4) {
         return;
     }
-    GetObjWorldMat(p->mat, p->anchor_fwd, p->anchor_pos);
+    GetObjWorldMat((OBJGRP*)p->mat, p->anchor_fwd, p->anchor_pos);
     rand4 = RandInt(4);
 
     if (gGameMode == MG_ROUND_START || level_intro_state != 0) {
@@ -2520,7 +2518,7 @@ s32 try_location(u8 *a, Player *b, f32 *pos, f32 *out, s32 *outRes, s32 flag) {
     b->pos[0] = pos[0];
     b->pos[1] = pos[1];
     b->pos[2] = pos[2];
-    UpdateObjOffsets(b->mat, b->anchor_fwd, b->anchor_pos);
+    UpdateObjOffsets((OBJGRP*)b->mat, b->anchor_fwd, b->anchor_pos);
     if (gGameMode != 0x400C && camreset_mode == 0 && gBossCamActive == 0) {
         get_actual_screen_pos(0, &x, &y, b->col_pos);
         if (x < (f32)(cam_screen_min_x + 0x1E) || x > (f32)(cam_screen_max_x - 0x1E) ||
@@ -3515,7 +3513,7 @@ void PlayerMotion(Player* p) {
     oldpos[2] = p->effectpos[2];
 
     if ((p->hud_flags & 0x20) != 0) {
-        GetObjWorldMat(p->mat, (f32*)((u8*)p + 0x844),
+        GetObjWorldMat((OBJGRP*)p->mat, (f32*)((u8*)p + 0x844),
                     (f32*)((u8*)p + 0x838));
         if (level_exit_code != 0 &&
             (players_must_stop != 0 || good_wiz_exit_now != 0)) {

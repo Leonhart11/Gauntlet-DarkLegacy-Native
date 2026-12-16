@@ -2,6 +2,7 @@
 /* GLUE.OBJ: model loading and OBJGRP world-matrix helpers shared by the
  * world runtime and the item system (.text 0x8005A1EC..0x8005A738). */
 #include "types.h"
+#include "game/world/glue.h"
 #include "game/enemy.h"
 #include "game/mbobject.h"
 #include "game/ps2/ml_fmath.h"
@@ -175,7 +176,7 @@ void UpdateObjColOffset(OBJGRP* group, f32* offset)
     }
 }
 
-int CheckMat4(void)
+int CheckMat4(f32* mat)
 {
     return 1;
 }

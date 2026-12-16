@@ -8,6 +8,7 @@
 #include "game/ps2/ml_fmath.h"
 #include "game/mb/mb_blit.h"
 #include "game/sound/sounds.h"
+#include "game/world/glue.h"
 
 
 typedef struct PowerupItemView {
@@ -111,7 +112,6 @@ s32 StartFXSub(s32, void *, s32, s32, f32);
 void SfxSetDamage(s32, s32, s32, f32, f32, f32);
 void SfxSetMorph(s32, s32, s32, f32);
 f32 FloorPos(void *pos, s32, f32, f32);
-void UpdateObjWorldMat(void *);
 int sprintf(char *, const char *, ...);
 void add_target(void *);
 void StartGoodWizard(void);
@@ -420,7 +420,7 @@ void ProcessSpewItems(void) {
         }
         damp(&sSpewItems[i].vx, fr);
         damp(&sSpewItems[i].vz, fr);
-        UpdateObjWorldMat((char *)sSpewItems[i].item + 4);
+        UpdateObjWorldMat((OBJGRP*)((char *)sSpewItems[i].item + 4));
     }
 }
 

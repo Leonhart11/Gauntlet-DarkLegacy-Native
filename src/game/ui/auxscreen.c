@@ -11,6 +11,7 @@
 #include "game/anim/atree.h"
 #include "game/audio/sndfx.h"
 #include "game/sound/sounds.h"
+#include "game/world/glue.h"
 
 typedef struct AuxObj {
     u8 _pad00[0x30];
@@ -140,7 +141,6 @@ void add_target(void *);
 s32 IsGoldActive(void);
 void SetSkinFX(void *, s32, f32, s32, s32);
 f32 atan2(f32, f32);
-void UpdateObjWorldMat(void *);
 s32 active_player_edge(s32);
 void delete_map_blits(void);
 void PlayVQMovie(char *);
@@ -157,7 +157,6 @@ void DrawTextKeepScale(s32, s32, s32, s32, char *, f32);
 void FontSetShadowColor(s32);
 void DrawGlowText(s32, s32, char *, f32);
 s32 LoadGauntWorldDone(s32, s32);
-s32 LoadModel(char *, s32, s32, s32);
 int sprintf(char *, char *, ...);
 void AllocMBMem(void);
 void GameDataInit(s32, s32, s32);
@@ -563,7 +562,7 @@ void calc_good_wiz_attn(s32 arg0, s32 arg1) {
     v[1] = good_wiz_yaw;
     v[2] = 0.0f;
     CreatePYRMatrix(gGoodWiz.worldmat, v);
-    UpdateObjWorldMat(gGoodWiz.worldmat);
+    UpdateObjWorldMat((OBJGRP*)gGoodWiz.worldmat);
 }
 
 void calc_wizard_pos(f32 *out) {

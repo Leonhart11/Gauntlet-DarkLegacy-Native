@@ -14,6 +14,7 @@
 #include "game/pb/pb_objregs.h"
 #include "game/audio/sndfx.h"
 #include "game/sound/sounds.h"
+#include "game/world/glue.h"
 
 typedef struct {
     s32 x;
@@ -62,7 +63,6 @@ void init_player_select(s32);
 void new_attract_mode(s32, s32);
 void InitCamera(s32);
 void AllocMBMem(void);
-s32 LoadModel(char *, s32, s32, s32);
 void SelectLoadStart(void);
 int sprintf(char *, char *, ...);
 s32 any_level(s32);

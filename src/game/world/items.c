@@ -30,6 +30,7 @@
 #include "game/audio/sndfx.h"
 #include "game/sound/sounds.h"
 #include "game/world/btricol.h"
+#include "game/world/glue.h"
 typedef struct Vec3f {
     f32 x, y, z;
 } Vec3f;
@@ -62,7 +63,6 @@ void StartFXMat(s32, void *);
 s32 StartFXNoLoop(s32, void *);
 void StartGenHitFx(void *, s32, s32);
 void TriggerCameraActivate(s32, void *, void *, s32, s32, s32);
-void UpdateObjWorldMat(void *);
 char* WorldItemDesc(void);
 void WorldPsysActivate(void *);
 void WorldPsysDeActivate(void *);
@@ -72,7 +72,6 @@ s32 damage_enemy(void *, f32, s32, s32, s32, s32, s32);
 s32 damage_player(s32, f32, s32, u32, f32*);
 s32 did_generate(void *, s32);
 s32 find_enemy_slot(s32, s32);
-int LoadModel(void *, void *, int, int);
 void get_info_type(iteminfo *, s32 *, s32 *, s32 *, s32 *, char **);
 f32 print_closest_item(f32, f32 *, Item **);
 f32 DamageItem(Item *, f32, u32, s32);
@@ -465,7 +464,6 @@ extern f32 sumner_appear_time;
 void del_target(void *);
 void add_target(void *);
 void SetPlayerVars(void);
-void GetObjWorldMat(void *, f32 *, f32 *);
 void ProcessItemWobjs(void);
 void init_got_it(void);
 s32 towerAllPlayersMetLevelReq(s32);
@@ -2333,7 +2331,7 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
         MBTreeSetFlags(item->objgrp.node, 2, 0);
     }
     UpdateObjWorldMat(&item->objgrp);
-    UpdateObjOffsets(&item->objgrp.worldmat[0][0],
+    UpdateObjOffsets(&item->objgrp,
                 item->coll_offset, item->coll_offset);
     MBTreeSetZMod(item->objgrp.node, 20.0f, 1);
 
@@ -3662,7 +3660,7 @@ void ProcessItems(void) {
         if (o->active & 0x8100) {
             continue;
         }
-        GetObjWorldMat(o->objgrp.worldmat[0], o->coll_offset, o->coll_offset);
+        GetObjWorldMat(&o->objgrp, o->coll_offset, o->coll_offset);
         type = o->info->type;
         if (type == -n) {
             continue;

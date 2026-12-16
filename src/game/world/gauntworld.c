@@ -21,6 +21,7 @@
 #include "game/sound/sounds.h"
 #include "game/world/lights.h"
 #include "game/world/dynobjgrid.h"
+#include "game/world/glue.h"
 
 /* ---- world animation (worldinfo.h only forward-declares these) ---- */
 struct worldanim {
@@ -305,7 +306,6 @@ s32 CritterLoadStartNext(void);
 s32 CritterLoadDone(s32);
 s32 LoadWorldDone(char *);
 int sprintf(char *, const char *, ...);
-s32 LoadModel(const char *, void *, s32, s32);
 s32 CritterLoadFile(void *, char *);
 void AllocEnemy(s32, s32);
 void CritterLoadAllTypes(s32);

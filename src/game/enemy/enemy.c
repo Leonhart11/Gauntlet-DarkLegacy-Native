@@ -20,6 +20,7 @@
 #include "game/anim/action.h"
 #include "game/anim/atree.h"
 #include "game/sound/sounds.h"
+#include "game/world/glue.h"
 
 /* ENEMY.OBJ owns the parallel type tables at 0x8011AF48..0x8011BFF8.
  * The Xbox PDB corroborates the 36-byte type/desc/prefix record and the
@@ -487,7 +488,6 @@ s32 check_vacancy(s32 index, f32* pos);             /* validate spawn position *
 void enemy_death_fx(Enemy* enemy);                     /* garm2 death-direction FX */
 
 /* --- cross-module callees --- */
-extern void UpdateObjColOffset(f32* worldmat, f32* coll_offset); /* refresh coll_pos */
 extern s32 DeleteEffect(s32 idx, s32 mode);         /* sfx.c 0x80097790 */
 extern void* EnemyWallCollide(f32 rad, f32* from, f32* to, f32* hitnrm); /* world probe */
 extern s32 SlideAlongWall(f32 rad, f32* pos, f32* trans, f32* hitnrm, f32* out);
@@ -700,8 +700,6 @@ extern s32 enemy_node_deleting;      /* node-delete reentry guard */
 extern s32 heal_player(Player* player, f32 amount);
 extern void do_heal_players(f32 amount, Player* player, f32 (*matrix)[4]);
 extern void ModifyDamage(f32 armor, f32* damage, u32* damage_type, u32 shield);
-extern void UpdateObjWorldMat(f32* matrix);
-extern void UpdateObjOffsets(f32* matrix, f32* coll_offset, f32* attn_offset);
 extern void SetEnemyObj(Enemy* e, s32 type, s32 level);
 extern s32 AddEnemyHitCol(f32* position, f32* matrix, s32 damage_type, s32 alt,
                        s32 type, f32 scale);
@@ -724,8 +722,6 @@ extern s32 MaxRightPathIndex;   /* 0x80344724 active milestone count */
 /* --- generate_enemy externs --- */
 extern s32 check_enemy_pos(f32* start, f32* out, s32 slot);
 extern void init_enemy(s32 slot, f32* pos, s32 type, s32 level, s32 spew);
-extern void UpdateObjWorldMat(f32* worldmat);              /* claim grid cell */
-extern void UpdateObjOffsets(f32* worldmat, f32* coll_offset, f32* attn_offset);
 extern void StartGenFX(f32* pos, s32 level);
 extern s32 gBossType;
 extern s32 gBossDying;
@@ -766,7 +762,6 @@ s32 enemy_ai_control(s32 index);
 extern MBTextMsg* DrawTextKeepScale(f32 scale, s32 x, s32 y, s32 font, s32 color, char* txt);
 extern void find_closest_player(s32 index);
 extern void ProcessSkinFX(f32* a, void* node, s32 c);
-extern void GetObjWorldMat(f32* mat, f32* colloff, f32* attnoff);
 extern void enemy_attack_control(Enemy* e);
 extern f32 atan2(f32 y, f32 x);
 extern void SetSkinFX(skinfx* fx, s32 base, s32 frames, s32 loops, f32 rate);
@@ -803,7 +798,6 @@ extern s32 NextGridItem(void);
 extern f32 gWorldFloorMinY;
 extern f32 FloorPos(f32 fallback, f32 radius, f32* position, s32 mode);
 extern void init_enemy_vars(int slot, f32 scale, int spew);
-extern void GetObjWorldMat(f32* worldmat, f32* coll_offset, f32* attn_offset);
 
 
 /* Forward declarations for the whole TU.  The definition order below is
@@ -1148,7 +1142,7 @@ void do_enemy_move(int index)
         e->trans[0] = 0.0f;
         e->trans[1] = 0.0f;
         e->trans[2] = 0.0f;
-        UpdateObjColOffset(&e->objgrp.worldmat[0][0], e->coll_offset);
+        UpdateObjColOffset(&e->objgrp, e->coll_offset);
         e->route = get_turn_dir(&e->objgrp.worldmat[3][0],
                                gPlayers[e->coll_pnum].pos);
         do_enemy_attack(index);
@@ -1234,7 +1228,7 @@ void do_enemy_move(int index)
                     e->trans[2] = 0.0f;
                 }
             }
-            UpdateObjColOffset(&e->objgrp.worldmat[0][0], e->coll_offset);
+            UpdateObjColOffset(&e->objgrp, e->coll_offset);
             if (other != 0 && alg == 0) {
                 e->route = get_turn_dir(&e->objgrp.worldmat[3][0],
                                        &other->objgrp.worldmat[3][0]);
@@ -1278,7 +1272,7 @@ void do_enemy_move(int index)
             e->trans[0] = 0.0f;
             e->trans[1] = 0.0f;
             e->trans[2] = 0.0f;
-            UpdateObjColOffset(&e->objgrp.worldmat[0][0], e->coll_offset);
+            UpdateObjColOffset(&e->objgrp, e->coll_offset);
             if (alg == 0) {
                 if (e->coll_ip->objgrp.node != 0) {
                     e->route = get_turn_dir(&e->objgrp.worldmat[3][0],
@@ -3554,7 +3548,7 @@ void move_logic12(int index)
             e->objgrp.worldmat[3][0] = e->dest[0];
             e->objgrp.worldmat[3][1] = e->dest[1];
             e->objgrp.worldmat[3][2] = e->dest[2];
-            UpdateObjColOffset(&e->objgrp.worldmat[0][0], e->coll_offset);
+            UpdateObjColOffset(&e->objgrp, e->coll_offset);
             e->mode1 = 1;
         }
         break;
@@ -5277,7 +5271,7 @@ void do_enemies(void)
                 if (e->type == gBossType) {
                     break;
                 }
-                GetObjWorldMat(&e->objgrp.worldmat[0][0], e->coll_offset,
+                GetObjWorldMat(&e->objgrp, e->coll_offset,
                             e->attn_offset);
                 if (time_stop_active != 0) {
                     e->atree.animinfo.starttime += gClockFrameStep;
@@ -5301,15 +5295,15 @@ void do_enemies(void)
                     e->anim_done = (e->action == e->daction) ? -1 : 0;
                 }
                 ProcessSkinFX((f32*)&e->skinfx, e->objgrp.node, 0);
-                UpdateObjWorldMat(&e->objgrp.worldmat[0][0]);
+                UpdateObjWorldMat(&e->objgrp);
                 break;
             case 6:
-                GetObjWorldMat(&e->objgrp.worldmat[0][0], e->coll_offset,
+                GetObjWorldMat(&e->objgrp, e->coll_offset,
                             e->attn_offset);
                 shown++;
                 break;
             case 8:
-                GetObjWorldMat(&e->objgrp.worldmat[0][0], e->coll_offset,
+                GetObjWorldMat(&e->objgrp, e->coll_offset,
                             e->attn_offset);
                 shown++;
                 if (e->type == gBossType) {
@@ -5340,7 +5334,7 @@ void do_enemies(void)
                     e->objgrp.worldmat[3][1] =
                         (f32)(10.0 * gClockFrameStep +
                               e->objgrp.worldmat[3][1]);
-                    UpdateObjWorldMat(&e->objgrp.worldmat[0][0]);
+                    UpdateObjWorldMat(&e->objgrp);
                     goto sync;
                 } else {
                     s32 cc;
@@ -5373,7 +5367,7 @@ void do_enemies(void)
                         kill_enemy(i);
                         break;
                     }
-                    UpdateObjWorldMat(&e->objgrp.worldmat[0][0]);
+                    UpdateObjWorldMat(&e->objgrp);
                     goto sync;
                 }
             sync:
@@ -6005,8 +5999,8 @@ s32 damage_enemy(Enemy* e, f32 amount, s32 player_index, s32 damage_type,
                     CopyMat4(&e->objgrp.worldmat[0][0], saved_matrix);
                     SetEnemyObj(e, e->type, 1);
                     CopyMat4(saved_matrix, &e->objgrp.worldmat[0][0]);
-                    UpdateObjWorldMat(&e->objgrp.worldmat[0][0]);
-                    UpdateObjOffsets(&e->objgrp.worldmat[0][0], e->coll_offset,
+                    UpdateObjWorldMat(&e->objgrp);
+                    UpdateObjOffsets(&e->objgrp, e->coll_offset,
                                  e->attn_offset);
                     MBTreeClearFlags(e->objgrp.node, 2, 0);
                 }
@@ -6497,8 +6491,8 @@ s32 generate_enemy(f32* pos, s32 type, s32 level, f32* dir, s32 spew,
         return -3;
     }
 placed:
-    UpdateObjWorldMat(&e->objgrp.worldmat[0][0]);
-    UpdateObjOffsets(&e->objgrp.worldmat[0][0], e->coll_offset, e->attn_offset);
+    UpdateObjWorldMat(&e->objgrp);
+    UpdateObjOffsets(&e->objgrp, e->coll_offset, e->attn_offset);
     e->action = 1;
     {
         u32 animation = e->actionlist[1].animidx;
@@ -6647,7 +6641,7 @@ s32 check_enemy_pos(f32* start, f32* out, s32 slot)
         }
         e->objgrp.worldmat[3][1] = floorY;
     }
-    UpdateObjColOffset(&e->objgrp.worldmat[0][0], e->coll_offset);
+    UpdateObjColOffset(&e->objgrp, e->coll_offset);
     if (EnemyCollidePlayer(slot, 1, start, pos, rad, hht) >= 0) {
         return 0;
     }
@@ -6816,7 +6810,7 @@ void init_enemy(s32 slot, f32* pos, s32 type, s32 level, s32 spew)
         /* Both multiplies precede the final single-precision rounding. */
         health = (f32)((0.333 * health) * level);
     }
-    GetObjWorldMat(&e->objgrp.worldmat[0][0], e->coll_offset, e->attn_offset);
+    GetObjWorldMat(&e->objgrp, e->coll_offset, e->attn_offset);
     if (e->objgrp.node != NULL) {
         e->objgrp.worldmat[3][0] = pos[0];
         e->objgrp.worldmat[3][1] = pos[1];
@@ -6830,8 +6824,8 @@ void init_enemy(s32 slot, f32* pos, s32 type, s32 level, s32 spew)
         }
         e->objgrp.worldmat[3][1] = e->objgrp.worldmat[3][1] + e->flooroffset;
     }
-    UpdateObjWorldMat(&e->objgrp.worldmat[0][0]);
-    UpdateObjOffsets(&e->objgrp.worldmat[0][0], e->coll_offset, e->attn_offset);
+    UpdateObjWorldMat(&e->objgrp);
+    UpdateObjOffsets(&e->objgrp, e->coll_offset, e->attn_offset);
     e->floory = e->objgrp.worldmat[3][1];
     if (e->shadow != NULL) {
         /* Park the shadow on the body node's world translation. The target
@@ -6860,8 +6854,6 @@ struct atreeheader;
 extern s32   game_frame_count;
 extern s32   gEnemyTypeToId[];
 extern void  InitEnemyMissiles(s32 idx);
-extern s32   AllocModel(const char* name, void** outData);
-extern s32   LoadModel(const char* name, void** outData, s32 initTexMods, s32 model);
 extern f32 gDefaultPlayerPosition[3];
 /* Level variants 4..7 use the retail suffixes A/B/S/F, not a numeric level. */
 char desc_suffix_chars[5] = "ABSF";

@@ -22,6 +22,7 @@
 #include "game/pb/pb_frame.h"
 #include "game/anim/atree.h"
 #include "game/sound/sounds.h"
+#include "game/world/glue.h"
 /* camera.c -- head of CAMERA.OBJ (game camera system), NonMatching.
  *
  * Function names recovered from shell3D.pdb (CAMERA.OBJ) where anchored by a
@@ -1868,7 +1869,6 @@ void CopyCam(void* source, void* destination);
 void UpdatePlayerWorldMat(void* player, s32 anchor);
 void init_stage_info(void);
 void DiffRate_8002951C(s32 camIdx);
-void UpdateObjAttnOffset(struct OBJGRP* group, f32* offset);
 
 f32 camera_approach_yaw(void* cam, f32 target);
 f32 camera_lerp_yaw(f32 current, f32 target);
