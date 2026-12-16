@@ -511,14 +511,14 @@ typedef struct DmgFxNode {
     struct DmgFxNode *parent;
 } DmgFxNode;
 
-static inline void fn_800915BC_setScale(mbnode *obj, f32 x, f32 y, f32 z) {
+static inline void nodeSetScale(mbnode *obj, f32 x, f32 y, f32 z) {
     obj->scale[0] = x;
     obj->scale[1] = y;
     obj->scale[2] = z;
 }
 
 
-static inline void fn_800915BC_setScaleXZ(u8 *obj, f32 xy, f32 z) {
+static inline void nodeSetScalePercent(u8 *obj, f32 xy, f32 z) {
     f32 s;
     f32 t;
 
@@ -526,10 +526,10 @@ static inline void fn_800915BC_setScaleXZ(u8 *obj, f32 xy, f32 z) {
     t = z;
     s *= 0.01;
     t *= 0.01;
-    fn_800915BC_setScale((mbnode *)obj, s, s, t);
+    nodeSetScale((mbnode *)obj, s, s, t);
 }
 
-static inline void fn_800915BC_getParentScale(mbnode *obj, f32 *x, f32 *y, f32 *z) {
+static inline void nodeGetParentScale(mbnode *obj, f32 *x, f32 *y, f32 *z) {
     u8 *p;
 
     *x = 1.0f;
@@ -554,12 +554,12 @@ void DmgFxNodeUpdate(u8 *obj, s32 flag, f32 a, f32 b, f32 c, f32 d) {
     f32 sz;
 
     if (obj != NULL) {
-        fn_800915BC_setScaleXZ(obj, a, b);
+        nodeSetScalePercent(obj, a, b);
         if (flag != 0) {
             CopyMat3(gIdentityMatrix, obj);
             WYawMat3(d, obj);
             WPitchMat3(c, obj);
-            fn_800915BC_getParentScale((mbnode *)obj, &sx, &sy, &sz);
+            nodeGetParentScale((mbnode *)obj, &sx, &sy, &sz);
             if (0.0 != sx) {
                 *(f32 *)(obj + 0x40) /= sx;
             }
@@ -887,7 +887,7 @@ typedef struct EnemyDeathFxPool {
 
 #define EffectInfo (*(EnemyDeathFxPool *)EffectInfo)
 
-static inline s32 fn_80091B98_play(s32 sound, s32 arg1, s32 arg2, s32 arg3) {
+static inline s32 StartFXSub_EnemyDeath(s32 sound, s32 arg1, s32 arg2, s32 arg3) {
     EnemyDeathFxPool *data = &EffectInfo;
     s32 idx = -1;
     EnemyDeathFxHeader *sub;
@@ -908,7 +908,7 @@ static inline s32 fn_80091B98_play(s32 sound, s32 arg1, s32 arg2, s32 arg3) {
     return idx;
 }
 
-static inline void fn_80091B98_setpos(EnemyDeathFxPool *data, s32 idx, f32 *pos) {
+static inline void SfxSetPhysics_EnemyDeath(EnemyDeathFxPool *data, s32 idx, f32 *pos) {
     EnemyDeathFxEffect *ent;
     if (idx >= 0) {
         ent = &data->ents[idx];
@@ -927,13 +927,13 @@ static inline void fn_80091B98_setpos(EnemyDeathFxPool *data, s32 idx, f32 *pos)
 }
 
 
-static inline void fn_80091B98_scale(EnemyDeathFxVec *dst, EnemyDeathFxVec *src, f64 s) {
+static inline void enemyDeathVecScale(EnemyDeathFxVec *dst, EnemyDeathFxVec *src, f64 s) {
     dst->x = s * src->x;
     dst->y = s * src->y;
     dst->z = s * src->z;
 }
 
-static inline EnemyDeathFxVec fn_80091B98_scaled(EnemyDeathFxVec *v, f64 s) {
+static inline EnemyDeathFxVec enemyDeathVecScaled(EnemyDeathFxVec *v, f64 s) {
     EnemyDeathFxVec r;
     r.x = s * v->x;
     r.y = s * v->y;
@@ -941,7 +941,7 @@ static inline EnemyDeathFxVec fn_80091B98_scaled(EnemyDeathFxVec *v, f64 s) {
     return r;
 }
 
-static inline void fn_80091B98_setposv(EnemyDeathFxPool *data, s32 idx, EnemyDeathFxVec pos) {
+static inline void SfxSetPhysics_EnemyDeathVec(EnemyDeathFxPool *data, s32 idx, EnemyDeathFxVec pos) {
     EnemyDeathFxEffect *ent;
     if (idx >= 0) {
         ent = &data->ents[idx];
@@ -959,7 +959,7 @@ static inline void fn_80091B98_setposv(EnemyDeathFxPool *data, s32 idx, EnemyDea
     }
 }
 
-static inline void fn_80091B98_applyflags(EnemyDeathFxEffect *ent, s32 flags) {
+static inline void SfxSetDamage_EnemyDeathEntry(EnemyDeathFxEffect *ent, s32 flags) {
     if ((flags & 0xF) >= 5) {
         flags &= ~0xC;
     }
@@ -970,15 +970,15 @@ static inline void fn_80091B98_applyflags(EnemyDeathFxEffect *ent, s32 flags) {
     ent->owner = 0;
 }
 
-static inline void fn_80091B98_setflags(EnemyDeathFxPool *data, s32 idx, s32 flags) {
+static inline void SfxSetDamage_EnemyDeath(EnemyDeathFxPool *data, s32 idx, s32 flags) {
     if (idx >= 0) {
-        fn_80091B98_applyflags(&data->ents[idx], flags);
+        SfxSetDamage_EnemyDeathEntry(&data->ents[idx], flags);
     }
 }
 
 
 
-static inline s32 fn_80091B98_playd(EnemyDeathFxPool *data, s32 sound, s32 arg1, s32 arg2, s32 arg3, f32 vol) {
+static inline s32 StartFXSub_EnemyDeathPool(EnemyDeathFxPool *data, s32 sound, s32 arg1, s32 arg2, s32 arg3, f32 vol) {
     EnemyDeathFxHeader *sub = &data->subs[sound];
     s32 idx = -1;
     u32 handle = sub->atree;
@@ -994,7 +994,7 @@ static inline s32 fn_80091B98_playd(EnemyDeathFxPool *data, s32 sound, s32 arg1,
     return idx;
 }
 
-static inline void fn_80091B98_move(EnemyDeathFxPool *data, s32 idx, f32 *pos) {
+static inline void SfxSetPhysics_EnemyDeathLoop(EnemyDeathFxPool *data, s32 idx, f32 *pos) {
     EnemyDeathFxEffect *ent;
     s32 i;
 
@@ -1278,7 +1278,7 @@ typedef struct {
     BagFxEffect entries[1];
 } BagFxPool;
 
-static inline s32 fn_800920E0_play(s32 sound, s32 arg1, s32 arg2, s32 arg3, f32 vol) {
+static inline s32 StartFXSub_BagGlobal(s32 sound, s32 arg1, s32 arg2, s32 arg3, f32 vol) {
     BagFxPool *data = (BagFxPool *)EffectInfo;
     BagFxHeader *snd = &data->info[sound];
     s32 idx = -1;
@@ -1294,7 +1294,7 @@ static inline s32 fn_800920E0_play(s32 sound, s32 arg1, s32 arg2, s32 arg3, f32 
     return idx;
 }
 
-static inline s32 fn_800920E0_playd(BagFxPool *data, s32 sound, s32 arg1, s32 arg2, s32 arg3, f32 vol) {
+static inline s32 StartFXSub_BagPool(BagFxPool *data, s32 sound, s32 arg1, s32 arg2, s32 arg3, f32 vol) {
     BagFxHeader *snd = &data->info[sound];
     s32 idx = -1;
 
@@ -1309,7 +1309,7 @@ static inline s32 fn_800920E0_playd(BagFxPool *data, s32 sound, s32 arg1, s32 ar
     return idx;
 }
 
-static inline void fn_800920E0_setposf(BagFxPool *data, s32 idx, f32 *pos, f32 *rot, f32 a0, f32 v98) {
+static inline void SfxSetPhysics_BagArr(BagFxPool *data, s32 idx, f32 *pos, f32 *rot, f32 a0, f32 v98) {
     BagFxEffect *ent;
 
     if (idx >= 0) {
@@ -1335,7 +1335,7 @@ static inline void fn_800920E0_setposf(BagFxPool *data, s32 idx, f32 *pos, f32 *
     }
 }
 
-static inline void fn_800920E0_setpos(BagFxPool *data, s32 idx, BagFxVec *pos, BagFxVec *rot, f32 a0, f32 v98) {
+static inline void SfxSetPhysics_BagVec(BagFxPool *data, s32 idx, BagFxVec *pos, BagFxVec *rot, f32 a0, f32 v98) {
     BagFxEffect *ent;
 
     if (idx >= 0) {
@@ -1360,7 +1360,7 @@ static inline void fn_800920E0_setpos(BagFxPool *data, s32 idx, BagFxVec *pos, B
     }
 }
 
-static inline s32 fn_800920E0_playh(BagFxPool *data, s32 sound, s32 arg1, s32 arg2, s32 arg3, f32 vol) {
+static inline s32 StartFXSub_Bag(BagFxPool *data, s32 sound, s32 arg1, s32 arg2, s32 arg3, f32 vol) {
     BagFxHeader *snd = &data->info[sound];
     s32 idx = -1;
     u32 handle = snd->atree;
@@ -1376,7 +1376,7 @@ static inline s32 fn_800920E0_playh(BagFxPool *data, s32 sound, s32 arg1, s32 ar
     return idx;
 }
 
-static inline void fn_800920E0_move(BagFxPool *data, s32 idx, f32 *pos, f32 *rot) {
+static inline void SfxSetPhysics_BagFixed(BagFxPool *data, s32 idx, f32 *pos, f32 *rot) {
     BagFxEffect *ent;
     s32 i;
 
@@ -1404,7 +1404,7 @@ static inline void fn_800920E0_move(BagFxPool *data, s32 idx, f32 *pos, f32 *rot
     }
 }
 
-static inline void fn_800920E0_move2(BagFxEffect *entries, s32 idx, f32 *pos, f32 *rot, f32 x, f32 y) {
+static inline void SfxSetPhysics_Bag(BagFxEffect *entries, s32 idx, f32 *pos, f32 *rot, f32 x, f32 y) {
     BagFxEffect *ent;
     s32 i;
 
@@ -1450,13 +1450,13 @@ s32 StartBagFX(f32 *origin, struct Item *item, f32 scale) {
     rot.x = 0.26179938783333334 + Random(1.0471976f);
     rot.y = 0.0f;
     rot.z = 0.0f;
-    idx = fn_800920E0_playh(data, 0x44, (s32)origin, 0x200004, 0, 3.0f);
+    idx = StartFXSub_Bag(data, 0x44, (s32)origin, 0x200004, 0, 3.0f);
     if (idx >= 0) {
         data->entries[idx].fxhit = 0x45;
         data->entries[idx].hit_audio = 0;
         data->entries[idx].wall_sound = 0;
     }
-    fn_800920E0_move2(data->entries, idx, pos, (f32 *)&rot, spd, tm);
+    SfxSetPhysics_Bag(data->entries, idx, pos, (f32 *)&rot, spd, tm);
     data->entries[idx].additem = (s32)item;
     return idx;
 }
@@ -1485,7 +1485,7 @@ typedef struct EnterFxPool {
 
 #define EffectInfo (*(EnterFxPool *)EffectInfo)
 
-static inline s32 fn_800922A0_inline(s32 arg0, s32 flags, s32 state) {
+static inline s32 StartFXSub_Enter(s32 arg0, s32 flags, s32 state) {
     EnterFxPool *data = &EffectInfo;
     EnterFxHeader *sub = &data->sub;
     s32 idx = -1;
@@ -1503,7 +1503,7 @@ static inline s32 fn_800922A0_inline(s32 arg0, s32 flags, s32 state) {
 
 s32 StartEnterFX(f32 *pos) {
     s32 flags = 0x80880;
-    s32 idx = fn_800922A0_inline((s32)pos, flags, 0x43);
+    s32 idx = StartFXSub_Enter((s32)pos, flags, 0x43);
     return idx;
 }
 #undef EffectInfo
@@ -1545,7 +1545,7 @@ typedef struct BlockFxPlayer {
 #define EffectInfo (*(BlockFxPool *)EffectInfo)
 
 
-static inline void fn_8009233C_attachSound(BlockFxPool *t, s32 idx, s32 parent) {
+static inline void SfxSetParent_Block(BlockFxPool *t, s32 idx, s32 parent) {
     if (idx >= 0) {
         BlockFxEffect *s = (BlockFxEffect *)((u8 *)&t->ents[0] + idx * sizeof(BlockFxEffect));
         MBNodeSetParent((void *)s->node, (void *)parent);
@@ -1555,15 +1555,15 @@ static inline void fn_8009233C_attachSound(BlockFxPool *t, s32 idx, s32 parent) 
     }
 }
 
-static inline void fn_8009233C_setupSound(BlockFxPool *t, s32 idx, s32 player) {
+static inline void blockFxAttachToPlayer(BlockFxPool *t, s32 idx, s32 player) {
     if (idx >= 0) {
         MBTreeSetColor((void *)t->ents[idx].node, class_color[gPlayers[player].class_id], 1);
         MBTreeSetAlpha((void *)t->ents[idx].node, 0x40, 1);
-        fn_8009233C_attachSound(t, idx, (s32)gPlayers[player].node);
+        SfxSetParent_Block(t, idx, (s32)gPlayers[player].node);
     }
 }
 
-static inline s32 fn_8009233C_playEntry(BlockFxPool *t, BlockFxHeader *entry, s32 snd, s32 flags, f32 f) {
+static inline s32 StartFXSubHeader_Block(BlockFxPool *t, BlockFxHeader *entry, s32 snd, s32 flags, f32 f) {
     s32 idx = -1;
 
     if (entry->atree != 0) {
@@ -1577,7 +1577,7 @@ static inline s32 fn_8009233C_playEntry(BlockFxPool *t, BlockFxHeader *entry, s3
     return idx;
 }
 
-static inline s32 fn_8009233C_play(BlockFxPool *t, s32 snd, s32 flags, f32 f) {
+static inline s32 StartFXSub_Block(BlockFxPool *t, s32 snd, s32 flags, f32 f) {
     BlockFxHeader *entry;
 
     if (snd < 0 || snd >= 0xDA) {
@@ -1585,15 +1585,15 @@ static inline s32 fn_8009233C_play(BlockFxPool *t, s32 snd, s32 flags, f32 f) {
         return -1;
     }
     entry = (BlockFxHeader *)t + snd;
-    return fn_8009233C_playEntry(t, entry, snd, flags, f);
+    return StartFXSubHeader_Block(t, entry, snd, flags, f);
 }
 
 s32 StartBlockFX(s32 arg0, f32 f) {
     BlockFxPool *data = &EffectInfo;
     s32 flags = 0x80980;
-    s32 idx = fn_8009233C_play(data, 0x42, flags, f);
+    s32 idx = StartFXSub_Block(data, 0x42, flags, f);
 
-    fn_8009233C_setupSound(data, idx, arg0);
+    blockFxAttachToPlayer(data, idx, arg0);
     return idx;
 }
 #undef EffectInfo
@@ -1638,7 +1638,7 @@ typedef struct {
 #define gOneVector (*(ComboFxVec *)gOneVector)
 
 
-static inline s32 fn_80092464_spawnData(ComboFxPool *data, s32 arg0, s32 sound, s32 flags) {
+static inline s32 StartFXSub_Combo(ComboFxPool *data, s32 arg0, s32 sound, s32 flags) {
     s32 idx = -1;
     ComboFxHeader *sub;
 
@@ -1658,7 +1658,7 @@ static inline s32 fn_80092464_spawnData(ComboFxPool *data, s32 arg0, s32 sound, 
     return idx;
 }
 
-static inline void fn_80092464_place2(ComboFxPool *data, s32 idx, ComboFxVec *pos) {
+static inline void SfxSetLight_Combo(ComboFxPool *data, s32 idx, ComboFxVec *pos) {
     if (idx >= 0) {
         data->entries[idx].lightrad = 10.0f;
         if (pos != NULL) {
@@ -1673,11 +1673,11 @@ static inline void fn_80092464_place2(ComboFxPool *data, s32 idx, ComboFxVec *po
     }
 }
 
-static inline s32 fn_80092464_getSound(ComboFxColorTable *t, s32 n) {
+static inline s32 comboFxType(ComboFxColorTable *t, s32 n) {
     return t->types[n];
 }
 
-static inline ComboFxVec *fn_80092464_getVec(ComboFxColorTable *t, s32 n) {
+static inline ComboFxVec *comboFxLightColor(ComboFxColorTable *t, s32 n) {
     return (ComboFxVec *)((f32 (*)[3])t->vecs)[t->vecIdx[n]];
 }
 
@@ -1690,16 +1690,16 @@ s32 StartComboFX(f32 *pos, s32 arg1, s32 arg2) {
 
     if (arg2 >= 0) {
         flags = 0x80980;
-        idx = fn_80092464_spawnData(data, (s32)pos, tbl->mainType, flags);
+        idx = StartFXSub_Combo(data, (s32)pos, tbl->mainType, flags);
         if (idx >= 0) {
             MBTreeSetColor((void *)data->entries[idx].node, class_color[arg2], 1);
             MBTreeSetAmbientAdd((void *)data->entries[idx].node, 0x1FF, 1);
-            fn_80092464_place2(data, idx, fn_80092464_getVec(tbl, arg2));
+            SfxSetLight_Combo(data, idx, comboFxLightColor(tbl, arg2));
         }
     }
     if (arg1 >= 0) {
         flags = 0x400880;
-        idx2 = fn_80092464_spawnData(data, (s32)pos, fn_80092464_getSound(tbl, arg1), flags);
+        idx2 = StartFXSub_Combo(data, (s32)pos, comboFxType(tbl, arg1), flags);
         idx = idx2;
         if (idx2 >= 0) {
             MBTreeSetAmbientAdd((void *)data->entries[idx].node, 0x1FF, 1);
@@ -1732,7 +1732,7 @@ typedef struct LevelUpFxPool {
 
 #define EffectInfo (*(LevelUpFxPool *)EffectInfo)
 
-static inline s32 fn_800926BC_inline(s32 arg0, s32 sound, s32 flags) {
+static inline s32 StartFXSub_LevelUp(s32 arg0, s32 sound, s32 flags) {
     LevelUpFxPool *data = &EffectInfo;
     s32 idx = -1;
     LevelUpFxHeader *sub;
@@ -1753,7 +1753,7 @@ static inline s32 fn_800926BC_inline(s32 arg0, s32 sound, s32 flags) {
     return idx;
 }
 s32 StartLevelUpFX(s32 arg0, s32 arg1) {
-    s32 idx = fn_800926BC_inline(arg0, gLevelUpFx[arg1], 0x880800);
+    s32 idx = StartFXSub_LevelUp(arg0, gLevelUpFx[arg1], 0x880800);
     return idx;
 }
 #undef EffectInfo
@@ -1955,7 +1955,7 @@ typedef struct MagicHealFxPool {
 
 #define EffectInfo (*(MagicHealFxPool *)EffectInfo)
 
-static inline s32 fn_800929C8_inline(s32 arg0, s32 flags, s32 state) {
+static inline s32 StartFXSub_MagicHeal(s32 arg0, s32 flags, s32 state) {
     MagicHealFxPool *data = &EffectInfo;
     MagicHealFxHeader *sub = &data->sub;
     s32 idx = -1;
@@ -1971,7 +1971,7 @@ static inline s32 fn_800929C8_inline(s32 arg0, s32 flags, s32 state) {
     return idx;
 }
 
-static inline void fn_800929C8_setScaleIdx(s32 idx, f32 s) {
+static inline void ScaleFX_MagicHealIdx(s32 idx, f32 s) {
     MagicHealFxPool *data = &EffectInfo;
     MagicHealFxEffect *ent = &data->ents[idx];
 
@@ -1983,7 +1983,7 @@ static inline void fn_800929C8_setScaleIdx(s32 idx, f32 s) {
     }
 }
 
-static inline void fn_800929C8_setScale(MagicHealFxEffect *ent, f32 s) {
+static inline void ScaleFX_MagicHeal(MagicHealFxEffect *ent, f32 s) {
     if (ent->node != NULL) {
         MBTreeSetFlags((mbnode *)ent->node, 8, 0);
         ent->node->scale_x = s;
@@ -1992,7 +1992,7 @@ static inline void fn_800929C8_setScale(MagicHealFxEffect *ent, f32 s) {
     }
 }
 
-static inline f32 fn_800929C8_clampScale(f32 s) {
+static inline f32 clampScaleToOne(f32 s) {
     if (s > 1.0) {
         s = 1.0f;
     }
@@ -2004,11 +2004,11 @@ static inline f32 fn_800929C8_clampScale(f32 s) {
 s32 StartMagicHealFX(f32 *pos, f32 scale) {
     MagicHealFxPool *data = &EffectInfo;
     f32 s = 0.03125 * scale;
-    s32 idx = fn_800929C8_inline((s32)pos, 0x880, 0x33);
+    s32 idx = StartFXSub_MagicHeal((s32)pos, 0x880, 0x33);
     MagicHealFxPool *view;
     MagicHealFxNode *obj;
 
-    s = fn_800929C8_clampScale(s);
+    s = clampScaleToOne(s);
     view = (MagicHealFxPool *)((u8 *)data + idx * sizeof(MagicHealFxEffect));
     obj = view->ents[0].node;
     view = (MagicHealFxPool *)view->ents;
@@ -2046,7 +2046,7 @@ typedef struct MagicPlayerFxPool {
 
 #define EffectInfo (*(MagicPlayerFxPool *)EffectInfo)
 
-static inline s32 fn_80092AC0_inline(s32 arg0, s32 flags, s32 state) {
+static inline s32 StartFXSub_MagicPlayer(s32 arg0, s32 flags, s32 state) {
     MagicPlayerFxPool *data = &EffectInfo;
     MagicPlayerFxHeader *sub = &data->sub;
     s32 idx = -1;
@@ -2064,7 +2064,7 @@ static inline s32 fn_80092AC0_inline(s32 arg0, s32 flags, s32 state) {
 
 s32 StartMagicPlayerFX(f32 *pos) {
     s32 flags = 0x880;
-    s32 idx = fn_80092AC0_inline((s32)pos, flags, 0x22);
+    s32 idx = StartFXSub_MagicPlayer((s32)pos, flags, 0x22);
     return idx;
 }
 #undef EffectInfo
@@ -2129,7 +2129,7 @@ typedef struct {
 #define gOneVector (*(ThrowMagicFxVec *)gOneVector)
 #define EffectInfo (*(ThrowMagicFxPool *)EffectInfo)
 
-static inline s32 fn_80092B58_alloc(ThrowMagicFxPool *data, s32 id, s32 arg0) {
+static inline s32 StartFXSub_ThrowMagic(ThrowMagicFxPool *data, s32 id, s32 arg0) {
     s32 idx = -1;
     ThrowMagicFxHeader *def;
 
@@ -2150,7 +2150,7 @@ static inline s32 fn_80092B58_alloc(ThrowMagicFxPool *data, s32 id, s32 arg0) {
     return idx;
 }
 
-static inline void fn_80092B58_setsrc(ThrowMagicFxEffect *entries, s32 idx, ThrowMagicFxVec *pos, ThrowMagicFxVec *vel, f32 vol) {
+static inline void SfxSetPhysics_ThrowMagic(ThrowMagicFxEffect *entries, s32 idx, ThrowMagicFxVec *pos, ThrowMagicFxVec *vel, f32 vol) {
     ThrowMagicFxEffect *ent;
     if (idx >= 0) {
         ent = &entries[idx];
@@ -2176,7 +2176,7 @@ static inline void fn_80092B58_setsrc(ThrowMagicFxEffect *entries, s32 idx, Thro
     }
 }
 
-static inline void fn_80092B58_setsound2(ThrowMagicFxEffect *entries, s32 idx, s32 sound, s32 arg4) {
+static inline void SfxSetHit_ThrowMagic(ThrowMagicFxEffect *entries, s32 idx, s32 sound, s32 arg4) {
     ThrowMagicFxEffect *ent;
     if (idx >= 0) {
         ent = &entries[idx];
@@ -2186,7 +2186,7 @@ static inline void fn_80092B58_setsound2(ThrowMagicFxEffect *entries, s32 idx, s
     }
 }
 
-static inline void fn_80092B58_setup(ThrowMagicFxEffect *entries, s32 idx, s32 flags, s32 arg2, f32 arg3, f32 arg4) {
+static inline void SfxSetDamage_ThrowMagic(ThrowMagicFxEffect *entries, s32 idx, s32 flags, s32 arg2, f32 arg3, f32 arg4) {
     ThrowMagicFxEffect *ent;
     if (idx >= 0) {
         ent = &entries[idx];
@@ -2201,7 +2201,7 @@ static inline void fn_80092B58_setup(ThrowMagicFxEffect *entries, s32 idx, s32 f
     }
 }
 
-static inline void fn_80092B58_setpos(ThrowMagicFxPool *data, s32 idx, ThrowMagicFxVec *pos, f32 scale) {
+static inline void SfxSetLight_ThrowMagic(ThrowMagicFxPool *data, s32 idx, ThrowMagicFxVec *pos, f32 scale) {
     if (idx >= 0) {
         data->entries[idx].lightrad = 1.5 * scale;
         if (pos != NULL) {
@@ -2226,12 +2226,12 @@ s32 StartThrowMagicFX(f32 *src, ThrowMagicFxVec *pos, u32 flags, s32 arg3, s32 a
     s32 type;
 
     type = flags & 0xF;
-    idx = fn_80092B58_alloc(data, tbl->throwid[(u8)flags & 0xF], (s32)src);
-    fn_80092B58_setsrc(data->entries, idx, pos, &tbl->pyr, vol);
-    fn_80092B58_setsound2(data->entries, idx, tbl->magicid[type], arg4);
-    fn_80092B58_setup(data->entries, idx, flags, arg3, arg6, arg7);
+    idx = StartFXSub_ThrowMagic(data, tbl->throwid[(u8)flags & 0xF], (s32)src);
+    SfxSetPhysics_ThrowMagic(data->entries, idx, pos, &tbl->pyr, vol);
+    SfxSetHit_ThrowMagic(data->entries, idx, tbl->magicid[type], arg4);
+    SfxSetDamage_ThrowMagic(data->entries, idx, flags, arg3, arg6, arg7);
     data->entries[idx].hitscale = scale;
-    fn_80092B58_setpos(data, idx, &(*(ThrowMagicFxVec (*)[8])tbl->vecs)[tbl->vecIdx[type]], arg7);
+    SfxSetLight_ThrowMagic(data, idx, &(*(ThrowMagicFxVec (*)[8])tbl->vecs)[tbl->vecIdx[type]], arg7);
     return idx;
 }
 #undef fw_color
@@ -2281,7 +2281,7 @@ typedef struct {
 
 #define gOneVector (*(MagicFxVec *)gOneVector)
 
-static inline void fn_80092DF4_applyflags(MagicFxEffect *ent, s32 flags, s32 arg2, f32 arg3, f32 arg4) {
+static inline void SfxSetDamage_MagicEntry(MagicFxEffect *ent, s32 flags, s32 arg2, f32 arg3, f32 arg4) {
     if ((flags & 0xF) >= 5) {
         flags &= ~0xC;
     }
@@ -2292,7 +2292,7 @@ static inline void fn_80092DF4_applyflags(MagicFxEffect *ent, s32 flags, s32 arg
     ent->owner = arg2 + 1;
 }
 
-static inline void fn_80092DF4_setup(MagicFxPool *data, s32 idx, s32 flags, s32 arg2, f32 arg3, f32 arg4) {
+static inline void SfxSetDamage_Magic(MagicFxPool *data, s32 idx, s32 flags, s32 arg2, f32 arg3, f32 arg4) {
     MagicFxEffect *ent;
     if (idx >= 0) {
         ent = &data->entries[idx];
@@ -2307,7 +2307,7 @@ static inline void fn_80092DF4_setup(MagicFxPool *data, s32 idx, s32 flags, s32 
     }
 }
 
-static inline void fn_80092DF4_setscale(MagicFxEffect *ent, f32 scale) {
+static inline void ScaleFX_Magic(MagicFxEffect *ent, f32 scale) {
     if ((u32)ent->node != 0) {
         MBTreeSetFlags((mbnode *)ent->node, 8, 0);
         *(f32 *)(ent->node + 0x40) = scale;
@@ -2316,7 +2316,7 @@ static inline void fn_80092DF4_setscale(MagicFxEffect *ent, f32 scale) {
     }
 }
 
-static inline void fn_80092DF4_setpos(MagicFxPool *data, s32 idx, MagicFxVec *pos, f32 v10) {
+static inline void SfxSetLight_Magic(MagicFxPool *data, s32 idx, MagicFxVec *pos, f32 v10) {
     if (idx >= 0) {
         data->entries[idx].lightrad = v10;
         if (pos != NULL) {
@@ -3335,7 +3335,7 @@ typedef struct {
     u8 pad8[0x335C - 8];
 } FamiliarFxPlayer;
 
-static inline void fn_80093918_setvel(FamiliarFxEffect *entries, s32 idx, FamiliarFxVec *pos, f32 a0) {
+static inline void SfxSetPhysics_Familiar(FamiliarFxEffect *entries, s32 idx, FamiliarFxVec *pos, f32 a0) {
     FamiliarFxEffect *ent;
 
     if (idx >= 0) {
@@ -3357,7 +3357,7 @@ static inline void fn_80093918_setvel(FamiliarFxEffect *entries, s32 idx, Famili
     }
 }
 
-static inline void fn_80093918_setflags(FamiliarFxEffect *entries, s32 idx, u32 flags, s32 arg2, f32 arg3) {
+static inline void SfxSetDamage_Familiar(FamiliarFxEffect *entries, s32 idx, u32 flags, s32 arg2, f32 arg3) {
     FamiliarFxEffect *ent;
 
     if (idx >= 0) {
@@ -3372,7 +3372,7 @@ static inline void fn_80093918_setflags(FamiliarFxEffect *entries, s32 idx, u32 
     }
 }
 
-static inline void fn_80093918_setorigin(FamiliarFxPool *data, s32 idx, FamiliarFxVec *pos) {
+static inline void SfxSetLight_Familiar(FamiliarFxPool *data, s32 idx, FamiliarFxVec *pos) {
     if (idx >= 0) {
         data->entries[idx].lightrad = 3.0f;
         if (pos != NULL) {
@@ -3403,10 +3403,10 @@ s32 StartFamiliarFireBall(s32 arg0, s32 arg1, f32 *origin, f32 *dir, f32 scale, 
     p[0] = dir[0] * scale;
     p[1] = dir[1] * scale;
     p[2] = dir[2] * scale;
-    fn_80093918_setvel(data->entries, idx, (FamiliarFxVec *)p, arg6);
-    fn_80093918_setflags(data->entries, idx, tbl->flags[arg0], arg1, arg5);
+    SfxSetPhysics_Familiar(data->entries, idx, (FamiliarFxVec *)p, arg6);
+    SfxSetDamage_Familiar(data->entries, idx, tbl->flags[arg0], arg1, arg5);
     vecs = tbl->vecs;
-    fn_80093918_setorigin(data, arg0, &vecs[tbl->vecIdx[gPlayers[arg1].class_id]]);
+    SfxSetLight_Familiar(data, arg0, &vecs[tbl->vecIdx[gPlayers[arg1].class_id]]);
     return idx;
 }
 #undef fw_color
@@ -3480,7 +3480,7 @@ typedef struct MissileFxPool {
 
 #define EffectInfo (*(MissileFxPool *)EffectInfo)
 
-static inline s32 fn_80093BC0_play(s32 sound, s32 arg1, s32 arg3, f32 vol) {
+static inline s32 StartFXSub_Missile(s32 sound, s32 arg1, s32 arg3, f32 vol) {
     MissileFxPool *data = &EffectInfo;
     s32 idx = -1;
     MissileFxHeader *sub;
@@ -3501,7 +3501,7 @@ static inline s32 fn_80093BC0_play(s32 sound, s32 arg1, s32 arg3, f32 vol) {
     return idx;
 }
 
-static inline void fn_80093BC0_setpos(MissileFxPool *data, s32 idx, f32 *pos) {
+static inline void SfxSetPhysics_Missile(MissileFxPool *data, s32 idx, f32 *pos) {
     if (idx >= 0) {
         MissileFxEffect *ents = data->ents;
         MissileFxEffect *ent = &ents[idx];
@@ -3519,7 +3519,7 @@ static inline void fn_80093BC0_setpos(MissileFxPool *data, s32 idx, f32 *pos) {
     }
 }
 
-static inline void fn_80093BC0_set(MissileFxPool *data, s32 idx, s16 a, s32 b, s32 c) {
+static inline void SfxSetHit_Missile(MissileFxPool *data, s32 idx, s16 a, s32 b, s32 c) {
     data->ents[idx].fxhit = a;
     data->ents[idx].hit_audio = b;
     data->ents[idx].wall_sound = c;
@@ -3527,12 +3527,12 @@ static inline void fn_80093BC0_set(MissileFxPool *data, s32 idx, s16 a, s32 b, s
 
 s32 StartFXMissile(s32 sound, s32 arg1, f32 *pos, s32 arg3, s32 arg4, s32 arg5, s32 arg6, f32 vol) {
     MissileFxPool *data = &EffectInfo;
-    s32 idx = fn_80093BC0_play(sound, arg1, arg3, vol);
+    s32 idx = StartFXSub_Missile(sound, arg1, arg3, vol);
     if (idx < 0) {
         return -1;
     }
-    fn_80093BC0_setpos(data, idx, pos);
-    fn_80093BC0_set(data, idx, arg4, arg5, arg6);
+    SfxSetPhysics_Missile(data, idx, pos);
+    SfxSetHit_Missile(data, idx, arg4, arg5, arg6);
     return idx;
 }
 #undef EffectInfo
@@ -3799,7 +3799,7 @@ typedef struct WallHitFxPool {
 } WallHitFxPool;
 
 #define EffectInfo (*(WallHitFxPool *)EffectInfo)
-static inline s32 fn_80094080_inline(s32 arg0, s32 sound, s32 flags) {
+static inline s32 StartFXSub_WallHit(s32 arg0, s32 sound, s32 flags) {
     WallHitFxPool *data = &EffectInfo;
     s32 idx = -1;
     WallHitFxHeader *sub;
@@ -3821,7 +3821,7 @@ static inline s32 fn_80094080_inline(s32 arg0, s32 sound, s32 flags) {
 }
 
 s32 AddWallHitCol(f32 *pos, u32 arg1) {
-    s32 idx = fn_80094080_inline((s32)pos, gWallHitFx[arg1 & 0xF], 0x880);
+    s32 idx = StartFXSub_WallHit((s32)pos, gWallHitFx[arg1 & 0xF], 0x880);
     AudioEffect(5, pos);
     return idx;
 }
@@ -3858,7 +3858,7 @@ typedef struct {
 #define EffectInfo (*(PlayerHitFxPool *)EffectInfo)
 
 
-static inline s32 fn_80094164_spawn3(PlayerHitFxPool *data, s32 arg0, s32 sound) {
+static inline s32 StartFXSub_PlayerHit(PlayerHitFxPool *data, s32 arg0, s32 sound) {
     PlayerHitFxHeader *sub;
     s32 idx = -1;
 
@@ -3877,9 +3877,9 @@ static inline s32 fn_80094164_spawn3(PlayerHitFxPool *data, s32 arg0, s32 sound)
     return idx;
 }
 
-static inline s32 fn_80094164_play3(PlayerHitFxPool *data, s32 arg0, s32 *sounds, s32 type) {
+static inline s32 playerHitStartByType(PlayerHitFxPool *data, s32 arg0, s32 *sounds, s32 type) {
     s32 sound = sounds[type];
-    return fn_80094164_spawn3(data, arg0, sound);
+    return StartFXSub_PlayerHit(data, arg0, sound);
 }
 
 s32 AddPlayerHitCol(f32 *pos, u32 arg1, s32 arg2) {
@@ -3889,14 +3889,14 @@ s32 AddPlayerHitCol(f32 *pos, u32 arg1, s32 arg2) {
 
     if (sfx_alt_sounds != 0) {
         if (arg2 != 0) {
-            return fn_80094164_play3(data, (s32)pos, tbl->kindidB, type);
+            return playerHitStartByType(data, (s32)pos, tbl->kindidB, type);
         }
-        return fn_80094164_play3(data, (s32)pos, tbl->kindidA, type);
+        return playerHitStartByType(data, (s32)pos, tbl->kindidA, type);
     }
     if (arg2 != 0) {
-        return fn_80094164_play3(data, (s32)pos, tbl->kindidD, type);
+        return playerHitStartByType(data, (s32)pos, tbl->kindidD, type);
     }
-    return fn_80094164_play3(data, (s32)pos, tbl->kindidC, type);
+    return playerHitStartByType(data, (s32)pos, tbl->kindidC, type);
 }
 #undef fw_color
 #undef EffectInfo
@@ -3977,7 +3977,7 @@ typedef struct {
 #define fw_color (*(EnemyHitFxKindTable *)fw_color)
 #define EffectInfo (*(EnemyHitFxPool *)EffectInfo)
 
-static inline s32 fn_800945D0_spawn(EnemyHitFxPool *data, s32 arg0, s32 sound, s32 flags) {
+static inline s32 StartFXSub_EnemyHit(EnemyHitFxPool *data, s32 arg0, s32 sound, s32 flags) {
     s32 idx = -1;
     EnemyHitFxHeader *sub;
 
@@ -4037,7 +4037,7 @@ s32 AddEnemyHitCol(f32 *pos, f32 *mat, s32 arg2, s32 arg3, s32 arg4, f32 scale) 
         sound = (gFxSoundToggle & 1) + 8;
         gFxSoundToggle++;
     }
-    idx = fn_800945D0_spawn(data, (s32)pos, sound, 0x880);
+    idx = StartFXSub_EnemyHit(data, (s32)pos, sound, 0x880);
     if (idx < 0) {
         return idx;
     }
@@ -5891,12 +5891,12 @@ typedef struct {
 
 #define Effects ((ParentedEffect *)Effects)
 
-static inline ParentedEffect *fn_800976C0_GetSlot(s32 idx) {
+static inline ParentedEffect *parentedEffectAt(s32 idx) {
     return &Effects[idx];
 }
 
 s32 SfxDeleteParentedSub(s32 idx, struct ParentedNode *node, s32 n, s32 mode) {
-    ParentedEffect *slot = fn_800976C0_GetSlot(idx);
+    ParentedEffect *slot = parentedEffectAt(idx);
 
     while (node != NULL) {
         if (slot->node->parent == node || (n >= 0 && n == slot->owner - 1)) {
