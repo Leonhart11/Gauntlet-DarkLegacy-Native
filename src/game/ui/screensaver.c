@@ -1092,7 +1092,7 @@ void ScrollMessageBox(char *msg) {
     PBGLOBAL *g;
     s32 busy;
     void *blit;
-    u8 *hdr;
+    PBMODELINFO *hdr;
     s32 nlines;
     s32 i;
     s32 wmax;
@@ -1125,13 +1125,13 @@ void ScrollMessageBox(char *msg) {
     tempBlitHold = 0;
     if (gWinGlobals != 0) {
         if (g->model_p != 0) {
-            hdr = (u8 *)g->model_p + 4;
+            hdr = g->model_p->info;
         }
     }
     {
         void *quad;
 
-        if (hdr != 0 && *(s32 *)(hdr + 12) == 0 && strcmp(mbox_model_names[0], "static") == 0) {
+        if (hdr != 0 && hdr->unready == 0 && strcmp(mbox_model_names[0], "static") == 0) {
             blit = MBNewBlit(gScrollMsgScrollImg, 0, 0);
         } else {
             quad = MBNewTempQuad();
@@ -1207,7 +1207,7 @@ void drawMemCardMessage(char *msg, char **options, s32 count1, s32 count2) {
     char *lines[16];
     s32 y;
     s32 widest;
-    u8 *extra = 0;
+    PBMODELINFO *extra = 0;
     u8 pad[48];
     void *quad;
     s32 x;
@@ -1227,9 +1227,9 @@ void drawMemCardMessage(char *msg, char **options, s32 count1, s32 count2) {
     MBLockMessages(gModalRenderDepth - 1);
 
     if (gWinGlobals != 0 && win->model_p != 0) {
-        extra = (u8 *)win->model_p + 4;
+        extra = win->model_p->info;
     }
-    if (extra != 0 && *(s32 *)(extra + 12) == 0 && strcmp(mbox_model_names[0], "static") == 0) {
+    if (extra != 0 && extra->unready == 0 && strcmp(mbox_model_names[0], "static") == 0) {
         blit = MBNewBlit(gMemCardMsgScrollImg, 0, 0);
     } else {
         quad = MBNewTempQuad();

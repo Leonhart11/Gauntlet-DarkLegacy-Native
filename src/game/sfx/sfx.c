@@ -1032,10 +1032,10 @@ static inline void SetEnemyDeathParams_91B98(u8 *base, s32 idx, s32 tf) {
 
 /* needs #pragma opt_propagation off: without it StartEnemyDeathFX grows its frame from 56 to 64 bytes, stores the 88 with stwx, and addresses the effect fields from the pool base (3104(r29)...) instead of from the effect pointer ; no pragma-free source found */
 #pragma opt_propagation off
-s32 StartEnemyDeathFX(u8 *en) {
+s32 StartEnemyDeathFX(f32 *mtx) {
     u8 *base = (u8 *)&EffectInfo;
     s32 idx;
-    u8 *ep;
+    f32 *ep;
     u8 *q = base + 1056;
     u8 *fxp;
     s32 off;
@@ -1045,7 +1045,7 @@ s32 StartEnemyDeathFX(u8 *en) {
     f32 *vp = &v[2];
     u32 flags;
 
-    ep = en;
+    ep = mtx;
     flags = 0x8C01;
     idx = -1;
     if (*(void **)q == 0) {
@@ -1053,7 +1053,7 @@ s32 StartEnemyDeathFX(u8 *en) {
     }
     idx = -1;
     if (*(void **)q != 0 &&
-        (idx = StartFXTree((void *)(*(u32 *)q), (f32 *)((s32)(ep + 48)), flags, 0x20800, 0.0f)) >= 0) {
+        (idx = StartFXTree((void *)(*(u32 *)q), ep + 12, flags, 0x20800, 0.0f)) >= 0) {
         off = idx * 240;
         fxp = base;
         fxp += off;
@@ -1061,11 +1061,11 @@ s32 StartEnemyDeathFX(u8 *en) {
         MBTreeSetZsortAdd((void *)node, *(s32 *)(q + 4), 1);
         MBTreeSetAlpha((void *)(*(s32 *)fxp), *(s32 *)(q + 8), 1);
         fxp = base + off;
-        *(s32 *)(fxp + 3072) = 88;
+        ((Effect *)(fxp + 2976))->type = 88;
     }
-    v[2] = (f32)(20.0 * *(f32 *)(ep + 32));
-    v[3] = (f32)(20.0 * *(f32 *)(ep + 36));
-    v[4] = (f32)(20.0 * *(f32 *)(ep + 40));
+    v[2] = (f32)(20.0 * ep[8]);
+    v[3] = (f32)(20.0 * ep[9]);
+    v[4] = (f32)(20.0 * ep[10]);
     if (idx >= 0) {
         Effect *e;
         q = base + idx * 240;
@@ -1085,10 +1085,10 @@ s32 StartEnemyDeathFX(u8 *en) {
     SetEnemyDeathParams_91B98(base, idx, 0x100020);
     if (idx >= 0) {
         u8 *r = base + idx * 240;
-        *(s16 *)(r + 2976 + 0xC0) = 89;
-        *(s16 *)(r + 2976 + 0xC2) = -1;
-        *(s32 *)(r + 2976 + 0x64) |= 0x4000;
-        *(f32 *)(r + 2976 + 0x74) = 3.0f;
+        ((Effect *)(r + 2976))->fxmorph = 89;
+        ((Effect *)(r + 2976))->fxmorph2 = -1;
+        ((Effect *)(r + 2976))->flags |= 0x4000;
+        ((Effect *)(r + 2976))->morphtime = 3.0f;
     }
 done:
     return idx;
@@ -5967,7 +5967,7 @@ static inline void ClearRefs80097790(void *model, s32 arg1, s32 arg2) {
 #define gPlayers ((DeleteFxPlayer *)gPlayers)
 s32 DeleteEffect(s32 arg0, s32 arg1) {
     DeleteFxEffect *p;
-    void *model;
+    mbnode *model;
     s32 n;
 
     if (arg0 < 0 || arg0 >= 0x40) {
@@ -6004,7 +6004,7 @@ s32 DeleteEffect(s32 arg0, s32 arg1) {
         AtreeDelete((atree *)&p->atree);
     }
     if ((model = p->node) != NULL) {
-        if (*(u32 *)((u8 *)model + 0x78) != 0) {
+        if (model->child != NULL) {
             ClearRefs80097790(model, 0, -1);
         }
         MBRemoveNode(p->node, 1);

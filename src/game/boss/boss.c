@@ -165,7 +165,7 @@ void BossDeath(void) {
     StartGoodWizard();
     gBossDead = 1;
     for (i = 0; i < 4; i++) {
-        s32 state = *(s32*)((u8 *)gPlayers + i * 0x335C + 0xE8);
+        s32 state = gPlayers[i].state;
         if (state == 1 || state == 8) {
             PlayerGiveRune(i, GetWorldOrder(gCurWorldIdx));
         }

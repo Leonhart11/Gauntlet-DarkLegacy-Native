@@ -179,7 +179,7 @@ s32 mbInitBlitEntry(MBBlit *arg0, s32 arg1, s32 arg2) {
     s32 fx;
     s32 fy;
     f32 scale;
-    void *info;
+    MBRomTexture *info;
 
     fx = 0;
     fy = 0;
@@ -205,15 +205,15 @@ s32 mbInitBlitEntry(MBBlit *arg0, s32 arg1, s32 arg2) {
     }
     if (old >= 0) {
         info = MBRomTexPtr(old);
-        w = M2C_FIELD(info, u16 *, 0xA);
-        h = M2C_FIELD(info, u16 *, 0xC);
+        w = info->width;
+        h = info->height;
     } else {
         w = 1;
         h = 1;
     }
     info = MBRomTexPtr(cur);
-    nw = M2C_FIELD(info, u16 *, 0xA);
-    nh = M2C_FIELD(info, u16 *, 0xC);
+    nw = info->width;
+    nh = info->height;
     if (w != nw) {
         scale = (f32)nw / (f32)w;
         arg0->s_left = arg0->s_left * scale + 0.5;
@@ -227,7 +227,7 @@ s32 mbInitBlitEntry(MBBlit *arg0, s32 arg1, s32 arg2) {
     return old;
 }
 void mbBlitSetupVerts(MBBlit *arg0, f32 u0, f32 u1, f32 v0, f32 v1) {
-    void *info;
+    MBRomTexture *info;
     s16 t;
     f32 w;
     f32 h;
@@ -243,8 +243,8 @@ void mbBlitSetupVerts(MBBlit *arg0, f32 u0, f32 u1, f32 v0, f32 v1) {
         v0 = v1;
         v1 = t;
     }
-    w = M2C_FIELD(info, u16 *, 0xA);
-    h = M2C_FIELD(info, u16 *, 0xC);
+    w = info->width;
+    h = info->height;
     if (u0 >= 0.0f) {
         arg0->s_left = 16.0 * (u0 * w) + 0.5;
     }
@@ -388,22 +388,22 @@ void mbBlitCalcX(MBBlit *arg0, s32 *arg1, s32 *arg2) {
 void mbBlitProject(MBBlit *arg0, s32 arg1, s32 arg2) {
     PBGLOBAL *g;
     s32 flags;
-    void *info;
+    MBRomTexture *info;
 
     flags = 0;
     g = gWinGlobals;
     if (arg1 < 0 || arg2 < 0) {
         info = MBRomTexPtr(arg0->tex_idx);
         if (arg1 < 0) {
-            arg1 = M2C_FIELD(info, u16 *, 0xA);
-            if ((M2C_FIELD(info, u16 *, 2) & 1) && !(arg0->flags & 0x01000000)) {
+            arg1 = info->width;
+            if ((info->flags & 1) && !(arg0->flags & 0x01000000)) {
                 arg1 <<= 1;
             }
             flags |= 0x400;
         }
         if (arg2 < 0) {
-            arg2 = M2C_FIELD(info, u16 *, 0xC);
-            if ((M2C_FIELD(info, u16 *, 2) & 1) && !(arg0->flags & 0x01000000)) {
+            arg2 = info->height;
+            if ((info->flags & 1) && !(arg0->flags & 0x01000000)) {
                 arg2 <<= 1;
             }
             flags |= 0x800;
@@ -816,7 +816,7 @@ void DrawBlitFlatQuad(void *arg0) {
     x1 = (f32)((o->x + o->width) * 2) / (f32)g->blit_p->screen_width - 1.0f;
     y0 = 1.0f - (f32)(o->y * 2) / (f32)g->blit_p->screen_height;
     y1 = 1.0f - (f32)((o->y + o->height) * 2) / (f32)g->blit_p->screen_height;
-    z = (f32)(o->z * 2) / (f32)M2C_FIELD(M2C_FIELD(g, void **, 0x10), s32 *, 0x34) - 1.0f;
+    z = (f32)(o->z * 2) / (f32)g->frame_p->zmax - 1.0f;
     col = o->argb[0];
     r = col >> 16;
     gr = col >> 8;

@@ -1720,11 +1720,11 @@ static inline char *fn_8009FD84_GetEntry(s32 idx) {
 }
 
 void AudioEnterNextStage(void) {
-    char *p = (char *)gCurLevel->audio;
-    sound_data *e = (sound_data *)(fn_8009FD84_GetEntry(*(s16 *)(p + 0x10)));
+    struct audio_data *p = gCurLevel->audio;
+    sound_data *e = (sound_data *)(fn_8009FD84_GetEntry(p->entersnd));
     s32 id;
 
-    if (e != NULL && *(s32 *)(p + 0x14) >= 0) {
+    if (e != NULL && p->namesnd >= 0) {
         id = (s32)e->idx;
         if (good_wiz_state <= 2) {
             sndFxQueAddEx(1, id, 0xE0, 0x7F, 2, -1.0f, -1.0f);

@@ -1158,7 +1158,7 @@ void ShowRuneStones(void) {
                 if (state == 1 || state == 2 || state == 4 || state == 5) {
                     for (j = 0; j < 8; j++) {
                         if (crystal_blit[i][j] != NULL) {
-                            s32 on = BitClear_80074D64(*(u16 *)((u8 *)p + p->character * 0xF0 + 0xDD4), j);
+                            s32 on = BitClear_80074D64(p->save.stuff[p->character].rune_stones, j);
                             mbBlitInit3414(crystal_blit[i][j], on);
                         }
                     }
@@ -1708,8 +1708,8 @@ s32 AddExp(s32 idx, s32 amount, s32 mode) {
         secs = fn_800761B0_secs(p);
         value = amount * secs;
     } else {
-        lvl = *(f32 *)((*(u8 * *)&gCurLevel) + 0x9C);
-        scale = *(f32 *)((*(u8 * *)&gCurLevel) + 0xA0);
+        lvl = gCurLevel->plevel;
+        scale = gCurLevel->xpmul;
         if (lvl > 0.0f && (f32)((Player *)p)->level > lvl) {
             scale = scale * (1.0 / (0.1 * ((f32)((Player *)p)->level - lvl) + 1.0));
         }
@@ -4145,19 +4145,19 @@ s32 PlayerLoadSaveFile(s32 arg0, s32 arg1) {
 }
 
 s32 PlayerWriteSaveFile(s32 arg0, s32 arg1) {
-    u8 *p;
+    Player *p;
     s32 ret;
 
-    p = (u8 *)gPlayers + arg0 * 0x335C;
-    ((Player *)p)->sel_file_cursor = arg1;
+    p = (Player *)((u8 *)gPlayers + arg0 * 0x335C);
+    p->sel_file_cursor = arg1;
     player_store_in_save((void *)p);
     do {
-        ret = saveSave(((Player *)p)->sel_card_chan, ((Player *)p)->sel_card_slot, *(s32 *)(p + 0x3358), (SaveFileBlock *)(p + 0xA80), 0x1434);
+        ret = saveSave(p->sel_card_chan, p->sel_card_slot, p->sel_file_cursor, (SaveFileBlock *)&p->save, 0x1434);
         if (ret == 0 && !memCardErrorPrompt("Game save failed !!")) {
             break;
         }
     } while (ret == 0);
-    p[0xA8B] = 1;
+    p->save.saved = 1;
     return ret;
 }
 
@@ -4183,7 +4183,7 @@ void PlayersRestoreHealth(void) {
             }
             p->health = f;
         } else {
-            p->health = *(f32 *)((u8 *)p + type * 0x18 + 0xA94);
+            p->health = p->save.atts[type].health;
         }
         p++;
     }
@@ -5804,7 +5804,7 @@ void PlayerProcessPowerups(Player *p) {
         }
 
         PlayerProcessSkinFX(p);
-        PlayerProcessMikeyPUP((u8 *)p);
+        PlayerProcessMikeyPUP(p);
         if (p->powerused & 1) {
             {
                 s32 mode;
@@ -5947,47 +5947,21 @@ void PlayerProcessSkinFX(Player *obj) {
     }
 }
 
-static inline s32 fn_8007E950_findSlot(u8 *obj) {
+static inline s32 fn_8007E950_findSlot(Player *obj) {
     s32 i;
 
     for (i = 0; i < 11; i++) {
-        if (*(s32 *)(obj + i * 0x10 + 0x134) == 9 && *(u32 *)(obj + i * 0x10 + 0x13C) == 0x100000) {
+        if (obj->powerup[i].type == 9 && obj->powerup[i].specialflags == 0x100000) {
             return i;
         }
     }
     return -1;
 }
 
-static inline void fn_8007E950_open(Player *obj, s32 slot) {
-    f32 v[3];
 
-    if (((u8 *)obj)[slot + 0x1E0] == 2) {
-        obj->mikey_obj_atree.root = AtreeInit(AtreeMatch((atreelist *)sPowerupsBuf, "MIKEYPUP_ON", 1), &obj->mikey_obj_atree, 0, 0);
-        obj->mikey_obj_atree.animinfo.repeat = 1;
-        obj->mikey_objgrp.node = MBNewNode(gFxNodeRoot, gIdentityMatrix, 1);
-        obj->mikey_objgrp.flags = 0;
-        MBNodeSetParent((mbnode *)obj->mikey_obj_atree.root->obj, obj->mikey_objgrp.node);
-        v[0] = obj->effectpos[0];
-        v[1] = obj->effectpos[1];
-        v[2] = obj->effectpos[2];
-        obj->mikey_objgrp.node->mat[3][0] = v[0];
-        obj->mikey_objgrp.node->mat[3][1] = v[1];
-        obj->mikey_objgrp.node->mat[3][2] = v[2];
-        CopyMat4((f32 *)obj->mikey_objgrp.node, obj->mikey_objgrp.worldmat[0]);
-        obj->mikey_objgrp.attn_pos[0] = obj->mikey_objgrp.node->mat[3][0];
-        obj->mikey_objgrp.attn_pos[1] = obj->mikey_objgrp.node->mat[3][1];
-        obj->mikey_objgrp.attn_pos[2] = obj->mikey_objgrp.node->mat[3][2];
-        obj->mikey_objgrp.coll_pos[0] = obj->mikey_objgrp.attn_pos[0];
-        obj->mikey_objgrp.coll_pos[1] = obj->mikey_objgrp.attn_pos[1];
-        obj->mikey_objgrp.coll_pos[2] = obj->mikey_objgrp.attn_pos[2];
-        obj->mikey_dropped_flag = 2;
-        ((u8 *)obj)[slot + 0x1E0] = 1;
-    }
-}
-
-void PlayerProcessMikeyPUP(u8 *obj) {
+void PlayerProcessMikeyPUP(Player *obj) {
     u8 unused[8];
-    s32 t = ((Player *)obj)->mikey_dropped_flag;
+    s32 t = obj->mikey_dropped_flag;
     void *atree;
     s32 slot;
     s32 one;
@@ -6014,57 +5988,57 @@ hatch:
     if (slot < 0) {
         return;
     }
-    if (obj[slot + 0x1E0] != 2) {
+    if (obj->powerup_state[slot] != 2) {
         return;
     }
     atree = (void *)AtreeMatch((atreelist *)sPowerupsBuf, "MIKEYPUP_ON", 1);
-    ((Player *)obj)->mikey_obj_atree.root = AtreeInit((AtreeDefinition *)atree, (struct atree *)(obj + 0x96C), 0, 0);
+    obj->mikey_obj_atree.root = AtreeInit((AtreeDefinition *)atree, &obj->mikey_obj_atree, 0, 0);
     one = 1;
-    ((Player *)obj)->mikey_obj_atree.animinfo.repeat = one;
-    ((Player *)obj)->mikey_objgrp.node = MBNewNode(gFxNodeRoot, gIdentityMatrix, 1);
-    ((Player *)obj)->mikey_objgrp.flags = 0;
-    MBNodeSetParent((mbnode *)**(void ***)(obj + 0x96C), (mbnode *)*(u8 **)(obj + 0xA14));
+    obj->mikey_obj_atree.animinfo.repeat = one;
+    obj->mikey_objgrp.node = MBNewNode(gFxNodeRoot, gIdentityMatrix, 1);
+    obj->mikey_objgrp.flags = 0;
+    MBNodeSetParent((mbnode *)obj->mikey_obj_atree.root->obj, (mbnode *)(u8 *)obj->mikey_objgrp.node);
     {
-        f32 x = ((Player *)obj)->effectpos[0];
-        f32 y = ((Player *)obj)->effectpos[1];
-        f32 z = ((Player *)obj)->effectpos[2];
-        *(f32 *)(*(u8 **)(obj + 0xA14) + 0x30) = x;
-        *(f32 *)(*(u8 **)(obj + 0xA14) + 0x34) = y;
-        *(f32 *)(*(u8 **)(obj + 0xA14) + 0x38) = z;
+        f32 x = obj->effectpos[0];
+        f32 y = obj->effectpos[1];
+        f32 z = obj->effectpos[2];
+        obj->mikey_objgrp.node->mat[3][0] = x;
+        obj->mikey_objgrp.node->mat[3][1] = y;
+        obj->mikey_objgrp.node->mat[3][2] = z;
     }
-    CopyMat4((f32 *)*(u8 **)(obj + 0xA14), ((Player *)obj)->mikey_objgrp.worldmat[0]);
-    ((Player *)obj)->mikey_objgrp.attn_pos[0] = *(f32 *)(*(u8 **)(obj + 0xA14) + 0x30);
-    ((Player *)obj)->mikey_objgrp.attn_pos[1] = *(f32 *)(*(u8 **)(obj + 0xA14) + 0x34);
-    ((Player *)obj)->mikey_objgrp.attn_pos[2] = *(f32 *)(*(u8 **)(obj + 0xA14) + 0x38);
-    ((Player *)obj)->mikey_objgrp.coll_pos[0] = ((Player *)obj)->mikey_objgrp.attn_pos[0];
-    ((Player *)obj)->mikey_objgrp.coll_pos[1] = ((Player *)obj)->mikey_objgrp.attn_pos[1];
-    ((Player *)obj)->mikey_objgrp.coll_pos[2] = ((Player *)obj)->mikey_objgrp.attn_pos[2];
-    *(s16 *)(obj + 0xA1C) = 2;
-    obj[slot + 0x1E0] = one;
+    CopyMat4((f32 *)(u8 *)obj->mikey_objgrp.node, obj->mikey_objgrp.worldmat[0]);
+    obj->mikey_objgrp.attn_pos[0] = obj->mikey_objgrp.node->mat[3][0];
+    obj->mikey_objgrp.attn_pos[1] = obj->mikey_objgrp.node->mat[3][1];
+    obj->mikey_objgrp.attn_pos[2] = obj->mikey_objgrp.node->mat[3][2];
+    obj->mikey_objgrp.coll_pos[0] = obj->mikey_objgrp.attn_pos[0];
+    obj->mikey_objgrp.coll_pos[1] = obj->mikey_objgrp.attn_pos[1];
+    obj->mikey_objgrp.coll_pos[2] = obj->mikey_objgrp.attn_pos[2];
+    obj->mikey_dropped_flag = 2;
+    obj->powerup_state[slot] = one;
     return;
 
 despawn:
     slot = fn_8007E950_findSlot(obj);
-    AtreeDelete(&((Player *)obj)->mikey_obj_atree);
-    MBRemoveNode((mbnode *)(u8 *)((Player *)obj)->mikey_objgrp.node, 1);
-    *(u8 **)(obj + 0xA14) = NULL;
-    *(s16 *)(obj + 0xA1C) = 0;
-    obj[slot + 0x1E0] = 1;
+    AtreeDelete(&obj->mikey_obj_atree);
+    MBRemoveNode((mbnode *)(u8 *)obj->mikey_objgrp.node, 1);
+    obj->mikey_objgrp.node = NULL;
+    obj->mikey_dropped_flag = 0;
+    obj->powerup_state[slot] = 1;
     return;
 
 live:
-    MBTreeClearFlags(((Player *)obj)->mikey_obj_atree.root->obj, 2, 0);
-    AnimateATree((struct atree *)(obj + 0x96C), 0, 0);
+    MBTreeClearFlags(obj->mikey_obj_atree.root->obj, 2, 0);
+    AnimateATree(&obj->mikey_obj_atree, 0, 0);
     {
-        s32 timer = *(s16 *)(obj + 0xA1C);
+        s32 timer = obj->mikey_dropped_flag;
         if (timer < 0x3C && timer % 10 == 0) {
-            StartGemFX(((Player *)obj)->mikey_objgrp.coll_pos, rand() % 4 + 1);
+            StartGemFX(obj->mikey_objgrp.coll_pos, rand() % 4 + 1);
         }
     }
-    (*(s16 *)(obj + 0xA1C))++;
+    (obj->mikey_dropped_flag)++;
     slot = fn_8007E950_findSlot(obj);
-    if (slot >= 0 && obj[slot + 0x1E0] == 2) {
-        *(s16 *)(obj + 0xA1C) = 300;
+    if (slot >= 0 && obj->powerup_state[slot] == 2) {
+        obj->mikey_dropped_flag = 300;
     }
 }
 

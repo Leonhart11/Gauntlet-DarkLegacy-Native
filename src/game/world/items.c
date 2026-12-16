@@ -5168,7 +5168,7 @@ process_item:
             for (j = 0; j < *(s32*)&b->data.raw[4]; j++) {
                 if (a->numpotions >= gItemBodyHiMax)
                     break;
-                *(s32*)((u8*)a + a->numpotions * 4 + 13056) = prop;
+                a->potion_type[a->numpotions] = prop;
                 a->numpotions++;
             }
             r = msgPost(7, a->index, (char*)a->col_pos);

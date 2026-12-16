@@ -7615,9 +7615,9 @@ void screen_limitation(void) {
             dbgTextPrintfCol(14, row - 6, "                               ");
             break;
         case 6: {
-            Item *p = (Item *)((u8 *)gEnemies + cam->en * 0x394);
+            Enemy *p = (Enemy *)((u8 *)gEnemies + cam->en * 0x394);
             dbgTextPrintfCol(18, row - 7, "ENEMY %02X    ", cam->en);
-            dbgTextPrintfCol(14, row - 6, "%s (AI=%d)                     ", enemy_type_names[(s32)p->info], *(s16 *)((u8 *)p + 0x310));
+            dbgTextPrintfCol(14, row - 6, "%s (AI=%d)                     ", enemy_type_names[p->type], p->algorithm);
             break;
         }
         case 8:

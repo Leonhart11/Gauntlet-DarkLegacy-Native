@@ -7120,8 +7120,8 @@ s32 CritterDamagePlayer(s32 *arg0, Critter *arg1, CritterDamageDef *arg2, s32 ar
     p = &((Player *)gPlayers)[idx];
     p->bossdamage = 0.0f;
     p->fxhittime = 0.25 + gGameTime;
-    *(f32 *)((u8 *)arg1 + idx * 0x10 + 0x1BC) += vol;
-    *(f32 *)((u8 *)arg1 + idx * 0x10 + 0x1C0) = gGameTime;
+    arg1->playerDamage[idx].received += vol;
+    arg1->playerDamage[idx].receivedTime = gGameTime;
     return hit;
 }
 

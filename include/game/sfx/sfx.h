@@ -326,7 +326,7 @@ s32 StartFXMissile(s32 sound, s32 arg1, f32 *pos, s32 arg3, s32 arg4, s32 arg5, 
 s32 StartHealFx(u8 *arg1, s32 arg0);
 s32 StartDeathFX(void *node, s32 arg1, s32 arg2);
 s32 StartGenHitFx(u8 *arg0, s32 arg1, s32 arg2);
-s32 StartEnemyDeathFX(u8 *en);
+s32 StartEnemyDeathFX(f32 *mtx);
 s32 StartEnemyAtkFX(f32 *pos, s32 arg1);
 s32 StartGenFX(f32 *pos, s32 arg1);
 s32 StartGemFX(f32 *pos, s32 arg1);

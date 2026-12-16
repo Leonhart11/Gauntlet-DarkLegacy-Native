@@ -833,7 +833,7 @@ void PlayerUpdateAtts(Player *p, s32 idx, PlayerSaveAttributes *e);
 /* powerups */
 void PlayerProcessPowerups(Player *p);
 void PlayerProcessSkinFX(Player *obj);
-void PlayerProcessMikeyPUP(u8 *obj);
+void PlayerProcessMikeyPUP(Player *obj);
 s32 player_get_powerup_state(Player *p, s32 type, s32 mask, f32 amount);
 void PlayerAddPowerup(Player *p, s32 type, s32 mask, f32 amount, f32 scale);
 void AppendBigapePowerupsToScene(void);

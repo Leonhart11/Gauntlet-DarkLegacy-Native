@@ -6141,7 +6141,7 @@ void enemy_death_fx(Enemy* enemy)
         direction[2] = player->pos[2] - matrix[3][2];
         NormalVector(direction);
         CreateDirMatrix(&matrix[0][0], direction, 0);
-        StartEnemyDeathFX((u8 *)matrix);
+        StartEnemyDeathFX((f32 *)matrix);
     }
 }
 
