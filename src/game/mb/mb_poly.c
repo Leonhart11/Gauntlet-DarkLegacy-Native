@@ -231,7 +231,7 @@ void MBInitPolys(BOOL useHash) {
     u8 unused[8];
 
     memset(gPolyHash, 0, sizeof(gPolyHash));
-    gPolyHash[0].type = -1;
+    gPolyHash[0].nverts = -1;
     gPolyState = 0;
     gPolyHeaderCount = 0;
     gPolyVertOffset = 0;
@@ -260,10 +260,10 @@ PolyHeader* MBCreatePolyHeader(s32 capacity) {
         return NULL;
     }
     h = &gPolyHeaders[gPolyHeaderCount++];
-    h->head = NULL;
-    h->vertPool = &gPolyVerts[gPolyVertOffset];
-    h->vertCap = capacity;
-    h->vertUsed = 0;
+    h->polys = NULL;
+    h->vertlist = &gPolyVerts[gPolyVertOffset];
+    h->maxverts = capacity;
+    h->numverts = 0;
     gPolyVertOffset += capacity;
     return h;
 }
@@ -289,7 +289,7 @@ PolyInstance* MBNewPoly(PolyContext* ctx, s32 type, s32 tex, f32* verts) {
     /* find the first free hash slot */
     free = 0;
     for (i = 0; i < gPolyState; i++) {
-        if (gPolyHash[i].type <= 0) {
+        if (gPolyHash[i].nverts <= 0) {
             break;
         }
         free++;
@@ -301,23 +301,23 @@ PolyInstance* MBNewPoly(PolyContext* ctx, s32 type, s32 tex, f32* verts) {
     if (free == gPolyState) {
         gPolyState++;
     }
-    gPolyHash[gPolyState].type = -1;
+    gPolyHash[gPolyState].nverts = -1;
     inst = &gPolyHash[free];
 
-    if (inst->verts == NULL && header->vertUsed + 4 > header->vertCap) {
+    if (inst->verts == NULL && header->numverts + 4 > header->maxverts) {
         ErrorPrintf("PolyInstanceList Vertlist Full");
         return NULL;
     }
 
-    inst->_02 = 0;
-    inst->tex = -1;
-    inst->color = 0x80FFFFFF;
+    inst->hide = 0;
+    inst->tex_idx = -1;
+    inst->argb = 0x80FFFFFF;
     inst->texW = 0;
-    inst->span = 0;
+    inst->dzmod = 0;
     if (inst->verts == NULL) {
-        inst->vertBase = header->vertUsed;
-        inst->verts = &header->vertPool[inst->vertBase];
-        header->vertUsed += 4;
+        inst->vertidx = header->numverts;
+        inst->verts = &header->vertlist[inst->vertidx];
+        header->numverts += 4;
     }
     for (i = 0; i < 4; i++) {
         inst->verts[i].x = 0.0f;
@@ -327,21 +327,21 @@ PolyInstance* MBNewPoly(PolyContext* ctx, s32 type, s32 tex, f32* verts) {
     }
 
     /* append to the header's instance list */
-    if (header->head != NULL) {
-        tail = header->head;
+    if (header->polys != NULL) {
+        tail = header->polys;
         while (tail->next != NULL) {
             tail = tail->next;
         }
         tail->next = inst;
         inst->prev = tail;
     } else {
-        header->head = inst;
+        header->polys = inst;
         inst->prev = NULL;
     }
     inst->next = NULL;
     inst->header = header;
     dv = inst->verts;
-    inst->type = (s16)type;
+    inst->nverts = (s16)type;
 
     if (verts != NULL) {
         for (i = 0; i < type; i++) {
@@ -365,14 +365,14 @@ void MBRemovePolyInst(PolyInstance* inst) {
     for (i = 0; i < 4; i++) {
         v[i].flags = 0;
     }
-    inst->type = 0;
+    inst->nverts = 0;
     if (inst->prev != NULL) {
         inst->prev->next = inst->next;
         if (inst->next != NULL) {
             inst->next->prev = inst->prev;
         }
     } else {
-        inst->header->head = inst->next;
+        inst->header->polys = inst->next;
         if (inst->next != NULL) {
             inst->next->prev = NULL;
         }
@@ -383,10 +383,10 @@ void MBRemovePolyInst(PolyInstance* inst) {
 /* 0x800DE24C - pack an ARGB colour with a converted (inverted-half) alpha */
 void MBPolyInstSetColorAlpha(PolyInstance* inst, u32 color, s32 alpha) {
     if (alpha < 0) {
-        alpha = inst->color >> 24;
+        alpha = inst->argb >> 24;
     }
     alpha = (255 - alpha) >> 1;
-    inst->color = color | (alpha << 24);
+    inst->argb = color | (alpha << 24);
 }
 
 /* 0x800DE274 - overwrite the instance's model-space vertices */
@@ -394,7 +394,7 @@ void MBPolyInstUpdateVerts(PolyInstance* inst, s32 count, f32* src) {
     PolyVert* dst = inst->verts;
     s32 i;
 
-    inst->type = (s16)count;
+    inst->nverts = (s16)count;
     if (src == NULL) {
         return;
     }
@@ -408,14 +408,14 @@ void MBPolyInstUpdateVerts(PolyInstance* inst, s32 count, f32* src) {
 
 /* 0x800DE2D4 - recompute per-vertex texcoords for the instance's texture */
 void MBPolyInstUpdateTex(PolyInstance* inst, s32 tex) {
-    s32 n = inst->type;
+    s32 n = inst->nverts;
     PolyVert* v = inst->verts;
     MBRomTexture* t;
     s32 i;
     u8 unused[8];
 
     if (tex >= 0) {
-        inst->tex = tex;
+        inst->tex_idx = tex;
         t = MBRomTexPtr(tex);
         /* map each vertex against the per-type UV template, scaled by the
            bound texture's dimensions into fixed-point texcoords. */
@@ -424,7 +424,7 @@ void MBPolyInstUpdateTex(PolyInstance* inst, s32 tex) {
             v[i].v = (s16)((f64)t->height * (16.0 * stvals[n - 3][i][1]) + 0.5);
         }
     } else {
-        inst->tex = -1;
+        inst->tex_idx = -1;
         for (i = 0; i < n; i++) {
             v[i].u = 0;
             v[i].v = 0;
@@ -437,18 +437,18 @@ s32 MBDrawPolyInsts(PolyContext* ctx) {
     PolyHeader* header = ctx->header;
     PolyInstance* inst;
 
-    if (header->head == NULL) {
+    if (header->polys == NULL) {
         return 0;
     }
     mbBlitGetPage();
-    PolyXfrmVerts(header->vertPool, header->vertUsed);
+    PolyXfrmVerts(header->vertlist, header->numverts);
     gPolyTexOfs = ctx->texBase;
 
-    for (inst = header->head; inst != NULL; inst = inst->next) {
+    for (inst = header->polys; inst != NULL; inst = inst->next) {
         DoPolyInst(inst, ctx->pass, 0);
     }
     if (ctx->pass == 11) {
-        for (inst = header->head; inst != NULL; inst = inst->next) {
+        for (inst = header->polys; inst != NULL; inst = inst->next) {
             DoPolyInst(inst, ctx->pass, 1);
         }
     }
@@ -458,7 +458,7 @@ s32 MBDrawPolyInsts(PolyContext* ctx) {
 
 /* 0x800DE4AC - dispatch one instance to the GX submitter for a pass/phase */
 void DoPolyInst(PolyInstance* inst, s32 mode, s32 phase) {
-    if (inst->_02 != 0 || inst->type < 3) {
+    if (inst->hide != 0 || inst->nverts < 3) {
         return;
     }
     if (phase != 0) {
@@ -466,7 +466,7 @@ void DoPolyInst(PolyInstance* inst, s32 mode, s32 phase) {
             DoPolyInstSub(inst, 0);
         }
     } else if (mode == 11) {
-        gPolyTexOfs = (s16)(gPolyTexOfs + inst->span);
+        gPolyTexOfs = (s16)(gPolyTexOfs + inst->dzmod);
         DoPolyInstSub(inst, 0);
     } else {
         DoPolyInstSub(inst, 0);
@@ -497,7 +497,7 @@ s32 DoPolyInstSub(PolyInstance* inst, s32 useScratch) {
     u8 mtx[0x30];
 
     globals = (PolyWinGlobals*)gWinGlobals;
-    if (inst->type < 3) {
+    if (inst->nverts < 3) {
         return 0;
     }
     SetMultiPassTextureParams(0);
@@ -510,11 +510,11 @@ s32 DoPolyInstSub(PolyInstance* inst, s32 useScratch) {
 
     scratch = sVertBufferPtr;
     if (useScratch == 0) {
-        pbBlitSetTexture(inst->tex);
+        pbBlitSetTexture(inst->tex_idx);
         pbBlitSetDrawRegs(0, 0, 0);
     }
 
-    color = inst->color;
+    color = inst->argb;
     alpha = (color >> 23) & 0x1FE;
     red = (color >> 16) & 0xFF;
     green = (color >> 8) & 0xFF;
@@ -525,7 +525,7 @@ s32 DoPolyInstSub(PolyInstance* inst, s32 useScratch) {
 
     pbGetCurrentTextureDim(&texScale, &unusedScale);
 
-    for (i = 0; i < inst->type; i++) {
+    for (i = 0; i < inst->nverts; i++) {
         PolyVert* vert = &inst->verts[i];
         if ((depth = vert->sz) <= 0) {
             return 0;
@@ -547,8 +547,8 @@ s32 DoPolyInstSub(PolyInstance* inst, s32 useScratch) {
         out[1] = ((f32)vert->v / (f32)texScale) * mbPolyFactor();
     }
 
-    GXBegin(0xA0, 0, inst->type);
-    for (j = 0; j < inst->type; j++) {
+    GXBegin(0xA0, 0, inst->nverts);
+    for (j = 0; j < inst->nverts; j++) {
         out = &scratch[j * 5];
         GXPosition3f32(out[2], out[3], out[4]);
         GXColor4u8(red, green, blue, alpha);

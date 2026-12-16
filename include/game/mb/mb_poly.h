@@ -7,7 +7,10 @@
 extern "C" {
 #endif
 
-/* --- vertex / instance / header layout --- */
+/* Xbox shell3D PDB records: PolyVert (Size=0x20), polyinst -> PolyInstance
+ * (0x24), polyheader -> PolyHeader (0x10). PolyInstance/PolyHeader use the
+ * PDB field names; PolyVert keeps the names mb_poly.c's code reads (PDB:
+ * f32 pos[4]; u16 x, y; u32 z; u16 s, t, used, dummy). */
 typedef struct PolyVert {
     f32 x;            /* +0x00 model-space position */
     f32 y;            /* +0x04 */
@@ -23,20 +26,20 @@ typedef struct PolyVert {
 } PolyVert;           /* 0x20 */
 
 typedef struct PolyHeader {
-    struct PolyInstance* head; /* +0x00 instance list */
-    PolyVert* vertPool;        /* +0x04 base into gPolyVerts */
-    s32 vertCap;               /* +0x08 vertex capacity */
-    s32 vertUsed;              /* +0x0C vertices handed out */
+    struct PolyInstance* polys; /* +0x00 instance list */
+    PolyVert* vertlist;        /* +0x04 base into gPolyVerts */
+    s32 maxverts;              /* +0x08 vertex capacity */
+    s32 numverts;              /* +0x0C vertices handed out */
 } PolyHeader;                  /* 0x10 */
 
 typedef struct PolyInstance {
-    s16 type;                  /* +0x00 vertex count (3=tri, 4=quad) */
-    u16 _02;                   /* +0x02 flags (nonzero = hidden) */
-    s32 tex;                   /* +0x04 texture id, -1 = none */
-    u32 color;                 /* +0x08 packed ARGB (low half = u scale) */
-    u16 texW;                  /* +0x0C */
-    s16 span;                  /* +0x0E draw-span advance */
-    s32 vertBase;              /* +0x10 first vertex index in the arena */
+    s16 nverts;                /* +0x00 vertex count (3=tri, 4=quad) */
+    u16 hide;                  /* +0x02 nonzero = hidden */
+    s32 tex_idx;               /* +0x04 texture id, -1 = none */
+    u32 argb;                  /* +0x08 packed ARGB (low half = u scale) */
+    u16 texW;                  /* +0x0C PDB: s16 zmod; read here as u16 */
+    s16 dzmod;                 /* +0x0E draw-span advance */
+    s32 vertidx;               /* +0x10 first vertex index in the arena */
     PolyVert* verts;           /* +0x14 */
     struct PolyInstance* prev; /* +0x18 */
     struct PolyInstance* next; /* +0x1C */

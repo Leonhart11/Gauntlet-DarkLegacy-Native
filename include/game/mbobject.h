@@ -19,9 +19,6 @@
  * Sources:
  *   research/xbox_symbols/misc.h:
  *     blitinst   Size=0x38 (Id=2170)   -> MBBlit
- *     polyinst   Size=0x24 (Id=3299)   -> PolyInstance
- *     PolyVert   Size=0x20 (Id=3336)   -> PolyVert
- *     polyheader Size=0x10 (Id=3339)   -> PolyHeader
  *     mbnode     Size=0x80 (Id=3249)   -> mbnode
  *     enum MBNODE_TYPE (Id near 15236) -> MBNodeType
  *   GC asm (offset verification, fnasm.py on the mb_* TUs):
@@ -31,16 +28,13 @@
  * NonMatching TUs that model these records inline today:
  *   src/game/mb/mb_blit.c    (MBBLIT / MBNODE)
  *   src/game/mb/mb_objects.c (mbnode / MBObjEntry)
- *   src/game/mb/mb_poly.c    (PolyVert / PolyInstance / PolyHeader / PolyContext)
  */
 
 #include "types.h"
 #include "game/mbnode.h"
+#include "game/mb/mb_poly.h" /* PolyVert, PolyInstance, PolyHeader */
 
 struct MBBlit;
-struct PolyVert;
-struct PolyInstance;
-struct PolyHeader;
 
 /* Xbox: enum MBNODE_TYPE. The mbnode "type" byte (+0x52) selects both the
  * scene-graph behaviour and, for leaf nodes, which member of MBNodeData is
@@ -91,59 +85,6 @@ typedef struct MBBlit {
     /* 0x34 */ struct mbnode* node;/* owning scene-graph (BLIT_NODE) */
 } MBBlit;                            /* 0x38 */
 
-/*
- * One screen-poly vertex. Xbox: struct PolyVert, Size=0x20.
- * GC-verified in MBNewPoly / MBPolyInstUpdateTex: arena stride 32 (0x20),
- * s@0x18 / t@0x1A written via sth, used@0x1C written via sth. pos[0..2] are
- * model-space x/y/z; pos[3] is the projection clip scratch (mb_poly's sClip).
- */
-typedef struct PolyVert {
-    /* 0x00 */ f32 pos[4];           /* model-space xyz + clip-w scratch */
-    /* 0x10 */ u16 x;                /* projected screen x (12.4) */
-    /* 0x12 */ u16 y;                /* projected screen y (12.4) */
-    /* 0x14 */ u32 z;                /* projected screen z / clip flag */
-    /* 0x18 */ u16 s;                /* texcoord s (fixed point) */
-    /* 0x1A */ u16 t;                /* texcoord t (fixed point) */
-    /* 0x1C */ u16 used;             /* 1 = active vertex */
-    /* 0x1E */ u16 dummy;
-} PolyVert;                          /* 0x20 */
-
-/*
- * One poly instance (tri/quad). Xbox: struct polyinst, Size=0x24.
- * GC-verified in MBNewPoly / DoPolyInst: nverts@0 read via lha (signed),
- * hide@0x02 read via lhz (UNSIGNED - so u16, matching prior matching-work
- * notes), tex@0x04, argb@0x08, zmod@0x0C / dzmod@0x0E stored via sth,
- * vertidx@0x10, verts@0x14, prev@0x18, next@0x1C, header@0x20.
- * (mb_poly.c's reconstruction labelled 0x0C/0x0E "texW"/"span"; the
- *  authoritative PDB names are zmod/dzmod, and DoPolyInst uses dzmod as the
- *  running tex/z-offset advance.)
- */
-typedef struct PolyInstance {
-    /* 0x00 */ s16 nverts;           /* vertex count: 3=tri, 4=quad */
-    /* 0x02 */ u16 hide;             /* nonzero = hidden */
-    /* 0x04 */ s32 tex_idx;          /* texture id, -1 = none */
-    /* 0x08 */ u32 argb;             /* packed color */
-    /* 0x0C */ s16 zmod;             /* z-sort modifier */
-    /* 0x0E */ s16 dzmod;            /* delta-z / draw advance */
-    /* 0x10 */ s32 vertidx;          /* first vertex index in the arena */
-    /* 0x14 */ struct PolyVert* verts;
-    /* 0x18 */ struct PolyInstance* prev;
-    /* 0x1C */ struct PolyInstance* next;
-    /* 0x20 */ struct PolyHeader* header;
-} PolyInstance;                      /* 0x24 */
-
-/*
- * Poly-instance list header + its vertex arena. Xbox: struct polyheader,
- * Size=0x10. GC-verified in MBCreatePolyHeader / MBNewPoly: polys@0 (list
- * head), vertlist@0x04 (base into the shared vertex pool), maxverts@0x08,
- * numverts@0x0C.
- */
-typedef struct PolyHeader {
-    /* 0x00 */ struct PolyInstance* polys;
-    /* 0x04 */ struct PolyVert* vertlist;
-    /* 0x08 */ s32 maxverts;
-    /* 0x0C */ s32 numverts;
-} PolyHeader;                        /* 0x10 */
 
 
 
