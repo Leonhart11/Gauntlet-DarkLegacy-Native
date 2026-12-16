@@ -11,6 +11,7 @@
 #include "game/mb/mb_objects.h"
 #include "game/mb/mb_model.h"
 #include "game/mb/mb_tree.h"
+#include "game/mb/mb_particle.h"
 
 static const char psfx_str_psys[] = "Unable to generate psys";
 static const char psfx_str_toolarge[] = "pdata file %s: file on disk go too large for buffer";
@@ -805,14 +806,6 @@ s32 DoPlyrSfx(u8* obj, PlyrSfx* info, f32* pos, s32 flag, u32 flags, s32 idx) {
     return handle;
 }
 
-void *MBNewPsysDefault(void *, void *, s32, s32);
-void MBPsysSetEVolume(void *, f32, f32);
-void MBPsysScalePParm(void *, s32, f32);
-void MBPsysSetPTime(void *, f32);
-void MBPsysSetPTex(void *, s32);
-void MBPsysSetERate4(void *, f32, f32, f32, f32);
-void MBPsysSetETime(void *, f32, f32);
-void MBPsysSetPSpeed(void *, f32);
 
 static inline f32 AngleToRad(s16 angle) {
     return 0.01 * angle;
@@ -842,7 +835,7 @@ void PsfxDoParticle(u8 *arg0, PlyrSfx *arg1, s32 arg2) {
     }
     switch (type) {
     case 0x2000000:
-        p = MBNewPsysDefault(gIdentityMatrix, model, 0, 1);
+        p = (char *)MBNewPsysDefault(gIdentityMatrix, model, 0, 1);
         if (p != NULL) {
             MBPsysSetEVolume(p, 0.2f, 0.0f);
             if (1.0 != f48) {
@@ -854,7 +847,7 @@ void PsfxDoParticle(u8 *arg0, PlyrSfx *arg1, s32 arg2) {
         break;
     case 0x1000000:
     default:
-        p = MBNewPsysDefault(gIdentityMatrix, model, 0, 1);
+        p = (char *)MBNewPsysDefault(gIdentityMatrix, model, 0, 1);
         MBPsysSetPTime(p, 360.0f);
         if (1.0 != f48) {
             MBPsysScalePParm(p, 4, f48);

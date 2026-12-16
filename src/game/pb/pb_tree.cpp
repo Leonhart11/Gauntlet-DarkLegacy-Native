@@ -6,6 +6,7 @@
 #include "game/mb/mb_objects.h"
 #include "game/mb/mb_tree.h"
 #include "game/mb/mb_font.h"
+#include "game/mb/mb_particle.h"
 /*
  * pb_tree.cpp - scene-tree traversal + per-node render dispatch (PB_TREE.OBJ).
  *
@@ -88,8 +89,6 @@ void pbLoadPalettes(void);
 
 
 /* mb_particle.c */
-s32 MBDrawPsysTest(PBTREENODE* node, mat44* mat);
-s32 MBTraversePsys(PBTREENODE* node, mat44* mat);
 
 /* mb_blit.c / mb_poly.c / mb_font.c */
 void MBDrawBlits(PBTREENODE* node);
@@ -284,12 +283,12 @@ void pbRenderNode(PBTREENODE* node)
         break;
 
     case 14:
-        if (!MBDrawPsysTest(node, mat)) {
+        if (!MBDrawPsysTest(node, (s32)mat)) {
             skiped_nodes++;
             break;
         }
         if (draw_psys_on != 0) {
-            MBTraversePsys(node, mat);
+            MBTraversePsys(node, (s32)mat);
         }
         break;
 

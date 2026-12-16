@@ -6,6 +6,7 @@
 #include "game/mb/mb_window.h"
 #include "game/mb/mb_model.h"
 #include "game/mb/mb_tree.h"
+#include "game/mb/mb_particle.h"
 
 /* auto/text_8008091C.c: get_player_pos from sabishii-bit's draft of get_player_pos (game/game/pmotion.c): their file with the other functions removed, names mapped to this project's symbols. */
 /*
@@ -2047,15 +2048,6 @@ extern void SfxSetPhysics(s32 effect, f32* velocity, f32* pyrVelocity,
 extern void SfxSetHitTarget(s32 effect, void* target, f32 speed);
 extern void SfxSetDamage(f32 damage, f32 radius, f32 delay, s32 effect,
                          s32 type, s32 owner);
-extern void* MBNewPsysDefault(f32* matrix, void* parent, s32 flags,
-                              s32 arena);
-extern void MBPsysSetEVolume(void* psys, f32 base, f32 range);
-extern void MBPsysSetPParm(void* psys, s32 parameter, f32 a, f32 b, f32 c,
-                           f32 d);
-extern void MBPsysSetPTex(void* psys, s32 texture);
-extern void MBPsysSetERate4(void* psys, f32 a, f32 b, f32 c, f32 d);
-extern void MBPsysSetETime(void* psys, f32 duration, f32 repeat);
-extern void MBPsysSetPSpeed(void* psys, f32 speed);
 extern s32 player_get_powerup_state(void* p, s32 type, u32 mask, f32 amount);
 extern void ShakeCamera(s32 type, s32 count, s32 delay, f32 radius,
                         s32 priority);

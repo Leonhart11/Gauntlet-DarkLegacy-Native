@@ -6,6 +6,7 @@
 #include "game/mb/mb_objects.h"
 #include "game/mb/mb_model.h"
 #include "game/mb/mb_tree.h"
+#include "game/mb/mb_particle.h"
 /* auto/text_80092FC0.c: SuicideExplosion from sabishii-bit's draft of SuicideExplosion (game/sfx/sfx.c): their file with the other functions removed, names mapped to this project's symbols. */
 /* sfx.c -- GCN SFX.OBJ (shell3D.pdb module .\Release\SFX.OBJ), NonMatching.
  *
@@ -1017,7 +1018,6 @@ s32 FindEffectIdx(void);
 void ZeroEffect(s32 idx);
 u32 FloorCollide(void *pos, void *obj, s32 flag, s32 mode, f32 radius, f32 dy1, f32 dy2);
 void AudioEffect(s32 evt, f32 *pos);
-void MBPsysFlame(s32 a, void *node, f32 *dir, f32 t, f32 x, f32 y);
 extern f32 gClockTime;
 
 /* Functions from 0x800911C8 to 0x80091210, found by decomp-toolkit. */
@@ -3761,9 +3761,6 @@ extern void* WeaponItemCollide();
 extern void PlayerDamagedItem();
 extern void CritterSetFxHitTime();
 extern s32 RandInt(s32 limit);
-extern void* MBPsysFirework(s32 a, struct mbnode* node, s32 count, s32 m0,
-                            s32 m1, s32 m2, f32 rate, f32 power, f32 sc0,
-                            f32 sc1, f32 sc2);
 extern void DmgFxAdd(s32 idx);
 extern void AudioLegendItem(s32 mode, f32* position);
 extern u8 gEnemies[];
@@ -4119,7 +4116,7 @@ s32 StartExplosion(u8 *obj, s32 type, f32 arg1)
             if (idx >= 0) {
                 Effects[idx].damageradius = 6.0f;
                 Effects[idx].hitcount = 180;
-                MBPsysFlame(0, Effects[idx].node, (f32 *)gNegZAxis, vol, 0.5f, 2.0f);
+                MBPsysFlame(0, (s32)Effects[idx].node, (f32 *)gNegZAxis, vol, 0.5f, 2.0f);
             }
         }
     }
@@ -5668,9 +5665,6 @@ extern void* WeaponItemCollide();
 extern void PlayerDamagedItem();
 extern void CritterSetFxHitTime();
 extern s32 RandInt(s32 limit);
-extern void* MBPsysFirework(s32 a, struct mbnode* node, s32 count, s32 m0,
-                            s32 m1, s32 m2, f32 rate, f32 power, f32 sc0,
-                            f32 sc1, f32 sc2);
 extern void DmgFxAdd(s32 idx);
 extern void AudioLegendItem(s32 mode, f32* position);
 extern u8 gEnemies[];
@@ -6631,9 +6625,9 @@ void ProcessEffects(void)
                 struct mbnode* fireNode;
                 (void)Random(0.5f);
                 fireNode = MBNewNode(gFxNodeRoot, mat, 1);
-                MBPsysFirework(0, fireNode, count, fw_color[c0],
-                               fw_color[c1], 0xff000000, e->damageradius,
-                               0.0f, 0.01f, 0.2f, 0.1f);
+                MBPsysFirework(0, (s32)fireNode, e->damageradius, 0.0f, count,
+                               fw_color[c0], fw_color[c1], 0xff000000,
+                               0.01f, 0.2f, 0.1f);
                 hit = -2;
             } else {
                 hit = 1;

@@ -14,6 +14,7 @@
 #include "game/mb/mb_model.h"
 #include "game/mb/mb_tree.h"
 #include "game/mb/mb_font.h"
+#include "game/mb/mb_particle.h"
 /*
  * player.c -- GCN PLAYER.OBJ (shell3D.pdb module .\Release\PLAYER.OBJ), FULL MODULE.
  *
@@ -2669,7 +2670,6 @@ extern void strncpy(void *dst, void *src, s32 n);
 extern void* AtreeListInit(void* modelbuf, void *name, void* atree_out, void *tmp, s32 size);
 extern void InitActions(void* atree, void* animctx, s32 bank);
 extern s32* AtreeFindMbidxNode(void* atree, s32 idx);
-extern void MBPsysSetDebugNode(void* node, s32 a);
 extern s32 AddSpecialTexmod(s32 model, void *fmt, void *code, void *d, s32 e, s32 f);
 extern void mbBlitCalcRect(void* blit, void *x, void *y, void *z);
 extern void DrawGlowText(f32 scale, s32 x, s32 y, void *text);
@@ -5623,13 +5623,13 @@ void remove_player_geo(s32 arg0) {
     u8 *p = (u8 *)((u8 *)gPlayers) + arg0 * 0x335C;
 
     if (*(void **)(p + 0x6D0) != NULL) {
-        MBPsysSetDebugNode(*(void **)(p + 0x6D0), 1);
+        MBPsysSetDebugNode(*(u32 *)(p + 0x6D0), 1);
     }
     if (*(void **)(p + 0x6CC) != NULL) {
-        MBPsysSetDebugNode(*(void **)(p + 0x6CC), 1);
+        MBPsysSetDebugNode(*(u32 *)(p + 0x6CC), 1);
     }
     if (*(void **)(p + 0x6D4) != NULL) {
-        MBPsysSetDebugNode(*(void **)(p + 0x6D4), 1);
+        MBPsysSetDebugNode(*(u32 *)(p + 0x6D4), 1);
     }
     if (*(s32 *)(p + 0x7F8) >= 0) {
         DelSpecialTexmod(*(s32 *)(p + 0x7F8));
@@ -7080,17 +7080,17 @@ void load_player_geo(s32 arg0, PlayerGeoView *o)
   new_var->ambientadd = 0.0f;
   if (new_var->hand_node != 0)
   {
-    MBPsysSetDebugNode((void *)new_var->hand_node, 0);
+    MBPsysSetDebugNode((u32)new_var->hand_node, 0);
   }
   else
     if (o->lhand != 0)
   {
-    MBPsysSetDebugNode((void *)o->lhand, 0);
+    MBPsysSetDebugNode((u32)o->lhand, 0);
   }
   else
     if (new_var->weapon_node != 0)
   {
-    MBPsysSetDebugNode((void *)new_var->weapon_node, 0);
+    MBPsysSetDebugNode((u32)new_var->weapon_node, 0);
   }
   MBTreeSetFlags((void *)o->node, 2, 0);
   if (o->shadow != 0)

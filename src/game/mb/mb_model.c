@@ -10,6 +10,7 @@
 #include "game/mb/mb_objects.h"
 #include "game/mb/mb_tree.h"
 #include "game/mb/mb_font.h"
+#include "game/mb/mb_particle.h"
 
 /* ---- types ---- */
 
@@ -127,7 +128,6 @@ s32 pbGetCPUTime(void);
 void pbSetTime(s32);
 void pbSetupTexture(s32 idx);
 void pbRemoveAllTextures(s32 arg0);
-void MBInitPsys(void);
 char *strcpy(char *, const char *);
 char *strncpy(char *, const char *, u32);
 s32 strcmp(char *, char *);

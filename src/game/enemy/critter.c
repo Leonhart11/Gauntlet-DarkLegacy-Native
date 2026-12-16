@@ -14,6 +14,7 @@
 #include "game/mb/mb_objects.h"
 #include "game/mb/mb_model.h"
 #include "game/mb/mb_tree.h"
+#include "game/mb/mb_particle.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -2033,8 +2034,6 @@ static u16 CritterNewID = 1;
 extern volatile f32 gGameTime;   /* 0x80344594 shared game-time / fade base   */
 extern f32   gClockTime;
 extern Effect Effects[];
-extern void  MBPsysSetEVolume(void *psys, f32 a, f32 b);
-extern void  MBPsysSetPParm(void *psys, s32 n, f32 a, f32 b, f32 c, f32 d);
 
 /* -- external helpers -- */
 extern void *AllocFile(const char *wad, const char *name);
@@ -2222,12 +2221,6 @@ extern s32   StartFXSub(s32 effect, f32 *position, u32 flags,
 extern void  SfxSetOwner(s32 effect, s32 owner);
 extern void  SfxSetParent(s32 effect, void *parent);
 extern void  SfxSetMat(s32 effect, f32 *matrix, void *unused);
-extern void *MBNewPsysDefault(const f32 *matrix, void *parent,
-                              s32 localSpace, s32 active);
-extern void  MBPsysSetPTex(void *psys, s32 texture);
-extern void  MBPsysSetERate4(f32 a, f32 b, f32 c, f32 d, void *psys);
-extern void  MBPsysSetETime(f32 life, f32 variance, void *psys);
-extern void  MBPsysSetPSpeed(void *psys, f32 speed);
 extern void  AddItemSub(Item *item);
 extern void  StartBagFX(f32 *position, void *item, f32 scale);
 extern void  msgPost(s32 message, s32 target, s32 value);
@@ -4897,8 +4890,8 @@ void CritterDoParticle(Critter *c, CritterSfxRecord *sfx, s32 node)
         ((mbnode *)psys)->mat[3][1] = sfx->offset[1];
         ((mbnode *)psys)->mat[3][2] = sfx->offset[2];
         MBPsysSetPTex(psys, tex);
-        MBPsysSetERate4(rate, rate, rate, rate, psys);
-        MBPsysSetETime(etime, 0.034f, psys);
+        MBPsysSetERate4(psys, rate, rate, rate, rate);
+        MBPsysSetETime(psys, etime, 0.034f);
         MBPsysSetPSpeed(psys, speed);
     }
 }

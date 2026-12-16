@@ -10,6 +10,7 @@
 #include "game/ps2/ml_fmath.h"
 #include "game/sys/ml_mem.h"
 #include "game/sys/main.h"
+#include "game/mb/mb_particle.h"
 
 
 /* Sound bank file: header with three tables (modes, entries, per-sound info). */
@@ -205,7 +206,6 @@ s32 sndCmd6(void);
 void sndCmd18(s16);
 void sndCmd1();
 void sndCmd3();
-void MBNewWorldPsys(s32, void *, s32, s32, s32, f32 *);
 
 /* Every function of this file, in file order. */
 void AudioSetListenerPos(u8 *arg0, s32 arg1, f32 *arg2);
@@ -498,7 +498,7 @@ void AudioSetListenerPos(u8 *arg0, s32 arg1, f32 *arg2) {
     for (i = 0; i < 3; i++) {
         v[i] = swapF32(arg2[i]);
     }
-    MBNewWorldPsys(0, arg0, arg1, 1, 0, v);
+    MBNewWorldPsys(0, arg0, (PsysDescrip *)arg1, 1, 0, v);
     *(s32 *)(arg0 + 0x60) |= 1;
 }
 

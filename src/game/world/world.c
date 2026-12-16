@@ -6,6 +6,7 @@
 #include "game/mb/mb_objects.h"
 #include "game/mb/mb_model.h"
 #include "game/mb/mb_tree.h"
+#include "game/mb/mb_particle.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -731,9 +732,7 @@ extern float  gClockFrameStep;  /* per-frame delta time (seconds)              *
 
 
 /* --- external API --- */
-extern void  MBRemovePsys(void*);     /* free particle system                   */
 extern void  SetupAtreeList(void*, s32, s32); /* close/abort file read            */
-extern void  MBNewWorldPsys(s32, void*, void*, s32, void*, void*); /* spawn psys   */
 extern void  ZeroAnimData(void*);
 extern s32   CalcAnimData(void*, f32*, void*, s32, s32, s32, f32); /* sample anim */
 extern void  WorldObjectExplode(WorldObj*, f32*);
@@ -1812,7 +1811,7 @@ void CreateWorldNode(WorldObj* base, WorldObj* obj, void* parent) {
  * (0x00400000). */
 s32 WorldPsysDeActivate(WorldObj* o) {
     if (o->flags & 0x00800000) {
-        MBRemovePsys(o->nodeptr);
+        MBRemovePsys((u8 *)o->nodeptr);
         o->flags &= ~0x00800000;
         o->flags |= 0x00400000;
     }
@@ -1875,8 +1874,8 @@ s32 WorldPsysActivate(WorldObj* obj) {
         posp = pos;
     }
     MBNewWorldPsys(0, obj->nodeptr,
-                   *wpsp + i * 312,
-                   obj->flags & 0x1000, obj, posp);
+                   (PsysDescrip *)(*wpsp + i * 312),
+                   obj->flags & 0x1000, (char *)obj, posp);
     obj->flags &= ~0x00400000;
     obj->flags |= 0x00800000;
 

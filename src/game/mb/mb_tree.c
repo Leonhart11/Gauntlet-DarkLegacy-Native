@@ -8,6 +8,7 @@
 #include "game/sys/ml_mem.h"
 #include "game/mb/mb_poly.h"
 #include "game/mb/mb_objects.h"
+#include "game/mb/mb_particle.h"
 
 /*
  * mb_tree.c - MB scene-graph node tree (MB_TREE.OBJ).
@@ -61,7 +62,6 @@ void MBRemoveNodeChild(mbnode* node);
 mbnode* MBNodeLastSibling(mbnode* node);
 mbnode* MBNodePrevNode(mbnode* node);
 void MBNodeInsert(mbnode* node, mbnode* parent);
-extern void MBRemovePsys(mbnode* node);
 extern void MBInitBlits(s32 makeNodes);
 void MBNodeInit(mbnode* node, s32 type);
 mbnode* MBCreateNode(void);
@@ -705,7 +705,7 @@ mbnode* MBRemoveNode(mbnode* node, s32 remove_children)
             node->next = 0;
             MBNodeInsert(node, psys_root);
         }
-        MBRemovePsys(node);
+        MBRemovePsys((u8 *)node);
         return 0;
     }
 
@@ -799,7 +799,7 @@ void MBRemoveNodeChild(mbnode* node)
                 node->next = 0;
                 MBNodeInsert(node, psys_root);
             }
-            MBRemovePsys(node);
+            MBRemovePsys((u8 *)node);
         } else {
             node->type = 0;
             node->child = 0;
