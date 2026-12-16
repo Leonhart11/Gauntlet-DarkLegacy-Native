@@ -2682,16 +2682,16 @@ s32 do_players(void) {
          * the loop) while staying in one web, so it survives to RA. */
         it_idx = it;
         it = it_idx;
-        get_actual_screen_pos(0, &p->floor_hi, &p->floor_lo, p->col_pos);
-        if (p->floor_hi < -2000.0) {
-            p->floor_hi = -2000.0f;
-        } else if (p->floor_hi > 2000.0) {
-            p->floor_hi = 2000.0f;
+        get_actual_screen_pos(0, &p->scrnHX, &p->scrnHY, p->col_pos);
+        if (p->scrnHX < -2000.0) {
+            p->scrnHX = -2000.0f;
+        } else if (p->scrnHX > 2000.0) {
+            p->scrnHX = 2000.0f;
         }
-        if (p->floor_lo < -2000.0) {
-            p->floor_lo = -2000.0f;
-        } else if (p->floor_lo > 2000.0) {
-            p->floor_lo = 2000.0f;
+        if (p->scrnHY < -2000.0) {
+            p->scrnHY = -2000.0f;
+        } else if (p->scrnHY > 2000.0) {
+            p->scrnHY = 2000.0f;
         }
     }
     for (i = 0, r = PT(0); i < 4; i++, r++) {
@@ -4801,8 +4801,8 @@ static inline void ResetPlayerState(s32 i, Player* p) {
     p->hit_force[2] = 0.0f;
     p->fxhittime = 0.0f;
     p->floor_fx_time = 0.0f;
-    p->floor_hi = 256.0f;
-    p->floor_lo = 192.0f;
+    p->scrnHX = 256.0f;
+    p->scrnHY = 192.0f;
     p->skinfx_timer = 0.0f;
     p->skinfx_on = 0;
     p->col_radius = gPlyrData[i]->width;

@@ -2710,8 +2710,8 @@ s32 camera_debug_supervisor(s32 arg0, f32 *move) {
     }
 
     view = &mgr->cameras[0].mat[0][0];
-    prevX = p->floor_hi;
-    prevY = p->floor_lo;
+    prevX = p->scrnHX;
+    prevY = p->scrnHY;
     pos[0] = p->col_pos[0] + move[0];
     pos[1] = p->col_pos[1] + move[1];
     pos[2] = p->col_pos[2] + move[2];

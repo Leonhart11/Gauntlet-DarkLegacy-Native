@@ -391,7 +391,7 @@ typedef struct PlayerSave {
  *   exit_dest=next_level  quest_state=quest_item  anchor_pos=attn_offset
  *   anchor_fwd=coll_offset  col_radius=rad  col_height=hht  light_vec=pushed
  *   light_vel=push_next  vel=knockback  prev_pos=prevpos  dpos=ddpos
- *   move_yaw=faceang  floor_hi=scrnHX  floor_lo=scrnHY
+ *   move_yaw=faceang
  *   collision_item=colitem  special_collision_item=colexit  speech_req=grabbed
  *   floor_base=floory  floor_cur=watery  hit_damage=damage
  *   hit_force=damagedir  floor_fx_time=wobjhittime
@@ -547,8 +547,8 @@ typedef struct Player {
                                       * 0x1000) by damage_player, tested `base < field` to
                                       * force reaction 100 [pmotion.c/player.c] */
     /* 0x089C */ f32 movetime;      /* motion-state elapsed time accumulator [pmotion.c] */
-    /* 0x08A0 */ f32 floor_hi;       /* clamped floor probe results [player.c] */
-    /* 0x08A4 */ f32 floor_lo;
+    /* 0x08A0 */ f32 scrnHX;         /* col_pos on screen, clamped to +-2000 (Xbox names) [player.c, camera.c] */
+    /* 0x08A4 */ f32 scrnHY;
     /* 0x08A8 */ void* collision_item; /* nearest item hit by the motion sweep */
     /* 0x08AC */ void* special_collision_item; /* nearest special pickup */
     /* 0x08B0 */ s32* speech_req;    /* queued speech request [player.c do_players] */
