@@ -19,6 +19,7 @@
 #include "game/anim/atree.h"
 #include "game/audio/sndfx.h"
 #include "game/sound/sounds.h"
+#include "game/world/lights.h"
 
 /* ---- world animation (worldinfo.h only forward-declares these) ---- */
 struct worldanim {
@@ -207,7 +208,6 @@ extern f32 WorldStartTime;
 extern f32 WorldEndTime;
 extern f32 gWorldFloorMinY;
 extern f32 gBossRuneTime;
-extern f32 sLevelAmbientScale;
 extern f32 gGameTime;
 extern s32 *loaded_colworld;
 extern s32 *loaded_world;

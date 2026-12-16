@@ -1,5 +1,6 @@
 /* game/world/lights.c: 0x80067904-0x80067AE0. From sabishii-bit's Gauntlet decomp (game/world/lights.c), names mapped to this project's symbols. */
 #include "types.h"
+#include "game/world/lights.h"
 #include "game/leveldata.h"
 #include "game/mb/mb_lights.h"
 #include "game/pb/pb_winglobals.h"

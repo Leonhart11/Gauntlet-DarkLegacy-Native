@@ -24,6 +24,7 @@
 #include "game/anim/atree.h"
 #include "game/audio/adstream.h"
 #include "game/audio/sndfx.h"
+#include "game/world/lights.h"
 
 void DEMOInit(s32);
 void ARInit(s32, s32);
@@ -97,7 +98,6 @@ void game_init_data(void);
 void LockModels(s32);
 void game_main(void);
 s32 LoadModel(const char *, void **, s32, s32);
-void DoLighting(s32);
 void main_init(void);
 void test_movies(void);
 void ScreenSaver(void);
@@ -128,8 +128,6 @@ GXColor sBootClearColor = {0, 0, 0, 0};
 
 void SetAmbientSpecial(f32 farg0, f32 farg1) {
     extern f32 gGameTime;
-    extern f32 AmbientSpecialTime;
-    extern f32 AmbientSpecialValue;
     f32 temp_f1;
 
     temp_f1 = (f32) (0.0333333333 + (f64) (gGameTime + farg0));

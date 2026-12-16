@@ -30,6 +30,7 @@
 #include "game/anim/atree.h"
 #include "game/audio/sndfx.h"
 #include "game/sound/sounds.h"
+#include "game/world/lights.h"
 
 /*
  * game/game/gamemain.c -- the top-level game-flow TU (a slice of it).
@@ -124,7 +125,6 @@ extern void  InitPlayerControls(void);
 extern void  ControlsUpdate(void);
 extern void  AudioRegisterMenu(void);
 extern void  AudioResetInput(void);
-extern void  InitLighting(s32 arg0);
 extern void  reset_sel_menu(void);
 extern void  reset_attract_mode(void);
 extern void  ResolveWorldData(s32 worldlevel);
