@@ -11,8 +11,6 @@
 #include "game/ui/auxscreen.h"
 #include "game/game/gamemain.h"
 #include "game/crt/vsprintf.h"
-/* sfx/sfx.c; left out of its header: defined void, but its result is used here. */
-s32 InitCustomEffect(s32, char *, s32, s32);
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
 #include "game/sys/main.h"
@@ -1243,7 +1241,7 @@ static inline void PlaceSlot(animinfo *s) {
 }
 
 static inline s32 AddIcon(WorldObjView *obj, const char *name, void *info) {
-    s32 h = InitCustomEffect(0, (char *)name, 0, 0);
+    s32 h = InitCustomEffect(NULL, (char *)name, 0, 0);
     if (obj != NULL && h >= 0) {
         s32 idx = StartFXSub(h, info, 0x80000, 0x800, 0.0f);
         Effect *e;
@@ -1256,7 +1254,7 @@ static inline s32 AddIcon(WorldObjView *obj, const char *name, void *info) {
 }
 
 static inline void AddShardIcon(WorldObjView *obj, const char *name, void *info) {
-    s32 h = InitCustomEffect(0, (char *)name, 0, 0);
+    s32 h = InitCustomEffect(NULL, (char *)name, 0, 0);
     if (obj != NULL && h >= 0) {
         s32 idx = StartFXSub(h, info, 0x80000, 0x800, 0.0f);
         Effect *s;
@@ -1349,7 +1347,7 @@ static inline void ShowShards(u16 mask, void *info, void *buf) {
                 if (mask & (1 << i)) {
                     s32 h;
                     sprintf(lbl_8028C2B4, "SHARD%d", i);
-                    h = InitCustomEffect(0, lbl_8028C2B4, 0, 0);
+                    h = InitCustomEffect(NULL, lbl_8028C2B4, 0, 0);
                     if (obj != NULL && h >= 0) {
                         s32 idx = StartFXSub(h, info, 0x80000, 0x800, 0.0f);
                         SfxSetParent(idx, gSceneRoot);
@@ -1370,7 +1368,7 @@ static inline void ShowRuneIcons(WorldObjView *obj, u16 mask, void *info) {
         if (mask & (1 << i)) {
             s32 h;
             sprintf(lbl_8028C2B4, "RUNE%d", i + 1);
-            h = InitCustomEffect(0, lbl_8028C2B4, 0, 0);
+            h = InitCustomEffect(NULL, lbl_8028C2B4, 0, 0);
             if (obj != NULL && h >= 0) {
                 s32 idx = StartFXSub(h, info, 0x80000, 0x800, 0.0f);
                 SfxSetParent(idx, gSceneRoot);
@@ -1845,7 +1843,7 @@ void SumnerSpeechEnd(void) {
     if (n == 0x70) {
         if ((obj = FindWORLDOBJ("L1RUNE13")) != NULL) {
             GetWorldMat(*(mbnode **)((u8 *)obj + 0x28), (f32 *)buf, 0);
-            h = InitCustomEffect(0, "RUNE13", 0, 0);
+            h = InitCustomEffect(NULL, "RUNE13", 0, 0);
             if (obj != NULL && h >= 0) {
                 SfxSetParent(StartFXSub(h, (f32 *)info, 0x80000, 0x800, 0.0f), gSceneRoot);
             }
@@ -1865,7 +1863,7 @@ void SumnerSpeechEnd(void) {
             if (n < 0xD) {
                 GetWorldMat(*(mbnode **)((u8 *)obj + 0x28), (f32 *)buf, 0);
                 sprintf(data->name, "RUNE%d", n + 1);
-                h = InitCustomEffect(0, data->name, 0, 0);
+                h = InitCustomEffect(NULL, data->name, 0, 0);
                 if (obj != NULL && h >= 0) {
                     SfxSetParent(StartFXSub(h, (f32 *)info, 0x80000, 0x800, 0.0f), gSceneRoot);
                 }
@@ -1895,7 +1893,7 @@ void SumnerSpeechEnd(void) {
         if (n < 9 && (obj = FindWORLDOBJ("L1WINDOWFRAME")) != NULL) {
             GetWorldMat(*(mbnode **)((u8 *)obj + 0x28), (f32 *)buf, 0);
             sprintf(data->name, "SHARD%d", n);
-            h = InitCustomEffect(0, data->name, 0, 0);
+            h = InitCustomEffect(NULL, data->name, 0, 0);
             if (obj != NULL && h >= 0) {
                 SfxSetParent(StartFXSub(h, (f32 *)info, 0x80000, 0x800, 0.0f), gSceneRoot);
             }

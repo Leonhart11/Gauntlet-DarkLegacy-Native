@@ -22,8 +22,6 @@
 #include "game/ui/auxscreen.h"
 #include "game/game/gamemain.h"
 #include "game/crt/vsprintf.h"
-/* sfx/sfx.c; left out of its header: defined void, but its result is used here. */
-s32 InitCustomEffect(s32, char *, s32, s32);
 
 
 typedef struct PowerupItemView {
@@ -188,8 +186,8 @@ void BossDeath(void) {
     pos.y = *(f32*)((u8 *)gBossObj->hdr + 0xD4) + pos.y;
     pos.z = *(f32*)((u8 *)gBossObj->hdr + 0xD8) + pos.z;
     if (gBossType < 42) {
-        a = InitCustomEffect((s32)sItemFile1Buf, "BOSSKEY", 0, 0);
-        b = InitCustomEffect((s32)sItemFile1Buf, "BOSSKEY2", 0, 0);
+        a = InitCustomEffect(sItemFile1Buf, "BOSSKEY", 0, 0);
+        b = InitCustomEffect(sItemFile1Buf, "BOSSKEY2", 0, 0);
         gBossKeyBlit = StartFXSub(a, (f32 *)&pos, 0x80000040, 0x880, 0.0f);
         SfxSetMorph(gBossKeyBlit, b, 0, 30.0f);
         AudioBossKey((f32 *)&pos);

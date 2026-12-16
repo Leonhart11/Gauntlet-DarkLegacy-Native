@@ -297,9 +297,7 @@ extern s32 gChromeSilverTex;
 extern f32 sfx_lightradmul;
 extern f32 sfx_lightattn;
 
-/* Left out: the unnamed lbl_ tables, used only in sfx.c; and
- * InitCustomEffect(s32 tree, s32 name, s32 zmod, s32 alpha), defined void
- * while its callers read a result, so they keep their own declarations. */
+/* Left out: the unnamed lbl_ tables, used only in sfx.c. */
 
 /* effect pool */
 void InitEffects(void);
@@ -309,6 +307,7 @@ s32 DeleteEffect(s32 arg0, s32 arg1);
 void ZeroEffect(s32 arg0);
 void ChangeEffect(s32 arg0, s32 arg1, s32 arg2);
 void ClearCustomEffect(s32 arg0);
+s32 InitCustomEffect(void *hdr, char *name, s32 zmod, s32 alpha);
 s32 InitCustomEffectSub(void *arg0, char *arg1, s32 arg2, s32 arg3, s32 arg4);
 void *SfxGetNode(s32 arg0);
 void SfxDeleteParented(void *node, s32 arg1, s32 arg2);

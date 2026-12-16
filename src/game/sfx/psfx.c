@@ -8,8 +8,6 @@
 #include "game/ui/message.h"
 #include "game/ui/options.h"
 #include "game/crt/vsprintf.h"
-/* sfx/sfx.c; left out of its header: defined void, but its result is used here. */
-s32 InitCustomEffect(void *, char *, s32, s32);
 #include "game/sfx/psfx.h"
 #include "game/mbnode.h"
 #include "game/ps2/ml_error.h"

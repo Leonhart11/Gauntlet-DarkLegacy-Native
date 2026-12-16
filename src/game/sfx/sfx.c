@@ -6806,8 +6806,8 @@ void ClearCustomEffect(s32 arg0) {
 }
 #undef EffectInfo
 
-void InitCustomEffect(s32 arg0, s32 arg1, s32 arg2, s32 arg3) {
-    InitCustomEffectSub((void *)arg0, (char *)arg1, arg2, arg3, 1);
+s32 InitCustomEffect(void *hdr, char *name, s32 zmod, s32 alpha) {
+    return InitCustomEffectSub(hdr, name, zmod, alpha, 1);
 }
 
 

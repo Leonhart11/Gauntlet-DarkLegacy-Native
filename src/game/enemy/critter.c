@@ -99,8 +99,6 @@ typedef unsigned long size_t;
 #include "game/game/gamedefs.h"
 #include "game/enemy/critter.h"
 #include "game/sfx/sfx.h"
-/* sfx/sfx.c; left out of its header: defined void, but its result is used here. */
-extern s32 InitCustomEffect(void *atree, char *name, s32 zmod, s32 alpha);
 #include "game/enemy/enemy.h"
 /* ---- from game/leveldata.h ---- */
 #ifndef GAME_LEVELDATA_H
