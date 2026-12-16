@@ -14,6 +14,7 @@
 #include "game/world/items.h"
 #include "game/sfx/sfx.h"
 #include "game/game/clock.h"
+#include "game/game/controls.h"
 
 typedef struct {
     f32 m[4][4];
@@ -53,7 +54,6 @@ extern PlayerCam gPlayers[];
 extern ObjGrpView gGoodWiz;
 extern s32 SandglassBlit[];
 
-extern u64 gControllerButtons;
 extern s32 time_stop_active;
 extern s32 gBossDead;
 extern s32 gBossDying;
@@ -98,9 +98,6 @@ s32 gBossCamActive;
 
 
 
-void EnablePlayerControls(void);
-void DisablePlayerControls(void);
-void vibrators_off(void);
 s32 StdCamLimitPlayerDpos(s32 *, f32 *, s32);
 void NewCamLimitPlayerDpos(u8 *, u8 *, f32 *, s32);
 f32 atan2(f32, f32);

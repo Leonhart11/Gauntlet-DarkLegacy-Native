@@ -1,7 +1,7 @@
 /* game/game/controls.c: player controls / PS2 scePad+sceMtap shim layer (CONTROLS.OBJ).
  * .text 0x8003104C-0x80034CFC.  Merged from 34 single-function units. */
 #include "types.h"
-#include "game/controls.h"
+#include "game/game/controls.h"
 #include "game/player.h"
 #include "game/ps2/ml_error.h"
 #include "game/ps2/fakelib.h"
@@ -39,10 +39,6 @@ typedef struct ComboState {
     s32 timer;
 } ComboState;
 
-typedef struct PadButton {
-    u8 flags;
-    u8 value;
-} PadButton;
 
 /* special-move level table + combo codes + names (0x8011AE10) */
 typedef struct SMTAB {

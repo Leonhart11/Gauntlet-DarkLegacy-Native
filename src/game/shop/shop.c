@@ -4,7 +4,7 @@
  * own .data and .bss are defined once here; each function section keeps the
  * pragmas it was matched with. Players are typed through game/player.h. */
 #include "common.h"
-#include "game/controls.h"
+#include "game/game/controls.h"
 #include "game/player.h"
 #include "game/leveldata.h"
 #include "game/ps2/ml_error.h"
@@ -1135,10 +1135,6 @@ void init_shop(s32 arg0) {
 
 
 
-s32 new_left(s32 player);
-s32 new_right(s32 player);
-s32 new_menu_back(s32 player);
-s32 new_ctrl(u32 mask, s32 player);
 s32 AudioFindPlayerSlot(s32 player, s32 a, s32 b);
 void PlayerProcessPowerups(Player *p);
 void PlayerAddPowerup(Player *p, s32 type, s32 mask, f32 amount, f32 scale);

@@ -74,38 +74,7 @@
 /* types.h: already included above */
 #include "game/game/gamedefs.h"
 #include "game/game/clock.h"
-/* ---- from game/controls.h ---- */
-#ifndef GAME_CONTROLS_H
-#define GAME_CONTROLS_H
-
-/* types.h: already included above */
-
-/* Per-player assembled control state (Xbox shell3D.pdb struct PLAYERCONTROL,
- * type 0x6187, size 0x3C; every offset is verified by controls.c's own
- * accesses on the GameCube). The four records are `PlayerControl`. */
-typedef struct PLAYERCONTROL {
-    /* 0x00 */ u32 inactive;     /* clear/hold-off countdown */
-    /* 0x04 */ s32 levels;       /* held buttons */
-    /* 0x08 */ s32 edges;        /* new presses (new_* family reads) */
-    /* 0x0C */ s32 repedges;     /* auto-repeat edges */
-    /* 0x10 */ s32 specialdelay; /* special-move cooldown */
-    /* 0x14 */ s32 special;      /* CheckSpecials result this frame */
-    /* 0x18 */ s32 lastspecial;  /* last special id */
-    /* 0x1C */ f32 joyang;       /* analog stick state */
-    /* 0x20 */ f32 joymag;
-    /* 0x24 */ f32 fireang;
-    /* 0x28 */ f32 firemag;
-    /* 0x2C */ s32 scheme;       /* enum CTRL_SCHEME: control scheme (SpecialData row) */
-    /* 0x30 */ s32 rumble;       /* abHasActuator */
-    /* 0x34 */ s32 autoaim;
-    /* 0x38 */ s32 autoattack;
-} PLAYERCONTROL;
-
-extern PLAYERCONTROL PlayerControl[4];
-
-#endif
-
-/* ---- end game/controls.h ---- */
+#include "game/game/controls.h"
 /* ---- from game/cameradata.h ---- */
 #ifndef GAME_CAMERADATA_H
 #define GAME_CAMERADATA_H
@@ -1550,18 +1519,6 @@ extern s32 gModalRenderDepth;
 extern s32 gGameMode;
 extern s32 gBossType;
 
-typedef struct ClockInputWords {
-    s32 buttons;
-    s32 flags;
-} ClockInputWords;
-
-typedef union ClockInputPair {
-    u64 both;
-    ClockInputWords word;
-} ClockInputPair;
-
-extern ClockInputPair gControllerButtons;
-extern ClockInputPair sPreviousFlags;
 extern s32 sFlags;
 extern s32 sPreviousFlagsLo;
 extern Player gPlayers[];
@@ -3081,8 +3038,6 @@ extern s32 gModalRenderDepth;
 extern s32 gGameMode;
 extern s32 gBossType;
 
-extern ClockInputPair gControllerButtons;
-extern ClockInputPair sPreviousFlags;
 extern s32 sFlags;
 extern s32 sPreviousFlagsLo;
 extern Player gPlayers[];
@@ -4601,8 +4556,6 @@ extern s32 gModalRenderDepth;
 extern s32 gGameMode;
 extern s32 gBossType;
 
-extern ClockInputPair gControllerButtons;
-extern ClockInputPair sPreviousFlags;
 extern s32 sFlags;
 extern s32 sPreviousFlagsLo;
 extern Player gPlayers[];
@@ -5537,8 +5490,6 @@ extern s32 gModalRenderDepth;
 extern s32 gGameMode;
 extern s32 gBossType;
 
-extern ClockInputPair gControllerButtons;
-extern ClockInputPair sPreviousFlags;
 extern s32 sFlags;
 extern s32 sPreviousFlagsLo;
 extern Player gPlayers[];
@@ -6723,8 +6674,6 @@ void cam_orient_to_80029E8C(s32 arg0) {
 extern s32 cam_start_event_step;
 extern s32 cam_start_event;
 extern s32 cur_cam_idx;
-#define gControllerButtons_8002A024 (gControllerButtons.both)
-#define sPreviousFlags_8002A024 (sPreviousFlags.both)
 extern s32 level_intro_state;
 extern s32 gScriptedCameraState;
 
@@ -6771,8 +6720,8 @@ s32 MoveCam_walk_8002A024(s32 arg0) {
             cam->a_mode = b;
         }
         cam->state = 0;
-        if (gControllerButtons_8002A024 & 4) {
-            sPreviousFlags_8002A024 |= 4;
+        if (gControllerButtons & 4) {
+            sPreviousFlags |= 4;
         }
     }
     return ok == 0;
@@ -6783,8 +6732,6 @@ extern s32 gScriptedCameraState, stage_info_timer, cam_start_event, cam_start_ev
 extern void *stageinst_blit;
 #define gPlayers_8002A124 ((u8 *)gPlayers)
 #define PlayerControl_8002A124 ((u8 *)PlayerControl)
-#define gControllerButtons_8002A124 (gControllerButtons.both)
-#define sPreviousFlags_8002A124 (sPreviousFlags.both)
 void write_stage_info(s32);
 typedef struct CameraBlob {
     u8 data[0x18C];
@@ -6916,8 +6863,8 @@ s32 init_game_cam(s32 arg0) {
                 }
                 SetState1(p, b);
                 *(s32 *)(p + 0x0) = 0;
-                if (gControllerButtons_8002A124 & 4) {
-                    sPreviousFlags_8002A124 |= 4;
+                if (gControllerButtons & 4) {
+                    sPreviousFlags |= 4;
                 }
                 return 0;
             }
@@ -8772,8 +8719,6 @@ extern s32 gModalRenderDepth;
 extern s32 gGameMode;
 extern s32 gBossType;
 
-extern ClockInputPair gControllerButtons;
-extern ClockInputPair sPreviousFlags;
 extern s32 sFlags;
 extern s32 sPreviousFlagsLo;
 extern Player gPlayers[];
@@ -9834,14 +9779,12 @@ static inline f64 radToDeg_8002E69C(f32 x) {
     return (1.0 / 3.141592654) * (180.0 * x);
 }
 
-#define gControllerButtons_8002E69C (gControllerButtons.both)
-#define sPreviousFlags_8002E69C (sPreviousFlags.both)
 extern s32 cur_cam_idx;
 #define lbl_80344950_8002E69C (*(s32 *)&sItems)
 #define gEnemies_8002E69C ((u8 *)gEnemies)
 void screen_limitation(void) {
 
-    if (gControllerButtons_8002E69C & 1) {
+    if (gControllerButtons & 1) {
         ItemView_8002E69C *obj;
         Camera *cam;
         int n;

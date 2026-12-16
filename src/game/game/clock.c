@@ -8,16 +8,7 @@
 #include "game/game/clock.h"
 #include "game/gamemode.h"
 #include "game/sys/ml_mem.h"
-
-typedef struct ClockInputWords {
-    s32 buttons;
-    s32 flags;
-} ClockInputWords;
-
-typedef union ClockInputPair {
-    u64 both;
-    ClockInputWords word;
-} ClockInputPair;
+#include "game/game/controls.h"
 
 /* CLOCK state, .sbss 0x80344558..0x80344598. MWCC emits these tentative
  * definitions in reverse declaration order. The preceding camera state at
@@ -44,8 +35,6 @@ extern s32 options_state;
 extern s32 gGameplayPauseTimer;
 extern s32 gModalRenderDepth;
 extern s32 gGameMode;
-extern ClockInputPair gControllerButtons;
-extern ClockInputPair sPreviousFlags;
 
 void ResetClock(void)
 {
@@ -76,13 +65,13 @@ void ClockOncePerFrame(void)
     s32 freeze = 0;
     s32 resumed = 0;
 
-    if ((gControllerButtons.both & 8) != 0) {
+    if ((gControllerButtons & 8) != 0) {
         freeze = 1;
-        if ((sPreviousFlags.both & ((u64)8 << 32)) != 0) {
+        if ((sPreviousFlags & ((u64)8 << 32)) != 0) {
             sClockAccumulator = 0;
             freeze = 0;
             resumed = 1;
-        } else if ((gControllerButtons.both & ((u64)8 << 32)) != 0) {
+        } else if ((gControllerButtons & ((u64)8 << 32)) != 0) {
             if (sClockAccumulator >= 60) {
                 sClockAccumulator -= 4;
                 freeze = 0;
@@ -91,7 +80,7 @@ void ClockOncePerFrame(void)
             }
         }
     }
-    if ((gControllerButtons.both & 4) != 0 &&
+    if ((gControllerButtons & 4) != 0 &&
         gGameMode == MG_PLAY) {
         freeze = 1;
     }

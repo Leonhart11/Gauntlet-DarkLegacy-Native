@@ -15,6 +15,7 @@
 #include "game/world/gauntworld.h"
 #include "game/world/items.h"
 #include "game/game/clock.h"
+#include "game/game/controls.h"
 
 /* ------------------------------------------------------------------ */
 /* menu structures                                                     */
@@ -122,17 +123,6 @@ typedef struct CTLLABEL {
     s32 y;
 } CTLLABEL;
 
-typedef struct PADREC {
-    u8 pad0[4];
-    u32 pressed;
-    u32 held;
-    u8 padC[0x20];
-    s32 style;
-    s32 rumble;
-    s32 autoaim;
-    s32 autoattack;
-} PADREC;
-
 typedef struct TextObj {
     u8 pad0[0x26];
     s16 z;
@@ -162,19 +152,12 @@ typedef struct PLAYERREC {
 /* data                                                                */
 /* ------------------------------------------------------------------ */
 
-extern PADREC PlayerControl[];
 extern PLAYERREC gPlayers[];
-extern u32 pad_edges[];
-extern u32 pad_levels[];
 extern f32 glow_scale;
 extern s32 glow_tex;
-extern s32 pad_lost_mask;
-extern u32 all_edges;
-extern u32 all_levels;
 extern s32 level_intro_state;
 extern s32 active_player_mask;
 extern s32 gInventoryPanelsShown;
-extern u64 gControllerButtons;
 extern s32 gDrawTextY;
 extern s32 gLineSpacing;
 extern s32 gGameMode;
@@ -243,7 +226,6 @@ void DrawScrollListText(s32, s32, s32, s32, s32, s32, s32, s32, s32);
 f32 RestoreDrawStringScale(void);
 f32 SetDrawStringScale(f32);
 char *GetScrollText(s32, s32, s32, s32 *);
-void controls_remove_active_player(s32);
 void draw_fullscreen_inventory(void);
 void draw_panels(void);
 s32 ServeFireScroll(void);
@@ -252,7 +234,6 @@ void ticks_for_firescroll(void);
 void player_save_controls(s32);
 void init_player_select(s32);
 void init_shop(s32);
-void ClearAllPlayerControls(s32);
 void OSSetSoundMode(u32);
 s32 GetScrollListMsg(s32, s32, s32, s32);
 void *StartFireScroll(char *, s32, s32, s32, s32, s32, s32, f32);
@@ -713,7 +694,7 @@ s32 DoOptions(void) {
     if (options_state == 0 && good_wiz_enabled == 0 && opt_force_player < 0 &&
         !(gGameMode == 0x4010 && level_intro_state != 0)) {
         for (i = 0; i < 4; i++) {
-            if (gPlayers[i].state == 1 && (PlayerControl[i].held & 0x40000) && OptionsStart(i) != 0) {
+            if (gPlayers[i].state == 1 && (PlayerControl[i].edges & 0x40000) && OptionsStart(i) != 0) {
                 break;
             }
         }
@@ -1072,7 +1053,7 @@ s32 DoOptions(void) {
     case 13:
         switch (act) {
         case 0x21:
-            control_style = PlayerControl[player].style;
+            control_style = PlayerControl[player].scheme;
             start_optmenu((OPTMENU *)(data + 0x154C), player);
             for (i = 0; i < 3; i++) {
                 LoadSprite(&((CTLBLIT *)(data + 0x1DD8))[i]);
@@ -1123,7 +1104,7 @@ s32 DoOptions(void) {
             break;
         case -2:
         case 0x21:
-            PlayerControl[player].style = control_style;
+            PlayerControl[player].scheme = control_style;
             for (j = 0; j < 3; j++) {
                 q = &((CTLBLIT *)(data + 0x1DD8))[j].win;
                 p = q;
@@ -1521,8 +1502,8 @@ s32 do_optmenu(OPTMENU *obj, s32 arg1) {
     }
     obj->time += vb_elapsed_menu;
     if (obj->player >= 0) {
-        held = PlayerControl[obj->player].held;
-        pressed = PlayerControl[obj->player].pressed;
+        held = PlayerControl[obj->player].edges;
+        pressed = PlayerControl[obj->player].levels;
     } else {
         held = all_edges;
         pressed = all_levels;

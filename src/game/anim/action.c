@@ -37,6 +37,7 @@
 #include "game/anim/atree.h"
 #include "game/world/gauntworld.h"
 #include "game/sfx/sfx.h"
+#include "game/game/controls.h"
 
 #ifndef offsetof
 #define offsetof(type, memb) ((u32) & ((type*)0)->memb)
@@ -44,7 +45,6 @@
 
 
 extern u32 sFlags;      /* 0x803445CC anim debug flags */
-extern u64 gControllerButtons; /* 0x803445C8 config-word pair */
 
 enemy_action_type DoEnemyAction(Enemy* enemy);
 void DoPlayerAction(Player* pl);

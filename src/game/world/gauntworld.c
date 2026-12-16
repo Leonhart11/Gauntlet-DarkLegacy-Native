@@ -33,6 +33,7 @@
 #include "game/sfx/sfx.h"
 #include "game/game/gamedefs.h"
 #include "game/game/clock.h"
+#include "game/game/controls.h"
 
 struct audio_data {
     u8 bank[0x10];
@@ -219,7 +220,6 @@ extern s32 sLastWorldLevel;
 extern s32 gCurWorldIdx;
 extern s32 gCurLevelIdx;
 extern s32 sWorldDataConst;
-extern u64 gControllerButtons;
 extern u8 gGoodWiz[];
 extern void *transition_blit;
 extern void *gLevelPowerups;

@@ -1,0 +1,111 @@
+#ifndef GAME_GAME_CONTROLS_H
+#define GAME_GAME_CONTROLS_H
+
+#include "types.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* Per-player assembled control state (Xbox shell3D.pdb struct PLAYERCONTROL,
+ * type 0x6187, size 0x3C; every offset is verified by controls.c's own
+ * accesses on the GameCube). The four records are `PlayerControl`. */
+typedef struct PLAYERCONTROL {
+    /* 0x00 */ u32 inactive;     /* clear/hold-off countdown */
+    /* 0x04 */ s32 levels;       /* held buttons */
+    /* 0x08 */ s32 edges;        /* new presses (new_* family reads) */
+    /* 0x0C */ s32 repedges;     /* auto-repeat edges */
+    /* 0x10 */ s32 specialdelay; /* special-move cooldown */
+    /* 0x14 */ s32 special;      /* CheckSpecials result this frame */
+    /* 0x18 */ s32 lastspecial;  /* last special id */
+    /* 0x1C */ f32 joyang;       /* analog stick state */
+    /* 0x20 */ f32 joymag;
+    /* 0x24 */ f32 fireang;
+    /* 0x28 */ f32 firemag;
+    /* 0x2C */ s32 scheme;       /* enum CTRL_SCHEME: control scheme (SpecialData row) */
+    /* 0x30 */ s32 rumble;       /* abHasActuator */
+    /* 0x34 */ s32 autoaim;
+    /* 0x38 */ s32 autoattack;
+} PLAYERCONTROL;
+
+/* One pad button as the PS2 pad report gives it. */
+typedef struct PadButton {
+    u8 flags;
+    u8 value;
+} PadButton;
+
+extern PLAYERCONTROL PlayerControl[4];
+extern u64 gControllerButtons;     /* buttons held this frame, all pads */
+extern u64 sPreviousFlags;
+extern u32 pad_levels[4];
+extern u32 pad_edges[4];
+extern u32 pad_repedges[4];
+extern u32 all_levels;
+extern u32 all_edges;
+extern u32 all_repedges;
+extern s32 pad_lost_mask;
+extern s32 aux_sel_active;
+extern volatile u32 pad_lock;
+extern s32 pad_trace_point;
+extern u8 abHasActuator[4];
+extern s32 mtap_enabled;
+extern s32 mtap_state[2];
+extern s32 mtap_aux_state[2];
+extern s32 ctrls_initialized;
+extern s32 ctrls_updating;
+extern s32 updated;
+extern s32 disable_player_controls;
+extern s32 allow_assignments;
+extern s32 pad_read_count;
+
+void InitControls(void);
+void init_controls(void);
+void ReadControls(void);
+void ControlsUpdate(void);
+void PlayerControls(void);
+void InitPlayerControls(void);
+void ClearControls(void);
+void ClearAllPlayerControls(s32 arg0);
+void ClearPlayerControl(s32 arg0, s32 arg1);
+void EnablePlayerControls(void);
+void DisablePlayerControls(void);
+void InitJoyAng(void);
+s32 CheckSpecials(s32 player, u32 buttons);
+
+/* pads and the multitap */
+u8 joyGetStatus(s32 arg0, PadButton *arg1);
+s32 joyReadPad(s32 arg0, PadButton *out);
+s32 get_button(PadButton *arg0, s32 arg1);
+void serve_mtap(void);
+void MtapOpenPort(s32 i);
+void vibrators_off(void);
+void do_vibe(s32 arg0, s32 arg1, s32 arg2);
+
+/* controller assignment */
+BOOL assigned_controller(s32 arg0);
+s32 assign_controller(s32 arg0);
+s32 start_no_assignment(void);
+s32 controls_first_active_player(void);
+void controls_remove_active_player(s32 plyr);
+
+/* button queries */
+BOOL any(u32 arg0);
+BOOL any_level(u32 arg0);
+BOOL active_player_edge(u32 arg0);
+s32 and_edges(u32 mask);
+s32 new_ctrl(u32 arg0, s32 arg1);
+s32 new_start(s32 arg0);
+s32 new_up(s32 arg0);
+s32 new_down(s32 arg0);
+s32 new_left(s32 arg0);
+s32 new_right(s32 arg0);
+s32 new_menu_accept(s32 arg0, s32 arg1);
+s32 new_menu_back(s32 arg0);
+
+f32 sqrtf(f32 x);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

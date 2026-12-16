@@ -7,6 +7,7 @@
 #include "game/pb/pbutils.h"
 #include "game/g3d/gcontrolpads.h"
 #include "game/audio/soundmgr.h"
+#include "game/game/controls.h"
 
 
 extern s32 OSGetResetButtonState(void);
@@ -18,7 +19,6 @@ extern void VIWaitForRetrace(void);
 extern void DEMOSwapBuffers(void);
 extern void DEMODoneRender(void);
 extern void AISetStreamPlayState(int);
-extern void vibrators_off(void);
 int sprintf();
 extern void *memset(void *, int, unsigned long);
 

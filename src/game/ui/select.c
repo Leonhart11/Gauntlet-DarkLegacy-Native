@@ -74,38 +74,7 @@ typedef unsigned long size_t;
 
 /* ---- end types.h ---- */
 #include "game/game/gamedefs.h"
-/* ---- from game/controls.h ---- */
-#ifndef GAME_CONTROLS_H
-#define GAME_CONTROLS_H
-
-/* types.h: already included above */
-
-/* Per-player assembled control state (Xbox shell3D.pdb struct PLAYERCONTROL,
- * type 0x6187, size 0x3C; every offset is verified by controls.c's own
- * accesses on the GameCube). The four records are `PlayerControl`. */
-typedef struct PLAYERCONTROL {
-    /* 0x00 */ u32 inactive;     /* clear/hold-off countdown */
-    /* 0x04 */ s32 levels;       /* held buttons */
-    /* 0x08 */ s32 edges;        /* new presses (new_* family reads) */
-    /* 0x0C */ s32 repedges;     /* auto-repeat edges */
-    /* 0x10 */ s32 specialdelay; /* special-move cooldown */
-    /* 0x14 */ s32 special;      /* CheckSpecials result this frame */
-    /* 0x18 */ s32 lastspecial;  /* last special id */
-    /* 0x1C */ f32 joyang;       /* analog stick state */
-    /* 0x20 */ f32 joymag;
-    /* 0x24 */ f32 fireang;
-    /* 0x28 */ f32 firemag;
-    /* 0x2C */ s32 scheme;       /* enum CTRL_SCHEME: control scheme (SpecialData row) */
-    /* 0x30 */ s32 rumble;       /* abHasActuator */
-    /* 0x34 */ s32 autoaim;
-    /* 0x38 */ s32 autoattack;
-} PLAYERCONTROL;
-
-extern PLAYERCONTROL PlayerControl[4];
-
-#endif
-
-/* ---- end game/controls.h ---- */
+#include "game/game/controls.h"
 /* ---- from __va_arg.h ---- */
 #ifndef __VA_ARG_H
 #define __VA_ARG_H
@@ -315,11 +284,9 @@ void hide_select_blits(s32 arg0, s32 flag);
 typedef struct StrBlock4 {
     char* s[4];
 } StrBlock4;
-extern s32 mtap_state[2]; /* mtap port status */
 extern Player gPlayers[4]; /* 4-player array, stride 0x335C (game/player.h) */
 extern s32 sel_msg_y;
 
-extern s32  new_menu_accept(s32 plyr, s32 allow_start);
 extern void new_player(s32 i);
 void setup_tex(s32 id, s32 slot, s32 flags, s32 hide, const char* fmt, ...);
 
@@ -541,7 +508,6 @@ extern s32 DrawNormalText(char* txt, u8 font, f32 scale);
 extern s32 DrawTextKeepScale(s32 x, s32 y, s32 font, s32 color, f32 scale, char* txt);
 extern char* GetStringText(s32 id, s32 sub, s32 mode);
 extern void* memcpy(void* dst, const void* src, unsigned long size);
-extern void ClearPlayerControl(s32 player, s32 code);
 extern void start_optmenu_nostack(void* menu, s32 player);
 
 /* ---- async-load primitives (other TUs) ---- */
@@ -556,9 +522,7 @@ extern s32 psel_abort_req;   /* leave-select flag */
 extern s32 psel_idle_frames;   /* all-idle frame counter */
 extern s32 psel_save_delay;   /* save-list debounce timer */
 extern s32 save_file_size;   /* required save file size */
-extern s32 aux_sel_active;   /* in-select flag */
 extern s32 sFlags;         /* demo / cpu-select flags */
-extern s64 gControllerButtons; /* 64-bit; low half aliases sFlags */
 extern void show_optmenu();
 extern s32 do_optmenu(void* menu, s32 serve);
 extern void remove_optmenu(void* menu);

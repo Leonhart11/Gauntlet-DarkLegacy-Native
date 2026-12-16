@@ -14,6 +14,7 @@
 #include "game/world/gauntworld.h"
 #include "game/world/items.h"
 #include "game/game/clock.h"
+#include "game/game/controls.h"
 
 /* newcam.c -- NEWCAM.OBJ (Gauntlet Dark Legacy camera system), Matching.
  *
@@ -219,7 +220,6 @@ extern f32 last_floor_y;
 extern void* last_floor_obj;
 /* The low half of the 64-bit debug flag word is labeled sFlags in
  * the target. Use the same wide view as the other debug consumers. */
-extern u64 gControllerButtons;
 
 /* gZAxis (up ref: looking up) declared above for CurTransmitterBlink */
 

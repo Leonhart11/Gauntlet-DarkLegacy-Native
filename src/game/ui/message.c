@@ -7,6 +7,7 @@
 #include "game/sound/sounds.h"
 #include "game/world/camera.h"
 #include "game/game/clock.h"
+#include "game/game/controls.h"
 
 
 /* GDL in-game message / notification queue (GCN MESSAGE.OBJ region,
@@ -71,7 +72,6 @@ extern int gMessageActive;
 extern int gMsgDescCount;
 extern int gMessageTimer;
 extern int attract_exit;
-extern u64 gControllerButtons;
 extern int sFlags;
 
 /* --- text library --- */

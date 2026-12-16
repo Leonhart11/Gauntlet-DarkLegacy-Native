@@ -2,7 +2,7 @@
 /* HISCORE.OBJ: the per-player name-entry screen (.text 0x8005A738..0x8005ACE0). */
 #include "types.h"
 #include "game/world/hiscore.h"
-#include "game/controls.h"
+#include "game/game/controls.h"
 #include "game/gamemode.h"
 #include "game/game/gamedefs.h"
 #include "game/player.h"
@@ -12,15 +12,10 @@
 #include "game/game/clock.h"
 
 extern s32    gGameMode;
-extern s64    gControllerButtons;
 extern Player gPlayers[4];
 
 extern char* strcpy(char* dst, const char* src);
 extern void  DrawTextKeepScale(f32 scale, s32 x, s32 y, u32 font, u32 color, u8* str);
-extern s32   new_menu_accept(s32 player, s32 allow_start);
-extern s32   new_menu_back(s32 player);
-extern s32   new_up(s32 player);
-extern s32   new_down(s32 player);
 
 s32 get_initials(s32 pnum);
 

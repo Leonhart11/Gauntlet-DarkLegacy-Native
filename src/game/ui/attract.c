@@ -22,6 +22,7 @@
 #include "game/sfx/sfx.h"
 #include "game/game/gamedefs.h"
 #include "game/game/clock.h"
+#include "game/game/controls.h"
 
 typedef struct {
     s32 x;
@@ -55,8 +56,6 @@ void DrawGlowText(s32, s32, char *, f32);
 void DrawGlowTextMLines(s32, s32, char *, f32);
 void *DrawText(s32, s32, s32, s32, const char *, ...);
 void *DrawTextKeepScale(s32, s32, s32, s32, const char *, f32);
-s32 controls_first_active_player(void);
-s32 new_start(s32);
 void EndTower(void);
 s32 FireScrollActive(void);
 s32 HintMenu(s32);
@@ -69,21 +68,11 @@ void new_attract_mode(s32, s32);
 void AllocMBMem(void);
 void SelectLoadStart(void);
 int sprintf(char *, char *, ...);
-s32 any_level(s32);
 void FontInitSpecial(char *, s32);
 void SetMaxFPS(s32);
 s64 OSGetTime(void);
 void PlayVQMovie(char *);
-void controls_remove_active_player(s32);
-s32 start_no_assignment(void);
-s32 any(u32);
 
-extern u32 pad_edges[];
-extern u32 pad_levels[];
-extern u64 gControllerButtons;
-extern u64 sPreviousFlags;
-extern u32 all_levels;
-extern s32 aux_sel_active;
 extern s32 options_state;
 extern s32 optmenu_abortall;
 extern s32 opt_force_player;

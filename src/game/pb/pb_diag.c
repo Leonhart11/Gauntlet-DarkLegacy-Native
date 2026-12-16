@@ -15,6 +15,7 @@
 #include "game/sound/sounds.h"
 #include "game/world/newcam.h"
 #include "game/game/clock.h"
+#include "game/game/controls.h"
 
 #ifndef offsetof
 #define offsetof(type, memb) ((u32) & ((type*)0)->memb)
@@ -178,10 +179,6 @@ typedef struct DiagTexDef {
 
 /* ---- data ---- */
 extern PBGLOBAL* gWinGlobals;
-extern u32 pad_repedges[4];
-extern u32 pad_edges[4];
-extern u32 pad_levels[4];
-extern u64 gControllerButtons;
 /* anim/atree.c data and functions, declared with this file's own atree,
  * atreelist and atreeheader views (see the top of the file), which clash with
  * game/anim/atree.h. */
@@ -1461,8 +1458,6 @@ s32 pbDiagDrawTexture(void)
 
 
 
-extern u32 pad_edges[4];
-extern u32 pad_repedges[4];
 
 /* top-level diag menu: latch pads, draw/step the 5 entries, dispatch the
  * active entry's handler */

@@ -1,7 +1,7 @@
 #include "types.h"
 #include "game/mb_font.h"
 #include "game/game/gamedefs.h"
-#include "game/controls.h"
+#include "game/game/controls.h"
 #include "game/enemy/critter.h"
 #include "game/enemy/enemy.h"
 #include "game/gamemode.h"
@@ -82,7 +82,6 @@ enum {
 
 /* SDA-relative scalars (all in .sdata/.sbss). */
 extern s32   oldfps;
-extern u64   gControllerButtons;
 extern s32   gSoftResetPending;
 extern s32   tower_preload_id;
 extern s32   select_model;
@@ -125,8 +124,6 @@ extern s16   CompassPos[2];
 extern f32   CompassScale;
 extern f32   CompassZ;
 extern s32   CompassAlpha;
-extern void  InitPlayerControls(void);
-extern void  ControlsUpdate(void);
 extern void  AudioResetInput(void);
 extern void  reset_sel_menu(void);
 extern void  reset_attract_mode(void);
@@ -137,7 +134,6 @@ extern void  ShopLoadData(void);
 extern void  EndFireScroll(void);
 extern void  DeleteOptionBlits(void);
 extern void  ResetPlayerMissiles(void);
-extern void  vibrators_off(void);
 extern s32   good_wiz_enabled;
 extern s32   good_wiz_state;
 extern void* white_texture;
@@ -175,7 +171,6 @@ extern s32   wave_timer_muted;
 extern f32   wave_time_total;
 extern f32   wave_time_left;
 extern void  init_players(void);
-extern void  ClearControls(void);
 extern void  BossInit(void);
 extern void  GameCameraInit(void);
 extern void  BossCameraInit(void);
@@ -336,9 +331,6 @@ extern void init_player_select(s32 mode);
 extern void init_shop(s32 mode);
 extern s32  init_gamemovie(s32 mode);
 extern void WritePlayerInfo(s32 player);
-extern s32  new_start(s32 a);
-extern s32  assigned_controller(s32 a);
-extern void assign_controller(s32 a);
 extern s32  ExitAttract(void);
 extern s32  do_players(void);
 extern s32  do_player_select(void);

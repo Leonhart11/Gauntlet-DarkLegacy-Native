@@ -2,6 +2,7 @@
 #include "types.h"
 #include "game/sfx/sfx.h"
 #include "game/game/clock.h"
+#include "game/game/controls.h"
 /* sfx/sfx.c; left out of its header: defined void, but its result is used here. */
 s32 InitCustomEffect(void *, char *, s32, s32);
 #include "game/sfx/psfx.h"
@@ -482,7 +483,6 @@ typedef struct {
 } OptionsPrefsView;
 
 extern OptionsPrefsView optionsAudioAndPrefs30;
-extern u64 gControllerButtons;
 
 s32 DoPlyrSfxSub(s32 *obj, s32 idx, f32 *pos, s32 flag, s32 arg4);
 
@@ -998,7 +998,6 @@ typedef struct ChunkTable {
 } ChunkTable;
 
 extern PlayerWork gPlayers[];
-extern u64 gControllerButtons;
 
 void *memcpy(void *dst, const void *src, unsigned long n);
 

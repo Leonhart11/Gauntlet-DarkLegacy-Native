@@ -4,6 +4,7 @@
 #include "game/leveldata.h"
 #include "game/sfx/sfx.h"
 #include "game/game/clock.h"
+#include "game/game/controls.h"
 /* sfx/sfx.c; left out of its header: defined void, but its result is used here. */
 s32 InitCustomEffect(s32, char *, s32, s32);
 #include "game/ps2/ml_error.h"
@@ -99,8 +100,6 @@ void ControllerMessageBox(s32, s32, s32, s32);
 void CaptionTextReset(void);
 s32 CaptionText(s32, s32, s32, s32, s32);
 s32 CaptionTextSub(char *, s32, s32, s32, f32);
-void DisablePlayerControls(void);
-void EnablePlayerControls(void);
 void TriggerCameraEnd(void);
 void HintMenu(void);
 char *GetScrollText(s32, s32, s32, s32 *);

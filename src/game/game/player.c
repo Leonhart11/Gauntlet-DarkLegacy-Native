@@ -208,38 +208,7 @@
 /* types.h: already included above */
 #include "game/game/gamedefs.h"
 #include "game/game/clock.h"
-/* ---- from game/controls.h ---- */
-#ifndef GAME_CONTROLS_H
-#define GAME_CONTROLS_H
-
-/* types.h: already included above */
-
-/* Per-player assembled control state (Xbox shell3D.pdb struct PLAYERCONTROL,
- * type 0x6187, size 0x3C; every offset is verified by controls.c's own
- * accesses on the GameCube). The four records are `PlayerControl`. */
-typedef struct PLAYERCONTROL {
-    /* 0x00 */ u32 inactive;     /* clear/hold-off countdown */
-    /* 0x04 */ s32 levels;       /* held buttons */
-    /* 0x08 */ s32 edges;        /* new presses (new_* family reads) */
-    /* 0x0C */ s32 repedges;     /* auto-repeat edges */
-    /* 0x10 */ s32 specialdelay; /* special-move cooldown */
-    /* 0x14 */ s32 special;      /* CheckSpecials result this frame */
-    /* 0x18 */ s32 lastspecial;  /* last special id */
-    /* 0x1C */ f32 joyang;       /* analog stick state */
-    /* 0x20 */ f32 joymag;
-    /* 0x24 */ f32 fireang;
-    /* 0x28 */ f32 firemag;
-    /* 0x2C */ s32 scheme;       /* enum CTRL_SCHEME: control scheme (SpecialData row) */
-    /* 0x30 */ s32 rumble;       /* abHasActuator */
-    /* 0x34 */ s32 autoaim;
-    /* 0x38 */ s32 autoattack;
-} PLAYERCONTROL;
-
-extern PLAYERCONTROL PlayerControl[4];
-
-#endif
-
-/* ---- end game/controls.h ---- */
+#include "game/game/controls.h"
 /* ---- from game/gamemode.h ---- */
 #ifndef GAME_GAMEMODE_H
 #define GAME_GAMEMODE_H
@@ -1330,7 +1299,6 @@ extern s32 attract_exit;
 extern s32 active_player_mask;   /* active-player mask */
 extern s32 num_playing_players;
 extern u32 sFlags;   /* sFlags: pause/movie */
-extern u64 gControllerButtons;
 extern s32 level_exit_code;
 extern s32 players_must_stop;   /* any player needs pad */
 extern s32 good_wiz_exit_now;
@@ -1547,7 +1515,6 @@ extern void* BreatheElecTree;
 extern void* WingsTree;
 extern f32 atan2(f32, f32);
 extern void ModifyDamage(void *arg0, void *arg1, s32 arg2, f32 farg0);
-extern void do_vibe(s32, s32, s32);
 extern void *memset(void *, int, unsigned long);
 extern s32 strncmp(void *a, void *b, u32 n);
 extern void* memcpy(void* d, const void* s, u32 n);
@@ -4060,7 +4027,6 @@ extern s32 FireScrollActive(void);
 /* AddItem: game/item.h (items.c defines Item* AddItem(void*, void*)). */
 extern void sel_set_inactive(s32 player);
 extern s32 other_players_next_level(s32 player);
-extern void controls_remove_active_player(s32 player);
 extern void InitPlayerMissiles(void* p);
 /* Not via game/sys/memcard.h: player.c calls these with extra arguments and
  * reads saveLoad's result as s32 (no clrlwi); memcard.c defines saveLoad
@@ -4068,10 +4034,6 @@ extern void InitPlayerMissiles(void* p);
 extern s32 saveLoad(s32 a, s32 b, s32 c, void* buf, s32* size);
 extern s32 saveSave(s32 a, s32 b, s32 c, void* buf, s32 size);
 extern s32 InitPreferences(s32 a, s32 b);
-extern void ControlsUpdate(void);
-extern void ReadControls(void);
-extern s32 any_level(u32 button);
-extern s32 any(u32 button);
 extern void get_player_pos(s32 player, s32 mode);
 
 /* per-char save-stat block view: p + 0xA90 + character*0x18 */
@@ -4281,7 +4243,6 @@ typedef struct {
 
 
 
-void controls_remove_active_player(s32);
 
 static inline void fn_80079484_free(void** pp) {
     if (*pp != NULL) {
@@ -4856,15 +4817,10 @@ extern s32 FireScrollActive(void);
 /* AddItem: game/item.h (items.c defines Item* AddItem(void*, void*)). */
 extern void sel_set_inactive(s32 player);
 extern s32 other_players_next_level(s32 player);
-extern void controls_remove_active_player(s32 player);
 extern void InitPlayerMissiles(void* p);
 extern s32 saveLoad(s32 a, s32 b, s32 c, void* buf, s32* size);
 extern s32 saveSave(s32 a, s32 b, s32 c, void* buf, s32 size);
 extern s32 InitPreferences(s32 a, s32 b);
-extern void ControlsUpdate(void);
-extern void ReadControls(void);
-extern s32 any_level(u32 button);
-extern s32 any(u32 button);
 extern void get_player_pos(s32 player, s32 mode);
 
 /* per-char save-stat block view: p + 0xA90 + character*0x18 */
@@ -5932,10 +5888,6 @@ typedef struct PlayerHiddenView {
     u16 shards;
 } PlayerHiddenView;
 
-s32 any_level(u32);
-s32 any(u32);
-void ControlsUpdate(void);
-void ReadControls(void);
 
 static inline BOOL fn_8007B558_ask(char *msg) {
     char *opts[2];
@@ -6333,15 +6285,10 @@ extern s32 FireScrollActive(void);
 /* AddItem: game/item.h (items.c defines Item* AddItem(void*, void*)). */
 extern void sel_set_inactive(s32 player);
 extern s32 other_players_next_level(s32 player);
-extern void controls_remove_active_player(s32 player);
 extern void InitPlayerMissiles(void* p);
 extern s32 saveLoad(s32 a, s32 b, s32 c, void* buf, s32* size);
 extern s32 saveSave(s32 a, s32 b, s32 c, void* buf, s32 size);
 extern s32 InitPreferences(s32 a, s32 b);
-extern void ControlsUpdate(void);
-extern void ReadControls(void);
-extern s32 any_level(u32 button);
-extern s32 any(u32 button);
 extern void get_player_pos(s32 player, s32 mode);
 
 /* per-char save-stat block view: p + 0xA90 + character*0x18 */

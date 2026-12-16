@@ -27,6 +27,7 @@
 #include "game/world/camera.h"
 #include "game/world/gauntworld.h"
 #include "game/game/clock.h"
+#include "game/game/controls.h"
 /* This file declared gGameTime volatile. CritterTimedSlotActive,
  * CritterNoHitSub, CritterFindMoveType, CritterSetFxHitTime and
  * CritterBossAI read it through a volatile lvalue: plain reads schedule
@@ -674,7 +675,6 @@ static f32 crit_player_roar_damage_mul[5] = { 1.0f, 1.0f, 1.5f, 2.0f, 2.0f };
 static f32 crit_player_damage_mul[5] = { 1.0f, 1.0f, 0.5f, 0.3f, 0.2f };
 extern void  BossActivate(void *obj, s32 flag);
 extern s32   gTriggerCameraState;
-extern u64   gControllerButtons;      /* 0x803445C8 (low word aliases sFlags)     */
 /* Original public SBSS objects (Xbox CRITTER names below, GC widths/uses).
  * MWCC emits these tentative definitions in reverse declaration order after
  * the private scan state. The short's alignment gap is compiler-generated.

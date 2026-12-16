@@ -17,6 +17,7 @@
 #include "game/world/items.h"
 #include "game/sfx/sfx.h"
 #include "game/game/clock.h"
+#include "game/game/controls.h"
 
 typedef struct AuxObj {
     u8 _pad00[0x30];
@@ -71,7 +72,6 @@ extern s32 good_wiz_enabled;
 extern s32 good_wiz_exit_timer;
 extern s32 gBossType;
 extern s32 level_exit_code;
-extern u64 gControllerButtons;
 extern s32 gGameMode;
 extern s32 gLanguageId;
 extern s32 sLastWorldLevel;
@@ -125,7 +125,6 @@ void *map_route_blit;
 s32 GetBossBeatFlag(s32);
 s32 GetBossNumRunes(s32);
 f32 atan2(f32, f32);
-s32 active_player_edge(s32);
 void delete_map_blits(void);
 void PlayVQMovie(char *);
 void del_player_blits(s32);

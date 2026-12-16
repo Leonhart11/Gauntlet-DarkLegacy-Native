@@ -31,6 +31,7 @@
 #include "game/world/camera.h"
 #include "game/game/gamedefs.h"
 #include "game/game/clock.h"
+#include "game/game/controls.h"
 
 void DEMOInit(s32);
 void ARInit(s32, s32);
@@ -67,8 +68,6 @@ void AIInit(s32);
 s32 DVDOpen(void *, void *);
 void PlayVQMovie(char *);
 extern s32 sMovieIdx1;
-extern u64 gControllerButtons;
-extern u32 all_levels;
 extern void *sBootModelHandle;
 extern s32 attract_wave;
 extern u8 fly_timing;
@@ -88,9 +87,6 @@ void init_attract_mode(s32);
 s32 TriggerCamUpdate(void);
 s32 BossCameraUpdate(void);
 void FontInit(void);
-void PlayerControls(void);
-void ControlsUpdate(void);
-void ReadControls(void);
 void UpdateCompass(void);
 void ResetModels(void);
 void game_init_data(void);
@@ -104,7 +100,6 @@ void OptionsSetup(void);
 void DrawText(s32 x, s32 y, s32 arg2, s32 color, char *fmt, ...);
 void FontInitDefault(void);
 void FontEndFrame(void);
-void InitControls(void);
 void sprintf(char *, char *, ...);
 
 typedef struct GXColor {

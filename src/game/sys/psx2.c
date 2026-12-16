@@ -14,8 +14,8 @@
 #include "game/ps2/ml_error.h"
 #include "game/ps2/fakelib.h"
 #include "game/audio/dcsdrv.h"
+#include "game/game/controls.h"
 
-extern s32 mtap_enabled;
 s32 dbg_test_2mb;
 
 extern void mathStub2__Fv(s32);

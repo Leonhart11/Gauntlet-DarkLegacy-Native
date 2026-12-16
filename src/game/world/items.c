@@ -37,6 +37,7 @@
 #include "game/world/tower.h"
 #include "game/world/gauntworld.h"
 #include "game/game/clock.h"
+#include "game/game/controls.h"
 typedef struct Vec3f {
     f32 x, y, z;
 } Vec3f;
@@ -114,7 +115,6 @@ extern Transmitter* sSpecialTransmitter;
 extern Transmitter* sWindowCameras[2];
 extern f32 gDefaultPlayerPosition[3];
 extern iteminfo* sDeathItemInfo;
-extern s64 gControllerButtons;
 extern Item *sItems; /* the item array, gMaxItems entries */
 extern void* sItemsRootNode;
 /* ---- end unified declarations ---- */

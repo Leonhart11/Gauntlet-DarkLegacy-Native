@@ -7,7 +7,7 @@
 #include "game/gamemode.h"
 #include "game/player.h"
 #include "game/atree.h"
-#include "game/controls.h"
+#include "game/game/controls.h"
 #include "game/ps2/ml_fmath.h"
 #include "game/sys/psx2.h"
 #include "game/sys/sysservice.h"
@@ -82,7 +82,6 @@ typedef struct NamePair {
 
 
 /* ---- other TUs ---- */
-void vibrators_off(void);
 void msgUpdate();
 int strcmp(const char *a, const char *b);
 char *strcpy(char *dst, const char *src);
@@ -104,20 +103,13 @@ void DrawScrollText(s32, s32, s32, s32, s32, s32, s32, s32);
 
 
 
-void ClearAllPlayerControls(s32);
-void EnablePlayerControls(void);
 void WritePlayerInfo(s32);
-void PlayerControls(void);
 s32 CheckSoftReset(void);
 
 extern void *gWinGlobals;
-extern s32 pad_lost_mask;
 extern s32 gDrawTextY;
 extern int gGameMode;
-extern u64 gControllerButtons;
 extern s32 options_state;
-extern u32 pad_edges[];
-extern u32 pad_levels[];
 extern Player gPlayers[4];
 extern char gTextWorkBuf[];
 extern char gTextFormatBuf[];

@@ -27,6 +27,7 @@
 #include "game/enemy/critter.h"
 #include "game/sfx/sfx.h"
 #include "game/game/clock.h"
+#include "game/game/controls.h"
 
 /* ENEMY.OBJ owns the parallel type tables at 0x8011AF48..0x8011BFF8.
  * The Xbox PDB corroborates the 36-byte type/desc/prefix record and the
@@ -623,7 +624,6 @@ extern f32 angoff08[];    /* 0x8011C084 guard corner search-angle offsets */
 extern f32 angoff20[];    /* 0x8011C044 flee corner search-angle offsets */
 extern f64 __frsqrte(f64 x);
 extern s32 sFlags;            /* 0x803445CC packed config flags */
-extern u64 gControllerButtons;      /* 0x803445C8 config-word pair (hi) + sFlags (lo) */
 
 /* World-node tables owned by items.c: LookoutParam is 0x6C bytes and
  * MILESTONE is 0x68. Xbox MILESTONE contains one OBJGRP, corroborated by
@@ -738,7 +738,6 @@ extern s32 heal_player(Player* player, f32 amount);
  * cull, AI step + type-24 hover bob timer */
 extern s32 gBossDying;
 
-extern f32 sqrtf(f32 x);
 extern s32 LineCylinderCollide(f32* center, f32 radius, f32 halfHeight,
                                f32* from, f32* to, f32* hit, s32 directional);
 

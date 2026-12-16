@@ -19,6 +19,7 @@
 #include "game/pb/pbutils.h"
 #include "game/audio/dcs.h"
 #include "game/game/clock.h"
+#include "game/game/controls.h"
 
 /* ---- libc ------------------------------------------------------------- */
 int sprintf(char* dst, const char* fmt, ...);
@@ -64,7 +65,6 @@ int DrawNormalText(const char* text, int color, f32 scale);
 int FontHeight(int color, f32 scale);
 int TextMLines(const char* text);
 void DrawTextSub(int x, int y, int color, f32 s1, int style, f32 s2, const char* text);
-void vibrators_off(void);
 
 /* ---- types ------------------------------------------------------------- */
 #define SAVE_CACHE_SIZE 0x310000 /* bytes of ARAM/MEM2 save cache */
