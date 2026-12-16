@@ -14,22 +14,9 @@
 #include "game/mb/mb_model.h"
 #include "game/mb/mb_tree.h"
 #include "game/pb/pb_error.h"
+#include "game/g3d/auxanim.h"
 
 /* ---- types ---- */
-
-/* special texture-mod record (see g3d/auxanim.c) */
-typedef struct TexMod {
-    /* 0x00 */ s16 atree;
-    /* 0x02 */ s16 seqidx;
-    /* 0x04 */ char name[0x20];
-    /* 0x24 */ char sourcename[0x20];
-    /* 0x44 */ s32 texidx;
-    /* 0x48 */ s32 sourceidx;
-    /* 0x4C */ s16 nframes;
-    /* 0x4E */ s16 startframe;
-    /* 0x50 */ s32 rate;
-    /* 0x54 */ s32 frame;
-} TexMod; /* 0x58 */
 
 /* per-model atree/texmod/psys table */
 typedef struct atreelist {
@@ -37,7 +24,7 @@ typedef struct atreelist {
     /* 0x02 */ s16 version;
     /* 0x04 */ struct atreeinfo *atreeinfo;
     /* 0x08 */ s32 ntexmods;
-    /* 0x0C */ TexMod *texmods;
+    /* 0x0C */ TEXMOD *texmods;
     /* 0x10 */ s32 npsys;
     /* 0x14 */ u8 *psys;        /* WORLDPSYS records (0x138 each) */
 } atreelist; /* 0x18 */
@@ -77,7 +64,7 @@ typedef struct atreeseq {
     /* 0x26 */ s16 fixpos;
     /* 0x28 */ s16 ntexmods;
     /* 0x2A */ s16 flags;
-    /* 0x2C */ TexMod *texmods;
+    /* 0x2C */ TEXMOD *texmods;
 } atreeseq; /* 0x30 */
 
 /* one serialized node-description record */
@@ -174,14 +161,10 @@ extern int strncmp(const char *, const char *, unsigned long);
 extern char *strncpy(char *, const char *, u32);
 extern char *strncat(char *, const char *, u32);
 extern u32 strlen(const char *);
-extern void DoTexModSub(TexMod *);
-extern void InitTexMod(TexMod *, s32);
 extern void InitAnimInfo(animinfo *, s32);
 extern s32 AnimateTreeFrame(animinfo *, s32, s32, s32, f32);
 extern s32 AnimateTree(animinfo *, s32, s32, s32, f32);
 extern s32 DoAnimation(void *, animinfo *, s32, s32, void *);
-extern void DoObjAnimation(void *, void *, s32, s32);
-extern void DoTexModSeqSub(AtreeObj *, TexMod *, s32);
 
 /* ---- external data ---- */
 
@@ -554,7 +537,7 @@ typedef struct {
     u16 model;
 } atreeheader;
 
-static inline void LinkSub_8001267C(atreeheader *sub, TexMod *base, s16 id) {
+static inline void LinkSub_8001267C(atreeheader *sub, TEXMOD *base, s16 id) {
     s32 i;
     s32 count = sub->numseqs;
     atreeseq_file *e = sub->seq;
@@ -567,7 +550,6 @@ static inline void LinkSub_8001267C(atreeheader *sub, TexMod *base, s16 id) {
 
 void AtreeXlatPSys(WorldPsysDef *p);
 u32 SetupAnimHeader(u32 base, void *dst);
-void InitOAnimList(void *hdr, s32 arg1);
 
 s32 SetupAtreeList(atreelist *hdr, s32 arg1, s32 slot) {
     s32 k;
@@ -580,7 +562,7 @@ s32 SetupAtreeList(atreelist *hdr, s32 arg1, s32 slot) {
     hdr->version = swap16(hdr->version);
     hdr->atreeinfo = (atreeinfo *) swap32((u32) hdr->atreeinfo);
     hdr->ntexmods = swap32(hdr->ntexmods);
-    hdr->texmods = (TexMod *) swap32((u32) hdr->texmods);
+    hdr->texmods = (TEXMOD *) swap32((u32) hdr->texmods);
     if (hdr->version >= 8) {
         hdr->npsys = swap32(hdr->npsys);
         hdr->psys = (u8 *) swap32((u32) hdr->psys);
@@ -597,9 +579,9 @@ s32 SetupAtreeList(atreelist *hdr, s32 arg1, s32 slot) {
         }
     }
     if (hdr->texmods != NULL) {
-        hdr->texmods = (TexMod *) ((u8 *) hdr + (u32) hdr->texmods);
+        hdr->texmods = (TEXMOD *) ((u8 *) hdr + (u32) hdr->texmods);
         for (k = 0; k < hdr->ntexmods; k++) {
-            TexMod *e = &hdr->texmods[k];
+            TEXMOD *e = &hdr->texmods[k];
 
             e->atree = swap16(e->atree);
             e->seqidx = swap16(e->seqidx);
@@ -659,7 +641,7 @@ s32 SetupAtreeList(atreelist *hdr, s32 arg1, s32 slot) {
             sub->oanimheader->oanims = swap32(sub->oanimheader->oanims);
             sub->oanimheader->numoanims = swap32(sub->oanimheader->numoanims);
         }
-        InitOAnimList(sub->oanimheader, arg1);
+        InitOAnimList((OANIMHDR *)sub->oanimheader, arg1);
         LinkSub_8001267C(sub, hdr->texmods, arg1);
     }
     if (slot < 0) {
@@ -1004,7 +986,7 @@ void AnimateNode(anode *node, animinfo *anim, s32 arg2) {
             break;
         case 3: {
             void *el = node->anim;
-            DoTexModSeqSub(NODE_OBJ(node), el, frame);
+            DoTexModSeqSub((mbnode *)NODE_OBJ(node), el, frame);
             break;
         }
         case 4:
@@ -1047,7 +1029,7 @@ static inline void fn_80011134_applyRootMotion(anode *owner) {
 
 static inline void fn_80011134_seqTexMods(AtreeObj *context, atreeseq *seq, s32 frame) {
     s32 i;
-    TexMod *texmod;
+    TEXMOD *texmod;
     s32 period;
 
     for (i = 0; i < seq->ntexmods; i++) {
@@ -1056,7 +1038,7 @@ static inline void fn_80011134_seqTexMods(AtreeObj *context, atreeseq *seq, s32 
         if (frame > period && seq->repeat != 0 && period > 1) {
             frame %= period;
         }
-        DoTexModSeqSub(context, texmod, frame);
+        DoTexModSeqSub((mbnode *)context, texmod, frame);
     }
 }
 
@@ -1095,12 +1077,12 @@ void AnimateATree(atree *arg0, s32 arg1, s32 arg2) {
 static inline void applyEntry(AtreeObj *obj, atreeseq *e, s32 frame) {
     s32 i;
     for (i = 0; i < e->ntexmods; i++) {
-        TexMod *el = &e->texmods[i];
+        TEXMOD *el = &e->texmods[i];
         s32 n = el->nframes * el->rate;
         if (frame > n && e->repeat != 0 && n > 1) {
             frame %= n;
         }
-        DoTexModSeqSub(obj, el, frame);
+        DoTexModSeqSub((mbnode *)obj, el, frame);
     }
 }
 s32 DoAnimateTreeFrame(atree *arg0, s32 arg1, s32 arg2, s32 arg3) {
@@ -1278,14 +1260,14 @@ void InitTexMods(atreelist *arg0, s32 arg1) {
     }
 }
 
-s32 FindTexMod(atreelist *table, const char *name, TexMod **out) {
+s32 FindTexMod(atreelist *table, const char *name, TEXMOD **out) {
     s32 off;
     s32 i;
-    TexMod *entry;
+    TEXMOD *entry;
 
     if (table != NULL) {
-        for (i = 0, off = 0; i < table->ntexmods; i++, off += sizeof(TexMod)) {
-            entry = (TexMod *)((u8 *)table->texmods + off);
+        for (i = 0, off = 0; i < table->ntexmods; i++, off += sizeof(TEXMOD)) {
+            entry = (TEXMOD *)((u8 *)table->texmods + off);
             if (strncmp(entry->name, name, 0x20) == 0) {
                 if (out != NULL) {
                     *out = entry;
@@ -1302,7 +1284,7 @@ s32 FindTexMod(atreelist *table, const char *name, TexMod **out) {
 
 void DoTexMods(atreelist *arg0) {
     s32 i;
-    TexMod *entry;
+    TEXMOD *entry;
 
     if (arg0 != NULL) {
         for (i = 0; i < arg0->ntexmods; i++) {

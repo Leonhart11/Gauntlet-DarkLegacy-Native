@@ -25,6 +25,7 @@
 #include "game/mb/mb_font.h"
 #include "game/mb/mb_blit.h"
 #include "game/pb/pb_diag.h"
+#include "game/g3d/auxanim.h"
 
 /*
  * game/game/gamemain.c -- the top-level game-flow TU (a slice of it).
@@ -141,7 +142,6 @@ extern void  ClearAllPlyrData(void);
 extern void  InitializeClockIRQ(void);
 extern void  vibrators_off(void);
 extern void  WorldRestoreInitState(void);
-extern void  ResetTexmods(void);
 extern void  ResetWorlds(void);
 extern void  InitItems(void);
 extern s32   good_wiz_enabled;

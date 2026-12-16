@@ -1,5 +1,6 @@
 /* game/g3d/auxanim.c: 0x800183FC-0x80019090. From sabishii-bit's Gauntlet decomp (game/g3d/auxanim.c), names mapped to this project's symbols. */
 #include "types.h"
+#include "game/g3d/auxanim.h"
 #include "game/ps2/ml_error.h"
 #include "game/mb/mb_struct.h"
 #include "game/mb/mb_objects.h"
@@ -10,31 +11,6 @@
  * Real function names are from the Xbox build's AUXANIM.OBJ (shell3D.pdb).
  * These animate special (scrolling / cycling) textures and object-attached
  * texture animation lists. */
-
-typedef struct TEXMOD {
-    /* 0x00 */ short atree;
-    /* 0x02 */ short seqidx;
-    /* 0x04 */ char name[0x20];
-    /* 0x24 */ char sourcename[0x20];
-    /* 0x44 */ int texidx;
-    /* 0x48 */ int sourceidx;
-    /* 0x4C */ short nframes;
-    /* 0x4E */ short startframe;
-    /* 0x50 */ int rate;
-    /* 0x54 */ int frame;
-} TEXMOD; /* 0x58 */
-
-typedef struct OANIM {
-    /* 0x00 */ char name[0x20];
-    /* 0x20 */ int tex;
-    /* 0x24 */ short frames;
-    /* 0x26 */ short start;
-} OANIM; /* 0x28 */
-
-typedef struct OANIMHDR {
-    /* 0x00 */ int oanims;
-    /* 0x04 */ int numoanims;
-} OANIMHDR;
 
 typedef struct SCROLL {
     /* 0x00 */ float x0;
@@ -261,7 +237,7 @@ void DoTexModSub(TEXMOD* tm)
 /* AUXANIM's symbols identify DoTexScrollSub and its scale/scroll outputs.
  * Finish CalcTexScroll before consuming scale; argument evaluation order
  * must not decide whether MBTreeSetUVScaleAdd sees the initialized value. */
-static inline void DoTexScrollSub(int node, TEXMOD* tm, int iframe,
+static inline void DoTexScrollSub(mbnode *node, TEXMOD* tm, int iframe,
                                   int idx, int V)
 {
     f32 scale;
@@ -271,9 +247,9 @@ static inline void DoTexScrollSub(int node, TEXMOD* tm, int iframe,
     f32 fr = (f32)tm->nframes;
     scroll = CalcTexScroll(de, ra, fr, iframe, &scale);
     if (V) {
-        MBTreeSetUVScaleAdd(1.0f, 0.0f, scale, scroll, (mbnode *)node, idx);
+        MBTreeSetUVScaleAdd(1.0f, 0.0f, scale, scroll, node, idx);
     } else {
-        MBTreeSetUVScaleAdd(scale, scroll, 1.0f, 0.0f, (mbnode *)node, idx);
+        MBTreeSetUVScaleAdd(scale, scroll, 1.0f, 0.0f, node, idx);
     }
 }
 
@@ -282,7 +258,7 @@ static inline void DoTexScrollSub(int node, TEXMOD* tm, int iframe,
  * Both fade directions inline here; nframes becomes the normalized alpha.
  * PS2's caller passes seqidx, but the helper ignores idx and always recurses.
  * GC's inlined calls likewise pass 1 to MBTreeSetAlpha. */
-static inline void DoTexFadeSub(int node, TEXMOD* tm, int iframe,
+static inline void DoTexFadeSub(mbnode *node, TEXMOD* tm, int iframe,
                                 int idx, int fadeout)
 {
     f32 fframe = (f32)(iframe - tm->startframe);
@@ -298,10 +274,10 @@ static inline void DoTexFadeSub(int node, TEXMOD* tm, int iframe,
         nframes = (f32)(1.0 - nframes);
     }
     nframes *= 255.0;
-    MBTreeSetAlpha((mbnode *)node, (s32)nframes, 1);
+    MBTreeSetAlpha(node, (s32)nframes, 1);
 }
 
-void DoTexModSeqSub(int ctx, TEXMOD* tm, int frame)
+void DoTexModSeqSub(mbnode *ctx, TEXMOD* tm, int frame)
 {
     s32 f;
     s32 d;
@@ -337,7 +313,7 @@ void DoTexModSeqSub(int ctx, TEXMOD* tm, int frame)
                 f = tm->nframes - 1;
             }
         }
-        MBTreeSetAltTex((mbnode *)ctx, (u16)tm->texidx, tm->sourceidx + f, 1);
+        MBTreeSetAltTex(ctx, (u16)tm->texidx, tm->sourceidx + f, 1);
         break;
     }
 }
@@ -420,7 +396,7 @@ static inline u32 ObjAnimDefaultTex(OANIM* node, int start, int end)
     return 0;
 }
 
-void DoObjAnimation(OANIM* nodes, int ctx, int idx, int frame)
+void DoObjAnimation(OANIM* nodes, mbnode *ctx, int idx, int frame)
 {
     int start;
     int end;
@@ -428,9 +404,9 @@ void DoObjAnimation(OANIM* nodes, int ctx, int idx, int frame)
 
     nodes = &nodes[idx];
     if (nodes->tex < 0) {
-        MBTreeSetFlags((mbnode *)ctx, 1, 0);
+        MBTreeSetFlags(ctx, 1, 0);
     } else {
-        MBTreeClearFlags((mbnode *)ctx, 1, 0);
+        MBTreeClearFlags(ctx, 1, 0);
         start = nodes->start;
         end = start + nodes->frames - 1;
         if (frame < start || frame > end) {

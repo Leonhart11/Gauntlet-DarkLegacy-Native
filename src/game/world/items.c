@@ -25,6 +25,7 @@
 #include "game/mb/mb_model.h"
 #include "game/mb/mb_tree.h"
 #include "game/pb/pbutils.h"
+#include "game/g3d/auxanim.h"
 typedef struct Vec3f {
     f32 x, y, z;
 } Vec3f;
@@ -197,7 +198,6 @@ extern s32 level_exit_code;
 extern s32 gGameBusy;
 extern s32 gGameplayPauseTimer;
 void DoTexMods(void *);
-void DoSpecialTexmods(void);
 void ProcessItems(void);
 void SetupPlayerTexMods(s32);
 extern s32 gNextItemIdx;
@@ -325,7 +325,6 @@ extern s32   gNumTransmitters;
 extern s32   sLastTransmitter;
 extern f32     gPlayerStartYaw;
 extern void  DoTexMods(void* data);
-extern void  DoSpecialTexmods(void);
 extern void  SetupPlayerTexMods(s32 player);
 extern void  ProcessItems(void);
 extern s32   level_exit_code;
@@ -635,7 +634,6 @@ extern s32   gNumTransmitters;
 extern s32   sLastTransmitter;
 extern f32     gPlayerStartYaw;
 extern void  DoTexMods(void* data);
-extern void  DoSpecialTexmods(void);
 extern void  SetupPlayerTexMods(s32 player);
 extern void  ProcessItems(void);
 extern s32   level_exit_code;

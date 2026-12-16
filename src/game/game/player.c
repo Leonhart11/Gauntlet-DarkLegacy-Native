@@ -18,6 +18,7 @@
 #include "game/mb/mb_blit.h"
 #include "game/pb/pbutils.h"
 #include "game/pb/pb_winglobals.h"
+#include "game/g3d/auxanim.h"
 /*
  * player.c -- GCN PLAYER.OBJ (shell3D.pdb module .\Release\PLAYER.OBJ), FULL MODULE.
  *
@@ -2660,7 +2661,6 @@ extern void strncpy(void *dst, void *src, s32 n);
 extern void* AtreeListInit(void* modelbuf, void *name, void* atree_out, void *tmp, s32 size);
 extern void InitActions(void* atree, void* animctx, s32 bank);
 extern s32* AtreeFindMbidxNode(void* atree, s32 idx);
-extern s32 AddSpecialTexmod(s32 model, void *fmt, void *code, void *d, s32 e, s32 f);
 extern void DrawGlowText(f32 scale, s32 x, s32 y, void *text);
 extern s32 memCardErrorPrompt();
 extern s32 saveMenuPrompt(void *prompt, void *options, s32 n);
@@ -5231,7 +5231,6 @@ extern s32 any_level(u32 button);
 extern s32 any(u32 button);
 extern void AudioPlayerXray(s32 player);
 extern void get_player_pos(s32 player, s32 mode);
-extern void DelSpecialTexmod(s32 sfx);
 extern void ClearPlyrData(s32 player);
 
 /* per-char save-stat block view: p + 0xA90 + character*0x18 */
@@ -5603,7 +5602,6 @@ void GetPlayerPos(s32 arg0, f32 *arg1) {
 }
 
 
-void DelSpecialTexmod(s32 arg0);
 void ClearPlyrData(s32 arg0);
 void remove_player_geo(s32 arg0) {
     u8 *p = (u8 *)((u8 *)gPlayers) + arg0 * 0x335C;
@@ -6056,7 +6054,6 @@ extern s32 any_level(u32 button);
 extern s32 any(u32 button);
 extern void AudioPlayerXray(s32 player);
 extern void get_player_pos(s32 player, s32 mode);
-extern void DelSpecialTexmod(s32 sfx);
 extern void ClearPlyrData(s32 player);
 
 /* per-char save-stat block view: p + 0xA90 + character*0x18 */
@@ -7040,7 +7037,7 @@ void load_player_geo(s32 arg0, PlayerGeoView *o)
     if (o->char_type == 7)
     {
       *((u32 *) (((u8 *) new_var->weaphold_node) + 0x60)) |= 0x4000000;
-      new_var->texmod_id = AddSpecialTexmod(new_var->geo_handle, "BOMB", (char *)player_model_slots[arg0].sfx_arena, "BOMB00", 5, 1);
+      new_var->texmod_id = AddSpecialTexmod(new_var->geo_handle, "BOMB", (s32)player_model_slots[arg0].sfx_arena, "BOMB00", 5, 1);
     }
   }
   new_var->shield_object = 0;
@@ -7562,7 +7559,6 @@ extern s32 any_level(u32 button);
 extern s32 any(u32 button);
 extern void AudioPlayerXray(s32 player);
 extern void get_player_pos(s32 player, s32 mode);
-extern void DelSpecialTexmod(s32 sfx);
 extern void ClearPlyrData(s32 player);
 
 /* per-char save-stat block view: p + 0xA90 + character*0x18 */
