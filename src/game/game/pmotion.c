@@ -18,6 +18,7 @@
 #include "game/world/tower.h"
 #include "game/world/camera.h"
 #include "game/world/gauntworld.h"
+#include "game/sfx/psfx.h"
 
 /* auto/text_8008091C.c: get_player_pos from sabishii-bit's draft of get_player_pos (game/game/pmotion.c): their file with the other functions removed, names mapped to this project's symbols. */
 /*
@@ -772,7 +773,6 @@ extern s32 sFlags;
 extern f32 gClockFrameStep;
 extern s32 gBossActive;
 extern s32 it_player;
-extern u8* gPlyrData[4];
 extern f32 shrink_scale;
 extern s32 num_joined_players;
 extern s32 gBoss398;
@@ -857,7 +857,6 @@ extern s32 PlayerMotion_DamageTarget(Player* p, s32 targetId, s32 a3, f32* pos,
                                      s32 a5, f32 dmg, f32 priority);
 extern void DoExit(Player* p);
 extern s32 CameraLimitPlayerDpos(s32 player, f32* dpos, s32 arg);
-extern void PlyrSfxDoDamage(u8* p, s32 idx, f32 t0, f32 t1, u8* other, f32* offset);
 extern s32 PlayerKnockback(Player* p, f32* out, f32 angle);
 extern f32 PlayerGetTarget(Player* p, f32* pos, f32* dir, f32* out,
                            int* outId, u8** outObj);
@@ -1220,7 +1219,7 @@ static inline s32 PlayerMotion_SfxIndex(Player* p) {
     s32 sfx;
 
     if (other != NULL) {
-        sfx = *(s16*)(gPlyrData[other->index] + 0x20);
+        sfx = *(s16*)(((u8 *)gPlyrData[other->index]) + 0x20);
     } else {
         sfx = -1;
     }
@@ -2076,7 +2075,7 @@ void PlayerMotion(Player* p) {
                 s32 sfxProbe = PlayerMotion_SfxIndex(p);
                 sfx = sfxProbe;
                 if (sfxProbe >= 0) {
-                    PlyrSfxDoDamage((u8*)p->grab_partner, sfx, (-1.0f), 1.0f, (u8*)p, to);
+                    PlyrSfxDoDamage((struct PlayerSfxView *)p->grab_partner, sfx, (-1.0f), 1.0f, (struct PlayerSfxView *)p, to);
                 }
             }
             hitKind = 1;
@@ -2236,7 +2235,7 @@ void PlayerMotion(Player* p) {
                     s32 sfxProbe = PlayerMotion_SfxIndex(p);
                     sfx = sfxProbe;
                     if (sfxProbe >= 0) {
-                        PlyrSfxDoDamage((u8*)p->grab_partner, sfx, (-1.0f), 1.0f, (u8*)p, to);
+                        PlyrSfxDoDamage((struct PlayerSfxView *)p->grab_partner, sfx, (-1.0f), 1.0f, (struct PlayerSfxView *)p, to);
                     }
                 }
                 hitKind = 1;
@@ -2326,7 +2325,7 @@ void PlayerMotion(Player* p) {
                         s32 sfxProbe = PlayerMotion_SfxIndex(p);
                         sfx = sfxProbe;
                         if (sfxProbe >= 0) {
-                            PlyrSfxDoDamage((u8*)p->grab_partner, sfx, (-1.0f), 1.0f, (u8*)p, hit);
+                            PlyrSfxDoDamage((struct PlayerSfxView *)p->grab_partner, sfx, (-1.0f), 1.0f, (struct PlayerSfxView *)p, hit);
                         }
                     }
                 }
@@ -3455,11 +3454,11 @@ store_motion_state:
                 f32 projectileHeight;
                 f32 adjusted;
                 localVector[0] = PF(p->node, 0x40, f32) *
-                                 PF(gPlyrData[p->index], 0x170, f32);
+                                 PF(((u8 *)gPlyrData[p->index]), 0x170, f32);
                 localVector[1] = PF(p->node, 0x44, f32) *
-                                 PF(gPlyrData[p->index], 0x174, f32);
+                                 PF(((u8 *)gPlyrData[p->index]), 0x174, f32);
                 localVector[2] = PF(p->node, 0x48, f32) *
-                                 PF(gPlyrData[p->index], 0x178, f32);
+                                 PF(((u8 *)gPlyrData[p->index]), 0x178, f32);
                 MulVecMat4(localVector, hit, (f32*)((u8*)p + 0x14));
                 localVector[0] = attackDir[0];
                 localVector[1] = attackDir[1];
@@ -3991,36 +3990,36 @@ player_motion_grab_done:
 
                 switch (p->action) {
                 case 60:
-                    sfx1 = *(s16*)(gPlyrData[index] + 18);
+                    sfx1 = *(s16*)(((u8 *)gPlyrData[index]) + 18);
                     break;
                 case 35:
-                    sfx1 = *(s16*)(gPlyrData[index] + 12);
+                    sfx1 = *(s16*)(((u8 *)gPlyrData[index]) + 12);
                     break;
                 case 37:
-                    sfx1 = *(s16*)(gPlyrData[index] + 16);
+                    sfx1 = *(s16*)(((u8 *)gPlyrData[index]) + 16);
                     break;
                 case 99:
-                    sfx1 = *(s16*)(gPlyrData[index] + 20);
+                    sfx1 = *(s16*)(((u8 *)gPlyrData[index]) + 20);
                     break;
                 case 84:
-                    sfx1 = *(s16*)(gPlyrData[index] + 14);
+                    sfx1 = *(s16*)(((u8 *)gPlyrData[index]) + 14);
                     break;
                 case 86:
-                    sfx1 = *(s16*)(gPlyrData[index] + 22);
+                    sfx1 = *(s16*)(((u8 *)gPlyrData[index]) + 22);
                     break;
                 case 87:
-                    sfx1 = *(s16*)(gPlyrData[index] + 24);
-                    sfx2 = *(s16*)(gPlyrData[index] + 26);
+                    sfx1 = *(s16*)(((u8 *)gPlyrData[index]) + 24);
+                    sfx2 = *(s16*)(((u8 *)gPlyrData[index]) + 26);
                     break;
                 case 88:
-                    sfx1 = *(s16*)(gPlyrData[index] + 28);
+                    sfx1 = *(s16*)(((u8 *)gPlyrData[index]) + 28);
                     comboMode = 1;
                     break;
                 case 90:
-                    sfx1 = *(s16*)(gPlyrData[index] + 30);
+                    sfx1 = *(s16*)(((u8 *)gPlyrData[index]) + 30);
                     break;
                 case 123:
-                    sfx1 = *(s16*)(gPlyrData[index] + 34);
+                    sfx1 = *(s16*)(((u8 *)gPlyrData[index]) + 34);
                     break;
                 }
 
@@ -4050,10 +4049,10 @@ player_motion_grab_done:
                 }
 
                 if (sfx1 >= 0) {
-                    PlyrSfxDoDamage((u8*)p, sfx1, p->combo_cd, stickAngle, (u8*)p->grab_partner, NULL);
+                    PlyrSfxDoDamage((struct PlayerSfxView *)p, sfx1, p->combo_cd, stickAngle, (struct PlayerSfxView *)p->grab_partner, NULL);
                 }
                 if (sfx2 >= 0) {
-                    PlyrSfxDoDamage((u8*)p, sfx2, p->combo_cd, stickAngle, (u8*)p->grab_partner, NULL);
+                    PlyrSfxDoDamage((struct PlayerSfxView *)p, sfx2, p->combo_cd, stickAngle, (struct PlayerSfxView *)p->grab_partner, NULL);
                 }
             }
             p->combo_cd = stickAngle;

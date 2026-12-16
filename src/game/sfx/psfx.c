@@ -1,6 +1,7 @@
 /* game/sfx/psfx.c: 0x80089120-0x8008bc50, merged from 13 single-function units. */
 #include "types.h"
 #include "game/effect.h"
+#include "game/sfx/psfx.h"
 #include "game/mbnode.h"
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
@@ -29,7 +30,7 @@ static char tbuf[0x20];
 static s32 plyr_type[4];
 static void *plyr_buf[4];
 static s32 pdata_size[16];
-void *gPlyrData[4];
+plyr_data *gPlyrData[4];
 extern Effect Effects[64];
 u8 *partner_parent;
 s32 weaptrail_dalpha = 32;

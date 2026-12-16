@@ -14,6 +14,7 @@
 #include "game/world/tower.h"
 #include "game/world/camera.h"
 #include "game/world/gauntworld.h"
+#include "game/sfx/psfx.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -599,7 +600,6 @@ extern s32 PlayerWriteSaveFile(s32 i, s32 file);
 extern s32 ShowLoading(void);   /* front-end mode poll */
 extern void EndTower(void);  /* front-end teardown */
 extern void WritePlayerInfo(s32 i);
-extern void LoadPlyrData(s32 player, s32 pad, s32 mode);
 void setup_sel_menu(s32 player, s32 mode);
 void init_player_change(s32 idx, s32 arg1);
 s32 setup_file_entries(Player* pl, s32 fromLoad);
@@ -625,7 +625,6 @@ extern s32 sel_attr_text_dy;
 extern s32 sel_attr_lvl_y;
 extern f32 sel_attr_lvl_scale;
 extern s32 sel_attr_lvl_font;
-extern void* gPlyrData[4];
 extern s32 ExpToLevel(s32 exp);
 extern void player_store_in_save(u8* pl);
 extern s32 gGameBusy;
@@ -1326,7 +1325,7 @@ void update_class_attr(s32 player) {
                     level = ExpToLevel(stats->exp);
                     LoadPlyrData(player, p->respawn_char, 0);
                     bonus = (level - 1) * 5;
-                    info = gPlyrData[player];
+                    info = (struct PlyrDataView_8008FFF0 *)gPlyrData[player];
                     values[0] = stats->fight_add + (info->fight_min + bonus);
                     values[1] = stats->speed_add + (info->speed_min + bonus);
                     values[2] = stats->armor_add + (info->armor_min + bonus);

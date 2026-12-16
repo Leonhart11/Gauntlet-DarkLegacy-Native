@@ -37,6 +37,7 @@
 #include "game/world/newcam.h"
 #include "game/world/tower.h"
 #include "game/world/gauntworld.h"
+#include "game/sfx/psfx.h"
 
 /*
  * game/game/gamemain.c -- the top-level game-flow TU (a slice of it).
@@ -135,7 +136,6 @@ extern void  ShopLoadData(void);
 extern void  EndFireScroll(void);
 extern void  DeleteOptionBlits(void);
 extern void  ResetPlayerMissiles(void);
-extern void  ClearAllPlyrData(void);
 extern void  InitializeClockIRQ(void);
 extern void  vibrators_off(void);
 extern s32   good_wiz_enabled;
@@ -207,7 +207,6 @@ extern s32   playing_player_mask;
 /* Called helpers; pointer/FPR argument order follows the owning APIs. */
 extern int   sprintf(char* s, const char* fmt, ...);
 extern void  reset_players(void);
-extern void  LoadPdataFile(void);
 extern void  setup_player_models(void);
 extern void  init_prefs(void);
 
@@ -303,7 +302,6 @@ extern void player_store_in_save(void* pl);
 extern void PlayerRestoreState(s32 player);
 extern u32  active_player_mask;
 extern void load_player(s32 player);
-extern void LoadPlyrData(s32 player, s32 pad, s32 mode);
 extern f32  restore_pos[4][3];
 extern void UpdatePlayerWorldMat(void* player, s32 force);
 extern void setup_player_display(s32 player);

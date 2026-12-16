@@ -17,6 +17,7 @@
 #include "game/sound/sounds.h"
 #include "game/world/tower.h"
 #include "game/world/gauntworld.h"
+#include "game/sfx/psfx.h"
 
 /* Xbox shop_item (0x50). */
 typedef struct ShopItem {
@@ -150,7 +151,6 @@ extern s32 shop_skip_players;
 
 s32 SelectLoadDone(void);
 void TransitionBlitHide(void);
-void LoadPlyrData(s32, s32, s32);
 void init_panel_blits(s32);
 s32 draw_inventory_panel(s32);
 void init_inventory_panel(s32);

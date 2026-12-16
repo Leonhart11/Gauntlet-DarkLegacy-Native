@@ -11,6 +11,7 @@
 #include "game/world/gauntworld.h"
 #include "game/world/items.h"
 #include "game/enemy/enemy.h"
+#include "game/sfx/psfx.h"
 /* world/items.c, which defines it with the radius last; this order keeps
  * PlayerStartMissile's schedule. */
 void *WeaponItemCollide(f32 radius, f32 *a, f32 *b, f32 *hit, s32 x, s32 owner);
@@ -271,7 +272,6 @@ void* BreatheElecTree;
 s32 WeaponStreakTex;
 
 extern Player gPlayers[4];
-extern u8 *gPlyrData[];
 extern s32 gBossType;
 extern s32 gBossActive;
 
@@ -861,9 +861,9 @@ s32 PlayerStartMissile(Player *o, Vec3f_PlayerMissile *dir, s32 flags, s32 mode,
     if (o->flags & 0x400) {
         MulVecMat3((f32 *)(data + 0x13B0), (f32 *)&a, o->mat);
     } else if (mode == 1) {
-        MulVecMat3((f32 *)(gPlyrData[o->index] + 0x5C), (f32 *)&a, o->mat);
+        MulVecMat3((f32 *)(((u8 *)gPlyrData[o->index]) + 0x5C), (f32 *)&a, o->mat);
     } else if (mode == 2) {
-        MulVecMat3((f32 *)(gPlyrData[o->index] + 0x158), (f32 *)&a, o->mat);
+        MulVecMat3((f32 *)(((u8 *)gPlyrData[o->index]) + 0x158), (f32 *)&a, o->mat);
     } else {
         a.x = 0.0f;
         a.y = 0.0f;
@@ -1084,7 +1084,7 @@ s32 StartMissile(s32 player, f32 *arg1, f32 *dir, u32 flags, MissileInfo *def, v
                 }
             }
         }
-        SfxSetStreak(h, x, color, alpha, 0.0f, *(f32 *)(gPlyrData[player - 1] + 0x17C));
+        SfxSetStreak(h, x, color, alpha, 0.0f, *(f32 *)(((u8 *)gPlyrData[player - 1]) + 0x17C));
     }
     return h;
 }
