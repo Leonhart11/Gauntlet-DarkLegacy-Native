@@ -10,6 +10,7 @@
 #include "game/sys/ml_mem.h"
 #include "game/sys/cardutil.h"
 #include "game/sys/sysservice.h"
+#include "game/sys/memcard.h"
 
 /* ---- libc ------------------------------------------------------------- */
 int sprintf(char* dst, const char* fmt, ...);
@@ -76,43 +77,6 @@ void MBBlitSetColor(void* blit, int a);
 /* ---- types ------------------------------------------------------------- */
 #define SAVE_CACHE_SIZE 0x310000 /* bytes of ARAM/MEM2 save cache */
 
-typedef struct GameOpts {
-    s32 data[8]; /* 32-byte options block; [2] = stereo */
-} GameOpts;
-
-typedef struct SaveFileBlock {
-    u32 w[1293]; /* one 5172-byte per-file save data block */
-} SaveFileBlock;
-
-/* one 16-byte directory entry (Xbox _saved_file_info) */
-typedef struct SavedFileInfo {
-    /* 0x00 */ s32 level;
-    /* 0x04 */ s32 type;
-    /* 0x08 */ char name[8];
-} SavedFileInfo;
-
-/* one dir-info table block: 8 entries + trailing word (stride 132) (Xbox _all_dir_info) */
-typedef struct AllDirInfo {
-    /* 0x00 */ SavedFileInfo entries[8];
-    /* 0x80 */ s32 last_file;
-} AllDirInfo;
-
-/* the staged save record at gSaveRecordPtr */
-typedef struct SaveRecord {
-    u32 checksum;
-    u32 okay; /* "OKAY" 0x4F4B4159 */
-    GameOpts opts;
-    SaveFileBlock files[8];
-    u8 dir[128];
-} SaveRecord;
-
-/* one cardLock()-scanned directory entry; fileNo at +23104 within a 23360 stride */
-typedef struct CardDirEntry {
-    u8 unknown[23104];
-    s32 fileNo;
-    u8 unknown2[23360 - 23104 - 4];
-} CardDirEntry;
-
 /* the save file's CARDStat (dolphin/card) */
 typedef struct SaveCardStat {
     /* 0x00 */ char name[0x20];   /* fileName */
@@ -127,7 +91,6 @@ typedef struct SaveCardStat {
     /* 0x3C */ u8 pad3C[0x30];    /* offsetBanner .. offsetData */
 } SaveCardStat;
 
-u8* buildSaveImage(char* name, u8* src, TEXPalette* main, TEXPalette* subs, s32 mode, s32 flags, char* desc);
 
 
 extern void* gWinGlobals;
@@ -156,11 +119,7 @@ AllDirInfo gCardDirSlots[1];
 extern char sPromptOkYesNo[];
 extern char sPromptRetry[];
 extern char sPromptContinueNoSave[];
-extern struct PromptPool {
-    char text[0x298];
-    char *optsA[3];
-    char *optsB[3];
-} sPromptPool;
+extern struct PromptPool sPromptPool;
 extern char sPromptFormat[];
 extern char sSaveGameName[];
 

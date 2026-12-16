@@ -5463,6 +5463,9 @@ extern void AudioCursorSelect(void);
 extern void AudioCursorV(void);
 extern void StartEnemyGrid(f32* pos, f32 pad);
 extern s32 NextGridEnemy(void);
+/* Not via game/sys/memcard.h: player.c calls these with extra arguments and
+ * reads saveLoad's result as s32 (no clrlwi); memcard.c defines saveLoad
+ * returning u8, and extra parameters change the definitions' frames. */
 extern s32 saveLoad(s32 a, s32 b, s32 c, void* buf, s32* size);
 extern s32 saveSave(s32 a, s32 b, s32 c, void* buf, s32 size);
 extern s32 InitPreferences(s32 a, s32 b);

@@ -3,6 +3,7 @@
 #include "game/ps2/ml_error.h"
 #include "game/sys/ml_mem.h"
 #include "game/sys/recorder.h"
+#include "game/sys/memcard.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -527,15 +528,10 @@ extern s32 select_load_done;   /* load-in-progress flag */
 extern s32 select_model;   /* async load handle      */
 extern s32 gDemoMode;
 extern u32 active_player_mask;   /* active-player bit mask */
-extern s32 gCardState;   /* per-(port+slot) card state (3=ready) */
-extern s32 gCardPresent;   /* per-(port+slot) card-present flag    */
-extern u8 gCardDirSlots[];  /* vmu dir-info rows, 132B per (port,slot) */
 /* sel_file_items: per-player file-entry menu table, declared below */
-s32 get_vmu_directory(s32 a, s32 b);
 extern s32 gLevelBeatenWorld;   /* front-end screen id (8 = in-game shop?) */
 extern s32 gLevelBeatenLevel;   /* front-end sub-state                     */
 extern char* player_sumner_desc; /* the Sumner hidden-character tag  */
-s32 vmu_directory_exists();
 extern s32 gGameMode;
 extern char* player_color_uc[]; /* per-class texture-name pointer table  */
 void PlayerModel(s32 player);
@@ -777,7 +773,6 @@ extern void init_attract_mode(s32 mode);
 extern void LoadTowerAndSelect();
 extern void remove_player_geo(int a);
 extern void msgInit(void);
-extern int  saveFileSize();
 extern void AudioSelect(s32 code);
 extern void AudioCursorSelect(void);
 extern void AudioCursorChar(void);
@@ -826,25 +821,18 @@ extern s32 gFrameTicks;
 extern void show_optmenu();
 extern s32 do_optmenu(void* menu, s32 serve);
 extern void remove_optmenu(void* menu);
-extern s32 saveExists(void);
 extern char* strcpy(char* dst, const char* src);
 extern void clear_player(s32 i, s32 mode);
 extern void abort_player(s32 i);
 extern s32 set_hidden_player(u8* pl);
 extern void InitGetName(s32 player);
 extern s32  DoGetName(s32 player);   /* -1 skipped, 1 done */
-extern s32 saveMount(s32 chan, s32 slot, s32 mode);
-extern u8 MemCardCreateGaunt(s32 chan, s32 slot);
-extern void set_directory_refresh_flags(s32 mask);
 extern s32 LoadGauntWorldDone(s32 a, s32 b);  /* async card-op poll */
 extern s32 PlayerLoadSaveFile(s32 i, s32 file);
 extern s32 PlayerWriteSaveFile(s32 i, s32 file);
-extern void add_vmu_file(s32 chan, s32 slot, s32 file, char* name, s32 flags,
-                         s32 cls);
 extern s32 ShowLoading(void);   /* front-end mode poll */
 extern void EndTower(void);  /* front-end teardown */
 extern void WritePlayerInfo(s32 i);
-extern s32 saveGetFreeBytes(s32 chan, s32 handle);
 extern void LoadPlyrData(s32 player, s32 pad, s32 mode);
 void setup_sel_menu(s32 player, s32 mode);
 void init_player_change(s32 idx, s32 arg1);
@@ -1839,13 +1827,13 @@ void setup_sel_menu(s32 id, s32 type) {
 void setup_vmu_entries(void) {
     char *buf = sel_vmu_buf;
     s32 *state = mtap_state;
-    s32 *res = &gCardPresent;
+    s32 *res = &gCardPresent[0][0];
     s32 i;
     s32 n = 0;
     OPTITEM *e;
 
     for (i = 0; i < 1; i++) {
-        if (gCardState == 3) {
+        if (gCardState[0][0] == 3) {
             if (state[i] == 2) {
                 sprintf(buf, " SLOT  %d%c", i + 1, letter[i]);
             } else if (i > 0) {
@@ -1890,16 +1878,6 @@ s32 verify_vmu_file_ok(Player *arg0, s32 arg1) {
 
 typedef struct {
     char unk0[8];
-    char name[8];
-} DirEntryView;
-
-typedef struct {
-    DirEntryView entries[8];
-    s32 unk80;
-} DirSlotView;
-
-typedef struct {
-    char unk0[8];
     char names[8][16];
 } DirSlotNamesView;
 
@@ -1907,7 +1885,7 @@ s32 setup_file_entries(Player *arg0, s32 arg1) {
     s32 n;
     s32 a = arg0->sel_card_chan;
     s32 b = arg0->sel_card_slot;
-    DirSlotView *p;
+    AllDirInfo *p;
     s32 i;
     s32 failed;
     OPTITEM *e;
@@ -1915,15 +1893,15 @@ s32 setup_file_entries(Player *arg0, s32 arg1) {
 
     failed = 1;
     count = 0;
-    if (*(&gCardState + arg0->sel_card_chan + arg0->sel_card_slot) == 1) {
+    if (gCardState[arg0->sel_card_chan][arg0->sel_card_slot] == 1) {
         return -1;
     }
-    if (*(&gCardState + a + b) == 3 && *(&gCardPresent + a + b) == 1) {
+    if (gCardState[a][b] == 3 && gCardPresent[a][b] == 1) {
         n = get_vmu_directory(a, b);
         if (n < 0) {
             return 0;
         }
-        p = &((DirSlotView (*)[1])gCardDirSlots)[a][b];
+        p = &((AllDirInfo (*)[1])gCardDirSlots)[a][b];
         for (i = 0; i < n; i++) {
             e = &sel_file_items[arg0->index][i];
             e->text = p->entries[i].name;
@@ -2788,8 +2766,8 @@ s32 do_player_select(void)
                 *(s32*)(menu + offsetof(OptMenuLayout, num_items)) = 0;
                 show_optmenu(menu);
                 choice = do_optmenu(menu, 1);
-                if (*(&gCardPresent + *(s32*)(pl + offsetof(Player, sel_card_chan)) + *(s32*)(pl + offsetof(Player, sel_card_slot))) != 1 ||
-                    *(&gCardState + *(s32*)(pl + offsetof(Player, sel_card_chan)) + *(s32*)(pl + offsetof(Player, sel_card_slot))) != 3) {
+                if (gCardPresent[*(s32*)(pl + offsetof(Player, sel_card_chan))][*(s32*)(pl + offsetof(Player, sel_card_slot))] != 1 ||
+                    gCardState[*(s32*)(pl + offsetof(Player, sel_card_chan))][*(s32*)(pl + offsetof(Player, sel_card_slot))] != 3) {
                     choice = -1;
                 }
                 setup_file_entries((Player*)pl, 0);
@@ -2968,7 +2946,7 @@ s32 do_player_select(void)
                     }
                     show_optmenu(menu);
                     choice = do_optmenu(menu, 1);
-                    if (*(&gCardPresent + *(s32*)(pl + offsetof(Player, sel_card_chan)) + *(s32*)(pl + offsetof(Player, sel_card_slot))) != 1) {
+                    if (gCardPresent[*(s32*)(pl + offsetof(Player, sel_card_chan))][*(s32*)(pl + offsetof(Player, sel_card_slot))] != 1) {
                         choice = -1;
                     }
                     if (setup_file_entries((Player*)pl, 1) > 0) {
@@ -3038,7 +3016,7 @@ s32 do_player_select(void)
                             *(s32*)(pl + offsetof(Player, sel_step)) = 1000;
                             goto serve6;
                         }
-                        ok = MemCardCreateGaunt(*(s32*)(pl + offsetof(Player, sel_card_chan)),
+                        ok = (u8)MemCardCreateGaunt(*(s32*)(pl + offsetof(Player, sel_card_chan)),
                                                 *(s32*)(pl + offsetof(Player, sel_card_slot)));
                     }
                     if (ok != 0) {
@@ -3119,7 +3097,7 @@ s32 do_player_select(void)
                 s32 t = *(s32*)(pl + offsetof(Player, sel_step));
                 switch (t) {
                 case 0:
-                    if (*(s32*)(gCardDirSlots + *(s32*)(pl + offsetof(Player, sel_card_chan)) * 132 +
+                    if (*(s32*)((u8*)gCardDirSlots + *(s32*)(pl + offsetof(Player, sel_card_chan)) * 132 +
                                 *(s32*)(pl + offsetof(Player, sel_card_slot)) * 132 +
                                 *(s32*)(pl + offsetof(Player, sel_save_file)) * 16) < 0) {
                         *(s32*)(pl + offsetof(Player, sel_step)) = 1;

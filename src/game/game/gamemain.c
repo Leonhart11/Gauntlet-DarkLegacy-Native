@@ -16,6 +16,7 @@
 #include "game/ps2/ml_fmath.h"
 #include "game/sys/ml_mem.h"
 #include "game/sys/recorder.h"
+#include "game/sys/memcard.h"
 
 /*
  * game/game/gamemain.c -- the top-level game-flow TU (a slice of it).
@@ -485,7 +486,6 @@ extern void do_credits(void);
 extern void do_screen2d(void);
 extern void do_movie(void);
 extern void do_titlescreen(void);
-extern void check_prefs_loaded(void);
 extern void init_titlescreen(void);
 extern void ProcessEffects(void);
 extern void AudioUnshrink(void);

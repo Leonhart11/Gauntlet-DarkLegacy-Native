@@ -6,13 +6,12 @@
 #include "game/ps2/ml_error.h"
 #include "game/ps2/fakelib.h"
 #include "game/sys/sysservice.h"
+#include "game/sys/memcard.h"
 
 /* ------------------------------------------------------------------ */
 /* external code                                                       */
 /* ------------------------------------------------------------------ */
 extern void* memset(void* p, int c, size_t n);
-extern void serve_memcard(void);
-extern void init_all_dir_info(void);
 extern f32 atan2(f32 y, f32 x);
 extern f64 __frsqrte(f64 x);
 
