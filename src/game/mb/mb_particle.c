@@ -34,7 +34,7 @@
  * DrawPsysSub (GX quads). MBDrawPsysTest is the visibility pre-cull.
  *
  * Structs come from include/game/psys.h (Psys/PsysParm/PsysDescrip/PsysMem*)
- * and include/game/mbobject.h (MBObject scene node), both offset-verified from
+ * and include/game/mbobject.h (mbnode scene node), both offset-verified from
  * the Xbox shell3D PDB against this TU's GC asm.
  *
  * Text range 0x800CBC4C..0x800D190C. GC function order is scrambled relative to
@@ -330,214 +330,7 @@ typedef struct PsysMemPool { /* 0x24 - PSYSMEMPOOL (Id=3547) */
 #endif /* GAME_PSYS_H */
 
 /* ---- end game/psys.h ---- */
-/* ---- from game/mbobject.h ---- */
-#ifndef GAME_MBOBJECT_H
-#define GAME_MBOBJECT_H
-
-/*
- * mbobject.h - Midway "MB" 2D/scene-graph record structs.
- *
- * The MB layer draws menu-board / HUD / billboard content through a small set
- * of fixed-pool record types: textured 2D sprites ("blits"), instanced screen
- * polygons ("poly instances" + their vertex arena), a deferred alpha-sort draw
- * queue, and the shared scene-graph node (mbnode) every drawable hangs off of.
- *
- * Layouts are the Xbox shell3D PDB structs (blitinst / polyinst / PolyVert /
- * polyheader / mbnode, in research/xbox_symbols/misc.h), each field verified
- * offset-for-offset against the GameCube DOL asm (dtk-extracted mb_blit.o /
- * mb_objects.o / mb_poly.o via tools/gdl/fnasm.py). The GC and Xbox record
- * layouts are identical; the one GC-only type is MBObjEntry (the 0x4C
- * alpha-sort queue entry, which has no Xbox PDB counterpart).
- *
- * Sources:
- *   research/xbox_symbols/misc.h:
- *     blitinst   Size=0x38 (Id=2170)   -> MBBlit
- *     polyinst   Size=0x24 (Id=3299)   -> PolyInstance
- *     PolyVert   Size=0x20 (Id=3336)   -> PolyVert
- *     polyheader Size=0x10 (Id=3339)   -> PolyHeader
- *     mbnode     Size=0x80 (Id=3249)   -> MBObject
- *     enum MBNODE_TYPE (Id near 15236) -> MBNodeType
- *   GC asm (offset verification, fnasm.py on the mb_* TUs):
- *     MBCreateBlit / MBNewObject / DrawSortObjectsSub / AddDistObject
- *     MBNewPoly / MBPolyInstUpdateTex / DoPolyInst
- *
- * NonMatching TUs that model these records inline today:
- *   src/game/mb/mb_blit.c    (MBBLIT / MBNODE)
- *   src/game/mb/mb_objects.c (MBObject / MBObjEntry)
- *   src/game/mb/mb_poly.c    (PolyVert / PolyInstance / PolyHeader / PolyContext)
- */
-
-/* types.h: already included above */
-
-struct MBBlit;
-struct MBObject;
-struct PolyVert;
-struct PolyInstance;
-struct PolyHeader;
-
-/* Xbox: enum MBNODE_TYPE. The mbnode "type" byte (+0x52) selects both the
- * scene-graph behaviour and, for leaf nodes, which member of MBNodeData is
- * live. Verified in DrawSortObjectsSub (type read via lbz+extsb, compared to
- * 2 / 12 / 14) and in the MBNewNode(...) node-alloc calls across the MB TUs
- * (blit=13, object=2, poly=10). */
-typedef enum MBNodeType {
-    MB_EMPTY_NODE        = 0,
-    MB_NULL_NODE         = 1,
-    MB_OBJECT_NODE       = 2,
-    MB_ALPHATREE_NODE    = 3,
-    MB_NOALPHASORT_NODE  = 4,
-    MB_DRAW_SPECIAL_NODE = 5,
-    MB_MESH_OBJECT_NODE  = 6,
-    MB_SORT_OBJECTS_NODE = 7,
-    MB_DIST_OBJECTS_NODE = 8,
-    MB_PSYS_DRAW_NODE    = 9,
-    MB_POLY_NODE         = 10,
-    MB_POLY_SHADOW_NODE  = 11,
-    MB_OBJECT_BLIT_NODE  = 12,
-    MB_BLIT_NODE         = 13,
-    MB_PSYS_NODE         = 14,
-    MB_FONT_NODE         = 15
-} MBNodeType;
-
-/*
- * One 2D blit (textured screen quad). Xbox: struct blitinst, Size=0x38.
- * GC-verified in MBCreateBlit: pool stride 56 (0x38), flags@0, tex@0x04=-1,
- * argb[4]@0x1C, prev@0x2C, next@0x30, node@0x34; the owning node's list head
- * lives in mbnode.data.blit (+0x70). flags bit1 (0x2) = live/removed marker
- * (tested via rlwinm.,30,30), bit6 (0x40) = hidden-from-window-reproject.
- */
-typedef struct MBBlit {
-    /* 0x00 */ u32 flags;
-    /* 0x04 */ s32 tex_idx;          /* texture handle, init -1 */
-    /* 0x08 */ s16 x;                /* screen x */
-    /* 0x0A */ s16 y;                /* screen y */
-    /* 0x0C */ u32 z;                /* depth / scale (fp -> u32) */
-    /* 0x10 */ u16 width;
-    /* 0x12 */ u16 height;
-    /* 0x14 */ u16 s_left;           /* texcoord rect */
-    /* 0x16 */ u16 s_right;
-    /* 0x18 */ u16 t_top;
-    /* 0x1A */ u16 t_bot;
-    /* 0x1C */ u32 argb[4];          /* four corner colors, init 0x80808080 */
-    /* 0x2C */ struct MBBlit* prev;
-    /* 0x30 */ struct MBBlit* next;
-    /* 0x34 */ struct MBObject* node;/* owning scene-graph (BLIT_NODE) */
-} MBBlit;                            /* 0x38 */
-
-/*
- * One screen-poly vertex. Xbox: struct PolyVert, Size=0x20.
- * GC-verified in MBNewPoly / MBPolyInstUpdateTex: arena stride 32 (0x20),
- * s@0x18 / t@0x1A written via sth, used@0x1C written via sth. pos[0..2] are
- * model-space x/y/z; pos[3] is the projection clip scratch (mb_poly's sClip).
- */
-typedef struct PolyVert {
-    /* 0x00 */ f32 pos[4];           /* model-space xyz + clip-w scratch */
-    /* 0x10 */ u16 x;                /* projected screen x (12.4) */
-    /* 0x12 */ u16 y;                /* projected screen y (12.4) */
-    /* 0x14 */ u32 z;                /* projected screen z / clip flag */
-    /* 0x18 */ u16 s;                /* texcoord s (fixed point) */
-    /* 0x1A */ u16 t;                /* texcoord t (fixed point) */
-    /* 0x1C */ u16 used;             /* 1 = active vertex */
-    /* 0x1E */ u16 dummy;
-} PolyVert;                          /* 0x20 */
-
-/*
- * One poly instance (tri/quad). Xbox: struct polyinst, Size=0x24.
- * GC-verified in MBNewPoly / DoPolyInst: nverts@0 read via lha (signed),
- * hide@0x02 read via lhz (UNSIGNED - so u16, matching prior matching-work
- * notes), tex@0x04, argb@0x08, zmod@0x0C / dzmod@0x0E stored via sth,
- * vertidx@0x10, verts@0x14, prev@0x18, next@0x1C, header@0x20.
- * (mb_poly.c's reconstruction labelled 0x0C/0x0E "texW"/"span"; the
- *  authoritative PDB names are zmod/dzmod, and DoPolyInst uses dzmod as the
- *  running tex/z-offset advance.)
- */
-typedef struct PolyInstance {
-    /* 0x00 */ s16 nverts;           /* vertex count: 3=tri, 4=quad */
-    /* 0x02 */ u16 hide;             /* nonzero = hidden */
-    /* 0x04 */ s32 tex_idx;          /* texture id, -1 = none */
-    /* 0x08 */ u32 argb;             /* packed color */
-    /* 0x0C */ s16 zmod;             /* z-sort modifier */
-    /* 0x0E */ s16 dzmod;            /* delta-z / draw advance */
-    /* 0x10 */ s32 vertidx;          /* first vertex index in the arena */
-    /* 0x14 */ struct PolyVert* verts;
-    /* 0x18 */ struct PolyInstance* prev;
-    /* 0x1C */ struct PolyInstance* next;
-    /* 0x20 */ struct PolyHeader* header;
-} PolyInstance;                      /* 0x24 */
-
-/*
- * Poly-instance list header + its vertex arena. Xbox: struct polyheader,
- * Size=0x10. GC-verified in MBCreatePolyHeader / MBNewPoly: polys@0 (list
- * head), vertlist@0x04 (base into the shared vertex pool), maxverts@0x08,
- * numverts@0x0C.
- */
-typedef struct PolyHeader {
-    /* 0x00 */ struct PolyInstance* polys;
-    /* 0x04 */ struct PolyVert* vertlist;
-    /* 0x08 */ s32 maxverts;
-    /* 0x0C */ s32 numverts;
-} PolyHeader;                        /* 0x10 */
-
-/*
- * Leaf-node payload union at mbnode+0x70. Xbox: mbnode.data is a union of
- * { polyheader* poly; blitinst* blit; PSYS* psys; }. On GC an OBJECT_NODE
- * stores its resolved rom-object/texture pointer in the same slot (mb_objects
- * derefs it at +4 / +8), so a generic member is included for that case.
- */
-typedef union MBNodeData {
-    struct PolyHeader* poly;         /* POLY_NODE / POLY_SHADOW_NODE */
-    struct MBBlit*     blit;         /* BLIT_NODE / OBJECT_BLIT_NODE list head */
-    void*              psys;         /* PSYS_NODE */
-    void*              romobj;       /* OBJECT_NODE resolved rom object/texture */
-} MBNodeData;
-
-/*
- * The shared MB scene-graph node. Xbox: struct mbnode, Size=0x80.
- * Every drawable (object, blit list, poly list, particle system) is an mbnode;
- * mb_objects.c calls it "MBObject", mb_blit.c "MBNODE", mb_poly.c "PolyContext"
- * - they are the same 0x80 record viewed through different leaf payloads.
- * GC-verified in MBNewObject / DrawSortObjectsSub / AddDistObject:
- *   type@0x52 (signed byte: MBNodeType), zsort_add@0x54, flags@0x60,
- *   index@0x6C, data@0x70.
- */
-typedef struct MBObject {
-    /* 0x00 */ f32 mat[4][4];        /* local transform */
-    /* 0x40 */ f32 scale[4];
-    /* 0x50 */ u16 id;
-    /* 0x52 */ s8  type;             /* MBNodeType */
-    /* 0x53 */ u8  alpha;
-    /* 0x54 */ f32 zsort_add;        /* per-node sort-key bias */
-    /* 0x58 */ u32 texaltidx;
-    /* 0x5C */ s16 texchangeidx;
-    /* 0x5E */ u8  tex_shift_idx;
-    /* 0x5F */ u8  extra_byte;
-    /* 0x60 */ u32 flags;            /* draw / category flag bits */
-    /* 0x64 */ u32 color;
-    /* 0x68 */ s16 zmod;
-    /* 0x6A */ s16 ambient_add;
-    /* 0x6C */ u32 index;            /* rom object index / node index */
-    /* 0x70 */ MBNodeData data;      /* leaf payload (poly/blit/psys/romobj) */
-    /* 0x74 */ struct MBObject* parent;
-    /* 0x78 */ struct MBObject* child;
-    /* 0x7C */ struct MBObject* next;
-} MBObject;                          /* 0x80 */
-
-/*
- * One deferred alpha-sort draw-queue entry. GC-only (no Xbox PDB struct):
- * the psys/dist/sort queues in mb_objects.c are fixed arrays of this record.
- * GC-verified in AddDistObject: array stride 76 (0x4C); key@0x40 (float),
- * obj@0x44, page@0x48; CopyMat4(mtx, e) fills the 0x40-byte transform.
- */
-typedef struct MBObjEntry {
-    /* 0x00 */ f32 mtx[16];          /* 4x4 transform */
-    /* 0x40 */ f32 key;              /* sort key (camera distance / explicit z) */
-    /* 0x44 */ struct MBObject* obj;
-    /* 0x48 */ u32 page;             /* blit / texture page */
-} MBObjEntry;                        /* 0x4C */
-
-#endif /* GAME_MBOBJECT_H */
-
-/* ---- end game/mbobject.h ---- */
+#include "game/mbobject.h"
 
 /* The GameCube write-gather pipe.  include/dolphin/gx/GXVert.h spells this
  * address `#define GXFIFO_ADDR 0xCC008000` and declares
@@ -557,9 +350,9 @@ typedef struct MBObjEntry {
 void* memset(void* p, int c, u32 n);
 u32   pbRand(void);
 s32   MBOX_FindTexture(const char* name, s32* out);   /* texture-by-name lookup */
-MBObject* MBNewNode(MBObject* parent, void* tmpl, s32 mode);     /* scene-node create */
-void  MBRemoveNode(MBObject* node, s32 mode);              /* scene-node free */
-int   AddPsysObject(void* fn, MBObject* node);            /* traverse visitor */
+mbnode* MBNewNode(mbnode* parent, void* tmpl, s32 mode);     /* scene-node create */
+void  MBRemoveNode(mbnode* node, s32 mode);              /* scene-node free */
+int   AddPsysObject(void* fn, mbnode* node);            /* traverse visitor */
 void  pbBlitSetTexture(s32 tex);                               /* bind texture page */
 void  pbBlitSetDrawRegs(u32 a, u32 b, u32 c);                   /* set blend/tev mode */
 void  pbGetCurrentTextureDim(void* a, void* b);                      /* project helper */
@@ -619,7 +412,7 @@ typedef struct PsysInfoCoreView {
     u8 _pad098[0x0C];
     void* deferredConfig;       /* 0x0A4 */
     u32 deferredDebugNode;      /* 0x0A8 */
-    MBObject* deferredNode;     /* 0x0AC */
+    mbnode* deferredNode;     /* 0x0AC */
     u8 _pad0B0[0x6C];
     f32 particleScale;          /* 0x11C */
 } PsysInfoCoreView;
@@ -643,7 +436,7 @@ typedef struct PsysModuleGlobals {
     s32 active;
     Psys* list;
     s32 removed;
-    MBObject* removeQueue;
+    mbnode* removeQueue;
     s32 idCounter;
     s32 frame;
     f32 frameFrac;
@@ -896,7 +689,7 @@ void getCurrentDir(Psys* p, f32* m, f32* out);
 f32 getSinCos(f32* out, f32 x);
 static void setupNewPMode_800CDCE4(Psys* p);
 void setupParms(Psys* p);
-void setWorldParms(MBObject* node, Psys* p, PsysDescrip* wp, f32* over);
+void setWorldParms(mbnode* node, Psys* p, PsysDescrip* wp, f32* over);
 void* allocPsys(s32 flag);
 void** listFindHandle(void* node, void* list);
 void freePsys(Psys* p);
@@ -907,10 +700,10 @@ void setPTimeVal(Psys* p, f32 sec);
 
 
 void* createPsysNode();  /* 4 params; two callers pass only three */
-MBObject* MBNewPsysDescrip(s32 a, u32 b, s32 c, void* cfg);
-MBObject* MBPsysFirework(s32 a, s32 b, f32 rate, f32 power, s32 count, s32 m0, s32 m1, s32 m2,
+mbnode* MBNewPsysDescrip(s32 a, u32 b, s32 c, void* cfg);
+mbnode* MBPsysFirework(s32 a, s32 b, f32 rate, f32 power, s32 count, s32 m0, s32 m1, s32 m2,
                          f32 sc0, f32 sc1, f32 sc2);
-MBObject* MBPsysFlame(s32 arg0, s32 arg1, f32* dir, f32 f1, f32 f2, f32 f3);
+mbnode* MBPsysFlame(s32 arg0, s32 arg1, f32* dir, f32 f1, f32 f2, f32 f3);
 
 typedef struct PsysList {
     s32 cnt;
@@ -985,7 +778,7 @@ static inline void psysListAdd(PsysList* l, Psys* p) {
  * Documented flow: run the emitter phase machine (psys->e_phase: 0 delay .. 8
  * dead), emit new particles via pos_func/dir_func, age the ring through
  * ppos_func and draw each live particle with DrawPsysSub. Giant (NonMatching). */
-s32 MBDrawPsys(MBObject* node, void* arg) {
+s32 MBDrawPsys(mbnode* node, void* arg) {
     u8* pi = (u8*)preset_list;
     Psys* p = (Psys*)node->data.psys;
     f32 rate = 1000.0f;
@@ -1571,8 +1364,8 @@ extern s32 new_world_psys_unused;
 
 
 
-extern MBObject* gMBPreSceneRoot;
-extern MBObject* gSceneRoot;
+extern mbnode* gMBPreSceneRoot;
+extern mbnode* gSceneRoot;
 
 /* Two PsysDescrip (0xE8) preset scratch descriptors live inside the preset_list
  * block and are filled in place, then handed straight to MBNewPsysDescrip.
@@ -2515,7 +2308,7 @@ s32 MBTraversePsys(void *arg0, s32 arg1) {
  * DrawPsysSub (GX quads). MBDrawPsysTest is the visibility pre-cull.
  *
  * Structs come from include/game/psys.h (Psys/PsysParm/PsysDescrip/PsysMem*)
- * and include/game/mbobject.h (MBObject scene node), both offset-verified from
+ * and include/game/mbobject.h (mbnode scene node), both offset-verified from
  * the Xbox shell3D PDB against this TU's GC asm.
  *
  * Text range 0x800CBC4C..0x800D190C. GC function order is scrambled relative to
@@ -3075,7 +2868,7 @@ static void setupNewPMode_800CDCE4(Psys* p) {
         ErrorPrintf("PSYS requires too many bits (%d+%d+1=%d > %d)\n", p->pos_bits, p->dir_bits,
                     inline_fn(p, p) + 1, 16);
         {
-            Psys* q = (Psys*)((MBObject*)p->node)->data.psys;
+            Psys* q = (Psys*)((mbnode*)p->node)->data.psys;
             if (q->e_phase < 7) {
                 q->e_phase = 7;
             }
@@ -3255,7 +3048,7 @@ u8 *MBNewWorldPsys(s32 arg0, s32 arg1, u32 arg2, s32 arg3, char *arg4, s32 arg5)
         *(char **)(data + 4) = 0;
     }
     if (arg2 != 0) {
-        setWorldParms((MBObject *)obj, (Psys *)data, (PsysDescrip *)arg2, (f32 *)arg5);
+        setWorldParms((mbnode *)obj, (Psys *)data, (PsysDescrip *)arg2, (f32 *)arg5);
     }
     if (arg4 != 0) {
         *(u16 *)(data + 0x2C) |= 2;
@@ -3361,7 +3154,7 @@ static inline void SetRange_800CEBC0(PsysPresetView *defs, PsysNode *obj, s32 ty
 
 
 
-void setWorldParms(MBObject *obj_, Psys *emit_, PsysDescrip *param_, f32 *dir) {
+void setWorldParms(mbnode *obj_, Psys *emit_, PsysDescrip *param_, f32 *dir) {
     PsysNode *obj = (PsysNode *)obj_;
     PsysFlat *emit = (PsysFlat *)emit_;
     WorldPsys *param = (WorldPsys *)param_;
@@ -3564,7 +3357,7 @@ static inline void normalize(f32 *out, f32 *in) {
     out[1] = y;
     out[2] = z;
 }
-MBObject *MBPsysFlame(s32 arg0, s32 arg1, f32 *dir, f32 f1, f32 f2, f32 f3) {
+mbnode *MBPsysFlame(s32 arg0, s32 arg1, f32 *dir, f32 f1, f32 f2, f32 f3) {
     u8 *base = (u8 *)preset_list;
 
     if (f3 <= 0.0f) {
@@ -3601,9 +3394,9 @@ MBObject *MBPsysFlame(s32 arg0, s32 arg1, f32 *dir, f32 f1, f32 f2, f32 f3) {
     return MBNewPsysDescrip(arg0, arg1, 0, base + 0xD0C);
 }
 
-MBObject *MBPsysFirework(s32 arg0, s32 arg1, f32 f1, f32 f2, s32 arg2, s32 arg3, s32 arg4, s32 arg5, f32 f3, f32 f4, f32 f5) {
+mbnode *MBPsysFirework(s32 arg0, s32 arg1, f32 f1, f32 f2, s32 arg2, s32 arg3, s32 arg4, s32 arg5, f32 f3, f32 f4, f32 f5) {
     u8 *p = (u8 *)preset_list;
-    MBObject *r;
+    mbnode *r;
 
     *(f32 *)(p + 0xCFC) = f3;
     *(f32 *)(p + 0xD00) = f4;
@@ -3758,7 +3551,7 @@ static inline void psysSetTexName(PsysNode *obj, char *name) {
     psysSetTexObj(obj, id);
 }
 
-MBObject *MBNewPsysDescrip(s32 arg0, u32 arg1, s32 arg2, void *params) {
+mbnode *MBNewPsysDescrip(s32 arg0, u32 arg1, s32 arg2, void *params) {
     PsysPresetView *g = (PsysPresetView *)preset_list;
     PsysDescrip *p = params;
     PsysFlat *psys;
@@ -3881,7 +3674,7 @@ MBObject *MBNewPsysDescrip(s32 arg0, u32 arg1, s32 arg2, void *params) {
     if (p->nozwrite > 0) {
         obj->flags |= 0x80;
     }
-    return (MBObject *)obj;
+    return (mbnode *)obj;
 }
 
 static inline void *fn_800D079C_default(void *arg1, s32 arg2) {
@@ -3895,8 +3688,8 @@ static inline void *fn_800D079C_default(void *arg1, s32 arg2) {
     return arg1;
 }
 
-MBObject *MBNewPsysDefault(void *arg0, void *arg1, s32 arg2) {
-    MBObject *ret;
+mbnode *MBNewPsysDefault(void *arg0, void *arg1, s32 arg2) {
+    mbnode *ret;
     void *def;
     s32 pad[2];
 
@@ -3921,14 +3714,14 @@ void *createPsysNode(s32 arg0, s32 arg1, s32 arg2, s32 arg3) {
     if (*(s32 *)(base + 0x58) == -1) {
         return NULL;
     }
-    obj = (u8 *)MBNewNode((MBObject *)arg1, (void *)arg0, 0xE);
+    obj = (u8 *)MBNewNode((mbnode *)arg1, (void *)arg0, 0xE);
     if (obj == NULL) {
         return NULL;
     }
     sub = allocPsys(arg2);
     if (sub == NULL) {
         *(void **)(obj + 0x70) = NULL;
-        MBRemoveNode((MBObject *)obj, 1);
+        MBRemoveNode((mbnode *)obj, 1);
         return NULL;
     }
     *(void **)(obj + 0x70) = sub;
@@ -4443,8 +4236,8 @@ void **listFindHandle(void *node_, void *list_) {
 
 void freePsys(Psys *arg0) {
     if (arg0->node != NULL) {
-        ((MBObject *)arg0->node)->data.psys = NULL;
-        MBRemoveNode((MBObject *)arg0->node, 1);
+        ((mbnode *)arg0->node)->data.psys = NULL;
+        MBRemoveNode((mbnode *)arg0->node, 1);
         arg0->node = NULL;
     }
     if (arg0->worldname == NULL) {

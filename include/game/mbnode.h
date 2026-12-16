@@ -38,8 +38,26 @@
  * because the record is fully described by the PDB and its 0x80 stride is
  * what every consumer above assumes; they are not independently GC-verified.
  * `data` is the PDB's `union __unnamed` (Id=3248, a union of pointers to
- * ROMOBJECT, polyheader, blitinst and PSYS) and is left as a plain pointer
- * here: this tree has no declaration for any of those pointees. */
+ * ROMOBJECT, polyheader, blitinst and PSYS), MBNodeData below.
+ *
+ * include/game/mbobject.h used to define the same record as MBObject (with
+ * the data union); the two are merged here under the PDB name. */
+struct PolyHeader;
+struct MBBlit;
+
+/*
+ * Leaf-node payload union at mbnode+0x70. Xbox: mbnode.data is a union of
+ * { polyheader* poly; blitinst* blit; PSYS* psys; }. On GC an OBJECT_NODE
+ * stores its resolved rom-object/texture pointer in the same slot (mb_objects
+ * derefs it at +4 / +8), so a generic member is included for that case.
+ */
+typedef union MBNodeData {
+    struct PolyHeader* poly;         /* POLY_NODE / POLY_SHADOW_NODE */
+    struct MBBlit*     blit;         /* BLIT_NODE / OBJECT_BLIT_NODE list head */
+    void*              psys;         /* PSYS_NODE */
+    void*              romobj;       /* OBJECT_NODE resolved rom object/texture */
+} MBNodeData;
+
 typedef struct mbnode {
     /* 0x00 */ f32 mat[4][4];      /* [3][0..2] is the world translation    */
     /* 0x40 */ f32 scale[4];
@@ -56,7 +74,7 @@ typedef struct mbnode {
     /* 0x68 */ s16 zmod;
     /* 0x6A */ s16 ambient_add;    /* sfx.c reads this as an anim frame     */
     /* 0x6C */ u32 index;
-    /* 0x70 */ void* data;         /* PDB union: obj/poly/blit/psys         */
+    /* 0x70 */ MBNodeData data;    /* PDB union: obj/poly/blit/psys         */
     /* 0x74 */ struct mbnode* parent;
     /* 0x78 */ struct mbnode* child;
     /* 0x7C */ struct mbnode* next;

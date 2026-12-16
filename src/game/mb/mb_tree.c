@@ -706,7 +706,7 @@ mbnode* MBRemoveNode(mbnode* node, s32 remove_children)
         node->child = 0;
     }
 
-    if (node->type == 14 && node->data != 0) {
+    if (node->type == 14 && node->data.psys != 0) {
         mbnode* psys_root = gMBPsysRoot;
 
         parent = node->parent;
@@ -800,7 +800,7 @@ void MBRemoveNodeChild(mbnode* node)
             }
         }
         current = node->next;
-        if (node->type == 14 && node->data != 0) {
+        if (node->type == 14 && node->data.psys != 0) {
             mbnode* psys_root = gMBPsysRoot;
             mbnode* old_parent = node->parent;
 

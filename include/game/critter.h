@@ -67,7 +67,7 @@
  */
 
 struct Critter;
-struct MBObject;   /* include/game/mbobject.h; every handle
+struct mbnode;   /* include/game/mbnode.h; every handle
                     * below is Xbox crit_inst's `struct mbnode *` */
 struct LookoutParam; /* game/item.h: original LOOKOUT waypoint */
 struct Item;       /* include/game/item.h: the shipped tag is `Item` */
@@ -364,20 +364,20 @@ typedef struct Critter {
     u8  _res058[4];           /* 0x058                                        */
     f32 coll_pos[3];               /* 0x05C objgrp.coll_pos: worldpos + hdr->coll   */
     u8  _res068[4];           /* 0x068                                        */
-    struct MBObject *mbnode;  /* 0x06C OBJGRP.node -- the critter's model node */
+    struct mbnode *mbnode;  /* 0x06C OBJGRP.node -- the critter's model node */
     u8  _res070[4];           /* 0x070                                        */
     atree atree;              /* 0x074 crit_inst.atree (include/game/atree.h,
                                * 0x48): root@0x74, animinfo@0x78, nanodes@0xB0,
                                * firstanode@0xB4, anodeinfo@0xB8             */
     void *addaniminst;           /* 0x0BC aux node list head (node->next @0x50)   */
-    struct MBObject *root;    /* 0x0C0 crit_inst.root -- animation root node   */
-    struct MBObject *shadow;  /* 0x0C4 crit_inst.shadow                        */
-    struct MBObject *headnode;/* 0x0C8 crit_inst.headnode (hdr->headidx)    */
-    struct MBObject *eyenode;/* 0x0CC crit_inst.eyenode  (hdr->eyeidx)    */
-    struct MBObject *movenode;  /* 0x0D0 crit_inst.movenode                      */
-    struct MBObject *dmgdbgnode; /* 0x0D4 crit_inst.dmgdbgnode                    */
+    struct mbnode *root;    /* 0x0C0 crit_inst.root -- animation root node   */
+    struct mbnode *shadow;  /* 0x0C4 crit_inst.shadow                        */
+    struct mbnode *headnode;/* 0x0C8 crit_inst.headnode (hdr->headidx)    */
+    struct mbnode *eyenode;/* 0x0CC crit_inst.eyenode  (hdr->eyeidx)    */
+    struct mbnode *movenode;  /* 0x0D0 crit_inst.movenode                      */
+    struct mbnode *dmgdbgnode; /* 0x0D4 crit_inst.dmgdbgnode                    */
     u32  coldbgnode;          /* 0x0D8 emitter-present flag                    */
-    struct MBObject *noskinfxnode;/* 0x0DC crit_inst.noskinfxnode (hdr->noskinfxidx) */
+    struct mbnode *noskinfxnode;/* 0x0DC crit_inst.noskinfxnode (hdr->noskinfxidx) */
     CritterSkinFx skinfx;     /* 0x0E0 SetSkinFX/ProcessSkinFX state block    */
     f32 inityaw;              /* 0x0F8 facing yaw the critter spawned with    */
     f32 curyaw;               /* 0x0FC current facing yaw (CritterRotate)     */
@@ -423,7 +423,7 @@ typedef struct Critter {
     s8  nkids;             /* 0x44E spawned child count                    */
     s8  activekids;             /* 0x44F live child count (ProcessCritter)       */
     atree geometer;          /* 0x450 in-world health-fill animation tree   */
-    struct MBObject *geometer_bar; /* 0x498 crit_inst.geometer_bar              */
+    struct mbnode *geometer_bar; /* 0x498 crit_inst.geometer_bar              */
     f32 movecenter[3];       /* 0x49C waypoint-move anchor position          */
     u8  _res4A8[4];           /* 0x4A8                                        */
     f32 moverad;               /* 0x4AC (init 0)                              */

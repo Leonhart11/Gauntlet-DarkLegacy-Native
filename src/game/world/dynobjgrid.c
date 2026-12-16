@@ -239,7 +239,7 @@ void CreateDynobjGrid(void)
         if (o->flags & 0x01000000)
             p = d->mat[3];
         else if (o->flags & 0x00001000)
-            p = ((MBObject*)o->nodeptr)->mat[3];
+            p = ((mbnode*)o->nodeptr)->mat[3];
         else
             p = o->pos;
         xlo = (s32)((p[0] - o->rad - gWorldInfo.worldmin[0]) * dyngrid_invwidth);

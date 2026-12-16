@@ -135,7 +135,7 @@ typedef struct DiagState {
 } DiagState;
 
 
-/* OBJECT_NODE preview sub-record (MBObject.data.romobj) */
+/* OBJECT_NODE preview sub-record (mbnode.data.romobj) */
 typedef struct ROMOBJECT {
     f32 InvRad;
     f32 BndRad;
@@ -201,16 +201,16 @@ extern void AudioSelectReset(void);
 extern void DebugCamInit(void);
 extern void MBTreeInit(void);
 extern void MBWindowViewport(f32 a, f32 b, f32 c, f32 d);
-extern MBObject* MBOX_NewObject(char* name, f32* mtx, s32 a, s32 b);
+extern mbnode* MBOX_NewObject(char* name, f32* mtx, s32 a, s32 b);
 extern s32 MBOX_FindTexture_Err(char* name, s32 a, s32 b);
 extern s32 MBOX_FindTexture(void* name, s32 arg);
 extern s32 MBCreateBlit(s32 a, s32 tex, s32 b, s32 c, s32 d, s32 e);
 extern void mbBlitCvtCoord(u32 blit, f32 v);
 extern void MBBlitSetColor(u32 blit, s32 color);
-extern void MBSetObject(MBObject* obj, s32 id);
-extern void MBTreeSetAltTex(MBObject* obj, s32 idx, s32 tex, s32 a);
+extern void MBSetObject(mbnode* obj, s32 id);
+extern void MBTreeSetAltTex(mbnode* obj, s32 idx, s32 tex, s32 a);
 extern void MBTreeSetAmbientAdd(s32 node, s32 amount, s32 a);
-extern void MBNodeSetParent(s32 node, MBObject* parent);
+extern void MBNodeSetParent(s32 node, mbnode* parent);
 extern s32 MBOX_ReallyFindObject(OBJDEF* entry, s32 a, s32 b, s32 c);
 extern void InitTexMods(atreelist* menu, s32 arg);
 extern void DoTexMods(atreelist* menu);
@@ -306,7 +306,7 @@ static s32 gDiagRepeatRate;
 static s32 gDiag_F0;
 static s32 gDiag_F4;
 static s32 sDiagTreeListCount;
-static MBObject* gDiag_FC;
+static mbnode* gDiag_FC;
 static u32 gDiag_D00;
 static u32 gDiag_D04;
 static s32 gDiag_D08;

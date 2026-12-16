@@ -22,7 +22,7 @@
  *     polyinst   Size=0x24 (Id=3299)   -> PolyInstance
  *     PolyVert   Size=0x20 (Id=3336)   -> PolyVert
  *     polyheader Size=0x10 (Id=3339)   -> PolyHeader
- *     mbnode     Size=0x80 (Id=3249)   -> MBObject
+ *     mbnode     Size=0x80 (Id=3249)   -> mbnode
  *     enum MBNODE_TYPE (Id near 15236) -> MBNodeType
  *   GC asm (offset verification, fnasm.py on the mb_* TUs):
  *     MBCreateBlit / MBNewObject / DrawSortObjectsSub / AddDistObject
@@ -30,14 +30,14 @@
  *
  * NonMatching TUs that model these records inline today:
  *   src/game/mb/mb_blit.c    (MBBLIT / MBNODE)
- *   src/game/mb/mb_objects.c (MBObject / MBObjEntry)
+ *   src/game/mb/mb_objects.c (mbnode / MBObjEntry)
  *   src/game/mb/mb_poly.c    (PolyVert / PolyInstance / PolyHeader / PolyContext)
  */
 
 #include "types.h"
+#include "game/mbnode.h"
 
 struct MBBlit;
-struct MBObject;
 struct PolyVert;
 struct PolyInstance;
 struct PolyHeader;
@@ -88,7 +88,7 @@ typedef struct MBBlit {
     /* 0x1C */ u32 argb[4];          /* four corner colors, init 0x80808080 */
     /* 0x2C */ struct MBBlit* prev;
     /* 0x30 */ struct MBBlit* next;
-    /* 0x34 */ struct MBObject* node;/* owning scene-graph (BLIT_NODE) */
+    /* 0x34 */ struct mbnode* node;/* owning scene-graph (BLIT_NODE) */
 } MBBlit;                            /* 0x38 */
 
 /*
@@ -145,49 +145,7 @@ typedef struct PolyHeader {
     /* 0x0C */ s32 numverts;
 } PolyHeader;                        /* 0x10 */
 
-/*
- * Leaf-node payload union at mbnode+0x70. Xbox: mbnode.data is a union of
- * { polyheader* poly; blitinst* blit; PSYS* psys; }. On GC an OBJECT_NODE
- * stores its resolved rom-object/texture pointer in the same slot (mb_objects
- * derefs it at +4 / +8), so a generic member is included for that case.
- */
-typedef union MBNodeData {
-    struct PolyHeader* poly;         /* POLY_NODE / POLY_SHADOW_NODE */
-    struct MBBlit*     blit;         /* BLIT_NODE / OBJECT_BLIT_NODE list head */
-    void*              psys;         /* PSYS_NODE */
-    void*              romobj;       /* OBJECT_NODE resolved rom object/texture */
-} MBNodeData;
 
-/*
- * The shared MB scene-graph node. Xbox: struct mbnode, Size=0x80.
- * Every drawable (object, blit list, poly list, particle system) is an mbnode;
- * mb_objects.c calls it "MBObject", mb_blit.c "MBNODE", mb_poly.c "PolyContext"
- * - they are the same 0x80 record viewed through different leaf payloads.
- * GC-verified in MBNewObject / DrawSortObjectsSub / AddDistObject:
- *   type@0x52 (signed byte: MBNodeType), zsort_add@0x54, flags@0x60,
- *   index@0x6C, data@0x70.
- */
-typedef struct MBObject {
-    /* 0x00 */ f32 mat[4][4];        /* local transform */
-    /* 0x40 */ f32 scale[4];
-    /* 0x50 */ u16 id;
-    /* 0x52 */ s8  type;             /* MBNodeType */
-    /* 0x53 */ u8  alpha;
-    /* 0x54 */ f32 zsort_add;        /* per-node sort-key bias */
-    /* 0x58 */ u32 texaltidx;
-    /* 0x5C */ s16 texchangeidx;
-    /* 0x5E */ u8  tex_shift_idx;
-    /* 0x5F */ u8  extra_byte;
-    /* 0x60 */ u32 flags;            /* draw / category flag bits */
-    /* 0x64 */ u32 color;
-    /* 0x68 */ s16 zmod;
-    /* 0x6A */ s16 ambient_add;
-    /* 0x6C */ u32 index;            /* rom object index / node index */
-    /* 0x70 */ MBNodeData data;      /* leaf payload (poly/blit/psys/romobj) */
-    /* 0x74 */ struct MBObject* parent;
-    /* 0x78 */ struct MBObject* child;
-    /* 0x7C */ struct MBObject* next;
-} MBObject;                          /* 0x80 */
 
 /*
  * One deferred alpha-sort draw-queue entry. GC-only (no Xbox PDB struct):
@@ -198,7 +156,7 @@ typedef struct MBObject {
 typedef struct MBObjEntry {
     /* 0x00 */ f32 mtx[16];          /* 4x4 transform */
     /* 0x40 */ f32 key;              /* sort key (camera distance / explicit z) */
-    /* 0x44 */ struct MBObject* obj;
+    /* 0x44 */ struct mbnode* obj;
     /* 0x48 */ u32 page;             /* blit / texture page */
 } MBObjEntry;                        /* 0x4C */
 

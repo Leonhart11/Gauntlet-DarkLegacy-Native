@@ -97,7 +97,7 @@ void UpdateObjWorldMat(OBJGRP* group)
     if (group != 0 && group->node != 0) {
         CopyMat4(&group->worldmat[0][0], (f32*)group->node);
         UnparentMatrix((f32*)group->node,
-                       (mbnode*)((MBObject*)group->node)->parent);
+                       (mbnode*)((mbnode*)group->node)->parent);
     }
 }
 

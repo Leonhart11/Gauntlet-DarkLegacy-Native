@@ -280,7 +280,7 @@ typedef struct AtreeDefinition {
  */
 
 struct Critter;
-struct MBObject;   /* include/game/mbobject.h; every handle
+struct mbnode;   /* include/game/mbnode.h; every handle
                     * below is Xbox crit_inst's `struct mbnode *` */
 struct LookoutParam; /* game/item.h: original LOOKOUT waypoint */
 struct Item;       /* include/game/item.h: the shipped tag is `Item` */
@@ -577,20 +577,20 @@ typedef struct Critter {
     u8  _res058[4];           /* 0x058                                        */
     f32 coll_pos[3];               /* 0x05C objgrp.coll_pos: worldpos + hdr->coll   */
     u8  _res068[4];           /* 0x068                                        */
-    struct MBObject *mbnode;  /* 0x06C OBJGRP.node -- the critter's model node */
+    struct mbnode *mbnode;  /* 0x06C OBJGRP.node -- the critter's model node */
     u8  _res070[4];           /* 0x070                                        */
     atree atree;              /* 0x074 crit_inst.atree (include/game/atree.h,
                                * 0x48): root@0x74, animinfo@0x78, nanodes@0xB0,
                                * firstanode@0xB4, anodeinfo@0xB8             */
     void *addaniminst;           /* 0x0BC aux node list head (node->next @0x50)   */
-    struct MBObject *root;    /* 0x0C0 crit_inst.root -- animation root node   */
-    struct MBObject *shadow;  /* 0x0C4 crit_inst.shadow                        */
-    struct MBObject *headnode;/* 0x0C8 crit_inst.headnode (hdr->headidx)    */
-    struct MBObject *eyenode;/* 0x0CC crit_inst.eyenode  (hdr->eyeidx)    */
-    struct MBObject *movenode;  /* 0x0D0 crit_inst.movenode                      */
-    struct MBObject *dmgdbgnode; /* 0x0D4 crit_inst.dmgdbgnode                    */
+    struct mbnode *root;    /* 0x0C0 crit_inst.root -- animation root node   */
+    struct mbnode *shadow;  /* 0x0C4 crit_inst.shadow                        */
+    struct mbnode *headnode;/* 0x0C8 crit_inst.headnode (hdr->headidx)    */
+    struct mbnode *eyenode;/* 0x0CC crit_inst.eyenode  (hdr->eyeidx)    */
+    struct mbnode *movenode;  /* 0x0D0 crit_inst.movenode                      */
+    struct mbnode *dmgdbgnode; /* 0x0D4 crit_inst.dmgdbgnode                    */
     u32  coldbgnode;          /* 0x0D8 emitter-present flag                    */
-    struct MBObject *noskinfxnode;/* 0x0DC crit_inst.noskinfxnode (hdr->noskinfxidx) */
+    struct mbnode *noskinfxnode;/* 0x0DC crit_inst.noskinfxnode (hdr->noskinfxidx) */
     CritterSkinFx skinfx;     /* 0x0E0 SetSkinFX/ProcessSkinFX state block    */
     f32 inityaw;              /* 0x0F8 facing yaw the critter spawned with    */
     f32 curyaw;               /* 0x0FC current facing yaw (CritterRotate)     */
@@ -636,7 +636,7 @@ typedef struct Critter {
     s8  nkids;             /* 0x44E spawned child count                    */
     s8  activekids;             /* 0x44F live child count (ProcessCritter)       */
     atree geometer;          /* 0x450 in-world health-fill animation tree   */
-    struct MBObject *geometer_bar; /* 0x498 crit_inst.geometer_bar              */
+    struct mbnode *geometer_bar; /* 0x498 crit_inst.geometer_bar              */
     f32 movecenter[3];       /* 0x49C waypoint-move anchor position          */
     u8  _res4A8[4];           /* 0x4A8                                        */
     f32 moverad;               /* 0x4AC (init 0)                              */
@@ -1655,214 +1655,7 @@ typedef char _level_data_size_check[sizeof(level_data) == 0x10C ? 1 : -1];
 #endif /* GAME_LEVELDATA_H */
 
 /* ---- end game/leveldata.h ---- */
-/* ---- from game/mbobject.h ---- */
-#ifndef GAME_MBOBJECT_H
-#define GAME_MBOBJECT_H
-
-/*
- * mbobject.h - Midway "MB" 2D/scene-graph record structs.
- *
- * The MB layer draws menu-board / HUD / billboard content through a small set
- * of fixed-pool record types: textured 2D sprites ("blits"), instanced screen
- * polygons ("poly instances" + their vertex arena), a deferred alpha-sort draw
- * queue, and the shared scene-graph node (mbnode) every drawable hangs off of.
- *
- * Layouts are the Xbox shell3D PDB structs (blitinst / polyinst / PolyVert /
- * polyheader / mbnode, in research/xbox_symbols/misc.h), each field verified
- * offset-for-offset against the GameCube DOL asm (dtk-extracted mb_blit.o /
- * mb_objects.o / mb_poly.o via tools/gdl/fnasm.py). The GC and Xbox record
- * layouts are identical; the one GC-only type is MBObjEntry (the 0x4C
- * alpha-sort queue entry, which has no Xbox PDB counterpart).
- *
- * Sources:
- *   research/xbox_symbols/misc.h:
- *     blitinst   Size=0x38 (Id=2170)   -> MBBlit
- *     polyinst   Size=0x24 (Id=3299)   -> PolyInstance
- *     PolyVert   Size=0x20 (Id=3336)   -> PolyVert
- *     polyheader Size=0x10 (Id=3339)   -> PolyHeader
- *     mbnode     Size=0x80 (Id=3249)   -> MBObject
- *     enum MBNODE_TYPE (Id near 15236) -> MBNodeType
- *   GC asm (offset verification, fnasm.py on the mb_* TUs):
- *     MBCreateBlit / MBNewObject / DrawSortObjectsSub / AddDistObject
- *     MBNewPoly / MBPolyInstUpdateTex / DoPolyInst
- *
- * NonMatching TUs that model these records inline today:
- *   src/game/mb/mb_blit.c    (MBBLIT / MBNODE)
- *   src/game/mb/mb_objects.c (MBObject / MBObjEntry)
- *   src/game/mb/mb_poly.c    (PolyVert / PolyInstance / PolyHeader / PolyContext)
- */
-
-/* types.h: already included above */
-
-struct MBBlit;
-struct MBObject;
-struct PolyVert;
-struct PolyInstance;
-struct PolyHeader;
-
-/* Xbox: enum MBNODE_TYPE. The mbnode "type" byte (+0x52) selects both the
- * scene-graph behaviour and, for leaf nodes, which member of MBNodeData is
- * live. Verified in DrawSortObjectsSub (type read via lbz+extsb, compared to
- * 2 / 12 / 14) and in the MBNewNode(...) node-alloc calls across the MB TUs
- * (blit=13, object=2, poly=10). */
-typedef enum MBNodeType {
-    MB_EMPTY_NODE        = 0,
-    MB_NULL_NODE         = 1,
-    MB_OBJECT_NODE       = 2,
-    MB_ALPHATREE_NODE    = 3,
-    MB_NOALPHASORT_NODE  = 4,
-    MB_DRAW_SPECIAL_NODE = 5,
-    MB_MESH_OBJECT_NODE  = 6,
-    MB_SORT_OBJECTS_NODE = 7,
-    MB_DIST_OBJECTS_NODE = 8,
-    MB_PSYS_DRAW_NODE    = 9,
-    MB_POLY_NODE         = 10,
-    MB_POLY_SHADOW_NODE  = 11,
-    MB_OBJECT_BLIT_NODE  = 12,
-    MB_BLIT_NODE         = 13,
-    MB_PSYS_NODE         = 14,
-    MB_FONT_NODE         = 15
-} MBNodeType;
-
-/*
- * One 2D blit (textured screen quad). Xbox: struct blitinst, Size=0x38.
- * GC-verified in MBCreateBlit: pool stride 56 (0x38), flags@0, tex@0x04=-1,
- * argb[4]@0x1C, prev@0x2C, next@0x30, node@0x34; the owning node's list head
- * lives in mbnode.data.blit (+0x70). flags bit1 (0x2) = live/removed marker
- * (tested via rlwinm.,30,30), bit6 (0x40) = hidden-from-window-reproject.
- */
-typedef struct MBBlit {
-    /* 0x00 */ u32 flags;
-    /* 0x04 */ s32 tex_idx;          /* texture handle, init -1 */
-    /* 0x08 */ s16 x;                /* screen x */
-    /* 0x0A */ s16 y;                /* screen y */
-    /* 0x0C */ u32 z;                /* depth / scale (fp -> u32) */
-    /* 0x10 */ u16 width;
-    /* 0x12 */ u16 height;
-    /* 0x14 */ u16 s_left;           /* texcoord rect */
-    /* 0x16 */ u16 s_right;
-    /* 0x18 */ u16 t_top;
-    /* 0x1A */ u16 t_bot;
-    /* 0x1C */ u32 argb[4];          /* four corner colors, init 0x80808080 */
-    /* 0x2C */ struct MBBlit* prev;
-    /* 0x30 */ struct MBBlit* next;
-    /* 0x34 */ struct MBObject* node;/* owning scene-graph (BLIT_NODE) */
-} MBBlit;                            /* 0x38 */
-
-/*
- * One screen-poly vertex. Xbox: struct PolyVert, Size=0x20.
- * GC-verified in MBNewPoly / MBPolyInstUpdateTex: arena stride 32 (0x20),
- * s@0x18 / t@0x1A written via sth, used@0x1C written via sth. pos[0..2] are
- * model-space x/y/z; pos[3] is the projection clip scratch (mb_poly's sClip).
- */
-typedef struct PolyVert {
-    /* 0x00 */ f32 pos[4];           /* model-space xyz + clip-w scratch */
-    /* 0x10 */ u16 x;                /* projected screen x (12.4) */
-    /* 0x12 */ u16 y;                /* projected screen y (12.4) */
-    /* 0x14 */ u32 z;                /* projected screen z / clip flag */
-    /* 0x18 */ u16 s;                /* texcoord s (fixed point) */
-    /* 0x1A */ u16 t;                /* texcoord t (fixed point) */
-    /* 0x1C */ u16 used;             /* 1 = active vertex */
-    /* 0x1E */ u16 dummy;
-} PolyVert;                          /* 0x20 */
-
-/*
- * One poly instance (tri/quad). Xbox: struct polyinst, Size=0x24.
- * GC-verified in MBNewPoly / DoPolyInst: nverts@0 read via lha (signed),
- * hide@0x02 read via lhz (UNSIGNED - so u16, matching prior matching-work
- * notes), tex@0x04, argb@0x08, zmod@0x0C / dzmod@0x0E stored via sth,
- * vertidx@0x10, verts@0x14, prev@0x18, next@0x1C, header@0x20.
- * (mb_poly.c's reconstruction labelled 0x0C/0x0E "texW"/"span"; the
- *  authoritative PDB names are zmod/dzmod, and DoPolyInst uses dzmod as the
- *  running tex/z-offset advance.)
- */
-typedef struct PolyInstance {
-    /* 0x00 */ s16 nverts;           /* vertex count: 3=tri, 4=quad */
-    /* 0x02 */ u16 hide;             /* nonzero = hidden */
-    /* 0x04 */ s32 tex_idx;          /* texture id, -1 = none */
-    /* 0x08 */ u32 argb;             /* packed color */
-    /* 0x0C */ s16 zmod;             /* z-sort modifier */
-    /* 0x0E */ s16 dzmod;            /* delta-z / draw advance */
-    /* 0x10 */ s32 vertidx;          /* first vertex index in the arena */
-    /* 0x14 */ struct PolyVert* verts;
-    /* 0x18 */ struct PolyInstance* prev;
-    /* 0x1C */ struct PolyInstance* next;
-    /* 0x20 */ struct PolyHeader* header;
-} PolyInstance;                      /* 0x24 */
-
-/*
- * Poly-instance list header + its vertex arena. Xbox: struct polyheader,
- * Size=0x10. GC-verified in MBCreatePolyHeader / MBNewPoly: polys@0 (list
- * head), vertlist@0x04 (base into the shared vertex pool), maxverts@0x08,
- * numverts@0x0C.
- */
-typedef struct PolyHeader {
-    /* 0x00 */ struct PolyInstance* polys;
-    /* 0x04 */ struct PolyVert* vertlist;
-    /* 0x08 */ s32 maxverts;
-    /* 0x0C */ s32 numverts;
-} PolyHeader;                        /* 0x10 */
-
-/*
- * Leaf-node payload union at mbnode+0x70. Xbox: mbnode.data is a union of
- * { polyheader* poly; blitinst* blit; PSYS* psys; }. On GC an OBJECT_NODE
- * stores its resolved rom-object/texture pointer in the same slot (mb_objects
- * derefs it at +4 / +8), so a generic member is included for that case.
- */
-typedef union MBNodeData {
-    struct PolyHeader* poly;         /* POLY_NODE / POLY_SHADOW_NODE */
-    struct MBBlit*     blit;         /* BLIT_NODE / OBJECT_BLIT_NODE list head */
-    void*              psys;         /* PSYS_NODE */
-    void*              romobj;       /* OBJECT_NODE resolved rom object/texture */
-} MBNodeData;
-
-/*
- * The shared MB scene-graph node. Xbox: struct mbnode, Size=0x80.
- * Every drawable (object, blit list, poly list, particle system) is an mbnode;
- * mb_objects.c calls it "MBObject", mb_blit.c "MBNODE", mb_poly.c "PolyContext"
- * - they are the same 0x80 record viewed through different leaf payloads.
- * GC-verified in MBNewObject / DrawSortObjectsSub / AddDistObject:
- *   type@0x52 (signed byte: MBNodeType), zsort_add@0x54, flags@0x60,
- *   index@0x6C, data@0x70.
- */
-typedef struct MBObject {
-    /* 0x00 */ f32 mat[4][4];        /* local transform */
-    /* 0x40 */ f32 scale[4];
-    /* 0x50 */ u16 id;
-    /* 0x52 */ s8  type;             /* MBNodeType */
-    /* 0x53 */ u8  alpha;
-    /* 0x54 */ f32 zsort_add;        /* per-node sort-key bias */
-    /* 0x58 */ u32 texaltidx;
-    /* 0x5C */ s16 texchangeidx;
-    /* 0x5E */ u8  tex_shift_idx;
-    /* 0x5F */ u8  extra_byte;
-    /* 0x60 */ u32 flags;            /* draw / category flag bits */
-    /* 0x64 */ u32 color;
-    /* 0x68 */ s16 zmod;
-    /* 0x6A */ s16 ambient_add;
-    /* 0x6C */ u32 index;            /* rom object index / node index */
-    /* 0x70 */ MBNodeData data;      /* leaf payload (poly/blit/psys/romobj) */
-    /* 0x74 */ struct MBObject* parent;
-    /* 0x78 */ struct MBObject* child;
-    /* 0x7C */ struct MBObject* next;
-} MBObject;                          /* 0x80 */
-
-/*
- * One deferred alpha-sort draw-queue entry. GC-only (no Xbox PDB struct):
- * the psys/dist/sort queues in mb_objects.c are fixed arrays of this record.
- * GC-verified in AddDistObject: array stride 76 (0x4C); key@0x40 (float),
- * obj@0x44, page@0x48; CopyMat4(mtx, e) fills the 0x40-byte transform.
- */
-typedef struct MBObjEntry {
-    /* 0x00 */ f32 mtx[16];          /* 4x4 transform */
-    /* 0x40 */ f32 key;              /* sort key (camera distance / explicit z) */
-    /* 0x44 */ struct MBObject* obj;
-    /* 0x48 */ u32 page;             /* blit / texture page */
-} MBObjEntry;                        /* 0x4C */
-
-#endif /* GAME_MBOBJECT_H */
-
-/* ---- end game/mbobject.h ---- */
+#include "game/mbobject.h"
 /* ---- from game/ml_mem.h ---- */
 #ifndef GAME_ML_MEM_H
 #define GAME_ML_MEM_H
@@ -2248,7 +2041,7 @@ extern void  HealthMeterUpdate(f32 value, s32 meter);
 extern void *memset(void *dst, int c, u32 n);
 extern void *memcpy(void *dst, const void *src, u32 n);
 extern void  MBRemoveNode(void *node, s32 kind);
-extern void  MBSetObject(MBObject *node, s32 object);
+extern void  MBSetObject(mbnode *node, s32 object);
 extern void  GetYawPitch(const f32 *vector, f32 *yaw, f32 *pitch);
 extern void  ExtractPYR(void *matrix, f32 *angles);
 extern void  CreatePYRMatrix(void *matrix, const f32 *angles);
@@ -2315,7 +2108,7 @@ extern u32   gWhiteTex;
  *    AtreeInit/AtreeDelete/AnimateATree are handed the record base. -- */
 typedef struct CritterSubnode {
     /* 0x00 */ atree atree;
-    /* 0x48 */ struct MBObject *root;
+    /* 0x48 */ struct mbnode *root;
     /* 0x4C */ u8 _pad4C[4];
     /* 0x50 */ struct CritterSubnode *next;
 } CritterSubnode;              /* size 0x54 */
@@ -2469,7 +2262,7 @@ extern f32   gIdentityMatrix[12];
 extern level_data *gCurLevel;         /* current level record (game/leveldata.h)  */
 extern s32   MBOX_ReallyFindObject(const char *name, s32 type1, s32 type2,
                                   s32 exact);
-extern MBObject *MBNewObject(s32 object, void *matrix, void *parent, u32 flags);
+extern mbnode *MBNewObject(s32 object, void *matrix, void *parent, u32 flags);
 extern void *FloorCollide(f32 *pos, void *out, s32 b, s32 mode, f32 x, f32 y,
                           f32 z);
 extern FloorCollisionResult gFloorCollisionResult; /* 0x8023CAE0 */
@@ -2701,11 +2494,11 @@ static inline s32 fn_8003F9F4_find(struct atreeheader *res, char *name);
 static inline void fn_8003F5D4_name(char *buf, CritterDescriptor *p);
 static inline void formatSlotName_8003F414(char *buf, CritterDescriptor *p);
 static inline CritterSubnode *AllocSlot_8003F1F0(void);
-static inline MBObject *Obj3EE_GetSlot(Critter *o, s32 i);
+static inline mbnode *Obj3EE_GetSlot(Critter *o, s32 i);
 static inline s32 Obj3EE_Find(struct atreeheader *res, char *name);
 static inline void clearSubRefs(Critter *ctx, s32 i);
 static inline void *getLinkedEnt(u8 *obj, s32 idx);
-static inline MBObject *Obj3E_GetSlot(Critter *o, s32 i);
+static inline mbnode *Obj3E_GetSlot(Critter *o, s32 i);
 static inline f32 SetArcScaled8003D0A4(Effect *entry, CritterDamageDef *e, f32 time, f32 scale);
 static inline void CritterReleasePlayer_8003CA98(Critter *c, CritterDamageDef *damageDef, f32 *dir, s32 held);
 static inline s32 fn_8003C40C_GetIdx(u8 *obj);
@@ -2832,7 +2625,7 @@ void CritterInitInst(Critter *c, struct CritterHeader *hdr);
 Critter *CritterEmptyInst(void);
 void CritterDelInst(Critter *c);
 void CritterUpdateSkinfx(Critter *c);
-void CritterRemoveColnodeSub(Critter *c, MBObject *node, s32 mode);
+void CritterRemoveColnodeSub(Critter *c, mbnode *node, s32 mode);
 void CritterInitColnodes(Critter *);
 void CritterAddAnimInsts(Critter *c, f32 *matrix);
 s32  CritterLoadFile(const char *wad, const char *name);
@@ -2928,9 +2721,9 @@ s32 CritterLineNodeColSub(Critter *c, f32 *origin, f32 *forward,
 static inline s32 CritterTimedSlotActive(Critter *c, s32 id);
 s32 CritterNoHit(Critter *c, s32 id);
 s32 CritterNoHitSub(Critter *c, s32 id);
-static inline void CritterColnodeUpdateMoves(Critter *c, MBObject *node);
+static inline void CritterColnodeUpdateMoves(Critter *c, mbnode *node);
 static inline void CritterKill(Critter *c);
-static inline void CritterRemoveColnodeChildren(Critter *c, MBObject *node);
+static inline void CritterRemoveColnodeChildren(Critter *c, mbnode *node);
 static inline void CritterInitPlayerData(void);
 s32 ProcessCritterList(void);
 static inline void CritterUpdateColnodes(Critter *c);
@@ -2945,7 +2738,7 @@ static inline void CritterCopyParentAnimation(Critter *parent, Critter *child);
 s32 CritterBossAI(Critter *c);
 static inline void GetVectorNormalXZ(f32 *v, f32 *x, f32 *z);
 s32 CritterTranslate(Critter *c, CritterMove *move);
-static inline MBObject *CritterGetNode(Critter *c, s32 idx, MBObject *defnode);
+static inline mbnode *CritterGetNode(Critter *c, s32 idx, mbnode *defnode);
 void CritterMoveSetup(u8 *c, u8 *move);
 static inline f32 CritterAnimMod(s32 delta, f32 period);
 u32 CritterCopyAnim(Critter *c, CritterMove *move, s32 frame);
@@ -3193,9 +2986,9 @@ static inline f32 CritterAnimMod(s32 delta, f32 period)
 /* 0x8003B1CC -- select the critter's current target/node and refresh the
  * world-space movement matrix used by the active move. */
 /* Original local lookup: negative or missing nodes use the caller's default. */
-static inline MBObject *CritterGetNode(Critter *c, s32 idx, MBObject *defnode)
+static inline mbnode *CritterGetNode(Critter *c, s32 idx, mbnode *defnode)
 {
-    MBObject *node;
+    mbnode *node;
 
     if (idx < 0) {
         return defnode;
@@ -3388,10 +3181,10 @@ static inline void CritterInitPlayerData(void)
 
 
 /* Original private child-removal helper; GC inlines its Damage call. */
-static inline void CritterRemoveColnodeChildren(Critter *c, MBObject *node)
+static inline void CritterRemoveColnodeChildren(Critter *c, mbnode *node)
 {
     if (node->child != NULL) {
-        CritterRemoveColnodeSub((Critter *)((Critter *)c), (MBObject *)((MBObject *)node->child), 2);
+        CritterRemoveColnodeSub((Critter *)((Critter *)c), (mbnode *)((mbnode *)node->child), 2);
     }
 }
 
@@ -3428,7 +3221,7 @@ static inline void CritterKill(Critter *c)
 
 /* Original helper, outlined on PS2 and expanded here in the GC caller.
  * Removing a scene node invalidates its animation node and attached moves. */
-static inline void CritterColnodeUpdateMoves(Critter *c, MBObject *node)
+static inline void CritterColnodeUpdateMoves(Critter *c, mbnode *node)
 {
     s32 i;
     s32 j;
@@ -4508,9 +4301,9 @@ void CritterAddAnimInsts(Critter *c, f32 *matrix)
 
 
 
-static inline MBObject *Obj3EE_GetSlot(Critter *o, s32 i) {
-    MBObject *d = o->root;
-    MBObject *p;
+static inline mbnode *Obj3EE_GetSlot(Critter *o, s32 i) {
+    mbnode *d = o->root;
+    mbnode *p;
     if (i < 0) {
         return d;
     }
@@ -4557,11 +4350,11 @@ void CritterInitColnodes(Critter *obj) {
                 if (e->colnode->flashnode[0] != 0) {
                     if (e->colnode->flashnode[0] == '-') {
                         for (n = e->colnode->flashnode[1] - '0'; n > 0; n--) {
-                            e->flashnode = ((MBObject *)e->flashnode)->parent;
+                            e->flashnode = ((mbnode *)e->flashnode)->parent;
                         }
                     } else if (e->colnode->flashnode[0] == '+') {
                         for (n = e->colnode->flashnode[1] - '0'; n > 0; n--) {
-                            e->flashnode = ((MBObject *)e->flashnode)->child;
+                            e->flashnode = ((mbnode *)e->flashnode)->child;
                         }
                     } else {
                         e->flashnode = Obj3EE_GetSlot(obj, Obj3EE_Find(obj->hdr->atreehdr, e->colnode->flashnode));
@@ -4604,9 +4397,9 @@ static inline void clearSubRefs(Critter *ctx, s32 i) {
 
 /* 0x8003EDC4 -- recursively remove a collision-node chain and clear every
  * animation/move/hit-node reference that pointed at the removed nodes. */
-void CritterRemoveColnodeSub(Critter *c, MBObject *node, s32 mode)
+void CritterRemoveColnodeSub(Critter *c, mbnode *node, s32 mode)
 {
-    MBObject *next;
+    mbnode *next;
     s32 i;
 
     while (node != NULL) {
@@ -4842,12 +4635,12 @@ void CritterAddHealthMeter(Critter *c)
             MBTreeSetFlags(c->geometer.root->obj, 0x02000000, 0);
 
             root = c->geometer.root->obj;
-            ((MBObject *)root)->mat[3][0] =
-                ((MBObject *)root)->mat[3][0] +
+            ((mbnode *)root)->mat[3][0] =
+                ((mbnode *)root)->mat[3][0] +
                 c->hdr->meterdelta[0];
-            ((MBObject *)c->geometer.root->obj)->mat[3][1] +=
+            ((mbnode *)c->geometer.root->obj)->mat[3][1] +=
                 c->hdr->meterdelta[1];
-            ((MBObject *)c->geometer.root->obj)->mat[3][2] +=
+            ((mbnode *)c->geometer.root->obj)->mat[3][2] +=
                 c->hdr->meterdelta[2];
 
             c->geometer_bar =
@@ -4993,8 +4786,8 @@ Critter *CritterEmptyInst(void)
 
 
 
-static inline MBObject *Obj3E_GetSlot(Critter *o, s32 i) {
-    MBObject *p;
+static inline mbnode *Obj3E_GetSlot(Critter *o, s32 i) {
+    mbnode *p;
     if (i < 0) {
         return NULL;
     }
@@ -5013,7 +4806,7 @@ Critter *CritterNewInst(s32 type, s32 sub, f32 (*arg2)[4]) {
     CritterPackedType *cur;
     Critter *child;
     struct atreeheader *info;
-    MBObject *p;
+    mbnode *p;
     s32 idx;
     s32 n;
 
@@ -5118,9 +4911,9 @@ void CritterDoParticle(Critter *c, CritterSfxRecord *sfx, s32 node)
     if (psys == NULL) {
         ErrorPrintf("Critter unable to generate psys");
     } else {
-        ((MBObject *)psys)->mat[3][0] = sfx->offset[0];
-        ((MBObject *)psys)->mat[3][1] = sfx->offset[1];
-        ((MBObject *)psys)->mat[3][2] = sfx->offset[2];
+        ((mbnode *)psys)->mat[3][0] = sfx->offset[0];
+        ((mbnode *)psys)->mat[3][1] = sfx->offset[1];
+        ((mbnode *)psys)->mat[3][2] = sfx->offset[2];
         MBPsysSetPTex(psys, tex);
         MBPsysSetERate4(rate, rate, rate, rate, psys);
         MBPsysSetETime(etime, 0.034f, psys);
@@ -5555,9 +5348,9 @@ s32 CritterDoTexmodNode(Critter *c, s32 action, s32 local, f32 *position)
                 velocity[2] = c->mtx[2][2];
             } else if ((desc->flags & 1) != 0 && c->tgtpidx >= 0) {
                 GetPlayerColPos(c->tgtpidx, velocity);
-                velocity[0] -= ((MBObject *)Effects[result].node)->mat[3][0];
-                velocity[1] -= ((MBObject *)Effects[result].node)->mat[3][1];
-                velocity[2] -= ((MBObject *)Effects[result].node)->mat[3][2];
+                velocity[0] -= ((mbnode *)Effects[result].node)->mat[3][0];
+                velocity[1] -= ((mbnode *)Effects[result].node)->mat[3][1];
+                velocity[2] -= ((mbnode *)Effects[result].node)->mat[3][2];
             } else {
                 velocity[0] = c->mtx[2][0];
                 velocity[1] = c->mtx[2][1];
@@ -5769,9 +5562,9 @@ static inline void CritterReleasePlayer_8003CA98(Critter *c, CritterDamageDef *d
 
     pp = &gPlayers[held];
     PlayerUnsetParent(pp);
-    dir[0] = ((MBObject *)c->mbnode)->mat[2][0];
-    dir[1] = ((MBObject *)c->mbnode)->mat[2][1];
-    dir[2] = ((MBObject *)c->mbnode)->mat[2][2];
+    dir[0] = ((mbnode *)c->mbnode)->mat[2][0];
+    dir[1] = ((mbnode *)c->mbnode)->mat[2][1];
+    dir[2] = ((mbnode *)c->mbnode)->mat[2][2];
     dir[1] = -0.1f;
     NormalVector(dir);
     flags = DMG_THROWN | DMG_BLOWNAWAY | DMG_KNOCKBACK;
@@ -7342,10 +7135,10 @@ s32 CritterBossAI(Critter *c)
         }
         if (c->shadow != NULL) {
             CopyMat3((f32 *)&gFloorCollisionResult.mtx, (f32 *)c->shadow);
-            ((MBObject *)c->shadow)->mat[3][0] = c->worldpos[0];
-            ((MBObject *)c->shadow)->mat[3][1] = c->worldpos[1];
-            ((MBObject *)c->shadow)->mat[3][2] = c->worldpos[2];
-            ((MBObject *)c->shadow)->mat[3][1] =
+            ((mbnode *)c->shadow)->mat[3][0] = c->worldpos[0];
+            ((mbnode *)c->shadow)->mat[3][1] = c->worldpos[1];
+            ((mbnode *)c->shadow)->mat[3][2] = c->worldpos[2];
+            ((mbnode *)c->shadow)->mat[3][1] =
                 (f32)(0.1 +
                       (f64)gFloorCollisionResult.mtx[3][1]);
         }
@@ -7909,10 +7702,10 @@ animate_ai:
             c->hdr->y_offset;
         if (c->shadow != NULL) {
             CopyMat3((f32 *)gFloorCollisionResult.mtx, (f32 *)c->shadow);
-            ((MBObject *)c->shadow)->mat[3][0] = c->worldpos[0];
-            ((MBObject *)c->shadow)->mat[3][1] = c->worldpos[1];
-            ((MBObject *)c->shadow)->mat[3][2] = c->worldpos[2];
-            ((MBObject *)c->shadow)->mat[3][1] =
+            ((mbnode *)c->shadow)->mat[3][0] = c->worldpos[0];
+            ((mbnode *)c->shadow)->mat[3][1] = c->worldpos[1];
+            ((mbnode *)c->shadow)->mat[3][2] = c->worldpos[2];
+            ((mbnode *)c->shadow)->mat[3][1] =
                 (f32)(0.1 +
                       (f64)gFloorCollisionResult.mtx[3][1]);
         }
@@ -8162,11 +7955,11 @@ s32 CritterDamage(Critter *obj, f32 damage, s32 player, u32 flags, f32 *pos, f32
                     id = LoadPartModel383(obj, e);
                     if (e->mbnode != NULL) {
                         if (id >= 0) {
-                            MBSetObject((MBObject *)e->mbnode, id);
+                            MBSetObject((mbnode *)e->mbnode, id);
                         }
                         RemoveSlot383(obj, e->mbnode);
-                        if ((e->colnode->flags & 4) && ((MBObject *)e->mbnode)->child != NULL) {
-                            CritterRemoveColnodeSub((Critter *)(obj), ((MBObject *)e->mbnode)->child, 2);
+                        if ((e->colnode->flags & 4) && ((mbnode *)e->mbnode)->child != NULL) {
+                            CritterRemoveColnodeSub((Critter *)(obj), ((mbnode *)e->mbnode)->child, 2);
                         }
                     }
                     if (e->dmgdbgnode != NULL) {
@@ -9619,9 +9412,9 @@ static void CritterReleasePlayer(Critter *c, CritterDamageDef *damageDef, f32 *d
 
     pp = &gPlayers[held];
     PlayerUnsetParent(pp);
-    dir[0] = ((MBObject *)c->mbnode)->mat[2][0];
-    dir[1] = ((MBObject *)c->mbnode)->mat[2][1];
-    dir[2] = ((MBObject *)c->mbnode)->mat[2][2];
+    dir[0] = ((mbnode *)c->mbnode)->mat[2][0];
+    dir[1] = ((mbnode *)c->mbnode)->mat[2][1];
+    dir[2] = ((mbnode *)c->mbnode)->mat[2][2];
     dir[1] = -0.1f;
     NormalVector(dir);
     dir[0] = dir[0] * damageDef->speed_min;

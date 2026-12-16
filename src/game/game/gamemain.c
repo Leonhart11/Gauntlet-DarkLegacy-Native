@@ -2181,9 +2181,9 @@ void UpdateCompass(void)
         } else {
             MBTreeClearFlags(Compass, 1, 0);
             MBWindowTo3D(CompassPos, &gMBCurWindow->worldcammat,
-                         ((MBObject*)Compass)->mat[3], CompassZ);
+                         ((mbnode*)Compass)->mat[3], CompassZ);
             for (i = 0; i < 3; i++) {
-                ((MBObject*)Compass)->scale[i] = CompassScale;
+                ((mbnode*)Compass)->scale[i] = CompassScale;
             }
             MBTreeSetAlpha(Compass, CompassAlpha, 0);
         }
