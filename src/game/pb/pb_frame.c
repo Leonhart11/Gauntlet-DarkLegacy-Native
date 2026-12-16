@@ -1,5 +1,6 @@
 /* game/pb/pb_frame.c: 0x800C151C-0x800C33FC. From sabishii-bit's Gauntlet decomp (game/pb/pb_frame.c), names mapped to this project's symbols. */
 #include "game/ps2/fakelib.h"
+#include "game/pb/pb_frame.h"
 #include "game/mb/mb_font.h"
 #include "game/mb/mb_blit.h"
 /* pb_frame.c -- Midway "pb" library frame / display-mode TU.

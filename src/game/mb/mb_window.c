@@ -21,6 +21,7 @@
 #include "game/ps2/ml_fmath.h"
 #include "game/mb/mb_camera.h"
 #include "game/mb/mb_main.h"
+#include "game/pb/pb_frame.h"
 
 
 typedef struct PBGLOBAL_FRAME {
@@ -46,8 +47,6 @@ extern PBGLOBAL* gWinGlobals;
 
 MBWINDOW* gMBCurWindow;                 /* current window (this TU's .sbss) */
 MBWINDOW gMBWindows[4];               /* window array (.bss) */
-extern s32 pb_screen_width;                /* default screen w (640) */
-extern s32 pb_screen_height;                /* default screen h (448) */
 f32 mbWindowAspect = 1.0f;                /* projection aspect (.sdata) */
 
 MBWINDOW* MBWindowInit(f32 ang, f32 hang);

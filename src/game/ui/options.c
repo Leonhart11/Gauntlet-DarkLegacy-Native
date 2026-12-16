@@ -7,6 +7,7 @@
 #include "game/mb/mb_tree.h"
 #include "game/mb/mb_font.h"
 #include "game/mb/mb_blit.h"
+#include "game/pb/pb_frame.h"
 
 /* ------------------------------------------------------------------ */
 /* menu structures                                                     */
@@ -264,7 +265,6 @@ void AudioVolSfx(s32);
 void AudioClampMusicVol(f32, f32);
 void AudioSetEvt1(s32);
 void SumnerHintsActivate(s32);
-void pbScreenSetAdjust(s32, s32);
 void OSSetSoundMode(u32);
 s32 WorldOpen(s32);
 s32 towerGetRuneNearStat(s32, s32);

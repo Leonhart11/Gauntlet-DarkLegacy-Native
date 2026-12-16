@@ -19,6 +19,7 @@
 #include "game/mb/mb_window.h"
 #include "game/mb/mb_blit.h"
 #include "game/pb/pbutils.h"
+#include "game/pb/pb_frame.h"
 /* camera.c -- head of CAMERA.OBJ (game camera system), NonMatching.
  *
  * Function names recovered from shell3D.pdb (CAMERA.OBJ) where anchored by a
@@ -1866,8 +1867,6 @@ void UpdatePlayerWorldMat(void* player, s32 anchor);
 void init_stage_info(void);
 void DiffRate_8002951C(s32 camIdx);
 void UpdateObjAttnOffset(struct OBJGRP* group, f32* offset);
-s32 MBScreenHeight(void);
-s32 MBScreenWidth(void);
 
 f32 camera_approach_yaw(void* cam, f32 target);
 f32 camera_lerp_yaw(f32 current, f32 target);

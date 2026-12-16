@@ -3,6 +3,7 @@
 #include "game/pb/pb_error.h"
 #include "game/ps2/fakelib.h"
 #include "game/sys/rfont.h"
+#include "game/pb/pb_frame.h"
 
 typedef struct {
     u8 pad0[0x10];
@@ -23,8 +24,6 @@ PbErrorDBuff pb_error_dbuff;
 s32 fb_clear_flush = 1;
 s32 fb_clear_sync = 1;
 u32 gErrorCode = 0xFF;
-extern s32 pb_screen_width;
-extern s32 pb_fb_height;
 static inline void DrawChar(u32 *data, s32 off, char c) {
     s32 row;
     s32 col;

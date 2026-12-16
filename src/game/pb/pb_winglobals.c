@@ -19,6 +19,7 @@
 #include "types.h"
 #include "game/ps2/fakelib.h"
 #include "game/mb/mb_blit.h"
+#include "game/pb/pb_frame.h"
 
 void __as__4vec4FRC4vec4(f32* dst, f32* src); /* vec4::operator= */
 void pbResetDORegs(void);
@@ -103,8 +104,6 @@ PBGLOBAL_ATTRIBUTE pb_global_attribute;          /* default window ctx (0x650) *
 PBGLOBAL_BLIT pb_global_blit;         /* default projection block */
 
 s32 pos_light_id = 1;          /* window id counter */
-extern u32 pb_screen_width;       /* projection default +0x10 */
-extern u32 pb_screen_height;       /* projection default +0x14 */
 extern s32 sTexPage;       /* texture-stamp flip index */
 extern s32 sPrevTexPage;       /* previous flip index */
 
