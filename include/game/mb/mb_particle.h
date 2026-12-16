@@ -43,7 +43,7 @@ extern "C" {
  */
 
 struct mbnode; /* scene node (mbnode + 0x70 == the live Psys); opaque here */
-struct ROMTEX; /* bound particle texture; opaque here */
+struct MBRomTexture; /* game/mb/mb_struct.h */
 
 /* --- per-particle / per-emitter 0x10 parameter cell (union of 4 views) --- */
 
@@ -72,6 +72,7 @@ typedef union PsysParm { /* 0x10 - PSYSPARM (Id=3549) */
     PsysIParm i;
     PsysOParm o;
     PsysKParm k;
+    f32 v[4];
 } PsysParm;
 
 /* Linked per-particle parameter (PSYSPPARM, Id=3553). */
@@ -134,7 +135,7 @@ typedef struct Psys {
     /* 0x082 */ s16 e_isvis;
     /* 0x084 */ f32 p_speed;             /* particle speed multiplier          */
     /* 0x088 */ u32 p_texidx;            /* packed texture handle              */
-    /* 0x08C */ struct ROMTEX* p_tex;    /* resolved particle texture          */
+    /* 0x08C */ struct MBRomTexture* p_tex;    /* resolved particle texture          */
     /* 0x090 */ u32 e_last_time;
     /* 0x094 */ u32 e_age;
     /* 0x098 */ f32 p_gravity;
@@ -197,7 +198,7 @@ typedef struct PsysDescrip {
     /* 0x94 */ char p_texname1[40];
     /* 0xBC */ char* p_texname2;
     /* 0xC0 */ u32 p_texidx;
-    /* 0xC4 */ struct ROMTEX* p_romtex;
+    /* 0xC4 */ struct MBRomTexture* p_romtex;
     /* 0xC8 */ u32 p_rgba[4];
     /* 0xD8 */ f32 p_width[4];
 } PsysDescrip; /* 0xe8 */
@@ -280,26 +281,26 @@ s32 getNewDirSingle2(void);
 void getOrthoVecs(f32 *arg0, f32 *arg1, f32 *arg2);
 void getCurrentDir(Psys *obj, f32 *m, f32 *out);
 f32 getSinCos(f32 *out, f32 x);
-s32 MBDrawPsysTest(void *arg0, s32 arg1);
-s32 MBTraversePsys(void *arg0, s32 arg1);
+s32 MBDrawPsysTest(struct mbnode *node, s32 arg1);
+s32 MBTraversePsys(struct mbnode *node, s32 arg1);
 void setupParms(Psys *pp);
 s32 MBPsysSetDebugNode(u32 arg0, s32 arg1);
-u8 *MBNewWorldPsys(s32 arg0, void *parent, PsysDescrip *descrip, s32 arg3, char *name, f32 *dir);
+struct mbnode *MBNewWorldPsys(s32 arg0, void *parent, PsysDescrip *descrip, s32 arg3, char *name, f32 *dir);
 void setWorldParms(mbnode *obj_, Psys *emit_, PsysDescrip *param_, f32 *dir);
 mbnode *MBPsysFlame(s32 arg0, s32 arg1, f32 *dir, f32 f1, f32 f2, f32 f3);
 mbnode *MBPsysFirework(s32 arg0, s32 arg1, f32 f1, f32 f2, s32 arg2, s32 arg3, s32 arg4, s32 arg5, f32 f3, f32 f4, f32 f5);
 mbnode *MBNewPsysDescrip(s32 arg0, u32 arg1, s32 arg2, void *params);
 mbnode *MBNewPsysDefault(void *arg0, void *arg1, s32 arg2, s32 arg3);
 void *allocPsys(s32 arg0);
-void MBPsysSetPTex(void *arg0, u32 arg1);
-void MBPsysScalePParm(void *arg0, s32 arg1, f32 arg2);
-void MBPsysSetPParm(void *arg0, int arg1, float a, float b, float c, float d);
-void MBPsysSetPTime(void *arg0, f32 arg1);
+void MBPsysSetPTex(struct mbnode *node, u32 arg1);
+void MBPsysScalePParm(struct mbnode *node, s32 arg1, f32 arg2);
+void MBPsysSetPParm(struct mbnode *node, int arg1, float a, float b, float c, float d);
+void MBPsysSetPTime(struct mbnode *node, f32 arg1);
 void setPTimeVal(Psys *arg0, f32 farg0);
-void MBPsysSetPSpeed(void *arg0, f32 arg1);
-void MBPsysSetERate4(void *arg0, f32 r, f32 g, f32 b, f32 a);
-void MBPsysSetETime(void *arg0, f32 x, f32 y);
-void MBPsysSetEVolume(void *arg0, f32 x, f32 y);
+void MBPsysSetPSpeed(struct mbnode *node, f32 arg1);
+void MBPsysSetERate4(struct mbnode *node, f32 r, f32 g, f32 b, f32 a);
+void MBPsysSetETime(struct mbnode *node, f32 x, f32 y);
+void MBPsysSetEVolume(struct mbnode *node, f32 x, f32 y);
 void MBPsysStartFrame(void);
 void MBRemovePsys(u8 *obj);
 void **listFindHandle(void *node_, void *list_);

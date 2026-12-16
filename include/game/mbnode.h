@@ -51,10 +51,12 @@ struct MBBlit;
  * stores its resolved rom-object/texture pointer in the same slot (mb_objects
  * derefs it at +4 / +8), so a generic member is included for that case.
  */
+struct Psys;
+
 typedef union MBNodeData {
     struct PolyHeader* poly;         /* POLY_NODE / POLY_SHADOW_NODE */
     struct MBBlit*     blit;         /* BLIT_NODE / OBJECT_BLIT_NODE list head */
-    void*              psys;         /* PSYS_NODE */
+    struct Psys*       psys;         /* PSYS_NODE */
     void*              romobj;       /* OBJECT_NODE resolved rom object/texture */
 } MBNodeData;
 

@@ -64,6 +64,7 @@
 #include "game/pb/pb_objregs.h"
 #include "game/game/clock.h"
 #include "game/pbwindow.h"
+#include "game/mb/mb_struct.h"
 
 /* The GameCube write-gather pipe.  include/dolphin/gx/GXVert.h spells this
  * address `#define GXFIFO_ADDR 0xCC008000` and declares
@@ -75,9 +76,6 @@
 #define GXFIFO_ADDR 0xCC008000
 
 
-#ifndef offsetof
-#define offsetof(type, member) ((u32)&(((type*)0)->member))
-#endif
 
 /* --- externs (other TUs) --- */
 void* memset(void* p, int c, u32 n);
@@ -109,8 +107,8 @@ typedef struct PsysModuleGlobals { /* Xbox: PSYSINFO */
     /* 0x10 */ s32 idCounter;
     /* 0x14 */ s32 frame;
     /* 0x18 */ f32 frameFrac;
-    /* 0x1C */ struct ROMTEX* defaultTexA;
-    /* 0x20 */ struct ROMTEX* defaultTexXp;
+    /* 0x1C */ MBRomTexture* defaultTexA;
+    /* 0x20 */ MBRomTexture* defaultTexXp;
     /* 0x24 */ PsysMemPool pool;
     /* 0x48 */ s32 maxEntries;
     /* 0x4C */ void* directionEntries;
@@ -134,7 +132,9 @@ typedef struct PsysPresetRecord {
 } PsysPresetRecord;
 typedef struct PsysPresetBlock {
     PsysPresetRecord rec[9];
-    u32 rest[148]; /* firework + flame PsysDescrip scratch blocks and tail */
+    PsysDescrip firework; /* scratch descriptors, see MBPsysFirework and MBPsysFlame */
+    PsysDescrip flame;
+    u32 rest[32];
 } PsysPresetBlock;
 /* The module's .data as the original addresses it from preset_list: three consecutive
  * variables, for the functions that reach psi and psysPresetTable from that base. */
@@ -298,25 +298,88 @@ PsysPresetBlock psysPresetTable = {
           0x00000000 },
     },
     {
-        0x000003E8, 0x00010001, 0x01000001, 0x00010001, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-        0x00000000, 0x00185241, 0x00000064, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-        0x00000000, 0x3F800000, 0x3E800000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-        0x00000000, 0x43B40000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-        0x00000000, 0x00000000, 0x3CF5C28F, 0x00000000, 0x00000000, 0x70617274, 0x69636C65, 0x5F787000,
-        0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-        0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-        0x00000000, 0x00000000, 0x000003E8, 0x00000000, 0x00010101, 0x00010001, 0x00000000, 0x00000000,
-        0x00000000, 0x00000000, 0x00000000, 0x00185F60, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-        0x00000000, 0x41200000, 0x3F800000, 0x3E99999A, 0x3E19999A, 0x00000000, 0x00000000, 0x00000000,
-        0x00000000, 0xBF800000, 0x00000000, 0x00000000, 0x3E051EB8, 0x3E051EB8, 0x3E051EB8, 0x43480000,
-        0x43480000, 0x43480000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x40A00000, 0x00000000,
-        0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-        0x00000000, 0x00000000, 0x00000000, 0x00000000, 0xFFFF2020, 0xFFF0F00F, 0xFFF0F00F, 0xFF000000,
-        0x3C23D70A, 0x3D4CCCCD, 0x3D4CCCCD, 0x3C23D70A, 0x00000000, 0x00000000, 0x00000000, 0x3F800000,
-        0x00000000, 0x00000000, 0x00000000, 0x00010000, 0x00000000, 0x00000000, 0x00000000, 0x3F800000,
-        0x00000000, 0x00000000, 0x00000000, 0x00010000, 0x00000000, 0x00000000, 0x00000000, 0x3F800000,
-        0x00000000, 0x00000000, 0x00000000, 0x00010000, 0x00000000, 0x00000000, 0x00000000, 0x3F800000,
-        0x00000000, 0x00000000, 0x00000000, 0x00010000,
+        0x3E8, /* pversion */
+        0, /* dynamic */
+        1, /* oneshot */
+        0, /* forever */
+        1, /* gravity */
+        1, /* drag */
+        0, /* notex_rgb */
+        0, /* notex_a */
+        1, /* fbadd */
+        0, /* fbmul */
+        1, /* sort */
+        0, /* nozcompare */
+        1, /* nozwrite */
+        { 0 }, /* reserved */
+        0x185241, /* fields_used */
+        100, /* max_particles */
+        0, /* max_directions */
+        0, /* max_positions */
+        NULL, /* parent */
+        0, /* preset_idx */
+        { 0.0f, 0.0f }, /* e_lifefade */
+        { 1.0f, 0.25f }, /* p_lifefade */
+        { 0.0f, 0.0f, 0.0f }, /* e_pos */
+        { 0.0f, 0.0f, 0.0f }, /* e_dir */
+        360.0f, /* e_angle */
+        { 0.0f, 0.0f, 0.0f }, /* e_vol */
+        { 0.0f, 0.0f, 0.0f, 0.0f }, /* e_rate */
+        0.0f, /* e_rate_rand */
+        0.03f, /* p_gravity */
+        0.0f, /* p_drag */
+        0.0f, /* p_speed */
+        "particle_xp", /* p_texname1 */
+        NULL, /* p_texname2 */
+        0, /* p_texidx */
+        NULL, /* p_romtex */
+        { 0, 0, 0, 0 }, /* p_rgba */
+        { 0.0f, 0.0f, 0.0f, 0.0f }, /* p_width */
+    },
+    {
+        0x3E8, /* pversion */
+        0, /* dynamic */
+        0, /* oneshot */
+        0, /* forever */
+        0, /* gravity */
+        0, /* drag */
+        1, /* notex_rgb */
+        1, /* notex_a */
+        1, /* fbadd */
+        0, /* fbmul */
+        1, /* sort */
+        0, /* nozcompare */
+        1, /* nozwrite */
+        { 0 }, /* reserved */
+        0x185F60, /* fields_used */
+        0, /* max_particles */
+        0, /* max_directions */
+        0, /* max_positions */
+        NULL, /* parent */
+        0, /* preset_idx */
+        { 10.0f, 1.0f }, /* e_lifefade */
+        { 0.3f, 0.15f }, /* p_lifefade */
+        { 0.0f, 0.0f, 0.0f }, /* e_pos */
+        { 0.0f, -1.0f, 0.0f }, /* e_dir */
+        0.0f, /* e_angle */
+        { 0.13f, 0.13f, 0.13f }, /* e_vol */
+        { 200.0f, 200.0f, 200.0f, 0.0f }, /* e_rate */
+        0.0f, /* e_rate_rand */
+        0.0f, /* p_gravity */
+        0.0f, /* p_drag */
+        5.0f, /* p_speed */
+        { 0 }, /* p_texname1 */
+        NULL, /* p_texname2 */
+        0, /* p_texidx */
+        NULL, /* p_romtex */
+        { 0xFFFF2020, 0xFFF0F00F, 0xFFF0F00F, 0xFF000000 }, /* p_rgba */
+        { 0.01f, 0.05f, 0.05f, 0.01f }, /* p_width */
+    },
+    {
+        0x00000000, 0x00000000, 0x00000000, 0x3F800000, 0x00000000, 0x00000000, 0x00000000, 0x00010000,
+        0x00000000, 0x00000000, 0x00000000, 0x3F800000, 0x00000000, 0x00000000, 0x00000000, 0x00010000,
+        0x00000000, 0x00000000, 0x00000000, 0x3F800000, 0x00000000, 0x00000000, 0x00000000, 0x00010000,
+        0x00000000, 0x00000000, 0x00000000, 0x3F800000, 0x00000000, 0x00000000, 0x00000000, 0x00010000,
     },
 };
 
@@ -383,6 +446,11 @@ mbnode* MBNewPsysDescrip(s32 a, u32 b, s32 c, void* cfg);
 mbnode* MBPsysFirework(s32 a, s32 b, f32 rate, f32 power, s32 count, s32 m0, s32 m1, s32 m2,
                          f32 sc0, f32 sc1, f32 sc2);
 mbnode* MBPsysFlame(s32 arg0, s32 arg1, f32* dir, f32 f1, f32 f2, f32 f3);
+
+typedef struct PsysModelHeader {
+    /* 0x00 */ u8 _pad00[0x58];
+    /* 0x58 */ MBRomTexture *romtexs;
+} PsysModelHeader;
 
 typedef struct PsysList {
     s32 cnt;
@@ -458,8 +526,8 @@ static inline void psysListAdd(PsysList* l, Psys* p) {
  * dead), emit new particles via pos_func/dir_func, age the ring through
  * ppos_func and draw each live particle with DrawPsysSub. Giant (NonMatching). */
 s32 MBDrawPsys(mbnode* node, void* arg) {
-    u8* pi = (u8*)preset_list;
-    Psys* p = (Psys*)node->data.psys;
+    PsysDataView* pi = (PsysDataView*)preset_list;
+    Psys* p = node->data.psys;
     f32 rate = 1000.0f;
     u32 dt;
     u32 age;
@@ -485,19 +553,19 @@ s32 MBDrawPsys(mbnode* node, void* arg) {
     s32 texh;
     f32 budget;
     u16 dmask;
-    u8* blk;
+    PsysModuleGlobals* blk;
 
-    *(s16*)(pi + offsetof(PsysDataView, psi.dirSlot)) = -1;
-    blk = pi + offsetof(PsysDataView, psi);
-    *(s16*)(pi + offsetof(PsysDataView, psi.posSlot)) = -1;
+    pi->psi.dirSlot = -1;
+    blk = &pi->psi;
+    pi->psi.posSlot = -1;
     list = NULL;
-    dt = *(u32*)(pi + offsetof(PsysDataView, psi.frame)) - p->e_last_time;
+    dt = pi->psi.frame - p->e_last_time;
     if (dt > 15) {
         dt = 1;
     }
     age = p->e_age + dt;
     agef = (f32)age;
-    p->e_last_time = *(u32*)(blk + offsetof(PsysModuleGlobals, frame));
+    p->e_last_time = blk->frame;
 
     switch (p->e_phase) {
     case 0:
@@ -524,13 +592,13 @@ s32 MBDrawPsys(mbnode* node, void* arg) {
         p->nearest_z = 30.0f;
         if (p->p_lst == NULL) {
             {
-                PsysList* al = (PsysList*)(pi + offsetof(PsysDataView, psi.active));
+                PsysList* al = (PsysList*)&pi->psi.active;
                 Psys** h = (Psys**)listFindHandle(p, al);
-                ((PsysList*)(pi + offsetof(PsysDataView, psi.active)))->cnt--;
+                ((PsysList*)&pi->psi.active)->cnt--;
                 *h = p->next;
                 p->next = NULL;
             }
-            psysListAdd((PsysList*)(pi + offsetof(PsysDataView, psi.removed)), p);
+            psysListAdd((PsysList*)&pi->psi.removed, p);
             p->flags |= 0x8000;
             p->e_phase = 8;
             p->e_phase = 8;
@@ -585,13 +653,13 @@ s32 MBDrawPsys(mbnode* node, void* arg) {
     case 7:
         {
             {
-                PsysList* al = (PsysList*)(pi + offsetof(PsysDataView, psi.active));
+                PsysList* al = (PsysList*)&pi->psi.active;
                 Psys** h = (Psys**)listFindHandle(p, al);
-                ((PsysList*)(pi + offsetof(PsysDataView, psi.active)))->cnt--;
+                ((PsysList*)&pi->psi.active)->cnt--;
                 *h = p->next;
                 p->next = NULL;
             }
-            psysListAdd((PsysList*)(pi + offsetof(PsysDataView, psi.removed)), p);
+            psysListAdd((PsysList*)&pi->psi.removed, p);
             p->flags |= 0x8000;
             p->e_phase = 8;
             p->e_phase = 8;
@@ -620,8 +688,8 @@ phaseD:
         u32 m;
         if (p->p_tex != NULL) {
             pbBlitSetTexture(p->p_texidx);
-            texw = *(u16*)((u8*)p->p_tex + 10);
-            texh = *(u16*)((u8*)p->p_tex + 12);
+            texw = p->p_tex->width;
+            texh = p->p_tex->height;
         } else {
             texw = 16;
             texh = 16;
@@ -813,23 +881,23 @@ phaseD:
         }
         e8 = *cursor;
         if (page < plf) {
-            f32* src;
+            PsysParm* src;
             sl = &slots[4];
-            src = (f32*)&p->p_parms[4];
+            src = &p->p_parms[4];
             list = NULL;
             do {
-                if (*(s32*)(src + 1) == 0) {
-                    sl->value = src[0];
+                if (src->k.life_anim == 0) {
+                    sl->value = src->k.life_value;
                 } else {
-                    sl->start = src[0];
-                    sl->slope = src[1];
+                    sl->start = src->o.life_start;
+                    sl->slope = src->o.life_slope;
                     sl->next = list;
                     list = sl;
                     if (sl <= &slots[3]) {
                         cmask = cmask | (0xFF << (sl - slots) * 8);
                     }
                 }
-                src -= 4;
+                src--;
             } while (sl-- != &slots[0]);
             color = (s32)(p->p_parms[0].k.life_value) |
                     ((s32)(p->p_parms[1].k.life_value) << 8) |
@@ -838,22 +906,22 @@ phaseD:
         }
         ppfn = p->ppos_func;
         {
-            u8* g = (u8*)gWinGlobals;
-            u8* w = *(u8**)(g + 56);
-            u8** gp = (u8**)(((u8*)gWinGlobals) + 56);
-            psys_proj_left = *(s32*)(w + 8) - 256;
-            psys_proj_right = *(s32*)(*gp + 8) +
-                           *(s32*)(*gp + 16) + 256;
-            psys_proj_top = *(s32*)(*gp + 12) - 256;
-            psys_proj_bot = *(s32*)(*gp + 12) +
-                           *(s32*)(*gp + 20) - 256;
+            PBGLOBAL* g = gWinGlobals;
+            PBGLOBAL_BLIT* w = g->blit_p;
+            PBGLOBAL_BLIT** gp = &gWinGlobals->blit_p;
+            psys_proj_left = w->screen_left - 256;
+            psys_proj_right = (*gp)->screen_left +
+                           (*gp)->screen_width + 256;
+            psys_proj_top = (*gp)->screen_top - 256;
+            psys_proj_bot = (*gp)->screen_top +
+                           (*gp)->screen_height - 256;
             psys_proj16pix_x = 16.0f /
-                           ((f32)(*(s32*)(*gp + 16)) / 16.0f / 2.0f);
+                           ((f32)((*gp)->screen_width) / 16.0f / 2.0f);
             psys_projpix_x = psys_proj16pix_x / 16.0f;
             psys_clip_left = -1.0f - psys_proj16pix_x;
             psys_clip_right = 1.0f + psys_proj16pix_x;
             psys_proj16pix_y = 16.0f /
-                           ((f32)(*(s32*)(*gp + 20)) / 16.0f / 2.0f);
+                           ((f32)((*gp)->screen_height) / 16.0f / 2.0f);
             psys_projpix_y = psys_proj16pix_y / 16.0f;
             psys_clip_top = -1.0f - psys_proj16pix_y;
             psys_clip_bot = 1.0f + psys_proj16pix_y;
@@ -865,24 +933,24 @@ phaseD:
                 u32 di = dmask & ((s32)ent >> age_bits);
                 s32 pIdx = (s32)ent >> shiftDA;
                 if (page >= plf) {
-                    s32* src = (s32*)&p->p_parms[4];
+                    PsysParm* src = &p->p_parms[4];
                     sl = &slots[4];
                     plf = 65536.0f;
                     cmask = 0;
                     list = NULL;
                     do {
-                        if (src[3] == 0) {
-                            sl->value = *(f32*)(src + 2);
+                        if (src->k.fade_anim == 0) {
+                            sl->value = src->k.fade_value;
                         } else {
-                            sl->start = *(f32*)(src + 2);
-                            sl->slope = *(f32*)(src + 3);
+                            sl->start = src->o.fade_start;
+                            sl->slope = src->o.fade_slope;
                             sl->next = list;
                             list = sl;
                             if (sl <= &slots[3]) {
                                 cmask = cmask | (0xFF << (sl - slots) * 8);
                             }
                         }
-                        src -= 4;
+                        src--;
                     } while (sl-- != &slots[0]);
                     color = (s32)(p->p_parms[0].k.fade_value) |
                             ((s32)(p->p_parms[1].k.fade_value) << 8) |
@@ -912,7 +980,7 @@ phaseD:
                 }
                 {
                     f32 sz = slots[4].value /
-                                *(f32*)(pi + offsetof(PsysDataView, psi.ranges[4].scale));
+                                pi->psi.ranges[4].scale;
                     sz = sz * node->scale[1];
                     p->p_nactive = p->p_nactive + 1;
                     DrawPsysSub(pos, color, p->p_texidx, texw, texh, sz);
@@ -1246,27 +1314,27 @@ void DrawPsysSub(f32 *pos, u32 color, s32 unused, s32 s, s32 t, f32 size) {
 #include "common.h"
 
 void getPPosSpeedGrav(Psys *arg0, f32 *arg1, f32 *arg2, f32 *arg3, f32 farg0) {
-    M2C_FIELD(arg1, f32 *, 0) = (f32) ((farg0 * (arg0->p_speed * M2C_FIELD(arg2, f32 *, 0))) + M2C_FIELD((unsigned)arg3, f32 *, 0));
-    M2C_FIELD(arg1, f32 *, 4) = (f32) ((farg0 * ((arg0->p_gravity * farg0) + (arg0->p_speed * M2C_FIELD(arg2, f32 *, 4)))) + M2C_FIELD(arg3, f32 *, 4));
-    M2C_FIELD(arg1, f32 *, 8) = (f32) ((farg0 * (arg0->p_speed * M2C_FIELD(arg2, f32 *, 8))) + M2C_FIELD(arg3, f32 *, 8));
+    arg1[0] = (f32) ((farg0 * (arg0->p_speed * arg2[0])) + arg3[0]);
+    arg1[1] = (f32) ((farg0 * ((arg0->p_gravity * farg0) + (arg0->p_speed * arg2[1]))) + arg3[1]);
+    arg1[2] = (f32) ((farg0 * (arg0->p_speed * arg2[2])) + arg3[2]);
 }
 
 void getPPosSpeed(Psys *arg0, f32 *arg1, f32 *arg2, f32 *arg3, f32 farg0) {
-    M2C_FIELD(arg1, f32 *, 0) = (f32) ((farg0 * (arg0->p_speed * M2C_FIELD(arg2, f32 *, 0))) + M2C_FIELD(arg3, f32 *, 0));
-    M2C_FIELD(arg1, f32 *, 4) = (f32) ((farg0 * (arg0->p_speed * M2C_FIELD(arg2, f32 *, 4))) + M2C_FIELD(arg3, f32 *, 4));
-    M2C_FIELD(arg1, f32 *, 8) = (f32) ((farg0 * (arg0->p_speed * M2C_FIELD(arg2, f32 *, 8))) + M2C_FIELD(arg3, f32 *, 8));
+    arg1[0] = (f32) ((farg0 * (arg0->p_speed * arg2[0])) + arg3[0]);
+    arg1[1] = (f32) ((farg0 * (arg0->p_speed * arg2[1])) + arg3[1]);
+    arg1[2] = (f32) ((farg0 * (arg0->p_speed * arg2[2])) + arg3[2]);
 }
 
 void getPPosGrav(Psys *arg0, f32 *arg1, f32 *arg2, f32 *arg3, f32 farg0) {
-    M2C_FIELD(arg1, f32 *, 0) = (f32) ((M2C_FIELD(arg2, f32 *, 0) * farg0) + M2C_FIELD(arg3, f32 *, 0));
-    M2C_FIELD(arg1, f32 *, 4) = (f32) ((farg0 * ((arg0->p_gravity * farg0) + M2C_FIELD(arg2, f32 *, 4))) + M2C_FIELD(arg3, f32 *, 4));
-    M2C_FIELD(arg1, f32 *, 8) = (f32) ((M2C_FIELD(arg2, f32 *, 8) * farg0) + M2C_FIELD(arg3, f32 *, 8));
+    arg1[0] = (f32) ((arg2[0] * farg0) + arg3[0]);
+    arg1[1] = (f32) ((farg0 * ((arg0->p_gravity * farg0) + arg2[1])) + arg3[1]);
+    arg1[2] = (f32) ((arg2[2] * farg0) + arg3[2]);
 }
 
 void getPPosLinear(Psys *arg0, f32 *arg1, f32 *arg2, f32 *arg3, f32 farg0) {
-    M2C_FIELD(arg1, f32 *, 0) = (f32) ((M2C_FIELD(arg2, f32 *, 0) * farg0) + M2C_FIELD(arg3, f32 *, 0));
-    M2C_FIELD(arg1, f32 *, 4) = (f32) ((M2C_FIELD(arg2, f32 *, 4) * farg0) + M2C_FIELD(arg3, f32 *, 4));
-    M2C_FIELD(arg1, f32 *, 8) = (f32) ((M2C_FIELD(arg2, f32 *, 8) * farg0) + M2C_FIELD(arg3, f32 *, 8));
+    arg1[0] = (f32) ((arg2[0] * farg0) + arg3[0]);
+    arg1[1] = (f32) ((arg2[1] * farg0) + arg3[1]);
+    arg1[2] = (f32) ((arg2[2] * farg0) + arg3[2]);
 }
 
 typedef struct PsysVec3 {
@@ -1785,44 +1853,44 @@ f32 getSinCos(f32 *out, f32 x) {
     return x * u + x;
 }
 
-static inline s32 fn_800CDBE0_inline(void *temp_r31, s32 arg1) {
+static inline s32 fn_800CDBE0_inline(Psys *p, s32 arg1) {
     s32 var_r3;
 
-    if (M2C_FIELD(temp_r31, u8 *, 0x37) >= 6U) {
+    if (p->e_phase >= 6U) {
         var_r3 = 1;
     } else {
-        var_r3 = MBWorldSphereVisible3((f32 *)(arg1 + 0x30), M2C_FIELD(temp_r31, f32 *, 0xA4));
+        var_r3 = MBWorldSphereVisible3((f32 *)(arg1 + 0x30), p->max_dist);
     }
-    M2C_FIELD(temp_r31, s16 *, 0x82) = var_r3;
-    if ((var_r3 == 0) && (M2C_FIELD(temp_r31, s16 *, 0x80) != 0)) {
+    p->e_isvis = var_r3;
+    if ((var_r3 == 0) && (p->p_nactive != 0)) {
         var_r3 = 1;
     }
     return var_r3;
 }
 
-s32 MBDrawPsysTest(void *arg0, s32 arg1) {
-    if (fn_800CDBE0_inline(M2C_FIELD(arg0, void **, 0x70), arg1) != 0) {
+s32 MBDrawPsysTest(mbnode *node, s32 arg1) {
+    if (fn_800CDBE0_inline(node->data.psys, arg1) != 0) {
         return 1;
     }
     return 0;
 }
 
-s32 MBTraversePsys(void *arg0, s32 arg1) {
-    s32 *p;
+s32 MBTraversePsys(mbnode *node, s32 arg1) {
+    Psys *p;
     PsysModuleGlobals *g;
 
-    p = M2C_FIELD(arg0, s32 **, 0x70);
+    p = node->data.psys;
     g = &psi;
     if (p == NULL || g->disabled != 0) {
         if (p == NULL) {
             ErrorPrintf("MBTraversePsys: PSYS node with psys=0");
             return 1;
         }
-        if (g->disabled != *p) {
+        if (g->disabled != p->id) {
             return 0;
         }
     }
-    AddPsysObject((void *)arg1, arg0);
+    AddPsysObject((void *)arg1, node);
     return 0;
 }
 
@@ -2431,7 +2499,7 @@ static void setupNewPMode_800CDCE4(Psys* p) {
 #include "common.h"
 
 void setupParms(Psys *p) {
-    u8 *g = (u8 *)gWinGlobals;
+    PBGLOBAL *g = gWinGlobals;
     f32 a;
     f32 da;
     f32 b;
@@ -2510,7 +2578,7 @@ void setupParms(Psys *p) {
             p->p_tex = psi.defaultTexXp;
         }
         if (p->p_tex == NULL) {
-            p->p_tex = *(struct ROMTEX **)(*(u8 **)(*(u8 **)(g + 0x30) + 4) + 0x58);
+            p->p_tex = ((PsysModelHeader *)g->model_p->info[0].header)->romtexs;
             p->flags |= 0x30;
         }
     }
@@ -2550,93 +2618,42 @@ s32 MBPsysSetDebugNode(u32 arg0, s32 arg1) {
     return 0;
 }
 
-u8 *MBNewWorldPsys(s32 arg0, void *parent, PsysDescrip *descrip, s32 arg3, char *name, f32 *dir) {
-    u8 *data;
-    u8 *obj;
+mbnode *MBNewWorldPsys(s32 arg0, void *parent, PsysDescrip *descrip, s32 arg3, char *name, f32 *dir) {
+    Psys *data;
+    mbnode *obj;
 
     if (new_world_psys_unused_init == 0) {
         new_world_psys_unused = 0;
         new_world_psys_unused_init = 1;
     }
-    obj = (u8 *)createPsysNode(arg0, parent, name != 0 ? 1 : 0);
+    obj = createPsysNode(arg0, parent, name != 0 ? 1 : 0);
     if (obj == 0) {
         return 0;
     }
-    data = *(u8 **)(obj + 0x70);
+    data = obj->data.psys;
     if (name != 0 && *name != 0) {
-        *(char **)(data + 4) = name;
+        data->worldname = name;
     } else {
-        *(char **)(data + 4) = 0;
+        data->worldname = 0;
     }
     if (descrip != 0) {
-        setWorldParms((mbnode *)obj, (Psys *)data, descrip, dir);
+        setWorldParms(obj, data, descrip, dir);
     }
     if (name != 0) {
-        *(u16 *)(data + 0x2C) |= 2;
+        data->flags |= 2;
     }
     return obj;
 }
 
-/* PSYS viewed with its PSYSPARM unions as plain float quads (the MBPsysSet*
- * setters and setWorldParms write e_rate / p_parms element-wise). */
-typedef struct PsysFlat {
-    /* 0x00 */ s32 id;
-    /* 0x04 */ u8 _pad04[0x20];
-    /* 0x24 */ struct PsysFlat *next;
-    /* 0x28 */ u8 _pad28[4];
-    /* 0x2C */ u16 flags;
-    /* 0x2E */ u16 p_max;
-    /* 0x30 */ u16 dir_max;
-    /* 0x32 */ u16 pos_max;
-    /* 0x34 */ u8 age_bits;
-    /* 0x35 */ u8 dir_bits;
-    /* 0x36 */ u8 pos_bits;
-    /* 0x37 */ u8 e_phase;
-    /* 0x38 */ u16 e_delay;
-    /* 0x3A */ u16 e_life;
-    /* 0x3C */ u16 e_fade;
-    /* 0x3E */ u8 __align0[2];
-    /* 0x40 */ f32 e_angle;
-    /* 0x44 */ f32 e_dir[3];
-    /* 0x50 */ f32 e_vol[3];
-    /* 0x5C */ s32 texcnt;
-    /* 0x60 */ u8 p_life;
-    /* 0x61 */ u8 p_fade;
-    /* 0x62 */ u8 _pad62[0x22];
-    /* 0x84 */ f32 p_speed;
-    /* 0x88 */ u32 p_texidx;
-    /* 0x8C */ void *p_tex;
-    /* 0x90 */ u8 _pad90[8];
-    /* 0x98 */ f32 p_gravity;
-    /* 0x9C */ f32 p_drag;
-    /* 0xA0 */ u8 _padA0[0x2C];
-    /* 0xCC */ f32 e_rate_rand;
-    /* 0xD0 */ f32 e_rate[4];
-    /* 0xE0 */ f32 p_parms[5][4];
-} PsysFlat; /* 0x130 */
-
-/* The psys scene node (mbnode) seen from the particle setters. */
-typedef struct PsysNode {
-    /* 0x00 */ u8 _pad00[0x60];
-    /* 0x60 */ u32 flags;
-    /* 0x64 */ u8 _pad64[0xC];
-    /* 0x70 */ PsysFlat *psys;   /* mbnode.data.psys */
-} PsysNode;
-
 /* Texture lookup through the pb model table: a texture handle is
  * (model index << 16) | rom-texture index.  Xbox: PBGLOBAL.model_p (@0x30) ->
  * PBGLOBAL_MODEL { count; PBMODELINFO info[21]; } -> MODELHEADER.romtexs (@0x58). */
-typedef struct PsysRomTex { u8 _data[0x10]; } PsysRomTex; /* GC ROMTEX record */
-typedef struct PsysModelHeader {
-    /* 0x00 */ u8 _pad00[0x58];
-    /* 0x58 */ PsysRomTex *romtexs;
-} PsysModelHeader;
 /* psi's clamp ranges and the WORLDPSYS preset records, addressed from preset_list's base. */
 #define CLAMP_800CEBC0(x, lo, hi) ((x) < (lo) ? (lo) : (x) > (hi) ? (hi) : (x))
 
-static inline void SetRange_800CEBC0(PsysDataView *defs, PsysNode *obj, s32 type, f32 a, f32 b,
+static inline void SetRange_800CEBC0(PsysDataView *defs, mbnode *obj, s32 type, f32 a, f32 b,
                                      f32 c, f32 d) {
-    PsysFlat *mat = obj->psys;
+    Psys *mat = obj->data.psys;
 
     if (mat->e_phase > 1) {
         ErrorPrintf("Setting PSYS attribute after draw begins");
@@ -2645,18 +2662,18 @@ static inline void SetRange_800CEBC0(PsysDataView *defs, PsysNode *obj, s32 type
         f32 min = defs->psi.ranges[type].min;
         f32 max = defs->psi.ranges[type].max;
 
-        mat->p_parms[type][0] = CLAMP_800CEBC0(a * scale, min, max);
-        mat->p_parms[type][1] = CLAMP_800CEBC0(b * scale, min, max);
-        mat->p_parms[type][2] = CLAMP_800CEBC0(c * scale, min, max);
-        mat->p_parms[type][3] = CLAMP_800CEBC0(d * scale, min, max);
+        mat->p_parms[type].v[0] = CLAMP_800CEBC0(a * scale, min, max);
+        mat->p_parms[type].v[1] = CLAMP_800CEBC0(b * scale, min, max);
+        mat->p_parms[type].v[2] = CLAMP_800CEBC0(c * scale, min, max);
+        mat->p_parms[type].v[3] = CLAMP_800CEBC0(d * scale, min, max);
     }
 }
 
 
 
 void setWorldParms(mbnode *obj_, Psys *emit_, PsysDescrip *param_, f32 *dir) {
-    PsysNode *obj = (PsysNode *)obj_;
-    PsysFlat *emit = (PsysFlat *)emit_;
+    mbnode *obj = (mbnode *)obj_;
+    Psys *emit = (Psys *)emit_;
     WorldPsys *param = (WorldPsys *)param_;
     PsysDataView *defs = (PsysDataView *)preset_list;
     u32 flags;
@@ -2735,10 +2752,10 @@ void setWorldParms(mbnode *obj_, Psys *emit_, PsysDescrip *param_, f32 *dir) {
         emit->e_vol[2] = param->e_vol[2];
     }
     if (param->enables & 0x200) {
-        emit->e_rate[0] = (1.0 / 30.0) * param->e_rate[0];
-        emit->e_rate[1] = (1.0 / 30.0) * param->e_rate[1];
-        emit->e_rate[2] = (1.0 / 30.0) * param->e_rate[2];
-        emit->e_rate[3] = (1.0 / 30.0) * param->e_rate[3];
+        emit->e_rate.v[0] = (1.0 / 30.0) * param->e_rate[0];
+        emit->e_rate.v[1] = (1.0 / 30.0) * param->e_rate[1];
+        emit->e_rate.v[2] = (1.0 / 30.0) * param->e_rate[2];
+        emit->e_rate.v[3] = (1.0 / 30.0) * param->e_rate[3];
     }
     if (param->enables & 0x400) {
         emit->e_rate_rand = 0.01 * param->e_rate_rand;
@@ -2778,11 +2795,11 @@ void setWorldParms(mbnode *obj_, Psys *emit_, PsysDescrip *param_, f32 *dir) {
     }
     if (param->enables & 0x4000) {
         u32 tex = MBOX_FindTexture(param->p_texname, 0);
-        PsysFlat *mat;
+        Psys *mat;
         PBGLOBAL *mgr;
 
         mgr = gWinGlobals;
-        mat = obj->psys;
+        mat = obj->data.psys;
         mat->p_texidx = tex;
         mat->p_tex = &((PsysModelHeader *)mgr->model_p->info[tex >> 16].header)->romtexs[tex & 0xFFFF];
     }
@@ -2858,65 +2875,65 @@ static inline void normalize(f32 *out, f32 *in) {
     out[2] = z;
 }
 mbnode *MBPsysFlame(s32 arg0, s32 arg1, f32 *dir, f32 f1, f32 f2, f32 f3) {
-    u8 *base = (u8 *)preset_list;
+    PsysDataView *g = (PsysDataView *)preset_list;
 
     if (f3 <= 0.0f) {
-        *(f32 *)(base + 0xD50) = 0.3f;
-        *(f32 *)(base + 0xD54) = 0.15f;
+        g->presets.flame.p_lifefade[0] = 0.3f;
+        g->presets.flame.p_lifefade[1] = 0.15f;
     } else {
-        *(f32 *)(base + 0xD50) = 0.2 * f3;
-        *(f32 *)(base + 0xD54) = 0.1 * f3;
+        g->presets.flame.p_lifefade[0] = 0.2 * f3;
+        g->presets.flame.p_lifefade[1] = 0.1 * f3;
     }
     f2 *= 0.5;
     if (f2 <= 0.0f) {
-        *(f32 *)(base + 0xD74) = 0.13f;
-        *(f32 *)(base + 0xD78) = 0.13f;
-        *(f32 *)(base + 0xD7C) = 0.13f;
+        g->presets.flame.e_vol[0] = 0.13f;
+        g->presets.flame.e_vol[1] = 0.13f;
+        g->presets.flame.e_vol[2] = 0.13f;
     } else {
-        *(f32 *)(base + 0xD74) = f2;
-        *(f32 *)(base + 0xD78) = f2;
-        *(f32 *)(base + 0xD7C) = f2;
+        g->presets.flame.e_vol[0] = f2;
+        g->presets.flame.e_vol[1] = f2;
+        g->presets.flame.e_vol[2] = f2;
     }
     if (f1 <= 0.0f) {
-        *(f32 *)(base + 0xD48) = 10.0f;
-        *(f32 *)(base + 0xD4C) = 1.0f;
+        g->presets.flame.e_lifefade[0] = 10.0f;
+        g->presets.flame.e_lifefade[1] = 1.0f;
     } else {
-        *(f32 *)(base + 0xD48) = f1;
-        *(f32 *)(base + 0xD4C) = 0.1 * f1;
+        g->presets.flame.e_lifefade[0] = f1;
+        g->presets.flame.e_lifefade[1] = 0.1 * f1;
     }
     if (dir != NULL) {
-        normalize((f32 *)(base + 0xD64), dir);
+        normalize(g->presets.flame.e_dir, dir);
     } else {
-        *(f32 *)(base + 0xD64) = 0.0f;
-        *(f32 *)(base + 0xD68) = -1.0f;
-        *(f32 *)(base + 0xD6C) = 0.0f;
+        g->presets.flame.e_dir[0] = 0.0f;
+        g->presets.flame.e_dir[1] = -1.0f;
+        g->presets.flame.e_dir[2] = 0.0f;
     }
-    return MBNewPsysDescrip(arg0, arg1, 0, base + 0xD0C);
+    return MBNewPsysDescrip(arg0, arg1, 0, &g->presets.flame);
 }
 
 mbnode *MBPsysFirework(s32 arg0, s32 arg1, f32 f1, f32 f2, s32 arg2, s32 arg3, s32 arg4, s32 arg5, f32 f3, f32 f4, f32 f5) {
-    u8 *p = (u8 *)preset_list;
+    PsysDataView *g = (PsysDataView *)preset_list;
     mbnode *r;
 
-    *(f32 *)(p + 0xCFC) = f3;
-    *(f32 *)(p + 0xD00) = f4;
-    *(f32 *)(p + 0xD04) = f4;
-    *(f32 *)(p + 0xD08) = f5;
-    *(s32 *)(p + 0xCEC) = arg3;
-    *(s32 *)(p + 0xCF0) = arg4;
-    *(s32 *)(p + 0xCF4) = arg4;
-    *(s32 *)(p + 0xCF8) = arg5;
-    *(f32 *)(p + 0xCB4) = f1 / 1.25;
-    *(u8 *)(p + 0xC2D) = 0;
-    *(u8 *)(p + 0xC2E) = 0;
+    g->presets.firework.p_width[0] = f3;
+    g->presets.firework.p_width[1] = f4;
+    g->presets.firework.p_width[2] = f4;
+    g->presets.firework.p_width[3] = f5;
+    g->presets.firework.p_rgba[0] = arg3;
+    g->presets.firework.p_rgba[1] = arg4;
+    g->presets.firework.p_rgba[2] = arg4;
+    g->presets.firework.p_rgba[3] = arg5;
+    g->presets.firework.p_speed = f1 / 1.25;
+    g->presets.firework.notex_rgb = 0;
+    g->presets.firework.notex_a = 0;
     if (arg2 == 0) {
-        *(s32 *)(p + 0xC4C) = 100;
+        g->presets.firework.max_particles = 100;
     } else {
-        *(s32 *)(p + 0xC4C) = arg2;
+        g->presets.firework.max_particles = arg2;
     }
-    r = MBNewPsysDescrip(arg0, arg1, 0, p + 0xC24);
+    r = MBNewPsysDescrip(arg0, arg1, 0, &g->presets.firework);
     if (r != NULL) {
-        *(s16 *)((u8 *)r->data.poly + 0x38) = 30.0 * f2;
+        r->data.psys->e_delay = 30.0 * f2;
     }
     return r;
 }
@@ -2927,7 +2944,7 @@ mbnode *MBPsysFirework(s32 arg0, s32 arg1, f32 f1, f32 f2, s32 arg2, s32 arg3, s
 
 #define PSYS_ERRORS() ErrorPrintf("Setting PSYS attribute after draw begins")
 
-static inline void psysSetLifeS(PsysFlat *s, f32 a, f32 b) {
+static inline void psysSetLifeS(Psys *s, f32 a, f32 b) {
     if (s->e_phase > 1) {
         PSYS_ERRORS();
     } else {
@@ -2944,7 +2961,7 @@ static inline void psysSetLifeS(PsysFlat *s, f32 a, f32 b) {
     }
 }
 
-static inline void psysSetRateS(PsysFlat *s, f32 a, f32 b) {
+static inline void psysSetRateS(Psys *s, f32 a, f32 b) {
     if (s->e_phase > 1) {
         PSYS_ERRORS();
     } else {
@@ -2953,7 +2970,7 @@ static inline void psysSetRateS(PsysFlat *s, f32 a, f32 b) {
     }
 }
 
-static inline void psysSetVec44S(PsysFlat *s, f32 x, f32 y, f32 z) {
+static inline void psysSetVec44S(Psys *s, f32 x, f32 y, f32 z) {
     if (s->e_phase > 1) {
         PSYS_ERRORS();
     } else {
@@ -2963,15 +2980,15 @@ static inline void psysSetVec44S(PsysFlat *s, f32 x, f32 y, f32 z) {
     }
 }
 
-static inline void psysSetUnk40S(PsysFlat *s, f32 v) {
+static inline void psysSetUnk40S(Psys *s, f32 v) {
     if (s->e_phase > 1) {
         PSYS_ERRORS();
     } else {
-        setPTimeVal((Psys *)s, v);
+        setPTimeVal(s, v);
     }
 }
 
-static inline void psysSetVec50S(PsysFlat *s, f32 x, f32 y, f32 z) {
+static inline void psysSetVec50S(Psys *s, f32 x, f32 y, f32 z) {
     if (s->e_phase > 1) {
         PSYS_ERRORS();
     } else {
@@ -2981,18 +2998,18 @@ static inline void psysSetVec50S(PsysFlat *s, f32 x, f32 y, f32 z) {
     }
 }
 
-static inline void psysSetTimesS(PsysFlat *s, f32 a, f32 b, f32 c, f32 d) {
+static inline void psysSetTimesS(Psys *s, f32 a, f32 b, f32 c, f32 d) {
     if (s->e_phase > 1) {
         PSYS_ERRORS();
     } else {
-        s->e_rate[0] = (1.0 / 30.0) * a;
-        s->e_rate[1] = (1.0 / 30.0) * b;
-        s->e_rate[2] = (1.0 / 30.0) * c;
-        s->e_rate[3] = (1.0 / 30.0) * d;
+        s->e_rate.v[0] = (1.0 / 30.0) * a;
+        s->e_rate.v[1] = (1.0 / 30.0) * b;
+        s->e_rate.v[2] = (1.0 / 30.0) * c;
+        s->e_rate.v[3] = (1.0 / 30.0) * d;
     }
 }
 
-static inline void psysSetUnk84S(PsysFlat *s, f32 v) {
+static inline void psysSetUnk84S(Psys *s, f32 v) {
     if (s->e_phase > 1) {
         PSYS_ERRORS();
     } else {
@@ -3000,7 +3017,7 @@ static inline void psysSetUnk84S(PsysFlat *s, f32 v) {
     }
 }
 
-static inline void psysSetColorS(PsysFlat *s, PsysDataView *g, s32 i, f32 a, f32 b, f32 c, f32 d) {
+static inline void psysSetColorS(Psys *s, PsysDataView *g, s32 i, f32 a, f32 b, f32 c, f32 d) {
     f32 scale;
     f32 min;
 
@@ -3013,14 +3030,14 @@ static inline void psysSetColorS(PsysFlat *s, PsysDataView *g, s32 i, f32 a, f32
         min = g->psi.ranges[i].min;
         max = g->psi.ranges[i].max;
 
-        s->p_parms[i][0] = PSYS_CLAMP(a * scale, min, max);
-        s->p_parms[i][1] = PSYS_CLAMP(b * scale, min, max);
-        s->p_parms[i][2] = PSYS_CLAMP(c * scale, min, max);
-        s->p_parms[i][3] = PSYS_CLAMP(d * scale, min, max);
+        s->p_parms[i].v[0] = PSYS_CLAMP(a * scale, min, max);
+        s->p_parms[i].v[1] = PSYS_CLAMP(b * scale, min, max);
+        s->p_parms[i].v[2] = PSYS_CLAMP(c * scale, min, max);
+        s->p_parms[i].v[3] = PSYS_CLAMP(d * scale, min, max);
     }
 }
 
-static inline void psysSetEmitS(PsysFlat *s, u16 v) {
+static inline void psysSetEmitS(Psys *s, u16 v) {
     if (s->e_phase > 1) {
         PSYS_ERRORS();
     } else {
@@ -3029,7 +3046,7 @@ static inline void psysSetEmitS(PsysFlat *s, u16 v) {
     }
 }
 
-static inline void psysSetForeverS(PsysFlat *s) {
+static inline void psysSetForeverS(Psys *s) {
     if (s->e_phase > 1) {
         PSYS_ERRORS();
     } else {
@@ -3037,15 +3054,15 @@ static inline void psysSetForeverS(PsysFlat *s) {
     }
 }
 
-static inline void psysSetTexObj(PsysNode *obj, u32 id) {
+static inline void psysSetTexObj(mbnode *obj, u32 id) {
     PBGLOBAL *mgr = gWinGlobals;
-    PsysFlat *s = obj->psys;
+    Psys *s = obj->data.psys;
 
     s->p_texidx = id;
     s->p_tex = &((PsysModelHeader *)mgr->model_p->info[id >> 16].header)->romtexs[id & 0xFFFF];
 }
 
-static inline void psysSetTexName(PsysNode *obj, char *name) {
+static inline void psysSetTexName(mbnode *obj, char *name) {
     u32 id = MBOX_FindTexture(name, 0);
 
     psysSetTexObj(obj, id);
@@ -3054,8 +3071,8 @@ static inline void psysSetTexName(PsysNode *obj, char *name) {
 mbnode *MBNewPsysDescrip(s32 arg0, u32 arg1, s32 arg2, void *params) {
     PsysDataView *g = (PsysDataView *)preset_list;
     PsysDescrip *p = params;
-    PsysFlat *psys;
-    PsysNode *obj;
+    Psys *psys;
+    mbnode *obj;
 
     if (p->fields_used & 8) {
         arg1 = (u32)p->parent;
@@ -3067,7 +3084,7 @@ mbnode *MBNewPsysDescrip(s32 arg0, u32 arg1, s32 arg2, void *params) {
     if (obj == NULL) {
         return NULL;
     }
-    psys = obj->psys;
+    psys = obj->data.psys;
     if (p->fields_used & 1) {
         psys->p_max = p->max_particles;
     }
@@ -3078,22 +3095,22 @@ mbnode *MBNewPsysDescrip(s32 arg0, u32 arg1, s32 arg2, void *params) {
         psys->pos_max = p->max_positions;
     }
     if (p->fields_used & 0x20) {
-        psysSetLifeS(obj->psys, p->e_lifefade[0], p->e_lifefade[1]);
+        psysSetLifeS(obj->data.psys, p->e_lifefade[0], p->e_lifefade[1]);
     }
     if (p->fields_used & 0x40) {
-        psysSetRateS(obj->psys, p->p_lifefade[0], p->p_lifefade[1]);
+        psysSetRateS(obj->data.psys, p->p_lifefade[0], p->p_lifefade[1]);
     }
     if (p->fields_used & 0x100) {
-        psysSetVec44S(obj->psys, p->e_dir[0], p->e_dir[1], p->e_dir[2]);
+        psysSetVec44S(obj->data.psys, p->e_dir[0], p->e_dir[1], p->e_dir[2]);
     }
     if (p->fields_used & 0x200) {
-        psysSetUnk40S(obj->psys, p->e_angle);
+        psysSetUnk40S(obj->data.psys, p->e_angle);
     }
     if (p->fields_used & 0x400) {
-        psysSetVec50S(obj->psys, p->e_vol[0], p->e_vol[1], p->e_vol[2]);
+        psysSetVec50S(obj->data.psys, p->e_vol[0], p->e_vol[1], p->e_vol[2]);
     }
     if (p->fields_used & 0x800) {
-        psysSetTimesS(obj->psys, p->e_rate[0], p->e_rate[1], p->e_rate[2], p->e_rate[3]);
+        psysSetTimesS(obj->data.psys, p->e_rate[0], p->e_rate[1], p->e_rate[2], p->e_rate[3]);
     }
     if (p->fields_used & 0x1000) {
         psys->p_gravity = (-32.0 / 900.0) * p->p_gravity;
@@ -3102,7 +3119,7 @@ mbnode *MBNewPsysDescrip(s32 arg0, u32 arg1, s32 arg2, void *params) {
         psys->p_drag = -1.0 * p->p_drag;
     }
     if (p->fields_used & 0x4000) {
-        psysSetUnk84S(obj->psys, p->p_speed);
+        psysSetUnk84S(obj->data.psys, p->p_speed);
     }
     if (p->fields_used & 0x8000) {
         psysSetTexName(obj, p->p_texname1);
@@ -3114,21 +3131,21 @@ mbnode *MBNewPsysDescrip(s32 arg0, u32 arg1, s32 arg2, void *params) {
         psysSetTexObj(obj, p->p_texidx);
     }
     if (p->fields_used & 0x40000) {
-        obj->psys->p_texidx = p->p_texidx;
-        obj->psys->p_tex = p->p_romtex;
+        obj->data.psys->p_texidx = p->p_texidx;
+        obj->data.psys->p_tex = p->p_romtex;
     }
     if (p->fields_used & 0x80000) {
-        psysSetColorS(obj->psys, g, 3, (1.0f / 255.0f) * (p->p_rgba[0] >> 24), (1.0f / 255.0f) * (p->p_rgba[1] >> 24),
+        psysSetColorS(obj->data.psys, g, 3, (1.0f / 255.0f) * (p->p_rgba[0] >> 24), (1.0f / 255.0f) * (p->p_rgba[1] >> 24),
                       (1.0f / 255.0f) * (p->p_rgba[2] >> 24), (1.0f / 255.0f) * (p->p_rgba[3] >> 24));
-        psysSetColorS(obj->psys, g, 2, (1.0f / 255.0f) * ((p->p_rgba[0] >> 16) & 0xFF), (1.0f / 255.0f) * ((p->p_rgba[1] >> 16) & 0xFF),
+        psysSetColorS(obj->data.psys, g, 2, (1.0f / 255.0f) * ((p->p_rgba[0] >> 16) & 0xFF), (1.0f / 255.0f) * ((p->p_rgba[1] >> 16) & 0xFF),
                       (1.0f / 255.0f) * ((p->p_rgba[2] >> 16) & 0xFF), (1.0f / 255.0f) * ((p->p_rgba[3] >> 16) & 0xFF));
-        psysSetColorS(obj->psys, g, 1, (1.0f / 255.0f) * ((p->p_rgba[0] >> 8) & 0xFF), (1.0f / 255.0f) * ((p->p_rgba[1] >> 8) & 0xFF),
+        psysSetColorS(obj->data.psys, g, 1, (1.0f / 255.0f) * ((p->p_rgba[0] >> 8) & 0xFF), (1.0f / 255.0f) * ((p->p_rgba[1] >> 8) & 0xFF),
                       (1.0f / 255.0f) * ((p->p_rgba[2] >> 8) & 0xFF), (1.0f / 255.0f) * ((p->p_rgba[3] >> 8) & 0xFF));
-        psysSetColorS(obj->psys, g, 0, (1.0f / 255.0f) * (p->p_rgba[0] & 0xFF), (1.0f / 255.0f) * (p->p_rgba[1] & 0xFF),
+        psysSetColorS(obj->data.psys, g, 0, (1.0f / 255.0f) * (p->p_rgba[0] & 0xFF), (1.0f / 255.0f) * (p->p_rgba[1] & 0xFF),
                       (1.0f / 255.0f) * (p->p_rgba[2] & 0xFF), (1.0f / 255.0f) * (p->p_rgba[3] & 0xFF));
     }
     if (p->fields_used & 0x100000) {
-        psysSetColorS(obj->psys, g, 4, p->p_width[0], p->p_width[1], p->p_width[2], p->p_width[3]);
+        psysSetColorS(obj->data.psys, g, 4, p->p_width[0], p->p_width[1], p->p_width[2], p->p_width[3]);
     }
     if (p->dynamic != 0) {
         switch (p->dynamic) {
@@ -3148,10 +3165,10 @@ mbnode *MBNewPsysDescrip(s32 arg0, u32 arg1, s32 arg2, void *params) {
         }
     }
     if (p->oneshot > 0) {
-        psysSetEmitS(obj->psys, psys->p_max);
+        psysSetEmitS(obj->data.psys, psys->p_max);
     }
     if (p->forever > 0) {
-        psysSetForeverS(obj->psys);
+        psysSetForeverS(obj->data.psys);
     }
     if (p->notex_rgb > 0) {
         psys->flags |= 0x10;
@@ -3174,7 +3191,7 @@ mbnode *MBNewPsysDescrip(s32 arg0, u32 arg1, s32 arg2, void *params) {
     if (p->nozwrite > 0) {
         obj->flags |= 0x80;
     }
-    return (mbnode *)obj;
+    return obj;
 }
 
 static inline void *fn_800D079C_default(void *arg1, s32 arg2) {
@@ -3206,37 +3223,37 @@ mbnode *MBNewPsysDefault(void *arg0, void *arg1, s32 arg2, s32 arg3) {
 
 
 void *createPsysNode(s32 arg0, s32 arg1, s32 arg2, s32 arg3) {
-    u8 *base = (u8 *)&psi;
-    u8 *obj;
-    u8 *sub;
+    PsysModuleGlobals *g = &psi;
+    mbnode *obj;
+    Psys *psys;
 
-    if (*(s32 *)(base + 0x58) == -1) {
+    if (g->disabled == -1) {
         return NULL;
     }
-    obj = (u8 *)MBNewNode((mbnode *)arg1, (void *)arg0, 0xE);
+    obj = MBNewNode((mbnode *)arg1, (void *)arg0, 0xE);
     if (obj == NULL) {
         return NULL;
     }
-    sub = allocPsys(arg2);
-    if (sub == NULL) {
-        *(void **)(obj + 0x70) = NULL;
-        MBRemoveNode((mbnode *)obj, 1);
+    psys = allocPsys(arg2);
+    if (psys == NULL) {
+        obj->data.psys = NULL;
+        MBRemoveNode(obj, 1);
         return NULL;
     }
-    *(void **)(obj + 0x70) = sub;
-    *(void **)(sub + 0x28) = obj;
+    obj->data.psys = psys;
+    psys->node = obj;
     if (arg3 != 0) {
         if (arg3 == -1) {
-            *(u16 *)(sub + 0x2C) |= 0x80;
+            psys->flags |= 0x80;
         } else if (arg3 == -2) {
-            *(u16 *)(sub + 0x2C) |= 0x40;
+            psys->flags |= 0x40;
         } else {
-            *(u16 *)(sub + 0x2C) |= 0xC0;
+            psys->flags |= 0xC0;
         }
     }
-    *(s32 *)(sub + 0x90) = *(s32 *)(base + 0x14);
-    *(s8 *)(sub + 0x37) = 0;
-    *(f32 *)(sub + 0xA4) = 10.0f;
+    psys->e_last_time = g->frame;
+    psys->e_phase = 0;
+    psys->max_dist = 10.0f;
     return obj;
 }
 
@@ -3258,26 +3275,26 @@ void *allocPsys(s32 arg0)
 {
   PBGLOBAL *mgr = Unk800D08FC_GetMgr();
   PsysModuleGlobals *s = &psi;
-  PsysFlat *obj;
+  Psys *obj;
   s32 i;
   psi.idCounter++;
   if (arg0 != 0)
   {
-    obj = AllocMem(sizeof(PsysFlat));
-    psi.pool.world_bytes += sizeof(PsysFlat);
+    obj = AllocMem(sizeof(Psys));
+    psi.pool.world_bytes += sizeof(Psys);
   }
   else
   {
-    obj = allocPsysMem(sizeof(PsysFlat), s->idCounter);
+    obj = allocPsysMem(sizeof(Psys), s->idCounter);
   }
   if (obj == NULL)
   {
     return NULL;
   }
-  memset(obj, 0, sizeof(PsysFlat));
+  memset(obj, 0, sizeof(Psys));
   psi.active++;
-  obj->next = (PsysFlat *)((PsysModuleGlobals *)&psi)->list;
-  psi.list = (Psys *)obj;
+  obj->next = (Psys *)((PsysModuleGlobals *)&psi)->list;
+  psi.list = obj;
   obj->flags |= 0x4000;
   obj->id = s->idCounter;
   obj->e_life = 300;
@@ -3290,20 +3307,20 @@ void *allocPsys(s32 arg0)
   obj->e_vol[1] = 0.0f;
   obj->e_vol[2] = 0.0f;
   obj->e_rate_rand = 0.0f;
-  obj->e_rate[0] = 1.0f;
-  obj->e_rate[1] = 1.0f;
-  obj->e_rate[2] = 1.0f;
-  obj->e_rate[3] = 1.0f;
+  obj->e_rate.v[0] = 1.0f;
+  obj->e_rate.v[1] = 1.0f;
+  obj->e_rate.v[2] = 1.0f;
+  obj->e_rate.v[3] = 1.0f;
   obj->p_life = 20;
   obj->p_fade = 10;
   obj->p_speed = 0.06f;
   for (i = 0; i < 5; i++)
   {
     {
-    obj->p_parms[i][0] = psi.ranges[i].init;
-    obj->p_parms[i][1] = psi.ranges[i].init;
-    obj->p_parms[i][2] = psi.ranges[i].init;
-    obj->p_parms[i][3] = psi.ranges[i].init;
+    obj->p_parms[i].v[0] = psi.ranges[i].init;
+    obj->p_parms[i].v[1] = psi.ranges[i].init;
+    obj->p_parms[i].v[2] = psi.ranges[i].init;
+    obj->p_parms[i].v[3] = psi.ranges[i].init;
   }
   }
 
@@ -3313,12 +3330,12 @@ void *allocPsys(s32 arg0)
     s32 b = MBOX_FindTexture("particle2_xp", 0);
     if (a)
     {
-      s->defaultTexA = (struct ROMTEX *)Unk800D08FC_GetEntry(mgr, a);
-      s->defaultTexXp = (struct ROMTEX *)Unk800D08FC_GetEntry(mgr, b);
+      s->defaultTexA = (MBRomTexture *)Unk800D08FC_GetEntry(mgr, a);
+      s->defaultTexXp = (MBRomTexture *)Unk800D08FC_GetEntry(mgr, b);
     }
     else
     {
-      s->defaultTexA = (struct ROMTEX *)((PsysModelHeader *)mgr->model_p->info[0].header)->romtexs;
+      s->defaultTexA = (MBRomTexture *)((PsysModelHeader *)mgr->model_p->info[0].header)->romtexs;
       s->defaultTexXp = 0;
     }
   }
@@ -3330,37 +3347,36 @@ void *allocPsys(s32 arg0)
 /* Functions from 0x800D0B14 to 0x800D0B44, found by decomp-toolkit. */
 #include "common.h"
 
-void MBPsysSetPTex(void *arg0, u32 arg1) {
-    void *p;
-    void *temp_r6;
+void MBPsysSetPTex(mbnode *node, u32 arg1) {
+    PBGLOBAL *g;
+    Psys *psys;
 
-    temp_r6 = M2C_FIELD(arg0, void **, 0x70);
-    p = (void *)gWinGlobals;
-    M2C_FIELD(temp_r6, u32 *, 0x88) = arg1;
-    M2C_FIELD(temp_r6, PsysRomTex **, 0x8C) =
-        &((PsysModelHeader *)((PBGLOBAL *)p)->model_p->info[arg1 >> 16].header)->romtexs[arg1 & 0xFFFF];
+    psys = node->data.psys;
+    g = gWinGlobals;
+    psys->p_texidx = arg1;
+    psys->p_tex =
+        &((PsysModelHeader *)g->model_p->info[arg1 >> 16].header)->romtexs[arg1 & 0xFFFF];
 }
 
 
-void MBPsysScalePParm(void *arg0, s32 arg1, f32 arg2) {
-    u8 *p = M2C_FIELD(arg0, u8 **, 0x70);
-    if (M2C_FIELD(p, u8 *, 0x37) > 1) {
+void MBPsysScalePParm(mbnode *node, s32 arg1, f32 arg2) {
+    Psys *p = node->data.psys;
+    if (p->e_phase > 1) {
         ErrorPrintf("Setting PSYS attribute after draw begins");
     } else if (arg1 >= 5) {
         ErrorPrintf("MBPsysSetPParm: parm %d too big");
     } else {
-        p += arg1 * 0x10;
-        M2C_FIELD(p, f32 *, 0xE0) *= arg2;
-        M2C_FIELD(p, f32 *, 0xE4) *= arg2;
-        M2C_FIELD(p, f32 *, 0xE8) *= arg2;
-        M2C_FIELD(p, f32 *, 0xEC) *= arg2;
+        p->p_parms[arg1].v[0] *= arg2;
+        p->p_parms[arg1].v[1] *= arg2;
+        p->p_parms[arg1].v[2] *= arg2;
+        p->p_parms[arg1].v[3] *= arg2;
     }
 }
 
 
 
-void MBPsysSetPParm(void *arg0, int arg1, float a, float b, float c, float d) {
-    PsysFlat *p = *(PsysFlat **)((char *)arg0 + 0x70);
+void MBPsysSetPParm(mbnode *node, int arg1, float a, float b, float c, float d) {
+    Psys *p = node->data.psys;
     PsysDataView *tb = (PsysDataView *)preset_list;
     float s, lo, hi, v;
     if (p->e_phase > 1) {
@@ -3376,31 +3392,31 @@ void MBPsysSetPParm(void *arg0, int arg1, float a, float b, float c, float d) {
     hi = tb->psi.ranges[arg1].max;
     v = a * s;
     if (v < lo) v = lo; else if (v > hi) v = hi;
-    p->p_parms[arg1][0] = v;
+    p->p_parms[arg1].v[0] = v;
     v = b * s;
     if (v < lo) v = lo; else if (v > hi) v = hi;
-    p->p_parms[arg1][1] = v;
+    p->p_parms[arg1].v[1] = v;
     v = c * s;
     if (v < lo) v = lo; else if (v > hi) v = hi;
-    p->p_parms[arg1][2] = v;
+    p->p_parms[arg1].v[2] = v;
     v = d * s;
     if (v < lo) v = lo; else if (v > hi) v = hi;
-    p->p_parms[arg1][3] = v;
+    p->p_parms[arg1].v[3] = v;
 }
 
 
-void MBPsysSetPTime(void *arg0, f32 arg1) {
-    void *p = M2C_FIELD(arg0, void **, 0x70);
-    if (M2C_FIELD(p, u8 *, 0x37) > 1) {
+void MBPsysSetPTime(mbnode *node, f32 arg1) {
+    Psys *p = node->data.psys;
+    if (p->e_phase > 1) {
         ErrorPrintf("Setting PSYS attribute after draw begins");
     } else if (arg1 < 0.0f) {
-        M2C_FIELD(p, f32 *, 0x40) = -1.0f;
+        p->e_angle = -1.0f;
     } else if (arg1 < 1.0f) {
-        M2C_FIELD(p, f32 *, 0x40) = 0.0f;
+        p->e_angle = 0.0f;
     } else if (arg1 < 359.0f) {
-        M2C_FIELD(p, f32 *, 0x40) = (3.141592654 * arg1) / 360.0;
+        p->e_angle = (3.141592654 * arg1) / 360.0;
     } else {
-        M2C_FIELD(p, f32 *, 0x40) = -1.0f;
+        p->e_angle = -1.0f;
     }
 }
 
@@ -3423,44 +3439,44 @@ void setPTimeVal(Psys *arg0, f32 farg0) {
     arg0->e_angle = (f32) -1.0f;
 }
 
-void MBPsysSetPSpeed(void *arg0, f32 arg1) {
-    void *p = M2C_FIELD(arg0, void **, 0x70);
-    if (M2C_FIELD(p, u8 *, 0x37) > 1) {
+void MBPsysSetPSpeed(mbnode *node, f32 arg1) {
+    Psys *p = node->data.psys;
+    if (p->e_phase > 1) {
         ErrorPrintf("Setting PSYS attribute after draw begins");
     } else {
-        M2C_FIELD(p, f32 *, 0x84) = (1.0 / 30.0) * arg1;
+        p->p_speed = (1.0 / 30.0) * arg1;
     }
 }
 
-void MBPsysSetERate4(void *arg0, f32 r, f32 g, f32 b, f32 a) {
-    void *p = M2C_FIELD(arg0, void **, 0x70);
-    if (M2C_FIELD(p, u8 *, 0x37) > 1) {
+void MBPsysSetERate4(mbnode *node, f32 r, f32 g, f32 b, f32 a) {
+    Psys *p = node->data.psys;
+    if (p->e_phase > 1) {
         ErrorPrintf("Setting PSYS attribute after draw begins");
     } else {
         f64 scale = (1.0 / 30.0);
-        M2C_FIELD(p, f32 *, 0xD0) = scale * r;
-        M2C_FIELD(p, f32 *, 0xD4) = scale * g;
-        M2C_FIELD(p, f32 *, 0xD8) = scale * b;
-        M2C_FIELD(p, f32 *, 0xDC) = scale * a;
+        p->e_rate.v[0] = scale * r;
+        p->e_rate.v[1] = scale * g;
+        p->e_rate.v[2] = scale * b;
+        p->e_rate.v[3] = scale * a;
     }
 }
 
-void MBPsysSetEVolume(void *arg0, f32 x, f32 y) {
-    u8 *p = *(u8 **)((u8 *)arg0 + 0x70);
+void MBPsysSetEVolume(mbnode *node, f32 x, f32 y) {
+    Psys *p = node->data.psys;
     f64 v;
-    if (p[0x37] > 1) {
+    if (p->e_phase > 1) {
         ErrorPrintf("Setting PSYS attribute after draw begins");
         return;
     }
     v = 30.0 * x;
-    p[0x60] = (v < 1.0) ? 1.0 : ((v > 255.0) ? 255.0 : v);
+    p->p_life = (v < 1.0) ? 1.0 : ((v > 255.0) ? 255.0 : v);
     v = 30.0 * y;
-    p[0x61] = (v < 0.0) ? 0.0 : ((v > 255.0) ? 255.0 : v);
+    p->p_fade = (v < 0.0) ? 0.0 : ((v > 255.0) ? 255.0 : v);
 }
 
 
-void MBPsysSetETime(void *arg0, f32 x, f32 y) {
-    PsysFlat *p = ((PsysNode *)arg0)->psys;
+void MBPsysSetETime(mbnode *node, f32 x, f32 y) {
+    Psys *p = node->data.psys;
     f64 v;
     if (p->e_phase > 1) {
         ErrorPrintf("Setting PSYS attribute after draw begins");
@@ -3485,11 +3501,11 @@ void MBPsysSetETime(void *arg0, f32 x, f32 y) {
 
 static inline void fn_800D1074_FreeAll(PsysDataView *b) {
     PsysModuleGlobals *x = &b->psi;
-    PsysFlat *n = (PsysFlat *)x->removeQueue;
-    PsysFlat *next;
+    Psys *n = x->removeQueue;
+    Psys *next;
     while (n != NULL) {
         next = n->next;
-        freePsys((Psys *)n);
+        freePsys(n);
         n = next;
     }
     x->removeQueue = NULL;
@@ -3563,21 +3579,21 @@ void MBPsysStartFrame(void) {
 }
 
 void MBRemovePsys(u8 *obj) {
-    u8 *p;
+    Psys *p;
 
     if (obj == NULL) {
         return;
     }
-    if ((s32)obj[0x52] != 0xE) {
-        obj = *(u8 **)(obj + 0x78);
+    if ((s32)((mbnode *)obj)->type != 0xE) {
+        obj = (u8 *)((mbnode *)obj)->child;
     }
-    if (obj == NULL || (s32)obj[0x52] != 0xE) {
+    if (obj == NULL || (s32)((mbnode *)obj)->type != 0xE) {
         ErrorPrintf("MBRemovePsys: Non psys node");
         return;
     }
-    p = *(u8 **)(obj + 0x70);
-    if (p[0x37] < 6) {
-        p[0x37] = 6;
+    p = ((mbnode *)obj)->data.psys;
+    if (p->e_phase < 6) {
+        p->e_phase = 6;
     }
 }
 
@@ -3899,44 +3915,44 @@ static inline void fn_800D1800_Alloc(PsysInfoFlat *s) {
 }
 
 void MBInitPsys(void) {
-    u8 *pi = (u8 *)preset_list;
-    s32 *psize = (s32 *)(pi + 0x6C);
-    u8 *m = pi + 0x40;
+    PsysDataView *g = (PsysDataView *)preset_list;
+    u32 *psize = &g->psi.pool.free_bytes;
+    PsysModuleGlobals *m = &g->psi;
     s32 size;
     s32 *q;
 
-    *(s32 *)(pi + 0x44) = 0;
-    *(s32 *)(pi + 0x40) = 0;
-    *(s32 *)(pi + 0x4C) = 0;
-    *(s32 *)(pi + 0x48) = 0;
-    *(s32 *)(pi + 0x50) = 0;
-    *(s32 *)(pi + 0x5C) = 0;
-    *(s32 *)(pi + 0x60) = 0;
-    *(s32 *)(pi + 0x54) = 0;
-    *(f32 *)(pi + 0x58) = 0.0f;
+    g->psi.list = NULL;
+    g->psi.active = 0;
+    g->psi.removeQueue = NULL;
+    g->psi.removed = 0;
+    g->psi.idCounter = 0;
+    g->psi.defaultTexA = NULL;
+    g->psi.defaultTexXp = NULL;
+    g->psi.frame = 0;
+    g->psi.frameFrac = 0.0f;
     *(s32 *)(psd + 20) = 0;
-    *(s32 *)(pi + 0x64) = 0;
+    g->psi.pool.world_bytes = 0;
     size = 120000;
-    *(s32 *)(pi + 0x68) = size;
+    g->psi.pool.pool_bytes = size;
     *psize = size;
-    *(s32 *)(pi + 0x70) = 1;
-    *(s32 *)(pi + 0x74) = 0;
-    *(s32 *)(pi + 0x78) = (s32)AllocMem(size);
-    *(s32 *)(pi + 0x84) = *(s32 *)(pi + 0x78);
-    *(s32 *)(pi + 0x7C) = *(s32 *)(pi + 0x78);
-    *(s32 *)(pi + 0x80) = *(s32 *)(pi + 0x78);
-    q = (s32 *)(pi + 0x84);
+    g->psi.pool.free_cnt = 1;
+    g->psi.pool.alloc_cnt = 0;
+    g->psi.pool.addr = AllocMem(size);
+    g->psi.pool.next = g->psi.pool.addr;
+    g->psi.pool.frst = g->psi.pool.addr;
+    g->psi.pool.last = g->psi.pool.addr;
+    q = (s32 *)&g->psi.pool.next;
     q = *(s32 **)q;
     q[0] = *psize;
     q[1] = 0;
     q[2] = 0;
     q[3] = 0;
-    if (*(s32 *)(m + 0x48) == 0) {
-        *(s32 *)(m + 0x48) = 1023;
+    if (m->maxEntries == 0) {
+        m->maxEntries = 1023;
     }
-    size = *(s32 *)(m + 0x48);
-    *(s32 *)(m + 0x4C) = (s32)AllocMem(size * 12);
-    *(s32 *)(m + 0x50) = (s32)AllocMem(size);
-    memset(*(void **)(m + 0x50), 0, size);
+    size = m->maxEntries;
+    m->directionEntries = AllocMem(size * 12);
+    m->positionUsage = AllocMem(size);
+    memset(m->positionUsage, 0, size);
     initPresetList();
 }

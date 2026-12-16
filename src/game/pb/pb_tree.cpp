@@ -277,12 +277,12 @@ void pbRenderNode(PBTREENODE* node)
         break;
 
     case 14:
-        if (!MBDrawPsysTest(node, (s32)mat)) {
+        if (!MBDrawPsysTest((mbnode*)node, (s32)mat)) {
             skiped_nodes++;
             break;
         }
         if (draw_psys_on != 0) {
-            MBTraversePsys(node, (s32)mat);
+            MBTraversePsys((mbnode*)node, (s32)mat);
         }
         break;
 
