@@ -4,6 +4,7 @@
 #include "common.h"
 #include "game/sys/sysservice.h"
 #include "game/mb/mb_main.h"
+#include "game/pb/pbutils.h"
 
 
 extern s32 OSGetResetButtonState(void);
@@ -21,7 +22,6 @@ extern void vibrators_off(void);
 int sprintf();
 extern void *memset(void *, int, unsigned long);
 
-extern u32 sSeconds;
 extern s32 game_frame_count;
 
 

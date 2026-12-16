@@ -97,6 +97,7 @@ typedef unsigned long size_t;
 #include "game/mb/mb_particle.h"
 #include "game/mb/mb_blit.h"
 #include "game/pb/pb_irqhandle.h"
+#include "game/pb/pbutils.h"
 
 /* ---- MB_MAIN globals (resolved via symbols.txt / auto data objects) ---- */
 /* Screen block hung off PBWINGLOBALS::screen (partial view: only the
@@ -110,7 +111,6 @@ typedef struct PBGLOBAL_FRAME {
 
 
 extern PBWINGLOBALS* gWinGlobals; /* 0x80344FC0 : window/model-mgr context ptr */
-extern u32 sSeconds;             /* pbutils frame-time counter (owned by pbutils) */
 
 
 extern u8 gDmaNullPacket;          /* MBInit registration blob (passed by address) */
@@ -136,9 +136,6 @@ f32 mb_invsqrt_table[1001];          /* MB 1/sqrt lookup table (built by mbInitI
 /* ---- externs: functions in sibling TUs (resolved via symbols.txt) ---- */
 extern void DEMOSwapBuffers(void);
 extern void DEMODoneRender(void);
-extern void pbPulseTime(void);
-extern void pbSetTime(int t);
-extern u32  pbGetCPUTime(void);
 extern void pbWinSetup(void);
 extern void pbInitGlobal(void);
 extern void pbCloseGlobal(void);

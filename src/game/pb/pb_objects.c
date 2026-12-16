@@ -6,6 +6,7 @@
 #include "common.h"
 #include "game/ps2/ml_error.h"
 #include "game/pb/pb_model.h"
+#include "game/pb/pbutils.h"
 
 /* 0x800-byte object push-buffer node (free list). */
 typedef struct PBSPRBUF {
@@ -93,7 +94,6 @@ PBObjDebug *odb_p = &odb;
 void pbPageEnd(s32);
 u32 pbGsSyncPath(s32, s32, const char *);
 s32 pbLoadTex(u32);
-u32 pbGetTime(void);
 s32 pbSetDORegs(s32 a, u32 b, s32 c, u32 d, u32 e, u32 f, f32 *g, void *h, void *i);
 void pbSetupPosLights(f32 r, s32 a, void *obj, f32 *m);
 

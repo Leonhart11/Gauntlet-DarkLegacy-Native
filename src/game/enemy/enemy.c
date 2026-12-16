@@ -15,6 +15,7 @@
 #include "game/mb/mb_objects.h"
 #include "game/mb/mb_model.h"
 #include "game/mb/mb_tree.h"
+#include "game/pb/pbutils.h"
 
 /* ENEMY.OBJ owns the parallel type tables at 0x8011AF48..0x8011BFF8.
  * The Xbox PDB corroborates the 36-byte type/desc/prefix record and the
@@ -6879,7 +6880,6 @@ extern s32   lbl_8034474C;
 extern void* sGoodWizObj;
 extern char* shadowdesc[];
 extern char* e_actnames[];
-extern s32   stricmp(const char* a, const char* b);
 struct atreeheader;
 extern void* AtreeListInit(struct atreeheader* model, char* name, void* atreeOut,
                         char* scrollName, u32 flags);

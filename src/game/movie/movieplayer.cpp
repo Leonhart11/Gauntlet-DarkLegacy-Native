@@ -37,6 +37,7 @@
 #include "game/ps2/fakelib.h"
 #include "game/sys/ml_mem.h"
 #include "game/sys/sysservice.h"
+#include "game/pb/pbutils.h"
 
 extern "C" {
 #undef NULL
@@ -1030,7 +1031,6 @@ void SetPerspectiveMode(s32);
 void SetViewportHeight(f32);
 void SetVertexFormat(s32);
 void pbTextureFormatTextureCache(s32);
-void pbPulseTime(void);
 void DEMODoneRender(void);
 void DEMOSwapBuffers(void);
 void GXBegin(s32, s32, s32);
@@ -1040,7 +1040,6 @@ void GXLoadTexObj(void *obj, s32 id);
 void GXSetZMode(s32, s32, s32);
 
 extern u8 gMsgBoxShown;
-extern u32 sSeconds;
 }
 
 static inline void *alloc_800D9FEC(s32 size) {

@@ -10,6 +10,7 @@
 #include "game/ps2/ml_error.h"
 #include "game/sys/main.h"
 #include "game/pb/pb_mem.h"
+#include "game/pb/pbutils.h"
 
 
 typedef float f32;
@@ -127,7 +128,6 @@ f32 gVpScaleY;
 int cnt;
 int print_cam_angles;
 
-extern u32 gWinDefault; /* pbutils.c */
 
 void pbCloseWindow(void);
 void pbSetDefaultWindow(void);

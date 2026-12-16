@@ -58,6 +58,7 @@
 #include "game/mb/mb_particle.h"
 #include "game/mbobject.h"
 #include "game/mb/mb_blit.h"
+#include "game/pb/pbutils.h"
 
 /* The GameCube write-gather pipe.  include/dolphin/gx/GXVert.h spells this
  * address `#define GXFIFO_ADDR 0xCC008000` and declares
@@ -75,7 +76,6 @@
 
 /* --- externs (other TUs) --- */
 void* memset(void* p, int c, u32 n);
-u32   pbRand(void);
 void  pbBlitSetDrawRegs(u32 a, u32 b, u32 c); /* defined with 2 parameters; see mb_blit.h */
 void  pbGetCurrentTextureDim(void* a, void* b);                      /* project helper */
 void  __as__4vec3FRC4vec3(f32* a, f32* b);                          /* copy vec */
@@ -1365,7 +1365,6 @@ typedef struct {
     f32 e_vol_z;
 } PsysPosShareView;
 
-extern u32 pbRand(void);
 
 static inline s32 Emitter_PopIndex(PsysPosShareView* e) {
     s32 idx = e->pos_next;
@@ -1428,7 +1427,6 @@ typedef struct {
     f32 e_vol[3];
 } PsysPosUniqueView;
 
-extern u32 pbRand(void);
 
 s32 getNewPosRectUnique(PsysPosUniqueView *e, f32 (*m)[4]) {
     s32 count;
@@ -1635,7 +1633,6 @@ typedef struct {
     f32 e_angle;
 } PsysDirUniqueView;
 
-extern u32 pbRand(void);
 
 
 
@@ -1750,7 +1747,6 @@ typedef struct {
     u16 dir_max;
 } PsysDirSphereView;
 
-extern u32 pbRand(void);
 s32 getNewDirSphere(PsysDirSphereView *e) {
     s32 count;
     s32 idx;

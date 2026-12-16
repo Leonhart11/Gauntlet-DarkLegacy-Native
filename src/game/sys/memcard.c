@@ -16,6 +16,7 @@
 #include "game/mb/mb_model.h"
 #include "game/mb/mb_font.h"
 #include "game/mb/mb_blit.h"
+#include "game/pb/pbutils.h"
 
 /* ---- libc ------------------------------------------------------------- */
 int sprintf(char* dst, const char* fmt, ...);
@@ -57,7 +58,6 @@ void dcsAramWrite(void* src, u32 dst, u32 len);
 void dcsAramRead(u32 src, void* dst, u32 len);
 
 /* ---- misc game services ---------------------------------------------- */
-void pbPulseTime(void);
 
 /* ---- textures / UI ----------------------------------------------------- */
 void msgUpdate(void);
@@ -120,7 +120,6 @@ char* sPromptOptsOk[1] = {sPromptOkYesNo};
 char* sPromptOptsRetry[2] = {sPromptRetry, sPromptContinueNoSave};
 SaveRecord* gSaveRecordPtr = &sSaveRecord;
 u32 gSaveCacheDirty[2] = {0xFFFFFFFF, 0};
-extern u32 sSeconds;
 
 /* .sbss, defined highest address first */
 u64 gCardSerialNo[1][1];

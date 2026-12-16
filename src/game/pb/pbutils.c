@@ -1,5 +1,6 @@
 /* game/pb/pbutils.c: 0x800C8044-0x800C8294. From sabishii-bit's Gauntlet decomp (game/pb/pbutils.c), names mapped to this project's symbols. */
 #include "types.h"
+#include "game/pb/pbutils.h"
 #include "game/sys/ml_mem.h"
 
 /* Midway "bulletproof" utilities (Xbox counterpart: PB_UTILS.OBJ - rand,
@@ -22,7 +23,7 @@ static u32 sSeed;
 /* default PBWINGLOBALS::unk44 block (pb_window.c takes its address); it sits
  * in this unit's .sbss before pb_window's 8-aligned .sbss. */
 u32 gWinDefault;
-long sSeconds;
+u32 sSeconds;
 
 int rand(void)
 {
@@ -67,7 +68,7 @@ int stricmp(const char* a, const char* b)
     return ca - cb;
 }
 
-int pbRand(void)
+u32 pbRand(void)
 {
     u8 unused1[4];
     long t;
@@ -81,7 +82,7 @@ int pbRand(void)
     return sSeed & 0x7fff;
 }
 
-long pbGetTime(void)
+u32 pbGetTime(void)
 {
     return sTime;
 }
@@ -91,7 +92,7 @@ void pbSetTime(long t)
     sCPUBase = sCPUTime - t;
 }
 
-long pbGetCPUTime(void)
+u32 pbGetCPUTime(void)
 {
     return sCPUTime - sCPUBase;
 }

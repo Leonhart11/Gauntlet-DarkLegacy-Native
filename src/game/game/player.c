@@ -16,6 +16,7 @@
 #include "game/mb/mb_font.h"
 #include "game/mb/mb_particle.h"
 #include "game/mb/mb_blit.h"
+#include "game/pb/pbutils.h"
 /*
  * player.c -- GCN PLAYER.OBJ (shell3D.pdb module .\Release\PLAYER.OBJ), FULL MODULE.
  *
@@ -2643,7 +2644,6 @@ extern s32 StartBlockFX(s32, f32);
 extern void AudioPlayerHit(s32, s32);
 extern void AtreeDelete(void *root);
 extern void *memset(void *, int, unsigned long);
-extern int rand(void);
 extern s32 strncmp(void *a, void *b, u32 n);
 extern void* memcpy(void* d, const void* s, u32 n);
 extern void* AtreeMatch(void* bank, void *name, s32 a);

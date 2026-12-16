@@ -17,6 +17,7 @@
 #include "game/mb/mb_blit.h"
 #include "game/pb/pb_diag.h"
 #include "game/pb/pb_error.h"
+#include "game/pb/pbutils.h"
 
 void DEMOInit(s32);
 void ARInit(s32, s32);
@@ -72,7 +73,6 @@ extern s32 sDiagPending;
 extern s32 sSpecialCamInit;
 extern s32 sBootPhase;
 extern s32 debugcam_mode;
-extern u8 pbMeasureLoad;
 extern char *game_frame_count;
 extern char *sDbgPrintPtr;
 extern s32 sDbgPrintY;
@@ -106,9 +106,6 @@ void DebugCamUpdate(void);
 s32 DoOptions(void);
 void OptionsSetup(void);
 void adsPoll(void);
-void srand(u32);
-u32 pbGetTime(void);
-void pbPulseTime(void);
 void DrawText(s32 x, s32 y, s32 arg2, s32 color, char *fmt, ...);
 void AudioLoadRom(void);
 void FontInitDefault(void);

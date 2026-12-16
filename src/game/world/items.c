@@ -24,6 +24,7 @@
 #include "game/mb/mb_objects.h"
 #include "game/mb/mb_model.h"
 #include "game/mb/mb_tree.h"
+#include "game/pb/pbutils.h"
 typedef struct Vec3f {
     f32 x, y, z;
 } Vec3f;
@@ -104,7 +105,6 @@ void place_logic12(gendata *, s32);
 void start_magic(f32, s32, f32*, s32, s32);
 char* strcat(char*, void *);
 int strcmp(void *, void *);
-s32 stricmp(void *, void *);
 /* call-site casts for pointer parameters: the old units passed ints / differently typed pointers */
 #define AtreeInit(a,b,c,d) AtreeInit((void*)(a), (void*)(b), (const char*)(c), d)
 #define MBOX_NewObject(a,b,c,d) MBOX_NewObject((const char*)(a), (void*)(b), (void*)(c), d)

@@ -6,6 +6,7 @@
 #include "game/sys/ml_mem.h"
 #include "game/sys/staticdata.h"
 #include "game/mb/mb_font.h"
+#include "game/pb/pbutils.h"
 
 #define TRUE 1
 
@@ -104,7 +105,6 @@ extern char gTextFormatBuf[0x404];
 char *strcpy(char *, const char *);
 char *strcat(char *, const char *);
 int strcmp(const char *, const char *);
-s32 stricmp(const char *a, const char *b);
 int sprintf(char *, const char *, ...);
 int vsprintf(char *buf, const char *fmt, va_list args);
 

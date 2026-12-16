@@ -18,9 +18,8 @@
 #include "game/ps2/ml_fmath.h"
 #include "game/ps2/ml_ffsincos.h"
 #include "game/ps2/mathfunc.h"
+#include "game/pb/pbutils.h"
 
-extern void srand(u32 seed);
-extern u32 pbRand(void);
 /* .sbss (emitted in reverse definition order) */
 f32 sYawSin;
 f32 sYawCos;
