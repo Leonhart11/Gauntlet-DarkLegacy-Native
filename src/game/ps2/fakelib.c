@@ -3,6 +3,7 @@
 #include "game/ps2/fakelib.h"
 #include "game/sys/sysservice.h"
 #include "game/sys/main.h"
+#include "game/audio/soundmgr.h"
 
 /* An open sceOpen file: handle = (StreamEntry pointer) >> 1.  Reads go through a 32-byte aligned window
  * of buffer that holds file bytes [bufStart, diskPos). */
@@ -33,7 +34,6 @@ void *memcpy(void *dst, const void *src, u32 n);
 void ScrollMessageBox(char *msg);
 s32 DVDReadAsyncPrio(void *fileInfo, void *addr, s32 length, s32 offset, void (*callback)(s32, void *), s32 prio);
 s32 DVDGetCommandBlockStatus(void *block);
-void sndTestStartAll(void);
 extern u8 gDiskErrorShown;
 u8 sDvdBusy;                     /* .sbss */
 /* g3d/gcontrolpads.c functions as these PS2 shims call them: pointer pads,

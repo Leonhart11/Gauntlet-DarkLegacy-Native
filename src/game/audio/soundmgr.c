@@ -1,5 +1,6 @@
 /* game/audio/soundmgr.c: 0x8004239C-0x800433EC. From sabishii-bit's Gauntlet decomp (game/audio/soundmgr.c), names mapped to this project's symbols. */
 #include "game/g3d/sndvoice.h"
+#include "game/audio/soundmgr.h"
 #include "game/audio/dcs.h"
 #include "game/audio/dcsdrv.h"
 #include "game/audio/adstream.h"
@@ -119,13 +120,6 @@ s32 AXAcquireVoice(s32 prio, s32 cb, s32 ctx);
 void AXRegisterCallback(void* cb);
 void* ARGetBaseAddress(void);
 
-typedef struct DcsResp { /* Xbox misc.h DcsResp (0x18); user/user2 at 0x10/0x14 unused here */
-    /* 0x0 */ u32 handle;
-    /* 0x4 */ u32 status;
-    /* 0x8 */ u32 response;
-    /* 0xC */ void (*complete)(struct DcsResp*);
-} DcsResp;
-
 /* module .bss (0x8024C0E0..0x8024CE00); MWCC addresses these through one
  * pool base once a function touches several of them */
 static char gSndState[0x428]; /* GUESS: size (0x400..0x428 is never referenced) */
@@ -134,7 +128,7 @@ static s32 sDefer[0x100];
 static s32 sCmdQueue[0x100];
 static s32 sOut[8];
 static s32 sIn[8];
-s32 sVoice[14];
+AXVPB* sVoice[14];
 
 /* small state (sdata/sbss) */
 /* .sbss 0x80344670..0x803446A0, allocated in reverse order of definition */
@@ -188,12 +182,12 @@ void sndSysSetBit0(s32 v)
 }
 
 /* 0x8004245C  cmd 0x17 */
-s32 sndCmd17(s32 a, s32 b)
+s32 sndCmd17(u8* a, s32 b)
 {
     volatile s32 _fpad[2];
 
     memset(sIn, 0, 0x20);
-    sIn[0] = a;
+    sIn[0] = (s32)a;
     sIn[1] = b;
     if (sMode != 0) {
         return b;
@@ -349,7 +343,7 @@ s32 sndCmdD(void)
 }
 
 /* 0x80042940  register callback pair */
-s32 sndRegisterPair(s32* items, s32 count, s32 tag)
+s32 sndRegisterPair(s32* items, s32 count, DcsResp* tag)
 {
     s32 i;
 
@@ -362,13 +356,13 @@ s32 sndRegisterPair(s32* items, s32 count, s32 tag)
     for (i = 0; i < count; i++) {
         sCmdQueue[sCount2++] = items[i];
     }
-    ((s32*)sPendingNodes)[sCount1++] = tag;
+    sPendingNodes[sCount1++] = tag;
     sndSysFlush();
     return count;
 }
 
 /* 0x800429F4 */
-s32 sndRegisterList(s32* items, s32 count)
+s32 sndRegisterList(u32* items, s32 count)
 {
     volatile s32 _fpad[2];
     s32 i;
@@ -381,10 +375,8 @@ s32 sndRegisterList(s32* items, s32 count)
 }
 
 /* 0x80042A5C  cmd 0x4, by name */
-s32 sndCmd4(char* name, s32 b, s32 c, DcsResp* outp)
+s32 sndCmd4(char* name, s32 b, s32 c, DcsResp* outp, s32 mode)
 {
-    volatile s32 _fpad[2];
-
     if (sHeldNode != 0) {
         return -1;
     }
@@ -502,10 +494,8 @@ s32 sndCmd1(void)
 }
 
 /* 0x80042DF8  per-frame poll / cmd 0x2 */
-s32 sndSysUpdate(void)
+s32 sndSysUpdate(f32 time)
 {
-    volatile s32 _fpad[2];
-
     adsPoll();
     if (sReset != 0) {
         DcsResp* held = sHeldNode;
@@ -560,7 +550,7 @@ void sndTestStartAll(void)
 
     if (sSndActive != 0) {
         for (i = 0; i < 14; i++) {
-            sndVoiceStart((AXVPB *)sVoice[i]);
+            sndVoiceStart(sVoice[i]);
         }
     }
 }
@@ -572,26 +562,24 @@ void sndTestStopAll(void)
 
     if (sSndActive != 0) {
         for (i = 0; i < 14; i++) {
-            sndVoiceStop((AXVPB *)sVoice[i]);
+            sndVoiceStop(sVoice[i]);
         }
     }
 }
 
 /* 0x80043050 */
-s32 sndTestAcquire(void)
+s32 sndTestAcquire(s32 arg)
 {
-    volatile s32 _fpad[2];
-
     s32 i;
 
     if (sSndActive == 0) {
         sSndActive = 1;
         ARGetBaseAddress();
         for (i = 0; i < 14; i++) {
-            s32 voice = AXAcquireVoice(0x1f, 0, 0);
+            AXVPB* voice = (AXVPB*)AXAcquireVoice(0x1f, 0, 0);
 
             sVoice[i] = voice;
-            sndVoiceSetParams((AXVPB *)sVoice[i], 0, 0, -0x3e8, -0x3e8,
+            sndVoiceSetParams(sVoice[i], 0, 0, -0x3e8, -0x3e8,
                               0x40, 0x40, 0);
         }
         AXRegisterCallback(sndTestAXCallback);

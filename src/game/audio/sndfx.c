@@ -11,6 +11,7 @@
 #include "game/sys/ml_mem.h"
 #include "game/sys/main.h"
 #include "game/mb/mb_particle.h"
+#include "game/audio/soundmgr.h"
 
 
 /* Sound bank file: header with three tables (modes, entries, per-sound info). */
@@ -85,15 +86,6 @@ typedef struct TempTrack { /* first 0x18 bytes of Xbox temptrackdata */
     /* 0x14 */ s32 tid;
 } TempTrack;
 
-typedef struct DcsResp { /* Xbox DcsResp */
-    /* 0x00 */ s32 handle;
-    /* 0x04 */ volatile s32 status; /* written by the asynchronous side */
-    /* 0x08 */ u32 response;
-    /* 0x0C */ void (*complete)();
-    /* 0x10 */ void *user;
-    /* 0x14 */ s32 user2;
-} DcsResp;
-
 typedef struct temptrackdata { /* Xbox temptrackdata */
     TempTrack req;
     DcsResp dcsresp;
@@ -166,14 +158,10 @@ AudioQueEntry sQue[2][16];
 CH_INFO sChan[12];
 DcsResp sStrmMsg;
 
-extern s32 sndSysUpdate(f32);
 extern f64 DistanceToClosestPlayer(f32 *);
 extern s32 AudioAng(f32 *pos);
 extern s32 AudioKillMask(u32);
 extern void AudioTrackRegister(s32, s32, s32, s32, s32);
-extern s32 sndRegisterPair(s32 *arg0, s32 arg1, DcsResp *msg);
-extern void sndRegisterList(u32 *, s32);
-extern void sndCmdD(void);
 
 f32 sndFxQueAddEx(s32, s32, s32, s32, s32, f32, f32);
 s32 sndFxQueUpdate(void);
@@ -191,20 +179,7 @@ void AudioStreamEndCbOnce(void);
 s32 AudioSetMode(const char *name);
 int sprintf(char *buf, const char *fmt, ...);
 int strncmp(const char *, const char *, s32);
-void sndTestAcquire(s32);
 void sndDeferSlot(void);
-void sndSysSetBit0(s32);
-void sndSysSetBit1(s32);
-s32 sndSysFrameCallback(void);
-s32 sndCmd4(char *path, s32 size, s32 data, DcsResp *msg, s32 mode);
-s32 sndCmd7(s32, u16 *, u16 *);
-s32 sndCmd8(const char *, s32, s32);
-s32 sndCmdA(s32, s32, s32, void *);
-s32 sndCmdB(void);
-s32 sndCmdC(void);
-s32 sndCmd6(void);
-void sndCmd18(s16);
-void sndCmd1();
 void sndCmd3();
 
 /* Every function of this file, in file order. */

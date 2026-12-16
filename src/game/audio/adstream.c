@@ -62,7 +62,7 @@ extern s32 sConfig;
 /* .bss */
 ADSTREAM gADS[1];
 ARQRequest gAdsArqRequest[2];
-extern AXVPB *sVoice[14];
+extern AXVPB *sVoice[14]; /* audio/soundmgr.c; own AXVPB view, see game/audio/soundmgr.h */
 
 extern s32 FileBufOpen(void *file);
 extern void sndVoiceSetVolume(AXVPB *voice, s32 volume); /* own AXVPB view; see g3d/sndvoice.h */

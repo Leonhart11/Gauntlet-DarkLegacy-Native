@@ -23,6 +23,7 @@
 #include "game/ps2/fakelib.h"
 #include "game/sys/ml_mem.h"
 #include "game/audio/adstream.h"
+#include "game/audio/soundmgr.h"
 
 extern "C" {
 #undef NULL
@@ -39,8 +40,6 @@ u32 ReadU32LE(u8* src);
 u32 ReadF32LE(u8* src);
 void* memcpy(void* dst, const void* src, u32 n);
 void* memset(void* dst, int c, u32 n);
-s32 sndCmd16(s32);
-s32 sndCmd17(u8* arg0, s32 arg1);
 void VQYCbCrToRGB(void* arg0, u8* p);
 void VQCodebookToYUY2(void* arg0, u8* src, s32 n);
 void VQCodebookToUYVY(void* arg0, u8* src, s32 n);

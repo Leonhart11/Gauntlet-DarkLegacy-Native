@@ -8,6 +8,7 @@
 #include "game/sys/ml_mem.h"
 #include "game/sys/main.h"
 #include "game/mb/mb_blit.h"
+#include "game/audio/soundmgr.h"
 
 typedef struct ElevSound { /* elev_sound[]: per-elevator-type sound ids */
     s32 move; /* "S_%sROTATE" / "S_ELV%s%c" loop */
@@ -104,8 +105,6 @@ extern char* strcat(char*, const char*);
 extern char* strcpy(char*, const char*);
 extern void modify_sandglass(f32, f32);
 extern s32 sumnerSpeechActive(void);
-extern s32 sndSysFrameCallback(void);
-extern void sndSysSetBit0(s32);
 extern s32 level_intro_state;
 extern s32 num_joined_players;
 extern s32 gNextLevelWorld;

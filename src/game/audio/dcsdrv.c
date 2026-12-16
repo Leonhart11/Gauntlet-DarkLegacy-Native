@@ -16,6 +16,7 @@
 #include "game/audio/mempool.h"
 #include "game/audio/buffile.h"
 #include "game/audio/adstream.h"
+#include "game/audio/soundmgr.h"
 
 /* audio/dcs.c functions as this driver calls them: the definitions take
  * one argument (see game/audio/dcs.h). */
@@ -60,9 +61,6 @@ s32 mono_forced;
 void* ads;
 u32 gDcsCommand;
 u8 sWorkerThreadCreated;
-extern s32 sConfig;
-extern s32 sPending;
-extern s32 sReset;
 
 void mathStub1b__Fv();
 void mathStub0__Fv();

@@ -21,6 +21,7 @@
 #include "game/mb/mb_font.h"
 #include "game/mb/mb_blit.h"
 #include "game/anim/atree.h"
+#include "game/audio/soundmgr.h"
 
 typedef struct Vec3f {
     f32 x, y, z;
@@ -74,7 +75,6 @@ typedef struct NamePair {
 
 
 /* ---- other TUs ---- */
-void sndTestStopAll(void);
 void vibrators_off(void);
 void msgUpdate();
 int strcmp(const char *a, const char *b);

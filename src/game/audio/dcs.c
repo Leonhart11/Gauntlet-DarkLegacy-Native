@@ -6,6 +6,7 @@
 #include "game/sys/ml_mem.h"
 #include "game/audio/mempool.h"
 #include "game/audio/buffile.h"
+#include "game/audio/soundmgr.h"
 
 
 
@@ -59,7 +60,6 @@ static ARQRequest dcsAramReq;
  * (name and type unknown; ARAM transfers need 32-byte alignment). */
 static u8 dcsUnusedBuf[0x8000] ATTRIBUTE_ALIGN(32);
 
-extern AXVPB* sVoice[14];
 
 /* .data */
 u32 dcsSecretCode[16] = {
