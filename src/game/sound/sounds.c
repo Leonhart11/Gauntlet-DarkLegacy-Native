@@ -11,6 +11,7 @@
 #include "game/mb/mb_blit.h"
 #include "game/audio/soundmgr.h"
 #include "game/audio/sndfx.h"
+#include "game/world/tower.h"
 
 /* Slice of Xbox audio_data (level_data.audio): stream name/area info. */
 struct audio_data {
@@ -78,7 +79,6 @@ extern void sprintf(char*, const char*, ...);
 extern char* strcat(char*, const char*);
 extern char* strcpy(char*, const char*);
 extern void modify_sandglass(f32, f32);
-extern s32 sumnerSpeechActive(void);
 extern s32 level_intro_state;
 extern s32 num_joined_players;
 extern s32 gNextLevelWorld;

@@ -35,6 +35,7 @@
 #include "game/world/dyngrid.h"
 #include "game/world/world.h"
 #include "game/world/newcam.h"
+#include "game/world/tower.h"
 
 /*
  * game/game/gamemain.c -- the top-level game-flow TU (a slice of it).
@@ -139,7 +140,6 @@ extern void  ShopLoadData(void);
 extern void  LoadItems(void);
 extern void  EndFireScroll(void);
 extern void  DeleteOptionBlits(void);
-extern void  SumnerEnd(void);
 extern void  ResetPlayerMissiles(void);
 extern void  ClearAllPlyrData(void);
 extern void  InitializeClockIRQ(void);
@@ -343,9 +343,6 @@ extern Item* sSpecialItem10;
 extern s32 hot_voice1;
 extern s32 hot_voice2;
 extern f32 therm_dist_scale;
-extern s32 PlayerHasShard(s32 player, s32 shard);
-extern s32 PlayerHasRune(s32 player, s32 rune);
-extern s32 GetWorldOrder(s32 world);
 
 extern s32  opt_restart_request;
 extern s32  good_wiz_exit_timer;
@@ -359,11 +356,9 @@ extern s32  gCurLevelIdx;
 extern s32  gNextLevelWorld;
 extern s32  gNextLevelLevel;
 extern void SetScrollLevelMsgList(s32 mode, void* list);
-extern void sumnerUpdatePresence(void);
 void GauntWorldInit(void);
 extern void player_store_in_save(void* pl);
 extern void PlayerRestoreState(s32 player);
-extern void EnterTower(void);
 extern void InitCamera(s32 mode);
 extern u32  active_player_mask;
 extern void load_player(s32 player);
@@ -403,7 +398,6 @@ extern void AudioClearInputFlag(void);
 extern void init_targets(void);
 extern void end_all_optmenus(void);
 extern void FireScrollReset(void);
-extern void TowerInit(void);
 extern void load_options(void);
 extern void enemy_update(void);
 extern void do_flyby(void);
@@ -431,7 +425,6 @@ extern s32  do_gamemovie(void);
 extern s32  do_shop(void);
 extern s32  check_active_players(void);
 extern s32  init_mapscreen(s32 a, s32 b);
-extern void towerRecordLevelBeaten(u32 a, s32 b);
 
 /* Same-TU entry points; deferred inlining also sees later definitions. */
 void default_options(void);

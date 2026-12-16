@@ -11,6 +11,7 @@
 #include "game/anim/atree.h"
 #include "game/audio/sndfx.h"
 #include "game/sound/sounds.h"
+#include "game/world/tower.h"
 
 /* ------------------------------------------------------------------ */
 /* menu structures                                                     */
@@ -158,7 +159,6 @@ typedef struct PLAYERREC {
 /* data                                                                */
 /* ------------------------------------------------------------------ */
 
-extern const s32 crystal_order[];
 extern PADREC PlayerControl[];
 extern PLAYERREC gPlayers[];
 extern u32 pad_edges[];
@@ -254,13 +254,7 @@ void player_save_controls(s32);
 void init_player_select(s32);
 void init_shop(s32);
 void ClearAllPlayerControls(s32);
-void SumnerHintsActivate(s32);
 void OSSetSoundMode(u32);
-s32 WorldOpen(s32);
-s32 towerGetRuneNearStat(s32, s32);
-s32 towerAllPlayersMetLevelReq(s32);
-s32 PlayerHasShard(s32, s32);
-s32 PlayerHasRune(s32, s32);
 s32 GetScrollListMsg(s32, s32, s32, s32);
 void *StartFireScroll(char *, s32, s32, s32, s32, s32, s32, f32);
 

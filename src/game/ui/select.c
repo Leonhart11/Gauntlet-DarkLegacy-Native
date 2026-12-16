@@ -11,6 +11,7 @@
 #include "game/mb/mb_blit.h"
 #include "game/sound/sounds.h"
 #include "game/world/hiscore.h"
+#include "game/world/tower.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -647,7 +648,6 @@ extern s32 lbl_80344BA0;
 extern s32 lbl_80344BA4;
 extern s32 sLastWorldLevel;
 extern void AllocMBMem(void);
-extern void towerUpdateCurWorldObj(void);
 extern void PlayersRestoreHealth(void);
 
 /* ------------------------------------------------------------------ */

@@ -15,6 +15,7 @@
 #include "game/mb/mb_blit.h"
 #include "game/audio/sndfx.h"
 #include "game/sound/sounds.h"
+#include "game/world/tower.h"
 
 /* Xbox shop_item (0x50). */
 typedef struct ShopItem {
@@ -1090,7 +1091,6 @@ void AllocMBMem(void);
 void GameDataInit(s32, s32, s32);
 void PlayersRestoreHealth(void);
 void SelectLoadStart(void);
-void towerUpdateCurWorldObj(void);
 void init_shop(s32 arg0) {
     s32 i;
     Player *p;

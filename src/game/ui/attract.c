@@ -16,6 +16,7 @@
 #include "game/sound/sounds.h"
 #include "game/world/glue.h"
 #include "game/world/newcam.h"
+#include "game/world/tower.h"
 
 typedef struct {
     s32 x;
@@ -96,7 +97,6 @@ extern s32 gLevelBeatenLevel;
 extern s32 gLevelBeatenWorld;
 extern s32 gLastRealmLevel;
 extern s32 gLastRealmWorld;
-extern s32 tower_enter_count;
 extern s32 game_mode_timer;
 extern s32 exit_attract_pending;
 extern s32 lbl_803447C0;

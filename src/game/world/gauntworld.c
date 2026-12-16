@@ -25,6 +25,7 @@
 #include "game/world/dyngrid.h"
 #include "game/world/world.h"
 #include "game/world/newcam.h"
+#include "game/world/tower.h"
 
 /* ---- world animation (worldinfo.h only forward-declares these) ---- */
 struct worldanim {
@@ -307,7 +308,6 @@ void ProcessSpewItems(void);
 void StartEnterFX(f32 *);
 void TransitionBlitShow(s32);
 s32 DeleteEffect(s32 handle, s32 arg1);
-s32 towerGetRuneNearStat(s32, s32);
 void CritterInitAllMoves(void);
 void SetupEnemyTexMods(void);
 void LoadEnemy(s32, s32);
@@ -324,7 +324,6 @@ void DoPlayerTexMods(s32);
 void AppendBigapePowerupsToScene(void);
 void mini_inventory_setup(void);
 void InitEffects(void);
-void SumnerInit(void);
 char *strcpy(char *, const char *);
 int toupper(int c);
 

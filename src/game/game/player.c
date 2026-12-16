@@ -25,6 +25,7 @@
 #include "game/world/glue.h"
 #include "game/world/dyngrid.h"
 #include "game/world/world.h"
+#include "game/world/tower.h"
 /*
  * player.c -- GCN PLAYER.OBJ (shell3D.pdb module .\Release\PLAYER.OBJ), FULL MODULE.
  *
@@ -2324,10 +2325,6 @@ static PupCheat Cheats[18] = {
 };
 
 /* this TU's .data (unclaimed) */
-extern s32 tower_boss_req[];   /* crystal totals per color {0,15,100,...,250} */
-extern char crystal_names[][8];  /* crystal color names, 8-byte entries "TOWER".. */
-extern s32 garg_item_totals[];   /* boss-item totals {12,20,28} */
-extern char garg_item_names[][14];  /* boss item names, 0xE entries "FANGS".. */
 /* The HUD name/flag tables (0x801200B0..0x80120598) sit inside the
  * tb_info .data blob; the original code addressed them off the blob
  * base with folded byte offsets (target asm: 1128/1212/1276/1340/2384). */
@@ -2404,11 +2401,6 @@ void* it_blit;
 s32 player_windows_on;
 s32 key_blit_idx;
 u32 opt_force_player;
-extern s32 tower_enter_count;
-extern s32 sumner_anim_oneshot;
-extern f32 sumner_appear_time;
-extern s32 gSumnerReady;
-extern s32 sumner_anim_idx;
 extern s32 gMessageActive;
 extern s32 gGameBusy;
 extern s32 gTriggerCameraState;
@@ -2446,11 +2438,6 @@ extern void add_target(void *mat);
 extern s32 DamageColor(u32 flags);
 
 /* tower / sounds / messages */
-extern s32 towerBossStatus(s32 player, s32 which);
-extern s32 towerGetLevelRecord(s32 player, s32 which);
-extern void towerClearRuneNear(s32 player, s32 track);
-extern void TowerCheckMessages(s32 a);
-extern s32 sumnerSpeechActive(void);
 extern f32 msgUpdate(void);
 extern s32 msgPost(s32 code, s32 player, void* arg);
 extern s32 FindStringMessageListSub_8001FC4C(s32 list, void *name);
@@ -4374,7 +4361,6 @@ BOOL PlayerSelecting(s32 arg0) {
 
 
 extern s32 FireScrollActive(void);
-extern void DoWaveEndAudio(void);
 
 void do_exit(u8 *arg0, s32 arg1) {
     f32 x;
@@ -5163,14 +5149,12 @@ extern s32 lbl_803447C0;      /* widescreen/mode flag (rune13 blit) */
 extern f64 __fabs(f64 x);
 
 extern s32 FireScrollActive(void);
-extern void DoWaveEndAudio(void);
 /* Signatures from the animation-tree owner. Consumers outside the two
  * typed Player trees still use explicit adapters for unrecovered records. */
 extern s32 DeleteEffect(s32 effect, s32 mode);
 /* PlaceItem: game/item.h (items.c defines Item* PlaceItem(s32, s32, char*,
  * void*); this TU's old `s32* PlaceItem(..., f32*)` was a wrong redeclaration). */
 /* AddItem: game/item.h (items.c defines Item* AddItem(void*, void*)). */
-extern void playerGiveGargItem(s32 player, s32 track, s32 sub);
 extern void sel_set_inactive(s32 player);
 extern s32 other_players_next_level(s32 player);
 extern void controls_remove_active_player(s32 player);
@@ -5971,14 +5955,12 @@ extern s32 lbl_803447C0;      /* widescreen/mode flag (rune13 blit) */
 extern f64 __fabs(f64 x);
 
 extern s32 FireScrollActive(void);
-extern void DoWaveEndAudio(void);
 /* Signatures from the animation-tree owner. Consumers outside the two
  * typed Player trees still use explicit adapters for unrecovered records. */
 extern s32 DeleteEffect(s32 effect, s32 mode);
 /* PlaceItem: game/item.h (items.c defines Item* PlaceItem(s32, s32, char*,
  * void*); this TU's old `s32* PlaceItem(..., f32*)` was a wrong redeclaration). */
 /* AddItem: game/item.h (items.c defines Item* AddItem(void*, void*)). */
-extern void playerGiveGargItem(s32 player, s32 track, s32 sub);
 extern void sel_set_inactive(s32 player);
 extern s32 other_players_next_level(s32 player);
 extern void controls_remove_active_player(s32 player);
@@ -7459,14 +7441,12 @@ extern s32 lbl_803447C0;      /* widescreen/mode flag (rune13 blit) */
 extern f64 __fabs(f64 x);
 
 extern s32 FireScrollActive(void);
-extern void DoWaveEndAudio(void);
 /* Signatures from the animation-tree owner. Consumers outside the two
  * typed Player trees still use explicit adapters for unrecovered records. */
 extern s32 DeleteEffect(s32 effect, s32 mode);
 /* PlaceItem: game/item.h (items.c defines Item* PlaceItem(s32, s32, char*,
  * void*); this TU's old `s32* PlaceItem(..., f32*)` was a wrong redeclaration). */
 /* AddItem: game/item.h (items.c defines Item* AddItem(void*, void*)). */
-extern void playerGiveGargItem(s32 player, s32 track, s32 sub);
 extern void sel_set_inactive(s32 player);
 extern s32 other_players_next_level(s32 player);
 extern void controls_remove_active_player(s32 player);

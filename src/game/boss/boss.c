@@ -10,6 +10,7 @@
 #include "game/sound/sounds.h"
 #include "game/world/glue.h"
 #include "game/world/worldcol.h"
+#include "game/world/tower.h"
 
 
 typedef struct PowerupItemView {
@@ -115,8 +116,6 @@ void SfxSetMorph(s32, s32, s32, f32);
 int sprintf(char *, const char *, ...);
 void add_target(void *);
 void StartGoodWizard(void);
-s32 GetWorldOrder(s32);
-void PlayerGiveRune(s32, s32);
 s32 InitCustomEffect(s32, char *, s32, s32);
 extern u32 CritterTypeLoaded();
 extern PowerupItemView *CritterNewInst(s32, s32, void *);

@@ -14,6 +14,7 @@
 #include "game/world/glue.h"
 #include "game/world/dyngrid.h"
 #include "game/world/world.h"
+#include "game/world/tower.h"
 
 /* auto/text_8008091C.c: get_player_pos from sabishii-bit's draft of get_player_pos (game/game/pmotion.c): their file with the other functions removed, names mapped to this project's symbols. */
 /*
@@ -1854,7 +1855,6 @@ extern s32 gSplashTex;
 extern void* FloorCollide(f32* pos, void* out, s32 flag, s32 mode, f32 radius,
                           f32 dy1, f32 dy2);
 extern s32 OtherPlayerOnOtherMovingObject(s32 i, u8* obj);
-extern s32 sumnerSpeechActive(void);
 extern s32 player_collis_exit(void* p);
 extern s32 msgPost(s32 code, s32 player, void* arg);
 extern s32 damage_player(s32 i, f32 dmg, s32 mode, s32 flags, f32* dir);

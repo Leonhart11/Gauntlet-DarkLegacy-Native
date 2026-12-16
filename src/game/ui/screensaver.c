@@ -24,6 +24,7 @@
 #include "game/audio/soundmgr.h"
 #include "game/audio/sndfx.h"
 #include "game/sound/sounds.h"
+#include "game/world/tower.h"
 
 typedef struct Vec3f {
     f32 x, y, z;
@@ -106,8 +107,6 @@ void PlayerControls(void);
 void ClockOncePerFrame(void);
 s32 CheckSoftReset(void);
 s32 LoadGauntWorldDone(s32, s32);
-s32 towerGetRuneNearStat(s32, s32);
-s32 PlayerHasRune(s32, s32);
 
 extern void *gWinGlobals;
 extern int gGameBusy;
@@ -119,7 +118,6 @@ extern u32 gClockStepTicks;
 extern u64 gControllerButtons;
 extern void *sPowerupsBuf;
 extern s32 options_state;
-extern s32 tower_boss_req[];
 extern u32 pad_edges[];
 extern u32 pad_levels[];
 extern Player gPlayers[4];

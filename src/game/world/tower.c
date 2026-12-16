@@ -1,4 +1,5 @@
 #include "types.h"
+#include "game/world/tower.h"
 #include "game/player.h"
 #include "game/leveldata.h"
 #include "game/effect.h"
@@ -396,7 +397,7 @@ s32 towerAllPlayersMetLevelReq(s32 arg0) {
     return 0;
 }
 
-s16 towerGetLevelRecord(s32 arg0, s32 arg1) {
+s32 towerGetLevelRecord(s32 arg0, s32 arg1) {
     Player *p = &gPlayers[arg0];
     return p->save.stuff[p->character].completion1[arg1];
 }
@@ -2011,12 +2012,12 @@ s32 sumnerCheckLevelUp(void) {
 
 /* Functions from 0x800A4708 to 0x800A471C, found by decomp-toolkit. */
 
-void SumnerHintsActivate(void) {
+void SumnerHintsActivate(s32 player) {
     sumner_anim_idx = 4;
     sumner_anim_oneshot = 1;
 }
 
-s32 SumnerAnimate(void) {
+s32 SumnerAnimate(s32 wobj) {
     if (0.0 == sumner_hint_time) {
         sumner_anim_idx = 3;
         sumner_anim_oneshot = 1;
