@@ -69,6 +69,7 @@ void* memcpy(void* dst, const void* src, u32 size);
 char* strcpy(char* dst, const char* src);
 char* strcat(char* dst, const char* src);
 
+/* the n-th word of a request; base has no single type across the callers */
 #define DCS_REQUEST_ARG(base, n) \
     (*(s32*)((u8*)(base) + ((n) * sizeof(s32))))
 

@@ -787,7 +787,7 @@ void pbCameraUpdate()
         vec3Scale__FR4vec3R4vec3f(pk->color, l->color, 128.0f);
         pk->invR2 = one / (l->radius * l->radius);
         pk->intensity = l->intensity * ((PBLIGHTBLOCK*) g->attribute_p)->ambient;
-        *(f32*) ((u8*) g->attribute_p + ri + 0x25C) = l->radius;
+        *(f32*) ((u8*) g->attribute_p + ri + 0x25C) = l->radius; /* PBGLOBAL_ATTRIBUTE layout not settled (see AGENTS.md R2) */
         count++;
         ri += 4;
         pi += 0x20;

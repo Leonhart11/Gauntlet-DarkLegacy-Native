@@ -868,7 +868,7 @@ void AnimateNode(anode *node, animinfo *anim, s32 arg2) {
     s32 frame;
     s32 ret;
 
-    if (*(s16 *)((u8 *)anim->seqheader + anim->animseq * 0x30 + 0x2A) & 1) {
+    if (*(s16 *)((u8 *)anim->seqheader + anim->animseq * 0x30 + 0x2A) & 1) { /* atreeseq.flags; typed, the code changes */
         frame = anim->numframes - (s32)(0.5 + anim->frame) - 1;
     } else {
         frame = (s32)(0.5 + anim->frame);

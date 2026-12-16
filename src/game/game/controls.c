@@ -1143,7 +1143,7 @@ void PlayerControls(void) {
                         e->fireang = right_jstick_ang[idx];
                         e->firemag = mag;
                     } else {
-                        v = *(u32 *)((u8 *)plr_levels2 + idx * sizeof(u32));
+                        v = *(u32 *)((u8 *)plr_levels2 + idx * sizeof(u32)); /* plr_levels2[idx]; indexed, the code changes */
                         if (v) {
                             hi = joy_tables.dir[(v & 0xF0) >> 4];
                             lo = joy_tables.dir[v & 0xF];
