@@ -4,6 +4,7 @@
  * Matching: built with cflags_demo (exceptions on, -str reuse,readonly).
  */
 #include "types.h"
+#include "game/ps2/ml_error.h"
 
 /* ---- libc ------------------------------------------------------------- */
 int sprintf(char* dst, const char* fmt, ...);
@@ -76,7 +77,6 @@ void dcsAramRead(u32 src, void* dst, u32 len);
 /* ---- misc game services ---------------------------------------------- */
 u8* GetHiMemCacheTop(void);
 s32 FileSystemReading(void);
-void bulletproof_printf(const char* fmt, ...);
 void pbPulseTime(void);
 void serve_busy(s32 flags);
 

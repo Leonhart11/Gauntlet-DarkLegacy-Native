@@ -2,6 +2,7 @@
 #include "common.h"
 #include "game/ps2/ml_timer.h"
 #include "game/ps2/ml_text.h"
+#include "game/ps2/ml_error.h"
 
 void DEMOInit(s32);
 void ARInit(s32, s32);
@@ -112,7 +113,6 @@ s32 MBNewBlit(char *, s32, s32);
 void MBCameraUpdate(f32 *, f32 *);
 void MBEndFrame(void);
 void MBOX_ResetUnlockedModels(s32);
-void bulletproof_printf(char *, ...);
 void serve_io(void);
 void adsPoll(void);
 s32 BytesFree(void);
@@ -133,7 +133,6 @@ void default_options(void);
 void init_psx2(s32);
 void MBInit(void);
 void MBWindowZoom(f32);
-void InitErrors(s32, s32);
 void InitMemHandler(void);
 void pbDmaSchedule(s32, char *, s32);
 void pbLoadPalettes(void);

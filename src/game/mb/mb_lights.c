@@ -18,6 +18,7 @@
  */
 #include "types.h"
 #include "game/ml_fmath.h"
+#include "game/ps2/ml_error.h"
 
 /* g3d scene / render context reached via gWinGlobals (window/model-mgr ctx). */
 typedef struct MBLight {   /* 0x20 */
@@ -52,7 +53,6 @@ typedef struct MBWinGlobals {
 
 extern MBWinGlobals* gWinGlobals;    /* 0x80344FC0 */
 
-extern void ErrorPrintf(const char* fmt, ...);
 
 /* light_default_dir @0x80115D70 : {-0.3f, -1.4f, 1.0f} */
 static const f32 light_default_dir[3] = {-0.3f, -1.4f, 1.0f};

@@ -2,6 +2,7 @@
 #include "common.h"
 
 #include "game/ps2/ml_text.h"
+#include "game/ps2/ml_error.h"
 /*
  * player.c -- GCN PLAYER.OBJ (shell3D.pdb module .\Release\PLAYER.OBJ), FULL MODULE.
  *
@@ -2874,9 +2875,6 @@ extern void *memset(void *, int, unsigned long);
 extern int rand(void);
 extern s32 strncmp(void *a, void *b, u32 n);
 extern void* memcpy(void* d, const void* s, u32 n);
-extern void FatalError(void *text, s32 errorCode);
-extern void FatalErrorf(void *fmt, ...);
-extern int bulletproof_printf(void *fmt, ...);
 extern void* AllocMem(u32 size);
 extern void* AllocFile(void *wad, void *name);
 extern int MLMReadFile(void *wad, void *name, int maxLen, void* dest);
@@ -2916,7 +2914,6 @@ extern s32 SetupAtreeList(void* hdr, s32 arg1, s32 slot);
 extern void UpdateObjOffsets(void *mat, void *fwd, void *pos);
 extern void ShopLoadData(void);
 extern s32 InLevel(void *entry);
-extern void ErrorPrintf(void *fmt, ...);
 extern void SfxDeleteParented(void *node, s32 a, s32 player);
 /* ---- externs hoisted from the merged units ---- */
 extern s32 gBoss398;

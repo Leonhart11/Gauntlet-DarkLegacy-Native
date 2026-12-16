@@ -1,5 +1,6 @@
 /* game/g3d/auxanim.c: 0x800183FC-0x80019090. From sabishii-bit's Gauntlet decomp (game/g3d/auxanim.c), names mapped to this project's symbols. */
 #include "types.h"
+#include "game/ps2/ml_error.h"
 
 /* Gauntlet Dark Legacy texture-mod / object-animation subsystem.
  * Real function names are from the Xbox build's AUXANIM.OBJ (shell3D.pdb).
@@ -69,8 +70,6 @@ extern void MBTreeSetAltTex(int a, int b, int c, int d);
 extern void MBTreeSetUVScaleAdd(float uScale, float uAdd, float vScale, float vAdd,
                                 int node, int recurse);
 extern int MBOX_ReallyFindObject(OANIM* node, int a, int b, int c);
-extern void FatalError(char* msg, int code);
-extern void ErrorPrintf(char* fmt, ...);
 
 float CalcTexScroll(float t, float lo, float hi, int frame, float* out);
 

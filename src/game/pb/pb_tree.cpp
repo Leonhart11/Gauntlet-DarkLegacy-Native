@@ -1,4 +1,5 @@
 /* game/pb/pb_tree.cpp: 0x800C79E4-0x800C8044. From sabishii-bit's Gauntlet decomp (game/pb/pb_tree.cpp), names mapped to this project's symbols. */
+#include "game/ps2/ml_error.h"
 /*
  * pb_tree.cpp - scene-tree traversal + per-node render dispatch (PB_TREE.OBJ).
  *
@@ -109,8 +110,6 @@ void MulMat4Scale(mat44* a, void* b, mat44* dst, f32* scale);
 void ScaleMat3Vec3(mat44* dst, mat44* a, vec3* v);
 
 /* ps2/ml_error.c */
-void FatalError(const char* text, s32 errorCode);
-void ErrorPrintf(const char* format, ...);
 
 extern PBWINGLOBALS* gWinGlobals;
 extern char* gMBCurWindow;      /* current MB window (mb_window.c) */

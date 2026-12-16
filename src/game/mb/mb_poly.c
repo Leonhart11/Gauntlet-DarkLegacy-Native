@@ -17,6 +17,7 @@
  */
 #include "types.h"
 #include "game/pbwindow.h"
+#include "game/ps2/ml_error.h"
 /* ---- from dolphin/gx/GXVert.h ---- */
 #ifndef _DOLPHIN_GX_GXVERT_H_
 #define _DOLPHIN_GX_GXVERT_H_
@@ -239,7 +240,6 @@ typedef struct TexInfo {
 } TexInfo;
 
 void* memset(void* p, int c, u32 n);
-void ErrorPrintf(const char* fmt, ...);
 PolyContext* MBNewNode(s32 a, void* cfg, s32 n); /* MB hash/context create */
 TexInfo* MBRomTexPtr(s32 tex);                      /* texture bind/lookup */
 void MulVec4Mat4(PolyVert* v, void* out, void* xf); /* xform vertex */

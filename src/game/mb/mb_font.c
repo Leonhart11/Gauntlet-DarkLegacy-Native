@@ -7,6 +7,7 @@
  * (all held in the 0x80344E10.. sdata block).
  */
 #include "types.h"
+#include "game/ps2/ml_error.h"
 
 /* Queued text message: 44-byte records. */
 typedef struct MBTextMsg {
@@ -80,8 +81,6 @@ s32 font_count;
 extern u8* gWinGlobals;
 
 
-extern void FatalError(const char* msg, s32 code);
-extern void ErrorPrintf(const char* fmt, ...);
 extern u32 strlen(const char* s);
 extern char* strcpy(char* d, const char* s);
 extern void* MBCreateBlit(s32, s32, s32, s32, s32, s32);

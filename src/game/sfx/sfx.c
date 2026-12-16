@@ -1,5 +1,6 @@
 /* game/sfx/sfx.c: 0x800911c8-0x800988a4, merged from 61 single-function units. */
 #include "common.h"
+#include "game/ps2/ml_error.h"
 /* auto/text_80092FC0.c: SuicideExplosion from sabishii-bit's draft of SuicideExplosion (game/sfx/sfx.c): their file with the other functions removed, names mapped to this project's symbols. */
 /* sfx.c -- GCN SFX.OBJ (shell3D.pdb module .\Release\SFX.OBJ), NonMatching.
  *
@@ -861,7 +862,6 @@ typedef struct EffectTexDef {
     s32 a;
     s32 b;
 } EffectTexDef;
-void ErrorPrintf(const char *fmt, ...);
 void CopyMat3(void *src, void *dst);
 void CopyMat4(void *src, void *dst);
 void MBTreeSetFlags(void *node, u32 flags, s32 recurse);

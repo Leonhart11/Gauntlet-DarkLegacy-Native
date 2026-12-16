@@ -3,14 +3,12 @@
 #include "types.h"
 #include "game/controls.h"
 #include "game/player.h"
+#include "game/ps2/ml_error.h"
 
 /* ------------------------------------------------------------------ */
 /* external code                                                       */
 /* ------------------------------------------------------------------ */
 extern void* memset(void* p, int c, size_t n);
-extern void bulletproof_printf(const char* fmt, ...);
-extern void ErrorPrintf(const char* fmt, ...);
-extern void FatalErrorf(const char* fmt, ...);
 extern void serve_memcard(void);
 extern void init_all_dir_info(void);
 extern f32 atan2(f32 y, f32 x);

@@ -2,6 +2,7 @@
 #include "types.h"
 #include "game/ps2/ml_text.h"
 #include "game/mbobject.h"
+#include "game/ps2/ml_error.h"
 
 #ifndef offsetof
 #define offsetof(type, memb) ((u32) & ((type*)0)->memb)
@@ -171,7 +172,6 @@ extern u32 pad_levels[4];
 extern f32 gIdentityMatrix[];
 extern s32 gDiag_DE8;
 extern s32 gDiag_DEC;
-extern s32 gDiag_F00;
 extern s32 gGameBusy;
 extern f32 gClockFrameStep;
 extern u64 gControllerButtons;

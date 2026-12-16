@@ -4,6 +4,7 @@
  * is generated first (pooling 2.0f/0.25f/0.5 first) and stripped by the linker. */
 #include "common.h"
 #include "game/enemy.h"
+#include "game/ps2/ml_error.h"
 
 
 typedef struct PowerupItemView {
@@ -112,7 +113,6 @@ f32 Random(f32);
 void YawVec3(f32 *, f32 *, f32);
 f32 FloorPos(void *pos, s32, f32, f32);
 void UpdateObjWorldMat(void *);
-void ErrorPrintf(const char *fmt, ...);
 int sprintf(char *, const char *, ...);
 s32 MBNewBlit(void *, s32, s32);
 void MBBlitSetAlpha(s32, s32);

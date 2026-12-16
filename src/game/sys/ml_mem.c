@@ -1,5 +1,6 @@
 /* game/sys/ml_mem.c: 0x800BE964-0x800BFC80. From sabishii-bit's Gauntlet decomp (game/sys/ml_mem.c), names mapped to this project's symbols. */
 #include "types.h"
+#include "game/ps2/ml_error.h"
 
 /* Midway library memory + async file system (Xbox ML_MEM.OBJ).
  *
@@ -26,9 +27,6 @@ extern int OSCheckHeap(s32 heap);
 extern void* memset(void* dst, int c, u32 n);
 
 /* ---- diagnostics (ML_ERROR / PB_ERROR, other TUs) ---- */
-extern void bulletproof_printf(char* fmt, ...);
-extern void FatalError(char* fmt, int code);
-extern void FatalErrorf(const char* fmt, ...);
 extern int gErrorCode;
 
 /* ---- CRT / MSL string + printf (other TUs) ---- */
@@ -91,7 +89,6 @@ static int mlmLockStack[8];
 
 /* empty root path; 8 bytes would default to .sdata, but it lives in .data */
 __declspec(section ".data") char mlmRootPath[8] = "";
-extern void ErrorPrintf(const char* fmt, ...);
 
 /* forward decls (address order kept) */
 int do_threaded_io(MLFILE* f);

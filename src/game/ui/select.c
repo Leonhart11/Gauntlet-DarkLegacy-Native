@@ -1,5 +1,6 @@
 /* game/ui/select.c: 0x8008c52c-0x800911c8, merged from 21 single-function units. */
 #include "common.h"
+#include "game/ps2/ml_error.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -901,7 +902,6 @@ extern s32 lbl_80344BA0;
 extern s32 lbl_80344BA4;
 extern s32 sLastWorldLevel;
 extern void AllocMBMem(void);
-extern void InitErrors(s32 startLine, s32 count);
 extern void towerUpdateCurWorldObj(void);
 extern void PlayersRestoreHealth(void);
 extern void mbBlitCvtCoord(void* blit, f32 c);

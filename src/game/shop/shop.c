@@ -7,6 +7,7 @@
 #include "game/controls.h"
 #include "game/player.h"
 #include "game/leveldata.h"
+#include "game/ps2/ml_error.h"
 
 /* Xbox shop_item (0x50). */
 typedef struct ShopItem {
@@ -1109,7 +1110,6 @@ void ShopMusicStart(void);
 void AudioStopSelect(void);
 void AudioSelectReset(void);
 void towerUpdateCurWorldObj(void);
-void InitErrors(s32, s32);
 void init_shop(s32 arg0) {
     s32 i;
     Player *p;

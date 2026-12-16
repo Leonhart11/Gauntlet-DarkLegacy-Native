@@ -9,6 +9,7 @@
 #include "game/leveldata.h"
 #include "game/mbnode.h"
 #include "game/player.h"
+#include "game/ps2/ml_error.h"
 
 /* ENEMY.OBJ owns the parallel type tables at 0x8011AF48..0x8011BFF8.
  * The Xbox PDB corroborates the 36-byte type/desc/prefix record and the
@@ -652,7 +653,6 @@ extern f32 angoff07[];    /* 0x8011C0A4 corner search-angle offsets */
 extern f32 angoff08[];    /* 0x8011C084 guard corner search-angle offsets */
 extern f32 angoff20[];    /* 0x8011C044 flee corner search-angle offsets */
 extern f64 __frsqrte(f64 x);
-extern s32 ErrorPrintf(const char* fmt, ...);
 extern s32 sFlags;            /* 0x803445CC packed config flags */
 extern u64 gControllerButtons;      /* 0x803445C8 config-word pair (hi) + sFlags (lo) */
 extern LookoutParam sLookoutParams[]; /* 0x802584A8, 0x6C-byte waypoints */
@@ -714,7 +714,6 @@ extern void SfxDeleteParented(struct mbnode* n, s32 a, s32 b);
 extern void AtreeDelete(void* atree);               /* free anim tree */
 extern s32 gTriggerCameraState;
 extern s32 enemy_node_deleting;      /* node-delete reentry guard */
-extern s32 ErrorPrintf(const char* fmt, ...);
 
 extern s32 heal_player(Player* player, f32 amount);
 extern void do_heal_players(f32 amount, Player* player, f32 (*matrix)[4]);
@@ -6910,7 +6909,6 @@ extern s32   gEnemyTypeToId[];
 extern void  InitEnemyMissiles(s32 idx);
 extern s32   AllocModel(const char* name, void** outData);
 extern s32   LoadModel(const char* name, void** outData, s32 initTexMods, s32 model);
-extern void  FatalErrorf(const char* fmt, ...);
 extern void  InitTexMods(void* tex, s32 arg1);
 extern f32 gDefaultPlayerPosition[3];
 /* Level variants 4..7 use the retail suffixes A/B/S/F, not a numeric level. */

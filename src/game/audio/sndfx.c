@@ -6,6 +6,7 @@
  * uninitialised globals are laid out in reverse definition order. */
 #include "common.h"
 #include "game/camera.h"
+#include "game/ps2/ml_error.h"
 
 
 /* Sound bank file: header with three tables (modes, entries, per-sound info). */
@@ -163,10 +164,6 @@ AudioQueEntry sQue[2][16];
 CH_INFO sChan[12];
 DcsResp sStrmMsg;
 
-extern void bulletproof_printf(const char *, ...);
-extern void ErrorPrintf(const char *, ...);
-extern void FatalErrorf(const char *, ...);
-extern void FatalError(const char *, s32);
 extern s32 sndSysUpdate(f32);
 extern f32 NormalVector(f32 *);
 extern f64 DistanceToClosestPlayer(f32 *);

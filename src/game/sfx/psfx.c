@@ -2,6 +2,7 @@
 #include "types.h"
 #include "game/effect.h"
 #include "game/mbnode.h"
+#include "game/ps2/ml_error.h"
 
 static const char psfx_str_psys[] = "Unable to generate psys";
 static const char psfx_str_toolarge[] = "pdata file %s: file on disk go too large for buffer";
@@ -184,8 +185,6 @@ int sprintf(char *, const char *, ...);
 s32 FileExists(char *, char *);
 void *AllocFile(char *, char *);
 s32 MLMReadFile(char *, char *, s32, void *);
-void FatalErrorf(const char *, ...);
-void ErrorPrintf(const char *, ...);
 void *AllocMem(s32);
 void PlayerSfxClearData(PlyrSfx *, s32);
 void PlayerSfxInitData(PlayerSfxView *, PlyrSfx *, s32, void *);

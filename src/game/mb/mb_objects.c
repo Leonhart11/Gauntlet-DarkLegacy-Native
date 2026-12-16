@@ -1,4 +1,5 @@
 /* game/mb/mb_objects.c: 0x800B90A4-0x800B9E4C. From sabishii-bit's Gauntlet decomp (game/mb/mb_objects.c), names mapped to this project's symbols. */
+#include "game/ps2/ml_error.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -300,8 +301,6 @@ typedef struct MBRomObj {
 
 /* ---- externs (resolved via symbols.txt) ---- */
 extern void* MBNewNode(void* parent, void* name, int count); /* render-node/tree alloc */
-extern void FatalError(const char* msg, int code);
-extern void ErrorPrintf(const char* fmt, ...);
 extern int MBWorldSphereVisible3(void* p, f32 f);       /* mb_camera.c */
 extern void CopyMat4(void* mtx, MBObjEntry* e);     /* fill entry transform */
 extern void qsort(void* base, u32 num, u32 size,

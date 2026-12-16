@@ -2,6 +2,7 @@
 #include "game/player.h"
 #include "game/leveldata.h"
 #include "game/effect.h"
+#include "game/ps2/ml_error.h"
 /* game/world/tower.c: 0x800a18e8-0x800a4870, merged from 20 single-function units. */
 
 /* ---- shared declarations ---- */
@@ -149,7 +150,6 @@ void SfxSetParent(s32, s32);
 s32 InitCustomEffect(s32, char *, s32, s32);
 void GetWorldMat(s32, void *, s32);
 s32 ExpToLevel(s32);
-void ErrorPrintf(char *, ...);
 int sprintf(char *, char *, ...);
 
 /* Functions from 0x800A18E8 to 0x800A194C, found by decomp-toolkit. */

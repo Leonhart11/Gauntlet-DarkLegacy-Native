@@ -7,6 +7,7 @@
 #include "types.h"
 #include "game/pbwindow.h"
 #include "game/ps2/mathfunc.h"
+#include "game/ps2/ml_error.h"
 
 
 typedef float f32;
@@ -21,13 +22,11 @@ float atan(float x);
 float atan2(float y, float x);
 float sin(float x);
 float cos(float x);
-void ErrorPrintf(const char* fmt, ...);
 void __as__4vec4FRC4vec4(void* d, const void* s);   /* vec4::operator= */
 void __as__4vec3FRC4vec3(void* d, const void* s);   /* vec3::operator= */
 void __as__5mat44FRC5mat44(void* d, const void* s); /* mat44::operator= */
 void vec3Scale__FR4vec3R4vec3f(void* d, void* v, f32 s);
 void identity__5mat44Fv(void* m); /* mat44::identity */
-void bulletproof_printf(const char* fmt, ...);
 
 
 /* PBWINDOW / FIX115 now live in include/game/pbwindow.h */

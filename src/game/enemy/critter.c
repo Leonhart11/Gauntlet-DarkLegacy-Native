@@ -9,6 +9,7 @@
  * plain statics on purpose: compiled early they pool 4.5f/-0.1f in the original order, and mwld strips them.
  */
 #include "common.h"
+#include "game/ps2/ml_error.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -2245,8 +2246,6 @@ extern s32   AddExp(s32 player, s32 amount, s32 kind);
 extern void  HealthMeterUpdate(f32 value, s32 meter);
 extern void *memset(void *dst, int c, u32 n);
 extern void *memcpy(void *dst, const void *src, u32 n);
-extern void  ErrorPrintf(const char *fmt, ...);
-extern void  FatalError(const char *msg, int code);
 extern void  MBRemoveNode(void *node, s32 kind);
 extern void  MBSetObject(MBObject *node, s32 object);
 extern s32   GetWorldMat(void *node, f32 *matrix, f32 *offset);

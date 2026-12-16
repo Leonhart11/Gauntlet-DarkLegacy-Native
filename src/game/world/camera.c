@@ -12,6 +12,7 @@
 #include "common.h"
 
 #include "game/ps2/ml_text.h"
+#include "game/ps2/ml_error.h"
 /* camera.c -- head of CAMERA.OBJ (game camera system), NonMatching.
  *
  * Function names recovered from shell3D.pdb (CAMERA.OBJ) where anchored by a
@@ -2541,8 +2542,6 @@ f32 NormalVector2D(f32* v);
 void MBWindowSetRegion(f32 left, f32 right, f32 top, f32 bottom, f32 depth);
 u32 pbGetTime(void);
 void MBWindowZoom(f32 zoom);
-void ErrorPrintf(char* format, ...);
-void FatalError(char* format, s32 code);
 void* EnemyTypePrefix(s32 enemyType);
 void* AtreeMatch(void* tree, char* name, s32 required);
 void DeleteItem(void* item, s32 immediate);
@@ -4094,8 +4093,6 @@ f32 NormalVector2D(f32* v);
 void MBWindowSetRegion(f32 left, f32 right, f32 top, f32 bottom, f32 depth);
 u32 pbGetTime(void);
 void MBWindowZoom(f32 zoom);
-void ErrorPrintf(char* format, ...);
-void FatalError(char* format, s32 code);
 void* EnemyTypePrefix(s32 enemyType);
 void* AtreeMatch(void* tree, char* name, s32 required);
 void DeleteItem(void* item, s32 immediate);
@@ -5669,8 +5666,6 @@ f32 NormalVector2D(f32* v);
 void MBWindowSetRegion(f32 left, f32 right, f32 top, f32 bottom, f32 depth);
 u32 pbGetTime(void);
 void MBWindowZoom(f32 zoom);
-void ErrorPrintf(char* format, ...);
-void FatalError(char* format, s32 code);
 void* EnemyTypePrefix(s32 enemyType);
 void* AtreeMatch(void* tree, char* name, s32 required);
 void DeleteItem(void* item, s32 immediate);
@@ -6662,8 +6657,6 @@ f32 NormalVector2D(f32* v);
 void MBWindowSetRegion(f32 left, f32 right, f32 top, f32 bottom, f32 depth);
 u32 pbGetTime(void);
 void MBWindowZoom(f32 zoom);
-void ErrorPrintf(char* format, ...);
-void FatalError(char* format, s32 code);
 void* EnemyTypePrefix(s32 enemyType);
 void* AtreeMatch(void* tree, char* name, s32 required);
 void DeleteItem(void* item, s32 immediate);
@@ -9964,8 +9957,6 @@ f32 NormalVector2D(f32* v);
 void MBWindowSetRegion(f32 left, f32 right, f32 top, f32 bottom, f32 depth);
 u32 pbGetTime(void);
 void MBWindowZoom(f32 zoom);
-void ErrorPrintf(char* format, ...);
-void FatalError(char* format, s32 code);
 void* EnemyTypePrefix(s32 enemyType);
 void* AtreeMatch(void* tree, char* name, s32 required);
 void DeleteItem(void* item, s32 immediate);

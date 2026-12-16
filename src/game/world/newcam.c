@@ -4,6 +4,7 @@
 #include "game/worlddata.h"
 #include "game/ps2/ml_text.h"
 #include "game/gamemode.h"
+#include "game/ps2/ml_error.h"
 
 /* newcam.c -- NEWCAM.OBJ (Gauntlet Dark Legacy camera system), Matching.
  *
@@ -313,7 +314,6 @@ static const NcBlk16 sZeroLook = {{0, 0, 0, 0}};  /* 16-byte zero look template 
 /* copy a 3x3 (row-major) basis; GetYawPitch derives a look basis from 3 vecs. */
 extern void CopyMat3(f32* src, f32* dst);
 extern void GetYawPitch(f32* a, f32* b, f32* c);
-extern void FatalError(char* message, s32 code);
 
 /* normalize a Vec3 in place, returning its original length (ps2/ml_fmath.c). */
 extern f32 SlowNormalVector(f32* vector);

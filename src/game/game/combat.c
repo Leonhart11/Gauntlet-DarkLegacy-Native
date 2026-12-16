@@ -2,6 +2,7 @@
 #include "types.h"
 
 #include "game/player.h"
+#include "game/ps2/ml_error.h"
 
 
 #ifndef offsetof
@@ -279,8 +280,6 @@ f32 fqdist(f32, f32);
 f32 NormalVector(f32 *v);
 f32 NormalVector2D(f32 *v);
 f32 Random(f32);
-void ErrorPrintf(const char *, ...);
-void FatalError(char *, s32);
 void *AtreeMatch(void *tree, char *name, s32 required);
 void *EnemyTypeDesc(s32 id);
 s32 sprintf(char *, const char *, ...);

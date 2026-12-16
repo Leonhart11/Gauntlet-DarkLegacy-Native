@@ -3,6 +3,7 @@
 #include "game/camera.h"
 #include "game/worlddata.h"
 #include "game/ps2/ml_text.h"
+#include "game/ps2/ml_error.h"
 
 typedef struct {
     f32 m[4][4];
@@ -131,7 +132,6 @@ void MulVecMat4(f32 *, f32 *, void *);
 f32 GetPlayerAvgPos(f32 *, f32 *, f32 *, s32);
 f32 *GetTransmitter(f32 *);
 void DoShake(f32 *, f32 *);
-void FatalError(const char *, s32);
 void ExtractYPR(f32 *, f32 *);
 void GetYawPitch(f32 *, f32 *, f32 *);
 void SlowNormalVector2D(f32 *);

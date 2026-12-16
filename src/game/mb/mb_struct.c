@@ -17,6 +17,7 @@
  */
 
 #include "types.h"
+#include "game/ps2/ml_error.h"
 
 typedef struct MBRomTexture {
     u16 field0;
@@ -46,7 +47,6 @@ typedef struct MBStructGlobals {
 
 extern MBStructGlobals* gWinGlobals;
 extern void pbDeleteTexture(s32 texidx);
-extern void FatalError(const char* message, u32 code);
 
 static inline MBRomTexture* romTexPtr(s32 texidx, MBStructGlobals* globals)
 {

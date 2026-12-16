@@ -7,6 +7,7 @@
 #include "game/worldobj.h"
 #include "game/mbnode.h"
 #include "game/ps2/ml_text.h"
+#include "game/ps2/ml_error.h"
 
 /* ---- world animation (worldinfo.h only forward-declares these) ---- */
 struct worldanim {
@@ -328,7 +329,6 @@ s32 CamGetPlayerAvgPos(f32 *, s32);
 void StartEnterFX(f32 *);
 void AudioPlayerEnter(f32 *);
 WorldObj *FindWORLDOBJ(char *);
-void ErrorPrintf(const char *, ...);
 void SetAmbientSpecial(f32, f32);
 f32 Random(f32);
 void TransitionBlitShow(s32);
@@ -360,14 +360,11 @@ void InitEffects(void);
 void SumnerInit(void);
 void WorldSaveInitState(void);
 char *strcpy(char *, const char *);
-void bulletproof_printf(const char *, ...);
 void AudioSetupBossStreams(s32, u8 *);
 void AudioClearActiveTracks(void);
 int toupper(int c);
 u8 MBSetupWad(void *, char *);
 void *MBGetFromWad(void *, u32, s32 *);
-void FatalErrorf(const char *, ...);
-void FatalError(const char *, s32);
 s32 AudioFindSound(void *, s32, s32);
 void *AllocMem(s32);
 s32 FileExists(char *, char *);

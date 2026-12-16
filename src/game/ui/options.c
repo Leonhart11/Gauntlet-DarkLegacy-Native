@@ -1,5 +1,6 @@
 /* game/ui/options.c: 0x80070a60-0x800745d0, merged from 26 single-function units. */
 #include "common.h"
+#include "game/ps2/ml_error.h"
 
 /* ------------------------------------------------------------------ */
 /* menu structures                                                     */
@@ -272,7 +273,6 @@ s32 towerAllPlayersMetLevelReq(s32);
 s32 PlayerHasShard(s32, s32);
 s32 PlayerHasRune(s32, s32);
 s32 GetScrollListMsg(s32, s32, s32, s32);
-void FatalError(char *, s32);
 void *StartFireScroll(char *, s32, s32, s32, s32, s32, s32, f32);
 
 void mbBlitProject(void *, s32, s32);

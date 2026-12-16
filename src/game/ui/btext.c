@@ -2,6 +2,7 @@
 #include "types.h"
 #include "game/mb_font.h"
 #include "game/ps2/ml_text.h"
+#include "game/ps2/ml_error.h"
 
 #define TRUE 1
 
@@ -117,7 +118,6 @@ s32 stricmp(const char *a, const char *b);
 char *AllocFile(char *directory, char *name);
 u8 MBSetupWad(void *wad, char *base);
 void *MBGetFromWad(void *wad, u32 tag, s32 *sizeOut);
-void ErrorPrintf(const char *fmt, ...);
 int sprintf(char *, const char *, ...);
 int vsprintf(char *buf, const char *fmt, va_list args);
 

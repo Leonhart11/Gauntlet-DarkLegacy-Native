@@ -2,6 +2,7 @@
  * model memory allocator and the object/texture definition lookups. Real names from the Xbox PDB
  * (MB_MODEL.OBJ). cflags_demo (-O4, -Cpp_exceptions on, -str reuse,readonly). */
 #include "types.h"
+#include "game/ps2/ml_error.h"
 
 /* ---- types ---- */
 typedef struct MBFileHandle {
@@ -148,10 +149,6 @@ s32 GetMemBase(void);
 s32 BytesFree(void);
 void LockMem(s32);
 void FreeUnlockedMem(s32);
-void FatalError(char *, s32);
-void FatalErrorf(const char *, ...);
-void ErrorPrintf(char *, ...);
-void bulletproof_printf(char *, ...);
 s32 pbGetCPUTime(void);
 void pbSetTime(s32);
 void pbSetupTexture(s32 idx);

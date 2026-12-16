@@ -10,6 +10,7 @@
  */
 
 #include "types.h"
+#include "game/ps2/ml_error.h"
 
 extern s32 mtap_enabled;
 s32 dbg_test_2mb;
@@ -27,8 +28,6 @@ extern void mathStub3__Fv(s32);
 extern void dcsInit(void);
 extern s32 memcmp(const void*, const void*, u32);
 extern s32 sprintf(char*, const char*, ...);
-extern void bulletproof_printf(const char*, ...);
-extern void FatalErrorf(const char*, ...);
 
 static s32 load_irx_args(char* directory, char* name, s32 fatal,
                          s32 argLength, void* args);

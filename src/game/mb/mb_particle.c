@@ -1,6 +1,7 @@
 /* game/mb/mb_particle.c: 0x800cbc4c-0x800d190c, merged from 44 single-function units. */
 #include "common.h"
 #include "game/ps2/mathfunc.h"
+#include "game/ps2/ml_error.h"
 
 /* auto/text_800CBC4C.c: MBDrawPsys from sabishii-bit's draft of MBDrawPsys (game/mb/mb_particle.c): their file with the other functions removed, names mapped to this project's symbols. */
 /*
@@ -549,8 +550,6 @@ typedef struct MBObjEntry {
 
 /* --- externs (other TUs) --- */
 void* memset(void* p, int c, u32 n);
-void  ErrorPrintf(const char* fmt, ...);
-void  FatalErrorf(const char* fmt, ...);
 u32   pbRand(void);
 void* AllocMem(s32 size);
 s32   MBOX_FindTexture(const char* name, s32* out);   /* texture-by-name lookup */

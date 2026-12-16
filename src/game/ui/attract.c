@@ -1,6 +1,7 @@
 /* game/ui/attract.c: 0x800137bc-0x8001516c, merged from 16 single-function units. */
 #include "common.h"
 #include "game/ps2/ml_text.h"
+#include "game/ps2/ml_error.h"
 
 typedef struct {
     s32 x;
@@ -65,7 +66,6 @@ void *MBCreateBlit(s32, s32, s32, s32, s32, s32);
 s32 MBOX_FindTexture(char *, s32);
 void MBOX_NewObject(char *, char *, s32, s32);
 void MBWindowZoom(f32);
-void bulletproof_printf(char *, ...);
 void FreeHiMem(s32);
 int sprintf(char *, char *, ...);
 void AudioStreamStop(void);
@@ -87,7 +87,6 @@ void AudioEmptyCb1(void);
 void controls_remove_active_player(s32);
 void GauntWorldInit(void);
 s32 NextAttractWave(s32);
-void ClearErrors(void);
 s32 start_no_assignment(void);
 s32 any(u32);
 
@@ -1127,7 +1126,6 @@ extern s32 game_over_timer;
 extern s32 welcome_timer;
 void init_moving_objects(s32);
 void GameDataInit(s32, s32, s32);
-void InitErrors(s32, s32);
 
 void new_attract_mode(s32 mode, s32 wave) {
     attract_mode = mode;

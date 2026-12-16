@@ -4,6 +4,7 @@
  * are from the Xbox build's PDB (gcontrolpad, gcontrolpadmanager_c, gcontrolpadmanager). */
 #include "common.h"
 #include "dolphin/pad.h"
+#include "game/ps2/ml_error.h"
 
 #undef NULL
 #define NULL 0
@@ -173,7 +174,6 @@ void pbSPFreeAll(void);
 void pbResetDORegs(void);
 s32 MBOX_FindTexture_Err(s32 arg0, s32 arg1, s32 arg2);
 MBBLIT *MBCreateBlit(MBNODE *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5);
-void FatalError(const char *fmt, s32 arg1);
 extern u8 tempQuadPool[];
 
 MBNODE *MBNewNode(s32, char *, s32);
@@ -597,7 +597,6 @@ void *MBNewTempQuad(void) {
     return tempQuadPool + (tempQuadCount - 1) * 0x24;
 }
 
-void ErrorPrintf(const char *fmt, ...);
 
 void mbNewBlitSized(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
     MBCreateBlit(0, MBOX_FindTexture_Err(arg0, 0, 1), arg1, arg2, arg3, arg4);

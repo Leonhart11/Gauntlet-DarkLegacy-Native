@@ -1,4 +1,5 @@
 /* game/world/world.c: 0x800A87C8-0x800AB8E0. From sabishii-bit's Gauntlet decomp (game/world/world.c), names mapped to this project's symbols. */
+#include "game/ps2/ml_error.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -745,8 +746,6 @@ extern s32   CalcAnimData(void*, f32*, void*, s32, s32, s32, f32); /* sample ani
 extern void  CreatePYRMatrix(void*, f32*);  /* apply anim rotation (variant A)      */
 extern void  CreateRYPMatrix(void*, f32*);  /* apply anim rotation (variant B)      */
 extern void  WorldObjectExplode(WorldObj*, f32*);
-extern void  ErrorPrintf(const char*, ...);
-extern void  bulletproof_printf(const char*, ...);
 extern int   strcmp(const char*, const char*);
 extern char* strstr(const char*, const char*);
 extern char* strcpy(char*, const char*);

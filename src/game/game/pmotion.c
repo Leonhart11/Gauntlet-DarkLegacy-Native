@@ -1,5 +1,6 @@
 /* game/game/pmotion.c: 0x8008091c-0x80089120, merged from 24 single-function units. */
 #include "common.h"
+#include "game/ps2/ml_error.h"
 
 /* auto/text_8008091C.c: get_player_pos from sabishii-bit's draft of get_player_pos (game/game/pmotion.c): their file with the other functions removed, names mapped to this project's symbols. */
 /*
@@ -2193,7 +2194,6 @@ extern s32 optionsAudioAndPrefs30[];
 extern f32 closest_enemy(f32 a, f32 b, f32* pos, f32* dir, f32* out, s32* id,
                          s32 range);
 extern f32 closest_generator(f32* pos, f32* dir, f32* hit, u8** obj, f32 a, f32 b);
-extern void FatalError(const char* msg, s32 code);
 extern s32 PlayerCollidePlayers(Player* p, f32* from, f32* to, f32* hit,
                                 s32 stopFirst, f32 range, f32 height);
 extern s32 gCurWorldIdx;
@@ -2221,7 +2221,6 @@ extern void CopyMat4(f32* src, f32* dst);
 extern s32 RandInt(s32 limit);
 extern void GetObjWorldMat(f32* mat, f32* fwd, f32* anchor);
 extern void UpdatePlayerWorldMat(Player* p, s32 a2);
-extern void ErrorPrintf(const char* fmt, ...);
 extern f32 sin(f32 angle);
 extern f32 cos(f32 angle);
 WorldObj* last_floor_obj; /* last floor WorldObj hit (read by newcam.c) */

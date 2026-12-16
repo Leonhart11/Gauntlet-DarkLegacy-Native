@@ -1,6 +1,7 @@
 /* game/pb/pb_objregs.c: 0x800c3f58-0x800c6ad4, merged from 20 single-function units. */
 #include "common.h"
 #include "game/ps2/mathfunc.h"
+#include "game/ps2/ml_error.h"
 extern "C" {
 
 /* ------------------------------------------------------------------ */
@@ -415,8 +416,6 @@ extern u8 sTexCacheFormatted;
 /* ------------------------------------------------------------------ */
 /* functions                                                           */
 /* ------------------------------------------------------------------ */
-void bulletproof_printf(const char *, ...);
-void FatalError(char *, s32);
 f32 atan2(f32, f32);
 f32 atan(f32);
 

@@ -1,5 +1,6 @@
 /* game/ps2/ml_error.c: 0x800BC2EC-0x800BC8D8. From sabishii-bit's Gauntlet decomp (game/ps2/ml_error.c), names mapped to this project's symbols. */
 #include "game/ps2/ml_text.h"
+#include "game/ps2/ml_error.h"
 /*
  * ml_error.c - Midway error/log subsystem (ML_ERROR.OBJ).
  *
@@ -171,8 +172,6 @@ void pbErrorDie(void);
 u32 MBSetFontColor(u32 color);
 void MBDrawText(s32 x, s32 y, char* text);
 
-void ClearErrorsSub(void);
-void PrintErrors(s32 print);
 
 /* 0x800BC2EC */
 void bulletproof_printf(const char* format, ...)
@@ -262,7 +261,7 @@ void ClearErrorsSub(void)
 }
 
 /* 0x800BC568 */
-void FatalError(char* text, s32 errorCode)
+void FatalError(const char* text, s32 errorCode)
 {
     gErrorCode = errorCode;
     pbFatalErrorf(text, errorCode);

@@ -12,6 +12,7 @@
 #include "game/worldinfo.h"
 #include "game/player.h"
 #include "game/camera.h"
+#include "game/ps2/ml_error.h"
 
 /*
  * game/game/gamemain.c -- the top-level game-flow TU (a slice of it).
@@ -146,12 +147,10 @@ extern void  AudioResetInput(void);
 extern void  InitLighting(s32 arg0);
 extern void  reset_sel_menu(void);
 extern void  reset_attract_mode(void);
-extern void  bulletproof_printf(const char* fmt, ...);
 extern void  AudioInit(void);
 extern void  serve_busy(s32 arg0);
 extern s32   AudioSysUpdate(s32 arg0);
 extern void  ResolveWorldData(s32 worldlevel);
-extern void  FatalError(const char* msg, s32 code);
 extern void  SelectLoadStart(void);
 extern s32   SelectLoadDone(void);
 extern void  FontInitSpecial(void* def, s32 font);
@@ -414,7 +413,6 @@ extern void AudioRuneIsNear(f32* pos);
 
 extern s32  opt_restart_request;
 extern void AudioReset(s32 force);
-extern void ClearErrors(void);
 extern s32  good_wiz_exit_timer;
 extern s32  good_wiz_exit_now;
 extern s32  players_must_stop;

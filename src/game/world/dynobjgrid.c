@@ -4,6 +4,7 @@
 #include "game/mbobject.h"
 #include "game/worldinfo.h"
 #include "game/worldobj.h"
+#include "game/ps2/ml_error.h"
 
 /* game/world/dynobjgrid.c  (Xbox PDB module dynobjgrid.obj)
  *
@@ -56,7 +57,6 @@ f32 dyngrid_invwidth = 0.1f; /* 1.0 / cell size */
 extern void* AllocMem(s32 size);
 extern void* memset(void* p, s32 c, s32 n);
 extern void GetWorldMat(void* a, void* b, s32 c);
-extern void FatalError(const char* msg, s32 code);
 extern void WorldObjCollide(f32 rad, WorldObj* obj, int count, s16* list, f32* mtx);
 extern s32 ExitCollisionEarly();
 

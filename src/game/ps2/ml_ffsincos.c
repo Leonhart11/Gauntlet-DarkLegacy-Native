@@ -14,8 +14,8 @@
  */
 
 #include "game/ps2/ml_ffsincos.h"
+#include "game/ps2/ml_error.h"
 
-extern void ErrorPrintf(const char* fmt, ...);
 
 /* 0x800BC8D8 */
 float ffcos(float x)

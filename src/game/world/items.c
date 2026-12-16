@@ -14,6 +14,7 @@
 #include "game/effect.h"
 #include "game/mbnode.h"
 #include "game/mbobject.h"
+#include "game/ps2/ml_error.h"
 typedef struct Vec3f {
     f32 x, y, z;
 } Vec3f;
@@ -43,9 +44,7 @@ f32 DistanceToClosestPlayer(f32 *);
 void DoPlayerTexMods(int);
 void DrawText(s32, s32, s32, u32, const char*, ...);
 s32 EnemyDescType(void *);
-int ErrorPrintf(const char *, ...);
 void ExtractYPR(void *, void *);
-void FatalError(void *, s32);
 int FileExists(char *, char *);
 void * FindWORLDOBJ(void *);
 s16* FindWobjWanim(void *);
