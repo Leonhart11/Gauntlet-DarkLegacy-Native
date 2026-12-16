@@ -13,6 +13,7 @@
 #include "game/sys/main.h"
 #include "game/mb/mb_objects.h"
 #include "game/mb/mb_model.h"
+#include "game/mb/mb_tree.h"
 
 /* ---- world animation (worldinfo.h only forward-declares these) ---- */
 struct worldanim {
@@ -292,9 +293,6 @@ void PrintWorldMemSizes(void);
 /* ---- functions defined elsewhere ---- */
 void DoTexMods(void *);
 s32 DoWorldAnimSub(struct worldanim *, struct animdata *, u8 *);
-void MBTreeSetFlags(mbnode *, s32, s32);
-void MBTreeClearFlags(mbnode *, s32, s32);
-void MBTreeSetAlpha(void *, s32, s32);
 s32 StartFXMissile(s32 sound, s32 arg1, f32 *pos, s32 arg3, s32 arg4, s32 arg5, s32 arg6, f32 vol);
 void SfxSetDamage(s32, s32, s32, f32, f32, f32);
 void ScaleFX(s32, f32, f32, f32);
@@ -321,7 +319,6 @@ void SetupDynGrid(void);
 void CreateDynobjGrid(void);
 void DoGoodWizard(void);
 void ProcessSpewItems(void);
-void MBCompVertScaleAddUV(s32, s32, f32, f32, f32, f32, f32);
 s32 CamGetPlayerAvgPos(f32 *, s32);
 void StartEnterFX(f32 *);
 void AudioPlayerEnter(f32 *);

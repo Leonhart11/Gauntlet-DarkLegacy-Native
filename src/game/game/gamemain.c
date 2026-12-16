@@ -21,6 +21,7 @@
 #include "game/mb/mb_window.h"
 #include "game/mb/mb_objects.h"
 #include "game/mb/mb_model.h"
+#include "game/mb/mb_tree.h"
 
 /*
  * game/game/gamemain.c -- the top-level game-flow TU (a slice of it).
@@ -138,8 +139,6 @@ extern void  InitializeClockIRQ(void);
 extern void  vibrators_off(void);
 extern void  WorldRestoreInitState(void);
 extern void  ResetTexmods(void);
-extern void  MBCompVertScaleAddUV(s32 a, s32 b, f32 x, f32 y, f32 z,
-                                  f32 u, f32 v);
 extern void  ResetWorlds(void);
 extern void  InitItems(void);
 extern s32   good_wiz_enabled;
@@ -242,9 +241,6 @@ extern void  LoadWorldData(void);
 extern void  AtreeListLock(s32 arg0);
 extern void  AudioStopSelect(void);
 extern void  init_prefs(void);
-extern void  MBTreeSetFlags(void* node, s32 flags, s32 arg2);
-extern void  MBTreeClearFlags(void* node, s32 flags, s32 arg2);
-extern void  MBTreeSetAlpha(void* node, s32 alpha, s32 arg2);
 
 /* Other game entry points. */
 extern s32 LoadGauntWorldStart(s32 arg0);   /* gauntworld.obj */

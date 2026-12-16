@@ -10,6 +10,7 @@
 #include "game/mb/mb_struct.h"
 #include "game/mb/mb_stats.h"
 #include "game/mb/mb_model.h"
+#include "game/mb/mb_tree.h"
 
 #undef NULL
 #define NULL 0
@@ -180,7 +181,6 @@ void pbResetDORegs(void);
 MBBLIT *MBCreateBlit(MBNODE *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5);
 extern u8 tempQuadPool[];
 
-MBNODE *MBNewNode(s32, char *, s32);
 extern MBNODE *defaultBlitList;
 extern MBNODE *gDiag_DE8;
 extern MBNODE *gDiag_DEC;
@@ -206,7 +206,7 @@ s32 tempQuadsDrawn;
 s32 tempBlitHold;
 
 static inline MBNODE *NewNode_800B3924(void) {
-    MBNODE *p = MBNewNode(0, (char *)gIdentityMatrix, 0xD);
+    MBNODE *p = (MBNODE *)MBNewNode(0, (const f32 *)gIdentityMatrix, 0xD);
     if (p != NULL) {
         p->flags = 0;
         p->blit = 0;

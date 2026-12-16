@@ -10,6 +10,7 @@
 #include "game/mb/mb_poly.h"
 #include "game/mb/mb_objects.h"
 #include "game/mb/mb_model.h"
+#include "game/mb/mb_tree.h"
 
 static const char psfx_str_psys[] = "Unable to generate psys";
 static const char psfx_str_toolarge[] = "pdata file %s: file on disk go too large for buffer";
@@ -27,10 +28,6 @@ u8 *partner_parent;
 s32 weaptrail_dalpha = 32;
 extern u32 gFrameTicks;
 extern s32 pmissile_sfxidx[];
-void *MBRemoveNode(void *node, s32 mode);
-void MBTreeSetAlpha(void *node, s32 alpha, s32 mode);
-void MBTreeSetFlags(void *node, u32 flags, s32 recurse);
-void MBTreeClearFlags(void *node, u32 flags, s32 recurse);
 void ClearCustomEffect(s32 index);
 
 /* Player-data records (see plyr_sfx / plyr_damage in the Xbox PDB). */

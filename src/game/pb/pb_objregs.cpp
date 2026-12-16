@@ -3,6 +3,7 @@
 #include "game/ps2/mathfunc.h"
 #include "game/ps2/ml_error.h"
 #include "game/sys/main.h"
+#include "game/mb/mb_tree.h"
 extern "C" {
 
 /* ------------------------------------------------------------------ */
@@ -330,8 +331,6 @@ extern f32 gLightDirMtx[];
 extern f32 gCameraMtx[];
 extern s32 sCurrentWidth;
 extern s32 sCurrentHeight;
-extern f32 gMBUVScaleAdd[][4];
-extern u8 gMBTexScroll[];
 extern s32 sDefaultTexIndex;
 extern s32 pb_draw_count;
 
@@ -1077,7 +1076,7 @@ s32 pbSetDORegs(s32 a, u32 b, s32 c, u32 d, u32 flags, u32 id, f32 (*g)[4], u32 
         if (diff & 0x10000000) {
             diff &= ~0x10000000;
             if (flags & 0x10000000) {
-                ctx->ptrF0 = gMBUVScaleAdd[mat->tex_shift_idx];
+                ctx->ptrF0 = &gMBUVScaleAdd[mat->tex_shift_idx];
                 ctx->dirty = 4;
             } else if (ctx->ptrF0 != NULL) {
                 ctx->ptrF0 = NULL;
@@ -1609,7 +1608,7 @@ void setTexInfo(DoRegs *ctx, u32 id) {
     ctx->count = n;
     if (ent->flags & 0x40) {
         ctx->dirty = 4;
-        ctx->ptrEC = gMBTexScroll + ent->tex_shift_idx * 16;
+        ctx->ptrEC = &gMBTexScroll[ent->tex_shift_idx];
     } else if (ctx->ptrEC != NULL) {
         ctx->dirty = 4;
         ctx->ptrEC = NULL;

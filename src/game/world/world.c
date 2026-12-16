@@ -5,6 +5,7 @@
 #include "game/mb/mb_util.h"
 #include "game/mb/mb_objects.h"
 #include "game/mb/mb_model.h"
+#include "game/mb/mb_tree.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -730,13 +731,8 @@ extern float  gClockFrameStep;  /* per-frame delta time (seconds)              *
 
 
 /* --- external API --- */
-extern void  MBTreeSetFlags();          /* set node display flag / show           */
-extern void  MBTreeClearFlags();          /* clear node display flag / hide         */
 extern void  MBRemovePsys(void*);     /* free particle system                   */
 extern void  SetupAtreeList(void*, s32, s32); /* close/abort file read            */
-extern G3DNode* MBNewNode(void*, void*, s32); /* create child display node    */
-extern void  MBTreeSetZsortAdd(void*, s32, s32);
-extern void  MBTreeSetAltTex(void*, s32, s32, s32);
 extern void  MBNewWorldPsys(s32, void*, void*, s32, void*, void*); /* spawn psys   */
 extern void  ZeroAnimData(void*);
 extern s32   CalcAnimData(void*, f32*, void*, s32, s32, s32, f32); /* sample anim */
@@ -1898,7 +1894,7 @@ void* NewWorldObject(WorldObj* obj, WorldObj* parent) {
         p = world_default_root;
     else
         p = parent->nodeptr;
-    node = MBNewNode(p, 0, 1);
+    node = (void *)MBNewNode(p, 0, 1);
     node->x = obj->pos[0];
     node->y = obj->pos[1];
     node->z = obj->pos[2];
@@ -1914,20 +1910,20 @@ void* NewWorldObject(WorldObj* obj, WorldObj* parent) {
     }
     tmp = obj->parent;
     obj->parent = parent;
-    MBTreeSetFlags(node, tmp, 0);
+    MBTreeSetFlags((mbnode *)node, (u32)tmp, 0);
     if (parent != 0) {
         if (parent->flags & 0x02000000) {
             obj->flags |= 0x02000000;
         }
     }
     if ((obj->flags & 1) && !(obj->flags & 0x1000)) {
-        MBTreeSetFlags(node, 4, 0);
+        MBTreeSetFlags((mbnode *)node, 4, 0);
     }
     if (obj->flags & 0x8000) {
-        MBTreeSetFlags(node, 1, 0);
+        MBTreeSetFlags((mbnode *)node, 1, 0);
     }
     if (obj->flags & 0x400) {
-        MBTreeSetZsortAdd(node, -2, 1);
+        MBTreeSetZsortAdd((mbnode *)node, -2, 1);
     }
     return node;
 }

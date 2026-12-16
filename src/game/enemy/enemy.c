@@ -14,6 +14,7 @@
 #include "game/mb/mb_camera.h"
 #include "game/mb/mb_objects.h"
 #include "game/mb/mb_model.h"
+#include "game/mb/mb_tree.h"
 
 /* ENEMY.OBJ owns the parallel type tables at 0x8011AF48..0x8011BFF8.
  * The Xbox PDB corroborates the 36-byte type/desc/prefix record and the
@@ -489,10 +490,6 @@ extern s32 SlideAlongWall(f32 rad, f32* pos, f32* trans, f32* hitnrm, f32* out);
 extern s32 check_enemy_pos(f32* start, f32* out, s32 slot);
 extern s32 DoEnemyItemCollide(s32 index, f32* oldc, f32* newc, s32 moved);
                                                     /* player collide + damage */
-extern void MBTreeSetFlags(struct mbnode* n, s32 a, s32 b); /* node show/update */
-extern void MBTreeClearFlags(struct mbnode* n, s32 a, s32 b); /* node update */
-extern s32 MBTreeGetAlpha(struct mbnode* n);
-extern void MBTreeSetAlpha(struct mbnode* n, s32 alpha, s32 propagate);
 extern void DoTexMods(void* data);
 extern s32 EnemyStartMissile(void* enemy, f32* aimPosition, f32* pos, s32 kind);
 extern void AudioDemonFireBall(f32* pos);
@@ -595,7 +592,6 @@ static void enemy_bss_order(void)
  * Returns the collision class (0 none, 1 wall, 2 blocked). */
 extern void* EnemyCollideFloor(Enemy* e, f32 rad, f32 arg, f32* oldpos, f32* trans,
                          s32 collided);
-extern void MBNodeSetParent(void* node, void* parent);
 extern void* FloorCollide(f32* pos, s32 a, s32 b, s32 mode, f32 x, f32 y, f32 z);
 s32 damage_enemy(Enemy* e, f32 amount, s32 player_index, s32 damage_type,
                  f32* effect_position, f32* hit_direction, s32 play_effects);
@@ -705,7 +701,6 @@ extern struct Item* PlaceItem(s32 a, s32 b, char* name, void* c);
 extern void StartBagFX(f32* pos, struct Item* ip, f32 z); /* toss carried item */
 extern void AddItemSub(struct Item* ip);           /* commit placed item */
 extern void del_target(f32* worldmat);               /* release camera target */
-extern void MBRemoveNode(struct mbnode* n, s32 a);   /* delete scene node */
 extern void SfxDeleteParented(struct mbnode* n, s32 a, s32 b);
 extern void AtreeDelete(void* atree);               /* free anim tree */
 extern s32 gTriggerCameraState;
@@ -725,7 +720,6 @@ extern void AudioEnemyHurt(Enemy* enemy, s32 mode);
 extern void AudioEnemyDies(Enemy* enemy, s32 mode);
 extern s32 AddEnemyHitCol(f32* position, f32* matrix, s32 damage_type, s32 alt,
                        s32 type, f32 scale);
-extern void MBTreeSetAmbientAdd(struct mbnode* node, s32 value, s32 recurse);
 extern void SetSkinFX(skinfx* fx, s32 base, s32 frames, s32 loops, f32 rate);
 extern s32 gBossType;
 extern s32 num_live_players;
@@ -6886,7 +6880,6 @@ extern void* sGoodWizObj;
 extern char* shadowdesc[];
 extern char* e_actnames[];
 extern s32   stricmp(const char* a, const char* b);
-extern struct mbnode* MBNewNode(struct mbnode* parent, const f32* matrix, s32 type);
 struct atreeheader;
 extern void* AtreeListInit(struct atreeheader* model, char* name, void* atreeOut,
                         char* scrollName, u32 flags);

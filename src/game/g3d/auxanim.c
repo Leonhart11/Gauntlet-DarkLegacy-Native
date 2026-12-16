@@ -4,6 +4,7 @@
 #include "game/mb/mb_struct.h"
 #include "game/mb/mb_objects.h"
 #include "game/mb/mb_model.h"
+#include "game/mb/mb_tree.h"
 
 /* Gauntlet Dark Legacy texture-mod / object-animation subsystem.
  * Real function names are from the Xbox build's AUXANIM.OBJ (shell3D.pdb).
@@ -59,15 +60,7 @@ static TEXMOD special_texmods[5];
 static int special_texmod_num;
 static int texmod_scrollidx;
 extern int InfFrame;
-extern SCROLL gMBTexScroll[64];
 
-extern void MBClearTexscroll(void);
-extern void MBTreeSetFlags(int a, int b, int c);
-extern void MBTreeClearFlags(int a, int b, int c);
-extern void MBTreeSetAlpha(int a, int b, int c);
-extern void MBTreeSetAltTex(int a, int b, int c, int d);
-extern void MBTreeSetUVScaleAdd(float uScale, float uAdd, float vScale, float vAdd,
-                                int node, int recurse);
 
 float CalcTexScroll(float t, float lo, float hi, int frame, float* out);
 
@@ -278,9 +271,9 @@ static inline void DoTexScrollSub(int node, TEXMOD* tm, int iframe,
     f32 fr = (f32)tm->nframes;
     scroll = CalcTexScroll(de, ra, fr, iframe, &scale);
     if (V) {
-        MBTreeSetUVScaleAdd(1.0f, 0.0f, scale, scroll, node, idx);
+        MBTreeSetUVScaleAdd(1.0f, 0.0f, scale, scroll, (mbnode *)node, idx);
     } else {
-        MBTreeSetUVScaleAdd(scale, scroll, 1.0f, 0.0f, node, idx);
+        MBTreeSetUVScaleAdd(scale, scroll, 1.0f, 0.0f, (mbnode *)node, idx);
     }
 }
 
@@ -305,7 +298,7 @@ static inline void DoTexFadeSub(int node, TEXMOD* tm, int iframe,
         nframes = (f32)(1.0 - nframes);
     }
     nframes *= 255.0;
-    MBTreeSetAlpha(node, (s32)nframes, 1);
+    MBTreeSetAlpha((mbnode *)node, (s32)nframes, 1);
 }
 
 void DoTexModSeqSub(int ctx, TEXMOD* tm, int frame)
@@ -344,7 +337,7 @@ void DoTexModSeqSub(int ctx, TEXMOD* tm, int frame)
                 f = tm->nframes - 1;
             }
         }
-        MBTreeSetAltTex(ctx, (u16)tm->texidx, tm->sourceidx + f, 1);
+        MBTreeSetAltTex((mbnode *)ctx, (u16)tm->texidx, tm->sourceidx + f, 1);
         break;
     }
 }
@@ -435,9 +428,9 @@ void DoObjAnimation(OANIM* nodes, int ctx, int idx, int frame)
 
     nodes = &nodes[idx];
     if (nodes->tex < 0) {
-        MBTreeSetFlags(ctx, 1, 0);
+        MBTreeSetFlags((mbnode *)ctx, 1, 0);
     } else {
-        MBTreeClearFlags(ctx, 1, 0);
+        MBTreeClearFlags((mbnode *)ctx, 1, 0);
         start = nodes->start;
         end = start + nodes->frames - 1;
         if (frame < start || frame > end) {

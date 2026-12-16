@@ -12,6 +12,7 @@
 #include "game/sys/ml_mem.h"
 #include "game/mb/mb_objects.h"
 #include "game/mb/mb_model.h"
+#include "game/mb/mb_tree.h"
 
 /* ---- types ---- */
 
@@ -174,10 +175,6 @@ extern char *strncat(char *, const char *, u32);
 extern u32 strlen(const char *);
 extern void DoTexModSub(TexMod *);
 extern void InitTexMod(TexMod *, s32);
-extern void *MBRemoveNode(void *, s32);
-extern void MBNodeSetParent(void *, void *);
-extern void MBTreeSetFlags(void *, u32, s32);
-extern void MBTreeClearFlags(void *, u32, s32);
 extern void InitAnimInfo(animinfo *, s32);
 extern s32 AnimateTreeFrame(animinfo *, s32, s32, s32, f32);
 extern s32 AnimateTree(animinfo *, s32, s32, s32, f32);

@@ -9,6 +9,7 @@
 #include "game/mb/mb_window.h"
 #include "game/mb/mb_objects.h"
 #include "game/mb/mb_model.h"
+#include "game/mb/mb_tree.h"
 
 /* auto/text_800CBC4C.c: MBDrawPsys from sabishii-bit's draft of MBDrawPsys (game/mb/mb_particle.c): their file with the other functions removed, names mapped to this project's symbols. */
 /*
@@ -351,8 +352,6 @@ typedef struct PsysMemPool { /* 0x24 - PSYSMEMPOOL (Id=3547) */
 /* --- externs (other TUs) --- */
 void* memset(void* p, int c, u32 n);
 u32   pbRand(void);
-mbnode* MBNewNode(mbnode* parent, void* tmpl, s32 mode);     /* scene-node create */
-void  MBRemoveNode(mbnode* node, s32 mode);              /* scene-node free */
 void  pbBlitSetTexture(s32 tex);                               /* bind texture page */
 void  pbBlitSetDrawRegs(u32 a, u32 b, u32 c);                   /* set blend/tev mode */
 void  pbGetCurrentTextureDim(void* a, void* b);                      /* project helper */

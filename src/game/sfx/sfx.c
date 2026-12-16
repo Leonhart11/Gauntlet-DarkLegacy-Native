@@ -5,6 +5,7 @@
 #include "game/mb/mb_poly.h"
 #include "game/mb/mb_objects.h"
 #include "game/mb/mb_model.h"
+#include "game/mb/mb_tree.h"
 /* auto/text_80092FC0.c: SuicideExplosion from sabishii-bit's draft of SuicideExplosion (game/sfx/sfx.c): their file with the other functions removed, names mapped to this project's symbols. */
 /* sfx.c -- GCN SFX.OBJ (shell3D.pdb module .\Release\SFX.OBJ), NonMatching.
  *
@@ -866,16 +867,6 @@ typedef struct EffectTexDef {
 } EffectTexDef;
 void CopyMat3(void *src, void *dst);
 void CopyMat4(void *src, void *dst);
-void MBTreeSetFlags(void *node, u32 flags, s32 recurse);
-void MBTreeClearFlags(void *node, u32 flags, s32 recurse);
-void MBTreeSetAmbientAdd(void *node, s32 value, s32 recurse);
-void MBTreeSetAltTex(void *node, s32 sel, s32 frame, s32 recurse);
-void MBTreeSetAlpha(void *node, s32 alpha, s32 recurse);
-void MBTreeSetZsortAdd(void *node, s32 zmod, s32 recurse);
-void MBTreeSetColor(void *node, s32 frame, s32 recurse);
-void MBNodeSetParent(void *node, void *parent);
-void MBNodeOrder(void *node, void *sibling);
-void MBRemoveNode(void *node, s32 flag);
 void WYawMat3(f32 ang, void *mat); /* arg order as the original's call sites evaluate it */
 void WPitchMat3(f32 ang, void *mat);
 void YawMat3(void *mat, f32 ang);
@@ -992,7 +983,6 @@ s32 lbl_80122E70[5] = { 62, 63, 64, 65, 61 };
 s32 lbl_80122E84[5] = { 0, 0, 0, 0, 17 };
 f32 lbl_80122E98[3] = { 31.415926f, 0.0f, 0.0f };
 extern struct atreeheader *FamiliarSpit[];
-void *MBNewNode(void *parent, void *mat, s32 flag);
 void *AtreeMatch(void *buf, char *name, s32 flag);
 void AtreeDelete(void *atree);
 s32 InLevel(char *name);
@@ -1120,10 +1110,10 @@ u8 *DmgFxConeAdd(s32 arg0, f32 *pos, s32 arg2, f32 a, f32 b, f32 c, f32 d) {
     *(f32 *)(obj + 0x38) = pos[2];
     DmgFxNodeUpdate(obj, 1, va, vb, c, d);
     if (flags & 1) {
-        MBTreeSetFlags(obj, 1, 0);
+        MBTreeSetFlags((mbnode *)obj, 1, 0);
     }
     if (arg2 > 0) {
-        MBTreeSetAlpha(obj, arg2, 0);
+        MBTreeSetAlpha((mbnode *)obj, arg2, 0);
     }
     return obj;
 }
@@ -1151,10 +1141,10 @@ u8 *DmgFxCircleAdd(s32 arg0, f32 *pos, s32 arg2, f32 a, f32 c, f32 d) {
     *(f32 *)(obj + 0x38) = pos[2];
     DmgFxNodeUpdate(obj, 1, va, vb, c, d);
     if (flags & 1) {
-        MBTreeSetFlags(obj, 1, 0);
+        MBTreeSetFlags((mbnode *)obj, 1, 0);
     }
     if (arg2 > 0) {
-        MBTreeSetAlpha(obj, arg2, 0);
+        MBTreeSetAlpha((mbnode *)obj, arg2, 0);
     }
     return obj;
 }
@@ -1236,9 +1226,9 @@ void DmgFxNodeUpdate(u8 *obj, s32 flag, f32 a, f32 b, f32 c, f32 d) {
             if (0.0 != sz) {
                 *(f32 *)(obj + 0x48) /= sz;
             }
-            MBTreeClearFlags(obj, 1, 0);
+            MBTreeClearFlags((mbnode *)obj, 1, 0);
         } else {
-            MBTreeSetFlags(obj, 1, 0);
+            MBTreeSetFlags((mbnode *)obj, 1, 0);
         }
     }
 }
@@ -2535,7 +2525,7 @@ static inline void setFlags_80092794(ShieldFxPool *data, s32 idx, u32 flags, s32
 
 static inline void setScale_80092794(ShieldFxEffect *ent, f32 scale, f32 y) {
     if ((u32)ent->node != 0) {
-        MBTreeSetFlags(ent->node, 8, 0);
+        MBTreeSetFlags((mbnode *)ent->node, 8, 0);
         *(f32 *)(ent->node + 0x40) = scale;
         *(f32 *)(ent->node + 0x44) = y;
         *(f32 *)(ent->node + 0x48) = scale;
@@ -2549,7 +2539,7 @@ static inline void setScaleAt_80092794(ShieldFxPool *data, s32 idx, f32 scale, f
 }
 
 static inline void setObjFlag_80092794(ShieldFxPool *data, s32 idx, s32 flag) {
-    MBTreeSetFlags(OBJS_80092794(data)[idx].node, flag, 1);
+    MBTreeSetFlags((mbnode *)OBJS_80092794(data)[idx].node, flag, 1);
 }
 
 static inline void setPos_80092794(ShieldFxPool *data, s32 idx, ShieldFxVec *pos) {
@@ -2633,8 +2623,8 @@ static inline s32 fn_800929C8_inline(s32 arg0, s32 flags, s32 state) {
     if (sub->atree != 0) {
         idx = StartFXTree((void *)sub->atree, (f32 *)arg0, 0, flags, 0.0f);
         if (idx >= 0) {
-            MBTreeSetZsortAdd(data->ents[idx].node, sub->zmod, 1);
-            MBTreeSetAlpha(data->ents[idx].node, sub->alpha, 1);
+            MBTreeSetZsortAdd((mbnode *)data->ents[idx].node, sub->zmod, 1);
+            MBTreeSetAlpha((mbnode *)data->ents[idx].node, sub->alpha, 1);
             data->ents[idx].type = state;
         }
     }
@@ -2646,7 +2636,7 @@ static inline void fn_800929C8_setScaleIdx(s32 idx, f32 s) {
     MagicHealFxEffect *ent = &data->ents[idx];
 
     if (ent->node != NULL) {
-        MBTreeSetFlags(ent->node, 8, 0);
+        MBTreeSetFlags((mbnode *)ent->node, 8, 0);
         ent->node->scale_x = s;
         ent->node->scale_y = s;
         ent->node->scale_z = s;
@@ -2655,7 +2645,7 @@ static inline void fn_800929C8_setScaleIdx(s32 idx, f32 s) {
 
 static inline void fn_800929C8_setScale(MagicHealFxEffect *ent, f32 s) {
     if (ent->node != NULL) {
-        MBTreeSetFlags(ent->node, 8, 0);
+        MBTreeSetFlags((mbnode *)ent->node, 8, 0);
         ent->node->scale_x = s;
         ent->node->scale_y = s;
         ent->node->scale_z = s;
@@ -2683,7 +2673,7 @@ s32 StartMagicHealFX(s32 arg0, f32 scale) {
     obj = view->ents[0].node;
     view = (MagicHealFxPool *)view->ents;
     if (obj != NULL) {
-        MBTreeSetFlags(obj, 8, 0);
+        MBTreeSetFlags((mbnode *)obj, 8, 0);
         ((MagicHealFxEffect *)view)->node->scale_x = s;
         ((MagicHealFxEffect *)view)->node->scale_y = s;
         ((MagicHealFxEffect *)view)->node->scale_z = s;
@@ -2811,8 +2801,8 @@ static inline s32 fn_80092B58_alloc(ThrowMagicFxPool *data, s32 id, s32 arg0) {
         if (def->atree != 0) {
             idx = StartFXTree((void *)def->atree, (f32 *)arg0, 0x20010E, 0x800, 0.667f);
             if (idx >= 0) {
-                MBTreeSetZsortAdd(data->entries[idx].node, def->zmod, 1);
-                MBTreeSetAlpha(data->entries[idx].node, def->alpha, 1);
+                MBTreeSetZsortAdd((mbnode *)data->entries[idx].node, def->zmod, 1);
+                MBTreeSetAlpha((mbnode *)data->entries[idx].node, def->alpha, 1);
                 data->entries[idx].type = id;
             }
         }
@@ -2979,7 +2969,7 @@ static inline void fn_80092DF4_setup(MagicFxPool *data, s32 idx, s32 flags, s32 
 
 static inline void fn_80092DF4_setscale(MagicFxEffect *ent, f32 scale) {
     if ((u32)ent->node != 0) {
-        MBTreeSetFlags(ent->node, 8, 0);
+        MBTreeSetFlags((mbnode *)ent->node, 8, 0);
         *(f32 *)(ent->node + 0x40) = scale;
         *(f32 *)(ent->node + 0x44) = scale;
         *(f32 *)(ent->node + 0x48) = scale;
@@ -3045,7 +3035,7 @@ static inline void setFlags_80092DF4(MagicFxPool *data, s32 idx, u32 flags, s32 
 
 static inline void setScale_80092DF4(MagicFxEffect *ent, f32 scale, f32 y) {
     if ((u32)ent->node != 0) {
-        MBTreeSetFlags(ent->node, 8, 0);
+        MBTreeSetFlags((mbnode *)ent->node, 8, 0);
         *(f32 *)(ent->node + 0x40) = scale;
         *(f32 *)(ent->node + 0x44) = y;
         *(f32 *)(ent->node + 0x48) = scale;
@@ -3056,7 +3046,7 @@ static inline void setScaleAt_80092DF4(MagicFxPool *data, s32 idx, f32 scale, f3
     MagicFxEffect *ent = &((MagicFxEffect *)((u32)data + 0xBA0))[idx];
 
     if ((u32)ent->node != 0) {
-        MBTreeSetFlags(ent->node, 8, 0);
+        MBTreeSetFlags((mbnode *)ent->node, 8, 0);
         *(f32 *)(ent->node + 0x40) = scale;
         *(f32 *)(ent->node + 0x44) = y;
         *(f32 *)(ent->node + 0x48) = scale;
@@ -5069,7 +5059,7 @@ s32 StartFXTree(void *arg0, f32 *arg1, s32 arg2, s32 arg3, f32 arg4) {
     } else {
         heap = gSceneRoot;
     }
-    p->node = MBNewNode(heap, gIdentityMatrix, 1);
+    p->node = (void *)MBNewNode(heap, (const f32 *)gIdentityMatrix, 1);
     if (p->node == NULL) {
         AtreeDelete(&p->atree);
         return -1;
@@ -7445,7 +7435,7 @@ void InitEffects(void) {
     NumEffects = 0;
     NumCustomEffects = 0;
     gEffectIdCounter = 0x100;
-    gFxNodeRoot = MBNewNode(0, gIdentityMatrix, 4);
+    gFxNodeRoot = MBNewNode(0, (const f32 *)gIdentityMatrix, 4);
     MBTreeSetFlags(gFxNodeRoot, 4, 0);
     MBNodeOrder(gMBSortObjNode, gFxNodeRoot);
     for (i = 0; i < 0x50U; i++) {

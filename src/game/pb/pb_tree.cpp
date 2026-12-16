@@ -4,6 +4,7 @@
 #include "game/mb/mb_poly.h"
 #include "game/mb/mb_window.h"
 #include "game/mb/mb_objects.h"
+#include "game/mb/mb_tree.h"
 /*
  * pb_tree.cpp - scene-tree traversal + per-node render dispatch (PB_TREE.OBJ).
  *
@@ -98,7 +99,6 @@ void MBRenderText(void);
 /* ps2/ml_error.c */
 
 extern PBWINGLOBALS* gWinGlobals;
-extern PBTREENODE* gMBTreeRoot; /* tree root (mb_tree.c) */
 
 /* this TU's fns (definitions below, target emission order) */
 void pbTreeTraverse(void); /* = pbTreeTraverse */
@@ -154,7 +154,7 @@ void pbTreeTraverse(void)
     pbLoadPalettes();
     pbLoadLightMaps();
     pbPageEnd(0);
-    pbTraverseDrawObjects(gMBTreeRoot, 0, 1);
+    pbTraverseDrawObjects((PBTREENODE *)gMBTreeRoot, 0, 1);
     pb_draw_count = 0;
     pbPageEnd(1);
 }

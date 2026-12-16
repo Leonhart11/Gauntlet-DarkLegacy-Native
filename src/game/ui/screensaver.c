@@ -17,6 +17,7 @@
 #include "game/mb/mb_main.h"
 #include "game/mb/mb_window.h"
 #include "game/mb/mb_model.h"
+#include "game/mb/mb_tree.h"
 
 typedef struct Vec3f {
     f32 x, y, z;
@@ -108,12 +109,6 @@ s32 ScrollTextHeight(f32 scale, s32 list, s32 msg, s32 idx, s32 spacing);
 s32 ScrollTextWidth(f32 scale, s32 list, s32 msg, s32 idx);
 void DrawScrollText(s32, s32, s32, s32, s32, s32, s32, s32);
 
-MBNodeView *MBNewNode(MBNodeView *parent, void *name, s32 arg);
-MBNodeView *MBRemoveNode(MBNodeView *node, s32 freeChildren);
-void MBTreeClearFlags(MBNodeView *node, s32 mask, s32 val);
-void MBTreeSetFlags(MBNodeView *node, s32 mask, s32 val);
-void MBNodeOrder(MBNodeView *node, MBNodeView *sibling);
-void MBNodeSetParent(void *node, MBNodeView *parent);
 
 void *AtreeMatch(void *, char *, s32);
 anode *AtreeInit(void *, atree *, s32, u32);
@@ -155,8 +150,6 @@ extern u32 gClockStepTicks;
 extern u64 gControllerButtons;
 extern void *sPowerupsBuf;
 extern s32 options_state;
-extern MBNodeView *gMBTreeRoot;
-extern MBNodeView *gMBPsysRoot;
 extern s32 tower_boss_req[];
 extern u32 pad_edges[];
 extern u32 pad_levels[];
@@ -927,10 +920,10 @@ void draw_fullscreen_inventory(void) {
 /* needs dont_inline on: stops ScreenSaverUpdateWeap and ScreenSaverStart from inlining ScreenSaverStartWeap ; no pragma-free source found */
 #pragma dont_inline on
 static void ScreenSaverStartWeap(s32 idx) {
-    sWeapons[idx].node = MBNewNode(gScreenSaverNode, 0, 0);
+    sWeapons[idx].node = (void *)MBNewNode((mbnode *)gScreenSaverNode, 0, 0);
     sWeapons[idx].anim.root = AtreeInit(AtreeMatch(sPowerupsBuf, sSaverNames[idx], 0), &sWeapons[idx].anim, 0, 0);
     if (sWeapons[idx].anim.root != NULL && sWeapons[idx].anim.root->obj != NULL) {
-        MBNodeSetParent(sWeapons[idx].anim.root->obj, sWeapons[idx].node);
+        MBNodeSetParent((mbnode *)sWeapons[idx].anim.root->obj, (mbnode *)sWeapons[idx].node);
     }
     sWeapons[idx].pos.x = sStartPos[idx].x;
     sWeapons[idx].pos.y = sStartPos[idx].y;
@@ -983,7 +976,7 @@ static void ScreenSaverUpdateWeap(s32 arg0) {
         sWeapons[arg0].speed = ssave_speed * (0.9 + Random(0.2f));
         sWeapons[arg0].dpitch = ssave_dpitch * (0.9 + Random(0.2f));
         sWeapons[arg0].period = 0;
-        MBTreeClearFlags(sWeapons[arg0].node, 2, 0);
+        MBTreeClearFlags((mbnode *)sWeapons[arg0].node, 2, 0);
     }
     sWeapons[arg0].pos.x = sWeapons[arg0].pos.x + speed * sWeapons[arg0].vel.x;
     sWeapons[arg0].pos.y = sWeapons[arg0].pos.y + speed * sWeapons[arg0].vel.y;
@@ -1033,7 +1026,7 @@ static void ScreenSaverUpdateWeap(s32 arg0) {
                 sWeapons[arg0].period = (s32)(60.0 * (ssave_delay * (0.5 + Random(1.0f)))) + 1;
                 sWeapons[arg0].endtime = (s32)(60.0 * (ssave_endtime * (0.5 + Random(1.0f))));
                 AtreeDelete(&sWeapons[arg0].anim);
-                sWeapons[arg0].node = MBRemoveNode(sWeapons[arg0].node, 1);
+                sWeapons[arg0].node = (void *)MBRemoveNode((mbnode *)sWeapons[arg0].node, 1);
                 return;
             }
             break;
@@ -1066,13 +1059,13 @@ static void ScreenSaverStart(void) {
     AudioStreamStop();
     gSaverOptionsState = options_state;
     options_state = 100;
-    for (p = gMBTreeRoot; p != NULL; p = p->next) {
-        if (p->type != 7 && p->type != 9 && p != gMBPsysRoot) {
-            MBTreeSetFlags(p, 2, 0);
+    for (p = (MBNodeView *)gMBTreeRoot; p != NULL; p = p->next) {
+        if (p->type != 7 && p->type != 9 && p != (MBNodeView *)gMBPsysRoot) {
+            MBTreeSetFlags((mbnode *)p, 2, 0);
         }
     }
-    gScreenSaverNode = MBNewNode(0, 0, 0);
-    MBNodeOrder(gMBTreeRoot, gScreenSaverNode);
+    gScreenSaverNode = (void *)MBNewNode(0, 0, 0);
+    MBNodeOrder((mbnode *)gMBTreeRoot, (mbnode *)gScreenSaverNode);
     a = 0.5;
     b = 60.0;
     for (i = 0; i < 4; i++) {
@@ -1085,7 +1078,7 @@ static void ScreenSaverStart(void) {
         sWeapons[i].period = (s32)(b * (ssave_delay * (a + Random(1.0f)))) + 1;
         sWeapons[i].endtime = (s32)(b * (ssave_endtime * (a + Random(1.0f))));
         AtreeDelete(&sWeapons[i].anim);
-        sWeapons[i].node = MBRemoveNode(sWeapons[i].node, 1);
+        sWeapons[i].node = (void *)MBRemoveNode((mbnode *)sWeapons[i].node, 1);
         r = i * 30 + RandInt(15);
         sWeapons[i].period = r + 1;
     }
@@ -1097,11 +1090,11 @@ static void ScreenSaverEnd(void) {
 
     for (i = 0; i < 4; i++) {
         AtreeDelete(&sWeapons[i].anim);
-        sWeapons[i].node = MBRemoveNode(sWeapons[i].node, 1);
+        sWeapons[i].node = (void *)MBRemoveNode((mbnode *)sWeapons[i].node, 1);
     }
-    MBRemoveNode(gScreenSaverNode, 1);
-    for (p = gMBTreeRoot; p != NULL; p = p->next) {
-        MBTreeClearFlags(p, 2, 0);
+    MBRemoveNode((mbnode *)gScreenSaverNode, 1);
+    for (p = (MBNodeView *)gMBTreeRoot; p != NULL; p = p->next) {
+        MBTreeClearFlags((mbnode *)p, 2, 0);
     }
     ClearAllPlayerControls(-2);
     options_state = gSaverOptionsState;

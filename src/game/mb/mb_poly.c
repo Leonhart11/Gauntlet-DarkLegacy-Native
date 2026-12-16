@@ -21,6 +21,7 @@
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
 #include "game/mb/mb_struct.h"
+#include "game/mb/mb_tree.h"
 /* ---- from dolphin/gx/GXVert.h ---- */
 #ifndef _DOLPHIN_GX_GXVERT_H_
 #define _DOLPHIN_GX_GXVERT_H_
@@ -185,7 +186,6 @@ typedef struct PolyWinGlobals {
 /* --- externs --- */
 
 void* memset(void* p, int c, u32 n);
-PolyContext* MBNewNode(s32 a, void* cfg, s32 n); /* MB hash/context create */
 u32  __cvt_fp2unsigned(f64 x);
 void mbBlitGetPage(void);
 void mbBlitSetPage(void);
@@ -237,7 +237,7 @@ void MBInitPolys(BOOL useHash) {
     gPolyVertOffset = 0;
 
     if (useHash) {
-        ctx = MBNewNode(0, gIdentityMatrix, 10);
+        ctx = (void *)MBNewNode(0, gIdentityMatrix, 10);
         if (ctx != NULL) {
             PolyHeader* h = MBCreatePolyHeader(256);
             ctx->flags = 0;

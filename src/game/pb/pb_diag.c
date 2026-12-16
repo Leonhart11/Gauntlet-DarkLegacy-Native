@@ -7,6 +7,7 @@
 #include "game/mb/mb_lights.h"
 #include "game/mb/mb_objects.h"
 #include "game/mb/mb_model.h"
+#include "game/mb/mb_tree.h"
 
 #ifndef offsetof
 #define offsetof(type, memb) ((u32) & ((type*)0)->memb)
@@ -201,14 +202,10 @@ extern void sndFxResetVoices(void);
 extern void AudioStopSelect(void);
 extern void AudioSelectReset(void);
 extern void DebugCamInit(void);
-extern void MBTreeInit(void);
 extern void MBWindowViewport(f32 a, f32 b, f32 c, f32 d);
 extern s32 MBCreateBlit(s32 a, s32 tex, s32 b, s32 c, s32 d, s32 e);
 extern void mbBlitCvtCoord(u32 blit, f32 v);
 extern void MBBlitSetColor(u32 blit, s32 color);
-extern void MBTreeSetAltTex(mbnode* obj, s32 idx, s32 tex, s32 a);
-extern void MBTreeSetAmbientAdd(s32 node, s32 amount, s32 a);
-extern void MBNodeSetParent(s32 node, mbnode* parent);
 extern void InitTexMods(atreelist* menu, s32 arg);
 extern void DoTexMods(atreelist* menu);
 extern void AtreeDelete(atree* slot);
@@ -1002,7 +999,7 @@ s32 pbDiagDrawInfo(void)
       {
         gDiag_F00 = old;
       }
-      MBNodeSetParent(*work->anim.root, gDiag_FC);
+      MBNodeSetParent((mbnode *)*work->anim.root, (mbnode *)gDiag_FC);
     }
     else
     {
@@ -1038,7 +1035,7 @@ s32 pbDiagDrawInfo(void)
     {
       DoAnimateTreeFrame(&work->anim, gDiagListSel, gDiag_D24, 2);
     }
-    MBTreeSetAmbientAdd(*work->anim.root, 255.0 * gDiag_D20, 1);
+    MBTreeSetAmbientAdd((mbnode *)*work->anim.root, 255.0 * gDiag_D20, 1);
     if (list != ((void *) 0))
     {
       DoTexMods(list);

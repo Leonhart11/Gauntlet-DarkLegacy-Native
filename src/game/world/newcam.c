@@ -8,6 +8,7 @@
 #include "game/ps2/ml_fmath.h"
 #include "game/mb/mb_camera.h"
 #include "game/mb/mb_window.h"
+#include "game/mb/mb_tree.h"
 
 /* newcam.c -- NEWCAM.OBJ (Gauntlet Dark Legacy camera system), Matching.
  *
@@ -275,9 +276,6 @@ extern void DebugCamControlInputs(void);
 /* MB scene-tree node ops + the level-arrow blit factory (world/items.c). */
 extern void* add_arrow(s32 kind, s32 refresh, s32 useAngles, f32* angles,
                       f32* look, f32* pos);
-extern void MBTreeSetAlpha(void* node, s32 a, s32 b);
-extern void MBTreeClearFlags(void* node, s32 a, s32 b);
-extern void MBRemoveNode(void* node, s32 a);
 
 extern void* CamAvgPosArrow;          /* the debug-overlay arrow node handle */
 typedef struct NcBlk16 { u32 w[4]; } NcBlk16;

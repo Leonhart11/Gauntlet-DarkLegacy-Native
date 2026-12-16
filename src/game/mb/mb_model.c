@@ -8,6 +8,7 @@
 #include "game/sys/staticdata.h"
 #include "game/mb/mb_stats.h"
 #include "game/mb/mb_objects.h"
+#include "game/mb/mb_tree.h"
 
 /* ---- types ---- */
 
@@ -128,7 +129,6 @@ void pbRemoveAllTextures(s32 arg0);
 void MBLockFonts(s32);
 void MBResetUnlockedFonts(s32);
 void MBResetFonts(void);
-void MBTreeInit(void);
 void MBInitPsys(void);
 char *strcpy(char *, const char *);
 char *strncpy(char *, const char *, u32);

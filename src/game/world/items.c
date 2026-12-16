@@ -23,6 +23,7 @@
 #include "game/mb/mb_camera.h"
 #include "game/mb/mb_objects.h"
 #include "game/mb/mb_model.h"
+#include "game/mb/mb_tree.h"
 typedef struct Vec3f {
     f32 x, y, z;
 } Vec3f;
@@ -56,15 +57,6 @@ void InitTexMods(void*, int);
 s32 ItemVisible(Item *);
 char* LevelItemDesc(void);
 s32 LineCylinderCollide(f32*, f32, f32, f32*, f32*, f32*, s32);
-void* MBNewNode(void*, void *, s32);
-void MBNodeSetParent(void*, void*);
-void MBRemoveNode(void*, s32);
-s32 MBTreeClearFlags(void*, s32, s32);
-s32 MBTreeGetAlpha(void *);
-void MBTreeSetAlpha(void*, s32, s32);
-void MBTreeSetAltTex(void *, s32, s32, s32);
-void MBTreeSetFlags(void*, s32, s32);
-void MBTreeSetZsortAdd(void*, s32, s32);
 s32 RegisterItemWobj(WorldObj *, s16, s32, s32, s32);
 void SetItemGeo(Item *, void *, char *, u32);
 void ShakeCamera(s32, s32, s32, f32, s32);
@@ -324,7 +316,6 @@ extern s32     sLastPlayerStart;
 extern f32 gGameTime;
 extern f64   __frsqrte(f64 value);
 extern void  CurTransmitterBlink(s32 idx);
-extern void  MBTreeSetZMod(void* node, f32 value, s32 recurse);
 extern s32   sShownMilestones;
 extern s32   game_frame_count;
 extern s32   sShownCameras;
@@ -445,7 +436,6 @@ extern s32 col_flags;
 extern f32 col_max_ny;
 extern f32 col_min_ny;
 extern f32 shrink_scale;
-extern void MBTreeSetScale(void* node, f32 x, f32 y, f32 z);
 extern f32 atan2(f32 y, f32 x);
 extern s32 lbl_80344A28;
 static inline s32 FindInfoIndex(s32 type, s32 level, char* name)
@@ -487,7 +477,6 @@ extern f32 shrink_scale;
 extern s32 gEnemiesEnabled;
 extern s32 gNextItemIdx;
 extern char *enemy_type_names[];
-void MBTreeSetScale(void *, f32, f32, f32);
 void AtreeDelete(void *);
 f32 atan2(f32, f32);
 static inline f32 sqrtf(f32 x) {
@@ -637,7 +626,6 @@ extern s32     sLastPlayerStart;
 extern f32 gGameTime;
 extern f64   __frsqrte(f64 value);
 extern void  CurTransmitterBlink(s32 idx);
-extern void  MBTreeSetZMod(void* node, f32 value, s32 recurse);
 extern s32   sShownMilestones;
 extern s32   game_frame_count;
 extern s32   sShownCameras;
@@ -750,7 +738,6 @@ extern s32 col_flags;
 extern f32 col_max_ny;
 extern f32 col_min_ny;
 extern f32 shrink_scale;
-extern void MBTreeSetScale(void* node, f32 x, f32 y, f32 z);
 extern f32 atan2(f32 y, f32 x);
 extern s32 lbl_80344A28;
 extern s32 gNumPlayers;

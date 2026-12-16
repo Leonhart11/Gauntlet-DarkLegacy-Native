@@ -32,6 +32,7 @@
 #include "game/enemy.h"
 #include "game/player.h"
 #include "game/leveldata.h"
+#include "game/mb/mb_tree.h"
 
 #ifndef offsetof
 #define offsetof(type, memb) ((u32) & ((type*)0)->memb)
@@ -57,8 +58,6 @@ void SfxDeleteParented(void* parent, s32 a, s32 b);
 s32 AnimateATree(atree* node, s32 seq, s32 mode);
 u32 DoAnimateTree(f32 t, void* node, s32 seq, u32 frame, s32 mode, s32 e);
 s32 StartEnemyAtkFX(void* a, s32 b);
-void MBTreeSetFlags(void* obj, u32 flags, s32 recurse);
-void MBTreeClearFlags(void* obj, u32 flags, s32 recurse);
 
 extern u32 sFlags;      /* 0x803445CC anim debug flags */
 extern u64 gControllerButtons; /* 0x803445C8 config-word pair */

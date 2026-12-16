@@ -6,6 +6,7 @@
 #include "game/mb/mb_camera.h"
 #include "game/mb/mb_main.h"
 #include "game/mb/mb_window.h"
+#include "game/mb/mb_tree.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -99,7 +100,6 @@ typedef struct MBRomObj {
 } MBRomObj;
 
 /* ---- externs (resolved via symbols.txt) ---- */
-extern void* MBNewNode(void* parent, void* name, int count); /* render-node/tree alloc */
 extern void qsort(void* base, u32 num, u32 size,
                   int (*cmp)(const void*, const void*));
 extern void mbBlitGetPage(void);

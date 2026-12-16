@@ -4,6 +4,7 @@
 #include "game/ps2/ml_fmath.h"
 #include "game/mb/mb_camera.h"
 #include "game/mb/mb_model.h"
+#include "game/mb/mb_tree.h"
 
 /* ------------------------------------------------------------------ */
 /* menu structures                                                     */
@@ -290,11 +291,6 @@ void *MBNewTempBlit(s32, s32, s32, s32, s32);
 void *mbNewBlitSized(char *, s32, s32, s32, s32);
 void *MBRemoveBlit(void *);
 void MBBlitOrder(void *, void *);
-void MBTreeSetFlags(void *, s32, s32);
-void MBTreeClearFlags(void *, s32, s32);
-OPTNODE *MBNewNode(s32, s32, s32);
-void MBNodeSetParent(u32, OPTNODE *);
-void *MBRemoveNode(void *, s32);
 void *AtreeMatch(void *, char *, s32);
 u32 *AtreeInit(void *, u32 **, s32, s32);
 void AtreeDelete(void *);
@@ -791,7 +787,7 @@ s32 DoOptions(void) {
         draw_panels();
         res = do_optmenu(menu, 0);
         if (menu->icon_node != NULL) {
-            MBTreeSetFlags(menu->icon_node, 2, 0);
+            MBTreeSetFlags((mbnode *)menu->icon_node, 2, 0);
         }
         if (menu->burn_blit != NULL) {
             mbBlitInit3414(menu->burn_blit, 1);
@@ -1736,7 +1732,7 @@ void show_optmenu(OPTMENU *menu) {
     s32 baseZ;
 
     if (menu->icon_node != NULL) {
-        MBTreeClearFlags(menu->icon_node, 2, 0);
+        MBTreeClearFlags((mbnode *)menu->icon_node, 2, 0);
     }
     if (menu->burn_blit != NULL) {
         mbBlitInit3414(menu->burn_blit, 0);
@@ -2045,7 +2041,7 @@ void show_optmenu(OPTMENU *menu) {
 inline void fn_80073718_reset(OPTMENU *arg0) {
     AtreeDelete(&arg0->anim);
     if (arg0->icon_node != NULL) {
-        arg0->icon_node = MBRemoveNode(arg0->icon_node, 1);
+        arg0->icon_node = (void *)MBRemoveNode((mbnode *)arg0->icon_node, 1);
     }
     if (arg0->title_blit != NULL) {
         arg0->title_blit = MBRemoveBlit(arg0->title_blit);
@@ -2079,7 +2075,7 @@ void end_optmenu(s32 arg0, s32 arg1) {
     obj = optionsStack[options_level];
     AtreeDelete(&obj->anim);
     if (obj->icon_node != NULL) {
-        obj->icon_node = MBRemoveNode(obj->icon_node, 1);
+        obj->icon_node = (void *)MBRemoveNode((mbnode *)obj->icon_node, 1);
     }
     if (obj->burn_blit != NULL) {
         obj->burn_blit = MBRemoveBlit(obj->burn_blit);
@@ -2130,7 +2126,7 @@ s32 finish_optmenu(OPTMENU *obj, s32 force) {
     if (obj->finish_timer > OPTMENU_FINISH_FRAMES || force != 0) {
         AtreeDelete(&obj->anim);
         if (obj->icon_node != NULL) {
-            obj->icon_node = MBRemoveNode(obj->icon_node, 1);
+            obj->icon_node = (void *)MBRemoveNode((mbnode *)obj->icon_node, 1);
         }
         if (obj->title_blit != NULL) {
             obj->title_blit = MBRemoveBlit(obj->title_blit);
@@ -2152,7 +2148,7 @@ s32 finish_optmenu(OPTMENU *obj, s32 force) {
 void remove_optmenu(OPTMENU *arg0) {
     AtreeDelete(&arg0->anim);
     if (arg0->icon_node != NULL) {
-        arg0->icon_node = MBRemoveNode(arg0->icon_node, 1);
+        arg0->icon_node = (void *)MBRemoveNode((mbnode *)arg0->icon_node, 1);
     }
     if (arg0->title_blit != NULL) {
         arg0->title_blit = MBRemoveBlit(arg0->title_blit);
@@ -2219,11 +2215,11 @@ void start_optmenu_nostack(OPTMENU *obj, s32 id) {
         obj->num_items = n;
     }
     if (obj->icon != 0) {
-        obj->icon_node = MBNewNode(0, 0, 0);
-        MBTreeSetFlags(obj->icon_node, 8, 0);
+        obj->icon_node = (void *)MBNewNode(0, 0, 0);
+        MBTreeSetFlags((mbnode *)obj->icon_node, 8, 0);
         obj->anim = AtreeInit(AtreeMatch(sPowerupsBuf, "ICON_ARROW", 0), &obj->anim, 0, 0);
         if (obj->anim != NULL && *obj->anim != 0) {
-            MBNodeSetParent(*obj->anim, obj->icon_node);
+            MBNodeSetParent((mbnode *)*obj->anim, (mbnode *)obj->icon_node);
         }
     } else {
         obj->icon_node = NULL;

@@ -1,5 +1,6 @@
 /* game/mb/mb_tree.c: 0x800BA084-0x800BB5F4. From sabishii-bit's Gauntlet decomp (game/mb/mb_tree.c), names mapped to this project's symbols. */
 #include "types.h"
+#include "game/mb/mb_tree.h"
 #include "game/mbnode.h"
 #include "game/ps2/ml_timer.h"
 #include "game/ps2/ml_error.h"
@@ -28,12 +29,6 @@
  */
 
 
-typedef struct MBUVScaleAdd {
-    f32 uScale;
-    f32 uAdd;
-    f32 vScale;
-    f32 vAdd;
-} MBUVScaleAdd;
 
 extern mbnode* defaultBlitList;
 extern mbnode* gDiag_DE8;
@@ -50,12 +45,6 @@ s32 gMBNodeCount;
 
 /* .bss: per-texture UV scale/add table and texture-scroll table (the latter
  * is filled by g3d/auxanim.c) */
-typedef struct MBTexScroll {
-    f32 x0;
-    f32 y0;
-    f32 x1;
-    f32 y1;
-} MBTexScroll;
 MBUVScaleAdd gMBUVScaleAdd[64];
 MBTexScroll gMBTexScroll[64];
 extern void* gWinGlobals;
@@ -594,7 +583,8 @@ void MBNodeOrder(mbnode* node, mbnode* sibling)
 }
 
 /* 0x800BAD90 */
-void MBCompVertScaleAddUV(void) {}
+/* Empty on GameCube; callers still pass the PS2 fog parameters. */
+void MBCompVertScaleAddUV(s32 color, s32 type, f32 min, f32 max, f32 nearw, f32 farw, f32 density) {}
 
 /* 0x800BAD94 - MBNodeSetParent */
 void MBNodeSetParent(mbnode* node, mbnode* new_parent)

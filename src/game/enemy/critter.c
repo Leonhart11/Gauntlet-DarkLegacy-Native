@@ -13,6 +13,7 @@
 #include "game/mb/mb_util.h"
 #include "game/mb/mb_objects.h"
 #include "game/mb/mb_model.h"
+#include "game/mb/mb_tree.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -2041,7 +2042,6 @@ extern s32   AddExp(s32 player, s32 amount, s32 kind);
 extern void  HealthMeterUpdate(f32 value, s32 meter);
 extern void *memset(void *dst, int c, u32 n);
 extern void *memcpy(void *dst, const void *src, u32 n);
-extern void  MBRemoveNode(void *node, s32 kind);
 extern void  GetYawPitch(const f32 *vector, f32 *yaw, f32 *pitch);
 extern void  ExtractPYR(void *matrix, f32 *angles);
 extern void  CreatePYRMatrix(void *matrix, const f32 *angles);
@@ -2049,11 +2049,6 @@ extern s32   HealthMeterStart(void *header, s32 x, s32 y, s32 width,
                               s32 height, s32 style, f32 health);
 extern void *AtreeMatch(void *header, const char *name, s32 report);
 extern void *AtreeInit(void *header, void *tree, s32 flags, s32 size);
-extern void  MBNodeSetParent(void *node, void *parent);
-extern void  MBTreeSetFlags(void *node, u32 flags, s32 mode);
-extern void  MBTreeSetAltTex(void *node, u32 mask, u32 texture, s32 mode);
-extern void  MBTreeSetAmbientAdd(void *node, s32 value, s32 mode);
-extern void  MBTreeSetZsortAdd(void *node, s32 value, s32 mode);
 extern void *AtreeFindNode(void *tree, const char *name, s32 length);
 extern s32   AtreeFindNodeIdx(void *tree, s32 count, const char *name,
                               s32 length);
@@ -2095,7 +2090,6 @@ extern f32   fqdist(f32 x, f32 z);
 extern s32   ItemLineCollide(f32 radius, f32 *from, f32 *to,
                          f32 *limitPosition, s32 stopAtFirst);
 extern void  ProcessSkinFX(f32 *state, void *root, void *node);
-extern void *MBNewNode(void *parent, const f32 *matrix, s32 mode);
 extern void  CopyMat3(const f32 *src, f32 *dst);
 extern void  CopyMat4(const f32 *src, f32 *dst);
 extern void  MulVec4Mat3(const f32 *src, f32 *dst, const f32 *matrix);
@@ -2223,14 +2217,11 @@ extern void  SfxSetPhysics(s32 effect, f32 *velocity, f32 *angularVelocity,
 extern void  DmgFxAdd(s32 effect);
 extern s32   AnimateATree(void *tree, s32 sequence, s32 transition);
 extern s32   AnimDone(void *animation);
-extern void  MBTreeClearFlags(void *node, u32 flags, s32 mode);
 extern s32   StartFXSub(s32 effect, f32 *position, u32 flags,
                         u32 treeFlags, f32 time);
 extern void  SfxSetOwner(s32 effect, s32 owner);
 extern void  SfxSetParent(s32 effect, void *parent);
 extern void  SfxSetMat(s32 effect, f32 *matrix, void *unused);
-extern void  MBTreeSetColor(void *node, s32 color, s32 mode);
-extern void  MBTreeSetScale(f32 x, f32 y, f32 z, void *node);
 extern void *MBNewPsysDefault(const f32 *matrix, void *parent,
                               s32 localSpace, s32 active);
 extern void  MBPsysSetPTex(void *psys, s32 texture);
@@ -2269,7 +2260,6 @@ static f32 crit_player_roar_damage_mul[5] = { 1.0f, 1.0f, 1.5f, 2.0f, 2.0f };
 static f32 crit_player_damage_mul[5] = { 1.0f, 1.0f, 0.5f, 0.3f, 0.2f };
 extern void  BossActivate(void *obj, s32 flag);
 extern s32   gTriggerCameraState;
-extern void  MBTreeSetAlpha(void *node, s32 alpha, s32 propagate);
 extern u64   gControllerButtons;      /* 0x803445C8 (low word aliases sFlags)     */
 extern void  SetSkinFX(void *fx, s32 base, s32 frames, s32 loops, f32 rate);
 extern void  AudioPlay3DSel(s32 sound, s32 volume, f32 *position, s32 selector);
@@ -4976,7 +4966,7 @@ s32 CritterDoSfxSub(Critter *c, CritterSfxRecord *sfx, f32 *position,
         scale *= c->mbnode->scale[1];
     }
     if (scale != 1.0) {
-        MBTreeSetScale(scale, scale, scale, Effects[result].node);
+        MBTreeSetScale((mbnode *)Effects[result].node, scale, scale, scale);
     }
     goto done;
 
@@ -7336,10 +7326,10 @@ s32 CritterGolemAI(Critter *c)
 
     if (1.0 != shrink_scale) {
         if (c->mbnode != NULL) {
-            MBTreeSetScale(shrink_scale, shrink_scale, shrink_scale, c->mbnode);
+            MBTreeSetScale((mbnode *)c->mbnode, shrink_scale, shrink_scale, shrink_scale);
         }
         if (c->shadow != NULL) {
-            MBTreeSetScale(shrink_scale, shrink_scale, shrink_scale, c->shadow);
+            MBTreeSetScale((mbnode *)c->shadow, shrink_scale, shrink_scale, shrink_scale);
         }
     } else {
         if (c->mbnode != NULL) {
@@ -7500,7 +7490,7 @@ static inline void UpdateEffect_80038DDC(CritterView_Process *obj) {
             AtreeDelete(obj->geometer);
             obj->geometer_bar = NULL;
         } else {
-            MBTreeSetScale(r, 1.0f, 1.0f, obj->geometer_bar);
+            MBTreeSetScale((mbnode *)obj->geometer_bar, r, 1.0f, 1.0f);
         }
     }
 }
@@ -7582,8 +7572,7 @@ s32 ProcessCritter(Critter *c)
             AtreeDelete(&c->geometer);
             c->geometer_bar = NULL;
         } else {
-            MBTreeSetScale(scale, 1.0f, 1.0f,
-                           c->geometer_bar);
+            MBTreeSetScale((mbnode *)c->geometer_bar, scale, 1.0f, 1.0f);
         }
     }
 
@@ -7618,8 +7607,7 @@ s32 ProcessCritter(Critter *c)
                     AtreeDelete(&current->geometer);
                     current->geometer_bar = NULL;
                 } else {
-                    MBTreeSetScale(scale, 1.0f, 1.0f,
-                                   current->geometer_bar);
+                    MBTreeSetScale((mbnode *)current->geometer_bar, scale, 1.0f, 1.0f);
                 }
             }
             current = current->child;

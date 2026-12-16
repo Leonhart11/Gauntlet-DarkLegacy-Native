@@ -15,6 +15,7 @@
 #include "game/player.h"
 #include "game/camera.h"
 #include "game/worldobj.h"
+#include "game/mb/mb_tree.h"
 
 extern Item* sItems;
 
@@ -66,7 +67,6 @@ extern f32 VertOffset;
 extern s32 exit_progress;
 
 extern void ResolveWorldData(s32 level);
-extern void MBTreeSetFlags(void* node, s32 mask, s32 value);
 extern void get_player_pos(s32 player, s32 mode);
 extern void UpdatePlayerWorldMat(Player* player, s32 force);
 extern void camera_mode_level(s32 mode);

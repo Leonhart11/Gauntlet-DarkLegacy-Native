@@ -12,6 +12,7 @@
 #include "game/mb/mb_camera.h"
 #include "game/mb/mb_objects.h"
 #include "game/mb/mb_model.h"
+#include "game/mb/mb_tree.h"
 /*
  * player.c -- GCN PLAYER.OBJ (shell3D.pdb module .\Release\PLAYER.OBJ), FULL MODULE.
  *
@@ -2443,10 +2444,6 @@ extern void DrawTextKeepScale(f32 scale, s32 x, s32 y, s32 font, u32 rgb, void *
 extern s32 DrawText(s32 x, s32 y, s32 font, u32 rgb, void *fmt, ...);
 
 /* scene nodes */
-extern void MBNodeSetParent(void* node, void* parent);
-extern void MBTreeClearFlags(void* node, s32 mask, s32 set);
-extern void* MBTreeSetFlags(void* node, s32 mask, s32 set);
-extern void MBTreeSetScale(void* node, f32 r, f32 g, f32 b);
 
 /* math / world */
 extern void GetObjWorldMat(void *mat, void *fwd, void *pos);
@@ -2657,7 +2654,6 @@ extern void do_vibe(s32, s32, s32);
 extern s32 StartBlockFX(s32, f32);
 extern void AudioPlayerHit(s32, s32);
 extern void AtreeDelete(void *root);
-extern void MBTreeSetAlpha(void *, s32, s32);
 extern void *memset(void *, int, unsigned long);
 extern int rand(void);
 extern s32 strncmp(void *a, void *b, u32 n);
@@ -2673,7 +2669,6 @@ extern void LoadPlyrData(s32 player, s32 chartype, s32 flag);
 extern void strcpy(void *dst, void *src);
 extern s32 toupper(s32 c);
 extern void strncpy(void *dst, void *src, s32 n);
-extern void* MBNewNode(void* parent, void *mat, s32 a);
 extern void* AtreeListInit(void* modelbuf, void *name, void* atree_out, void *tmp, s32 size);
 extern void InitActions(void* atree, void* animctx, s32 bank);
 extern s32* AtreeFindMbidxNode(void* atree, s32 idx);
@@ -4246,9 +4241,9 @@ s32 do_players(void) {
                         ((mbnode*)r->shadow)->mat[3][2] = r->pos[2];
                         PlayerProcessSkinFX((void *)r);
                         if (r->character == 0xC) {
-                            MBTreeSetScale(r->node, 1.6f, 1.6f, 1.6f);
+                            MBTreeSetScale((mbnode *)r->node, 1.6f, 1.6f, 1.6f);
                         } else if (r->level >= 99) {
-                            MBTreeSetScale(r->node, 1.2f, 1.2f, 1.2f);
+                            MBTreeSetScale((mbnode *)r->node, 1.2f, 1.2f, 1.2f);
                         } else {
                             MBTreeClearFlags((void *)r->node, 8, 0);
                             *(f32*)(r->node + 0x40) = 1.0f;
@@ -4379,8 +4374,6 @@ static inline f32 fabsf_inline(f32 x) {
     return x;
 }
 
-extern void MBTreeSetAmbientAdd(void *, s32, s32);
-extern void MBTreeSetAltTex(void *, s32, s32, s32);
 void PlayerProcessScale(u8 *arg0) {
     f32 rate;
 
@@ -5082,8 +5075,8 @@ static inline void fn_80078E54_clear130(Player *p) {
 
 static inline void fn_80078E54_restoreModel(s32 idx) {
     if (((ItemNodeView * *)gSeeThruItem)[idx] != NULL && ((ItemNodeView * *)gSeeThruItem)[idx]->node != NULL) {
-        MBNodeSetParent(((ItemNodeView * *)gSeeThruItem)[idx]->node, (void *)((s32 *)gSeeThruItemParent)[idx]);
-        MBTreeSetAlpha(((ItemNodeView * *)gSeeThruItem)[idx]->node, 0, 1);
+        MBNodeSetParent((mbnode *)((ItemNodeView * *)gSeeThruItem)[idx]->node, (mbnode *)((s32 *)gSeeThruItemParent)[idx]);
+        MBTreeSetAlpha((mbnode *)((ItemNodeView * *)gSeeThruItem)[idx]->node, 0, 1);
         CopyMat3((f32 *)((NodePosView * *)gSeeThruSavedNode)[idx], (f32 *)((ItemNodeView * *)gSeeThruItem)[idx]->node);
         ((ItemNodeView * *)gSeeThruItem)[idx]->node->x = ((NodePosView * *)gSeeThruSavedNode)[idx]->x;
         ((ItemNodeView * *)gSeeThruItem)[idx]->node->y = ((NodePosView * *)gSeeThruSavedNode)[idx]->y;
@@ -5107,8 +5100,8 @@ void kill_player(s32 idx) {
             }
             MBTreeSetFlags((void *)((s32 *)gSeeThruObj)[idx], 1, 0);
             if (((ItemNodeView * *)gSeeThruItem)[idx] != NULL && ((ItemNodeView * *)gSeeThruItem)[idx]->node != NULL) {
-                MBNodeSetParent(((ItemNodeView * *)gSeeThruItem)[idx]->node, (void *)((s32 *)gSeeThruItemParent)[idx]);
-                MBTreeSetAlpha(((ItemNodeView * *)gSeeThruItem)[idx]->node, 0, 1);
+                MBNodeSetParent((mbnode *)((ItemNodeView * *)gSeeThruItem)[idx]->node, (mbnode *)((s32 *)gSeeThruItemParent)[idx]);
+                MBTreeSetAlpha((mbnode *)((ItemNodeView * *)gSeeThruItem)[idx]->node, 0, 1);
                 CopyMat3((f32 *)((NodePosView * *)gSeeThruSavedNode)[idx], (f32 *)((ItemNodeView * *)gSeeThruItem)[idx]->node);
                 ((ItemNodeView * *)gSeeThruItem)[idx]->node->x = ((NodePosView * *)gSeeThruSavedNode)[idx]->x;
                 ((ItemNodeView * *)gSeeThruItem)[idx]->node->y = ((NodePosView * *)gSeeThruSavedNode)[idx]->y;
@@ -5212,9 +5205,6 @@ extern s32 lbl_803447C0;      /* widescreen/mode flag (rune13 blit) */
 /* extern functions (back slice) */
 extern f64 __fabs(f64 x);
 
-extern void MBTreeSetAmbientAdd(void* node, s32 frame, s32 mode);
-extern void MBTreeSetAltTex(void* node, s32 a, s32 b, s32 c);
-extern void MBRemoveNode(void* node, s32 a);
 extern s32 FireScrollActive(void);
 extern void DoWaveEndAudio(void);
 extern void AudioHeartBeat(s32 player);
@@ -5578,8 +5568,8 @@ void abort_player(s32 arg0) {
         }
         MBTreeSetFlags((void *)((s32 *)gSeeThruObj)[arg0], 1, 0);
         if (((ItemNodeView * *)gSeeThruItem)[arg0] != NULL && ((ItemNodeView * *)gSeeThruItem)[arg0]->node != NULL) {
-            MBNodeSetParent(((ItemNodeView * *)gSeeThruItem)[arg0]->node, (void *)((s32 *)gSeeThruItemParent)[arg0]);
-            MBTreeSetAlpha(((ItemNodeView * *)gSeeThruItem)[arg0]->node, 0, 1);
+            MBNodeSetParent((mbnode *)((ItemNodeView * *)gSeeThruItem)[arg0]->node, (mbnode *)((s32 *)gSeeThruItemParent)[arg0]);
+            MBTreeSetAlpha((mbnode *)((ItemNodeView * *)gSeeThruItem)[arg0]->node, 0, 1);
             CopyMat3((f32 *)((NodePosView * *)gSeeThruSavedNode)[arg0], (f32 *)((ItemNodeView * *)gSeeThruItem)[arg0]->node);
             ((ItemNodeView * *)gSeeThruItem)[arg0]->node->x = ((NodePosView * *)gSeeThruSavedNode)[arg0]->x;
             ((ItemNodeView * *)gSeeThruItem)[arg0]->node->y = ((NodePosView * *)gSeeThruSavedNode)[arg0]->y;
@@ -5631,7 +5621,6 @@ void GetPlayerPos(s32 arg0, f32 *arg1) {
 
 
 void DelSpecialTexmod(s32 arg0);
-void MBRemoveNode(void *arg0, s32 arg1);
 void ClearPlyrData(s32 arg0);
 void remove_player_geo(s32 arg0) {
     u8 *p = (u8 *)((u8 *)gPlayers) + arg0 * 0x335C;
@@ -6047,9 +6036,6 @@ extern s32 lbl_803447C0;      /* widescreen/mode flag (rune13 blit) */
 /* extern functions (back slice) */
 extern f64 __fabs(f64 x);
 
-extern void MBTreeSetAmbientAdd(void* node, s32 frame, s32 mode);
-extern void MBTreeSetAltTex(void* node, s32 a, s32 b, s32 c);
-extern void MBRemoveNode(void* node, s32 a);
 extern s32 FireScrollActive(void);
 extern void DoWaveEndAudio(void);
 extern void AudioHeartBeat(s32 player);
@@ -7559,9 +7545,6 @@ extern s32 lbl_803447C0;      /* widescreen/mode flag (rune13 blit) */
 /* extern functions (back slice) */
 extern f64 __fabs(f64 x);
 
-extern void MBTreeSetAmbientAdd(void* node, s32 frame, s32 mode);
-extern void MBTreeSetAltTex(void* node, s32 a, s32 b, s32 c);
-extern void MBRemoveNode(void* node, s32 a);
 extern s32 FireScrollActive(void);
 extern void DoWaveEndAudio(void);
 extern void AudioHeartBeat(s32 player);
@@ -8109,7 +8092,6 @@ void AudioLevitatedown(s32 player);
 void AudioUngrow(s32 player);
 void AudioUnpojo(s32 player);
 void AudioPlayEvt102(void);
-void MBRemoveNode(void *handle, s32 arg1);
 f64 __sin(f64 x);
 
 static inline f32 lerp8007CC48(StatRange *r, f32 t) {
@@ -8122,8 +8104,8 @@ static inline f32 clamp8007CC48(f32 v, StatRange *r) {
 
 static inline void detach8007CC48(s32 player) {
     if (((PowerupItemView * *)gSeeThruItem)[player] != NULL && ((PowerupItemView * *)gSeeThruItem)[player]->obj != NULL) {
-        MBNodeSetParent(((PowerupItemView * *)gSeeThruItem)[player]->obj, ((PowerupNodeView * *)gSeeThruItemParent)[player]);
-        MBTreeSetAlpha(((PowerupItemView * *)gSeeThruItem)[player]->obj, 0, 1);
+        MBNodeSetParent((mbnode *)((PowerupItemView * *)gSeeThruItem)[player]->obj, (mbnode *)((PowerupNodeView * *)gSeeThruItemParent)[player]);
+        MBTreeSetAlpha((mbnode *)((PowerupItemView * *)gSeeThruItem)[player]->obj, 0, 1);
         CopyMat3((f32 *)((PowerupNodeView * *)gSeeThruSavedNode)[player], (f32 *)((PowerupItemView * *)gSeeThruItem)[player]->obj);
         ((PowerupItemView * *)gSeeThruItem)[player]->obj->pos[0] = ((PowerupNodeView * *)gSeeThruSavedNode)[player]->pos[0];
         ((PowerupItemView * *)gSeeThruItem)[player]->obj->pos[1] = ((PowerupNodeView * *)gSeeThruSavedNode)[player]->pos[1];
@@ -8154,7 +8136,7 @@ static inline s32 attach8007CC48(PowerupAtreeView *model, AtreeDefinition *def, 
     if (model->root == NULL && def != NULL) {
         model->root = (void *)AtreeInit((void *)def, (void *)model, 0, flags);
         MBTreeSetFlags((void *)model->root->obj, 0x10, 0);
-        MBNodeSetParent((void *)model->root->obj, parent);
+        MBNodeSetParent((mbnode *)model->root->obj, (mbnode *)parent);
         MBTreeSetAlpha((void *)model->root->obj, 0, 1);
         return 1;
     }
@@ -8276,7 +8258,7 @@ void PlayerProcessPowerups(PlayerPowerupsView *p) {
             if (gSeeThruAtree[player][0] != NULL) {
                 AtreeDelete(&((PowerupAtreeSlot *)gSeeThruAtree + (player))->node);
             }
-            MBTreeSetFlags(((PowerupNodeView * *)gSeeThruObj)[player], 1, 0);
+            MBTreeSetFlags((mbnode *)((PowerupNodeView * *)gSeeThruObj)[player], 1, 0);
             detach8007CC48(player);
             ((PowerupItemView * *)gSeeThruItem)[player] = NULL;
         }
@@ -8670,16 +8652,15 @@ static inline s32 fn_8007E950_findSlot(u8 *obj) {
     return -1;
 }
 
-void MBRemoveNode(void *, s32);
 static inline void fn_8007E950_open(u8 *obj, s32 slot) {
     f32 v[3];
 
     if (obj[slot + 0x1E0] == 2) {
         *(void **)(obj + 0x96C) = AtreeInit(AtreeMatch(sPowerupsBuf, "MIKEYPUP_ON", 1), obj + 0x96C, 0, 0);
         *(s16 *)(obj + 0x9A4) = 1;
-        *(u8 **)(obj + 0xA14) = MBNewNode(gFxNodeRoot, gIdentityMatrix, 1);
+        *(u8 **)(obj + 0xA14) = (void *)MBNewNode(gFxNodeRoot, gIdentityMatrix, 1);
         *(s32 *)(obj + 0xA18) = 0;
-        MBNodeSetParent(**(void ***)(obj + 0x96C), *(u8 **)(obj + 0xA14));
+        MBNodeSetParent((mbnode *)**(void ***)(obj + 0x96C), (mbnode *)*(u8 **)(obj + 0xA14));
         v[0] = *(f32 *)(obj + 0x64);
         v[1] = *(f32 *)(obj + 0x68);
         v[2] = *(f32 *)(obj + 0x6C);
@@ -8734,9 +8715,9 @@ hatch:
     *(void **)(obj + 0x96C) = AtreeInit((void *)atree, obj + 0x96C, 0, 0);
     one = 1;
     *(s16 *)(obj + 0x9A4) = one;
-    *(u8 **)(obj + 0xA14) = MBNewNode(gFxNodeRoot, gIdentityMatrix, 1);
+    *(u8 **)(obj + 0xA14) = (void *)MBNewNode(gFxNodeRoot, gIdentityMatrix, 1);
     *(s32 *)(obj + 0xA18) = 0;
-    MBNodeSetParent(**(void ***)(obj + 0x96C), *(u8 **)(obj + 0xA14));
+    MBNodeSetParent((mbnode *)**(void ***)(obj + 0x96C), (mbnode *)*(u8 **)(obj + 0xA14));
     {
         f32 x = *(f32 *)(obj + 0x64);
         f32 y = *(f32 *)(obj + 0x68);
@@ -8759,7 +8740,7 @@ hatch:
 despawn:
     slot = fn_8007E950_findSlot(obj);
     AtreeDelete(obj + 0x96C);
-    MBRemoveNode(*(u8 **)(obj + 0xA14), 1);
+    MBRemoveNode((mbnode *)*(u8 **)(obj + 0xA14), 1);
     *(u8 **)(obj + 0xA14) = NULL;
     *(s16 *)(obj + 0xA1C) = 0;
     obj[slot + 0x1E0] = 1;
@@ -8913,8 +8894,8 @@ static inline void setDef_8007EDE8(s32 n, s32 *anim, SeeThruItemDef **def) {
 
 static inline void detach_8007EDE8(s32 player) {
     if (((SeeThruItemView * *)gSeeThruItem)[player] != NULL && ((SeeThruItemView * *)gSeeThruItem)[player]->obj != NULL) {
-        MBNodeSetParent(((SeeThruItemView * *)gSeeThruItem)[player]->obj, ((SeeThruNodeView * *)gSeeThruItemParent)[player]);
-        MBTreeSetAlpha(((SeeThruItemView * *)gSeeThruItem)[player]->obj, 0, 1);
+        MBNodeSetParent((mbnode *)((SeeThruItemView * *)gSeeThruItem)[player]->obj, (mbnode *)((SeeThruNodeView * *)gSeeThruItemParent)[player]);
+        MBTreeSetAlpha((mbnode *)((SeeThruItemView * *)gSeeThruItem)[player]->obj, 0, 1);
         CopyMat3((f32 *)((SeeThruNodeView * *)gSeeThruSavedNode)[player], (f32 *)((SeeThruItemView * *)gSeeThruItem)[player]->obj);
         ((SeeThruItemView * *)gSeeThruItem)[player]->obj->pos[0] = ((SeeThruNodeView * *)gSeeThruSavedNode)[player]->pos[0];
         ((SeeThruItemView * *)gSeeThruItem)[player]->obj->pos[1] = ((SeeThruNodeView * *)gSeeThruSavedNode)[player]->pos[1];
@@ -8966,7 +8947,7 @@ void do_see_thru(u8 *obj) {
                 detach_8007EDE8(player);
                 MBTreeSetAlpha((void *)ent->obj, 0xC0, 1);
                 ((SeeThruNodeView * *)gSeeThruItemParent)[player] = ent->obj->parent;
-                MBNodeSetParent(((SeeThruNodeView * *)gSeeThruSavedNode)[player], ((SeeThruNodeView * *)gSeeThruItemParent)[player]);
+                MBNodeSetParent((mbnode *)((SeeThruNodeView * *)gSeeThruSavedNode)[player], (mbnode *)((SeeThruNodeView * *)gSeeThruItemParent)[player]);
                 CopyMat3((f32 *)ent->obj, (f32 *)((SeeThruNodeView * *)gSeeThruSavedNode)[player]);
                 ((SeeThruNodeView * *)gSeeThruSavedNode)[player]->pos[0] = ent->obj->pos[0];
                 ((SeeThruNodeView * *)gSeeThruSavedNode)[player]->pos[1] = ent->obj->pos[1];
@@ -8980,21 +8961,21 @@ void do_see_thru(u8 *obj) {
                 if (((SeeThruAtreeSlot *)gSeeThruAtree)[player].node != NULL)
                     AtreeDelete(&((SeeThruAtreeSlot *)gSeeThruAtree + (player))->node);
                 ((SeeThruAtreeSlot *)gSeeThruAtree)[player].node = AtreeInit(name, &((SeeThruAtreeSlot *)gSeeThruAtree + (player))->node, 0, 0x80);
-                MBTreeSetFlags(((SeeThruAtreeSlot *)gSeeThruAtree)[player].node->obj, 8, 0);
+                MBTreeSetFlags((mbnode *)((SeeThruAtreeSlot *)gSeeThruAtree)[player].node->obj, 8, 0);
                 ((SeeThruAtreeSlot *)gSeeThruAtree)[player].node->obj->scale[0] = 0.65f;
                 ((SeeThruAtreeSlot *)gSeeThruAtree)[player].node->obj->scale[1] = 0.65f;
                 ((SeeThruAtreeSlot *)gSeeThruAtree)[player].node->obj->scale[2] = 0.65f;
                 changed = 1;
             }
             if (changed) {
-                MBNodeSetParent(((SeeThruNodeView * *)gSeeThruObj)[player], NULL);
-                MBNodeSetParent(((SeeThruItemView * *)gSeeThruItem)[player]->obj, NULL);
-                MBNodeSetParent(((SeeThruAtreeSlot *)gSeeThruAtree)[player].node->obj, ((SeeThruNodeView * *)gSeeThruSavedNode)[player]);
-                MBNodeSetParent(((SeeThruNodeView * *)gSeeThruObj)[player], ((SeeThruNodeView * *)gSeeThruSavedNode)[player]);
-                MBNodeSetParent(((SeeThruItemView * *)gSeeThruItem)[player]->obj, ((SeeThruNodeView * *)gSeeThruSavedNode)[player]);
+                MBNodeSetParent((mbnode *)((SeeThruNodeView * *)gSeeThruObj)[player], NULL);
+                MBNodeSetParent((mbnode *)((SeeThruItemView * *)gSeeThruItem)[player]->obj, NULL);
+                MBNodeSetParent((mbnode *)((SeeThruAtreeSlot *)gSeeThruAtree)[player].node->obj, (mbnode *)((SeeThruNodeView * *)gSeeThruSavedNode)[player]);
+                MBNodeSetParent((mbnode *)((SeeThruNodeView * *)gSeeThruObj)[player], (mbnode *)((SeeThruNodeView * *)gSeeThruSavedNode)[player]);
+                MBNodeSetParent((mbnode *)((SeeThruItemView * *)gSeeThruItem)[player]->obj, (mbnode *)((SeeThruNodeView * *)gSeeThruSavedNode)[player]);
                 AudioPlayerXray(player);
             }
-            MBTreeClearFlags(((SeeThruNodeView * *)gSeeThruObj)[player], 1, 0);
+            MBTreeClearFlags((mbnode *)((SeeThruNodeView * *)gSeeThruObj)[player], 1, 0);
         } else {
             gSeeThruAnim[player] = -1;
         }
@@ -9005,7 +8986,7 @@ void do_see_thru(u8 *obj) {
     if (gSeeThruAnim[player] == -1) {
         if (((SeeThruAtreeSlot *)gSeeThruAtree)[player].node != NULL)
             AtreeDelete(&((SeeThruAtreeSlot *)gSeeThruAtree + (player))->node);
-        MBTreeSetFlags(((SeeThruNodeView * *)gSeeThruObj)[player], 1, 0);
+        MBTreeSetFlags((mbnode *)((SeeThruNodeView * *)gSeeThruObj)[player], 1, 0);
         detach_8007EDE8(player);
         ((SeeThruItemView * *)gSeeThruItem)[player] = NULL;
     }

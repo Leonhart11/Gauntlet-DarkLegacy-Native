@@ -5,6 +5,7 @@
 #include "game/mb/mb_util.h"
 #include "game/mb/mb_window.h"
 #include "game/mb/mb_model.h"
+#include "game/mb/mb_tree.h"
 
 /* auto/text_8008091C.c: get_player_pos from sabishii-bit's draft of get_player_pos (game/game/pmotion.c): their file with the other functions removed, names mapped to this project's symbols. */
 /*
@@ -1910,9 +1911,6 @@ extern s32 gSplashTex;
 
 extern void* FloorCollide(f32* pos, void* out, s32 flag, s32 mode, f32 radius,
                           f32 dy1, f32 dy2);
-extern void MBNodeSetParent(void* node, void* parent);
-extern void MBTreeSetFlags(void* node, s32 flags, s32 mode);
-extern void MBTreeClearFlags(void* node, s32 flags, s32 mode);
 extern void DoPlayerAction(Player* p);
 extern s32 OtherPlayerOnOtherMovingObject(s32 i, u8* obj);
 extern s32 sumnerSpeechActive(void);
@@ -1962,7 +1960,6 @@ extern s32 time_stop_active;
 extern f32 ItemCollSub(void* item, f32* from, f32* pos, f32* hit, f32 range, f32 p2);
 extern s32 PlayerItemCollision(Player* p, void* item);
 /* sItems: Item* pool base (stride 0xF0) -- game/item.h */
-extern void MBTreeSetAlpha(void* node, s32 alpha, s32 mode);
 extern void* player_collis_trans(Player* p);
 extern void AudioTransport(f32* pos);
 extern s32 combo_player(Player* p, f32 range, f32 minDot);
@@ -2044,10 +2041,7 @@ extern s32 DeleteEffect(s32 effect, s32 mode);
 extern s32 StartComboFX(f32* position, s32 type, s32 color);
 extern void AudioLegendItem(s32 mode, f32* position);
 extern void SfxSetParent(s32 effect, void* parent);
-extern void MBTreeSetAmbientAdd(void* node, s32 value, s32 recurse);
-extern void MBTreeSetAltTex(void* node, s32 index, s32 texture, s32 recurse);
 extern void SfxSetMorph(s32 effect, s32 morph1, s32 morph2, f32 time);
-extern void MBTreeSetColor(void* node, u32 color, s32 recurse);
 extern void SfxSetPhysics(s32 effect, f32* velocity, f32* pyrVelocity,
                         f32 weight, f32 radius);
 extern void SfxSetHitTarget(s32 effect, void* target, f32 speed);
@@ -2271,7 +2265,7 @@ void get_player_pos(s32 playerIdx, s32 mode) {
                 k++;
             } while (k < 16);
             if (found >= 0) {
-                MBNodeSetParent(p->node, *(void**)(other->node + 0x74));
+                MBNodeSetParent((mbnode *)p->node, (mbnode *)*(void**)(other->node + 0x74));
                 sv->floor_obj = osv->floor_obj;
                 break;
             }
@@ -2300,7 +2294,7 @@ void get_player_pos(s32 playerIdx, s32 mode) {
             } else {
                 p->floor_base = FloorPos(p->pos, 1, p->pos[1], 0.5f);
                 p->pos[1] = p->floor_base;
-                MBNodeSetParent(p->node, *(void**)(other->node + 0x74));
+                MBNodeSetParent((mbnode *)p->node, (mbnode *)*(void**)(other->node + 0x74));
                 sv->floor_obj = osv->floor_obj;
                 ErrorPrintf("Can't find start near other player");
             }
@@ -3863,7 +3857,7 @@ void PlayerMotion(Player* p) {
 
 detach_floor:
     SV(p)->floor_obj = 0;
-    MBNodeSetParent(p->node, player_root_node);
+    MBNodeSetParent((mbnode *)p->node, (mbnode *)player_root_node);
     p->hud_flags |= 1;
     p->floor_base = gWorldFloorMinY;
     p->floor_cur = gWorldFloorMinY;
@@ -6187,9 +6181,9 @@ s32 DoTransporter(Player *arg0, f32 *arg1, f32 *arg2, f32 farg0) {
             arg0->trans_count = 0;
         }
         if (arg0->trans_count >= 30) {
-            MBTreeSetAlpha(arg0->node, 255 - (arg0->trans_count - 30) * 255 / 30, 1);
+            MBTreeSetAlpha((mbnode *)arg0->node, 255 - (arg0->trans_count - 30) * 255 / 30, 1);
         } else {
-            MBTreeSetAlpha(arg0->node, arg0->trans_count * 255 / 29, 1);
+            MBTreeSetAlpha((mbnode *)arg0->node, arg0->trans_count * 255 / 29, 1);
         }
         if (prev >= 30 && arg0->trans_count < 30) {
             TransporterVec3_Copy(&pos, (TransporterVec3 *)arg0->transport_pos);
@@ -6567,7 +6561,7 @@ s32 PlayerCheckFloor(Player *arg0, WorldObj *arg1, f32 *arg2) {
         if (OtherPlayerOnOtherMovingObject(arg0->index, (u8 *)arg1) != 0) {
             found = 1;
         } else {
-            MBNodeSetParent(arg0->node, arg1->nodeptr);
+            MBNodeSetParent((mbnode *)arg0->node, (mbnode *)arg1->nodeptr);
         }
     }
     if (found != 0) {
@@ -6576,7 +6570,7 @@ s32 PlayerCheckFloor(Player *arg0, WorldObj *arg1, f32 *arg2) {
         cur = arg1;
     }
     if (cur == NULL || !(cur->flags & 0x1000)) {
-        MBNodeSetParent(arg0->node, player_root_node);
+        MBNodeSetParent((mbnode *)arg0->node, (mbnode *)player_root_node);
     }
     if (arg1 != arg0->floor_wobj) {
         arg0->hud_flags |= 1;

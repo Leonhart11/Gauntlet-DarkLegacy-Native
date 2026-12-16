@@ -6,6 +6,7 @@
 #include "game/ps2/ml_fmath.h"
 #include "game/sys/main.h"
 #include "game/mb/mb_model.h"
+#include "game/mb/mb_tree.h"
 
 typedef struct AuxObj {
     u8 _pad00[0x30];
@@ -133,10 +134,7 @@ s32 GetBossBeatFlag(s32);
 s32 GetBossNumRunes(s32);
 void *AtreeMatch(void *, char *, s32);
 anode *AtreeInit(void *, atree *, s32, u32);
-AuxObj *MBNewNode(s32, void *, s32);
-void MBNodeSetParent(void *, void *);
 void add_target(void *);
-void MBTreeSetAlpha(void *, s32, s32);
 void AnimateATree(void *, s32, s32);
 void AudioGoodWizard(s32, s32);
 s32 IsGoldActive(void);
@@ -266,8 +264,8 @@ void DoGoodWizard(void) {
     case 3:
         menu->wiz.tree.root = AtreeInit(AtreeMatch(sItemFile1Buf, "WIZARD", 1), &menu->wiz.tree, 0, 0x881880);
         menu->wiz.tree.animinfo.repeat = 1;
-        *(obj = &menu->wiz.node) = MBNewNode(gFxNodeRoot, gIdentityMatrix, 1);
-        MBNodeSetParent(menu->wiz.tree.root->obj, menu->wiz.node);
+        *(obj = &menu->wiz.node) = (void *)MBNewNode((mbnode *)gFxNodeRoot, gIdentityMatrix, 1);
+        MBNodeSetParent((mbnode *)menu->wiz.tree.root->obj, (mbnode *)menu->wiz.node);
         menu->wiz.flags = 0;
         if (gBossType == 0x2A || gBossType == 0x2B) {
             pos[0] = 0.0f;
