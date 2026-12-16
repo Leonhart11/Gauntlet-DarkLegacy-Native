@@ -157,11 +157,11 @@ s32 pbDrawObject(f32 *arg0, PBObject *obj, u32 *buffer) {
     return 0;
 }
 
-/* GUESS: pbObjectBsearch and printSelObj (Xbox pb_objects.obj, between
- * pbDrawObject and pbObjTexSub in reverse) are dead-stripped from the GC DOL,
- * but their strings stay in this file's .rodata string pool between the
- * PB_ODB_* names and "NO-ObjDef". Only the strings are evidence; the bodies
- * below are minimal stand-ins that emit them in pool order. */
+/* pbObjectBsearch and printSelObj (Xbox pb_objects.obj, between pbDrawObject
+ * and pbObjTexSub in reverse) are dead-stripped from the GC DOL, but their
+ * strings stay in this file's .rodata string pool between the PB_ODB_* names
+ * and "NO-ObjDef". GUESS: the bodies, minimal stand-ins that emit the strings
+ * in pool order; only the strings are evidence. */
 void pbObjectBsearch(s32 model, s32 obj) {
     bulletproof_printf("BINARY SEARCH: Is object visible? (yy/nn)\n");
     if (model >= 0) {

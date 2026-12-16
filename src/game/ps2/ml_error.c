@@ -250,10 +250,10 @@ void FatalError(const char* text, s32 errorCode)
     pbErrorDie();
 }
 
-/* GUESS: an unreferenced static helper. MWCC drops the function but still
- * emits its string literal, which heads this file's .rodata pool (the base
- * FatalErrorf addresses its strings from). Body not recovered. */
-static void MathError(void)
+/* Xbox ml_error.obj __matherror, unreferenced on GC: MWCC drops the function
+ * but still emits its string literal, which heads this file's .rodata pool
+ * (the base FatalErrorf addresses its strings from). GUESS: the body. */
+static void __matherror(void)
 {
     FatalError("MATH ERROR", 0);
 }
@@ -358,9 +358,9 @@ void PrintErrors(s32 print)
     dbgTextFlagB = 0;
 }
 
-/* GUESS: an unreferenced static helper whose literal ends this file's .rodata
- * (MWCC drops the function, keeps the literal). Body not recovered. */
-static void Breakpoint(void)
+/* Xbox ml_error.obj breakpoint, unreferenced on GC: its literal ends this
+ * file's .rodata (MWCC drops the function, keeps the literal). GUESS: the body. */
+static void breakpoint(void)
 {
     bulletproof_printf("\n>>> BREAKPOINT! <<<\n\n");
 }
