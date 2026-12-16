@@ -1,7 +1,7 @@
 /* game/world/items.c: 0x8005ace0-0x80067904, merged from 80 single-function units. */
 #include "types.h"
 #include "game/world/items.h"
-#include "game/options.h"
+#include "game/game/gamedefs.h"
 #include "game/enemy/enemy.h"
 #include "game/gamemode.h"
 #include "game/worldinfo.h"

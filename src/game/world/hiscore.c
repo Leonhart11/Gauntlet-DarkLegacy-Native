@@ -4,7 +4,7 @@
 #include "game/world/hiscore.h"
 #include "game/controls.h"
 #include "game/gamemode.h"
-#include "game/options.h"
+#include "game/game/gamedefs.h"
 #include "game/player.h"
 #include "game/ps2/ml_fmath.h"
 #include "game/sys/ml_mem.h"

@@ -20,6 +20,7 @@
 #include "game/world/camera.h"
 #include "game/world/gauntworld.h"
 #include "game/sfx/sfx.h"
+#include "game/game/gamedefs.h"
 
 typedef struct {
     s32 x;
@@ -94,7 +95,6 @@ extern s32 lbl_803447C0;
 extern s32 gSoftResetPending;
 extern f32 gClockFrameStep;
 extern f32 gGameTime;
-extern struct { char pad0[0x24]; int v24; } gGameOptions;
 
 /* ---- .data: attract screen sequence, movie names, blit offsets, level screens ---- */
 s32 musictab[4] = { 0, 8, 3, 1 };
@@ -969,7 +969,7 @@ s32 init_attract_mode(s32 arg0) {
         case 0x8006:
         case 0x8008:
             if (gSoftResetPending != 0 || attract_wave < 0) {
-                attract_wave = gGameOptions.v24;
+                attract_wave = gGameOptions.startwave;
             } else if (!(gControllerButtons & 0x80)) {
                 attract_wave = NextAttractWave(attract_wave);
             }
@@ -977,7 +977,7 @@ s32 init_attract_mode(s32 arg0) {
         }
     }
     if (attract_wave < 0) {
-        attract_wave = gGameOptions.v24;
+        attract_wave = gGameOptions.startwave;
     }
     loading_wave = -1;
     switch (attract_mode) {

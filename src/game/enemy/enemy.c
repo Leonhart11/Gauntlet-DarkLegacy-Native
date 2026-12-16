@@ -1,5 +1,5 @@
 #include "game/enemy/enemy.h"
-#include "game/options.h"
+#include "game/game/gamedefs.h"
 #include "game/mb_font.h"
 #include "game/world/items.h"
 #include "game/gamemode.h"
@@ -6801,7 +6801,6 @@ extern void  InitEnemyMissiles(s32 idx);
 extern f32 gDefaultPlayerPosition[3];
 /* Level variants 4..7 use the retail suffixes A/B/S/F, not a numeric level. */
 char desc_suffix_chars[5] = "ABSF";
-extern void load_options(void);
 extern s32 find_closest_milestone(f32* pos);
 extern char* EnemyDesc(s32 world, s32 lvl, s32 flag);
 #define DIST3(dst, av, bv, kZ, kH, kT)     {         f32 dy_ = (av)[1] - (bv)[1];         f32 dx_ = (av)[0] - (bv)[0];         f32 dz_ = (av)[2] - (bv)[2];         (dst) = dx_ * dx_ + dy_ * dy_;         (dst) = dz_ * dz_ + (dst);         if ((dst) > (kZ)) {             volatile f32 tmp_;             f64 y_ = __frsqrte((dst));             y_ = (kH) * y_ * ((kT) - y_ * y_ * (dst));             y_ = (kH) * y_ * ((kT) - y_ * y_ * (dst));             y_ = (kH) * y_ * ((kT) - y_ * y_ * (dst));             tmp_ = (f32)((dst) * ((kH) * y_ * ((kT) - y_ * y_ * (dst))));             (dst) = tmp_;         }     }

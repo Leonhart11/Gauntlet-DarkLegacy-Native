@@ -31,6 +31,7 @@
 #include "game/enemy/critter.h"
 #include "game/enemy/enemy.h"
 #include "game/sfx/sfx.h"
+#include "game/game/gamedefs.h"
 
 struct audio_data {
     u8 bank[0x10];
@@ -180,7 +181,6 @@ s32 sCurWorldType = -1;
 s32 sFirstWorldId = -1;
 s32 load_model_state = -1;
 
-extern s32 gGameOptions[];
 extern s32 gGameplayPauseTimer;
 extern s32 gNumType7Items;
 extern s32 gScriptedCameraState;
@@ -503,7 +503,7 @@ s32 LoadGauntWorldStart(s32 level) {
     other_mem_size = mlmMemUsed;
     ret = LoadWorldDone(sPath);
     GetEnemyTypes();
-    if (gGameOptions[2] < 2 && gBossType < 0 && level != sWorldDataConst && gen_model < 0) {
+    if (gGameOptions.gen_active < 2 && gBossType < 0 && level != sWorldDataConst && gen_model < 0) {
         gen_model = LoadModel("gen", 0, 0, -1);
     }
     for (i = 0; i < 8; i++) {
@@ -893,7 +893,7 @@ void GauntWorldInit(void) {
     WorldSaveInitState();
     gWorldFloorMinY = gWorldInfo.worldmin[1] - 4.5;
     GetEnemyTypes();
-    if (gGameOptions[2] < 2 && gBossType < 0 && gCurWorldIdx != 0xD && gen_model < 0) {
+    if (gGameOptions.gen_active < 2 && gBossType < 0 && gCurWorldIdx != 0xD && gen_model < 0) {
         gen_model = LoadModel("gen", 0, 0, -1);
     }
     for (i = 0; i < 8; i++) {
@@ -1080,7 +1080,7 @@ void GetEnemyTypes(void) {
             gEnemyTypeToId[type] = gLevelEnemyIds[i];
         }
     }
-    if (gGameOptions[2] < 2) {
+    if (gGameOptions.gen_active < 2) {
         for (i = 0; i < 8; i++) {
             if (gLevelEnemyVariant[i] == 2) {
                 gLevelEnemyVariant[i] = 4;
@@ -1265,7 +1265,7 @@ s32 PrevWorldLevel(s32 mask) {
     s32 v;
 
     if (gWorldData == NULL) {
-        return gGameOptions[9];
+        return gGameOptions.startwave;
     }
     if (mask == -1) {
         i = -1;
@@ -1300,7 +1300,7 @@ s32 NextWorldLevel(s32 mask) {
     s32 i;
 
     if (gWorldData == NULL) {
-        return gGameOptions[9];
+        return gGameOptions.startwave;
     }
     if (mask == -1) {
         i = 99;
@@ -1755,7 +1755,7 @@ void LoadWorldData(void) {
     sCurLevelHasCameras = -1;
     gWorldData = 0;
     gCurLevel = 0;
-    gGameOptions[9] = LoadValidWave(gGameOptions[9], 1);
+    gGameOptions.startwave = LoadValidWave(gGameOptions.startwave, 1);
     sWorldDataConst = 0xD00;
 }
 

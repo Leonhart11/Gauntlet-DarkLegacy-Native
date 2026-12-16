@@ -29,6 +29,7 @@
 #include "game/world/world.h"
 #include "game/world/newcam.h"
 #include "game/world/camera.h"
+#include "game/game/gamedefs.h"
 
 void DEMOInit(s32);
 void ARInit(s32, s32);
@@ -73,7 +74,6 @@ extern u8 fly_timing;
 extern s64 fly_start_time;
 extern void *gBossObj;
 extern s32 gGameBusy;
-extern s32 doprint;
 extern s32 gGameMode;
 extern s32 gDemoMode;
 extern u32 sMainFrames;
@@ -107,7 +107,6 @@ void FontInitDefault(void);
 void FontEndFrame(void);
 void ResetClock(void);
 void InitControls(void);
-void default_options(void);
 void sprintf(char *, char *, ...);
 
 typedef struct GXColor {

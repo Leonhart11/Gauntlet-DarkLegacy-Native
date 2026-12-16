@@ -1,6 +1,6 @@
 /* game/game/gamedefs.c: 0x8005207C-0x80052134. From sabishii-bit's Gauntlet decomp (game/game/gamedefs.c), names mapped to this project's symbols. */
 #include "types.h"
-#include "game/options.h"
+#include "game/game/gamedefs.h"
 
 /* GAMEDEFS owns this option record, not the adjacent enemy/game-flow TUs.
  * Xbox's OPTIONS type and PS2's default_options corroborate all twelve words;

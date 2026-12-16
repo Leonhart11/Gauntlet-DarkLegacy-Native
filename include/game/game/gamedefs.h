@@ -1,7 +1,11 @@
-#ifndef GAME_OPTIONS_H
-#define GAME_OPTIONS_H
+#ifndef GAME_GAME_GAMEDEFS_H
+#define GAME_GAME_GAMEDEFS_H
 
 #include "types.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 /* Debug/game option words (Xbox shell3D.pdb struct OPTIONS, type 0x3f45,
  * size 0x30; the Xbox global is `Options`). The GameCube object is
@@ -22,5 +26,16 @@ typedef struct OPTIONS {
 } OPTIONS;
 
 extern OPTIONS gGameOptions;
+extern s32 doprint;
+
+/* Left out: lbl_80344758, unnamed; gamemain.c declares it for itself. */
+
+void default_options(void);
+void load_options(void);
+void SetNumPlayers(s32 arg0, s32 arg1, s32 arg2);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

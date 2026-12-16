@@ -9,6 +9,7 @@
 #include "game/ps2/ml_text.h"
 #include "game/ps2/ml_timer.h"
 #include "game/mb/mb_blit.h"
+#include "game/game/gamedefs.h"
 
 /* ------------------------------------------------------------------ */
 /* module state (.sdata / .sbss)                                       */
@@ -79,7 +80,6 @@ void TimerPrint(void)
     timer_print(4);
 }
 
-extern s32 doprint;        /* debug page/mode selector               */
 /* TimerColor (Xbox ML_TIMER const data). */
 static const u32 TimerColor[8] = {
     0x00FF0000, 0x00FF00FF, 0x0000FF00, 0x00FF00FF,

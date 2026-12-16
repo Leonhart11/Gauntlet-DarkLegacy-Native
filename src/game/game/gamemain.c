@@ -1,6 +1,6 @@
 #include "types.h"
 #include "game/mb_font.h"
-#include "game/options.h"
+#include "game/game/gamedefs.h"
 #include "game/controls.h"
 #include "game/enemy/critter.h"
 #include "game/enemy/enemy.h"
@@ -111,7 +111,7 @@ extern s32   gLanguageId;
 extern s32   lbl_80344830;
 extern s32   sfx_alt_sounds;
 extern s32   hidden_chars_allowed;
-extern s32   lbl_80344758;
+extern s32   lbl_80344758;   /* game/gamedefs.c; unnamed, left out of its header */
 extern s32   player_windows_on;
 extern s32   ResetCount;
 extern s32   level_exit_code;
@@ -213,8 +213,6 @@ extern void  init_prefs(void);
 /* Other game entry points. */
 
 /* Entry points now owned by enemy.c. */
-void SetNumPlayers(s32 arg0, s32 arg1, s32 arg2);
-void load_options(void);
 
 
 /* Shared controller record, as reconstructed by controls.c (0x3C stride).
@@ -329,7 +327,6 @@ extern void TriggerCameraEnd(void);
 extern void AudioClearInputFlag(void);
 extern void end_all_optmenus(void);
 extern void FireScrollReset(void);
-extern void load_options(void);
 extern void do_flyby(void);
 extern void do_credits(void);
 extern void do_screen2d(void);
@@ -355,7 +352,6 @@ extern s32  check_active_players(void);
 extern s32  init_mapscreen(s32 a, s32 b);
 
 /* Same-TU entry points; deferred inlining also sees later definitions. */
-void default_options(void);
 void StartCompass(void);
 void do_over(void);
 s32 do_stats_display(void);
