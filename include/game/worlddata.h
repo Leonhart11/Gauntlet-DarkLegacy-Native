@@ -15,19 +15,19 @@
  */
 
 typedef struct camera_data {
-    /* 0x00 */ u16 dir;
-    /* 0x02 */ u16 pitch_dir;
+    /* 0x00 */ s16 dir;
+    /* 0x02 */ s16 pitch_dir;
     /* 0x04 */ f32 dp;
     /* 0x08 */ f32 minpitch;
     /* 0x0C */ f32 min[3];         /* world-space camera bounds minimum */
     /* 0x18 */ f32 max[3];         /* world-space camera bounds maximum */
     /* 0x24 */ u8  limits_start_event[2]; /* Xbox: char limits; char start_event */
-    /* 0x26 */ u16 attcam;
+    /* 0x26 */ s16 attcam;
     /* 0x28 */ f32 att_data;
     /* 0x2C */ f32 minrad;         /* minimum follow distance */
     /* 0x30 */ f32 maxrad;         /* maximum follow distance */
-    /* 0x34 */ u16 enemax;
-    /* 0x36 */ u16 special_radius;
+    /* 0x34 */ s16 enemax;
+    /* 0x36 */ s16 special_radius;
     /* 0x38 */ f32 maxpitch;
     /* 0x3C */ f32 pitchsub;
     /* 0x40 */ f32 pitchmul;
