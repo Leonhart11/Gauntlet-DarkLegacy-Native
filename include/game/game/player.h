@@ -1,8 +1,13 @@
-#ifndef GAME_PLAYER_H
-#define GAME_PLAYER_H
+#ifndef GAME_GAME_PLAYER_H
+#define GAME_GAME_PLAYER_H
 
 #include "types.h"
 #include "game/atree.h"
+#include "game/worldobj.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 struct worldobj; /* game/worldobj.h (pointer-only here) */
 
@@ -755,4 +760,177 @@ typedef struct Player {
                                       * combat.c's pre-existing local definition so that
                                       * definition stays a benign identical redefinition */
 
-#endif /* GAME_PLAYER_H */
+/* per-player model arena slot (0x802753B4, stride 0x4C).  Xbox analogue:
+ * the player_multiple_models/got_max_player_sizes machinery. */
+typedef struct PlayerModelSlot {
+    /* 0x00 */ s32 cur_class;      /* loaded class id, -1 = empty */
+    /* 0x04 */ s32 cur_pad;        /* controller/costume index at load */
+    /* 0x08 */ s32 cur_tier;       /* level/10 weapon tier at load */
+    /* 0x0C */ u32 cur_override;   /* hidden-char name ptr at load (0 = none) */
+    /* 0x10 */ void* arena;        /* texture arena (PlayerModel() handle) */
+    /* 0x14 */ s32 anim_remap;     /* anim remap table (SetupAtreeList), -1 */
+    /* 0x18 */ u32 model_max;      /* model arena byte budget   (0x0B800) */
+    /* 0x1C */ u32 model_buf_max;  /* model file byte budget    (0x4D800) */
+    /* 0x20 */ u32 arena_max;      /* texture arena byte budget (0x0B000) */
+    /* 0x24 */ char* model_buf;    /* model file buffer */
+    /* 0x28 */ u32 anim_max;       /* anim file byte budget     (0x01000) */
+    /* 0x2C */ s32 anim_remap2;    /* -1 */
+    /* 0x30 */ char* anim_buf;     /* anim file buffer */
+    /* 0x34 */ void* sfx_arena;    /* sfx model arena (0x2BC00 budget) */
+    /* 0x38 */ s32 sfx_remap;      /* -1 */
+    /* 0x3C */ u32 sfx_max;        /* sfx model budget (0x2BC00) */
+    /* 0x40 */ u32 sfx_buf_max;    /* sfx file budget  (0x0C000) */
+    /* 0x44 */ u32 sfx_arena_max;  /* sfx arena budget (0x18000) */
+    /* 0x48 */ char* sfx_buf;      /* sfx file buffer */
+} PlayerModelSlot;
+
+/* player.c's views of the player record, pointer types here */
+struct PlayerGetFromSaveView;
+struct PlayerIncArmorView;
+struct PlayerIncFightView;
+struct PlayerIncMagicView;
+struct PlayerIncSpeedView;
+struct PlayerPowerupsView;
+struct PlayerStoreInSaveView;
+struct PlayerHiddenView;
+struct PlayerAttsView;
+struct PlayerGeoView;
+struct PlayerSkinFXView;
+struct PlayerAttAddsEntry;
+
+extern Player gPlayers[4];
+extern PlayerModelSlot player_model_slots[4];
+extern f32 gDefaultPlayerPosition[3];
+extern f32 gPlayerStartYaw;
+extern char player_desc[17][4];
+extern char player_desc_uc[17][4];
+extern char *player_color_uc[4];
+extern char *player_sumner_desc;
+/* Unsized on purpose: at 4 and 8 bytes a sized extern puts these in small
+ * data (r13), and player.c reaches them from the .data block instead. */
+extern u8 heart_rate[];
+extern u16 box_lx[];
+extern u16 box_cx[];
+extern u32 opt_force_player;
+extern s32 key_blit_idx;
+extern s32 player_windows_on;
+extern void *it_blit;
+extern s32 it_player;
+extern s32 got_max_player_sizes;
+extern s32 firstgetidx;
+extern s32 welcome_delay;
+extern s32 welcome_timer;
+extern s32 randpottype;
+extern f32 xray_time_total;
+extern s32 inventory_model;
+extern void *player_root_node;
+
+/* setup and per-frame update */
+void init_players(void);
+void reset_players(void);
+s32 do_players(void);
+void load_player(s32 i);
+void new_player(s32 arg0);
+void change_player(s32 arg0, s32 arg1);
+void clear_player(s32 arg0, s32 arg1);
+s32 activate_player(s32 arg0);
+void inactivate_player(s32 i);
+void abort_player(s32 arg0);
+void kill_player(s32 idx);
+void UpdatePlayerWorldMat(Player *arg0, s32 arg1);
+void PlayerProcessScale(u8 *arg0);
+BOOL PlayerSelecting(s32 arg0);
+void do_exit(u8 *arg0, s32 arg1);
+s32 do_weakening(u8 *obj, s32 arg1);
+s32 all_players_go_to_same_level(void);
+s32 PlayerOnMovingObject(void);
+BOOL OtherPlayerOnOtherMovingObject(s32 arg0, WorldObj *arg1);
+void GetPlayerPos(s32 arg0, f32 *arg1);
+void GetPlayerColPos(s32 arg0, f32 *arg1);
+void PlayerSetParent(Player *arg0, void *arg1, f32 *arg2);
+void PlayerUnsetParent(void *arg0);
+void PlayerSetGrabbed(Player *arg0, void *arg1, f32 *arg2);
+void PlayerUnsetGrabbed(void *arg0, s32 arg1);
+void start_magic(f32 vol, s32 player, f32 *pos, u32 flags, s32 mode);
+
+/* health and damage */
+s32 damage_player(s32 idx, f32 damage, s32 type, s32 flags, f32 *dir);
+s32 player_can_be_damaged(void *arg0);
+s32 heal_player(Player *arg0, f32 amount);
+void do_heal_players(f32 amount, Player *p, f32 (*mtx)[4]);
+f32 player_max_health(u8 *arg0);
+void PlayersRestoreHealth(void);
+
+/* experience, gold and attributes */
+s32 AddExp(s32 idx, s32 amount, s32 mode);
+s32 ModifyExp(u8 *p, s32 amount);
+s32 ExpToLevel(s32 exp);
+s32 LevelToExp(s32 level);
+void PlayerGiveGold(s32 player, s32 amount);
+void check_player_atts(struct PlayerAttsView *p);
+void set_player_default_atts(s32 *arg0);
+void PlayerIncSpeed(struct PlayerIncSpeedView *arg0, s32 arg1);
+void PlayerIncMagic(struct PlayerIncMagicView *arg0, s32 arg1);
+void PlayerIncArmor(struct PlayerIncArmorView *arg0, s32 arg1);
+void PlayerIncFight(struct PlayerIncFightView *arg0, s32 arg1);
+void PlayerUpdateAtts(Player *p, s32 idx, struct PlayerAttAddsEntry *e);
+
+/* powerups */
+void PlayerProcessPowerups(struct PlayerPowerupsView *p);
+void PlayerProcessSkinFX(struct PlayerSkinFXView *obj);
+void PlayerProcessMikeyPUP(u8 *obj);
+s32 player_get_powerup_state(Player *p, s32 type, s32 mask, f32 amount);
+void PlayerAddPowerup(Player *p, s32 type, s32 mask, f32 amount, f32 scale);
+void AppendBigapePowerupsToScene(void);
+void AppendItemToLevel(const char *name, s32 arg1, f32 x, f32 y, f32 z);
+void do_see_thru(u8 *obj);
+s32 ClosestChest(u8 *obj);
+
+/* save files */
+s32 PlayerLoadSaveFile(s32 arg0, s32 arg1);
+s32 PlayerWriteSaveFile(s32 arg0, s32 arg1);
+void PlayerRestoreState(s32 arg0);
+void PlayerSaveState(s32 arg0, s32 arg1);
+void player_get_from_save(struct PlayerGetFromSaveView *p, s32 arg1);
+void player_store_in_save(struct PlayerStoreInSaveView *p);
+void player_save_controls(s32 arg0);
+
+/* models */
+void setup_player_models(void);
+void GetMaxPlayerModelSize(void);
+s32 PlayerModel(s32 arg0);
+s32 load_player_model(s32 arg0, s32 *arg1, s32 arg2, s32 arg3);
+s32 load_player_model_sub(s32 arg0, Player *p, s32 type, u32 arg3, PlayerModelSlot *e);
+void load_player_geo(s32 arg0, struct PlayerGeoView *o);
+void remove_player_geo(s32 arg0);
+s32 set_hidden_player(struct PlayerHiddenView *p);
+void SetupPlayerTexMods(s32 arg0);
+void DoPlayerTexMods(s32 arg0);
+
+/* HUD */
+void SetPlayerWindows(s32 arg0);
+void setup_player_display(s32 arg0);
+s32 get_display_mode(s32 arg0);
+void del_player_blits(s32 arg0);
+void WritePlayerInfo(s32 arg0);
+void write_health_and_items(s32 arg0);
+void write_gold(s32 arg0, s32 arg1);
+void draw_power_meter(s32 idx);
+void show_crystals(u8 *p);
+void ShowRuneStones(void);
+void debug_player_pos(s32 arg0);
+void init_got_it(void);
+void add_got_it(s32 arg0, s32 arg1, s32 arg2);
+void kill_got_it(s32 arg0);
+void do_got_it_8007FC80(void);
+void mini_inventory_setup(void);
+void mini_inventory_update(s32 arg0);
+void mini_inventory_draw_label(s32 arg0);
+s32 mini_inventory_find_next_selectable_item(s32 arg0);
+s32 mini_inventory_find_previous_selectable_item(s32 arg0);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* GAME_GAME_PLAYER_H */

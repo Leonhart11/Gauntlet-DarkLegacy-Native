@@ -2,7 +2,7 @@
 #define GAME_GAME_PMOTION_H
 
 #include "types.h"
-#include "game/player.h"
+#include "game/game/player.h"
 #include "game/worldobj.h"
 #include "game/world/worldcol.h"
 

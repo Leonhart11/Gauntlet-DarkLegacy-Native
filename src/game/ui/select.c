@@ -239,10 +239,7 @@ enum e_mode {
 
 /* ---- end game/gamemode.h ---- */
 #include "game/mbobject.h"
-/* ---- from game/player.h ---- */
-#include "game/player.h"
-
-/* ---- end game/player.h ---- */
+#include "game/game/player.h"
 
 /* Never cast a live u8* player-record pointer to Player* at these call
  * sites -- MWCC's addressing for a walked/multi-field-touching base
@@ -274,20 +271,14 @@ extern s32 select_load_done;   /* load-in-progress flag */
 extern s32 select_model;   /* async load handle      */
 extern u32 active_player_mask;   /* active-player bit mask */
 /* sel_file_items: per-player file-entry menu table, declared below */
-extern char* player_sumner_desc; /* the Sumner hidden-character tag  */
 extern s32 gGameMode;
-extern char* player_color_uc[]; /* per-class texture-name pointer table  */
-void PlayerModel(s32 player);
-void setup_player_display(s32 player);
 void hide_select_blits(s32 arg0, s32 flag);
 
 typedef struct StrBlock4 {
     char* s[4];
 } StrBlock4;
-extern Player gPlayers[4]; /* 4-player array, stride 0x335C (game/player.h) */
 extern s32 sel_msg_y;
 
-extern void new_player(s32 i);
 void setup_tex(s32 id, s32 slot, s32 flags, s32 hide, const char* fmt, ...);
 
 /* menu structures (game/ui/options.c) */
@@ -491,12 +482,9 @@ typedef struct OptMenuLayout {
 } OptMenuLayout;
 
 /* ---- audio / front-end (other TUs) ---- */
-extern void change_player(s32 i, s32 type);
-extern char player_desc_uc[][4]; /* 4-char class name table */
 extern void init_titlescreen(void);
 extern void init_attract_mode(s32 mode);
 extern void LoadTowerAndSelect();
-extern void remove_player_geo(int a);
 extern void msgInit(void);
 
 /* ---- text / MB blit library (other TUs) ---- */
@@ -527,14 +515,8 @@ extern void show_optmenu();
 extern s32 do_optmenu(void* menu, s32 serve);
 extern void remove_optmenu(void* menu);
 extern char* strcpy(char* dst, const char* src);
-extern void clear_player(s32 i, s32 mode);
-extern void abort_player(s32 i);
-extern s32 set_hidden_player(u8* pl);
-extern s32 PlayerLoadSaveFile(s32 i, s32 file);
-extern s32 PlayerWriteSaveFile(s32 i, s32 file);
 extern s32 ShowLoading(void);   /* front-end mode poll */
 extern void EndTower(void);  /* front-end teardown */
-extern void WritePlayerInfo(s32 i);
 void setup_sel_menu(s32 player, s32 mode);
 void init_player_change(s32 idx, s32 arg1);
 s32 setup_file_entries(Player* pl, s32 fromLoad);
@@ -560,11 +542,8 @@ extern s32 sel_attr_text_dy;
 extern s32 sel_attr_lvl_y;
 extern f32 sel_attr_lvl_scale;
 extern s32 sel_attr_lvl_font;
-extern s32 ExpToLevel(s32 exp);
-extern void player_store_in_save(u8* pl);
 extern s32 level_exit_code;
 extern s32 good_wiz_exit_timer;
-extern s32 welcome_timer;
 extern s32 psel_abort_req;
 extern s32 psel_idle_frames;
 extern s32 psel_save_delay;
@@ -578,7 +557,6 @@ extern s32 lbl_80344BA0;
 extern s32 lbl_80344BA4;
 extern s32 sLastWorldLevel;
 extern void AllocMBMem(void);
-extern void PlayersRestoreHealth(void);
 
 /* ------------------------------------------------------------------ */
 /* select.c data (.data 0x80121688-0x80121F88, .bss 0x80284878)       */
@@ -986,7 +964,7 @@ void init_player_select(s32 mode)
         }
         if (p->state == 1) {
             p->state = 3;
-            player_store_in_save((u8*)p);
+            player_store_in_save((struct PlayerStoreInSaveView *)p);
             remove_player_geo(i);
         }
     }
@@ -2283,7 +2261,7 @@ s32 do_player_select(void)
                     break;
                 case 1003: /* resume character */
                     remove_optmenu(menu);
-                    if (set_hidden_player(pl) != 0) {
+                    if (set_hidden_player((struct PlayerHiddenView *)pl) != 0) {
                         s32 pi = *(s32*)pl;
                         init_player_change(pi, *(s32*)(pl + offsetof(Player, character)));
                         sel_blits[pi][2].mode = 5;
@@ -2497,7 +2475,7 @@ s32 do_player_select(void)
                 if (t >= 0) {
                     *(s32*)(pl + offsetof(Player, sel_step)) += gFrameTicks;
                     if (*(s32*)(pl + offsetof(Player, sel_step)) >= 0x78) {
-                        if (set_hidden_player(pl) != 0) {
+                        if (set_hidden_player((struct PlayerHiddenView *)pl) != 0) {
                             s32 pi = *(s32*)pl;
                             init_player_change(pi, *(s32*)(pl + offsetof(Player, character)));
                             sel_blits[pi][2].mode = 5;
@@ -2875,7 +2853,7 @@ s32 do_player_select(void)
                     break;
                 }
                 if (DoGetName(pnum) != 0) {
-                    if (set_hidden_player(pl) != 0) {
+                    if (set_hidden_player((struct PlayerHiddenView *)pl) != 0) {
                         s32 pi = *(s32*)pl;
                         init_player_change(pi, *(s32*)(pl + offsetof(Player, character)));
                         sel_blits[pi][2].mode = 5;

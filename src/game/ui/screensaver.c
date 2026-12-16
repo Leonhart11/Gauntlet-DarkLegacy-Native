@@ -5,7 +5,7 @@
  * and the green-circle screen wipe ("FireScroll"). */
 #include "types.h"
 #include "game/gamemode.h"
-#include "game/player.h"
+#include "game/game/player.h"
 #include "game/atree.h"
 #include "game/game/controls.h"
 #include "game/ps2/ml_fmath.h"
@@ -103,14 +103,12 @@ void DrawScrollText(s32, s32, s32, s32, s32, s32, s32, s32);
 
 
 
-void WritePlayerInfo(s32);
 s32 CheckSoftReset(void);
 
 extern void *gWinGlobals;
 extern s32 gDrawTextY;
 extern int gGameMode;
 extern s32 options_state;
-extern Player gPlayers[4];
 extern char gTextWorkBuf[];
 extern char gTextFormatBuf[];
 

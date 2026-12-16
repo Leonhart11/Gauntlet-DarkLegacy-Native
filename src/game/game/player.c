@@ -331,10 +331,7 @@ enum e_mode {
 #endif /* GAME_GAMEMODE_H */
 
 /* ---- end game/gamemode.h ---- */
-/* ---- from game/player.h ---- */
-#include "game/player.h"
-
-/* ---- end game/player.h ---- */
+#include "game/game/player.h"
 /* game/atree.h: already included above */
 #include "game/sfx/sfx.h"
 /* ---- from game/leveldata.h ---- */
@@ -711,29 +708,6 @@ static void* quest_blit[4];        /* 0x024 QUEST_ICON blits */
 static u8 hud_pad_034[0x4C0];      /* 0x034 (0x80274ED4, unmapped scratch) */
 static char tbuf[0x20];            /* 0x4F4 (0x80275394) sprintf/path scratch */
 
-/* per-player model arena slot (0x802753B4, stride 0x4C).  Xbox analogue:
- * the player_multiple_models/got_max_player_sizes machinery. */
-typedef struct PlayerModelSlot {
-    /* 0x00 */ s32 cur_class;      /* loaded class id, -1 = empty */
-    /* 0x04 */ s32 cur_pad;        /* controller/costume index at load */
-    /* 0x08 */ s32 cur_tier;       /* level/10 weapon tier at load */
-    /* 0x0C */ u32 cur_override;   /* hidden-char name ptr at load (0 = none) */
-    /* 0x10 */ void* arena;        /* texture arena (PlayerModel() handle) */
-    /* 0x14 */ s32 anim_remap;     /* anim remap table (SetupAtreeList), -1 */
-    /* 0x18 */ u32 model_max;      /* model arena byte budget   (0x0B800) */
-    /* 0x1C */ u32 model_buf_max;  /* model file byte budget    (0x4D800) */
-    /* 0x20 */ u32 arena_max;      /* texture arena byte budget (0x0B000) */
-    /* 0x24 */ char* model_buf;    /* model file buffer */
-    /* 0x28 */ u32 anim_max;       /* anim file byte budget     (0x01000) */
-    /* 0x2C */ s32 anim_remap2;    /* -1 */
-    /* 0x30 */ char* anim_buf;     /* anim file buffer */
-    /* 0x34 */ void* sfx_arena;    /* sfx model arena (0x2BC00 budget) */
-    /* 0x38 */ s32 sfx_remap;      /* -1 */
-    /* 0x3C */ u32 sfx_max;        /* sfx model budget (0x2BC00) */
-    /* 0x40 */ u32 sfx_buf_max;    /* sfx file budget  (0x0C000) */
-    /* 0x44 */ u32 sfx_arena_max;  /* sfx arena budget (0x18000) */
-    /* 0x48 */ char* sfx_buf;      /* sfx file buffer */
-} PlayerModelSlot;
 PlayerModelSlot player_model_slots[4];
 static PlayerModelSlot *getEntry(s32 i) {
     return &player_model_slots[i];
@@ -1363,7 +1337,6 @@ extern s32 DrawText(s32 x, s32 y, s32 font, u32 rgb, void *fmt, ...);
 
 /* tower / sounds / messages */
 extern f32 msgUpdate(void);
-extern s32 msgPost(s32 code, s32 player, void* arg);
 extern s32 FindStringMessageListSub_8001FC4C(s32 list, void *name);
 extern void ControllerMessageBox(s32 a, s32 msg, s32 b, s32 c);
 extern void update_class_spec(s32 player);
@@ -1371,91 +1344,8 @@ extern void update_class_spec(s32 player);
 /* sfx */
 
 /* this TU, back slice (0x80077BF0..0x8008091C), forward decls */
-void PlayerProcessScale(u8 *arg0);
-void do_exit(u8 *arg0, s32 arg1);
-s32 do_weakening(u8 *obj, s32 arg1);
-s32 all_players_go_to_same_level(void);
-void inactivate_player(s32 i);
-void abort_player(s32 arg0);
-s32 activate_player(s32 arg0);
-void PlayerProcessPowerups(struct PlayerPowerupsView *p);
-void PlayerProcessSkinFX(struct PlayerSkinFXView *obj);
-void PlayerUpdateAtts(struct PlayerUpdateAttsView *p, s32 idx, struct PlayerAttAddsEntry *e);
-void do_got_it_8007FC80(void);
-void mini_inventory_update(s32 arg0);
-s32 heal_player(u8 *arg0, f32 amount);
-f32 player_max_health(u8 *arg0);
-s32 player_can_be_damaged(void *arg0);
-void kill_player(s32 idx);
-void clear_player(s32 arg0, s32 arg1);
-void load_player(s32 i);
-void load_player_geo(s32 arg0, struct PlayerGeoView *o);
-s32 set_hidden_player(struct PlayerHiddenView *p);
-s32 load_player_model(s32 arg0, s32 *arg1, s32 arg2, s32 arg3);
-s32 load_player_model_sub(s32 arg0, Player *p, s32 type, u32 arg3, PlayerModelSlot *e);
-void player_get_from_save(struct PlayerGetFromSaveView *p, s32 arg1);
-void player_store_in_save(struct PlayerStoreInSaveView *p);
-void check_player_atts(struct PlayerAttsView *p);
-void set_player_default_atts(s32 *arg0);
-void GetMaxPlayerModelSize(void);
-void PlayerProcessMikeyPUP(u8 *obj);
-void AppendItemToLevel(const char *name, s32 arg1, f32 x, f32 y, f32 z);
-void do_see_thru(u8 *obj);
-s32 ClosestChest(u8 *obj);
-void PlayerAddPowerup(struct PlayerPowerupStateView *p, s32 type, s32 mask, f32 amount, f32 scale);
-void kill_got_it(s32 arg0);
-void SetPlayerWindows(s32 arg0);
-void PlayerRestoreState(s32 arg0);
-void PlayerSaveState(s32 arg0, s32 arg1);
-void mini_inventory_draw_label(s32 arg0);
-s32 mini_inventory_find_previous_selectable_item(s32 arg0);
-s32 mini_inventory_find_next_selectable_item(s32 arg0);
-void mini_inventory_setup(void);
-void init_got_it(void);
-void add_got_it(s32 arg0, s32 arg1, s32 arg2);
-void UpdatePlayerWorldMat(u8 *arg0, s32 arg1);
-s32 PlayerModel(s32 arg0);
-void reset_players(void);
-void init_players(void);
-void setup_player_models(void);
-void SetupPlayerTexMods(s32 arg0);
-void DoPlayerTexMods(s32 arg0);
-void player_save_controls(s32 arg0);
-s32 PlayerLoadSaveFile(s32 arg0, s32 arg1);
-s32 PlayerWriteSaveFile(s32 arg0, s32 arg1);
-void PlayersRestoreHealth(void);
-void change_player(s32 arg0, s32 arg1);
-void new_player(s32 arg0);
-s32 damage_player(s32 idx, f32 damage, s32 type, s32 flags, f32 *dir);
-void do_heal_players(struct PlayerHealView *p, s32 arg1, f32 amount);
-s32 PlayerOnMovingObject(void);
-BOOL OtherPlayerOnOtherMovingObject(s32 arg0, WorldObj *arg1);
-void GetPlayerPos(s32 arg0, f32 *arg1);
-void GetPlayerColPos(s32 arg0, f32 *arg1);
-BOOL PlayerSelecting(s32 arg0);
-s32 player_get_powerup_state(struct PlayerPowerupStateView *p, s32 type, s32 mask, f32 amount);
-void PlayerIncFight(struct PlayerIncFightView *arg0, s32 arg1);
-void PlayerIncArmor(struct PlayerIncArmorView *arg0, s32 arg1);
-void PlayerIncMagic(struct PlayerIncMagicView *arg0, s32 arg1);
-void PlayerIncSpeed(struct PlayerIncSpeedView *arg0, s32 arg1);
-void inactivate_player(s32 i);
-void abort_player(s32 arg0);
-void AppendBigapePowerupsToScene(void);
-void remove_player_geo(s32 arg0);
 
 /* player display (this slice, forward decls) */
-void setup_player_display(s32 arg0);
-void write_health_and_items(s32 arg0);
-void show_crystals(u8 *p);
-void write_gold(s32 arg0, s32 arg1);
-void draw_power_meter(s32 idx);
-void debug_player_pos(s32 arg0);
-s32 get_display_mode(s32 arg0);
-void del_player_blits(s32 arg0);
-void ShowRuneStones(void);
-s32 ModifyExp(u8 *p, s32 amount);
-s32 LevelToExp(s32 level);
-void WritePlayerInfo(s32 arg0);
 
 /* motion (PMOTION.OBJ) */
 
@@ -1583,23 +1473,25 @@ static inline void fn_80074734_SetPos(u8 *arg0, s32 arg1, f32 *pos) {
     *(s16 *)(arg0 + 0x964) |= 0x20;
 }
 
-void PlayerSetParent(u8 *arg0, s32 arg1, Vec3f *arg2) {
+void PlayerSetParent(Player *arg0_pl, void *arg1, f32 *arg2) {
+    u8 *arg0 = (u8 *)arg0_pl;
     f32 v[3];
 
     if (arg2 == NULL) {
-        arg2 = (Vec3f *)gZeroVector;
+        arg2 = gZeroVector;
     }
-    Vec3f_Sub((Vec3f *)v, arg2, (Vec3f *)(arg0 + 0x838));
-    fn_80074734_SetPos(arg0, arg1, v);
+    Vec3f_Sub((Vec3f *)v, (Vec3f *)arg2, (Vec3f *)(arg0 + 0x838));
+    fn_80074734_SetPos(arg0, (s32)arg1, v);
     *(u32 *)(arg0 + 0x8D4) |= 0x4000;
 }
 
 
-void PlayerSetGrabbed(u8 *arg0, s32 arg1, f32 *arg2) {
+void PlayerSetGrabbed(Player *arg0_pl, void *arg1, f32 *arg2) {
+    u8 *arg0 = (u8 *)arg0_pl;
     *(f32 *)(arg0 + 0xDC) = *(f32 *)(arg0 + 0x44);
     *(f32 *)(arg0 + 0xE0) = *(f32 *)(arg0 + 0x48);
     *(f32 *)(arg0 + 0xE4) = *(f32 *)(arg0 + 0x4C);
-    MBNodeSetParent(*(void **)(arg0 + 0x74), (void *)arg1);
+    MBNodeSetParent(*(void **)(arg0 + 0x74), arg1);
     CopyMat4((f32 *)gIdentityMatrix, *(void **)(arg0 + 0x74));
     if (arg2 != NULL) {
         *(f32 *)(*(u8 **)(arg0 + 0x74) + 0x30) = arg2[0];
@@ -2493,7 +2385,7 @@ static inline void fn_80076684_lift(MagicVec3 *dst) {
 
 
 
-void start_magic(s32 player, MagicVec3 *pos, u32 flags, s32 mode, f32 vol) {
+void start_magic(f32 vol, s32 player, f32 *pos, u32 flags, s32 mode) {
     f32 pitch = 1.0f;
     f32 v;
     PlayerMagicView *p = NULL;
@@ -2531,9 +2423,9 @@ void start_magic(s32 player, MagicVec3 *pos, u32 flags, s32 mode, f32 vol) {
         vel.x = p->mat_row2.x;
         vel.y = p->mat_row2.y;
         vel.z = p->mat_row2.z;
-        at.x = pos->x;
-        at.y = pos->y;
-        at.z = pos->z;
+        at.x = pos[0];
+        at.y = pos[1];
+        at.z = pos[2];
         fn_80076684_lead(&at, &vel);
         fn_80076684_lift(&at);
         vel.x *= 0.707;
@@ -2547,12 +2439,12 @@ void start_magic(s32 player, MagicVec3 *pos, u32 flags, s32 mode, f32 vol) {
         idx = StartShieldFX(0, flags, player, 25.0 * pitch, 0.25 * v);
         MBNodeSetParent((void *)fn_80076684_model(idx), (void *)p->node);
         if (player >= 0) {
-            AudioPotion(chan, (f32 *)pos, 1);
+            AudioPotion(chan, pos, 1);
         }
     } else {
-        PlaceEffectOnFloor(StartMagicFX((f32 *)pos, flags, player, 40.0 * pitch, v), 0);
+        PlaceEffectOnFloor(StartMagicFX(pos, flags, player, 40.0 * pitch, v), 0);
         if (player >= 0) {
-            AudioPotion(chan, (f32 *)pos, 0);
+            AudioPotion(chan, pos, 0);
         }
     }
     if (p != NULL && p->level >= 0x4B && mode != 1) {
@@ -3446,7 +3338,8 @@ static inline s32 fn_800784E0_inline(PlayerHealView *p, f32 amount) {
     return 2;
 }
 
-void do_heal_players(PlayerHealView *p, s32 arg1, f32 amount) {
+void do_heal_players(f32 amount, Player *p_pl, f32 (*mtx)[4]) {
+    PlayerHealView *p = (PlayerHealView *)p_pl;
     s32 i;
     s32 snd = -1;
 
@@ -3469,13 +3362,14 @@ void do_heal_players(PlayerHealView *p, s32 arg1, f32 amount) {
         msgPost(0x93, p->index, &p->pos_x);
     }
     if (snd >= 0) {
-        StartHealFx((u8 *)arg1, snd);
+        StartHealFx((u8 *)mtx, snd);
     }
 }
 
 /* Functions from 0x800784E0 to 0x800785CC, found by decomp-toolkit. */
 
-s32 heal_player(u8 *arg0, f32 amount) {
+s32 heal_player(Player *arg0_pl, f32 amount) {
+    u8 *arg0 = (u8 *)arg0_pl;
     f32 max = 100.0 * (*(s32 *)(arg0 + 0x3324) - 1) + 500.0;
 
     if (max > 9999.0f) {
@@ -7746,7 +7640,8 @@ typedef struct PlayerPowerupStateView {
 } PlayerPowerupStateView;
 
 
-s32 player_get_powerup_state(PlayerPowerupStateView *p, s32 type, s32 mask, f32 amount) {
+s32 player_get_powerup_state(Player *p_pl, s32 type, s32 mask, f32 amount) {
+    PlayerPowerupStateView *p = (PlayerPowerupStateView *)p_pl;
     s32 i;
     s32 ret = 0;
 
@@ -7773,7 +7668,8 @@ s32 player_get_powerup_state(PlayerPowerupStateView *p, s32 type, s32 mask, f32 
     }
     return ret;
 }
-void PlayerAddPowerup(PlayerPowerupStateView *p, s32 type, s32 mask, f32 amount, f32 scale) {
+void PlayerAddPowerup(Player *p_pl, s32 type, s32 mask, f32 amount, f32 scale) {
+    PlayerPowerupStateView *p = (PlayerPowerupStateView *)p_pl;
     f32 best = -2.0f;
     s32 bestIdx = 0;
     f32 value = scale * ((plyr_data * *)gPlyrData)[*(s32 *)p]->powerup_time;
@@ -7922,7 +7818,8 @@ typedef struct PlayerUpdateAttsView {
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 
-void PlayerUpdateAtts(PlayerUpdateAttsView *p, s32 idx, PlayerAttAddsEntry *e) {
+void PlayerUpdateAtts(Player *p_pl, s32 idx, PlayerAttAddsEntry *e) {
+    PlayerUpdateAttsView *p = (PlayerUpdateAttsView *)p_pl;
     s32 type = p->index;
     f32 v;
 
@@ -8218,7 +8115,8 @@ void init_got_it(void) {
     }
 }
 
-void UpdatePlayerWorldMat(u8 *arg0, s32 arg1) {
+void UpdatePlayerWorldMat(Player *arg0_pl, s32 arg1) {
+    u8 *arg0 = (u8 *)arg0_pl;
     if (!(*(s16 *)(arg0 + 0x964) & 0x20)) {
         UpdateObjWorldMat((OBJGRP*)(arg0 + 0x14));
         if (arg1 != 0) {

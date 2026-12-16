@@ -2,7 +2,7 @@
 #include "types.h"
 #include "game/game/combat.h"
 
-#include "game/player.h"
+#include "game/game/player.h"
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
 #include "game/mb/mb_model.h"
@@ -249,14 +249,11 @@ void* BreatheAcidTree;
 void* BreatheElecTree;
 s32 WeaponStreakTex;
 
-extern Player gPlayers[4];
 extern s32 gBossType;
 extern s32 gBossActive;
 
 
 int msgPost(s32, s32, void *);
-s32 AddExp(s32, s32, s32);
-void start_magic(s32 player, f32 *position, u32 flags, s32 mode, f32 scale);
 s32 sprintf(char *, const char *, ...);
 s32 toupper(s32 c);
 void *WeaponWallCollide(f32 *a, f32 *b, f32 *out, f32 radius);
@@ -370,7 +367,7 @@ void PlayerDamagedItem(Player *arg0, ItemView_PlayerDamagedItem *arg1, s32 arg2)
             pos2.x = arg0->col_pos[0];
             pos2.y = arg0->col_pos[1];
             pos2.z = arg0->col_pos[2];
-            start_magic(arg0->index, (f32 *)&pos, idx, 0, 0.8f);
+            start_magic(0.8f, arg0->index, (f32 *)&pos, idx, 0);
             msgPost(0xE, arg0->index, &pos2);
             DeleteItem((Item *)arg1, 1);
             break;
@@ -1089,15 +1086,6 @@ void InitEnemyMissiles(s32 arg0) {
     }
 }
 
-typedef struct CombatPlayerModelSlot {
-    u8 _pad00[0x30];
-    void* powerupWad;
-    u8 _pad34[0x14];
-    void* weaponWad;
-} CombatPlayerModelSlot;
-
-extern CombatPlayerModelSlot player_model_slots[4];
-
 void InitPlayerMissiles(void* player)
 {
     u8* data = (u8*)combat_data_start;
@@ -1112,8 +1100,8 @@ void InitPlayerMissiles(void* player)
     char buf[32];
     s32 i;
 
-    weaponWad = player_model_slots[idx].weaponWad;
-    powerupWad = player_model_slots[idx].powerupWad;
+    weaponWad = player_model_slots[idx].sfx_buf;
+    powerupWad = player_model_slots[idx].anim_buf;
     if (desc->throwLevel[throwLevel] == '0') {
         sprintf(buf, "%s_THROW0", charName);
         PlayerMissileTreeInfo[idx].throwHeader = AtreeMatch(powerupWad, buf, 0);

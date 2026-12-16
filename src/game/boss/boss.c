@@ -17,6 +17,7 @@
 #include "game/enemy/critter.h"
 #include "game/sfx/sfx.h"
 #include "game/game/clock.h"
+#include "game/game/player.h"
 /* sfx/sfx.c; left out of its header: defined void, but its result is used here. */
 s32 InitCustomEffect(s32, char *, s32, s32);
 
@@ -106,7 +107,6 @@ s32 gBossActive;
 extern s32 num_joined_players;
 s32 HealthMeterY = 8;                              /* HealthMeterY? (Xbox BOSS.OBJ) */
 f32 genang[2] = {0.7853982f, -0.7853982f}; /* genang? */
-extern u8 gPlayers[];
 
 int sprintf(char *, const char *, ...);
 void StartGoodWizard(void);
@@ -190,7 +190,7 @@ void BossDeath(void) {
     StartGoodWizard();
     gBossDead = 1;
     for (i = 0; i < 4; i++) {
-        s32 state = *(s32*)(gPlayers + i * 0x335C + 0xE8);
+        s32 state = *(s32*)(((u8 *)gPlayers) + i * 0x335C + 0xE8);
         if (state == 1 || state == 8) {
             PlayerGiveRune(i, GetWorldOrder(gCurWorldIdx));
         }

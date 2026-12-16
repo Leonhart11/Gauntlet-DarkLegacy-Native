@@ -15,6 +15,7 @@
 #include "game/sfx/sfx.h"
 #include "game/game/clock.h"
 #include "game/game/controls.h"
+#include "game/game/player.h"
 
 typedef struct {
     f32 m[4][4];
@@ -50,7 +51,6 @@ static CameraMatrix gTriggerCameraMatrix;
 static f32 gPlayerViewPos[3];
 u8 gGameCameraData[0x1B4];
 u8 gBossCamData[0x60];
-extern PlayerCam gPlayers[];
 extern ObjGrpView gGoodWiz;
 extern s32 SandglassBlit[];
 
@@ -292,7 +292,7 @@ s32 CameraLimitPlayerDpos(s32 idx, f32 *pos, s32 arg2) {
     s32 *obj;
     f32 y;
 
-    obj = (s32 *)&gPlayers[idx];
+    obj = (s32 *)&((PlayerCam *)gPlayers)[idx];
     result = 1;
     y = pos[1];
     if (gBossCamActive != 0) {
@@ -800,11 +800,11 @@ static inline f32 MinPlayerDist_8001D750(f32 *cam) {
 
     minDist = 1e20f;
     for (i = 0; i < 4; i++) {
-        if (gPlayers[i].state == 1) {
-            pt[0] = gPlayers[i].pos[0] + gPlayers[i].offset[0];
-            pt[1] = gPlayers[i].pos[1] + gPlayers[i].offset[1];
-            pt[2] = gPlayers[i].pos[2] + gPlayers[i].offset[2];
-            d = CamDist(gPlayerViewPos, pt, cam, gPlayers[i].radius);
+        if (((PlayerCam *)gPlayers)[i].state == 1) {
+            pt[0] = ((PlayerCam *)gPlayers)[i].pos[0] + ((PlayerCam *)gPlayers)[i].offset[0];
+            pt[1] = ((PlayerCam *)gPlayers)[i].pos[1] + ((PlayerCam *)gPlayers)[i].offset[1];
+            pt[2] = ((PlayerCam *)gPlayers)[i].pos[2] + ((PlayerCam *)gPlayers)[i].offset[2];
+            d = CamDist(gPlayerViewPos, pt, cam, ((PlayerCam *)gPlayers)[i].radius);
             if (d < minDist) {
                 minDist = d;
             }
@@ -1013,7 +1013,7 @@ f32 GetPlayerViewDist(f32 *arg0) {
 
     best = 1.0e20f;
     for (i = 0; i < 4; i++) {
-        p = (u8 *)&gPlayers[i];
+        p = (u8 *)&((PlayerCam *)gPlayers)[i];
         if (*(s32 *)(p + 0xE8) == 1) {
             v[0] = *(f32 *)(p + 0x54) + *(f32 *)(p + 0x888);
             v[1] = *(f32 *)(p + 0x58) + *(f32 *)(p + 0x88C);
@@ -1139,7 +1139,7 @@ f32 GetActualAvgVec(f32 *out, f32 *pos, s32 flag)
     }
     else
     {
-      pl = (u8 *)&gPlayers[i];
+      pl = (u8 *)&((PlayerCam *)gPlayers)[i];
       if ((*((s32 *) (pl + 0xE8))) != 1)
       {
         continue;

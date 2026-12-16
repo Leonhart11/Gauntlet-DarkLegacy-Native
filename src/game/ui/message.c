@@ -1,7 +1,7 @@
 #include "types.h"
 #include "game/sndid.h"
 #include "game/gamemode.h"
-#include "game/player.h"
+#include "game/game/player.h"
 #include "game/mb/mb_font.h"
 #include "game/mb/mb_blit.h"
 #include "game/sound/sounds.h"
@@ -45,9 +45,7 @@ typedef struct MsgCfgBlock {
 } MsgCfgBlock;
 
 /* --- shared externs (owned by other TUs) --- */
-extern Player gPlayers[];               /* stride 0x335C */
 void* gMsgBoxes[4];
-extern u16 box_cx[];
 
 /* small-data (sda/sbss) globals */
 extern int gCurWorld;

@@ -5,7 +5,7 @@
  * pragmas it was matched with. Players are typed through game/player.h. */
 #include "common.h"
 #include "game/game/controls.h"
-#include "game/player.h"
+#include "game/game/player.h"
 #include "game/leveldata.h"
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
@@ -44,9 +44,6 @@ typedef struct {
 
 /* Other files' functions. */
 void TransitionBlitShow(s32);
-void WritePlayerInfo(s32);
-void setup_player_display(s32);
-f32 player_max_health(Player *player);
 void DrawGlowText(s32 x, s32 y, const char *str, f32 scale);
 s32 DrawTextKeepScale(s32 x, s32 y, s32 font, s32 color, const char *str, f32 scale);
 int sprintf(char *buf, const char *fmt, ...);
@@ -69,7 +66,6 @@ void ShopLoadData(void);
 s32 calculate_player_shopping_parameters_8009C0F0(s32 player, ShopItem *item);
 
 /* Other files' data. */
-extern Player gPlayers[4];
 
 /* .rodata views (sShopText, .rodata+0x44, is defined with the .data below). */
 extern const char sShopText[0x98];
@@ -484,8 +480,6 @@ s32 shop_show_final_stats(Player *p)
 }
 
 
-extern s32 ExpToLevel(s32 exp);
-extern void PlayerUpdateAtts(Player *pl, s32 cls, PlayerSaveAttributes *expslot);
 extern char *GetStringText(s32 id, s32 sub, s32 mode);
 extern char *GetStringListText(s32 id, s32 sub, s32 line, s32 mode);
 extern void DrawStringText(s32 x, s32 y, s32 font, u32 rgb, s32 msg, ...);
@@ -565,7 +559,7 @@ s32 shop_show_lv(Player *pl, s32 final)
     {
         s32 old = pl->level;
         pl->level = lvl;
-        PlayerUpdateAtts(pl, pl->character, exps);
+        PlayerUpdateAtts(pl, pl->character, (struct PlayerAttAddsEntry *)exps);
         d1 = pl->att_fight - pl->shop_dfight;
         d2 = pl->att_armor - pl->shop_darmor;
         d3 = pl->att_magic - pl->shop_dmagic;
@@ -650,11 +644,11 @@ s32 shop_show_lv(Player *pl, s32 final)
         DrawTextKeepScale(x1, 204, 6, 0xFFFFFF, "Health", kScale);
     }
     if ((s32)exps != 0 && tick > rowgate) {
-        sprintf(buf, "%d", (s32)player_max_health(pl));
+        sprintf(buf, "%d", (s32)player_max_health((u8 *)pl));
         DrawGlowText(x2, 196, buf, kScale);
         pl->shop_sub |= 0x10000;
     } else {
-        s32 v = (s32)player_max_health(pl);
+        s32 v = (s32)player_max_health((u8 *)pl);
         if (final == 0) {
             v = (s32)(v - 100.0 * (pl->level - lvl));
         }
@@ -1084,7 +1078,6 @@ void shop_setup(void)
 extern s32 gGameMode, good_wiz_exit_now, good_wiz_exit_timer, level_exit_code, shop_did_setup, shop_from_menu, shop_skip_players;
 void AllocMBMem(void);
 void GameDataInit(s32, s32, s32);
-void PlayersRestoreHealth(void);
 void SelectLoadStart(void);
 void init_shop(s32 arg0) {
     s32 i;
@@ -1136,13 +1129,6 @@ void init_shop(s32 arg0) {
 
 
 s32 AudioFindPlayerSlot(s32 player, s32 a, s32 b);
-void PlayerProcessPowerups(Player *p);
-void PlayerAddPowerup(Player *p, s32 type, s32 mask, f32 amount, f32 scale);
-void PlayerIncSpeed(Player *p, s32 n);
-void PlayerIncMagic(Player *p, s32 n);
-void PlayerIncArmor(Player *p, s32 n);
-void PlayerIncFight(Player *p, s32 n);
-s32 heal_player(Player *p, f32 amount);
 
 static inline s32 fn_8009AA48_find(s32 player, ShopItem *item) {
     if (ItemDefValid(item)) {
@@ -1306,7 +1292,7 @@ s32 do_shopping_8009AA48(s32 player) {
         if (sold) {
             p->gold += shop_items[p->shop_y].price * 3 / 4;
             AudioPickup(player);
-            PlayerProcessPowerups(p);
+            PlayerProcessPowerups((struct PlayerPowerupsView *)p);
         } else {
             AudioBuzzer();
         }
@@ -1341,19 +1327,19 @@ s32 do_shopping_8009AA48(s32 player) {
                 PlayerAddPowerup(p, 9, 0x100, 0.0f, 30.0f);
                 break;
             case 5:
-                PlayerIncFight(p, 10);
+                PlayerIncFight((struct PlayerIncFightView *)p, 10);
                 p->shop_dfight += 10.0;
                 break;
             case 6:
-                PlayerIncSpeed(p, 10);
+                PlayerIncSpeed((struct PlayerIncSpeedView *)p, 10);
                 p->shop_dspeed += 10.0;
                 break;
             case 7:
-                PlayerIncArmor(p, 10);
+                PlayerIncArmor((struct PlayerIncArmorView *)p, 10);
                 p->shop_darmor += 10.0;
                 break;
             case 8:
-                PlayerIncMagic(p, 10);
+                PlayerIncMagic((struct PlayerIncMagicView *)p, 10);
                 p->shop_dmagic += 10.0;
                 break;
             case 9:
@@ -1454,7 +1440,7 @@ s32 do_shopping_8009AA48(s32 player) {
                 p->gold -= price;
                 if (p->shop_y != 0) {
                     AudioPickup(player);
-                    PlayerProcessPowerups(p);
+                    PlayerProcessPowerups((struct PlayerPowerupsView *)p);
                 }
             } else {
                 AudioBuzzer();
@@ -1859,7 +1845,7 @@ s32 calculate_player_shopping_parameters_8009C0F0(s32 arg0, ShopItem *item) {
         }
         break;
     case 17:
-        if (p->health >= player_max_health(p)) {
+        if (p->health >= player_max_health((u8 *)p)) {
             return 0;
         }
         break;

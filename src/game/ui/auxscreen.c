@@ -1,7 +1,7 @@
 /* game/ui/auxscreen.c: 0x80019090-0x8001a960 */
 #include "types.h"
 #include "game/gamemode.h"
-#include "game/player.h"
+#include "game/game/player.h"
 #include "game/atree.h"
 #include "game/ps2/ml_fmath.h"
 #include "game/sys/main.h"
@@ -64,7 +64,6 @@ typedef struct BlitPair {
     s32 b;
 } BlitPair;
 
-extern Player gPlayers[4];
 extern BlitPair screen_quad_pos[];
 extern f32 gBossPos[3];
 
@@ -127,7 +126,6 @@ s32 GetBossNumRunes(s32);
 f32 atan2(f32, f32);
 void delete_map_blits(void);
 void PlayVQMovie(char *);
-void del_player_blits(s32);
 s32 CaptionTextSub(char *, s32, s32, s32, f32);
 s32 ScrollTextNum(s32, s32);
 f32 GetScrollScale(s32, s32, s32);
@@ -143,7 +141,6 @@ int sprintf(char *, char *, ...);
 void AllocMBMem(void);
 void GameDataInit(s32, s32, s32);
 void next_world(void);
-void setup_player_display(s32);
 void calc_wizard_pos(f32 *);
 s32 hide_rune_stones(void *);
 s32 CaptionText(s32, s32, s32, s32, s32);

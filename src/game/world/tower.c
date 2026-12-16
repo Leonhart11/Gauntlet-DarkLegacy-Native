@@ -1,6 +1,6 @@
 #include "types.h"
 #include "game/world/tower.h"
-#include "game/player.h"
+#include "game/game/player.h"
 #include "game/leveldata.h"
 #include "game/sfx/sfx.h"
 #include "game/game/clock.h"
@@ -77,8 +77,6 @@ typedef struct {
     u8 _pad00[0x28];
     s32 nodeptr;
 } WorldObjView;
-extern Player gPlayers[4];
-extern char *player_sumner_desc;
 extern s32 gGameMode;
 extern s32 gTriggerCameraState;
 extern s32 gScriptedCameraState;
@@ -105,7 +103,6 @@ void HintMenu(void);
 char *GetScrollText(s32, s32, s32, s32 *);
 char *GetStringListText(s32, s32, s32, s32 *);
 char *GetStringText(s32, s32, s32 *);
-s32 ExpToLevel(s32);
 int sprintf(char *, char *, ...);
 
 /* Functions from 0x800A18E8 to 0x800A194C, found by decomp-toolkit. */

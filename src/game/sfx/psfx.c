@@ -4,6 +4,7 @@
 #include "game/game/clock.h"
 #include "game/game/controls.h"
 #include "game/game/combat.h"
+#include "game/game/player.h"
 /* sfx/sfx.c; left out of its header: defined void, but its result is used here. */
 s32 InitCustomEffect(void *, char *, s32, s32);
 #include "game/sfx/psfx.h"
@@ -177,17 +178,6 @@ PsfxLightColors plight_color = { {
 void *plyr_data_type[16] = { NULL };
 
 
-typedef struct PlayerModelSlot { /* player_model_slots[] (player.c), stride 0x4C; Xbox playermodelinfo */
-    /* 0x00 */ u8 pad0[0x10];
-    /* 0x10 */ s32 arena;        /* modelidx: texture arena */
-    /* 0x14 */ u8 pad14[0x20];
-    /* 0x34 */ s32 sfx_arena;    /* sfxmodelidx */
-    /* 0x38 */ u8 pad38[0x10];
-    /* 0x48 */ s32 sfx_buf;      /* sfxatreelist */
-} PlayerModelSlot;
-
-extern PlayerModelSlot player_model_slots[];
-extern char player_desc[][4];
 int sprintf(char *, const char *, ...);
 void PlayerSfxClearData(PlyrSfx *, s32);
 void PlayerSfxInitData(PlayerSfxView *, PlyrSfx *, s32, void *);
@@ -303,7 +293,6 @@ s32 PlyrSfxDoDamageSub(PlayerSfxView *, PlyrDamage *, s32, f32 *);
 
 long long __cvt_dbl_usll(double);
 f32 __cvt_sll_flt(long long);
-s32 player_get_powerup_state(PlayerSfxView *, s32, s32, f32);
 
 static inline void shake80089350(PlayerSfxView *obj, PlayerSfxView *other, f32 power) {
     SetAmbientSpecial(0.033333335f, power);
@@ -457,7 +446,7 @@ void PlyrSfxDoDamage(PlayerSfxView *obj, s32 idx, f32 t0, f32 t1, PlayerSfxView 
                         }
                     }
                     if (count > 0 && (obj->atts_damagetype & 0x100000)) {
-                        player_get_powerup_state(obj, 5, 0x100000, 1.0f);
+                        player_get_powerup_state((Player *)obj, 5, 0x100000, 1.0f);
                     }
                 }
                 break;
@@ -887,9 +876,9 @@ void PlayerSfxInit(PlayerSfxView *ctx, PlyrSfx *e, void *arg) {
 
     if (e->sfxidx == -1) {
         if (e->flags & 0x0F000100) {
-            t = player_model_slots[ctx->index].arena;
+            t = (s32)player_model_slots[ctx->index].arena;
             e->sfxidx = MBOX_FindTexture_Sub(e->fxdesc, 0, t, t, 0);
-            t = player_model_slots[ctx->index].sfx_arena;
+            t = (s32)player_model_slots[ctx->index].sfx_arena;
             if (e->sfxidx == 0) {
                 e->sfxidx = MBOX_FindTexture_Sub(e->fxdesc, 0, t, t, 0);
             }
@@ -984,17 +973,10 @@ static inline f32 swapF32(f32 value) {
 }
 
 
-typedef struct PlayerWork {
-    u8 pad0[0xE8];
-    s32 state;
-    u8 padEC[0x335C - 0xEC];
-} PlayerWork;
-
 typedef struct ChunkTable {
     void *base; s32 count; void *entries;
 } ChunkTable;
 
-extern PlayerWork gPlayers[];
 
 void *memcpy(void *dst, const void *src, unsigned long n);
 

@@ -8,7 +8,7 @@
 #include "game/world/dyngrid.h"
 #include "game/leveldata.h"
 #include "game/mbnode.h"
-#include "game/player.h"
+#include "game/game/player.h"
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
 #include "game/mb/mb_camera.h"
@@ -505,7 +505,6 @@ static s32 num_etypes;
 static f32 faceang;      /* current retreat/turn base angle */
 extern WorldObj* enemy_wall_colobj; /* last world object hit by an enemy move */
 extern s32 slot_steal_count;
-extern Player gPlayers[4]; /* Four GC records, sizeof(Player) == 0x335C. */
 extern f32 gWallCollisionResult[][4];
 extern f32 ene_turn_rate[];  /* 0x8011BED8 per-type turn-rate table */ /* wall-slide scratch; [1] = output vector */
 
@@ -591,12 +590,8 @@ extern void* FloorCollide(f32* pos, s32 a, s32 b, s32 mode, f32 x, f32 y, f32 z)
 s32 damage_enemy(Enemy* e, f32 amount, s32 player_index, s32 damage_type,
                  f32* effect_position, f32* hit_direction, s32 play_effects);
 extern struct mbnode* enemy_root_node;
-extern s32 AddExp(s32 player, s32 amount, s32 mode);
-extern s32 damage_player(s32 player, f32 amount, s32 mode, u32 flags,
-                         f32* direction);
 extern s32 msgPost(s32 message, s32 player, void* position);
 extern s32 show_path_cancel;
-extern s32 it_player;
 
 
 /* ===================================================================== *
@@ -672,8 +667,6 @@ struct Item;
 extern s32 gTriggerCameraState;
 extern s32 enemy_node_deleting;      /* node-delete reentry guard */
 
-extern s32 heal_player(Player* player, f32 amount);
-extern void do_heal_players(f32 amount, Player* player, f32 (*matrix)[4]);
 extern void SetEnemyObj(Enemy* e, s32 type, s32 level);
 extern s32 gBossType;
 extern s32 num_live_players;
@@ -731,7 +724,6 @@ extern s32 num_visible_enemies;
 extern f32 shrink_scale;
 extern s32 show_path_cancel;
 extern f32 ene_base_speed[];        /* per-type aggro-decay ramp (0x88) */
-extern s32 heal_player(Player* player, f32 amount);
 
 /* 0x8004D958 - per-enemy frame update: lifetime, owner change, boss-death
  * cull, AI step + type-24 hover bob timer */
@@ -6791,7 +6783,6 @@ extern s32   lbl_8034474C;
 extern char* shadowdesc[];
 struct atreeheader;
 extern s32   game_frame_count;
-extern f32 gDefaultPlayerPosition[3];
 /* Level variants 4..7 use the retail suffixes A/B/S/F, not a numeric level. */
 char desc_suffix_chars[5] = "ABSF";
 extern s32 find_closest_milestone(f32* pos);

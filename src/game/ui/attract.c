@@ -23,6 +23,7 @@
 #include "game/game/gamedefs.h"
 #include "game/game/clock.h"
 #include "game/game/controls.h"
+#include "game/game/player.h"
 
 typedef struct {
     s32 x;
@@ -75,7 +76,6 @@ void PlayVQMovie(char *);
 
 extern s32 options_state;
 extern s32 optmenu_abortall;
-extern s32 opt_force_player;
 extern s32 game_mode_timer;
 extern s32 exit_attract_pending;
 extern s32 lbl_803447C0;
@@ -1081,7 +1081,6 @@ extern s32 gGameMode;
 extern s32 exit_progress;
 extern s32 level_exit_code;
 extern s32 game_over_timer;
-extern s32 welcome_timer;
 void init_moving_objects(s32);
 void GameDataInit(s32, s32, s32);
 

@@ -2,7 +2,7 @@
 #include "game/sound/sounds.h"
 /* game/sound/sounds.c: 0x800a00a0-0x800a18ac, merged from 31 single-function units. */
 #include "game/sndid.h"
-#include "game/player.h"
+#include "game/game/player.h"
 #include "game/leveldata.h"
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
@@ -89,10 +89,7 @@ extern s32 snd_click[2];
 extern s32 snd_volsfx[2];
 extern s32 gBossType;
 extern s32 good_wiz_state;
-extern char player_desc_uc[16][4];
-extern char* player_color_uc[4];
 extern void* SandglassBlit[4];
-extern f32 xray_time_total;
 extern s32 sSelectStreamHandle;
 extern s32 sSelectStreamState;
 extern s32 sCurSelectTrack;
@@ -104,7 +101,6 @@ extern s32 time_stop_active;
 extern s32 sMusicSlot0;
 extern s32 sMusicSlot1;
 extern s32 sMusicSlot2;
-extern Player gPlayers[4];
 
 
 const ElevSound sElevPairNone = {-1, -1};
@@ -2284,7 +2280,6 @@ void BGMusicStart(void) {
 
 
 
-extern char player_desc_uc[][4]; // character class names
 void AudioRegisterNameBanks(char *arg0, s32 arg1) {
     char buf[16];
     s32 i;

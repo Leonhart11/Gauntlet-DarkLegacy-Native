@@ -253,10 +253,7 @@ typedef struct fileinfo {
 #endif
 
 /* ---- end game/ml_mem.h ---- */
-/* ---- from game/player.h ---- */
-#include "game/player.h"
-
-/* ---- end game/player.h ---- */
+#include "game/game/player.h"
 /* ---- from game/worldobj.h ---- */
 #ifndef GAME_WORLDOBJ_H
 #define GAME_WORLDOBJ_H
@@ -502,7 +499,6 @@ typedef struct CritterPattern {
  *  and CritterPackedType is the GC-evidence winner: self-consistent to 0x140,
  *  the container->types[] stride, and equal to the Xbox PDB crit_type size.) */
 
-extern Player gPlayers[4];        /* 0x80275AE0 player records (gPlayerRecords) */
 
 /* -- module-local sbss variables -- */
 /* Five independent counters at 0x80344628..0x8034463C. GC word accesses
@@ -522,7 +518,6 @@ static u16 CritterNewID = 1;
 
 /* -- external helpers -- */
 extern void *AllocFile(const char *wad, const char *name);
-extern s32   AddExp(s32 player, s32 amount, s32 kind);
 extern void  HealthMeterUpdate(f32 value, s32 meter);
 extern void *memset(void *dst, int c, u32 n);
 extern void *memcpy(void *dst, const void *src, u32 n);
@@ -538,8 +533,6 @@ extern void  MulVecMat3(const f32 *vector, f32 *out, const f32 *matrix);
 extern void  MulVecMat4(const f32 *vector, f32 *out, const f32 *matrix);
 extern void  MulBodyVecMat4(const f32 *vector, f32 *out, const f32 *matrix);
 extern s32   time_stop_active;
-extern s32   damage_player(s32 player, f32 damage, s32 mode, u32 flags,
-                           f32 *direction);
 extern f32   NormalVector(f32 *vector);
 extern f32   NormalVector2D(f32 *vector);
 /* Not via game/ps2/ml_fmath.h: CritterCalcTarget was compiled against an f32
@@ -656,8 +649,6 @@ extern s32   MBSetupWad(s32 *wad, s32 base);
 extern s32   MBGetFromWad(s32 *wad, s32 key, s32 *sizeOut);
 struct mbnode;
 extern s32   PlayerAttacking(s32 player, s32 mode);
-extern s32   player_can_be_damaged(void *player);
-extern void  GetPlayerColPos(s32 i, f32 *out);
 extern f64   __fabs(f64 x);
 extern f32   gIdentityMatrix[12];
 extern void *FloorCollide(f32 *pos, void *out, s32 b, s32 mode, f32 x, f32 y,
@@ -691,7 +682,6 @@ extern char *strcpy(char *dst, const char *src);
 extern f32   acosf(f32 value);
 extern void  DrawText(s32 x, s32 y, s32 font, u32 color,
                       const char *format, ...);
-extern void  do_heal_players(f32 amount, Player *player, f32 (*matrix)[4]);
 extern void  BossDying(void);
 
 /* hoisted from uto/text_80035408.c  */
@@ -1021,13 +1011,9 @@ void CritterInitSfx(CritterFileHeader *, int, int);
 void CritterInitHeader(void *hdr, void *file);
 
 
-extern void  PlayerSetParent(Player *p, void *node, f32 *offset);
-extern void  PlayerUnsetParent(Player *p);
 
 
 /* -- externs used by CritterDoDamage -- */
-extern void  PlayerSetParent(Player *p, void *node, f32 *offset);
-extern void  PlayerUnsetParent(Player *p);
 extern void  BossSpewCoins(f32 *origin, f32 *dir, f32 angle);
 extern f32   acosf(f32 x);
 extern f32   gZeroVector[];

@@ -455,10 +455,7 @@ typedef char _level_data_size_check[sizeof(level_data) == 0x10C ? 1 : -1];
 #endif /* GAME_LEVELDATA_H */
 
 /* ---- end game/leveldata.h ---- */
-/* ---- from game/player.h ---- */
-#include "game/player.h"
-
-/* ---- end game/player.h ---- */
+#include "game/game/player.h"
 /* ---- from game/worldinfo.h ---- */
 #ifndef GAME_WORLDINFO_H
 #define GAME_WORLDINFO_H
@@ -897,7 +894,6 @@ typedef struct CombatTriggerCamera {
     u8  _pad1C[0xC]; /* 0x1C */
 } CombatTriggerCamera; /* 0x28 */
 extern CombatTriggerCamera sTriggerCameras[];
-extern Player gPlayers[4];   /* game/player.h; stride 0x335C verified */
 extern u8* gStartTransmitter;
 /* gWorldInfo: see game/worldinfo.h (GC-verified WorldInfo, worldmin/worldmax
  * at +0x18/+0x24 confirmed against this TU's own target disassembly). */
@@ -928,7 +924,6 @@ extern s32 cam_screen_max_x;
 extern s32 cam_screen_min_x;
 extern s32 lbl_80344A28;
 extern f32 gCameraTargetPositions[9][3];
-extern f32 gDefaultPlayerPosition[3];
 
 /* --- external projection / math helpers (G3D / pb layer) --- */
 /* CAMERA.OBJ uses the PS2-facing float trig ABI despite the MSL symbol names. */
@@ -946,7 +941,6 @@ void get_attn_pos_8002C9A8(s32 camIdx, f32* out);
 s32 init_game_cam(s32 camIdx);
 s32 MoveCam_walk_8002A024(s32 camIdx);
 void cam_orient_to_80029E8C(s32 camIdx);
-int PlayerOnMovingObject(void);
 void ProcCamera_8002E548(s32 camIdx, s32 mode);
 void screen_limitation(void);
 void AverageCameraTargetPosition_8002A890(f32* out);
@@ -954,7 +948,6 @@ void calc_cam_pyr_8002A97C(s32 camIdx, s32 resetDelta);
 void get_cam_wpos_8002ABE0(s32 camIdx);
 s32 adjust_radius_8002B2D4(s32 camIdx);
 void CopyCam(void* source, void* destination);
-void UpdatePlayerWorldMat(void* player, s32 anchor);
 void init_stage_info(void);
 void DiffRate_8002951C(s32 camIdx);
 
@@ -1522,7 +1515,6 @@ extern s32 gBossType;
 
 extern s32 sFlags;
 extern s32 sPreviousFlagsLo;
-extern Player gPlayers[];
 
 
 
@@ -1565,13 +1557,10 @@ extern f32 cam_spd;
 extern s32 cam_screen_max_x, cam_screen_min_x, cam_screen_max_y, cam_screen_min_y;
 extern s32 lock_zoom_in, gCurWorldIdx;
 extern s32 gBossActive;
-extern void AddExp(s32 playerIdx, s32 exp, s32 award);
 extern s32 msgPost();
-s32 start_magic();
 
 /* Low-level combat services recovered in other game TUs.  K&R declarations
  * retain the original vararg/floating-register call contracts. */
-extern s32 damage_player(s32 i, f32 dmg, s32 mode, u32 flags, f32* dir);
 
 /* in-TU forward references */
 void recalc_lookat(s32 camIdx, s32 snap);
@@ -1735,7 +1724,6 @@ extern f32 gCameraWindowScaleY, gCameraWindowScaleX;
 extern f32 att_face_yaw_vel, att_face_pitch_vel, att_move_yaw_vel, att_move_pitch_vel;
 extern f32 att_move_pitch, att_move_yaw, adp, ady;
 extern f32 att_face_pitch, att_face_yaw;
-extern f32 gDefaultPlayerPosition[];
 void ChangeWindow(void);
 
 #define CAM_SET_CMODE(camp, m)                                                \
@@ -2990,7 +2978,6 @@ extern s32 gBossType;
 
 extern s32 sFlags;
 extern s32 sPreviousFlagsLo;
-extern Player gPlayers[];
 
 
 /* cross-TU references */
@@ -3032,13 +3019,10 @@ extern f32 cam_spd;
 extern s32 cam_screen_max_x, cam_screen_min_x, cam_screen_max_y, cam_screen_min_y;
 extern s32 lock_zoom_in, gCurWorldIdx;
 extern s32 gBossActive;
-extern void AddExp(s32 playerIdx, s32 exp, s32 award);
 extern s32 msgPost();
-s32 start_magic();
 
 /* Low-level combat services recovered in other game TUs.  K&R declarations
  * retain the original vararg/floating-register call contracts. */
-extern s32 damage_player(s32 i, f32 dmg, s32 mode, u32 flags, f32* dir);
 
 /* in-TU forward references */
 void recalc_lookat(s32 camIdx, s32 snap);
@@ -3178,7 +3162,6 @@ extern f32 gCameraWindowScaleY, gCameraWindowScaleX;
 extern f32 att_face_yaw_vel, att_face_pitch_vel, att_move_yaw_vel, att_move_pitch_vel;
 extern f32 att_move_pitch, att_move_yaw, adp, ady;
 extern f32 att_face_pitch, att_face_yaw;
-extern f32 gDefaultPlayerPosition[];
 void ChangeWindow(void);
 
 #define CAM_SET_CMODE(camp, m)                                                \
@@ -4481,7 +4464,6 @@ extern s32 gBossType;
 
 extern s32 sFlags;
 extern s32 sPreviousFlagsLo;
-extern Player gPlayers[];
 
 
 /* cross-TU references */
@@ -4523,13 +4505,10 @@ extern f32 cam_spd;
 extern s32 cam_screen_max_x, cam_screen_min_x, cam_screen_max_y, cam_screen_min_y;
 extern s32 lock_zoom_in, gCurWorldIdx;
 extern s32 gBossActive;
-extern void AddExp(s32 playerIdx, s32 exp, s32 award);
 extern s32 msgPost();
-s32 start_magic();
 
 /* Low-level combat services recovered in other game TUs.  K&R declarations
  * retain the original vararg/floating-register call contracts. */
-extern s32 damage_player(s32 i, f32 dmg, s32 mode, u32 flags, f32* dir);
 
 /* in-TU forward references */
 void recalc_lookat(s32 camIdx, s32 snap);
@@ -4665,7 +4644,6 @@ extern f32 gCameraWindowScaleY, gCameraWindowScaleX;
 extern f32 att_face_yaw_vel, att_face_pitch_vel, att_move_yaw_vel, att_move_pitch_vel;
 extern f32 att_move_pitch, att_move_yaw, adp, ady;
 extern f32 att_face_pitch, att_face_yaw;
-extern f32 gDefaultPlayerPosition[];
 void ChangeWindow(void);
 
 #define CAM_SET_CMODE(camp, m)                                                \
@@ -5388,7 +5366,6 @@ extern s32 gBossType;
 
 extern s32 sFlags;
 extern s32 sPreviousFlagsLo;
-extern Player gPlayers[];
 
 
 /* cross-TU references */
@@ -5430,13 +5407,10 @@ extern f32 cam_spd;
 extern s32 cam_screen_max_x, cam_screen_min_x, cam_screen_max_y, cam_screen_min_y;
 extern s32 lock_zoom_in, gCurWorldIdx;
 extern s32 gBossActive;
-extern void AddExp(s32 playerIdx, s32 exp, s32 award);
 extern s32 msgPost();
-s32 start_magic();
 
 /* Low-level combat services recovered in other game TUs.  K&R declarations
  * retain the original vararg/floating-register call contracts. */
-extern s32 damage_player(s32 i, f32 dmg, s32 mode, u32 flags, f32* dir);
 
 /* in-TU forward references */
 void recalc_lookat(s32 camIdx, s32 snap);
@@ -5572,7 +5546,6 @@ extern f32 gCameraWindowScaleY, gCameraWindowScaleX;
 extern f32 att_face_yaw_vel, att_face_pitch_vel, att_move_yaw_vel, att_move_pitch_vel;
 extern f32 att_move_pitch, att_move_yaw, adp, ady;
 extern f32 att_face_pitch, att_face_yaw;
-extern f32 gDefaultPlayerPosition[];
 void ChangeWindow(void);
 
 #define CAM_SET_CMODE(camp, m)                                                \
@@ -8590,7 +8563,6 @@ extern s32 gBossType;
 
 extern s32 sFlags;
 extern s32 sPreviousFlagsLo;
-extern Player gPlayers[];
 
 
 /* cross-TU references */
@@ -8632,13 +8604,10 @@ extern f32 cam_spd;
 extern s32 cam_screen_max_x, cam_screen_min_x, cam_screen_max_y, cam_screen_min_y;
 extern s32 lock_zoom_in, gCurWorldIdx;
 extern s32 gBossActive;
-extern void AddExp(s32 playerIdx, s32 exp, s32 award);
 extern s32 msgPost();
-s32 start_magic();
 
 /* Low-level combat services recovered in other game TUs.  K&R declarations
  * retain the original vararg/floating-register call contracts. */
-extern s32 damage_player(s32 i, f32 dmg, s32 mode, u32 flags, f32* dir);
 
 /* in-TU forward references */
 void recalc_lookat(s32 camIdx, s32 snap);
@@ -8774,7 +8743,6 @@ extern f32 gCameraWindowScaleY, gCameraWindowScaleX;
 extern f32 att_face_yaw_vel, att_face_pitch_vel, att_move_yaw_vel, att_move_pitch_vel;
 extern f32 att_move_pitch, att_move_yaw, adp, ady;
 extern f32 att_face_pitch, att_face_yaw;
-extern f32 gDefaultPlayerPosition[];
 void ChangeWindow(void);
 
 static inline f32 Length3(f32 x, f32 y, f32 z) { f32 r = sqrtf80025CEC(x * x + y * y + z * z); return r; }

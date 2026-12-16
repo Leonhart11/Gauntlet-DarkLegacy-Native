@@ -16,6 +16,7 @@
 #include "game/game/clock.h"
 #include "game/game/controls.h"
 #include "game/game/pmotion.h"
+#include "game/game/player.h"
 
 /* newcam.c -- NEWCAM.OBJ (Gauntlet Dark Legacy camera system), Matching.
  *
@@ -158,8 +159,6 @@ typedef struct NcPlayer {
 } NcPlayer;            /* 0x335C */
 
 /* ----- module globals (NEWCAM.OBJ .bss/.data; label names from the disasm) --- */
-extern NcPlayer  gPlayers[4];   /* the 4 player records (game/player.h Player[]) */
-extern f32       gDefaultPlayerPosition[3];   /* default position when no player is valid */
 /* PDB/PS2 file-static cameras; GC init references and adjacent 0x1B0 extents agree. */
 static NcCamera  DebugCamera;      /* DebugCamera instance */
 static NcCamera  StdCamera;      /* StdCamera instance */
@@ -980,7 +979,7 @@ f32 CalcDist(Vec3 *a, Vec3 *b, NcPlane *planes, f32 angle, f32 z) {
         inv = 1.0f / fn_8006ED50_DotV(*a, planes[i].normal);
         bd = fn_8006ED50_DotV(*b, planes[i].normal);
         for (j = 0; j < 4; j++) {
-            e = &gPlayers[j];
+            e = &((NcPlayer *)gPlayers)[j];
             if (fn_8006ED50_IsActive(e)) {
                 hi = e->campos;
                 lo = e->pos;
@@ -1249,11 +1248,11 @@ f32 GetPlayerAvgPos(f32 *out, f32 *outMin, f32 *outMax, s32 mode) {
     min[1] = 1e20f;
     min[2] = 1e20f;
     for (i = 0; i < 4; i++) {
-        if (gPlayers[i].state == 1) {
-            if (gPlayers[i].ncflags & 0x20) {
-                pos = gPlayers[i].altpos;
+        if (((NcPlayer *)gPlayers)[i].state == 1) {
+            if (((NcPlayer *)gPlayers)[i].ncflags & 0x20) {
+                pos = ((NcPlayer *)gPlayers)[i].altpos;
             } else {
-                pos = gPlayers[i].campos;
+                pos = ((NcPlayer *)gPlayers)[i].campos;
             }
             if (mode == 0) {
                 out[0] = pos[0] + out[0];
@@ -1321,7 +1320,7 @@ inline s32 fn_8006F8F0_IsActive(NcPlayer *e) {
 }
 
 inline s32 fn_8006F8F0_IsPlayerActive(s32 i) {
-    return fn_8006F8F0_IsActive(&gPlayers[i]);
+    return fn_8006F8F0_IsActive(&((NcPlayer *)gPlayers)[i]);
 }
 
 s32 CamGetPlayerAvgPos(f32 *out, s32 flags) {
@@ -1343,7 +1342,7 @@ s32 CamGetPlayerAvgPos(f32 *out, s32 flags) {
     max[2] = -1e20f;
     min[2] = 1e20f;
     for (i = 0; i < 4; i++) {
-        e = &gPlayers[i];
+        e = &((NcPlayer *)gPlayers)[i];
         if (fn_8006F8F0_IsPlayerActive(i)) {
             count++;
             if (flags & 2) {

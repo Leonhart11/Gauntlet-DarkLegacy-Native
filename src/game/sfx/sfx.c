@@ -195,10 +195,7 @@ typedef unsigned long size_t;
 
 /* ---- end types.h ---- */
 #include "game/sfx/sfx.h"
-/* ---- from game/player.h ---- */
-#include "game/player.h"
-
-/* ---- end game/player.h ---- */
+#include "game/game/player.h"
 /* ---- from game/mbnode.h ---- */
 #ifndef GAME_MBNODE_H
 #define GAME_MBNODE_H
@@ -382,7 +379,6 @@ extern s32 gItemHitFxAlt[];  /* fx type table B by index (.data)       */
 /* item-archive buffers searched by InitCustomEffectSub (owned by items.c) */
 extern s32 gBossType;       /* current boss id (35 = STUMPL 'Q' skin)  */
 extern s32 NumCustomEffects;    /* count of registered custom fx defs      */
-extern Player gPlayers[];   /* player-record array, stride 0x335C      */
 extern s32 gEffectIdCounter;    /* running effect-id counter               */
 
 /* forward decls (GC address order puts users first) */
@@ -3225,8 +3221,6 @@ extern void CreateDirMatrix(f32* matrix, f32* direction, f32* up);
 extern void PitchMat3(f32* matrix, f32 angle);
 extern void RollMat3(f32* matrix, f32 angle);
 extern f32 NormalVector2D(f32* vector);
-extern s32 damage_player(s32 player, f32 damage, s32 c, u32 damagetype,
-                         f32* dir);
 struct Critter;
 /* enemy/critter.c; left out of its header: called with an extra float
  * argument (see the call below). */
@@ -4702,9 +4696,6 @@ s32 StartFXTree(void *arg0, f32 *arg1, s32 arg2, s32 arg3, f32 arg4) {
 #endif
 
 /* ---- end types.h ---- */
-/* ---- from game/player.h ---- */
-
-/* ---- end game/player.h ---- */
 /* ---- from game/mbnode.h ---- */
 #ifndef GAME_MBNODE_H
 #define GAME_MBNODE_H
@@ -4971,8 +4962,6 @@ extern void CreateDirMatrix(f32* matrix, f32* direction, f32* up);
 extern void PitchMat3(f32* matrix, f32 angle);
 extern void RollMat3(f32* matrix, f32 angle);
 extern f32 NormalVector2D(f32* vector);
-extern s32 damage_player(s32 player, f32 damage, s32 c, u32 damagetype,
-                         f32* dir);
 struct Critter;
 extern void* WeaponWallCollide(f32 radius, f32* oldpos, f32* newpos,
                                f32* hitpos);

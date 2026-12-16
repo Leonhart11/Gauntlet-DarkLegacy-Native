@@ -12,7 +12,7 @@
 #include "types.h"
 #include "game/sys/recorder.h"
 #include "game/world/items.h"
-#include "game/player.h"
+#include "game/game/player.h"
 #include "game/world/camera.h"
 #include "game/worldobj.h"
 #include "game/mb/mb_tree.h"
@@ -31,7 +31,6 @@ static s32 sItemType[1024];
 static s16 sItemActive[1520];
 static f32 sSavedPlayerPos[4];
 
-extern Player gPlayers[4];
 
 extern s32 sLastWorldLevel;
 
@@ -53,7 +52,6 @@ s32 gRecordArg[2];
 
 extern s32 exit_progress;
 
-extern void UpdatePlayerWorldMat(Player* player, s32 force);
 
 void LoadStage(void);
 void SaveStage(void);

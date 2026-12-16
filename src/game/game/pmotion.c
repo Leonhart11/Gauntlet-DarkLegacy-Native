@@ -219,10 +219,7 @@ enum e_mode {
 #endif /* GAME_GAMEMODE_H */
 
 /* ---- end game/gamemode.h ---- */
-/* ---- from game/player.h ---- */
-#include "game/player.h"
-
-/* ---- end game/player.h ---- */
+#include "game/game/player.h"
 /* ---- from game/worldobj.h ---- */
 #ifndef GAME_WORLDOBJ_H
 #define GAME_WORLDOBJ_H
@@ -378,7 +375,6 @@ typedef struct WorldInfo {
 /* player records                                                      */
 /* ------------------------------------------------------------------ */
 
-extern Player gPlayers[]; /* gPlayerRecords[4], stride 0x335C */
 #define PREC_STRIDE 0x335C
 #define PF(p, off, T) (*(T*)((u8*)(p) + (off)))
 #ifndef offsetof
@@ -435,7 +431,6 @@ typedef struct PCollideItemLayout {
 extern s32 gGameMode;   /* game state; see enum e_mode (MG_PLAY = in-game) */
 extern s32 level_intro_state;   /* pause/menu depth */
 extern s32 show_path_cancel;   /* hit-something flag */
-extern void* player_root_node; /* world root node */
 extern s32 level_exit_code;
 extern s32 players_must_stop;
 extern s32 good_wiz_exit_now;
@@ -453,7 +448,6 @@ typedef struct PlayerActionMotionView {
 } PlayerActionMotionView;
 extern s32 sFlags;
 extern s32 gBossActive;
-extern s32 it_player;
 extern f32 shrink_scale;
 extern s32 num_joined_players;
 extern s32 gBoss398;
@@ -466,9 +460,7 @@ extern s32 gBossDead;
 
 extern void* FloorCollide(f32* pos, void* out, s32 flag, s32 mode, f32 radius,
                           f32 dy1, f32 dy2);
-extern s32 OtherPlayerOnOtherMovingObject(s32 i, u8* obj);
 extern s32 msgPost(s32 code, s32 player, void* arg);
-extern s32 damage_player(s32 i, f32 dmg, s32 mode, s32 flags, f32* dir);
 /* wall-collide context: PlayerWallCollide fills it; SlideAlongWall and the
  * floor probes reuse the FloorCollisionResult at +0x18 (size 0x60). */
 static f32 wall_collp[3];
@@ -506,9 +498,6 @@ static f32 new_offset[16][2] = {
     { -2.0f, -1.0f }, { -2.0f, 1.0f }, { -1.0f, -2.0f }, { -1.0f, 2.0f },
     { 1.0f, -2.0f },  { 1.0f, 2.0f },  { 2.0f, -1.0f }, { 2.0f, 1.0f },
 };
-extern f32 gDefaultPlayerPosition[];
-extern f32 gPlayerStartYaw;
-extern void UpdatePlayerWorldMat(Player* p, s32 a2);
 extern f32 sin(f32 angle);
 extern f32 cos(f32 angle);
 WorldObj* last_floor_obj; /* last floor WorldObj hit (read by newcam.c) */
@@ -534,12 +523,7 @@ extern f32 PlayerGetTarget(Player* p, f32* pos, f32* dir, f32* out,
                            int* outId, u8** outObj);
 extern void PlayerMotion_FindClosestPlayer(Player* p, f32* direction,
                                             s32 flags, f32 damage);
-extern s32 player_get_powerup_state(void* p, s32 type, u32 mask, f32 amount);
-extern void start_magic(s32 player, f32* position, u32 flags, s32 mode,
-                        f32 scale);
 extern f32 ModifyPlayerDpos(Player* p, f32* from, f32* dpos, f32 distance, f32 scale, u32 flags, s32 targetId, u32 target);
-extern void PlayerSetGrabbed(Player* player, void* parent, f32* position);
-extern void PlayerUnsetGrabbed(Player* player, s32 restore);
 
 
 
@@ -1169,9 +1153,6 @@ void PlayerMotion_SetAnimState(Player *obj) {
 #endif /* GAME_GAMEMODE_H */
 
 /* ---- end game/gamemode.h ---- */
-/* ---- from game/player.h ---- */
-
-/* ---- end game/player.h ---- */
 /* ---- from game/worldobj.h ---- */
 #ifndef GAME_WORLDOBJ_H
 #define GAME_WORLDOBJ_H
@@ -3266,12 +3247,12 @@ store_motion_state:
 
                 if (p->numpotions > 0) {
                     p->numpotions--;
-                    start_magic(index, (f32*)(motion + 0x30),
+                    start_magic(1.0f, index, (f32*)(motion + 0x30),
                                 p->potion_type[p->numpotions],
-                                magicMode, 1.0f);
+                                magicMode);
                 } else {
-                    start_magic(index, (f32*)(motion + 0x30),
-                                0, magicMode, 1.0f);
+                    start_magic(1.0f, index, (f32*)(motion + 0x30),
+                                0, magicMode);
                 }
                 p->start_magic = 128;
             }
@@ -4627,7 +4608,7 @@ s32 PlayerCheckFloor(Player *arg0, WorldObj *arg1, f32 *arg2) {
 
     found = 0;
     if (arg1 != NULL && arg1->nodeptr != NULL && (arg1->flags & 0x1000)) {
-        if (OtherPlayerOnOtherMovingObject(arg0->index, (u8 *)arg1) != 0) {
+        if (OtherPlayerOnOtherMovingObject(arg0->index, (WorldObj *)arg1) != 0) {
             found = 1;
         } else {
             MBNodeSetParent((mbnode *)arg0->node, (mbnode *)arg1->nodeptr);
@@ -4960,9 +4941,6 @@ s32 PlayerCheckMovingFloor_80088688(Player *arg0) {
 #endif /* GAME_GAMEMODE_H */
 
 /* ---- end game/gamemode.h ---- */
-/* ---- from game/player.h ---- */
-
-/* ---- end game/player.h ---- */
 /* ---- from game/worldobj.h ---- */
 #ifndef GAME_WORLDOBJ_H
 #define GAME_WORLDOBJ_H

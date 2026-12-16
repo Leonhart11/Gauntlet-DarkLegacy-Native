@@ -10,7 +10,7 @@
 #include "game/leveldata.h"
 #include "game/mbobject.h"
 #include "game/worldinfo.h"
-#include "game/player.h"
+#include "game/game/player.h"
 #include "game/world/camera.h"
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
@@ -113,11 +113,9 @@ extern s32   lbl_80344830;
 extern s32   sfx_alt_sounds;
 extern s32   hidden_chars_allowed;
 extern s32   lbl_80344758;   /* game/gamedefs.c; unnamed, left out of its header */
-extern s32   player_windows_on;
 extern s32   ResetCount;
 extern s32   level_exit_code;
 extern s32   sLastWorldLevel;
-extern s32   opt_force_player;
 extern void* Compass;
 extern s32   options_state;
 extern s32   optionsAudioAndPrefs30[];
@@ -170,7 +168,6 @@ extern s32   show_path_timer;
 extern s32   wave_timer_muted;
 extern f32   wave_time_total;
 extern f32   wave_time_left;
-extern void  init_players(void);
 extern void  BossInit(void);
 extern void  GameCameraInit(void);
 extern void  BossCameraInit(void);
@@ -191,7 +188,6 @@ extern void* DrawStringText(s32 x, s32 y, u32 flags, u32 color,
                             s32 message, s32 index, ...);
 extern f32   RestoreDrawStringScale(void);
 extern void  init_attract_mode(s32 mode);
-extern Player gPlayers[];      /* gPlayerRecords[4], stride 13148 (0x335C) */
 extern f32   old_shrink_scale;
 extern f32   shrink_scale;
 extern s32   time_stop_active;
@@ -199,8 +195,6 @@ extern s32   playing_player_mask;
 
 /* Called helpers; pointer/FPR argument order follows the owning APIs. */
 extern int   sprintf(char* s, const char* fmt, ...);
-extern void  reset_players(void);
-extern void  setup_player_models(void);
 extern void  init_prefs(void);
 
 /* Other game entry points. */
@@ -214,7 +208,6 @@ extern void  init_prefs(void);
 extern void DrawTextKeepScale(f32 scale, s32 x, s32 y, s32 flags, s32 color,
                               const char* fmt);
 extern s32  DrawNormalText(f32 scale, char* s, s32 flags);
-extern void WritePlayerInfo(s32 player);
 extern s32  strcmp(const char* a, const char* b);
 struct MBBLIT;
 
@@ -289,21 +282,12 @@ extern s32  lbl_803447C4;
 extern s32  game_preload_wave;
 extern s32  game_preload_model;
 extern void SetScrollLevelMsgList(s32 mode, void* list);
-extern void player_store_in_save(void* pl);
-extern void PlayerRestoreState(s32 player);
 extern u32  active_player_mask;
-extern void load_player(s32 player);
 extern f32  restore_pos[4][3];
-extern void UpdatePlayerWorldMat(void* player, s32 force);
-extern void setup_player_display(s32 player);
-extern void PlayerSaveState(s32 player, s32 mode);
 extern s32  exit_progress;
-extern void SetPlayerWindows(s32 mode);
-extern s32  welcome_timer;
 
 extern s32  level_intro_state;
 extern s32  gGameplayPauseTimer;
-extern void init_got_it(void);
 extern void DrawText(s32 x, s32 y, s32 flags, s32 color, ...);
 
 extern s32  opt_quit_request;
@@ -325,14 +309,10 @@ extern void do_screen2d(void);
 extern void do_movie(void);
 extern void do_titlescreen(void);
 extern void init_titlescreen(void);
-extern void abort_player(s32 player);
-extern void kill_player(s32 player);
 extern void init_player_select(s32 mode);
 extern void init_shop(s32 mode);
 extern s32  init_gamemovie(s32 mode);
-extern void WritePlayerInfo(s32 player);
 extern s32  ExitAttract(void);
-extern s32  do_players(void);
 extern s32  do_player_select(void);
 extern s32  do_mapscreen(s32 mode);
 extern s32  do_gamemovie(void);
@@ -1726,7 +1706,7 @@ void init_next_level(void)
             Player* player = p;
             s32 st = player->state;
             if (st == 1) {
-                player_store_in_save(p);
+                player_store_in_save((struct PlayerStoreInSaveView *)p);
             } else if (st == 11) {
                 PlayerRestoreState(i);
                 player->state = one;

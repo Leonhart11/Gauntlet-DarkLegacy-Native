@@ -5,14 +5,13 @@
 #include "game/game/controls.h"
 #include "game/gamemode.h"
 #include "game/game/gamedefs.h"
-#include "game/player.h"
+#include "game/game/player.h"
 #include "game/ps2/ml_fmath.h"
 #include "game/sys/ml_mem.h"
 #include "game/sound/sounds.h"
 #include "game/game/clock.h"
 
 extern s32    gGameMode;
-extern Player gPlayers[4];
 
 extern char* strcpy(char* dst, const char* src);
 extern void  DrawTextKeepScale(f32 scale, s32 x, s32 y, u32 font, u32 color, u8* str);

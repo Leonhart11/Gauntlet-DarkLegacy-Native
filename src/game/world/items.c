@@ -7,7 +7,7 @@
 #include "game/worldinfo.h"
 #include "game/worldobj.h"
 #include "game/world/worldcol.h"
-#include "game/player.h"
+#include "game/game/player.h"
 #include "game/world/camera.h"
 #include "game/leveldata.h"
 #include "game/enemy/critter.h"
@@ -51,15 +51,12 @@ u8 * AtreeMatchAnyHeader(char *, s32);
 f32 CTriListCollide(f32, s32, s32, void *, void *, f32*, s32, s32, s32);
 void DeleteItem(Item *, s32);
 f32 DistanceToClosestPlayer(f32 *);
-void DoPlayerTexMods(int);
 void DrawText(s32, s32, s32, u32, const char*, ...);
-void GetPlayerPos(s32, void *);
 s32 ItemVisible(Item *);
 s32 RegisterItemWobj(WorldObj *, s16, s32, s32, s32);
 void SetItemGeo(Item *, void *, char *, u32);
 void TriggerCameraActivate(s32, void *, void *, s32, s32, s32);
 void * add_arrow(int, int, int, f32 *, f32 *, f32 *);
-s32 damage_player(s32, f32, s32, u32, f32*);
 s32 did_generate(void *, s32);
 void get_info_type(iteminfo *, s32 *, s32 *, s32 *, s32 *, char **);
 f32 print_closest_item(f32, f32 *, Item **);
@@ -77,7 +74,6 @@ void generate_single(Item *, s32, s32);
 void* memset(void*, s32, u32);
 int msgPost(s32, s32, void *);
 void place_logic12(gendata *, s32);
-void start_magic(f32, s32, f32*, s32, s32);
 char* strcat(char*, void *);
 int strcmp(void *, void *);
 /* call-site casts for pointer parameters: the old units passed ints / differently typed pointers */
@@ -107,13 +103,11 @@ typedef struct RuneCameraVariants {
 } RuneCameraVariants;
 
 extern FloorCollisionResult gFloorCollisionResult;
-extern Player gPlayers[];
 extern RuneCameraVariants sRuneCameraVariants;
 extern Transmitter* gStartTransmitter;
 extern Transmitter* sCrystalCamera;
 extern Transmitter* sSpecialTransmitter;
 extern Transmitter* sWindowCameras[2];
-extern f32 gDefaultPlayerPosition[3];
 extern iteminfo* sDeathItemInfo;
 extern Item *sItems; /* the item array, gMaxItems entries */
 extern void* sItemsRootNode;
@@ -153,24 +147,15 @@ extern s32 gGameMode;
 extern s32 level_exit_code;
 extern s32 gGameplayPauseTimer;
 void ProcessItems(void);
-void SetupPlayerTexMods(s32);
 extern s32 gNextItemIdx;
 extern s32 gNextItemIdx;
 extern s32 sNumItems;
 s32 EnemyItemCollision(s32, Item *);
 extern s32 num_joined_players;
-void PlayerGiveGold(s32, s32);
-void add_got_it(s32, s32, s32);
-extern void add_got_it(s32 player, s32 subtype, s32 count);
-extern void PlayerGiveGold(s32 player, s32 amount);
 extern s32 FindStringMessageListSub_8001FC4C(s32 a, char* name);
 extern void ControllerMessageBox(s32 a, s32 b, s32 c, s32 d);
-extern s32 heal_player(Player* p, f32 amount);
-extern void PlayerAddPowerup(f32 duration, f32 strength, void* p, s32 type,
-                             u32 mask);
 extern s32 wave_timer_muted;
 extern f32 wave_time_left;
-extern s32 welcome_timer;
 extern void *sChestAtree;
 void fn_8005EE18_unused(void);
 extern s32            sNumLookoutParams;
@@ -201,7 +186,6 @@ extern s32   toupper(s32 c);
 extern char* strcpy(char* dst, const char* src);
 extern char* strncpy(char* dst, const char* src, u32 count);
 extern f32   atan2(f32 y, f32 x);
-extern s32   PlayerSelecting(s32 idx);
 extern s32     sLastPlayerStart;
 extern f64   __frsqrte(f64 value);
 extern s32   sShownMilestones;
@@ -210,8 +194,6 @@ extern s32   sShownCameras;
 extern s32   sNumMilestones;
 extern s32   sNumTriggerCameras;
 extern s32   sLastTransmitter;
-extern f32     gPlayerStartYaw;
-extern void  SetupPlayerTexMods(s32 player);
 extern void  ProcessItems(void);
 extern s32   level_exit_code;
 extern s32   gGameplayPauseTimer;
@@ -221,7 +203,6 @@ extern void  InitItems(void);
 extern void  LoadWeapons(void);
 extern s32   num_live_players;
 extern s32   level_intro_state;
-extern void  add_got_it(s32 player, s32 subtype, s32 count);
 extern char* strcpy(char* dst, const char* src);
 extern void AddItemInstList(void);
 extern void AddLocatorInstList(void);
@@ -236,22 +217,13 @@ static inline f32 wfabsf_(f32 x)
     *(u32*)&x &= 0x7FFFFFFF;
     return x;
 }
-extern void PlayerGiveGold(s32 player, s32 amount);
-extern void add_got_it(s32 player, s32 subtype, s32 count);
 extern s32 num_joined_players;
-extern void PlayerGiveGold(s32 player, s32 amount);
-extern void add_got_it(s32 player, s32 subtype, s32 count);
 extern s32  FindStringMessageListSub_8001FC4C(s32 a, char* name);
 extern void ControllerMessageBox(s32 a, s32 b, s32 c, s32 d);
-extern s32  heal_player(Player* p, f32 amount);
-extern void PlayerAddPowerup(f32 duration, f32 strength, void* p, s32 type,
-                             u32 mask);
 extern s32   wave_timer_muted;
 extern f32   wave_time_left;
-extern s32   welcome_timer;
 extern void  SetPlayerVars(void);
 extern void ProcessItemWobjs(void);
-extern void  init_got_it(void);
 extern f64   __frsqrte(f64 x);
 extern s32   gTriggerCameraState;
 extern s32   exit_progress;
@@ -345,7 +317,6 @@ extern s32 default_gen_count;
 extern s32 gCamTargetItemIdx;
 void SetPlayerVars(void);
 void ProcessItemWobjs(void);
-void init_got_it(void);
 extern s32 sNumItems;
 extern s32 level_intro_state;
 extern s32 sNumItemWobjs;
@@ -354,7 +325,6 @@ extern s32 gGameMode;
 extern s32 gScriptedCameraState;
 extern s32 default_gen_count;
 extern s32 gGameMode;
-s32 PlayerSelecting(s32);
 extern s32 gNextItemIdx;
 extern s32 gBossType;
 extern s32 sSafeRockCount;
@@ -399,7 +369,6 @@ extern s32   toupper(s32 c);
 extern char* strcpy(char* dst, const char* src);
 extern char* strncpy(char* dst, const char* src, u32 count);
 extern f32   atan2(f32 y, f32 x);
-extern s32   PlayerSelecting(s32 idx);
 extern s32     sLastPlayerStart;
 extern f64   __frsqrte(f64 value);
 extern s32   sShownMilestones;
@@ -408,8 +377,6 @@ extern s32   sShownCameras;
 extern s32   sNumMilestones;
 extern s32   sNumTriggerCameras;
 extern s32   sLastTransmitter;
-extern f32     gPlayerStartYaw;
-extern void  SetupPlayerTexMods(s32 player);
 extern void  ProcessItems(void);
 extern s32   level_exit_code;
 extern s32   gGameplayPauseTimer;
@@ -419,7 +386,6 @@ extern void  InitItems(void);
 extern void  LoadWeapons(void);
 extern s32   num_live_players;
 extern s32   level_intro_state;
-extern void  add_got_it(s32 player, s32 subtype, s32 count);
 extern char* strcpy(char* dst, const char* src);
 extern void AddItemInstList(void);
 extern void AddLocatorInstList(void);
@@ -429,22 +395,13 @@ extern void SetupItemTexMods(void);
 extern void InitItemInfoData(void);
 extern s32  wave_end_state;
 extern f64 __fabs(f64 value);
-extern void PlayerGiveGold(s32 player, s32 amount);
-extern void add_got_it(s32 player, s32 subtype, s32 count);
 extern s32 num_joined_players;
-extern void PlayerGiveGold(s32 player, s32 amount);
-extern void add_got_it(s32 player, s32 subtype, s32 count);
 extern s32  FindStringMessageListSub_8001FC4C(s32 a, char* name);
 extern void ControllerMessageBox(s32 a, s32 b, s32 c, s32 d);
-extern s32  heal_player(Player* p, f32 amount);
-extern void PlayerAddPowerup(f32 duration, f32 strength, void* p, s32 type,
-                             u32 mask);
 extern s32   wave_timer_muted;
 extern f32   wave_time_left;
-extern s32   welcome_timer;
 extern void  SetPlayerVars(void);
 extern void ProcessItemWobjs(void);
-extern void  init_got_it(void);
 extern f64   __frsqrte(f64 x);
 extern s32   gTriggerCameraState;
 extern s32   exit_progress;
@@ -470,12 +427,10 @@ extern s32 sLastPlayerStart;
 extern s32 sShownCameras;
 extern s32 sShownMilestones;
 extern s32 gGameMode;
-extern f32 gPlayerStartYaw;
 void LinkTriggerToCam(s32, s32);
 s32 ShowCameras(s32);
 void SetPlayerStartPos(s32 idx);
 extern s32 sLastPlayerStart;
-extern f32 gPlayerStartYaw;
 extern s32 sNumItems;
 extern s32 sShownMilestones;
 extern s32 sNumMilestones;
@@ -5533,8 +5488,8 @@ process_item:
         subtype = it->subtype;
         if (subtype == 9 && (flags220 & 0xF000) && (a->flags & 0xF000))
             break;
-        PlayerAddPowerup((f32)data[1], *(f32*)&data[2], a,
-                         subtype, flags220);
+        PlayerAddPowerup(a, subtype, flags220,
+                         (f32)data[1], *(f32*)&data[2]);
         switch (it->subtype) {
         case 5: {
             s32 lownib = flags220 & 0xF;

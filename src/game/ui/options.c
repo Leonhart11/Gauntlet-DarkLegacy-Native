@@ -16,6 +16,7 @@
 #include "game/world/items.h"
 #include "game/game/clock.h"
 #include "game/game/controls.h"
+#include "game/game/player.h"
 
 /* ------------------------------------------------------------------ */
 /* menu structures                                                     */
@@ -152,7 +153,6 @@ typedef struct PLAYERREC {
 /* data                                                                */
 /* ------------------------------------------------------------------ */
 
-extern PLAYERREC gPlayers[];
 extern f32 glow_scale;
 extern s32 glow_tex;
 extern s32 level_intro_state;
@@ -215,7 +215,6 @@ extern s32 title_choice;
 extern s32 hints_inited;
 extern s32 opt_restart_request;
 extern s32 opt_quit_request;
-extern s32 opt_force_player;
 
 /* ------------------------------------------------------------------ */
 /* functions                                                           */
@@ -231,7 +230,6 @@ void draw_panels(void);
 s32 ServeFireScroll(void);
 s32 FireScrollActive(void);
 void ticks_for_firescroll(void);
-void player_save_controls(s32);
 void init_player_select(s32);
 void init_shop(s32);
 void OSSetSoundMode(u32);
@@ -504,7 +502,6 @@ s32 OPTCTL_DY = 2;
 
 /* ---- .sbss (reverse definition order) ---- */
 /* opt_force_player (0x80344AF8) is defined in player.c: do_players drives it. */
-extern s32 opt_force_player;
 s32 opt_quit_request;
 s32 opt_restart_request;
 s32 hints_inited;
@@ -691,10 +688,10 @@ s32 DoOptions(void) {
         vb_elapsed_menu = gClockStepTicks;
     }
     state = ServeFireScroll();
-    if (options_state == 0 && good_wiz_enabled == 0 && opt_force_player < 0 &&
+    if (options_state == 0 && good_wiz_enabled == 0 && (s32)opt_force_player < 0 &&
         !(gGameMode == 0x4010 && level_intro_state != 0)) {
         for (i = 0; i < 4; i++) {
-            if (gPlayers[i].state == 1 && (PlayerControl[i].edges & 0x40000) && OptionsStart(i) != 0) {
+            if (((PLAYERREC *)gPlayers)[i].state == 1 && (PlayerControl[i].edges & 0x40000) && OptionsStart(i) != 0) {
                 break;
             }
         }
@@ -776,8 +773,8 @@ s32 DoOptions(void) {
             }
             init_player_select(1);
             if (player >= 0) {
-                gPlayers[player].state = 2;
-                gPlayers[player].unk3338 = 1;
+                ((PLAYERREC *)gPlayers)[player].state = 2;
+                ((PLAYERREC *)gPlayers)[player].unk3338 = 1;
             }
             break;
         case 0xE:
@@ -2273,7 +2270,7 @@ void next_rune_hint(s32 arg0)
   }
 
   id = rune_idx_table[rune_hint_index];
-  base = gPlayers;
+  base = ((PLAYERREC *)gPlayers);
   mask = (unsigned long long) (1 << (--id));
   for (i = 0; i < 4; i++)
   {
@@ -2331,7 +2328,7 @@ retry:
         legend_hint_index = i;
     }
     for (j = 0; j < 4; j++) {
-        PLAYERREC *p = &gPlayers[j];
+        PLAYERREC *p = &((PLAYERREC *)gPlayers)[j];
         s32 mask = (long long)(1 << (id = crystal_order[legend_hint_index]));
         if (result == 0 && (p->save[p->character].legend[0] & mask)) {
             result = 1;
@@ -2383,7 +2380,7 @@ retry:
         boss_hint_index = i;
     }
     for (j = 0; j < 4; j++) {
-        PLAYERREC *p = &gPlayers[j];
+        PLAYERREC *p = &((PLAYERREC *)gPlayers)[j];
         s32 mask = (long long)(1 << (id = crystal_order[boss_hint_index]));
         if (result == 0 && (p->save[p->character].boss[0] & mask)) {
             result = 1;

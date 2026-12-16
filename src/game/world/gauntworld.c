@@ -34,6 +34,7 @@
 #include "game/game/gamedefs.h"
 #include "game/game/clock.h"
 #include "game/game/controls.h"
+#include "game/game/player.h"
 
 struct audio_data {
     u8 bank[0x10];
@@ -164,9 +165,6 @@ extern level_data *gCurLevel;
 extern level_data *gNextLevel;
 extern FileInfoView *load_model_read;
 extern BossCritterView_8005674C *gBossObj;
-extern PlayerView_80057024 gPlayers[];
-extern f32 gDefaultPlayerPosition[3];
-extern f32 gPlayerStartYaw;
 extern f32 WorldStartTime;
 extern f32 WorldEndTime;
 extern f32 gWorldFloorMinY;
@@ -244,9 +242,6 @@ void LockModels(s32);
 void DoGoodWizard(void);
 void ProcessSpewItems(void);
 void TransitionBlitShow(s32);
-void DoPlayerTexMods(s32);
-void AppendBigapePowerupsToScene(void);
-void mini_inventory_setup(void);
 char *strcpy(char *, const char *);
 int toupper(int c);
 
@@ -845,7 +840,7 @@ static inline int IsLevel80057024(const level_data *level, const char *world) {
 }
 
 static inline void CheckPlayer80057024(s32 i) {
-    PlayerView_80057024 *p = &gPlayers[i];
+    PlayerView_80057024 *p = &((PlayerView_80057024 *)gPlayers)[i];
 
     if (p->state == 1 || p->state == 5 || p->state == 3) {
         if (gBossRuneState != 0) {

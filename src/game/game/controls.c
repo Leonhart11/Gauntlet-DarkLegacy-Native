@@ -2,7 +2,7 @@
  * .text 0x8003104C-0x80034CFC.  Merged from 34 single-function units. */
 #include "types.h"
 #include "game/game/controls.h"
-#include "game/player.h"
+#include "game/game/player.h"
 #include "game/ps2/ml_error.h"
 #include "game/ps2/fakelib.h"
 #include "game/sys/sysservice.h"
@@ -59,7 +59,6 @@ typedef struct VibeState {
 /* ------------------------------------------------------------------ */
 /* data owned by other TUs                                             */
 /* ------------------------------------------------------------------ */
-extern Player gPlayers[];
 extern s32 active_player_mask;
 
 /* ------------------------------------------------------------------ */

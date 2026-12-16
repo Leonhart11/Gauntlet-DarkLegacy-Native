@@ -2,7 +2,7 @@
 #define GAME_GAME_COMBAT_H
 
 #include "types.h"
-#include "game/player.h"
+#include "game/game/player.h"
 
 #ifdef __cplusplus
 extern "C" {
