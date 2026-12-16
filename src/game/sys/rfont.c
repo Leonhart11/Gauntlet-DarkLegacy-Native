@@ -5,6 +5,7 @@
  * alignment bytes after the target array are not font elements. */
 
 #include "types.h"
+#include "game/sys/rfont.h"
 
 s8 ramfont[2030] = {
     /* ASCII 33: ! */

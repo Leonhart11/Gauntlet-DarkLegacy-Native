@@ -1,6 +1,7 @@
 /* game/pb/pb_error.c: 0x800c1174-0x800c151c, merged from 4 single-function units. */
 #include "common.h"
 #include "game/ps2/fakelib.h"
+#include "game/sys/rfont.h"
 
 typedef struct {
     u8 pad0[0x10];
@@ -15,7 +16,6 @@ typedef struct {
 
 void fb_all_clear(void);
 void pbGsSyncPath();
-extern char ramfont[];
 const char sPbErrorLineTag[] = "PB_ERROR.C:__LINE__";
 PbErrorDBuff pb_error_dbuff;
 s32 fb_clear_flush = 1;
@@ -27,7 +27,7 @@ static inline void DrawChar(u32 *data, s32 off, char c) {
     s32 row;
     s32 col;
     s32 idx;
-    char *font = &ramfont[(c - '!') * 35];
+    s8 *font = &ramfont[(c - '!') * 35];
 
     for (row = 0; row < 7; row++) {
         for (col = 0; col < 10; col += 2) {
