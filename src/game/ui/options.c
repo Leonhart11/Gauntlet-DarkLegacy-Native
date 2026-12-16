@@ -19,6 +19,7 @@
 #include "game/game/player.h"
 #include "game/shop/shop.h"
 #include "game/ui/btext.h"
+#include "game/ui/screensaver.h"
 
 /* ------------------------------------------------------------------ */
 /* menu structures                                                     */
@@ -157,7 +158,6 @@ typedef struct PLAYERREC {
 
 extern s32 level_intro_state;
 extern s32 active_player_mask;
-extern s32 gInventoryPanelsShown;
 extern s32 gGameMode;
 extern s32 sLastWorldLevel;
 extern u8 *gWinGlobals;
@@ -218,14 +218,8 @@ extern s32 opt_quit_request;
 /* functions                                                           */
 /* ------------------------------------------------------------------ */
 
-void draw_fullscreen_inventory(void);
-void draw_panels(void);
-s32 ServeFireScroll(void);
-s32 FireScrollActive(void);
-void ticks_for_firescroll(void);
 void init_player_select(s32);
 void OSSetSoundMode(u32);
-void *StartFireScroll(char *, s32, s32, s32, s32, s32, s32, f32);
 
 s32 sprintf(char *, const char *, ...);
 

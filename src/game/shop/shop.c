@@ -21,6 +21,7 @@
 #include "game/sfx/psfx.h"
 #include "game/game/clock.h"
 #include "game/ui/btext.h"
+#include "game/ui/screensaver.h"
 
 
 /* Other files' functions. */
@@ -117,7 +118,6 @@ ShopPair shop_powerup_map[64] = { {0,0}, {0,0}, {0x5,0x200000}, {0,0}, {0,0}, {0
 
 #define shop_player_blits ((void *(*)[6])shop_player_blits)
 
-extern s32 lbl_80344A28;
 extern s32 shop_did_setup;
 extern s32 shop_from_menu;
 extern s32 shop_nitems;
@@ -125,10 +125,6 @@ extern s32 shop_skip_players;
 
 s32 SelectLoadDone(void);
 void TransitionBlitHide(void);
-void init_panel_blits(s32);
-s32 draw_inventory_panel(s32);
-void init_inventory_panel(s32);
-void end_inventory_panel(s32);
 s32 ShowLoading(void);
 
 

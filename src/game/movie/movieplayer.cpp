@@ -42,6 +42,7 @@
 #include "game/audio/adstream.h"
 #include "game/audio/soundmgr.h"
 #include "game/audio/sndfx.h"
+#include "game/ui/screensaver.h"
 
 extern "C" {
 #undef NULL
@@ -1015,7 +1016,6 @@ void GXInitTexObj(void *obj, void *image, u16 width, u16 height, s32 format, s32
 void GXLoadTexObj(void *obj, s32 id);
 void GXSetZMode(s32, s32, s32);
 
-extern u8 gMsgBoxShown;
 }
 
 static inline void *alloc_800D9FEC(s32 size) {

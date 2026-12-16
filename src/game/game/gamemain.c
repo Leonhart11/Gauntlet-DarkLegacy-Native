@@ -46,6 +46,7 @@
 #include "game/shop/shop.h"
 #include "game/ui/btext.h"
 #include "game/ui/message.h"
+#include "game/ui/screensaver.h"
 
 /*
  * game/game/gamemain.c -- the top-level game-flow TU (a slice of it).
@@ -88,7 +89,6 @@ enum {
 
 /* SDA-relative scalars (all in .sdata/.sbss). */
 extern s32   oldfps;
-extern s32   gSoftResetPending;
 extern s32   tower_preload_id;
 extern s32   select_model;
 extern s32   title_model;
@@ -131,7 +131,6 @@ extern void  reset_sel_menu(void);
 extern void  reset_attract_mode(void);
 extern void  SelectLoadStart(void);
 extern s32   SelectLoadDone(void);
-extern void  EndFireScroll(void);
 extern void  DeleteOptionBlits(void);
 extern s32   good_wiz_enabled;
 extern s32   good_wiz_state;
@@ -287,7 +286,6 @@ extern u8   prefs_initted;
 extern s32  OptionsDone(void);
 extern void AudioClearInputFlag(void);
 extern void end_all_optmenus(void);
-extern void FireScrollReset(void);
 extern void do_flyby(void);
 extern void do_credits(void);
 extern void do_screen2d(void);

@@ -43,6 +43,7 @@
 #include "game/boss/bosscam.h"
 #include "game/ui/btext.h"
 #include "game/ui/message.h"
+#include "game/ui/screensaver.h"
 typedef struct Vec3f {
     f32 x, y, z;
 } Vec3f;
@@ -152,7 +153,6 @@ extern s32 gNextItemIdx;
 extern s32 sNumItems;
 s32 EnemyItemCollision(s32, Item *);
 extern s32 num_joined_players;
-extern void ControllerMessageBox(s32 a, s32 b, s32 c, s32 d);
 extern s32 wave_timer_muted;
 extern f32 wave_time_left;
 extern void *sChestAtree;
@@ -216,7 +216,6 @@ static inline f32 wfabsf_(f32 x)
     return x;
 }
 extern s32 num_joined_players;
-extern void ControllerMessageBox(s32 a, s32 b, s32 c, s32 d);
 extern s32   wave_timer_muted;
 extern f32   wave_time_left;
 extern void  SetPlayerVars(void);
@@ -235,7 +234,6 @@ f32 debugcam_item_dist_sq = 2500.0f;
 extern char* strcpy(char* d, const char* s);
 extern f32 shrink_scale;
 extern f32 atan2(f32 y, f32 x);
-extern s32 lbl_80344A28;
 static inline s32 FindInfoIndex(s32 type, s32 level, char* name)
 {
     iteminfo* def;
@@ -315,7 +313,6 @@ void ProcessItemWobjs(void);
 extern s32 sNumItems;
 extern s32 level_intro_state;
 extern s32 sNumItemWobjs;
-extern s32 lbl_80344A28;
 extern s32 gGameMode;
 extern s32 gScriptedCameraState;
 extern s32 default_gen_count;
@@ -389,7 +386,6 @@ extern void InitItemInfoData(void);
 extern s32  wave_end_state;
 extern f64 __fabs(f64 value);
 extern s32 num_joined_players;
-extern void ControllerMessageBox(s32 a, s32 b, s32 c, s32 d);
 extern s32   wave_timer_muted;
 extern f32   wave_time_left;
 extern void  SetPlayerVars(void);
@@ -405,7 +401,6 @@ extern f32   debugcam_item_dist_sq;
 extern char* strcpy(char* d, const char* s);
 extern f32 shrink_scale;
 extern f32 atan2(f32 y, f32 x);
-extern s32 lbl_80344A28;
 extern s32 gNumPlayers;
 extern s32 gGameMode;
 extern s32 sNumItemWobjs;

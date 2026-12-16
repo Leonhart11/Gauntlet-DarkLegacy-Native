@@ -4,6 +4,7 @@
  * screen saver (four weapons bouncing around), the between-level inventory panel
  * and the green-circle screen wipe ("FireScroll"). */
 #include "types.h"
+#include "game/ui/screensaver.h"
 #include "game/gamemode.h"
 #include "game/game/player.h"
 #include "game/atree.h"
@@ -134,7 +135,7 @@ char *gScrollMsgScrollImg = "Scroll_A";
 char *gMemCardMsgScrollImg = "Scroll_A";
 
 /* ---- .sbss ---- */
-MBNodeView *gScreenSaverNode;   /* backdrop node */
+mbnode *gScreenSaverNode;   /* backdrop node */
 s32 gSaverOptionsState;       /* saved options state */
 u8 gMsgBoxShown;
 u8 gDiskErrorShown;
@@ -862,7 +863,7 @@ void draw_fullscreen_inventory(void) {
 /* needs dont_inline on: stops ScreenSaverUpdateWeap and ScreenSaverStart from inlining ScreenSaverStartWeap ; no pragma-free source found */
 #pragma dont_inline on
 static void ScreenSaverStartWeap(s32 idx) {
-    sWeapons[idx].node = (void *)MBNewNode((mbnode *)gScreenSaverNode, 0, 0);
+    sWeapons[idx].node = (void *)MBNewNode(gScreenSaverNode, 0, 0);
     sWeapons[idx].anim.root = AtreeInit(AtreeMatch(sPowerupsBuf, sSaverNames[idx], 0), &sWeapons[idx].anim, 0, 0);
     if (sWeapons[idx].anim.root != NULL && sWeapons[idx].anim.root->obj != NULL) {
         MBNodeSetParent((mbnode *)sWeapons[idx].anim.root->obj, (mbnode *)sWeapons[idx].node);
@@ -1006,8 +1007,8 @@ static void ScreenSaverStart(void) {
             MBTreeSetFlags((mbnode *)p, 2, 0);
         }
     }
-    gScreenSaverNode = (void *)MBNewNode(0, 0, 0);
-    MBNodeOrder((mbnode *)gMBTreeRoot, (mbnode *)gScreenSaverNode);
+    gScreenSaverNode = MBNewNode(0, 0, 0);
+    MBNodeOrder((mbnode *)gMBTreeRoot, gScreenSaverNode);
     a = 0.5;
     b = 60.0;
     for (i = 0; i < 4; i++) {
@@ -1034,7 +1035,7 @@ static void ScreenSaverEnd(void) {
         AtreeDelete(&sWeapons[i].anim);
         sWeapons[i].node = (void *)MBRemoveNode((mbnode *)sWeapons[i].node, 1);
     }
-    MBRemoveNode((mbnode *)gScreenSaverNode, 1);
+    MBRemoveNode(gScreenSaverNode, 1);
     for (p = (MBNodeView *)gMBTreeRoot; p != NULL; p = p->next) {
         MBTreeClearFlags((mbnode *)p, 2, 0);
     }

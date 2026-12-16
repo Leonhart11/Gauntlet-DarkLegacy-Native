@@ -11,6 +11,7 @@
 #include "game/game/controls.h"
 #include "game/boss/bosscam.h"
 #include "game/ui/btext.h"
+#include "game/ui/screensaver.h"
 
 
 /* GDL in-game message / notification queue (GCN MESSAGE.OBJ region,
@@ -56,7 +57,6 @@ extern s32 gGameMode;   /* game mode; see enum e_mode */
 extern int gGameplayPauseTimer;
 extern int gMsgIndex;
 extern int lbl_803447C0;                        /* lbl_803447C0 */
-extern int gModalRenderDepth;
 extern int options_state;
 extern int gMessageState;
 extern int gMessageDelayIndex;

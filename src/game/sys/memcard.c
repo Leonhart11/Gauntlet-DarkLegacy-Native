@@ -22,6 +22,7 @@
 #include "game/game/controls.h"
 #include "game/ui/btext.h"
 #include "game/ui/message.h"
+#include "game/ui/screensaver.h"
 
 /* ---- libc ------------------------------------------------------------- */
 int sprintf(char* dst, const char* fmt, ...);
@@ -82,12 +83,6 @@ typedef struct SaveCardStat {
 
 
 extern void* gWinGlobals;
-extern s32 gModalRenderDepth;
-extern u8 gDiskErrorShown;
-extern u8 gMsgBoxShown;
-extern s32 gMemCardMsgFont;
-extern float gMemCardMsgScale;
-extern s32 gMemCardMsgScrollImg;
 struct MBFont;
 
 /* ---- data ------------------------------------------------------------- */
@@ -204,7 +199,6 @@ void* loadOpeningBanner(void);
 void cardRemovedCallback(s32 chan, s32 result);
 u8 vmu_exists(s32 chan, const char* name, s32* fileNoOut);
 s32 saveMount(s32 port, s32 slot, s32 doFormat);
-void drawMemCardMessage(const char* msg, char** options, s32 count1, s32 count2);
 
 
 

@@ -4,6 +4,7 @@
 #include "game/sys/sysservice.h"
 #include "game/sys/main.h"
 #include "game/audio/soundmgr.h"
+#include "game/ui/screensaver.h"
 
 /* An open sceOpen file: handle = (StreamEntry pointer) >> 1.  Reads go through a 32-byte aligned window
  * of buffer that holds file bytes [bufStart, diskPos). */
@@ -31,10 +32,8 @@ s32 DVDConvertPathToEntrynum(void);
 s32 DVDOpen(char *path, void *fileInfo);
 s32 DVDClose(void *fileInfo);
 void *memcpy(void *dst, const void *src, u32 n);
-void ScrollMessageBox(char *msg);
 s32 DVDReadAsyncPrio(void *fileInfo, void *addr, s32 length, s32 offset, void (*callback)(s32, void *), s32 prio);
 s32 DVDGetCommandBlockStatus(void *block);
-extern u8 gDiskErrorShown;
 u8 sDvdBusy;                     /* .sbss */
 /* g3d/gcontrolpads.c functions as these PS2 shims call them: pointer pads,
  * u8 results and float rumble arguments, unlike the definitions in

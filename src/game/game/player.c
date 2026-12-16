@@ -216,6 +216,7 @@
 #include "game/shop/shop.h"
 #include "game/ui/btext.h"
 #include "game/ui/message.h"
+#include "game/ui/screensaver.h"
 /* ---- from game/gamemode.h ---- */
 #ifndef GAME_GAMEMODE_H
 #define GAME_GAMEMODE_H
@@ -1287,9 +1288,6 @@ extern s32 gScriptedCameraState;
 extern s32 level_intro_state;   /* paused */
 extern s32 wave_end_state;
 extern s32 gGameplayPauseTimer;
-extern s32 lbl_80344A28;
-extern s32 gModalRenderDepth;
-extern s32 gInventoryPanelsShown;
 extern s32 opt_restart_request;
 extern u32 opt_force_player;   /* demo-message once flags */
 extern s32 key_blit_idx;   /* key texture id */
@@ -1333,7 +1331,6 @@ extern int sprintf(void *buf, void *fmt, ...);
 /* math / world */
 
 /* tower / sounds / messages */
-extern void ControllerMessageBox(s32 a, s32 msg, s32 b, s32 c);
 extern void update_class_spec(s32 player);
 
 /* sfx */
@@ -3110,7 +3107,6 @@ BOOL PlayerSelecting(s32 arg0) {
 
 
 
-extern s32 FireScrollActive(void);
 
 void do_exit(u8 *arg0, s32 arg1) {
     f32 x;
@@ -3892,7 +3888,6 @@ extern s32 lbl_803447C0;      /* widescreen/mode flag (rune13 blit) */
 /* extern functions (back slice) */
 extern f64 __fabs(f64 x);
 
-extern s32 FireScrollActive(void);
 /* Signatures from the animation-tree owner. Consumers outside the two
  * typed Player trees still use explicit adapters for unrecovered records. */
 /* PlaceItem: game/item.h (items.c defines Item* PlaceItem(s32, s32, char*,
@@ -4679,7 +4674,6 @@ extern s32 lbl_803447C0;      /* widescreen/mode flag (rune13 blit) */
 /* extern functions (back slice) */
 extern f64 __fabs(f64 x);
 
-extern s32 FireScrollActive(void);
 /* Signatures from the animation-tree owner. Consumers outside the two
  * typed Player trees still use explicit adapters for unrecovered records. */
 /* PlaceItem: game/item.h (items.c defines Item* PlaceItem(s32, s32, char*,
@@ -6143,7 +6137,6 @@ extern s32 lbl_803447C0;      /* widescreen/mode flag (rune13 blit) */
 /* extern functions (back slice) */
 extern f64 __fabs(f64 x);
 
-extern s32 FireScrollActive(void);
 /* Signatures from the animation-tree owner. Consumers outside the two
  * typed Player trees still use explicit adapters for unrecovered records. */
 /* PlaceItem: game/item.h (items.c defines Item* PlaceItem(s32, s32, char*,

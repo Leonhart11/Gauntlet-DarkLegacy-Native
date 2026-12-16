@@ -79,6 +79,7 @@
 #include "game/boss/boss.h"
 #include "game/ui/btext.h"
 #include "game/ui/message.h"
+#include "game/ui/screensaver.h"
 /* ---- from game/cameradata.h ---- */
 #ifndef GAME_CAMERADATA_H
 #define GAME_CAMERADATA_H
@@ -924,7 +925,6 @@ extern s32 cam_screen_min_y;
 extern s32 cam_screen_max_y;
 extern s32 cam_screen_max_x;
 extern s32 cam_screen_min_x;
-extern s32 lbl_80344A28;
 extern f32 gCameraTargetPositions[9][3];
 
 /* --- external projection / math helpers (G3D / pb layer) --- */
@@ -1509,7 +1509,6 @@ extern s32 gCameraTargetPositionCount;
 
 extern s32 options_state;
 extern s32 gGameplayPauseTimer;
-extern s32 gModalRenderDepth;
 extern s32 gGameMode;
 
 extern s32 sFlags;
@@ -1711,7 +1710,7 @@ extern s32 lbl_80344550, shake_type, shaking, shake_count, shake_delay;
 extern s32 shake_priority, wave_end_state, WindowFudge, WindowLeftLim;
 extern s32 WindowRightLim, WindowTopLim, WindowBottomLim, cam_screen_min_y, cam_screen_max_y;
 extern s32 cam_screen_min_x, lbl_803447F8;
-extern s32 flyby_orbit, attract_cam_mode, attract_timer, lbl_80344A28;
+extern s32 flyby_orbit, attract_cam_mode, attract_timer;
 extern u8* sSpecialTransmitter;
 extern f32 cam_min_pitch;
 extern f32 ts_old, trans_speed, shake_rad;
@@ -2967,7 +2966,6 @@ extern s32 gCameraTargetPositionCount;
 
 extern s32 options_state;
 extern s32 gGameplayPauseTimer;
-extern s32 gModalRenderDepth;
 extern s32 gGameMode;
 
 extern s32 sFlags;
@@ -3144,7 +3142,7 @@ extern s32 lbl_80344550, shake_type, shaking, shake_count, shake_delay;
 extern s32 shake_priority, wave_end_state, WindowFudge, WindowLeftLim;
 extern s32 WindowRightLim, WindowTopLim, WindowBottomLim, cam_screen_min_y, cam_screen_max_y;
 extern s32 cam_screen_min_x, lbl_803447F8;
-extern s32 flyby_orbit, attract_cam_mode, attract_timer, lbl_80344A28;
+extern s32 flyby_orbit, attract_cam_mode, attract_timer;
 extern u8* sSpecialTransmitter;
 extern f32 cam_min_pitch;
 extern f32 ts_old, trans_speed, shake_rad;
@@ -3383,7 +3381,7 @@ void camera_mode_target(s32 arg0) {
 }
 
 #define gPlayers_80025640 ((u8 *)gPlayers)
-extern s32 radius_changed, gCamTargetItemIdx, lbl_80344A28, cam_screen_min_x, cam_screen_max_x, cam_screen_max_y, cam_screen_min_y, lock_zoom_in;
+extern s32 radius_changed, gCamTargetItemIdx, cam_screen_min_x, cam_screen_max_x, cam_screen_max_y, cam_screen_min_y, lock_zoom_in;
 extern f32 cam_spd, ld_max, trans_speed, cam_max_rad, game_cam_pitch;
 #define F(o) (*(f32 *)(b + (o)))
 
@@ -4447,7 +4445,6 @@ extern s32 gCameraTargetPositionCount;
 
 extern s32 options_state;
 extern s32 gGameplayPauseTimer;
-extern s32 gModalRenderDepth;
 extern s32 gGameMode;
 
 extern s32 sFlags;
@@ -4620,7 +4617,7 @@ extern s32 lbl_80344550, shake_type, shaking, shake_count, shake_delay;
 extern s32 shake_priority, wave_end_state, WindowFudge, WindowLeftLim;
 extern s32 WindowRightLim, WindowTopLim, WindowBottomLim, cam_screen_min_y, cam_screen_max_y;
 extern s32 cam_screen_min_x, lbl_803447F8;
-extern s32 flyby_orbit, attract_cam_mode, attract_timer, lbl_80344A28;
+extern s32 flyby_orbit, attract_cam_mode, attract_timer;
 extern u8* sSpecialTransmitter;
 extern f32 cam_min_pitch;
 extern f32 ts_old, trans_speed, shake_rad;
@@ -5344,7 +5341,6 @@ extern s32 gCameraTargetPositionCount;
 
 extern s32 options_state;
 extern s32 gGameplayPauseTimer;
-extern s32 gModalRenderDepth;
 extern s32 gGameMode;
 
 extern s32 sFlags;
@@ -5517,7 +5513,7 @@ extern s32 lbl_80344550, shake_type, shaking, shake_count, shake_delay;
 extern s32 shake_priority, wave_end_state, WindowFudge, WindowLeftLim;
 extern s32 WindowRightLim, WindowTopLim, WindowBottomLim, cam_screen_min_y, cam_screen_max_y;
 extern s32 cam_screen_min_x, lbl_803447F8;
-extern s32 flyby_orbit, attract_cam_mode, attract_timer, lbl_80344A28;
+extern s32 flyby_orbit, attract_cam_mode, attract_timer;
 extern u8* sSpecialTransmitter;
 extern f32 cam_min_pitch;
 extern f32 ts_old, trans_speed, shake_rad;
@@ -5889,7 +5885,6 @@ extern f32 att_blend_ratio;
 extern s32 closest_trans2;
 extern s32 closest_trans1;
 extern f32 supervisor_pitch;
-extern s32 lbl_80344A28;
 
 #define PI_80028A74 3.141592654
 #define WRAP_PI_80028A74(x)                                  \
@@ -8532,7 +8527,6 @@ extern s32 gCameraTargetPositionCount;
 
 extern s32 options_state;
 extern s32 gGameplayPauseTimer;
-extern s32 gModalRenderDepth;
 extern s32 gGameMode;
 
 extern s32 sFlags;
@@ -8705,7 +8699,7 @@ extern s32 lbl_80344550, shake_type, shaking, shake_count, shake_delay;
 extern s32 shake_priority, wave_end_state, WindowFudge, WindowLeftLim;
 extern s32 WindowRightLim, WindowTopLim, WindowBottomLim, cam_screen_min_y, cam_screen_max_y;
 extern s32 cam_screen_min_x, lbl_803447F8;
-extern s32 flyby_orbit, attract_cam_mode, attract_timer, lbl_80344A28;
+extern s32 flyby_orbit, attract_cam_mode, attract_timer;
 extern u8* sSpecialTransmitter;
 extern f32 cam_min_pitch;
 extern f32 ts_old, trans_speed, shake_rad;
