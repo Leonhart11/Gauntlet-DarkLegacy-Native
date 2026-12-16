@@ -5,6 +5,8 @@
 #include "game/sys/ml_mem.h"
 #include "game/sys/version.h"
 #include "game/mb/mb_font.h"
+#include "game/pb/pb_error.h"
+void pbFatalErrorf(); /* called with two arguments and with one; see pb_error.h */
 /*
  * ml_error.c - Midway error/log subsystem (ML_ERROR.OBJ).
  *
@@ -135,7 +137,6 @@ typedef struct MLErrorWinGlobals {
     MLErrorScreen* screen;
 } MLErrorWinGlobals;
 
-extern s32 gErrorCode;
 
 /* .data */
 char error_log_path[0x100] = "";  /* log file path (empty: no log file) */
@@ -163,8 +164,6 @@ int sprintf(char* dst, const char* format, ...);
 int printf(const char* format, ...);
 u32 strlen(const char* text);
 char* strcat(char* dst, const char* src);
-void pbFatalErrorf();
-void pbErrorDie(void);
 
 
 /* 0x800BC2EC */

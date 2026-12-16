@@ -3,6 +3,7 @@
 #include "game/ps2/ml_error.h"
 #include "game/pb/pb_model.h"
 #include "game/pb/pb_mem.h"
+#include "game/pb/pb_error.h"
 
 /* pb_global.c -- Midway "pb" graphics library global init/reset/close layer
  * (pb_global.obj on Xbox, 4 fns; the GCN build keeps 3 -- pbResetGlobal is
@@ -73,8 +74,6 @@ extern void pbInitAttribute(void);
 extern void pbResetBlit(void);
 extern void pbInitBlit(void);
 extern void pbResetDiag(void);
-extern void pbInitError(void);
-extern void pbResetError(void);
 extern void pbResetFrame(void);
 extern void pbInitFrame(void);
 extern void pbResetGeom(void);

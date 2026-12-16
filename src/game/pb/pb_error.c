@@ -1,5 +1,6 @@
 /* game/pb/pb_error.c: 0x800c1174-0x800c151c, merged from 4 single-function units. */
 #include "common.h"
+#include "game/pb/pb_error.h"
 #include "game/ps2/fakelib.h"
 #include "game/sys/rfont.h"
 
@@ -16,6 +17,7 @@ typedef struct {
 
 void fb_all_clear(void);
 void pbGsSyncPath();
+void pbFatalErrorf(const char *str, s32 errorCode);
 const char sPbErrorLineTag[] = "PB_ERROR.C:__LINE__";
 PbErrorDBuff pb_error_dbuff;
 s32 fb_clear_flush = 1;
@@ -41,11 +43,10 @@ static inline void DrawChar(u32 *data, s32 off, char c) {
         }
     }
 }
-void pbFatalErrorf(char *str) {
+void pbFatalErrorf(const char *str, s32 errorCode) {
     PbErrorDBuff *p = &pb_error_dbuff;
     u8 buf[0x50];
     u32 data[0x802];
-    s32 pad;
     s32 i;
     s32 off;
     s32 j;

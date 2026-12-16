@@ -1,5 +1,6 @@
 /* game/pb/pb_diag.c: 0x800a573c-0x800a87c8, merged from 13 single-function units. */
 #include "types.h"
+#include "game/pb/pb_diag.h"
 #include "game/ps2/ml_text.h"
 #include "game/mbobject.h"
 #include "game/ps2/ml_error.h"

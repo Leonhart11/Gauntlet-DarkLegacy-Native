@@ -3,6 +3,7 @@
 #include "game/ps2/ml_error.h"
 #include "game/ps2/fakelib.h"
 #include "game/sys/main.h"
+#include "game/pb/pb_error.h"
 
 /* Midway library memory + async file system (Xbox ML_MEM.OBJ).
  *
@@ -29,7 +30,6 @@ extern int OSCheckHeap(s32 heap);
 extern void* memset(void* dst, int c, u32 n);
 
 /* ---- diagnostics (ML_ERROR / PB_ERROR, other TUs) ---- */
-extern int gErrorCode;
 
 /* ---- CRT / MSL string + printf (other TUs) ---- */
 extern int sprintf(char* buf, const char* fmt, ...);

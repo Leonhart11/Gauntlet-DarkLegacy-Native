@@ -15,6 +15,8 @@
 #include "game/mb/mb_window.h"
 #include "game/mb/mb_model.h"
 #include "game/mb/mb_blit.h"
+#include "game/pb/pb_diag.h"
+#include "game/pb/pb_error.h"
 
 void DEMOInit(s32);
 void ARInit(s32, s32);
@@ -57,7 +59,6 @@ extern u32 all_levels;
 extern void *sBootModelHandle;
 extern char gDmaNullPacket[4];
 extern s32 attract_wave;
-extern s32 gErrorCode;
 extern u8 fly_timing;
 extern s64 fly_start_time;
 extern void *gBossObj;
@@ -104,8 +105,6 @@ void DebugCamExtract(void);
 void DebugCamUpdate(void);
 s32 DoOptions(void);
 void OptionsSetup(void);
-s32 pbDiagDrawMenu(void);
-void pbInitDiag(s32);
 void adsPoll(void);
 void srand(u32);
 u32 pbGetTime(void);

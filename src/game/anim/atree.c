@@ -13,6 +13,7 @@
 #include "game/mb/mb_objects.h"
 #include "game/mb/mb_model.h"
 #include "game/mb/mb_tree.h"
+#include "game/pb/pb_error.h"
 
 /* ---- types ---- */
 
@@ -183,7 +184,6 @@ extern void DoObjAnimation(void *, void *, s32, s32);
 extern void DoTexModSeqSub(AtreeObj *, TexMod *, s32);
 
 /* ---- external data ---- */
-extern s32 gErrorCode;
 
 /* ---- data ---- */
 /* saved per-list state: natreelists[8], then AtreeNodeList[8], then AnimDataList[8] */

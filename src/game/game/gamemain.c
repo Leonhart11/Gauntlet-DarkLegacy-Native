@@ -24,6 +24,7 @@
 #include "game/mb/mb_tree.h"
 #include "game/mb/mb_font.h"
 #include "game/mb/mb_blit.h"
+#include "game/pb/pb_diag.h"
 
 /*
  * game/game/gamemain.c -- the top-level game-flow TU (a slice of it).
@@ -453,7 +454,6 @@ extern s32  sndFxUpdate(s32 a);
 extern void AudioExitAnim(s32 a, s32 b);
 extern s32  init_mapscreen(s32 a, s32 b);
 extern void towerRecordLevelBeaten(u32 a, s32 b);
-extern s32  pbDiagDrawMenu(void);
 
 /* Same-TU entry points; deferred inlining also sees later definitions. */
 void default_options(void);
