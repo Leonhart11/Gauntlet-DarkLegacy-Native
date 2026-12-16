@@ -19,6 +19,7 @@
 #include "game/game/clock.h"
 #include "game/game/controls.h"
 #include "game/boss/boss.h"
+#include "game/movie/movieplayer.h"
 
 typedef struct AuxObj {
     u8 _pad00[0x30];
@@ -124,7 +125,6 @@ s32 GetBossBeatFlag(s32);
 s32 GetBossNumRunes(s32);
 f32 atan2(f32, f32);
 void delete_map_blits(void);
-void PlayVQMovie(char *);
 s32 CaptionTextSub(char *, s32, s32, s32, f32);
 s32 ScrollTextNum(s32, s32);
 f32 GetScrollScale(s32, s32, s32);

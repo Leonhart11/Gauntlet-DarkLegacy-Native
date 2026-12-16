@@ -13,13 +13,14 @@
  */
 #include "common.h"
 #include "game/sys/ml_mem.h"
+#include "game/movie/codec.h"
+#include "game/movie/movieplayer.h"
 
 extern "C" {
 #undef NULL
 #define NULL 0
 
 void* memset(void* dst, int c, u32 n);
-extern s32 gMovieAllocCount;
 }
 
 extern "C++" {

@@ -30,45 +30,21 @@ extern "C" {
 #define NULL 0
 
 /* Shared declarations for the whole translation unit. */
-void __dla__FPv(void* p);
-void __dl__FPv(void* p);
 void DCFlushRange(void* addr, u32 nBytes);
 void DCInvalidateRange(void* addr, u32 nBytes);
 void GXInvalidateTexAll(void);
-u16 ReadU16LE(u8* src);
-u32 ReadU32LE(u8* src);
-u32 ReadF32LE(u8* src);
 void* memcpy(void* dst, const void* src, u32 n);
 void* memset(void* dst, int c, u32 n);
-void VQYCbCrToRGB(void* arg0, u8* p);
-void VQCodebookToYUY2(void* arg0, u8* src, s32 n);
-void VQCodebookToUYVY(void* arg0, u8* src, s32 n);
 
 #include "game/movie/movie.h"
+#include "game/movie/codec.h"
+#include "game/movie/moviestream.h"
+#include "game/movie/movieplayer.h"
 
-s32 VQDecodeFrame(VQDecoder* arg0, s32 arg1, s32 arg2, u8* arg3, BmpHeader* arg4, u8* arg5);
-s32 VQUnpack(void* arg0, u8* arg1, s32 arg2, u8* arg3);
 /* .sbss */
-s32 RingBufUsed(RingBuf* arg0);
-void RingBufInit(RingBuf* arg0);
-extern u8 gMovieFrameTimeReset;
-extern s32 gMovieAllocCount;
-extern MoviePlayer* gMovieStreamState;
 
 /* .bss */
-extern u8 gMovieTexObj[0x20];
-extern char gMovieAudioCallback[0x18];
-u8 MovieStreamReadAudio(MovieStream* arg0, u8* arg1, s32 arg2, s32 arg3);
 struct RingBuf;
-u8 VQMaskBitCount(void* arg0, s32 x);
-u8 VQMaskShift(void* arg0, s32 x);
-u8 MovieDecoderInitBuffers(MovieStream* this_, u32 size, u8 flag);
-void MovieStreamStart(MovieStream* obj, s32 arg1, s32 arg2);
-void MovieStreamPopChunk(MovieStream* arg0);
-void* MovieStreamGetChunk(MovieStream* arg0);
-void MovieStreamFill(MovieStream* s, s32 file, s32 size);
-s32 RingBufRead(struct RingBuf* rb, u8* dst, s32 len, u8 consume);
-s32 RingBufWrite(struct RingBuf* rb, u8* src, s32 len);
 extern "C++" {
 inline void operator delete(void* p) throw() {
     if (p != NULL) {
@@ -82,10 +58,6 @@ void operator delete[](void* p) throw();
 }
 struct RingBufHeap;
 struct RingBufDataOwner;
-void RingBufAlloc(struct RingBufHeap* this_, s32 arg1);
-struct RingBufDataOwner* RingBufDestroy(struct RingBufDataOwner* this_, s16 flags);
-void MovieStreamFreeBuffers(MovieStream* dec, s32 fd);
-void VQLzDecompress(u8* src, s32 size, u8* dst, s32* outSize);
 
 /* Functions from 0x800DB29C to 0x800DB2F4, found by decomp-toolkit. */
 #include "common.h"

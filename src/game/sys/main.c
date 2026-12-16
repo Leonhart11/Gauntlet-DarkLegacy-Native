@@ -34,6 +34,7 @@
 #include "game/game/controls.h"
 #include "game/boss/boss.h"
 #include "game/boss/bosscam.h"
+#include "game/movie/movieplayer.h"
 
 void DEMOInit(s32);
 void ARInit(s32, s32);
@@ -68,7 +69,6 @@ void PSMTXIdentity(void *);
 void C_MTXOrtho(void *, f32, f32, f32, f32, f32, f32);
 void AIInit(s32);
 s32 DVDOpen(void *, void *);
-void PlayVQMovie(char *);
 extern s32 sMovieIdx1;
 extern void *sBootModelHandle;
 extern s32 attract_wave;

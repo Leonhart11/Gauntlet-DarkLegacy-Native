@@ -53,21 +53,16 @@ void __dl__FPv(void* p);
 void DCFlushRange(void* addr, u32 nBytes);
 void DCInvalidateRange(void* addr, u32 nBytes);
 void GXInvalidateTexAll(void);
-u16 ReadU16LE(u8* src);
-u32 ReadU32LE(u8* src);
-u32 ReadF32LE(u8* src);
 void* memcpy(void* dst, const void* src, u32 n);
 void* memset(void* dst, int c, u32 n);
-void VQYCbCrToRGB(void* arg0, u8* p);
-void VQCodebookToYUY2(void* arg0, u8* src, s32 n);
-void VQCodebookToUYVY(void* arg0, u8* src, s32 n);
 
 #include "game/movie/movie.h"
+#include "game/movie/codec.h"
+#include "game/movie/moviestream.h"
+#include "game/movie/movieplayer.h"
 #include "dolphin/pad.h"
 #include "dolphin/gx/GXStruct.h"
 
-s32 VQDecodeFrame(VQDecoder* arg0, s32 arg1, s32 arg2, u8* arg3, BmpHeader* arg4, u8* arg5);
-s32 VQUnpack(void* arg0, u8* arg1, s32 arg2, u8* arg3);
 
 /* .sbss */
 u8 gMovieFrameTimeReset;
@@ -77,27 +72,13 @@ MoviePlayer* gMovieStreamState __attribute__((aligned(8)));
 /* .bss */
 u8 gMovieTexObj[0x20];
 char gMovieAudioCallback[0x18];
-u8 MovieStreamReadAudio(MovieStream* arg0, u8* arg1, s32 arg2, s32 arg3);
 struct RingBuf;
-u8 VQMaskBitCount(void* arg0, s32 x);
-u8 VQMaskShift(void* arg0, s32 x);
-u8 MovieDecoderInitBuffers(MovieStream* this_, u32 size, u8 flag);
-void MovieStreamStart(MovieStream* obj, s32 arg1, s32 arg2);
-void MovieStreamPopChunk(MovieStream* arg0);
-void* MovieStreamGetChunk(MovieStream* arg0);
-void MovieStreamFill(MovieStream* s, s32 file, s32 size);
-s32 RingBufRead(struct RingBuf* rb, u8* dst, s32 len, u8 consume);
-s32 RingBufWrite(struct RingBuf* rb, u8* src, s32 len);
 extern "C++" {
 void operator delete(void* p) throw();
 void operator delete[](void* p) throw();
 }
 struct RingBufHeap;
 struct RingBufDataOwner;
-void RingBufAlloc(struct RingBufHeap* this_, s32 arg1);
-struct RingBufDataOwner* RingBufDestroy(struct RingBufDataOwner* this_, s16 flags);
-void MovieStreamFreeBuffers(MovieStream* dec, s32 fd);
-void VQLzDecompress(u8* src, s32 size, u8* dst, s32* outSize);
 
 /* A movie-heap block: deleting one only drops the movie allocation count (the cleanup the target's
  * delete sites inline). */
@@ -1218,7 +1199,6 @@ static void MovieResetClock(MoviePlayer* player) {
     player->frameIndex = 0;
 }
 
-u8 MovieParseAviHeader(MoviePlayer* this_, u8* data);
 /* needs defer_codegen on: defers codegen of the rest of the file, which sets the .rodata/.sdata2 literal order used by Open/PlayVQMovie/Update and the frame layout of the MoviePlayerBase destructor (39 vs 23 instructions without it) ; no pragma-free source found */
 #pragma defer_codegen on
 #include "game/movie/moviebase_dtor.h"
@@ -1417,9 +1397,7 @@ s32 MoviePlayer::Open(char* name) {
     return 1;
 }
 #undef this_
-void MovieServeAudio(MovieAudioState*);
 u32 __cvt_fp2unsigned(f32);
-u8 MovieParseAviHeader(MoviePlayer* this_, u8* data);
 bool MoviePlayer::Update(void* buf, f32 dt) {
     MoviePlayer* this_ = (MoviePlayer*)this;
     u32 arg1 = (u32)buf;

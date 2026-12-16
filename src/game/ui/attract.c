@@ -24,6 +24,7 @@
 #include "game/game/clock.h"
 #include "game/game/controls.h"
 #include "game/game/player.h"
+#include "game/movie/movieplayer.h"
 
 typedef struct {
     s32 x;
@@ -72,7 +73,6 @@ int sprintf(char *, char *, ...);
 void FontInitSpecial(char *, s32);
 void SetMaxFPS(s32);
 s64 OSGetTime(void);
-void PlayVQMovie(char *);
 
 extern s32 options_state;
 extern s32 optmenu_abortall;
