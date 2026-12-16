@@ -6,6 +6,7 @@
  */
 
 #include "types.h"
+#include "game/ps2/mathfunc.h"
 
 extern "C" {
 
@@ -32,12 +33,6 @@ void PSVECCrossProduct(Vec* a, Vec* b, Vec* axb);
 void* memset(void* dst, int c, unsigned long n);
 void* memcpy(void* dst, const void* src, unsigned long n);
 /* mathfunc.c (PS2 sceSamp0 port) -- the mat44/camera code builds on it */
-void sceSamp0MulMatrix(float* m, float* m1, float* m2);
-void sceSamp0ApplyMatrix(float* v0, float* m, float* v1);
-void sceSamp0TransposeMatrix(float* m0, float* m1);
-void sceSamp0CopyMatrix(float* m0, float* m1);
-void sceSamp0Normalize(float* v0, float* v1);
-void sceSamp0OuterProduct(float* v0, float* v1, float* v2);
 }
 
 /* This project keeps this unit's functions under their fn_ names (C callers use them), so they are
@@ -114,7 +109,7 @@ f32 vec3LengthSquared__FR4vec3(vec3& v)
 /* 0x800ADE54 */
 void vec4Apply__FR4vec4R4vec4R5mat44(vec4& d, vec4& v, mat44& m)
 {
-    sceSamp0ApplyMatrix((f32*) &d, (f32*) &m, (f32*) &v);
+    sceSamp0ApplyMatrix((f32*) &d, (f32 (*)[4]) &m, (f32*) &v);
 }
 
 /* 0x800ADE80 */
@@ -296,8 +291,8 @@ void mat44LookAt__FR5mat44R4vec4R4vec4R4vec4(mat44& m, vec4& p, vec4& zd, vec4& 
     w.m[3][1] += p.y;
     w.m[3][2] += p.z;
     w.m[3][3] += p.w;
-    sceSamp0CopyMatrix((f32*) &t, (f32*) &w);
-    sceSamp0TransposeMatrix((f32*) &m, (f32*) &w);
+    sceSamp0CopyMatrix((f32 (*)[4]) &t, (f32 (*)[4]) &w);
+    sceSamp0TransposeMatrix((f32 (*)[4]) &m, (f32 (*)[4]) &w);
     sum = t.m[3][0] * t.m[0][0] + t.m[3][1] * t.m[0][1] + t.m[3][2] * t.m[0][2];
     m.m[3][0] = -sum;
     sum = t.m[3][0] * t.m[1][0] + t.m[3][1] * t.m[1][1] + t.m[3][2] * t.m[1][2];
@@ -317,8 +312,8 @@ void mat44InvRigid__FR5mat44R5mat44(mat44& d, mat44& s)
     u8 pad[0xA0]; /* unused, matches original frame */
     f32 sum;
 
-    sceSamp0CopyMatrix((f32*) &t, (f32*) &s);
-    sceSamp0TransposeMatrix((f32*) &d, (f32*) &s);
+    sceSamp0CopyMatrix((f32 (*)[4]) &t, (f32 (*)[4]) &s);
+    sceSamp0TransposeMatrix((f32 (*)[4]) &d, (f32 (*)[4]) &s);
     sum = t.m[3][0] * t.m[0][0] + t.m[3][1] * t.m[0][1] + t.m[3][2] * t.m[0][2];
     d.m[3][0] = -sum;
     sum = t.m[3][0] * t.m[1][0] + t.m[3][1] * t.m[1][1] + t.m[3][2] * t.m[1][2];

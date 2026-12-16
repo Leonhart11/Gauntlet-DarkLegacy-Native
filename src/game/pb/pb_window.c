@@ -6,13 +6,11 @@
 
 #include "types.h"
 #include "game/pbwindow.h"
+#include "game/ps2/mathfunc.h"
 
 
 typedef float f32;
 
-void sceSamp0Normalize(f32* v0, f32* v1);
-void sceSamp0RotCameraMatrix(f32* m, f32* p, f32* zd, f32* yd);
-void sceSamp0CopyMatrix34(f32* m0, f32* m1);
 void mat44LookAt__FR5mat44R4vec4R4vec4R4vec4(void* m, void* p, void* zd, void* yd);
 void mat44InvRigid__FR5mat44R5mat44(void* d, void* s);
 void mat44Mult__FR5mat44R5mat44R5mat44(void* d, void* a, void* b);
@@ -216,7 +214,7 @@ void pbUpdateMatricies(void)
     w = g->cwin_p;
     mat44LookAt(w->camera, w->cam_pos, w->cam_look, w->cam_up);
     w = g->cwin_p;
-    sceSamp0RotCameraMatrix((f32*) gCameraMtx, w->cam_pos, w->cam_look, w->cam_up);
+    sceSamp0RotCameraMatrix(gCameraMtx, w->cam_pos, w->cam_look, w->cam_up);
     mat44InvRigid(g->cwin_p->icamera, g->cwin_p->camera);
     g->cwin_p->cam_dirty = 0;
     g = gWinGlobals;
@@ -331,7 +329,7 @@ static inline void calcMatrices(PBWINSTATIC* ws)
 
     sceSamp0Normalize(g->cwin_p->cam_look, g->cwin_p->cam_look);
     mat44LookAt(g->cwin_p->camera, g->cwin_p->cam_pos, g->cwin_p->cam_look, g->cwin_p->cam_up);
-    sceSamp0RotCameraMatrix((f32*) ws->camera, g->cwin_p->cam_pos, g->cwin_p->cam_look, g->cwin_p->cam_up);
+    sceSamp0RotCameraMatrix((f32 (*)[4]) ws->camera, g->cwin_p->cam_pos, g->cwin_p->cam_look, g->cwin_p->cam_up);
     mat44InvRigid(g->cwin_p->icamera, g->cwin_p->camera);
     g->cwin_p->cam_dirty = 0;
 }
@@ -697,7 +695,7 @@ void pbWinSetup(void)
     getLights(g, lights);
     mat44InvBasis__FR5mat44R4vec4R4vec4R4vec4(pkt + 0xB0 / 4, lights[0] + 4, lights[1] + 4, lights[2] + 4);
     mat44SetRows__FR5mat44R4vec4R4vec4R4vec4R4vec4(pkt + 0xF0 / 4, lights[0], lights[1], lights[2], ((PBLIGHTBLOCK*) g->attribute_p)->ambientRow);
-    sceSamp0CopyMatrix34((f32*) (base + 0x740), (f32*) (pkt + 0xB0 / 4));
+    sceSamp0CopyMatrix34((f32 (*)[4]) (base + 0x740), (f32 (*)[4]) (pkt + 0xB0 / 4));
     __as__5mat44FRC5mat44(base + 0x700, pkt + 0xF0 / 4);
     pbCameraUpdate(pkt);
 
@@ -706,7 +704,7 @@ void pbWinSetup(void)
 
         sceSamp0Normalize(p->cwin_p->cam_look, p->cwin_p->cam_look);
         mat44LookAt__FR5mat44R4vec4R4vec4R4vec4(p->cwin_p->camera, p->cwin_p->cam_pos, p->cwin_p->cam_look, p->cwin_p->cam_up);
-        sceSamp0RotCameraMatrix((f32*) (base + 0x790), p->cwin_p->cam_pos, p->cwin_p->cam_look, p->cwin_p->cam_up);
+        sceSamp0RotCameraMatrix((f32 (*)[4]) (base + 0x790), p->cwin_p->cam_pos, p->cwin_p->cam_look, p->cwin_p->cam_up);
         mat44InvRigid__FR5mat44R5mat44(p->cwin_p->icamera, p->cwin_p->camera);
         p->cwin_p->cam_dirty = 0;
     }
@@ -851,7 +849,7 @@ void pbCameraCalc(void)
     w = g->cwin_p;
     mat44LookAt(w->camera, w->cam_pos, w->cam_look, w->cam_up);
     w = g->cwin_p;
-    sceSamp0RotCameraMatrix((f32*) gCameraMtx, w->cam_pos, w->cam_look, w->cam_up);
+    sceSamp0RotCameraMatrix(gCameraMtx, w->cam_pos, w->cam_look, w->cam_up);
     mat44InvRigid(g->cwin_p->icamera, g->cwin_p->camera);
     g->cwin_p->cam_dirty = 0;
 }

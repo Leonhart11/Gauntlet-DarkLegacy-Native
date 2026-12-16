@@ -6,6 +6,7 @@
  * Names from the Xbox build's MATHFUNC.OBJ (shell3D.pdb).
  */
 #include "types.h"
+#include "game/ps2/mathfunc.h"
 
 typedef struct Vec {
     f32 x, y, z;
@@ -26,8 +27,6 @@ void PSVECNormalize(Vec* src, Vec* unit);
 void PSVECCrossProduct(Vec* a, Vec* b, Vec* axb);
 
 
-typedef float SAMPVECTOR[4];
-typedef float SAMPMATRIX[4][4];
 
 /* the 3x4 part of a SAMPMATRIX aliases a dolphin Mtx */
 #define MTX(m) ((MtxPtr) (m))

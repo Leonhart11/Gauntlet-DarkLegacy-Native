@@ -17,6 +17,7 @@
 #include "types.h"
 #include "game/ml_fmath.h"
 #include "game/ps2/ml_ffsincos.h"
+#include "game/ps2/mathfunc.h"
 
 extern void srand(u32 seed);
 extern u32 pbRand(void);
@@ -30,8 +31,6 @@ extern f64 __frsqrte(f64 x);
 extern f32 sin(f32 x);
 extern f32 cos(f32 x);
 extern f32 atan2(f32 y, f32 x);
-extern void sceSamp0TransposeMatrix(f32* dst, const f32* src);
-extern void sceSamp0CopyMatrix34(f32* dst, const f32* src);
 extern void mat44Mult__FR5mat44R5mat44R5mat44(f32* dst, f32* lhs, f32* rhs);
 extern void __as__5mat44FRC5mat44(f32* dst, const f32* src);
 /* .data: shared unit vectors and basis matrices */
@@ -453,7 +452,7 @@ void CreateDirMatrix(f32* matrix, f32* direction, f32* up)
               direction[1] * direction[1] +
               direction[2] * direction[2];
     if ((f64)length2 < 0.001) {
-        sceSamp0CopyMatrix34(matrix, (f32*)gIdentityMatrix);
+        sceSamp0CopyMatrix34((f32 (*)[4]) matrix, (f32 (*)[4]) gIdentityMatrix);
         matrix[15] = 1.0f;
         return;
     }
@@ -1085,7 +1084,7 @@ void InvertMat4(const f32* matrix, f32* out)
 {
     f32 dot;
 
-    sceSamp0TransposeMatrix(out, matrix);
+    sceSamp0TransposeMatrix((f32 (*)[4]) out, (f32 (*)[4]) matrix);
     out[3] = 0.0f;
     out[7] = 0.0f;
     out[11] = 0.0f;
@@ -1104,7 +1103,7 @@ void InvertMat4(const f32* matrix, f32* out)
 /* 0x800BE8C8 */
 void CopyMat3(const f32* src, f32* dst)
 {
-    sceSamp0CopyMatrix34(dst, src);
+    sceSamp0CopyMatrix34((f32 (*)[4]) dst, (f32 (*)[4]) src);
 }
 
 /* 0x800BE8F4 */

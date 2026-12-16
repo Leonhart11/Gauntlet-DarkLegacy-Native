@@ -1,5 +1,6 @@
 /* game/mb/mb_particle.c: 0x800cbc4c-0x800d190c, merged from 44 single-function units. */
 #include "common.h"
+#include "game/ps2/mathfunc.h"
 
 /* auto/text_800CBC4C.c: MBDrawPsys from sabishii-bit's draft of MBDrawPsys (game/mb/mb_particle.c): their file with the other functions removed, names mapped to this project's symbols. */
 /*
@@ -563,7 +564,6 @@ void  pbBlitSetTexture(s32 tex);                               /* bind texture p
 void  pbBlitSetDrawRegs(u32 a, u32 b, u32 c);                   /* set blend/tev mode */
 void  pbGetCurrentTextureDim(void* a, void* b);                      /* project helper */
 void  __as__4vec3FRC4vec3(f32* a, f32* b);                          /* copy vec */
-void  sceSamp0MultVec(void* out, const f32* m, const f32* v);
 void  GXBegin(s32 prim, s32 fmt, s32 count);
 #define GX_TRIANGLESTRIP 0x98 /* dolphin/gx/GXEnum.h */
 void  SetMultiPassTextureParams(s32 n);
@@ -1747,7 +1747,7 @@ void DrawPsysSub(f32 *pos, u32 color, s32 unused, s32 s, s32 t, f32 size) {
         VecScaleAdd(p, cam, -size, pos);
         VecScaleAdd(p, cam + 4, -size, p);
         __as__4vec3FRC4vec3(q, p);
-        sceSamp0MultVec(a, gCameraMtx, q);
+        sceSamp0MultVec(a, (f32 (*)[4]) gCameraMtx, q);
         if (a[2] <= mgr->cwin_p->near_z || a[2] >= mgr->cwin_p->far_z) {
             return;
         }
@@ -1762,7 +1762,7 @@ void DrawPsysSub(f32 *pos, u32 color, s32 unused, s32 s, s32 t, f32 size) {
         VecScaleAdd(p, cam, size, pos);
         VecScaleAdd(p, cam + 4, size, p);
         __as__4vec3FRC4vec3(q, p);
-        sceSamp0MultVec(b, gCameraMtx, q);
+        sceSamp0MultVec(b, (f32 (*)[4]) gCameraMtx, q);
         x1 = b[0] * mgr->cwin_p->proj_xx / b[2];
         y1 = b[1] * mgr->cwin_p->proj_yy / b[2];
         if (x1 < psys_clip_left || x1 >= psys_clip_right) {

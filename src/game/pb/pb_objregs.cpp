@@ -1,5 +1,6 @@
 /* game/pb/pb_objregs.c: 0x800c3f58-0x800c6ad4, merged from 20 single-function units. */
 #include "common.h"
+#include "game/ps2/mathfunc.h"
 extern "C" {
 
 /* ------------------------------------------------------------------ */
@@ -437,9 +438,6 @@ void vec4Normalize__FR4vec4R4vec4(void *, void *);
 void mat44InvRigid__FR5mat44R5mat44(f32 (*dst)[4], void *src);
 void vec4ApplyTrans__FR4vec4R4vec4R5mat44(void *dst, void *src, f32 (*mtx)[4]);
 f32 vec3LengthSquared__FR4vec3(void *arg0);
-void sceSamp0MulMatrix(void *, void *, void *);
-void sceSamp0MultVec(f32 *, void *, f32 *);
-void sceSamp0InversMatrix(void *, void *);
 void pbSetTexture(u32 arg0, s32 arg1);
 void pbLoadTex(s32);
 
@@ -756,9 +754,9 @@ void sDrawGeom(u32 *dl, void *mtx, DoRegs *p, u32 mode) {
         w->state2 = w->defState2;
     }
     if (mtx != NULL) {
-        sceSamp0InversMatrix(m, mtx);
-        sceSamp0MulMatrix(w->unk1F88, gCameraMtx, m);
-        sceSamp0MulMatrix(w->unk1FC8, gLightDirMtx, m);
+        sceSamp0InversMatrix(m, (f32 (*)[4]) mtx);
+        sceSamp0MulMatrix(w->unk1F88, (f32 (*)[4]) gCameraMtx, m);
+        sceSamp0MulMatrix(w->unk1FC8, (f32 (*)[4]) gLightDirMtx, m);
         __as__4vec4FRC4vec4(w->unk1F48, gLightColorMtx);
         diffuse = w->unk1F78;
         __as__4vec4FRC4vec4(diffuse, w->unk118);
