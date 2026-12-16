@@ -7,6 +7,8 @@
 #include "game/skinfx.h"
 #include "game/worldobj.h"
 
+struct Item;
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -543,8 +545,8 @@ typedef struct Player {
     /* 0x089C */ f32 movetime;      /* motion-state elapsed time accumulator [pmotion.c] */
     /* 0x08A0 */ f32 scrnHX;         /* col_pos on screen, clamped to +-2000 (Xbox names) [player.c, camera.c] */
     /* 0x08A4 */ f32 scrnHY;
-    /* 0x08A8 */ void* collision_item; /* nearest item hit by the motion sweep */
-    /* 0x08AC */ void* special_collision_item; /* nearest special pickup */
+    /* 0x08A8 */ struct Item* collision_item; /* nearest item hit by the motion sweep */
+    /* 0x08AC */ struct Item* special_collision_item; /* nearest special pickup */
     /* 0x08B0 */ s32* speech_req;    /* queued speech request [player.c do_players] */
     /* 0x08B4 */ f32 floor_base;     /* terrain floor height under player [pmotion.c] */
     /* 0x08B8 */ f32 exit_y;      /* floor_base snapshot; compared against the player's
