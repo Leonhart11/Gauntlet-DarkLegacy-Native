@@ -13,6 +13,7 @@
 #include "game/mb/mb_model.h"
 #include "game/mb/mb_tree.h"
 #include "game/mbobject.h"
+#include "game/pb/pb_mem.h"
 
 #undef NULL
 #define NULL 0
@@ -148,7 +149,6 @@ extern s32 tempBlitsDrawn;
 extern s32 tempQuadCount;
 extern s32 tempQuadsDrawn;
 extern s32 tempBlitHold;
-void pbSPFreeAll(void);
 void pbResetDORegs(void);
 MBBlit *MBCreateBlit(mbnode *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5);
 extern u8 tempQuadPool[];

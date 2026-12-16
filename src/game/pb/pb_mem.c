@@ -5,6 +5,7 @@
  * .sdata (0x80343F34) and after pb_spr_use_freelist in .sbss (0x8034502C) are the
  * 8-byte alignment of the next TU's section start. */
 #include "common.h"
+#include "game/pb/pb_mem.h"
 #include "game/ps2/fakelib.h"
 
 /* 0x800-byte object push-buffer node (free list). */

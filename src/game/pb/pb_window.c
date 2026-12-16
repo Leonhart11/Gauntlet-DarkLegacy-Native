@@ -9,6 +9,7 @@
 #include "game/ps2/mathfunc.h"
 #include "game/ps2/ml_error.h"
 #include "game/sys/main.h"
+#include "game/pb/pb_mem.h"
 
 
 typedef float f32;
@@ -137,8 +138,6 @@ void pbWinSetup(void);
 void pbCameraUpdate();
 static void setupMatrices(MTXPACKET2* p0, MTXPACKET* p1, MTXPACKET* p2);
 void pbResetDORegs(void);
-u32* pbSPBufMalloc(void);
-extern int pb_spr_use_freelist;     /* use-allocated-packet flag */
 extern int pb_win_setup_pending;     /* cleared at end of pbWinSetup */
 extern int gWinPacketEnd;     /* packet buffer end (sbss) */
 extern int gWinPacketBase;     /* packet buffer base (sbss) */
