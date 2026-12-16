@@ -22,6 +22,7 @@
 #include "game/pb/pb_texture.h"
 #include "game/g3d/sndvoice.h"
 #include "game/anim/atree.h"
+#include "game/audio/adstream.h"
 
 void DEMOInit(s32);
 void ARInit(s32, s32);
@@ -106,7 +107,6 @@ void DebugCamExtract(void);
 void DebugCamUpdate(void);
 s32 DoOptions(void);
 void OptionsSetup(void);
-void adsPoll(void);
 void DrawText(s32 x, s32 y, s32 arg2, s32 color, char *fmt, ...);
 void AudioLoadRom(void);
 void FontInitDefault(void);
@@ -115,7 +115,6 @@ void ResetClock(void);
 void InitControls(void);
 void default_options(void);
 void sprintf(char *, char *, ...);
-void AdsAllocBuffer(void);
 
 typedef struct GXColor {
     u8 r, g, b, a;

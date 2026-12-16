@@ -2,6 +2,7 @@
 #include "game/g3d/sndvoice.h"
 #include "game/audio/dcs.h"
 #include "game/audio/dcsdrv.h"
+#include "game/audio/adstream.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -112,7 +113,6 @@ char* strncpy(char* dst, const char* src, u32 n);
 u32 strlen(const char* s);
 
 /* command dispatch to the sound/resource server: id + in/out param blocks */
-s32 adsPoll(void);                               /* ADSTREAM per-frame poll (adsPoll) */
 
 /* GameCube audio (sndvoice.c / AX / AR) */
 s32 AXAcquireVoice(s32 prio, s32 cb, s32 ctx);

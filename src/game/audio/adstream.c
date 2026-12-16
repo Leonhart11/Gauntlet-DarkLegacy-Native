@@ -4,6 +4,7 @@
  * cooked -> ARAM pipeline and plays it back on AX voices.
  */
 #include "types.h"
+#include "game/audio/adstream.h"
 #include "game/sys/ml_mem.h"
 #include "game/audio/mempool.h"
 #include "game/audio/buffile.h"
@@ -39,68 +40,6 @@ typedef struct AXVPB {
     u8 pad0[0x1A6];
     AXPBADDR addr;
 } AXVPB;
-
-typedef struct AdsHeader {
-    u32 id;
-    u32 size;
-    u32 format;
-    u32 rate;
-    u32 channels;
-    u32 sizeBlock;
-    s32 loopStart;
-    s32 loopEnd;
-} AdsHeader;
-
-typedef struct AdsBody {
-    u32 id;
-    u32 size;
-} AdsBody;
-
-typedef struct NGCADPCMHeader {
-    u32 Samples;
-    u32 Nibbles;
-    u32 SampleRate;
-    u16 LoopFlag;
-    u16 Format;
-    u32 StartAddr;
-    u32 EndAddr;
-    u32 CurAddr;
-    u16 Coefficients[16];
-    u16 Gain;
-    u16 Pred_Scale;
-    u16 YMinus1;
-    u16 YMinus2;
-    u16 LoopPred_Scale;
-    u16 LoopYMinus1;
-    u16 LoopYMinus2;
-    u8 UnknownBlock[22];
-} NGCADPCMHeader;
-
-typedef struct ADSTREAM {
-    /* 0x00 */ u32 mode;
-    /* 0x04 */ void *file;
-    /* 0x08 */ u8 *buffer;
-    /* 0x0C */ u8 *cookedPtr;
-    /* 0x10 */ s32 ringSize;
-    /* 0x14 */ s32 ringUsed;
-    /* 0x18 */ u32 spuReadBase;
-    /* 0x1C */ u8 *loopMarker;
-    /* 0x20 */ s32 fileRemaining;
-    /* 0x24 */ u8 *ringPtr;
-    /* 0x28 */ s32 ringRead;
-    /* 0x2C */ s32 ringWrite;
-    /* 0x30 */ s32 refillState;
-    /* 0x34 */ s32 voice[2];
-    /* 0x3C */ u32 vol;
-    /* 0x40 */ s32 volDirty;
-    /* 0x44 */ s32 keyCount;
-    /* 0x48 */ s32 loopCount;
-    /* 0x4C */ s32 endCount;
-    /* 0x50 */ s32 status;
-    /* 0x54 */ AdsHeader hd;
-    /* 0x74 */ AdsBody bd;
-    /* 0x7C */ NGCADPCMHeader ADPCMInfo[2];
-} ADSTREAM;
 
 typedef struct ARQRequest {
     u8 data[0x20];
@@ -549,11 +488,11 @@ s32 _AdsThread(void) {
 }
 
 /* 0x800D6D80 */
-s32 AdsGetStatus(ADSTREAM *s) {
+u32 AdsGetStatus(ADSTREAM *s) {
     return s->status;
 }
 
-s32 AdsGetMode(ADSTREAM *s) {
+u32 AdsGetMode(ADSTREAM *s) {
     if (s != NULL) {
         return s->mode;
     }
@@ -891,7 +830,7 @@ void AdsClose(ADSTREAM *s) {
 }
 
 /* 0x800D78B8 */
-s32 AdsOpen(ADSTREAM *s, s32 arg1) {
+s32 AdsOpen(ADSTREAM *s, FILEBUF_OPEN *open) {
     s32 ret = -1;
 
     if (s->file != NULL) {
@@ -906,7 +845,7 @@ s32 AdsOpen(ADSTREAM *s, s32 arg1) {
             ret = 1;
         }
     } else {
-        s->file = FileBufStart((FILEBUF_OPEN *)arg1);
+        s->file = FileBufStart(open);
         if (s->file != NULL) {
             dcsSetStreamFlag(s->file, 1);
             ret = 1;

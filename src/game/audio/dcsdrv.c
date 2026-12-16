@@ -15,6 +15,7 @@
 #include "game/audio/dcs.h"
 #include "game/audio/mempool.h"
 #include "game/audio/buffile.h"
+#include "game/audio/adstream.h"
 
 /* audio/dcs.c functions as this driver calls them: the definitions take
  * one argument (see game/audio/dcs.h). */
@@ -65,26 +66,12 @@ extern s32 sReset;
 
 void mathStub1b__Fv();
 void mathStub0__Fv();
-void AdsSetVolumeDirect(void* ads, s32 volume);
-void AdsKeyVoices(void* ads);
-u32 AdsGetStatus(void* ads);
-void AdsQuit(void);
-void AdsClose(void* ads);
-s32 AdsDelete(void* ads);
-s32 AdsStart(void* ads);
 int printf(const char* format, ...);
 void* memset(void* dst, s32 value, u32 size);
 void* memcpy(void* dst, const void* src, u32 size);
 char* strcpy(char* dst, const char* src);
 char* strcat(char* dst, const char* src);
-u32 AdsGetMode(void* ads);
-void AdsSetMode(void* ads, u32 mode);
-void AdsSetVolume(void* ads, s32 volume);
-void AdsInit(s32 memory, s32 block, s32 mode);
-void* AdsNew(s32 size);
-s32 AdsOpen(void* ads, void* desc);
 s32 AdsPutBuffer(void* ads, void* data, u32 size, s32 flags);
-s32 adsUpdateStream(void* ads);
 
 #define DCS_REQUEST_ARG(base, n) \
     (*(s32*)((u8*)(base) + ((n) * sizeof(s32))))
