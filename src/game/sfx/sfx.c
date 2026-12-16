@@ -145,16 +145,6 @@
 #endif
 
 
-/* skin-FX record packed by SetSkinFX, driven by ProcessSkinFX */
-typedef struct SkinFx {
-    /* 0x00 */ f32 endframe; /* frame count; <=0 = inactive          */
-    /* 0x04 */ f32 frame;    /* current frame (starts at -rate)      */
-    /* 0x08 */ f32 rate;     /* frames per vsync-pair                */
-    /* 0x0C */ s32 base;     /* base frame selector                  */
-    /* 0x10 */ s32 loops;    /* replay count                         */
-    /* 0x14 */ f32 alpha;    /* applied alpha (999 = untouched)      */
-} SkinFx;
-
 /* def record hanging off the inline atree's animinfo (frame counts) */
 struct fxanimdef {
     /* 0x00 */ u8 _00[32];
@@ -365,7 +355,6 @@ int strcmp(const char *, const char *);
 s32 StartFXSub(s32 type, f32 *pos, s32 fla, s32 flb, f32 vol);
 s32 StartFXTree(void *hdr, f32 *pos, s32 fla, s32 flb, f32 vol);
 void DmgFxNodeUpdate(u8 *obj, s32 flag, f32 a, f32 b, f32 c, f32 d);
-void DoProcessSkinFX(f32 *arg0, s32 arg1, u8 *arg2);
 s32 DeleteEffect(s32 idx, s32 mode);
 void ChangeEffect(s32 idx, s32 type, s32 newflags);
 s32 SfxSkipItem_80096FF4(Item *p, u32 a, u32 b);
@@ -381,32 +370,32 @@ void ZeroEffect(s32 idx);
 /* Functions from 0x800911C8 to 0x80091210, found by decomp-toolkit. */
 #include "common.h"
 
-void SetSkinFX(void *arg0, s32 arg1, s32 arg2, s32 arg3, f32 farg0) {
+void SetSkinFX(skinfx *fx, s32 texidx, s32 nframes, s32 repeat, f32 rate) {
     (void)EffectInfo;
     (void)lbl_80285A50;
     (void)lbl_80285B04;
     (void)Effects;
-    M2C_FIELD(arg0, f32 *, 0) = (f32) arg2;
-    M2C_FIELD(arg0, f32 *, 4) = (f32) -farg0;
-    M2C_FIELD(arg0, f32 *, 8) = farg0;
-    M2C_FIELD(arg0, s32 *, 0xC) = arg1;
-    M2C_FIELD(arg0, s32 *, 0x10) = arg3;
-    M2C_FIELD(arg0, f32 *, 0x14) = (f32) 999.0f;
+    fx->nframes = nframes;
+    fx->frame = -rate;
+    fx->rate = rate;
+    fx->texidx = texidx;
+    fx->repeat = repeat;
+    fx->ambientadd = 999.0f;
 }
 
 
-s32 ProcessSkinFX(f32 *arg0, s32 arg1, s32 arg2) {
-    if (arg0[0] > 0.0f) {
-        arg0[1] += arg0[2] * (f32)(gFrameTicks >> 1);
-        if (arg0[1] >= arg0[0]) {
-            if (*(s32 *)&arg0[4] != 0) {
-                arg0[1] = 0.0f;
-                (*(s32 *)&arg0[4])--;
+s32 ProcessSkinFX(skinfx *fx, mbnode *node, mbnode *skip) {
+    if (fx->nframes > 0.0f) {
+        fx->frame += fx->rate * (f32)(gFrameTicks >> 1);
+        if (fx->frame >= fx->nframes) {
+            if (fx->repeat != 0) {
+                fx->frame = 0.0f;
+                fx->repeat--;
             } else {
-                arg0[0] = 0.0f;
+                fx->nframes = 0.0f;
             }
         }
-        DoProcessSkinFX((f32 *)arg0, arg1, (u8 *)arg2);
+        DoProcessSkinFX(fx, node, skip);
         return 1;
     }
     return 0;
@@ -415,30 +404,30 @@ s32 ProcessSkinFX(f32 *arg0, s32 arg1, s32 arg2) {
 #pragma push
 /* needs #pragma optimize_for_size on: without it DoProcessSkinFX saves/restores r28-r31 with separate stw/lwz instead of stmw/lmw ; no pragma-free source found */
 #pragma optimize_for_size on
-void DoProcessSkinFX(f32 *arg0, s32 arg1, u8 *arg2) {
+void DoProcessSkinFX(skinfx *fx, mbnode *node, mbnode *skip) {
     s32 saved = 0;
     s32 v;
     s32 off;
 
-    if (arg2 != NULL) {
-        saved = *(s32 *)(arg2 + 0x60);
-        *(s32 *)(arg2 + 0x60) |= 0x10;
+    if (skip != NULL) {
+        saved = skip->flags;
+        skip->flags |= 0x10;
     }
-    if (arg0[0] > 0.0f) {
-        v = ((s32 *)arg0)[3];
+    if (fx->nframes > 0.0f) {
+        v = fx->texidx;
         if (v == gChromeSilverTex || v == gChromeGoldTex) {
             off = -3;
         } else {
             off = -4;
         }
-        MBTreeSetAltTex((void *)arg1, off, v + (s32)arg0[1], 1);
-        MBTreeSetAmbientAdd((void *)arg1, (s32)arg0[5], 1);
+        MBTreeSetAltTex(node, off, v + (s32)fx->frame, 1);
+        MBTreeSetAmbientAdd(node, (s32)fx->ambientadd, 1);
     } else {
-        MBTreeSetAltTex((void *)arg1, -1, 0, 1);
-        MBTreeSetAmbientAdd((void *)arg1, 0, 1);
+        MBTreeSetAltTex(node, -1, 0, 1);
+        MBTreeSetAmbientAdd(node, 0, 1);
     }
-    if (arg2 != NULL) {
-        *(s32 *)(arg2 + 0x60) = saved;
+    if (skip != NULL) {
+        skip->flags = saved;
     }
 }
 #pragma pop

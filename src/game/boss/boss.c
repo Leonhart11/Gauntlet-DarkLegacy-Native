@@ -165,7 +165,7 @@ void BossDeath(void) {
     StartGoodWizard();
     gBossDead = 1;
     for (i = 0; i < 4; i++) {
-        s32 state = *(s32*)(((u8 *)gPlayers) + i * 0x335C + 0xE8);
+        s32 state = *(s32*)((u8 *)gPlayers + i * 0x335C + 0xE8);
         if (state == 1 || state == 8) {
             PlayerGiveRune(i, GetWorldOrder(gCurWorldIdx));
         }
@@ -173,9 +173,9 @@ void BossDeath(void) {
     pos.x = gBossObj->initpos[0];
     pos.y = gBossObj->initpos[1];
     pos.z = gBossObj->initpos[2];
-    pos.x = *(f32*)((u8 *)gBossObj->hdr + 0xD0) + pos.x;
-    pos.y = *(f32*)((u8 *)gBossObj->hdr + 0xD4) + pos.y;
-    pos.z = *(f32*)((u8 *)gBossObj->hdr + 0xD8) + pos.z;
+    pos.x = gBossObj->hdr->keydest[0] + pos.x;
+    pos.y = gBossObj->hdr->keydest[1] + pos.y;
+    pos.z = gBossObj->hdr->keydest[2] + pos.z;
     if (gBossType < 42) {
         a = InitCustomEffect(sItemFile1Buf, "BOSSKEY", 0, 0);
         b = InitCustomEffect(sItemFile1Buf, "BOSSKEY2", 0, 0);

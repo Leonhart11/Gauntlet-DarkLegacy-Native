@@ -1246,20 +1246,20 @@ void DrawPsysSub(f32 *pos, u32 color, s32 unused, s32 s, s32 t, f32 size) {
 #include "common.h"
 
 void getPPosSpeedGrav(Psys *arg0, f32 *arg1, f32 *arg2, f32 *arg3, f32 farg0) {
-    M2C_FIELD(arg1, f32 *, 0) = (f32) ((farg0 * (M2C_FIELD(arg0, f32 *, (unsigned short)0x84) * M2C_FIELD(arg2, f32 *, 0))) + M2C_FIELD((unsigned)arg3, f32 *, 0));
-    M2C_FIELD(arg1, f32 *, 4) = (f32) ((farg0 * ((M2C_FIELD(arg0, f32 *, 0x98) * farg0) + (M2C_FIELD(arg0, f32 *, 0x84) * M2C_FIELD(arg2, f32 *, 4)))) + M2C_FIELD(arg3, f32 *, 4));
-    M2C_FIELD(arg1, f32 *, 8) = (f32) ((farg0 * (M2C_FIELD(arg0, f32 *, 0x84) * M2C_FIELD(arg2, f32 *, 8))) + M2C_FIELD(arg3, f32 *, 8));
+    M2C_FIELD(arg1, f32 *, 0) = (f32) ((farg0 * (arg0->p_speed * M2C_FIELD(arg2, f32 *, 0))) + M2C_FIELD((unsigned)arg3, f32 *, 0));
+    M2C_FIELD(arg1, f32 *, 4) = (f32) ((farg0 * ((arg0->p_gravity * farg0) + (arg0->p_speed * M2C_FIELD(arg2, f32 *, 4)))) + M2C_FIELD(arg3, f32 *, 4));
+    M2C_FIELD(arg1, f32 *, 8) = (f32) ((farg0 * (arg0->p_speed * M2C_FIELD(arg2, f32 *, 8))) + M2C_FIELD(arg3, f32 *, 8));
 }
 
 void getPPosSpeed(Psys *arg0, f32 *arg1, f32 *arg2, f32 *arg3, f32 farg0) {
-    M2C_FIELD(arg1, f32 *, 0) = (f32) ((farg0 * (M2C_FIELD(arg0, f32 *, 0x84) * M2C_FIELD(arg2, f32 *, 0))) + M2C_FIELD(arg3, f32 *, 0));
-    M2C_FIELD(arg1, f32 *, 4) = (f32) ((farg0 * (M2C_FIELD(arg0, f32 *, (s32)0x84) * M2C_FIELD(arg2, f32 *, 4))) + M2C_FIELD(arg3, f32 *, 4));
-    M2C_FIELD(arg1, f32 *, 8) = (f32) ((farg0 * (M2C_FIELD(arg0, f32 *, (unsigned)0x84) * M2C_FIELD(arg2, f32 *, 8))) + M2C_FIELD(arg3, f32 *, 8));
+    M2C_FIELD(arg1, f32 *, 0) = (f32) ((farg0 * (arg0->p_speed * M2C_FIELD(arg2, f32 *, 0))) + M2C_FIELD(arg3, f32 *, 0));
+    M2C_FIELD(arg1, f32 *, 4) = (f32) ((farg0 * (arg0->p_speed * M2C_FIELD(arg2, f32 *, 4))) + M2C_FIELD(arg3, f32 *, 4));
+    M2C_FIELD(arg1, f32 *, 8) = (f32) ((farg0 * (arg0->p_speed * M2C_FIELD(arg2, f32 *, 8))) + M2C_FIELD(arg3, f32 *, 8));
 }
 
 void getPPosGrav(Psys *arg0, f32 *arg1, f32 *arg2, f32 *arg3, f32 farg0) {
     M2C_FIELD(arg1, f32 *, 0) = (f32) ((M2C_FIELD(arg2, f32 *, 0) * farg0) + M2C_FIELD(arg3, f32 *, 0));
-    M2C_FIELD(arg1, f32 *, 4) = (f32) ((farg0 * ((M2C_FIELD(arg0, f32 *, 0x98) * farg0) + M2C_FIELD(arg2, f32 *, 4))) + M2C_FIELD(arg3, f32 *, 4));
+    M2C_FIELD(arg1, f32 *, 4) = (f32) ((farg0 * ((arg0->p_gravity * farg0) + M2C_FIELD(arg2, f32 *, 4))) + M2C_FIELD(arg3, f32 *, 4));
     M2C_FIELD(arg1, f32 *, 8) = (f32) ((M2C_FIELD(arg2, f32 *, 8) * farg0) + M2C_FIELD(arg3, f32 *, 8));
 }
 
@@ -2916,7 +2916,7 @@ mbnode *MBPsysFirework(s32 arg0, s32 arg1, f32 f1, f32 f2, s32 arg2, s32 arg3, s
     }
     r = MBNewPsysDescrip(arg0, arg1, 0, p + 0xC24);
     if (r != NULL) {
-        *(s16 *)(*(u8 **)((u8 *)r + 0x70) + 0x38) = 30.0 * f2;
+        *(s16 *)((u8 *)r->data.poly + 0x38) = 30.0 * f2;
     }
     return r;
 }
@@ -3409,18 +3409,18 @@ void MBPsysSetPTime(void *arg0, f32 arg1) {
 
 void setPTimeVal(Psys *arg0, f32 farg0) {
     if (farg0 < 0.0f) {
-        M2C_FIELD(arg0, f32 *, 0x40) = (f32) -1.0f;
+        arg0->e_angle = (f32) -1.0f;
         return;
     }
     if (farg0 < 1.0f) {
-        M2C_FIELD(arg0, f32 *, 0x40) = (f32) 0.0f;
+        arg0->e_angle = (f32) 0.0f;
         return;
     }
     if (farg0 < 359.0f) {
-        M2C_FIELD(arg0, f32 *, 0x40) = (f32) ((3.141592654 * (f64) farg0) / 360.0);
+        arg0->e_angle = (f32) ((3.141592654 * (f64) farg0) / 360.0);
         return;
     }
-    M2C_FIELD(arg0, f32 *, 0x40) = (f32) -1.0f;
+    arg0->e_angle = (f32) -1.0f;
 }
 
 void MBPsysSetPSpeed(void *arg0, f32 arg1) {

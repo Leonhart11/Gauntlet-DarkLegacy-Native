@@ -504,13 +504,13 @@ void DoPlayerAction(Player* pl)
 {
     int frame;
     s32 atkD;
-    /* cast view kept: Player has no typed atree embed at 0x7C (platform@0x7C, pad@0x80). */
+    /* &pl->atree.animinfo; written with the field, the registers change */
     animinfo* atree = (animinfo*)((u8*)pl + 0x80);
     char** action_names = p_actnames;
     s32 next;
     s32 seq;
     s32 didt;
-    void* node = (u8*)pl + 0x7C;
+    void* node = &pl->atree;
     f32 speed;
     s32 mode;
     s32 combo;
@@ -531,7 +531,7 @@ void DoPlayerAction(Player* pl)
     next = pl->daction;
     cur = pl->action;
     act = next;
-    *((u8*)atree + 0x13) |= 2;
+    atree->flags |= 2;
     atkNext = PlayerAttackType(act);
     atkCur = PlayerAttackType(cur);
     speed = 0.0f;

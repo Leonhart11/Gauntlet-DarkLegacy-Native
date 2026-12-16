@@ -2450,7 +2450,7 @@ void CritterUpdateSkinfx(Critter *c)
     u32 savedFlags;
 
     savedFlags = 0;
-    ProcessSkinFX((f32 *)&c->skinfx, (s32)c->root, (s32)c->noskinfxnode);
+    ProcessSkinFX(&c->skinfx, c->root, c->noskinfxnode);
     if (c->noskinfxnode != NULL) {
         u32 *flags = &c->noskinfxnode->flags;
         /* Save the original flags while enabling the temporary skin effect. */
@@ -3054,10 +3054,10 @@ s32 CritterDoSfx(Critter *c, s32 sfx, f32 *position, s32 parented, s32 parentSfx
         nodeCount = (s32)(30.0 * entry->maxlen);
         skinParam = entry->zmod;
         if (entry->sfxidx >= 0) {
-            SetSkinFX((u8 *)&c->skinfx, entry->sfxidx,
+            SetSkinFX(&c->skinfx, entry->sfxidx,
                       nodeCount, skinParam, skinValue);
         } else {
-            SetSkinFX((u8 *)&c->skinfx, gDeathFx[c->dmgtype & 0xF], 10,
+            SetSkinFX(&c->skinfx, gDeathFx[c->dmgtype & 0xF], 10,
                       0, 0.5f);
         }
     } else if ((flags & 0x200) != 0) {
@@ -3093,7 +3093,7 @@ s32 CritterDoSfx(Critter *c, s32 sfx, f32 *position, s32 parented, s32 parentSfx
             world[2] = c->initpos[2] + color[2];
         } else if ((flags & 0x40) != 0) {
             if (c->movenode != NULL) {
-                GetWorldMat((mbnode *)c->movenode, mtxTmp, color);
+                GetWorldMat(c->movenode, mtxTmp, color);
                 world[0] = mtxTmp[12];
                 world[1] = mtxTmp[13];
                 world[2] = mtxTmp[14];
@@ -4614,7 +4614,7 @@ s32 CritterTranslate(Critter *c_, CritterMove *move_) {
     s32 ret = 0;
 
     range = *(f32 *)(*(u8 **)(obj + 4) + 0xAC);
-    speed = *(f32 *)((u8 *)gCurLevel + 0xB0) * (*(f32 *)(move + 0x84) * gClockFrameStep);
+    speed = gCurLevel->ene_speed * (*(f32 *)(move + 0x84) * gClockFrameStep);
     if (range <= 0.0f) {
         return 0;
     }
@@ -4760,7 +4760,7 @@ s32 CritterTranslate(Critter *c_, CritterMove *move_) {
         delta[0] = nx - *(f32 *)(obj + 0x3C);
         delta[1] = ny - *(f32 *)(obj + 0x40);
         delta[2] = nz - *(f32 *)(obj + 0x44);
-        hits = CritterCollideWorld((Critter *)c_, delta, 0);
+        hits = CritterCollideWorld(c_, delta, 0);
         hits += CritterCollideItems(c_, delta, hits);
         tt = CritterCollidePlayers((u8 *)c_, delta, hits);
         hits += tt;
@@ -6986,13 +6986,13 @@ s32 CritterGetTargetSub(Critter *arg0, CritterTargetCriteria *arg1, s32 arg2) {
     result = -1;
     best = 2e+21f;
     if (arg1 != NULL) {
-        d = *(f32 *)((u8 *)arg1 + 0x18);
+        d = arg1->maxrad;
         if (d > 0.0 && arg0->moverad > d) {
             return -1;
         }
     }
     for (i = 0; i < arg0->ntargets; i++) {
-        d = CritterReCalcTarget((Critter *)arg0, (CritterTargetCriteria *)arg1, i);
+        d = CritterReCalcTarget(arg0, arg1, i);
         if (result < 0 || d < best) {
             result = i;
             best = d;
@@ -7004,7 +7004,7 @@ s32 CritterGetTargetSub(Critter *arg0, CritterTargetCriteria *arg1, s32 arg2) {
     if (result >= 0) {
         result = arg0->targets[result].pidx;
     } else if (arg2 != 0 && arg0->parent != NULL) {
-        result = CritterGetTargetSub((Critter *)arg0->parent, arg1, arg2);
+        result = CritterGetTargetSub(arg0->parent, arg1, arg2);
     }
     return result;
 }
@@ -7108,7 +7108,7 @@ void CritterDamagedPlayer(s32 slot, s32 id, f32 amount)
 s32 CritterDamagePlayer(s32 *arg0, u8 *arg1, u8 *arg2, s32 arg3, f32 *arg4, f32 hitTime, s32 arg5) {
     s32 flags = *(s32 *)(arg2 + 4) | arg3;
     s32 idx = *arg0;
-    f32 vol = *(f32 *)(arg2 + 0x2C) * *(f32 *)((u8 *)gCurLevel + 0xBC);
+    f32 vol = *(f32 *)(arg2 + 0x2C) * gCurLevel->ene_damage;
     s32 hit;
     Player *p;
 
@@ -7245,7 +7245,7 @@ s32 CritterNodePlayerCollide(Critter *c, struct CritterDamageDef *damage,
 
 static inline void hitPlayer_80036138(u8 *arg0, u8 *arg1, u8 *p, f32 *dir) {
     s32 flags = *(s32 *)(arg1 + 0x4);
-    f32 force = *(f32 *)(arg1 + 0x2C) * *(f32 *)((u8 *)gCurLevel + 0xBC);
+    f32 force = *(f32 *)(arg1 + 0x2C) * gCurLevel->ene_damage;
     s32 idx = *(s32 *)p;
     u8 *q;
 
@@ -8039,7 +8039,7 @@ s32 CritterCollideEnemies(u8 *arg0, f32 *arg1) {
         info = *(u8 **)(arg0 + 4);
         if (*(s16 *)(*(u8 **)(info + 0x120) + 0x20) == 3 &&
             *(f32 *)((u8 *)&gEnemies[best] + 0x23C) <= 2.0) {
-            damage_enemy(&gEnemies[best], *(f32 *)(info + 0xB8) * *(f32 *)((u8 *)gCurLevel + 0xBC), -1, 0, bestHit, NULL, 1);
+            damage_enemy(&gEnemies[best], *(f32 *)(info + 0xB8) * gCurLevel->ene_damage, -1, 0, bestHit, NULL, 1);
             return 0;
         }
         arg1[2] = 0.0f;

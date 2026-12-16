@@ -595,8 +595,8 @@ s32 PlyrSfxDoDamageSub(Player *obj, PlyrDamage *e, s32 flag, f32 *offset) {
 
 
 
-void PsfxDoParticle(u8 *, PlyrSfx *, s32);
-s32 DoPlyrSfx(u8 *, PlyrSfx *, f32 *, s32, u32, s32);
+void PsfxDoParticle(Player *, PlyrSfx *, s32);
+s32 DoPlyrSfx(Player *, PlyrSfx *, f32 *, s32, u32, s32);
 s32 DoPlyrSfxSub(s32 *obj, s32 index, f32 *offset, s32 local, s32 arg4) {
     f32 final[3];
     f32 pos[3];
@@ -620,9 +620,9 @@ s32 DoPlyrSfxSub(s32 *obj, s32 index, f32 *offset, s32 local, s32 arg4) {
         s32 vol = entry->maxlen;
         f32 f40 = entry->radius;
         s16 s44 = entry->zmod;
-        SetSkinFX((u8 *)obj + 0x7DC, entry->sfxidx, vol, s44, f40);
+        SetSkinFX(&((Player *)obj)->skinfx, entry->sfxidx, vol, s44, f40);
     } else if (flags & 0x0F000000) {
-        PsfxDoParticle((u8 *)obj, entry, arg4);
+        PsfxDoParticle((Player *)obj, entry, arg4);
     } else if (!(flags & 0x200)) {
         if (local == 0) {
             MulVecMat3(entry->offset, pos, (f32 *)((u8 *)obj + 0x14));
@@ -645,7 +645,7 @@ s32 DoPlyrSfxSub(s32 *obj, s32 index, f32 *offset, s32 local, s32 arg4) {
             final[1] = pos[1];
             final[2] = pos[2];
         }
-        result = DoPlyrSfx((u8 *)obj, entry, final, local, flags, arg4);
+        result = DoPlyrSfx((Player *)obj, entry, final, local, flags, arg4);
     }
     if (entry->sndidx >= 0 && !(flags & 0x0F000000)) {
         AudioPlay3DSel(entry->sndidx, 0xE0, (f32 *)((u8 *)obj + 0x44), 1);
@@ -662,7 +662,7 @@ s32 DoPlyrSfxSub(s32 *obj, s32 index, f32 *offset, s32 local, s32 arg4) {
     return result;
 }
 
-s32 DoPlyrSfx(u8* obj, PlyrSfx* info, f32* pos, s32 flag, u32 flags, s32 idx) {
+s32 DoPlyrSfx(Player *obj, PlyrSfx* info, f32* pos, s32 flag, u32 flags, s32 idx) {
     s32 id;
     s32 a;
     s32 b;
@@ -696,35 +696,35 @@ s32 DoPlyrSfx(u8* obj, PlyrSfx* info, f32* pos, s32 flag, u32 flags, s32 idx) {
             return handle;
         }
         if (flags & 0x80) {
-            SfxSetMat(handle, obj + 0x14, (f32*)(*(u8**)(obj + 0x74) + 0x30));
+            SfxSetMat(handle, (u8 *)obj + 0x14, obj->node->mat[3]);
         } else if (flags & 0x40) {
             if ((flags & 0x2000) && partner_parent != NULL) {
-                obj = partner_parent;
+                obj = (Player *)partner_parent;
             }
             if (flag != 0) {
-                MulVecMat4(pos, pos, (f32*)(obj + 0x14));
+                MulVecMat4(pos, pos, obj->mat);
             }
-            SfxSetMat(handle, obj + 0x14, pos);
+            SfxSetMat(handle, (u8 *)obj + 0x14, pos);
         } else if (flag != 0) {
             void* v;
             if ((flags & 0x2000) && partner_parent != NULL) {
-                obj = partner_parent;
+                obj = (Player *)partner_parent;
             }
             if ((flags & 0x40000) && idx >= 0) {
                 v = Effects[idx].node;
             } else if (flags & 0x800) {
-                v = *(void**)(*(u8**)(obj + 0x74) + 0x74);
+                v = obj->node->parent;
             } else if (flags & 1) {
-                v = *(void**)(obj + 0x74);
+                v = obj->node;
             } else {
-                v = *(void**)(*(u8**)(obj + 0x74) + 0x78);
+                v = obj->node->child;
             }
             SfxSetParent(handle, v);
         } else if ((flags & 0x40000) && idx >= 0) {
             SfxSetParent(handle, Effects[idx].node);
         }
         if (flags & 0x20000) {
-            SfxSetStreak(handle, WeaponStreakTex, class_color[*(s32*)(obj + 0x4)], 0x40, 2.0f, 1.0f);
+            SfxSetStreak(handle, WeaponStreakTex, class_color[obj->class_id], 0x40, 2.0f, 1.0f);
         }
         if (*(u32*)Effects[handle].atree.root != 0) {
             MBTreeSetAmbientAdd(*(void**)Effects[handle].atree.root, 0x1FF, 1);
@@ -743,7 +743,7 @@ static inline f32 AngleToRad(s16 angle) {
     return 0.01 * angle;
 }
 
-void PsfxDoParticle(u8 *arg0, PlyrSfx *arg1, s32 arg2) {
+void PsfxDoParticle(Player *arg0, PlyrSfx *arg1, s32 arg2) {
     f32 scale = 30.0 * arg1->radius;
     f32 rot = AngleToRad(arg1->alphamod);
     s32 flags = arg1->flags;
@@ -753,21 +753,21 @@ void PsfxDoParticle(u8 *arg0, PlyrSfx *arg1, s32 arg2) {
     f32 f40 = arg1->maxlen;
     f32 f48 = arg1->scale;
     void *model;
-    char *p;
+    mbnode *p;
 
     type = flags & 0x0F000000;
     if ((flags & 0x40000) && arg2 >= 0) {
         model = Effects[arg2].node;
     } else if ((flags & 0x2000) && partner_parent != NULL) {
-        model = *(void **)(partner_parent + 0x74);
+        model = ((Player *)partner_parent)->node;
     } else if (sndidx == -1) {
-        model = *(void **)(arg0 + 0x74);
+        model = arg0->node;
     } else {
         model = (void *)sndidx;
     }
     switch (type) {
     case 0x2000000:
-        p = (char *)MBNewPsysDefault(gIdentityMatrix, model, 0, 1);
+        p = MBNewPsysDefault(gIdentityMatrix, model, 0, 1);
         if (p != NULL) {
             MBPsysSetEVolume(p, 0.2f, 0.0f);
             if (1.0 != f48) {
@@ -779,7 +779,7 @@ void PsfxDoParticle(u8 *arg0, PlyrSfx *arg1, s32 arg2) {
         break;
     case 0x1000000:
     default:
-        p = (char *)MBNewPsysDefault(gIdentityMatrix, model, 0, 1);
+        p = MBNewPsysDefault(gIdentityMatrix, model, 0, 1);
         MBPsysSetPTime(p, 360.0f);
         if (1.0 != f48) {
             MBPsysScalePParm(p, 4, f48);
@@ -793,9 +793,9 @@ void PsfxDoParticle(u8 *arg0, PlyrSfx *arg1, s32 arg2) {
         ErrorPrintf(psfx_str_psys);
         return;
     }
-    *(f32 *)(p + 0x30) = arg1->offset[0];
-    *(f32 *)(p + 0x34) = arg1->offset[1];
-    *(f32 *)(p + 0x38) = arg1->offset[2];
+    p->mat[3][0] = arg1->offset[0];
+    p->mat[3][1] = arg1->offset[1];
+    p->mat[3][2] = arg1->offset[2];
     MBPsysSetPSpeed(p, rot);
     MBPsysSetPTex(p, sfxidx);
 }
@@ -848,7 +848,7 @@ void PlayerSfxInit(Player *ctx, PlyrSfx *e, void *arg) {
             if (e->snddesc[0] != 0) {
                 sprintf(tbuf, "%s%s", ctx->prefix, e->snddesc);
                 id = MBOX_ReallyFindObject(tbuf, ctx->geo_handle, ctx->geo_handle, 1);
-                node = (s32 *)AtreeFindMbidxNode((void *)ctx->atree_root, id);
+                node = (s32 *)AtreeFindMbidxNode(ctx->atree.root, id);
                 if (node != NULL) {
                     e->sndidx = *node;
                 } else {
@@ -882,13 +882,13 @@ void ClearAllPlyrData(void) {
 #pragma pop
 
 
-static inline void ClearItems(u8 *p, s32 n) {
+static inline void ClearItems(PlyrSfx *p, s32 n) {
     s32 i;
 
-    for (i = 0; i < n; i++, p += 0x50) {
-        if (!(*(u32 *)p & 0x0F000100) && *(s32 *)(p + 8) >= 0) {
-            ClearCustomEffect(*(s32 *)(p + 8));
-            *(s32 *)(p + 8) = -1;
+    for (i = 0; i < n; i++, p++) {
+        if (!(p->flags & 0x0F000100) && p->sfxidx >= 0) {
+            ClearCustomEffect(p->sfxidx);
+            p->sfxidx = -1;
         }
     }
 }
@@ -896,7 +896,7 @@ static inline void ClearItems(u8 *p, s32 n) {
 void ClearPlyrData(s32 idx) {
     PlyrData **pp = (PlyrData **)&gPlyrData[idx];
 
-    ClearItems((u8 *)(*pp)->sfx, (*pp)->numsfx);
+    ClearItems((*pp)->sfx, (*pp)->numsfx);
     (*pp)->initflag = 0;
 }
 

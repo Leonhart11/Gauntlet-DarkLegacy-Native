@@ -2,6 +2,7 @@
 #define GAME_WORLD_ITEMS_H
 
 #include "types.h"
+#include "game/objgrp.h"
 #include "game/atree.h"
 #include "game/worldobj.h"
 
@@ -39,18 +40,6 @@ typedef struct LookoutParam {
     /* 0x68 */ s16 next;
     /* 0x6A */ s16 param;
 } LookoutParam; /* 0x6C */
-
-/* An OBJGRP is the transform / node handle shared by every placed object.   */
-#ifndef GAME_OBJGRP_DEFINED
-#define GAME_OBJGRP_DEFINED
-typedef struct OBJGRP {
-    /* 0x00 */ f32 worldmat[4][4];
-    /* 0x40 */ f32 attn_pos[4];
-    /* 0x50 */ f32 coll_pos[4];
-    /* 0x60 */ struct mbnode* node;
-    /* 0x64 */ s32 flags;
-} OBJGRP; /* 0x68 */
-#endif
 
 /* Per-type static item description (loaded from the item-info resource).     */
 typedef struct iteminfodata {

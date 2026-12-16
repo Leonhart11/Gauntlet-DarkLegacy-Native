@@ -534,7 +534,7 @@ void BossCamBossCalc(void) {
 
     level_intro_state = 0;
     snap = 0;
-    mtx = (f32 *)((u8 *)gBossObj + 0x3D8);
+    mtx = gBossObj->initmat[0];
     gGameCamera[0xDC / 4] = gBossCamParams->maxdist;
     if (newcam != 0) {
         gGameCamera[0xDC / 4] *= BOSS_DIST_FACTOR;
@@ -565,7 +565,7 @@ void BossCamBossCalc(void) {
             pos[0] = gGameCamera[0xA4 / 4];
             pos[1] = gGameCamera[0xA8 / 4];
             pos[2] = gGameCamera[0xAC / 4];
-        } else if (gBossObj != NULL && *(u8 **)((u8 *)gBossObj + 4) != NULL) {
+        } else if (gBossObj != NULL && gBossObj->hdr != NULL) {
             f32 *src;
             f32 min[3];
             f32 max[3];
@@ -574,21 +574,21 @@ void BossCamBossCalc(void) {
                 GetBossAvgPos(look, min, max, 1, GetPlayerAvgPos(look, min, max, 1));
                 src = look;
             } else if (gBossCamParams->flags & 1) {
-                src = (f32 *)((u8 *)gBossObj + 0x4C);
+                src = gBossObj->attn_pos;
             } else {
-                src = (f32 *)((u8 *)gBossObj + 0x418);
+                src = gBossObj->initpos;
             }
-            p = (f32 *)((u8 *)gBossObj + 0x4C);
+            p = gBossObj->attn_pos;
             pos[0] = src[0] + off[0];
             pos[1] = src[1] + off[1];
             pos[2] = src[2] + off[2];
-            radius = *(f32 *)(*(u8 **)((u8 *)gBossObj + 4) + 0x78);
+            radius = gBossObj->hdr->hht;
         } else {
             p = pos;
             radius = 5.0f;
-            pos[0] = *(f32 *)((u8 *)gBossObj + 0x418) + off[0];
-            pos[1] = *(f32 *)((u8 *)gBossObj + 0x41C) + off[1];
-            pos[2] = *(f32 *)((u8 *)gBossObj + 0x420) + off[2];
+            pos[0] = gBossObj->initpos[0] + off[0];
+            pos[1] = gBossObj->initpos[1] + off[1];
+            pos[2] = gBossObj->initpos[2] + off[2];
         }
         dir[0] = gGameCamera[0xA4 / 4] - pos[0];
         dir[1] = gGameCamera[0xA8 / 4] - pos[1];
@@ -599,10 +599,10 @@ void BossCamBossCalc(void) {
         }
     } else {
         p = pos;
-        pos[0] = *(f32 *)((u8 *)gBossObj + 0x418) + off[0];
-        pos[1] = *(f32 *)((u8 *)gBossObj + 0x41C) + off[1];
-        pos[2] = *(f32 *)((u8 *)gBossObj + 0x420) + off[2];
-        radius = *(f32 *)(*(u8 **)((u8 *)gBossObj + 4) + 0x78);
+        pos[0] = gBossObj->initpos[0] + off[0];
+        pos[1] = gBossObj->initpos[1] + off[1];
+        pos[2] = gBossObj->initpos[2] + off[2];
+        radius = gBossObj->hdr->hht;
     }
 
     if (gBossCamParams->flags & 0x20) {

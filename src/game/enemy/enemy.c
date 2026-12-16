@@ -1833,9 +1833,9 @@ static inline f32 calc_enemy_to_player_distance(Enemy* e, Player* p)
     f32 distance;
 
     if (p->mikey_dropped_flag > 2) {
-        delta[0] = e->objgrp.coll_pos[0] - p->mikey_coll_pos[0];
-        delta[1] = e->objgrp.coll_pos[1] - p->mikey_coll_pos[1];
-        delta[2] = e->objgrp.coll_pos[2] - p->mikey_coll_pos[2];
+        delta[0] = e->objgrp.coll_pos[0] - p->mikey_objgrp.coll_pos[0];
+        delta[1] = e->objgrp.coll_pos[1] - p->mikey_objgrp.coll_pos[1];
+        delta[2] = e->objgrp.coll_pos[2] - p->mikey_objgrp.coll_pos[2];
         distance = sqrtf(delta[2] * delta[2] +
                              (delta[0] * delta[0] + delta[1] * delta[1]));
     } else {
@@ -2127,7 +2127,7 @@ static inline f32 get_face_ang(Enemy* e, int always)
     f32 angle;
     if (e->closest >= 0 && always) {
         if (gPlayers[e->closest].mikey_dropped_flag > 2) {
-            angle = get_yaw(gPlayers[e->closest].mikey_worldmat[3], &e->objgrp.worldmat[3][0]);
+            angle = get_yaw(gPlayers[e->closest].mikey_objgrp.worldmat[3], &e->objgrp.worldmat[3][0]);
         } else {
             angle = get_yaw(gPlayers[e->closest].pos, &e->objgrp.worldmat[3][0]);
         }
@@ -2230,7 +2230,7 @@ void move_logic01(s32 index)
     row01 = base + index * 916;
     dead0 = ((Enemy *)(row01 + ENEMY_POOL_OFF))->dead_end;
     e0 = row01 + 3608;
-    e = (Enemy*)(u8*)e0;
+    e = (Enemy*)e0;
     if (dead0 > 0) {
         stuck = 1;
     } else {
@@ -2276,7 +2276,7 @@ void move_logic01(s32 index)
         a = e->ang;
     } else {
         if (gPlayers[e->closest].mikey_dropped_flag > 2) {
-            e->ang = get_yaw(gPlayers[e->closest].mikey_worldmat[3], &e->objgrp.worldmat[3][0]);
+            e->ang = get_yaw(gPlayers[e->closest].mikey_objgrp.worldmat[3], &e->objgrp.worldmat[3][0]);
         } else {
             e->ang = get_yaw(gPlayers[e->closest].pos, &e->objgrp.worldmat[3][0]);
         }
@@ -2384,7 +2384,7 @@ void move_logic03(s32 index)
         }
         if (e->counter2 >= 0) {
             if (gPlayers[e->counter2].mikey_dropped_flag > 2) {
-                face = get_yaw(gPlayers[e->counter2].mikey_worldmat[3], &e->objgrp.worldmat[3][0]);
+                face = get_yaw(gPlayers[e->counter2].mikey_objgrp.worldmat[3], &e->objgrp.worldmat[3][0]);
             } else {
                 face = get_yaw(gPlayers[e->counter2].pos, &e->objgrp.worldmat[3][0]);
             }
@@ -3800,7 +3800,7 @@ void move_logic18(s32 index)
     }
     if (e->closest >= 0) {
         if (gPlayers[e->closest].mikey_dropped_flag > 2) {
-            a = get_yaw(gPlayers[e->closest].mikey_worldmat[3],
+            a = get_yaw(gPlayers[e->closest].mikey_objgrp.worldmat[3],
                         &e->objgrp.worldmat[3][0]);
         } else {
             a = get_yaw(gPlayers[e->closest].pos,
@@ -3908,7 +3908,7 @@ void move_logic19(s32 index)
     }
     if (e->closest >= 0) {
         if (gPlayers[e->closest].mikey_dropped_flag > 2) {
-            a = get_yaw(gPlayers[e->closest].mikey_worldmat[3], &e->objgrp.worldmat[3][0]);
+            a = get_yaw(gPlayers[e->closest].mikey_objgrp.worldmat[3], &e->objgrp.worldmat[3][0]);
         } else {
             a = get_yaw(gPlayers[e->closest].pos, &e->objgrp.worldmat[3][0]);
         }
@@ -4228,7 +4228,7 @@ static inline f32 m22_target_angle(Enemy* e) {
 
     if (t >= 0) {
         if (gPlayers[t].mikey_dropped_flag > 2) {
-            return get_yaw(gPlayers[t].mikey_worldmat[3], &e->objgrp.worldmat[3][0]);
+            return get_yaw(gPlayers[t].mikey_objgrp.worldmat[3], &e->objgrp.worldmat[3][0]);
         }
         return get_yaw(gPlayers[t].pos, &e->objgrp.worldmat[3][0]);
     }
@@ -4332,7 +4332,7 @@ void move_logic23(s32 index)
     }
     if (e->closest >= 0) {
         if (gPlayers[e->closest].mikey_dropped_flag > 2) {
-            a = get_yaw(gPlayers[e->closest].mikey_worldmat[3], &e->objgrp.worldmat[3][0]);
+            a = get_yaw(gPlayers[e->closest].mikey_objgrp.worldmat[3], &e->objgrp.worldmat[3][0]);
         } else {
             a = get_yaw(gPlayers[e->closest].pos, &e->objgrp.worldmat[3][0]);
         }
@@ -4919,9 +4919,9 @@ s32 set_turn_dir(Enemy* e)
      * (mikey_worldmat[3], the mikey OBJGRP embed) rather than from pos[]. */
     if (p->mikey_dropped_flag > 2) {
         dx = e->objgrp.worldmat[3][0] -
-             p->mikey_worldmat[3][0];
+             p->mikey_objgrp.worldmat[3][0];
         dz = e->objgrp.worldmat[3][2] -
-             p->mikey_worldmat[3][2];
+             p->mikey_objgrp.worldmat[3][2];
     } else {
         dx = e->objgrp.worldmat[3][0] -
              p->pos[0];
@@ -5067,7 +5067,7 @@ void do_enemies(void)
 
     death_touch = 0;
     {
-        f32 rate = gCurLevel->ene_speed * (f32)(u32)gFrameTicks;
+        f32 rate = gCurLevel->ene_speed * (f32)gFrameTicks;
 
         for (i = 0; i < 45; i++) {
             etype_speed[i] =
@@ -5156,7 +5156,7 @@ void do_enemies(void)
                     }
                     e->anim_done = (e->action == e->daction) ? -1 : 0;
                 }
-                ProcessSkinFX((f32*)&e->skinfx, (s32)e->objgrp.node, 0);
+                ProcessSkinFX(&e->skinfx, e->objgrp.node, 0);
                 UpdateObjWorldMat(&e->objgrp);
                 break;
             case 6:
@@ -5215,7 +5215,7 @@ void do_enemies(void)
                             e->anim_done = 0;
                         }
                     }
-                    ProcessSkinFX((f32*)&e->skinfx, (s32)e->objgrp.node, 0);
+                    ProcessSkinFX(&e->skinfx, e->objgrp.node, 0);
                     cc = e->action;
                     if ((cc != E_HIT_REACT1 && cc != E_HIT_REACT2 && cc != E_DYING) ||
                         e->skinfx.nframes <= 0.0f) {

@@ -3,6 +3,8 @@
 
 #include "types.h"
 #include "game/atree.h"
+#include "game/objgrp.h"
+#include "game/skinfx.h"
 #include "game/worldobj.h"
 #include "game/world/worldcol.h"
 
@@ -86,19 +88,6 @@ struct atreeseq;
 struct animheader;
 struct objanimheader;
 
-/* -- OBJGRP (misc.h Id=2284, 0x68): world transform + collision block -- */
-#ifndef GAME_OBJGRP_DEFINED
-#define GAME_OBJGRP_DEFINED
-typedef struct OBJGRP {
-    f32 worldmat[4][4];      /* 0x00 */
-    f32 attn_pos[4];         /* 0x40 */
-    f32 coll_pos[4];         /* 0x50 */
-    struct mbnode *node;     /* 0x60 */
-    s32 flags;               /* 0x64 */
-} OBJGRP;                     /* size 0x68 */
-#endif
-
-
 /* -- E_ATTRIBUTES (misc.h Id=3246, 0x14): per-enemy combat attributes -- */
 typedef struct E_ATTRIBUTES {
     f32 invspeed;            /* 0x00 */
@@ -113,16 +102,6 @@ typedef struct ACTIONANIM {
     s32 animidx;             /* 0x00 */
     s32 nframes;             /* 0x04 */
 } ACTIONANIM;                /* size 0x08 */
-
-/* -- skinfx (misc.h Id=3250, 0x18): skin/texture FX playback -- */
-typedef struct skinfx {
-    f32 nframes;             /* 0x00 */
-    f32 frame;               /* 0x04 */
-    f32 rate;                /* 0x08 */
-    s32 texidx;              /* 0x0C */
-    s32 repeat;              /* 0x10 */
-    f32 ambientadd;          /* 0x14 */
-} skinfx;                    /* size 0x18 */
 
 /* ==================================================================== *
  *  Enemy - the active enemy record (0x394 / 916 bytes)                  *

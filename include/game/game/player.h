@@ -3,6 +3,8 @@
 
 #include "types.h"
 #include "game/atree.h"
+#include "game/objgrp.h"
+#include "game/skinfx.h"
 #include "game/worldobj.h"
 
 #ifdef __cplusplus
@@ -426,17 +428,11 @@ typedef struct Player {
     /* 0x0060 */ u8  pad_0060[4];     /* OBJGRP.attn_pos[3] */
     /* 0x0064 */ f32 effectpos[3];     /* effect/attach position [sfx.c grid pass] */
     /* 0x0070 */ u8  pad_0070[4];     /* OBJGRP.coll_pos[3] */
-    /* 0x0074 */ u8* node;           /* scene node (parent/grab reparent target) [player.c] */
+    /* 0x0074 */ struct mbnode* node;           /* scene node (parent/grab reparent target) [player.c] */
     /* 0x0078 */ s32 objgrp_flags;      /* cleared beside p->node in load_player_geo /
                                       * remove_player_geo (VERIFIED: not padding --
                                       * teardown zero-block) [player.c] */
-    /* 0x007C */ s32** atree_root;     /* moving-platform record [player.c do_players] */
-    /* 0x0080 */ u8  pad_0080[0x18];  /* atree.animinfo 0x00..0x18 (seqheader..transfrac) */
-    /* 0x0098 */ f32 atree_frame;     /* combo window timestamp read at the motion
-                                      * phase exit [pmotion.c] */
-    /* 0x009C */ u8  pad_009C[4];     /* atree.animinfo.animseq0/active */
-    /* 0x00A0 */ f32 atree_starttime;   /* advanced while select overlay is up [player.c] */
-    /* 0x00A4 */ u8  pad_00A4[0x20];  /* atree.animinfo.transtime.. + nanodes/firstanode/anodeinfo */
+    /* 0x007C */ struct atree atree;  /* player model tree, ends at 0xC4 */
     /* 0x00C4 */ f32 angles[3];      /* orientation angles fed to CreateYPRMatrix(&mat,
                                       * &angles); angles[1] is the heading/yaw written
                                       * beside p->move_yaw (VERIFIED: pmotion.c passes
@@ -490,29 +486,28 @@ typedef struct Player {
     /* 0x06B8 */ struct Player* grab_partner; /* grabbed/carried partner [pmotion.c] */
     /* 0x06BC */ struct Player* grab_pending; /* pending grab request [pmotion.c] */
     /* 0x06C0 */ char prefix[8];      /* PDB player.prefix (model name prefix) */
-    /* 0x06C8 */ void* shadow;       /* secondary MBTree node (weapon/shadow) [pmotion.c] */
-    /* 0x06CC */ void* lhand;      /* effect anchor node [pmotion.c] */
-    /* 0x06D0 */ void* hand_node;    /* off-hand FX parent: shield objects, weapon-hold tree [player.c] */
-    /* 0x06D4 */ void* weapon_node;  /* weapon FX parent: wand/gem objects, breath familiars [player.c] */
+    /* 0x06C8 */ struct mbnode* shadow;       /* secondary MBTree node (weapon/shadow) [pmotion.c] */
+    /* 0x06CC */ struct mbnode* lhand;      /* effect anchor node [pmotion.c] */
+    /* 0x06D0 */ struct mbnode* hand_node;    /* off-hand FX parent: shield objects, weapon-hold tree [player.c] */
+    /* 0x06D4 */ struct mbnode* weapon_node;  /* weapon FX parent: wand/gem objects, breath familiars [player.c] */
     /* 0x06D8 */ s32 glow;      /* cleared with grab_node in the teardown block [player.c] */
-    /* 0x06DC */ void* grab_node;    /* node handed to PlayerSetGrabbed as the carry parent;
+    /* 0x06DC */ struct mbnode* grab_node;    /* node handed to PlayerSetGrabbed as the carry parent;
                                       * stored from the model's node in load_player_geo and
                                       * zeroed beside it (VERIFIED: not padding -- teardown
                                       * store/clear pair) [pmotion.c/player.c] */
-    /* 0x06E0 */ void* weaphold_node;   /* node hidden/shown with the weapon-hold FX tree [player.c] */
+    /* 0x06E0 */ struct mbnode* weaphold_node;   /* node hidden/shown with the weapon-hold FX tree [player.c] */
     /* 0x06E4 */ struct atree weaphold_tree; /* runtime weapon FX, ends at 0x72C */
-    /* 0x072C */ void* pup_object;      /* held powerup weapon model [player.c] */
-    /* 0x0730 */ void* shield_object;   /* reflect/x-ray shield model (parent hand_node) [player.c] */
-    /* 0x0734 */ void* wand_object;     /* levitate/anti-death wand model (parent weapon_node) [player.c] */
+    /* 0x072C */ struct mbnode* pup_object;      /* held powerup weapon model [player.c] */
+    /* 0x0730 */ struct mbnode* shield_object;   /* reflect/x-ray shield model (parent hand_node) [player.c] */
+    /* 0x0734 */ struct mbnode* wand_object;     /* levitate/anti-death wand model (parent weapon_node) [player.c] */
     /* 0x0738 */ s32 death_effect;      /* StartDeathFX effect id, < 0 when off [player.c] */
-    /* 0x073C */ void* cloak;    /* node handle, MBRemoveNode-cleaned (VERIFIED: not padding -- remove_player_geo teardown) [player.c] */
-    /* 0x0740 */ void* marker_object;   /* overhead marker model [player.c] */
+    /* 0x073C */ struct mbnode* cloak;    /* node handle, MBRemoveNode-cleaned (VERIFIED: not padding -- remove_player_geo teardown) [player.c] */
+    /* 0x0740 */ struct mbnode* marker_object;   /* overhead marker model [player.c] */
     /* 0x0744 */ s32 dmgdbgnode;      /* cleared with the attachment nodes in load_player_geo [player.c] */
     /* 0x0748 */ struct atree familiar;   /* attached familiar [player.c PlayerProcessSkinFX] */
     /* 0x0790 */ struct atree special_anim; /* runtime powerup overlay, ends at 0x7D8 */
     /* 0x07D8 */ s32 wtreeidx;        /* PDB player.wtreeidx (no GC consumer) */
-    /* 0x07DC */ f32 skinfx_timer;   /* SetSkinFX/ProcessSkinFX state head [player.c] */
-    /* 0x07E0 */ u8  pad_07E0[0x14];  /* rest of PDB struct skinfx (0x18) */
+    /* 0x07DC */ struct skinfx skinfx; /* SetSkinFX/ProcessSkinFX state [player.c] */
     /* 0x07F4 */ s32 geo_handle;     /* loaded model/geo handle (load_player_model) [player.c] */
     /* 0x07F8 */ s32 texmod_id;      /* AddSpecialTexmod result, -1 when none [player.c] */
     /* 0x07FC */ f32 ambientadd;      /* rune-near display pulse [player.c] */
@@ -623,44 +618,15 @@ typedef struct Player {
     /* 0x0962 */ s16 grab_flags;     /* grab variant flags [pmotion.c/player.c] */
     /* 0x0964 */ s16 hud_flags;      /* 0x20 = attached (lha in target) [player.c] */
     /* 0x0966 */ s16 hud_flags2;     /* 1 = info written, 2 = runes written [player.c] */
-    /* 0x0968 */ void* gem_object;   /* thunder/lightning gem model [player.c] */
+    /* 0x0968 */ struct mbnode* gem_object;   /* thunder/lightning gem model [player.c] */
     /*
-     * Mikey powerup block (0x096C..0x0A22): the GC image of Xbox player's
-     * `struct atree mikey_obj_atree` (0x48) + `struct OBJGRP mikey_objgrp`
-     * (0x68) + `short mikey_dropped_flag` (misc.h player @0xAD0/0xB18/0xB80;
-     * constant GC->Xbox delta +0x164 on both flanks: anchor_pos 0x838->0x99C,
-     * col_radius 0x850->0x9B4, mikey_dropped_flag 0xA1C->0xB80, weakening_elapsed
-     * 0xA2C->heartbeat 0xB90).  GC keeps both embeds at full Xbox size; the
-     * per-member picture below is fixed by player.c's own PlayerMikeyState
-     * view struct (atree@0x96C, anim_state@0x9A4, matrix@0x9B4,
-     * saved_pos@0x9F4, fx_pos@0xA04, node@0xA14, field_A18@0xA18,
-     * state@0xA1C) and by the enemy.c/gamemain.c range-to-player readers.
-     * Declared as scalars/arrays-of-scalars per
-     * claim.law.embedded-struct-member-whole-tu-cascade (no new aggregate
-     * member may enter this shared header).
+     * Mikey powerup block: Xbox player's `struct atree mikey_obj_atree` (0x48),
+     * `struct OBJGRP mikey_objgrp` (0x68) and `short mikey_dropped_flag`.
+     * mikey_objgrp.coll_pos is the alternative position that enemies range
+     * against while mikey_dropped_flag > 2.
      */
-    /* 0x096C */ void* mikey_obj_atree;    /* mikey atree embed head = atree.root; AtreeDelete/AtreeInit
-                                      * take its address (VERIFIED: not padding -- remove_player_geo
-                                      * teardown, dup call site; PlayerMikeyState.atree) [player.c] */
-    /* 0x0970 */ u8  pad_0970[0x34]; /* atree.animinfo interior 0x970..0x9A4 (no GC consumer) */
-    /* 0x09A4 */ s16 mikey_anim_state; /* PlayerMikeyState.anim_state (= atree.animinfo.repeat,
-                                        * +0x38 into the embed); set 1 at hatch [player.c] */
-    /* 0x09A6 */ u8  pad_09A6[0xE];  /* atree tail: animinfo.stage(2) + nanodes(4) +
-                                      * firstanode(4) + anodeinfo(4) (no GC consumer) */
-    /* 0x09B4 */ f32 mikey_worldmat[4][4]; /* mikey OBJGRP.worldmat; [3][0]/[3][2] are the
-                                            * chase-bearing alt position read when mikey_dropped_flag > 2
-                                            * [enemy.c set_turn_dir; player.c PlayerMikeyState.matrix] */
-    /* 0x09F4 */ f32 mikey_attn_pos[4];    /* mikey OBJGRP.attn_pos (PlayerMikeyState.saved_pos
-                                            * covers [0..2]) [player.c] */
-    /* 0x0A04 */ f32 mikey_coll_pos[4];    /* mikey OBJGRP.coll_pos; [0..2] is the alt position
-                                            * enemies range against when mikey_dropped_flag > 2
-                                            * [enemy.c EnemyCollidePlayer, gamemain.c; player.c
-                                            * PlayerMikeyState.fx_pos feeds StartGemFX] */
-    /* 0x0A14 */ void* mikey_objgrp_node;    /* mikey OBJGRP.node, MBRemoveNode(type=1)-cleaned (VERIFIED:
-                                      * not padding -- remove_player_geo teardown; the "mikey objgrp"
-                                      * ErrorPrintf names it) [player.c] */
-    /* 0x0A18 */ s32 mikey_objgrp_flags; /* mikey OBJGRP.flags; zeroed at hatch
-                                          * (PlayerMikeyState.field_A18) [player.c] */
+    /* 0x096C */ struct atree mikey_obj_atree; /* ends at 0x9B4 */
+    /* 0x09B4 */ struct OBJGRP mikey_objgrp;
     /* 0x0A1C */ s16 mikey_dropped_flag;      /* mikey powerup state machine (Xbox mikey_dropped_flag):
                                       * 0 = off, 1 = hatch pending (set when flags &
                                       * SPECIAL_MIKEY=0x100000), 2 = hatched, ++ per live tick,

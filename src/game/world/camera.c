@@ -1161,10 +1161,10 @@ void camera_run_mode(s32 camIdx) {
     f32 normalizeGameMode[3];
     u8 runModePad[0x1C];
 
-    if (cam->camobj != 0 && *(u32 *)((u8 *)cam->camobj + 0x60) == 0) {
+    if (cam->camobj != 0 && (u32)cam->camobj->node == 0) {
         cam->camobj = 0;
     }
-    if (cam->attnobj != 0 && *(u32 *)((u8 *)cam->attnobj + 0x60) == 0) {
+    if (cam->attnobj != 0 && (u32)cam->attnobj->node == 0) {
         cam->attnobj = 0;
     }
 
@@ -1390,16 +1390,16 @@ void camera_run_mode(s32 camIdx) {
         playerObject = 0;
 found_player_object:
         cam->camobj = (struct OBJGRP *)playerObject;
-        if (cam->camobj != 0 && *(u32 *)((u8 *)cam->camobj + 0x60) != 0) {
-            cam->wpos[0] = *(f32 *)((u8 *)cam->camobj + 0x40);
-            cam->wpos[1] = *(f32 *)((u8 *)cam->camobj + 0x44);
-            cam->wpos[2] = *(f32 *)((u8 *)cam->camobj + 0x48);
+        if (cam->camobj != 0 && (u32)cam->camobj->node != 0) {
+            cam->wpos[0] = cam->camobj->attn_pos[0];
+            cam->wpos[1] = cam->camobj->attn_pos[1];
+            cam->wpos[2] = cam->camobj->attn_pos[2];
         }
         if (attentionMode == 3 || (u32)(attentionMode - 5) <= 4) {
             if (cam->attnobj != 0) {
-                cam->attn[0] = *(f32 *)((u8 *)cam->attnobj + 0x40);
-                cam->attn[1] = *(f32 *)((u8 *)cam->attnobj + 0x44);
-                cam->attn[2] = *(f32 *)((u8 *)cam->attnobj + 0x48);
+                cam->attn[0] = cam->attnobj->attn_pos[0];
+                cam->attn[1] = cam->attnobj->attn_pos[1];
+                cam->attn[2] = cam->attnobj->attn_pos[2];
             }
         } else if (attentionMode == 2) {
             get_attn_pos_8002C9A8(camIdx, &cam->attn[0]);
@@ -2351,7 +2351,7 @@ void camera_mode_target(s32 arg0) {
 
     reset = (cam->camobj == NULL) ? -1 : 0;
     cam->camobj = (struct OBJGRP *)FindTarget();
-    if (cam->camobj != NULL && *(u32 *)((u8 *)cam->camobj + 0x60) != 0) {
+    if (cam->camobj != NULL && (u32)cam->camobj->node != 0) {
         if (reset != 0) {
             cam->trans_mode = 0;
         }
@@ -2364,9 +2364,9 @@ void camera_mode_target(s32 arg0) {
             cam->trans_mode++;
             /* fallthrough */
         case 1:
-            cam->attn[0] = *(f32 *)((u8 *)cam->camobj + 0x40);
-            cam->attn[1] = *(f32 *)((u8 *)cam->camobj + 0x44);
-            cam->attn[2] = *(f32 *)((u8 *)cam->camobj + 0x48);
+            cam->attn[0] = cam->camobj->attn_pos[0];
+            cam->attn[1] = cam->camobj->attn_pos[1];
+            cam->attn[2] = cam->camobj->attn_pos[2];
             x = cam->attn[0] - cam->wpos[0];
             y = cam->attn[1] - cam->wpos[1];
             z = cam->attn[2] - cam->wpos[2];
@@ -2450,9 +2450,9 @@ void camera_mode_target(s32 arg0) {
             break;
         }
         if (cam->trans_mode != 1) {
-            cam->wpos[0] = *(f32 *)((u8 *)cam->camobj + 0x40);
-            cam->wpos[1] = *(f32 *)((u8 *)cam->camobj + 0x44);
-            cam->wpos[2] = *(f32 *)((u8 *)cam->camobj + 0x48);
+            cam->wpos[0] = cam->camobj->attn_pos[0];
+            cam->wpos[1] = cam->camobj->attn_pos[1];
+            cam->wpos[2] = cam->camobj->attn_pos[2];
             CreateYPRMatrix(m, &cam->pyr[0]);
             in[0] = 0.0f;
             in[1] = 0.0f;

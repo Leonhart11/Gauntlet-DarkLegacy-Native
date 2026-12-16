@@ -189,7 +189,7 @@ void DoGoodWizard(void) {
     case 3:
         menu->wiz.tree.root = AtreeInit(AtreeMatch(sItemFile1Buf, "WIZARD", 1), &menu->wiz.tree, 0, 0x881880);
         menu->wiz.tree.animinfo.repeat = 1;
-        *(obj = &menu->wiz.node) = (void *)MBNewNode((mbnode *)gFxNodeRoot, gIdentityMatrix, 1);
+        *(obj = &menu->wiz.node) = (void *)MBNewNode(gFxNodeRoot, gIdentityMatrix, 1);
         MBNodeSetParent((mbnode *)menu->wiz.tree.root->obj, (mbnode *)menu->wiz.node);
         menu->wiz.flags = 0;
         if (gBossType == 0x2A || gBossType == 0x2B) {
@@ -414,7 +414,7 @@ void DoGoodWizard(void) {
         if (good_wiz_exit_timer <= wiz_exit_min) {
             for (i = 0; i < 4; i++) {
                 if (gPlayers[i].state == 1) {
-                    SetSkinFX(&gPlayers[i].skinfx_timer, gDeathLightFx, 10, 1, 0.5f);
+                    SetSkinFX(&gPlayers[i].skinfx, gDeathLightFx, 10, 1, 0.5f);
                 }
             }
             good_wiz_state++;

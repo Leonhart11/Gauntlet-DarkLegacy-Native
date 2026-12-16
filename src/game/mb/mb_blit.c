@@ -232,7 +232,7 @@ void mbBlitSetupVerts(MBBlit *arg0, f32 u0, f32 u1, f32 v0, f32 v1) {
     f32 w;
     f32 h;
 
-    info = MBRomTexPtr(*(s32 *)((u8 *)arg0 + 4));
+    info = MBRomTexPtr(arg0->tex_idx);
     if (arg0->flags & 0x20) {
         t = u0;
         u0 = u1;
@@ -246,16 +246,16 @@ void mbBlitSetupVerts(MBBlit *arg0, f32 u0, f32 u1, f32 v0, f32 v1) {
     w = M2C_FIELD(info, u16 *, 0xA);
     h = M2C_FIELD(info, u16 *, 0xC);
     if (u0 >= 0.0f) {
-        M2C_FIELD(arg0, s16 *, 0x14) = 16.0 * (u0 * w) + 0.5;
+        arg0->s_left = 16.0 * (u0 * w) + 0.5;
     }
     if (u1 >= 0.0f) {
-        M2C_FIELD(arg0, s16 *, 0x16) = 16.0 * (u1 * w) + 0.5;
+        arg0->s_right = 16.0 * (u1 * w) + 0.5;
     }
     if (v0 >= 0.0f) {
-        M2C_FIELD(arg0, s16 *, 0x18) = 16.0 * (v0 * h) + 0.5;
+        arg0->t_top = 16.0 * (v0 * h) + 0.5;
     }
     if (v1 >= 0.0f) {
-        M2C_FIELD(arg0, s16 *, 0x1A) = 16.0 * (v1 * h) + 0.5;
+        arg0->t_bot = 16.0 * (v1 * h) + 0.5;
     }
 }
 void mbBlitCalcRect(MBBlit *arg0, s32 *arg1, s32 *arg2, f32 *arg3) {
@@ -393,7 +393,7 @@ void mbBlitProject(MBBlit *arg0, s32 arg1, s32 arg2) {
     flags = 0;
     g = gWinGlobals;
     if (arg1 < 0 || arg2 < 0) {
-        info = MBRomTexPtr(*(s32 *)((u8 *)arg0 + 4));
+        info = MBRomTexPtr(arg0->tex_idx);
         if (arg1 < 0) {
             arg1 = M2C_FIELD(info, u16 *, 0xA);
             if ((M2C_FIELD(info, u16 *, 2) & 1) && !(arg0->flags & 0x01000000)) {
@@ -903,14 +903,14 @@ void DrawBlit(MBBlit* b) {
     }
 
     flags = b->flags;
-    drawMode = *(s32*)(*(u8**)((u8*)window + 64) + 692);
+    drawMode = window->texture_p->mip_k;
     pbBlitSetTexture(texture);
     pbBlitSetDrawRegs(flags, 0, drawMode);
 
     x0i = b->x + window->blit_p->screen_left;
-    x1i = x0i + (u16)b->width;
+    x1i = x0i + b->width;
     y0i = b->y + window->blit_p->screen_top;
-    y1i = y0i + (u16)b->height;
+    y1i = y0i + b->height;
 
     SetMultiPassTextureParams(0);
     SetCullMode(0);
@@ -926,11 +926,11 @@ void DrawBlit(MBBlit* b) {
     v1 = ((f32)((s32)b->t_bot - 8) / (f32)textureHeight) / 16.0f;
 
     x0 = (f32)(b->x * 2) / (f32)window->blit_p->screen_width - 1.0f;
-    x1 = (f32)((b->x + (u16)b->width) * 2) /
+    x1 = (f32)((b->x + b->width) * 2) /
              (f32)window->blit_p->screen_width - 1.0f;
     y0 = 1.0f - (f32)(b->y * 2) /
              (f32)window->blit_p->screen_height;
-    y1 = 1.0f - (f32)((b->y + (u16)b->height) * 2) /
+    y1 = 1.0f - (f32)((b->y + b->height) * 2) /
              (f32)window->blit_p->screen_height;
     z = (f32)(b->z * 2) /
             (f32)window->frame_p->zmax - 1.0f;

@@ -3,6 +3,7 @@
 
 #include "types.h"
 #include "game/atree.h"
+#include "game/skinfx.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -365,9 +366,9 @@ s32 AddItemHitCol(f32 *pos, s32 arg1, s32 arg2);
 s32 AddEnemyHitCol(f32 *pos, f32 *mat, s32 arg2, s32 arg3, s32 arg4, f32 scale);
 
 /* skin fx and damage debug shapes */
-void SetSkinFX(void *arg0, s32 arg1, s32 arg2, s32 arg3, f32 farg0);
-s32 ProcessSkinFX(f32 *arg0, s32 arg1, s32 arg2);
-void DoProcessSkinFX(f32 *arg0, s32 arg1, u8 *arg2);
+void SetSkinFX(skinfx *fx, s32 texidx, s32 nframes, s32 repeat, f32 rate);
+s32 ProcessSkinFX(skinfx *fx, struct mbnode *node, struct mbnode *skip);
+void DoProcessSkinFX(skinfx *fx, struct mbnode *node, struct mbnode *skip);
 u8 *DmgFxConeAdd(f32 a, f32 b, f32 c, f32 d, void *parent, f32 *pos, s32 arg2);
 u8 *DmgFxCircleAdd(f32 a, f32 c, f32 d, void *parent, f32 *pos, s32 arg2);
 void DmgFxConeUpdate(u8 *obj, s32 flag, f32 a, f32 b, f32 c, f32 d);

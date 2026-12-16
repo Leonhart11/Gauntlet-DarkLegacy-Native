@@ -311,7 +311,7 @@ void get_player_pos(s32 playerIdx, s32 mode) {
                 k++;
             } while (k < 16);
             if (found >= 0) {
-                MBNodeSetParent((mbnode *)p->node, (mbnode *)*(void**)(other->node + 0x74));
+                MBNodeSetParent(p->node, other->node->parent);
                 p->floor_wobj = other->floor_wobj;
                 break;
             }
@@ -339,7 +339,7 @@ void get_player_pos(s32 playerIdx, s32 mode) {
             } else {
                 p->floor_base = FloorPos(p->pos, 1, p->pos[1], 0.5f);
                 p->pos[1] = p->floor_base;
-                MBNodeSetParent((mbnode *)p->node, (mbnode *)*(void**)(other->node + 0x74));
+                MBNodeSetParent(p->node, other->node->parent);
                 p->floor_wobj = other->floor_wobj;
                 ErrorPrintf("Can't find start near other player");
             }
@@ -894,9 +894,9 @@ void PlayerMotion(Player* p) {
     speedScale = movement * p->joy_mul;
 
     if (gBossRuneState == 2) {
-        dpos[0] = *(f32*)((u8 *)gBossObj + 0x3C) - *(f32*)(motion + 0x30);
-        dpos[1] = *(f32*)((u8 *)gBossObj + 0x40) - *(f32*)(motion + 0x34);
-        dpos[2] = *(f32*)((u8 *)gBossObj + 0x44) - *(f32*)(motion + 0x38);
+        dpos[0] = gBossObj->worldpos[0] - *(f32*)(motion + 0x30);
+        dpos[1] = gBossObj->worldpos[1] - *(f32*)(motion + 0x34);
+        dpos[2] = gBossObj->worldpos[2] - *(f32*)(motion + 0x38);
         { f32 tz_ = dpos[2]; f32 tw_ = atan2(dpos[0], tz_); heading = tw_; }
         speedScale = 0.0f;
         facing = heading;
@@ -1279,8 +1279,7 @@ void PlayerMotion(Player* p) {
             specialCritter = 0;
             if (item >= 0x10000) {
                 critterIndex = item & 0xFFFF;
-                if (*(s16*)(*(u8**)((u8*)gCritterPool[critterIndex].hdr + 0x120) +
-                            0x20) == 4) {
+                if (gCritterPool[critterIndex].hdr->desc->etype == 4) {
                     specialCritter = 1;
                 }
             } else {
@@ -1337,7 +1336,7 @@ void PlayerMotion(Player* p) {
 
 detach_floor:
     p->floor_wobj = NULL;
-    MBNodeSetParent((mbnode *)p->node, (mbnode *)player_root_node);
+    MBNodeSetParent(p->node, (mbnode *)player_root_node);
     p->hud_flags |= 1;
     p->floor_base = gWorldFloorMinY;
     p->floor_cur = gWorldFloorMinY;
@@ -1493,7 +1492,7 @@ collision_done:
 
         if (critterIndex >= 0) {
             p->coll_flags |= 0x10;
-            if (*(s16*)(*(u8**)((u8*)gCritterPool[critterIndex].hdr + 0x120) + 0x20) ==
+            if (gCritterPool[critterIndex].hdr->desc->etype ==
                 4) {
                 specialCritter = 1;
             }
@@ -2767,11 +2766,11 @@ store_motion_state:
             }
 
             if ((p->flags & 1) != 0) {
-                u8* root = (u8*)p->atree_root;
+                u8* root = (u8*)p->atree.root;
                 PF(PF(root, 0, void*), 0x34, f32) =
                     (f32)(1.5 + PF(PF(root, 0x1C, u8*), 0x64, f32));
             } else {
-                u8* root = (u8*)p->atree_root;
+                u8* root = (u8*)p->atree.root;
                 PF(PF(root, 0, void*), 0x34, f32) =
                     PF(PF(root, 0x1C, u8*), 0x64, f32);
             }
@@ -2802,7 +2801,7 @@ player_motion_grab_update:
             } else {
                 grabKind = p->char_type;
             }
-            stickAngle = p->atree_frame;
+            stickAngle = p->atree.animinfo.frame;
 
             switch (p->action) {
             case 88:
@@ -3312,7 +3311,7 @@ s32 PlayerKnockback(Player *obj, f32 *out, f32 facing) {
         if (!(prev & 0x1000000)) {
             AddPlayerHitCol(obj->col_pos, prev, 0);
         }
-        SetSkinFX(&obj->skinfx_timer, gWhiteTex, 1, 1, 1.0f);
+        SetSkinFX(&obj->skinfx, gWhiteTex, 1, 1, 1.0f);
     } else if (flags & 0x80) {
         ret = 2;
     }
@@ -3995,7 +3994,7 @@ int PlayerNewFloor(FloorCollisionResult *a, Player *b, f32 *out) {
         out[2] = 0.0f;
         return 0;
     }
-    CopyMat3(a->mtx[0], b->shadow);
+    CopyMat3(a->mtx[0], b->shadow->mat[0]);
     ret = PlayerCheckFloor(b, a->obj, out);
     if (a->obj != NULL && (a->obj->flags & 8)) {
         h = fqdist(out[0], out[2]);

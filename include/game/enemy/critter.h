@@ -3,6 +3,7 @@
 
 #include "types.h"
 #include "game/atree.h"
+#include "game/skinfx.h"
 #include "game/mbnode.h"
 
 #ifdef __cplusplus
@@ -290,18 +291,6 @@ typedef struct CritterHeader {
     u8 _pad13C[4];
 } CritterPackedType;
 
-/* -- CritterSkinFx (0x18): the per-critter skin-effect state block at
- *    Critter+0x0E0.  Xbox crit_inst carries `struct skinfx skinfx` here and
- *    the GC passes its address straight to SetSkinFX/ProcessSkinFX. -- */
-typedef struct CritterSkinFx {
-    f32 nframes;              /* 0x00 */
-    f32 frame;                /* 0x04 */
-    f32 rate;                 /* 0x08 */
-    s32 texidx;               /* 0x0C */
-    s32 repeat;               /* 0x10 */
-    f32 ambientadd;           /* 0x14 */
-} CritterSkinFx;              /* size 0x18 */
-
 /* -- CritterTargetInfo (0x24): one resolved target slot; Critter has four at
  *    +0x12C.  Xbox crit_target.  Every consumer in critter.c walks this array
  *    with an explicit 0x24 stride from `pidx` or `dist`. -- */
@@ -383,7 +372,7 @@ typedef struct Critter {
     struct mbnode *dmgdbgnode; /* 0x0D4 crit_inst.dmgdbgnode                    */
     u32  coldbgnode;          /* 0x0D8 emitter-present flag                    */
     struct mbnode *noskinfxnode;/* 0x0DC crit_inst.noskinfxnode (hdr->noskinfxidx) */
-    CritterSkinFx skinfx;     /* 0x0E0 SetSkinFX/ProcessSkinFX state block    */
+    struct skinfx skinfx;     /* 0x0E0 SetSkinFX/ProcessSkinFX state block    */
     f32 inityaw;              /* 0x0F8 facing yaw the critter spawned with    */
     f32 curyaw;               /* 0x0FC current facing yaw (CritterRotate)     */
     f32 headyaw;              /* 0x100 NodeLookAtPos headnode yaw output      */

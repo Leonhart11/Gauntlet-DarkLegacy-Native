@@ -5399,7 +5399,7 @@ process_item:
         StartGemFX(b->objgrp.worldmat[3], 256);
         break;
     }
-    flag = ((s8)b->opener == -1) ? 8 : 15;
+    flag = (b->opener == -1) ? 8 : 15;
     if (ret != 0) {
         if (flag < 0)
             b->activetime = 16;
@@ -5407,7 +5407,7 @@ process_item:
             b->activetime = flag;
         b->active |= 0x100;
         if (*(void**)&b->data.raw[0xC] != 0) {
-            if (*(void**)((u8*)b->objgrp.node + 116) != sItemsRootNode) {
+            if (b->objgrp.node->parent != sItemsRootNode) {
                 MBNodeSetParent(b->objgrp.node, sItemsRootNode);
                 UpdateObjWorldMat(&b->objgrp);
             }
