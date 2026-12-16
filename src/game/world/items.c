@@ -1,7 +1,7 @@
 /* game/world/items.c: 0x8005ace0-0x80067904, merged from 80 single-function units. */
 #include "types.h"
+#include "game/world/items.h"
 #include "game/options.h"
-#include "game/item.h"
 #include "game/enemy.h"
 #include "game/gamemode.h"
 #include "game/worldinfo.h"
@@ -106,6 +106,11 @@ typedef struct Transmitter {
     /* 0x24 */ void* node;
 } Transmitter; /* 0x28 */
 
+typedef struct MILESTONE {
+    OBJGRP objgrp;
+} MILESTONE; /* 0x68 */
+
+
 typedef struct RuneCameraVariants {
     s32 value[3];
 } RuneCameraVariants;
@@ -126,9 +131,6 @@ extern void* gWadAtreeHeaders[45];
 extern void* sItemsRootNode;
 /* ---- end unified declarations ---- */
 
-typedef struct MILESTONE {
-    OBJGRP objgrp;
-} MILESTONE; /* 0x68 */
 
 /* ---- .bss (0x802577F0): statics first, in definition order; then globals, in first-use order ---- */
 static f32 item_wobj_y[150];
@@ -138,11 +140,6 @@ static f32 item_wobj_endy[150];
 static f32 item_wobj_snd[150];
 static char tbuf[32];
 static f32 sPlayerStartYaw[14];
-/* see-thru state (used by the player see-thru code) */
-typedef struct SeeThruSlot {
-    s32 active;
-    u8 pad4[0x44];
-} SeeThruSlot; /* 0x48 */
 /* globals are laid out in reverse definition order */
 f32 lbl_8025EDD8[3];
 SeeThruSlot gSeeThruAtree[4];
@@ -181,7 +178,6 @@ extern s32 num_joined_players;
 extern f32 gGameTime;
 void PlayerGiveGold(s32, s32);
 void add_got_it(s32, s32, s32);
-extern s32 sSpecialItem10;
 extern void add_got_it(s32 player, s32 subtype, s32 count);
 extern void PlayerGiveGold(s32 player, s32 amount);
 extern s32 FindStringMessageListSub_8001FC4C(s32 a, char* name);
@@ -207,8 +203,6 @@ extern s32            sNumItemWobjs;
 extern s32            sVisibleSumCoinCount;
 extern s32            sUnusedItemState;
 extern s32            sUnusedResetState;
-extern s32            sSpecialItem10;
-extern s32            sSpecialItem13;
 extern s32            sSafeRockCount;
 extern s32            sPreviousSafeRockCount;
 extern void*           sKeyringAtree;
@@ -426,8 +420,6 @@ extern s32            sNumItemWobjs;
 extern s32            sVisibleSumCoinCount;
 extern s32            sUnusedItemState;
 extern s32            sUnusedResetState;
-extern s32            sSpecialItem10;
-extern s32            sSpecialItem13;
 extern s32            sSafeRockCount;
 extern s32            sPreviousSafeRockCount;
 extern void*           sKeyringAtree;
@@ -545,8 +537,6 @@ extern void *sDeathIconAtree;
 extern void *sChestAtree;
 extern s32 gBossType;
 extern s32 sUnusedResetState;
-extern s32 sSpecialItem13;
-extern s32 sSpecialItem10;
 extern s32 sUnusedItemState;
 extern s32 sNumItemWobjs;
 extern s32 gNextItemIdx;
@@ -584,8 +574,8 @@ void ResetItems(void) {
     gThermometerPos[0] = 0.0f;
     gThermometerPos[1] = 0.0f;
     gThermometerPos[2] = 0.0f;
-    sSpecialItem10 = 0;
-    sSpecialItem13 = 0;
+    sSpecialItem10 = NULL;
+    sSpecialItem13 = NULL;
     sItemRandSeed = pbLoad;
     sSafeRockCount = 0;
     sPreviousSafeRockCount = 0;
@@ -2148,7 +2138,7 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
             gThermometerPos[0] = matrix[12];
             gThermometerPos[1] = matrix[13];
             gThermometerPos[2] = matrix[14];
-            sSpecialItem10 = (s32)item;
+            sSpecialItem10 = item;
             break;
         case 14:
             if (instance != NULL) {
@@ -2167,7 +2157,7 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
             DATA_S32(4) = lbl_8011C8B8[DATA_S32(4)];
             break;
         case 13:
-            sSpecialItem13 = (s32)item;
+            sSpecialItem13 = item;
             break;
         }
         }
@@ -7389,8 +7379,8 @@ void* sKeyringAtree;
 iteminfo* sDeathItemInfo;
 s32 sNumItemWobjs;
 s32 sUnusedItemState;
-s32 sSpecialItem10;
-s32 sSpecialItem13;
+Item *sSpecialItem10;
+Item *sSpecialItem13;
 s32 sNumMilestones;
 s32 sNumTriggerCameras;
 Transmitter* gStartTransmitter;

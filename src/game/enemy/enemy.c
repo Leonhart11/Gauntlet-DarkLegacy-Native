@@ -1,7 +1,7 @@
 #include "game/enemy.h"
 #include "game/options.h"
 #include "game/mb_font.h"
-#include "game/item.h"
+#include "game/world/items.h"
 #include "game/gamemode.h"
 #include "game/worldobj.h"
 #include "game/world/worldcol.h"
@@ -495,7 +495,6 @@ extern s32 DeleteEffect(s32 idx, s32 mode);         /* sfx.c 0x80097790 */
 extern void* EnemyWallCollide(f32 rad, f32* from, f32* to, f32* hitnrm); /* world probe */
                                                     /* wall slide/deflect */
 extern s32 check_enemy_pos(f32* start, f32* out, s32 slot);
-extern s32 DoEnemyItemCollide(s32 index, f32* oldc, f32* newc, s32 moved);
                                                     /* player collide + damage */
 extern s32 EnemyStartMissile(void* enemy, f32* aimPosition, f32* pos, s32 kind);
 extern void StartEnemyDeathFX(f32* matrix);
@@ -512,7 +511,6 @@ static s32 num_etypes;
 static f32 faceang;      /* current retreat/turn base angle */
 extern WorldObj* enemy_wall_colobj; /* last world object hit by an enemy move */
 extern s32 slot_steal_count;
-extern s32 default_gen_count;
 extern Player gPlayers[4]; /* Four GC records, sizeof(Player) == 0x335C. */
 extern f32 gWallCollisionResult[][4];
 extern f32 ene_turn_rate[];  /* 0x8011BED8 per-type turn-rate table */ /* wall-slide scratch; [1] = output vector */
@@ -628,7 +626,6 @@ extern s32 move_blocked(f32* pos, s32 index);   /* wall/object clearance probe *
 extern s32 set_turn_dir(Enemy* e);   /* 0x8004CE38 left/right look-ahead probe dir */
 extern void find_closest_chest(s32 index); /* 0x80051568 guard-target refresh */
 struct Item;
-extern struct Item* sItems;                  /* item array base (stride 0xF0) */
 extern f32 angoff00[];    /* 0x8011C0C4 wander search-angle offsets */
 extern f32 angoff07[];    /* 0x8011C0A4 corner search-angle offsets */
 extern f32 angoff08[];    /* 0x8011C084 guard corner search-angle offsets */
@@ -636,9 +633,6 @@ extern f32 angoff20[];    /* 0x8011C044 flee corner search-angle offsets */
 extern f64 __frsqrte(f64 x);
 extern s32 sFlags;            /* 0x803445CC packed config flags */
 extern u64 gControllerButtons;      /* 0x803445C8 config-word pair (hi) + sFlags (lo) */
-extern LookoutParam sLookoutParams[]; /* 0x802584A8, 0x6C-byte waypoints */
-extern s32 sNumLookoutParams;      /* 0x80344900 prowl-node count */
-extern s32 sNumMilestones;      /* 0x8034491C milestone-node count */
 
 /* World-node tables owned by items.c: LookoutParam is 0x6C bytes and
  * MILESTONE is 0x68. Xbox MILESTONE contains one OBJGRP, corroborated by
@@ -651,7 +645,6 @@ typedef struct MILESTONE {
     OBJGRP objgrp;
 } MILESTONE;
 extern MILESTONE sMilestones[]; /* 0x8025B604; same view as gamemain.c */
-extern void GetMilestonePos(s32 idx, f32* out);  /* 0x80066054 */
 extern int find_next_milestone(int idx, f32 turn);        /* 0x800511D0 next-node picker */
 
 /* move_logic05 @0x80047844 (state 5, one of the two "wander" fallbacks reached
@@ -685,9 +678,7 @@ extern s32 find_neighbor_milestone(s32 ms, s32 nth); /* 0x8004C9DC */
 extern int sprintf(char* buf, const char* fmt, ...);
 extern int toupper(int c);
 struct Item;
-extern struct Item* PlaceItem(s32 a, s32 b, char* name, void* c);
 extern void StartBagFX(f32* pos, struct Item* ip, f32 z); /* toss carried item */
-extern void AddItemSub(struct Item* ip);           /* commit placed item */
 extern void SfxDeleteParented(struct mbnode* n, s32 a, s32 b);
 extern s32 gTriggerCameraState;
 extern s32 enemy_node_deleting;      /* node-delete reentry guard */
@@ -733,12 +724,8 @@ extern u32 jumptable_8011C25C[];
 extern void* FloorCollide(f32* pos, s32 a, s32 b, s32 mode, f32 x, f32 y, f32 z);
 /* FloorCollisionResult is declared near do_enemy_collide above. */
 extern FloorCollisionResult gFloorCollisionResult; /* 0x8023CAE0 */
-extern void* ItemCollide(f32 rad, f32* probe, f32* pos, s32 a, s32 b);
-extern s32 EnemyItemCollision(s32 a, void* obj);
 
 /* 0x8004C8CC - wall/object clearance probe shared by the move_logic set */
-extern void* ItemCollide(f32 rad, f32* probe, f32* pos, s32 a, s32 b);
-extern s32 EnemyItemCollision(s32 a, void* obj);
 
 /* 0x80045FE4 - enemy-vs-world-object damage (type from wobj flag nibble) */
 
@@ -4838,7 +4825,7 @@ s32 move_blocked(f32* pos, s32 index)
         result = 0;
     }
     if (result != 0) {
-        obj = ItemCollide(rad, probe, pos, 0, 0);
+        obj = ItemCollide(probe, pos, 0, 0, rad);
         if (obj != 0) {
             if (EnemyItemCollision(-1, obj) != 0) {
                 result = 0;
@@ -6633,7 +6620,7 @@ s32 check_enemy_pos(f32* start, f32* out, s32 slot)
     if (EnemyCollideEnemy(slot, start, pos, 0, (f32)half, hht, 0) >= 0) {
         return 0;
     }
-    obj = ItemCollide((f32)half, start, pos, 0, 0);
+    obj = ItemCollide(start, pos, 0, 0, (f32)half);
     if (obj != NULL && obj != e->generator) {
         if (EnemyItemCollision(-1, obj) != 0) {
             return 0;
@@ -6831,7 +6818,6 @@ extern s32   num_playing_players;
 extern s32   gen_model;
 extern s32   lbl_80344750;
 extern s32   lbl_8034474C;
-extern void* sGoodWizObj;
 extern char* shadowdesc[];
 struct atreeheader;
 extern s32   game_frame_count;

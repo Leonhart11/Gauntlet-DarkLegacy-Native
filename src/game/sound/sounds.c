@@ -13,6 +13,7 @@
 #include "game/audio/sndfx.h"
 #include "game/world/tower.h"
 #include "game/world/gauntworld.h"
+#include "game/world/items.h"
 
 /* Slice of Xbox audio_data (level_data.audio): stream name/area info. */
 struct audio_data {
@@ -96,8 +97,6 @@ extern s32 sSelectStreamHandle;
 extern s32 sSelectStreamState;
 extern s32 sCurSelectTrack;
 extern s32 sCurMusicVol;
-extern s32 sMusicSubState;
-extern s32 sMusicSubIndex;
 extern s32 gGameMode;
 extern s32 gTriggerCameraState;
 extern s32 wave_end_state;

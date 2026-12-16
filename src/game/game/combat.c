@@ -9,6 +9,10 @@
 #include "game/anim/atree.h"
 #include "game/world/worldcol.h"
 #include "game/world/gauntworld.h"
+#include "game/world/items.h"
+/* world/items.c, which defines it with the radius last; this order keeps
+ * PlayerStartMissile's schedule. */
+void *WeaponItemCollide(f32 radius, f32 *a, f32 *b, f32 *hit, s32 x, s32 owner);
 
 
 #ifndef offsetof
@@ -268,7 +272,6 @@ s32 WeaponStreakTex;
 extern Player gPlayers[4];
 extern u8 *gPlyrData[];
 extern s32 gBossType;
-extern void *sWeaponsBuf, *sPowerupsBuf;
 extern s32 gBossActive;
 extern s32 ene_exp_hit_alt[34];
 extern s32 ene_exp_kill_alt[34];
@@ -279,13 +282,11 @@ extern s32 ene_exp_kill[34];
 int msgPost(s32, s32, void *);
 s32 AddExp(s32, s32, s32);
 void start_magic(s32 player, f32 *position, u32 flags, s32 mode, f32 scale);
-void DeleteItem(void *, s32);
 s32 LineCylinderCollide(f32 *pos, f32 *a, f32 *b, f32 *out, s32 check, f32 radius, f32 height);
 void *EnemyTypeDesc(s32 id);
 s32 sprintf(char *, const char *, ...);
 s32 toupper(s32 c);
 void *WeaponWallCollide(f32 *a, f32 *b, f32 *out, f32 radius);
-void *WeaponItemCollide(f32 radius, f32 *a, f32 *b, f32 *hit, s32 x, s32 owner);
 s32 StartMissile(s32 owner, f32 *position, f32 *velocity, u32 damageType, MissileInfo *desc,
                  void *missileTree, s32 variant, u32 extraFlags, f32 scale, f32 damageMag);
 void ScaleFX(s32, f32, f32, f32);
@@ -295,7 +296,6 @@ void SfxSetPhysics(s32, f32 *, f32 *, f32, f32);
 void SfxSetHit(s32, s32, s32, s32);
 void SfxSetDamage(s32, u32, s32, f32, f32, f32);
 void SfxSetStreak(s32, s32, s32, u32, f32, f32);
-f32 DamageItem(void *item, u32 flags, s32 idx, f32 d);
 void AddWallHitCol(f32 *pos, u32 flags);
 void AddItemHitCol(f32 *pos, u32 idx, s32 which);
 s32 StartFXSub(s32 effect, f32 *position, u32 flagsA, u32 flagsB, f32 scale);
@@ -411,7 +411,7 @@ void PlayerDamagedItem(Player *arg0, ItemView_PlayerDamagedItem *arg1, s32 arg2)
             pos2.z = arg0->col_pos[2];
             start_magic(arg0->index, (f32 *)&pos, idx, 0, 0.8f);
             msgPost(0xE, arg0->index, &pos2);
-            DeleteItem(arg1, 1);
+            DeleteItem((Item *)arg1, 1);
             break;
         }
         break;
@@ -896,7 +896,7 @@ s32 PlayerStartMissile(Player *o, Vec3f_PlayerMissile *dir, s32 flags, s32 mode,
     {
         void *hit = WeaponItemCollide(cfg->collisionRadius, (f32 *)&b, (f32 *)&c, (f32 *)&hitPos, 0, o->index);
         if (hit != 0) {
-            f32 r = DamageItem(hit, flags, o->index, power);
+            f32 r = DamageItem(hit, power, flags, o->index);
             if (r >= 0.0) {
                 shot = (0.0 == r) ? 1 : 0;
                 PlayerDamagedItem(o, hit, shot);

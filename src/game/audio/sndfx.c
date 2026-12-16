@@ -13,6 +13,7 @@
 #include "game/sys/main.h"
 #include "game/mb/mb_particle.h"
 #include "game/audio/soundmgr.h"
+#include "game/world/items.h"
 
 
 extern u64 gControllerButtons;
@@ -62,7 +63,6 @@ AudioQueEntry sQue[2][16];
 CH_INFO sChan[12];
 DcsResp sStrmMsg;
 
-extern f64 DistanceToClosestPlayer(f32 *);
 extern s32 AudioKillMask(u32);
 
 

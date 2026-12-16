@@ -13,6 +13,7 @@
 #include "game/sound/sounds.h"
 #include "game/world/tower.h"
 #include "game/world/gauntworld.h"
+#include "game/world/items.h"
 
 /* ------------------------------------------------------------------ */
 /* menu structures                                                     */
@@ -178,7 +179,6 @@ extern s32 gDrawTextY;
 extern s32 gLineSpacing;
 extern s32 gGameMode;
 extern s32 sLastWorldLevel;
-extern void *sPowerupsBuf;
 extern u8 *gWinGlobals;
 
 extern s32 OPTMENU_FADE;

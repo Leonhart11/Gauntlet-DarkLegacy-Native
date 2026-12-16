@@ -11,14 +11,13 @@
 
 #include "types.h"
 #include "game/sys/recorder.h"
-#include "game/item.h"
+#include "game/world/items.h"
 #include "game/player.h"
 #include "game/world/camera.h"
 #include "game/worldobj.h"
 #include "game/mb/mb_tree.h"
 #include "game/world/gauntworld.h"
 
-extern Item* sItems;
 
 static Camera cam_bak;
 static f32 SuperWposbak[3];
@@ -31,10 +30,7 @@ static s16 sItemActive[1520];
 static f32 sSavedPlayerPos[4];
 
 extern Player gPlayers[4];
-extern WorldObj* sItemWobjTargets[];
 
-extern s32 sNumItems;
-extern s32 sNumItemWobjs;
 extern s32 sLastWorldLevel;
 
 s32 cam1 = 0;

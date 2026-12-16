@@ -14,6 +14,12 @@
 #include "game/world/worldcol.h"
 #include "game/world/camera.h"
 #include "game/world/gauntworld.h"
+#include "game/world/items.h"
+/* world/items.c; left out of its header: called below with an extra float
+ * argument, which a prototype would drop. */
+extern void HealItem();
+/* world/items.c; called with the radius first (see combat.c). */
+extern void* WeaponItemCollide();
 /* auto/text_80092FC0.c: SuicideExplosion from sabishii-bit's draft of SuicideExplosion (game/sfx/sfx.c): their file with the other functions removed, names mapped to this project's symbols. */
 /* sfx.c -- GCN SFX.OBJ (shell3D.pdb module .\Release\SFX.OBJ), NonMatching.
  *
@@ -743,15 +749,10 @@ extern s32 gItemHitFx[];  /* fx type table A by index (.data)       */
 extern s32 gItemHitFxAlt[];  /* fx type table B by index (.data)       */
 
 /* item-archive buffers searched by InitCustomEffectSub (owned by items.c) */
-extern void* sWeaponsBuf;   /* 0x80344970 */
-extern void* sPowerupsBuf;  /* 0x8034496C */
-extern void* sGoodWizObj;   /* 0x80344978 */
-extern void* sItemFile1Buf; /* 0x80344974 */
 extern s32 gBossType;       /* current boss id (35 = STUMPL 'Q' skin)  */
 extern s32 NumCustomEffects;    /* count of registered custom fx defs      */
 extern Player gPlayers[];   /* player-record array, stride 0x335C      */
 extern s32 gEffectIdCounter;    /* running effect-id counter               */
-extern s32 sItemFile1Handle;
 
 /* forward decls (GC address order puts users first) */
 typedef struct EffectTexDef {
@@ -3619,19 +3620,11 @@ extern void* CritterMoveNodeCol();
 extern void* MissileCollidePlayer(f32 radius, f32* oldpos, f32* newpos,
                                   f32* hitpos);
 extern s32 MissileCollideEnemy();
-extern s32 ItemLineCollide(f32 radius, f32* from, f32* to,
-                       f32* limitPosition, s32 stopAtFirst);
 extern void* WeaponWallCollide(f32 radius, f32* oldpos, f32* newpos,
                                f32* hitpos);
 extern u32 WorldObjGetAllFlags(void* object);
 extern void ReflectVector(f32* vector, f32* normal, f32* out);
 extern void BossGenerateEnemy(f32* matrix);
-extern struct item* PlaceItem(s32 type, s32 subtype, char* name, f32* matrix);
-extern void AddItemSub(struct item* item);
-extern f32 ItemCollSub();
-extern void HealItem();
-extern f32 DamageItem();
-extern void* WeaponItemCollide();
 extern void PlayerDamagedItem();
 extern void CritterSetFxHitTime();
 extern s32 RandInt(s32 limit);
@@ -3756,7 +3749,6 @@ struct fxitem {
     /* 0xEE */ u8 data_tail[2];
 };
 extern struct fxworldinfo gWorldInfo;
-extern struct fxitem* sItems;
 
 
 /* Advance every live effect.  The Xbox names for the principal locals are
@@ -3793,8 +3785,6 @@ extern u32 gWadAtreeHeaders[];
 extern s32 etype_has_genfx[];
 extern s32 etype_model_variant[];
 extern s32 sGoodWizObjHack;
-extern s32 sPowerupsHandle;
-extern s32 sWeaponsHandle;
 extern s32 gWhiteTex;
 extern s32 gChromeSilverTex;
 extern s32 gChromeGoldTex;
@@ -5294,14 +5284,9 @@ extern s32 gItemHitFx[];  /* fx type table A by index (.data)       */
 extern s32 gItemHitFxAlt[];  /* fx type table B by index (.data)       */
 
 /* item-archive buffers searched by InitCustomEffectSub (owned by items.c) */
-extern void* sWeaponsBuf;   /* 0x80344970 */
-extern void* sPowerupsBuf;  /* 0x8034496C */
-extern void* sGoodWizObj;   /* 0x80344978 */
-extern void* sItemFile1Buf; /* 0x80344974 */
 extern s32 gBossType;       /* current boss id (35 = STUMPL 'Q' skin)  */
 extern s32 NumCustomEffects;    /* count of registered custom fx defs      */
 extern s32 gEffectIdCounter;    /* running effect-id counter               */
-extern s32 sItemFile1Handle;
 
 /* forward decls (GC address order puts users first) */
 
@@ -5469,19 +5454,11 @@ extern void* CritterMoveNodeCol();
 extern void* MissileCollidePlayer(f32 radius, f32* oldpos, f32* newpos,
                                   f32* hitpos);
 extern s32 MissileCollideEnemy();
-extern s32 ItemLineCollide(f32 radius, f32* from, f32* to,
-                       f32* limitPosition, s32 stopAtFirst);
 extern void* WeaponWallCollide(f32 radius, f32* oldpos, f32* newpos,
                                f32* hitpos);
 extern u32 WorldObjGetAllFlags(void* object);
 extern void ReflectVector(f32* vector, f32* normal, f32* out);
 extern void BossGenerateEnemy(f32* matrix);
-extern struct item* PlaceItem(s32 type, s32 subtype, char* name, f32* matrix);
-extern void AddItemSub(struct item* item);
-extern f32 ItemCollSub();
-extern void HealItem();
-extern f32 DamageItem();
-extern void* WeaponItemCollide();
 extern void PlayerDamagedItem();
 extern void CritterSetFxHitTime();
 extern s32 RandInt(s32 limit);
@@ -5498,7 +5475,6 @@ struct fxcolinfo {
     /* 0x44 */ u32 obj; /* FloorCollisionResult.obj */
 };
 extern struct fxworldinfo gWorldInfo;
-extern struct fxitem* sItems;
 
 
 
@@ -5835,7 +5811,7 @@ void ProcessEffects(void)
                             continue;
                         }
                         if (dist > 10.0 &&
-                            ItemLineCollide(0.1f, pos, ppos, ppos, 1) >= 0) {
+                            ItemLineCollide(pos, ppos, ppos, 1, 0.1f) >= 0) {
                             continue;
                         }
                         if (e->mindp > -1.0) {
@@ -6252,7 +6228,7 @@ void ProcessEffects(void)
                         s32 special;
                         s32 noDmg;
 
-                        item = &sItems[itemIndex];
+                        item = (struct fxitem *)&sItems[itemIndex];
                         special = 0;
                         if (item->def->type == 2) {
                             s32 dt = item->data_type;
@@ -6293,7 +6269,7 @@ void ProcessEffects(void)
                                 continue;
                             }
                         }
-                        if (!(ItemCollSub(item, oldpos, pos, hitpos,
+                        if (!(ItemCollSub((Item *)item, oldpos, pos, hitpos,
                                           itemRadius, itemRadius) >= 0.0)) {
                             continue;
                         }
@@ -6304,7 +6280,7 @@ void ProcessEffects(void)
                             continue;
                         }
                         e->hitcount++;
-                        itemHit = DamageItem(item, collisionDamage,
+                        itemHit = DamageItem((Item *)item, collisionDamage,
                                              (u32)e->damagetype,
                                              owner - 1);
                         if (itemHit == 0.0) {
@@ -6342,7 +6318,7 @@ void ProcessEffects(void)
                             moved = 1;
                         }
                         e->hitcount++;
-                        itemHit = DamageItem(item, collisionDamage,
+                        itemHit = DamageItem((Item *)item, collisionDamage,
                                              (u32)e->damagetype,
                                              owner - 1);
                         if (itemHit == 0.0) {
@@ -6607,7 +6583,7 @@ void ProcessEffects(void)
                     item->worldmat[12] = mat[12];
                     item->worldmat[13] = mat[13];
                     item->worldmat[14] = mat[14];
-                    AddItemSub((struct item*)spawned);
+                    AddItemSub((Item *)((struct item*)spawned));
                 }
                 DeleteEffect(i, 1);
                 continue;
@@ -6655,8 +6631,6 @@ extern u32 gWadAtreeHeaders[];
 extern s32 etype_has_genfx[];
 extern s32 etype_model_variant[];
 extern s32 sGoodWizObjHack;
-extern s32 sPowerupsHandle;
-extern s32 sWeaponsHandle;
 extern s32 gWhiteTex;
 extern s32 gChromeSilverTex;
 extern s32 gChromeGoldTex;
@@ -7232,7 +7206,6 @@ extern s32 etype_has_genfx[];
 extern u32 gWadAtreeHeaders[];
 extern s32 etype_model_variant[];
 extern s32 sWeaponsHandle, sPowerupsHandle, gEffectIdCounter, gBossType, sfx_alt_sounds, gCurWorldIdx;
-extern void *sPowerupsBuf, *sWeaponsBuf, *sItemFile1Buf, *sGoodWizObj;
 extern s32 NumCustomEffects, NumEffects, gDeathAltFx, gDeathGolemFx, gSplashTex, gDeathLightFx, gChromeGoldTex, gChromeSilverTex, gWhiteTex;
 void InitEffects(void) {
     s32 i;
@@ -7395,10 +7368,6 @@ typedef struct {
 
 #define EffectInfo ((CustomFxEntry *)EffectInfo)
 extern s32 gBossType;
-extern void *sPowerupsBuf;
-extern void *sWeaponsBuf;
-extern void *sItemFile1Buf;
-extern void *sGoodWizObj;
 extern s32 NumCustomEffects;
 s32 InitCustomEffectSub(void *arg0, char *arg1, s32 arg2, s32 arg3, s32 arg4) {
     void *res = NULL;

@@ -27,6 +27,7 @@
 #include "game/world/world.h"
 #include "game/world/newcam.h"
 #include "game/world/tower.h"
+#include "game/world/items.h"
 
 struct audio_data {
     u8 bank[0x10];
@@ -264,7 +265,6 @@ int sprintf(char *, const char *, ...);
 s32 CritterLoadFile(void *, char *);
 void AllocEnemy(s32, s32);
 void CritterLoadAllTypes(s32);
-void InitItems(void);
 void LockModels(s32);
 void DoGoodWizard(void);
 void ProcessSpewItems(void);
@@ -274,15 +274,6 @@ s32 DeleteEffect(s32 handle, s32 arg1);
 void CritterInitAllMoves(void);
 void SetupEnemyTexMods(void);
 void LoadEnemy(s32, s32);
-void DoEnemyPickupItems(void);
-void AddItemInstList(void);
-void AddLocatorInstList(void);
-void InitItemInfoData(void);
-void SetupWeaponPowerupTexMods(void);
-void LoadPowerups(void *);
-void LoadWeapons(void);
-void SetupItemTexMods(void);
-void LoadItems(void);
 void DoPlayerTexMods(s32);
 void AppendBigapePowerupsToScene(void);
 void mini_inventory_setup(void);

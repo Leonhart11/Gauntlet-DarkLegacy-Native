@@ -15,6 +15,7 @@
 #include "game/world/world.h"
 #include "game/world/newcam.h"
 #include "game/world/gauntworld.h"
+#include "game/world/items.h"
 /* game/world/tower.c: 0x800a18e8-0x800a4870, merged from 20 single-function units. */
 
 /* ---- shared declarations ---- */
@@ -72,26 +73,21 @@ typedef struct {
     u8 _pad00[0x28];
     s32 nodeptr;
 } WorldObjView;
-extern void *FindLookoutParam(s32);
 extern Player gPlayers[4];
 extern char *player_sumner_desc;
 extern f32 gGameTime;
 extern f32 gClockTime;
 extern f32 gClockFrameStep;
-extern s32 sVisibleSumCoinCount;
 extern s32 gGameMode;
 extern s32 gGameBusy;
 extern s32 gFrameTicks;
 extern s32 gTriggerCameraState;
 extern s32 gScriptedCameraState;
-extern s32 sGoodWizObj;
 extern s32 tower_preload_id;
 extern s32 gTriggerCameraTimer;
 extern s32 gTriggerCameraHoldTimer;
 extern s32 level_intro_state;
 extern s32 lbl_80344A28;
-extern s32 **sSpecialItem10;
-extern s32 **sSpecialItem13;
 
 s32 PlayerHasRune(s32, s32);
 s32 PlayerHasShard(s32, s32);
@@ -100,9 +96,6 @@ s32 sumnerCheckLevelUp(void);
 void SumnerDoSpeech(void);
 void SumnerSpeechEnd(void);
 void TowerCheckMessages(s32);
-s32 ClosestStartPos(f32 *);
-void HideExits(void);
-u8 *FindExit(s32);
 s32 FindStringMessageListSub_8001FC4C(s32, char *);
 void ControllerMessageBox(s32, s32, s32, s32);
 void CaptionTextReset(void);
@@ -110,17 +103,11 @@ s32 CaptionText(s32, s32, s32, s32, s32);
 s32 CaptionTextSub(char *, s32, s32, s32, f32);
 void DisablePlayerControls(void);
 void EnablePlayerControls(void);
-void ActivateSpecialTrigger(s32, s32);
-void WindowCamActivate(s32);
-void RuneCamActivate(s32);
-void SumnerCamActivate(s32, s32);
 void TriggerCameraEnd(void);
-void SetPlayerStartPos(s32);
 void HintMenu(void);
 char *GetScrollText(s32, s32, s32, s32 *);
 char *GetStringListText(s32, s32, s32, s32 *);
 char *GetStringText(s32, s32, s32 *);
-u8 *FindClosestWaypoint(f32 *, s32, f32);
 s32 StartGemFX(s32, s32);
 s32 StartLevelUpFX(s32, s32);
 s32 StartFXSub(s32, void *, s32, s32, f32);
@@ -184,12 +171,12 @@ void DoWaveEndAudio(void) {
     if (gCurWorldIdx == 5 || gCurWorldIdx == 8) {
         return;
     }
-    if (sSpecialItem13 != NULL && (obj = *sSpecialItem13, obj[0] == 1) && obj[1] == 0xD) {
+    if (sSpecialItem13 != NULL && (obj = *(s32 **)sSpecialItem13, obj[0] == 1) && obj[1] == 0xD) {
         if (!fn_800A1994_anyPlayerHasBit(((s32 *)sSpecialItem13)[0xE0 / 4])) {
             AudioMissedLegend();
         }
     } else if (sSpecialItem10 != NULL) {
-        obj = *sSpecialItem10;
+        obj = *(s32 **)sSpecialItem10;
         if (obj[0] == 1 && obj[1] == 0xA && PlayerHasShard(-1, *(s16 *)((u8 *)obj + 0x40)) == 0) {
             AudioMissedRune();
         }
@@ -747,7 +734,7 @@ void TowerCheckMessages(s32 arg0) {
                 u8 *obj;
 
                 WindowCamActivate(1);
-                sumner_event_showitem = FindExit(0x500);
+                sumner_event_showitem = (u8 *)FindExit(0x500);
                 MBTreeSetAlpha((mbnode *)*(s32 *)(sumner_event_showitem + 0x64), 0xFF, 1);
                 obj = (u8 *)FindWORLDOBJ("L1XPLIGHTRAY01");
                 if (obj != NULL) {
@@ -777,7 +764,7 @@ void TowerCheckMessages(s32 arg0) {
             }
             break;
         case 21:
-            sumner_event_showitem = FindExit(0x600);
+            sumner_event_showitem = (u8 *)FindExit(0x600);
             MBTreeSetAlpha((mbnode *)*(s32 *)(sumner_event_showitem + 0x64), 0xFF, 1);
             if (gTriggerCameraTimer <= 4 && gTriggerCameraHoldTimer <= 4) {
                 RuneCamActivate(0);
@@ -820,7 +807,7 @@ void TowerCheckMessages(s32 arg0) {
             if (gTriggerCameraTimer <= 4 && gTriggerCameraHoldTimer <= 4) {
                 RuneCamActivate(2);
                 ActivateSpecialTrigger(0xFF, 0);
-                sumner_event_showitem = FindExit(0x803);
+                sumner_event_showitem = (u8 *)FindExit(0x803);
                 MBTreeSetAlpha((mbnode *)*(s32 *)(sumner_event_showitem + 0x64), 0xFF, 1);
                 sumner_event_shownode = 0;
                 sumner_event_timer = 180;
@@ -1724,7 +1711,7 @@ void SumnerDoSpeech(void) {
             MBNodeSetParent((mbnode *)*data->wiz_atree, (mbnode *)sumner_wiz_node);
         }
         GetPlayerAvgPos(pos, 0, 0, 0);
-        obj = FindClosestWaypoint(pos, 1, 100000.0f);
+        obj = (u8 *)FindClosestWaypoint(100000.0f, pos, 1);
         if (obj != NULL) {
             kind = 0;
             CopyMat4((f32 *)obj, (f32 *)sumner_wiz_node);

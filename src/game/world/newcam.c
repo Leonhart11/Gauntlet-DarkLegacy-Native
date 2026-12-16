@@ -12,6 +12,7 @@
 #include "game/mb/mb_tree.h"
 #include "game/pb/pb_window.h"
 #include "game/world/gauntworld.h"
+#include "game/world/items.h"
 
 /* newcam.c -- NEWCAM.OBJ (Gauntlet Dark Legacy camera system), Matching.
  *
@@ -194,8 +195,6 @@ extern s32 NewCamLimitPlayerDpos(NcCamera* cam, NcPlayer* player, f32* vel, s32 
 extern void DebugCamControlInputs(void);
 
 /* MB scene-tree node ops + the level-arrow blit factory (world/items.c). */
-extern void* add_arrow(s32 kind, s32 refresh, s32 useAngles, f32* angles,
-                      f32* look, f32* pos);
 
 extern void* CamAvgPosArrow;          /* the debug-overlay arrow node handle */
 typedef struct NcBlk16 { u32 w[4]; } NcBlk16;
@@ -266,7 +265,6 @@ typedef struct NcLevelData {
 } NcLevelData;
 
 extern NcMarker sTriggerCameras[];  /* marker records */
-extern s32 sNumTriggerCameras;         /* marker count */
 extern s32 CurTransmitter;         /* current selection (2D XZ selector) */
 extern s32 Cur3DTransmitter;         /* current selection (3D selector) */
 

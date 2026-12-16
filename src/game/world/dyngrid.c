@@ -2,7 +2,7 @@
 #include "types.h"
 #include "game/world/dyngrid.h"
 #include "game/enemy.h"
-#include "game/item.h"
+#include "game/world/items.h"
 #include "game/worldinfo.h"
 
 /* game/world/dyngrid.c  (Xbox PDB module DYNGRID.OBJ)
@@ -36,8 +36,6 @@
 
 /* External object pools / counts (owned by the enemy & item managers).
  * The Enemy-named iterators walk sItems; the Item-named ones walk gEnemies. */
-extern Item* sItems;    /* sItems pool base (symbol still named lbl_ here) */
-extern s32 sNumItems;         /* sItems pool count */
 
 
 /* Tuning constants that live in the module's read-only pool. */

@@ -11,6 +11,7 @@
 #include "game/mb/mb_blit.h"
 #include "game/world/newcam.h"
 #include "game/world/gauntworld.h"
+#include "game/world/items.h"
 
 typedef struct {
     f32 m[4][4];
@@ -108,7 +109,6 @@ s32 gBossCamActive;
 void EnablePlayerControls(void);
 void DisablePlayerControls(void);
 void vibrators_off(void);
-s32 IsGoldActive(void);
 s32 StdCamLimitPlayerDpos(s32 *, f32 *, s32);
 void NewCamLimitPlayerDpos(u8 *, u8 *, f32 *, s32);
 f32 atan2(f32, f32);

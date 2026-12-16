@@ -5,7 +5,7 @@
 #include "game/critter.h"
 #include "game/enemy.h"
 #include "game/gamemode.h"
-#include "game/item.h"
+#include "game/world/items.h"
 #include "game/effect.h"
 #include "game/leveldata.h"
 #include "game/mbobject.h"
@@ -99,7 +99,6 @@ typedef struct MILESTONE {
     OBJGRP objgrp;
 } MILESTONE;
 extern MILESTONE sMilestones[];
-extern s32   sNumMilestones;
 extern f64   __frsqrte(f64 x);
 
 
@@ -133,14 +132,12 @@ extern void  SelectLoadStart(void);
 extern s32   SelectLoadDone(void);
 extern void  FontInitSpecial(void* def, s32 font);
 extern void  ShopLoadData(void);
-extern void  LoadItems(void);
 extern void  EndFireScroll(void);
 extern void  DeleteOptionBlits(void);
 extern void  ResetPlayerMissiles(void);
 extern void  ClearAllPlyrData(void);
 extern void  InitializeClockIRQ(void);
 extern void  vibrators_off(void);
-extern void  InitItems(void);
 extern s32   good_wiz_enabled;
 extern s32   good_wiz_state;
 extern void* white_texture;
@@ -178,7 +175,6 @@ extern s32   wave_timer_muted;
 extern f32   wave_time_total;
 extern f32   wave_time_left;
 extern void  init_players(void);
-extern void  ResetItems(void);
 extern void  ClearControls(void);
 extern void  BossInit(void);
 extern void  GameCameraInit(void);
@@ -213,8 +209,6 @@ extern int   sprintf(char* s, const char* fmt, ...);
 extern void  reset_players(void);
 extern void  LoadPdataFile(void);
 extern void  setup_player_models(void);
-extern void  UnloadWeaponsPowerups(void);
-extern void  LoadWeapons(void);
 extern void  init_prefs(void);
 
 /* Other game entry points. */
@@ -312,11 +306,9 @@ int sprintf(char* s, const char* fmt, ...);
 extern s32 level_play_ticks;
 extern s32 show_path_count;
 extern s32 show_path_old;
-extern s32 ShowMilestones(s32 idx);
 extern s32 msgPost(s32 message, s32 player, char* position);
 
 extern void* ThermBlit[2];        /* meter blit handles */
-extern Item* sSpecialItem10;
 extern s32 hot_voice1;
 extern s32 hot_voice2;
 extern f32 therm_dist_scale;
@@ -341,7 +333,6 @@ extern void setup_player_display(s32 player);
 extern void PlayerSaveState(s32 player, s32 mode);
 extern s32  exit_progress;
 extern void SetPlayerWindows(s32 mode);
-extern void do_items(void);
 extern void do_enemies(void);
 extern s32  welcome_timer;
 
@@ -356,7 +347,6 @@ extern s32  screen2d_shown;
 extern s32  exit_attract_pending;
 extern s32  shop_skip_players;
 extern s32  gScriptedCameraState;
-extern f32  gThermometerPos[];
 extern s32  old_game_mode;
 extern u8   prefs_initted;
 

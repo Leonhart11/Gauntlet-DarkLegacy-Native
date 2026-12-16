@@ -13,6 +13,7 @@
 #include "game/world/tower.h"
 #include "game/world/camera.h"
 #include "game/world/gauntworld.h"
+#include "game/world/items.h"
 
 
 typedef struct PowerupItemView {
@@ -98,17 +99,13 @@ s32 gBossActive;
 
 /* externs */
 extern s32 num_joined_players;
-extern s32 sMusicSubState;
-extern s32 sMusicSubIndex;
 extern f32 gClockFrameStep;
 extern u32 gFrameTicks;
 s32 HealthMeterY = 8;                              /* HealthMeterY? (Xbox BOSS.OBJ) */
 f32 genang[2] = {0.7853982f, -0.7853982f}; /* genang? */
 extern u8 gPlayers[];
-extern s32 sItemFile1Buf;
 extern Enemy gEnemies[];
 
-PowerupItemView *PlaceItem(s32, s32, char *, void *);
 s32 StartFXSub(s32, void *, s32, s32, f32);
 void SfxSetDamage(s32, s32, s32, f32, f32, f32);
 void SfxSetMorph(s32, s32, s32, f32);
@@ -210,8 +207,8 @@ void BossDeath(void) {
     pos.y = *(f32*)(gBossObj->hdr + 0xD4) + pos.y;
     pos.z = *(f32*)(gBossObj->hdr + 0xD8) + pos.z;
     if (gBossType < 42) {
-        a = InitCustomEffect(sItemFile1Buf, "BOSSKEY", 0, 0);
-        b = InitCustomEffect(sItemFile1Buf, "BOSSKEY2", 0, 0);
+        a = InitCustomEffect((s32)sItemFile1Buf, "BOSSKEY", 0, 0);
+        b = InitCustomEffect((s32)sItemFile1Buf, "BOSSKEY2", 0, 0);
         gBossKeyBlit = StartFXSub(a, &pos, 0x80000040, 0x880, 0.0f);
         SfxSetMorph(gBossKeyBlit, b, 0, 30.0f);
         AudioBossKey((f32 *)&pos);
@@ -352,7 +349,7 @@ s32 StartSpewItem(s32 a, s32 b, char *name, s32 d, s32 e, f32 *p, f32 *q, f32 f)
     mtx[3][0] = p[0];
     mtx[3][1] = p[1];
     mtx[3][2] = p[2];
-    sSpewItems[gNumSpewItems].item = PlaceItem(a, b, name, mtx);
+    sSpewItems[gNumSpewItems].item = (PowerupItemView *)PlaceItem(a, b, name, mtx);
     if (sSpewItems[gNumSpewItems].item == 0) {
         return -1;
     }
@@ -431,7 +428,7 @@ static inline s32 AddCoin2(s32 a, s32 b, char *name, s32 value, s32 e, f32 *p, f
     mtx[3][0] = p[0];
     mtx[3][1] = p[1];
     mtx[3][2] = p[2];
-    sSpewItems[gNumSpewItems].item = PlaceItem(a, b, name, mtx);
+    sSpewItems[gNumSpewItems].item = (PowerupItemView *)PlaceItem(a, b, name, mtx);
     if (sSpewItems[gNumSpewItems].item == NULL) {
         return -1;
     }

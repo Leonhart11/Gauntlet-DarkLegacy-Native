@@ -26,6 +26,7 @@
 #include "game/sound/sounds.h"
 #include "game/world/tower.h"
 #include "game/world/gauntworld.h"
+#include "game/world/items.h"
 
 typedef struct Vec3f {
     f32 x, y, z;
@@ -116,7 +117,6 @@ extern s32 gDrawTextY;
 extern int gGameMode;
 extern u32 gClockStepTicks;
 extern u64 gControllerButtons;
-extern void *sPowerupsBuf;
 extern s32 options_state;
 extern u32 pad_edges[];
 extern u32 pad_levels[];

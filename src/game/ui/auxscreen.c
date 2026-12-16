@@ -14,6 +14,7 @@
 #include "game/world/glue.h"
 #include "game/world/camera.h"
 #include "game/world/gauntworld.h"
+#include "game/world/items.h"
 
 typedef struct AuxObj {
     u8 _pad00[0x30];
@@ -71,7 +72,6 @@ extern s32 gFrameTicks;
 extern s32 gClockStepTicks;
 extern f32 gClockFrameStep;
 extern f32 gGameTime;
-extern void *sItemFile1Buf;
 extern s32 gFxNodeRoot;
 extern s32 gDeathLightFx;
 extern s32 level_exit_code;
@@ -129,7 +129,6 @@ void *map_route_blit;
 
 s32 GetBossBeatFlag(s32);
 s32 GetBossNumRunes(s32);
-s32 IsGoldActive(void);
 void SetSkinFX(void *, s32, f32, s32, s32);
 f32 atan2(f32, f32);
 s32 active_player_edge(s32);

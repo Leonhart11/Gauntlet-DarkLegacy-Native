@@ -1,7 +1,12 @@
-#ifndef GAME_ITEM_H
-#define GAME_ITEM_H
+#ifndef GAME_WORLD_ITEMS_H
+#define GAME_WORLD_ITEMS_H
 
 #include "types.h"
+#include "game/worldobj.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 /* Gauntlet Dark Legacy item / world-object system (Xbox ITEMS.OBJ).
  *
@@ -302,51 +307,165 @@ typedef struct Item {
     /* 0xDC */ itemdata data;   /* per-info->type union; see above */
 } Item; /* 0xF0 */
 
-/* ---- items.c globals (r13 / SDA-relative in the DOL) --------------------- */
-extern Item* sItems;             /* pool base, alloc'd by ResetItems         */
-extern s32   sWeaponsHandle;
-extern void* sWeaponsBuf;
-extern s32   sPowerupsHandle;
-extern void* sPowerupsBuf;
-extern s32   sItemFile0Handle;
-extern void* sGoodWizObj;        /* level-zero item resource buffer */
-#define sItemFile0Buf sGoodWizObj
-extern s32   sItemFile1Handle;
+
+
+/* see-thru state (used by the player see-thru code) */
+typedef struct SeeThruSlot {
+    s32 active;
+    u8 pad4[0x44];
+} SeeThruSlot; /* 0x48 */
+
+extern iteminfo* sDeathItemInfo;
+extern void* sItemsRootNode;
+extern f32 lbl_8025EDD8[3];
+extern SeeThruSlot gSeeThruAtree[4];
+extern struct mbnode* gSeeThruSavedNode[4];
+extern s32 gSeeThruItemParent[4];
+extern Item* gSeeThruItem[4];
+extern s32 gSeeThruAnim[4];
+extern void* gSeeThruObj[4];
+extern WorldObj* sItemWobjTargets[150];
+extern f32 gThermometerPos[3];
+extern LookoutParam sLookoutParams[20];
+extern f32 sPlayerStartPositions[14][3];
+extern s32 sNumItems;
+extern s32 gNextItemIdx;
+extern Item* sSpecialItem10;
+extern s32 sWeaponsHandle;
+extern s32 sPowerupsHandle;
+extern f32 debugcam_item_dist_sq;
+extern s32 sNumItemWobjs;
+extern s32 sMusicSubState;
+extern s32 sMusicSubIndex;
+extern s32 sNumLookoutParams;
+extern s32 sPreviousSafeRockCount;
+extern s32 sSafeRockCount;
+extern s32 default_gen_count;
+extern s32 gCamTargetItemIdx;
+extern s32 sVisibleSumCoinCount;
+extern s32 gMaxItems;
+extern s32 sNumMilestones;
+extern s32 sNumTriggerCameras;
+extern s32 sLastTransmitter;
+extern s32 sLastPlayerStart;
+extern s32 sShownCameras;
+extern s32 sShownMilestones;
+extern s32 sUnusedResetState;
+extern Item* sSpecialItem13;
+extern s32 sUnusedItemState;
+extern const char sObjectsFile[];
+extern char * sArrowObjectNames[4];
+extern s32 lbl_8011C8B8[8];
+extern s32 lbl_8011C8D8[3];
+extern s32 lbl_8011C8E4[3];
+extern s32 sItemFile1Handle;
+extern s32 sItemFile0Handle;
+extern char * reason_tab[5];
+extern f32 rand_rot[8];
+extern char * lbl_8011C924[4];
+extern s32 lbl_8011C934[8];
+extern char * sItemTypeNames[14];
+extern char * sItemSubtypeNames[17];
+extern void* sGoodWizObj;
 extern void* sItemFile1Buf;
-extern u32   sItemRandSeed;
-/* NB: the "weapons"/"powerups" resource names are string literals in
- * LoadWeapons/LoadPowerups (-str readonly: <=8 bytes -> .sdata2/r2). */
+extern void* sWeaponsBuf;
+extern void* sPowerupsBuf;
+extern Item * sItems;
+extern u32 sItemRandSeed;
+extern void * sChestAtree;
+extern void* sDeathIconAtree;
+extern void* sKeyringAtree;
+#define sItemFile0Buf sGoodWizObj
 
-/* ---- items.c public API ------------------------------------------------- */
-void  InitItems(void);
-void  ResetItems(void);
-void  LoadItems(void);
-void  SetupItemTexMods(void);
-void  UnloadWeaponsPowerups(void);
-void  LoadWeapons(void);
-void  LoadPowerups(char* name);
-void  SetupWeaponPowerupTexMods(void);
-s32   RandItemIdx(s32 n, s32 mod, s32 advance);
-void  InitItemInfoData(void);
-struct mbnode* ItemGetNode(s32 idx);
-Item* NewItemPtr(void);
-Item* AddItem(void* a, void* b);
-void  AddItemInstList(void);
-Item* PlaceItem(s32 type, s32 level, char* name, void* matrix);
-void  SetItem(Item* item, iteminst* instance, iteminfo* info, f32* matrix);
-void  MatchTransporters(void);
-void  AddLocatorInstList(void);
-LookoutParam* FindLookoutParam(s32 id);
+void ProcessItems(void);
+void AddItemInstList(void);
+void AddLocatorInstList(void);
+void DoEnemyPickupItems(void);
+void SetupWeaponPowerupTexMods(void);
+void SetupItemTexMods(void);
+void InitItemInfoData(void);
+void ProcessItemWobjs(void);
+void LinkItemTriggers(void);
+void SetPlayerStartPos(s32 idx);
+void InitItems(void);
+void ResetItems(void);
+void LoadItems(void);
+void UnloadWeaponsPowerups(void);
+void LoadWeapons(void);
+void LoadPowerups(char *arg0);
+s32 RandItemIdx(s32 n, s32 mod, s32 advance);
 LookoutParam* FindClosestWaypoint(f32 maxDist, f32* pos, s32 all);
-LookoutParam* NextWaypoint(LookoutParam* waypoint);
-s32   ClosestStartPos(f32* pos);
-s32   ShowCameras(s32 idx);
-s32   ShowMilestones(s32 idx);
-void  GetMilestonePos(s32 idx, f32* out);
-void  update_player_milestone(struct Player* player);
-void  RuneCamActivate(s32 idx);
-void  WindowCamActivate(s32 idx);
-void  SumnerCamActivate(s32 idx, s32 sub);
-void  CrystalCamActivate(void);
+LookoutParam* NextWaypoint(LookoutParam* lp);
+s32 ShowCameras(s32 arg0);
+s32 ShowMilestones(s32 arg0);
+void LinkTriggerToCam(s32 cam, s32 id);
+void RuneCamActivate(s32 a);
+void WindowCamActivate(s32 idx);
+void SumnerCamActivate(s32 a, s32 b);
+void CrystalCamActivate(void);
+s32 CollectSafeRocks(s32 *out, s32 max, s32 flag);
+void SafeRockActivate(s32 idx);
+BOOL SafeRockActive(s32 arg0);
+void SafeRockSetup(void);
+BOOL IsGoldActive(void);
+void ActivateSpecialTrigger(s32 arg0, s32 arg1);
+s32 ItemLineCollide(f32 *pos, f32 *arg1, f32 *target, s32 first, f32 radius);
+Item *ItemCollide(f32 *from, f32 *to, f32 *out, s32 all, f32 radius);
+void GrabPowerup(struct Player * a, Item* b);
+s32 PlayerItemCollision(struct Player *w, Item *obj);
+s32 CritterColItem(struct Critter *arg0, Item *arg1);
+s32 EnemyItemCollision(s32 arg0, Item *arg1);
+s32 DoEnemyItemCollide(s32 arg0, f32 *arg1, f32 *arg2, s32 arg3);
+void do_items(void);
+s32 player_collis_exit(struct Player *arg0);
+Item *player_collis_trans(struct Player *arg0);
+void HideExits(void);
+Item *FindExit(s32 arg0);
+f32 closest_generator(f32 *pos, f32 *dir, f32 *out, Item **outObj, f32 a, f32 range);
+void print_item_info(f32 *pos);
+LookoutParam* FindLookoutParam(s32 id);
+Item *AddItem(void *arg0, void *arg1);
+void AddItemSub(Item *obj);
+void AddItemWobj(Item *arg0);
+u8 *AtreeMatchAnyHeader(char *name, s32 searchAll);
+s32 ClosestStartPos(f32 *pos);
+f32 DamageItem(Item *o, f32 d, u32 flags, s32 idx);
+void DeleteItem(Item *arg0, s32 arg1);
+f32 DistanceToClosestPlayer(f32 *pos);
+s32 EnemyPickupItem(s32 type, f32 *pos);
+void GetMilestonePos(s32 idx, f32 *pos);
+f32 ItemCollSub(Item *item, f32 *from, f32 *pos, f32 *out, f32 a, f32 b);
+struct mbnode *ItemGetNode(s32 arg0);
+f32 ItemObjectCol(Item *item, f32 *arg1, f32 *arg2, f32 *arg3, f32 *arg4, f32 radius);
+s32 ItemVisible(Item *arg0);
+void MatchTransporters(void);
+Item *NewItemPtr(void);
+void OpenChest(Item *obj, s32 *arg1);
+Item *PlaceItem(s32 type, s32 id, char *name, void *arg3);
+s32 RegisterItemWobj(WorldObj *obj, s16 type, s32 x, s32 y, s32 z);
+void SetItem(Item *item, iteminst *instance, iteminfo *info, f32 *matrix);
+void SetItemGeo(Item *obj, void *model, char *name, u32 flags);
+int WeaponCheckItemCollision(Item *o, int arg);
+void *add_arrow(int a0, int a1, int a2, f32 *a3, f32 *a4, f32 *m);
+s32 did_generate(void *arg0, s32 arg1);
+Item *find_closest_item(f32 *pos, f32 radius, s32 type, f32 *outNear, f32 *outMin);
+void generate_single(Item *arg0, s32 arg1, s32 arg2);
+void get_info_type(iteminfo *arg0, s32 *arg1, s32 *arg2, s32 *arg3, s32 *arg4, char **arg5);
+void place_logic12(gendata *act, s32 idx);
+f32 print_closest_item(f32 radius, f32 *pos, Item **out);
+void update_player_milestone(struct Player *obj);
 
-#endif /* GAME_ITEM_H */
+/* Left out: gStartTransmitter, sCrystalCamera, sSpecialTransmitter,
+ * sWindowCameras, sMilestones, sTriggerCameras, sStartCameras, sRuneCameras
+ * and sSumnerCameras (typed with items.c's Transmitter and MILESTONE records,
+ * which camera.c reads through its own views), ProcessEnemyItem and generate_now, which take items.c's local
+ * Vec3f and have no callers elsewhere; and HealItem, which sfx.c calls
+ * unprototyped with an extra float argument; and WeaponItemCollide, whose
+ * callers pass the radius first (moving it last reschedules combat.c's
+ * PlayerStartMissile). */
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif
