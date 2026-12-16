@@ -14,6 +14,7 @@
 #include "game/mb/mb_tree.h"
 #include "game/mbobject.h"
 #include "game/pb/pb_mem.h"
+#include "game/pb/pb_winglobals.h"
 
 #undef NULL
 #define NULL 0
@@ -137,7 +138,6 @@ typedef struct _GXColor {
 s32 __cvt_fp2unsigned(f32 arg0);
 s32 pbTexLoaded(u32 arg0, u16 arg1, s32 arg2);
 s32 pbLoadTex(u32 arg0);
-void pbPageEnd(s32 arg0);
 void pbSetTexture(u32 arg0, s32 arg1);
 extern u8 sBlitTexChanged;
 

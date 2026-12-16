@@ -17,6 +17,7 @@
 #include "game/mb/mb_particle.h"
 #include "game/mb/mb_blit.h"
 #include "game/pb/pbutils.h"
+#include "game/pb/pb_winglobals.h"
 /*
  * player.c -- GCN PLAYER.OBJ (shell3D.pdb module .\Release\PLAYER.OBJ), FULL MODULE.
  *
@@ -2440,7 +2441,6 @@ extern void UpdateObjWorldMat(void *mat);
 extern f32 get_actual_screen_pos(s32 a, void *out1, void *out2, void *pos);
 extern void add_target(void *mat);
 extern s32 DamageColor(u32 flags);
-extern s32 MBPosLightNew(void *pos, void *color, f32 radius, f32 intensity);
 
 /* tower / sounds / messages */
 extern s32 towerBossStatus(s32 player, s32 which);

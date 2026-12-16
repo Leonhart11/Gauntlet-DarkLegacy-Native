@@ -4,6 +4,7 @@
 #include "game/ps2/fakelib.h"
 #include "game/sys/rfont.h"
 #include "game/pb/pb_frame.h"
+#include "game/pb/pb_winglobals.h"
 
 typedef struct {
     u8 pad0[0x10];
@@ -17,7 +18,6 @@ typedef struct {
 } PbErrorDBuff;
 
 void fb_all_clear(void);
-void pbGsSyncPath();
 void pbFatalErrorf(const char *str, s32 errorCode);
 const char sPbErrorLineTag[] = "PB_ERROR.C:__LINE__";
 PbErrorDBuff pb_error_dbuff;

@@ -8,6 +8,7 @@
 #include "game/mb/mb_font.h"
 #include "game/mb/mb_particle.h"
 #include "game/mb/mb_blit.h"
+#include "game/pb/pb_winglobals.h"
 /*
  * pb_tree.cpp - scene-tree traversal + per-node render dispatch (PB_TREE.OBJ).
  *
@@ -83,8 +84,6 @@ typedef struct PBWINGLOBALS {
 extern "C" {
 
 /* pb_frame / pb_texture hooks */
-void pbNextTexPage(void);
-void pbPageEnd(s32 arg);
 void pbLoadLightMaps(void);
 void pbLoadPalettes(void);
 

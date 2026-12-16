@@ -2,6 +2,7 @@
 #include "types.h"
 #include "game/leveldata.h"
 #include "game/mb/mb_lights.h"
+#include "game/pb/pb_winglobals.h"
 
 #ifndef offsetof
 #define offsetof(type, memb) ((u32)&((type*)0)->memb)
@@ -32,9 +33,6 @@ extern const f64 sAmbientBrightenStep;
 extern const f64 sAmbientDarkenStep;
 extern const f64 sAmbientMaximum;
 
-extern void MBPosLightDeleteAll(void);
-extern void MBLightmapMod(double a, double b);
-extern void MBNoShadeMod(double a, double b);
 void DoLighting(s32 flag);
 
 void InitLighting(s32 flag)

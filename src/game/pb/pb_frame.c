@@ -3,6 +3,7 @@
 #include "game/pb/pb_frame.h"
 #include "game/mb/mb_font.h"
 #include "game/mb/mb_blit.h"
+#include "game/pb/pb_winglobals.h"
 /* pb_frame.c -- Midway "pb" library frame / display-mode TU.
  *
  * Xbox counterpart: PB_FRAME.OBJ (shell3D.pdb: pbCloseFrame / MBInitFrameMode
@@ -377,7 +378,6 @@ typedef struct GsFldB5b1 { u8 a : 5; u8 b : 1; u8 c : 2; } GsFldB5b1;
 extern f64 sPbFrameIntBias;
 extern void pbSetupFrameSize(void);
 
-extern void pbPathWait(s32 code, char* file);
 extern void pbFrameDebugSet(void);
 extern void pbFrameDebugGrab(void);
 

@@ -17,6 +17,7 @@
  */
 
 #include "types.h"
+#include "game/pb/pb_winglobals.h"
 #include "game/ps2/fakelib.h"
 #include "game/mb/mb_blit.h"
 #include "game/pb/pb_frame.h"
@@ -399,7 +400,7 @@ void pbNextTexPage(void)
 }
 
 /* Per-frame window maintenance driver. */
-void pbPageEnd(void)
+void pbPageEnd(s32 unused)
 {
     mbBlitStub51E0();
     pbResetDORegs();
@@ -407,15 +408,15 @@ void pbPageEnd(void)
 }
 
 /* Deci2Call(unused, (u16)flags, data). */
-void pbGsSyncPath(s32 unused, s32 flags, void* data)
+s32 pbGsSyncPath(s32 unused, s32 flags, const char *data)
 {
-    Deci2Call(unused, (u16)flags, data);
+    return Deci2Call(unused, (u16)flags, (void *)data);
 }
 
-void pbPathWait(void)
+void pbPathWait(s32 code, const char *file)
 {
 }
 
-void pbDmaSchedule(void)
+void pbDmaSchedule(s32 path, void *packet, s32 count)
 {
 }

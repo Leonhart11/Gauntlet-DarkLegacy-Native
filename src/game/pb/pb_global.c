@@ -5,6 +5,7 @@
 #include "game/pb/pb_mem.h"
 #include "game/pb/pb_error.h"
 #include "game/pb/pb_frame.h"
+#include "game/pb/pb_winglobals.h"
 
 /* pb_global.c -- Midway "pb" graphics library global init/reset/close layer
  * (pb_global.obj on Xbox, 4 fns; the GCN build keeps 3 -- pbResetGlobal is
@@ -70,11 +71,6 @@ extern void pbCloseWindow(void);
 extern void MBSetCurrentWindow(void);
 
 /* pb sub-module bring-up / teardown entry points (other pb TUs) */
-extern void pbResetAttribute(void);
-extern void pbInitAttribute(void);
-extern void pbResetBlit(void);
-extern void pbInitBlit(void);
-extern void pbResetDiag(void);
 extern void pbResetRender(void);
 extern void pbInitRender(void);
 extern void pbResetScreen(void);

@@ -9,6 +9,7 @@
 #include "game/mb/mb_tree.h"
 #include "game/mb/mb_particle.h"
 #include "game/mb/mb_blit.h"
+#include "game/pb/pb_winglobals.h"
 /* ---- from types.h ---- */
 #ifndef TYPES_H
 #define TYPES_H
@@ -106,7 +107,6 @@ extern void qsort(void* base, u32 num, u32 size,
                   int (*cmp)(const void*, const void*));
 extern void pbSendObjTextures(mbnode* obj);          /* 0x800C3AFC */
 extern u32* pbDrawObject(f32* matrix, mbnode* obj, u32* buffer); /* GX draw object */
-extern void pbGsSyncPath(int a, int b, void* c);        /* debug bbox draw */
 extern void vec4ApplyTrans__FR4vec4R4vec4R5mat44(f32* dst, f32* src,
                                                   f32* mtx);
 extern f32 atan2(f32 y, f32 x);

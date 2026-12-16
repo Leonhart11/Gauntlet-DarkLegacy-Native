@@ -7,6 +7,7 @@
 #include "game/mb/mb_model.h"
 #include "game/mb/mb_tree.h"
 #include "game/mb/mb_particle.h"
+#include "game/pb/pb_winglobals.h"
 /* auto/text_80092FC0.c: SuicideExplosion from sabishii-bit's draft of SuicideExplosion (game/sfx/sfx.c): their file with the other functions removed, names mapped to this project's symbols. */
 /* sfx.c -- GCN SFX.OBJ (shell3D.pdb module .\Release\SFX.OBJ), NonMatching.
  *
@@ -3753,7 +3754,6 @@ extern struct item* PlaceItem(s32 type, s32 subtype, char* name, f32* matrix);
 extern void AddItemSub(struct item* item);
 extern void AudioSplash(f32* pos);
 extern void AudioWeaponReflect();
-extern s32 MBPosLightNew(f32* pos, f32* color, f32 radius, f32 intensity);
 extern f32 ItemCollSub();
 extern void HealItem();
 extern f32 DamageItem();
@@ -5657,7 +5657,6 @@ extern struct item* PlaceItem(s32 type, s32 subtype, char* name, f32* matrix);
 extern void AddItemSub(struct item* item);
 extern void AudioSplash(f32* pos);
 extern void AudioWeaponReflect();
-extern s32 MBPosLightNew(f32* pos, f32* color, f32 radius, f32 intensity);
 extern f32 ItemCollSub();
 extern void HealItem();
 extern f32 DamageItem();
