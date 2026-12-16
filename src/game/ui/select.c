@@ -1,5 +1,6 @@
 /* game/ui/select.c: 0x8008c52c-0x800911c8, merged from 21 single-function units. */
 #include "common.h"
+#include "game/ui/select.h"
 #include "game/ps2/ml_error.h"
 #include "game/sys/ml_mem.h"
 #include "game/sys/recorder.h"

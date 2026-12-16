@@ -50,6 +50,7 @@
 #include "game/ui/options.h"
 #include "game/ui/attract.h"
 #include "game/ui/auxscreen.h"
+#include "game/ui/select.h"
 
 /*
  * game/game/gamemain.c -- the top-level game-flow TU (a slice of it).
@@ -93,7 +94,6 @@ enum {
 /* SDA-relative scalars (all in .sdata/.sbss). */
 extern s32   oldfps;
 extern s32   tower_preload_id;
-extern s32   select_model;
 extern void* transition_blit;
 
 /* Game-mode ids held in gGameMode: enum e_mode, now in game/gamemode.h
@@ -127,9 +127,6 @@ extern f32   CompassScale;
 extern f32   CompassZ;
 extern s32   CompassAlpha;
 extern void  AudioResetInput(void);
-extern void  reset_sel_menu(void);
-extern void  SelectLoadStart(void);
-extern s32   SelectLoadDone(void);
 extern void* white_texture;
 
 /* World-load / blit / fx externs. */
@@ -275,9 +272,6 @@ extern s32  old_game_mode;
 extern u8   prefs_initted;
 
 extern void AudioClearInputFlag(void);
-extern void init_player_select(s32 mode);
-extern s32  do_player_select(void);
-extern s32  check_active_players(void);
 
 /* Same-TU entry points; deferred inlining also sees later definitions. */
 void StartCompass(void);

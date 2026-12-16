@@ -220,6 +220,7 @@
 #include "game/ui/options.h"
 #include "game/ui/attract.h"
 #include "game/ui/auxscreen.h"
+#include "game/ui/select.h"
 /* ---- from game/gamemode.h ---- */
 #ifndef GAME_GAMEMODE_H
 #define GAME_GAMEMODE_H
@@ -1331,7 +1332,6 @@ extern int sprintf(void *buf, void *fmt, ...);
 /* math / world */
 
 /* tower / sounds / messages */
-extern void update_class_spec(s32 player);
 
 /* sfx */
 
@@ -3890,8 +3890,6 @@ extern f64 __fabs(f64 x);
 /* PlaceItem: game/item.h (items.c defines Item* PlaceItem(s32, s32, char*,
  * void*); this TU's old `s32* PlaceItem(..., f32*)` was a wrong redeclaration). */
 /* AddItem: game/item.h (items.c defines Item* AddItem(void*, void*)). */
-extern void sel_set_inactive(s32 player);
-extern s32 other_players_next_level(s32 player);
 /* Not via game/sys/memcard.h: player.c calls these with extra arguments and
  * reads saveLoad's result as s32 (no clrlwi); memcard.c defines saveLoad
  * returning u8, and extra parameters change the definitions' frames. */
@@ -4410,7 +4408,6 @@ typedef struct PlayerNewView {
 } PlayerNewView;
 
 
-void sel_set_inactive(s32 arg0);
 void new_player(s32 arg0) {
     PlayerNewView *p = ((PlayerNewView *)gPlayers + (arg0));
 
@@ -4571,7 +4568,6 @@ void clear_player(s32 arg0, s32 arg1) {
 
 
 
-s32 other_players_next_level(s32);
 
 s32 activate_player(s32 arg0) {
     Player *p = &gPlayers[arg0];
@@ -4675,8 +4671,6 @@ extern f64 __fabs(f64 x);
 /* PlaceItem: game/item.h (items.c defines Item* PlaceItem(s32, s32, char*,
  * void*); this TU's old `s32* PlaceItem(..., f32*)` was a wrong redeclaration). */
 /* AddItem: game/item.h (items.c defines Item* AddItem(void*, void*)). */
-extern void sel_set_inactive(s32 player);
-extern s32 other_players_next_level(s32 player);
 extern s32 saveLoad(s32 a, s32 b, s32 c, void* buf, s32* size);
 extern s32 saveSave(s32 a, s32 b, s32 c, void* buf, s32 size);
 extern s32 InitPreferences(s32 a, s32 b);
@@ -6137,8 +6131,6 @@ extern f64 __fabs(f64 x);
 /* PlaceItem: game/item.h (items.c defines Item* PlaceItem(s32, s32, char*,
  * void*); this TU's old `s32* PlaceItem(..., f32*)` was a wrong redeclaration). */
 /* AddItem: game/item.h (items.c defines Item* AddItem(void*, void*)). */
-extern void sel_set_inactive(s32 player);
-extern s32 other_players_next_level(s32 player);
 extern s32 saveLoad(s32 a, s32 b, s32 c, void* buf, s32* size);
 extern s32 saveSave(s32 a, s32 b, s32 c, void* buf, s32 size);
 extern s32 InitPreferences(s32 a, s32 b);

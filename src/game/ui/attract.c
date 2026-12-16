@@ -29,6 +29,7 @@
 #include "game/ui/btext.h"
 #include "game/ui/screensaver.h"
 #include "game/ui/options.h"
+#include "game/ui/select.h"
 
 typedef struct {
     s32 id;
@@ -54,11 +55,8 @@ s32 init_screen2d(s32, s32);
 s32 init_movie(s32, s32);
 void attract_start_screen2d(void);
 void EndTower(void);
-s32 SelectLoadDone(void);
-void init_player_select(s32);
 void new_attract_mode(s32, s32);
 void AllocMBMem(void);
-void SelectLoadStart(void);
 int sprintf(char *, char *, ...);
 void SetMaxFPS(s32);
 s64 OSGetTime(void);

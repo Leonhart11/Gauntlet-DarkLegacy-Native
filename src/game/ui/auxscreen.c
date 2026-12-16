@@ -24,6 +24,7 @@
 #include "game/ui/btext.h"
 #include "game/ui/options.h"
 #include "game/ui/attract.h"
+#include "game/ui/select.h"
 
 /* View of the whole bss block: the map/caption statics below, then the wizard
  * state. */
@@ -100,8 +101,6 @@ void *map_route_blit;
 
 
 
-s32 GetBossBeatFlag(s32);
-s32 GetBossNumRunes(s32);
 f32 atan2(f32, f32);
 void delete_map_blits(void);
 s32 CaptionTextSub(char *, s32, s32, s32, f32);

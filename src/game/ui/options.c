@@ -21,6 +21,7 @@
 #include "game/shop/shop.h"
 #include "game/ui/btext.h"
 #include "game/ui/screensaver.h"
+#include "game/ui/select.h"
 
 /* ------------------------------------------------------------------ */
 /* menu structures                                                     */
@@ -219,7 +220,6 @@ extern s32 opt_quit_request;
 /* functions                                                           */
 /* ------------------------------------------------------------------ */
 
-void init_player_select(s32);
 void OSSetSoundMode(u32);
 
 s32 sprintf(char *, const char *, ...);
