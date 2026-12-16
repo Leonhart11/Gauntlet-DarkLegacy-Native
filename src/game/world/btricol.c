@@ -77,10 +77,10 @@ s32 TriLineCol(coltri *o, f32 *out) {
         x = b[0];
         z = b[2];
     }
-    x0 = 0.015625 * o->v2xz_v3xz[0];
-    z0 = 0.015625 * o->v2xz_v3xz[1];
-    x1 = 0.015625 * o->v2xz_v3xz[2];
-    z1 = 0.015625 * o->v2xz_v3xz[3];
+    x0 = 0.015625 * o->v2x;
+    z0 = 0.015625 * o->v2z;
+    x1 = 0.015625 * o->v3x;
+    z1 = 0.015625 * o->v3z;
     if (x0 * z - z0 * x > 0.0) {
         return 0;
     }
@@ -102,7 +102,7 @@ s32 TriLineCol(coltri *o, f32 *out) {
 void BodyVectorNorm(f32 *in, f32 *out, f32 *v, f32 s);
 void WorldVectorNorm(f32 *out, f32 *v, f32 x, f32 y, f32 z, f32 s);
 f32 LineLineDist3D2D(f32 *a, f32 *b, f32 *out, f32 *c, f32 *d, s32 flag);
-f32 BTriLineCol(u8 *obj, f32 *res, f32 r) {
+f32 BTriLineCol(coltri *obj, f32 *res, f32 r) {
     f32 r2;
     f32 best;
     f32 ox;
@@ -124,26 +124,26 @@ f32 BTriLineCol(u8 *obj, f32 *res, f32 r) {
     f32 *lt;
 
     px = 0.0f;
-    ox = *(f32 *)(obj + 0x14);
-    oy = *(f32 *)(obj + 0x18);
-    oz = *(f32 *)(obj + 0x1C);
+    ox = obj->V1[0];
+    oy = obj->V1[1];
+    oz = obj->V1[2];
     lt = col_end_local;
-    dir[0] = *(f32 *)(obj + 8);
+    dir[0] = obj->norm[0];
     pz = px;
-    dir[1] = *(f32 *)(obj + 0xC);
+    dir[1] = obj->norm[1];
     best = px;
-    dir[2] = *(f32 *)(obj + 0x10);
+    dir[2] = obj->norm[2];
     d[0] = lt[4] - ox;
     d[1] = lt[5] - oy;
     d[2] = lt[6] - oz;
-    BodyVectorNorm(d, p0, dir, *(f32 *)(obj + 4));
+    BodyVectorNorm(d, p0, dir, obj->scale);
     if (p0[1] < 0.0) {
         return -1.0f;
     }
     d[0] = lt[0] - ox;
     d[1] = lt[1] - oy;
     d[2] = lt[2] - oz;
-    BodyVectorNorm(d, p1, dir, *(f32 *)(obj + 4));
+    BodyVectorNorm(d, p1, dir, obj->scale);
     if (p0[1] < p1[1]) {
         return -1.0f;
     }
@@ -174,10 +174,10 @@ f32 BTriLineCol(u8 *obj, f32 *res, f32 r) {
     q2[0] = 0.0f;
     q2[1] = 0.0f;
     q2[2] = 0.0f;
-    q1[0] = 0.015625 * *(s16 *)(obj + 0x20);
-    q1[2] = 0.015625 * *(s16 *)(obj + 0x22);
-    q0[0] = 0.015625 * *(s16 *)(obj + 0x24);
-    q0[2] = 0.015625 * *(s16 *)(obj + 0x26);
+    q1[0] = 0.015625 * obj->v2x;
+    q1[2] = 0.015625 * obj->v2z;
+    q0[0] = 0.015625 * obj->v3x;
+    q0[2] = 0.015625 * obj->v3z;
     if (inside) {
         s32 ok = 1;
         if (q1[0] * pz - q1[2] * px > 0.0) {
@@ -296,7 +296,7 @@ f32 BTriLineCol(u8 *obj, f32 *res, f32 r) {
         }
     }
     if (res != NULL) {
-        WorldVectorNorm(res, dir, hit[0], hit[1], hit[2], *(f32 *)(obj + 4));
+        WorldVectorNorm(res, dir, hit[0], hit[1], hit[2], obj->scale);
         res[0] += ox;
         res[1] += oy;
         res[2] += oz;

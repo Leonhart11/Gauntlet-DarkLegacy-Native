@@ -34,9 +34,6 @@
  */
 
 struct worldobj;   /* Xbox worldobj   0x3C */
-struct coltri;     /* Xbox coltri     0x28 */
-struct GRIDROW;    /* Xbox GRIDROW    0x08 */
-struct GRIDENTRY;  /* Xbox GRIDENTRY  0x04 */
 struct iteminfo;   /* Xbox iteminfo   0x50 */
 struct iteminst;   /* Xbox iteminst   0x3C */
 struct locator;    /* Xbox locator    0x1C */
@@ -45,6 +42,32 @@ struct worldanim;  /* Xbox worldanim  0x10 */
 struct animheader; /* Xbox animheader 0x1C */
 struct animdata;   /* Xbox animdata   0xA0 */
 struct WORLDPSYS;  /* Xbox WORLDPSYS  0x138 */
+
+/* One collision triangle (Xbox coltri). V1 is the origin of a local frame with
+ * norm as its y axis; v2 and v3 are the other corners in that frame's xz plane,
+ * in 1/64 units. */
+typedef struct coltri {
+    /* 0x00 */ s16 miny;
+    /* 0x02 */ s16 maxy;
+    /* 0x04 */ f32 scale;
+    /* 0x08 */ f32 norm[3];
+    /* 0x14 */ f32 V1[3];
+    /* 0x20 */ s16 v2x;
+    /* 0x22 */ s16 v2z;
+    /* 0x24 */ s16 v3x;
+    /* 0x26 */ s16 v3z;
+} coltri; /* 0x28 */
+
+/* One z row of the collision grid (Xbox GRIDROW). */
+typedef struct GRIDROW {
+    /* 0x00 */ u16 first;
+    /* 0x02 */ u16 last;
+    /* 0x04 */ u32 offset; /* index of the first cell in grid */
+} GRIDROW; /* 0x08 */
+
+typedef struct GRIDENTRY {
+    /* 0x00 */ u32 count_offset; /* count << 22 | offset into gridobjlist */
+} GRIDENTRY; /* 0x04 */
 
 typedef struct WorldInfo {
     /* 0x00 */ s32                inited;

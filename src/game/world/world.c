@@ -74,9 +74,6 @@ typedef unsigned long size_t;
 
 /* ---- end types.h ---- */
 
-#ifndef offsetof
-#define offsetof(type, memb) ((u32) & ((type*)0)->memb)
-#endif
 
 /* Gauntlet world-object/scene module (Xbox WORLD.OBJ), region
  * 0x800A87C8 - 0x800AB8E0. It manages the loaded "worlds/<name>" scene: a tree of
@@ -145,14 +142,6 @@ typedef unsigned long size_t;
 /* --- structs forward-declared in worldinfo.h, completed here as needed --- */
 
 
-/* coltri (Xbox 0x28): a world collision triangle; +0x08 holds a reference
- * point used as the spawn position of a triangle-anchored particle system. */
-struct coltri {
-    /* 0x00 */ u8  _pad0[8];
-    /* 0x08 */ f32 pos[3];
-    /* 0x14 */ u8  _pad14[0x28 - 0x14];
-};
-
 /* WORLDPSYS (Xbox 0x138): a particle-system template; +0x06 is the id char
  * matched against the digit following "PSYS" in the object name. */
 struct WORLDPSYS {
@@ -177,6 +166,14 @@ typedef struct FInfo {
     u8  _pad0[16];
     s32 status; /* +16 */
 } FInfo;
+
+/* sWorldNameAndInfo2 and gWorldInfo as the original addresses them, from the
+ * first one. */
+typedef struct WorldStaticsView {
+    /* 0x00 */ char name[64];       /* gWorldName  */
+    /* 0x40 */ WorldInfo colinfo;   /* gWorldInfo2 */
+    /* 0xE4 */ WorldInfo info;      /* gWorldInfo  */
+} WorldStaticsView;
 
 /* --- .bss: the world name buffer and the secondary world record, then
  * gWorldInfo. The first two are only addressed from the sWorldNameAndInfo2 base. */
@@ -416,17 +413,16 @@ s32 DoWorldAnimSub(struct worldanim* wa, void** panim, u8* animBase) {
  * distance via frsqrte+Newton; the squared-distance comparison used here
  * selects the identical object.) */
 struct mbnode* FindWorldAnimNode(f32* point, f32 maxdist) {
-    u8* base = (u8*)sWorldNameAndInfo2;
+    WorldStaticsView* base = (WorldStaticsView*)sWorldNameAndInfo2;
     WorldObj* obj;
     WorldObj* best = NULL;
     f32 bestd = maxdist;
     s32 i;
 
-    /* base+228 is gWorldInfo; nworldanims/worldanims/wobjs are re-read from
-     * memory every iteration below, matching target - do not hoist them. */
-    for (i = 0; i < *(s32*)(base + 228 + offsetof(WorldInfo, nworldanims)); i++) {
+    /* nworldanims, worldanims and wobjs are re-read every iteration */
+    for (i = 0; i < base->info.nworldanims; i++) {
         struct worldanim* wa =
-            *(struct worldanim**)(base + 228 + offsetof(WorldInfo, worldanims)) + i;
+            base->info.worldanims + i;
         f32 m[16]; /* node world-state; translation at +0x30 (index 12..14) */
         u8 _pad[16];
         f32 dx, dy, dz;
@@ -436,7 +432,7 @@ struct mbnode* FindWorldAnimNode(f32* point, f32 maxdist) {
         if (wa->data == 0) {
             continue;
         }
-        obj = *(WorldObj**)(base + 228 + offsetof(WorldInfo, wobjs)) + wa->objidx;
+        obj = base->info.wobjs + wa->objidx;
         GetWorldMat(obj->nodeptr, m, 0);
         dy = m[12] - point[0];
         dx = m[13] - point[1];
@@ -465,18 +461,18 @@ struct mbnode* FindWorldAnimNode(f32* point, f32 maxdist) {
  * the sibling candidate for this slot - both zero the same fields). */
 void ResetWorlds(void) {
     register s32 zero;
-    register s32* world_blob;
+    register WorldStaticsView* statics;
 
     zero = 0;
-    world_blob = (s32*)sWorldNameAndInfo2;
+    statics = (WorldStaticsView*)sWorldNameAndInfo2;
     world_root0 = (void*)zero;
     world_root1 = (void*)zero;
     loaded_world = (void*)zero;
     loaded_colworld = (void*)zero;
-    world_blob[(228 + (s32)offsetof(WorldInfo, model)) / 4] = -1;    /* gWorldInfo.model   */
-    world_blob[(64 + (s32)offsetof(WorldInfo, model)) / 4] = -1;     /* gWorldInfo2.model  */
-    world_blob[(228 + (s32)offsetof(WorldInfo, inited)) / 4] = zero; /* gWorldInfo.inited  */
-    world_blob[(64 + (s32)offsetof(WorldInfo, inited)) / 4] = zero;  /* gWorldInfo2.inited */
+    statics->info.model = -1;
+    statics->colinfo.model = -1;
+    statics->info.inited = zero;
+    statics->colinfo.inited = zero;
     world_init_parents = (s32*)zero;
     world_init_pos = (float*)zero;
 }
@@ -498,7 +494,7 @@ void NewWorld(void* parent) {
 static inline void sSaveWorldInitState(void) {
     s32 i;
     s32 memBase;
-    char* base = sWorldNameAndInfo2;
+    WorldStaticsView* base = (WorldStaticsView*)sWorldNameAndInfo2;
     WorldObj** wobjsp;
 
     memBase = mlmMemUsed;
@@ -508,9 +504,9 @@ static inline void sSaveWorldInitState(void) {
      * read. In this inline context (2026-09-13), a WorldInfo* with &info->wobjs
      * and/or info->nwobjs changed the native body; the combined-global base
      * remains debt. Object fields and three-float snapshot rows are typed. */
-    wobjsp = (WorldObj**)(base + 228 + offsetof(WorldInfo, wobjs));
-    for (i = 0; i < *(s32*)(base + 228 + offsetof(WorldInfo, nwobjs)); i++) {
-        ((s32*)world_init_parents)[i] =
+    wobjsp = &base->info.wobjs;
+    for (i = 0; i < base->info.nwobjs; i++) {
+        world_init_parents[i] =
             (s32)(*wobjsp)[i].parent;
         ((f32 (*)[3])world_init_pos)[i][0] = (*wobjsp)[i].pos[0];
         ((f32 (*)[3])world_init_pos)[i][1] = (*wobjsp)[i].pos[1];
@@ -523,12 +519,12 @@ static inline void sSaveWorldInitState(void) {
  * position for later restore, and build the display-node trees. The existing
  * exported name is retained pending a complete caller/name audit. */
 void WorldSaveInitState(void) {
-    char* base;
+    WorldStaticsView* base;
 
     WorldDisplay = 0;
-    base = sWorldNameAndInfo2;
+    base = (WorldStaticsView*)sWorldNameAndInfo2;
     if (loaded_world != 0) {
-        world_objects = InitWorldInfo((WorldInfo*)(base + 228), loaded_world);
+        world_objects = InitWorldInfo(&base->info, loaded_world);
         sSaveWorldInitState();
         world_default_root = world_root0;
         CreateWorldNode(world_objects, world_objects, 0);
@@ -539,11 +535,11 @@ void WorldSaveInitState(void) {
     }
 
     if (loaded_colworld != 0) {
-        colworld_objects = InitWorldInfo((WorldInfo*)(base + 64), loaded_colworld);
+        colworld_objects = InitWorldInfo(&base->colinfo, loaded_colworld);
         world_default_root = world_root1;
         CreateWorldNode(colworld_objects, colworld_objects, 0);
         MBTreeSetAltTex(world_root1, -2,
-                        *(s32*)(base + 228 + offsetof(WorldInfo, whitetex)), 1);
+                        base->info.whitetex, 1);
         WorldDisplay = 2;
     } else {
         colworld_objects = 0;
@@ -556,39 +552,27 @@ void WorldSaveInitState(void) {
 /* WorldRestoreInitState: restore each object's snapshotted parent + position
  * and re-arm each active animation track. */
 void WorldRestoreInitState(void) {
-    char* base = sWorldNameAndInfo2;
+    WorldStaticsView* base = (WorldStaticsView*)sWorldNameAndInfo2;
 
     if ((world_init_parents == 0) || (world_init_pos == 0)) {
         return;
     }
     {
-        /* WorldObj array base (gWorldInfo.wobjs); strength-reduced i*60
-         * indexed addressing is load-bearing for target's lwzx/lfsx shape
-         * (see WorldSaveInitState) - base pointer stays raw, per-field
-         * displacements are offsetof(WorldObj,...) on that same raw pointer
-         * (claim.law.offsetof-rename-preserves-protected-web) - WorldObj
-         * .flags@0x10, .parent@0x18, .pos@0x1C. */
-        u8** wobjsp = (u8**)(base + 228 + offsetof(WorldInfo, wobjs));
+        WorldObj** wobjsp = &base->info.wobjs;
         s32 i;
-        for (i = 0; i < *(s32*)(base + 228 + offsetof(WorldInfo, nwobjs)); i++) {
-            *(u32*)(*wobjsp + i * 60 + offsetof(WorldObj, flags)) &= 0xC31FFFFF;
-            *(u32*)(*wobjsp + i * 60 + offsetof(WorldObj, parent)) =
-                ((u32*)world_init_parents)[i];
-            *(f32*)(*wobjsp + i * 60 + offsetof(WorldObj, pos)) =
+        for (i = 0; i < base->info.nwobjs; i++) {
+            (*wobjsp)[i].flags &= 0xC31FFFFF;
+            (*wobjsp)[i].parent = ((WorldObj**)world_init_parents)[i];
+            (*wobjsp)[i].pos[0] =
                 world_init_pos[i * 3];
-            *(f32*)(*wobjsp + i * 60 + offsetof(WorldObj, pos) + 4) =
+            (*wobjsp)[i].pos[1] =
                 world_init_pos[i * 3 + 1];
-            *(f32*)(*wobjsp + i * 60 + offsetof(WorldObj, pos) + 8) =
+            (*wobjsp)[i].pos[2] =
                 world_init_pos[i * 3 + 2];
         }
-        for (i = 0; i < *(s32*)(base + 228 + offsetof(WorldInfo, nworldanims)); i++) {
-            /* animdata[i].seq (offset 0, this TU's local struct animdata -
-             * see InitWorldInfo) != 0; worldanims[i].curframe reset. */
-            if (*(u32*)(*(u8**)(base + 228 + offsetof(WorldInfo, animdata)) +
-                         i * 160 + offsetof(struct animdata, seq)) != 0) {
-                *(f32*)(*(u8**)(base + 228 + offsetof(WorldInfo, worldanims)) +
-                        i * 16 + offsetof(struct worldanim, curframe)) =
-                    sWorldZeroF;
+        for (i = 0; i < base->info.nworldanims; i++) {
+            if (base->info.animdata[i].seq != NULL) {
+                base->info.worldanims[i].curframe = sWorldZeroF;
             }
         }
     }
@@ -661,20 +645,20 @@ void WorldLoadModelDone(const char *name) {
  * extra home copy in StartWorldLoad and LoadWorldDone. This uses ordinary C,
  * adds no runtime memory access, and imposes no fixed bytes on modified builds. */
 typedef struct WorldNameRef {
-    char* base;
+    WorldStaticsView* base;
 } WorldNameRef;
 
 s32 StartWorldLoad(s32 arg) {
     WorldNameRef load;
-    load.base = sWorldNameAndInfo2;
+    load.base = (WorldStaticsView*)sWorldNameAndInfo2;
 
     if (world_load_state < 0)
         return 1;
     switch (world_load_state) {
     case 0:
         if (loaded_world != 0) {
-            s32 size = FileSize(load.base, "worlds");
-            world_finfo = (FInfo *)StartFileRead(load.base, "worlds", 0, size,
+            s32 size = FileSize(load.base->name, "worlds");
+            world_finfo = (FInfo *)StartFileRead(load.base->name, "worlds", 0, size,
                                          loaded_world, BGLoadWorldFile);
             world_load_state = 1;
         } else {
@@ -691,8 +675,8 @@ s32 StartWorldLoad(s32 arg) {
         break;
     case 2:
         if (loaded_colworld != 0) {
-            s32 size = FileSize(load.base, "colworlds");
-            world_finfo = (FInfo *)StartFileRead(load.base, "colworlds", 0, size,
+            s32 size = FileSize(load.base->name, "colworlds");
+            world_finfo = (FInfo *)StartFileRead(load.base->name, "colworlds", 0, size,
                                          loaded_colworld, BGLoadWorldFile);
             world_load_state = 3;
         } else {
@@ -708,10 +692,9 @@ s32 StartWorldLoad(s32 arg) {
         }
         break;
     case 4: {
-        s32 model = *(s32*)(load.base + 228 + offsetof(WorldInfo, model)); /* gWorldInfo.model */
+        s32 model = load.base->info.model;
 
-        *(s32*)(load.base + 228 + offsetof(WorldInfo, whitetex)) = /* gWorldInfo.whitetex */
-            (s32)MBOX_FindTexture_Sub("AAAWHITE", 0, model, model, 1);
+        load.base->info.whitetex = (s32)MBOX_FindTexture_Sub("AAAWHITE", 0, model, model, 1);
         world_load_state = 5;
     }
         /* fall through */
@@ -731,23 +714,20 @@ void BGLoadWorldFile(s32* h) {
     h[1] = h[1] + h[2];
 }
 
-/* LoadWorldDone: finish a world load - alloc buffers, copy name, report mem.
- * All gWorldName/gWorldInfo stores go through the single sWorldNameAndInfo2 base
- * (gWorldName buffer; gWorldInfo fields live at +356/+360/+364). */
+/* LoadWorldDone: finish a world load - alloc buffers, copy name, report mem. */
 s32 LoadWorldDone(char* name) {
     s32* modelp;
     s32 freeBefore;
     s32 memBase;
     WorldNameRef load;
     s32 size;
-    load.base = sWorldNameAndInfo2;
+    load.base = (WorldStaticsView*)sWorldNameAndInfo2;
     worldcol_mem_size = 0;
     worldanim_mem_size = 0;
     worldobj_mem_size = 0;
     if (name != 0 && FileExists(name, "worlds") != 0) {
         freeBefore = BytesFree();
-        *(modelp = (s32*)(load.base + 228 + offsetof(WorldInfo, model))) = /* gWorldInfo.model */
-            MBOX_AllocModel(name);
+        *(modelp = &load.base->info.model) = MBOX_AllocModel(name);
         worldobj_mem_size += freeBefore - BytesFree();
         memBase = mlmMemUsed;
         bulletproof_printf("----- WORLD %s, MEM: %d -> ", name, memBase);
@@ -759,16 +739,15 @@ s32 LoadWorldDone(char* name) {
         world_load_state = -1;
         return -1;
     }
-    *(s32*)(load.base + 228 + offsetof(WorldInfo, whitetex)) = 0; /* gWorldInfo.whitetex */
+    load.base->info.whitetex = 0;
     loaded_colworld = 0;
-    strcpy(load.base, name);
+    strcpy(load.base->name, name);
     if (FileExists(name, "anim") != 0) {
         size = FileSize(name, "anim");
-        *(s32*)(load.base + 228 + offsetof(WorldInfo, atreelist)) = /* gWorldInfo.atreelist */
-            (s32)AllocMem(size);
+        load.base->info.atreelist = AllocMem(size);
         worldanim_mem_size += size;
     } else {
-        *(s32*)(load.base + 228 + offsetof(WorldInfo, atreelist)) = 0; /* gWorldInfo.atreelist */
+        load.base->info.atreelist = 0;
     }
     bulletproof_printf("%d  [WORLD=%dK]\n", mlmMemUsed,
                        (mlmMemUsed - memBase) >> 10);
@@ -879,12 +858,11 @@ WorldObj* InitWorldInfo(WorldInfo* wi, void* data) {
     u8* base = (u8*)data;
     f32* fblob = (f32*)data;
     s32 memBase = mlmMemUsed;
-    char* wg = sWorldNameAndInfo2; /* base ptr; gWorldInfo.inited is *(s32*)(wg+228) */
+    WorldStaticsView* wg = (WorldStaticsView*)sWorldNameAndInfo2;
     s32 i;
     s32 k;
     s32 n;
     s32 version;
-    u8* p;
     f64 inv;
     f32 gsz;
 
@@ -897,60 +875,47 @@ WorldObj* InitWorldInfo(WorldInfo* wi, void* data) {
     wi->iteminst = (struct iteminst*)(base + blob[0x15]);
     wi->locators = (struct locator*)(base + blob[0x17]);
 
-    if (*(s32*)(wg + 228 + offsetof(WorldInfo, inited)) == 0) {
-        /* world objects (stride 0x3C); field offsets are WorldObj's (raw
-         * walked pointer kept - a typed WorldObj* alias regressed the
-         * analogous coltri/wobjsp loops elsewhere in this TU, verified). */
+    if (wg->info.inited == 0) {
+        /* world objects */
         for (i = 0; i < blob[0]; i++) {
-            p = (u8*)wi->wobjs + i * 0x3C;
-            *(u16*)(p + offsetof(WorldObj, triggertype)) =
-                sSwapU16(*(u16*)(p + offsetof(WorldObj, triggertype)));
-            *(u16*)(p + offsetof(WorldObj, nextidx)) =
-                sSwapU16(*(u16*)(p + offsetof(WorldObj, nextidx)));
-            *(u16*)(p + offsetof(WorldObj, childidx)) =
-                sSwapU16(*(u16*)(p + offsetof(WorldObj, childidx)));
-            *(u16*)(p + offsetof(WorldObj, nctris)) =
-                sSwapU16(*(u16*)(p + offsetof(WorldObj, nctris)));
-            *(u32*)(p + offsetof(WorldObj, flags)) =
-                sSwapU32(*(u32*)(p + offsetof(WorldObj, flags)));
-            *(f32*)(p + offsetof(WorldObj, rad)) =
-                sSwapF32(*(f32*)(p + offsetof(WorldObj, rad)));
-            *(u32*)(p + offsetof(WorldObj, ctriidx)) =
-                sSwapU32(*(u32*)(p + offsetof(WorldObj, ctriidx)));
-            *(u32*)(p + offsetof(WorldObj, parent)) =
-                sSwapU32(*(u32*)(p + offsetof(WorldObj, parent)));
-            *(u32*)(p + offsetof(WorldObj, nodeptr)) =
-                sSwapU32(*(u32*)(p + offsetof(WorldObj, nodeptr)));
+            WorldObj *wobj = &wi->wobjs[i];
+
+            wobj->triggertype = sSwapU16(wobj->triggertype);
+            wobj->nextidx = sSwapU16(wobj->nextidx);
+            wobj->childidx = sSwapU16(wobj->childidx);
+            wobj->nctris = sSwapU16(wobj->nctris);
+            wobj->flags = sSwapU32(wobj->flags);
+            wobj->rad = sSwapF32(wobj->rad);
+            wobj->ctriidx = sSwapU32(wobj->ctriidx);
+            *(u32 *)&wobj->parent = sSwapU32(*(u32 *)&wobj->parent);
+            *(u32 *)&wobj->nodeptr = sSwapU32(*(u32 *)&wobj->nodeptr);
             for (k = 0; k < 3; k++) {
-                *(f32*)(p + offsetof(WorldObj, pos) + k * 4) =
-                    sSwapF32(*(f32*)(p + offsetof(WorldObj, pos) + k * 4));
+                wobj->pos[k] = sSwapF32(wobj->pos[k]);
             }
         }
-        /* collision triangles (stride 0x28); only coltri.pos (+0x08, this
-         * TU's own local struct) is a named field - the rest (+0x00/+0x02
-         * header, +0x04 unknown f32, +0x14 second vec3, +0x20.. tail) have
-         * no GC-verified names, left raw. */
+        /* collision triangles */
         for (i = 0; i < blob[2]; i++) {
-            p = (u8*)wi->ctris + i * 0x28;
-            *(u16*)(p + 0x00) = sSwapU16(*(u16*)(p + 0x00));
-            *(u16*)(p + 0x02) = sSwapU16(*(u16*)(p + 0x02));
-            *(u16*)(p + 0x20) = sSwapU16(*(u16*)(p + 0x20));
-            *(u16*)(p + 0x22) = sSwapU16(*(u16*)(p + 0x22));
-            *(u16*)(p + 0x24) = sSwapU16(*(u16*)(p + 0x24));
-            *(u16*)(p + 0x26) = sSwapU16(*(u16*)(p + 0x26));
-            *(f32*)(p + 0x04) = sSwapF32(*(f32*)(p + 0x04));
+            coltri *tri = &wi->ctris[i];
+
+            tri->miny = sSwapU16(tri->miny);
+            tri->maxy = sSwapU16(tri->maxy);
+            tri->v2x = sSwapU16(tri->v2x);
+            tri->v2z = sSwapU16(tri->v2z);
+            tri->v3x = sSwapU16(tri->v3x);
+            tri->v3z = sSwapU16(tri->v3z);
+            tri->scale = sSwapF32(tri->scale);
             for (k = 0; k < 3; k++) {
-                *(f32*)(p + offsetof(struct coltri, pos) + k * 4) =
-                    sSwapF32(*(f32*)(p + offsetof(struct coltri, pos) + k * 4));
-                *(f32*)(p + 0x14 + k * 4) = sSwapF32(*(f32*)(p + 0x14 + k * 4));
+                tri->norm[k] = sSwapF32(tri->norm[k]);
+                tri->V1[k] = sSwapF32(tri->V1[k]);
             }
         }
-        /* grid rows (stride 8) */
+        /* grid rows */
         for (i = 0; i < blob[0x11]; i++) {
-            p = (u8*)wi->gridrow + i * 8;
-            *(u16*)(p + 0x00) = sSwapU16(*(u16*)(p + 0x00));
-            *(u16*)(p + 0x02) = sSwapU16(*(u16*)(p + 0x02));
-            *(u32*)(p + 0x04) = sSwapU32(*(u32*)(p + 0x04));
+            GRIDROW *row = &wi->gridrow[i];
+
+            row->first = sSwapU16(row->first);
+            row->last = sSwapU16(row->last);
+            row->offset = sSwapU32(row->offset);
         }
         /* grid object index list (halfwords) */
         n = (s32)((u32)(blob[5] - blob[7]) >> 1);
@@ -964,127 +929,112 @@ WorldObj* InitWorldInfo(WorldInfo* wi, void* data) {
             u32* wp = (u32*)wi->grid + i;
             *wp = sSwapU32(*wp);
         }
-        /* item infos (stride 0x50); fields are iteminfo/iteminfodata
-         * (game/item.h) - IOFF resolves an iteminfodata field's absolute
-         * offset off the walked p (raw pointer kept, per the offsetof-
-         * fused-immediate counter-form; see wobjs loop note above). */
-#define IOFF(f) (offsetof(iteminfo, item) + offsetof(iteminfodata, f))
+        /* item infos; type -1 is a generic list whose 16 halfwords start at
+         * the same offset as item.coltype */
         for (i = 0; i < blob[0x12]; i++) {
-            p = (u8*)wi->iteminfo + i * 0x50;
-            *(u32*)(p + offsetof(iteminfo, type)) =
-                sSwapU32(*(u32*)(p + offsetof(iteminfo, type)));
-            if (*(s32*)(p + offsetof(iteminfo, type)) != -1) {
-                *(u16*)(p + IOFF(coltype)) = sSwapU16(*(u16*)(p + IOFF(coltype)));
-                *(u16*)(p + IOFF(colflags)) = sSwapU16(*(u16*)(p + IOFF(colflags)));
-                *(u16*)(p + IOFF(value)) = sSwapU16(*(u16*)(p + IOFF(value)));
-                *(u16*)(p + IOFF(armor)) = sSwapU16(*(u16*)(p + IOFF(armor)));
-                *(u16*)(p + IOFF(hitpoints)) = sSwapU16(*(u16*)(p + IOFF(hitpoints)));
-                *(u16*)(p + IOFF(activetype)) = sSwapU16(*(u16*)(p + IOFF(activetype)));
-                *(u16*)(p + IOFF(activeoff)) = sSwapU16(*(u16*)(p + IOFF(activeoff)));
-                *(u16*)(p + IOFF(activeon)) = sSwapU16(*(u16*)(p + IOFF(activeon)));
-                *(f32*)(p + IOFF(radius)) = sSwapF32(*(f32*)(p + IOFF(radius)));
-                *(f32*)(p + IOFF(height)) = sSwapF32(*(f32*)(p + IOFF(height)));
-                *(f32*)(p + IOFF(xdim)) = sSwapF32(*(f32*)(p + IOFF(xdim)));
-                *(f32*)(p + IOFF(zdim)) = sSwapF32(*(f32*)(p + IOFF(zdim)));
-                *(u32*)(p + IOFF(mbflags)) = sSwapU32(*(u32*)(p + IOFF(mbflags)));
-                *(u32*)(p + IOFF(properties)) = sSwapU32(*(u32*)(p + IOFF(properties)));
-                *(u32*)(p + IOFF(subtype)) = sSwapU32(*(u32*)(p + IOFF(subtype)));
-                *(u32*)(p + IOFF(atreeheader)) = sSwapU32(*(u32*)(p + IOFF(atreeheader)));
+            iteminfo *info = &wi->iteminfo[i];
+
+            info->type = sSwapU32(info->type);
+            if (info->type != -1) {
+                info->item.coltype = sSwapU16(info->item.coltype);
+                info->item.colflags = sSwapU16(info->item.colflags);
+                info->item.value = sSwapU16(info->item.value);
+                info->item.armor = sSwapU16(info->item.armor);
+                info->item.hitpoints = sSwapU16(info->item.hitpoints);
+                info->item.activetype = sSwapU16(info->item.activetype);
+                info->item.activeoff = sSwapU16(info->item.activeoff);
+                info->item.activeon = sSwapU16(info->item.activeon);
+                info->item.radius = sSwapF32(info->item.radius);
+                info->item.height = sSwapF32(info->item.height);
+                info->item.xdim = sSwapF32(info->item.xdim);
+                info->item.zdim = sSwapF32(info->item.zdim);
+                info->item.mbflags = sSwapU32(info->item.mbflags);
+                info->item.properties = sSwapU32(info->item.properties);
+                info->item.subtype = sSwapU32(info->item.subtype);
+                *(u32 *)&info->item.atreeheader = sSwapU32(*(u32 *)&info->item.atreeheader);
                 for (k = 0; k < 3; k++) {
-                    *(f32*)(p + IOFF(coloffset) + k * 4) =
-                        sSwapF32(*(f32*)(p + IOFF(coloffset) + k * 4));
+                    info->item.coloffset[k] = sSwapF32(info->item.coloffset[k]);
                 }
             } else {
-                *(u32*)(p + IOFF(subtype)) = sSwapU32(*(u32*)(p + IOFF(subtype)));
+                info->item.subtype = sSwapU32(info->item.subtype);
                 for (k = 0; k < 16; k++) {
-                    *(u16*)(p + IOFF(coltype) + k * 2) =
-                        sSwapU16(*(u16*)(p + IOFF(coltype) + k * 2));
+                    (&info->item.coltype)[k] = sSwapU16((&info->item.coltype)[k]);
                 }
             }
         }
-#undef IOFF
-        /* item instances (stride 0x3C); fields are iteminst (game/item.h).
-         * The 0x30..0x3C switch-case payload is iteminst.params, an opaque
-         * u8[12] union whose per-type breakdown has no header names - left
-         * raw. */
+        /* item instances; the layout of params depends on the item type */
         for (i = 0; i < blob[0x14]; i++) {
-            p = (u8*)wi->iteminst + i * 0x3C;
-            *(u16*)(p + offsetof(iteminst, index)) =
-                sSwapU16(*(u16*)(p + offsetof(iteminst, index)));
-            *(u16*)(p + offsetof(iteminst, ctriidx)) =
-                sSwapU16(*(u16*)(p + offsetof(iteminst, ctriidx)));
-            *(u16*)(p + offsetof(iteminst, nctris)) =
-                sSwapU16(*(u16*)(p + offsetof(iteminst, nctris)));
-            switch (wi->iteminfo[*(s16*)(p + offsetof(iteminst, index))].type) {
+            iteminst *inst = &wi->iteminst[i];
+
+            inst->index = sSwapU16(inst->index);
+            inst->ctriidx = sSwapU16(inst->ctriidx);
+            inst->nctris = sSwapU16(inst->nctris);
+            switch (wi->iteminfo[inst->index].type) {
             case 2:
-                *(u16*)(p + 0x34) = sSwapU16(*(u16*)(p + 0x34));
-                *(u32*)(p + 0x30) = sSwapU32(*(u32*)(p + 0x30));
+                *(u16 *)&inst->params[4] = sSwapU16(*(u16 *)&inst->params[4]);
+                *(u32 *)&inst->params[0] = sSwapU32(*(u32 *)&inst->params[0]);
                 break;
             case 5:
-                *(u16*)(p + 0x30) = sSwapU16(*(u16*)(p + 0x30));
-                *(u16*)(p + 0x32) = sSwapU16(*(u16*)(p + 0x32));
-                *(u16*)(p + 0x38) = sSwapU16(*(u16*)(p + 0x38));
-                *(u16*)(p + 0x3A) = sSwapU16(*(u16*)(p + 0x3A));
+                *(u16 *)&inst->params[0] = sSwapU16(*(u16 *)&inst->params[0]);
+                *(u16 *)&inst->params[2] = sSwapU16(*(u16 *)&inst->params[2]);
+                *(u16 *)&inst->params[8] = sSwapU16(*(u16 *)&inst->params[8]);
+                *(u16 *)&inst->params[10] = sSwapU16(*(u16 *)&inst->params[10]);
                 break;
             case 4:
-                *(u16*)(p + 0x30) = sSwapU16(*(u16*)(p + 0x30));
-                *(u16*)(p + 0x32) = sSwapU16(*(u16*)(p + 0x32));
-                *(u16*)(p + 0x38) = sSwapU16(*(u16*)(p + 0x38));
-                *(f32*)(p + 0x34) = sSwapF32(*(f32*)(p + 0x34));
+                *(u16 *)&inst->params[0] = sSwapU16(*(u16 *)&inst->params[0]);
+                *(u16 *)&inst->params[2] = sSwapU16(*(u16 *)&inst->params[2]);
+                *(u16 *)&inst->params[8] = sSwapU16(*(u16 *)&inst->params[8]);
+                *(f32 *)&inst->params[4] = sSwapF32(*(f32 *)&inst->params[4]);
                 break;
             case 3:
-                *(u16*)(p + 0x30) = sSwapU16(*(u16*)(p + 0x30));
-                *(u16*)(p + 0x32) = sSwapU16(*(u16*)(p + 0x32));
-                *(u16*)(p + 0x34) = sSwapU16(*(u16*)(p + 0x34));
-                *(u16*)(p + 0x36) = sSwapU16(*(u16*)(p + 0x36));
+                *(u16 *)&inst->params[0] = sSwapU16(*(u16 *)&inst->params[0]);
+                *(u16 *)&inst->params[2] = sSwapU16(*(u16 *)&inst->params[2]);
+                *(u16 *)&inst->params[4] = sSwapU16(*(u16 *)&inst->params[4]);
+                *(u16 *)&inst->params[6] = sSwapU16(*(u16 *)&inst->params[6]);
                 break;
             case 9:
-                *(u32*)(p + 0x30) = sSwapU32(*(u32*)(p + 0x30));
+                *(u32 *)&inst->params[0] = sSwapU32(*(u32 *)&inst->params[0]);
                 break;
             case 11:
-                *(u32*)(p + 0x30) = sSwapU32(*(u32*)(p + 0x30));
-                *(u32*)(p + 0x34) = sSwapU32(*(u32*)(p + 0x34));
+                *(u32 *)&inst->params[0] = sSwapU32(*(u32 *)&inst->params[0]);
+                *(u32 *)&inst->params[4] = sSwapU32(*(u32 *)&inst->params[4]);
                 break;
             case 12:
-                *(u32*)(p + 0x30) = sSwapU32(*(u32*)(p + 0x30));
-                *(f32*)(p + 0x34) = sSwapF32(*(f32*)(p + 0x34));
-                *(f32*)(p + 0x38) = sSwapF32(*(f32*)(p + 0x38));
+                *(u32 *)&inst->params[0] = sSwapU32(*(u32 *)&inst->params[0]);
+                *(f32 *)&inst->params[4] = sSwapF32(*(f32 *)&inst->params[4]);
+                *(f32 *)&inst->params[8] = sSwapF32(*(f32 *)&inst->params[8]);
                 break;
             case 13:
-                *(u16*)(p + 0x38) = sSwapU16(*(u16*)(p + 0x38));
-                *(u16*)(p + 0x3A) = sSwapU16(*(u16*)(p + 0x3A));
-                *(f32*)(p + 0x30) = sSwapF32(*(f32*)(p + 0x30));
-                *(u32*)(p + 0x34) = sSwapU32(*(u32*)(p + 0x34));
+                *(u16 *)&inst->params[8] = sSwapU16(*(u16 *)&inst->params[8]);
+                *(u16 *)&inst->params[10] = sSwapU16(*(u16 *)&inst->params[10]);
+                *(f32 *)&inst->params[0] = sSwapF32(*(f32 *)&inst->params[0]);
+                *(u32 *)&inst->params[4] = sSwapU32(*(u32 *)&inst->params[4]);
                 break;
             case 10:
-                *(u16*)(p + 0x30) = sSwapU16(*(u16*)(p + 0x30));
-                *(u16*)(p + 0x32) = sSwapU16(*(u16*)(p + 0x32));
+                *(u16 *)&inst->params[0] = sSwapU16(*(u16 *)&inst->params[0]);
+                *(u16 *)&inst->params[2] = sSwapU16(*(u16 *)&inst->params[2]);
                 break;
             case 1:
-                *(u16*)(p + 0x30) = sSwapU16(*(u16*)(p + 0x30));
+                *(u16 *)&inst->params[0] = sSwapU16(*(u16 *)&inst->params[0]);
                 break;
             case 6:
-                *(u16*)(p + 0x30) = sSwapU16(*(u16*)(p + 0x30));
-                *(u16*)(p + 0x32) = sSwapU16(*(u16*)(p + 0x32));
+                *(u16 *)&inst->params[0] = sSwapU16(*(u16 *)&inst->params[0]);
+                *(u16 *)&inst->params[2] = sSwapU16(*(u16 *)&inst->params[2]);
                 break;
             }
             for (k = 0; k < 3; k++) {
-                *(f32*)(p + offsetof(iteminst, pos) + k * 4) =
-                    sSwapF32(*(f32*)(p + offsetof(iteminst, pos) + k * 4));
-                *(f32*)(p + offsetof(iteminst, pyr) + k * 4) =
-                    sSwapF32(*(f32*)(p + offsetof(iteminst, pyr) + k * 4));
+                inst->pos[k] = sSwapF32(inst->pos[k]);
+                inst->pyr[k] = sSwapF32(inst->pyr[k]);
             }
         }
-        /* locators (stride 0x1C); fields are locator (game/item.h) */
+        /* locators */
         for (i = 0; i < blob[0x16]; i++) {
-            p = (u8*)wi->locators + i * 0x1C;
-            *(u16*)(p + offsetof(locator, index)) =
-                sSwapU16(*(u16*)(p + offsetof(locator, index)));
+            locator *loc = &wi->locators[i];
+
+            loc->index = sSwapU16(loc->index);
             for (k = 0; k < 3; k++) {
-                *(f32*)(p + offsetof(locator, pos) + k * 4) =
-                    sSwapF32(*(f32*)(p + offsetof(locator, pos) + k * 4));
-                *(f32*)(p + offsetof(locator, pyr) + k * 4) =
-                    sSwapF32(*(f32*)(p + offsetof(locator, pyr) + k * 4));
+                loc->pos[k] = sSwapF32(loc->pos[k]);
+                loc->pyr[k] = sSwapF32(loc->pyr[k]);
             }
         }
     }
@@ -1132,68 +1082,43 @@ WorldObj* InitWorldInfo(WorldInfo* wi, void* data) {
     }
 
     if (version >= 1 && blob[0x19] != 0) {
-        if (*(s32*)(wg + 228 + offsetof(WorldInfo, inited)) == 0) {
+        if (wg->info.inited == 0) {
             wi->animheader = (struct animheader *)SetupAnimHeader((int *)(base + blob[0x19]), 0);
         }
         wi->worldanims = (struct worldanim*)(base + blob[0x1B]);
-        if (*(s32*)(wg + 228 + offsetof(WorldInfo, inited)) == 0) {
+        if (wg->info.inited == 0) {
             for (i = 0; i < blob[0x1A]; i++) {
-                /* fields are struct worldanim (this TU's own local struct,
-                 * also used by DoWorldAnimSub) */
-                p = (u8*)wi->worldanims + i * 0x10;
-                *(u16*)(p + offsetof(struct worldanim, objidx)) =
-                    sSwapU16(*(u16*)(p + offsetof(struct worldanim, objidx)));
-                *(u16*)(p + offsetof(struct worldanim, nframes)) =
-                    sSwapU16(*(u16*)(p + offsetof(struct worldanim, nframes)));
-                *(u16*)(p + offsetof(struct worldanim, fixed)) =
-                    sSwapU16(*(u16*)(p + offsetof(struct worldanim, fixed)));
-                *(u16*)(p + offsetof(struct worldanim, state)) =
-                    sSwapU16(*(u16*)(p + offsetof(struct worldanim, state)));
-                *(f32*)(p + offsetof(struct worldanim, curframe)) =
-                    sSwapF32(*(f32*)(p + offsetof(struct worldanim, curframe)));
-                *(u32*)(p + offsetof(struct worldanim, data)) =
-                    sSwapU32(*(u32*)(p + offsetof(struct worldanim, data)));
+                struct worldanim *wa = &wi->worldanims[i];
+
+                wa->objidx = sSwapU16(wa->objidx);
+                wa->nframes = sSwapU16(wa->nframes);
+                wa->fixed = sSwapU16(wa->fixed);
+                wa->state = sSwapU16(wa->state);
+                wa->curframe = sSwapF32(wa->curframe);
+                *(u32 *)&wa->data = sSwapU32(*(u32 *)&wa->data);
             }
         }
         wi->nworldanims = blob[0x1A];
         wi->animdata = AllocMem(blob[0x1A] * 0xA0);
-        if (*(s32*)(wg + 228 + offsetof(WorldInfo, inited)) == 0) {
+        if (wg->info.inited == 0) {
             for (i = 0; i < blob[0x1A]; i++) {
-                /* fields are struct animdata (defined near the top of this
-                 * TU, PDB-verified 0xA0) - offsetof on the same raw walked
-                 * pointer, no typed alias (multi-field loop; see the
-                 * offsetof-fused-immediate-counter / multifield-alias-
-                 * defeats-indexed-addressing laws). */
-                p = (u8*)wi->animdata + i * 0xA0;
-                *(u16*)(p + offsetof(struct animdata, pidx)) =
-                    sSwapU16(*(u16*)(p + offsetof(struct animdata, pidx)));
-                *(u16*)(p + offsetof(struct animdata, nidx)) =
-                    sSwapU16(*(u16*)(p + offsetof(struct animdata, nidx)));
-                *(u32*)(p + offsetof(struct animdata, used)) =
-                    sSwapU32(*(u32*)(p + offsetof(struct animdata, used)));
-                *(u32*)(p + offsetof(struct animdata, keycount)) =
-                    sSwapU32(*(u32*)(p + offsetof(struct animdata, keycount)));
-                *(u32*)(p + offsetof(struct animdata, seq)) =
-                    sSwapU32(*(u32*)(p + offsetof(struct animdata, seq)));
+                struct animdata *ad = &wi->animdata[i];
+
+                ad->pidx = sSwapU16(ad->pidx);
+                ad->nidx = sSwapU16(ad->nidx);
+                ad->used = sSwapU32(ad->used);
+                ad->keycount = sSwapU32(ad->keycount);
+                *(u32 *)&ad->seq = sSwapU32(*(u32 *)&ad->seq);
                 for (k = 0; k < 3; k++) {
-                    *(f32*)(p + offsetof(struct animdata, ppyr) + k * 4) =
-                        sSwapF32(*(f32*)(p + offsetof(struct animdata, ppyr) + k * 4));
-                    *(f32*)(p + offsetof(struct animdata, npyr) + k * 4) =
-                        sSwapF32(*(f32*)(p + offsetof(struct animdata, npyr) + k * 4));
-                    *(f32*)(p + offsetof(struct animdata, xpyr) + k * 4) =
-                        sSwapF32(*(f32*)(p + offsetof(struct animdata, xpyr) + k * 4));
-                    *(f32*)(p + offsetof(struct animdata, ppos) + k * 4) =
-                        sSwapF32(*(f32*)(p + offsetof(struct animdata, ppos) + k * 4));
-                    *(f32*)(p + offsetof(struct animdata, npos) + k * 4) =
-                        sSwapF32(*(f32*)(p + offsetof(struct animdata, npos) + k * 4));
-                    *(f32*)(p + offsetof(struct animdata, xpos) + k * 4) =
-                        sSwapF32(*(f32*)(p + offsetof(struct animdata, xpos) + k * 4));
-                    *(f32*)(p + offsetof(struct animdata, pscale) + k * 4) =
-                        sSwapF32(*(f32*)(p + offsetof(struct animdata, pscale) + k * 4));
-                    *(f32*)(p + offsetof(struct animdata, nscale) + k * 4) =
-                        sSwapF32(*(f32*)(p + offsetof(struct animdata, nscale) + k * 4));
-                    *(f32*)(p + offsetof(struct animdata, xscale) + k * 4) =
-                        sSwapF32(*(f32*)(p + offsetof(struct animdata, xscale) + k * 4));
+                    ad->ppyr[k] = sSwapF32(ad->ppyr[k]);
+                    ad->npyr[k] = sSwapF32(ad->npyr[k]);
+                    ad->xpyr[k] = sSwapF32(ad->xpyr[k]);
+                    ad->ppos[k] = sSwapF32(ad->ppos[k]);
+                    ad->npos[k] = sSwapF32(ad->npos[k]);
+                    ad->xpos[k] = sSwapF32(ad->xpos[k]);
+                    ad->pscale[k] = sSwapF32(ad->pscale[k]);
+                    ad->nscale[k] = sSwapF32(ad->nscale[k]);
+                    ad->xscale[k] = sSwapF32(ad->xscale[k]);
                 }
             }
         }
@@ -1218,7 +1143,7 @@ WorldObj* InitWorldInfo(WorldInfo* wi, void* data) {
     if (version >= 2 && blob[0x1D] != 0) {
         wi->worldpsys = (struct WORLDPSYS*)(base + blob[0x1D]);
         wi->nworldpsys = blob[0x1C];
-        if (*(s32*)(wg + 228 + offsetof(WorldInfo, inited)) == 0) {
+        if (wg->info.inited == 0) {
             for (i = 0; i < blob[0x1C]; i++) {
                 AtreeXlatPSys((WorldPsysDef *)((u8*)wi->worldpsys + i * 0x138));
             }
@@ -1288,13 +1213,13 @@ s32 WorldPsysDeActivate(WorldObj* o) {
  * and spawn the particle system for this object (with GetWorldPsysIdx inlined
  * as the id search). */
 /* GetWorldPsysIdx (Xbox local fn, inlined here): find template by id char. */
-static inline s32 GetWorldPsysIdx(s8 id, char* base, u8* tbl) {
+static inline s32 GetWorldPsysIdx(s8 id, WorldStaticsView* base, struct WORLDPSYS* tbl) {
     s32 i;
 
     i = 0;
 
-    for (; i < *(s32*)(base + 228 + offsetof(WorldInfo, nworldpsys)); i++) {
-        if ((s8)tbl[i * 312 + offsetof(struct WORLDPSYS, id)] == id) {
+    for (; i < base->info.nworldpsys; i++) {
+        if (tbl[i].id == id) {
             return i;
         }
     }
@@ -1303,12 +1228,12 @@ static inline s32 GetWorldPsysIdx(s8 id, char* base, u8* tbl) {
 }
 
 s32 WorldPsysActivate(WorldObj* obj) {
-    char* base = sWorldNameAndInfo2;
+    WorldStaticsView* base = (WorldStaticsView*)sWorldNameAndInfo2;
     char* tag;
     s32 i;
     f32 pos[3];
     f32* posp;
-    u8** wpsp;
+    struct WORLDPSYS** wpsp;
 
     if (obj->flags & 0x00800000) {
         goto done;
@@ -1321,26 +1246,22 @@ s32 WorldPsysActivate(WorldObj* obj) {
     }
 
     i = GetWorldPsysIdx((s8)tag[4], base,
-                        *(wpsp = (u8**)(base + 228 + offsetof(WorldInfo, worldpsys))));
+                        *(wpsp = &base->info.worldpsys));
     if (i < 0) {
         goto done;
     }
 
     posp = NULL;
     if (obj->nctris > 0) {
-        /* &coltri[ctriidx].pos[0] (coltri.pos @0x08); pre-folding the +8
-         * into ct itself (instead of a typed coltri* with ->pos[k]) is
-         * load-bearing for target's lfs 0/4/8(r3) shape - a typed alias
-         * regressed real 0->21 (verified). */
-        u8* ct = *(u8**)(base + 228 + offsetof(WorldInfo, ctris)) +
-                 obj->ctriidx * 40 + offsetof(struct coltri, pos);
-        pos[0] = (f32)(-1.0 * *(f32*)ct);
-        pos[1] = (f32)(-1.0 * *(f32*)(ct + sizeof(f32)));
-        pos[2] = (f32)(-1.0 * *(f32*)(ct + 2 * sizeof(f32)));
+        f32* norm = base->info.ctris[obj->ctriidx].norm;
+
+        pos[0] = (f32)(-1.0 * norm[0]);
+        pos[1] = (f32)(-1.0 * norm[1]);
+        pos[2] = (f32)(-1.0 * norm[2]);
         posp = pos;
     }
     MBNewWorldPsys(0, obj->nodeptr,
-                   (PsysDescrip *)(*wpsp + i * 312),
+                   (PsysDescrip *)&(*wpsp)[i],
                    obj->flags & 0x1000, (char *)obj, posp);
     obj->flags &= ~0x00400000;
     obj->flags |= 0x00800000;
