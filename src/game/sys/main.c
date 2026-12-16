@@ -5,6 +5,7 @@
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
 #include "game/sys/ml_mem.h"
+#include "game/sys/dbmodes.h"
 
 void DEMOInit(s32);
 void ARInit(s32, s32);
@@ -81,8 +82,6 @@ void ClockOncePerFrame();
 void PlayerControls(void);
 void ControlsUpdate(void);
 void ReadControls(void);
-void DoFingerLoModes(void);
-void CheckFingerLoModes(void);
 void UpdateCompass(void);
 void ResetModels(void);
 void game_init_data(void);
