@@ -4,6 +4,7 @@
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
 #include "game/sys/ml_mem.h"
+#include "game/sys/version.h"
 
 typedef struct {
     s32 x;
@@ -91,7 +92,6 @@ s32 NextAttractWave(s32);
 s32 start_no_assignment(void);
 s32 any(u32);
 
-extern char Version[];
 extern u32 pad_edges[];
 extern u32 pad_levels[];
 extern s32 gClockStepTicks;

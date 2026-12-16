@@ -7,6 +7,7 @@
 #include "game/sys/ml_mem.h"
 #include "game/sys/dbmodes.h"
 #include "game/sys/psx2.h"
+#include "game/sys/version.h"
 
 void DEMOInit(s32);
 void ARInit(s32, s32);
@@ -48,7 +49,6 @@ extern u64 gControllerButtons;
 extern u32 all_levels;
 extern void *sBootModelHandle;
 extern char gDmaNullPacket[4];
-extern char Version[];
 extern s32 attract_wave;
 extern s32 gErrorCode;
 extern u8 fly_timing;

@@ -3,6 +3,7 @@
 #include "game/ps2/ml_error.h"
 #include "game/ps2/fakelib.h"
 #include "game/sys/ml_mem.h"
+#include "game/sys/version.h"
 /*
  * ml_error.c - Midway error/log subsystem (ML_ERROR.OBJ).
  *
@@ -133,7 +134,6 @@ typedef struct MLErrorWinGlobals {
     MLErrorScreen* screen;
 } MLErrorWinGlobals;
 
-extern char Version[];
 extern s32 gErrorCode;
 
 /* .data */
