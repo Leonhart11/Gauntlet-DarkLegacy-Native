@@ -34,6 +34,7 @@
 #include "game/world/dynobjgrid.h"
 #include "game/world/dyngrid.h"
 #include "game/world/world.h"
+#include "game/world/newcam.h"
 
 /*
  * game/game/gamemain.c -- the top-level game-flow TU (a slice of it).
@@ -375,7 +376,6 @@ extern void PlayerSaveState(s32 player, s32 mode);
 extern void camera_mode_level(s32 mode);
 extern s32  exit_progress;
 extern void SetPlayerWindows(s32 mode);
-extern void StdCamInit(s32 arg0);
 extern void do_items(void);
 extern void do_enemies(void);
 extern s32  welcome_timer;

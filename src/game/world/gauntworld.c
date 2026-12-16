@@ -24,6 +24,7 @@
 #include "game/world/glue.h"
 #include "game/world/dyngrid.h"
 #include "game/world/world.h"
+#include "game/world/newcam.h"
 
 /* ---- world animation (worldinfo.h only forward-declares these) ---- */
 struct worldanim {
@@ -303,7 +304,6 @@ void InitItems(void);
 void LockModels(s32);
 void DoGoodWizard(void);
 void ProcessSpewItems(void);
-s32 CamGetPlayerAvgPos(f32 *, s32);
 void StartEnterFX(f32 *);
 void TransitionBlitShow(s32);
 s32 DeleteEffect(s32 handle, s32 arg1);

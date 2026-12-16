@@ -1,5 +1,6 @@
 /* game/world/newcam.c: 0x8006dc2c-0x80070a60, merged from 23 single-function units. */
 #include "common.h"
+#include "game/world/newcam.h"
 #include "game/camera.h"
 #include "game/worlddata.h"
 #include "game/ps2/ml_text.h"
@@ -120,85 +121,6 @@
  * compiler from the definitions and literals in this file.
  */
 
-/* types.h: already included above */
-/* ---- from game/newcam.h ---- */
-#ifndef GAME_NEWCAM_H
-#define GAME_NEWCAM_H
-
-/* types.h: already included above */
-
-/* NEWCAM camera object - the Xbox StdCamera/DebugCamera CAMERA type, NOT the
- * 0x18C CAMERA.OBJ element that game/camera.h models as `Camera` and that
- * gCameras[] holds.
- *
- * The Xbox PDB does contain struct newcam: full type 0x4050, reached through
- * pointer type 0x4052 and forward type 0x4051, size 0x1B0. It corroborates
- * the attention/direction/history fields and supplies names for further
- * reconstruction. The partial layout below was independently read from
- * the GameCube target asm of src/game/world/newcam.c; do not substitute
- * cross-platform member types or nested array dimensions without checking
- * the GC accesses. This was a file-local view before its second consumer.
- * Ranges with no named field stay explicit `u8` runs rather than invented
- * members, so the 0x1B0 stride the target assumes is exact either way.
- *
- * The second consumer is src/game/world/gauntworld.c ProcessItems, which
- * reads the live camera `StdCam` at 0xA4/0xA8/0xAC as an f32 triple and
- * subtracts an item's OBJGRP.attn_pos from it - the same three words newcam.c
- * writes as the look-at point, which is what promotes `attention` from a
- * one-TU reading to a cross-TU one. */
-typedef struct NcVec3 {
-    f32 x;
-    f32 y;
-    f32 z;
-} NcVec3;
-
-typedef struct NcPlane {
-    NcVec3 normal;
-    f32 unused;
-} NcPlane;
-
-typedef struct NcCamera {
-    /* 0x000 */ u8 _000[0x030];
-    /* 0x030 */ NcVec3 position;      /* world position                      */
-    /* 0x03C */ u8 _03C[0x040 - 0x03C];
-    /* 0x040 */ NcPlane planes[4];    /* frustum plane normals (CalcDist)    */
-    /* 0x080 */ u8 _080[0x0A4 - 0x080];
-    /* 0x0A4 */ NcVec3 attention;     /* look-at point; gauntworld reads it  */
-    /* 0x0B0 */ NcVec3 attn_prev;     /* previous attention (debug cam)      */
-    /* 0x0BC */ NcVec3 velocity;      /* per-frame attention step            */
-    /* 0x0C8 */ NcVec3 attn_vel_dir_vel;
-    /* 0x0D4 */ f32 attn_dist;
-    /* 0x0D8 */ f32 attn_dist_vel;
-    /* 0x0DC */ f32 dist_current;     /* clamped working distance            */
-    /* 0x0E0 */ NcVec3 direction;     /* forward vector                      */
-    /* 0x0EC */ f32 yaw;
-    /* 0x0F0 */ f32 yaw_rate;
-    /* 0x0F4 */ f32 distance;         /* smoothed follow distance            */
-    /* 0x0F8 */ f32 dist_rate;
-    /* 0x0FC */ u8 _0FC[0x100 - 0x0FC];
-    /* 0x100 */ f32 viewdist;        /* debug HUD "(%.2f)" value            */
-    /* 0x104 */ f32 pitch;
-    /* 0x108 */ f32 pitch_rate;
-    /* 0x10C */ f32 zoom;
-    /* 0x110 */ f32 aspect;
-    /* 0x114 */ NcVec3 ring_pos[9];   /* attention history ring              */
-    /* 0x180 */ f32 ring_dist[9];     /* distance history ring               */
-    /* 0x1A4 */ s32 histIndex;        /* history ring index                  */
-    /* 0x1A8 */ s32 lastTransmitter;        /* reset to -1                         */
-    /* 0x1AC */ f32 frameCount;
-} NcCamera;                           /* 0x1B0 */
-
-#ifdef __MWERKS__
-/* offset-exact size guard */
-typedef char _nccamera_size_check[sizeof(NcCamera) == 0x1B0 ? 1 : -1];
-#endif
-
-/* The live standard camera the frustum queries and gauntworld both read. */
-extern NcCamera* StdCam;
-
-#endif /* GAME_NEWCAM_H */
-
-/* ---- end game/newcam.h ---- */
 
 typedef NcVec3 Vec3;
 
@@ -318,23 +240,6 @@ extern s32       gScriptedCameraState;   /* scripted-path sub-state */
 extern f32*      gStartTransmitter;  /* active transmitter marker record (f32 view) */
 extern s32       level_intro_state;    /* scripted-path done flag (cleared on finish) */
 
-/*
- * Marker/waypoint record (0x28 stride) scanned by the nearest-selectors below.
- * Only the fields the selectors touch are named.  Array base sTriggerCameras.
- */
-typedef struct NcMarker {
-    u8    attract;    /* 0x00 Xbox TRANSMITTER.attract; nonzero = skipped by the selectors */
-    u8    dist;       /* 0x01 Xbox TRANSMITTER.delay; GC uses it as a fixed camera-distance override */
-    u8    _02[2];
-    f32   x;          /* 0x04 */
-    f32   y;          /* 0x08 */
-    f32   z;          /* 0x0C */
-    u8    _10[0x14 - 0x10];
-    f32   pitch;      /* 0x14 */
-    f32   yaw;        /* 0x18 */
-    u8    _1C[0x24 - 0x1C];
-    void* node;       /* 0x24 scene node handle */
-} NcMarker;           /* 0x28 */
 
 /*
  * Level camera-bounds record (Xbox misc.h camera_data, Id=3269, size 0x6C;

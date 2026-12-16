@@ -12,6 +12,7 @@
 #include "game/audio/sndfx.h"
 #include "game/sound/sounds.h"
 #include "game/world/world.h"
+#include "game/world/newcam.h"
 /* game/world/tower.c: 0x800a18e8-0x800a4870, merged from 20 single-function units. */
 
 /* ---- shared declarations ---- */
@@ -104,7 +105,6 @@ void SumnerDoSpeech(void);
 void SumnerSpeechEnd(void);
 void TowerCheckMessages(s32);
 s32 ClosestStartPos(f32 *);
-void GetPlayerAvgPos(f32 *, f32 *, f32 *, s32);
 void ResolveWorldData(s32);
 s32 WorldNumLevels(s32);
 void HideExits(void);

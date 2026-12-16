@@ -9,6 +9,7 @@
 #include "game/mb/mb_camera.h"
 #include "game/mb/mb_window.h"
 #include "game/mb/mb_blit.h"
+#include "game/world/newcam.h"
 
 typedef struct {
     f32 m[4][4];
@@ -61,7 +62,6 @@ extern s32 gWhiteTex;
 extern s32 gBossDead;
 extern s32 gBossDying;
 extern s32 gBossType;
-extern s32 debugcam_mode;
 extern s32 gBossActive;
 extern s32 gGameMode;
 extern s32 level_intro_state;
@@ -113,22 +113,16 @@ void do_camera(void);
 void chg_target_state(s32);
 void EnablePlayerControls(void);
 void DisablePlayerControls(void);
-void StdCamReturn(void);
-void StdCamFreeze(void);
 void vibrators_off(void);
 void LookInDirection(f32 *, f32 *);
 s32 IsGoldActive(void);
 s32 StdCamLimitPlayerDpos(s32 *, f32 *, s32);
 s32 camera_debug_supervisor(s32, f32 *);
 void NewCamLimitPlayerDpos(u8 *, u8 *, f32 *, s32);
-void CalcFrustrumNormals(u8 *, u8 *, u8 *, f32);
-f32 GetPlayerAvgPos(f32 *, f32 *, f32 *, s32);
-f32 *GetTransmitter(f32 *);
 void DoShake(f32 *, f32 *);
 f32 atan2(f32, f32);
 f32 cos(f32);
 f32 sin(f32);
-void CamReset(f32 *);
 int sprintf(char *buf, const char *fmt, ...);
 unsigned long strlen(const char *);
 void *memset(void *, int, unsigned long);
@@ -354,7 +348,7 @@ void CamLimitPlayerDpos(u8 *camera, u8 *ps, f32 *dpos, s32 arg) {
     u8 *cam = camera;
 
     if (newcam != 0) {
-        CalcFrustrumNormals(cam + 0xE0, cam + 0xA4, cam + 64, *(f32 *)(cam + 0xEC));
+        CalcFrustrumNormals((NcVec3 *)(cam + 0xE0), (NcVec3 *)(cam + 0xA4), (NcPlane *)(cam + 64), *(f32 *)(cam + 0xEC));
         NewCamLimitPlayerDpos(camera, ps, dpos, arg);
         return;
     }
@@ -877,7 +871,7 @@ void BossCamPlayerCalc(void) {
         gGameCamera[0xDC / 4] *= BOSS_DIST_FACTOR;
     }
     GetPlayerAvgPos(pos, 0, 0, 2);
-    p = (level_intro_state != 0) ? gStartTransmitter : GetTransmitter(pos);
+    p = (level_intro_state != 0) ? gStartTransmitter : (f32 *)GetTransmitter(pos);
     if (p != NULL) {
         f32 ang = p[0x18 / 4];
         ang -= 3.141592654;
@@ -1261,7 +1255,7 @@ f32 GetActualAvgVec(f32 *out, f32 *pos, s32 flag)
 void GameCameraInit(void) {
     gGameCamera = (f32 *)gGameCameraData;
     gBossCamActive = 0;
-    CamReset(gGameCamera);
+    CamReset((NcCamera *)gGameCamera);
     gCameraWindowScaleY = 1.0f;
     gCameraWindowScaleX = 1.0f;
 }

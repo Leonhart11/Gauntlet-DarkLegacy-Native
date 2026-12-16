@@ -33,6 +33,7 @@
 #include "game/world/glue.h"
 #include "game/world/dyngrid.h"
 #include "game/world/world.h"
+#include "game/world/newcam.h"
 typedef struct Vec3f {
     f32 x, y, z;
 } Vec3f;
@@ -262,7 +263,6 @@ extern s32   gCurWorldIdx;
 extern s32     sLastPlayerStart;
 extern f32 gGameTime;
 extern f64   __frsqrte(f64 value);
-extern void  CurTransmitterBlink(s32 idx);
 extern s32   sShownMilestones;
 extern s32   game_frame_count;
 extern s32   sShownCameras;
@@ -344,7 +344,6 @@ extern s32   time_stop_active;
 extern s32   playing_player_mask;
 extern s32   camreset_mode;
 extern s32   gCamTargetItemIdx;
-extern u32   debugcam_mode;
 extern s32   sMusicSubIndex;
 extern s32   sMusicSubState;
 /* this file's .sdata (0x80343C48..0x80343C58) */
@@ -414,10 +413,6 @@ static inline f32 wrapAngle(f64 a) {
     }
     return a;
 }
-typedef struct {
-    u8 _pad00[0xA4];
-    f32 attn[3];
-} NewCamView_800606FC;
 extern f32 debugcam_item_dist_sq;
 extern s32 gTriggerCameraState;
 extern s32 camreset_mode;
@@ -442,8 +437,6 @@ extern s32 sPreviousSafeRockCount;
 extern s32 sSafeRockCount;
 extern s32 default_gen_count;
 extern s32 gCamTargetItemIdx;
-extern NewCamView_800606FC *StdCam;
-extern u32 debugcam_mode;
 extern f32 sumner_appear_time;
 void del_target(void *);
 void add_target(void *);
@@ -530,7 +523,6 @@ extern s32   gCurWorldIdx;
 extern s32     sLastPlayerStart;
 extern f32 gGameTime;
 extern f64   __frsqrte(f64 value);
-extern void  CurTransmitterBlink(s32 idx);
 extern s32   sShownMilestones;
 extern s32   game_frame_count;
 extern s32   sShownCameras;
@@ -607,7 +599,6 @@ extern s32   time_stop_active;
 extern s32   playing_player_mask;
 extern s32   camreset_mode;
 extern s32   gCamTargetItemIdx;
-extern u32   debugcam_mode;
 extern s32   sMusicSubIndex;
 extern s32   sMusicSubState;
 extern f32   debugcam_item_dist_sq;
@@ -644,7 +635,6 @@ extern s32 sShownMilestones;
 extern s32 sNumMilestones;
 extern s32 sShownCameras;
 extern s32 sNumTriggerCameras;
-void CurTransmitterBlink(s32);
 extern s32 sNumLookoutParams;
 extern s32 sNumLookoutParams;
 extern void *sKeyringAtree;
@@ -3490,10 +3480,10 @@ void ProcessItems(void) {
             continue;
         }
         vis = MBWorldSphereVisible3(o->objgrp.attn_pos, o->visrad);
-        if (vis != 0 && StdCam != NULL && debugcam_mode - 1 <= 1) {
-            f32 dx = StdCam->attn[0] - o->objgrp.attn_pos[0];
-            f32 dy = StdCam->attn[1] - o->objgrp.attn_pos[1];
-            f32 dz = StdCam->attn[2] - o->objgrp.attn_pos[2];
+        if (vis != 0 && StdCam != NULL && (u32)(debugcam_mode - 1) <= 1) {
+            f32 dx = StdCam->attention.x - o->objgrp.attn_pos[0];
+            f32 dy = StdCam->attention.y - o->objgrp.attn_pos[1];
+            f32 dz = StdCam->attention.z - o->objgrp.attn_pos[2];
 
             if (dx * dx + dy * dy + dz * dz > debugcam_item_dist_sq) {
                 vis = 0;

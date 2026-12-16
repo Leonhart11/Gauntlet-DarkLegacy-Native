@@ -27,6 +27,7 @@
 #include "game/world/lights.h"
 #include "game/world/glue.h"
 #include "game/world/world.h"
+#include "game/world/newcam.h"
 
 void DEMOInit(s32);
 void ARInit(s32, s32);
@@ -79,7 +80,6 @@ extern u32 sMainFrames;
 extern s32 sDiagPending;
 extern s32 sSpecialCamInit;
 extern s32 sBootPhase;
-extern s32 debugcam_mode;
 extern char *game_frame_count;
 extern char *sDbgPrintPtr;
 extern s32 sDbgPrintY;
@@ -101,9 +101,6 @@ void game_main(void);
 void main_init(void);
 void test_movies(void);
 void ScreenSaver(void);
-void UpdateCam(void);
-void DebugCamExtract(void);
-void DebugCamUpdate(void);
 s32 DoOptions(void);
 void OptionsSetup(void);
 void DrawText(s32 x, s32 y, s32 arg2, s32 color, char *fmt, ...);

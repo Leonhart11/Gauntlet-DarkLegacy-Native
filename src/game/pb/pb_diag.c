@@ -13,6 +13,7 @@
 #include "game/pb/pb_texture.h"
 #include "game/pb/pb_window.h"
 #include "game/sound/sounds.h"
+#include "game/world/newcam.h"
 
 #ifndef offsetof
 #define offsetof(type, memb) ((u32) & ((type*)0)->memb)
@@ -207,7 +208,6 @@ extern s32 sndFxStartVoice(s32 slot, u32 id, s32 volA, s32 a, s32 volB, s32 pan)
 extern s32 AudioSetMode(u8* bank);
 extern void AudioKillMask(u32 mask);
 extern void sndFxResetVoices(void);
-extern void DebugCamInit(void);
 extern void InitTexMods(atreelist* menu, s32 arg);
 extern void DoTexMods(atreelist* menu);
 extern void AtreeDelete(atree* slot);
