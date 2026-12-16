@@ -1,5 +1,6 @@
 /* game/pb/pb_global.c: 0x800C33FC-0x800C3674. From sabishii-bit's Gauntlet decomp (game/pb/pb_global.c), names mapped to this project's symbols. */
 #include "types.h"
+#include "game/pb/pb_global.h"
 #include "game/ps2/ml_error.h"
 #include "game/pb/pb_model.h"
 #include "game/pb/pb_mem.h"
@@ -62,7 +63,7 @@ void* pbg_win; /* pbg_win */
 void* pbg_render; /* pbg_render */
 void* pbg_frm; /* pbg_frm */
 void* pbg_err; /* pbg_err */
-u32 pb_global_ok;  /* the open flag (derived name; not in the Xbox PDB) */
+s32 pb_global_ok;  /* the open flag (derived name; not in the Xbox PDB) */
 PBGlobal* volatile gWinGlobals; /* pbg, points at pb_global */
 
 extern void pbInitWindow(void);

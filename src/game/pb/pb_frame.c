@@ -4,6 +4,7 @@
 #include "game/mb/mb_font.h"
 #include "game/mb/mb_blit.h"
 #include "game/pb/pb_winglobals.h"
+#include "game/pb/pb_global.h"
 /* pb_frame.c -- Midway "pb" library frame / display-mode TU.
  *
  * Xbox counterpart: PB_FRAME.OBJ (shell3D.pdb: pbCloseFrame / MBInitFrameMode
@@ -146,7 +147,6 @@ s32 pb_scrn_border_x;
 s32 pb_scrn_smode;
 volatile u32 pb_swap_ok;
 volatile u32 pb_swapping;
-extern s32 pb_global_ok;
 
 extern void pbFrameMode(s32 mode, s32 flag);
 
@@ -292,9 +292,7 @@ s32 pb_gs_omode = 2;
 s32 pb_screen_width = 640;
 s32 pb_fb_height = 448;
 s32 pb_screen_height = 448;
-extern struct PBWINDOW* pbg_cwin;
 struct PBWINDOW** gCurWindowMirror = &pbg_cwin;
-extern u32 pbg_cfrm;
 /* GUESS: unreferenced 8-byte, 8-aligned zero-initialised .sdata object
  * (0x80343F18; the 4 bytes before it are alignment padding). Its real name
  * and type are unknown; an aggregate keeps it in .sdata. */
