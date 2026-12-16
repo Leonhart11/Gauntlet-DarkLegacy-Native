@@ -86,7 +86,7 @@ Status: `open` unless the item has a `Status:` line. Each item: Goal / Scope / P
 - Baseline: 176 struct types named `*View*`; 411 address-suffixed identifiers (excl. `lbl_`/`fn_`) in game code.
 - Procedure per view: identify real type (same base pointer source, offsets match real struct fields) → replace type, map fields → build. If hash fails, revert to view, rename `<RealType>View_<Purpose>`, add comment `/* view of <RealType>; real type changes codegen: <reason> */`.
 - Done when: no address-suffixed type names; every remaining view has the comment.
-- Status: open. 158 view types when typedef names are counted too (the baseline counted struct tags only); `world/camera.c` 49, `game/player.c` 45, `mb/mb_particle.c` 17. 305 address-suffixed identifiers. The real types now come from module headers, so many views can be replaced directly, as `gGoodWiz`, `GameOpts`, `Transmitter` and `MILESTONE` were. 15 TUs read `*gWinGlobals` through a private view of `PBWINGLOBALS` (`game/pbwindow.h`).
+- Status: open. 158 → 110 view types when typedef names are counted too (the baseline counted struct tags only); 305 → 212 address-suffixed identifiers. `world/camera.c` done (49 → 1: `CameraStateView`, the complete layout of six consecutive variables, stays). Next: `game/player.c` 45, `mb/mb_particle.c` 17, `game/combat.c` 7. Most views convert directly now that the real types come from module headers; where `&arr[i]` changes the code, keep the original's `(T *)((u8 *)base + off) + i` form. 15 TUs read `*gWinGlobals` through a private view of `PBWINGLOBALS` (`game/pbwindow.h`).
 
 #### R3 Address-named inline helpers
 - Baseline: 243 `fn_XXXXXXXX_*` names; top `player.c` 58, `sfx.c` 54, `memcard.c` 27, `items.c` 21.

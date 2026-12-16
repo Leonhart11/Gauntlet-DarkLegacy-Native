@@ -201,6 +201,8 @@ The table summarises the issues; each is described in detail below.
   field misses the views.
 - **Fix:** for each view, find the real type it describes (offsets and the code that creates the object
   tell you), replace the view with the real type, and replace view-only accesses with the real field.
+- **Status:** started. `world/camera.c`, which had the most, is done: 49 view types became one. 110 remain
+  in the whole game, 45 of them in `game/player.c`.
   If the swap changes code generation (it sometimes does, through different types or alignment), keep
   the view but name it after what it views and add a comment pointing at the real type.
 
