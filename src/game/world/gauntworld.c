@@ -373,8 +373,6 @@ void *AllocMem(s32);
 s32 FileExists(char *, char *);
 void MLMReadFile(char *, char *, s32, void *);
 
-#pragma push
-#pragma optimize_for_size on
 struct worldanim *FindWobjWanim(s32 arg0) {
     s32 i;
     struct worldanim *entry;
@@ -388,10 +386,7 @@ struct worldanim *FindWobjWanim(s32 arg0) {
     }
     return NULL;
 }
-#pragma pop
 
-#pragma push
-#pragma optimize_for_size on
 void DoWorldAnimation(void) {
     WorldInfo *p;
     s32 *count;
@@ -419,7 +414,6 @@ void DoWorldAnimation(void) {
         }
     }
 }
-#pragma pop
 
 void WorldObjectExplode(WorldObj *arg0, s32 arg1) {
     WorldExplosion(arg1);
@@ -430,8 +424,6 @@ void WorldObjectExplode(WorldObj *arg0, s32 arg1) {
     }
 }
 
-#pragma push
-#pragma optimize_for_size on
 s32 WorldExplosion(s32 arg0) {
     s32 handle;
     s32 flags;
@@ -465,7 +457,6 @@ s32 WorldExplosion(s32 arg0) {
     AudioWorldExplosion(arg0);
     return handle;
 }
-#pragma pop
 
 s32 LoadGauntWorldDone(s32 arg0, s32 arg1) {
     s32 id;
@@ -607,9 +598,7 @@ void BGLoadFile(MLFILEView *arg0) {
     }
 }
 
-#pragma push
 
-#pragma optimize_for_size on
 s32 LoadGauntWorldStart(s32 level) {
     s32 i;
     s32 ret;
@@ -714,10 +703,7 @@ s32 LoadGauntWorldStart(s32 level) {
     LockModels(2);
     return ret;
 }
-#pragma pop
 
-#pragma push
-#pragma optimize_for_size on
 s32 GauntLoadWorld(s32 arg0, s32 arg1) {
     s32 total = 0;
 
@@ -739,9 +725,7 @@ s32 GauntLoadWorld(s32 arg0, s32 arg1) {
     }
     return total;
 }
-#pragma pop
 
-#pragma push
 
 static inline s32 matchName_8005674C(level_data *level, const char *b) {
     if (level->name[0] == b[0] && (level->name[1] == 0 || level->name[1] == b[1]) &&
@@ -751,7 +735,6 @@ static inline s32 matchName_8005674C(level_data *level, const char *b) {
     return 0;
 }
 
-#pragma optimize_for_size on
 void world_update(void) {
     f32 pos[4];
     s32 i;
@@ -975,9 +958,7 @@ void world_update(void) {
     }
     }
 }
-#pragma pop
 
-#pragma push
 static inline int IsLevel80057024(const level_data *level, const char *world) {
     if (level->name[0] == world[0] && (level->name[1] == 0 || level->name[1] == world[1]) &&
         (level->name[2] == 0 || level->name[2] == world[2]) && (level->name[3] == 0 || level->name[3] == world[3])) {
@@ -1004,7 +985,6 @@ static inline void CheckPlayer80057024(s32 i) {
 
 
 
-#pragma optimize_for_size on
 void GauntWorldInit(void) {
     s32 i;
     s32 start;
@@ -1131,11 +1111,8 @@ void GauntWorldInit(void) {
     mini_inventory_setup();
     AppendBigapePowerupsToScene();
 }
-#pragma pop
 
-#pragma push
 
-#pragma optimize_for_size on
 void PrintWorldMemSizes(void) {
     typedef struct {
         char pad0[0x8C];
@@ -1174,11 +1151,7 @@ void PrintWorldMemSizes(void) {
         print_world_mem_sizes = 0;
     }
 }
-#pragma pop
 
-#pragma push
-#pragma push
-#pragma optimize_for_size on
 void GetEnemyTypes(void) {
     s32 i;
     s32 found = 0;
@@ -1240,10 +1213,7 @@ void GetEnemyTypes(void) {
         }
     }
 }
-#pragma pop
-#pragma pop
 
-#pragma push
 /* Functions from 0x80057978 to 0x80057B30, found by decomp-toolkit. */
 #include "common.h"
 
@@ -1309,7 +1279,6 @@ char *WorldItemDesc(void) {
     return gWorldData->wavename;
 }
 
-#pragma optimize_for_size on
 char *LevelEnemyDesc(s32 arg0) {
     s32 i;
 
@@ -1320,11 +1289,8 @@ char *LevelEnemyDesc(s32 arg0) {
     }
     return gWorldData->wavename;
 }
-#pragma pop
 
-#pragma push
 
-#pragma optimize_for_size on
 s32 FindWave(s8 *str) {
     s32 id = -1;
     s32 i;
@@ -1341,12 +1307,9 @@ s32 FindWave(s8 *str) {
     }
     return (id << 8) | ((str[1] - '1') & 0xFF);
 }
-#pragma pop
 
-#pragma push
 /* Functions from 0x80057BC8 to 0x80057C14, found by decomp-toolkit. */
 #include "common.h"
-#pragma optimize_for_size on
 s32 WorldNumLevels(s32 arg0) {
     s32 i;
 
@@ -1357,10 +1320,7 @@ s32 WorldNumLevels(s32 arg0) {
     }
     return sWorldDataTypes[i].list.nlevels;
 }
-#pragma pop
 
-#pragma push
-#pragma optimize_for_size on
 s32 NextAttractWave(s32 arg0) {
     s32 bank = arg0 >> 8;
     s32 id;
@@ -1415,15 +1375,11 @@ again:
     sWorldDataTypes[j].list.attlevel = i;
     return id;
 }
-#pragma pop
 
-#pragma push
 /* Functions from 0x80057D94 to 0x80057F44, found by decomp-toolkit. */
 #include "common.h"
 
 
-#pragma push
-#pragma optimize_for_size on
 s32 PrevWorldLevel(s32 mask) {
     s32 j = sCurWorldIndex;
     s32 i;
@@ -1459,9 +1415,7 @@ s32 PrevWorldLevel(s32 mask) {
     }
     return (sWorldDataTypes[j].type << 8) | (i & 0xFF);
 }
-#pragma pop
 
-#pragma optimize_for_size on
 s32 NextWorldLevel(s32 mask) {
     s32 j = sCurWorldIndex;
     s32 i;
@@ -1492,10 +1446,7 @@ s32 NextWorldLevel(s32 mask) {
     }
     return (sWorldDataTypes[j].type << 8) | (i & 0xFF);
 }
-#pragma pop
 
-#pragma push
-#pragma optimize_for_size on
 s32 LoadValidWave(s32 arg0, s32 arg1) {
     s32 result;
     u32 i;
@@ -1528,9 +1479,7 @@ s32 LoadValidWave(s32 arg0, s32 arg1) {
         return result;
     }
 }
-#pragma pop
 
-#pragma push
 #define TAG(s) (((s)[0] << 24) | ((s)[1] << 16) | ((s)[2] << 8) | (s)[3])
 
 static inline u32 SwapU32(u32 src) {
@@ -1555,7 +1504,6 @@ static inline f32 SwapF32(f32 f) {
     return *(f32 *)&r;
 }
 
-#pragma optimize_for_size on
 void ResolveWorldData(s32 idx) {
     s32 id;
     WorldType *level;
@@ -1784,10 +1732,7 @@ void ResolveWorldData(s32 idx) {
         gItemBodyHiMax = gItemBodyLoMax = 9;
     }
 }
-#pragma pop
 
-#pragma push
-#pragma optimize_for_size on
 void ResolveWorldDataPointers(void) {
     level_data *e;
     sound_data *e2;
@@ -1900,10 +1845,7 @@ void ResolveWorldDataPointers(void) {
         e2->idx = AudioFindSound(e2, 0, 1);
     }
 }
-#pragma pop
 
-#pragma push
-#pragma opt_strength_reduction off
 void LoadWorldData(void) {
     u32 i;
     WorldType *e;
@@ -1937,7 +1879,6 @@ void LoadWorldData(void) {
     gGameOptions[9] = LoadValidWave(gGameOptions[9], 1);
     sWorldDataConst = 0xD00;
 }
-#pragma pop
 
 /* this file's .sbss (0x80344838..0x803448E0), defined after the code and in
  * reverse address order (MWCC allocates .sbss in reverse order of definition) */

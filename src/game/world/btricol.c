@@ -1,9 +1,7 @@
 /* game/world/btricol.c: 0x8002109c-0x80022734, merged from 5 single-function units. */
 #include "common.h"
 
-#pragma exceptions on
 
-#pragma push
 static inline f32 fabsf_inline(f32 x) {
     *(u32 *)&x &= 0x7FFFFFFF;
     return x;
@@ -35,7 +33,6 @@ extern f32 col_end_local[]; /* [0..3] query end, [4..7] = col_start_local query 
 void BodyVectorNorm(f32 *in, f32 *out, f32 *v, f32 s);
 void WorldVectorNorm(f32 *out, f32 *v, f32 x, f32 y, f32 z, f32 s);
 f32 fqdist(f32 x, f32 z);
-#pragma optimize_for_size on
 s32 TriLineCol(coltri *o, f32 *out) {
     f32 pos[3];
     f32 n[4];
@@ -108,16 +105,13 @@ s32 TriLineCol(coltri *o, f32 *out) {
     }
     return 1;
 }
-#pragma pop
 
-#pragma push
 
 extern f32 col_end_local[];
 void BodyVectorNorm(f32 *in, f32 *out, f32 *v, f32 s);
 void WorldVectorNorm(f32 *out, f32 *v, f32 x, f32 y, f32 z, f32 s);
 f32 LineLineDist3D2D(f32 *a, f32 *b, f32 *out, f32 *c, f32 *d, s32 flag);
 f32 fqdist(f32, f32);
-#pragma optimize_for_size on
 f32 BTriLineCol(u8 *obj, f32 *res, f32 r) {
     f32 r2;
     f32 best;
@@ -319,7 +313,6 @@ f32 BTriLineCol(u8 *obj, f32 *res, f32 r) {
     }
     return best;
 }
-#pragma pop
 
 /* Functions from 0x80021AE8 to 0x80021C4C, found by decomp-toolkit. */
 #include "common.h"
@@ -384,13 +377,10 @@ void WorldVectorNorm(f32 *out, f32 *v, f32 x, f32 y, f32 z, f32 s) {
     out[2] = zs * (nz * vy) + (x * xs + y * vz);
 }
 
-#pragma push
 
 
 f32 PointLineDist2D(f32 *, f32 *, f32 *, f32 *);
 f32 SlowNormalVector(f32 *);
-#pragma push
-#pragma optimize_for_size on
 f32 LineLineDist3D2D(f32 *a, f32 *b, f32 *out, f32 *c, f32 *d, s32 flag) {
     f32 ab[4];
     f32 cd[4];
@@ -432,10 +422,7 @@ f32 LineLineDist3D2D(f32 *a, f32 *b, f32 *out, f32 *c, f32 *d, s32 flag) {
         return LineLineDist(p, cd, out, a, ab, l1, l2);
     }
 }
-#pragma pop
-#pragma pop
 
-#pragma push
 /* Functions from 0x80021E48 to 0x80022734, found by decomp-toolkit. */
 #include "common.h"
 
@@ -707,7 +694,6 @@ static inline f32 closestOnSeg5(f32 *p, f32 *d, f32 *q, f32 max, f32 *out) {
         res = e_[0] * e_[0] + e_[1] * e_[1] + e_[2] * e_[2];    \
     }
 
-#pragma optimize_for_size on
 f32 LineLineDist(f32 *p0, f32 *d0, f32 *out, f32 *p1, f32 *d1, f32 max0, f32 max1, int x8, int x9, int x10, f32 y3, f32 y4, f32 y5, f32 y6) {
     f32 w[3];
     f32 c[3];
@@ -860,7 +846,6 @@ f32 PointLineDist2D(f32 *a, f32 *b, f32 *dir, f32 *out) {
     e[2] = a[2] - out[2];
     return e[0] * e[0] + e[2] * e[2];
 }
-#pragma pop
 
 /* this file's .bss (0x8023F7E8..0x8023F808): the object-space query segment
  * shared with worldcol.c/items.c; defined after the code (so it is addressed

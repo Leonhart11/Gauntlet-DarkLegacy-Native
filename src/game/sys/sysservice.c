@@ -3,7 +3,6 @@
  * system-flag word and the controller-pad manager. */
 #include "common.h"
 
-#pragma exceptions on
 
 typedef struct PADStatus {
     u16 button;
@@ -125,7 +124,6 @@ static inline void sysPadHold(void) {
     }
 }
 
-#pragma optimize_for_size on
 void sysResetService(void) {
     const char *str = (const char *)&gSysCardStrings;
     char buf[32];

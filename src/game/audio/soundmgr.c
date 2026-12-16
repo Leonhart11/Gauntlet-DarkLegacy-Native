@@ -688,7 +688,6 @@ s32 sndSysFlush(void)
 }
 
 /* 0x80043250  clear the deferred callback list */
-#pragma dont_inline on
 void sndSysClear(void)
 {
 

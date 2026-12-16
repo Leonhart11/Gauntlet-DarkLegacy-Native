@@ -1,8 +1,6 @@
 /* game/crt/vsprintf.c: 0x800c9bd0-0x800caee8, merged from 5 single-function units. */
 #include "common.h"
 
-#pragma push
-#pragma exceptions on
 
 extern f64 modf(f64 x, f64 *ip);
 typedef struct __va_list_struct {
@@ -21,13 +19,10 @@ void sprintf(char *arg0, const char *fmt, ...) {
     va_start(args, fmt);
     vsprintf(arg0, fmt, args);
 }
-#pragma pop
 
-#pragma push
 /* Functions from 0x800C9C50 to 0x800C9D10, found by decomp-toolkit. */
 #include "common.h"
 
-#pragma optimize_for_size on
 char *exponent(char *p, s32 exp, s32 e) {
     char buf[308];
     char *q;
@@ -55,12 +50,8 @@ char *exponent(char *p, s32 exp, s32 e) {
     }
     return p;
 }
-#pragma pop
 
-#pragma push
-#pragma exceptions on
 
-#pragma optimize_for_size on
 char *sRound(s32 *arg0, char *arg1, char *arg2, s8 arg3, char *arg4, f64 x) {
     f64 d;
     s8 t;
@@ -99,11 +90,7 @@ char *sRound(s32 *arg0, char *arg1, char *arg2, s8 arg3, char *arg4, f64 x) {
     }
     return arg1;
 }
-#pragma pop
 
-#pragma push
-#pragma exceptions on
-#pragma optimize_for_size on
 
 int cvt(f64 number, int prec, int flags, char *signp, int fmtch, char *startp, char *endp) {
     char *p;
@@ -268,10 +255,7 @@ int cvt(f64 number, int prec, int flags, char *signp, int fmtch, char *startp, c
     }
     return t - startp;
 }
-#pragma pop
 
-#pragma push
-#pragma exceptions on
 
 
 void *__va_arg(struct __va_list_struct *list, unsigned char type);
@@ -339,8 +323,6 @@ static inline int __fpclassifyd(double x) {
         } \
     }
 
-#pragma readonly_strings on
-#pragma optimize_for_size on
 int vsprintf(char *outp, const char *fmt0, va_list ap) {
     const char *fmt;
     int ch;
@@ -650,4 +632,3 @@ done:
     *outp = '\0';
     return strlen(start);
 }
-#pragma pop

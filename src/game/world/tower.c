@@ -179,8 +179,6 @@ void TowerInit(void) {
     sumner_event_showitem = 0;
 }
 
-#pragma push
-#pragma exceptions on
 void towerUpdateCurWorldObj(void) {
     f32 sp8[3];
 
@@ -189,10 +187,7 @@ void towerUpdateCurWorldObj(void) {
         tower_start_pos = ClosestStartPos(sp8);
     }
 }
-#pragma pop
 
-#pragma push
-#pragma exceptions on
 
 
 static inline s32 fn_800A1994_anyPlayerHasBit(s32 n) {
@@ -207,7 +202,6 @@ static inline s32 fn_800A1994_anyPlayerHasBit(s32 n) {
     return 0;
 }
 
-#pragma optimize_for_size on
 void DoWaveEndAudio(void) {
     s32 *obj;
     if (gCurWorldIdx == 5 || gCurWorldIdx == 8) {
@@ -224,10 +218,7 @@ void DoWaveEndAudio(void) {
         }
     }
 }
-#pragma pop
 
-#pragma push
-#pragma exceptions on
 
 
 static inline s32 fn_800A1A9C_inline(s32 id) {
@@ -280,12 +271,9 @@ s32 WorldOpen(s32 arg0) {
     }
     return result;
 }
-#pragma pop
 
-#pragma push
 /* Functions from 0x800A1C28 to 0x800A1D30, found by decomp-toolkit. */
 
-#pragma optimize_for_size on
 s32 towerAwardWorldRunes(void) {
     s32 id = level_rune_ids[gCurLevelIdx];
     s32 ret = 0;
@@ -324,10 +312,7 @@ s32 towerGetLevelFlag(Player *arg0, s32 arg1) {
     }
     return arg0->save.waves[arg0->character][arg1];
 }
-#pragma pop
 
-#pragma push
-#pragma exceptions on
 #include "game/leveldata.h"
 
 /* Player viewed from character * sizeof(PlayerCharSave) into it (matching shape). */
@@ -337,7 +322,6 @@ typedef struct PlayerView_800A1D30 {
     u16 flagsB[2];
 } PlayerView_800A1D30;
 
-#pragma optimize_for_size on
 void towerRecordLevelBeaten(s32 arg0, s32 arg1) {
     s32 i;
     gLevelBeatenWorld = arg0;
@@ -370,13 +354,8 @@ void towerRecordLevelBeaten(s32 arg0, s32 arg1) {
         }
     }
 }
-#pragma pop
 
-#pragma push
-#pragma exceptions on
 
-#pragma push
-#pragma optimize_for_size on
 void playerGiveGargItem(s32 arg0, s32 arg1, s32 arg2) {
     Player *p = &gPlayers[arg0];
 
@@ -388,15 +367,10 @@ void playerGiveGargItem(s32 arg0, s32 arg1, s32 arg2) {
         }
     }
 }
-#pragma pop
-#pragma pop
 
-#pragma push
 /* Functions from 0x800A1EF8 to 0x800A2758, found by decomp-toolkit. */
 
 
-#pragma push
-#pragma optimize_for_size on
 s32 towerAllPlayersMetLevelReq(s32 arg0) {
     s32 i;
     Player *p;
@@ -438,7 +412,6 @@ s32 towerAllPlayersMetLevelReq(s32 arg0) {
     }
     return 0;
 }
-#pragma pop
 
 s16 towerGetLevelRecord(s32 arg0, s32 arg1) {
     Player *p = &gPlayers[arg0];
@@ -446,8 +419,6 @@ s16 towerGetLevelRecord(s32 arg0, s32 arg1) {
 }
 
 
-#pragma push
-#pragma optimize_for_size on
 void towerAdvanceLevelRecord(s32 arg0, s32 arg1) {
     s32 i;
     s32 end;
@@ -472,10 +443,7 @@ void towerAdvanceLevelRecord(s32 arg0, s32 arg1) {
         }
     }
 }
-#pragma pop
 
-#pragma push
-#pragma optimize_for_size on
 
 s32 towerAllPlayersMetBossReq(s32 arg0) {
     s32 i;
@@ -516,7 +484,6 @@ s32 towerAllPlayersMetBossReq(s32 arg0) {
     return 0;
 }
 
-#pragma pop
 
 s32 towerLevelStatus(s32 arg0, s32 arg1) {
     Player *p = &gPlayers[arg0];
@@ -548,8 +515,6 @@ s32 towerBossStatus(s32 arg0, s32 arg1) {
 }
 
 
-#pragma push
-#pragma optimize_for_size on
 
 void towerAdvanceBossRecord(s32 arg0, s32 arg1) {
     s32 i;
@@ -728,13 +693,7 @@ s32 PlayerHasShard(s32 arg0, s32 arg1) {
     }
     return 0;
 }
-#pragma pop
-#pragma pop
 
-#pragma push
-#pragma push
-#pragma exceptions on
-#pragma optimize_for_size on
 void TowerNeedGargItemsMsg(s32 arg0, s32 arg1) {
     f32 *p = &tower_garg_mtime[arg1];
     if (*p < gGameTime) {
@@ -742,12 +701,7 @@ void TowerNeedGargItemsMsg(s32 arg0, s32 arg1) {
         *p = 10.0 + gGameTime;
     }
 }
-#pragma pop
-#pragma pop
 
-#pragma push
-#pragma exceptions on
-#pragma optimize_for_size on
 void TowerNeedCrystalsMsg(s32 arg0, s32 arg1) {
     f32 *p = &tower_door_mtime[arg1];
     if (*p < gGameTime) {
@@ -759,9 +713,7 @@ void TowerNeedCrystalsMsg(s32 arg0, s32 arg1) {
         *p = 10.0 + gGameTime;
     }
 }
-#pragma pop
 
-#pragma push
 
 
 
@@ -776,8 +728,6 @@ static inline void loadWizard_800A2894(void) {
     }
 }
 
-#pragma exceptions on
-#pragma optimize_for_size on
 void TowerCheckMessages(s32 arg0) {
     u8 *bss = (u8 *)tower_door_mtime;
     s32 i;
@@ -1070,10 +1020,7 @@ void TowerCheckMessages(s32 arg0) {
         }
     }
 }
-#pragma pop
 
-#pragma push
-#pragma exceptions on
 extern Effect Effects[];
 
 static inline void ClearTimers(void) {
@@ -1543,7 +1490,6 @@ static inline s32 ShardCount(s32 i, s32 t, s32 lv) {
     return j;
 }
 
-#pragma optimize_for_size on
 void EnterTower(void) {
     s32 level;
     u8 info[0x10];
@@ -1691,14 +1637,10 @@ void EnterTower(void) {
     HideExits();
     TowerCheckMessages(1);
 }
-#pragma pop
 
-#pragma push
 /* Functions from 0x800A3A90 to 0x800A3B94, found by decomp-toolkit. */
 
 
-#pragma push
-#pragma optimize_for_size on
 void sumnerUpdatePresence(void) {
     s32 i;
     s32 j;
@@ -1736,7 +1678,6 @@ s32 GetWorldOrder(s32 arg0) {
     }
     return 0;
 }
-#pragma pop
 
 s32 sumnerSpeechActive(void) {
     if (sumner_speech_time > 0.0f) {
@@ -1744,9 +1685,7 @@ s32 sumnerSpeechActive(void) {
     }
     return 0;
 }
-#pragma pop
 
-#pragma push
 typedef struct {
     u8 pad0[0x4C];
     s32 _pad4C[4];
@@ -1762,8 +1701,6 @@ static inline s32 showLine_800A3B94(s32 snd, s32 line, s32 time) {
     return 1;
 }
 
-#pragma exceptions on
-#pragma optimize_for_size on
 void SumnerDoSpeech(void) {
     s32 line;
     s32 snd;
@@ -1940,17 +1877,13 @@ void SumnerDoSpeech(void) {
         }
     }
 }
-#pragma pop
 
-#pragma push
-#pragma exceptions on
 typedef struct {
     u8 pad0[0x2C];
     char name[0x30];
     u8 wiz_atree[4];
 } SumnerBlockView_800A4194;
 
-#pragma optimize_for_size on
 void SumnerSpeechEnd(void) {
     SumnerBlockView_800A4194 *data = (SumnerBlockView_800A4194 *)tower_door_mtime;
     s32 n;
@@ -2041,12 +1974,8 @@ void SumnerSpeechEnd(void) {
         }
     }
 }
-#pragma pop
 
-#pragma push
-#pragma exceptions on
 
-#pragma optimize_for_size on
 s32 sumnerCheckLevelUp(void) {
     u8 *base = (u8 *)tower_door_mtime;
     s32 count = 0;
@@ -2096,7 +2025,6 @@ s32 sumnerCheckLevelUp(void) {
     CaptionTextReset();
     return count;
 }
-#pragma pop
 
 /* Functions from 0x800A4708 to 0x800A471C, found by decomp-toolkit. */
 
@@ -2105,8 +2033,6 @@ void SumnerHintsActivate(void) {
     sumner_anim_oneshot = 1;
 }
 
-#pragma push
-#pragma exceptions on
 s32 SumnerAnimate(void) {
     if (0.0 == sumner_hint_time) {
         sumner_anim_idx = 3;
@@ -2121,7 +2047,6 @@ s32 SumnerAnimate(void) {
     sumner_hint_time = 0.0f;
     return 1;
 }
-#pragma pop
 
 /* Functions from 0x800A4798 to 0x800A47A8, found by decomp-toolkit. */
 
@@ -2130,8 +2055,6 @@ void SumnerEnd(void) {
     sumner_wiz_node = 0;
 }
 
-#pragma push
-#pragma exceptions on
 
 void SumnerInit(void) {
     u8 *base = (u8 *)tower_door_mtime;
@@ -2155,4 +2078,3 @@ void SumnerInit(void) {
     sumner_speech_idx = -1;
     sumner_event_flag = 0;
 }
-#pragma pop

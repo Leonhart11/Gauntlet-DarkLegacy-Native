@@ -102,7 +102,6 @@ u8 sceFileExists(void) {
 #pragma exceptions on
 
 #pragma optimize_for_size on
-#pragma opt_loop_invariants off
 s32 sceFileSize(char *path) {
     FileInfo info;
     s32 off;
@@ -163,7 +162,6 @@ s32 sceWrite(void) {
 
 #pragma push
 #pragma exceptions on
-#pragma readonly_strings on
 
 const char sStopWatchNames[11][16] = {
     "Stop Watch #0", "Stop Watch #1", "Stop Watch #2", "Stop Watch #3", "Stop Watch #4", "Stop Watch #5",
@@ -308,20 +306,16 @@ s32 sceRead(s32 fd, u8 *dst, s32 size) {
 
 /* Unreferenced (the Xbox fakelib.obj has it), so mwld strips the code; only
  * its message stays behind, at the end of this file's .rodata. */
-#pragma push
-#pragma readonly_strings on
 s32 sceIoctl(s32 fd, s32 req, void *arg) {
     ScrollMessageBox("Unsupported function.");
     return -1;
 }
-#pragma pop
 
 #pragma push
 #pragma exceptions on
 
 #pragma push
 #pragma optimize_for_size on
-#pragma opt_loop_invariants off
 s32 sceClose(s32 len) {
     u8 buf[0x4C];
     s32 off;
@@ -371,7 +365,6 @@ u32* fake_GS_DISPFB2 = fake_reg_dummy;
 u32* fake_GS_DISPLAY2 = fake_reg_dummy;
 
 #pragma exceptions on
-#pragma opt_loop_invariants off
 s32 sceOpen(char *path, u32 flags, ...) {
     StreamEntry *e;
     s32 i;

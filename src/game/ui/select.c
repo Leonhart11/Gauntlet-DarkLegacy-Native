@@ -1,4 +1,3 @@
-#pragma opt_propagation off
 /* game/ui/select.c: 0x8008c52c-0x800911c8, merged from 21 single-function units. */
 #include "common.h"
 /* ---- from types.h ---- */

@@ -4689,7 +4689,6 @@ s32 AddWallHitCol(s32 arg0, u32 arg1) {
 }
 #undef EffectInfo
 
-#pragma push
 typedef struct {
     u32 atree;
     s32 zmod;
@@ -4746,7 +4745,6 @@ static inline s32 fn_80094164_play3(PlayerHitFxPool *data, s32 arg0, s32 *sounds
     return fn_80094164_spawn3(data, arg0, sound);
 }
 
-#pragma inline_depth(4)
 s32 AddPlayerHitCol(s32 arg0, u32 arg1, s32 arg2) {
     PlayerHitFxKindTable *tbl = &fw_color;
     PlayerHitFxPool *data = &EffectInfo;
@@ -4765,7 +4763,6 @@ s32 AddPlayerHitCol(s32 arg0, u32 arg1, s32 arg2) {
 }
 #undef fw_color
 #undef EffectInfo
-#pragma pop
 
 #define EffectInfo ((u8 *)EffectInfo)
 extern s32 gItemHitFx[];

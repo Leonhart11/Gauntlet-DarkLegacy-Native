@@ -1,7 +1,5 @@
 /* game/anim/action.c: 0x800ab8e0-0x800ade30, merged from 5 single-function units. */
 #include "common.h"
-#pragma exceptions on
-#pragma readonly_strings on
 #include "game/ml_text.h"
 /*
  * action.c - enemy/player action state machines (ACTION.OBJ).
@@ -1890,7 +1888,6 @@ s32 PlayerAttackType(s32 arg0) {
     return 0;
 }
 
-#pragma optimize_for_size on
 void InitActions(atree *arg0, ACTIONANIM *out, char **names) {
     s32 i;
     s32 idx;
