@@ -253,7 +253,7 @@ void main(void) {
     if (sDiagPending != 0) {
         AtreeAlloc(0x400, 0x400);
         LoadModel("test", &data, 1, -1);
-        pbInitDiag(2);
+        InitMenu(2);
     } else {
         bulletproof_printf("Initializing the game...\n");
         ResetModels();
@@ -287,7 +287,7 @@ void main(void) {
         AudioSysSync(1);
         if (sDiagPending != 0) {
             sBootPhase = 6;
-            if (pbDiagDrawMenu() != 0) {
+            if (MainMenu() != 0) {
                 attract_wave = -1;
                 MBOX_ResetUnlockedModels(0);
                 AtreeInitLists(0);

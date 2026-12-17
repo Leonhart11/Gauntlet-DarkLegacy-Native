@@ -367,9 +367,9 @@ void do_titlescreen(void) {
     }
     state = TitleMenu(titlemenu_y[0]);
     if (FireScrollActive() != 0 || (options_state != 0 && options_state != 2)) {
-        mbBlitInit3414(titleglow, 1);
+        MBBlitSetHide(titleglow, 1);
     } else {
-        mbBlitInit3414(titleglow, 0);
+        MBBlitSetHide(titleglow, 0);
     }
     if (state == 2) {
         if (did_titlesound == 0) {
@@ -381,7 +381,7 @@ void do_titlescreen(void) {
             fade = 255 - titleglow_fade * 60 / 30;
             alpha = fade;
             if (fade < 8) {
-                mbBlitInit3414(titleglow, 1);
+                MBBlitSetHide(titleglow, 1);
             } else {
                 MBBlitSetAlpha(titleglow, alpha);
                 ok = 0;
@@ -675,7 +675,7 @@ s32 init_screen2d(s32 wave, s32 table) {
     if (table == 0) {
         screen2d_shown = 1;
         cur_screen2d_scrolltex = MBNewBlit("Scroll_A", 0, 0);
-        mbBlitInit3414(cur_screen2d_scrolltex, 1);
+        MBBlitSetHide(cur_screen2d_scrolltex, 1);
     } else {
         loading_model = LoadGauntWorldStart(wave);
         cur_screen2d_scrolltex = 0;

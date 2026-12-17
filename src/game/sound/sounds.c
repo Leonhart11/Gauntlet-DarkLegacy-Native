@@ -1892,7 +1892,7 @@ void AudioAmbientUpdate(void) {
         if (gPlayers[i].state == 1 && gPlayers[i].hourglass_flag != 0) {
             for (j = 0; j < 4; j++) {
                 if (SandglassBlit[j] != 0) {
-                    mbBlitInit3414(SandglassBlit[j], 0);
+                    MBBlitSetHide(SandglassBlit[j], 0);
                 }
             }
             for (k = 0; k < 11; k++) {
@@ -1921,7 +1921,7 @@ void AudioAmbientUpdate(void) {
         if (gCurWorldIdx != 0xC) {
             for (j = 0; j < 4; j++) {
                 if (SandglassBlit[j] != 0) {
-                    mbBlitInit3414(SandglassBlit[j], 1);
+                    MBBlitSetHide(SandglassBlit[j], 1);
                 }
             }
         }

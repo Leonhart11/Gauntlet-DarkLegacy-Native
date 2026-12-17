@@ -17,7 +17,7 @@
 #include "game/game/gamemain.h"
 
 
-/* game/ui/message.c: .text 0x800A4870-0x800A573C (7 functions). In-game
+/* game/ui/message.c: .text 0x800A4870-0x800A5734 (6 functions). In-game
  * help messages: NewHelp starts a message from the 256-entry gMsgDescTable
  * if its priority beats the current one and opens a box blit (one of the 4
  * gMsgBoxes); write_text draws its text, with the localized player/world
@@ -26,8 +26,7 @@
  * (GC .text runs backwards here, as in btricol/dynobjgrid) line up with these
  * by size and scope, so all carry the Xbox names: DoHelp (G) 0x1C2 / GC 0x1C8,
  * NewHelp (G) 0x448 / 0x60C, write_text (L), InitHelp (G) 0x45 / 0x50,
- * msg_width (L), help_displayed (L; reads Player save.help_disp). pbDiagExit at
- * the end belongs to the pb_diag menu. */
+ * msg_width (L), help_displayed (L; reads Player save.help_disp). */
 
 /* Xbox HELPTAB (misc.h, 0x1C): reduce, pause, pri, freq, msg, idx, sound.
  * sound is a sound event ID. */
@@ -351,13 +350,13 @@ void DoHelp(void) {
     }
     if (options_state != 0 || gModalRenderDepth > 0 || gTriggerCameraState != 0) {
         if (snd[gMsgIndex] != NULL) {
-            mbBlitInit3414(snd[gMsgIndex], 1);
+            MBBlitSetHide(snd[gMsgIndex], 1);
         }
     } else if (gGameBusy != 0) {
         if (gMessageTimer > 0) {
             write_text();
             if (snd[gMsgIndex] != NULL) {
-                mbBlitInit3414(snd[gMsgIndex], 0);
+                MBBlitSetHide(snd[gMsgIndex], 0);
             }
         }
     } else {
@@ -367,7 +366,7 @@ void DoHelp(void) {
         if ((gMessageTimer -= gFrameTicks) > 0) {
             write_text();
             if (snd[gMsgIndex] != NULL) {
-                mbBlitInit3414(snd[gMsgIndex], 0);
+                MBBlitSetHide(snd[gMsgIndex], 0);
             }
         } else {
             for (i = 0; i < 3; i++) {
@@ -469,7 +468,7 @@ int NewHelp(int msg, int player, void *pos) {
     gMsgBoxes[gMsgIndex] = MBNewBlit(sMsgCfg.fonts[font], left, top);
     mbBlitProject(gMsgBoxes[gMsgIndex], w, h);
     MBBlitSetAlpha(gMsgBoxes[gMsgIndex], 0x40);
-    mbBlitInit3414(gMsgBoxes[gMsgIndex], 0);
+    MBBlitSetHide(gMsgBoxes[gMsgIndex], 0);
     gMessageTextArg = 1;
     gMessageFontFlags = sMsgCfg.cfg[font];
     gCurWorld = player;
@@ -720,10 +719,6 @@ int help_displayed(int msg, int player) {
         }
     }
     return result;
-}
-
-s32 pbDiagExit(void) {
-    return 2;
 }
 
 /* .sbss (emitted in reverse definition order) */

@@ -183,7 +183,7 @@ s32 TriggerCamUpdate(void) {
     mbBlitCvtCoord((MBBlit *)h, 0.5f);
     if (time_stop_active != 0) {
         for (i = 0; i < 4; i++) {
-            mbBlitInit3414((MBBlit *)SandglassBlit[i], 1);
+            MBBlitSetHide((MBBlit *)SandglassBlit[i], 1);
         }
     }
     gTriggerCameraTimer -= gFrameTicks;
@@ -197,7 +197,7 @@ s32 TriggerCamUpdate(void) {
             gTriggerCameraState = 0;
             if (time_stop_active != 0) {
                 for (i = 0; i < 4; i++) {
-                    mbBlitInit3414((MBBlit *)SandglassBlit[i], 0);
+                    MBBlitSetHide((MBBlit *)SandglassBlit[i], 0);
                 }
             }
             if (gControllerButtons & 2) {

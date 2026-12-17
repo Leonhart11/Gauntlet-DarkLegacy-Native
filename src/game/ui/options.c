@@ -536,10 +536,10 @@ s32 DoOptions(void) {
             MBTreeSetFlags((mbnode *)menu->icon_node, 2, 0);
         }
         if (menu->burn_blit != NULL) {
-            mbBlitInit3414(menu->burn_blit, 1);
+            MBBlitSetHide(menu->burn_blit, 1);
         }
         if (menu->title_blit != NULL) {
-            mbBlitInit3414(menu->title_blit, 1);
+            MBBlitSetHide(menu->title_blit, 1);
         }
         if (res == -2 || res == -1 || res == 0xF) {
             draw_fullscreen_inventory();
@@ -1256,11 +1256,11 @@ void position_audioslider(VolumeBar *bar, s32 x, s32 y, s32 width, s32 unused, s
     if (temp < 1) {
         fillWidth = 1;
     }
-    mbBlitInit3414(bar->win[0], 0);
-    mbBlitInit3414(bar->win[4], 0);
-    mbBlitInit3414(bar->win[1], 0);
-    mbBlitInit3414(bar->win[2], 0);
-    mbBlitInit3414(bar->win[3], 0);
+    MBBlitSetHide(bar->win[0], 0);
+    MBBlitSetHide(bar->win[4], 0);
+    MBBlitSetHide(bar->win[1], 0);
+    MBBlitSetHide(bar->win[2], 0);
+    MBBlitSetHide(bar->win[3], 0);
     mbBlitCalcWidth(bar->win[0], x + slider_dxl, y, -1.0f);
     mbBlitCalcWidth(bar->win[4], x + width + slider_dxr, y, -1.0f);
     mbBlitCalcWidth(bar->win[1], x, y + 0xB, -1.0f);
@@ -1283,11 +1283,11 @@ void start_audioslider(VolumeBar *bar) {
     bar->win[0] = MBNewBlit("marker_left", 0, 0);
     bar->win[4] = MBNewBlit("marker_right", 0, 0);
     bar->win[3] = MBNewBlit("slider", 0, 0);
-    mbBlitInit3414(bar->win[0], 1);
-    mbBlitInit3414(bar->win[4], 1);
-    mbBlitInit3414(bar->win[1], 1);
-    mbBlitInit3414(bar->win[2], 1);
-    mbBlitInit3414(bar->win[3], 1);
+    MBBlitSetHide(bar->win[0], 1);
+    MBBlitSetHide(bar->win[4], 1);
+    MBBlitSetHide(bar->win[1], 1);
+    MBBlitSetHide(bar->win[2], 1);
+    MBBlitSetHide(bar->win[3], 1);
 }
 
 
@@ -1462,10 +1462,10 @@ void show_optmenu(OPTMENU *menu) {
         MBTreeClearFlags((mbnode *)menu->icon_node, 2, 0);
     }
     if (menu->burn_blit != NULL) {
-        mbBlitInit3414(menu->burn_blit, 0);
+        MBBlitSetHide(menu->burn_blit, 0);
     }
     if (menu->title_blit != NULL) {
-        mbBlitInit3414(menu->title_blit, 0);
+        MBBlitSetHide(menu->title_blit, 0);
     }
     if (menu->flags & 0x40) {
         tex = MBOX_FindTexture((char *)sFontParch, 0);

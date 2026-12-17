@@ -107,13 +107,13 @@ ShopPair shop_powerup_map[64] = { {0,0}, {0,0}, {0x5,0x200000}, {0,0}, {0,0}, {0
 static inline void hide_piles(s32 i) {
     void **spr = shop_player_blits[i];
     if (spr[0] != NULL) {
-        mbBlitInit3414((MBBlit *)spr[0], 1);
+        MBBlitSetHide((MBBlit *)spr[0], 1);
     }
     if (spr[1] != NULL) {
-        mbBlitInit3414((MBBlit *)spr[1], 1);
+        MBBlitSetHide((MBBlit *)spr[1], 1);
     }
     if (spr[2] != NULL) {
-        mbBlitInit3414((MBBlit *)spr[2], 1);
+        MBBlitSetHide((MBBlit *)spr[2], 1);
     }
 }
 
@@ -231,11 +231,11 @@ s32 do_shop(void) {
                         }
                         if (p->state == 1 || p->state == 5) {
                             s32 k;
-                            mbBlitInit3414((MBBlit *)shop_player_blits[p->index][3], 0);
-                            mbBlitInit3414((MBBlit *)shop_player_blits[p->index][4], 0);
+                            MBBlitSetHide((MBBlit *)shop_player_blits[p->index][3], 0);
+                            MBBlitSetHide((MBBlit *)shop_player_blits[p->index][4], 0);
                             for (k = 0; k < shop_nitems; k++) {
                                 if (shop_item_blits[p->index][k] != NULL) {
-                                    mbBlitInit3414((MBBlit *)shop_item_blits[p->index][k], 1);
+                                    MBBlitSetHide((MBBlit *)shop_item_blits[p->index][k], 1);
                                 }
                             }
                         }
@@ -654,9 +654,9 @@ s32 show_gold(s32 pidx) {
     target = PILE_MINY + val * range / (pile_maxy[pidx][i] + 1);
     cur = pile_cury[pidx][i];
     if (val == 0) {
-        mbBlitInit3414((MBBlit *)obj, 1);
+        MBBlitSetHide((MBBlit *)obj, 1);
     } else {
-        mbBlitInit3414((MBBlit *)obj, 0);
+        MBBlitSetHide((MBBlit *)obj, 0);
         if (target < cur) {
             cur -= step;
             ret = 0;
@@ -718,11 +718,11 @@ s32 show_piles(s32 player) {
         flag = 0;
 
         if (done != 0) {
-            mbBlitInit3414((MBBlit *)obj, 1);
+            MBBlitSetHide((MBBlit *)obj, 1);
         } else {
             f32 scale;
 
-            mbBlitInit3414((MBBlit *)obj, 0);
+            MBBlitSetHide((MBBlit *)obj, 0);
             if (cur < max) {
                 cur += step;
                 if (cur > max) {
@@ -943,7 +943,7 @@ void shop_setup(void)
       shop_top_blits[i][4] = (s32)MBNewBlit(buf, shop_lx[i] + 0x20, 0);
       if (gPlayers[i].state == 0)
       {
-        mbBlitInit3414((MBBlit *)shop_top_blits[i][4], 1);
+        MBBlitSetHide((MBBlit *)shop_top_blits[i][4], 1);
       }
       mbBlitCvtCoord((MBBlit *)shop_top_blits[i][0], 64000.0f);
       mbBlitCvtCoord((MBBlit *)shop_top_blits[i][1], 64000.0f);
@@ -982,7 +982,7 @@ void shop_setup(void)
         {
           shop_player_blits[i][k] = (s32)mbNewBlitSized(part->blit, shop_lx[i], part->yoff, -1, -1);
           mbBlitCalcWidth((MBBlit *)shop_player_blits[i][k], part->xoff + shop_lx[i], part->yoff, part->zoff + 0xFA00);
-          mbBlitInit3414((MBBlit *)shop_player_blits[i][k], 1);
+          MBBlitSetHide((MBBlit *)shop_player_blits[i][k], 1);
         }
 
         last_available[i] = 0;
@@ -993,7 +993,7 @@ void shop_setup(void)
             last_available[i]++;
           }
           shop_item_blits[i][j] = (void *)MBNewBlit(item->blit, x, 0);
-          mbBlitInit3414((MBBlit *)shop_item_blits[i][j], 1);
+          MBBlitSetHide((MBBlit *)shop_item_blits[i][j], 1);
         }
 
         shop_item_ypos[i][0] = -1;
@@ -1572,7 +1572,7 @@ s32 write_shop_menu(s32 player, s32 speed) {
         }
 
         if (alpha >= 0x100) {
-            mbBlitInit3414((MBBlit *)obj, 1);
+            MBBlitSetHide((MBBlit *)obj, 1);
         } else {
             s32 visible;
             s32 n;
@@ -1582,9 +1582,9 @@ s32 write_shop_menu(s32 player, s32 speed) {
             }
             visible = MBBlitGetTex((MBBlit *)obj);
             if (visible == 0) {
-                mbBlitInit3414((MBBlit *)obj, 1);
+                MBBlitSetHide((MBBlit *)obj, 1);
             } else {
-                mbBlitInit3414((MBBlit *)obj, 0);
+                MBBlitSetHide((MBBlit *)obj, 0);
                 MBBlitSetAlpha((MBBlit *)obj, alpha);
             }
             n = item->price;

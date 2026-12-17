@@ -344,7 +344,7 @@ void pbNextTexPage(void)
 /* End of a render page (pb_objects.c): reset the DO registers, flip the tex page. */
 void pbPageEnd(s32 unused)
 {
-    mbBlitStub51E0();
+    pbBlitNewPage();
     pbResetDORegs();
     pbNextTexPage();
 }

@@ -302,7 +302,7 @@ s32 serve_blits(s32 player) {
         case 1:
             sel_bg[player][i].mode = 0;
             sel_bg[player][i].timer = 0;
-            mbBlitInit3414(obj, 1);
+            MBBlitSetHide(obj, 1);
             break;
         case 3: {
             MBRomTexture *tex = MBRomTexPtr(obj->tex_idx);
@@ -340,9 +340,9 @@ s32 serve_blits(s32 player) {
             if (v >= 0x100) {
                 sel_bg[player][i].mode = 0;
                 sel_bg[player][i].timer = 0;
-                mbBlitInit3414(obj, 1);
+                MBBlitSetHide(obj, 1);
             } else {
-                mbBlitInit3414(obj, 0);
+                MBBlitSetHide(obj, 0);
             }
             count++;
             break;
@@ -364,7 +364,7 @@ s32 serve_blits(s32 player) {
             if (v >= 0x100) {
                 sel_bg[player][i].mode = 0;
                 sel_bg[player][i].timer = 0;
-                mbBlitInit3414(obj, 1);
+                MBBlitSetHide(obj, 1);
             }
             count++;
             break;
@@ -394,7 +394,7 @@ s32 serve_blits(s32 player) {
             if (v >= 0x100) {
                 sel_bg[player][i].mode = 0;
                 sel_bg[player][i].timer = 0;
-                mbBlitInit3414(obj, 1);
+                MBBlitSetHide(obj, 1);
             }
             count++;
             break;
@@ -435,7 +435,7 @@ void setup_tex(s32 a, s32 b, s32 flags, s32 hide, const char *fmt, ...) {
     r = MBOX_FindTexture_Err(buf, 0, 1);
     e = &sel_bg[a][b];
     mbInitBlitEntry(e->handle, r, 0);
-    mbBlitInit3414(e->handle, hide);
+    MBBlitSetHide(e->handle, hide);
     mbBlitProject(e->handle, -1, -1);
     mbBlitUpdateEntry(e->handle, -1, flags);
     MBBlitSetAlpha(e->handle, 0);
@@ -464,9 +464,9 @@ void hide_select_blits(s32 player, s32 all) {
             e = &sel_bg[i][j];
             if ((h = e->handle) != 0) {
                 if (all != 0 || (j > 1 && j < 9)) {
-                    mbBlitInit3414(h, 1);
+                    MBBlitSetHide(h, 1);
                 } else {
-                    mbBlitInit3414(h, 0);
+                    MBBlitSetHide(h, 0);
                 }
                 e->mode = 0;
             }
@@ -532,7 +532,7 @@ void init_player_select(s32 mode)
     for (i = 0, p = gPlayers; i < 4; i++, p++) {
         for (j = 0; j < 11; j++) {
             sel_bg[i][j].handle = (void*)MBCreateBlit(0, 0, sel_bg_pos[j].x + sel_xpos[i], sel_bg_pos[j].y, -1, -1);
-            mbBlitInit3414(sel_bg[i][j].handle, 1);
+            MBBlitSetHide(sel_bg[i][j].handle, 1);
             mbBlitCvtCoord(sel_bg[i][j].handle, sel_bg_pos[j].scale);
             sel_bg[i][j].mode = 0;
         }
@@ -591,16 +591,16 @@ void update_class_spec(s32 player)
     mbBlitProject(*(void**)(eWeap += 24), -1, 320);
     eA = blitBase;
     eA += boff;
-    mbBlitInit3414(*(void**)(eA += 84), 1);
+    MBBlitSetHide(*(void**)(eA += 84), 1);
     eB = blitBase;
     eB += boff;
-    mbBlitInit3414(*(void**)(eB += 72), 1);
+    MBBlitSetHide(*(void**)(eB += 72), 1);
     eC = blitBase;
     eC += boff;
-    mbBlitInit3414(*(void**)(eC += 60), 1);
+    MBBlitSetHide(*(void**)(eC += 60), 1);
     eD = blitBase;
     eD += boff;
-    mbBlitInit3414(*(void**)(eD += 96), 1);
+    MBBlitSetHide(*(void**)(eD += 96), 1);
 
     if (gGameMode == MG_PLAYER_SELECT) {
         state = pl->state;
@@ -635,7 +635,7 @@ substate:
         break;
     case 4:
         tmp = *(StrBlock4*)sel_attr_name;
-        mbBlitInit3414(*(void**)eWeap, 1);
+        MBBlitSetHide(*(void**)eWeap, 1);
         spec = pl->respawn_char;
         known = useable_class(pl, spec);
         if (known != 0) {
@@ -662,18 +662,18 @@ substate:
                 setup_tex(player, 8, 0, 0, "%s_NAME", name);
             }
         } else {
-            mbBlitInit3414(*(void**)eB, 1);
-            mbBlitInit3414(*(void**)eC, 1);
-            mbBlitInit3414(*(void**)eD, 1);
+            MBBlitSetHide(*(void**)eB, 1);
+            MBBlitSetHide(*(void**)eC, 1);
+            MBBlitSetHide(*(void**)eD, 1);
         }
         if (qfmt != 0) {
             setup_tex(player, 7, 0, 0, qfmt);
             ((BlitEntry *)(blitBase + boff))[7].mode = 3;
             ((BlitEntry *)(blitBase + boff))[7].timer = 0;
         } else {
-            mbBlitInit3414(*(void**)eA, 1);
+            MBBlitSetHide(*(void**)eA, 1);
         }
-        mbBlitInit3414(*(void**)eWeap, 1);
+        MBBlitSetHide(*(void**)eWeap, 1);
         break;
     }
 }
@@ -1740,7 +1740,7 @@ s32 do_player_select(void)
                         init_player_change(pi, pl->character);
                         sel_bg[pi][2].mode = 5;
                         sel_bg[pi][2].timer = 0;
-                        mbBlitInit3414(((BlitEntry*)sel_bg)[pi * 11 + 2].handle,
+                        MBBlitSetHide(((BlitEntry*)sel_bg)[pi * 11 + 2].handle,
                                        0);
                         MBBlitSetAlpha(((BlitEntry*)sel_bg)[pi * 11 + 2].handle,
                                        0xFF);
@@ -1953,7 +1953,7 @@ s32 do_player_select(void)
                             init_player_change(pi, pl->character);
                             sel_bg[pi][2].mode = 5;
                             sel_bg[pi][2].timer = 0;
-                            mbBlitInit3414(
+                            MBBlitSetHide(
                                 ((BlitEntry*)sel_bg)[pi * 11 + 2].handle, 0);
                             MBBlitSetAlpha(
                                 ((BlitEntry*)sel_bg)[pi * 11 + 2].handle, 0xFF);
@@ -2329,7 +2329,7 @@ s32 do_player_select(void)
                         init_player_change(pi, pl->character);
                         sel_bg[pi][2].mode = 5;
                         sel_bg[pi][2].timer = 0;
-                        mbBlitInit3414(((BlitEntry*)sel_bg)[pi * 11 + 2].handle,
+                        MBBlitSetHide(((BlitEntry*)sel_bg)[pi * 11 + 2].handle,
                                        0);
                         MBBlitSetAlpha(((BlitEntry*)sel_bg)[pi * 11 + 2].handle,
                                        0xFF);
@@ -2392,7 +2392,7 @@ s32 do_player_select(void)
                     if (pl->motion_state == 0) {
                         new_player(pnum);
                     }
-                    mbBlitInit3414(sel_bg[pnum][3].handle, 1);
+                    MBBlitSetHide(sel_bg[pnum][3].handle, 1);
                     break;
                 }
                 sel += step;
@@ -2507,7 +2507,7 @@ s32 do_player_select(void)
                         }
                         sel_bg[pnum][2].mode = 5;
                         sel_bg[pnum][2].timer = 0;
-                        mbBlitInit3414(sel_bg[pnum][2].handle, 0);
+                        MBBlitSetHide(sel_bg[pnum][2].handle, 0);
                         MBBlitSetAlpha(sel_bg[pnum][2].handle, 0xFF);
                         sel_bg[pnum][3].mode = 7;
                         sel_bg[pnum][3].timer = 0;

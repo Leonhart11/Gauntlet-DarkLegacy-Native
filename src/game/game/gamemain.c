@@ -479,8 +479,8 @@ void init_thermometer(void)
     *(blits = &ThermBlit[1]) = MBCreateBlit(0, 0, 392, -1, -1, -1);
     mbBlitCvtCoord(ThermBlit[0], 63912.0f);
     mbBlitCvtCoord(*blits, 63911.0f);
-    mbBlitInit3414(ThermBlit[0], enabled);
-    mbBlitInit3414(*blits, enabled);
+    MBBlitSetHide(ThermBlit[0], enabled);
+    MBBlitSetHide(*blits, enabled);
     texture = MBOX_FindTexture_Err("THERMBASE", 0, 1);
     mbInitBlitEntry(ThermBlit[0], texture, 0);
     mbInitBlitEntry(*blits, MBOX_FindTexture_Err("THERMCOL", 0, 1), 0);
@@ -505,8 +505,8 @@ void modify_thermometer(f32* a, f32* b)
     f32 dz;
 
     if (MBBlitGetHide(ThermBlit[0]) != 0 || sSpecialItem10 == 0) {
-        mbBlitInit3414(ThermBlit[0], 1);
-        mbBlitInit3414(ThermBlit[1], 1);
+        MBBlitSetHide(ThermBlit[0], 1);
+        MBBlitSetHide(ThermBlit[1], 1);
     } else {
         dx = a[0] - b[0];
         dy = a[1] - b[1];
@@ -574,9 +574,9 @@ void init_wave_timer(void)
         hide = 1;
     }
     for (i = 0; i < 4; i++) {
-        mbBlitInit3414(SandglassBlit[i], hide);
+        MBBlitSetHide(SandglassBlit[i], hide);
     }
-    mbBlitInit3414(SandglassBlit[3], 1);
+    MBBlitSetHide(SandglassBlit[3], 1);
 
     texture = MBOX_FindTexture_Err("TIMER", 0, 1);
     mbInitBlitEntry(SandglassBlit[0], texture, 0);
@@ -626,7 +626,7 @@ void do_wave_timer(void)
     if ((gControllerButtons & 0x10) == 0) {
         if (active != 0 && (gCurLevel->flags & 4) &&
             SandglassBlit[3] != 0) {
-            mbBlitInit3414(SandglassBlit[3], 0);
+            MBBlitSetHide(SandglassBlit[3], 0);
         }
         if (wave_time_left >
             1.0f + (f32)gCurLevel->wavetime) {
@@ -1176,7 +1176,7 @@ void game_main(void)
         }
         break;
     case MA_VIEWMENU:
-        if (pbDiagDrawMenu() == 2) {
+        if (MainMenu() == 2) {
             gGameMode = old_game_mode;
         }
         break;
@@ -1445,14 +1445,14 @@ void TransitionBlitShow(s32 fullScreen)
     mbBlitProject(transition_blit, 0, sz);
     mbBlitCvtCoord(transition_blit, coord);
     MBBlitSetAlpha(transition_blit, 0);
-    mbBlitInit3414(transition_blit, 0);
+    MBBlitSetHide(transition_blit, 0);
 }
 
 /* Hide transition_blit if it exists. */
 void TransitionBlitHide(void)
 {
     if (transition_blit != 0) {
-        mbBlitInit3414(transition_blit, 1);
+        MBBlitSetHide(transition_blit, 1);
     }
 }
 

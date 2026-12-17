@@ -186,10 +186,10 @@ void BossDeath(void) {
     for (i = 0; i < 3; i++) {
         for (j = 0; j < 2; j++) {
             if (HealthMeterBG[i][j] != NULL) {
-                mbBlitInit3414(HealthMeterBG[i][j], 1);
+                MBBlitSetHide(HealthMeterBG[i][j], 1);
             }
             if (HealthMeterFG[i][j] != NULL) {
-                mbBlitInit3414(HealthMeterFG[i][j], 1);
+                MBBlitSetHide(HealthMeterFG[i][j], 1);
             }
         }
     }

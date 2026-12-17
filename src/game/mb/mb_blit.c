@@ -427,8 +427,8 @@ void mbBlitProject(MBBlit *blit, s32 w, s32 h) {
     blit->flags |= flags;
 }
 
-/* MBBlitGetHide, mbBlitInit3414 and mbBlitStub343C are Xbox MBBlitGetHide, MBBlitSetHide and
- * MBBlitGetFlags in reverse Xbox order, with the same bodies (flag 1 is the hide bit). */
+/* MBBlitGetHide, MBBlitSetHide and MBBlitGetFlags: Xbox MB_BLIT.OBJ's functions
+ * of these names, in reverse Xbox order, with the same bodies (flag 1 is the hide bit). */
 s32 MBBlitGetHide(MBBlit *blit) {
     if (blit->flags & 1) {
         return 1;
@@ -436,7 +436,7 @@ s32 MBBlitGetHide(MBBlit *blit) {
     return 0;
 }
 
-void mbBlitInit3414(MBBlit *blit, s32 hide) {
+void MBBlitSetHide(MBBlit *blit, s32 hide) {
     if (hide != 0) {
         blit->flags |= 1;
         return;
@@ -444,7 +444,7 @@ void mbBlitInit3414(MBBlit *blit, s32 hide) {
     blit->flags &= 0xFFFFFFFE;
 }
 
-s32 mbBlitStub343C(MBBlit *blit) {
+s32 MBBlitGetFlags(MBBlit *blit) {
     return blit->flags;
 }
 
@@ -1267,7 +1267,9 @@ void pbBlitSetTexture(u32 tex) {
     }
 }
 
-void mbBlitStub51E0(void) {
+/* Xbox MB_BLIT.OBJ pbBlitNewPage (0x13): its first function, so last here in
+ * reversed order after pbBlitSetTexture; pbPageEnd calls it on a page change. */
+void pbBlitNewPage(void) {
     blit_lasttex = -1;
     blit_lastflags = -1;
     blit_lastzflags = -1;

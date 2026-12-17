@@ -249,7 +249,7 @@ static Vec3f sStartVel[4] = {
 static inline void DrawPrompt(void *win) {
     s32 y = gDrawTextY;
 
-    mbBlitInit3414(win, 0);
+    MBBlitSetHide(win, 0);
     mbBlitCalcWidth(win, 0xBE, y + 8, -1.0f);
     DrawGlowText(gDoneMsgScale, -0x100, y + 8, donemsg);
 }

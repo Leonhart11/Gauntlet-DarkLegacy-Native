@@ -30,7 +30,6 @@ void DoHelp(void);
 void write_text(void);
 int msg_width(int unused, int msg);
 int help_displayed(int msg, int player);
-s32 pbDiagExit(void);
 
 #ifdef __cplusplus
 }

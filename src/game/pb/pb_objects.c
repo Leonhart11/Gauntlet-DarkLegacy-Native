@@ -215,6 +215,14 @@ static inline void pbDebugObjStart(s32 state, PBObject *obj, char *name) {
     }
 }
 
+/* Xbox pb_objects.obj pbDebugObjEnd (L, 0x1C), inlined on GC. */
+static inline void pbDebugObjEnd(PBObject *obj) {
+    odb_p->step = 3;
+    if (odb_p->state != 0) {
+        pbDebugObjSStep(obj, 3);
+    }
+}
+
 s32 pbSendObjTextures(PBObject *obj) {
     s32 load;
     s32 ok;
@@ -267,10 +275,7 @@ s32 pbSendObjTextures(PBObject *obj) {
             }
         }
     }
-    odb_p->step = 3;
-    if (odb_p->state != 0) {
-        pbDebugObjSStep(obj, 3);
-    }
+    pbDebugObjEnd(obj);
     return ok;
 }
 

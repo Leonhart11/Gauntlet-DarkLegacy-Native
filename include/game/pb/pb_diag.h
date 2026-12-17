@@ -7,20 +7,21 @@
 extern "C" {
 #endif
 
-/* pbDiagDrawStrRow and pbDiagDrawTexLabel take a view (MODELHEADER) local
- * to pb_diag.c; pbDiagDrawMenuA/B, which take game/anim/atree.h's
+/* DispObjMenu and DispTexMenu take a view (MODELHEADER) local
+ * to pb_diag.c; DispAnimMenu1/2, which take game/anim/atree.h's
  * atreeheader and atreelist, are declared there too. */
-void pbDiagDrawColorBars(void);
-void pbDiagDrawSoundRow(void);
-void pbInitDiagMenu(void);
-s32 pbDiagDrawObject(void);
-s32 pbDiagDrawTexture(void);
-s32 pbDiagDrawInfo(void);
-s32 pbDiagDrawAudio(void);
-s32 pbDiagDrawMenu(void);
-void pbInitDiag(s32 menu);
-f32 pbDiagCtrlFloat(s32 axis, s32 pad, f32 value, f32 step, f32 min, f32 max);
-s32 pbDiagCtrlInt(s32 axis, s32 pad, s32 value, s32 step, s32 min, s32 max);
+void mod_objpos(void);
+void DispAudioMenu(void);
+void MenuGetModelInfo(void);
+s32 ObjectMenu(void);
+s32 TextureMenu(void);
+s32 AnimMenu(void);
+s32 AudioMenu(void);
+s32 ExitMenu(void);
+s32 MainMenu(void);
+void InitMenu(s32 menu);
+f32 MenuModFP(s32 axis, s32 pad, f32 value, f32 step, f32 min, f32 max);
+s32 MenuModD(s32 axis, s32 pad, s32 value, s32 step, s32 min, s32 max);
 
 #ifdef __cplusplus
 }

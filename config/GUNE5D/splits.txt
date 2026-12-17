@@ -449,7 +449,7 @@ game/world/tower.c:
 game/ui/message.c:
 	extab       start:0x80007410 end:0x80007430
 	extabindex  start:0x8000B668 end:0x8000B698
-	.text       start:0x800A4870 end:0x800A573C
+	.text       start:0x800A4870 end:0x800A5734
 	.rodata     start:0x80114E80 end:0x80114E90
 	.data       start:0x80124E58 end:0x80126A98
 	.bss        start:0x8028C378 end:0x8028C388
@@ -462,7 +462,7 @@ game/sys/version.c:
 game/pb/pb_diag.c:
 	extab       start:0x80007430 end:0x80007490
 	extabindex  start:0x8000B698 end:0x8000B728
-	.text       start:0x800A573C end:0x800A87C8
+	.text       start:0x800A5734 end:0x800A87C8
 	.rodata     start:0x80114E90 end:0x801151D8
 	.data       start:0x80126AA0 end:0x80126C30
 	.bss        start:0x8028C388 end:0x8028C9A8

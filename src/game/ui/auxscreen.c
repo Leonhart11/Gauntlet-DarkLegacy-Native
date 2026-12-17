@@ -832,7 +832,7 @@ s32 do_mapscreen(s32 noMap) {
                 t = (t * 255 + mapglow_fade - 1) / mapglow_fade;
                 t = t < 4 ? 4 : (t > 250 ? 250 : t);
                 i = 255 - t;
-                mbBlitInit3414(map_glow_blit, 0);
+                MBBlitSetHide(map_glow_blit, 0);
                 MBBlitSetAlpha(map_glow_blit, i);
                 map_load_timer = 60;
             }
@@ -900,7 +900,7 @@ s32 init_mapscreen(s32 loadTime, s32 noMap) {
         strcat(tempbuf, "glow");
         map_glow_blit = MBNewBlit(tempbuf, pos->x, pos->y);
         if ((void *)map_glow_blit != NULL) {
-            mbBlitInit3414(map_glow_blit, 1);
+            MBBlitSetHide(map_glow_blit, 1);
         }
         MBBlitSetAlpha(map_glow_blit, 0xFF);
         mbBlitCvtCoord(map_glow_blit, 64080.0f);
