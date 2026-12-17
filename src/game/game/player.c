@@ -1,4 +1,3 @@
-/* game/game/player.c: 0x80074640-0x8008091c, merged from 83 single-function units. */
 #include "common.h"
 #include "game/world/items.h"
 
@@ -32,182 +31,33 @@
 #include "game/crt/vsprintf.h"
 #include "game/sys/memcard.h"
 /*
- * player.c -- GCN PLAYER.OBJ (shell3D.pdb module .\Release\PLAYER.OBJ), FULL MODULE.
+ * player.c: Xbox PLAYER.OBJ. Per-player game logic and the in-game player HUD:
+ * parent/grab attachment, the HUD writers (health, gold, items, rune stones,
+ * power meter, "IT" tag), experience and level math, potion magic, the
+ * per-frame driver do_players, damage/death/lifecycle, the save image, model
+ * loading, powerups, see-thru, the got-it ticker and the mini-inventory.
+ * Sections: config/GUNE5D/splits.txt (.text 0x800745D0..0x8008091C, 92
+ * functions); get_player_pos at 0x8008091C starts PMOTION.OBJ.
  *
- * Per-player game logic + the in-game player HUD: the parent/grab attachment
- * ops used by critters and PlayerMotion, the per-frame HUD writers (health,
- * gold, items, rune stones, power meter, "IT" tag), the experience/level
- * math, potion magic launch, the master per-frame driver do_players(), and
- * (back slice) damage/death/lifecycle, the per-character save image, model
- * loading, powerups, see-thru, got-it ticker and mini-inventory.
- *
- * CLAIM (extended to the whole module 2026-07-27):
- * .text       0x800745D0..0x8008091C  (92 GC functions)
- * extab       0x80006900..0x80006B30  (70 entries x 8)
- * extabindex  0x8000A5D0..0x8000A918  (70 entries x 12)
- *
- * Not claimed yet: .data (potionicon tables at 0x80124C70.., blit pos tables
- * 0x8011FC48.., hidden-char table 0x80120618, pup-cheat table 0x801209E4),
- * .bss (HUD/state block 0x80274EA0..0x80275AE0 + player records), .sdata
- * (welcome/it globals 0x80344AF0..), .sdata2 pool (0x80347608 "XRay" onward).
- *
- * BOUNDARY EVIDENCE:
- *  - FRONT seam OPTIONS | PLAYER at 0x800745D0: see options.c header
- *    (extabindex run + sdata2/sdata seams; last OPTIONS entry:
- *    fn 0x80074548 -> extab 0x800068F8 / extabindex 0x8000A5D0).
- *  - BACK seam PLAYER | PMOTION at 0x8008091C: extabindex is fn-address
- *    ordered; the entry at 0x8000A918 is {fn 0x8008091C (get_player_pos,
- *    PMOTION.OBJ's first fn), extab 0x80006B30} -- so PLAYER.OBJ's extab
- *    run ends exactly at 0x80006B30 / extabindex at 0x8000A918.  All 53
- *    back-slice extab entries are contiguous 8-byte records.
- *
- * GC function order does NOT match the Xbox PDB listing (Xbox /Gy reorder);
- * names anchored by behavior + strings + caller symmetry:
- *
- *   0x800745D0 PlayerAttacking     (G) action-state query [critter.c 0x8003BAFC]
- *   0x80074640 PlayerUnsetParent   (G) detach from carrier, clear 0x20/0x4000 [critter.c]
- *   0x800746B0 PlayerUnsetGrabbed  (G) release grab, optional pos restore [PlayerMotion x4]
- *   0x80074734 PlayerSetParent     (G) attach to carrier node + offset [critter.c]
- *   0x80074818 PlayerSetGrabbed    (G) grab attach, optional pos [PlayerMotion x4]
- *   0x800748BC del_player_blits    (G) hide all per-player HUD blits [auxscreen]
- *   0x800749D8 WritePlayerInfo     (G) per-frame HUD driver (one/all players)
- *   0x80074B74 show_crystals       (L) picked-up crystal/fang/coin ticker
- *   0x80074D64 ShowRuneStones      (G) rune/crystal collection icons (welcome_timer)
- *   0x80074F78 write_health_and_items (L) name/level/health/keys/potions writer
- *   0x800755C4 debug_player_pos    (L) floor name + pos + facing debug text
- *   0x80075798 write_gold          (L) gold counter (right-aligned, 99999 cap)
- *   0x80075894 draw_power_meter    (L) turbo meter bar + flash states
- *   0x80075D18 setup_player_display(G) rebuild the 6 portrait-frame blits
- *   0x800760C8 get_display_mode    (G) player state -> HUD display mode
- *   0x800761B0 AddExp              (G) score exp (recurses into familiar)
- *   0x80076440 ModifyExp           (L) exp delta + level-up/down loop
- *   0x800765B8 ExpToLevel          (G) inverse level curve (99..1 scan)
- *   0x80076618 LevelToExp          (G) level curve
- *   0x8007664C PlayerGiveGold      (G) gold add, 99999 cap
- *   0x80076684 start_magic         (G) potion-magic FX/sound launcher
- *   0x80076998 do_players          (G) per-frame master driver [gamemain]
- *
- * BACK SLICE names (same rules; all Xbox-listed unless marked GC-only):
- *   0x80077BF0 PlayerProcessScale      0x80077D04 PlayerSelecting
- *   0x80077D38 do_exit (L)             0x80077FBC do_weakening (L)
- *   0x80078108 all_players_go_to_same_level (L)
- *   0x800781C0 PlayerOnMovingObject    0x80078260 OtherPlayerOnOtherMovingObject
- *   0x800782D8 do_heal_players         0x800784E0 heal_player
- *   0x8007857C player_max_health       0x800785CC damage_player
- *   0x80078E0C player_can_be_damaged   0x80078E54 kill_player
- *   0x80079100 inactivate_player       0x80079484 abort_player
- *   0x80079770 GetPlayerColPos         0x8007979C GetPlayerPos
- *   0x800797C8 remove_player_geo       0x80079A6C change_player
- *   0x80079B38 new_player              0x80079BA0 clear_player
- *   0x80079D94 activate_player         0x80079F44 load_player
- *   0x8007A3B8 PlayerLoadSaveFile      0x8007A4D4 PlayerWriteSaveFile
- *   0x8007A560 PlayersRestoreHealth    0x8007A614 PlayerRestoreState
- *   0x8007A6DC PlayerSaveState         0x8007A7A4 player_get_from_save
- *   0x8007AA4C player_store_in_save    0x8007AC58 player_save_controls
- *   0x8007ACC8 check_player_atts        0x8007AE68 set_player_default_atts
- *   0x8007AEF0 load_player_geo ("PLAYER.OBJ NODE EXISTS BEFORE LOAD")
- *   0x8007B558 set_hidden_player ("Access?".."Rand??" cheat strings)
- *   0x8007BEC8 load_player_model ("players\\%s\\sfx%s")
- *   0x8007C008 load_player_model_sub ("players\\%s\\%s(%d0)","..\\anim")
- *   0x8007C1D8 SetupPlayerTexMods      0x8007C230 DoPlayerTexMods [items.c]
- *   0x8007C298 init_players            0x8007C3FC create_player_blits (L, GC-only name)
- *   0x8007C938 reset_players           0x8007C998 setup_player_models
- *   0x8007CA8C GetMaxPlayerModelSize (L)  0x8007CC30 PlayerModel
- *   0x8007CC48 PlayerProcessPowerups (0x18F8; implemented, see body note)
- *   0x8007E540 PlayerProcessSkinFX (L)    0x8007E950 PlayerProcessMikeyPUP
- *   0x8007EC24 AppendBigapePowerupsToScene  0x8007ECB0 AppendItemToLevel
- *   0x8007EDE8 do_see_thru (L; end_see_thru inlined)
- *   0x8007F32C ClosestChest (L)        0x8007F4A8 player_get_powerup_state
- *   0x8007F580 PlayerAddPowerup        0x8007F704 PlayerIncSpeed
- *   0x8007F760 PlayerIncMagic          0x8007F7BC PlayerIncArmor
- *   0x8007F818 PlayerIncFight (Inc* stat index proven by 0xA98/9C/A0/A4
- *   displacement scan; GC order is Xbox order REVERSED)
- *   0x8007F874 PlayerUpdateAtts (player_max_att auto-inlined x4)
- *   0x8007FAB4 SetPlayerWindows        0x8007FC80 do_got_it_8007FC80 (L)
- *   0x80080158 kill_got_it             0x800801EC add_got_it
- *   0x80080270 init_got_it             0x800802E4 UpdatePlayerWorldMat
- *   0x8008033C mini_inventory_update   0x80080718 mini_inventory_draw_label
- *   0x800807CC mini_inventory_find_previous_selectable_item
- *   0x80080854 mini_inventory_find_next_selectable_item
- *   0x800808D4 mini_inventory_setup ("INVENTORY")
- *
- * Xbox fns NOT present as GC symbols (auto-inlined into the hosts above,
- * inlined-shared-helper law): player_dies + drop_keys (kill_player /
- * inactivate_player / abort_player), end_see_thru (do_see_thru),
- * player_max_att (PlayerUpdateAtts x4), PlayerRestoreState's copy loop
- * (inactivate_player), LevelDeltaExp, GetFight..GetMissileSpd accessors,
- * PlayerUsePowerup / DropMikey /
- * player_find_powerup_from_typemask (PlayerProcessPowerups giant),
- * SetDebugNode/clearDebugNode, hide_power_meter, write_health, WriteName,
- * IncLevel/SetPlayerLevel/IncAtt, UserYes, CopyPlayer, def_char_type,
- * save_player_atts/load_player_atts, anybody_playing, advance_ok,
- * ReplaceTree (recovered below), DropMikey (inlined or hosted elsewhere).
- * Xbox/PS2 PlayerProcessFamiliar corresponds to GC PlayerProcessSkinFX;
- * it is not part of the seven-way temporary powerup tree selection.
- *
- * MATCH STATUS (2026-07-27 wiring pass, cflags_demo probed best on both
- * compilers): BYTE-EXACT (reloc-name noise only): PlayerAttacking,
- * PlayerUnsetParent, PlayerUnsetGrabbed, PlayerSetGrabbed, PlayerGiveGold,
- * del_player_blits.  NEAR: LevelToExp (isel: lis+add vs addis on the 0x28550
- * tail -- 3 spellings tried), ExpToLevel (ctr-loop matched; same lis-hoist
- * isel + renumber), WritePlayerInfo (renum: p/i r27<->r28 web swap only).
- * PlayerSetParent: target spills the 3 fsubs deltas to stack slots before
- * the calls (no saved FPRs); scalar temps, d[3] array and inlined VecSub all
- * keep them in f26-f31 -- structural lever still missing.  The remaining
- * bodies are faithful Ghidra transcriptions pending match passes (biggest
- * first: do_players, write_health_and_items, draw_power_meter,
- * setup_player_display, start_magic).
- *
- * BACK-SLICE MATCH STATUS (2026-07-27 extension pass):
- * BYTE-EXACT (0 real diff lines): SetupPlayerTexMods, DoPlayerTexMods,
- * PlayerModel, kill_got_it, init_got_it, add_got_it, mini_inventory_setup.
- * These prove the player_multiple_models[]/got_it[] static layouts (their displacements
- * link off in-TU statics, so they land exact pre-flip).
- * BSS-POOLING GATE (opcode-identical, displacement-only): GetPlayerPos,
- * GetPlayerColPos, PlayerSelecting, new_player, change_player,
- * player_can_be_damaged, all_players_go_to_same_level and every other fn
- * touching gPlayerRecords: the TARGET pools all player-record accesses off
- * potion_blit_idx (.bss block base, -0xC40 from the records), so our
- * extern-based displacements differ by construction until the flip-time
- * .bss claim; gPlayerRecords itself must stay extern gPlayers
- * (Matching shopquery pin).  NOT a per-fn matching failure -- do not grind.
- * All other back-slice bodies are faithful Ghidra transcriptions pending
- * match passes (biggest first: PlayerProcessPowerups (skeleton -- real body
- * needed), set_hidden_player, damage_player, do_see_thru, load_player,
- * load_player_geo, do_got_it_8007FC80, create_player_blits, mini_inventory_update).
- *
- * FLIP GATES (claimcheck): .bss 0xC40 (the HUD block below -- size exact),
- * .data 0x5C (jumptable), .rodata 0x104 (strings), .sdata2 0x198 (pool)
- * need claims when this TU flips to Matching.
- *
- * gPlayerRecords = gPlayers ([4] x 0x335C player records; stays lbl_ --
- * Matching shopquery.c references it).  HUD .bss layout (PLAYER.OBJ's own):
- *   0x80274EA0 potion_blit_idx[5]   potion-type -> texture id (the Xbox name
- *                                potionicon_tab is the char *[5] at 0x8011FCD4)
- *   0x80274EB4 hod_blit[4]         hand-of-death (shards&0x1000) icons
- *   0x80274EC4 quest_blit[4]       QUEST_ICON blits
- *   0x80275394 tbuf[...]           sprintf scratch (tbuf+0xE truncation)
- *   0x80275880 rune13_blit[4]      13th-rune icons
- *   0x80275890 pm_blit[4][7]       power-meter blit septet
- *   0x80275900 key_blit[4][4]      key icons
- *   0x80275940 crystal_blit[4][8]  crystal icons (welcome display)
- *   0x802759C0 rune_blit[4][12]    rune-stone icons
- *   0x80275A80 frame_blit[4][6]    portrait frame set (own symbol frame_blit)
- *   (interior of potion_blit_idx / mini_inv -- .bss unclaimed, extern here)
- *
- * Player-record field offsets confirmed by this slice (extends player.h map):
- *   0x010 respawn char, 0x074 scene node, 0x0DC saved pos[3], 0x10C magic power,
- *   0x6C8 icon node, 0x828/0x82C power target/level, 0x834 quest flag,
- *   0x838 parent-anchor pos[3], 0x844 anchor fwd[3], 0x8C4/0x8C8 floor,
- *   0x8D4 world-obj flags (0x4000 = parented), 0x8F0 action id,
- *   0x91C/0x920 counters, 0x928/0x92C/0x930 got-item id/timer/count,
- *   0x964/0x966 HUD flag words (0x20 = attached), 0xA60 display mode,
- *   0xA80 name[8], 0x1EB4 health f32, 0x1EB8 keys, 0x1EBC potions,
- *   0x1EC0 exp, 0x1EC4 gold, 0x1ECA rune/shard mask, 0x32FC potion types,
- *   0x3324 level, 0x3338 motion state, 0x3340/0x3344 meter flash state/timer.
+ * Every GC function name except create_player_blits and do_got_it_8007FC80
+ * is in the Xbox PLAYER.OBJ list. The GC order differs from the Xbox order:
+ * PlayerIncSpeed/Magic/Armor/Fight are in reverse.
+ * Xbox PLAYER.OBJ functions without a GC symbol: some are inline helpers
+ * here (advance_ok, WriteName, hide_power_meter, def_char_type, UserYes,
+ * player_dies, perhaps anybody_playing as any_player_walking; SetPlayerLevel
+ * is static and inlined into load_player); the
+ * rest (CopyPlayer, DropMikey, GetArmor/Fight/Magic/MissileDmg/MissileSpd/
+ * Speed, IncAtt, IncLevel, LevelDeltaExp, PlayerProcessFamiliar,
+ * PlayerUsePowerup, ReplaceTree, SetDebugNode, clearDebugNode,
+ * del_item_blits, do_got_it, drop_keys, end_see_thru, init_player_powerups,
+ * load_player_atts, save_player_atts, mini_inventory_hide/reset/
+ * set_all_blithides/set_alpha/set_blithide/set_selection_info/setup_display,
+ * player_find_powerup_from_typemask, player_max_att, player_set_continue,
+ * player_set_intower, power_bar_state, replace_player_geo,
+ * reset_player_powerups, reset_players_sub, write_health) are not
+ * reconstructed as separate functions.
  */
 
-/* types.h: already included above */
 #include "game/game/gamedefs.h"
 #include "game/game/clock.h"
 #include "game/game/controls.h"
@@ -225,7 +75,6 @@
 #include "game/ui/select.h"
 #include "game/game/gamemain.h"
 #include "game/game/player.h"
-/* game/atree.h: already included above */
 #include "game/sfx/sfx.h"
 #include "game/mbobject.h"
 #include "game/enemy/enemy.h"
@@ -235,31 +84,17 @@
 #define offsetof(type, memb) ((u32) & ((type*)0)->memb)
 #endif
 
-/* ------------------------------------------------------------------ */
-/* player records                                                      */
-/* ------------------------------------------------------------------ */
-
 #define P(i)          (&gPlayers[i])
 #define PT(i)         P(i)
 
-/* ------------------------------------------------------------------ */
-/* extern data                                                         */
-/* ------------------------------------------------------------------ */
-
 /*
- * This TU's .bss (0x80274EA0..0x80275AE0, 0xC40 bytes).  The target pools
- * every access off the FIRST symbol (potion_blit_idx @0x80274EA0) with folded
- * constant deltas (sibling-symbol pooling law), so the arrays are DEFINED
- * here with the exact layout; the DOL-splitter names for the block are
- * potion_blit_idx / player_model_slots / got_it / gDefaultPlayerPosition / mini_inv /
- * frame_blit.  pad_* regions belong to PLAYER fns beyond this slice
- * (mini-inventory tables, got_it state, mini_inv) -- refine when wired.
- * NonMatching TU: these never link; the DOL keeps the original .bss.
+ * This TU's .bss, 0x80274EA0..0x80282850 (splits.txt): the HUD block
+ * (0xC40 bytes) then gPlayers. Declaration order is address order.
  */
 static void* potion_blit_idx[5];    /* 0x000 (0x80274EA0) potion type -> texture */
 static void* hod_blit[4];          /* 0x014 hand-of-death icons */
 static void* quest_blit[4];        /* 0x024 QUEST_ICON blits */
-static u8 hud_pad_034[0x4C0];      /* 0x034 (0x80274ED4, unmapped scratch) */
+static u8 hud_pad_034[0x4C0];      /* 0x034 (0x80274ED4) unknown; no code here uses it */
 static char tbuf[0x20];            /* 0x4F4 (0x80275394) sprintf/path scratch */
 
 s32 PlayerAttacking(s32 arg0, s32 arg1) {
@@ -277,17 +112,16 @@ s32 PlayerAttacking(s32 arg0, s32 arg1) {
     return 0;
 }
 
-PlayerModelSlot player_model_slots[4];
+PlayerModelSlot player_model_slots[4]; /* 0x514 (0x802753B4) */
 static PlayerModelSlot *getEntry(s32 i) {
     return &player_model_slots[i];
 }
- /* 0x514 (0x802753B4) */
 
 
-/* AppendItemToLevel template (0x802754E4, 0x50 bytes incl. name buf) */
+/* AppendItemToLevel's item template (0x50 bytes) */
 static iteminfo appended_item_template; /* 0x644 (0x802754E4) */
 
-/* got-it ticker entries (0x80275534, 24 entries) */
+/* got-it ticker entries */
 typedef struct GotIt {
     /* 0x00 */ s32 state;          /* 0 free, 1 fade-in, 2 hold, 3 wait, 4 out */
     /* 0x04 */ s32 player;
@@ -299,9 +133,9 @@ typedef struct GotIt {
 } GotIt;
 static GotIt got_it[24];           /* 0x694 (0x80275534) */
 
-f32 gDefaultPlayerPosition[3]; /* 0x934 (0x802757D4) last death position;
-                                    * the file-static definition of the symbol
-                                    * seven TUs import (symbols.txt, .bss) */
+f32 gDefaultPlayerPosition[3]; /* 0x934 (0x802757D4) inactivate_player stores
+                                * the leaving player's pos here; six other TUs
+                                * use it */
 
 static inline void vec_copy(f32* dst, f32* src) {
     dst[0] = src[0];
@@ -314,10 +148,8 @@ static void get_death_pos(f32* dst, f32* tmp) {
 }
 
 
-/* mini-inventory per-player state at 0x802757E0: the Xbox PDB's
- * `struct _mini_inv_state` (0x28 bytes, stride confirmed by the target's
- * `mulli 40`).  The Xbox name tb_info belongs to the 140-byte .data
- * _blit_setup[7] at 0x8011FC48, not here. */
+/* mini-inventory per-player state: Xbox struct _mini_inv_state (0x28 bytes,
+ * same field names; the code indexes it with `mulli 40`). */
 typedef struct MiniInvState {
     /* 0x00 */ s32 selection;           /* selected powerup slot, -1 none */
     /* 0x04 */ s32 state;               /* 0 closed, 1 open, 2 sliding in, 3 out */
@@ -335,27 +167,22 @@ static void* key_blit[4][4];       /* 0xA60 (0x80275900) key icons */
 static void* crystal_blit[4][8];   /* 0xAA0 (0x80275940) crystal icons */
 static void* rune_blit[4][12];     /* 0xB20 (0x802759C0) rune-stone icons */
 static void* frame_blit[4][6];     /* 0xBE0 (0x80275A80) portrait frame set */
-Player gPlayers[4];            /* 0xC40 (0x80275AE0) gPlayers[4], 0x335C each, ends at 0x80282850.  Defined in this TU (not extern) because the target pools it off potion_blit_idx like the rest of the HUD bss. */
+Player gPlayers[4];            /* 0xC40 (0x80275AE0), ends at 0x80282850 */
 
 
-/* ------------------------------------------------------------------ */
-/* This TU's .data tables, 0x8011FC48..0x80120B4C.                     */
-/*                                                                     */
-/* Recovered from the DOL run and the Xbox PLAYER.OBJ globals: every    */
-/* object's size equals its PDB size, the declaration order below is    */
-/* the DOL address order, and the string initialisers are the .rodata   */
-/* front block 0x80113AE0..0x80113E28 in creation order.  The HUD code  */
-/* below still reaches most of them through `(u8*)tb_info + N`, which   */
-/* is how the original addressed the run; those sites are unchanged.    */
-/* heart_rate (0x801201C4), box_lx (0x80120238) and box_cx (0x80120240) */
-/* stay extern: the target materialises their addresses with addend 0,  */
-/* so they are separate objects, and MWCC places an initialised object  */
-/* of 8 bytes or less in .sdata, which would move them out of .data.    */
-/* ------------------------------------------------------------------ */
+/*
+ * This TU's .data, 0x8011FC48..0x80120B4C, then three compiler jump tables
+ * up to 0x80120BEC (splits.txt). Declaration order below is address order.
+ * Names found in the Xbox PLAYER.OBJ data list: tb_info, potionicon_tab,
+ * player_light_color, player_multiple_models, rune_color, key_color, Hidden,
+ * Cheats. mini_inv_items, gOverlayPUPParams, fNewPUPDescs, heart_rate, box_lx
+ * and box_cx are not in the Xbox lists; they come from the sibling project
+ * (GUESS: settle with a fuller PDB dump). Element types mini_inv_item,
+ * tPUPType and tPUPDesc are Xbox structs.
+ */
 
-/* 0x8011FC48, PDB tb_info, 7 x 20 B.  Only the DOL's field widths are  */
-/* recovered ({s32, char*, s32, s32, s32}); the roles of the three      */
-/* trailing words are not, so they keep offset names.                   */
+/* 0x8011FC48, tb_info, 7 x 20 bytes: power-meter blit setups; create_player_blits
+ * and draw_power_meter use name, x, y, z and store the texture in tex. */
 typedef struct BlitSetup {
     /* 0x00 */ s32 tex;
     /* 0x04 */ char* name;
@@ -364,21 +191,21 @@ typedef struct BlitSetup {
     /* 0x10 */ s32 z;
 } BlitSetup;
 
-/* 0x8011FCE8, PDB mini_inv_items, 75 x 12 B; layout from the Xbox
- * `mini_inv_item` struct row (type, specialflags, name). */
+/* 0x8011FCE8, mini_inv_items, 75 x 12 bytes; Xbox struct mini_inv_item
+ * (type, specialflags, name). */
 typedef struct MiniInvItem {
     /* 0x00 */ s32 type;
     /* 0x04 */ s32 specialflags;
     /* 0x08 */ char* name;
 } MiniInvItem;
 
-/* 0x80120274, PDB gOverlayPUPParams (Xbox tPUPType[3]). */
+/* 0x80120274, gOverlayPUPParams: Xbox struct tPUPType {pNameString, iFlags}, [3]. */
 typedef struct BigapePowerupInfo {
     char* name;
     u32 flags;
 } BigapePowerupInfo;
 
-/* 0x8012028C, PDB fNewPUPDescs (Xbox tPUPDesc[39]). */
+/* 0x8012028C, fNewPUPDescs: Xbox struct tPUPDesc {cLevel[3], iType, fPX/PY/PZ}, [39]. */
 typedef struct BigapePowerupSpawn {
     char level[4];
     s32 type;
@@ -387,8 +214,8 @@ typedef struct BigapePowerupSpawn {
     f32 z;
 } BigapePowerupSpawn;
 
-/* 0x80120618, PDB Hidden, 27 x 0x24. */
-/* 0x80120638, PDB Hidden, 27 x 0x24; the PDB field names. */
+/* 0x80120618, Hidden, 27 x 0x24; field names from the Xbox PDB (anonymous
+ * struct, misc.h). */
 typedef struct HiddenChar {
     /* 0x00 */ s32 color;      /* class_id given to the player */
     /* 0x04 */ s32 type;       /* character given to the player */
@@ -397,7 +224,8 @@ typedef struct HiddenChar {
     /* 0x20 */ s32 disable;    /* 0 = available without the cheat */
 } HiddenChar;
 
-/* 0x801209E4, PDB Cheats, 18 x 0x14; the PDB field names. */
+/* 0x801209E4, Cheats, 18 x 0x14; field names from the Xbox PDB (anonymous
+ * struct, misc.h). */
 typedef struct PupCheat {
     /* 0x00 */ char name[8];
     /* 0x08 */ s32 type;
@@ -611,17 +439,14 @@ static char* player_rhand[16] = {
     "RHEND",
 };
 
-/* ------------------------------------------------------------------ */
-/* This TU's .sdata, 0x80343D68..0x80343DB0 (12 objects).  Four names come
- * from the Xbox PLAYER.OBJ globals; the six two-float ranges have no PDB
- * name and keep their addresses.  The target reaches every one of them
- * through R_PPC_EMB_SDA21. */
+/* This TU's .sdata, 0x80343D68..0x80343DB0: the 12 objects from
+ * mini_inv_item_count to giOverlayPUPCount. player_lightattn/lightrad/lightdy
+ * are Xbox PLAYER.OBJ names; the others are not in the Xbox lists. */
 static s32 mini_inv_item_count = 75;          /* = mini_inv_items[75] */
 char* player_sumner_desc = "sum";             /* select.c and tower.c read it */
-/* the save-menu answer lists the cheat prompts pass to saveMenuPrompt:
- * .sdata2 0x80347734 (the two-pointer array) and 0x80347740; their
- * literals "Yes", "No" and "Ok!" open the 0x8034772C run.  No attested
- * name. */
+/* the answer lists the cheat prompts pass to saveMenuPrompt, in .sdata2:
+ * "Yes"/"No" at 0x8034772C, opt_yes/opt_no at 0x80347734, opt_ok at
+ * 0x80347740. No Xbox names. */
 static const char str_yes[] = "Yes";
 static const char str_no[] = "No";
 static const char* const opt_yes = str_yes;
@@ -638,19 +463,16 @@ static f32 stat_missile_damage_range[2] = { 5.0f, 20.0f };    /* missile damage 
 static f32 stat_missile_speed_range[2] = { 20.0f, 60.0f };   /* missile speed range */
 static s32 giOverlayPUPCount = 39;            /* = fNewPUPDescs[39] */
 
-/* 0x80113E0C "MIKEYPUP" and the 16 bytes at 0x80113E18 are both in the DOL's
- * .rodata run, and a whole-image word scan finds no pointer to either: they
- * are compiled here, dead-stripped by mwld as unreferenced, and only their
- * bytes reach the image -- the same compiler-object-only device as
- * any_player_walking.  Both are load-bearing input for the literal pool.
- * The Xbox PDB names gMikeyPUPName in PLAYER.OBJ; the const is anonymous
- * there too (PLAYER.OBJ .rdata row 0001:0005C998, 16 bytes), so it keeps the
- * project's lbl_ADDR placeholder until a name appears. */
+/* Nothing references these two. gMikeyPUPName's pointer is stripped, but its
+ * string "MIKEYPUP" stays at .rodata 0x80113E0C, and lbl_80113E18 is .rodata
+ * 0x80113E18; deleting either fails the build. Neither name is in the Xbox
+ * lists (gMikeyPUPName is from the sibling project). */
 static char* gMikeyPUPName = "MIKEYPUP";
 static const s32 lbl_80113E18[4] = { 1, 15, 37, 51 };
 
-/* heart_rate: declared first with an unknown size, so MWCC keeps the
- * 4-byte definition in .data (not .sdata) like the DOL does. */
+/* heart_rate, box_lx and box_cx: player.h declares them unsized before these
+ * definitions, which keeps them in .data; declared with their size, MWCC
+ * puts objects of 8 bytes or less in .sdata. */
 u8 heart_rate[4] = { 0x00, 0x5A, 0x3C, 0x1E };
 static u32 player_pal[4] = { 0x00FFFF80, 0x0087CEEB, 0x00FFC0E0, 0x0080FF80 };
 static u32 player_rgb[4] = { 0x00787800, 0x001E1E78, 0x00780000, 0x00006400 };
@@ -663,14 +485,9 @@ static f32 player_light_color[4][4] = {
     { 1.5f, 2.0f, 1.5f, 0.0f },
 };
 
-/* Xbox PDB box_lx (0x80120238) and box_cx (0x80120240).  Both are 8 bytes,
- * so MWCC would put them in .sdata; the DOL keeps them in the .data run, so
- * they carry an explicit section.  message.c reads box_cx by name.
- * The declarations sit after player_light_color because setup_player_display
- * reads them at tb_info + 1520 while it reads player_rgb at tb_info + 1424 and
- * player_inactive_rgb at tb_info + 1440. */
-__declspec(section ".data") u16 box_lx[4] = { 0x0, 0x80, 0x100, 0x180 };
-__declspec(section ".data") u16 box_cx[4] = { 0x40, 0xC0, 0x140, 0x1C0 };
+/* box_lx 0x80120238, box_cx 0x80120240 (message.c reads box_cx) */
+u16 box_lx[4] = { 0x0, 0x80, 0x100, 0x180 };
+u16 box_cx[4] = { 0x40, 0xC0, 0x140, 0x1C0 };
 
 static char sHANDOFDEATH[15] = "HANDOFDEATHPUP";
 static char sHEALTHVAMP[14] = "HEALTHVAMPPUP";
@@ -816,75 +633,21 @@ static PupCheat Cheats[18] = {
     { "MEBERT", 9, 0.0f, 128 },
 };
 
-/* this TU's .data (unclaimed) */
-/* The HUD name/flag tables (0x801200B0..0x80120598) sit inside the
- * tb_info .data blob; the original code addressed them off the blob
- * base with folded byte offsets (target asm: 1128/1212/1276/1340/2384). */
-
-#define pm_bar_x    (((s32*)tb_info)[2])
-#define pm_bar_y    (((s32*)tb_info)[3])
-#define pm_bar_z    (((s32*)tb_info)[4])
-#define pm_frame_x  (((s32*)tb_info)[7])
-#define pm_frame_y  (((s32*)tb_info)[8])
-#define pm_frame_z  (((s32*)tb_info)[9])
-#define pm_frames   (((s32*)tb_info)[30])
-
-/* effects (sfx TU) */
-
-/* enemies/world debug */
-
-/* controls (pad state, stride 0xF words per player) */
-
-/* game/world state (.sbss/.sdata) */
-extern u32 sFlags;   /* sFlags: pause/movie */
-
-/* .sbss 0x80344AF8..0x80344B30 (MWCC emits these globals in reverse declaration order) */
-void* player_root_node; /* world root node */
-s32 inventory_model; /* INVENTORY file handle */
+/* .sbss 0x80344AF8..0x80344B30; MWCC places these in reverse declaration order */
+void* player_root_node; /* parent node of the player models, under gSceneRoot */
+s32 inventory_model; /* "INVENTORY" model slot (MBOX_LoadModelFixed) */
 s32 it_player;
 f32 xray_time_total;
 s32 welcome_timer;
 f32 gPlayerStartYaw;
-s32 randpottype; /* magic color cycle counter */
+s32 randpottype; /* start_magic: round-robin channel 1..4 when flags have none */
 s32 welcome_delay; /* welcome-speech delay */
-s32 firstgetidx; /* speech round-robin counter */
+s32 firstgetidx; /* do_players: first player served in the speech_req loop */
 s32 got_max_player_sizes;
 void* it_blit;
 s32 player_windows_on;
 s32 key_blit_idx;
 u32 opt_force_player;
-
-/* ------------------------------------------------------------------ */
-/* extern functions                                                    */
-/* ------------------------------------------------------------------ */
-
-
-/* mb blit/text library */
-
-/* text */
-
-/* scene nodes */
-
-/* math / world */
-
-/* tower / sounds / messages */
-
-/* sfx */
-
-/* this TU, back slice (0x80077BF0..0x8008091C), forward decls */
-
-/* player display (this slice, forward decls) */
-
-/* motion (PMOTION.OBJ) */
-
-/* enemy/anim */
-
-
-/* Rune-stone / crystal collection icons; live while welcome_timer runs. */
-
-
-/* Debug HUD: floor name, position, facing. */
-
 
 extern f32 atan2(f32, f32);
 extern void *memset(void *, int, unsigned long);
@@ -894,7 +657,6 @@ extern void strcpy(void *dst, void *src);
 extern s32 toupper(s32 c);
 extern void strncpy(void *dst, void *src, s32 n);
 
-extern s32 lbl_80285BB8_w[];
 
 void PlayerUnsetParent(Player *arg0) {
     arg0->node->mat[3][0] = arg0->pos[0];
@@ -931,7 +693,7 @@ static inline void Vec3f_Sub(Vec3f *out, Vec3f *a, Vec3f *b) {
 }
 
 
-/* The node is read by offset: through arg0->node PlayerSetParent gains an instruction. */
+/* The node is read by offset: with ((Player *)arg0)->node->mat[3][i] PlayerSetParent grows by one instruction (0xE4 -> 0xE8 bytes). */
 static inline void attachToParentAt(u8 *arg0, s32 arg1, f32 *pos) {
     ((Player *)arg0)->saved_pos[0] = ((Player *)arg0)->pos[0];
     ((Player *)arg0)->saved_pos[1] = ((Player *)arg0)->pos[1];
@@ -1180,9 +942,6 @@ void ShowRuneStones(void) {
     }
 }
 
-
-// the file's .data and .rodata have to be defined here for mwcc to address each from
-// one base; only the layout is right so far, not the values
 
 static inline void hudShowIcons(void *(*icons)[7], s32 player) {
     void **row = icons[player];
@@ -1521,8 +1280,8 @@ void setup_player_display(s32 arg0) {
     s32 idx2;
     s32 i;
     char buf[0x20];
-    // Dead int->float conversions: mwcc reserves its 8-byte conversion slots
-    // in the frame even when the converted values are optimized away.
+    // Dead int->float conversions: no code is emitted for them, but each keeps
+    // an 8-byte conversion slot in the frame (without one: 112 -> 104 bytes).
     f32 dead0 = (f32)x;
     f32 dead1 = (f32)idx;
 
@@ -1585,8 +1344,6 @@ void setup_player_display(s32 arg0) {
     }
 }
 
-/* Functions from 0x800760C8 to 0x800761B0, found by decomp-toolkit. */
-
 s32 get_display_mode(s32 arg0) {
     Player *p = (Player *)((u8 *)gPlayers + arg0 * 0x335C);
 
@@ -1627,8 +1384,9 @@ s32 get_display_mode(s32 arg0) {
     return 0;
 }
 
-/* Derive one combat stat from an attribute norm x its class range.
- * Only ever inlined in the shipped build. */
+/* Derive one combat stat from an attribute norm x its class range. Nothing
+ * calls it and mwld strips it, but deleting it moves its 0.001 literal in
+ * .sdata2 and fails the build. */
 static f32 player_scale_att(f32* att, f32* range)
 {
     return 0.001 * *att * (range[1] - range[0]) + range[0];
@@ -1674,7 +1432,7 @@ s32 AddExp(s32 idx, s32 amount, s32 mode) {
     s32 value;
     f32 lvl;
     f32 scale;
-    s32 secs; /* respawn delay in seconds */
+    s32 secs; /* 1% of the exp step into the current level (levelDeltaExpPercent) */
 
     if (mode == -2) {
         if (amount < 0 && ((Player *)p)->level == 99) {
@@ -1729,8 +1487,9 @@ static inline s32 expForLevel(s32 level) {
     return exp;
 }
 
-/* getLevel, ModifyExp, AddExp and levelDeltaExpPercent read some fields by offset: with the
- * fields throughout, ModifyExp inlined in AddExp is one instruction longer. */
+/* getLevel, ModifyExp, AddExp and levelDeltaExpPercent reach level, exp and
+ * power_target by offset. Each of the three as a field changes the code; all
+ * three make AddExp 2 and ModifyExp 3 instructions longer. */
 static inline s32 getLevel(u8 *p) {
     s32 level = *(s32 *)(p + 0x3324);
     return level;
@@ -1885,16 +1644,8 @@ void start_magic(f32 vol, s32 player, f32 *pos, u32 flags, s32 mode) {
 }
 
 #pragma push
-/* ------------------------------------------------------------------ */
-/* experience / gold                                                   */
-/* (sibling static ModifyExp copy removed: the real ModifyExp is defined above) */
 
-
-/* ------------------------------------------------------------------ */
-/* master driver                                                       */
-/* ------------------------------------------------------------------ */
-
-/* The original advance_ok helper is inlined in both waiting-player states. */
+/* Xbox advance_ok; inlined in both waiting-player states of do_players. */
 static inline s32 advance_ok(s32 me) {
     s32 j;
 
@@ -1910,9 +1661,9 @@ static inline s32 advance_ok(s32 me) {
     return -1;
 }
 
-/* WriteName is also a local helper in the Xbox/PS2 builds. The GC caller
- * places its eight-character buffer after the four-float screen vector.
- * MBWorldToScreen writes all four components, not only displayed X/Y. */
+/* Xbox WriteName (a local function there). screen has 4 floats because
+ * MBWorldToScreen writes a vec4, and it is declared before name: screen[3],
+ * or name declared first, fails the build. */
 static inline void WriteName(Player* p) {
     f32 screen[4];
     char name[8];
@@ -1930,10 +1681,10 @@ static inline void WriteName(Player* p) {
                       0xFFFFFF, 0.5f, name);
 }
 
-/* Is any player still walking in or ghost-walking?  Inlined into the
- * do_players exit check: the target's `li 1; b <join>` at +0x970 and the
- * trailing `li 0` at +0x980 are this function's two returns, and the walked
- * `q` is its own induction variable. */
+/* 1 if any player is in state 1 or 8. Inlined into the do_players exit check:
+ * `li 1; b <join>` at do_players+0x970 and `li 0` at +0x980 are its two
+ * returns, and the walked `q` is its own induction variable. GUESS: Xbox
+ * anybody_playing (no GC symbol); the Xbox body was not compared. */
 static inline s32 any_player_walking(void) {
     s32 j;
     Player* q;
@@ -1948,13 +1699,10 @@ static inline s32 any_player_walking(void) {
     return 0;
 }
 
-/* Per-frame driver for all four players: welcome/demo speech, beacon
- * light decay, state machine per player (select/dead/ghost/tower),
- * action + motion, "IT" search, speech round-robin, ambient audio. */
-/* Layout placeholder: the real TU holds 156 bytes of .rodata strings ahead of
- * the first string used here (functions from the 0x80074F78.. fragments not
- * merged into this file yet). Remove once those functions are merged. */
-
+/* Per-frame driver for all four players: demo welcome message, light vector
+ * decay, the per-player state machine, action + motion, picking the "IT"
+ * player (lowest health) for do_weakening, the speech_req round-robin and
+ * ambient audio. */
 /* needs #pragma opt_propagation off: without it do_players colors its locals one register lower (r28 for the -1 sentinel instead of r19, r19-r25 instead of r20-r26) ; no pragma-free source found */
 #pragma opt_propagation off
 s32 do_players(void) {
@@ -2125,14 +1873,10 @@ s32 do_players(void) {
         }
     }
     for (i = 0, p = PT(0); i < 4; i++, p++) {
-        /* `it` round-trips through it_idx here. No code: the target keeps
-         * the IT index used by the main loop (it_idx) as its own register
-         * node, separate from the `it` that is set at the top and in the
-         * light loop; both get r19 and the copies vanish after RA. A single
-         * copy at the join would be propagated away by the backend
-         * (propagatecopyinstructions @0x5200e0); this loop-carried pair
-         * kills the copy's availability (it is redefined after it inside
-         * the loop) while staying in one web, so it survives to RA. */
+        /* `it` round-trips through it_idx here. The copies emit no code
+         * (it and it_idx both live in r19), but they change register
+         * allocation: dropping the second copy, or both with do_weakening
+         * reading `it`, fails the build. */
         it_idx = it;
         it = it_idx;
         get_actual_screen_pos(0, &p->scrnHX, &p->scrnHY, p->col_pos);
@@ -2515,8 +2259,6 @@ void PlayerProcessScale(Player *arg0) {
     }
 }
 
-/* Functions from 0x80077D04 to 0x80077D38, found by decomp-toolkit. */
-
 
 BOOL PlayerSelecting(s32 arg0) {
     if (gPlayers[arg0].state == 2 || gPlayers[arg0].state == 3) {
@@ -2650,8 +2392,6 @@ s32 all_players_go_to_same_level(void) {
     return ret;
 }
 
-/* Functions from 0x800781C0 to 0x800782D8, found by decomp-toolkit. */
-
 
 s32 PlayerOnMovingObject(void) {
     s32 i;
@@ -2732,7 +2472,8 @@ void do_heal_players(f32 amount, Player *p, f32 (*mtx)[4]) {
 
                 if (q->state == 1) {
                     if (fqdist(p->pos[0] - q->pos[0], p->pos[2] - q->pos[2]) < p->magic_power) {
-                        /* the cast changes which register addresses q->health */
+                        /* the (void *) cast: q->health is reached through r3 = r26 + 7860;
+                         * passing q typed stores at 7860(r26), one instruction less */
                         addHealthCapped((void *)q, 0.5 * (amount * scale));
                     }
                 }
@@ -2744,8 +2485,6 @@ void do_heal_players(f32 amount, Player *p, f32 (*mtx)[4]) {
         StartHealFx((u8 *)mtx, snd);
     }
 }
-
-/* Functions from 0x800784E0 to 0x800785CC, found by decomp-toolkit. */
 
 s32 heal_player(Player *arg0_pl, f32 amount) {
     Player *arg0 = (Player *)((u8 *)arg0_pl);
@@ -3006,8 +2745,6 @@ s32 damage_player(s32 idx, f32 damage, s32 type, s32 flags, f32 *dir) {
     return result;
 }
 
-/* Functions from 0x80078E0C to 0x80078E54, found by decomp-toolkit. */
-
 s32 player_can_be_damaged(Player *arg0) {
     s32 curAction;
 
@@ -3104,58 +2841,16 @@ void kill_player(s32 idx) {
 }
 
 
-/* ================================================================== */
-/* BACK SLICE (0x80077BF0..0x8008091C) -- wired 2026-07-27.            */
-/* Faithful Ghidra transcriptions pending match passes; giants noted.  */
-/* ================================================================== */
-
-/* extern data (back slice) */
-/* .sdata2 placeholders whose literal form is NOT codegen-neutral, measured
- * one conversion at a time against the object built before it: 0x803477AC
- * (0.0f), 0x803478B0 (0.5) and 0x80347A40 (3.0) each rewrite ClosestChest
- * from +0xb, and 0x80347A54 (95.0f) rewrites PlayerProcessPowerups from
- * +0x443 and drops three of its instructions. The DOL values are known and
- * are stated here; only the source form is unrecovered.
- *
- * 0x80347A40 is 3.0 and the three PlayerProcessPowerups comparisons below
- * DO take the literal neutrally, so they were converted; the one remaining
- * reference is ClosestChest's `three = 3.0`, which does not. One
- * target datum therefore has two source spellings until that site is
- * recovered. */
 extern f64 __frsqrte(f64 value);
 extern f64 __sin(f64 value);
-
-/* extern functions (back slice) */
 extern f64 __fabs(f64 x);
 
-/* Signatures from the animation-tree owner. Consumers outside the two
- * typed Player trees still use explicit adapters for unrecovered records. */
-/* PlaceItem: game/item.h (items.c defines Item* PlaceItem(s32, s32, char*,
- * void*); this TU's old `s32* PlaceItem(..., f32*)` was a wrong redeclaration). */
-/* AddItem: game/item.h (items.c defines Item* AddItem(void*, void*)). */
-
-
-/* ------------------------------------------------------------------ */
-/* per-frame processors                                                */
-/* ------------------------------------------------------------------ */
-
-
-/* Decay the shrink/grow potion scale back toward 1 and clamp tiny.    */
-
-
-/* Player index+1 if someone is riding a moving lift/platform.         */
-
-
-/* ------------------------------------------------------------------ */
-/* damage / death / lifecycle                                          */
-/* ------------------------------------------------------------------ */
-
-
 /*
- * player_dies teardown -- static on Xbox, auto-inlined on GC into
- * kill_player / inactivate_player / abort_player (inlined-shared-helper
- * law; the standalone copy deadstrips).  Stops motion, unhooks the
- * grab proxy, clears got-it entries, and drops the keyring item.
+ * Xbox player_dies (a local function there); here inlined into
+ * inactivate_player, its only caller. Drops the target, restores the
+ * see-thru chest proxy, clears the player's got-it entries, leaves carried
+ * keys as a KEY/KEYRING item (the Xbox drop_keys step), removes the geo and
+ * clears the powerups.
  */
 
 static inline void player_dies(s32 i) {
@@ -3234,8 +2929,10 @@ static inline void restore_inactive_player(s32 i) {
     }
 }
 
-/* Park player i (level change / joined-late slot). In the tower the   */
-/* slot just goes back to selecting with saved-health restore.         */
+/* do_players calls this when a dying player's death action ends. In the
+ * tower (world 0xD) the player goes back to state 1 with its save image (or
+ * the hidden character's health) restored; elsewhere it goes to state 0xB
+ * with 0 health and player_dies runs. */
 void inactivate_player(s32 i) {
     Player* p = P(i);
 
@@ -3349,8 +3046,6 @@ void abort_player(s32 arg0) {
     }
     clear_player(arg0, 1);
 }
-
-/* Functions from 0x80079770 to 0x800797C8, found by decomp-toolkit. */
 
 
 void GetPlayerColPos(s32 arg0, f32 *arg1) {
@@ -3624,49 +3319,7 @@ s32 activate_player(s32 arg0) {
 }
 
 
-/* ================================================================== */
-/* BACK SLICE (0x80077BF0..0x8008091C) -- wired 2026-07-27.            */
-/* Faithful Ghidra transcriptions pending match passes; giants noted.  */
-/* ================================================================== */
-
-/* extern data (back slice) */
-/* .sdata2 placeholders whose literal form is NOT codegen-neutral, measured
- * one conversion at a time against the object built before it: 0x803477AC
- * (0.0f), 0x803478B0 (0.5) and 0x80347A40 (3.0) each rewrite ClosestChest
- * from +0xb, and 0x80347A54 (95.0f) rewrites PlayerProcessPowerups from
- * +0x443 and drops three of its instructions. The DOL values are known and
- * are stated here; only the source form is unrecovered.
- *
- * 0x80347A40 is 3.0 and the three PlayerProcessPowerups comparisons below
- * DO take the literal neutrally, so they were converted; the one remaining
- * reference is ClosestChest's `three = 3.0`, which does not. One
- * target datum therefore has two source spellings until that site is
- * recovered. */
-extern f64 __frsqrte(f64 value);
-extern f64 __sin(f64 value);
-
-/* extern functions (back slice) */
-extern f64 __fabs(f64 x);
-
-/* Signatures from the animation-tree owner. Consumers outside the two
- * typed Player trees still use explicit adapters for unrecovered records. */
-/* PlaceItem: game/item.h (items.c defines Item* PlaceItem(s32, s32, char*,
- * void*); this TU's old `s32* PlaceItem(..., f32*)` was a wrong redeclaration). */
-/* AddItem: game/item.h (items.c defines Item* AddItem(void*, void*)). */
-
-
-/* Decay the shrink/grow potion scale back toward 1 and clamp tiny.    */
-
-
-/* Player index+1 if someone is riding a moving lift/platform.         */
-
-
-/* ------------------------------------------------------------------ */
-/* damage / death / lifecycle                                          */
-/* ------------------------------------------------------------------ */
-
-
-/* The live-gameplay block reset of load_player (only ever inlined). */
+/* load_player's reset of the live gameplay fields (inline; its only caller). */
 static inline void ResetPlayerState(s32 i, Player* p) {
     s32 j;
     s32 zero;
@@ -3807,9 +3460,9 @@ static inline void ResetPlayerState(s32 i, Player* p) {
 }
 
 /*
- * Rebuild the player world state after select/level load: cheat-level
- * bump (AllChars), geo load, and the big live-gameplay block reset.
- * Xbox analogue: load_player.
+ * Xbox load_player. In demo mode outside the tower the player takes the
+ * level's plevel; then ResetPlayerState loads the geo and resets the live
+ * gameplay fields.
  */
 void load_player(s32 i) {
     Player* cp;
@@ -3818,7 +3471,7 @@ void load_player(s32 i) {
     p = P(i);
     cp = P(i);
     if (gDemoMode != 0 && gCurWorldIdx != 0xD) {
-        /* cheat build: force the level stamped on the current level */
+        /* demo mode: use the level's plevel; opt_force_player |= 2 marks a change */
         if ((f32)p->level != gCurLevel->plevel) {
             opt_force_player |= 2;
         }
@@ -3869,8 +3522,6 @@ s32 PlayerWriteSaveFile(s32 arg0, s32 arg1) {
     p->save.saved = 1;
     return ret;
 }
-
-/* Functions from 0x8007A560 to 0x8007A614, found by decomp-toolkit. */
 
 void PlayersRestoreHealth(void) {
     s32 unused[2];
@@ -4090,8 +3741,6 @@ void player_store_in_save(Player *p) {
     }
 }
 
-/* Functions from 0x8007AC58 to 0x8007ACC8, found by decomp-toolkit. */
-
 
 void player_save_controls(s32 arg0) {
     Player *p = ((Player *)gPlayers + (arg0));
@@ -4157,9 +3806,6 @@ void set_player_default_atts(s32 *arg0) {
     }
     PlayerUpdateAtts((void *)arg0, pc, 0);
 }
-
-// Stand-in for tb_info: the code reaches it as a file static.
-// Stand-in for lbl_80113AE0 (strings), also reached as a file static.
 
 void load_player_geo(s32 arg0, Player *o)
 {
@@ -4685,59 +4331,6 @@ void init_players(void) {
 }
 
 #pragma push
-
-
-/* ================================================================== */
-/* BACK SLICE (0x80077BF0..0x8008091C) -- wired 2026-07-27.            */
-/* Faithful Ghidra transcriptions pending match passes; giants noted.  */
-/* ================================================================== */
-
-/* extern data (back slice) */
-/* .sdata2 placeholders whose literal form is NOT codegen-neutral, measured
- * one conversion at a time against the object built before it: 0x803477AC
- * (0.0f), 0x803478B0 (0.5) and 0x80347A40 (3.0) each rewrite ClosestChest
- * from +0xb, and 0x80347A54 (95.0f) rewrites PlayerProcessPowerups from
- * +0x443 and drops three of its instructions. The DOL values are known and
- * are stated here; only the source form is unrecovered.
- *
- * 0x80347A40 is 3.0 and the three PlayerProcessPowerups comparisons below
- * DO take the literal neutrally, so they were converted; the one remaining
- * reference is ClosestChest's `three = 3.0`, which does not. One
- * target datum therefore has two source spellings until that site is
- * recovered. */
-extern f64 __frsqrte(f64 value);
-extern f64 __sin(f64 value);
-
-/* extern functions (back slice) */
-extern f64 __fabs(f64 x);
-
-/* Signatures from the animation-tree owner. Consumers outside the two
- * typed Player trees still use explicit adapters for unrecovered records. */
-/* PlaceItem: game/item.h (items.c defines Item* PlaceItem(s32, s32, char*,
- * void*); this TU's old `s32* PlaceItem(..., f32*)` was a wrong redeclaration). */
-/* AddItem: game/item.h (items.c defines Item* AddItem(void*, void*)). */
-
-
-/* Decay the shrink/grow potion scale back toward 1 and clamp tiny.    */
-
-
-/* Player index+1 if someone is riding a moving lift/platform.         */
-
-
-/* ------------------------------------------------------------------ */
-/* damage / death / lifecycle                                          */
-/* ------------------------------------------------------------------ */
-
-
-/* Unpack the per-character slots into the live fields.  type < 0      */
-/* re-reads the character stamped in the image.  The active hidden     */
-/* character instead gets the fixed lv99 loadout.                      */
-
-
-/* Load the class model + sfx model set into player slot i.            */
-
-
-/* Stand-in for the 0x2C4 bytes of the TU's .rodata pool that precede this unit's literals (target addresses them as lbl_80113AE0+0x60C..). */
 /* needs #pragma auto_inline on: lets ClosestChest inline sqrtf_8007F32C under the file's auto_inline off while the out-of-line copy (and its .sdata2 literals) is still emitted; declaring it inline drops that copy ; no pragma-free source found */
 #pragma auto_inline on
 static f32 sqrtf_8007F32C(f32 x) {
@@ -4873,8 +4466,6 @@ void setup_player_models(void) {
         initEntry(i);
     }
 }
-
-/* Functions from 0x8007CA8C to 0x8007CC48, found by decomp-toolkit. */
 
 
 void GetMaxPlayerModelSize(void) {
@@ -5641,7 +5232,7 @@ void do_see_thru(u8 *obj) {
     SeeThruItemDef *def;
     s32 changed;
     s32 i;
-    s32 unused[4]; /* the original's frame has 16 more bytes */
+    s32 unused[4]; /* frame space: without it the frame is 48 bytes, not 64 */
 
     if (sItems == NULL)
         return;
@@ -5761,8 +5352,6 @@ s32 ClosestChest(u8 *obj) {
     }
     return result;
 }
-
-/* Functions from 0x8007F4A8 to 0x8007F704, found by decomp-toolkit. */
 
 s32 player_get_powerup_state(Player *p, s32 type, s32 mask, f32 amount) {
     s32 i;
@@ -6106,8 +5695,6 @@ void kill_got_it(s32 arg0) {
     }
 }
 
-/* Functions from 0x800801EC to 0x80080270, found by decomp-toolkit. */
-
 
 void add_got_it(s32 arg0, s32 arg1, s32 arg2) {
     GotIt *p;
@@ -6166,11 +5753,9 @@ void UpdatePlayerWorldMat(Player *arg0_pl, s32 arg1) {
 }
 
 
-// the file's .data and .bss have to be defined here for mwcc to address each from
-// one base; only the layout is right so far, not the values
-
-
-// stores the name of the first item the selected entry qualifies for
+// Xbox mini_inventory_set_selection_info. label_string = name of the first
+// mini_inv_items entry whose type and flags match the selected powerup;
+// the last entry's name when the scan runs past mini_inv_item_count.
 static inline void mini_inventory_set_selection_info(s32 arg0, s32 n) {
     Player *p = &gPlayers[arg0];
     MiniInvState *sel = &mini_inv[arg0];
@@ -6314,8 +5899,6 @@ void mini_inventory_draw_label(s32 arg0) {
     }
 }
 #pragma pop
-
-/* Functions from 0x800807CC to 0x800808D4, found by decomp-toolkit. */
 
 
 s32 mini_inventory_find_previous_selectable_item(s32 arg0) {

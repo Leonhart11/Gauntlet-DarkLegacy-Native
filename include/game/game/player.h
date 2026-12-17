@@ -13,54 +13,30 @@ struct Item;
 extern "C" {
 #endif
 
-struct worldobj; /* game/worldobj.h (pointer-only here) */
-
 /*
- * Player record  --  the per-player game/save state.
+ * Player record: gPlayers[4] (.bss 0x80275AE0, stride 0x335C = sizeof(Player)).
+ * symbols.txt splits the 0xCD70-byte array into gPlayers, lbl_802764D1 and
+ * lbl_80278B8B; gPlayers is the base of the whole array.
  *
- * GC base global : gPlayers  (.bss @ 0x80275AE0), an array [4] of Player,
- *                  stride 0x335C.  Candidate name: gPlayerRecords.
- *                  (The DOL splitter broke the 0xCD70 = 4*0x335C array into the
- *                  BSS chunks gPlayers / lbl_802764D1 / lbl_80278B8B; the
- *                  base of the whole array is gPlayers.)
+ * Xbox counterpart: `struct player` (0x6140, misc.h) with `struct P_SAVE`
+ * (0x2A74). GC keeps the Xbox field order. The size differs in two places:
+ * powerups[]/powerup_states[] hold 11 slots instead of 32 (0x164 bytes less),
+ * and P_SAVE_STUFF is 0xF0 bytes instead of 0x254, which makes PlayerSave
+ * 0x1434 instead of 0x2A74 (save and save_backup). 0x164 + 2 * 0x1640 =
+ * 0x2DE4 = 0x6140 - 0x335C.
  *
- * Name source    : research/xbox_symbols/misc.h -- the Xbox (shell3D.pdb) dump.
- *                  The Xbox in-game record is `struct player` (0x6140) and its
- *                  saved sub-blocks `struct P_SAVE` / `struct P_SAVE_STUFF`.
- *                  The GC record (0x335C) has a DIFFERENT, more compact layout,
- *                  so field OFFSETS below come from the GC target asm, not from
- *                  Xbox.  Xbox names are adopted where the semantics match.
- *
- * Offset verification (against build/GUNE5D/obj target asm):
- *   0x004 class_id     VERIFIED  sounds.c AudioWithName   lwz  r,4(base)
- *   0x008 char_type    VERIFIED  sounds.c (indexes name/portrait bank)
- *   0x00C character    VERIFIED  lwz r,12(base); mulli *240 selects char_save[]
- *   0x044 pos[3]       VERIFIED  auxscreen.c calc_wizard_pos  lfs f,68/72/76(base)
- *   0x0E8 state        VERIFIED  lwz r,232(base)  (0=none 1=active 2=...)
- *   0x124 flags        VERIFIED  lwz r,292(base); rlwinm. bit 0x400
- *   0xDD0 char_save[]  VERIFIED  player_store_in_save: character*240, sth @+0/+2
- *   0xDD4/0xDD6       rune/shard fields within char_save, not the record base
- *   0x1EB8/0x1EBC item VERIFIED  shopquery.c PlayerItemState  lwz r,7864/7868
- *   0x1EC8 runes /
- *   0x1ECA shards          documented (prior verified research)
- *   0x2220..0x224C         char_save checkpoint-shadow scalars (see 0x1ECC note)
- *
- * GC-vs-Xbox deltas of note:
- *   - Whole record is 0x335C on GC vs 0x6140 on Xbox (GC drops the in-game-only
- *     runtime fields such as OBJGRP/atree/actionlist/save_backup).
- *   - Per-character save slot is 0xF0 (240) on GC vs P_SAVE_STUFF 0x254 on Xbox
- *     (GC retains a smaller per-slot powerup image); both records begin with
- *     the saved potion/key counts, then the collection bitmasks.
- *   - Xbox order plyr_color@4 / type@8 / alttype@0xc does not carry over; on GC
- *     +4 is used as a class index, +12 selects the 16-entry char_save[] slot
- *     (see enum e_p_type below).
- *
- * Only fields confirmed by asm or prior research are named; the gaps between
- * them are explicit padding so the layout stays byte-exact at 0x335C.
+ * Offsets checked in the built objects:
+ *   0x004 class_id, 0x00C character, 0x124 flags & 0x400: sounds.c
+ *         AudioWithName (lwz 4/12/292)
+ *   0x044 pos[3]: auxscreen.c calc_wizard_pos (lfs 68/72/76)
+ *   0xDD0 save.stuff[]: player_store_in_save (character * 240)
  */
 
-/* Character identity for char_save[] and the audio/portrait tables
- * (research/xbox_symbols/misc.h : enum e_p_type). */
+/* The 16 characters: Xbox enum e_p_type (misc.h), the declared type of
+ * player.type (GC char_type). Player.character (Xbox alttype) holds 0..15 and
+ * selects save.stuff[]/atts[]/stats[]; char_type is character with 8
+ * subtracted when >= 8 (player.c setPlayerCharacter). No GC code names the
+ * enumerators. */
 enum PlayerCharType {
     PLYR_WARRIOR   = 0,
     PLYR_VALKYRIE  = 1,
@@ -80,16 +56,14 @@ enum PlayerCharType {
     PLYR_HYENA     = 15
 };
 
-/*
- * Active powerup slot (11 per player at +0x130).  GC-proven by
- * player_get_powerup_state / PlayerAddPowerup / PlayerProcessMikeyPUP
- * (type 9 mask 0x100000 = mikey, mask 8 = x-ray range feed).
- */
-/* Field names are Midway's own (Xbox shell3D.pdb struct P_POWERUP).  Note the
- * two f32s are overloaded by powerup class: for timed buffs `timeleft` is the
- * real-time countdown (drained by gClockFrameStep) and `attributeadd` is 0; for
- * charge items `attributeadd` is the use/charge count (?1.0 per use) and
- * `timeleft` is pinned < 0 as a permanent/occupied flag. */
+/* Active powerup slot, Xbox struct P_POWERUP (field names from the PDB); 11 per
+ * player at +0x130 (the loops in player_get_powerup_state and PlayerAddPowerup
+ * run to 11). timeleft: 0 = free slot, < 0 = no time limit; it counts down by
+ * gClockFrameStep in PlayerProcessPowerups. attributeadd: added to magic_power
+ * (type 8) or light_range (type 7) each frame; player_get_powerup_state
+ * subtracts uses from it and frees the slot when it reaches 0. Type 9 with
+ * specialflags 0x100000 is the Mikey powerup (PlayerProcessMikeyPUP); a mask
+ * with 0x8 set copies timeleft to xray_time_total (PlayerAddPowerup). */
 typedef struct PlayerPowerup {
     /* 0x00 */ f32 timeleft;         /* time remaining; 0 = free slot, < 0 = permanent */
     /* 0x04 */ s32 type;             /* powerup class (9 = flagged specials) */
@@ -98,19 +72,19 @@ typedef struct PlayerPowerup {
 } PlayerPowerup;                     /* size 0x10 */
 
 /*
- * Per-character progression slot.  Player.save.stuff is an array of 16 of these
- * (one per enum PlayerCharType); Player.character selects the active one.
- * Size 0xF0 (240) -- the stride proven by `mulli type,240` in hide_rune_stones.
- * Xbox analogue: P_SAVE_STUFF (larger 0x254 layout). The GC base is 0xDD0,
- * not the first previously named halfword at 0xDD4: player_store_in_save
- * stores the two preceding s16s at 3536/3538 after character*240, and its
- * gold store is at 3584. All existing named fields retain their absolute
- * addresses. The 16 records end at 0x1CD0, exactly where tower/player access
- * the distinct waves[16][14] table; they do not overlap it.
+ * Per-character progression slot. Player.save.stuff is an array of 16 of these,
+ * indexed by Player.character. Size 0xF0: hide_rune_stones (auxscreen.c) and
+ * player_store_in_save index it with `mulli 240`; the 16 records run from
+ * Player+0xDD0 to 0x1CD0, where save.waves starts.
  *
- * completion1 has 3 entries (tower's level>2 clamp); completion2 has 9
- * (screensaver walks [1..8], paired with the 9-entry requirement table).
- * Both are signed: consumers use lha/lhax and test for negative records.
+ * Xbox counterpart: P_SAVE_STUFF (0x254). Its fields up to gold sit at the same
+ * offsets (potions, keys, shards, runes, legend_items, npowerups,
+ * rune/legend_attempt1/2, boss_attempt1/2, garg_items[3], crystals[8],
+ * gold @0x30); GC then holds 11 powerups (0xB0) where Xbox holds 32.
+ *
+ * completion1 (Xbox garg_items) has 3 entries, matching max_garg_items[3]
+ * (tower.c); completion2 (Xbox crystals plus its alignment halfword) has 9,
+ * matching tower_boss_req[9]. Both are signed (tower.c tests v < 0).
  */
 typedef struct PlayerCharSave {
     /* 0x00 */ s16 potions;          /* saved item_body_hi [player_store_in_save] */
@@ -135,52 +109,32 @@ typedef struct PlayerCharSave {
 } PlayerCharSave;                    /* size 0xF0 */
 
 /*
- * Per-character run/session stat tally.  Player.save.stats is an array of 16 of
- * these (one per enum PlayerCharType); Player.character selects the active one,
- * exactly like save.stuff[].
+ * Per-character stat tally: Xbox struct P_SAVE_STATS (0x1C, Id=3351), same size
+ * and field names. Player.save.stats[16] is indexed by Player.character and
+ * sits at save+0x190 (Player+0xC10..0xDD0), right before save.stuff, as in the
+ * Xbox P_SAVE.
  *
- * Xbox analogue: struct P_SAVE_STATS (Id=3351), size 0x1c -- IDENTICAL size
- * here, unlike its sibling P_SAVE_STUFF/PlayerCharSave which GC compacted from
- * 0x254 to 0xF0.  The pairing is structural, not just nominal: the Xbox `P_SAVE`
- * record carries `P_SAVE_STATS stats[16]` at 0x190 immediately followed by
- * `P_SAVE_STUFF stuff[16]` at 0x350, and GC reproduces exactly that adjacency --
- * this block[16] spans 0xC10..0xDD0 (0x1C0, the same array size Xbox reports)
- * and terminates at the corrected save.stuff[16] base, 0xDD0.
- *
- * GC offset verification (gamemain.c do_stats_display, the stats-screen tally):
- *   +0x00 enemies_killed        VERIFIED  read as s32, animated /60 per frame
- *   +0x10 generators_destroyed  VERIFIED  read as s32, animated /60 per frame
- *   +0x14 gold_found            VERIFIED  read as s32, animated /60 per frame
- *   +0x18 total_playtime        VERIFIED  read as f32 and divided by 60.0f --
- *         the FLOAT at exactly +0x18 is what fixes this struct's identity: it
- *         is the only 28-byte game record in the PDB with an f32 there, and
- *         frames/60.0f -> seconds is precisely a playtime conversion.
- * The three fields at +0x04/+0x08/+0x0C are NOT GC-attested (the GC stats
- * screen tallies only the four rows above); their names are carried over from
- * the size-identical Xbox record and should be re-verified before a consumer
- * relies on them.
+ * GC readers: gamemain.c do_stats_display and shop.c show enemies_killed,
+ * generators_destroyed, gold_found and total_playtime (an f32 that do_players
+ * advances by gFrameTicks and the stats screen divides by 60.0f); items.c adds
+ * to gold_found. No GC code reads +0x04/+0x08/+0x0C; their names are the Xbox
+ * ones.
  */
 typedef struct PlayerCharStats {
-    /* 0x00 */ s32 enemies_killed;       /* VERIFIED gamemain do_stats_display */
-    /* 0x04 */ s32 generals_killed;      /* Xbox P_SAVE_STATS, not GC-attested */
-    /* 0x08 */ s32 golems_killed;        /* Xbox P_SAVE_STATS, not GC-attested */
-    /* 0x0C */ s32 bosses_killed;        /* Xbox P_SAVE_STATS, not GC-attested */
-    /* 0x10 */ s32 generators_destroyed; /* VERIFIED gamemain do_stats_display */
-    /* 0x14 */ s32 gold_found;           /* VERIFIED gamemain do_stats_display */
-    /* 0x18 */ f32 total_playtime;       /* VERIFIED f32, /60.0f -> seconds */
+    /* 0x00 */ s32 enemies_killed;
+    /* 0x04 */ s32 generals_killed;      /* no GC reader */
+    /* 0x08 */ s32 golems_killed;        /* no GC reader */
+    /* 0x0C */ s32 bosses_killed;        /* no GC reader */
+    /* 0x10 */ s32 generators_destroyed;
+    /* 0x14 */ s32 gold_found;
+    /* 0x18 */ f32 total_playtime;       /* frame ticks */
 } PlayerCharStats;                       /* size 0x1C */
 
-/*
- * Fields marked [player.c] were offset-verified 2026-07-27 against the
- * PLAYER.OBJ front-slice target asm (displacement loads in the matched fns).
- */
-/* -- player_action_type (Xbox shell3D.pdb, misc.h; the declared type of
- *    the Xbox player record's action/daction fields).  Adopted on GC
- *    evidence, not position: PlayerAttackType (action.c) classifies
- *    seq 4..7 and 8 as one group -- exactly P_DEFENDL..P_DEFENDF and
- *    P_SHOVE -- and splits the attack band at 32/39/44/60/62/71/79/86,
- *    which are the enum's own group edges; DoPlayerAction's dispatcher
- *    runs from 0 to 0x95 == P_NACTIONS. -- */
+/* Xbox enum player_action_type (misc.h), the declared type of the Xbox
+ * player.action/daction fields. GC evidence: PlayerAttackType (action.c)
+ * groups 4..7 and 8 (P_DEFENDL..P_DEFENDF, P_SHOVE) and splits the attack band
+ * at 32/39/44/60/62/71/79/86, edges of the enum's groups; DoPlayerAction's
+ * jump table covers 0..149 (`cmplwi 149`), P_NACTIONS included. */
 typedef enum player_action_type {
     P_READY = 0,
     P_IDLE1 = 1,
@@ -334,14 +288,14 @@ typedef enum player_action_type {
     P_NACTIONS = 149,
 } player_action_type;
 
-/* Persistent player image: Xbox P_SAVE names corroborated by GC whole-image
- * copies. GC uses 0xF0-byte character inventory records instead of Xbox's
- * 0x254 bytes, so this image is 0x1434 bytes, not the Xbox 0x2A74.
- * The live health/experience fields are outside this image.
+/* Persistent player image: Xbox struct P_SAVE, same field order and names.
+ * GC's 0xF0-byte stuff[] records (Xbox P_SAVE_STUFF is 0x254) make it 0x1434
+ * bytes instead of 0x2A74. player_store_in_save copies the whole image
+ * (save = save_backup). The live health/exp/gold fields follow it in Player.
  *
- * Attribute records have the P_SAVE_ATTS 0x18-byte stride: exp and health
- * are written by player_store_in_save. The four addend names follow the
- * Xbox declaration; their individual GC consumers need separate verification. */
+ * atts[]: Xbox P_SAVE_ATTS (0x18). player_store_in_save writes exp and health;
+ * PlayerUpdateAtts adds each *_add to the matching att_* (capped at 999), and
+ * PlayerIncFight/Armor/Magic/Speed raise them. */
 typedef struct PlayerSaveAttributes {
     s32 exp;
     f32 health;
@@ -374,12 +328,13 @@ typedef struct PlayerSave {
  * Id=3258).  GC keeps the Xbox layout exactly up to powerups[] (GC has 11
  * slots, Xbox 32); from `npowerups` (GC 0x1EC) to the end of `shop_dspeed`
  * (GC 0xA7C) every field sits at Xbox offset - 0x164, and the tail after
- * save_backup is anchored from the end of the record.  Fields below keep
- * their earlier GC-derived names; the PDB name of each is:
+ * save_backup is anchored from the end of the record (Xbox offset - 0x2DE4).
+ * Fields not named after the PDB, with the PDB name of each (offsets checked
+ * by the deltas above):
  *   class_id=plyr_color  char_type=type  character=alttype  respawn_char=seltype
  *   mat/pos/col_pos/effectpos/node/objgrp_flags = OBJGRP objgrp
  *     (worldmat[4][4], attn_pos[4], coll_pos[4], node, flags)
- *   atree_root..pad_00A4 = struct atree atree   angles=pyr  beacon_pos=rootpos
+ *   angles=pyr  beacon_pos=rootpos
  *   saved_pos=savepos  prev_state=pstate  hidden_code=hidden
  *   att_fight..oldpowerused = P_ATTRIBUTES atts (base_fight, base_armor,
  *     base_magic, base_speed, fight, armor, magic, speed, missiledmg,
@@ -390,7 +345,7 @@ typedef struct PlayerSave {
  *   weapon_node=head  grab_node=dummy  weaphold_node=weapnode
  *   weaphold_tree=weapfxtree  pup_object=shield  shield_object=weapspecial
  *   wand_object=helmet  death_effect=specialfx  marker_object=ittag
- *   skinfx_timer=skinfx (struct skinfx, 0x18)  geo_handle=model
+ *   geo_handle=model
  *   texmod_id=weap_texmod  power_target=power  power_level=powcur
  *   exit_dest=next_level  quest_state=quest_item  anchor_pos=attn_offset
  *   anchor_fwd=coll_offset  col_radius=rad  col_height=hht  light_vec=pushed
@@ -419,9 +374,9 @@ typedef struct PlayerSave {
  */
 typedef struct Player {
     /* 0x0000 */ s32 index;          /* player index (Xbox: player.index@0) */
-    /* 0x0004 */ s32 class_id;       /* class index (VERIFIED: sounds cls, cls*16+type) */
-    /* 0x0008 */ s32 char_type;      /* portrait/name-bank index (VERIFIED: sounds @+8) */
-    /* 0x000C */ s32 character;      /* active PlayerCharType, selects char_save[] (VERIFIED @+12) */
+    /* 0x0004 */ s32 class_id;       /* costume (Xbox plyr_color): select.c stores the costume pick */
+    /* 0x0008 */ s32 char_type;      /* base class 0..7: character, minus 8 if >= 8 */
+    /* 0x000C */ s32 character;      /* PlayerCharType 0..15; indexes save.stuff/atts/stats */
     /* 0x0010 */ s32 respawn_char;   /* character shown while dead/selecting [player.c] */
     /* 0x0014 */ f32 mat[12];        /* world orient+pos matrix (GetObjWorldMat arg) [player.c] */
     /* 0x0044 */ f32 pos[3];         /* world position x,y,z (VERIFIED lfs @68/72/76) */
@@ -608,7 +563,7 @@ typedef struct Player {
                                       * warp target by DoTransporter [pmotion.c] */
     /* 0x0950 */ s16 idle_timer;     /* idle speech timer [player.c do_players] */
     /* 0x0952 */ s16 need_food;      /* cleared in load_player [player.c] */
-    /* 0x0954 */ u16 is_it;           /* PDB player.is_it (Xbox 2744 = GC 0x954 + 356, same delta as the 0x96C mikey atree); was named speak_timer */
+    /* 0x0954 */ u16 is_it;           /* PDB player.is_it (Xbox 2744 = GC 0x954 + 356, same delta as the 0x96C mikey atree) */
     /* 0x0956 */ s16 start_magic;      /* magic/throw request bitmask: reset to 0x10, ORed with
                                       * 2 on a queued cast, tested for 2, and set to 128 once
                                       * start_magic has run [pmotion.c/player.c] */
@@ -633,7 +588,7 @@ typedef struct Player {
                                       * 0 = off, 1 = hatch pending (set when flags &
                                       * SPECIAL_MIKEY=0x100000), 2 = hatched, ++ per live tick,
                                       * 300 = despawn; enemy.c/gamemain.c read > 2 as "mikey live,
-                                      * range against mikey_coll_pos/mikey_worldmat[3] instead of
+                                      * range against mikey_objgrp.coll_pos/worldmat[3] instead of
                                       * the player" [player.c PlayerProcessMikeyPUP] */
     /* 0x0A1E */ s16 hand_of_death_flag;      /* gem-object latch, flags 0x200000 (Xbox analogue slot:
                                       * hand_of_death_flag) [player.c] */
@@ -668,12 +623,12 @@ typedef struct Player {
     /* 0x0A7C */ f32 shop_dspeed;      /* shop displayed-att-speed snapshot [shop.c] */
     /* 0x0A80 */ PlayerSave save;    /* persistent character progress */
     /* 0x1EB4 */ f32 health;         /* hit points, 9999 display cap [player.c] */
-    /* 0x1EB8 */ s32 keys;   /* body-armor item flag (VERIFIED shopquery @7864) */
-    /* 0x1EBC */ s32 numpotions;   /* body-armor item flag (VERIFIED shopquery @7868) */
+    /* 0x1EB8 */ s32 keys;           /* keys carried; saved to save.stuff[].keys */
+    /* 0x1EBC */ s32 numpotions;     /* potions carried; potion_type[numpotions - 1] is the top one */
     /* 0x1EC0 */ s32 exp;            /* experience points [player.c ModifyExp] */
     /* 0x1EC4 */ s32 gold;           /* gold, 99999 cap [player.c PlayerGiveGold] */
-    /* 0x1EC8 */ u16 runes;          /* active-character rune count (documented) */
-    /* 0x1ECA */ u16 shards;         /* active-character shard count (documented) */
+    /* 0x1EC8 */ u16 runes;          /* OR-ed into save.stuff[].rune_stones (Xbox: shards) */
+    /* 0x1ECA */ u16 shards;         /* OR-ed into save.stuff[].rune_stones2 (Xbox: runes) */
     /* 0x1ECC */ PlayerSave save_backup; /* checkpoint copy of save */
     /* 0x3300 */ s32 potion_type[9];   /* icon index per carried potion, 1-based by item_body_hi [player.c] */
     /* 0x3324 */ s32 level;          /* character level 1..99 [player.c] */
@@ -689,10 +644,9 @@ typedef struct Player {
     /* 0x3340 */ s32 power_bar_mode; /* PDB player.power_bar_mode (tail-anchored: 28 B from end on both) [player.c] */
     /* 0x3344 */ s32 meter_timer;    /* power-meter flash timer [player.c] */
     /*
-     * Select-screen memory-card sub-menu state (0x3348..0x335B).  Names are
-     * behaviour-derived from src/game/ui/select.c; the four-word teardown block
-     * in src/game/game/player.c (0x334C/0x3350/0x3354 = 0, 0x3358 = -1) is the
-     * padding evidence that fixes the run as exactly five s32 words.
+     * Select-screen memory-card sub-menu state (0x3348..0x335B): the Xbox
+     * s32s confirm, port, slot, cur_file, save_file at the same distance from
+     * the record's end. Names here follow their use in select.c.
      */
     /* 0x3348 */ s32 sel_step;       /* sub-menu step selector AND tick timer:
                                       * switched on, stepped += 1, accumulated
@@ -715,20 +669,9 @@ typedef struct Player {
                                       * no entry is selected [select.c] */
 } Player;                            /* size 0x335C */
 
-/*
- * Record stride of the gPlayers array, as a named LITERAL for the walked
- * `p += 13148` loops.  Deliberately an object-like #define and not
- * sizeof(Player): claim.law.sizeof-defeats-loop-stride-induction records
- * that a sizeof() stride operand changes MWCC's loop-induction choice even
- * though it folds to the same constant; a macro literal is codegen-identical
- * to the bare number.
- */
-#define PLAYER_STRIDE 0x335C         /* == sizeof(Player), 13148; spelled exactly as
-                                      * combat.c's pre-existing local definition so that
-                                      * definition stays a benign identical redefinition */
-
-/* per-player model arena slot (0x802753B4, stride 0x4C).  Xbox analogue:
- * the player_multiple_models/got_max_player_sizes machinery. */
+/* Per-player model slot: player_model_slots[4] (.bss 0x802753B4, 0x4C each).
+ * No Xbox struct or name found for it (the Xbox name player_multiple_models
+ * belongs to a separate .data table in player.c). */
 typedef struct PlayerModelSlot {
     /* 0x00 */ s32 cur_class;      /* loaded class id, -1 = empty */
     /* 0x04 */ s32 cur_pad;        /* controller/costume index at load */
@@ -751,7 +694,7 @@ typedef struct PlayerModelSlot {
     /* 0x48 */ char* sfx_buf;      /* sfx file buffer */
 } PlayerModelSlot;
 
-/* player.c's views of the player record, pointer types here */
+/* data defined in player.c */
 
 extern Player gPlayers[4];
 extern PlayerModelSlot player_model_slots[4];
@@ -761,8 +704,8 @@ extern char player_desc[17][4];
 extern char player_desc_uc[17][4];
 extern char *player_color_uc[4];
 extern char *player_sumner_desc;
-/* Unsized on purpose: at 4 and 8 bytes a sized extern puts these in small
- * data (r13), and player.c reaches them from the .data block instead. */
+/* Unsized on purpose: declared here with their size (8 bytes or less), MWCC
+ * puts their definitions in player.c into .sdata instead of .data. */
 extern u8 heart_rate[];
 extern u16 box_lx[];
 extern u16 box_cx[];
