@@ -151,7 +151,7 @@ void update_class_attr(s32 player);
 void update_class_spec(s32 player);
 void do_sel_menu(s32 player, s32 type);
 s32 LimitSeltype(Player *p, s32 sel, s32 step);
-s32 sel_set_choice(s32 player, s32 mode);
+s32 sel_activate_loadsave(s32 player, s32 mode);
 
 /* ------------------------------------------------------------------ */
 /* select.c data: .data 0x80121688-0x80121F88 (the rest of the split, */
@@ -846,7 +846,10 @@ s32 other_players_next_level(s32 player) {
 }
 
 
-s32 sel_set_choice(s32 player, s32 mode) {
+/* Xbox SELECT.OBJ sel_activate_loadsave (0x150): enables the load/save items by memcard state.
+ * Position after other_players_next_level, before sel_set_inactive; Xbox sel_set_choice (0x47)
+ * is too small for this body and looks inlined here (the first-active-item loop at the end). */
+s32 sel_activate_loadsave(s32 player, s32 mode) {
     OPTITEM *e;
     s32 result = -1;
     s32 i = 0;
@@ -926,11 +929,11 @@ void setup_sel_menu(s32 id, s32 type) {
     switch (type) {
     case 0:
         sel_menu[id].items = sel_items_new;
-        sel_menu[id].sel = sel_set_choice(id, type);
+        sel_menu[id].sel = sel_activate_loadsave(id, type);
         break;
     case 1:
         sel_menu[id].items = sel_items_change;
-        sel_menu[id].sel = sel_set_choice(id, type);
+        sel_menu[id].sel = sel_activate_loadsave(id, type);
         break;
     case 15:
         sel_menu[id].items = sel_items_yesno;
@@ -1128,7 +1131,7 @@ void do_sel_menu(s32 player, s32 type) {
     case 0:
         showBack = 1;
     case 1:
-        sel_set_choice(player, type);
+        sel_activate_loadsave(player, type);
         break;
     case 2: {
         DrawTextKeepScale(-(x + 0x40), 0x40, 6, 0xFFFFFF, 0.8f, "Enter");

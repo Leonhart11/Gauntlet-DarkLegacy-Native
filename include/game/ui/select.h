@@ -51,7 +51,7 @@ s32 verify_vmu_file_ok(Player *pl, s32 file);
 void setup_vmu_entries(void);
 void setup_sel_menu(s32 id, s32 type);
 void sel_set_inactive(s32 player);
-s32 sel_set_choice(s32 player, s32 mode);
+s32 sel_activate_loadsave(s32 player, s32 mode);
 s32 other_players_next_level(s32 player);
 s32 check_active_players(void);
 s32 SelectLoadDone(void);

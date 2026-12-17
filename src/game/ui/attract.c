@@ -115,10 +115,13 @@ Screen2DEntry screen2d_tables[3][4] = {
 char continue_choice[] = "Continue Without Saving";
 char manage_choice[] = "Manage Memory Card";
 char create_choice[] = "Create Save File";
-char *yes_no_choices[9] = { yes_choice, no_choice, NULL, format_choice, retry_choice, continue_choice, continue_choice, retry_choice, manage_choice };
+/* Xbox ATTRACT.OBJ yes_no_choices, format_retry_continue_choices, continue_retry_manage_choices: 0xC each, in this order. */
+char *yes_no_choices[3] = { yes_choice, no_choice, NULL };
+char *format_retry_continue_choices[3] = { format_choice, retry_choice, continue_choice };
+char *continue_retry_manage_choices[3] = { continue_choice, retry_choice, manage_choice };
 char continue_choice2[] = "Continue Without Saving";
 char manage_choice2[] = "Manage Memory Card";
-char *continue_retry_manage_choices[3] = { continue_choice2, retry_choice2, manage_choice2 };
+char *continue_retry_manage_choices2[3] = { continue_choice2, retry_choice2, manage_choice2 };
 char *credit_text[92] = {
     "",
     "MIDWAY GAMES WEST",
@@ -1036,6 +1039,8 @@ void reset_attract_mode(void) {
 }
 
 
+/* GUESS: maybe Xbox attract_advance (0x80), which sits next to new_attract_mode as this does;
+ * but GC is 2x that size and the GC unit is not the Xbox order reversed, so not renamed. */
 s32 attract_check_input(s32 ignoreStart) {
     s32 result;
 

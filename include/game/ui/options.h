@@ -9,7 +9,9 @@ extern "C" {
 
 /* Options, title and hint menus (OPTIONS.OBJ).  The per-menu OPTMENU/OPTITEM tables and the
  * control-label tables are only used inside options.c and are not declared here. */
-/* The options block saved to the memory card (SaveRecord.opts). */
+/* The options block saved to the memory card (SaveRecord.opts). Same layout as Xbox struct PREFS
+ * (misc.h, 0x20): sfx_volume, music_volume, mono_stereo, screen_dx, screen_dy, difficulty,
+ * compass, multiplayer. */
 typedef struct GameOpts {
     s32 data[8]; /* [0] sfx vol, [1] music vol, [2] sound mode (1 = stereo, OSSetSoundMode),
                   * [3]/[4] screen dx/dy, [5] index into gauntworld.c diff_mul_tab (trap
