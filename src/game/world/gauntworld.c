@@ -628,7 +628,7 @@ void world_update(void) {
                     MBBlitSetAlpha(transition_blit, 0);
                 }
                 sLevelAmbientScale = -1.0f;
-                if (sndFxQueUpdate() == 0) {
+                if (AudioQueUpdate() == 0) {
                     wave_end_state = 2;
                 }
             }

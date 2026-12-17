@@ -36,64 +36,64 @@ typedef struct VagHeader { /* PS2 VAG file header ("VAGp", or "pGAV" byte-swappe
 } VagHeader;
 
 extern u32 dcsSecretCode[16];
-extern s32 DUCK_SCALE;
-extern u32 dcsVoiceActiveMask;
+extern s32 gVolDuckScale;
+extern u32 VoiceMask;
 extern u32 dcsCodeRepeat;
 extern u32 dcsCodePos;
 extern u32 dcsCodeLastInput;
-extern s32 dcsLastBankInstr;
+extern s32 iFixup;
 extern s32 dcsNextVoice;
 extern volatile u8 dcsAramBusy;
 extern volatile u8 dcsSampleBusy;
-extern s32 dcsFreeSampleHint;
-extern s32 dcsPitchShift;
-extern s32 dcsResetPending;
-extern s32 dcsDuckTotal;
-extern s32 dcsBankUnloadClear;
-extern s32 dcsNumCallInstr;
-extern s32 dcsNumCalls;
-extern s32 dcsNumSamples;
-extern s32 dcsNumBanks;
+extern s32 iSampleFree;
+extern s32 pitchSkew;
+extern s32 gCancelLoad;
+extern s32 gVolDuck;
+extern s32 gPadPools;
+extern s32 sNumChainLinks;
+extern s32 sNumChains;
+extern s32 sample_z;
+extern s32 bank_z;
 
-s32 dcsSampleUpload(MemListNode* node, s32 addr);
-s32 dcsSampleAllocUpload(DcsSample* sample, s32 unused);
+s32 sampleEEToSpu(MemListNode* node, s32 addr);
+s32 sampleSpuToEE(DcsSample* sample, s32 unused);
 s32 BankParseHeader(BankHeader* hdr, s32* isVbnk, s32* type);
 void dcsSampleCallback(void);
 void dcsAramCallback(void);
-s32 update_chinfo(s32 mask);
-s32 dcsChannelSetVolPan(s32 chmask, s16 target);
+s32 VoiceStop(s32 mask);
+s32 VoicePan(s32 chmask, s16 target);
 /* dcsdrv.c passes three words of its reply (output + 5, + 4, + 3); only the
  * first is written. */
-void dcsAllocReset(s32* high, s32* current, s32* low);
-s32 dcsBankQuery(s32 bank, s32* first, s32* count);
-s32 dcsVoiceStart(s32 call, s32 volpan, s32 priority);
-s32 AudioStillLoading(void);
-void dcsQuePoll(void);
-s32 AudioQueUpdate(s32 bank);
-/* dcsBankLoad(FILEBUF_OPEN *) is left out: dcsdrv.c passes a second
+void BankQueryMem(s32* high, s32* current, s32* low);
+s32 BankInfo(s32 bank, s32* first, s32* count);
+s32 BankPlay(s32 call, s32 volpan, s32 priority);
+s32 BankUnloadAll(void);
+void BankUnloadTop(void);
+s32 BankUnload(s32 bank);
+/* BankLoad(FILEBUF_OPEN *) is left out: dcsdrv.c passes a second
  * argument and keeps its own declaration (adding the parameter to the
- * definition grows dcsBankLoad's frame by 8 bytes). */
-void dcsRequestReset(void);
-s32 dcsBankUnload(u32* params);
-s32 dcsReadVags(FileBuf* file, BankHeader* hdr);
-s32 dcsReadCalls(FileBuf* file, BankHeader* hdr);
-s32 dcsBankCheckSamples(s32 first, s32 shift);
-void dcsServiceQueue(void);
-s32 dcsVoicePlay(s32 priority);
-s32 dcsVoiceSetupAdpcm(s32 voice);
-s32 dcsSampleStream(void* sample, s32 addr);
+ * definition grows BankLoad's frame by 8 bytes). */
+void BankCancelLoad(void);
+s32 BankInit(u32* params);
+s32 readVags(FileBuf* file, BankHeader* hdr);
+s32 readCalls(FileBuf* file, BankHeader* hdr);
+s32 callFixup(s32 first, s32 shift);
+void bankPoll(void);
+s32 voiceFind(s32 priority);
+s32 voicePlayNextSample(s32 voice);
+s32 sampleSpuToSpu(void* sample, s32 addr);
 void dcsAramReadTop(void* dst, u32 len);
 void dcsAramWriteTop(void* src, u32 len);
 void dcsAramWrite(void* src, u32 dst, u32 len);
 void dcsAramRead(u32 src, void* dst, u32 len);
-s32 dcsVoiceStartAx(s32 voice);
-void dcsVoiceSetMaster(s32 voice, u32 level, u32 unused);
-void dcsVoiceUpdate(s32 idx);
-BOOL dcsVoiceInUse(s32 voice);
+s32 samplePlayOnVoice(s32 voice);
+void SetChannelVolume(s32 voice, u32 left, u32 right);
+void voiceSetVolPan(s32 idx);
+BOOL voiceInUse(s32 voice);
 s32 VagParseHeader(FileBuf* file, VagHeader* hdr, DcsSample* info);
 void dcsSetStreamFlag(void* file, s32 on);
 void dcsChannelPlay(u32 input);
-s32 dcsChannelSetVolPan2(s32 mask, s32 target);
+s32 VoiceVolume(s32 mask, s32 target);
 s32 BankReadHeader(FileBuf* file, BankHeader* hdr);
 
 #ifdef __cplusplus

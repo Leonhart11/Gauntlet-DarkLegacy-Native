@@ -15,11 +15,11 @@
 #include "game/g3d/g3dMath3D.h"
 
 /* audio/dcs.c; defined with one parameter, called with two (see game/audio/dcs.h). */
-s32 dcsBankLoad(FILEBUF_OPEN* open, s32 mode);
+s32 BankLoad(FILEBUF_OPEN* open, s32 mode);
 
 /* Xbox misc.h BankInitInfo (0x20; same fields and offsets, pad and pad1
  * included). Xbox types addrSPU/addrEE as unsigned char *; here they are
- * numbers: dcsBankUnload uses +0/+4 as the ARAM address/size and +0x1C as
+ * numbers: BankInit uses +0/+4 as the ARAM address/size and +0x1C as
  * duckScale, and request 19 only stores addrEE. */
 typedef struct BankInitInfo {
     u32 addrSPU;
@@ -97,8 +97,8 @@ void dcsMain(void)
         switch (gDcsCommand) {
         case 1:
         case 19:
-            AudioStillLoading();
-            dcsBankUnload((u32 *)&bankInfo);
+            BankUnloadAll();
+            BankInit((u32 *)&bankInfo);
             if (ads != 0) {
                 AdsSetVolumeDirect(ads, 0);
                 stream = ads;
@@ -129,7 +129,7 @@ void dcsMain(void)
             break;
 
         case 4:
-            reset = dcsBankLoad(&fileopen, 0);
+            reset = BankLoad(&fileopen, 0);
             sReset = reset;
             if (reset > -2) {
                 sPending = 1;
@@ -193,13 +193,13 @@ static inline void dcsHandleRequestImpl(u32 request, s32* input, s32* output)
         bankInfo.duckScale = input[3];
 
     case 1:
-        dcsRequestReset();
+        BankCancelLoad();
         gDcsCommand = request;
         dcsMain();
         break;
 
     case 25:
-        dcsAllocReset(output + 5, output + 4, output + 3);
+        BankQueryMem(output + 5, output + 4, output + 3);
         output[2] = bankInfo.sizeSPU - output[5];
         output[1] = 0;
         break;
@@ -238,7 +238,7 @@ static inline void dcsHandleRequestImpl(u32 request, s32* input, s32* output)
         break;
 
     case 7:
-        if (dcsBankQuery(input[0], output + 1, output + 2) != 0) {
+        if (BankInfo(input[0], output + 1, output + 2) != 0) {
             output[0] = 0;
         } else {
             output[0] = -1;
@@ -246,16 +246,16 @@ static inline void dcsHandleRequestImpl(u32 request, s32* input, s32* output)
         break;
 
     case 24:
-        AudioQueUpdate(input[0]);
+        BankUnload(input[0]);
         break;
 
     case 5:
-        dcsQuePoll();
+        BankUnloadTop();
         break;
 
     case 6:
-        AudioStillLoading();
-        dcsBankUnload((u32 *)&bankInfo);
+        BankUnloadAll();
+        BankInit((u32 *)&bankInfo);
         break;
 
     case 17:
@@ -275,18 +275,18 @@ static inline void dcsHandleRequestImpl(u32 request, s32* input, s32* output)
                         (DCS_REQUEST_ARG(input, index + 1) * 0x1FFF) / 256;
                     AdsSetVolume(ads, value | (value << 16));
                 } else {
-                    dcsChannelSetVolPan2(value >> 16, value & 0xFFFF);
+                    VoiceVolume(value >> 16, value & 0xFFFF);
                 }
                 index += 2;
                 break;
 
             case 0x55AC:
                 if (mono_forced != 0) {
-                    dcsChannelSetVolPan(
+                    VoicePan(
                         DCS_REQUEST_ARG(input, index + 1) >> 16, 0x7F);
                 } else {
                     value = DCS_REQUEST_ARG(input, index + 1);
-                    dcsChannelSetVolPan(value >> 16, value & 0xFFFF);
+                    VoicePan(value >> 16, value & 0xFFFF);
                 }
                 index += 2;
                 break;
@@ -296,7 +296,7 @@ static inline void dcsHandleRequestImpl(u32 request, s32* input, s32* output)
                 break;
 
             case 0x55AE:
-                update_chinfo(DCS_REQUEST_ARG(input, index + 1) >> 16);
+                VoiceStop(DCS_REQUEST_ARG(input, index + 1) >> 16);
                 index += 2;
                 break;
 
@@ -314,7 +314,7 @@ static inline void dcsHandleRequestImpl(u32 request, s32* input, s32* output)
                     input[index + 1] =
                         (input[index + 1] & 0xFFFF0000) | 0x7F;
                 }
-                result = dcsVoiceStart(input[index], input[index + 1],
+                result = BankPlay(input[index], input[index + 1],
                                        input[index + 2]);
                 if (result >= 0) {
                     output[resultIndex + 1] = 0;
@@ -335,7 +335,7 @@ static inline void dcsHandleRequestImpl(u32 request, s32* input, s32* output)
         break;
 
     case 13:
-        update_chinfo(0xFFFFFF);
+        VoiceStop(0xFFFFFF);
         break;
 
     case 8:

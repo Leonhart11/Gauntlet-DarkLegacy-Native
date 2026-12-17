@@ -286,8 +286,8 @@ cflags_demo = [
 # says what changes then. (Every object on these sets also matches with -O4,s
 # in place of -O4.)
 
-# Auto-inlining off. Without it, dcs.c inlines ShiftSlots into AudioQueUpdate
-# and changes dcsVoiceUpdate, mempool.c changes list_verify.
+# Auto-inlining off. Without it, dcs.c inlines ShiftSlots into BankUnload
+# and changes voiceSetVolPan, mempool.c changes list_verify.
 cflags_game_noauto = [*cflags_demo, "-inline noauto"]
 
 # Deferred inlining: functions come out in reverse source order, and some

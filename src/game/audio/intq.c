@@ -17,7 +17,7 @@ alarm_param_s ap; /* Xbox INTQ ap (alarm_param_s), written by spuSetKOFF */
 s32 sIntEnable;
 
 /* 0x800D5264  Xbox INTQ spuIntRemoveMany: stub, returns 1. Called with a
- * voice bit mask (update_chinfo). */
+ * voice bit mask (VoiceStop). */
 s32 spuIntRemoveMany(s32 bits) {
     return 1;
 }

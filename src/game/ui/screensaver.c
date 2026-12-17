@@ -305,13 +305,13 @@ s32 ControllerMessageBox(s32 mask, s32 msg, s32 page, s32 sound) {
         mbBlitCalcWidth(win, x, y, -1.0f);
         for (;;) {
             serve_busy(-5);
-            skip = sndFxQueUpdate() ? 0 : 1;
+            skip = AudioQueUpdate() ? 0 : 1;
             AudioSysSync(1);
             if (sound < 0) {
                 skip = 1;
             }
             ClockOncePerFrame();
-            sndFxQueUpdate();
+            AudioQueUpdate();
             PlayerControls();
             if (pad_lost_mask != 0) {
                 ticks_for_firescroll();
@@ -359,7 +359,7 @@ s32 ControllerMessageBox(s32 mask, s32 msg, s32 page, s32 sound) {
     for (;;) {
         serve_busy(-1);
         ClockOncePerFrame();
-        sndFxQueUpdate();
+        AudioQueUpdate();
         DrawScrollText(0, -0x100, ty, 4, -1, color, msg, page - 1);
         if (ServeFireScroll() == 0) {
             break;
@@ -844,7 +844,7 @@ void draw_fullscreen_inventory(void) {
     while (!done) {
         serve_busy(-1);
         ClockOncePerFrame();
-        sndFxQueUpdate();
+        AudioQueUpdate();
         done = allDone();
         MBEndFrame();
     }

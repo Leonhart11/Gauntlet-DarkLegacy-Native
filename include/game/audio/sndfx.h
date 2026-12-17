@@ -56,7 +56,7 @@ typedef struct SndHeader { /* Xbox s_auddata: numEntries/entries = numbanks/bank
     /* 0x14 */ SndSound *sounds;
 } SndHeader;
 
-/* One deferred-request slot (sQue[mode][slot]; Xbox audioQue). */
+/* One deferred-request slot (audioQue[mode][slot]). */
 typedef struct AudioQueEntry {
     /* 0x00 */ s32 idx;      /* sound id, < 0 = silence */
     /* 0x04 */ s32 vol;
@@ -120,9 +120,9 @@ extern s32 sAudioQueBusy;
 extern s32 sMusicLastStreamPart;
 extern s32 sMusicStreamPart;
 extern s32 sMusicRepeat;
-extern s32 audQuePos;
-extern s32 sAudioQueCount[2];
-extern f32 sAudioQueFade[2];
+extern s32 audQueLine;
+extern s32 audQuePos[2];
+extern f32 audQueEndtime[2];
 extern u16 sAudioVoiceSeq;
 extern s32 sAudioResetClear;
 extern s32 sAudioReady;
@@ -142,12 +142,12 @@ extern audiotrackdata sUpd[12];
 extern temptrackdata sFxVoice[32];
 extern dcsloaddata sStrm[4];
 extern char sStreamNameBuf[0x80];
-extern AudioQueEntry sQue[2][16];
-extern CH_INFO sChan[12];
-extern DcsResp sStrmMsg;
+extern AudioQueEntry audioQue[2][16];
+extern CH_INFO ch_info[12];
+extern DcsResp streamresp;
 
 s32 AudioAng(f32 *pos);
-s32 sndFxQueUpdate(void);
+s32 AudioQueUpdate(void);
 void sndFxVoiceUpdateCb(DcsResp *msg);
 void sndFxInitVoices(void);
 void AudioStreamStop(void);
@@ -200,9 +200,9 @@ u16 sndFxPlayHandle(s32 id, s32 vol, s32 pri);
 u16 sndFxPlay3DTracked(s32 id, f32 *pos, s32 vol, s32 pri);
 void sndFxResetVoices(void);
 s32 sndFxUpdate(s32 ticks);
-void sndFxQueEmpty(void);
-f32 sndFxQueAddEx(s32 queue, s32 id, s32 vol, s32 pan, s32 pri, f32 duration, f32 maxDelay);
-void sndFxQueAdd(s32 id, s32 vol, s32 pan, s32 pri, f32 duration, f32 maxDelay);
+void AudioQueEmpty(void);
+f32 AudioAnyQueAdd4(s32 queue, s32 id, s32 vol, s32 pan, s32 pri, f32 duration, f32 maxDelay);
+void AudioQueAdd4(s32 id, s32 vol, s32 pan, s32 pri, f32 duration, f32 maxDelay);
 
 #ifdef __cplusplus
 }

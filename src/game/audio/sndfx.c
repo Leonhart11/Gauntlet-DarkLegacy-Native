@@ -32,9 +32,16 @@ s32 sAudioQueBusy;
 s32 sMusicLastStreamPart;
 s32 sMusicStreamPart;
 s32 sMusicRepeat;
-s32 audQuePos;
-s32 sAudioQueCount[2];
-f32 sAudioQueFade[2];
+/* audQueEndtime, audQuePos, audQueLine: Xbox AUDIO.OBJ data in that order, as
+ * here by address. audQueEndtime[queue] is the time the queue runs out,
+ * audQuePos[queue] its entry count (Xbox audQuePos is 8 bytes). audQueLine is
+ * only ever zeroed; named by position. */
+s32 audQueLine;
+s32 audQuePos[2];
+f32 audQueEndtime[2];
+/* sndFxStartVoice's temptrackdata req.tid counter; Xbox has a `tid` static in
+ * AudioTempTrackSet, which fills temptrackdata the same way. File scope here
+ * (a function static would sit elsewhere in .sbss). */
 u16 sAudioVoiceSeq;
 s32 sAudioResetClear;
 s32 sAudioReady;
@@ -52,15 +59,17 @@ s32 sAudioDisabled;
 s32 sAudioSuspend;
 
 /* .bss 0x8023D200-0x8023DE18: audio-core state block (reverse definition order, so
- * sStrmMsg is first at 0x8023D200 and sUpd last at 0x8023DD28). sStreamNameBuf is also
- * written by the stream-name builders in other files. */
+ * streamresp is first at 0x8023D200 and sUpd last at 0x8023DD28). sStreamNameBuf is also
+ * written by the stream-name builders in other files. Xbox AUDIO.OBJ names by size
+ * and use: audioQue 0x280, ch_info 0x180 (CH_INFO[12]), streamresp 0x18 (the
+ * stream's DcsResp, passed to sndCmdA). */
 audiotrackdata sUpd[12];
 temptrackdata sFxVoice[32];
 dcsloaddata sStrm[4];
 char sStreamNameBuf[0x80];
-AudioQueEntry sQue[2][16];
-CH_INFO sChan[12];
-DcsResp sStrmMsg;
+AudioQueEntry audioQue[2][16];
+CH_INFO ch_info[12];
+DcsResp streamresp;
 
 int strncmp(const char *, const char *, s32);
 
@@ -235,17 +244,17 @@ static inline void ResetQueue(f32 *fade, s32 *count) {
     count[1] = 0;
     fade[0] = 0.0f;
     fade[1] = 0.0f;
-    audQuePos = 0;
+    audQueLine = 0;
 }
 
 static inline void ResetQueueRestore(void) {
     s32 old = sAudioQueBusy;
-    sAudioQueCount[0] = 0;
+    audQuePos[0] = 0;
     sAudioQueBusy = 1;
-    sAudioQueCount[1] = 0;
-    sAudioQueFade[0] = 0.0f;
-    sAudioQueFade[1] = 0.0f;
-    audQuePos = 0;
+    audQuePos[1] = 0;
+    audQueEndtime[0] = 0.0f;
+    audQueEndtime[1] = 0.0f;
+    audQueLine = 0;
     if (old == 0) {
         sAudioQueBusy = 0;
     }
@@ -281,7 +290,7 @@ static inline void TrackSetSearch(CH_INFO *p, s32 num, s32 vol, s32 pan, s32 pri
 }
 
 static inline void TrackSetIndex(s32 idx, s32 num, s32 vol, s32 pan, s32 pri) {
-    CH_INFO *p = &sChan[idx];
+    CH_INFO *p = &ch_info[idx];
     f32 f;
     p->index = TrackBase(num);
     p->lastidx = p->index;
@@ -323,7 +332,7 @@ void AudioTrackRegister(s32 chan, s32 num, s32 vol, s32 pan, s32 pri) {
         return;
     }
     for (i = 12; i < 12; i++) {
-        CH_INFO *p = &sChan[i];
+        CH_INFO *p = &ch_info[i];
         if (p->index < 0) {
             TrackSetSearch(p, num, vol, pan, pri);
             return;
@@ -340,7 +349,7 @@ static void DispChannelInfo(void) {
     bulletproof_printf("- ------------------ --- --- --- ------ ------");
     for (i = 0; i < 12; i++) {
         if (sUpd[i].pri != 0) {
-            sprintf(buf, "%d %-18s  %02X %3d %3d %6d %6d", i, sChan[i].num, sChan[i].pan, sChan[i].vol, sChan[i].pri, sChan[i].frame, sChan[i].endframe);
+            sprintf(buf, "%d %-18s  %02X %3d %3d %6d %6d", i, ch_info[i].num, ch_info[i].pan, ch_info[i].vol, ch_info[i].pri, ch_info[i].frame, ch_info[i].endframe);
         } else {
             sprintf(buf, "%d                                             ", i);
         }
@@ -443,7 +452,7 @@ void audio_init(void) {
     if (sAudioSuspend == 0) {
         sndSysSetBit0(0);
         sndSysSetBit1(0);
-        sStrmMsg.status = 0;
+        streamresp.status = 0;
         v = sAudioInitFlag != 0 ? 0 : 1;
         sndCmd3(v);
     }
@@ -490,12 +499,12 @@ void AudioReset(s32 force) {
         }
         sAudioMute = 0;
         sndFxInitVoices();
-        ResetQueue(sAudioQueFade, sAudioQueCount);
+        ResetQueue(audQueEndtime, audQuePos);
         sAudioResetClear = 0;
         sAudioQueBusy = 0;
         sndSysSetBit0(0);
         sndSysSetBit1(0);
-        sStrmMsg.status = 0;
+        streamresp.status = 0;
         sMusicRepeat = -1;
         for (i = 0; i < gAudioBankTbl->count; i++) {
             if (AudioLoadPart(i, gAudioBankTbl->parts[i].cur, 0, 0) == 0) {
@@ -553,8 +562,10 @@ void AudioUnloadPart(const char *name) {
                     entry->handle = 0;
                 }
                 /* A comparison whose result is unused. It emits no instruction, but keeps
-                 * `bank` alive past the handle reset; without it main.dol changes. GUESS:
-                 * a compiled-out assert. AudioLoadPart has the same thing. */
+                 * `bank` alive past the handle reset; without it, or as `bank;`,
+                 * `if (bank) {}` or `if (bank == 0) {}`, main.dol changes. GUESS: a
+                 * compiled-out assert (AudioLoadPart has the same thing); the Xbox
+                 * lists give no source to settle it. */
                 (void)(bank == 0);
             }
             p = &gAudioBankTbl->parts[i];
@@ -688,11 +699,11 @@ s32 AudioStreamPlay(u16 vol, s32 loop, s32 track) {
             ErrorPrintf("Audio Stream bad file: %s", sStreamNameBuf);
         } else {
             sndCmdB();
-            sStrmMsg.complete = loop ? AudioStreamEndCbLoop : AudioStreamEndCbOnce;
+            streamresp.complete = loop ? AudioStreamEndCbLoop : AudioStreamEndCbOnce;
             if (loop < 2) {
                 loop = 0;
             }
-            if (sndCmdA(vol, loop ? 1 : 0, track, &sStrmMsg) >= -1) {
+            if (sndCmdA(vol, loop ? 1 : 0, track, &streamresp) >= -1) {
                 sndSysSetBit0(1);
                 ret = 1;
             } else {
@@ -1281,7 +1292,7 @@ u16 sndFxStartVoice(s32 track, s32 id, s32 vol, f32 *pos, s32 pan, s32 pri) {
             sAudioQueBusy = 0;
         }
     } else if (track < 0 && pos == NULL) {
-        sndFxQueAddEx(0, id, vol, pan, pri, -1.0f, 2.0f);
+        AudioAnyQueAdd4(0, id, vol, pan, pri, -1.0f, 2.0f);
     }
     return handle;
 }
@@ -1298,7 +1309,7 @@ void sndFxInitVoices(void) {
     for (i = 0; i < 4; i++) {
         sStrm[i].req.pidx = -1;
     }
-    p = sChan;
+    p = ch_info;
     for (i = 0; i < 12; i++) {
         p->index = -1;
         p->lastidx = -1;
@@ -1372,12 +1383,12 @@ void sndFxResetVoices(void) {
     sAudioQueBusy = 1;
     sndCmdD();
     wasBusy = sAudioQueBusy;
-    sAudioQueCount[0] = 0;
+    audQuePos[0] = 0;
     sAudioQueBusy = 1;
-    sAudioQueCount[1] = 0;
-    sAudioQueFade[0] = 0.0f;
-    sAudioQueFade[1] = 0.0f;
-    audQuePos = 0;
+    audQuePos[1] = 0;
+    audQueEndtime[0] = 0.0f;
+    audQueEndtime[1] = 0.0f;
+    audQueLine = 0;
     if (wasBusy == 0) {
         sAudioQueBusy = 0;
     }
@@ -1386,7 +1397,11 @@ void sndFxResetVoices(void) {
     sAudioQueBusy = 0;
 }
 
-s32 sndFxQueUpdate(void) {
+/* AudioQueUpdate, AudioQueEmpty, AudioAnyQueAdd4 and AudioQueAdd4 take Xbox
+ * AUDIO.OBJ names by body and relative size (Xbox 0x11A, 0x3A, 0x210, 0x29):
+ * they run, empty and fill the audioQue/audQuePos/audQueEndtime queues, and
+ * AudioQueAdd4 is the queue-0 wrapper of AudioAnyQueAdd4. */
+s32 AudioQueUpdate(void) {
     int mode;
     int did = 0;
 
@@ -1395,16 +1410,16 @@ s32 sndFxQueUpdate(void) {
     }
     if (sAudioMute == 0 && sAudioQueBusy == 0) {
         for (mode = 0; mode < 2; mode++) {
-            int n = sAudioQueCount[mode];
+            int n = audQuePos[mode];
             f32* fade;
 
             if (n <= 0) {
                 continue;
             }
             did = 1;
-            fade = &sAudioQueFade[mode];
+            fade = &audQueEndtime[mode];
             if (*fade == 0.0) {
-                AudioQueEntry* slots = sQue[mode];
+                AudioQueEntry* slots = audioQue[mode];
                 if (slots[0].idx >= 0) {
                     sndFxStartVoice(-1, slots[0].idx, slots[0].vol, 0, slots[0].pan, slots[0].pri);
                 }
@@ -1414,10 +1429,10 @@ s32 sndFxQueUpdate(void) {
                 if (now >= *fade) {
                     int j;
                     for (j = 1; j < n; j++) {
-                        sQue[mode][j - 1] = sQue[mode][j];
+                        audioQue[mode][j - 1] = audioQue[mode][j];
                     }
                     *fade = 0.0f;
-                    sAudioQueCount[mode] = sAudioQueCount[mode] - 1;
+                    audQuePos[mode] = audQuePos[mode] - 1;
                 }
             }
         }
@@ -1434,7 +1449,7 @@ s32 sndFxUpdate(s32 ticks) {
         return 0;
     }
     sndSysUpdate(1.0f);
-    if (sndFxQueUpdate() != 0) {
+    if (AudioQueUpdate() != 0) {
         sAudioTimeoutAcc += ticks;
         if (sAudioTimeoutAcc > 50000000) {
             ErrorPrintf("Audio Play Timeout");
@@ -1456,22 +1471,22 @@ s32 sndFxUpdate(s32 ticks) {
     return 0;
 }
 
-void sndFxQueEmpty(void) {
+void AudioQueEmpty(void) {
     s32 wasBusy;
 
     wasBusy = sAudioQueBusy;
     sAudioQueBusy = 1;
-    sAudioQueCount[0] = 0;
-    sAudioQueCount[1] = 0;
-    sAudioQueFade[0] = 0.0f;
-    sAudioQueFade[1] = 0.0f;
-    audQuePos = 0;
+    audQuePos[0] = 0;
+    audQuePos[1] = 0;
+    audQueEndtime[0] = 0.0f;
+    audQueEndtime[1] = 0.0f;
+    audQueLine = 0;
     if (wasBusy == 0) {
         sAudioQueBusy = 0;
     }
 }
 
-f32 sndFxQueAddEx(s32 queue, s32 id, s32 vol, s32 pan, s32 pri, f32 duration, f32 maxDelay) {
+f32 AudioAnyQueAdd4(s32 queue, s32 id, s32 vol, s32 pan, s32 pri, f32 duration, f32 maxDelay) {
     AudioQueEntry *slots;
     SndHeader *b0;
     f32 sum;
@@ -1485,17 +1500,17 @@ f32 sndFxQueAddEx(s32 queue, s32 id, s32 vol, s32 pan, s32 pri, f32 duration, f3
     if ((gGameMode & 0x8000) && sAudioOverride == 0) {
         return 0.0f;
     }
-    count = &sAudioQueCount[queue];
+    count = &audQuePos[queue];
     if (*count >= 16) {
         return 0.0f;
     }
     n = *count;
     if (n > 0) {
-        sum = sAudioQueFade[queue];
+        sum = audQueEndtime[queue];
         if (0.0 == sum) {
-            sum = (f32)*(volatile u32*)&pbLoad + sQue[queue][0].duration;
+            sum = (f32)*(volatile u32*)&pbLoad + audioQue[queue][0].duration;
         }
-        slots = sQue[queue];
+        slots = audioQue[queue];
         for (i = 1; i < n; i++) {
             sum += slots[i].duration;
         }
@@ -1514,11 +1529,11 @@ f32 sndFxQueAddEx(s32 queue, s32 id, s32 vol, s32 pan, s32 pri, f32 duration, f3
         b0->sounds[idx].time = sum;
     }
     sAudioQueBusy = 1;
-    sQue[queue][n].idx = id;
-    sQue[queue][n].vol = vol;
-    sQue[queue][n].pan = pan;
-    sQue[queue][n].pri = pri;
-    sQue[queue][n].duration = duration;
+    audioQue[queue][n].idx = id;
+    audioQue[queue][n].vol = vol;
+    audioQue[queue][n].pan = pan;
+    audioQue[queue][n].pri = pri;
+    audioQue[queue][n].duration = duration;
     *count += 1;
     if (old == 0) {
         sAudioQueBusy = 0;
@@ -1526,6 +1541,6 @@ f32 sndFxQueAddEx(s32 queue, s32 id, s32 vol, s32 pan, s32 pri, f32 duration, f3
     return duration;
 }
 
-void sndFxQueAdd(s32 id, s32 vol, s32 pan, s32 pri, f32 duration, f32 maxDelay) {
-    sndFxQueAddEx(0, id, vol, pan, pri, duration, maxDelay);
+void AudioQueAdd4(s32 id, s32 vol, s32 pan, s32 pri, f32 duration, f32 maxDelay) {
+    AudioAnyQueAdd4(0, id, vol, pan, pri, duration, maxDelay);
 }

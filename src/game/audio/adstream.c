@@ -526,18 +526,18 @@ void AdsSetVolumeDirect(ADSTREAM *s, u32 vol) {
             if (s->hd.channels == 2) {
                 if (s->mode & 0x10) {
                     t = ((vol >> 16) * 0x2D40) >> 14;
-                    dcsVoiceSetMaster(s->voice[0], t, t);
+                    SetChannelVolume(s->voice[0], t, t);
                     t = ((vol & 0xFFFF) * 0x2D40) >> 14;
-                    dcsVoiceSetMaster(s->voice[1], t, t);
+                    SetChannelVolume(s->voice[1], t, t);
                 } else {
-                    dcsVoiceSetMaster(s->voice[0], vol >> 16, 0);
-                    dcsVoiceSetMaster(s->voice[1], 0, vol & 0xFFFF);
+                    SetChannelVolume(s->voice[0], vol >> 16, 0);
+                    SetChannelVolume(s->voice[1], 0, vol & 0xFFFF);
                 }
                 sndVoiceSetVolume(sVoice[s->voice[0]], 0);
                 sndVoiceSetVolume(sVoice[s->voice[1]], 0x7F);
             } else if (s->hd.channels == 1) {
                 s32 v = (s32)((((vol >> 16) + (vol & 0xFFFF)) >> 1) * 0x2D40) >> 14;
-                dcsVoiceSetMaster(s->voice[0], v, v);
+                SetChannelVolume(s->voice[0], v, v);
                 sndVoiceSetVolume(sVoice[s->voice[0]], 0x40);
             }
         }

@@ -497,7 +497,7 @@ s32 sndTestAcquire(s32 arg)
 void sndTestAXCallback(void)
 {
     sndVoiceUpdateAll();
-    dcsServiceQueue();
+    bankPoll();
 }
 
 /* 0x8004318C  send the queued words as cmd 0x11 and complete the pending

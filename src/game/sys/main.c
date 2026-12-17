@@ -293,7 +293,7 @@ void main(void) {
             gGameBusy = 1;
         }
         sBootPhase = 5;
-        sndFxQueUpdate();
+        AudioQueUpdate();
         AudioSysSync(1);
         if (sDiagPending != 0) {
             sBootPhase = 6;
