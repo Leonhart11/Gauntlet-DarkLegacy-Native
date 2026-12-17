@@ -1043,10 +1043,11 @@ void GetBossAvgPos(f32* out, f32* minIn, f32* maxIn, s32 mode, f32 t) {
     }
 }
 
-/* GUESS - hypothetical helper. The original source of this part is unknown (the
- * Xbox BOSSCAM.OBJ list has no such function, so if it existed it was inline
- * there too or came from a header); this form is reconstructed from two kinds
- * of evidence in the target code:
+/* Reconstructed helper, descriptive name: not an Xbox function (the PDB's
+ * BOSSCAM.OBJ has none; Xbox GetActualAvgVec's locals are dpos[3], vec1[3],
+ * vec2[3], dist1, dist2, yaw, yaw2, pn). This form is chosen because it
+ * matches; the original source of this part is not known. What it has to
+ * reproduce:
  *  - the frame of GetActualAvgVec holds 12 unused float words, which is what two
  *    inline expansions with a promoted local f32[3] leave behind;
  *  - MWCC only reproduces the register allocation (yaw1 in f27, yaw2 in f26,
@@ -1054,7 +1055,10 @@ void GetBossAvgPos(f32* out, f32* minIn, f32* maxIn, s32 mode, f32 t) {
  *    atan2 through a local copy while z does not, y and z each have one more
  *    discarded use, and both yaws have a discarded use after their call.
  * Discarded comparisons survive until after register allocation (the release
- * assert pattern also seen in audio.c), so they are written that way here. */
+ * assert pattern also seen in audio.c), so they are written that way here.
+ * Tested: Xbox's vec1/vec2 arrays instead of x1..z2 with plain atan2 calls
+ * give a frame 24 bytes short and f30/f31 swapped; with this inline as well,
+ * 32 bytes too big. */
 static inline f32 VecYaw(f32 x, f32 y, f32 z) {
     f32 v[3];
 

@@ -23,8 +23,8 @@ extern "C" {
  *   CritterTargetCriteria crit_vis           0x20
  *   CritterTargetInfo     crit_target        0x24
  *   CritterHitNode        crit_colnode_inst  0x5C
- * GC addresses (config/GUNE5D/symbols.txt): gCritterPool 0x80241204 (16 *
- * 0xAE0), gCritterHeaders 0x8024C004 ([9][6], indexed [etype][subtype]),
+ * GC addresses (config/GUNE5D/symbols.txt): CritterInsts 0x80241204 (16 *
+ * 0xAE0), CritterETypes 0x8024C004 ([9][6], indexed [etype][subtype]),
  * CritterNewID 0x80343BE8 (.sdata u16), MaxCritInsts 0x8034462C,
  * NumCritterInsts 0x8034466C.
  */
@@ -375,14 +375,14 @@ typedef struct Critter {
     struct Critter *parent;   /* 0xADC parent critter (NULL if root)           */
 } Critter;                    /* size 0xAE0 (2784) */
 
-extern Critter gCritterPool[16];
-extern struct CritterHeader *gCritterHeaders[9][6];
+extern Critter CritterInsts[16];
+extern struct CritterHeader *CritterETypes[9][6];
 extern s32 MaxCritInsts;
 extern s32 MaxCritMoves;
 extern s32 MaxCritPatterns;
 extern s32 MaxCritColnodes;
-extern void *CritterFiles[4];
-extern s32 SafeRocks[16];
+extern void *CritterMem[4];
+extern s32 SafeRockItemIdx[16];
 extern f32 SafeRockActiveCounter[16];
 extern f32 CritterPlayerNTargets[4];
 extern s32 NumCritterInsts;
@@ -395,7 +395,7 @@ extern s32 SafeRockIdx;
 extern s32 SafeRockHide;
 extern f32 BossActivateTime;
 
-/* Left out: CritterAnimInsts, CritterFileHdrs, CritterDoParticle,
+/* Left out: CritterAnimInsts, CritterHeader, CritterDoParticle,
  * CritterDoSfxSub, CritterInitSfx and CritterBGLoadFile are typed with
  * records critter.c defines for itself (CritterSubnode, CritterFileHeader,
  * CritterSfxRecord, its own MLFILE copy) and have no outside users. */

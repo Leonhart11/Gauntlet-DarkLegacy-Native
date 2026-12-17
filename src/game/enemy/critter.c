@@ -316,13 +316,13 @@ static f32 crit_player_damage_mul[5] = { 1.0f, 1.0f, 0.5f, 0.3f, 0.2f };
  * crit_skipcol.  Xbox CRITTER globals: the sibling project gives these names
  * as the PDB's ("public SBSS objects, Xbox CRITTER names"), with widths
  * matching the GC accesses.  CritterInit sets SafeRockIdx to -1. */
-s32 NumCritterInsts; /* used extent of gCritterPool, not a live count */
+s32 NumCritterInsts; /* used extent of CritterInsts, not a live count */
 s32 NumCritterAnimInsts; /* used extent of CritterAnimInsts */
 s16 CritterCounter; /* ProcessCritterList call count; CritterAllocType stamps it into desc->didcount */
-s32 CritterFileNum; /* used entries of CritterFiles/CritterFileHdrs */
+s32 CritterFileNum; /* used entries of CritterMem/CritterHeader */
 s32 CritterNActivePlayers; /* players in state 1 (CritterInitPlayerData) */
 s32 SafeRockNum; /* CollectSafeRocks count; -1 when there are none */
-s32 SafeRockIdx; /* chosen entry of SafeRocks */
+s32 SafeRockIdx; /* chosen entry of SafeRockItemIdx */
 s32 SafeRockHide; /* CollectSafeRocks argument 3; set by a type-6 damage */
 f32 BossActivateTime; /* gGameTime + 2 at first CritterBossAI; boss wakes after it */
 extern char *strcpy(char *dst, const char *src);
@@ -464,19 +464,20 @@ extern f32   gZeroVector[];
 
 
 /* .bss, allocated in reverse definition order: from 0x80240FD0,
- * CritterPlayerNTargets +000, SafeRockActiveCounter +010, SafeRocks +050,
- * CritterFiles +090, CritterFileHdrs +0A0, CritterAnimInsts +1E0,
- * gCritterPool +234, gCritterHeaders +B034.  Reordering them fails the
- * build.  SafeRockActiveCounter and CritterPlayerNTargets are the Xbox
- * names the sibling project took from the PDB (it leaves the other six
- * unnamed).  GUESS: gCritterHeaders, gCritterPool, CritterAnimInsts,
- * CritterFileHdrs, CritterFiles, SafeRocks; a PDB global dump would settle them. */
-struct CritterHeader *gCritterHeaders[9][6];
-Critter gCritterPool[16];
+ * CritterPlayerNTargets +000, SafeRockActiveCounter +010, SafeRockItemIdx +050,
+ * CritterMem +090, CritterHeader +0A0, CritterAnimInsts +1E0,
+ * CritterInsts +234, CritterETypes +B034.  Reordering them fails the
+ * build.  All eight are Xbox globals (PDB), matched by type and size:
+ * float[4], float[16], int[16] (item indices), void *[4], crit_header[4]
+ * (0x140; this CritterFileHeader), crit_animinst[1] (0x54), crit_inst[16]
+ * (0xAE00), crit_type *[9][6].  The variable CritterHeader is Xbox's name;
+ * the tag struct CritterHeader is Xbox crit_type, a different record. */
+struct CritterHeader *CritterETypes[9][6];
+Critter CritterInsts[16];
 CritterSubnode CritterAnimInsts[1]; /* one entry: CritterNewAnimInst refuses a second */
-CritterFileHeader CritterFileHdrs[4];
-void *CritterFiles[4];
-s32 SafeRocks[16];
+CritterFileHeader CritterHeader[4];
+void *CritterMem[4];
+s32 SafeRockItemIdx[16];
 f32 SafeRockActiveCounter[16];
 f32 CritterPlayerNTargets[4];
 
@@ -997,19 +998,19 @@ void CritterInit(void)
     i = 0;
     while (i < 9) {
         for (j = 0; j < 6; j++) {
-            gCritterHeaders[i][j] = NULL;
+            CritterETypes[i][j] = NULL;
         }
         i++;
     }
     NumCritterInsts = 0;
-    memset(gCritterPool, 0, sizeof(gCritterPool));
+    memset(CritterInsts, 0, sizeof(CritterInsts));
     NumCritterAnimInsts = 0;
     memset(CritterAnimInsts, 0, sizeof(CritterAnimInsts));
     CritterCounter = 0;
     CritterFileNum = 0;
     for (i = 0; i < 4; i++) {
-        CritterFileHdrs[i].initialized = 0;
-        CritterFiles[i] = NULL;
+        CritterHeader[i].initialized = 0;
+        CritterMem[i] = NULL;
     }
     CritterNActivePlayers = 0;
     SafeRockNum = 0;
@@ -1454,7 +1455,7 @@ void CritterInitAllMoves(void)
     CritterFileHeader *hdr;
 
     for (type = 0; type < CritterFileNum; type++) {
-        hdr = &CritterFileHdrs[type];
+        hdr = &CritterHeader[type];
         for (sub = 0; sub < hdr->ncrittypes; sub++) {
             CritterInitMoves((CritterPackedType *)(&hdr->crittypes[sub]));
         }
@@ -1529,7 +1530,7 @@ void CritterAllocType(void *hdr, void *move, s32 loadNow)
         M->atreehdr = NULL;
     }
     if (M->subtype >= 0) {
-        gCritterHeaders[desc->etype][M->subtype] =
+        CritterETypes[desc->etype][M->subtype] =
             (struct CritterHeader *)M;
     }
 #undef M
@@ -1538,7 +1539,7 @@ void CritterAllocType(void *hdr, void *move, s32 loadNow)
 /* 0x8003F81C */
 struct CritterHeader *CritterTypeLoaded(s32 type, s32 subtype)
 {
-    return gCritterHeaders[type][subtype];
+    return CritterETypes[type][subtype];
 }
 
 
@@ -1547,7 +1548,7 @@ void CritterLoadAllTypes(s32 loadNow) {
     s32 j;
 
     for (i = 0; i < CritterFileNum; i++) {
-        CritterFileHeader *p = (CritterFileHeader *)((u8 *)&CritterFileHdrs[i]);
+        CritterFileHeader *p = (CritterFileHeader *)((u8 *)&CritterHeader[i]);
         if (p->initialized != 0) {
             for (j = 0; j < p->ncrittypes; j++) {
                 CritterAllocType(p, (u8 *)p->crittypes + j * 0x140, loadNow);
@@ -1570,7 +1571,7 @@ s32 CritterLoadStartNext(void)
     CritterPackedType *sub;
     CritterDescriptor *desc;
 
-    tableBase = CritterFileHdrs;
+    tableBase = CritterHeader;
     for (i = 0; i < CritterFileNum; i++) {
         entry = &tableBase[i];
         if (entry->initialized != 1) {
@@ -1668,8 +1669,8 @@ s32 CritterLoadFile(const char *wad, const char *name)
 {
     s32 idx;
     idx = CritterFileNum++;
-    CritterFiles[idx] = AllocFile(wad, name);
-    CritterInitHeader(&CritterFileHdrs[idx], CritterFiles[idx]);
+    CritterMem[idx] = AllocFile(wad, name);
+    CritterInitHeader(&CritterHeader[idx], CritterMem[idx]);
     return idx;
 }
 
@@ -2159,7 +2160,7 @@ Critter *CritterEmptyInst(void)
 
     count = NumCritterInsts;
     for (i = 0; i < count; i++) {
-        if (gCritterPool[i].hdr == NULL) {
+        if (CritterInsts[i].hdr == NULL) {
             break;
         }
     }
@@ -2173,10 +2174,10 @@ Critter *CritterEmptyInst(void)
             MaxCritInsts = NumCritterInsts;
         }
     }
-    c = &gCritterPool[i];
+    c = &CritterInsts[i];
     memset(c, 0, sizeof(Critter));
-    gCritterPool[i].index = (s16)i;
-    gCritterPool[i].id = CritterNewID;
+    CritterInsts[i].index = (s16)i;
+    CritterInsts[i].id = CritterNewID;
     if (++CritterNewID > 4095) {
         CritterNewID = 1;
     }
@@ -2208,7 +2209,7 @@ Critter *CritterNewInst(s32 type, s32 subtype, f32 (*mat)[4]) {
     s32 idx;
     s32 n;
 
-    def = gCritterHeaders[type][subtype];
+    def = CritterETypes[type][subtype];
     if (def == NULL) {
         ErrorPrintf("No Critter type %d subtype %d loaded", type, subtype);
         return NULL;
@@ -2806,7 +2807,7 @@ void CritterDoDamage(Critter *c, s32 action, s32 phase, s32 active)
                 node = CritterDoDamageFX((Critter *)c, action, 0, gZeroVector);
                 if (node >= 0) {
                     MBNodeSetParent(SfxGetNode(node),
-                                    ItemGetNode(SafeRocks[i]));
+                                    ItemGetNode(SafeRockItemIdx[i]));
                 }
             }
         }
@@ -2821,7 +2822,7 @@ void CritterDoDamage(Critter *c, s32 action, s32 phase, s32 active)
                         MBNodeSetParent(
                             SfxGetNode(node),
                             ItemGetNode(
-                                SafeRocks[SafeRockIdx]));
+                                SafeRockItemIdx[SafeRockIdx]));
                         SafeRockActiveCounter[SafeRockIdx] =
                             (f32)(0.0333333 * (f64)(CriterSfxNumFrames(node) - 1));
                     }
@@ -4138,7 +4139,7 @@ void CritterProcessSafeRocks(void)
 
     if (SafeRockNum == 0) {
         SafeRockNum =
-            CollectSafeRocks(SafeRocks, 16, SafeRockHide);
+            CollectSafeRocks(SafeRockItemIdx, 16, SafeRockHide);
         count = SafeRockNum;
         for (i = 0; i < count; i++) {
             SafeRockActiveCounter[i] = 0.0f;
@@ -4154,7 +4155,7 @@ void CritterProcessSafeRocks(void)
             if ((f64)*timer > 0.0) {
                 *timer -= gClockFrameStep;
                 if ((f64)*timer <= 0.0) {
-                    SafeRockActivate(SafeRocks[i]);
+                    SafeRockActivate(SafeRockItemIdx[i]);
                 }
             }
         }
@@ -4924,8 +4925,8 @@ s32 ProcessCritterList(void)
     CritterInitPlayerData();
 
     for (i = 0; i < NumCritterInsts; i++) {
-        if (gCritterPool[i].hdr != NULL) {
-            total += ProcessCritter(&gCritterPool[i]);
+        if (CritterInsts[i].hdr != NULL) {
+            total += ProcessCritter(&CritterInsts[i]);
         }
     }
     return total;
@@ -5301,7 +5302,7 @@ Critter *CritterLineCollide(f32 *origin, f32 *forward, f32 dotThresh, f32 limit,
             p = p->child;
         } else {
             for (i++; i < n; i++) {
-                u8 *q = (u8 *)&gCritterPool[i];
+                u8 *q = (u8 *)&CritterInsts[i];
 
                 p = (Critter *)q;
                 if (((Critter *)q)->state >= 2 && p->parent == NULL) {
@@ -5517,7 +5518,7 @@ Critter *CritterExpCollide(f32 *origin, f32 *forward, f32 *contact, f32 radius,
         contact = delta;
     }
     while (crit_colidx < NumCritterInsts) {
-        c = &gCritterPool[crit_colidx++];
+        c = &CritterInsts[crit_colidx++];
         if (c->hdr == NULL || c == crit_skipcol) {
             continue;
         }
@@ -5686,7 +5687,7 @@ void *CritterMoveNodeCol(f32 radius, f32 height, f32 *origin,
     verticalSquared = dy * dy;
     result = 0;
     while (crit_colidx < NumCritterInsts) {
-        c = &gCritterPool[crit_colidx++];
+        c = &CritterInsts[crit_colidx++];
         if (c->hdr == NULL || c == crit_skipcol) {
             continue;
         }
@@ -6140,7 +6141,7 @@ void CritterDamagedPlayer(s32 slot, s32 id, f32 amount)
     Critter *c;
 
     for (i = 0; i < NumCritterInsts; i++) {
-        c = &gCritterPool[i];
+        c = &CritterInsts[i];
         if (c->hdr != NULL && id == c->id) {
             break;
         }
@@ -6148,8 +6149,8 @@ void CritterDamagedPlayer(s32 slot, s32 id, f32 amount)
     if (i >= NumCritterInsts) {
         return;
     }
-    gCritterPool[i].playerDamage[slot].received += amount;
-    gCritterPool[i].playerDamage[slot].receivedTime = gGameTime;
+    CritterInsts[i].playerDamage[slot].received += amount;
+    CritterInsts[i].playerDamage[slot].receivedTime = gGameTime;
 }
 
 
@@ -6533,7 +6534,7 @@ s32 SafeRockNearestTarget(s32 player)
             sum = *(volatile s32 *)&SafeRockIdx + i;
             sum++;
             bestIndex = sum % SafeRockNum;
-            if (SafeRockActive(SafeRocks[i]) == 0) {
+            if (SafeRockActive(SafeRockItemIdx[i]) == 0) {
                 return bestIndex;
             }
         }
@@ -6542,10 +6543,10 @@ s32 SafeRockNearestTarget(s32 player)
     pos[0] = gPlayers[player].pos[0];
     pos[2] = gPlayers[player].pos[2];
     for (i = 0; i < SafeRockNum; i++) {
-        if (SafeRockActive(SafeRocks[i]) != 0) {
+        if (SafeRockActive(SafeRockItemIdx[i]) != 0) {
             continue;
         }
-        node = ItemGetNode(SafeRocks[i]);
+        node = ItemGetNode(SafeRockItemIdx[i]);
         if (node == NULL) {
             continue;
         }

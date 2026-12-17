@@ -29,11 +29,12 @@ extern void* memset(void* p, s32 c, s32 n);
 s32 NextDynGrid(s32* cellx, s32* cellz, f32 vx, f32 vy, f32 vz, f32 r,
                 s32 ix, s32 iy, s32 iz, s32 iy2);
 
-/* Grid clamps, inlined into WorldDynCollide and CreateDynobjGrid; no Xbox
- * symbols (macros or always inlined on Xbox too; Xbox DYNGRID.OBJ's
- * equivalents are DynGridX/DynGridZ), names GUESS. WorldDynCollide matches only with its X clamp through
- * DynClampX and its Z clamp written out (both inlined: frame 8 bytes too big;
- * neither: 8 too small), so how the original wrote it there is GUESS too. */
+/* Grid clamps, inlined into WorldDynCollide and CreateDynobjGrid. The Xbox
+ * PDB lists no such function in dynobjgrid.obj (macros or always inlined
+ * there), so the names are descriptive, not original. WorldDynCollide
+ * matches only with its X clamp through DynClampX and its Z clamp written
+ * out (both inlined: frame 8 bytes too big; neither: 8 too small); the
+ * original's spelling there is not known. */
 static inline s32 DynClampX(s32 v)
 {
     return (v < 0) ? 0 : (v > num_dyngridx - 1 ? num_dyngridx - 1 : v);
@@ -99,7 +100,8 @@ exit:
 }
 
 /* Grid row of a world z; inlined in NextDynGrid's candidate tests (using it
- * for the final edge row too makes the frame bigger); name GUESS. */
+ * for the final edge row too makes the frame bigger). No Xbox PDB symbol;
+ * descriptive name. */
 static inline s32 DynRowOf(f32 v)
 {
     return (s32)((v - gWorldInfo.worldmin[2]) * dyngrid_invwidth);
@@ -201,7 +203,7 @@ s32 NextDynGrid(s32* cellx, s32* cellz, f32 vx, f32 vy, f32 vz, f32 r,
     return 1;
 }
 
-/* Inlined into CreateDynobjGrid; no Xbox symbol, name GUESS. */
+/* Inlined into CreateDynobjGrid; no Xbox PDB symbol, descriptive name. */
 static inline f32* DynObjPos(WorldObj* o, DynObj* d)
 {
     f32* p;
@@ -262,18 +264,25 @@ void CreateDynobjGrid(void)
     }
 }
 
-/* Xbox CalcMaxObjSize (0x37) and InitDynobjList (no GC symbols: inlined).
+/* Xbox dynobjgrid.obj statics CalcMaxObjSize (0x37) and InitDynobjList
+ * (0x1AD), no GC symbols: inlined. Signatures from the Xbox PDB:
+ * int CalcMaxObjSize(struct worldobj *wobj, float gridHeight, float
+ * gridWidth), int InitDynobjList(void). With the two float parameters (both
+ * passed dyngrid_width, so the divisions merge) InitDynobjGrid's frame pad
+ * shrinks from 24 to 8 bytes (two int locals: 8; one: 16).
  * CalcMaxObjSize: entry-pool cells an object of this radius can cover.
  * InitDynobjList: fill dynobj_list[].obj_idx from the grid header's object
- * list and return the entry-pool size. GUESS: where InitDynobjGrid ends and
- * InitDynobjList begins. Fully inlined on GC, so the build can't tell; the
- * Xbox sizes (InitDynobjGrid 0xAD, InitDynobjList 0x1AD, larger than this loop
- * alone needs) hint that the list function did more. */
-static inline s32 CalcMaxObjSize(WorldObj* o)
+ * list and return the entry-pool size. Where InitDynobjGrid's own code ends
+ * and InitDynobjList's begins is not known: moving the dynobj_list
+ * allocation into InitDynobjList builds the same, and the Xbox sizes
+ * (InitDynobjGrid 0xAD, InitDynobjList 0x1AD) say the list function did more
+ * than this loop. */
+static inline s32 CalcMaxObjSize(WorldObj* wobj, f32 gridHeight, f32 gridWidth)
 {
-    s32 n = (s32)(2.0 * o->rad / dyngrid_width);
+    s32 nx = (s32)(2.0 * wobj->rad / gridWidth) + 2;
+    s32 nz = (s32)(2.0 * wobj->rad / gridHeight) + 2;
 
-    return (n + 2) * (n + 2);
+    return nx * nz;
 }
 
 static inline s32 InitDynobjList(void)
@@ -293,7 +302,7 @@ static inline s32 InitDynobjList(void)
         objidx = *(s16*)(gWorldInfo.gridobjlist + ofs);
         ofs += 2;
         dynobj_list[i].obj_idx = objidx;
-        total += CalcMaxObjSize(&gWorldInfo.wobjs[objidx]);
+        total += CalcMaxObjSize(&gWorldInfo.wobjs[objidx], dyngrid_width, dyngrid_width);
     }
     return total;
 }
@@ -303,7 +312,7 @@ static inline s32 InitDynobjList(void)
 void InitDynobjGrid(void)
 {
     s32 total;
-    u8 unused[24];
+    u8 unused[8];
 
     num_dyngridx = (s32)((gWorldInfo.worldmax[0] - gWorldInfo.worldmin[0]) / dyngrid_width) + 1;
     num_dyngridz = (s32)((gWorldInfo.worldmax[2] - gWorldInfo.worldmin[2]) / dyngrid_width) + 1;

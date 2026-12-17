@@ -1581,8 +1581,10 @@ int EnemyCollideEnemy(int index, f32* oldc, f32* newc, f32* newc2, f32 rad, f32 
  * discarded at link). Its body puts the 3.0 constant at the right place in
  * this TU's .sdata2; without it the DOL changes. A plain `inline` definition
  * gives it: MWCC emits an uninlined non-static inline function as a weak
- * symbol (`__declspec(weak)` builds the same). GUESS: it came from a shared
- * header's inline sqrtf, as MSL's math.h has; no header of it survives. */
+ * symbol (`__declspec(weak)` builds the same). The same body is in
+ * controls.c (the linked copy) and, static inline, in items.c, camera.c and
+ * newcam.c; whether the original had it from a shared header (as MSL's
+ * math.h has an inline sqrtf) is not known. */
 #ifdef __MWERKS__
 inline f32 sqrtf(f32 x)
 {
@@ -1698,9 +1700,10 @@ int EnemyCollidePlayer(int index, int b, f32* oldc, f32* newc, f32 rad, f32 hht)
  * input and returned heading are floats; the conditional arithmetic uses
  * double constants, with one final float rounding at the join. */
 /* Heading wrap to (-pi, pi] on an f64 value; its parameter takes
- * move_logic18's frame slot. The Xbox ENEMY.OBJ list has no such function, so
- * the original wrote it as a macro or an always-inlined helper (GUESS which;
- * the frame slot favours a function). */
+ * move_logic18's frame slot. The Xbox PDB has no such function in ENEMY.OBJ
+ * (so a macro or an always-inlined helper there); the name is descriptive.
+ * Written out in move_logic18, with or without a block-local f64, the code
+ * changes (tested); as this inline it matches. */
 static inline f64 enemy_wrap_heading(f64 av)
 {
     if (av > 3.141592654) {
@@ -1716,20 +1719,21 @@ static inline f32 enemy_normalized_heading(f32 a)
           (a <= -3.141592654 ? 6.283185308 + a : a);
 }
 
-/* Xbox ENEMY.OBJ move_logic11 (0xD9 bytes), inlined into do_ai; the GC
- * frame needs its mat and the heading inline's parameter. Passing e as well
- * as index keeps do_ai's one Enemy register: the (index)-only form of the other
- * move_logicNN fails the build. GUESS: the Xbox parameters (no prototypes). */
+/* Xbox ENEMY.OBJ static move_logic11 (0xD9 bytes), inlined into do_ai; the
+ * GC frame needs its mat1 and the heading inline's parameter. Xbox PDB:
+ * void move_logic11(int i), local float mat1[4][4]. The e parameter is not
+ * Xbox's: it keeps do_ai's one Enemy register; with (int i) alone, through a
+ * local Enemy pointer or gEnemies[i] directly, do_ai changes (tested). */
 static inline void move_logic11(Enemy* e, int index)
 {
-    f32 mat[16];
+    f32 mat1[4][4];
 
     e->daction = 0;
     e->ang = 0.005555555555555556 * (3.141592654 * (f32)(u32)gFrameTicks) + e->ang;
     e->ang = enemy_normalized_heading(e->ang);
     e->pyr[1] = turn_enemy_ang(e, e->ang);
-    CreateYPRMatrix(mat, &e->pyr[0]);
-    CopyMat3(mat, &e->objgrp.worldmat[0][0]);
+    CreateYPRMatrix(&mat1[0][0], &e->pyr[0]);
+    CopyMat3(&mat1[0][0], &e->objgrp.worldmat[0][0]);
     if (e->generator == 0 || (e->state == 7 && gGameOptions.gen_active > 1)) {
         kill_enemy(index);
     }

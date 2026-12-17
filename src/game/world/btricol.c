@@ -372,10 +372,10 @@ f32 LineLineDist3D2D(f32 *a, f32 *b, f32 *out, f32 *c, f32 *d, s32 flag) {
     f32 ab[4];
     f32 cd[4];
     f32 dist;
-    /* real call shape (7 args); the definition below carries unused register params that
-       reserve the original's 28-byte parameter-home area, so it cannot share one prototype
-       (the definition's prototype here does not compile: too few arguments) */
-    f32 LineLineDist(f32 *, f32 *, f32 *, f32 *, f32 *, f32, f32);
+    /* the original's 7 parameters (Xbox PDB); the definition below adds
+     * 7 frame-pad parameters, so it cannot share this prototype */
+    f32 LineLineDist(f32 *L1pt, f32 *L1dir, f32 L1len, f32 *L1isect,
+                     f32 *L2pt, f32 *L2dir, f32 L2len);
 
     ab[0] = b[0] - a[0];
     ab[1] = b[1] - a[1];
@@ -407,7 +407,7 @@ f32 LineLineDist3D2D(f32 *a, f32 *b, f32 *out, f32 *c, f32 *d, s32 flag) {
         cd[1] = 0.0f;
         l1 = SlowNormalVector(cd);
         l2 = SlowNormalVector(ab);
-        return LineLineDist(p, cd, out, a, ab, l1, l2);
+        return LineLineDist(p, cd, l1, out, a, ab, l2);
     }
 }
 
@@ -489,16 +489,19 @@ static inline void closestOnSegV(f32 *p, f32 *d, f32 *q, f32 max, f32 *out, f32 
         res = e_[0] * e_[0] + e_[1] * e_[1] + e_[2] * e_[2];    \
     }
 
-/* Real parameters are the first 7: the only caller (LineLineDist3D2D; both
- * are Xbox BTRICOL.OBJ statics) passes 7. x8..y6 are never read; MWCC gives
- * each a 4-byte slot at the bottom of the frame, and without them the frame
- * is 28 bytes short (tested). The pads below (n, h, blk) and these stand in
- * for inlined helpers not yet found. Near miss with 7 parameters: Xbox
- * Det3Vectors as an inline for the two m0..m5 determinants, a dot-product
- * inline with a result local for t and for this function's e.e, and n/h kept:
- * frame 408 and identical code except the first two closestOnSegV copies
- * sit 4 bytes high. */
-f32 LineLineDist(f32 *p0, f32 *d0, f32 *out, f32 *p1, f32 *d1, f32 max0, f32 max1, int x8, int x9, int x10, f32 y3, f32 y4, f32 y5, f32 y6) {
+/* Xbox BTRICOL.OBJ static LineLineDist (PDB): float(float *L1pt, float
+ * *L1dir, float L1len, float *L1isect, float *L2pt, float *L2dir, float
+ * L2len); the only caller passes these 7. pad0..pad6 are not original
+ * parameters: never read, they only give the 28 bytes at the bottom of the
+ * frame that the original has (without them the frame is 376, not 408;
+ * everything else is identical; tested). What took that space in the
+ * original is unknown; the pads n, h, blk below likewise.
+ * Near miss with 7 parameters: Xbox Det3Vectors as an inline for the two
+ * m0..m5 determinants, a dot-product inline with a result local for t and
+ * for this function's e.e, and n/h kept: frame 408 and identical code except
+ * the first two closestOnSegV copies sit 4 bytes high. */
+f32 LineLineDist(f32 *L1pt, f32 *L1dir, f32 L1len, f32 *L1isect, f32 *L2pt, f32 *L2dir, f32 L2len,
+                 int pad0, int pad1, int pad2, f32 pad3, f32 pad4, f32 pad5, f32 pad6) {
     f32 w[3];
     f32 c[3];
     f32 n[3];
@@ -511,8 +514,8 @@ f32 LineLineDist(f32 *p0, f32 *d0, f32 *out, f32 *p1, f32 *d1, f32 max0, f32 max
     f32 pt1[3];
     f32 m0, m1, m2, m3, m4, m5;
 
-    subVec(w, p1, p0);
-    crossVec(c, d0, d1);
+    subVec(w, L2pt, L1pt);
+    crossVec(c, L1dir, L2dir);
     det = c[0] * c[0] + c[1] * c[1] + c[2] * c[2];
     if (det) {
         f32 *r0 = NULL;
@@ -520,91 +523,92 @@ f32 LineLineDist(f32 *p0, f32 *d0, f32 *out, f32 *p1, f32 *d1, f32 max0, f32 max
         f32 blk[8];
 
         inv = 1.0 / det;
-        m0 = c[2] * (w[0] * d1[1]);
-        m1 = c[0] * (w[1] * d1[2]);
-        m2 = c[1] * (w[2] * d1[0]);
-        m3 = w[2] * (c[0] * d1[1]);
-        m4 = w[0] * (c[1] * d1[2]);
-        m5 = w[1] * (c[2] * d1[0]);
+        m0 = c[2] * (w[0] * L2dir[1]);
+        m1 = c[0] * (w[1] * L2dir[2]);
+        m2 = c[1] * (w[2] * L2dir[0]);
+        m3 = w[2] * (c[0] * L2dir[1]);
+        m4 = w[0] * (c[1] * L2dir[2]);
+        m5 = w[1] * (c[2] * L2dir[0]);
         t0 = inv * (m2 + (m0 + m1) - m3 - m4 - m5);
         if (t0 <= 0.0f) {
-            r0 = p0;
-        } else if (t0 >= max0) {
+            r0 = L1pt;
+        } else if (t0 >= L1len) {
             r0 = pt0;
-            pt0[0] = d0[0] * max0 + p0[0];
-            pt0[1] = d0[1] * max0 + p0[1];
-            pt0[2] = d0[2] * max0 + p0[2];
+            pt0[0] = L1dir[0] * L1len + L1pt[0];
+            pt0[1] = L1dir[1] * L1len + L1pt[1];
+            pt0[2] = L1dir[2] * L1len + L1pt[2];
         }
-        m0 = c[2] * (w[0] * d0[1]);
-        m1 = c[0] * (w[1] * d0[2]);
-        m2 = c[1] * (w[2] * d0[0]);
-        m3 = w[2] * (c[0] * d0[1]);
-        m4 = w[0] * (c[1] * d0[2]);
-        m5 = w[1] * (c[2] * d0[0]);
+        m0 = c[2] * (w[0] * L1dir[1]);
+        m1 = c[0] * (w[1] * L1dir[2]);
+        m2 = c[1] * (w[2] * L1dir[0]);
+        m3 = w[2] * (c[0] * L1dir[1]);
+        m4 = w[0] * (c[1] * L1dir[2]);
+        m5 = w[1] * (c[2] * L1dir[0]);
         t1 = inv * (m2 + (m0 + m1) - m3 - m4 - m5);
         if (t1 <= 0.0f) {
-            r1 = p1;
-        } else if (t1 >= max1) {
+            r1 = L2pt;
+        } else if (t1 >= L2len) {
             r1 = pt1;
-            pt1[0] = d1[0] * max1 + p1[0];
-            pt1[1] = d1[1] * max1 + p1[1];
-            pt1[2] = d1[2] * max1 + p1[2];
+            pt1[0] = L2dir[0] * L2len + L2pt[0];
+            pt1[1] = L2dir[1] * L2len + L2pt[1];
+            pt1[2] = L2dir[2] * L2len + L2pt[2];
         }
         if (r0 != NULL || r1 != NULL) {
             f32 b;
             if (r0 != NULL) {
-                closestOnSegV(p1, d1, r0, max1, NULL, &res);
+                closestOnSegV(L2pt, L2dir, r0, L2len, NULL, &res);
             } else {
                 res = 1e21f;
             }
             if (r1 != NULL) {
-                closestOnSegV(p0, d0, r1, max0, out, &b);
+                closestOnSegV(L1pt, L1dir, r1, L1len, L1isect, &b);
             } else {
                 b = 1e21f;
             }
             if (res < b) {
-                out[0] = r0[0];
-                out[1] = r0[1];
-                out[2] = r0[2];
+                L1isect[0] = r0[0];
+                L1isect[1] = r0[1];
+                L1isect[2] = r0[2];
             } else {
                 res = b;
             }
         } else {
-            /* GUESS: exactly one of this branch's e and the outer else's
-             * dx/dy/dz must be an array (both or neither: frame wrong); either
-             * choice builds identical code, so the build cannot decide. */
+            /* Exactly one of this e and the outer else's dx/dy/dz must be
+             * an array (both or neither: frame wrong); the two choices build
+             * identical code, so which one is arbitrary here. The Xbox PDB
+             * lists a second, block-scoped float[4] dvec, which fits either. */
             f32 e[3];
-            out[0] = d0[0] * t0 + p0[0];
-            out[1] = d0[1] * t0 + p0[1];
-            out[2] = d0[2] * t0 + p0[2];
-            pt1[0] = d1[0] * t1 + p1[0];
-            pt1[1] = d1[1] * t1 + p1[1];
-            pt1[2] = d1[2] * t1 + p1[2];
-            e[0] = pt1[0] - out[0];
-            e[1] = pt1[1] - out[1];
-            e[2] = pt1[2] - out[2];
+            L1isect[0] = L1dir[0] * t0 + L1pt[0];
+            L1isect[1] = L1dir[1] * t0 + L1pt[1];
+            L1isect[2] = L1dir[2] * t0 + L1pt[2];
+            pt1[0] = L2dir[0] * t1 + L2pt[0];
+            pt1[1] = L2dir[1] * t1 + L2pt[1];
+            pt1[2] = L2dir[2] * t1 + L2pt[2];
+            e[0] = pt1[0] - L1isect[0];
+            e[1] = pt1[1] - L1isect[1];
+            e[2] = pt1[2] - L1isect[2];
             res = e[0] * e[0] + e[1] * e[1] + e[2] * e[2];
         }
     } else {
-        f32 t = w[0] * d0[0] + w[1] * d0[1] + w[2] * d0[2];
+        f32 t = w[0] * L1dir[0] + w[1] * L1dir[1] + w[2] * L1dir[2];
         if (t < 0.0f) {
-            closestOnSegV(p1, d1, p0, max1, NULL, &res);
-            out[0] = p0[0];
-            out[1] = p0[1];
-            out[2] = p0[2];
-        } else if (t >= max0) {
-            out[0] = d0[0] * max0 + p0[0];
-            out[1] = d0[1] * max0 + p0[1];
-            out[2] = d0[2] * max0 + p0[2];
-            closestOnSegV(p1, d1, out, max1, NULL, &res);
+            closestOnSegV(L2pt, L2dir, L1pt, L2len, NULL, &res);
+            L1isect[0] = L1pt[0];
+            L1isect[1] = L1pt[1];
+            L1isect[2] = L1pt[2];
+        } else if (t >= L1len) {
+            L1isect[0] = L1dir[0] * L1len + L1pt[0];
+            L1isect[1] = L1dir[1] * L1len + L1pt[1];
+            L1isect[2] = L1dir[2] * L1len + L1pt[2];
+            closestOnSegV(L2pt, L2dir, L1isect, L2len, NULL, &res);
         } else {
             f32 dx, dy, dz;
-            out[0] = d0[0] * t + p0[0];
-            out[1] = d0[1] * t + p0[1];
-            out[2] = d0[2] * t + p0[2];
-            dx = out[0] - p1[0];
-            dy = out[1] - p1[1];
-            dz = out[2] - p1[2];
+            L1isect[0] = L1dir[0] * t + L1pt[0];
+            L1isect[1] = L1dir[1] * t + L1pt[1];
+            L1isect[2] = L1dir[2] * t + L1pt[2];
+            dx = L1isect[0] - L2pt[0];
+            dy = L1isect[1] - L2pt[1];
+            dz = L1isect[2] - L2pt[2];
             res = dx * dx + dy * dy + dz * dz;
         }
     }

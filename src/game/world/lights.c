@@ -17,8 +17,9 @@
 /* sOne/sNegativeHalf sit in .sdata2 ahead of InitLighting's 0.0f literal and
  * are loaded from memory: declared const (with or without the section), the
  * code changes; as 1.0f/-0.5f literals the pool order becomes 1.0, 0.0, -0.5
- * and f0/f1 swap (tested). GUESS: how the original declared them (Xbox
- * LIGHTS.OBJ lists no such data). */
+ * and f0/f1 swap (tested). The Xbox PDB has no such data (LIGHTS.OBJ statics
+ * are only the AmbientSpecial* floats), so the names are descriptive and the
+ * original's declaration is not known; this one builds the same bytes. */
 __declspec(section ".sdata2") f32 sOne = 1.0f;
 __declspec(section ".sdata2") f32 sNegativeHalf = -0.5f;
 

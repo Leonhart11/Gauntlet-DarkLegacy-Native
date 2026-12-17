@@ -263,7 +263,7 @@ void get_player_pos(s32 playerIdx, s32 mode) {
                 p->pos[1] = resultPos[1];
                 p->pos[2] = resultPos[2];
                 if (resultItem >= 0x10000) {
-                    CritterDamage((Critter *)((u8*)gCritterPool + (resultItem & 0xFFFF) * 2784),
+                    CritterDamage((Critter *)((u8*)CritterInsts + (resultItem & 0xFFFF) * 2784),
                                   99999.0f, -2, 0, NULL, NULL, 1);
                 } else {
                     damage_enemy((Enemy *)((u8*)gEnemies + resultItem * 916),
@@ -1032,7 +1032,7 @@ void PlayerMotion(Player* p) {
             specialCritter = 0;
             if (item >= 0x10000) {
                 critterIndex = item & 0xFFFF;
-                if (gCritterPool[critterIndex].hdr->desc->etype == 4) {
+                if (CritterInsts[critterIndex].hdr->desc->etype == 4) {
                     specialCritter = 1;
                 }
             } else {
@@ -1245,7 +1245,7 @@ collision_done:
 
         if (critterIndex >= 0) {
             p->coll_flags |= 0x10;
-            if (gCritterPool[critterIndex].hdr->desc->etype ==
+            if (CritterInsts[critterIndex].hdr->desc->etype ==
                 4) {
                 specialCritter = 1;
             }
@@ -1307,7 +1307,7 @@ collision_done:
                     s32 effect = StartFXNoLoop(55, NULL);
                     if (critterIndex >= 0) {
                         Critter* critter = (Critter *)(
-                            (u8*)gCritterPool + critterIndex * 2784);
+                            (u8*)CritterInsts + critterIndex * 2784);
                         hit[0] = critter->worldpos[0] -
                                  motion->worldmat[3][0];
                         hit[1] = critter->worldpos[1] -
@@ -2293,7 +2293,7 @@ store_motion_state:
                     if (item >= 0) {
                         if (critterIndex >= 0) {
                             Critter* critter = (Critter *)(
-                                (u8*)gCritterPool + critterIndex * 2784);
+                                (u8*)CritterInsts + critterIndex * 2784);
                             hit[0] = critter->coll_pos[0];
                             hit[1] = critter->coll_pos[1];
                             hit[2] = critter->coll_pos[2];
@@ -3125,7 +3125,7 @@ s32 PlayerDamageEnemy(Player *player, s32 target, s32 flags, f32 *effectPos, s32
     f32 vec[5];
 
     if (target >= 0x10000) {
-        obj = (Critter *)((u8 *)gCritterPool + (u16)target * sizeof(Critter));
+        obj = (Critter *)((u8 *)CritterInsts + (u16)target * sizeof(Critter));
         ent = NULL;
     } else if (target >= 0) {
         ent = (Enemy *)((u8 *)gEnemies + target * sizeof(Enemy));
@@ -3211,7 +3211,7 @@ f32 PlayerGetTarget(Player *self, f32 *pos, f32 *dir, f32 *out, int *hitp, Item 
         best = range;
     }
     if (hit >= 0x10000) {
-        e = (u8 *)gCritterPool + (u16)hit * sizeof(Critter);
+        e = (u8 *)CritterInsts + (u16)hit * sizeof(Critter);
         tpos[0] = ((Critter *)e)->coll_pos[0];
         tpos[1] = ((Critter *)e)->coll_pos[1];
         tpos[2] = ((Critter *)e)->coll_pos[2];
@@ -3675,7 +3675,7 @@ s32 PlayerCollideEnemies(Player *player, f32 *from, f32 *to, f32 *out, f32 radiu
     } else if (PlayerControl[player->index].autoattack == 0) {
         if (count == 1) {
             if (best >= 0x10000) {
-                e = (u8 *)gCritterPool + (u16)best * sizeof(Critter);
+                e = (u8 *)CritterInsts + (u16)best * sizeof(Critter);
                 dir[0] = to[0] - ((Critter *)e)->coll_pos[0];
                 dir[1] = 0.0f;
                 dir[2] = to[2] - ((Critter *)e)->coll_pos[2];
