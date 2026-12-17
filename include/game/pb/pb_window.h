@@ -16,12 +16,13 @@ extern "C" {
  * 0x10/0x12/0x14/0x16).
  */
 
-/* One 16-bit scissor coordinate. MWCC allocates bitfields from the MSB, so `i` is
- * the high 11 bits: pbProjCalc inserts the integer with rlwimi ...,5,16,26. Nothing
- * writes `f` or reads the scissor on GC; reading it as 11.5 fixed point is a GUESS. */
+/* One 16-bit scissor coordinate: the per-coordinate half of Xbox ps2.h sceGsScissor
+ * (SCAX0:11 then pad11:5), an integer pixel and 5 pad bits, not 11.5 fixed point.
+ * MWCC allocates bitfields from the MSB, so `i` is the high 11 bits: pbProjCalc
+ * inserts the integer with rlwimi ...,5,16,26. Nothing reads the scissor on GC. */
 typedef struct FIX115 {
     u16 i : 11;
-    u16 f : 5;
+    u16 pad : 5;
 } FIX115; /* 0x2 */
 
 typedef struct PBWINDOW {
@@ -76,17 +77,17 @@ typedef struct PBWINLIST { /* Xbox: PBGLOBAL_WINDOW */
 } PBWINLIST; /* 0x10 */
 
 /* View of the .bss from gWindows (0x802C93F8) to the end of gPerspProjMtx
- * (0x802C9C08): the window, the packet scratch gWinPacketScratch (symbols.txt
- * counts window + scratch as gWindows, size 0x700), then the matrices that
- * follow it in address order. The scratch holds PS2 DMA/VIF-tagged packets
- * that pbWinSetup builds. */
+ * (0x802C9C08): the window, five packet objects (pb_scrn/pb_gard_clip_mtx_ref,
+ * pb_scrn/pb_gard_clip_mtx_pkt, vinit_static), then the matrices that follow
+ * in address order. The packets are PS2 DMA/VIF-tagged data that pbWinSetup
+ * builds. */
 typedef struct PBWINSTATIC {
     /* 0x000 */ PBWINDOW win;
-    /* 0x3C0 */ u32 hdr0[4];         /* 0x802C97B8 DMA ref tag -> quad0 */
-    /* 0x3D0 */ u32 hdr1[4];         /* DMA ref tag -> quad1 */
-    /* 0x3E0 */ u32 quad0[40];       /* 0x802C97D8 MTXPACKET (0xA0), setupMatrices p1 */
-    /* 0x480 */ u32 quad1[40];       /* 0x802C9878 MTXPACKET (0xA0), setupMatrices p2 */
-    /* 0x520 */ u32 pkt[0x78];       /* 0x802C9918 pbWinSetup's packet unless pb_spr_use_freelist */
+    /* 0x3C0 */ u32 hdr0[4];         /* 0x802C97B8 pb_scrn_clip_mtx_ref: DMA ref tag -> quad0 */
+    /* 0x3D0 */ u32 hdr1[4];         /* 0x802C97C8 pb_gard_clip_mtx_ref: DMA ref tag -> quad1 */
+    /* 0x3E0 */ u32 quad0[40];       /* 0x802C97D8 pb_scrn_clip_mtx_pkt: MTXPACKET (0xA0), setupMatrices p1 */
+    /* 0x480 */ u32 quad1[40];       /* 0x802C9878 pb_gard_clip_mtx_pkt: MTXPACKET (0xA0), setupMatrices p2 */
+    /* 0x520 */ u32 pkt[0x78];       /* 0x802C9918 vinit_static: pbWinSetup's packet unless pb_spr_use_freelist */
     /* 0x700 */ f32 lightInv[4][4];  /* 0x802C9AF8 gLightColorMtx */
     /* 0x740 */ f32 lightRows[4][4]; /* 0x802C9B38 gLightDirMtx */
     /* 0x780 */ PBWINLIST list;      /* 0x802C9B78 gDefaultWinList */
@@ -120,7 +121,6 @@ extern f32 gCameraMtx[4][4];
 extern PBWINLIST gDefaultWinList;
 extern f32 gLightDirMtx[4][4];
 extern f32 gLightColorMtx[4][4];
-extern u32 gWinPacketScratch[0xD0];
 extern PBWINDOW gWindows[1];
 
 void pbCloseWindow(void);

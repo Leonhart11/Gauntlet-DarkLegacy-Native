@@ -50,7 +50,11 @@ extract:
 force_active:
   - pbg_spare0
   - pbg_spare1
-  - gWinPacketScratch
+  - pb_scrn_clip_mtx_ref
+  - pb_gard_clip_mtx_ref
+  - pb_scrn_clip_mtx_pkt
+  - pb_gard_clip_mtx_pkt
+  - vinit_static
   - PlayerMissileDesc
   - PlayerMissileInfo
   - DmgTypeDesc

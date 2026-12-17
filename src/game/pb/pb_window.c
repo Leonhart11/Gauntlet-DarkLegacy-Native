@@ -253,9 +253,10 @@ static f32 pbAspectRatio(f32 w, f32 h)
 }
 
 /* debugShrink and calcZoom are Xbox pb_window.obj static function names
-   (debugClip is not). pbProjCalc inlines both; the pointer parameters
-   (PROJCALCINFO fields; calcZoom's void*) are a GUESS: the Xbox lists here
-   carry no function types. */
+   (debugClip is not). pbProjCalc inlines both. calcZoom's void* parameter is
+   needed (a PROJCALCINFO* parameter changes the code). GUESS: debugShrink's six
+   field pointers; a single PROJCALCINFO* parameter matches too (tested), and
+   the Xbox lists carry no function types. */
 static inline void debugClip(PBGLOBAL* g, PBWINDEBUG* d, f32* w, f32* h)
 {
     f32* zoom;
@@ -947,15 +948,22 @@ void pbInitWindow(void)
 }
 
 /* .bss. These are defined after all uses, so MWCC lays them out in reverse
- * definition order (gWindows first). The packet scratch after the window
- * (hdr0/hdr1/quad0/quad1/pkt of the PBWINSTATIC view; Xbox pb_window.obj has
- * pb_scrn/pb_gard_clip_mtx_ref/_pkt and vinit_static there) is reached only
- * through the gWindows-based view, so config.yml force_active keeps mwld
- * from stripping it. GUESS: its real split into objects is unknown. */
+ * definition order (gWindows first). The five packet objects after the window
+ * (hdr0/hdr1/quad0/quad1/pkt of the PBWINSTATIC view) take the Xbox
+ * pb_window.obj data names whose sizes they match one for one (Xbox address
+ * gaps 0x10, 0x10, 0xA0, 0xA0, 0x1E0). scrn before gard follows the Xbox
+ * address order and the contents: quad0 gets the window's world_clip, quad1
+ * world_npc with the default clip2npc. They are reached only through the
+ * gWindows-based view, so config.yml force_active keeps mwld from stripping
+ * them. */
 f32 gPerspProjMtx[4][4];
 f32 gCameraMtx[4][4];
 PBWINLIST gDefaultWinList;
 f32 gLightDirMtx[4][4];
 f32 gLightColorMtx[4][4];
-u32 gWinPacketScratch[0xD0];
+u32 vinit_static[0x78];
+u32 pb_gard_clip_mtx_pkt[40];
+u32 pb_scrn_clip_mtx_pkt[40];
+u32 pb_gard_clip_mtx_ref[4];
+u32 pb_scrn_clip_mtx_ref[4];
 PBWINDOW gWindows[1];
