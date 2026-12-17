@@ -121,40 +121,40 @@ s32 stream_playing(void)
 }
 
 /* 0x8004240C */
-void set_stream_looping(s32 v)
+void set_stream_looping(s32 yes)
 {
-    s32 b = v ? 2 : 0;
+    s32 b = yes ? 2 : 0;
     sConfig = (sConfig & 1) | b;
 }
 
 /* 0x80042434 */
-void set_stream_playing(s32 v)
+void set_stream_playing(s32 yes)
 {
-    s32 b = v ? 1 : 0;
+    s32 b = yes ? 1 : 0;
     sConfig = (sConfig & 2) | b;
 }
 
 /* 0x8004245C  cmd 0x17 */
-s32 aud_stream_put_buffer(u8* a, s32 b)
+s32 aud_stream_put_buffer(u8* buf, s32 size)
 {
     memset(rpc_tx_arg_buf, 0, 0x20);
-    rpc_tx_arg_buf[0] = (s32)a;
-    rpc_tx_arg_buf[1] = b;
+    rpc_tx_arg_buf[0] = (s32)buf;
+    rpc_tx_arg_buf[1] = size;
     if (disable_iop != 0) {
-        return b;
+        return size;
     }
     return audIOP(0x17);
 }
 
 /* 0x800424F8  cmd 0x16 */
-s32 aud_stream_set_buffer(s32 a)
+s32 aud_stream_set_buffer(s32 size)
 {
 
     memset(rpc_tx_arg_buf, 0, 0x20);
-    if (a <= 0) {
+    if (size <= 0) {
         return -1;
     }
-    rpc_tx_arg_buf[0] = a;
+    rpc_tx_arg_buf[0] = size;
     aux_update();
     if (disable_iop != 0) {
         memset(rpc_rx_ret_buf, 0, 0x20);
@@ -166,10 +166,10 @@ s32 aud_stream_set_buffer(s32 a)
 }
 
 /* 0x80042588  queue 0x55AB and a | 0xFFFF0000, then flush */
-s32 aud_stream_volume(s32 a)
+s32 aud_stream_volume(s32 volume)
 {
     sndQueueWord(0x55ab);
-    sndQueueWord(a | 0xffff0000);
+    sndQueueWord(volume | 0xffff0000);
     mput_flush();
     return 0;
 }
@@ -190,17 +190,17 @@ s32 aud_stream_rewind(void)
 }
 
 /* 0x80042664  cmd 0xa, arms a frame callback */
-s32 aud_stream_play(s32 a, s32 b, s32 c, DcsResp* cb)
+s32 aud_stream_play(s32 volume, s32 loop, s32 stereo, DcsResp* streamresp)
 {
     s32 r;
 
     memset(rpc_tx_arg_buf, 0, 0x20);
-    if (cb == 0) {
+    if (streamresp == 0) {
         return -3;
     }
-    rpc_tx_arg_buf[0] = a;
-    rpc_tx_arg_buf[1] = b;
-    rpc_tx_arg_buf[2] = c;
+    rpc_tx_arg_buf[0] = volume;
+    rpc_tx_arg_buf[1] = loop;
+    rpc_tx_arg_buf[2] = stereo;
     aux_update();
     if (disable_iop != 0) {
         memset(rpc_rx_ret_buf, 0, 0x20);
@@ -210,26 +210,26 @@ s32 aud_stream_play(s32 a, s32 b, s32 c, DcsResp* cb)
     }
     {
         s32 r2 = rpc_rx_ret_buf[0];
-        *(DcsResp* volatile*)&_resp = cb;
+        *(DcsResp* volatile*)&_resp = streamresp;
         r = r2;
     }
     return r;
 }
 
 /* 0x8004270C  cmd 0x8, by name */
-s32 aud_stream_set_file(char* name, s32 b, s32 c)
+s32 aud_stream_set_file(char* filename, s32 offset, s32 length)
 {
     s32 rv = -4;
 
     memset(rpc_tx_arg_buf, 0, 0x20);
-    if (name == 0) {
+    if (filename == 0) {
         rv = -1;
     } else if (sBankLock == 0) {
-        strncpy(rpc_string, name, 0x3ff);
+        strncpy(rpc_string, filename, 0x3ff);
         rpc_tx_arg_buf[0] = (s32)rpc_string;
         rpc_tx_arg_buf[1] = strlen(rpc_string) + 1;
-        rpc_tx_arg_buf[2] = b;
-        rpc_tx_arg_buf[3] = c;
+        rpc_tx_arg_buf[2] = offset;
+        rpc_tx_arg_buf[3] = length;
         aux_update();
         if (disable_iop != 0) {
             memset(rpc_rx_ret_buf, 0, 0x20);
@@ -270,7 +270,7 @@ s32 aud_stop_all_sounds(void)
 }
 
 /* 0x80042940  queue count words plus a DcsResp completed by the flush */
-s32 aud_mput_cb(s32* items, s32 count, DcsResp* tag)
+s32 aud_mput_cb(s32* buf, s32 bufsize, DcsResp* dcsresp)
 {
     s32 i;
 
@@ -280,38 +280,38 @@ s32 aud_mput_cb(s32* items, s32 count, DcsResp* tag)
     if (_mresp_z >= 0x20) {
         return 0;
     }
-    for (i = 0; i < count; i++) {
-        sndQueueWord(items[i]);
+    for (i = 0; i < bufsize; i++) {
+        sndQueueWord(buf[i]);
     }
-    _mresp[_mresp_z++] = tag;
+    _mresp[_mresp_z++] = dcsresp;
     mput_flush();
-    return count;
+    return bufsize;
 }
 
 /* 0x800429F4 */
-s32 aud_mput(u32* items, s32 count)
+s32 aud_mput(u32* buf, s32 bufsize)
 {
     s32 i;
 
-    for (i = 0; i < count; i++) {
-        sndQueueWord(items[i]);
+    for (i = 0; i < bufsize; i++) {
+        sndQueueWord(buf[i]);
     }
     mput_flush();
-    return count;
+    return bufsize;
 }
 
 /* 0x80042A5C  cmd 0x4, by name */
-s32 aud_load_bank(char* name, s32 b, s32 c, DcsResp* outp, s32 mode)
+s32 aud_load_bank(char* filename, s32 offset, s32 length, DcsResp* dcsresp, s32 play_while_loading)
 {
     if (_dcsresp != 0) {
         return -1;
     }
     memset(rpc_tx_arg_buf, 0, 0x20);
-    strncpy(rpc_string, name, 0x3ff);
+    strncpy(rpc_string, filename, 0x3ff);
     rpc_tx_arg_buf[0] = (s32)rpc_string;
     rpc_tx_arg_buf[1] = strlen(rpc_string) + 1;
-    rpc_tx_arg_buf[2] = b;
-    rpc_tx_arg_buf[3] = c;
+    rpc_tx_arg_buf[2] = offset;
+    rpc_tx_arg_buf[3] = length;
     aux_update();
     if (disable_iop != 0) {
         memset(rpc_rx_ret_buf, 0, 0x20);
@@ -323,19 +323,19 @@ s32 aud_load_bank(char* name, s32 b, s32 c, DcsResp* outp, s32 mode)
         u32 value = rpc_rx_ret_buf[0];
         s32 r = value;
         if ((s32)value >= 0) {
-            outp->status = rpc_rx_ret_buf[1];
-            _dcsresp = outp;
+            dcsresp->status = rpc_rx_ret_buf[1];
+            _dcsresp = dcsresp;
         }
         return r;
     }
 }
 
 /* 0x80042B3C  cmd 0x7 */
-s32 aud_bank_info(s32 a, u16* w1, u16* w2)
+s32 aud_bank_info(s32 bankidx, u16* first, u16* num)
 {
 
     memset(rpc_tx_arg_buf, 0, 0x20);
-    rpc_tx_arg_buf[0] = a;
+    rpc_tx_arg_buf[0] = bankidx;
     if (disable_iop == 0) {
         s32 r;
         aux_update();
@@ -346,12 +346,12 @@ s32 aud_bank_info(s32 a, u16* w1, u16* w2)
             IOPHandleAudioRequest(0x7, rpc_tx_arg_buf, rpc_rx_ret_buf);
         }
         r = rpc_rx_ret_buf[0];
-        *w1 = rpc_rx_ret_buf[1];
-        *w2 = rpc_rx_ret_buf[2];
+        *first = rpc_rx_ret_buf[1];
+        *num = rpc_rx_ret_buf[2];
         return r;
     }
-    *w1 = 0;
-    *w2 = 0;
+    *first = 0;
+    *num = 0;
     return -1;
 }
 
@@ -412,7 +412,7 @@ s32 aud_reset(void)
 }
 
 /* 0x80042DF8  per-frame poll / cmd 0x2 */
-s32 aud_poll(f32 time)
+s32 aud_poll(f32 dtime)
 {
     adsPoll();
     if (sReset != 0) {
@@ -446,11 +446,11 @@ s32 aud_poll(f32 time)
 }
 
 /* 0x80042F18  cmd 0x3 */
-s32 aud_set_output_mode(s32 a)
+s32 aud_set_output_mode(s32 stereo)
 {
 
     memset(rpc_tx_arg_buf, 0, 0x20);
-    rpc_tx_arg_buf[0] = a;
+    rpc_tx_arg_buf[0] = stereo;
     aux_update();
     if (disable_iop != 0) {
         memset(rpc_rx_ret_buf, 0, 0x20);

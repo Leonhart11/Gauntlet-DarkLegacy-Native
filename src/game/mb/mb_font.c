@@ -62,7 +62,7 @@ static MBTextMsg messages[500];
 static s32 lock_message_count[8];
 MBFont* fonts[35];
 
-s32 MBFontStringWidth(const char* str);
+s32 MBFontStringWidth(const char* ss);
 
 s32 MBFontMsgSetAlpha(MBTextMsg* msg, u32 alpha) {
     u32 old = msg->color;
@@ -73,16 +73,16 @@ s32 MBFontMsgSetAlpha(MBTextMsg* msg, u32 alpha) {
     return old;
 }
 
-s32 MBFontHeight(s32 font) {
-    if (font < 0) {
-        font = current_font_index;
+s32 MBFontHeight(s32 fontidx) {
+    if (fontidx < 0) {
+        fontidx = current_font_index;
     }
-    return fonts[font]->height;
+    return fonts[fontidx]->height;
 }
 
-s32 MBFontStringWidth(const char* str) {
+s32 MBFontStringWidth(const char* ss) {
     s32 total = 0;
-    const u8* p = (const u8*)str;
+    const u8* p = (const u8*)ss;
     MBFont* font;
     s32 c;
     s32 width;
@@ -361,11 +361,11 @@ void MBRenderText(void)
     MBEndBlits();
 }
 
-s32 MBSetFont(s32 font) {
+s32 MBSetFont(s32 index) {
     s32 prevFont;
 
     prevFont = current_font_index;
-    current_font_index = font;
+    current_font_index = index;
     return prevFont;
 }
 
@@ -403,23 +403,23 @@ s32 MBSetFontAlpha(u32 alpha) {
     return old << 1;
 }
 
-void MBSetFontScale(f32 xscale, f32 yscale) {
-    if (xscale > 0.0f) {
-        scaleX = xscale;
+void MBSetFontScale(f32 scale_x, f32 scale_y) {
+    if (scale_x > 0.0f) {
+        scaleX = scale_x;
     }
-    if (yscale > 0.0f) {
-        scaleY = yscale;
+    if (scale_y > 0.0f) {
+        scaleY = scale_y;
     }
 }
 
-void MBSetFontScaleSpace(f32 xscale, f32 yscale) {
-    if (xscale > 0.0f) {
-        scaleX_sp = xscale;
-        scaleX = xscale;
+void MBSetFontScaleSpace(f32 scale_x, f32 scale_y) {
+    if (scale_x > 0.0f) {
+        scaleX_sp = scale_x;
+        scaleX = scale_x;
     }
-    if (yscale > 0.0f) {
-        scaleY_sp = yscale;
-        scaleY = yscale;
+    if (scale_y > 0.0f) {
+        scaleY_sp = scale_y;
+        scaleY = scale_y;
     }
 }
 
@@ -499,7 +499,7 @@ MBTextMsg* MBDrawText(s32 x, s32 y, const char* str) {
 
 
 
-s32 MBNewFont(MBFontDef* desc, s32 key, s32 n, s32 perRow) {
+s32 MBNewFont(MBFontDef* font_info, s32 space, s32 font_max, s32 blit_max) {
     s32 i;
     MBGlyphDef* cell;
     MBFont* set;
@@ -516,7 +516,7 @@ s32 MBNewFont(MBFontDef* desc, s32 key, s32 n, s32 perRow) {
     su = 0.125f;
     tex = NULL;
     sv = su;
-    base = MBCreateBlit(0, MBOX_FindTexture_Err(desc->texname, &tex, 1), 0, 0, -1, -1);
+    base = MBCreateBlit(0, MBOX_FindTexture_Err(font_info->texname, &tex, 1), 0, 0, -1, -1);
     if (base == NULL) {
         FatalErrorC("MBNewFont: MBNewBlit failed", 0x800000);
     }
@@ -525,9 +525,9 @@ s32 MBNewFont(MBFontDef* desc, s32 key, s32 n, s32 perRow) {
         sv = 1.0 / tex->Height;
     }
 
-    c = desc->glyphs;
+    c = font_info->glyphs;
     max = 0;
-    for (j = 0; j < n && (id = c->code) != 0; j++, c++) {
+    for (j = 0; j < font_max && (id = c->code) != 0; j++, c++) {
         if (id > max) {
             max = id;
         }
@@ -539,16 +539,16 @@ s32 MBNewFont(MBFontDef* desc, s32 key, s32 n, s32 perRow) {
     set->cells = AllocMem(max * 0x24);
     set->count = max;
     memset(set->cells, 0, max * 0x24);
-    if (desc->flags & 0x100) {
+    if (font_info->flags & 0x100) {
         set->flags |= 1;
     }
-    set->height = desc->flags & 0xFF;
+    set->height = font_info->flags & 0xFF;
 
-    cell = desc->glyphs;
-    for (i = 0; i < n && (id = cell->code) != 0; i++, cell++) {
+    cell = font_info->glyphs;
+    for (i = 0; i < font_max && (id = cell->code) != 0; i++, cell++) {
         item = (MBBlitCell *)((u8*)set->cells + id * 0x24);
         memcpy(item, base, 0x24);
-        MBBlitSetTex((MBBlit *)item, -1, i / perRow);
+        MBBlitSetTex((MBBlit *)item, -1, i / blit_max);
         MBBlitSetSize((MBBlit *)item, cell->w, set->height);
         item->w = cell->w;
         item->h = set->height;
@@ -560,7 +560,7 @@ s32 MBNewFont(MBFontDef* desc, s32 key, s32 n, s32 perRow) {
     if (current_font_index < 0) {
         current_font_index = font_count;
     }
-    mbfont_space[font_count] = key;
+    mbfont_space[font_count] = space;
     fonts[font_count] = set;
     font_count++;
     if (font_count >= 0x23) {
@@ -583,7 +583,7 @@ typedef struct MBBlitCellU {
     u8 pad[0x10];
 } MBBlitCellU;
 
-void MBFontUpdateWindow(f32 sx, f32 sy) {
+void MBFontUpdateWindow(f32 scalex, f32 scaley) {
     s32 i, j;
 
     for (i = 0; i < font_count; i++) {
@@ -591,11 +591,11 @@ void MBFontUpdateWindow(f32 sx, f32 sy) {
         for (j = 0; j < g->count; j++) {
             MBBlitCellU* e = &((MBBlitCellU*)g->cells)[j];
             if (e->width != 0 && !(e->flags & 0x40)) {
-                e->x = (s32)(e->x * sx);
-                e->y = (s32)(e->y * sy);
-                e->width = (s32)(e->width * sx);
+                e->x = (s32)(e->x * scalex);
+                e->y = (s32)(e->y * scaley);
+                e->width = (s32)(e->width * scalex);
                 if (!(e->flags & 0x100)) {
-                    s32 h = e->height * sy;
+                    s32 h = e->height * scaley;
                     e->height = h;
                 }
             }

@@ -644,7 +644,7 @@ static inline s32 StartFXSub_Death(DeathFxPool *t, s32 snd, s32 flags) {
     if (entry->atree != 0) {
         idx = StartFXTree((void *)entry->atree, 0, 0, flags | 0x800, 10.0f);
         if (idx >= 0) {
-            MBTreeSetZsortAdd((void *)t->slots[idx].node, entry->zmod, 1);
+            MBTreeSetZMod((void *)t->slots[idx].node, entry->zmod, 1);
             MBTreeSetAlpha((void *)t->slots[idx].node, entry->alpha, 1);
             t->slots[idx].type = snd;
         }
@@ -814,7 +814,7 @@ s32 StartEnemyDeathFX(f32 *mat) {
         fxp += off;
         /* Effects[idx].node; typed, the code changes (same length) */
         node = *(s32 *)(fxp += 2996);
-        MBTreeSetZsortAdd((void *)node, q->zmod, 1);
+        MBTreeSetZMod((void *)node, q->zmod, 1);
         MBTreeSetAlpha((void *)(*(s32 *)fxp), q->alpha, 1);
         fxp = base + off;
         ((Effect *)(fxp + 2976))->type = 88;
@@ -887,7 +887,7 @@ static inline s32 StartFXSub_EnemyAtk(s32 type, s32 pos, s32 flags, s32 treeflag
     if (entry->atree != 0) {
         idx = StartFXTree((void *)entry->atree, (f32 *)pos, flags, treeflags, 0.0f);
         if (idx >= 0) {
-            MBTreeSetZsortAdd((void *)t->slots[idx].node, entry->zmod, 1);
+            MBTreeSetZMod((void *)t->slots[idx].node, entry->zmod, 1);
             MBTreeSetAlpha((void *)t->slots[idx].node, entry->alpha, 1);
             t->slots[idx].type = type;
         }
@@ -921,7 +921,7 @@ static inline s32 StartFXSub_Gen(s32 type, s32 pos, s32 flags, s32 treeflags) {
     if (entry->atree != 0) {
         idx = StartFXTree((void *)entry->atree, (f32 *)pos, flags, treeflags, 0.0f);
         if (idx >= 0) {
-            MBTreeSetZsortAdd((void *)t->slots[idx].node, entry->zmod, 1);
+            MBTreeSetZMod((void *)t->slots[idx].node, entry->zmod, 1);
             MBTreeSetAlpha((void *)t->slots[idx].node, entry->alpha, 1);
             t->slots[idx].type = type;
         }
@@ -961,7 +961,7 @@ static inline s32 StartFXSub_Gem(GenFxPool *t, s32 id, s32 pos, s32 flags, s32 t
     if (entry->atree) {
         idx = StartFXTree((void *)entry->atree, (f32 *)pos, flags, treeflags, 0.0f);
         if (idx >= 0) {
-            MBTreeSetZsortAdd((void *)t->slots[idx].node, entry->zmod, 1);
+            MBTreeSetZMod((void *)t->slots[idx].node, entry->zmod, 1);
             MBTreeSetAlpha((void *)t->slots[idx].node, entry->alpha, 1);
             t->slots[idx].type = id;
         }
@@ -1030,7 +1030,7 @@ static inline s32 StartFXSub_Bag(BagFxPool *data, s32 sound, s32 pos, s32 flags,
     if (handle != 0) {
         idx = StartFXTree((void *)handle, (f32 *)pos, flags, treeflags, vol);
         if (idx >= 0) {
-            MBTreeSetZsortAdd((void *)data->entries[idx].node, snd->zmod, 1);
+            MBTreeSetZMod((void *)data->entries[idx].node, snd->zmod, 1);
             MBTreeSetAlpha((void *)data->entries[idx].node, snd->alpha, 1);
             data->entries[idx].type = sound;
         }
@@ -1127,7 +1127,7 @@ static inline s32 StartFXSub_Enter(s32 pos, s32 flags, s32 state) {
     if (sub->atree != 0) {
         idx = StartFXTree((void *)sub->atree, (f32 *)pos, 0, flags, 0.0f);
         if (idx >= 0) {
-            MBTreeSetZsortAdd((void *)data->ents[idx].node, sub->zmod, 1);
+            MBTreeSetZMod((void *)data->ents[idx].node, sub->zmod, 1);
             MBTreeSetAlpha((void *)data->ents[idx].node, sub->alpha, 1);
             data->ents[idx].type = state;
         }
@@ -1203,7 +1203,7 @@ static inline s32 StartFXSubHeader_Block(BlockFxPool *t, BlockFxHeader *entry, s
     if (entry->atree != 0) {
         idx = StartFXTree((void *)entry->atree, 0, 0, flags, f);
         if (idx >= 0) {
-            MBTreeSetZsortAdd((void *)t->ents[idx].node, entry->zmod, 1);
+            MBTreeSetZMod((void *)t->ents[idx].node, entry->zmod, 1);
             MBTreeSetAlpha((void *)t->ents[idx].node, entry->alpha, 1);
             t->ents[idx].type = snd;
         }
@@ -1284,7 +1284,7 @@ static inline s32 StartFXSub_Combo(ComboFxPool *data, s32 pos, s32 sound, s32 fl
     if (sub->atree != 0) {
         idx = StartFXTree((void *)sub->atree, (f32 *)pos, 0, flags, 0.0f);
         if (idx >= 0) {
-            MBTreeSetZsortAdd((void *)data->entries[idx].node, sub->zmod, 1);
+            MBTreeSetZMod((void *)data->entries[idx].node, sub->zmod, 1);
             MBTreeSetAlpha((void *)data->entries[idx].node, sub->alpha, 1);
             data->entries[idx].type = sound;
         }
@@ -1379,7 +1379,7 @@ static inline s32 StartFXSub_LevelUp(s32 pos, s32 sound, s32 flags) {
     if (sub->atree != 0) {
         idx = StartFXTree((void *)sub->atree, (f32 *)pos, 0, flags, 0.0f);
         if (idx >= 0) {
-            MBTreeSetZsortAdd((void *)data->ents[idx].node, sub->zmod, 1);
+            MBTreeSetZMod((void *)data->ents[idx].node, sub->zmod, 1);
             MBTreeSetAlpha((void *)data->ents[idx].node, sub->alpha, 1);
             data->ents[idx].type = sound;
         }
@@ -1597,7 +1597,7 @@ static inline s32 StartFXSub_MagicHeal(s32 pos, s32 flags, s32 state) {
     if (sub->atree != 0) {
         idx = StartFXTree((void *)sub->atree, (f32 *)pos, 0, flags, 0.0f);
         if (idx >= 0) {
-            MBTreeSetZsortAdd((mbnode *)data->ents[idx].node, sub->zmod, 1);
+            MBTreeSetZMod((mbnode *)data->ents[idx].node, sub->zmod, 1);
             MBTreeSetAlpha((mbnode *)data->ents[idx].node, sub->alpha, 1);
             data->ents[idx].type = state;
         }
@@ -1667,7 +1667,7 @@ static inline s32 StartFXSub_MagicPlayer(s32 pos, s32 flags, s32 state) {
     if (sub->atree != 0) {
         idx = StartFXTree((void *)sub->atree, (f32 *)pos, 0, flags, 0.0f);
         if (idx >= 0) {
-            MBTreeSetZsortAdd((void *)data->ents[idx].node, sub->zmod, 1);
+            MBTreeSetZMod((void *)data->ents[idx].node, sub->zmod, 1);
             MBTreeSetAlpha((void *)data->ents[idx].node, sub->alpha, 1);
             data->ents[idx].type = state;
         }
@@ -1754,7 +1754,7 @@ static inline s32 StartFXSub_ThrowMagic(ThrowMagicFxPool *data, s32 id, s32 pos)
         if (def->atree != 0) {
             idx = StartFXTree((void *)def->atree, (f32 *)pos, 0x20010E, 0x800, 0.667f);
             if (idx >= 0) {
-                MBTreeSetZsortAdd((mbnode *)data->entries[idx].node, def->zmod, 1);
+                MBTreeSetZMod((mbnode *)data->entries[idx].node, def->zmod, 1);
                 MBTreeSetAlpha((mbnode *)data->entries[idx].node, def->alpha, 1);
                 data->entries[idx].type = id;
             }
@@ -2121,7 +2121,7 @@ static inline s32 StartFXSub_Suicide(SuicideFxPool* data, f32* pos)
     if ((at = hdr->atree) != NULL) {
         ret = StartFXTree(at, pos, 41, 0x880, 0.0f);
         if (ret >= 0) {
-            MBTreeSetZsortAdd(page->fx[ret].node, hdr->zmod, 1);
+            MBTreeSetZMod(page->fx[ret].node, hdr->zmod, 1);
             MBTreeSetAlpha(page->fx[ret].node, hdr->alpha, 1);
             page->fx[ret].type = (fx_type)22;
         }
@@ -2431,7 +2431,7 @@ static inline s32 StartFXSubN(s32 type, f32 *pos, u32 fla, u32 flb, f32 vol) {
     }
     h = &EffectHeaders[type];
     if (h->atree != NULL && (idx = StartFXTree(h->atree, pos, fla, flb, vol)) >= 0) {
-        MBTreeSetZsortAdd(Effects[idx].node, h->zmod, 1);
+        MBTreeSetZMod(Effects[idx].node, h->zmod, 1);
         MBTreeSetAlpha(Effects[idx].node, h->alpha, 1);
         Effects[idx].type = (fx_type)type;
     }
@@ -2662,7 +2662,7 @@ static inline s32 playEntry(s32 type, s32 pos, s32 flags, s32 treeflags) {
     if (entry->atree != 0) {
         idx = StartFXTree((void *)entry->atree, (f32 *)pos, flags, treeflags, 0.0f);
         if (idx >= 0) {
-            MBTreeSetZsortAdd((void *)t->slots[idx].node, entry->zmod, 1);
+            MBTreeSetZMod((void *)t->slots[idx].node, entry->zmod, 1);
             MBTreeSetAlpha((void *)t->slots[idx].node, entry->alpha, 1);
             t->slots[idx].type = type;
         }
@@ -2723,7 +2723,7 @@ static inline s32 StartFXSub_Missile(s32 sound, s32 pos, s32 flags, f32 vol) {
     if (sub->atree != 0) {
         idx = StartFXTree((void *)sub->atree, (f32 *)pos, flags, 0x800, vol);
         if (idx >= 0) {
-            MBTreeSetZsortAdd((void *)data->ents[idx].node, sub->zmod, 1);
+            MBTreeSetZMod((void *)data->ents[idx].node, sub->zmod, 1);
             MBTreeSetAlpha((void *)data->ents[idx].node, sub->alpha, 1);
             data->ents[idx].type = sound;
         }
@@ -3040,7 +3040,7 @@ static inline s32 StartFXSub_WallHit(s32 pos, s32 sound, s32 flags) {
     if (sub->atree != 0) {
         idx = StartFXTree((void *)sub->atree, (f32 *)pos, 0, flags, 0.0f);
         if (idx >= 0) {
-            MBTreeSetZsortAdd((void *)data->ents[idx].node, sub->zmod, 1);
+            MBTreeSetZMod((void *)data->ents[idx].node, sub->zmod, 1);
             MBTreeSetAlpha((void *)data->ents[idx].node, sub->alpha, 1);
             data->ents[idx].type = sound;
         }
@@ -3097,7 +3097,7 @@ static inline s32 StartFXSub_PlayerHit(PlayerHitFxPool *data, s32 pos, s32 sound
     sub = &data->subs[sound];
     if (sub->atree != 0) {
         if ((idx = StartFXTree((void *)sub->atree, (f32 *)pos, 0, 0x880, 0.0f)) >= 0) {
-            MBTreeSetZsortAdd((void *)data->entries[idx].node, sub->zmod, 1);
+            MBTreeSetZMod((void *)data->entries[idx].node, sub->zmod, 1);
             MBTreeSetAlpha((void *)data->entries[idx].node, sub->alpha, 1);
             data->entries[idx].type = sound;
         }
@@ -3143,7 +3143,7 @@ static inline s32 StartFXSub_ItemHit(GenFxPool *t, s32 type, s32 pos, s32 flags,
     if (entry->atree != 0) {
         idx = StartFXTree((void *)entry->atree, (f32 *)pos, flags, treeflags, 0.0f);
         if (idx >= 0) {
-            MBTreeSetZsortAdd((void *)t->slots[idx].node, entry->zmod, 1);
+            MBTreeSetZMod((void *)t->slots[idx].node, entry->zmod, 1);
             MBTreeSetAlpha((void *)t->slots[idx].node, entry->alpha, 1);
             t->slots[idx].type = type;
         }
@@ -3216,7 +3216,7 @@ static inline s32 StartFXSub_EnemyHit(EnemyHitFxPool *data, s32 pos, s32 sound, 
     if (sub->atree != 0) {
         idx = StartFXTree((void *)sub->atree, (f32 *)pos, 0, flags, 0.0f);
         if (idx >= 0) {
-            MBTreeSetZsortAdd((void *)data->entries[idx].node, sub->zmod, 1);
+            MBTreeSetZMod((void *)data->entries[idx].node, sub->zmod, 1);
             MBTreeSetAlpha((void *)data->entries[idx].node, sub->alpha, 1);
             data->entries[idx].type = sound;
         }
@@ -3281,7 +3281,7 @@ s32 AddEnemyHitCol(f32 *pos, f32 *mat, s32 dmgtype, s32 kill, s32 etype, f32 hht
         *(f32 *)(ent->node + 0x44) = vol;
         *(f32 *)(ent->node + 0x48) = vol;
     }
-    MBTreeSetZsortAdd((void *)ent->node, 0.5 + vol * data->subs[type].zmod, 1);
+    MBTreeSetZMod((void *)ent->node, 0.5 + vol * data->subs[type].zmod, 1);
     return idx;
 }
 #undef fw_color
@@ -3359,7 +3359,7 @@ s32 StartFXSub(s32 type, f32 *pos, s32 flags, s32 mbflags, f32 maxlen) {
     if (entry->atree != 0) {
         idx = StartFXTree((void *)entry->atree, (f32 *)pos, flags, mbflags, maxlen);
         if (idx >= 0) {
-            MBTreeSetZsortAdd((void *)t->slots[idx].node, entry->zmod, 1);
+            MBTreeSetZMod((void *)t->slots[idx].node, entry->zmod, 1);
             MBTreeSetAlpha((void *)t->slots[idx].node, entry->alpha, 1);
             t->slots[idx].type = type;
         }
@@ -3473,7 +3473,7 @@ static inline s32 StartFXSub_ProcessEffects(s32 type, f32* pos, u32 fla, u32 flb
     if (h->atree != NULL && (idx = StartFXTree(h->atree, pos, fla, flb, time)) >= 0) {
         ef = (Effect*)((char*)page->fx + idx * sizeof(Effect));
         np = &ef->node;
-        MBTreeSetZsortAdd(*np, h->zmod, 1);
+        MBTreeSetZMod(*np, h->zmod, 1);
         MBTreeSetAlpha(*np, h->alpha, 1);
         ef->type = (fx_type)type;
     }
@@ -3499,7 +3499,7 @@ static inline s32 StartFXSubGutsH(EffectHeader* h, s32 type, f32* pos, u32 fla, 
     if (h->atree != NULL && (idx = StartFXTree(h->atree, pos, fla, flb, time)) >= 0) {
         ef = (Effect*)((char*)page->fx + idx * sizeof(Effect));
         np = &ef->node;
-        MBTreeSetZsortAdd(*np, h->zmod, 1);
+        MBTreeSetZMod(*np, h->zmod, 1);
         MBTreeSetAlpha(*np, h->alpha, 1);
         ef->type = (fx_type)type;
     }
@@ -4857,7 +4857,7 @@ void ChangeEffect(s32 idx, s32 hdridx, s32 mbflags) {
         AtreeDelete((atree *)&s->atree);
         s->atree = (void **)AtreeInit((void *)e->atree, (void *)(&s->atree), 0, 0);
         MBNodeSetParent((void *)*s->atree, (void *)s->node);
-        MBTreeSetZsortAdd((void *)s->node, e->zmod, 1);
+        MBTreeSetZMod((void *)s->node, e->zmod, 1);
         MBTreeSetAlpha((void *)s->node, e->alpha, 1);
         if (v != 0) {
             MBTreeSetAmbientAdd((void *)s->node, v, 1);

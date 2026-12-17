@@ -55,18 +55,18 @@ extern s32 sNumChains;
 extern s32 sample_z;
 extern s32 bank_z;
 
-s32 sampleEEToSpu(MemListNode* node, s32 addr);
-s32 sampleSpuToEE(DcsSample* sample, s32 unused);
-s32 BankParseHeader(BankHeader* hdr, s32* isVbnk, s32* type);
+s32 sampleEEToSpu(MemListNode* blkEE, s32 data);
+s32 sampleSpuToEE(DcsSample* blkSPU, s32 data);
+s32 BankParseHeader(BankHeader* bank, s32* swap, s32* version);
 void dcsSampleCallback(void);
 void dcsAramCallback(void);
-s32 VoiceStop(s32 mask);
-s32 VoicePan(s32 chmask, s16 target);
+s32 VoiceStop(s32 voice_mask);
+s32 VoicePan(s32 voice_mask, s16 pan);
 /* dcs.c passes three words of its reply (output + 5, + 4, + 3); only the
  * first is written. */
-void BankQueryMem(s32* high, s32* current, s32* low);
-s32 BankInfo(s32 bank, s32* first, s32* count);
-s32 BankPlay(s32 call, s32 volpan, s32 priority);
+void BankQueryMem(s32* spu, s32* iop, s32* ee);
+s32 BankInfo(s32 bank, s32* first, s32* n);
+s32 BankPlay(s32 n, s32 volpan, s32 pri);
 s32 BankUnloadAll(void);
 void BankUnloadTop(void);
 s32 BankUnload(s32 bank);
@@ -74,27 +74,27 @@ s32 BankUnload(s32 bank);
  * argument and keeps its own declaration (adding the parameter to the
  * definition grows BankLoad's frame by 8 bytes). */
 void BankCancelLoad(void);
-s32 BankInit(u32* params);
-s32 readVags(FileBuf* file, BankHeader* hdr);
+s32 BankInit(u32* info);
+s32 readVags(FileBuf* file, BankHeader* vbk);
 s32 readCalls(FileBuf* file, BankHeader* hdr);
-s32 callFixup(s32 first, s32 shift);
+s32 callFixup(s32 iBase, s32 delta);
 void bankPoll(void);
-s32 voiceFind(s32 priority);
+s32 voiceFind(s32 pri);
 s32 voicePlayNextSample(s32 voice);
-s32 sampleSpuToSpu(void* sample, s32 addr);
+s32 sampleSpuToSpu(void* blkSPU, s32 addr);
 void dcsAramReadTop(void* dst, u32 len);
 void dcsAramWriteTop(void* src, u32 len);
 void dcsAramWrite(void* src, u32 dst, u32 len);
 void dcsAramRead(u32 src, void* dst, u32 len);
 s32 samplePlayOnVoice(s32 voice);
-void SetChannelVolume(s32 voice, u32 left, u32 right);
+void SetChannelVolume(s32 voice, u32 VolL, u32 VolR);
 void voiceSetVolPan(s32 idx);
 BOOL voiceInUse(s32 voice);
-s32 VagParseHeader(FileBuf* file, VagHeader* hdr, DcsSample* info);
+s32 VagParseHeader(FileBuf* file, VagHeader* vag, DcsSample* sample);
 void FileBufAsync(void* file, s32 async);
-void skew_correct(u32 input);
-s32 VoiceVolume(s32 mask, s32 target);
-s32 BankReadHeader(FileBuf* file, BankHeader* hdr);
+void skew_correct(u32 arg);
+s32 VoiceVolume(s32 voice_mask, s32 vol);
+s32 BankReadHeader(FileBuf* file, BankHeader* bank);
 
 #ifdef __cplusplus
 }

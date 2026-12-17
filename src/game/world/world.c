@@ -1182,7 +1182,7 @@ void* NewWorldObject(WorldObj* obj, WorldObj* parent) {
         MBTreeSetFlags((mbnode *)node, 1, 0);
     }
     if (obj->flags & 0x400) {
-        MBTreeSetZsortAdd((mbnode *)node, -2, 1);
+        MBTreeSetZMod((mbnode *)node, -2, 1);
     }
     return node;
 }

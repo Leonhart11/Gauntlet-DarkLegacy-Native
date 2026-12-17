@@ -68,17 +68,17 @@ typedef union PolyContextSlot {
 
 extern PolyContextSlot MBPolyDefaultNode;
 
-PolyHeader* MBCreatePolyHeader(s32 capacity);
-void MBPolyInstUpdateTex(PolyInstance* inst, s32 tex);
-void DoPolyInst(PolyInstance* inst, s32 mode, s32 phase);
-void PolyXfrmVerts(PolyVert* verts, s32 count);
-void MBInitPolys(BOOL useHash);
-PolyInstance* MBNewPoly(PolyContext* ctx, s32 type, s32 tex, f32* verts);
-void MBRemovePolyInst(PolyInstance* inst);
-void MBPolyInstSetColorAlpha(PolyInstance* inst, u32 color, s32 alpha);
-void MBPolyInstUpdateVerts(PolyInstance* inst, s32 count, f32* src);
-s32 MBDrawPolyInsts(PolyContext* ctx);
-s32 DoPolyInstSub(PolyInstance* inst, s32 useScratch);
+PolyHeader* MBCreatePolyHeader(s32 maxverts);
+void MBPolyInstUpdateTex(PolyInstance* poly, s32 texidx);
+void DoPolyInst(PolyInstance* poly, s32 type, s32 border);
+void PolyXfrmVerts(PolyVert* verts, s32 nverts);
+void MBInitPolys(BOOL create);
+PolyInstance* MBNewPoly(PolyContext* node, s32 nverts, s32 texidx, f32* xyz);
+void MBRemovePolyInst(PolyInstance* poly);
+void MBPolyInstSetColorAlpha(PolyInstance* poly, u32 color, s32 alpha);
+void MBPolyInstUpdateVerts(PolyInstance* poly, s32 nverts, f32* xyz);
+s32 MBDrawPolyInsts(PolyContext* node);
+s32 DoPolyInstSub(PolyInstance* poly, s32 noregs);
 
 #ifdef __cplusplus
 }

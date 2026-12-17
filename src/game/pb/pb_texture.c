@@ -81,8 +81,8 @@ void GXInitTlutObj(void *tlut, void *lut, s32 fmt, u16 n);
 void GXLoadTlut(void *tlut, s32 region);
 void *memset(void *, int, unsigned long);
 s32 pbAllocTlutRegion(u8 type, u32 id);
-s32 pbLoadTex(u32 id);
-void pbDeleteModelTextures(s32 idx);
+s32 pbLoadTex(u32 texidx);
+void pbDeleteModelTextures(s32 model);
 void pbInitTlutRegions(void);
 void pbSetupTextures(s32 id);
 
@@ -365,8 +365,8 @@ void pbDeleteTexture(s32 texidx) {
 
 }
 
-void pbDeleteModelTextures(s32 idx) {
-    PBMODELINFO *ent = &pbg->model_p->info[idx];
+void pbDeleteModelTextures(s32 model) {
+    PBMODELINFO *ent = &pbg->model_p->info[model];
     MODELHEADER *obj;
     PbTextureObject *elems;
     u32 i;
@@ -395,7 +395,7 @@ void pbDeleteModelTextures(s32 idx) {
     }
 }
 
-void pbSetupTexture(s32 idx) {
+void pbSetupTexture(s32 model) {
     PBMODELINFO *slot;
     s32 off;
     s8 id;
@@ -404,13 +404,13 @@ void pbSetupTexture(s32 idx) {
     s32 add;
     u32 i;
 
-    slot = &pbg->model_p->info[idx];
+    slot = &pbg->model_p->info[model];
     obj = slot->header;
     if (slot->unready > 7) {
         return;
     }
     add = obj->dataShift;
-    id = idx;
+    id = model;
     for (i = 0; i < obj->romtex_cnt; i++) {
         off = i * sizeof(MBRomTexture);
         e = &obj->romtexs[i];
@@ -423,7 +423,7 @@ void pbSetupTexture(s32 idx) {
             e->data = (void *)(add + (s32)e->data);
         }
     }
-    pbSetupTextures(idx);
+    pbSetupTextures(model);
 }
 
 void pbLoadLightMaps(void) {
@@ -489,10 +489,10 @@ void pbLoadPalettes(void) {
     }
 }
 
-s32 pbLoadTex(u32 id) {
+s32 pbLoadTex(u32 texidx) {
     PBGLOBAL *mgr = pbg;
-    u32 hi = id >> 16;
-    u32 lo = id & 0xFFFF;
+    u32 hi = texidx >> 16;
+    u32 lo = texidx & 0xFFFF;
     u8 flag = 1;
     u8 dirty;
     MBRomTexture *item;
@@ -505,7 +505,7 @@ s32 pbLoadTex(u32 id) {
     s32 i;
     s32 end;
 
-    item = PbRomTexAt(mgr, id);
+    item = PbRomTexAt(mgr, texidx);
     if (mgr->model_p->info[hi].unready != 0 || (item->flags & 0x100)) {
         hi = 0;
         lo = 0;
@@ -574,10 +574,10 @@ s32 pbLoadTex(u32 id) {
     return 1;
 }
 
-s32 pbTexLoaded(s32 model, s32 tex, s32 mask) {
+s32 pbTexLoaded(s32 model, s32 index, s32 mask) {
     s32 i;
     s32 bit;
-    mask &= ((MODELHEADER *)pbg->model_p->info[model].header)->texbits[tex];
+    mask &= ((MODELHEADER *)pbg->model_p->info[model].header)->texbits[index];
     if (mask != 0) {
         i = 0;
         bit = 1;
@@ -599,24 +599,24 @@ s32 MBGetTexMipK(void) {
     return pbg->texture_p->mip_k;
 }
 
-void pbRemoveAllTextures(s32 lock) {
+void pbRemoveAllTextures(s32 level) {
     PBGLOBAL *p = pbg;
 
     sNum16EntryPalettes = 0;
     sNum256EntryPalettes = 0;
     memset(sTextureCacheEntries, 0, 0x24);
-    for (model_count = lock_model_count[lock]; p->model_p->count > model_count; model_count++) {
+    for (model_count = lock_model_count[level]; p->model_p->count > model_count; model_count++) {
         pbDeleteModelTextures(model_count);
     }
 }
 
-void pbGetCurrentTextureDim(s32 *width, s32 *height) {
-    *width = sCurrentWidth;
-    *height = sCurrentHeight;
+void pbGetCurrentTextureDim(s32 *Width, s32 *Height) {
+    *Width = sCurrentWidth;
+    *Height = sCurrentHeight;
 }
 
-void pbSetTexture(s32 tex, s32 texmap) {
-    sSetTexture(tex, texmap);
+void pbSetTexture(s32 texidx, s32 Stage) {
+    sSetTexture(texidx, Stage);
 }
 
 void pbResetTexture(void) {

@@ -112,7 +112,7 @@ typedef struct _GXColor {
     u8 r, g, b, a;
 } GXColor;
 s32 __cvt_fp2unsigned(f32 x);
-s32 pbTexLoaded(u32 model, u16 tex, s32 mask); /* see pb_texture.h */
+s32 pbTexLoaded(u32 model, u16 index, s32 mask); /* see pb_texture.h */
 
 MBBlit *MBCreateBlit(mbnode *node, s32 tex, s32 x, s32 y, s32 w, s32 h);
 

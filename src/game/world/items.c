@@ -1685,7 +1685,7 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
     UpdateObjWorldMat(&item->objgrp);
     UpdateObjOffsets(&item->objgrp,
                 item->coll_offset, item->coll_offset);
-    MBTreeSetZMod(item->objgrp.node, 20.0f, 1);
+    MBTreeSetZsortAdd(item->objgrp.node, 20.0f, 1);
 
     switch (type) {
     case 2:
@@ -5925,7 +5925,7 @@ f32 (DamageItem)(Item *o, f32 d, u32 flags, s32 idx) {
         s32 n = AddItemHitCol(pos, flags, broke);
 
         if (n >= 0) {
-            MBTreeSetZsortAdd(Effects[n].node, -64.0f * s->radius, 1);
+            MBTreeSetZMod(Effects[n].node, -64.0f * s->radius, 1);
         }
     }
     return hp;

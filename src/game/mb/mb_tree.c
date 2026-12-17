@@ -54,7 +54,7 @@ static f32 MBTreePoolHugeFloat(void)
     return 1e37f;
 }
 
-void MBRemoveNodeChild(mbnode* node);
+void MBRemoveNodeChild(mbnode* child);
 mbnode* MBNodeLastSibling(mbnode* node);
 mbnode* MBNodePrevNode(mbnode* node);
 void MBNodeInsert(mbnode* node, mbnode* parent);
@@ -103,7 +103,7 @@ void MBClearTexscroll(void)
 
 
 /* 0x800BA0FC */
-void MBTreeSetUVIndex(mbnode* node, s32 index, s32 recurse)
+void MBTreeSetUVIndex(mbnode* node, s32 index, s32 subtree)
 {
     mbnode* child;
 
@@ -115,11 +115,11 @@ outer_body:
         node->tex_shift_idx = (u8)index;
         node->flags |= 0x10000000;
     }
-    if (recurse != 0 && (child = node->child) != 0 &&
+    if (subtree != 0 && (child = node->child) != 0 &&
         (child->flags & 0x10) == 0) {
         MBTreeSetUVIndex(child, index, 2);
     }
-    if (recurse != 2) {
+    if (subtree != 2) {
         goto done;
     }
     goto sibling_test;
@@ -141,29 +141,29 @@ done:
 }
 
 /* Inlined in its callers; the GC DOL has no copy (see the file comment). */
-void MBTreeClearUVScaleAdd(mbnode* node, s32 recurse)
+void MBTreeClearUVScaleAdd(mbnode* node, s32 subtree)
 {
     if (node->flags & 0x10000000) {
         MB_tex_shift_node[node->tex_shift_idx].uScale = 1e37f;
-        MBTreeSetUVIndex(node, -1, recurse);
+        MBTreeSetUVIndex(node, -1, subtree);
     }
 }
 
 /* 0x800BA1BC */
-void MBTreeSetUVScaleAdd(f32 uScale, f32 uAdd, f32 vScale, f32 vAdd,
-                         mbnode* node, s32 recurse)
+void MBTreeSetUVScaleAdd(f32 uscale, f32 uadd, f32 vscale, f32 vadd,
+                         mbnode* node, s32 subtree)
 {
     MBUVScaleAdd* entries;
     MBUVScaleAdd* entry;
 
     entries = MB_tex_shift_node;
-    if (1.0 == uScale && 0.0 == uAdd && 1.0 == vScale && 0.0 == vAdd) {
+    if (1.0 == uscale && 0.0 == uadd && 1.0 == vscale && 0.0 == vadd) {
         if (node->flags & 0x10000000) {
             /* MBTreeClearUVScaleAdd written out: the call stores with add+stfs
              * instead of stfsx through `entries` */
             if (node->flags & 0x10000000) {
                 entries[node->tex_shift_idx].uScale = 1e37f;
-                MBTreeSetUVIndex(node, -1, recurse);
+                MBTreeSetUVIndex(node, -1, subtree);
             }
         }
         return;
@@ -175,13 +175,13 @@ void MBTreeSetUVScaleAdd(f32 uScale, f32 uAdd, f32 vScale, f32 vAdd,
     entry = &entries[63];
     while (entry-- != entries) {
         if (entry->uScale > 1e36) {
-            entry->uScale = uScale;
-            entry->uAdd = uAdd;
-            entry->vScale = vScale;
-            entry->vAdd = vAdd;
+            entry->uScale = uscale;
+            entry->uAdd = uadd;
+            entry->vScale = vscale;
+            entry->vAdd = vadd;
             if (entry->uScale > 1e36)
                 entry->uScale = 1e36f;
-            MBTreeSetUVIndex(node, entry - entries, recurse);
+            MBTreeSetUVIndex(node, entry - entries, subtree);
             return;
         }
     }
@@ -190,18 +190,18 @@ void MBTreeSetUVScaleAdd(f32 uScale, f32 uAdd, f32 vScale, f32 vAdd,
 }
 
 /* 0x800BA2C4 */
-void MBTreeClearFlags(mbnode* node, u32 flags, s32 recurse)
+void MBTreeClearFlags(mbnode* node, u32 flags, s32 subtree)
 {
     mbnode* child;
 
     goto outer_test;
 outer_body:
     node->flags &= ~flags;
-    if (recurse != 0 && (child = node->child) != 0 &&
+    if (subtree != 0 && (child = node->child) != 0 &&
         (child->flags & 0x10) == 0) {
         MBTreeClearFlags(child, flags, 2);
     }
-    if (recurse != 2) {
+    if (subtree != 2) {
         goto done;
     }
     goto sibling_test;
@@ -223,18 +223,18 @@ done:
 }
 
 /* 0x800BA368 */
-void MBTreeSetFlags(mbnode* node, u32 flags, s32 recurse)
+void MBTreeSetFlags(mbnode* node, u32 flags, s32 subtree)
 {
     mbnode* child;
 
     goto outer_test;
 outer_body:
     node->flags |= flags;
-    if (recurse != 0 && (child = node->child) != 0 &&
+    if (subtree != 0 && (child = node->child) != 0 &&
         (child->flags & 0x10) == 0) {
         MBTreeSetFlags(child, flags, 2);
     }
-    if (recurse != 2) {
+    if (subtree != 2) {
         goto done;
     }
     goto sibling_test;
@@ -256,19 +256,19 @@ done:
 }
 
 /* 0x800BA408 */
-void MBTreeSetScale(mbnode* node, f32 r, f32 g, f32 b)
+void MBTreeSetScale(mbnode* node, f32 scalex, f32 scaley, f32 scalez)
 {
     if (node == 0) {
         return;
     }
     node->flags |= 8;
-    node->scale[0] = r;
-    node->scale[1] = g;
-    node->scale[2] = b;
+    node->scale[0] = scalex;
+    node->scale[1] = scaley;
+    node->scale[2] = scalez;
 }
 
 /* 0x800BA42C */
-void MBTreeSetColor(mbnode* node, u32 color, s32 recurse)
+void MBTreeSetColor(mbnode* node, u32 color, s32 subtree)
 {
     mbnode* child;
 
@@ -276,11 +276,11 @@ void MBTreeSetColor(mbnode* node, u32 color, s32 recurse)
 outer_body:
     node->color = color;
     node->flags |= 0x100;
-    if (recurse != 0 && (child = node->child) != 0 &&
+    if (subtree != 0 && (child = node->child) != 0 &&
         (child->flags & 0x10) == 0) {
         MBTreeSetColor(child, color, 2);
     }
-    if (recurse != 2) {
+    if (subtree != 2) {
         goto done;
     }
     goto sibling_test;
@@ -302,18 +302,18 @@ done:
 }
 
 /* 0x800BA4D0 */
-void MBTreeSetAmbientAdd(mbnode* node, s32 value, s32 recurse)
+void MBTreeSetAmbientAdd(mbnode* node, s32 ambientadd, s32 subtree)
 {
     mbnode* child;
 
     goto outer_test;
 outer_body:
-    node->ambient_add = (s16)value;
-    if (recurse != 0 && (child = node->child) != 0 &&
+    node->ambient_add = (s16)ambientadd;
+    if (subtree != 0 && (child = node->child) != 0 &&
         (child->flags & 0x10) == 0) {
-        MBTreeSetAmbientAdd(child, value, 2);
+        MBTreeSetAmbientAdd(child, ambientadd, 2);
     }
-    if (recurse != 2) {
+    if (subtree != 2) {
         goto done;
     }
     goto sibling_test;
@@ -335,19 +335,19 @@ done:
 }
 
 /* 0x800BA56C */
-void MBTreeSetAltTex(mbnode* node, s32 index, s32 texture, s32 recurse)
+void MBTreeSetAltTex(mbnode* node, s32 texchangeidx, s32 texaltidx, s32 subtree)
 {
     mbnode* child;
 
     goto outer_test;
 outer_body:
-    node->texchangeidx = (s16)index;
-    node->texaltidx = texture;
-    if (recurse != 0 && (child = node->child) != 0 &&
+    node->texchangeidx = (s16)texchangeidx;
+    node->texaltidx = texaltidx;
+    if (subtree != 0 && (child = node->child) != 0 &&
         (child->flags & 0x10) == 0) {
-        MBTreeSetAltTex(child, index, texture, 2);
+        MBTreeSetAltTex(child, texchangeidx, texaltidx, 2);
     }
-    if (recurse != 2) {
+    if (subtree != 2) {
         goto done;
     }
     goto sibling_test;
@@ -369,18 +369,18 @@ done:
 }
 
 /* 0x800BA614 */
-void MBTreeSetZMod(mbnode* node, f32 value, s32 recurse)
+void MBTreeSetZsortAdd(mbnode* node, f32 zsort_add, s32 subtree)
 {
     mbnode* child;
 
     goto outer_test;
 outer_body:
-    node->zsort_add = value;
-    if (recurse != 0 && (child = node->child) != 0 &&
+    node->zsort_add = zsort_add;
+    if (subtree != 0 && (child = node->child) != 0 &&
         (child->flags & 0x10) == 0) {
-        MBTreeSetZMod(child, value, 2);
+        MBTreeSetZsortAdd(child, zsort_add, 2);
     }
-    if (recurse != 2) {
+    if (subtree != 2) {
         goto done;
     }
     goto sibling_test;
@@ -408,7 +408,7 @@ s32 MBTreeGetAlpha(mbnode* node)
 }
 
 /* 0x800BA6C0 */
-void MBTreeSetAlpha(mbnode* node, s32 alpha, s32 recurse)
+void MBTreeSetAlpha(mbnode* node, s32 alpha, s32 subtree)
 {
     mbnode* child;
 
@@ -420,11 +420,11 @@ outer_body:
     } else {
         node->flags &= ~0x200;
     }
-    if (recurse != 0 && (child = node->child) != 0 &&
+    if (subtree != 0 && (child = node->child) != 0 &&
         (child->flags & 0x10) == 0) {
         MBTreeSetAlpha(child, alpha, 2);
     }
-    if (recurse != 2) {
+    if (subtree != 2) {
         goto done;
     }
     goto sibling_test;
@@ -446,18 +446,18 @@ done:
 }
 
 /* 0x800BA784 */
-void MBTreeSetZsortAdd(mbnode* node, s32 index, s32 recurse)
+void MBTreeSetZMod(mbnode* node, s32 zmod, s32 subtree)
 {
     mbnode* child;
 
     goto outer_test;
 outer_body:
-    node->zmod = (s16)index;
-    if (recurse != 0 && (child = node->child) != 0 &&
+    node->zmod = (s16)zmod;
+    if (subtree != 0 && (child = node->child) != 0 &&
         (child->flags & 0x10) == 0) {
-        MBTreeSetZsortAdd(child, index, 2);
+        MBTreeSetZMod(child, zmod, 2);
     }
-    if (recurse != 2) {
+    if (subtree != 2) {
         goto done;
     }
     goto sibling_test;
@@ -552,12 +552,12 @@ void MBTreeInit(void)
 
 /* 0x800BACF8 - MBNodeOrder: move `sibling` to just after `node` (both must
  * have the same parent). */
-void MBNodeOrder(mbnode* node, mbnode* sibling)
+void MBNodeOrder(mbnode* first, mbnode* second)
 {
     mbnode* previous;
     mbnode* parent;
 
-    if (node->parent != (parent = sibling->parent))
+    if (first->parent != (parent = second->parent))
         return;
 
     if (parent == 0)
@@ -567,21 +567,21 @@ void MBNodeOrder(mbnode* node, mbnode* sibling)
 
     if (previous == 0) {
         previous = 0;
-    } else if (previous == sibling) {
+    } else if (previous == second) {
         previous = 0;
     } else {
-        while (previous != 0 && previous->next != sibling)
+        while (previous != 0 && previous->next != second)
             previous = previous->next;
         if (previous == 0)
             previous = 0;
     }
 
     if (previous != 0)
-        previous->next = sibling->next;
+        previous->next = second->next;
     else
-        parent->child = sibling->next;
-    sibling->next = node->next;
-    node->next = sibling;
+        parent->child = second->next;
+    second->next = first->next;
+    first->next = second;
 }
 
 /* 0x800BAD90 - empty on GC (also on Xbox: 1 byte); gauntworld.c and
@@ -613,13 +613,13 @@ static inline mbnode* MBNodePrevSibling(mbnode* node)
 }
 
 /* 0x800BAD94 - MBNodeSetParent */
-void MBNodeSetParent(mbnode* node, mbnode* new_parent)
+void MBNodeSetParent(mbnode* node, mbnode* newparent)
 {
     mbnode* old_parent;
     mbnode* previous;
 
     old_parent = node->parent;
-    if (old_parent == 0 || old_parent != new_parent) {
+    if (old_parent == 0 || old_parent != newparent) {
         if (old_parent != 0 && old_parent->child == node) {
             old_parent->child = node->next;
         } else {
@@ -629,25 +629,25 @@ void MBNodeSetParent(mbnode* node, mbnode* new_parent)
         }
 
         node->next = 0;
-        node->parent = new_parent;
-        if (new_parent == 0) {
+        node->parent = newparent;
+        if (newparent == 0) {
             if (MBNodeHead == 0) {
                 MBNodeHead = node;
             } else {
                 previous = MBNodeLastSibling(MBNodeHead);
                 previous->next = node;
             }
-        } else if (new_parent->child == 0) {
-            new_parent->child = node;
+        } else if (newparent->child == 0) {
+            newparent->child = node;
         } else {
-            previous = MBNodeLastSibling(new_parent->child);
+            previous = MBNodeLastSibling(newparent->child);
             previous->next = node;
         }
     }
 }
 
 /* 0x800BAEAC - MBRemoveNode */
-mbnode* MBRemoveNode(mbnode* node, s32 remove_children)
+mbnode* MBRemoveNode(mbnode* node, s32 delchildren)
 {
     mbnode* parent;
     mbnode* previous;
@@ -665,7 +665,7 @@ mbnode* MBRemoveNode(mbnode* node, s32 remove_children)
 
     parent = node->parent;
     parent_of_remove_node = parent;
-    if (remove_children) {
+    if (delchildren) {
         MBRemoveNodeChild(node->child);
         node->child = 0;
     }
@@ -744,42 +744,42 @@ mbnode* MBRemoveNode(mbnode* node, s32 remove_children)
 }
 
 /* 0x800BB164 */
-void MBRemoveNodeChild(mbnode* node)
+void MBRemoveNodeChild(mbnode* child)
 {
     u8 unused[8];
-    mbnode* current = node;
+    mbnode* current = child;
 
     while (current != 0) {
-        node = current;
+        child = current;
 
-        if (node->child != 0)
-            MBRemoveNodeChild(node->child);
-        if (node->flags & 0x10000000) {
-            MBTreeClearUVScaleAdd(node, 1);
+        if (child->child != 0)
+            MBRemoveNodeChild(child->child);
+        if (child->flags & 0x10000000) {
+            MBTreeClearUVScaleAdd(child, 1);
         }
-        current = node->next;
-        if (node->type == 14 && node->data.psys != 0) {
+        current = child->next;
+        if (child->type == 14 && child->data.psys != 0) {
             mbnode* psys_root = gMBPsysRoot;
-            mbnode* old_parent = node->parent;
+            mbnode* old_parent = child->parent;
 
             if (old_parent == 0 || old_parent != psys_root) {
-                if (old_parent != 0 && old_parent->child == node) {
-                    old_parent->child = node->next;
+                if (old_parent != 0 && old_parent->child == child) {
+                    old_parent->child = child->next;
                 } else {
-                    mbnode* previous = MBNodePrevNode(node);
+                    mbnode* previous = MBNodePrevNode(child);
                     if (previous != 0)
-                        previous->next = node->next;
+                        previous->next = child->next;
                 }
-                node->next = 0;
-                MBNodeInsert(node, psys_root);
+                child->next = 0;
+                MBNodeInsert(child, psys_root);
             }
-            MBRemovePsys((u8 *)node);
+            MBRemovePsys((u8 *)child);
         } else {
-            node->type = 0;
-            node->child = 0;
-            node->parent = 0;
-            node->next = MBEmptyNodes;
-            MBEmptyNodes = node;
+            child->type = 0;
+            child->child = 0;
+            child->parent = 0;
+            child->next = MBEmptyNodes;
+            MBEmptyNodes = child;
         }
     }
 }
@@ -841,13 +841,13 @@ static inline void MBNodeInsertInline(mbnode* node, mbnode* parent)
 MB_NODE_INSERT_BODY(MBNodeLastSibling(head)->next = node)
 
 /* 0x800BB29C */
-mbnode* MBNewNode(mbnode* parent, const f32* matrix, s32 type)
+mbnode* MBNewNode(mbnode* parent, const f32* mat, s32 type)
 {
     u8 unused[8];
     mbnode* node;
 
-    if (matrix == 0)
-        matrix = unitmat;
+    if (mat == 0)
+        mat = unitmat;
     if (type == 0)
         type = 1;
 
@@ -855,7 +855,7 @@ mbnode* MBNewNode(mbnode* parent, const f32* matrix, s32 type)
 
     if (node != 0) {
         MBNodeInit(node, type);
-        CopyMat4(matrix, node->mat[0]);
+        CopyMat4(mat, node->mat[0]);
         MBNodeInsertInline(node, parent);
     }
     return node;

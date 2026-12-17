@@ -3,8 +3,15 @@
 #include "game/sys/ml_mem.h"
 
 /* pb utilities, .text 0x800C8044..0x800C8294 (Xbox PB_UTILS.OBJ: rand, srand,
- * pbRand, pbGetTime, pbSetTime, pbGetCPUTime, pbPulseTime; Xbox PB_UTILS.OBJ
- * has no stricmp). */
+ * pbRand, pbGetCPUTime, pbSetTime, pbGetTime, pbPulseTime; Xbox PB_UTILS.OBJ
+ * has no stricmp).
+ * pbGetCPUTime/pbGetTime (and sCPUTime/sTime): pbGetCPUTime returns the
+ * ~300 MHz count (sSeconds is milliseconds; PS2 pbGetCPUTime reads the COP0
+ * cycle counter), pbGetTime the ~15.7 kHz count (PS2 pbGetTime reads timer 0,
+ * counting hblanks) less the base pbSetTime sets. Xbox sizes agree (pbGetCPUTime
+ * 6 bytes, a load; pbGetTime 0xC, load and subtract), and so do the PS2
+ * callers: MBEndFrame and MBOX_BGLoadModel* call pbGetTime, ClockOncePerFrame
+ * and pbDebugObjSStep pbGetCPUTime. */
 
 typedef s64 OSTime;
 OSTime OSGetTime(void);
@@ -12,15 +19,15 @@ long time(long* t);
 
 
 /* Xbox PB_UTILS.OBJ names: FirstTime (u8, initialised; seeds on first use),
- * sStartTime (pbSetTime stores sCPUTime - Time in it; Xbox pbSetTime is
+ * sStartTime (pbSetTime stores sTime - Time in it; Xbox pbSetTime is
  * 0xF bytes, the same load/sub/store), StartTime (pbPulseTime's static,
- * latched on the first measured frame), sCPUTime. */
+ * latched on the first measured frame), sTime. */
 static u8 FirstTime = 1;
 
 u8 pbMeasureLoad = 0;
 static long sStartTime;
-static long sTime;
 static long sCPUTime;
+static long sTime;
 static u32 StartTime;
 static u32 sSeed;
 /* The PBGLOBAL_UTILS block PBGLOBAL.utils_p (+0x44) points to (pb_window.c);
@@ -85,26 +92,26 @@ u32 pbRand(void)
     return sSeed & 0x7fff;
 }
 
-u32 pbGetTime(void)
+u32 pbGetCPUTime(void)
 {
-    return sTime;
+    return sCPUTime;
 }
 
 void pbSetTime(long Time)
 {
-    sStartTime = sCPUTime - Time;
+    sStartTime = sTime - Time;
 }
 
-u32 pbGetCPUTime(void)
+u32 pbGetTime(void)
 {
-    return sCPUTime - sStartTime;
+    return sTime - sStartTime;
 }
 
 u32 pbPulseTime(void)
 {
     sSeconds = OSGetTime() / (s64) (*(u32*) 0x800000F8 / 4 / 1000);
-    sTime = sSeconds * 300000;
-    sCPUTime = ((u64) (u32) sSeconds * 15720 + 500) / 1000;
+    sCPUTime = sSeconds * 300000;
+    sTime = ((u64) (u32) sSeconds * 15720 + 500) / 1000;
     if (pbMeasureLoad) {
         u32 load;
         if (StartTime == 0) {

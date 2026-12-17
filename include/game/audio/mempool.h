@@ -27,22 +27,22 @@ typedef struct MemPoolLists {
     s32 alignmentShift;
 } MemPoolLists;
 
-s32 memblk_cmpaddr(const void* lhs, const void* rhs);
+s32 memblk_cmpaddr(const void* a, const void* b);
 void list_verify(MemList* list);
 void list_insert_size(MemList* list, MemListNode* node);
 void list_insert_tail(MemList* list, MemListNode* node);
 void list_remove(MemList* list, MemListNode* node);
-u32 pool_available_largest(MemList* list);
+u32 pool_available_largest(MemList* pool);
 s32 pool_garbage_collect(MemPoolLists* pool,
-                         s32 (*gapCallback)(MemListNode*, u32));
-void pool_touch(MemPoolLists* pool, MemListNode* node);
-MemListNode* pool_free(MemPoolLists* pool, MemListNode* node);
-s32 pool_alloc_at(MemPoolLists* pool, MemListNode* node, s32 size,
-                  u32 address);
-s32 pool_alloc(MemPoolLists* pool, MemListNode* node, s32 size);
-s32 pool_new(MemPoolLists* pool, u32 address, u32 size,
-                 s32 alignment);
-u32 pool_init(u32 size);
+                         s32 (*cb_move)(MemListNode*, u32));
+void pool_touch(MemPoolLists* pool, MemListNode* claim);
+MemListNode* pool_free(MemPoolLists* pool, MemListNode* claim);
+s32 pool_alloc_at(MemPoolLists* pool, MemListNode* claim, s32 sizeReq,
+                  u32 addr);
+s32 pool_alloc(MemPoolLists* pool, MemListNode* claim, s32 sizeReq);
+s32 pool_new(MemPoolLists* pool, u32 addr, u32 size,
+                 s32 block);
+u32 pool_init(u32 overhead);
 
 #ifdef __cplusplus
 }

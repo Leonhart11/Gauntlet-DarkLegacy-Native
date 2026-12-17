@@ -266,7 +266,7 @@ void main(void) {
 
     for (;;) {
         pbPulseTime();
-        srand(pbGetTime() >> 3);
+        srand(pbGetCPUTime() >> 3);
         paused = 0;
         main_state = 2;
         ClockOncePerFrame();

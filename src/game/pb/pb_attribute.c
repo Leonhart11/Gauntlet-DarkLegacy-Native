@@ -68,7 +68,7 @@ u32 pb_global_diag[2];           /* default diag_p block (PBGLOBAL+0x28) */
 extern u32 tex_page_start[];     /* per-flip source values */
 extern u32 tex_page_addr[];     /* per-flip current values */
 
-s32 MBPosLightDelete(u32 sel);
+s32 MBPosLightDelete(u32 id);
 void MBPosLightDeleteAll(void);
 void pbResetLights(void);
 void pbNextTexPage(void);
@@ -76,7 +76,7 @@ void pbNextTexPage(void);
 /* Take a light from plight_free (deleting the oldest active one if none is
  * free), give it id (seq << 16) + slot, push it on plight_list and
  * set its color, position, radius and attenuation.  Returns the id. */
-s32 MBPosLightNew(f32* a, f32* b, f32 c, f32 d)
+s32 MBPosLightNew(f32* pos, f32* color, f32 radius, f32 atten)
 {
     PBGLOBAL* g = pbg;
     PBPOSLIGHT** head;
@@ -97,16 +97,16 @@ s32 MBPosLightNew(f32* a, f32* b, f32 c, f32 d)
     w->id = id;
     w->next = g->attribute_p->plight_list;
     g->attribute_p->plight_list = w;
-    __as__4vec4FRC4vec4(w->color, b);
-    __as__4vec4FRC4vec4(w->pos, a);
-    w->radius = c;
-    w->atten = d;
+    __as__4vec4FRC4vec4(w->color, color);
+    __as__4vec4FRC4vec4(w->pos, pos);
+    w->radius = radius;
+    w->atten = atten;
     return id;
 }
 
 /* Return a light to plight_free, by id, or the oldest active one when
  * sel == 0.  Returns 0, or 1 if there was nothing to delete. */
-s32 MBPosLightDelete(u32 sel)
+s32 MBPosLightDelete(u32 id)
 {
     PBGLOBAL* g = pbg;
     PBPOSLIGHT* t;
@@ -114,14 +114,14 @@ s32 MBPosLightDelete(u32 sel)
     PBPOSLIGHT* cur;
     PBPOSLIGHT* prev;
 
-    if (sel != 0) {
+    if (id != 0) {
         PBGLOBAL_ATTRIBUTE* ctx;
-        if ((sel & 0xFFFF) > 12) {
+        if ((id & 0xFFFF) > 12) {
             return 1;
         }
         ctx = g->attribute_p;
-        t = &ctx->plights[sel & 0xFFFF];
-        if (t->id != sel) {
+        t = &ctx->plights[id & 0xFFFF];
+        if (t->id != id) {
             return 1;
         }
         head = (PBPOSLIGHT**)((u8*)ctx + 180); /* &ctx->plight_list reorders the loads */
@@ -189,18 +189,18 @@ void MBPosLightDeleteAll(void)
     g->attribute_p->nplights = 0;
 }
 
-void MBNoShadeMod(f32 a, f32 b)
+void MBNoShadeMod(f32 scale, f32 ambient_add)
 {
     PBGLOBAL* g = pbg;
-    g->attribute_p->lmod_noshade0 = a;
-    g->attribute_p->lmod_noshade1 = b;
+    g->attribute_p->lmod_noshade0 = scale;
+    g->attribute_p->lmod_noshade1 = ambient_add;
 }
 
-void MBLightmapMod(f32 a, f32 b)
+void MBLightmapMod(f32 scale, f32 ambient_add)
 {
     PBGLOBAL* g = pbg;
-    g->attribute_p->lmod_lmap0 = a;
-    g->attribute_p->lmod_lmap1 = b;
+    g->attribute_p->lmod_lmap0 = scale;
+    g->attribute_p->lmod_lmap1 = ambient_add;
 }
 
 /* 8-byte .sdata2 objects (value, 4 zero bytes); plain -2048.0f / 1.0f literals
@@ -342,19 +342,19 @@ void pbNextTexPage(void)
 }
 
 /* End of a render page (pb_objects.c): reset the DO registers, flip the tex page. */
-void pbPageEnd(s32 unused)
+void pbPageEnd(s32 framedone)
 {
     pbBlitNewPage();
     pbResetDORegs();
     pbNextTexPage();
 }
 
-s32 pbGsSyncPath(s32 unused, s32 flags, const char *data)
+s32 pbGsSyncPath(s32 no_block, s32 timeout, const char *from)
 {
-    return Deci2Call(unused, (u16)flags, (void *)data);
+    return Deci2Call(no_block, (u16)timeout, (void *)from);
 }
 
-void pbPathWait(s32 code, const char *file)
+void pbPathWait(s32 units, const char *from)
 {
 }
 

@@ -38,13 +38,13 @@ static inline void init_timersFYB(TimerSample* tmrs, s32 num)
 
 /* TimersAddList: register samples, descriptions and display handles; clear
  * the samples and the separate fixed platform-timer array. */
-void TimersAddList(TimerSample* timers, TimerDesc* descriptors, struct MBBlit** blits, s32 count)
+void TimersAddList(TimerSample* timers, TimerDesc* descs, struct MBBlit** blits, s32 num)
 {
     extern_timersFYB = timers;
-    extern_timerFYB_descs = descriptors;
+    extern_timerFYB_descs = descs;
     extern_timerblits = blits;
-    extern_num = count;
-    init_timersFYB(timers, count);
+    extern_num = num;
+    init_timersFYB(timers, num);
     init_timersFYB(TimersFYB, 24);
 }
 
@@ -109,7 +109,7 @@ inline int lessThan(s32 a, int b)
 /* Large debug-quad / graph renderer: per-mode text rows + bar quads.
  * Dispatch is on global doprint. The incoming line parameter is
  * overwritten with 20 in the retail code; return its advanced value. */
-s32 timer_print(s32 line)
+s32 timer_print(s32 y)
 {
     void* quad;
     TimerSample* tblA = TimersFYB;
@@ -134,7 +134,7 @@ s32 timer_print(s32 line)
     if (div == 0) {
         div = 1000000;
     }
-    line = 20;
+    y = 20;
     XYPrintBlackBG = 1;
     qline = 20;
 
@@ -154,9 +154,9 @@ s32 timer_print(s32 line)
                 pct = 1;
             }
             k = 0;
-            xyechofc1(extern_timerFYB_descs[i].color, k * 8, line, "(%03d)%d",
+            xyechofc1(extern_timerFYB_descs[i].color, k * 8, y, "(%03d)%d",
                             pct * 100 / div, pct);
-            xyechofc1(extern_timerFYB_descs[i].color, (id + 11) * 8, line,
+            xyechofc1(extern_timerFYB_descs[i].color, (id + 11) * 8, y,
                             extern_timerFYB_descs[i].name);
             w = pct * 96;
             j = (s32)(w / scale);
@@ -171,7 +171,7 @@ s32 timer_print(s32 line)
                 x = 30;
                 QD(x * 8, qline + 2, w / scale, 4, color);
             }
-            line += 8;
+            y += 8;
             qline += 8;
         next3:
             ;
@@ -183,7 +183,7 @@ s32 timer_print(s32 line)
     }
 
     if (doprint == 2) {
-        xyechofc1(0xFFFFFF, 240, line - 8, "   60    30    20    15    12 ");
+        xyechofc1(0xFFFFFF, 240, y - 8, "   60    30    20    15    12 ");
         for (i = 0; i < 24; i++) {
             s32 w;
             id = tblB[i].level;
@@ -194,9 +194,9 @@ s32 timer_print(s32 line)
             dv = tblA[i].last_frame;
             pct = dv >> 10;
             scale = 4882;
-            xyechofc1(tblB[i].color, textX * 8, line, "(%03d)%d",
+            xyechofc1(tblB[i].color, textX * 8, y, "(%03d)%d",
                             pct * 100 / div, pct);
-            xyechofc1(tblB[i].color, (id + 11) * 8, line,
+            xyechofc1(tblB[i].color, (id + 11) * 8, y,
                             tblB[i].name);
             w = pct * 48;
             j = (s32)(w / scale);
@@ -211,7 +211,7 @@ s32 timer_print(s32 line)
                 x = 30;
                 QD(x * 8, qline + 2, w / scale, 4, color);
             }
-            line += 8;
+            y += 8;
             qline += 8;
         next2:
             ;
@@ -230,9 +230,9 @@ s32 timer_print(s32 line)
             row = &tblB[i];
             dv = tblA[i].last_frame;
             textX = 0;
-            xyechofc1(row->color, textX * 8, line, "%d",
+            xyechofc1(row->color, textX * 8, y, "%d",
                             dv >> shift);
-            line += 8;
+            y += 8;
             qline += 8;
         }
     }
@@ -243,29 +243,29 @@ s32 timer_print(s32 line)
         id = tblB[k].level;
         dv = tblA[k].last_frame;
         pct = dv >> 10;
-        xyechofc1(0xFFFFFF, i * 8, line, "(%03d)%d",
+        xyechofc1(0xFFFFFF, i * 8, y, "(%03d)%d",
                         pct * 100 / div, pct);
         j = (id + 9) * 8;
-        xyechofc1(0xFFFFFF, j, line, tblB[k].name);
+        xyechofc1(0xFFFFFF, j, y, tblB[k].name);
         k = 5;
         dv = tblA[k].last_frame;
         pct = dv >> 10;
-        xyechofc1(0xFFFFFF, i * 8, line + 8, "(%03d)%d",
+        xyechofc1(0xFFFFFF, i * 8, y + 8, "(%03d)%d",
                         pct * 100 / div, pct);
-        xyechofc1(0xFFFFFF, j, line + 8, tblB[k].name);
+        xyechofc1(0xFFFFFF, j, y + 8, tblB[k].name);
         k = 8;
         dv = tblA[k].last_frame;
         pct = dv >> 10;
-        xyechofc1(0xFFFFFF, i * 8, line + 16, "(%03d)%d",
+        xyechofc1(0xFFFFFF, i * 8, y + 16, "(%03d)%d",
                         pct * 100 / div, pct);
-        xyechofc1(0xFFFFFF, j, line + 16, tblB[k].name);
+        xyechofc1(0xFFFFFF, j, y + 16, tblB[k].name);
         k = 0;
         dv = tblA[k].last_frame;
         pct = dv >> 10;
-        xyechofc1(0xFFFFFF, i * 8, line + 24, "(%03d)%d",
+        xyechofc1(0xFFFFFF, i * 8, y + 24, "(%03d)%d",
                         pct * 100 / div, pct);
-        xyechofc1(0xFFFFFF, j, line + 24, tblB[k].name);
-        line += 32;
+        xyechofc1(0xFFFFFF, j, y + 24, tblB[k].name);
+        y += 32;
         qline += 32;
     }
 
@@ -284,7 +284,7 @@ s32 timer_print(s32 line)
             if ((s32)(pct / 4882) > 0) {
                 QD(j * 8, qline + 2, pct / scale, 4, color);
             }
-            line += 8;
+            y += 8;
             qline += 8;
         }
         j = qline - 20;
@@ -299,16 +299,16 @@ s32 timer_print(s32 line)
     for (i = 74; 0 < i; i--) {
     }
     XYPrintBlackBG = 0;
-    return line;
+    return y;
 }
 
 /* TimersFYB[idx].last_frame = frame, then clear frame and count. */
-void reset_timer_funcFYB(s32 idx)
+void reset_timer_funcFYB(s32 x)
 {
     if (EnableTimers == 0) {
         return;
     }
-    TimersFYB[idx].last_frame = TimersFYB[idx].frame;
-    TimersFYB[idx].frame = 0;
-    TimersFYB[idx].count = 0;
+    TimersFYB[x].last_frame = TimersFYB[x].frame;
+    TimersFYB[x].frame = 0;
+    TimersFYB[x].count = 0;
 }

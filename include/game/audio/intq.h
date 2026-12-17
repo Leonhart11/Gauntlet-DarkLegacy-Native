@@ -17,11 +17,11 @@ typedef struct alarm_param_s {
 extern alarm_param_s ap;
 extern s32 sIntEnable;
 
-s32 spuIntRemoveMany(s32 bits);
+s32 spuIntRemoveMany(s32 mask);
 s32 spuIntRemoveOne(s32 voice);
-s32 spuIntAdd(u32 address, s32 voice, void* callback, s32 arg);
-s32 spuIntEnable(s32 core, s32 enable);
-void spuSetKOFF(s32 core, u32 bits);
+s32 spuIntAdd(u32 addr, s32 voice, void* func, s32 data);
+s32 spuIntEnable(s32 core, s32 yes);
+void spuSetKOFF(s32 core, u32 voice_mask);
 
 #ifdef __cplusplus
 }

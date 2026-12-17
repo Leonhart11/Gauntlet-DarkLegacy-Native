@@ -62,7 +62,7 @@ void* memset(void* dst, s32 value, u32 size);
 int printf(const char* format, ...);
 void qsort(void* base, u32 count, u32 width,
            s32 (*compare)(const void*, const void*));
-s32 memblk_cmpaddr(const void* lhs, const void* rhs);
+s32 memblk_cmpaddr(const void* a, const void* b);
 
 /* Xbox MEMPOOL.OBJ's gcSort spans 0x2000 bytes (up to sPoolSem): 2048
  * pointers. GC pool_garbage_collect uses four-byte entries at 0x8031EB00; the
@@ -76,7 +76,7 @@ void list_remove(MemList* list, MemListNode* node);
 
 /* 0x800D52C4  size of the largest free block (free list sorted by size:
  * head->prev), 0 if none. */
-u32 pool_available_largest(MemList* list) {
+u32 pool_available_largest(MemList* pool) {
     s32 owner;
     u32 result;
     MemListNode* node;
@@ -93,8 +93,8 @@ u32 pool_available_largest(MemList* list) {
     }
 
     gnLock++;
-    if (list->head != NULL) {
-        node = list->head->prev;
+    if (pool->head != NULL) {
+        node = pool->head->prev;
     } else {
         node = NULL;
     }
@@ -114,7 +114,7 @@ u32 pool_available_largest(MemList* list) {
  * call gapCallback(block, newAddress) for each one above the packed end; returns
  * 0 if a callback returns nonzero, else 1 */
 s32 pool_garbage_collect(MemPoolLists* pool,
-                         s32 (*gapCallback)(MemListNode*, u32)) {
+                         s32 (*cb_move)(MemListNode*, u32)) {
     s32 result;
     s32 count;
     MemListNode* node;
@@ -146,7 +146,7 @@ s32 pool_garbage_collect(MemPoolLists* pool,
 
     for (i = 0; i < count; i++) {
         if (gcSort[i]->address > currentEnd &&
-            gapCallback(gcSort[i], currentEnd) != 0) {
+            cb_move(gcSort[i], currentEnd) != 0) {
             result = 0;
             break;
         }
@@ -157,7 +157,7 @@ s32 pool_garbage_collect(MemPoolLists* pool,
 
 /* 0x800D54A4  move a used node to the head of the used list (unlink, insert at
  * the tail, head = node). */
-void pool_touch(MemPoolLists* pool, MemListNode* node) {
+void pool_touch(MemPoolLists* pool, MemListNode* claim) {
     s32 owner;
 
     owner = GetThreadId();
@@ -172,18 +172,18 @@ void pool_touch(MemPoolLists* pool, MemListNode* node) {
 
     gnLock++;
     list_verify(&pool->secondary);
-    if (node == node->next) {
+    if (claim == claim->next) {
         pool->secondary.head = NULL;
     } else {
-        if (pool->secondary.head == node) {
-            pool->secondary.head = node->next;
+        if (pool->secondary.head == claim) {
+            pool->secondary.head = claim->next;
         }
-        node->next->prev = node->prev;
-        node->prev->next = node->next;
+        claim->next->prev = claim->prev;
+        claim->prev->next = claim->next;
     }
     list_verify(&pool->secondary);
-    list_insert_tail(&pool->secondary, node);
-    pool->secondary.head = node;
+    list_insert_tail(&pool->secondary, claim);
+    pool->secondary.head = claim;
 
     if (--gnLock <= 0) {
         SignalSema(sPoolSem);
@@ -242,7 +242,7 @@ static inline s32 pool_merge_adjacent(MemPoolLists* pool,
 
 /* 0x800D55A8  return a used node's block to the free list, merging it with up to
  * two adjacent free blocks */
-MemListNode* pool_free(MemPoolLists* pool, MemListNode* node) {
+MemListNode* pool_free(MemPoolLists* pool, MemListNode* claim) {
     MemListNode* result;
     MemListNode* candidate;
     MemListNode* scan;
@@ -251,7 +251,7 @@ MemListNode* pool_free(MemPoolLists* pool, MemListNode* node) {
     s32 remaining;
 
     result = NULL;
-    if (node->address == 0) {
+    if (claim->address == 0) {
         return NULL;
     }
 
@@ -274,7 +274,7 @@ MemListNode* pool_free(MemPoolLists* pool, MemListNode* node) {
             if (scan != pool->primary.head) {
                 scan = scan->prev;
             }
-            merged = pool_merge_adjacent(pool, candidate, node);
+            merged = pool_merge_adjacent(pool, candidate, claim);
 
             if (merged != 0) {
                 if (result == NULL) {
@@ -292,20 +292,20 @@ MemListNode* pool_free(MemPoolLists* pool, MemListNode* node) {
     }
 
     if (result != NULL) {
-        result->address = node->address;
-        result->size = node->size;
+        result->address = claim->address;
+        result->size = claim->size;
         list_insert_size(&pool->primary, result);
-        node->address = 0;
-        node->size = 0;
+        claim->address = 0;
+        claim->size = 0;
         list_verify(&pool->secondary);
-        if (node == node->next) {
+        if (claim == claim->next) {
             pool->secondary.head = NULL;
         } else {
-            if (pool->secondary.head == node) {
-                pool->secondary.head = node->next;
+            if (pool->secondary.head == claim) {
+                pool->secondary.head = claim->next;
             }
-            node->next->prev = node->prev;
-            node->prev->next = node->next;
+            claim->next->prev = claim->prev;
+            claim->prev->next = claim->next;
         }
         list_verify(&pool->secondary);
     } else {
@@ -322,8 +322,8 @@ MemListNode* pool_free(MemPoolLists* pool, MemListNode* node) {
 }
 
 /* 0x800D5848  allocate `size` (aligned) at a fixed address */
-s32 pool_alloc_at(MemPoolLists* pool, MemListNode* node, s32 size,
-                  u32 address) {
+s32 pool_alloc_at(MemPoolLists* pool, MemListNode* claim, s32 sizeReq,
+                  u32 addr) {
     u32 endAddress;
     s32 result;
     u32 alignedSize;
@@ -340,12 +340,12 @@ s32 pool_alloc_at(MemPoolLists* pool, MemListNode* node, s32 size,
     result = 0;
     totalSize = 0;
     lastSize = 0;
-    if (node->address != 0) {
+    if (claim->address != 0) {
         printf(MEMPOOL_STRINGS + 32);
-        printf(MEMPOOL_STRINGS + 196, node->address);
+        printf(MEMPOOL_STRINGS + 196, claim->address);
         return 0;
     }
-    if (size == 0) {
+    if (sizeReq == 0) {
         printf(MEMPOOL_STRINGS + 32);
         printf(MEMPOOL_STRINGS + 248);
         return 0;
@@ -363,20 +363,20 @@ s32 pool_alloc_at(MemPoolLists* pool, MemListNode* node, s32 size,
     gnLock++;
 
     alignmentMask = (1 << pool->alignmentShift) - 1;
-    alignedSize = (size + alignmentMask) & ~alignmentMask;
+    alignedSize = (sizeReq + alignmentMask) & ~alignmentMask;
     head = pool->primary.head;
     freeNode = head;
     if (head != NULL) {
-        endAddress = address + alignedSize;
+        endAddress = addr + alignedSize;
         do {
-            if (freeNode->address <= address &&
+            if (freeNode->address <= addr &&
                 freeNode->address + freeNode->size > endAddress) {
                 u32 blockSize;
 
-                node->size = alignedSize;
-                node->address = address;
-                list_insert_tail(&pool->secondary, node);
-                pool->secondary.head = node;
+                claim->size = alignedSize;
+                claim->address = addr;
+                list_insert_tail(&pool->secondary, claim);
+                pool->secondary.head = claim;
 
                 list_verify(&pool->primary);
                 if (freeNode == freeNode->next) {
@@ -393,12 +393,12 @@ s32 pool_alloc_at(MemPoolLists* pool, MemListNode* node, s32 size,
                 blockSize = freeNode->size;
                 if (blockSize == alignedSize) {
                     freeNode->address = 0;
-                } else if (freeNode->address == address) {
+                } else if (freeNode->address == addr) {
                     freeNode->address += alignedSize;
                     freeNode->size -= alignedSize;
                     list_insert_size(&pool->primary, freeNode);
                 } else {
-                    freeNode->size = address - freeNode->address;
+                    freeNode->size = addr - freeNode->address;
                     remainderSize = blockSize - alignedSize;
                     remainderSize -= freeNode->size;
                     list_insert_size(&pool->primary, freeNode);
@@ -435,7 +435,7 @@ s32 pool_alloc_at(MemPoolLists* pool, MemListNode* node, s32 size,
 }
 
 /* 0x800D5B38  first-fit allocate `size` (aligned) */
-s32 pool_alloc(MemPoolLists* pool, MemListNode* node, s32 size) {
+s32 pool_alloc(MemPoolLists* pool, MemListNode* claim, s32 sizeReq) {
     s32 owner;
     MemListNode* head;
     u32 alignmentMask;
@@ -449,12 +449,12 @@ s32 pool_alloc(MemPoolLists* pool, MemListNode* node, s32 size) {
     result = 0;
     totalSize = 0;
     lastSize = 0;
-    if (node->address != 0) {
+    if (claim->address != 0) {
         printf(MEMPOOL_STRINGS + 32);
-        printf(MEMPOOL_STRINGS + 196, node->address);
+        printf(MEMPOOL_STRINGS + 196, claim->address);
         return 0;
     }
-    if (size == 0) {
+    if (sizeReq == 0) {
         printf(MEMPOOL_STRINGS + 32);
         printf(MEMPOOL_STRINGS + 248);
         return 0;
@@ -472,15 +472,15 @@ s32 pool_alloc(MemPoolLists* pool, MemListNode* node, s32 size) {
     gnLock++;
 
     alignmentMask = (1 << pool->alignmentShift) - 1;
-    alignedSize = (size + alignmentMask) & ~alignmentMask;
+    alignedSize = (sizeReq + alignmentMask) & ~alignmentMask;
     head = pool->primary.head;
     freeNode = head;
     if (head != NULL) {
         do {
             blockSize = freeNode->size;
             if (blockSize >= alignedSize) {
-                node->size = alignedSize;
-                node->address = freeNode->address;
+                claim->size = alignedSize;
+                claim->address = freeNode->address;
                 list_remove(&pool->primary, freeNode);
                 if (freeNode->size > alignedSize) {
                     freeNode->address += alignedSize;
@@ -489,8 +489,8 @@ s32 pool_alloc(MemPoolLists* pool, MemListNode* node, s32 size) {
                 } else {
                     freeNode->address = 0;
                 }
-                list_insert_tail(&pool->secondary, node);
-                pool->secondary.head = node;
+                list_insert_tail(&pool->secondary, claim);
+                pool->secondary.head = claim;
                 result = alignedSize;
                 break;
             }
@@ -515,8 +515,8 @@ s32 pool_alloc(MemPoolLists* pool, MemListNode* node, s32 size) {
 
 /* 0x800D5D2C  reset the pool: drop all used and free nodes, then one free block
  * [address, address + size) with power-of-two alignment */
-s32 pool_new(MemPoolLists* pool, u32 address, u32 size,
-                 s32 alignment) {
+s32 pool_new(MemPoolLists* pool, u32 addr, u32 size,
+                 s32 block) {
     MemListNode* node;
     MemListNode* next;
     s32 owner;
@@ -567,16 +567,16 @@ s32 pool_new(MemPoolLists* pool, u32 address, u32 size,
     if (node == NULL) {
         pool->primary.head = NULL;
     } else {
-        node->address = address;
+        node->address = addr;
         node->size = size;
         node->next = node;
         node->prev = node;
         pool->primary.head = node;
         pool->alignmentShift = 1;
-        while ((1 << pool->alignmentShift) < alignment) {
+        while ((1 << pool->alignmentShift) < block) {
             pool->alignmentShift++;
         }
-        if ((1 << pool->alignmentShift) > alignment) {
+        if ((1 << pool->alignmentShift) > block) {
             printf("DCS: ");
             printf(MEMPOOL_STRINGS + 336, 1 << pool->alignmentShift);
         }
@@ -592,10 +592,10 @@ s32 pool_new(MemPoolLists* pool, u32 address, u32 size,
 }
 
 /* 0x800D5F38  allocate (AllocMem) and clear the node table: size / 16 nodes */
-u32 pool_init(u32 size) {
+u32 pool_init(u32 overhead) {
     u32 alignedSize;
 
-    alignedSize = size - (size & 0xF);
+    alignedSize = overhead - (overhead & 0xF);
     gBlk = AllocMem(alignedSize);
     memset(gBlk, 0, alignedSize);
     gBlk_z = alignedSize >> 4;
@@ -701,6 +701,6 @@ void list_verify(MemList* list) {
 
 /* 0x800D621C  qsort comparator for pool_garbage_collect: order block
  * entries by numeric start address. Last function of this TU. */
-s32 memblk_cmpaddr(const void* lhs, const void* rhs) {
-    return (s32)((*(MemListNode**)lhs)->address - (*(MemListNode**)rhs)->address);
+s32 memblk_cmpaddr(const void* a, const void* b) {
+    return (s32)((*(MemListNode**)a)->address - (*(MemListNode**)b)->address);
 }

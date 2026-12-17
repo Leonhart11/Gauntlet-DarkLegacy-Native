@@ -42,9 +42,9 @@ u8 sDvdBusy;                     /* .sbss */
 u8 G3DIsPadEnabled(s32*);
 void G3DSetRumble(f32, f32, s32);
 s32 G3DGetActivePadCount(void);
-extern u8 G3DControlPadButtonPressed(void *pad, s32 button);
-extern void G3DGetControlPadAnalogStick(f32 *x, f32 *y, void *pad, s32 arg);
-extern f32 G3DGetControlPadAnalog(void *pad, s32 axis);
+extern u8 G3DControlPadButtonPressed(void *padID, s32 buttonID);
+extern void G3DGetControlPadAnalogStick(f32 *x, f32 *y, void *padID, s32 stickID);
+extern f32 G3DGetControlPadAnalog(void *padID, s32 axisID);
 ButtonMap sce_button_bits[16] = {
     {0x8000}, {0x2000}, {0x1000}, {0x4000}, {0x0040}, {0x0080}, {0x0020}, {0x0010},
     {0x0200}, {0x0008}, {0}, {0}, {0}, {0}, {0x0800}, {0x0400},
@@ -62,7 +62,7 @@ s32 sceSifSyncIop(void) {
     return 1;
 }
 
-s32 sceSifRebootIop(const char* image) {
+s32 sceSifRebootIop(const char* img) {
     return 1;
 }
 
@@ -70,7 +70,7 @@ s32 sceSifLoadFileReset(void) {
     return 0;
 }
 
-s32 sceSifLoadModule(const char* path, s32 argc, void* argp) {
+s32 sceSifLoadModule(const char* filename, s32 args, void* argp) {
     return 0;
 }
 
@@ -78,7 +78,7 @@ s32 sceSifInitIopHeap(void) {
     return 0;
 }
 
-s32 sceSifLoadElfPart(s32 name, s32 section, s32 *data) {
+s32 sceSifLoadElfPart(s32 name, s32 secname, s32 *data) {
     *data = 0;
     return 0;
 }
@@ -91,7 +91,7 @@ s32 sceFsReset(void) {
 #pragma push
 #pragma exceptions on
 
-u8 sceFileExists(const char* path) {
+u8 sceFileExists(const char* FileName) {
     return DVDConvertPathToEntrynum() >= 0;
 }
 #pragma pop
@@ -102,7 +102,7 @@ u8 sceFileExists(const char* path) {
 
 /* needs optimize_for_size on: without it sceFileSize saves/restores r28-r31 with 4 stw/lwz pairs instead of stmw/lmw ; no pragma-free source found */
 #pragma optimize_for_size on
-s32 sceFileSize(char *path) {
+s32 sceFileSize(char *FileName) {
     FileInfo info;
     s32 off;
     s32 length;
@@ -112,7 +112,7 @@ s32 sceFileSize(char *path) {
         s32 r;
         off = (u8 *)(((u32)buf + 0x1F) & ~0x1F) - buf;
         do {
-            r = DVDOpen(path, &info);
+            r = DVDOpen(FileName, &info);
             if (r == 0) {
                 sDvdReadSync(gDvdScratchFileInfo, buf + off, 0x20, 0);
             }
@@ -154,7 +154,7 @@ s32 sceLseek(s32 fd, s32 offset, s32 whence) {
     return newPos;
 }
 
-s32 sceWrite(s32 fd, const void* data, s32 length) {
+s32 sceWrite(s32 fd, const void* buf, s32 nbyte) {
     return 0;
 }
 
@@ -240,7 +240,7 @@ static inline s32 StreamAvail(StreamEntry *e, s32 left) {
 
 /* needs exceptions on: emits the extab/extabindex entry for sceRead (exception tables only, no source construct controls them) ; no pragma-free source found */
 #pragma exceptions on
-s32 sceRead(s32 fd, u8 *dst, s32 size) {
+s32 sceRead(s32 fd, u8 *buf, s32 nbyte) {
     s32 toRead;
     s32 left;
     s32 n;
@@ -249,7 +249,7 @@ s32 sceRead(s32 fd, u8 *dst, s32 size) {
     s32 head;
 
     e = (StreamEntry *)(fd << 1);
-    left = size;
+    left = nbyte;
     pos = e->pos & ~0x1F;
     toRead = ((e->pos + left + 0x1F) & ~0x1F) - pos;
     if (pos < e->bufStart || pos >= e->bufStart + e->bufferSize) {
@@ -273,8 +273,8 @@ s32 sceRead(s32 fd, u8 *dst, s32 size) {
         toRead -= chunk;
         e->diskPos += chunk;
     }
-    head = StreamAvail(e, size);
-    memcpy(dst, e->buffer + (e->bufAlign + e->pos - e->bufStart), head);
+    head = StreamAvail(e, nbyte);
+    memcpy(buf, e->buffer + (e->bufAlign + e->pos - e->bufStart), head);
     n = head;
     e->pos += n;
     left -= n;
@@ -286,7 +286,7 @@ s32 sceRead(s32 fd, u8 *dst, s32 size) {
         e->diskPos += e->bufferSize;
         e->pos += e->bufferSize;
         toRead -= e->bufferSize;
-        memcpy(dst + n, e->buffer + e->bufAlign, e->bufferSize);
+        memcpy(buf + n, e->buffer + e->bufAlign, e->bufferSize);
         left -= e->bufferSize;
         n += e->bufferSize;
     }
@@ -297,7 +297,7 @@ s32 sceRead(s32 fd, u8 *dst, s32 size) {
         }
         e->diskPos += toRead;
         if (left > 0) {
-            memcpy(dst + n, e->buffer + e->bufAlign, left);
+            memcpy(buf + n, e->buffer + e->bufAlign, left);
             n += left;
             e->pos += left;
         }
@@ -309,7 +309,7 @@ s32 sceRead(s32 fd, u8 *dst, s32 size) {
 /* Unreferenced (Xbox fakelib.obj has it), so the linker strips the code;
  * its message stays at the end of this file's .rodata: without the function
  * main.dol changes. */
-s32 sceIoctl(s32 fd, s32 req, void *arg) {
+s32 sceIoctl(s32 fd, s32 req, void *p) {
     EmergencyMessageBox("Unsupported function.");
     return -1;
 }
@@ -420,15 +420,15 @@ s32 sceOpen(char *path, u32 flags, ...) {
 #pragma pop
 
 
-s32 WaitSema(s32 sema) {
+s32 WaitSema(s32 n) {
     return 0;
 }
 
-s32 SignalSema(s32 sema) {
+s32 SignalSema(s32 n) {
     return 0;
 }
 
-s32 CreateSema(void* param) {
+s32 CreateSema(void* p) {
     return 0;
 }
 
@@ -436,7 +436,7 @@ s32 GetThreadId(void) {
     return 0;
 }
 
-void FlushCache(s32 mode) {
+void FlushCache(s32 n) {
 
 }
 
@@ -460,7 +460,7 @@ s32 scePadInfoPressMode(s32 port, s32 slot) {
     return 0;
 }
 
-s32 scePadSetMainMode(s32 port, s32 slot, s32 mode, s32 lock) {
+s32 scePadSetMainMode(s32 port, s32 slot, s32 offs, s32 lock) {
     return 0;
 }
 
@@ -471,11 +471,11 @@ s32 scePadGetReqState(s32 port, s32 slot) {
 /* Unreferenced PS2 VU0 helper (Xbox fakelib.obj has it), stripped by the
  * linker; its s32->f32 conversion puts the magic double first in .sdata2:
  * without it main.dol changes. */
-void sceVu0ITOF0Vector(f32 *v0, s32 *v1) {
-    v0[0] = v1[0];
-    v0[1] = v1[1];
-    v0[2] = v1[2];
-    v0[3] = v1[3];
+void sceVu0ITOF0Vector(f32 *vOut, s32 *vIn) {
+    vOut[0] = vIn[0];
+    vOut[1] = vIn[1];
+    vOut[2] = vIn[2];
+    vOut[3] = vIn[3];
 }
 
 /* needs exceptions on: emits the extab/extabindex entry for scePadGetState (exception tables only, no source construct controls them) ; no pragma-free source found */
@@ -491,7 +491,7 @@ s32 scePadGetState(s32 port, s32* slot) {
 #pragma pop
 
 
-s32 scePadSetActAlign(s32 port, s32 slot, u8* align) {
+s32 scePadSetActAlign(s32 port, s32 slot, u8* data) {
     return 1;
 }
 
@@ -506,11 +506,11 @@ s32 scePadSetActDirect(s32 port, s32 slot, u8 *data) {
 #pragma pop
 
 
-s32 scePadInfoMode(s32 port, s32 slot, s32 mode, s32 index) {
+s32 scePadInfoMode(s32 port, s32 slot, s32 term, s32 offs) {
     return 7;
 }
 
-s32 scePadInfoAct(s32 port, s32 slot, s32 act, s32 index) {
+s32 scePadInfoAct(s32 port, s32 slot, s32 actno, s32 term) {
     return 0;
 }
 
@@ -555,7 +555,7 @@ s32 scePadRead(s32 index, s32 *pads, u8 *out) {
 #pragma exceptions on
 /* needs optimize_for_size on: without it scePadPortOpen saves/restores r30-r31 with 2 stw/lwz pairs instead of stmw/lmw ; no pragma-free source found */
 #pragma optimize_for_size on
-BOOL scePadPortOpen(s32 port, s32 slot, void* data) {
+BOOL scePadPortOpen(s32 port, s32 slot, void* addr) {
     s32 offset = slot + port * 4;
     s32 size = G3DGetActivePadCount();
 
@@ -603,11 +603,11 @@ void sceGsSetDefDBuffDc(void* db, s16 psm, s16 w, s16 h, s32 ztest, s16 zpsm, s3
 
 }
 
-s32 sceGsExecLoadImage(void* buf, void* data) {
+s32 sceGsExecLoadImage(void* lp, void* srcaddr) {
     return 0;
 }
 
-s32 sceGsSetDefLoadImage(void* buf, s16 dbp, s16 dbw, s16 dpsm, s16 x, s16 y, s16 w, s16 h) {
+s32 sceGsSetDefLoadImage(void* lp, s16 dbp, s16 dbw, s16 dpsm, s16 x, s16 y, s16 w, s16 h) {
     return 0;
 }
 

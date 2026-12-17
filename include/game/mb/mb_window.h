@@ -66,12 +66,12 @@ extern MBWINDOW* MboxWinPtr;
 extern MBWINDOW MboxWindow[4];
 extern f32 mbWindowAspect;
 
-MBWINDOW* MBWindowInit(f32 ang, f32 hang);
-void MBWindowSetAng(f32 ang, f32 hang);
-void MBWindowTo3D(s16* scr, MBCamNode* node, f32* out, f32 depth);
-void MBWindowProject(f32* pt, MBCamNode* node, f32* outEye, s16* outScr);
+MBWINDOW* MBWindowInit(f32 hang, f32 vang);
+void MBWindowSetAng(f32 hang, f32 vang);
+void MBWindowTo3D(s16* screen, MBCamNode* mat, f32* point, f32 zdist);
+void MBWindowProject(f32* point, MBCamNode* mat, f32* body, s16* screen);
 void MBWindowZoom(f32 zoom);
-void MBWindowSetRegion(f32 x0, f32 x1, f32 y1, f32 y0, f32 e);
+void MBWindowSetRegion(f32 left, f32 right, f32 top, f32 bottom, f32 fudge);
 void MBInitWindows(void);
 
 #ifdef __cplusplus

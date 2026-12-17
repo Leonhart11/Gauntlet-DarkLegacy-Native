@@ -23,40 +23,40 @@ MBWINDOW* MboxWinPtr;                 /* current window (.sbss) */
 MBWINDOW MboxWindow[4];               /* window array (.bss) */
 f32 mbWindowAspect = 1.0f;                /* projection aspect (.sdata) */
 
-MBWINDOW* MBWindowInit(f32 ang, f32 hang);
-void MBWindowSetAng(f32 ang, f32 hang);
+MBWINDOW* MBWindowInit(f32 hang, f32 vang);
+void MBWindowSetAng(f32 hang, f32 vang);
 
 /* 0x800BB804 - screen (s16 x,y) + depth -> world point; node NULL = the
  * window's camera */
-void MBWindowTo3D(s16* scr, MBCamNode* node, f32* out, f32 depth) {
+void MBWindowTo3D(s16* screen, MBCamNode* mat, f32* point, f32 zdist) {
     f32 tmp[3];
     f32 in[3];
     MBWINDOW* w = MboxWinPtr;
 
-    if (node == 0) {
-        node = &w->worldcammat;
+    if (mat == 0) {
+        mat = &w->worldcammat;
     }
-    in[0] = (((f32)scr[0] - w->hcenter) * depth) / w->wwidth;
-    in[1] = (((f32)scr[1] - w->vcenter) * depth) / w->wheight;
-    in[2] = depth;
-    WorldVector(in, tmp, node->mat);
-    out[0] = tmp[0] + node->pos[0];
-    out[1] = tmp[1] + node->pos[1];
-    out[2] = tmp[2] + node->pos[2];
+    in[0] = (((f32)screen[0] - w->hcenter) * zdist) / w->wwidth;
+    in[1] = (((f32)screen[1] - w->vcenter) * zdist) / w->wheight;
+    in[2] = zdist;
+    WorldVector(in, tmp, mat->mat);
+    point[0] = tmp[0] + mat->pos[0];
+    point[1] = tmp[1] + mat->pos[1];
+    point[2] = tmp[2] + mat->pos[2];
 }
 
 /* 0x800BB8E8 - 3D world point -> screen (s16 x,y), optional eye-space out */
-void MBWindowProject(f32* pt, MBCamNode* node, f32* outEye, s16* outScr) {
+void MBWindowProject(f32* point, MBCamNode* mat, f32* body, s16* screen) {
     f32 rel[3];
     f32 scr[2];
     f32 eye[3];
     MBWINDOW* w = MboxWinPtr;
     f32 persp;
 
-    rel[0] = pt[0] - node->pos[0];
-    rel[1] = pt[1] - node->pos[1];
-    rel[2] = pt[2] - node->pos[2];
-    BodyVector(rel, eye, node->mat);
+    rel[0] = point[0] - mat->pos[0];
+    rel[1] = point[1] - mat->pos[1];
+    rel[2] = point[2] - mat->pos[2];
+    BodyVector(rel, eye, mat->mat);
 
     if (eye[2] < 3.0) {
         eye[2] = 3.0f;
@@ -65,15 +65,15 @@ void MBWindowProject(f32* pt, MBCamNode* node, f32* outEye, s16* outScr) {
     scr[0] = w->wwidth * (eye[0] * persp) + w->hcenter;
     scr[1] = w->wheight * (eye[1] * persp) + w->vcenter;
 
-    outScr[0] = (s16)(scr[0] < -32767.0 ? -32767.0 :
+    screen[0] = (s16)(scr[0] < -32767.0 ? -32767.0 :
                       scr[0] > 32767.0 ? 32767.0 : scr[0]);
-    outScr[1] = (s16)(scr[1] < -32767.0 ? -32767.0 :
+    screen[1] = (s16)(scr[1] < -32767.0 ? -32767.0 :
                       scr[1] > 32767.0 ? 32767.0 : scr[1]);
 
-    if (outEye != 0) {
-        outEye[0] = eye[0];
-        outEye[1] = eye[1];
-        outEye[2] = eye[2];
+    if (body != 0) {
+        body[0] = eye[0];
+        body[1] = eye[1];
+        body[2] = eye[2];
     }
 }
 
@@ -89,7 +89,7 @@ static f32 mbWindowOne(void) {
 
 /* 0x800BBA34 - set up the current window: size from the frame (pb_screen_width
  * and _height if 0), rects, angles, clip planes, identity cammat. Returns it. */
-MBWINDOW* MBWindowInit(f32 ang, f32 hang) {
+MBWINDOW* MBWindowInit(f32 hang, f32 vang) {
     MBWINDOW* w = MboxWinPtr;
     s32 wpx;
     s32 hpx;
@@ -112,7 +112,7 @@ MBWINDOW* MBWindowInit(f32 ang, f32 hang) {
     w->stop = w->top = (f32)hpx;
     w->bot = 0.0f;
     w->sbot = 0.0f;
-    MBWindowSetAng(ang, hang);
+    MBWindowSetAng(hang, vang);
     w->frontclip = 1.0f;
     w->backclip = 16776960.0f;
     w->zmod = 0;
@@ -162,7 +162,7 @@ void MBWindowZoom(f32 zoom) {
 
 /* 0x800BBCA8 - set view angles (radians): tan, cot and cos of the half
  * angles, pixel scale and centre, viewport scale and offset. */
-void MBWindowSetAng(f32 ang, f32 hang) {
+void MBWindowSetAng(f32 hang, f32 vang) {
     MBWINDOW* w = MboxWinPtr;
     f32 half;
     f32 c;
@@ -171,15 +171,15 @@ void MBWindowSetAng(f32 ang, f32 hang) {
     MboxGlobal[2] = 0;
     MboxGlobal[3] = 0;
 
-    w->hviewang = ang;
-    half = 0.5 * ang;
+    w->hviewang = hang;
+    half = 0.5 * hang;
     c = cos(half);
     w->hvam = sin(half) / c;
     w->rhvam = 1.0 / w->hvam;
     w->hcos = c;
 
-    w->vviewang = hang;
-    half = 0.5 * hang;
+    w->vviewang = vang;
+    half = 0.5 * vang;
     c = cos(half);
     w->vvam = sin(half) / c;
     w->rvvam = 1.0 / w->vvam;
@@ -190,10 +190,10 @@ void MBWindowSetAng(f32 ang, f32 hang) {
     w->wwidth = (0.5 * w->width) * w->rhvam;
     w->wheight = (0.5 * w->height) * w->rvvam;
 
-    half = mulf(ang, 0.5f);
+    half = mulf(hang, 0.5f);
     s = sin(half);
     w->xscale = cos(half) / s;
-    half = mulf(hang, 0.5f);
+    half = mulf(vang, 0.5f);
     s = sin(half);
     w->yscale = cos(half) / s;
     w->zscale = 1.0f;
@@ -210,45 +210,45 @@ void MBWindowSetAng(f32 ang, f32 hang) {
  * a negative x1 or y1 counts from the far edge), clamp to the frame, set the
  * viewport, and refresh the rects (clip rect = screen rect widened by e,
  * twice e vertically), angles and viewport values. */
-void MBWindowSetRegion(f32 x0, f32 x1, f32 y1, f32 y0, f32 e) {
+void MBWindowSetRegion(f32 left, f32 right, f32 top, f32 bottom, f32 fudge) {
     PBGLOBAL* g = pbg;
     MBWINDOW* w = MboxWinPtr;
     s32 dw;
     s32 dh;
     f32 vx;
-    f32 clip[4]; /* x0, x1, y1, y0 clamped to the frame */
+    f32 clip[4]; /* left, right, top, bottom clamped to the frame */
 
-    if (x0 == -1.0) {
-        x0 = 0.0f;
+    if (left == -1.0) {
+        left = 0.0f;
     }
-    if (x1 == -1.0) {
-        x1 = (f32)g->frame_p->width;
-    } else if (x1 < 0.0f) {
-        x1 = (f32)g->frame_p->width + x1;
+    if (right == -1.0) {
+        right = (f32)g->frame_p->width;
+    } else if (right < 0.0f) {
+        right = (f32)g->frame_p->width + right;
     }
-    if (y1 == -1.0) {
-        y1 = (f32)g->frame_p->height;
-    } else if (y1 < 0.0f) {
-        y1 = (f32)g->frame_p->height + y1;
+    if (top == -1.0) {
+        top = (f32)g->frame_p->height;
+    } else if (top < 0.0f) {
+        top = (f32)g->frame_p->height + top;
     }
-    if (y0 == -1.0) {
-        y0 = 0.0f;
+    if (bottom == -1.0) {
+        bottom = 0.0f;
     }
 
-    clip[0] = x0;
-    clip[3] = y0;
-    clip[1] = x1;
-    clip[2] = y1;
-    if (x0 < 0.0f) {
+    clip[0] = left;
+    clip[3] = bottom;
+    clip[1] = right;
+    clip[2] = top;
+    if (left < 0.0f) {
         clip[0] = 0.0f;
     }
-    if (x1 < 0.0f) {
+    if (right < 0.0f) {
         clip[1] = 0.0f;
     }
-    if (y1 < 0.0f) {
+    if (top < 0.0f) {
         clip[2] = 0.0f;
     }
-    if (y0 < 0.0f) {
+    if (bottom < 0.0f) {
         clip[3] = 0.0f;
     }
 
@@ -280,23 +280,23 @@ void MBWindowSetRegion(f32 x0, f32 x1, f32 y1, f32 y0, f32 e) {
     }
     MBWindowViewport(vx, clip[1], clip[2], clip[3]);
 
-    w->left = x0 - e;
-    w->right = x1 + e;
-    w->top = y1 + 2.0f * e;
-    w->bot = y0 - 2.0f * e;
-    w->sleft = x0;
-    w->sright = x1;
-    w->stop = y1;
-    w->sbot = y0;
-    w->width = x1 - x0;
-    w->height = y1 - y0;
+    w->left = left - fudge;
+    w->right = right + fudge;
+    w->top = top + 2.0f * fudge;
+    w->bot = bottom - 2.0f * fudge;
+    w->sleft = left;
+    w->sright = right;
+    w->stop = top;
+    w->sbot = bottom;
+    w->width = right - left;
+    w->height = top - bottom;
     MBWindowSetAng(w->hviewang, w->vviewang);
 
     w->vp_xscale = 0.5 * w->width;
     w->vp_yscale = 0.5 * w->height;
     w->vp_zscale = w->invunitscale;
-    w->vp_xoffset = 0.5 * (x0 + x1);
-    w->vp_yoffset = 0.5 * (y1 + y0);
+    w->vp_xoffset = 0.5 * (left + right);
+    w->vp_yoffset = 0.5 * (top + bottom);
     w->vp_zoffset = 0.0f;
 }
 

@@ -11,13 +11,13 @@
 
 typedef struct GPADMANAGER {
     /* 0x00 */ int count;
-    /* 0x04 */ int unk04;
+    /* 0x04 */ int pControllers;
     /* 0x08 */ PADStatus* status;
     /* 0x0C */ int map[4];
 } GPADMANAGER;
 
 /* Defined in mb/mb_blit.c as a C++ gcontrolpadmanager (game/gcontrolpadmanager.h);
- * this is its layout seen from C (unk04 = the four 1-byte pControllers). */
+ * this is its layout seen from C (pControllers = the four 1-byte gcontrolpad objects). */
 extern GPADMANAGER gPadManager;
 
 
@@ -25,24 +25,24 @@ void G3DSetRumble(int pad, int rumble)
 {
 }
 
-void G3DGetControlPadAnalogStick(f32* x, f32* y, int pad, int stick)
+void G3DGetControlPadAnalogStick(f32* x, f32* y, int padID, int stickID)
 {
-    PADStatus* s = &gPadManager.status[gPadManager.map[pad]];
+    PADStatus* s = &gPadManager.status[gPadManager.map[padID]];
 
-    switch (stick) {
+    switch (stickID) {
     case 0:
         G3DAnalogToStickXY(x, y, s->stickX, s->stickY);
         break;
     }
 }
 
-f32 G3DGetControlPadAnalog(int pad, int axis)
+f32 G3DGetControlPadAnalog(int padID, int axisID)
 {
-    PADStatus* s = &gPadManager.status[gPadManager.map[pad]];
+    PADStatus* s = &gPadManager.status[gPadManager.map[padID]];
     f32 v;
     u8 unused[0x20];
 
-    switch (axis) {
+    switch (axisID) {
     case 0:
         v = s->stickX / 70.0F;
         if (v < -1.0F) {
@@ -99,11 +99,11 @@ f32 G3DGetControlPadAnalog(int pad, int axis)
     return v;
 }
 
-int G3DControlPadButtonPressed(int pad, int button)
+int G3DControlPadButtonPressed(int padID, int buttonID)
 {
-    PADStatus* s = &gPadManager.status[gPadManager.map[pad]];
+    PADStatus* s = &gPadManager.status[gPadManager.map[padID]];
 
-    switch (button) {
+    switch (buttonID) {
     case 0:
         if (s->button & 0x0001) {
             return 1;
@@ -236,9 +236,9 @@ int G3DGetActivePadCount(void)
     return gPadManager.count;
 }
 
-int G3DIsPadEnabled(int pad)
+int G3DIsPadEnabled(int index)
 {
-    if (pad >= gPadManager.count) {
+    if (index >= gPadManager.count) {
         return 0;
     }
     return 1;

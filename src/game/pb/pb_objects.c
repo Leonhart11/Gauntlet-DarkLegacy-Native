@@ -88,15 +88,15 @@ PBObjDebug *pb_obj_debug = &odb;
 /* pb/pb_objregs.cpp; typed with its local records, see game/pb/pb_objregs.h. */
 s32 pbSetDORegs(s32 a, u32 b, s32 c, u32 d, u32 e, u32 f, f32 *g, void *h, void *i);
 
-s32 pbObjTexSub(PBObject *obj, s32 texIdx, s32 model, u32 *flags);
-s32 pbSendObjTexturesSub(s32 model, PBRomObject *data);
-void pbDebugObjSStep(PBObject *obj, s32 state);
+s32 pbObjTexSub(PBObject *node, s32 texidx, s32 model, u32 *zatr_flags);
+s32 pbSendObjTexturesSub(s32 model, PBRomObject *obj);
+void pbDebugObjSStep(PBObject *node, s32 state);
 
 static inline s32 pbDrawObjectExtra(PBRomObject *data) {
     return data->SubObjCnt - 1;
 }
 
-s32 pbDrawObject(f32 *mat, PBObject *obj, u32 *buffer) {
+s32 pbDrawObject(f32 *mtx, PBObject *node, u32 *buffer) {
     PBGLOBAL *mgr = pbg;
     u32 pad0[1];
     u32 flags;
@@ -109,19 +109,19 @@ s32 pbDrawObject(f32 *mat, PBObject *obj, u32 *buffer) {
     s32 s;
     u32 t;
 
-    if (obj->index == 0) {
+    if (node->index == 0) {
         return 0;
     }
-    id = obj->index >> 16;
-    data = obj->data;
+    id = node->index >> 16;
+    data = node->data;
     if (mgr->model_p->info[id].unready != 0) {
         return 0;
     }
     if (data->SubObjCnt == 0) {
         return 0;
     }
-    flags = obj->flags & 0x1090D7C0;
-    tex = pbObjTexSub(obj, data->SubObj0_TexIdx, id, &flags);
+    flags = node->flags & 0x1090D7C0;
+    tex = pbObjTexSub(node, data->SubObj0_TexIdx, id, &flags);
     s = data->SubObj0_LodK;
     ptr = data->DataPtr;
     t = data->SubObj0_LMIdx;
@@ -132,9 +132,9 @@ s32 pbDrawObject(f32 *mat, PBObject *obj, u32 *buffer) {
         flags |= 0x20000;
     }
     if ((int)pb_do_poslights != 0) {
-        pbSetupPosLights(0, (s32)obj, (f32 (*)[4])mat, data->BndRad);
+        pbSetupPosLights(0, (s32)node, (f32 (*)[4])mtx, data->BndRad);
     }
-    pbSetDORegs(0, tex, s, t, flags, id, mat, ptr, obj);
+    pbSetDORegs(0, tex, s, t, flags, id, mtx, ptr, node);
     n = pbDrawObjectExtra(data);
     if (n) {
         unsigned long w;
@@ -142,7 +142,7 @@ s32 pbDrawObject(f32 *mat, PBObject *obj, u32 *buffer) {
         w = data->SubObj0_QWC;
         do {
             ptr += (s32)w * 4;
-            tex = pbObjTexSub(obj, sub->TexIdx, id, &flags);
+            tex = pbObjTexSub(node, sub->TexIdx, id, &flags);
             s = sub->LodK;
             t = sub->LMIdx;
             w = sub->QWC;
@@ -186,31 +186,31 @@ void printSelObj(void) {
     bulletproof_printf("   (%d tris in obj);", odb.sel_ntri);
 }
 
-s32 pbObjTexSub(PBObject *obj, s32 texIdx, s32 model, u32 *flags) {
+s32 pbObjTexSub(PBObject *node, s32 texidx, s32 model, u32 *zatr_flags) {
     s32 result;
-    s16 id = obj->texchangeidx;
+    s16 id = node->texchangeidx;
 
-    *flags &= ~0x80000;
+    *zatr_flags &= ~0x80000;
     switch (id) {
     case -1:
-        result = (texIdx & 0xFFFF) | (model << 16);
+        result = (texidx & 0xFFFF) | (model << 16);
         break;
     case -2:
-        result = obj->texaltidx;
+        result = node->texaltidx;
         break;
     case -4:
-        result = (texIdx & 0xFFFF) | (model << 16);
-        *flags |= 0x08000000;
+        result = (texidx & 0xFFFF) | (model << 16);
+        *zatr_flags |= 0x08000000;
         break;
     case -3:
-        result = obj->texaltidx;
-        *flags |= 0x80000;
+        result = node->texaltidx;
+        *zatr_flags |= 0x80000;
         break;
     default:
-        if (texIdx == id) {
-            result = obj->texaltidx;
+        if (texidx == id) {
+            result = node->texaltidx;
         } else {
-            result = (texIdx & 0xFFFF) | (model << 16);
+            result = (texidx & 0xFFFF) | (model << 16);
         }
         break;
     }
@@ -234,32 +234,32 @@ static inline void pbDebugObjEnd(PBObject *obj) {
     }
 }
 
-s32 pbSendObjTextures(PBObject *obj) {
+s32 pbSendObjTextures(PBObject *node) {
     s32 load;
     s32 ok;
     u32 id;
 
     ok = 1;
     id = 0xFFFFFFFF;
-    pbDebugObjStart(2, obj, obj->data->ObjDef);
-    switch (obj->texchangeidx) {
+    pbDebugObjStart(2, node, node->data->ObjDef);
+    switch (node->texchangeidx) {
     case -1:
         load = 1;
         break;
     case -2:
-        id = obj->texaltidx;
+        id = node->texaltidx;
         load = 0;
         break;
     case -4:
-        id = obj->texaltidx;
+        id = node->texaltidx;
         load = 1;
         break;
     case -3:
-        id = obj->texaltidx;
+        id = node->texaltidx;
         load = 0;
         break;
     default:
-        id = obj->texaltidx;
+        id = node->texaltidx;
         load = 1;
         break;
     }
@@ -271,7 +271,7 @@ s32 pbSendObjTextures(PBObject *obj) {
         }
     }
     if (ok != 0 && load != 0) {
-        ok = pbSendObjTexturesSub(obj->index >> 16, obj->data);
+        ok = pbSendObjTexturesSub(node->index >> 16, node->data);
         if (ok == 0) {
             ok = 1;
             pbPageEnd(0);
@@ -279,18 +279,18 @@ s32 pbSendObjTextures(PBObject *obj) {
                 ok = pbLoadTex(id);
             }
             if (ok != 0) {
-                ok = pbSendObjTexturesSub(obj->index >> 16, obj->data);
+                ok = pbSendObjTexturesSub(node->index >> 16, node->data);
             }
             if (ok == 0) {
                 FatalErrorC("Obj Textures Larger than a page", 0x800000);
             }
         }
     }
-    pbDebugObjEnd(obj);
+    pbDebugObjEnd(node);
     return ok;
 }
 
-s32 pbSendObjTexturesSub(s32 model, PBRomObject *data) {
+s32 pbSendObjTexturesSub(s32 model, PBRomObject *obj) {
     PBSubObject *e;
     u32 hi;
     s32 n;
@@ -301,12 +301,12 @@ s32 pbSendObjTexturesSub(s32 model, PBRomObject *data) {
     if (list->info[model].unready != 0) {
         return 1;
     }
-    if (data->SubObjCnt == 0) {
+    if (obj->SubObjCnt == 0) {
         return 1;
     }
-    v = data->SubObj0_TexIdx;
-    n = data->SubObjCnt;
-    e = data->SubObjPtr;
+    v = obj->SubObj0_TexIdx;
+    n = obj->SubObjCnt;
+    e = obj->SubObjPtr;
     hi = model << 16;
     do {
         if (v < 0) {
@@ -322,7 +322,7 @@ s32 pbSendObjTexturesSub(s32 model, PBRomObject *data) {
     return 1;
 }
 
-void pbDebugObjSStep(PBObject *obj, s32 state) {
+void pbDebugObjSStep(PBObject *node, s32 state) {
     u32 time;
     u32 flags;
 
@@ -338,18 +338,18 @@ void pbDebugObjSStep(PBObject *obj, s32 state) {
         break;
     }
 
-    time = pbGetTime();
+    time = pbGetCPUTime();
     for (;;) {
         flags = pbGsSyncPath(1, 0, "pb_objects.c:__LINE__");
         if (flags == 0) break;
-        if (pbGetTime() - time > 0x23C34600U) {
-            time = pbGetTime();
+        if (pbGetCPUTime() - time > 0x23C34600U) {
+            time = pbGetCPUTime();
             bulletproof_printf("OBJECT SINGLE STEP TIMEOUT\n");
             bulletproof_printf("STATE:    %s\n", state <= 6 ? pbobjstatStr[state] : "???");
-            bulletproof_printf("  node=   0x%08x\n", obj);
-            bulletproof_printf("  objidx= 0x%08x\n", obj->index);
-            if ((u32)obj->data->ObjDef != 0) {
-                bulletproof_printf("OBJECT = '%s'\n", obj->data->ObjDef);
+            bulletproof_printf("  node=   0x%08x\n", node);
+            bulletproof_printf("  objidx= 0x%08x\n", node->index);
+            if ((u32)node->data->ObjDef != 0) {
+                bulletproof_printf("OBJECT = '%s'\n", node->data->ObjDef);
             }
             bulletproof_printf("Status from SyncPath:\n");
             bulletproof_printf("    GIF:  %s\n", (flags & 0x10) ? "busy" : "idle");

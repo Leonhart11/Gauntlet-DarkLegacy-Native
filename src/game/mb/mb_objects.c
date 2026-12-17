@@ -73,9 +73,9 @@ s32 dbg_sync_sort_objects;                /* nonzero: DrawSortObjectsSub calls p
 
 /* forward declarations */
 static void DrawSortObjectsSub(int start, MBObjEntry* base, int count);
-static int CmpDist(const void* a, const void* b);
-int AddDistObject(void* mtx, mbnode* obj, f32 dist);
-int AddSortObject(void* mtx, mbnode* obj, f32 key);
+static int CmpDist(const void* va, const void* vb);
+int AddDistObject(void* mat, mbnode* node, f32 distsq);
+int AddSortObject(void* mat, mbnode* node, f32 distsq);
 
 static const f32 sZero = 0.0f;
 
@@ -88,8 +88,8 @@ static int feq(f32 a, f32 b) {
 
 /* Create (enable != 0) or forget the six scene nodes: three type-1 roots,
  * the sort-queue node (type 7) and two dist-queue nodes (type 8). */
-void MBInitObjects(int enable) {
-    if (enable) {
+void MBInitObjects(int create) {
+    if (create) {
         MBFirstParentNode = MBNewNode(0, unitmat, 1);
         MBObjectParentNode = MBNewNode(0, unitmat, 1);
         MBPreSortParentNode = MBNewNode(0, unitmat, 1);
@@ -133,19 +133,19 @@ static void SetObjectGuts(mbnode* obj, s32 objid) {
 }
 
 /* Create a new object node under a parent tree and bind it to a rom object. */
-mbnode* MBNewObject(s32 objid, void* matrix, void* parent, u32 flags) {
+mbnode* MBNewObject(s32 mbidx, void* mat, void* parent, u32 flags) {
     mbnode* obj;
 
     if (parent == 0) {
         parent = (flags & 0x00002000) ? MBFirstParentNode : MBObjectParentNode;
     }
 
-    if (objid == -1) {
-        obj = (mbnode*)MBNewNode(parent, matrix, 1);
+    if (mbidx == -1) {
+        obj = (mbnode*)MBNewNode(parent, mat, 1);
     } else {
-        obj = (mbnode*)MBNewNode(parent, matrix, 2);
+        obj = (mbnode*)MBNewNode(parent, mat, 2);
         if (obj != 0) {
-            SetObjectGuts(obj, objid);
+            SetObjectGuts(obj, mbidx);
             obj->flags |= flags;
         }
     }
@@ -153,26 +153,26 @@ mbnode* MBNewObject(s32 objid, void* matrix, void* parent, u32 flags) {
 }
 
 /* Rebind an existing object node to a different rom object. */
-void MBSetObject(mbnode* obj, s32 objid) {
-    SetObjectGuts(obj, objid);
+void MBSetObject(mbnode* node, s32 mbidx) {
+    SetObjectGuts(node, mbidx);
 }
 
 /* Returns 0 = cull, 1 = draw immediately, 2 = goes to a queue. */
-int MBDrawObjectTest(mbnode* obj, void* cam, int allowDefer) {
+int MBDrawObjectTest(mbnode* node, void* mat, int alphasort) {
     int cull;
-    cull = !MBWorldSphereVisible3((f32*)((u8*)cam + 48), ((MBRomObj*)obj->data.romobj)->BndRad);
+    cull = !MBWorldSphereVisible3((f32*)((u8*)mat + 48), ((MBRomObj*)node->data.romobj)->BndRad);
     if (pb_window_debug->enable != 0 && pb_window_debug->no_view_cull != 0) {
         cull = 0;
     }
     if (cull) {
         return 0;
     }
-    if (obj->flags & 0x00100400) {
+    if (node->flags & 0x00100400) {
         return 2;
     }
-    if (allowDefer != 0 && (obj->flags & 0x00000800)) {
-        if (obj->alpha != 0 || (obj->flags & 0x40800000) ||
-            (((MBRomObj*)obj->data.romobj)->Flags & 1)) {
+    if (alphasort != 0 && (node->flags & 0x00000800)) {
+        if (node->alpha != 0 || (node->flags & 0x40800000) ||
+            (((MBRomObj*)node->data.romobj)->Flags & 1)) {
             return 2;
         }
     }
@@ -180,8 +180,8 @@ int MBDrawObjectTest(mbnode* obj, void* cam, int allowDefer) {
 }
 
 /* Queue obj in the dist or sort queue (see the top of the file), or draw it now. */
-void MBSetupObject(mbnode* obj, MBObjEntry* entry, int allowDefer,
-                   f32 sortOverride, f32 zadd) {
+void MBSetupObject(mbnode* node, MBObjEntry* mat, int alphasort,
+                   f32 dist, f32 distadd) {
     f32 fade;
     f32 key;
 
@@ -190,45 +190,45 @@ void MBSetupObject(mbnode* obj, MBObjEntry* entry, int allowDefer,
     if (MboxGlobal[1] == 0) {
         MboxCounts[6]++;
     }
-    if ((obj->flags & 0x00100400) != 0) {
+    if ((node->flags & 0x00100400) != 0) {
         f32 transformed[4];
 
         vec4ApplyTrans__FR4vec4R4vec4R5mat44(
-            transformed, &entry->mtx[12],
+            transformed, &mat->mtx[12],
             (f32*)pbg->cwin_p->world_screen);
-        if ((obj->flags & 0x00100000) != 0) {
+        if ((node->flags & 0x00100000) != 0) {
             fade = (f32)(transformed[3] * (255.0 / ALPHADIST2MAX));
         } else {
             fade = (f32)(transformed[3] * (255.0 / ALPHADISTMAX));
         }
         if (fade < 255.0) {
             if (fade < 0.0) {
-                obj->alpha = 0;
+                node->alpha = 0;
             } else {
-                obj->alpha = (u8)(s32)fade;
+                node->alpha = (u8)(s32)fade;
             }
-            AddDistObject(entry, obj, transformed[3] + zadd);
+            AddDistObject(mat, node, transformed[3] + distadd);
             return;
         }
-        obj->alpha = 0xFF;
+        node->alpha = 0xFF;
     }
-    if (allowDefer != 0 && (obj->flags & 0x800) != 0 &&
-        (obj->alpha != 0 || (obj->flags & 0x40800000) != 0 ||
-         (((MBRomObj*)obj->data.romobj)->Flags & 1) != 0)) {
+    if (alphasort != 0 && (node->flags & 0x800) != 0 &&
+        (node->alpha != 0 || (node->flags & 0x40800000) != 0 ||
+         (((MBRomObj*)node->data.romobj)->Flags & 1) != 0)) {
         f32 sortTransformed[4];
 
         vec4ApplyTrans__FR4vec4R4vec4R5mat44(
-            sortTransformed, &entry->mtx[12],
+            sortTransformed, &mat->mtx[12],
             (f32*)pbg->cwin_p->world_screen);
-        if (0.0 == sortOverride) {
+        if (0.0 == dist) {
             key = sortTransformed[3];
         } else {
-            key = sortOverride;
+            key = dist;
         }
-        AddSortObject(entry, obj, key + zadd);
+        AddSortObject(mat, node, key + distadd);
     } else {
-        pbSendObjTextures((struct PBObject *)obj);
-        pbDrawObject(entry->mtx, (struct PBObject *)obj, NULL);
+        pbSendObjTextures((struct PBObject *)node);
+        pbDrawObject(mat->mtx, (struct PBObject *)node, NULL);
     }
 }
 
@@ -240,26 +240,26 @@ static inline void CrossVec(f32 *out, f32 *a, f32 *b) {
     out[2] = a[0] * b[1] - a[1] * b[0];
 }
 
-void TopFaceMat(f32* mtx) {
+void TopFaceMat(f32* mat) {
     f32 d[3];
     f32 side[3];
     f32 length;
 
-    d[0] = MboxWinPtr->worldcammat.pos[0] - mtx[12];
-    d[1] = MboxWinPtr->worldcammat.pos[1] - mtx[13];
-    d[2] = MboxWinPtr->worldcammat.pos[2] - mtx[14];
-    CrossVec(side, d, &mtx[8]);
+    d[0] = MboxWinPtr->worldcammat.pos[0] - mat[12];
+    d[1] = MboxWinPtr->worldcammat.pos[1] - mat[13];
+    d[2] = MboxWinPtr->worldcammat.pos[2] - mat[14];
+    CrossVec(side, d, &mat[8]);
     length = NormalVector(side);
     if (length < 0.01) {
-        mtx[4] = sZero;
-        mtx[5] = 1.0f;
-        mtx[6] = sZero;
-        CrossVec(&mtx[0], &mtx[4], &mtx[8]);
+        mat[4] = sZero;
+        mat[5] = 1.0f;
+        mat[6] = sZero;
+        CrossVec(&mat[0], &mat[4], &mat[8]);
     } else {
-        mtx[0] = side[0];
-        mtx[1] = side[1];
-        mtx[2] = side[2];
-        CrossVec(&mtx[4], &mtx[8], &mtx[0]);
+        mat[0] = side[0];
+        mat[1] = side[1];
+        mat[2] = side[2];
+        CrossVec(&mat[4], &mat[8], &mat[0]);
     }
 }
 
@@ -267,7 +267,7 @@ static inline f32 YawOf(f32 x, f32 z) {
     return atan2(x, z);
 }
 
-void FaceCamMat(f32* mtx, f32 limit) {
+void FaceCamMat(f32* mat, f32 maxpitch) {
     f32 toCamera[3];
     f32 yaw;
     f32 pitch;
@@ -275,45 +275,45 @@ void FaceCamMat(f32* mtx, f32 limit) {
     f32 cameraYaw;
     f32 cameraPitch;
 
-    toCamera[0] = MboxWinPtr->worldcammat.pos[0] - mtx[12];
-    toCamera[1] = MboxWinPtr->worldcammat.pos[1] - mtx[13];
-    toCamera[2] = MboxWinPtr->worldcammat.pos[2] - mtx[14];
-    if (feq(limit, sZero)) {
+    toCamera[0] = MboxWinPtr->worldcammat.pos[0] - mat[12];
+    toCamera[1] = MboxWinPtr->worldcammat.pos[1] - mat[13];
+    toCamera[2] = MboxWinPtr->worldcammat.pos[2] - mat[14];
+    if (feq(maxpitch, sZero)) {
         goto no_pitch;
     } else {
-        GetYawPitch(&mtx[8], &yaw, &pitch);
+        GetYawPitch(&mat[8], &yaw, &pitch);
         GetYawPitch(toCamera, &cameraYaw, &cameraPitch);
         cameraYaw -= yaw;
         cameraPitch -= pitch;
-        if (limit > sZero) {
-            if (cameraPitch > limit) {
-                cameraPitch = limit;
-            } else if (cameraPitch < -limit) {
-                cameraPitch = -limit;
+        if (maxpitch > sZero) {
+            if (cameraPitch > maxpitch) {
+                cameraPitch = maxpitch;
+            } else if (cameraPitch < -maxpitch) {
+                cameraPitch = -maxpitch;
             }
         }
         {
             f32 a = cameraYaw;
-            YawMat3(mtx, a);
+            YawMat3(mat, a);
         }
         {
             f32 b = cameraPitch;
-            PitchMat3(mtx, b);
+            PitchMat3(mat, b);
         }
         return;
     }
 
 no_pitch:
-    yaw = YawOf(mtx[8], mtx[10]);
+    yaw = YawOf(mat[8], mat[10]);
     cameraYaw = YawOf(toCamera[0], toCamera[2]) - yaw;
-    YawMat3(mtx, cameraYaw);
+    YawMat3(mat, cameraYaw);
 }
 
-void InitFrontFaceYaw(f32* cam) {
+void InitFrontFaceYaw(f32* dv) {
     f32 pitch;
     f32 yaw;
 
-    GetYawPitch(cam, &yaw, &pitch);
+    GetYawPitch(dv, &yaw, &pitch);
     cam_yaw_sin = (f32)__sin(3.141592654 + yaw);
     cam_yaw_cos = (f32)__cos(3.141592654 + yaw);
 }
@@ -331,12 +331,12 @@ static inline f32 WrapYaw(f32 yaw) {
     return result;
 }
 
-void QuickYawMat(f32* mtx) {
-    f32 objectYaw = YawOf(mtx[8], mtx[10]);
+void QuickYawMat(f32* mat) {
+    f32 objectYaw = YawOf(mat[8], mat[10]);
     f32 cameraYaw = YawOf(MboxWinPtr->worldcammat.mat[8], MboxWinPtr->worldcammat.mat[10]);
     f32 yaw = (f32)(3.141592654 + cameraYaw) - objectYaw;
 
-    YawMat3(mtx, WrapYaw(yaw));
+    YawMat3(mat, WrapYaw(yaw));
 }
 
 /* Queue flushes; pbRenderNode calls them for node types 9, 8 and 7. */
@@ -385,33 +385,33 @@ static void DrawSortObjectsSub(int start, MBObjEntry* base, int count) {
 
 /* Queue insertion. */
 
-int AddPsysObject(void* mtx, mbnode* obj) {
+int AddPsysObject(void* mat, mbnode* node) {
     MBObjEntry* e;
     if (psys_object_count >= 0xFF) {
         Errorf("TOO MANY PSYS OBJECTS: %d", psys_object_count);
         return 0;
     }
     e = &psys_objects[psys_object_count++];
-    CopyMat4(mtx, (f32 *)e);
+    CopyMat4(mat, (f32 *)e);
     e->key = sZero;
-    e->obj = obj;
+    e->obj = node;
     e->page = MboxGlobal[1];
     return 1;
 }
 
-int AddDistObject(void* mtx, mbnode* obj, f32 dist) {
+int AddDistObject(void* mat, mbnode* node, f32 distsq) {
     MBObjEntry* e;
     if (dist_object_count >= 0xFF) {
         Errorf("TOO MANY ALPHA DIST OBJECTS: %d", dist_object_count);
         return 0;
     }
-    if (dist > 536870912.0f) {
-        dist = 536870912.0f;
+    if (distsq > 536870912.0f) {
+        distsq = 536870912.0f;
     }
     e = &dist_objects[dist_object_count++];
-    CopyMat4(mtx, (f32 *)e);
-    e->key = dist + obj->zsort_add;
-    e->obj = obj;
+    CopyMat4(mat, (f32 *)e);
+    e->key = distsq + node->zsort_add;
+    e->obj = node;
     e->page = MboxGlobal[1];
     if (e->obj->flags & 0x00400000) {
         e->key *= 1e-05;
@@ -421,19 +421,19 @@ int AddDistObject(void* mtx, mbnode* obj, f32 dist) {
     return 1;
 }
 
-int AddSortObject(void* mtx, mbnode* obj, f32 key) {
+int AddSortObject(void* mat, mbnode* node, f32 distsq) {
     MBObjEntry* e;
     if (sort_object_count >= 1023) {
         Errorf("TOO MANY ALPHA SORT OBJECTS: %d", sort_object_count);
         return 0;
     }
-    if (key > 536870912.0f) {
-        key = 536870912.0f;
+    if (distsq > 536870912.0f) {
+        distsq = 536870912.0f;
     }
     e = &sort_objects[sort_object_count++];
-    CopyMat4(mtx, (f32 *)e);
-    e->key = key + obj->zsort_add;
-    e->obj = obj;
+    CopyMat4(mat, (f32 *)e);
+    e->key = distsq + node->zsort_add;
+    e->obj = node;
     e->page = MboxGlobal[1];
     if (e->obj->flags & 0x00100400) {
         e->key = e->key - 30000.0;
@@ -453,8 +453,8 @@ void InitSortObjects(void) {
 }
 
 /* qsort comparator: descending key (larger w first). */
-static int CmpDist(const void* a, const void* b) {
-    f32 d = ((const MBObjEntry*)b)->key - ((const MBObjEntry*)a)->key;
+static int CmpDist(const void* va, const void* vb) {
+    f32 d = ((const MBObjEntry*)vb)->key - ((const MBObjEntry*)va)->key;
     if (d > 0.0) return 1;
     if (d < 0.0) return -1;
     return 0;

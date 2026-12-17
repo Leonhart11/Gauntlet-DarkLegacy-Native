@@ -89,7 +89,7 @@ void ClockOncePerFrame(void)
     vb_elapsed = *(volatile u32*)&pbLoad - last_vb_counter;
     vb_elapsed_ctl = vb_elapsed;
     last_vb_counter = *(volatile u32*)&pbLoad;
-    cpu_ticks = pbGetTime();
+    cpu_ticks = pbGetCPUTime();
     ticks_elapsed = cpu_ticks - last_ticks;
     last_ticks = cpu_ticks;
 

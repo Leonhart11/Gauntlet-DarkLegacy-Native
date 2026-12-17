@@ -19,7 +19,7 @@ s32 sIntEnable;
 
 /* 0x800D5264  Xbox INTQ spuIntRemoveMany: stub, returns 1. Called with a
  * voice bit mask (VoiceStop). */
-s32 spuIntRemoveMany(s32 bits) {
+s32 spuIntRemoveMany(s32 mask) {
     return 1;
 }
 
@@ -31,21 +31,21 @@ s32 spuIntRemoveOne(s32 voice) {
 
 /* 0x800D5274  Xbox INTQ spuIntAdd: stub, returns 1. adstream.c registers an
  * SPU address interrupt for a voice with a callback. */
-s32 spuIntAdd(u32 address, s32 voice, void* callback, s32 arg) {
+s32 spuIntAdd(u32 addr, s32 voice, void* func, s32 data) {
     return 1;
 }
 
 /* 0x800D527C  Xbox INTQ spuIntEnable: returns sIntEnable and ignores both
  * arguments. adstream.c calls it as r = spuIntEnable(0, 0) ...
  * spuIntEnable(0, r), the save/restore pattern of an interrupt enable. */
-s32 spuIntEnable(s32 core, s32 enable) {
+s32 spuIntEnable(s32 core, s32 yes) {
     return sIntEnable;
 }
 
 /* 0x800D5284  Xbox INTQ spuSetKOFF: OR the voice bits into ap.koff[core],
  * then call the empty g3dMath3D stub mathStub1 with core | 0x1600 (the PS2
  * libsd SD_S_KOFF switch, as in sceSdSetSwitch(core | SD_S_KOFF, bits)). */
-void spuSetKOFF(s32 core, u32 bits) {
-    ap.koff[core] |= bits;
+void spuSetKOFF(s32 core, u32 voice_mask) {
+    ap.koff[core] |= voice_mask;
     mathStub1__Fv(core | 0x1600);
 }

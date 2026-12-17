@@ -36,7 +36,7 @@ f32 mb_saved_camera[20];
 
 
 
-int MBWorldSphereClip(f32* sphere, f32 radius);
+int MBWorldSphereClip(f32* center_w, f32 radius);
 
 /* 0x800B53B4 - MBScreenToWorld: undoes the viewport and projection for
  * screen X/Y at view depth world[2], then applies icamera; the inverse of
@@ -48,7 +48,7 @@ int MBWorldSphereClip(f32* sphere, f32 radius);
  * reads only X/Y/Z. Codegen (each tested): xNumerator as one expression keeps the frame
  * at 136 (split into two statements: 128); centeredX must be summed in this
  * order and stay double until the (f32) cast. */
-void MBScreenToWorld(f32* dst, f32* world)
+void MBScreenToWorld(f32* world, f32* screen)
 {
     PBGLOBAL* globals = pbg;
     PBGLOBAL_FRAME* viewport;
@@ -72,17 +72,17 @@ void MBScreenToWorld(f32* dst, f32* world)
         pbCameraCalc();
     }
 
-    projected[2] = world[2];
+    projected[2] = screen[2];
     viewport = globals->frame_p;
     camera = globals->cwin_p;
     xScale = (f32)viewport->width / (f32)viewport->virtual_width;
     yScale = (f32)viewport->height / (f32)viewport->virtual_height;
     centeredX =
         (f64)viewport->center_x +
-        ((f64)(world[0] * xScale) -
+        ((f64)(screen[0] * xScale) -
          0.5 * (f64)viewport->width);
     centeredY =
-        (f64)(world[1] * yScale) -
+        (f64)(screen[1] * yScale) -
         0.5 * (f64)viewport->height;
     yDenomB = camera->viewport[1][1];
     yDenomA = camera->projection[1][1];
@@ -98,11 +98,11 @@ void MBScreenToWorld(f32* dst, f32* world)
         (yDenomA * yDenomB);
 
     vec4ApplyTrans__FR4vec4R4vec4R5mat44(
-        dst, projected, (f32*)globals->cwin_p->icamera);
+        world, projected, (f32*)globals->cwin_p->icamera);
 }
 
 /* 0x800B5554 - MBWorldToScreen : project a world point to screen space. */
-void MBWorldToScreen(f32* dst, f32* world)
+void MBWorldToScreen(f32* screen, f32* world)
 {
     f32 invW;
     f32 portWidth;
@@ -117,30 +117,30 @@ void MBWorldToScreen(f32* dst, f32* world)
         pbCameraCalc();
     }
     vec4ApplyTrans__FR4vec4R4vec4R5mat44(
-        dst, world, (f32*)globals->cwin_p->world_screen);
+        screen, world, (f32*)globals->cwin_p->world_screen);
 
-    invW = mbFloatOne / dst[3];
+    invW = mbFloatOne / screen[3];
     portWidth = (f32)globals->frame_p->width;
     portHeight = (f32)globals->frame_p->height;
-    dst[0] = (0.5f * portWidth + dst[0] * invW) -
+    screen[0] = (0.5f * portWidth + screen[0] * invW) -
              globals->frame_p->center_x;
-    dst[1] = (0.5f * portHeight + dst[1] * invW) -
+    screen[1] = (0.5f * portHeight + screen[1] * invW) -
              globals->frame_p->center_y;
-    dst[0] *= (f32)globals->frame_p->virtual_width / portWidth;
-    dst[1] *= (f32)globals->frame_p->virtual_height / portHeight;
-    dst[2] = dst[3];
-    dst[3] = mbFloatOne;
+    screen[0] *= (f32)globals->frame_p->virtual_width / portWidth;
+    screen[1] *= (f32)globals->frame_p->virtual_height / portHeight;
+    screen[2] = screen[3];
+    screen[3] = mbFloatOne;
 }
 
 /* 0x800B56B4 - MBWorldSphereVisible : sphere visibility (calls clip on a
  * copy). Only X/Y/Z are copied; vec4ApplyTrans reads only those. */
-int MBWorldSphereVisible(f32* sphere, f32 radius)
+int MBWorldSphereVisible(f32* center_w, f32 radius)
 {
     f32 copy[4];
 
-    copy[0] = sphere[0];
-    copy[1] = sphere[1];
-    copy[2] = sphere[2];
+    copy[0] = center_w[0];
+    copy[1] = center_w[1];
+    copy[2] = center_w[2];
     if (MBWorldSphereClip(copy, radius) != 0) {
         return 0;
     }
@@ -148,9 +148,9 @@ int MBWorldSphereVisible(f32* sphere, f32 radius)
 }
 
 /* 0x800B5704 - MBWorldSphereVisible3 : sphere visibility variant (calls clip). */
-int MBWorldSphereVisible3(f32* sphere, f32 radius)
+int MBWorldSphereVisible3(f32* center_w3, f32 radius)
 {
-    if (MBWorldSphereClip(sphere, radius) != 0) {
+    if (MBWorldSphereClip(center_w3, radius) != 0) {
         return 0;
     }
     return 1;
@@ -160,7 +160,7 @@ int MBWorldSphereVisible3(f32* sphere, f32 radius)
  * and test it against the view frustum: 0 inside, else 1-4 for the side planes,
  * 5 beyond far, 6 before near. vec4ApplyTrans writes all four components;
  * only X/Y/Z are read. */
-int MBWorldSphereClip(f32* sphere, f32 radius)
+int MBWorldSphereClip(f32* center_w, f32 radius)
 {
     f32 transformed[4];
     f32 bound;
@@ -169,7 +169,7 @@ int MBWorldSphereClip(f32* sphere, f32 radius)
     PBWINDOW* camera;
 
     vec4ApplyTrans__FR4vec4R4vec4R5mat44(
-        transformed, sphere, (f32*)globals->cwin_p->camera);
+        transformed, center_w, (f32*)globals->cwin_p->camera);
     camera = globals->cwin_p;
     if (transformed[2] < camera->near_z - radius) {
         return 6;
@@ -197,7 +197,7 @@ int MBWorldSphereClip(f32* sphere, f32 radius)
 }
 
 /* 0x800B582C - MBCameraUpdate : per-frame MB camera / projection setup. */
-void MBCameraUpdate(f32* position, f32* matrix)
+void MBCameraUpdate(f32* pos, f32* uvs)
 {
     f32* saved = mb_saved_camera;
     int row;
@@ -212,33 +212,33 @@ void MBCameraUpdate(f32* position, f32* matrix)
 
     z = 0.0f;
     for (row = 0; row < 3; row++) {
-        matrix[row * 4 + 3] = z;
+        uvs[row * 4 + 3] = z;
     }
-    matrix[15] = mbFloatOne;
-    pbInitCamera(position, &matrix[8]);
+    uvs[15] = mbFloatOne;
+    pbInitCamera(pos, &uvs[8]);
 
     pb_use_mb_camera = 1;
-    saved[16] = position[0];
-    saved[17] = -position[1];
-    saved[18] = position[2];
-    saved[0] = matrix[0];
-    saved[1] = matrix[1];
-    saved[2] = matrix[2];
-    saved[4] = matrix[4];
-    saved[5] = matrix[5];
-    saved[6] = matrix[6];
-    saved[8] = matrix[8];
-    saved[9] = matrix[9];
-    saved[10] = matrix[10];
-    saved[12] = matrix[12];
-    saved[13] = matrix[13];
-    saved[14] = matrix[14];
+    saved[16] = pos[0];
+    saved[17] = -pos[1];
+    saved[18] = pos[2];
+    saved[0] = uvs[0];
+    saved[1] = uvs[1];
+    saved[2] = uvs[2];
+    saved[4] = uvs[4];
+    saved[5] = uvs[5];
+    saved[6] = uvs[6];
+    saved[8] = uvs[8];
+    saved[9] = uvs[9];
+    saved[10] = uvs[10];
+    saved[12] = uvs[12];
+    saved[13] = uvs[13];
+    saved[14] = uvs[14];
 
     if (pb_fix_camera_hack != 0) {
-        if (0.0f == position[0] &&
-            0.0f == position[1] &&
-            0.0f == position[2]) {
-            position[2] = -30.0f;
+        if (0.0f == pos[0] &&
+            0.0f == pos[1] &&
+            0.0f == pos[2]) {
+            pos[2] = -30.0f;
         } else {
             pb_fix_camera_hack = 0;
         }
@@ -257,21 +257,21 @@ void MBCameraUpdate(f32* position, f32* matrix)
     traversal[3][1] = 0.0f;
     traversal[3][2] = 0.0f;
 
-    CopyMat3(matrix, &copied[0][0]);
-    copied[3][0] = position[0];
-    copied[3][1] = position[1];
-    copied[3][2] = position[2];
+    CopyMat3(uvs, &copied[0][0]);
+    copied[3][0] = pos[0];
+    copied[3][1] = pos[1];
+    copied[3][2] = pos[2];
     copied[3][3] = mbFloatOne;
 
     row = 0;
     z = 0.0f;
-    inputRows = (f32 (*)[4])matrix;
+    inputRows = (f32 (*)[4])uvs;
     do {
         for (col = 0; col < 3; col++) {
             view3[row][col] = inputRows[col][row];
         }
         view3[row][3] = z;
-        view3[3][row] = position[row];
+        view3[3][row] = pos[row];
         row++;
     } while (row < 3);
     view3[3][3] = mbFloatOne;

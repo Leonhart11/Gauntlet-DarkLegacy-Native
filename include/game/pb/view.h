@@ -20,8 +20,8 @@ s32 AudioMenu(void);
 s32 ExitMenu(void);
 s32 MainMenu(void);
 void InitMenu(s32 menu);
-f32 MenuModFP(s32 axis, s32 pad, f32 value, f32 step, f32 min, f32 max);
-s32 MenuModD(s32 axis, s32 pad, s32 value, s32 step, s32 min, s32 max);
+f32 MenuModFP(s32 lrud, s32 joyidx, f32 value, f32 delta, f32 min, f32 max);
+s32 MenuModD(s32 lrud, s32 joyidx, s32 value, s32 dval, s32 min, s32 max);
 
 #ifdef __cplusplus
 }

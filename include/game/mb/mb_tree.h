@@ -37,32 +37,32 @@ extern MBTexScroll MB_tex_shift_tex[64];
 extern const char sTooManyUVScaleAddStr[];
 extern const char sTooManyNodesStr[];
 
-void MBRemoveNodeChild(mbnode* node);
+void MBRemoveNodeChild(mbnode* child);
 mbnode* MBNodeLastSibling(mbnode* node);
 mbnode* MBNodePrevNode(mbnode* node);
 void MBNodeInit(mbnode* node, s32 type);
 void MBClearTexscroll(void);
-void MBTreeSetUVIndex(mbnode* node, s32 index, s32 recurse);
-void MBTreeClearUVScaleAdd(mbnode* node, s32 recurse);
-void MBTreeSetUVScaleAdd(f32 uScale, f32 uAdd, f32 vScale, f32 vAdd,
-                         mbnode* node, s32 recurse);
-void MBTreeClearFlags(mbnode* node, u32 flags, s32 recurse);
-void MBTreeSetFlags(mbnode* node, u32 flags, s32 recurse);
-void MBTreeSetScale(mbnode* node, f32 r, f32 g, f32 b);
-void MBTreeSetColor(mbnode* node, u32 color, s32 recurse);
-void MBTreeSetAmbientAdd(mbnode* node, s32 value, s32 recurse);
-void MBTreeSetAltTex(mbnode* node, s32 index, s32 texture, s32 recurse);
-void MBTreeSetZMod(mbnode* node, f32 value, s32 recurse);
+void MBTreeSetUVIndex(mbnode* node, s32 index, s32 subtree);
+void MBTreeClearUVScaleAdd(mbnode* node, s32 subtree);
+void MBTreeSetUVScaleAdd(f32 uscale, f32 uadd, f32 vscale, f32 vadd,
+                         mbnode* node, s32 subtree);
+void MBTreeClearFlags(mbnode* node, u32 flags, s32 subtree);
+void MBTreeSetFlags(mbnode* node, u32 flags, s32 subtree);
+void MBTreeSetScale(mbnode* node, f32 scalex, f32 scaley, f32 scalez);
+void MBTreeSetColor(mbnode* node, u32 color, s32 subtree);
+void MBTreeSetAmbientAdd(mbnode* node, s32 ambientadd, s32 subtree);
+void MBTreeSetAltTex(mbnode* node, s32 texchangeidx, s32 texaltidx, s32 subtree);
+void MBTreeSetZsortAdd(mbnode* node, f32 zsort_add, s32 subtree);
 s32 MBTreeGetAlpha(mbnode* node);
-void MBTreeSetAlpha(mbnode* node, s32 alpha, s32 recurse);
-void MBTreeSetZsortAdd(mbnode* node, s32 index, s32 recurse);
+void MBTreeSetAlpha(mbnode* node, s32 alpha, s32 subtree);
+void MBTreeSetZMod(mbnode* node, s32 zmod, s32 subtree);
 void MBTreeInit(void);
-void MBNodeOrder(mbnode* node, mbnode* sibling);
+void MBNodeOrder(mbnode* first, mbnode* second);
 void MBCompVertScaleAddUV(s32 color, s32 type, f32 min, f32 max, f32 nearw, f32 farw, f32 density);
-void MBNodeSetParent(mbnode* node, mbnode* new_parent);
-mbnode* MBRemoveNode(mbnode* node, s32 remove_children);
+void MBNodeSetParent(mbnode* node, mbnode* newparent);
+mbnode* MBRemoveNode(mbnode* node, s32 delchildren);
 mbnode* MBCreateNode(void);
-mbnode* MBNewNode(mbnode* parent, const f32* matrix, s32 type);
+mbnode* MBNewNode(mbnode* parent, const f32* mat, s32 type);
 
 #ifdef __cplusplus
 }

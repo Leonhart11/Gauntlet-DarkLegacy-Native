@@ -37,7 +37,7 @@ extern "C" {
 s32 mb_frame_timeout = 2000;         /* frame-budget threshold (0 = disabled) */
 
 /* .sbss */
-u32 mb_init_cpu_time;                /* MBInit CPU-time base */
+u32 MB_frame_start_ticks;            /* MBInit pbGetTime base (PS2 MBInitStuff stores pbGetTime() here) */
 s32 MB_IndexProfileFrameRate;                /* CPU-time history write cursor (0..0x7F) */
 vs32 SwapBuf;               /* PS2 SwapBuf (by position and use); MBEndFrame spins while nonzero; nothing on GC sets it */
 s32 firsttime;                /* 1 until the first MBInit; later calls tear down instead */
@@ -47,7 +47,7 @@ u32 LastFrame;                /* sSeconds latch for the frame gate */
 
 /* .bss */
 s32 MboxGlobal[6];             /* PS2 MboxGlobal (0x18 bytes); [1] is the blit page the object queues record */
-u32 MB_ProfileFrameRate[128];           /* per-frame pbGetCPUTime history ring */
+u32 MB_ProfileFrameRate[128];           /* per-frame pbGetTime history ring */
 f32 mb_invsqrt_table[1001];          /* MB 1/sqrt lookup table (built by mbInitInvSqrtTable) */
 
 /* ---- declarations from other units ---- */
@@ -136,7 +136,7 @@ void MBEndFrame(void) {
     pbDiagMenu();
     MB_IndexProfileFrameRate = MB_IndexProfileFrameRate + 1;
     MB_IndexProfileFrameRate = MB_IndexProfileFrameRate & 0x7F;
-    MB_ProfileFrameRate[MB_IndexProfileFrameRate] = pbGetCPUTime();
+    MB_ProfileFrameRate[MB_IndexProfileFrameRate] = pbGetTime();
 
     while (SwapBuf != 0) {
         /* nothing on GC sets SwapBuf */
@@ -161,7 +161,7 @@ void MBEndFrame(void) {
     pbGsSyncPath(0, 0, "MB_MAIN.CPP:__LINE__");
     pbWinSetup();
     pbGsSyncPath(0, 0, "MB_MAIN.CPP:__LINE__");
-    pbGetCPUTime();
+    pbGetTime();
     MBPsysStartFrame();
 
     reset_timer_funcFYB(0);
@@ -189,7 +189,7 @@ void MBEndFrame(void) {
     pbTreeTraverse();
     MBClearText();
     MBResetBlits();
-    pbGetCPUTime();
+    pbGetTime();
     DEMODoneRender();
     GXSetZMode(1, 6, 1);
 }
@@ -213,7 +213,7 @@ void MBInit(void) {
     }
 
     MboxGlobal[0] = 0;
-    mb_init_cpu_time = pbGetCPUTime();
+    MB_frame_start_ticks = pbGetTime();
     MBInitStats();
     mbInitInvSqrtTable();
     pbSetVirtualScreenSize(512.0f, 384.0f);

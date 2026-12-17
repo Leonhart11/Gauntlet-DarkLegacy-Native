@@ -541,7 +541,7 @@ s32 VQDecodeFull24(VQDecoder* dec, s32 unused1, u8* unused2, BmpHeader* fmt, u8*
     return 0;
 }
 
-s32 VQDecodeFrame(VQDecoder* dec, s32 unused, s32 srcFormat, u8* src, BmpHeader* fmt, u8* dst) {
+s32 VQDecodeFrame(VQDecoder* dec, s32 flags, s32 srcFormat, u8* src, BmpHeader* fmt, u8* dst) {
     u8 unpackScratch[8];
     s32 size;
     u8 compressed;
@@ -594,7 +594,7 @@ void VQCodec::DecodeAlt(VQDecodeArgs* args) {
     BmpHeader* b = args->dstFormat;
     u8* c = args->srcData;
     u8* d = args->dstData;
-    VQDecodeFrame(this, args->unk_0x0, a, c, b, d);
+    VQDecodeFrame(this, args->flags, a, c, b, d);
 }
 
 void VQCodec::Decode(VQDecodeArgs* args) {
@@ -602,7 +602,7 @@ void VQCodec::Decode(VQDecodeArgs* args) {
     BmpHeader* b = args->dstFormat;
     u8* c = args->srcData;
     u8* d = args->dstData;
-    VQDecodeFrame(this, args->unk_0x0, a, c, b, d);
+    VQDecodeFrame(this, args->flags, a, c, b, d);
 }
 
 
@@ -1106,7 +1106,7 @@ static inline void* MovieAllocCopy3(s32 size) {
 /* MovieAudioState with its constructor (Update allocates it with new; operator new takes AllocHiMem). */
 class MovieAudioStateObj {
 public:
-    /* 0x00 */ s32 unk_0x00;
+    /* 0x00 */ s32 streamBuffer;
     /* 0x04 */ u8* buffer;
     /* 0x08 */ s32 pending;
     /* 0x0C */ s32 readPos;
@@ -1114,7 +1114,7 @@ public:
     /* 0x14 */ u8 active;
     void* operator new(unsigned long size) { return MovieAllocCopy3(size); }
     MovieAudioStateObj() {
-        unk_0x00 = aud_stream_set_buffer(0xC000);
+        streamBuffer = aud_stream_set_buffer(0xC000);
         buffer = (u8*)MovieAllocCopy3(0xC000);
         blockSize = 0;
         readPos = 0;

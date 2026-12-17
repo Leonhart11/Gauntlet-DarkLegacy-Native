@@ -131,9 +131,9 @@ void pbWinSetup(void);
 void pbCameraUpdate(u32 *pkt);
 void pbCameraCalc(void);
 void pbInitCamera(f32* pos, f32* look);
-void MBWindowClip(f32 w, f32 h, f32 nearz, f32 farz);
-void MBWindowProjection(f32 angle, f32 aspect);
-void MBWindowViewport(f32 l, f32 r, f32 t, f32 b);
+void MBWindowClip(f32 clip_width, f32 clip_height, f32 near_z, f32 far_z);
+void MBWindowProjection(f32 view_angle_horiz, f32 aspect);
+void MBWindowViewport(f32 left, f32 right, f32 top, f32 bottom);
 void MBSetCurrentWindow(void);
 void pbInitWindow(void);
 

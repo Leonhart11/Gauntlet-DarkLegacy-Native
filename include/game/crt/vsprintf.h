@@ -12,7 +12,7 @@ extern "C" {
 struct __va_list_struct;
 
 int sprintf(char *str, const char *fmt, ...);
-int vsprintf(char *buf, const char *fmt, struct __va_list_struct *args);
+int vsprintf(char *outp, const char *fmt0, struct __va_list_struct *ap);
 
 #ifdef __cplusplus
 }

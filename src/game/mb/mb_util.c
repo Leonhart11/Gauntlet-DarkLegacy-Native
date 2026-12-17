@@ -18,33 +18,33 @@
 /* 0x800BB5F4 */
 /* Callers (pmotion.c, player.c) pass the radius (f1) and the sphere centre
  * (r3); this only swaps the order for MBWorldSphereVisible. */
-int PointVisible(f32 radius, f32* sphere) {
-    return MBWorldSphereVisible(sphere, radius);
+int PointVisible(f32 rad, f32* pt) {
+    return MBWorldSphereVisible(pt, rad);
 }
 
 /* 0x800BB614 */
-int GetWorldMat(mbnode* node, f32* matrix, f32* offset)
+int GetWorldMat(mbnode* node, f32* mat, f32* offset)
 {
     mbnode* parent;
     int translationOnly;
 
-    CopyMat4(&node->mat[0][0], matrix);
+    CopyMat4(&node->mat[0][0], mat);
     if (offset != NULL) {
-        matrix[12] += offset[0];
-        matrix[13] += offset[1];
-        matrix[14] += offset[2];
+        mat[12] += offset[0];
+        mat[13] += offset[1];
+        mat[14] += offset[2];
     }
 
     translationOnly = (node->flags & 4) ? 1 : 0;
     parent = node->parent;
     while (parent != NULL) {
         if ((parent->flags & 4) == 0) {
-            MulMat4(&parent->mat[0][0], matrix, matrix);
+            MulMat4(&parent->mat[0][0], mat, mat);
             translationOnly = 0;
         } else {
-            matrix[12] = parent->mat[3][0] + matrix[12];
-            matrix[13] = parent->mat[3][1] + matrix[13];
-            matrix[14] = parent->mat[3][2] + matrix[14];
+            mat[12] = parent->mat[3][0] + mat[12];
+            mat[13] = parent->mat[3][1] + mat[13];
+            mat[14] = parent->mat[3][2] + mat[14];
         }
         parent = parent->parent;
     }
@@ -52,32 +52,32 @@ int GetWorldMat(mbnode* node, f32* matrix, f32* offset)
 }
 
 /* 0x800BB704 */
-void UnparentMatrix(f32* matrix, mbnode* node)
+void UnparentMatrix(f32* mat, mbnode* pnode)
 {
     f32 inverseNode[16];
     f32 inverseParent[16];
     mbnode* parent;
 
-    if (node != NULL) {
-        if ((parent = node->parent) != NULL) {
-            UnparentMatrix(matrix, parent->parent);
+    if (pnode != NULL) {
+        if ((parent = pnode->parent) != NULL) {
+            UnparentMatrix(mat, parent->parent);
             if ((parent->flags & 4) == 0) {
                 InvertMat4(&parent->mat[0][0], inverseParent);
-                MulMat4(inverseParent, matrix, matrix);
+                MulMat4(inverseParent, mat, mat);
             } else {
-                matrix[12] -= parent->mat[3][0];
-                matrix[13] -= parent->mat[3][1];
-                matrix[14] -= parent->mat[3][2];
+                mat[12] -= parent->mat[3][0];
+                mat[13] -= parent->mat[3][1];
+                mat[14] -= parent->mat[3][2];
             }
         }
 
-        if ((node->flags & 4) == 0) {
-            InvertMat4(&node->mat[0][0], inverseNode);
-            MulMat4(inverseNode, matrix, matrix);
+        if ((pnode->flags & 4) == 0) {
+            InvertMat4(&pnode->mat[0][0], inverseNode);
+            MulMat4(inverseNode, mat, mat);
         } else {
-            matrix[12] -= node->mat[3][0];
-            matrix[13] -= node->mat[3][1];
-            matrix[14] -= node->mat[3][2];
+            mat[12] -= pnode->mat[3][0];
+            mat[13] -= pnode->mat[3][1];
+            mat[14] -= pnode->mat[3][2];
         }
     }
 }

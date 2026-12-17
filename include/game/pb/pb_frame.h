@@ -27,14 +27,14 @@ extern struct PBWINDOW** gCurWindowMirror;
  * whose types are local to pb_frame.c; no other file uses them. */
 extern u32* gCurFrameMirror;
 
-void pbFrameMode(s32 mode, s32 flag);
+void pbFrameMode(s32 mode, s32 doreset);
 void pbSetupFrameSize(void);
 void pbFrameDebugSet(void);
 void pbFrameDebugGrab(void);
-void ipbSwapBuffer(s32 which);
+void ipbSwapBuffer(s32 new_buf);
 void pbSetupFrame(void);
-void pbScreenSetAdjust(u32 x, u32 y);
-void pbSetVirtualScreenSize(f32 w, f32 h);
+void pbScreenSetAdjust(u32 dx, u32 dy);
+void pbSetVirtualScreenSize(f32 virtual_width, f32 virtual_height);
 s32 MBScreenHeight(void);
 s32 MBScreenWidth(void);
 void pbResetFrame(void);

@@ -22,8 +22,8 @@ s32 dbg_test_2mb;
 
 extern s32 memcmp(const void*, const void*, u32);
 
-static s32 load_irx_args(char* directory, char* name, s32 fatal,
-                         s32 argLength, void* args);
+static s32 load_irx_args(char* dir, char* fname, s32 fatal,
+                         s32 argc, void* argv);
 static void fed_upper(char* text, char c);
 
 void LoadVU1GameLogic(void) {
@@ -91,23 +91,23 @@ static void fed_upper(char* text, char c) {
     }
 }
 
-static s32 load_irx_args(char* directory, char* name, s32 fatal,
-                         s32 argLength, void* args) {
+static s32 load_irx_args(char* dir, char* fname, s32 fatal,
+                         s32 argc, void* argv) {
     s32 tries;
     s32 result;
     s32 delay = 0x100000;
     char path[128];
 
-    if (memcmp(directory, "cdrom", 5) == 0) {
-        fed_upper(name, 0);
-        sprintf(path, "%s%s;1", directory, name);
+    if (memcmp(dir, "cdrom", 5) == 0) {
+        fed_upper(fname, 0);
+        sprintf(path, "%s%s;1", dir, fname);
     } else {
-        sprintf(path, "%s%s", directory, name);
+        sprintf(path, "%s%s", dir, fname);
     }
 
     tries = 0;
     do {
-        result = sceSifLoadModule(path, argLength, args);
+        result = sceSifLoadModule(path, argc, argv);
         if (result >= 0) {
             break;
         }

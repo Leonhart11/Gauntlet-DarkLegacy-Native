@@ -117,12 +117,12 @@ s32 mb_model_unused[7];
 /* forward declarations */
 void BGLoadTextures(MBFileHandle *);
 void BGLoadObjects(MBFileHandle *);
-void SetupModel(s32 idx, const char *name);
-s32 MBOX_AllocModelMem(s32 addr, s32 size, const char *name);
-s32 MBOX_AllocModel(const char *name);
+void SetupModel(s32 model, const char *name);
+s32 MBOX_AllocModelMem(s32 geosize, s32 texsize, const char *desc);
+s32 MBOX_AllocModel(const char *dir);
 s32 MBOX_ReallyFindObject(const char *name, s32 start, s32 end, s32 flag);
-s32 MBOX_FindTexture_Sub(const char *name, MBTexDef **out, s32 first, s32 last, s32 mode);
-s32 MBOX_LoadModelFixed(const char *name, s32 maxLen, s32 unused1, s32 unused2, s32 idx);
+s32 MBOX_FindTexture_Sub(const char *name, MBTexDef **tex, s32 mbidx_min, s32 mbidx_max, s32 err);
+s32 MBOX_LoadModelFixed(const char *dir, s32 obj_size, s32 tex_size, s32 texcount_max, s32 model);
 s32 texcmp(const void *, const void *);
 s32 texidxcmp(const void *, const void *);
 s32 objcmp(const void *, const void *);
@@ -151,11 +151,11 @@ static inline f32 swapF32(f32 value) {
 
     return *(f32 *) &result;
 }
-s32 objcmp(const void *a, const void *b) {
-    if (a == NULL || b == NULL) {
+s32 objcmp(const void *obj1, const void *obj2) {
+    if (obj1 == NULL || obj2 == NULL) {
         return -1;
     }
-    return strncmp(a, b, 15);
+    return strncmp(obj1, obj2, 15);
 }
 
 s32 MBOX_ReallyFindObject(const char *name, s32 start, s32 end, s32 flag) {
@@ -215,20 +215,20 @@ s32 MBOX_ReallyFindObject(const char *name, s32 start, s32 end, s32 flag) {
     return (idx & 0xFFFF) | (i << 16);
 }
 
-s32 MBOX_FindObject(const char *name) {
-    return MBOX_ReallyFindObject(name, -1, -1, 0);
+s32 MBOX_FindObject(const char *string) {
+    return MBOX_ReallyFindObject(string, -1, -1, 0);
 }
 
 void MBOX_SetObject(mbnode *node, const char *name) {
     MBSetObject(node, MBOX_ReallyFindObject(name, -1, -1, 1));
 }
 
-mbnode *MBOX_NewObject(const char *name, void *matrix, void *parent, u32 flags) {
-    return MBNewObject(MBOX_ReallyFindObject(name, -1, -1, 1), matrix, parent, flags);
+mbnode *MBOX_NewObject(const char *name, void *mat, void *parent, u32 flags) {
+    return MBNewObject(MBOX_ReallyFindObject(name, -1, -1, 1), mat, parent, flags);
 }
 
-s32 texidxcmp(const void *a, const void *b) {
-    return ((MBTexDef *)a)->Index - ((MBTexDef *)b)->Index;
+s32 texidxcmp(const void *ta, const void *tb) {
+    return ((MBTexDef *)ta)->Index - ((MBTexDef *)tb)->Index;
 }
 
 static inline void *MBOX_LookupTexDef(s32 handle) {
@@ -255,8 +255,8 @@ static inline void *MBOX_LookupTexDef(s32 handle) {
     return bsearch(&key, m->texdefs, m->texdef_cnt, 0x24, texidxcmp);
 }
 
-void *MBOX_GetTexDef(s32 handle) {
-    void *res = MBOX_LookupTexDef(handle);
+void *MBOX_GetTexDef(s32 tidx) {
+    void *res = MBOX_LookupTexDef(tidx);
 
     if (res != NULL) {
         return res;
@@ -264,11 +264,11 @@ void *MBOX_GetTexDef(s32 handle) {
     return "???";
 }
 
-s32 texcmp(const void *a, const void *b) {
-    return strncmp(a, b, 30);
+s32 texcmp(const void *ta, const void *tb) {
+    return strncmp(ta, tb, 30);
 }
 
-s32 MBOX_FindTexture_Sub(const char *name, MBTexDef **out, s32 first, s32 last, s32 mode) {
+s32 MBOX_FindTexture_Sub(const char *name, MBTexDef **tex, s32 mbidx_min, s32 mbidx_max, s32 err) {
     char *d;
     char buf[0x2C];
     char *s;
@@ -290,13 +290,13 @@ s32 MBOX_FindTexture_Sub(const char *name, MBTexDef **out, s32 first, s32 last, 
         d++;
     }
     *d = 0;
-    if (first < 0) {
-        first = 0;
+    if (mbidx_min < 0) {
+        mbidx_min = 0;
     }
-    if (last < 0 || last >= model_count) {
-        last = model_count - 1;
+    if (mbidx_max < 0 || mbidx_max >= model_count) {
+        mbidx_max = model_count - 1;
     }
-    for (i = first; i <= last; i++) {
+    for (i = mbidx_min; i <= mbidx_max; i++) {
         if (mgr->model_p->info[i].unready == 0) {
             MBModelHeader *m = (MBModelHeader *)mgr->model_p->info[i].header;
 
@@ -307,27 +307,27 @@ s32 MBOX_FindTexture_Sub(const char *name, MBTexDef **out, s32 first, s32 last, 
         }
     }
     if (found == NULL) {
-        if (mode == -1) {
+        if (err == -1) {
             return -1;
         }
-        if (out != NULL) {
-            *out = NULL;
+        if (tex != NULL) {
+            *tex = NULL;
         }
         return 0;
     }
     ret = (i << 16) | (found->Index & 0xFFFF);
-    if (out != NULL) {
-        *out = found;
+    if (tex != NULL) {
+        *tex = found;
     }
     return ret;
 }
 
-s32 MBOX_FindTexture_Err(const char *name, MBTexDef **out, s32 mode) {
-    return MBOX_FindTexture_Sub(name, out, 0, model_count - 1, mode);
+s32 MBOX_FindTexture_Err(const char *name, MBTexDef **tex, s32 err) {
+    return MBOX_FindTexture_Sub(name, tex, 0, model_count - 1, err);
 }
 
-s32 MBOX_FindTexture(const char *name, MBTexDef **out) {
-    return MBOX_FindTexture_Sub(name, out, 0, model_count - 1, 0);
+s32 MBOX_FindTexture(const char *name, MBTexDef **tex) {
+    return MBOX_FindTexture_Sub(name, tex, 0, model_count - 1, 0);
 }
 
 void MBOX_ResetModels(void) {
@@ -340,29 +340,29 @@ void MBOX_ResetModels(void) {
     bg_model = -1;
 }
 
-void MBOX_ResetUnlockedModels(s32 lock) {
+void MBOX_ResetUnlockedModels(s32 level) {
     PBGLOBAL *p = pbg;
 
-    pbRemoveAllTextures(lock);
-    FreeUnlockedMem(lock);
-    MBResetUnlockedFonts(lock);
-    model_count = lock_model_count[lock];
+    pbRemoveAllTextures(level);
+    FreeUnlockedMem(level);
+    MBResetUnlockedFonts(level);
+    model_count = lock_model_count[level];
     p->model_p->count = model_count;
     MBTreeInit();
     bg_model = -1;
-    if (lock == 1) {
+    if (level == 1) {
         MBInitStats();
         MBInitPsys();
     }
 }
 
-void MBOX_LockModels(s32 lock) {
-    LockMem(lock);
-    MBLockFonts(lock);
-    lock_model_count[lock] = model_count;
+void MBOX_LockModels(s32 level) {
+    LockMem(level);
+    MBLockFonts(level);
+    lock_model_count[level] = model_count;
 }
 
-s32 MBOX_AllocModelMem(s32 addr, s32 size, const char *name) {
+s32 MBOX_AllocModelMem(s32 geosize, s32 texsize, const char *desc) {
     PBGLOBAL *g;
     s32 before;
     s32 idx;
@@ -377,10 +377,10 @@ s32 MBOX_AllocModelMem(s32 addr, s32 size, const char *name) {
     g->model_p->info[idx].header = 0;
     g->model_p->info[idx].geo_size = 0;
     g->model_p->info[idx].tex_size = 0;
-    addr = (addr + 0xFF) & ~0xFF;
-    size = (size + 0xF) & ~0xF;
-    if (strcmp(name, "static") != 0) {
-        end = addr + size;
+    geosize = (geosize + 0xFF) & ~0xFF;
+    texsize = (texsize + 0xF) & ~0xF;
+    if (strcmp(desc, "static") != 0) {
+        end = geosize + texsize;
         avail = BytesFree();
         before = mem_count;
         if (idx >= 21) {
@@ -393,31 +393,31 @@ s32 MBOX_AllocModelMem(s32 addr, s32 size, const char *name) {
         end += 0x100 - (p & 0xFF);
         p += 0x100 - (p & 0xFF);
         AllocMem(end);
-        size = avail - BytesFree() - addr;
+        texsize = avail - BytesFree() - geosize;
         g->model_p->info[idx].header = (u8 *)p;
     } else {
         g->model_p->info[idx].header = (u8 *)gStaticModelData;
     }
-    g->model_p->info[idx].geo_size = addr;
-    g->model_p->info[idx].tex_size = size;
-    bulletproof_printf("==== ALLOC model[%d]=%-16s, MEM:%06dk -> ", idx, name ? name : "<NO DESC>", before >> 10);
-    bulletproof_printf("%06dK  [GEO=%dK TEX=%dK]\n", mem_count >> 10, addr >> 10, size >> 10);
+    g->model_p->info[idx].geo_size = geosize;
+    g->model_p->info[idx].tex_size = texsize;
+    bulletproof_printf("==== ALLOC model[%d]=%-16s, MEM:%06dk -> ", idx, desc ? desc : "<NO DESC>", before >> 10);
+    bulletproof_printf("%06dK  [GEO=%dK TEX=%dK]\n", mem_count >> 10, geosize >> 10, texsize >> 10);
     return idx;
 }
 
 
-s32 MBOX_AllocModel(const char *name) {
-    s32 a = FileSize(name, sGeoFileName);
-    s32 b = FileSize(name, sTexFileName);
+s32 MBOX_AllocModel(const char *dir) {
+    s32 a = FileSize(dir, sGeoFileName);
+    s32 b = FileSize(dir, sTexFileName);
 
-    return MBOX_AllocModelMem(a, b, name);
+    return MBOX_AllocModelMem(a, b, dir);
 }
 
-void SetupModel(s32 idx, const char *name) {
+void SetupModel(s32 model, const char *name) {
     PBGLOBAL *mgr = pbg;
     /* read through the field's address: a plain (MBModelHeader *) cast of the void *
      * value changes register allocation */
-    MBModelHeader *o = *(MBModelHeader **)&mgr->model_p->info[idx].header;
+    MBModelHeader *o = *(MBModelHeader **)&mgr->model_p->info[model].header;
     u8 swapped = TRUE;
     MBRomTex *b;
     u32 i;
@@ -447,7 +447,7 @@ void SetupModel(s32 idx, const char *name) {
         o->lmtex_num = swap16(o->lmtex_num);
     }
     if (o->Version != 0xF00B000D) {
-        Errorf("model[%d]=%s has a bad version (%08x) (want %08x)\n", idx, o->ModelName, o->Version, 0xF00B000D);
+        Errorf("model[%d]=%s has a bad version (%08x) (want %08x)\n", model, o->ModelName, o->Version, 0xF00B000D);
     }
     strncpy(o->ModelName, name, 0x20);
     o->ModelName[0x1F] = 0;
@@ -460,11 +460,11 @@ void SetupModel(s32 idx, const char *name) {
     o->texbits = (u32) ((u8 *) o + o->texbits);
     o->obj_end = (u32) ((u8 *) o + o->obj_end);
     {
-        u32 offset = mgr->model_p->info[idx].geo_size;
+        u32 offset = mgr->model_p->info[model].geo_size;
 
         o->tex_start = (u32) o + offset;
     }
-    o->tex_end = mgr->model_p->info[idx].tex_size + ((u32) o + mgr->model_p->info[idx].geo_size);
+    o->tex_end = mgr->model_p->info[model].tex_size + ((u32) o + mgr->model_p->info[model].geo_size);
     b = o->romtexs;
     if (swapped) {
         for (i = 0; i < o->romobj_cnt; i++) {
@@ -562,51 +562,51 @@ static inline void MBOX_CheckTexLoad(const char *name, s32 idx) {
     }
 }
 
-s32 MBOX_LoadModelFixed(const char *name, s32 maxLen, s32 unused1, s32 unused2, s32 idx) {
+s32 MBOX_LoadModelFixed(const char *dir, s32 obj_size, s32 tex_size, s32 texcount_max, s32 model) {
     PBGLOBAL *mgr = pbg;
     PBMODELINFO *slot;
     u8 *obj;
     u32 size;
     s32 off;
 
-    if (idx < 0) {
-        idx = MBOX_AllocModel(name);
+    if (model < 0) {
+        model = MBOX_AllocModel(dir);
     }
-    off = idx * 16;
-    slot = &mgr->model_p->info[idx];
+    off = model * 16;
+    slot = &mgr->model_p->info[model];
     obj = slot->header;
     slot->unready = 2;
-    strncpy(model_name[idx], name, 0x20);
-    model_name[idx][0x1F] = 0;
-    if (strcmp(name, "static") != 0) {
-        size = MLMReadFile(name, sGeoFileName, maxLen, obj);
-        bulletproof_printf("=== LFIXED model[%d]=%-15s, size=0x%08x\n", idx, name, slot->geo_size);
+    strncpy(model_name[model], dir, 0x20);
+    model_name[model][0x1F] = 0;
+    if (strcmp(dir, "static") != 0) {
+        size = MLMReadFile(dir, sGeoFileName, obj_size, obj);
+        bulletproof_printf("=== LFIXED model[%d]=%-15s, size=0x%08x\n", model, dir, slot->geo_size);
         if (size > slot->geo_size) {
-            Errorf("model[%d]=%s load size (%x) > alloc size (%x)\n", idx, name, size, slot->geo_size);
+            Errorf("model[%d]=%s load size (%x) > alloc size (%x)\n", model, dir, size, slot->geo_size);
         }
     }
-    strncpy((char *)obj + 0x20, name, 0x20);
+    strncpy((char *)obj + 0x20, dir, 0x20);
     obj[0x3F] = 0;
-    SetupModel(idx, name);
+    SetupModel(model, dir);
     if (slot->unready != 2) {
-        return idx;
+        return model;
     }
     slot->unready = 1;
-    if (strcmp(name, "static") == 0) {
-        pbSetupTexture(idx);
+    if (strcmp(dir, "static") == 0) {
+        pbSetupTexture(model);
     } else {
-        MBOX_CheckTexLoad(name, idx);
-        pbSetupTexture(idx);
+        MBOX_CheckTexLoad(dir, model);
+        pbSetupTexture(model);
     }
     if (slot->unready != 1) {
-        return idx;
+        return model;
     }
     slot->unready = 0;
-    return idx;
+    return model;
 }
 
-s32 MBOX_LoadModel(const char *name) {
-    return MBOX_LoadModelFixed(name, 0, 0, 0, -1);
+s32 MBOX_LoadModel(const char *dir) {
+    return MBOX_LoadModelFixed(dir, 0, 0, 0, -1);
 }
 
 s32 MBBackgroundLoading(void) {
@@ -616,19 +616,19 @@ s32 MBBackgroundLoading(void) {
     return 0;
 }
 
-void BGLoadObjects(MBFileHandle *fh) {
-    if (fh->done != 1) {
-        fh->unk4 += fh->unk8;
+void BGLoadObjects(MBFileHandle *finfo) {
+    if (finfo->done != 1) {
+        finfo->unk4 += finfo->unk8;
     }
 }
 
-void BGLoadTextures(MBFileHandle *fh) {
-    if (fh->done != 1) {
-        fh->unk4 += fh->unk8;
+void BGLoadTextures(MBFileHandle *finfo) {
+    if (finfo->done != 1) {
+        finfo->unk4 += finfo->unk8;
     }
 }
 
-s32 MBOX_BGLoadModelStart(const char *name, s32 idx) {
+s32 MBOX_BGLoadModelStart(const char *dir, s32 model) {
     PBGLOBAL *g;
     PBMODELINFO *e;
 
@@ -637,23 +637,23 @@ s32 MBOX_BGLoadModelStart(const char *name, s32 idx) {
     if (bg_model >= 0) {
         FatalErrorC("MBOX_BGLoadModelStart: bg_model >= 0", 0x800000);
     }
-    if (idx < 0) {
-        idx = MBOX_AllocModel(name);
+    if (model < 0) {
+        model = MBOX_AllocModel(dir);
     }
-    e = &g->model_p->info[idx];
+    e = &g->model_p->info[model];
     e->unready = 6;
-    bulletproof_printf("============ BGLOAD model[%d]=%s alloc=%x\n", idx, name, e->geo_size);
-    bg_model = idx;
-    model_info[idx].objRead = 0;
-    model_info[idx].texRead = 0;
-    model_info[idx].unk8 = 0;
-    model_info[idx].state = 0;
-    model_info[idx].done = 0;
-    model_info[idx].time = pbGetCPUTime();
-    strncpy(model_name[idx], name, 0x20);
-    model_name[idx][0x1F] = 0;
-    bg_model = idx;
-    return idx;
+    bulletproof_printf("============ BGLOAD model[%d]=%s alloc=%x\n", model, dir, e->geo_size);
+    bg_model = model;
+    model_info[model].objRead = 0;
+    model_info[model].texRead = 0;
+    model_info[model].unk8 = 0;
+    model_info[model].state = 0;
+    model_info[model].done = 0;
+    model_info[model].time = pbGetTime();
+    strncpy(model_name[model], dir, 0x20);
+    model_name[model][0x1F] = 0;
+    bg_model = model;
+    return model;
 }
 
 s32 MBOX_BGLoadModelDone(void) {
@@ -691,7 +691,7 @@ s32 MBOX_BGLoadModelDone(void) {
             SetupModel(idx, model_name[idx]);
             slot->objRead = NULL;
             slot->state = 2;
-            slot->time = pbGetCPUTime();
+            slot->time = pbGetTime();
             if (row->unready >= 9) {
                 return 1;
             }
@@ -714,7 +714,7 @@ s32 MBOX_BGLoadModelDone(void) {
             *done = -1;
             slot->texRead = NULL;
             slot->state = 4;
-            slot->time = pbGetCPUTime();
+            slot->time = pbGetTime();
             pbSetupTexture(idx);
             if (row->unready >= 9) {
                 return 1;

@@ -7,10 +7,10 @@
 extern "C" {
 #endif
 
-void MBSetAmbient(f32 intensity, f32* rgb);
+void MBSetAmbient(f32 inten, f32* color);
 void MBSetBGColor(int r, int g, int b);
 void MBInitLights(void);
-int MBAddLight(f32* dir, f32* color, f32 intensity);
+int MBAddLight(f32* dir, f32* color, f32 inten);
 
 #ifdef __cplusplus
 }

@@ -36,16 +36,16 @@ typedef struct OANIMHDR {
     /* 0x04 */ int numoanims;
 } OANIMHDR;
 
-float CalcTexScroll(float t, float lo, float hi, int frame, float* out);
+float CalcTexScroll(float fframe, float mframe, float nframes, int iframe, float* scalep);
 void DoSpecialTexmods(void);
 void DelSpecialTexmod(int idx);
-int AddSpecialTexmod(int texidx1, char* name1, int texidx2, char* name2, int frames, int rate);
-void InitTexMod(TEXMOD* tm, int texidx);
-void DoTexModSub(TEXMOD* tm);
-void DoTexModSeqSub(mbnode *ctx, TEXMOD* tm, int frame);
+int AddSpecialTexmod(int dstmodel, char* dest, int srcmodel, char* source, int nframes, int rate);
+void InitTexMod(TEXMOD* texmod, int model);
+void DoTexModSub(TEXMOD* texmod);
+void DoTexModSeqSub(mbnode *node, TEXMOD* texmod, int frame);
 void ResetTexmods(void);
-void DoObjAnimation(OANIM* nodes, mbnode *ctx, int idx, int frame);
-void InitOAnimList(OANIMHDR* hdr, int arg);
+void DoObjAnimation(OANIM* oanim, mbnode *node, int seq, int frame);
+void InitOAnimList(OANIMHDR* header, int model);
 
 #ifdef __cplusplus
 }

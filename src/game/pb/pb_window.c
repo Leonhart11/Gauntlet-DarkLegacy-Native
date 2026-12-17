@@ -114,15 +114,15 @@ int pb_print_cam_ang;
 void pbResetUtils(void);
 void pbInitUtils(void);
 void pbUpdateMatricies(void);
-static void debugScissor(u32* p);
+static void debugScissor(u32* vinit);
 void pbProjCalc(void);
 void pbWinSetup(void);
-static void setupMatrices(MTXPACKET2* p0, MTXPACKET* p1, MTXPACKET* p2);
+static void setupMatrices(MTXPACKET2* vinit, MTXPACKET* g_clip, MTXPACKET* s_clip);
 void pbCameraCalc(void);
 void pbInitCamera(f32* pos, f32* look);
-void MBWindowClip(f32 w, f32 h, f32 nearz, f32 farz);
-void MBWindowProjection(f32 angle, f32 aspect);
-void MBWindowViewport(f32 l, f32 r, f32 t, f32 b);
+void MBWindowClip(f32 clip_width, f32 clip_height, f32 near_z, f32 far_z);
+void MBWindowProjection(f32 view_angle_horiz, f32 aspect);
+void MBWindowViewport(f32 left, f32 right, f32 top, f32 bottom);
 void MBSetCurrentWindow(void);
 void pbInitWindow(void);
 
@@ -210,7 +210,7 @@ static inline void shrinkRect(f32* l, f32* r, f32* t, f32* b)
 }
 
 /* 0x800C838C: debug window scissor override */
-static void debugScissor(u32* p)
+static void debugScissor(u32* vinit)
 {
     PBGLOBAL* g = pbg;
     s32 mode;
@@ -233,10 +233,10 @@ static void debugScissor(u32* p)
                 y1 = (s32) fy1;
             }
         }
-        p[0x70] = x0 | (x1 << 16);
-        p[0x71] = y0 | (y1 << 16);
-        p[0x74] = x0 | (x1 << 16);
-        p[0x75] = y0 | (y1 << 16);
+        vinit[0x70] = x0 | (x1 << 16);
+        vinit[0x71] = y0 | (y1 << 16);
+        vinit[0x74] = x0 | (x1 << 16);
+        vinit[0x75] = y0 | (y1 << 16);
     }
 }
 
@@ -669,7 +669,7 @@ void pbWinSetup(void)
 
 
 /* 0x800C92B8 */
-static void setupMatrices(MTXPACKET2* p0, MTXPACKET* p1, MTXPACKET* p2)
+static void setupMatrices(MTXPACKET2* vinit, MTXPACKET* g_clip, MTXPACKET* s_clip)
 {
     PBGLOBAL* g = pbg;
     PBWINDOW* w;
@@ -680,24 +680,24 @@ static void setupMatrices(MTXPACKET2* p0, MTXPACKET* p1, MTXPACKET* p2)
     mat44Mult(w->world_screen, w->viewport, w->world_npc);
     w = g->cwin_p;
     mat44Mult(w->world_clip, w->clipport, w->world_npc);
-    __as__4vec4FRC4vec4(p0->clip2npc, g->cwin_p->clip2npc);
-    __as__4vec4FRC4vec4(p1->clip2npc, g->cwin_p->clip2npc);
-    __as__4vec4FRC4vec4(p2->clip2npc, unit_vec4);
-    __as__4vec4FRC4vec4(p0->npc2screen[0], g->cwin_p->npc2screen[0]);
-    __as__4vec4FRC4vec4(p1->npc2screen[0], g->cwin_p->npc2screen[0]);
-    __as__4vec4FRC4vec4(p2->npc2screen[0], g->cwin_p->npc2screen[0]);
-    __as__4vec4FRC4vec4(p0->npc2screen[1], g->cwin_p->npc2screen[1]);
-    __as__4vec4FRC4vec4(p1->npc2screen[1], g->cwin_p->npc2screen[1]);
-    __as__4vec4FRC4vec4(p2->npc2screen[1], g->cwin_p->npc2screen[1]);
-    __as__4vec4FRC4vec4(p0->clip2screen[0], g->cwin_p->clip2screen[0]);
-    __as__4vec4FRC4vec4(p1->clip2screen[0], g->cwin_p->clip2screen[0]);
-    __as__4vec4FRC4vec4(p2->clip2screen[0], g->cwin_p->npc2screen[0]);
-    __as__4vec4FRC4vec4(p0->clip2screen[1], g->cwin_p->clip2screen[1]);
-    __as__4vec4FRC4vec4(p1->clip2screen[1], g->cwin_p->clip2screen[1]);
-    __as__4vec4FRC4vec4(p2->clip2screen[1], g->cwin_p->npc2screen[1]);
-    __as__5mat44FRC5mat44(p0->mtx, g->cwin_p->world_clip);
-    __as__5mat44FRC5mat44(p1->mtx, g->cwin_p->world_clip);
-    __as__5mat44FRC5mat44(p2->mtx, g->cwin_p->world_npc);
+    __as__4vec4FRC4vec4(vinit->clip2npc, g->cwin_p->clip2npc);
+    __as__4vec4FRC4vec4(g_clip->clip2npc, g->cwin_p->clip2npc);
+    __as__4vec4FRC4vec4(s_clip->clip2npc, unit_vec4);
+    __as__4vec4FRC4vec4(vinit->npc2screen[0], g->cwin_p->npc2screen[0]);
+    __as__4vec4FRC4vec4(g_clip->npc2screen[0], g->cwin_p->npc2screen[0]);
+    __as__4vec4FRC4vec4(s_clip->npc2screen[0], g->cwin_p->npc2screen[0]);
+    __as__4vec4FRC4vec4(vinit->npc2screen[1], g->cwin_p->npc2screen[1]);
+    __as__4vec4FRC4vec4(g_clip->npc2screen[1], g->cwin_p->npc2screen[1]);
+    __as__4vec4FRC4vec4(s_clip->npc2screen[1], g->cwin_p->npc2screen[1]);
+    __as__4vec4FRC4vec4(vinit->clip2screen[0], g->cwin_p->clip2screen[0]);
+    __as__4vec4FRC4vec4(g_clip->clip2screen[0], g->cwin_p->clip2screen[0]);
+    __as__4vec4FRC4vec4(s_clip->clip2screen[0], g->cwin_p->npc2screen[0]);
+    __as__4vec4FRC4vec4(vinit->clip2screen[1], g->cwin_p->clip2screen[1]);
+    __as__4vec4FRC4vec4(g_clip->clip2screen[1], g->cwin_p->clip2screen[1]);
+    __as__4vec4FRC4vec4(s_clip->clip2screen[1], g->cwin_p->npc2screen[1]);
+    __as__5mat44FRC5mat44(vinit->mtx, g->cwin_p->world_clip);
+    __as__5mat44FRC5mat44(g_clip->mtx, g->cwin_p->world_clip);
+    __as__5mat44FRC5mat44(s_clip->mtx, g->cwin_p->world_npc);
 }
 
 
@@ -809,25 +809,25 @@ void pbInitCamera(f32* pos, f32* look)
 }
 
 /* 0x800C971C */
-void MBWindowClip(f32 w, f32 h, f32 nearz, f32 farz)
+void MBWindowClip(f32 clip_width, f32 clip_height, f32 near_z, f32 far_z)
 {
     PBGLOBAL* g = pbg;
 
-    if (w == 0.0) {
-        w = 4095.0f;
+    if (clip_width == 0.0) {
+        clip_width = 4095.0f;
     }
-    if (h == 0.0) {
-        h = 4095.0f;
+    if (clip_height == 0.0) {
+        clip_height = 4095.0f;
     }
-    g->cwin_p->near_z = nearz;
-    g->cwin_p->far_z = farz;
-    g->cwin_p->clip_width = w;
-    g->cwin_p->clip_height = h;
+    g->cwin_p->near_z = near_z;
+    g->cwin_p->far_z = far_z;
+    g->cwin_p->clip_width = clip_width;
+    g->cwin_p->clip_height = clip_height;
     g->cwin_p->proj_dirty = 1;
 }
 
 /* 0x800C9770 */
-void MBWindowProjection(f32 angle, f32 aspect)
+void MBWindowProjection(f32 view_angle_horiz, f32 aspect)
 {
     PBGLOBAL* g = pbg;
 
@@ -835,19 +835,19 @@ void MBWindowProjection(f32 angle, f32 aspect)
         aspect = 1.0f;
     }
     g->cwin_p->aspect = aspect;
-    g->cwin_p->view_angle_horiz = angle;
+    g->cwin_p->view_angle_horiz = view_angle_horiz;
     g->cwin_p->proj_dirty = 1;
 }
 
 /* 0x800C97A8 */
-void MBWindowViewport(f32 l, f32 r, f32 t, f32 b)
+void MBWindowViewport(f32 left, f32 right, f32 top, f32 bottom)
 {
     PBGLOBAL* g = pbg;
 
-    g->cwin_p->left = l;
-    g->cwin_p->right = r;
-    g->cwin_p->top = t;
-    g->cwin_p->bottom = b;
+    g->cwin_p->left = left;
+    g->cwin_p->right = right;
+    g->cwin_p->top = top;
+    g->cwin_p->bottom = bottom;
     g->cwin_p->proj_dirty = 1;
 }
 

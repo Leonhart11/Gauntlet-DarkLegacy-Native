@@ -15,9 +15,9 @@ int rand(void);
 void srand(u32 seed);
 int stricmp(const char* a, const char* b);
 u32 pbRand(void);
-u32 pbGetTime(void);
-void pbSetTime(long Time);
 u32 pbGetCPUTime(void);
+void pbSetTime(long Time);
+u32 pbGetTime(void);
 u32 pbPulseTime(void);
 
 #ifdef __cplusplus

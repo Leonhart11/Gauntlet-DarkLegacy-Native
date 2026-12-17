@@ -8,9 +8,9 @@
 extern "C" {
 #endif
 
-int PointVisible(f32 radius, f32* sphere);
-int GetWorldMat(mbnode* node, f32* matrix, f32* offset);
-void UnparentMatrix(f32* matrix, mbnode* node);
+int PointVisible(f32 rad, f32* pt);
+int GetWorldMat(mbnode* node, f32* mat, f32* offset);
+void UnparentMatrix(f32* mat, mbnode* pnode);
 
 #ifdef __cplusplus
 }

@@ -30,7 +30,7 @@ s32 MovieValidateFrameFormat(void *unused, void *args, s32 unused2);
 
 /* VQ decoder */
 s32 VQGetOutputFormat(void *unused, struct BmpHeader *src, struct BmpHeader *dst);
-s32 VQDecodeFrame(struct VQCodec *dec, s32 unused, s32 srcFormat, u8 *src, struct BmpHeader *fmt, u8 *dst);
+s32 VQDecodeFrame(struct VQCodec *dec, s32 flags, s32 srcFormat, u8 *src, struct BmpHeader *fmt, u8 *dst);
 s32 VQDecodeFull16(struct VQCodec *dec, s32 unused1, u8 *unused2, s32 mode, struct BmpHeader *fmt, u8 *dst);
 s32 VQDecodeDelta16(struct VQCodec *dec, s32 unused1, u8 *unused2, s32 mode, struct BmpHeader *fmt, u8 *dst);
 s32 VQDecodeFull24(struct VQCodec *dec, s32 unused1, u8 *unused2, struct BmpHeader *fmt, u8 *dst);

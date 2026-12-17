@@ -148,61 +148,61 @@ extern DcsResp streamresp;
 
 s32 AudioAng(f32 *pos);
 s32 AudioQueUpdate(void);
-void AudioTrackSet(DcsResp *msg);
+void AudioTrackSet(DcsResp *dcsresp);
 void AudioTrackInit(void);
 void AudioStreamStop(void);
-void AudioLoadComplete(DcsResp *msg);
-void AudioUnloadPart(const char *name);
+void AudioLoadComplete(DcsResp *dcsresp);
+void AudioUnloadPart(const char *pname);
 void PlayStreamDone(void);
 void PlayStreamComplete(void);
-s32 AudioSetMode(const char *name);
+s32 AudioSetMode(const char *s);
 /* AudioSetListenerPos(mbnode *, s32, f32 *) is left out: atree.c stores a
  * result the definition does not return, and keeps its own declaration. */
 s32 AudioEnabled(void);
-void update_chinfo(s32 chan, s32 num, s32 vol, s32 pan, s32 pri);
+void update_chinfo(s32 channel, s32 idx, s32 vol, s32 pan, s32 pri);
 s32 AudioFindSound(char *name, s32 len, s32 warn);
-f32 AudioSoundLength(s32 id);
+f32 AudioSoundLength(s32 snd);
 void AudioGameVolume(void);
 void AudioAttractVolume(void);
-s32 AudioSetVolMusic(s32 vol);
-s32 AudioSetVolSfx(s32 vol);
-s32 AudioSetStereo(s32 enable);
+s32 AudioSetVolMusic(s32 music_vol);
+s32 AudioSetVolSfx(s32 sfx_vol);
+s32 AudioSetStereo(s32 stereo);
 void audio_init(void);
-void AudioPoll(s32 time);
+void AudioPoll(s32 dtime);
 void AudioReset(s32 force);
-s32 AudioStillLoading(s32 time);
+s32 AudioStillLoading(s32 dtime);
 void AudioUnloadAll(void);
-s32 AudioStreamPlay(u16 vol, s32 loop, s32 track);
+s32 AudioStreamPlay(u16 volume, s32 loop, s32 mode);
 void AudioStreamSetVolume(s32 slot, f32 volume);
-s32 AudioLoadBank(s32 part, s32 bank, s32 mode, s32 attempt);
-s32 AudioLoadBankDesc(const char *part, const char *bank, s32 mode);
-s32 AudioReplaceBank(char *part, char *bank, s32 mode);
+s32 AudioLoadBank(s32 pidx, s32 bidx, s32 play, s32 attempt);
+s32 AudioLoadBankDesc(const char *pname, const char *bname, s32 play);
+s32 AudioReplaceBank(char *pname, char *bname, s32 play);
 void LoadAudioData(void);
-s32 AudioTrackKill(u32 mask);
-void AudioClearTracks(s32 bank);
-s32 AudioSoundKill(s32 sound);
-s32 AudioPriKill(s32 event);
-s32 AudioFindTID(s32 instance);
-s32 AudioPriExists(s32 event);
-s32 AudioSoundPlaying(s32 sound);
-s32 AudioSoundExists(s32 sound);
-s32 AudioFindSoundTracks(s32 sound);
-s32 AudioTrackVol(u32 mask, s32 volume);
-s32 AudioTrackMusicVol(u32 mask, s32 volume);
+s32 AudioTrackKill(u32 trackmask);
+void AudioClearTracks(s32 bidx);
+s32 AudioSoundKill(s32 idx);
+s32 AudioPriKill(s32 pri);
+s32 AudioFindTID(s32 tid);
+s32 AudioPriExists(s32 pri);
+s32 AudioSoundPlaying(s32 idx);
+s32 AudioSoundExists(s32 idx);
+s32 AudioFindSoundTracks(s32 idx);
+s32 AudioTrackVol(u32 trackmask, s32 vol);
+s32 AudioTrackMusicVol(u32 trackmask, s32 vol);
 /* AudioTrackPan(u32, u16) is left out: sound/sounds.c passes the pan
  * as s32 (no zero-extension at its calls) and keeps its own declaration. */
-u16 AudioTrack4(s32 track, s32 id, s32 vol, f32 *pos, s32 pan, s32 pri);
-u16 AudioSFX2(s32 id, s32 pan, s32 vol, s32 pri);
-u16 AudioFX(s32 id, s32 vol, s32 pri);
+u16 AudioTrack4(s32 track, s32 idx, s32 vol, f32 *pos, s32 pan, s32 pri);
+u16 AudioSFX2(s32 idx, s32 pan, s32 svol, s32 pri);
+u16 AudioFX(s32 idx, s32 svol, s32 pri);
 /* AudioSFX and AudioSFX3 return u16 but are left out: their only
  * caller, sound/sounds.c, was compiled against s32 returns (no
  * zero-extension at the calls) and keeps its own declarations. */
-u16 AudioLOOP(s32 id, f32 *pos, s32 vol, s32 pri);
+u16 AudioLOOP(s32 idx, f32 *pos, s32 svol, s32 pri);
 void audio_stop_all(void);
-s32 AudioStillPlaying(s32 ticks);
+s32 AudioStillPlaying(s32 dtime);
 void AudioQueEmpty(void);
-f32 AudioAnyQueAdd4(s32 queue, s32 id, s32 vol, s32 pan, s32 pri, f32 duration, f32 maxDelay);
-void AudioQueAdd4(s32 id, s32 vol, s32 pan, s32 pri, f32 duration, f32 maxDelay);
+f32 AudioAnyQueAdd4(s32 que, s32 idx, s32 vol, s32 pan, s32 pri, f32 len, f32 maxdt);
+void AudioQueAdd4(s32 idx, s32 vol, s32 pan, s32 pri, f32 len, f32 maxdt);
 
 #ifdef __cplusplus
 }

@@ -25,10 +25,10 @@ void bulletproof_printf(const char* format, ...);
 void InitErrors(s32 startLine, s32 count);
 void ClearErrors(void);
 void ClearErrorsSub(void);
-void FatalErrorC(const char* text, s32 errorCode);
+void FatalErrorC(const char* str, s32 color);
 void FatalErrorf(const char* format, ...);
 void Errorf(const char* format, ...);
-void PrintErrors(s32 print);
+void PrintErrors(s32 fatal);
 
 #ifdef __cplusplus
 }

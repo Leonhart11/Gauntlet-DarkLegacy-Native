@@ -262,7 +262,7 @@ extern f64 sPbFrameIntBias;
 /* ipbSwapBuffer: unless pb_swap_ok is 0, make frame packet `which` current
  * (cfrm_p, gCurFrameMirror, fdb), copy its display registers to the GS
  * registers and send it on DMA channel 2. */
-void ipbSwapBuffer(s32 which)
+void ipbSwapBuffer(s32 new_buf)
 {
     PBGLOBAL* g = pbg;
     PBFRAMEBUF* frame;
@@ -272,9 +272,9 @@ void ipbSwapBuffer(s32 which)
         pb_swapping = 0;
         return;
     }
-    pb_frame_debug->frminfo.current_display_buf = which;
-    g->cfrm_p = g->frame_p->buf + which * 0x200;
-    *gCurFrameMirror = (u32)(g->frame_p->buf + which * 0x200);
+    pb_frame_debug->frminfo.current_display_buf = new_buf;
+    g->cfrm_p = g->frame_p->buf + new_buf * 0x200;
+    *gCurFrameMirror = (u32)(g->frame_p->buf + new_buf * 0x200);
     frame = (PBFRAMEBUF*)g->cfrm_p;
     *fake_GS_SMODE2 = frame->o__smode2.words.b;
     *fake_GS_DISPFB1 = frame->o1_dispfb.words.b;
@@ -327,13 +327,13 @@ void pbSetupFrame(void)
 /* Xbox pbSetScreenSize (PB_FRAME.OBJ, global); on GC it has no symbol and
  * is inlined into pbFrameMode's four mode arms. The float parameters are
  * needed: s32 parameters change the code. */
-static inline void pbSetScreenSize(f32 width, f32 height, f32 mask)
+static inline void pbSetScreenSize(f32 width, f32 height, f32 zmax)
 {
     PBGLOBAL* g = pbg;
     g->frame_p->width = (s32)width;
     g->frame_p->height = (s32)height;
     g->frame_p->zmin = 1;
-    g->frame_p->zmax = (s32)mask;
+    g->frame_p->zmax = (s32)zmax;
     if (g->frame_p->virtual_width == 0 || g->frame_p->virtual_height == 0) {
         PBGLOBAL* defaults = pbg;
         defaults->frame_p->virtual_width = 512;
@@ -346,7 +346,7 @@ static inline void pbSetScreenSize(f32 width, f32 height, f32 mask)
  * screen size (full or half height, 24- or 16-bit z) and rebuild both 512-byte
  * frame packets from the SDK's display/draw templates; mode 1 (PBFB_CLOSED)
  * only records the mode; others do nothing. `flag` also resets the GS. */
-void pbFrameMode(s32 mode, s32 flag)
+void pbFrameMode(s32 mode, s32 doreset)
 {
     PBGLOBAL* g;
     s32 sync0;
@@ -461,7 +461,7 @@ void pbFrameMode(s32 mode, s32 flag)
     dblBlocks = blocks * 2;
     g->frame_p->vram_tex_base = halfBlocks + dblBlocks;
     g->frame_p->odd_frame = !sceGsSyncV(0);
-    if (flag != 0) {
+    if (doreset != 0) {
         sceGsResetGraph(0, (s16)fieldA, (s16)sync0, (s16)fieldB);
         sceGsResetPath();
     }
@@ -542,7 +542,7 @@ void pbFrameMode(s32 mode, s32 flag)
             aR = 128;
             aG = 128;
             noBlend = 1;
-            flag = 0;
+            doreset = 0;
             selB = 0;
             selC = 0;
             if (smode <= 5) {
@@ -557,10 +557,10 @@ void pbFrameMode(s32 mode, s32 flag)
                 }
             } else if (smode == 6) {
                 noBlend = 0;
-                flag = 1;
+                doreset = 1;
             } else if (smode == 7) {
                 noBlend = 0;
-                flag = 0;
+                doreset = 0;
                 selB = 0;
                 selC = 1;
             } else if (smode == 10) {
@@ -609,7 +609,7 @@ void pbFrameMode(s32 mode, s32 flag)
             buf->o2_display.display.MAGV = env->display.display.MAGV;
             buf->o2_display.display.DX =
                 env->display.display.DX +
-                flag * (env->display.display.MAGH + 1);
+                doreset * (env->display.display.MAGH + 1);
             buf->o2_display.display.DY =
                 env->display.display.DY +
                 selC * (env->display.display.MAGV + 1);
@@ -743,13 +743,13 @@ void pbFrameMode(s32 mode, s32 flag)
 
 /* pbScreenSetAdjust: set the display position adjustment and have
  * pbSetupFrame rebuild the mode (frame_p->reset). */
-void pbScreenSetAdjust(u32 x, u32 y)
+void pbScreenSetAdjust(u32 dx, u32 dy)
 {
     if (pb_global_ok == 0) {
         return;
     }
-    pb_scrn_adjust_x = x;
-    pb_scrn_adjust_y = y;
+    pb_scrn_adjust_x = dx;
+    pb_scrn_adjust_y = dy;
     pbg->frame_p->reset = 1;
 }
 
@@ -885,11 +885,11 @@ void pbFrameDebugGrab(void)
 
 /* pbSetVirtualScreenSize: set the virtual screen size that
  * pbSetupFrameSize maps the frame size onto. */
-void pbSetVirtualScreenSize(f32 w, f32 h)
+void pbSetVirtualScreenSize(f32 virtual_width, f32 virtual_height)
 {
     PBGLOBAL* g = pbg;
-    g->frame_p->virtual_width = (s32)w;
-    g->frame_p->virtual_height = (s32)h;
+    g->frame_p->virtual_width = (s32)virtual_width;
+    g->frame_p->virtual_height = (s32)virtual_height;
 }
 
 /* pbSetupFrameSize: recompute the blit block's scale and screen rectangle

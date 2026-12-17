@@ -45,18 +45,18 @@ typedef struct PBGLOBAL_ATTRIBUTE {
 static const f32 light_default_dir[3] = {-0.3f, -1.4f, 1.0f};
 
 /* 0x800B6CDC - MBSetAmbient */
-void MBSetAmbient(f32 intensity, f32* rgb)
+void MBSetAmbient(f32 inten, f32* color)
 {
     PBGLOBAL* wg = pbg;
 
-    if (rgb) {
-        wg->attribute_p->ambient[0] = rgb[0] * intensity;
-        wg->attribute_p->ambient[1] = rgb[1] * intensity;
-        wg->attribute_p->ambient[2] = rgb[2] * intensity;
+    if (color) {
+        wg->attribute_p->ambient[0] = color[0] * inten;
+        wg->attribute_p->ambient[1] = color[1] * inten;
+        wg->attribute_p->ambient[2] = color[2] * inten;
     } else {
-        wg->attribute_p->ambient[0] = intensity;
-        wg->attribute_p->ambient[1] = intensity;
-        wg->attribute_p->ambient[2] = intensity;
+        wg->attribute_p->ambient[0] = inten;
+        wg->attribute_p->ambient[1] = inten;
+        wg->attribute_p->ambient[2] = inten;
     }
 }
 
@@ -76,7 +76,7 @@ void MBInitLights(void)
 }
 
 /* 0x800B6D78 - MBAddLight */
-int MBAddLight(f32* dir, f32* color, f32 intensity)
+int MBAddLight(f32* dir, f32* color, f32 inten)
 {
     PBGLOBAL* wg = pbg;
     int idx;
@@ -88,13 +88,13 @@ int MBAddLight(f32* dir, f32* color, f32 intensity)
     idx = wg->attribute_p->lightCount++;
 
     if (color) {
-        wg->attribute_p->lights[idx].color[0] = color[0] * intensity;
-        wg->attribute_p->lights[idx].color[1] = color[1] * intensity;
-        wg->attribute_p->lights[idx].color[2] = color[2] * intensity;
+        wg->attribute_p->lights[idx].color[0] = color[0] * inten;
+        wg->attribute_p->lights[idx].color[1] = color[1] * inten;
+        wg->attribute_p->lights[idx].color[2] = color[2] * inten;
     } else {
-        wg->attribute_p->lights[idx].color[0] = intensity;
-        wg->attribute_p->lights[idx].color[1] = intensity;
-        wg->attribute_p->lights[idx].color[2] = intensity;
+        wg->attribute_p->lights[idx].color[0] = inten;
+        wg->attribute_p->lights[idx].color[1] = inten;
+        wg->attribute_p->lights[idx].color[2] = inten;
     }
 
     if (dir) {

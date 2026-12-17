@@ -83,15 +83,15 @@ extern void AXSetVoiceType(AXVPB *, s32);
 extern void AXSetVoiceState(AXVPB *, s32);
 
 s32 _AdsThread(void);
-s32 AdsStart(ADSTREAM *stream);
-s32 adsFeed(ADSTREAM *stream);
+s32 AdsStart(ADSTREAM *ads);
+s32 adsFeed(ADSTREAM *ads);
 void adsArqDone(void);
 s32 adsLockCallback(s32 voiceId);
-void AdsSetVolumeDirect(ADSTREAM *stream, u32 volume);
-s32 adsMoveCookedToSpu(ADSTREAM *stream);
-s32 adsMoveRawToCooked(ADSTREAM *stream);
-s32 adsMoveFileToRaw(ADSTREAM *stream);
-s32 AdsParseHeader(ADSTREAM *stream, AdsHeader *header, AdsBody *body);
+void AdsSetVolumeDirect(ADSTREAM *ads, u32 vol);
+s32 adsMoveCookedToSpu(ADSTREAM *ads);
+s32 adsMoveRawToCooked(ADSTREAM *ads);
+s32 adsMoveFileToRaw(ADSTREAM *ads);
+s32 AdsParseHeader(ADSTREAM *ads, AdsHeader *hd, AdsBody *bd);
 
 /* 0x800D6234 */
 void adsPoll(void) {
@@ -119,7 +119,7 @@ void adsPoll(void) {
 }
 
 /* 0x800D62F0 */
-s32 adsMoveCookedToSpu(ADSTREAM *s) {
+s32 adsMoveCookedToSpu(ADSTREAM *ads) {
     s32 ret = 0;
     u32 i;
     u32 len;
@@ -128,60 +128,60 @@ s32 adsMoveCookedToSpu(ADSTREAM *s) {
     u8 pad[8];
     u16 loop[3];
 
-    if (s->ringWrite < halfVoiceLoop && (s->fileRemaining > 0 || s->ringRead > 0)) {
-        if (s->status != 0) {
+    if (ads->ringWrite < halfVoiceLoop && (ads->fileRemaining > 0 || ads->ringRead > 0)) {
+        if (ads->status != 0) {
             u32 vol;
             printf("DCSERROR: ");
             printf("SPU UNDERRUN, loop-glitch likely\n");
-            spuIntAdd(s->spuReadBase + s->refillState * halfVoiceLoop, s->voice[0], adsLockCallback, 0);
-            flagGOD |= 1 << s->voice[0];
-            vol = s->vol;
-            AdsSetVolumeDirect(s, 0);
-            s->vol = vol;
-            s->mode |= 0x80;
+            spuIntAdd(ads->spuReadBase + ads->refillState * halfVoiceLoop, ads->voice[0], adsLockCallback, 0);
+            flagGOD |= 1 << ads->voice[0];
+            vol = ads->vol;
+            AdsSetVolumeDirect(ads, 0);
+            ads->vol = vol;
+            ads->mode |= 0x80;
         }
     } else {
-        src = s->cookedPtr;
-        if (s->hd.format >= 0x20) {
-            dst = s->spuReadBase + s->refillState * halfVoiceLoop;
+        src = ads->cookedPtr;
+        if (ads->hd.format >= 0x20) {
+            dst = ads->spuReadBase + ads->refillState * halfVoiceLoop;
         } else {
-            dst = s->spuReadBase + s->refillState * sShortenedHalfVoiceLoop;
+            dst = ads->spuReadBase + ads->refillState * sShortenedHalfVoiceLoop;
         }
-        len = s->ringWrite;
-        for (i = 0; i < s->hd.channels; i++) {
-            if (s->refillState == 0) {
+        len = ads->ringWrite;
+        for (i = 0; i < ads->hd.channels; i++) {
+            if (ads->refillState == 0) {
                 loop[0] = *src;
                 loop[1] = 0;
                 loop[2] = 0;
-                AXSetVoiceAdpcmLoop(sVoice[s->voice[i]], loop);
+                AXSetVoiceAdpcmLoop(sVoice[ads->voice[i]], loop);
             }
             DCFlushRange(src, len);
             gAdsArqCallback = NULL;
-            if (i == s->hd.channels - 1) {
+            if (i == ads->hd.channels - 1) {
                 gAdsArqCallback = adsArqDone;
             }
             ARQPostRequest(&gAdsArqRequest[i], 0, 0, 1, (u32)src, dst, len, gAdsArqCallback);
             src += halfVoiceLoop;
             dst += sizeVoiceLoop;
         }
-        if (s->status != 0) {
+        if (ads->status != 0) {
             u32 addr;
-            if (s->mode & 0x80) {
-                u32 vol = s->vol;
-                s->mode &= ~0x80;
-                AdsSetVolumeDirect(s, vol);
+            if (ads->mode & 0x80) {
+                u32 vol = ads->vol;
+                ads->mode &= ~0x80;
+                AdsSetVolumeDirect(ads, vol);
             }
             addr = dst - sizeVoiceLoop;
-            if (s->ringWrite < halfVoiceLoop) {
-                addr = s->ringWrite + addr;
+            if (ads->ringWrite < halfVoiceLoop) {
+                addr = ads->ringWrite + addr;
                 addr -= 0x10;
             }
-            spuIntAdd(addr, s->voice[i - 1], adsLockCallback, 0);
+            spuIntAdd(addr, ads->voice[i - 1], adsLockCallback, 0);
             flagGOD |= 0x2000;
         }
-        s->ringWrite = 0;
+        ads->ringWrite = 0;
         ret = 1;
-        s->refillState = !s->refillState;
+        ads->refillState = !ads->refillState;
     }
     return ret;
 }
@@ -192,7 +192,7 @@ void adsArqDone(void) {
 }
 
 /* 0x800D6588 */
-s32 adsMoveRawToCooked(ADSTREAM *p) {
+s32 adsMoveRawToCooked(ADSTREAM *ads) {
     u32 n;
     u8 *end;
     u32 blk;
@@ -210,25 +210,25 @@ s32 adsMoveRawToCooked(ADSTREAM *p) {
     s32 k;
     u8 *q;
 
-    n = (p->hd.channels > 1) ? p->hd.channels : 1;
-    avail = p->ringRead;
+    n = (ads->hd.channels > 1) ? ads->hd.channels : 1;
+    avail = ads->ringRead;
     skipped = 0;
-    src = p->ringPtr;
-    rem = halfVoiceLoop - p->ringWrite;
-    blk = p->hd.sizeBlock;
-    end = p->buffer + p->ringSize;
-    dst = p->cookedPtr + p->ringWrite;
+    src = ads->ringPtr;
+    rem = halfVoiceLoop - ads->ringWrite;
+    blk = ads->hd.sizeBlock;
+    end = ads->buffer + ads->ringSize;
+    dst = ads->cookedPtr + ads->ringWrite;
     cnt = ((u32)(avail / (s32)n) < rem) ? avail / (s32)n : rem;
-    if (cnt < halfVoiceLoop && p->ringWrite != halfVoiceLoop) {
-        src = p->ringPtr;
+    if (cnt < halfVoiceLoop && ads->ringWrite != halfVoiceLoop) {
+        src = ads->ringPtr;
     }
     if (blk != 0) {
         cnt -= cnt % blk;
-    } else if (p->loopMarker != NULL) {
-        if (src > p->loopMarker) {
-            blk = p->loopMarker + p->ringSize - src;
+    } else if (ads->loopMarker != NULL) {
+        if (src > ads->loopMarker) {
+            blk = ads->loopMarker + ads->ringSize - src;
         } else {
-            blk = p->loopMarker - src;
+            blk = ads->loopMarker - src;
         }
         if (blk > cnt) {
             blk = cnt;
@@ -244,27 +244,27 @@ s32 adsMoveRawToCooked(ADSTREAM *p) {
             break;
         }
         d = dst;
-        for (i = 0; i < p->hd.channels; i++) {
+        for (i = 0; i < ads->hd.channels; i++) {
             if (src + blk > end) {
                 part = end - src;
                 memcpy(d, src, part);
-                memcpy(d + part, p->buffer, blk - part);
+                memcpy(d + part, ads->buffer, blk - part);
             } else {
                 memcpy(d, src, blk);
             }
             src += blk;
             d += halfVoiceLoop;
             if (src >= end) {
-                src -= p->ringSize;
+                src -= ads->ringSize;
             }
         }
-        if (p->loopMarker != src) {
+        if (ads->loopMarker != src) {
             dst += blk;
             continue;
         }
-        p->loopMarker = (u8 *)(k = 0);
-        if (p->hd.sizeBlock != 0) {
-            if (dst - p->cookedPtr >= 0x10) {
+        ads->loopMarker = (u8 *)(k = 0);
+        if (ads->hd.sizeBlock != 0) {
+            if (dst - ads->cookedPtr >= 0x10) {
                 for (k = 0; k < (s32)i; k++) {
                     d -= halfVoiceLoop;
                 }
@@ -289,84 +289,84 @@ s32 adsMoveRawToCooked(ADSTREAM *p) {
     }
     if (cnt >= 0x10) {
         q = dst;
-        for (i = 0; i < p->hd.channels; i++) {
+        for (i = 0; i < ads->hd.channels; i++) {
             q += halfVoiceLoop;
         }
     }
     k = n * (cnt + skipped);
-    p->ringRead -= k;
-    p->ringPtr += k;
-    if (p->ringPtr >= end) {
-        p->ringPtr -= p->ringSize;
+    ads->ringRead -= k;
+    ads->ringPtr += k;
+    if (ads->ringPtr >= end) {
+        ads->ringPtr -= ads->ringSize;
     }
-    p->ringWrite += cnt;
+    ads->ringWrite += cnt;
     return cnt;
 }
 
 /* 0x800D683C */
-s32 adsMoveFileToRaw(ADSTREAM *s) {
+s32 adsMoveFileToRaw(ADSTREAM *ads) {
     s32 ret;
     s32 n;
 
-    ret = !s->fileRemaining;
+    ret = !ads->fileRemaining;
     if (ret) {
-        if (s->endCount == 0 && (s->mode & 2)) {
-            if (s->hd.format == 0x20) {
-                FileBufSeek(s->file, ((u32)(s->hd.channels * 0xC0) >> 1) + 0x28, 0);
+        if (ads->endCount == 0 && (ads->mode & 2)) {
+            if (ads->hd.format == 0x20) {
+                FileBufSeek(ads->file, ((u32)(ads->hd.channels * 0xC0) >> 1) + 0x28, 0);
             } else {
-                FileBufSeek(s->file, 0x28, 0);
+                FileBufSeek(ads->file, 0x28, 0);
             }
-            s->fileRemaining += s->bd.size;
+            ads->fileRemaining += ads->bd.size;
         }
     } else {
-        if (s->ringRead > 0) {
-            memcpy(s->buffer, s->ringPtr, s->ringRead);
-            if (s->loopMarker != NULL) {
-                s->loopMarker -= s->ringPtr - s->buffer;
+        if (ads->ringRead > 0) {
+            memcpy(ads->buffer, ads->ringPtr, ads->ringRead);
+            if (ads->loopMarker != NULL) {
+                ads->loopMarker -= ads->ringPtr - ads->buffer;
             }
         }
-        if ((u32)s->ringRead != (u32)(s->ringSize - sizeVoiceLoop)) {
+        if ((u32)ads->ringRead != (u32)(ads->ringSize - sizeVoiceLoop)) {
             ret = 0;
         }
-        s->ringPtr = s->buffer;
-        n = (s->ringSize - s->ringRead < s->fileRemaining) ? s->ringSize - s->ringRead : s->fileRemaining;
-        n = FileBufGet(s->file, s->ringPtr + s->ringRead, n);
-        s->fileRemaining -= n;
-        s->ringRead += n;
-        if (s->ringRead != s->ringSize) {
+        ads->ringPtr = ads->buffer;
+        n = (ads->ringSize - ads->ringRead < ads->fileRemaining) ? ads->ringSize - ads->ringRead : ads->fileRemaining;
+        n = FileBufGet(ads->file, ads->ringPtr + ads->ringRead, n);
+        ads->fileRemaining -= n;
+        ads->ringRead += n;
+        if (ads->ringRead != ads->ringSize) {
             ret = 0;
         }
-        if (s->fileRemaining == 0) {
-            s->loopMarker = s->ringPtr + s->ringRead;
+        if (ads->fileRemaining == 0) {
+            ads->loopMarker = ads->ringPtr + ads->ringRead;
         }
     }
     return ret;
 }
 
 /* 0x800D69B8 */
-s32 adsFeed(ADSTREAM *s) {
+s32 adsFeed(ADSTREAM *ads) {
     s32 ret;
     u32 prev;
     s32 pos;
     s32 *buf;
 
     ret = 0;
-    adsMoveCookedToSpu(s);
-    if (s->file != NULL) {
-        adsMoveFileToRaw(s);
+    adsMoveCookedToSpu(ads);
+    if (ads->file != NULL) {
+        adsMoveFileToRaw(ads);
     }
-    prev = (u32)s->loopMarker;
-    adsMoveRawToCooked(s);
-    pos = s->fileRemaining;
-    if (pos <= 0 && s->ringRead <= 0) {
+    prev = (u32)ads->loopMarker;
+    adsMoveRawToCooked(ads);
+    pos = ads->fileRemaining;
+    if (pos <= 0 && ads->ringRead <= 0) {
         ret = 1;
-    } else if (prev != 0 && (u32)s->loopMarker == 0) {
+    } else if (prev != 0 && (u32)ads->loopMarker == 0) {
         ret = 1;
     }
-    buf = (s32 *)s->file;
-    if (buf != NULL && (pos & ~0xF) != ((buf[3] + buf[5]) & ~0xF) && (s->mode & 0x80)) {
-        s->loopCount++;
-        s->ringWrite = 0;
+    buf = (s32 *)ads->file;
+    if (buf != NULL && (pos & ~0xF) != ((buf[3] + buf[5]) & ~0xF) && (ads->mode & 0x80)) {
+        ads->loopCount++;
+        ads->ringWrite = 0;
     }
     return ret;
 }
@@ -490,13 +490,13 @@ s32 _AdsThread(void) {
 }
 
 /* 0x800D6D80 */
-u32 AdsGetStatus(ADSTREAM *s) {
-    return s->status;
+u32 AdsGetStatus(ADSTREAM *ads) {
+    return ads->status;
 }
 
-u32 AdsGetMode(ADSTREAM *s) {
-    if (s != NULL) {
-        return s->mode;
+u32 AdsGetMode(ADSTREAM *ads) {
+    if (ads != NULL) {
+        return ads->mode;
     }
     return 0;
 }
@@ -508,49 +508,49 @@ static inline void adsMarkVol(ADSTREAM *s, u32 vol) {
     }
 }
 
-void AdsSetMode(ADSTREAM *s, u32 mode) {
-    if (s != NULL) {
-        s->mode &= 0xFFF0;
-        s->mode &= 0xFF0F;
-        s->mode |= mode;
-        adsMarkVol(s, s->vol);
+void AdsSetMode(ADSTREAM *ads, u32 mode) {
+    if (ads != NULL) {
+        ads->mode &= 0xFFF0;
+        ads->mode &= 0xFF0F;
+        ads->mode |= mode;
+        adsMarkVol(ads, ads->vol);
     }
 }
 
 /* 0x800D6DE8 */
-void AdsSetVolumeDirect(ADSTREAM *s, u32 vol) {
+void AdsSetVolumeDirect(ADSTREAM *ads, u32 vol) {
     u32 t;
-    if (s != NULL) {
-        s->vol = vol;
-        if ((s->mode & 0x80) == 0) {
-            if (s->hd.channels == 2) {
-                if (s->mode & 0x10) {
+    if (ads != NULL) {
+        ads->vol = vol;
+        if ((ads->mode & 0x80) == 0) {
+            if (ads->hd.channels == 2) {
+                if (ads->mode & 0x10) {
                     t = ((vol >> 16) * 0x2D40) >> 14;
-                    SetChannelVolume(s->voice[0], t, t);
+                    SetChannelVolume(ads->voice[0], t, t);
                     t = ((vol & 0xFFFF) * 0x2D40) >> 14;
-                    SetChannelVolume(s->voice[1], t, t);
+                    SetChannelVolume(ads->voice[1], t, t);
                 } else {
-                    SetChannelVolume(s->voice[0], vol >> 16, 0);
-                    SetChannelVolume(s->voice[1], 0, vol & 0xFFFF);
+                    SetChannelVolume(ads->voice[0], vol >> 16, 0);
+                    SetChannelVolume(ads->voice[1], 0, vol & 0xFFFF);
                 }
-                sndVoiceSetVolume(sVoice[s->voice[0]], 0);
-                sndVoiceSetVolume(sVoice[s->voice[1]], 0x7F);
-            } else if (s->hd.channels == 1) {
+                sndVoiceSetVolume(sVoice[ads->voice[0]], 0);
+                sndVoiceSetVolume(sVoice[ads->voice[1]], 0x7F);
+            } else if (ads->hd.channels == 1) {
                 s32 v = (s32)((((vol >> 16) + (vol & 0xFFFF)) >> 1) * 0x2D40) >> 14;
-                SetChannelVolume(s->voice[0], v, v);
-                sndVoiceSetVolume(sVoice[s->voice[0]], 0x40);
+                SetChannelVolume(ads->voice[0], v, v);
+                sndVoiceSetVolume(sVoice[ads->voice[0]], 0x40);
             }
         }
     }
 }
 
 /* 0x800D6F18 */
-void AdsSetVolume(ADSTREAM *s, u32 vol) {
-    adsMarkVol(s, vol);
+void AdsSetVolume(ADSTREAM *ads, u32 vol) {
+    adsMarkVol(ads, vol);
 }
 
 /* 0x800D6F30 */
-void adsInitFromHeader(ADSTREAM *s) {
+void adsInitFromHeader(ADSTREAM *ads) {
     AXPBADDR a;
     AXPBSRC pitch;
     AXPBADPCM adpcm;
@@ -562,23 +562,23 @@ void adsInitFromHeader(ADSTREAM *s) {
     f32 f;
     s32 j;
 
-    addr = s->spuReadBase;
+    addr = ads->spuReadBase;
     voice = 13;
-    for (i = 0; i < s->hd.channels; i++) {
-        if (s->hd.format >= 32) {
-            f = ((s->hd.rate << 12) / 48000 * 48000) >> 12;
+    for (i = 0; i < ads->hd.channels; i++) {
+        if (ads->hd.format >= 32) {
+            f = ((ads->hd.rate << 12) / 48000 * 48000) >> 12;
         } else {
-            f = ((s->hd.rate << 12) / 48000 * 12000) >> 12;
+            f = ((ads->hd.rate << 12) / 48000 * 12000) >> 12;
         }
-        if (s->hd.format == 32) {
+        if (ads->hd.format == 32) {
             for (j = 0; j < 8; j++) {
-                adpcm.a[j][0] = s->ADPCMInfo[i].Coefficients[j * 2];
-                adpcm.a[j][1] = s->ADPCMInfo[i].Coefficients[j * 2 + 1];
+                adpcm.a[j][0] = ads->ADPCMInfo[i].Coefficients[j * 2];
+                adpcm.a[j][1] = ads->ADPCMInfo[i].Coefficients[j * 2 + 1];
             }
-            adpcm.gain = s->ADPCMInfo[i].Gain;
-            adpcm.pred_scale = s->ADPCMInfo[i].Pred_Scale;
-            adpcm.yn1 = s->ADPCMInfo[i].YMinus1;
-            adpcm.yn2 = s->ADPCMInfo[i].YMinus2;
+            adpcm.gain = ads->ADPCMInfo[i].Gain;
+            adpcm.pred_scale = ads->ADPCMInfo[i].Pred_Scale;
+            adpcm.yn1 = ads->ADPCMInfo[i].YMinus1;
+            adpcm.yn2 = ads->ADPCMInfo[i].YMinus2;
             AXSetVoiceAdpcm(sVoice[voice], &adpcm);
             start = addr * 2 + 2;
             end = (addr + sizeVoiceLoop) * 2 - 1;
@@ -609,7 +609,7 @@ void adsInitFromHeader(ADSTREAM *s) {
         AXSetVoiceAddr(sVoice[voice], &a);
         AXSetVoiceSrcType(sVoice[voice], 1);
         AXSetVoiceType(sVoice[voice], 1);
-        s->voice[i] = voice;
+        ads->voice[i] = voice;
         voice--;
         addr += sizeVoiceLoop;
     }
@@ -698,7 +698,7 @@ static inline void adsReadHeader(ADSTREAM *s, u8 *dst, s32 size, u8 *end) {
  * header copy length in r27 instead of r31 (7 instructions). Left on to the end of the file; the functions
  * after it compile the same either way ; no pragma-free source found */
 #pragma opt_lifetimes off
-s32 AdsPutBuffer(ADSTREAM *s, u8 *src, u32 len, s32 flags) {
+s32 AdsPutBuffer(ADSTREAM *ads, u8 *src, u32 len, s32 local) {
     u8 *end;
     s32 n;
     s32 err;
@@ -710,17 +710,17 @@ s32 AdsPutBuffer(ADSTREAM *s, u8 *src, u32 len, s32 flags) {
     s32 size;
 
     err = 0;
-    end = s->buffer + s->ringSize;
-    wp = s->ringPtr + s->ringRead;
+    end = ads->buffer + ads->ringSize;
+    wp = ads->ringPtr + ads->ringRead;
     if (wp > end) {
-        wp -= s->ringSize;
+        wp -= ads->ringSize;
     }
     first = end - wp;
-    over = s->ringRead + len - s->ringSize;
-    if (len >= s->fileRemaining && (s32)s->fileRemaining > 0) {
+    over = ads->ringRead + len - ads->ringSize;
+    if (len >= ads->fileRemaining && (s32)ads->fileRemaining > 0) {
         printf("DCS: ");
-        printf("AdsPutBuffer EOF -- %d bytes UNSENT\n", len - s->fileRemaining);
-        n = s->fileRemaining;
+        printf("AdsPutBuffer EOF -- %d bytes UNSENT\n", len - ads->fileRemaining);
+        n = ads->fileRemaining;
         aligned = (n + 15) & ~15;
     } else {
         if (over > 0) {
@@ -737,33 +737,33 @@ s32 AdsPutBuffer(ADSTREAM *s, u8 *src, u32 len, s32 flags) {
     if (aligned > 0) {
         if (aligned > first) {
             memcpy(wp, src, first);
-            memcpy(s->buffer, src + first, aligned - first);
+            memcpy(ads->buffer, src + first, aligned - first);
         } else {
             memcpy(wp, src, aligned);
         }
     }
-    s->ringRead += n;
-    s->fileRemaining -= n;
-    s->loopMarker = s->ringPtr + s->ringRead;
-    if (s->loopMarker > s->buffer + s->ringSize) {
-        s->loopMarker -= s->ringSize;
+    ads->ringRead += n;
+    ads->fileRemaining -= n;
+    ads->loopMarker = ads->ringPtr + ads->ringRead;
+    if (ads->loopMarker > ads->buffer + ads->ringSize) {
+        ads->loopMarker -= ads->ringSize;
     }
-    if (s->fileRemaining + 0x28 <= 0) {
-        s->fileRemaining += 0x28;
-        src = (u8 *)&s->hd;
-        adsReadHeader(s, src, 0x28, end);
-        size = (u32)(s->hd.channels * 0xC0) / 2;
-        src = (u8 *)s->ADPCMInfo;
-        s->fileRemaining += size;
-        adsReadHeader(s, src, size, end);
-        saved = s->hd.format;
-        s->hd.format = 0x10;
-        err = AdsParseHeader(s, &s->hd, &s->bd);
-        s->hd.format = saved;
+    if (ads->fileRemaining + 0x28 <= 0) {
+        ads->fileRemaining += 0x28;
+        src = (u8 *)&ads->hd;
+        adsReadHeader(ads, src, 0x28, end);
+        size = (u32)(ads->hd.channels * 0xC0) / 2;
+        src = (u8 *)ads->ADPCMInfo;
+        ads->fileRemaining += size;
+        adsReadHeader(ads, src, size, end);
+        saved = ads->hd.format;
+        ads->hd.format = 0x10;
+        err = AdsParseHeader(ads, &ads->hd, &ads->bd);
+        ads->hd.format = saved;
         if (err < 0) {
             len = err;
         } else {
-            s32 res = adsAllocSpu(s);
+            s32 res = adsAllocSpu(ads);
 
             err = res;
             if (res < 0) {
@@ -772,16 +772,16 @@ s32 AdsPutBuffer(ADSTREAM *s, u8 *src, u32 len, s32 flags) {
         }
     }
     if (n > 0 && err >= 0) {
-        switch (s->status) {
+        switch (ads->status) {
         case 0:
-            if (adsMoveRawToCooked(s) == 0) {
-                adsMoveCookedToSpu(s);
-                adsMoveRawToCooked(s);
-                s->status = 0x2000;
+            if (adsMoveRawToCooked(ads) == 0) {
+                adsMoveCookedToSpu(ads);
+                adsMoveRawToCooked(ads);
+                ads->status = 0x2000;
             }
             break;
         case 0x2000:
-            adsMoveRawToCooked(s);
+            adsMoveRawToCooked(ads);
             break;
         }
     }
@@ -789,27 +789,27 @@ s32 AdsPutBuffer(ADSTREAM *s, u8 *src, u32 len, s32 flags) {
 }
 
 /* 0x800D76A4 */
-s32 AdsStart(ADSTREAM *s) {
+s32 AdsStart(ADSTREAM *ads) {
     s32 ret = -1;
 
-    if (s->file != NULL) {
-        FileBufReopen(s->file);
-        if (s->status == 0x1000) {
+    if (ads->file != NULL) {
+        FileBufReopen(ads->file);
+        if (ads->status == 0x1000) {
             ret = 0;
-        } else if (s->status == 0) {
+        } else if (ads->status == 0) {
             gAdsArqDone = 0;
-            if (FileBufGet(s->file, &s->hd, 0x28) == 0x28) {
-                s->fileRemaining = 0;
-                if (AdsParseHeader(s, &s->hd, &s->bd) >= 0 && adsAllocSpu(s) >= 0) {
-                    if (s->endCount == 0) {
-                        s->refillState = 0;
+            if (FileBufGet(ads->file, &ads->hd, 0x28) == 0x28) {
+                ads->fileRemaining = 0;
+                if (AdsParseHeader(ads, &ads->hd, &ads->bd) >= 0 && adsAllocSpu(ads) >= 0) {
+                    if (ads->endCount == 0) {
+                        ads->refillState = 0;
                     }
-                    if (s->ringWrite == 0) {
-                        adsFeed(s);
+                    if (ads->ringWrite == 0) {
+                        adsFeed(ads);
                     }
-                    adsFeed(s);
-                    s->status = 0x2000;
-                    if (s->keyCount != 0) {
+                    adsFeed(ads);
+                    ads->status = 0x2000;
+                    if (ads->keyCount != 0) {
                         gAdsVoiceId = 0xD;
                         _AdsThread();
                     }
@@ -822,35 +822,35 @@ s32 AdsStart(ADSTREAM *s) {
 }
 
 /* 0x800D7848 */
-void AdsClose(ADSTREAM *s) {
-    if (s->file != NULL) {
-        FileBufClose(s->file);
-        s->file = NULL;
+void AdsClose(ADSTREAM *ads) {
+    if (ads->file != NULL) {
+        FileBufClose(ads->file);
+        ads->file = NULL;
     }
-    s->ringSize += s->ringUsed;
-    s->ringUsed = 0;
-    gAddrSpuNext -= sizeVoiceLoop * s->hd.channels;
+    ads->ringSize += ads->ringUsed;
+    ads->ringUsed = 0;
+    gAddrSpuNext -= sizeVoiceLoop * ads->hd.channels;
 }
 
 /* 0x800D78B8 */
-s32 AdsOpen(ADSTREAM *s, FILEBUF_OPEN *open) {
+s32 AdsOpen(ADSTREAM *ads, FILEBUF_OPEN *fileopen) {
     s32 ret = -1;
 
-    if (s->file != NULL) {
-        if (FileBufOpen(s->file, open) >= 0) {
-            if (s->status == 0x2000) {
+    if (ads->file != NULL) {
+        if (FileBufOpen(ads->file, fileopen) >= 0) {
+            if (ads->status == 0x2000) {
                 flagGOD &= ~0x2000;
-                s->status = 0;
-                gAddrSpuNext -= sizeVoiceLoop * s->hd.channels;
+                ads->status = 0;
+                gAddrSpuNext -= sizeVoiceLoop * ads->hd.channels;
             } else {
-                s->endCount++;
+                ads->endCount++;
             }
             ret = 1;
         }
     } else {
-        s->file = FileBufStart(open);
-        if (s->file != NULL) {
-            FileBufAsync(s->file, 1);
+        ads->file = FileBufStart(fileopen);
+        if (ads->file != NULL) {
+            FileBufAsync(ads->file, 1);
             ret = 1;
         }
     }
@@ -858,19 +858,19 @@ s32 AdsOpen(ADSTREAM *s, FILEBUF_OPEN *open) {
 }
 
 /* 0x800D7974 */
-s32 AdsDelete(ADSTREAM *s) {
+s32 AdsDelete(ADSTREAM *ads) {
     s32 ret = 0;
 
-    if (s->buffer == NULL) {
+    if (ads->buffer == NULL) {
         ret = -1;
     }
     flagGOD &= ~0x2000;
-    memset(s, 0, sizeof(ADSTREAM));
+    memset(ads, 0, sizeof(ADSTREAM));
     return ret;
 }
 
 /* 0x800D79C8 */
-ADSTREAM *AdsNew(s32 size) {
+ADSTREAM *AdsNew(s32 sizeBuf) {
     ADSTREAM *result = 0;
     ADSTREAM *s = &gADS[0];
     s32 limit;
@@ -882,18 +882,18 @@ ADSTREAM *AdsNew(s32 size) {
     if (s->buffer != 0) {
         count = 1;
     }
-    if (count < 1 && size >= limit) {
+    if (count < 1 && sizeBuf >= limit) {
         memset(s, 0, sizeof(ADSTREAM));
-        if (size > gBuf_z) {
+        if (sizeBuf > gBuf_z) {
             if (gBuf != 0) {
-                gBuf_z = size;
+                gBuf_z = sizeBuf;
                 s->buffer = gBuf;
             }
         } else {
             s->buffer = gBuf;
         }
         if (s->buffer != 0) {
-            s->ringSize = size;
+            s->ringSize = sizeBuf;
             result = s;
             s->ringPtr = s->buffer;
             s->ringWrite = 0;
@@ -913,10 +913,10 @@ void AdsAllocBuffer(void) {
 void AdsQuit(void) {
 }
 
-s32 AdsInit(s32 addr, s32 loopSize, s32 count) {
-    sizeVoiceLoop = loopSize;
-    gAddrSpuNext = addr;
-    gAddrSpuTop = addr + loopSize * count;
+s32 AdsInit(s32 addrSpu, s32 sizeBlock, s32 nBlocks) {
+    sizeVoiceLoop = sizeBlock;
+    gAddrSpuNext = addrSpu;
+    gAddrSpuTop = addrSpu + sizeBlock * nBlocks;
     halfVoiceLoop = sizeVoiceLoop >> 1;
     sShortenedHalfVoiceLoop = (halfVoiceLoop >> 4) * 0xE;
     sShortenedSizeVoiceLoop = sShortenedHalfVoiceLoop << 1;
@@ -940,12 +940,12 @@ static inline void IdToTag(char *tag, u32 id) {
     tag[3] = id & 0xFF;
 }
 
-s32 AdsParseHeader(ADSTREAM *s, AdsHeader *hdr, AdsBody *body) {
+s32 AdsParseHeader(ADSTREAM *ads, AdsHeader *hd, AdsBody *bd) {
     s32 ret = 0;
     char tag[4];
     char tag2[4];
-    u32 v = hdr->id;
-    u32 w = body->id;
+    u32 v = hd->id;
+    u32 w = bd->id;
 
     IdToTag(tag, v);
     IdToTag(tag2, w);
@@ -957,28 +957,28 @@ s32 AdsParseHeader(ADSTREAM *s, AdsHeader *hdr, AdsBody *body) {
         if (strncmp(tag2, "SSbd", 4) != 0) {
             ret = -1;
         } else {
-            hdr->size = SWAP32(hdr->size);
-            hdr->format = SWAP32(hdr->format);
-            hdr->rate = SWAP32(hdr->rate);
-            hdr->channels = SWAP32(hdr->channels);
-            hdr->sizeBlock = SWAP32(hdr->sizeBlock);
-            body->size = SWAP32(body->size);
+            hd->size = SWAP32(hd->size);
+            hd->format = SWAP32(hd->format);
+            hd->rate = SWAP32(hd->rate);
+            hd->channels = SWAP32(hd->channels);
+            hd->sizeBlock = SWAP32(hd->sizeBlock);
+            bd->size = SWAP32(bd->size);
         }
     } else {
         ret = -1;
     }
-    if (hdr->channels != 1 && hdr->channels != 2) {
+    if (hd->channels != 1 && hd->channels != 2) {
         ret = -1;
     }
     if (ret < 0) {
-        hdr->size = 0;
-        hdr->format = 0;
-        hdr->rate = 0;
-        hdr->channels = 0;
-        hdr->sizeBlock = 0;
+        hd->size = 0;
+        hd->format = 0;
+        hd->rate = 0;
+        hd->channels = 0;
+        hd->sizeBlock = 0;
     }
-    if (hdr->format == 0x20) {
-        FileBufGet(s->file, s->ADPCMInfo, (hdr->channels * 0xC0) >> 1);
+    if (hd->format == 0x20) {
+        FileBufGet(ads->file, ads->ADPCMInfo, (hd->channels * 0xC0) >> 1);
     }
     return ret;
 }

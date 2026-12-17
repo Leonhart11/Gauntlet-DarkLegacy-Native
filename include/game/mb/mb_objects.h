@@ -23,22 +23,22 @@ extern f32 cam_yaw_sin;
 extern f32 cam_yaw_cos;
 extern s32 dbg_sync_sort_objects;
 
-int AddDistObject(void* mtx, mbnode* obj, f32 dist);
-int AddSortObject(void* mtx, mbnode* obj, f32 key);
-void MBInitObjects(int enable);
-mbnode* MBNewObject(s32 objid, void* matrix, void* parent, u32 flags);
-void MBSetObject(mbnode* obj, s32 objid);
-int MBDrawObjectTest(mbnode* obj, void* cam, int allowDefer);
-void MBSetupObject(mbnode* obj, MBObjEntry* entry, int allowDefer,
-                   f32 sortOverride, f32 zadd);
-void TopFaceMat(f32* mtx);
-void FaceCamMat(f32* mtx, f32 limit);
-void InitFrontFaceYaw(f32* cam);
-void QuickYawMat(f32* mtx);
+int AddDistObject(void* mat, mbnode* node, f32 distsq);
+int AddSortObject(void* mat, mbnode* node, f32 distsq);
+void MBInitObjects(int create);
+mbnode* MBNewObject(s32 mbidx, void* mat, void* parent, u32 flags);
+void MBSetObject(mbnode* node, s32 mbidx);
+int MBDrawObjectTest(mbnode* node, void* mat, int alphasort);
+void MBSetupObject(mbnode* node, MBObjEntry* mat, int alphasort,
+                   f32 dist, f32 distadd);
+void TopFaceMat(f32* mat);
+void FaceCamMat(f32* mat, f32 maxpitch);
+void InitFrontFaceYaw(f32* dv);
+void QuickYawMat(f32* mat);
 void MBDrawPsysObjects(void);
 void MBDrawDistObjects(void);
 void MBDrawSortObjects(void);
-int AddPsysObject(void* mtx, mbnode* obj);
+int AddPsysObject(void* mat, mbnode* node);
 void InitSortObjects(void);
 
 #ifdef __cplusplus

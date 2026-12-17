@@ -16,15 +16,15 @@ typedef struct MBRomTexture {
     /* 0x01 */ s8 model;
     /* 0x02 */ u16 flags;
     /* 0x04 */ void *data;
-    /* 0x08 */ u16 _unk08;
+    /* 0x08 */ u16 TexShiftIdx;
     /* 0x0A */ u16 width;
     /* 0x0C */ u16 height;
     /* 0x0E */ s16 index;
 } MBRomTexture;
 
-void MBCopyTexture(s32 sourceIndex, s32 destinationIndex);
-void MBSetRomTexture(s32 texidx, volatile MBRomTexture* texture);
-MBRomTexture* MBRomTexPtr(s32 texidx);
+void MBCopyTexture(s32 srcidx, s32 dstidx);
+void MBSetRomTexture(s32 texidx, volatile MBRomTexture* texptr);
+MBRomTexture* MBRomTexPtr(s32 texindex);
 
 #ifdef __cplusplus
 }

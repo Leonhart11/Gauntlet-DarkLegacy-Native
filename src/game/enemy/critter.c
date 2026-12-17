@@ -132,7 +132,7 @@ typedef struct CritterColDescriptor {
     s16 flags;             /* 0x10 enum CritterColnodeFlag                    */
     s16 destroyidx;           /* 0x12 file->damage[] index (CritterInitColnodes) */
     s16 nodeidx;           /* 0x14 atree index of `node` (CritterInitMoves)    */
-    s16 zmod;           /* 0x16 MBTreeSetZsortAdd priority                    */
+    s16 zmod;           /* 0x16 MBTreeSetZMod priority                    */
     f32 maxdist;     /* 0x18 CritterGetTargetSub rejects the node past
                                 * this range (<=0 == uncapped)                  */
     f32 priority;        /* 0x1C CritterGetTargetSub score is
@@ -1785,7 +1785,7 @@ void CritterInitColnodes(Critter *critter) {
                     }
                 }
             }
-            MBTreeSetZsortAdd(e->mbnode, e->colnode->zmod, 1);
+            MBTreeSetZMod(e->mbnode, e->colnode->zmod, 1);
             e->flashwhite = -1;
             e->damage = zero;
             e->maxdamage = e->colnode->maxdamage * critter->health;

@@ -44,19 +44,19 @@ f32 downmat[16] = {
 
 
 /* 0x800BCAAC - piecewise square-root approximation */
-f32 smallsqrt(f32 value)
+f32 smallsqrt(f32 x)
 {
-    if (value <= 0.0001)
+    if (x <= 0.0001)
         return 0.0f;
-    if (value <= 0.5) {
-        if (value <= 0.25) {
-            if (value <= 0.125)
-                return (f32)(2.8284 * value);
-            return (f32)(1.1716 * value + 0.2071);
+    if (x <= 0.5) {
+        if (x <= 0.25) {
+            if (x <= 0.125)
+                return (f32)(2.8284 * x);
+            return (f32)(1.1716 * x + 0.2071);
         }
-        return (f32)(0.8284 * value + 0.2929);
+        return (f32)(0.8284 * x + 0.2929);
     }
-    return (f32)(0.5858 * (value - 0.5) + 0.7071);
+    return (f32)(0.5858 * (x - 0.5) + 0.7071);
 }
 
 /* 0x800BCB44 - fast two-dimensional distance approximation */
@@ -101,15 +101,15 @@ f32 fqdist(f32 x, f32 y)
 }
 
 /* 0x800BCCA8 */
-u32 RandInt(u32 n) {
+u32 RandInt(u32 max) {
     latest_seed = pbRand();
-    return latest_seed % n;
+    return latest_seed % max;
 }
 
 /* 0x800BCCE8 */
-f32 Random(f32 scale) {
+f32 Random(f32 max) {
     latest_seed = pbRand();
-    return (latest_seed & 0x7FFF) * scale / 32767.0;
+    return (latest_seed & 0x7FFF) * max / 32767.0;
 }
 
 /* 0x800BCD48 */
@@ -118,9 +118,9 @@ void Randomize(u32 seed) {
 }
 
 /* 0x800BCD68 - extract yaw/pitch/roll angles from a 4x4 matrix. */
-void ExtractYPR(const f32* matrix, f32* angles)
+void ExtractYPR(const f32* mat, f32* pyr)
 {
-    f32 absValue = matrix[9];
+    f32 absValue = mat[9];
     u8 unused[48];
     f32 angle2;
     f32 angle0;
@@ -133,8 +133,8 @@ void ExtractYPR(const f32* matrix, f32* angles)
     *(u32*)&absValue &= 0x7FFFFFFF;
     if (__fabs(1.0 - absValue) < 0.0001) {
         f64 lockedAngle;
-        angle1 = atan2(-matrix[2], matrix[0]);
-        if (matrix[9] > 0.0f) {
+        angle1 = atan2(-mat[2], mat[0]);
+        if (mat[9] > 0.0f) {
             lockedAngle = 1.570796327;
         } else {
             lockedAngle = -1.570796327;
@@ -142,50 +142,50 @@ void ExtractYPR(const f32* matrix, f32* angles)
         angle0 = lockedAngle;
         angle2 = 0.0f;
     } else {
-        angle2 = atan2(-matrix[1], matrix[5]);
+        angle2 = atan2(-mat[1], mat[5]);
         magnitude = cos(angle2);
         if (0.0 == magnitude) {
             if (angle2 > 0.0) {
-                f32 a = -matrix[1];
-                r = atan2(matrix[9], a);
-                x = -matrix[4];
-                y = matrix[6];
+                f32 a = -mat[1];
+                r = atan2(mat[9], a);
+                x = -mat[4];
+                y = mat[6];
                 angle0 = r;
                 angle1 = atan2(y, x);
             } else {
                 f32 rr;
                 f32 yy;
-                x = matrix[1];
-                rr = atan2(matrix[9], x);
-                yy = matrix[6];
+                x = mat[1];
+                rr = atan2(mat[9], x);
+                yy = mat[6];
                 yy = -yy;
-                x = matrix[4];
+                x = mat[4];
                 angle0 = rr;
                 angle1 = atan2(yy, x);
             }
         } else {
             f32 yy;
             f32 rr;
-            magnitude = matrix[5] / magnitude;
-            y = matrix[9];
+            magnitude = mat[5] / magnitude;
+            y = mat[9];
             rr = atan2(y, magnitude);
-            yy = matrix[8];
-            x = matrix[10];
+            yy = mat[8];
+            x = mat[10];
             yy = yy / magnitude;
             x = x / magnitude;
             angle0 = rr;
             angle1 = atan2(yy, x);
         }
     }
-    angles[0] = angle0;
-    angles[1] = angle1;
-    angles[2] = angle2;
+    pyr[0] = angle0;
+    pyr[1] = angle1;
+    pyr[2] = angle2;
 }
 
 /* 0x800BCED8 - extract pitch/yaw/roll angles from a 4x4 matrix. */
-void ExtractPYR(const f32* matrix, f32* angles)
+void ExtractPYR(const f32* mat, f32* pyr)
 {
-    f32 absValue = matrix[2];
+    f32 absValue = mat[2];
     u8 unused[48];
     f32 angle0;
     f32 angle1;
@@ -198,9 +198,9 @@ void ExtractPYR(const f32* matrix, f32* angles)
     *(u32*)&absValue &= 0x7FFFFFFF;
     if (__fabs(1.0 - absValue) < 0.0001) {
         f64 lockedAngle;
-        f32 s = matrix[5];
-        angle0 = atan2(matrix[9], s);
-        if (matrix[2] > 0.0f) {
+        f32 s = mat[5];
+        angle0 = atan2(mat[9], s);
+        if (mat[2] > 0.0f) {
             lockedAngle = -1.570796327;
         } else {
             lockedAngle = 1.570796327;
@@ -208,30 +208,30 @@ void ExtractPYR(const f32* matrix, f32* angles)
         angle1 = lockedAngle;
         angle2 = 0.0f;
     } else {
-        angle0 = atan2(-matrix[6], matrix[10]);
+        angle0 = atan2(-mat[6], mat[10]);
         magnitude = cos(angle0);
         if (0.0 == magnitude) {
             if (angle0 > 0.0) {
-                f32 a = -matrix[6];
-                angle1 = atan2(-matrix[2], a);
-                y = matrix[8];
-                x = matrix[9];
+                f32 a = -mat[6];
+                angle1 = atan2(-mat[2], a);
+                y = mat[8];
+                x = mat[9];
                 y = -y;
                 x = -x;
                 angle2 = atan2(y, x);
             } else {
-                r = atan2(-matrix[2], matrix[6]);
-                x = matrix[9];
-                y = matrix[8];
+                r = atan2(-mat[2], mat[6]);
+                x = mat[9];
+                y = mat[8];
                 angle1 = r;
                 angle2 = atan2(y, x);
             }
         } else {
-            magnitude = matrix[10] / magnitude;
-            y = -matrix[2];
+            magnitude = mat[10] / magnitude;
+            y = -mat[2];
             r = atan2(y, magnitude);
-            y = matrix[1];
-            x = matrix[0];
+            y = mat[1];
+            x = mat[0];
             y = -y;
             x = x / magnitude;
             y = y / magnitude;
@@ -239,162 +239,162 @@ void ExtractPYR(const f32* matrix, f32* angles)
             angle2 = atan2(y, x);
         }
     }
-    angles[0] = angle0;
-    angles[1] = angle1;
-    angles[2] = angle2;
+    pyr[0] = angle0;
+    pyr[1] = angle1;
+    pyr[2] = angle2;
 }
 
 /* 0x800BD050 */
-void CreateYPRMatrix(f32* matrix, const f32* angles)
+void CreateYPRMatrix(f32* mat, const f32* pyr)
 {
     f32 c0, s0, c1, s1, c2, s2;
     f32 a, b;
 
-    c0 = ffcos(angles[0]);
-    s0 = -ffsin(angles[0]);
-    c1 = ffcos(angles[1]);
-    s1 = -ffsin(angles[1]);
-    c2 = ffcos(angles[2]);
-    s2 = -ffsin(angles[2]);
+    c0 = ffcos(pyr[0]);
+    s0 = -ffsin(pyr[0]);
+    c1 = ffcos(pyr[1]);
+    s1 = -ffsin(pyr[1]);
+    c2 = ffcos(pyr[2]);
+    s2 = -ffsin(pyr[2]);
     a = s1 * s0;
     b = c1 * s0;
 
-    matrix[0] = c1 * c2 - a * s2;
-    matrix[4] = -c1 * s2 - a * c2;
-    matrix[8] = -s1 * c0;
-    matrix[1] = c0 * s2;
-    matrix[5] = c0 * c2;
-    matrix[9] = -s0;
-    matrix[2] = s1 * c2 + b * s2;
-    matrix[6] = -s1 * s2 + b * c2;
-    matrix[10] = c1 * c0;
-    matrix[3] = 0.0f;
-    matrix[7] = 0.0f;
-    matrix[11] = 0.0f;
-    matrix[15] = 1.0f;
+    mat[0] = c1 * c2 - a * s2;
+    mat[4] = -c1 * s2 - a * c2;
+    mat[8] = -s1 * c0;
+    mat[1] = c0 * s2;
+    mat[5] = c0 * c2;
+    mat[9] = -s0;
+    mat[2] = s1 * c2 + b * s2;
+    mat[6] = -s1 * s2 + b * c2;
+    mat[10] = c1 * c0;
+    mat[3] = 0.0f;
+    mat[7] = 0.0f;
+    mat[11] = 0.0f;
+    mat[15] = 1.0f;
 }
 
 /* 0x800BD154 */
-void CreateRYPMatrix(f32* matrix, const f32* angles)
+void CreateRYPMatrix(f32* mat, const f32* pyr)
 {
     u8 unused[8];
-    f32 c0 = ffcos(angles[0]);
-    f32 s0 = -ffsin(angles[0]);
-    f32 c1 = ffcos(angles[1]);
-    f32 s1 = -ffsin(angles[1]);
-    f32 c2 = ffcos(angles[2]);
+    f32 c0 = ffcos(pyr[0]);
+    f32 s0 = -ffsin(pyr[0]);
+    f32 c1 = ffcos(pyr[1]);
+    f32 s1 = -ffsin(pyr[1]);
+    f32 c2 = ffcos(pyr[2]);
     f32 b;
-    f32 s2 = -ffsin(angles[2]);
+    f32 s2 = -ffsin(pyr[2]);
     f32 a = -c2 * s1;
     b = -s2 * s1;
 
-    matrix[0] = c2 * c1;
-    matrix[4] = -s2 * c0 + a * s0;
-    matrix[8] = s2 * s0 + a * c0;
-    matrix[1] = s2 * c1;
-    matrix[5] = c2 * c0 + b * s0;
-    matrix[9] = -c2 * s0 + b * c0;
-    matrix[2] = s1;
-    matrix[6] = c1 * s0;
-    matrix[10] = c1 * c0;
-    matrix[3] = 0.0f;
-    matrix[7] = 0.0f;
-    matrix[11] = 0.0f;
-    matrix[15] = 1.0f;
+    mat[0] = c2 * c1;
+    mat[4] = -s2 * c0 + a * s0;
+    mat[8] = s2 * s0 + a * c0;
+    mat[1] = s2 * c1;
+    mat[5] = c2 * c0 + b * s0;
+    mat[9] = -c2 * s0 + b * c0;
+    mat[2] = s1;
+    mat[6] = c1 * s0;
+    mat[10] = c1 * c0;
+    mat[3] = 0.0f;
+    mat[7] = 0.0f;
+    mat[11] = 0.0f;
+    mat[15] = 1.0f;
 }
 
 /* 0x800BD254 */
-void CreatePYRMatrix(f32* matrix, const f32* angles)
+void CreatePYRMatrix(f32* mat, const f32* pyr)
 {
     f32 b, c0, s0, c1, s1, c2, s2;
 
-    c0 = ffcos(angles[0]);
-    s0 = -ffsin(angles[0]);
-    c1 = ffcos(angles[1]);
-    s1 = -ffsin(angles[1]);
-    c2 = ffcos(angles[2]);
-    s2 = -ffsin(angles[2]);
-    matrix[0] = c1 * c2;
-    matrix[4] = -c1 * s2;
-    matrix[8] = -s1;
+    c0 = ffcos(pyr[0]);
+    s0 = -ffsin(pyr[0]);
+    c1 = ffcos(pyr[1]);
+    s1 = -ffsin(pyr[1]);
+    c2 = ffcos(pyr[2]);
+    s2 = -ffsin(pyr[2]);
+    mat[0] = c1 * c2;
+    mat[4] = -c1 * s2;
+    mat[8] = -s1;
     {
         f32 a = s0 * s1;
 
-        matrix[1] = -a * c2 + c0 * s2;
-        matrix[5] = a * s2 + c0 * c2;
+        mat[1] = -a * c2 + c0 * s2;
+        mat[5] = a * s2 + c0 * c2;
     }
-    matrix[9] = -s0 * c1;
+    mat[9] = -s0 * c1;
     b = c0 * s1;
-    matrix[2] = b * c2 + s0 * s2;
-    matrix[6] = b * -s2 + s0 * c2;
-    matrix[10] = c0 * c1;
-    matrix[3] = 0.0f;
-    matrix[7] = 0.0f;
-    matrix[11] = 0.0f;
-    matrix[15] = 1.0f;
+    mat[2] = b * c2 + s0 * s2;
+    mat[6] = b * -s2 + s0 * c2;
+    mat[10] = c0 * c1;
+    mat[3] = 0.0f;
+    mat[7] = 0.0f;
+    mat[11] = 0.0f;
+    mat[15] = 1.0f;
 }
 
 /* 0x800BD360 */
-f32 AddAngle(f32 angle, f32 amount)
+f32 AddAngle(f32 a, f32 b)
 {
     f64 twoPi;
 
-    angle += amount;
+    a += b;
     twoPi = 6.283185308;
-    while (angle > 3.141592654) {
-        angle -= twoPi;
+    while (a > 3.141592654) {
+        a -= twoPi;
     }
     twoPi = 6.283185308;
-    while (angle <= -3.141592654) {
-        angle += twoPi;
+    while (a <= -3.141592654) {
+        a += twoPi;
     }
-    return angle;
+    return a;
 }
 
 /* 0x800BD3A4 */
-f32 SubAngle(f32 angle, f32 amount)
+f32 SubAngle(f32 a, f32 b)
 {
     f64 twoPi;
 
-    angle -= amount;
+    a -= b;
     twoPi = 6.283185308;
-    while (angle > 3.141592654) {
-        angle -= twoPi;
+    while (a > 3.141592654) {
+        a -= twoPi;
     }
     twoPi = 6.283185308;
-    while (angle <= -3.141592654) {
-        angle += twoPi;
+    while (a <= -3.141592654) {
+        a += twoPi;
     }
-    return angle;
+    return a;
 }
 
 /* 0x800BD3E8 */
-f32 FixAngle(f32 angle)
+f32 FixAngle(f32 a)
 {
     f64 twoPi;
 
     twoPi = 6.283185308;
-    while (angle > 3.141592654) {
-        angle -= twoPi;
+    while (a > 3.141592654) {
+        a -= twoPi;
     }
     twoPi = 6.283185308;
-    while (angle <= -3.141592654) {
-        angle += twoPi;
+    while (a <= -3.141592654) {
+        a += twoPi;
     }
-    return angle;
+    return a;
 }
 
 /* 0x800BD428 */
-void GetYawPitch(const f32* vector, f32* yaw, f32* pitch)
+void GetYawPitch(const f32* dvec, f32* yawp, f32* pitp)
 {
     f32 xz[2];
     f32 distance;
 
-    xz[1] = vector[2];
-    xz[0] = vector[0];
-    *yaw = atan2(xz[0], xz[1]);
-    distance = fqdist(vector[0], vector[2]);
-    *pitch = atan2(vector[1], distance);
+    xz[1] = dvec[2];
+    xz[0] = dvec[0];
+    *yawp = atan2(xz[0], xz[1]);
+    distance = fqdist(dvec[0], dvec[2]);
+    *pitp = atan2(dvec[1], distance);
 }
 
 static inline void createDirNormalize(f32* vector, volatile f32* root)
@@ -427,7 +427,7 @@ static inline void createDirNormalize(f32* vector, volatile f32* root)
 /* 0x800BD488 */
 /* needs opt_propagation off: without it CreateDirMatrix's stack frame grows from 64 to 104 bytes (all spill slots move) ; no pragma-free source found */
 #pragma opt_propagation off
-void CreateDirMatrix(f32* matrix, f32* direction, f32* up)
+void CreateDirMatrix(f32* mat, f32* dir, f32* camz)
 {
     f32 angles[3];
     f32 distance;
@@ -437,85 +437,85 @@ void CreateDirMatrix(f32* matrix, f32* direction, f32* up)
     volatile f32 upRoot;
     u8 rootPad[8];
 
-    length2 = direction[0] * direction[0] +
-              direction[1] * direction[1] +
-              direction[2] * direction[2];
+    length2 = dir[0] * dir[0] +
+              dir[1] * dir[1] +
+              dir[2] * dir[2];
     if ((f64)length2 < 0.001) {
-        sceSamp0CopyMatrix34((f32 (*)[4]) matrix, (f32 (*)[4]) unitmat);
-        matrix[15] = 1.0f;
+        sceSamp0CopyMatrix34((f32 (*)[4]) mat, (f32 (*)[4]) unitmat);
+        mat[15] = 1.0f;
         return;
     }
-    if (up == 0) {
-        distance = fqdist(direction[0], direction[2]);
-        angles[0] = (f32)(0.5 * atan2(direction[1], distance));
-        distance = direction[2];
-        angles[1] = atan2(direction[0], distance);
+    if (camz == 0) {
+        distance = fqdist(dir[0], dir[2]);
+        angles[0] = (f32)(0.5 * atan2(dir[1], distance));
+        distance = dir[2];
+        angles[1] = atan2(dir[0], distance);
         angles[2] = 0.0f;
-        CreateYPRMatrix(matrix, angles);
+        CreateYPRMatrix(mat, angles);
         return;
     }
 
-    matrix[8] = direction[0];
-    matrix[9] = direction[1];
-    matrix[10] = direction[2];
-    createDirNormalize(&matrix[8], &directionRoot);
+    mat[8] = dir[0];
+    mat[9] = dir[1];
+    mat[10] = dir[2];
+    createDirNormalize(&mat[8], &directionRoot);
 
-    matrix[4] = matrix[9] * up[2] - matrix[10] * up[1];
-    matrix[5] = matrix[10] * up[0] - matrix[8] * up[2];
-    matrix[6] = matrix[8] * up[1] - matrix[9] * up[0];
-    createDirNormalize(&matrix[4], &upRoot);
+    mat[4] = mat[9] * camz[2] - mat[10] * camz[1];
+    mat[5] = mat[10] * camz[0] - mat[8] * camz[2];
+    mat[6] = mat[8] * camz[1] - mat[9] * camz[0];
+    createDirNormalize(&mat[4], &upRoot);
 
-    matrix[0] = matrix[5] * matrix[10] - matrix[6] * matrix[9];
-    matrix[1] = matrix[6] * matrix[8] - matrix[4] * matrix[10];
-    matrix[2] = matrix[4] * matrix[9] - matrix[5] * matrix[8];
-    matrix[3] = 0.0f;
-    matrix[7] = 0.0f;
-    matrix[11] = 0.0f;
-    matrix[15] = 1.0f;
+    mat[0] = mat[5] * mat[10] - mat[6] * mat[9];
+    mat[1] = mat[6] * mat[8] - mat[4] * mat[10];
+    mat[2] = mat[4] * mat[9] - mat[5] * mat[8];
+    mat[3] = 0.0f;
+    mat[7] = 0.0f;
+    mat[11] = 0.0f;
+    mat[15] = 1.0f;
 }
 #pragma opt_propagation reset
 
 /* 0x800BD7C4 */
-void ReflectVector2D(const f32* vector, const f32* normal, f32* out)
+void ReflectVector2D(const f32* v1, const f32* norm, f32* v2)
 {
-    f32 scale = (f32)(2.0 * -(vector[0] * normal[0] +
-                              vector[2] * normal[2]));
-    out[0] = vector[0] + normal[0] * scale;
-    out[2] = vector[2] + normal[2] * scale;
+    f32 scale = (f32)(2.0 * -(v1[0] * norm[0] +
+                              v1[2] * norm[2]));
+    v2[0] = v1[0] + norm[0] * scale;
+    v2[2] = v1[2] + norm[2] * scale;
 }
 
 /* 0x800BD804 */
-void ReflectVector(const f32* vector, const f32* normal, f32* out)
+void ReflectVector(const f32* v1, const f32* norm, f32* v2)
 {
     f32 scale =
-        (f32)(2.0 * -(vector[0] * normal[0] + vector[1] * normal[1] +
-                      vector[2] * normal[2]));
-    out[0] = vector[0] + normal[0] * scale;
-    out[1] = vector[1] + normal[1] * scale;
-    out[2] = vector[2] + normal[2] * scale;
+        (f32)(2.0 * -(v1[0] * norm[0] + v1[1] * norm[1] +
+                      v1[2] * norm[2]));
+    v2[0] = v1[0] + norm[0] * scale;
+    v2[1] = v1[1] + norm[1] * scale;
+    v2[2] = v1[2] + norm[2] * scale;
 }
 
 /* Xbox ML_FMATH sqrtfyb (0xD bytes, next to sinfyb/cosfyb; no GC symbol: inlined in
  * SlowNormalVector*). Newton-refined sqrt, the MSL sqrtf idiom. */
-static inline f32 sqrtfyb(f32 x)
+static inline f32 sqrtfyb(f32 val)
 {
     volatile f32 y;
 
-    if (x > 0.0f) {
-        f64 guess = __frsqrte(x);
-        guess = 0.5 * guess * (3.0 - x * (guess * guess));
-        guess = 0.5 * guess * (3.0 - x * (guess * guess));
-        guess = 0.5 * guess * (3.0 - x * (guess * guess));
-        y = (f32)(x * (0.5 * guess * (3.0 - x * (guess * guess))));
+    if (val > 0.0f) {
+        f64 guess = __frsqrte(val);
+        guess = 0.5 * guess * (3.0 - val * (guess * guess));
+        guess = 0.5 * guess * (3.0 - val * (guess * guess));
+        guess = 0.5 * guess * (3.0 - val * (guess * guess));
+        y = (f32)(val * (0.5 * guess * (3.0 - val * (guess * guess))));
         return y;
     }
-    return x;
+    return val;
 }
 
 /* 0x800BD860 */
-f64 SlowNormalVector2D(f32* vector)
+f64 SlowNormalVector2D(f32* v)
 {
-    f32 magnitude = vector[0] * vector[0] + vector[2] * vector[2];
+    f32 magnitude = v[0] * v[0] + v[2] * v[2];
     f32 length;
     f32 scale;
 
@@ -524,33 +524,33 @@ f64 SlowNormalVector2D(f32* vector)
         scale = 1.0f;
     else
         scale = (f32)(1.0 / length);
-    vector[0] *= scale;
-    vector[1] = 0.0f;
-    vector[2] *= scale;
+    v[0] *= scale;
+    v[1] = 0.0f;
+    v[2] *= scale;
     return length;
 }
 
 /* 0x800BD938 */
-f32 NormalVector2D(f32* vector)
+f32 NormalVector2D(f32* v)
 {
-    f32 length = fqdist(vector[0], vector[2]);
+    f32 length = fqdist(v[0], v[2]);
     f32 scale = 1.0f;
 
     if ((f64)length <= 0.0)
         scale = 1.0f;
     else
         scale = (f32)(1.0 / length);
-    vector[0] *= scale;
-    vector[1] = 0.0f;
-    vector[2] *= scale;
+    v[0] *= scale;
+    v[1] = 0.0f;
+    v[2] *= scale;
     return length;
 }
 
 /* 0x800BD9B0 */
-f64 SlowNormalVector(f32* vector)
+f64 SlowNormalVector(f32* v)
 {
-    f32 magnitude = vector[0] * vector[0] + vector[1] * vector[1] +
-                    vector[2] * vector[2];
+    f32 magnitude = v[0] * v[0] + v[1] * v[1] +
+                    v[2] * v[2];
     f32 length;
     f32 scale;
 
@@ -559,173 +559,173 @@ f64 SlowNormalVector(f32* vector)
         scale = 1.0f;
     else
         scale = (f32)(1.0 / length);
-    vector[0] *= scale;
-    vector[1] *= scale;
-    vector[2] *= scale;
+    v[0] *= scale;
+    v[1] *= scale;
+    v[2] *= scale;
     return length;
 }
 
 /* 0x800BDA98 */
-f32 NormalVector(f32* vector)
+f32 NormalVector(f32* v)
 {
-    f32 length = fqdist(fqdist(vector[0], vector[2]), vector[1]);
+    f32 length = fqdist(fqdist(v[0], v[2]), v[1]);
     f32 scale = 1.0f;
 
     if ((f64)length <= 0.0)
         scale = 1.0f;
     else
         scale = (f32)(1.0 / length);
-    vector[0] *= scale;
-    vector[1] *= scale;
-    vector[2] *= scale;
+    v[0] *= scale;
+    v[1] *= scale;
+    v[2] *= scale;
     return length;
 }
 
 /* 0x800BDB1C */
-void MulBodyVecMat4(const f32* vector, f32* out, const f32* matrix)
+void MulBodyVecMat4(const f32* vin, f32* vout, const f32* M)
 {
-    f32 x = vector[0] - matrix[12];
-    f32 y = vector[1] - matrix[13];
-    f32 z = vector[2] - matrix[14];
+    f32 x = vin[0] - M[12];
+    f32 y = vin[1] - M[13];
+    f32 z = vin[2] - M[14];
 
-    out[0] = x * matrix[0] + y * matrix[1] + z * matrix[2];
-    out[1] = x * matrix[4] + y * matrix[5] + z * matrix[6];
-    out[2] = x * matrix[8] + y * matrix[9] + z * matrix[10];
+    vout[0] = x * M[0] + y * M[1] + z * M[2];
+    vout[1] = x * M[4] + y * M[5] + z * M[6];
+    vout[2] = x * M[8] + y * M[9] + z * M[10];
 }
 
 /* 0x800BDB98 */
-void MulVec4Mat3(const f32* vector, f32* out, const f32* matrix)
+void MulVec4Mat3(const f32* vin, f32* vout, const f32* M)
 {
-    f32 x = vector[0];
-    f32 y = vector[1];
-    f32 z = vector[2];
+    f32 x = vin[0];
+    f32 y = vin[1];
+    f32 z = vin[2];
 
-    out[0] = x * matrix[0] + y * matrix[4] + z * matrix[8];
-    out[1] = x * matrix[1] + y * matrix[5] + z * matrix[9];
-    out[2] = x * matrix[2] + y * matrix[6] + z * matrix[10];
+    vout[0] = x * M[0] + y * M[4] + z * M[8];
+    vout[1] = x * M[1] + y * M[5] + z * M[9];
+    vout[2] = x * M[2] + y * M[6] + z * M[10];
 }
 
 /* 0x800BDBFC */
-void MulVecMat3(const f32* vector, f32* out, const f32* matrix)
+void MulVecMat3(const f32* vin, f32* vout, const f32* M)
 {
-    f32 x = vector[0];
-    f32 y = vector[1];
-    f32 z = vector[2];
+    f32 x = vin[0];
+    f32 y = vin[1];
+    f32 z = vin[2];
 
-    out[0] = x * matrix[0] + y * matrix[4] + z * matrix[8];
-    out[1] = x * matrix[1] + y * matrix[5] + z * matrix[9];
-    out[2] = x * matrix[2] + y * matrix[6] + z * matrix[10];
+    vout[0] = x * M[0] + y * M[4] + z * M[8];
+    vout[1] = x * M[1] + y * M[5] + z * M[9];
+    vout[2] = x * M[2] + y * M[6] + z * M[10];
 }
 
 /* 0x800BDC60 */
-void MulVec4Mat4(const f32* vector, f32* out, const f32* matrix)
+void MulVec4Mat4(const f32* vin, f32* vout, const f32* M)
 {
-    f32 x = vector[0];
-    f32 y = vector[1];
-    f32 z = vector[2];
+    f32 x = vin[0];
+    f32 y = vin[1];
+    f32 z = vin[2];
 
-    out[0] = x * matrix[0] + y * matrix[4] + z * matrix[8] + matrix[12];
-    out[1] = x * matrix[1] + y * matrix[5] + z * matrix[9] + matrix[13];
-    out[2] = x * matrix[2] + y * matrix[6] + z * matrix[10] + matrix[14];
-    out[3] = x * matrix[3] + y * matrix[7] + z * matrix[11] + matrix[15];
+    vout[0] = x * M[0] + y * M[4] + z * M[8] + M[12];
+    vout[1] = x * M[1] + y * M[5] + z * M[9] + M[13];
+    vout[2] = x * M[2] + y * M[6] + z * M[10] + M[14];
+    vout[3] = x * M[3] + y * M[7] + z * M[11] + M[15];
 }
 
 /* 0x800BDD00 */
-void MulVecMat4(const f32* vector, f32* out, const f32* matrix)
+void MulVecMat4(const f32* vin, f32* vout, const f32* M)
 {
-    f32 x = vector[0];
-    f32 y = vector[1];
-    f32 z = vector[2];
+    f32 x = vin[0];
+    f32 y = vin[1];
+    f32 z = vin[2];
 
-    out[0] = x * matrix[0] + y * matrix[4] + z * matrix[8] + matrix[12];
-    out[1] = x * matrix[1] + y * matrix[5] + z * matrix[9] + matrix[13];
-    out[2] = x * matrix[2] + y * matrix[6] + z * matrix[10] + matrix[14];
+    vout[0] = x * M[0] + y * M[4] + z * M[8] + M[12];
+    vout[1] = x * M[1] + y * M[5] + z * M[9] + M[13];
+    vout[2] = x * M[2] + y * M[6] + z * M[10] + M[14];
 }
 
 /* Xbox ML_FMATH sinfyb/cosfyb (0xD bytes each, no GC symbol: inlined). */
-static inline f32 sinfyb(f32 x)
+static inline f32 sinfyb(f32 angle)
 {
-    return sin(x);
+    return sin(angle);
 }
 
-static inline f32 cosfyb(f32 x)
+static inline f32 cosfyb(f32 angle)
 {
-    return cos(x);
+    return cos(angle);
 }
 
 /* Pitch a unit direction vector by angle, keeping its x:z direction. */
-void PitchVec3(const f32* vector, f32* out, f32 angle)
+void PitchVec3(const f32* src, f32* dst, f32 pitch)
 {
-    f32 x = vector[0];
-    f32 y = vector[1];
-    f32 z = vector[2];
-    f32 c = cosfyb(angle);
-    f32 s = sinfyb(angle);
+    f32 x = src[0];
+    f32 y = src[1];
+    f32 z = src[2];
+    f32 c = cosfyb(pitch);
+    f32 s = sinfyb(pitch);
 
-    out[0] = s * (x * y) + x * c;
-    out[1] = y * c + s * (-(x * x + z * z));
-    out[2] = s * (y * z) + z * c;
+    dst[0] = s * (x * y) + x * c;
+    dst[1] = y * c + s * (-(x * x + z * z));
+    dst[2] = s * (y * z) + z * c;
 }
 
 /* Rotate a vector around the world Y axis. */
-void YawVec3(const f32* vector, f32* out, f32 angle)
+void YawVec3(const f32* src, f32* dst, f32 yaw)
 {
-    f32 x = vector[0];
-    f32 z = vector[2];
-    f32 c = cosfyb(angle);
-    f32 s = sinfyb(angle);
+    f32 x = src[0];
+    f32 z = src[2];
+    f32 c = cosfyb(yaw);
+    f32 s = sinfyb(yaw);
 
-    out[0] = x * c - z * s;
-    out[1] = vector[1];
-    out[2] = z * c + x * s;
+    dst[0] = x * c - z * s;
+    dst[1] = src[1];
+    dst[2] = z * c + x * s;
 }
 
 /* 0x800BDE80 */
-void WorldVector(const f32* vector, f32* out, const f32* matrix)
+void WorldVector(const f32* bodvec, f32* uvec, const f32* uvs)
 {
-    f32 x = vector[0];
-    f32 y = vector[1];
-    f32 z = vector[2];
+    f32 x = bodvec[0];
+    f32 y = bodvec[1];
+    f32 z = bodvec[2];
 
-    out[0] = x * matrix[0] + y * matrix[4] + z * matrix[8];
-    out[1] = x * matrix[1] + y * matrix[5] + z * matrix[9];
-    out[2] = x * matrix[2] + y * matrix[6] + z * matrix[10];
+    uvec[0] = x * uvs[0] + y * uvs[4] + z * uvs[8];
+    uvec[1] = x * uvs[1] + y * uvs[5] + z * uvs[9];
+    uvec[2] = x * uvs[2] + y * uvs[6] + z * uvs[10];
 }
 
 /* 0x800BDEE4 */
-void BodyVector(const f32* vector, f32* out, const f32* matrix)
+void BodyVector(const f32* uvec, f32* bodvec, const f32* uvs)
 {
-    f32 x = vector[0];
-    f32 y = vector[1];
-    f32 z = vector[2];
+    f32 x = uvec[0];
+    f32 y = uvec[1];
+    f32 z = uvec[2];
 
-    out[0] = x * matrix[0] + y * matrix[1] + z * matrix[2];
-    out[1] = x * matrix[4] + y * matrix[5] + z * matrix[6];
-    out[2] = x * matrix[8] + y * matrix[9] + z * matrix[10];
+    bodvec[0] = x * uvs[0] + y * uvs[1] + z * uvs[2];
+    bodvec[1] = x * uvs[4] + y * uvs[5] + z * uvs[6];
+    bodvec[2] = x * uvs[8] + y * uvs[9] + z * uvs[10];
 }
 
 /* out = lhs * rhs over the upper-left 3x3 (element r*4+c); sets lhs[15] and
  * rhs[15] to 1. */
-void MulMat3(f32* lhs, f32* rhs, f32* out)
+void MulMat3(f32* b, f32* a, f32* c)
 {
     f32 b0, b1, b2, b4, b5, b6, b8, b9, b10;
     f32 t2, t1, t0, u;
     f32 a0, a2, c0, c2, d0, d2;
     f32 a1;
 
-    lhs[15] = rhs[15] = 1.0f;
-    b4 = rhs[4];
-    a1 = lhs[1];
-    b5 = rhs[5];
-    b0 = rhs[0];
-    a0 = lhs[0];
-    b6 = rhs[6];
-    b1 = rhs[1];
-    b2 = rhs[2];
-    b8 = rhs[8];
-    a2 = lhs[2];
-    b9 = rhs[9];
-    b10 = rhs[10];
+    b[15] = a[15] = 1.0f;
+    b4 = a[4];
+    a1 = b[1];
+    b5 = a[5];
+    b0 = a[0];
+    a0 = b[0];
+    b6 = a[6];
+    b1 = a[1];
+    b2 = a[2];
+    b8 = a[8];
+    a2 = b[2];
+    b9 = a[9];
+    b10 = a[10];
     u = a1 * b4;
     t1 = a1 * b5;
     t0 = u + a0 * b0;
@@ -734,13 +734,13 @@ void MulMat3(f32* lhs, f32* rhs, f32* out)
     t0 += a2 * b8;
     t2 += a0 * b2;
     t1 += a2 * b9;
-    out[0] = t0;
+    c[0] = t0;
     t2 += a2 * b10;
-    out[1] = t1;
-    out[2] = t2;
-    a1 = lhs[5];
-    c0 = lhs[4];
-    c2 = lhs[6];
+    c[1] = t1;
+    c[2] = t2;
+    a1 = b[5];
+    c0 = b[4];
+    c2 = b[6];
     t0 = a1 * b4;
     t1 = a1 * b5;
     t2 = a1 * b6;
@@ -750,12 +750,12 @@ void MulMat3(f32* lhs, f32* rhs, f32* out)
     t0 += c2 * b8;
     t1 += c2 * b9;
     t2 += c2 * b10;
-    out[4] = t0;
-    out[5] = t1;
-    out[6] = t2;
-    a1 = lhs[9];
-    d0 = lhs[8];
-    d2 = lhs[10];
+    c[4] = t0;
+    c[5] = t1;
+    c[6] = t2;
+    a1 = b[9];
+    d0 = b[8];
+    d2 = b[10];
     t0 = a1 * b4;
     t1 = a1 * b5;
     t2 = a1 * b6;
@@ -765,9 +765,9 @@ void MulMat3(f32* lhs, f32* rhs, f32* out)
     t0 += d2 * b8;
     t1 += d2 * b9;
     t2 += d2 * b10;
-    out[8] = t0;
-    out[9] = t1;
-    out[10] = t2;
+    c[8] = t0;
+    c[9] = t1;
+    c[10] = t2;
 }
 
 static inline f32 mlSqrtAccurate(f32 value)
@@ -787,20 +787,20 @@ static inline f32 mlSqrtAccurate(f32 value)
 }
 
 /* out[i] = length of column i of the upper-left 3x3: m[i], m[4+i], m[8+i]. */
-void ExtractScaleMat4(const f32* matrix, f32* out)
+void ExtractScaleMat4(const f32* m, f32* s)
 {
-    out[0] = mlSqrtAccurate(matrix[0] * matrix[0] + matrix[4] * matrix[4] +
-                            matrix[8] * matrix[8]);
-    out[1] = mlSqrtAccurate(matrix[1] * matrix[1] + matrix[5] * matrix[5] +
-                            matrix[9] * matrix[9]);
-    out[2] = mlSqrtAccurate(matrix[2] * matrix[2] + matrix[6] * matrix[6] +
-                            matrix[10] * matrix[10]);
+    s[0] = mlSqrtAccurate(m[0] * m[0] + m[4] * m[4] +
+                            m[8] * m[8]);
+    s[1] = mlSqrtAccurate(m[1] * m[1] + m[5] * m[5] +
+                            m[9] * m[9]);
+    s[2] = mlSqrtAccurate(m[2] * m[2] + m[6] * m[6] +
+                            m[10] * m[10]);
 }
 
 /* out = rhs * lhs with rhs rows 0..2 first scaled by scale[0..2]; the
  * translation row is rhs's times lhs plus lhs's. Sets lhs[15], rhs[15] and
  * scale[3] to 1. */
-void MulMat4Scale(f32* lhs, f32* rhs, f32* out, f32* scale)
+void MulMat4Scale(f32* a, f32* b, f32* c, f32* sc)
 {
     f32 a0;
     f32 a1;
@@ -816,57 +816,57 @@ void MulMat4Scale(f32* lhs, f32* rhs, f32* out, f32* scale)
     f32 b2;
     f32 s;
 
-    lhs[15] = 1.0f;
-    rhs[15] = 1.0f;
-    scale[3] = 1.0f;
+    a[15] = 1.0f;
+    b[15] = 1.0f;
+    sc[3] = 1.0f;
 
-    s = scale[0];
-    b1 = rhs[0] * s;
-    b0 = rhs[1] * s;
-    a4 = lhs[4];
-    a5 = lhs[5];
-    b2 = rhs[2] * s;
-    a0 = lhs[0];
-    a6 = lhs[6];
-    a1 = lhs[1];
-    a8 = lhs[8];
-    a2 = lhs[2];
-    a9 = lhs[9];
-    a10 = lhs[10];
-    out[0] = b1 * a0 + b0 * a4 + b2 * a8;
-    out[1] = b1 * a1 + b0 * a5 + b2 * a9;
-    out[2] = b1 * a2 + b0 * a6 + b2 * a10;
+    s = sc[0];
+    b1 = b[0] * s;
+    b0 = b[1] * s;
+    a4 = a[4];
+    a5 = a[5];
+    b2 = b[2] * s;
+    a0 = a[0];
+    a6 = a[6];
+    a1 = a[1];
+    a8 = a[8];
+    a2 = a[2];
+    a9 = a[9];
+    a10 = a[10];
+    c[0] = b1 * a0 + b0 * a4 + b2 * a8;
+    c[1] = b1 * a1 + b0 * a5 + b2 * a9;
+    c[2] = b1 * a2 + b0 * a6 + b2 * a10;
 
-    s = scale[1];
-    b1 = rhs[4] * s;
-    b0 = rhs[5] * s;
-    b2 = rhs[6] * s;
-    out[4] = b1 * a0 + b0 * a4 + b2 * a8;
-    out[5] = b1 * a1 + b0 * a5 + b2 * a9;
-    out[6] = b1 * a2 + b0 * a6 + b2 * a10;
+    s = sc[1];
+    b1 = b[4] * s;
+    b0 = b[5] * s;
+    b2 = b[6] * s;
+    c[4] = b1 * a0 + b0 * a4 + b2 * a8;
+    c[5] = b1 * a1 + b0 * a5 + b2 * a9;
+    c[6] = b1 * a2 + b0 * a6 + b2 * a10;
 
-    s = scale[2];
-    b1 = rhs[8] * s;
-    b0 = rhs[9] * s;
-    b2 = rhs[10] * s;
-    out[8] = b1 * a0 + b0 * a4 + b2 * a8;
-    out[9] = b1 * a1 + b0 * a5 + b2 * a9;
-    out[10] = b1 * a2 + b0 * a6 + b2 * a10;
+    s = sc[2];
+    b1 = b[8] * s;
+    b0 = b[9] * s;
+    b2 = b[10] * s;
+    c[8] = b1 * a0 + b0 * a4 + b2 * a8;
+    c[9] = b1 * a1 + b0 * a5 + b2 * a9;
+    c[10] = b1 * a2 + b0 * a6 + b2 * a10;
 
-    b1 = rhs[12];
-    b0 = rhs[13];
-    b2 = rhs[14];
-    out[12] = b1 * a0 + b0 * a4 + b2 * a8 + lhs[12];
-    out[13] = b1 * a1 + b0 * a5 + b2 * a9 + lhs[13];
-    out[14] = b1 * a2 + b0 * a6 + b2 * a10 + lhs[14];
+    b1 = b[12];
+    b0 = b[13];
+    b2 = b[14];
+    c[12] = b1 * a0 + b0 * a4 + b2 * a8 + a[12];
+    c[13] = b1 * a1 + b0 * a5 + b2 * a9 + a[13];
+    c[14] = b1 * a2 + b0 * a6 + b2 * a10 + a[14];
 }
 
 /* 0x800BE360 */
-void MulMat4(f32* lhs, f32* rhs, f32* out)
+void MulMat4(f32* a, f32* b, f32* c)
 {
-    lhs[15] = 1.0f;
-    rhs[15] = 1.0f;
-    mat44Mult__FR5mat44R5mat44R5mat44(out, lhs, rhs);
+    a[15] = 1.0f;
+    b[15] = 1.0f;
+    mat44Mult__FR5mat44R5mat44R5mat44(c, a, b);
 }
 
 /* fabsf as a bit mask through memory; inlined in the six *Mat3 rotations. */
@@ -879,7 +879,7 @@ static inline f32 fabsfInline(f32 x)
 /* Rotate rows 0 and 1 (x and y axes) by angle: roll about the matrix's own z
  * axis. |angle| < 0.0001 leaves it unchanged; the same holds for the five
  * functions below. */
-void RollMat3(f32* matrix, f32 angle)
+void RollMat3(f32* uv, f32 angle)
 {
     s32 i;
     f32 s;
@@ -891,14 +891,14 @@ void RollMat3(f32* matrix, f32 angle)
     s = sinfyb(angle);
     c = cosfyb(angle);
     for (i = 0; i < 3; i++) {
-        t = c * matrix[i] - (matrix + 4)[i] * s;
-        (matrix + 4)[i] = (matrix + 4)[i] * c + s * matrix[i];
-        matrix[i] = t;
+        t = c * uv[i] - (uv + 4)[i] * s;
+        (uv + 4)[i] = (uv + 4)[i] * c + s * uv[i];
+        uv[i] = t;
     }
 }
 
 /* Rotate rows 1 and 2 (y and z axes): pitch about the matrix's own x axis. */
-void PitchMat3(f32* matrix, f32 angle)
+void PitchMat3(f32* uv, f32 angle)
 {
     s32 i;
     f32 s;
@@ -910,15 +910,15 @@ void PitchMat3(f32* matrix, f32 angle)
     s = sinfyb(angle);
     c = cosfyb(angle);
     for (i = 0; i < 3; i++) {
-        t = (matrix + 4)[i] * c - (matrix + 8)[i] * s;
-        (matrix + 8)[i] = (matrix + 8)[i] * c + (matrix + 4)[i] * s;
-        (matrix + 4)[i] = t;
+        t = (uv + 4)[i] * c - (uv + 8)[i] * s;
+        (uv + 8)[i] = (uv + 8)[i] * c + (uv + 4)[i] * s;
+        (uv + 4)[i] = t;
     }
 }
 
 /* Rotate rows 0 and 2 (x and z axes): yaw about the matrix's own y axis; leaves
  * sin and cos in sint and cost. */
-void YawMat3(f32* matrix, f32 angle)
+void YawMat3(f32* uv, f32 angle)
 {
     s32 i;
     f32 t;
@@ -928,14 +928,14 @@ void YawMat3(f32* matrix, f32 angle)
     sint = sinfyb(angle);
     cost = cosfyb(angle);
     for (i = 0; i < 3; i++) {
-        t = cost * matrix[i] - (matrix + 8)[i] * sint;
-        (matrix + 8)[i] = (matrix + 8)[i] * cost + sint * matrix[i];
-        matrix[i] = t;
+        t = cost * uv[i] - (uv + 8)[i] * sint;
+        (uv + 8)[i] = (uv + 8)[i] * cost + sint * uv[i];
+        uv[i] = t;
     }
 }
 
 /* Rotate columns 0 and 1 of each row: roll about the world z axis. */
-void WRollMat3(f32* matrix, f32 angle)
+void WRollMat3(f32* uv, f32 angle)
 {
     s32 row;
     f32 s;
@@ -947,14 +947,14 @@ void WRollMat3(f32* matrix, f32 angle)
     s = sinfyb(angle);
     c = cosfyb(angle);
     for (row = 0; row < 3; row++) {
-        t = c * matrix[row * 4 + 0] - s * matrix[row * 4 + 1];
-        matrix[row * 4 + 1] = c * matrix[row * 4 + 1] + s * matrix[row * 4 + 0];
-        matrix[row * 4 + 0] = t;
+        t = c * uv[row * 4 + 0] - s * uv[row * 4 + 1];
+        uv[row * 4 + 1] = c * uv[row * 4 + 1] + s * uv[row * 4 + 0];
+        uv[row * 4 + 0] = t;
     }
 }
 
 /* Rotate columns 1 and 2 of each row: pitch about the world x axis. */
-void WPitchMat3(f32* matrix, f32 angle)
+void WPitchMat3(f32* uv, f32 angle)
 {
     s32 row;
     f32 s;
@@ -966,14 +966,14 @@ void WPitchMat3(f32* matrix, f32 angle)
     s = sinfyb(angle);
     c = cosfyb(angle);
     for (row = 0; row < 3; row++) {
-        t = c * matrix[row * 4 + 1] - s * matrix[row * 4 + 2];
-        matrix[row * 4 + 2] = c * matrix[row * 4 + 2] + s * matrix[row * 4 + 1];
-        matrix[row * 4 + 1] = t;
+        t = c * uv[row * 4 + 1] - s * uv[row * 4 + 2];
+        uv[row * 4 + 2] = c * uv[row * 4 + 2] + s * uv[row * 4 + 1];
+        uv[row * 4 + 1] = t;
     }
 }
 
 /* Rotate columns 0 and 2 of each row: yaw about the world y axis. */
-void WYawMat3(f32* matrix, f32 angle)
+void WYawMat3(f32* uv, f32 angle)
 {
     s32 row;
     f32 s;
@@ -985,65 +985,65 @@ void WYawMat3(f32* matrix, f32 angle)
     s = sinfyb(angle);
     c = cosfyb(angle);
     for (row = 0; row < 3; row++) {
-        t = c * matrix[row * 4 + 0] - s * matrix[row * 4 + 2];
-        matrix[row * 4 + 2] = c * matrix[row * 4 + 2] + s * matrix[row * 4 + 0];
-        matrix[row * 4 + 0] = t;
+        t = c * uv[row * 4 + 0] - s * uv[row * 4 + 2];
+        uv[row * 4 + 2] = c * uv[row * 4 + 2] + s * uv[row * 4 + 0];
+        uv[row * 4 + 0] = t;
     }
 }
 
 /* 0x800BE79C */
-void ScaleMat3Vec3(const f32* matrix, f32* out, const f32* scale)
+void ScaleMat3Vec3(const f32* a, f32* b, const f32* s)
 {
-    const f32 (*src)[4] = (const f32 (*)[4])matrix;
-    f32 (*dst)[4] = (f32 (*)[4])out;
+    const f32 (*src)[4] = (const f32 (*)[4])a;
+    f32 (*dst)[4] = (f32 (*)[4])b;
     s32 row;
     s32 column;
 
     for (row = 0; row < 3; row++) {
         for (column = 0; column < 3; column++)
-            dst[row][column] = src[row][column] * scale[column];
+            dst[row][column] = src[row][column] * s[column];
     }
 }
 
 /* Invert an orthonormal affine transform. */
-void InvertMat4(const f32* matrix, f32* out)
+void InvertMat4(const f32* mat, f32* mat2)
 {
     f32 dot;
 
-    sceSamp0TransposeMatrix((f32 (*)[4]) out, (f32 (*)[4]) matrix);
-    out[3] = 0.0f;
-    out[7] = 0.0f;
-    out[11] = 0.0f;
-    dot = matrix[12] * matrix[0] + matrix[13] * matrix[1] +
-          matrix[14] * matrix[2];
-    out[12] = (f32)(-1.0 * dot);
-    dot = matrix[12] * matrix[4] + matrix[13] * matrix[5] +
-          matrix[14] * matrix[6];
-    out[13] = (f32)(-1.0 * dot);
-    dot = matrix[12] * matrix[8] + matrix[13] * matrix[9] +
-          matrix[14] * matrix[10];
-    out[14] = (f32)(-1.0 * dot);
-    out[15] = 1.0f;
+    sceSamp0TransposeMatrix((f32 (*)[4]) mat2, (f32 (*)[4]) mat);
+    mat2[3] = 0.0f;
+    mat2[7] = 0.0f;
+    mat2[11] = 0.0f;
+    dot = mat[12] * mat[0] + mat[13] * mat[1] +
+          mat[14] * mat[2];
+    mat2[12] = (f32)(-1.0 * dot);
+    dot = mat[12] * mat[4] + mat[13] * mat[5] +
+          mat[14] * mat[6];
+    mat2[13] = (f32)(-1.0 * dot);
+    dot = mat[12] * mat[8] + mat[13] * mat[9] +
+          mat[14] * mat[10];
+    mat2[14] = (f32)(-1.0 * dot);
+    mat2[15] = 1.0f;
 }
 
 /* 0x800BE8C8 */
-void CopyMat3(const f32* src, f32* dst)
+void CopyMat3(const f32* a, f32* b)
 {
-    sceSamp0CopyMatrix34((f32 (*)[4]) dst, (f32 (*)[4]) src);
+    sceSamp0CopyMatrix34((f32 (*)[4]) b, (f32 (*)[4]) a);
 }
 
 /* 0x800BE8F4 */
-void CopyMat4(const f32* src, f32* dst)
+void CopyMat4(const f32* a, f32* b)
 {
-    __as__5mat44FRC5mat44(dst, src);
+    __as__5mat44FRC5mat44(b, a);
 }
 
 /* 0x800BE920 */
-s32 Round(f32 value)
+s32 Round(f32 x)
 {
-    if (value >= 0.0)
-        value += 0.5;
+    if (x >= 0.0)
+        x += 0.5;
     else
-        value += -0.5;
-    return (s32)value;
+        x += -0.5;
+    return (s32)x;
 }

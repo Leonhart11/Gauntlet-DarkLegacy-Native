@@ -29,8 +29,8 @@ typedef struct FILEBUF_OPEN {
 extern FileBuf gFileBuf[1];
 
 s32 FileBufClose(FileBuf* file);
-s32 FileBufSeek(FileBuf* file, s32 offset, s32 whence);
-s32 FileBufGet(FileBuf* file, void* destination, s32 length);
+s32 FileBufSeek(FileBuf* file, s32 pos, s32 seek);
+s32 FileBufGet(FileBuf* file, void* dst0, s32 size);
 s32 FileBufReopen(FileBuf* file);
 s32 FileBufOpen(FileBuf* file, FILEBUF_OPEN* desc);
 FileBuf* FileBufStart(FILEBUF_OPEN* desc);

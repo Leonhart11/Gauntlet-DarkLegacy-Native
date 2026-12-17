@@ -56,8 +56,9 @@ typedef struct VQSetFormatArgs {
     /* 0x0C */ s32 dstFormat;       /* BmpHeader* of the decoded frame */
 } VQSetFormatArgs;
 
+/* Same layout as the Video for Windows ICDECOMPRESS {dwFlags, lpbiInput, lpInput, lpbiOutput, lpOutput}. */
 typedef struct VQDecodeArgs {
-    /* 0x00 */ s32 unk_0x0;
+    /* 0x00 */ s32 flags;
     /* 0x04 */ s32 srcFormat;       /* BmpHeader* of the 'MVDV' stream (sizeImage = this frame's size) */
     /* 0x08 */ u8* srcData;         /* compressed frame ('00dc' chunk payload) */
     /* 0x0C */ BmpHeader* dstFormat;
@@ -75,7 +76,7 @@ typedef struct RingBuf {
 /* The movie's streamed-audio pump (MoviePlayer +0x190): reads the demuxed '01wb' audio from the stream's ring
  * buffer in 0xC000-byte blocks and feeds it to the sound driver (aud_stream_put_buffer). */
 typedef struct MovieAudioState {
-    /* 0x00 */ s32 unk_0x00;        /* aud_stream_set_buffer(0xC000) result */
+    /* 0x00 */ s32 streamBuffer;        /* aud_stream_set_buffer(0xC000) result */
     /* 0x04 */ u8* buffer;          /* 0xC000 bytes */
     /* 0x08 */ u32 pending;         /* bytes of the last block not yet taken by the sound driver */
     /* 0x0C */ u32 readPos;         /* audio bytes read from the stream so far */

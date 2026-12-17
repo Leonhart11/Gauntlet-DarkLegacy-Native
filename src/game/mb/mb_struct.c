@@ -4,7 +4,7 @@
  * to a texture's 16-byte entry (FatalErrorC "MBRomTexPtr: texidx < 0" for a
  * negative index); MBCopyTexture copies one entry over another;
  * MBSetRomTexture stores a caller's entry but keeps the slot's flags and
- * _unk08. Names from the Xbox mb_struct.obj (MBRomTexPtr, MBGetRomTexture,
+ * TexShiftIdx. Names from the Xbox mb_struct.obj (MBRomTexPtr, MBGetRomTexture,
  * MBSetRomTexture, MBCopyTexture); MBGetRomTexture has no GC symbol.
  */
 
@@ -47,19 +47,19 @@ static inline MBRomTexture* romTexPtr(s32 texidx, PBGLOBAL* globals)
 }
 
 /* 0x800B9EBC */
-void MBCopyTexture(s32 sourceIndex, s32 destinationIndex)
+void MBCopyTexture(s32 srcidx, s32 dstidx)
 {
     MBRomTexture* source;
     MBRomTexture* destination;
 
-    pbDeleteTexture(destinationIndex);
-    source = romTexPtr(sourceIndex, pbg);
-    destination = romTexPtr(destinationIndex, pbg);
+    pbDeleteTexture(dstidx);
+    source = romTexPtr(srcidx, pbg);
+    destination = romTexPtr(dstidx, pbg);
     *destination = *source;
 }
 
 /* 0x800B9F88 */
-void MBSetRomTexture(s32 texidx, volatile MBRomTexture* texture)
+void MBSetRomTexture(s32 texidx, volatile MBRomTexture* texptr)
 {
     register u16 keep8;
     register u16 keep2;
@@ -70,14 +70,14 @@ void MBSetRomTexture(s32 texidx, volatile MBRomTexture* texture)
     globals = pbg;
     destination = romTexPtr(texidx, globals);
     keep2 = destination->flags;
-    keep8 = destination->_unk08;
-    *destination = *texture;
+    keep8 = destination->TexShiftIdx;
+    *destination = *texptr;
     destination->flags = keep2;
-    destination->_unk08 = keep8;
+    destination->TexShiftIdx = keep8;
 }
 
 /* 0x800BA024 */
-MBRomTexture* MBRomTexPtr(s32 texidx)
+MBRomTexture* MBRomTexPtr(s32 texindex)
 {
-    return romTexPtr(texidx, pbg);
+    return romTexPtr(texindex, pbg);
 }

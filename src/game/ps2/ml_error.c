@@ -141,10 +141,10 @@ void ClearErrorsSub(void)
 }
 
 /* 0x800BC568 */
-void FatalErrorC(const char* text, s32 errorCode)
+void FatalErrorC(const char* str, s32 color)
 {
-    bp_error_rgb = errorCode;
-    pbFatalErrorf(text, errorCode);
+    bp_error_rgb = color;
+    pbFatalErrorf(str, color);
     pbErrorDie();
 }
 
@@ -229,7 +229,7 @@ void Errorf(const char* format, ...)
 }
 
 /* 0x800BC7FC */
-void PrintErrors(s32 print)
+void PrintErrors(s32 fatal)
 {
     s32 i;
     s32 index;
@@ -239,13 +239,13 @@ void PrintErrors(s32 print)
     XYPrintBlackBG = 1;
     XYPrintPriority = 1;
     MBSetFontColor(0x00FF0000);
-    if (print != 0) {
+    if (fatal != 0) {
         bulletproof_printf("\n========== ERRORS ========== \n");
     }
 
     index = first_error;
     for (i = 0; i < num_errors; i++) {
-        if (print != 0) {
+        if (fatal != 0) {
             bulletproof_printf("%s\n", errorlist + index * 64);
         }
         MBDrawText(2, row << 3, errorlist + index * 64);

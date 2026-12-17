@@ -21,11 +21,11 @@ int sprintf(char *str, const char *fmt, ...) {
 }
 
 
-char *exponent(char *p, s32 exp, s32 e) {
+char *exponent(char *p, s32 exp, s32 fmtch) {
     char buf[308];
     char *q;
 
-    *p++ = (s8)e;
+    *p++ = (s8)fmtch;
     if (exp < 0) {
         *p++ = '-';
         exp = -exp;
@@ -50,11 +50,11 @@ char *exponent(char *p, s32 exp, s32 e) {
 }
 
 
-char *sRound(s32 *exp, char *start, char *end, s8 ch, char *signp, f64 x) {
+char *sRound(s32 *exp, char *start, char *end, s8 ch, char *signp, f64 fract) {
     f64 d;
     s8 t;
-    if (x) {
-        modf(10.0 * x, &d);
+    if (fract) {
+        modf(10.0 * fract, &d);
     } else {
         d = (f64)(ch - 0x30);
     }

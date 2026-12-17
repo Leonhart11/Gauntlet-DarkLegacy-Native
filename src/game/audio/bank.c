@@ -157,13 +157,13 @@ void dcsAramCallback(void);
 #define SWAP32(x) (((x) << 24) | (((x) << 8) & 0xFF0000) | ((x) >> 24) | (((x) >> 8) & 0xFF00))
 
 /* 0x800D1E04 */
-void skew_correct(u32 input) {
-    if (input != dcsCodeLastInput) {
-        dcsCodeLastInput = input;
+void skew_correct(u32 arg) {
+    if (arg != dcsCodeLastInput) {
+        dcsCodeLastInput = arg;
         dcsCodeRepeat = 0;
-        if ((input & 0x0FDC0000) || dcsCodePos == 0xF) {
+        if ((arg & 0x0FDC0000) || dcsCodePos == 0xF) {
             dcsCodePos = 0;
-        } else if ((input & 0xF0F00000) == dcsSecretCode[dcsCodePos]) {
+        } else if ((arg & 0xF0F00000) == dcsSecretCode[dcsCodePos]) {
             dcsCodePos++;
         }
     } else {
@@ -196,12 +196,12 @@ static inline void ShiftSlots(u16* p) {
     }
 }
 
-s32 VoiceStop(s32 mask) {
+s32 VoiceStop(s32 voice_mask) {
     s32 i;
     s32 bits;
     s32 unused[2];
 
-    bits = mask & 0xFFF;
+    bits = voice_mask & 0xFFF;
     i = 0;
     spuSetKOFF(0, bits);
     spuIntRemoveMany(bits);
@@ -221,7 +221,7 @@ s32 VoiceStop(s32 mask) {
 }
 
 /* 0x800D1FFC */
-s32 VoicePan(s32 chmask, s16 target) {
+s32 VoicePan(s32 voice_mask, s16 target) {
     u16 vol[2];
     DcsChannel* e;
     s32 i;
@@ -232,7 +232,7 @@ s32 VoicePan(s32 chmask, s16 target) {
     s32 v;
     s32 l;
 
-    mask = chmask & 0xFFF;
+    mask = voice_mask & 0xFFF;
     for (i = 0; mask != 0; mask >>= 1, i++) {
         if (!(mask & 1)) {
             continue;
@@ -289,7 +289,7 @@ s32 VoicePan(s32 chmask, s16 target) {
 
 /* 0x800D21B4 */
 #define IABS(x) ((((x) >> 31) ^ (x)) - ((x) >> 31))
-s32 VoiceVolume(s32 mask, s32 target) {
+s32 VoiceVolume(s32 voice_mask, s32 target) {
     u16 vol[2];
     DcsChannel* voice;
     s32 i;
@@ -298,12 +298,12 @@ s32 VoiceVolume(s32 mask, s32 target) {
     s32 p;
     AXVPB** handle;
 
-    mask &= 0xFFF;
+    voice_mask &= 0xFFF;
     target -= gVolDuck;
-    for (i = 0; mask != 0; mask >>= 1, i++) {
+    for (i = 0; voice_mask != 0; voice_mask >>= 1, i++) {
         voice = &gVoice[i];
         diff = target - voice->volume;
-        if ((mask & 1) && diff != 0) {
+        if ((voice_mask & 1) && diff != 0) {
             if (diff < -8) {
                 diff = -8;
             }
@@ -336,21 +336,21 @@ s32 VoiceVolume(s32 mask, s32 target) {
 }
 
 /* 0x800D2314 */
-void BankQueryMem(s32* largest, s32* current, s32* low) {
-    *largest = pool_available_largest(&poolSPU.primary);
+void BankQueryMem(s32* spu, s32* iop, s32* ee) {
+    *spu = pool_available_largest(&poolSPU.primary);
 }
 
 /* 0x800D2350 */
-s32 BankInfo(s32 bank, s32* first, s32* count) {
+s32 BankInfo(s32 bank, s32* first, s32* n) {
     s32 i = bank - 1;
     s32 ret = 1;
     if (bank != 0) {
         *first = ((i + 1) << 12) + 1;
-        *count = gBank[i].count;
+        *n = gBank[i].count;
     } else {
         *first = 0;
         ret = 0;
-        *count = 0;
+        *n = 0;
     }
     return ret;
 }
@@ -378,21 +378,21 @@ static inline void lowerVoices(s32 delta) {
     }
 }
 
-s32 BankPlay(s32 call, s32 volpan, s32 priority) {
+s32 BankPlay(s32 n, s32 volpan, s32 pri) {
     s32 ret = -1;
     s32 idx;
     u16* d;
     s32 delta;
 
-    idx = (call & 0xFFF) + gBank[(call >> 12) - 1].start;
+    idx = (n & 0xFFF) + gBank[(n >> 12) - 1].start;
     if (idx > 0 && idx <= sNumChains) {
         d = FindMarker(sChainLinks, 0x2800, sChainStarts[idx - 1]) + 1;
-        ret = voiceFind(priority);
+        ret = voiceFind(pri);
         if (ret >= 0) {
             gVoice[ret].volume = ((volpan >> 16) * d[0]) / 127 - gVolDuck;
             gVoice[ret].pan = (u16)volpan;
             gVoice[ret].duck = 0;
-            gVoice[ret].priority = (priority << 16) | d[2];
+            gVoice[ret].priority = (pri << 16) | d[2];
             gVoice[ret].cursor = -1;
             if (d[1] != 0) {
                 delta = (d[1] * gVolDuckScale) >> 8;
@@ -589,14 +589,14 @@ void BankCancelLoad(void) {
 }
 
 /* 0x800D29E0 */
-s32 BankInit(u32* params) {
+s32 BankInit(u32* info) {
     s32 i;
 
-    if (params[0] != 0) {
-        pool_new(&poolSPU, params[0], params[1], 0x40);
+    if (info[0] != 0) {
+        pool_new(&poolSPU, info[0], info[1], 0x40);
     }
     gPadPools = 0;
-    gVolDuckScale = params[7];
+    gVolDuckScale = info[7];
     gVolDuck = 0;
     gCancelLoad = 0;
     for (i = 0; i < 12; i++) {
@@ -622,7 +622,7 @@ static inline s32 sampleAlloc(void) {
     return ret;
 }
 
-s32 readVags(FileBuf* file, BankHeader* hdr) {
+s32 readVags(FileBuf* file, BankHeader* vbk) {
     s32 idx;
     DcsSample* slot;
     s32 err;
@@ -634,7 +634,7 @@ s32 readVags(FileBuf* file, BankHeader* hdr) {
 
     err = 0;
     start = 0;
-    n = hdr->extra;
+    n = vbk->extra;
     while (n--) {
         if ((u32)FileBufGet(file, buf, 0x30) != 0x30) {
             break;
@@ -697,7 +697,7 @@ s32 readVags(FileBuf* file, BankHeader* hdr) {
     }
     if (n > 0) {
         printf("DCSERROR: ");
-        printf("%d samples read OK -- %d PUNTED\n", hdr->extra - n, n);
+        printf("%d samples read OK -- %d PUNTED\n", vbk->extra - n, n);
     }
     return err;
 }
@@ -816,7 +816,7 @@ done:
 }
 
 /* 0x800D30B4 */
-s32 callFixup(s32 first, s32 shift) {
+s32 callFixup(s32 iBase, s32 delta) {
     s32 i;
     u16* p;
     s32 v;
@@ -824,16 +824,16 @@ s32 callFixup(s32 first, s32 shift) {
     for (i = iFixup; i < sNumChainLinks; i++) {
         p = &sChainLinks[i];
         v = *p & 0xFFF;
-        if (v >= first) {
-            if (v + shift > 0xFFF) {
+        if (v >= iBase) {
+            if (v + delta > 0xFFF) {
                 printf("DCSERROR: ");
                 printf("BANK max sample index exceeded\n");
-                shift = 0;
+                delta = 0;
             }
-            if (shift == 0) {
+            if (delta == 0) {
                 *p |= 0xFFF;
             } else {
-                *p += shift;
+                *p += delta;
             }
         }
         if (*p & 0x8000) {
@@ -885,7 +885,7 @@ static inline BOOL voiceInUseCopy(s32 i) {
     return ret;
 }
 
-s32 voiceFind(s32 priority) {
+s32 voiceFind(s32 pri) {
     s32 start = dcsNextVoice;
     s32 max = -1;
     s32 free = 1;
@@ -900,7 +900,7 @@ s32 voiceFind(s32 priority) {
         }
         if (max < slot->priority) {
             max = slot->priority;
-            if (max <= priority) {
+            if (max <= pri) {
                 best = dcsNextVoice;
             }
         }
@@ -1006,13 +1006,13 @@ static inline s32 sampleEEToSpuCopy(MemListNode* p, s32 addr) {
     return sampleEEToSpu(p, addr);
 }
 
-s32 sampleSpuToSpu(void* sample, s32 addr) {
+s32 sampleSpuToSpu(void* blkSPU, s32 addr) {
     s32 ret;
     MemListNode* p;
 
-    p = &((DcsSample*)sample)->memEE;
-    sampleSpuToEE(sample, 0);
-    pool_free(&poolSPU, sample);
+    p = &((DcsSample*)blkSPU)->memEE;
+    sampleSpuToEE(blkSPU, 0);
+    pool_free(&poolSPU, blkSPU);
     ret = sampleEEToSpuCopy(p, addr);
     p->address = 0;
     p->size = 0;
@@ -1021,21 +1021,21 @@ s32 sampleSpuToSpu(void* sample, s32 addr) {
 }
 
 /* 0x800D3674 */
-s32 sampleEEToSpu(MemListNode* node, s32 addr) {
+s32 sampleEEToSpu(MemListNode* blkEE, s32 data) {
     DcsLayout* p = (DcsLayout*)gBank;
-    u32* dst = (u32*)((u8*)node + ((u8*)&p->samples[0].memSPU - (u8*)&p->samples[0].memEE));
+    u32* dst = (u32*)((u8*)blkEE + ((u8*)&p->samples[0].memSPU - (u8*)&p->samples[0].memEE));
     MemPoolLists* buf = &p->pool;
-    if (addr != 0) {
-        pool_alloc_at(buf, (MemListNode*)dst, node->size, addr);
+    if (data != 0) {
+        pool_alloc_at(buf, (MemListNode*)dst, blkEE->size, data);
     } else {
-        pool_alloc(buf, (MemListNode*)dst, node->size);
+        pool_alloc(buf, (MemListNode*)dst, blkEE->size);
     }
     if (*dst == 0) {
         return -2;
     }
-    DCFlushRange((void*)node->address, node->size);
+    DCFlushRange((void*)blkEE->address, blkEE->size);
     dcsSampleBusy = 1;
-    ARQPostRequest(&p->sampleReq, 0, 0, 1, node->address, *dst, node->size, dcsSampleCallback);
+    ARQPostRequest(&p->sampleReq, 0, 0, 1, blkEE->address, *dst, blkEE->size, dcsSampleCallback);
     while (dcsSampleBusy != 0) {
     }
     return 0;
@@ -1054,25 +1054,25 @@ static inline BOOL sampleInUse(DcsSample* sample) {
     return found;
 }
 
-s32 sampleSpuToEE(DcsSample* sample, s32 unused) {
-    MemListNode* node = &sample->memEE;
+s32 sampleSpuToEE(DcsSample* blkSPU, s32 data) {
+    MemListNode* node = &blkSPU->memEE;
 
-    if (sampleInUse(sample)) {
+    if (sampleInUse(blkSPU)) {
         return -1;
     }
-    if ((u32)BytesFree() < ((sample->memSPU.size + 0x3F) & ~0x3F)) {
+    if ((u32)BytesFree() < ((blkSPU->memSPU.size + 0x3F) & ~0x3F)) {
         return -2;
     }
-    node->address = (u32)AllocHiMem((sample->memSPU.size + 0x3F) & ~0x3F);
-    node->size = (sample->memSPU.size + 0x3F) & ~0x3F;
+    node->address = (u32)AllocHiMem((blkSPU->memSPU.size + 0x3F) & ~0x3F);
+    node->size = (blkSPU->memSPU.size + 0x3F) & ~0x3F;
     node->prev = node;
     node->next = node;
-    DCFlushRange((void*)node->address, sample->memSPU.size);
+    DCFlushRange((void*)node->address, blkSPU->memSPU.size);
     dcsSampleBusy = 1;
-    ARQPostRequest(&dcsSampleReq, 0, 1, 1, sample->memSPU.address, node->address, sample->memSPU.size, dcsSampleCallback);
+    ARQPostRequest(&dcsSampleReq, 0, 1, 1, blkSPU->memSPU.address, node->address, blkSPU->memSPU.size, dcsSampleCallback);
     while (dcsSampleBusy != 0) {
     }
-    DCInvalidateRange((void*)node->address, sample->memSPU.size);
+    DCInvalidateRange((void*)node->address, blkSPU->memSPU.size);
     return 0;
 }
 
@@ -1174,22 +1174,22 @@ s32 samplePlayOnVoice(s32 voice) {
 }
 
 /* 0x800D3C40 */
-void SetChannelVolume(s32 voice, u32 left, u32 right) {
+void SetChannelVolume(s32 voice, u32 VolL, u32 VolR) {
     s32 vol;
     u32 bit;
 
-    if (left == 0x3FFF) {
+    if (VolL == 0x3FFF) {
         vol = 0;
-    } else if ((s32)left == 0) {
+    } else if ((s32)VolL == 0) {
         vol = -1000;
     } else {
         bit = 0x2000;
         vol = -30;
-        while (!(left & bit)) {
+        while (!(VolL & bit)) {
             bit >>= 1;
             vol -= 30;
         }
-        vol += ((bit >> 1) + (left - bit) * 30) / bit;
+        vol += ((bit >> 1) + (VolL - bit) * 30) / bit;
     }
     sndVoiceSetMaster(sVoice[voice], vol);
 }
@@ -1243,7 +1243,7 @@ BOOL voiceInUse(s32 voice) {
 /* 0x800D3E24 */
 #define SWAP32_MASKED(x) (((x) << 24) | (((x) << 8) & 0xFF0000) | (((x) >> 24) & 0xFF) | (((x) >> 8) & 0xFF00))
 
-s32 BankReadHeader(FileBuf* file, BankHeader* hdr) {
+s32 BankReadHeader(FileBuf* file, BankHeader* bank) {
     s32 ret;
     s32 swap;
     char tag[4];
@@ -1251,12 +1251,12 @@ s32 BankReadHeader(FileBuf* file, BankHeader* hdr) {
 
     ret = 0;
     swap = 0;
-    if ((u32)FileBufGet(file, hdr, 0x10) != 0x10) {
+    if ((u32)FileBufGet(file, bank, 0x10) != 0x10) {
         printf("DCSERROR: ");
         printf("No BANK header found\n");
         ret = -1;
     } else {
-        v = hdr->id;
+        v = bank->id;
         tag[0] = (s8)(v >> 24);
         tag[1] = (v >> 16) & 0xFF;
         tag[2] = (v >> 8) & 0xFF;
@@ -1273,32 +1273,32 @@ s32 BankReadHeader(FileBuf* file, BankHeader* hdr) {
     }
     if (ret >= 0) {
         if (swap) {
-            hdr->size = SWAP32_MASKED(hdr->size);
-            hdr->type = SWAP32_MASKED(hdr->type);
-            hdr->count = SWAP32_MASKED(hdr->count);
+            bank->size = SWAP32_MASKED(bank->size);
+            bank->type = SWAP32_MASKED(bank->type);
+            bank->count = SWAP32_MASKED(bank->count);
         }
-        if ((s32)hdr->count > 0x4FF) {
+        if ((s32)bank->count > 0x4FF) {
             printf("DCSERROR: ");
-            printf("BankReadHeader TOO MANY CALLS: 0x%04x > 0x4FF", hdr->count);
+            printf("BankReadHeader TOO MANY CALLS: 0x%04x > 0x4FF", bank->count);
             ret = -5;
         } else {
-            switch ((u16)hdr->type) {
+            switch ((u16)bank->type) {
             case 0x106:
-                if (FileBufGet(file, &hdr->extra, 4) != 4) {
+                if (FileBufGet(file, &bank->extra, 4) != 4) {
                     printf("DCSERROR: ");
                     printf("Incomplete BANK header found\n");
                     ret = -3;
                 } else if (swap) {
-                    hdr->extra = SWAP32_MASKED(hdr->extra);
+                    bank->extra = SWAP32_MASKED(bank->extra);
                 }
                 break;
             case 0x100:
-                if ((s32)hdr->size != (s32)hdr->count * 16) {
+                if ((s32)bank->size != (s32)bank->count * 16) {
                     printf("DCSERROR: ");
                     printf("BankReadHeader BAD SIZE for call list");
                     ret = -4;
                 }
-                hdr->extra = -1;
+                bank->extra = -1;
                 break;
             default:
                 printf("DCSERROR: ");
@@ -1312,78 +1312,78 @@ s32 BankReadHeader(FileBuf* file, BankHeader* hdr) {
 }
 
 /* 0x800D4048 */
-s32 BankParseHeader(BankHeader* hdr, s32* isVbnk, s32* type) {
+s32 BankParseHeader(BankHeader* bank, s32* swap, s32* version) {
     char tag[4];
     s32 ret = 0;
-    u32 v = hdr->id;
+    u32 v = bank->id;
 
     tag[0] = (s8)(v >> 24);
     tag[1] = (v >> 16) & 0xFF;
     tag[2] = (v >> 8) & 0xFF;
     tag[3] = v & 0xFF;
     if (strncmp(tag, "VBNK", 4) == 0) {
-        *isVbnk = TRUE;
+        *swap = TRUE;
     } else if (strncmp(tag, "KNBV", 4) == 0) {
-        *isVbnk = FALSE;
+        *swap = FALSE;
     } else {
         printf("DCSERROR: ");
         printf("BankReadHeader NOT A BANK!\n");
-        *isVbnk = FALSE;
-        *type = 0;
+        *swap = FALSE;
+        *version = 0;
         ret = -1;
     }
     if (ret >= 0) {
-        *type = hdr->type & 0xFFFF;
+        *version = bank->type & 0xFFFF;
         printf("DCS: ");
-        printf("Bank type %d.%03d,  made with VAGBANK v%d.%03d\n", (hdr->type >> 8) & 0xFF, hdr->type & 0xFF, hdr->type >> 24, (hdr->type >> 16) & 0xFF);
+        printf("Bank type %d.%03d,  made with VAGBANK v%d.%03d\n", (bank->type >> 8) & 0xFF, bank->type & 0xFF, bank->type >> 24, (bank->type >> 16) & 0xFF);
     }
     return ret;
 }
 
 /* 0x800D415C */
-s32 VagParseHeader(FileBuf* file, VagHeader* hdr, DcsSample* info) {
+s32 VagParseHeader(FileBuf* file, VagHeader* vag, DcsSample* sample) {
     s32 ret;
     char tag[4];
     u8 buf[0x60];
     u32 v;
 
     ret = 0;
-    v = hdr->id;
+    v = vag->id;
     tag[0] = v >> 24;
     tag[1] = (v >> 16) & 0xFF;
     tag[2] = (v >> 8) & 0xFF;
     tag[3] = v & 0xFF;
-    info->predScale = 0;
+    sample->predScale = 0;
     if (strncmp(tag, "pGAV", 4) == 0) {
-        v = hdr->dataSize;
-        info->memSPU.size = info->length = SWAP32(v);
-        v = hdr->sampleRate;
-        info->rate = (SWAP32(v) << 12) / 48000;
-        v = hdr->type;
-        hdr->type = SWAP32(v);
+        v = vag->dataSize;
+        sample->memSPU.size = sample->length = SWAP32(v);
+        v = vag->sampleRate;
+        sample->rate = (SWAP32(v) << 12) / 48000;
+        v = vag->type;
+        vag->type = SWAP32(v);
     } else if (strncmp(tag, "VAGp", 4) == 0) {
-        v = hdr->dataSize;
-        info->length = v;
-        info->memSPU.size = v;
-        info->rate = (hdr->sampleRate << 12) / 48000;
+        v = vag->dataSize;
+        sample->length = v;
+        sample->memSPU.size = v;
+        sample->rate = (vag->sampleRate << 12) / 48000;
     } else {
         printf("DCSERROR: ");
         printf("VagParseHeader NOT A VAG!\n");
-        info->rate = 0;
+        sample->rate = 0;
         ret = -1;
-        info->length = 0;
-        info->memSPU.size = 0;
+        sample->length = 0;
+        sample->memSPU.size = 0;
     }
-    if (hdr->type == 0x28) {
+    if (vag->type == 0x28) {
         if ((u32)FileBufGet(file, buf, 0x60) != 0x60) {
             ret = -1;
         }
-        memcpy(info->coef, buf + 0x1C, 0x20);
+        memcpy(sample->coef, buf + 0x1C, 0x20);
         /* buf has the layout of Nintendo's 0x60-byte DSP-ADPCM header (coef[16] at
          * 0x1C, ps at 0x3E); no struct for it here */
-        info->predScale = *(u16*)(buf + 0x3E);
-    } else if (hdr->type == 0x29) {
-        info->predScale = 1;
+        sample->predScale = *(u16*)(buf + 0x3E);
+    } else if (vag->type == 0x29) {
+        sample->predScale = 1;
     }
     return ret;
 }

@@ -13,7 +13,7 @@ extern u32 gDcsCommand;
 extern u8 sWorkerThreadCreated;
 
 void IOPWorkerThread(void);
-void IOPHandleAudioRequest(u32 request, s32* input, s32* output);
+void IOPHandleAudioRequest(u32 command, s32* Args, s32* Rets);
 void IOPInitSound(void);
 
 #ifdef __cplusplus

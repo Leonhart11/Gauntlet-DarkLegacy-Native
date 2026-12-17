@@ -13,8 +13,8 @@ typedef f32 SAMPVECTOR[4];
 typedef f32 SAMPMATRIX[4][4];
 
 void sceSamp0RotCameraMatrix(SAMPMATRIX m, SAMPVECTOR p, SAMPVECTOR zd, SAMPVECTOR yd);
-void sceSamp0MulMatrix(SAMPMATRIX m, SAMPMATRIX m1, SAMPMATRIX m2);
-void sceSamp0ApplyMatrix(SAMPVECTOR v0, SAMPMATRIX m, SAMPVECTOR v1);
+void sceSamp0MulMatrix(SAMPMATRIX m0, SAMPMATRIX m1, SAMPMATRIX m2);
+void sceSamp0ApplyMatrix(SAMPVECTOR v0, SAMPMATRIX m0, SAMPVECTOR v1);
 void sceSamp0MultVec(SAMPVECTOR v0, SAMPMATRIX m, SAMPVECTOR v1);
 void sceSamp0TransposeMatrix(SAMPMATRIX m0, SAMPMATRIX m1);
 void sceSamp0InversMatrix(SAMPMATRIX m0, SAMPMATRIX m1);

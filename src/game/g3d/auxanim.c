@@ -14,15 +14,17 @@
  * DoTexScroll2Sub have no GC body (inlined below). */
 
 /* view of MBRomTexture (game/mb/mb_struct.h): reads +0x08 both as s16 and
- * as u16, which MBRomTexture spells as one u16 field */
+ * as u16, which MBRomTexture spells as one u16 field (TexShiftIdx, valid
+ * when flags has 0x40, Xbox ROMTEX_FLAG_TEX_SHIFT) */
 typedef struct ROMTEXTURE {
-    /* 0x00 */ u16 unk0;
+    /* 0x00 */ u8 format;
+    /* 0x01 */ s8 model;
     /* 0x02 */ u16 flags;
     /* 0x04 */ u8 pad04[4];
     /* 0x08 */ union {
         s16 s;
         u16 u;
-    } scrollIdx;
+    } TexShiftIdx;
 } ROMTEXTURE;
 
 /* Xbox AUXANIM.OBJ data names. .bss 0x8023DE18 holds the five 0x58-byte records,
@@ -32,7 +34,7 @@ static int special_texmod_num;
 static int texmod_scrollidx;
 
 
-float CalcTexScroll(float t, float lo, float hi, int frame, float* out);
+float CalcTexScroll(float fframe, float mframe, float nframes, int iframe, float* scalep);
 
 void DoSpecialTexmods(void)
 {
@@ -69,7 +71,7 @@ void DelSpecialTexmod(int idx)
     special_texmods[idx].texidx = -1;
 }
 
-int AddSpecialTexmod(int texidx1, char* name1, int texidx2, char* name2, int frames, int rate)
+int AddSpecialTexmod(int dstmodel, char* dest, int srcmodel, char* source, int nframes, int rate)
 {
     TEXMOD* tm;
     int slot;
@@ -87,16 +89,16 @@ int AddSpecialTexmod(int texidx1, char* name1, int texidx2, char* name2, int fra
         slot = special_texmod_num++;
     }
     tm = &special_texmods[slot];
-    tm->texidx = MBOX_FindTexture_Sub(name1, 0, texidx1, texidx1, 1);
-    tm->sourceidx = MBOX_FindTexture_Sub(name2, 0, texidx2, texidx2, 1);
-    tm->nframes = (short)frames;
+    tm->texidx = MBOX_FindTexture_Sub(dest, 0, dstmodel, dstmodel, 1);
+    tm->sourceidx = MBOX_FindTexture_Sub(source, 0, srcmodel, srcmodel, 1);
+    tm->nframes = (short)nframes;
     tm->startframe = 0;
     tm->rate = rate;
     tm->frame = 0;
     return slot;
 }
 
-void InitTexMod(TEXMOD* tm, int texidx)
+void InitTexMod(TEXMOD* texmod, int model)
 {
     int tex;
     int mode;
@@ -104,60 +106,60 @@ void InitTexMod(TEXMOD* tm, int texidx)
     ROMTEXTURE* t;
     int scrIdx;
 
-    if (tm->sourceidx == -4 || tm->sourceidx == -5) {
-        tm->texidx = 0;
+    if (texmod->sourceidx == -4 || texmod->sourceidx == -5) {
+        texmod->texidx = 0;
     }
-    if (tm->texidx >= 0) {
-        tex = (u32)tm->texidx & 0xffff | texidx << 0x10;
+    if (texmod->texidx >= 0) {
+        tex = (u32)texmod->texidx & 0xffff | model << 0x10;
     } else {
-        tex = MBOX_FindTexture_Sub(tm->name, 0, texidx, texidx, 1);
+        tex = MBOX_FindTexture_Sub(texmod->name, 0, model, model, 1);
     }
     if (tex == 0) {
-        Errorf("TEXMOD with 0 texidx, tex:%s srx:%s", tm->name, tm->sourcename);
-        tm->texidx = -1;
+        Errorf("TEXMOD with 0 texidx, tex:%s srx:%s", texmod->name, texmod->sourcename);
+        texmod->texidx = -1;
     } else {
-        tm->texidx = tex;
-        mode = tm->sourceidx;
+        texmod->texidx = tex;
+        mode = texmod->sourceidx;
         if (mode < 0) {
             switch (mode) {
             case -6:
                 MBRomTexPtr(tex);
-                MBOX_FindTexture(tm->sourcename, 0);
+                MBOX_FindTexture(texmod->sourcename, 0);
                 break;
             case -1:
-                texidx = MBOX_FindTexture(tm->sourcename, 0);
-                MBCopyTexture(texidx, tex);
-                tm->sourceidx = texidx;
+                model = MBOX_FindTexture(texmod->sourcename, 0);
+                MBCopyTexture(model, tex);
+                texmod->sourceidx = model;
                 break;
             case -3:
             case -2:
-                if (tm->atree != -1) {
+                if (texmod->atree != -1) {
                     break;
                 }
                 t = (ROMTEXTURE*)MBRomTexPtr(tex);
                 if ((t->flags & 0x40) != 0) {
-                    tm->seqidx = t->scrollIdx.s;
+                    texmod->seqidx = t->TexShiftIdx.s;
                 } else {
                     if ((scrIdx = texmod_scrollidx) >= 0x40) {
                         Errorf("> Max %d scrolling textures", scrIdx);
                     } else {
                         texmod_scrollidx = scrIdx + 1;
                         t->flags |= 0x40;
-                        t->scrollIdx.u = scrIdx;
+                        t->TexShiftIdx.u = scrIdx;
                         MB_tex_shift_tex[scrIdx].y0 = 0.0f;
                         MB_tex_shift_tex[scrIdx].y1 = 0.0f;
                         MB_tex_shift_tex[scrIdx].x0 = 1.0f;
                         MB_tex_shift_tex[scrIdx].x1 = 1.0f;
-                        tm->seqidx = (short)scrIdx;
+                        texmod->seqidx = (short)scrIdx;
                     }
                 }
                 break;
             }
         } else {
             if ((mode & 0xffff0000) == 0) {
-                tm->sourceidx = mode & 0xffff | texidx << 0x10;
+                texmod->sourceidx = mode & 0xffff | model << 0x10;
             }
-            p = MBRomTexPtr(tm->sourceidx);
+            p = MBRomTexPtr(texmod->sourceidx);
             MBSetRomTexture(tex, p);
         }
     }
@@ -184,43 +186,43 @@ static inline void DoTexScroll2Sub(TEXMOD* texmod, int iframe, int idx, int V)
     }
 }
 
-void DoTexModSub(TEXMOD* tm)
+void DoTexModSub(TEXMOD* texmod)
 {
     int mode;
     int tex;
     u32 rate;
 
-    if (tm->texidx < 0) {
+    if (texmod->texidx < 0) {
         return;
     }
-    rate = tm->rate;
+    rate = texmod->rate;
     if ((int)rate > 0 && AFrame % rate != 0) {
         return;
     }
 
-    tm->frame++;
-    mode = tm->nframes;
+    texmod->frame++;
+    mode = texmod->nframes;
     if (mode < 0) {
         mode = -mode;
     }
-    if (tm->frame >= mode) {
-        tm->frame = 0;
+    if (texmod->frame >= mode) {
+        texmod->frame = 0;
     }
 
-    mode = tm->sourceidx;
+    mode = texmod->sourceidx;
     switch (mode) {
     case -2:
-        DoTexScroll2Sub(tm, tm->frame, tm->seqidx, 0);
+        DoTexScroll2Sub(texmod, texmod->frame, texmod->seqidx, 0);
         break;
     case -3:
-        DoTexScroll2Sub(tm, tm->frame, tm->seqidx, 1);
+        DoTexScroll2Sub(texmod, texmod->frame, texmod->seqidx, 1);
         break;
     case -6:
         break;
     default:
-        tex = tm->texidx;
+        tex = texmod->texidx;
         if (tex >= 0) {
-            void* p = MBRomTexPtr(mode + tm->frame);
+            void* p = MBRomTexPtr(mode + texmod->frame);
             MBSetRomTexture(tex, p);
         }
         break;
@@ -272,50 +274,50 @@ static inline void DoTexFadeSub(mbnode *node, TEXMOD* texmod, int iframe,
     MBTreeSetAlpha(node, (s32)nframes, 1);
 }
 
-void DoTexModSeqSub(mbnode *ctx, TEXMOD* tm, int frame)
+void DoTexModSeqSub(mbnode *node, TEXMOD* texmod, int frame)
 {
     s32 f;
     s32 d;
 
-    if (tm == NULL) {
+    if (texmod == NULL) {
         return;
     }
-    switch (tm->sourceidx) {
+    switch (texmod->sourceidx) {
     case -2:
-        DoTexScrollSub(ctx, tm, frame, 1, 0);
+        DoTexScrollSub(node, texmod, frame, 1, 0);
         break;
     case -3:
-        DoTexScrollSub(ctx, tm, frame, 1, 1);
+        DoTexScrollSub(node, texmod, frame, 1, 1);
         break;
     case -4:
-        DoTexFadeSub(ctx, tm, frame, tm->seqidx, 1);
+        DoTexFadeSub(node, texmod, frame, texmod->seqidx, 1);
         break;
     case -5:
-        DoTexFadeSub(ctx, tm, frame, tm->seqidx, 0);
+        DoTexFadeSub(node, texmod, frame, texmod->seqidx, 0);
         break;
     case -6:
         break;
     default:
-        d = frame - tm->startframe;
+        d = frame - texmod->startframe;
         f = d;
         if (d < 0) {
             f = 0;
         } else {
-            if (tm->rate > 0) {
-                f = f / tm->rate;
+            if (texmod->rate > 0) {
+                f = f / texmod->rate;
             }
-            if (f >= tm->nframes) {
-                f = tm->nframes - 1;
+            if (f >= texmod->nframes) {
+                f = texmod->nframes - 1;
             }
         }
-        MBTreeSetAltTex(ctx, (u16)tm->texidx, tm->sourceidx + f, 1);
+        MBTreeSetAltTex(node, (u16)texmod->texidx, texmod->sourceidx + f, 1);
         break;
     }
 }
 
 /* needs #pragma opt_lifetimes off: without it CalcTexScroll splits t/d5 live ranges (t - lo leaves f1, d5 moves from f6 to f5) ; no pragma-free source found */
 #pragma opt_lifetimes off
-float CalcTexScroll(float t, float lo, float hi, int frame, float* out)
+float CalcTexScroll(float fframe, float mframe, float nframes, int iframe, float* scalep)
 {
     u8 unused[16];
     float result;
@@ -329,48 +331,48 @@ float CalcTexScroll(float t, float lo, float hi, int frame, float* out)
     int ih;
 
     gt = 0;
-    if (lo > hi) {
-        lo = hi;
+    if (mframe > nframes) {
+        mframe = nframes;
         gt = 1;
     }
-    if (0.0 == lo) {
-        ih = (int)hi;
-        ret = (float)((float)(frame % ih) / hi);
+    if (0.0 == mframe) {
+        ih = (int)nframes;
+        ret = (float)((float)(iframe % ih) / nframes);
         result = 0.0f;
     } else {
-        if (t <= 0.0) {
+        if (fframe <= 0.0) {
             ret = 0.0f;
             d5 = ret;
-        } else if (t < lo) {
+        } else if (fframe < mframe) {
             d5 = 1.0f;
-            lo = (float)(1.0 / lo);
-            hi = (float)(hi * lo);
-            ret = (float)((float)(t * lo) * ((1.0 - hi) - 2.0 * -hi) + 2.0 * -hi);
+            mframe = (float)(1.0 / mframe);
+            nframes = (float)(nframes * mframe);
+            ret = (float)((float)(fframe * mframe) * ((1.0 - nframes) - 2.0 * -nframes) + 2.0 * -nframes);
         } else if (gt) {
             ret = 0.0f;
             d5 = 1.0f;
-        } else if (t < hi) {
-            t = (float)(t - lo);
-            span = (float)(hi - lo);
-            lo = (float)(1.0 / lo);
-            scaled = (float)(hi * lo);
-            d4 = t / span;
+        } else if (fframe < nframes) {
+            fframe = (float)(fframe - mframe);
+            span = (float)(nframes - mframe);
+            mframe = (float)(1.0 / mframe);
+            scaled = (float)(nframes * mframe);
+            d4 = fframe / span;
             dret = 1.0 - scaled;
             ret = (float)(d4 * -dret + dret);
             d5 = (float)(d4 * (scaled - 1.0) + 1.0);
-        } else if (t < hi + lo) {
-            lo = (float)(1.0 / lo);
-            dret = (float)(lo * (float)(t - hi));
+        } else if (fframe < nframes + mframe) {
+            mframe = (float)(1.0 / mframe);
+            dret = (float)(mframe * (float)(fframe - nframes));
             ret = (float)dret;
-            d5 = (float)(hi * lo);
+            d5 = (float)(nframes * mframe);
         } else {
             ret = 1.0f;
-            d5 = (float)(hi * (float)(1.0 / lo));
+            d5 = (float)(nframes * (float)(1.0 / mframe));
         }
         result = (float)(d5 - ret);
     }
-    if (out != 0) {
-        *out = result;
+    if (scalep != 0) {
+        *scalep = result;
     }
     return ret;
 }
@@ -391,25 +393,25 @@ static inline u32 ObjAnimDefaultTex(OANIM* node, int start, int end)
     return 0;
 }
 
-void DoObjAnimation(OANIM* nodes, mbnode *ctx, int idx, int frame)
+void DoObjAnimation(OANIM* oanim, mbnode *node, int seq, int frame)
 {
     int start;
     int end;
     u32 tex;
 
-    nodes = &nodes[idx];
-    if (nodes->tex < 0) {
-        MBTreeSetFlags(ctx, 1, 0);
+    oanim = &oanim[seq];
+    if (oanim->tex < 0) {
+        MBTreeSetFlags(node, 1, 0);
     } else {
-        MBTreeClearFlags(ctx, 1, 0);
-        start = nodes->start;
-        end = start + nodes->frames - 1;
+        MBTreeClearFlags(node, 1, 0);
+        start = oanim->start;
+        end = start + oanim->frames - 1;
         if (frame < start || frame > end) {
-            tex = ObjAnimDefaultTex(nodes, start, end);
+            tex = ObjAnimDefaultTex(oanim, start, end);
         } else {
-            tex = (nodes->tex + frame) - start;
+            tex = (oanim->tex + frame) - start;
         }
-        MBSetObject((void*)ctx, tex);
+        MBSetObject((void*)node, tex);
     }
 }
 
@@ -435,24 +437,24 @@ static inline u32 OAnimSwapWord(u32 value)
     return result;
 }
 
-void InitOAnimList(OANIMHDR* hdr, int arg)
+void InitOAnimList(OANIMHDR* header, int model)
 {
     int i;
     OANIM* p;
 
-    if (hdr == 0) {
+    if (header == 0) {
         FatalErrorC("Bad header passed in to InitOAnimList.", 0x804060);
     }
-    p = (OANIM*)((char*)hdr + hdr->oanims);
-    for (i = 0; i < hdr->numoanims; i++) {
+    p = (OANIM*)((char*)header + header->oanims);
+    for (i = 0; i < header->numoanims; i++) {
         p[i].tex = OAnimSwapWord(p[i].tex);
         p[i].frames = OAnimSwapHalf(p[i].frames);
         p[i].start = OAnimSwapHalf(p[i].start);
     }
     i = 0;
-    while (i < hdr->numoanims) {
+    while (i < header->numoanims) {
         if (p->name[0] != '\0') {
-            p->tex = MBOX_ReallyFindObject((const char *)p, arg, arg, -1);
+            p->tex = MBOX_ReallyFindObject((const char *)p, model, model, -1);
             if (p->tex == -1) {
                 Errorf("InitOAnimList: Unable to find %s (%d)", p->name, i);
             }

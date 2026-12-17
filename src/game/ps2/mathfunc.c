@@ -93,20 +93,20 @@ void sceSamp0RotCameraMatrix(SAMPMATRIX m, SAMPVECTOR p, SAMPVECTOR zd, SAMPVECT
     m[2][3] = -(t[0][3] * t[0][2] + t[1][3] * t[1][2] + t[2][3] * t[2][2]);
 }
 
-void sceSamp0MulMatrix(SAMPMATRIX m, SAMPMATRIX m1, SAMPMATRIX m2)
+void sceSamp0MulMatrix(SAMPMATRIX m0, SAMPMATRIX m1, SAMPMATRIX m2)
 {
-    PSMTXConcat(MTX(m1), MTX(m2), MTX(m));
+    PSMTXConcat(MTX(m1), MTX(m2), MTX(m0));
 }
 
-void sceSamp0ApplyMatrix(SAMPVECTOR v0, SAMPMATRIX m, SAMPVECTOR v1)
+void sceSamp0ApplyMatrix(SAMPVECTOR v0, SAMPMATRIX m0, SAMPVECTOR v1)
 {
     SAMPVECTOR t;
 
     __as__4vec3FRC4vec3(t, v1);
-    v0[0] = m[0][0] * t[0] + m[1][0] * t[1] + m[2][0] * t[2];
-    v0[1] = m[0][1] * t[0] + m[1][1] * t[1] + m[2][1] * t[2];
-    v0[2] = m[0][2] * t[0] + m[1][2] * t[1] + m[2][2] * t[2];
-    v0[3] = m[0][3] * t[0] + m[1][3] * t[1] + m[2][3] * t[2];
+    v0[0] = m0[0][0] * t[0] + m0[1][0] * t[1] + m0[2][0] * t[2];
+    v0[1] = m0[0][1] * t[0] + m0[1][1] * t[1] + m0[2][1] * t[2];
+    v0[2] = m0[0][2] * t[0] + m0[1][2] * t[1] + m0[2][2] * t[2];
+    v0[3] = m0[0][3] * t[0] + m0[1][3] * t[1] + m0[2][3] * t[2];
 }
 
 void sceSamp0MultVec(SAMPVECTOR v0, SAMPMATRIX m, SAMPVECTOR v1)

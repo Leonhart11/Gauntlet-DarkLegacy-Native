@@ -55,36 +55,36 @@ extern char mlmRootPath[8];
 
 /* Memory */
 void InitMemHandler(void);
-void LockMem(int slot);
-void FreeUnlockedMem(int slot);
+void LockMem(int level);
+void FreeUnlockedMem(int level);
 void InitFileSystem(void);
 int BytesFree(void);
 void* GetMemBase(void);
-void* AllocMem(int size);
-void* AllocMem32(int size);
-void* AllocHiMem(u32 size);
+void* AllocMem(int amount);
+void* AllocMem32(int amt);
+void* AllocHiMem(u32 amount);
 void FreeHiMem(int unused);
 u8* GetHiMemCacheTop(void);
 void ResetAllocTot(void);
 
 /* WAD chunk tables */
-void* MBGetFromWad(void* wad, u32 key, s32* sizeOut);
+void* MBGetFromWad(void* wad, u32 tag, s32* length);
 u8 MBSetupWad(void* wad, char* base);
 
 /* Files */
 void serve_io(void);
-MLFILE* StartFileRead(const char* wad, const char* name, int mode, int sizeHint,
-                      void* dest, void* callback);
-int do_threaded_io(MLFILE* f);
+MLFILE* StartFileRead(const char* dir, const char* name, int XXXstart, int destbufsize,
+                      void* destbuf, void* complete);
+int do_threaded_io(MLFILE* finfo);
 int FileSystemReading(void);
 int FileSystemBusy(void);
-void get_path(char* out, const char* wad, const char* name);
-int FileMap(const char* wad, const char* name, char* dst, s32 n, u32* handle, s32* sizeOut);
-int FileSize(const char* wad, const char* name);
-int FileExists(const char* wad, const char* name);
-void* AllocFile(const char* wad, const char* name);
-int MLMReadFile(const char* wad, const char* name, int maxLen, void* dest);
-int xReadFileSection(const char* wad, const char* name, int maxLen, void* dest);
+void get_path(char* dest, const char* dir, const char* name);
+int FileMap(const char* dir, const char* name, char* fsname, s32 fsname_z, u32* offset, s32* length);
+int FileSize(const char* dir, const char* name);
+int FileExists(const char* dir, const char* name);
+void* AllocFile(const char* dir, const char* name);
+int MLMReadFile(const char* dir, const char* name, int maxsize, void* dest);
+int xReadFileSection(const char* dir, const char* name, int maxsize, void* dest);
 
 #ifdef __cplusplus
 }

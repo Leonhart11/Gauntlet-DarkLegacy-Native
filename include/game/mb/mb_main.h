@@ -8,7 +8,7 @@ extern "C" {
 #endif
 
 extern s32 mb_frame_timeout;
-extern u32 mb_init_cpu_time;
+extern u32 MB_frame_start_ticks;
 extern s32 MB_IndexProfileFrameRate;
 extern vs32 SwapBuf;
 extern s32 firsttime;

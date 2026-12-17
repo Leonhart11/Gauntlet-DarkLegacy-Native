@@ -427,8 +427,8 @@ static inline void IOPHandleAudioRequestImpl(u32 request, s32* input, s32* outpu
 }
 
 /* 0x800D4BF4  dispatch a numeric request (id,in,out) */
-void IOPHandleAudioRequest(u32 request, s32* input, s32* output)
+void IOPHandleAudioRequest(u32 command, s32* Args, s32* Rets)
 {
-    s32* out = output;
-    IOPHandleAudioRequestImpl(request, input, out);
+    s32* out = Rets;
+    IOPHandleAudioRequestImpl(command, Args, out);
 }

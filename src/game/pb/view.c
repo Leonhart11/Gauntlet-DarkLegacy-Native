@@ -134,19 +134,19 @@ extern int printf(const char* fmt, ...);
 extern void audio_init(void);
 extern void AudioGameVolume(void);
 extern void AudioUnloadAll(void);
-extern s32 AudioLoadBankDesc(u8* snd, u8* name, int a);
-extern s32 AudioTrack4(s32 slot, u32 id, s32 volA, s32 a, s32 volB, s32 pan);
-extern s32 AudioSetMode(u8* bank);
-extern void AudioTrackKill(u32 mask);
+extern s32 AudioLoadBankDesc(u8* pname, u8* bname, int play);
+extern s32 AudioTrack4(s32 track, u32 idx, s32 vol, s32 pos, s32 pan, s32 pri);
+extern s32 AudioSetMode(u8* s);
+extern void AudioTrackKill(u32 trackmask);
 extern void audio_stop_all(void);
-f32 MenuModFP(s32 axis, s32 pad, f32 value, f32 step, f32 min, f32 max);
-s32 MenuModD(s32 axis, s32 pad, s32 value, s32 step, s32 min, s32 max);
+f32 MenuModFP(s32 lrud, s32 joyidx, f32 value, f32 delta, f32 min, f32 max);
+s32 MenuModD(s32 lrud, s32 joyidx, s32 value, s32 dval, s32 min, s32 max);
 void mod_objpos(void);
-void DispObjMenu(MODELHEADER* hdr);
+void DispObjMenu(MODELHEADER* mh);
 void DispAudioMenu(void);
-void DispAnimMenu2(atreeheader* list);
+void DispAnimMenu2(atreeheader* header);
 void DispAnimMenu1(atreelist* menu);
-void DispTexMenu(MODELHEADER* hdr, s32 model);
+void DispTexMenu(MODELHEADER* mh, s32 model);
 void MenuGetModelInfo(void);
 s32 ObjectMenu(void);
 s32 TextureMenu(void);
@@ -1044,7 +1044,7 @@ static inline s32 GetListStart(s32 count, s32 *end) {
     return start;
 }
 
-void DispAnimMenu2(atreeheader *list) {
+void DispAnimMenu2(atreeheader *header) {
     s32 off;
     s32 colorBase;
     s32 i;
@@ -1053,14 +1053,14 @@ void DispAnimMenu2(atreeheader *list) {
     s32 end;
 
     y = 3;
-    count = list->numseqs;
+    count = header->numseqs;
     off = (i = GetListStart(count, &end)) * 48;
     colorBase = 0x01000000;
     for (; i < end;) {
         if (i == animseqidx) {
-            xyechofc(colorBase - 0x100, 18, y, (char *)list->seq + off);
+            xyechofc(colorBase - 0x100, 18, y, (char *)header->seq + off);
         } else {
-            xyechofc(colorBase - 1, 18, y, (char *)list->seq + off);
+            xyechofc(colorBase - 1, 18, y, (char *)header->seq + off);
         }
         y++;
         i++;
@@ -1346,7 +1346,7 @@ s32 TextureMenu(void)
 }
 
 
-void DispTexMenu(MODELHEADER *hdr, s32 model) {
+void DispTexMenu(MODELHEADER *mh, s32 model) {
     s32 line;
     s32 id;
     s32 i;
@@ -1375,8 +1375,8 @@ void DispTexMenu(MODELHEADER *hdr, s32 model) {
     (void)"IDX_4_I_4";
     (void)"<UNKNOWN>";
     line = 3;
-    if (((MODELHEADER *)hdr)->romtex_cnt < 38) {
-        end = ((MODELHEADER *)hdr)->romtex_cnt;
+    if (((MODELHEADER *)mh)->romtex_cnt < 38) {
+        end = ((MODELHEADER *)mh)->romtex_cnt;
         start = 0;
     } else {
         t = whichtex[whichmodel] + 19;
@@ -1384,8 +1384,8 @@ void DispTexMenu(MODELHEADER *hdr, s32 model) {
         if (t < 38) {
             end = 38;
         }
-        if (end >= ((MODELHEADER *)hdr)->romtex_cnt) {
-            end = ((MODELHEADER *)hdr)->romtex_cnt;
+        if (end >= ((MODELHEADER *)mh)->romtex_cnt) {
+            end = ((MODELHEADER *)mh)->romtex_cnt;
         }
         start = end - 38;
     }
@@ -1550,23 +1550,23 @@ static inline s32 DiagObjListWindow(MODELHEADER *list, u32 *count, s32 *end) {
     return total;
 }
 
-void DispObjMenu(MODELHEADER *hdr) {
+void DispObjMenu(MODELHEADER *mh) {
     s32 i;
     s32 line = 3;
     s32 start;
     s32 end;
     u32 count;
 
-    start = DiagObjListWindow(hdr, &count, &end);
+    start = DiagObjListWindow(mh, &count, &end);
     for (i = start; i < end; i++) {
         if (i == whichobject[whichmodel]) {
-            xyechofc(0xFFFF00, 1, line, hdr->objdefs[i].name);
-            start = strlen(hdr->objdefs[i].name) + 3;
-            if (hdr->objdefs[i].nframes > 0) {
+            xyechofc(0xFFFF00, 1, line, mh->objdefs[i].name);
+            start = strlen(mh->objdefs[i].name) + 3;
+            if (mh->objdefs[i].nframes > 0) {
                 xyechofc(0xFFFF00, start, line, "%3d  ", gDiag_D0C);
             }
         } else {
-            xyechofc(0xFFFFFF, 1, line, hdr->objdefs[i].name);
+            xyechofc(0xFFFFFF, 1, line, mh->objdefs[i].name);
         }
         line++;
     }
@@ -1707,7 +1707,7 @@ void MenuGetModelInfo(void) {
     sDiagBlitFlags[0] = 0;
     bgcolor = 0;
 }
-f32 MenuModFP(s32 axis, s32 pad, f32 value, f32 step, f32 min, f32 max) {
+f32 MenuModFP(s32 lrud, s32 joyidx, f32 value, f32 delta, f32 min, f32 max) {
     s32 inc;
     s32 dec;
     s32 buttons;
@@ -1715,10 +1715,10 @@ f32 MenuModFP(s32 axis, s32 pad, f32 value, f32 step, f32 min, f32 max) {
     if (inputdelay != 0) {
         return value;
     }
-    if (gDiagTurbo != 0 && (view_levels[pad] & 0x100000)) {
-        step *= 5.0f;
+    if (gDiagTurbo != 0 && (view_levels[joyidx] & 0x100000)) {
+        delta *= 5.0f;
     }
-    switch (axis) {
+    switch (lrud) {
     case 0:
     default:
         inc = 3;
@@ -1741,16 +1741,16 @@ f32 MenuModFP(s32 axis, s32 pad, f32 value, f32 step, f32 min, f32 max) {
         dec = 0x800000;
         break;
     }
-    buttons = view_levels[pad];
+    buttons = view_levels[joyidx];
     if (inc & buttons) {
-        value += step;
+        value += delta;
         inputdelay = nextdelay;
         if (value > max) {
             value = min;
         }
     }
     if (dec & buttons) {
-        value -= step;
+        value -= delta;
         inputdelay = nextdelay;
         if (value < min) {
             value = max;
@@ -1759,7 +1759,7 @@ f32 MenuModFP(s32 axis, s32 pad, f32 value, f32 step, f32 min, f32 max) {
     return value;
 }
 
-s32 MenuModD(s32 axis, s32 pad, s32 value, s32 step, s32 min, s32 max) {
+s32 MenuModD(s32 lrud, s32 joyidx, s32 value, s32 dval, s32 min, s32 max) {
     s32 dec;
     s32 inc;
     s32 buttons;
@@ -1767,10 +1767,10 @@ s32 MenuModD(s32 axis, s32 pad, s32 value, s32 step, s32 min, s32 max) {
     if (inputdelay != 0) {
         return value;
     }
-    if (gDiagTurbo != 0 && (view_levels[pad] & 0x100000)) {
-        step *= 5;
+    if (gDiagTurbo != 0 && (view_levels[joyidx] & 0x100000)) {
+        dval *= 5;
     }
-    switch (axis) {
+    switch (lrud) {
     case 0:
     default:
         dec = 3;
@@ -1793,16 +1793,16 @@ s32 MenuModD(s32 axis, s32 pad, s32 value, s32 step, s32 min, s32 max) {
         inc = 0x800000;
         break;
     }
-    buttons = view_levels[pad];
+    buttons = view_levels[joyidx];
     if (inc & buttons) {
-        value += step;
+        value += dval;
         inputdelay = nextdelay;
         if (value >= max) {
             value = min;
         }
     }
     if (dec & buttons) {
-        value -= step;
+        value -= dval;
         inputdelay = nextdelay;
         if (value < min) {
             value = max - 1;

@@ -39,7 +39,7 @@ s32 FileBufClose(FileBuf* file)
 }
 
 /* 0x800D436C  seek (sceLseek) and empty the buffer */
-s32 FileBufSeek(FileBuf* file, s32 offset, s32 whence)
+s32 FileBufSeek(FileBuf* file, s32 pos, s32 seek)
 {
     s32 result;
     s32 seekMode;
@@ -53,21 +53,21 @@ s32 FileBufSeek(FileBuf* file, s32 offset, s32 whence)
         printf("DCSERROR: ");
         printf("FileBufStart was never called!\n");
     } else {
-        switch (whence) {
+        switch (seek) {
         case 0:
-            offset += file->start;
+            pos += file->start;
             break;
         case 2:
-            whence = 0;
-            offset += file->start + file->size;
+            seek = 0;
+            pos += file->start + file->size;
             break;
         case 1:
-            whence = 0;
-            offset += file->start + file->size - file->remaining;
+            seek = 0;
+            pos += file->start + file->size - file->remaining;
             break;
         }
 
-        switch (whence) {
+        switch (seek) {
         case 0:
             seekMode = 0;
             break;
@@ -79,7 +79,7 @@ s32 FileBufSeek(FileBuf* file, s32 offset, s32 whence)
             break;
         }
 
-        position = sceLseek(file->fd, offset, seekMode);
+        position = sceLseek(file->fd, pos, seekMode);
         file->cursor = file->buffer;
         result = 1;
         file->available = 0;
@@ -89,7 +89,7 @@ s32 FileBufSeek(FileBuf* file, s32 offset, s32 whence)
 }
 
 /* 0x800D44BC  copy N bytes out, refilling the buffer via sceRead */
-s32 FileBufGet(FileBuf* file, void* destination, s32 length)
+s32 FileBufGet(FileBuf* file, void* dst0, s32 size)
 {
     s32 readSize;
     char* strings;
@@ -98,7 +98,7 @@ s32 FileBufGet(FileBuf* file, void* destination, s32 length)
     u8* outputStart;
     s32 available;
 
-    outputStart = destination;
+    outputStart = dst0;
     output = outputStart;
     strings = "DCSERROR: ";
 
@@ -109,11 +109,11 @@ s32 FileBufGet(FileBuf* file, void* destination, s32 length)
         printf(strings);
         printf("FileBufStart was never called!\n");
     } else {
-        while (length > (available = file->available) && file->remaining > 0) {
+        while (size > (available = file->available) && file->remaining > 0) {
             if (available > 0) {
                 memcpy(output, file->cursor, available);
                 output += file->available;
-                length -= file->available;
+                size -= file->available;
                 file->available = 0;
             }
 
@@ -147,16 +147,16 @@ s32 FileBufGet(FileBuf* file, void* destination, s32 length)
             }
         }
 
-        if (length > file->available) {
+        if (size > file->available) {
             printf(strings);
-            printf("FileBuf underrun by %d bytes\n", length - file->available);
-            length = file->available;
+            printf("FileBuf underrun by %d bytes\n", size - file->available);
+            size = file->available;
         }
-        if (length > 0) {
-            memcpy(output, file->cursor, length);
-            output += length;
-            file->cursor += length;
-            file->available -= length;
+        if (size > 0) {
+            memcpy(output, file->cursor, size);
+            output += size;
+            file->cursor += size;
+            file->available -= size;
         }
     }
     return output - outputStart;

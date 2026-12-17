@@ -39,49 +39,49 @@ extern u32* fake_GS_DISPLAY2;
 /* SIF / IOP */
 void sceSifInitRpc(s32 mode);
 s32 sceSifSyncIop(void);
-s32 sceSifRebootIop(const char* image);
+s32 sceSifRebootIop(const char* img);
 s32 sceSifLoadFileReset(void);
-s32 sceSifLoadModule(const char* path, s32 argc, void* argp);
+s32 sceSifLoadModule(const char* filename, s32 args, void* argp);
 s32 sceSifInitIopHeap(void);
-s32 sceSifLoadElfPart(s32 name, s32 section, s32* data);
+s32 sceSifLoadElfPart(s32 name, s32 secname, s32* data);
 
 /* Files (DVD-backed) */
 s32 sceFsReset(void);
-u8 sceFileExists(const char* path);
-s32 sceFileSize(char* path);
+u8 sceFileExists(const char* FileName);
+s32 sceFileSize(char* FileName);
 s32 sDvdReadSync(void* fileInfo, void* addr, s32 length, s32 offset);
 s32 sceOpen(char* path, u32 flags, ...);
 s32 sceLseek(s32 fd, s32 offset, s32 whence);
-s32 sceRead(s32 fd, u8* dst, s32 size);
-s32 sceWrite(s32 fd, const void* data, s32 length);
-s32 sceIoctl(s32 fd, s32 req, void* arg);
+s32 sceRead(s32 fd, u8* buf, s32 nbyte);
+s32 sceWrite(s32 fd, const void* buf, s32 nbyte);
+s32 sceIoctl(s32 fd, s32 req, void* p);
 s32 sceClose(s32 fd);
 
 /* Kernel */
-s32 WaitSema(s32 sema);
-s32 SignalSema(s32 sema);
-s32 CreateSema(void* param);
+s32 WaitSema(s32 n);
+s32 SignalSema(s32 n);
+s32 CreateSema(void* p);
 s32 GetThreadId(void);
-void FlushCache(s32 mode);
+void FlushCache(s32 n);
 s32 DIntr(void);
 s32 EIntr(void);
 s32 Deci2Call(s32 call, u16 flags, void* data);
 
 /* VU0 */
-void sceVu0ITOF0Vector(f32* v0, s32* v1);
+void sceVu0ITOF0Vector(f32* vOut, s32* vIn);
 
 /* Pads (G3D-backed) */
 s32 scePadEnterPressMode(s32 port, s32 slot);
 s32 scePadInfoPressMode(s32 port, s32 slot);
-s32 scePadSetMainMode(s32 port, s32 slot, s32 mode, s32 lock);
+s32 scePadSetMainMode(s32 port, s32 slot, s32 offs, s32 lock);
 s32 scePadGetReqState(s32 port, s32 slot);
 s32 scePadGetState(s32 port, s32* slot);
-s32 scePadSetActAlign(s32 port, s32 slot, u8* align);
+s32 scePadSetActAlign(s32 port, s32 slot, u8* data);
 s32 scePadSetActDirect(s32 port, s32 slot, u8* data);
-s32 scePadInfoMode(s32 port, s32 slot, s32 mode, s32 index);
-s32 scePadInfoAct(s32 port, s32 slot, s32 act, s32 index);
+s32 scePadInfoMode(s32 port, s32 slot, s32 term, s32 offs);
+s32 scePadInfoAct(s32 port, s32 slot, s32 actno, s32 term);
 s32 scePadRead(s32 index, s32* pads, u8* out);
-BOOL scePadPortOpen(s32 port, s32 slot, void* data);
+BOOL scePadPortOpen(s32 port, s32 slot, void* addr);
 s32 scePadPortClose(s32 port);
 BOOL sceMtapPortOpen(s32 port);
 BOOL sceMtapGetConnection(s32 port);
@@ -89,8 +89,8 @@ s32 sceMtapInit(void);
 
 /* GS */
 void sceGsSyncPath(s32 mode);
-s32 sceGsExecLoadImage(void* buf, void* data);
-s32 sceGsSetDefLoadImage(void* buf, s16 dbp, s16 dbw, s16 dpsm, s16 x, s16 y, s16 w, s16 h);
+s32 sceGsExecLoadImage(void* lp, void* srcaddr);
+s32 sceGsSetDefLoadImage(void* lp, s16 dbp, s16 dbw, s16 dpsm, s16 x, s16 y, s16 w, s16 h);
 s32 sceGsSyncV(s32 mode);
 void sceGsSwapDBuff(void* db);
 void sceGsSetDefDBuff(void* db, s32 psm, s16 w, s16 h, s32 ztest, s32 zpsm);

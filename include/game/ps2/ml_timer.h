@@ -34,10 +34,10 @@ extern TimerDesc* extern_timerFYB_descs;
 extern u32 extern_num;
 extern struct MBBlit** extern_timerblits;
 
-void TimersAddList(TimerSample* timers, TimerDesc* descriptors, struct MBBlit** blits, s32 count);
+void TimersAddList(TimerSample* timers, TimerDesc* descs, struct MBBlit** blits, s32 num);
 void TimerPrint(void);
-s32 timer_print(s32 line);
-void reset_timer_funcFYB(s32 idx);
+s32 timer_print(s32 y);
+void reset_timer_funcFYB(s32 x);
 
 #ifdef __cplusplus
 }

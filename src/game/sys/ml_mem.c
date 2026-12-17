@@ -121,22 +121,22 @@ static inline int* FindWadEntry(int* wad, int key)
 }
 
 /* WAD table lookup: {base, count@+4, entries@+8}, entry = {key,ofs,size,pad} */
-void* MBGetFromWad(void* wad, u32 key, s32* sizeOut)
+void* MBGetFromWad(void* wad, u32 tag, s32* length)
 {
     int* result;
 
     result = NULL;
     if (wad != NULL) {
-        result = FindWadEntry((int*)wad, key);
+        result = FindWadEntry((int*)wad, tag);
     }
     if (result == NULL) {
-        if (sizeOut != NULL) {
-            *sizeOut = 0;
+        if (length != NULL) {
+            *length = 0;
         }
         return NULL;
     }
-    if (sizeOut != NULL) {
-        *sizeOut = result[2];
+    if (length != NULL) {
+        *length = result[2];
     }
     return (void*)result[1];
 }
@@ -196,8 +196,8 @@ u8 MBSetupWad(void* table, char* base)
 }
 
 /* open a file into the async handle slot */
-MLFILE* StartFileRead(const char* wad, const char* name, int mode, int sizeHint,
-                      void* dest, void* callback)
+MLFILE* StartFileRead(const char* dir, const char* name, int XXXstart, int destbufsize,
+                      void* destbuf, void* complete)
 {
     char full[256];
     char path[256];
@@ -224,8 +224,8 @@ MLFILE* StartFileRead(const char* wad, const char* name, int mode, int sizeHint,
         return NULL;
     }
     f = &finfo_list[slot];
-    if (wad != NULL) {
-        sprintf(path, "%s/%s", wad, name);
+    if (dir != NULL) {
+        sprintf(path, "%s/%s", dir, name);
     } else {
         sprintf(path, "%s", name);
     }
@@ -249,10 +249,10 @@ MLFILE* StartFileRead(const char* wad, const char* name, int mode, int sizeHint,
         size += 0x10 - (size & 0xf);
     }
     strncpy(f->filename, full, 0x100);
-    f->destbuf = dest;
-    f->destbufsize = sizeHint;
+    f->destbuf = destbuf;
+    f->destbufsize = destbufsize;
     sceLseek(fd, 0, 0);
-    f->complete = callback;
+    f->complete = complete;
     f->file_len = size;
     f->bytes_read = 0;
     f->compressed = 0;
@@ -270,7 +270,7 @@ MLFILE* StartFileRead(const char* wad, const char* name, int mode, int sizeHint,
 }
 
 /* serve one chunk of an open file; decompress on completion */
-int do_threaded_io(MLFILE* f)
+int do_threaded_io(MLFILE* finfo)
 {
     int destLen[1];
     int initialStatus;
@@ -280,42 +280,42 @@ int do_threaded_io(MLFILE* f)
     u32 chunk;
     void* buf;
 
-    mlmReadRes = sceSifLoadElfPart(f->fd, 1, (s32*)&initialStatus);
+    mlmReadRes = sceSifLoadElfPart(finfo->fd, 1, (s32*)&initialStatus);
     status = initialStatus;
     if (status == 0) {
-        if (f->bytes_read >= f->file_len) {
-            if (f->compressed) {
-                destLen[0] = f->decomp_size;
-                if (uncompress(f->destbuf, destLen, f->comp_buff,
-                               f->file_len) != 0) {
+        if (finfo->bytes_read >= finfo->file_len) {
+            if (finfo->compressed) {
+                destLen[0] = finfo->decomp_size;
+                if (uncompress(finfo->destbuf, destLen, finfo->comp_buff,
+                               finfo->file_len) != 0) {
                     bp_error_rgb = 0x80;
                     FatalErrorf("Error decompressing file. Can not contine.");
                 }
             }
             busy_loop = 0;
-            while ((mlmReadRes = sceSifLoadElfPart(f->fd, 1, (s32*)&waitStatus),
+            while ((mlmReadRes = sceSifLoadElfPart(finfo->fd, 1, (s32*)&waitStatus),
                     waitStatus != 0)) {
                 if (++busy_loop > 1500000000) {
                     bp_error_rgb = 0xa0;
-                    FatalErrorf("Timeout serving file %s (1)", f->filename);
+                    FatalErrorf("Timeout serving file %s (1)", finfo->filename);
                 }
             }
-            mlmCloseRes = sceClose(f->fd);
+            mlmCloseRes = sceClose(finfo->fd);
             MEM_BYTES += alloctot;
             alloctot = 0;
-            f->done = FINFO_READY;
+            finfo->done = FINFO_READY;
         } else {
-            chunk = f->file_len - f->bytes_read;
+            chunk = finfo->file_len - finfo->bytes_read;
             if ((int)chunk > 0x8000) {
                 chunk = 0x8000;
             }
             if (chunk & 0xf) {
                 chunk += 0x10 - (chunk & 0xf);
             }
-            buf = f->compressed ? f->comp_buff : f->destbuf;
-            f->cmd = FILE_READING;
-            if (sceRead(f->fd, (u8*)buf + f->bytes_read, chunk) >= 0) {
-                f->bytes_read += chunk;
+            buf = finfo->compressed ? finfo->comp_buff : finfo->destbuf;
+            finfo->cmd = FILE_READING;
+            if (sceRead(finfo->fd, (u8*)buf + finfo->bytes_read, chunk) >= 0) {
+                finfo->bytes_read += chunk;
             }
         }
     }
@@ -380,21 +380,21 @@ int FileSystemBusy(void)
     return busy;
 }
 
-void LockMem(int slot)
+void LockMem(int level)
 {
-    if (slot >= 8) {
+    if (level >= 8) {
         FatalErrorC("Too Many Mem locks", 0x800000);
     }
-    mem_lock_count[slot] = mem_count;
+    mem_lock_count[level] = mem_count;
     alloclock = mlmLockSave;
 }
 
-void FreeUnlockedMem(int slot)
+void FreeUnlockedMem(int level)
 {
     int i;
 
-    mem_count = mem_lock_count[slot];
-    for (i = slot + 1; i < 8; i++) {
+    mem_count = mem_lock_count[level];
+    for (i = level + 1; i < 8; i++) {
         mem_lock_count[i] = 0;
     }
     mlmLockSave = alloclock;
@@ -414,7 +414,7 @@ void* GetMemBase(void)
     return mem_pool + (mem_count / 4) * 4;
 }
 
-void* AllocMem(int size)
+void* AllocMem(int amount)
 {
     void* result;
 
@@ -422,20 +422,20 @@ void* AllocMem(int size)
         bp_error_rgb = 0xa0a000;
         FatalErrorf("AllocMem() called while mem reserved");
     }
-    if (size & 0xf) {
-        size += 0x10 - (size & 0xf);
+    if (amount & 0xf) {
+        amount += 0x10 - (amount & 0xf);
     }
     result = mem_pool + (mem_count / 4) * 4;
-    mem_count += size;
+    mem_count += amount;
     if (mem_count > MEM_BYTES) {
         bp_error_rgb = 0xc0c000;
         FatalErrorf("AllocMem failed: %d bytes, exceeds free by %d bytes",
-                    size, mem_count - MEM_BYTES);
+                    amount, mem_count - MEM_BYTES);
     }
     return result;
 }
 
-void* AllocMem32(int size)
+void* AllocMem32(int amt)
 {
     u32 aligned;
     int pad;
@@ -443,18 +443,18 @@ void* AllocMem32(int size)
 
     aligned = (mem_count + 0x1f) & 0xffffffe0;
     pad = aligned - mem_count;
-    size += pad;
-    if (MEM_BYTES - mem_count < size) {
+    amt += pad;
+    if (MEM_BYTES - mem_count < amt) {
         return NULL;
     }
-    result = AllocMem(size);
+    result = AllocMem(amt);
     return (u8*)result + pad;
 }
 
 #ifdef __MWERKS__
 #endif
 
-void* AllocHiMem(u32 size)
+void* AllocHiMem(u32 amount)
 {
     u32 tmp;
     u32 result;
@@ -463,19 +463,19 @@ void* AllocHiMem(u32 size)
         bp_error_rgb = 0x808000;
         FatalErrorf("AllocMem() called while mem reserved");
     }
-    if (size & 0xf) {
-        size += 0x10 - (size & 0xf);
+    if (amount & 0xf) {
+        amount += 0x10 - (amount & 0xf);
     }
-    if ((int)(mem_count + size) > MEM_BYTES) {
+    if ((int)(mem_count + amount) > MEM_BYTES) {
         bp_error_rgb = 0x909000;
         FatalErrorf("AllocHiMem failed: %d bytes, exceeds free by %d bytes",
-                    size, (mem_count + size) - MEM_BYTES);
+                    amount, (mem_count + amount) - MEM_BYTES);
     }
-    tmp = ((u32)mem_pool + MEM_BYTES) - size;
+    tmp = ((u32)mem_pool + MEM_BYTES) - amount;
     result = tmp & 0xffffff80;
-    size += tmp - result;
-    MEM_BYTES -= size;
-    alloctot += size;
+    amount += tmp - result;
+    MEM_BYTES -= amount;
+    alloctot += amount;
     return (void*)result;
 }
 
@@ -514,25 +514,25 @@ static inline void get_path_inline(char* out, const char* wad, const char* name)
     strcat(out, tmp);
 }
 
-int FileMap(const char* wad, const char* name, char* dst, s32 n, u32* handle, s32* sizeOut)
+int FileMap(const char* dir, const char* name, char* fsname, s32 fsname_z, u32* offset, s32* length)
 {
     char full[260];
     s32 size;
 
-    *handle = 0;
-    get_path(full, wad, name);
+    *offset = 0;
+    get_path(full, dir, name);
     size = sceFileSize(full);
     if (size & 0xF) {
         size += 0x10 - (size & 0xF);
     }
-    *sizeOut = size;
-    if (*sizeOut > 0) {
-        strncpy(dst, wad, n);
-        n = n - strlen(wad);
-        if (n > 0) {
-            strcat(dst, "/");
-            if (n - 1 > 0) {
-                strncat(dst, name, n - 1);
+    *length = size;
+    if (*length > 0) {
+        strncpy(fsname, dir, fsname_z);
+        fsname_z = fsname_z - strlen(dir);
+        if (fsname_z > 0) {
+            strcat(fsname, "/");
+            if (fsname_z - 1 > 0) {
+                strncat(fsname, name, fsname_z - 1);
             }
         }
         return 1;
@@ -540,13 +540,13 @@ int FileMap(const char* wad, const char* name, char* dst, s32 n, u32* handle, s3
     return 0;
 }
 
-int FileSize(const char* wad, const char* name)
+int FileSize(const char* dir, const char* name)
 {
     u8 unused[8];
     char full[256];
     u32 size;
 
-    get_path_inline(full, wad, name);
+    get_path_inline(full, dir, name);
     size = sceFileSize(full);
     if (size & 0xf) {
         size += 0x10 - (size & 0xf);
@@ -554,11 +554,11 @@ int FileSize(const char* wad, const char* name)
     return size;
 }
 
-int FileExists(const char* wad, const char* name)
+int FileExists(const char* dir, const char* name)
 {
     char full[256];
 
-    get_path_inline(full, wad, name);
+    get_path_inline(full, dir, name);
     return sceFileExists(full) & 0xff;
 }
 
@@ -577,7 +577,7 @@ static inline int MLMReadFileInline(const char* wad, const char* name, int maxLe
     return read;
 }
 
-void* AllocFile(const char* wad, const char* name)
+void* AllocFile(const char* dir, const char* name)
 {
     int avail;
     int read;
@@ -586,7 +586,7 @@ void* AllocFile(const char* wad, const char* name)
 
     dest = GetMemBase();
     avail = BytesFree();
-    read = MLMReadFileInline(wad, name, avail, dest);
+    read = MLMReadFileInline(dir, name, avail, dest);
     if (read < 0) {
         bp_error_rgb = 0xff;
         FatalErrorf("AllocFile: Read failed.");
@@ -594,17 +594,17 @@ void* AllocFile(const char* wad, const char* name)
     used0 = mem_count;
     AllocMem(read);
     bulletproof_printf("==== ALLOC FILE=%s/%s, MEM:%06dk -> %06dk [%dk]\n",
-                       wad, name, used0 >> 10, mem_count >> 10, read >> 10);
+                       dir, name, used0 >> 10, mem_count >> 10, read >> 10);
     last_allocfile_read_size = read;
     return dest;
 }
 
-int MLMReadFile(const char* wad, const char* name, int maxLen, void* dest)
+int MLMReadFile(const char* dir, const char* name, int maxsize, void* dest)
 {
-    return MLMReadFileInline(wad, name, maxLen, dest);
+    return MLMReadFileInline(dir, name, maxsize, dest);
 }
 
-int xReadFileSection(const char* wad, const char* name, int maxLen, void* dest)
+int xReadFileSection(const char* dir, const char* name, int maxsize, void* dest)
 {
     char full[256];
     char tmp[256];
@@ -612,8 +612,8 @@ int xReadFileSection(const char* wad, const char* name, int maxLen, void* dest)
     int size;
     int read;
 
-    if (wad != NULL) {
-        sprintf(tmp, "%s/%s", wad, name);
+    if (dir != NULL) {
+        sprintf(tmp, "%s/%s", dir, name);
     } else {
         sprintf(tmp, "%s", name);
     }
@@ -641,10 +641,10 @@ int xReadFileSection(const char* wad, const char* name, int maxLen, void* dest)
     if (size & 0xf) {
         size += 0x10 - (size & 0xf);
     }
-    if (maxLen <= 0 || maxLen > size) {
-        maxLen = size;
+    if (maxsize <= 0 || maxsize > size) {
+        maxsize = size;
     }
-    read = sceRead(fd, dest, maxLen);
+    read = sceRead(fd, dest, maxsize);
     sceClose(fd);
     return read;
 }
@@ -657,12 +657,12 @@ void InitFileSystem(void)
     alloclock = 0;
 }
 
-void get_path(char* out, const char* wad, const char* name)
+void get_path(char* dest, const char* dir, const char* name)
 {
     char tmp[256];
 
-    if (wad != NULL) {
-        sprintf(tmp, "%s/%s", wad, name);
+    if (dir != NULL) {
+        sprintf(tmp, "%s/%s", dir, name);
     } else {
         sprintf(tmp, "%s", name);
     }
@@ -670,9 +670,9 @@ void get_path(char* out, const char* wad, const char* name)
         strrchr(tmp, '.') == NULL) {
         strcat(tmp, ".ps2");
     }
-    strcpy(out, mlmRootPath);
+    strcpy(dest, mlmRootPath);
     if (tmp[0] != '/') {
-        strcat(out, "/gauntlet/");
+        strcat(dest, "/gauntlet/");
     }
-    strcat(out, tmp);
+    strcat(dest, tmp);
 }
