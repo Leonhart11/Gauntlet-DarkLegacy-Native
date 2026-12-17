@@ -571,15 +571,15 @@ s32 pbLoadTex(u32 id) {
     return 1;
 }
 
-s32 pbTexLoaded(s32 arg0, s32 arg1, s32 arg2) {
+s32 pbTexLoaded(s32 model, s32 tex, s32 mask) {
     s32 i;
     s32 bit;
-    arg2 &= ((MODELHEADER *)gWinGlobals->model_p->info[arg0].header)->texbits[arg1];
-    if (arg2 != 0) {
+    mask &= ((MODELHEADER *)gWinGlobals->model_p->info[model].header)->texbits[tex];
+    if (mask != 0) {
         i = 0;
         bit = 1;
         while (i < 2) {
-            if (arg2 & bit) {
+            if (mask & bit) {
                 return i + 1;
             }
             bit <<= 1;
@@ -588,32 +588,32 @@ s32 pbTexLoaded(s32 arg0, s32 arg1, s32 arg2) {
     }
     return 0;
 }
-void MBSetTexMipK(s32 arg0) {
-    gWinGlobals->texture_p->mip_k = arg0;
+void MBSetTexMipK(s32 k) {
+    gWinGlobals->texture_p->mip_k = k;
 }
 
 s32 MBGetTexMipK(void) {
     return gWinGlobals->texture_p->mip_k;
 }
 
-void pbRemoveAllTextures(s32 arg0) {
+void pbRemoveAllTextures(s32 lock) {
     PBGLOBAL *p = gWinGlobals;
 
     sNum16EntryPalettes = 0;
     sNum256EntryPalettes = 0;
     memset(sScratch, 0, 0x24);
-    for (mbox_num_models = mbox_locked_models[arg0]; p->model_p->count > mbox_num_models; mbox_num_models++) {
+    for (mbox_num_models = mbox_locked_models[lock]; p->model_p->count > mbox_num_models; mbox_num_models++) {
         pbDeleteModelTextures(mbox_num_models);
     }
 }
 
-void pbGetCurrentTextureDim(s32 *arg0, s32 *arg1) {
-    *arg0 = sCurrentWidth;
-    *arg1 = sCurrentHeight;
+void pbGetCurrentTextureDim(s32 *width, s32 *height) {
+    *width = sCurrentWidth;
+    *height = sCurrentHeight;
 }
 
-void pbSetTexture(s32 arg0, s32 arg1) {
-    sSetTexture(arg0, arg1);
+void pbSetTexture(s32 tex, s32 texmap) {
+    sSetTexture(tex, texmap);
 }
 
 void pbResetTexture(void) {

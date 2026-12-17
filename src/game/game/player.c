@@ -2127,7 +2127,7 @@ s32 do_players(void) {
                 break;
             case 8:
                 PlayerProcessPowerups((void *)r);
-                PlayerCheckMovingFloor_80088688(r);
+                PlayerCheckMovingFloor(r);
                 if (r->just_killed > 0) {
                     r->daction = 0x7E;
                     if (r->action == 0x7E) {
@@ -2151,7 +2151,7 @@ s32 do_players(void) {
                 break;
             case 2:
             {
-                PlayerCheckMovingFloor_80088688(r);
+                PlayerCheckMovingFloor(r);
                 if (advance_ok(i) == 0) {
                     loaded = 0;
                 }
@@ -2159,7 +2159,7 @@ s32 do_players(void) {
             }
             case 3:
             {
-                PlayerCheckMovingFloor_80088688(r);
+                PlayerCheckMovingFloor(r);
                 if (MBBackgroundLoading() == 0 && gGameMode != MG_LEVEL_ADVANCE &&
                     gGameMode != MG_GWIZ_SPEECH) {
                     activate_player(i);

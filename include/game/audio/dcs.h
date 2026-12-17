@@ -55,44 +55,44 @@ extern s32 dcsNumCalls;
 extern s32 dcsNumSamples;
 extern s32 dcsNumBanks;
 
-s32 dcsSampleUpload(MemListNode* arg0, s32 arg1);
-s32 dcsSampleAllocUpload(DcsSample* arg0, s32 unused);
-s32 BankParseHeader(BankHeader* arg0, s32* arg1, s32* arg2);
+s32 dcsSampleUpload(MemListNode* node, s32 addr);
+s32 dcsSampleAllocUpload(DcsSample* sample, s32 unused);
+s32 BankParseHeader(BankHeader* hdr, s32* isVbnk, s32* type);
 void dcsSampleCallback(void);
 void dcsAramCallback(void);
-s32 update_chinfo(s32 arg0);
-s32 dcsChannelSetVolPan(s32 arg0, s16 arg1);
+s32 update_chinfo(s32 mask);
+s32 dcsChannelSetVolPan(s32 chmask, s16 target);
 /* dcsdrv.c passes three words of its reply (output + 5, + 4, + 3); only the
  * first is written. */
 void dcsAllocReset(s32* high, s32* current, s32* low);
-s32 dcsBankQuery(s32 arg0, s32* arg1, s32* arg2);
-s32 dcsVoiceStart(s32 arg0, s32 arg1, s32 arg2);
+s32 dcsBankQuery(s32 bank, s32* first, s32* count);
+s32 dcsVoiceStart(s32 call, s32 volpan, s32 priority);
 s32 AudioStillLoading(void);
 void dcsQuePoll(void);
-s32 AudioQueUpdate(s32 arg0);
+s32 AudioQueUpdate(s32 bank);
 /* dcsBankLoad(FILEBUF_OPEN *) is left out: dcsdrv.c passes a second
  * argument and keeps its own declaration (adding the parameter to the
  * definition grows dcsBankLoad's frame by 8 bytes). */
 void dcsRequestReset(void);
-s32 dcsBankUnload(u32* arg0);
+s32 dcsBankUnload(u32* params);
 s32 dcsReadVags(FileBuf* file, BankHeader* hdr);
 s32 dcsReadCalls(FileBuf* file, BankHeader* hdr);
-s32 dcsBankCheckSamples(s32 arg0, s32 arg1);
+s32 dcsBankCheckSamples(s32 first, s32 shift);
 void dcsServiceQueue(void);
-s32 dcsVoicePlay(s32 arg0);
-s32 dcsVoiceSetupAdpcm(s32 arg0);
-s32 dcsSampleStream(void* arg0, s32 arg1);
+s32 dcsVoicePlay(s32 priority);
+s32 dcsVoiceSetupAdpcm(s32 voice);
+s32 dcsSampleStream(void* sample, s32 addr);
 void dcsAramReadTop(void* dst, u32 len);
 void dcsAramWriteTop(void* src, u32 len);
 void dcsAramWrite(void* src, u32 dst, u32 len);
 void dcsAramRead(u32 src, void* dst, u32 len);
-s32 dcsVoiceStartAx(s32 arg0);
-void dcsVoiceSetMaster(s32 arg0, u32 arg1, u32 arg2);
-void dcsVoiceUpdate(s32 arg0);
-BOOL dcsVoiceInUse(s32 arg0);
+s32 dcsVoiceStartAx(s32 voice);
+void dcsVoiceSetMaster(s32 voice, u32 level, u32 unused);
+void dcsVoiceUpdate(s32 idx);
+BOOL dcsVoiceInUse(s32 voice);
 s32 VagParseHeader(FileBuf* file, VagHeader* hdr, DcsSample* info);
-void dcsSetStreamFlag(void* arg0, s32 arg1);
-void dcsChannelPlay(u32 arg0);
+void dcsSetStreamFlag(void* file, s32 on);
+void dcsChannelPlay(u32 input);
 s32 dcsChannelSetVolPan2(s32 mask, s32 target);
 s32 BankReadHeader(FileBuf* file, BankHeader* hdr);
 

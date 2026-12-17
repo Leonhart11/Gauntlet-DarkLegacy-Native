@@ -247,7 +247,7 @@ s32 PlyrSfxDoDamageSub(Player *, PlyrDamage *, s32, f32 *);
 long long __cvt_dbl_usll(double);
 f32 __cvt_sll_flt(long long);
 
-static inline void shake80089350(Player *obj, Player *other, f32 power) {
+static inline void flashAmbient(Player *obj, Player *other, f32 power) {
     SetAmbientSpecial(0.033333335f, power);
     obj->ambientadd = 2.0f;
     if (other != NULL) {
@@ -255,7 +255,7 @@ static inline void shake80089350(Player *obj, Player *other, f32 power) {
     }
 }
 
-static inline f32 mod80089350(f32 y, f32 x) {
+static inline f32 fmodTrunc(f32 y, f32 x) {
     long long n;
     if (__fabs(y) > __fabs(x)) {
         return x;
@@ -279,11 +279,11 @@ void PlyrSfxDoDamage(Player *obj, s32 idx, f32 t0, f32 t1, Player *other, f32 *o
         end = e->endframe;
         if (t1 >= e->startframe && (end < 0.0f || t0 < end)) {
             if (e->flags & 0x2000) {
-                shake80089350(obj, other, -0.8f);
+                flashAmbient(obj, other, -0.8f);
             } else if (e->flags & 0x20) {
-                shake80089350(obj, other, -0.6f);
+                flashAmbient(obj, other, -0.6f);
             } else if (e->flags & 0x10) {
-                shake80089350(obj, other, -0.4f);
+                flashAmbient(obj, other, -0.4f);
             }
         }
         if (end < 0.0f) {
@@ -345,7 +345,7 @@ void PlyrSfxDoDamage(Player *obj, s32 idx, f32 t0, f32 t1, Player *other, f32 *o
                         }
                     } else {
                         if (e->delay > 0.0) {
-                            if ((s32)mod80089350(e->delay, t1 - start) != 0) {
+                            if ((s32)fmodTrunc(e->delay, t1 - start) != 0) {
                                 break;
                             }
                         }
@@ -410,9 +410,9 @@ void PlyrSfxDoDamage(Player *obj, s32 idx, f32 t0, f32 t1, Player *other, f32 *o
 #pragma pop
 
 
-s32 DoPlyrSfxSub(s32 *obj, s32 idx, f32 *pos, s32 flag, s32 arg4);
+s32 DoPlyrSfxSub(s32 *obj, s32 idx, f32 *pos, s32 flag, s32 effect);
 
-static inline void scale800898DC(f32 *v, f32 x, f32 y, f32 z, f32 s) {
+static inline void vecSetScaled(f32 *v, f32 x, f32 y, f32 z, f32 s) {
     v[0] = x * s;
     v[1] = y * s;
     v[2] = z * s;
@@ -543,7 +543,7 @@ s32 PlyrSfxDoDamageSub(Player *obj, PlyrDamage *e, s32 flag, f32 *offset) {
                                 y = 0.5f;
                             }
                         }
-                        scale800898DC(vel, obj->mat[8], y, obj->mat[10], speed);
+                        vecSetScaled(vel, obj->mat[8], y, obj->mat[10], speed);
                     }
                     if (e->type == 2) {
                         if (0.0f != e->angle) {
@@ -580,7 +580,7 @@ s32 PlyrSfxDoDamageSub(Player *obj, PlyrDamage *e, s32 flag, f32 *offset) {
 
 void PsfxDoParticle(Player *, PlyrSfx *, s32);
 s32 DoPlyrSfx(Player *, PlyrSfx *, f32 *, s32, u32, s32);
-s32 DoPlyrSfxSub(s32 *obj, s32 index, f32 *offset, s32 local, s32 arg4) {
+s32 DoPlyrSfxSub(s32 *obj, s32 index, f32 *offset, s32 local, s32 effect) {
     f32 final[3];
     f32 pos[3];
     PlyrSfx *entry;
@@ -605,7 +605,7 @@ s32 DoPlyrSfxSub(s32 *obj, s32 index, f32 *offset, s32 local, s32 arg4) {
         s16 s44 = entry->zmod;
         SetSkinFX(&((Player *)obj)->skinfx, entry->sfxidx, vol, s44, f40);
     } else if (flags & 0x0F000000) {
-        PsfxDoParticle((Player *)obj, entry, arg4);
+        PsfxDoParticle((Player *)obj, entry, effect);
     } else if (!(flags & 0x200)) {
         if (local == 0) {
             MulVecMat3(entry->offset, pos, (f32 *)((u8 *)obj + 0x14));
@@ -628,7 +628,7 @@ s32 DoPlyrSfxSub(s32 *obj, s32 index, f32 *offset, s32 local, s32 arg4) {
             final[1] = pos[1];
             final[2] = pos[2];
         }
-        result = DoPlyrSfx((Player *)obj, entry, final, local, flags, arg4);
+        result = DoPlyrSfx((Player *)obj, entry, final, local, flags, effect);
     }
     if (entry->sndidx >= 0 && !(flags & 0x0F000000)) {
         AudioPlay3DSel(entry->sndidx, 0xE0, (f32 *)((u8 *)obj + 0x44), 1);
@@ -726,25 +726,25 @@ static inline f32 AngleToRad(s16 angle) {
     return 0.01 * angle;
 }
 
-void PsfxDoParticle(Player *arg0, PlyrSfx *arg1, s32 arg2) {
-    f32 scale = 30.0 * arg1->radius;
-    f32 rot = AngleToRad(arg1->alphamod);
-    s32 flags = arg1->flags;
+void PsfxDoParticle(Player *player, PlyrSfx *sfx, s32 effect) {
+    f32 scale = 30.0 * sfx->radius;
+    f32 rot = AngleToRad(sfx->alphamod);
+    s32 flags = sfx->flags;
     s32 type;
-    s32 sfxidx = arg1->sfxidx;
-    s32 sndidx = arg1->sndidx;
-    f32 f40 = arg1->maxlen;
-    f32 f48 = arg1->scale;
+    s32 sfxidx = sfx->sfxidx;
+    s32 sndidx = sfx->sndidx;
+    f32 f40 = sfx->maxlen;
+    f32 f48 = sfx->scale;
     void *model;
     mbnode *p;
 
     type = flags & 0x0F000000;
-    if ((flags & 0x40000) && arg2 >= 0) {
-        model = Effects[arg2].node;
+    if ((flags & 0x40000) && effect >= 0) {
+        model = Effects[effect].node;
     } else if ((flags & 0x2000) && partner_parent != NULL) {
         model = ((Player *)partner_parent)->node;
     } else if (sndidx == -1) {
-        model = arg0->node;
+        model = player->node;
     } else {
         model = (void *)sndidx;
     }
@@ -776,9 +776,9 @@ void PsfxDoParticle(Player *arg0, PlyrSfx *arg1, s32 arg2) {
         ErrorPrintf(psfx_str_psys);
         return;
     }
-    p->mat[3][0] = arg1->offset[0];
-    p->mat[3][1] = arg1->offset[1];
-    p->mat[3][2] = arg1->offset[2];
+    p->mat[3][0] = sfx->offset[0];
+    p->mat[3][1] = sfx->offset[1];
+    p->mat[3][2] = sfx->offset[2];
     MBPsysSetPSpeed(p, rot);
     MBPsysSetPTex(p, sfxidx);
 }
@@ -794,15 +794,15 @@ void PlayerSfxClearData(PlyrSfx *p, s32 n) {
     }
 }
 
-void PlayerSfxInitData(Player *arg0, PlyrSfx *arg1, s32 arg2, void *arg3) {
+void PlayerSfxInitData(Player *player, PlyrSfx *sfx, s32 count, void *hdr) {
     s32 i;
 
-    for (i = 0; i < arg2; i++) {
-        arg1[i].sfxidx = -1;
-        arg1[i].sndidx = -1;
+    for (i = 0; i < count; i++) {
+        sfx[i].sfxidx = -1;
+        sfx[i].sndidx = -1;
     }
-    for (i = 0; i < arg2; i++) {
-        PlayerSfxInit(arg0, arg1 + i, arg3);
+    for (i = 0; i < count; i++) {
+        PlayerSfxInit(player, sfx + i, hdr);
     }
 }
 

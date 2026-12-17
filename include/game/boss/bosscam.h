@@ -37,7 +37,7 @@ extern s32 gPointViewNearPlane;
 extern s32 gPointViewClipFlags;
 
 /* trigger camera */
-void TriggerCameraActivate(u8 *arg0, f32 *arg1, f32 *arg2, s32 arg3, s32 arg4, s32 arg5);
+void TriggerCameraActivate(u8 *obj, f32 *pos, f32 *pyr, s32 time, s32 delay, s32 hold);
 s32 TriggerCamUpdate(void);
 void TriggerCameraEnd(void);
 
@@ -50,14 +50,14 @@ void BossCamPlayerCalc(void);
 void BossCamLimitAttn(f32 *pos);
 void GetBossAvgPos(f32 *out, f32 *minIn, f32 *maxIn, s32 mode, f32 t);
 f32 GetActualAvgVec(f32 *out, f32 *pos, s32 flag);
-f32 GetPlayerViewDist(f32 *arg0);
+f32 GetPlayerViewDist(f32 *cam);
 f32 PointViewDist(f32 *pos, f32 radius);
 
 /* game camera */
 void GameCameraInit(void);
-s32 CameraLimitPlayerDpos(s32 idx, f32 *pos, s32 arg2);
+s32 CameraLimitPlayerDpos(s32 idx, f32 *pos, s32 slide);
 void CamLimitPlayerDpos(u8 *camera, u8 *ps, f32 *dpos, s32 arg);
-f32 LimitCamVal2(f32 *arg0, s32 wrap, f32 cur, f32 target, f32 min, f32 max, f32 rate, f32 scale);
+f32 LimitCamVal2(f32 *vel, s32 wrap, f32 cur, f32 target, f32 min, f32 max, f32 rate, f32 scale);
 
 #ifdef __cplusplus
 }

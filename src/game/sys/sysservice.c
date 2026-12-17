@@ -422,25 +422,25 @@ void sysAssertFailed(const char *msg, const char *file, s32 line) {
     }
 }
 
-void sysClearFlags(s32 arg0) {
-    gSysFlags &= ~arg0;
+void sysClearFlags(s32 flags) {
+    gSysFlags &= ~flags;
 }
 
-void sysSetFlags(s32 arg0) {
-    gSysFlags |= arg0;
+void sysSetFlags(s32 flags) {
+    gSysFlags |= flags;
 }
 
-s32 sysTestFlags(s32 arg0) {
-    if (gSysFlags & arg0) {
+s32 sysTestFlags(s32 flags) {
+    if (gSysFlags & flags) {
         return 1;
     }
     return 0;
 }
 
-void sysSetMsgCallback(void (*arg0)(const char *)) {
-    gMsgCallback = arg0;
+void sysSetMsgCallback(void (*cb)(const char *)) {
+    gMsgCallback = cb;
 }
 
-void sysSetResetCallback(void (*arg0)(char **, s32)) {
-    gSysResetCallback = arg0;
+void sysSetResetCallback(void (*cb)(char **, s32)) {
+    gSysResetCallback = cb;
 }

@@ -62,9 +62,9 @@ extern s32 pb_global_screen[2];
 extern s32 pb_global_stats[2];
 extern s32 pb_global_text[2];
 
-void SetCullMode(s32 arg0);
-void SetMultiPassTextureParams(s32 arg0);
-void SetPerspectiveMode(s32 arg0);
+void SetCullMode(s32 mode);
+void SetMultiPassTextureParams(s32 stages);
+void SetPerspectiveMode(s32 mode);
 void SetVertexFormat(s32 mode);
 void SetViewportHeight(f32 x);
 void pbInitDORegs(void);
@@ -77,9 +77,9 @@ void pbResetRender(void);
 void pbResetScreen(void);
 void pbResetStats(void);
 void pbResetText(void);
-s32 pbSetupPosLights(s32 arg0, s32 arg1, f32 (*arg2)[4], f32 radius);
+s32 pbSetupPosLights(s32 unused0, s32 unused1, f32 (*objMtx)[4], f32 radius);
 void pbTextureFormatTextureCache(s32 unused);
-void sSetTexture(s32 arg0, s32 arg1);
+void sSetTexture(s32 tex, s32 texmap);
 
 #ifdef __cplusplus
 }

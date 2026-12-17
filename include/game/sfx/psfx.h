@@ -134,15 +134,15 @@ void LoadPlyrData(s32 player, s32 type, s32 init);
 void ClearPlyrData(s32 idx);
 void ClearAllPlyrData(void);
 void PlayerSfxClearData(struct PlyrSfx *p, s32 n);
-void PlayerSfxInitData(struct Player *arg0, struct PlyrSfx *arg1, s32 arg2, void *arg3);
+void PlayerSfxInitData(struct Player *player, struct PlyrSfx *sfx, s32 count, void *hdr);
 void PlayerSfxInit(struct Player *ctx, struct PlyrSfx *e, void *arg);
 void PlayerDoWeapTrail(struct Player *player);
 s32 PlyrSfxDoDamageSub(struct Player *obj, struct PlyrDamage *e, s32 flag, f32 *offset);
 void PlyrSfxDoDamage(struct Player *obj, s32 idx, f32 t0, f32 t1,
                      struct Player *other, f32 *offset);
-s32 DoPlyrSfxSub(s32 *obj, s32 index, f32 *offset, s32 local, s32 arg4);
+s32 DoPlyrSfxSub(s32 *obj, s32 index, f32 *offset, s32 local, s32 effect);
 s32 DoPlyrSfx(struct Player *obj, struct PlyrSfx *info, f32 *pos, s32 flag, u32 flags, s32 idx);
-void PsfxDoParticle(struct Player *arg0, struct PlyrSfx *arg1, s32 arg2);
+void PsfxDoParticle(struct Player *player, struct PlyrSfx *sfx, s32 effect);
 
 #ifdef __cplusplus
 }

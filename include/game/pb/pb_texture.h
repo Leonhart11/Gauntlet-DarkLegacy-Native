@@ -49,11 +49,11 @@ void pbLoadLightMaps(void);
 void pbLoadPalettes(void);
 /* pbTexLoaded(s32, s32, s32) is not declared here: mb_blit.c calls it as
  * (u32, u16, s32), which schedules its call site differently. */
-void MBSetTexMipK(s32 arg0);
+void MBSetTexMipK(s32 k);
 s32 MBGetTexMipK(void);
-void pbRemoveAllTextures(s32 arg0);
-void pbGetCurrentTextureDim(s32 *arg0, s32 *arg1);
-void pbSetTexture(s32 arg0, s32 arg1);
+void pbRemoveAllTextures(s32 lock);
+void pbGetCurrentTextureDim(s32 *width, s32 *height);
+void pbSetTexture(s32 tex, s32 texmap);
 void pbResetTexture(void);
 void pbInitTexture(void);
 

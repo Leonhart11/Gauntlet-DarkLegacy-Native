@@ -206,21 +206,21 @@ char optstr_scroll_a1[9] = "SCROLL_A";
 char optstr_logo_burn1[11] = "LOGO_BURN1";
 char optstr_scroll_a2[9] = "SCROLL_A";
 char optstr_yesno[2][8] = {"No", "Yes"};
-OPTITEM optitems_8011DE50[3] = {
+OPTITEM optitems_title[3] = {
     {"Start", 11, 0, 0, 0x0, 0, 0, 0, 0},
     {"Options", 12, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU titlemenu_menu = {2, 1.2f, 0, -256, 304, -1, -1, optitems_8011DE50, 0, 0, titlemenu_rgb_off, titlemenu_rgb_on, titlemenu_rgb_hi, 1.0f, optstr_icon_arrow, 0.05f, -16, 0, -1, -1, 0, 0, 0, -1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTITEM optitems_8011DFA4[5] = {
+OPTMENU titlemenu_menu = {2, 1.2f, 0, -256, 304, -1, -1, optitems_title, 0, 0, titlemenu_rgb_off, titlemenu_rgb_on, titlemenu_rgb_hi, 1.0f, optstr_icon_arrow, 0.05f, -16, 0, -1, -1, 0, 0, 0, -1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTITEM optitems_options[5] = {
     {"Audio", 17, 0, 0, 0x0, 0, 0, 0, 0},
     {"Game Options", 16, 0, 0, 0x0, 0, 0, 0, 0},
     {"Compass", 20, 0, 0, 0x0, 0, 0, 0, 0},
     {"Controls", 21, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU optmenu_8011E058 = {5, 1.2f, "Options", 128, -1, -1, -1, optitems_8011DFA4, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optstr_icon_arrow, 0.05f, -16, optstr_scroll_a1, -1, 8, 480, 360, optstr_logo_burn1, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTITEM optitems_8011E140[6] = {
+OPTMENU optmenu_options = {5, 1.2f, "Options", 128, -1, -1, -1, optitems_options, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optstr_icon_arrow, 0.05f, -16, optstr_scroll_a1, -1, 8, 480, 360, optstr_logo_burn1, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTITEM optitems_tower[6] = {
     {"Settings", 12, 0, 0, 0x0, 0, 0, 0, 0},
     {"Manage Character", 13, 0, 0, 0x0, 0, 0, 0, 0},
     {"Shop", 14, 0, 0, 0x0, 0, 0, 0, 0},
@@ -228,111 +228,111 @@ OPTITEM optitems_8011E140[6] = {
     {"Quit Game", 37, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU optmenu_8011E218 = {3, 1.2f, "Tower Menu", 128, -1, -1, -1, optitems_8011E140, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optstr_icon_arrow, 0.05f, -16, optstr_scroll_a1, -1, 8, 480, 360, optstr_logo_burn1, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTITEM optitems_8011E300[4] = {
+OPTMENU optmenu_tower = {3, 1.2f, "Tower Menu", 128, -1, -1, -1, optitems_tower, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optstr_icon_arrow, 0.05f, -16, optstr_scroll_a1, -1, 8, 480, 360, optstr_logo_burn1, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTITEM optitems_settings[4] = {
     {"Audio", 17, 0, 0, 0x0, 0, 0, 0, 0},
     {"Compass", 20, 0, 0, 0x0, 0, 0, 0, 0},
     {"Controls", 21, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU optmenu_8011E390 = {6, 1.2f, "Settings", 128, -1, -1, -1, optitems_8011E300, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optstr_icon_arrow, 0.05f, -16, optstr_scroll_a1, -1, 8, 480, 360, optstr_logo_burn1, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTITEM optitems_8011E478[3] = {
+OPTMENU optmenu_settings = {6, 1.2f, "Settings", 128, -1, -1, -1, optitems_settings, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optstr_icon_arrow, 0.05f, -16, optstr_scroll_a1, -1, 8, 480, 360, optstr_logo_burn1, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTITEM optitems_game[3] = {
     {"Settings", 12, 0, 0, 0x0, 0, 0, 0, 0},
     {"Quit Level", 38, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU optmenu_8011E4E4 = {4, 1.2f, "Game Menu", 128, -1, -1, -1, optitems_8011E478, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optstr_icon_arrow, 0.05f, -16, optstr_scroll_a1, -1, 8, 480, 360, optstr_logo_burn1, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTITEM optitems_8011E5CC[3] = {
+OPTMENU optmenu_game = {4, 1.2f, "Game Menu", 128, -1, -1, -1, optitems_game, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optstr_icon_arrow, 0.05f, -16, optstr_scroll_a1, -1, 8, 480, 360, optstr_logo_burn1, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTITEM optitems_settings_nocompass[3] = {
     {"Audio", 17, 0, 0, 0x0, 0, 0, 0, 0},
     {"Controls", 21, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU optmenu_8011E638 = {7, 1.2f, "Settings", 128, -1, -1, -1, optitems_8011E5CC, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optstr_icon_arrow, 0.05f, -16, optstr_scroll_a1, -1, 8, 480, 360, optstr_logo_burn1, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTITEM optitems_8011E720[3] = {
+OPTMENU optmenu_settings_nocompass = {7, 1.2f, "Settings", 128, -1, -1, -1, optitems_settings_nocompass, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optstr_icon_arrow, 0.05f, -16, optstr_scroll_a1, -1, 8, 480, 360, optstr_logo_burn1, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTITEM optitems_gameopts[3] = {
     {"Difficulty", 18, 0, 0, 0x0, 0, 0, 0, 0},
     {"Multiplayer Mode", 19, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU optmenu_8011E78C = {9, 1.2f, "Game Options", 128, -1, -1, -1, optitems_8011E720, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optstr_icon_arrow, 0.05f, -16, optstr_scroll_a1, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTITEM optitems_8011E874[3] = {
+OPTMENU optmenu_gameopts = {9, 1.2f, "Game Options", 128, -1, -1, -1, optitems_gameopts, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optstr_icon_arrow, 0.05f, -16, optstr_scroll_a1, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTITEM optitems_abort[3] = {
     {"No", -1, 0, 0, 0x0, 0, 0, 0, 0},
     {"Yes", 38, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU optmenu_8011E8E0 = {20, 1.2f, "Abort Level?", -256, -1, -1, -1, optitems_8011E874, 96, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optstr_icon_arrow, 0.05f, -16, optstr_scroll_a2, -1, 64, 320, 220, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTMENU optmenu_8011E9C8 = {8, 1.2f, "Audio", 128, 108, -1, -1, optitems_audio, 245, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 0.8f, optstr_icon_arrow, 0.05f, -16, optstr_scroll_a2, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTITEM optitems_8011EAB0[3] = {
+OPTMENU optmenu_abort = {20, 1.2f, "Abort Level?", -256, -1, -1, -1, optitems_abort, 96, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optstr_icon_arrow, 0.05f, -16, optstr_scroll_a2, -1, 64, 320, 220, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTMENU optmenu_audio = {8, 1.2f, "Audio", 128, 108, -1, -1, optitems_audio, 245, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 0.8f, optstr_icon_arrow, 0.05f, -16, optstr_scroll_a2, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTITEM optitems_quit[3] = {
     {"No", -1, 0, 0, 0x0, 0, 0, 0, 0},
     {"Yes", 37, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU optmenu_8011EB1C = {19, 1.2f, "Quit Game?", -256, -1, -1, -1, optitems_8011EAB0, 96, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optstr_icon_arrow, 0.05f, -16, optstr_scroll_a2, -1, 64, 320, 220, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTITEM optitems_8011EC04[4] = {
+OPTMENU optmenu_quit = {19, 1.2f, "Quit Game?", -256, -1, -1, -1, optitems_quit, 96, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optstr_icon_arrow, 0.05f, -16, optstr_scroll_a2, -1, 64, 320, 220, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTITEM optitems_difficulty[4] = {
     {"Easy", 28, 0, 0, 0x0, 0, 0, 0, 0},
     {"Medium", 29, 0, 0, 0x0, 0, 0, 0, 0},
     {"Hard", 30, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU optmenu_8011EC94 = {10, 1.2f, "Difficulty", 128, -1, -1, -1, optitems_8011EC04, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optstr_icon_arrow, 0.05f, -16, optstr_scroll_a1, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTITEM optitems_8011ED7C[4] = {
+OPTMENU optmenu_difficulty = {10, 1.2f, "Difficulty", 128, -1, -1, -1, optitems_difficulty, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optstr_icon_arrow, 0.05f, -16, optstr_scroll_a1, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTITEM optitems_multiplayer[4] = {
     {"Normal", 28, 0, 0, 0x0, 0, 0, 0, 0},
     {"Shots Stun Other Players", 29, 0, 0, 0x0, 0, 0, 0, 0},
     {"Shots Hurt Other Players", 30, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU optmenu_8011EE0C = {11, 1.2f, "Multiplayer Mode", 128, -1, -1, -1, optitems_8011ED7C, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 0.667f, optstr_icon_arrow, 0.05f, -16, optstr_scroll_a1, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTITEM optitems_8011EEF4[3] = {
+OPTMENU optmenu_multiplayer = {11, 1.2f, "Multiplayer Mode", 128, -1, -1, -1, optitems_multiplayer, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 0.667f, optstr_icon_arrow, 0.05f, -16, optstr_scroll_a1, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTITEM optitems_compass[3] = {
     {"Hide", 32, 0, 0, 0x0, 0, 0, 0, 0},
     {"Show", 31, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU optmenu_8011EF60 = {12, 1.2f, "Compass", 128, -1, -1, -1, optitems_8011EEF4, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optstr_icon_arrow, 0.05f, -16, optstr_scroll_a1, -1, 8, 480, 360, optstr_logo_burn1, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTMENU optmenu_compass = {12, 1.2f, "Compass", 128, -1, -1, -1, optitems_compass, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optstr_icon_arrow, 0.05f, -16, optstr_scroll_a1, -1, 8, 480, 360, optstr_logo_burn1, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
 char optstr_styles[4][16] = {"Default", "Arcade", "Robotron", "One Handed"};
-OPTITEM optitems_8011F088[5] = {
+OPTITEM optitems_controls[5] = {
     {"Style ", 33, 0, 0, 0x0, 0, 0, 0, 0},
     {"Rumble Feature ", 34, 0, 0, 0x0, 0, 0, 0, 0},
     {"Auto Aim ", 35, 0, 0, 0x0, 0, 0, 0, 0},
     {"Auto Attack ", 36, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU optmenu_8011F13C = {13, 1.2f, "Controls", 128, -1, -1, -1, optitems_8011F088, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optstr_icon_arrow, 0.05f, -16, optstr_scroll_a2, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTITEM optitems_8011F224[2] = {
+OPTMENU optmenu_controls = {13, 1.2f, "Controls", 128, -1, -1, -1, optitems_controls, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optstr_icon_arrow, 0.05f, -16, optstr_scroll_a2, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTITEM optitems_ctlstyle[2] = {
     {optstr_styles[0], 33, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU optmenu_8011F26C = {14, 1.2f, "Control Style", -256, 265, -1, -1, optitems_8011F224, 502, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optstr_icon_arrow, 0.05f, -48, optstr_scroll_a2, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTITEM optitems_8011F354[3] = {
+OPTMENU optmenu_ctlstyle = {14, 1.2f, "Control Style", -256, 265, -1, -1, optitems_ctlstyle, 502, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optstr_icon_arrow, 0.05f, -48, optstr_scroll_a2, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTITEM optitems_rumble[3] = {
     {"Off", 26, 0, 0, 0x0, 0, 0, 0, 0},
     {"On", 28, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU optmenu_8011F3C0 = {15, 1.2f, "Rumble Feature", 128, -1, -1, -1, optitems_8011F354, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optstr_icon_arrow, 0.05f, -16, optstr_scroll_a1, -1, 8, 480, 360, optstr_logo_burn1, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTITEM optitems_8011F4A8[3] = {
+OPTMENU optmenu_rumble = {15, 1.2f, "Rumble Feature", 128, -1, -1, -1, optitems_rumble, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optstr_icon_arrow, 0.05f, -16, optstr_scroll_a1, -1, 8, 480, 360, optstr_logo_burn1, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTITEM optitems_autoaim[3] = {
     {"On", 27, 0, 0, 0x0, 0, 0, 0, 0},
     {"Off", 26, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU optmenu_8011F514 = {16, 1.2f, "Auto Aim", 128, -1, -1, -1, optitems_8011F4A8, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optstr_icon_arrow, 0.05f, -16, optstr_scroll_a1, -1, 8, 480, 360, optstr_logo_burn1, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTITEM optitems_8011F5FC[3] = {
+OPTMENU optmenu_autoaim = {16, 1.2f, "Auto Aim", 128, -1, -1, -1, optitems_autoaim, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optstr_icon_arrow, 0.05f, -16, optstr_scroll_a1, -1, 8, 480, 360, optstr_logo_burn1, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTITEM optitems_autoattack[3] = {
     {"On", 27, 0, 0, 0x0, 0, 0, 0, 0},
     {"Off", 26, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU optmenu_8011F668 = {17, 1.2f, "Auto Attack", 128, -1, -1, -1, optitems_8011F5FC, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optstr_icon_arrow, 0.05f, -16, optstr_scroll_a1, -1, 8, 480, 360, optstr_logo_burn1, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTITEM optitems_8011F750[5] = {
+OPTMENU optmenu_autoattack = {17, 1.2f, "Auto Attack", 128, -1, -1, -1, optitems_autoattack, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optstr_icon_arrow, 0.05f, -16, optstr_scroll_a1, -1, 8, 480, 360, optstr_logo_burn1, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTITEM optitems_hint[5] = {
     {"General Hints", 39, 0, 0, 0x0, 0, 0, 0, 0},
     {"Guardians", 40, 0, 0, 0x0, 0, 0, 0, 0},
     {"Items of Legend", 41, 0, 0, 0x0, 0, 0, 0, 0},
     {"Runestones", 42, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU hintmenu_menu = {22, 1.2f, "How Can I Help You?", 128, -1, -1, -1, optitems_8011F750, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optstr_icon_arrow, 0.05f, -16, optstr_scroll_a1, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTITEM optitems_8011F8EC[1] = {
+OPTMENU hintmenu_menu = {22, 1.2f, "How Can I Help You?", 128, -1, -1, -1, optitems_hint, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optstr_icon_arrow, 0.05f, -16, optstr_scroll_a1, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTITEM optitems_empty[1] = {
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU optmenu_8011F910 = {23, 0.8f, "", 192, -1, -1, -1, optitems_8011F8EC, 113, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 0.667f, 0, 0.05f, -16, optstr_scroll_a1, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTMENU optmenu_empty = {23, 0.8f, "", 192, -1, -1, -1, optitems_empty, 113, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 0.667f, 0, 0.05f, -16, optstr_scroll_a1, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
 s32 rune_idx_table[13] = {8, 9, 4, 1, 2, 3, 10, 7, 5, 6, 11, 12, 13};
-f32 opt_vec_8011FA2C[3] = {1.0f, 1.0f, 1.0f};
+f32 icon_pyrscale[3] = {1.0f, 1.0f, 1.0f}; /* Xbox OPTIONS.OBJ: icon_pyrscale sits between optplyr_scale and slider_dxl; GC keeps that .sdata run (options_level .. slider_dxr) in the same order minus this 12-byte array, which stays in .data */
 CTLLABEL ctl_label_pos[16] = {{2, -125, 108}, {2, -142, 128}, {2, -155, 145}, {2, -155, 174}, {2, -152, 200}, {2, -136, 223}, {1, -26, 256}, {1, 30, 256}, {2, -72, 245}, {0, 72, 245}, {0, 127, 110}, {0, 140, 128}, {0, 136, 148}, {0, 156, 168}, {0, 136, 191}, {0, 160, 222}};
 CTLBLIT ctl_blits[3] = {{"CONTROLER_1", 96, 104, -1, -1, 0}, {"CONTROLER_2", 352, 104, -1, -1, 0}, {"CONTROLER_3", 128, 232, -1, -1, 0}};
 /* ---- .sdata ---- */
@@ -395,8 +395,8 @@ char optglobals[0x40];
 OPTMENU *optionsStack[16];
 GameOpts optionsAudioAndPrefs30;
 
-s32 HintMenu(s32 arg0) {
-    if (arg0 < 0) {
+s32 HintMenu(s32 player) {
+    if (player < 0) {
         hints_inited = 0;
         return 0;
     }
@@ -411,7 +411,7 @@ s32 HintMenu(s32 arg0) {
     next_legend_hint(0);
     next_rune_hint(0);
     optmenu_nochoice = 0;
-    start_optmenu(&hintmenu_menu, arg0);
+    start_optmenu(&hintmenu_menu, player);
     return 1;
 }
 
@@ -423,10 +423,10 @@ void TitleMenuEnd(void) {
     optmenu_abortall = 0;
 }
 
-s32 TitleMenu(s32 arg0) {
+s32 TitleMenu(s32 y) {
     s32 ret;
 
-    titlemenu_menu.y = arg0;
+    titlemenu_menu.y = y;
     ret = 0;
     if (optmenu_abortall != 0 && options_state == 0) {
         return 2;
@@ -443,9 +443,9 @@ s32 TitleMenu(s32 arg0) {
 }
 
 
-void TitleMenuInit(s32 arg0) {
+void TitleMenuInit(s32 player) {
     optmenu_nochoice = 0;
-    start_optmenu(&titlemenu_menu, arg0);
+    start_optmenu(&titlemenu_menu, player);
 }
 
 
@@ -1075,7 +1075,7 @@ s32 DoOptions(void) {
 }
 
 
-s32 OptionsStart(s32 arg0) {
+s32 OptionsStart(s32 player) {
     OPTITEM *e;
     s32 i;
 
@@ -1085,16 +1085,16 @@ s32 OptionsStart(s32 arg0) {
     optmenu_nochoice = 0;
     switch (gGameMode) {
     case 0x8009:
-        start_optmenu(&optmenu_8011E058, arg0);
+        start_optmenu(&optmenu_options, player);
         break;
     case 0x4010:
         if (sLastWorldLevel == sWorldDataConst) {
-            start_optmenu(&optmenu_8011E218, arg0);
+            start_optmenu(&optmenu_tower, player);
         } else {
-            start_optmenu(&optmenu_8011E4E4, arg0);
+            start_optmenu(&optmenu_game, player);
             i = 0;
             while (1) {
-                e = &optmenu_8011E4E4.items[i];
+                e = &optmenu_game.items[i];
                 if (e->text == NULL) {
                     break;
                 }
@@ -1154,7 +1154,7 @@ void do_screenmenu(void) {
 
 #define CTL_RGB(d) ((u8)((s32 *)((d) + 0xE4))[2] | ((u8)((s32 *)((d) + 0xE4))[0] << 16 | (u8)((s32 *)((d) + 0xE4))[1] << 8))
 
-void do_controlsmenu(OPTMENU *menu, s32 arg1) {
+void do_controlsmenu(OPTMENU *menu, s32 player) {
     u8 *d = (u8 *)optitems_audio;
     s32 j;
     s32 font;
@@ -1168,7 +1168,7 @@ void do_controlsmenu(OPTMENU *menu, s32 arg1) {
     s32 y;
     u32 color;
 
-    if (arg1 >= 0) {
+    if (player >= 0) {
         font = control_style;
         for (i = 0; i < 3; i++) {
             s = &((CTLBLIT *)(d + 0x1DD8))[i];
@@ -1245,53 +1245,53 @@ void do_audiomenu(OPTMENU *obj) {
 
 static const char sFontParch[] = "FONT32_PARCH";
 
-void position_audioslider(VolumeBar *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5) {
+void position_audioslider(VolumeBar *bar, s32 x, s32 y, s32 width, s32 unused, s32 fade) {
     s32 temp;
     s32 fillWidth;
     s32 alpha;
     s32 pos[2];
 
-    temp = (arg3 * arg0->value) / 255;
+    temp = (width * bar->value) / 255;
     fillWidth = temp;
     if (temp < 1) {
         fillWidth = 1;
     }
-    mbBlitInit3414(arg0->win[0], 0);
-    mbBlitInit3414(arg0->win[4], 0);
-    mbBlitInit3414(arg0->win[1], 0);
-    mbBlitInit3414(arg0->win[2], 0);
-    mbBlitInit3414(arg0->win[3], 0);
-    mbBlitCalcWidth(arg0->win[0], arg1 + slider_dxl, arg2, -1.0f);
-    mbBlitCalcWidth(arg0->win[4], arg1 + arg3 + slider_dxr, arg2, -1.0f);
-    mbBlitCalcWidth(arg0->win[1], arg1, arg2 + 0xB, -1.0f);
-    mbBlitProject(arg0->win[1], arg3, 0x20);
-    mbBlitCalcWidth(arg0->win[2], arg1, arg2 + 0xF, -1.0f);
-    mbBlitProject(arg0->win[2], fillWidth, 0x20);
-    mbBlitCalcWidth(arg0->win[3], arg1 + fillWidth - 0x14, arg2 + 2, -1.0f);
-    alpha = arg5 * 100;
-    MBBlitSetAlpha(arg0->win[0], alpha);
-    MBBlitSetAlpha(arg0->win[4], alpha);
-    MBBlitSetAlpha(arg0->win[1], arg5 * 150);
-    MBBlitSetAlpha(arg0->win[2], arg5 * 160);
-    MBBlitSetAlpha(arg0->win[3], alpha);
+    mbBlitInit3414(bar->win[0], 0);
+    mbBlitInit3414(bar->win[4], 0);
+    mbBlitInit3414(bar->win[1], 0);
+    mbBlitInit3414(bar->win[2], 0);
+    mbBlitInit3414(bar->win[3], 0);
+    mbBlitCalcWidth(bar->win[0], x + slider_dxl, y, -1.0f);
+    mbBlitCalcWidth(bar->win[4], x + width + slider_dxr, y, -1.0f);
+    mbBlitCalcWidth(bar->win[1], x, y + 0xB, -1.0f);
+    mbBlitProject(bar->win[1], width, 0x20);
+    mbBlitCalcWidth(bar->win[2], x, y + 0xF, -1.0f);
+    mbBlitProject(bar->win[2], fillWidth, 0x20);
+    mbBlitCalcWidth(bar->win[3], x + fillWidth - 0x14, y + 2, -1.0f);
+    alpha = fade * 100;
+    MBBlitSetAlpha(bar->win[0], alpha);
+    MBBlitSetAlpha(bar->win[4], alpha);
+    MBBlitSetAlpha(bar->win[1], fade * 150);
+    MBBlitSetAlpha(bar->win[2], fade * 160);
+    MBBlitSetAlpha(bar->win[3], alpha);
 }
 
 
-void start_audioslider(VolumeBar *arg0) {
-    arg0->win[1] = MBNewBlit("empty_bar", 0, 0);
-    arg0->win[2] = MBNewBlit("pink_bar", 0, 0);
-    arg0->win[0] = MBNewBlit("marker_left", 0, 0);
-    arg0->win[4] = MBNewBlit("marker_right", 0, 0);
-    arg0->win[3] = MBNewBlit("slider", 0, 0);
-    mbBlitInit3414(arg0->win[0], 1);
-    mbBlitInit3414(arg0->win[4], 1);
-    mbBlitInit3414(arg0->win[1], 1);
-    mbBlitInit3414(arg0->win[2], 1);
-    mbBlitInit3414(arg0->win[3], 1);
+void start_audioslider(VolumeBar *bar) {
+    bar->win[1] = MBNewBlit("empty_bar", 0, 0);
+    bar->win[2] = MBNewBlit("pink_bar", 0, 0);
+    bar->win[0] = MBNewBlit("marker_left", 0, 0);
+    bar->win[4] = MBNewBlit("marker_right", 0, 0);
+    bar->win[3] = MBNewBlit("slider", 0, 0);
+    mbBlitInit3414(bar->win[0], 1);
+    mbBlitInit3414(bar->win[4], 1);
+    mbBlitInit3414(bar->win[1], 1);
+    mbBlitInit3414(bar->win[2], 1);
+    mbBlitInit3414(bar->win[3], 1);
 }
 
 
-s32 do_optmenu(OPTMENU *obj, s32 arg1) {
+s32 do_optmenu(OPTMENU *obj, s32 navigate) {
     u32 held;
     u32 pressed;
     s32 n;
@@ -1367,7 +1367,7 @@ s32 do_optmenu(OPTMENU *obj, s32 arg1) {
     if (held & 0x2000000C) {
         return 4;
     }
-    if (arg1 != 0 && obj->items[0].text != 0) {
+    if (navigate != 0 && obj->items[0].text != 0) {
         if (held & 0x800000C0) {
             start = obj->sel;
             do {
@@ -1765,22 +1765,22 @@ void show_optmenu(OPTMENU *menu) {
 #pragma pop
 
 /* same as remove_optmenu */
-inline void remove_optmenu_copy(OPTMENU *arg0) {
-    AtreeDelete((atree *)&arg0->anim);
-    if (arg0->icon_node != NULL) {
-        arg0->icon_node = (void *)MBRemoveNode((mbnode *)arg0->icon_node, 1);
+inline void remove_optmenu_copy(OPTMENU *menu) {
+    AtreeDelete((atree *)&menu->anim);
+    if (menu->icon_node != NULL) {
+        menu->icon_node = (void *)MBRemoveNode((mbnode *)menu->icon_node, 1);
     }
-    if (arg0->title_blit != NULL) {
-        arg0->title_blit = MBRemoveBlit(arg0->title_blit);
+    if (menu->title_blit != NULL) {
+        menu->title_blit = MBRemoveBlit(menu->title_blit);
     }
-    if (arg0->burn_blit != NULL) {
-        arg0->burn_blit = MBRemoveBlit(arg0->burn_blit);
+    if (menu->burn_blit != NULL) {
+        menu->burn_blit = MBRemoveBlit(menu->burn_blit);
     }
-    arg0->active = 0;
-    arg0->finish_timer = 0;
+    menu->active = 0;
+    menu->finish_timer = 0;
 }
 
-void end_optmenu(s32 arg0, s32 arg1) {
+void end_optmenu(s32 dir, s32 mode) {
     OPTMENU *obj;
     s32 release = 1;
     OPTMENU *top;
@@ -1790,7 +1790,7 @@ void end_optmenu(s32 arg0, s32 arg1) {
     if (options_level < 0 || optionsStack[options_level] == NULL) {
         FatalError("end_optmenu called with bad options_level", 0x800000);
     }
-    if (arg1 < 0) {
+    if (mode < 0) {
         for (i = 0; i < options_level; i++) {
             if (optionsStack[i] != NULL) {
                 remove_optmenu_copy(optionsStack[i]);
@@ -1807,12 +1807,12 @@ void end_optmenu(s32 arg0, s32 arg1) {
     if (obj->burn_blit != NULL) {
         obj->burn_blit = MBRemoveBlit(obj->burn_blit);
     }
-    if (arg1 <= 0 && (obj->flags & 0x20)) {
+    if (mode <= 0 && (obj->flags & 0x20)) {
         obj->finish_timer = 1;
     } else {
         remove_optmenu_copy(obj);
     }
-    if (arg0 < 0) {
+    if (dir < 0) {
         options_level--;
         top = optionsStack[options_level];
         if (options_level >= 0) {
@@ -1820,8 +1820,8 @@ void end_optmenu(s32 arg0, s32 arg1) {
         } else {
             options_state = 1;
         }
-        if (arg1 <= 0 && obj->title_blit != NULL &&
-            (arg1 < 0 || options_level < 0 || top->blit_name == 0)) {
+        if (mode <= 0 && obj->title_blit != NULL &&
+            (mode < 0 || options_level < 0 || top->blit_name == 0)) {
             ret = StartFireScroll(obj->blit_name, -1, obj->bx, obj->by, obj->bw, obj->bh, 0, 0.0f);
             MBBlitOrder(ret, obj->title_blit);
             release = 0;
@@ -1871,19 +1871,19 @@ s32 finish_optmenu(OPTMENU *obj, s32 force) {
     return 1;
 }
 
-void remove_optmenu(OPTMENU *arg0) {
-    AtreeDelete((atree *)&arg0->anim);
-    if (arg0->icon_node != NULL) {
-        arg0->icon_node = (void *)MBRemoveNode((mbnode *)arg0->icon_node, 1);
+void remove_optmenu(OPTMENU *menu) {
+    AtreeDelete((atree *)&menu->anim);
+    if (menu->icon_node != NULL) {
+        menu->icon_node = (void *)MBRemoveNode((mbnode *)menu->icon_node, 1);
     }
-    if (arg0->title_blit != NULL) {
-        arg0->title_blit = MBRemoveBlit(arg0->title_blit);
+    if (menu->title_blit != NULL) {
+        menu->title_blit = MBRemoveBlit(menu->title_blit);
     }
-    if (arg0->burn_blit != NULL) {
-        arg0->burn_blit = MBRemoveBlit(arg0->burn_blit);
+    if (menu->burn_blit != NULL) {
+        menu->burn_blit = MBRemoveBlit(menu->burn_blit);
     }
-    arg0->active = 0;
-    arg0->finish_timer = 0;
+    menu->active = 0;
+    menu->finish_timer = 0;
 }
 
 
@@ -1894,9 +1894,9 @@ void end_all_optmenus(void) {
 }
 
 
-void start_optmenu(OPTMENU *arg0, s32 arg1) {
+void start_optmenu(OPTMENU *menu, s32 player) {
     ClearAllPlayerControls(2);
-    if (arg0 != NULL) {
+    if (menu != NULL) {
         if (options_level >= 0) {
             end_optmenu(1, 0);
         }
@@ -1904,7 +1904,7 @@ void start_optmenu(OPTMENU *arg0, s32 arg1) {
     } else {
         end_optmenu(-1, 0);
         if (options_level >= 0) {
-            arg0 = optionsStack[options_level];
+            menu = optionsStack[options_level];
         } else {
             return;
         }
@@ -1912,10 +1912,10 @@ void start_optmenu(OPTMENU *arg0, s32 arg1) {
     if (options_level >= 4) {
         FatalError("OPTONS_MAXLEVEL EXCEEDED MAX", 0x800000);
     }
-    optionsStack[options_level] = arg0;
-    options_state = arg0->state;
-    start_optmenu_nostack(arg0, arg1);
-    arg0->active = options_level + 1;
+    optionsStack[options_level] = menu;
+    options_state = menu->state;
+    start_optmenu_nostack(menu, player);
+    menu->active = options_level + 1;
 }
 
 
@@ -2012,7 +2012,7 @@ void start_optmenu_nostack(OPTMENU *obj, s32 id) {
     }
 }
 
-void next_rune_hint(s32 arg0)
+void next_rune_hint(s32 advance)
 {
   s32 ret = 0;
   s32 i;
@@ -2021,7 +2021,7 @@ void next_rune_hint(s32 arg0)
   s32 mask;
   PLAYERREC *base;
   PLAYERREC *p;
-  if (arg0 == 0)
+  if (advance == 0)
   {
     k = -1;
     rune_hint_index = k;
@@ -2082,14 +2082,14 @@ void next_rune_hint(s32 arg0)
   rune_hint_pass = ret + 1;
 }
 
-void next_legend_hint(s32 arg0) {
+void next_legend_hint(s32 advance) {
     s32 result = 0;
     s32 i;
     s32 id;
     s32 next;
     s32 j;
 
-    if (arg0 == 0) {
+    if (advance == 0) {
         legend_hint_index = 0;
         legend_hint_num = 0;
         return;
@@ -2134,14 +2134,14 @@ retry:
     legend_hint_pass = result + 1;
 }
 
-void next_boss_hint(s32 arg0) {
+void next_boss_hint(s32 advance) {
     s32 result = 0;
     s32 i;
     s32 id;
     s32 next;
     s32 j;
 
-    if (arg0 == 0) {
+    if (advance == 0) {
         boss_hint_index = 0;
         boss_hint_num = 0;
         return;
@@ -2187,10 +2187,10 @@ retry:
 }
 
 
-void next_general_hint(s32 arg0) {
+void next_general_hint(s32 advance) {
     s32 count;
 
-    if (arg0 == 0) {
+    if (advance == 0) {
         general_hint_index = -1;
         general_hint_num = -1;
         return;

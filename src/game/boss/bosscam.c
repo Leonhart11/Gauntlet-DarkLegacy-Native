@@ -80,7 +80,7 @@ void BossCamLimitAttn(f32 *);
 void BossCamBossCalc(void);
 void BossCamPlayerCalc(void);
 void BossCameraStart(void);
-f32 LimitCamVal2(f32 *arg0, s32 wrap, f32 cur, f32 target, f32 min, f32 max, f32 rate, f32 scale);
+f32 LimitCamVal2(f32 *vel, s32 wrap, f32 cur, f32 target, f32 min, f32 max, f32 rate, f32 scale);
 
 static inline f32 sqrtf_inline(f32 x) {
     volatile f32 y;
@@ -221,13 +221,13 @@ void TriggerCameraEnd(void) {
     gTriggerCameraObject = 0;
 }
 
-void TriggerCameraActivate(u8 *arg0, f32 *arg1, f32 *arg2, s32 arg3, s32 arg4, s32 arg5) {
+void TriggerCameraActivate(u8 *obj, f32 *pos, f32 *pyr, s32 time, s32 delay, s32 hold) {
     f32 q[4];
     s32 n;
 
-    if (arg3 >= 0) {
-        if (arg3 != 0) {
-            n = arg3 * 6;
+    if (time >= 0) {
+        if (time != 0) {
+            n = time * 6;
         } else {
             n = 0x28;
         }
@@ -240,19 +240,19 @@ void TriggerCameraActivate(u8 *arg0, f32 *arg1, f32 *arg2, s32 arg3, s32 arg4, s
     if (gTriggerCameraState == 2) {
         DisablePlayerControls();
     }
-    gTriggerCameraDelay = arg4;
-    gTriggerCameraHoldTimer = arg5;
-    gTriggerCameraObject = (WorldObj *)arg0;
-    YawVec3(gZAxis, q, 3.141592654 - arg2[1]);
-    PitchVec3(q, q, arg2[0]);
-    gTriggerCameraMatrix.m[3][0] = arg1[0];
-    gTriggerCameraMatrix.m[3][1] = arg1[1];
-    gTriggerCameraMatrix.m[3][2] = arg1[2];
+    gTriggerCameraDelay = delay;
+    gTriggerCameraHoldTimer = hold;
+    gTriggerCameraObject = (WorldObj *)obj;
+    YawVec3(gZAxis, q, 3.141592654 - pyr[1]);
+    PitchVec3(q, q, pyr[0]);
+    gTriggerCameraMatrix.m[3][0] = pos[0];
+    gTriggerCameraMatrix.m[3][1] = pos[1];
+    gTriggerCameraMatrix.m[3][2] = pos[2];
     LookInDirection(q, (f32 *)&gTriggerCameraMatrix);
     vibrators_off();
 }
 
-s32 CameraLimitPlayerDpos(s32 idx, f32 *pos, s32 arg2) {
+s32 CameraLimitPlayerDpos(s32 idx, f32 *pos, s32 slide) {
     s32 result;
     s32 *obj;
     f32 y;
@@ -265,11 +265,11 @@ s32 CameraLimitPlayerDpos(s32 idx, f32 *pos, s32 arg2) {
             (gBossType == 0x29 || gBossType == 0x25 || (s32)gBossType == 0x24) &&
             IsGoldActive() != 0 && BOSS_CAM_TEST == 0) {
         } else {
-            CamLimitPlayerDpos((u8 *)gGameCamera, (u8 *)obj, pos, arg2);
+            CamLimitPlayerDpos((u8 *)gGameCamera, (u8 *)obj, pos, slide);
             pos[1] = y;
         }
     } else if (debugcam_mode == 2) {
-        result = StdCamLimitPlayerDpos((struct NcPlayer *)obj, pos, arg2);
+        result = StdCamLimitPlayerDpos((struct NcPlayer *)obj, pos, slide);
     } else {
         result = camera_debug_supervisor(*obj, pos);
         pos[1] = y;
@@ -757,7 +757,7 @@ void BossCamBossCalc(void) {
     }
 }
 
-static inline f32 MinPlayerDist_8001D750(f32 *cam) {
+static inline f32 GetPlayerViewDistCopy(f32 *cam) {
     f32 pt[3];
     f32 minDist;
     f32 d;
@@ -779,7 +779,7 @@ static inline f32 MinPlayerDist_8001D750(f32 *cam) {
 }
 
 
-static inline void CamFollow_8001D750(f32 *pos, f32 yaw, f32 dist, f32 pitch) {
+static inline void CamFollow(f32 *pos, f32 yaw, f32 dist, f32 pitch) {
     gGameCamera[0xA4 / 4] = pos[0];
     gGameCamera[0xA8 / 4] = pos[1];
     gGameCamera[0xAC / 4] = pos[2];
@@ -831,7 +831,7 @@ void BossCamPlayerCalc(void) {
     }
 
     flags = gBossCamParams->flags & ~0x300;
-    gGameCamera[0x100 / 4] = MinPlayerDist_8001D750(gGameCamera);
+    gGameCamera[0x100 / 4] = GetPlayerViewDistCopy(gGameCamera);
     d = gGameCamera[0x100 / 4];
     dist = gGameCamera[0xF4 / 4];
     if (d < 0.0f) {
@@ -861,7 +861,7 @@ void BossCamPlayerCalc(void) {
     if (gBossCamActive == 0) {
         SnapCam(pos);
     } else {
-        CamFollow_8001D750(pos, yaw, target, pitch);
+        CamFollow(pos, yaw, target, pitch);
     }
 }
 
@@ -967,7 +967,7 @@ void BossCameraStart(void) {
         gGameCamera[0x108 / 4] = gGameCamera[0xF8 / 4] = gGameCamera[0xF0 / 4] = 0.0f;
 }
 
-f32 GetPlayerViewDist(f32 *arg0) {
+f32 GetPlayerViewDist(f32 *cam) {
     f32 r;
     f32 d;
     f32 best;
@@ -984,7 +984,7 @@ f32 GetPlayerViewDist(f32 *arg0) {
             v[1] = p->col_pos[1] + p->dpos[1];
             v[2] = p->col_pos[2] + p->dpos[2];
             r = p->col_height;
-            MulBodyVecMat4(v, gPlayerViewPos, arg0);
+            MulBodyVecMat4(v, gPlayerViewPos, cam);
             d = PointViewDist(gPlayerViewPos, r);
             if (d < best) {
                 best = d;
@@ -1207,7 +1207,7 @@ void GameCameraInit(void) {
     gCameraWindowScaleX = 1.0f;
 }
 
-f32 LimitCamVal2(f32 *arg0, s32 wrap, f32 cur, f32 target, f32 min, f32 max, f32 rate, f32 scale) {
+f32 LimitCamVal2(f32 *vel, s32 wrap, f32 cur, f32 target, f32 min, f32 max, f32 rate, f32 scale) {
     f32 ad;
     f32 av;
     f32 v;
@@ -1223,7 +1223,7 @@ f32 LimitCamVal2(f32 *arg0, s32 wrap, f32 cur, f32 target, f32 min, f32 max, f32
     }
     ad = fabsf_ptr(d);
     n = (g = gClockFrameStep) * (scale * max);
-    av = fabsf_inline(v = *arg0);
+    av = fabsf_inline(v = *vel);
     if (scale > 0.0 && av < n && ad < n) {
         n = 0.0f;
     } else if (ad < g * (av + half)) {
@@ -1248,7 +1248,7 @@ f32 LimitCamVal2(f32 *arg0, s32 wrap, f32 cur, f32 target, f32 min, f32 max, f32
         }
         n = (n < min) ? min : (n > max) ? max : n;
     }
-    *arg0 = n;
+    *vel = n;
     cur += n * gClockFrameStep;
     return cur;
 }

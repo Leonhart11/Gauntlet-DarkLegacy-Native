@@ -463,7 +463,7 @@ s32 hide_rune_stones(void *arg) {
     return result;
 }
 
-void calc_good_wiz_attn(s32 arg0, s32 arg1) {
+void calc_good_wiz_attn(s32 snap, s32 next) {
         f32 delta;
     f32 max;
     s32 i;
@@ -472,7 +472,7 @@ void calc_good_wiz_attn(s32 arg0, s32 arg1) {
     f32 v2[4];
     Player *p;
 
-    if (arg1 != 0 || good_wiz_plyr_attn < 0 || gPlayers[good_wiz_plyr_attn].state != 1) {
+    if (next != 0 || good_wiz_plyr_attn < 0 || gPlayers[good_wiz_plyr_attn].state != 1) {
         for (i = 0; i < 4; i++) {
             if (++good_wiz_plyr_attn >= 4) {
                 good_wiz_plyr_attn = 0;
@@ -488,7 +488,7 @@ void calc_good_wiz_attn(s32 arg0, s32 arg1) {
     p = gPlayers;
     p += good_wiz_plyr_attn;
     delta = atan2(p->pos[0] - gGoodWiz.worldmat[12], p->pos[2] - gGoodWiz.worldmat[14]) - good_wiz_yaw;
-    if (arg0 == 0) {
+    if (snap == 0) {
         max = 1.570796327 * gClockFrameStep;
         if (delta > max) {
             delta = max;
@@ -548,7 +548,7 @@ s32 do_gamemovie(void) {
     return 0;
 }
 
-s32 init_gamemovie(s32 arg0) {
+s32 init_gamemovie(s32 event) {
     gGameMode = 0x400E;
     movieactive = 0;
     AudioStopSelect();
@@ -557,11 +557,11 @@ s32 init_gamemovie(s32 arg0) {
     delete_map_blits();
     movie_state = 1;
     if (attract_skip == 0 && !(gControllerButtons & 0x10) && level_exit_code == 0) {
-        if (arg0 == 0x2C) {
+        if (event == 0x2C) {
             PlayVQMovie("victory");
             movieactive = 0;
             movie_state = 2;
-        } else if (arg0 == 0x2B) {
+        } else if (event == 0x2B) {
             PlayVQMovie("garm");
             movieactive = 0;
             movie_state = 2;
@@ -601,7 +601,7 @@ void CaptionTextReset(void) {
     caption_timer = 0x3C;
 }
 
-s32 CaptionText(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
+s32 CaptionText(s32 list, s32 msg, s32 line, s32 time, s32 y) {
     s32 msgFont;
     f32 scale;
     char *ptr;
@@ -609,20 +609,20 @@ s32 CaptionText(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
     s32 result;
 
     scale = 0.667f;
-    if (arg2 >= 0) {
-        caption_line = arg2;
+    if (line >= 0) {
+        caption_line = line;
         caption_page = 0;
     }
-    ptr = GetScrollText(arg0, arg1, caption_line, &msgFont);
-    scale *= GetScrollScale(arg0, arg1, caption_line);
-    result = CaptionTextSub(ptr, msgFont, arg3, arg4, scale);
-    if (result != 0 && arg2 < 0) {
-        n = ScrollTextNum(arg0, arg1);
+    ptr = GetScrollText(list, msg, caption_line, &msgFont);
+    scale *= GetScrollScale(list, msg, caption_line);
+    result = CaptionTextSub(ptr, msgFont, time, y, scale);
+    if (result != 0 && line < 0) {
+        n = ScrollTextNum(list, msg);
         if (caption_line + 1 < n) {
             caption_timer -= gClockStepTicks;
             if (caption_timer <= 0) {
                 caption_line = caption_line + 1;
-                caption_page = arg3;
+                caption_page = time;
                 caption_timer = 60;
             }
             result = 0;
@@ -729,7 +729,7 @@ s32 CaptionTextSub(char *str, s32 font, s32 height, s32 y, f32 scale)
   return done;
 }
 
-s32 do_mapscreen(s32 arg0) {
+s32 do_mapscreen(s32 noMap) {
     s32 done = 1;
     s32 i;
     MapPos *pos;
@@ -739,7 +739,7 @@ s32 do_mapscreen(s32 arg0) {
 
     switch (map_load_state) {
     case 0:
-        if (arg0 == 0) {
+        if (noMap == 0) {
             AudioEnterNextStage();
         }
         map_load_state++;
@@ -770,7 +770,7 @@ s32 do_mapscreen(s32 arg0) {
         break;
     }
     map_load_progress += gFrameTicks;
-    if (arg0 == 0 && gCurLevel->mapdata != NULL) {
+    if (noMap == 0 && gCurLevel->mapdata != NULL) {
         for (i = 0; i < 8; i++) {
             pos = GetMapPos(i);
             if (pos == NULL || pos->x < 0.0f) {
@@ -832,7 +832,7 @@ s32 do_mapscreen(s32 arg0) {
     return 0;
 }
 
-s32 init_mapscreen(s32 arg0, s32 arg1) {
+s32 init_mapscreen(s32 loadTime, s32 noMap) {
     s32 i;
     s32 ret;
     s32 id;
@@ -849,7 +849,7 @@ s32 init_mapscreen(s32 arg0, s32 arg1) {
         setup_player_display(i);
     }
     ret = LoadGauntWorldStart(id);
-    if (arg1 == 0 && gCurLevel->mapdata != NULL) {
+    if (noMap == 0 && gCurLevel->mapdata != NULL) {
         sprintf(sMapBuf, "maps/level%s", gCurLevel->name);
         map_bg_blit = LoadModel(sMapBuf, 0, 0, -1);
         for (i = 0; i < 4; i++) {
@@ -872,7 +872,7 @@ s32 init_mapscreen(s32 arg0, s32 arg1) {
         sBlit50[1] = 0;
         sBlit50[0] = 0;
     }
-    map_load_timer = arg0;
+    map_load_timer = loadTime;
     map_load_progress = 0;
     map_load_delay = 2;
     map_load_state = 0;
@@ -880,7 +880,7 @@ s32 init_mapscreen(s32 arg0, s32 arg1) {
     map_fade_frame = 0;
     map_fade_alpha = 0;
     pos = GetStartPos();
-    if (arg1 == 0 && pos != NULL && pos->x >= 0.0f) {
+    if (noMap == 0 && pos != NULL && pos->x >= 0.0f) {
         sprintf(sMapBuf, "map_%s", gCurLevel->name);
         strcat(sMapBuf, "glow");
         map_route_blit = MBNewBlit(sMapBuf, pos->x, pos->y);

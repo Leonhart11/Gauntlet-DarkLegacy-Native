@@ -32,11 +32,11 @@ extern s32 attract_skip;
 
 void main_init(void);
 void test_movies(void);
-void SetAmbientSpecial(f32 farg0, f32 farg1);
-void serve_busy(s32 arg0);
-void main_report_cb(char **arg0, s32 arg1);
-void main_print_cb(char *arg0);
-void game_init_once(s32 *arg0);
+void SetAmbientSpecial(f32 time, f32 value);
+void serve_busy(s32 mask);
+void main_report_cb(char **lines, s32 state);
+void main_print_cb(char *text);
+void game_init_once(s32 *bootArg);
 
 #ifdef __cplusplus
 }

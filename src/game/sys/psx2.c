@@ -31,7 +31,7 @@ static void fed_upper(char* text, char c);
 void LoadVU1GameLogic(void) {
 }
 
-/* bootArg (game_init_once passes *arg0) is not used; its home slot is part of the frame. */
+/* bootArg (game_init_once passes *bootArg) is not used; its home slot is part of the frame. */
 void init_psx2(s32 bootArg) {
     char message[64];
     s32 result;

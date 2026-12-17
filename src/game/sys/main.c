@@ -91,24 +91,24 @@ GXColor sBootClearColor = {0, 0, 0, 0};
 
 
 
-void SetAmbientSpecial(f32 farg0, f32 farg1) {
+void SetAmbientSpecial(f32 time, f32 value) {
     f32 endTime;
 
-    endTime = (f32) (0.0333333333 + (f64) (gGameTime + farg0));
+    endTime = (f32) (0.0333333333 + (f64) (gGameTime + time));
     if (endTime > AmbientSpecialTime) {
         AmbientSpecialTime = endTime;
-        AmbientSpecialValue = farg1;
+        AmbientSpecialValue = value;
     }
 }
 
-void serve_busy(s32 arg0) {
-    if (arg0 & 1) {
+void serve_busy(s32 mask) {
+    if (mask & 1) {
         pbPulseTime();
     }
-    if (arg0 & 2) {
+    if (mask & 2) {
         serve_io();
     }
-    if (arg0 & 4) {
+    if (mask & 4) {
         adsPoll();
     }
 }
@@ -372,22 +372,22 @@ void main(void) {
     }
 }
 
-void main_report_cb(char **arg0, s32 arg1) {
-    switch (arg1) {
+void main_report_cb(char **lines, s32 state) {
+    switch (state) {
     case 0:
     case 1:
-        DrawText(0x140, 0x18, 0, 0xFFFFFF, arg0[0]);
+        DrawText(0x140, 0x18, 0, 0xFFFFFF, lines[0]);
         break;
     case 2:
         break;
     }
 }
 
-void main_print_cb(char *arg0) {
+void main_print_cb(char *text) {
     s32 color;
     s32 y;
 
-    if (arg0 == NULL) {
+    if (text == NULL) {
         sDbgPrintPtr = (char *)game_frame_count;
         sDbgPrintY = 0x18;
         return;
@@ -398,18 +398,18 @@ void main_print_cb(char *arg0) {
     } else {
         color = 0xFFFFFF;
     }
-    DrawText(0x10, y, 0, color, arg0);
+    DrawText(0x10, y, 0, color, text);
     sDbgPrintY += 0xC;
 }
 
-void game_init_once(s32 *arg0) {
+void game_init_once(s32 *bootArg) {
     char buf[32];
 
     default_options();
     ResetClock();
     bulletproof_printf("Initializing memory...\n");
     InitMemHandler();
-    init_psx2(*arg0);
+    init_psx2(*bootArg);
     AdsAllocBuffer();
     pbLoadPalettes();
     sprintf(buf, "Free memory %d K,  %d MB ", mlmMemLimit / 1024, mlmMemLimit / 1048576);

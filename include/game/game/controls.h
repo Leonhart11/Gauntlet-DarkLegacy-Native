@@ -65,42 +65,42 @@ void ControlsUpdate(void);
 void PlayerControls(void);
 void InitPlayerControls(void);
 void ClearControls(void);
-void ClearAllPlayerControls(s32 arg0);
-void ClearPlayerControl(s32 arg0, s32 arg1);
+void ClearAllPlayerControls(s32 inactive);
+void ClearPlayerControl(s32 player, s32 inactive);
 void EnablePlayerControls(void);
 void DisablePlayerControls(void);
 void InitJoyAng(void);
 s32 CheckSpecials(s32 player, u32 buttons);
 
 /* pads and the multitap */
-u8 joyGetStatus(s32 arg0, PadButton *arg1);
-s32 joyReadPad(s32 arg0, PadButton *out);
-s32 get_button(PadButton *arg0, s32 arg1);
+u8 joyGetStatus(s32 chan, PadButton *out);
+s32 joyReadPad(s32 chan, PadButton *out);
+s32 get_button(PadButton *btn, s32 low);
 void serve_mtap(void);
 void MtapOpenPort(s32 i);
 void vibrators_off(void);
-void do_vibe(s32 arg0, s32 arg1, s32 arg2);
+void do_vibe(s32 player, s32 level, s32 time);
 
 /* controller assignment */
-BOOL assigned_controller(s32 arg0);
-s32 assign_controller(s32 arg0);
+BOOL assigned_controller(s32 pad);
+s32 assign_controller(s32 pad);
 s32 start_no_assignment(void);
 s32 controls_first_active_player(void);
 void controls_remove_active_player(s32 plyr);
 
 /* button queries */
-BOOL any(u32 arg0);
-BOOL any_level(u32 arg0);
-BOOL active_player_edge(u32 arg0);
+BOOL any(u32 mask);
+BOOL any_level(u32 mask);
+BOOL active_player_edge(u32 mask);
 s32 and_edges(u32 mask);
-s32 new_ctrl(u32 arg0, s32 arg1);
-s32 new_start(s32 arg0);
-s32 new_up(s32 arg0);
-s32 new_down(s32 arg0);
-s32 new_left(s32 arg0);
-s32 new_right(s32 arg0);
-s32 new_menu_accept(s32 arg0, s32 arg1);
-s32 new_menu_back(s32 arg0);
+s32 new_ctrl(u32 mask, s32 player);
+s32 new_start(s32 player);
+s32 new_up(s32 player);
+s32 new_down(s32 player);
+s32 new_left(s32 player);
+s32 new_right(s32 player);
+s32 new_menu_accept(s32 player, s32 withStart);
+s32 new_menu_back(s32 player);
 
 f32 sqrtf(f32 x);
 

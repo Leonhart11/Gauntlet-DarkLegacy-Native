@@ -36,13 +36,13 @@ static inline void init_timersFYB(TimerSample* tmrs, s32 num)
 
 /* TimersAddList: register samples, descriptions and display handles; clear
  * the samples and the separate fixed platform-timer array. */
-void TimersAddList(TimerSample* base, TimerDesc* arg1, struct MBBlit** arg2, s32 count)
+void TimersAddList(TimerSample* timers, TimerDesc* descriptors, struct MBBlit** blits, s32 count)
 {
-    extern_timers = base;
-    extern_timerdescs = arg1;
-    extern_timerblits = arg2;
+    extern_timers = timers;
+    extern_timerdescs = descriptors;
+    extern_timerblits = blits;
     extern_num = count;
-    init_timersFYB(base, count);
+    init_timersFYB(timers, count);
     init_timersFYB(TimersFYB, 24);
 }
 
@@ -99,9 +99,9 @@ static inline void QD(s32 x, s32 y, s32 w, s32 h, u32 c)
     MBBlitSetColor(q, c);
 }
 
-inline int inline_fn(s32 arg0, int arg1)
+inline int lessThan(s32 a, int b)
 {
-    return arg0 < arg1;
+    return a < b;
 }
 
 /* Large debug-quad / graph renderer: per-mode text rows + bar quads.
@@ -185,7 +185,7 @@ s32 timer_print(s32 line)
         for (i = 0; i < 24; i++) {
             s32 w;
             id = tblB[i].level;
-            if (inline_fn(id, 0)) {
+            if (lessThan(id, 0)) {
                 goto next2;
             }
             textX = 0;

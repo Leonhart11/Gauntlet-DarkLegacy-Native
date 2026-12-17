@@ -38,11 +38,11 @@ s32 padButtonPressed(u32 mask, u32 buttons);
 s32 padButtonReleased(u32 mask, u32 buttons);
 PADStatus *G3DGetPadStatusBuffer(void);
 void sysAssertFailed(const char *msg, const char *file, s32 line);
-void sysClearFlags(s32 arg0);
-void sysSetFlags(s32 arg0);
-s32 sysTestFlags(s32 arg0);
-void sysSetMsgCallback(void (*arg0)(const char *));
-void sysSetResetCallback(void (*arg0)(char **, s32));
+void sysClearFlags(s32 flags);
+void sysSetFlags(s32 flags);
+s32 sysTestFlags(s32 flags);
+void sysSetMsgCallback(void (*cb)(const char *));
+void sysSetResetCallback(void (*cb)(char **, s32));
 
 #ifdef __cplusplus
 }

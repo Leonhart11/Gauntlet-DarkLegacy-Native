@@ -374,7 +374,7 @@ void vec4Apply__FR4vec4R4vec4R5mat44(void *, void *, f32 (*)[4]);
 void vec4Normalize__FR4vec4R4vec4(void *, void *);
 void mat44InvRigid__FR5mat44R5mat44(f32 (*dst)[4], void *src);
 void vec4ApplyTrans__FR4vec4R4vec4R5mat44(void *dst, void *src, f32 (*mtx)[4]);
-f32 vec3LengthSquared__FR4vec3(void *arg0);
+f32 vec3LengthSquared__FR4vec3(void *v);
 
 void pbDrawVerts(s32, DrawVtx *);
 void sSetGFXEnv(GfxEnv *);
@@ -385,13 +385,13 @@ void SetVertexFormat(s32);
 void SetMultiPassTextureParams(s32);
 void sDrawGeom(u32 *dl, void *mtx, DoRegs *p, u32 mode);
 void pbResetDORegs(void);
-void setupKeepA(DoRegs *ctx, s32 arg1);
-s32 setChrome(DoRegs *obj, s32 arg1, Material *mat, f32 (*mtx)[4]);
+void setupKeepA(DoRegs *ctx, s32 tex);
+s32 setChrome(DoRegs *obj, s32 unused, Material *mat, f32 (*mtx)[4]);
 void setPrimAlpha(DoRegs *obj, s32 flags, s32 mask, Material *mat);
 void setPrimColor(DoRegs *obj, u32 flags, Material *src);
 void setTexShift(DoRegs *obj, f32 *a, f32 *b, s32 c);
 void setTexInfo(DoRegs *ctx, u32 id);
-void setLmapInfo(DoRegs *ctx, s32 arg1, s32 arg2);
+void setLmapInfo(DoRegs *ctx, s32 model, s32 tex);
 
 /* pbDrawVerts (0x800C3F58) */
 void pbDrawVerts(s32 n, DrawVtx *v) {
@@ -419,22 +419,22 @@ void pbDrawVerts(s32 n, DrawVtx *v) {
 /* needs dont_inline on: stops sDrawGeom from inlining sSetGFXEnv ; no pragma-free source found */
 #pragma push
 #pragma dont_inline on
-void sSetGFXEnv(GfxEnv *arg0) {
-    pbSetTexture(arg0->m00, 0);
-    GXSetZCompLoc(arg0->alphaOn == 0 || arg0->alphaFunc == 7);
-    if (arg0->alphaOn != 0) {
-        GXSetAlphaCompare(arg0->alphaFunc, arg0->alphaRef, 0, 7, 0);
+void sSetGFXEnv(GfxEnv *env) {
+    pbSetTexture(env->m00, 0);
+    GXSetZCompLoc(env->alphaOn == 0 || env->alphaFunc == 7);
+    if (env->alphaOn != 0) {
+        GXSetAlphaCompare(env->alphaFunc, env->alphaRef, 0, 7, 0);
     } else {
         GXSetAlphaCompare(7, 0, 0, 7, 0);
     }
-    GXSetZMode(arg0->zCmpEn, arg0->zFunc, sZWriteEnable);
-    if (arg0->blendOn != 0) {
-        GXSetBlendMode(1, arg0->srcFactor, arg0->dstFactor, 0);
+    GXSetZMode(env->zCmpEn, env->zFunc, sZWriteEnable);
+    if (env->blendOn != 0) {
+        GXSetBlendMode(1, env->srcFactor, env->dstFactor, 0);
     } else {
         GXSetBlendMode(0, 0, 0, 0);
     }
-    GXSetColorUpdate(arg0->colorUpd);
-    GXSetAlphaUpdate(arg0->alphaUpd);
+    GXSetColorUpdate(env->colorUpd);
+    GXSetAlphaUpdate(env->alphaUpd);
 }
 #pragma pop
 
@@ -461,14 +461,14 @@ void SetViewportHeight(f32 x) {
 }
 
 /* SetPerspectiveMode (0x800C4278) */
-void SetPerspectiveMode(s32 arg0) {
+void SetPerspectiveMode(s32 mode) {
     if (!sPerspModeInit) {
         sPerspMode = 0;
         sPerspModeInit = 1;
     }
-    if (arg0 != sPerspMode) {
-        sPerspMode = arg0;
-        if (arg0 == 0) {
+    if (mode != sPerspMode) {
+        sPerspMode = mode;
+        if (mode == 0) {
             GXSetProjection(orthoProjMtx, 1);
         } else {
             GXSetProjection(gPerspProjMtx, 0);
@@ -477,10 +477,10 @@ void SetPerspectiveMode(s32 arg0) {
 }
 
 /* SetCullMode (0x800C42EC) */
-void SetCullMode(s32 arg0) {
-    if (arg0 != sCullMode) {
-        sCullMode = arg0;
-        GXSetCullMode(sCullModeTable[arg0]);
+void SetCullMode(s32 mode) {
+    if (mode != sCullMode) {
+        sCullMode = mode;
+        GXSetCullMode(sCullModeTable[mode]);
     }
 }
 
@@ -522,15 +522,15 @@ void SetVertexFormat(s32 mode) {
 
 /* SetMultiPassTextureParams (0x800C43FC) */
 
-void SetMultiPassTextureParams(s32 arg0) {
+void SetMultiPassTextureParams(s32 stages) {
     s32 mode;
     s32 prev;
 
     prev = sNumTevStages;
-    if (arg0 != prev) {
-        sNumTevStages = arg0;
+    if (stages != prev) {
+        sNumTevStages = stages;
         mode = 1;
-        switch (arg0) {
+        switch (stages) {
         case 1:
             GXSetTevOrder(1, 1, 1, 0xFF);
             GXSetTevOp(1, 4);
@@ -1139,7 +1139,7 @@ void pbResetDORegs(void) {
 
 /* pbSetupPosLights (0x800C5C24) */
 
-s32 pbSetupPosLights(s32 arg0, s32 arg1, f32 (*arg2)[4], f32 radius) {
+s32 pbSetupPosLights(s32 unused0, s32 unused1, f32 (*objMtx)[4], f32 radius) {
     PBPOSLIGHTVU *lights;
     PBPOSLIGHTVU *dst;
     PBGLOBAL *p = gWinGlobals;
@@ -1149,7 +1149,7 @@ s32 pbSetupPosLights(s32 arg0, s32 arg1, f32 (*arg2)[4], f32 radius) {
     f32 mtx[4][4];
     f32 r;
 
-    mat44InvRigid__FR5mat44R5mat44(mtx, arg2);
+    mat44InvRigid__FR5mat44R5mat44(mtx, objMtx);
     lights = sPosLightList;
     count = 0;
     for (i = 0; i < p->attribute_p->nplights; i++) {
@@ -1177,15 +1177,15 @@ s32 pbSetupPosLights(s32 arg0, s32 arg1, f32 (*arg2)[4], f32 radius) {
 
 /* setupKeepA (0x800C5D44) */
 
-void setupKeepA(DoRegs *arg0, s32 arg1) {
+void setupKeepA(DoRegs *regs, s32 tex) {
     ObjRegsWork *p = (ObjRegsWork *)rdb;
     s32 val;
 
-    arg0->lm_test_alpha.w[0] = 0x5C000;
-    arg0->lm_test_alpha.w[1] = 0x44;
-    val = (arg1 >> 16) << 16;
-    arg0->lm_test_alpha.w[1] = 0x44;
-    p->defState2.m00 = __rlwimi(val, arg1, 0, 16, 31);
+    regs->lm_test_alpha.w[0] = 0x5C000;
+    regs->lm_test_alpha.w[1] = 0x44;
+    val = (tex >> 16) << 16;
+    regs->lm_test_alpha.w[1] = 0x44;
+    p->defState2.m00 = __rlwimi(val, tex, 0, 16, 31);
     p->defState2.alphaOn = 0;
     p->defState2.alphaRef = 0;
     p->defState2.srcFactor = 4;
@@ -1197,7 +1197,7 @@ void setupKeepA(DoRegs *arg0, s32 arg1) {
 
 /* setChrome (0x800C5DA8) */
 
-static inline f32 sqrtf_800C5DA8(f32 x) {
+static inline f32 chromeSqrtf(f32 x) {
     static const f64 _half = 0.5;
     static const f64 _three = 3.0;
     volatile f32 y;
@@ -1213,20 +1213,20 @@ static inline f32 sqrtf_800C5DA8(f32 x) {
     return x;
 }
 
-static inline void ClearEntry_800C5DA8(DoRegs *obj, s32 i) {
+static inline void clearReg(DoRegs *obj, s32 i) {
     obj->regs[i].w.lo = 0;
     obj->regs[i].w.hi = 0;
 }
 
-static inline f32 Atan2_800C5DA8(f32 y, f32 x) {
+static inline f32 chromeAtan2(f32 y, f32 x) {
     return atan2(y, x);
 }
 
-static inline f32 Atan_800C5DA8(f32 x) {
+static inline f32 chromeAtan(f32 x) {
     return atan(x);
 }
 
-s32 setChrome(DoRegs *obj, s32 arg1, Material *mat, f32 (*mtx)[4]) {
+s32 setChrome(DoRegs *obj, s32 unused, Material *mat, f32 (*mtx)[4]) {
     f32 inv[4][4];
     f32 look[4];
     f32 right[4];
@@ -1343,7 +1343,7 @@ s32 setChrome(DoRegs *obj, s32 arg1, Material *mat, f32 (*mtx)[4]) {
             pair->w.hi = pair->w.lo = 0;
         } else {
             obj->o_clamp_ptr = &obj->regs[obj->nregs];
-            ClearEntry_800C5DA8(obj, obj->nregs);
+            clearReg(obj, obj->nregs);
             obj->reg_nums[obj->nregs] = 8;
             obj->nregs++;
         }
@@ -1351,9 +1351,9 @@ s32 setChrome(DoRegs *obj, s32 arg1, Material *mat, f32 (*mtx)[4]) {
     }
     obj->send_prim = 4;
     if (texsh->m18 != 0) {
-        g->cwin_p->cam_pitch = Atan_800C5DA8(
-            savedLook[1] / sqrtf_800C5DA8(savedLook[0] * savedLook[0] + savedLook[2] * savedLook[2]));
-        g->cwin_p->cam_yaw = Atan2_800C5DA8(savedLook[0], savedLook[2]);
+        g->cwin_p->cam_pitch = chromeAtan(
+            savedLook[1] / chromeSqrtf(savedLook[0] * savedLook[0] + savedLook[2] * savedLook[2]));
+        g->cwin_p->cam_yaw = chromeAtan2(savedLook[0], savedLook[2]);
         if (flags & 0x2000) {
             bulletproof_printf("yaw,pitch= %4d %4d", (s32)(180.0 * g->cwin_p->cam_yaw / 3.141592654),
                         (s32)(180.0 * g->cwin_p->cam_pitch / 3.141592654));
@@ -1556,13 +1556,13 @@ void setTexInfo(DoRegs *ctx, u32 id) {
 /* setLmapInfo (0x800C68F4), then the pbResetX/pbInitX setters of gWinGlobals' render, screen, stats and text
  * pointers */
 
-void setLmapInfo(DoRegs *arg0, s32 arg1, s32 arg2) {
+void setLmapInfo(DoRegs *regs, s32 model, s32 tex) {
     ObjRegsWork *p = (ObjRegsWork *)rdb;
 
-    arg0->lm_test_alpha.w[0] = 0x5C000;
-    arg0->lm_test_alpha.w[1] = 0x89;
-    arg0->alpha.w[0] = pb_lm_tex_alpha_reg;
-    p->defState2.m00 = __rlwimi(arg1 << 16, arg2, 0, 16, 31);
+    regs->lm_test_alpha.w[0] = 0x5C000;
+    regs->lm_test_alpha.w[1] = 0x89;
+    regs->alpha.w[0] = pb_lm_tex_alpha_reg;
+    p->defState2.m00 = __rlwimi(model << 16, tex, 0, 16, 31);
     p->defState2.alphaOn = 0;
     p->defState2.alphaRef = 0;
     p->defState2.srcFactor = 0;
@@ -1622,10 +1622,10 @@ void pbInitText(void) {
 /* model_p is Xbox PBGLOBAL_MODEL { count; PBMODELINFO info[21] (0x10 each) }: tbl + hi * 16 + 4 is
  * info[hi]'s model header. grp and owner are model headers (romtexs at 0x58; at 0x80 the 0x30-byte
  * records whose start goes to GXLoadTexObj). */
-void sSetTexture(s32 arg0, s32 arg1) {
+void sSetTexture(s32 tex, s32 texmap) {
     u8 *tbl = (u8 *)gWinGlobals->model_p;
-    s16 hi = (u32)arg0 >> 16;
-    s16 lo = arg0 & 0xFFFF;
+    s16 hi = (u32)tex >> 16;
+    s16 lo = tex & 0xFFFF;
     u8 *grp = *(u8 **)(tbl + hi * 16 + 4);
     PBRomTex *e = (PBRomTex *)(*(u8 **)(grp + 0x58) + lo * 16);
     u8 *obj;
@@ -1637,8 +1637,8 @@ void sSetTexture(s32 arg0, s32 arg1) {
         owner = *(u8 **)(tbl + e->model * 16 + 4);
         obj = *(u8 **)(owner + 0x80);
         obj += idx * 0x30;
-        pbLoadTex(arg0);
-        GXLoadTexObj(obj, arg1);
+        pbLoadTex(tex);
+        GXLoadTexObj(obj, texmap);
         sCurrentWidth = e->width;
         sCurrentHeight = e->height;
     }

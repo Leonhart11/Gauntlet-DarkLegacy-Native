@@ -63,16 +63,16 @@ extern s32 WizDelayNoGold;
 void DoGoodWizard(void);
 void StartGoodWizard(void);
 s32 hide_rune_stones(void *arg);
-void calc_good_wiz_attn(s32 arg0, s32 arg1);
+void calc_good_wiz_attn(s32 snap, s32 next);
 void calc_wizard_pos(f32 *out);
 s32 do_gamemovie(void);
-s32 init_gamemovie(s32 arg0);
+s32 init_gamemovie(s32 event);
 void delete_map_blits(void);
 void CaptionTextReset(void);
-s32 CaptionText(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);
+s32 CaptionText(s32 list, s32 msg, s32 line, s32 time, s32 y);
 s32 CaptionTextSub(char *str, s32 font, s32 height, s32 y, f32 scale);
-s32 do_mapscreen(s32 arg0);
-s32 init_mapscreen(s32 arg0, s32 arg1);
+s32 do_mapscreen(s32 noMap);
+s32 init_mapscreen(s32 loadTime, s32 noMap);
 
 #ifdef __cplusplus
 }

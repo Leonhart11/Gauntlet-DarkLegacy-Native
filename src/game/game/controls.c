@@ -248,11 +248,11 @@ u64 sPreviousFlags;
 u64 gControllerButtons;
 
 
-BOOL active_player_edge(u32 arg0) {
+BOOL active_player_edge(u32 mask) {
     s32 i;
 
     for (i = 0; i < 4; i++) {
-        if (gPlayers[i].state != 0 && (arg0 & PlayerControl[i].edges)) {
+        if (gPlayers[i].state != 0 && (mask & PlayerControl[i].edges)) {
             return TRUE;
         }
     }
@@ -269,20 +269,20 @@ static u32 pad_new_levels2[4];
 static u32 pad_new_levels[4];
 static u32 pad_spare_state[4];
 static u32 pad_old_levels[4];
-s32 and_edges(u32 arg0);
+s32 and_edges(u32 mask);
 
-static inline s32 NewCtrlEdge(u32 arg0, s32 arg1) {
-    if (arg1 == -1) {
-        return and_edges(arg0);
+static inline s32 new_ctrlCopy(u32 mask, s32 player) {
+    if (player == -1) {
+        return and_edges(mask);
     }
-    if (arg0 & PlayerControl[arg1].edges) {
-        return arg1 + 1;
+    if (mask & PlayerControl[player].edges) {
+        return player + 1;
     }
     return 0;
 }
 
-s32 new_menu_back(s32 arg0) {
-    s32 ret = NewCtrlEdge(0x08000000, arg0);
+s32 new_menu_back(s32 player) {
+    s32 ret = new_ctrlCopy(0x08000000, player);
 
     if (ret != 0) {
         return ret;
@@ -331,17 +331,17 @@ s32 controls_first_active_player(void) {
     return -1;
 }
 
-s32 new_menu_accept(s32 arg0, s32 arg1) {
+s32 new_menu_accept(s32 player, s32 withStart) {
     s32 ret;
     u32 mask;
 
     allow_assignments = 1;
-    if (arg1 != 0) {
+    if (withStart != 0) {
         mask = 0x02040000;
     } else {
         mask = 0x02000000;
     }
-    ret = NewCtrlEdge(mask, arg0);
+    ret = new_ctrlCopy(mask, player);
     allow_assignments = 0;
     if (ret != 0) {
         return ret;
@@ -360,16 +360,16 @@ s32 start_no_assignment(void) {
 }
 
 
-s32 and_edges(u32 arg0);
+s32 and_edges(u32 mask);
 
-s32 new_start(s32 arg0) {
+s32 new_start(s32 player) {
     s32 ret;
 
     allow_assignments = 1;
-    if (arg0 == -1) {
+    if (player == -1) {
         ret = and_edges(0x40000);
-    } else if (PlayerControl[arg0].edges & 0x40000) {
-        ret = arg0 + 1;
+    } else if (PlayerControl[player].edges & 0x40000) {
+        ret = player + 1;
     } else {
         ret = 0;
     }
@@ -377,72 +377,72 @@ s32 new_start(s32 arg0) {
     return ret;
 }
 
-s32 and_edges(u32 arg0);
+s32 and_edges(u32 mask);
 
-s32 new_up(s32 arg0) {
-    if (arg0 == -1) {
+s32 new_up(s32 player) {
+    if (player == -1) {
         return and_edges(0x2000000C);
     }
-    if (PlayerControl[arg0].edges & 0x2000000C) {
-        return arg0 + 1;
+    if (PlayerControl[player].edges & 0x2000000C) {
+        return player + 1;
     }
     return 0;
 }
 
 
-s32 and_edges(u32 arg0);
+s32 and_edges(u32 mask);
 
-s32 new_down(s32 arg0) {
-    if (arg0 == -1) {
+s32 new_down(s32 player) {
+    if (player == -1) {
         return and_edges(0x10000003);
     }
-    if (PlayerControl[arg0].edges & 0x10000003) {
-        return arg0 + 1;
+    if (PlayerControl[player].edges & 0x10000003) {
+        return player + 1;
     }
     return 0;
 }
 
 
-s32 and_edges(u32 arg0);
+s32 and_edges(u32 mask);
 
-s32 new_left(s32 arg0) {
-    if (arg0 == -1) {
+s32 new_left(s32 player) {
+    if (player == -1) {
         return and_edges(0x800000C0);
     }
-    if (PlayerControl[arg0].edges & 0x800000C0) {
-        return arg0 + 1;
+    if (PlayerControl[player].edges & 0x800000C0) {
+        return player + 1;
     }
     return 0;
 }
 
 
-s32 and_edges(u32 arg0);
+s32 and_edges(u32 mask);
 
-s32 new_right(s32 arg0) {
-    if (arg0 == -1) {
+s32 new_right(s32 player) {
+    if (player == -1) {
         return and_edges(0x40000030);
     }
-    if (PlayerControl[arg0].edges & 0x40000030) {
-        return arg0 + 1;
+    if (PlayerControl[player].edges & 0x40000030) {
+        return player + 1;
     }
     return 0;
 }
 
-BOOL any_level(u32 arg0) {
+BOOL any_level(u32 mask) {
     s32 i;
 
     for (i = 0; i < 4; i++) {
-        if (arg0 & plr_levels[i]) {
+        if (mask & plr_levels[i]) {
             return TRUE;
         }
     }
     return FALSE;
 }
-BOOL any(u32 arg0) {
+BOOL any(u32 mask) {
     s32 i;
 
     for (i = 0; i < 4; i++) {
-        if ((arg0 & plr_levels[i]) && !(arg0 & old_plr_levels[i])) {
+        if ((mask & plr_levels[i]) && !(mask & old_plr_levels[i])) {
             return TRUE;
         }
     }
@@ -450,13 +450,13 @@ BOOL any(u32 arg0) {
 }
 
 
-s32 and_edges(u32 arg0);
-s32 new_ctrl(u32 arg0, s32 arg1) {
-    if (arg1 == -1) {
-        return and_edges(arg0);
+s32 and_edges(u32 mask);
+s32 new_ctrl(u32 mask, s32 player) {
+    if (player == -1) {
+        return and_edges(mask);
     }
-    if (arg0 & PlayerControl[arg1].edges) {
-        return arg1 + 1;
+    if (mask & PlayerControl[player].edges) {
+        return player + 1;
     }
     return 0;
 }
@@ -502,14 +502,14 @@ s32 and_edges(u32 mask) {
     return 0;
 }
 
-BOOL assigned_controller(s32 arg0) {
-    if (pad_to_player[arg0] >= 0) {
+BOOL assigned_controller(s32 pad) {
+    if (pad_to_player[pad] >= 0) {
         return TRUE;
     }
     return FALSE;
 }
 
-s32 assign_controller(s32 arg0) {
+s32 assign_controller(s32 pad) {
     s32* map;
     s32 slot;
     s32 i;
@@ -518,23 +518,23 @@ s32 assign_controller(s32 arg0) {
     if (pad_lost_mask != 0) {
         return -1;
     }
-    map = rep_speed + arg0;
+    map = rep_speed + pad;
     if (*(map += 18) >= 0) {
         return *map;
     }
-    if (mtap_state[0] != 2 && mtap_state[1] != 2 && arg0 % 4 == 0) {
-        slot = arg0 / 4;
+    if (mtap_state[0] != 2 && mtap_state[1] != 2 && pad % 4 == 0) {
+        slot = pad / 4;
         if (player_to_pad[slot] < 0) {
-            player_to_pad[slot] = arg0;
+            player_to_pad[slot] = pad;
             *map = slot;
             active_player_mask |= 1 << slot;
             return slot;
         }
     }
-    slot = arg0 % 4;
+    slot = pad % 4;
     p = &player_to_pad[slot];
     if (*p == -1) {
-        *p = arg0;
+        *p = pad;
         *map = slot;
         active_player_mask |= 1 << slot;
         return slot;
@@ -542,7 +542,7 @@ s32 assign_controller(s32 arg0) {
     for (i = 0; i < 4; i++) {
         p = (s32 *)((u8 *)player_to_pad + i * sizeof(s32));
         if (*p == -1) {
-            *p = arg0;
+            *p = pad;
             *map = i;
             active_player_mask |= 1 << i;
             return i;
@@ -585,28 +585,28 @@ static inline void SendPadStrength(s32 chan, f32 strength) {
         scePadSetActDirect(chan / 4, chan & 3, buf);
     }
 }
-void do_vibe(s32 arg0, s32 arg1, s32 arg2) {
+void do_vibe(s32 player, s32 level, s32 time) {
     char *base = (char *)plr_levels;
-    /* PlayerControl[arg0].rumble (+0x6A8) and vibe_state[arg0] (+0x658, +0x65C), addressed
+    /* PlayerControl[player].rumble (+0x6A8) and vibe_state[player] (+0x658, +0x65C), addressed
      * from plr_levels; the typed form permutes r29-r31 */
-    if (*(s32 *)(base + arg0 * 0x3C + 0x6A8) != 0 && arg1 >= 0) {
+    if (*(s32 *)(base + player * 0x3C + 0x6A8) != 0 && level >= 0) {
         f32 f;
-        if (arg1 < 0) {
-            arg1 = 0;
-        } else if (arg1 > 4) {
-            arg1 = 4;
+        if (level < 0) {
+            level = 0;
+        } else if (level > 4) {
+            level = 4;
         }
-        f = vibe_inten[arg1];
-        SendPadStrength(player_to_pad[arg0], f);
-        PADControlMotor(player_to_pad[arg0], 1);
-        *(s32 *)(base + arg0 * 8 + 0x658) = 1;
-        *(s32 *)(base + arg0 * 8 + 0x65C) = arg2;
+        f = vibe_inten[level];
+        SendPadStrength(player_to_pad[player], f);
+        PADControlMotor(player_to_pad[player], 1);
+        *(s32 *)(base + player * 8 + 0x658) = 1;
+        *(s32 *)(base + player * 8 + 0x65C) = time;
     }
 }
 
-s32 joyReadPad(s32 arg0, PadButton *out);
+s32 joyReadPad(s32 chan, PadButton *out);
 
-u8 joyGetStatus(s32 arg0, PadButton *arg1) {
+u8 joyGetStatus(s32 chan, PadButton *out) {
     s32 next;
     s32 slot;
     s32 port;
@@ -614,8 +614,8 @@ u8 joyGetStatus(s32 arg0, PadButton *arg1) {
     s32 result;
     u8 buf[6];
 
-    port = arg0 / 4;
-    slot = arg0 & 3;
+    port = chan / 4;
+    slot = chan & 3;
     if (mtap_state[port] == 3 && slot > 0) {
         return 0;
     }
@@ -628,11 +628,11 @@ u8 joyGetStatus(s32 arg0, PadButton *arg1) {
     }
     pad_lock = 1;
     type = scePadGetState(port, (s32*)slot);
-    next = aiPadPhase[arg0];
-    switch (aiPadPhase[arg0]) {
+    next = aiPadPhase[chan];
+    switch (aiPadPhase[chan]) {
     case 0:
-        aiPadType[arg0] = 0;
-        abHasActuator[arg0] = 0;
+        aiPadType[chan] = 0;
+        abHasActuator[chan] = 0;
         if (type == 6 || type == 2) {
             result = scePadInfoMode(port, slot, 1, 0);
             if (result != 0) {
@@ -643,24 +643,24 @@ u8 joyGetStatus(s32 arg0, PadButton *arg1) {
                 }
                 switch (result) {
                 case 2:
-                    aiPadType[arg0] = 4;
+                    aiPadType[chan] = 4;
                     next = 0x63;
                     break;
                 case 4:
-                    aiPadType[arg0] = 1;
+                    aiPadType[chan] = 1;
                     next = 0x28;
                     break;
                 case 5:
-                    aiPadType[arg0] = 3;
+                    aiPadType[chan] = 3;
                     next = 0x63;
                     break;
                 case 7:
-                    aiPadType[arg0] = 2;
+                    aiPadType[chan] = 2;
                     next = 0x46;
                     break;
                 case 3:
                 default:
-                    aiPadType[arg0] = 1;
+                    aiPadType[chan] = 1;
                     next = 0x63;
                     break;
                 }
@@ -705,7 +705,7 @@ u8 joyGetStatus(s32 arg0, PadButton *arg1) {
         break;
     case 0x47:
         if (scePadGetState(port, (s32*)slot) != 5) {
-            abHasActuator[arg0] = 1;
+            abHasActuator[chan] = 1;
             next = 0x4B;
         }
         break;
@@ -726,7 +726,7 @@ u8 joyGetStatus(s32 arg0, PadButton *arg1) {
             next--;
         }
         if (scePadGetReqState(port, slot) == 0) {
-            aiPadType[arg0] = 5;
+            aiPadType[chan] = 5;
             next = 0x63;
         }
         break;
@@ -736,13 +736,13 @@ u8 joyGetStatus(s32 arg0, PadButton *arg1) {
         } else if (type != 6 && type != 2) {
             sysResetService();
         } else {
-            result = joyReadPad(arg0, arg1);
+            result = joyReadPad(chan, out);
             if (result < 0) {
                 next = 0;
             }
             if (result > 0) {
-                aiPadLastState[arg0] = type;
-                aiPadPhase[arg0] = next;
+                aiPadLastState[chan] = type;
+                aiPadPhase[chan] = next;
                 pad_trace_point = 0x31E;
                 pad_lock = 0;
                 return 1;
@@ -750,8 +750,8 @@ u8 joyGetStatus(s32 arg0, PadButton *arg1) {
         }
         break;
     }
-    aiPadLastState[arg0] = type;
-    aiPadPhase[arg0] = next;
+    aiPadLastState[chan] = type;
+    aiPadPhase[chan] = next;
     pad_trace_point = 0x31F;
     pad_lock = 0;
     return 0;
@@ -771,17 +771,17 @@ static inline void SetButton(PadButton *dst, s32 pressed) {
     dst->value = pressed ? 0xFF : 0;
 }
 
-s32 joyReadPad(s32 arg0, PadButton *out)
+s32 joyReadPad(s32 chan, PadButton *out)
 {
   u8 buf[0x20];
   s32 *type;
-  u32 slot = arg0 & 3;
-  s32 port = arg0 / 4;
-  if ((slot == 0) && (arg0 == 0))
+  u32 slot = chan & 3;
+  s32 port = chan / 4;
+  if ((slot == 0) && (chan == 0))
   {
     sysResetService();
   }
-  type = &aiPadType[arg0];
+  type = &aiPadType[chan];
   if ((*type) == 0)
   {
     return -1;
@@ -798,17 +798,17 @@ s32 joyReadPad(s32 arg0, PadButton *out)
   {
     return 0;
   }
-  if (aiPadTermID[arg0] != 0)
+  if (aiPadTermID[chan] != 0)
   {
-    if (buf[1] != aiPadTermID[arg0])
+    if (buf[1] != aiPadTermID[chan])
     {
-      aiPadTermID[arg0] = 0;
+      aiPadTermID[chan] = 0;
       return -1;
     }
   }
   else
   {
-    aiPadTermID[arg0] = buf[1];
+    aiPadTermID[chan] = buf[1];
   }
   if (out == ((void *) 0))
   {
@@ -982,7 +982,7 @@ void InitPlayerControls(void) {
     InitJoyAng();
 }
 
-void ClearPlayerControl(s32 arg0, s32 arg1);
+void ClearPlayerControl(s32 player, s32 inactive);
 
 static inline void clearFlags(s32 value) {
     s32 i;
@@ -992,15 +992,15 @@ static inline void clearFlags(s32 value) {
     }
 }
 
-void ClearAllPlayerControls(s32 arg0) {
+void ClearAllPlayerControls(s32 inactive) {
     s32 i;
 
-    if (arg0 < 0) {
+    if (inactive < 0) {
         clearFlags(0);
-        arg0 = -arg0;
+        inactive = -inactive;
     }
     for (i = 0; i < 4; i++) {
-        PlayerControl[i].inactive = arg0;
+        PlayerControl[i].inactive = inactive;
         PlayerControl[i].levels = 0;
         PlayerControl[i].edges = 0;
         PlayerControl[i].repedges = 0;
@@ -1018,18 +1018,18 @@ void ClearAllPlayerControls(s32 arg0) {
     all_repedges = 0;
 }
 
-void ClearPlayerControl(s32 arg0, s32 arg1) {
-    PlayerControl[arg0].inactive = arg1;
-    PlayerControl[arg0].levels = 0;
-    PlayerControl[arg0].edges = 0;
-    PlayerControl[arg0].repedges = 0;
-    PlayerControl[arg0].special = 0;
-    PlayerControl[arg0].lastspecial = 0;
-    PlayerControl[arg0].specialdelay = 0;
-    PlayerControl[arg0].joyang = 0.0f;
-    PlayerControl[arg0].joymag = 0.0f;
-    PlayerControl[arg0].fireang = 0.0f;
-    PlayerControl[arg0].firemag = 0.0f;
+void ClearPlayerControl(s32 player, s32 inactive) {
+    PlayerControl[player].inactive = inactive;
+    PlayerControl[player].levels = 0;
+    PlayerControl[player].edges = 0;
+    PlayerControl[player].repedges = 0;
+    PlayerControl[player].special = 0;
+    PlayerControl[player].lastspecial = 0;
+    PlayerControl[player].specialdelay = 0;
+    PlayerControl[player].joyang = 0.0f;
+    PlayerControl[player].joymag = 0.0f;
+    PlayerControl[player].fireang = 0.0f;
+    PlayerControl[player].firemag = 0.0f;
 }
 
 void ReadControls(void);
@@ -1523,7 +1523,7 @@ s32 CheckSpecials(s32 player, u32 buttons) {
 f32 sqrtf(f32);
 s32 get_button(PadButton *, s32);
 
-static inline BOOL PadPressed_80033C5C(PadButton *b) {
+static inline BOOL buttonDown(PadButton *b) {
     BOOL r;
     if (b->flags & 1) {
         if (b->flags & 2) {
@@ -1535,7 +1535,7 @@ static inline BOOL PadPressed_80033C5C(PadButton *b) {
     return r;
 }
 
-static inline BOOL PadPressedD_80033C5C(PadButton *b) {
+static inline BOOL buttonDownRet(PadButton *b) {
     if (b->flags & 1) {
         if (b->flags & 2) {
             return b->value > 5 ? 1 : 0;
@@ -1546,7 +1546,7 @@ static inline BOOL PadPressedD_80033C5C(PadButton *b) {
     return FALSE;
 }
 
-static inline s32 PadValue_80033C5C(PadButton *b) {
+static inline s32 buttonValue(PadButton *b) {
     if (b->flags & 1) {
         if (b->flags & 2) {
             return b->value;
@@ -1561,7 +1561,7 @@ static inline s32 PadValue_80033C5C(PadButton *b) {
     return 0;
 }
 
-static inline BOOL PadIsAnalog_80033C5C(s32 type) {
+static inline BOOL padIsAnalog(s32 type) {
     switch (type) {
     case 4:
     default:
@@ -1573,7 +1573,7 @@ static inline BOOL PadIsAnalog_80033C5C(s32 type) {
     }
 }
 
-static inline f32 PadSqrt_80033C5C(f32 x) {
+static inline f32 stickSqrtf(f32 x) {
     volatile f32 y;
     if (x > 0.0f) {
         f64 guess = __frsqrte((f64)x);
@@ -1587,11 +1587,11 @@ static inline f32 PadSqrt_80033C5C(f32 x) {
     return x;
 }
 
-static inline void PadStickC_80033C5C(PadButton *b, f32 *angle, f32 *length) {
-    s32 xp = PadValue_80033C5C(&b[0]);
-    s32 xn = PadValue_80033C5C(&b[1]);
-    s32 yn = PadValue_80033C5C(&b[2]);
-    s32 yp = PadValue_80033C5C(&b[3]);
+static inline void padStickAngleLen(PadButton *b, f32 *angle, f32 *length) {
+    s32 xp = buttonValue(&b[0]);
+    s32 xn = buttonValue(&b[1]);
+    s32 yn = buttonValue(&b[2]);
+    s32 yp = buttonValue(&b[3]);
     f32 sum;
     f32 x, y;
     f32 max;
@@ -1603,7 +1603,7 @@ static inline void PadStickC_80033C5C(PadButton *b, f32 *angle, f32 *length) {
     x = cx * (1.0 / 255.0);
     *angle = atan2(x, y);
     sum = y * y + x * x;
-    *length = PadSqrt_80033C5C(sum) < (max = 1.0f) ? sqrtf(sum) : max;
+    *length = stickSqrtf(sum) < (max = 1.0f) ? sqrtf(sum) : max;
 }
 
 void ReadControls(void) {
@@ -1630,15 +1630,15 @@ void ReadControls(void) {
     for (i = 0; i < 4; i++) {
         if (joyGetStatus(i, btn)) {
             s32 index = pad_to_player[i];
-            t = PadPressedD_80033C5C(&btn[20]);
+            t = buttonDownRet(&btn[20]);
             b18 = TRUE;
             if (!t) {
                 b18 = FALSE;
             }
-            b19 = PadPressed_80033C5C(&btn[21]);
+            b19 = buttonDown(&btn[21]);
             mode = index >= 0 ? PlayerControl[index].scheme : 0;
-            analog = PadIsAnalog_80033C5C(aiPadType[i]);
-            second = PadIsAnalog_80033C5C(aiPadType[i]);
+            analog = padIsAnalog(aiPadType[i]);
+            second = padIsAnalog(aiPadType[i]);
             s0 = get_button(&btn[0], 1);
             s1 = get_button(&btn[1], 1);
             s2 = get_button(&btn[2], 1);
@@ -1668,18 +1668,18 @@ void ReadControls(void) {
                 a2 = c2;
                 a3 = c3;
             }
-            b21 = PadPressed_80033C5C(&btn[9]);
-            b20 = PadPressed_80033C5C(&btn[8]);
-            b23 = PadPressed_80033C5C(&btn[19]);
-            b22 = PadPressed_80033C5C(&btn[18]);
-            b27 = PadPressed_80033C5C(&btn[12]);
-            b24 = PadPressed_80033C5C(&btn[11]);
-            t = PadPressedD_80033C5C(&btn[13]);
+            b21 = buttonDown(&btn[9]);
+            b20 = buttonDown(&btn[8]);
+            b23 = buttonDown(&btn[19]);
+            b22 = buttonDown(&btn[18]);
+            b27 = buttonDown(&btn[12]);
+            b24 = buttonDown(&btn[11]);
+            t = buttonDownRet(&btn[13]);
             b25 = TRUE;
             if (!t) {
                 b25 = FALSE;
             }
-            b26 = PadPressed_80033C5C(&btn[10]);
+            b26 = buttonDown(&btn[10]);
             pad_new_levels2[i] |= (c1 << 2) | c0 | (c3 << 6) | (c2 << 4);
             b28 = s0 ? 1 : 0;
             b29 = s1 ? 1 : 0;
@@ -1687,9 +1687,9 @@ void ReadControls(void) {
             b31 = s3 ? 1 : 0;
             pad_new_levels[i] |= (a1 << 2) | a0 | (a3 << 6) | (a2 << 4) | (b18 << 18) | (b19 << 19) | (b21 << 21) | (b20 << 20) | (b23 << 23) | (b22 << 22) | (b27 << 27) | (b24 << 24) | (b25 << 25) | (b26 << 26) | (b29 << 29) | (b28 << 28) | (b31 << 31) | (b30 << 30);
             if (analog) {
-                PadStickC_80033C5C(&btn[4], &left_jstick_ang[i], &mag[0]);
+                padStickAngleLen(&btn[4], &left_jstick_ang[i], &mag[0]);
                 left_jstick_mag[i] = mag[0];
-                PadStickC_80033C5C(&btn[14], &right_jstick_ang[i], &mag[1]);
+                padStickAngleLen(&btn[14], &right_jstick_ang[i], &mag[1]);
                 right_jstick_mag[i] = mag[1];
                 if (mode == 3 && right_jstick_mag[i]) {
                     left_jstick_mag[i] = right_jstick_mag[i];
@@ -1752,26 +1752,26 @@ void serve_mtap(void) {
     pad_trace_point = 199;
 }
 
-s32 get_button(PadButton *arg0, s32 arg1) {
-    if (arg0->flags & 1) {
-        if (arg0->flags & 2) {
-            if (arg1 != 0) {
-                if (arg0->value > 0x20) {
+s32 get_button(PadButton *btn, s32 low) {
+    if (btn->flags & 1) {
+        if (btn->flags & 2) {
+            if (low != 0) {
+                if (btn->value > 0x20) {
                     return 3;
                 }
             } else {
-                if (arg0->value > 0x80) {
+                if (btn->value > 0x80) {
                     return 3;
                 }
-                if (arg0->value > 0x70) {
+                if (btn->value > 0x70) {
                     return 2;
                 }
-                if (arg0->value > 0x60) {
+                if (btn->value > 0x60) {
                     return 1;
                 }
             }
         } else {
-            if (arg0->value != 0) {
+            if (btn->value != 0) {
                 return 3;
             }
             return 0;
