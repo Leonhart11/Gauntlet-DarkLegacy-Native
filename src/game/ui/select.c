@@ -223,7 +223,8 @@ BossRuneReq bossRuneReqTable[12] = {
     { 6, 'X', -2.7925267f, 3, 0x0, 0, 0x1FF, 0xFFF, 0x200 },
 };
 
-static BlitEntry sel_blits[4][11];
+/* Xbox SELECT.OBJ sel_bg: same size (0x210) and .bss position; drawn at sel_bg_pos. */
+static BlitEntry sel_bg[4][11];
 static OPTITEM sel_file_items[4][9];
 static OPTITEM sel_vmu_items[1];
 static char sel_vmu_buf[0x5C];
@@ -258,8 +259,8 @@ s32 psel_load_audio;   /* frames until AudioSelect(1); "Loading..." shown meanwh
 s32 psel_done;
 s32 psel_abort_req; /* leave-select request: no active players, or the last one backs out or quits */
 /* Only ever zeroed (init_player_select). Names by position: Xbox SELECT.OBJ .bss
- * is entini_timer, selchar_voice, entpass_timer, sel_bg (0x210, GC sel_blits,
- * in .bss here), timer_started, entpass_flag, entini_flag, then the run above;
+ * is entini_timer, selchar_voice, entpass_timer, sel_bg (0x210; in .bss
+ * here), timer_started, entpass_flag, entini_flag, then the run above;
  * GC .sbss 0x80344B90..BA4 holds six words right before psel_abort_req. */
 s32 entini_flag;
 s32 entpass_flag;
@@ -286,7 +287,7 @@ static inline f32 pulseScale80090D6C(s32 t) {
     return 1.0 + 0.025 * t;
 }
 
-/* Animate this player's 11 select blits (sel_blits[player], 12 bytes each: handle, mode,
+/* Animate this player's 11 select blits (sel_bg[player], 12 bytes each: handle, mode,
  * timer). Returns how many are still mid-animation (modes 2 and 4-7; mode 3 pulses forever). */
 s32 serve_blits(s32 player) {
     s32 i;
@@ -294,13 +295,13 @@ s32 serve_blits(s32 player) {
     MBBlit *obj;
 
     for (i = 0; i < 11; i++) {
-        obj = sel_blits[player][i].handle;
-        switch (sel_blits[player][i].mode) {
+        obj = sel_bg[player][i].handle;
+        switch (sel_bg[player][i].mode) {
         case 0:
             break;
         case 1:
-            sel_blits[player][i].mode = 0;
-            sel_blits[player][i].timer = 0;
+            sel_bg[player][i].mode = 0;
+            sel_bg[player][i].timer = 0;
             mbBlitInit3414(obj, 1);
             break;
         case 3: {
@@ -309,8 +310,8 @@ s32 serve_blits(s32 player) {
             s32 h = tex->height;
             f32 scale;
 
-            sel_blits[player][i].timer = (sel_blits[player][i].timer + 1) & 0x3F;
-            scale = pulseScale80090D6C(sel_blits[player][i].timer);
+            sel_bg[player][i].timer = (sel_bg[player][i].timer + 1) & 0x3F;
+            scale = pulseScale80090D6C(sel_bg[player][i].timer);
             {
                 s32 nw = w * scale;
                 s32 nh = h * scale;
@@ -328,8 +329,8 @@ s32 serve_blits(s32 player) {
             s32 v;
             s32 x;
 
-            sel_blits[player][i].timer += gFrameTicks;
-            t = sel_blits[player][i].timer;
+            sel_bg[player][i].timer += gFrameTicks;
+            t = sel_bg[player][i].timer;
             v = t * t;
             x = sel_xpos[player] + (sx = v / 8);
             sx = sel_bg_pos[i].x;
@@ -337,8 +338,8 @@ s32 serve_blits(s32 player) {
             MBBlitSetAlpha(obj, v);
             mbBlitProject(obj, 0x80, 0x100 - v);
             if (v >= 0x100) {
-                sel_blits[player][i].mode = 0;
-                sel_blits[player][i].timer = 0;
+                sel_bg[player][i].mode = 0;
+                sel_bg[player][i].timer = 0;
                 mbBlitInit3414(obj, 1);
             } else {
                 mbBlitInit3414(obj, 0);
@@ -351,8 +352,8 @@ s32 serve_blits(s32 player) {
             s32 t;
             s32 v;
 
-            t = (sel_blits[player][i].timer += gFrameTicks) >> 1;
-            if (sel_blits[player][i].mode == 7) {
+            t = (sel_bg[player][i].timer += gFrameTicks) >> 1;
+            if (sel_bg[player][i].mode == 7) {
                 t -= 0x10;
                 if (t < 0) {
                     t = 0;
@@ -361,8 +362,8 @@ s32 serve_blits(s32 player) {
             v = t * t;
             MBBlitSetAlpha(obj, v);
             if (v >= 0x100) {
-                sel_blits[player][i].mode = 0;
-                sel_blits[player][i].timer = 0;
+                sel_bg[player][i].mode = 0;
+                sel_bg[player][i].timer = 0;
                 mbBlitInit3414(obj, 1);
             }
             count++;
@@ -376,7 +377,7 @@ s32 serve_blits(s32 player) {
             s32 h;
             f32 scale;
 
-            t = (sel_blits[player][i].timer += gFrameTicks) >> 1;
+            t = (sel_bg[player][i].timer += gFrameTicks) >> 1;
             tex = MBRomTexPtr(obj->tex_idx);
             v = t * t;
             w = tex->width;
@@ -391,8 +392,8 @@ s32 serve_blits(s32 player) {
                 mbBlitProject(obj, nw, nh);
             }
             if (v >= 0x100) {
-                sel_blits[player][i].mode = 0;
-                sel_blits[player][i].timer = 0;
+                sel_bg[player][i].mode = 0;
+                sel_bg[player][i].timer = 0;
                 mbBlitInit3414(obj, 1);
             }
             count++;
@@ -403,7 +404,7 @@ s32 serve_blits(s32 player) {
             s32 sq;
             s32 v;
 
-            t = (sel_blits[player][i].timer += gFrameTicks) >> 1;
+            t = (sel_bg[player][i].timer += gFrameTicks) >> 1;
             sq = t * t;
             v = sq;
             if (sq > 0x100) {
@@ -411,8 +412,8 @@ s32 serve_blits(s32 player) {
             }
             MBBlitSetAlpha(obj, 0x100 - v);
             if (v >= 0x100) {
-                sel_blits[player][i].mode = 0;
-                sel_blits[player][i].timer = 0;
+                sel_bg[player][i].mode = 0;
+                sel_bg[player][i].timer = 0;
             }
             count++;
             break;
@@ -432,7 +433,7 @@ void setup_tex(s32 a, s32 b, s32 flags, s32 hide, const char *fmt, ...) {
     vsprintf(buf, fmt, args);
     va_end(args);
     r = MBOX_FindTexture_Err(buf, 0, 1);
-    e = &sel_blits[a][b];
+    e = &sel_bg[a][b];
     mbInitBlitEntry(e->handle, r, 0);
     mbBlitInit3414(e->handle, hide);
     mbBlitProject(e->handle, -1, -1);
@@ -460,7 +461,7 @@ void hide_select_blits(s32 player, s32 all) {
     for (i = start; i <= end; i++) {
         for (j = 0; j < 11; j++) {
             void *h;
-            e = &sel_blits[i][j];
+            e = &sel_bg[i][j];
             if ((h = e->handle) != 0) {
                 if (all != 0 || (j > 1 && j < 9)) {
                     mbBlitInit3414(h, 1);
@@ -530,10 +531,10 @@ void init_player_select(s32 mode)
     check_active_players();
     for (i = 0, p = gPlayers; i < 4; i++, p++) {
         for (j = 0; j < 11; j++) {
-            sel_blits[i][j].handle = (void*)MBCreateBlit(0, 0, sel_bg_pos[j].x + sel_xpos[i], sel_bg_pos[j].y, -1, -1);
-            mbBlitInit3414(sel_blits[i][j].handle, 1);
-            mbBlitCvtCoord(sel_blits[i][j].handle, sel_bg_pos[j].scale);
-            sel_blits[i][j].mode = 0;
+            sel_bg[i][j].handle = (void*)MBCreateBlit(0, 0, sel_bg_pos[j].x + sel_xpos[i], sel_bg_pos[j].y, -1, -1);
+            mbBlitInit3414(sel_bg[i][j].handle, 1);
+            mbBlitCvtCoord(sel_bg[i][j].handle, sel_bg_pos[j].scale);
+            sel_bg[i][j].mode = 0;
         }
         p->exit_dest = sLastWorldLevel;
         if (!(gGameOptions.skip & 1)) {
@@ -543,8 +544,8 @@ void init_player_select(s32 mode)
             setup_tex(i, 10, 0x4000, 0, "S2_border");
             update_class_spec(i);
         }
-        mbBlitCalcWidth(sel_blits[i][9].handle, sel_bg_pos[9].x + sel_xpos[i], sel_bg_pos[9].y, sel_bg_pos[9].scale);
-        mbBlitCalcWidth(sel_blits[i][10].handle, sel_bg_pos[10].x + sel_xpos[i], sel_bg_pos[10].y, sel_bg_pos[10].scale);
+        mbBlitCalcWidth(sel_bg[i][9].handle, sel_bg_pos[9].x + sel_xpos[i], sel_bg_pos[9].y, sel_bg_pos[9].scale);
+        mbBlitCalcWidth(sel_bg[i][10].handle, sel_bg_pos[10].x + sel_xpos[i], sel_bg_pos[10].y, sel_bg_pos[10].scale);
     }
     if (!(gGameOptions.skip & 1)) {
         entini_timer = 0;
@@ -559,7 +560,7 @@ void init_player_select(s32 mode)
 
 void update_class_spec(s32 player)
 {
-    u8* blitBase = (u8*)sel_blits;
+    u8* blitBase = (u8*)sel_bg;
     Player *pl = (Player *)((u8*)gPlayers + player * 0x335C);
     s32 boff;
     u8* eWeap;
@@ -586,7 +587,7 @@ void update_class_spec(s32 player)
     eWeap = blitBase;
     eWeap += boff;
     /* BlitEntry handles 2, 7, 6, 5, 8 of this player. `eX += off` inside the dereference gives the
-     * original's lwzu (load with update); indexing sel_blits loads without the update. */
+     * original's lwzu (load with update); indexing sel_bg loads without the update. */
     mbBlitProject(*(void**)(eWeap += 24), -1, 320);
     eA = blitBase;
     eA += boff;
@@ -1448,7 +1449,7 @@ void init_player_change(s32 player, s32 character) {
     change_player(player, character);
     p->hidden_code = saved;
     setup_tex(player, 2, 0, 0, "S12_WEAP_%s", player_desc_uc[character & 7]);
-    mbBlitProject(sel_blits[player][2].handle, -1, 0x140);
+    mbBlitProject(sel_bg[player][2].handle, -1, 0x140);
     flag = HasUnkF0(p);
     if (p->exp == 0) {
         AudioWelcomeBack(player, flag);
@@ -1737,18 +1738,18 @@ s32 do_player_select(void)
                     if (set_hidden_player(pl) != 0) {
                         s32 pi = pl->index;
                         init_player_change(pi, pl->character);
-                        sel_blits[pi][2].mode = 5;
-                        sel_blits[pi][2].timer = 0;
-                        mbBlitInit3414(((BlitEntry*)sel_blits)[pi * 11 + 2].handle,
+                        sel_bg[pi][2].mode = 5;
+                        sel_bg[pi][2].timer = 0;
+                        mbBlitInit3414(((BlitEntry*)sel_bg)[pi * 11 + 2].handle,
                                        0);
-                        MBBlitSetAlpha(((BlitEntry*)sel_blits)[pi * 11 + 2].handle,
+                        MBBlitSetAlpha(((BlitEntry*)sel_bg)[pi * 11 + 2].handle,
                                        0xFF);
-                        sel_blits[pi][3].mode = 7;
-                        sel_blits[pi][3].timer = 0;
-                        sel_blits[pi][6].mode = 1;
-                        sel_blits[pi][6].timer = 0;
-                        sel_blits[pi][5].mode = 1;
-                        sel_blits[pi][5].timer = 0;
+                        sel_bg[pi][3].mode = 7;
+                        sel_bg[pi][3].timer = 0;
+                        sel_bg[pi][6].mode = 1;
+                        sel_bg[pi][6].timer = 0;
+                        sel_bg[pi][5].mode = 1;
+                        sel_bg[pi][5].timer = 0;
                     } else {
                         pl->respawn_char =
                             LimitSeltype(pl, pl->character, 0);
@@ -1950,18 +1951,18 @@ s32 do_player_select(void)
                         if (set_hidden_player(pl) != 0) {
                             s32 pi = pl->index;
                             init_player_change(pi, pl->character);
-                            sel_blits[pi][2].mode = 5;
-                            sel_blits[pi][2].timer = 0;
+                            sel_bg[pi][2].mode = 5;
+                            sel_bg[pi][2].timer = 0;
                             mbBlitInit3414(
-                                ((BlitEntry*)sel_blits)[pi * 11 + 2].handle, 0);
+                                ((BlitEntry*)sel_bg)[pi * 11 + 2].handle, 0);
                             MBBlitSetAlpha(
-                                ((BlitEntry*)sel_blits)[pi * 11 + 2].handle, 0xFF);
-                            sel_blits[pi][3].mode = 7;
-                            sel_blits[pi][3].timer = 0;
-                            sel_blits[pi][6].mode = 1;
-                            sel_blits[pi][6].timer = 0;
-                            sel_blits[pi][5].mode = 1;
-                            sel_blits[pi][5].timer = 0;
+                                ((BlitEntry*)sel_bg)[pi * 11 + 2].handle, 0xFF);
+                            sel_bg[pi][3].mode = 7;
+                            sel_bg[pi][3].timer = 0;
+                            sel_bg[pi][6].mode = 1;
+                            sel_bg[pi][6].timer = 0;
+                            sel_bg[pi][5].mode = 1;
+                            sel_bg[pi][5].timer = 0;
                         } else {
                             pl->respawn_char =
                                 LimitSeltype(pl, pl->character, 0);
@@ -2326,18 +2327,18 @@ s32 do_player_select(void)
                     if (set_hidden_player(pl) != 0) {
                         s32 pi = pl->index;
                         init_player_change(pi, pl->character);
-                        sel_blits[pi][2].mode = 5;
-                        sel_blits[pi][2].timer = 0;
-                        mbBlitInit3414(((BlitEntry*)sel_blits)[pi * 11 + 2].handle,
+                        sel_bg[pi][2].mode = 5;
+                        sel_bg[pi][2].timer = 0;
+                        mbBlitInit3414(((BlitEntry*)sel_bg)[pi * 11 + 2].handle,
                                        0);
-                        MBBlitSetAlpha(((BlitEntry*)sel_blits)[pi * 11 + 2].handle,
+                        MBBlitSetAlpha(((BlitEntry*)sel_bg)[pi * 11 + 2].handle,
                                        0xFF);
-                        sel_blits[pi][3].mode = 7;
-                        sel_blits[pi][3].timer = 0;
-                        sel_blits[pi][6].mode = 1;
-                        sel_blits[pi][6].timer = 0;
-                        sel_blits[pi][5].mode = 1;
-                        sel_blits[pi][5].timer = 0;
+                        sel_bg[pi][3].mode = 7;
+                        sel_bg[pi][3].timer = 0;
+                        sel_bg[pi][6].mode = 1;
+                        sel_bg[pi][6].timer = 0;
+                        sel_bg[pi][5].mode = 1;
+                        sel_bg[pi][5].timer = 0;
                     } else {
                         pl->respawn_char =
                             LimitSeltype(pl, pl->character, 0);
@@ -2391,7 +2392,7 @@ s32 do_player_select(void)
                     if (pl->motion_state == 0) {
                         new_player(pnum);
                     }
-                    mbBlitInit3414(sel_blits[pnum][3].handle, 1);
+                    mbBlitInit3414(sel_bg[pnum][3].handle, 1);
                     break;
                 }
                 sel += step;
@@ -2417,8 +2418,8 @@ s32 do_player_select(void)
                                       player_desc_uc[pl->respawn_char],
                                       texname);
                         }
-                        sel_blits[pnum][4].mode = 2;
-                        sel_blits[pnum][4].timer = 0;
+                        sel_bg[pnum][4].mode = 2;
+                        sel_bg[pnum][4].timer = 0;
                         if (serve_blits(pnum) != 0) {
                             servedMask |= 1 << pnum;
                         }
@@ -2469,7 +2470,7 @@ s32 do_player_select(void)
                             }
                             setup_tex(pnum, 2, 0, 0, "S12_WEAP_%s",
                                       player_desc_uc[pl->respawn_char & 7]);
-                            mbBlitProject(sel_blits[pnum][2].handle, -1, 320);
+                            mbBlitProject(sel_bg[pnum][2].handle, -1, 320);
                             if (pl->respawn_char == 16 ||
                                 (u32)pl->hidden_code != 0) {
                                 wflag = 0;
@@ -2491,7 +2492,7 @@ s32 do_player_select(void)
                             p2->hidden_code = (char *)saved;
                             setup_tex(pnum, 2, 0, 0, "S12_WEAP_%s",
                                       player_desc_uc[picked & 7]);
-                            mbBlitProject(sel_blits[pnum][2].handle,
+                            mbBlitProject(sel_bg[pnum][2].handle,
                                           -1, 320);
                             if ((u32)p2->hidden_code != 0) {
                                 wflag = 0;
@@ -2504,16 +2505,16 @@ s32 do_player_select(void)
                                 AudioWelcome(pnum, wflag);
                             }
                         }
-                        sel_blits[pnum][2].mode = 5;
-                        sel_blits[pnum][2].timer = 0;
-                        mbBlitInit3414(sel_blits[pnum][2].handle, 0);
-                        MBBlitSetAlpha(sel_blits[pnum][2].handle, 0xFF);
-                        sel_blits[pnum][3].mode = 7;
-                        sel_blits[pnum][3].timer = 0;
-                        sel_blits[pnum][6].mode = 1;
-                        sel_blits[pnum][6].timer = 0;
-                        sel_blits[pnum][5].mode = 1;
-                        sel_blits[pnum][5].timer = 0;
+                        sel_bg[pnum][2].mode = 5;
+                        sel_bg[pnum][2].timer = 0;
+                        mbBlitInit3414(sel_bg[pnum][2].handle, 0);
+                        MBBlitSetAlpha(sel_bg[pnum][2].handle, 0xFF);
+                        sel_bg[pnum][3].mode = 7;
+                        sel_bg[pnum][3].timer = 0;
+                        sel_bg[pnum][6].mode = 1;
+                        sel_bg[pnum][6].timer = 0;
+                        sel_bg[pnum][5].mode = 1;
+                        sel_bg[pnum][5].timer = 0;
                     } else {
                         AudioBuzzer();
                     }
@@ -2552,8 +2553,8 @@ s32 do_player_select(void)
         case 1:
             break;
         default:
-            sel_blits[pnum][2].mode = 1;
-            sel_blits[pnum][2].timer = 0;
+            sel_bg[pnum][2].mode = 1;
+            sel_bg[pnum][2].timer = 0;
             break;
         }
     }
