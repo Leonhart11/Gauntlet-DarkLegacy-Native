@@ -73,7 +73,7 @@ void TowerCheckMessages(s32 entering);
 void EnterTower(void);
 void sumnerUpdatePresence(void);
 s32 GetWorldOrder(s32 world);
-s32 sumnerSpeechActive(void);
+s32 SumnerActive(void);
 void SumnerHintsActivate(s32 player);
 s32 SumnerAnimate(s32 wobj);
 void SumnerEnd(void);

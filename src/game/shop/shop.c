@@ -33,8 +33,8 @@ s32 player_owns_item(s32 player, void *item);
 s32 do_shop(void);
 s32 shop_show_final_stats(Player *p);
 s32 shop_show_lv(Player *pl, s32 final);
-s32 show_piles(s32 pidx);
-s32 show_gold(s32 player);
+s32 show_gold(s32 pidx);
+s32 show_piles(s32 player);
 void init_piles(s32 player);
 void shop_setup(void);
 void init_shop(s32 from_menu);
@@ -117,7 +117,7 @@ static inline void hide_piles(s32 i) {
     }
 }
 
-static inline void init_gold_pile(s32 i) {
+static inline void init_show_gold(s32 i) {
     Player *pl = &gPlayers[i];
     s32 k;
     for (k = 0; k < 3; k++) {
@@ -190,7 +190,7 @@ s32 do_shop(void) {
                         p->shop_dspeed = 0.0f;
                         if (shop_from_menu != 0) {
                             hide_piles(i);
-                            init_gold_pile(i);
+                            init_show_gold(i);
                             p->shop_x = 6;
                         } else {
                             p->shop_x++;
@@ -199,7 +199,7 @@ s32 do_shop(void) {
                     case 1:
                     case 2:
                     case 3:
-                        if (show_gold(i) == 0) {
+                        if (show_piles(i) == 0) {
                             if (PlayerControl[p->index].edges & 0x2000000) {
                                 AudioCursorSelect();
                                 hide_piles(i);
@@ -220,7 +220,7 @@ s32 do_shop(void) {
                         }
                         break;
                     case 5:
-                        init_gold_pile(i);
+                        init_show_gold(i);
                         p->shop_x++;
                         break;
                     case 6:
@@ -242,7 +242,7 @@ s32 do_shop(void) {
                         p->shop_x++;
                         /* fallthrough */
                     case 7:
-                        show_piles(i);
+                        show_gold(i);
                         if (do_shopping(i) != 0) {
                             remove_shop_player_blits(i);
                             p->shop_x++;
@@ -623,7 +623,7 @@ s32 shop_show_lv(Player *pl, s32 final)
     return 0;
 }
 
-s32 show_piles(s32 pidx) {
+s32 show_gold(s32 pidx) {
     Player *player;
     s32 val;
     s32 i;
@@ -688,7 +688,7 @@ typedef struct {
     s32 label_y[4];     /* pile_ypos */
 } ShopTables;
 
-s32 show_gold(s32 player) {
+s32 show_piles(s32 player) {
     char buf[32];
     s32 y;
     u32 step;

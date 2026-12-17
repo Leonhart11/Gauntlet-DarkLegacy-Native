@@ -174,8 +174,8 @@ typedef struct triggerdata {
                                  * ItemCollSub tests 0x200/0x40              */
     /* 0x06 */ s8  id;          /* ActivateSpecialTrigger's `type` key; also
                                  * the tower level / garg argument           */
-    /* 0x07 */ s8  nextid;      /* items.c LinkItemTriggers reads it as s8   */
-    /* 0x08 */ struct Item* next;       /* items.c LinkItemTriggers stores the
+    /* 0x07 */ s8  nextid;      /* items.c LinkTriggers reads it as s8   */
+    /* 0x08 */ struct Item* next;       /* items.c LinkTriggers stores the
                                  * successor here; case 5 fans playermask    */
     /* 0x0C */ f32 rad;         /* ItemCollSub case 5: collision radius when
                                  * `> 0`                                     */
@@ -340,8 +340,8 @@ extern char * reason_tab[5];
 extern f32 rand_rot[8];
 extern char * potiondesc[4];
 extern s32 max_playtime[8];
-extern char * sItemTypeNames[14];
-extern char * sItemSubtypeNames[17];
+extern char * item_type_desc[14];
+extern char * item_subtype_desc[17];
 extern void* sGoodWizObj;
 extern void* sItemFile1Buf;
 extern void* sWeaponsBuf;
@@ -361,7 +361,7 @@ void SetupWeaponPowerupTexMods(void);
 void SetupItemTexMods(void);
 void InitItemInfoData(void);
 void ProcessItemWobjs(void);
-void LinkItemTriggers(void);
+void LinkTriggers(void);
 void SetPlayerStartPos(s32 idx);
 void InitItems(void);
 void ResetItems(void);
@@ -402,7 +402,7 @@ void print_item_info(f32 *pos);
 LookoutParam* FindLookoutParam(s32 id);
 Item *AddItem(void *info, void *mat);
 void AddItemSub(Item *obj);
-void AddItemWobj(Item *item);
+void SetSafeRock(Item *item);
 struct atreeheader *AtreeMatchAnyHeader(char *name, s32 searchAll);
 s32 ClosestStartPos(f32 *pos);
 f32 DamageItem(Item *o, f32 d, u32 flags, s32 idx);
@@ -418,7 +418,7 @@ void MatchTransporters(void);
 Item *NewItemPtr(void);
 void OpenChest(Item *obj, s32 *opener);
 Item *PlaceItem(s32 type, s32 id, char *name, void *mat);
-s32 RegisterItemWobj(WorldObj *obj, s16 type, s32 x, s32 y, s32 z);
+s32 AddItemWobj(WorldObj *obj, s16 type, s32 x, s32 y, s32 z);
 void SetItem(Item *item, iteminst *instance, iteminfo *info, f32 *matrix);
 void SetItemGeo(Item *obj, void *model, char *name, u32 flags);
 int WeaponCheckItemCollision(Item *o, int arg);

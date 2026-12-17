@@ -67,8 +67,8 @@ s32 item_is_powerup(void *arg);
 s32 player_owns_item(s32 pidx, void *arg);
 s32 player_has_powerup(s32 pidx, s32 class_, s32 type);
 void init_piles(s32 player);
-s32 show_piles(s32 pidx);
-s32 show_gold(s32 player);
+s32 show_gold(s32 pidx);
+s32 show_piles(s32 player);
 s32 shop_show_lv(Player *pl, s32 final);
 s32 shop_show_final_stats(Player *p);
 

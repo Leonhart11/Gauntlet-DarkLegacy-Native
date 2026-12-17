@@ -25,12 +25,15 @@
  *
  * Function names are the Xbox WORLD.OBJ names. WorldLoadModelStart (0x14
  * bytes on Xbox) starts the background model load; WorldLoadModelDone (a 5-byte
- * jmp on Xbox) polls it. One exception:
- * - ResetWorlds: Xbox has ResetWorlds (0x38 bytes) and InitWorlds (0x3A); GC
- *   has one function in that place (GC .text runs mostly in reverse Xbox
- *   order, so both would sit between FindWorldAnimNode and NewWorld; the other
- *   was not linked). GUESS: ResetWorlds. The 2-byte size difference doesn't
- *   settle it; the Xbox bodies or callers would.
+ * jmp on Xbox) polls it. The functions from InitWorlds to NewWorld and
+ * from LoadWorldDone to StartWorldLoad run in reverse Xbox order (Xbox:
+ * ToggleWorldDisplay, WorldSaveInitState, WorldRestoreInitState, NewWorld,
+ * ResetWorlds, InitWorlds; StartWorldLoad, BGLoadWorldFile, LoadWorldDone).
+ * Callers agree: gamemain.c calls InitWorlds next to InitEnemies/InitItems and
+ * ResetWorlds next to ResetEnemies/ResetItems; StartWorldLoad sets up a load
+ * and LoadWorldDone polls it, like WorldLoadModelStart/Done. WorldSaveInitState
+ * (0xCC on Xbox: two AllocMem and the snapshot loop) is inlined into NewWorld
+ * and has no GC symbol; Xbox LoadWorlds (0x22) was not linked.
  * sSetupWorldHeader is 1 byte on Xbox (a ret: little-endian data needs no
  * swap). GetWorldPsysIdx is an Xbox local function; here it is inlined into
  * WorldPsysActivate and has no symbol. */
@@ -51,9 +54,9 @@ struct WORLDPSYS {
 };
 
 /* sWorldNameAndInfo2 and gWorldInfo as one block: the code addresses gWorldInfo
- * at +0xE4 from sWorldNameAndInfo2's address (ResetWorlds: stw r3,228(r4)). */
+ * at +0xE4 from sWorldNameAndInfo2's address (InitWorlds: stw r3,228(r4)). */
 typedef struct WorldStaticsView {
-    /* 0x00 */ char name[64];       /* world directory name (LoadWorldDone) */
+    /* 0x00 */ char name[64];       /* world directory name (StartWorldLoad) */
     /* 0x40 */ WorldInfo colinfo;   /* WorldInfo of the "colworlds" file */
     /* 0xE4 */ WorldInfo info;      /* gWorldInfo  */
 } WorldStaticsView;
@@ -70,7 +73,7 @@ s32    gWinPacketBase;
 s32    gWinPacketEnd;
 char   gDmaNullPacket[4];
 void*  loaded_world;     /* "worlds" file buffer                        */
-void*  loaded_colworld;  /* "colworlds" file buffer; LoadWorldDone sets it to 0 */
+void*  loaded_colworld;  /* "colworlds" file buffer; StartWorldLoad sets it to 0 */
 WorldObj* world_objects; /* gWorldInfo.wobjs                            */
 WorldObj* colworld_objects;  /* colinfo.wobjs                           */
 void*  world_root0;      /* scene root of the worlds tree               */
@@ -84,7 +87,7 @@ float* world_init_pos;     /* snapshot: x/y/z per object                */
 s32*   world_init_parents;     /* snapshot: parent per object           */
 s32    WorldDisplay;     /* bit 0 shows world_root0, bit 1 world_root1  */
 MLFILE* atree_finfo;     /* read of "anim"                              */
-s32    world_load_state; /* StartWorldLoad state: -1 none, 0..5, 100    */
+s32    world_load_state; /* LoadWorldDone state: -1 none, 0..5, 100    */
 
 
 /* MSL */
@@ -331,9 +334,9 @@ struct mbnode* FindWorldAnimNode(f32* point, f32 maxdist) {
     return NULL;
 }
 
-/* ResetWorlds: clear the scene roots, buffers and snapshot pointers; both
+/* InitWorlds: clear the scene roots, buffers and snapshot pointers; both
  * WorldInfos get model -1 and inited 0. (Name: see the top of the file.) */
-void ResetWorlds(void) {
+void InitWorlds(void) {
     register s32 zero;
     register WorldStaticsView* statics;
 
@@ -351,9 +354,9 @@ void ResetWorlds(void) {
     world_init_pos = (float*)zero;
 }
 
-/* NewWorld: create the two scene-root nodes under `parent` (default
+/* ResetWorlds: create the two scene-root nodes under `parent` (default
  * gSceneRoot). */
-void NewWorld(void* parent) {
+void ResetWorlds(void* parent) {
     if (parent == 0) {
         parent = gSceneRoot;
     }
@@ -361,11 +364,9 @@ void NewWorld(void* parent) {
     world_root1 = MBNewNode(parent, gIdentityMatrix, 1);
 }
 
-/* Snapshot of each object's parent and position, inlined into
- * WorldSaveInitState. Written directly in WorldSaveInitState (even in its own
- * block) the code differs; the helper's name is descriptive, not recovered
- * (Xbox WORLD.OBJ lists no such function). */
-static inline void sSaveWorldInitState(void) {
+/* Snapshot of each object's parent and position, inlined into NewWorld.
+ * Written directly in NewWorld (even in its own block) the code differs. */
+static inline void WorldSaveInitState(void) {
     s32 i;
     s32 memBase;
     WorldStaticsView* base = (WorldStaticsView*)sWorldNameAndInfo2;
@@ -387,17 +388,17 @@ static inline void sSaveWorldInitState(void) {
     bulletproof_printf("---- ALLOC World Save State [%dK]\n", (mlmMemUsed - memBase) >> 10);
 }
 
-/* WorldSaveInitState: InitWorldInfo both loaded files, snapshot the worlds
+/* NewWorld: InitWorldInfo both loaded files, snapshot the worlds
  * objects' parents and positions, build both node trees and set the display
  * mode. */
-void WorldSaveInitState(void) {
+void NewWorld(void) {
     WorldStaticsView* base;
 
     WorldDisplay = 0;
     base = (WorldStaticsView*)sWorldNameAndInfo2;
     if (loaded_world != 0) {
         world_objects = InitWorldInfo(&base->info, loaded_world);
-        sSaveWorldInitState();
+        WorldSaveInitState();
         world_default_root = world_root0;
         CreateWorldNode(world_objects, world_objects, 0);
         MBTreeSetFlags(world_root0, 0x1000, 1);
@@ -492,7 +493,7 @@ s32 FinishLoadWorldAnim(void) {
 }
 
 /* StartLoadWorldAnim: start reading "anim" into gWorldInfo.atreelist (if
- * LoadWorldDone allocated it); returns 1 if started. */
+ * StartWorldLoad allocated it); returns 1 if started. */
 s32 StartLoadWorldAnim(void* dir) {
     if (gWorldInfo.atreelist != 0) {
         s32 size = FileSize(dir, "anim");
@@ -513,18 +514,18 @@ void WorldLoadModelStart(const char *name) {
     MBOX_BGLoadModelStart(name, gWorldInfo.model);
 }
 
-/* The base pointer of StartWorldLoad and LoadWorldDone, wrapped in a struct
+/* The base pointer of LoadWorldDone and StartWorldLoad, wrapped in a struct
  * (not a recovered type). A plain WorldStaticsView* local changes both: an
- * extra register copy in LoadWorldDone, other scheduling in StartWorldLoad. */
+ * extra register copy in StartWorldLoad, other scheduling in LoadWorldDone. */
 typedef struct WorldNameRef {
     WorldStaticsView* base;
 } WorldNameRef;
 
-/* StartWorldLoad: per-call state machine that reads "worlds" (states 0, 1) and
+/* LoadWorldDone: per-call state machine that reads "worlds" (states 0, 1) and
  * "colworlds" (2, 3), swapping each header, then finds the AAAWHITE texture
  * (4). With `arg` set it stops after "worlds" (state 100) without swapping.
  * Returns 1 when done (state 5, 100 or -1). */
-s32 StartWorldLoad(s32 arg) {
+s32 LoadWorldDone(s32 arg) {
     WorldNameRef load;
     load.base = (WorldStaticsView*)sWorldNameAndInfo2;
 
@@ -581,7 +582,7 @@ s32 StartWorldLoad(s32 arg) {
     return 0;
 }
 
-/* BGLoadWorldFile: the callback StartWorldLoad passes to StartFileRead, which
+/* BGLoadWorldFile: the callback LoadWorldDone passes to StartFileRead, which
  * only stores it (ml_mem.c calls no callback on GC). Unless the read is
  * FINFO_USER, it advances destbuf by destbufsize. */
 void BGLoadWorldFile(MLFILE* f) {
@@ -591,11 +592,11 @@ void BGLoadWorldFile(MLFILE* f) {
     f->destbuf = f->destbuf + f->destbufsize;
 }
 
-/* LoadWorldDone: set up the load of world `name`: allocate its model slot and
+/* StartWorldLoad: set up the load of world `name`: allocate its model slot and
  * the "worlds" and "anim" buffers, store the name, set world_load_state 0 (or
  * -1 and return -1 without a "worlds" file), print the memory used. Returns the
  * model index. */
-s32 LoadWorldDone(char* name) {
+s32 StartWorldLoad(char* name) {
     s32* modelp;
     s32 freeBefore;
     s32 memBase;

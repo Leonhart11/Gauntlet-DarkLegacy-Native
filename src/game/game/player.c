@@ -2052,7 +2052,7 @@ s32 do_players(void) {
                 {
                     s32 nt;
 
-                    if ((gCurWorldIdx != 0xD || sumnerSpeechActive() == 0) &&
+                    if ((gCurWorldIdx != 0xD || SumnerActive() == 0) &&
                         gTriggerCameraState == 0 && gModalRenderDepth == 0 &&
                         gMessageActive == 0 && (nt = r->name_timer) > 0 &&
                         !(gGameBusy | gGameplayPauseTimer)) {

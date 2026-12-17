@@ -1248,7 +1248,7 @@ s32 reset_game_data(s32 wave, s32 unused, s32 loadResult)
     show_path = 0;
     lbl_803447F0 = 0;
     show_path_timer = 0;
-    NewWorld(0);
+    ResetWorlds(0);
     init_players();
     ResetEnemies();
     ResetItems();
@@ -1321,7 +1321,7 @@ s32 GameDataInit(s32 wave, s32 mode, s32 loadResult)
         MBCompVertScaleAddUV(0, 0, zero, zero, zero, zero, zero);
         ResetTexmods();
         bulletproof_printf("  Worlds... MEM=%d\n", BytesFree());
-        ResetWorlds();
+        InitWorlds();
         bulletproof_printf("  Enemies... MEM=%d\n", BytesFree());
         InitEnemies();
         bulletproof_printf("  Items... MEM=%d\n", BytesFree());

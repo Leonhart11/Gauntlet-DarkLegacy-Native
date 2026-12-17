@@ -106,7 +106,7 @@ struct Transmitter *GetTransmitter3D(f32 *p);
 s32 LimitYawPitch(f32 yaw, f32 pitch, NcCamera *cam);
 void CamLookInDir(f32 *dir, NcCamera *camera);
 void CamReset(NcCamera *p);
-void CurTransmitterBlink(s32 show);
+void StdCamAddAvgArrow(s32 show);
 
 struct NcPlayer; /* newcam.c's view of Player */
 s32 NewCamLimitPlayerDpos(NcCamera *cam, struct NcPlayer *obj, f32 *vel, s32 slide);

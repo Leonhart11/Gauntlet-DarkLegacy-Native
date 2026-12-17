@@ -3416,7 +3416,7 @@ static inline s32 DoAutoExit(Player *player) {
 }
 
 void DoExit(Player *player) {
-    if (DoAutoExit(player) || sumnerSpeechActive() || gTriggerCameraState != 0) {
+    if (DoAutoExit(player) || SumnerActive() || gTriggerCameraState != 0) {
         return;
     }
     if (good_wiz_exit_now != 0) {

@@ -1232,7 +1232,7 @@ s32 GetWorldOrder(s32 world) {
     return 0;
 }
 
-s32 sumnerSpeechActive(void) {
+s32 SumnerActive(void) {
     if (sumner_speech_time > 0.0f) {
         return 1;
     }

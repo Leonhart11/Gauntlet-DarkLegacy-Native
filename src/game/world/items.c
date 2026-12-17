@@ -52,12 +52,12 @@ typedef struct Vec3f {
 } Vec3f;
 
 void AddItemSub(Item *);
-void AddItemWobj(Item *);
+void SetSafeRock(Item *);
 struct atreeheader * AtreeMatchAnyHeader(char *, s32);
 void DeleteItem(Item *, s32);
 f32 DistanceToClosestPlayer(f32 *);
 s32 ItemVisible(Item *);
-s32 RegisterItemWobj(WorldObj *, s16, s32, s32, s32);
+s32 AddItemWobj(WorldObj *, s16, s32, s32, s32);
 void SetItemGeo(Item *, void *, char *, u32);
 void * add_arrow(int, int, int, f32 *, f32 *, f32 *);
 s32 did_generate(void *, s32);
@@ -81,7 +81,7 @@ int strcmp(void *, void *);
  * file does not compile ("cannot convert"). */
 #define AtreeInit(a,b,c,d) AtreeInit((void*)(a), (void*)(b), (const char*)(c), d)
 #define MBOX_NewObject(a,b,c,d) MBOX_NewObject((const char*)(a), (void*)(b), (void*)(c), d)
-#define RegisterItemWobj(a,b,c,d,e) RegisterItemWobj((void *)(a), b, c, d, e)
+#define AddItemWobj(a,b,c,d,e) AddItemWobj((void *)(a), b, c, d, e)
 #define SetItem(a,b,c,d) SetItem((Item *)(a), (iteminst *)(b), (iteminfo *)(c), (f32 *)(d))
 #define add_arrow(a,b,c,d,e,f) add_arrow(a, b, c, (f32 *)(d), (f32 *)(e), (f32 *)(f))
 
@@ -189,7 +189,7 @@ static inline f32 wrapAngle(f64 a) {
 }
 void ProcessItemWobjs(void);
 void ProcessItemWobjs(void);
-void LinkItemTriggers(void);
+void LinkTriggers(void);
 void MatchTransporters(void);
 extern s32            sWindowCameraVariant0;
 extern s32            sWindowCameraVariant1;
@@ -506,7 +506,7 @@ s32 ShowCameras(s32 show) {
                 p->node = NULL;
             }
         }
-        CurTransmitterBlink(sShownCameras);
+        StdCamAddAvgArrow(sShownCameras);
     }
     return sShownCameras;
 }
@@ -616,15 +616,14 @@ void WindowCamActivate(s32 idx) {
 
 char *reason_tab[5] = { "ATTRACT MODE", "ENEMY SLOT FULL", "NO SPACE AROUND", "STOP TIME", "NOT LOADED" };
 f32 rand_rot[8] = { -4.0f, -3.0f, -2.0f, -1.0f, 1.0f, 2.0f, 3.0f, 4.0f };
-/* reason_tab .. max_playtime, sItemTypeNames (item_type_desc) and sItemSubtypeNames
- * (item_subtype_desc) are in Xbox ITEMS.OBJ's data address order. */
+/* reason_tab .. item_subtype_desc are in Xbox ITEMS.OBJ's data address order. */
 char *potiondesc[4] = { "POT_RED", "POT_BLU", "POT_YEL", "POT_GRE" };
 s32 max_playtime[8] = { 36000, 28800, 25200, 21600, 18000, 16200, 14400, 12600 };
-char *sItemTypeNames[14] = {
+char *item_type_desc[14] = {
     "RANDOM", "POWERUP", "CONTAINER", "GENERATOR", "ENEMYINFO", "TRIGGER", "TRAP",
     "DOOR", "DAMAGE", "EXIT", "OBSTICLE", "TRANSPORT", "ROTATOR", "SOUND"
 };
-char *sItemSubtypeNames[17] = {
+char *item_subtype_desc[17] = {
     "RANDOM", "GOLD", "KEY", "FOOD", "POTION", "WEAPON", "ARMOR", "SPEED", "MAGIC",
     "SPECIAL", "RUNESTONE", "BOSSKEY", "OBELISK", "QUEST", "SCROLL", "GEMSTONE", "FEATHER"
 };
@@ -926,7 +925,7 @@ void (GetMilestonePos)(s32 idx, f32* pos) {
 }
 
 
-s32 (RegisterItemWobj)(WorldObj* obj, s16 type, s32 x, s32 y, s32 z) {
+s32 (AddItemWobj)(WorldObj* obj, s16 type, s32 x, s32 y, s32 z) {
     s32 i;
     f32 fx = 0.1 * (f32)x;
     f32 fy = 0.1 * (f32)y;
@@ -1361,7 +1360,7 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
                      * field address */
                     *(u32*)(wobj + offsetof(WorldObj, flags)) |= 0x10000000;
                 }
-                RegisterItemWobj(
+                AddItemWobj(
                     wobj, (s16)subtype,
                     *(s16*)&params[8], *(s16*)&params[10],
                     *(s8*)&params[5]);
@@ -1756,7 +1755,7 @@ void MatchTransporters(void) {
 }
 
 
-void LinkItemTriggers(void) {
+void LinkTriggers(void) {
     s32 j;
     s32 n;
     Item *q;
@@ -1948,7 +1947,7 @@ void AddItemInstList(void) {
         AddItemSub(&sItems[j]);
     }
     MatchTransporters();
-    LinkItemTriggers();
+    LinkTriggers();
 }
 
 s32 CollectSafeRocks(s32 *out, s32 max, s32 flag) {
@@ -2003,7 +2002,7 @@ static inline s32 ItemFindMBObjectL1Copy(char *buf) {
     return id;
 }
 
-void (AddItemWobj)(Item *item) {
+void (SetSafeRock)(Item *item) {
     char buf[0x20];
     s32 level;
     int id;
@@ -2036,7 +2035,7 @@ void SafeRockActivate(s32 idx) {
     p->health = p->info->item.hitpoints * 3;
     p->data.obsticle.strength = 0;
     p->armor = p->info->item.armor;
-    AddItemWobj(p);
+    SetSafeRock(p);
 }
 
 BOOL SafeRockActive(s32 idx) {
@@ -5896,7 +5895,7 @@ f32 (DamageItem)(Item *o, f32 d, u32 flags, s32 idx) {
                 break;
             case 0x29:
                 if (o->data.obsticle.strength >= 0) {
-                    AddItemWobj(o);
+                    SetSafeRock(o);
                     broke = 0;
                 }
                 break;
@@ -6581,7 +6580,7 @@ void print_item_info(f32 *pos) {
     switch (kind) {
     case 1:
         if ((u32)sub < 17) {
-            DrawText(-sx, sy, 0, 0xFFFFFF, "%s:%s:%d(%d)", sItemTypeNames[kind], sItemSubtypeNames[sub], id, obj->minplayers);
+            DrawText(-sx, sy, 0, 0xFFFFFF, "%s:%s:%d(%d)", item_type_desc[kind], item_subtype_desc[sub], id, obj->minplayers);
         }
         break;
     case 5:
@@ -6604,7 +6603,7 @@ void print_item_info(f32 *pos) {
         }
         break;
     default:
-        DrawText(-sx, sy, 0, 0xFFFFFF, "%s(%d)", sItemTypeNames[kind], obj->minplayers);
+        DrawText(-sx, sy, 0, 0xFFFFFF, "%s(%d)", item_type_desc[kind], obj->minplayers);
         break;
     }
 }

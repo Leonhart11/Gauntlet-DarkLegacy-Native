@@ -26,8 +26,10 @@
  * (CAMERA.OBJ) is the other camera module. All 23 names are Xbox NEWCAM.OBJ
  * functions; the Xbox object has 34, and the 11 missing here (CalcLookdir,
  * LimitTranslate, CamUpdate, CamMinMaxAvgPos, CamIsPlayerValid, LimitDist,
- * StdCamAddAvgArrow, StdCamMoveAvgArrow, TransGetYawPitch, CalcDestination,
+ * CurTransmitterBlink, StdCamMoveAvgArrow, TransGetYawPitch, CalcDestination,
  * StdCamStartStage) have no GC symbol; several appear below as inlines.
+ * CurTransmitterBlink (0x2F on Xbox) and StdCamMoveAvgArrow (0x2E) are the
+ * transmitter-alpha step and the CamAvgPosArrow move inside StdCamUpdate.
  *
  *   StdCamLimitPlayerDpos  NewCamLimitPlayerDpos on StdCam [bosscam]
  *   NewCamLimitPlayerDpos  zeroes or slides a player's move that would leave
@@ -40,7 +42,7 @@
  *                          re-applies its projection once, else StdCamUpdate
  *   StdCamStartUpdate      level-start move from the current view to the
  *                          gStartTransmitter view over MAX_ZOOM_FRAMES
- *   CurTransmitterBlink    show (arg != 0) or remove the CamAvgPosArrow arrow
+ *   StdCamAddAvgArrow      show (arg != 0) or remove the CamAvgPosArrow arrow
  *                          [items.c ShowCameras]
  *   StdCamReturn           re-applies StdCam's view and projection [bosscam]
  *   StdCamFreeze           StdCamFrozen = 1 [bosscam]
@@ -129,7 +131,7 @@ u32       oldlevels; /* previous input bitmask (accel ramp) */
 u32       debugcam_levels; /* debug-camera input bitmask */
 s32       debugcam_mode; /* debug-camera controls enable */
 s32       newcam_inited; /* DebugCam set up */
-void*     CamAvgPosArrow; /* debug arrow at the players' center (CurTransmitterBlink) */
+void*     CamAvgPosArrow; /* debug arrow at the players' center (StdCamAddAvgArrow) */
 u8        curTransAlpha;
 s32       ZOOM_FRAMES;
 NcCamera* StdCam;
@@ -573,7 +575,7 @@ void StdCamStartUpdate(void) {
 #pragma pop
 
 
-void CurTransmitterBlink(s32 show) {
+void StdCamAddAvgArrow(s32 show) {
     u8 buf[0x40];
     NcBlk16 sp;
 

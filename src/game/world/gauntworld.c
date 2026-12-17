@@ -271,7 +271,7 @@ s32 LoadGauntWorldDone(s32 unused, s32 modelOnly) {
         }
         break;
     case 2:
-        if (StartWorldLoad(modelOnly) != 0) {
+        if (LoadWorldDone(modelOnly) != 0) {
             load_model_state = modelOnly ? 100 : 3;
             load_model_time = pbLoad;
         }
@@ -378,7 +378,7 @@ s32 LoadGauntWorldStart(s32 level) {
 
     load_model_time = pbLoad;
     if (level < 0) {
-        LoadWorldDone(0);
+        StartWorldLoad(0);
         load_model_state = -1;
         return -1;
     }
@@ -392,7 +392,7 @@ s32 LoadGauntWorldStart(s32 level) {
     sprintf(sPath, "levels/level%s", gCurLevel->name);
     load_model_state = 0;
     other_mem_size = mlmMemUsed;
-    ret = LoadWorldDone(sPath);
+    ret = StartWorldLoad(sPath);
     GetEnemyTypes();
     if (gGameOptions.gen_active < 2 && gBossType < 0 && level != sWorldDataConst && gen_model < 0) {
         gen_model = LoadModel("gen", 0, 0, -1);
@@ -781,7 +781,7 @@ void GauntWorldInit(void) {
             CheckPlayer80057024(i);
         }
     }
-    WorldSaveInitState();
+    NewWorld();
     gWorldFloorMinY = gWorldInfo.worldmin[1] - 4.5;
     GetEnemyTypes();
     if (gGameOptions.gen_active < 2 && gBossType < 0 && gCurWorldIdx != 0xD && gen_model < 0) {

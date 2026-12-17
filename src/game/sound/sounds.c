@@ -1947,7 +1947,7 @@ s32 AudioSecretProc(s32 id, f32* pos, s32 flags, s32 *tid, s32 *track, f32 volum
     }
     scale = 224.0f * volume;
     vol = scale * gCurLevel->soundvol;
-    if (sumnerSpeechActive() != 0 || gTriggerCameraState != 0 || time_stop_active != 0) {
+    if (SumnerActive() != 0 || gTriggerCameraState != 0 || time_stop_active != 0) {
         vol = 0x10;
     }
     pan = 0x70;
