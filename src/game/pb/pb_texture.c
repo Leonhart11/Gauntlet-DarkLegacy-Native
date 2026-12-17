@@ -11,7 +11,7 @@
 
 /* ---- types ---- */
 typedef struct GXTlutRegion {
-    s32 unk[4];
+    u32 dummy[4]; /* Dolphin SDK GXTlutRegion */
 } GXTlutRegion;
 typedef GXTlutRegion *(*GXTlutRegionCallback)(u32 name);
 
@@ -24,25 +24,41 @@ typedef struct PbTextureObject {
     u8 _pad2E[2];
 } PbTextureObject;
 
+/* objects.ngc header: Xbox MODELHEADER (0xA0) up to texinfo, names from it
+ * (mb_model.c's MBModelHeader, view.c, pb_attribute.c and pb_objregs.cpp have
+ * their own copies). */
 typedef struct MODELHEADER {
-    u8 _pad00[0x48];
-    u32 romtex_cnt;
-    u8 _pad4c[0x0c];
-    MBRomTexture *romtexs;
-    u8 _pad5c[0x14];
-    s32 dataShift;
-    u8 _pad74[4];
-    u8 *texbits;
-    u16 lmtex_first;
-    u16 lmtex_num;
-    PbTextureObject *texinfo;
+    /* 0x00 */ char DirName[32];
+    /* 0x20 */ char ModelName[32];
+    /* 0x40 */ u32 Version;
+    /* 0x44 */ u32 romobj_cnt;
+    /* 0x48 */ u32 romtex_cnt;
+    /* 0x4C */ u32 objdef_cnt;
+    /* 0x50 */ u32 texdef_cnt;
+    /* 0x54 */ void *romobjs;
+    /* 0x58 */ MBRomTexture *romtexs;
+    /* 0x5C */ void *objdefs;
+    /* 0x60 */ void *texdefs;
+    /* 0x64 */ u32 subobjs;
+    /* 0x68 */ u32 geom;
+    /* 0x6C */ u32 obj_end;
+    /* 0x70 */ s32 tex_start;     /* added to each texture's data offset */
+    /* 0x74 */ u32 tex_end;
+    /* 0x78 */ u8 *texbits;
+    /* 0x7C */ u16 lmtex_first;
+    /* 0x7E */ u16 lmtex_num;
+    /* 0x80 */ PbTextureObject *texinfo;
 } MODELHEADER;
 
+/* View of PBGLOBAL_MODEL (game/pb/pb_model.h) in 16-byte steps from its base:
+ * entry [i] is the word before info[i] (count, or info[i - 1].unready), then
+ * info[i]'s header, geo_size and tex_size. pbSetupTextures indexes it so;
+ * model_p->info[id].header changes the code (the +4 is added differently). */
 typedef struct TEXDESCENT {
-    u32 key;
+    s32 prev;
     MODELHEADER *header;
-    u32 unk8;
-    u32 unkC;
+    u32 geo_size;
+    u32 tex_size;
 } TEXDESCENT;
 
 typedef struct PbSpecialTlut {
@@ -409,7 +425,7 @@ void pbSetupTexture(s32 model) {
     if (slot->unready > 7) {
         return;
     }
-    add = obj->dataShift;
+    add = obj->tex_start;
     id = model;
     for (i = 0; i < obj->romtex_cnt; i++) {
         off = i * sizeof(MBRomTexture);

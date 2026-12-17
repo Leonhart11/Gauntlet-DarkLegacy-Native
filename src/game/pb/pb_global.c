@@ -20,16 +20,51 @@
  * runs every module's reset.
  */
 
-/* pb_global (.bss 0x802C5230, symbol size 0x90). 0x00..0x48 is Xbox struct
- * PBGLOBAL (*pbg; game/pbwindow.h), 0x48..0x8C Xbox struct
- * PBGLOBAL_PTRS (cwin_p, cfrm_p, then the same 15 module pointers). */
+/* pb_global (.bss 0x802C5230, symbol size 0x90): Xbox struct PBGLOBAL
+ * (0x48; *pbg) followed by Xbox struct PBGLOBAL_PTRS (0x44), field names from
+ * both. game/pbwindow.h has the typed PBGLOBAL; this file keeps its own
+ * untyped copy because it defines pbg volatile (see below). */
+typedef struct PBGLOBAL_PTRS {
+    /* 0x00 */ void* cwin_p;
+    /* 0x04 */ void* cfrm_p;
+    /* 0x08 */ void* err;
+    /* 0x0C */ void* frm;
+    /* 0x10 */ void* render;
+    /* 0x14 */ void* win;
+    /* 0x18 */ void* att;
+    /* 0x1C */ void* scrn;
+    /* 0x20 */ void* stats;
+    /* 0x24 */ void* diag;
+    /* 0x28 */ void* mem;
+    /* 0x2C */ void* model;
+    /* 0x30 */ void* text;
+    /* 0x34 */ void* blit;
+    /* 0x38 */ void* geom;
+    /* 0x3C */ void* tex;
+    /* 0x40 */ void* utils;
+} PBGLOBAL_PTRS;
+
 typedef struct PBGlobal {
-    u32 status;     /* 0x00 : PBGLOBAL.initialized (enum PBMODULELIST) */
-    u8 _pad04[8];   /* 0x04 : cwin_p, cfrm_p */
-    void* src[15];  /* 0x0C : error_p..utils_p, set by the module inits */
-    u8 _pad48[8];   /* 0x48 : PBGLOBAL_PTRS cwin_p, cfrm_p */
-    void* dst[15];  /* 0x50 : PBGLOBAL_PTRS err..utils, copied from src */
-    u8 _pad8C[4];   /* 0x8C -> 0x90 */
+    /* 0x00 */ u32 initialized;   /* enum PBMODULELIST */
+    /* 0x04 */ void* cwin_p;
+    /* 0x08 */ void* cfrm_p;
+    /* 0x0C */ void* error_p;     /* error_p..utils_p are set by the module inits */
+    /* 0x10 */ void* frame_p;
+    /* 0x14 */ void* render_p;
+    /* 0x18 */ void* window_p;
+    /* 0x1C */ void* attribute_p;
+    /* 0x20 */ void* screen_p;
+    /* 0x24 */ void* stats_p;
+    /* 0x28 */ void* diag_p;
+    /* 0x2C */ void* mem_p;
+    /* 0x30 */ void* model_p;
+    /* 0x34 */ void* text_p;
+    /* 0x38 */ void* blit_p;
+    /* 0x3C */ void* geom_p;
+    /* 0x40 */ void* texture_p;
+    /* 0x44 */ void* utils_p;
+    /* 0x48 */ PBGLOBAL_PTRS ptrs;  /* err..utils copied from error_p..utils_p */
+    /* 0x8C */ u8 _pad8C[4];        /* to the symbol size 0x90; nothing accesses it */
 } PBGlobal;
 
 PBGlobal pb_global;
@@ -71,21 +106,21 @@ PBGlobal* volatile pbg; /* points at pb_global */
 /* Publish the 15 module pointers of the second table as pbg_err..pbg_utils. */
 void pbSetupPBGPtrs(void)
 {
-    pbg_err = pb_global.dst[0];
-    pbg_frm = pb_global.dst[1];
-    pbg_render = pb_global.dst[2];
-    pbg_win = pb_global.dst[3];
-    pbg_att = pb_global.dst[4];
-    pbg_scrn = pb_global.dst[5];
-    pbg_stats = pb_global.dst[6];
-    pbg_diag = pb_global.dst[7];
-    pbg_mem = pb_global.dst[8];
-    pbg_model = pb_global.dst[9];
-    pbg_text = pb_global.dst[10];
-    pbg_blit = pb_global.dst[11];
-    pbg_geom = pb_global.dst[12];
-    pbg_tex = pb_global.dst[13];
-    pbg_utils = pb_global.dst[14];
+    pbg_err = pb_global.ptrs.err;
+    pbg_frm = pb_global.ptrs.frm;
+    pbg_render = pb_global.ptrs.render;
+    pbg_win = pb_global.ptrs.win;
+    pbg_att = pb_global.ptrs.att;
+    pbg_scrn = pb_global.ptrs.scrn;
+    pbg_stats = pb_global.ptrs.stats;
+    pbg_diag = pb_global.ptrs.diag;
+    pbg_mem = pb_global.ptrs.mem;
+    pbg_model = pb_global.ptrs.model;
+    pbg_text = pb_global.ptrs.text;
+    pbg_blit = pb_global.ptrs.blit;
+    pbg_geom = pb_global.ptrs.geom;
+    pbg_tex = pb_global.ptrs.tex;
+    pbg_utils = pb_global.ptrs.utils;
 }
 
 /* Not running (status != PB_GLOBAL_RUNNING): pbInitGlobal. Otherwise the module
@@ -95,7 +130,7 @@ void pbCloseGlobal(void)
 {
     pbg = &pb_global;
     pb_global_ok = 0;
-    if (pbg->status != 0x20000000) {
+    if (pbg->initialized != 0x20000000) {
         pbInitGlobal();
     } else {
         pbResetError();
@@ -142,7 +177,7 @@ void pbInitGlobal(void)
     p = &pb_global;
     pbg = p;
     g = pbg;
-    g->status = 0;
+    g->initialized = 0;
     pbInitError();
     pbInitMem();
     pbInitFrame();
@@ -157,26 +192,26 @@ void pbInitGlobal(void)
     pbInitGeom();
     pbInitTexture();
     pbInitUtils();
-    g->status = 0x3FFFF;
-    if (g->status != 0x3FFFF) {
-        Errorf("ERROR: pbInitGlobal did not init all modules: %08x\n", g->status);
+    g->initialized = 0x3FFFF;
+    if (g->initialized != 0x3FFFF) {
+        Errorf("ERROR: pbInitGlobal did not init all modules: %08x\n", g->initialized);
     }
-    p->dst[0] = g->src[0];
-    p->dst[1] = g->src[1];
-    p->dst[2] = g->src[2];
-    p->dst[3] = g->src[3];
-    p->dst[4] = g->src[4];
-    p->dst[5] = g->src[5];
-    p->dst[6] = g->src[6];
-    p->dst[7] = g->src[7];
-    p->dst[8] = g->src[8];
-    p->dst[9] = g->src[9];
-    p->dst[10] = g->src[10];
-    p->dst[11] = g->src[11];
-    p->dst[12] = g->src[12];
-    p->dst[13] = g->src[13];
-    p->dst[14] = g->src[14];
+    p->ptrs.err = g->error_p;
+    p->ptrs.frm = g->frame_p;
+    p->ptrs.render = g->render_p;
+    p->ptrs.win = g->window_p;
+    p->ptrs.att = g->attribute_p;
+    p->ptrs.scrn = g->screen_p;
+    p->ptrs.stats = g->stats_p;
+    p->ptrs.diag = g->diag_p;
+    p->ptrs.mem = g->mem_p;
+    p->ptrs.model = g->model_p;
+    p->ptrs.text = g->text_p;
+    p->ptrs.blit = g->blit_p;
+    p->ptrs.geom = g->geom_p;
+    p->ptrs.tex = g->texture_p;
+    p->ptrs.utils = g->utils_p;
     pbSetupPBGPtrs();
-    g->status = 0x20000000;
+    g->initialized = 0x20000000;
     pb_global_ok = 1;
 }

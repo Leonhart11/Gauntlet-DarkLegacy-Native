@@ -18,26 +18,6 @@
 #include "game/ps2/ml_error.h"
 #include "game/pbwindow.h"
 
-/* Layout of Xbox PBDIRLIGHT (0x20: color[4], dir[4]). */
-typedef struct MBLight {   /* 0x20 */
-    /* 0x00 */ f32 color[3];   /* colour * intensity */
-    /* 0x0C */ f32 unk0C;
-    /* 0x10 */ f32 dir[3];     /* normalised direction */
-    /* 0x1C */ f32 unk1C;
-} MBLight;
-
-/* The part of PBGLOBAL_ATTRIBUTE used here.  lightCount, ambient and lights are
- * Xbox ndlights, amb and dlights (Xbox offsets minus 0x28; see pb_attribute.c).
- * Xbox dlights is 0x20 bytes, room for one light, so lights[1] and lights[2]
- * overlap the next fields (plights_vu). */
-typedef struct PBGLOBAL_ATTRIBUTE {
-    /* 0x00 */ u8 _pad0[0x9C];
-    /* 0x9C */ s32 lightCount;
-    /* 0xA0 */ f32 _padA0;
-    /* 0xA4 */ f32 ambient[3];
-    /* 0xB0 */ u8 _padB0[0xC];
-    /* 0xBC */ MBLight lights[3];
-} PBGLOBAL_ATTRIBUTE;
 
 
 
@@ -50,13 +30,13 @@ void MBSetAmbient(f32 inten, f32* color)
     PBGLOBAL* wg = pbg;
 
     if (color) {
-        wg->attribute_p->ambient[0] = color[0] * inten;
-        wg->attribute_p->ambient[1] = color[1] * inten;
-        wg->attribute_p->ambient[2] = color[2] * inten;
+        wg->attribute_p->amb.color[0] = color[0] * inten;
+        wg->attribute_p->amb.color[1] = color[1] * inten;
+        wg->attribute_p->amb.color[2] = color[2] * inten;
     } else {
-        wg->attribute_p->ambient[0] = inten;
-        wg->attribute_p->ambient[1] = inten;
-        wg->attribute_p->ambient[2] = inten;
+        wg->attribute_p->amb.color[0] = inten;
+        wg->attribute_p->amb.color[1] = inten;
+        wg->attribute_p->amb.color[2] = inten;
     }
 }
 
@@ -72,7 +52,7 @@ void MBSetBGColor(int r, int g, int b)
 /* 0x800B6D64 - MBInitLights */
 void MBInitLights(void)
 {
-    pbg->attribute_p->lightCount = 0;
+    pbg->attribute_p->ndlights = 0;
 }
 
 /* 0x800B6D78 - MBAddLight */
@@ -81,32 +61,32 @@ int MBAddLight(f32* dir, f32* color, f32 inten)
     PBGLOBAL* wg = pbg;
     int idx;
 
-    if (wg->attribute_p->lightCount >= 3) {
+    if (wg->attribute_p->ndlights >= 3) {
         Errorf("Too many lights");
         return -1;
     }
-    idx = wg->attribute_p->lightCount++;
+    idx = wg->attribute_p->ndlights++;
 
     if (color) {
-        wg->attribute_p->lights[idx].color[0] = color[0] * inten;
-        wg->attribute_p->lights[idx].color[1] = color[1] * inten;
-        wg->attribute_p->lights[idx].color[2] = color[2] * inten;
+        wg->attribute_p->dlights[idx].color[0] = color[0] * inten;
+        wg->attribute_p->dlights[idx].color[1] = color[1] * inten;
+        wg->attribute_p->dlights[idx].color[2] = color[2] * inten;
     } else {
-        wg->attribute_p->lights[idx].color[0] = inten;
-        wg->attribute_p->lights[idx].color[1] = inten;
-        wg->attribute_p->lights[idx].color[2] = inten;
+        wg->attribute_p->dlights[idx].color[0] = inten;
+        wg->attribute_p->dlights[idx].color[1] = inten;
+        wg->attribute_p->dlights[idx].color[2] = inten;
     }
 
     if (dir) {
-        wg->attribute_p->lights[idx].dir[0] = dir[0];
-        wg->attribute_p->lights[idx].dir[1] = dir[1];
-        wg->attribute_p->lights[idx].dir[2] = dir[2];
+        wg->attribute_p->dlights[idx].dir[0] = dir[0];
+        wg->attribute_p->dlights[idx].dir[1] = dir[1];
+        wg->attribute_p->dlights[idx].dir[2] = dir[2];
     } else {
-        wg->attribute_p->lights[idx].dir[0] = light_default_dir[0];
-        wg->attribute_p->lights[idx].dir[1] = light_default_dir[1];
-        wg->attribute_p->lights[idx].dir[2] = light_default_dir[2];
+        wg->attribute_p->dlights[idx].dir[0] = light_default_dir[0];
+        wg->attribute_p->dlights[idx].dir[1] = light_default_dir[1];
+        wg->attribute_p->dlights[idx].dir[2] = light_default_dir[2];
     }
 
-    NormalVector(wg->attribute_p->lights[idx].dir);
+    NormalVector(wg->attribute_p->dlights[idx].dir);
     return idx;
 }

@@ -33,15 +33,28 @@ typedef struct PBRomObject {
     char *ObjDef;
 } PBRomObject;
 
+/* struct mbnode (game/mbnode.h), field for field, with data typed as the
+ * ROMOBJECT an OBJECT_NODE points at */
 typedef struct PBObject {
-    u8 pad0[0x58];
-    u32 texaltidx;
-    s16 texchangeidx;
-    u8 pad5E[2];
-    u32 flags;
-    u8 pad64[8];
-    u32 index;
-    PBRomObject *data;
+    /* 0x00 */ f32 mat[4][4];
+    /* 0x40 */ f32 scale[4];
+    /* 0x50 */ u16 id;
+    /* 0x52 */ s8 type;
+    /* 0x53 */ u8 alpha;
+    /* 0x54 */ f32 zsort_add;
+    /* 0x58 */ u32 texaltidx;
+    /* 0x5C */ s16 texchangeidx;
+    /* 0x5E */ u8 tex_shift_idx;
+    /* 0x5F */ u8 extra_byte;
+    /* 0x60 */ u32 flags;
+    /* 0x64 */ u32 color;
+    /* 0x68 */ s16 zmod;
+    /* 0x6A */ s16 ambient_add;
+    /* 0x6C */ u32 index;
+    /* 0x70 */ PBRomObject *data;
+    /* 0x74 */ struct PBObject *parent;
+    /* 0x78 */ struct PBObject *child;
+    /* 0x7C */ struct PBObject *next;
 } PBObject;
 
 /* Object-debug control block (0xE4 bytes, .data 0x801281AC); Xbox PB_OBJ_DEBUG. */

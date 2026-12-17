@@ -102,7 +102,9 @@ typedef struct PBWINDEBUG {
     s32 scissor_fullscreen;  /* 0x08 */
     f32 win_scrn_scale;     /* 0x0C */
     f32 clip_scrn_scale; /* 0x10 */
-    u8 unk14[0xC];  /* Xbox: win_box_color, clip_box_color, enable_clip_box */
+    u32 win_box_color;   /* 0x14 */
+    u32 clip_box_color;  /* 0x18 */
+    s32 enable_clip_box; /* 0x1C */
     f32 x_scale;    /* 0x20 */
     f32 y_scale;    /* 0x24 */
     f32 x_offset;   /* 0x28 */

@@ -19,42 +19,26 @@
 #include "game/g3d/g3dMath3D.h"
 
 
-/* Xbox PBPOSLIGHT, 0x50 bytes; the last 0x20 are Xbox vu_pos/vu_color, unused here */
-typedef struct PBPOSLIGHT {
-    f32 color[4];             /* 0x00 : vec4 */
-    f32 pos[4];             /* 0x10 : vec4 */
-    f32 radius;               /* 0x20 */
-    f32 atten;               /* 0x24 */
-    struct PBPOSLIGHT* next;  /* 0x28 */
-    u32 id;                /* 0x2C */
-    u8  _pad30[0x20];
-} PBPOSLIGHT;
-
-/* Xbox PBGLOBAL_ATTRIBUTE (0x678).  The GC env block is 0x28 bytes shorter
- * (0x78 vs 0xA0), so every later field sits 0x28 earlier; GC size 0x650. */
-typedef struct PBGLOBAL_ATTRIBUTE {
-    u8   _pad00[0x78];
-    f32  zmod_multiplier;              /* 0x78 */
-    s32  chrome_acos_mode;              /* 0x7C */
-    f32  lmod_noshade0, lmod_noshade1, lmod_lmap0, lmod_lmap1, lmod_dlights0, lmod_dlights1, scale_plights; /* 0x80 */
-    s32  ndlights;              /* 0x9C */
-    s32  nplights;              /* 0xA0 */
-    f32  amb0, amb1, amb2, amb3;                /* 0xA4 */
-    PBPOSLIGHT* plight_list;       /* 0xB4 */
-    PBPOSLIGHT* plight_free;         /* 0xB8 */
-    f32  dlights0, dlights1, dlights2, dlights3, dlights4, dlights5, dlights6, dlights7; /* 0xBC */
-    u8   _paddc[0x1b0];     /* 0xDC : plights_vu[12] + plights_radius[12] */
-    PBPOSLIGHT plights[12];      /* 0x28C */
-    u32  _unk64c;          /* 0x64C : GC object is 0x650 bytes */
-} PBGLOBAL_ATTRIBUTE;
-
-/* objects.ngc header, the two fields read here (pb_texture.c and view.c
- * have their own copies) */
+/* objects.ngc header: Xbox MODELHEADER (0xA0) up to texbits, names from it
+ * (pb_texture.c and view.c have their own copies) */
 typedef struct MODELHEADER {
-    u8   _pad00[0x48];
-    u32  romtex_cnt;           /* 0x48 : cmplwi/srwi; s32 changes the code */
-    u8   _pad4c[0x2c];
-    u8*  texbits;           /* 0x78 : one byte per texture, a bit per tex page */
+    /* 0x00 */ char DirName[32];
+    /* 0x20 */ char ModelName[32];
+    /* 0x40 */ u32 Version;
+    /* 0x44 */ u32 romobj_cnt;
+    /* 0x48 */ u32 romtex_cnt;     /* cmplwi/srwi; s32 changes the code */
+    /* 0x4C */ u32 objdef_cnt;
+    /* 0x50 */ u32 texdef_cnt;
+    /* 0x54 */ void* romobjs;
+    /* 0x58 */ void* romtexs;
+    /* 0x5C */ void* objdefs;
+    /* 0x60 */ void* texdefs;
+    /* 0x64 */ u32 subobjs;
+    /* 0x68 */ u32 geom;
+    /* 0x6C */ u32 obj_end;
+    /* 0x70 */ u32 tex_start;
+    /* 0x74 */ u32 tex_end;
+    /* 0x78 */ u8* texbits;         /* one byte per texture, a bit per tex page */
 } MODELHEADER;
 
 PBGLOBAL_ATTRIBUTE pb_global_attribute;          /* default attribute_p block (0x650) */
@@ -191,15 +175,15 @@ void MBPosLightDeleteAll(void)
 void MBNoShadeMod(f32 scale, f32 ambient_add)
 {
     PBGLOBAL* g = pbg;
-    g->attribute_p->lmod_noshade0 = scale;
-    g->attribute_p->lmod_noshade1 = ambient_add;
+    g->attribute_p->lmod_noshade.scale = scale;
+    g->attribute_p->lmod_noshade.ambient_add = ambient_add;
 }
 
 void MBLightmapMod(f32 scale, f32 ambient_add)
 {
     PBGLOBAL* g = pbg;
-    g->attribute_p->lmod_lmap0 = scale;
-    g->attribute_p->lmod_lmap1 = ambient_add;
+    g->attribute_p->lmod_lmap.scale = scale;
+    g->attribute_p->lmod_lmap.ambient_add = ambient_add;
 }
 
 /* 8-byte .sdata2 objects (value, 4 zero bytes); plain -2048.0f / 1.0f literals
@@ -218,25 +202,25 @@ void pbResetLights(void)
 
     g->attribute_p->zmod_multiplier = sPbLightZFar.v;
     g->attribute_p->ndlights = 0;
-    g->attribute_p->amb0 = 1.0f;
-    g->attribute_p->amb1 = 1.0f;
-    g->attribute_p->amb2 = 1.0f;
-    g->attribute_p->amb3 = 0.0f;
-    g->attribute_p->dlights0 = 1.0f;
-    g->attribute_p->dlights1 = 1.0f;
-    g->attribute_p->dlights2 = 1.0f;
-    g->attribute_p->dlights3 = 0.0f;
-    g->attribute_p->dlights4 = 1.0f;
-    g->attribute_p->dlights5 = 0.0f;
-    g->attribute_p->dlights6 = 0.0f;
-    g->attribute_p->dlights7 = 0.0f;
+    g->attribute_p->amb.color[0] = 1.0f;
+    g->attribute_p->amb.color[1] = 1.0f;
+    g->attribute_p->amb.color[2] = 1.0f;
+    g->attribute_p->amb.color[3] = 0.0f;
+    g->attribute_p->dlights[0].color[0] = 1.0f;
+    g->attribute_p->dlights[0].color[1] = 1.0f;
+    g->attribute_p->dlights[0].color[2] = 1.0f;
+    g->attribute_p->dlights[0].color[3] = 0.0f;
+    g->attribute_p->dlights[0].dir[0] = 1.0f;
+    g->attribute_p->dlights[0].dir[1] = 0.0f;
+    g->attribute_p->dlights[0].dir[2] = 0.0f;
+    g->attribute_p->dlights[0].dir[3] = 0.0f;
     MBPosLightDeleteAll();
-    g->attribute_p->lmod_noshade1 = 0.0f;
-    g->attribute_p->lmod_noshade0 = 1.0f;
-    g->attribute_p->lmod_lmap1 = 0.0f;
-    g->attribute_p->lmod_lmap0 = 1.0f;
-    g->attribute_p->lmod_dlights1 = 0.0f;
-    g->attribute_p->lmod_dlights0 = 1.0f;
+    g->attribute_p->lmod_noshade.ambient_add = 0.0f;
+    g->attribute_p->lmod_noshade.scale = 1.0f;
+    g->attribute_p->lmod_lmap.ambient_add = 0.0f;
+    g->attribute_p->lmod_lmap.scale = 1.0f;
+    g->attribute_p->lmod_dlights.ambient_add = 0.0f;
+    g->attribute_p->lmod_dlights.scale = 1.0f;
     g->attribute_p->scale_plights = 1.0f;
     g->attribute_p->chrome_acos_mode = 1;
 }

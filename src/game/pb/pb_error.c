@@ -7,15 +7,20 @@
 #include "game/pb/pb_attribute.h"
 #include "game/pbwindow.h"
 
+/* Laid out as the PS2 sceGsDispEnv (Xbox ps2.h, 0x28: pmode, smode2, dispfb,
+ * display, bgcolor; 8 bytes each), which sceGsSetDefDBuff/sceGsSwapDBuff take.
+ * Only the bytes are used (no u64 members): the struct stays 2-aligned. */
 typedef struct {
-    u8 pad0[0x10];
-    u16 unk10_hi : 9;
-    u16 unk10_lo : 7;
-    u8 pad12[0xE];
-    u8 bgcolor_r;
+    u8 pmode[8];            /* 0x00 */
+    u8 smode2[8];           /* 0x08 */
+    u16 dispfb_FBP : 9;     /* 0x10: DISPFB FBP */
+    u16 dispfb_b9 : 7;      /*       FBW and PSM's first bit */
+    u8 dispfb_rest[6];
+    u8 display[8];          /* 0x18 */
+    u8 bgcolor_r;           /* 0x20: BGCOLOR R, G, B */
     u8 bgcolor_g;
     u8 bgcolor_b;
-    u8 pad23[5];
+    u8 bgcolor_rest[5];
 } PbErrorDispEnv;
 
 void fb_all_clear(void);
@@ -60,7 +65,7 @@ void pbFatalErrorf(const char *str, s32 errorCode) {
     p->bgcolor_r = (bp_error_rgb >> 17) & 0x7F;
     p->bgcolor_g = (bp_error_rgb >> 9) & 0x7F;
     p->bgcolor_b = (bp_error_rgb >> 1) & 0x7F;
-    p->unk10_hi = 0;
+    p->dispfb_FBP = 0;
     FlushCache(0);
     sceGsSwapDBuff(p);
     sceGsResetPath();

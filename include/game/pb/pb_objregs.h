@@ -8,7 +8,7 @@ extern "C" {
 #endif
 
 /* Not declared here: the functions and data whose types (DrawVtx, DoRegs,
- * Material, GfxEnv, TexShiftCtx) are local to pb_objregs.cpp, among them
+ * GfxEnv, TexShiftCtx) are local to pb_objregs.cpp, among them
  * pbSetDORegs, sFlushSubVertBuffer, sDrawGeom and VertBufferLoc. pb_objects.c
  * declares its own pbSetDORegs and mb_poly.c its own VertBufferLoc; no other
  * file uses the rest. */

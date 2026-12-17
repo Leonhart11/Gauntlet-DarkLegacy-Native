@@ -56,16 +56,25 @@ class mat44 {
 };
 
 
-/* Scene-tree node (mb_tree node; local matrix at +0, links at +0x74). */
+/* Scene-tree node: struct mbnode (game/mbnode.h), field for field; this unit
+ * has its own primitive typedefs, so it keeps a copy. */
 typedef struct PBTREENODE {
     /* 0x00 */ f32 mtx[4][4]; /* local transform; row 3 = position */
-    /* 0x40 */ f32 scale[3];  /* extra transform data (flags & 8) */
-    /* 0x4C */ u8 _pad4C[4];
+    /* 0x40 */ f32 scale[4];  /* extra transform data (flags & 8) */
     /* 0x50 */ u16 id;        /* node index (vis bitmask bit) */
     /* 0x52 */ s8 type;       /* render dispatch type */
-    /* 0x53 */ u8 _pad53[13];
+    /* 0x53 */ u8 alpha;
+    /* 0x54 */ f32 zsort_add;
+    /* 0x58 */ u32 texaltidx;
+    /* 0x5C */ s16 texchangeidx;
+    /* 0x5E */ u8 tex_shift_idx;
+    /* 0x5F */ u8 extra_byte;
     /* 0x60 */ u32 flags;
-    /* 0x64 */ u8 _pad64[16];
+    /* 0x64 */ u32 color;
+    /* 0x68 */ s16 zmod;
+    /* 0x6A */ s16 ambient_add;
+    /* 0x6C */ u32 index;
+    /* 0x70 */ void* data;
     /* 0x74 */ struct PBTREENODE* parent;
     /* 0x78 */ struct PBTREENODE* child;
     /* 0x7C */ struct PBTREENODE* next;

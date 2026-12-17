@@ -52,51 +52,9 @@ typedef struct MTXPACKET2 {
 } MTXPACKET2;
 
 
-/* positional light node */
-typedef struct PBLIGHT {
-    f32 color[4];          /* 0x00 (scaled by 128 into the packet) */
-    f32 pos[4];            /* 0x10 */
-    f32 radius;            /* 0x20 */
-    f32 intensity;         /* 0x24 */
-    struct PBLIGHT* next;  /* 0x28 */
-} PBLIGHT;
-
-typedef struct PBLIGHTPKT {
-    f32 pos[3];    /* 0x00 */
-    f32 invR2;     /* 0x0C */
-    f32 color[3];  /* 0x10 */
-    f32 intensity; /* 0x1C */
-} PBLIGHTPKT; /* 0x20 */
-
-typedef struct PBLIGHTBLOCK {
-    u8 unk0[0x98];
-    f32 ambient;        /* 0x98 */
-    s32 dirCount;       /* 0x9C */
-    s32 posCount;       /* 0xA0 */
-    f32 ambientRow[4];  /* 0xA4 */
-    PBLIGHT* posHead;   /* 0xB4 */
-    u8 unkB8[4];        /* 0xB8 */
-    u8 dirBase[0x20];   /* 0xBC (dir nodes, stride 0x20, vec at +0x10) */
-    PBLIGHTPKT pkt[12]; /* 0xDC */
-    f32 radius[12];     /* 0x25C */
-} PBLIGHTBLOCK;
-
-typedef struct PBSCREEN {
-    u32 flags;   /* 0x00 */
-    u8 pad[0x1C];
-    s32 w;       /* 0x20 */
-    s32 h;       /* 0x24 */
-    u8 pad2[8];
-    s32 w2;      /* 0x30 */
-    s32 h2;      /* 0x34 */
-    f32 xoff;    /* 0x38 */
-    f32 yoff;    /* 0x3C */
-    s32 dirty;   /* 0x40 */
-} PBSCREEN;
-
 /* .data */
 PBWINDEBUG wdb = {
-    0, 1, 1, 0.5f, 0.8f, { 0x00, 0xFF, 0xFF, 0xFF, 0x00, 0xFF, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01 },
+    0, 1, 1, 0.5f, 0.8f, 0x00FFFFFF, 0x00FF0000, 1,
     1.0f, 1.0f, 0.0f, 0.0f,
 };
 f32 blacklight[8] = { 0 };   /* default dir-light node (vec at +0x10) */
@@ -201,10 +159,10 @@ static inline void shrinkRect(f32* l, f32* r, f32* t, f32* b)
         s1 = (f32) (0.5 * (1.0 - (double) d->win_scrn_scale));
         if (0.0 != (double) d->win_scrn_scale) {
             s2 = 1.0f - s1;
-            *l = (f32) ((PBSCREEN*) g->frame_p)->w * s1;
-            *r = (f32) ((PBSCREEN*) g->frame_p)->w * s2;
-            *t = (f32) ((PBSCREEN*) g->frame_p)->h * s1;
-            *b = (f32) ((PBSCREEN*) g->frame_p)->h * s2;
+            *l = (f32) g->frame_p->width * s1;
+            *r = (f32) g->frame_p->width * s2;
+            *t = (f32) g->frame_p->height * s1;
+            *b = (f32) g->frame_p->height * s2;
         }
     }
 }
@@ -222,8 +180,8 @@ static void debugScissor(u32* vinit)
         if (pb_window_debug->scissor_fullscreen != 0) {
             scax0 = 0;
             scay0 = 0;
-            scax1 = ((PBSCREEN*) g->frame_p)->w;
-            scay1 = ((PBSCREEN*) g->frame_p)->h;
+            scax1 = g->frame_p->width;
+            scay1 = g->frame_p->height;
         } else {
             if (pb_window_debug->win_scrn_scale) {
                 shrinkRect(&fx0, &fx1, &fy0, &fy1);
@@ -249,7 +207,7 @@ static f32 pbAspectRatio(f32 w, f32 h)
     f32 ratio;
 
     ratio = (g->cwin_p->aspect * w) / h;
-    if ((((PBSCREEN*) g->frame_p)->flags & 2) != 0) {
+    if ((g->frame_p->flags & 2) != 0) {
         ratio = ratio * 2.0f;
     }
     return ratio;
@@ -267,8 +225,8 @@ static inline void debugClip(PBGLOBAL* g, PBWINDEBUG* d, f32* w, f32* h)
     f32* zoom;
     f32 clipzoom;
     if (0.0 != (double) (clipzoom = *(zoom = &d->clip_scrn_scale))) {
-        *w = (f32) ((PBSCREEN*) g->frame_p)->w * clipzoom;
-        *h = (f32) ((PBSCREEN*) g->frame_p)->h * *zoom;
+        *w = (f32) g->frame_p->width * clipzoom;
+        *h = (f32) g->frame_p->height * *zoom;
     }
 }
 
@@ -280,10 +238,10 @@ static inline void debugShrink(f32* l, f32* r, f32* t,
     if (d->enable != 0) {
         f32 sc = (f32) (0.5 * (1.0 - (double) d->win_scrn_scale));
         if (0.0 != (double) d->win_scrn_scale) {
-            *l = (f32) ((PBSCREEN*) g->frame_p)->w * sc;
-            *r = (f32) ((PBSCREEN*) g->frame_p)->w * (1.0f - sc);
-            *t = (f32) ((PBSCREEN*) g->frame_p)->h * sc;
-            *b = (f32) ((PBSCREEN*) g->frame_p)->h * (1.0f - sc);
+            *l = (f32) g->frame_p->width * sc;
+            *r = (f32) g->frame_p->width * (1.0f - sc);
+            *t = (f32) g->frame_p->height * sc;
+            *b = (f32) g->frame_p->height * (1.0f - sc);
         }
         debugClip(g, d, cw, ch);
     }
@@ -375,8 +333,8 @@ void pbProjCalc(void)
   PBWINSTATIC *ws = (PBWINSTATIC *) window_list;
   PROJCALCINFO p;
   u8 argpad[4];
-  p.frm_width = (f32) ((PBSCREEN *) g->frame_p)->w;
-  p.frm_height = (f32) ((PBSCREEN *) g->frame_p)->h;
+  p.frm_width = (f32) g->frame_p->width;
+  p.frm_height = (f32) g->frame_p->height;
   p.left_x = g->cwin_p->left + ((g->cwin_p->left < 0.0f) ? p.frm_width : 0.0f);
   p.right_x = ((g->cwin_p->right < 0.0f) ? 0.0f : p.frm_width) - g->cwin_p->right;
   p.top_y = g->cwin_p->top + ((g->cwin_p->top < 0.0f) ? p.frm_height : 0.0f);
@@ -384,8 +342,8 @@ void pbProjCalc(void)
   p.view_angle_horiz = g->cwin_p->view_angle_horiz;
   p.clip_width = g->cwin_p->clip_width;
   p.clip_height = g->cwin_p->clip_height;
-  p.zmin = (f32) ((PBSCREEN *) g->frame_p)->w2;
-  p.zmax = (f32) ((PBSCREEN *) g->frame_p)->h2;
+  p.zmin = (f32) g->frame_p->zmin;
+  p.zmax = (f32) g->frame_p->zmax;
   p.FarPlane = g->cwin_p->far_z;
   p.NearPlane = g->cwin_p->near_z;
   g->cwin_p->scissor[0].i = (s32) p.left_x;
@@ -400,10 +358,10 @@ void pbProjCalc(void)
   p.win_height = p.bottom_y - p.top_y;
   p.center_x = 0.5f * ((p.left_x + p.right_x) - p.frm_width);
   p.center_y = 0.5f * ((p.top_y + p.bottom_y) - p.frm_height);
-  p.center_x = p.center_x + ((PBSCREEN *) g->frame_p)->xoff;
-  p.center_y = p.center_y + ((PBSCREEN *) g->frame_p)->yoff;
+  p.center_x = p.center_x + g->frame_p->center_x;
+  p.center_y = p.center_y + g->frame_p->center_y;
   p.aspect = (g->cwin_p->aspect * p.win_width) / p.win_height;
-  if ((((PBSCREEN *) g->frame_p)->flags & 2) != 0)
+  if ((g->frame_p->flags & 2) != 0)
   {
     p.aspect *= 2.0f;
   }
@@ -512,7 +470,7 @@ void pbProjCalc(void)
   ws->projD3D[3][2] = -1.0f;
   ws->projD3D[2][3] = (g->cwin_p->near_z * g->cwin_p->far_z) / (g->cwin_p->far_z - g->cwin_p->near_z);
   g->cwin_p->proj_dirty = 0;
-  ((PBSCREEN *) g->frame_p)->dirty = 0;
+  g->frame_p->dirty = 0;
 }
 
 
@@ -525,8 +483,8 @@ static inline void getLights(PBGLOBAL* g, f32** lights)
 {
     s32 i;
 
-    for (i = 0; i < ((PBLIGHTBLOCK*) g->attribute_p)->dirCount; i++) {
-        lights[i] = (f32*) (((PBLIGHTBLOCK*) g->attribute_p)->dirBase + i * 0x20);
+    for (i = 0; i < g->attribute_p->ndlights; i++) {
+        lights[i] = g->attribute_p->dlights[i].color;
     }
     for (; i < 3; i++) {
         lights[i] = blacklight;
@@ -541,7 +499,7 @@ void pbWinSetup(void)
     u8* base = (u8*) window_list;
     PBGLOBAL* g = pbg;
     u32* pkt;
-    PBSCREEN* o = (PBSCREEN*) g->cfrm_p;
+    PBFRAMEBUF* o = (PBFRAMEBUF*) g->cfrm_p;
     u32* tag;
     f32* lights[3];
 
@@ -560,7 +518,7 @@ void pbWinSetup(void)
     pkt[0x18 / 4] = 0;
     pkt[0x1C / 4] = 0x6C110000;
     pkt[0x130 / 4] = 0x64010000;
-    pkt[0x134 / 4] = o->w;
+    pkt[0x134 / 4] = o->c1_frame[0].w[0];
     pkt[0x138 / 4] = (&gWinPacketEnd - &gWinPacketBase) >> 3;
     pkt[0x13C / 4] = 0x17000000;
     pkt[0x140 / 4] = 0;
@@ -587,35 +545,35 @@ void pbWinSetup(void)
     *(u64*) &pkt[0x1D8 / 4] = 0x41;
 
     {
-        PBSCREEN* v = (PBSCREEN*) g->frame_p;
+        PBGLOBAL_FRAME* v = g->frame_p;
         s32 x0 = (s32) g->cwin_p->left;
-        s32 x1 = (s32) (v->w - g->cwin_p->right);
+        s32 x1 = (s32) (v->width - g->cwin_p->right);
         s32 y0 = (s32) g->cwin_p->top;
-        s32 y1 = (s32) (v->h - g->cwin_p->bottom);
+        s32 y1 = (s32) (v->height - g->cwin_p->bottom);
 
         if ((s32) g->cwin_p->left < 0) {
             x0 = 0;
         }
-        if (x0 > v->w) {
-            x0 = v->w;
+        if (x0 > v->width) {
+            x0 = v->width;
         }
         if (x1 < x0) {
             x1 = x0;
         }
-        if (x1 > v->w) {
-            x1 = v->w;
+        if (x1 > v->width) {
+            x1 = v->width;
         }
         if (y0 < 0) {
             y0 = 0;
         }
-        if (y0 > v->h) {
-            y0 = v->h;
+        if (y0 > v->height) {
+            y0 = v->height;
         }
         if (y1 < y0) {
             y1 = y0;
         }
-        if (y1 > v->h) {
-            y1 = v->h;
+        if (y1 > v->height) {
+            y1 = v->height;
         }
         pkt[0x1C0 / 4] = x0 | (x1 << 16);
         pkt[0x1C4 / 4] = y0 | (y1 << 16);
@@ -630,7 +588,7 @@ void pbWinSetup(void)
     g = pbg;
     getLights(g, lights);
     mat44InvBasis__FR5mat44R4vec4R4vec4R4vec4(pkt + 0xB0 / 4, lights[0] + 4, lights[1] + 4, lights[2] + 4);
-    mat44SetRows__FR5mat44R4vec4R4vec4R4vec4R4vec4(pkt + 0xF0 / 4, lights[0], lights[1], lights[2], ((PBLIGHTBLOCK*) g->attribute_p)->ambientRow);
+    mat44SetRows__FR5mat44R4vec4R4vec4R4vec4R4vec4(pkt + 0xF0 / 4, lights[0], lights[1], lights[2], g->attribute_p->amb.color);
     sceSamp0CopyMatrix34((f32 (*)[4]) (base + 0x740), (f32 (*)[4]) (pkt + 0xB0 / 4));
     __as__5mat44FRC5mat44(base + 0x700, pkt + 0xF0 / 4);
     pbCameraUpdate(pkt);
@@ -719,8 +677,8 @@ void pbCameraUpdate(u32 *pkt)
     PBGLOBAL* g = pbg;
     int ri;
     int pi;
-    PBLIGHT* l;
-    PBLIGHTPKT* pk;
+    PBPOSLIGHT* l;
+    PBPOSLIGHTVU* pk;
     int count;
     f32 one;
     f32 fz, fx;
@@ -731,18 +689,18 @@ void pbCameraUpdate(u32 *pkt)
     ri = 0;
     pi = 0;
     one = 1.0f;
-    for (l = ((PBLIGHTBLOCK*) g->attribute_p)->posHead; l != 0; l = l->next) {
-        pk = (PBLIGHTPKT*) ((u8*) g->attribute_p + pi + 0xDC);
+    for (l = g->attribute_p->plight_list; l != 0; l = l->next) {
+        pk = (PBPOSLIGHTVU*) ((u8*) g->attribute_p + pi + 0xDC); /* plights_vu; the field form orders the adds differently */
         __as__4vec3FRC4vec3(pk->pos, l->pos);
         vec3Scale__FR4vec3R4vec3f(pk->color, l->color, 128.0f);
-        pk->invR2 = one / (l->radius * l->radius);
-        pk->intensity = l->intensity * ((PBLIGHTBLOCK*) g->attribute_p)->ambient;
-        *(f32*) ((u8*) g->attribute_p + ri + 0x25C) = l->radius; /* PBGLOBAL_ATTRIBUTE layout not settled (see AGENTS.md R2) */
+        pk->k = one / (l->radius * l->radius);
+        pk->intensity = l->atten * g->attribute_p->scale_plights;
+        *(f32*) ((u8*) g->attribute_p + ri + 0x25C) = l->radius; /* plights_radius; as above */
         count++;
         ri += 4;
         pi += 0x20;
     }
-    ((PBLIGHTBLOCK*) g->attribute_p)->posCount = count;
+    g->attribute_p->nplights = count;
 
     fx = g->cwin_p->cam_look[0];
     fz = g->cwin_p->cam_look[2];

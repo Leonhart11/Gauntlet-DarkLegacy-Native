@@ -10,6 +10,9 @@
 #include "game/pb/pb_texture.h"
 #include "game/pb/pb_window.h"
 #include "game/pbwindow.h"
+#include "game/mbnode.h"
+#include "game/mb/mb_struct.h"
+#include "game/pb/pb_frame.h"
 /* this unit passes f32 arrays and matrices, not vec4/mat44 objects */
 #define G3DMATH3D_C_VIEW
 #include "game/g3d/g3dMath3D.h"
@@ -104,29 +107,6 @@ typedef struct GfxEnv {
     u32 zFunc;
 } GfxEnv;
 
-typedef struct PBPOSLIGHTVU {
-    f32 pos[3];
-    f32 k;
-    f32 color[3];
-    f32 intensity;
-} PBPOSLIGHTVU;
-
-/* View of struct mbnode (game/mbnode.h): only the material fields, at the same offsets. */
-typedef struct Material {
-    u8 pad0[0x50];
-    u16 id;
-    u8 pad52;
-    u8 alpha;
-    u8 pad54[4];
-    s32 texaltidx;
-    u8 pad5C[2];
-    u8 tex_shift_idx;
-    u8 pad5F[5];
-    u32 color;
-    s16 zmod;
-    s16 ambient_add;
-} Material;
-
 /* 64-bit register value, accessed as words, double or s64 */
 typedef union Reg64 {
     s64 q;
@@ -144,8 +124,7 @@ typedef union Cmd {
 
 /* draw-object register block (*spaddr_doregs): Xbox OBJECTINFO (0xF8), field
  * names from it. Its four leading blocks (LMPINFO lmap 0x00, PRMINFO prim 0x10,
- * TEXINFO tex 0x50, OBJINFO obj 0x70) are kept flat here. obj.node (Xbox
- * struct mbnode *) is typed with the Material view of mbnode. */
+ * TEXINFO tex 0x50, OBJINFO obj 0x70) are kept flat here. */
 typedef struct DoRegs {
     Reg64 lm_test_alpha;
     Reg64 lm_tex0;
@@ -170,7 +149,7 @@ typedef struct DoRegs {
     PBPOSLIGHTVU *light_ptr;
     u32 ctrl;
     s32 dbmode;
-    Material *mat;
+    mbnode *mat;
     u8 __align0[4];
     Cmd regs[5];
     u8 reg_nums[8];
@@ -192,42 +171,31 @@ typedef struct DoRegs {
 } DoRegs;
 
 typedef struct ObjRegsWork {
-    u8 pad0[0xF8];
-    f32 unkF8[4];
-    f32 unk108[4];
-    f32 unk118[4];
-    GfxEnv state;
-    GfxEnv defState;
+    DoRegs regs;              /* 0x000: rdb, *spaddr_doregs */
+    f32 chromeS[4];           /* 0x0F8: sChromeS, chrome u = dot(chromeS, normal) */
+    f32 chromeT[4];           /* 0x108: sChromeT, chrome v */
+    f32 nodeColor[4];         /* 0x118: copy of regs.node_color */
+    GfxEnv state;             /* 0x128 */
+    GfxEnv defState;          /* 0x148: sDrawTexIds starts here */
     GfxEnv state2;
     GfxEnv defState2;
-    DrawVtx verts[(0x1F48 - 0x1A8) / 0x24];
-    u8 pad1F30[0x1F48 - 0x1A8 - (0x1F48 - 0x1A8) / 0x24 * 0x24];
-    f32 unk1F48[12];
-    f32 unk1F78[4];
-    f32 unk1F88[4][4];
-    f32 unk1FC8[4][4];
+    DrawVtx verts[200];       /* 0x1A8: sVertBuffer */
+    PBPOSLIGHTVU posLights[12]; /* 0x1DC8: sPosLightList[0..11] (pbSetupPosLights stops at 12) */
+    f32 lightColor[12];       /* 0x1F48 (sPosLightList[12..]): gLightColorMtx[0] * diffuse (only [0..3] used) */
+    f32 diffuse[4];           /* 0x1F78: nodeColor, then scaled by the ambient */
+    f32 cameraMtx[4][4];      /* 0x1F88: gCameraMtx * inverse object matrix */
+    f32 lightDirMtx[4][4];    /* 0x1FC8: gLightDirMtx * inverse object matrix */
 } ObjRegsWork;
-
-typedef struct ObjRegsUv {
-    u32 words[0x3C];
-    f32 scaleU;
-    f32 scaleV;
-    u32 padF8[2];
-    f32 offU;
-    f32 offV;
-    f32 unk108;
-    u32 unk10C;
-} ObjRegsUv;
 
 /* texture-shift / chrome context (*texsh) */
 typedef struct TexShiftCtx {
-    u8 pad0[0x14];
+    s32 unk00[5];       /* ordb's initialiser: 0, 0, 1, 1, 1 */
     s32 m14;
     s32 m18;
     s32 m1C;
     s32 m20;
     s32 m24;
-    u8 pad28[4];
+    s32 unk28;          /* initialised 1 */
     f32 f2C;
     f32 f30;
     f32 f34;
@@ -237,44 +205,71 @@ typedef struct TexShiftCtx {
     s32 m44;
 } TexShiftCtx;
 
-typedef struct EnvBlk {
-    u8 pad0[0x30];
-    void *m30;
-} EnvBlk;
+/* Xbox struct OBJREGVALS (0xA8), field for field: GS register defaults and
+ * masks. The initialiser's prim bits (0x4000 .. 0x400000) are the GIF tag's
+ * PRE/IIP/TME/FGE/ABE/AA1 bits in the tag's high word; tex0_mask is TEX0's
+ * TCC/TFX bits, tex1_mask TEX1's LCM/MMAG/MMIN. GC reads none of it. */
+typedef struct OBJREGVALS {
+    /* 0x00 */ s32 enable;
+    /* 0x04 */ s32 grab;
+    /* 0x08 */ s32 error;
+    /* 0x0C */ u32 prim;
+    /* 0x10 */ u32 prim_pre;
+    /* 0x14 */ u32 prim_shade;
+    /* 0x18 */ u32 prim_tex;
+    /* 0x1C */ u32 prim_fog;
+    /* 0x20 */ u32 prim_abe;
+    /* 0x24 */ u32 prim_aa;
+    /* 0x28 */ u64 clamp;
+    /* 0x30 */ u64 zbuf;
+    /* 0x38 */ u64 test;
+    /* 0x40 */ u64 alpha;
+    /* 0x48 */ u64 tex0;
+    /* 0x50 */ u64 tex1;
+    /* 0x58 */ u64 miptbp1;
+    /* 0x60 */ u64 miptbp2;
+    /* 0x68 */ u64 lm_test;
+    /* 0x70 */ u64 lm_alpha;
+    /* 0x78 */ u64 lm_tex0;
+    /* 0x80 */ u64 lm_tex1;
+    /* 0x88 */ u64 clamp_mask;
+    /* 0x90 */ u64 tex0_mask;
+    /* 0x98 */ u64 tex1_mask;
+    /* 0xA0 */ u64 lm_disable;
+} OBJREGVALS;
 
-/* pbg->attribute_p. Xbox: PBGLOBAL_ATTRIBUTE (GC env block 0x28 shorter) */
-typedef struct PBGLOBAL_ATTRIBUTE {
-    u8 pad0[0x78];
-    f32 zmod_multiplier;
-    s32 chrome_acos_mode;
-    f32 lmod_noshade[2];
-    f32 lmod_lmap[2];
-    f32 lmod_dlights[2];
-    u8 pad98[8];
-    s32 nplights;
-    u8 padA4[0x38];
-    PBPOSLIGHTVU plights_vu[12];
-    f32 plights_radius[12];
-} PBGLOBAL_ATTRIBUTE;
-
-typedef struct PBRomTex {
-    u8 format;
-    s8 model;
-    u16 flags;
-    u8 pad4[4];
-    u16 tex_shift_idx;
-    u16 width;
-    u16 height;
-    s16 index;
-} PBRomTex;
+/* ordb: Xbox OBJREGVALS ordb, then the texture-shift block (*texsh) and the UV
+ * transform (Xbox keeps the last two as the separate statics sTextureMult and
+ * sTextureAdd, float[4] each; uv = uv * mult + add). */
+typedef struct ObjRegsUv {
+    /* 0x000 */ OBJREGVALS vals;
+    /* 0x0A8 */ TexShiftCtx texsh;
+    /* 0x0F0 */ f32 textureMult[4];
+    /* 0x100 */ f32 textureAdd[4];
+} ObjRegsUv;
 
 typedef struct PBModelHeader {
-    u8 pad0[0x58];
-    PBRomTex *romtexs;
-    u8 pad5C[0x1C];
-    u8 *texbits;
-    u8 pad7C[4];
-    u8 *texinfo;
+    /* objects.ngc header (Xbox MODELHEADER, 0xA0), up to the fields read here */
+    /* 0x00 */ char DirName[32];
+    /* 0x20 */ char ModelName[32];
+    /* 0x40 */ u32 Version;
+    /* 0x44 */ u32 romobj_cnt;
+    /* 0x48 */ u32 romtex_cnt;
+    /* 0x4C */ u32 objdef_cnt;
+    /* 0x50 */ u32 texdef_cnt;
+    /* 0x54 */ void *romobjs;
+    /* 0x58 */ MBRomTexture *romtexs;
+    /* 0x5C */ void *objdefs;
+    /* 0x60 */ void *texdefs;
+    /* 0x64 */ u32 subobjs;
+    /* 0x68 */ u32 geom;
+    /* 0x6C */ u32 obj_end;
+    /* 0x70 */ u32 tex_start;
+    /* 0x74 */ u32 tex_end;
+    /* 0x78 */ u8 *texbits;
+    /* 0x7C */ u16 lmtex_first;
+    /* 0x7E */ u16 lmtex_num;
+    /* 0x80 */ u8 *texinfo;
 } PBModelHeader;
 
 /* data */
@@ -289,25 +284,24 @@ DrawVtx sVertBuffer[200];
 PBPOSLIGHTVU sPosLightList[18];
 ObjRegsUv ordb = {
     {
-        0x00000000, 0x00000001, 0x00000000, 0x00000000, 0x00004000, 0x00040000,
-        0x00080000, 0x00100000, 0x00200000, 0x00400000, 0x00000000, 0x00000000,
-        0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-        0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-        0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-        0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-        0x0000001C, 0x00000000, 0x00000000, 0x000001E1, 0x00000000, 0x00000000,
-        0x00000000, 0x00000000, 0x00000001, 0x00000001, 0x00000001, 0x00000000,
-        0x00000001, 0x00000001, 0x00000001, 0x00000000, 0x00000001, 0x3F800000,
-        0x3F800000, 0xBF800000, 0xBF800000, 0x00000000, 0x0000280B, 0x00000001,
+        0, 1, 0, 0, 0x00004000, 0x00040000, 0x00080000, 0x00100000, 0x00200000, 0x00400000,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0x0000001C00000000ULL, 0x00000000000001E1ULL, 0,
     },
-    256.0f, 256.0f, { 0x0, 0x0 }, 0.0f, 0.0f, 1.0f, 0x0
+    {
+        { 0, 0, 1, 1, 1 },
+        0, 1, 1, 1, 0, 1,
+        1.0f, 1.0f, -1.0f, -1.0f, 0, 0x280B, 1,
+    },
+    { 256.0f, 256.0f, 0.0f, 0.0f },
+    { 0.0f, 0.0f, 1.0f, 0.0f },
 };
 f32 texsh_def[4] = { 1.0f, 0.0f, 1.0f, 0.0f };
 s32 CullModes[4] = { 0, 2, 1, 0 };
 
 s32 pb_lm_tex_alpha_reg = 0x44;
 DoRegs *spaddr_doregs = (DoRegs *)rdb;
-TexShiftCtx *texsh = (TexShiftCtx *)&ordb.words[0x2A];
+TexShiftCtx *texsh = &ordb.texsh;
 f32 sIntensity = 1.0f;
 u8 sZWriteEnable = 1;
 DrawVtx *VertBufferLoc = sVertBuffer;
@@ -370,9 +364,9 @@ void SetMultiPassTextureParams(s32);
 void sDrawGeom(u32 *geom, void *mtx, DoRegs *oi, u32 jmp_idx);
 void pbResetDORegs(void);
 void setupKeepA(DoRegs *oi, s32 altidx);
-s32 setChrome(DoRegs *oi, s32 unused, Material *node, f32 (*mtx)[4]);
-void setPrimAlpha(DoRegs *oi, s32 zatr_flags, s32 mask, Material *node);
-void setPrimColor(DoRegs *oi, u32 zatr_flags, Material *node);
+s32 setChrome(DoRegs *oi, s32 unused, mbnode *node, f32 (*mtx)[4]);
+void setPrimAlpha(DoRegs *oi, s32 zatr_flags, s32 mask, mbnode *node);
+void setPrimColor(DoRegs *oi, u32 zatr_flags, mbnode *node);
 void setTexShift(DoRegs *oi, f32 *t, f32 *o, s32 chrome);
 void setTexInfo(DoRegs *oi, u32 texidx);
 void setLmapInfo(DoRegs *oi, s32 model, s32 lmidx);
@@ -658,13 +652,13 @@ void sDrawGeom(u32 *geom, void *mtx, DoRegs *oi, u32 jmp_idx) {
         sTest = oi->test;
         sAmbientAdd = oi->ambient_add;
         sIntensity = oi->intensity;
-        uvw->offU = oi->tx_shift_adds;
-        uvw->offV = oi->tx_shift_addt;
+        uvw->textureAdd[0] = oi->tx_shift_adds;
+        uvw->textureAdd[1] = oi->tx_shift_addt;
         sPrim = oi->prim;
         sAlpha = oi->alpha.d;
-        __as__4vec4FRC4vec4(w->unk118, oi->node_color);
-        uvw->scaleU = oi->tx_shift_muls;
-        uvw->scaleV = oi->tx_shift_mult;
+        __as__4vec4FRC4vec4(w->nodeColor, oi->node_color);
+        uvw->textureMult[0] = oi->tx_shift_muls;
+        uvw->textureMult[1] = oi->tx_shift_mult;
         w->state = w->defState;
     }
     if (jmp_idx & 8) {
@@ -675,18 +669,18 @@ void sDrawGeom(u32 *geom, void *mtx, DoRegs *oi, u32 jmp_idx) {
     }
     if (mtx != NULL) {
         sceSamp0InversMatrix(m, (f32 (*)[4]) mtx);
-        sceSamp0MulMatrix(w->unk1F88, gCameraMtx, m);
-        sceSamp0MulMatrix(w->unk1FC8, gLightDirMtx, m);
-        __as__4vec4FRC4vec4(w->unk1F48, gLightColorMtx[0]);
-        diffuse = w->unk1F78;
-        __as__4vec4FRC4vec4(diffuse, w->unk118);
+        sceSamp0MulMatrix(w->cameraMtx, gCameraMtx, m);
+        sceSamp0MulMatrix(w->lightDirMtx, gLightDirMtx, m);
+        __as__4vec4FRC4vec4(w->lightColor, gLightColorMtx[0]);
+        diffuse = w->diffuse;
+        __as__4vec4FRC4vec4(diffuse, w->nodeColor);
         sPointLights = oi->light_ptr;
         sNumPointLights = oi->nlights;
         sDoChrome = (oi->ctrl & 0x20) != 0;
         sZMod1 = sZMod;
         sCtrl = oi->ctrl;
         __as__4vec4FRC4vec4(amb, gLightColorMtx[3]);
-        vec4Mul__FR4vec4R4vec4R4vec4(w->unk1F48, w->unk1F48, diffuse);
+        vec4Mul__FR4vec4R4vec4R4vec4(w->lightColor, w->lightColor, diffuse);
         sLightMapOn = (oi->ctrl & 2) != 0;
         if (!sLightMapOn) {
             for (i = 0; i < 3; i++) {
@@ -696,7 +690,7 @@ void sDrawGeom(u32 *geom, void *mtx, DoRegs *oi, u32 jmp_idx) {
                 vec3Mul__FR4vec3R4vec3R4vec3(diffuse, diffuse, amb);
             } else {
                 vec3Scale__FR4vec3R4vec3f(diffuse, diffuse, sAmbientAdd);
-                vec4Sub__FR4vec4R4vec4R4vec4(w->unk1F48, w->unk1F48, w->unk1F48);
+                vec4Sub__FR4vec4R4vec4R4vec4(w->lightColor, w->lightColor, w->lightColor);
             }
         } else {
             vec3Scale__FR4vec3R4vec3f(diffuse, diffuse, sAmbientAdd);
@@ -824,8 +818,8 @@ void sDrawGeom(u32 *geom, void *mtx, DoRegs *oi, u32 jmp_idx) {
                 vcol[2] = col;
             }
             if (sDoChrome) {
-                vec4Mul__FR4vec4R4vec4R4vec4(a, w->unkF8, nrm);
-                vec4Mul__FR4vec4R4vec4R4vec4(b, w->unk108, nrm);
+                vec4Mul__FR4vec4R4vec4R4vec4(a, w->chromeS, nrm);
+                vec4Mul__FR4vec4R4vec4R4vec4(b, w->chromeT, nrm);
                 uv[0] = a[2] + (a[0] + a[1]);
                 uv[1] = b[2] + (b[0] + b[1]);
                 if (sCtrl & 0x40) {
@@ -833,8 +827,8 @@ void sDrawGeom(u32 *geom, void *mtx, DoRegs *oi, u32 jmp_idx) {
                     uv[1] = 0.6f * uv[1] + 0.4f * (uv[1] * (uv[1] * uv[1]));
                 }
             }
-            uv[0] = uv[0] * uvw->scaleU + uvw->offU;
-            uv[1] = uv[1] * uvw->scaleV + uvw->offV;
+            uv[0] = uv[0] * uvw->textureMult[0] + uvw->textureAdd[0];
+            uv[1] = uv[1] * uvw->textureMult[1] + uvw->textureAdd[1];
             if (posType == 0x69) {
                 in[0] = (s16)Swap16(((u16 *)posData)[0]);
                 in[1] = (s16)Swap16(((u16 *)posData)[1]);
@@ -849,14 +843,14 @@ void sDrawGeom(u32 *geom, void *mtx, DoRegs *oi, u32 jmp_idx) {
                 in[2] = (s32)Swap32(((u32 *)posData)[2]);
             }
             vec3Div__FR4vec3R4vec3f(in, in, 128.0f);
-            sceSamp0MultVec(pos, w->unk1F88, in);
+            sceSamp0MultVec(pos, w->cameraMtx, in);
             pos[2] += sZMod1 / -8388735.0f;
             if (sLightMapOn) {
-                diffuse = w->unk1F78;
+                diffuse = w->diffuse;
                 __as__4vec4FRC4vec4(RGBA, diffuse);
                 vec3Mul__FR4vec3R4vec3R4vec3(RGBA, RGBA, vcol);
             } else {
-                d = DotProduct__8Math3D_BFR4vec3R4vec3(w->unk1FC8, nrm);
+                d = DotProduct__8Math3D_BFR4vec3R4vec3(w->lightDirMtx, nrm);
 
                 if (d < 0.0f) {
                     d = 0.0f;
@@ -864,8 +858,8 @@ void sDrawGeom(u32 *geom, void *mtx, DoRegs *oi, u32 jmp_idx) {
                 if (d > 1.0f) {
                     d = 1.0f;
                 }
-                vec4Scale__FR4vec4R4vec4f(RGBA, w->unk1F48, d);
-                diffuse = w->unk1F78;
+                vec4Scale__FR4vec4R4vec4f(RGBA, w->lightColor, d);
+                diffuse = w->diffuse;
                 vec4Add__FR4vec4R4vec4R4vec4(RGBA, RGBA, diffuse);
             }
             vec3Clamp__FR4vec4R4vec4ff(RGBA, RGBA, 0.0f, 255.0f);
@@ -929,7 +923,7 @@ void sDrawGeom(u32 *geom, void *mtx, DoRegs *oi, u32 jmp_idx) {
 }
 
 /* pbSetDORegs (0x800C5598) */
-s32 pbSetDORegs(s32 base, u32 texidx, s32 lodk, u32 lmidx, u32 zatr_flags, u32 model, f32 (*mtx)[4], u32 *geom, Material *node) {
+s32 pbSetDORegs(s32 base, u32 texidx, s32 lodk, u32 lmidx, u32 zatr_flags, u32 model, f32 (*mtx)[4], u32 *geom, mbnode *node) {
     PBGLOBAL *pbg_p = pbg;
     DoRegs *oi = spaddr_doregs;
     s32 count = 0;
@@ -1211,7 +1205,7 @@ static inline f32 chromeAtan(f32 x) {
     return atan(x);
 }
 
-s32 setChrome(DoRegs *oi, s32 unused, Material *node, f32 (*mtx)[4]) {
+s32 setChrome(DoRegs *oi, s32 unused, mbnode *node, f32 (*mtx)[4]) {
     f32 imtx[4][4];
     f32 look[4];
     f32 right[4];
@@ -1366,14 +1360,14 @@ static inline void setPrimBlend(DoRegs *obj, ObjRegsWork *s, s32 big) {
     }
 }
 
-void setPrimAlpha(DoRegs *oi, s32 zatr_flags, s32 mask, Material *node) {
+void setPrimAlpha(DoRegs *oi, s32 zatr_flags, s32 mask, mbnode *node) {
     PBGLOBAL *g = pbg;
     ObjRegsWork *s = (ObjRegsWork *)rdb;
     s32 mode;
 
     if (mask & 0x80) {
         s32 on = 0;
-        void *val = ((EnvBlk *)g->cfrm_p)->m30;
+        void *val = (void *)((PBFRAMEBUF *)g->cfrm_p)->c1_zbuf[0].w[0]; /* ZBUF_1 (0x4E) */
         s32 i;
         if (zatr_flags & 0x80) {
             on = 1;
@@ -1411,31 +1405,31 @@ void setPrimAlpha(DoRegs *oi, s32 zatr_flags, s32 mask, Material *node) {
     }
 }
 
-void setPrimColor(DoRegs *oi, u32 zatr_flags, Material *node) {
+void setPrimColor(DoRegs *oi, u32 zatr_flags, mbnode *node) {
     PBGLOBAL *g = pbg;
     f32 ofs = 1.0f;
-    f32 *p;
+    PB_LIGHTMOD *p;
     f32 scale;
 
     if (zatr_flags & 0x2000) {
-        p = g->attribute_p->lmod_lmap;
+        p = &g->attribute_p->lmod_lmap;
     } else if (zatr_flags & 0x5000) {
-        p = g->attribute_p->lmod_noshade;
+        p = &g->attribute_p->lmod_noshade;
         oi->ctrl |= 1;
     } else {
         ofs = 0.0f;
-        p = g->attribute_p->lmod_dlights;
+        p = &g->attribute_p->lmod_dlights;
         oi->ctrl &= ~1;
     }
-    oi->ambient_add = ofs + (p[1] + node->ambient_add);
+    oi->ambient_add = ofs + (p->ambient_add + node->ambient_add);
     if (zatr_flags & 0x100) {
-        scale = 0.50196081f * p[0];
+        scale = 0.50196081f * p->scale;
         oi->node_color[0] = ((node->color >> 16) & 0xFF) * scale;
         oi->node_color[1] = ((node->color >> 8) & 0xFF) * scale;
         oi->node_color[2] = (node->color & 0xFF) * scale;
         oi->ctrl |= 8;
     } else {
-        scale = 128.0f * p[0];
+        scale = 128.0f * p->scale;
         oi->node_color[0] = scale;
         oi->node_color[2] = scale;
         oi->node_color[1] = scale;
@@ -1502,7 +1496,7 @@ void setTexInfo(DoRegs *oi, u32 texidx) {
     s32 n = oi->nregs;
     PBGLOBAL_MODEL *model = pbg_p->model_p;
     PBModelHeader *set = (PBModelHeader *)model->info[texidx >> 16].header;
-    PBRomTex *ent = &set->romtexs[texidx & 0xFFFF];
+    MBRomTexture *ent = &set->romtexs[texidx & 0xFFFF];
     s32 v;
 
     if (ent->flags & 0x100) {
@@ -1531,7 +1525,7 @@ void setTexInfo(DoRegs *oi, u32 texidx) {
     oi->nregs = n;
     if (ent->flags & 0x40) {
         oi->send_prim = 4;
-        oi->o_texsh_tex = &MB_tex_shift_tex[ent->tex_shift_idx];
+        oi->o_texsh_tex = &MB_tex_shift_tex[ent->TexShiftIdx];
     } else if (oi->o_texsh_tex != NULL) {
         oi->send_prim = 4;
         oi->o_texsh_tex = NULL;
@@ -1612,7 +1606,7 @@ void sSetTexture(s32 TexIndex, s32 Stage) {
     s16 hi = (u32)TexIndex >> 16;
     s16 lo = TexIndex & 0xFFFF;
     u8 *grp = *(u8 **)(tbl + hi * 16 + 4);
-    PBRomTex *e = (PBRomTex *)(*(u8 **)(grp + 0x58) + lo * 16);
+    MBRomTexture *e = (MBRomTexture *)(*(u8 **)(grp + 0x58) + lo * 16);
     u8 *obj;
     u8 *owner;
     s16 idx;

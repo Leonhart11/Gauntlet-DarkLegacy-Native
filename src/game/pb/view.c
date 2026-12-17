@@ -45,14 +45,18 @@ typedef struct OBJDEF {
     s16  nframes;
 } OBJDEF;
 
+/* objects.ngc header: Xbox MODELHEADER (0xA0) up to objdefs, names from it */
 typedef struct MODELHEADER {
-    u8   _pad00[32];
-    char ModelName[40];          /* 0x20 */
-    u32  romtex_cnt;            /* 0x48 */
-    u32  objdef_cnt;             /* 0x4C */
-    u8   _pad50[8];
-    u8*  romtexs;              /* 0x58: read here as 16-byte records (DiagTexDef) */
-    OBJDEF* objdefs;          /* 0x5C */
+    /* 0x00 */ char DirName[32];
+    /* 0x20 */ char ModelName[32];
+    /* 0x40 */ u32  Version;
+    /* 0x44 */ u32  romobj_cnt;
+    /* 0x48 */ u32  romtex_cnt;
+    /* 0x4C */ u32  objdef_cnt;
+    /* 0x50 */ u32  texdef_cnt;
+    /* 0x54 */ void* romobjs;
+    /* 0x58 */ u8*  romtexs;        /* read here as 16-byte records (DiagTexDef) */
+    /* 0x5C */ OBJDEF* objdefs;
 } MODELHEADER;
 
 typedef struct DiagBgColor {
@@ -82,16 +86,17 @@ typedef struct DiagData {
  * whole .bss of this unit; unk61C is the alignment padding after it),
  * addressed from view_levels */
 typedef struct DiagState {
-    /* 0x000 */ u32 pad[12];            /* per port: JoyLevels, JoyEdges, JoyRepEdges (view_rep_edges = repeat edges, not release) */
-    /* 0x030 */ s32 btnsB8[16];         /* per-model object cursor (whichobject) */
-    /* 0x070 */ s32 btnsF8[16];         /* per-model texture cursor (whichtex) */
+    /* 0x000 */ u32 levels[4];          /* view_levels, per port */
+    /* 0x010 */ u32 edges[4];           /* view_edges */
+    /* 0x020 */ u32 rep_edges[4];       /* view_rep_edges (repeat edges, not release) */
+    /* 0x030 */ s32 whichobject[16];      /* per-model object cursor */
+    /* 0x070 */ s32 whichtex[16];         /* per-model texture cursor */
     /* 0x0B0 */ s32 menuList[24];       /* per-list tree cursor (gDiagMenuList) */
     /* 0x110 */ s32 menuSub[24];        /* per-list sequence cursor (whichseq) */
     /* 0x170 */ f32 rot[3];
     /* 0x17C */ f32 pos[3];
     /* 0x188 */ s32 blits[8];
-    /* 0x1A8 */ s32 f1A8;
-    u8 unk1AC[0x1C];
+    /* 0x1A8 */ s32 blitFlags[8];       /* sDiagBlitFlags */
     /* 0x1C8 */ atree anim;
     /* 0x210 */ s32 frames[0x100];
     /* 0x610 */ f32 savedPos[3];
@@ -103,23 +108,38 @@ typedef struct DiagState {
 typedef struct ROMOBJECT {
     f32 InvRad;
     f32 BndRad;
-    u8 unk8[0x18];
+    u32 Flags;              /* 0x08 */
+    s32 SubObjCnt;
+    u16 SubObj0_QWC;        /* 0x10 */
+    u16 SubObj0_TexIdx;
+    u16 SubObj0_LMIdx;
+    s16 SubObj0_LodK;
+    void* SubObjPtr;        /* 0x18 */
+    u32* DataPtr;
     s32 VertCount;
     s32 TriCount;
     s32 IDnum;
     OBJDEF* ObjDef;
 } ROMOBJECT;
 
+/* PBMODELINFO (game/pb/pb_model.h) with a typed header */
 typedef struct DiagModelInfo {
     MODELHEADER* header;
-    u8 _pad04[8];
+    u32 geo_size;           /* 0x04 */
+    u32 tex_size;           /* 0x08 */
     s32 unready;            /* 0x0C */
 } DiagModelInfo;
 
+/* game/mb/mb_struct.h MBRomTexture, field for field */
 typedef struct DiagTexDef {
-    u8  _pad0[2];
+    u8  format;
+    s8  model;
     u16 flags;              /* 0x02 */
-    u8  _pad4[12];
+    void* data;             /* 0x04 */
+    u16 TexShiftIdx;        /* 0x08 */
+    u16 width;              /* 0x0A */
+    u16 height;             /* 0x0C */
+    s16 index;              /* 0x0E */
 } DiagTexDef;               /* 0x10 */
 
 /* ---- data ---- */
@@ -269,8 +289,9 @@ typedef struct AudioRomMode {
 
 /* AudioData->subs[] element: SndBank (Xbox s_audbank), 0x2C bytes */
 typedef struct AudioSubEntry {
-    u8  _pad0[16];
-    char name[20];   /* 0x10: SndBank file */
+    char fname[16];  /* 0x00: Xbox fname (audio.h SndBank name) */
+    char name[16];   /* 0x10: SndBank file */
+    s32 size;        /* 0x20 */
     s16 soundCount;  /* 0x24 (36): voice[] entries owned by this sub-bank */
     s16 firstSound;  /* 0x26 (38): first voice[] index */
     s16 loadState;   /* 0x28 (40): SndBank bankidx */
@@ -278,13 +299,15 @@ typedef struct AudioSubEntry {
 } AudioSubEntry;       /* 0x2C (44) */
 
 typedef struct VoiceRec {
-    char name[20];
-    f32 dur;        /* 0x14 */
-    u8  _pad18[4];
-} VoiceRec;         /* SndSound (Xbox s_audsound), 0x1C; name covers idx */
+    char name[16];
+    u32 idx;        /* 0x10 */
+    f32 dur;        /* 0x14: Xbox len */
+    f32 time;       /* 0x18 */
+} VoiceRec;         /* SndSound (Xbox s_audsound), 0x1C */
 typedef struct AudioBankTable {
-    s32 count;
-    u8  _pad04[8];
+    s32 count;          /* Xbox nummodes */
+    s32 numbanks;       /* 0x04 */
+    s32 numsounds;      /* 0x08 */
     AudioRomMode* banks;
     AudioSubEntry* subs;
     VoiceRec* voices;
@@ -859,7 +882,7 @@ s32 AnimMenu(void)
   if ((list != ((void *) 0)) && (seq != ((void *) 0)))
   {
     changed = 0;
-    buttons = work->pad[8];
+    buttons = work->rep_edges[0];
     if (buttons & 0x01000000)
     {
       DbgNextItem(work, list);
@@ -953,7 +976,7 @@ s32 AnimMenu(void)
   objnode->mat[3][1] = *posY;
   objnode->mat[3][2] = *posZ;
   {
-    s32 held = work->pad[8];
+    s32 held = work->rep_edges[0];
     if (held & 0x400000)
     {
       ambient_add += 0.05;
@@ -1014,7 +1037,7 @@ s32 AnimMenu(void)
   {
     DispAnimMenu2(seq);
   }
-  if (work->pad[0] & 0x08000000)
+  if (work->levels[0] & 0x08000000)
   {
     MBTreeInit();
     objnode = (void *) 0;

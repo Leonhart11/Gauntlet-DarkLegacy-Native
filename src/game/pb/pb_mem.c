@@ -8,16 +8,18 @@
 #include "game/ps2/fakelib.h"
 #include "game/pbwindow.h"
 
-/* 0x800-byte push-buffer node; the free list is 8 of them laid over
- * fake_spr_mem0 and fake_spr_mem1 (0x2000 bytes each, adjacent). */
-typedef struct Blk800 {
-    struct Blk800 *next;
-    u8 pad[0x7FC];
-} Blk800;
+/* Xbox PBSPRBUF: 0x800-byte push-buffer node; the free list is 8 of them laid
+ * over fake_spr_mem0 and fake_spr_mem1 (0x2000 bytes each, adjacent). */
+typedef struct PBSPRBUF {
+    struct PBSPRBUF *next;
+    u8 buf[0x7FC];
+} PBSPRBUF;
 
+/* Xbox PBGLOBAL_MEM (0x14) starts with these two; the GC block
+ * (pb_global_mem) is 0x18 bytes and nothing reads past them. */
 typedef struct PBGLOBAL_MEM {
-    s32 sema;
-    Blk800 *head;
+    s32 spr_buf_sema_id;
+    PBSPRBUF *spr_free_head;
 } PBGLOBAL_MEM;
 
 
@@ -36,8 +38,8 @@ s32 pb_mem_tracking_enabled; /* set by pbInitMem/pbResetMem, cleared by PS2 pbCl
 
 void *pbSPBufMalloc(void) {
     PBGLOBAL *p;
-    Blk800 **head;
-    Blk800 *node;
+    PBSPRBUF **head;
+    PBSPRBUF *node;
     void *result;
 
     if (pb_use_dma_scheduler_obj_safe == 0) {
@@ -46,9 +48,9 @@ void *pbSPBufMalloc(void) {
         return result;
     }
     p = pbg;
-    WaitSema(p->mem_p->sema);
+    WaitSema(p->mem_p->spr_buf_sema_id);
     DIntr();
-    head = &p->mem_p->head;
+    head = &p->mem_p->spr_free_head;
     node = *head;
     *head = node->next;
     EIntr();
@@ -62,12 +64,12 @@ void pbSPFreeAll(void) {
     if (pb_spr_buf_sema_id == -1) {
         pb_spr_buf_sema_id = CreateSema(pb_spr_buf_sema_param);
     }
-    p->mem_p->sema = pb_spr_buf_sema_id;
-    p->mem_p->head = (Blk800 *)fake_spr_mem0;
+    p->mem_p->spr_buf_sema_id = pb_spr_buf_sema_id;
+    p->mem_p->spr_free_head = (PBSPRBUF *)fake_spr_mem0;
     for (i = 0; i < 7; i++) {
-        p->mem_p->head[i].next = &p->mem_p->head[i + 1];
+        p->mem_p->spr_free_head[i].next = &p->mem_p->spr_free_head[i + 1];
     }
-    p->mem_p->head[7].next = 0;
+    p->mem_p->spr_free_head[7].next = 0;
 }
 
 void pbResetMem(void) {
