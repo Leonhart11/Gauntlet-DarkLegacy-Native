@@ -168,7 +168,8 @@ void MBRenderText(void)
     PBGLOBAL *wg = (PBGLOBAL *)((u8*)gWinGlobals);
     s32 layer = 2;
     MBBlitCell e;
-    u8 unused[20];
+    u8 unused[12];
+    f32 clip[2];
     MBBlitCell* ent = &e;
     u8* pRec;
     s32 sx2;
@@ -185,8 +186,6 @@ void MBRenderText(void)
     s32 extra;
     s32 doClip;
     s32 t;
-    f32 clipX;
-    f32 clipY;
     f32* wp;
     const u8* text;
     s32 hb;
@@ -229,8 +228,8 @@ void MBRenderText(void)
             x = msg->x;
             font = mbfonts[t];
             baseY = y;
-            clipX = msg->xspace;
-            clipY = msg->yspace;
+            clip[0] = msg->xspace;
+            clip[1] = msg->yspace;
             if (font == NULL) {
                 continue;
             }
@@ -341,7 +340,7 @@ void MBRenderText(void)
                     (s16)(s32)(0.5 + (f32)y * wp[1]);
                 ent->depth = (s32)(32.0 * msg->z);
                 if (doClip) {
-                    mbBlitCalcClip((MBBlit *)ent, clipX, clipY);
+                    mbBlitCalcClip((MBBlit *)ent, clip[0], clip[1]);
                 }
                 if (msg->flags & 0x4000) {
                     ent->x -= sx;

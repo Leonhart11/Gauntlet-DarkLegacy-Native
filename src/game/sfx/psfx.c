@@ -148,7 +148,7 @@ void PlayerSfxInit(Player *ctx, PlyrSfx *e, void *arg);
 
 void PlayerDoWeapTrail(Player *player) {
     f32 matrix[16];
-    u8 unused[12];
+    f32 d[3];
     mbnode **slot;
     s32 offset;
     s32 index;
@@ -161,9 +161,6 @@ void PlayerDoWeapTrail(Player *player) {
     s32 chosenIndex;
     void *node;
     u32 object;
-    f32 dx;
-    f32 dy;
-    f32 dz;
 
     lastIndex = player->weap_trail_max;
     if (player->node == NULL || gFrameTicks == 0) {
@@ -217,10 +214,10 @@ void PlayerDoWeapTrail(Player *player) {
             if (minimumIndex <= lastIndex) {
                 node = player->weap_trail_node[minimumIndex];
                 if (node != NULL) {
-                    dx = ((mbnode *)node)->mat[3][0] - matrix[12];
-                    dy = ((mbnode *)node)->mat[3][1] - matrix[13];
-                    dz = ((mbnode *)node)->mat[3][2] - matrix[14];
-                    if ((f64)(dx * dx + dy * dy + dz * dz) < 0.01) {
+                    d[0] = ((mbnode *)node)->mat[3][0] - matrix[12];
+                    d[1] = ((mbnode *)node)->mat[3][1] - matrix[13];
+                    d[2] = ((mbnode *)node)->mat[3][2] - matrix[14];
+                    if ((f64)(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]) < 0.01) {
                         return;
                     }
                 }

@@ -720,16 +720,13 @@ void camera_run_mode(s32 camIdx) {
     f32 scale;
     f32 rate;
     f32 cameraRadius;
-    f32 dx;
-    f32 dy;
-    f32 dz;
     f64 stepDouble;
     f32 divisor;
     f32 *cameraAttention;
     f32 *cameraPosition;
     u8 framePad[8];
     f32 destination[3];
-    u8 destinationPad[0x0C];
+    f32 d[3];
     volatile f32 rootVector;
     u8 rootVectorPad[8];
     f32 normalizeVector[3];
@@ -874,10 +871,10 @@ void camera_run_mode(s32 camIdx) {
             camera_mode_dest(camIdx);
         } else if (gGameMode == 0x8007) {
             if (camIdx == 0) {
-                dx = cam->wpos[0] - cam->attn[0];
-                dy = cam->wpos[1] - cam->attn[1];
-                dz = cam->wpos[2] - cam->attn[2];
-                distance = dz * dz + (dx * dx + dy * dy);
+                d[0] = cam->wpos[0] - cam->attn[0];
+                d[1] = cam->wpos[1] - cam->attn[1];
+                d[2] = cam->wpos[2] - cam->attn[2];
+                distance = d[2] * d[2] + (d[0] * d[0] + d[1] * d[1]);
                 if (distance > 0.0f) {
                     f64 guess = __frsqrte(distance);
                     guess = 0.5 * guess * (3.0 - guess * guess * distance);
@@ -921,10 +918,10 @@ void camera_run_mode(s32 camIdx) {
         if (((gGameMode != 0x8008 && gGameMode != 0x400D &&
               gGameMode != 0x4013 && gGameMode != 0x4017)) ||
             cam->c_mode != 2) {
-            dx = cam->wpos[0] - cam->attn[0];
-            dy = cam->wpos[1] - cam->attn[1];
-            dz = cam->wpos[2] - cam->attn[2];
-            distance = dz * dz + (dx * dx + dy * dy);
+            d[0] = cam->wpos[0] - cam->attn[0];
+            d[1] = cam->wpos[1] - cam->attn[1];
+            d[2] = cam->wpos[2] - cam->attn[2];
+            distance = d[2] * d[2] + (d[0] * d[0] + d[1] * d[1]);
             if (distance > 0.0f) {
                 f64 guess = __frsqrte(distance);
                 guess = 0.5 * guess * (3.0 - guess * guess * distance);
@@ -1001,10 +998,10 @@ found_player_object:
         cam->pyr[0] = get_pitch(&cam->wpos[0], &cam->attn[0]);
         cam->pyr[1] = get_yaw(&cam->wpos[0], &cam->attn[0]);
         cam->pyr[1] = AddAngle(cam->pyr[1], (f32)3.141592654);
-        dx = cam->wpos[0] - cam->attn[0];
-        dy = cam->wpos[1] - cam->attn[1];
-        dz = cam->wpos[2] - cam->attn[2];
-        distance = dz * dz + (dx * dx + dy * dy);
+        d[0] = cam->wpos[0] - cam->attn[0];
+        d[1] = cam->wpos[1] - cam->attn[1];
+        d[2] = cam->wpos[2] - cam->attn[2];
+        distance = d[2] * d[2] + (d[0] * d[0] + d[1] * d[1]);
         if (distance > 0.0f) {
             f64 guess = __frsqrte(distance);
             guess = 0.5 * guess * (3.0 - guess * guess * distance);
@@ -1068,12 +1065,12 @@ free_attention:
         if (cam->trans_mode == 0) {
             cam->trans_mode = -1;
         }
-        dx = cam->wpos[0] - cam->wpos[0];
-        dy = cam->wpos[1] - cam->wpos[1];
-        dz = cam->wpos[2] - cam->wpos[2];
-        cam->attn[0] += (dx = dx);
-        cam->attn[1] += (dy = dy);
-        cam->attn[2] += (dz = dz);
+        d[0] = cam->wpos[0] - cam->wpos[0];
+        d[1] = cam->wpos[1] - cam->wpos[1];
+        d[2] = cam->wpos[2] - cam->wpos[2];
+        cam->attn[0] += (d[0] = d[0]);
+        cam->attn[1] += (d[1] = d[1]);
+        cam->attn[2] += (d[2] = d[2]);
         if (gGameMode == 0x8008) {
             camera_mode_dest(camIdx);
         }

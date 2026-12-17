@@ -3868,15 +3868,10 @@ void CritterRotate(Critter *c, CritterMove *move)
 
 s32 CritterTranslate(Critter *obj, CritterMove *move_) {
     CritterMove *move = (CritterMove *)((u8 *)move_);
-    f32 unused[3];
+    f32 n[3];
     f32 delta[4];
     f32 dirZ;
     f32 dirX;
-    f32 vx;
-    f32 vz;
-    f32 nx;
-    f32 ny;
-    f32 nz;
     f32 len;
     f32 range;
     f32 speed;
@@ -3890,7 +3885,8 @@ s32 CritterTranslate(Critter *obj, CritterMove *move_) {
     s32 tt;
     f32 rad;
     f32 *cpos;
-    u8 pad24[24];
+    f32 vel[3];
+    u8 pad24[12];
     s32 ret = 0;
 
     range = obj->hdr->moverad;
@@ -3910,8 +3906,8 @@ s32 CritterTranslate(Critter *obj, CritterMove *move_) {
             dirX *= inv;
             dirZ *= inv;
         }
-        vx = dirX * speed;
-        vz = dirZ * speed;
+        vel[0] = dirX * speed;
+        vel[2] = dirZ * speed;
     } else {
         f32 fx;
         f32 fz;
@@ -3947,42 +3943,42 @@ s32 CritterTranslate(Critter *obj, CritterMove *move_) {
         }
         switch (move->type) {
         default:
-            vx = speed * fx;
-            vz = speed * fz;
+            vel[0] = speed * fx;
+            vel[2] = speed * fz;
             break;
         case 0x35:
-            vx = -speed * fx;
-            vz = -speed * fz;
+            vel[0] = -speed * fx;
+            vel[2] = -speed * fz;
             break;
         case 0x32:
-            vz = speed * fx;
-            vx = -speed * fz;
+            vel[2] = speed * fx;
+            vel[0] = -speed * fz;
             break;
         case 0x33:
-            vx = speed * fz;
-            vz = -speed * fx;
+            vel[0] = speed * fz;
+            vel[2] = -speed * fx;
             break;
         case 0x36:
-            vx = speed * fx;
-            vz = speed * fz;
-            vz += vx;
-            vx = -speed * fz + vx;
+            vel[0] = speed * fx;
+            vel[2] = speed * fz;
+            vel[2] += vel[0];
+            vel[0] = -speed * fz + vel[0];
             break;
         case 0x37:
-            vx = speed * fx;
-            vz = speed * fz;
+            vel[0] = speed * fx;
+            vel[2] = speed * fz;
             break;
         }
     }
-    delta[0] = vx;
+    delta[0] = vel[0];
     delta[1] = 0.0f;
-    delta[2] = vz;
+    delta[2] = vel[2];
     delta[0] += obj->kbvel[0] * gClockFrameStep;
     delta[1] += obj->kbvel[1] * gClockFrameStep;
     delta[2] += obj->kbvel[2] * gClockFrameStep;
-    nx = obj->worldpos[0] + delta[0];
-    ny = obj->worldpos[1] + delta[1];
-    nz = obj->worldpos[2] + delta[2];
+    n[0] = obj->worldpos[0] + delta[0];
+    n[1] = obj->worldpos[1] + delta[1];
+    n[2] = obj->worldpos[2] + delta[2];
     obj->kbvel[0] = 0.8 * obj->kbvel[0];
     obj->kbvel[1] = 0.8 * obj->kbvel[1];
     obj->kbvel[2] = 0.8 * obj->kbvel[2];
@@ -4008,9 +4004,9 @@ s32 CritterTranslate(Critter *obj, CritterMove *move_) {
         }
     }
     if (obj->hdr->desc->etype == 4) {
-        delta[0] = nx - obj->movecenter[0];
-        delta[1] = ny - obj->movecenter[1];
-        delta[2] = nz - obj->movecenter[2];
+        delta[0] = n[0] - obj->movecenter[0];
+        delta[1] = n[1] - obj->movecenter[1];
+        delta[2] = n[2] - obj->movecenter[2];
         if (obj->state != 1) {
             len = fqdist(delta[0], delta[2]);
             obj->moverad = len;
@@ -4037,9 +4033,9 @@ s32 CritterTranslate(Critter *obj, CritterMove *move_) {
         obj->worldpos[1] = obj->movecenter[1] + delta[1];
         obj->worldpos[2] = obj->movecenter[2] + delta[2];
     } else {
-        delta[0] = nx - obj->worldpos[0];
-        delta[1] = ny - obj->worldpos[1];
-        delta[2] = nz - obj->worldpos[2];
+        delta[0] = n[0] - obj->worldpos[0];
+        delta[1] = n[1] - obj->worldpos[1];
+        delta[2] = n[2] - obj->worldpos[2];
         hits = CritterCollideWorld(obj, delta, 0);
         hits += CritterCollideItems(obj, delta, hits);
         tt = CritterCollidePlayers(obj, delta, hits);
@@ -5667,7 +5663,6 @@ void *CritterMoveNodeCol(f32 radius, f32 height, f32 *origin,
     f32 dy;
     f32 horizontalSquared;
     f32 verticalSquared;
-    u8 unused[8];
     s32 result;
 
     dz = destination[2] - origin[2];
@@ -5692,15 +5687,16 @@ void *CritterMoveNodeCol(f32 radius, f32 height, f32 *origin,
                                           contact, mode);
         }
         if (!result) {
+            f32 d[2];
             f32 verticalRadius;
             f32 horizontalRadius;
             s32 collided;
 
             horizontalRadius = radius + c->hdr->rad;
-            dz = c->coll_pos[2] - destination[2];
+            d[1] = c->coll_pos[2] - destination[2];
             verticalRadius = radius + c->hdr->hht;
-            dx = c->coll_pos[0] - destination[0];
-            if (dx * dx + dz * dz >
+            d[0] = c->coll_pos[0] - destination[0];
+            if (d[0] * d[0] + d[1] * d[1] >
                 horizontalRadius * horizontalRadius + horizontalSquared) {
                 collided = 0;
             } else if (c->coll_pos[1] - destination[1] >
@@ -6064,7 +6060,7 @@ s32 CritterGetTargetSub(Critter *c, CritterTargetCriteria *criteria, s32 fallbac
  * the current waypoint (advancing past reached ones).  0 if neither. */
 s32 CritterGetTarget(Critter *c, f32 *out)
 {
-    u8 unused[16];
+    f32 d[4];
     LookoutParam *waypoint;
     s32 result;
 
@@ -6083,19 +6079,16 @@ s32 CritterGetTarget(Critter *c, f32 *out)
 
 waypoint_body:
     {
-        f32 dx;
-        f32 dy;
         f32 x;
-        f32 dz;
         f32 distance;
 
-        dy = waypoint->worldmat[3][1] -
+        d[0] = (x = waypoint->worldmat[3][0]) - c->worldpos[0];
+        d[1] = waypoint->worldmat[3][1] -
              c->worldpos[1];
-        dx = (x = waypoint->worldmat[3][0]) - c->worldpos[0];
-        dz = waypoint->worldmat[3][2] -
+        d[2] = waypoint->worldmat[3][2] -
              c->worldpos[2];
-        distance = dx * dx + dy * dy;
-        distance = dz * dz + distance;
+        distance = d[0] * d[0] + d[1] * d[1];
+        distance = d[2] * d[2] + distance;
 
         if ((f64)distance < 1.0) {
             c->waypoint = NextWaypoint(waypoint);
@@ -6509,9 +6502,8 @@ void CritterLookAtPlayer(Critter *obj, s32 *msg) {
 s32 SafeRockNearestTarget(s32 player)
 {
     f32 matrix[16];
-    u8 unused[40];
-    f32 playerX;
-    f32 playerZ;
+    u8 unused[28];
+    f32 pos[3];
     f32 distance;
     f32 best;
     s32 i;
@@ -6533,8 +6525,8 @@ s32 SafeRockNearestTarget(s32 player)
         }
         return -1;
     }
-    playerX = gPlayers[player].pos[0];
-    playerZ = gPlayers[player].pos[2];
+    pos[0] = gPlayers[player].pos[0];
+    pos[2] = gPlayers[player].pos[2];
     for (i = 0; i < SafeRockNum; i++) {
         if (SafeRockActive(SafeRocks[i]) != 0) {
             continue;
@@ -6544,7 +6536,7 @@ s32 SafeRockNearestTarget(s32 player)
             continue;
         }
         GetWorldMat(node, matrix, NULL);
-        distance = fqdist(matrix[12] - playerX, matrix[14] - playerZ);
+        distance = fqdist(matrix[12] - pos[0], matrix[14] - pos[2]);
         if (distance < best) {
             bestIndex = i;
             best = distance;
@@ -6561,12 +6553,9 @@ s32 CritterNodeEnemyCollide(Critter *c, void *damageDef)
     u8 unusedHigh[4];
     CritterDamageDef *dmg = (CritterDamageDef *)damageDef;
     f32 pos[4];
-    u8 unusedMid[16];
+    f32 base[4];
     f32 out[4];
     f32 delta[4];
-    f32 bx;
-    f32 by;
-    f32 bz;
     f32 radius;
     f32 f26v;
     s32 count;
@@ -6577,9 +6566,9 @@ s32 CritterNodeEnemyCollide(Critter *c, void *damageDef)
     f26v = dmg->radius;
     count = 0;
     MulVecMat3(dmg->offset, out, c->worldMoveMatrix);
-    bx = c->prevpos[0] + out[0];
-    by = c->prevpos[1] + out[1];
-    bz = c->prevpos[2] + out[2];
+    base[0] = c->prevpos[0] + out[0];
+    base[1] = c->prevpos[1] + out[1];
+    base[2] = c->prevpos[2] + out[2];
     pos[0] = c->moveOrigin[0] + out[0];
     pos[1] = c->moveOrigin[1] + out[1];
     pos[2] = c->moveOrigin[2] + out[2];
@@ -6599,9 +6588,9 @@ s32 CritterNodeEnemyCollide(Critter *c, void *damageDef)
         }
         if (LineCylinderCollide(e->objgrp.coll_pos, e->rad + f26v,
                                 e->hht + f26v, pos, pos, out, 0)) {
-            delta[0] = pos[0] - bx;
-            delta[1] = pos[1] - by;
-            delta[2] = pos[2] - bz;
+            delta[0] = pos[0] - base[0];
+            delta[1] = pos[1] - base[1];
+            delta[2] = pos[2] - base[2];
             delta[0] = (f32)(2.0 * delta[0]);
             delta[1] = (f32)(2.0 * delta[1]);
             delta[2] = (f32)(2.0 * delta[2]);

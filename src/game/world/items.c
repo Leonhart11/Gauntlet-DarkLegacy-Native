@@ -2310,12 +2310,11 @@ void (place_logic12)(gendata *act, s32 idx) {
     switch (act->num_generated) {
     case 0: {
         {
-            f32 x, y, z;
             a = 1.570796327;
             a += act->ang;
-            x = p->objgrp.worldmat[3][0];
-            y = p->objgrp.worldmat[3][1];
-            z = p->objgrp.worldmat[3][2];
+            pos[0] = p->objgrp.worldmat[3][0];
+            pos[1] = p->objgrp.worldmat[3][1];
+            pos[2] = p->objgrp.worldmat[3][2];
             if (a > 3.141592654) {
                 a -= 6.283185308;
             } else if (a <= -3.141592654) {
@@ -2329,9 +2328,9 @@ void (place_logic12)(gendata *act, s32 idx) {
             in[1] = 0.0f;
             in[2] = 3.5f;
             WorldVector(in, out, (f32 *)m);
-            p->dest[0] = x + out[0];
-            p->dest[1] = y + out[1];
-            p->dest[2] = z + out[2];
+            p->dest[0] = pos[0] + out[0];
+            p->dest[1] = pos[1] + out[1];
+            p->dest[2] = pos[2] + out[2];
         }
         if (check_vacancy(idx, p->dest) != 0) {
             p->flag1 = 1;
@@ -2340,12 +2339,11 @@ void (place_logic12)(gendata *act, s32 idx) {
     }
     case 1: {
         {
-            f32 x, y, z;
             a = act->ang;
             a -= 1.570796327;
-            x = p->objgrp.worldmat[3][0];
-            y = p->objgrp.worldmat[3][1];
-            z = p->objgrp.worldmat[3][2];
+            pos[0] = p->objgrp.worldmat[3][0];
+            pos[1] = p->objgrp.worldmat[3][1];
+            pos[2] = p->objgrp.worldmat[3][2];
             if (a > 3.141592654) {
                 a -= 6.283185308;
             } else if (a <= -3.141592654) {
@@ -2359,9 +2357,9 @@ void (place_logic12)(gendata *act, s32 idx) {
             in[1] = 0.0f;
             in[2] = 3.5f;
             WorldVector(in, out, (f32 *)m);
-            p->dest[0] = x + out[0];
-            p->dest[1] = y + out[1];
-            p->dest[2] = z + out[2];
+            p->dest[0] = pos[0] + out[0];
+            p->dest[1] = pos[1] + out[1];
+            p->dest[2] = pos[2] + out[2];
         }
         if (check_vacancy(idx, p->dest) != 0) {
             p->flag1 = 2;
@@ -3754,7 +3752,6 @@ void (ProcessEnemyItem)(Item *item, Vec3f *pos, Vec3f *dir) {
     s32 type;
     f32 delta[4];
     f32 m[4][4];
-    f32 dx, dy, dz;
     Critter *obj;
     s32 idx;
 
@@ -3777,10 +3774,10 @@ void (ProcessEnemyItem)(Item *item, Vec3f *pos, Vec3f *dir) {
     if (item->data.enemy.etype == 0x1F && gNumPlayers <= 1) {
         return;
     }
-    dx = gCameras[0].attn[0] - item->objgrp.worldmat[3][0];
-    dy = gCameras[0].attn[1] - item->objgrp.worldmat[3][1];
-    dz = gCameras[0].attn[2] - item->objgrp.worldmat[3][2];
-    if (sqrtf(dx * dx + dy * dy + dz * dz) > 50.0) {
+    delta[0] = gCameras[0].attn[0] - item->objgrp.worldmat[3][0];
+    delta[1] = gCameras[0].attn[1] - item->objgrp.worldmat[3][1];
+    delta[2] = gCameras[0].attn[2] - item->objgrp.worldmat[3][2];
+    if (sqrtf(delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2]) > 50.0) {
         return;
     }
     if (type == 0x1D || type == 0x1E || type == 0x20) {
@@ -4062,8 +4059,7 @@ f32 (ItemCollSub)(Item* item, f32* from, f32* pos, f32* out, f32 a, f32 b)
     f32 R;
     f32 Rsum;
     f32 dist;
-    f32 cx, cz;
-    f32 unused2[4];
+    f32 c[4];
     f32 nv[3];
     f32 mv[3];
     f32 norm[3];
@@ -4174,18 +4170,18 @@ f32 (ItemCollSub)(Item* item, f32* from, f32* pos, f32* out, f32 a, f32 b)
     }
 
     Rsum = (f32)(a + R);
-    cx = item->objgrp.coll_pos[0];
-    cz = item->objgrp.coll_pos[2];
-    f1 = (f32)(cx - pos[0]);
-    f2 = (f32)(cz - pos[2]);
+    c[0] = item->objgrp.coll_pos[0];
+    c[2] = item->objgrp.coll_pos[2];
+    f1 = (f32)(c[0] - pos[0]);
+    f2 = (f32)(c[2] - pos[2]);
     if (f1 * f1 + f2 * f2 > Rsum * Rsum) {
         return -1.0f;
     }
 
-    f3 = item->objgrp.coll_pos[1];
-    nv[0] = (f32)(pos[0] - cx);
-    nv[1] = pos[1] - f3;
-    nv[2] = (f32)(pos[2] - cz);
+    c[1] = item->objgrp.coll_pos[1];
+    nv[0] = (f32)(pos[0] - c[0]);
+    nv[1] = pos[1] - c[1];
+    nv[2] = (f32)(pos[2] - c[2]);
     if (coltype != 2) {
         if (wfabsf_(nv[1]) > (f32)(data->height + b)) {
             return -1.0f;
@@ -4263,9 +4259,9 @@ los_check:
     /* if `from` is already inside the footprint, no hit when from -> pos moves
      * away from the item centre */
     keep = 0;
-    nv[0] = (f32)(from[0] - cx);
+    nv[0] = (f32)(from[0] - c[0]);
     nv[1] = 0.0f;
-    nv[2] = (f32)(from[2] - cz);
+    nv[2] = (f32)(from[2] - c[2]);
     switch (coltype) {
     case 3:
         f1 = nv[0] * item->objgrp.worldmat[0][0] +
@@ -4278,9 +4274,9 @@ los_check:
         if (wfabsf_(f2) > (f32)(data->zdim + a)) {
             goto los_done;
         }
-        nv[0] = (f32)(pos[0] - cx);
+        nv[0] = (f32)(pos[0] - c[0]);
         nv[1] = 0.0f;
-        nv[2] = (f32)(pos[2] - cz);
+        nv[2] = (f32)(pos[2] - c[2]);
         f3 = nv[0] * item->objgrp.worldmat[0][0] +
              nv[2] * item->objgrp.worldmat[0][2];
         if (f1 < 0.0f) {
@@ -4321,9 +4317,9 @@ los_done:
         nv[0] = pos[0] - from[0];
         nv[1] = 0.0f;
         nv[2] = pos[2] - from[2];
-        mv[0] = (f32)(cx - from[0]);
+        mv[0] = (f32)(c[0] - from[0]);
         mv[1] = 0.0f;
-        mv[2] = (f32)(cz - from[2]);
+        mv[2] = (f32)(c[2] - from[2]);
         NormalVector2D(nv);
         NormalVector2D(mv);
         if (dotXZ_(nv, mv) < 0.0f) {
@@ -4335,9 +4331,9 @@ los_done:
         switch (coltype) {
         case 3: {
             f32 px, pz;
-            nv[0] = (f32)(pos[0] - cx);
+            nv[0] = (f32)(pos[0] - c[0]);
             nv[1] = 0.0f;
-            nv[2] = (f32)(pos[2] - cz);
+            nv[2] = (f32)(pos[2] - c[2]);
             f3 = nv[0] * item->objgrp.worldmat[0][0] +
                  nv[2] * item->objgrp.worldmat[0][2];
             f4 = nv[0] * item->objgrp.worldmat[2][0] +
@@ -4401,9 +4397,9 @@ los_done:
                 nv[0] = pos[0] - from[0];
                 nv[1] = 0.0f;
                 nv[2] = pos[2] - from[2];
-                mv[0] = (f32)(cx - from[0]);
+                mv[0] = (f32)(c[0] - from[0]);
                 mv[1] = 0.0f;
-                mv[2] = (f32)(cz - from[2]);
+                mv[2] = (f32)(c[2] - from[2]);
             }
             if (nv[2] * mv[0] - nv[0] * mv[2] > 0.0f) {
                 f1 = mv[0];
