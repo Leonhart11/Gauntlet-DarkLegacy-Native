@@ -13,7 +13,7 @@ typedef struct MBCamNode {
 } MBCamNode;
 
 typedef struct MBWINDOW {
-    /* 0x000 */ f32 wwidth;       /* px per eye-unit */
+    /* 0x000 */ f32 wwidth;       /* px per unit of x/z */
     /* 0x004 */ f32 wheight;
     /* 0x008 */ f32 hcenter;      /* px */
     /* 0x00C */ f32 vcenter;
@@ -28,7 +28,7 @@ typedef struct MBWINDOW {
     /* 0x030 */ f32 rvvam;
     /* 0x034 */ f32 hcos;       /* cos(hviewang/2) */
     /* 0x038 */ f32 vcos;
-    /* 0x03C */ f32 left;          /* clip rect (screen rect padded by the guard band) */
+    /* 0x03C */ f32 left;          /* clip rect: screen rect widened by SetRegion's e */
     /* 0x040 */ f32 right;
     /* 0x044 */ f32 top;
     /* 0x048 */ f32 bot;
@@ -38,10 +38,10 @@ typedef struct MBWINDOW {
     /* 0x058 */ f32 sbot;
     /* 0x05C */ f32 frontclip;        /* 1.0f */
     /* 0x060 */ f32 backclip;         /* 16776960.0f */
-    /* 0x064 */ MBCamNode worldcammat; /* camera node (Xbox: f32 worldcammat[16]) */
-    /* 0x0A0 */ u8 unkA0[4];        /* last word of the Xbox 4x4 worldcammat */
-    /* 0x0A4 */ f32 invcammat[16];  /* mb_camera.c */
-    /* 0x0E4 */ f32 cammat[16];     /* 4x4, CopyMat4'd from gIdentityMatrix */
+    /* 0x064 */ MBCamNode worldcammat; /* Xbox: f32 worldcammat[16] */
+    /* 0x0A0 */ u8 unkA0[4];        /* worldcammat[15]; MBCameraUpdate writes 1.0f */
+    /* 0x0A4 */ f32 invcammat[16];  /* inverse camera, MBCameraUpdate */
+    /* 0x0E4 */ f32 cammat[16];     /* identity (MBWindowInit, MBCameraUpdate) */
     /* 0x124 */ u8 startobj[0x128 - 0x124];
     /* 0x128 */ s32 zmod;
     /* 0x12C */ f32 zmodfactor;       /* 32.0f */
@@ -50,7 +50,7 @@ typedef struct MBWINDOW {
     /* 0x138 */ f32 lodbias;       /* -0.5f */
     /* 0x13C */ s32 widx;        /* window index */
     /* 0x140 */ s32 active;
-    /* 0x144 */ f32 xscale;   /* cos/sin of hviewang*0.5f */
+    /* 0x144 */ f32 xscale;   /* cot(hviewang / 2) */
     /* 0x148 */ f32 yscale;
     /* 0x14C */ f32 zscale;       /* 1.0f */
     /* 0x150 */ u8 pmat[0x190 - 0x150];

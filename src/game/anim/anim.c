@@ -1,22 +1,15 @@
-/* game/anim/anim.c: 0x8000E8E8-0x8000F628. From sabishii-bit's Gauntlet decomp (game/anim/anim.c), names mapped to this project's symbols. */
+/* Animation playback: Xbox ANIM.OBJ. .text 0x8000E8E8..0x8000F628 (splits.txt);
+ * anim_play.c follows from ZeroAnimData on. The Xbox object's AnimSeqType,
+ * AnimCompressSetup, AnimateTreeFrameInterp(2), FreezeAnim and UnFreezeAnim
+ * have no GC copy. */
 #include "game/ps2/ml_error.h"
 #include "game/anim/anim.h"
 #include "game/ps2/ml_fmath.h"
 #include "game/anim/anim_play.h"
-/*
- * anim.c -- GCN ANIM.OBJ scaffold.
- *
- * The front seam is AnimInit calling anim_play's InitAnimInvDeltaTable.  The
- * back seam is the ZeroAnimData body at 0x8000F628, which starts anim_play.
- *
- * .text       0x8000E8E8..0x8000F628
- * extab       0x80005548..0x80005580
- * extabindex  0x8000883C..0x80008890
- */
-
 #include "types.h"
 #include "game/enemy/enemy.h"
 #include "game/game/clock.h"
+#include "game/anim/atree.h"
 
 f32 AnimTimeScale; /* Xbox ANIM.OBJ */
 s32 InitAnim(f32 time, animinfo* info, s32 seq, s32 frame, s32 active);
@@ -30,8 +23,6 @@ void AnimInit(void)
     AnimTimeScale = 0.033333335f;
     InitAnimInvDeltaTable();
 }
-
-#define STUB(address, name) void name(void) {}
 
 void InitAnimInfo(animinfo* info, u8 flags)
 {
@@ -55,18 +46,6 @@ void InitAnimInfo(animinfo* info, u8 flags)
     }
 }
 
-/* the sequence record completed for this TU; AnimateTree only needs fixpos,
- * the signed halfword at +0x26 tested at 8000ECD8 (PDB atreeseq.fixpos) */
-typedef struct atreeseq {
-    char name[0x20];
-    s16 numframes;
-    s16 framerate;
-    s16 repeat;
-    s16 fixpos;
-    s16 ntexmods;
-    s16 flags;
-    void* texmods;
-} SEQVIEW;
 
 /* SetupAnimHeader @0x8000E994 -- byte-swap the animheader's first 7 words
  * (loaded little-endian), then relocate its 5 section pointers to absolute
@@ -114,9 +93,11 @@ s32 AnimDone(animinfo* anim)
     return 0;
 }
 
-/* AnimateTree @0x8000EB70 -- per-frame drive of one animinfo: advance it, then
- * (re)start sequence `seq` if the `mode` policy calls for it, and report a bit
- * mask of what happened (1=restarted, 2=looped/finished, 4=holding, 8=event). */
+/* AnimateTree @0x8000EB70 -- advance one animinfo, then restart it on `seq` if
+ * `mode` says so (0: ended and seq differs, 1: ended, 2: ended or seq differs,
+ * else always). Returns a mask: 1 restarted, 2 restarted and the sequence had
+ * ended, 4 ended and (repeating or seq unchanged), 8 restarted from a sequence
+ * whose fixpos bit 0 is set. */
 u32 AnimateTree(f32 time, animinfo* info, s32 seq, s32 frame, s32 mode)
 {
     s32 result = 0;
@@ -262,7 +243,7 @@ s32 CalcAnimInfo(animinfo* info)
     if (info->active == 0) {
         return 0;
     }
-    nf = *(s16*)((u8*)info->seqheader + info->animseq * 0x30 + 0x20); /* cast view kept: typed form changes codegen */
+    nf = *(s16*)((u8*)info->seqheader + info->animseq * 0x30 + 0x20); /* seqheader[animseq].numframes gives add + lha 32 instead of addi + lhax */
     if (nf == 0) {
         info->active = 0;
         info->stage |= 0xFF;
@@ -310,8 +291,9 @@ s32 CalcAnimInfo(animinfo* info)
     }
     return 1;
 }
-/* SetupAnimHeader @0x8000F184 -- snap an animinfo to sequence `seq`, frame
- * interpolated across [lo,hi], and cache the animheader's first three words. */
+/* AnimateTreeFrame @0x8000F184 -- put an animinfo on sequence `seq` at frame
+ * lo + time * (hi - lo), clamped to the sequence, and load AnimPYRDeltas,
+ * AnimXYZDeltas and AnimScaleDeltas from the animheader's first three words. */
 s32 AnimateTreeFrame(f32 time, animinfo* info, s32 seq, s32 lo, s32 hi)
 {
     if (seq >= info->numseqs) {
@@ -322,7 +304,7 @@ s32 AnimateTreeFrame(f32 time, animinfo* info, s32 seq, s32 lo, s32 hi)
         info->animseq = seq;
     }
     info->numframes =
-        *(s16*)((u8*)info->seqheader + info->animseq * 0x30 + 0x20); /* cast view kept: typed form changes codegen */
+        *(s16*)((u8*)info->seqheader + info->animseq * 0x30 + 0x20); /* seqheader[animseq].numframes gives add + lha 32 instead of addi + lhax */
     info->transfrac = 0.0f;
     if (hi > lo) {
         info->frame = time * (f32)(hi - lo) + (f32)lo;
@@ -438,8 +420,9 @@ u32 DoAnimation(int* node, animinfo* info, f32* outmtx, s32* outrot,
     return flags;
 }
 
-/* CalcAnimation @0x8000F534 -- evaluate the atree pose, blending the three
- * transform channels by transfrac, then mirror if the seq's flag bit is set. */
+/* CalcAnimation @0x8000F534 -- evaluate the node's pose, blend its three
+ * channels toward the stored pose by transfrac, then mirror it when the
+ * animinfo's flags bit 0 is set. */
 s32 CalcAnimation(register u8* mtx, register u8* pose, u32* p3,
                   register animinfo* info, u32 p5, s32 p6)
 {
@@ -471,4 +454,3 @@ s32 CalcAnimation(register u8* mtx, register u8* pose, u32* p3,
     return ok;
 }
 
-#undef STUB

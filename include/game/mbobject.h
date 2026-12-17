@@ -2,41 +2,22 @@
 #define GAME_MBOBJECT_H
 
 /*
- * mbobject.h - Midway "MB" 2D/scene-graph record structs.
- *
- * The MB layer draws menu-board / HUD / billboard content through a small set
- * of fixed-pool record types: textured 2D sprites ("blits"), instanced screen
- * polygons ("poly instances" + their vertex arena), a deferred alpha-sort draw
- * queue, and the shared scene-graph node (mbnode) every drawable hangs off of.
- *
- * Layouts are the Xbox shell3D PDB structs (blitinst / polyinst / PolyVert /
- * polyheader / mbnode, in research/xbox_symbols/misc.h), each field verified
- * offset-for-offset against the GameCube DOL asm (dtk-extracted mb_blit.o /
- * mb_objects.o / mb_poly.o via tools/gdl/fnasm.py). The GC and Xbox record
- * layouts are identical; the one GC-only type is MBObjEntry (the 0x4C
- * alpha-sort queue entry, which has no Xbox PDB counterpart).
- *
- * Sources:
- *   research/xbox_symbols/misc.h:
- *     blitinst   Size=0x38 (Id=2170)   -> MBBlit
- *     mbnode     Size=0x80 (Id=3249)   -> mbnode
- *     enum MBNODE_TYPE (Id near 15236) -> MBNodeType
- *   GC asm (offset verification, fnasm.py on the mb_* TUs):
- *     MBCreateBlit / MBNewObject / DrawSortObjectsSub / AddDistObject
- *     MBNewPoly / MBPolyInstUpdateTex / DoPolyInst
+ * MB records: the node-type enum, the 2D blit and the deferred-draw queue
+ * entry. The scene-graph node is game/mbnode.h, the poly records
+ * game/mb/mb_poly.h. Each matches its Xbox PDB record (misc.h) field for
+ * field: enum MBNODE_TYPE, struct blitinst (0x38) -> MBBlit, struct
+ * ViewObject (0x4C) -> MBObjEntry.
  */
 
 #include "types.h"
 #include "game/mbnode.h"
-#include "game/mb/mb_poly.h" /* PolyVert, PolyInstance, PolyHeader */
+#include "game/mb/mb_poly.h"
 
 struct MBBlit;
 
-/* Xbox: enum MBNODE_TYPE. The mbnode "type" byte (+0x52) selects both the
- * scene-graph behaviour and, for leaf nodes, which member of MBNodeData is
- * live. Verified in DrawSortObjectsSub (type read via lbz+extsb, compared to
- * 2 / 12 / 14) and in the MBNewNode(...) node-alloc calls across the MB TUs
- * (blit=13, object=2, poly=10). */
+/* Xbox: enum MBNODE_TYPE, the values of the mbnode type byte (+0x52). GC uses
+ * them as such: DrawSortObjectsSub tests 2, 12 and 14; blits, objects and
+ * polys are created with MBNewNode types 13, 2 and 10. */
 typedef enum MBNodeType {
     MB_EMPTY_NODE        = 0,
     MB_NULL_NODE         = 1,
@@ -57,18 +38,18 @@ typedef enum MBNodeType {
 } MBNodeType;
 
 /*
- * One 2D blit (textured screen quad). Xbox: struct blitinst, Size=0x38.
- * GC-verified in MBCreateBlit: pool stride 56 (0x38), flags@0, tex@0x04=-1,
- * argb[4]@0x1C, prev@0x2C, next@0x30, node@0x34; the owning node's list head
- * lives in mbnode.data.blit (+0x70). flags bit1 (0x2) = live/removed marker
- * (tested via rlwinm.,30,30), bit6 (0x40) = hidden-from-window-reproject.
+ * One 2D blit (textured screen quad), Xbox struct blitinst. The owning node's
+ * list head is mbnode.data.blit (+0x70). flags 0x2: free slot (set on
+ * removal; the pool allocator takes the first such slot); 0x40: x/y are
+ * pixels * 16 rather than scaled by blit_p, and MBBlitUpdateWindow does not
+ * rescale the blit.
  */
 typedef struct MBBlit {
     /* 0x00 */ u32 flags;
     /* 0x04 */ s32 tex_idx;          /* texture handle, init -1 */
     /* 0x08 */ s16 x;                /* screen x */
     /* 0x0A */ s16 y;                /* screen y */
-    /* 0x0C */ u32 z;                /* depth / scale (fp -> u32) */
+    /* 0x0C */ u32 z;                /* depth: 32 * z, unsigned */
     /* 0x10 */ u16 width;
     /* 0x12 */ u16 height;
     /* 0x14 */ u16 s_left;           /* texcoord rect */
@@ -78,23 +59,21 @@ typedef struct MBBlit {
     /* 0x1C */ u32 argb[4];          /* four corner colors, init 0x80808080 */
     /* 0x2C */ struct MBBlit* prev;
     /* 0x30 */ struct MBBlit* next;
-    /* 0x34 */ struct mbnode* node;/* owning scene-graph (BLIT_NODE) */
+    /* 0x34 */ struct mbnode* node;/* owning node (type 13) */
 } MBBlit;                            /* 0x38 */
 
 
 
 
 /*
- * One deferred alpha-sort draw-queue entry. GC-only (no Xbox PDB struct):
- * the psys/dist/sort queues in mb_objects.c are fixed arrays of this record.
- * GC-verified in AddDistObject: array stride 76 (0x4C); key@0x40 (float),
- * obj@0x44, page@0x48; CopyMat4(mtx, e) fills the 0x40-byte transform.
+ * One deferred-draw queue entry, Xbox struct ViewObject {mat, distsq, node,
+ * clipmask}. The psys/dist/sort queues in mb_objects.c are arrays of it.
  */
 typedef struct MBObjEntry {
     /* 0x00 */ f32 mtx[16];          /* 4x4 transform */
-    /* 0x40 */ f32 key;              /* sort key (camera distance / explicit z) */
+    /* 0x40 */ f32 key;              /* sort key (distance or given z, + zsort_add) */
     /* 0x44 */ struct mbnode* obj;
-    /* 0x48 */ u32 page;             /* blit / texture page */
+    /* 0x48 */ u32 page;             /* mb_blit_page[1] when queued (Xbox: clipmask) */
 } MBObjEntry;                        /* 0x4C */
 
 #endif /* GAME_MBOBJECT_H */

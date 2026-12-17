@@ -1,4 +1,6 @@
-/* game/game/pmotion.c: 0x8008091c-0x80089120, merged from 24 single-function units. */
+/* Player motion and collision: Xbox PMOTION.OBJ. Between player.c and psfx.c
+ * in link order (splits.txt): .text 0x8008091C..0x80089120, extab
+ * 0x80006B30..0x80006BE8, extabindex 0x8000A918..0x8000AA2C. */
 #include "common.h"
 #include "game/game/pmotion.h"
 #include "game/world/items.h"
@@ -29,22 +31,6 @@
 #include "game/ui/auxscreen.h"
 #include "game/game/gamemain.h"
 
-/* auto/text_8008091C.c: get_player_pos from sabishii-bit's draft of get_player_pos (game/game/pmotion.c): their file with the other functions removed, names mapped to this project's symbols. */
-/*
- * pmotion.c -- GCN PMOTION.OBJ (player motion / collision / transporter).
- *
- * The object begins at get_player_pos immediately after PLAYER.OBJ.  The
- * boundary at 0x80089120 is the first PSFX.OBJ body; exception records also
- * change ownership there (0x80006BE8 / 0x8000AA2C).
- *
- * .text       0x8008091C..0x80089120
- * extab       0x80006B30..0x80006BE8
- * extabindex  0x8000A918..0x8000AA2C
- *
- * NonMatching TU: bodies are being filled from GC target asm + Ghidra.
- * Names anchored from the PMOTION.OBJ roster; unverified fns stay address
- * based.  Player struct: include/game/player.h (GC-verified offsets).
- */
 
 #include "game/game/gamedefs.h"
 #include "game/game/controls.h"
@@ -54,88 +40,26 @@
 #include "game/enemy/enemy.h"
 #include "game/sfx/sfx.h"
 
-/* ------------------------------------------------------------------ */
-/* player records                                                      */
-/* ------------------------------------------------------------------ */
-
-#define PREC_STRIDE 0x335C
-#ifndef offsetof
-#define offsetof(type, memb) ((u32) & ((type*)0)->memb)
-#endif
-
-/* Offset-only layout of Enemy fields read off an index-computed base (grid
- * scan, closest-target probes) throughout this TU (verified against
- * include/game/enemy/enemy.h's Enemy struct: type@0, objgrp.coll_pos@0x54,
- * state@0xB4, rad@0x238, hht@0x23C).  Never cast a live pointer to this type
- * -- it exists only to feed offsetof() so the raw walked/indexed base pointer
- * keeps its fused-immediate-displacement addressing (see
- * claim.law.multifield-alias-defeats-indexed-addressing / offsetof-fused-
- * immediate-counter): 3+ nearby fields are read off one index-computed base
- * in these call sites, and a typed alias measured worse in the sibling TUs
- * that hit this exact pattern. */
-typedef struct PCollideEnemyLayout {
-    s32 type;                /* 0x000 */
-    u8  _004[0x50];
-    f32 coll_pos[3];         /* 0x054 objgrp.coll_pos */
-    u8  _060[0x54];
-    s32 state;                /* 0x0B4 */
-    u8  _0B8[0x148];
-    f32 health;               /* 0x200 */
-    u8  _204[0x34];
-    f32 rad;                  /* 0x238 */
-    f32 hht;                  /* 0x23C */
-} PCollideEnemyLayout;
-
-/* Same rationale as PCollideEnemyLayout, for the gCritterPool index-computed
- * scans in this TU (verified against include/game/enemy/critter.h's Critter
- * struct: hdr@4, pos@0x05C).  Never cast a live pointer to this type. */
-typedef struct PCollideCritterLayout {
-    u8   _000[4];
-    void* hdr;                /* 0x004 */
-    u8   _008[0x54];
-    f32  pos[3];               /* 0x05C */
-} PCollideCritterLayout;
-
-/* Same rationale, for sItems index-computed scans in this TU (verified
- * against include/game/item.h's Item struct: active@0xC4, action@0xC8).
- * Never cast a live pointer to this type. */
-typedef struct PCollideItemLayout {
-    u8  _000[0xC4];
-    s16 active;                /* 0x0C4 */
-    s16 activetime;             /* 0x0C6 */
-    s8  action;                  /* 0x0C8 */
-} PCollideItemLayout;
-
-/* ------------------------------------------------------------------ */
-/* extern globals (.sbss/.sdata runtime state)                         */
-/* ------------------------------------------------------------------ */
-
-extern s32 sFlags;
-
-/* ------------------------------------------------------------------ */
-/* extern functions                                                    */
-/* ------------------------------------------------------------------ */
-
-/* wall-collide context: PlayerWallCollide fills it; SlideAlongWall and the
- * floor probes reuse the FloorCollisionResult at +0x18 (size 0x60). */
+/* Collision scratch, .bss 0x80282850 (0x60 bytes, floor_col at +0x18);
+ * wall_collp, wall_normal and wall_colobj are Xbox PMOTION.OBJ names.
+ * PlayerCollideWalls stores the wall hit point, normal and object;
+ * PlayerMotion and PlayerCollideFloor read them. floor_col is the FloorCollide
+ * result record of get_player_pos, PlayerMotion and PlayerCollideFloor. */
 static f32 wall_collp[3];
 static f32 wall_normal[3];
 static FloorCollisionResult floor_col;
 static void* wall_colobj;
-/* gWorldInfo: WorldInfo (cell touch buffer @+0x5C) -- game/worldinfo.h */
-/* gCritterPool (stride 0xAE0) / gEnemies (stride 0x394): game/enemy/critter.h,
- * game/enemy/enemy.h.  Strides stay bare literals per
- * claim.law.sizeof-defeats-loop-stride-induction. */
 extern f32 atan2(f32 y, f32 x);
-/* sItems: Item* pool base (stride 0xF0) -- game/item.h */
 static f32 startxz[4][2] = {
     { 2.0f, 0.0f }, { -1.0f, 0.0f }, { 3.0f, 2.0f }, { -2.0f, 2.0f },
 };
-/* per-player spawn spread around a partner */
+/* Per-player slot offsets: get_player_pos places player n next to player i at
+ * (0.5 + col_radius) * (slot[n] - slot[i]), rotated by gStartTransmitter's yaw. */
 static f32 new_offset_start[4][2] = {
     { 0.0f, 0.0f }, { 0.0f, 2.0f }, { -2.0f, 2.0f }, { -2.0f, 0.0f },
 };
-/* ring of probe directions around a partner */
+/* The 16 candidate offsets get_player_pos tries around a partner and around the
+ * level's default start. */
 static f32 new_offset[16][2] = {
     { -2.0f, -2.0f }, { -2.0f, 0.0f }, { -2.0f, 2.0f }, { 0.0f, -2.0f },
     { 0.0f, 2.0f },   { 2.0f, -2.0f }, { 2.0f, 0.0f },  { 2.0f, 2.0f },
@@ -144,8 +68,11 @@ static f32 new_offset[16][2] = {
 };
 extern f32 sin(f32 angle);
 extern f32 cos(f32 angle);
-WorldObj* last_floor_obj; /* last floor WorldObj hit (read by newcam.c) */
-f32 last_floor_y;       /* its floor height */
+/* Floor object and height (mtx[3][1]) in gFloorCollisionInfo after
+ * PlayerCollideFloor's first FloorCollide probe; PlayerMotion and newcam.c read
+ * them. */
+WorldObj* last_floor_obj;
+f32 last_floor_y;
 
 
 static inline f32 fabsf_param(f32 x) {
@@ -153,21 +80,20 @@ static inline f32 fabsf_param(f32 x) {
     return x;
 }
 
-/* ================================================================== */
-
-#define STUB(address, name) void name(void) {}
 
 
-/* 0x8008091C - compute the spawn position for player `playerIdx`: gate on the
- * music state, then (in attract/0x400C modes) first try to drop next to an
- * already-placed earlier player using the per-player spread pair; otherwise
- * rotate through the other players from a random start and try the 16-slot
- * direction ring around each candidate's collision position.  On total
- * failure fall back to the level's default start (ring-searched, then the
- * fixed start positions).  `mode` 1 forces the default-start fallback; mode 2
- * accepts a failed partner probe anyway. */
 s32 try_location(Player *motion, Player* p, f32* position, f32* resultPosition,
                  s32* resultItem, s32 findFloor);
+/* Place player playerIdx (state 1 or 4). In MG_ROUND_START or during the level
+ * intro, first next to the first earlier active player without hud_flags 0x20,
+ * at the new_offset_start spacing (mode 2 accepts that spot even if
+ * try_location fails; mode 1 skips straight to the default start). Otherwise
+ * try the 16 new_offset spots around each other player (state 1, 4 or 8) from
+ * a random start. If none fits but a partner exists, take the partner's
+ * matrix, and either try_location's blocked spot (killing the critter or enemy
+ * there) or the partner's position. With no partner, use the level's default
+ * start: gDefaultPlayerPosition if its floor is within 3 units, else the first
+ * new_offset spot around it that is, else sPlayerStartPositions[0]. */
 void get_player_pos(s32 playerIdx, s32 mode) {
     f32 pos2[3];
     f32 pos[3];
@@ -419,28 +345,6 @@ s32 PlayerCollideItems(Player* p, f32* from, f32* to, f32* hit, f32 range,
                        f32 height);
 
 
-/*
- * PlayerMotion  0x80081504  (0x4A9C bytes -- the giant per-frame driver).
- *
- * Portable reconstruction from the complete target control flow.
- *
- * The master player-motion routine, called once per active player per frame
- * from do_players().  It reads the pad-derived desired velocity, resolves it
- * against the world, and commits the new transform.  Orchestrates (in rough
- * order): GetWorldMat/MulVecMat4 to build the motion frame; ModifyPlayerDpos
- * to shape the raw dpos (slope/gravity); FastWallCollide + PlayerMotion_ClipDpos
- * for wall sliding; PlayerNewFloor/PlayerCollideFloor for floor snap + moving
- * platforms (PlayerSetGrabbed/PlayerUnsetGrabbed reparenting); the collision
- * sweeps PlayerCollideEnemies / PlayerCollidePlayers / PlayerCollideItems;
- * PlayerGetTarget + PlayerMotion_HitTarget / _DamageTarget / _FindClosestPlayer
- * for melee/attack resolution (SfxSetHitTarget/SfxSetDamage/SfxSetMorph,
- * CritterDamage); DoTransporter / DoExit for level portals; PlayerKnockback
- * and ShakeCamera / CameraLimitPlayerDpos for hit reactions; the MBPsys
- * and MBTree calls for footstep/trail particle + tint effects; and finally
- * DoPlayerAction (via PlayerMotion_SetAnimState) to advance the anim state.
- * ReflectVector2D/NormalVector(2D) do the vector math; AudioPlayEvt101IfIdle
- * handles idle SFX.  Jump/switch tables live in this TU .data section.
- */
 
 
 static inline s32 PlayerMotion_SfxIndex(Player* p) {
@@ -456,25 +360,11 @@ static inline s32 PlayerMotion_SfxIndex(Player* p) {
 }
 
 
-/* 0x80086470 - advance the player's queued knockback: dispatch on the hit-type
- * flag bits to a reaction code + velocity impulse, retarget the facing angle
- * for the strong reactions, spawn the skin FX, then clear the queue.  Returns
- * the reaction code the motion driver acts on. */
 
 
-/* 0x80086C78 - pick p's current melee target: start from the incoming
- * *outId/*outObj, validate/replace it through the critter/enemy/boss
- * eligibility probes (range + facing dot), run the closest_enemy /
- * CritterLineCollide / closest_generator sweeps, then the versus-mode player scan.
- * If nothing survived, fall back to the lunge-direction vector.  Returns the
- * winning distance (limit when no target).  The `flag` local is 0 on every
- * retail path; the boss-id block under it is dead but shipped. */
-
-/* NOTE: correct body; not yet byte-exact (far-field PF address-CSE parks an
- * extra nonvolatile -- needs a 0x93C..0x94C struct overlay; light-touch cap). */
 
 
-#undef STUB
+
 
 
 static inline f32 fabsf_inline(f32 x) {
@@ -598,93 +488,21 @@ void PlayerMotion_SetAnimState(Player *obj) {
     DoPlayerAction(obj);
 }
 
-/* auto/text_80081504.c: PlayerMotion from sabishii-bit's draft of PlayerMotion (game/game/pmotion.c): their file with the other functions removed, names mapped to this project's symbols. */
-/*
- * pmotion.c -- GCN PMOTION.OBJ (player motion / collision / transporter).
- *
- * The object begins at get_player_pos immediately after PLAYER.OBJ.  The
- * boundary at 0x80089120 is the first PSFX.OBJ body; exception records also
- * change ownership there (0x80006BE8 / 0x8000AA2C).
- *
- * .text       0x8008091C..0x80089120
- * extab       0x80006B30..0x80006BE8
- * extabindex  0x8000A918..0x8000AA2C
- *
- * NonMatching TU: bodies are being filled from GC target asm + Ghidra.
- * Names anchored from the PMOTION.OBJ roster; unverified fns stay address
- * based.  Player struct: include/game/player.h (GC-verified offsets).
- */
 
 #include "game/mbobject.h"
 
-/* ------------------------------------------------------------------ */
-/* player records                                                      */
-/* ------------------------------------------------------------------ */
-
-#define PREC_STRIDE 0x335C
-#ifndef offsetof
-#define offsetof(type, memb) ((u32) & ((type*)0)->memb)
-#endif
 
 
-/* ------------------------------------------------------------------ */
-/* extern globals (.sbss/.sdata runtime state)                         */
-/* ------------------------------------------------------------------ */
 
-
-/* ------------------------------------------------------------------ */
-/* extern functions                                                    */
-/* ------------------------------------------------------------------ */
-
-/* gWorldInfo: WorldInfo (cell touch buffer @+0x5C) -- game/worldinfo.h */
-/* gCritterPool (stride 0xAE0) / gEnemies (stride 0x394): game/enemy/critter.h,
- * game/enemy/enemy.h.  Strides stay bare literals per
- * claim.law.sizeof-defeats-loop-stride-induction. */
-
-
-/* float magnitude via sign-bit clear (matches the inline fabs codegen). */
 static inline f32 fabsf_(f32 x) {
     *(u32*)&x &= 0x7FFFFFFF;
     return x;
 }
 
-/* ================================================================== */
-
-#define STUB(address, name) void name(void) {}
 
 
-/* 0x8008091C - compute the spawn position for player `playerIdx`: gate on the
- * music state, then (in attract/0x400C modes) first try to drop next to an
- * already-placed earlier player using the per-player spread pair; otherwise
- * rotate through the other players from a random start and try the 16-slot
- * direction ring around each candidate's collision position.  On total
- * failure fall back to the level's default start (ring-searched, then the
- * fixed start positions).  `mode` 1 forces the default-start fallback; mode 2
- * accepts a failed partner probe anyway. */
 
 
-/*
- * PlayerMotion  0x80081504  (0x4A9C bytes -- the giant per-frame driver).
- *
- * Portable reconstruction from the complete target control flow.
- *
- * The master player-motion routine, called once per active player per frame
- * from do_players().  It reads the pad-derived desired velocity, resolves it
- * against the world, and commits the new transform.  Orchestrates (in rough
- * order): GetWorldMat/MulVecMat4 to build the motion frame; ModifyPlayerDpos
- * to shape the raw dpos (slope/gravity); FastWallCollide + PlayerMotion_ClipDpos
- * for wall sliding; PlayerNewFloor/PlayerCollideFloor for floor snap + moving
- * platforms (PlayerSetGrabbed/PlayerUnsetGrabbed reparenting); the collision
- * sweeps PlayerCollideEnemies / PlayerCollidePlayers / PlayerCollideItems;
- * PlayerGetTarget + PlayerMotion_HitTarget / _DamageTarget / _FindClosestPlayer
- * for melee/attack resolution (SfxSetHitTarget/SfxSetDamage/SfxSetMorph,
- * CritterDamage); DoTransporter / DoExit for level portals; PlayerKnockback
- * and ShakeCamera / CameraLimitPlayerDpos for hit reactions; the MBPsys
- * and MBTree calls for footstep/trail particle + tint effects; and finally
- * DoPlayerAction (via PlayerMotion_SetAnimState) to advance the anim state.
- * ReflectVector2D/NormalVector(2D) do the vector math; AudioPlayEvt101IfIdle
- * handles idle SFX.  Jump/switch tables live in this TU .data section.
- */
 static inline f32 PlayerMotion_WrapAngle(f32 angle) {
     return (f32)((angle > 3.141592654)  ? angle - 6.283185308
                  : (angle <= (-3.141592654)) ? 6.283185308 + angle
@@ -736,10 +554,16 @@ static inline void PlayerFacePlayer(Player* p, Player* partner) {
     partner->move_yaw = partnerYaw;
 }
 
+/* Per-frame player update, called from do_players: reads the pad
+ * (GetPlayerDMotion), collides the move against enemies, players, walls,
+ * floor and items, handles transporters and exits, knockback and attack
+ * targets, runs the quest_state and act_bits effect triggers, and calls
+ * DoPlayerAction. Its three switch jump tables follow new_offset in .data. */
 void PlayerMotion(Player* p) {
-    /* The call passes the collision height as a fifth argument that the
-     * 4-parameter definition (below, 0x80087280) never reads: the target
-     * loads f2 for it with no CR6 setup, i.e. an old-style declaration. */
+    /* The call passes the collision height as a fifth argument (f2) that
+     * DoTransporter never reads. Adding that parameter to the definition moves
+     * DoTransporter's pos local 4 bytes up its frame, so the call goes through
+     * this unprototyped declaration. */
     extern s32 DoTransporter();
     PLAYERCONTROL* ctl = &PlayerControl[p->index];
     s32 index;
@@ -795,7 +619,6 @@ void PlayerMotion(Player* p) {
     anim = p->action;
     motion = (OBJGRP *)((u8*)p + 0x14);
     if (CheckMat4(p->mat) == 0) {
-        /* lint-allow-next-line FM007: FatalError status code, passed to the API verbatim */
         FatalError("Bad Player Matrix", 0x800000);
         get_player_pos(index, 0);
     }
@@ -945,7 +768,6 @@ void PlayerMotion(Player* p) {
         get_player_pos(index, 0);
     }
     if (PlayerMotion_FpClassify(motion->worldmat[2][1]) == 1) {
-        /* lint-allow-next-line FM007: FatalError status code, passed to the API verbatim */
         FatalError("Bad Player Matrix", 0x800000);
         get_player_pos(index, 0);
     }
@@ -1912,7 +1734,7 @@ store_motion_state:
                 break;
             }
         }
-        /* Target +0x2624: boss intro state and the action update. */
+        /* PlayerMotion+0x2624: quest_state on a boss level, then DoPlayerAction. */
         if (p->quest_state != 0 && (bossType = gBossType) >= 0) {
             if (gBossRuneEffect < 0 && p->quest_state < 4) {
                 switch (bossType) {
@@ -2000,7 +1822,7 @@ store_motion_state:
 
         DoPlayerAction(p);
 
-        /* Target +0x2870: completed-boss effects and damage table. */
+        /* PlayerMotion+0x2870: quest_state >= 4. */
         if (p->quest_state >= 4) {
             if (p->floor_cur > p->floor_base) {
                 p->shadow->mat[3][0] = motion->worldmat[3][0];
@@ -2265,7 +2087,7 @@ store_motion_state:
             goto player_motion_grab_update;
         }
 
-        /* Target +0x31D4: normal floor marker and powerup phases. */
+        /* PlayerMotion+0x31D4: hud_flags 0x20, act_bits 0x02000000 and 0x01000000. */
         if ((p->hud_flags & 0x20) != 0) {
             if (p->floor_cur > p->floor_base) {
                 p->shadow->mat[3][0] = motion->worldmat[3][0];
@@ -2362,7 +2184,7 @@ store_motion_state:
         targetDir[1] = 0.0f;
         targetDir[2] = cos(controlYaw);
 
-        /* Target +0x3600: weapon-node vector and one-shot projectile. */
+        /* PlayerMotion+0x3600: act_bits 0x10000000 (StartFamiliarFireBall). */
         if ((p->act_bits & 0x10000000) != 0) {
             if ((p->flags & 0x80) != 0 ||
                 p->familiar.root != NULL) {
@@ -2416,7 +2238,7 @@ store_motion_state:
             p->act_bits = p->act_bits & ~0x10000000;
         }
 
-        /* Target +0x3824: low-byte melee/target resolution. */
+        /* PlayerMotion+0x3824: act_bits & 0xFF (melee: PlayerGetTarget, damage). */
         if ((p->act_bits & 0xFF) != 0) {
             if ((p->act_bits & 0xFE) != 0) {
                 f32 damage = p->stat_damage;
@@ -2523,7 +2345,7 @@ store_motion_state:
             p->act_bits = p->act_bits & ~0xFFU;
         }
 
-        /* Target +0x3B80: missile powerup byte. */
+        /* PlayerMotion+0x3B80: act_bits & 0xFF00 (PlayerStartMissile). */
         if ((p->act_bits & 0xFF00) != 0) {
             s32 missileMode = 1;
             u32 missileFlags = p->atts_damagetype;
@@ -2580,7 +2402,7 @@ store_motion_state:
             p->act_bits = p->act_bits | 0x10000000;
         }
 
-        /* Target +0x3CE4: magic-player and potion magic triggers. */
+        /* PlayerMotion+0x3CE4: act_bits 0x10000 (StartMagicPlayerFX, start_magic). */
         if ((p->act_bits & 0x10000) != 0) {
             s32 effect;
             if ((effect = StartMagicPlayerFX(gZeroVector)) >= 0) {
@@ -2974,22 +2796,10 @@ player_motion_grab_done:
 }
 
 
-/* 0x80086470 - advance the player's queued knockback: dispatch on the hit-type
- * flag bits to a reaction code + velocity impulse, retarget the facing angle
- * for the strong reactions, spawn the skin FX, then clear the queue.  Returns
- * the reaction code the motion driver acts on. */
 
 
-/* 0x80086C78 - pick p's current melee target: start from the incoming
- * *outId/*outObj, validate/replace it through the critter/enemy/boss
- * eligibility probes (range + facing dot), run the closest_enemy /
- * CritterLineCollide / closest_generator sweeps, then the versus-mode player scan.
- * If nothing survived, fall back to the lunge-direction vector.  Returns the
- * winning distance (limit when no target).  The `flag` local is 0 on every
- * retail path; the boss-id block under it is dead but shipped. */
 
 
-#undef STUB
 
 
 static inline f32 fabs_inline(f32 x) {
@@ -3043,8 +2853,6 @@ f32 ModifyPlayerDpos(Player *arg0, f32 *a, f32 *b, f32 farg0, f32 farg1, u32 fla
     return 200.0 * farg1 + 15.0;
 }
 
-/* Functions from 0x8008619C to 0x800862DC, found by decomp-toolkit. */
-#include "common.h"
 
 int PlayerMotion_ClipDpos(Player *self, s32 unused, f32 *vel, f32 *a, f32 *b) {
     s32 n = 0;
@@ -3130,6 +2938,14 @@ void PlayerMotion_FloorFX(Player *arg0, WorldObj *arg1, f32 *arg2, f32 *arg3)
 }
 
 
+/* Apply the queued hit (damagetype, hit_force, hit_damage). damagetype 0x4000
+ * returns 300 and 0x8000 returns 301 (the latter copies hit_force to vel when
+ * newly set); a 0x8000 hit that ended deals its hit_damage; shield_flags
+ * 0x10000 cancels the hit. Above 1 damage the flag bits pick the reaction
+ * (30, 20, 10 with a hit_force impulse; 3, 2, 1 without), and for 10 or more
+ * *out gets the hit_force yaw, turned around (and the code + 1) when it is
+ * more than 90 degrees from facing. At 1 or less: 2 for flag 0x80, else 200
+ * for 0x4000000, else 0. Clears the queue and returns the code. */
 s32 PlayerKnockback(Player *obj, f32 *out, f32 facing) {
     s32 ret = 0;
     u32 prev;
@@ -3317,10 +3133,10 @@ s32 PlayerMotion_DamageTarget(Player *arg0, s32 arg1, s32 arg2, f32 *arg3, s32 a
     f32 vec[5];
 
     if (arg1 >= 0x10000) {
-        obj = (Critter *)((u8 *)gCritterPool + (u16)arg1 * 0xAE0);
+        obj = (Critter *)((u8 *)gCritterPool + (u16)arg1 * sizeof(Critter));
         ent = NULL;
     } else if (arg1 >= 0) {
-        ent = (Enemy *)((u8 *)gEnemies + arg1 * 0x394);
+        ent = (Enemy *)((u8 *)gEnemies + arg1 * sizeof(Enemy));
         obj = NULL;
     } else {
         return -1;
@@ -3370,6 +3186,13 @@ s32 PlayerMotion_DamageTarget(Player *arg0, s32 arg1, s32 arg2, f32 *arg3, s32 a
     return ret;
 }
 
+/* Attack target from pos along dir. Keeps the incoming *hitp (critter if
+ * >= 0x10000, else enemy) or *itemp if still in range and in front; else the
+ * nearest of closest_enemy, CritterLineCollide and closest_generator within
+ * range (30, 200 with a boss); with option data[7] == 2 also the other
+ * players. With nothing in range, *out is the facing direction. A hit behind
+ * a type-7 collision_item is dropped. Returns the distance (range if none).
+ * `force` is never set, so the gBossObj block under it is dead code. */
 f32 PlayerGetTarget(Player *self, f32 *pos, f32 *dir, f32 *out, int *hitp, Item **itemp) {
     s32 force;
     f32 best;
@@ -3396,13 +3219,13 @@ f32 PlayerGetTarget(Player *self, f32 *pos, f32 *dir, f32 *out, int *hitp, Item 
         best = range;
     }
     if (hit >= 0x10000) {
-        e = (u8 *)gCritterPool + (u16)hit * 0xAE0;
+        e = (u8 *)gCritterPool + (u16)hit * sizeof(Critter);
         tpos[0] = ((Critter *)e)->coll_pos[0];
         tpos[1] = ((Critter *)e)->coll_pos[1];
         tpos[2] = ((Critter *)e)->coll_pos[2];
         best = CritterLineRootColSub((Critter *)e, pos, dir, 0.707f, 0.0f, out);
     } else if (hit >= 0) {
-        e = (u8 *)gEnemies + hit * 0x394;
+        e = (u8 *)gEnemies + hit * sizeof(Enemy);
         if ((s32)((Enemy *)e)->type != 0x1F) {
             tpos[0] = ((Enemy *)e)->objgrp.coll_pos[0];
             tpos[1] = ((Enemy *)e)->objgrp.coll_pos[1];
@@ -3653,7 +3476,7 @@ s32 PlayerCollideEnemies(Player *arg0, f32 *arg1, f32 *arg2, f32 *arg3, s32 arg4
         StartEnemyGrid(arg2, farg0);
     }
     while ((i = NextGridEnemy()) >= 0) {
-        p = (Item *)((u8 *)sItems + i * 0xF0);
+        p = (Item *)((u8 *)sItems + i * sizeof(Item));
         skip = 0;
         switch (p->info->type) {
         case 1:
@@ -3805,7 +3628,7 @@ s32 PlayerCollideItems(Player *arg0, f32 *arg1, f32 *arg2, f32 *arg3, f32 radius
 
     StartItemGrid(arg2, radius);
     while ((idx = NextGridItem()) >= 0) {
-        e = (u8 *)gEnemies + idx * 0x394;
+        e = (u8 *)gEnemies + idx * sizeof(Enemy);
         if ((s32)((Enemy *)e)->state == 1 || (s32)((Enemy *)e)->state == 6 ||
             ((s32)((Enemy *)e)->state == 8 && time_stop_active != 0)) {
             if ((s32)((Enemy *)e)->type != 0x1F) {
@@ -3815,7 +3638,7 @@ s32 PlayerCollideItems(Player *arg0, f32 *arg1, f32 *arg2, f32 *arg3, f32 radius
                 delta[2] = ((Enemy *)e)->objgrp.coll_pos[2] - arg2[2];
                 delta[1] = ((Enemy *)e)->objgrp.coll_pos[1] - arg2[1];
                 if (delta[0] * delta[0] + delta[2] * delta[2] < rad * rad &&
-                    fabsf_inline(delta[1]) < *(f32 *)(e + 0x23C) /* Enemy.hht; typed, the code changes */ &&
+                    fabsf_inline(delta[1]) < *(f32 *)(e + 0x23C) /* Enemy.hht; ((Enemy *)e)->hht reorders the loads and adds 4 bytes */ &&
                     LineCylinderCollide((f32 *)(e + 0x54), rad, h, arg1, arg2, hit, 1) != 0) {
                     diff1[0] = hit[0] - arg2[0];
                     diff1[2] = hit[2] - arg2[2];
@@ -3832,7 +3655,7 @@ s32 PlayerCollideItems(Player *arg0, f32 *arg1, f32 *arg2, f32 *arg3, f32 radius
             }
         }
     }
-    if (best >= 0 && FastWallCollide(arg1, (f32 *)((u8 *)gEnemies + best * 0x394 + 0x54), NULL, 0) != 0) {
+    if (best >= 0 && FastWallCollide(arg1, (f32 *)((u8 *)gEnemies + best * sizeof(Enemy) + 0x54), NULL, 0) != 0) {
         best = -1;
     }
     CritterCollideStart(arg2, radius, NULL);
@@ -3860,13 +3683,13 @@ s32 PlayerCollideItems(Player *arg0, f32 *arg1, f32 *arg2, f32 *arg3, f32 radius
     } else if (PlayerControl[arg0->index].autoattack == 0) {
         if (count == 1) {
             if (best >= 0x10000) {
-                e = (u8 *)gCritterPool + (u16)best * 0xAE0;
+                e = (u8 *)gCritterPool + (u16)best * sizeof(Critter);
                 dir[0] = arg2[0] - ((Critter *)e)->coll_pos[0];
                 dir[1] = 0.0f;
                 dir[2] = arg2[2] - ((Critter *)e)->coll_pos[2];
                 r = ((Critter *)e)->hdr->rad;
             } else {
-                e = (u8 *)gEnemies + best * 0x394;
+                e = (u8 *)gEnemies + best * sizeof(Enemy);
                 dir[0] = arg2[0] - ((Enemy *)e)->objgrp.coll_pos[0];
                 dir[1] = 0.0f;
                 dir[2] = arg2[2] - ((Enemy *)e)->objgrp.coll_pos[2];
@@ -4176,85 +3999,26 @@ s32 PlayerCheckMovingFloor_80088688(Player *arg0) {
     return 0;
 }
 
-/* auto/text_80088714.c: PlayerCollideWalls from sabishii-bit's draft of PlayerCollideWalls (game/game/pmotion.c): their file with the other functions removed, names mapped to this project's symbols. */
-/*
- * pmotion.c -- GCN PMOTION.OBJ (player motion / collision / transporter).
- *
- * The object begins at get_player_pos immediately after PLAYER.OBJ.  The
- * boundary at 0x80089120 is the first PSFX.OBJ body; exception records also
- * change ownership there (0x80006BE8 / 0x8000AA2C).
- *
- * .text       0x8008091C..0x80089120
- * extab       0x80006B30..0x80006BE8
- * extabindex  0x8000A918..0x8000AA2C
- *
- * NonMatching TU: bodies are being filled from GC target asm + Ghidra.
- * Names anchored from the PMOTION.OBJ roster; unverified fns stay address
- * based.  Player struct: include/game/player.h (GC-verified offsets).
- */
 
 #include "game/mbobject.h"
 
-/* ------------------------------------------------------------------ */
-/* player records                                                      */
-/* ------------------------------------------------------------------ */
-
-#define PREC_STRIDE 0x335C
-#ifndef offsetof
-#define offsetof(type, memb) ((u32) & ((type*)0)->memb)
-#endif
 
 
-/* ------------------------------------------------------------------ */
-/* extern globals (.sbss/.sdata runtime state)                         */
-/* ------------------------------------------------------------------ */
 
 
-/* ------------------------------------------------------------------ */
-/* extern functions                                                    */
-/* ------------------------------------------------------------------ */
 
 
-/* gWorldInfo: WorldInfo (cell touch buffer @+0x5C) -- game/worldinfo.h */
-/* gCritterPool (stride 0xAE0) / gEnemies (stride 0x394): game/enemy/critter.h,
- * game/enemy/enemy.h.  Strides stay bare literals per
- * claim.law.sizeof-defeats-loop-stride-induction. */
 
 
-/* ================================================================== */
-
-#define STUB(address, name) void name(void) {}
 
 
-/* 0x8008091C - compute the spawn position for player `playerIdx`: gate on the
- * music state, then (in attract/0x400C modes) first try to drop next to an
- * already-placed earlier player using the per-player spread pair; otherwise
- * rotate through the other players from a random start and try the 16-slot
- * direction ring around each candidate's collision position.  On total
- * failure fall back to the level's default start (ring-searched, then the
- * fixed start positions).  `mode` 1 forces the default-start fallback; mode 2
- * accepts a failed partner probe anyway. */
 
 
-/* 0x80086470 - advance the player's queued knockback: dispatch on the hit-type
- * flag bits to a reaction code + velocity impulse, retarget the facing angle
- * for the strong reactions, spawn the skin FX, then clear the queue.  Returns
- * the reaction code the motion driver acts on. */
-
-
-/* 0x80086C78 - pick p's current melee target: start from the incoming
- * *outId/*outObj, validate/replace it through the critter/enemy/boss
- * eligibility probes (range + facing dot), run the closest_enemy /
- * CritterLineCollide / closest_generator sweeps, then the versus-mode player scan.
- * If nothing survived, fall back to the lunge-direction vector.  Returns the
- * winning distance (limit when no target).  The `flag` local is 0 on every
- * retail path; the boss-id block under it is dead but shipped. */
-
-
-/* 0x80088714 - collide the motion segment pos->pos+dpos against the world
- * walls, slide `dpos` along the hit wall (or project it for one-way walls),
- * then re-test; if the second wall opposes the first (wedged), stop the move.
- * Returns 0 (no wall), 1 (slid / exit wall on the right anim), or 2. */
+/* Test pos -> pos + dpos against the walls. No wall: 0. Wall flags & 0x38:
+ * 1 if action is 0x8F, else 2, dpos unchanged. Otherwise dpos is projected
+ * onto the wall plane (flags & 0x1000) or slid with SlideAlongWall, then
+ * tested again at 0.95 * range; if that wall's normal is more than 60 degrees
+ * from the first, dpos is zeroed. Returns 1. */
 s32 PlayerCollideWalls(f32 range, Player* p, f32* pos, f32* dpos) {
     f32 to[3];
     u8 unused[20];
@@ -4307,7 +4071,6 @@ s32 PlayerCollideWalls(f32 range, Player* p, f32* pos, f32* dpos) {
 }
 
 
-#undef STUB
 
 #define PI 3.141592654
 

@@ -16,8 +16,8 @@ typedef struct GLIST {
 
 void listInsert(GLIST* list, void* before, void* node);
 void gstrcpy(char* dest, const char* src);
-/* regFind narrows this result as a signed byte; the helper returns -1/0/1.
- * This shared declaration follows that GC call ABI, not a recovered header. */
+/* Returns 1 if a sorts first, -1 if b does, 0 once either string ends.
+ * Declared char: as int, regFind's test of it becomes cmpwi instead of extsb. */
 char gstrcmp(const char* a, const char* b);
 int gstrlen(const char* s);
 

@@ -1,4 +1,5 @@
-/* game/sfx/psfx.c: 0x80089120-0x8008bc50, merged from 13 single-function units. */
+/* Player effects and player data loading: Xbox PSFX.OBJ. .text
+ * 0x80089120..0x8008BC50 (splits.txt). */
 #include "types.h"
 #include "game/sfx/sfx.h"
 #include "game/game/clock.h"
@@ -31,8 +32,8 @@ static const char psfx_str_psys[] = "Unable to generate psys";
 static const char psfx_str_toolarge[] = "pdata file %s: file on disk go too large for buffer";
 static const char psfx_str_nofile[] = "No player data file: %s";
 
-/* Shared declarations (one per symbol for the whole file). */
-/* Player-data state (Xbox PDB: tbuf, plyr_data_type). */
+/* tbuf, partner_parent and weaptrail_dalpha are Xbox PSFX.OBJ names;
+ * plyr_type, plyr_buf, pdata_size and gPlyrData are not in the Xbox lists. */
 static char tbuf[0x20];
 static s32 plyr_type[4];
 static void *plyr_buf[4];
@@ -41,7 +42,7 @@ plyr_data *gPlyrData[4];
 u8 *partner_parent;
 s32 weaptrail_dalpha = 32;
 
-/* Player-data records (see plyr_sfx / plyr_damage in the Xbox PDB). */
+/* This file's copies of plyr_damage, plyr_sfx and plyr_data (psfx.h). */
 typedef struct PlyrDamage { /* 0x58, Xbox plyr_damage */
     /* 0x00 */ s16 type;
     /* 0x02 */ s16 flags;
@@ -130,7 +131,7 @@ typedef struct PsfxVec {
     f32 x, y, z;
 } PsfxVec;
 
-typedef struct PsfxLightColors { /* plight_color: 8 RGB light colours */
+typedef struct PsfxLightColors { /* SfxSetLight colour, indexed by char_type */
     PsfxVec vec[8];
 } PsfxLightColors;
 
@@ -263,7 +264,7 @@ static inline f32 mod80089350(f32 y, f32 x) {
     return x - y * __cvt_sll_flt(n);
 }
 
-/* needs #pragma opt_lifetimes off: without it PlyrSfxDoDamage gives the reused `end` loop counter of the e->delay loop its own register (f26) instead of end's f30, reshuffling f26-f31 in case 10 ; no pragma-free source found */
+/* needs #pragma opt_lifetimes off: without it PlyrSfxDoDamage gives `end`, reused as the counter of case 10's e->delay loop, f26 instead of f30, reshuffling f26-f31 there; no pragma-free source found */
 #pragma opt_lifetimes off
 void PlyrSfxDoDamage(Player *obj, s32 idx, f32 t0, f32 t1, Player *other, f32 *offset) {
     PlyrDamage *e;
@@ -849,7 +850,7 @@ void PlayerSfxInit(Player *ctx, PlyrSfx *e, void *arg) {
 
 #pragma push
 
-/* needs #pragma inline_depth(0): without it ClearAllPlyrData inlines PlayerSfxClearData instead of calling it (30 -> 46 instructions) ; no pragma-free source found */
+/* needs #pragma inline_depth(0): without it ClearAllPlyrData inlines PlayerSfxClearData instead of calling it (27 -> 43 instructions) ; no pragma-free source found */
 #pragma inline_depth(0)
 void ClearAllPlyrData(void) {
     s32 i;

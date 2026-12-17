@@ -1,8 +1,7 @@
-/* game/sys/gutil.c: 0x8010BCAC-0x8010BDE0. From sabishii-bit's Gauntlet decomp (game/sys/gutil.c), names mapped to this project's symbols. */
+/* Intrusive list insert and small string helpers (.text 0x8010BCAC..0x8010BDE0).
+ * The Xbox symbol lists have no such module or function names: the file and
+ * function names are not recovered. Callers: registry.c. */
 #include "game/sys/gutil.h"
-
-/* Generic intrusive list + mini string helpers (game utility TU). Names are
- * provisional. */
 
 typedef struct GLINK {
     /* 0x0 */ void* prev;

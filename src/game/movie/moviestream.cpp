@@ -1,21 +1,12 @@
 /*
- * game/movie/moviestream.cpp: 0x800DB29C-0x800DBE98 (merged from 36 single-function units).
+ * Movie file stream and VQCodec setup: .text 0x800DB29C..0x800DBE98
+ * (splits.txt), C++ (cflags_demo plus -RTTI on). codec.cpp follows from
+ * VQYCbCrToRGB on.
  *
- * MWCC GC/1.2.5, cflags_demo (-O4, -Cpp_exceptions on, -str reuse,readonly), C++.
- *
- * Classes recovered from the target's vtables/RTTI/extab (names from the binary's RTTI strings):
- *   MoviePlayerBase (abstract: dtor + Open/Update/Close) <- MoviePlayer (members MovieStream at +0x20,
- *   VQCodec at +0x150); Codec <- VQCodec (data first, vptr at +0x20, five virtual slots after the dtor).
- *   MovieStream is a plain class (ctor/dtor).
- *
- * Where the TU ends: the VQCodec ctor at 0x800DBE04 is the last function (it owns the VQ quantize table
- * at .bss 0x80321340 and the instance count at .sbss 0x803452B8, which ~VQCodec also uses).  Everything
- * from 0x800DBE98 on (YCbCr convert, Codec dtor/ctor, little-endian readers) is game/movie/codec.cpp:
- * its sdata2 pool restarts (the double 0x4330000000000000 exists a second time at 0x803493F0) and its
- * .sbss starts a new 8-aligned object at 0x803452C0.
- *
- * Functions that must not be auto-inlined into later callers carry `#pragma auto_inline off` /
- * `dont_inline`: the original had them as plain calls although they are defined earlier in the file.
+ * Classes (game/movie/movie.h; names from the DOL's RTTI strings):
+ * MoviePlayerBase (dtor + pure Open/Update/Close) <- MoviePlayer (MovieStream
+ * at +0x20, VQCodec at +0x150); Codec <- VQCodec (data first, vptr at +0x20,
+ * five virtual functions after the dtor). MovieStream has no virtuals.
  */
 #include "common.h"
 #include "game/ps2/fakelib.h"
@@ -27,7 +18,6 @@ extern "C" {
 #undef NULL
 #define NULL 0
 
-/* Shared declarations for the whole translation unit. */
 void DCFlushRange(void* addr, u32 nBytes);
 void DCInvalidateRange(void* addr, u32 nBytes);
 void GXInvalidateTexAll(void);
@@ -39,9 +29,6 @@ void* memset(void* dst, int c, u32 n);
 #include "game/movie/moviestream.h"
 #include "game/movie/movieplayer.h"
 
-/* .sbss */
-
-/* .bss */
 struct RingBuf;
 extern "C++" {
 inline void operator delete(void* p) throw() {
@@ -57,8 +44,6 @@ void operator delete[](void* p) throw();
 struct RingBufHeap;
 struct RingBufDataOwner;
 
-/* Functions from 0x800DB29C to 0x800DB2F4, found by decomp-toolkit. */
-#include "common.h"
 void MovieStreamPopChunk(MovieStream *arg0) {
     MovieChunk *node = arg0->chunks;
 
@@ -82,8 +67,6 @@ u8 MovieStreamReadAudio(MovieStream *arg0, u8 *arg1, s32 arg2, s32 arg3) {
     return 1;
 }
 
-/* Functions from 0x800DB36C to 0x800DB3D4, found by decomp-toolkit. */
-#include "common.h"
 
 void* MovieStreamGetChunk(MovieStream* arg0) {
     MovieChunk *chunk;
@@ -412,8 +395,6 @@ MovieStream::MovieStream() {
     arg0->chunks = arg0->chunkPool = arg0->freeList = 0;
 }
 
-/* Functions from 0x800DBCCC to 0x800DBD30, found by decomp-toolkit. */
-#include "common.h"
 
 u8 VQMaskBitCount(void* arg0, s32 x) {
     s32 n;
@@ -444,7 +425,8 @@ u8 VQMaskShift(void* arg0, s32 x) {
 }
 
 
-/* VQCodec's 8-bit -> 5-bit quantize table and its instance count. */
+/* VQCodec's 8-bit -> 5-bit table, (i * 31 + 128) / 255, filled by the first
+ * VQCodec constructed, and the live VQCodec count. */
 u8 gVQQuant5Table[256];
 u32 gVQCodecCount;
 static inline void free_800DBD30(void* p) throw() {

@@ -1,4 +1,5 @@
-/* game/pb/pb_texture.c: 0x800c6ad4-0x800c79e4, merged from 17 single-function units. */
+/* Texture setup and GX TLUT region allocation: Xbox pb_texture.obj.
+ * .text 0x800C6AD4..0x800C79E4 (splits.txt). */
 #include "common.h"
 #include "game/pb/pb_texture.h"
 #include "game/ps2/ml_error.h"
@@ -13,8 +14,6 @@ typedef struct GXTlutRegion {
     s32 unk[4];
 } GXTlutRegion;
 typedef GXTlutRegion *(*GXTlutRegionCallback)(u32 name);
-
-/* GC ROM texture record (0x10 bytes) */
 
 /* 0x30-byte GX texture entry: GXTexObj + GXTlutObj + region selectors */
 typedef struct PbTextureObject {
@@ -51,7 +50,6 @@ typedef struct PbSpecialTlut {
     s32 handle;
 } PbSpecialTlut;
 
-/* ---- externs ---- */
 /* ---- sdata ---- */
 s32 sCurrentWidth = 256;
 s32 sCurrentHeight = 256;
@@ -62,7 +60,7 @@ s32 lbl_80343F84 = -1;
 s32 lbl_80343F88 = -1;
 s32 lbl_80343F8C = -1;
 
-/* ---- data ---- */
+/* ---- rodata ---- */
 const u64 sTlutRegionMasks[2] = { 0x000000000000FFFFULL, 0x00007FFFFFFF0000ULL };
 const s32 sTlutRegionFirst[2] = { 0, 0x10 };
 const s32 sTlutRegionEnd[2] = { 0x10, 0x2F };
@@ -215,7 +213,7 @@ void pbSetupTextures(s32 id) {
     s32 paletteEntries;
     u8 unused[12];
 
-    lookup = (u8 *)texfmt; /* three tables: formats at [10], palette sizes at [15], direct formats at [20] */
+    lookup = (u8 *)texfmt; /* texfmt[10 + type]: GX format, [15 + type]: palette bytes before the pixels, [20 + subtype]: format of unpaletted types */
     i = 0;
     texOffset = 0;
     objOffset = 0;

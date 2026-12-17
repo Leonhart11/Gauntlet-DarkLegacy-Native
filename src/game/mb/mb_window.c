@@ -1,21 +1,7 @@
-/* game/mb/mb_window.c: 0x800BB804-0x800BC2EC. From sabishii-bit's Gauntlet decomp (game/mb/mb_window.c), names mapped to this project's symbols. */
-/*
- * mb_window.c - MB viewport/window layer (mb_window.obj).
- *
- * The MB window: a 4-entry window array (gMBWindows, stride 0x1A8) with a
- * current-window pointer (gMBCurWindow, this TU's .sbss). Angles are radians;
- * MBWindowSetAng builds the tan/cotan/cos projection params, MBWindowZoom
- * derives (ang, hang) from a vertical FOV + aspect, MBWindowProject /
- * MBWindowTo3D map 3D<->screen through an ml_fmath matrix transform.
- * MBWindowInit is the full view setup (sizes from gWinGlobals' display info,
- * default 640x448) shared by MBInitWindows.
- *
- * Range 0x800BB804..0x800BC2EC (7 fns). PDB roster (mb_window.obj):
- * MBWindowSetAng/SetHang/Init/Zoom/Project/To3D/SetRegion. GC keeps 6 publics
- * + MBWindowInit (setup helper; SetHang not emitted on GC).
- * cflags_demo, C++ exceptions on.
- */
-
+/* MB windows: Xbox mb_window.obj. .text 0x800BB804..0x800BC2EC. Four MBWINDOWs
+ * (gMBWindows, 0x1A8 each, the Xbox `window` record) and the current one,
+ * gMBCurWindow. Of the Xbox object's functions, MBWindowSetHang and
+ * MBPointOnScreen have no GC copy. */
 #include "types.h"
 #include "game/mb/mb_window.h"
 #include "game/ps2/ml_fmath.h"
@@ -26,21 +12,22 @@
 #include "game/pbwindow.h"
 
 
-extern f32 sin(f32);        /* PS2-port math shim: float trig */
+extern f32 sin(f32);        /* single precision, src/MSL/sincos.c */
 extern f32 cos(f32);
 extern double tan(double);
 extern double __atan(double);
 
 
 
-MBWINDOW* gMBCurWindow;                 /* current window (this TU's .sbss) */
+MBWINDOW* gMBCurWindow;                 /* current window (.sbss) */
 MBWINDOW gMBWindows[4];               /* window array (.bss) */
 f32 mbWindowAspect = 1.0f;                /* projection aspect (.sdata) */
 
 MBWINDOW* MBWindowInit(f32 ang, f32 hang);
 void MBWindowSetAng(f32 ang, f32 hang);
 
-/* 0x800BB804 - screen (s16 x,y) + depth -> 3D world point */
+/* 0x800BB804 - screen (s16 x,y) + depth -> world point; node NULL = the
+ * window's camera */
 void MBWindowTo3D(s16* scr, MBCamNode* node, f32* out, f32 depth) {
     f32 tmp[3];
     f32 in[3];
@@ -95,7 +82,8 @@ void MBWindowProject(f32* pt, MBCamNode* node, f32* outEye, s16* outScr) {
 }
 #pragma opt_propagation reset
 
-/* Seed MWCC's private literal pool in the order used by the retail object. */
+/* Unused; they place 0.5 and 1.0f first in .sdata2. Without them the .sdata2
+ * literals come out in another order. */
 static double mbWindowHalf(void) {
     return 0.5;
 }
@@ -104,8 +92,8 @@ static f32 mbWindowOne(void) {
     return 1.0f;
 }
 
-/* 0x800BBA34 - full view setup: sizes from the display info, rects, angles,
- * clip planes, identity transform. Returns the current window. */
+/* 0x800BBA34 - set up the current window: size from the frame (pb_screen_width
+ * and _height if 0), rects, angles, clip planes, identity cammat. Returns it. */
 MBWINDOW* MBWindowInit(f32 ang, f32 hang) {
     MBWINDOW* w = gMBCurWindow;
     s32 wpx;
@@ -141,10 +129,9 @@ MBWINDOW* MBWindowInit(f32 ang, f32 hang) {
     return w;
 }
 
-/* 0x800BBB70 - set zoom: vertical FOV -> (ang, hang) via aspect, then
- * projection. Negative zoom uses the raw display aspect. */
-/* fmuls operand-order escape: with both operands opaque params the inliner
- * preserves text order (MWCC canonicalizes visible-const mults const-first). */
+/* Multiply helpers: MBWindowSetAng's mulf(ang, 0.5f) keeps ang first in the
+ * fmuls; `ang * 0.5f` also shrinks its frame by 8. MBWindowZoom's
+ * muld(z, 0.5) gives fmul f1,f30,f0; `z * 0.5` gives fmul f1,f0,f30. */
 static f32 mulf(f32 a, f32 b) {
     return a * b;
 }
@@ -155,6 +142,8 @@ static double muld(double a, double b) {
 
 /* needs opt_propagation off: without it MBWindowZoom uses zoom (f31) directly in the then-branch tan argument instead of its copy z (fmr f30,f31 first) ; no pragma-free source found */
 #pragma opt_propagation off
+/* 0x800BBB70 - set the horizontal view angle zoom (radians) and derive the
+ * vertical one; zoom <= 0 uses -zoom and the frame's aspect. */
 void MBWindowZoom(f32 zoom) {
     PBGLOBAL* g = gWinGlobals;
     MBWINDOW* w = gMBCurWindow;
@@ -176,8 +165,8 @@ void MBWindowZoom(f32 zoom) {
 }
 #pragma opt_propagation reset
 
-/* 0x800BBCA8 - set view angles (radians): tan/cotan/cos of the half angles,
- * pixel scale/center, half-angle cotans. */
+/* 0x800BBCA8 - set view angles (radians): tan, cot and cos of the half
+ * angles, pixel scale and centre, viewport scale and offset. */
 void MBWindowSetAng(f32 ang, f32 hang) {
     MBWINDOW* w = gMBCurWindow;
     f32 half;
@@ -222,9 +211,10 @@ void MBWindowSetAng(f32 ang, f32 hang) {
     w->vp_zoffset = 0.0f;
 }
 
-/* 0x800BBE88 - set the window region {x0,x1,y1,y0} (-1 = full screen edge,
- * negative = from the far edge), clamp to the display, convert to a GX
- * viewport, and refresh the rects/angles/half sizes. e = border inset. */
+/* 0x800BBE88 - set the window region {x0,x1,y1,y0} (-1 = full screen edge;
+ * a negative x1 or y1 counts from the far edge), clamp to the frame, set the
+ * viewport, and refresh the rects (clip rect = screen rect widened by e,
+ * twice e vertically), angles and viewport values. */
 void MBWindowSetRegion(f32 x0, f32 x1, f32 y1, f32 y0, f32 e) {
     PBGLOBAL* g = gWinGlobals;
     MBWINDOW* w = gMBCurWindow;
@@ -319,7 +309,8 @@ void MBWindowSetRegion(f32 x0, f32 x1, f32 y1, f32 y0, f32 e) {
     w->vp_zoffset = 0.0f;
 }
 
-/* 0x800BC23C - init all 4 windows: index/active, default angles, camera. */
+/* 0x800BC23C - init all 4 windows (index, inactive, angles 0.785/0.589,
+ * identity camera); window 0 becomes current and active. */
 void MBInitWindows(void) {
     s32 i;
     u8 unused[24];

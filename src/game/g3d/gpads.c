@@ -1,10 +1,10 @@
-/* game/g3d/gpads.c: 0x800F6AD4-0x800F6BA8. From sabishii-bit's Gauntlet decomp (game/g3d/gpads.c), names mapped to this project's symbols. */
+/* GameCube pad state init (.text 0x800F6AD4..0x800F6BA8), called from
+ * DEMOInit. Xbox gcontrolpads.obj has G3D* pad functions but no init
+ * function, so G3DInitControlPads and gPadStates are not recovered names. */
 #include "types.h"
 #include "game/g3d/gpads.h"
 #include <dolphin/pad.h>
 
-/* GameCube control-pad init (g3d pad layer; Xbox module gcontrolpads.obj has
- * no direct counterpart for this init path - name is provisional). */
 
 typedef struct GPADSTATE {
     /* 0x00 */ PADStatus status;

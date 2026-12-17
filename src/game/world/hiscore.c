@@ -1,5 +1,4 @@
-/* game/world/hiscore.c: 0x8005A738-0x8005ACE0. From sabishii-bit's Gauntlet decomp (game/world/hiscore.c), names mapped to this project's symbols. */
-/* HISCORE.OBJ: the per-player name-entry screen (.text 0x8005A738..0x8005ACE0). */
+/* Xbox HISCORE.OBJ: the per-player name-entry screen (.text 0x8005A738..0x8005ACE0). */
 #include "types.h"
 #include "game/world/hiscore.h"
 #include "game/game/controls.h"
@@ -18,7 +17,8 @@ extern char* strcpy(char* dst, const char* src);
 
 s32 get_initials(s32 pnum);
 
-/* Separate name and colour tables; MWCC shares their .data base in DoGetName. */
+/* sRandomNames (Xbox default_names) and sNameColors are this unit's whole
+ * .data; DoGetName reaches both from one ...data.0 base. */
 static char* sRandomNames[20] = {
     "LARRY",  "PELE",   "CHUCK", "TRENT", "SPENCR", "JOFFRY", "PABLO",
     "JUSTIN", "MAT",    "CHIP ", "FRED",  "SHAWN",  "JAKE",   "CJ",
@@ -28,14 +28,15 @@ static u32 sNameColors[4] = { 0xFFFF00, 0x87CEEB, 0xFF0000, 0x00FF00 };
 static s16 sInitialsX[4] = { 42, 172, 300, 425 };
 static s16 sNameX[4] = { 64, 192, 320, 448 };
 
-/* Drive one player's name entry: -1 = skipped (random name), 1 = done. */
+/* Drive one player's name entry: -1 = skipped (random name), 0 = in
+ * progress, 1 = done. */
 s32 DoGetName(s32 player)
 {
     Player* p = &gPlayers[player];
     s32 ret = 0;
     s16 t;
-    u8 _spare[8]; /* 8-byte stack object the retail frame reserves; the Xbox
-                   * DoGetName has no stack locals, so it is unrecovered */
+    u8 _spare[8]; /* without it the frame is 8 bytes smaller (0x20, not 0x28);
+                   * what it held is not recovered */
 
     if (gGameOptions.skip & 1) {
         strcpy(p->save.name, sRandomNames[RandInt(20)]);
@@ -81,8 +82,8 @@ s32 get_initials(s32 pnum)
     p = &gPlayers[pnum];
     accept = new_menu_accept(pnum, 0);
     if (accept == 0) {
-        /* the retail reaches repedges (+0xC) by bumping a word pointer over
-         * the record: the first read is an lwzu, the second reads 0(rep) */
+        /* repedges (+0xC) through a bumped word pointer: written as
+         * PlayerControl[pnum].repedges the frame grows from 0x28 to 0x30 */
         rep = (u32*)PlayerControl;
         rep += pnum * (sizeof(PLAYERCONTROL) / sizeof(u32));
         if ((*(rep += 3) & 0x40000030) != 0) {

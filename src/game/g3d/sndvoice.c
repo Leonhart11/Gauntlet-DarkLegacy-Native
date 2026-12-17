@@ -1,4 +1,4 @@
-/* game/g3d/sndvoice.c: 0x80102198-0x80103BE4. From sabishii-bit's Gauntlet decomp (game/g3d/sndvoice.c), names mapped to this project's symbols. */
+/* AX voice mixer: .text 0x80102198..0x80103BE4. No Xbox counterpart. */
 #include "types.h"
 #include "game/g3d/sndvoice.h"
 #include "dolphin/ax.h"
@@ -8,7 +8,9 @@ void OSRestoreInterrupts(int level);
 void AISetStreamVolLeft(u8 vol);
 void AISetStreamVolRight(u8 vol);
 
-/* lint-begin FM007: shipped audio data, final form.  Every entry equals round(0xFF64 * 10 ** (-(964 - i) * 0.1 / 20)) to within 1 LSB -- a 0.1 dB per step linear-amplitude table over 96.4 dB plus a 0x0000 terminator.  Its length is confirmed by sndDbToMix, which indexes sndDbTable[db + 0x388] after clamping db at 0x3C, and 0x388 + 0x3C + 1 == 965. */
+/* Entry i = round(0xFF64 * 10 ** (-(964 - i) / 200)) to within 1 LSB for
+ * i = 0..964 (0.1 dB steps up to 0 dB), then 0. sndDbToMix reads entries
+ * 1..963 (db + 0x388); the four tables fill this unit's .data (0xBBE bytes). */
 u16 sndDbTable[966] = {
     0x0000, 0x0001, 0x0001, 0x0001, 0x0001, 0x0001, 0x0001, 0x0001, 0x0001, 0x0001, 0x0001, 0x0001,
     0x0001, 0x0001, 0x0001, 0x0001, 0x0001, 0x0001, 0x0001, 0x0001, 0x0001, 0x0001, 0x0001, 0x0001,
@@ -92,7 +94,6 @@ u16 sndDbTable[966] = {
     0xD46D, 0xD6E3, 0xD960, 0xDBE4, 0xDE70, 0xE103, 0xE39E, 0xE641, 0xE8EB, 0xEB9E, 0xEE58, 0xF11B,
     0xF3E6, 0xF6B9, 0xF994, 0xFC78, 0xFF64, 0x0000,
 };
-/* lint-end FM007 */
 
 static s32 sndVolCurve[128] = {
     0, 0, -1, -1, -1, -2, -2, -2,
@@ -132,7 +133,7 @@ static s32 sndPanCurve[128] = {
     -2, -2, -2, -1, -1, -1, 0, 0,
 };
 
-/* lint-begin FM007: shipped audio data, final form.  A 50-step 0x00..0xFF ramp handed to AISetStreamVolLeft/AISetStreamVolRight, whose parameter is a u8 hardware volume. */
+/* 50-step 0x00..0xFF ramp for AISetStreamVolLeft/AISetStreamVolRight. */
 static u8 sndStreamVolTable[50] = {
     0x00, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x02, 0x02, 0x02,
     0x02, 0x03, 0x03, 0x04, 0x04, 0x05, 0x05, 0x06, 0x07, 0x08,
@@ -140,7 +141,6 @@ static u8 sndStreamVolTable[50] = {
     0x1C, 0x20, 0x24, 0x28, 0x2D, 0x32, 0x39, 0x40, 0x47, 0x50,
     0x5A, 0x65, 0x71, 0x7F, 0x8F, 0xA0, 0xB4, 0xCA, 0xE3, 0xFF,
 };
-/* lint-end FM007 */
 
 SndVoice sndVoice[64];
 

@@ -1,6 +1,7 @@
 #include "common.h"
 #include "game/sound/sounds.h"
-/* game/sound/sounds.c: 0x800a00a0-0x800a18ac, merged from 31 single-function units. */
+/* Game sound and speech triggers: Xbox SOUNDS.OBJ. .text 0x8009C32C..0x800A1864
+ * (splits.txt). */
 #include "game/sndid.h"
 #include "game/game/player.h"
 #include "game/leveldata.h"
@@ -22,7 +23,7 @@
 #include "game/crt/vsprintf.h"
 #include "game/enemy/enemy.h"
 
-/* Slice of Xbox audio_data (level_data.audio): stream name/area info. */
+/* Xbox struct audio_data (0x3C), field for field; gCurLevel->audio. */
 struct audio_data {
     u8 bank[16];   /* 0x00 */
     s16 entersnd;  /* 0x10 */
@@ -35,16 +36,15 @@ struct audio_data {
 };
 
 
-/* module-local forward declarations */
+/* defined below */
 void AudioWithName(s32, s32, s32, s32, f32);
 void AudioRegisterNameBanks(char*, s32);
 void AudioSetupLevelStreams(void);
 void AudioBuildMusicName(void);
 void InitNameAudio(void);
 
-/* shared .sdata2 pool of the audio TU (also read by sounds_evt code) */
-
-/* Speech/music name tables and boss-stream ids (one contiguous .bss block). */
+/* This unit's .bss, 0x8028B5D0..0x8028BCB8, in this order (sBossSndNNN:
+ * NNN is the offset in it). elev_sound is an Xbox SOUNDS.OBJ name. */
 static char sSpeechNameBuf[0x40];
 static ElevSound elev_sound[6];
 static s32 sNameA[4];
@@ -69,14 +69,15 @@ static s32 sBossSnd684[8];
 static s32 sBossSnd6A4[8];
 static s32 sBossSnd6C4[9];
 
-/* audio/sndfx.c returns u16 from these; this file used s32 returns (see
- * game/audio/sndfx.h). */
-extern s32 sndFxPlayHandle(s32, s32, s32);
+/* sndfx.c defines these (sndfx.h leaves them out). sndFxPlay3D and
+ * sndFxPlay3DAtten return u16 there, but declared u16 here their callers
+ * gain a zero-extension (clrlwi); AudioSetTrackPan takes a u16 pan, declared
+ * u16 here its callers change the same way. */
+extern u16 sndFxPlayHandle(s32, s32, s32);
 extern s32 sndFxPlay3D(s32, f32*, s32, s32);
 extern s32 sndFxPlay3DAtten(s32, f32*, s32, s32);
-extern s32 sndFxPlayEx(s32, s32, s32, s32);
-extern s32 AudioSetTrackPan(u32, s32); /* defined with a u16 pan */
-/* sound-engine callees */
+extern u16 sndFxPlayEx(s32, s32, s32, s32);
+extern s32 AudioSetTrackPan(u32, s32);
 extern char* strcat(char*, const char*);
 extern char* strcpy(char*, const char*);
 
@@ -302,7 +303,7 @@ s32 AudioRuneSpeech(s32 arg0) {
     s32 speechId;
 
     speechId = -1;
-    switch (arg0) {                                 /* irregular */
+    switch (arg0) {
     case 0:
         speechId = 0xE00A4;
         break;
@@ -686,7 +687,6 @@ void AudioStunPlayers(void) {
     }
 }
 
-/* Functions from 0x8009D34C to 0x8009D350, found by decomp-toolkit. */
 
 void AudioEndGame(void) {
 
@@ -1272,7 +1272,6 @@ void AudioSetupBossStreams(s32 arg0, char *name) {
     }
 }
 
-/* Functions from 0x8009EDF0 to 0x8009EE2C, found by decomp-toolkit. */
 
 
 void AudioClearActiveTracks(void) {
@@ -2055,7 +2054,6 @@ void AudioBuildStreamName(char *arg0, s32 arg1) {
     AudioStreamPlay(sAudioVolMusic & 0xFFFF, 0, arg1);
 }
 
-/* Functions from 0x800A0CF8 to 0x800A0D44, found by decomp-toolkit. */
 
 void AudioClampMusicVol(f32 farg0, f32 farg1) {
 

@@ -1,20 +1,8 @@
-/* game/mb/mb_poly.c: 0x800DDE34-0x800DE928. From sabishii-bit's Gauntlet decomp (game/mb/mb_poly.c), names mapped to this project's symbols. */
-/*
- * mb_poly.c - MB polygon-instance list (MB_POLY.OBJ).
- *
- * A small pool of "poly instances" (tris/quads) that the menu-board / HUD
- * layer draws through the pb blit pipeline. MBInitPolys builds the pool and a
- * hash context; MBNewPoly allocates an instance and its vertices out of a
- * per-header vertex arena; MBDrawPolyInsts walks a header's instance list,
- * transforms the shared vertex arena to screen space (PolyXfrmVerts) and
- * submits each instance through DoPolyInst/DoPolyInstSub (GX quads).
- *
- * Address range 0x800DDE34..0x800DE928. Names come from the Xbox shell3D PDB
- * (MB_POLY.OBJ). NonMatching - kept for symbol mapping / documentation;
- * function order follows the DOL. The GX-submission and vertex-projection
- * bodies (DoPolyInstSub, PolyXfrmVerts, MBPolyInstUpdateTex) are translated;
- * DoPolyInstSub is opcode-complete with a residual register-coloring diff.
- */
+/* Polygon instances: Xbox MB_POLY.OBJ. .text 0x800DDE34..0x800DE928. A pool of
+ * 128 tri/quad instances whose vertices live in per-header arenas carved from
+ * gPolyVerts. MBInitPolys creates the poly node gPolyCtx (mbnode type 10);
+ * pb_tree.cpp draws it with MBDrawPolyInsts. sfx.c uses the instances for
+ * effect streaks. */
 #include "types.h"
 #include "game/mb/mb_poly.h"
 #include "game/pbwindow.h"
@@ -25,19 +13,9 @@
 #include "game/mb/mb_blit.h"
 #include "game/pb/pb_texture.h"
 #include "game/pb/pb_objregs.h"
-/* ---- from dolphin/gx/GXVert.h ---- */
+/* ---- copy of the Dolphin SDK's dolphin/gx/GXVert.h ---- */
 #ifndef _DOLPHIN_GX_GXVERT_H_
 #define _DOLPHIN_GX_GXVERT_H_
-
-/* ---- from dolphin/types.h ---- */
-#ifndef DOLPHIN_TYPES_H
-#define DOLPHIN_TYPES_H
-
-/* types.h: already included above */
-
-#endif
-
-/* ---- end dolphin/types.h ---- */
 
 #ifdef __cplusplus
 extern "C" {
@@ -179,40 +157,32 @@ FUNC_1PARAM(GXMatrixIndex, u8)
 
 /* ---- end dolphin/gx/GXVert.h ---- */
 
-/* --- externs --- */
-
 void* memset(void* p, int c, u32 n);
 u32  __cvt_fp2unsigned(f64 x);
 void PSMTXIdentity(void* m);
 void GXLoadPosMtxImm(void* m, u32 id);
 void GXBegin(s32 prim, s32 fmt, s32 count);
 
-/* pb/pb_objregs.cpp; typed with its local DrawVtx, see game/pb/pb_objregs.h. */
-extern f32* sVertBufferPtr;       /* shared screen-vertex scratch (5 floats each) */
-/* per-type UV template (tri/quad) */
+/* pb_objregs.cpp defines it as DrawVtx * (a type local to that file); here it
+ * is scratch of 5 floats per vertex (u, v, x, y, z). */
+extern f32* sVertBufferPtr;
+/* Unit texcoords of each vertex: [0] triangle, [1] quad (Xbox name). */
 static const f32 stvals[2][4][2] = {
     { { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 0.5f, 1.0f }, { 0.0f, 0.0f } },
     { { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 1.0f }, { 0.0f, 1.0f } },
 };
 
-/* --- pool (real addresses in .bss/.sbss) --- */
 static PolyInstance gPolyHash[128];   /* 0x80321C30 (0x1200) */
 static PolyHeader   gPolyHeaders[16]; /* 0x80322E30 (0x100)  */
 static PolyVert     gPolyVerts[512];  /* 0x80322F30 (0x4000) */
 static s32          gPolyState;       /* 0x80345300 high-water instance count */
 static s32          gPolyHeaderCount; /* 0x80345304 */
-static s16          gPolyTexOfs;      /* 0x80345308 running tex offset */
+static s16          gPolyTexOfs;      /* 0x80345308 context zmod plus dzmods; never read */
 static s32          gPolyVertOffset;  /* 0x8034530C arena allocation cursor */
 PolyContextSlot     gPolyCtx;         /* 0x80345310 default context storage */
 
-/* --- forward decls (DOL order) --- */
-PolyHeader* MBCreatePolyHeader(s32 capacity);
-void MBPolyInstUpdateTex(PolyInstance* inst, s32 tex);
-void DoPolyInst(PolyInstance* inst, s32 mode, s32 phase);
-s32  DoPolyInstSub(PolyInstance* inst, s32 useScratch);
-void PolyXfrmVerts(PolyVert* verts, s32 count);
-
-/* 0x800DDE34 - reset the instance pool and (optionally) build the hash ctx */
+/* 0x800DDE34 - reset the pool; with useHash, create gPolyCtx: a type-10 node
+ * with a 256-vertex header */
 void MBInitPolys(BOOL useHash) {
     PolyContext* ctx;
     u8 unused[8];
@@ -299,7 +269,7 @@ PolyInstance* MBNewPoly(PolyContext* ctx, s32 type, s32 tex, f32* verts) {
     inst->hide = 0;
     inst->tex_idx = -1;
     inst->argb = 0x80FFFFFF;
-    inst->texW = 0;
+    inst->zmod = 0;
     inst->dzmod = 0;
     if (inst->verts == NULL) {
         inst->vertidx = header->numverts;
@@ -344,7 +314,8 @@ PolyInstance* MBNewPoly(PolyContext* ctx, s32 type, s32 tex, f32* verts) {
     return inst;
 }
 
-/* 0x800DE1CC - unlink an instance from its header list, free its verts */
+/* 0x800DE1CC - unlink an instance from its header list, mark it and its verts
+ * free (the slot keeps its verts) */
 void MBRemovePolyInst(PolyInstance* inst) {
     PolyVert* v = inst->verts;
     s32 i;
@@ -376,7 +347,7 @@ void MBPolyInstSetColorAlpha(PolyInstance* inst, u32 color, s32 alpha) {
     inst->argb = color | (alpha << 24);
 }
 
-/* 0x800DE274 - overwrite the instance's model-space vertices */
+/* 0x800DE274 - set the vertex count and copy in new positions */
 void MBPolyInstUpdateVerts(PolyInstance* inst, s32 count, f32* src) {
     PolyVert* dst = inst->verts;
     s32 i;
@@ -419,7 +390,8 @@ void MBPolyInstUpdateTex(PolyInstance* inst, s32 tex) {
     }
 }
 
-/* 0x800DE3F0 - draw every instance under a context's header */
+/* 0x800DE3F0 - project the header's vertices and draw its instances (a second
+ * round for node type 11) */
 s32 MBDrawPolyInsts(PolyContext* ctx) {
     PolyHeader* header = ctx->header;
     PolyInstance* inst;
@@ -464,7 +436,8 @@ static inline f32 mbPolyFactor(void) {
     return 0.0625f;
 }
 
-/* 0x800DE52C - set GX state and stream one instance's quad into the FIFO */
+/* 0x800DE52C - set GX state and send the instance as a triangle fan; returns 0
+ * without drawing if a vertex was clipped */
 s32 DoPolyInstSub(PolyInstance* inst, s32 useScratch) {
     u8 frameTail[16];
     PBGLOBAL* globals;

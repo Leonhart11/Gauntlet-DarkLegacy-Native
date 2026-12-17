@@ -1,19 +1,9 @@
-/* game/ps2/ml_fmath.c: 0x800BCAAC-0x800BE964. From sabishii-bit's Gauntlet decomp (game/ps2/ml_fmath.c), names mapped to this project's symbols. */
-/*
- * ml_fmath.c - Midway float matrix/vector math library (ML_FMATH.OBJ).
- *
- * The big Midway 3D math library: 3x3/4x4 matrix build/copy/mul/invert, yaw/pitch/
- * roll rotation-matrix builders (sin/cos), body<->world vector transforms,
- * PYR/YPR/RYP euler<->matrix (Create.../Extract... helpers), angle helpers, and the RNG
- * (Random/RandInt/Randomize over pbRand/srand).
- *
- * Range 0x800BCAAC..0x800BE964 (44 fns). Anchored via unique shape/callees:
- * RandInt/Random/Randomize (pbRand/srand), MulMat4 (mat44Mult), CopyMat3
- * (sceSamp0CopyMatrix34) / CopyMat4 (mat44::operator=). GC emits this module in
- * near-reverse PDB order with heavy inlining; the rotation-matrix and euler
- * helpers are left fn_ pending exact per-function verification. Calls the g3dMath3D
- * C++ mat44 primitives. cflags_demo, C++ exceptions on.
- */
+/* Midway float math: Xbox ML_FMATH.OBJ. .text 0x800BCAAC..0x800BE964, 45
+ * functions in roughly the reverse of the Xbox object's order: matrix
+ * build/copy/multiply/invert, yaw/pitch/roll rotations, body/world vector
+ * transforms, PYR/YPR/RYP Euler conversions, angle helpers and the RNG
+ * (RandInt/Random over pbRand, Randomize = srand). MulMat4 and CopyMat4 call
+ * the mat44 C++ functions in g3d/g3dMath3D.cpp. */
 #include "types.h"
 #include "game/ps2/ml_fmath.h"
 #include "game/ps2/ml_ffsincos.h"
@@ -662,7 +652,7 @@ void MulVecMat4(const f32* vector, f32* out, const f32* matrix)
     out[2] = x * matrix[2] + y * matrix[6] + z * matrix[10] + matrix[14];
 }
 
-/* Pitch a unit direction vector while preserving its yaw. */
+/* Pitch a unit direction vector by angle, keeping its x:z direction. */
 void PitchVec3(const f32* vector, f32* out, f32 angle)
 {
     u8 unused[8];
@@ -715,7 +705,8 @@ void BodyVector(const f32* vector, f32* out, const f32* matrix)
     out[2] = x * matrix[8] + y * matrix[9] + z * matrix[10];
 }
 
-/* Multiply the rotational 3x3 portions of two column-major mat44s. */
+/* out = lhs * rhs over the upper-left 3x3 (element r*4+c); sets lhs[15] and
+ * rhs[15] to 1. */
 void MulMat3(f32* lhs, f32* rhs, f32* out)
 {
     f32 b0, b1, b2, b4, b5, b6, b8, b9, b10;
@@ -796,7 +787,7 @@ static inline f32 mlSqrtAccurate(f32 value)
     return value;
 }
 
-/* Recover the scale carried by each basis vector of a mat44. */
+/* out[i] = length of column i of the upper-left 3x3: m[i], m[4+i], m[8+i]. */
 void ExtractScaleMat4(const f32* matrix, f32* out)
 {
     out[0] = mlSqrtAccurate(matrix[0] * matrix[0] + matrix[4] * matrix[4] +
@@ -807,7 +798,9 @@ void ExtractScaleMat4(const f32* matrix, f32* out)
                             matrix[10] * matrix[10]);
 }
 
-/* Compose two transforms, scaling the basis of rhs before multiplication. */
+/* out = rhs * lhs with rhs rows 0..2 first scaled by scale[0..2]; the
+ * translation row is rhs's times lhs plus lhs's. Sets lhs[15], rhs[15] and
+ * scale[3] to 1. */
 void MulMat4Scale(f32* lhs, f32* rhs, f32* out, f32* scale)
 {
     f32 a0;
@@ -877,7 +870,9 @@ void MulMat4(f32* lhs, f32* rhs, f32* out)
     mat44Mult__FR5mat44R5mat44R5mat44(out, lhs, rhs);
 }
 
-/* Post-multiply by a roll rotation. */
+/* Rotate rows 0 and 1 (x and y axes) by angle: roll about the matrix's own z
+ * axis. |angle| < 0.0001 leaves it unchanged; the same holds for the five
+ * functions below. */
 /* needs opt_propagation off: without it RollMat3's stack frame grows from 64 to 72 bytes (magnitude slot 24 -> 32) ; no pragma-free source found */
 #pragma opt_propagation off
 void RollMat3(f32* matrix, f32 angle)
@@ -907,7 +902,7 @@ void RollMat3(f32* matrix, f32 angle)
 }
 #pragma opt_propagation reset
 
-/* Post-multiply by a pitch rotation. */
+/* Rotate rows 1 and 2 (y and z axes): pitch about the matrix's own x axis. */
 /* needs opt_propagation off: without it PitchMat3's stack frame grows from 64 to 72 bytes (magnitude slot 24 -> 32) ; no pragma-free source found */
 #pragma opt_propagation off
 void PitchMat3(f32* matrix, f32 angle)
@@ -937,7 +932,8 @@ void PitchMat3(f32* matrix, f32 angle)
 }
 #pragma opt_propagation reset
 
-/* Post-multiply by a yaw rotation. */
+/* Rotate rows 0 and 2 (x and z axes): yaw about the matrix's own y axis; leaves
+ * sin and cos in sYawSin and sYawCos. */
 /* needs opt_propagation off: without it YawMat3's stack frame grows from 48 to 56 bytes (magnitude slot 24 -> 36) ; no pragma-free source found */
 #pragma opt_propagation off
 void YawMat3(f32* matrix, f32 angle)
@@ -972,7 +968,7 @@ void YawMat3(f32* matrix, f32 angle)
 }
 #pragma opt_propagation reset
 
-/* Pre-multiply by a roll rotation. */
+/* Rotate columns 0 and 1 of each row: roll about the world z axis. */
 /* needs opt_propagation off: without it WRollMat3's stack frame grows from 64 to 72 bytes (magnitude slot 24 -> 32) ; no pragma-free source found */
 #pragma opt_propagation off
 void WRollMat3(f32* matrix, f32 angle)
@@ -1004,7 +1000,7 @@ void WRollMat3(f32* matrix, f32 angle)
 }
 #pragma opt_propagation reset
 
-/* Pre-multiply by a pitch rotation. */
+/* Rotate columns 1 and 2 of each row: pitch about the world x axis. */
 /* needs opt_propagation off: without it WPitchMat3's stack frame grows from 64 to 72 bytes (magnitude slot 24 -> 32) ; no pragma-free source found */
 #pragma opt_propagation off
 void WPitchMat3(f32* matrix, f32 angle)
@@ -1034,7 +1030,7 @@ void WPitchMat3(f32* matrix, f32 angle)
 }
 #pragma opt_propagation reset
 
-/* Pre-multiply by a yaw rotation. */
+/* Rotate columns 0 and 2 of each row: yaw about the world y axis. */
 /* needs opt_propagation off: without it WYawMat3's stack frame grows from 64 to 72 bytes (magnitude slot 24 -> 32) ; no pragma-free source found */
 #pragma opt_propagation off
 void WYawMat3(f32* matrix, f32 angle)

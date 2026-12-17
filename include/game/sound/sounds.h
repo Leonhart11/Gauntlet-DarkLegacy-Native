@@ -7,9 +7,9 @@
 extern "C" {
 #endif
 
-typedef struct ElevSound { /* elev_sound[]: per-elevator-type sound ids */
-    s32 move; /* "S_%sROTATE" / "S_ELV%s%c" loop */
-    s32 stop; /* "S_%sSTOP" / "S_ELV%sSTP%c" */
+typedef struct ElevSound { /* elev_sound[]: sounds per elev_desc material */
+    s32 move; /* "S_%sROTATE" (name "*..."), else "S_ELV%s%c", "B" added on boss levels */
+    s32 stop; /* "S_%sSTOP", else "S_ELV%sSTP%c", same rules */
 } ElevSound;
 
 extern f32 sMusicVolPrev;
