@@ -705,13 +705,12 @@ s32 NextGrid(s32* colp, s32* rowp, f32 a, f32 b, f32 c, f32 d) {
 }
 
 void WorldObjCollide(f32 radius, WObj* obj, s32 count, s16* indices, f32* mtx) {
-    f32 unused[3];
+    f32 start[3];
     f32 v[3];
     f32 buf[16];
     WorldTri* ent;
     WorldCollisionResult* cam = WCHAN;
     f32* p;
-    f32 cx, cy, cz;
     f32 dx, dy, dz;
     f32 r;
     f32 dot;
@@ -734,17 +733,17 @@ void WorldObjCollide(f32 radius, WObj* obj, s32 count, s16* indices, f32* mtx) {
     } else {
         p = obj->pos;
     }
-    v[0] = p[0] - (cx = cam->startV[0]);
-    v[1] = p[1] - (cy = cam->startV[1]);
-    v[2] = p[2] - (cz = cam->startV[2]);
+    v[0] = p[0] - (start[0] = cam->startV[0]);
+    v[1] = p[1] - (start[1] = cam->startV[1]);
+    v[2] = p[2] - (start[2] = cam->startV[2]);
     r = obj->radius + radius;
     dot = v[0] * (dx = cam->dirV[0]) + v[1] * (dy = cam->dirV[1]) + v[2] * (dz = cam->dirV[2]);
     if (dot > r + col_seg_len || dot < -r) {
         return;
     }
-    v[0] = dx * dot + cx;
-    v[1] = dy * dot + cy;
-    v[2] = dz * dot + cz;
+    v[0] = dx * dot + start[0];
+    v[1] = dy * dot + start[1];
+    v[2] = dz * dot + start[2];
     v[0] = p[0] - v[0];
     v[1] = p[1] - v[1];
     v[2] = p[2] - v[2];
@@ -765,9 +764,9 @@ void WorldObjCollide(f32 radius, WObj* obj, s32 count, s16* indices, f32* mtx) {
             hi = m[5] * (col_bottom_y - m[13]);
             lo = m[5] * (col_top_y - m[13]);
         } else {
-            col_start_local[0] = cx - m[12];
-            col_start_local[1] = cy - m[13];
-            col_start_local[2] = cz - m[14];
+            col_start_local[0] = start[0] - m[12];
+            col_start_local[1] = start[1] - m[13];
+            col_start_local[2] = start[2] - m[14];
             col_end_local[0] = cam->endV[0] - m[12];
             col_end_local[1] = cam->endV[1] - m[13];
             col_end_local[2] = cam->endV[2] - m[14];
@@ -775,9 +774,9 @@ void WorldObjCollide(f32 radius, WObj* obj, s32 count, s16* indices, f32* mtx) {
             lo = col_top_y - m[13];
         }
     } else {
-        col_start_local[0] = cx;
-        col_start_local[1] = cy;
-        col_start_local[2] = cz;
+        col_start_local[0] = start[0];
+        col_start_local[1] = start[1];
+        col_start_local[2] = start[2];
         col_end_local[0] = cam->endV[0];
         col_end_local[1] = cam->endV[1];
         col_end_local[2] = cam->endV[2];

@@ -32,29 +32,27 @@ s32 TriLineCol(coltri *o, f32 *out) {
     f32 b[4];
     f32 a[4];
     f32 d[4];
-    f32 tri[5];
-    f32 px, py, pz;
-    f32 dx, dz;
+    f32 delta[2];
+    f32 hit[3];
     f32 t, sum;
-    f32 x, z;
     f32 x0, z0, x1, z1;
 
-    px = o->V1[0];
-    py = o->V1[1];
-    pz = o->V1[2];
+    pos[0] = o->V1[0];
+    pos[1] = o->V1[1];
+    pos[2] = o->V1[2];
     n[0] = o->norm[0];
     n[1] = o->norm[1];
     n[2] = o->norm[2];
-    d[0] = col_end_local[4] - px;
-    d[1] = col_end_local[5] - py;
-    d[2] = col_end_local[6] - pz;
+    d[0] = col_end_local[4] - pos[0];
+    d[1] = col_end_local[5] - pos[1];
+    d[2] = col_end_local[6] - pos[2];
     BodyVectorNorm(d, b, n, o->scale);
     if (b[1] < 0.0) {
         return 0;
     }
-    d[0] = col_end_local[0] - px;
-    d[1] = col_end_local[1] - py;
-    d[2] = col_end_local[2] - pz;
+    d[0] = col_end_local[0] - pos[0];
+    d[1] = col_end_local[1] - pos[1];
+    d[2] = col_end_local[2] - pos[2];
     BodyVectorNorm(d, a, n, o->scale);
     if (b[1] < a[1]) {
         return 0;
@@ -62,39 +60,39 @@ s32 TriLineCol(coltri *o, f32 *out) {
     if ((b[1] > 0.0 && a[1] > 0.0) || (b[1] < 0.0 && a[1] < 0.0)) {
         return 0;
     }
-    dx = a[0] - b[0];
-    dz = a[2] - b[2];
-    if (fqdist(dx, dz) > 0.01) {
+    delta[0] = a[0] - b[0];
+    delta[1] = a[2] - b[2];
+    if (fqdist(delta[0], delta[1]) > 0.01) {
         sum = fabsf_inline(b[1]) + fabsf_inline(a[1]);
         if (0.0f == sum) {
             t = 1000.0 * fabsf_inline(b[1]);
         } else {
             t = fabsf_inline(b[1]) / sum;
         }
-        x = dx * t + b[0];
-        z = dz * t + b[2];
+        hit[0] = delta[0] * t + b[0];
+        hit[2] = delta[1] * t + b[2];
     } else {
-        x = b[0];
-        z = b[2];
+        hit[0] = b[0];
+        hit[2] = b[2];
     }
     x0 = 0.015625 * o->v2x;
     z0 = 0.015625 * o->v2z;
     x1 = 0.015625 * o->v3x;
     z1 = 0.015625 * o->v3z;
-    if (x0 * z - z0 * x > 0.0) {
+    if (x0 * hit[2] - z0 * hit[0] > 0.0) {
         return 0;
     }
-    if ((x1 - x0) * (z - z0) - (z1 - z0) * (x - x0) > 0.0) {
+    if ((x1 - x0) * (hit[2] - z0) - (z1 - z0) * (hit[0] - x0) > 0.0) {
         return 0;
     }
-    if (-x1 * (z - z1) - -z1 * (x - x1) > 0.0) {
+    if (-x1 * (hit[2] - z1) - -z1 * (hit[0] - x1) > 0.0) {
         return 0;
     }
     if (out != NULL) {
-        WorldVectorNorm(out, n, x, 0.0f, z, o->scale);
-        out[0] += px;
-        out[1] += py;
-        out[2] += pz;
+        WorldVectorNorm(out, n, hit[0], 0.0f, hit[2], o->scale);
+        out[0] += pos[0];
+        out[1] += pos[1];
+        out[2] += pos[2];
     }
     return 1;
 }
@@ -502,7 +500,6 @@ f32 LineLineDist(f32 *p0, f32 *d0, f32 *out, f32 *p1, f32 *d1, f32 max0, f32 max
     f32 h[1];
     f32 res;
     f32 pt1[3];
-    f32 n2[3];
     f32 m0, m1, m2, m3, m4, m5;
 
     subVec(w, p1, p0);
@@ -564,17 +561,17 @@ f32 LineLineDist(f32 *p0, f32 *d0, f32 *out, f32 *p1, f32 *d1, f32 max0, f32 max
                 res = b;
             }
         } else {
-            f32 dx, dy, dz;
+            f32 e[3]; /* GUESS: the frame needs one array here or in the other else-branch; both match */
             out[0] = d0[0] * t0 + p0[0];
             out[1] = d0[1] * t0 + p0[1];
             out[2] = d0[2] * t0 + p0[2];
             pt1[0] = d1[0] * t1 + p1[0];
             pt1[1] = d1[1] * t1 + p1[1];
             pt1[2] = d1[2] * t1 + p1[2];
-            dx = pt1[0] - out[0];
-            dy = pt1[1] - out[1];
-            dz = pt1[2] - out[2];
-            res = dx * dx + dy * dy + dz * dz;
+            e[0] = pt1[0] - out[0];
+            e[1] = pt1[1] - out[1];
+            e[2] = pt1[2] - out[2];
+            res = e[0] * e[0] + e[1] * e[1] + e[2] * e[2];
         }
     } else {
         f32 t = w[0] * d0[0] + w[1] * d0[1] + w[2] * d0[2];

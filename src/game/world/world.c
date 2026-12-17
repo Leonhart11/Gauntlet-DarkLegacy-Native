@@ -297,8 +297,7 @@ struct mbnode* FindWorldAnimNode(f32* point, f32 maxdist) {
         struct worldanim* wa =
             base->info.worldanims + i;
         f32 m[16]; /* node's world matrix; translation at m[12..14] */
-        u8 _pad[16];
-        f32 dx, dy, dz;
+        f32 d[4];
         volatile f32 tmp;
         f32 d2;
 
@@ -307,10 +306,10 @@ struct mbnode* FindWorldAnimNode(f32* point, f32 maxdist) {
         }
         obj = base->info.wobjs + wa->objidx;
         GetWorldMat(obj->nodeptr, m, 0);
-        dy = m[12] - point[0];
-        dx = m[13] - point[1];
-        dz = m[14] - point[2];
-        d2 = dz * dz + (d2 = dy * dy + dx * dx);
+        d[0] = m[12] - point[0];
+        d[1] = m[13] - point[1];
+        d[2] = m[14] - point[2];
+        d2 = d[2] * d[2] + (d2 = d[0] * d[0] + d[1] * d[1]);
         if (d2 > sWorldZeroF) {
             f64 y = __frsqrte(d2);
             y = sWorldHalf * y * (sWorldThree - y * y * d2);

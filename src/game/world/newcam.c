@@ -468,7 +468,6 @@ void StdCamStartUpdate(void) {
     NcCamera tmp;
     u8 unused[52];
     f64 d;
-    f32 pitch;
     s32 result;
     s32 i;
     NcCamera* cam;
@@ -547,39 +546,7 @@ void StdCamStartUpdate(void) {
         StdCam->distance;
 
     cam = StdCam;
-    pitch = cam->pitch;
-    YawVec3(gZAxis, (f32 *)&cam->direction, -cam->yaw);
-    PitchVec3((f32*)&cam->direction, (f32*)&cam->direction, -pitch);
-    DoShake((f32 *)&cam->position, (f32 *)&cam->attention);
-
-    cam->position.x = cam->direction.x * -cam->distance + cam->attention.x;
-    cam->position.y = cam->direction.y * -cam->distance + cam->attention.y;
-    cam->position.z = cam->direction.z * -cam->distance + cam->attention.z;
-    CamLookInDir((f32*)&cam->direction, cam);
-
-    CopyMat4((f32*)cam, &gCameras[0].mat[0][0]);
-    gCameras[0].wpos[0] = cam->position.x;
-    gCameras[0].wpos[1] = cam->position.y;
-    gCameras[0].wpos[2] = cam->position.z;
-    gCameras[0].attn[0] = cam->attention.x;
-    gCameras[0].attn[1] = cam->attention.y;
-    gCameras[0].attn[2] = cam->attention.z;
-    MBCameraUpdate((f32*)&cam->position, (f32*)cam);
-    MBWindowZoom(cam->zoom);
-    if (cam->aspect > 0.0) {
-        MBWindowProjection(
-            0.31830988614222805 * (180.0 * cam->zoom),
-            1.0 / cam->aspect);
-    }
-
-    if ((gControllerButtons & 1) != 0) {
-        dbgTextPrintfCell(
-            0xFFFF00, 1, 0x20, "CAM Y:%.0f P:%.0f D:%.2f(%.2f)  ATN:%.1f %.1f %.1f  ",
-            0.31830988614222805 * (180.0 * cam->yaw),
-            0.31830988614222805 * (180.0 * cam->pitch),
-            cam->distance, cam->viewdist,
-            cam->attention.x, cam->attention.y, cam->attention.z);
-    }
+    StdCamApplyView(cam);
 
     if (ZOOM_FRAMES <= 0) {
         for (i = 0; i < 9; i++) {
@@ -1312,15 +1279,14 @@ void CamLookInDir(f32 *dir, NcCamera *camera) {
 
 void DebugCamControlInputs(void) {
     f32 t;
-    f32 s0, c0, s1, c1;
-    f32 move[4]; /* frame space: removing it shrinks the frame by 16 */
+    f32 trig[4];
     f32 rot[4];
 
     t = (gClockFrameStep > 0.0333) ? gClockFrameStep : 0.0333;
-    s0 = cos(DebugCam->yaw);
-    c0 = sin(DebugCam->yaw);
-    s1 = cos(DebugCam->pitch);
-    c1 = sin(DebugCam->pitch);
+    trig[0] = cos(DebugCam->yaw);
+    trig[1] = sin(DebugCam->yaw);
+    trig[2] = cos(DebugCam->pitch);
+    trig[3] = sin(DebugCam->pitch);
     if (debugcam_mode != 0) {
         if (debugcam_levels & 0x40000) {
             CamReset(DebugCam);
@@ -1345,32 +1311,32 @@ void DebugCamControlInputs(void) {
             DebugCam->pitch -= 0.3490658504444445 * t;
         }
         if (debugcam_levels & 0x4000000) {
-            DebugCam->attention.x -= 10.0 * s0 * t;
-            DebugCam->attention.z += 10.0 * c0 * t;
+            DebugCam->attention.x -= 10.0 * trig[0] * t;
+            DebugCam->attention.z += 10.0 * trig[1] * t;
         }
         if (debugcam_levels & 0x1000000) {
-            DebugCam->attention.x += 10.0 * s0 * t;
-            DebugCam->attention.z -= 10.0 * c0 * t;
+            DebugCam->attention.x += 10.0 * trig[0] * t;
+            DebugCam->attention.z -= 10.0 * trig[1] * t;
         }
         if (debugcam_levels & 0x8000000) {
-            DebugCam->attention.x += 10.0 * c0 * t;
-            DebugCam->attention.y += 10.0 * c1 * t;
-            DebugCam->attention.z += 10.0 * s0 * t;
+            DebugCam->attention.x += 10.0 * trig[1] * t;
+            DebugCam->attention.y += 10.0 * trig[3] * t;
+            DebugCam->attention.z += 10.0 * trig[0] * t;
         }
         if (debugcam_levels & 0x2000000) {
-            DebugCam->attention.x -= 10.0 * c0 * t;
-            DebugCam->attention.y -= 10.0 * c1 * t;
-            DebugCam->attention.z -= 10.0 * s0 * t;
+            DebugCam->attention.x -= 10.0 * trig[1] * t;
+            DebugCam->attention.y -= 10.0 * trig[3] * t;
+            DebugCam->attention.z -= 10.0 * trig[0] * t;
         }
         if (debugcam_levels & 0x400000) {
-            DebugCam->attention.x -= t * (10.0 * c0 * c1);
-            DebugCam->attention.y += 10.0 * s1 * t;
-            DebugCam->attention.z -= t * (10.0 * s0 * c1);
+            DebugCam->attention.x -= t * (10.0 * trig[1] * trig[3]);
+            DebugCam->attention.y += 10.0 * trig[2] * t;
+            DebugCam->attention.z -= t * (10.0 * trig[0] * trig[3]);
         }
         if (debugcam_levels & 0x800000) {
-            DebugCam->attention.x += t * (10.0 * c0 * c1);
-            DebugCam->attention.y -= 10.0 * s1 * t;
-            DebugCam->attention.z += t * (10.0 * s0 * c1);
+            DebugCam->attention.x += t * (10.0 * trig[1] * trig[3]);
+            DebugCam->attention.y -= 10.0 * trig[2] * t;
+            DebugCam->attention.z += t * (10.0 * trig[0] * trig[3]);
         }
         if (debugcam_levels & 0x100000) {
             DebugCam->zoom += 1.0 * t;
