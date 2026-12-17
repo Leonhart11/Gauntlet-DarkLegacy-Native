@@ -2013,6 +2013,16 @@ static inline f32 VecLen(f32 *v) { return sqrtfCopy4(v[0] * v[0] + v[1] * v[1] +
 #define MIN_Y (cam_screen_min_y + 0x28)
 #define MAX_Y (cam_screen_max_y - 0x14)
 
+/* PS2 screen_limitation calls get_screen_pos here; the body inlined is the GC get_actual_screen_pos one
+ * (Xbox get_screen_pos: MBWindowProject into short point[2]), on the caller's view matrix. */
+static inline void screen_pos_view(f32 *view, f32 *XXX, f32 *YYY, f32 *attnpos) {
+    s16 point[2];
+
+    MBWindowProject(attnpos, (MBCamNode *)view, 0, point);
+    *XXX = point[0];
+    *YYY = point[1];
+}
+
 s32 screen_limitation(s32 i, f32 *trans) {
     CameraStateView *mgr = (CameraStateView *)gCameraStateRaw;
     Player *p = &players[i];
@@ -2024,11 +2034,10 @@ s32 screen_limitation(s32 i, f32 *trans) {
     f32 oldpos[3];
     f32 newpos[3];
     f32 dn[2];
-    f32 unused2[2];
     f32 oldlen;
     f32 len2;
-    s16 scr[2];
-    s16 scr2[2];
+    f32 sx;
+    f32 sy;
     f32 x;
     f32 y;
     f32 *view;
@@ -2045,9 +2054,7 @@ s32 screen_limitation(s32 i, f32 *trans) {
     tpos[0] = p->col_pos[0] + trans[0];
     tpos[1] = p->col_pos[1] + trans[1];
     tpos[2] = p->col_pos[2] + trans[2];
-    MBWindowProject(tpos, (MBCamNode *)view, 0, scr);
-    x = scr[0];
-    y = scr[1];
+    screen_pos_view(view, &x, &y, tpos);
 
     for (tidx = 0, e = mgr->targets; tidx < 15; tidx++, e++) {
         if (e->object == (OBJGRP *)p->mat) {
@@ -2059,8 +2066,8 @@ s32 screen_limitation(s32 i, f32 *trans) {
             tpos2[0] = p->pos[0] + trans[0];
             tpos2[1] = p->pos[1] + trans[1];
             tpos2[2] = p->pos[2] + trans[2];
-            MBWindowProject(tpos2, (MBCamNode *)view, 0, scr2);
-            if (e->limitedTop[1] - e->limitedBottom[1] <= y - scr2[1]) {
+            screen_pos_view(view, &sx, &sy, tpos2);
+            if (e->limitedTop[1] - e->limitedBottom[1] <= y - sy) {
                 trans[0] = 0.0f;
                 trans[1] = 0.0f;
                 trans[2] = 0.0f;
