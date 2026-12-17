@@ -27,8 +27,10 @@
  * bytes on Xbox) starts the background model load; WorldLoadModelDone (a 5-byte
  * jmp on Xbox) polls it. One exception:
  * - ResetWorlds: Xbox has ResetWorlds (0x38 bytes) and InitWorlds (0x3A); GC
- *   has one function in that place. GUESS: ResetWorlds; the Xbox bodies would
- *   settle it.
+ *   has one function in that place (GC .text runs mostly in reverse Xbox
+ *   order, so both would sit between FindWorldAnimNode and NewWorld; the other
+ *   was not linked). GUESS: ResetWorlds. The 2-byte size difference doesn't
+ *   settle it; the Xbox bodies or callers would.
  * sSetupWorldHeader is 1 byte on Xbox (a ret: little-endian data needs no
  * swap). GetWorldPsysIdx is an Xbox local function; here it is inlined into
  * WorldPsysActivate and has no symbol. */

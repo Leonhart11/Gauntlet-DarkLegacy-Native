@@ -15,7 +15,9 @@
  * SetAmbientSpecial are not in the GC binary). Follows items.c in the image. */
 /* sOne/sNegativeHalf sit in .sdata2 ahead of InitLighting's 0.0f literal and
  * are loaded from memory: declared const (with or without the section), the
- * code changes. GUESS: how the original declared them. */
+ * code changes; as 1.0f/-0.5f literals the pool order becomes 1.0, 0.0, -0.5
+ * and f0/f1 swap (tested). GUESS: how the original declared them (Xbox
+ * LIGHTS.OBJ lists no such data). */
 __declspec(section ".sdata2") f32 sOne = 1.0f;
 __declspec(section ".sdata2") f32 sNegativeHalf = -0.5f;
 

@@ -75,7 +75,10 @@ struct MBFont;
 
 /* .bss 0x8025EE80..0x80274600. Functions that touch several of these reach
  * them from sMemCardWork's address (lis/addi sMemCardWork, then offsets). */
-static u8 sMemCardWork[0xB444]; /* GUESS: type; no code reads it directly, its size is the gap to sSaveHdr */
+/* GUESS: name and type (maybe several unused variables). Only its address is
+ * used, as the base for offsets >= 0xB444 into the blocks below; no byte of it
+ * is read. Xbox MEMCARD.OBJ is an XSave rewrite with no counterpart. */
+static u8 sMemCardWork[0xB444];
 static SaveCardStat sSaveHdr;
 static SaveRecord sSaveRecord;
 AllDirInfo gCardDirSlots[1];

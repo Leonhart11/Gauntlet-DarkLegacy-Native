@@ -6010,8 +6010,9 @@ static inline s32 FindDef(char *name, s32 sub) {
     return -1;
 }
 
-/* `unused` is never read; sfx.c passes its damage scale there.  GUESS: the
- * original had this parameter (no Xbox prototype of HealItem to settle it). */
+/* `unused` is never read, but the parameter is real: the only caller,
+ * sfx.c ProcessEffects, passes its damage scale, and without that argument
+ * its frame shrinks 752 -> 744 (tested); HealItem's code is the same either way. */
 void HealItem(Item *o, Player *c, f32 unused) {
     s32 a = -1;
     s32 b = -1;

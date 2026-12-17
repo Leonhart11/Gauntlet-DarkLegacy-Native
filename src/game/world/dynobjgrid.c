@@ -30,7 +30,8 @@ s32 NextDynGrid(s32* cellx, s32* cellz, f32 vx, f32 vy, f32 vz, f32 r,
                 s32 ix, s32 iy, s32 iz, s32 iy2);
 
 /* Grid clamps, inlined into WorldDynCollide and CreateDynobjGrid; no Xbox
- * symbols, names GUESS. WorldDynCollide matches only with its X clamp through
+ * symbols (macros or always inlined on Xbox too; Xbox DYNGRID.OBJ's
+ * equivalents are DynGridX/DynGridZ), names GUESS. WorldDynCollide matches only with its X clamp through
  * DynClampX and its Z clamp written out (both inlined: frame 8 bytes too big;
  * neither: 8 too small), so how the original wrote it there is GUESS too. */
 static inline s32 DynClampX(s32 v)
@@ -264,8 +265,10 @@ void CreateDynobjGrid(void)
 /* Xbox CalcMaxObjSize (0x37) and InitDynobjList (no GC symbols: inlined).
  * CalcMaxObjSize: entry-pool cells an object of this radius can cover.
  * InitDynobjList: fill dynobj_list[].obj_idx from the grid header's object
- * list and return the entry-pool size (GUESS: the Xbox InitDynobjList is
- * 0x1AD bytes, so it may have done more). */
+ * list and return the entry-pool size. GUESS: where InitDynobjGrid ends and
+ * InitDynobjList begins. Fully inlined on GC, so the build can't tell; the
+ * Xbox sizes (InitDynobjGrid 0xAD, InitDynobjList 0x1AD, larger than this loop
+ * alone needs) hint that the list function did more. */
 static inline s32 CalcMaxObjSize(WorldObj* o)
 {
     s32 n = (s32)(2.0 * o->rad / dyngrid_width);

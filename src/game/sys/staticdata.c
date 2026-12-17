@@ -9,8 +9,11 @@
  * The bytes are extracted from the original executable by dtk (config.yml
  * `extract:`) into build/GUNE5D/include/assets/.
  *
- * GUESS: file name and the names gStaticModelData/gStaticAnimData; the
- * 32-byte alignment (16 builds the same; 8 or none changes main.dol).
+ * The file name and gStaticModelData/gStaticAnimData are descriptive: GC-only
+ * data with no Xbox counterpart, so nothing records the original names.
+ * GUESS: 32-byte alignment (GX wants 32-byte aligned texture data); 16 builds
+ * the same, as the blobs start 32-aligned and their sizes are multiples of 32;
+ * 8 or none changes main.dol.
  */
 #include "types.h"
 #include "game/sys/staticdata.h"

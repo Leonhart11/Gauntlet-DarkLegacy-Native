@@ -489,6 +489,15 @@ static inline void closestOnSegV(f32 *p, f32 *d, f32 *q, f32 max, f32 *out, f32 
         res = e_[0] * e_[0] + e_[1] * e_[1] + e_[2] * e_[2];    \
     }
 
+/* Real parameters are the first 7: the only caller (LineLineDist3D2D; both
+ * are Xbox BTRICOL.OBJ statics) passes 7. x8..y6 are never read; MWCC gives
+ * each a 4-byte slot at the bottom of the frame, and without them the frame
+ * is 28 bytes short (tested). The pads below (n, h, blk) and these stand in
+ * for inlined helpers not yet found. Near miss with 7 parameters: Xbox
+ * Det3Vectors as an inline for the two m0..m5 determinants, a dot-product
+ * inline with a result local for t and for this function's e.e, and n/h kept:
+ * frame 408 and identical code except the first two closestOnSegV copies
+ * sit 4 bytes high. */
 f32 LineLineDist(f32 *p0, f32 *d0, f32 *out, f32 *p1, f32 *d1, f32 max0, f32 max1, int x8, int x9, int x10, f32 y3, f32 y4, f32 y5, f32 y6) {
     f32 w[3];
     f32 c[3];
@@ -561,7 +570,10 @@ f32 LineLineDist(f32 *p0, f32 *d0, f32 *out, f32 *p1, f32 *d1, f32 max0, f32 max
                 res = b;
             }
         } else {
-            f32 e[3]; /* GUESS: the frame needs one array here or in the other else-branch; both match */
+            /* GUESS: exactly one of this branch's e and the outer else's
+             * dx/dy/dz must be an array (both or neither: frame wrong); either
+             * choice builds identical code, so the build cannot decide. */
+            f32 e[3];
             out[0] = d0[0] * t0 + p0[0];
             out[1] = d0[1] * t0 + p0[1];
             out[2] = d0[2] * t0 + p0[2];

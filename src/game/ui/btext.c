@@ -445,7 +445,10 @@ s32 ScrollTextListNum(s32 scroll, s32 list) {
     return gScrollMsgList[scroll].lists[list].count;
 }
 
-s32 GetScrollListMsg(s32 scroll, s32 list, s32 item, s32 unused) { /* `unused` is not read; options.c passes a 4th argument. GUESS: the original declared it */
+/* `unused` is not read; options.c passes general_hint_num++ there. GUESS: that
+ * the original declared it: options.c builds the same with a 3-argument call
+ * (the r6 load is the increment's temporary either way), so the build can't tell. */
+s32 GetScrollListMsg(s32 scroll, s32 list, s32 item, s32 unused) {
     BTextPoolView *base = (BTextPoolView *)font_info;
     u8 *e;
     ListEnt *r;
@@ -695,7 +698,9 @@ static inline char *getData(StrList *e, s32 idx, s32 line, s32 *font) {
     return (char *)e->textData + off;
 }
 
-f32 GetScrollScale(s32 list, s32 msg, s32 line) { /* line not read; auxscreen.c passes it. GUESS: the original declared it */
+/* line is not read, but it is a real parameter: auxscreen.c CaptionText loads
+ * caption_line into r5 for the call (dropping the argument removes that lwz). */
+f32 GetScrollScale(s32 list, s32 msg, s32 line) {
     StrList *e = &gStringMsgList;
     if (list >= 0) {
         e = &gScrollMsgList[list];
