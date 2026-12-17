@@ -574,10 +574,33 @@ void MBNodeOrder(mbnode* node, mbnode* sibling)
  * gamemain.c still pass fog colour/type/range parameters. */
 void MBCompVertScaleAddUV(s32 color, s32 type, f32 min, f32 max, f32 nearw, f32 farw, f32 density) {}
 
+static inline mbnode* MBNodePrevSibling(mbnode* node)
+{
+    mbnode* current;
+    mbnode* previous;
+
+    if (node->parent == 0)
+        current = gMBTreeRoot;
+    else
+        current = node->parent->child;
+    if (current == 0) {
+        previous = 0;
+    } else if (current == node) {
+        previous = 0;
+    } else {
+        while (current != 0 && current->next != node)
+            current = current->next;
+        if (current == 0)
+            previous = 0;
+        else
+            previous = current;
+    }
+    return previous;
+}
+
 /* 0x800BAD94 - MBNodeSetParent */
 void MBNodeSetParent(mbnode* node, mbnode* new_parent)
 {
-    u8 unused[8];
     mbnode* old_parent;
     mbnode* previous;
 
@@ -586,24 +609,7 @@ void MBNodeSetParent(mbnode* node, mbnode* new_parent)
         if (old_parent != 0 && old_parent->child == node) {
             old_parent->child = node->next;
         } else {
-            mbnode* current;
-
-            if (old_parent == 0)
-                current = gMBTreeRoot;
-            else
-                current = old_parent->child;
-            if (current == 0) {
-                previous = 0;
-            } else if (current == node) {
-                previous = 0;
-            } else {
-                while (current != 0 && current->next != node)
-                    current = current->next;
-                if (current == 0)
-                    previous = 0;
-                else
-                    previous = current;
-            }
+            previous = MBNodePrevSibling(node);
             if (previous != 0)
                 previous->next = node->next;
         }
@@ -626,34 +632,9 @@ void MBNodeSetParent(mbnode* node, mbnode* new_parent)
     }
 }
 
-static inline mbnode* MBNodePrevNodeInline(mbnode* node)
-{
-    mbnode* current;
-
-    if (node->parent == 0) {
-        current = gMBTreeRoot;
-    } else {
-        current = node->parent->child;
-    }
-    if (current == 0) {
-        return 0;
-    }
-    if (current == node) {
-        return 0;
-    }
-    while (current != 0 && current->next != node) {
-        current = current->next;
-    }
-    if (current == 0) {
-        return 0;
-    }
-    return current;
-}
-
 /* 0x800BAEAC - MBRemoveNode */
 mbnode* MBRemoveNode(mbnode* node, s32 remove_children)
 {
-    u8 unused[8];
     mbnode* parent;
     mbnode* previous;
     mbnode* child;
@@ -725,7 +706,7 @@ mbnode* MBRemoveNode(mbnode* node, s32 remove_children)
             child->next = node->next;
         }
     } else {
-        previous = MBNodePrevNodeInline(node);
+        previous = MBNodePrevSibling(node);
         if (previous != 0) {
             if (node->child == 0) {
                 previous->next = node->next;

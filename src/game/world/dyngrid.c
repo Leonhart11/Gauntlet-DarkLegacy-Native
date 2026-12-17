@@ -44,6 +44,28 @@ static int clampcell(int v)
     return v;
 }
 
+static inline int DynGridX(f32 x)
+{
+    int v = (int)((x - enegrid_x0) * enegrid_invwidth);
+
+    if (v < 0)
+        v = 0;
+    if (v >= DYNGRID_DIM)
+        v = DYNGRID_DIM - 1;
+    return v;
+}
+
+static inline int DynGridZ(f32 z)
+{
+    int v = (int)((z - enegrid_z0) * enegrid_invwidth);
+
+    if (v < 0)
+        v = 0;
+    if (v >= DYNGRID_DIM)
+        v = DYNGRID_DIM - 1;
+    return v;
+}
+
 /* Next sItems index in the query box, or -1. */
 s32 NextGridItem(void)
 {
@@ -72,17 +94,16 @@ void StartItemGrid(f32* pos, f32 r)
 {
     int mnx, mnz;
     f32 pad;
-    u8 unused[16];
 
     if (r > sGridZero)
         pad = enegrid_itm_pad + r;
     else
         pad = -r;
 
-    itm_min_x = mnx = clampcell((int)((pos[0] - pad - enegrid_x0) * enegrid_invwidth));
-    itm_min_z = mnz = clampcell((int)((pos[2] - pad - enegrid_z0) * enegrid_invwidth));
-    itm_max_x = clampcell((int)((pos[0] + pad - enegrid_x0) * enegrid_invwidth));
-    itm_max_z = clampcell((int)((pos[2] + pad - enegrid_z0) * enegrid_invwidth));
+    itm_min_x = mnx = DynGridX(pos[0] - pad);
+    itm_min_z = mnz = DynGridZ(pos[2] - pad);
+    itm_max_x = DynGridX(pos[0] + pad);
+    itm_max_z = DynGridZ(pos[2] + pad);
 
     itm_x = mnx;
     itm_z = mnz;
@@ -115,17 +136,16 @@ void StartEnemyGrid(f32* pos, f32 r)
 {
     int mnx, mnz;
     f32 pad;
-    u8 unused[16];
 
     if (r > sGridZero)
         pad = enegrid_ene_pad + r;
     else
         pad = -r;
 
-    ene_min_x = mnx = clampcell((int)((pos[0] - pad - enegrid_x0) * enegrid_invwidth));
-    ene_min_z = mnz = clampcell((int)((pos[2] - pad - enegrid_z0) * enegrid_invwidth));
-    ene_max_x = clampcell((int)((pos[0] + pad - enegrid_x0) * enegrid_invwidth));
-    ene_max_z = clampcell((int)((pos[2] + pad - enegrid_z0) * enegrid_invwidth));
+    ene_min_x = mnx = DynGridX(pos[0] - pad);
+    ene_min_z = mnz = DynGridZ(pos[2] - pad);
+    ene_max_x = DynGridX(pos[0] + pad);
+    ene_max_z = DynGridZ(pos[2] + pad);
 
     ene_x = mnx;
     ene_z = mnz;
@@ -137,7 +157,7 @@ void StartEnemyGrid(f32* pos, f32 r)
 void SetupDynGrid(void)
 {
     s32 i, cx;
-    u8 unused[32];
+    u8 unused[24];
     register DynGridCell (*grid)[DYNGRID_DIM] = enegrid;
     DynGridCell* row;
     DynGridCell* cell;
@@ -162,8 +182,8 @@ void SetupDynGrid(void)
             continue;
         if (item->info->type == -1)
             continue;
-        cx = clampcell((int)((item->objgrp.worldmat[3][0] - enegrid_x0) * enegrid_invwidth));
-        cz = clampcell((int)((item->objgrp.worldmat[3][2] - enegrid_z0) * enegrid_invwidth));
+        cx = DynGridX(item->objgrp.worldmat[3][0]);
+        cz = DynGridZ(item->objgrp.worldmat[3][2]);
         slot = &grid[cz][cx].itemidx;
         old = *slot;
         *slot = (s16)i;

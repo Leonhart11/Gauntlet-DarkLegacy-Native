@@ -652,15 +652,25 @@ void MulVecMat4(const f32* vector, f32* out, const f32* matrix)
     out[2] = x * matrix[2] + y * matrix[6] + z * matrix[10] + matrix[14];
 }
 
+/* Xbox ML_FMATH sinfyb/cosfyb (0xD bytes each, no GC symbol: inlined). */
+static inline f32 sinfyb(f32 x)
+{
+    return sin(x);
+}
+
+static inline f32 cosfyb(f32 x)
+{
+    return cos(x);
+}
+
 /* Pitch a unit direction vector by angle, keeping its x:z direction. */
 void PitchVec3(const f32* vector, f32* out, f32 angle)
 {
-    u8 unused[8];
     f32 x = vector[0];
     f32 y = vector[1];
     f32 z = vector[2];
-    f32 c = (f32)cos(angle);
-    f32 s = (f32)sin(angle);
+    f32 c = cosfyb(angle);
+    f32 s = sinfyb(angle);
 
     out[0] = s * (x * y) + x * c;
     out[1] = y * c + s * (-(x * x + z * z));
@@ -670,11 +680,10 @@ void PitchVec3(const f32* vector, f32* out, f32 angle)
 /* Rotate a vector around the world Y axis. */
 void YawVec3(const f32* vector, f32* out, f32 angle)
 {
-    u8 unused[8];
     f32 x = vector[0];
     f32 z = vector[2];
-    f32 c = (f32)cos(angle);
-    f32 s = (f32)sin(angle);
+    f32 c = cosfyb(angle);
+    f32 s = sinfyb(angle);
 
     out[0] = x * c - z * s;
     out[1] = vector[1];

@@ -181,11 +181,23 @@ static s16          gPolyTexOfs;      /* 0x80345308 context zmod plus dzmods; ne
 static s32          gPolyVertOffset;  /* 0x8034530C arena allocation cursor */
 PolyContextSlot     gPolyCtx;         /* 0x80345310 default context storage */
 
+/* Xbox MBNewPolyNode (0x4D bytes), inlined on GC. */
+static inline PolyContext* MBNewPolyNode(s32 maxverts) {
+    PolyContext* ctx = (void *)MBNewNode(0, gIdentityMatrix, 10);
+
+    if (ctx != NULL) {
+        PolyHeader* h = MBCreatePolyHeader(maxverts);
+        ctx->flags = 0;
+        ctx->header = h;
+        ctx->node = NULL;
+    }
+    return ctx;
+}
+
 /* 0x800DDE34 - reset the pool; with useHash, create gPolyCtx: a type-10 node
  * with a 256-vertex header */
 void MBInitPolys(BOOL useHash) {
     PolyContext* ctx;
-    u8 unused[8];
 
     memset(gPolyHash, 0, sizeof(gPolyHash));
     gPolyHash[0].nverts = -1;
@@ -194,13 +206,7 @@ void MBInitPolys(BOOL useHash) {
     gPolyVertOffset = 0;
 
     if (useHash) {
-        ctx = (void *)MBNewNode(0, gIdentityMatrix, 10);
-        if (ctx != NULL) {
-            PolyHeader* h = MBCreatePolyHeader(256);
-            ctx->flags = 0;
-            ctx->header = h;
-            ctx->node = NULL;
-        }
+        ctx = MBNewPolyNode(256);
         gPolyCtx.value = ctx;
         ctx->flags |= 4;
     } else {

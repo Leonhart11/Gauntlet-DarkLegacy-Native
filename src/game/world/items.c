@@ -1097,6 +1097,20 @@ static inline s32 TrapTime(s32 time)
     return time;
 }
 
+static inline u32 RandItemIdxCopy(u32 n, s32 mod, s32 advance) {
+    u32 ret;
+
+    if (mod != 0) {
+        ret = ((sItemRandSeed >> 5) + n) % mod;
+    } else {
+        ret = 0;
+    }
+    if (advance != 0) {
+        sItemRandSeed += 0x1B7;
+    }
+    return ret;
+}
+
 static inline s32 GeneratorLevel(s32 level)
 {
     if (level < 0) {
@@ -1123,20 +1137,10 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
     s32 i;
     s32 found;
     s32 vis;
-    s32 pad;
 
     /* Random descriptors contain a count and an array of s16 info indices. */
     while (info->type == -1) {
-        s32 count = info->item.subtype;
-        s32 choice;
-
-        if (count != 0) {
-            u32 seed = (sItemRandSeed >> 5) + (s32)(item - sItems);
-            choice = seed % (u32)count;
-        } else {
-            choice = 0;
-        }
-        sItemRandSeed += 439;
+        s32 choice = RandItemIdxCopy(item - sItems, info->item.subtype, 1);
         info = &gWorldInfo.iteminfo[
             (&info->item.coltype)[choice]];
     }
@@ -4577,20 +4581,6 @@ Item *WeaponItemCollide(f32 radius, f32 *from, f32 *to, f32 *hitPos, s32 closest
         }
     }
     return result;
-}
-
-static inline u32 RandItemIdxCopy(u32 n, s32 mod, s32 advance) {
-    u32 ret;
-
-    if (mod != 0) {
-        ret = ((sItemRandSeed >> 5) + n) % mod;
-    } else {
-        ret = 0;
-    }
-    if (advance != 0) {
-        sItemRandSeed += 0x1B7;
-    }
-    return ret;
 }
 
 static inline s32 ItemIndexOf(Item *obj, Item *base) {
