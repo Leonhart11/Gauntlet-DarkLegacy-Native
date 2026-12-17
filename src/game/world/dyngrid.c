@@ -9,11 +9,11 @@
  *
  * Fixed 64x64 grid used to answer "which items / enemies are near point P".
  * Each cell holds the head index of two singly linked lists, one through
- * sItems[].gridnext and one through enemies[].gridnext. Rebuilt every frame
+ * Items[].gridnext and one through enemies[].gridnext. Rebuilt every frame
  * by SetupDynGrid. dynobjgrid.c is a separate grid of world objects.
  *
- *   0x800433EC NextGridItem   - next sItems index, or -1
- *   0x80043490 StartItemGrid  - start an sItems query (cell box around pos)
+ *   0x800433EC NextGridItem   - next Items index, or -1
+ *   0x80043490 StartItemGrid  - start an Items query (cell box around pos)
  *   0x800435EC NextGridEnemy  - next enemies index, or -1
  *   0x80043694 StartEnemyGrid - start a enemies query
  *   0x800437F0 SetupDynGrid   - clear the grid, link all items then enemies
@@ -23,7 +23,7 @@
  * PlaceEnemyInGrid, SetupDynGrid, StartEnemyGrid, NextGridEnemy,
  * StartItemGrid, NextGridItem. GC has the six global ones in exactly the
  * reverse order (InitDynGrid last, SetupDynGrid before it, each Next before
- * its Start), so the first pair, the sItems one, is NextGridItem/
+ * its Start), so the first pair, the Items one, is NextGridItem/
  * StartItemGrid. Xbox struct DYNGRID {s16 enemyidx; s16 itemidx;} agrees: the
  * halfword at +0 heads the enemies list here. The Xbox sizes (Start* both
  * 0x102, NextGridEnemy 0x8C, NextGridItem 0x93) do not tell them apart.
@@ -46,7 +46,7 @@ static int clampcell(int v)
 
 static inline int DynGridX(f32 x)
 {
-    int v = (int)((x - enegrid_x0) * enegrid_invwidth);
+    int v = (int)((x - DynGridMinX) * InvDynGridSize);
 
     if (v < 0)
         v = 0;
@@ -57,7 +57,7 @@ static inline int DynGridX(f32 x)
 
 static inline int DynGridZ(f32 z)
 {
-    int v = (int)((z - enegrid_z0) * enegrid_invwidth);
+    int v = (int)((z - DynGridMinZ) * InvDynGridSize);
 
     if (v < 0)
         v = 0;
@@ -66,7 +66,7 @@ static inline int DynGridZ(f32 z)
     return v;
 }
 
-/* Next sItems index in the query box, or -1. */
+/* Next Items index in the query box, or -1. */
 s32 NextGridItem(void)
 {
     s32 idx;
@@ -79,16 +79,16 @@ s32 NextGridItem(void)
                 return -1;
             itm_x = itm_min_x;
         }
-        itm_idx = enegrid[itm_z][itm_x].itemidx;
+        itm_idx = DynGrid[itm_z][itm_x].itemidx;
     }
     if (idx >= 0) {
-        itm_idx = sItems[idx].gridnext;
+        itm_idx = Items[idx].gridnext;
         return idx;
     }
     return -1;
 }
 
-/* Start an sItems query: the box of cells within r + enegrid_itm_pad of pos
+/* Start an Items query: the box of cells within r + MaxItemRad of pos
  * in X and Z (within -r if r <= 0), then load the first cell. */
 void StartItemGrid(f32* pos, f32 r)
 {
@@ -96,7 +96,7 @@ void StartItemGrid(f32* pos, f32 r)
     f32 pad;
 
     if (r > sGridZero)
-        pad = enegrid_itm_pad + r;
+        pad = MaxItemRad + r;
     else
         pad = -r;
 
@@ -107,7 +107,7 @@ void StartItemGrid(f32* pos, f32 r)
 
     itm_x = mnx;
     itm_z = mnz;
-    itm_idx = enegrid[mnz][mnx].itemidx;
+    itm_idx = DynGrid[mnz][mnx].itemidx;
 }
 
 /* Next enemies index in the query box, or -1. */
@@ -123,7 +123,7 @@ s32 NextGridEnemy(void)
                 return -1;
             ene_x = ene_min_x;
         }
-        ene_idx = enegrid[ene_z][ene_x].enemyidx;
+        ene_idx = DynGrid[ene_z][ene_x].enemyidx;
     }
     if (idx >= 0) {
         ene_idx = enemies[idx].gridnext;
@@ -138,7 +138,7 @@ void StartEnemyGrid(f32* pos, f32 r)
     f32 pad;
 
     if (r > sGridZero)
-        pad = enegrid_ene_pad + r;
+        pad = MaxEnemyRad + r;
     else
         pad = -r;
 
@@ -149,7 +149,7 @@ void StartEnemyGrid(f32* pos, f32 r)
 
     ene_x = mnx;
     ene_z = mnz;
-    ene_idx = enegrid[mnz][mnx].enemyidx;
+    ene_idx = DynGrid[mnz][mnx].enemyidx;
 }
 
 /* Rebuild the whole grid for this frame: wipe all cells, then push every live
@@ -158,9 +158,9 @@ void SetupDynGrid(void)
 {
     s32 i, cx;
     u8 unused[24];
-    register DynGridCell (*grid)[DYNGRID_DIM] = enegrid;
-    DynGridCell* row;
-    DynGridCell* cell;
+    register DYNGRID (*grid)[DYNGRID_DIM] = DynGrid;
+    DYNGRID* row;
+    DYNGRID* cell;
     register s32 cz;
 
     cz = 0;
@@ -174,10 +174,10 @@ void SetupDynGrid(void)
         cz++;
     }
 
-    for (i = 0; i < sNumItems; i++) {
+    for (i = 0; i < NumItems; i++) {
         s16 old;
         s16* slot;
-        Item* item = &sItems[i];
+        Item* item = &Items[i];
         if (item->active == -1)
             continue;
         if (item->info->type == -1)
@@ -191,9 +191,9 @@ void SetupDynGrid(void)
     }
 
     {
-    f32 x0 = enegrid_x0;
-    f32 inv = enegrid_invwidth;
-    f32 z0 = enegrid_z0;
+    f32 x0 = DynGridMinX;
+    f32 inv = InvDynGridSize;
+    f32 z0 = DynGridMinZ;
     for (i = 0; i < NumEnemies; i++) {
         s16 old;
         s16* slot;
@@ -216,17 +216,17 @@ void InitDynGrid(f32 enemy_pad, f32 item_pad)
 {
     f32 ext_x, ext_z, ext;
 
-    enegrid_x0 = gWorldInfo.worldmin[0];
-    enegrid_z0 = gWorldInfo.worldmin[2];
+    DynGridMinX = gWorldInfo.worldmin[0];
+    DynGridMinZ = gWorldInfo.worldmin[2];
 
-    ext_x = gWorldInfo.worldmax[0] - enegrid_x0;
-    ext_z = gWorldInfo.worldmax[2] - enegrid_z0;
+    ext_x = gWorldInfo.worldmax[0] - DynGridMinX;
+    ext_z = gWorldInfo.worldmax[2] - DynGridMinZ;
     ext = (ext_x > ext_z) ? ext_x : ext_z;
 
-    enegrid_ene_pad = enemy_pad;
-    enegrid_itm_pad = item_pad;
-    enegrid_width = ext * sGridExtentMul;
-    enegrid_invwidth = (f32)(sGridDim / enegrid_width);
+    MaxEnemyRad = enemy_pad;
+    MaxItemRad = item_pad;
+    DynGridSize = ext * sGridExtentMul;
+    InvDynGridSize = (f32)(sGridDim / DynGridSize);
 }
 
 /* grid constants (.sdata2 0x803466A0). Defined after the code: defined
@@ -236,15 +236,15 @@ const f32 sGridZero = 0.0f;
 const f32 sGridExtentMul = 0.015625f; /* 1/64 of the larger world extent */
 const f64 sGridDim = 1.0;
 
-/* this module's state (.sbss 0x803446A0..0x803446F0, .bss enegrid),
+/* this module's state (.sbss 0x803446A0..0x803446F0, .bss DynGrid),
  * emitted in reverse definition order */
-f32 enegrid_width; /* cell size: 1/64 of the larger world extent */
-f32 enegrid_invwidth; /* cells per world unit */
-f32 enegrid_x0; /* grid origin X (world min X) */
-f32 enegrid_z0; /* grid origin Z (world min Z) */
-f32 enegrid_ene_pad; /* StartEnemyGrid radius margin */
-f32 enegrid_itm_pad; /* StartItemGrid radius margin */
-s32 itm_idx; /* NextGridItem: next sItems index */
+f32 DynGridSize; /* cell size: 1/64 of the larger world extent */
+f32 InvDynGridSize; /* cells per world unit */
+f32 DynGridMinX; /* grid origin X (world min X) */
+f32 DynGridMinZ; /* grid origin Z (world min Z) */
+f32 MaxEnemyRad; /* StartEnemyGrid radius margin */
+f32 MaxItemRad; /* StartItemGrid radius margin */
+s32 itm_idx; /* NextGridItem: next Items index */
 s32 itm_max_z;
 s32 itm_max_x;
 s32 itm_min_z;
@@ -258,4 +258,4 @@ s32 ene_min_z;
 s32 ene_min_x; /* NextGridEnemy query box (cells) */
 s32 ene_z;
 s32 ene_x; /* NextGridEnemy current cell */
-DynGridCell enegrid[DYNGRID_DIM][DYNGRID_DIM];
+DYNGRID DynGrid[DYNGRID_DIM][DYNGRID_DIM];

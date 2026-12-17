@@ -147,12 +147,12 @@ void DoWaveEndAudio(void) {
     if (gCurWorldIdx == 5 || gCurWorldIdx == 8) {
         return;
     }
-    if (sSpecialItem13 != NULL && (obj = *(s32 **)sSpecialItem13, obj[0] == 1) && obj[1] == 0xD) {
-        if (!anyPlayerRuneNear(((s32 *)sSpecialItem13)[0xE0 / 4])) {
+    if (QuestItem != NULL && (obj = *(s32 **)QuestItem, obj[0] == 1) && obj[1] == 0xD) {
+        if (!anyPlayerRuneNear(((s32 *)QuestItem)[0xE0 / 4])) {
             AudioMissedLegend();
         }
-    } else if (sSpecialItem10 != NULL) {
-        obj = *(s32 **)sSpecialItem10;
+    } else if (RuneItem != NULL) {
+        obj = *(s32 **)RuneItem;
         if (obj[0] == 1 && obj[1] == 0xA && PlayerHasShard(-1, ((iteminfo *)obj)->item.value) == 0) {
             AudioMissedRune();
         }
@@ -229,7 +229,7 @@ s32 PlayersGiveSecretCoin(void) {
             p->got_count++;
             p->got_type = id + 0x200;
             p->got_timer = f;
-            if (p->got_count >= sVisibleSumCoinCount) {
+            if (p->got_count >= MaxLevelCoins) {
                 ret = 1;
             }
         }
@@ -648,7 +648,7 @@ static inline void loadWizard(void) {
     TowerStaticsView *bss = (TowerStaticsView *)tower_door_mtime;
     u32 h;
 
-    if (SumnerGhostNode == 0 && (h = (u32)AtreeMatch((atreelist *)sGoodWizObj, "WIZARD", 0)) != 0) {
+    if (SumnerGhostNode == 0 && (h = (u32)AtreeMatch((atreelist *)item_anim, "WIZARD", 0)) != 0) {
         bss->wiz_atree.root = (anode *)AtreeInit((atreeheader *)h, &bss->wiz_atree, 0, 0xC00880);
         SumnerGhostNode = (u32)MBNewNode((mbnode *)(s32)MBObjectParentNode, unitmat, 1);
         MBNodeSetParent((mbnode *)bss->wiz_atree.root->obj, (mbnode *)SumnerGhostNode);
@@ -687,13 +687,13 @@ void TowerCheckMessages(s32 entering) {
         case 0:
             break;
         case 10:
-            if (gTriggerCameraHoldTimer < 250) {
+            if (trig_cam_hold < 250) {
                 AudioTowerFX(2);
                 sumner_event_flag++;
                 break;
             }
         case 11:
-            if (gTriggerCameraTimer <= 4 && gTriggerCameraHoldTimer <= 4) {
+            if (trig_cam_delay <= 4 && trig_cam_hold <= 4) {
                 WorldObj *obj;
 
                 WindowCamActivate(1);
@@ -711,14 +711,14 @@ void TowerCheckMessages(s32 entering) {
             }
             break;
         case 14:
-            if (gTriggerCameraHoldTimer < 250) {
+            if (trig_cam_hold < 250) {
                 AudioTowerFX(2);
                 sumner_event_flag++;
                 break;
             }
         case 15:
         case 16:
-            if (gTriggerCameraTimer <= 4 && gTriggerCameraHoldTimer <= 4) {
+            if (trig_cam_delay <= 4 && trig_cam_hold <= 4) {
                 sumner_speech_time = 2.0f;
                 sumner_speech_idx = state;
                 sumner_speech_frame = 0;
@@ -729,7 +729,7 @@ void TowerCheckMessages(s32 entering) {
         case 21:
             sumner_event_showitem = (u8 *)FindExit(0x600);
             MBTreeSetAlpha((mbnode *)(s32)((Item *)sumner_event_showitem)->objgrp.node, 0xFF, 1);
-            if (gTriggerCameraTimer <= 4 && gTriggerCameraHoldTimer <= 4) {
+            if (trig_cam_delay <= 4 && trig_cam_hold <= 4) {
                 RuneCamActivate(0);
                 sumner_event_shownode = 0;
                 sumner_event_timer = 180;
@@ -739,14 +739,14 @@ void TowerCheckMessages(s32 entering) {
         case 20:
         case 22:
         case 24:
-            if (gTriggerCameraHoldTimer < 250) {
+            if (trig_cam_hold < 250) {
                 AudioTowerFX(1);
                 sumner_event_flag++;
             }
             break;
         case 30:
         case 32:
-            if (gTriggerCameraHoldTimer < 220) {
+            if (trig_cam_hold < 220) {
                 AudioTowerFX(1);
                 sumner_event_flag++;
             }
@@ -758,7 +758,7 @@ void TowerCheckMessages(s32 entering) {
         case 25:
         case 26:
         case 36:
-            if (gTriggerCameraTimer <= 4 && gTriggerCameraHoldTimer <= 4) {
+            if (trig_cam_delay <= 4 && trig_cam_hold <= 4) {
                 sumner_speech_time = 2.0f;
                 sumner_speech_idx = state + 100;
                 sumner_speech_frame = 0;
@@ -767,7 +767,7 @@ void TowerCheckMessages(s32 entering) {
             }
             break;
         case 31:
-            if (gTriggerCameraTimer <= 4 && gTriggerCameraHoldTimer <= 4) {
+            if (trig_cam_delay <= 4 && trig_cam_hold <= 4) {
                 RuneCamActivate(2);
                 ActivateSpecialTrigger(0xFF, 0);
                 sumner_event_showitem = (u8 *)FindExit(0x803);
@@ -797,7 +797,7 @@ void TowerCheckMessages(s32 entering) {
             break;
         }
     }
-    if (gTriggerCameraState != 0 || paused != 0 || lbl_80344A28 != 0) {
+    if (trig_cam_active != 0 || paused != 0 || lbl_80344A28 != 0) {
         return;
     }
     SumnerLevelSpeechStart();
@@ -1261,7 +1261,7 @@ void SumnerDoSpeech(void) {
     char *name;
     char *name2;
     s32 done;
-    LookoutParam *obj;
+    LOOKOUT *obj;
     s32 kind;
     s32 msgFont;
     char buf[0x100];
@@ -1288,7 +1288,7 @@ void SumnerDoSpeech(void) {
     if (sumner_cam_active == 0) {
         u32 h;
 
-        if (SumnerGhostNode == 0 && (h = (u32)AtreeMatch((atreelist *)sGoodWizObj, "WIZARD", 0)) != 0) {
+        if (SumnerGhostNode == 0 && (h = (u32)AtreeMatch((atreelist *)item_anim, "WIZARD", 0)) != 0) {
             TowerStaticsView *data = (TowerStaticsView *)tower_door_mtime;
 
             data->wiz_atree.root = (anode *)AtreeInit((atreeheader *)h, &data->wiz_atree, 0, 0xC00880);
@@ -1296,7 +1296,7 @@ void SumnerDoSpeech(void) {
             MBNodeSetParent((mbnode *)data->wiz_atree.root->obj, (mbnode *)SumnerGhostNode);
         }
         GetPlayerAvgPos(pos, 0, 0, 0);
-        obj = (LookoutParam *)(u8 *)FindClosestWaypoint(100000.0f, pos, 1);
+        obj = (LOOKOUT *)(u8 *)FindClosestWaypoint(100000.0f, pos, 1);
         if (obj != NULL) {
             kind = 0;
             CopyMat4((f32 *)obj, (f32 *)SumnerGhostNode);
@@ -1556,7 +1556,7 @@ s32 SumnerLevelSpeechStart(void) {
     if (count == 0) {
         return 0;
     }
-    if (SumnerGhostNode == 0 && (h = (u32)AtreeMatch((atreelist *)sGoodWizObj, "WIZARD", 0)) != 0) {
+    if (SumnerGhostNode == 0 && (h = (u32)AtreeMatch((atreelist *)item_anim, "WIZARD", 0)) != 0) {
         *(s32 **)(base + 0x5C) = (s32 *)AtreeInit((atreeheader *)h, (atree *)(base + 0x5C), 0, 0xC00880);
         SumnerGhostNode = (u32)MBNewNode((mbnode *)(s32)MBObjectParentNode, unitmat, 1);
         MBNodeSetParent((mbnode *)**(s32 **)(base + 0x5C), (mbnode *)SumnerGhostNode);
@@ -1570,7 +1570,7 @@ s32 SumnerLevelSpeechStart(void) {
 }
 
 
-void SumnerHintsActivate(s32 player) {
+void SumnerHintsDeActivate(s32 pidx) {
     sumner_anim_idx = 4;
     SumnerAnimNow = 1;
 }
@@ -1601,7 +1601,7 @@ void SumnerInit(void) {
     TowerStaticsView *base = (TowerStaticsView *)tower_door_mtime;
     void *h;
 
-    base->sumner_atree.root = (anode *)AtreeInit(AtreeMatch((atreelist *)sGoodWizObj, "GWIZ", 0), &base->sumner_atree, 0, 0x800);
+    base->sumner_atree.root = (anode *)AtreeInit(AtreeMatch((atreelist *)item_anim, "GWIZ", 0), &base->sumner_atree, 0, 0x800);
     SumnerNode = (u32)MBNewNode((mbnode *)(s32)MBObjectParentNode, unitmat, 1);
     MBNodeSetParent((mbnode *)base->sumner_atree.root->obj, (mbnode *)SumnerNode);
     if ((h = FindLookoutParam(0)) != 0) {

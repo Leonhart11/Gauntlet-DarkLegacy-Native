@@ -7,11 +7,11 @@
 extern "C" {
 #endif
 
-extern f32 sLevelAmbient;
-extern f32 sLevelAmbientScale;
-extern f32 sLightingScratchY;
-extern f32 sLightingScratchZ;
-extern f32 sLightingScratchX;
+extern f32 Ambient;
+extern f32 GlobalInten;
+extern f32 DLodBias;
+extern f32 LodBias;
+extern f32 CurLodBias;
 extern f32 AmbientSpecialTime;
 extern f32 AmbientSpecialValue;
 extern f32 AmbientSpecialCurValue;

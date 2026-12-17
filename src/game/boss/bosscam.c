@@ -28,10 +28,10 @@ typedef struct {
 
 
 
-static CameraMatrix gTriggerCameraMatrix;
-static f32 gPlayerViewPos[3];
-u8 gGameCameraData[0x1B4];
-u8 gBossCamData[0x60];
+static CameraMatrix trig_cam_mat;
+static f32 piv_xpt[3];
+u8 BossCamera[0x1B4];
+u8 GameCam[0x60];
 
 
 /* camera tuning (.sdata 0x80343B80..0x80343BB0). All names are Xbox BOSSCAM.OBJ
@@ -50,18 +50,18 @@ f32 CAMDIRACCEL = 20.0f;
 s32 BORDER_HT = 48;
 
 /* .sbss 0x803443A8..0x803443D8, allocated in reverse order of definition */
-f32 *gGameCamera;
-bosscam_data *gBossCamParams;
-s32 gPointViewClipFlags;
-s32 gPointViewNearPlane;
-WorldObj *gTriggerCameraObject;
-s32 gTriggerCameraHoldTimer;
-s32 gTriggerCameraTimer;
-s32 gTriggerCameraDelay;
-s32 gTriggerCameraState;
+f32 *BossCam;
+bosscam_data *BossCamData;
+s32 pvd_mask;
+s32 pvd_minplane;
+WorldObj *trig_cam_wobj;
+s32 trig_cam_hold;
+s32 trig_cam_delay;
+s32 trig_cam_wait;
+s32 trig_cam_active;
 s32 BOSS_CAM_TEST;
-s32 lbl_803443AC;
-s32 gBossCamActive;
+s32 GameCameraInited;
+s32 BossCameraMode;
 
 
 
@@ -119,17 +119,17 @@ static inline f32 CamDist(f32 *v, f32 *p, f32 *cam, f32 r) {
 static inline void SnapCam(f32 *pos) {
     f32 dir[3];
 
-    gGameCamera[0xA4 / 4] = pos[0];
-    gGameCamera[0xA8 / 4] = pos[1];
-    gGameCamera[0xAC / 4] = pos[2];
-    gGameCamera[0xB0 / 4] = pos[0];
-    gGameCamera[0xB4 / 4] = pos[1];
-    gGameCamera[0xB8 / 4] = pos[2];
-    dir[0] = gGameCamera[0xA4 / 4] - MboxWinPtr->worldcammat.pos[0];
-    dir[1] = gGameCamera[0xA8 / 4] - MboxWinPtr->worldcammat.pos[1];
-    dir[2] = gGameCamera[0xAC / 4] - MboxWinPtr->worldcammat.pos[2];
-    gGameCamera[0xF4 / 4] = sqrtf_inline(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
-    GetYawPitch(dir, &gGameCamera[0xEC / 4], &gGameCamera[0x104 / 4]);
+    BossCam[0xA4 / 4] = pos[0];
+    BossCam[0xA8 / 4] = pos[1];
+    BossCam[0xAC / 4] = pos[2];
+    BossCam[0xB0 / 4] = pos[0];
+    BossCam[0xB4 / 4] = pos[1];
+    BossCam[0xB8 / 4] = pos[2];
+    dir[0] = BossCam[0xA4 / 4] - MboxWinPtr->worldcammat.pos[0];
+    dir[1] = BossCam[0xA8 / 4] - MboxWinPtr->worldcammat.pos[1];
+    dir[2] = BossCam[0xAC / 4] - MboxWinPtr->worldcammat.pos[2];
+    BossCam[0xF4 / 4] = sqrtf_inline(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
+    GetYawPitch(dir, &BossCam[0xEC / 4], &BossCam[0x104 / 4]);
 }
 
 static inline void CamDebug(f32 yaw, f32 dist, f32 pitch) {
@@ -157,21 +157,21 @@ s32 TriggerCamUpdate(void) {
     f32 fy;
     f32 fz;
 
-    if (gTriggerCameraState == 0) {
+    if (trig_cam_active == 0) {
         return 0;
     }
-    if (gTriggerCameraDelay > 0) {
-        gTriggerCameraDelay -= vb_elapsed;
+    if (trig_cam_wait > 0) {
+        trig_cam_wait -= vb_elapsed;
         return 0;
     }
     StdCamFreeze();
-    MBCameraUpdate(gTriggerCameraMatrix.m[3], (f32 *)&gTriggerCameraMatrix);
+    MBCameraUpdate(trig_cam_mat.m[3], (f32 *)&trig_cam_mat);
     x = &gCameras[0].attn[0];
     y = &gCameras[0].attn[1];
     z = &gCameras[0].attn[2];
-    *x = fx = gTriggerCameraMatrix.m[3][0];
-    *y = fy = gTriggerCameraMatrix.m[3][1];
-    *z = fz = gTriggerCameraMatrix.m[3][2];
+    *x = fx = trig_cam_mat.m[3][0];
+    *y = fy = trig_cam_mat.m[3][1];
+    *z = fz = trig_cam_mat.m[3][2];
     gCameras[0].mat[3][0] = fx;
     gCameras[0].mat[3][1] = fy;
     gCameras[0].mat[3][2] = fz;
@@ -186,15 +186,15 @@ s32 TriggerCamUpdate(void) {
             MBBlitSetHide((MBBlit *)SandglassBlit[i], 1);
         }
     }
-    gTriggerCameraTimer -= vb_elapsed;
-    if (gTriggerCameraTimer <= 0) {
-        if (gTriggerCameraHoldTimer > 0) {
-            gTriggerCameraHoldTimer -= vb_elapsed;
-        } else if (gTriggerCameraObject == NULL || !(gTriggerCameraObject->flags & 0x08000000)) {
-            if (gTriggerCameraState == 2) {
+    trig_cam_delay -= vb_elapsed;
+    if (trig_cam_delay <= 0) {
+        if (trig_cam_hold > 0) {
+            trig_cam_hold -= vb_elapsed;
+        } else if (trig_cam_wobj == NULL || !(trig_cam_wobj->flags & 0x08000000)) {
+            if (trig_cam_active == 2) {
                 EnablePlayerControls();
             }
-            gTriggerCameraState = 0;
+            trig_cam_active = 0;
             if (StopTime != 0) {
                 for (i = 0; i < 4; i++) {
                     MBBlitSetHide((MBBlit *)SandglassBlit[i], 0);
@@ -211,14 +211,14 @@ s32 TriggerCamUpdate(void) {
             chg_target_state(10);
         }
     }
-    return gTriggerCameraState;
+    return trig_cam_active;
 }
 
 void TriggerCameraEnd(void) {
-    gTriggerCameraDelay = 0;
-    gTriggerCameraTimer = 0;
-    gTriggerCameraHoldTimer = 0;
-    gTriggerCameraObject = 0;
+    trig_cam_wait = 0;
+    trig_cam_delay = 0;
+    trig_cam_hold = 0;
+    trig_cam_wobj = 0;
 }
 
 void TriggerCameraActivate(u8 *obj, f32 *pos, f32 *pyr, s32 time, s32 delay, s32 hold) {
@@ -231,24 +231,24 @@ void TriggerCameraActivate(u8 *obj, f32 *pos, f32 *pyr, s32 time, s32 delay, s32
         } else {
             n = 0x28;
         }
-        gTriggerCameraTimer = n;
-        gTriggerCameraState = 2;
+        trig_cam_delay = n;
+        trig_cam_active = 2;
     } else {
-        gTriggerCameraTimer = 1000000;
-        gTriggerCameraState = 2;
+        trig_cam_delay = 1000000;
+        trig_cam_active = 2;
     }
-    if (gTriggerCameraState == 2) {
+    if (trig_cam_active == 2) {
         DisablePlayerControls();
     }
-    gTriggerCameraDelay = delay;
-    gTriggerCameraHoldTimer = hold;
-    gTriggerCameraObject = (WorldObj *)obj;
+    trig_cam_wait = delay;
+    trig_cam_hold = hold;
+    trig_cam_wobj = (WorldObj *)obj;
     YawVec3(fvector, q, 3.141592654 - pyr[1]);
     PitchVec3(q, q, pyr[0]);
-    gTriggerCameraMatrix.m[3][0] = pos[0];
-    gTriggerCameraMatrix.m[3][1] = pos[1];
-    gTriggerCameraMatrix.m[3][2] = pos[2];
-    LookInDirection(q, (f32 *)&gTriggerCameraMatrix);
+    trig_cam_mat.m[3][0] = pos[0];
+    trig_cam_mat.m[3][1] = pos[1];
+    trig_cam_mat.m[3][2] = pos[2];
+    LookInDirection(q, (f32 *)&trig_cam_mat);
     vibrators_off();
 }
 
@@ -260,15 +260,15 @@ s32 CameraLimitPlayerDpos(s32 idx, f32 *pos, s32 slide) {
     obj = (s32 *)&gPlayers[idx];
     result = 1;
     y = pos[1];
-    if (gBossCamActive != 0) {
-        if ((gBossDead != 0 || gBossDying != 0) &&
+    if (BossCameraMode != 0) {
+        if ((BossIsDead != 0 || BossIsDying != 0) &&
             (gBossType == 0x29 || gBossType == 0x25 || (s32)gBossType == 0x24) &&
             IsGoldActive() != 0 && BOSS_CAM_TEST == 0) {
         } else {
-            CamLimitPlayerDpos((u8 *)gGameCamera, (u8 *)obj, pos, slide);
+            CamLimitPlayerDpos((u8 *)BossCam, (u8 *)obj, pos, slide);
             pos[1] = y;
         }
-    } else if (debugcam_mode == 2) {
+    } else if (newcam_mode == 2) {
         result = StdCamLimitPlayerDpos((struct NcPlayer *)obj, pos, slide);
     } else {
         result = screen_limitation(*obj, pos);
@@ -303,17 +303,17 @@ void CamLimitPlayerDpos(u8 *camera, u8 *ps, f32 *dpos, s32 arg) {
         arg = 0;
     }
     radius0 = 1.5 * ((Player *)ps)->col_height;
-    radius0 = CamDist(gPlayerViewPos, (f32 *)(ps + 0x54), (f32 *)camera, radius0);
+    radius0 = CamDist(piv_xpt, (f32 *)(ps + 0x54), (f32 *)camera, radius0);
 
     world[0] = ((Player *)ps)->col_pos[0] + dpos[0];
     world[1] = *(f32 *)(ps + 0x54 + 4) + dpos[1];
     world[2] = *(f32 *)(ps + 0x54 + 8) + dpos[2];
     radius1 = 1.5 * *(f32 *)(ps + 0x854);
-    dist = CamDist(gPlayerViewPos, world, (f32 *)camera, radius1);
+    dist = CamDist(piv_xpt, world, (f32 *)camera, radius1);
     if (!(dist < 0.0)) return;
     if (!(dist < radius0)) return;
 
-    flags = gPointViewClipFlags;
+    flags = pvd_mask;
     if (arg == 0 || ((planeLR = flags & 0x30) != 0 && (flags & 0x300) != 0) ||
         (flags & 1) != 0) {
         dpos[0] = 0.0f;
@@ -322,9 +322,9 @@ void CamLimitPlayerDpos(u8 *camera, u8 *ps, f32 *dpos, s32 arg) {
     } else {
         if (flags == 0) return;
         MulBodyVecMat4((f32 *)(ps + 0x54), viewpt, (f32 *)camera);
-        py = &gPlayerViewPos[1];
-        pz = &gPlayerViewPos[2];
-        dx = gPlayerViewPos[0] - (v0 = viewpt[0]);
+        py = &piv_xpt[1];
+        pz = &piv_xpt[2];
+        dx = piv_xpt[0] - (v0 = viewpt[0]);
         dy = *py;
         dy -= (v1 = viewpt[1]);
         dz = *pz - (v2 = viewpt[2]);
@@ -338,10 +338,10 @@ void CamLimitPlayerDpos(u8 *camera, u8 *ps, f32 *dpos, s32 arg) {
         } else if (dz > 0.0f && (flags & 0x130) != 0) {
             dz = 0.0f;
         }
-        gPlayerViewPos[0] = v0 + dx;
+        piv_xpt[0] = v0 + dx;
         *py = v1 + dy;
         *pz = v2 + dz;
-        MulVecMat4(gPlayerViewPos, world, (f32 *)camera);
+        MulVecMat4(piv_xpt, world, (f32 *)camera);
         dpos[0] = world[0] - *(f32 *)(ps + 0x54);
         dpos[1] = world[1] - *(f32 *)(ps + 0x54 + 4);
         dpos[2] = world[2] - *(f32 *)(ps + 0x54 + 8);
@@ -379,14 +379,14 @@ f32 PointViewDist(f32 *pos, f32 radius) {
     CheckPlane(d, 0x200, &best, &side, &mask);
     d = MboxWinPtr->vcos * (vz - y) - radius;
     CheckPlane(d, 0x100, &best, &side, &mask);
-    gPointViewNearPlane = side;
-    gPointViewClipFlags = mask;
+    pvd_minplane = side;
+    pvd_mask = mask;
     return best;
 }
 
-void BossCameraInit(void) {
-    lbl_803443AC = 0;
-    memset(gBossCamData, 0, 0x60);
+void GameCameraInit(void) {
+    GameCameraInited = 0;
+    memset(GameCam, 0, 0x60);
 }
 
 s32 BossCameraUpdate(void) {
@@ -401,22 +401,22 @@ s32 BossCameraUpdate(void) {
         cam_wait = 0;
     }
     gCameraWindowScaleX = 0.0f;
-    if (gBossCamActive == 0) {
+    if (BossCameraMode == 0) {
         BossCameraStart();
     }
     if (game_mode == 0x4013 || game_mode == 0x400D || game_mode == 0x4017) {
-        if (gBossCamActive == 0) {
-            gBossCamActive = 1;
+        if (BossCameraMode == 0) {
+            BossCameraMode = 1;
         }
     } else {
-        if (gBossCamParams == NULL) {
+        if (BossCamData == NULL) {
             return 0;
         }
-        if (gBossCamActive == 0) {
-            if (gBossObj == NULL) {
+        if (BossCameraMode == 0) {
+            if (BossCritInst == NULL) {
                 FatalErrorC("BossCamStartCalc called with no boss", 0x800000);
             }
-            p = (f32 *)gStartTransmitter;
+            p = (f32 *)StartTransmitter;
             start_of_stage = 1;
             GetPlayerAvgPos(pos, 0, 0, 1);
             d[0] = pos[0] - p[1];
@@ -424,50 +424,50 @@ s32 BossCameraUpdate(void) {
             d[2] = pos[2] - p[3];
             dist = sqrtf_inline(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
             GetYawPitch(d, &yaw, &pitch);
-            gGameCamera[0xA4 / 4] = pos[0];
-            gGameCamera[0xA8 / 4] = pos[1];
-            gGameCamera[0xAC / 4] = pos[2];
-            gGameCamera[0xB0 / 4] = pos[0];
-            gGameCamera[0xB4 / 4] = pos[1];
-            gGameCamera[0xB8 / 4] = pos[2];
-            gGameCamera[0xEC / 4] = yaw;
-            gGameCamera[0x104 / 4] = pitch;
-            gGameCamera[0xF4 / 4] = dist;
+            BossCam[0xA4 / 4] = pos[0];
+            BossCam[0xA8 / 4] = pos[1];
+            BossCam[0xAC / 4] = pos[2];
+            BossCam[0xB0 / 4] = pos[0];
+            BossCam[0xB4 / 4] = pos[1];
+            BossCam[0xB8 / 4] = pos[2];
+            BossCam[0xEC / 4] = yaw;
+            BossCam[0x104 / 4] = pitch;
+            BossCam[0xF4 / 4] = dist;
         } else if (gCurLevel->bosscam != NULL) {
-            if (gBossActive == 0) {
+            if (BossActive == 0) {
                 BossCamPlayerCalc();
             } else {
                 BossCamBossCalc();
             }
         }
     }
-    wrapAngle(&gGameCamera[0xEC / 4]);
-    wrapAngle(&gGameCamera[0x104 / 4]);
-    YawVec3(fvector, &gGameCamera[0xE0 / 4], -gGameCamera[0xEC / 4]);
-    PitchVec3(&gGameCamera[0xE0 / 4], &gGameCamera[0xE0 / 4], -gGameCamera[0x104 / 4]);
-    DoShake(&gGameCamera[0x30 / 4], &gGameCamera[0xA4 / 4]);
-    gGameCamera[0x30 / 4] = gGameCamera[0xE0 / 4] * -gGameCamera[0xF4 / 4] + gGameCamera[0xA4 / 4];
-    gGameCamera[0x34 / 4] = gGameCamera[0xE4 / 4] * -gGameCamera[0xF4 / 4] + gGameCamera[0xA8 / 4];
-    gGameCamera[0x38 / 4] = gGameCamera[0xE8 / 4] * -gGameCamera[0xF4 / 4] + gGameCamera[0xAC / 4];
-    LookInDirection(&gGameCamera[0xE0 / 4], gGameCamera);
+    wrapAngle(&BossCam[0xEC / 4]);
+    wrapAngle(&BossCam[0x104 / 4]);
+    YawVec3(fvector, &BossCam[0xE0 / 4], -BossCam[0xEC / 4]);
+    PitchVec3(&BossCam[0xE0 / 4], &BossCam[0xE0 / 4], -BossCam[0x104 / 4]);
+    DoShake(&BossCam[0x30 / 4], &BossCam[0xA4 / 4]);
+    BossCam[0x30 / 4] = BossCam[0xE0 / 4] * -BossCam[0xF4 / 4] + BossCam[0xA4 / 4];
+    BossCam[0x34 / 4] = BossCam[0xE4 / 4] * -BossCam[0xF4 / 4] + BossCam[0xA8 / 4];
+    BossCam[0x38 / 4] = BossCam[0xE8 / 4] * -BossCam[0xF4 / 4] + BossCam[0xAC / 4];
+    LookInDirection(&BossCam[0xE0 / 4], BossCam);
     cur_cam_idx = 0;
-    gCameras[0].attn[0] = gGameCamera[0xA4 / 4];
-    gCameras[0].attn[1] = gGameCamera[0xA8 / 4];
-    gCameras[0].attn[2] = gGameCamera[0xAC / 4];
-    gCameras[0].wpos[0] = gGameCamera[0x30 / 4];
-    gCameras[0].wpos[1] = gGameCamera[0x34 / 4];
-    gCameras[0].wpos[2] = gGameCamera[0x38 / 4];
-    ExtractYPR(gGameCamera, gCameras[0].pyr);
+    gCameras[0].attn[0] = BossCam[0xA4 / 4];
+    gCameras[0].attn[1] = BossCam[0xA8 / 4];
+    gCameras[0].attn[2] = BossCam[0xAC / 4];
+    gCameras[0].wpos[0] = BossCam[0x30 / 4];
+    gCameras[0].wpos[1] = BossCam[0x34 / 4];
+    gCameras[0].wpos[2] = BossCam[0x38 / 4];
+    ExtractYPR(BossCam, gCameras[0].pyr);
     gCameras[0].pyr[1] += 3.141592654;
     wrapAngle(&gCameras[0].pyr[1]);
-    MBCameraUpdate(&gGameCamera[0x30 / 4], gGameCamera);
-    gBossCamActive = 1;
+    MBCameraUpdate(&BossCam[0x30 / 4], BossCam);
+    BossCameraMode = 1;
     if ((AuxLevels & 1) && (AuxLevels & 0x10)) {
         xyprintfc(0xFFFF00, 1, 0x20, "BCAM Y:%.0f P:%.0f D:%.2f(%.2f)  ATN:%.1f %.1f %.1f  ",
-                    0.31830988614222805 * (180.0 * gGameCamera[0xEC / 4]),
-                    0.31830988614222805 * (180.0 * gGameCamera[0x104 / 4]),
-                    gGameCamera[0xF4 / 4], gGameCamera[0x100 / 4], gGameCamera[0xA4 / 4],
-                    gGameCamera[0xA8 / 4], gGameCamera[0xAC / 4]);
+                    0.31830988614222805 * (180.0 * BossCam[0xEC / 4]),
+                    0.31830988614222805 * (180.0 * BossCam[0x104 / 4]),
+                    BossCam[0xF4 / 4], BossCam[0x100 / 4], BossCam[0xA4 / 4],
+                    BossCam[0xA8 / 4], BossCam[0xAC / 4]);
     }
     return 1;
 }
@@ -482,7 +482,7 @@ static inline f32 CamMinDist(f32 *p, f32 *cam, f32 r) {
     f32 d;
 
     minDist = GetPlayerViewDist(cam);
-    d = CamDist(gPlayerViewPos, p, cam, r);
+    d = CamDist(piv_xpt, p, cam, r);
     if (d < minDist) {
         minDist = d;
     }
@@ -490,11 +490,11 @@ static inline f32 CamMinDist(f32 *p, f32 *cam, f32 r) {
 }
 
 static inline void CamTurn(f32 yaw, f32 dist, f32 pitch) {
-    gGameCamera[0xEC / 4] = CamSpringAngle(&gGameCamera[0xF0 / 4], gGameCamera[0xEC / 4], yaw,
+    BossCam[0xEC / 4] = CamSpringAngle(&BossCam[0xF0 / 4], BossCam[0xEC / 4], yaw,
                                             CAMMAXYAWVEL, CAMYAWACCEL);
-    gGameCamera[0xF4 / 4] = LimitCamVal2(&gGameCamera[0xF8 / 4], 0, gGameCamera[0xF4 / 4], dist,
+    BossCam[0xF4 / 4] = LimitCamVal2(&BossCam[0xF8 / 4], 0, BossCam[0xF4 / 4], dist,
                                          0.25 * -CAMMAXDISTVEL, CAMMAXDISTVEL, CAMDISTACCEL, 0.1f);
-    gGameCamera[0x104 / 4] = CamSpringAngle(&gGameCamera[0x108 / 4], gGameCamera[0x104 / 4], pitch,
+    BossCam[0x104 / 4] = CamSpringAngle(&BossCam[0x108 / 4], BossCam[0x104 / 4], pitch,
                                              CAMMAXPITCHVEL, CAMPITCHACCEL);
     CamDebug(yaw, dist, pitch);
 }
@@ -523,109 +523,109 @@ void BossCamBossCalc(void) {
 
     start_of_stage = 0;
     snap = 0;
-    mtx = gBossObj->initmat[0];
-    gGameCamera[0xDC / 4] = gBossCamParams->maxdist;
+    mtx = BossCritInst->initmat[0];
+    BossCam[0xDC / 4] = BossCamData->maxdist;
     if (newcam != 0) {
-        gGameCamera[0xDC / 4] *= BOSS_DIST_FACTOR;
+        BossCam[0xDC / 4] *= BOSS_DIST_FACTOR;
     }
     for (i = 0; i < 3; i++) {
-        off[i] = gGameCamera[0xFC / 4] * (gBossCamParams->maxattn[i] - gBossCamParams->minattn[i]) +
-                 gBossCamParams->minattn[i];
+        off[i] = BossCam[0xFC / 4] * (BossCamData->maxattn[i] - BossCamData->minattn[i]) +
+                 BossCamData->minattn[i];
     }
-    if (gBossCamActive != 0) {
+    if (BossCameraMode != 0) {
         level = 1;
         if (GoodWizard != 0 && gGoodWiz.node != NULL) {
             p = gGoodWiz.attn_pos;
             level = 2;
             radius = 4.0f;
-            pos[0] = p[0] + gBossCamParams->wizattn[0];
-            pos[1] = p[1] + gBossCamParams->wizattn[1];
-            pos[2] = p[2] + gBossCamParams->wizattn[2];
-        } else if (gBossKeyBlit >= 0 && Effects[gBossKeyBlit].node != NULL) {
-            p = (f32 *)((u8 *)Effects[gBossKeyBlit].node + 0x30);
+            pos[0] = p[0] + BossCamData->wizattn[0];
+            pos[1] = p[1] + BossCamData->wizattn[1];
+            pos[2] = p[2] + BossCamData->wizattn[2];
+        } else if (BossKeySfx >= 0 && Effects[BossKeySfx].node != NULL) {
+            p = (f32 *)((u8 *)Effects[BossKeySfx].node + 0x30);
             level = 2;
             radius = 5.0f;
-            pos[0] = p[0] + gBossCamParams->keyattn[0];
-            pos[1] = p[1] + gBossCamParams->keyattn[1];
-            pos[2] = p[2] + gBossCamParams->keyattn[2];
-        } else if (GoodWizard != 0 || gBossDying != 0) {
+            pos[0] = p[0] + BossCamData->keyattn[0];
+            pos[1] = p[1] + BossCamData->keyattn[1];
+            pos[2] = p[2] + BossCamData->keyattn[2];
+        } else if (GoodWizard != 0 || BossIsDying != 0) {
             p = pos;
             radius = 5.0f;
-            pos[0] = gGameCamera[0xA4 / 4];
-            pos[1] = gGameCamera[0xA8 / 4];
-            pos[2] = gGameCamera[0xAC / 4];
-        } else if (gBossObj != NULL && gBossObj->hdr != NULL) {
+            pos[0] = BossCam[0xA4 / 4];
+            pos[1] = BossCam[0xA8 / 4];
+            pos[2] = BossCam[0xAC / 4];
+        } else if (BossCritInst != NULL && BossCritInst->hdr != NULL) {
             f32 *src;
             f32 min[3];
             f32 max[3];
 
-            if (gBossCamParams->flags & 0x10) {
+            if (BossCamData->flags & 0x10) {
                 GetBossAvgPos(look, min, max, 1, GetPlayerAvgPos(look, min, max, 1));
                 src = look;
-            } else if (gBossCamParams->flags & 1) {
-                src = gBossObj->attn_pos;
+            } else if (BossCamData->flags & 1) {
+                src = BossCritInst->attn_pos;
             } else {
-                src = gBossObj->initpos;
+                src = BossCritInst->initpos;
             }
-            p = gBossObj->attn_pos;
+            p = BossCritInst->attn_pos;
             pos[0] = src[0] + off[0];
             pos[1] = src[1] + off[1];
             pos[2] = src[2] + off[2];
-            radius = gBossObj->hdr->hht;
+            radius = BossCritInst->hdr->hht;
         } else {
             p = pos;
             radius = 5.0f;
-            pos[0] = gBossObj->initpos[0] + off[0];
-            pos[1] = gBossObj->initpos[1] + off[1];
-            pos[2] = gBossObj->initpos[2] + off[2];
+            pos[0] = BossCritInst->initpos[0] + off[0];
+            pos[1] = BossCritInst->initpos[1] + off[1];
+            pos[2] = BossCritInst->initpos[2] + off[2];
         }
-        dir[0] = gGameCamera[0xA4 / 4] - pos[0];
-        dir[1] = gGameCamera[0xA8 / 4] - pos[1];
-        dir[2] = gGameCamera[0xAC / 4] - pos[2];
+        dir[0] = BossCam[0xA4 / 4] - pos[0];
+        dir[1] = BossCam[0xA8 / 4] - pos[1];
+        dir[2] = BossCam[0xAC / 4] - pos[2];
         dist = sqrtf_inline(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
         if (SPF > 0.0 && dist > CAMMAXDISTVEL * SPF) {
             snap = level;
         }
     } else {
         p = pos;
-        pos[0] = gBossObj->initpos[0] + off[0];
-        pos[1] = gBossObj->initpos[1] + off[1];
-        pos[2] = gBossObj->initpos[2] + off[2];
-        radius = gBossObj->hdr->hht;
+        pos[0] = BossCritInst->initpos[0] + off[0];
+        pos[1] = BossCritInst->initpos[1] + off[1];
+        pos[2] = BossCritInst->initpos[2] + off[2];
+        radius = BossCritInst->hdr->hht;
     }
 
-    if (gBossCamParams->flags & 0x20) {
+    if (BossCamData->flags & 0x20) {
         f32 min[3];
         f32 max[3];
 
         t = GetPlayerAvgPos(look, min, max, 1);
-        if (gBossCamParams->flags & 8) {
+        if (BossCamData->flags & 8) {
             GetBossAvgPos(look, min, max, 1, t);
         }
-        look[0] = gGameCamera[0xA4 / 4] - look[0];
-        look[1] = gGameCamera[0xA8 / 4] - look[1];
-        look[2] = gGameCamera[0xAC / 4] - look[2];
+        look[0] = BossCam[0xA4 / 4] - look[0];
+        look[1] = BossCam[0xA8 / 4] - look[1];
+        look[2] = BossCam[0xAC / 4] - look[2];
         if (NormalVector2D(look) < 1.0) {
             t = 0.0f;
         }
     } else {
-        t = GetActualAvgVec(look, &gGameCamera[0xA4 / 4], gBossCamParams->flags & 8);
+        t = GetActualAvgVec(look, &BossCam[0xA4 / 4], BossCamData->flags & 8);
     }
 
     if (t == 0.0) {
-        yaw = gGameCamera[0xEC / 4];
+        yaw = BossCam[0xEC / 4];
     } else {
         f32 dot;
         f32 score;
 
-        if (gBossCamActive != 0) {
-            dir[0] = gGameCamera[0x30 / 4] - gGameCamera[0xA4 / 4];
+        if (BossCameraMode != 0) {
+            dir[0] = BossCam[0x30 / 4] - BossCam[0xA4 / 4];
             dir[1] = 0.0f;
-            dir[2] = gGameCamera[0x38 / 4] - gGameCamera[0xAC / 4];
+            dir[2] = BossCam[0x38 / 4] - BossCam[0xAC / 4];
             SlowNormalVector2D(dir);
-            if (!(gBossCamParams->flags & 4)) {
+            if (!(BossCamData->flags & 4)) {
                 dot = look[0] * mtx[0x20 / 4] + look[2] * mtx[0x28 / 4];
-                if (dot >= gBossCamParams->cosmaxyaw) {
+                if (dot >= BossCamData->cosmaxyaw) {
                     score = dir[0] * look[0] + dir[2] * look[2];
                 } else {
                     score = -1.0f;
@@ -633,7 +633,7 @@ void BossCamBossCalc(void) {
             } else {
                 score = dot = -1.0f;
             }
-            if (!(gBossCamParams->flags & 2)) {
+            if (!(BossCamData->flags & 2)) {
                 f32 fdot;
                 f32 fscore;
 
@@ -641,7 +641,7 @@ void BossCamBossCalc(void) {
                 flip[1] = -1.0 * look[1];
                 flip[2] = -1.0 * look[2];
                 fdot = flip[0] * mtx[0x20 / 4] + flip[2] * mtx[0x28 / 4];
-                if (fdot >= gBossCamParams->cosmaxyaw) {
+                if (fdot >= BossCamData->cosmaxyaw) {
                     fscore = dir[0] * flip[0] + dir[2] * flip[2];
                 } else {
                     fscore = -1.0f;
@@ -656,13 +656,13 @@ void BossCamBossCalc(void) {
         } else {
             dot = look[0] * mtx[0x20 / 4] + look[2] * mtx[0x28 / 4];
         }
-        if (dot < gBossCamParams->cosmaxyaw) {
+        if (dot < BossCamData->cosmaxyaw) {
             f32 a = CamAtan2(mtx[0x20 / 4], mtx[0x28 / 4]);
 
             if (look[2] * mtx[0x20 / 4] - look[0] * mtx[0x28 / 4] >= 0.0) {
-                yaw = a - gBossCamParams->maxyaw;
+                yaw = a - BossCamData->maxyaw;
             } else {
-                yaw = a + gBossCamParams->maxyaw;
+                yaw = a + BossCamData->maxyaw;
             }
             yaw += 3.141592654;
             wrapAngle(&yaw);
@@ -673,76 +673,76 @@ void BossCamBossCalc(void) {
         }
     }
 
-    if (gBossCamActive == 0) {
-        dir[0] = gGameCamera[0xA4 / 4] - MboxWinPtr->worldcammat.pos[0];
-        dir[1] = gGameCamera[0xA8 / 4] - MboxWinPtr->worldcammat.pos[1];
-        dir[2] = gGameCamera[0xAC / 4] - MboxWinPtr->worldcammat.pos[2];
+    if (BossCameraMode == 0) {
+        dir[0] = BossCam[0xA4 / 4] - MboxWinPtr->worldcammat.pos[0];
+        dir[1] = BossCam[0xA8 / 4] - MboxWinPtr->worldcammat.pos[1];
+        dir[2] = BossCam[0xAC / 4] - MboxWinPtr->worldcammat.pos[2];
         dist = sqrtf_inline(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
-        gGameCamera[0x100 / 4] = 0.0f;
+        BossCam[0x100 / 4] = 0.0f;
     } else {
         f32 farDist;
         u32 flags;
         f32 d;
 
-        flags = gBossCamParams->flags & ~0x300;
-        farDist = gBossCamParams->maxdist;
-        gGameCamera[0x100 / 4] = CamMinDist(p, gGameCamera, radius);
+        flags = BossCamData->flags & ~0x300;
+        farDist = BossCamData->maxdist;
+        BossCam[0x100 / 4] = CamMinDist(p, BossCam, radius);
         if (GoodWizard != 0) {
             farDist *= 2.0;
         }
-        d = gGameCamera[0x100 / 4];
-        dist = gGameCamera[0xF4 / 4];
+        d = BossCam[0x100 / 4];
+        dist = BossCam[0xF4 / 4];
         if (d < 0.0f) {
             flags |= 0x200;
             dist += 10.0;
         } else if (d < 2.0 && dist < farDist) {
             flags |= 0x200;
             dist += 2.0 * (2.5 - d);
-        } else if (d < 2.25 && dist < farDist && (gBossCamParams->flags & 0x200)) {
+        } else if (d < 2.25 && dist < farDist && (BossCamData->flags & 0x200)) {
             flags |= 0x200;
             dist += 2.0 * (2.5 - d);
         } else if (d > 4.0) {
             flags |= 0x100;
             dist -= d - 2.5;
-        } else if (d > 2.5 && (gBossCamParams->flags & 0x100)) {
+        } else if (d > 2.5 && (BossCamData->flags & 0x100)) {
             flags |= 0x100;
             dist -= d - 2.5;
         }
-        gBossCamParams->flags = flags;
-        dist = (dist < gBossCamParams->mindist) ? gBossCamParams->mindist
+        BossCamData->flags = flags;
+        dist = (dist < BossCamData->mindist) ? BossCamData->mindist
                : (dist > 2.0 * farDist) ? 2.0 * farDist : dist;
     }
 
-    range = gBossCamParams->maxdist - gBossCamParams->mindist;
-    diff = gGameCamera[0xF4 / 4] - dist;
+    range = BossCamData->maxdist - BossCamData->mindist;
+    diff = BossCam[0xF4 / 4] - dist;
     if (range > 0.01) {
-        gGameCamera[0xFC / 4] = (gGameCamera[0xF4 / 4] - gBossCamParams->mindist) / range;
+        BossCam[0xFC / 4] = (BossCam[0xF4 / 4] - BossCamData->mindist) / range;
     } else {
-        gGameCamera[0xFC / 4] = 1.0f;
+        BossCam[0xFC / 4] = 1.0f;
     }
-    gGameCamera[0xFC / 4] = (gGameCamera[0xFC / 4] < 0.0) ? 0.0
-                             : (gGameCamera[0xFC / 4] > 1.0) ? 1.0 : gGameCamera[0xFC / 4];
+    BossCam[0xFC / 4] = (BossCam[0xFC / 4] < 0.0) ? 0.0
+                             : (BossCam[0xFC / 4] > 1.0) ? 1.0 : BossCam[0xFC / 4];
     if (fabsf_inline(diff) < 10.0) {
-        pitch = gGameCamera[0xFC / 4] * (gBossCamParams->maxpitch - gBossCamParams->minpitch) +
-                gBossCamParams->minpitch;
+        pitch = BossCam[0xFC / 4] * (BossCamData->maxpitch - BossCamData->minpitch) +
+                BossCamData->minpitch;
         pitch = -pitch;
     } else {
-        pitch = gGameCamera[0x104 / 4];
+        pitch = BossCam[0x104 / 4];
     }
 
-    if (gBossCamActive == 0) {
+    if (BossCameraMode == 0) {
         SnapCam(pos);
     } else if (snap != 0) {
         BossCamLimitAttn(pos);
-        dir[0] = gGameCamera[0xA4 / 4] - gGameCamera[0x30 / 4];
-        dir[1] = gGameCamera[0xA8 / 4] - gGameCamera[0x34 / 4];
-        dir[2] = gGameCamera[0xAC / 4] - gGameCamera[0x38 / 4];
+        dir[0] = BossCam[0xA4 / 4] - BossCam[0x30 / 4];
+        dir[1] = BossCam[0xA8 / 4] - BossCam[0x34 / 4];
+        dir[2] = BossCam[0xAC / 4] - BossCam[0x38 / 4];
         dist = sqrtf_inline(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
         GetYawPitch(dir, &yaw, &pitch);
-        gGameCamera[0xEC / 4] = yaw;
-        gGameCamera[0x104 / 4] = pitch;
-        if (dist > gGameCamera[0xF4 / 4] || snap >= 2) {
-            gGameCamera[0xF4 / 4] = dist;
+        BossCam[0xEC / 4] = yaw;
+        BossCam[0x104 / 4] = pitch;
+        if (dist > BossCam[0xF4 / 4] || snap >= 2) {
+            BossCam[0xF4 / 4] = dist;
         }
         if ((AuxLevels & 1) && (AuxLevels & 0x10)) {
             xyprintfc(0xFFFF00, 1, 0x21, "BCAM DY:%.2f DD:%.2f DP:%.2f", 0.31830988614222805 * (180.0 * yaw), dist,
@@ -766,7 +766,7 @@ static inline f32 GetPlayerViewDistCopy(f32 *cam) {
             pt[0] = gPlayers[i].col_pos[0] + gPlayers[i].dpos[0];
             pt[1] = gPlayers[i].col_pos[1] + gPlayers[i].dpos[1];
             pt[2] = gPlayers[i].col_pos[2] + gPlayers[i].dpos[2];
-            d = CamDist(gPlayerViewPos, pt, cam, gPlayers[i].col_height);
+            d = CamDist(piv_xpt, pt, cam, gPlayers[i].col_height);
             if (d < minDist) {
                 minDist = d;
             }
@@ -777,17 +777,17 @@ static inline f32 GetPlayerViewDistCopy(f32 *cam) {
 
 
 static inline void CamFollow(f32 *pos, f32 yaw, f32 dist, f32 pitch) {
-    gGameCamera[0xA4 / 4] = pos[0];
-    gGameCamera[0xA8 / 4] = pos[1];
-    gGameCamera[0xAC / 4] = pos[2];
-    gGameCamera[0xB0 / 4] = pos[0];
-    gGameCamera[0xB4 / 4] = pos[1];
-    gGameCamera[0xB8 / 4] = pos[2];
-    gGameCamera[0xEC / 4] = CamSpringAngle(&gGameCamera[0xF0 / 4], gGameCamera[0xEC / 4], yaw,
+    BossCam[0xA4 / 4] = pos[0];
+    BossCam[0xA8 / 4] = pos[1];
+    BossCam[0xAC / 4] = pos[2];
+    BossCam[0xB0 / 4] = pos[0];
+    BossCam[0xB4 / 4] = pos[1];
+    BossCam[0xB8 / 4] = pos[2];
+    BossCam[0xEC / 4] = CamSpringAngle(&BossCam[0xF0 / 4], BossCam[0xEC / 4], yaw,
                                                      CAMMAXYAWVEL, CAMYAWACCEL);
-    gGameCamera[0xF4 / 4] = LimitCamVal2(&gGameCamera[0xF8 / 4], 0, gGameCamera[0xF4 / 4], dist,
+    BossCam[0xF4 / 4] = LimitCamVal2(&BossCam[0xF8 / 4], 0, BossCam[0xF4 / 4], dist,
                                          0.25 * -CAMMAXDISTVEL, CAMMAXDISTVEL, CAMDISTACCEL, 0.1f);
-    gGameCamera[0x104 / 4] = CamSpringAngle(&gGameCamera[0x108 / 4], gGameCamera[0x104 / 4], pitch,
+    BossCam[0x104 / 4] = CamSpringAngle(&BossCam[0x108 / 4], BossCam[0x104 / 4], pitch,
                                                       CAMMAXPITCHVEL, CAMPITCHACCEL);
     CamDebug(yaw, dist, pitch);
 }
@@ -807,13 +807,13 @@ void BossCamPlayerCalc(void) {
     f32 d;
 
     boss_target_added = 0;
-    farDist = 1.5 * gBossCamParams->maxpdist;
-    gGameCamera[0xDC / 4] = farDist;
+    farDist = 1.5 * BossCamData->maxpdist;
+    BossCam[0xDC / 4] = farDist;
     if (newcam != 0) {
-        gGameCamera[0xDC / 4] *= BOSS_DIST_FACTOR;
+        BossCam[0xDC / 4] *= BOSS_DIST_FACTOR;
     }
     GetPlayerAvgPos(pos, 0, 0, 2);
-    p = (start_of_stage != 0) ? (f32 *)gStartTransmitter : (f32 *)GetTransmitter(pos);
+    p = (start_of_stage != 0) ? (f32 *)StartTransmitter : (f32 *)GetTransmitter(pos);
     if (p != NULL) {
         f32 ang = p[0x18 / 4];
         ang -= 3.141592654;
@@ -827,35 +827,35 @@ void BossCamPlayerCalc(void) {
         pitch = 0.0f;
     }
 
-    flags = gBossCamParams->flags & ~0x300;
-    gGameCamera[0x100 / 4] = GetPlayerViewDistCopy(gGameCamera);
-    d = gGameCamera[0x100 / 4];
-    dist = gGameCamera[0xF4 / 4];
+    flags = BossCamData->flags & ~0x300;
+    BossCam[0x100 / 4] = GetPlayerViewDistCopy(BossCam);
+    d = BossCam[0x100 / 4];
+    dist = BossCam[0xF4 / 4];
     if (d < 0.0f) {
         flags |= 0x200;
         dist += 10.0;
     } else if (d < 2.0 && dist < farDist) {
         flags |= 0x200;
         dist += 2.0 * (2.5 - d);
-    } else if (d < 2.25 && dist < farDist && (gBossCamParams->flags & 0x200)) {
+    } else if (d < 2.25 && dist < farDist && (BossCamData->flags & 0x200)) {
         flags |= 0x200;
         dist += 2.0 * (2.5 - d);
     } else if (d > 2.5) {
         flags |= 0x100;
         dist -= 2.0 * (d - 2.5);
-    } else if (d > 2.25 && (gBossCamParams->flags & 0x100)) {
+    } else if (d > 2.25 && (BossCamData->flags & 0x100)) {
         flags |= 0x100;
         dist -= 2.0 * (d - 2.25);
     }
-    gBossCamParams->flags = flags;
-    target = (dist < gBossCamParams->minpdist) ? gBossCamParams->minpdist
+    BossCamData->flags = flags;
+    target = (dist < BossCamData->minpdist) ? BossCamData->minpdist
              : (dist > 2.0 * farDist) ? 2.0 * farDist : dist;
-    diff = target - gGameCamera[0xF4 / 4];
+    diff = target - BossCam[0xF4 / 4];
     if (start_of_stage != 0 && fabsf_inline(diff) < 5.0) {
         start_of_stage = 0;
     }
 
-    if (gBossCamActive == 0) {
+    if (BossCameraMode == 0) {
         SnapCam(pos);
     } else {
         CamFollow(pos, yaw, target, pitch);
@@ -873,64 +873,64 @@ void BossCamLimitAttn(f32 *pos) {
     s32 i;
     s32 len;
 
-    d[0] = pos[0] - gGameCamera[0xB0 / 4];
-    d[1] = pos[1] - gGameCamera[0xB4 / 4];
-    d[2] = pos[2] - gGameCamera[0xB8 / 4];
+    d[0] = pos[0] - BossCam[0xB0 / 4];
+    d[1] = pos[1] - BossCam[0xB4 / 4];
+    d[2] = pos[2] - BossCam[0xB8 / 4];
     dist = NormalVector(d);
     if (dist <= 0.001) {
         zero = 0.0f;
-        gGameCamera[0xD4 / 4] = zero;
-        gGameCamera[0xD8 / 4] = zero;
-        gGameCamera[0xBC / 4] = zero;
-        gGameCamera[0xC0 / 4] = zero;
-        gGameCamera[0xC4 / 4] = zero;
-        gGameCamera[0xC8 / 4] = zero;
-        gGameCamera[0xCC / 4] = zero;
-        gGameCamera[0xD0 / 4] = zero;
-        gGameCamera[0xA4 / 4] = pos[0];
-        gGameCamera[0xA8 / 4] = pos[1];
-        gGameCamera[0xAC / 4] = pos[2];
-        gGameCamera[0xB0 / 4] = pos[0];
-        gGameCamera[0xB4 / 4] = pos[1];
-        gGameCamera[0xB8 / 4] = pos[2];
-    } else if (gGameCamera[0xD4 / 4] <= 0.0) {
-        gGameCamera[0xD4 / 4] = CamSpring(&gGameCamera[0xD8 / 4], gGameCamera[0xD4 / 4], dist,
+        BossCam[0xD4 / 4] = zero;
+        BossCam[0xD8 / 4] = zero;
+        BossCam[0xBC / 4] = zero;
+        BossCam[0xC0 / 4] = zero;
+        BossCam[0xC4 / 4] = zero;
+        BossCam[0xC8 / 4] = zero;
+        BossCam[0xCC / 4] = zero;
+        BossCam[0xD0 / 4] = zero;
+        BossCam[0xA4 / 4] = pos[0];
+        BossCam[0xA8 / 4] = pos[1];
+        BossCam[0xAC / 4] = pos[2];
+        BossCam[0xB0 / 4] = pos[0];
+        BossCam[0xB4 / 4] = pos[1];
+        BossCam[0xB8 / 4] = pos[2];
+    } else if (BossCam[0xD4 / 4] <= 0.0) {
+        BossCam[0xD4 / 4] = CamSpring(&BossCam[0xD8 / 4], BossCam[0xD4 / 4], dist,
                                                     CAMMAXDISTVEL, CAMDISTACCEL);
-        gGameCamera[0xBC / 4] = d[0];
-        gGameCamera[0xC0 / 4] = d[1];
-        gGameCamera[0xC4 / 4] = d[2];
+        BossCam[0xBC / 4] = d[0];
+        BossCam[0xC0 / 4] = d[1];
+        BossCam[0xC4 / 4] = d[2];
         zero = 0.0f;
-        gGameCamera[0xC8 / 4] = zero;
-        gGameCamera[0xCC / 4] = zero;
-        gGameCamera[0xD0 / 4] = zero;
-        gGameCamera[0xA4 / 4] = gGameCamera[0xBC / 4] * gGameCamera[0xD4 / 4] + gGameCamera[0xB0 / 4];
-        gGameCamera[0xA8 / 4] = gGameCamera[0xC0 / 4] * gGameCamera[0xD4 / 4] + gGameCamera[0xB4 / 4];
-        gGameCamera[0xAC / 4] = gGameCamera[0xC4 / 4] * gGameCamera[0xD4 / 4] + gGameCamera[0xB8 / 4];
+        BossCam[0xC8 / 4] = zero;
+        BossCam[0xCC / 4] = zero;
+        BossCam[0xD0 / 4] = zero;
+        BossCam[0xA4 / 4] = BossCam[0xBC / 4] * BossCam[0xD4 / 4] + BossCam[0xB0 / 4];
+        BossCam[0xA8 / 4] = BossCam[0xC0 / 4] * BossCam[0xD4 / 4] + BossCam[0xB4 / 4];
+        BossCam[0xAC / 4] = BossCam[0xC4 / 4] * BossCam[0xD4 / 4] + BossCam[0xB8 / 4];
     } else {
-        if (d[0] * gGameCamera[0xBC / 4] + d[1] * gGameCamera[0xC0 / 4] + d[2] * gGameCamera[0xC4 / 4] < 0.965) {
-            gGameCamera[0xD4 / 4] = 0.0f;
-            gGameCamera[0xB0 / 4] = gGameCamera[0xA4 / 4];
-            gGameCamera[0xB4 / 4] = gGameCamera[0xA8 / 4];
-            gGameCamera[0xB8 / 4] = gGameCamera[0xAC / 4];
+        if (d[0] * BossCam[0xBC / 4] + d[1] * BossCam[0xC0 / 4] + d[2] * BossCam[0xC4 / 4] < 0.965) {
+            BossCam[0xD4 / 4] = 0.0f;
+            BossCam[0xB0 / 4] = BossCam[0xA4 / 4];
+            BossCam[0xB4 / 4] = BossCam[0xA8 / 4];
+            BossCam[0xB8 / 4] = BossCam[0xAC / 4];
         } else {
-            gGameCamera[0xD4 / 4] = CamSpring(&gGameCamera[0xD8 / 4], gGameCamera[0xD4 / 4], dist,
+            BossCam[0xD4 / 4] = CamSpring(&BossCam[0xD8 / 4], BossCam[0xD4 / 4], dist,
                                                         CAMMAXDISTVEL, CAMDISTACCEL);
         }
         for (i = 0; i < 3; i++) {
-            (gGameCamera + i)[0xBC / 4] = CamSpring(
-                &(gGameCamera + i)[0xC8 / 4], (gGameCamera + i)[0xBC / 4], d[i],
+            (BossCam + i)[0xBC / 4] = CamSpring(
+                &(BossCam + i)[0xC8 / 4], (BossCam + i)[0xBC / 4], d[i],
                 CAMMAXDIRVEL, CAMDIRACCEL);
         }
-        gGameCamera[0xA4 / 4] = gGameCamera[0xBC / 4] * gGameCamera[0xD4 / 4] + gGameCamera[0xB0 / 4];
-        gGameCamera[0xA8 / 4] = gGameCamera[0xC0 / 4] * gGameCamera[0xD4 / 4] + gGameCamera[0xB4 / 4];
-        gGameCamera[0xAC / 4] = gGameCamera[0xC4 / 4] * gGameCamera[0xD4 / 4] + gGameCamera[0xB8 / 4];
+        BossCam[0xA4 / 4] = BossCam[0xBC / 4] * BossCam[0xD4 / 4] + BossCam[0xB0 / 4];
+        BossCam[0xA8 / 4] = BossCam[0xC0 / 4] * BossCam[0xD4 / 4] + BossCam[0xB4 / 4];
+        BossCam[0xAC / 4] = BossCam[0xC4 / 4] * BossCam[0xD4 / 4] + BossCam[0xB8 / 4];
     }
     if (AuxLevels & 0x10) {
         sprintf(buf, " ATN:%.2Lf %.2Lf %.2Lf", pos[0], pos[1], pos[2]);
         len = strlen(buf) + 2;
         if (AuxLevels & 1) {
             xyprintfc(0xFFFF00, 0x3F - len, 0x22, " REF:%.2f %.2f %.2f",
-                        gGameCamera[0xB0 / 4], gGameCamera[0xB4 / 4], gGameCamera[0xB8 / 4]);
+                        BossCam[0xB0 / 4], BossCam[0xB4 / 4], BossCam[0xB8 / 4]);
             xyprintfc(0xFFFF00, 0x3F - len, 0x23, buf);
         }
     }
@@ -940,28 +940,28 @@ void BossCameraStart(void) {
     bosscam_data *p;
     f32 *q;
 
-    gBossCamParams = gCurLevel->bosscam;
-    if (gBossCamParams != NULL) {
-        gBossCamParams->cosmaxyaw = cos(gBossCamParams->maxyaw);
-        p = gBossCamParams;
+    BossCamData = gCurLevel->bosscam;
+    if (BossCamData != NULL) {
+        BossCamData->cosmaxyaw = cos(BossCamData->maxyaw);
+        p = BossCamData;
         q = &p->maxpdist;
         if (0.0f == *q) {
             *q = p->maxdist;
         }
-        if (gBossCamParams->maxattn[1] >= 999998.0) {
-            gBossCamParams->maxattn[0] = gBossCamParams->minattn[0];
-            gBossCamParams->maxattn[1] = gBossCamParams->minattn[1];
-            gBossCamParams->maxattn[2] = gBossCamParams->minattn[2];
+        if (BossCamData->maxattn[1] >= 999998.0) {
+            BossCamData->maxattn[0] = BossCamData->minattn[0];
+            BossCamData->maxattn[1] = BossCamData->minattn[1];
+            BossCamData->maxattn[2] = BossCamData->minattn[2];
         }
-        gGameCamera[0xDC / 4] = 1.5 * gBossCamParams->maxpdist;
+        BossCam[0xDC / 4] = 1.5 * BossCamData->maxpdist;
         if (newcam != 0) {
-            gGameCamera[0xDC / 4] *= BOSS_DIST_FACTOR;
+            BossCam[0xDC / 4] *= BOSS_DIST_FACTOR;
         }
     }
-    gGameCamera[0x100 / 4] = gGameCamera[0xD8 / 4] = gGameCamera[0xD4 / 4] =
-        gGameCamera[0xD0 / 4] = gGameCamera[0xCC / 4] = gGameCamera[0xC8 / 4] =
-        gGameCamera[0xC4 / 4] = gGameCamera[0xC0 / 4] = gGameCamera[0xBC / 4] =
-        gGameCamera[0x108 / 4] = gGameCamera[0xF8 / 4] = gGameCamera[0xF0 / 4] = 0.0f;
+    BossCam[0x100 / 4] = BossCam[0xD8 / 4] = BossCam[0xD4 / 4] =
+        BossCam[0xD0 / 4] = BossCam[0xCC / 4] = BossCam[0xC8 / 4] =
+        BossCam[0xC4 / 4] = BossCam[0xC0 / 4] = BossCam[0xBC / 4] =
+        BossCam[0x108 / 4] = BossCam[0xF8 / 4] = BossCam[0xF0 / 4] = 0.0f;
 }
 
 f32 GetPlayerViewDist(f32 *cam) {
@@ -981,8 +981,8 @@ f32 GetPlayerViewDist(f32 *cam) {
             v[1] = p->col_pos[1] + p->dpos[1];
             v[2] = p->col_pos[2] + p->dpos[2];
             r = p->col_height;
-            MulBodyVecMat4(v, gPlayerViewPos, cam);
-            d = PointViewDist(gPlayerViewPos, r);
+            MulBodyVecMat4(v, piv_xpt, cam);
+            d = PointViewDist(piv_xpt, r);
             if (d < best) {
                 best = d;
             }
@@ -997,7 +997,7 @@ static inline void scaleVec(f32* v, f64 s) {
     v[2] *= s;
 }
 void GetBossAvgPos(f32* out, f32* minIn, f32* maxIn, s32 mode, f32 t) {
-    f32* target = (f32*)((u8 *)gBossObj + 0x4C);
+    f32* target = (f32*)((u8 *)BossCritInst + 0x4C);
     f32 lo[3];
     f32 hi[3];
     s32 i;
@@ -1102,9 +1102,9 @@ f32 GetActualAvgVec(f32 *out, f32 *pos, s32 flag)
       {
         continue;
       }
-      d[0] = pos[0] - (*((f32 *) ((u8 *)gBossObj + 0x4C)));
-      d[1] = pos[1] - (*((f32 *) ((u8 *)gBossObj + 0x50)));
-      d[2] = pos[2] - (*((f32 *) ((u8 *)gBossObj + 0x54)));
+      d[0] = pos[0] - (*((f32 *) ((u8 *)BossCritInst + 0x4C)));
+      d[1] = pos[1] - (*((f32 *) ((u8 *)BossCritInst + 0x50)));
+      d[2] = pos[2] - (*((f32 *) ((u8 *)BossCritInst + 0x54)));
     }
     else
     {
@@ -1184,7 +1184,7 @@ f32 GetActualAvgVec(f32 *out, f32 *pos, s32 flag)
       }
       if (__fabs(((a1 - a2) > 3.141592654) ? ((a1 - a2) - 6.283185308) : (((a1 - a2) <= (-3.141592654)) ? (6.283185308 + (a1 - a2)) : (a1 - a2))) > (0.005555555555555556 * (3.141592654 * BOSS_MIN_FLIP_ANGLE)))
       {
-        if (__fabs(((gGameCamera[0xEC / 4] - angle) > 3.141592654) ? ((gGameCamera[0xEC / 4] - angle) - 6.283185308) : (((gGameCamera[0xEC / 4] - angle) <= (-3.141592654)) ? (6.283185308 + (gGameCamera[0xEC / 4] - angle)) : (gGameCamera[0xEC / 4] - angle))) > 1.570796327)
+        if (__fabs(((BossCam[0xEC / 4] - angle) > 3.141592654) ? ((BossCam[0xEC / 4] - angle) - 6.283185308) : (((BossCam[0xEC / 4] - angle) <= (-3.141592654)) ? (6.283185308 + (BossCam[0xEC / 4] - angle)) : (BossCam[0xEC / 4] - angle))) > 1.570796327)
         {
           angle = ((3.141592654 + angle) > 3.141592654) ? ((3.141592654 + angle) - 6.283185308) : (((3.141592654 + angle) <= (-3.141592654)) ? (6.283185308 + (3.141592654 + angle)) : (3.141592654 + angle));
         }
@@ -1202,10 +1202,10 @@ f32 GetActualAvgVec(f32 *out, f32 *pos, s32 flag)
   return total;
 }
 
-void GameCameraInit(void) {
-    gGameCamera = (f32 *)gGameCameraData;
-    gBossCamActive = 0;
-    CamReset((NcCamera *)gGameCamera);
+void BossCameraInit(void) {
+    BossCam = (f32 *)BossCamera;
+    BossCameraMode = 0;
+    CamReset((NcCamera *)BossCam);
     gCameraWindowScaleY = 1.0f;
     gCameraWindowScaleX = 1.0f;
 }

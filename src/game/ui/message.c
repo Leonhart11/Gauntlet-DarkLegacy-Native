@@ -857,7 +857,7 @@ void draw_fullscreen_inventory(void) {
 #pragma dont_inline on
 static void ScreenSaverStartWeap(s32 idx) {
     ssave_weap[idx].node = (void *)MBNewNode(saverroot, 0, 0);
-    ssave_weap[idx].anim.root = AtreeInit(AtreeMatch((atreelist *)sPowerupsBuf, ssave_desc[idx], 0), &ssave_weap[idx].anim, 0, 0);
+    ssave_weap[idx].anim.root = AtreeInit(AtreeMatch((atreelist *)powerup_anim, ssave_desc[idx], 0), &ssave_weap[idx].anim, 0, 0);
     if (ssave_weap[idx].anim.root != NULL && ssave_weap[idx].anim.root->obj != NULL) {
         MBNodeSetParent((mbnode *)ssave_weap[idx].anim.root->obj, (mbnode *)ssave_weap[idx].node);
     }
@@ -1072,8 +1072,8 @@ void ScreenSaver(void) {
     while (changed == 0) {
         serve_busy(-1);
         ClockOncePerFrame();
-        if (sPowerupsBuf != NULL) {
-            DoTexMods(sPowerupsBuf);
+        if (powerup_anim != NULL) {
+            DoTexMods(powerup_anim);
         }
         for (i = 0; i < 4; i++) {
             ScreenSaverUpdateWeap(i);

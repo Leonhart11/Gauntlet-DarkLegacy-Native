@@ -53,8 +53,8 @@ struct WORLDPSYS {
     /* 0x07 */ u8 _pad7[0x138 - 7];
 };
 
-/* sWorldNameAndInfo2 and gWorldInfo as one block: the code addresses gWorldInfo
- * at +0xE4 from sWorldNameAndInfo2's address (InitWorlds: stw r3,228(r4)). */
+/* WorldDir and gWorldInfo as one block: the code addresses gWorldInfo
+ * at +0xE4 from WorldDir's address (InitWorlds: stw r3,228(r4)). */
 typedef struct WorldStaticsView {
     /* 0x00 */ char name[64];       /* world directory name (StartWorldLoad) */
     /* 0x40 */ WorldInfo colinfo;   /* WorldInfo of the "colworlds" file */
@@ -63,7 +63,7 @@ typedef struct WorldStaticsView {
 
 /* .bss: the world name and the colworlds WorldInfo (0x8028C9A8, 0xE4 bytes),
  * then gWorldInfo. */
-static char sWorldNameAndInfo2[64 + sizeof(WorldInfo)]; /* name, then colinfo at 0x8028C9E8 */
+static char WorldDir[64 + sizeof(WorldInfo)]; /* name, then colinfo at 0x8028C9E8 */
 WorldInfo gWorldInfo;                   /* 0x8028CA8C */
 
 /* .sbss, laid out in reverse definition order (world_load_state lowest). */
@@ -72,20 +72,20 @@ WorldInfo gWorldInfo;                   /* 0x8028CA8C */
 s32    gWinPacketBase;
 s32    gWinPacketEnd;
 char   gDmaNullPacket[4];
-void*  loaded_world;     /* "worlds" file buffer                        */
-void*  loaded_colworld;  /* "colworlds" file buffer; StartWorldLoad sets it to 0 */
-WorldObj* world_objects; /* gWorldInfo.wobjs                            */
-WorldObj* colworld_objects;  /* colinfo.wobjs                           */
-void*  world_root0;      /* scene root of the worlds tree               */
-void*  world_root1;      /* scene root of the colworlds tree            */
-void*  world_default_root;  /* parent for objects without a parent (NewWorldObject) */
-s32    worldcol_mem_size;   /* bytes: "worlds" buffer  */
+void*  WorldHeader;     /* "worlds" file buffer                        */
+void*  ColWorldHeader;  /* "colworlds" file buffer; StartWorldLoad sets it to 0 */
+WorldObj* WorldBase; /* gWorldInfo.wobjs                            */
+WorldObj* ColWorldBase;  /* colinfo.wobjs                           */
+void*  WorldRoot;      /* scene root of the worlds tree               */
+void*  ColWorldRoot;      /* scene root of the colworlds tree            */
+void*  CurWorldRoot;  /* parent for objects without a parent (NewWorldObject) */
+s32    world_mem_size;   /* bytes: "worlds" buffer  */
 s32    worldanim_mem_size;  /* bytes: "anim" buffer    */
 s32    worldobj_mem_size;   /* bytes: world model slot */
 MLFILE* world_finfo;     /* read of "worlds"/"colworlds"                */
-float* world_init_pos;     /* snapshot: x/y/z per object                */
-s32*   world_init_parents;     /* snapshot: parent per object           */
-s32    WorldDisplay;     /* bit 0 shows world_root0, bit 1 world_root1  */
+float* WorldInitPos;     /* snapshot: x/y/z per object                */
+s32*   WorldMBFlags;     /* snapshot: parent per object           */
+s32    WorldDisplay;     /* bit 0 shows WorldRoot, bit 1 ColWorldRoot  */
 MLFILE* atree_finfo;     /* read of "anim"                              */
 s32    world_load_state; /* LoadWorldDone state: -1 none, 0..5, 100    */
 
@@ -291,7 +291,7 @@ s32 DoWorldAnimSub(struct worldanim* wa, void** panim, u8* animBase) {
  * `point` and closer than `maxdist`, or NULL. The distance is the inlined
  * sqrt: frsqrte and four Newton steps. */
 struct mbnode* FindWorldAnimNode(f32* point, f32 maxdist) {
-    WorldStaticsView* base = (WorldStaticsView*)sWorldNameAndInfo2;
+    WorldStaticsView* base = (WorldStaticsView*)WorldDir;
     WorldObj* obj;
     WorldObj* best = NULL;
     f32 bestd = maxdist;
@@ -341,17 +341,17 @@ void InitWorlds(void) {
     register WorldStaticsView* statics;
 
     zero = 0;
-    statics = (WorldStaticsView*)sWorldNameAndInfo2;
-    world_root0 = (void*)zero;
-    world_root1 = (void*)zero;
-    loaded_world = (void*)zero;
-    loaded_colworld = (void*)zero;
+    statics = (WorldStaticsView*)WorldDir;
+    WorldRoot = (void*)zero;
+    ColWorldRoot = (void*)zero;
+    WorldHeader = (void*)zero;
+    ColWorldHeader = (void*)zero;
     statics->info.model = -1;
     statics->colinfo.model = -1;
     statics->info.inited = zero;
     statics->colinfo.inited = zero;
-    world_init_parents = (s32*)zero;
-    world_init_pos = (float*)zero;
+    WorldMBFlags = (s32*)zero;
+    WorldInitPos = (float*)zero;
 }
 
 /* ResetWorlds: create the two scene-root nodes under `parent` (default
@@ -360,8 +360,8 @@ void ResetWorlds(void* parent) {
     if (parent == 0) {
         parent = MBObjectParentNode;
     }
-    world_root0 = MBNewNode(parent, unitmat, 1);
-    world_root1 = MBNewNode(parent, unitmat, 1);
+    WorldRoot = MBNewNode(parent, unitmat, 1);
+    ColWorldRoot = MBNewNode(parent, unitmat, 1);
 }
 
 /* Snapshot of each object's parent and position, inlined into NewWorld.
@@ -369,21 +369,21 @@ void ResetWorlds(void* parent) {
 static inline void WorldSaveInitState(void) {
     s32 i;
     s32 memBase;
-    WorldStaticsView* base = (WorldStaticsView*)sWorldNameAndInfo2;
+    WorldStaticsView* base = (WorldStaticsView*)WorldDir;
     WorldObj** wobjsp;
 
     memBase = mlmMemUsed;
-    world_init_parents = AllocMem(*(s32*)loaded_world * 4);
-    world_init_pos = AllocMem(*(s32*)loaded_world * 12);
+    WorldMBFlags = AllocMem(*(s32*)WorldHeader * 4);
+    WorldInitPos = AllocMem(*(s32*)WorldHeader * 12);
     /* Through wobjsp: the code keeps &wobjs in a register and reloads the
      * array base for every store; base->info.wobjs[i] changes the loop. */
     wobjsp = &base->info.wobjs;
     for (i = 0; i < base->info.nwobjs; i++) {
-        world_init_parents[i] =
+        WorldMBFlags[i] =
             (s32)(*wobjsp)[i].parent;
-        ((f32 (*)[3])world_init_pos)[i][0] = (*wobjsp)[i].pos[0];
-        ((f32 (*)[3])world_init_pos)[i][1] = (*wobjsp)[i].pos[1];
-        ((f32 (*)[3])world_init_pos)[i][2] = (*wobjsp)[i].pos[2];
+        ((f32 (*)[3])WorldInitPos)[i][0] = (*wobjsp)[i].pos[0];
+        ((f32 (*)[3])WorldInitPos)[i][1] = (*wobjsp)[i].pos[1];
+        ((f32 (*)[3])WorldInitPos)[i][2] = (*wobjsp)[i].pos[2];
     }
     bulletproof_printf("---- ALLOC World Save State [%dK]\n", (mlmMemUsed - memBase) >> 10);
 }
@@ -395,27 +395,27 @@ void NewWorld(void) {
     WorldStaticsView* base;
 
     WorldDisplay = 0;
-    base = (WorldStaticsView*)sWorldNameAndInfo2;
-    if (loaded_world != 0) {
-        world_objects = InitWorldInfo(&base->info, loaded_world);
+    base = (WorldStaticsView*)WorldDir;
+    if (WorldHeader != 0) {
+        WorldBase = InitWorldInfo(&base->info, WorldHeader);
         WorldSaveInitState();
-        world_default_root = world_root0;
-        CreateWorldNode(world_objects, world_objects, 0);
-        MBTreeSetFlags(world_root0, 0x1000, 1);
+        CurWorldRoot = WorldRoot;
+        CreateWorldNode(WorldBase, WorldBase, 0);
+        MBTreeSetFlags(WorldRoot, 0x1000, 1);
         WorldDisplay = 1;
     } else {
-        world_objects = 0;
+        WorldBase = 0;
     }
 
-    if (loaded_colworld != 0) {
-        colworld_objects = InitWorldInfo(&base->colinfo, loaded_colworld);
-        world_default_root = world_root1;
-        CreateWorldNode(colworld_objects, colworld_objects, 0);
-        MBTreeSetAltTex(world_root1, -2,
+    if (ColWorldHeader != 0) {
+        ColWorldBase = InitWorldInfo(&base->colinfo, ColWorldHeader);
+        CurWorldRoot = ColWorldRoot;
+        CreateWorldNode(ColWorldBase, ColWorldBase, 0);
+        MBTreeSetAltTex(ColWorldRoot, -2,
                         base->info.whitetex, 1);
         WorldDisplay = 2;
     } else {
-        colworld_objects = 0;
+        ColWorldBase = 0;
     }
 
     WorldDisplay = WorldDisplay - 1;
@@ -426,9 +426,9 @@ void NewWorld(void) {
  * (clearing flag bits 0x3CE00000), and rewind every animation track that has
  * a sequence to frame 0. */
 void WorldRestoreInitState(void) {
-    WorldStaticsView* base = (WorldStaticsView*)sWorldNameAndInfo2;
+    WorldStaticsView* base = (WorldStaticsView*)WorldDir;
 
-    if ((world_init_parents == 0) || (world_init_pos == 0)) {
+    if ((WorldMBFlags == 0) || (WorldInitPos == 0)) {
         return;
     }
     {
@@ -436,13 +436,13 @@ void WorldRestoreInitState(void) {
         s32 i;
         for (i = 0; i < base->info.nwobjs; i++) {
             (*wobjsp)[i].flags &= 0xC31FFFFF;
-            (*wobjsp)[i].parent = ((WorldObj**)world_init_parents)[i];
+            (*wobjsp)[i].parent = ((WorldObj**)WorldMBFlags)[i];
             (*wobjsp)[i].pos[0] =
-                world_init_pos[i * 3];
+                WorldInitPos[i * 3];
             (*wobjsp)[i].pos[1] =
-                world_init_pos[i * 3 + 1];
+                WorldInitPos[i * 3 + 1];
             (*wobjsp)[i].pos[2] =
-                world_init_pos[i * 3 + 2];
+                WorldInitPos[i * 3 + 2];
         }
         for (i = 0; i < base->info.nworldanims; i++) {
             if (base->info.animdata[i].seq != NULL) {
@@ -455,7 +455,7 @@ void WorldRestoreInitState(void) {
 /* ToggleWorldDisplay: step WorldDisplay 1 -> 2 -> 3 -> 1 (always 1 without a
  * colworlds file) and show/hide the two scene roots by its low two bits. */
 void ToggleWorldDisplay(void) {
-    if (loaded_colworld != 0) {
+    if (ColWorldHeader != 0) {
         switch (WorldDisplay) {
         default: WorldDisplay = 1; break;
         case 1:  WorldDisplay = 2; break;
@@ -465,18 +465,18 @@ void ToggleWorldDisplay(void) {
     } else {
         WorldDisplay = 1;
     }
-    if (world_root0 != 0) {
+    if (WorldRoot != 0) {
         if (WorldDisplay & 1) {
-            MBTreeClearFlags(world_root0, 2, 0);
+            MBTreeClearFlags(WorldRoot, 2, 0);
         } else {
-            MBTreeSetFlags(world_root0, 2, 0);
+            MBTreeSetFlags(WorldRoot, 2, 0);
         }
     }
-    if (world_root1 != 0) {
+    if (ColWorldRoot != 0) {
         if (WorldDisplay & 2) {
-            MBTreeClearFlags(world_root1, 2, 0);
+            MBTreeClearFlags(ColWorldRoot, 2, 0);
         } else {
-            MBTreeSetFlags(world_root1, 2, 0);
+            MBTreeSetFlags(ColWorldRoot, 2, 0);
         }
     }
 }
@@ -527,16 +527,16 @@ typedef struct WorldNameRef {
  * Returns 1 when done (state 5, 100 or -1). */
 s32 LoadWorldDone(s32 arg) {
     WorldNameRef load;
-    load.base = (WorldStaticsView*)sWorldNameAndInfo2;
+    load.base = (WorldStaticsView*)WorldDir;
 
     if (world_load_state < 0)
         return 1;
     switch (world_load_state) {
     case 0:
-        if (loaded_world != 0) {
+        if (WorldHeader != 0) {
             s32 size = FileSize(load.base->name, "worlds");
             world_finfo = StartFileRead(load.base->name, "worlds", 0, size,
-                                         loaded_world, BGLoadWorldFile);
+                                         WorldHeader, BGLoadWorldFile);
             world_load_state = 1;
         } else {
             world_load_state = 2;
@@ -545,16 +545,16 @@ s32 LoadWorldDone(s32 arg) {
     case 1:
         if (world_finfo->done != FINFO_IN_USE) {
             if (arg == 0)
-                sSetupWorldHeader(loaded_world);
+                sSetupWorldHeader(WorldHeader);
             world_finfo->done = FINFO_FREE;
             world_load_state = arg ? 100 : 2;
         }
         break;
     case 2:
-        if (loaded_colworld != 0) {
+        if (ColWorldHeader != 0) {
             s32 size = FileSize(load.base->name, "colworlds");
             world_finfo = StartFileRead(load.base->name, "colworlds", 0, size,
-                                         loaded_colworld, BGLoadWorldFile);
+                                         ColWorldHeader, BGLoadWorldFile);
             world_load_state = 3;
         } else {
             world_load_state = 4;
@@ -563,7 +563,7 @@ s32 LoadWorldDone(s32 arg) {
     case 3:
         if (world_finfo->done != FINFO_IN_USE) {
             if (arg == 0)
-                sSetupWorldHeader(loaded_colworld);
+                sSetupWorldHeader(ColWorldHeader);
             world_finfo->done = FINFO_FREE;
             world_load_state = arg ? 100 : 4;
         }
@@ -602,8 +602,8 @@ s32 StartWorldLoad(char* name) {
     s32 memBase;
     WorldNameRef load;
     s32 size;
-    load.base = (WorldStaticsView*)sWorldNameAndInfo2;
-    worldcol_mem_size = 0;
+    load.base = (WorldStaticsView*)WorldDir;
+    world_mem_size = 0;
     worldanim_mem_size = 0;
     worldobj_mem_size = 0;
     if (name != 0 && FileExists(name, "worlds") != 0) {
@@ -613,15 +613,15 @@ s32 StartWorldLoad(char* name) {
         memBase = mlmMemUsed;
         bulletproof_printf("----- WORLD %s, MEM: %d -> ", name, memBase);
         size = FileSize(name, "worlds");
-        loaded_world = AllocMem(size);
+        WorldHeader = AllocMem(size);
         world_load_state = 0;
-        worldcol_mem_size += size;
+        world_mem_size += size;
     } else {
         world_load_state = -1;
         return -1;
     }
     load.base->info.whitetex = 0;
-    loaded_colworld = 0;
+    ColWorldHeader = 0;
     strcpy(load.base->name, name);
     if (FileExists(name, "anim") != 0) {
         size = FileSize(name, "anim");
@@ -684,14 +684,14 @@ static inline WorldObj* sFindWorldObj(WorldObj* node, char* name) {
         }
         index = node->childidx;
         if (index >= 0) {
-            WorldObj* r = FindWorldObject(&world_objects[index], name);
+            WorldObj* r = FindWorldObject(&WorldBase[index], name);
             if (r != 0) {
                 return r;
             }
         }
         index = node->nextidx;
         if (index >= 0) {
-            node = &world_objects[index];
+            node = &WorldBase[index];
         } else {
             return 0;
         }
@@ -701,7 +701,7 @@ static inline WorldObj* sFindWorldObj(WorldObj* node, char* name) {
 
 /* FindWORLDOBJ: find an object by name in the worlds tree. */
 WorldObj* FindWORLDOBJ(char* name) {
-    return sFindWorldObj(world_objects, name);
+    return sFindWorldObj(WorldBase, name);
 }
 
 /* FindWorldObject: by-name search of `node`, its siblings and their subtrees. */
@@ -710,12 +710,12 @@ WorldObj* FindWorldObject(WorldObj* node, char* name) {
         if (strcmp(name, node->desc) == 0)
             return node;
         if (node->childidx >= 0) {
-            WorldObj* r = FindWorldObject(&world_objects[node->childidx], name);
+            WorldObj* r = FindWorldObject(&WorldBase[node->childidx], name);
             if (r != 0)
                 return r;
         }
         if (node->nextidx >= 0) {
-            node = &world_objects[node->nextidx];
+            node = &WorldBase[node->nextidx];
         } else {
             return 0;
         }
@@ -735,7 +735,7 @@ WorldObj* InitWorldInfo(WorldInfo* wi, void* data) {
     u8* base = (u8*)data;
     f32* fblob = (f32*)data;
     s32 memBase = mlmMemUsed;
-    WorldStaticsView* wg = (WorldStaticsView*)sWorldNameAndInfo2;
+    WorldStaticsView* wg = (WorldStaticsView*)WorldDir;
     s32 i;
     s32 k;
     s32 n;
@@ -1108,7 +1108,7 @@ static inline s32 GetWorldPsysIdx(s8 id, WorldStaticsView* base, struct WORLDPSY
  * start its particle system on the object's node (direction: the negated
  * normal of its first collision triangle, if any). Shows the node. */
 s32 WorldPsysActivate(WorldObj* obj) {
-    WorldStaticsView* base = (WorldStaticsView*)sWorldNameAndInfo2;
+    WorldStaticsView* base = (WorldStaticsView*)WorldDir;
     char* tag;
     s32 i;
     f32 pos[3];
@@ -1159,7 +1159,7 @@ void* NewWorldObject(WorldObj* obj, WorldObj* parent) {
     void* p;
     WorldObj* tmp;
     if (parent == 0)
-        p = world_default_root;
+        p = CurWorldRoot;
     else
         p = parent->nodeptr;
     node = (void *)MBNewNode(p, 0, 1);

@@ -23,12 +23,12 @@ struct Player;
 struct Item;
 struct worldobj;
 
-/* Camera/lookout waypoint record: Xbox LOOKOUT (misc.h, 0x6C) = {OBJGRP objgrp;
+/* Camera/lookout waypoint record: Xbox struct LOOKOUT (misc.h, 0x6C) = {OBJGRP objgrp;
  * s16 next; s16 param}.  The OBJGRP members are spelled out here; AddLocatorInstList
  * fills worldmat through add_arrow's matrix argument.  An embedded `OBJGRP objgrp`
  * builds the same main.dol (tested), but also needs the field accesses in
  * enemy.c and critter.c changed. */
-typedef struct LookoutParam {
+typedef struct LOOKOUT {
     /* 0x00 */ f32 worldmat[4][4]; /* == OBJGRP.worldmat; [3][0..2] = position */
     /* 0x40 */ f32 attn_pos[4];    /* == OBJGRP.attn_pos */
     /* 0x50 */ f32 coll_pos[4];    /* == OBJGRP.coll_pos */
@@ -36,7 +36,7 @@ typedef struct LookoutParam {
     /* 0x64 */ s32 flags;          /* == OBJGRP.flags */
     /* 0x68 */ s16 next;
     /* 0x6A */ s16 param;
-} LookoutParam; /* 0x6C */
+} LOOKOUT; /* 0x6C */
 
 /* Per-type static item description (WORLDINFO iteminfo table, worlds.ps2). */
 typedef struct iteminfodata {
@@ -163,7 +163,7 @@ typedef struct enemydata {
     /* 0x0C */ f32 rad;         /* scaled by gCurLevel->ene_visrad into
                                  * Enemy.sight and Critter.visrad            */
     /* 0x10 */ s16 interval;    /* 0.1 * interval -> Enemy.idle_time (1 -> 0) */
-    /* 0x12 */ s16 pickup;      /* sItems index -> Enemy/Critter.gotitem     */
+    /* 0x12 */ s16 pickup;      /* Items index -> Enemy/Critter.gotitem     */
 } enemydata; /* 0x14 */
 
 /* ITEM_TRIGGER (info->type 5).  PDB triggerdata, misc.h Id=3294. */
@@ -205,7 +205,7 @@ typedef struct exitdata {
 
 /* ITEM_OBSTICLE (info->type 10).  PDB obsticledata, misc.h Id=3332. */
 typedef struct obsticledata {
-    /* 0x00 */ s16 subtype;    /* CollectSafeRocks, guarded by
+    /* 0x00 */ s16 subtype;    /* SafeRockSetup, guarded by
                                 * info->type == 10, compares it as an s16
                                 * against 0x29                              */
     /* 0x02 */ s16 strength;    /* EnemyItemCollision case 10 gates on `> 0` */
@@ -290,68 +290,68 @@ typedef struct Item {
 
 
 
-extern iteminfo* sDeathItemInfo;
-extern void* sItemsRootNode;
+extern iteminfo* chest_gold_info;
+extern void* ItemRootNode;
 extern f32 gSafeRockBlastOrigin[3];
 /* per-player see-thru state (player.c do_see_thru, abort_player) */
-extern struct atree gSeeThruAtree[4];
-extern struct mbnode* gSeeThruSavedNode[4];
-extern s32 gSeeThruItemParent[4];
-extern Item* gSeeThruItem[4];
-extern s32 gSeeThruAnim[4];
-extern void* gSeeThruObj[4];
-extern WorldObj* sItemWobjTargets[150];
-extern f32 gThermometerPos[3];
-extern LookoutParam sLookoutParams[20];
-extern f32 sPlayerStartPositions[14][3];
-extern s32 sNumItems;
-extern s32 gNextItemIdx;
-extern Item* sSpecialItem10;
-extern s32 sWeaponsHandle;
-extern s32 sPowerupsHandle;
+extern struct atree seethru_atree[4];
+extern struct mbnode* seethru_node[4];
+extern s32 seethru_parent[4];
+extern Item* seethru_chest[4];
+extern s32 seethru_contents[4];
+extern void* seethru_frame[4];
+extern WorldObj* item_wobjs[150];
+extern f32 RunePos[3];
+extern LOOKOUT Lookouts[20];
+extern f32 PlayerInitStartPos[14][3];
+extern s32 NumItems;
+extern s32 FirstEmptyItem;
+extern Item* RuneItem;
+extern s32 weapon_model;
+extern s32 powerup_model;
 extern f32 debugcam_item_dist_sq;
-extern s32 sNumItemWobjs;
-extern s32 sMusicSubState;
-extern s32 sMusicSubIndex;
-extern s32 sNumLookoutParams;
-extern s32 sPreviousSafeRockCount;
-extern s32 sSafeRockCount;
+extern s32 num_item_wobjs;
+extern s32 attn_change_now;
+extern s32 attn_area;
+extern s32 NumLookouts;
+extern s32 DidRockFly;
+extern s32 DoRockFly;
+extern s32 no_enemy_slot;
+extern s32 OnRotator;
+extern s32 MaxLevelCoins;
+extern s32 MaxItems;
+extern s32 NumMilestones;
+extern s32 NumTransmitters;
+extern s32 StartTransmitterMaxId;
+extern s32 PlayerStartMaxId;
+extern s32 cam_arrows_on;
+extern s32 milestone_arrows_on;
 extern s32 default_gen_count;
-extern s32 gCamTargetItemIdx;
-extern s32 sVisibleSumCoinCount;
-extern s32 gMaxItems;
-extern s32 sNumMilestones;
-extern s32 sNumTriggerCameras;
-extern s32 sLastTransmitter;
-extern s32 sLastPlayerStart;
-extern s32 sShownCameras;
-extern s32 sShownMilestones;
-extern s32 sUnusedResetState;
-extern Item* sSpecialItem13;
-extern s32 sUnusedItemState;
+extern Item* QuestItem;
+extern s32 trigger_special1;
 extern const char sObjectsFile[];
-extern char * sArrowObjectNames[4];
+extern char * arrow_coltab[4];
 extern s32 items_crystal_order[8];
 extern s32 gen_maxenemies[3];
 extern s32 gen_mininterval[3];
-extern s32 sItemFile1Handle;
-extern s32 sItemFile0Handle;
+extern s32 item_model2;
+extern s32 item_model;
 extern char * reason_tab[5];
 extern f32 rand_rot[8];
 extern char * potiondesc[4];
 extern s32 max_playtime[8];
 extern char * item_type_desc[14];
 extern char * item_subtype_desc[17];
-extern void* sGoodWizObj;
-extern void* sItemFile1Buf;
-extern void* sWeaponsBuf;
-extern void* sPowerupsBuf;
-extern Item * sItems;
-extern u32 sItemRandSeed;
-extern void * sChestAtree;
-extern void* sDeathIconAtree;
-extern void* sKeyringAtree;
-#define sItemFile0Buf sGoodWizObj
+extern void* item_anim;
+extern void* item_anim2;
+extern void* weapon_anim;
+extern void* powerup_anim;
+extern Item * Items;
+extern u32 RandomItemNum;
+extern void * rand_chest_gold_atree;
+extern void* death_icon_atree;
+extern void* keys_icon_atree;
+#define sItemFile0Buf item_anim
 
 void ProcessItems(void);
 void AddItemInstList(void);
@@ -370,8 +370,8 @@ void UnloadWeaponsPowerups(void);
 void LoadWeapons(void);
 void LoadPowerups(char *name);
 s32 RandItemIdx(s32 n, s32 mod, s32 advance);
-LookoutParam* FindClosestWaypoint(f32 maxDist, f32* pos, s32 all);
-LookoutParam* NextWaypoint(LookoutParam* lp);
+LOOKOUT* FindClosestWaypoint(f32 maxDist, f32* pos, s32 all);
+LOOKOUT* NextWaypoint(LOOKOUT* lp);
 s32 ShowCameras(s32 show);
 s32 ShowMilestones(s32 show);
 void LinkTriggerToCam(s32 cam, s32 id);
@@ -379,10 +379,10 @@ void RuneCamActivate(s32 a);
 void WindowCamActivate(s32 idx);
 void SumnerCamActivate(s32 a, s32 b);
 void CrystalCamActivate(void);
-s32 CollectSafeRocks(s32 *out, s32 max, s32 flag);
+s32 SafeRockSetup(s32 *out, s32 max, s32 flag);
 void SafeRockActivate(s32 idx);
 BOOL SafeRockActive(s32 idx);
-void SafeRockSetup(void);
+void DoWorldEffects(void);
 BOOL IsGoldActive(void);
 void ActivateSpecialTrigger(s32 id, s32 toEnd);
 s32 ItemLineCollide(f32 *pos, f32 *end, f32 *target, s32 first, f32 radius);
@@ -399,7 +399,7 @@ void HideExits(void);
 Item *FindExit(s32 wave);
 f32 closest_generator(f32 *pos, f32 *dir, f32 *out, Item **outObj, f32 a, f32 range);
 void print_item_info(f32 *pos);
-LookoutParam* FindLookoutParam(s32 id);
+LOOKOUT* FindLookoutParam(s32 id);
 Item *AddItem(void *info, void *mat);
 void AddItemSub(Item *obj);
 void SetSafeRock(Item *item);
@@ -431,30 +431,30 @@ void place_logic12(gendata *act, s32 idx);
 f32 print_closest_item(f32 radius, f32 *pos, Item **out);
 void update_player_milestone(struct Player *obj);
 
-/* A trigger camera (Xbox TRANSMITTER, misc.h, 0x28). */
-typedef struct Transmitter {
+/* A trigger camera (Xbox struct TRANSMITTER, misc.h, 0x28). */
+typedef struct TRANSMITTER {
     /* 0x00 */ u8 attract;
     /* 0x01 */ u8 delay;
     /* 0x02 */ s16 active;
     /* 0x04 */ f32 pos[4];
     /* 0x14 */ f32 pyr[4];
     /* 0x24 */ struct mbnode *node;
-} Transmitter; /* 0x28 */
+} TRANSMITTER; /* 0x28 */
 
 /* A path milestone (Xbox MILESTONE, misc.h). */
 typedef struct MILESTONE {
     OBJGRP objgrp;
 } MILESTONE; /* 0x68 */
 
-extern MILESTONE sMilestones[128];
-extern Transmitter sTriggerCameras[256];
-extern Transmitter *sStartCameras[14];
-extern Transmitter *sRuneCameras[3];
-extern Transmitter *sSumnerCameras[3][14];
-extern Transmitter *sWindowCameras[2];
-extern Transmitter *gStartTransmitter;
-extern Transmitter *sSpecialTransmitter;
-extern Transmitter *sCrystalCamera;
+extern MILESTONE Milestones[128];
+extern TRANSMITTER Transmitters[256];
+extern TRANSMITTER *StartTransmitterList[14];
+extern TRANSMITTER *RuneCam[3];
+extern TRANSMITTER *SumnerCam[3][14];
+extern TRANSMITTER *WindowCam[2];
+extern TRANSMITTER *StartTransmitter;
+extern TRANSMITTER *StartAttTransmitter;
+extern TRANSMITTER *CrystalCam;
 
 void HealItem(Item *o, struct Player *c, f32 unused);
 Item *WeaponItemCollide(f32 radius, f32 *from, f32 *to, f32 *hit, s32 closest, s32 owner);

@@ -721,7 +721,7 @@ void do_flyby(void) {
     if (paused != 0) {
         return;
     }
-    if (debugcam_mode != 0 || (pad_levels[0] & 0x300000)) {
+    if (newcam_mode != 0 || (pad_levels[0] & 0x300000)) {
         frozen = 1;
     }
     if (!frozen) {

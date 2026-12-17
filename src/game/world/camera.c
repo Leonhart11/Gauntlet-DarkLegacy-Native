@@ -1511,7 +1511,7 @@ void StandardCamera(s32 camIdx)
         ld_max = (f32)(24.5 - 3.33333333 * (extentDelta * k));
     }
 
-    if (gCamTargetItemIdx < 0 && targetExtent >= 1.0) {
+    if (OnRotator < 0 && targetExtent >= 1.0) {
         trans_speed = targetExtent * (f32)vb_elapsed;
         ld_max = 10.0f;
     } else {
@@ -1555,8 +1555,8 @@ void StandardCamera(s32 camIdx)
     FollowRender(camIdx, cam);
 
     if (LockCamEnable != 0 && gNumTransmitters != 0 &&
-        ((cam->radius >= cam_max_rad && gCamTargetItemIdx < 0) ||
-         ((f64)cam->radius >= 80.0 && gCamTargetItemIdx >= 0)) &&
+        ((cam->radius >= cam_max_rad && OnRotator < 0) ||
+         ((f64)cam->radius >= 80.0 && OnRotator >= 0)) &&
         (lock_zoom_in == 0 || supervisor_yaw != savedYaw)) {
         playerData = gPlayers;
         for (viewportPlayer = 0; viewportPlayer < 4;
@@ -1849,7 +1849,7 @@ static inline void getSpeedLimits(void) {
         trans_speed = 1.4999999999999996 * t + 0.25;
         ld_max = 24.5 - 3.33333333 * (t * speedRange());
     }
-    if (gCamTargetItemIdx < 0 && cam_spd >= 1.0) {
+    if (OnRotator < 0 && cam_spd >= 1.0) {
         trans_speed = cam_spd * vb_elapsed;
         ld_max = 10.0f;
     }
@@ -1980,7 +1980,7 @@ s32 someone_will_be_off_screen(s32 player) {
         }
     }
     shiftState(b, ((CameraStateView *)base)->cameras[5].a_mode);
-    if (b->radius < cam_max_rad || (b->radius < 80.0 && gCamTargetItemIdx != 0)) {
+    if (b->radius < cam_max_rad || (b->radius < 80.0 && OnRotator != 0)) {
         ret = 0;
     }
     return ret;
@@ -2082,7 +2082,7 @@ s32 screen_limitation(s32 player, f32 *move) {
 
     if (x > MIN_X && x < MAX_X && y > MIN_Y && y < MAX_Y) {
         if (gCameraTargetCount > 1 && (prev[0] <= MIN_X || prev[0] >= MAX_X || prev[1] <= MIN_Y || prev[1] >= MAX_Y) &&
-            (mgr->cameras[0].radius >= 80.0 || gCamTargetItemIdx < 0)) {
+            (mgr->cameras[0].radius >= 80.0 || OnRotator < 0)) {
             LockCameraCopy(60, 1);
         }
         return 1;
@@ -2091,7 +2091,7 @@ s32 screen_limitation(s32 player, f32 *move) {
     if (prev[0] > MIN_X && prev[0] < MAX_X && x > MIN_X && x < MAX_X &&
         fabsf_inline(prev[1] - MboxWinPtr->vcenter) > fabsf_inline(y - MboxWinPtr->vcenter)) {
         if (gCameraTargetCount > 1 && (prev[1] <= MIN_Y || prev[1] >= MAX_Y) &&
-            (mgr->cameras[0].radius >= 80.0 || gCamTargetItemIdx < 0)) {
+            (mgr->cameras[0].radius >= 80.0 || OnRotator < 0)) {
             LockCameraCopy(60, 1);
         }
         return 2;
@@ -2100,7 +2100,7 @@ s32 screen_limitation(s32 player, f32 *move) {
     if (prev[1] > MIN_Y && prev[1] < MAX_Y && y > MIN_Y && y < MAX_Y &&
         fabsf_inline(prev[0] - MboxWinPtr->hcenter) > fabsf_inline(x - MboxWinPtr->hcenter)) {
         if (gCameraTargetCount > 1 && (prev[0] <= MIN_X || prev[0] >= MAX_X) &&
-            (mgr->cameras[0].radius >= 80.0 || gCamTargetItemIdx < 0)) {
+            (mgr->cameras[0].radius >= 80.0 || OnRotator < 0)) {
             LockCameraCopy(60, 1);
         }
         return 3;
@@ -2109,7 +2109,7 @@ s32 screen_limitation(s32 player, f32 *move) {
     if (fabsf_inline(prev[1] - MboxWinPtr->vcenter) > fabsf_inline(y - MboxWinPtr->vcenter) &&
         fabsf_inline(prev[0] - MboxWinPtr->hcenter) > fabsf_inline(x - MboxWinPtr->hcenter)) {
         if (gCameraTargetCount > 1 && (prev[0] <= MIN_X || prev[0] >= MAX_X || prev[1] <= MIN_Y || prev[1] >= MAX_Y) &&
-            (mgr->cameras[0].radius >= 80.0 || gCamTargetItemIdx < 0)) {
+            (mgr->cameras[0].radius >= 80.0 || OnRotator < 0)) {
             LockCameraCopy(60, 1);
         }
         return 4;
@@ -2183,7 +2183,7 @@ s32 screen_limitation(s32 player, f32 *move) {
         if (gBossType < 0) {
             someone_will_be_off_screen(player);
         }
-        if ((gCamTargetItemIdx < 0 && mgr->cameras[0].radius >= cam_max_rad) || (gCamTargetItemIdx >= 0 && mgr->cameras[0].radius >= 80.0)) {
+        if ((OnRotator < 0 && mgr->cameras[0].radius >= cam_max_rad) || (OnRotator >= 0 && mgr->cameras[0].radius >= 80.0)) {
             if (cam_spd >= 0.85) {
                 if (gBossType >= 0) {
                     if (gCameraTargetCount > 1) {
@@ -2311,7 +2311,7 @@ void init_game_cam(s32 reset)
   f32 dx;
   cam_start_event = -1;
   cam_start_event_step = -1;
-  gCamTargetItemIdx = -1;
+  OnRotator = -1;
   player = gPlayers;
   for (tries = 0; tries < 4; tries++, player++)
   {
@@ -2381,7 +2381,7 @@ void init_game_cam(s32 reset)
   supervisor_yaw = yaw_off[cam_dir];
   if (gNumTransmitters != 0)
   {
-    gStartTransmitter->active = 0;
+    StartTransmitter->active = 0;
     receive_yaw(0, 0.5f);
     game_cam_pitch = supervisor_pitch;
     cam0->pyr[0] = game_cam_pitch;
@@ -2457,19 +2457,19 @@ void init_game_cam(s32 reset)
 
   cam1->state = 1;
   cam2 = (Camera *) ((state + 0xC8) + (2 * 396));
-  if ((((game_mode == MA_DEMO) || (game_mode == MA_INSTRUCT)) || (reset != 0)) || (gStartTransmitter == 0))
+  if ((((game_mode == MA_DEMO) || (game_mode == MA_INSTRUCT)) || (reset != 0)) || (StartTransmitter == 0))
   {
     cam2->state = 0;
     cur_cam_idx = 0;
   }
   else
   {
-    cam2->wpos[0] = gStartTransmitter->pos[0];
-    cam2->wpos[1] = gStartTransmitter->pos[1];
-    cam2->wpos[2] = gStartTransmitter->pos[2];
-    cam2->pyr[0] = gStartTransmitter->pyr[0];
-    cam2->pyr[1] = gStartTransmitter->pyr[1];
-    cam2->pyr[2] = gStartTransmitter->pyr[2];
+    cam2->wpos[0] = StartTransmitter->pos[0];
+    cam2->wpos[1] = StartTransmitter->pos[1];
+    cam2->wpos[2] = StartTransmitter->pos[2];
+    cam2->pyr[0] = StartTransmitter->pyr[0];
+    cam2->pyr[1] = StartTransmitter->pyr[1];
+    cam2->pyr[2] = StartTransmitter->pyr[2];
     cam2->pyr[0] = -cam2->pyr[0];
     wrappedAngle = cam2->pyr[1];
     wrappedAngle += 3.141592654;
@@ -2884,7 +2884,7 @@ static inline f64 cam_fabs(f64 x) {
 }
 
 
-/* Pick the two active trigger cameras (sTriggerCameras) nearest the attention
+/* Pick the two active trigger cameras (Transmitters) nearest the attention
  * destination and blend between them. */
 s32 receive_yaw(s32 camIdx, f32 blendThreshold)
 {
@@ -2899,9 +2899,9 @@ s32 receive_yaw(s32 camIdx, f32 blendThreshold)
     s32 rememberSelection = 0;
     s32 current;
     s32 i;
-    Transmitter* node;
-    Transmitter* bestTrigger;
-    Transmitter* selectedTrigger;
+    TRANSMITTER* node;
+    TRANSMITTER* bestTrigger;
+    TRANSMITTER* selectedTrigger;
     f32 delta[3];
     f32 closest[3];
 
@@ -2917,8 +2917,8 @@ s32 receive_yaw(s32 camIdx, f32 blendThreshold)
         rememberSelection = 1;
     }
 
-    for (i = 0; i < sNumTriggerCameras; i++) {
-        node = &sTriggerCameras[i];
+    for (i = 0; i < NumTransmitters; i++) {
+        node = &Transmitters[i];
         if (node->attract == 0 && node->active != 0) {
             f32 d;
             delta[0] = cam->attn_dest_no_offset[0] - node->pos[0];
@@ -2993,8 +2993,8 @@ s32 receive_yaw(s32 camIdx, f32 blendThreshold)
         f32 ratio;
         f32 diff;
 
-        bestTrigger = &sTriggerCameras[closest_trans1];
-        selectedTrigger = &sTriggerCameras[closest_trans2];
+        bestTrigger = &Transmitters[closest_trans1];
+        selectedTrigger = &Transmitters[closest_trans2];
         if (0.0 == nearestDist + secondDist) {
             return 0;
         }
@@ -3268,7 +3268,7 @@ static inline f32 getCos(f32 angle) {
 }
 
 static inline MILESTONE *getMilestone(s32 idx) {
-    MILESTONE *nodes = sMilestones;
+    MILESTONE *nodes = Milestones;
     return &nodes[idx];
 }
 
@@ -3302,7 +3302,7 @@ void MoveCam_walk(s32 camIdx) {
         cam->wpos[1] += y;
         cam->wpos[2] += c;
         cam->wpos[1] = 4.5 + FloorPos(&cam->wpos[0], 0, cam->wpos[1] - 4.5, 0.1f);
-        node = sMilestones;
+        node = Milestones;
         node += cam->mode;
         if (fqdist(node->objgrp.worldmat[3][0] - cam->wpos[0],
                         node->objgrp.worldmat[3][2] - cam->wpos[2]) <= 1.5) {
@@ -3489,8 +3489,8 @@ void MoveCam_flyby_mode(s32 camIdx) {
         cam->pyr[0] = -cam->pyr[0];
         if (closest_trans1 != closest_trans2) {
             f32 a;
-            adp = get_pitch(&cam->wpos[0], sTriggerCameras[closest_trans2].pos);
-            ady = get_yaw(&cam->wpos[0], sTriggerCameras[closest_trans2].pos);
+            adp = get_pitch(&cam->wpos[0], Transmitters[closest_trans2].pos);
+            ady = get_yaw(&cam->wpos[0], Transmitters[closest_trans2].pos);
             a = RAD2DEG(FixAngle(2.0 * CAM_PI - ady));
             if (a < 0.0f) {
                 a += 360.0;
@@ -3503,15 +3503,15 @@ void MoveCam_flyby_mode(s32 camIdx) {
             }
         }
         if (closest_trans1 != closest_trans2) {
-            out[0] = sTriggerCameras[closest_trans1].pos[0] - cam->wpos[0];
-            out[1] = sTriggerCameras[closest_trans1].pos[1] - cam->wpos[1];
-            out[2] = sTriggerCameras[closest_trans1].pos[2] - cam->wpos[2];
+            out[0] = Transmitters[closest_trans1].pos[0] - cam->wpos[0];
+            out[1] = Transmitters[closest_trans1].pos[1] - cam->wpos[1];
+            out[2] = Transmitters[closest_trans1].pos[2] - cam->wpos[2];
             out[0] *= att_blend_ratio;
             out[1] *= att_blend_ratio;
             out[2] *= att_blend_ratio;
-            in[0] = sTriggerCameras[closest_trans2].pos[0] - cam->wpos[0];
-            in[1] = sTriggerCameras[closest_trans2].pos[1] - cam->wpos[1];
-            in[2] = sTriggerCameras[closest_trans2].pos[2] - cam->wpos[2];
+            in[0] = Transmitters[closest_trans2].pos[0] - cam->wpos[0];
+            in[1] = Transmitters[closest_trans2].pos[1] - cam->wpos[1];
+            in[2] = Transmitters[closest_trans2].pos[2] - cam->wpos[2];
             in[0] *= 1.0 - att_blend_ratio;
             in[1] *= 1.0 - att_blend_ratio;
             in[2] *= 1.0 - att_blend_ratio;
@@ -3738,13 +3738,13 @@ void att_receive_yaw(s32 camIdx) {
     s32 old = closest_trans1;
     s32 n = 0, i;
     f32 d0, d1, ratio, diff, d;
-    Transmitter *p, *p1, *p2;
+    TRANSMITTER *p, *p1, *p2;
     f32 dir[2];
     f32 out[3];
     f32 len[1];
 
-    for (i = 0; i < sNumTriggerCameras; i++) {
-        p = &sTriggerCameras[i];
+    for (i = 0; i < NumTransmitters; i++) {
+        p = &Transmitters[i];
         if (p->attract == 1 && p->active != 0) {
             d = dist_l(&cam->wpos[0], p->pos);
             if (d < hi) {
@@ -3774,8 +3774,8 @@ void att_receive_yaw(s32 camIdx) {
     }
     if (n != 0) {
         sum = hi + lo;
-        p1 = &sTriggerCameras[closest_trans1];
-        p2 = &sTriggerCameras[closest_trans2];
+        p1 = &Transmitters[closest_trans1];
+        p2 = &Transmitters[closest_trans2];
         if (n == 1 || 0.0 == sum) {
             flyby_seq_done += (s32)vb_elapsed;
             return;
@@ -3820,7 +3820,7 @@ void att_receive_yaw(s32 camIdx) {
             rot_dir = -1;
         }
         if (prev != lock_transmitter) {
-            Transmitter *q = &sTriggerCameras[lock_transmitter];
+            TRANSMITTER *q = &Transmitters[lock_transmitter];
             f32 ex = cam->wpos[0] - q->pos[0];
             f32 ey = cam->wpos[1] - q->pos[1];
             f32 ez = cam->wpos[2] - q->pos[2];
@@ -3867,7 +3867,7 @@ void att_receive_yaw(s32 camIdx) {
         }
     }
     if (old >= 0 && old == closest_trans2) {
-        sTriggerCameras[old].active = 0;
+        Transmitters[old].active = 0;
     }
 }
 
@@ -4482,7 +4482,7 @@ s32 adjust_radius(s32 camIdx) {
         zoom_dir = 0;
         target = cam->radius;
     }
-    if (gCamTargetItemIdx < 0 && target > cam->radius && cam->radius > cam_max_rad) {
+    if (OnRotator < 0 && target > cam->radius && cam->radius > cam_max_rad) {
         target = cam->radius;
     }
     k = 0.2f;
@@ -4531,11 +4531,11 @@ f32 get_cam_dist(s32 idx) {
     obj = &gCameras[idx];
     ofs = (gBossType >= 0) ? 0.3 : 0.0;
     hi = 0.55 + ofs;
-    if (gCamTargetItemIdx >= 0) {
+    if (OnRotator >= 0) {
         hi += 0.3;
     }
     lo = 0.6 + ofs;
-    if (gCamTargetItemIdx >= 0) {
+    if (OnRotator >= 0) {
         lo += 0.3;
     }
     if (gCurWorldIdx < 0 || gCameraTargetCount == 0) {
@@ -4610,7 +4610,7 @@ f32 get_cam_dist(s32 idx) {
             zoom_dir = -1;
             result = obj->radius * zoomIn;
         }
-        if (scale > lo || (lock_zoom_in == 0 && ((gCamTargetItemIdx < 0 && obj->radius < cam_max_rad) || (gCamTargetItemIdx >= 0 && obj->radius < 80.0)))) {
+        if (scale > lo || (lock_zoom_in == 0 && ((OnRotator < 0 && obj->radius < cam_max_rad) || (OnRotator >= 0 && obj->radius < 80.0)))) {
             zoom_dir = 1;
             result = obj->radius * zoomOut;
         }
@@ -4618,7 +4618,7 @@ f32 get_cam_dist(s32 idx) {
     if (result < cam_min_rad) {
         return cam_min_rad;
     }
-    if (gCamTargetItemIdx < 0) {
+    if (OnRotator < 0) {
         if (result > cam_max_rad && !ignore_cam_limit) {
             return result - 0.1 * (result - cam_max_rad);
         }
@@ -5217,11 +5217,11 @@ void get_attn_pos(s32 camIdx, f32 *out)
   }
   if (mode == 10)
   {
-    if (sTriggerCameras[cam->cn].active != 0)
+    if (Transmitters[cam->cn].active != 0)
     {
-      out[0] = sTriggerCameras[cam->cn].pos[0];
-      out[1] = sTriggerCameras[cam->cn].pos[1];
-      out[2] = sTriggerCameras[cam->cn].pos[2];
+      out[0] = Transmitters[cam->cn].pos[0];
+      out[1] = Transmitters[cam->cn].pos[1];
+      out[2] = Transmitters[cam->cn].pos[2];
     }
     else
     {
@@ -5235,11 +5235,11 @@ void get_attn_pos(s32 camIdx, f32 *out)
   {
     cam->unvib = 0;
   }
-  if ((cam->unvib >= 180) && (gCamTargetItemIdx >= 0))
+  if ((cam->unvib >= 180) && (OnRotator >= 0))
   {
-    out[0] = sItems[gCamTargetItemIdx].data.trigger.target->nodeptr->mat[3][0];
-    out[1] = sItems[gCamTargetItemIdx].data.trigger.target->nodeptr->mat[3][1];
-    out[2] = sItems[gCamTargetItemIdx].data.trigger.target->nodeptr->mat[3][2];
+    out[0] = Items[OnRotator].data.trigger.target->nodeptr->mat[3][0];
+    out[1] = Items[OnRotator].data.trigger.target->nodeptr->mat[3][1];
+    out[2] = Items[OnRotator].data.trigger.target->nodeptr->mat[3][2];
     CopyVec(cam->attn_dest, out);
     CopyVec(cam->attn_dest_no_offset, out);
     return;
@@ -5440,7 +5440,7 @@ void InitCamera(s32 resetAll)
         SupervisorTimer = 0;
         VertOffset = 0.0f;
         HorzOffset = 0.0f;
-        gCamTargetItemIdx = -1;
+        OnRotator = -1;
         cam_start_event = -1;
         cur_cam_idx = 0;
         boss_target_added = 0;
@@ -5654,7 +5654,7 @@ void InitCamera(s32 resetAll)
                     FloorPos(c0->wpos, 0, gWorldFloorMinY, 0.1f));
                 c0->mode = find_closest_milestone(c0->wpos);
                 c0->pyr[0] = 0.0f;
-                yaw = get_yaw(sMilestones[c0->mode].objgrp.worldmat[3],
+                yaw = get_yaw(Milestones[c0->mode].objgrp.worldmat[3],
                               c0->wpos);
                 c0->num1 = yaw;
                 c0->pyr[1] = yaw;
@@ -5695,7 +5695,7 @@ void InitCamera(s32 resetAll)
                 camera_data* hdr = gCurLevel->camera;
                 NumEnemies = hdr->enemax;
                 attract_cam_mode = hdr->attcam;
-                if (attract_cam_mode < 0 && sSpecialTransmitter == 0) {
+                if (attract_cam_mode < 0 && StartAttTransmitter == 0) {
                     attract_cam_mode = 0;
                     hdr->attcam = 0;
                 }
@@ -5799,7 +5799,7 @@ void InitCamera(s32 resetAll)
                     f32 saveA[3];
                     f32 saveW[3];
                     f32 d2[3];
-                    Transmitter* st = sSpecialTransmitter;
+                    TRANSMITTER* st = StartAttTransmitter;
                     Camera* k;
                     dc = ((CameraStateView*)cs)->cameras;
                     CAM0(wpos[0]) = st->pos[0];
@@ -5845,10 +5845,10 @@ void InitCamera(s32 resetAll)
                     att_receive_yaw(0);
                     if (closest_trans1 != closest_trans2) {
                         f32 v;
-                        Transmitter* tp;
-                        tp = &sTriggerCameras[closest_trans2];
+                        TRANSMITTER* tp;
+                        tp = &Transmitters[closest_trans2];
                         adp = get_pitch(k->wpos, tp->pos);
-                        tp = &sTriggerCameras[closest_trans2];
+                        tp = &Transmitters[closest_trans2];
                         ady = get_yaw(k->wpos, tp->pos);
                         v = 0.31830988614222805 * (180.0 *
                             (f64)FixAngle((f32)(6.283185308 -
@@ -6205,7 +6205,7 @@ void debug_camera_pos(void) {
             xyprintf(14, row - 6, "                               ");
             break;
         case 7:
-            obj = &sItems[cam->gn];
+            obj = &Items[cam->gn];
             xyprintf(18, row - 7, "ITEM %02X (%dP)", cam->gn, obj->minplayers);
             n = obj->info->type;
             if (n < 0) {

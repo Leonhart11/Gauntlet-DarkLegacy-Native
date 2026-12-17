@@ -847,7 +847,7 @@ void show_crystals(Player *p) {
         type = p->got_type;
         if (type >= 0x200) {
             cnt = p->got_count;
-            total = sVisibleSumCoinCount;
+            total = MaxLevelCoins;
             if (type - 0x200 < 0x10) {
                 sprintf(tbuf, "16_%sCOIN", player_desc_uc[type - 0x200]);
             } else {
@@ -1796,7 +1796,7 @@ s32 do_players(void) {
             WritePlayerInfo(-1);
             return 0;
         }
-        if (gTriggerCameraState == 1) {
+        if (trig_cam_active == 1) {
             WritePlayerInfo(-1);
             for (k = 0, p = PT(0); k < 4; k++, p++) {
                 p->atree.animinfo.starttime = p->atree.animinfo.starttime + SPF;
@@ -2052,7 +2052,7 @@ s32 do_players(void) {
                     s32 nt;
 
                     if ((gCurWorldIdx != 0xD || SumnerActive() == 0) &&
-                        gTriggerCameraState == 0 && messagebox_state == 0 &&
+                        trig_cam_active == 0 && messagebox_state == 0 &&
                         help_flag == 0 && (nt = r->name_timer) > 0 &&
                         !(paused | help)) {
                         s16 name_timer = nt - vb_elapsed;
@@ -2544,7 +2544,7 @@ s32 damage_player(s32 idx, f32 damage, s32 type, s32 flags, f32 *dir) {
     if (p->state != 1) {
         return 0;
     }
-    if (gTriggerCameraState != 0) {
+    if (trig_cam_active != 0) {
         return 0;
     }
     if (flags & 0x200) {
@@ -2567,7 +2567,7 @@ s32 damage_player(s32 idx, f32 damage, s32 type, s32 flags, f32 *dir) {
         if (GoodWizard != 0) {
             return 0;
         }
-        if (gBossType >= 0 && gBoss398 >= 0 && enemies[gBoss398].state != 1) {
+        if (gBossType >= 0 && BossIndex >= 0 && enemies[BossIndex].state != 1) {
             return 0;
         }
         if (damage > 1.0) {
@@ -2800,19 +2800,19 @@ void abort_player(s32 idx) {
     if (p->state != 0) {
         if (p->node != 0) {
             del_target((void *)p->mat);
-            if (gSeeThruAtree[idx].root != NULL) {
-                AtreeDelete(&gSeeThruAtree[idx]);
+            if (seethru_atree[idx].root != NULL) {
+                AtreeDelete(&seethru_atree[idx]);
             }
-            MBTreeSetFlags((void *)((s32 *)gSeeThruObj)[idx], 1, 0);
-            if (gSeeThruItem[idx] != NULL && gSeeThruItem[idx]->objgrp.node != NULL) {
-                MBNodeSetParent(gSeeThruItem[idx]->objgrp.node, (mbnode *)gSeeThruItemParent[idx]);
-                MBTreeSetAlpha(gSeeThruItem[idx]->objgrp.node, 0, 1);
-                CopyMat3(gSeeThruSavedNode[idx]->mat[0], gSeeThruItem[idx]->objgrp.node->mat[0]);
-                gSeeThruItem[idx]->objgrp.node->mat[3][0] = gSeeThruSavedNode[idx]->mat[3][0];
-                gSeeThruItem[idx]->objgrp.node->mat[3][1] = gSeeThruSavedNode[idx]->mat[3][1];
-                gSeeThruItem[idx]->objgrp.node->mat[3][2] = gSeeThruSavedNode[idx]->mat[3][2];
+            MBTreeSetFlags((void *)((s32 *)seethru_frame)[idx], 1, 0);
+            if (seethru_chest[idx] != NULL && seethru_chest[idx]->objgrp.node != NULL) {
+                MBNodeSetParent(seethru_chest[idx]->objgrp.node, (mbnode *)seethru_parent[idx]);
+                MBTreeSetAlpha(seethru_chest[idx]->objgrp.node, 0, 1);
+                CopyMat3(seethru_node[idx]->mat[0], seethru_chest[idx]->objgrp.node->mat[0]);
+                seethru_chest[idx]->objgrp.node->mat[3][0] = seethru_node[idx]->mat[3][0];
+                seethru_chest[idx]->objgrp.node->mat[3][1] = seethru_node[idx]->mat[3][1];
+                seethru_chest[idx]->objgrp.node->mat[3][2] = seethru_node[idx]->mat[3][2];
             }
-            gSeeThruItem[idx] = NULL;
+            seethru_chest[idx] = NULL;
             clearPlayerGotIts(idx);
             if (p->keys > 0 && gCurWorldIdx != 13) {
                 CopyMat4((f32 *)unitmat, (f32 *)&obj);
@@ -2863,20 +2863,20 @@ static inline void player_dies(s32 i) {
     s32 j;
 
     del_target((void *)p->mat);
-    if (gSeeThruAtree[i].root != NULL) {
-        AtreeDelete(&gSeeThruAtree[i]);
+    if (seethru_atree[i].root != NULL) {
+        AtreeDelete(&seethru_atree[i]);
     }
-    MBTreeSetFlags((void*)gSeeThruObj[i], 1, 0);
+    MBTreeSetFlags((void*)seethru_frame[i], 1, 0);
     /* restore the see-thru chest proxy to its tree */
-    if (gSeeThruItem[i] != NULL && gSeeThruItem[i]->objgrp.node != NULL) {
-        MBNodeSetParent((void *)gSeeThruItem[i]->objgrp.node, (void*)gSeeThruItemParent[i]);
-        MBTreeSetAlpha((void *)gSeeThruItem[i]->objgrp.node, 0, 1);
-        CopyMat3((f32*)gSeeThruSavedNode[i], (f32*)gSeeThruItem[i]->objgrp.node);
-        gSeeThruItem[i]->objgrp.node->mat[3][0] = gSeeThruSavedNode[i]->mat[3][0];
-        gSeeThruItem[i]->objgrp.node->mat[3][1] = gSeeThruSavedNode[i]->mat[3][1];
-        gSeeThruItem[i]->objgrp.node->mat[3][2] = gSeeThruSavedNode[i]->mat[3][2];
+    if (seethru_chest[i] != NULL && seethru_chest[i]->objgrp.node != NULL) {
+        MBNodeSetParent((void *)seethru_chest[i]->objgrp.node, (void*)seethru_parent[i]);
+        MBTreeSetAlpha((void *)seethru_chest[i]->objgrp.node, 0, 1);
+        CopyMat3((f32*)seethru_node[i], (f32*)seethru_chest[i]->objgrp.node);
+        seethru_chest[i]->objgrp.node->mat[3][0] = seethru_node[i]->mat[3][0];
+        seethru_chest[i]->objgrp.node->mat[3][1] = seethru_node[i]->mat[3][1];
+        seethru_chest[i]->objgrp.node->mat[3][2] = seethru_node[i]->mat[3][2];
     }
-    gSeeThruItem[i] = NULL;
+    seethru_chest[i] = NULL;
     for (j = 0; j < 24; j++) {
         if (got_it[j].player == i) {
             got_it[j].state = 0;
@@ -3008,19 +3008,19 @@ void inactivate_player(s32 player) {
     p->respawn_timer = 0xB4;
     if (p->node != 0) {
         del_target((void *)p->mat);
-        if (gSeeThruAtree[player].root != NULL) {
-            AtreeDelete(&gSeeThruAtree[player]);
+        if (seethru_atree[player].root != NULL) {
+            AtreeDelete(&seethru_atree[player]);
         }
-        MBTreeSetFlags((void *)((s32 *)gSeeThruObj)[player], 1, 0);
-        if (gSeeThruItem[player] != NULL && gSeeThruItem[player]->objgrp.node != NULL) {
-            MBNodeSetParent(gSeeThruItem[player]->objgrp.node, (mbnode *)gSeeThruItemParent[player]);
-            MBTreeSetAlpha(gSeeThruItem[player]->objgrp.node, 0, 1);
-            CopyMat3(gSeeThruSavedNode[player]->mat[0], gSeeThruItem[player]->objgrp.node->mat[0]);
-            gSeeThruItem[player]->objgrp.node->mat[3][0] = gSeeThruSavedNode[player]->mat[3][0];
-            gSeeThruItem[player]->objgrp.node->mat[3][1] = gSeeThruSavedNode[player]->mat[3][1];
-            gSeeThruItem[player]->objgrp.node->mat[3][2] = gSeeThruSavedNode[player]->mat[3][2];
+        MBTreeSetFlags((void *)((s32 *)seethru_frame)[player], 1, 0);
+        if (seethru_chest[player] != NULL && seethru_chest[player]->objgrp.node != NULL) {
+            MBNodeSetParent(seethru_chest[player]->objgrp.node, (mbnode *)seethru_parent[player]);
+            MBTreeSetAlpha(seethru_chest[player]->objgrp.node, 0, 1);
+            CopyMat3(seethru_node[player]->mat[0], seethru_chest[player]->objgrp.node->mat[0]);
+            seethru_chest[player]->objgrp.node->mat[3][0] = seethru_node[player]->mat[3][0];
+            seethru_chest[player]->objgrp.node->mat[3][1] = seethru_node[player]->mat[3][1];
+            seethru_chest[player]->objgrp.node->mat[3][2] = seethru_node[player]->mat[3][2];
         }
-        gSeeThruItem[player] = NULL;
+        seethru_chest[player] = NULL;
         clearPlayerGotItsAbort(player);
         if (p->keys > 0 && gCurWorldIdx != 13) {
             CopyMat4((void *)unitmat, mtx);
@@ -3441,7 +3441,7 @@ static inline void ResetPlayerState(s32 i, Player* p) {
     if ((Options.skip & 1) == 0 || game_mode != MG_PLAYER_SELECT) {
         setup_player_display(i);
     }
-    if (loaded_world != 0) {
+    if (WorldHeader != 0) {
         get_player_pos(i, 1);
         CreateYPRMatrix(scratch.matrix, p->angles);
         CopyMat3((f32*)((u8*)&scratch + sizeof(scratch.pad)), p->mat);
@@ -3835,7 +3835,7 @@ void load_player(s32 idx, Player *o)
   }
   a = o->class_id;
   LoadPlyrData(idx, o->character, 0);
-  if (sWeaponsBuf != 0)
+  if (weapon_anim != 0)
   {
     InitPlayerMissiles(o);
   }
@@ -3864,7 +3864,7 @@ void load_player(s32 idx, Player *o)
     FatalErrorf("Player Atree %s not found", player_desc_uc[player->char_type]);
   }
   MBNodeSetParent(o->atree.root->obj, (void *)player->node);
-  InitActions(&player->atree, (ACTIONANIM *)player->actionlist, p_actnames);
+  InitActions(&player->atree, (ACTIONANIM *)player->actionlist, PActionDesc);
   if ((((game_mode != 0x4012) && (game_mode != 0x400d)) && (game_mode != 0x400f)) && (game_mode != 0x4016))
   {
     LoadPlyrData(idx, player->character, 1);
@@ -3923,7 +3923,7 @@ void load_player(s32 idx, Player *o)
   {
     player->grab_node = NULL;
   }
-  if (sWeaponsBuf != 0)
+  if (weapon_anim != 0)
   {
     s32 v = o->level;
     s32 k;
@@ -4539,13 +4539,13 @@ static inline f32 StatClamp(f32 v, StatRange *r) {
 }
 
 static inline void SeeThruDetachItem(s32 player) {
-    if (gSeeThruItem[player] != NULL && gSeeThruItem[player]->objgrp.node != NULL) {
-        MBNodeSetParent(gSeeThruItem[player]->objgrp.node, (mbnode *)gSeeThruItemParent[player]);
-        MBTreeSetAlpha(gSeeThruItem[player]->objgrp.node, 0, 1);
-        CopyMat3(gSeeThruSavedNode[player]->mat[0], gSeeThruItem[player]->objgrp.node->mat[0]);
-        gSeeThruItem[player]->objgrp.node->mat[3][0] = gSeeThruSavedNode[player]->mat[3][0];
-        gSeeThruItem[player]->objgrp.node->mat[3][1] = gSeeThruSavedNode[player]->mat[3][1];
-        gSeeThruItem[player]->objgrp.node->mat[3][2] = gSeeThruSavedNode[player]->mat[3][2];
+    if (seethru_chest[player] != NULL && seethru_chest[player]->objgrp.node != NULL) {
+        MBNodeSetParent(seethru_chest[player]->objgrp.node, (mbnode *)seethru_parent[player]);
+        MBTreeSetAlpha(seethru_chest[player]->objgrp.node, 0, 1);
+        CopyMat3(seethru_node[player]->mat[0], seethru_chest[player]->objgrp.node->mat[0]);
+        seethru_chest[player]->objgrp.node->mat[3][0] = seethru_node[player]->mat[3][0];
+        seethru_chest[player]->objgrp.node->mat[3][1] = seethru_node[player]->mat[3][1];
+        seethru_chest[player]->objgrp.node->mat[3][2] = seethru_node[player]->mat[3][2];
     }
 }
 
@@ -4614,9 +4614,9 @@ void PlayerProcessPowerups(Player *p) {
     for (i = 0; i < 11; i++) {
         if (0.0 != p->powerup[i].timeleft && p->powerup_state[i] == 2) {
             f32 t;
-            if (gCurWorldIdx != 0xD && gTriggerCameraState == 0 && start_of_stage == 0 && p->powerup[i].timeleft > 0.0) {
+            if (gCurWorldIdx != 0xD && trig_cam_active == 0 && start_of_stage == 0 && p->powerup[i].timeleft > 0.0) {
                 if (gBossType >= 0) {
-                    if (gBossActive != 0 && gBossDead == 0) {
+                    if (BossActive != 0 && BossIsDead == 0) {
                         p->powerup[i].timeleft -= 3.0 * SPF;
                     }
                 } else {
@@ -4691,12 +4691,12 @@ void PlayerProcessPowerups(Player *p) {
         if (p->flags & 2) {
             do_see_thru((u8 *)p);
         } else if (old & 2) {
-            if (gSeeThruAtree[player].root != NULL) {
-                AtreeDelete(&gSeeThruAtree[player]);
+            if (seethru_atree[player].root != NULL) {
+                AtreeDelete(&seethru_atree[player]);
             }
-            MBTreeSetFlags((mbnode *)gSeeThruObj[player], 1, 0);
+            MBTreeSetFlags((mbnode *)seethru_frame[player], 1, 0);
             SeeThruDetachItem(player);
-            gSeeThruItem[player] = NULL;
+            seethru_chest[player] = NULL;
         }
         if (p->action == 0x92) {
             f32 alpha = 95.0f;
@@ -5090,7 +5090,7 @@ hatch:
     if (obj->powerup_state[slot] != 2) {
         return;
     }
-    atree = (void *)AtreeMatch((atreelist *)sPowerupsBuf, "MIKEYPUP_ON", 1);
+    atree = (void *)AtreeMatch((atreelist *)powerup_anim, "MIKEYPUP_ON", 1);
     obj->mikey_obj_atree.root = AtreeInit((atreeheader *)atree, &obj->mikey_obj_atree, 0, 0);
     one = 1;
     obj->mikey_obj_atree.animinfo.repeat = one;
@@ -5185,7 +5185,7 @@ void AppendItemToLevel(const char *name, s32 properties, f32 x, f32 y, f32 z) {
     appended_item_template.item.activetype = 0x10;
     appended_item_template.item.activeoff = 0;
     appended_item_template.item.activeon = 0x1E;
-    appended_item_template.item.atreeheader = AtreeMatch((atreelist *)sPowerupsBuf, buf, 0);
+    appended_item_template.item.atreeheader = AtreeMatch((atreelist *)powerup_anim, buf, 0);
     obj = AddItem(&appended_item_template, 0);
     obj->minoff = 0;
     MBTreeClearFlags(obj->objgrp.node, 2, 0);
@@ -5213,13 +5213,13 @@ static inline void SeeThruSetDef(s32 n, s32 *anim, SeeThruItemDef **def) {
 }
 
 static inline void SeeThruDetachItemCopy(s32 player) {
-    if (gSeeThruItem[player] != NULL && gSeeThruItem[player]->objgrp.node != NULL) {
-        MBNodeSetParent(gSeeThruItem[player]->objgrp.node, (mbnode *)gSeeThruItemParent[player]);
-        MBTreeSetAlpha(gSeeThruItem[player]->objgrp.node, 0, 1);
-        CopyMat3(gSeeThruSavedNode[player]->mat[0], gSeeThruItem[player]->objgrp.node->mat[0]);
-        gSeeThruItem[player]->objgrp.node->mat[3][0] = gSeeThruSavedNode[player]->mat[3][0];
-        gSeeThruItem[player]->objgrp.node->mat[3][1] = gSeeThruSavedNode[player]->mat[3][1];
-        gSeeThruItem[player]->objgrp.node->mat[3][2] = gSeeThruSavedNode[player]->mat[3][2];
+    if (seethru_chest[player] != NULL && seethru_chest[player]->objgrp.node != NULL) {
+        MBNodeSetParent(seethru_chest[player]->objgrp.node, (mbnode *)seethru_parent[player]);
+        MBTreeSetAlpha(seethru_chest[player]->objgrp.node, 0, 1);
+        CopyMat3(seethru_node[player]->mat[0], seethru_chest[player]->objgrp.node->mat[0]);
+        seethru_chest[player]->objgrp.node->mat[3][0] = seethru_node[player]->mat[3][0];
+        seethru_chest[player]->objgrp.node->mat[3][1] = seethru_node[player]->mat[3][1];
+        seethru_chest[player]->objgrp.node->mat[3][2] = seethru_node[player]->mat[3][2];
     }
 }
 
@@ -5234,12 +5234,12 @@ void do_see_thru(u8 *obj) {
     s32 i;
     s32 unused[4]; /* frame space: without it the frame is 48 bytes, not 64 */
 
-    if (sItems == NULL)
+    if (Items == NULL)
         return;
 
     idx = ClosestChest(obj);
     if (idx >= 0) {
-        ent = &sItems[idx];
+        ent = &Items[idx];
         if (PointVisible(2.0f * ent->info->item.radius, ent->objgrp.attn_pos) == 0)
             ent = NULL;
     }
@@ -5250,65 +5250,65 @@ void do_see_thru(u8 *obj) {
             SeeThruSetDef(def->list[RandItemIdx(idx, def->arg, 0)], &anim, &def);
         }
         if (def->type == 4)
-            name = (*(char * *)&sDeathIconAtree);
+            name = (*(char * *)&death_icon_atree);
         else if (def->type == 1 && def->arg == 2 && ent->data.container.value > 1)
-            name = (*(char * *)&sKeyringAtree);
+            name = (*(char * *)&keys_icon_atree);
         else
             name = def->name;
 
         for (i = 0; i < 4; i++) {
-            if (i != player && gSeeThruItem[i] == ent)
+            if (i != player && seethru_chest[i] == ent)
                 name = NULL;
         }
 
         if (name != NULL) {
             changed = 0;
-            if (gSeeThruItem[player] != ent) {
+            if (seethru_chest[player] != ent) {
                 SeeThruDetachItemCopy(player);
                 MBTreeSetAlpha(ent->objgrp.node, 0xC0, 1);
-                gSeeThruItemParent[player] = (s32)ent->objgrp.node->parent;
-                MBNodeSetParent((mbnode *)gSeeThruSavedNode[player], (mbnode *)gSeeThruItemParent[player]);
-                CopyMat3(ent->objgrp.node->mat[0], gSeeThruSavedNode[player]->mat[0]);
-                gSeeThruSavedNode[player]->mat[3][0] = ent->objgrp.node->mat[3][0];
-                gSeeThruSavedNode[player]->mat[3][1] = ent->objgrp.node->mat[3][1];
-                gSeeThruSavedNode[player]->mat[3][2] = ent->objgrp.node->mat[3][2];
+                seethru_parent[player] = (s32)ent->objgrp.node->parent;
+                MBNodeSetParent((mbnode *)seethru_node[player], (mbnode *)seethru_parent[player]);
+                CopyMat3(ent->objgrp.node->mat[0], seethru_node[player]->mat[0]);
+                seethru_node[player]->mat[3][0] = ent->objgrp.node->mat[3][0];
+                seethru_node[player]->mat[3][1] = ent->objgrp.node->mat[3][1];
+                seethru_node[player]->mat[3][2] = ent->objgrp.node->mat[3][2];
                 CopyMat4((f32 *)unitmat, ent->objgrp.node->mat[0]);
-                gSeeThruItem[player] = ent;
+                seethru_chest[player] = ent;
                 changed = 1;
             }
-            if ((changed && gSeeThruAtree[player].root == NULL) || anim != gSeeThruAnim[player]) {
-                gSeeThruAnim[player] = anim;
-                if (gSeeThruAtree[player].root != NULL)
-                    AtreeDelete(&gSeeThruAtree[player]);
-                gSeeThruAtree[player].root = (anode *)AtreeInit((atreeheader *)name, &gSeeThruAtree[player], 0, 0x80);
-                MBTreeSetFlags((mbnode *)gSeeThruAtree[player].root->obj, 8, 0);
-                ((mbnode *)gSeeThruAtree[player].root->obj)->scale[0] = 0.65f;
-                ((mbnode *)gSeeThruAtree[player].root->obj)->scale[1] = 0.65f;
-                ((mbnode *)gSeeThruAtree[player].root->obj)->scale[2] = 0.65f;
+            if ((changed && seethru_atree[player].root == NULL) || anim != seethru_contents[player]) {
+                seethru_contents[player] = anim;
+                if (seethru_atree[player].root != NULL)
+                    AtreeDelete(&seethru_atree[player]);
+                seethru_atree[player].root = (anode *)AtreeInit((atreeheader *)name, &seethru_atree[player], 0, 0x80);
+                MBTreeSetFlags((mbnode *)seethru_atree[player].root->obj, 8, 0);
+                ((mbnode *)seethru_atree[player].root->obj)->scale[0] = 0.65f;
+                ((mbnode *)seethru_atree[player].root->obj)->scale[1] = 0.65f;
+                ((mbnode *)seethru_atree[player].root->obj)->scale[2] = 0.65f;
                 changed = 1;
             }
             if (changed) {
-                MBNodeSetParent((mbnode *)gSeeThruObj[player], NULL);
-                MBNodeSetParent(gSeeThruItem[player]->objgrp.node, NULL);
-                MBNodeSetParent((mbnode *)gSeeThruAtree[player].root->obj, (mbnode *)gSeeThruSavedNode[player]);
-                MBNodeSetParent((mbnode *)gSeeThruObj[player], (mbnode *)gSeeThruSavedNode[player]);
-                MBNodeSetParent(gSeeThruItem[player]->objgrp.node, (mbnode *)gSeeThruSavedNode[player]);
+                MBNodeSetParent((mbnode *)seethru_frame[player], NULL);
+                MBNodeSetParent(seethru_chest[player]->objgrp.node, NULL);
+                MBNodeSetParent((mbnode *)seethru_atree[player].root->obj, (mbnode *)seethru_node[player]);
+                MBNodeSetParent((mbnode *)seethru_frame[player], (mbnode *)seethru_node[player]);
+                MBNodeSetParent(seethru_chest[player]->objgrp.node, (mbnode *)seethru_node[player]);
                 AudioPlayerXray(player);
             }
-            MBTreeClearFlags((mbnode *)gSeeThruObj[player], 1, 0);
+            MBTreeClearFlags((mbnode *)seethru_frame[player], 1, 0);
         } else {
-            gSeeThruAnim[player] = -1;
+            seethru_contents[player] = -1;
         }
     } else {
-        gSeeThruAnim[player] = -1;
+        seethru_contents[player] = -1;
     }
 
-    if (gSeeThruAnim[player] == -1) {
-        if (gSeeThruAtree[player].root != NULL)
-            AtreeDelete(&gSeeThruAtree[player]);
-        MBTreeSetFlags((mbnode *)gSeeThruObj[player], 1, 0);
+    if (seethru_contents[player] == -1) {
+        if (seethru_atree[player].root != NULL)
+            AtreeDelete(&seethru_atree[player]);
+        MBTreeSetFlags((mbnode *)seethru_frame[player], 1, 0);
         SeeThruDetachItemCopy(player);
-        gSeeThruItem[player] = NULL;
+        seethru_chest[player] = NULL;
     }
 }
 
@@ -5336,7 +5336,7 @@ s32 ClosestChest(u8 *obj) {
 
     StartItemGrid((f32 *)(obj + 0x44), best);
     while ((i = NextGridItem()) >= 0) {
-        p = &sItems[i];
+        p = &Items[i];
         s = &p->info->type;
         if (p->active != -1 && *s == 2 && p->minoff == 0 && p->action == 0) {
             t = (s32 *)((u8 *)gWorldInfo.iteminfo + p->data.container.index * 0x50);

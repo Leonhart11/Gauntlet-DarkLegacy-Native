@@ -839,7 +839,7 @@ void do_enemy_move(int index)
                     if (enemy_wall_colobj->flags & 0x38) {
                         result = 0;
                     } else if (!(e->ai_flags & 1)
-                               && SlideAlongWall(oldpos, e->trans, enemy_wall_collp, gWallCollisionResult.mtx[1], rad2) < 0) {
+                               && SlideAlongWall(oldpos, e->trans, enemy_wall_collp, wall_col.mtx[1], rad2) < 0) {
                         result = 2;
                         e->trans[2] = 0.0f;
                         e->trans[0] = 0.0f;
@@ -1077,7 +1077,7 @@ int do_enemy_collide(int index, f32 retryThreshold)
                     wallResult = 0;
                 } else {
                     if (!(enemy->ai_flags & 1) &&
-                        SlideAlongWall(oldpos, tr, enemy_wall_collp, gWallCollisionResult.mtx[1], slideRad) < 0) {
+                        SlideAlongWall(oldpos, tr, enemy_wall_collp, wall_col.mtx[1], slideRad) < 0) {
                         tr[2] = 0.0f;
                         tr[0] = 0.0f;
                         wallResult = 2;
@@ -1108,7 +1108,7 @@ int do_enemy_collide(int index, f32 retryThreshold)
                     wallResult = 0;
                 } else {
                     if (!(enemy->ai_flags & 1) &&
-                        SlideAlongWall(oldpos, tr, enemy_wall_collp, gWallCollisionResult.mtx[1], slideRad) < 0) {
+                        SlideAlongWall(oldpos, tr, enemy_wall_collp, wall_col.mtx[1], slideRad) < 0) {
                         tr[2] = 0.0f;
                         tr[0] = 0.0f;
                         wallResult = 2;
@@ -1324,7 +1324,7 @@ void* EnemyCollideFloor(Enemy* enemy, f32 radius, f32 retryThreshold,
         if ((enemy->ai_flags & 1) != 0) {
             goto collision_blocked;
         }
-        if (SlideAlongWall(oldPosition, translation, enemy_wall_collp, gWallCollisionResult.mtx[1], radius) < 0) {
+        if (SlideAlongWall(oldPosition, translation, enemy_wall_collp, wall_col.mtx[1], radius) < 0) {
             f32 zero = 0.0f;
             translation[2] = zero;
             translation[0] = zero;
@@ -2598,7 +2598,7 @@ void move_logic07(int index)
 /* Xbox ENEMY.OBJ has get_chest_ang and is_chest; inlined into move_logic08. */
 static inline f32 get_chest_ang(Enemy* e)
 {
-    return get_yaw(sItems[e->guard_closest].objgrp.worldmat[3],
+    return get_yaw(Items[e->guard_closest].objgrp.worldmat[3],
                    e->objgrp.worldmat[3]);
 }
 
@@ -3400,7 +3400,7 @@ void move_logic14(int index)
 
 /* move_logic15 @0x8004A430 (algorithm 15). Bomber flee; algorithm 0 when the
  * closest player is within 0.8*sight (close_dist and horizontally). Otherwise
- * walks the lookout nodes (sLookoutParams): mode 0 picks the nearest node with
+ * walks the lookout nodes (Lookouts): mode 0 picks the nearest node with
  * a next link, mode 1 walks to it and moves on to its next node on arrival
  * (within 1 horizontally, 4 vertically). */
 void move_logic15(int index)
@@ -3433,7 +3433,7 @@ void move_logic15(int index)
     }
     switch (e->mode1) {
     case 0: {
-        LookoutParam* n = sLookoutParams;
+        LOOKOUT* n = Lookouts;
         int i;
         int best_idx = -1;
         f32 best_dist;
@@ -3443,7 +3443,7 @@ void move_logic15(int index)
         pos[2] = e->objgrp.worldmat[3][2];
         best_dist = 100000.0f;
 
-        for (i = 0; i < sNumLookoutParams; i++, n++) {
+        for (i = 0; i < NumLookouts; i++, n++) {
             if (n->next >= 0) {
                 tpos[0] = n->worldmat[3][0] - pos[0];
                 tpos[1] = n->worldmat[3][1] - pos[1];
@@ -3460,7 +3460,7 @@ void move_logic15(int index)
         e->mode1 = 1;
     }
     case 1: {
-        LookoutParam* n = &sLookoutParams[e->flag1];
+        LOOKOUT* n = &Lookouts[e->flag1];
 
         e->ang = get_yaw(n->worldmat[3], &e->objgrp.worldmat[3][0]);
         tpos[0] = n->worldmat[3][0] - e->objgrp.worldmat[3][0];
@@ -3936,14 +3936,14 @@ static inline f32 m22_sqrtf(f32 x) {
 }
 
 static inline s32 m22_closest(Enemy* e) {
-    MILESTONE* node = sMilestones;
+    MILESTONE* node = Milestones;
     f32 bestDist = 100000.0f;
     s32 best = -1;
     s32 i;
     f32 dist;
     struct { f32 x, y, z; } d;
 
-    for (i = 0; i < sNumMilestones; i++, node++) {
+    for (i = 0; i < NumMilestones; i++, node++) {
         d.x = e->objgrp.worldmat[3][0] - node->objgrp.worldmat[3][0];
         d.y = e->objgrp.worldmat[3][1] - node->objgrp.worldmat[3][1];
         d.z = e->objgrp.worldmat[3][2] - node->objgrp.worldmat[3][2];
@@ -3964,7 +3964,7 @@ static inline f32 m22_node_angle(Enemy* e) {
 }
 
 static inline f32 m22_node_dist(Enemy* e) {
-    MILESTONE* node = sMilestones;
+    MILESTONE* node = Milestones;
 
     node += e->flag1;
     return fqdist(node->objgrp.worldmat[3][0] - e->objgrp.worldmat[3][0],
@@ -4515,8 +4515,8 @@ s32 find_neighbor_milestone(s32 ms, s32 nth)
         return right_path[lo];
     }
     {
-        /* Per-component byte bases into sMilestones: reading
-         * sMilestones[m].objgrp.worldmat[3][i] directly changes the indexed
+        /* Per-component byte bases into Milestones: reading
+         * Milestones[m].objgrp.worldmat[3][i] directly changes the indexed
          * loads. */
         u8* milestoneY;
         u8* milestoneX;
@@ -4527,9 +4527,9 @@ s32 find_neighbor_milestone(s32 ms, s32 nth)
         f32 dhi;
 
         m_lo = right_path[lo];
-        milestoneX = (u8*)&sMilestones + offsetof(MILESTONE, objgrp.worldmat[3][0]);
-        milestoneY = (u8*)&sMilestones + offsetof(MILESTONE, objgrp.worldmat[3][1]);
-        milestoneZ = (u8*)&sMilestones + offsetof(MILESTONE, objgrp.worldmat[3][2]);
+        milestoneX = (u8*)&Milestones + offsetof(MILESTONE, objgrp.worldmat[3][0]);
+        milestoneY = (u8*)&Milestones + offsetof(MILESTONE, objgrp.worldmat[3][1]);
+        milestoneZ = (u8*)&Milestones + offsetof(MILESTONE, objgrp.worldmat[3][2]);
         p1[0] = *(f32*)(milestoneX + m_lo * sizeof(MILESTONE));
         p1[1] = *(f32*)(milestoneY + m_lo * sizeof(MILESTONE));
         p1[2] = *(f32*)(milestoneZ + m_lo * sizeof(MILESTONE));
@@ -4772,8 +4772,8 @@ void do_enemies(void)
 
 
     ProcessCritterList();
-    if (gBoss398 >= 0) {
-        enemies[gBoss398].state = ACTIVE;
+    if (BossIndex >= 0) {
+        enemies[BossIndex].state = ACTIVE;
     }
     if ((paused | help) != 0) {
         return;
@@ -4893,7 +4893,7 @@ void do_enemies(void)
                     e->atree.animinfo.starttime += SPF;
                     enemy_knockback_control(e);
                     do_enemy_collide(i, 0.0f);
-                } else if (gTriggerCameraState != 0) {
+                } else if (trig_cam_active != 0) {
                     e->daction = 0;
                     e->action = DoEnemyAction(e);
                     do_enemy_collide(i, 0.0f);
@@ -5090,7 +5090,7 @@ s32 enemy_ai_control(s32 index)
         e->ms_idx = 0;
         e->max_msidx = 4;
     }
-    if (gBossType >= 0 && gBossDying != 0) {
+    if (gBossType >= 0 && BossIsDying != 0) {
         AddEnemyHitCol(e->objgrp.attn_pos, &e->objgrp.worldmat[0][0],
                     0, 1, e->type,
                     e->hht);
@@ -5810,7 +5810,7 @@ void kill_enemy(s32 index)
     char* p;
     char buf[32];
 
-    if (gTriggerCameraState != 0) {
+    if (trig_cam_active != 0) {
         return;
     }
     if (e->gotitem != 0) {
@@ -5992,7 +5992,7 @@ s32 generate_enemy(f32* pos, s32 type, s32 level, f32* dir, s32 spew,
     if (StopTime != 0 && gen != 0) {
         return -4;
     }
-    if (gBossType >= 0 && gBossDying != 0) {
+    if (gBossType >= 0 && BossIsDying != 0) {
         return -4;
     }
     spew = get_enemy_spew(type, level, spew);
@@ -6374,7 +6374,7 @@ s32 find_enemy_slot(s32 type, s32 level) {
         }
     }
 
-    default_gen_count = 1;
+    no_enemy_slot = 1;
     if (type < E_NTYPES && level < best_visible) {
         return -1;
     }
@@ -6756,7 +6756,7 @@ void SetEnemyObj(Enemy* enemy, s32 type, s32 level)
 
     if (type == 31) {
         enemy->atree.root = (anode*)AtreeListInit(
-            (u8 *)sGoodWizObj, "IT", &enemy->atree, "IT", 2048);
+            (u8 *)item_anim, "IT", &enemy->atree, "IT", 2048);
         enemy->flooroffset = 3.0f;
     } else if (((void**)enemy_anim)[type] != 0) {
         char* name = EnemyDesc(type, level, 0);
@@ -6768,9 +6768,9 @@ void SetEnemyObj(Enemy* enemy, s32 type, s32 level)
         enemy->objgrp.node = MBNewNode(EnemyRootNode,
                                       unitmat, 1);
         MBNodeSetParent(enemy->atree.root->obj, enemy->objgrp.node);
-        InitActions(&enemy->atree, enemy->actionlist, e_actnames);
+        InitActions(&enemy->atree, enemy->actionlist, EActionDesc);
     } else {
-        InitActions(0, enemy->actionlist, e_actnames);
+        InitActions(0, enemy->actionlist, EActionDesc);
     }
 
     if (enemy->objgrp.node == 0) {
@@ -6987,16 +6987,16 @@ int find_next_milestone(int milestone, f32 tolerance)
         return milestone;
     }
 
-    pos[0] = sMilestones[milestone].objgrp.worldmat[3][0];
-    pos[1] = sMilestones[milestone].objgrp.worldmat[3][1];
-    pos[2] = sMilestones[milestone].objgrp.worldmat[3][2];
-    temp[2] = sMilestones[milestone].objgrp.worldmat[2][2];
-    temp[1] = sMilestones[milestone].objgrp.worldmat[2][1];
-    temp[0] = sMilestones[milestone].objgrp.worldmat[2][0];
+    pos[0] = Milestones[milestone].objgrp.worldmat[3][0];
+    pos[1] = Milestones[milestone].objgrp.worldmat[3][1];
+    pos[2] = Milestones[milestone].objgrp.worldmat[3][2];
+    temp[2] = Milestones[milestone].objgrp.worldmat[2][2];
+    temp[1] = Milestones[milestone].objgrp.worldmat[2][1];
+    temp[0] = Milestones[milestone].objgrp.worldmat[2][0];
     base = 3.141592654 + atan2(temp[0], temp[2]);
     base = enemy_normalized_heading(base);
-    m = sMilestones;
-    for (i = 0; i < sNumMilestones; i++, m++) {
+    m = Milestones;
+    for (i = 0; i < NumMilestones; i++, m++) {
         f32 d;
         f32 dist;
 
@@ -7041,10 +7041,10 @@ s32 find_closest_milestone(f32* pos)
     f32 d;
     s32 best_idx = -1;
     f32 best_dist = 100000.0f;
-    MILESTONE* node = sMilestones;
+    MILESTONE* node = Milestones;
     s32 i;
 
-    for (i = 0; i < sNumMilestones; i++, node++) {
+    for (i = 0; i < NumMilestones; i++, node++) {
         delta[0] = pos[0] - node->objgrp.worldmat[3][0];
         delta[1] = pos[1] - node->objgrp.worldmat[3][1];
         delta[2] = pos[2] - node->objgrp.worldmat[3][2];
@@ -7082,7 +7082,7 @@ void find_closest_chest(s32 index)
     }
     StartItemGrid(e->objgrp.worldmat[3], 20.0f);
     while ((i = NextGridItem()) >= 0) {
-        it = &sItems[i];
+        it = &Items[i];
         hdr = it->info;
         if (it->active == -1) {
             continue;

@@ -60,17 +60,17 @@ typedef struct NcCamera {
 typedef char _nccamera_size_check[sizeof(NcCamera) == 0x1B0 ? 1 : -1];
 #endif
 
-struct Transmitter; /* game/world/items.h */
+struct TRANSMITTER; /* game/world/items.h */
 
 extern NcCamera* StdCam;
 extern NcCamera* DebugCam;
 extern s32 ZOOM_FRAMES;
 extern s32 newcam_inited;
-extern s32 debugcam_mode;
-extern u32 debugcam_levels;
+extern s32 newcam_mode;
+extern u32 joycam_levels;
 extern u32 oldlevels;
 extern s32 camPerformanceTest;
-extern s32 StdCamFrozen;
+extern s32 resetStdCam;
 extern s32 CAM_HIST_SIZE;
 extern s32 MAX_ZOOM_FRAMES;
 extern f32 ZOOM_ADJUST;
@@ -88,21 +88,21 @@ extern u8 curTransAlpha;
 
 void DebugCamControlInputs(void);
 void StdCamStartUpdate(void);
-s32 UpdateCam(void);
+s32 StdCamUpdate(void);
 void DebugCamExtract(void);
 s32 DebugCamUpdate(void);
 void StdCamReturn(void);
 void StdCamFreeze(void);
 void DebugCamInit(void);
-s32 StdCamUpdate(NcCamera *cam);
+s32 UpdateCam(NcCamera *cam);
 f32 CalcDist(NcVec3 *a, NcVec3 *b, NcPlane *planes, f32 angle, f32 z);
 void CalcFrustrumNormals(NcVec3 *pos, NcVec3 *unused, NcPlane *out, f32 angle);
 void StdCamInit(s32 reset);
-void CamInit(NcCamera *cam, struct Transmitter *src);
+void CamInit(NcCamera *cam, struct TRANSMITTER *src);
 f32 GetPlayerAvgPos(f32 *out, f32 *outMin, f32 *outMax, s32 mode);
 s32 CamGetPlayerAvgPos(f32 *out, s32 flags);
-struct Transmitter *GetTransmitter(f32 *pos);
-struct Transmitter *GetTransmitter3D(f32 *p);
+struct TRANSMITTER *GetTransmitter(f32 *pos);
+struct TRANSMITTER *GetTransmitter3D(f32 *p);
 s32 LimitYawPitch(f32 yaw, f32 pitch, NcCamera *cam);
 void CamLookInDir(f32 *dir, NcCamera *camera);
 void CamReset(NcCamera *p);

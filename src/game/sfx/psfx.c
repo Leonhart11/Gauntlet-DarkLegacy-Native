@@ -643,7 +643,7 @@ s32 DoPlyrSfx(s32 *obj, s32 index, f32 *offset, s32 local, s32 effect) {
         ShakeCamera(0, 0, 0x5A, 0x64, 0.1f);
     }
     if (flags & 0x20) {
-        SafeRockSetup();
+        DoWorldEffects();
     }
     if (entry->next >= 0) {
         DoPlyrSfx(obj, entry->next, offset, local, result);

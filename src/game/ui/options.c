@@ -1015,7 +1015,7 @@ s32 DoOptions(void) {
             break;
         case -2:
         case -1:
-            SumnerHintsActivate(player);
+            SumnerHintsDeActivate(player);
             break;
         }
         break;
@@ -1938,7 +1938,7 @@ void start_optmenu_nostack(OPTMENU *obj, s32 id) {
     if (obj->icon != 0) {
         obj->icon_node = (void *)MBNewNode(0, 0, 0);
         MBTreeSetFlags((mbnode *)obj->icon_node, 8, 0);
-        obj->anim = (unsigned long *)AtreeInit(AtreeMatch((atreelist *)sPowerupsBuf, "ICON_ARROW", 0), (atree *)&obj->anim, 0, 0);
+        obj->anim = (unsigned long *)AtreeInit(AtreeMatch((atreelist *)powerup_anim, "ICON_ARROW", 0), (atree *)&obj->anim, 0, 0);
         if (obj->anim != NULL && *obj->anim != 0) {
             MBNodeSetParent((mbnode *)*obj->anim, (mbnode *)obj->icon_node);
         }

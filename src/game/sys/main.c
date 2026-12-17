@@ -314,31 +314,31 @@ void main(void) {
                     if (BossCameraUpdate() == 0) {
                         do_camera();
                     }
-                } else if (debugcam_mode == 1) {
+                } else if (newcam_mode == 1) {
                     if (sSpecialCamInit == 0) {
                         DebugCamExtract();
                         sSpecialCamInit = 1;
                     }
                     DebugCamUpdate();
                 } else if (game_mode & 0x8000) {
-                    debugcam_mode = 0;
+                    newcam_mode = 0;
                     sSpecialCamInit = 0;
                     do_camera();
                 } else {
                     sSpecialCamInit = 0;
-                    if (gBossObj != NULL) {
-                        debugcam_mode = 0;
+                    if (BossCritInst != NULL) {
+                        newcam_mode = 0;
                         if (BossCameraUpdate() == 0) {
                             do_camera();
                         }
                     } else if (newcam == 0) {
-                        debugcam_mode = 0;
+                        newcam_mode = 0;
                         boss_target_added = 0;
                         do_camera();
                     } else {
                         boss_target_added = 0;
-                        debugcam_mode = 2;
-                        UpdateCam();
+                        newcam_mode = 2;
+                        StdCamUpdate();
                     }
                 }
             }

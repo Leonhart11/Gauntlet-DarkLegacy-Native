@@ -416,21 +416,21 @@ void do_show_path(void)
         return;
     }
     if (show_path_flag != 0) {
-        ms = sMilestones;
+        ms = Milestones;
         i = 0;
-        while (i < sNumMilestones) {
+        while (i < NumMilestones) {
             MILESTONE* mp = &ms[i];
             MBTreeClearFlags(mp->objgrp.node, 2, 0);
             i++;
         }
-        if (sNumMilestones > 0 && show_path_old == 0) {
+        if (NumMilestones > 0 && show_path_old == 0) {
             NewHelp(29, -1, 0);
         }
         show_path_count = show_path_count + 1;
     } else {
-        ms = sMilestones;
+        ms = Milestones;
         i = 0;
-        while (i < sNumMilestones) {
+        while (i < NumMilestones) {
             MILESTONE* mp = &ms[i];
             MBTreeSetFlags(mp->objgrp.node, 2, 0);
             i++;
@@ -455,11 +455,11 @@ void init_thermometer(void)
 
     enabled = 1;
     hot_voice2 = hot_voice1 = 0;
-    if ((game_mode & MODE_GROUP_GAME) != 0 && sSpecialItem10 != 0) {
+    if ((game_mode & MODE_GROUP_GAME) != 0 && RuneItem != 0) {
         player = 0;
         do {
             Player* playerData = &gPlayers[player];
-            if (PlayerHasShard(player, sSpecialItem10->info->item.value) != 0) {
+            if (PlayerHasShard(player, RuneItem->info->item.value) != 0) {
                 enabled = 1;
                 break;
             }
@@ -504,7 +504,7 @@ void modify_thermometer(f32* spos, f32* ppos)
     f32 dy;
     f32 dz;
 
-    if (MBBlitGetHide(ThermoBlit[0]) != 0 || sSpecialItem10 == 0) {
+    if (MBBlitGetHide(ThermoBlit[0]) != 0 || RuneItem == 0) {
         MBBlitSetHide(ThermoBlit[0], 1);
         MBBlitSetHide(ThermoBlit[1], 1);
     } else {
@@ -1029,7 +1029,7 @@ void game_main(void)
             }
         }
         do_wave_timer();
-        modify_thermometer(gThermometerPos, gCameras[0].attn);
+        modify_thermometer(RunePos, gCameras[0].attn);
         if (!start_of_stage) {
             StartCompass();
         }
@@ -1258,8 +1258,8 @@ s32 reset_game_data(s32 wave, s32 loadplayers, s32 preload_model)
     ResetItems();
     ResetPlayerControls();
     BossInit();
-    GameCameraInit();
     BossCameraInit();
+    GameCameraInit();
     return preload_model;
 }
 

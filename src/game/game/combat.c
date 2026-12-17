@@ -257,7 +257,7 @@ s32 StartMissile(s32 player, f32 *pos, f32 *dir, u32 flags, MissileInfo *def, vo
 void PlayerDamagedEnemy(Player *p, Enemy *e, s32 state, s32 damage, s32 alt) {
     s32 idx;
 
-    if (e->type == gBossType && gBossActive == 0) {
+    if (e->type == gBossType && BossActive == 0) {
         return;
     }
     if (state != 1 && state != 6) {
@@ -1079,16 +1079,16 @@ void InitPlayerMissiles(void* player)
         }
     }
     WeaponStreakTex = (s32)MBOX_FindTexture("WEP_STREAK", 0);
-    BallistaTree = AtreeMatch((atreelist *)sWeaponsBuf, "SUPERARROW", 1);
-    BossElecTree = AtreeMatch((atreelist *)sWeaponsBuf, "BOSSG_ELEC", 1);
-    BossAcidTree = AtreeMatch((atreelist *)sWeaponsBuf, "BOSSG_ACID", 1);
-    if (sPowerupsBuf != 0) {
-        PhoenixTree = AtreeMatch((atreelist *)sPowerupsBuf, "PHOENIX", 1);
-        WingsTree = AtreeMatch((atreelist *)sPowerupsBuf, "WINGS", 1);
-        PojoTree = AtreeMatch((atreelist *)sPowerupsBuf, "POJO", 1);
-        BreatheFireTree = AtreeMatch((atreelist *)sPowerupsBuf, "HEAD_BREATHEF", 1);
-        BreatheElecTree = AtreeMatch((atreelist *)sPowerupsBuf, "HEAD_BREATHEE", 1);
-        BreatheAcidTree = AtreeMatch((atreelist *)sPowerupsBuf, "HEAD_BREATHEA", 1);
+    BallistaTree = AtreeMatch((atreelist *)weapon_anim, "SUPERARROW", 1);
+    BossElecTree = AtreeMatch((atreelist *)weapon_anim, "BOSSG_ELEC", 1);
+    BossAcidTree = AtreeMatch((atreelist *)weapon_anim, "BOSSG_ACID", 1);
+    if (powerup_anim != 0) {
+        PhoenixTree = AtreeMatch((atreelist *)powerup_anim, "PHOENIX", 1);
+        WingsTree = AtreeMatch((atreelist *)powerup_anim, "WINGS", 1);
+        PojoTree = AtreeMatch((atreelist *)powerup_anim, "POJO", 1);
+        BreatheFireTree = AtreeMatch((atreelist *)powerup_anim, "HEAD_BREATHEF", 1);
+        BreatheElecTree = AtreeMatch((atreelist *)powerup_anim, "HEAD_BREATHEE", 1);
+        BreatheAcidTree = AtreeMatch((atreelist *)powerup_anim, "HEAD_BREATHEA", 1);
     } else {
         PhoenixTree = 0;
         WingsTree = 0;
@@ -1097,11 +1097,11 @@ void InitPlayerMissiles(void* player)
         BreatheElecTree = 0;
         BreatheAcidTree = 0;
     }
-    FireShieldTree = AtreeMatch((atreelist *)sWeaponsBuf, "FW_SHLD_ACTIVE", 1);
+    FireShieldTree = AtreeMatch((atreelist *)weapon_anim, "FW_SHLD_ACTIVE", 1);
     FamiliarTree[idx][0] = AtreeMatch((atreelist *)weaponWad, "FAMILIAR1", 1);
     FamiliarTree[idx][1] = AtreeMatch((atreelist *)weaponWad, "FAMILIAR2", 1);
     FamiliarSpit[idx] = AtreeMatch((atreelist *)weaponWad, "FAMILIAR_SPIT", 1);
-    FamiliarSpit[4] = AtreeMatch((atreelist *)sWeaponsBuf, "PHOENIX_FBALL", 1);
+    FamiliarSpit[4] = AtreeMatch((atreelist *)weapon_anim, "PHOENIX_FBALL", 1);
     if (missing) {
         FatalErrorC("InitPlayerMissiles failed.", 0x800000);
     }

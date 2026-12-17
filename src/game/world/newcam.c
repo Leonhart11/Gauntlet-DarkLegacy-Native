@@ -29,27 +29,27 @@
  * CurTransmitterBlink, StdCamMoveAvgArrow, TransGetYawPitch, CalcDestination,
  * StdCamStartStage) have no GC symbol; several appear below as inlines.
  * CurTransmitterBlink (0x2F on Xbox) and StdCamMoveAvgArrow (0x2E) are the
- * transmitter-alpha step and the CamAvgPosArrow move inside StdCamUpdate.
+ * transmitter-alpha step and the CamAvgPosArrow move inside UpdateCam.
  *
  *   StdCamLimitPlayerDpos  NewCamLimitPlayerDpos on StdCam [bosscam]
  *   NewCamLimitPlayerDpos  zeroes or slides a player's move that would leave
  *                          the view frustum; 5 if clipped, else 1 [bosscam]
- *   StdCamUpdate           one play-camera step: history rings, yaw/pitch
+ *   UpdateCam              one play-camera step: history rings, yaw/pitch
  *                          toward the nearest transmitter, CalcDist, view and
  *                          projection; nonzero while still moving
- *   UpdateCam              per-frame entry [main.c]: only in MG_PLAY; scripted
+ *   StdCamUpdate           per-frame entry [main.c]: only in MG_PLAY; scripted
  *                          state 1 runs StdCamStartUpdate, a frozen StdCam
- *                          re-applies its projection once, else StdCamUpdate
+ *                          re-applies its projection once, else UpdateCam
  *   StdCamStartUpdate      level-start move from the current view to the
- *                          gStartTransmitter view over MAX_ZOOM_FRAMES
+ *                          StartTransmitter view over MAX_ZOOM_FRAMES
  *   StdCamAddAvgArrow      show (arg != 0) or remove the CamAvgPosArrow arrow
  *                          [items.c ShowCameras]
  *   StdCamReturn           re-applies StdCam's view and projection [bosscam]
- *   StdCamFreeze           StdCamFrozen = 1 [bosscam]
+ *   StdCamFreeze           resetStdCam = 1 [bosscam]
  *   CalcDist               distance that keeps all live players in the frustum
  *   CalcFrustrumNormals    the 4 frustum plane normals [CalcDist, bosscam]
  *   StdCamInit             StdCam = &StdCamera, then reset and place it
- *                          [UpdateCam, gamemain]
+ *                          [StdCamUpdate, gamemain]
  *   CamInit                place a camera at a transmitter, looking along its
  *                          yaw/pitch toward the players
  *   GetPlayerAvgPos        players' average or bounding-box center [bosscam, tower]
@@ -62,7 +62,7 @@
  *   DebugCamUpdate         one debug-camera step [main.c]
  *   LimitYawPitch          turn yaw/pitch toward a target over CAM_ROT_FRAMES
  *   CamLookInDir           build a camera's 3x3 basis from a direction
- *   DebugCamControlInputs  debugcam_levels bits -> debug camera motion
+ *   DebugCamControlInputs  joycam_levels bits -> debug camera motion
  *   DebugCamInit           DebugCam = &DebugCamera, reset [view.c]
  *   CamReset               zero a camera; yaw pi, zoom pi/3
  *
@@ -116,7 +116,7 @@ s32 MAX_ZOOM_FRAMES = 10;
 f32 ZOOM_ADJUST = 10.0f;
 f32 MAX_ZOOM_ADJUST = 4.0f;
 s32 ADJUST_SPF = 1;
-f32 ADJUST_MAX_RAD = 0.9375f; /* scales camera_data maxrad in StdCamUpdate */
+f32 ADJUST_MAX_RAD = 0.9375f; /* scales camera_data maxrad in UpdateCam */
 f32 ADJUST_MAX_RAD_1PLAYER = 0.8f;
 s32 CAM_ROT_FRAMES = 50; /* LimitYawPitch turns over this many frames */
 f32 CAM_EPSILON = 0.0001f; /* NewCamLimitPlayerDpos drops a slid move with |vel.n| > CAM_EPSILON*|vel| */
@@ -125,11 +125,11 @@ s32 Cur3DTransmitter = -1; /* GetTransmitter3D choice; its arrow blinks */
 f32 spfmul = 0.5f; /* debug-camera speed ramp factor */
 
 /* .sbss (emitted in reverse definition order) */
-s32       StdCamFrozen; /* StdCam freeze flag */
+s32       resetStdCam; /* StdCam freeze flag */
 s32       camPerformanceTest;
 u32       oldlevels; /* previous input bitmask (accel ramp) */
-u32       debugcam_levels; /* debug-camera input bitmask */
-s32       debugcam_mode; /* debug-camera controls enable */
+u32       joycam_levels; /* debug-camera input bitmask */
+s32       newcam_mode; /* debug-camera controls enable */
 s32       newcam_inited; /* DebugCam set up */
 void*     CamAvgPosArrow; /* debug arrow at the players' center (StdCamAddAvgArrow) */
 u8        curTransAlpha;
@@ -225,7 +225,7 @@ s32 NewCamLimitPlayerDpos(NcCamera *cam, NcPlayer *obj, f32 *vel, s32 slide) {
 }
 
 
-static inline void TransGetYawPitch(Transmitter *src, f32 *yaw, f32 *pitch) {
+static inline void TransGetYawPitch(TRANSMITTER *src, f32 *yaw, f32 *pitch) {
     f64 a;
     f32 lim;
 
@@ -327,11 +327,11 @@ static inline void StdCamApplyView(NcCamera *cam) {
 }
 
 
-s32 StdCamUpdate(NcCamera *cam) {
+s32 UpdateCam(NcCamera *cam) {
     f32 v[5];
     u8 unused[12];
     f32 d[3];
-    Transmitter *src;
+    TRANSMITTER *src;
     f32 yaw;
     f32 pitch;
     s32 turning;
@@ -349,7 +349,7 @@ s32 StdCamUpdate(NcCamera *cam) {
     cam->ring_pos[cam->histIndex].z = v[2];
     CamGetPlayerAvgPos(v, 2);
     src = GetTransmitter3D(v);
-    MBTreeSetAlpha(sTriggerCameras[Cur3DTransmitter].node, curTransAlpha, 0);
+    MBTreeSetAlpha(Transmitters[Cur3DTransmitter].node, curTransAlpha, 0);
     curTransAlpha += 8;
     if (CamAvgPosArrow != NULL) {
         CopyMat4(unitmat, CamAvgPosArrow);
@@ -388,7 +388,7 @@ s32 StdCamUpdate(NcCamera *cam) {
 }
 
 
-s32 UpdateCam(void) {
+s32 StdCamUpdate(void) {
     s32 skipUpdate;
 
     if (paused != 0 || vb_elapsed == 0) {
@@ -412,8 +412,8 @@ s32 UpdateCam(void) {
     if (skipUpdate != 0) {
         return 1;
     }
-    if (StdCamFrozen != 0) {
-        StdCamFrozen = 0;
+    if (resetStdCam != 0) {
+        resetStdCam = 0;
         MBCameraUpdate(&StdCam->position.x, (f32 *)StdCam);
         MBWindowZoom(StdCam->zoom);
         if (StdCam->aspect > 0.0) {
@@ -421,7 +421,7 @@ s32 UpdateCam(void) {
         }
         return 1;
     }
-    StdCamUpdate(StdCam);
+    UpdateCam(StdCam);
     return 1;
 }
 
@@ -429,7 +429,7 @@ s32 UpdateCam(void) {
 #pragma push
 
 /* Xbox CalcDestination (an outlined local there; inlined here, and copied as
- * CalcDestinationInit for StdCamInit): run StdCamUpdate until CAM_HIST_SIZE
+ * CalcDestinationInit for StdCamInit): run UpdateCam until CAM_HIST_SIZE
  * updates in a row report no movement, at most 100 times. */
 static inline void CalcDestination(NcCamera* camera)
 {
@@ -441,7 +441,7 @@ static inline void CalcDestination(NcCamera* camera)
     successes = 0;
 
     while (successes < CAM_HIST_SIZE && iterations < 100) {
-        result = StdCamUpdate(camera);
+        result = UpdateCam(camera);
         pbUpdateMatricies();
         if (result != 0) {
             successes = 0;
@@ -454,15 +454,15 @@ static inline void CalcDestination(NcCamera* camera)
 
 
 /*
- * StdCamStartUpdate -- scripted-camera-path update (UpdateCam's game_mode 0x4010
+ * StdCamStartUpdate -- scripted-camera-path update (StdCamUpdate's game_mode 0x4010
  * sub-state 1).  On the first frame (ZOOM_FRAMES == MAX_ZOOM_FRAMES) it builds a
- * scratch camera at gStartTransmitter, converges it, and derives the
+ * scratch camera at StartTransmitter, converges it, and derives the
  * per-frame yaw/pitch/distance/attention rates to walk the live camera over
  * MAX_ZOOM_FRAMES frames; every frame it integrates those rates, re-rings the
  * history, and pushes the result out.  When ZOOM_FRAMES reaches 0 it
- * runs 9 more StdCamUpdate ticks and clears start_of_stage and
+ * runs 9 more UpdateCam ticks and clears start_of_stage and
  * cam_wait.
- * [caller: UpdateCam]
+ * [caller: StdCamUpdate]
  */
 /* needs #pragma opt_propagation off: without it StdCamStartUpdate places tmp at sp+64 instead of sp+60, copies StdCam via r4 before r29, and stores 0 to start_of_stage/cam_wait from r4 after the ZOOM_FRAMES store ; no pragma-free source found */
 #pragma opt_propagation off
@@ -476,7 +476,7 @@ void StdCamStartUpdate(void) {
 
     if (ZOOM_FRAMES == MAX_ZOOM_FRAMES) {
         CamReset(&tmp);
-        CamInit(&tmp, gStartTransmitter);
+        CamInit(&tmp, StartTransmitter);
 
         CalcDestination(&tmp);
 
@@ -552,7 +552,7 @@ void StdCamStartUpdate(void) {
 
     if (ZOOM_FRAMES <= 0) {
         for (i = 0; i < 9; i++) {
-            StdCamUpdate(StdCam);
+            UpdateCam(StdCam);
             pbUpdateMatricies();
         }
         result = ZOOM_FRAMES;
@@ -603,7 +603,7 @@ void StdCamReturn(void) {
 }
 
 void StdCamFreeze(void) {
-    StdCamFrozen = 1;
+    resetStdCam = 1;
 }
 
 
@@ -748,7 +748,7 @@ void CalcFrustrumNormals(Vec3 *pos, Vec3 *unused, NcPlane *out, f32 angle) {
 }
 
 
-static inline void TransGetYawPitchInit(Transmitter *src, f32 *yaw, f32 *pitch) {
+static inline void TransGetYawPitchInit(TRANSMITTER *src, f32 *yaw, f32 *pitch) {
     f64 a;
     f32 lim;
 
@@ -796,7 +796,7 @@ static inline void CalcDestinationInit(NcCamera *cam) {
     i = 0;
     n = 0;
     while (n < CAM_HIST_SIZE && i < 100) {
-        r = StdCamUpdate(cam);
+        r = UpdateCam(cam);
         pbUpdateMatricies();
         if (r != 0) {
             n = 0;
@@ -809,7 +809,7 @@ static inline void CalcDestinationInit(NcCamera *cam) {
 
 void StdCamInit(s32 reset) {
     f32 v[5];
-    Transmitter *src;
+    TRANSMITTER *src;
 
     StdCam = &StdCamera;
     if (reset != 0) {
@@ -832,7 +832,7 @@ void StdCamInit(s32 reset) {
         CalcDestinationInit(StdCam);
     } else {
         CamReset(StdCam);
-        CamInit(StdCam, gStartTransmitter);
+        CamInit(StdCam, StartTransmitter);
     }
 }
 
@@ -853,7 +853,7 @@ static inline f32 sqrtf(f32 x) {
     return x;
 }
 
-void CamInit(NcCamera *cam, Transmitter *src) {
+void CamInit(NcCamera *cam, TRANSMITTER *src) {
     f32 yaw;
     f32 pitch;
     f32 v[10];
@@ -1068,7 +1068,7 @@ s32 CamGetPlayerAvgPos(f32 *out, s32 flags) {
 }
 
 
-static inline f32 EntDist(f32 *pos, Transmitter *e) {
+static inline f32 EntDist(f32 *pos, TRANSMITTER *e) {
     f32 dx = pos[0] - e->pos[0];
     f32 dz = pos[2] - e->pos[2];
     f32 dist = fqdist(dx, dz);
@@ -1076,14 +1076,14 @@ static inline f32 EntDist(f32 *pos, Transmitter *e) {
     return dist;
 }
 
-Transmitter *GetTransmitter(f32 *pos) {
+TRANSMITTER *GetTransmitter(f32 *pos) {
     s32 i;
     s32 best = -1;
     f32 bestDist = 0.0f;
-    if (sNumTriggerCameras <= 0) return NULL;
-    for (i = 0; i < sNumTriggerCameras; i++) {
-        if (sTriggerCameras[i].attract == 0 && i != CurTransmitter) {
-            f32 d = EntDist(pos, &sTriggerCameras[i]);
+    if (NumTransmitters <= 0) return NULL;
+    for (i = 0; i < NumTransmitters; i++) {
+        if (Transmitters[i].attract == 0 && i != CurTransmitter) {
+            f32 d = EntDist(pos, &Transmitters[i]);
             if (best < 0 || d < bestDist) {
                 bestDist = d;
                 best = i;
@@ -1093,15 +1093,15 @@ Transmitter *GetTransmitter(f32 *pos) {
     if (CurTransmitter < 0) {
         CurTransmitter = best;
     } else {
-        if (bestDist <= 0.667 * EntDist(pos, &sTriggerCameras[CurTransmitter])) {
+        if (bestDist <= 0.667 * EntDist(pos, &Transmitters[CurTransmitter])) {
             CurTransmitter = best;
         }
     }
-    return &sTriggerCameras[CurTransmitter];
+    return &Transmitters[CurTransmitter];
 }
 
 
-static inline f32 EntDistSq(f32 *p, Transmitter *e) {
+static inline f32 EntDistSq(f32 *p, TRANSMITTER *e) {
     f32 dx = p[0] - e->pos[0];
     f32 dy = p[1] - e->pos[1];
     f32 dz = p[2] - e->pos[2];
@@ -1109,19 +1109,19 @@ static inline f32 EntDistSq(f32 *p, Transmitter *e) {
 }
 
 
-Transmitter *GetTransmitter3D(f32 *p) {
+TRANSMITTER *GetTransmitter3D(f32 *p) {
     f32 dx, dy, dz;
     s32 best = -1;
     f32 bestd = 0.0f;
     s32 cur;
     s32 i;
-    if (sNumTriggerCameras <= 0) {
+    if (NumTransmitters <= 0) {
         return NULL;
     }
     cur = Cur3DTransmitter;
-    for (i = 0; i < sNumTriggerCameras; i++) {
-        if (sTriggerCameras[i].attract == 0 && i != cur) {
-            f32 d = EntDistSq(p, &sTriggerCameras[i]);
+    for (i = 0; i < NumTransmitters; i++) {
+        if (Transmitters[i].attract == 0 && i != cur) {
+            f32 d = EntDistSq(p, &Transmitters[i]);
             if (best < 0 || d < bestd) {
                 bestd = d;
                 best = i;
@@ -1131,7 +1131,7 @@ Transmitter *GetTransmitter3D(f32 *p) {
     if (cur < 0) {
         Cur3DTransmitter = best;
     } else {
-        Transmitter *c = &sTriggerCameras[cur];
+        TRANSMITTER *c = &Transmitters[cur];
         dx = p[0] - c->pos[0];
         dy = p[1] - c->pos[1];
         dz = p[2] - c->pos[2];
@@ -1140,7 +1140,7 @@ Transmitter *GetTransmitter3D(f32 *p) {
             Cur3DTransmitter = best;
         }
     }
-    return &sTriggerCameras[Cur3DTransmitter];
+    return &Transmitters[Cur3DTransmitter];
 }
 
 
@@ -1173,7 +1173,7 @@ s32 DebugCamUpdate(void) {
         CamReset(DebugCam);
         newcam_inited = 1;
     }
-    MBTreeSetAlpha(sTriggerCameras[Cur3DTransmitter].node, curTransAlpha, 0);
+    MBTreeSetAlpha(Transmitters[Cur3DTransmitter].node, curTransAlpha, 0);
     curTransAlpha += 8;
     DebugCamControlInputs();
     pitch = (cam = DebugCam)->pitch;
@@ -1289,61 +1289,61 @@ void DebugCamControlInputs(void) {
     trig[1] = sin(DebugCam->yaw);
     trig[2] = cos(DebugCam->pitch);
     trig[3] = sin(DebugCam->pitch);
-    if (debugcam_mode != 0) {
-        if (debugcam_levels & 0x40000) {
+    if (newcam_mode != 0) {
+        if (joycam_levels & 0x40000) {
             CamReset(DebugCam);
         }
-        if (debugcam_levels == oldlevels) {
+        if (joycam_levels == oldlevels) {
             spfmul += 0.05;
         } else {
             spfmul = 0.5f;
         }
-        oldlevels = debugcam_levels;
+        oldlevels = joycam_levels;
         t *= spfmul;
-        if (debugcam_levels & 0xC) {
+        if (joycam_levels & 0xC) {
             DebugCam->yaw += 0.3490658504444445 * t;
         }
-        if (debugcam_levels & 0x3) {
+        if (joycam_levels & 0x3) {
             DebugCam->yaw -= 0.3490658504444445 * t;
         }
-        if (debugcam_levels & 0xC0) {
+        if (joycam_levels & 0xC0) {
             DebugCam->pitch += 0.3490658504444445 * t;
         }
-        if (debugcam_levels & 0x30) {
+        if (joycam_levels & 0x30) {
             DebugCam->pitch -= 0.3490658504444445 * t;
         }
-        if (debugcam_levels & 0x4000000) {
+        if (joycam_levels & 0x4000000) {
             DebugCam->attention.x -= 10.0 * trig[0] * t;
             DebugCam->attention.z += 10.0 * trig[1] * t;
         }
-        if (debugcam_levels & 0x1000000) {
+        if (joycam_levels & 0x1000000) {
             DebugCam->attention.x += 10.0 * trig[0] * t;
             DebugCam->attention.z -= 10.0 * trig[1] * t;
         }
-        if (debugcam_levels & 0x8000000) {
+        if (joycam_levels & 0x8000000) {
             DebugCam->attention.x += 10.0 * trig[1] * t;
             DebugCam->attention.y += 10.0 * trig[3] * t;
             DebugCam->attention.z += 10.0 * trig[0] * t;
         }
-        if (debugcam_levels & 0x2000000) {
+        if (joycam_levels & 0x2000000) {
             DebugCam->attention.x -= 10.0 * trig[1] * t;
             DebugCam->attention.y -= 10.0 * trig[3] * t;
             DebugCam->attention.z -= 10.0 * trig[0] * t;
         }
-        if (debugcam_levels & 0x400000) {
+        if (joycam_levels & 0x400000) {
             DebugCam->attention.x -= t * (10.0 * trig[1] * trig[3]);
             DebugCam->attention.y += 10.0 * trig[2] * t;
             DebugCam->attention.z -= t * (10.0 * trig[0] * trig[3]);
         }
-        if (debugcam_levels & 0x800000) {
+        if (joycam_levels & 0x800000) {
             DebugCam->attention.x += t * (10.0 * trig[1] * trig[3]);
             DebugCam->attention.y -= 10.0 * trig[2] * t;
             DebugCam->attention.z += t * (10.0 * trig[0] * trig[3]);
         }
-        if (debugcam_levels & 0x100000) {
+        if (joycam_levels & 0x100000) {
             DebugCam->zoom += 1.0 * t;
         }
-        if (debugcam_levels & 0x200000) {
+        if (joycam_levels & 0x200000) {
             DebugCam->zoom -= 1.0 * t;
         }
         DebugCam->attn_prev.x = DebugCam->attention.x;
@@ -1410,7 +1410,7 @@ void CamReset(NcCamera *p) {
     p->viewdist = zero;
     p->zoom = 1.0471976f;
     p->aspect = zero;
-    StdCamFrozen = 0;
+    resetStdCam = 0;
     ZOOM_FRAMES = MAX_ZOOM_FRAMES;
     p->lastTransmitter = -1;
     p->frameCount = zero;

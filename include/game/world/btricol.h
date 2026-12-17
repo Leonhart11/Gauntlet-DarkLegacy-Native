@@ -8,8 +8,8 @@
 extern "C" {
 #endif
 
-extern f32 col_start_local[4];
-extern f32 col_end_local[4];
+extern f32 TColFirstP[4];
+extern f32 TColLastP[4];
 
 void BodyVectorNorm(f32 *in, f32 *out, f32 *v, f32 s);
 void WorldVectorNorm(f32 *out, f32 *v, f32 x, f32 y, f32 z, f32 s);

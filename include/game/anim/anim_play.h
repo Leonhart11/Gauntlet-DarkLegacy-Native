@@ -10,9 +10,9 @@ extern "C" {
 
 
 extern u32 TypeFlags[10];
-extern f32* AnimPYRDeltas;
-extern f32* AnimXYZDeltas;
-extern f32* AnimScaleDeltas;
+extern f32* CompressAng;
+extern f32* CompressPos;
+extern f32* CompressUnit;
 extern f32 invdelta[256];
 
 s32 GetAnimAngXYZVal(f32 frame, animdata* data, f32* pose, u32* keydata, s32 flags, s32 keysize,

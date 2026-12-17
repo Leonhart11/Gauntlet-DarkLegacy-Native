@@ -339,7 +339,7 @@ void DoHelp(void) {
     if (help_flag == 0) {
         return;
     }
-    if (optmenu_active != 0 || messagebox_state > 0 || gTriggerCameraState != 0) {
+    if (optmenu_active != 0 || messagebox_state > 0 || trig_cam_active != 0) {
         if (border[help_lang] != NULL) {
             MBBlitSetHide(border[help_lang], 1);
         }
@@ -393,7 +393,7 @@ int NewHelp(int msg, int player, void *pos) {
 
     if (msg < 0 || msg >= num_helps) return 0;
     if (e->msg < 0) return 0;
-    if (gTriggerCameraState != 0) return 0;
+    if (trig_cam_active != 0) return 0;
     flags = low_res != 0 ? 0xC : 8;
     if (language == 1) flags = 0xE;
     switch (e->freq) {

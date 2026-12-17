@@ -9,8 +9,8 @@
 extern "C" {
 #endif
 
-extern char* p_actnames[150];
-extern char* e_actnames[34];
+extern char* PActionDesc[150];
+extern char* EActionDesc[34];
 extern s32 e_actpri[33];
 
 enemy_action_type DoEnemyAction(Enemy *obj);

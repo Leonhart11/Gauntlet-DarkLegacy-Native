@@ -43,16 +43,16 @@ s32 TriLineCol(coltri *o, f32 *out) {
     n[0] = o->norm[0];
     n[1] = o->norm[1];
     n[2] = o->norm[2];
-    d[0] = col_end_local[4] - pos[0];
-    d[1] = col_end_local[5] - pos[1];
-    d[2] = col_end_local[6] - pos[2];
+    d[0] = TColLastP[4] - pos[0];
+    d[1] = TColLastP[5] - pos[1];
+    d[2] = TColLastP[6] - pos[2];
     BodyVectorNorm(d, b, n, o->scale);
     if (b[1] < 0.0) {
         return 0;
     }
-    d[0] = col_end_local[0] - pos[0];
-    d[1] = col_end_local[1] - pos[1];
-    d[2] = col_end_local[2] - pos[2];
+    d[0] = TColLastP[0] - pos[0];
+    d[1] = TColLastP[1] - pos[1];
+    d[2] = TColLastP[2] - pos[2];
     BodyVectorNorm(d, a, n, o->scale);
     if (b[1] < a[1]) {
         return 0;
@@ -125,7 +125,7 @@ f32 BTriLineCol(coltri *obj, f32 *res, f32 r) {
     ox = obj->V1[0];
     oy = obj->V1[1];
     oz = obj->V1[2];
-    lt = col_end_local;
+    lt = TColLastP;
     dir[0] = obj->norm[0];
     pz = px;
     dir[1] = obj->norm[1];
@@ -660,5 +660,5 @@ f32 PointLineDist2D(f32 *a, f32 *b, f32 *dir, f32 *out) {
 /* this file's .bss (0x8023F7E8..0x8023F808): the object-space query segment
  * shared with worldcol.c/items.c; defined after the code (so it is addressed
  * as an extern above) and in reverse address order */
-f32 col_start_local[4]; /* query origin */
-f32 col_end_local[4]; /* query end */
+f32 TColFirstP[4]; /* query origin */
+f32 TColLastP[4]; /* query end */

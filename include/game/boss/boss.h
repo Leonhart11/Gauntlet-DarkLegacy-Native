@@ -9,16 +9,16 @@ extern "C" {
 #endif
 
 /* Boss state, spew items and the boss health meter (BOSS.OBJ). */
-extern Critter *gBossObj;
+extern Critter *BossCritInst;
 extern s32 gBossType;
-extern s32 gBossActive;
-extern s32 gBossDying;
-extern s32 gBossDead;
-extern f32 gBossPos[3];
-extern s32 gBossKeyBlit;
-extern s32 gBoss398;
+extern s32 BossActive;
+extern s32 BossIsDying;
+extern s32 BossIsDead;
+extern f32 BossStartPos[3];
+extern s32 BossKeySfx;
+extern s32 BossIndex;
 extern s32 gBoss3A4;
-extern s32 gNumSpewItems;
+extern s32 NumSpewItems;
 extern f32 genang[2];
 extern s32 HealthMeterNum;
 extern s32 HealthMeterX;

@@ -24,12 +24,13 @@
 #include "game/crt/vsprintf.h"
 
 
-typedef struct ItemSpew {
+/* Xbox struct ITEMSPEW {item; vel[3]} */
+typedef struct ITEMSPEW {
     Item *item;
     f32 vx;
     f32 vy;
     f32 vz;
-} ItemSpew;
+} ITEMSPEW;
 
 typedef struct Vec3f {
     f32 x, y, z;
@@ -44,11 +45,11 @@ typedef struct CoinIconInfo {
 
 
 /* .data */
-static s32 sCoinCounts[14][3] = {
+static s32 spew_tab[14][3] = {
     { 0, 0, 0 }, { 2, 1, 1 }, { 0, 5, 0 }, { 2, 1, 2 }, { 2, 0, 2 }, { 0, 0, 0 }, { 0, 0, 4 },
     { 4, 1, 0 }, { 0, 0, 0 }, { 0, 3, 2 }, { 0, 0, 3 }, { 0, 4, 1 }, { 0, 0, 0 }, { 0, 0, 0 },
 };
-static CoinIconInfo sCoinIcons[4] = {
+static CoinIconInfo boss1_items[4] = {
     { "BGNTR_IC", 0, 0x4000, 240.0f },
     { "BMASK_IC", 0, 0x2000, 240.0f },
     { "BHORN_IC", 0, 0x1000, 240.0f },
@@ -64,22 +65,22 @@ static f32 HealthMeterValue[3];
 static f32 HealthMeterMaxValue[3];
 static s32 HealthMeterXL[3];
 static s32 HealthMeterXR[3];
-static ItemSpew sSpewItems[32];
-f32 gBossPos[3];
+static ITEMSPEW SpewItems[32];
+f32 BossStartPos[3];
 
 /* .sbss */
 s32 gBoss3A4;
-Critter *gBossObj;
+Critter *BossCritInst;
 s32 gBossType;
-s32 gBoss398;
-s32 gBossKeyBlit;
-s32 gNumSpewItems;
+s32 BossIndex;
+s32 BossKeySfx;
+s32 NumSpewItems;
 s32 HealthMeterNextX;
 s32 HealthMeterX;
 s32 HealthMeterNum;
-s32 gBossDying;
-s32 gBossDead;
-s32 gBossActive;
+s32 BossIsDying;
+s32 BossIsDead;
+s32 BossActive;
 
 /* .sdata (Xbox BOSS.OBJ names) */
 s32 HealthMeterY = 8;
@@ -93,12 +94,12 @@ void BossInit(void) {
     s32 i;
     s32 j;
 
-    gBossActive = 0;
-    gBossObj = 0;
-    gBossDead = 0;
-    gBossDying = 0;
-    gBossKeyBlit = -1;
-    gNumSpewItems = 0;
+    BossActive = 0;
+    BossCritInst = 0;
+    BossIsDead = 0;
+    BossIsDying = 0;
+    BossKeySfx = -1;
+    NumSpewItems = 0;
     for (i = 0; i < 3; i++) {
         for (j = 0; j < 2; j++) {
             HealthMeterBG[i][j] = 0;
@@ -109,12 +110,12 @@ void BossInit(void) {
 
 
 void AddBoss(f32 (*mat)[4]) {
-    gBossObj = 0;
-    gBossPos[0] = mat[3][0];
-    gBossPos[1] = mat[3][1];
-    gBossPos[2] = mat[3][2];
+    BossCritInst = 0;
+    BossStartPos[0] = mat[3][0];
+    BossStartPos[1] = mat[3][1];
+    BossStartPos[2] = mat[3][2];
     if (CritterTypeLoaded(4, 0) != 0) {
-        gBossObj = CritterNewInst(4, 0, mat);
+        BossCritInst = CritterNewInst(4, 0, mat);
     }
 }
 
@@ -151,7 +152,7 @@ void BossGenerateEnemy(f32 (*mat)[4]) {
 }
 
 void BossDying(void) {
-    gBossDying = 1;
+    BossIsDying = 1;
 }
 
 void BossDeath(void) {
@@ -163,24 +164,24 @@ void BossDeath(void) {
     s32 unused[10];
 
     StartGoodWizard();
-    gBossDead = 1;
+    BossIsDead = 1;
     for (i = 0; i < 4; i++) {
         s32 state = gPlayers[i].state;
         if (state == 1 || state == 8) {
             PlayerGiveRune(i, GetWorldOrder(gCurWorldIdx));
         }
     }
-    pos.x = gBossObj->initpos[0];
-    pos.y = gBossObj->initpos[1];
-    pos.z = gBossObj->initpos[2];
-    pos.x = gBossObj->hdr->keydest[0] + pos.x;
-    pos.y = gBossObj->hdr->keydest[1] + pos.y;
-    pos.z = gBossObj->hdr->keydest[2] + pos.z;
+    pos.x = BossCritInst->initpos[0];
+    pos.y = BossCritInst->initpos[1];
+    pos.z = BossCritInst->initpos[2];
+    pos.x = BossCritInst->hdr->keydest[0] + pos.x;
+    pos.y = BossCritInst->hdr->keydest[1] + pos.y;
+    pos.z = BossCritInst->hdr->keydest[2] + pos.z;
     if (gBossType < 42) {
-        a = InitCustomEffect(sItemFile1Buf, "BOSSKEY", 0, 0);
-        b = InitCustomEffect(sItemFile1Buf, "BOSSKEY2", 0, 0);
-        gBossKeyBlit = StartFXSub(a, (f32 *)&pos, 0x80000040, 0x880, 0.0f);
-        SfxSetMorph(gBossKeyBlit, b, 0, 30.0f);
+        a = InitCustomEffect(item_anim2, "BOSSKEY", 0, 0);
+        b = InitCustomEffect(item_anim2, "BOSSKEY2", 0, 0);
+        BossKeySfx = StartFXSub(a, (f32 *)&pos, 0x80000040, 0x880, 0.0f);
+        SfxSetMorph(BossKeySfx, b, 0, 30.0f);
         AudioBossKey((f32 *)&pos);
     }
     for (i = 0; i < 3; i++) {
@@ -196,14 +197,14 @@ void BossDeath(void) {
 }
 
 void BossActivate(Critter *c, s32 startMusic) {
-    gBossActive = 1;
+    BossActive = 1;
     if (boss_target_added == 0) {
         boss_target_added = 1;
         add_target(c->mtx);
     }
     if (startMusic != 0) {
-        sMusicSubIndex = 1;
-        sMusicSubState = 1;
+        attn_area = 1;
+        attn_change_now = 1;
     }
 }
 
@@ -299,7 +300,7 @@ void HealthMeterUpdate(s32 i, f32 target) {
     }
     for (j = 0; j < HealthMeterNPieces[i]; j++) {
         if (HealthMeterBG[i][j] != NULL) {
-            if (gBossObj->freezetime > 0) {
+            if (BossCritInst->freezetime > 0) {
                 MBBlitSetColor(HealthMeterBG[i][j], 0xFF8080FF);
             } else {
                 MBBlitSetColor(HealthMeterBG[i][j], -1);
@@ -312,28 +313,28 @@ void HealthMeterUpdate(s32 i, f32 target) {
 s32 StartSpewItem(s32 a, s32 b, char *name, s32 d, s32 e, f32 *p, f32 *q, f32 f) {
     f32 mtx[4][4];
 
-    if (gNumSpewItems >= 0x20) {
+    if (NumSpewItems >= 0x20) {
         return -1;
     }
     CopyMat4(unitmat, (f32 *)mtx);
     mtx[3][0] = p[0];
     mtx[3][1] = p[1];
     mtx[3][2] = p[2];
-    sSpewItems[gNumSpewItems].item = PlaceItem(a, b, name, mtx);
-    if (sSpewItems[gNumSpewItems].item == 0) {
+    SpewItems[NumSpewItems].item = PlaceItem(a, b, name, mtx);
+    if (SpewItems[NumSpewItems].item == 0) {
         return -1;
     }
-    sSpewItems[gNumSpewItems].vx = q[0];
-    sSpewItems[gNumSpewItems].vy = q[1];
-    sSpewItems[gNumSpewItems].vz = q[2];
+    SpewItems[NumSpewItems].vx = q[0];
+    SpewItems[NumSpewItems].vy = q[1];
+    SpewItems[NumSpewItems].vz = q[2];
     if (a == 1) {
-        sSpewItems[gNumSpewItems].item->data.powerup.value = d;
-        sSpewItems[gNumSpewItems].item->data.powerup.properties = e;
-        sSpewItems[gNumSpewItems].item->data.powerup.duration = f;
-        sSpewItems[gNumSpewItems].item->data.powerup.nograb = 0x78;
+        SpewItems[NumSpewItems].item->data.powerup.value = d;
+        SpewItems[NumSpewItems].item->data.powerup.properties = e;
+        SpewItems[NumSpewItems].item->data.powerup.duration = f;
+        SpewItems[NumSpewItems].item->data.powerup.nograb = 0x78;
     }
-    gNumSpewItems++;
-    return gNumSpewItems - 1;
+    NumSpewItems++;
+    return NumSpewItems - 1;
 }
 
 static inline void damp(f32 *v, f32 fr) {
@@ -354,65 +355,65 @@ void ProcessSpewItems(void) {
     f32 ground;
     f32 diff;
 
-    for (i = 0; i < gNumSpewItems; i++) {
-        obj = (Item *)((char *)sSpewItems[i].item);
+    for (i = 0; i < NumSpewItems; i++) {
+        obj = (Item *)((char *)SpewItems[i].item);
         if (obj == NULL) continue;
         if (obj->active & 0x100) {
-            sSpewItems[i].item = NULL;
+            SpewItems[i].item = NULL;
             continue;
         }
-        obj->objgrp.worldmat[3][0] += SPF * sSpewItems[i].vx;
-        obj->objgrp.worldmat[3][1] += SPF * sSpewItems[i].vy;
-        obj->objgrp.worldmat[3][2] += SPF * sSpewItems[i].vz;
+        obj->objgrp.worldmat[3][0] += SPF * SpewItems[i].vx;
+        obj->objgrp.worldmat[3][1] += SPF * SpewItems[i].vy;
+        obj->objgrp.worldmat[3][2] += SPF * SpewItems[i].vz;
         fr = 0.5 * SPF;
         y = obj->objgrp.worldmat[3][1];
         diff = 10.0f;
-        if (sSpewItems[i].vy <= 0.0f) {
+        if (SpewItems[i].vy <= 0.0f) {
             ground = 1.0 + FloorPos(obj->objgrp.worldmat[3], 0, gWorldFloorMinY, 1.0f);
             diff = y - ground;
             if (diff < 0.1) {
-                sSpewItems[i].vy = 0.4 * -sSpewItems[i].vy;
-                if (sSpewItems[i].vy < 0.1) {
-                    sSpewItems[i].vy = 0.0f;
+                SpewItems[i].vy = 0.4 * -SpewItems[i].vy;
+                if (SpewItems[i].vy < 0.1) {
+                    SpewItems[i].vy = 0.0f;
                 }
                 obj->objgrp.worldmat[3][1] = ground;
                 fr = 4.0 * SPF;
             }
         }
         if (diff >= 0.1) {
-            sSpewItems[i].vy -= 32.0f * SPF;
+            SpewItems[i].vy -= 32.0f * SPF;
         }
-        damp(&sSpewItems[i].vx, fr);
-        damp(&sSpewItems[i].vz, fr);
-        UpdateObjWorldMat((OBJGRP*)((char *)sSpewItems[i].item + 4));
+        damp(&SpewItems[i].vx, fr);
+        damp(&SpewItems[i].vz, fr);
+        UpdateObjWorldMat((OBJGRP*)((char *)SpewItems[i].item + 4));
     }
 }
 
 static inline s32 AddCoin2(s32 a, s32 b, char *name, s32 value, s32 e, f32 *p, f32 *vel, f32 f) {
     f32 mtx[4][4];
 
-    if (gNumSpewItems >= 0x20) {
+    if (NumSpewItems >= 0x20) {
         return -1;
     }
     CopyMat4(unitmat, (f32 *)mtx);
     mtx[3][0] = p[0];
     mtx[3][1] = p[1];
     mtx[3][2] = p[2];
-    sSpewItems[gNumSpewItems].item = PlaceItem(a, b, name, mtx);
-    if (sSpewItems[gNumSpewItems].item == NULL) {
+    SpewItems[NumSpewItems].item = PlaceItem(a, b, name, mtx);
+    if (SpewItems[NumSpewItems].item == NULL) {
         return -1;
     }
-    sSpewItems[gNumSpewItems].vx = vel[0];
-    sSpewItems[gNumSpewItems].vy = vel[1];
-    sSpewItems[gNumSpewItems].vz = vel[2];
+    SpewItems[NumSpewItems].vx = vel[0];
+    SpewItems[NumSpewItems].vy = vel[1];
+    SpewItems[NumSpewItems].vz = vel[2];
     if (a == 1) {
-        sSpewItems[gNumSpewItems].item->data.powerup.value = value;
-        sSpewItems[gNumSpewItems].item->data.powerup.properties = e;
-        sSpewItems[gNumSpewItems].item->data.powerup.duration = f;
-        sSpewItems[gNumSpewItems].item->data.powerup.nograb = 0x78;
+        SpewItems[NumSpewItems].item->data.powerup.value = value;
+        SpewItems[NumSpewItems].item->data.powerup.properties = e;
+        SpewItems[NumSpewItems].item->data.powerup.duration = f;
+        SpewItems[NumSpewItems].item->data.powerup.nograb = 0x78;
     }
-    gNumSpewItems++;
-    return gNumSpewItems - 1;
+    NumSpewItems++;
+    return NumSpewItems - 1;
 }
 
 static void SpewIcons(f32 *p, f32 *pos, f32 t);
@@ -432,7 +433,7 @@ void BossSpewCoins(f32 *p, f32 *pos, f32 t) {
     if (gBossType == 0x2A) {
         SpewIcons(p, pos, t);
     } else if (NumActivePlayers != 0) {
-        n = NumActivePlayers * sCoinCounts[gCurWorldIdx][0];
+        n = NumActivePlayers * spew_tab[gCurWorldIdx][0];
         if (n != 0) {
             f32 step;
             f32 ang;
@@ -447,7 +448,7 @@ void BossSpewCoins(f32 *p, f32 *pos, f32 t) {
                 ang += step;
             }
         }
-        m = NumActivePlayers * sCoinCounts[gCurWorldIdx][1];
+        m = NumActivePlayers * spew_tab[gCurWorldIdx][1];
         if (m != 0) {
             f32 step;
             f32 ang;
@@ -462,7 +463,7 @@ void BossSpewCoins(f32 *p, f32 *pos, f32 t) {
                 ang += step;
             }
         }
-        q = NumActivePlayers * sCoinCounts[gCurWorldIdx][2];
+        q = NumActivePlayers * spew_tab[gCurWorldIdx][2];
         if (q != 0) {
             f32 step;
             f32 ang;
@@ -490,7 +491,7 @@ static void SpewIcons(f32 *p, f32 *pos, f32 t) {
     ang = -t + 0.5 * step;
     for (i = 0; i < 4; i++) {
         YawVec3(pos, w, ang);
-        StartSpewItem(1, 9, sCoinIcons[i].name, sCoinIcons[i].value, sCoinIcons[i].properties, p, w, sCoinIcons[i].duration);
+        StartSpewItem(1, 9, boss1_items[i].name, boss1_items[i].value, boss1_items[i].properties, p, w, boss1_items[i].duration);
         ang += step;
     }
 }

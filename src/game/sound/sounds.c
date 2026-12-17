@@ -1947,7 +1947,7 @@ s32 DoItemSound(s32 id, f32* pos, s32 flags, s32 *tid, s32 *track, f32 volume) {
     }
     scale = 224.0f * volume;
     vol = scale * gCurLevel->soundvol;
-    if (SumnerActive() != 0 || gTriggerCameraState != 0 || StopTime != 0) {
+    if (SumnerActive() != 0 || trig_cam_active != 0 || StopTime != 0) {
         vol = 0x10;
     }
     pan = 0x70;
@@ -2156,7 +2156,7 @@ void BGMusicUpdate(void) {
 
     if ((AudioEnabled() != 0) && ((s32) BGMusicIdx >= 0)) {
         BGPlayStream();
-        if (((s32) sMusicSubState == 1) && ((s32) sMusicSubIndex != (s32) BGMusicArea) && ((gCurLevel->audio)->nareas > 1)) {
+        if (((s32) attn_change_now == 1) && ((s32) attn_area != (s32) BGMusicArea) && ((gCurLevel->audio)->nareas > 1)) {
             newVol = BGMusicCurVol;
             if ((s32) BGMusicCurVol > 3) {
                 newVol -= 3;
@@ -2204,8 +2204,8 @@ void BGMusicStart(void) {
     BGMusicCurVol = volMusic;
     BGMusicArea = 0;
     BGMusicLowerTime = 0.0f;
-    sMusicSubIndex = 0;
-    sMusicSubState = 0;
+    attn_area = 0;
+    attn_change_now = 0;
     ricochet_time = 0.0f;
     streampart = 0;
     BGPlayStream();
@@ -2251,17 +2251,17 @@ void BGPlayStream(void) {
     char buf[16];
 
     if (stream_playing() != 0) {
-        if (sMusicSubIndex == BGMusicArea || sMusicSubState < 1 || (sMusicSubState < 2 && BGMusicCurVol > 3)) {
+        if (attn_area == BGMusicArea || attn_change_now < 1 || (attn_change_now < 2 && BGMusicCurVol > 3)) {
             return;
         }
         if (gCurLevel->audio->nareas <= 1) {
-            sMusicSubIndex = 0;
-            sMusicSubState = 0;
+            attn_area = 0;
+            attn_change_now = 0;
             return;
         }
     }
     if (gCurLevel->audio != NULL && AudioLoading == 0) {
-        req = sMusicSubIndex;
+        req = attn_area;
         sel = req;
         if (req < 0) {
             sel = 0;
@@ -2302,7 +2302,7 @@ void BGPlayStream(void) {
             err = -1;
         } else {
             sprintf(streambuf, "%s", tbuf);
-            sMusicSubState = 0;
+            attn_change_now = 0;
             if (AudioStreamPlay((u16)(s32)(BGMusicCurVol * gCurLevel->musicvol), last, track) < 0) {
                 Errorf("Audio stream won't play: %s", tbuf);
                 err = -2;

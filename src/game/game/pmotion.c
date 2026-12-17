@@ -60,7 +60,7 @@ static f32 startxz[4][2] = {
     { 2.0f, 0.0f }, { -1.0f, 0.0f }, { 3.0f, 2.0f }, { -2.0f, 2.0f },
 };
 /* Per-player slot offsets: get_player_pos places player n next to player i at
- * (0.5 + col_radius) * (slot[n] - slot[i]), rotated by gStartTransmitter's yaw. */
+ * (0.5 + col_radius) * (slot[n] - slot[i]), rotated by StartTransmitter's yaw. */
 static f32 new_offset_start[4][2] = {
     { 0.0f, 0.0f }, { 0.0f, 2.0f }, { -2.0f, 2.0f }, { -2.0f, 0.0f },
 };
@@ -74,7 +74,7 @@ static f32 new_offset[16][2] = {
 };
 extern f32 sin(f32 angle);
 extern f32 cos(f32 angle);
-/* Floor object and height (mtx[3][1]) in gFloorCollisionInfo after
+/* Floor object and height (mtx[3][1]) in water_col after
  * PlayerCollideFloor's first FloorCollide probe; PlayerMotion and newcam.c read
  * them. */
 WorldObj* last_floor_obj;
@@ -112,7 +112,7 @@ static inline s32 test_location(f32 *pos, f32 radius) {
  * matrix, and either try_location's blocked spot (killing the critter or enemy
  * there) or the partner's position. With no partner, use the level's default
  * start: gDefaultPlayerPosition if its floor is within 3 units, else the first
- * new_offset spot around it that is, else sPlayerStartPositions[0]. */
+ * new_offset spot around it that is, else PlayerInitStartPos[0]. */
 void get_player_pos(s32 playerIdx, s32 mode) {
     f32 pos2[3];
     f32 pos[3];
@@ -176,7 +176,7 @@ void get_player_pos(s32 playerIdx, s32 mode) {
             pos[2] = o->effectpos[2];
             offset[0] = r * (new_offset_start[playerIdx][0] - new_offset_start[i][0]);
             offset[1] = r * (new_offset_start[playerIdx][1] - new_offset_start[i][1]);
-            ang = gStartTransmitter != NULL ? gStartTransmitter->pyr[1] : 0.0;
+            ang = StartTransmitter != NULL ? StartTransmitter->pyr[1] : 0.0;
             sincos[0] = sin(ang);
             sincos[1] = cos(ang);
             pos[0] += offset[0] * sincos[1] + offset[1] * sincos[0];
@@ -301,9 +301,9 @@ void get_player_pos(s32 playerIdx, s32 mode) {
                 i++;
             } while (i < 16);
             if (ok == 0) {
-                pos[0] = sPlayerStartPositions[0][0];
-                pos[1] = sPlayerStartPositions[0][1];
-                pos[2] = sPlayerStartPositions[0][2];
+                pos[0] = PlayerInitStartPos[0][0];
+                pos[1] = PlayerInitStartPos[0][1];
+                pos[2] = PlayerInitStartPos[0][2];
             }
             mat[12] = pos[0];
             mat[13] = pos[1];
@@ -403,7 +403,7 @@ s32 try_location(Player *a, Player *b, f32 *pos, f32 *out, s32 *outRes, s32 flag
     b->pos[1] = pos[1];
     b->pos[2] = pos[2];
     UpdateObjOffsets((OBJGRP*)b->mat, b->anchor_fwd, b->anchor_pos);
-    if (game_mode != 0x400C && LockCamReq == 0 && gBossCamActive == 0) {
+    if (game_mode != 0x400C && LockCamReq == 0 && BossCameraMode == 0) {
         get_actual_screen_pos(0, &x, &y, b->col_pos);
         if (x < (f32)(cam_screen_min_x + 0x1E) || x > (f32)(cam_screen_max_x - 0x1E) ||
             y > (f32)(cam_screen_max_y - 0x14) || y < (f32)(cam_screen_min_y + 0x28)) {
@@ -648,9 +648,9 @@ void PlayerMotion(Player* p) {
     speedScale = movement * p->joy_mul;
 
     if (gBossRuneState == 2) {
-        dpos[0] = gBossObj->worldpos[0] - motion->worldmat[3][0];
-        dpos[1] = gBossObj->worldpos[1] - motion->worldmat[3][1];
-        dpos[2] = gBossObj->worldpos[2] - motion->worldmat[3][2];
+        dpos[0] = BossCritInst->worldpos[0] - motion->worldmat[3][0];
+        dpos[1] = BossCritInst->worldpos[1] - motion->worldmat[3][1];
+        dpos[2] = BossCritInst->worldpos[2] - motion->worldmat[3][2];
         { f32 tz_ = dpos[2]; f32 tw_ = atan2(dpos[0], tz_); heading = tw_; }
         speedScale = 0.0f;
         facing = heading;
@@ -720,7 +720,7 @@ void PlayerMotion(Player* p) {
         moveLimit = (f32)(40.0 * SPF);
     }
     if (gBossRuneState >= 1 && gBossRuneState <= 4 && gBossType == 35 &&
-        gBossActive != 0) {
+        BossActive != 0) {
         moveLimit = 2.0f * SPF;
     }
     dpos[1] = dpos[1] < 0.0f
@@ -1409,8 +1409,8 @@ state_selected:
             p->movetime = 0.0f;
         }
 
-        if (gBossType >= 0 && gBoss398 >= 0 && GoodWizard <= 1 &&
-            gBossDead != 0 && (p->hud_flags & 0x800) == 0) {
+        if (gBossType >= 0 && BossIndex >= 0 && GoodWizard <= 1 &&
+            BossIsDead != 0 && (p->hud_flags & 0x800) == 0) {
             motionType = 28;
         }
 
@@ -1868,7 +1868,7 @@ store_motion_state:
 
                 switch (gBossType) {
                 case 35: {
-                    Critter** link = &gBossObj->child;
+                    Critter** link = &BossCritInst->child;
                     hitNode = (*link)->child->headnode;
                     while (((mbnode *)hitNode)->child != NULL) {
                         hitNode = ((mbnode *)hitNode)->child;
@@ -1884,53 +1884,53 @@ store_motion_state:
                     break;
                 }
                 case 38:
-                    hitNode = gBossObj->eyenode;
+                    hitNode = BossCritInst->eyenode;
                     effectFlags = 0x20000;
                     bossDamage = 20.0f;
                     damageScale =
-                        (f32)(0.1 * gBossObj->health);
+                        (f32)(0.1 * BossCritInst->health);
                     particleTexture =
                         MBOX_FindTexture("PARTICLE1_A", NULL);
                     break;
                 case 34:
-                    hitNode = gBossObj->root;
+                    hitNode = BossCritInst->root;
                     bossDamage = 20.0f;
                     bossColor[0] = 12.566371f;
                     bossColor[1] = 0.0f;
                     bossColor[2] = 1.5707964f;
                     damageScale =
-                        (f32)(0.1 * gBossObj->health);
+                        (f32)(0.1 * BossCritInst->health);
                     particleTexture =
                         MBOX_FindTexture("PARTICLE1_A", NULL);
                     break;
                 case 36:
                     weight = 5.0f;
-                    hit[0] = gBossObj->attn_pos[0];
+                    hit[0] = BossCritInst->attn_pos[0];
                     effectRadius = weight;
-                    hit[1] = gBossObj->attn_pos[1];
-                    hit[2] = gBossObj->attn_pos[2];
+                    hit[1] = BossCritInst->attn_pos[1];
+                    hit[2] = BossCritInst->attn_pos[2];
                     bossDamage = 20.0f;
                     damageScale =
-                        (f32)(0.1 * gBossObj->health);
+                        (f32)(0.1 * BossCritInst->health);
                     break;
                 case 41:
-                    hit[0] = gBossObj->initpos[0];
-                    hit[1] = gBossObj->initpos[1];
-                    hit[2] = gBossObj->initpos[2];
+                    hit[0] = BossCritInst->initpos[0];
+                    hit[1] = BossCritInst->initpos[1];
+                    hit[2] = BossCritInst->initpos[2];
                     effect = StartFXSub(93, hit, 0, 0x1000000,
                                         0.0f);
                     if (effect >= 0) {
                         SfxSetMorph(effect, 90, 0, 5.0f);
                     }
                     damageScale =
-                        (f32)(0.25 * gBossObj->health);
-                    CritterDamage(gBossObj, damageScale, p->index, 0, NULL,
+                        (f32)(0.25 * BossCritInst->health);
+                    CritterDamage(BossCritInst, damageScale, p->index, 0, NULL,
                                   NULL, 0);
                     break;
                 case 39:
-                    hit[0] = gBossObj->initpos[0];
-                    hit[1] = gBossObj->initpos[1];
-                    hit[2] = gBossObj->initpos[2];
+                    hit[0] = BossCritInst->initpos[0];
+                    hit[1] = BossCritInst->initpos[1];
+                    hit[2] = BossCritInst->initpos[2];
                     hit[2] += 85.0;
                     hit[1] = (f32)(hit[1] - 5.0);
                     hit[0] = (f32)(hit[0] - 7.0);
@@ -1944,21 +1944,21 @@ store_motion_state:
                         gBossRuneBeamEffect = effect;
                     }
                     damageScale =
-                        (f32)(0.1 * gBossObj->health);
-                    CritterDamage(gBossObj, damageScale, p->index, 0, NULL,
+                        (f32)(0.1 * BossCritInst->health);
+                    CritterDamage(BossCritInst, damageScale, p->index, 0, NULL,
                                   NULL, 0);
-                    gBossObj->maxfballtime = 0.5f;
-                    hit[0] = gBossObj->initpos[0];
-                    hit[1] = gBossObj->initpos[1];
-                    hit[2] = gBossObj->initpos[2];
+                    BossCritInst->maxfballtime = 0.5f;
+                    hit[0] = BossCritInst->initpos[0];
+                    hit[1] = BossCritInst->initpos[1];
+                    hit[2] = BossCritInst->initpos[2];
                     hit[1] += 10.0;
                     bossDamage = 20.0f;
                     weight = 10.0f;
                     break;
                 case 40:
-                    hit[0] = gBossObj->initpos[0];
-                    hit[1] = gBossObj->initpos[1];
-                    hit[2] = gBossObj->initpos[2];
+                    hit[0] = BossCritInst->initpos[0];
+                    hit[1] = BossCritInst->initpos[1];
+                    hit[2] = BossCritInst->initpos[2];
                     hit[2] += 10.0;
                     hit[1] = (f32)(hit[1] - 5.0);
                     effect = StartFXSub(93, hit, 0, 0x880,
@@ -1968,15 +1968,15 @@ store_motion_state:
                         gBossRuneBeamEffect = effect;
                     }
                     damageScale =
-                        (f32)(0.1 * gBossObj->health);
-                    CritterDamage(gBossObj, 500.0f, p->index, 0, NULL,
+                        (f32)(0.1 * BossCritInst->health);
+                    CritterDamage(BossCritInst, 500.0f, p->index, 0, NULL,
                                   NULL, 0);
-                    gBossObj->maxfballtime = 0.25f;
+                    BossCritInst->maxfballtime = 0.25f;
                     break;
                 case 42:
-                    hit[0] = gBossObj->initpos[0];
-                    hit[1] = gBossObj->initpos[1];
-                    hit[2] = gBossObj->initpos[2];
+                    hit[0] = BossCritInst->initpos[0];
+                    hit[1] = BossCritInst->initpos[1];
+                    hit[2] = BossCritInst->initpos[2];
                     hit[2] += 3.0;
                     hit[1] += 17.0;
                     effect = StartFXSub(93, hit, 0, 0x880,
@@ -1986,10 +1986,10 @@ store_motion_state:
                         gBossRuneBeamEffect = effect;
                     }
                     damageScale =
-                        (f32)(0.1 * gBossObj->health);
-                    CritterDamage(gBossObj, damageScale, p->index, 0, NULL,
+                        (f32)(0.1 * BossCritInst->health);
+                    CritterDamage(BossCritInst, damageScale, p->index, 0, NULL,
                                   NULL, 0);
-                    gBossObj->maxfballtime = 0.1f;
+                    BossCritInst->maxfballtime = 0.1f;
                     break;
                 case 37:
                     hit[0] = 0.0f;
@@ -2001,19 +2001,19 @@ store_motion_state:
                         SfxSetParent(effect, p->node);
                         SfxSetMorph(effect, 90, 0, 3.0f);
                     }
-                    MBTreeSetColor(gBossObj->mbnode, 0xFF40FF40, 1);
-                    MBTreeSetFlags(gBossObj->mbnode, 8, 1);
-                    gBossObj->mbnode->scale[0] =
+                    MBTreeSetColor(BossCritInst->mbnode, 0xFF40FF40, 1);
+                    MBTreeSetFlags(BossCritInst->mbnode, 8, 1);
+                    BossCritInst->mbnode->scale[0] =
                         0.800000011920929f;
-                    gBossObj->mbnode->scale[1] =
+                    BossCritInst->mbnode->scale[1] =
                         0.800000011920929f;
-                    gBossObj->mbnode->scale[2] =
+                    BossCritInst->mbnode->scale[2] =
                         0.800000011920929f;
                     damageScale =
-                        (f32)(0.1 * gBossObj->health);
-                    CritterDamage(gBossObj, damageScale, p->index, 0, NULL,
+                        (f32)(0.1 * BossCritInst->health);
+                    CritterDamage(BossCritInst, damageScale, p->index, 0, NULL,
                                   NULL, 0);
-                    gBossObj->maxfballtime = 0.5f;
+                    BossCritInst->maxfballtime = 0.5f;
                     break;
                 }
 
@@ -2149,8 +2149,8 @@ store_motion_state:
                 if ((p->flags & 0x400) != 0 &&
                     p->special_anim.root != NULL) {
                     s32 object = MBOX_ReallyFindObject(
-                        "POJOBODY1_HE#1", sPowerupsHandle,
-                        sPowerupsHandle, 1);
+                        "POJOBODY1_HE#1", powerup_model,
+                        powerup_model, 1);
                     s32* found;
                     if ((found = (s32 *)AtreeFindMbidxNode(p->special_anim.root,
                                                     object)) != NULL) {
@@ -3184,7 +3184,7 @@ s32 PlayerDamageEnemy(Player *player, s32 target, s32 flags, f32 *effectPos, s32
  * range (30, 200 with a boss); with option data[7] == 2 also the other
  * players. With nothing in range, *out is the facing direction. A hit behind
  * a type-7 collision_item is dropped. Returns the distance (range if none).
- * `force` is never set, so the gBossObj block under it is dead code. */
+ * `force` is never set, so the BossCritInst block under it is dead code. */
 f32 PlayerGetTarget(Player *self, f32 *pos, f32 *dir, f32 *out, int *hitp, Item **itemp) {
     s32 force;
     f32 best;
@@ -3206,7 +3206,7 @@ f32 PlayerGetTarget(Player *self, f32 *pos, f32 *dir, f32 *out, int *hitp, Item 
     item = itemp != NULL ? *itemp : NULL;
     range = 30.0f;
     best = range;
-    if (gBossObj != NULL) {
+    if (BossCritInst != NULL) {
         range = 200.0f;
         best = range;
     }
@@ -3297,7 +3297,7 @@ f32 PlayerGetTarget(Player *self, f32 *pos, f32 *dir, f32 *out, int *hitp, Item 
     }
     if (force) {
         if (hit < 0) {
-            hit = *(s16 *)gBossObj | 0x10000;
+            hit = *(s16 *)BossCritInst | 0x10000;
         }
     } else if (best >= range) {
         f32 dx;
@@ -3422,7 +3422,7 @@ static inline s32 DoAutoExit(Player *player) {
 }
 
 void DoExit(Player *player) {
-    if (DoAutoExit(player) || SumnerActive() || gTriggerCameraState != 0) {
+    if (DoAutoExit(player) || SumnerActive() || trig_cam_active != 0) {
         return;
     }
     if (auto_exit_flag != 0) {
@@ -3468,7 +3468,7 @@ s32 PlayerCollideItems(Player *player, f32 *from, f32 *to, f32 *out, s32 first, 
         StartItemGrid(to, radius);
     }
     while ((i = NextGridItem()) >= 0) {
-        p = (Item *)((u8 *)sItems + i * sizeof(Item));
+        p = (Item *)((u8 *)Items + i * sizeof(Item));
         skip = 0;
         switch (p->info->type) {
         case 1:
@@ -3799,8 +3799,8 @@ s32 PlayerCollideFloor(Player *player, f32 *pos, f32 *dpos, s32 wallHit, f32 rad
   p[1] = pos[1] + dpos[1];
   p[2] = pos[2] + dpos[2];
   h = FloorCollide(p, &floor_col, 1, 1, radius, 0.0f, probeDepth);
-  last_floor_obj = ((FloorCollisionResult *)gFloorCollisionInfo)->obj;
-  last_floor_y = ((FloorCollisionResult *)gFloorCollisionInfo)->mtx[3][1];
+  last_floor_obj = ((FloorCollisionResult *)water_col)->obj;
+  last_floor_y = ((FloorCollisionResult *)water_col)->mtx[3][1];
   horizSpeed = VelAngle(dpos);
   t = WorldObjGetAllFlags(player->floor_wobj);
   floorFlags0C = t & 0x0C000000;
@@ -3870,7 +3870,7 @@ s32 PlayerCollideFloor(Player *player, f32 *pos, f32 *dpos, s32 wallHit, f32 rad
   if ((wallHit == 2) && (h != wall_colobj))
   {
     WorldObj *h2;
-    SlideAlongWall(pos, dpos, wall_collp, gWallCollisionResult.mtx[1], radius);
+    SlideAlongWall(pos, dpos, wall_collp, wall_col.mtx[1], radius);
     p[0] = pos[0] + dpos[0];
     p[1] = pos[1] + dpos[1];
     p[2] = pos[2] + dpos[2];
@@ -4023,9 +4023,9 @@ s32 PlayerCollideWalls(f32 range, Player* p, f32* pos, f32* dpos) {
     wall_colobj = PlayerWallCollide(pos, to, wall_collp, range);
     wall = (WorldObj*)wall_colobj;
     if (wall != NULL) {
-        wall_normal[0] = gWallCollisionResult.mtx[1][0];
-        wall_normal[1] = gWallCollisionResult.mtx[1][1];
-        wall_normal[2] = gWallCollisionResult.mtx[1][2];
+        wall_normal[0] = wall_col.mtx[1][0];
+        wall_normal[1] = wall_col.mtx[1][1];
+        wall_normal[2] = wall_col.mtx[1][2];
         result = 1;
 
         if ((wall->flags & 0x38) != 0) {
@@ -4050,8 +4050,8 @@ s32 PlayerCollideWalls(f32 range, Player* p, f32* pos, f32* dpos) {
                 pos, to, wall_collp, (f32)(0.95 * range));
             if (wall != NULL) {
                 wall_colobj = wall;
-                if (gWallCollisionResult.mtx[1][0] * wall_normal[0] + gWallCollisionResult.mtx[1][1] * wall_normal[1] +
-                        gWallCollisionResult.mtx[1][2] * wall_normal[2] < 0.5) {
+                if (wall_col.mtx[1][0] * wall_normal[0] + wall_col.mtx[1][1] * wall_normal[1] +
+                        wall_col.mtx[1][2] * wall_normal[2] < 0.5) {
                     dpos[0] = 0.0f;
                     dpos[1] = 0.0f;
                     dpos[2] = 0.0f;

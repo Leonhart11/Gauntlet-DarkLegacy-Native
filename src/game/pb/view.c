@@ -788,7 +788,7 @@ s32 AnimMenu(void)
     ambient_add = 0.0f;
     objnode = MBOX_NewObject("AAANULLOBJ", unitmat, 0, 0);
     bgcolor = 1;
-    sDiagTreeListCount = natreelists;
+    sDiagTreeListCount = NumAtreeList;
     whichatreelist = 1;
     animseqidx = 0;
     oldheader = (void *) 0;
@@ -816,13 +816,13 @@ s32 AnimMenu(void)
   prev = whichatreelist;
   sel = MenuModD(0, 0, prev, 1, 0, sDiagTreeListCount);
   whichatreelist = sel;
-  list = whichatree[sel];
+  list = AtreeListList[sel];
   if ((sel != prev) && (list != ((void *) 0)))
   {
     animseqidx = work->menuSub[sel];
-    if ((atree_handles[sel] >= 0) && (list->natrees != 0))
+    if ((AtreeListModel[sel] >= 0) && (list->natrees != 0))
     {
-      InitTexMods(list, atree_handles[whichatreelist]);
+      InitTexMods(list, AtreeListModel[whichatreelist]);
     }
     atree_frame = -1.0f;
     printf("ATREE %s\n", &list->atreeinfo[work->menuList[whichatreelist]]);
@@ -895,7 +895,7 @@ s32 AnimMenu(void)
       }
       else
       {
-        work->anim.root = AtreeInit(seq, &work->anim, atree_scroll[whichatreelist], 0);
+        work->anim.root = AtreeInit(seq, &work->anim, AtreeListPrefix[whichatreelist], 0);
       }
       if (DoPrintErrors != 0)
       {

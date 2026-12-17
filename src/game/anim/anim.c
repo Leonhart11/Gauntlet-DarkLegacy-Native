@@ -108,9 +108,9 @@ u32 AnimateTree(f32 time, animinfo* info, s32 seq, s32 frame, s32 mode)
     s32 rep;
     u8 unused[8];
 
-    AnimPYRDeltas = ((f32 **)info->animheader)[0];
-    AnimXYZDeltas = ((f32 **)info->animheader)[1];
-    AnimScaleDeltas = ((f32 **)info->animheader)[2];
+    CompressAng = ((f32 **)info->animheader)[0];
+    CompressPos = ((f32 **)info->animheader)[1];
+    CompressUnit = ((f32 **)info->animheader)[2];
     status = CalcAnimInfo(info);
     curseq = info->animseq;
     done = ((info->stage & 0xFF) == 0xFF) ? 1 : 0;
@@ -297,8 +297,8 @@ s32 CalcAnimInfo(animinfo* info)
     return 1;
 }
 /* AnimateTreeFrame @0x8000F184 -- put an animinfo on sequence `seq` at frame
- * lo + time * (hi - lo), clamped to the sequence, and load AnimPYRDeltas,
- * AnimXYZDeltas and AnimScaleDeltas from the animheader's first three words. */
+ * lo + time * (hi - lo), clamped to the sequence, and load CompressAng,
+ * CompressPos and CompressUnit from the animheader's first three words. */
 s32 AnimateTreeFrame(f32 time, animinfo* info, s32 seq, s32 lo, s32 hi)
 {
     if (seq >= info->numseqs) {
@@ -325,9 +325,9 @@ s32 AnimateTreeFrame(f32 time, animinfo* info, s32 seq, s32 lo, s32 hi)
     }
     info->transtime = 0.0f;
     info->setpanim = 1;
-    AnimPYRDeltas = ((f32 **)info->animheader)[0];
-    AnimXYZDeltas = ((f32 **)info->animheader)[1];
-    AnimScaleDeltas = ((f32 **)info->animheader)[2];
+    CompressAng = ((f32 **)info->animheader)[0];
+    CompressPos = ((f32 **)info->animheader)[1];
+    CompressUnit = ((f32 **)info->animheader)[2];
     return 1;
 }
 

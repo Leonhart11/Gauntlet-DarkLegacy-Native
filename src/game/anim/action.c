@@ -39,7 +39,7 @@ void RequestEnemyAction(Enemy* e, s32 action);
  * action number and passed to InitActions. They open this file's .data; their
  * literals open its .rodata (0x801152C0) and .sdata2 (0x803487C0, names of up
  * to seven characters), ahead of the strings and constants used by code. */
-char* p_actnames[150] = {
+char* PActionDesc[150] = {
     "READY", "IDLE1", "IDLE2", "IDLE2_LOOP", "DEFENDLEFT", "DEFENDRIGHT", "DEFENDBACK",
     "DEFENDBACK", "SHOVE", "STRAFE_WLKF1", "STRAFE_WLKF2", "STRAFE_WLKB1", "STRAFE_WLKB2",
     "STRAFE_WLKL1", "STRAFE_WLKL2", "STRAFE_WLKR1", "STRAFE_WLKR2", "WALK1", "WALK2", "RUN1",
@@ -62,7 +62,7 @@ char* p_actnames[150] = {
     "COMBOWAR1", "COMBOWAR2", "COMBOWAR3", "COMBOVAL", "COMBOWIZ", "COMBOARC", "COMBODWF1",
     "COMBODWF2", "COMBODWF3", "COMBOKNI", "COMBOSOR", "COMBOJES", "GRABBED", NULL,
 };
-char* e_actnames[34] = {
+char* EActionDesc[34] = {
     "READY", "START", "TAUNT", "WALK", "RUN", "FLY", "HOVER", "LANDING", "WALKTOREADY",
     "READYTOWALK", "WALKTOREADY", "READYTOWALK", "ATTACK1", "ATTACK1R", "ATTACK2", "ATTACK2R",
     "ATTACK3", "ATTACK3R", "ATTACK4", "ATTACK4R", "ATTACK5", "ATTACK5R", "RUNATTACK1", "RUNATTACK2",
@@ -490,7 +490,7 @@ void DoPlayerAction(Player* pl)
     s32 atkD;
     /* &pl->atree.animinfo; written with the field, the registers change */
     animinfo* atree = (animinfo*)((u8*)pl + 0x80);
-    char** action_names = p_actnames;
+    char** action_names = PActionDesc;
     s32 next;
     s32 seq;
     s32 didt;

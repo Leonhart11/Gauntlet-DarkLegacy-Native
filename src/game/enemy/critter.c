@@ -321,9 +321,9 @@ s32 NumCritterAnimInsts; /* used extent of CritterAnimInsts */
 s16 CritterCounter; /* ProcessCritterList call count; CritterAllocType stamps it into desc->didcount */
 s32 CritterFileNum; /* used entries of CritterMem/CritterHeader */
 s32 CritterNActivePlayers; /* players in state 1 (CritterInitPlayerData) */
-s32 SafeRockNum; /* CollectSafeRocks count; -1 when there are none */
+s32 SafeRockNum; /* SafeRockSetup count; -1 when there are none */
 s32 SafeRockIdx; /* chosen entry of SafeRockItemIdx */
-s32 SafeRockHide; /* CollectSafeRocks argument 3; set by a type-6 damage */
+s32 SafeRockHide; /* SafeRockSetup argument 3; set by a type-6 damage */
 f32 BossActivateTime; /* Time + 2 at first CritterBossAI; boss wakes after it */
 extern char *strcpy(char *dst, const char *src);
 extern f32   acosf(f32 value);
@@ -1017,7 +1017,7 @@ void CritterInit(void)
     SafeRockIdx = -1;
     SafeRockHide = 0;
     BossActivateTime = 0.0f;
-    gBossDead = 0;
+    BossIsDead = 0;
     HealthMeterInit();
 }
 #define TAG(s) (((s)[0] << 24) | ((s)[1] << 16) | ((s)[2] << 8) | (s)[3])
@@ -2259,7 +2259,7 @@ Critter *CritterNewInst(s32 type, s32 subtype, f32 (*mat)[4]) {
     }
     switch (obj->hdr->desc->etype) {
     case 8:
-        obj->waypoint = (struct LookoutParam *)FindClosestWaypoint(1e+01f, obj->worldpos, 0);
+        obj->waypoint = (struct LOOKOUT *)FindClosestWaypoint(1e+01f, obj->worldpos, 0);
         break;
     }
     return obj;
@@ -2515,7 +2515,7 @@ s32 CritterDoSfx(Critter *c, s32 sfx, f32 *position, s32 parented, s32 parentSfx
         ShakeCamera(0, 0, 90, 100, 0.1f);
     }
     if ((flags & 0x20) != 0) {
-        SafeRockSetup();
+        DoWorldEffects();
     }
     if ((entry->flags & 0x40000) != 0) {
         if (c->killfxidx >= 0) {
@@ -4139,7 +4139,7 @@ void CritterProcessSafeRocks(void)
 
     if (SafeRockNum == 0) {
         SafeRockNum =
-            CollectSafeRocks(SafeRockItemIdx, 16, SafeRockHide);
+            SafeRockSetup(SafeRockItemIdx, 16, SafeRockHide);
         count = SafeRockNum;
         for (i = 0; i < count; i++) {
             SafeRockActiveCounter[i] = 0.0f;
@@ -4328,7 +4328,7 @@ s32 CritterBossAI(Critter *c)
             } else if ((AuxLevels & 0x80) == 0) {
                 /* Time is read through a volatile cast here: a plain read changes the code */
                 f32 remaining = c->holdtime - (*(volatile f32 *)&Time);
-                gBossDead = 1;
+                BossIsDead = 1;
                 if ((f64)remaining < 0.5) {
                     s32 fade = 255 -
                         (s32)(2.0 * (255.0 * remaining));
@@ -4529,7 +4529,7 @@ s32 CritterGolemAI(Critter *c)
     c->dtgtpidx = mt;
     CritterLookForCriticalMove(c);
 
-    if (gTriggerCameraState != 0) {
+    if (trig_cam_active != 0) {
         if (c->dmove < 0) {
             CritterLookForReady(c);
         }
@@ -6076,7 +6076,7 @@ s32 CritterGetTargetSub(Critter *c, CritterTargetCriteria *criteria, s32 fallbac
 s32 CritterGetTarget(Critter *c, f32 *out)
 {
     f32 d[4];
-    LookoutParam *waypoint;
+    LOOKOUT *waypoint;
     s32 result;
 
     if (c->ntargets <= 0) {
@@ -6721,7 +6721,7 @@ s32 CritterCollideWorld(Critter *c, f32 *delta, s32 hits) {
         CritterWorldDamage((Critter *)c, wallSurface, cpos, contact);
         if (((u32)wallSurface->flags & 0x38) != 0) {
             result = 0;
-        } else if (SlideAlongWall(from, delta, contact, (f32 *)((u8 *)&gWallCollisionResult + 0x10), wallRadius) < 0) {
+        } else if (SlideAlongWall(from, delta, contact, (f32 *)((u8 *)&wall_col + 0x10), wallRadius) < 0) {
             delta[0] = delta[2] = 0.0f;
             result = 2;
         } else {
@@ -6910,7 +6910,7 @@ s32 CritterCollideItems(Critter *c, f32 *delta, s32 hits)
     center[2] = cpos[2] + delta[2];
     StartItemGrid(center, radius);
     while ((index = NextGridItem()) >= 0) {
-        item = &sItems[index];
+        item = &Items[index];
         type = CritterColItem(c, item);
         if (type == 0) {
             continue;

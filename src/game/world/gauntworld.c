@@ -178,14 +178,14 @@ void DoWorldAnimation(void) {
         DoTexMods(gWorldInfo.atreelist);
     }
     if ((NumInGamePlayers > 0 || (game_mode & 0x8000)) &&
-        (gTriggerCameraTimer <= 10 || gTriggerCameraTimer >= 100000)) {
+        (trig_cam_delay <= 10 || trig_cam_delay >= 100000)) {
         p = &gWorldInfo;
         count = &p->nworldanims;
         if (*count != 0 && (hdr = p->animheader) != NULL) {
             arg = hdr->blocks;
-            AnimPYRDeltas = (f32 *)hdr->CompressAng;
-            AnimXYZDeltas = (f32 *)hdr->CompressPos;
-            AnimScaleDeltas = (f32 *)hdr->CompressUnit;
+            CompressAng = (f32 *)hdr->CompressAng;
+            CompressPos = (f32 *)hdr->CompressPos;
+            CompressUnit = (f32 *)hdr->CompressUnit;
             for (i = 0; i < *count; i++) {
                 if (p->worldanims[i].data != NULL) {
                     DoWorldAnimSub(&p->worldanims[i], (void **)(p->animdata + i), arg);
@@ -484,14 +484,14 @@ s32 GauntLoadWorld(s32 wave, s32 arg1) {
             serve_busy(-1);
         }
     }
-    if (loaded_world != NULL) {
-        total += ((s32 *)loaded_world)[0] + ((s32 *)loaded_world)[0x50 / 4] * 3;
-        total += ((s32 *)loaded_world)[0x58 / 4];
+    if (WorldHeader != NULL) {
+        total += ((s32 *)WorldHeader)[0] + ((s32 *)WorldHeader)[0x50 / 4] * 3;
+        total += ((s32 *)WorldHeader)[0x58 / 4];
     }
-    if (loaded_colworld != NULL) {
-        total += ((s32 *)loaded_colworld)[0];
-        total += ((s32 *)loaded_colworld)[0x50 / 4] * 2;
-        total += ((s32 *)loaded_colworld)[0x58 / 4];
+    if (ColWorldHeader != NULL) {
+        total += ((s32 *)ColWorldHeader)[0];
+        total += ((s32 *)ColWorldHeader)[0x50 / 4] * 2;
+        total += ((s32 *)ColWorldHeader)[0x58 / 4];
     }
     return total;
 }
@@ -572,8 +572,8 @@ void world_update(void) {
             }
         }
     }
-    if (LevelNameMatches(gCurLevel, "C5") && game_mode == 0x4010 && gBossObj != NULL &&
-        gBossObj->state != 0) {
+    if (LevelNameMatches(gCurLevel, "C5") && game_mode == 0x4010 && BossCritInst != NULL &&
+        BossCritInst->state != 0) {
         WorldObj *node = FindWORLDOBJ("C5XCNODE#0");
 
         if (node != NULL && node->nodeptr != NULL) {
@@ -622,12 +622,12 @@ void world_update(void) {
                 if (TransitionBlit != NULL) {
                     MBBlitSetAlpha(TransitionBlit, (s32)(255.0 * (1.0 - 0.5 * t)));
                 }
-                sLevelAmbientScale = 1.0 - t;
+                GlobalInten = 1.0 - t;
             } else {
                 if (TransitionBlit != NULL) {
                     MBBlitSetAlpha(TransitionBlit, 0);
                 }
-                sLevelAmbientScale = -1.0f;
+                GlobalInten = -1.0f;
                 if (AudioQueUpdate() == 0) {
                     end_of_stage = 2;
                 }
@@ -635,7 +635,7 @@ void world_update(void) {
         }
     }
     PrintWorldMemSizes();
-    if (gBossDead != 0) {
+    if (BossIsDead != 0) {
         gBossRuneState = 0x63;
     }
     switch (gBossRuneState) {
@@ -675,13 +675,13 @@ void world_update(void) {
         case 0x28:
             if ((f32)(29.0 - elapsed) <= 0.0) {
                 done = 1;
-                gBossObj->maxfballtime = 0.0f;
+                BossCritInst->maxfballtime = 0.0f;
             }
             break;
         case 0x2A:
             if ((f32)(29.0 - elapsed) <= 0.0) {
                 done = 1;
-                gBossObj->maxfballtime = 0.0f;
+                BossCritInst->maxfballtime = 0.0f;
             }
             break;
         case 0x24:
@@ -693,10 +693,10 @@ void world_update(void) {
             if ((f32)(29.0 - elapsed) <= 0.0) {
                 s32 anim = MBOX_FindObject("PBOSSEYEBALL");
 
-                if (gBossObj->eyenode != NULL && gBossObj->eyenode->child != NULL) {
-                    MBSetObject(gBossObj->eyenode->child, anim);
+                if (BossCritInst->eyenode != NULL && BossCritInst->eyenode->child != NULL) {
+                    MBSetObject(BossCritInst->eyenode->child, anim);
                 }
-                gBossObj->blindtime = 0;
+                BossCritInst->blindtime = 0;
                 gBossRuneState = 6;
             }
             break;
@@ -704,8 +704,8 @@ void world_update(void) {
         if (done) {
             if (gBossRuneEffect >= 0) {
                 gBossRuneEffect = DeleteEffect(gBossRuneEffect, 1);
-                AudioLegendItem(3, gBossObj->attn_pos);
-                AudioLegendItem(4, gBossObj->attn_pos);
+                AudioLegendItem(3, BossCritInst->attn_pos);
+                AudioLegendItem(4, BossCritInst->attn_pos);
             }
             gBossRuneState = 6;
         }
@@ -768,7 +768,7 @@ void GauntWorldInit(void) {
     gDefaultPlayerPosition[1] = 0.0f;
     gDefaultPlayerPosition[2] = 0.0f;
     gPlayerStartYaw = 0.0f;
-    gBoss398 = -1;
+    BossIndex = -1;
     gBossRuneState = 0;
     gBossRuneTime = 0.0f;
     gBossRuneEffect = -1;
@@ -873,7 +873,7 @@ void GauntWorldInit(void) {
         MBCompVertScaleAddUV(fog_fadein_color, 0, 255.0f, 255.0f, 32.0f, 0.0f, 0.0f);
     } else {
         MBCompVertScaleAddUV(0, 0, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
-        sLevelAmbientScale = 1.0f;
+        GlobalInten = 1.0f;
     }
     if (!(game_mode & 0x8000)) {
         print_world_mem_sizes = 1;
@@ -902,7 +902,7 @@ void PrintWorldMemSizes(void) {
             print_world_mem_sizes = 0;
         }
         bulletproof_printf("OTHER:         %8d\n", other_mem_size);
-        bulletproof_printf("WORLD (COL):   %8d\n", worldcol_mem_size);
+        bulletproof_printf("WORLD (COL):   %8d\n", world_mem_size);
         bulletproof_printf("WORLDNODES:    %8d\n", node_mem_size);
         bulletproof_printf("WORLDOBJECTS:  %8d\n", worldobj_mem_size);
         bulletproof_printf("WORLDANIM:     %8d\n", worldanim_mem_size);

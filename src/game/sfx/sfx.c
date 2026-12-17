@@ -3540,7 +3540,7 @@ void ProcessEffects(void)
 
     camz = gCameras[0].mat[2];
     info90 = &EffectHeaders[FX_LEGEND1];
-    wn = gWallCollisionResult.mtx[1];
+    wn = wall_col.mtx[1];
     for (i = 0; i < NumEffects; i++) {
         Effect* e;
         s32 moved;
@@ -4171,8 +4171,8 @@ void ProcessEffects(void)
                             switch (gBossType) {
                             case 34:
                                 critter->boss_texture = MBOX_FindTexture_Sub(
-                                    "SEETHROUGH", 0, sItemFile1Handle,
-                                    sItemFile1Handle, 1);
+                                    "SEETHROUGH", 0, item_model2,
+                                    item_model2, 1);
                                 critter->boss_timer_a = 1200;
                                 gBossRuneState = 4;
                                 break;
@@ -4243,7 +4243,7 @@ void ProcessEffects(void)
                         s32 special;
                         s32 noDmg;
 
-                        item = (struct fxitem *)&sItems[itemIndex];
+                        item = (struct fxitem *)&Items[itemIndex];
                         special = 0;
                         if (item->def->type == 2) {
                             s32 dt = item->data_type;
@@ -4376,7 +4376,7 @@ void ProcessEffects(void)
             if (wall != NULL) {
                 u32 wallFlags = WorldObjGetAllFlags(wall);
 
-                if (((FloorCollisionResult *)gFloorCollisionInfo)->obj != NULL) {
+                if (((FloorCollisionResult *)water_col)->obj != NULL) {
                     collision = 1;
                 }
                 pos[0] = hitpos[0];
@@ -5194,9 +5194,9 @@ void InitEffects(void) {
     MBTreeSetFlags(gFxNodeRoot, 4, 0);
     MBNodeOrder(MBSortObjParentNode, gFxNodeRoot);
     for (i = 0; i < 0x50U; i++) {
-        LoadTexDef(i, sWeaponsBuf, EffectInfo[i].name, EffectInfo[i].a, EffectInfo[i].b);
+        LoadTexDef(i, weapon_anim, EffectInfo[i].name, EffectInfo[i].a, EffectInfo[i].b);
         if (!IsTexLoaded(i)) {
-            LoadTexDefChecked(i, sPowerupsBuf, EffectInfo[i].name, EffectInfo[i].a, EffectInfo[i].b);
+            LoadTexDefChecked(i, powerup_anim, EffectInfo[i].name, EffectInfo[i].a, EffectInfo[i].b);
         }
     }
     for (; i < 0xDA; i++) {
@@ -5244,14 +5244,14 @@ void InitEffects(void) {
         }
     }
     if (gCurWorldIdx == 5 || gCurWorldIdx == 6) {
-        gWadGenHitFx[0] = InitCustomEffectSub(sGoodWizObj, "GENHIT", 0, 0, 0);
-        gWadGenDieFx[0] = InitCustomEffectSub(sGoodWizObj, "GENDIE", 0, 0, 0);
+        gWadGenHitFx[0] = InitCustomEffectSub(item_anim, "GENHIT", 0, 0, 0);
+        gWadGenDieFx[0] = InitCustomEffectSub(item_anim, "GENDIE", 0, 0, 0);
     }
     if (gBossType >= 0) {
-        LoadTex(90, sItemFile1Buf, "LEGENDFX", 0, 0);
-        LoadTex(91, sItemFile1Buf, "LEGENDFX2", 0, 0);
-        LoadTex(93, sItemFile1Buf, "LEGENDPRJ", 0, 0);
-        LoadTex(92, sItemFile1Buf, "LEGENDHLD", 0, 0);
+        LoadTex(90, item_anim2, "LEGENDFX", 0, 0);
+        LoadTex(91, item_anim2, "LEGENDFX2", 0, 0);
+        LoadTex(93, item_anim2, "LEGENDPRJ", 0, 0);
+        LoadTex(92, item_anim2, "LEGENDHLD", 0, 0);
     }
     if (sEffectTex[82].tex == 0) {
         sEffectTex[82] = sEffectTex[81];
@@ -5260,26 +5260,26 @@ void InitEffects(void) {
         sEffectTex[83] = sEffectTex[81];
     }
     if (InLevel("B6") != 0 || InLevel("I5") != 0) {
-        LoadTexChecked(30, sItemFile1Buf, "SAFEREXP", 0, 0);
+        LoadTexChecked(30, item_anim2, "SAFEREXP", 0, 0);
     }
-    LoadTex(94, sGoodWizObj, "WORLD_EXP", -0x200, 0);
+    LoadTex(94, item_anim, "WORLD_EXP", -0x200, 0);
     if (!IsTexLoaded(94)) {
-        LoadTex(94, sItemFile1Buf, "WORLD_EXP", -0x200, 0);
+        LoadTex(94, item_anim2, "WORLD_EXP", -0x200, 0);
     }
-    gWhiteTex = MBOX_FindTexture_Sub("AAAWHITE", 0, sPowerupsHandle, sPowerupsHandle, 1);
-    gChromeSilverTex = MBOX_FindTexture_Sub("CHROMESILVER", 0, sWeaponsHandle, sWeaponsHandle, 1);
-    gChromeGoldTex = MBOX_FindTexture_Sub("CHROMEGOLD", 0, sWeaponsHandle, sWeaponsHandle, 1);
-    gDeathLightFx = FindTexMod(sWeaponsBuf, "DEATHLIGHT", 0);
-    gSplashTex = MBOX_FindTexture_Sub("SPLASH", 0, sPowerupsHandle, sPowerupsHandle, 0);
+    gWhiteTex = MBOX_FindTexture_Sub("AAAWHITE", 0, powerup_model, powerup_model, 1);
+    gChromeSilverTex = MBOX_FindTexture_Sub("CHROMESILVER", 0, weapon_model, weapon_model, 1);
+    gChromeGoldTex = MBOX_FindTexture_Sub("CHROMEGOLD", 0, weapon_model, weapon_model, 1);
+    gDeathLightFx = FindTexMod(weapon_anim, "DEATHLIGHT", 0);
+    gSplashTex = MBOX_FindTexture_Sub("SPLASH", 0, powerup_model, powerup_model, 0);
     if (gore_level != 0) {
-        gDeathFx[0] = FindTexMod((void *)sWeaponsBuf, "DEATHMAGIC", 0);
+        gDeathFx[0] = FindTexMod((void *)weapon_anim, "DEATHMAGIC", 0);
     } else {
-        gDeathFx[0] = FindTexMod((void *)sWeaponsBuf, "DEATHBLOOD", 0);
+        gDeathFx[0] = FindTexMod((void *)weapon_anim, "DEATHBLOOD", 0);
     }
-    gDeathFx[1] = FindTexMod((void *)sWeaponsBuf, "DEATHFIRE", 0);
-    gDeathFx[2] = FindTexMod((void *)sWeaponsBuf, "DEATHELEC", 0);
-    gDeathFx[3] = FindTexMod((void *)sWeaponsBuf, "DEATHLIGHT", 0);
-    gDeathFx[4] = FindTexMod((void *)sWeaponsBuf, "DEATHACID", 0);
+    gDeathFx[1] = FindTexMod((void *)weapon_anim, "DEATHFIRE", 0);
+    gDeathFx[2] = FindTexMod((void *)weapon_anim, "DEATHELEC", 0);
+    gDeathFx[3] = FindTexMod((void *)weapon_anim, "DEATHLIGHT", 0);
+    gDeathFx[4] = FindTexMod((void *)weapon_anim, "DEATHACID", 0);
     if (enemy_anim[29] != 0) {
         gDeathGolemFx = FindTexMod((void *)enemy_anim[29], "DEATHGOLEM", 0);
     } else {
@@ -5359,17 +5359,17 @@ s32 InitCustomEffectSub(void *hdr, char *name, s32 zmod, s32 alpha, s32 err) {
     if (hdr != NULL) {
         res = AtreeMatch((atreelist *)hdr, name, 0);
     }
-    if (res == NULL && sWeaponsBuf != NULL) {
-        res = AtreeMatch((atreelist *)sWeaponsBuf, name, 0);
+    if (res == NULL && weapon_anim != NULL) {
+        res = AtreeMatch((atreelist *)weapon_anim, name, 0);
     }
-    if (res == NULL && sPowerupsBuf != NULL) {
-        res = AtreeMatch((atreelist *)sPowerupsBuf, name, 0);
+    if (res == NULL && powerup_anim != NULL) {
+        res = AtreeMatch((atreelist *)powerup_anim, name, 0);
     }
-    if (res == NULL && sGoodWizObj != NULL) {
-        res = AtreeMatch((atreelist *)sGoodWizObj, name, 0);
+    if (res == NULL && item_anim != NULL) {
+        res = AtreeMatch((atreelist *)item_anim, name, 0);
     }
-    if (res == NULL && sItemFile1Buf != NULL) {
-        res = AtreeMatch((atreelist *)sItemFile1Buf, name, 0);
+    if (res == NULL && item_anim2 != NULL) {
+        res = AtreeMatch((atreelist *)item_anim2, name, 0);
     }
     if (res == NULL) {
         if (err != 0) {

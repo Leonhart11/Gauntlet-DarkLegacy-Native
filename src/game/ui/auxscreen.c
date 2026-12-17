@@ -231,7 +231,7 @@ void DoGoodWizard(void) {
         }
         break;
     case 3:
-        menu->wiz.tree.root = AtreeInit(AtreeMatch((atreelist *)sItemFile1Buf, "WIZARD", 1), &menu->wiz.tree, 0, 0x881880);
+        menu->wiz.tree.root = AtreeInit(AtreeMatch((atreelist *)item_anim2, "WIZARD", 1), &menu->wiz.tree, 0, 0x881880);
         menu->wiz.tree.animinfo.repeat = 1;
         *(obj = &menu->wiz.node) = (void *)MBNewNode(gFxNodeRoot, unitmat, 1);
         MBNodeSetParent((mbnode *)menu->wiz.tree.root->obj, (mbnode *)menu->wiz.node);
@@ -527,9 +527,9 @@ void calc_wizard_pos(f32 *out) {
     f32 count = 1.0f;
     s32 i;
 
-    out[0] = gBossPos[0];
-    out[1] = gBossPos[1];
-    out[2] = gBossPos[2];
+    out[0] = BossStartPos[0];
+    out[1] = BossStartPos[1];
+    out[2] = BossStartPos[2];
     for (i = 0; i < 4; i++) {
         if (gPlayers[i].state == 1 || gPlayers[i].state == 8) {
             out[0] += gPlayers[i].pos[0];

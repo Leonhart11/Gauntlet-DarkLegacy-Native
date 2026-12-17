@@ -29,19 +29,19 @@ void InitLighting(s32 flag)
 {
     MBInitLights();
     if (flag != 0) {
-        sLevelAmbient = gCurLevel->ambient;
+        Ambient = gCurLevel->ambient;
         MBAddLight(gCurLevel->lightdir,
                    gCurLevel->lightcolor_fp,
                    gCurLevel->lightinten);
     } else {
-        sLevelAmbient = sOne;
+        Ambient = sOne;
     }
-    sLevelAmbientScale = sOne;
-    MBSetAmbient(sLevelAmbient, NULL);
+    GlobalInten = sOne;
+    MBSetAmbient(Ambient, NULL);
     DoLighting(1);
-    sLightingScratchY = 0.0f;
-    sLightingScratchZ = sNegativeHalf;
-    sLightingScratchX = sNegativeHalf;
+    DLodBias = 0.0f;
+    LodBias = sNegativeHalf;
+    CurLodBias = sNegativeHalf;
     AmbientSpecialTime = 0.0f;
     AmbientSpecialValue = 0.0f;
     AmbientSpecialCurValue = 0.0f;
@@ -81,13 +81,13 @@ void DoLighting(s32 flag)
         }
         AmbientSpecialCurValue = AmbientSpecialCurValue + (f32)step;
     }
-    lit = sLevelAmbient * sLevelAmbientScale + AmbientSpecialCurValue <
+    lit = Ambient * GlobalInten + AmbientSpecialCurValue <
                   sAmbientMinimum ?
           sAmbientMinimum :
-          (sLevelAmbient * sLevelAmbientScale + AmbientSpecialCurValue >
+          (Ambient * GlobalInten + AmbientSpecialCurValue >
                    sAmbientMaximum ?
            sAmbientMaximum :
-           sLevelAmbient * sLevelAmbientScale + AmbientSpecialCurValue);
+           Ambient * GlobalInten + AmbientSpecialCurValue);
     MBSetAmbient((f32)lit, NULL);
     MBLightmapMod(sOne, AmbientSpecialCurValue);
     MBNoShadeMod(sOne, AmbientSpecialCurValue);
@@ -103,11 +103,11 @@ const f64 sAmbientMaximum = 1.0;
 
 /* this file's .sbss (0x80344980..0x803449A0), defined after the code and in
  * reverse address order (MWCC allocates .sbss in reverse order of definition) */
-f32 sLevelAmbientScale;
-f32 sLevelAmbient;
-f32 sLightingScratchZ;
-f32 sLightingScratchY;
-f32 sLightingScratchX;
+f32 GlobalInten;
+f32 Ambient;
+f32 LodBias;
+f32 DLodBias;
+f32 CurLodBias;
 f32 AmbientSpecialCurValue;
 f32 AmbientSpecialValue;
 f32 AmbientSpecialTime;

@@ -6,7 +6,7 @@
 /* WorldInfo: the loaded world (worlds.ps2) descriptor, gWorldInfo at
  * 0x8028CA8C (.bss, 0xA4).  Field names, offsets and size are those of Xbox
  * WORLDINFO (misc.h Id=2207, 0xA4); the struct is named after the GC global.
- * world.c also addresses it from sWorldNameAndInfo2 (0x8028C9A8, 0xE4 bytes
+ * world.c also addresses it from WorldDir (0x8028C9A8, 0xE4 bytes
  * earlier); see the note there.
  */
 

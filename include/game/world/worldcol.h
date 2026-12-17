@@ -17,10 +17,10 @@ struct coltri;
 /*
  * Probe result record. FloorCollide/FloorPos fill it (gFloorCollisionResult,
  * 0x8023CAE0, unless FloorCollide is given another record); the wall probes
- * fill gWallCollisionResult. Layout from GC accesses; no Xbox name is known
+ * fill wall_col. Layout from GC accesses; no Xbox name is known
  * for the record or its fields.
  *   - mtx: WorldCollide writes the hit basis (CreateMat3Norm) into rows 0..2
- *     when col_flags & 4 and the hit point into row 3 when col_flags & 2;
+ *     when CheckFlags & 4 and the hit point into row 3 when CheckFlags & 2;
  *     FloorPos returns mtx[3][1] as the floor height. sfx.c copies all of it
  *     (CopyMat4), critter.c rows 0..2 (CopyMat3) for shadow nodes.
  *   - hitScore: WorldCollide stores col_dist (lfs/stfs at +0x738/+0x73C),
@@ -36,13 +36,13 @@ typedef struct FloorCollisionResult {
     /* 0x44 */ struct worldobj* obj; /* surface owner; NULL == no floor     */
 } FloorCollisionResult;       /* size 0x48                                   */
 
-extern f32 col_seg_len;
-extern f32 col_bottom_y;
-extern f32 col_top_y;
-extern f32 col_min_ny;
-extern f32 col_max_ny;
-extern char col_stamp;
-extern s32 col_flags;
+extern f32 ColVecLen;
+extern f32 ColMinY;
+extern f32 ColMaxY;
+extern f32 ColMinNormY;
+extern f32 ColMaxNormY;
+extern char CheckNum;
+extern s32 CheckFlags;
 extern s32 col_tri_idx;
 extern f32 worldminz;
 extern f32 worldminx;
@@ -53,13 +53,15 @@ extern f32 startx;
 extern f32 col_dist;
 
 /* Probe results: the floor record, the wall record (pmotion.c and sfx.c read
- * its mtx[1] as the wall normal), and gFloorCollisionInfo: a
- * FloorCollisionResult-shaped record followed by 0x30 bytes. WorldCollide and
+ * its mtx[1] as the wall normal), and water_col: a FloorCollisionResult-shaped
+ * record (Xbox/PS2 global water_col, struct worldcol) followed by 0x30 bytes
+ * that hold the PS2 globals ColDirVec, ColLastP and ColFirstP (the query
+ * direction, end and start), defined here as one object. WorldCollide and
  * WorldObjCollide write it only through worldcol.c's col_pos view (mtx[3],
  * hitScore and obj for objects with flag 0x200; the query vectors after it). */
 extern FloorCollisionResult gFloorCollisionResult;
-extern FloorCollisionResult gWallCollisionResult;
-extern u8 gFloorCollisionInfo[0x78];
+extern FloorCollisionResult wall_col;
+extern u8 water_col[0x78];
 
 BOOL CameraCollide(void* from, void* to);
 s32 SlideAlongWall(f32 *pos, f32 *vel, f32 *point, f32 *normal, f32 dist);
@@ -83,7 +85,7 @@ void WorldObjCollide(f32 radius, struct worldobj* obj, s32 count, s16* indices, 
 f32 CTriListCollide(f32 radius, s32 base, s32 count, struct coltri** outTri, s16* indices, f32* outPos, s32 layerLo, s32 layerHi, s32 noFilter);
 
 /* Left out, used only by worldcol.c through its local views: col_tri, col_obj,
- * gCameraCollisionResult and col_pos. */
+ * cam_col and col_pos. */
 
 #ifdef __cplusplus
 }

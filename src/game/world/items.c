@@ -100,24 +100,24 @@ static f32 item_wobj_starty[150];
 static f32 item_wobj_endy[150];
 static f32 item_wobj_snd[150];
 static char tbuf[32];
-static f32 sPlayerStartYaw[14];
+static f32 PlayerInitStartYaw[14];
 /* globals are laid out in reverse definition order (swapping two changes main.dol) */
-f32 gSafeRockBlastOrigin[3]; /* safe rocks fly away from this point; nothing writes it */
-atree gSeeThruAtree[4];
-struct mbnode* gSeeThruSavedNode[4];
-s32 gSeeThruItemParent[4];
-Item* gSeeThruItem[4];
-s32 gSeeThruAnim[4];
-void* gSeeThruObj[4];
-WorldObj* sItemWobjTargets[150];
-f32 gThermometerPos[3];
-MILESTONE sMilestones[128];
-Transmitter sTriggerCameras[256];
-Transmitter* sStartCameras[14];
-Transmitter* sRuneCameras[3];
-Transmitter* sSumnerCameras[3][14];
-LookoutParam sLookoutParams[20];
-f32 sPlayerStartPositions[14][3];
+f32 RockFlyCenter[3]; /* safe rocks fly away from this point; nothing writes it */
+atree seethru_atree[4];
+struct mbnode* seethru_node[4];
+s32 seethru_parent[4];
+Item* seethru_chest[4];
+s32 seethru_contents[4];
+void* seethru_frame[4];
+WorldObj* item_wobjs[150];
+f32 RunePos[3];
+MILESTONE Milestones[128];
+TRANSMITTER Transmitters[256];
+TRANSMITTER* StartTransmitterList[14];
+TRANSMITTER* RuneCam[3];
+TRANSMITTER* SumnerCam[3][14];
+LOOKOUT Lookouts[20];
+f32 PlayerInitStartPos[14][3];
 
 void ProcessItems(void);
 s32 EnemyItemCollision(s32, Item *);
@@ -139,8 +139,8 @@ static inline f32 wfabsf_(f32 x)
 }
 extern f64   __frsqrte(f64 x);
 /* this file's .sdata (0x80343C48..0x80343C58) */
-s32 sWeaponsHandle = -1;
-s32 sPowerupsHandle = -1;
+s32 weapon_model = -1;
+s32 powerup_model = -1;
 f32 debugcam_item_dist_sq = 2500.0f;
 extern char* strcpy(char* d, const char* s);
 extern f32 atan2(f32 y, f32 x);
@@ -212,70 +212,70 @@ void SetPlayerStartPos(s32 idx);
 /* .rodata (sObjectsFile), then .data.  The three s32 tables have the size and
  * order of Xbox ITEMS.OBJ crystal_order[8], gen_maxenemies[3], gen_mininterval[3]. */
 const char sObjectsFile[] = "objects.ngc";
-char *sArrowObjectNames[4] = { "RED_ARROWL1", "BLU_ARROWL1", "YEL_ARROWL1", "GRE_ARROWL1" };
+char *arrow_coltab[4] = { "RED_ARROWL1", "BLU_ARROWL1", "YEL_ARROWL1", "GRE_ARROWL1" };
 s32 crystal_order[8] = { 4, 2, 6, 5, 1, 7, 8, 3 }; /* SetItem case 15 remaps value */
 s32 gen_maxenemies[3] = { 10, 5, 2 };  /* default gendata.maxenemies by strength */
 s32 gen_mininterval[3] = { 5, 10, 15 }; /* default gendata.interval by strength */
 
 void InitItems(void) {
-    sGoodWizObj = 0;
-    sItemFile0Handle = -1;
-    sItemFile1Buf = 0;
-    sItemFile1Handle = -1;
+    item_anim = 0;
+    item_model = -1;
+    item_anim2 = 0;
+    item_model2 = -1;
 }
 
 void ResetItems(void) {
-    sItemsRootNode = MBNewNode(MBObjectParentNode, unitmat, 1);
-    MBTreeSetFlags(sItemsRootNode, 4, 0);
-    sItems = 0;
-    sNumItems = 0;
-    gMaxItems = 0;
-    gNextItemIdx = 0;
-    sNumItemWobjs = 0;
-    sUnusedItemState = 0;
-    sUnusedResetState = 0;
-    gThermometerPos[0] = 0.0f;
-    gThermometerPos[1] = 0.0f;
-    gThermometerPos[2] = 0.0f;
-    sSpecialItem10 = NULL;
-    sSpecialItem13 = NULL;
-    sItemRandSeed = pbLoad;
-    sSafeRockCount = 0;
-    sPreviousSafeRockCount = 0;
+    ItemRootNode = MBNewNode(MBObjectParentNode, unitmat, 1);
+    MBTreeSetFlags(ItemRootNode, 4, 0);
+    Items = 0;
+    NumItems = 0;
+    MaxItems = 0;
+    FirstEmptyItem = 0;
+    num_item_wobjs = 0;
+    trigger_special1 = 0;
+    default_gen_count = 0;
+    RunePos[0] = 0.0f;
+    RunePos[1] = 0.0f;
+    RunePos[2] = 0.0f;
+    RuneItem = NULL;
+    QuestItem = NULL;
+    RandomItemNum = pbLoad;
+    DoRockFly = 0;
+    DidRockFly = 0;
 }
 
 
 void LoadItems(void) {
-    if (sItemFile0Handle < 0 && gBossType < 0) {
+    if (item_model < 0 && gBossType < 0) {
         sprintf(tbuf, "items/%s", WorldItemDesc());
-        sItemFile0Handle = LoadModel(tbuf, &sGoodWizObj, 0, -1);
+        item_model = LoadModel(tbuf, &item_anim, 0, -1);
     }
-    if (sItemFile1Handle < 0) {
+    if (item_model2 < 0) {
         sprintf(tbuf, "items/level%s", LevelItemDesc());
         if (FileExists(tbuf, (char *)sObjectsFile) != 0) {
-            sItemFile1Handle = LoadModel(tbuf, &sItemFile1Buf, 0, -1);
+            item_model2 = LoadModel(tbuf, &item_anim2, 0, -1);
         }
     }
 }
 
 void SetupItemTexMods(void) {
-    if (sGoodWizObj != NULL) {
-        InitTexMods(sGoodWizObj, sItemFile0Handle);
+    if (item_anim != NULL) {
+        InitTexMods(item_anim, item_model);
     }
-    if (sItemFile1Buf != NULL) {
-        InitTexMods(sItemFile1Buf, (s32)sItemFile1Handle);
+    if (item_anim2 != NULL) {
+        InitTexMods(item_anim2, (s32)item_model2);
     }
 }
 
 void UnloadWeaponsPowerups(void) {
-    sWeaponsHandle = -1;
-    sPowerupsHandle = -1;
+    weapon_model = -1;
+    powerup_model = -1;
 }
 
 
 void LoadWeapons(void) {
-    if (sWeaponsHandle < 0) {
-        sWeaponsHandle = LoadModel("weapons", &sWeaponsBuf, 0, -1);
+    if (weapon_model < 0) {
+        weapon_model = LoadModel("weapons", &weapon_anim, 0, -1);
     }
 }
 
@@ -283,19 +283,19 @@ void LoadPowerups(char *name) {
     if (name == NULL) {
         name = "powerups";
     }
-    if (sPowerupsHandle < 0) {
-        sPowerupsHandle = LoadModel(name, &sPowerupsBuf, 0, -1);
+    if (powerup_model < 0) {
+        powerup_model = LoadModel(name, &powerup_anim, 0, -1);
     }
 }
 
 void SetupWeaponPowerupTexMods(void) {
     s32 i;
 
-    if (sWeaponsBuf != NULL) {
-        InitTexMods(sWeaponsBuf, sWeaponsHandle);
+    if (weapon_anim != NULL) {
+        InitTexMods(weapon_anim, weapon_model);
     }
-    if (sPowerupsBuf != NULL) {
-        InitTexMods(sPowerupsBuf, sPowerupsHandle);
+    if (powerup_anim != NULL) {
+        InitTexMods(powerup_anim, powerup_model);
     }
     for (i = 0; i < 4; i++) {
         SetupPlayerTexMods(i);
@@ -303,10 +303,10 @@ void SetupWeaponPowerupTexMods(void) {
 }
 
 s32 RandItemIdx(s32 n, s32 mod, s32 advance) {
-    s32 r = mod != 0 ? ((sItemRandSeed >> 5) + n) % mod : 0;
+    s32 r = mod != 0 ? ((RandomItemNum >> 5) + n) % mod : 0;
 
     if (advance != 0) {
-        sItemRandSeed += 0x1B7;
+        RandomItemNum += 0x1B7;
     }
     return r;
 }
@@ -319,14 +319,14 @@ struct atreeheader * (AtreeMatchAnyHeader)(char *name, s32 searchAll) {
     if (name == NULL || *name == 0) {
         return NULL;
     }
-    if (sGoodWizObj != NULL) {
-        res = AtreeMatch((atreelist *)sGoodWizObj, name, 0);
+    if (item_anim != NULL) {
+        res = AtreeMatch((atreelist *)item_anim, name, 0);
     }
-    if (res == NULL && sPowerupsBuf != NULL) {
-        res = AtreeMatch((atreelist *)sPowerupsBuf, name, 0);
+    if (res == NULL && powerup_anim != NULL) {
+        res = AtreeMatch((atreelist *)powerup_anim, name, 0);
     }
-    if (res == NULL && sItemFile1Buf != NULL) {
-        res = AtreeMatch((atreelist *)sItemFile1Buf, name, 0);
+    if (res == NULL && item_anim2 != NULL) {
+        res = AtreeMatch((atreelist *)item_anim2, name, 0);
     }
     if (res == NULL && searchAll != 0) {
         for (i = 0; i < 45; i++) {
@@ -348,47 +348,47 @@ void InitItemInfoData(void) {
     s32 n = gWorldInfo.niteminfos;
     s32 flag;
 
-    sDeathItemInfo = NULL;
-    sChestAtree = NULL;
-    sDeathIconAtree = NULL;
-    sKeyringAtree = NULL;
-    if (sGoodWizObj != NULL || sItemFile1Buf != NULL || sPowerupsBuf != NULL) {
+    chest_gold_info = NULL;
+    rand_chest_gold_atree = NULL;
+    death_icon_atree = NULL;
+    keys_icon_atree = NULL;
+    if (item_anim != NULL || item_anim2 != NULL || powerup_anim != NULL) {
         for (i = 0; i < n; i++) {
             flag = ents[i].type == 3 ? 1 : 0;
             ents[i].item.atreeheader = AtreeMatchAnyHeader(ents[i].item.desc, flag);
             if (ents[i].type == 2 && ents[i].item.subtype == 0x2F) {
-                sDeathItemInfo = &ents[i];
+                chest_gold_info = &ents[i];
             }
         }
-        if (sGoodWizObj != NULL) {
-            sChestAtree = AtreeMatch((atreelist *)sGoodWizObj, "CHESTSG", 0);
-            sDeathIconAtree = AtreeMatch((atreelist *)sPowerupsBuf, "DEATH_ICON", 0);
-            sKeyringAtree = AtreeMatch((atreelist *)sPowerupsBuf, "KEYRING", 0);
+        if (item_anim != NULL) {
+            rand_chest_gold_atree = AtreeMatch((atreelist *)item_anim, "CHESTSG", 0);
+            death_icon_atree = AtreeMatch((atreelist *)powerup_anim, "DEATH_ICON", 0);
+            keys_icon_atree = AtreeMatch((atreelist *)powerup_anim, "KEYRING", 0);
         }
     }
     for (i = 0; i < 4; i++) {
-        gSeeThruSavedNode[i] = MBNewNode(sItemsRootNode, NULL, 4);
-        gSeeThruItemParent[i] = 0;
-        gSeeThruAtree[i].root = NULL;
-        gSeeThruObj[i] = MBOX_NewObject("SEETHRU", 0, sItemsRootNode, 0x4200000);
-        MBTreeSetFlags(gSeeThruObj[i], 1, 0);
-        ((s16 *)gSeeThruObj[i])[0x34] = -800;
-        gSeeThruItem[i] = NULL;
-        gSeeThruAnim[i] = 0;
+        seethru_node[i] = MBNewNode(ItemRootNode, NULL, 4);
+        seethru_parent[i] = 0;
+        seethru_atree[i].root = NULL;
+        seethru_frame[i] = MBOX_NewObject("SEETHRU", 0, ItemRootNode, 0x4200000);
+        MBTreeSetFlags(seethru_frame[i], 1, 0);
+        ((s16 *)seethru_frame[i])[0x34] = -800;
+        seethru_chest[i] = NULL;
+        seethru_contents[i] = 0;
     }
 }
 
 
-LookoutParam* FindClosestWaypoint(f32 maxDist, f32* pos, s32 all) {
+LOOKOUT* FindClosestWaypoint(f32 maxDist, f32* pos, s32 all) {
     s32 i;
-    LookoutParam* p;
-    LookoutParam* best;
+    LOOKOUT* p;
+    LOOKOUT* best;
     f32 d;
     f32 v[5];
 
-    p = sLookoutParams;
+    p = Lookouts;
     best = NULL;
-    for (i = 0; i < sNumLookoutParams; i++, p++) {
+    for (i = 0; i < NumLookouts; i++, p++) {
         if (all == 0 && (p->next < 0 || p->next == i)) {
             continue;
         }
@@ -404,13 +404,13 @@ LookoutParam* FindClosestWaypoint(f32 maxDist, f32* pos, s32 all) {
     return best;
 }
 
-LookoutParam* NextWaypoint(LookoutParam* lp) {
-    LookoutParam* p;
+LOOKOUT* NextWaypoint(LOOKOUT* lp) {
+    LOOKOUT* p;
 
     if (lp->next < 0) {
         p = NULL;
     } else {
-        p = &sLookoutParams[lp->next];
+        p = &Lookouts[lp->next];
     }
     if (p == lp) {
         p = NULL;
@@ -419,11 +419,11 @@ LookoutParam* NextWaypoint(LookoutParam* lp) {
 }
 
 
-LookoutParam* (FindLookoutParam)(s32 param) {
-    LookoutParam *p = sLookoutParams;
+LOOKOUT* (FindLookoutParam)(s32 param) {
+    LOOKOUT *p = Lookouts;
     s32 i;
 
-    for (i = 0; i < sNumLookoutParams; i++) {
+    for (i = 0; i < NumLookouts; i++) {
         if (p->param == param) {
             return p;
         }
@@ -462,7 +462,7 @@ void * (add_arrow)(int a0, int a1, int a2, f32 *a3, f32 *a4, f32 *m) {
         m[13] = 0.5 + FloorPos(&m[12], 0, m[13], 0.2f);
     }
     if (a1 != 0) {
-        r = MBOX_NewObject(sArrowObjectNames[a0], m, 0, 0);
+        r = MBOX_NewObject(arrow_coltab[a0], m, 0, 0);
         MBTreeSetAlpha(r, 0x64, 0);
         if (a1 == 2) {
             MBTreeSetFlags(r, 2, 0);
@@ -474,19 +474,19 @@ void * (add_arrow)(int a0, int a1, int a2, f32 *a3, f32 *a4, f32 *m) {
 
 s32 ShowCameras(s32 show) {
     s32 i;
-    Transmitter *p;
+    TRANSMITTER *p;
     s32 type;
     s32 flag;
     u8 buf[0x40];
-    s32 old = sShownCameras;
+    s32 old = cam_arrows_on;
 
     if (show < 0) {
         return old;
     }
-    sShownCameras = show;
+    cam_arrows_on = show;
     if (show != old) {
-        for (i = 0; i < sNumTriggerCameras; i++) {
-            p = &sTriggerCameras[i];
+        for (i = 0; i < NumTransmitters; i++) {
+            p = &Transmitters[i];
             flag = 0;
             type = 1;
             if (p->attract == 1) {
@@ -495,7 +495,7 @@ s32 ShowCameras(s32 show) {
             } else if (p->attract == 2) {
                 type = 2;
             }
-            if (sShownCameras != 0) {
+            if (cam_arrows_on != 0) {
                 if (p->node == NULL) {
                     p->node = add_arrow(type, 1, flag, p->pyr, p->pos, (f32 *)buf);
                 }
@@ -505,25 +505,25 @@ s32 ShowCameras(s32 show) {
                 p->node = NULL;
             }
         }
-        StdCamAddAvgArrow(sShownCameras);
+        StdCamAddAvgArrow(cam_arrows_on);
     }
-    return sShownCameras;
+    return cam_arrows_on;
 }
 
 
 s32 ShowMilestones(s32 show) {
     s32 i;
     MILESTONE *p;
-    s32 old = sShownMilestones;
+    s32 old = milestone_arrows_on;
 
     if (show < 0) {
         return old;
     }
-    sShownMilestones = show;
+    milestone_arrows_on = show;
     if (show != old) {
-        for (i = 0; i < sNumMilestones; i++) {
-            p = &sMilestones[i];
-            if (sShownMilestones != 0) {
+        for (i = 0; i < NumMilestones; i++) {
+            p = &Milestones[i];
+            if (milestone_arrows_on != 0) {
                 if (p->objgrp.node == NULL) {
                     p->objgrp.node = add_arrow(1, 1, 1, NULL, NULL, p->objgrp.worldmat[0]);
                 }
@@ -534,7 +534,7 @@ s32 ShowMilestones(s32 show) {
             }
         }
     }
-    return sShownMilestones;
+    return milestone_arrows_on;
 }
 
 
@@ -545,39 +545,39 @@ void LinkTriggerToCam(s32 cam, s32 id) {
     if (gCurWorldIdx == 0xD) {
         if (id > 0xC8) {
             if (id == 0xC9) {
-                sRuneCameras[0] = &sTriggerCameras[cam];
+                RuneCam[0] = &Transmitters[cam];
             }
             if (id == 0xCA) {
-                sWindowCameras[0] = &sTriggerCameras[cam];
+                WindowCam[0] = &Transmitters[cam];
             }
             if (id == 0xCB) {
-                sRuneCameras[1] = &sTriggerCameras[cam];
+                RuneCam[1] = &Transmitters[cam];
             }
             if (id == 0xCC) {
-                sWindowCameras[1] = &sTriggerCameras[cam];
+                WindowCam[1] = &Transmitters[cam];
             }
             if (id == 0xCD) {
-                sRuneCameras[2] = &sTriggerCameras[cam];
+                RuneCam[2] = &Transmitters[cam];
             }
             if (id >= 0xF0 && id < 0xFE) {
-                sSumnerCameras[0][id - 0xF0] = &sTriggerCameras[cam];
+                SumnerCam[0][id - 0xF0] = &Transmitters[cam];
             }
             if (id >= 0xDC && id < 0xEA) {
-                sSumnerCameras[1][id - 0xDC] = &sTriggerCameras[cam];
+                SumnerCam[1][id - 0xDC] = &Transmitters[cam];
             }
             return;
         }
         if (id == 0xC6) {
-            sCrystalCamera = &sTriggerCameras[cam];
+            CrystalCam = &Transmitters[cam];
             return;
         }
         if (id >= 0xAA && id < 0xB8) {
-            sSumnerCameras[2][id - 0xAA] = &sTriggerCameras[cam];
+            SumnerCam[2][id - 0xAA] = &Transmitters[cam];
             return;
         }
     }
-    p = sItems;
-    for (i = 0; i < sNumItems; i++, p++) {
+    p = Items;
+    for (i = 0; i < NumItems; i++, p++) {
         if (p->active != -1 && p->info->type == 5 && p->data.trigger.id == id) {
             if (p->data.trigger.camid >= 0) {
                 Errorf("Two cameras link to trigger %d: %d and %d", i, p->data.trigger.camid, cam);
@@ -588,11 +588,11 @@ void LinkTriggerToCam(s32 cam, s32 id) {
 }
 
 void RuneCamActivate(s32 a) {
-    Transmitter *p = sRuneCameras[a];
+    TRANSMITTER *p = RuneCam[a];
     s32 colors[3] = {300, 300, 300};
 
     while (p == NULL && a > 0) {
-        p = sRuneCameras[--a];
+        p = RuneCam[--a];
     }
     if (p != NULL) {
         TriggerCameraActivate(0, p->pos, p->pyr, 0, 0, colors[a]);
@@ -600,13 +600,13 @@ void RuneCamActivate(s32 a) {
 }
 
 void WindowCamActivate(s32 idx) {
-    Transmitter *p = sWindowCameras[idx];
+    TRANSMITTER *p = WindowCam[idx];
     s32 colors[2] = {300, 300};
-    Transmitter *q;
+    TRANSMITTER *q;
 
     q = p;
     if (p == NULL) {
-        q = sWindowCameras[0];
+        q = WindowCam[0];
     }
     if (q != NULL) {
         TriggerCameraActivate(0, q->pos, q->pyr, 0, 0, colors[idx]);
@@ -628,10 +628,10 @@ char *item_subtype_desc[17] = {
 };
 
 void SumnerCamActivate(s32 a, s32 b) {
-    Transmitter *p = sSumnerCameras[a][b];
+    TRANSMITTER *p = SumnerCam[a][b];
 
     while (p == NULL && a > 0) {
-        p = sSumnerCameras[--a][b];
+        p = SumnerCam[--a][b];
     }
     if (p != NULL) {
         TriggerCameraActivate(0, p->pos, p->pyr, -1, 0, 0);
@@ -639,28 +639,28 @@ void SumnerCamActivate(s32 a, s32 b) {
 }
 
 void CrystalCamActivate(void) {
-    TriggerCameraActivate(0, sCrystalCamera->pos, sCrystalCamera->pyr, 0x32, 0, 0);
+    TriggerCameraActivate(0, CrystalCam->pos, CrystalCam->pyr, 0x32, 0, 0);
 }
 
 
 void SetPlayerStartPos(s32 idx) {
-    if (idx > sLastPlayerStart) {
+    if (idx > PlayerStartMaxId) {
         idx = 0;
     }
-    if (sPlayerStartPositions[idx][1] <= -100000.0) {
+    if (PlayerInitStartPos[idx][1] <= -100000.0) {
         idx = 0;
     }
     if (WorldOpen(WorldOrder[idx]) == 0) {
         idx = 0;
     }
-    gDefaultPlayerPosition[0] = sPlayerStartPositions[idx][0];
-    gDefaultPlayerPosition[1] = sPlayerStartPositions[idx][1];
-    gDefaultPlayerPosition[2] = sPlayerStartPositions[idx][2];
-    gPlayerStartYaw = sPlayerStartYaw[idx];
-    if (sStartCameras[idx] == NULL) {
+    gDefaultPlayerPosition[0] = PlayerInitStartPos[idx][0];
+    gDefaultPlayerPosition[1] = PlayerInitStartPos[idx][1];
+    gDefaultPlayerPosition[2] = PlayerInitStartPos[idx][2];
+    gPlayerStartYaw = PlayerInitStartYaw[idx];
+    if (StartTransmitterList[idx] == NULL) {
         idx = 0;
     }
-    gStartTransmitter = sStartCameras[idx];
+    StartTransmitter = StartTransmitterList[idx];
 }
 
 
@@ -679,13 +679,13 @@ s32 (ClosestStartPos)(f32 *pos) {
     best = -1.0f;
     found = 0;
     for (i = 0; i < 14; i++) {
-        if (sPlayerStartPositions[i][1] <= -100000.0) {
+        if (PlayerInitStartPos[i][1] <= -100000.0) {
             continue;
         }
         if (WorldOpen(WorldOrder[i]) == 0) {
             continue;
         }
-        d = distSq3(sPlayerStartPositions[i], pos);
+        d = distSq3(PlayerInitStartPos[i], pos);
         if (best < 0.0 || d < best) {
             best = d;
             found = i;
@@ -695,13 +695,13 @@ s32 (ClosestStartPos)(f32 *pos) {
 }
 
 
-static inline Transmitter *AddTransmitter(locator *loc) {
-    Transmitter *cam;
+static inline TRANSMITTER *AddTransmitter(locator *loc) {
+    TRANSMITTER *cam;
 
-    if (++sNumTriggerCameras > 0x100) {
+    if (++NumTransmitters > 0x100) {
         FatalErrorC("> MAX TRANSMITTERS", 0x800000);
     }
-    cam = &sTriggerCameras[sNumTriggerCameras - 1];
+    cam = &Transmitters[NumTransmitters - 1];
     cam->pos[0] = loc->pos[0];
     cam->pos[1] = loc->pos[1];
     cam->pos[2] = loc->pos[2];
@@ -712,36 +712,36 @@ static inline Transmitter *AddTransmitter(locator *loc) {
 }
 
 void AddLocatorInstList(void) {
-    Transmitter *cam;
+    TRANSMITTER *cam;
     locator *loc;
     s32 i;
     locator *locs = gWorldInfo.locators;
     s32 count = gWorldInfo.nlocators;
     s32 flag;
 
-    sNumMilestones = 0;
-    sNumTriggerCameras = 0;
-    gStartTransmitter = NULL;
-    sSpecialTransmitter = NULL;
-    sLastTransmitter = 0;
+    NumMilestones = 0;
+    NumTransmitters = 0;
+    StartTransmitter = NULL;
+    StartAttTransmitter = NULL;
+    StartTransmitterMaxId = 0;
     gNumTransmitters = 0;
-    sNumLookoutParams = 0;
+    NumLookouts = 0;
     for (i = 0; i < 20; i++) {
-        sLookoutParams[i].next = -1;
-        sLookoutParams[i].param = -1;
+        Lookouts[i].next = -1;
+        Lookouts[i].param = -1;
     }
-    sLastPlayerStart = 0;
+    PlayerStartMaxId = 0;
     for (i = 0; i < 14; i++) {
-        sPlayerStartPositions[i][1] = -100000.0f;
-        sStartCameras[i] = NULL;
+        PlayerInitStartPos[i][1] = -100000.0f;
+        StartTransmitterList[i] = NULL;
     }
-    sRuneCameras[0] = NULL;
-    sRuneCameras[1] = NULL;
-    sRuneCameras[2] = NULL;
-    sWindowCameras[0] = NULL;
-    sWindowCameras[1] = NULL;
-    sShownCameras = 0;
-    sShownMilestones = 0;
+    RuneCam[0] = NULL;
+    RuneCam[1] = NULL;
+    RuneCam[2] = NULL;
+    WindowCam[0] = NULL;
+    WindowCam[1] = NULL;
+    cam_arrows_on = 0;
+    milestone_arrows_on = 0;
     for (i = 0; i < count; i++) {
         loc = &locs[i];
         flag = 0;
@@ -760,10 +760,10 @@ void AddLocatorInstList(void) {
                 if (gCurWorldIdx != 0xD) {
                     loc->index = 0;
                 }
-                if (loc->index > sLastTransmitter) {
-                    sLastTransmitter = loc->index;
+                if (loc->index > StartTransmitterMaxId) {
+                    StartTransmitterMaxId = loc->index;
                 }
-                sStartCameras[loc->index] = cam;
+                StartTransmitterList[loc->index] = cam;
                 cam->attract = 3;
             }
             cam->node = add_arrow(1, 0, 0, loc->pyr, loc->pos, NULL);
@@ -777,7 +777,7 @@ void AddLocatorInstList(void) {
             cam->attract = 1;
             cam->delay = loc->subtype;
             if (flag) {
-                sSpecialTransmitter = cam;
+                StartAttTransmitter = cam;
             }
             cam->node = add_arrow(1, 0, 1, loc->pyr, loc->pos, NULL);
             break;
@@ -788,16 +788,16 @@ void AddLocatorInstList(void) {
             cam->active = 1;
             cam->attract = 2;
             cam->delay = loc->subtype;
-            LinkTriggerToCam(cam - sTriggerCameras, loc->index);
+            LinkTriggerToCam(cam - Transmitters, loc->index);
             cam->node = add_arrow(2, 0, 0, loc->pyr, loc->pos, NULL);
             break;
         case 5: {
             MILESTONE *ms;
 
-            if (++sNumMilestones > 0x80) {
+            if (++NumMilestones > 0x80) {
                 FatalErrorC("> MAX MILESTONES", 0x800000);
             }
-            ms = &sMilestones[sNumMilestones - 1];
+            ms = &Milestones[NumMilestones - 1];
             ms->objgrp.node = add_arrow(0, 0, 1, loc->pyr, loc->pos, ms);
             ms->objgrp.attn_pos[0] = ms->objgrp.worldmat[3][0];
             ms->objgrp.attn_pos[1] = ms->objgrp.worldmat[3][1];
@@ -823,24 +823,24 @@ void AddLocatorInstList(void) {
             if (gCurWorldIdx != 0xD) {
                 loc->index = 0;
             }
-            if (loc->index > sLastPlayerStart) {
-                sLastPlayerStart = loc->index;
+            if (loc->index > PlayerStartMaxId) {
+                PlayerStartMaxId = loc->index;
             }
-            sPlayerStartPositions[loc->index][0] = loc->pos[0];
-            sPlayerStartPositions[loc->index][1] = loc->pos[1];
-            sPlayerStartPositions[loc->index][2] = loc->pos[2];
-            sPlayerStartYaw[loc->index] = loc->pyr[1];
+            PlayerInitStartPos[loc->index][0] = loc->pos[0];
+            PlayerInitStartPos[loc->index][1] = loc->pos[1];
+            PlayerInitStartPos[loc->index][2] = loc->pos[2];
+            PlayerInitStartYaw[loc->index] = loc->pyr[1];
             gPlayerStartYaw = loc->pyr[1];
             break;
         case 8:
         case 10:
-            if (sNumLookoutParams >= 20) {
+            if (NumLookouts >= 20) {
                 Errorf("> %d LOOKOUTS", 20);
             } else {
-                LookoutParam *lp;
+                LOOKOUT *lp;
 
-                sNumLookoutParams++;
-                lp = &sLookoutParams[sNumLookoutParams - 1];
+                NumLookouts++;
+                lp = &Lookouts[NumLookouts - 1];
                 lp->node = add_arrow(2, 0, 1, loc->pyr, loc->pos, lp);
                 lp->attn_pos[0] = lp->worldmat[3][0];
                 lp->attn_pos[1] = lp->worldmat[3][1];
@@ -876,10 +876,10 @@ void (update_player_milestone)(struct Player* obj) {
     s32 idx;
 
     GetPlayerPos(obj->index, pos);
-    for (i = 0; i < sNumMilestones; i++) {
-        d[0] = pos[0] - sMilestones[i].objgrp.worldmat[3][0];
-        d[1] = pos[1] - sMilestones[i].objgrp.worldmat[3][1];
-        d[2] = pos[2] - sMilestones[i].objgrp.worldmat[3][2];
+    for (i = 0; i < NumMilestones; i++) {
+        d[0] = pos[0] - Milestones[i].objgrp.worldmat[3][0];
+        d[1] = pos[1] - Milestones[i].objgrp.worldmat[3][1];
+        d[2] = pos[2] - Milestones[i].objgrp.worldmat[3][2];
         ady = d[1];
         *(u32 *)&ady &= 0x7FFFFFFF;
         if (ady < 3.5 && fqdist(d[0], d[2]) < 4.5) {
@@ -888,8 +888,8 @@ void (update_player_milestone)(struct Player* obj) {
                     for (j = 0; j < 5; j++) {
                         idx = obj->milestone[j];
                         if (idx >= 0) {
-                            if (GetMilestone(sMilestones, idx)->objgrp.node != NULL) {
-                                MBTreeClearFlags(sMilestones[idx].objgrp.node, 2, 0);
+                            if (GetMilestone(Milestones, idx)->objgrp.node != NULL) {
+                                MBTreeClearFlags(Milestones[idx].objgrp.node, 2, 0);
                             }
                         }
                     }
@@ -905,11 +905,11 @@ void (update_player_milestone)(struct Player* obj) {
         for (j = 0; j < 5; j++) {
             idx = obj->milestone[j];
             if (idx >= 0) {
-                if (GetMilestone(sMilestones, idx)->objgrp.node != NULL) {
+                if (GetMilestone(Milestones, idx)->objgrp.node != NULL) {
                     if (frame_main & (1 << j)) {
-                        MBTreeClearFlags(sMilestones[idx].objgrp.node, 2, 0);
+                        MBTreeClearFlags(Milestones[idx].objgrp.node, 2, 0);
                     } else {
-                        MBTreeSetFlags(sMilestones[idx].objgrp.node, 2, 0);
+                        MBTreeSetFlags(Milestones[idx].objgrp.node, 2, 0);
                     }
                 }
             }
@@ -918,9 +918,9 @@ void (update_player_milestone)(struct Player* obj) {
 }
 
 void (GetMilestonePos)(s32 idx, f32* pos) {
-    pos[0] = sMilestones[idx].objgrp.worldmat[3][0];
-    pos[1] = sMilestones[idx].objgrp.worldmat[3][1];
-    pos[2] = sMilestones[idx].objgrp.worldmat[3][2];
+    pos[0] = Milestones[idx].objgrp.worldmat[3][0];
+    pos[1] = Milestones[idx].objgrp.worldmat[3][1];
+    pos[2] = Milestones[idx].objgrp.worldmat[3][2];
 }
 
 
@@ -934,8 +934,8 @@ s32 (AddItemWobj)(WorldObj* obj, s16 type, s32 x, s32 y, s32 z) {
         Errorf("TARGET WOBJ %s HAS NO NODE", obj);
         return -1;
     }
-    for (i = 0; i < sNumItemWobjs; i++) {
-        if (sItemWobjTargets[i] == obj) {
+    for (i = 0; i < num_item_wobjs; i++) {
+        if (item_wobjs[i] == obj) {
             s32 cur = obj->triggertype & 0xFF;
             if (cur != t) {
                 if (cur >= 0x1B && cur <= 0x1D && t >= 0x1B && t <= 0x1D) {
@@ -958,10 +958,10 @@ s32 (AddItemWobj)(WorldObj* obj, s16 type, s32 x, s32 y, s32 z) {
             return -1;
         }
     }
-    if (++sNumItemWobjs >= 150) {
+    if (++num_item_wobjs >= 150) {
         FatalErrorC("TOO MANY ITEM WOBJS", 0x800000);
     }
-    sItemWobjTargets[i] = obj;
+    item_wobjs[i] = obj;
     item_wobj_inity[i] = obj->nodeptr->mat[3][1];
     item_wobj_y[i] = fx;
     item_wobj_starty[i] = fx;
@@ -1004,7 +1004,7 @@ s32 (ItemVisible)(Item *item) {
 
 static inline void InitSnd(Item *obj, s32 mode) {
     if (obj->objgrp.node == NULL) {
-        obj->objgrp.node = MBNewNode(sItemsRootNode, unitmat, mode);
+        obj->objgrp.node = MBNewNode(ItemRootNode, unitmat, mode);
     } else {
         obj->objgrp.node->type = 1;
     }
@@ -1099,12 +1099,12 @@ static inline u32 RandItemIdxCopy(u32 n, s32 mod, s32 advance) {
     u32 ret;
 
     if (mod != 0) {
-        ret = ((sItemRandSeed >> 5) + n) % mod;
+        ret = ((RandomItemNum >> 5) + n) % mod;
     } else {
         ret = 0;
     }
     if (advance != 0) {
-        sItemRandSeed += 0x1B7;
+        RandomItemNum += 0x1B7;
     }
     return ret;
 }
@@ -1138,7 +1138,7 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
 
     /* Random descriptors contain a count and an array of s16 info indices. */
     while (info->type == -1) {
-        s32 choice = RandItemIdxCopy(item - sItems, info->item.subtype, 1);
+        s32 choice = RandItemIdxCopy(item - Items, info->item.subtype, 1);
         info = &gWorldInfo.iteminfo[
             (&info->item.coltype)[choice]];
     }
@@ -1625,10 +1625,10 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
         subtype = st;
         switch (st) {
         case 10:
-            gThermometerPos[0] = matrix[12];
-            gThermometerPos[1] = matrix[13];
-            gThermometerPos[2] = matrix[14];
-            sSpecialItem10 = item;
+            RunePos[0] = matrix[12];
+            RunePos[1] = matrix[13];
+            RunePos[2] = matrix[14];
+            RuneItem = item;
             break;
         case 14:
             if (instance != NULL) {
@@ -1647,7 +1647,7 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
             DATA_S32(4) = crystal_order[DATA_S32(4)];
             break;
         case 13:
-            sSpecialItem13 = item;
+            QuestItem = item;
             break;
         }
         }
@@ -1672,7 +1672,7 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
         SetItemGeo(item, atree_header, name, flags);
     } else if (item->objgrp.node == NULL) {
         item->objgrp.node =
-            MBNewNode(sItemsRootNode, unitmat, 1);
+            MBNewNode(ItemRootNode, unitmat, 1);
     } else {
         *((u8*)item->objgrp.node + 0x52) = 1;
     }
@@ -1692,8 +1692,8 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
         if (*(void**)item->atree != NULL) {
             s32 mbidx;
             sprintf(child_name, "%sNULL1", name);
-            if ((mbidx = MBOX_ReallyFindObject(child_name, sItemFile0Handle,
-                                               sItemFile0Handle, -1)) >= 0) {
+            if ((mbidx = MBOX_ReallyFindObject(child_name, item_model,
+                                               item_model, -1)) >= 0) {
                 void* node = AtreeFindMbidxNode(*(void**)item->atree, mbidx);
                 if (node != NULL) {
                     DATA_S32(8) = *(s32*)node;
@@ -1738,15 +1738,15 @@ void MatchTransporters(void) {
     Item *p;
     Item *q;
 
-    for (i = 0, p = sItems; i < sNumItems; i++, p++) {
+    for (i = 0, p = Items; i < NumItems; i++, p++) {
         if (p->active != -1 && p->info->type == 0xB) {
-            for (j = 0, q = sItems; j < sNumItems; j++, q++) {
+            for (j = 0, q = Items; j < NumItems; j++, q++) {
                 if (j != i && q->active != -1 && q->info->type == 0xB && p->data.trans.destid == q->data.trans.id) {
                     p->data.trans.dest = q;
                     break;
                 }
             }
-            if (j >= sNumItems) {
+            if (j >= NumItems) {
                 Errorf("Transporter id %d: no dest %d", p->data.trans.id, p->data.trans.destid);
             }
         }
@@ -1763,10 +1763,10 @@ void LinkTriggers(void) {
     s32 found;
     Item *r;
 
-    for (i = 0, p = sItems; i < sNumItems; i++, p++) {
+    for (i = 0, p = Items; i < NumItems; i++, p++) {
         if (p->active != -1 && p->info->type == 5) {
             n = 0;
-            for (j = 0, q = sItems; j < sNumItems; j++, q++) {
+            for (j = 0, q = Items; j < NumItems; j++, q++) {
                 if (j != i && q->active != -1 && q->info->type == 5 &&
                     (q->data.trigger.flags & 0x40) == (p->data.trigger.flags & 0x40) && p->data.trigger.id > 0) {
                     if (q->data.trigger.id == p->data.trigger.id) {
@@ -1790,9 +1790,9 @@ void LinkTriggers(void) {
         }
     }
 
-    for (i = 0, p = sItems; i < sNumItems; i++, p++) {
+    for (i = 0, p = Items; i < NumItems; i++, p++) {
         if (p->active != -1 && p->info->type == 5 && p->data.trigger.nextid != 0) {
-            for (j = 0, q = sItems; j < sNumItems; j++, q++) {
+            for (j = 0, q = Items; j < NumItems; j++, q++) {
                 if (j != i && q->active != -1 && q->info->type == 5 && !(q->data.trigger.flags & 0x40) &&
                     p->data.trigger.nextid == q->data.trigger.id) {
                     found = 0;
@@ -1810,7 +1810,7 @@ void LinkTriggers(void) {
                     break;
                 }
             }
-            if (j >= sNumItems) {
+            if (j >= NumItems) {
                 Errorf("Trigger id %d: no next %d", p->data.trigger.id, p->data.trigger.nextid);
             }
         }
@@ -1822,19 +1822,19 @@ Item* (NewItemPtr)(void) {
     s16 save;
     Item *p;
 
-    for (i = gNextItemIdx; i < sNumItems; i++) {
-        if (sItems[i].active == -1) {
+    for (i = FirstEmptyItem; i < NumItems; i++) {
+        if (Items[i].active == -1) {
             break;
         }
     }
-    if (i >= gMaxItems) {
+    if (i >= MaxItems) {
         FatalErrorC("> MAX ITEMS", 0x800000);
     }
-    if (i == sNumItems) {
-        sNumItems++;
+    if (i == NumItems) {
+        NumItems++;
     }
-    gNextItemIdx = i + 1;
-    p = &sItems[i];
+    FirstEmptyItem = i + 1;
+    p = &Items[i];
     save = p->gridnext;
     memset(p, 0, sizeof(Item));
     p->ctriidx = -1;
@@ -1929,10 +1929,10 @@ void AddItemInstList(void) {
     count = 0;
     ents = gWorldInfo.iteminst;
     n = gWorldInfo.niteminsts;
-    sItemRandSeed = pbLoad;
+    RandomItemNum = pbLoad;
     SetPlayerVars();
-    gMaxItems = n + 500;
-    sItems = AllocMem(gMaxItems * sizeof(Item));
+    MaxItems = n + 500;
+    Items = AllocMem(MaxItems * sizeof(Item));
     for (i = 0; i < n; i++) {
         obj = NewItem(ents, i);
         if (obj != NULL && obj->info != NULL && obj->info->type == 1 && obj->info->item.subtype == 1 &&
@@ -1940,22 +1940,22 @@ void AddItemInstList(void) {
             count++;
         }
     }
-    sVisibleSumCoinCount = count;
+    MaxLevelCoins = count;
     ProcessItemWobjs();
-    for (j = 0; j < sNumItems; j++) {
-        AddItemSub(&sItems[j]);
+    for (j = 0; j < NumItems; j++) {
+        AddItemSub(&Items[j]);
     }
     MatchTransporters();
     LinkTriggers();
 }
 
-s32 CollectSafeRocks(s32 *out, s32 max, s32 flag) {
+s32 SafeRockSetup(s32 *out, s32 max, s32 flag) {
     s32 i;
     s32 n = 0;
     Item *p;
 
-    for (i = 0; i < sNumItems; i++) {
-        p = &sItems[i];
+    for (i = 0; i < NumItems; i++) {
+        p = &Items[i];
         if (p->info->type == 10 && p->data.obsticle.subtype == 0x29) {
             out[n] = i;
             if (flag) {
@@ -2028,7 +2028,7 @@ void (SetSafeRock)(Item *item) {
 }
 
 void SafeRockActivate(s32 idx) {
-    Item *p = &sItems[idx];
+    Item *p = &Items[idx];
 
     MBTreeClearFlags(p->objgrp.node, 1, 1);
     p->health = p->info->item.hitpoints * 3;
@@ -2038,7 +2038,7 @@ void SafeRockActivate(s32 idx) {
 }
 
 BOOL SafeRockActive(s32 idx) {
-    Item *p = &sItems[idx];
+    Item *p = &Items[idx];
 
     if (p->health > 0 && p->data.obsticle.strength > 0) {
         return TRUE;
@@ -2047,12 +2047,12 @@ BOOL SafeRockActive(s32 idx) {
 }
 
 
-void SafeRockSetup(void) {
+void DoWorldEffects(void) {
     WorldObj *obj;
 
     switch (gBossType) {
     case 42:
-        sSafeRockCount++;
+        DoRockFly++;
         break;
     case 41:
         obj = (WorldObj *)FindWORLDOBJ("G5BIGDIRT");
@@ -2072,7 +2072,7 @@ void SafeRockSetup(void) {
 }
 
 struct mbnode* (ItemGetNode)(s32 idx) {
-    return sItems[idx].objgrp.node;
+    return Items[idx].objgrp.node;
 }
 
 static inline void RemoveItemGeo(Item *p) {
@@ -2087,9 +2087,9 @@ static inline void RemoveItemGeo(Item *p) {
         p->objgrp.node = NULL;
     }
     p->active = -1;
-    idx = p - sItems;
-    if (idx < gNextItemIdx) {
-        gNextItemIdx = idx;
+    idx = p - Items;
+    if (idx < FirstEmptyItem) {
+        FirstEmptyItem = idx;
     }
 }
 
@@ -2233,7 +2233,7 @@ s32 (generate_now)(Item *item, Vec3f *pos, s32 maxEnemies, s32 arg3) {
     if (maxEnemies <= 0) {
         return 0;
     }
-    if (default_gen_count != 0 && arg3 == 0) {
+    if (no_enemy_slot != 0 && arg3 == 0) {
         return 0;
     }
     if (game_mode == 0x400C) {
@@ -2400,7 +2400,7 @@ Item *(find_closest_item)(f32 *pos, f32 radius, s32 type, f32 *outNear, f32 *out
     best = NULL;
     StartItemGrid(pos, radius);
     while ((i = NextGridItem()) >= 0) {
-        p = &sItems[i];
+        p = &Items[i];
         if (p->active == -1 || (p->active & 0x8100)) {
             continue;
         }
@@ -2478,8 +2478,8 @@ void ProcessItemWobjs(void) {
     f32 unused;
 
     played = 0;
-    for (i = 0; i < sNumItemWobjs; i++) {
-        act = sItemWobjTargets[i];
+    for (i = 0; i < num_item_wobjs; i++) {
+        act = item_wobjs[i];
         state = act->triggerstate;
         prev = act->ptriggerstate;
         n = did_generate(act, 1);
@@ -2668,9 +2668,9 @@ void ProcessItemWobjs(void) {
 BOOL IsGoldActive(void) {
     s32 i;
     BOOL result = FALSE;
-    Item *p = sItems;
+    Item *p = Items;
 
-    for (i = 0; i < sNumItems; i++, p++) {
+    for (i = 0; i < NumItems; i++, p++) {
         if (p->active != -1 && p->info->type == 1 && p->info->item.subtype == 1) {
             result = TRUE;
         }
@@ -2810,8 +2810,8 @@ void ProcessItems(void) {
     } else {
         mode = 1;
     }
-    default_gen_count = 0;
-    sItemRandSeed++;
+    no_enemy_slot = 0;
+    RandomItemNum++;
     find_enemy_slot(0, -1);
     bestTime = -1;
     bestId = 0;
@@ -2822,7 +2822,7 @@ void ProcessItems(void) {
         SetPlayerVars();
     }
 
-    for (i = 0, o = sItems; i < sNumItems; i++, o++) {
+    for (i = 0, o = Items; i < NumItems; i++, o++) {
         s32 type;
         s32 vis;
         s32 force;
@@ -2835,7 +2835,7 @@ void ProcessItems(void) {
             continue;
         }
         vis = MBWorldSphereVisible3(o->objgrp.attn_pos, o->visrad);
-        if (vis != 0 && StdCam != NULL && (u32)(debugcam_mode - 1) <= 1) {
+        if (vis != 0 && StdCam != NULL && (u32)(newcam_mode - 1) <= 1) {
             f32 dx = StdCam->attention.x - o->objgrp.attn_pos[0];
             f32 dy = StdCam->attention.y - o->objgrp.attn_pos[1];
             f32 dz = StdCam->attention.z - o->objgrp.attn_pos[2];
@@ -2973,8 +2973,8 @@ void ProcessItems(void) {
         }
     }
 
-    gCamTargetItemIdx = -1;
-    for (i = 0, o = sItems; i < sNumItems; i++, o++) {
+    OnRotator = -1;
+    for (i = 0, o = Items; i < NumItems; i++, o++) {
         s32 type;
 
         n = 1;
@@ -3339,7 +3339,7 @@ void ProcessItems(void) {
                     ActivateNearestEnemy(o);
                 }
                 if (o->data.trigger.camid >= 0 && mask != 0) {
-                    Transmitter *p = &sTriggerCameras[o->data.trigger.camid];
+                    TRANSMITTER *p = &Transmitters[o->data.trigger.camid];
 
                     s32 pc = p->delay;
 
@@ -3347,7 +3347,7 @@ void ProcessItems(void) {
                 }
             }
             ((atree *)o->atree)->animinfo.repeat = 0;
-            if (gTriggerCameraState != 0) {
+            if (trig_cam_active != 0) {
                 break;
             }
             if (o->data.trigger.flags & 0xC0) {
@@ -3398,7 +3398,7 @@ void ProcessItems(void) {
                 if (t != NULL) {
                     if (NumInGamePlayers > 1 && did_generate(t, 0)) {
                         add_target(o->objgrp.worldmat[0]);
-                        gCamTargetItemIdx = i;
+                        OnRotator = i;
                     } else {
                         del_target(o->objgrp.worldmat[0]);
                     }
@@ -3614,8 +3614,8 @@ void ProcessItems(void) {
                 }
                 break;
             case 0x33:
-                if (sSafeRockCount != sPreviousSafeRockCount) {
-                    switch (sSafeRockCount) {
+                if (DoRockFly != DidRockFly) {
+                    switch (DoRockFly) {
                     case 1:
                         o->data.obsticle.vel[1] = 20.0 + Random(10.0f);
                         break;
@@ -3625,9 +3625,9 @@ void ProcessItems(void) {
                     case 3: {
                         Vec3f v;
 
-                        v.x = o->objgrp.worldmat[3][0] - gSafeRockBlastOrigin[0];
-                        v.y = o->objgrp.worldmat[3][1] - gSafeRockBlastOrigin[1];
-                        v.z = o->objgrp.worldmat[3][2] - gSafeRockBlastOrigin[2];
+                        v.x = o->objgrp.worldmat[3][0] - RockFlyCenter[0];
+                        v.y = o->objgrp.worldmat[3][1] - RockFlyCenter[1];
+                        v.z = o->objgrp.worldmat[3][2] - RockFlyCenter[2];
                         NormalVector2D((f32 *)&v);
                         o->data.obsticle.vel[0] = 10.0 * v.x;
                         o->data.obsticle.vel[1] = 10.0 * v.y;
@@ -3681,12 +3681,12 @@ void ProcessItems(void) {
         }
     }
 
-    if (bestTime >= 0 && bestTime != sMusicSubIndex) {
-        sMusicSubIndex = bestTime;
-        sMusicSubState = bestId;
+    if (bestTime >= 0 && bestTime != attn_area) {
+        attn_area = bestTime;
+        attn_change_now = bestId;
     }
     ProcessItemWobjs();
-    sPreviousSafeRockCount = sSafeRockCount;
+    DidRockFly = DoRockFly;
 }
 
 
@@ -3724,7 +3724,7 @@ static inline void initEnt(s32 idx, f32 *dir, enemydata *sub, f32 (*m)[4]) {
         }
     }
     if (sub->pickup >= 0) {
-        ent->gotitem = &sItems[sub->pickup];
+        ent->gotitem = &Items[sub->pickup];
     }
 }
 
@@ -3739,9 +3739,9 @@ static inline void freeItem(Item *p) {
         p->objgrp.node = NULL;
     }
     p->active = -1;
-    idx = p - sItems;
-    if (idx < gNextItemIdx) {
-        gNextItemIdx = idx;
+    idx = p - Items;
+    if (idx < FirstEmptyItem) {
+        FirstEmptyItem = idx;
     }
 }
 
@@ -3818,7 +3818,7 @@ void (ProcessEnemyItem)(Item *item, Vec3f *pos, Vec3f *dir) {
             obj->visrad = sub->rad * gCurLevel->ene_visrad;
         }
         if (sub->pickup >= 0) {
-            obj->gotitem = &sItems[sub->pickup];
+            obj->gotitem = &Items[sub->pickup];
         }
         return;
     }
@@ -3850,7 +3850,7 @@ void ActivateSpecialTrigger(s32 id, s32 toEnd) {
     s32 j;
     s32 unused;
 
-    for (i = 0, p = sItems; i < sNumItems; i++, p++) {
+    for (i = 0, p = Items; i < NumItems; i++, p++) {
         if (p->active == -1 || (p->active & 0x8100) || p->info->type != 5 || (u8)p->data.trigger.id != id) {
             continue;
         }
@@ -3873,9 +3873,9 @@ void ActivateSpecialTrigger(s32 id, s32 toEnd) {
                         }
                     }
                 } else if (toEnd != 0) {
-                    n = sNumItemWobjs;
+                    n = num_item_wobjs;
                     for (j = 0; j < n; j++) {
-                        if (sItemWobjTargets[j] == act) {
+                        if (item_wobjs[j] == act) {
                             break;
                         }
                     }
@@ -3896,13 +3896,13 @@ static inline void NewColStamp(s32 *mark, s32 flags) {
     if (*mark > 0xFF) {
         *mark = 1;
     }
-    col_stamp = *mark;
-    col_flags = flags;
+    CheckNum = *mark;
+    CheckFlags = flags;
 }
 
 static inline void SetColNormalYRange(f32 min, f32 max) {
-    col_min_ny = min;
-    col_max_ny = max;
+    ColMinNormY = min;
+    ColMaxNormY = max;
 }
 
 f32 (ItemObjectCol)(Item *item, f32 *from, f32 *to, f32 *hitPos, f32 *hitNorm, f32 radius) {
@@ -3927,8 +3927,8 @@ f32 (ItemObjectCol)(Item *item, f32 *from, f32 *to, f32 *hitPos, f32 *hitNorm, f
         hi = from[1] + radius;
     }
     NewColStamp(&gWorldInfo.checknum, 0);
-    MulBodyVecMat4(from, col_start_local, (f32 *)m);
-    MulBodyVecMat4(to, col_end_local, (f32 *)m);
+    MulBodyVecMat4(from, TColFirstP, (f32 *)m);
+    MulBodyVecMat4(to, TColLastP, (f32 *)m);
     ylo = 64.0 * (m[5] * (lo - m[13]));
     yhi = 64.0 * (m[5] * (hi - m[13]));
     SetColNormalYRange(-0.5f, 2.0f);
@@ -3981,8 +3981,8 @@ s32 ItemLineCollide(f32 *pos, f32 *end, f32 *target, s32 first, f32 radius) {
     } else {
         maxDist = 1000000000000000000000.0f;
     }
-    for (i = 0; i < sNumItems; i++) {
-        p = &sItems[i];
+    for (i = 0; i < NumItems; i++) {
+        p = &Items[i];
         if (p->active == -1) {
             continue;
         }
@@ -4454,7 +4454,7 @@ Item *ItemCollide(f32 *from, f32 *to, f32 *out, s32 all, f32 radius) {
     result = NULL;
     StartItemGrid(to, radius);
     while ((i = NextGridItem()) >= 0) {
-        p = &sItems[i];
+        p = &Items[i];
         if (!SkipItem(p)) {
             d = ItemCollSub(p, from, to, out, radius, height);
             if (d >= 0.0 && d < best) {
@@ -4562,7 +4562,7 @@ Item *WeaponItemCollide(f32 radius, f32 *from, f32 *to, f32 *hitPos, s32 closest
     result = NULL;
     StartItemGrid(to, radius);
     while ((i = NextGridItem()) >= 0) {
-        p = &sItems[i];
+        p = &Items[i];
         if (WeaponCheckItemCollision(p, owner)) {
             d = ItemCollSub(p, from, to, hitPos, radius, radius);
             if (d >= 0.0 && d < best) {
@@ -4597,21 +4597,21 @@ void (OpenChest)(Item *obj, s32 *opener) {
         return;
     }
     while (entry->type == -1) {
-        obj->data.container.index = (&entry->item.coltype)[RandItemIdxCopy(ItemIndexOf(obj, sItems), entry->item.subtype, 1)];
+        obj->data.container.index = (&entry->item.coltype)[RandItemIdxCopy(ItemIndexOf(obj, Items), entry->item.subtype, 1)];
         entry = &gWorldInfo.iteminfo[obj->data.container.index];
     }
     if (def->item.subtype == 0x30 && entry->type == 1 && entry->item.subtype == 1) {
         flags = 0;
-        if (sChestAtree != NULL) {
+        if (rand_chest_gold_atree != NULL) {
             if (((atree *)obj->atree)->root != NULL) {
                 AtreeDelete((atree *)obj->atree);
             }
             flags |= 0x800;
             flags |= def->item.mbflags;
-            ((atree *)obj->atree)->root = AtreeInit(sChestAtree, obj->atree, NULL, flags);
+            ((atree *)obj->atree)->root = AtreeInit(rand_chest_gold_atree, obj->atree, NULL, flags);
             MBNodeSetParent(((atree *)obj->atree)->root->obj, obj->objgrp.node);
         }
-        obj->info = sDeathItemInfo;
+        obj->info = chest_gold_info;
         obj->data.powerup.value = entry->item.value;
         return;
     }
@@ -4686,7 +4686,7 @@ void (OpenChest)(Item *obj, s32 *opener) {
 
 /* Pick up the item PlayerItemCollision queued in a->speech_req (called from
  * do_players, player.c).  Dispatches on info->item.subtype, then reparents a
- * chest's item under sItemsRootNode. */
+ * chest's item under ItemRootNode. */
 void GrabPowerup(Player* a, Item* b)
 {
     iteminfo* ev;
@@ -4964,7 +4964,7 @@ process_item:
         add_got_it(a->index, it->subtype, b->data.powerup.value);
         welcome_timer = 300;
         StartGemFX(b->objgrp.worldmat[3], 1024);
-        sSpecialItem10 = 0;
+        RuneItem = 0;
         count = 0;
         mask = 0;
         for (i = 0; i < 4; i++) {
@@ -5015,8 +5015,8 @@ process_item:
             b->activetime = flag;
         b->active |= 0x100;
         if (b->data.powerup.container != 0) {
-            if (b->objgrp.node->parent != sItemsRootNode) {
-                MBNodeSetParent(b->objgrp.node, sItemsRootNode);
+            if (b->objgrp.node->parent != ItemRootNode) {
+                MBNodeSetParent(b->objgrp.node, ItemRootNode);
                 UpdateObjWorldMat(&b->objgrp);
             }
             {
@@ -5478,7 +5478,7 @@ s32 (EnemyPickupItem)(s32 type, f32 *pos) {
     StartItemGrid(pos, -1.0f);
     lim = 3.0f;
     while ((i = NextGridItem()) >= 0) {
-        p = &sItems[i];
+        p = &Items[i];
         if (p->active != -1 && !(p->active & 0x8100) &&
             p->minoff == 0 && p->info->type == 1) {
             v[0] = p->objgrp.worldmat[3][0] - pos[0];
@@ -5495,8 +5495,8 @@ s32 (EnemyPickupItem)(s32 type, f32 *pos) {
         }
     }
     if (result >= 0) {
-        sItems[result].minoff = 10;
-        MBTreeSetFlags(sItems[result].objgrp.node, 2, 0);
+        Items[result].minoff = 10;
+        MBTreeSetFlags(Items[result].objgrp.node, 2, 0);
     }
     return result;
 }
@@ -5506,8 +5506,8 @@ void DoEnemyPickupItems(void) {
     s32 i;
     Item *p;
 
-    for (i = 0; i < sNumItems; i++) {
-        p = &sItems[i];
+    for (i = 0; i < NumItems; i++) {
+        p = &Items[i];
         if (p->info != NULL && p->info->type == 4) {
             p->data.enemy.pickup = (s16)EnemyPickupItem(p->data.enemy.etype, p->objgrp.worldmat[3]);
         }
@@ -5540,10 +5540,10 @@ static inline void Free8005C1DC(Item *o) {
     }
     o->active = -1;
     {
-        s32 idx = o - sItems;
+        s32 idx = o - Items;
 
-        if (idx < gNextItemIdx) {
-            gNextItemIdx = idx;
+        if (idx < FirstEmptyItem) {
+            FirstEmptyItem = idx;
         }
     }
 }
@@ -5565,10 +5565,10 @@ static inline void Remove8005C1DC(Item *o) {
     }
     o->active = -1;
     {
-        s32 idx = o - sItems;
+        s32 idx = o - Items;
 
-        if (idx < gNextItemIdx) {
-            gNextItemIdx = idx;
+        if (idx < FirstEmptyItem) {
+            FirstEmptyItem = idx;
         }
     }
 }
@@ -5693,10 +5693,10 @@ f32 (DamageItem)(Item *o, f32 d, u32 flags, s32 idx) {
         case 3:
             if (hp == -2) {
                 if (o->health == 2) {
-                    PlayAnim8005C1DC(o, sPowerupsBuf, "BADMEAT");
+                    PlayAnim8005C1DC(o, powerup_anim, "BADMEAT");
                     o->data.powerup.value = -100;
                 } else {
-                    PlayAnim8005C1DC(o, sPowerupsBuf, "GAPPLE");
+                    PlayAnim8005C1DC(o, powerup_anim, "GAPPLE");
                     o->data.powerup.value = -50;
                 }
                 broke = 1;
@@ -5715,7 +5715,7 @@ f32 (DamageItem)(Item *o, f32 d, u32 flags, s32 idx) {
             if ((flags & 0x400) && d >= 5.0f) {
                 StartFXMat(0x20, (u8 *)o->objgrp.worldmat);
                 StartFXMat(0x21, (u8 *)o->objgrp.worldmat);
-                PlayAnim8005C1DC(o, sPowerupsBuf, "TREAS_JUNK");
+                PlayAnim8005C1DC(o, powerup_anim, "TREAS_JUNK");
                 o->data.powerup.value = 10;
             }
             break;
@@ -5977,7 +5977,7 @@ static inline iteminfo *GetInfo(Item *o) {
 }
 
 static inline s32 ObjIndex(Item *o) {
-    return o - sItems;
+    return o - Items;
 }
 
 static inline void RemoveObj(Item *o) {
@@ -5986,8 +5986,8 @@ static inline void RemoveObj(Item *o) {
     ClearAnim(o);
     o->active = -1;
     idx = ObjIndex(o);
-    if (idx < gNextItemIdx) {
-        gNextItemIdx = idx;
+    if (idx < FirstEmptyItem) {
+        FirstEmptyItem = idx;
     }
 }
 
@@ -6027,14 +6027,14 @@ void HealItem(Item *o, Player *c, f32 unused) {
             if (m == 2) {
                 if (o->data.powerup.value <= -100) {
                     if (cnt >= 50) {
-                        PlayAnim(o, sPowerupsBuf, "CHICKEN");
+                        PlayAnim(o, powerup_anim, "CHICKEN");
                         o->data.powerup.value = 100;
                         a = 0x2F;
                         b = 0x90;
                     }
                 } else if (o->data.powerup.value < 0) {
                     if (cnt >= 25) {
-                        PlayAnim(o, sPowerupsBuf, "APPLE");
+                        PlayAnim(o, powerup_anim, "APPLE");
                         o->data.powerup.value = 50;
                         a = 0x2F;
                         b = 0x8F;
@@ -6046,12 +6046,12 @@ void HealItem(Item *o, Player *c, f32 unused) {
             if (m == 0) {
                 if (o->data.powerup.value <= 10) {
                     if (cnt >= 50) {
-                        PlayAnim(o, sPowerupsBuf, "TREAS_GOLD");
+                        PlayAnim(o, powerup_anim, "TREAS_GOLD");
                         o->data.powerup.value = 200;
                         a = 0x30;
                         b = 0x8C;
                     } else if (cnt >= 25) {
-                        PlayAnim(o, sPowerupsBuf, "TREAS_SILVER");
+                        PlayAnim(o, powerup_anim, "TREAS_SILVER");
                         o->data.powerup.value = 100;
                         a = 0x30;
                         b = 0x8B;
@@ -6092,7 +6092,7 @@ void HealItem(Item *o, Player *c, f32 unused) {
                         if (e->item.value <= 10) {
                             if (cnt >= 50) {
                                 if (s->subtype != 0x2B) {
-                                    PlayAnim(o, sGoodWizObj, "CHESTG3");
+                                    PlayAnim(o, item_anim, "CHESTG3");
                                 }
                                 o->data.container.value = 200;
                                 if (o->action == 0) {
@@ -6105,7 +6105,7 @@ void HealItem(Item *o, Player *c, f32 unused) {
                                 b = 0x8C;
                             } else if (cnt >= 25) {
                                 if (s->subtype != 0x2B) {
-                                    PlayAnim(o, sGoodWizObj, "CHESTG1");
+                                    PlayAnim(o, item_anim, "CHESTG1");
                                 }
                                 if (o->action == 0) {
                                     o->data.container.value = 100;
@@ -6188,17 +6188,17 @@ void do_items(void) {
 
     if ((paused | help) == 0) {
         ProcessItems();
-        if (sGoodWizObj != NULL) {
-            DoTexMods(sGoodWizObj);
+        if (item_anim != NULL) {
+            DoTexMods(item_anim);
         }
-        if (sItemFile1Buf != NULL) {
-            DoTexMods(sItemFile1Buf);
+        if (item_anim2 != NULL) {
+            DoTexMods(item_anim2);
         }
-        if (sWeaponsBuf != NULL) {
-            DoTexMods(sWeaponsBuf);
+        if (weapon_anim != NULL) {
+            DoTexMods(weapon_anim);
         }
-        if (sPowerupsBuf != NULL) {
-            DoTexMods(sPowerupsBuf);
+        if (powerup_anim != NULL) {
+            DoTexMods(powerup_anim);
         }
         for (i = 0; i < 4; i++) {
             DoPlayerTexMods(i);
@@ -6270,9 +6270,9 @@ void HideExits(void) {
             }
         }
     }
-    for (k = 0; k < sNumItems; k++) {
+    for (k = 0; k < NumItems; k++) {
         doit = 0;
-        obj = &sItems[k];
+        obj = &Items[k];
         if (obj->active == -1 || obj->info->type != 9) {
             continue;
         }
@@ -6351,8 +6351,8 @@ Item *FindExit(s32 wave) {
     s32 i;
     Item *p;
 
-    for (i = 0; i < sNumItems; i++) {
-        p = &sItems[i];
+    for (i = 0; i < NumItems; i++) {
+        p = &Items[i];
         if (p->active != -1 && p->info->type == 9 && wave == p->data.exit.wave) {
             return p;
         }
@@ -6384,7 +6384,7 @@ f32 closest_generator(f32 *pos, f32 *dir, f32 *out, Item **outObj, f32 a, f32 ra
     k = (1.0 - a) / range;
     StartItemGrid(pos, range);
     while ((i = NextGridItem()) >= 0) {
-        obj = &sItems[i];
+        obj = &Items[i];
         flags = obj->active;
         if (flags == -1) continue;
         if (flags & 0x8100) continue;
@@ -6438,7 +6438,7 @@ f32 closest_generator(f32 *pos, f32 *dir, f32 *out, Item **outObj, f32 a, f32 ra
         out[1] = b[1];
         out[2] = b[2];
         if (outObj != NULL) {
-            *outObj = &sItems[bestIdx];
+            *outObj = &Items[bestIdx];
         }
     } else if (outObj != NULL) {
         *outObj = NULL;
@@ -6459,7 +6459,7 @@ f32 (print_closest_item)(f32 radius, f32 *pos, Item **out) {
     result = NULL;
     StartItemGrid(pos, radius);
     while ((i = NextGridItem()) >= 0) {
-        p = &sItems[i];
+        p = &Items[i];
         if (p->active != -1 && p->minoff == 0) {
             v[0] = p->objgrp.coll_pos[0] - pos[0];
             v[1] = p->objgrp.coll_pos[1] - pos[1];
@@ -6609,42 +6609,42 @@ void print_item_info(f32 *pos) {
 
 /* this file's .sbss (0x803448E0..0x80344980), defined after the code and in
  * reverse address order (MWCC allocates .sbss in reverse order of definition) */
-void* sItemsRootNode;
-void* sGoodWizObj;
-void* sItemFile1Buf;
-void* sWeaponsBuf;
-void* sPowerupsBuf;
-s32 sItemFile0Handle;
-s32 sItemFile1Handle;
-s32 gCamTargetItemIdx;
+void* ItemRootNode;
+void* item_anim;
+void* item_anim2;
+void* weapon_anim;
+void* powerup_anim;
+s32 item_model;
+s32 item_model2;
+s32 OnRotator;
+s32 no_enemy_slot;
+s32 DoRockFly;
+s32 DidRockFly;
+Item * Items; /* the item array, MaxItems entries */
+s32 NumItems;
+s32 MaxItems;
+s32 FirstEmptyItem;
+u32 RandomItemNum;
+void * rand_chest_gold_atree;
+void* death_icon_atree;
+void* keys_icon_atree;
+iteminfo* chest_gold_info;
+s32 num_item_wobjs;
+s32 trigger_special1;
+Item *RuneItem;
+Item *QuestItem;
+s32 NumMilestones;
+s32 NumTransmitters;
+TRANSMITTER* StartTransmitter;
+TRANSMITTER* StartAttTransmitter;
+TRANSMITTER* WindowCam[2];
+s32 StartTransmitterMaxId;
+s32 NumLookouts;
+s32 PlayerStartMaxId;
+s32 cam_arrows_on;
+s32 milestone_arrows_on;
+s32 MaxLevelCoins;
+s32 attn_area;
+s32 attn_change_now;
+TRANSMITTER* CrystalCam;
 s32 default_gen_count;
-s32 sSafeRockCount;
-s32 sPreviousSafeRockCount;
-Item * sItems; /* the item array, gMaxItems entries */
-s32 sNumItems;
-s32 gMaxItems;
-s32 gNextItemIdx;
-u32 sItemRandSeed;
-void * sChestAtree;
-void* sDeathIconAtree;
-void* sKeyringAtree;
-iteminfo* sDeathItemInfo;
-s32 sNumItemWobjs;
-s32 sUnusedItemState;
-Item *sSpecialItem10;
-Item *sSpecialItem13;
-s32 sNumMilestones;
-s32 sNumTriggerCameras;
-Transmitter* gStartTransmitter;
-Transmitter* sSpecialTransmitter;
-Transmitter* sWindowCameras[2];
-s32 sLastTransmitter;
-s32 sNumLookoutParams;
-s32 sLastPlayerStart;
-s32 sShownCameras;
-s32 sShownMilestones;
-s32 sVisibleSumCoinCount;
-s32 sMusicSubIndex;
-s32 sMusicSubState;
-Transmitter* sCrystalCamera;
-s32 sUnusedResetState;

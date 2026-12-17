@@ -31,7 +31,7 @@ extern "C" {
 
 struct Critter;
 struct mbnode;   /* include/game/mbnode.h */
-struct LookoutParam; /* include/game/world/items.h; Xbox struct LOOKOUT */
+struct LOOKOUT; /* include/game/world/items.h (Xbox struct LOOKOUT) */
 struct Item;       /* include/game/world/items.h; Xbox struct item */
 struct CritterColDescriptor;  /* one 0x50-byte NODE record of a CRITTER wad
                                * (Xbox crit_colnode); defined in critter.c,
@@ -365,12 +365,12 @@ typedef struct Critter {
     s16 blindtime;               /* 0xAC6 blind ticks left (CritterLookAtPlayer) */
     f32 maxfballtime;               /* 0xAC8 >0: lifetime of its fireball effects  */
     struct Item *gotitem;     /* 0xACC item to drop; items.c's spawn path
-                               * stores &sItems[pickup] here                  */
+                               * stores &Items[pickup] here                  */
     f32 visrad;               /* 0xAD0 items.c spawn: rad * ene_visrad; with a
                                * waypoint, players scoring above it are skipped
                                * (CritterGetTargetPlayers,
                                * CritterGetSingleTargetPlayer)                */
-    struct LookoutParam *waypoint; 
+    struct LOOKOUT *waypoint; 
     struct Critter *child;     /* 0xAD8 next child: root -> child -> child ... */
     struct Critter *parent;   /* 0xADC parent critter (NULL if root)           */
 } Critter;                    /* size 0xAE0 (2784) */

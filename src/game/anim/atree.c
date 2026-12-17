@@ -76,7 +76,7 @@ extern char *strncat(char *, const char *, u32);
 extern u32 strlen(const char *);
 
 /* ---- data ---- */
-/* Per-lock-level saves of natreelists, AtreeNodeList and AnimDataList: Xbox ATREE.OBJ
+/* Per-lock-level saves of NumAtreeList, AtreeNodeList and AnimDataList: Xbox ATREE.OBJ
  * atree_count, AtreeNodeListLock, AtreeDataListLock (consecutive, 0x20 apart). static:
  * MWCC pools them and addresses all three from atree_count, as the original does. */
 static s32 atree_count[8] = {0};
@@ -85,13 +85,13 @@ static s32 AtreeDataListLock[8] = {0};
 
 /* .bss and .sbss are laid out in reverse order of definition */
 
-void *whichatree[24];
-char atree_scroll[24][0x10];
-s32 atree_handles[24];
+void *AtreeListList[24];
+char AtreeListPrefix[24][0x10];
+s32 AtreeListModel[24];
 
-s32 natreelists;
-s32 AnimDataPeak;
-s32 AtreeNodePeak;
+s32 NumAtreeList;
+s32 MaxNumAnimData;
+s32 MaxNumAnodes;
 s32 AnimDataMax;
 animdata *AnimDataList;
 s32 AnimDataFirstFree;
@@ -133,8 +133,8 @@ animdata *GetAnimData(void) {
             FatalErrorC("Too Many AnimDataNodes", 0x804060);
         }
         AnimDataNum++;
-        if (AnimDataNum > AnimDataPeak) {
-            AnimDataPeak = AnimDataNum;
+        if (AnimDataNum > MaxNumAnimData) {
+            MaxNumAnimData = AnimDataNum;
         }
     }
     AnimDataFirstFree = i + 1;
@@ -237,8 +237,8 @@ anode *AtreeNewNode(s32 count) {
     }
     if (found + count >= end) {
         AtreeNumNodes = found + count;
-        if (found + count > AtreeNodePeak) {
-            AtreeNodePeak = found + count;
+        if (found + count > MaxNumAnodes) {
+            MaxNumAnodes = found + count;
         }
     }
     if (found == start) {
@@ -530,16 +530,16 @@ s32 SetupAtreeList(atreelist *hdr, s32 model, s32 slot) {
         InitAtreeSeqs(sub, hdr->texmods, model);
     }
     if (slot < 0) {
-        if (natreelists < 24) {
-            slot = natreelists++;
+        if (NumAtreeList < 24) {
+            slot = NumAtreeList++;
         } else {
             gErrorCode = 0xFFFF80;
             FatalErrorC("Too many Atrees\n", 0x804060);
         }
     }
-    whichatree[slot] = hdr;
-    atree_scroll[slot][0] = 0;
-    atree_handles[slot] = model;
+    AtreeListList[slot] = hdr;
+    AtreeListPrefix[slot][0] = 0;
+    AtreeListModel[slot] = model;
     hdr->version = slot | 0x8000;
     return slot;
 }
@@ -625,9 +625,9 @@ anode *AtreeListInit(u8 *list, char *name, atree *tree, char *objectPrefix, s32 
     s32 i;
     atreeheader *p;
 
-    for (i = 0; i < natreelists; i++) {
-        if (whichatree[i] == list) {
-            strncpy(atree_scroll[i], objectPrefix, 0x10);
+    for (i = 0; i < NumAtreeList; i++) {
+        if (AtreeListList[i] == list) {
+            strncpy(AtreeListPrefix[i], objectPrefix, 0x10);
         }
     }
     if (name != NULL) {
@@ -643,9 +643,9 @@ anode *AtreeListInit(u8 *list, char *name, atree *tree, char *objectPrefix, s32 
 s32 AtreeModel(void *list) {
     s32 i;
 
-    for (i = 0; i < natreelists; i++) {
-        if (whichatree[i] == list) {
-            return atree_handles[i];
+    for (i = 0; i < NumAtreeList; i++) {
+        if (AtreeListList[i] == list) {
+            return AtreeListModel[i];
         }
     }
     return -1;
@@ -1034,7 +1034,7 @@ void AtreeAlloc(s32 maxNodes, s32 maxAnimData) {
 }
 
 void AtreeListLock(s32 idx) {
-    atree_count[idx] = natreelists;
+    atree_count[idx] = NumAtreeList;
     AtreeNodeListLock[idx] = (s32)AtreeNodeList;
     AtreeDataListLock[idx] = (s32)AnimDataList;
 }
@@ -1042,9 +1042,9 @@ void AtreeListLock(s32 idx) {
 void AtreeInitLists(s32 idx) {
     s32 i;
 
-    natreelists = atree_count[idx];
-    for (i = natreelists; i < 24; i++) {
-        whichatree[i] = 0;
+    NumAtreeList = atree_count[idx];
+    for (i = NumAtreeList; i < 24; i++) {
+        AtreeListList[i] = 0;
     }
     AtreeNumNodes = 0;
     AtreeNodeFirstFree = 0;

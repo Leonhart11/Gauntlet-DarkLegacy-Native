@@ -124,7 +124,7 @@ void InterpPYR(f32 frac, f32* a, f32* b, f32* out)
  * are packed: a set bitmask in `flags` (low 16 bits) selects which of the
  * nine channels carry data; TypeFlags maps channel slot to mask bit.
  * When the 0x2000 flag is set the records after key 0 hold per-channel byte
- * indices into the shared delta tables (AnimPYRDeltas, AnimXYZDeltas, AnimScaleDeltas) instead of
+ * indices into the shared delta tables (CompressAng, CompressPos, CompressUnit) instead of
  * absolute floats.  The helpers GetPYR/GetXYZ/GetScale (+Comp variants), NextKey
  * and PrevKey are Xbox static functions of the same names (GetXYZDflt and
  * GetScaleDflt are not Xbox names).
@@ -136,9 +136,9 @@ u32 TypeFlags[10] = {
 };
 /* delta tables of the current anim header; .sbss is allocated in reverse
  * definition order (0x803441B8 down to 0x803441B0) */
-f32* AnimPYRDeltas;
-f32* AnimXYZDeltas;
-f32* AnimScaleDeltas;
+f32* CompressAng;
+f32* CompressPos;
+f32* CompressUnit;
 f32 invdelta[256]; /* Xbox anim_play.obj */
 
 int PrevKey(u32* bits, s32 n, s32* out);
@@ -207,7 +207,7 @@ static inline s32 GetPYRComp(f32* dst, u8* src, s32 flags, s32 n, u32* mask)
 
     for (i = 0; i < 3; i++) {
         if ((s16)flags & mask[i]) {
-            dst[i] += SwapFloat(AnimPYRDeltas[*src]);
+            dst[i] += SwapFloat(CompressAng[*src]);
             n++;
             src++;
         }
@@ -236,7 +236,7 @@ static inline s32 GetXYZComp(f32* dst, u8* src, s32 flags, s32 n, u32* mask)
 
     for (i = 0; i < 3; i++) {
         if ((s16)flags & mask[i + 3]) {
-            dst[i] += SwapFloat(AnimXYZDeltas[*src]);
+            dst[i] += SwapFloat(CompressPos[*src]);
             n++;
             src++;
         }
@@ -310,7 +310,7 @@ static inline s32 GetScaleComp(f32* dst, u8* src, s32 flags, s32 n, u32* mask)
 
     for (i = 0; i < 3; i++) {
         if ((s16)flags & mask[i + 6]) {
-            dst[i] += SwapFloat(AnimScaleDeltas[*src]);
+            dst[i] += SwapFloat(CompressUnit[*src]);
             n++;
             src++;
         }

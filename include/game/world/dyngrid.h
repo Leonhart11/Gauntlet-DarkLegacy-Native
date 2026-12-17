@@ -8,24 +8,24 @@ extern "C" {
 #endif
 
 /* --- grid geometry --- */
-typedef struct DynGridCell {
+typedef struct DYNGRID {
     s16 enemyidx; /* head of this cell's enemies list (-1 == empty) */
-    s16 itemidx;  /* head of this cell's sItems list (-1 == empty) */
-} DynGridCell;
+    s16 itemidx;  /* head of this cell's Items list (-1 == empty) */
+} DYNGRID;
 
 #define DYNGRID_DIM 64
 
-/* Xbox DYNGRID; NextGridItem returns sItems indices, NextGridEnemy enemies
+/* Xbox DYNGRID; NextGridItem returns Items indices, NextGridEnemy enemies
  * indices (see dyngrid.c). */
-extern DynGridCell enegrid[DYNGRID_DIM][DYNGRID_DIM];
+extern DYNGRID DynGrid[DYNGRID_DIM][DYNGRID_DIM];
 extern s32 ene_idx;
 extern s32 itm_idx;
-extern f32 enegrid_itm_pad;
-extern f32 enegrid_ene_pad;
-extern f32 enegrid_z0;
-extern f32 enegrid_x0;
-extern f32 enegrid_invwidth;
-extern f32 enegrid_width;
+extern f32 MaxItemRad;
+extern f32 MaxEnemyRad;
+extern f32 DynGridMinZ;
+extern f32 DynGridMinX;
+extern f32 InvDynGridSize;
+extern f32 DynGridSize;
 extern const f32 sGridZero;
 extern const f32 sGridExtentMul;
 extern const f64 sGridDim;

@@ -63,9 +63,9 @@ void LoadAllRecords(void) {
     LoadWorldData(gRecordWorldLevel);
     LoadStage();
 
-    item = sItems;
+    item = Items;
     i = 0;
-    while (i < sNumItems) {
+    while (i < NumItems) {
         if (item->info == 0 ||
             item->info->type != sItemType[i]) {
             item->active = -1;
@@ -94,11 +94,11 @@ void LoadAllRecords(void) {
         s32 playerIndex;
 
         for (playerIndex = 0;
-             playerIndex < sNumItemWobjs;
+             playerIndex < num_item_wobjs;
              playerIndex++) {
-            sItemWobjTargets[playerIndex]->triggerstate =
+            item_wobjs[playerIndex]->triggerstate =
                 sPlayerByte16[playerIndex];
-            sItemWobjTargets[playerIndex]->ptriggerstate =
+            item_wobjs[playerIndex]->ptriggerstate =
                 sPlayerByte17[playerIndex];
         }
     }
@@ -117,8 +117,8 @@ void SaveAllRecords(s32 excludedItem, s32 recordArg, f32* playerPos, u32 unused)
     gRecordWorldLevel = game_wave;
     SaveStage();
 
-    count = sNumItems;
-    item = sItems;
+    count = NumItems;
+    item = Items;
     if (count < 0) {
         count = 0;
     } else if (count > 1024) {
@@ -142,7 +142,7 @@ void SaveAllRecords(s32 excludedItem, s32 recordArg, f32* playerPos, u32 unused)
     }
     sNumItemsBak = count;
 
-    count = sNumItemWobjs;
+    count = num_item_wobjs;
     if (count < 0) {
         count = 0;
     } else if (count > 150) {
@@ -154,7 +154,7 @@ void SaveAllRecords(s32 excludedItem, s32 recordArg, f32* playerPos, u32 unused)
         for (playerIndex = 0;
              playerIndex < count;
              playerIndex++) {
-            player = sItemWobjTargets[playerIndex];
+            player = item_wobjs[playerIndex];
             sPlayerByte16[playerIndex] = player->triggerstate;
             sPlayerByte17[playerIndex] = player->ptriggerstate;
         }
