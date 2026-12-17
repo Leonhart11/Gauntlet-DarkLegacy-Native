@@ -92,20 +92,6 @@ typedef struct fileinfo {
 #define offsetof(type, memb) ((u32) & ((type*)0)->memb)
 
 
-/* Xbox struct atreeheader (misc.h, 0x38), the type of CritterHeader.atreehdr.
- * game/sfx/sfx.h only forward-declares it; pb_diag.c has its own copy.  This
- * file reads nodeinfo and numnodes (AtreeFindNodeIdx). */
-struct atreeheader {
-    void *seq;               /* 0x00 */
-    void *animheader;        /* 0x04 */
-    void *oanimheader;       /* 0x08 */
-    void *nodeinfo;          /* 0x0C AtreeFindNodeIdx argument 1 */
-    s32 numnodes;            /* 0x10 AtreeFindNodeIdx argument 2 */
-    s32 numseqs;             /* 0x14 */
-    char prefix[30];         /* 0x18 */
-    s16 model;               /* 0x36 */
-};                           /* size 0x38 */
-
 /* CritterDamageDef (Xbox crit_damage, 0x50): one DAMG record, file->damage[]. */
 typedef struct CritterDamageDef {
     s16 type;                /* 0x00 Xbox CRIT_DMG_*: 0 NODE, 1 FIREBALL, 4 CONE,
@@ -292,7 +278,7 @@ typedef struct CritterFileHeader {
 typedef struct CritterAddAnim {
     s16 addtoidx;    /* 0x00 owning type in file->crittypes[]          */
     s16 flags;        /* 0x02 bit 1: parent to `node` (else critter root); clear: enemy_root_node */
-    void *atreehdr;      /* 0x04 AtreeMatch(desc) result (CritterLoadFinish) */
+    struct atreeheader *atreehdr; /* 0x04 AtreeMatch(desc) result (CritterLoadFinish) */
     struct CritterAddAnim *next; /* 0x08 next entry linked onto the same type      */
     u8 _pad0C[4];
     char desc[8];      /* 0x10 atree name (AtreeMatch)                 */
@@ -1338,7 +1324,7 @@ void CritterInitSfx(CritterFileHeader *h, int idx, int arg) {
 static inline s32 Def3FC_Find(struct atreeheader *res, char *name) {
     s32 ret = -1;
     if (res != NULL && name != NULL && name[0] != 0 && name[1] != 0) {
-        ret = AtreeFindNodeIdx(res->nodeinfo, res->numnodes, name, 0x10);
+        ret = AtreeFindNodeIdx((char *)res->nodeinfo, res->numnodes, name, 0x10);
     }
     return ret;
 }
@@ -1346,7 +1332,7 @@ static inline s32 Def3FC_Find(struct atreeheader *res, char *name) {
 static inline s32 Def3FC_FindSub(struct atreeheader *res, CritterMove *n) {
     s32 ret = -1;
     if (res != NULL && n->colnode != NULL && n->colnode[0] != 0 && n->colnode[1] != 0) {
-        ret = AtreeFindNodeIdx(res->nodeinfo, res->numnodes, n->colnode, 0x10);
+        ret = AtreeFindNodeIdx((char *)res->nodeinfo, res->numnodes, n->colnode, 0x10);
     }
     return ret;
 }
@@ -1358,7 +1344,7 @@ static inline void Def3FC_InitNodeAt(CritterPackedType *def, CritterFileHeader *
     }
     if (n->seqidx < 0) {
         if (n->anim[0] != 0) {
-            n->seqidx = AtreeHeaderFindSeq((s32 *)info, n->anim);
+            n->seqidx = AtreeHeaderFindSeq(info, n->anim);
             if (n->seqidx < 0) {
                 ErrorPrintf("Critter %s: unable to find anim %s", def->desc->prefix, n->anim);
                 n->seqidx = 0;
@@ -1459,7 +1445,7 @@ void CritterInitAllMoves(void)
 static inline s32 CritterGetNodeIdx(struct atreeheader *res, char *name) {
     s32 ret = -1;
     if (res != NULL && name != NULL && name[0] != 0 && name[1] != 0) {
-        ret = AtreeFindNodeIdx(res->nodeinfo, res->numnodes, name, 0x10);
+        ret = AtreeFindNodeIdx((char *)res->nodeinfo, res->numnodes, name, 0x10);
     }
     return ret;
 }
@@ -1735,7 +1721,7 @@ static inline mbnode *Obj3EE_GetSlot(Critter *o, s32 i) {
 static inline s32 Obj3EE_Find(struct atreeheader *res, char *name) {
     s32 ret = -1;
     if (res != NULL && name != NULL && name[0] != 0 && name[1] != 0) {
-        ret = AtreeFindNodeIdx(res->nodeinfo, res->numnodes, name, 0x10);
+        ret = AtreeFindNodeIdx((char *)res->nodeinfo, res->numnodes, name, 0x10);
     }
     return ret;
 }
@@ -2229,7 +2215,7 @@ Critter *CritterNewInst(s32 type, s32 sub, f32 (*arg2)[4]) {
         cdef = child->hdr;
         info = obj->hdr->atreehdr;
         child->atree = obj->atree;
-        n = AtreeFindNodeIdx(info->nodeinfo, info->numnodes, child->hdr->rootnode, 0x10);
+        n = AtreeFindNodeIdx((char *)info->nodeinfo, info->numnodes, child->hdr->rootnode, 0x10);
         child->atree.root = &obj->atree.firstanode[n];
         AtreeNodeSetParent(child->atree.root, 0, 0, 0);
         child->root = child->atree.root->obj;

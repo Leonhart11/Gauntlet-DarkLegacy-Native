@@ -4565,7 +4565,7 @@ static inline void stopFx8007CC48(void **fx) {
     *fx = NULL;
 }
 
-static inline s32 attach8007CC48(atree *model, AtreeDefinition *def, void *parent, s32 flags) {
+static inline s32 attach8007CC48(atree *model, atreeheader *def, void *parent, s32 flags) {
     if (model->root != NULL && (def == NULL || model->animinfo.animheader != def->animheader)) {
         AtreeDelete(model);
     }
@@ -4808,7 +4808,7 @@ void PlayerProcessPowerups(Player *p) {
             s32 type = p->atts_damagetype & 0xF;
             if (type != 0) {
                 s32 flags = 0x81880;
-                if (attach8007CC48(&p->weaphold_tree, ((AtreeDefinition * (*)[5])WeapHoldFxTree)[player][type], p->hand_node, flags) && p->weaphold_tree.root != NULL) {
+                if (attach8007CC48(&p->weaphold_tree, ((atreeheader * (*)[5])WeapHoldFxTree)[player][type], p->hand_node, flags) && p->weaphold_tree.root != NULL) {
                     s32 n = p->level / 10;
                     ((mbnode *)p->weaphold_tree.root->obj)->mat[3][0] = ((plyr_data * *)gPlyrData)[p->index]->weapon_fx_offset[n][0];
                     ((mbnode *)p->weaphold_tree.root->obj)->mat[3][1] = ((plyr_data * *)gPlyrData)[p->index]->weapon_fx_offset[n][1];
@@ -4832,19 +4832,19 @@ void PlayerProcessPowerups(Player *p) {
         }
 
         if (p->flags & 0x400) {
-            attach8007CC48(&p->special_anim, (*(AtreeDefinition * *)&PojoTree), p->node, 0x800);
+            attach8007CC48(&p->special_anim, (*(atreeheader * *)&PojoTree), p->node, 0x800);
         } else if ((p->shield_flags & 0x200000) && p->action == 0x16) {
-            attach8007CC48(&p->special_anim, (*(AtreeDefinition * *)&FireShieldTree), p->node, 0x800);
+            attach8007CC48(&p->special_anim, (*(atreeheader * *)&FireShieldTree), p->node, 0x800);
         } else if (p->flags & 0x80) {
-            attach8007CC48(&p->special_anim, (*(AtreeDefinition * *)&PhoenixTree), p->node, 0x800);
+            attach8007CC48(&p->special_anim, (*(atreeheader * *)&PhoenixTree), p->node, 0x800);
         } else if (p->flags & 0x10) {
-            attach8007CC48(&p->special_anim, (*(AtreeDefinition * *)&BreatheFireTree), p->weapon_node, 0x800);
+            attach8007CC48(&p->special_anim, (*(atreeheader * *)&BreatheFireTree), p->weapon_node, 0x800);
         } else if (p->flags & 0x20) {
-            attach8007CC48(&p->special_anim, (*(AtreeDefinition * *)&BreatheAcidTree), p->weapon_node, 0x800);
+            attach8007CC48(&p->special_anim, (*(atreeheader * *)&BreatheAcidTree), p->weapon_node, 0x800);
         } else if (p->flags & 0x40) {
-            attach8007CC48(&p->special_anim, (*(AtreeDefinition * *)&BreatheElecTree), p->weapon_node, 0x800);
+            attach8007CC48(&p->special_anim, (*(atreeheader * *)&BreatheElecTree), p->weapon_node, 0x800);
         } else if (p->flags & 1) {
-            attach8007CC48(&p->special_anim, (*(AtreeDefinition * *)&WingsTree), p->node->child->child, 0x800);
+            attach8007CC48(&p->special_anim, (*(atreeheader * *)&WingsTree), p->node->child->child, 0x800);
         } else if (p->special_anim.root != NULL) {
             AtreeDelete(&p->special_anim);
         }
@@ -4987,7 +4987,7 @@ void PlayerProcessPowerups(Player *p) {
 }
 
 
-static inline s32 AttachModel8007E540(Player *obj, AtreeDefinition *def, void *parent) {
+static inline s32 AttachModel8007E540(Player *obj, atreeheader *def, void *parent) {
     if (obj->familiar.root != NULL && (def == NULL || obj->familiar.animinfo.animheader != def->animheader)) {
         AtreeDelete(&obj->familiar);
     }
@@ -5091,7 +5091,7 @@ hatch:
         return;
     }
     atree = (void *)AtreeMatch((atreelist *)sPowerupsBuf, "MIKEYPUP_ON", 1);
-    obj->mikey_obj_atree.root = AtreeInit((AtreeDefinition *)atree, &obj->mikey_obj_atree, 0, 0);
+    obj->mikey_obj_atree.root = AtreeInit((atreeheader *)atree, &obj->mikey_obj_atree, 0, 0);
     one = 1;
     obj->mikey_obj_atree.animinfo.repeat = one;
     obj->mikey_objgrp.node = MBNewNode(gFxNodeRoot, gIdentityMatrix, 1);
@@ -5185,7 +5185,7 @@ void AppendItemToLevel(const char *name, s32 arg1, f32 x, f32 y, f32 z) {
     appended_item_template.item.activetype = 0x10;
     appended_item_template.item.activeoff = 0;
     appended_item_template.item.activeon = 0x1E;
-    appended_item_template.item.atreeheader = (void *)AtreeMatch((atreelist *)sPowerupsBuf, buf, 0);
+    appended_item_template.item.atreeheader = AtreeMatch((atreelist *)sPowerupsBuf, buf, 0);
     obj = AddItem(&appended_item_template, 0);
     obj->minoff = 0;
     MBTreeClearFlags(obj->objgrp.node, 2, 0);
@@ -5280,7 +5280,7 @@ void do_see_thru(u8 *obj) {
                 gSeeThruAnim[player] = anim;
                 if (gSeeThruAtree[player].root != NULL)
                     AtreeDelete(&gSeeThruAtree[player]);
-                gSeeThruAtree[player].root = (anode *)AtreeInit((AtreeDefinition *)name, &gSeeThruAtree[player], 0, 0x80);
+                gSeeThruAtree[player].root = (anode *)AtreeInit((atreeheader *)name, &gSeeThruAtree[player], 0, 0x80);
                 MBTreeSetFlags((mbnode *)gSeeThruAtree[player].root->obj, 8, 0);
                 ((mbnode *)gSeeThruAtree[player].root->obj)->scale[0] = 0.65f;
                 ((mbnode *)gSeeThruAtree[player].root->obj)->scale[1] = 0.65f;

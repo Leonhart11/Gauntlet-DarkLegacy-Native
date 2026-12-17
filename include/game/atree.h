@@ -7,8 +7,8 @@ struct anodeinfo;     /* Xbox anodeinfo (0x3C) = AtreeNodeDef in
                        * game/anim/atree.h; never defined under this tag:
                        * atree.c stores an AtreeNodeDef* into it          */
 struct atreeseq;      /* Xbox atreeseq (misc.h Id=3262, 0x30); defined in
-                       * game/anim/atree.h; anim.c and pb_diag.c define
-                       * their own copies                                  */
+                       * game/anim/atree.h with atreelist, atreeinfo and
+                       * atreeheader                                       */
 
 /*
  * atree.h -- the animation-tree instance record and the two sub-records every
@@ -73,20 +73,5 @@ typedef struct animseqinfo {
     /* 0x02 */ u16 size;    /* key stride, the keysize argument of CalcAnimData */
     /* 0x04 */ u32 animidx; /* offset of the keys in the animation data */
 } animseqinfo;
-
-/* Xbox atreeheader (misc.h Id=3300, 0x38): the tree definition AtreeMatch
- * returns and AtreeInit takes. atree.c, critter.c and pb_diag.c also define
- * the same record locally as `atreeheader`. AtreeInitSub copies seqheader,
- * animheader and oanimheader into the new tree's animinfo. */
-typedef struct AtreeDefinition {
-    /* 0x00 */ struct atreeseq* seqheader;
-    /* 0x04 */ void* animheader;
-    /* 0x08 */ void* oanimheader;
-    /* 0x0C */ struct AtreeNodeDef* nodes;
-    /* 0x10 */ s32 nodeCount;
-    /* 0x14 */ s32 sequenceCount;
-    /* 0x18 */ char objectPrefix[0x1E];
-    /* 0x36 */ s16 objectIndex;
-} AtreeDefinition; /* 0x38 */
 
 #endif /* GAME_ATREE_H */

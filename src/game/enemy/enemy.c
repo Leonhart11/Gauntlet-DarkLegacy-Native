@@ -6457,7 +6457,6 @@ void init_enemy(s32 slot, f32* pos, s32 type, s32 level, s32 spew)
 
 s32 lbl_80344750;
 s32 lbl_8034474C;
-struct atreeheader;
 /* EnemyDesc's suffixes for level variants 4..7 (1..3 are numbered) */
 char desc_suffix_chars[5] = "ABSF";
 #define DIST3(dst, av, bv, kZ, kH, kT)     {         f32 dy_ = (av)[1] - (bv)[1];         f32 dx_ = (av)[0] - (bv)[0];         f32 dz_ = (av)[2] - (bv)[2];         (dst) = dx_ * dx_ + dy_ * dy_;         (dst) = dz_ * dz_ + (dst);         if ((dst) > (kZ)) {             volatile f32 tmp_;             f64 y_ = __frsqrte((dst));             y_ = (kH) * y_ * ((kT) - y_ * y_ * (dst));             y_ = (kH) * y_ * ((kT) - y_ * y_ * (dst));             y_ = (kH) * y_ * ((kT) - y_ * y_ * (dst));             tmp_ = (f32)((dst) * ((kH) * y_ * ((kT) - y_ * y_ * (dst))));             (dst) = tmp_;         }     }

@@ -105,7 +105,7 @@ void AtreeRemovePsysSub(anode *node);
 void AtreeRemoveNodeChild(anode *node);
 void AtreeRemoveNodeSub(anode *node);
 anode *AtreeRemoveNode(anode *node, s32 freeChildren, anode *head);
-anode *AtreeInitSub(AtreeDefinition *definition, atree *tree, char *objectPrefix, s32 treeFlags, s32 reportError);
+anode *AtreeInitSub(atreeheader *definition, atree *tree, char *objectPrefix, s32 treeFlags, s32 reportError);
 void AtreeNodeInit(anode *inst, anode *parent, char *name, s32 *bases, AtreeNodeDef *def, s32 arg5);
 void AtreeNodeInsert(anode *node, anode *parent, anode *sibling);
 anode *AtreeNewNode(s32 count);
@@ -307,7 +307,7 @@ void AtreeNodeInsert(anode *node, anode *parent, anode *sibling) {
 }
 #pragma dont_inline reset
 
-anode *AtreeInitSub(AtreeDefinition *definition, atree *tree, char *objectPrefix, s32 treeFlags, s32 reportError) {
+anode *AtreeInitSub(atreeheader *definition, atree *tree, char *objectPrefix, s32 treeFlags, s32 reportError) {
     s32 rootIndex;
     anode *nodes;
     s32 i;
@@ -322,9 +322,9 @@ anode *AtreeInitSub(AtreeDefinition *definition, atree *tree, char *objectPrefix
 
     rootIndex = -1;
     root = NULL;
-    objectIndex = definition->objectIndex;
+    objectIndex = definition->model;
 
-    if (definition->nodeCount > 0x200) {
+    if (definition->numnodes > 0x200) {
         gErrorCode = 0xFFFF00;
         FatalError("> MAX NODES IN ATREE", 0x804060);
     }
@@ -332,11 +332,11 @@ anode *AtreeInitSub(AtreeDefinition *definition, atree *tree, char *objectPrefix
     bases = (s32 *)&tree->animinfo;
     bases[1] = (s32)definition->animheader;
     bases[2] = (s32)definition->oanimheader;
-    bases[0] = (s32)definition->seqheader;
-    ((animinfo *)bases)->numseqs = (s16)definition->sequenceCount;
+    bases[0] = (s32)definition->seq;
+    ((animinfo *)bases)->numseqs = (s16)definition->numseqs;
     InitAnimInfo(&tree->animinfo, 0);
 
-    nodes = AtreeNewNode(definition->nodeCount);
+    nodes = AtreeNewNode(definition->numnodes);
     if (nodes == NULL) {
         if (reportError != 0) {
             gErrorCode = 0xFFFF00;
@@ -347,9 +347,9 @@ anode *AtreeInitSub(AtreeDefinition *definition, atree *tree, char *objectPrefix
     }
 
     i = 0;
-    while (i < definition->nodeCount) {
+    while (i < definition->numnodes) {
         node = &nodes[i];
-        nodeDefinition = &definition->nodes[i];
+        nodeDefinition = &definition->nodeinfo[i];
 
         if (nodeDefinition->parentidx >= i) {
             FatalError("NODE HAS PARENT > NODE", 0x804060);
@@ -372,8 +372,8 @@ anode *AtreeInitSub(AtreeDefinition *definition, atree *tree, char *objectPrefix
                 object = MBOX_ReallyFindObject(name, objectIndex, objectIndex, -1);
             }
             if (object < 0) {
-                strncpy(name, definition->objectPrefix, 15);
-                strncat(name, nodeDefinition->name, 15 - strlen(definition->objectPrefix));
+                strncpy(name, definition->prefix, 15);
+                strncat(name, nodeDefinition->name, 15 - strlen(definition->prefix));
             }
             name[15] = '\0';
         } else {
@@ -402,8 +402,8 @@ anode *AtreeInitSub(AtreeDefinition *definition, atree *tree, char *objectPrefix
         i++;
     }
 
-    tree->nanodes = definition->nodeCount;
-    tree->anodeinfo = (struct anodeinfo *)definition->nodes;
+    tree->nanodes = definition->numnodes;
+    tree->anodeinfo = (struct anodeinfo *)definition->nodeinfo;
     tree->firstanode = nodes;
     if (root == NULL) {
         FatalError("ATREE HAS NO ROOT", 0x804060);
@@ -411,45 +411,19 @@ anode *AtreeInitSub(AtreeDefinition *definition, atree *tree, char *objectPrefix
     return root;
 }
 
-anode *AtreeInit(AtreeDefinition *arg0, atree *arg1, char *arg2, s32 arg3) {
+anode *AtreeInit(atreeheader *arg0, atree *arg1, char *arg2, s32 arg3) {
     return AtreeInitSub(arg0, arg1, arg2, arg3, 1);
 }
 
 
-typedef struct {
-    u8 pad00[0x20];
-    u16 numframes;
-    u16 framerate;
-    u16 repeat;
-    u16 fixpos;
-    u16 ntexmods;
-    u16 flags;
-    u32 texmods;
-} atreeseq_file;
-
-typedef struct {
-    u32 oanims;
-    u32 numoanims;
-} objanimheader;
-
-typedef struct {
-    atreeseq_file *seq;
-    u32 animheader;
-    objanimheader *oanimheader;
-    AtreeNodeDef *nodeinfo;
-    s32 numnodes;
-    s32 numseqs;
-    u8 pad18[0x1E];
-    u16 model;
-} atreeheader;
 
 static inline void LinkSub_8001267C(atreeheader *sub, TEXMOD *base, s16 id) {
     s32 i;
     s32 count = sub->numseqs;
-    atreeseq_file *e = sub->seq;
+    atreeseq *e = sub->seq;
 
     for (i = 0; i < count; i++) {
-        e[i].texmods = (u32) &base[e[i].texmods];
+        e[i].texmods = &base[(u32) e[i].texmods];
     }
     sub->model = id;
 }
@@ -506,17 +480,17 @@ s32 SetupAtreeList(atreelist *hdr, s32 arg1, s32 slot) {
     }
     for (i = 0, off = 0; i < hdr->natrees; i++, off += sizeof(atreeinfo)) {
         sub = (atreeheader *) ((u8 *) hdr + ((atreeinfo *) ((u8 *) hdr->atreeinfo + off))->offset);
-        sub->seq = (atreeseq_file *) swap32((u32) sub->seq);
-        sub->animheader = swap32(sub->animheader);
-        sub->oanimheader = (objanimheader *) swap32((u32) sub->oanimheader);
+        sub->seq = (atreeseq *) swap32((u32) sub->seq);
+        sub->animheader = (struct animheader *) swap32((u32) sub->animheader);
+        sub->oanimheader = (OANIMHDR *) swap32((u32) sub->oanimheader);
         sub->nodeinfo = (AtreeNodeDef *) swap32((u32) sub->nodeinfo);
         sub->numnodes = swap32(sub->numnodes);
         sub->numseqs = swap32(sub->numseqs);
         sub->model = swap16(sub->model);
-        sub->seq = (atreeseq_file *) ((u8 *) sub + (u32) sub->seq);
+        sub->seq = (atreeseq *) ((u8 *) sub + (u32) sub->seq);
         sub->nodeinfo = (AtreeNodeDef *) ((u8 *) sub + (u32) sub->nodeinfo);
         for (j = 0; j < sub->numseqs; j++) {
-            atreeseq_file *e = &sub->seq[j];
+            atreeseq *e = &sub->seq[j];
 
             e->numframes = swap16(e->numframes);
             e->framerate = swap16(e->framerate);
@@ -524,7 +498,7 @@ s32 SetupAtreeList(atreelist *hdr, s32 arg1, s32 slot) {
             e->fixpos = swap16(e->fixpos);
             e->ntexmods = swap16(e->ntexmods);
             e->flags = swap16(e->flags);
-            e->texmods = swap32(e->texmods);
+            e->texmods = (TEXMOD *) swap32((u32) e->texmods);
         }
         for (j = 0; j < sub->numnodes; j++) {
             AtreeNodeDef *e = &sub->nodeinfo[j];
@@ -538,15 +512,15 @@ s32 SetupAtreeList(atreelist *hdr, s32 arg1, s32 slot) {
             e->offset = swap32(e->offset);
             e->parentidx = swap32(e->parentidx);
         }
-        if (sub->animheader != 0) {
-            sub->animheader = (u32)SetupAnimHeader((int *)((u32) sub + sub->animheader), NULL);
+        if (sub->animheader != NULL) {
+            sub->animheader = (struct animheader *)SetupAnimHeader((int *)((u32) sub + (u32) sub->animheader), NULL);
         }
         if (sub->oanimheader != NULL) {
-            sub->oanimheader = (objanimheader *) ((u8 *) sub + (u32) sub->oanimheader);
+            sub->oanimheader = (OANIMHDR *) ((u8 *) sub + (u32) sub->oanimheader);
             sub->oanimheader->oanims = swap32(sub->oanimheader->oanims);
             sub->oanimheader->numoanims = swap32(sub->oanimheader->numoanims);
         }
-        InitOAnimList((OANIMHDR *)sub->oanimheader, arg1);
+        InitOAnimList(sub->oanimheader, arg1);
         LinkSub_8001267C(sub, hdr->texmods, arg1);
     }
     if (slot < 0) {
@@ -612,7 +586,7 @@ void AtreeXlatPSys(WorldPsysDef *p) {
     }
 }
 
-AtreeDefinition *AtreeMatch(atreelist *arg0, char *arg1, s32 arg2) {
+atreeheader *AtreeMatch(atreelist *arg0, char *arg1, s32 arg2) {
     s32 i;
     atreeinfo *base;
 
@@ -622,7 +596,7 @@ AtreeDefinition *AtreeMatch(atreelist *arg0, char *arg1, s32 arg2) {
     base = arg0->atreeinfo;
     for (i = 0; i < arg0->natrees; i++) {
         if (strcmp(arg1, base[i].name) == 0) {
-            return (AtreeDefinition *)(((u8 *)arg0) + base[i].offset);
+            return (atreeheader *)(((u8 *)arg0) + base[i].offset);
         }
     }
     if (arg2 != 0) {
@@ -643,7 +617,7 @@ static inline u8 *first_entry(u8 *arg0) {
 
 anode *AtreeListInit(u8 *arg0, char *arg1, atree *arg2, char *arg3, s32 arg4) {
     s32 i;
-    AtreeDefinition *p;
+    atreeheader *p;
 
     for (i = 0; i < natreelists; i++) {
         if (whichatree[i] == arg0) {
@@ -657,7 +631,7 @@ anode *AtreeListInit(u8 *arg0, char *arg1, atree *arg2, char *arg3, s32 arg4) {
         }
         return AtreeInitSub(p, arg2, arg3, arg4, 1);
     }
-    return AtreeInitSub((AtreeDefinition *)first_entry(arg0), arg2, arg3, arg4, 1);
+    return AtreeInitSub((atreeheader *)first_entry(arg0), arg2, arg3, arg4, 1);
 }
 
 s32 AtreeModel(void *arg0) {
@@ -1095,16 +1069,16 @@ s32 AtreeFindSeq(atree *arg0, char *arg1) {
     return -1;
 }
 
-s32 AtreeHeaderFindSeq(s32 *arg0, void *arg1) {
+s32 AtreeHeaderFindSeq(atreeheader *hdr, char *name) {
     s32 off;
     s32 i;
     u8 *base;
 
     i = 0;
     off = 0;
-    base = (u8 *)arg0[0];
-    for (; i < arg0[5]; i++, off += 0x30) {
-        if (strcmp((char *)(base + off), (char *)arg1) == 0) {
+    base = (u8 *)hdr->seq;
+    for (; i < hdr->numseqs; i++, off += sizeof(atreeseq)) {
+        if (strcmp((char *)(base + off), name) == 0) {
             return i;
         }
     }

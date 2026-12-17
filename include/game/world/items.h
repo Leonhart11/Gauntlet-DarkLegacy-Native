@@ -57,7 +57,7 @@ typedef struct iteminfodata {
     /* 0x42 */ s16 activetype;
     /* 0x44 */ s16 activeoff;
     /* 0x46 */ s16 activeon;
-    /* 0x48 */ void* atreeheader;
+    /* 0x48 */ struct atreeheader* atreeheader;
 } iteminfodata; /* 0x4C */
 
 typedef struct iteminfo {
@@ -403,7 +403,7 @@ LookoutParam* FindLookoutParam(s32 id);
 Item *AddItem(void *arg0, void *arg1);
 void AddItemSub(Item *obj);
 void AddItemWobj(Item *arg0);
-u8 *AtreeMatchAnyHeader(char *name, s32 searchAll);
+struct atreeheader *AtreeMatchAnyHeader(char *name, s32 searchAll);
 s32 ClosestStartPos(f32 *pos);
 f32 DamageItem(Item *o, f32 d, u32 flags, s32 idx);
 void DeleteItem(Item *arg0, s32 arg1);

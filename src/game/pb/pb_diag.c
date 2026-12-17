@@ -18,6 +18,8 @@
 #include "game/ui/message.h"
 #include "game/crt/vsprintf.h"
 #include "game/pbwindow.h"
+#include "game/atree.h"
+#include "game/anim/atree.h"
 
 #ifndef offsetof
 #define offsetof(type, memb) ((u32) & ((type*)0)->memb)
@@ -32,31 +34,6 @@
  * (pbInitDiagMenu, pbDiagMenuDraw and pbDiagMenu are 1-byte functions), so
  * the other names are descriptive. */
 
-
-/* Xbox atreeseq (0x30); numframes is folded into name[] */
-typedef struct atreeseq {
-    char name[0x22];
-    s16 framerate;               /* 0x22 */
-    u8 _pad24[0xC];
-} atreeseq;             /* 0x30 */
-
-/* Xbox atreeheader (0x38): seq and numseqs only; = AtreeDefinition in game/atree.h */
-typedef struct atreeheader {
-    atreeseq* seq;
-    u8 _pad4[0x10];
-    s32 numseqs;              /* 0x14 */
-} atreeheader;
-
-typedef struct atreeinfo {
-    char name[0x20];
-    s32 offset;             /* 0x20: offset of this tree's atreeheader from the atreelist */
-} atreeinfo;             /* 0x24 */
-
-typedef struct atreelist {
-    s16 natrees;
-    u8 _pad2[2];
-    atreeinfo* atreeinfo;    /* 0x04 */
-} atreelist;
 
 /* Xbox OBJDEF (0x18): name[16], bndrad and index folded into name[22] */
 typedef struct OBJDEF {
@@ -73,18 +50,6 @@ typedef struct MODELHEADER {
     u8*  romtexs;              /* 0x58: read here as 16-byte records (DiagTexDef) */
     OBJDEF* objdefs;          /* 0x5C */
 } MODELHEADER;
-
-typedef struct atree {
-    s32* root;
-    atreeseq* seqheader;
-    u8 unk8[0xC];
-    s16 numframes;
-    u8 unk16[6];
-    f32 frame;
-    u8 unk20[0x18];
-    s16 repeat;
-    u8 unk3A[0xE];
-} atree;                 /* Xbox atree, 0x48: animinfo fields at +4 */
 
 typedef struct DiagBgColor {
     s32 r;
@@ -153,12 +118,6 @@ typedef struct DiagTexDef {
 } DiagTexDef;               /* 0x10 */
 
 /* ---- data ---- */
-/* anim/atree.c data and functions, declared with this file's own atree,
- * atreelist and atreeheader types, which clash with game/anim/atree.h. */
-extern s32 natreelists;
-extern atreelist* whichatree[];
-extern s32 atree_handles[];
-extern u8 atree_scroll[][0x10];
 /* audio/sndfx.c. game/audio/sndfx.h is not included: its prototypes
  * conflict with the ones below (AudioSetMode, sndFxStartVoice, ...). */
 extern s32 sAudioQueBusy;
@@ -167,7 +126,7 @@ extern s32 sAudioMute;
 /* ---- functions ---- */
 extern int strlen(const char* s);
 extern int printf(const char* fmt, ...);
-/* audio/sndfx.c and anim/atree.c, with this file's own argument types. */
+/* audio/sndfx.c, with this file's own argument types. */
 extern void audio_init(void);
 extern void AudioEmptyCb2(void);
 extern void AudioClearTracks(void);
@@ -176,11 +135,6 @@ extern s32 sndFxStartVoice(s32 slot, u32 id, s32 volA, s32 a, s32 volB, s32 pan)
 extern s32 AudioSetMode(u8* bank);
 extern void AudioKillMask(u32 mask);
 extern void sndFxResetVoices(void);
-extern void InitTexMods(atreelist* menu, s32 arg);
-extern void DoTexMods(atreelist* menu);
-extern void AtreeDelete(atree* slot);
-extern s32* AtreeInit(atreeheader* list, atree* slot, void* params, s32 a);
-extern void DoAnimateTreeFrame(atree* slot, s32 sel, s32 frame, s32 mode);
 f32 pbDiagCtrlFloat(s32 axis, s32 pad, f32 val, f32 inc, f32 min, f32 max);
 s32 pbDiagCtrlInt(s32 axis, s32 pad, s32 val, s32 inc, s32 min, s32 max);
 void pbDiagDrawColorBars(void);
@@ -939,7 +893,7 @@ s32 pbDiagDrawInfo(void)
       {
         gDiag_F00 = old;
       }
-      MBNodeSetParent((mbnode *)*work->anim.root, (mbnode *)gDiag_FC);
+      MBNodeSetParent((mbnode *)work->anim.root->obj, (mbnode *)gDiag_FC);
     }
     else
     {
@@ -952,7 +906,7 @@ s32 pbDiagDrawInfo(void)
   {
     if (gGameBusy == 0)
     {
-      s16 rate = work->anim.seqheader[gDiagListSel].framerate;
+      s16 rate = work->anim.animinfo.seqheader[gDiagListSel].framerate;
       if (rate > 0)
       {
         gDiag_D24 += (30.0 / rate) * (30.0 * gClockFrameStep);
@@ -966,8 +920,8 @@ s32 pbDiagDrawInfo(void)
         gDiag_D24 = 0.0f;
       }
     }
-    work->anim.repeat = 1;
-    if (gDiag_D24 >= work->anim.numframes)
+    work->anim.animinfo.repeat = 1;
+    if (gDiag_D24 >= work->anim.animinfo.numframes)
     {
       gDiag_D24 = 0.0f;
     }
@@ -975,7 +929,7 @@ s32 pbDiagDrawInfo(void)
     {
       DoAnimateTreeFrame(&work->anim, gDiagListSel, gDiag_D24, 2);
     }
-    MBTreeSetAmbientAdd((mbnode *)*work->anim.root, 255.0 * gDiag_D20, 1);
+    MBTreeSetAmbientAdd((mbnode *)work->anim.root->obj, 255.0 * gDiag_D20, 1);
     if (list != ((void *) 0))
     {
       DoTexMods(list);
@@ -1037,7 +991,7 @@ s32 pbDiagDrawInfo(void)
     {
       rate = 0;
     }
-    sprintf(infoLine, "FRAME: %02.1Lf MAX: %02d RATE:%02d  ", work->anim.numframes - 1, rate, work->anim.frame);
+    sprintf(infoLine, "FRAME: %02.1Lf MAX: %02d RATE:%02d  ", work->anim.animinfo.numframes - 1, rate, work->anim.animinfo.frame);
   }
   xyechof(2, 0x2B, infoLine);
   sprintf(infoLine, "POS: %.2Lf %.2Lf %.2Lf  PYR: %.2Lf %.2Lf %.2Lf   ", work->pos[0], *posY, *posZ, work->rot[0], work->rot[1], work->rot[2]);

@@ -227,7 +227,7 @@ typedef struct CritterHeader {
     struct CritterFileHeader *header;
     struct CritterAddAnim *addanim; /* 0x134 this type's ADDA list, linked by
                               * CritterInitHeader                            */
-    void *atreehdr;
+    struct atreeheader *atreehdr;
     u8 _pad13C[4];
 } CritterPackedType;
 

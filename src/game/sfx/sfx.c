@@ -64,18 +64,6 @@ struct fxanimdef {
     /* 0x22 */ s16 rate;
 };
 
-/* Prefixes of Xbox atreeseq (0x30) and atreeheader (0x38, seq at +0).
- * ProcessEffects reads numframes of the fxhit definition's first sequence to
- * size the hit radius of ordinary hit effects. */
-struct fxatreeseq {
-    /* 0x00 */ char name[32];
-    /* 0x20 */ s16 numframes;
-    /* 0x22 */ s16 framerate;
-};
-struct fxatreeheader {
-    /* 0x00 */ struct fxatreeseq* seq;
-};
-
 /* view of Effect.atree.animinfo (ProcessEffects); oneshot is Xbox animinfo.repeat */
 struct fxanim {
     /* 0x00 */ struct fxanimdef* def; /* = Effect+0x1C */
@@ -3646,7 +3634,7 @@ void ProcessEffects(void)
         remaining = e->endtime - gClockTime;
         {
             f32 lightScale;
-            struct fxatreeheader* hdr;
+            atreeheader* hdr; /* fxhit definition; its first sequence's numframes sizes the hit radius */
 
             if (e->flags & 0x20) {
                 if (e->flags & 0x10) {
@@ -3666,7 +3654,7 @@ void ProcessEffects(void)
 
             passThrough = e->damagetype & DMG_SUPER;
             if (e->fxhit > 0 &&
-                (hdr = (struct fxatreeheader*)EffectHeaders[e->fxhit].atree) != NULL &&
+                (hdr = EffectHeaders[e->fxhit].atree) != NULL &&
                 !(e->flags & 0x20) && !passThrough) {
                 f32 fframes = hdr->seq->numframes;
                 f32 mframes = hdr->seq->numframes;

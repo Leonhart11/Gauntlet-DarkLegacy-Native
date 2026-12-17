@@ -649,7 +649,7 @@ static inline void loadWizard_800A2894(void) {
     u32 h;
 
     if (sumner_wiz_node == 0 && (h = (u32)AtreeMatch((atreelist *)sGoodWizObj, "WIZARD", 0)) != 0) {
-        bss->wiz_atree.root = (anode *)AtreeInit((AtreeDefinition *)h, &bss->wiz_atree, 0, 0xC00880);
+        bss->wiz_atree.root = (anode *)AtreeInit((atreeheader *)h, &bss->wiz_atree, 0, 0xC00880);
         sumner_wiz_node = (u32)MBNewNode((mbnode *)(s32)gSceneRoot, gIdentityMatrix, 1);
         MBNodeSetParent((mbnode *)bss->wiz_atree.root->obj, (mbnode *)sumner_wiz_node);
     }
@@ -1289,7 +1289,7 @@ void SumnerDoSpeech(void) {
         if (sumner_wiz_node == 0 && (h = (u32)AtreeMatch((atreelist *)sGoodWizObj, "WIZARD", 0)) != 0) {
             TowerStaticsView *data = (TowerStaticsView *)tower_door_mtime;
 
-            data->wiz_atree.root = (anode *)AtreeInit((AtreeDefinition *)h, &data->wiz_atree, 0, 0xC00880);
+            data->wiz_atree.root = (anode *)AtreeInit((atreeheader *)h, &data->wiz_atree, 0, 0xC00880);
             sumner_wiz_node = (u32)MBNewNode((mbnode *)(s32)gSceneRoot, gIdentityMatrix, 1);
             MBNodeSetParent((mbnode *)data->wiz_atree.root->obj, (mbnode *)sumner_wiz_node);
         }
@@ -1555,7 +1555,7 @@ s32 sumnerCheckLevelUp(void) {
         return 0;
     }
     if (sumner_wiz_node == 0 && (h = (u32)AtreeMatch((atreelist *)sGoodWizObj, "WIZARD", 0)) != 0) {
-        *(s32 **)(base + 0x5C) = (s32 *)AtreeInit((AtreeDefinition *)h, (atree *)(base + 0x5C), 0, 0xC00880);
+        *(s32 **)(base + 0x5C) = (s32 *)AtreeInit((atreeheader *)h, (atree *)(base + 0x5C), 0, 0xC00880);
         sumner_wiz_node = (u32)MBNewNode((mbnode *)(s32)gSceneRoot, gIdentityMatrix, 1);
         MBNodeSetParent((mbnode *)**(s32 **)(base + 0x5C), (mbnode *)sumner_wiz_node);
     }

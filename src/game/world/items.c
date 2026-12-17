@@ -53,7 +53,7 @@ typedef struct Vec3f {
 
 void AddItemSub(Item *);
 void AddItemWobj(Item *);
-u8 * AtreeMatchAnyHeader(char *, s32);
+struct atreeheader * AtreeMatchAnyHeader(char *, s32);
 void DeleteItem(Item *, s32);
 f32 DistanceToClosestPlayer(f32 *);
 s32 ItemVisible(Item *);
@@ -312,26 +312,26 @@ s32 RandItemIdx(s32 n, s32 mod, s32 advance) {
 }
 
 
-u8 * (AtreeMatchAnyHeader)(char *name, s32 searchAll) {
-    u8 *res = NULL;
+struct atreeheader * (AtreeMatchAnyHeader)(char *name, s32 searchAll) {
+    struct atreeheader *res = NULL;
     s32 i;
 
     if (name == NULL || *name == 0) {
         return NULL;
     }
     if (sGoodWizObj != NULL) {
-        res = (u8 *)AtreeMatch((atreelist *)sGoodWizObj, name, 0);
+        res = AtreeMatch((atreelist *)sGoodWizObj, name, 0);
     }
     if (res == NULL && sPowerupsBuf != NULL) {
-        res = (u8 *)AtreeMatch((atreelist *)sPowerupsBuf, name, 0);
+        res = AtreeMatch((atreelist *)sPowerupsBuf, name, 0);
     }
     if (res == NULL && sItemFile1Buf != NULL) {
-        res = (u8 *)AtreeMatch((atreelist *)sItemFile1Buf, name, 0);
+        res = AtreeMatch((atreelist *)sItemFile1Buf, name, 0);
     }
     if (res == NULL && searchAll != 0) {
         for (i = 0; i < 45; i++) {
             if (gWadAtreeHeaders[i] != 0) {
-                res = (u8 *)AtreeMatch((atreelist *)gWadAtreeHeaders[i], name, 0);
+                res = AtreeMatch((atreelist *)gWadAtreeHeaders[i], name, 0);
                 if (res != NULL) {
                     break;
                 }

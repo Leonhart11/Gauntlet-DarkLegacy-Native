@@ -45,7 +45,7 @@ extern "C" {
 struct mbnode;      /* MB scene node                   */
 struct polyinst;    /* streak / poly instance          */
 struct item;        /* pickup item spawned by an effect */
-struct atreeheader; /* animation-tree header (def table) */
+struct atreeheader; /* Xbox atreeheader (0x38), defined in game/anim/atree.h */
 
 /* Effect / SFX kind. `Effect.type` selects the def-table row. */
 typedef enum fx_type {

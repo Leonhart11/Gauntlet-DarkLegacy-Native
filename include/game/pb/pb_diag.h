@@ -7,8 +7,9 @@
 extern "C" {
 #endif
 
-/* pbDiagDrawStrRow, pbDiagDrawMenuA/B and pbDiagDrawTexLabel take views
- * (MODELHEADER, atreeheader, atreelist) local to pb_diag.c. */
+/* pbDiagDrawStrRow and pbDiagDrawTexLabel take a view (MODELHEADER) local
+ * to pb_diag.c; pbDiagDrawMenuA/B, which take game/anim/atree.h's
+ * atreeheader and atreelist, are declared there too. */
 void pbDiagDrawColorBars(void);
 void pbDiagDrawSoundRow(void);
 void pbInitDiagMenu(void);

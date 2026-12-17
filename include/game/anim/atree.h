@@ -66,6 +66,23 @@ typedef struct AtreeNodeDef {
     /* 0x38 */ s32 parentidx;
 } AtreeNodeDef; /* 0x3C */
 
+struct animheader; /* Xbox animheader (0x1C); anim.c */
+
+/* Xbox atreeheader (misc.h Id=3300, 0x38): one tree definition of an
+ * atreelist, at atreeinfo[i].offset from the list. AtreeMatch returns it and
+ * AtreeInit takes it; SetupAtreeList swaps and relocates it, and AtreeInitSub
+ * copies seq, animheader and oanimheader into the new tree's animinfo. */
+typedef struct atreeheader {
+    /* 0x00 */ atreeseq *seq;
+    /* 0x04 */ struct animheader *animheader;
+    /* 0x08 */ OANIMHDR *oanimheader;
+    /* 0x0C */ AtreeNodeDef *nodeinfo; /* Xbox struct anodeinfo* */
+    /* 0x10 */ s32 numnodes;
+    /* 0x14 */ s32 numseqs;
+    /* 0x18 */ char prefix[30];
+    /* 0x36 */ s16 model;
+} atreeheader; /* 0x38 */
+
 /* WORLDPSYS particle-system record (0x138, Xbox field names except pad06 = id, dummy;
  * mb_particle.c has it as WorldPsys) */
 typedef struct {
@@ -138,16 +155,16 @@ void AtreeRemovePsysSub(anode *node);
 void AtreeRemoveNodeChild(anode *node);
 void AtreeRemoveNodeSub(anode *arg0);
 anode *AtreeRemoveNode(anode *node, s32 freeChildren, anode *head);
-anode *AtreeInitSub(AtreeDefinition *definition, atree *tree, char *objectPrefix, s32 treeFlags, s32 reportError);
+anode *AtreeInitSub(atreeheader *definition, atree *tree, char *objectPrefix, s32 treeFlags, s32 reportError);
 void AtreeNodeInit(anode *inst, anode *parent, char *name, s32 *bases, AtreeNodeDef *def, s32 arg5);
 void AtreeNodeInsert(anode *node, anode *parent, anode *sibling);
 anode *AtreeNewNode(s32 count);
 animdata *AnimDataNodeNew(void);
 void AnimateNode(anode *node, animinfo *anim, s32 arg2);
-anode *AtreeInit(AtreeDefinition *arg0, atree *arg1, char *arg2, s32 arg3);
+anode *AtreeInit(atreeheader *arg0, atree *arg1, char *arg2, s32 arg3);
 void AtreeXlatPSys(WorldPsysDef *p);
 s32 SetupAtreeList(atreelist *hdr, s32 arg1, s32 slot);
-AtreeDefinition *AtreeMatch(struct atreelist *arg0, char *arg1, s32 arg2);
+atreeheader *AtreeMatch(struct atreelist *arg0, char *arg1, s32 arg2);
 anode *AtreeListInit(u8 *arg0, char *arg1, atree *arg2, char *arg3, s32 arg4);
 s32 AtreeModel(void *arg0);
 void AtreeKillPsys(atree *arg0);
@@ -161,7 +178,7 @@ void AtreeAlloc(s32 arg0, s32 arg1);
 void AtreeListLock(s32 idx);
 void AtreeInitLists(s32 arg0);
 s32 AtreeFindSeq(atree *arg0, char *arg1);
-s32 AtreeHeaderFindSeq(s32 *arg0, void *arg1);
+s32 AtreeHeaderFindSeq(atreeheader *hdr, char *name);
 s32 AtreeFindNodeIdx(char *arg0, s32 arg1, char *arg2, s32 arg3);
 s32 AtreeFindNode(atree *tree, char *arg1, s32 arg2);
 void InitTexMods(atreelist *arg0, s32 arg1);
