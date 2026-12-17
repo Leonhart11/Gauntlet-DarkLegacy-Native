@@ -461,7 +461,7 @@ void pbFrameMode(s32 mode, s32 flag)
         sceGsResetPath();
     }
     sceGsSetDefDBuffDc(dispenv, (s16)loopCnt, (s16)loopW, (s16)loopH, 3,
-                     (s16)loopChan, 1);
+                       (s16)loopChan, 1);
 
     tplA2p = (PbDrawEnv1Tpl*)tplA2;
     pA1 = (PbDrawEnv1Tpl*)tplA1;

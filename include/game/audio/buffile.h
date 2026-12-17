@@ -32,8 +32,7 @@ s32 FileBufClose(FileBuf* file);
 s32 FileBufSeek(FileBuf* file, s32 offset, s32 whence);
 s32 FileBufGet(FileBuf* file, void* destination, s32 length);
 s32 FileBufReopen(FileBuf* file);
-/* FileBufOpen(FileBuf *, FILEBUF_OPEN *) is left out: adstream.c calls it
- * with only the file and keeps its own one-argument declaration. */
+s32 FileBufOpen(FileBuf* file, FILEBUF_OPEN* desc);
 FileBuf* FileBufStart(FILEBUF_OPEN* desc);
 
 #ifdef __cplusplus

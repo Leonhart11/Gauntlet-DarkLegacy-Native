@@ -66,8 +66,6 @@ ADSTREAM gADS[1];
 ARQRequest gAdsArqRequest[2];
 extern AXVPB *sVoice[14]; /* audio/soundmgr.c; own AXVPB view, see game/audio/soundmgr.h */
 
-/* audio/buffile.c; called with only the file (see game/audio/buffile.h). */
-extern s32 FileBufOpen(void *file);
 extern void sndVoiceSetVolume(AXVPB *voice, s32 volume); /* own AXVPB view; see g3d/sndvoice.h */
 extern void *memset(void *, int, unsigned long);
 extern void *memcpy(void *, const void *, unsigned long);
@@ -838,7 +836,7 @@ s32 AdsOpen(ADSTREAM *s, FILEBUF_OPEN *open) {
     s32 ret = -1;
 
     if (s->file != NULL) {
-        if (FileBufOpen(s->file) >= 0) {
+        if (FileBufOpen(s->file, open) >= 0) {
             if (s->status == 0x2000) {
                 flagGOD &= ~0x2000;
                 s->status = 0;
