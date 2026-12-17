@@ -11,9 +11,9 @@
  *
  * The file name and gStaticModelData/gStaticAnimData are descriptive: GC-only
  * data with no Xbox counterpart, so nothing records the original names.
- * GUESS: 32-byte alignment (GX wants 32-byte aligned texture data); 16 builds
- * the same, as the blobs start 32-aligned and their sizes are multiples of 32;
- * 8 or none changes main.dol.
+ * Alignment: at least 16 is needed (8 or none changes main.dol); 16 and 32
+ * build the same (the blobs start 32-aligned and their sizes are multiples
+ * of 32), so the build cannot tell which the source used. 32 is written.
  */
 #include "types.h"
 #include "game/sys/staticdata.h"

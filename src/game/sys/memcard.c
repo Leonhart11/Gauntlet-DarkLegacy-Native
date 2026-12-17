@@ -74,11 +74,11 @@ struct MBFont;
 /* ---- data ------------------------------------------------------------- */
 
 /* .bss 0x8025EE80..0x80274600. Functions that touch several of these reach
- * them from sMemCardWork's address (lis/addi sMemCardWork, then offsets). */
-/* GUESS: name and type (maybe several unused variables). Only its address is
- * used, as the base for offsets >= 0xB444 into the blocks below; no byte of it
- * is read. Xbox MEMCARD.OBJ is an XSave rewrite with no counterpart. */
-static u8 sMemCardWork[0xB444];
+ * them from the address of the first object (MWCC's pooled .bss base). */
+/* 0xB444 bytes that no code reads or writes; only its address appears, as
+ * that pool base. Type and whether it is one object or several are unknown;
+ * GC-only (Xbox MEMCARD.OBJ, an XSave rewrite, has no such data in the PDB). */
+static u8 sMemCardUnused[0xB444];
 static SaveCardStat sSaveHdr;
 static SaveRecord sSaveRecord;
 AllDirInfo gCardDirSlots[1];

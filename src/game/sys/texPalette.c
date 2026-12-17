@@ -6,12 +6,10 @@
 
 /* Dolphin SDK charPipeline texPalette.c (the OSPanic file name; TPL version
  * 0x20AF30), built with the SDK compiler (GC/1.2.5n).  Loaded palettes are
- * cached in registry.c's gFileCacheRegistry (regFind/regAdd).  GUESS: that
- * registry.c is the SDK's own charPipeline file cache (from memory:
- * DODisplayCache / DOCacheInitialized, DSAddCacheNode / DSGetCacheObj, a
- * 0x18-byte node of link, free func, name, data, ref count, and the same
- * find / load / add / find-again sequence here), not a game replacement. The
- * SDK source is not available here to confirm it. */
+ * cached in registry.c's gFileCacheRegistry (regFind/regAdd), which is also
+ * built with GC/1.2.5n and has no Xbox PDB entry; whether it is the SDK's
+ * own charPipeline cache under other names is not settled (the SDK source
+ * is not on this machine). */
 
 typedef char* Ptr;
 

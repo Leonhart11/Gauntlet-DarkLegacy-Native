@@ -77,10 +77,10 @@ static MemPoolLists poolSPU;       /* 0x802F5F60 */
 static DcsChannel gVoice[12];      /* 0x802F5F6C */
 static ARQRequest dcsSampleReq;
 static ARQRequest dcsAramReq;
-/* GUESS: a 32-byte-aligned 0x8000-byte buffer that no code on GC references
- * (symbols.txt 0x802F60A0; name and type unknown; ARAM transfers need 32-byte
- * alignment). BANK.OBJ has no 0x8000-byte object, so it is GC-only. */
-static u8 dcsUnusedBuf[0x8000] ATTRIBUTE_ALIGN(32);
+/* 0x8000 bytes (0x802F60A0) that no code on GC references; type unknown.
+ * GC-only: BANK.OBJ has no 0x8000-byte object in the PDB. It lands 32-byte
+ * aligned without an alignment attribute (with one it matches as well). */
+static u8 dcsUnusedBuf[0x8000];
 
 
 /* .data */

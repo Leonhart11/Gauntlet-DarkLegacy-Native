@@ -2,10 +2,10 @@
  * = set. pbFatalErrorf's glyph drawer (pb_error.c) draws each set cell as two
  * white pixels. The unit is .data only (0x80120E98..0x80121688); the 2 bytes
  * after the 2030-byte array are alignment padding.
- * GUESS: the object name rfont. The game units' .data is in alphabetical
- * object order here (..., pmotion, psfx, this, select, sfx, ...), so the name
- * sorts between "psfx" and "select"; the Xbox lists have no such unit and no
- * ramfont (PS2/GC-only fatal-error font). */
+ * Xbox RFONT.OBJ: the PDB lists it as a data-only module (no functions)
+ * between SELECT and RECORDER, and global ramfont as char[0x7EE] (2030). The
+ * GC .data sits in alphabetical object order between psfx and select, where
+ * "rfont" sorts. */
 
 #include "types.h"
 #include "game/sys/rfont.h"

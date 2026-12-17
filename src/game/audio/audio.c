@@ -562,15 +562,15 @@ void AudioUnloadPart(const char *name) {
                 }
                 if (j < 0) {
                     AudioKillByBank(bank);
-                    sndCmd18(entry->bankidx);
+                    aud_remove_bank(entry->bankidx);
                     entry->bankidx = 0;
                     entry->handle = 0;
                 }
                 /* A comparison whose result is unused. It emits no instruction, but keeps
                  * `bank` alive past the handle reset; without it, or as `bank;`,
-                 * `if (bank) {}` or `if (bank == 0) {}`, main.dol changes. GUESS: a
-                 * compiled-out assert (AudioLoadPart has the same thing); the Xbox
-                 * lists give no source to settle it. */
+                 * `if (bank) {}` or `if (bank == 0) {}`, main.dol changes. What source
+                 * statement produced it is unknown (AudioLoadPart has the same
+                 * construct; the PDB keeps no trace of it). */
                 (void)(bank == 0);
             }
             p = &gAudioBankTbl->parts[i];
@@ -703,7 +703,7 @@ s32 AudioStreamPlay(u16 vol, s32 loop, s32 track) {
         } else if (result < 0) {
             ErrorPrintf("Audio Stream bad file: %s", sStreamNameBuf);
         } else {
-            sndCmdB();
+            aud_stream_rewind();
             streamresp.complete = loop ? PlayStreamDone : PlayStreamComplete;
             if (loop < 2) {
                 loop = 0;

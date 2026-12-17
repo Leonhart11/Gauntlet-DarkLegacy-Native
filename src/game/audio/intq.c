@@ -11,9 +11,10 @@
  * dcs.o and mempool.o, this .bss (ap) and .sbss (sIntEnable, padded to 8)
  * fill the gaps that dcs.c and mempool.c leave; main.dol matches. */
 alarm_param_s ap; /* Xbox INTQ ap (alarm_param_s), written by spuSetKOFF */
-/* GUESS: sIntEnable rather than INTQ's other words bIRQ/sNumActiveEndFuncs;
- * GC keeps one word, read only by spuIntEnable. Xbox spuIntEnable is 6 bytes,
- * which fits a load of a global and ret, but also the stubs' mov eax,1; ret. */
+/* The word spuIntEnable returns; no GC code writes it. Named for that use.
+ * INTQ's PDB statics are sIntEnable, bIRQ (volatile) and sNumActiveEndFuncs;
+ * which of them this is cannot be shown from GC (Xbox spuIntEnable is 6
+ * bytes: a global load + ret or mov eax,imm + ret, both fit). */
 s32 sIntEnable;
 
 /* 0x800D5264  Xbox INTQ spuIntRemoveMany: stub, returns 1. Called with a

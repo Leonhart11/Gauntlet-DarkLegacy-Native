@@ -31,25 +31,24 @@ typedef struct BankInitInfo {
     s32 duckScale;
 } BankInitInfo;
 
-/* .bss: Xbox DCS.OBJ has fileopen and bankInfo; on GC they are followed by
- * the "/gauntlet/" + name path buffers that requests 4 and 8 fill for
- * fileopen. The functions address them from one pooled base.
- * GUESS: the names sStreamPath/sStreamName (Xbox DCS.OBJ lists no data for
- * them; its other data are fileopen, bankInfo and the .sbss words below). */
+/* .bss: fileopen and bankInfo are Xbox DCS.OBJ names (PDB statics). The two
+ * 240-byte buffers are GC-only (the PDB's DCS.OBJ statics are fileopen,
+ * bankInfo, gDcsThid and the .sbss words below): requests 4 and 8 copy the
+ * caller's name into sFileName and build "/gauntlet/" + name in sFilePath
+ * for fileopen.pathname; descriptive names. The functions address them from
+ * one pooled base. */
 static FILEBUF_OPEN fileopen;
 static BankInitInfo bankInfo;
-static char sStreamPath[240];
-static char sStreamName[240];
+static char sFilePath[240];
+static char sFileName[240];
 /* 0x804 bytes at the end of this unit's .bss that no code on GC references;
- * without them main.dol changes. GUESS: name, type and size unknown (Xbox
- * DCS.OBJ has no data of this size); any size 0x7FD-0x804 matches, since
- * intq.o's .bss starts 8-aligned (0x800 and 0x804 tested). */
-static u8 sDcsDrvUnused[0x804];
-/* GUESS: "dcs_driver" leads this unit's .rodata and is the base the
- * dcsMain strings are addressed from, but nothing on GC names it. An
- * unreferenced static function using the literal (MWCC drops the function,
- * keeps the literal, as with ml_error.c's __matherror) matches as well; Xbox
- * DCS.OBJ's worker-thread code (static StartWorkThread) would be its user. */
+ * without them main.dol changes. GC-only (no DCS.OBJ object of this size in
+ * the PDB); type unknown. Any size 0x7FD-0x804 matches, since intq.o's .bss
+ * starts 8-aligned (0x800 and 0x804 tested). */
+static u8 sDcsUnused[0x804];
+/* "dcs_driver" leads this unit's .rodata and is the base the dcsMain strings
+ * are addressed from; no GC code references it (an unreferenced static
+ * function using the literal matches as well). Descriptive name. */
 static const char sDcsDriverName[] = "dcs_driver";
 /* .sbss (reverse definition order). */
 s32 mono_forced;
@@ -223,11 +222,11 @@ static inline void dcsHandleRequestImpl(u32 request, s32* input, s32* output)
         break;
 
     case 4:
-        memcpy(sStreamName, (void*)input[0],
+        memcpy(sFileName, (void*)input[0],
                input[1] < 240 ? input[1] : 240);
-        strcpy(sStreamPath, "/gauntlet/");
-        strcat(sStreamPath, sStreamName);
-        fileopen.pathname = sStreamPath;
+        strcpy(sFilePath, "/gauntlet/");
+        strcat(sFilePath, sFileName);
+        fileopen.pathname = sFilePath;
         fileopen.start = input[2];
         fileopen.length = input[3];
         output[0] = 0;
@@ -340,11 +339,11 @@ static inline void dcsHandleRequestImpl(u32 request, s32* input, s32* output)
 
     case 8:
         value = input[1];
-        memcpy(sStreamName, (void*)input[0],
+        memcpy(sFileName, (void*)input[0],
                value < 240 ? value : 240);
-        strcpy(sStreamPath, "/gauntlet/");
-        strcat(sStreamPath, sStreamName);
-        fileopen.pathname = sStreamPath;
+        strcpy(sFilePath, "/gauntlet/");
+        strcat(sFilePath, sFileName);
+        fileopen.pathname = sFilePath;
         fileopen.start = input[2];
         fileopen.length = input[3];
         if (ads == 0) {

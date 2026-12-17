@@ -19,9 +19,13 @@
  * (dcs.c) and the "aud_load_bank"/"aud_stream_stop" strings of its audio.c
  * callers; stream_playing/set_stream_* lead the unit. Data names by use and
  * Xbox data order (disable_iop, block_reent, _mresp[32], _mresp_z, _mbuf_z,
- * rpc_string). sndCmdB, sndCmd18 and the sndTest* functions have no proven
- * counterpart (cmd 0xB is unhandled on GC; Xbox aud_stream_rewind and
- * aud_unload_bank/aud_remove_bank are candidates by position only).
+ * rpc_string). aud_stream_rewind (Xbox int(), sits before aud_stream_play;
+ * AudioStreamPlay sends it between aud_stream_set_file and aud_stream_play;
+ * cmd 0xB is unhandled on GC) and aud_remove_bank (Xbox int(int bankidx);
+ * AudioUnloadPart passes entry->bankidx; between aud_flush_banks and
+ * aud_reset, as in the Xbox list) by signature, position and caller. The
+ * sndTest* functions are GC-only (AX voices). Xbox static audIOP and the
+ * static aux_update are in the PDB (see below).
  */
 
 void* memset(void* dst, int val, u32 n);
@@ -35,11 +39,12 @@ void* ARGetBaseAddress(void);
 
 /* module .bss (0x8024C0E0..0x8024CE00); MWCC addresses these through one
  * pool base once a function touches several of them */
-/* Xbox DCS_PS2.OBJ rpc_string (0x400 bytes by its neighbours' addresses; the
- * name buffer aud_stream_set_file sends). GUESS: size. The code uses 0x400
- * bytes (strncpy 0x3FF); 0x400..0x428 is never referenced, and a separate
- * unreferenced 0x28-byte static after a 0x400 buffer matches as well (tested). */
-static char rpc_string[0x428];
+/* Xbox DCS_PS2.OBJ rpc_string, char[0x400] in the PDB: the name buffer
+ * aud_stream_set_file/aud_load_bank send (strncpy 0x3FF). */
+static char rpc_string[0x400];
+/* 0x28 bytes after rpc_string that no GC code references; the PDB lists no
+ * DCS_PS2 object of this size (GC-only). Name and type unknown. */
+static u8 unk_rpc_after[0x28];
 static DcsResp* _mresp[0x20];
 static s32 sDefer[0x100];
 static s32 sCmdQueue[0x100];
@@ -63,14 +68,17 @@ u8  sSndActive;
 
 
 
-/* Sends command `cmd` with the arguments already in sIn and returns the
- * first result word (a zeroed sOut while disable_iop is set). Its result local is
- * the 8-byte stack slot of each caller. GUESS: name (no Xbox counterpart). */
-static inline s32 sndSendCmd(s32 cmd)
+/* Xbox DCS_PS2.OBJ static audIOP(uint dcsCommand, int want_result), 0x7E
+ * bytes (PDB): the request sender that every aud_* function calls. Inlined on
+ * GC (no symbol), where some callers carry an open-coded copy; the
+ * want_result parameter is not reproduced. Sends `cmd` with the arguments
+ * already in sIn and returns the first result word (a zeroed sOut while
+ * disable_iop is set). Its result local is the 8-byte stack slot of each caller. */
+static inline s32 audIOP(s32 cmd)
 {
     s32 rv;
 
-    audIOP();
+    aux_update();
     if (disable_iop != 0) {
         memset(sOut, 0, 0x20);
     } else {
@@ -82,7 +90,8 @@ static inline s32 sndSendCmd(s32 cmd)
 }
 
 /* Appends one word to the command queue. Its parameter takes the stack
- * slot in aud_mput. GUESS: name (no Xbox counterpart). */
+ * slot in aud_mput. Descriptive name: the Xbox PDB has no such function
+ * (inlined source only). */
 static inline void sndQueueWord(s32 w)
 {
     sCmdQueue[_mbuf_z++] = w;
@@ -126,7 +135,7 @@ s32 aud_stream_put_buffer(u8* a, s32 b)
     if (disable_iop != 0) {
         return b;
     }
-    return sndSendCmd(0x17);
+    return audIOP(0x17);
 }
 
 /* 0x800424F8  cmd 0x16 */
@@ -138,7 +147,7 @@ s32 aud_stream_set_buffer(s32 a)
         return -1;
     }
     sIn[0] = a;
-    audIOP();
+    aux_update();
     if (disable_iop != 0) {
         memset(sOut, 0, 0x20);
     } else {
@@ -158,11 +167,11 @@ s32 aud_stream_volume(s32 a)
 }
 
 /* 0x800425EC  cmd 0xb */
-s32 sndCmdB(void)
+s32 aud_stream_rewind(void)
 {
 
     memset(sIn, 0, 0x20);
-    audIOP();
+    aux_update();
     if (disable_iop != 0) {
         memset(sOut, 0, 0x20);
     } else {
@@ -184,7 +193,7 @@ s32 aud_stream_play(s32 a, s32 b, s32 c, DcsResp* cb)
     sIn[0] = a;
     sIn[1] = b;
     sIn[2] = c;
-    audIOP();
+    aux_update();
     if (disable_iop != 0) {
         memset(sOut, 0, 0x20);
     } else {
@@ -213,7 +222,7 @@ s32 aud_stream_set_file(char* name, s32 b, s32 c)
         sIn[1] = strlen(rpc_string) + 1;
         sIn[2] = b;
         sIn[3] = c;
-        audIOP();
+        aux_update();
         if (disable_iop != 0) {
             memset(sOut, 0, 0x20);
         } else {
@@ -229,14 +238,14 @@ s32 aud_stream_set_file(char* name, s32 b, s32 c)
 s32 aud_stream_stop(void)
 {
     memset(sIn, 0, 0x20);
-    return sndSendCmd(0xc);
+    return audIOP(0xc);
 }
 
 /* 0x80042858  cmd 0xd, then clear pending callbacks */
 s32 aud_stop_all_sounds(void)
 {
     memset(sIn, 0, 0x20);
-    sndSendCmd(0xd);
+    audIOP(0xd);
     memset(sCmdQueue, 0, 0x400);
     _mbuf_z = 0;
     while (_mresp_z-- > 0) {
@@ -295,7 +304,7 @@ s32 aud_load_bank(char* name, s32 b, s32 c, DcsResp* outp, s32 mode)
     sIn[1] = strlen(rpc_string) + 1;
     sIn[2] = b;
     sIn[3] = c;
-    audIOP();
+    aux_update();
     if (disable_iop != 0) {
         memset(sOut, 0, 0x20);
     } else {
@@ -321,7 +330,7 @@ s32 aud_bank_info(s32 a, u16* w1, u16* w2)
     sIn[0] = a;
     if (disable_iop == 0) {
         s32 r;
-        audIOP();
+        aux_update();
         if (disable_iop != 0) {
             memset(sOut, 0, 0x20);
         } else {
@@ -343,7 +352,7 @@ s32 aud_flush_banks(void)
 {
 
     memset(sIn, 0, 0x20);
-    audIOP();
+    aux_update();
     if (disable_iop != 0) {
         memset(sOut, 0, 0x20);
     } else {
@@ -354,13 +363,13 @@ s32 aud_flush_banks(void)
 }
 
 /* 0x80042C6C  cmd 0x18 */
-s32 sndCmd18(s32 a)
+s32 aud_remove_bank(s32 bankidx)
 {
 
     memset(sIn, 0, 0x20);
-    sIn[0] = a;
+    sIn[0] = bankidx;
     if (disable_iop == 0) {
-        audIOP();
+        aux_update();
         if (disable_iop != 0) {
             memset(sOut, 0, 0x20);
         } else {
@@ -378,7 +387,7 @@ s32 aud_reset(void)
     sPending = -2;
     memset(sIn, 0, 0x20);
     sIn[0] = 1;
-    sndSendCmd(0x1);
+    audIOP(0x1);
     memset(sCmdQueue, 0, 0x400);
     _mbuf_z = 0;
     while (_mresp_z-- > 0) {
@@ -416,7 +425,7 @@ s32 aud_poll(f32 time)
         sCmdQueue[_mbuf_z++] = PlayerControl[0].levels;
         if (mput_flush() == 0) {
             memset(sIn, 0, 0x20);
-            audIOP();
+            aux_update();
             if (disable_iop != 0) {
                 memset(sOut, 0, 0x20);
             } else {
@@ -434,7 +443,7 @@ s32 aud_set_output_mode(s32 a)
 
     memset(sIn, 0, 0x20);
     sIn[0] = a;
-    audIOP();
+    aux_update();
     if (disable_iop != 0) {
         memset(sOut, 0, 0x20);
     } else {
@@ -491,7 +500,7 @@ s32 aud_init(s32 arg)
     sIn[1] = 0x40000;
     sIn[2] = 0x18000;
     sIn[3] = 0x100;
-    audIOP();
+    aux_update();
     if (disable_iop != 0) {
         memset(sOut, 0, 0x20);
     } else {
@@ -539,7 +548,7 @@ s32 mput_flush(void)
     return ret;
 }
 
-/* needs auto_inline off: without it audIOP inlines mput_reset instead of calling it ; no pragma-free source found */
+/* needs auto_inline off: without it aux_update inlines mput_reset instead of calling it ; no pragma-free source found */
 #pragma auto_inline off
 /* 0x80043250  drop the queue; complete the pending DcsResps with status 0 */
 void mput_reset(void)
@@ -559,10 +568,12 @@ void mput_reset(void)
     memset(sDefer, 0, 0x400);
 }
 
-/* 0x800432EC  disable_iop follows AuxLevels & 0x20; on entering it,
+/* 0x800432EC  Xbox DCS_PS2.OBJ aux_update (0x46 bytes; the PDB scopes the
+ * static block_reent inside it, the re-entry guard this function tests).
+ * disable_iop follows AuxLevels & 0x20; on entering it,
  * send cmds 0xc and 0xd and clear the queue. While disable_iop is set the aud_*
  * functions skip dcsHandleRequest and read a zeroed sOut. */
-void audIOP(void)
+void aux_update(void)
 {
     s32 _fpad[2];
     s32 want = AuxLevels & 0x20;
@@ -573,9 +584,9 @@ void audIOP(void)
     if (want != 0 && disable_iop == 0) {
         block_reent = 1;
         memset(sIn, 0, 0x20);
-        sndSendCmd(0xc);
+        audIOP(0xc);
         memset(sIn, 0, 0x20);
-        sndSendCmd(0xd);
+        audIOP(0xd);
         mput_reset();
         block_reent = 0;
     }
