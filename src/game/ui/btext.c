@@ -1,4 +1,5 @@
-/* game/ui/btext.c: bitmap/box text and the SCROLLS message-resource system. */
+/* game/ui/btext.c (Xbox BTEXT.OBJ): fonts, text drawing, and the text/*.rom message lists
+ * (scroll and hint lists, the string list). */
 #include "types.h"
 #include "game/ui/btext.h"
 #include "game/mb_font.h"
@@ -452,7 +453,7 @@ s32 ScrollTextListNum(s32 arg0, s32 arg1) {
     return gScrollMsgList[arg0].lists[arg1].count;
 }
 
-s32 GetScrollListMsg(s32 arg0, s32 arg1, s32 arg2, s32 arg3) { /* GUESS: arg3 unused; options.c passes it */
+s32 GetScrollListMsg(s32 arg0, s32 arg1, s32 arg2, s32 arg3) { /* arg3 not read; options.c passes a 4th argument. GUESS: the original declared it */
     BTextPoolView *base = (BTextPoolView *)font_info;
     u8 *e;
     ListEnt *r;
@@ -491,7 +492,7 @@ static inline BTextPoolView *getSlot(BTextPoolView *base, s32 i) {
     return (BTextPoolView *)((u8 *)base + i * sizeof(StrList));
 }
 
-/* needs opt_propagation off: without it DrawScrollListText computes the inlined getEntry address as base + (i*68 + 0x838) instead of (base + i*68) + 0x838, and the stack frame shrinks from 88 bytes ; no pragma-free source found */
+/* needs opt_propagation off: without it DrawScrollListText computes the inlined getEntry address as base + (i*68 + 0x838) instead of (base + i*68) + 0x838, and the stack frame grows from 88 to 104 bytes ; no pragma-free source found */
 #pragma opt_propagation off
 void DrawScrollListText(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5, s32 arg6, s32 arg7, s32 arg8) {
     BTextPoolView *base = (BTextPoolView *)font_info;
@@ -700,7 +701,7 @@ static inline char *getData(StrList *e, s32 idx, s32 arg2, s32 *arg3) {
     return (char *)e->textData + off;
 }
 
-f32 GetScrollScale(s32 arg0, s32 arg1, s32 line) { /* GUESS: line unused; auxscreen.c passes it */
+f32 GetScrollScale(s32 arg0, s32 arg1, s32 line) { /* line not read; auxscreen.c passes it. GUESS: the original declared it */
     StrList *e = &gStringMsgList;
     if (arg0 >= 0) {
         e = &gScrollMsgList[arg0];
@@ -1141,7 +1142,8 @@ void LoadFonts(s32 idx, s32 id, s32 arg2) {
     font_info[idx] = h;
 }
 
-/* .bss pool: defined after its uses; MWCC then lays it out in reverse definition order. */
+/* .bss pool (0x8023EAE0..), in reverse definition order; defined after its uses: defining it
+ * before them changes main.dol. */
 char gTextFormatBuf[0x404];
 StrList gStringMsgList;
 StrList gScrollMsgList[2];

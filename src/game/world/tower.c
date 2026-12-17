@@ -24,9 +24,9 @@
 #include "game/world/newcam.h"
 #include "game/world/gauntworld.h"
 #include "game/world/items.h"
-/* game/world/tower.c: 0x800a18e8-0x800a4870, merged from 20 single-function units. */
+/* game/world/tower.c (Xbox TOWER.OBJ), .text 0x800A18E8-0x800A4870: the tower hub and
+ * Sumner's speeches. */
 
-/* ---- shared declarations ---- */
 /* ---- .data ---- */
 s32 tower_boss_req[9] = { 0, 15, 100, 125, 150, 175, 200, 225, 250 };
 char crystal_names[9][8] = { "TOWER", "ORANGE", "RED", "PURPLE", "BLUE", "GREEN", "YELLOW", "WHITE", "BLACK" };
@@ -70,9 +70,9 @@ f32 tower_haveall_mtime;
 static f32 tower_door_mtime[8];
 static f32 tower_garg_mtime[3];
 static char sRuneEffectName[0x20]; /* "RUNE%d" / "SHARD%d" scratch */
-static s32 sLevelUp[4];           /* levels each player gained */
-static atree sWizAtree;           /* the wizard shown while Sumner speaks */
-static atree sSumnerAtree;        /* Sumner */
+static s32 sLevelUp[4];           /* per player: the new level if it crossed a multiple of 10 or reached 99, else 0 */
+static atree sWizAtree;           /* the "WIZARD" atree shown during the level-up speech */
+static atree sSumnerAtree;        /* Sumner (the "GWIZ" atree) */
 
 /* The statics above as one record: some functions address them all from
  * tower_door_mtime, the first. */
@@ -96,7 +96,6 @@ void TowerCheckMessages(s32);
  * so this file keeps its own declaration and does not include game/ui/options.h. */
 void HintMenu();
 
-/* Functions from 0x800A18E8 to 0x800A194C, found by decomp-toolkit. */
 
 void TowerInit(void) {
     f32 zero = 0.0f;
@@ -214,7 +213,6 @@ s32 WorldOpen(s32 arg0) {
     return result;
 }
 
-/* Functions from 0x800A1C28 to 0x800A1D30, found by decomp-toolkit. */
 
 s32 towerAwardWorldRunes(void) {
     s32 id = level_rune_ids[gCurLevelIdx];
@@ -303,7 +301,6 @@ void playerGiveGargItem(s32 arg0, s32 arg1, s32 arg2) {
     }
 }
 
-/* Functions from 0x800A1EF8 to 0x800A2758, found by decomp-toolkit. */
 
 
 s32 towerAllPlayersMetLevelReq(s32 arg0) {
@@ -1197,7 +1194,6 @@ void EnterTower(void) {
     TowerCheckMessages(1);
 }
 
-/* Functions from 0x800A3A90 to 0x800A3B94, found by decomp-toolkit. */
 
 
 void sumnerUpdatePresence(void) {
@@ -1524,7 +1520,7 @@ void SumnerSpeechEnd(void) {
 
 
 s32 sumnerCheckLevelUp(void) {
-    u8 *base = (u8 *)tower_door_mtime; /* a TowerStaticsView; the typed pointer adds an instruction here */
+    u8 *base = (u8 *)tower_door_mtime; /* a TowerStaticsView; the typed pointer adds an instruction (113 -> 114) */
     s32 count = 0;
     s32 i;
     Player *p;
@@ -1573,7 +1569,6 @@ s32 sumnerCheckLevelUp(void) {
     return count;
 }
 
-/* Functions from 0x800A4708 to 0x800A471C, found by decomp-toolkit. */
 
 void SumnerHintsActivate(s32 player) {
     sumner_anim_idx = 4;
@@ -1595,7 +1590,6 @@ s32 SumnerAnimate(s32 wobj) {
     return 1;
 }
 
-/* Functions from 0x800A4798 to 0x800A47A8, found by decomp-toolkit. */
 
 void SumnerEnd(void) {
         sSumnerObj = 0;

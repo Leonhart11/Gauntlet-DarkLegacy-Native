@@ -4,47 +4,13 @@
 #include "types.h"
 
 /* level_data - the active level descriptor (gCurLevel @ 0x8034483C points
- * at one of these).
+ * at one of these; ResolveWorldData selects it from the wdata LEVL chunk).
  *
- * Authoritative field names + offsets: Xbox shell3D.pdb dump,
- *   research/xbox_symbols/misc.h -> "struct level_data // Size=0x10c (Id=3267)".
- *
- * GC offset verification (2026-08-30), three independent anchors:
- *   +0x60 camera     matches newcam.c's documented "+0x60 = active CAMERA*"
- *   +0x9C plevel     matches DamageItem's gold-ramp f32 read (matched region)
- *   +0xCC..0xDC gen_health..trap_damage
- *                    match items.c's generator/trap tuning reads
- * GC offset verification (2026-08-30 secondary enemy.c de-fakematch pass),
- * four more anchors confirmed by fnasm.py displacement + byte-gate (two of
- * the five converting functions are byte-exact MATCHED, unchanged after):
- *   +0xAC ene_health do_enemy_attack(x0)/damage_enemy(fight-threshold)/
- *                    init_enemy(scale) - lfs ...,172(rN) in all three
- *   +0xB0 ene_speed  do_enemies per-type speed-table refresh -
- *                    lfs ...,176(rN)
- *   +0xBC ene_damage do_enemy_attack(x2, MATCHED fn unchanged)/damage_enemy(x3)
- *                    suicide-explosion scale - lfs ...,188(rN)
- *   +0xC0 ene_mrate  move_logic30 (MATCHED fn unchanged) dead-end timer -
- *                    lfs ...,192(rN)
- * See attempt.enemy-c-defakematch-tupass.20260830.v2.
- * GC offset verification (2026-08-30 gauntworld-defake2 pass), two more:
- *   +0xB4 ene_visrad ProcessEnemyItem (game/world/gauntworld.c) - fnasm.py on the
- *                    TARGET showed `lwz r3,0(0) @gCurLevel; lfs f0,180(r3)`
- *                    at both call sites; the pre-existing source had
- *                    `*(f32*)(gCurLevel + 180)` with NO `(u8*)` cast, so it
- *                    scaled by sizeof(level_data) instead of by 1 - a real
- *                    latent bug, not just an unnamed offset. Casting/naming
- *                    it fixed the bug and improved ProcessEnemyItem's real diff
- *                    (299 -> 293); see attempt.gauntworld-defake2-tupass.
- *   +0xA8..0xDC (difficulty..trap_damage, all 14 consecutive f32 fields)
- *                    ResolveWorldDataPointers's per-level float-normalise
- *                    loop (byte-exact MATCHED, unchanged after conversion)
- *                    touches offsets 168/172/.../220 in lockstep 4-byte
- *                    steps with zero gaps - independently confirms this
- *                    whole span's stride/order against the struct below
- *                    (does not by itself confirm the Xbox NAMES for the
- *                    still-unmarked fields in this span, only the layout).
- * Remaining fields carry the Xbox names unverified; verify a field's
- * displacement against GC target asm before relying on it in matching work.
+ * Field names and offsets: Xbox misc.h "struct level_data // Size=0x10c
+ * (Id=3267)"; xbox_structs.tsv gives the same offsets for every field.
+ * GC code reads the fields marked GC-VERIFIED below at these offsets; the
+ * other fields carry the Xbox names on the strength of the matching layout.
+ * ProcessEnemyItem, which reads ene_visrad, is in items.c.
  */
 
 /* Xbox fog_data (misc.h Id=3297), embedded in level_data at 0x70. */

@@ -1,4 +1,5 @@
-/* game/ps2/fakelib.c: 0x800aea54-0x800af574, merged from 19 single-function units. */
+/* game/ps2/fakelib.c (Xbox fakelib.obj), .text 0x800AEA54-0x800AF574: PS2 SDK
+ * shims, mostly stubs; files go to the DVD, pads to the G3D pad layer. */
 #include "common.h"
 #include "game/ps2/fakelib.h"
 #include "game/sys/sysservice.h"
@@ -52,8 +53,6 @@ ButtonMap sce_pressure_ids[12] = {
     {1}, {0}, {2}, {3}, {7}, {6}, {4}, {5}, {10}, {12}, {11}, {13},
 };
 
-/* Functions from 0x800AEA54 to 0x800AEA98, found by decomp-toolkit. */
-#include "common.h"
 
 void sceSifInitRpc(s32 mode) {
 
@@ -135,8 +134,6 @@ s32 sceFileSize(char *path) {
 }
 #pragma pop
 
-/* Functions from 0x800AEB94 to 0x800AEBF4, found by decomp-toolkit. */
-#include "common.h"
 
 s32 sceLseek(s32 arg0, s32 arg1, s32 arg2) {
     s32 newPos;
@@ -307,8 +304,9 @@ s32 sceRead(s32 fd, u8 *dst, s32 size) {
 }
 #pragma pop
 
-/* Unreferenced (the Xbox fakelib.obj has it), so mwld strips the code; only
- * its message stays behind, at the end of this file's .rodata. */
+/* Unreferenced (Xbox fakelib.obj has it), so the linker strips the code;
+ * its message stays at the end of this file's .rodata: without the function
+ * main.dol changes. */
 s32 sceIoctl(s32 fd, s32 req, void *arg) {
     ScrollMessageBox("Unsupported function.");
     return -1;
@@ -343,21 +341,23 @@ s32 sceClose(s32 len) {
 
 #pragma push
 
-/* sFileSlots: this file's own .bss, reached through one pooled base */
+/* sFileSlots: 0x5A0 bytes no code references, ahead of sStreams; without it
+ * main.dol changes. The name is descriptive (GUESS: unused file slots). */
 static u8 sFileSlots[0x5A0];
 static StreamEntry sStreams[1];
 static u8 sStreamBuffers[1][0x4020];
 
-/* Stand-in PS2 buffers that other modules point into (no code here uses
- * them): a scratch block, a 16-byte dummy target for the packet pointers
- * below, and two 8 KB blocks (pb_objects.c). Globals no code here touches
- * are emitted in reverse definition order. */
+/* Stand-in PS2 memory no code here uses: two 8 KB scratchpad blocks
+ * (pb_mem.c's spaddr_mem), the 16-byte target of the register pointers
+ * below, and a 0x268-byte block no code references by name. MWCC places
+ * them in reverse definition order. */
 u8 fake_spr_mem1[0x2000];
 u8 fake_spr_mem0[0x2000];
 u32 fake_reg_dummy[4];
 u8 fake_scratch[0x268];
 
-/* .sdata: packet pointers, all aimed at the dummy block */
+/* .sdata: pointers named for PS2 hardware registers (timer, DMA, GS), all
+ * aimed at fake_reg_dummy */
 u32* fake_T0_MODE = fake_reg_dummy;
 u32* fake_D2_CHCR = fake_reg_dummy;
 u32* fake_D2_QWC = fake_reg_dummy;
@@ -416,8 +416,6 @@ s32 sceOpen(char *path, u32 flags, ...) {
 }
 #pragma pop
 
-/* Functions from 0x800AF1B8 to 0x800AF210, found by decomp-toolkit. */
-#include "common.h"
 
 s32 WaitSema(s32 sema) {
     return 0;
@@ -467,8 +465,9 @@ s32 scePadGetReqState(s32 port, s32 slot) {
     return 0;
 }
 
-/* Unreferenced PS2 VU0 helper (Xbox fakelib.obj), stripped by mwld; its
- * s32->f32 conversion pools the magic double first in .sdata2. */
+/* Unreferenced PS2 VU0 helper (Xbox fakelib.obj has it), stripped by the
+ * linker; its s32->f32 conversion puts the magic double first in .sdata2:
+ * without it main.dol changes. */
 void sceVu0ITOF0Vector(f32 *v0, s32 *v1) {
     v0[0] = v1[0];
     v0[1] = v1[1];
@@ -488,8 +487,6 @@ s32 scePadGetState(s32 arg0, s32* arg1) {
 }
 #pragma pop
 
-/* Functions from 0x800AF24C to 0x800AF254, found by decomp-toolkit. */
-#include "common.h"
 
 s32 scePadSetActAlign(s32 port, s32 slot, u8* align) {
     return 1;
@@ -505,8 +502,6 @@ s32 scePadSetActDirect(s32 arg0, s32 arg1, u8 *arg2) {
 }
 #pragma pop
 
-/* Functions from 0x800AF2CC to 0x800AF2DC, found by decomp-toolkit. */
-#include "common.h"
 
 s32 scePadInfoMode(s32 port, s32 slot, s32 mode, s32 index) {
     return 7;
@@ -568,8 +563,6 @@ BOOL scePadPortOpen(s32 arg0, s32 arg1, void* data) {
 }
 #pragma pop
 
-/* Functions from 0x800AF4A8 to 0x800AF4B0, found by decomp-toolkit. */
-#include "common.h"
 
 s32 scePadPortClose(s32 port) {
     return 1;
@@ -598,8 +591,6 @@ BOOL sceMtapGetConnection(s32 arg0) {
 }
 #pragma pop
 
-/* auto/text_800AF538.c: 0x800AF538-0x800AF574. Split from auto/text_800AF538.c at sabishii-bit's file boundaries. */
-#include "common.h"
 
 s32 sceMtapInit(void) {
     return 1;

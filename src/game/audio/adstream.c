@@ -1,7 +1,8 @@
 /*
  * game/audio/adstream.c - Midway ADSTREAM streaming-audio layer (GameCube port),
- * text 0x800D6234-0x800D7CFC.  Streams a ".ss" file through a file -> raw ->
- * cooked -> ARAM pipeline and plays it back on AX voices.
+ * text 0x800D6234-0x800D7CFC.  Streams a streams/*.ads file (SShd/SSbd
+ * headers, see AdsParseHeader) through a file -> raw -> cooked -> ARAM
+ * pipeline and plays it back on AX voices.
  */
 #include "types.h"
 #include "game/audio/adstream.h"
@@ -694,7 +695,9 @@ static inline void adsReadHeader(ADSTREAM *s, u8 *dst, s32 size, u8 *end) {
 }
 
 /* 0x800D72AC */
-/* needs #pragma opt_lifetimes off: without it AdsPutBuffer splits src so the ADPCMInfo header copy uses r25 instead of r27 (and the copy length r27 instead of r31) ; no pragma-free source found */
+/* needs #pragma opt_lifetimes off: without it AdsPutBuffer keeps &s->ADPCMInfo in r25 instead of r27 and the
+ * header copy length in r27 instead of r31 (7 instructions). Left on to the end of the file; the functions
+ * after it compile the same either way ; no pragma-free source found */
 #pragma opt_lifetimes off
 s32 AdsPutBuffer(ADSTREAM *s, u8 *src, u32 len, s32 flags) {
     u8 *end;

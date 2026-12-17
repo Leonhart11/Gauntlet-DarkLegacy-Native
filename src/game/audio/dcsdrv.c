@@ -1,14 +1,9 @@
-/* game/audio/dcsdrv.c: 0x800D4960-0x800D5260. From sabishii-bit's Gauntlet decomp (game/audio/dcsdrv.c), names mapped to this project's symbols. */
 /*
- * dcsdrv.c - DCS driver request/worker layer, GameCube port.
- * Xbox DCS.OBJ corroborates the file-open and bank-init descriptors below.
- *
- * Text 0x800D4960-0x800D5260.  Owns driver init, the per-frame poll, and the
- * numeric command dispatcher that game code (game/audio/soundmgr.c) posts
- * sound/resource requests through.  Debug: "dcs_driver", "/gauntlet/".
- *
- * Driver-state ownership and the existing frame/inline scaffolding remain
- * incompletely recovered.
+ * game/audio/dcsdrv.c - DCS driver request layer, GameCube port; .text
+ * 0x800D4960-0x800D5260. Driver init, the per-frame poll (dcsMain), and the
+ * numeric request dispatcher that soundmgr.c posts sound/resource requests
+ * through. Xbox DCS.OBJ (the PS2 IOP-side code) has fileopen, bankInfo and
+ * the .sbss names below; its worker-thread functions are not on GC.
  */
 #include "types.h"
 #include "game/audio/dcsdrv.h"
@@ -21,10 +16,10 @@
 /* audio/dcs.c; defined with one parameter, called with two (see game/audio/dcs.h). */
 s32 dcsBankLoad(FILEBUF_OPEN* open, s32 mode);
 
-/* GC dcsBankUnload consumes +0/+4 as numeric ARAM address/size and +28 as
- * duckScale. addrEE is retained as the stored RPC address word on this port;
- * unlike the Xbox pointer spelling, neither address is dereferenced here.
- * The two reserved spans are present in the BankInitInfo PDB field records. */
+/* Xbox misc.h BankInitInfo (0x20; same fields and offsets, pad and pad1
+ * included). Xbox types addrSPU/addrEE as unsigned char *; here they are
+ * numbers: dcsBankUnload uses +0/+4 as the ARAM address/size and +0x1C as
+ * duckScale, and request 19 only stores addrEE. */
 typedef struct BankInitInfo {
     u32 addrSPU;
     s32 sizeSPU;
@@ -36,14 +31,15 @@ typedef struct BankInitInfo {
 } BankInitInfo;
 
 /* .bss: Xbox DCS.OBJ has fileopen and bankInfo; on GC they are followed by
- * the stream path buffers. The functions address them from one pooled base.
+ * the "/gauntlet/" + name path buffers that requests 4 and 8 fill for
+ * fileopen. The functions address them from one pooled base.
  * GUESS: the names sStreamPath/sStreamName. */
 static FILEBUF_OPEN fileopen;
 static BankInitInfo bankInfo;
 static char sStreamPath[240];
 static char sStreamName[240];
-/* GUESS: 0x804 bytes before the lock table that no code on GC references
- * (name, type and size split unknown). */
+/* 0x804 bytes before the lock table that no code on GC references; without
+ * them main.dol changes. GUESS: name, type and size split unknown. */
 static u8 sDcsDrvUnused[0x804];
 /* Lock table tagged by mempool.c's dcsMemLockTag (next to gDcsMemLockOwner, the
  * lock owner it also reads). GUESS: owned here rather than by mempool.c. */
@@ -90,7 +86,7 @@ void dcsInit(void)
     bankInfo.padPools = 0;
 }
 
-/* 0x800D49E4  per-frame driver tick ("dcs_driver") */
+/* 0x800D49E4  per-frame driver tick: runs the pending gDcsCommand */
 void dcsMain(void)
 {
     u8 scratch[16];
@@ -178,8 +174,8 @@ void dcsMain(void)
     }
 }
 
-/* This existing inline boundary has no recovered original-helper provenance.
- * Flattening it still changes the entry setup with the recovered reply cursor. */
+/* Descriptive inline name; no Xbox function matches it. Needed: making this
+ * the body of dcsHandleRequest (dropping the wrapper) changes main.dol. */
 static inline void dcsHandleRequestImpl(u32 request, s32* input, s32* output)
 {
     s32 resultIndex;

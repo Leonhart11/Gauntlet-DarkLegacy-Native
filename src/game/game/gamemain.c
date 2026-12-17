@@ -55,34 +55,24 @@
 #include "game/game/stats.h"
 
 /*
- * game/game/gamemain.c -- the top-level game-flow TU (a slice of it).
+ * game/game/gamemain.c (Xbox GAMEMAIN.OBJ): the per-frame game-mode
+ * dispatcher (game_main), level start (init_next_level, GameDataInit),
+ * exit routing (next_world), the end-of-game FINAL STATS display, the game
+ * over screen, and the HUD wave timer (sandglass), proximity meter
+ * (thermometer), compass and transition-screen blits.
  *
- * This is the GameCube build's master "game" translation unit: the main
- * game-loop state machine (game_main), the between-level flow (load a
- * tower / select, transition screens), the end-of-level FINAL STATS
- * display, the on-screen thermometer/wave-timer HUD gadgets, per-world
- * enemy-type setup and boss / good-wizard orchestration.
- *
- * The current GameCube split is [0x80052134, 0x80055CB8). The separate
- * GAMEDEFS prefix is reconstructed in gamedefs.c with its option record;
- * the world-loader block after this range belongs to gauntworld.c.
- * Retail string-pool bases and exception records corroborate the boundaries.
- * The optional 1.2.5s profile source-links this TU after complete native
- * code/data/EH verification; the stock profile retains extracted fallback.
-
+ * .text [0x80052134, 0x80055CB8) (splits.txt), between gamedefs.c and
+ * gauntworld.c. Built with -inline auto,deferred: MWCC then emits the
+ * functions in reverse source order, so they are defined here in reverse
+ * address order.
  */
 
-/* MWCC deferred inlining emits these definitions in reverse order. The
- * reversed public definitions and deferred BSS declarations recover retail
- * text order, the ten BSS objects, and the complete 0x130-byte numeric pool.
- * The string region is reconstructed below as typed objects and literals.
- * Stock output retains game_main's adjacent instruction-order difference;
- * the disclosed 1.2.5s profile closes it without object postprocessing. */
-
-/* These names describe verified uses, not recovered original identifiers.
- * The renderer accepts packed RGB; FatalError records its second argument as
- * an error code. next_world adds WORLD_OVERRIDE_BASE to an explicit selection,
- * distinguishing it from the ordinary exit-reason range below that value. */
+/* Descriptive names, not recovered identifiers. TEXT_RGB_WHITE is the packed
+ * RGB colour passed to the text calls; WORLD_LOAD_TIMEOUT_ERROR is FatalError's
+ * error code in LoadTowerAndSelect; WORLD_RANDOM_SEED is GameDataInit's
+ * Randomize seed. next_world stores a start wave from the options as
+ * level_exit_code = wave + WORLD_OVERRIDE_BASE, above the exit-code range
+ * that is_level_transition tests. */
 enum {
     TEXT_RGB_WHITE = 0xFFFFFF,
     WORLD_LOAD_TIMEOUT_ERROR = 0x8000,
@@ -90,20 +80,15 @@ enum {
     WORLD_RANDOM_SEED = 0x12D687
 };
 
-/* Game-mode ids held in gGameMode: enum e_mode, now in game/gamemode.h
- * (included above) so consumer TUs can reference the names too. */
 
 extern f64   __frsqrte(f64 x);
 
 
-/* src/auto/text_800A1864.c; no header, its file name is not known yet. */
-
-/* World-load / blit / fx externs. */
-/* World IDs from WAVETYPE in the Xbox symbols, independently confirmed by
- * the little-endian WRLD.type in all 14 Gauntlet/WDATA/*.WAD files. The
- * GC ResolveWorldData path stores worldlevel >> 8 in gCurWorldIdx: despite
- * that provisional symbol name, these comparisons select a world, not music.
- * MOUNT.WAD is MOUNTAIN; TEMPLE.WAD is BOSSWAVE. */
+/* World ids: Xbox enum WAVETYPE (misc.h). The WRLD chunk's first word (LE) in
+ * each of the 14 Gauntlet/WDATA/*.WAD files on the disc holds the same value
+ * (MOUNT.WAD 2 = MOUNTAIN, TEMPLE.WAD 5 = BOSSWAVE). ResolveWorldData stores
+ * the world id (wave >> 8) in gCurWorldIdx, which these values are compared
+ * with. */
 enum WAVETYPE {
     TESTWAVE = 0,
     CASTLE = 1,
@@ -122,34 +107,20 @@ enum WAVETYPE {
     NUMWORLDS = 14
 };
 
-/* MBTextMsg from game/mb_font.h is returned through the opaque
- * DrawStringText API. GC MBDrawText uses a 44-byte stride and initializes
- * the complete record; its +0x10 pointer addresses copied character data.
- * do_over truncates that copy, not the original string resource. */
-/* DrawStringText's GC va_list starts after six GPR arguments; the message
- * index is fixed, not the first variadic argument. */
-
-/* Called helpers; pointer/FPR argument order follows the owning APIs. */
-
-/* Other game entry points. */
-
-/* Entry points now owned by enemy.c. */
-
-
-/* Shared controller record, as reconstructed by controls.c (0x3C stride).
- * The tally helpers read held buttons, not a character descriptor. */
+/* DrawStringText (btext.c) returns the MBTextMsg that MBDrawText queued; its
+ * text pointer (+0x10) addresses a copy in mb_font's message character buffer,
+ * so do_over's truncation does not touch the string resource. Its message
+ * number and index are its fifth and sixth fixed parameters; varargs follow. */
 
 extern s32  strcmp(const char* a, const char* b);
 struct MBBLIT;
 
-/* Independent GAMEMAIN statics: GC references establish the element widths
- * and layout; Xbox GAMEMAIN.OBJ corroborates these names and array bounds. */
+/* Names from Xbox GAMEMAIN.OBJ (screenblitxy, stats_bg_blit, tbuf_*, stat_*);
+ * the Xbox address spacing agrees with the array sizes here. */
 static int screenblitxy[4][2] = {{0, 359}, {256, 359}, {0, 103}, {256, 103}};
-/* The statistics string objects occupy retail .rodata+0..0x5B. Names are
- * descriptive, not recovered identifiers. The last two have no recovered
- * caller; the Xbox PDB also names an unrecovered statistics initializer.
- * Retain the known data without inventing that missing function's body.
- * Array lengths follow the strings, with alignment left to the compiler. */
+/* The first 0x5C bytes of this file's .rodata (0x80112538). Descriptive
+ * names. Nothing here reads the last two; Xbox GAMEMAIN.OBJ has an
+ * init_stats_display that GC does not have (GUESS: they belonged to it). */
 static const char stats_title[] = "FINAL STATS";
 static const char stats_generators_label[] = "GENERATORS";
 static const char stats_treasures_label[] = "TREASURES";
@@ -165,8 +136,10 @@ static int tbuf_generators[4];
 static int tbuf_playtime[4];
 static int tbuf_timer[4];
 static int tbuf_step[4];
-/* SandglassBlit[4], soft_reset[4] and restore_pos[4][3] in the Xbox PDB.
- * GC references confirm their respective 16-, 16- and 48-byte extents. */
+/* Names and types from the Xbox PDB's global symbol stream as recorded by the
+ * sibling project (tools/gdl/pdb_globals.py; the PDB itself is not available
+ * here, and functions_by_module.txt does not list them). symbols.txt sizes
+ * agree: 0x10, 0x10, 0x30. */
 f32 restore_pos[4][3];
 s32 soft_reset[4];
 void* SandglassBlit[4];
@@ -176,10 +149,10 @@ static int stat_rx[4] = {245, 245, 501, 501};
 static int stat_ty[4] = {33, 177, 33, 177};
 static int stat_yoff[7] = {4, 26, 46, 66, 86, 106, 126};
 
-/* GC small-data initializers. The compass position is two signed shorts,
- * confirmed by both MBWindowTo3D's reads and Xbox's CompassPos[2]. Its
- * scale, depth and alpha are separate scalars, not fields in a packed blob.
- * The final four zero bytes of the claimed range are alignment slack. */
+/* This file's .sdata (0x80343C00..0x80343C28). Xbox GAMEMAIN.OBJ lists
+ * CompassPos, CompassScale, CompassZ and CompassAlpha as separate objects;
+ * CompassPos is read as two shorts by MBWindowTo3D. The last 4 bytes of the
+ * range are padding after CompassAlpha. */
 s32 game_preload_model = -1;
 s32 game_preload_wave = -1;
 f32 therm_dist_scale = 1.0f;
@@ -192,42 +165,11 @@ s32 CompassAlpha = 128;
 
 #define CHAR_STAT(p) ((p)->save.stats[(p)->character])
 
-extern void* ThermBlit[2];        /* meter blit handles */
-/* After the sized ThermBlit declaration: the header declares it unsized for its other
- * users, and seen first that unsized form changes this file's data layout. */
+extern void* ThermBlit[2];        /* proximity-meter (thermometer) blits */
+/* The sized ThermBlit declaration must come before the header's unsized one:
+ * without it main.dol changes. */
 #include "game/game/gamemain.h"
 
-/* src/auto/text_800A1864.c; no header, its file name is not known yet. */
-
-/* Same-TU entry points; deferred inlining also sees later definitions. */
-void StartCompass(void);
-void do_over(void);
-s32 do_stats_display(void);
-void ResetModels(void);
-void init_moving_objects(s32 unused);
-void TransitionBlitHide(void);
-void EndTower(void);
-s32 ShowLoading(void);
-s32 SetMaxFPS(s32 arg0);
-void LockModels(s32 arg0);
-void game_init_data(void);
-void TransitionBlitShow(s32 arg0);
-void LoadTowerAndSelect(void);
-s32 GameDataInit(s32 wave, s32 mode, s32 loadResult);
-s32 next_world(void);
-void modify_sandglass(f32 total, f32 current);
-s32 CheckSoftReset(void);
-void init_wave_timer(void);
-s32 reset_game_data(s32 arg0, s32 arg1, s32 arg2);
-void UpdateCompass(void);
-void SetPlayerVars(void);
-void AllocMBMem(void);
-void do_show_path(void);
-void modify_thermometer(f32* a, f32* b);
-void init_thermometer(void);
-void init_next_level(void);
-void game_main(void);
-void do_wave_timer(void);
 
 
 static inline int tally_treasures(Player* pp)
@@ -380,8 +322,8 @@ static inline void disp_playtime(Player* pp)
                       stat_yoff[5] + stat_ty[pp->index], 7, TEXT_RGB_WHITE, 0.5f, buf);
 }
 
-/* This exit-reason test recurs in next_world, level entry and game_main.
- * The local name describes its use; the original helper name is unknown. */
+/* Exit-code test used by next_world, game_main and init_next_level.
+ * Descriptive name; no Xbox function matches it. */
 static inline s32 is_level_transition(s32 state)
 {
     s32 transitioning = 0;
@@ -391,12 +333,12 @@ static inline s32 is_level_transition(s32 state)
     return transitioning;
 }
 
-/* SDK-style four-step square root (MSL math_ppc.h, sqrtf_accurate).
- * Positive inputs round through float storage; other inputs pass through.
- * Both GC proximity-meter routines embed it; no standalone copy is needed. */
+/* Same body as sqrtf_accurate in MSL math_ppc.h (four Newton steps; the
+ * sibling project's copy, not in this repository). Used by init_thermometer
+ * and modify_thermometer. */
 static inline f32 sqrtf_accurate(f32 value)
 {
-    // lint-allow-next-line FM003: Four Newton steps end with the GC-observed float store/reload, as in MSL math_ppc.h; rounded is used, not padding.
+    // lint-allow-next-line FM003: volatile needed: without it the float store/reload goes and main.dol changes.
     volatile f32 rounded;
     if (value > 0.0f) {
         f64 guess = __frsqrte(value);
@@ -410,20 +352,23 @@ static inline f32 sqrtf_accurate(f32 value)
     return value;
 }
 
-/* The game-over and good-wizard timers use this decrement/store/test shape.
- * Return the stored value, without reloading the timer. This descriptive
- * inline's original name is unknown; no extra timer storage is needed. */
+/* Used for good_wiz_exit_timer (game_main) and game_mode_timer (do_over).
+ * Descriptive name. Needed as an inline: writing
+ * `(good_wiz_exit_timer -= gFrameTicks) <= 0` in game_main changes main.dol. */
 static inline s32 countdown_ticks(s32* timer, s32 ticks)
 {
     return *timer -= ticks;
 }
 
-/* Public definitions: reverse of their emitted order. */
-/* 0x80055AFC -- milestone blink cycle: flash the milestone markers while the
- * party is idle at a boss gate. */
+/* Path hint. Unless the milestone arrows are shown already (ShowMilestones),
+ * from 1200 ticks into a level and while no boss is active, each time
+ * show_path_timer reaches the period (600 the first time, then 420) show the
+ * milestone arrows, posting message 29 the first time. show_path_cancel (set
+ * when a player damages a generator or enemy, or when no player is active)
+ * hides them at the next period instead. */
 void do_show_path(void)
 {
-    // lint-allow-next-line FM003: User-approved compatibility reservation (2026-09-08): retail reserves 32 otherwise unaccessed bytes beyond the recovered locals; their original source identity remains unknown. No runtime reads or writes are added.
+    // lint-allow-next-line FM003: frame space: without it the frame shrinks from 56 to 24 bytes and main.dol changes.
     u8 unrecovered_stack[32];
     s32 i;
     MILESTONE* ms;
@@ -549,8 +494,8 @@ void init_thermometer(void)
     therm_dist_scale = (f32)(1.0 / (0.7 * length));
 }
 
-/* 0x80055678 -- update the special-item proximity meter blits from the
- * distance between the two given points. */
+/* Update the proximity-meter (thermometer) blits from the distance between
+ * the two points, and play the "closer"/"near" voices once each. */
 void modify_thermometer(f32* a, f32* b)
 {
     f32 d;
@@ -589,7 +534,8 @@ void modify_thermometer(f32* a, f32* b)
     }
 }
 
-/* 0x800553B4 -- initialize the four timer/thermometer HUD blits. */
+/* Set the wave time from the level, then create the four wave-timer
+ * (sandglass) blits: TIMER frame, two TIMER_SAND halves and SAND_ANIM. */
 void init_wave_timer(void)
 {
     s32 i;
@@ -648,7 +594,8 @@ void init_wave_timer(void)
     mbBlitProject(SandglassBlit[2], 0, 23);
 }
 
-/* 0x800552A4 -- animate the two halves of the loading thermometer. */
+/* Resize the two TIMER_SAND halves of the wave-timer sandglass from the
+ * fraction of time remaining. */
 void modify_sandglass(f32 total, f32 current)
 {
     f32 remaining = total - current;
@@ -750,7 +697,7 @@ void do_wave_timer(void)
     }
 }
 
-/* 0x80054E68 -- set-and-return the previous value of oldfps. */
+/* Store the value in oldfps and return the previous one. */
 s32 SetMaxFPS(s32 arg0)
 {
     s32 old = oldfps;
@@ -818,7 +765,8 @@ s32 next_world(void)
     return world;
 }
 
-/* 0x80054CDC -- flag if any of the 4 thresholds exceeds 120. */
+/* Set gSoftResetPending if any soft_reset[i] exceeds 120 (no writer of
+ * soft_reset found by name); return gSoftResetPending. */
 s32 CheckSoftReset(void)
 {
     s32 i;
@@ -831,14 +779,13 @@ s32 CheckSoftReset(void)
     return gSoftResetPending;
 }
 
-/* User-approved compatibility reconstruction (2026-09-08). Xbox STATS.OBJ
- * identifies a one-byte HistHero(int) no-op. Its original GameCube linkage
- * and caller identity remain unproven. Inlining this disabled statistics hook
- * preserves GC's otherwise unused player-mask loop without volatile accesses
- * or generated-code rewriting; it is not a recovered original definition. */
+/* Xbox STATS.OBJ has HistHero, a 1-byte (empty) function. game_main keeps a
+ * loop over active_player_mask that calls nothing; this empty inline
+ * reproduces it (removing the loop changes main.dol). GUESS: the loop is the
+ * original HistHero call; GC has no HistHero symbol to confirm it. */
 static inline void HistHero(int hero) {}
 
-/* 0x80054230 - top-level per-frame game mode dispatcher. */
+/* Per-frame game-mode dispatcher. */
 void game_main(void)
 {
     s32 i;
@@ -1028,7 +975,7 @@ void game_main(void)
         if (AudioSysUpdate(100000)) {
             break;
         }
-        /* See the explicitly approved HistHero reconstruction above. */
+        /* Empty loop needed for main.dol; see HistHero. */
         {
             Player* player = gPlayers;
             for (i = 0; i < 4; i++, player++) {
@@ -1144,8 +1091,7 @@ void game_main(void)
             next = -1;
             c = level_exit_code;
             cond = is_level_transition(c);
-            /* GC normalizes this predicate again. Use it for the destination
-             * decision, retaining the map-screen argument across later calls. */
+            /* Normalized again; without this line main.dol changes. */
             cond = cond ? 1 : 0;
             flag2 = cond;
             all = 1;
@@ -1238,7 +1184,9 @@ void game_main(void)
     }
 }
 
-/* 0x8005412C -- categorise the loaded worlds and update the flow globals. */
+/* Count players by state for SetNumPlayers; set playing_player_mask,
+ * time_stop_active (player flag 0x8) and shrink_scale (x0.667 per player
+ * with flag 0x200 when no boss is active); clear each player's hud_flags2. */
 void SetPlayerVars(void)
 {
     s32 bossType = gBossType;
@@ -1280,7 +1228,8 @@ void SetPlayerVars(void)
     SetNumPlayers(count1, count2, count3);
 }
 
-/* 0x80054070 -- load a world/level, measuring its heap usage. */
+/* Load a wave, store its heap use in world_mem_used, then reset the path
+ * hint, world, players, enemies, items, controls, boss and cameras. */
 s32 reset_game_data(s32 arg0, s32 arg1, s32 arg2)
 {
     s32 free;
@@ -1309,14 +1258,15 @@ s32 reset_game_data(s32 arg0, s32 arg1, s32 arg2)
     return arg2;
 }
 
-/* 0x8005403C -- lock the model box, then run AtreeListLock. */
+/* Lock the models (MBOX_LockModels), then the atree lists. */
 void LockModels(s32 arg0)
 {
     MBOX_LockModels(arg0);
     AtreeListLock(arg0);
 }
 
-/* 0x80053D08 -- tear down the current front-end/world state and load a wave. */
+/* Tear down the current front-end/world state, load a wave
+ * (reset_game_data) and look up the HUD textures. */
 s32 GameDataInit(s32 wave, s32 mode, s32 loadResult)
 {
     s32 result;
@@ -1405,7 +1355,7 @@ s32 GameDataInit(s32 wave, s32 mode, s32 loadResult)
     return result;
 }
 
-/* 0x80053C70 -- pick Atree list sizes from the current game-mode id. */
+/* Pick the AtreeAlloc sizes from the current game mode. */
 void AllocMBMem(void)
 {
     switch (gGameMode) {
@@ -1424,7 +1374,9 @@ void AllocMBMem(void)
     }
 }
 
-/* 0x80053B88 -- finish async tower loading, then initialize the selected level. */
+/* If the player-select data is not loaded, load it (blocking; FatalError
+ * after 900 pbLoad ticks). If the tower is not preloaded, load the shop data
+ * and start the background load of the tower wave (0xD00). */
 void LoadTowerAndSelect(void)
 {
     u32 timeout = pbLoad + 900;
@@ -1452,13 +1404,15 @@ void LoadTowerAndSelect(void)
     }
 }
 
-/* 0x80053B60 -- start something at slot 1. */
+/* Step the background world load (LoadGauntWorldDone(1, 0); the 1 is not
+ * read); returns 1 when it has finished. */
 s32 ShowLoading(void)
 {
     return LoadGauntWorldDone(1, 0);
 }
 
-/* 0x80053B20 -- reset the selection/flow globals and stop select audio. */
+/* Forget the preloaded tower/select/title models and the beaten level, and
+ * stop the select audio. */
 void EndTower(void)
 {
     tower_preload_id = -1;
@@ -1469,7 +1423,8 @@ void EndTower(void)
     gLevelBeatenLevel = -1;
 }
 
-/* 0x80053A68 -- create/refresh the loading-screen blit. */
+/* Create (once) and show the TRANSITION_SCREEN blit: 512x384 at depth 100
+ * when arg0 is set, else 512x320 at depth 64100. */
 void TransitionBlitShow(s32 arg0)
 {
     f32 coord;
@@ -1492,7 +1447,7 @@ void TransitionBlitShow(s32 arg0)
     mbBlitInit3414(transition_blit, 0);
 }
 
-/* 0x80053A38 -- hide the blit at transition_blit if present. */
+/* Hide transition_blit if it exists. */
 void TransitionBlitHide(void)
 {
     if (transition_blit != 0) {
@@ -1500,8 +1455,8 @@ void TransitionBlitHide(void)
     }
 }
 
-/* 0x80053A10 -- clear two per-enemy fields for all 25 enemy records. */
-void init_moving_objects(s32 unused) /* GUESS: unused; attract.c passes 1 */
+/* Mark all 25 enemies inactive and drop their nodes. */
+void init_moving_objects(s32 unused) /* not read; attract.c's only call passes 1 */
 {
     Enemy* e = gEnemies;
     s32 i;
@@ -1635,9 +1590,8 @@ void init_next_level(void)
                 }
                 {
                     s32* experience;
-                    /* Preserve GC's field-address-before-test idiom. The
-                     * pointer names the real exp member, then updates it;
-                     * its original local spelling is not known. */
+                    /* Taking the address first is needed:
+                     * `if (player->exp == 0) player->exp = 1;` changes main.dol. */
                     if (*(experience = &player->exp) == 0) {
                         *experience = 1;
                         player->save.saved = 0;
@@ -1676,10 +1630,11 @@ void init_next_level(void)
     }
 }
 
-/* 0x80053420 -- second-stage game/audio init (main() calls this). */
+/* Second-stage init after game_init_once (main calls it): controls, atree
+ * lists, game globals, attract state, then load the audio. */
 void game_init_data(void)
 {
-    // lint-allow-next-line FM003: User-approved compatibility reservation (2026-09-08): retail reserves 8 otherwise unaccessed bytes beyond the recovered save area; their original source identity remains unknown. No runtime reads or writes are added.
+    // lint-allow-next-line FM003: frame space: without it the frame shrinks from 24 to 16 bytes and main.dol changes.
     u8 unrecovered_stack[8];
 
     InitPlayerControls();
@@ -1705,18 +1660,18 @@ void game_init_data(void)
     player_windows_on = 0;
     reset_attract_mode();
     ControlsUpdate();
-    bulletproof_printf("Initializing Audio...\n");   /* "Initializing Audio..." */
+    bulletproof_printf("Initializing Audio...\n");
     AudioInit();
-    bulletproof_printf("Loading Audio...\n");  /* "Loading Audio..."      */
+    bulletproof_printf("Loading Audio...\n");
     while (AudioSysUpdate(1) != 0) {
         serve_busy(-1);
     }
-    bulletproof_printf("Loading Game.\n");  /* "Loading Game."         */
+    bulletproof_printf("Loading Game.\n");
     ControlsUpdate();
     ResetCount = 0;
 }
 
-/* 0x800533E4 -- reload player data / models / weapons / world. */
+/* Reload player data and models, powerups, weapons and the world data. */
 void ResetModels(void)
 {
     reset_players();
@@ -1841,7 +1796,9 @@ s32 do_stats_display(void)
     return done;
 }
 
-/* 0x800521E8 -- animate the loading-timer HUD, arm attract on timeout. */
+/* Game over: reveal message 169 one character per 8 ticks after 60 ticks
+ * (AudioGameOver at 60), and when game_mode_timer runs out return to
+ * attract (MA_MOVIE). */
 void do_over(void)
 {
     s32 idx;
@@ -1886,7 +1843,9 @@ void do_over(void)
     init_attract_mode(MA_MOVIE);
 }
 
-/* 0x80052134 -- update the option marker's visibility and screen position. */
+/* Hide the COMPASS object while options are open or option data[6] is 0;
+ * otherwise place it at CompassPos/CompassZ with CompassScale and
+ * CompassAlpha. */
 void UpdateCompass(void)
 {
     s32 i;
@@ -1907,9 +1866,9 @@ void UpdateCompass(void)
     }
 }
 
-/* Xbox exposes StartCompass as a standalone function; GC embeds this
- * same creation sequence in game_main. A native whole-link control verifies
- * that mwld discards the unused outlined body and its exception records. */
+/* A function on Xbox (GAMEMAIN.OBJ). Here its only call, in game_main, is
+ * inlined; gamemain.o still has the out-of-line copy, but the linker drops
+ * it (no StartCompass in symbols.txt). */
 void StartCompass(void)
 {
     if (Compass == 0) {
@@ -1917,8 +1876,8 @@ void StartCompass(void)
     }
 }
 
-/* this file's .sbss (0x80344760..0x80344838), defined after the code and in
- * reverse address order (MWCC allocates .sbss in reverse order of definition) */
+/* This file's .sbss (0x80344760..0x80344838), in reverse address order:
+ * MWCC allocates it in reverse order of definition. */
 s32 lbl_80344830;
 s32 sfx_alt_sounds;
 s32 hidden_chars_allowed;

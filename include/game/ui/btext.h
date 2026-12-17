@@ -8,7 +8,7 @@
 extern "C" {
 #endif
 
-/* ---- message-resource structures (SCROLLS files) ---- */
+/* ---- message resources: text/*.rom WADs (FONT TEXT TOFF STRS LOFF LIST DEFS SDEF LDEF) ---- */
 
 typedef struct MsgEnt {   /* 0x14 - one message */
     /* 0x00 */ s32 count; /* number of sub-lines */
@@ -28,7 +28,7 @@ typedef struct FontDesc { /* 0x14 - one font descriptor */
     /* 0x10 */ u32 color;
 } FontDesc;
 
-typedef struct StrList {  /* 0x44 - a loaded SCROLLS resource */
+typedef struct StrList {  /* 0x44 - one loaded text/*.rom message WAD */
     /* 0x00 */ u8 arc[0xC];   /* archive handle */
     /* 0x0C */ FontDesc* fontDesc;
     /* 0x10 */ u8* textData;

@@ -7,11 +7,11 @@
 extern "C" {
 #endif
 
-/* Not declared here: the render-state records and helpers whose types
- * (DrawVtx, DoRegs, Material, GfxEnv, PBPOSLIGHTVU, TexShiftCtx) are local
- * to pb_objregs.cpp, among them pbSetDORegs, pbSetupPosLights, pbDrawVerts,
- * sDrawGeom and sVertBufferPtr; pb_objects.c and mb_poly.c keep their own
- * declarations of the ones they use. */
+/* Not declared here: the functions and data whose types (DrawVtx, DoRegs,
+ * Material, GfxEnv, TexShiftCtx) are local to pb_objregs.cpp, among them
+ * pbSetDORegs, pbDrawVerts, sDrawGeom and sVertBufferPtr. pb_objects.c
+ * declares its own pbSetDORegs and mb_poly.c its own sVertBufferPtr; no other
+ * file uses the rest. */
 extern u8 rdb[0xF8];
 extern f32 sChromeS[4];
 extern f32 sChromeT[16];

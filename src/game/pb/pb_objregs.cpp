@@ -1,4 +1,5 @@
-/* game/pb/pb_objregs.c: 0x800c3f58-0x800c6ad4, merged from 20 single-function units. */
+/* game/pb/pb_objregs.cpp, .text 0x800C3F58-0x800C6AD4: per-object render state (Xbox OBJECTINFO
+ * registers) and immediate-mode GX drawing of the PS2-style geometry. */
 #include "common.h"
 #include "game/pb/pb_objregs.h"
 #include "game/ps2/mathfunc.h"
@@ -11,9 +12,7 @@
 #include "game/pbwindow.h"
 extern "C" {
 
-/* ------------------------------------------------------------------ */
-/* GX                                                                  */
-/* ------------------------------------------------------------------ */
+/* GX */
 typedef union {
     u8 u8;
     u16 u16;
@@ -71,9 +70,7 @@ void GXSetNumTevStages(s32);
 void GXLoadTexObj(u8 *, u8);
 s32 __cvt_fp2unsigned(f32);
 
-/* ------------------------------------------------------------------ */
-/* module types                                                        */
-/* ------------------------------------------------------------------ */
+/* module types */
 
 /* immediate-mode vertex, 0x24 bytes */
 typedef struct DrawVtx {
@@ -111,7 +108,7 @@ typedef struct PBPOSLIGHTVU {
     f32 intensity;
 } PBPOSLIGHTVU;
 
-/* material-state slice of the tree node (Xbox: struct mbnode) */
+/* View of struct mbnode (game/mbnode.h): only the material fields, at the same offsets. */
 typedef struct Material {
     u8 pad0[0x50];
     u16 id;
@@ -144,8 +141,8 @@ typedef union Cmd {
 
 /* draw-object register block (*spaddr_doregs): Xbox OBJECTINFO (0xF8), field
  * names from it. Its four leading blocks (LMPINFO lmap 0x00, PRMINFO prim 0x10,
- * TEXINFO tex 0x50, OBJINFO obj 0x70) are kept flat here. obj.node is a
- * struct mbnode * on Xbox; GC keeps a Material * there. */
+ * TEXINFO tex 0x50, OBJINFO obj 0x70) are kept flat here. obj.node (Xbox
+ * struct mbnode *) is typed with the Material view of mbnode. */
 typedef struct DoRegs {
     Reg64 lm_test_alpha;
     Reg64 lm_tex0;
@@ -277,11 +274,7 @@ typedef struct PBModelHeader {
     u8 *texinfo;
 } PBModelHeader;
 
-/* Xbox: PBMODELINFO (0x10) / PBGLOBAL_MODEL { count; info[21]; }. */
-/* *gWinGlobals */
-/* ------------------------------------------------------------------ */
-/* data                                                                */
-/* ------------------------------------------------------------------ */
+/* data */
 
 
 /* The .bss block below is addressed by the drawing code as one ObjRegsWork view based at rdb. */
@@ -359,9 +352,7 @@ s32 pb_global_stats[2];
 s32 pb_global_text[2];
 
 
-/* ------------------------------------------------------------------ */
-/* functions                                                           */
-/* ------------------------------------------------------------------ */
+/* functions */
 f32 atan2(f32, f32);
 f32 atan(f32);
 
@@ -1562,7 +1553,8 @@ void setTexInfo(DoRegs *ctx, u32 id) {
     }
 }
 
-/* setLmapInfo and gWinGlobals hook setters (0x800C68F4) */
+/* setLmapInfo (0x800C68F4), then the pbResetX/pbInitX setters of gWinGlobals' render, screen, stats and text
+ * pointers */
 
 void setLmapInfo(DoRegs *arg0, s32 arg1, s32 arg2) {
     ObjRegsWork *p = (ObjRegsWork *)rdb;
@@ -1627,7 +1619,9 @@ void pbInitText(void) {
 
 /* sSetTexture (0x800C6A10) */
 
-/* grp and owner are MODELHEADERs (romtexs at 0x58, the GX texture objects at 0x80) */
+/* model_p is Xbox PBGLOBAL_MODEL { count; PBMODELINFO info[21] (0x10 each) }: tbl + hi * 16 + 4 is
+ * info[hi]'s model header. grp and owner are model headers (romtexs at 0x58; at 0x80 the 0x30-byte
+ * records whose start goes to GXLoadTexObj). */
 void sSetTexture(s32 arg0, s32 arg1) {
     u8 *tbl = (u8 *)gWinGlobals->model_p;
     s16 hi = (u32)arg0 >> 16;

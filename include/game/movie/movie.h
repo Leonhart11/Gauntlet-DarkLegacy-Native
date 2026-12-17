@@ -126,7 +126,8 @@ public:
     ~MovieStream();
 };
 
-/* Codec base class (RTTI "Codec"): data first, vptr at +0x20. */
+/* Codec base class (RTTI "Codec"): data first, vptr at +0x20. MWCC layout: Codec::Codec stores the vtable
+ * at +0x20 (codec.cpp); clang would put the vptr at +0 and shift these offsets by 4. */
 class Codec {
 public:
     /* 0x00 */ s32 width;

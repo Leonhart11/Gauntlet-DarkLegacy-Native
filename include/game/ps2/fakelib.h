@@ -15,7 +15,7 @@ typedef struct ButtonMap {
     s32 mask;
 } ButtonMap;
 
-/* .data / .bss */
+/* Data (.data, .rodata, .bss, .sbss) */
 extern ButtonMap sce_button_bits[16];
 extern ButtonMap sce_pressure_ids[12];
 extern const char sStopWatchNames[11][16];
@@ -86,7 +86,8 @@ s32 scePadPortClose(s32 port);
 BOOL sceMtapPortOpen(s32 arg0);
 BOOL sceMtapGetConnection(s32 arg0);
 s32 sceMtapInit(void);
-/* pb_frame.c calls this with sceGsSetDefDispEnv's argument list. */
+/* pb_frame.c calls this with the PS2 sceGsSetDefDBuff argument list (db, psm,
+ * w, h, ztest, zpsm, clear). */
 void sceMtapPortClose(void* env, s16 cnt, s16 w, s16 h, s32 psm, s16 chan, s32 e);
 
 /* GS */

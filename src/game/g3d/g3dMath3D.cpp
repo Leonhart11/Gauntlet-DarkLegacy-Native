@@ -1,8 +1,7 @@
-/* game/g3d/g3dMath3D.cpp: 0x800ADE30-0x800AEA54. From sabishii-bit's Gauntlet decomp (game/g3d/g3dMath3D.cpp), names mapped to this project's symbols. */
-/* g3dMath3D.cpp -- Midway's 3D math classes (vec2/vec3/vec4, mat22..mat44,
- * quat, Math3D). Names and class layout from the Xbox build's g3dMath3D.obj
- * (183 symbols); the GCN port delegates to dolphin PSMTX/PSVEC where it can.
- * CHUNK 1: the vec/mat44 operator cluster 0x800AE67C-0x800AEA54.
+/* game/g3d/g3dMath3D.cpp, .text 0x800ADE30-0x800AEA54: Midway's 3D math
+ * classes (vec3/vec4, mat44, Math3D_B). Xbox g3dMath3D.obj has 183 functions
+ * (vec2..vec4, mat22..mat44, quat, Math3D_B); the GC unit keeps only these
+ * helpers and calls dolphin PSMTX/PSVEC and mathfunc's sceSamp0* where it can.
  */
 
 #include "types.h"
@@ -32,11 +31,11 @@ void PSVECCrossProduct(Vec* a, Vec* b, Vec* axb);
 
 void* memset(void* dst, int c, unsigned long n);
 void* memcpy(void* dst, const void* src, unsigned long n);
-/* mathfunc.c (PS2 sceSamp0 port) -- the mat44/camera code builds on it */
 }
 
-/* This project keeps this unit's functions under their fn_ names (C callers use them), so they are
-   defined with C linkage; the members forward to them (same code, this in r3). */
+/* The functions are defined with C linkage under their mangled names, which is
+   how C callers (pb_objregs.cpp, dcsdrv.c) declare them; the class members
+   forward to them (same code, this in r3). */
 class vec3; class vec4; class mat44;
 extern "C" {
 void __as__4vec3FRC4vec3(vec3* self, const vec3& o);
@@ -93,8 +92,6 @@ void vec4Scale__FR4vec4R4vec4f(vec4& d, vec4& v, f32 s);
 void vec4FTOI__FPlR4vec4(long* d, vec4& v);
 
 
-/* ================= chunk 2: 0x800ADE30-0x800AE67C ================= */
-
 f32 vec3LengthSquared__FR4vec3(vec3& v);
 void vec4Apply__FR4vec4R4vec4R5mat44(vec4& d, vec4& v, mat44& m);
 void vec4ApplyTrans__FR4vec4R4vec4R5mat44(vec4& d, vec4& v, mat44& m);
@@ -146,9 +143,9 @@ long mathStub3__Fv(void)
     return 0;
 }
 
-/* Dead at link (mwld strips unreferenced statics) but present at compile
-   time: orders the TU's .sdata2 literal pool the way the original's
-   stripped functions did (1.0, 0.0, -1.0 before InvBasis introduces eps). */
+/* Unreferenced, so the linker strips it, but it is compiled first and puts
+   1.0, 0.0, -1.0 at the start of .sdata2, before mat44InvBasis's epsilon;
+   without it main.dol changes. */
 static void poolOrder(vec4& v)
 {
     v.x = 1.0f;
@@ -189,9 +186,8 @@ void mat44SetRows__FR5mat44R4vec4R4vec4R4vec4R4vec4(mat44& m, vec4& r0, vec4& r1
     memcpy(m.m[3], &r3, 0x10);
 }
 
-/* In-place transpose guts: static + defined-before so -inline auto folds it
-   into mat44InvBasis; the inlinee's own i/j locals restore the target's
-   IV-first web coloring (register-web coloring laws). */
+/* In-place transpose: static and defined before mat44InvBasis, so -inline
+   auto inlines it there (see the call). */
 static void transposeGuts(mat44& d, mat44& w)
 {
     int i, j;
@@ -259,10 +255,8 @@ void mat44InvBasis__FR5mat44R4vec4R4vec4R4vec4(mat44& d, vec4& r0, vec4& r1, vec
     w.m[3][0] = 0.0f;
     w.m[3][3] = 1.0f;
 
-    /* Transpose through the inlined static helper: open-coding this loop
-       colors i LAST (r11) and shifts the four address webs down; the
-       inlinee's own i/j webs give the target's IV-first coloring (r7..r11 =
-       i,baseB,destB,baseA,destA). Register-web coloring laws, 2026-07-27. */
+    /* Through the inlined helper: open-coding the same loop here puts i in
+       r11 instead of r7 and shifts the address registers; main.dol changes. */
     transposeGuts(d, w);
 }
 
@@ -326,7 +320,7 @@ void mat44InvRigid__FR5mat44R5mat44(mat44& d, mat44& s)
     d.m[3][3] = 1.0f;
 }
 
-/* 0x800AE4C4: d = a x b via a transposed temp of b */
+/* 0x800AE4C4: d[i][j] = sum over k of b[i][k] * a[k][j], through a copy of b (not transposed) */
 void mat44Mult__FR5mat44R5mat44R5mat44(mat44& d, mat44& a, mat44& b)
 {
     mat44 t;
@@ -392,7 +386,7 @@ void vec4Cross__FR4vec4R4vec4R4vec4(vec4& d, vec4& a, vec4& b)
     vec4 pad; /* unused, matches original frame */
 
     PSVECCrossProduct((Vec*) &a, (Vec*) &b, (Vec*) &d);
-    d.w = 0.0f; /* target pools lbl_80348A44 (0.0f), not 1.0f */
+    d.w = 0.0f; /* 0.0f, .sdata2 0x80348A44 */
 }
 
 /* 0x800AE7D0 */
@@ -470,7 +464,7 @@ void vec4Scale__FR4vec4R4vec4f(vec4& d, vec4& v, f32 s)
     d.w = v.w * s;
 }
 
-/* 0x800AE9B0 (invented name; float->int vec4 convert, dst-first) */
+/* 0x800AE9B0 (descriptive name, like the other dst-first helpers; float->int vec4 convert) */
 void vec4FTOI__FPlR4vec4(long* d, vec4& v)
 {
     d[0] = (long) v.x;

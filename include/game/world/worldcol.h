@@ -7,57 +7,27 @@
 extern "C" {
 #endif
 
-/* Deliberately dependency-free: worldcol.c predates types.h and declares
- * its own primitives, and porting it onto types.h moves bytes (`s32` as
- * `signed long` instead of `signed int` rewrites 96 words of WorldCollide
- * with no size change).  So this header only names f32/s32 and takes the
- * surface object as an opaque `struct worldobj*`; every other includer
- * already pulls types.h and game/worldobj.h for the complete type. */
+/* Includes types.h, but worldcol.c defines TYPES_H after its own typedefs
+ * (s32 as signed int), so there this header uses those. The surface object is
+ * the opaque `struct worldobj*`; includers that need its fields include
+ * game/worldobj.h. */
 struct worldobj;
 struct coltri;
 
 /*
- * worldcol.h -- the world-collision probe result record.
- *
- * FloorCollide()/FloorPos() (src/game/world/worldcol.c) fill this record and
- * every mover reads it out of the shared instance gFloorCollisionResult
- * (0x8023CAE0).  The layout below is established entirely from GameCube
- * accesses; no positional PDB match was found for it, so no PDB name is
- * claimed for the record or its fields.
- *
- * Proving accesses, owning TU first:
- *   worldcol.c FloorPos      passes `(f32*)&gFloorCollisionResult` straight to
- *                            WorldCollide as the output matrix, and returns
- *                            the f32 at +0x34 as the floor height.
- *   worldcol.c FloorCollide  clears the word at +0x44 before probing, and
- *                            takes the record by pointer (`FloorCollisionResult*
- *                            result`), so it is one record and not a bare array.
- *   worldcol.c WorldCollide  +0x738/+0x73C load col_dist with lfs and
- *                            store it at result+0x40 with stfs. WorldObjCollide
- *                            +0x364..+0x384 keeps the smaller CTriListCollide
- *                            return there. This is a float selection score,
- *                            not an integer: it can be a weighted squared
- *                            distance or the early-hit zero. hitScore is a
- *                            descriptive name, not a recovered original name.
- *   sfx.c                    CopyMat4(gFloorCollisionResult, mat) -- a full
- *                            0x40-byte 4x4 matrix starts at +0x00.
- *   critter.c                CopyMat3((f32*)gFloorCollisionResult, c->shadow)
- *                            copies the first three rows into a shadow node's
- *                            mat, then overwrites row 3 with the critter
- *                            position -- so rows 0..2 are the basis and row 3
- *                            is the contact point.
- *   pmotion.c                reads +0x30 as x and +0x38 as z beside +0x34 as y
- *                            (the same row 3), and dereferences +0x44 as an
- *                            object pointer: `*(u32*)(*(u32*)(base + 68) + 16)`
- *                            is worldobj.flags at +0x10.
- *   critter.c                reads +0x44 then `surface[0x16]` (s8) and
- *                            `*(u8**)(surface + 0x18)` -- worldobj.triggerstate
- *                            and worldobj.parent, at the right width and sign.
- *   pmotion.c                compares +0x44 against `(WorldObj*)motion->floor_obj`,
- *                            which fixes the pointee type independently.
- *
- * So the floor height is mtx[3][1]; `floorY` is kept as the spelling the movers
- * already use, via the row-3 member, rather than as a separate field.
+ * Probe result record. FloorCollide/FloorPos fill it (gFloorCollisionResult,
+ * 0x8023CAE0, unless FloorCollide is given another record); the wall probes
+ * fill gWallCollisionResult. Layout from GC accesses; no Xbox name is known
+ * for the record or its fields.
+ *   - mtx: WorldCollide writes the hit basis (CreateMat3Norm) into rows 0..2
+ *     when col_flags & 4 and the hit point into row 3 when col_flags & 2;
+ *     FloorPos returns mtx[3][1] as the floor height. sfx.c copies all of it
+ *     (CopyMat4), critter.c rows 0..2 (CopyMat3) for shadow nodes.
+ *   - hitScore: WorldCollide stores col_dist (lfs/stfs at +0x738/+0x73C),
+ *     the smallest CTriListCollide result WorldObjCollide kept; a float score,
+ *     0 for an early hit. Descriptive name.
+ *   - obj: the hit worldobj or NULL; FloorCollide clears it first. pmotion.c
+ *     and critter.c read its fields (flags, triggerstate, parent).
  */
 
 typedef struct FloorCollisionResult {
@@ -82,8 +52,11 @@ extern f32 startz;
 extern f32 startx;
 extern f32 col_dist;
 
-/* Probe results: the floor record, the wall record (normal in mtx[1]), and the
- * secondary floor record, a FloorCollisionResult followed by 0x30 bytes. */
+/* Probe results: the floor record, the wall record (pmotion.c and sfx.c read
+ * its mtx[1] as the wall normal), and gFloorCollisionInfo: a
+ * FloorCollisionResult-shaped record followed by 0x30 bytes. WorldCollide and
+ * WorldObjCollide write it only through worldcol.c's col_pos view (mtx[3],
+ * hitScore and obj for objects with flag 0x200; the query vectors after it). */
 extern FloorCollisionResult gFloorCollisionResult;
 extern FloorCollisionResult gWallCollisionResult;
 extern u8 gFloorCollisionInfo[0x78];
@@ -99,8 +72,9 @@ f32 PointLineColl(f32 *pos, f32 *a, f32 *b, f32 *out);
 u32 WorldCollide(f32 radius, void* from, void* to, f32* result, s32 flags, s32 mode);
 
 /* Surface probes: each returns the surface hit (NULL for none) and fills the
- * matching buffer above. EnemyWallCollide and WeaponWallCollide take the radius
- * first and PlayerWallCollide last, the orders their callers evaluate in. */
+ * matching record above. EnemyWallCollide and WeaponWallCollide take the radius
+ * first, PlayerWallCollide last; moving it (definition and all callers) leaves
+ * main.dol unchanged for each of the three, so the order is not evidence. */
 struct worldobj* FloorCollide(f32* point, FloorCollisionResult* obj, s32 flag, s32 mode, f32 radius, f32 dy1, f32 dy2);
 struct worldobj* PlayerWallCollide(f32* from, f32* to, f32* out, f32 radius);
 struct worldobj* EnemyWallCollide(f32 radius, f32* from, f32* to, f32* out);

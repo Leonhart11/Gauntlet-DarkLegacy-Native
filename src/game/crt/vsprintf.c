@@ -1,4 +1,4 @@
-/* game/crt/vsprintf.c: 0x800c9bd0-0x800caee8, merged from 5 single-function units. */
+/* game/crt/vsprintf.c (Xbox VSPRINTF.OBJ; isnan/isinf not on GC): 0x800C9BD0-0x800CAEE8. */
 #include "common.h"
 #include "game/crt/vsprintf.h"
 
@@ -20,8 +20,6 @@ int sprintf(char *arg0, const char *fmt, ...) {
     return vsprintf(arg0, fmt, args);
 }
 
-/* Functions from 0x800C9C50 to 0x800C9D10, found by decomp-toolkit. */
-#include "common.h"
 
 char *exponent(char *p, s32 exp, s32 e) {
     char buf[308];

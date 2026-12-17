@@ -1,16 +1,15 @@
 /*
- * game/world/worldcol.c: 0x8000CF40-0x8000E8E8.
- * World collision probes (GCN WORLDCOL.OBJ): WorldCollide sweeps a sphere/line
- * through the static world grid and the dynamic objects; the small wrappers set
- * up the shared collision channel (col_flags flags, col_max_ny/94 y-range)
- * and call it.
+ * game/world/worldcol.c (Xbox WORLDCOL.OBJ), .text 0x8000CF40-0x8000E8E8.
+ * World collision probes: WorldCollide sweeps a sphere/line through the static
+ * world grid and the dynamic objects; the small wrappers set col_flags and the
+ * col_min_ny/col_max_ny normal-y range, then call it.
  *
- * Merged from the single-function units (SlideAlongWall, WorldCollide from the
- * sabishii-bit draft); built like the demo libraries: C++ exceptions on (every
- * non-leaf function owns an extab entry), -str reuse,readonly.
+ * Built with cflags_demo (-Cpp_exceptions on: each of the 13 non-leaf
+ * functions has an extab entry; -str reuse,readonly) plus -inline noauto.
  */
-/* Deliberately not types.h: this file declares its own primitives with s32 as
- * `signed int`; with `signed long` WorldCollide changes by ~100 instructions. */
+/* Not types.h: this file declares its own primitives with s32 as `signed int`.
+ * With `signed long`, 105 of WorldCollide's 472 instructions change (same
+ * size). */
 typedef signed char s8;
 typedef signed short s16;
 typedef signed int s32;
@@ -28,7 +27,10 @@ typedef int BOOL;
 
 #include "game/world/worldcol.h"
 
-/* The shared collision channel at 0x8023CA40. */
+/* View of this file's whole .bss from col_pos (0x8023CA40): hitPt is col_pos,
+ * hit is gWallCollisionResult, and hitAlt..startV are gFloorCollisionInfo
+ * +0x30..+0x74 (hitAlt/bestAlt/objAlt sit where a FloorCollisionResult has
+ * mtx[3], hitScore and obj). */
 typedef struct WorldCollisionResult {
     f32 hitPt[3];      /* 0x000 closest hit point */
     u8 _pad0c[0x4C];
@@ -36,27 +38,28 @@ typedef struct WorldCollisionResult {
     u8 _padA0[0x78];
     f32 hitAlt[3];     /* 0x118 secondary-channel hit point */
     u8 _pad124[4];
-    f32 bestAlt;       /* 0x128 secondary-channel best distance */
-    void* objAlt;      /* 0x12C secondary-channel object */
+    f32 bestAlt;       /* 0x128 secondary-channel best score */
+    void* objAlt;      /* 0x12C secondary-channel object (flag 0x200 objects) */
     f32 dirV[4];       /* 0x130 query direction (normalised) */
     f32 endV[4];       /* 0x140 query end point */
     f32 startV[3];     /* 0x150 query start point */
 } WorldCollisionResult;
 
-/* world object record (collidable prop) */
+/* Local view of struct worldobj (game/worldobj.h, Xbox worldobj): only the
+ * fields used here. */
 typedef struct worldobj {
     u8 _pad00[0x10];
     u32 flags;        /* 0x10 */
     u8 _pad14[4];
     struct worldobj* parent; /* 0x18 */
     f32 pos[3];       /* 0x1C */
-    f32* mat;         /* 0x28 */
+    f32* mat;         /* 0x28 Xbox nodeptr; read as the node's matrix (mbnode.mat at +0) */
     u8 _pad2c[4];
-    f32 radius;       /* 0x30 */
+    f32 radius;       /* 0x30 Xbox rad */
     u8 _pad34;
-    u8 group;         /* 0x35 collision group bits */
+    u8 group;         /* 0x35 Xbox nocol: probe modes (WorldCollide's mode) that skip this object */
     u8 _pad36[2];
-    s32 triBase;      /* 0x38 */
+    s32 triBase;      /* 0x38 Xbox ctriidx */
 } WObj;
 
 typedef struct CollisionPoint {
@@ -66,10 +69,10 @@ typedef struct CollisionPoint {
     f32 _unused;
 } CollisionPoint;
 
-/* one collision triangle record (stride 0x28) */
+/* Local view of coltri (game/worldinfo.h; stride 0x28) */
 typedef struct coltri {
-    s16 layerLo;  /* 0x00 */
-    s16 layerHi;  /* 0x02 */
+    s16 layerLo;  /* 0x00 Xbox miny */
+    s16 layerHi;  /* 0x02 Xbox maxy */
     f32 scale;    /* 0x04 basis scale (inverse XZ length) */
     f32 nx;       /* 0x08 plane normal */
     f32 ny;       /* 0x0C */
@@ -84,7 +87,7 @@ typedef struct WorldGridCol {
     u32 base;  /* 0x04 index into cell words   */
 } WorldGridCol;
 
-/* world grid description (0x8028CA8C) */
+/* View of gWorldInfo (world.c, 0x8028CA8C) */
 typedef struct WorldGridInfo {
     u8  _pad00[4];
     u8* objs;        /* 0x04 world object array, stride 0x3C */
@@ -105,28 +108,23 @@ typedef struct WorldGridInfo {
     u8  _pad60[0x44];
 } WorldGridInfo;
 
-/* Defined at the end of the file, where the .bss order needs them. */
+/* Defined at the end of the file: defining them here changes main.dol. */
 extern u8 col_pos[0x10];
 extern f32 gCameraCollisionResult[18];
-/* typed view of the collision channel (WorldCollide itself needs the raw array) */
+/* Typed view of the .bss block. WorldCollide keeps `u8* wb = col_pos`:
+ * initialising wb from WCHAN, typed or cast back to u8*, changes main.dol. */
 #define WCHAN ((WorldCollisionResult*)col_pos)
 extern WorldGridInfo gWorldInfo; /* world/world.c WorldInfo, through this file's grid view */
-/* world/btricol.c; declared here because this file cannot include the game
- * headers (its s32 is signed int, see the top). */
-extern f32 col_end_local[4];   /* query end, object space */
-extern f32 col_start_local[4];   /* query origin, object space */
+/* world/btricol.c. Not via game/world/btricol.h: it includes game/worldinfo.h,
+ * whose coltri conflicts with the view above, and declares BTriLineCol with a
+ * different parameter order. */
+extern f32 col_end_local[4];   /* query end, in the object's space */
+extern f32 col_start_local[4];   /* query origin, in the object's space */
 extern f32 gIdentityMatrix[16];
 extern f32 gFlipYZMatrix[16];
 
-void FatalError(const char* msg, s32 code); /* ml_error.c; not via game/ps2/ml_error.h, which pulls in types.h (see the s32 note above) */
-/* ml_fmath.c; not via game/ps2/ml_fmath.h, which pulls in types.h (see the
- * s32 note above). */
-f32 fqdist(f32 a, f32 b);
-f32 NormalVector(f32* v);
-void CopyMat3(void* src, void* dst);
-void WorldVector(f32* v, f32* out, f32* mtx);
-void MulVec4Mat4(f32* v, f32* out, f32* mtx);
-void MulBodyVecMat4(f32* src, f32* dst, f32* mtx);
+#include "game/ps2/ml_error.h"
+#include "game/ps2/ml_fmath.h"
 void GetWorldMat(void* node, f32* mtx, s32 mode);
 s32 TriLineCol(WorldTri* tri, f32* hit);
 f32 BTriLineCol(f32 radius, WorldTri* tri, f32* hit);
@@ -141,8 +139,8 @@ f32 CTriListCollide(f32 radius, s32 base, s32 count, WorldTri** outTri,
                     s16* idxList, f32* outPt, s32 layerLo, s32 layerHi,
                     s32 noFilter);
 
-/* this file's .sbss: MWCC allocates these in reverse order of definition, so they are
- * listed from the highest address (0x803441A0) down to 0x80344160 */
+/* This file's .sbss: MWCC allocates it in reverse order of definition, so these
+ * are listed from the highest address (0x803441A0) down to 0x80344160. */
 f32 col_seg_len;
 f32 col_bottom_y;
 f32 col_top_y;
@@ -191,9 +189,11 @@ struct worldobj* WeaponWallCollide(f32 radius, f32* from, f32* to, f32* out) {
     return (struct worldobj*)res;
 }
 
-/* SlideAlongWall @0x8000D034 -- push a horizontal move `vel` back out of a wall plane (point
- * `point`, unit `normal`) ..., sliding along the surface unless the remaining motion is too
- * shallow, in which case the axis is zeroed. */
+/* If pos + vel ends closer than `dist` to the wall plane (through `point`,
+ * unit `normal`; XZ only), push vel's X and Z back out along the normal.
+ * The minor axis is pushed only when vel moves the same way as the push. An
+ * axis whose push is not smaller than 0.5 * dist + |vel| is zeroed instead.
+ * Returns 0 for no contact, 1 when slid, -1 when an axis was zeroed. */
 s32 SlideAlongWall(f32 *pos, f32 *vel, f32 *point, f32 *normal, f32 dist) {
     s32 ret;
     s32 zMajor;
@@ -381,10 +381,10 @@ static inline void subVec(f32* dst, f32* a, f32* b) {
     dst[2] = a[2] - b[2];
 }
 
-/* WorldCollide @0x8000D578 -- sweep a sphere/line query from `from` to `to`
- * through the static world grid (then the dynamic objects), recording the
- * closest hit in the shared collision channel and optionally writing a hit
- * basis/point back into `result`. */
+/* Sweep a sphere/line query from `from` to `to` through the static world grid
+ * (then the dynamic objects), recording the closest hit in col_obj/col_dist.
+ * On a hit with `result` given: col_flags 4 writes the hit basis and 2 the
+ * hit point into it, then obj and hitScore. Returns the hit object (0 for none). */
 #define lbl_8023CB70 (((WorldCollisionResult*)(s32)wb)->dirV)
 #define lbl_8023CB80 (((WorldCollisionResult*)(s32)wb)->endV)
 #define lbl_8023CB90 (((WorldCollisionResult*)(s32)wb)->startV)
@@ -984,9 +984,9 @@ f32 PointLineColl(f32 *pos, f32 *a, f32 *b, f32 *out) {
     return len;
 }
 
-/* this file's .bss (0x8023CA40..0x8023CBA0); defined after the code so the
- * functions above address them as externs, and in reverse address order
- * (MWCC allocates .bss in reverse order of definition) */
+/* This file's .bss (0x8023CA40..0x8023CBA0), in reverse address order (MWCC
+ * allocates .bss in reverse order of definition). Defined after the code:
+ * defining them before it changes main.dol. */
 u8 gFloorCollisionInfo[0x78];
 FloorCollisionResult gFloorCollisionResult;
 FloorCollisionResult gWallCollisionResult;
