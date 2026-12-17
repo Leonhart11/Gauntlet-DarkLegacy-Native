@@ -1,13 +1,13 @@
-/* game/mb/mb_stats.c: 0x800B9E4C-0x800B9EBC.
+/* game/mb/mb_stats.c: .text 0x800B9E4C-0x800B9EBC.
  *
- * The Xbox build has an MB_STATS.OBJ module (MBInitStats, MBCalcStats,
- * MBPrintStats, statics pixelFrames/pixelsDrawn) between mb_struct and
- * MB_STATE; GameCube links the MB library alphabetically, so this unit sits
- * right before mb_struct. Its .bss (0x802C29B8..0x802C2A28) lies after
- * mb_struct's would-be slot and is addressed from the section base, the way
- * MWCC addresses a C++ unit's own globals, so this file is compiled as C++
- * (like MB_MAIN.CPP). MBInitStats clears both counter blocks.
- * The split of the 0x70 bytes into objects is inferred from the accesses. */
+ * Xbox MB_STATS.OBJ (MBInitStats, MBCalcStats, MBPrintStats,
+ * gmtDepthComplexity, gmtCalcDepthComplexity; data pixelFrames, pixelsDrawn)
+ * links between mb_struct and MB_STATE; on GameCube the unit sits right
+ * before mb_struct.c. Compiled as C++ (configure.py -lang=c++): as C, MWCC
+ * lays the three .bss arrays out in reverse order and MBInitStats changes.
+ * The split of the 0x70 .bss bytes (0x802C29B8..0x802C2A28) into three
+ * arrays is inferred from the accesses. MBInitStats clears both counter
+ * arrays. */
 #include "types.h"
 #include "game/mb/mb_stats.h"
 
@@ -18,7 +18,7 @@ extern "C" {
 /* .bss */
 u32 mbStats[4];
 u32 mbFrameCountersPrev[12];
-s32 mbFrameCounters[12];           /* frame counters (mb_blit.c, mb_objects.c) */
+s32 mbFrameCounters[12];           /* frame counters (incremented in mb_blit.c, mb_objects.c) */
 
 /* .sbss */
 s32 pixelsDrawn;               /* cleared each MBInit (mb_main.c) */

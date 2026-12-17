@@ -1,13 +1,13 @@
-/* game/world/camera.c: 0x80022734-0x8002efe8, merged from 47 single-function units.
+/* game/world/camera.c: .text 0x80022734-0x8002EFE8, Xbox CAMERA.OBJ (the game camera).
+ * Built with cflags_demo (-O4, -Cpp_exceptions on, -str reuse,readonly).
  *
- * Built with cflags_demo (-O4, -Cpp_exceptions on, -str reuse,readonly): the flag set the sabishii-derived
- * units already needed.  Compiling the whole TU with it (instead of the default -O4,p of the old
- * per-function units) is what makes 43 of the 48 functions byte-identical.
- *
- * Shared declarations (headers, gCameraState/gCameras/sTriggerCameras and the prototypes) come first; each
- * old unit follows as a push/pop section.  Per-unit partial struct "views" of gCameras/gPlayers/gCameraState
- * are kept as macros (`gCameras_<unit>`, ...) where they were needed to keep the original code shape.
- * Status: Matching (48 of 48 functions)
+ * Function names that are in the Xbox CAMERA.OBJ list: get_screen_pos, get_actual_screen_pos,
+ * LookInDirection, do_camera, debug_camera_pos, DoShake, ShakeCamera, CopyCam, get_pitch, get_yaw,
+ * init_targets, add_target, del_target, recalc_lookat, init_game_cam, CameraSupervisor,
+ * someone_will_be_off_screen, ChangeWindow, init_stage_info, write_stage_info, InitCamera,
+ * screen_limitation, and the stems of DiffRate_, MoveCam_walk_, ProcCamera_, StandardCamera_,
+ * adjust_radius_, calc_cam_pyr_, cam_orient_to_, get_attn_pos_ and get_cam_wpos_<address>.
+ * The camera_* names are descriptive, not Xbox names.
  */
 #include "common.h"
 #include "game/world/items.h"
@@ -29,49 +29,6 @@
 #include "game/world/world.h"
 #include "game/world/gauntworld.h"
 #include "game/sfx/sfx.h"
-/* camera.c -- head of CAMERA.OBJ (game camera system), NonMatching.
- *
- * Function names recovered from shell3D.pdb (CAMERA.OBJ) where anchored by a
- * string or an unambiguous call signature, otherwise clear behavioral names
- * derived from the target asm (call-graph + string + data cross-reference).
- * CAMERA is a large, function-order-scrambled TU (the GC compiler did not emit
- * these in Xbox source order); this file covers only the head window
- * .text 0x80022734 .. 0x8002951C.  The remaining CAMERA functions
- * (0x8002951C onward, up to ~0x80031Exx) are still auto-split.
- *
- * Because this Object is registered NonMatching, the final DOL links the
- * ORIGINAL extracted bytes for this range; the C below is faithful
- * reconstruction for documentation / objdiff and does not need to byte-match.
- *
- * Window map (see config/GUNE5D/symbols.txt):
- *   0x80022734 get_screen_pos           world pos -> INT screen x,y            [global]  BODY
- *   0x80022794 get_actual_screen_pos           per-camera projection -> FLOAT x,y     [global]  BODY
- *   0x80022824 LookInDirection          build camera basis from a look vector  [global]  giant, doc-only
- *   0x800229D0 do_camera                top-level per-frame camera update       [global]  BODY
- *   0x80022DAC camera_init_for_gamemode setup driven by game-mode g_800229D0    (local)   giant, doc-only
- *   0x800231D4 camera_run_mode          camera-mode state machine (2 jumptables)(local)   BODY
- *   0x80023ED0 camera_mode_follow       largest mode handler (MB blit, project) (local)   BODY
- *   0x80024F30 camera_mode_target       atan2 aiming toward a target            (local)   BODY
- *   0x80025640 debug_camera_pos         object-type + position debug overlay    (local)   BODY
- *   0x80025CEC camera_debug_supervisor  largest fn; drives debug_camera_pos      (local)   BODY
- *   0x80026CA4 camera_request_change    small request/priority latch            (local)   BODY
- *   0x80026CF0 camera_mode_level        per-level scripted camera               (local)   giant, doc-only
- *   0x80027608 DoShake                  apply active shake offset to a position [global]  BODY
- *   0x80027838 ShakeCamera              trigger a shake (priority-gated)        [global]  BODY
- *   0x80027870 camera_orbit_update      orbit helper (-> camera_collide_step)   (local)   doc-only
- *   0x80027CA4 camera_collide_step      collision step (PointLineColl)           (local)   doc-only
- *   0x80028394 camera_mode_spin         sin/cos mode (-> camera_approach_yaw)   (local)   doc-only
- *   0x80028560 camera_approach_yaw      rate-limit a cam yaw toward a target    (local)   BODY
- *   0x80028670 camera_mode_orbit        sin/cos orbit mode (-> camera_lerp_yaw) (local)   doc-only
- *   0x80028938 camera_lerp_yaw          rate-limit one angle toward another     (local)   BODY
- *   0x80028A74 camera_mode_dest         scripted move-to ("DEST P=%d, Y=%4.1f") (local)   BODY
- *
- * Data globals in the 0x80344xxx range (shake/state) are SHARED with other
- * TUs (attract.c, sndfx.c, auxscreen.c, ...) and are left under their existing
- * names; only the shake_* set carries confident PDB names.
- */
-
-/* types.h: already included above */
 #include "game/game/gamedefs.h"
 #include "game/game/clock.h"
 #include "game/game/controls.h"
@@ -98,28 +55,21 @@
  *   0x80240218  gCameraTargets           size 0x348   block +0xA10
  *
  * CameraStateView (below) describes the whole block; functions reach it through
- * a cast of gCameraState. Which base a function uses is fixed by the original's
- * relocations: camera_collide_step, for one, works from gCameras, so moving a
- * function from one base to the other changes its code.
+ * a cast of gCameraState. Which base a function uses matters: camera_collide_step
+ * works from gCameras, and reaching its camera through gCameraState changes its code.
  */
 
-/* gCameras - gCameraState.  Verified from symbols.txt addresses above. */
-/* offsetof(CameraStateView, cameras). The sums with it that remain are in functions whose
- * code changes when the base has the type: the field form folds the offset earlier. */
+/* offsetof(CameraStateView, cameras) (gCameras - gCameraState). Where a sum with it is
+ * left, the typed field form (&state->cameras[i]) changes the code (each one tested). */
 #define CAMERA_STATE_CAMERAS_OFF 0xC8
 
-/* gCameraTargets - gCameraState. */
-#define CAMERA_STATE_TARGETS_OFF 0xA10
-
-/* sizeof(Camera) == 0x18C.  Keep this spelled as the literal 396 in loop
- * strides: a sizeof() stride breaks MWCC's induction-variable form. */
-#define CAMERA_STATE_CAMERA_STRIDE 396
 
 /*
  * Evidence for the CameraStateView field names (no Xbox record was found):
- *   yaw_hist       zeroed as a 3-element run by InitCamera; camera_orbit_update
- *                  shifts cameras[0].pyr[1] through it, newest first.
- *   start_wpos     InitCamera seeds cameras[0].wpos from it (x by sin, z by cos).
+ *   yaw_hist       zeroed by InitCamera; camera_orbit_update and DiffRate_8002951C
+ *                  shift cameras[0].pyr[1] through it, newest first.
+ *   start_wpos     set by InitCamera; InitCamera and camera_mode_spin seed
+ *                  cameras[0].wpos from it (x by sin, z by cos of the yaw).
  *   start_attn     same for cameras[0].attn.
  *   attn_max/min   get_attn_pos_8002C9A8 clamps the attention point down to
  *                  attn_max and up to attn_min.
@@ -140,8 +90,6 @@ typedef struct Vec3f {
     f32 z;
 } Vec3f;
 
-/* OBJGRP prefix used by camera projection.  The GC target accesses the
- * world-matrix translation row at +0x30 and the attention position at +0x40. */
 
 typedef struct CameraTarget {
     /* 0x00 */ s32 active;
@@ -155,7 +103,7 @@ typedef struct CameraTarget {
 } CameraTarget; /* 0x38 */
 
 /* The camera supervisor block: six consecutive .bss variables that the original addresses
- * from the first one, gCameraState (see the note at the top of the file for the symbols). */
+ * from the first one, gCameraState (see the note above for the symbols). */
 typedef struct CameraStateView {
     /* 0x000 */ s32 dir_blocked[4];  /* per cam_dir quadrant: get_cam_wpos_8002ABE0 */
     /* 0x010 */ f32 yaw_hist[3];
@@ -170,7 +118,8 @@ typedef struct CameraStateView {
     /* 0xA10 */ CameraTarget targets[15]; /* gCameraTargets */
 } CameraStateView;
 
-/* .bss: camera supervisor block (gCameraState) and the arrays laid out after it. */
+/* .bss: the head of the supervisor block. The arrays after it are defined at the end of
+ * the file; defining them here changes the .bss layout. */
 typedef struct CameraStateHead {
     s32 dir_blocked[4];
     f32 yaw_hist[3];
@@ -180,7 +129,7 @@ typedef struct CameraStateHead {
 CameraStateHead gCameraState;
 
 /* .sdata */
-s32 camera_change_enabled = 1; /* camera-active gate (checked by do_camera too) */
+s32 camera_change_enabled = 1; /* do_camera clears it while a player is on a moving object */
 
 /* .sbss */
 s32 lbl_80344550;
@@ -274,72 +223,19 @@ s32 radius_changed;
 s32 lbl_803443F0;
 
 
-typedef struct CameraDebugScratch {
-    f32 direction[3];              /* stack +0x18 */
-    f32 position[3];               /* stack +0x24 */
-    f32 attention[3];              /* stack +0x30 */
-    f32 normalize[3];              /* stack +0x3C */
-    volatile f32 root;             /* stack +0x48 */
-    f32 desiredAttention[3];       /* stack +0x4C */
-} CameraDebugScratch; /* 0x40; allocated above projected + pad */
-
-/* Address-taken locals for camera_debug_supervisor.  The retail compiler
- * overlays the final saved player position on futurePosition. */
-typedef struct CameraSupervisorScratch {
-    u8 _pad00[0x14];
-    volatile f32 movedRoot;          /* stack +0x44 */
-    volatile f32 currentRoot;        /* stack +0x48 */
-    f32 return4CurrentX;             /* stack +0x4C */
-    f32 return4OldX;                 /* stack +0x50 */
-    f32 return4CurrentY;             /* stack +0x54 */
-    f32 return4OldY;                 /* stack +0x58 */
-    f32 return3CurrentX;             /* stack +0x5C */
-    f32 return3OldX;                 /* stack +0x60 */
-    f32 return2CurrentY;             /* stack +0x64 */
-    f32 return2OldY;                 /* stack +0x68 */
-    s16 alternateProjected[2];       /* stack +0x6C */
-    s16 projected[2];                /* stack +0x70 */
-    u8 _pad68[0x30];
-    f32 alternatePosition[3];        /* stack +0xA4 */
-    u8 _padA4[8];
-    f32 futurePosition[3];           /* stack +0xB8 */
-} CameraSupervisorScratch; /* 0x94; allocated at r1+0x30 */
 
 
-/* Address-taken roots and closest-point output used by camera_collide_step.
- * The gaps reproduce CAMERA.OBJ's 0x90-byte frame. */
-typedef struct CameraCollideScratch {
-    u8 _pad00[0x14];
-    f32 finalAngle;                  /* stack +0x28 */
-    volatile f32 closestRoot;        /* stack +0x2C */
-    volatile f32 segmentRoot;        /* stack +0x30 */
-    volatile f32 distanceRoot;       /* stack +0x34 */
-    f32 verticalDifference;          /* stack +0x38 */
-    u8 _pad2C[4];
-    f32 closest[3];                  /* stack +0x40 */
-    u8 _pad3C[12];
-} CameraCollideScratch;
 
-/* Camera field access (no full struct recovered; stride 0x18C). */
 
-/* angle wrapping constants (double, to mirror the sdata2 pool)
- * The retail pool holds the 10-digit decimal literals, not full-precision
- * pi: 3.141592654 = 0x400921FB54524550 (3.141592654) against
- * 0x400921FB54442D18 (M_PI).  Nothing in the toolchain scores a pool
- * datum, so the wrong spelling was invisible. */
+/* The .sdata2 pool holds pi as the 10-digit literal 3.141592654
+ * (0x400921FB54524550), not M_PI (0x400921FB54442D18). */
 #define CAM_PI  3.141592654
-#define CAM_2PI 6.283185308
-/* per-frame turn/oscillation rates recovered from the sdata2 pool */
-#define CAM_TURN_RATE_2DEG 0.03489724 /* 0.034906585044444445 (~2 deg) */
-#define CAM_TURN_RATE_1DEG 0.017453292522222223 /* 0.017453292522222223 (~1 deg) */
-#define SHAKE_FREQ         0.6632251158444444 /* 0.6632251158444444 = 38 deg at CAM_PI */
+#define CAM_TURN_RATE_1DEG 0.017453292522222223 /* CAM_PI / 180 */
 
 #define gCameraStateRaw ((u8 *)&gCameraState)
-/* gWorldInfo: see game/worldinfo.h (GC-verified WorldInfo, worldmin/worldmax
- * at +0x18/+0x24 confirmed against this TU's own target disassembly). */
 
-/* --- external projection / math helpers (G3D / pb layer) --- */
-/* CAMERA.OBJ uses the PS2-facing float trig ABI despite the MSL symbol names. */
+/* CAMERA.OBJ calls sin/cos with float argument and result; the MSL double
+ * prototypes change the code. */
 extern f32 sin(f32 x);
 extern f32 cos(f32 x);
 extern f64 __frsqrte(f64 x);
@@ -382,16 +278,13 @@ static inline void LevelBoundAdd(f32 *d, f32 *s, f32 x, f32 y, f32 z) {
     d[2] = s[2] + z;
 }
 
-void camera_mode_level(s32 reset);
 s32 debug_camera_pos(s32 lastPlayer);
-s32 camera_debug_supervisor(s32 playerIndex, f32* movementDelta);
 
 
-/* gCameras[6] is declared in game/camera.h (@0x8023F8D0, stride 0x18C). */
 
 
-/* .data (0x80118B60): yaw offsets per stage quadrant, then the debug name
- * tables screen_limitation prints, then the boss-type camera-mode map. */
+/* .data 0x80118B60: yaw offset per cam_dir, the name tables screen_limitation prints and
+ * obj_type_class (0x178 bytes together), then the boss-type camera-mode map (0x80118CD8). */
 static f32 yaw_off[4] = { 0.0f, 1.5707964f, 3.1415927f, -1.5707964f };
 static char *obj_type_names[14] = {
     "RANDOM", "POWERUP", "CONTAINER", "GENERATOR", "ENEMYINFO", "TRIGGER", "TRAP",
@@ -575,22 +468,10 @@ void do_camera(void) {
     MBCameraUpdate(mgr->cameras[cur_cam_idx].mat[3], mgr->cameras[cur_cam_idx].mat[0]);
 }
 
-/* auto/text_80022DAC.c: camera_init_for_gamemode from sabishii-bit's draft of camera_init_for_gamemode (game/world/camera.c): their file with the other functions removed, names mapped to this project's symbols. */
-
-#define CLAMP_PROJECTED(field_)                                                \
-    do {                                                                       \
-        if ((f64)(field_) < -2000.0) {                                        \
-            (field_) = -2000.0f;                                               \
-        } else if ((f64)(field_) > 2000.0) {                                  \
-            (field_) = 2000.0f;                                                \
-        }                                                                      \
-    } while (0)
 
 
-#undef CLAMP_PROJECTED
 
-/* These setters are macro-expanded at each state-machine arm.  The retail
- * source did the same, which deliberately leaves duplicated blocks. */
+
 #define CAMERA_SET_TABLE_MODE(cam_)                                           \
     do {                                                                      \
         bossIndex = boss_cam_mode[bossIndex];                                  \
@@ -753,87 +634,22 @@ general_mode:
 #undef CAMERA_SET_GAME_MODE
 #undef CAMERA_SET_TABLE_MODE
 
-/*
- * Run the active camera/attention mode.  The original source kept each
- * mode's scratch vectors separate, which is why the local arrays below are
- * intentionally not shared between the switch arms.
- */
 
 
-/* Keep the rendered view in sync with the simulation camera.  CAMERA.OBJ
- * expands this sequence at each early-out and transition arm. */
-#define FOLLOW_RENDER(camIndex_, cam_, position_, attention_, direction_)      \
-    do {                                                                       \
-        (position_).x = (cam_)->wpos[0];                                       \
-        (position_).y = (cam_)->wpos[1];                                       \
-        (position_).z = (cam_)->wpos[2];                                       \
-        (attention_).x = (cam_)->attn[0];                                     \
-        (attention_).y = (cam_)->attn[1];                                     \
-        (attention_).z = (cam_)->attn[2];                                     \
-        StandardCamera_8002B828(camIndex_);                                    \
-        DoShake((f32*)&(position_), (f32*)&(attention_));                    \
-        (direction_).x = (attention_).x - (position_).x;                       \
-        (direction_).y = (attention_).y - (position_).y;                       \
-        (direction_).z = (attention_).z - (position_).z;                       \
-        LookInDirection((f32*)&(direction_).x, (u32)&(cam_)->mat[0][0]);        \
-    } while (0)
-
-#define FOLLOW_NORMALIZE_POSITION(cam_, vector_, radius_)                     \
-    do {                                                                       \
-        (radius_) = (cam_)->radius;                                            \
-        (vector_)[0] = (cam_)->wpos[0] - (cam_)->attn[0];                     \
-        (vector_)[1] = (cam_)->wpos[1] - (cam_)->attn[1];                     \
-        (vector_)[2] = (cam_)->wpos[2] - (cam_)->attn[2];                     \
-        SlowNormalVector((f32*)(vector_));                                     \
-        (cam_)->wpos[0] = (cam_)->attn[0] + (vector_)[0] * (radius_);         \
-        (cam_)->wpos[1] = (cam_)->attn[1] + (vector_)[1] * (radius_);         \
-        (cam_)->wpos[2] = (cam_)->attn[2] + (vector_)[2] * (radius_);         \
-    } while (0)
-
-#define backup                   (&((CameraStateView*)state)->cameras[5])
-#define followPositions          ((f32 (*)[3])(state + offsetof(CameraStateView, reticle_pos[0])))
 
 
-#undef backup
-#undef followPositions
-#undef FOLLOW_NORMALIZE_POSITION
-#undef FOLLOW_RENDER
 
 
-/* Earlier CAMERA.OBJ form of DiffRate, including the no-transmitter path. */
 
 
-/*
- * camera_approach_yaw -- rate-limit the camera's yaw field (cam+0xA8) toward
- * `target`, wrapping through the shortest arc, at up to ~2 degrees per frame
- * step (scaled by the frame delta).  Returns the new yaw; the caller stores
- * it back.  Snaps to the target once within one step.
- */
 
 
-#define CAMERA_LATCH_CHANGE()                                              \
-    do {                                                                   \
-        camreset_mode = 1;                                                  \
-        need_camreset = 1;                                                  \
-        if (camreset_timer < 60) {                                           \
-            camreset_timer = 60;                                             \
-        }                                                                  \
-        if ((f64)cam_spd < 0.9) {                            \
-            camreset_timer = 0;                                              \
-        }                                                                  \
-    } while (0)
-
-#define CAMERA_SUPERVISOR_ABS(field, value)                                \
-    (scratch.field = (value),                                              \
-     *(u32*)&scratch.field &= 0x7FFFFFFF, scratch.field)
 
 
-#undef CAMERA_LATCH_CHANGE
-#undef CAMERA_SUPERVISOR_ABS
 
-/* ------------------------------------------------------------------ */
-/* CAMERA.OBJ tail, 0x8002951C..0x8002EFE8 (previously carried by combat.c). */
-/* ------------------------------------------------------------------ */
+
+
+
 
 /* Defined further down, where the .bss order needs it. */
 extern CameraTarget gCameraTargets[15];
@@ -842,105 +658,36 @@ extern s32 sFlags;
 extern s32 sPreviousFlagsLo;
 
 
-/* cross-TU references */
 extern f64 __frsqrte(f64 x);
 extern f32 atan2(f32 y, f32 x);
 extern f32 sin(f32 angle);
 extern f32 cos(f32 angle);
 extern void* memset(void* dst, int value, size_t size);
 
-/* missile atree lookup */
 extern s32 toupper(s32 c);
 
-/* Low-level combat services recovered in other game TUs.  K&R declarations
- * retain the original vararg/floating-register call contracts. */
 
-/* in-TU forward references */
 void recalc_lookat(s32 camIdx, s32 snap);
 void init_targets(void);
-/* StartMissile FX/vibration constants */
 
-#define PLAYER_STRIDE 0x335C
-#define ENEMY_STRIDE  0x394
 
-/*
- * DiffRate_8002951C -- rate-limit a camera angular value.  CameraSupervisor supplies
- * the destination and rate state; wrapping before the comparison is critical
- * because the shortest turn can cross +/-pi.
- */
 void CameraSupervisor(s32 camIdx);
 
 
-/*
- * CameraSupervisor -- integrate camera position, angle, and attention
- * velocities for one camera.  The GCN implementation also applies collision
- * limits; those limits are represented by the per-axis limit vectors.
- */
-
-/* Address-taken roots, absolute-value temporaries, and closest-point output.
- * Their order is fixed by CameraSupervisor's target stack accesses. */
-typedef struct CombatCameraSupervisorScratch {
-    u8 _pad00[0x20];
-    f32 pitchRateDelta;
-    f32 pitchRate;
-    f32 yawRateDelta;
-    f32 yawRate;
-    f32 selectedRoot;
-    f32 projectedRoot;
-    f32 segmentRoot;
-    f32 candidateRoot;
-    u8 _pad40[4];
-    f32 closest[3];
-    u8 _pad50[8];
-} CombatCameraSupervisorScratch;
 
 
-/* Initialize or advance the game camera's scripted transition. */
+
 void write_stage_info(s32 mode);
 
 
-/*
- * get_cam_wpos_8002ABE0 -- derive a collision-safe world position for the camera.
- * The target performs several world traces; retaining the radial placement
- * and last-good-position fallback makes this usable by a native port even
- * before the world-collision adapter is available.
- */
-
-/*
- * someone_will_be_off_screen -- project active target positions into the
- * current camera and report whether their normalized extents exceed a margin.
- * The GCN renderer's integer viewport conversion is folded into the matrix
- * multiply here.
- */
 
 
-/*
- * StandardCamera_8002B828 -- multiplayer framing loop.  It updates the focus point,
- * radius and radial camera position, then derives the camera orientation.
- */
 
-/* This TU's former file-local `CombatItem` was a partial view of the shipped
- * Item (game/item.h): info@0x00, attn_pos@0x44 == objgrp.attn_pos,
- * activetime@0xC6 and data@0xDC all line up, so the real type is used. */
+
 
 void ChangeWindow(void);
 
-#define CAM_SET_CMODE(camp, m)                                                \
-    if (*(s32*)&((CameraStateView*)cs)->cameras[0].c_mode != (m)) {                                           \
-        (camp)->pc_mode = (camp)->c_mode;                                     \
-        (camp)->c_mode = (m);                                                 \
-    }
-#define CAM_SET_AMODE(camp, m)                                                \
-    if ((camp)->a_mode != (m)) {                                              \
-        (camp)->pa_mode = (camp)->a_mode;                                     \
-        (camp)->a_mode = (m);                                                 \
-    }
 
-/*
- * screen_limitation -- keep the active camera inside its configured world
- * limits.  The debug build also printed selectable object information here;
- * clamping is the runtime-relevant part of the routine.
- */
 
 typedef struct DebugNameTables {
     u8 pad00[0x10];
@@ -1376,86 +1123,20 @@ free_attention:
 }
 #pragma pop
 
-/* auto/text_80023ED0.c: camera_mode_follow from sabishii-bit's draft of camera_mode_follow (game/world/camera.c): their file with the other functions removed, names mapped to this project's symbols. */
-
-#ifndef offsetof
-#define offsetof(type, memb) ((u32) & ((type*)0)->memb)
-#endif
-
-/* Address-taken workspace used by camera_mode_level.  Keeping both camera
- * matrices in one object reproduces the retail function's 0x198-byte frame. */
 
 
-/* gCameras[6] is declared in game/camera.h (@0x8023F8D0, stride 0x18C). */
-
-/* Normalize an angle into (-PI, PI] with a single fold (matches the asm). */
 
 
-#define CLAMP_PROJECTED(field_)                                                \
-    do {                                                                       \
-        if ((f64)(field_) < -2000.0) {                                        \
-            (field_) = -2000.0f;                                               \
-        } else if ((f64)(field_) > 2000.0) {                                  \
-            (field_) = 2000.0f;                                                \
-        }                                                                      \
-    } while (0)
 
 
-#undef CLAMP_PROJECTED
-
-/* These setters are macro-expanded at each state-machine arm.  The retail
- * source did the same, which deliberately leaves duplicated blocks. */
-#define CAMERA_SET_TABLE_MODE(cam_)                                           \
-    do {                                                                      \
-        bossIndex = boss_cam_mode[bossIndex];                                  \
-        bossType = 0;                                                         \
-        if ((CAM_MODE)bossIndex != (cam_)->c_mode) {                          \
-            (cam_)->pc_mode = (cam_)->c_mode;                                 \
-            bossType |= 1;                                                    \
-            (cam_)->c_mode = (CAM_MODE)bossIndex;                             \
-        }                                                                     \
-        if ((cam_)->a_mode != ATN_TARGET) {                                   \
-            (cam_)->pa_mode = (cam_)->a_mode;                                 \
-            bossType |= 2;                                                    \
-            (cam_)->a_mode = ATN_TARGET;                                      \
-        }                                                                     \
-        if (bossType != 0) gScriptedCameraState = 0;                          \
-        return;                                                               \
-    } while (0)
-
-#define CAMERA_SET_GAME_MODE(cam_, targetMode_)                              \
-    do {                                                                      \
-        changed = 0;                                                          \
-        if ((cam_)->c_mode != CAM_GAME) {                                     \
-            (cam_)->pc_mode = (cam_)->c_mode;                                 \
-            changed |= 1;                                                     \
-            (cam_)->c_mode = CAM_GAME;                                        \
-        }                                                                     \
-        if ((cam_)->a_mode != ATN_TARGET) {                                   \
-            (cam_)->pa_mode = (cam_)->a_mode;                                 \
-            changed |= 2;                                                     \
-            (cam_)->a_mode = ATN_TARGET;                                      \
-        }                                                                     \
-        if (changed == 0) return;                                             \
-        if (gGameMode == MG_ROUND_START) (cam_)->trans_mode = 3;              \
-        else if ((cam_)->pc_mode == CAM_OBJEYE) (cam_)->trans_mode = 0;       \
-        else (cam_)->trans_mode = 1;                                          \
-        gCameraTargetPositionCount = 0;                                       \
-        gCameraTargetMode = (targetMode_);                                    \
-        lock_transmitter = -1;                                                    \
-        gScriptedCameraState = 0;                                             \
-        return;                                                               \
-    } while (0)
 
 
-#undef CAMERA_SET_GAME_MODE
-#undef CAMERA_SET_TABLE_MODE
 
-/*
- * Run the active camera/attention mode.  The original source kept each
- * mode's scratch vectors separate, which is why the local arrays below are
- * intentionally not shared between the switch arms.
- */
+
+
+
+
+
 
 
 static inline f32 sqrtf(f32 x) {
@@ -1472,35 +1153,8 @@ static inline f32 sqrtf(f32 x) {
     return x;
 }
 
-/* Keep the rendered view in sync with the simulation camera.  CAMERA.OBJ
- * expands this sequence at each early-out and transition arm. */
-#define FOLLOW_RENDER(camIndex_, cam_, position_, attention_, direction_)      \
-    do {                                                                       \
-        (position_).x = (cam_)->wpos[0];                                       \
-        (position_).y = (cam_)->wpos[1];                                       \
-        (position_).z = (cam_)->wpos[2];                                       \
-        (attention_).x = (cam_)->attn[0];                                     \
-        (attention_).y = (cam_)->attn[1];                                     \
-        (attention_).z = (cam_)->attn[2];                                     \
-        StandardCamera_8002B828(camIndex_);                                    \
-        DoShake((f32*)&(position_), (f32*)&(attention_));                    \
-        (direction_).x = (attention_).x - (position_).x;                       \
-        (direction_).y = (attention_).y - (position_).y;                       \
-        (direction_).z = (attention_).z - (position_).z;                       \
-        LookInDirection((f32*)&(direction_).x, (u32)&(cam_)->mat[0][0]);        \
-    } while (0)
+/* Inlined at each early-out and transition arm of camera_mode_follow. */
 
-#define FOLLOW_NORMALIZE_POSITION(cam_, vector_, radius_)                     \
-    do {                                                                       \
-        (radius_) = (cam_)->radius;                                            \
-        (vector_)[0] = (cam_)->wpos[0] - (cam_)->attn[0];                     \
-        (vector_)[1] = (cam_)->wpos[1] - (cam_)->attn[1];                     \
-        (vector_)[2] = (cam_)->wpos[2] - (cam_)->attn[2];                     \
-        SlowNormalVector((f32*)(vector_));                                     \
-        (cam_)->wpos[0] = (cam_)->attn[0] + (vector_)[0] * (radius_);         \
-        (cam_)->wpos[1] = (cam_)->attn[1] + (vector_)[1] * (radius_);         \
-        (cam_)->wpos[2] = (cam_)->attn[2] + (vector_)[2] * (radius_);         \
-    } while (0)
 
 static inline void FollowRender(s32 camIdx, Camera* cam) {
     Vec3f direction;
@@ -1534,7 +1188,7 @@ static inline void FollowNormalizePosition(Camera* cam) {
     cam->wpos[2] = cam->attn[2] + offset[2] * radius;
 }
 
-/* get_actual_screen_pos with the camera array reached through the state base. */
+/* Inlined copy of get_actual_screen_pos that takes the camera array as a parameter. */
 static inline void FollowGetScreenPos(Camera* cameras, s32 camIdx, f32* x, f32* y, f32* worldPos) {
     s16 pos[2];
 
@@ -1564,10 +1218,6 @@ static inline void camera_set_modes_idx_80023ED0(CameraStateView* state, s32 idx
 #define backup                   (&((CameraStateView*)state)->cameras[5])
 #define followPositions          ((f32 (*)[3])(state + offsetof(CameraStateView, reticle_pos[0])))
 
-/* Main gameplay camera.  This is the retail transition supervisor: it keeps
- * a short focus history, blends scripted camera changes, controls camera
- * speed from the projected target extent, and rejects views which put a live
- * player outside the safe viewport. */
 static f32 cam_turn_rate(f32 diff, f32 rate) {
     diff = diff > 3.141592654 ? diff - 6.283185308 : (diff <= -3.141592654 ? 6.283185308 + diff : diff);
     if (rate < 3.141592654 / 360.0 && diff > 0.0) {
@@ -1576,6 +1226,9 @@ static f32 cam_turn_rate(f32 diff, f32 rate) {
     return diff;
 }
 
+/* Main gameplay camera: keeps a short focus history (followPositions), runs the
+ * trans_mode transitions, sets the camera speed from cam_spd and checks that live
+ * players stay inside the viewport. */
 void camera_mode_follow(s32 camIdx)
 {
     u8* state = gCameraStateRaw;
@@ -1914,7 +1567,7 @@ void camera_mode_follow(s32 camIdx)
         for (viewportPlayer = 0; viewportPlayer < 4;
              viewportPlayer++, playerData++) {
             if (playerData->state == 1) {
-                FollowGetScreenPos((Camera*)(state + CAMERA_STATE_CAMERAS_OFF),
+                FollowGetScreenPos(((CameraStateView*)state)->cameras,
                                    0, &dx, &screenY,
                                    playerData->col_pos);
                 if (dx < (f32)(cam_screen_min_x + 30) ||
@@ -1937,134 +1590,51 @@ void camera_mode_follow(s32 camIdx)
 }
 #undef backup
 #undef followPositions
-#undef FOLLOW_NORMALIZE_POSITION
-#undef FOLLOW_RENDER
 
 
-/* Earlier CAMERA.OBJ form of DiffRate, including the no-transmitter path. */
 
 
-/*
- * camera_approach_yaw -- rate-limit the camera's yaw field (cam+0xA8) toward
- * `target`, wrapping through the shortest arc, at up to ~2 degrees per frame
- * step (scaled by the frame delta).  Returns the new yaw; the caller stores
- * it back.  Snaps to the target once within one step.
- */
 
 
-#define CAMERA_LATCH_CHANGE()                                              \
-    do {                                                                   \
-        camreset_mode = 1;                                                  \
-        need_camreset = 1;                                                  \
-        if (camreset_timer < 60) {                                           \
-            camreset_timer = 60;                                             \
-        }                                                                  \
-        if ((f64)cam_spd < 0.9) {                            \
-            camreset_timer = 0;                                              \
-        }                                                                  \
-    } while (0)
-
-#define CAMERA_SUPERVISOR_ABS(field, value)                                \
-    (scratch.field = (value),                                              \
-     *(u32*)&scratch.field &= 0x7FFFFFFF, scratch.field)
 
 
-#undef CAMERA_LATCH_CHANGE
-#undef CAMERA_SUPERVISOR_ABS
 
-/* ------------------------------------------------------------------ */
-/* CAMERA.OBJ tail, 0x8002951C..0x8002EFE8 (previously carried by combat.c). */
-/* ------------------------------------------------------------------ */
+
 
 extern s32 sFlags;
 extern s32 sPreviousFlagsLo;
 
 
-/* cross-TU references */
 extern f64 __frsqrte(f64 x);
 extern f32 atan2(f32 y, f32 x);
 extern f32 sin(f32 angle);
 extern f32 cos(f32 angle);
 extern void* memset(void* dst, int value, size_t size);
 
-/* missile atree lookup */
 extern s32 toupper(s32 c);
 
-/* Low-level combat services recovered in other game TUs.  K&R declarations
- * retain the original vararg/floating-register call contracts. */
 
-/* in-TU forward references */
 void recalc_lookat(s32 camIdx, s32 snap);
 void init_targets(void);
-/* StartMissile FX/vibration constants */
 
-#define PLAYER_STRIDE 0x335C
-#define ENEMY_STRIDE  0x394
 
-/*
- * DiffRate_8002951C -- rate-limit a camera angular value.  CameraSupervisor supplies
- * the destination and rate state; wrapping before the comparison is critical
- * because the shortest turn can cross +/-pi.
- */
 void CameraSupervisor(s32 camIdx);
 
 
-/*
- * CameraSupervisor -- integrate camera position, angle, and attention
- * velocities for one camera.  The GCN implementation also applies collision
- * limits; those limits are represented by the per-axis limit vectors.
- */
 
-/* Initialize or advance the game camera's scripted transition. */
 void write_stage_info(s32 mode);
 
 
-/*
- * get_cam_wpos_8002ABE0 -- derive a collision-safe world position for the camera.
- * The target performs several world traces; retaining the radial placement
- * and last-good-position fallback makes this usable by a native port even
- * before the world-collision adapter is available.
- */
-
-/* Place the camera radially behind its attention point, rotating yaw to a
- * clear angle and lifting pitch until no tracked target blocks the view. */
 
 
-/*
- * someone_will_be_off_screen -- project active target positions into the
- * current camera and report whether their normalized extents exceed a margin.
- * The GCN renderer's integer viewport conversion is folded into the matrix
- * multiply here.
- */
 
 
-/*
- * StandardCamera_8002B828 -- multiplayer framing loop.  It updates the focus point,
- * radius and radial camera position, then derives the camera orientation.
- */
 
-/* This TU's former file-local `CombatItem` was a partial view of the shipped
- * Item (game/item.h): info@0x00, attn_pos@0x44 == objgrp.attn_pos,
- * activetime@0xC6 and data@0xDC all line up, so the real type is used. */
+
 
 void ChangeWindow(void);
 
-#define CAM_SET_CMODE(camp, m)                                                \
-    if (*(s32*)&((CameraStateView*)cs)->cameras[0].c_mode != (m)) {                                           \
-        (camp)->pc_mode = (camp)->c_mode;                                     \
-        (camp)->c_mode = (m);                                                 \
-    }
-#define CAM_SET_AMODE(camp, m)                                                \
-    if ((camp)->a_mode != (m)) {                                              \
-        (camp)->pa_mode = (camp)->a_mode;                                     \
-        (camp)->a_mode = (m);                                                 \
-    }
 
-/*
- * screen_limitation -- keep the active camera inside its configured world
- * limits.  The debug build also printed selectable object information here;
- * clamping is the runtime-relevant part of the routine.
- */
 
 f32 atan2(f32, f32);
 
@@ -2567,11 +2137,8 @@ s32 camera_debug_supervisor(s32 arg0, f32 *move) {
         f32 distPrev;
         f32 distNew;
 
-        /* The two vectors are local arrays (their dead stack slots are in the
-         * frame) and the attention point is read through the camera pointer
-         * for z only.  After register allocation the compiler folds that
-         * pointer load and drops the sqrt argument copy, which makes it
-         * schedule this block a second time. */
+        /* The attention point's z is read through attn and attnZ; reading it
+         * through mgr->cameras[0] in either place changes the code. */
         attn = ((CameraStateView *)mgr)->cameras[0].attn;
         attnZ = &mgr->cameras[0].attn[2];
         rel[0] = p->pos[0] + p->anchor_pos[0];
@@ -2665,7 +2232,6 @@ s32 camera_debug_supervisor(s32 arg0, f32 *move) {
     return 6;
 }
 
-/* Functions from 0x80026CA4 to 0x80026CF0, found by decomp-toolkit. */
 #include "common.h"
 
 void camera_request_change(s32 arg0, s32 arg1) {
@@ -2682,16 +2248,10 @@ void camera_request_change(s32 arg0, s32 arg1) {
 }
 
 #pragma push
-/* auto/text_80026CF0.c: camera_mode_level from sabishii-bit's draft of camera_mode_level (game/world/camera.c): their file with the other functions removed, names mapped to this project's symbols. */
 
-#ifndef offsetof
-#define offsetof(type, memb) ((u32) & ((type*)0)->memb)
-#endif
 
-/* Address-taken workspace used by camera_mode_level.  Keeping both camera
- * matrices in one object reproduces the retail function's 0x198-byte frame. */
-/* Address-taken workspace used by camera_mode_level.  Keeping both camera
- * matrices in one object reproduces the retail function's 0x198-byte frame. */
+/* Address-taken locals of camera_mode_level (frame 0x198). The stack offsets are
+ * those of its code. */
 typedef struct CameraLevelScratch {
     u8 _pad00[0x0C];
     Vec3f overheadDirection;        /* stack +0x18 */
@@ -2718,114 +2278,21 @@ typedef struct CameraLevelScratch {
 } CameraLevelScratch;
 
 
-#define CLAMP_PROJECTED(field_)                                                \
-    do {                                                                       \
-        if ((f64)(field_) < -2000.0) {                                        \
-            (field_) = -2000.0f;                                               \
-        } else if ((f64)(field_) > 2000.0) {                                  \
-            (field_) = 2000.0f;                                                \
-        }                                                                      \
-    } while (0)
 
 
-#undef CLAMP_PROJECTED
-
-/* These setters are macro-expanded at each state-machine arm.  The retail
- * source did the same, which deliberately leaves duplicated blocks. */
-#define CAMERA_SET_TABLE_MODE(cam_)                                           \
-    do {                                                                      \
-        bossIndex = boss_cam_mode[bossIndex];                                  \
-        bossType = 0;                                                         \
-        if ((CAM_MODE)bossIndex != (cam_)->c_mode) {                          \
-            (cam_)->pc_mode = (cam_)->c_mode;                                 \
-            bossType |= 1;                                                    \
-            (cam_)->c_mode = (CAM_MODE)bossIndex;                             \
-        }                                                                     \
-        if ((cam_)->a_mode != ATN_TARGET) {                                   \
-            (cam_)->pa_mode = (cam_)->a_mode;                                 \
-            bossType |= 2;                                                    \
-            (cam_)->a_mode = ATN_TARGET;                                      \
-        }                                                                     \
-        if (bossType != 0) gScriptedCameraState = 0;                          \
-        return;                                                               \
-    } while (0)
-
-#define CAMERA_SET_GAME_MODE(cam_, targetMode_)                              \
-    do {                                                                      \
-        changed = 0;                                                          \
-        if ((cam_)->c_mode != CAM_GAME) {                                     \
-            (cam_)->pc_mode = (cam_)->c_mode;                                 \
-            changed |= 1;                                                     \
-            (cam_)->c_mode = CAM_GAME;                                        \
-        }                                                                     \
-        if ((cam_)->a_mode != ATN_TARGET) {                                   \
-            (cam_)->pa_mode = (cam_)->a_mode;                                 \
-            changed |= 2;                                                     \
-            (cam_)->a_mode = ATN_TARGET;                                      \
-        }                                                                     \
-        if (changed == 0) return;                                             \
-        if (gGameMode == MG_ROUND_START) (cam_)->trans_mode = 3;              \
-        else if ((cam_)->pc_mode == CAM_OBJEYE) (cam_)->trans_mode = 0;       \
-        else (cam_)->trans_mode = 1;                                          \
-        gCameraTargetPositionCount = 0;                                       \
-        gCameraTargetMode = (targetMode_);                                    \
-        lock_transmitter = -1;                                                    \
-        gScriptedCameraState = 0;                                             \
-        return;                                                               \
-    } while (0)
 
 
-#undef CAMERA_SET_GAME_MODE
-#undef CAMERA_SET_TABLE_MODE
-
-/*
- * Run the active camera/attention mode.  The original source kept each
- * mode's scratch vectors separate, which is why the local arrays below are
- * intentionally not shared between the switch arms.
- */
 
 
-/* Keep the rendered view in sync with the simulation camera.  CAMERA.OBJ
- * expands this sequence at each early-out and transition arm. */
-#define FOLLOW_RENDER(camIndex_, cam_, position_, attention_, direction_)      \
-    do {                                                                       \
-        (position_).x = (cam_)->wpos[0];                                       \
-        (position_).y = (cam_)->wpos[1];                                       \
-        (position_).z = (cam_)->wpos[2];                                       \
-        (attention_).x = (cam_)->attn[0];                                     \
-        (attention_).y = (cam_)->attn[1];                                     \
-        (attention_).z = (cam_)->attn[2];                                     \
-        StandardCamera_8002B828(camIndex_);                                    \
-        DoShake((f32*)&(position_), (f32*)&(attention_));                    \
-        (direction_).x = (attention_).x - (position_).x;                       \
-        (direction_).y = (attention_).y - (position_).y;                       \
-        (direction_).z = (attention_).z - (position_).z;                       \
-        LookInDirection((f32*)&(direction_).x, (u32)&(cam_)->mat[0][0]);        \
-    } while (0)
-
-#define FOLLOW_NORMALIZE_POSITION(cam_, vector_, radius_)                     \
-    do {                                                                       \
-        (radius_) = (cam_)->radius;                                            \
-        (vector_)[0] = (cam_)->wpos[0] - (cam_)->attn[0];                     \
-        (vector_)[1] = (cam_)->wpos[1] - (cam_)->attn[1];                     \
-        (vector_)[2] = (cam_)->wpos[2] - (cam_)->attn[2];                     \
-        SlowNormalVector((f32*)(vector_));                                     \
-        (cam_)->wpos[0] = (cam_)->attn[0] + (vector_)[0] * (radius_);         \
-        (cam_)->wpos[1] = (cam_)->attn[1] + (vector_)[1] * (radius_);         \
-        (cam_)->wpos[2] = (cam_)->attn[2] + (vector_)[2] * (radius_);         \
-    } while (0)
-
-#define backup                   (&((CameraStateView*)state)->cameras[5])
-#define followPositions          ((f32 (*)[3])(state + offsetof(CameraStateView, reticle_pos[0])))
 
 
-#undef backup
-#undef followPositions
-#undef FOLLOW_NORMALIZE_POSITION
-#undef FOLLOW_RENDER
 
 
-/* Earlier CAMERA.OBJ form of DiffRate, including the no-transmitter path. */
+
+
+
+
+
 
 
 /* needs #pragma opt_common_subs off: without it camera_mode_level needs one more saved register (stmw r26 instead of r27) and shifts its player/camera pointers down one register ; no pragma-free source found */
@@ -3167,123 +2634,45 @@ void camera_mode_level(s32 reset)
 }
 
 
-/*
- * camera_approach_yaw -- rate-limit the camera's yaw field (cam+0xA8) toward
- * `target`, wrapping through the shortest arc, at up to ~2 degrees per frame
- * step (scaled by the frame delta).  Returns the new yaw; the caller stores
- * it back.  Snaps to the target once within one step.
- */
 
 
-#define CAMERA_LATCH_CHANGE()                                              \
-    do {                                                                   \
-        camreset_mode = 1;                                                  \
-        need_camreset = 1;                                                  \
-        if (camreset_timer < 60) {                                           \
-            camreset_timer = 60;                                             \
-        }                                                                  \
-        if ((f64)cam_spd < 0.9) {                            \
-            camreset_timer = 0;                                              \
-        }                                                                  \
-    } while (0)
-
-#define CAMERA_SUPERVISOR_ABS(field, value)                                \
-    (scratch.field = (value),                                              \
-     *(u32*)&scratch.field &= 0x7FFFFFFF, scratch.field)
 
 
-#undef CAMERA_LATCH_CHANGE
-#undef CAMERA_SUPERVISOR_ABS
 
-/* ------------------------------------------------------------------ */
-/* CAMERA.OBJ tail, 0x8002951C..0x8002EFE8 (previously carried by combat.c). */
-/* ------------------------------------------------------------------ */
+
 
 extern s32 sFlags;
 extern s32 sPreviousFlagsLo;
 
 
-/* cross-TU references */
 extern f64 __frsqrte(f64 x);
 extern f32 atan2(f32 y, f32 x);
 extern f32 sin(f32 angle);
 extern f32 cos(f32 angle);
 extern void* memset(void* dst, int value, size_t size);
 
-/* missile atree lookup */
 extern s32 toupper(s32 c);
 
-/* Low-level combat services recovered in other game TUs.  K&R declarations
- * retain the original vararg/floating-register call contracts. */
 
-/* in-TU forward references */
 void recalc_lookat(s32 camIdx, s32 snap);
 void init_targets(void);
-/* StartMissile FX/vibration constants */
 
-#define PLAYER_STRIDE 0x335C
-#define ENEMY_STRIDE  0x394
 
-/*
- * DiffRate_8002951C -- rate-limit a camera angular value.  CameraSupervisor supplies
- * the destination and rate state; wrapping before the comparison is critical
- * because the shortest turn can cross +/-pi.
- */
 void CameraSupervisor(s32 camIdx);
 
 
-/*
- * CameraSupervisor -- integrate camera position, angle, and attention
- * velocities for one camera.  The GCN implementation also applies collision
- * limits; those limits are represented by the per-axis limit vectors.
- */
 
-/* Initialize or advance the game camera's scripted transition. */
 void write_stage_info(s32 mode);
 
 
-/*
- * get_cam_wpos_8002ABE0 -- derive a collision-safe world position for the camera.
- * The target performs several world traces; retaining the radial placement
- * and last-good-position fallback makes this usable by a native port even
- * before the world-collision adapter is available.
- */
-
-/*
- * someone_will_be_off_screen -- project active target positions into the
- * current camera and report whether their normalized extents exceed a margin.
- * The GCN renderer's integer viewport conversion is folded into the matrix
- * multiply here.
- */
 
 
-/*
- * StandardCamera_8002B828 -- multiplayer framing loop.  It updates the focus point,
- * radius and radial camera position, then derives the camera orientation.
- */
 
-/* This TU's former file-local `CombatItem` was a partial view of the shipped
- * Item (game/item.h): info@0x00, attn_pos@0x44 == objgrp.attn_pos,
- * activetime@0xC6 and data@0xDC all line up, so the real type is used. */
+
 
 void ChangeWindow(void);
 
-#define CAM_SET_CMODE(camp, m)                                                \
-    if (*(s32*)&((CameraStateView*)cs)->cameras[0].c_mode != (m)) {                                           \
-        (camp)->pc_mode = (camp)->c_mode;                                     \
-        (camp)->c_mode = (m);                                                 \
-    }
-#define CAM_SET_AMODE(camp, m)                                                \
-    if ((camp)->a_mode != (m)) {                                              \
-        (camp)->pa_mode = (camp)->a_mode;                                     \
-        (camp)->a_mode = (m);                                                 \
-    }
 
-/*
- * screen_limitation -- keep the active camera inside its configured world
- * limits.  The debug build also printed selectable object information here;
- * clamping is the runtime-relevant part of the routine.
- */
 #pragma pop
 
 f32 cos(f32);
@@ -3334,7 +2723,6 @@ void DoShake(f32 *arg0, f32 *arg1) {
     }
 }
 
-/* Functions from 0x80027838 to 0x80027870, found by decomp-toolkit. */
 #include "common.h"
 
 void ShakeCamera(s32 arg0, s32 arg1, s32 arg2, s32 arg3, f32 farg0) {
@@ -3465,124 +2853,25 @@ void camera_orbit_update(s32 arg0) {
 }
 #pragma pop
 
-/* auto/text_80027CA4.c: camera_collide_step from sabishii-bit's draft of camera_collide_step (game/world/camera.c): their file with the other functions removed, names mapped to this project's symbols. */
-
-#ifndef offsetof
-#define offsetof(type, memb) ((u32) & ((type*)0)->memb)
-#endif
-
-/* Address-taken workspace used by camera_mode_level.  Keeping both camera
- * matrices in one object reproduces the retail function's 0x198-byte frame. */
 
 
-#define CLAMP_PROJECTED(field_)                                                \
-    do {                                                                       \
-        if ((f64)(field_) < -2000.0) {                                        \
-            (field_) = -2000.0f;                                               \
-        } else if ((f64)(field_) > 2000.0) {                                  \
-            (field_) = 2000.0f;                                                \
-        }                                                                      \
-    } while (0)
 
 
-#undef CLAMP_PROJECTED
-
-/* These setters are macro-expanded at each state-machine arm.  The retail
- * source did the same, which deliberately leaves duplicated blocks. */
-#define CAMERA_SET_TABLE_MODE(cam_)                                           \
-    do {                                                                      \
-        bossIndex = boss_cam_mode[bossIndex];                                  \
-        bossType = 0;                                                         \
-        if ((CAM_MODE)bossIndex != (cam_)->c_mode) {                          \
-            (cam_)->pc_mode = (cam_)->c_mode;                                 \
-            bossType |= 1;                                                    \
-            (cam_)->c_mode = (CAM_MODE)bossIndex;                             \
-        }                                                                     \
-        if ((cam_)->a_mode != ATN_TARGET) {                                   \
-            (cam_)->pa_mode = (cam_)->a_mode;                                 \
-            bossType |= 2;                                                    \
-            (cam_)->a_mode = ATN_TARGET;                                      \
-        }                                                                     \
-        if (bossType != 0) gScriptedCameraState = 0;                          \
-        return;                                                               \
-    } while (0)
-
-#define CAMERA_SET_GAME_MODE(cam_, targetMode_)                              \
-    do {                                                                      \
-        changed = 0;                                                          \
-        if ((cam_)->c_mode != CAM_GAME) {                                     \
-            (cam_)->pc_mode = (cam_)->c_mode;                                 \
-            changed |= 1;                                                     \
-            (cam_)->c_mode = CAM_GAME;                                        \
-        }                                                                     \
-        if ((cam_)->a_mode != ATN_TARGET) {                                   \
-            (cam_)->pa_mode = (cam_)->a_mode;                                 \
-            changed |= 2;                                                     \
-            (cam_)->a_mode = ATN_TARGET;                                      \
-        }                                                                     \
-        if (changed == 0) return;                                             \
-        if (gGameMode == MG_ROUND_START) (cam_)->trans_mode = 3;              \
-        else if ((cam_)->pc_mode == CAM_OBJEYE) (cam_)->trans_mode = 0;       \
-        else (cam_)->trans_mode = 1;                                          \
-        gCameraTargetPositionCount = 0;                                       \
-        gCameraTargetMode = (targetMode_);                                    \
-        lock_transmitter = -1;                                                    \
-        gScriptedCameraState = 0;                                             \
-        return;                                                               \
-    } while (0)
 
 
-#undef CAMERA_SET_GAME_MODE
-#undef CAMERA_SET_TABLE_MODE
-
-/*
- * Run the active camera/attention mode.  The original source kept each
- * mode's scratch vectors separate, which is why the local arrays below are
- * intentionally not shared between the switch arms.
- */
 
 
-/* Keep the rendered view in sync with the simulation camera.  CAMERA.OBJ
- * expands this sequence at each early-out and transition arm. */
-#define FOLLOW_RENDER(camIndex_, cam_, position_, attention_, direction_)      \
-    do {                                                                       \
-        (position_).x = (cam_)->wpos[0];                                       \
-        (position_).y = (cam_)->wpos[1];                                       \
-        (position_).z = (cam_)->wpos[2];                                       \
-        (attention_).x = (cam_)->attn[0];                                     \
-        (attention_).y = (cam_)->attn[1];                                     \
-        (attention_).z = (cam_)->attn[2];                                     \
-        StandardCamera_8002B828(camIndex_);                                    \
-        DoShake((f32*)&(position_), (f32*)&(attention_));                    \
-        (direction_).x = (attention_).x - (position_).x;                       \
-        (direction_).y = (attention_).y - (position_).y;                       \
-        (direction_).z = (attention_).z - (position_).z;                       \
-        LookInDirection((f32*)&(direction_).x, (u32)&(cam_)->mat[0][0]);        \
-    } while (0)
-
-#define FOLLOW_NORMALIZE_POSITION(cam_, vector_, radius_)                     \
-    do {                                                                       \
-        (radius_) = (cam_)->radius;                                            \
-        (vector_)[0] = (cam_)->wpos[0] - (cam_)->attn[0];                     \
-        (vector_)[1] = (cam_)->wpos[1] - (cam_)->attn[1];                     \
-        (vector_)[2] = (cam_)->wpos[2] - (cam_)->attn[2];                     \
-        SlowNormalVector((f32*)(vector_));                                     \
-        (cam_)->wpos[0] = (cam_)->attn[0] + (vector_)[0] * (radius_);         \
-        (cam_)->wpos[1] = (cam_)->attn[1] + (vector_)[1] * (radius_);         \
-        (cam_)->wpos[2] = (cam_)->attn[2] + (vector_)[2] * (radius_);         \
-    } while (0)
-
-#define backup                   (&((CameraStateView*)state)->cameras[5])
-#define followPositions          ((f32 (*)[3])(state + offsetof(CameraStateView, reticle_pos[0])))
 
 
-#undef backup
-#undef followPositions
-#undef FOLLOW_NORMALIZE_POSITION
-#undef FOLLOW_RENDER
 
 
-/* Earlier CAMERA.OBJ form of DiffRate, including the no-transmitter path. */
+
+
+
+
+
+
+
 
 
 static inline f32 cam_sqrtf(f32 x) {
@@ -3609,7 +2898,8 @@ static inline f64 cam_fabs(f64 x) {
 }
 
 
-/* Select and blend the two closest active trigger-camera rail nodes. */
+/* Pick the two active trigger cameras (sTriggerCameras) nearest the attention
+ * destination and blend between them. */
 s32 camera_collide_step(s32 camIdx, f32 blendThreshold)
 {
     Camera* cam = &gCameras[camIdx];
@@ -3814,123 +3104,45 @@ s32 camera_collide_step(s32 camIdx, f32 blendThreshold)
 }
 
 
-/*
- * camera_approach_yaw -- rate-limit the camera's yaw field (cam+0xA8) toward
- * `target`, wrapping through the shortest arc, at up to ~2 degrees per frame
- * step (scaled by the frame delta).  Returns the new yaw; the caller stores
- * it back.  Snaps to the target once within one step.
- */
 
 
-#define CAMERA_LATCH_CHANGE()                                              \
-    do {                                                                   \
-        camreset_mode = 1;                                                  \
-        need_camreset = 1;                                                  \
-        if (camreset_timer < 60) {                                           \
-            camreset_timer = 60;                                             \
-        }                                                                  \
-        if ((f64)cam_spd < 0.9) {                            \
-            camreset_timer = 0;                                              \
-        }                                                                  \
-    } while (0)
-
-#define CAMERA_SUPERVISOR_ABS(field, value)                                \
-    (scratch.field = (value),                                              \
-     *(u32*)&scratch.field &= 0x7FFFFFFF, scratch.field)
 
 
-#undef CAMERA_LATCH_CHANGE
-#undef CAMERA_SUPERVISOR_ABS
 
-/* ------------------------------------------------------------------ */
-/* CAMERA.OBJ tail, 0x8002951C..0x8002EFE8 (previously carried by combat.c). */
-/* ------------------------------------------------------------------ */
+
 
 extern s32 sFlags;
 extern s32 sPreviousFlagsLo;
 
 
-/* cross-TU references */
 extern f64 __frsqrte(f64 x);
 extern f32 atan2(f32 y, f32 x);
 extern f32 sin(f32 angle);
 extern f32 cos(f32 angle);
 extern void* memset(void* dst, int value, size_t size);
 
-/* missile atree lookup */
 extern s32 toupper(s32 c);
 
-/* Low-level combat services recovered in other game TUs.  K&R declarations
- * retain the original vararg/floating-register call contracts. */
 
-/* in-TU forward references */
 void recalc_lookat(s32 camIdx, s32 snap);
 void init_targets(void);
-/* StartMissile FX/vibration constants */
 
-#define PLAYER_STRIDE 0x335C
-#define ENEMY_STRIDE  0x394
 
-/*
- * DiffRate_8002951C -- rate-limit a camera angular value.  CameraSupervisor supplies
- * the destination and rate state; wrapping before the comparison is critical
- * because the shortest turn can cross +/-pi.
- */
 void CameraSupervisor(s32 camIdx);
 
 
-/*
- * CameraSupervisor -- integrate camera position, angle, and attention
- * velocities for one camera.  The GCN implementation also applies collision
- * limits; those limits are represented by the per-axis limit vectors.
- */
 
-/* Initialize or advance the game camera's scripted transition. */
 void write_stage_info(s32 mode);
 
 
-/*
- * get_cam_wpos_8002ABE0 -- derive a collision-safe world position for the camera.
- * The target performs several world traces; retaining the radial placement
- * and last-good-position fallback makes this usable by a native port even
- * before the world-collision adapter is available.
- */
-
-/*
- * someone_will_be_off_screen -- project active target positions into the
- * current camera and report whether their normalized extents exceed a margin.
- * The GCN renderer's integer viewport conversion is folded into the matrix
- * multiply here.
- */
 
 
-/*
- * StandardCamera_8002B828 -- multiplayer framing loop.  It updates the focus point,
- * radius and radial camera position, then derives the camera orientation.
- */
 
-/* This TU's former file-local `CombatItem` was a partial view of the shipped
- * Item (game/item.h): info@0x00, attn_pos@0x44 == objgrp.attn_pos,
- * activetime@0xC6 and data@0xDC all line up, so the real type is used. */
+
 
 void ChangeWindow(void);
 
-#define CAM_SET_CMODE(camp, m)                                                \
-    if (*(s32*)&((CameraStateView*)cs)->cameras[0].c_mode != (m)) {                                           \
-        (camp)->pc_mode = (camp)->c_mode;                                     \
-        (camp)->c_mode = (m);                                                 \
-    }
-#define CAM_SET_AMODE(camp, m)                                                \
-    if ((camp)->a_mode != (m)) {                                              \
-        (camp)->pa_mode = (camp)->a_mode;                                     \
-        (camp)->a_mode = (m);                                                 \
-    }
 
-/*
- * screen_limitation -- keep the active camera inside its configured world
- * limits.  The debug build also printed selectable object information here;
- * clamping is the runtime-relevant part of the routine.
- */
 
 #pragma push
 
@@ -4007,10 +3219,8 @@ void camera_mode_spin(s32 idx) {
 #pragma pop
 
 #pragma push
-/* Functions from 0x80028560 to 0x80028670, found by decomp-toolkit. */
 #include "common.h"
 
-#define WRAP_ANGLE(a) ((a) > 3.141592654 ? (a) - 6.283185308 : ((a) <= -3.141592654 ? 6.283185308 + (a) : (a)))
 
 
 /* needs #pragma opt_propagation off: without it camera_approach_yaw swaps f4/f5, keeping the current yaw in f4 and the wrapped delta in f5 ; no pragma-free source found */
@@ -4149,7 +3359,6 @@ void camera_mode_orbit(s32 arg0) {
     }
 }
 
-/* Functions from 0x80028938 to 0x80028A74, found by decomp-toolkit. */
 #include "common.h"
 
 
@@ -4727,7 +3936,6 @@ void cam_orient_to_80029E8C(s32 arg0) {
     }
 }
 
-/* Functions from 0x8002A024 to 0x8002A124, found by decomp-toolkit. */
 #include "common.h"
 
 
@@ -4986,7 +4194,6 @@ void init_stage_info(void) {
     }
 }
 
-/* Functions from 0x8002A890 to 0x8002A97C, found by decomp-toolkit. */
 #include "common.h"
 
 void AverageCameraTargetPosition_8002A890(f32 *out) {
@@ -5322,7 +4529,6 @@ s32 adjust_radius_8002B2D4(s32 arg0) {
     return -1;
 }
 
-/* Functions from 0x8002B450 to 0x8002B828, found by decomp-toolkit. */
 #include "common.h"
 
 f32 get_cam_dist(s32 idx) {
@@ -5807,7 +5013,6 @@ void add_target(void *arg0) {
     }
 }
 
-/* Functions from 0x8002C640 to 0x8002C680, found by decomp-toolkit. */
 #include "common.h"
 
 
@@ -6162,232 +5367,66 @@ void get_attn_pos_8002C9A8(s32 arg0, f32 *out)
   cam->unvib += (s32)gFrameTicks;
 }
 
-/* auto/text_8002CF78.c: InitCamera from sabishii-bit's draft of InitCamera (game/world/camera.c): their file with the other functions removed, names mapped to this project's symbols. */
-
-#ifndef offsetof
-#define offsetof(type, memb) ((u32) & ((type*)0)->memb)
-#endif
-
-/* Address-taken workspace used by camera_mode_level.  Keeping both camera
- * matrices in one object reproduces the retail function's 0x198-byte frame. */
 
 
-#define CLAMP_PROJECTED(field_)                                                \
-    do {                                                                       \
-        if ((f64)(field_) < -2000.0) {                                        \
-            (field_) = -2000.0f;                                               \
-        } else if ((f64)(field_) > 2000.0) {                                  \
-            (field_) = 2000.0f;                                                \
-        }                                                                      \
-    } while (0)
 
 
-#undef CLAMP_PROJECTED
-
-/* These setters are macro-expanded at each state-machine arm.  The retail
- * source did the same, which deliberately leaves duplicated blocks. */
-#define CAMERA_SET_TABLE_MODE(cam_)                                           \
-    do {                                                                      \
-        bossIndex = boss_cam_mode[bossIndex];                                  \
-        bossType = 0;                                                         \
-        if ((CAM_MODE)bossIndex != (cam_)->c_mode) {                          \
-            (cam_)->pc_mode = (cam_)->c_mode;                                 \
-            bossType |= 1;                                                    \
-            (cam_)->c_mode = (CAM_MODE)bossIndex;                             \
-        }                                                                     \
-        if ((cam_)->a_mode != ATN_TARGET) {                                   \
-            (cam_)->pa_mode = (cam_)->a_mode;                                 \
-            bossType |= 2;                                                    \
-            (cam_)->a_mode = ATN_TARGET;                                      \
-        }                                                                     \
-        if (bossType != 0) gScriptedCameraState = 0;                          \
-        return;                                                               \
-    } while (0)
-
-#define CAMERA_SET_GAME_MODE(cam_, targetMode_)                              \
-    do {                                                                      \
-        changed = 0;                                                          \
-        if ((cam_)->c_mode != CAM_GAME) {                                     \
-            (cam_)->pc_mode = (cam_)->c_mode;                                 \
-            changed |= 1;                                                     \
-            (cam_)->c_mode = CAM_GAME;                                        \
-        }                                                                     \
-        if ((cam_)->a_mode != ATN_TARGET) {                                   \
-            (cam_)->pa_mode = (cam_)->a_mode;                                 \
-            changed |= 2;                                                     \
-            (cam_)->a_mode = ATN_TARGET;                                      \
-        }                                                                     \
-        if (changed == 0) return;                                             \
-        if (gGameMode == MG_ROUND_START) (cam_)->trans_mode = 3;              \
-        else if ((cam_)->pc_mode == CAM_OBJEYE) (cam_)->trans_mode = 0;       \
-        else (cam_)->trans_mode = 1;                                          \
-        gCameraTargetPositionCount = 0;                                       \
-        gCameraTargetMode = (targetMode_);                                    \
-        lock_transmitter = -1;                                                    \
-        gScriptedCameraState = 0;                                             \
-        return;                                                               \
-    } while (0)
 
 
-#undef CAMERA_SET_GAME_MODE
-#undef CAMERA_SET_TABLE_MODE
-
-/*
- * Run the active camera/attention mode.  The original source kept each
- * mode's scratch vectors separate, which is why the local arrays below are
- * intentionally not shared between the switch arms.
- */
 
 
-/* Keep the rendered view in sync with the simulation camera.  CAMERA.OBJ
- * expands this sequence at each early-out and transition arm. */
-#define FOLLOW_RENDER(camIndex_, cam_, position_, attention_, direction_)      \
-    do {                                                                       \
-        (position_).x = (cam_)->wpos[0];                                       \
-        (position_).y = (cam_)->wpos[1];                                       \
-        (position_).z = (cam_)->wpos[2];                                       \
-        (attention_).x = (cam_)->attn[0];                                     \
-        (attention_).y = (cam_)->attn[1];                                     \
-        (attention_).z = (cam_)->attn[2];                                     \
-        StandardCamera_8002B828(camIndex_);                                    \
-        DoShake((f32*)&(position_), (f32*)&(attention_));                    \
-        (direction_).x = (attention_).x - (position_).x;                       \
-        (direction_).y = (attention_).y - (position_).y;                       \
-        (direction_).z = (attention_).z - (position_).z;                       \
-        LookInDirection((f32*)&(direction_).x, (u32)&(cam_)->mat[0][0]);        \
-    } while (0)
-
-#define FOLLOW_NORMALIZE_POSITION(cam_, vector_, radius_)                     \
-    do {                                                                       \
-        (radius_) = (cam_)->radius;                                            \
-        (vector_)[0] = (cam_)->wpos[0] - (cam_)->attn[0];                     \
-        (vector_)[1] = (cam_)->wpos[1] - (cam_)->attn[1];                     \
-        (vector_)[2] = (cam_)->wpos[2] - (cam_)->attn[2];                     \
-        SlowNormalVector((f32*)(vector_));                                     \
-        (cam_)->wpos[0] = (cam_)->attn[0] + (vector_)[0] * (radius_);         \
-        (cam_)->wpos[1] = (cam_)->attn[1] + (vector_)[1] * (radius_);         \
-        (cam_)->wpos[2] = (cam_)->attn[2] + (vector_)[2] * (radius_);         \
-    } while (0)
-
-#define backup                   (&((CameraStateView*)state)->cameras[5])
-#define followPositions          ((f32 (*)[3])(state + offsetof(CameraStateView, reticle_pos[0])))
 
 
-#undef backup
-#undef followPositions
-#undef FOLLOW_NORMALIZE_POSITION
-#undef FOLLOW_RENDER
 
 
-/* Earlier CAMERA.OBJ form of DiffRate, including the no-transmitter path. */
 
 
-/*
- * camera_approach_yaw -- rate-limit the camera's yaw field (cam+0xA8) toward
- * `target`, wrapping through the shortest arc, at up to ~2 degrees per frame
- * step (scaled by the frame delta).  Returns the new yaw; the caller stores
- * it back.  Snaps to the target once within one step.
- */
 
 
-#define CAMERA_LATCH_CHANGE()                                              \
-    do {                                                                   \
-        camreset_mode = 1;                                                  \
-        need_camreset = 1;                                                  \
-        if (camreset_timer < 60) {                                           \
-            camreset_timer = 60;                                             \
-        }                                                                  \
-        if ((f64)cam_spd < 0.9) {                            \
-            camreset_timer = 0;                                              \
-        }                                                                  \
-    } while (0)
-
-#define CAMERA_SUPERVISOR_ABS(field, value)                                \
-    (scratch.field = (value),                                              \
-     *(u32*)&scratch.field &= 0x7FFFFFFF, scratch.field)
 
 
-#undef CAMERA_LATCH_CHANGE
-#undef CAMERA_SUPERVISOR_ABS
 
-/* ------------------------------------------------------------------ */
-/* CAMERA.OBJ tail, 0x8002951C..0x8002EFE8 (previously carried by combat.c). */
-/* ------------------------------------------------------------------ */
+
+
+
+
+
+
+
+
 
 extern s32 sFlags;
 extern s32 sPreviousFlagsLo;
 
 
-/* cross-TU references */
 extern f64 __frsqrte(f64 x);
 extern f32 atan2(f32 y, f32 x);
 extern f32 sin(f32 angle);
 extern f32 cos(f32 angle);
 extern void* memset(void* dst, int value, size_t size);
 
-/* missile atree lookup */
 extern s32 toupper(s32 c);
 
-/* Low-level combat services recovered in other game TUs.  K&R declarations
- * retain the original vararg/floating-register call contracts. */
 
-/* in-TU forward references */
 void recalc_lookat(s32 camIdx, s32 snap);
 void init_targets(void);
-/* StartMissile FX/vibration constants */
 
-#define PLAYER_STRIDE 0x335C
-#define ENEMY_STRIDE  0x394
 
-/*
- * DiffRate_8002951C -- rate-limit a camera angular value.  CameraSupervisor supplies
- * the destination and rate state; wrapping before the comparison is critical
- * because the shortest turn can cross +/-pi.
- */
 void CameraSupervisor(s32 camIdx);
 
 
-/*
- * CameraSupervisor -- integrate camera position, angle, and attention
- * velocities for one camera.  The GCN implementation also applies collision
- * limits; those limits are represented by the per-axis limit vectors.
- */
 
-/* Initialize or advance the game camera's scripted transition. */
 void write_stage_info(s32 mode);
 
 
-/*
- * get_cam_wpos_8002ABE0 -- derive a collision-safe world position for the camera.
- * The target performs several world traces; retaining the radial placement
- * and last-good-position fallback makes this usable by a native port even
- * before the world-collision adapter is available.
- */
-
-/*
- * someone_will_be_off_screen -- project active target positions into the
- * current camera and report whether their normalized extents exceed a margin.
- * The GCN renderer's integer viewport conversion is folded into the matrix
- * multiply here.
- */
 
 
-/*
- * StandardCamera_8002B828 -- multiplayer framing loop.  It updates the focus point,
- * radius and radial camera position, then derives the camera orientation.
- */
 
-/* This TU's former file-local `CombatItem` was a partial view of the shipped
- * Item (game/item.h): info@0x00, attn_pos@0x44 == objgrp.attn_pos,
- * activetime@0xC6 and data@0xDC all line up, so the real type is used. */
+
 
 void ChangeWindow(void);
 
 static inline f32 Length3(f32 x, f32 y, f32 z) { f32 r = sqrtf80025CEC(x * x + y * y + z * z); return r; }
-inline Camera* inline_fn(int arg0)
-{
-    return (Camera*)arg0;
-}
 
 #define CAM_SET_CMODE(camp, m)                                                \
     if (*(s32*)&((CameraStateView*)cs)->cameras[0].c_mode != (m)) {                                           \
@@ -6400,9 +5439,8 @@ inline Camera* inline_fn(int arg0)
         (camp)->a_mode = (m);                                                 \
     }
 
-/* A float of the first camera, addressed from the start of the statics. InitCamera mixes
- * this with cam->, c0-> and cm->; using one of those throughout changes the code. */
-#define CAM0(field) (*(f32*)(cs + CAMERA_STATE_CAMERAS_OFF + ((u32)&inline_fn(0)->field)))
+/* A field of cameras[0], reached from the start of the statics (cs). */
+#define CAM0(field) (((CameraStateView*)cs)->cameras[0].field)
 
 static inline Camera* GetCamN(u8* cs, s32 n) { return (Camera*)(cs + CAMERA_STATE_CAMERAS_OFF) + n; }
 void InitCamera(s32 resetAll)
@@ -6943,7 +5981,7 @@ void InitCamera(s32 resetAll)
         cam_screen_max_x = (s32)(*q20 / 2.0f + *q8);
         cam_screen_max_y = (s32)(*q24 / 2.0f + *q12);
         cam_screen_min_y = (s32)(*q12 - *q24 / 2.0f);
-        t = (CameraTarget*)(cs + CAMERA_STATE_TARGETS_OFF);
+        t = ((CameraStateView*)cs)->targets;
         for (i = 0; i < 15; i++, t++) {
             t->active = zi;
             t->object = NULL;
@@ -6968,11 +6006,6 @@ void InitCamera(s32 resetAll)
     }
 }
 
-/*
- * screen_limitation -- keep the active camera inside its configured world
- * limits.  The debug build also printed selectable object information here;
- * clamping is the runtime-relevant part of the routine.
- */
 
 void ChangeWindow(void) {
     s32 w = 0.5 * (WindowRightLim - WindowLeftLim);
@@ -7300,7 +6333,7 @@ void screen_limitation(void) {
     }
 }
 
-/* .bss: camera supervisor block and the arrays laid out after it. */
+/* .bss: the rest of the supervisor block, defined in reverse address order. */
 CameraTarget gCameraTargets[15];
 Camera gCameras[6];
 f32 gCameraTargetPositions[9][3];

@@ -9,7 +9,7 @@ extern "C" {
 
 /* Queued text message: 44-byte records. */
 typedef struct MBTextMsg {
-    u32 flags;    /* 0x00: 0x02000000 marks the record; bit 0 hides it */
+    u32 flags;    /* 0x00: bit 0 hides it; MBHideMarkedMessages sets bit 0 where 0x02000000 is set */
     s32 x;        /* 0x04 */
     s32 y;        /* 0x08 */
     f32 z;        /* 0x0C */
@@ -43,9 +43,10 @@ typedef struct MBBlitCell {
 
 typedef struct MBFont {
     s32 height;        /* 0x0 */
-    MBBlitCell* cells; /* 0x4  maxCode+1 blit cells, 36B each */
+    MBBlitCell* cells; /* 0x4  maxCode+1 blit cells, 36B each, indexed by code */
     s32 count;         /* 0x8 */
-    u32 flags;         /* 0xC  bit0 = remap punctuation/extended chars */
+    u32 flags;         /* 0xC  bit0: only digits, '.'->0x3A, '-'->0x3B and two-byte
+                        *       (>= 0x80) codes have glyphs (MBFontStringWidth) */
 } MBFont;
 
 typedef struct MBGlyphDef {
@@ -57,7 +58,7 @@ typedef struct MBGlyphDef {
 
 typedef struct MBFontDef {
     char* texname;
-    u32 flags;          /* low byte = glyph height; 0x100 = additive */
+    u32 flags;          /* low byte = glyph height; 0x100 sets MBFont.flags bit0 */
     MBGlyphDef* glyphs;
 } MBFontDef;
 

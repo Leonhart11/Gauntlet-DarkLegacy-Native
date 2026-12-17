@@ -1,13 +1,13 @@
-/* game/g3d/gcontrolpads.c: 0x800CB060-0x800CB600. From sabishii-bit's Gauntlet decomp (game/g3d/gcontrolpads.c), names mapped to this project's symbols. */
+/* game/g3d/gcontrolpads.c: .text 0x800CB060-0x800CB600. */
 #include "types.h"
 #include "game/g3d/gcontrolpads.h"
 #include "dolphin/pad.h"
 #include "game/g3d/g3dpad.h"
 #include "game/sys/sysservice.h"
 
-/* GameCube control-pad query layer. Function names are the real ones from
- * the Xbox build's gcontrolpads.obj (shell3D.pdb). Xbox retains C wrappers
- * over gcontrolpadmanager; GameCube inlines the read-state implementation. */
+/* GameCube control-pad query layer. All seven function names are in the
+ * Xbox build's gcontrolpads.obj, where they are C wrappers over
+ * gcontrolpadmanager methods. */
 
 typedef struct GPADMANAGER {
     /* 0x00 */ int count;
@@ -16,7 +16,8 @@ typedef struct GPADMANAGER {
     /* 0x0C */ int map[4];
 } GPADMANAGER;
 
-/* mb/mb_blit.c; a C++ object (game/gcontrolpadmanager.h), seen from C through this view. */
+/* Defined in mb/mb_blit.c as a C++ gcontrolpadmanager (game/gcontrolpadmanager.h);
+ * this is its layout seen from C (unk04 = the four 1-byte pControllers). */
 extern GPADMANAGER gPadManager;
 
 
@@ -189,25 +190,21 @@ int G3DControlPadButtonPressed(int pad, int button)
 }
 
 /*
- * Xbox's C wrapper at 0x000ABED0 passes its manager in ECX and tail-calls
- * ReadControlPadStates at 0x00011560. Preserve that whole-method boundary
- * with a C inline and the GameCube manager layout. The local helper name and
- * original GameCube linkage are not recovered.
- *
- * The target retains both SDK-style channel masks despite their unused final
- * values. With this inline boundary, ordinary propagation and mask declaration
- * initializers reproduce the native zero copies; the former propagation
- * override and unused eight-byte local are unnecessary (2026-09-13).
+ * Same body as gcontrolpadmanager::Initialize (game/gcontrolpadmanager.h).
+ * Xbox G3DReadControlPadStates is a 10-byte wrapper around the manager; here
+ * the body must stay a separate inline: written directly in
+ * G3DReadControlPadStates the code changes. maskA/maskB are never read, but
+ * removing them changes the code.
  */
 static inline void gPadManagerReadStates(GPADMANAGER* manager)
 {
     u32 maskA = 0;
-    u32 maskB = maskA;
+    u32 maskB = 0;
     int i;
     s8 err;
     u32 bit;
 
-    manager->count = maskA;
+    manager->count = 0;
     manager->status = G3DGetPadStatusBuffer();
     for (i = 0; i < 4; i++) {
         bit = PAD_CHAN0_BIT >> i;

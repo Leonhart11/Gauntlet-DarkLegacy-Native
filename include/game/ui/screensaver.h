@@ -8,10 +8,10 @@
 extern "C" {
 #endif
 
-/* Screen saver, inventory panels, fire scroll and modal message boxes (SCREENSAVER.OBJ). */
+/* Screen saver, inventory panels, fire scroll and modal message boxes (Xbox MESSAGE.OBJ). */
 extern int gModalRenderDepth;
 extern s32 gSoftResetPending;
-extern s32 lbl_80344A28;          /* unnamed; read by camera.c, items.c, player.c, shop.c, tower.c */
+extern s32 lbl_80344A28;          /* unnamed; read by camera.c, items.c, player.c, shop.c, tower.c; no code writes it */
 extern u32 gScreenSaverIdleTicks;
 extern s32 gSaverOptionsState;
 extern mbnode *gScreenSaverNode;

@@ -1,13 +1,11 @@
-/* game/audio/buffile.c: 0x800D4308-0x800D4960. From sabishii-bit's Gauntlet decomp (game/audio/buffile.c), names mapped to this project's symbols. */
 /*
- * buffile.c - DCS buffered file reader (BUFFILE.OBJ), GameCube port.
+ * buffile.c - DCS buffered file reader (Xbox BUFFILE.OBJ), GameCube port.
  *
- * Text 0x800D4308-0x800D4960.  A small double-buffered reader over the PS2
- * file API (sceOpen/sceRead/sceLseek/sceClose, shimmed by game/ps2/fakelib.c
- * on GameCube).  Used by dcs.c to stream BANK/VAG data off disc.  Debug:
- * "OPEN FILE %s", "FileBuf read %d wanted %d", "No more FILEBUF handles".
- *
- * NonMatching: reconstruction in progress.
+ * .text 0x800D4308-0x800D4960. One handle (gFileBuf) with a 0x20000-byte
+ * buffer over the PS2 file API (sceOpen/sceRead/sceLseek/sceClose, shimmed
+ * by game/ps2/fakelib.c). Used by dcs.c (bank and VAG data), dcsdrv.c and
+ * adstream.c. Debug: "OPEN FILE %s", "FileBuf read %d wanted %d",
+ * "No more FILEBUF handles".
  */
 #include "types.h"
 #include "game/audio/buffile.h"
@@ -40,7 +38,7 @@ s32 FileBufClose(FileBuf* file)
     return result;
 }
 
-/* 0x800D436C  seek + refill buffer, sceLseek */
+/* 0x800D436C  seek (sceLseek) and empty the buffer */
 s32 FileBufSeek(FileBuf* file, s32 offset, s32 whence)
 {
     s32 result;
@@ -90,7 +88,7 @@ s32 FileBufSeek(FileBuf* file, s32 offset, s32 whence)
     return result;
 }
 
-/* 0x800D44BC  copy N bytes out, refilling via sceRead */
+/* 0x800D44BC  copy N bytes out, refilling the buffer via sceRead */
 s32 FileBufGet(FileBuf* file, void* destination, s32 length)
 {
     s32 readSize;
@@ -164,7 +162,8 @@ s32 FileBufGet(FileBuf* file, void* destination, s32 length)
     return output - outputStart;
 }
 
-/* 0x800D46E8  rewind/reopen an existing handle */
+/* 0x800D46E8  after opening: find the size (sceLseek to end) if unknown, set
+ * the buffer size and seek to 0; close the file if it is empty */
 s32 FileBufReopen(FileBuf* file)
 {
     s32 result;
@@ -188,7 +187,7 @@ s32 FileBufReopen(FileBuf* file)
     return result;
 }
 
-/* 0x800D4790  open a file ("OPEN FILE %s"), sceOpen */
+/* 0x800D4790  reset the handle and open a file (sceOpen) */
 s32 FileBufOpen(FileBuf* file, FILEBUF_OPEN* desc)
 {
     u8 scratch[16];
@@ -219,7 +218,8 @@ s32 FileBufOpen(FileBuf* file, FILEBUF_OPEN* desc)
     return result;
 }
 
-/* 0x800D4854  alloc handle+buffer and open, sceOpen */
+/* 0x800D4854  take the free gFileBuf handle (cursor == 0) and open (sceOpen);
+ * a NULL pathname returns gFileBuf without opening */
 FileBuf* FileBufStart(FILEBUF_OPEN* desc)
 {
     s32 result;

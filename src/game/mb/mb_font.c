@@ -4,7 +4,7 @@
  * Font registration (MBNewFont), per-frame drawtext message queue
  * (MBDrawText/MBDrawSysText), message lock/save-restore stack, the text
  * rasteriser (MBRenderText) and the current-font attribute setters
- * (all held in the 0x80344E10.. sdata block).
+ * (their state is in .sbss 0x80344E10..0x80344E68).
  */
 #include "types.h"
 #include "game/mb/mb_font.h"
@@ -52,8 +52,8 @@ extern char* strcpy(char* d, const char* s);
 extern void* memset(void* p, s32 c, u32 n);
 extern void* memcpy(void* d, const void* s, u32 n);
 
-/* .bss, in GameCube order. The statics are laid out in declaration order
- * (before the global); the font table is shared with other units. */
+/* .bss, laid out in declaration order; mbfonts is also read by
+ * screensaver.c. */
 static s32 mbfont_space[35];
 static s32 lockFontCount[8];
 static char textbuf[4096];
@@ -160,8 +160,9 @@ void MBClearText(void) {
     message_count = lockMessageCount[idx];
 }
 
-/* 0x800B5DEC - MBRenderText : rasterise queued messages through the pb blit
- * pipeline in two layer passes (flag-8 messages render on the second). */
+/* 0x800B5DEC - MBRenderText : draw the queued messages as blits. Messages
+ * with flag 8 are skipped in the first pass; if there are any, a second pass
+ * draws only them. */
 void MBRenderText(void)
 {
     PBGLOBAL *wg = (PBGLOBAL *)((u8*)gWinGlobals);
@@ -569,8 +570,9 @@ s32 MBNewFont(MBFontDef* desc, s32 key, s32 n, s32 perRow) {
     return font_count - 1;
 }
 
-/* Unsigned view of the blit record: the window rescale reads x/y with lhz
- * (the renderer's glow adjustment reads the same halfwords with lha). */
+/* Unsigned view of MBBlitCell: MBFontUpdateWindow reads x/y with lhz, while
+ * MBRenderText reads them signed (lha). With MBBlitCell here the loads become
+ * lha and the int-to-float constant changes. */
 typedef struct MBBlitCellU {
     u32 flags;
     u32 tex;

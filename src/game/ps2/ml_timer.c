@@ -1,40 +1,18 @@
-/* ML_TIMER: profiling samples and debug graphs, separate from ML_TEXT.
- * GC text 0x800C031C..0x800C0ADC; timer data and Xbox module contributions
- * corroborate both ends. Remaining reconstruction debt is confined here,
- * not in the eight natively exact formatted-text functions in ml_text.c.
- * Timer data ownership and the renderer residual remain open. Registration
- * matches natively using the recovered, twice-used init_timersFYB helper.
- */
+/* ML_TIMER (Xbox ML_TIMER.OBJ): profiling samples and the debug timer graphs.
+ * GC .text 0x800C031C..0x800C0ADC. */
 #include "types.h"
 #include "game/ps2/ml_text.h"
 #include "game/ps2/ml_timer.h"
 #include "game/mb/mb_blit.h"
 #include "game/game/gamedefs.h"
 
-/* ------------------------------------------------------------------ */
-/* module state (.sdata / .sbss)                                       */
-/* ------------------------------------------------------------------ */
-
-/* ------------------------------------------------------------------ */
-/* externs (other TUs)                                                 */
-/* ------------------------------------------------------------------ */
-
-/* Unrecovered 12-byte ML_TIMER .bss object placed before TimersFYB. The
- * two reset routines below address TimersFYB through this pooled .bss base;
- * nothing else names it. */
+/* 12-byte .bss object at 0x802C45C0 that puts TimersFYB at 0x802C45CC.
+ * No code reads it; GUESS: name and type unknown. */
 static u32 timer_graph_head[3];
 
 /* TimersFYB: 24 platform profiling samples (TIMERFYB). */
 TimerSample TimersFYB[24];
 
-/* TimersFYB seen from timer_graph_head (4 bytes before a TIMERFYB boundary): cell k holds
- * TimersFYB[k-1].count/current/last_frame and TimersFYB[k].frame. */
-typedef struct TimerSampleView {
-    u32 count;      /* TimersFYB[k-1].count */
-    u32 current;    /* TimersFYB[k-1].current */
-    u32 last_frame; /* TimersFYB[k-1].last_frame */
-    u32 next_frame; /* TimersFYB[k].frame */
-} TimerSampleView;
 /* .sbss is laid out in reverse definition order. */
 s32 timers_enabled;
 TimerSample* extern_timers;
@@ -42,10 +20,9 @@ TimerDesc* extern_timerdescs;
 u32 extern_num;
 struct MBBlit** extern_timerblits;
 
-/* ML_TIMER's real local helper, called twice by TimersAddList on PS2 and
- * recorded with the same pointer/count API in Xbox's PDB. Both calls are
- * inlined in GC; writing the loops directly loses the native zero-value
- * register allocation. No target-specific instruction or compiler flag. */
+/* Xbox ML_TIMER.OBJ local init_timersFYB (0x22 bytes); inlined twice in
+ * TimersAddList here. Writing the two loops out instead holds the zero in r7
+ * rather than r0 and changes TimersAddList. */
 static inline void init_timersFYB(TimerSample* tmrs, s32 num)
 {
     s32 i;
@@ -71,11 +48,10 @@ void TimersAddList(TimerSample* base, TimerDesc* arg1, struct MBBlit** arg2, s32
 
 void TimerPrint(void)
 {
-    u32* b = timer_graph_head;
     if (timers_enabled != 0) {
-        b[98] = b[95];
-        b[95] = 0;
-        b[96] = 0;
+        TimersFYB[23].last_frame = TimersFYB[23].frame;
+        TimersFYB[23].frame = 0;
+        TimersFYB[23].count = 0;
     }
     timer_print(4);
 }
@@ -85,11 +61,9 @@ static const u32 TimerColor[8] = {
     0x00FF0000, 0x00FF00FF, 0x0000FF00, 0x00FF00FF,
     0x0000FF00, 0x00FF00FF, 0x0000FF00, 0x00FF00FF,
 };
-/* timerFYB_descs: the real 24-entry ML_TIMER table. GC owns the complete
- * 0x80127DE8..0x80128088 range; the old symbol at 0x80128017 bisected the
- * final precision byte of entry 19. Keep the significant label spacing.
- * Xbox's local table and the GC 28-byte accesses corroborate this layout. */
-// lint-allow-next-line FM007: Retail descriptor colors are packed RGB values passed to text/blit color APIs, not offsets or hidden enum objects.
+/* timerFYB_descs (Xbox ML_TIMER.OBJ data): one TIMERDESCFYB per Xbox enum
+ * timersFYB entry, .data 0x80127DE8..0x80128088. color is a packed RGB
+ * value passed to dbgTextPrintfPx and MBBlitSetColor. */
 static TimerDesc timerFYB_descs[24] = {
     { "TEMP1          ", 1, 0xFF00FF, 0 },
     { "TEMP2          ", 1, 0xFF00FF, 0 },
@@ -329,12 +303,10 @@ s32 timer_print(s32 line)
 /* TimersFYB[idx].last_frame = frame, then clear frame and count. */
 void reset_timer_funcFYB(s32 idx)
 {
-    TimerSampleView* p = (TimerSampleView*)timer_graph_head;
-
     if (timers_enabled == 0) {
         return;
     }
-    p[idx + 1].last_frame = p[idx].next_frame;
-    p[idx].next_frame = 0;
-    p[idx + 1].count = 0;
+    TimersFYB[idx].last_frame = TimersFYB[idx].frame;
+    TimersFYB[idx].frame = 0;
+    TimersFYB[idx].count = 0;
 }

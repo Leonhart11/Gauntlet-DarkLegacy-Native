@@ -1,8 +1,8 @@
-/* game/ui/screensaver.c: 0x8006b540-0x8006dc2c, merged from 19 single-function units.
+/* game/ui/screensaver.c: .text 0x8006B210-0x8006DC2C.
  *
- * MESSAGE.OBJ of the shell3D build: the modal message boxes, the idle-timer
- * screen saver (four weapons bouncing around), the between-level inventory panel
- * and the green-circle screen wipe ("FireScroll"). */
+ * Xbox MESSAGE.OBJ: the modal message boxes, the idle-timer screen saver
+ * (four weapons bouncing around), the inventory panel and the fire scroll
+ * (an animated green-circle reveal of a scroll image or box, 21 frames). */
 #include "types.h"
 #include "game/ui/screensaver.h"
 #include "game/gamemode.h"
@@ -78,7 +78,7 @@ typedef struct NamePair {
 
 
 
-/* ---- other TUs ---- */
+/* MSL */
 int strcmp(const char *a, const char *b);
 char *strcpy(char *dst, const char *src);
 
@@ -106,9 +106,9 @@ s32 ticks_for_firescroll(void);
 /* ---- .sdata ---- */
 f32 gDoneMsgScale = 0.5f;                       /* prompt font scale */
 char *donemsg = "Press     Button when done.";
-char *gCtrlMsgScrollImg = "Scroll_A";                /* message-box texture */
+char *gCtrlMsgScrollImg = "Scroll_A";                /* ControllerMessageBox's box texture */
 void *gFireScrollMaskBlits[2] = { 0, 0 };
-void *gFireScrollCircleBlits[2] = { 0, 0 };    /* first handle is the active flag */
+void *gFireScrollCircleBlits[2] = { 0, 0 };    /* [0] != NULL: fire scroll active */
 s32 gFireScrollVariant = -1;
 s32 gNofMFont = 6;
 s32 gPanelTimerStep = 1;
@@ -124,15 +124,15 @@ char *gScrollMsgScrollImg = "Scroll_A";
 char *gMemCardMsgScrollImg = "Scroll_A";
 
 /* ---- .sbss ---- */
-mbnode *gScreenSaverNode;   /* backdrop node */
+mbnode *gScreenSaverNode;   /* parent node of the saver weapons */
 s32 gSaverOptionsState;       /* saved options state */
 u8 gMsgBoxShown;
 u8 gDiskErrorShown;
 f32 gMemCardMsgScale;       /* memcard message font scale */
 s32 gMemCardMsgFont;       /* memcard message font */
-f32 gScrollMsgScale;       /* message font scale */
-s32 gScrollMsgFont;       /* message font */
-u32 gScreenSaverIdleTicks;       /* idle timer */
+f32 gScrollMsgScale;       /* ScrollMessageBox font scale */
+s32 gScrollMsgFont;       /* ScrollMessageBox font */
+u32 gScreenSaverIdleTicks;       /* idle ticks; the saver starts at 36000 */
 s32 gInventoryPanelsShown;       /* inventory panels built */
 s32 gFireScrollTicks;
 s32 gFireScrollMaskFrame;
@@ -230,8 +230,8 @@ static PanelPiece sItemPieces[12] = {
     { "javilin", 54, 56, 0, 0.0f, 0, 0, 0, 0 },
 };
 static char *sSaverNames[4] = { "SAVER_AXE", "SAVER_HAM", "SAVER_SWD", "SAVER_WND" };
-/* 0x60 zero bytes of .rodata between the saver weapon names and the function strings
- * (unreferenced; the original const object is unknown). */
+/* 0x60 zero bytes of .rodata between the saver weapon name strings and
+ * "Continue" (unreferenced; the original const object is unknown). */
 static const char sUnknownZeros[0x60] = { 0 };
 static Vec3f sStartPos[4] = {
     { 20.0f, 0.0f, 1.0f },
@@ -379,7 +379,8 @@ s32 ControllerMessageBox(s32 mask, s32 arg1, s32 page, s32 arg3) {
     return 0;
 }
 
-/* needs dont_inline on: stops ControllerMessageBox from inlining the empty ticks_for_firescroll (deferred auto-inlining in this file) ; no pragma-free source found */
+/* needs dont_inline on: without it ControllerMessageBox inlines the empty ticks_for_firescroll
+ * (-inline auto,deferred) ; no pragma-free source found */
 #pragma dont_inline on
 s32 ticks_for_firescroll(void) {
     return 0;
@@ -744,7 +745,7 @@ void init_inventory_panel(s32 arg0) {
     sTimer[arg0] = 0;
 }
 
-/* Frees the handles of one channel's row. */
+/* Removes and clears the blits of one channel's row. */
 static inline void FreeRow(void **p, s32 count) {
     s32 i;
 

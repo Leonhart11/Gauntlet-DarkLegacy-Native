@@ -25,7 +25,8 @@ typedef struct TimerSample {
 
 struct MBBlit;
 
-/* 24 platform profiling samples, separate from the registered game timers. */
+/* 24 engine profiling samples, indexed like Xbox enum timersFYB; separate from
+ * the timers registered through TimersAddList. */
 extern TimerSample TimersFYB[24];
 extern s32 timers_enabled;
 extern TimerSample* extern_timers;

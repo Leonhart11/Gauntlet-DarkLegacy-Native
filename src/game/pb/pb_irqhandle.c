@@ -1,9 +1,8 @@
-/* game/pb/pb_irqhandle.c: 0x800C3674-0x800C3680.
- * Xbox pb_irqhandle.obj (pbNextGeomSeq/pbResetSeqCnt/pbSetGeomSeq); the GC
- * build keeps only the counter reset (Xbox pbResetSeqCnt is a 16-bit store
- * of zero, like this one). Split out of pb_objects.c: its .sbss halfword
- * 0x80345018 is followed by 6 bytes of TU alignment padding before
- * pb_mem.c's first word at 0x80345020, which only a TU boundary explains. */
+/* game/pb/pb_irqhandle.c: .text 0x800C3674-0x800C3680.
+ * Xbox pb_irqhandle.obj has pbNextGeomSeq, pbResetSeqCnt and pbSetGeomSeq;
+ * the GC build has only pbResetSeqCnt. pb_last_geom_seq (.sbss 0x80345018,
+ * 2 bytes) is followed by 6 bytes of padding before pb_mem.c's .sbss at
+ * 0x80345020, which is why this is its own unit. */
 #include "common.h"
 #include "game/pb/pb_irqhandle.h"
 

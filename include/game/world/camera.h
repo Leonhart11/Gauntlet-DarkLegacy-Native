@@ -8,29 +8,12 @@ extern "C" {
 #endif
 
 /*
- * Camera -- game camera / view descriptor.
- *
- * Source of field names + offsets: shell3D.pdb "struct CAMERA" (Id=2249,
- * Size=0x18c), see research/xbox_symbols/misc.h.  The GameCube (GUNE5D) port
- * kept the layout byte-identical: the global camera array
- *
- *     CAMERA gCameras[6];   // @0x8023F8D0, stride 0x18C (already named)
- *
- * has a 0x18C element stride, matching the Xbox struct size exactly.
- *
- * GC offsets verified against camera.c (CAMERA.OBJ) target disassembly:
- *   get_actual_screen_pos: mulli r_,r_,396 (0x18C stride) + cam+4 -> mat
- *   field loads/stores on &gCameras[i]:
- *     0x04 mat   0x64 wpos  0xA4 pyr  0xC4 radius  0xC8 trans_mode
- *     0xD0 mode  0xE0 num1  0xE4 num2 0xE8 num3    0xEC c_mode
- *     0xF4 camobj (struct OBJGRP*)  0xF8 a_mode  0x100 pn 0x118 attnobj (OBJGRP*)
- *     0x12C attn 0x14C delta 0x16C attn_dest_no_offset
- *   Every offset < 0x18C matches the Xbox layout; no GC deltas found.
- *
- * The struct is naturally 4-byte packed to exactly 0x18C -- no padding needed.
+ * Camera: names, offsets and size (0x18C) are Xbox shell3D.pdb "struct
+ * CAMERA" (research/xbox_symbols/misc.h). gCameras (.bss 0x8023F8D0,
+ * size 0x948 = 6 * 0x18C) has the same stride on GameCube.
  */
 
-struct OBJGRP; /* forward decl -- game object group (defined elsewhere) */
+struct OBJGRP; /* game/objgrp.h */
 
 /* Camera control mode (shell3D.pdb enum CAM_MODE). */
 typedef enum CAM_MODE {
@@ -65,7 +48,7 @@ typedef enum ATN_MODE {
 } ATN_MODE;
 
 typedef struct Camera {
-    /* 0x000 */ s32              state;         /* shell3D: enum state (INACTIVE/ACTIVE/...) */
+    /* 0x000 */ s32              state;         /* Xbox: enum state (INACTIVE/ACTIVE/...) */
     /* 0x004 */ f32              mat[4][4];     /* camera transform matrix */
     /* 0x044 */ f32              limit_pos[4];
     /* 0x054 */ f32              limit_vel[4];
@@ -106,7 +89,7 @@ typedef struct Camera {
     /* 0x17C */ f32              cam_dest[4];
 } Camera; /* sizeof == 0x18C */
 
-/* The engine's camera array: 6 views, @0x8023F8D0 (GC). */
+/* 6 cameras, .bss 0x8023F8D0. */
 extern Camera gCameras[6];
 
 extern f32 gCameraTargetDepths[7];
@@ -245,7 +228,8 @@ f32 get_pitch(f32 *a, f32 *b);
 void InitCamera(s32 resetAll);
 void CopyCam(void *s, void *d);
 void ProcCamera_8002E548(s32 arg0, s32 arg1);
-/* MISSING: StandardCamera_8002B828 camera_approach_yaw camera_debug_supervisor camera_mode_level debug_camera_pos screen_limitation */
+void camera_mode_level(s32 reset);
+s32 camera_debug_supervisor(s32 playerIndex, f32 *movementDelta);
 
 #ifdef __cplusplus
 }
