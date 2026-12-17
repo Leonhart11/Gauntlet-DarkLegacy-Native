@@ -654,8 +654,6 @@ general_mode:
 /* Defined further down, where the .bss order needs it. */
 extern CameraTarget gCameraTargets[15];
 
-extern s32 sFlags;
-extern s32 sPreviousFlagsLo;
 
 
 extern f64 __frsqrte(f64 x);
@@ -1601,8 +1599,6 @@ void camera_mode_follow(s32 camIdx)
 
 
 
-extern s32 sFlags;
-extern s32 sPreviousFlagsLo;
 
 
 extern f64 __frsqrte(f64 x);
@@ -2641,8 +2637,6 @@ void camera_mode_level(s32 reset)
 
 
 
-extern s32 sFlags;
-extern s32 sPreviousFlagsLo;
 
 
 extern f64 __frsqrte(f64 x);
@@ -3111,8 +3105,6 @@ s32 camera_collide_step(s32 camIdx, f32 blendThreshold)
 
 
 
-extern s32 sFlags;
-extern s32 sPreviousFlagsLo;
 
 
 extern f64 __frsqrte(f64 x);
@@ -5395,8 +5387,6 @@ void get_attn_pos_8002C9A8(s32 arg0, f32 *out)
 
 
 
-extern s32 sFlags;
-extern s32 sPreviousFlagsLo;
 
 
 extern f64 __frsqrte(f64 x);

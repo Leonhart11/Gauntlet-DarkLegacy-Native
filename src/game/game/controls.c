@@ -241,10 +241,9 @@ s32 aux_sel_active;
 s32 pad_lost_mask;
 /* 64-bit flag words other modules test (gControllerButtons bits 0x1, 0x4, 0x8, 0x10
  * and 8 << 32; attract.c and camera.c OR 4 into sPreviousFlags). No code writes
- * gControllerButtons, so it stays 0. Not used in this file; symbols.txt names their
- * low words sFlags and sPreviousFlagsLo. GUESS: owned by controls.c; only the split
- * (controls.o .sbss starts at 0x803445C8, combat.o's ends at 0x803445C4) puts them
- * here, and no Xbox module lists either name. */
+ * gControllerButtons, so it stays 0. Not used in this file. GUESS: owned by
+ * controls.c; only the split (controls.o .sbss starts at 0x803445C8, combat.o's
+ * ends at 0x803445C4) puts them here, and no Xbox module lists either name. */
 u64 sPreviousFlags;
 u64 gControllerButtons;
 

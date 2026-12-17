@@ -337,7 +337,6 @@ s32 SafeRockNum; /* CollectSafeRocks count; -1 when there are none */
 s32 SafeRockIdx; /* chosen entry of SafeRocks */
 s32 SafeRockHide; /* CollectSafeRocks argument 3; set by a type-6 damage */
 f32 BossActivateTime; /* gGameTime + 2 at first CritterBossAI; boss wakes after it */
-extern u32   sFlags;
 extern char *strcpy(char *dst, const char *src);
 extern f32   acosf(f32 value);
 
