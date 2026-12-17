@@ -159,6 +159,7 @@ Status: `open` unless the item has a `Status:` line. Each item: Goal / Scope / P
 #### F3 Stack-padding locals
 - Baseline: ~304 pad/unused/dummy locals in function bodies (top `critter.c` 41, `enemy.c` 31, `ml_fmath.c` 20, `player.c` 19, `camera.c` 18, `items.c` 15).
 - Procedure: try restoring inlined helpers (Xbox function list of the same module shows candidates); else a missing unused parameter (P16: compare the argument count at the call sites); else real temporaries; keep pad only with comment.
+- Status: 316 → 311. Every padding local that is only declared was deleted on its own and the object compared: just 2 could go, so the rest all hold frame space. P16 fixed five functions (`CritterCollideWorld/Players/Enemies`, `pbCameraUpdate`, `init_psx2`: callers pass one more argument; restoring it removed or shrank the pad) (`4f807a685`). No other padded function has callers passing extra arguments. Convention instead of a comment on each: a local named `pad`/`unused`/`dummy`/`scratch` is frame space verified necessary. What is left needs per-function work: find the inlined helper or real temporaries that occupied the slots.
 
 #### F4 volatile
 - Baseline: 275 in game code; 76 inside function bodies; 37 `(volatile T *)` casts. Top `camera.c` 41, `soundmgr.c` 21, `mb_blit.c` 18.
