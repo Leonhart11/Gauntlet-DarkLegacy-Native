@@ -96,7 +96,7 @@ void InitErrors(s32 startLine, s32 count)
         gDiag_F00 = 0;
         ClearErrorsSub();
         error_max_lines = 8;
-        ClearMemLocks();
+        InitFileSystem();
     }
 
     if (startLine >= 0) {

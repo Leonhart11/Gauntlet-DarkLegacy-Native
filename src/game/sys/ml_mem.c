@@ -16,7 +16,7 @@
  *   2. An async file reader with WAD-directory + zlib(uncompress) support,
  *      serviced a chunk at a time by serve_io()/do_threaded_io().
  *
- * All function names except ClearMemLocks are Xbox ML_MEM.OBJ functions. */
+ * All function names are Xbox ML_MEM.OBJ functions. */
 
 /* ---- OS / heap / MSL ---- */
 extern s32 DemoHeap;
@@ -47,9 +47,13 @@ int mlmCurFileSlot;
 /* 60 Hz tick count, written by pbPulseTime (pbutils.c), reset by
  * InitMemHandler */
 u32 pbLoad;
+/* These two fill the place of Xbox ML_MEM.OBJ io_res (8 bytes), but as one
+ * array or struct do_threaded_io's code changes, so they stay two words. */
 int mlmReadRes;
 int mlmCloseRes;
-int mlmServeTimeout;
+/* Xbox ML_MEM.OBJ busy_loop: do_threaded_io's wait counter, in the same
+ * place among the Xbox data (alloctot, alloclock, busy_err, busy_loop, io_res). */
+int busy_loop;
 int mlmLockSaveTop;
 int mlmLockSave;   /* only copied to and from mlmLockSaveTop */
 int alloctot;      /* bytes taken from the high pool */
@@ -283,10 +287,10 @@ int do_threaded_io(MLFILE* f)
                     FatalErrorf("Error decompressing file. Can not contine.");
                 }
             }
-            mlmServeTimeout = 0;
+            busy_loop = 0;
             while ((mlmReadRes = sceSifLoadElfPart(f->fd, 1, (s32*)&waitStatus),
                     waitStatus != 0)) {
-                if (++mlmServeTimeout > 1500000000) {
+                if (++busy_loop > 1500000000) {
                     gErrorCode = 0xa0;
                     FatalErrorf("Timeout serving file %s (1)", f->filename);
                 }
@@ -640,7 +644,9 @@ int xReadFileSection(const char* wad, const char* name, int maxLen, void* dest)
     return read;
 }
 
-void ClearMemLocks(void)
+/* Xbox ML_MEM.OBJ InitFileSystem: the one Xbox ML_MEM function without a GC
+ * counterpart, 0x15 bytes = two x86 `mov dword [abs],0` + ret, as here. */
+void InitFileSystem(void)
 {
     mlmLockSave = 0;
     mlmLockSaveTop = 0;

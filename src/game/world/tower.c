@@ -1194,6 +1194,8 @@ void EnterTower(void) {
 
 
 
+/* GC-only; not Xbox SumnerGhostStart (static on Xbox; this one is called from
+ * gamemain.c) and Xbox TOWER.OBJ has no gSumnerReady/sumner_appear_time. */
 void sumnerUpdatePresence(void) {
     s32 i;
     s32 j;

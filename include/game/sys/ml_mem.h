@@ -47,7 +47,7 @@ extern int mlmCurFileSlot;
 extern u32 pbLoad;          /* 60 Hz ticks, written by pbPulseTime */
 extern int mlmReadRes;
 extern int mlmCloseRes;
-extern int mlmServeTimeout;
+extern int busy_loop;
 extern int mlmLockSaveTop;
 extern int mlmLockSave;     /* only copied to and from mlmLockSaveTop */
 extern int alloctot;        /* bytes taken from the high pool */
@@ -57,7 +57,7 @@ extern char mlmRootPath[8];
 void InitMemHandler(void);
 void LockMem(int slot);
 void FreeUnlockedMem(int slot);
-void ClearMemLocks(void);
+void InitFileSystem(void);
 int BytesFree(void);
 void* GetMemBase(void);
 void* AllocMem(int size);
