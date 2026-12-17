@@ -442,14 +442,10 @@ s32 shop_show_lv(Player *pl, s32 final)
     s32 done;
     s32 lvl;
     s32 tick;
-    s32 hl;
     s32 chg;
     f32 kScale;
-    u8 _spare[24];
-    f32 d1;
-    f32 d2;
-    f32 d3;
-    f32 d4;
+    u8 _spare[8];
+    f32 d[4];
     char buf[20];
 
     kScale = 0.48f;
@@ -505,15 +501,15 @@ s32 shop_show_lv(Player *pl, s32 final)
         s32 old = pl->level;
         pl->level = lvl;
         PlayerUpdateAtts(pl, pl->character, exps);
-        d1 = pl->att_fight - pl->shop_dfight;
-        d2 = pl->att_armor - pl->shop_darmor;
-        d3 = pl->att_magic - pl->shop_dmagic;
-        d4 = pl->att_speed - pl->shop_dspeed;
+        d[0] = pl->att_fight - pl->shop_dfight;
+        d[1] = pl->att_armor - pl->shop_darmor;
+        d[2] = pl->att_magic - pl->shop_dmagic;
+        d[3] = pl->att_speed - pl->shop_dspeed;
         pl->level = old;
         PlayerUpdateAtts(pl, pl->character, 0);
     }
-    chg = (d1 != pl->att_fight);
-    if (d1 != pl->att_fight && tick > rowgate && tick < rowgate + 60) {
+    chg = (d[0] != pl->att_fight);
+    if (d[0] != pl->att_fight && tick > rowgate && tick < rowgate + 60) {
         DrawGlowText(kScale, x1, 96, fmts + 208);
     } else {
         DrawTextKeepScale(x1, 96, 6, 0xFFFFFF, kScale, fmts + 208);
@@ -522,14 +518,14 @@ s32 shop_show_lv(Player *pl, s32 final)
         sprintf(buf, "%d", (s32)pl->att_fight);
         DrawGlowText(kScale, x2, 96, buf);
     } else {
-        sprintf(buf, "%d", (s32)d1);
+        sprintf(buf, "%d", (s32)d[0]);
         DrawTextKeepScale(x2, 96, 6, 0xFFFFFF, kScale, buf);
     }
     if (chg != 0) {
         rowgate += 60;
     }
-    chg = (d2 != pl->att_armor);
-    if (d2 != pl->att_armor && tick > rowgate && tick < rowgate + 60) {
+    chg = (d[1] != pl->att_armor);
+    if (d[1] != pl->att_armor && tick > rowgate && tick < rowgate + 60) {
         DrawGlowText(kScale, x1, 116, "Armor");
     } else {
         DrawTextKeepScale(x1, 116, 6, 0xFFFFFF, kScale, "Armor");
@@ -538,14 +534,14 @@ s32 shop_show_lv(Player *pl, s32 final)
         sprintf(buf, "%d", (s32)pl->att_armor);
         DrawGlowText(kScale, x2, 116, buf);
     } else {
-        sprintf(buf, "%d", (s32)d2);
+        sprintf(buf, "%d", (s32)d[1]);
         DrawTextKeepScale(x2, 116, 6, 0xFFFFFF, kScale, buf);
     }
     if (chg != 0) {
         rowgate += 60;
     }
-    chg = (d3 != pl->att_magic);
-    if (d3 != pl->att_magic && tick > rowgate && tick < rowgate + 60) {
+    chg = (d[2] != pl->att_magic);
+    if (d[2] != pl->att_magic && tick > rowgate && tick < rowgate + 60) {
         DrawGlowText(kScale, x1, 136, "Magic");
     } else {
         DrawTextKeepScale(x1, 136, 6, 0xFFFFFF, kScale, "Magic");
@@ -554,14 +550,14 @@ s32 shop_show_lv(Player *pl, s32 final)
         sprintf(buf, "%d", (s32)pl->att_magic);
         DrawGlowText(kScale, x2, 136, buf);
     } else {
-        sprintf(buf, "%d", (s32)d3);
+        sprintf(buf, "%d", (s32)d[2]);
         DrawTextKeepScale(x2, 136, 6, 0xFFFFFF, kScale, buf);
     }
     if (chg != 0) {
         rowgate += 60;
     }
-    chg = (d4 != pl->att_speed);
-    if (d4 != pl->att_speed && tick > rowgate && tick < rowgate + 60) {
+    chg = (d[3] != pl->att_speed);
+    if (d[3] != pl->att_speed && tick > rowgate && tick < rowgate + 60) {
         DrawGlowText(kScale, x1, 156, "Speed");
     } else {
         DrawTextKeepScale(x1, 156, 6, 0xFFFFFF, kScale, "Speed");
@@ -570,7 +566,7 @@ s32 shop_show_lv(Player *pl, s32 final)
         sprintf(buf, "%d", (s32)pl->att_speed);
         DrawGlowText(kScale, x2, 156, buf);
     } else {
-        sprintf(buf, "%d", (s32)d4);
+        sprintf(buf, "%d", (s32)d[3]);
         DrawTextKeepScale(x2, 156, 6, 0xFFFFFF, kScale, buf);
     }
     if (chg != 0) {

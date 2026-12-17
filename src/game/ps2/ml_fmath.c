@@ -388,12 +388,12 @@ f32 FixAngle(f32 angle)
 /* 0x800BD428 */
 void GetYawPitch(const f32* vector, f32* yaw, f32* pitch)
 {
-    u8 unused[8];
-    f32 z = vector[2];
-    f32 x = vector[0];
+    f32 xz[2];
     f32 distance;
 
-    *yaw = atan2(x, z);
+    xz[1] = vector[2];
+    xz[0] = vector[0];
+    *yaw = atan2(xz[0], xz[1]);
     distance = fqdist(vector[0], vector[2]);
     *pitch = atan2(vector[1], distance);
 }
