@@ -23,11 +23,9 @@
  * ("PSYS"-tagged objects), keyframe animation, and a snapshot of each object's
  * parent and position for WorldRestoreInitState.
  *
- * Function names are the Xbox WORLD.OBJ names. Two exceptions by body:
- * - WorldLoadModelStart (0x800A9378) returns MBOX_BGLoadModelDone() and
- *   WorldLoadModelDone (0x800A9398) calls MBOX_BGLoadModelStart(name, model).
- *   Xbox WorldLoadModelStart is 0x14 bytes and WorldLoadModelDone 5 (one jmp),
- *   so by body the two GC names are swapped (symbols.txt, gauntworld.c).
+ * Function names are the Xbox WORLD.OBJ names. WorldLoadModelStart (0x14
+ * bytes on Xbox) starts the background model load; WorldLoadModelDone (a 5-byte
+ * jmp on Xbox) polls it. One exception:
  * - ResetWorlds: Xbox has ResetWorlds (0x38 bytes) and InitWorlds (0x3A); GC
  *   has one function in that place. GUESS: ResetWorlds; the Xbox bodies would
  *   settle it.
@@ -504,14 +502,13 @@ s32 StartLoadWorldAnim(void* dir) {
     return 0;
 }
 
-/* WorldLoadModelStart: polls MBOX_BGLoadModelDone (names: top of file). */
-s32 WorldLoadModelStart(void) {
+/* WorldLoadModelDone: polls MBOX_BGLoadModelDone. */
+s32 WorldLoadModelDone(void) {
     return MBOX_BGLoadModelDone();
 }
 
-/* WorldLoadModelDone: starts the world model load into gWorldInfo.model
- * (names: top of file). */
-void WorldLoadModelDone(const char *name) {
+/* WorldLoadModelStart: starts the world model load into gWorldInfo.model. */
+void WorldLoadModelStart(const char *name) {
     MBOX_BGLoadModelStart(name, gWorldInfo.model);
 }
 

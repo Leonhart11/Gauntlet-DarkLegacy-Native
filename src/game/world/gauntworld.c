@@ -261,11 +261,11 @@ s32 LoadGauntWorldDone(s32 arg0, s32 arg1) {
     }
     switch (load_model_state) {
     case 0:
-        WorldLoadModelDone(sPath);
+        WorldLoadModelStart(sPath);
         load_model_state = 1;
         break;
     case 1:
-        if (WorldLoadModelStart() != 0) {
+        if (WorldLoadModelDone() != 0) {
             load_model_state = arg1 ? 100 : 2;
             load_model_time = pbLoad;
         }
