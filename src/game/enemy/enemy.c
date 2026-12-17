@@ -604,6 +604,38 @@ next_enemy:
     return mindist;
 }
 
+/* sinf/cosf: the PS2 move_logic05/06 and enemy_attack_control call libm
+ * sinf/cosf where GC inlines a call to sin/cos (as MSL's math.h inline sinf
+ * does); a parameter loaded from memory (e->ang, pyr[1]) takes a frame slot. */
+static inline f32 sinf(f32 x)
+{
+    return sin(x);
+}
+
+static inline f32 cosf(f32 x)
+{
+    return cos(x);
+}
+
+/* Inlined copy of DeadEnd (defined later in this file; the PS2 build calls
+ * DeadEnd where GC expands this body). Arms dead_end with timer if it is not
+ * running; a timer of 60 or more also ends a daction 3/4. */
+static inline void DeadEndCopy(int idx, int timer)
+{
+    Enemy* enemy = &enemies[idx];
+
+    if (enemy->dead_end > 0) {
+        return;
+    }
+    enemy->dead_end = timer;
+    if (timer < 60) {
+        return;
+    }
+    if (enemy->daction == 3 || enemy->daction == 4) {
+        enemy->daction = 0;
+    }
+}
+
 /* Blocked responses, inlined into do_enemy_move and do_enemy_collide; Xbox
  * ENEMY.OBJ has blocked00/07/08/10/20 as functions. blocked20 must store
  * e->ang as a float before the wrap (wrapping the double changes the code). */
@@ -2219,47 +2251,18 @@ void move_logic04(int i)
  * count 0..3. Then probes ahead: a wall within rad+0.5 (FastWallCollide) or a
  * blocked point one speed step ahead (move_blocked) turns -pi/2 and arms
  * dead_end = 20. */
-/* needs #pragma opt_propagation off: without it move_logic05 folds the enemies+3608 offset into each access (lwz 3608 / lfs 4176 then addi) instead of forming e with lwzu 3608(r31) ; no pragma-free source found */
-#pragma opt_propagation off
 void move_logic05(int i)
 {
-    Enemy* e;
-    Enemy* e0;
-    s32 it = SuicideBomberIndex;
+    Enemy* e = &enemies[i];
     f32 r;
     f32 spd;
-    s32 flee;
     f32 dest[3];
     f32 p1[3];
     f32 p2[3];
-    u8 _pad05[56];
 
-    e0 = &enemies[i];
-    e = e0;
     r = e->rad;
     spd = FWRDVAL[e->type];
-    if (it < 0) {
-        flee = 0;
-    } else {
-        if (enemies[it].state != ACTIVE) {
-            flee = 0;
-        } else if (enemies[it].actual_dist > e->sight) {
-            flee = 0;
-        } else if (i == it || e->birth_style != 0 || e->dead_end > 0) {
-            goto flee_zero05;
-        } else {
-            f32 dx = enemies[it].objgrp.worldmat[3][0] - e0->objgrp.worldmat[3][0];
-            f32 dy = enemies[it].objgrp.worldmat[3][1] - e0->objgrp.worldmat[3][1];
-            f32 dz = enemies[it].objgrp.worldmat[3][2] - e0->objgrp.worldmat[3][2];
-            if (dx * dx + dy * dy + dz * dz < 100.0) {
-                flee = -1;
-            } else {
-            flee_zero05:
-                flee = 0;
-            }
-        }
-    }
-    if (flee != 0) {
+    if (FoundSuicideBomber(i) != 0) {
         e->algorithm = 24;
         do_ai(i);
         return;
@@ -2270,30 +2273,24 @@ void move_logic05(int i)
     if (e->dead_end > 0) {
         if ((e->dead_end -= vb_elapsed) <= 0) {
             e->ang = e->ang - 1.570796327;
-            {
-                f64 a = e->ang;
-                if (a > 3.141592654) {
-                    a -= 6.283185308;
-                } else if (a <= (-3.141592654)) {
-                    a = 6.283185308 + a;
-                }
-                e->ang = a;
-            }
+            /* any one of this function's three heading wraps through the helper gives the
+             * same code and frame; which one the original used is not shown */
+            e->ang = enemy_normalized_heading(e->ang);
             if (++e->count >= 4) {
                 e->count = 0;
             }
         }
     }
-    p1[0] = e0->objgrp.worldmat[3][0];
-    p1[1] = e0->objgrp.worldmat[3][1];
-    p1[2] = e0->objgrp.worldmat[3][2];
+    p1[0] = e->objgrp.worldmat[3][0];
+    p1[1] = e->objgrp.worldmat[3][1];
+    p1[2] = e->objgrp.worldmat[3][2];
     p1[1] += 0.1 + e->rad;
     p2[0] = p1[0];
     p2[1] = p1[1];
     p2[2] = p1[2];
     r += 0.5;
-    p2[0] += r * sin(e->ang);
-    p2[2] += r * cos(e->ang);
+    p2[0] += r * sinf(e->ang);
+    p2[2] += r * cosf(e->ang);
     if (FastWallCollide(p1, p2, 0, 2) != 0) {
         e->ang = e->ang - 1.570796327;
         {
@@ -2305,15 +2302,13 @@ void move_logic05(int i)
             }
             e->ang = a;
         }
-        if (e->dead_end <= 0) {
-            e->dead_end = 20;
-        }
+        DeadEndCopy(i, 20);
     } else {
         dest[0] = p1[0];
         dest[1] = p1[1];
         dest[2] = p1[2];
-        dest[0] += spd * sin(e->ang);
-        dest[2] += spd * cos(e->ang);
+        dest[0] += spd * sinf(e->ang);
+        dest[2] += spd * cosf(e->ang);
         if (move_blocked(dest, i) == 0) {
             e->ang = e->ang - 1.570796327;
             {
@@ -2325,62 +2320,28 @@ void move_logic05(int i)
                 }
                 e->ang = a;
             }
-            if (e->dead_end <= 0) {
-                e->dead_end = 20;
-            }
+            DeadEndCopy(i, 20);
         }
     }
     set_enemy_trans(e, 1.0f, e->ang);
-    e->pyr[1] = turn_enemy_ang(e, e->ang);
+    e->pyr[1] = turn_enemy(e);
     do_enemy_move(i);
 }
-#pragma opt_propagation reset
 
 /* move_logic06 @0x80047BF0 (algorithm 6): move_logic05 turning +pi/2 instead
  * of -pi/2. */
-/* needs #pragma opt_propagation off: without it move_logic06 folds the enemies+3608 offset into each access instead of forming e with lwzu, and grows its frame from 128 to 136 bytes ; no pragma-free source found */
-#pragma opt_propagation off
 void move_logic06(int i)
 {
-    Enemy* e;
-    Enemy* e0;
-    s32 it = SuicideBomberIndex;
-    s32 type;
+    Enemy* e = &enemies[i];
     f32 r;
     f32 spd;
-    s32 flee;
     f32 dest[3];
     f32 p1[3];
     f32 p2[3];
-    u8 _pad06[56];
 
-    e0 = &enemies[i];
-    type = e0->type;
-    e = e0;
     r = e->rad;
-    spd = FWRDVAL[type];
-    if (it < 0) {
-        flee = 0;
-    } else {
-        if (enemies[it].state != ACTIVE) {
-            flee = 0;
-        } else if (enemies[it].actual_dist > e->sight) {
-            flee = 0;
-        } else if (i == it || e->birth_style != 0 || e->dead_end > 0) {
-            goto flee_zero06;
-        } else {
-            f32 dx = enemies[it].objgrp.worldmat[3][0] - e0->objgrp.worldmat[3][0];
-            f32 dy = enemies[it].objgrp.worldmat[3][1] - e0->objgrp.worldmat[3][1];
-            f32 dz = enemies[it].objgrp.worldmat[3][2] - e0->objgrp.worldmat[3][2];
-            if (dx * dx + dy * dy + dz * dz < 100.0) {
-                flee = -1;
-            } else {
-            flee_zero06:
-                flee = 0;
-            }
-        }
-    }
-    if (flee != 0) {
+    spd = FWRDVAL[e->type];
+    if (FoundSuicideBomber(i) != 0) {
         e->algorithm = 24;
         do_ai(i);
         return;
@@ -2391,30 +2352,24 @@ void move_logic06(int i)
     if (e->dead_end > 0) {
         if ((e->dead_end -= vb_elapsed) <= 0) {
             e->ang += 1.570796327;
-            {
-                f64 a = e->ang;
-                if (a > 3.141592654) {
-                    a -= 6.283185308;
-                } else if (a <= (-3.141592654)) {
-                    a = 6.283185308 + a;
-                }
-                e->ang = a;
-            }
+            /* any one of this function's three heading wraps through the helper gives the
+             * same code and frame; which one the original used is not shown */
+            e->ang = enemy_normalized_heading(e->ang);
             if (++e->count >= 4) {
                 e->count = 0;
             }
         }
     }
-    p1[0] = e0->objgrp.worldmat[3][0];
-    p1[1] = e0->objgrp.worldmat[3][1];
-    p1[2] = e0->objgrp.worldmat[3][2];
+    p1[0] = e->objgrp.worldmat[3][0];
+    p1[1] = e->objgrp.worldmat[3][1];
+    p1[2] = e->objgrp.worldmat[3][2];
     p1[1] += 0.1 + e->rad;
     p2[0] = p1[0];
     p2[1] = p1[1];
     p2[2] = p1[2];
     r += 0.5;
-    p2[0] += r * sin(e->ang);
-    p2[2] += r * cos(e->ang);
+    p2[0] += r * sinf(e->ang);
+    p2[2] += r * cosf(e->ang);
     if (FastWallCollide(p1, p2, 0, 2) != 0) {
         e->ang += 1.570796327;
         {
@@ -2426,15 +2381,13 @@ void move_logic06(int i)
             }
             e->ang = a;
         }
-        if (e->dead_end <= 0) {
-            e->dead_end = 20;
-        }
+        DeadEndCopy(i, 20);
     } else {
         dest[0] = p1[0];
         dest[1] = p1[1];
         dest[2] = p1[2];
-        dest[0] += spd * sin(e->ang);
-        dest[2] += spd * cos(e->ang);
+        dest[0] += spd * sinf(e->ang);
+        dest[2] += spd * cosf(e->ang);
         if (move_blocked(dest, i) == 0) {
             e->ang += 1.570796327;
             {
@@ -2446,16 +2399,13 @@ void move_logic06(int i)
                 }
                 e->ang = a;
             }
-            if (e->dead_end <= 0) {
-                e->dead_end = 20;
-            }
+            DeadEndCopy(i, 20);
         }
     }
     set_enemy_trans(e, 1.0f, e->ang);
-    e->pyr[1] = turn_enemy_ang(e, e->ang);
+    e->pyr[1] = turn_enemy(e);
     do_enemy_move(i);
 }
-#pragma opt_propagation reset
 
 /* move_logic07 @0x80047F9C (algorithm 7, the default for most types). Bomber
  * flee / recognized gates; face the closest player; when not dead-ended, pick
@@ -3710,8 +3660,6 @@ move:
 
 /* move_logic20 @0x8004B19C (algorithm 20): move_logic07 heading away from the
  * player (pi + its bearing), with angoff20 and the same 10-frame stuck limit. */
-/* needs #pragma opt_propagation off: without it move_logic20 grows its frame from 88 to 104 bytes and computes the wrapped heading in f0/f1 with an extra fmr instead of f2 ; no pragma-free source found */
-#pragma opt_propagation off
 void move_logic20(s32 i)
 {
     Enemy* e = &enemies[i];
@@ -3723,7 +3671,6 @@ void move_logic20(s32 i)
     f32 d2;
     s32 col;
     s32 col2;
-    u8 unusedB[16];
 
     if (e->recognized == 0 || e->closest < 0) {
         e->algorithm = (i & 1) + 5;
@@ -3762,17 +3709,7 @@ void move_logic20(s32 i)
         } else {
             ang = 3.141592654 + faceang;
         }
-        {
-            f64 a;
-            if (ang > 3.141592654) {
-                a = ang - 6.283185308;
-            } else if (ang <= -3.141592654) {
-                a = 6.283185308 + ang;
-            } else {
-                a = ang;
-            }
-            ang = a;
-        }
+        ang = enemy_normalized_heading(ang);
         dest[0] = e->objgrp.worldmat[3][0];
         dest[1] = e->objgrp.worldmat[3][1];
         dest[2] = e->objgrp.worldmat[3][2];
@@ -3791,14 +3728,7 @@ void move_logic20(s32 i)
             e->stuck_count = 0;
         }
         if (e->stuck_count > 10) {
-            f64 sum = 3.141592654 + faceang;
-            f64 a = (f32)sum;
-            if (a > 3.141592654) {
-                a -= 6.283185308;
-            } else if (a <= -3.141592654) {
-                a = 6.283185308 + a;
-            }
-            ang = a;
+            ang = enemy_normalized_heading(3.141592654 + faceang);
             e->ang = ang;
         }
         if (found == 0) {
@@ -3810,13 +3740,7 @@ void move_logic20(s32 i)
     }
     set_enemy_trans(e, 2.0f, ang);
     if (found != 0) {
-        f64 w = 3.141592654 + faceang;
-        if (w > 3.141592654) {
-            w = w - 6.283185308;
-        } else if (w <= -3.141592654) {
-            w = 6.283185308 + w;
-        }
-        if (ang != w) {
+        if (ang != enemy_wrap_heading(3.141592654 + faceang)) {
             goto skip20;
         }
     }
@@ -3824,7 +3748,6 @@ void move_logic20(s32 i)
 skip20:
     do_enemy_move(i);
 }
-#pragma opt_propagation reset
 
 /* move_logic21 @0x8004B5AC (algorithm 21). Recognized gate; runs from the
  * closest player at 2.0 speed (pi + its bearing, plus an offset_step5 ramp of
@@ -5246,7 +5169,6 @@ void enemy_attack_control(Enemy* e_ptr)
     f32 pos[3];
     f32 healedPosition[3];
     f32 reflectedPosition[3];
-    u8 unused[16];
     s32 hitKind;
 
     playerFlags = 0;
@@ -5263,9 +5185,9 @@ void enemy_attack_control(Enemy* e_ptr)
                 pos[0] = e_ptr->objgrp.coll_pos[0];
                 pos[1] = e_ptr->objgrp.coll_pos[1];
                 pos[2] = e_ptr->objgrp.coll_pos[2];
-                pos[0] = (f32)(20.0 * sin(e_ptr->pyr[1]) +
+                pos[0] = (f32)(20.0 * sinf(e_ptr->pyr[1]) +
                                            pos[0]);
-                pos[2] = (f32)(20.0 * cos(e_ptr->pyr[1]) +
+                pos[2] = (f32)(20.0 * cosf(e_ptr->pyr[1]) +
                                            pos[2]);
             }
             shoot_missile(e_ptr, pos,
@@ -5383,9 +5305,9 @@ void enemy_attack_control(Enemy* e_ptr)
             pos[0] = e_ptr->objgrp.coll_pos[0];
             pos[1] = e_ptr->objgrp.coll_pos[1];
             pos[2] = e_ptr->objgrp.coll_pos[2];
-            pos[0] = (f32)(20.0 * sin(e_ptr->pyr[1]) +
+            pos[0] = (f32)(20.0 * sinf(e_ptr->pyr[1]) +
                                        pos[0]);
-            pos[2] = (f32)(20.0 * cos(e_ptr->pyr[1]) +
+            pos[2] = (f32)(20.0 * cosf(e_ptr->pyr[1]) +
                                        pos[2]);
         }
         shoot_missile(e_ptr, pos,
