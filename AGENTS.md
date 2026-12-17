@@ -216,7 +216,7 @@ Done: R2, R3, R4, R6, R7, F1, F2, F7, F8, C1; H's headers (all 109). What is ope
 1. F3 remainder (281 unused locals by `-w unusedvar`; `select.c` and about half of the `ui`/`mb`/`pb`/`audio`/`ps2` files were not reached in the second round) and the two F1 near misses.
 2. H open point (SDK/MSL `extern`s) and R5 leftovers (17 `argN`, 31 referenced `lbl_`).
 3. F4 file-scope `volatile`, F5 by reading, F6 opportunistically.
-4. File renames by link order (F7, decision pending). Leads: `fakelib.c` `exceptions on` pragmas may be redundant under its flags; `GameOpts` has the Xbox `struct PREFS` layout; `MBNewBlit` may be Xbox `MBOX_NewBlit`; `gClockStepTicks` may be `steptime`; `anim.c` `SetupAnimHeader`/`AnimateTreeFrame` and `controls.c` `do_vibe`/`get_button` size outliers unchecked. `LineLineDist`'s 7 extra parameters are frame slots (best 7-parameter source is 4 bytes off in two inlined copies).
+4. File renames by link order (F7, decision pending). Leads: `fakelib.c` `exceptions on` pragmas may be redundant under its flags; `GameOpts` has the Xbox `struct PREFS` layout; `gClockStepTicks` may be `steptime` (by meaning only). `LineLineDist`'s 7 extra parameters are frame slots (best 7-parameter source is 4 bytes off in two inlined copies).
 
 Parallel safety: assign disjoint TU sets. Shared headers have a single owner per batch. Merge with
 3-way apply; rebuild and verify after every merge.
@@ -242,7 +242,7 @@ MG_PLAY per frame: `world_update` (gauntworld.c), `do_items` (items.c), `do_enem
 Worlds (`sWorldDataTypes[14]`, gauntworld.c:147): 1 castle A, 2 mount B, 3 desert C, 4 forest D, 5 temple E, 6 hell F, 7 town G, 8 battle H, 9 ice I, 10 dream J, 11 sky K, 13 tower L (hub), 12 secret S, 0 test T. Wave id = `(world<<8)|level`; tower = 0xD00.
 
 ### 6.5 Layers and GX access
-game (`game world enemy boss sfx ui shop sound`) → `mb` (`MBOX_NewObject`, `MBNewBlit`, `MBTreeSet*`, fonts, psys) → `pb` (`pbTreeTraverse`→`pbRenderNode`→`MBSetupObject`→`pbDrawObject` pb_objects.c:122→`pbSetDORegs` pb_objregs.cpp:1038→`sDrawGeom` :695→`pbDrawVerts` :466 `GXBegin(tri strip)`) → Dolphin GX/DEMO.
+game (`game world enemy boss sfx ui shop sound`) → `mb` (`MBOX_NewObject`, `MBOX_NewBlit`, `MBTreeSet*`, fonts, psys) → `pb` (`pbTreeTraverse`→`pbRenderNode`→`MBSetupObject`→`pbDrawObject` pb_objects.c:122→`pbSetDORegs` pb_objregs.cpp:1038→`sDrawGeom` :695→`pbDrawVerts` :466 `GXBegin(tri strip)`) → Dolphin GX/DEMO.
 Direct GX callers (count): pb_objregs.cpp 58, sys/main.c 51, mb_blit.c 41, pb_texture.c 22, movieplayer.cpp 15, mb_poly.c 4, mb_particle.c 4, mb_main.c 2, moviestream.cpp 1.
 Geometry = PS2 VIF-style packets (tags 0x69/0x6A pos, 0x6D/0x66 uv; inferred VIF UNPACK codes), CPU-lit, immediate-mode strips.
 PS2 shims (`ps2/fakelib.c`): `sceOpen/sceRead` → DVD, single `StreamEntry` slot, 0x4000 window; `sceFileSize/Exists`; `scePadRead` builds DS2 report from G3D pad state; `sceGs*`, SIF, semaphores = stubs. Sound: `aud_*` (soundmgr.c) → `dcsHandleRequest` → `dcsMain` (dcsdrv.c:111) → ARAM (`ARQPostRequest`) + AX (`samplePlayOnVoice` dcs.c:1264).
