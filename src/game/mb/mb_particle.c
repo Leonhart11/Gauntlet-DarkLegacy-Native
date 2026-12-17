@@ -1189,7 +1189,7 @@ s32 getNewPosRectUnique(Psys *e, f32 (*m)[4]) {
     s32 c;
     f32 *p;
     f32 z, y, x;
-    f32 pad[2];
+    u8 pad[4];
 
     used = e->pos_use_lst;
     count = e->pos_max;
@@ -1381,8 +1381,7 @@ static inline s32 getRandomIdx(Psys *e) {
 s32 getNewDirConeUnique(Psys *e, s32 mtx)
 {
   s32 idx;
-  f32 unused2;
-  f32 v38[3];
+  f32 v38[4];
   f32 v2C[3];
   f32 v20[3];
   f32 c2;
@@ -2353,7 +2352,7 @@ void setWorldParms(mbnode *obj_, Psys *emit_, PsysDescrip *param_, f32 *dir) {
     u32 flags;
     s32 i;
     WorldPsys *def;
-    f32 unused[2];
+    u8 unused[4];
 
     if (param->version < 0x100 || (u8 *)&param->preset - (u8 *)param != 4 || (u8 *)&param->flags - (u8 *)param != 8 ||
         (u8 *)&param->flag_enables - (u8 *)param != 0xC || (u8 *)&param->enables - (u8 *)param != 0x10 ||

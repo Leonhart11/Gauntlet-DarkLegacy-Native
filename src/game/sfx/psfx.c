@@ -419,8 +419,7 @@ static inline void vecSetScaled(f32 *v, f32 x, f32 y, f32 z, f32 s) {
 }
 
 s32 PlyrSfxDoDamageSub(Player *obj, PlyrDamage *e, s32 flag, f32 *offset) {
-    u8 pad0[8];
-    f32 pos[3];
+    f32 pos[4];
     f32 vel[3];
     f32 rot[3];
     u8 pad[0x10];

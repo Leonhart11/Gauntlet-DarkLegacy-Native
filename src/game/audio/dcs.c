@@ -1188,7 +1188,7 @@ void dcsVoiceUpdate(s32 idx) {
     u16 vol[2];
     AXVPB** handle;
     DcsChannel* voice = getChannel(idx);
-    char unused[8];
+    u8 unused[4];
 
     setVoiceVol(vol, voice->volume);
     handle = &sVoice[idx];

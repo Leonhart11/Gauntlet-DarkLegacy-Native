@@ -236,33 +236,37 @@ void MBSetupObject(mbnode* obj, MBObjEntry* entry, int allowDefer,
 
 /* Billboard matrix helpers: turn mtx toward the camera. */
 
+static inline void CrossVec(f32 *out, f32 *a, f32 *b) {
+    out[0] = a[1] * b[2] - a[2] * b[1];
+    out[1] = a[2] * b[0] - a[0] * b[2];
+    out[2] = a[0] * b[1] - a[1] * b[0];
+}
+
 void TopFaceMat(f32* mtx) {
-    u8 pad[16];
+    f32 d[3];
     f32 side[3];
-    f32 dx = gMBCurWindow->worldcammat.pos[0] - mtx[12];
-    f32 dy = gMBCurWindow->worldcammat.pos[1] - mtx[13];
-    f32 dz = gMBCurWindow->worldcammat.pos[2] - mtx[14];
     f32 length;
 
-    side[0] = dy * mtx[10] - dz * mtx[9];
-    side[1] = dz * mtx[8] - dx * mtx[10];
-    side[2] = dx * mtx[9] - dy * mtx[8];
+    d[0] = gMBCurWindow->worldcammat.pos[0] - mtx[12];
+    d[1] = gMBCurWindow->worldcammat.pos[1] - mtx[13];
+    d[2] = gMBCurWindow->worldcammat.pos[2] - mtx[14];
+    CrossVec(side, d, &mtx[8]);
     length = NormalVector(side);
     if (length < 0.01) {
         mtx[4] = sZero;
         mtx[5] = 1.0f;
         mtx[6] = sZero;
-        mtx[0] = mtx[5] * mtx[10] - mtx[6] * mtx[9];
-        mtx[1] = mtx[6] * mtx[8] - mtx[4] * mtx[10];
-        mtx[2] = mtx[4] * mtx[9] - mtx[5] * mtx[8];
+        CrossVec(&mtx[0], &mtx[4], &mtx[8]);
     } else {
         mtx[0] = side[0];
         mtx[1] = side[1];
         mtx[2] = side[2];
-        mtx[4] = mtx[9] * mtx[2] - mtx[10] * mtx[1];
-        mtx[5] = mtx[10] * mtx[0] - mtx[8] * mtx[2];
-        mtx[6] = mtx[8] * mtx[1] - mtx[9] * mtx[0];
+        CrossVec(&mtx[4], &mtx[8], &mtx[0]);
     }
+}
+
+static inline f32 YawOf(f32 x, f32 z) {
+    return atan2(x, z);
 }
 
 void FaceCamMat(f32* mtx, f32 limit) {
@@ -272,7 +276,6 @@ void FaceCamMat(f32* mtx, f32 limit) {
     f32 hole;
     f32 cameraYaw;
     f32 cameraPitch;
-    u8 pad[8];
 
     toCamera[0] = gMBCurWindow->worldcammat.pos[0] - mtx[12];
     toCamera[1] = gMBCurWindow->worldcammat.pos[1] - mtx[13];
@@ -303,12 +306,9 @@ void FaceCamMat(f32* mtx, f32 limit) {
     }
 
 no_pitch:
-    {
-        f32 mz = mtx[10];
-        yaw = atan2(mtx[8], mz);
-        cameraYaw = atan2(toCamera[0], toCamera[2]) - yaw;
-        YawMat3(mtx, cameraYaw);
-    }
+    yaw = YawOf(mtx[8], mtx[10]);
+    cameraYaw = YawOf(toCamera[0], toCamera[2]) - yaw;
+    YawMat3(mtx, cameraYaw);
 }
 
 void InitFrontFaceYaw(f32* cam) {
@@ -320,13 +320,7 @@ void InitFrontFaceYaw(f32* cam) {
     front_face_cos = (f32)__cos(3.141592654 + yaw);
 }
 
-void QuickYawMat(f32* mtx) {
-    u8 pad[16];
-    f32 mz = mtx[10];
-    f32 objectYaw = atan2(mtx[8], mz);
-    f32 cz = gMBCurWindow->worldcammat.mat[10];
-    f32 cameraYaw = atan2(gMBCurWindow->worldcammat.mat[8], cz);
-    f32 yaw = (f32)(3.141592654 + cameraYaw) - objectYaw;
+static inline f32 WrapYaw(f32 yaw) {
     f64 result;
 
     if (yaw > 3.141592654) {
@@ -336,10 +330,15 @@ void QuickYawMat(f32* mtx) {
     } else {
         result = yaw;
     }
-    {
-        f32 fy = (f32)result;
-        YawMat3(mtx, fy);
-    }
+    return result;
+}
+
+void QuickYawMat(f32* mtx) {
+    f32 objectYaw = YawOf(mtx[8], mtx[10]);
+    f32 cameraYaw = YawOf(gMBCurWindow->worldcammat.mat[8], gMBCurWindow->worldcammat.mat[10]);
+    f32 yaw = (f32)(3.141592654 + cameraYaw) - objectYaw;
+
+    YawMat3(mtx, WrapYaw(yaw));
 }
 
 /* Queue flushes; pbRenderNode calls them for node types 9, 8 and 7. */

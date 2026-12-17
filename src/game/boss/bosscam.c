@@ -280,11 +280,11 @@ s32 CameraLimitPlayerDpos(s32 idx, f32 *pos, s32 slide) {
 /* ps is a Player; reading col_pos[1]/[2] through the type instead of ps + 0x58/0x5C
  * makes the function 2 instructions longer (tested). */
 void CamLimitPlayerDpos(u8 *camera, u8 *ps, f32 *dpos, s32 arg) {
-    f32 padTop[3];
-    f32 world[3];
-    f32 padMid[3];
-    f32 viewpt[3];
-    f32 padLow[4];
+    f32 padTop[1];
+    f32 world[4];
+    f32 padMid[2];
+    f32 viewpt[4];
+    f32 padLow[1];
     f32 radius0, radius1, dist;
     s32 planeLR, flags;
     f32 *py;
@@ -303,15 +303,13 @@ void CamLimitPlayerDpos(u8 *camera, u8 *ps, f32 *dpos, s32 arg) {
         arg = 0;
     }
     radius0 = 1.5 * ((Player *)ps)->col_height;
-    MulBodyVecMat4((f32 *)(ps + 0x54), gPlayerViewPos, (f32 *)camera);
-    radius0 = PointViewDist(gPlayerViewPos, radius0);
+    radius0 = CamDist(gPlayerViewPos, (f32 *)(ps + 0x54), (f32 *)camera, radius0);
 
     world[0] = ((Player *)ps)->col_pos[0] + dpos[0];
     world[1] = *(f32 *)(ps + 0x54 + 4) + dpos[1];
     world[2] = *(f32 *)(ps + 0x54 + 8) + dpos[2];
     radius1 = 1.5 * *(f32 *)(ps + 0x854);
-    MulBodyVecMat4(world, gPlayerViewPos, (f32 *)camera);
-    dist = PointViewDist(gPlayerViewPos, radius1);
+    dist = CamDist(gPlayerViewPos, world, (f32 *)camera, radius1);
     if (!(dist < 0.0)) return;
     if (!(dist < radius0)) return;
 
@@ -502,13 +500,13 @@ static inline void CamTurn(f32 yaw, f32 dist, f32 pitch) {
 }
 
 void BossCamBossCalc(void) {
-    u8 unused0[20];
+    u8 unused0[16];
     f32 yaw;
     u8 unused[8];
     f32 pitch;
     f32 look[3];
-    u8 unused2[12];
-    f32 dir[3];
+    u8 unused2[8];
+    f32 dir[4];
     f32 pos[3];
     f32 off[3];
     u8 unused3[4];

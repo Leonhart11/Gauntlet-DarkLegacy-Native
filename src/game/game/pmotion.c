@@ -84,6 +84,19 @@ static inline f32 fabsf_param(f32 x) {
 
 s32 try_location(Player *motion, Player* p, f32* position, f32* resultPosition,
                  s32* resultItem, s32 findFloor);
+static inline s32 test_location(f32 *pos, f32 radius) {
+    f32 y = FloorPos(pos, 1, gWorldFloorMinY, radius);
+
+    if (gFloorCollisionResult.obj == NULL) {
+        return 0;
+    }
+    if (fabsf_param(y - pos[1]) > 3.0) {
+        return 0;
+    }
+    pos[1] = y;
+    return 1;
+}
+
 /* Place player playerIdx (state 1 or 4). In MG_ROUND_START or during the level
  * intro, first next to the first earlier active player without hud_flags 0x20,
  * at the new_offset_start spacing (mode 2 accepts that spot even if
@@ -270,23 +283,9 @@ void get_player_pos(s32 playerIdx, s32 mode) {
             pos[1] = gDefaultPlayerPosition[1];
             pos[2] = gDefaultPlayerPosition[2];
             halfR = 0.5 * r;
-            y = FloorPos(pos, 1, gWorldFloorMinY, halfR);
-            if (gFloorCollisionResult.obj == NULL) {
-                ok = 0;
-            } else {
-                f32 d = y - pos[1];
-                *(u32*)&d &= 0x7FFFFFFF;
-                if (d > 3.0) {
-                    ok = 0;
-                } else {
-                    pos[1] = y;
-                    ok = 1;
-                }
-            }
+            ok = test_location(pos, halfR);
             i = 0;
             do {
-                f32 d;
-                u8 unused_i[16];
                 if (ok != 0) {
                     break;
                 }
@@ -295,19 +294,7 @@ void get_player_pos(s32 playerIdx, s32 mode) {
                 pos[2] = gDefaultPlayerPosition[2];
                 pos[0] += r * new_offset[i][0];
                 pos[2] += r * new_offset[i][1];
-                y = FloorPos(pos, 1, gWorldFloorMinY, halfR);
-                if (gFloorCollisionResult.obj == NULL) {
-                    ok = 0;
-                } else {
-                    d = y - pos[1];
-                    *(u32*)&d &= 0x7FFFFFFF;
-                    if (d > 3.0) {
-                        ok = 0;
-                    } else {
-                        pos[1] = y;
-                        ok = 1;
-                    }
-                }
+                ok = test_location(pos, halfR);
                 i++;
             } while (i < 16);
             if (ok == 0) {
@@ -586,8 +573,7 @@ void PlayerMotion(Player* p) {
     Item* firstEnemy;
     f32 reflection[3];
     f32 unusedMatrix[16];
-    u8 unusedFlags[4];
-    f32 effectVelocity[3];
+    f32 effectVelocity[4];
     f32 bossColor[3];
     f32 localVector[3];
     f32 missileVelocity[3];
@@ -3058,6 +3044,10 @@ s32 PlayerKnockback(Player *obj, f32 *out, f32 facing) {
 }
 
 
+static inline f32 DotVec(f32 *a, f32 *b) {
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
+
 void PlayerMotion_FindClosestPlayer(Player *self, f32 *dir, s32 flags, f32 damage) {
     f32 v[4];
     s32 i;
@@ -3065,7 +3055,6 @@ void PlayerMotion_FindClosestPlayer(Player *self, f32 *dir, s32 flags, f32 damag
     Player *p;
     f32 best;
     f32 d;
-    f32 unused[1];
 
     best = 2.0 + self->col_radius;
     best_i = -1;
@@ -3076,7 +3065,7 @@ void PlayerMotion_FindClosestPlayer(Player *self, f32 *dir, s32 flags, f32 damag
             v[1] = p->pos[1] - self->pos[1];
             v[2] = p->pos[2] - self->pos[2];
             d = NormalVector(v);
-            if (!(v[0] * dir[0] + v[1] * dir[1] + v[2] * dir[2] < 0.707)) {
+            if (!(DotVec(v, dir) < 0.707)) {
                 d = d - p->col_radius;
                 if (!(d >= best)) {
                     best = d;
@@ -3199,12 +3188,12 @@ f32 PlayerGetTarget(Player *self, f32 *pos, f32 *dir, f32 *out, int *hitp, Item 
     f32 range;
     f32 cone;
     f32 dist;
-    f32 pad[4];
-    f32 vec[3];
+    u8 pad[12];
+    f32 vec[4];
     s32 hit;
     Item *item;
-    f32 tpos[3];
-    u8 unused[0xC];
+    f32 tpos[4];
+    u8 unused[8];
     u8 *e;
     u8 *p;
     s32 i;

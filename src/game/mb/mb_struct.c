@@ -32,6 +32,8 @@ static inline MBRomTexture* romTexPtr(s32 texidx, PBGLOBAL* globals)
 {
     MBRomTexturePage* page;
     s32 pageOffset;
+    MBRomTexturePageData* data;
+    MBRomTexture* tex;
 
     if (texidx < 0) {
         FatalError("MBRomTexPtr: texidx < 0", 0x800000);
@@ -39,7 +41,9 @@ static inline MBRomTexture* romTexPtr(s32 texidx, PBGLOBAL* globals)
     pageOffset = (texidx >> 16) << 4;
     page = (MBRomTexturePage*)globals->model_p;
     page = (MBRomTexturePage*) ((u8*) page + pageOffset);
-    return &page->data->textures[(u32) texidx & 0xFFFF];
+    data = page->data;
+    tex = &data->textures[(u32) texidx & 0xFFFF];
+    return tex;
 }
 
 /* 0x800B9EBC */
@@ -47,7 +51,6 @@ void MBCopyTexture(s32 sourceIndex, s32 destinationIndex)
 {
     MBRomTexture* source;
     MBRomTexture* destination;
-    u8 unused[16];
 
     pbDeleteTexture(destinationIndex);
     source = romTexPtr(sourceIndex, gWinGlobals);
@@ -58,7 +61,6 @@ void MBCopyTexture(s32 sourceIndex, s32 destinationIndex)
 /* 0x800B9F88 */
 void MBSetRomTexture(s32 texidx, volatile MBRomTexture* texture)
 {
-    u8 unused[8];
     register u16 keep8;
     register u16 keep2;
     MBRomTexture* destination;
@@ -77,7 +79,5 @@ void MBSetRomTexture(s32 texidx, volatile MBRomTexture* texture)
 /* 0x800BA024 */
 MBRomTexture* MBRomTexPtr(s32 texidx)
 {
-    u8 unused[8];
-
     return romTexPtr(texidx, gWinGlobals);
 }

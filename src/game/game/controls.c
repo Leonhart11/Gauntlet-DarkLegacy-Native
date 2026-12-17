@@ -1461,7 +1461,7 @@ s32 CheckSpecials(s32 player, u32 buttons) {
     u32 i;
     s32 step;
     s32 result;
-    s32 unused[2];
+    u8 unused[4];
 
     states = (ComboState *)SpecialMoves[player];
     result = 0;

@@ -735,7 +735,7 @@ s32 do_mapscreen(s32 noMap) {
     MapPos *pos;
     s32 t;
     s32 tex;
-    s32 unused[2];
+    u8 unused[4];
 
     switch (map_load_state) {
     case 0:
@@ -837,7 +837,7 @@ s32 init_mapscreen(s32 loadTime, s32 noMap) {
     s32 ret;
     s32 id;
     MapPos *pos;
-    s32 unused[2];
+    u8 unused[4];
 
     AudioEmptyCb2();
     MapMusicStart();

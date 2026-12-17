@@ -754,7 +754,7 @@ void pbScreenSetAdjust(u32 x, u32 y)
 void pbFrameDebugSet(void)
 {
     PBFRAMEINFO* s;
-    u8 unused[8];
+    u8 unused[4];
 
     if (pb_swap_debug->use_frminfo != 0) {
         s = &pb_swap_debug->frminfo;
@@ -839,7 +839,7 @@ void pbFrameDebugSet(void)
 void pbFrameDebugGrab(void)
 {
     PBFRAMEINFO* s = &pb_swap_debug->frminfo;
-    u8 unused[8];
+    u8 unused[4];
 
     if (s->buf != 0) {
         s->out1.fbp_buf0 = ((PBFRAMEBUF*)s->buf_u)[0].o1_dispfb.dispfb.FBP;

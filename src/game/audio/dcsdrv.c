@@ -92,7 +92,7 @@ void dcsInit(void)
 /* 0x800D49E4  per-frame driver tick: runs the pending gDcsCommand */
 void dcsMain(void)
 {
-    u8 scratch[16];
+    u8 scratch[12];
     void* stream;
     s32 count;
     s32 i;

@@ -124,7 +124,7 @@ void sceSamp0TransposeMatrix(SAMPMATRIX m0, SAMPMATRIX m1)
 void sceSamp0InversMatrix(SAMPMATRIX m0, SAMPMATRIX m1)
 {
     SAMPVECTOR tv; /* unused, matches original frame */
-    u8 pad[8];
+    u8 pad[4];
     Mtx t;
     int i;
 
