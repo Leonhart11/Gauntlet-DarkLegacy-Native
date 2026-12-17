@@ -140,8 +140,8 @@ void PlayerDoWeapTrail(struct Player *player);
 s32 PlyrSfxDoDamageSub(struct Player *obj, struct PlyrDamage *e, s32 flag, f32 *offset);
 void PlyrSfxDoDamage(struct Player *obj, s32 idx, f32 t0, f32 t1,
                      struct Player *other, f32 *offset);
-s32 DoPlyrSfxSub(s32 *obj, s32 index, f32 *offset, s32 local, s32 effect);
-s32 DoPlyrSfx(struct Player *obj, struct PlyrSfx *info, f32 *pos, s32 flag, u32 flags, s32 idx);
+s32 DoPlyrSfx(s32 *obj, s32 index, f32 *offset, s32 local, s32 effect);
+s32 DoPlyrSfxSub(struct Player *obj, struct PlyrSfx *info, f32 *pos, s32 flag, u32 flags, s32 idx);
 void PsfxDoParticle(struct Player *player, struct PlyrSfx *sfx, s32 effect);
 
 #ifdef __cplusplus

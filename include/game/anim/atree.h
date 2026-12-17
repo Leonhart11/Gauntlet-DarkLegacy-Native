@@ -158,7 +158,7 @@ anode *AtreeInitSub(atreeheader *definition, atree *tree, char *objectPrefix, s3
 void AtreeNodeInit(anode *inst, anode *parent, char *name, s32 *bases, AtreeNodeDef *def, s32 objectIndex);
 void AtreeNodeInsert(anode *node, anode *parent, anode *sibling);
 anode *AtreeNewNode(s32 count);
-animdata *AnimDataNodeNew(void);
+animdata *GetAnimData(void);
 void AnimateNode(anode *node, animinfo *anim, s32 apply);
 anode *AtreeInit(atreeheader *definition, atree *tree, char *objectPrefix, s32 treeFlags);
 void AtreeXlatPSys(WorldPsysDef *p);

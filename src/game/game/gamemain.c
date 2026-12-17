@@ -1249,10 +1249,10 @@ s32 reset_game_data(s32 wave, s32 unused, s32 loadResult)
     lbl_803447F0 = 0;
     show_path_timer = 0;
     ResetWorlds(0);
-    init_players();
+    reset_players();
     ResetEnemies();
     ResetItems();
-    ClearControls();
+    ResetPlayerControls();
     BossInit();
     GameCameraInit();
     BossCameraInit();
@@ -1675,7 +1675,7 @@ void game_init_data(void)
 /* Reload player data and models, powerups, weapons and the world data. */
 void ResetModels(void)
 {
-    reset_players();
+    init_players();
     LoadPdataFile();
     setup_player_models();
     UnloadWeaponsPowerups();

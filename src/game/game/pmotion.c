@@ -1,6 +1,12 @@
 /* Player motion and collision: Xbox PMOTION.OBJ. Between player.c and psfx.c
  * in link order (splits.txt): .text 0x8008091C..0x80089120, extab
- * 0x80006B30..0x80006BE8, extabindex 0x8000A918..0x8000AA2C. */
+ * 0x80006B30..0x80006BE8, extabindex 0x8000A918..0x8000AA2C.
+ * Emitted in reverse of the Xbox order. Xbox PlayerGetTarget, PlayerDamageEnemy,
+ * PlayerDamageItem, PlayerDamagePlayer, PlayerKnockback, PlayerWorldDamage,
+ * ModifyPlayerDpos ... DoPlayerStart, try_location take the same slots here
+ * (bodies: enemy/critter, Item, nearest-player and world-object damage; the
+ * level-intro start action player.c calls); PlayerMotion_ClipDpos has no
+ * Xbox symbol. */
 #include "common.h"
 #include "game/game/pmotion.h"
 #include "game/world/items.h"
@@ -454,7 +460,7 @@ static inline void PlayerSetNodeFlags(Player *obj, s32 a, s32 b) {
     }
 }
 
-void PlayerMotion_SetAnimState(Player *obj) {
+void DoPlayerStart(Player *obj) {
     if (level_intro_state >= 2) {
         PlayerClearNodeFlags(obj, 2, 0);
         if (obj->action == 0x7C) {
@@ -797,7 +803,7 @@ void PlayerMotion(Player* p) {
         }
         if (anim == 137 || anim == 143) {
             s32 sfx;
-            PlayerMotion_HitTarget(p, firstEnemy, (f32)(anim == 137 ? 50.0 : 10.0), 32);
+            PlayerDamageItem(p, firstEnemy, (f32)(anim == 137 ? 50.0 : 10.0), 32);
             {
                 s32 sfxProbe = PlayerMotion_SfxIndex(p);
                 sfx = sfxProbe;
@@ -857,7 +863,7 @@ void PlayerMotion(Player* p) {
     wallResult = PlayerCollideWalls(radius, p, oldpos, dpos);
     if (wallResult != 0) {
         p->wall_wobj = (WorldObj*)wall_colobj;
-        PlayerMotion_FloorFX(p, (WorldObj*)wall_colobj, oldpos,
+        PlayerWorldDamage(p, (WorldObj*)wall_colobj, oldpos,
                              wall_collp);
         if (anim == 137) {
             hitKind = 2;
@@ -877,13 +883,13 @@ void PlayerMotion(Player* p) {
         hit[1] = oldpos[1];
         hit[2] = oldpos[2];
         hit[1] = p->floor_base;
-        PlayerMotion_FloorFX(p, last_floor_obj, oldpos, hit);
+        PlayerWorldDamage(p, last_floor_obj, oldpos, hit);
         p->floor_cur = last_floor_y;
     } else {
         p->floor_cur = p->floor_base;
     }
     if (p->floor_wobj != NULL) {
-        PlayerMotion_FloorFX(p, p->floor_wobj, oldpos,
+        PlayerWorldDamage(p, p->floor_wobj, oldpos,
                              floor_col.mtx[3]);
     }
     if ((floorResult >= 1) ||
@@ -957,7 +963,7 @@ void PlayerMotion(Player* p) {
             }
             if (anim == 137 || anim == 143) {
                 s32 sfx;
-                PlayerMotion_HitTarget(p, firstEnemy, (f32)(anim == 137 ? 50.0 : 10.0), 32);
+                PlayerDamageItem(p, firstEnemy, (f32)(anim == 137 ? 50.0 : 10.0), 32);
                 {
                     s32 sfxProbe = PlayerMotion_SfxIndex(p);
                     sfx = sfxProbe;
@@ -1033,7 +1039,7 @@ void PlayerMotion(Player* p) {
                 critterIndex = -1;
             }
             if (transporter != 0) {
-                PlayerMotion_DamageTarget(p, item, 0, 0, 0,
+                PlayerDamageEnemy(p, item, 0, 0, 0,
                                           9999.0f, 0.0f);
             } else if (anim == 8 && specialCritter == 0 &&
                        critterIndex < 0) {
@@ -1041,7 +1047,7 @@ void PlayerMotion(Player* p) {
                 dpos[2] *= 0.75;
             } else if (anim == 137 || anim == 143) {
                 s32 sfx;
-                s32 damaged = PlayerMotion_DamageTarget(
+                s32 damaged = PlayerDamageEnemy(
                     p, item, 32, hit, 0,
                     (f32)(anim == 137 ? 50.0
                                   : 20.0),
@@ -1289,12 +1295,12 @@ collision_done:
                     motionType = 8;
                 }
                 if (motionType == 8 || motionType == 13) {
-                    PlayerMotion_DamageTarget(p, item, 1, to, 0,
+                    PlayerDamageEnemy(p, item, 1, to, 0,
                                               3.0f,
                                               0.0f);
                 }
             } else if ((p->shield_flags & 0x400000) != 0 && item >= 0) {
-                s32 damaged = PlayerMotion_DamageTarget(
+                s32 damaged = PlayerDamageEnemy(
                     p, item, 34, to, 0, 20.0f,
                     1.0f);
                 if (damaged >= 0) {
@@ -1327,7 +1333,7 @@ collision_done:
                     Effects[effect].node->mat[3][2] = effectMatrix[14];
                 }
             } else if (anim == 8 && item >= 0 && specialCritter == 0) {
-                PlayerMotion_DamageTarget(p, item, 32, to, 0,
+                PlayerDamageEnemy(p, item, 32, to, 0,
                                           3.0f,
                                           1.0f);
             } else if ((motionType == 8 || motionType == 13) &&
@@ -2110,7 +2116,7 @@ store_motion_state:
             SfxSetParent(effect, p->node);
             SfxSetDamage(effect, 32, index + 1, 100.0f, 35.0f, 0.1f);
             p->act_bits = p->act_bits & ~0x02000000;
-            player_get_powerup_state(p, 5, 0x10000000, 1.0f);
+            PlayerUsePowerup(p, 5, 0x10000000, 1.0f);
             ShakeCamera(0, 0, 30, 200, 0.3f);
             AudioThunderHammer(p->index);
         }
@@ -2158,7 +2164,7 @@ store_motion_state:
                 }
                 Effects[effect].mindp =
                     0.866f;
-                player_get_powerup_state(p, 9, 0x70, 1.0f);
+                PlayerUsePowerup(p, 9, 0x70, 1.0f);
             }
             p->act_bits = p->act_bits & ~0x01000000;
         }
@@ -2297,7 +2303,7 @@ store_motion_state:
                             hit[2] = enemy->objgrp.coll_pos[2];
                         }
                         if (FastWallCollide(oldpos, hit, NULL, 0) == 0) {
-                            s32 damaged = PlayerMotion_DamageTarget(
+                            s32 damaged = PlayerDamageEnemy(
                                 p, item, damageFlags, to, 1,
                                 damage, 0.0f);
                             if (enemy == NULL ||
@@ -2309,10 +2315,10 @@ store_motion_state:
                             }
                         }
                     } else if (target != NULL) {
-                        PlayerMotion_HitTarget(p, target, damage,
+                        PlayerDamageItem(p, target, damage,
                                                damageFlags);
                     } else if (optionsAudioAndPrefs30.data[7] == 2) {
-                        PlayerMotion_FindClosestPlayer(p, targetDir,
+                        PlayerDamagePlayer(p, targetDir,
                                                        damageFlags,
                                                        damage);
                     }
@@ -2346,7 +2352,7 @@ store_motion_state:
                 missileMode = 2;
             } else if ((p->act_bits & 0x800) != 0) {
                 missileDamage = 0.0f;
-                if (player_get_powerup_state(p, 5, 0x00100000, 1.0f) != 0) {
+                if (PlayerUsePowerup(p, 5, 0x00100000, 1.0f) != 0) {
                     if (gBossType >= 0) {
                         missileScale = 1.5f;
                     } else {
@@ -2877,7 +2883,7 @@ int PlayerMotion_ClipDpos(Player *self, s32 unused, f32 *vel, f32 *a, f32 *b) {
     return n;
 }
 
-void PlayerMotion_FloorFX(Player *player, WorldObj *wobj, f32 *pos, f32 *hitPos)
+void PlayerWorldDamage(Player *player, WorldObj *wobj, f32 *pos, f32 *hitPos)
 {
     f32 dir[3];
     u32 flags;
@@ -3045,7 +3051,7 @@ static inline f32 DotVec(f32 *a, f32 *b) {
     return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 }
 
-void PlayerMotion_FindClosestPlayer(Player *self, f32 *dir, s32 flags, f32 damage) {
+void PlayerDamagePlayer(Player *self, f32 *dir, s32 flags, f32 damage) {
     f32 v[4];
     s32 i;
     s32 best_i;
@@ -3077,7 +3083,7 @@ void PlayerMotion_FindClosestPlayer(Player *self, f32 *dir, s32 flags, f32 damag
 }
 
 
-void PlayerMotion_HitTarget(Player *player, Item *item, f32 damage, s32 flags) {
+void PlayerDamageItem(Player *player, Item *item, f32 damage, s32 flags) {
     f32 pos[3];
     f32 dist;
     iteminfo *obj;
@@ -3111,7 +3117,7 @@ void PlayerMotion_HitTarget(Player *player, Item *item, f32 damage, s32 flags) {
 }
 
 
-s32 PlayerMotion_DamageTarget(Player *player, s32 target, s32 flags, f32 *effectPos, s32 altExp, f32 damage, f32 delay) {
+s32 PlayerDamageEnemy(Player *player, s32 target, s32 flags, f32 *effectPos, s32 altExp, f32 damage, f32 delay) {
     Critter *obj;
     Enemy *ent;
     s32 ret = -1;

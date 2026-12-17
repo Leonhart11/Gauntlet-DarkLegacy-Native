@@ -930,7 +930,10 @@ static inline void resetSlot(s32 i, s32 val) {
     PlayerControl[i].firemag = 0.0f;
 }
 
-void ClearControls(void) {
+/* Xbox CONTROLS.OBJ ResetPlayerControls (0x6E): same slot, between
+ * InitPlayerControls and DisablePlayerControls; Xbox ClearControls is a static
+ * (0x77) elsewhere in the list, so GAMEMAIN.OBJ's call is this function. */
+void ResetPlayerControls(void) {
     s32 i;
     s32 j;
 

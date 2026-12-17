@@ -388,7 +388,7 @@ void PlyrSfxDoDamage(Player *obj, s32 idx, f32 t0, f32 t1, Player *other, f32 *o
                         }
                     }
                     if (count > 0 && (obj->atts_damagetype & 0x100000)) {
-                        player_get_powerup_state(obj, 5, 0x100000, 1.0f);
+                        PlayerUsePowerup(obj, 5, 0x100000, 1.0f);
                     }
                 }
                 break;
@@ -406,7 +406,7 @@ void PlyrSfxDoDamage(Player *obj, s32 idx, f32 t0, f32 t1, Player *other, f32 *o
 #pragma pop
 
 
-s32 DoPlyrSfxSub(s32 *obj, s32 idx, f32 *pos, s32 flag, s32 effect);
+s32 DoPlyrSfx(s32 *obj, s32 idx, f32 *pos, s32 flag, s32 effect);
 
 static inline void vecSetScaled(f32 *v, f32 x, f32 y, f32 z, f32 s) {
     v[0] = x * s;
@@ -460,7 +460,7 @@ s32 PlyrSfxDoDamageSub(Player *obj, PlyrDamage *e, s32 flag, f32 *offset) {
     } else {
         MulVecMat4(e->offset, pos, obj->mat);
     }
-    handle = DoPlyrSfxSub((s32 *)obj, e->fxidx, pos, flag, -1);
+    handle = DoPlyrSfx((s32 *)obj, e->fxidx, pos, flag, -1);
     if (handle >= 0) {
         anim = &PSFX_HDR(index)->sfx[e->fxidx];
         flags = 0;
@@ -581,8 +581,12 @@ s32 PlyrSfxDoDamageSub(Player *obj, PlyrDamage *e, s32 flag, f32 *offset) {
 
 
 void PsfxDoParticle(Player *, PlyrSfx *, s32);
-s32 DoPlyrSfx(Player *, PlyrSfx *, f32 *, s32, u32, s32);
-s32 DoPlyrSfxSub(s32 *obj, s32 index, f32 *offset, s32 local, s32 effect) {
+s32 DoPlyrSfxSub(Player *, PlyrSfx *, f32 *, s32, u32, s32);
+/* Xbox PSFX.OBJ order PsfxDoParticle, DoPlyrSfxSub (L 0x1F3), DoPlyrSfx
+ * (0x1C5); this file is emitted in reverse, so 0x8008A0E4 (the per-entry
+ * starter this function calls) is DoPlyrSfxSub and this chain walker is
+ * DoPlyrSfx. */
+s32 DoPlyrSfx(s32 *obj, s32 index, f32 *offset, s32 local, s32 effect) {
     f32 final[3];
     f32 pos[3];
     PlyrSfx *entry;
@@ -630,7 +634,7 @@ s32 DoPlyrSfxSub(s32 *obj, s32 index, f32 *offset, s32 local, s32 effect) {
             final[1] = pos[1];
             final[2] = pos[2];
         }
-        result = DoPlyrSfx((Player *)obj, entry, final, local, flags, effect);
+        result = DoPlyrSfxSub((Player *)obj, entry, final, local, flags, effect);
     }
     if (entry->sndidx >= 0 && !(flags & 0x0F000000)) {
         AudioPlay3DSel(entry->sndidx, 0xE0, (f32 *)((u8 *)obj + 0x44), 1);
@@ -642,12 +646,12 @@ s32 DoPlyrSfxSub(s32 *obj, s32 index, f32 *offset, s32 local, s32 effect) {
         SafeRockSetup();
     }
     if (entry->next >= 0) {
-        DoPlyrSfxSub(obj, entry->next, offset, local, result);
+        DoPlyrSfx(obj, entry->next, offset, local, result);
     }
     return result;
 }
 
-s32 DoPlyrSfx(Player *obj, PlyrSfx* info, f32* pos, s32 flag, u32 flags, s32 idx) {
+s32 DoPlyrSfxSub(Player *obj, PlyrSfx* info, f32* pos, s32 flag, u32 flags, s32 idx) {
     s32 id;
     s32 a;
     s32 b;

@@ -113,11 +113,13 @@ anode *AtreeInitSub(atreeheader *definition, atree *tree, char *objectPrefix, s3
 void AtreeNodeInit(anode *inst, anode *parent, char *name, s32 *bases, AtreeNodeDef *def, s32 objectIndex);
 void AtreeNodeInsert(anode *node, anode *parent, anode *sibling);
 anode *AtreeNewNode(s32 count);
-animdata *AnimDataNodeNew(void);
+animdata *GetAnimData(void);
 void AnimateNode(anode *node, animinfo *anim, s32 apply);
 s32 DoAnimateTree(atree *tree, s32 seq, s32 startFrame, s32 mode, s32 apply, f32 time);
 
-animdata *AnimDataNodeNew(void) {
+/* Xbox ATREE.OBJ GetAnimData (L 0x96): next before AtreeNodeInit in the Xbox
+ * list as here (file emitted reversed); allocates from AnimDataList. */
+animdata *GetAnimData(void) {
     s32 i;
 
     for (i = AnimDataFirstFree; i < AnimDataNum; i++) {
@@ -167,7 +169,7 @@ void AtreeNodeInit(anode *inst, anode *parent, char *name, s32 *bases, AtreeNode
         case 1:
             if (off >= 0) {
                 *(s32 *)&inst->frame = bases[1] + off;
-                inst->anim = AnimDataNodeNew();
+                inst->anim = GetAnimData();
             } else {
                 *(s32 *)&inst->frame = 0;
                 inst->anim = 0;

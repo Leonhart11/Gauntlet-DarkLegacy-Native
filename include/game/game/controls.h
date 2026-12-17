@@ -64,7 +64,7 @@ void ReadControls(void);
 void ControlsUpdate(void);
 void PlayerControls(void);
 void InitPlayerControls(void);
-void ClearControls(void);
+void ResetPlayerControls(void);
 void ClearAllPlayerControls(s32 inactive);
 void ClearPlayerControl(s32 player, s32 inactive);
 void EnablePlayerControls(void);

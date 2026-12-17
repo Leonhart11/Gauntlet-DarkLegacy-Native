@@ -56,10 +56,10 @@ enum PlayerCharType {
 };
 
 /* Active powerup slot, Xbox struct P_POWERUP (field names from the PDB); 11 per
- * player at +0x130 (the loops in player_get_powerup_state and PlayerAddPowerup
+ * player at +0x130 (the loops in PlayerUsePowerup and PlayerAddPowerup
  * run to 11). timeleft: 0 = free slot, < 0 = no time limit; it counts down by
  * gClockFrameStep in PlayerProcessPowerups. attributeadd: added to magic_power
- * (type 8) or light_range (type 7) each frame; player_get_powerup_state
+ * (type 8) or light_range (type 7) each frame; PlayerUsePowerup
  * subtracts uses from it and frees the slot when it reaches 0. Type 9 with
  * specialflags 0x100000 is the Mikey powerup (PlayerProcessMikeyPUP); a mask
  * with 0x8 set copies timeleft to xray_time_total (PlayerAddPowerup). */
@@ -723,8 +723,8 @@ extern s32 inventory_model;
 extern void *player_root_node;
 
 /* setup and per-frame update */
-void init_players(void);
 void reset_players(void);
+void init_players(void);
 s32 do_players(void);
 void load_player(s32 i);
 void new_player(s32 player);
@@ -776,7 +776,7 @@ void PlayerUpdateAtts(Player *p, s32 idx, PlayerSaveAttributes *e);
 void PlayerProcessPowerups(Player *p);
 void PlayerProcessSkinFX(Player *obj);
 void PlayerProcessMikeyPUP(Player *obj);
-s32 player_get_powerup_state(Player *p, s32 type, s32 mask, f32 amount);
+s32 PlayerUsePowerup(Player *p, s32 type, s32 mask, f32 amount);
 void PlayerAddPowerup(Player *p, s32 type, s32 mask, f32 amount, f32 scale);
 void AppendBigapePowerupsToScene(void);
 void AppendItemToLevel(const char *name, s32 properties, f32 x, f32 y, f32 z);

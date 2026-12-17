@@ -39,8 +39,8 @@
  * Sections: config/GUNE5D/splits.txt (.text 0x800745D0..0x8008091C, 92
  * functions); get_player_pos at 0x8008091C starts PMOTION.OBJ.
  *
- * Every GC function name except create_player_blits is in the Xbox
- * PLAYER.OBJ list (do_got_it is static there, global here). The GC order differs from the Xbox order:
+ * Every GC function name is in the Xbox PLAYER.OBJ list (do_got_it is
+ * static there, global here). The GC order differs from the Xbox order:
  * PlayerIncSpeed/Magic/Armor/Fight are in reverse.
  * Xbox PLAYER.OBJ functions without a GC symbol: some are inline helpers
  * here (advance_ok, WriteName, hide_power_meter, def_char_type, UserYes,
@@ -48,13 +48,13 @@
  * is static and inlined into load_player); the
  * rest (CopyPlayer, DropMikey, GetArmor/Fight/Magic/MissileDmg/MissileSpd/
  * Speed, IncAtt, IncLevel, LevelDeltaExp, PlayerProcessFamiliar,
- * PlayerUsePowerup, ReplaceTree, SetDebugNode, clearDebugNode,
+ * ReplaceTree, SetDebugNode, clearDebugNode,
  * del_item_blits, drop_keys, end_see_thru, init_player_powerups,
  * load_player_atts, save_player_atts, mini_inventory_hide/reset/
  * set_all_blithides/set_alpha/set_blithide/set_selection_info/setup_display,
  * player_find_powerup_from_typemask, player_max_att, player_set_continue,
  * player_set_intower, power_bar_state, replace_player_geo,
- * reset_player_powerups, reset_players_sub, write_health) are not
+ * reset_player_powerups, write_health) are not
  * reconstructed as separate functions.
  */
 
@@ -183,7 +183,7 @@ Player gPlayers[4];            /* 0xC40 (0x80275AE0), ends at 0x80282850 */
  * statement, not quoted by itself.
  */
 
-/* 0x8011FC48, tb_info, 7 x 20 bytes: power-meter blit setups; create_player_blits
+/* 0x8011FC48, tb_info, 7 x 20 bytes: power-meter blit setups; reset_players_sub
  * and draw_power_meter use name, x, y, z and store the texture in tex. */
 typedef struct BlitSetup {
     /* 0x00 */ s32 tex;
@@ -1914,7 +1914,7 @@ s32 do_players(void) {
             if (level_intro_state != 0 && level_exit_code == 0 && opt_restart_request == 0) {
                 if (r->state == 1) {
                     PlayerProcessPowerups((void *)r);
-                    PlayerMotion_SetAnimState(r);
+                    DoPlayerStart(r);
                     PlayerProcessScale(r);
                     PlayerDoWeapTrail(r);
                     if (!(r->hud_flags & 0x20)) {
@@ -4301,14 +4301,19 @@ static inline void ClearGotIt(void) {
     }
 }
 
-static void create_player_blits(s32 i);
-void init_players(void) {
+static void reset_players_sub(s32 i);
+/* Xbox PLAYER.OBJ order setup_player_models, init_players (0x32),
+ * reset_players_sub (L, 0x47A), reset_players (0xB2) matches this file's
+ * init_players (0x60), reset_players_sub (0x53C), reset_players (0x164) in
+ * reverse address order like the rest of the file: the per-level HUD setup that calls the static helper per player
+ * is reset_players; the boot-time memset loop is init_players. */
+void reset_players(void) {
     s32 i;
 
     it_player = -1;
     it_blit = 0;
     for (i = 0; i < 4; i++) {
-        create_player_blits(i);
+        reset_players_sub(i);
     }
     for (i = 0; i < 4; i++) {
         SandglassBlit[i] = 0;
@@ -4346,7 +4351,7 @@ static f32 sqrtfCopy(f32 x) {
 static inline u16 bxat(u16* a, s32 k) { return a[k]; }
 /* Create every per-player HUD blit set (portrait frames, runes,       */
 /* crystals, keys, power meter, rune13, HOD, quest, mini_inv).          */
-static void create_player_blits(s32 i) {
+static void reset_players_sub(s32 i) {
     s32 j;
     s32 frame_y;
     s32 lx;
@@ -4426,7 +4431,7 @@ static void create_player_blits(s32 i) {
 #pragma pop
 
 
-void reset_players(void) {
+void init_players(void) {
     s32 i;
 
     for (i = 0; i < 4; i++) {
@@ -5349,7 +5354,9 @@ s32 ClosestChest(u8 *obj) {
     return result;
 }
 
-s32 player_get_powerup_state(Player *p, s32 type, s32 mask, f32 amount) {
+/* Xbox PLAYER.OBJ PlayerUsePowerup (0x1BC), next after PlayerAddPowerup and
+ * before ClosestChest as here; consumes amount from a matching slot. */
+s32 PlayerUsePowerup(Player *p, s32 type, s32 mask, f32 amount) {
     s32 i;
     s32 ret = 0;
 
