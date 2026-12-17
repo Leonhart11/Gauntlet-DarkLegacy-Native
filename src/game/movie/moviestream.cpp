@@ -56,7 +56,9 @@ void MovieStreamPopChunk(MovieStream *stream) {
     }
 }
 
-/* GUESS: an inlined accessor; its stored result takes the frame slot */
+/* GUESS: an inlined accessor whose stored result takes a frame slot. The plain
+ * call (with or without a caller local) does not match; an 8-byte pad local in
+ * MovieStreamReadAudio does too (tested), so the helper itself is unproven. */
 static inline s32 MovieStreamAudioUsed(MovieStream *stream) {
     s32 used = RingBufUsed(&stream->audio);
     return used;

@@ -26,7 +26,9 @@
  * pbTreeTraverse. GC has only the last four: PushMatrix/PopMatrix are
  * inlined into pbTraverseDrawObjects (its "PushMatrix: Too many levels"
  * message); MBNodeSetVis/IsVis and init_geo_traverse are not GC functions
- * (GUESS: init_geo_traverse is inlined into pbTreeTraverse).
+ * (GUESS: Xbox's static init_geo_traverse, 0x39 bytes, is inlined into
+ * pbTreeTraverse; a static holding its CopyMat4..clear_alpha_dist setup
+ * inlines there and matches (tested), but no GC code proves its extent).
  * pbRenderNode's switch uses jumptable_80128468.
  */
 
@@ -95,8 +97,9 @@ f32 camfacemat[4][4] = {
     { 0.0f, 0.0f, 0.0f, 1.0f },
 };
 
-/* .sbss, laid out in declaration order (the C TUs here get reverse order;
- * GUESS: because this TU is C++) */
+/* .sbss, laid out in definition order: MWCC (GC/1.2.5n) keeps definition
+ * order for C++ and reverses it for C (tested on a three-int file, wherever
+ * the definitions stand); reversing these fails the build. */
 s32 matrix_level;          /* 0x80345120 */
 s32 skiped_nodes;          /* 0x80345124 */
 f32 alpha_tree_dist_add;   /* 0x80345128 */

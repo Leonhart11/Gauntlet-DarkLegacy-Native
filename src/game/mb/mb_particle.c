@@ -1426,7 +1426,10 @@ s32 getNewDirConeUnique(Psys *e, s32 mtx)
  * getSinCos's constants (pi/2, pi, the sine polynomial) in .sdata2 ahead of
  * getNewDirSphere's; without it those two groups swap and main.dol differs.
  * GUESS: name and body (copied from getSinCos); only its constants are
- * evidenced, and the Xbox map has no such function. */
+ * evidenced. The Xbox function at this place (between getNewDirSphere and
+ * getNewDirConeUnique) is getConeDir (0xDE), absent on GC; its cone math, which
+ * both getNewDirCone* carry written out, calls getSinCos and would not emit
+ * these constants unless getSinCos were inlined into it. */
 static f32 calcSinCos(f32 *out, f32 x) {
     f32 c = 1.570796327 - x;
     f32 c2, x2;

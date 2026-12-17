@@ -71,8 +71,9 @@ PBObjDebug odb = {0, {0}, {-1, -1, -1, -1, -1}};
 
 /* .sdata */
 s32 pb_win_setup_pending = -1;  /* cleared at the end of pbWinSetup (pb_window.c) */
-s32 pb_obj_pos_lights_on = 1;   /* nonzero: pbDrawObject calls pbSetupPosLights. GUESS: Xbox screen_clip_near_objs,
-                                 * the one non-static data symbol of Xbox pb_objects.obj */
+s32 pb_obj_pos_lights_on = 1;   /* nonzero: pbDrawObject calls pbSetupPosLights. GUESS: may be Xbox
+                                 * screen_clip_near_objs (the only .data name of Xbox pb_objects.obj besides
+                                 * cnt/oldx), though that name fits the use poorly; needs the Xbox pbDrawObject body */
 PBObjDebug *odb_p = &odb;
 
 /* pb/pb_objregs.cpp; typed with its local records, see game/pb/pb_objregs.h. */
