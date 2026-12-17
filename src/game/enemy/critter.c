@@ -485,18 +485,6 @@ f32 CritterPlayerNTargets[4];
 s32 SafeRockNearestTarget(s32 pidx);
 static void CritterSetDifficulty(Critter *critter);
 static void CritterReleasePlayer(Critter *critter, CritterDamageDef *damage, f32 *dir, s32 held);
-static inline void CritterDamagePlayerInline(Player *player, Critter *c,
-                                              u8 *damageDef, u32 flags,
-                                              f32 *direction, s32 playSfx,
-                                              f64 damageGate, f64 damageScale,
-                                              f32 zero, f64 hitTimeBase);
-static inline void CritterDamagePlayerInlineNode(Player *player, Critter *c,
-                                                  u8 *damageDef, u32 flags,
-                                                  f32 *direction, s32 playSfx,
-                                                  f64 damageGate,
-                                                  f64 damageScale, f32 zero,
-                                                  f64 hitTimeBase,
-                                                  f32 *damage);
 s32 CritterMoveTargetPos(Critter *critter, f32 *tgtpos);
 s32 CritterMoveGetTarget(Critter *critter, CritterTargetCriteria *vis, s32 any);
 f32 CritterReCalcTarget(Critter *critter, CritterTargetCriteria *vis, s32 tgtidx);
@@ -916,77 +904,6 @@ static inline f32 CritterPlayerAnger(Critter *critter, s32 pidx)
                 quotient > maxinvanger ? maxinvanger : quotient;
     }
     return anger;
-}
-
-
-static inline void CritterDamagePlayerInlineNode(Player *player, Critter *c,
-                                                  u8 *damageDef, u32 flags,
-                                                  f32 *direction, s32 playSfx,
-                                                  f64 damageGate,
-                                                  f64 damageScale, f32 zero,
-                                                  f64 hitTimeBase,
-                                                  f32 *damage)
-{
-    u32 damageFlags;
-    s32 playerIndex;
-    CritterDescriptor *descriptor;
-    u8 *hit;
-
-    damageFlags = ((CritterDamageDef *)damageDef)->dmgtype | flags;
-    playerIndex = player->index;
-    *damage = ((CritterDamageDef *)damageDef)->amount *
-              level_data->ene_damage;
-    if (playSfx != 0 && ((CritterDamageDef *)damageDef)->hitfxidx >= 0) {
-        CritterDoSfx((Critter *)((char *)c), ((CritterDamageDef *)damageDef)->hitfxidx, &player->pos[0], 0, -1);
-        damageFlags |= DMG_NOHITFX;
-    }
-    descriptor = c->hdr->desc;
-    if (descriptor->etype != 4 &&
-        (f64)EnemyShrink < damageGate) {
-        *damage *= damageScale;
-    }
-    damage_player(playerIndex, *damage, 1, damageFlags, direction);
-    hit = (u8 *)players + playerIndex * sizeof(Player);
-    ((Player *)hit)->bossdamage = zero;
-    ((Player *)hit)->fxhittime =
-        (f32)(hitTimeBase + (f64)Time);
-    c->playerDamage[playerIndex].received += *damage;
-    c->playerDamage[playerIndex].receivedTime = Time;
-}
-
-
-static inline void CritterDamagePlayerInline(Player *player, Critter *c,
-                                              u8 *damageDef, u32 flags,
-                                              f32 *direction, s32 playSfx,
-                                              f64 damageGate, f64 damageScale,
-                                              f32 zero, f64 hitTimeBase)
-{
-    u32 damageFlags;
-    s32 playerIndex;
-    f32 damage;
-    CritterDescriptor *descriptor;
-    u8 *hit;
-
-    damageFlags = ((CritterDamageDef *)damageDef)->dmgtype | flags;
-    playerIndex = player->index;
-    damage = ((CritterDamageDef *)damageDef)->amount *
-             level_data->ene_damage;
-    if (playSfx != 0 && ((CritterDamageDef *)damageDef)->hitfxidx >= 0) {
-        CritterDoSfx((Critter *)((char *)c), ((CritterDamageDef *)damageDef)->hitfxidx, &player->pos[0], 0, -1);
-        damageFlags |= DMG_NOHITFX;
-    }
-    descriptor = c->hdr->desc;
-    if (descriptor->etype != 4 &&
-        (f64)EnemyShrink < damageGate) {
-        damage *= damageScale;
-    }
-    damage_player(playerIndex, damage, 1, damageFlags, direction);
-    hit = (u8 *)players + playerIndex * sizeof(Player);
-    ((Player *)hit)->bossdamage = zero;
-    ((Player *)hit)->fxhittime =
-        (f32)(hitTimeBase + (f64)Time);
-    c->playerDamage[playerIndex].received += damage;
-    c->playerDamage[playerIndex].receivedTime = Time;
 }
 
 
@@ -6168,6 +6085,31 @@ s32 CritterDamagePlayer(s32 *pp, Critter *critter, CritterDamageDef *damage, s32
     return hit;
 }
 
+/* Inlined copy of CritterDamagePlayer (above) for CritterNodePlayerCollide and
+ * CritterFirePlayerCollide, which pass hittime 0.25 and dohitfx 1. */
+static inline s32 CritterDamagePlayerCopy(s32 *pp, Critter *critter, CritterDamageDef *damage, s32 dtype, f32 *damagedir, f32 hittime, s32 dohitfx) {
+    s32 flags = (s32)damage->dmgtype | dtype;
+    s32 idx = *pp;
+    f32 vol = damage->amount * level_data->ene_damage;
+    s32 hit;
+    Player *p;
+
+    if (dohitfx != 0 && damage->hitfxidx >= 0) {
+        CritterDoSfx(critter, damage->hitfxidx, (f32 *)(pp + 0x11), 0, -1);
+        flags |= 0x01000000;
+    }
+    if (critter->hdr->desc->etype != 4 && EnemyShrink < 1.0) {
+        vol *= 0.5;
+    }
+    hit = damage_player(idx, vol, 1, flags, damagedir);
+    p = &((Player *)players)[idx];
+    p->bossdamage = 0.0f;
+    p->fxhittime = 0.25 + Time;
+    critter->playerDamage[idx].received += vol;
+    critter->playerDamage[idx].receivedTime = Time;
+    return hit;
+}
+
 
 /* 0x80036740 -- award experience to one player (who >= 0) or all four active
  * players (who < 0), by the integer part of `amount`. */
@@ -6199,7 +6141,7 @@ s32 CritterNodePlayerCollide(Critter *critter, struct CritterDamageDef *damage,
                               s32 hurt)
 {
     u8 *dmg = (u8 *)damage;
-    u8 framePad[16];
+    f32 npos[4];
     f32 start[3];
     u8 startGap[16];
     f32 transformed[4];
@@ -6208,11 +6150,7 @@ s32 CritterNodePlayerCollide(Critter *critter, struct CritterDamageDef *damage,
     f32 playerPos[4];
     u8 unused[12];
     Player *player;
-    f32 playerDamage;
     f32 distance;
-    f32 nodeX;
-    f32 nodeY;
-    f32 nodeZ;
     f32 radius;
     f32 expansion;
     f32 bestDistance;
@@ -6228,9 +6166,9 @@ s32 CritterNodePlayerCollide(Critter *critter, struct CritterDamageDef *damage,
     bestPlayer = -1;
     MulVecMat3(((CritterDamageDef *)dmg)->offset, transformed,
                critter->worldMoveMatrix);
-    nodeX = critter->prevpos[0] + transformed[0];
-    nodeY = critter->prevpos[1] + transformed[1];
-    nodeZ = critter->prevpos[2] + transformed[2];
+    npos[0] = critter->prevpos[0] + transformed[0];
+    npos[1] = critter->prevpos[1] + transformed[1];
+    npos[2] = critter->prevpos[2] + transformed[2];
     start[0] = critter->moveOrigin[0] + transformed[0];
     start[1] = critter->moveOrigin[1] + transformed[1];
     start[2] = critter->moveOrigin[2] + transformed[2];
@@ -6252,9 +6190,9 @@ s32 CritterNodePlayerCollide(Critter *critter, struct CritterDamageDef *damage,
                                  start, start, transformed, 0)) {
             continue;
         }
-        deltaFromNode[0] = start[0] - nodeX;
-        deltaFromNode[1] = start[1] - nodeY;
-        deltaFromNode[2] = start[2] - nodeZ;
+        deltaFromNode[0] = start[0] - npos[0];
+        deltaFromNode[1] = start[1] - npos[1];
+        deltaFromNode[2] = start[2] - npos[2];
         deltaFromCritter[0] = playerPos[0] - critter->coll_pos[0];
         deltaFromCritter[1] =
             playerPos[1] - critter->coll_pos[1];
@@ -6273,9 +6211,7 @@ s32 CritterNodePlayerCollide(Critter *critter, struct CritterDamageDef *damage,
             transformed[0] = (f32)(2.0 * (f64)transformed[0]);
             transformed[1] = (f32)(2.0 * (f64)transformed[1]);
             transformed[2] = (f32)(2.0 * (f64)transformed[2]);
-            CritterDamagePlayerInlineNode(player, critter, dmg, 0, transformed, 1,
-                                          1.0, 0.5, 0.0f,
-                                          0.25, &playerDamage);
+            CritterDamagePlayerCopy((s32 *)player, critter, (CritterDamageDef *)dmg, 0, transformed, 0.25f, 1);
         }
     }
     return bestPlayer;
@@ -6351,8 +6287,7 @@ void CritterFirePlayerCollide(Critter *c, struct CritterDamageDef *damage)
         delta[1] = end[1] - start[1];
         delta[2] = end[2] - start[2];
         NormalVector2D(delta);
-        CritterDamagePlayerInline(player, c, dmg, 0, delta, 1, 1.0,
-                                  0.5, 0.0f, 0.25);
+        CritterDamagePlayerCopy((s32 *)player, c, (CritterDamageDef *)dmg, 0, delta, 0.25f, 1);
     }
 }
 

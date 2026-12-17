@@ -44,12 +44,12 @@
  * PlayerIncSpeed/Magic/Armor/Fight are in reverse.
  * Xbox PLAYER.OBJ functions without a GC symbol: some are inline helpers
  * here (advance_ok, WriteName, hide_power_meter, def_char_type, UserYes,
- * player_dies, anybody_playing; SetPlayerLevel
+ * player_dies, anybody_playing, SetDebugNode, clearDebugNode, end_see_thru; SetPlayerLevel
  * is static and inlined into load_player_geo); the
  * rest (CopyPlayer, DropMikey, GetArmor/Fight/Magic/MissileDmg/MissileSpd/
  * Speed, IncAtt, IncLevel, LevelDeltaExp, PlayerProcessScale,
- * ReplaceTree, SetDebugNode, clearDebugNode,
- * del_item_blits, drop_keys, end_see_thru, init_player_powerups,
+ * ReplaceTree,
+ * del_item_blits, drop_keys, init_player_powerups,
  * load_player_atts, save_player_atts, mini_inventory_hide/setup/
  * set_all_blithides/set_alpha/set_blithide/set_selection_info/setup_display,
  * player_find_powerup_from_typemask, player_max_att, player_set_continue,
@@ -3064,18 +3064,23 @@ void GetPlayerPos(s32 idx, f32 *pos) {
 }
 
 
+/* Xbox PLAYER.OBJ clearDebugNode (0x40, no GC symbol; PDB `void (struct player *pp)`). */
+static inline void clearDebugNode(Player *pp) {
+    if (pp->hand_node != NULL) {
+        MBPsysSetDebugNode((u32)pp->hand_node, 1);
+    }
+    if (pp->lhand != NULL) {
+        MBPsysSetDebugNode((u32)pp->lhand, 1);
+    }
+    if (pp->weapon_node != NULL) {
+        MBPsysSetDebugNode((u32)pp->weapon_node, 1);
+    }
+}
+
 void remove_player_geo(s32 num) {
     Player *p = (Player *)((u8 *)players + num * 0x335C);
 
-    if (p->hand_node != NULL) {
-        MBPsysSetDebugNode((u32)p->hand_node, 1);
-    }
-    if (p->lhand != NULL) {
-        MBPsysSetDebugNode((u32)p->lhand, 1);
-    }
-    if (p->weapon_node != NULL) {
-        MBPsysSetDebugNode((u32)p->weapon_node, 1);
-    }
+    clearDebugNode(p);
     if (p->texmod_id >= 0) {
         DelSpecialTexmod(p->texmod_id);
     }
@@ -3804,6 +3809,17 @@ void set_player_default_atts(s32 *pp) {
     PlayerUpdateAtts((void *)pp, alttype, 0);
 }
 
+/* Xbox PLAYER.OBJ SetDebugNode (0x36, no GC symbol; PDB `void (struct player *pp)`). */
+static inline void SetDebugNode(Player *pp) {
+    if (pp->hand_node != 0) {
+        MBPsysSetDebugNode((u32)pp->hand_node, 0);
+    } else if (pp->lhand != 0) {
+        MBPsysSetDebugNode((u32)pp->lhand, 0);
+    } else if (pp->weapon_node != 0) {
+        MBPsysSetDebugNode((u32)pp->weapon_node, 0);
+    }
+}
+
 void load_player(s32 num, Player *pp)
 {
   s32 color;
@@ -3978,20 +3994,7 @@ void load_player(s32 num, Player *pp)
   pp->shadow = MBNewObject(MBOX_ReallyFindObject("SHADOWL1", player->geo_handle, pp->geo_handle, 1), (f32 *)unitmat, 0, 0x880);
   player->shadow->zmod = -0x24;
   player->ambientadd = 0.0f;
-  if (player->hand_node != 0)
-  {
-    MBPsysSetDebugNode((u32)player->hand_node, 0);
-  }
-  else
-    if (pp->lhand != 0)
-  {
-    MBPsysSetDebugNode((u32)pp->lhand, 0);
-  }
-  else
-    if (player->weapon_node != 0)
-  {
-    MBPsysSetDebugNode((u32)player->weapon_node, 0);
-  }
+  SetDebugNode(pp);
   MBTreeSetFlags((void *)pp->node, 2, 0);
   if (pp->shadow != 0)
   {
@@ -4552,6 +4555,17 @@ static inline void SeeThruDetachItem(s32 player) {
     }
 }
 
+/* Xbox PLAYER.OBJ end_see_thru (0xB9, no GC symbol; PDB `void (int pidx)`): drops the x-ray
+ * view of the chest contents. */
+static inline void end_see_thru(s32 pidx) {
+    if (seethru_atree[pidx].root != NULL) {
+        AtreeDelete(&seethru_atree[pidx]);
+    }
+    MBTreeSetFlags((mbnode *)seethru_frame[pidx], 1, 0);
+    SeeThruDetachItem(pidx);
+    seethru_chest[pidx] = NULL;
+}
+
 static inline void playFx(void **fx, char *id, void **parent, s32 flags) {
     char *name = (char *)MBOX_FindObject(id);
     if (*fx == NULL) {
@@ -4694,12 +4708,7 @@ void PlayerProcessPowerups(Player *pp) {
         if (pp->flags & 2) {
             do_see_thru((u8 *)pp);
         } else if (oldspecial & 2) {
-            if (seethru_atree[player].root != NULL) {
-                AtreeDelete(&seethru_atree[player]);
-            }
-            MBTreeSetFlags((mbnode *)seethru_frame[player], 1, 0);
-            SeeThruDetachItem(player);
-            seethru_chest[player] = NULL;
+            end_see_thru(player);
         }
         if (pp->action == 0x92) {
             f32 alpha = 95.0f;
@@ -5311,11 +5320,7 @@ void do_see_thru(u8 *pp) {
     }
 
     if (seethru_contents[player] == -1) {
-        if (seethru_atree[player].root != NULL)
-            AtreeDelete(&seethru_atree[player]);
-        MBTreeSetFlags((mbnode *)seethru_frame[player], 1, 0);
-        SeeThruDetachItemCopy(player);
-        seethru_chest[player] = NULL;
+        end_see_thru(player);
     }
 }
 

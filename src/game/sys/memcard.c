@@ -129,6 +129,19 @@ static inline void initAudioBuffers(void) {
     cardWaitResult();
 }
 
+/* initHeapsSize2 with the heap size as a parameter (makeHeap only; the ARAM save always copies
+ * 0x310000 bytes). Used by beginSaveTransaction. */
+static inline void initHeapsSized(u32 size) {
+    u8 *top;
+
+    sysSetFlags(0x40);
+    top = GetHiMemCacheTop();
+    dcsAramWriteTop(top - 0x310000, 0x310000);
+    gMemCardHeap = makeHeap(top - 0x310000, size);
+    gMemCardPrevHeap = OSSetCurrentHeap(gMemCardHeap);
+    initAudioBuffers();
+}
+
 static inline void initHeapsSize2(void) {
     u8 *top;
     u32 size;
@@ -1457,19 +1470,9 @@ void *loadOpeningBanner(void) {
 #pragma push
 #pragma scheduling 750
 void beginSaveTransaction(void) {
-    u8 *top;
     u32 size = 0x310000;
-    s32 range[2];
 
-    sysSetFlags(0x40);
-    top = GetHiMemCacheTop();
-    dcsAramWriteTop(top - 0x310000, 0x310000);
-    gMemCardHeap = makeHeap(top - 0x310000, size);
-    gMemCardPrevHeap = OSSetCurrentHeap(gMemCardHeap);
-    gCardStartBuf = OSAllocFromHeap(__OSCurrHeap, 0x2000);
-    gCardWorkArea = OSAllocFromHeap(__OSCurrHeap, 0xA000);
-    cardStart(gCardStartBuf + 0x2000, 0x2000, 0x12);
-    cardWaitResult();
+    initHeapsSized(size);
 }
 #pragma pop
 
