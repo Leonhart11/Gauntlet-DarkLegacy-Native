@@ -180,11 +180,11 @@ typedef struct CritterPattern {
 
 
 
-/* .sbss 0x80344628..0x8034463C.  crit_debug is an Xbox CRITTER.OBJ name; the
- * Xbox lists give only the module's static data, so the MaxCrit* global names
- * (sibling project's) stay GUESS until a PDB global-symbol dump.  The `= 0`
- * initialisers keep them ahead of crit_load_desc: as tentative definitions
- * they move and the build fails. */
+/* .sbss 0x80344628..0x8034463C.  crit_debug is an Xbox CRITTER.OBJ static;
+ * the MaxCrit* names are Xbox CRITTER globals (public int) as the sibling
+ * project read them from the PDB's global-symbol stream (its critter.c).  The
+ * `= 0` initialisers keep them ahead of crit_load_desc: as tentative
+ * definitions they move and the build fails. */
 static s32 crit_debug;
 s32 MaxCritInsts = 0;
 s32 MaxCritMoves = 0;
@@ -313,9 +313,9 @@ static char *shadowdesc[3] = { "SHADOW1L1", "SHADOW2L1", "SHADOW3L1" };
 static f32 crit_player_roar_damage_mul[5] = { 1.0f, 1.0f, 1.5f, 2.0f, 2.0f };
 static f32 crit_player_damage_mul[5] = { 1.0f, 1.0f, 0.5f, 0.3f, 0.2f };
 /* .sbss 0x8034464C..0x80344670, allocated in reverse declaration order after
- * crit_skipcol.  Globals; the Xbox lists give only static data, so these names
- * (sibling project's) stay GUESS until a PDB global-symbol dump.
- * CritterInit sets SafeRockIdx to -1. */
+ * crit_skipcol.  Xbox CRITTER globals: the sibling project gives these names
+ * as the PDB's ("public SBSS objects, Xbox CRITTER names"), with widths
+ * matching the GC accesses.  CritterInit sets SafeRockIdx to -1. */
 s32 NumCritterInsts; /* used extent of gCritterPool, not a live count */
 s32 NumCritterAnimInsts; /* used extent of CritterAnimInsts */
 s16 CritterCounter; /* ProcessCritterList call count; CritterAllocType stamps it into desc->didcount */
@@ -467,8 +467,10 @@ extern f32   gZeroVector[];
  * CritterPlayerNTargets +000, SafeRockActiveCounter +010, SafeRocks +050,
  * CritterFiles +090, CritterFileHdrs +0A0, CritterAnimInsts +1E0,
  * gCritterPool +234, gCritterHeaders +B034.  Reordering them fails the
- * build.  Globals; the Xbox lists give only static data, so these names
- * (sibling project's) stay GUESS until a PDB global-symbol dump. */
+ * build.  SafeRockActiveCounter and CritterPlayerNTargets are the Xbox
+ * names the sibling project took from the PDB (it leaves the other six
+ * unnamed).  GUESS: gCritterHeaders, gCritterPool, CritterAnimInsts,
+ * CritterFileHdrs, CritterFiles, SafeRocks; a PDB global dump would settle them. */
 struct CritterHeader *gCritterHeaders[9][6];
 Critter gCritterPool[16];
 CritterSubnode CritterAnimInsts[1]; /* one entry: CritterNewAnimInst refuses a second */

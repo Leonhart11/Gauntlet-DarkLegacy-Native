@@ -35,7 +35,8 @@ typedef struct PBGlobal {
 PBGlobal pb_global;
 /* .sbss 0x80344FC0..0x80345014, defined from the highest address down (MWCC
  * lays .sbss out in reverse definition order). The pbg_* names are the Xbox
- * pb_global.obj data symbols; gWinGlobals and pb_global_ok are not Xbox names.
+ * pb_global.obj statics; pb_global_ok is an Xbox global name and gWinGlobals
+ * is Xbox `pbg`, both as the sibling project gives them from the PDB.
  * pb_frame.c's gCurWindowMirror and gCurFrameMirror hold the addresses of
  * pbg_cwin and pbg_cfrm. GUESS: pbg_spare0/1 are two words Xbox does not have
  * (its 17 pbg_* words are contiguous); nothing references them and config.yml

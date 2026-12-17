@@ -175,12 +175,12 @@ Player gPlayers[4];            /* 0xC40 (0x80275AE0), ends at 0x80282850 */
  * up to 0x80120BEC (splits.txt). Declaration order below is address order.
  * Names found in the Xbox PLAYER.OBJ data list: tb_info, potionicon_tab,
  * player_light_color, player_multiple_models, rune_color, key_color, Hidden,
- * Cheats. The other names come from the sibling project (GUESS): heart_rate,
- * box_lx and box_cx are globals, which the Xbox lists never give (gPlayers is
- * missing too); mini_inv_items, gOverlayPUPParams and fNewPUPDescs are static
- * here but absent from the Xbox static list, so likely GC additions. A PDB
- * global-symbol dump would settle the first three. Element types
- * mini_inv_item, tPUPType and tPUPDesc are Xbox structs.
+ * Cheats. The others are Xbox PLAYER globals, absent from the per-module
+ * (static) list: the sibling project quotes mini_inv_items, gOverlayPUPParams,
+ * fNewPUPDescs, box_lx and box_cx as PDB names and says every object of this
+ * run has its PDB size (75 x mini_inv_item, 3 x tPUPType, 39 x tPUPDesc agree
+ * with the Xbox structs). GUESS: heart_rate, covered only by that blanket
+ * statement, not quoted by itself.
  */
 
 /* 0x8011FC48, tb_info, 7 x 20 bytes: power-meter blit setups; create_player_blits

@@ -1386,10 +1386,9 @@ void EnemyWorldDamage(Enemy* e, void* wobj, f32* oldpos, f32* hitnrm)
     }
 }
 
-/* Xbox ENEMY.OBJ enemy_dies (0x77 bytes); inlined here. Enemy* rather than
- * an index because damage_enemy, a caller, has only the pointer. GUESS: the
- * player parameter's type: s32 and s16 both build; Xbox lists carry no
- * prototypes. */
+/* Xbox ENEMY.OBJ enemy_dies (0x77 bytes); inlined here. Its Xbox PDB formals
+ * are a pointer and an int (as the sibling project recorded them), so
+ * Enemy* and s32; damage_enemy, a caller, has only the pointer. */
 static inline void enemy_dies(Enemy* enemy, s32 player)
 {
     s32 index = enemy - gEnemies;

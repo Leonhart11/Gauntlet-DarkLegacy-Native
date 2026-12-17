@@ -1,7 +1,7 @@
 /* game/ps2/ml_text.c: 0x800BFC80-0x800C031C (Xbox ML_TEXT.OBJ): formatted debug text.
  * buf[70] in the printf functions: the GC code matches with any size from 69 to
- * 72 (64-68, 73 and 80 tested: all differ); 70 is the sibling project's Xbox
- * reading (GUESS: research/ has no Xbox locals to check it). */
+ * 72 (64-68, 73 and 80 tested: all differ); 70 is the Xbox PDB local
+ * (char[70] at bp-72, as the sibling project read it with its PDB locals tool). */
 #include "types.h"
 #include "game/ps2/ml_text.h"
 #include "game/mb/mb_font.h"
@@ -10,10 +10,12 @@
 
 enum { DEBUG_TEXT_DEFAULT_COLOR = 0x00FF0000 };
 
-/* Xbox ML_TEXT.OBJ data has text_y, text_color and screen_dirty; the other
- * five names in the comments below are not in research/xbox_symbols (GUESS,
- * from the sibling project; a PS2/Xbox symbol list with them would settle it).
- * Only DoPrint has indirect support: Xbox GAMEDEFS.OBJ has UpdateDoPrint. */
+/* Xbox ML_TEXT.OBJ statics are text_y, text_color and screen_dirty; the
+ * other five names in the comments below are Xbox globals the sibling project
+ * gives from the PDB/PS2 symbols (not in research/xbox_symbols). The uses
+ * agree: DoPrint (Xbox GAMEDEFS.OBJ has UpdateDoPrint) gates all output, and
+ * XYPrintPriority sets text flag 8, which MBRenderText draws in a second
+ * pass on top of all other text. */
 s32 gDbgTextOn = 1;       /* DoPrint */
 s32 dbgTextActive;       /* screen_dirty */
 s32 dbgTextFlagB;        /* XYPrintPriority */
