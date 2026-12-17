@@ -306,7 +306,7 @@ s32 do_shop(void) {
         }
         ret = 0;
     }
-    if (sndFxUpdate(1) != 0) {
+    if (AudioStillPlaying(1) != 0) {
         ret = 0;
     }
     if (ret != 0) {
@@ -1035,7 +1035,7 @@ void init_shop(s32 from_menu) {
     AudioStopSelect();
     AudioSelectReset();
     AudioReset(0);
-    AudioEmptyCb2();
+    AudioGameVolume();
     if (shop_skip_players == 0) ShopMusicStart();
     InitErrors(2, -1);
     GameDataInit(-1, 0, -1);

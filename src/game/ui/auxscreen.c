@@ -411,7 +411,7 @@ void DoGoodWizard(void) {
     case 9:
         AnimateATree(&menu->wiz.tree, 0, 0);
         calc_good_wiz_attn(0, 0);
-        if (sndFxUpdate(1) == 0) {
+        if (AudioStillPlaying(1) == 0) {
             good_wiz_state++;
         }
         break;
@@ -765,7 +765,7 @@ s32 do_mapscreen(s32 noMap) {
         }
         break;
     case 2:
-        if (sndFxUpdate(10) == 0) {
+        if (AudioStillPlaying(10) == 0) {
             map_load_state++;
         }
         break;
@@ -851,7 +851,7 @@ s32 init_mapscreen(s32 loadTime, s32 noMap) {
     s32 id;
     MapPos *pos;
 
-    AudioEmptyCb2();
+    AudioGameVolume();
     MapMusicStart();
     next_world();
     id = sLastWorldLevel;

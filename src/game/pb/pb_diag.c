@@ -128,7 +128,7 @@ extern int strlen(const char* s);
 extern int printf(const char* fmt, ...);
 /* audio/sndfx.c, with this file's own argument types. */
 extern void audio_init(void);
-extern void AudioEmptyCb2(void);
+extern void AudioGameVolume(void);
 extern void AudioClearTracks(void);
 extern s32 AudioBankQueueName(u8* snd, u8* name, int a);
 extern s32 sndFxStartVoice(s32 slot, u32 id, s32 volA, s32 a, s32 volB, s32 pan);
@@ -338,7 +338,7 @@ s32 pbDiagDrawAudio(void)
         gDiag_D54 = v;
         gDiag_D58 = v;
         audio_init();
-        AudioEmptyCb2();
+        AudioGameVolume();
         gDiag_D60 = v;
         gDiag_D5C = 0.0f;
     }
@@ -508,7 +508,7 @@ s32 pbDiagDrawAudio(void)
         v = DiagCtrl(1, 1, gDiag_D48, 255);
         if (v != gDiag_D48 && sAudioMute == 0) {
             gDiag_D48 = v;
-            AudioEmptyCb2();
+            AudioGameVolume();
             sAudioQueBusy = 0;
         }
         break;
@@ -530,7 +530,7 @@ s32 pbDiagDrawAudio(void)
         case 2:
             if (gDiag_D48 != 127 && sAudioMute == 0) {
                 gDiag_D48 = 127;
-                AudioEmptyCb2();
+                AudioGameVolume();
                 sAudioQueBusy = 0;
             }
             break;

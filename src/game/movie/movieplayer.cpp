@@ -949,7 +949,7 @@ void MovieServeAudio(MovieAudioState *p) {
     if (p->active != 0) {
         adsPoll();
         if (p->pending != 0) {
-            p->pending -= sndCmd17(p->buffer + p->blockSize - p->pending, p->pending);
+            p->pending -= aud_stream_put_buffer(p->buffer + p->blockSize - p->pending, p->pending);
         }
         if (p->pending == 0) {
             n = gMovieStreamState->audioInfo.length - p->readPos;
@@ -1027,7 +1027,7 @@ static inline void MovieAudioUpdate(MovieAudioState *p) {
     if (p->active != 0) {
         adsPoll();
         if (p->pending != 0) {
-            p->pending -= sndCmd17(p->buffer + p->blockSize - p->pending, p->pending);
+            p->pending -= aud_stream_put_buffer(p->buffer + p->blockSize - p->pending, p->pending);
         }
         if (p->pending == 0) {
             n = gMovieStreamState->audioInfo.length - p->readPos;
@@ -1114,7 +1114,7 @@ public:
     /* 0x14 */ u8 active;
     void* operator new(unsigned long size) { return MovieAllocCopy3(size); }
     MovieAudioStateObj() {
-        unk_0x00 = sndCmd16(0xC000);
+        unk_0x00 = aud_stream_set_buffer(0xC000);
         buffer = (u8*)MovieAllocCopy3(0xC000);
         blockSize = 0;
         readPos = 0;
@@ -1380,10 +1380,10 @@ bool MoviePlayer::Update(void* buf, f32 dt) {
             lock->active = MovieStreamReadAudio(&gMovieStreamState->stream, lock->buffer, 0, 0xC000);
             if (lock->active != 0) {
                 lock->pending = lock->readPos = 0xC000;
-                lock->pending -= sndCmd17(lock->buffer, 0x6000);
-                lock->pending -= sndCmd17(lock->buffer + 0x6000, 0x6000);
+                lock->pending -= aud_stream_put_buffer(lock->buffer, 0x6000);
+                lock->pending -= aud_stream_put_buffer(lock->buffer + 0x6000, 0x6000);
                 MovieServeAudio(lock);
-                sndCmdA(sAudioVolMusic, 0, 1, (DcsResp*)gMovieAudioCallback);
+                aud_stream_play(sAudioVolMusic, 0, 1, (DcsResp*)gMovieAudioCallback);
             }
         }
         this_->firstUpdate = 0;

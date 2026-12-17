@@ -711,7 +711,7 @@ s32 DoOptions(void) {
                     entry->value ^= 1;
                     *mode = entry->value;
                     OSSetSoundMode(*mode == 1 ? 1 : 0);
-                    AudioSetEnabled(*mode);
+                    AudioSetStereo(*mode);
                 }
                 break;
             }
@@ -2215,7 +2215,7 @@ void next_general_hint(s32 advance) {
 void OptionsSetup(void) {
     AudioSetVolMusic(OPTG.music_vol);
     AudioSetVolSfx(OPTG.sfx_vol);
-    AudioSetEnabled(OPTG.sound_mode);
+    AudioSetStereo(OPTG.sound_mode);
     pbScreenSetAdjust(OPTG.screen_dx, OPTG.screen_dy);
 }
 

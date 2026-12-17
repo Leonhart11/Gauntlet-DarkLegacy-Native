@@ -1058,7 +1058,7 @@ void game_main(void)
         do_items();
         do_enemies();
         enemy_update();
-        if (do_players() && !sndFxUpdate(1)) {
+        if (do_players() && !AudioStillPlaying(1)) {
             s32 flag2;
             lvl = (gLoadedWorld << 8) | (gLoadedLevel & 0xFF);
             if (!active_player_mask) {

@@ -866,7 +866,7 @@ s32 init_attract_mode(s32 mode) {
     controls_remove_active_player(-1);
     AudioReset(force_audio_reset);
     force_audio_reset = 0;
-    AudioEmptyCb1();
+    AudioAttractVolume();
     ClearErrors();
     if (any_level(0x400000) && any_level(0x800000)) {
         mode = 0x8000;

@@ -553,7 +553,7 @@ void AudioPickupRune(s32 player) {
 
     sndFxPlayEx(0x28, pantab[player], 0x7F, 0x28);
     volScale = 0.5f;
-    t = AudioGetSoundVol(0x28) - 1.0;
+    t = AudioSoundLength(0x28) - 1.0;
     sMusicFadeCur = gGameTime + t;
     if (volScale < 0.0) {
         volScale = 0.0f;
@@ -2154,7 +2154,7 @@ void AudioMusicVolUpdate(void) {
     s32 volDelta;
     s32 newVol;
 
-    if ((AudioIsActive() != 0) && ((s32) sSelectStreamHandle >= 0)) {
+    if ((AudioEnabled() != 0) && ((s32) sSelectStreamHandle >= 0)) {
         AudioSetupLevelStreams();
         if (((s32) sMusicSubState == 1) && ((s32) sMusicSubIndex != (s32) sSelectStreamState) && ((gCurLevel->audio)->nareas > 1)) {
             newVol = sCurMusicVol;
@@ -2176,7 +2176,7 @@ void AudioMusicVolUpdate(void) {
             }
             sCurMusicVol = newVol;
             newVolF = (f32) newVol;
-            AudioDeferSlot((s32) (newVolF * gCurLevel->musicvol), newVolF);
+            AudioStreamSetVolume((s32) (newVolF * gCurLevel->musicvol), newVolF);
         }
     }
 }
@@ -2194,7 +2194,7 @@ void AudioStopSelect(void) {
 void BGMusicStart(void) {
     s32 val = (gCurWorldIdx << 8) | (gCurLevelIdx & 0xFF);
 
-    while (sndFxUpdate(1)) {
+    while (AudioStillPlaying(1)) {
         serve_busy(-1);
     }
     sndFxResetVoices();
@@ -2250,7 +2250,7 @@ void AudioSetupLevelStreams(void) {
     s32 req;
     char buf[16];
 
-    if (sndSysFrameCallback() != 0) {
+    if (stream_playing() != 0) {
         if (sMusicSubIndex == sSelectStreamState || sMusicSubState < 1 || (sMusicSubState < 2 && sCurMusicVol > 3)) {
             return;
         }
@@ -2311,10 +2311,10 @@ void AudioSetupLevelStreams(void) {
         if (err != 0) {
             AudioStreamStop();
             if (last != 0) {
-                sndSysSetBit0(1);
+                set_stream_playing(1);
             } else {
                 sMusicStreamPart++;
-                sndSysSetBit0(0);
+                set_stream_playing(0);
             }
         }
     }

@@ -8,13 +8,20 @@
 /*
  * game/audio/soundmgr.c: .text 0x8004239C-0x800433EC (27 functions).
  *
- * Client of the DCS sound driver: each sndCmd* fills the 32-byte block sIn,
+ * Client of the DCS sound driver: each aud_* call fills the 32-byte block sIn,
  * calls dcsHandleRequest(cmd, sIn, sOut) and returns from sOut. Command
  * words can also be queued in sCmdQueue with a DcsResp to complete, and are
- * sent as one cmd 0x11 by sndSysFlush. Also owns the 14 sound-test AX voices.
+ * sent as one cmd 0x11 by mput_flush. Also owns the 14 sound-test AX voices.
  * It links where Xbox DCS_PS2.OBJ (the PS2 IOP client, aud_* functions) and
- * DEBUGIO.OBJ do, between DBMODES and DYNGRID; none of its names is an Xbox
- * name, they describe behaviour.
+ * DEBUGIO.OBJ do, between DBMODES and DYNGRID. Functions take the DCS_PS2.OBJ
+ * names: the main run is that list in reverse (aud_stream_put_buffer ..
+ * aud_init, mput_flush, mput_reset), matched by the request each one sends
+ * (dcsdrv.c) and the "aud_load_bank"/"aud_stream_stop" strings of its sndfx.c
+ * callers; stream_playing/set_stream_* lead the unit. Data names by use and
+ * Xbox data order (disable_iop, block_reent, _mresp[32], _mresp_z, _mbuf_z,
+ * rpc_string). sndCmdB, sndCmd18 and the sndTest* functions have no proven
+ * counterpart (cmd 0xB is unhandled on GC; Xbox aud_stream_rewind and
+ * aud_unload_bank/aud_remove_bank are candidates by position only).
  */
 
 void* memset(void* dst, int val, u32 n);
@@ -28,11 +35,12 @@ void* ARGetBaseAddress(void);
 
 /* module .bss (0x8024C0E0..0x8024CE00); MWCC addresses these through one
  * pool base once a function touches several of them */
-/* GUESS: size. The code uses 0x400 bytes (strncpy 0x3FF); 0x400..0x428 is
- * never referenced, and a separate unreferenced 0x28-byte static after a
- * 0x400 buffer matches as well (tested). No Xbox counterpart. */
-static char gSndState[0x428];
-static DcsResp* sPendingNodes[0x20];
+/* Xbox DCS_PS2.OBJ rpc_string (0x400 bytes by its neighbours' addresses; the
+ * name buffer aud_stream_set_file sends). GUESS: size. The code uses 0x400
+ * bytes (strncpy 0x3FF); 0x400..0x428 is never referenced, and a separate
+ * unreferenced 0x28-byte static after a 0x400 buffer matches as well (tested). */
+static char rpc_string[0x428];
+static DcsResp* _mresp[0x20];
 static s32 sDefer[0x100];
 static s32 sCmdQueue[0x100];
 static s32 sOut[8];
@@ -44,29 +52,29 @@ s32 sReset;
 s32 sPending;
 s32 sConfig;
 s32 sFramePend;
-s32 sInSync;
-s32 sCount2;
-s32 sCount1;
+s32 block_reent;
+s32 _mbuf_z;
+s32 _mresp_z;
 DcsResp* sFrameCb;
 DcsResp* sHeldNode;
-s32 sMode;
+s32 disable_iop;
 s32 sBankLock;
 u8  sSndActive;
 
 
 
 /* Sends command `cmd` with the arguments already in sIn and returns the
- * first result word (a zeroed sOut while sMode is set). Its result local is
+ * first result word (a zeroed sOut while disable_iop is set). Its result local is
  * the 8-byte stack slot of each caller. GUESS: name (no Xbox counterpart). */
 static inline s32 sndSendCmd(s32 cmd)
 {
     s32 rv;
 
-    sndSysSync();
-    if (sMode != 0) {
+    audIOP();
+    if (disable_iop != 0) {
         memset(sOut, 0, 0x20);
     } else {
-        sndSysFlush();
+        mput_flush();
         dcsHandleRequest(cmd, sIn, sOut);
     }
     rv = sOut[0];
@@ -74,14 +82,14 @@ static inline s32 sndSendCmd(s32 cmd)
 }
 
 /* Appends one word to the command queue. Its parameter takes the stack
- * slot in sndRegisterList. GUESS: name (no Xbox counterpart). */
+ * slot in aud_mput. GUESS: name (no Xbox counterpart). */
 static inline void sndQueueWord(s32 w)
 {
-    sCmdQueue[sCount2++] = w;
+    sCmdQueue[_mbuf_z++] = w;
 }
 
 /* 0x8004239C */
-s32 sndSysFrameCallback(void)
+s32 stream_playing(void)
 {
     s32 pend = sConfig & 1;
 
@@ -96,33 +104,33 @@ s32 sndSysFrameCallback(void)
 }
 
 /* 0x8004240C */
-void sndSysSetBit1(s32 v)
+void set_stream_looping(s32 v)
 {
     s32 b = v ? 2 : 0;
     sConfig = (sConfig & 1) | b;
 }
 
 /* 0x80042434 */
-void sndSysSetBit0(s32 v)
+void set_stream_playing(s32 v)
 {
     s32 b = v ? 1 : 0;
     sConfig = (sConfig & 2) | b;
 }
 
 /* 0x8004245C  cmd 0x17 */
-s32 sndCmd17(u8* a, s32 b)
+s32 aud_stream_put_buffer(u8* a, s32 b)
 {
     memset(sIn, 0, 0x20);
     sIn[0] = (s32)a;
     sIn[1] = b;
-    if (sMode != 0) {
+    if (disable_iop != 0) {
         return b;
     }
     return sndSendCmd(0x17);
 }
 
 /* 0x800424F8  cmd 0x16 */
-s32 sndCmd16(s32 a)
+s32 aud_stream_set_buffer(s32 a)
 {
 
     memset(sIn, 0, 0x20);
@@ -130,22 +138,22 @@ s32 sndCmd16(s32 a)
         return -1;
     }
     sIn[0] = a;
-    sndSysSync();
-    if (sMode != 0) {
+    audIOP();
+    if (disable_iop != 0) {
         memset(sOut, 0, 0x20);
     } else {
-        sndSysFlush();
+        mput_flush();
         dcsHandleRequest(0x16, sIn, sOut);
     }
     return sOut[0];
 }
 
 /* 0x80042588  queue 0x55AB and a | 0xFFFF0000, then flush */
-s32 sndDeferSlot(s32 a)
+s32 aud_stream_volume(s32 a)
 {
     sndQueueWord(0x55ab);
     sndQueueWord(a | 0xffff0000);
-    sndSysFlush();
+    mput_flush();
     return 0;
 }
 
@@ -154,18 +162,18 @@ s32 sndCmdB(void)
 {
 
     memset(sIn, 0, 0x20);
-    sndSysSync();
-    if (sMode != 0) {
+    audIOP();
+    if (disable_iop != 0) {
         memset(sOut, 0, 0x20);
     } else {
-        sndSysFlush();
+        mput_flush();
         dcsHandleRequest(0xb, sIn, sOut);
     }
     return 0;
 }
 
 /* 0x80042664  cmd 0xa, arms a frame callback */
-s32 sndCmdA(s32 a, s32 b, s32 c, DcsResp* cb)
+s32 aud_stream_play(s32 a, s32 b, s32 c, DcsResp* cb)
 {
     s32 r;
 
@@ -176,11 +184,11 @@ s32 sndCmdA(s32 a, s32 b, s32 c, DcsResp* cb)
     sIn[0] = a;
     sIn[1] = b;
     sIn[2] = c;
-    sndSysSync();
-    if (sMode != 0) {
+    audIOP();
+    if (disable_iop != 0) {
         memset(sOut, 0, 0x20);
     } else {
-        sndSysFlush();
+        mput_flush();
         dcsHandleRequest(0xa, sIn, sOut);
     }
     {
@@ -192,7 +200,7 @@ s32 sndCmdA(s32 a, s32 b, s32 c, DcsResp* cb)
 }
 
 /* 0x8004270C  cmd 0x8, by name */
-s32 sndCmd8(char* name, s32 b, s32 c)
+s32 aud_stream_set_file(char* name, s32 b, s32 c)
 {
     s32 rv = -4;
 
@@ -200,16 +208,16 @@ s32 sndCmd8(char* name, s32 b, s32 c)
     if (name == 0) {
         rv = -1;
     } else if (sBankLock == 0) {
-        strncpy(gSndState, name, 0x3ff);
-        sIn[0] = (s32)gSndState;
-        sIn[1] = strlen(gSndState) + 1;
+        strncpy(rpc_string, name, 0x3ff);
+        sIn[0] = (s32)rpc_string;
+        sIn[1] = strlen(rpc_string) + 1;
         sIn[2] = b;
         sIn[3] = c;
-        sndSysSync();
-        if (sMode != 0) {
+        audIOP();
+        if (disable_iop != 0) {
             memset(sOut, 0, 0x20);
         } else {
-            sndSysFlush();
+            mput_flush();
             dcsHandleRequest(0x8, sIn, sOut);
         }
         rv = sOut[0];
@@ -218,80 +226,80 @@ s32 sndCmd8(char* name, s32 b, s32 c)
 }
 
 /* 0x800427E0  cmd 0xc */
-s32 sndCmdC(void)
+s32 aud_stream_stop(void)
 {
     memset(sIn, 0, 0x20);
     return sndSendCmd(0xc);
 }
 
 /* 0x80042858  cmd 0xd, then clear pending callbacks */
-s32 sndCmdD(void)
+s32 aud_stop_all_sounds(void)
 {
     memset(sIn, 0, 0x20);
     sndSendCmd(0xd);
     memset(sCmdQueue, 0, 0x400);
-    sCount2 = 0;
-    while (sCount1-- > 0) {
+    _mbuf_z = 0;
+    while (_mresp_z-- > 0) {
         DcsResp* node;
-        node = sPendingNodes[sCount1];
-        sPendingNodes[sCount1] = 0;
+        node = _mresp[_mresp_z];
+        _mresp[_mresp_z] = 0;
         node->status = 0;
         node->response = 0;
         node->complete(node);
     }
-    sCount1 = 0;
+    _mresp_z = 0;
     memset(sDefer, 0, 0x400);
     return 0;
 }
 
 /* 0x80042940  queue count words plus a DcsResp completed by the flush */
-s32 sndRegisterPair(s32* items, s32 count, DcsResp* tag)
+s32 aud_mput_cb(s32* items, s32 count, DcsResp* tag)
 {
     s32 i;
 
-    if (sCount2 >= 0x100) {
+    if (_mbuf_z >= 0x100) {
         return 0;
     }
-    if (sCount1 >= 0x20) {
+    if (_mresp_z >= 0x20) {
         return 0;
     }
     for (i = 0; i < count; i++) {
         sndQueueWord(items[i]);
     }
-    sPendingNodes[sCount1++] = tag;
-    sndSysFlush();
+    _mresp[_mresp_z++] = tag;
+    mput_flush();
     return count;
 }
 
 /* 0x800429F4 */
-s32 sndRegisterList(u32* items, s32 count)
+s32 aud_mput(u32* items, s32 count)
 {
     s32 i;
 
     for (i = 0; i < count; i++) {
         sndQueueWord(items[i]);
     }
-    sndSysFlush();
+    mput_flush();
     return count;
 }
 
 /* 0x80042A5C  cmd 0x4, by name */
-s32 sndCmd4(char* name, s32 b, s32 c, DcsResp* outp, s32 mode)
+s32 aud_load_bank(char* name, s32 b, s32 c, DcsResp* outp, s32 mode)
 {
     if (sHeldNode != 0) {
         return -1;
     }
     memset(sIn, 0, 0x20);
-    strncpy(gSndState, name, 0x3ff);
-    sIn[0] = (s32)gSndState;
-    sIn[1] = strlen(gSndState) + 1;
+    strncpy(rpc_string, name, 0x3ff);
+    sIn[0] = (s32)rpc_string;
+    sIn[1] = strlen(rpc_string) + 1;
     sIn[2] = b;
     sIn[3] = c;
-    sndSysSync();
-    if (sMode != 0) {
+    audIOP();
+    if (disable_iop != 0) {
         memset(sOut, 0, 0x20);
     } else {
-        sndSysFlush();
+        mput_flush();
         dcsHandleRequest(0x4, sIn, sOut);
     }
     {
@@ -306,18 +314,18 @@ s32 sndCmd4(char* name, s32 b, s32 c, DcsResp* outp, s32 mode)
 }
 
 /* 0x80042B3C  cmd 0x7 */
-s32 sndCmd7(s32 a, u16* w1, u16* w2)
+s32 aud_bank_info(s32 a, u16* w1, u16* w2)
 {
 
     memset(sIn, 0, 0x20);
     sIn[0] = a;
-    if (sMode == 0) {
+    if (disable_iop == 0) {
         s32 r;
-        sndSysSync();
-        if (sMode != 0) {
+        audIOP();
+        if (disable_iop != 0) {
             memset(sOut, 0, 0x20);
         } else {
-            sndSysFlush();
+            mput_flush();
             dcsHandleRequest(0x7, sIn, sOut);
         }
         r = sOut[0];
@@ -331,15 +339,15 @@ s32 sndCmd7(s32 a, u16* w1, u16* w2)
 }
 
 /* 0x80042BF4  cmd 0x6 */
-s32 sndCmd6(void)
+s32 aud_flush_banks(void)
 {
 
     memset(sIn, 0, 0x20);
-    sndSysSync();
-    if (sMode != 0) {
+    audIOP();
+    if (disable_iop != 0) {
         memset(sOut, 0, 0x20);
     } else {
-        sndSysFlush();
+        mput_flush();
         dcsHandleRequest(0x6, sIn, sOut);
     }
     return 0;
@@ -351,12 +359,12 @@ s32 sndCmd18(s32 a)
 
     memset(sIn, 0, 0x20);
     sIn[0] = a;
-    if (sMode == 0) {
-        sndSysSync();
-        if (sMode != 0) {
+    if (disable_iop == 0) {
+        audIOP();
+        if (disable_iop != 0) {
             memset(sOut, 0, 0x20);
         } else {
-            sndSysFlush();
+            mput_flush();
             dcsHandleRequest(0x18, sIn, sOut);
         }
         return sOut[0];
@@ -365,29 +373,29 @@ s32 sndCmd18(s32 a)
 }
 
 /* 0x80042D00  cmd 0x1, then clear pending callbacks */
-s32 sndCmd1(void)
+s32 aud_reset(void)
 {
     sPending = -2;
     memset(sIn, 0, 0x20);
     sIn[0] = 1;
     sndSendCmd(0x1);
     memset(sCmdQueue, 0, 0x400);
-    sCount2 = 0;
-    while (sCount1-- > 0) {
+    _mbuf_z = 0;
+    while (_mresp_z-- > 0) {
         DcsResp* node;
-        node = sPendingNodes[sCount1];
-        sPendingNodes[sCount1] = 0;
+        node = _mresp[_mresp_z];
+        _mresp[_mresp_z] = 0;
         node->status = 0;
         node->response = 0;
         node->complete(node);
     }
-    sCount1 = 0;
+    _mresp_z = 0;
     memset(sDefer, 0, 0x400);
     return 0;
 }
 
 /* 0x80042DF8  per-frame poll / cmd 0x2 */
-s32 sndSysUpdate(f32 time)
+s32 aud_poll(f32 time)
 {
     adsPoll();
     if (sReset != 0) {
@@ -404,15 +412,15 @@ s32 sndSysUpdate(f32 time)
         held->complete(held);
     }
     if (sPending > 0) {
-        sCmdQueue[sCount2++] = 0x55af;
-        sCmdQueue[sCount2++] = PlayerControl[0].levels;
-        if (sndSysFlush() == 0) {
+        sCmdQueue[_mbuf_z++] = 0x55af;
+        sCmdQueue[_mbuf_z++] = PlayerControl[0].levels;
+        if (mput_flush() == 0) {
             memset(sIn, 0, 0x20);
-            sndSysSync();
-            if (sMode != 0) {
+            audIOP();
+            if (disable_iop != 0) {
                 memset(sOut, 0, 0x20);
             } else {
-                sndSysFlush();
+                mput_flush();
                 dcsHandleRequest(0x2, sIn, sOut);
             }
         }
@@ -421,16 +429,16 @@ s32 sndSysUpdate(f32 time)
 }
 
 /* 0x80042F18  cmd 0x3 */
-s32 sndCmd3(s32 a)
+s32 aud_set_output_mode(s32 a)
 {
 
     memset(sIn, 0, 0x20);
     sIn[0] = a;
-    sndSysSync();
-    if (sMode != 0) {
+    audIOP();
+    if (disable_iop != 0) {
         memset(sOut, 0, 0x20);
     } else {
-        sndSysFlush();
+        mput_flush();
         dcsHandleRequest(0x3, sIn, sOut);
     }
     return 0;
@@ -461,7 +469,7 @@ void sndTestStopAll(void)
 }
 
 /* 0x80043050 */
-s32 sndTestAcquire(s32 arg)
+s32 aud_init(s32 arg)
 {
     s32 i;
 
@@ -483,11 +491,11 @@ s32 sndTestAcquire(s32 arg)
     sIn[1] = 0x40000;
     sIn[2] = 0x18000;
     sIn[3] = 0x100;
-    sndSysSync();
-    if (sMode != 0) {
+    audIOP();
+    if (disable_iop != 0) {
         memset(sOut, 0, 0x20);
     } else {
-        sndSysFlush();
+        mput_flush();
         dcsHandleRequest(0x13, sIn, sOut);
     }
     return 0;
@@ -502,7 +510,7 @@ void sndTestAXCallback(void)
 
 /* 0x8004318C  send the queued words as cmd 0x11 and complete the pending
  * DcsResps with the status/response pairs it returns in sDefer */
-s32 sndSysFlush(void)
+s32 mput_flush(void)
 {
     s32 ret = 0;
     s32 i;
@@ -510,66 +518,66 @@ s32 sndSysFlush(void)
     s32* e = sDefer;
     s32 _fpad[2];
 
-    if (sCount2 > 0) {
-        sCmdQueue[sCount2] = 0;
+    if (_mbuf_z > 0) {
+        sCmdQueue[_mbuf_z] = 0;
         dcsHandleRequest(0x11, sCmdQueue, e);
-        sCount2 = 0;
+        _mbuf_z = 0;
         ret = 1;
         n = e[0];
         e++;
         for (i = 0; i < n; i++) {
             DcsResp* node;
-            node = sPendingNodes[i];
-            sPendingNodes[i] = 0;
+            node = _mresp[i];
+            _mresp[i] = 0;
             node->status = e[1];
             node->response = e[2];
             node->complete(node);
             e += 3;
         }
-        sCount1 = 0;
+        _mresp_z = 0;
     }
     return ret;
 }
 
-/* needs auto_inline off: without it sndSysSync inlines sndSysClear instead of calling it ; no pragma-free source found */
+/* needs auto_inline off: without it audIOP inlines mput_reset instead of calling it ; no pragma-free source found */
 #pragma auto_inline off
 /* 0x80043250  drop the queue; complete the pending DcsResps with status 0 */
-void sndSysClear(void)
+void mput_reset(void)
 {
 
     memset(sCmdQueue, 0, 0x400);
-    sCount2 = 0;
-    while (sCount1-- > 0) {
+    _mbuf_z = 0;
+    while (_mresp_z-- > 0) {
         DcsResp* node;
-        node = sPendingNodes[sCount1];
-        sPendingNodes[sCount1] = 0;
+        node = _mresp[_mresp_z];
+        _mresp[_mresp_z] = 0;
         node->status = 0;
         node->response = 0;
         node->complete(node);
     }
-    sCount1 = 0;
+    _mresp_z = 0;
     memset(sDefer, 0, 0x400);
 }
 
-/* 0x800432EC  sMode follows gControllerButtons & 0x20; on entering it,
- * send cmds 0xc and 0xd and clear the queue. While sMode is set the sndCmd*
+/* 0x800432EC  disable_iop follows gControllerButtons & 0x20; on entering it,
+ * send cmds 0xc and 0xd and clear the queue. While disable_iop is set the aud_*
  * functions skip dcsHandleRequest and read a zeroed sOut. */
-void sndSysSync(void)
+void audIOP(void)
 {
     s32 _fpad[2];
     s32 want = gControllerButtons & 0x20;
 
-    if (sInSync != 0) {
+    if (block_reent != 0) {
         return;
     }
-    if (want != 0 && sMode == 0) {
-        sInSync = 1;
+    if (want != 0 && disable_iop == 0) {
+        block_reent = 1;
         memset(sIn, 0, 0x20);
         sndSendCmd(0xc);
         memset(sIn, 0, 0x20);
         sndSendCmd(0xd);
-        sndSysClear();
-        sInSync = 0;
+        mput_reset();
+        block_reent = 0;
     }
-    sMode = want;
+    disable_iop = want;
 }

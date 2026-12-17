@@ -325,7 +325,7 @@ static inline void dcsHandleRequestImpl(u32 request, s32* input, s32* output)
                     output[resultIndex + 2] = 0;
                     output[resultIndex + 3] = 0;
                 }
-                /* sndSysFlush consumes a count followed by three-word replies. */
+                /* mput_flush consumes a count followed by three-word replies. */
                 resultIndex += 3;
                 index += 3;
                 output[0]++;
