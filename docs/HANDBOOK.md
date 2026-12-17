@@ -393,7 +393,7 @@ on the original team might actually have written, with the compiler settings the
 | F3 | Stack-padding locals | about 300; about 106 removed so far |
 | F4 | `volatile` | 275 uses in game code, 76 inside function bodies, 37 casts (97 uses left) |
 | F5 | Code shaped for the compiler | for example 28 `(void)` discards, 11 `do { } while (0)` blocks (34 discards left, all explained) |
-| F6 | `GUESS` items | 17 lines in 13 files at the start; 75 lines in 41 files now |
+| F6 | `GUESS` items | 17 lines in 13 files at the start, 80 at most; 0 now, settled with the Xbox PDB |
 | F7 | Unknown file names and boundaries | done: `src/auto/` resolved (one merged, one is `game/stats.c`) |
 | F8 | The `ExceptionPPC` padding bytes | 1 build option (settled) |
 
@@ -502,8 +502,10 @@ on the original team might actually have written, with the compiler settings the
   reconstruction. The Xbox symbols can settle some (they list which functions and globals each
   original file had, and in what order).
 - **Fix:** check each against the Xbox module lists; resolve or keep the marker.
-- **Status:** the `ml_error.c` and `pb_objects.c` helpers now carry their Xbox names (their bodies are
-  still guesses). The rest are questions the Xbox lists do not answer.
+- **Status:** done; no `GUESS` is left. The Xbox PDB (`shell3d.pdb`) gave the signatures, parameter
+  and local names and the data names that settled most, and corrected several names that were wrong.
+  Where nothing can settle a question (GameCube-only data, bodies of functions the linker dropped),
+  the code now has a descriptive name and a comment that states only what is known.
 
 ### F7. File names and boundaries
 
@@ -743,8 +745,7 @@ and a check of every comment. What is left, roughly in order:
 3. **Per-file compiler flags** (F2).
 4. **Leftover declarations** (R1: standard-library `extern`s into proper headers, a header for
    `g3dMath3D.cpp`) and the last unknown names (R5).
-5. **The rest of faithfulness** (F4 file-scope `volatile`, F5 by reading) and `GUESS` items (F6)
-   whenever evidence turns up.
+5. **The rest of faithfulness** (F4 file-scope `volatile`, F5 by reading) and a name audit against the Xbox PDB.
 
 Each step is independent enough to be done by different people at the same time, as long as two
 people are not editing the same file.
