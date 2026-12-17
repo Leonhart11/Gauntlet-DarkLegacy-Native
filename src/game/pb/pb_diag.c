@@ -135,14 +135,14 @@ extern s32 sndFxStartVoice(s32 slot, u32 id, s32 volA, s32 a, s32 volB, s32 pan)
 extern s32 AudioSetMode(u8* bank);
 extern void AudioKillMask(u32 mask);
 extern void sndFxResetVoices(void);
-f32 pbDiagCtrlFloat(s32 axis, s32 pad, f32 val, f32 inc, f32 min, f32 max);
-s32 pbDiagCtrlInt(s32 axis, s32 pad, s32 val, s32 inc, s32 min, s32 max);
+f32 pbDiagCtrlFloat(s32 axis, s32 pad, f32 value, f32 step, f32 min, f32 max);
+s32 pbDiagCtrlInt(s32 axis, s32 pad, s32 value, s32 step, s32 min, s32 max);
 void pbDiagDrawColorBars(void);
-void pbDiagDrawStrRow(MODELHEADER* p);
+void pbDiagDrawStrRow(MODELHEADER* hdr);
 void pbDiagDrawSoundRow(void);
 void pbDiagDrawMenuA(atreeheader* list);
 void pbDiagDrawMenuB(atreelist* menu);
-void pbDiagDrawTexLabel(MODELHEADER* tb, s32 bank);
+void pbDiagDrawTexLabel(MODELHEADER* hdr, s32 model);
 void pbInitDiagMenu(void);
 s32 pbDiagDrawObject(void);
 s32 pbDiagDrawTexture(void);
@@ -207,9 +207,9 @@ static s32 gDiag_E70 = -1;
 static s32 gDiagWhiteObj;
 static s32 gDiag_D4;
 static u32 gDiag_D8;
-static s32 gDiag_DC;
-static s32 gDiag_E0;
-static s32 gDiag_E4;
+static s32 gDiagMenuSelect;
+static s32 gDiagMenuActive;
+static s32 gDiagMenuPrev;
 static s32 gDiagRepeatDelay;
 static s32 gDiagRepeatRate;
 static s32 gDiag_F0;
@@ -322,7 +322,7 @@ s32 pbDiagDrawAudio(void)
     u32 w;
     f32 dur;
 
-    if (gDiag_E4 != gDiag_E0) {
+    if (gDiagMenuPrev != gDiagMenuActive) {
         v = 0;
         gDiag_D34 = v;
         gDiag_D30 = v;
@@ -1338,7 +1338,7 @@ s32 pbDiagDrawTexture(void)
 }
 
 
-void pbDiagDrawTexLabel(MODELHEADER *arg0, s32 arg1) {
+void pbDiagDrawTexLabel(MODELHEADER *hdr, s32 model) {
     s32 line;
     s32 id;
     s32 i;
@@ -1367,8 +1367,8 @@ void pbDiagDrawTexLabel(MODELHEADER *arg0, s32 arg1) {
     (void)"IDX_4_I_4";
     (void)"<UNKNOWN>";
     line = 3;
-    if (((MODELHEADER *)arg0)->romtex_cnt < 38) {
-        end = ((MODELHEADER *)arg0)->romtex_cnt;
+    if (((MODELHEADER *)hdr)->romtex_cnt < 38) {
+        end = ((MODELHEADER *)hdr)->romtex_cnt;
         start = 0;
     } else {
         t = gDiagBtns_F8[gDiag_F4] + 19;
@@ -1376,13 +1376,13 @@ void pbDiagDrawTexLabel(MODELHEADER *arg0, s32 arg1) {
         if (t < 38) {
             end = 38;
         }
-        if (end >= ((MODELHEADER *)arg0)->romtex_cnt) {
-            end = ((MODELHEADER *)arg0)->romtex_cnt;
+        if (end >= ((MODELHEADER *)hdr)->romtex_cnt) {
+            end = ((MODELHEADER *)hdr)->romtex_cnt;
         }
         start = end - 38;
     }
     for (i = start; i < end; i++) {
-        register id = (u16)i | (arg1 << 16);
+        register id = (u16)i | (model << 16);
         xyechofc(i == gDiagBtns_F8[gDiag_F4] ? 0xFFFF00 : 0xFFFFFF, 1, line, "%04d %s", i, MBOX_GetTexDef(id));
         line++;
     }
@@ -1522,7 +1522,7 @@ void pbDiagDrawColorBars(void) {
 }
 
 // Finds the range of list entries to show (38 lines at most); returns the first.
-static inline s32 GetListWindow_800A8120(MODELHEADER *list, u32 *count, s32 *end) {
+static inline s32 DiagObjListWindow(MODELHEADER *list, u32 *count, s32 *end) {
     s32 total;
 
     if ((*count = list->objdef_cnt) < 38) {
@@ -1542,23 +1542,23 @@ static inline s32 GetListWindow_800A8120(MODELHEADER *list, u32 *count, s32 *end
     return total;
 }
 
-void pbDiagDrawStrRow(MODELHEADER *arg0) {
+void pbDiagDrawStrRow(MODELHEADER *hdr) {
     s32 i;
     s32 line = 3;
     s32 start;
     s32 end;
     u32 count;
 
-    start = GetListWindow_800A8120(arg0, &count, &end);
+    start = DiagObjListWindow(hdr, &count, &end);
     for (i = start; i < end; i++) {
         if (i == gDiagBtns_B8[gDiag_F4]) {
-            xyechofc(0xFFFF00, 1, line, arg0->objdefs[i].name);
-            start = strlen(arg0->objdefs[i].name) + 3;
-            if (arg0->objdefs[i].nframes > 0) {
+            xyechofc(0xFFFF00, 1, line, hdr->objdefs[i].name);
+            start = strlen(hdr->objdefs[i].name) + 3;
+            if (hdr->objdefs[i].nframes > 0) {
                 xyechofc(0xFFFF00, start, line, "%3d  ", gDiag_D0C);
             }
         } else {
-            xyechofc(0xFFFFFF, 1, line, arg0->objdefs[i].name);
+            xyechofc(0xFFFFFF, 1, line, hdr->objdefs[i].name);
         }
         line++;
     }
@@ -1576,13 +1576,13 @@ static inline u32 getPadUp(s32 i) {
     return pad_repedges[i];
 }
 
-static inline void drawMainMenu_800A825C(void) {
+static inline void DiagDrawMainMenu(void) {
     s32 i;
     s32 y;
 
     y = 0;
     for (i = y; i < sizeof(sDiagMenu) / sizeof(sDiagMenu[0]); i++) {
-        xyechofc(i == gDiag_DC ? 0xFFFF00 : 0xFFFFFF, y, 2, sDiagMenu[i].name);
+        xyechofc(i == gDiagMenuSelect ? 0xFFFF00 : 0xFFFFFF, y, 2, sDiagMenu[i].name);
         y += 8;
     }
 }
@@ -1612,29 +1612,29 @@ s32 pbDiagDrawMenu(void)
     sPadUp[i] = getPadUp(i);
   }
 
-  if (gDiag_E0 < zero)
+  if (gDiagMenuActive < zero)
   {
     MBSetBGColor(zero, zero, 0);
-    old = gDiag_DC;
+    old = gDiagMenuSelect;
     ret = pbDiagCtrlInt(zero, 0, old, 1, 0, 5);
-    gDiag_DC = ret;
+    gDiagMenuSelect = ret;
     if (ret != old)
     {
-      printf("MenuSelect = %s\n", sDiagMenu[gDiag_DC].name);
+      printf("MenuSelect = %s\n", sDiagMenu[gDiagMenuSelect].name);
     }
-    drawMainMenu_800A825C();
+    DiagDrawMainMenu();
     if ((gDiagRepeatDelay == 0) && (sPadDown[0] & 0x2000000))
     {
-      gDiag_E0 = gDiag_DC;
-      printf("MenuActive = %s\n", sDiagMenu[gDiag_E0].name);
+      gDiagMenuActive = gDiagMenuSelect;
+      printf("MenuActive = %s\n", sDiagMenu[gDiagMenuActive].name);
     }
   }
   else
   {
-    ret = sDiagMenu[gDiag_E0].fn();
+    ret = sDiagMenu[gDiagMenuActive].fn();
     if (ret == 1)
     {
-      gDiag_E0 = -1;
+      gDiagMenuActive = -1;
       printf("MenuActive = TOP\n");
     }
     else
@@ -1642,7 +1642,7 @@ s32 pbDiagDrawMenu(void)
     {
       return 2;
     }
-    gDiag_E4 = gDiag_E0;
+    gDiagMenuPrev = gDiagMenuActive;
     if (sPadDown[zero] & 0x100000)
     {
       if ((++gDiag_D8) >= 9)
@@ -1655,7 +1655,7 @@ s32 pbDiagDrawMenu(void)
 }
 
 
-void pbInitDiag(s32 arg0) {
+void pbInitDiag(s32 menu) {
     DiagData *src = (DiagData *)sDiagBgColors;
     DiagState *dst = (DiagState *)sPadHeld;
     AudioStopSelect();
@@ -1667,9 +1667,9 @@ void pbInitDiag(s32 arg0) {
     dst->pos[0] = src->pos[0];
     dst->pos[1] = src->pos[1];
     dst->pos[2] = src->pos[2];
-    gDiag_DC = 0;
-    gDiag_E0 = arg0;
-    gDiag_E4 = -2;
+    gDiagMenuSelect = 0;
+    gDiagMenuActive = menu;
+    gDiagMenuPrev = -2;
     gDiagWhiteObj = MBOX_FindTexture("aaawhite", 0);
     gDiag_D4 = 0;
     pbInitDiagMenu();
@@ -1699,7 +1699,7 @@ void pbInitDiagMenu(void) {
     sDiagBlitFlags[0] = 0;
     gDiag_D8 = 0;
 }
-f32 pbDiagCtrlFloat(s32 arg0, s32 arg1, f32 value, f32 step, f32 min, f32 max) {
+f32 pbDiagCtrlFloat(s32 axis, s32 pad, f32 value, f32 step, f32 min, f32 max) {
     s32 inc;
     s32 dec;
     s32 buttons;
@@ -1707,10 +1707,10 @@ f32 pbDiagCtrlFloat(s32 arg0, s32 arg1, f32 value, f32 step, f32 min, f32 max) {
     if (gDiagRepeatDelay != 0) {
         return value;
     }
-    if (gDiagTurbo != 0 && (sPadHeld[arg1] & 0x100000)) {
+    if (gDiagTurbo != 0 && (sPadHeld[pad] & 0x100000)) {
         step *= 5.0f;
     }
-    switch (arg0) {
+    switch (axis) {
     case 0:
     default:
         inc = 3;
@@ -1733,7 +1733,7 @@ f32 pbDiagCtrlFloat(s32 arg0, s32 arg1, f32 value, f32 step, f32 min, f32 max) {
         dec = 0x800000;
         break;
     }
-    buttons = sPadHeld[arg1];
+    buttons = sPadHeld[pad];
     if (inc & buttons) {
         value += step;
         gDiagRepeatDelay = gDiagRepeatRate;
@@ -1751,7 +1751,7 @@ f32 pbDiagCtrlFloat(s32 arg0, s32 arg1, f32 value, f32 step, f32 min, f32 max) {
     return value;
 }
 
-s32 pbDiagCtrlInt(s32 arg0, s32 arg1, s32 value, s32 step, s32 min, s32 max) {
+s32 pbDiagCtrlInt(s32 axis, s32 pad, s32 value, s32 step, s32 min, s32 max) {
     s32 dec;
     s32 inc;
     s32 buttons;
@@ -1759,10 +1759,10 @@ s32 pbDiagCtrlInt(s32 arg0, s32 arg1, s32 value, s32 step, s32 min, s32 max) {
     if (gDiagRepeatDelay != 0) {
         return value;
     }
-    if (gDiagTurbo != 0 && (sPadHeld[arg1] & 0x100000)) {
+    if (gDiagTurbo != 0 && (sPadHeld[pad] & 0x100000)) {
         step *= 5;
     }
-    switch (arg0) {
+    switch (axis) {
     case 0:
     default:
         dec = 3;
@@ -1785,7 +1785,7 @@ s32 pbDiagCtrlInt(s32 arg0, s32 arg1, s32 value, s32 step, s32 min, s32 max) {
         inc = 0x800000;
         break;
     }
-    buttons = sPadHeld[arg1];
+    buttons = sPadHeld[pad];
     if (inc & buttons) {
         value += step;
         gDiagRepeatDelay = gDiagRepeatRate;

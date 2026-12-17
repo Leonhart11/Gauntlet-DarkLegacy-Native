@@ -14,7 +14,7 @@ extern TimerDesc timer_descs[74];
 extern TimerSample timer_samples[74];
 extern struct MBBlit *timer_blits[74];
 
-void AudioRegisterMenu(void);
+void InitGameTimers(void);
 
 #ifdef __cplusplus
 }

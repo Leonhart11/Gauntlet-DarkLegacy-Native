@@ -18,9 +18,9 @@ s32 pbDiagDrawTexture(void);
 s32 pbDiagDrawInfo(void);
 s32 pbDiagDrawAudio(void);
 s32 pbDiagDrawMenu(void);
-void pbInitDiag(s32 arg0);
-f32 pbDiagCtrlFloat(s32 arg0, s32 arg1, f32 value, f32 step, f32 min, f32 max);
-s32 pbDiagCtrlInt(s32 arg0, s32 arg1, s32 value, s32 step, s32 min, s32 max);
+void pbInitDiag(s32 menu);
+f32 pbDiagCtrlFloat(s32 axis, s32 pad, f32 value, f32 step, f32 min, f32 max);
+s32 pbDiagCtrlInt(s32 axis, s32 pad, s32 value, s32 step, s32 min, s32 max);
 
 #ifdef __cplusplus
 }

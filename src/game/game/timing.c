@@ -84,9 +84,9 @@ TimerDesc timer_descs[74] = {
     {"CAMERA         ", 1, 0xffff, 0},
 };
 
-/* Xbox InitGameTimers (TIMING.OBJ's only function); symbols.txt still calls it
- * AudioRegisterMenu. */
-void AudioRegisterMenu(void)
+/* Xbox InitGameTimers: TIMING.OBJ's only function, 0x1A bytes on Xbox, which
+ * is exactly one cdecl call with four immediate arguments. */
+void InitGameTimers(void)
 {
     TimersAddList(timer_samples, timer_descs, timer_blits, 74);
 }

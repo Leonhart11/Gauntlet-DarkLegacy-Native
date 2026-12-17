@@ -1349,7 +1349,7 @@ s32 GameDataInit(s32 wave, s32 mode, s32 loadResult)
     button_r_tex = MBOX_FindTexture("BUTTON_R", 0);
     button_u_tex = MBOX_FindTexture("BUTTON_U", 0);
     button_d_tex = MBOX_FindTexture("BUTTON_D", 0);
-    AudioRegisterMenu();
+    InitGameTimers();
     InitLighting(0);
     return result;
 }
@@ -1640,9 +1640,9 @@ void game_init_data(void)
     ControlsUpdate();
     AnimInit();
     AtreeInitLists(0);
-    AudioRegisterMenu();
+    InitGameTimers();
     AudioResetInput();
-    AudioRegisterMenu();
+    InitGameTimers();
     game_frame_count = 0;
     lbl_803447C0 = 0;
     gLanguageId = 0;

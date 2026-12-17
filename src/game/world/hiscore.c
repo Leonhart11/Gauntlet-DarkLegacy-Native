@@ -17,9 +17,10 @@ extern char* strcpy(char* dst, const char* src);
 
 s32 get_initials(s32 pnum);
 
-/* sRandomNames (Xbox default_names) and sNameColors are this unit's whole
- * .data; DoGetName reaches both from one ...data.0 base. */
-static char* sRandomNames[20] = {
+/* default_names (the Xbox HISCORE.OBJ name; the only data symbol it lists)
+ * and sNameColors are this unit's whole .data; DoGetName reaches both from
+ * one ...data.0 base. */
+static char* default_names[20] = {
     "LARRY",  "PELE",   "CHUCK", "TRENT", "SPENCR", "JOFFRY", "PABLO",
     "JUSTIN", "MAT",    "CHIP ", "FRED",  "SHAWN",  "JAKE",   "CJ",
     "ALEX",   "MARVIN", "WESLEY", "BRAND", "GORDON", "TRAVIS",
@@ -39,7 +40,7 @@ s32 DoGetName(s32 player)
                    * what it held is not recovered */
 
     if (gGameOptions.skip & 1) {
-        strcpy(p->save.name, sRandomNames[RandInt(20)]);
+        strcpy(p->save.name, default_names[RandInt(20)]);
         return -1;
     }
     if (p->world_text_active == 0) {
@@ -50,7 +51,7 @@ s32 DoGetName(s32 player)
         p->name_timer = 60;
         ret = 0;
         if (p->save.name[0] == 0) {
-            strcpy(p->save.name, sRandomNames[RandInt(20)]);
+            strcpy(p->save.name, default_names[RandInt(20)]);
         }
     } else {
         t = p->name_timer - gFrameTicks;
