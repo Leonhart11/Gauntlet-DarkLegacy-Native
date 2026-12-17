@@ -129,7 +129,7 @@ typedef struct CritterMove {
     char name[0x10];      /* 0x10 only read by CritterBossAI's debug text      */
     char anim[0x10];      /* 0x20 AtreeHeaderFindSeq name                      */
     char colnode[0x10];   /* 0x30 AtreeFindNodeIdx name                        */
-    s32 actionframe;       /* 0x40 event 1 start frame (CritterCopyAnim)        */
+    s32 actionframe;       /* 0x40 event 1 start frame (CritterGetDoAction)        */
     s32 actionframe2;      /* 0x44 event 2 start frame (<0 == none)             */
     s16 damageidx;    /* 0x48 file->damage[] index for event 1          */
     s16 damageidx2;    /* 0x4A file->damage[] index for event 2          */
@@ -332,7 +332,7 @@ typedef struct Critter {
     f32 initmat[4][4];        /* 0x3D8 spawn matrix                          */
     f32 initpos[3];   /* 0x418 spawn position (CritterInitGeo)       */
     u8  _blk424[4];           /* 0x424 initpos[3] (Xbox float[4])           */
-    f32 prevpos[3];        /* 0x428 copy of moveOrigin (CritterMoveSetup)  */
+    f32 prevpos[3];        /* 0x428 copy of moveOrigin (CritterDoTransition)  */
     u8  _blk434[4];           /* 0x434 prevpos[3] (Xbox float[4])           */
     f32 floorpos[3];      /* 0x438 last floor contact (CritterCollideWorld) */
     u8  _pad444[4];           /* 0x444 floorpos[3] (Xbox float[4])           */
@@ -435,16 +435,16 @@ s32 CritterGolemAI(Critter *c);
 void CritterProcessSafeRocks(void);
 void CritterDropItem(Critter *c);
 void CritterRotate(Critter *c, CritterMove *move);
-void CritterActivate(Critter *c, CritterMove *move, s32 frame);
+void CritterDoActions(Critter *c, CritterMove *move, s32 frame);
 void CritterGetNextMove(Critter *c);
-void CritterLookForReady(Critter *c);
+void CritterLookForTranslate(Critter *c);
+void CritterLookForAttack(Critter *c);
+void CritterLookForBlock(Critter *c);
 void CritterChildCriticalMove(Critter *c);
 void CritterLookForCriticalMove(Critter *c);
-void CritterChildGetPattern(Critter *c);
-void CritterGetDoAction(Critter *c);
 void CritterMoveDone(Critter *c, s32 moveIndex);
 void CritterDoDamage(Critter *c, s32 action, s32 phase, s32 active);
-s32 CritterDoTexmodNode(Critter *c, s32 action, s32 local, f32 *position);
+s32 CritterDoDamageFX(Critter *c, s32 action, s32 local, f32 *position);
 Critter *CritterNewInst(s32 type, s32 subtype, f32 (*mat)[4]);
 void CritterAddHealthMeter(Critter *c);
 void CritterInitInst(Critter *c, struct CritterHeader *hdr);
@@ -482,7 +482,7 @@ s32 CritterNoHitSub(Critter *c, s32 id);
 s32 ProcessCritterList(void);
 s32 CritterBossAI(Critter *c);
 s32 CritterTranslate(Critter *c, CritterMove *move);
-u32 CritterCopyAnim(Critter *c, CritterMove *move, s32 frame);
+u32 CritterGetDoAction(Critter *c, CritterMove *move, s32 frame);
 s32 CritterAnimInterrupt(CritterMove *a, CritterMove *b);
 s32 CritterFindMoveType(Critter *c, s32 type, s32 mode);
 s32 CritterDoSfx(Critter *c, s32 sfx, f32 *position, s32 parented, s32 parentSfxIndex);
@@ -491,7 +491,7 @@ void CritterInitGeo(Critter *c, f32 (*mat)[4], s32 subtype);
 void NodeLookAtPos(void *obj, f32 *target, f32 *yaw, f32 *pitch, f32 rotLimitY,
                    f32 yawOfs, f32 rotLimitX, f32 pitchOfs);
 void CritterAnimate(struct Critter *obj);
-void CritterMoveSetup(struct Critter *c, struct CritterMove *move);
+void CritterDoTransition(struct Critter *c, struct CritterMove *move);
 s32 ProcessCritter(Critter *c);
 s32 CritterDamage(Critter *obj, f32 damage, s32 player, u32 flags, f32 *pos, f32 *dir, s32 mode);
 s32 CritterDamagePlayer(s32 *player, struct Critter *c, struct CritterDamageDef *damage, s32 extraFlags, f32 *dir, f32 hitTime, s32 doHitFx);

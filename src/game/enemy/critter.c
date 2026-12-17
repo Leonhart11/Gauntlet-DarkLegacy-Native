@@ -99,7 +99,7 @@ typedef struct CritterDamageDef {
     s16 flags;       /* 0x02 bit tests: 0x4000/0x1000/0x2000/0x800/0x40/8/4/1 */
     u32 dmgtype;               /* 0x04 DMG_* flags passed to damage_player and the
                                * effect (DMG_ARROW, DMG_STICKY tested in
-                               * CritterDoTexmodNode) */
+                               * CritterDoDamageFX) */
     f32 hitrad;             /* 0x08 player hit radius; effect physics radius (x node scale) */
     f32 radius;         /* 0x0C reach: fire max distance, effect damage radius */
     f32 minrad;          /* 0x10 fire min distance */
@@ -181,9 +181,10 @@ typedef struct CritterPattern {
 
 
 /* .sbss 0x80344628..0x8034463C.  crit_debug is an Xbox CRITTER.OBJ name; the
- * MaxCrit* names are not in the Xbox lists (GUESS).  The `= 0` initialisers
- * keep them ahead of crit_load_desc: as tentative definitions they move and
- * the build fails. */
+ * Xbox lists give only the module's static data, so the MaxCrit* global names
+ * (sibling project's) stay GUESS until a PDB global-symbol dump.  The `= 0`
+ * initialisers keep them ahead of crit_load_desc: as tentative definitions
+ * they move and the build fails. */
 static s32 crit_debug;
 s32 MaxCritInsts = 0;
 s32 MaxCritMoves = 0;
@@ -312,7 +313,8 @@ static char *shadowdesc[3] = { "SHADOW1L1", "SHADOW2L1", "SHADOW3L1" };
 static f32 crit_player_roar_damage_mul[5] = { 1.0f, 1.0f, 1.5f, 2.0f, 2.0f };
 static f32 crit_player_damage_mul[5] = { 1.0f, 1.0f, 0.5f, 0.3f, 0.2f };
 /* .sbss 0x8034464C..0x80344670, allocated in reverse declaration order after
- * crit_skipcol.  These names are not in the Xbox symbol lists (GUESS).
+ * crit_skipcol.  Globals; the Xbox lists give only static data, so these names
+ * (sibling project's) stay GUESS until a PDB global-symbol dump.
  * CritterInit sets SafeRockIdx to -1. */
 s32 NumCritterInsts; /* used extent of gCritterPool, not a live count */
 s32 NumCritterAnimInsts; /* used extent of CritterAnimInsts */
@@ -407,21 +409,21 @@ void CritterProcessSafeRocks(void);
 void CritterDropItem(Critter *);
 s32  CritterTranslate(Critter *c, CritterMove *move);
 void CritterRotate(Critter *c, CritterMove *move);
-void CritterMoveSetup(Critter *c, CritterMove *move);
-void CritterActivate(Critter *c, CritterMove *move, s32 frame);
+void CritterDoTransition(Critter *c, CritterMove *move);
+void CritterDoActions(Critter *c, CritterMove *move, s32 frame);
 void CritterGetNextMove(Critter *c);
-void CritterLookForReady(Critter *c);
+void CritterLookForTranslate(Critter *c);
+void CritterLookForAttack(Critter *c);
+void CritterLookForBlock(Critter *c);
 void CritterChildCriticalMove(Critter *c);
 void CritterLookForCriticalMove(Critter *c);
-void CritterChildGetPattern(Critter *c);
-void CritterGetDoAction(Critter *c);
-u32  CritterCopyAnim(Critter *c, CritterMove *move, s32 frame);
+u32  CritterGetDoAction(Critter *c, CritterMove *move, s32 frame);
 void CritterAnimate(Critter *);
 void CritterMoveDone(Critter *c, s32 moveIndex);
 s32  CritterAnimInterrupt(CritterMove *a, CritterMove *b);
 s32  CritterFindMoveType(Critter *c, s32 type, s32 mode);
 void CritterDoDamage(Critter *c, s32 action, s32 phase, s32 active);
-s32 CritterDoTexmodNode(Critter *c, s32 action, s32 local, f32 *position);
+s32 CritterDoDamageFX(Critter *c, s32 action, s32 local, f32 *position);
 s32  CritterDoSfx(Critter *c, s32 sfx, f32 *position, s32 parented, s32 parentSfxIndex);
 s32  CritterDoSfxSub(Critter *c, CritterSfxRecord *sfx, f32 *position,
                     s32 parented, u32 flags);
@@ -465,7 +467,8 @@ extern f32   gZeroVector[];
  * CritterPlayerNTargets +000, SafeRockActiveCounter +010, SafeRocks +050,
  * CritterFiles +090, CritterFileHdrs +0A0, CritterAnimInsts +1E0,
  * gCritterPool +234, gCritterHeaders +B034.  Reordering them fails the
- * build.  None of these names is in the Xbox symbol lists (GUESS). */
+ * build.  Globals; the Xbox lists give only static data, so these names
+ * (sibling project's) stay GUESS until a PDB global-symbol dump. */
 struct CritterHeader *gCritterHeaders[9][6];
 Critter gCritterPool[16];
 CritterSubnode CritterAnimInsts[1]; /* one entry: CritterNewAnimInst refuses a second */
@@ -517,19 +520,19 @@ s32 ProcessCritterList(void);
 static inline void CritterUpdateColnodes(Critter *c);
 s32 ProcessCritter(Critter *);
 static inline f32 MaxPlayerDist(Critter *c);
-static inline void CritterActivateChain(Critter *c);
-static inline void CritterResetMoveSelection(Critter *c);
-static inline void CritterSelectReadyMove(Critter *c);
-static inline void CritterCopyParentAnimation(Critter *parent, Critter *child);
+static inline void CritterActivate(Critter *c);
+static inline void CritterMoveSetup(Critter *c);
+static inline void CritterLookForReady(Critter *c);
+static inline void CritterCopyAnim(Critter *parent, Critter *child);
 s32 CritterBossAI(Critter *c);
 s32 CritterTranslate(Critter *c, CritterMove *move);
-void CritterMoveSetup(Critter *c, CritterMove *move);
+void CritterDoTransition(Critter *c, CritterMove *move);
 static inline f32 CritterAnimMod(s32 delta, f32 period);
-u32 CritterCopyAnim(Critter *c, CritterMove *move, s32 frame);
+u32 CritterGetDoAction(Critter *c, CritterMove *move, s32 frame);
 s32 CritterAnimInterrupt(CritterMove *a, CritterMove *b);
 s32 CritterFindMoveType(Critter *c, s32 type, s32 mode);
 static inline s32 CritterGrabPlayer(Critter *c, CritterDamageDef *desc);
-s32 CritterDoTexmodNode(Critter *c, s32 action, s32 local, f32 *position);
+s32 CritterDoDamageFX(Critter *c, s32 action, s32 local, f32 *position);
 s32 CritterDoSfx(Critter *c, s32 sfx, f32 *position, s32 parented, s32 parentSfxIndex);
 s32 CritterDoSfxSub(Critter *c, CritterSfxRecord *sfx, f32 *position,
                     s32 parented, u32 flags);
@@ -667,10 +670,19 @@ static inline f32 CritterAnimMod(s32 delta, f32 period)
 }
 
 
-/* Copy the parent's animation frame to a child; inlined into CritterBossAI.
- * GUESS: this is Xbox CritterCopyAnim (0x4F bytes); the GC symbol of that name
- * (0x8003C11C, 0x2F0 bytes) holds the frame-event test instead. */
-static inline void CritterCopyParentAnimation(Critter *parent, Critter *child)
+/* Xbox CRITTER.OBJ runs, in link order, CritterAnimate, CopyAnim 0x4F,
+ * GetDoAction 0x1C0, MoveSetup 0x19, LookForCriticalMove 0x1E4,
+ * ChildCriticalMove 0x145, LookForReady 0x39, GetNextMove 0x187, ... Activate
+ * 0x3B, ... LookForBlock 0xEA, LookForAttack 0x32C, LookForTranslate 0x156,
+ * DoActions 0x178, DoTransition 0x112.  The GC functions between CritterRotate
+ * and CritterAnimate take those names by body, size and call flow (DoActions
+ * calls GetDoAction for its frame events; the AIs call LookForCriticalMove,
+ * then LookForBlock/LookForAttack, then LookForTranslate); the four small ones
+ * have no GC symbol and are these inlines, with matching bodies.
+ *
+ * Xbox CritterCopyAnim (0x4F): copy the parent's animation frame to a child;
+ * inlined into CritterBossAI. */
+static inline void CritterCopyAnim(Critter *parent, Critter *child)
 {
     DoAnimateTreeFrame(&child->atree, parent->atree.animinfo.animseq,
                        (s32)(0.5 + (f64)parent->atree.animinfo.frame), 1);
@@ -680,11 +692,9 @@ static inline void CritterCopyParentAnimation(Critter *parent, Critter *child)
     child->patidx = -1;
 }
 
-/* Taunt below difficulty 0.8, else ready; inlined into CritterGolemAI.
- * GUESS: this is Xbox CritterLookForReady (0x39 bytes); the GC symbol of that
- * name (0x8003B67C, 0x15C bytes) is a step-move search, the size of Xbox
- * CritterLookForTranslate (0x156). */
-static inline void CritterSelectReadyMove(Critter *c)
+/* Xbox CritterLookForReady (0x39): taunt below difficulty 0.8, else ready;
+ * inlined into CritterGolemAI. */
+static inline void CritterLookForReady(Critter *c)
 {
     s32 mt;
 
@@ -698,19 +708,18 @@ static inline void CritterSelectReadyMove(Critter *c)
     c->dmove = (s16)mt;
 }
 
-/* Inlined into CritterBossAI.  GUESS: this is Xbox CritterMoveSetup (0x19
- * bytes); the GC symbol of that name (0x8003B1CC) is a 0x134-byte function. */
-static inline void CritterResetMoveSelection(Critter *c)
+/* Xbox CritterMoveSetup (0x19): clear the chosen move, pattern and target
+ * before the LookFor* searches; inlined into CritterBossAI. */
+static inline void CritterMoveSetup(Critter *c)
 {
     c->dmove = -1;
     c->dpattern = -1;
     c->dtgtpidx = -1;
 }
 
-/* Inlined into CritterBossAI and CritterGolemAI.  GUESS: this is Xbox
- * CritterActivate (0x3B bytes); the GC symbol of that name (0x8003B300) is a
- * 0x1CC-byte function. */
-static inline void CritterActivateChain(Critter *c)
+/* Xbox CritterActivate (0x3B): state 3 for the critter and its children;
+ * inlined into CritterBossAI and CritterGolemAI. */
+static inline void CritterActivate(Critter *c)
 {
     Critter *child;
 
@@ -2521,10 +2530,10 @@ s32 CritterDoSfx(Critter *c, s32 sfx, f32 *position, s32 parented, s32 parentSfx
 
 /* 0x8003D0A4 -- start a damage descriptor's effect at `position` or the
  * critter, and give it its damage, hit sound, morph and launch velocity.
- * Returns the effect index or -1.  GUESS: this is Xbox CritterDoDamageFX
- * (0x694 bytes; it also adds the DmgFx debug display); Xbox
- * CritterDoTexmodNode is 0x65 bytes. */
-s32 CritterDoTexmodNode(Critter *c, s32 action, s32 local, f32 *position)
+ * Returns the effect index or -1.  Xbox CritterDoDamageFX (0x694 bytes), next
+ * to its only caller CritterDoDamage in both builds; this was named
+ * CritterDoTexmodNode, an Xbox 0x65-byte function GC does not have. */
+s32 CritterDoDamageFX(Critter *c, s32 action, s32 local, f32 *position)
 {
     /* float[4] though only xyz is used: [3] changes the frame and the
      * build fails. */
@@ -2792,7 +2801,7 @@ void CritterDoDamage(Critter *c, s32 action, s32 phase, s32 active)
     case 5:
         if (active) {
             for (i = 0; i < SafeRockNum; i++) {
-                node = CritterDoTexmodNode((Critter *)c, action, 0, gZeroVector);
+                node = CritterDoDamageFX((Critter *)c, action, 0, gZeroVector);
                 if (node >= 0) {
                     MBNodeSetParent(SfxGetNode(node),
                                     ItemGetNode(SafeRocks[i]));
@@ -2805,7 +2814,7 @@ void CritterDoDamage(Critter *c, s32 action, s32 phase, s32 active)
             if (SafeRockNum != 0) {
                 SafeRockIdx = SafeRockNearestTarget(c->tgtpidx);
                 if (SafeRockIdx >= 0) {
-                    node = CritterDoTexmodNode((Critter *)c, action, 0, gZeroVector);
+                    node = CritterDoDamageFX((Critter *)c, action, 0, gZeroVector);
                     if (node >= 0) {
                         MBNodeSetParent(
                             SfxGetNode(node),
@@ -2820,14 +2829,14 @@ void CritterDoDamage(Critter *c, s32 action, s32 phase, s32 active)
         break;
     case 8:
         if (active) {
-            CritterDoTexmodNode((Critter *)c, action, 0, c->tgtpos);
+            CritterDoDamageFX((Critter *)c, action, 0, c->tgtpos);
         }
         break;
     case 0:
         CritterNodePlayerCollide((Critter *)c, (struct CritterDamageDef *)desc, 1);
         CritterNodeEnemyCollide((Critter *)c, (u8 *)desc);
         if (active) {
-            CritterDoTexmodNode((Critter *)c, action, 1, NULL);
+            CritterDoDamageFX((Critter *)c, action, 1, NULL);
         }
         if (c->dmgdbgnode != NULL) {
             DmgFxCircleUpdate((u8 *)c->dmgdbgnode, 1, desc->radius);
@@ -2840,7 +2849,7 @@ void CritterDoDamage(Critter *c, s32 action, s32 phase, s32 active)
     case 4:
         CritterFirePlayerCollide((Critter *)c, (struct CritterDamageDef *)((u8 *)((u8 *)desc)));
         if (active) {
-            CritterDoTexmodNode((Critter *)c, action, 1, NULL);
+            CritterDoDamageFX((Critter *)c, action, 1, NULL);
         }
         if (c->dmgdbgnode != NULL) {
             DmgFxConeUpdate((u8 *)c->dmgdbgnode, 1, desc->hitrad,
@@ -2853,14 +2862,14 @@ void CritterDoDamage(Critter *c, s32 action, s32 phase, s32 active)
         break;
     case 1:
         if (active) {
-            CritterDoTexmodNode((Critter *)c, action, 0, c->moveOrigin);
+            CritterDoDamageFX((Critter *)c, action, 0, c->moveOrigin);
         }
         break;
     case 7:
         if (phase == 1) {
             CritterGrabPlayer(c, desc);
             if (active) {
-                CritterDoTexmodNode((Critter *)c, action, 0, c->moveOrigin);
+                CritterDoDamageFX((Critter *)c, action, 0, c->moveOrigin);
             }
             if (c->dmgdbgnode != NULL) {
                 DmgFxCircleUpdate((u8 *)c->dmgdbgnode, 1, desc->radius);
@@ -2879,7 +2888,7 @@ void CritterDoDamage(Critter *c, s32 action, s32 phase, s32 active)
     case 2:
     case 3:
         if (active) {
-            CritterDoTexmodNode((Critter *)c, action, 1, NULL);
+            CritterDoDamageFX((Critter *)c, action, 1, NULL);
         }
         break;
     case 9:
@@ -2898,7 +2907,7 @@ void CritterDoDamage(Critter *c, s32 action, s32 phase, s32 active)
         break;
     default:
         if (active) {
-            CritterDoTexmodNode((Critter *)c, action, 1, NULL);
+            CritterDoDamageFX((Critter *)c, action, 1, NULL);
         }
         break;
     }
@@ -3153,9 +3162,9 @@ void CritterAnimate(Critter *obj) {
 }
 
 
-/* 0x8003C11C -- convert move frame windows into the two activation edges
- * consumed by CritterActivate. */
-u32 CritterCopyAnim(Critter *c, CritterMove *move, s32 frame)
+/* 0x8003C11C Xbox CritterGetDoAction (0x1C0) -- convert move frame windows
+ * into the two activation edges consumed by CritterDoActions. */
+u32 CritterGetDoAction(Critter *c, CritterMove *move, s32 frame)
 {
     u32 result;
 
@@ -3255,10 +3264,11 @@ u32 CritterCopyAnim(Critter *c, CritterMove *move, s32 frame)
 }
 
 
-/* 0x8003BDF4 -- pick the next move from the critter state, the current
- * move's link and the boss rune state, then from damage reactions
- * (knockdown/knockback, roar, hit reaction) if none was picked. */
-void CritterGetDoAction(Critter *c)
+/* 0x8003BDF4 Xbox CritterLookForCriticalMove (0x1E4) -- pick the next move
+ * from the critter state, the current move's link and the boss rune state,
+ * then from damage reactions (knockdown/knockback, roar, hit reaction) if
+ * none was picked. */
+void CritterLookForCriticalMove(Critter *c)
 {
     CritterMove *move;
     Critter *child;
@@ -3317,9 +3327,10 @@ void CritterGetDoAction(Critter *c)
 }
 
 
-/* 0x8003BC28 -- pick the death move, a boss-rune ready move or the linked
- * move; damage reactions only if none was picked. */
-void CritterChildGetPattern(Critter *c)
+/* 0x8003BC28 Xbox CritterChildCriticalMove (0x145) -- the child version of
+ * CritterLookForCriticalMove: the death move, a boss-rune ready move or the
+ * linked move; damage reactions only if none was picked. */
+void CritterChildCriticalMove(Critter *c)
 {
     CritterMove *move;
 
@@ -3354,9 +3365,8 @@ void CritterChildGetPattern(Critter *c)
 
 
 /* 0x8003BAFC -- pick a ready MOVE_BLOCK move whose target player is attacking
- * (the last one that qualifies).  GUESS: Xbox CritterLookForBlock (0xEA
- * bytes) is this body. */
-void CritterLookForCriticalMove(Critter *c)
+ * (the last one that qualifies).  Xbox CritterLookForBlock (0xEA). */
+void CritterLookForBlock(Critter *c)
 {
     s32 i;
     CritterMove *moves;
@@ -3405,9 +3415,8 @@ void CritterLookForCriticalMove(Critter *c)
 
 /* 0x8003B7D8 -- continue the current pattern, else pick the least recently
  * used ready pattern or attack move (MOVE_ATTACKS..MOVE_FINISH) and its
- * target.  GUESS: Xbox CritterLookForAttack (0x32C bytes vs 0x324 here) is
- * this body. */
-void CritterChildCriticalMove(Critter *c)
+ * target.  Xbox CritterLookForAttack (0x32C). */
+void CritterLookForAttack(Critter *c)
 {
     s32 i;
     s32 playerChoice;
@@ -3539,9 +3548,10 @@ void CritterChildCriticalMove(Critter *c)
 }
 
 
-/* 0x8003B67C -- pick the ready step move (MOVE_STEPFIRST..MOVE_STEPLAST)
- * that scores best for the current target position. */
-void CritterLookForReady(Critter *c)
+/* 0x8003B67C Xbox CritterLookForTranslate (0x156) -- pick the ready step
+ * move (MOVE_STEPFIRST..MOVE_STEPLAST) that scores best for the current
+ * target position. */
+void CritterLookForTranslate(Critter *c)
 {
     s32 i;
     CritterMove *moves;
@@ -3682,8 +3692,9 @@ void CritterGetNextMove(Critter *c)
 }
 
 
-/* 0x8003B300 -- activate frame-gated move actions, sounds and particles. */
-void CritterActivate(Critter *c, CritterMove *move, s32 frame)
+/* 0x8003B300 Xbox CritterDoActions (0x178) -- activate frame-gated move
+ * actions, sounds and particles. */
+void CritterDoActions(Critter *c, CritterMove *move, s32 frame)
 {
     u32 events;
     s16 oldFlags;
@@ -3693,7 +3704,7 @@ void CritterActivate(Critter *c, CritterMove *move, s32 frame)
         DmgFxNodeUpdate((u8 *)c->dmgdbgnode, 0, 0.0f, 0.0f, 0.0f, 0.0f);
     }
     if (move->actionframe >= 0) {
-        events = CritterCopyAnim((Critter *)c, (CritterMove *)move, frame);
+        events = CritterGetDoAction((Critter *)c, (CritterMove *)move, frame);
         oldFlags = c->didaction;
         if ((events & 1) != 0) {
             if (move->type != MOVE_SPRAY) {
@@ -3745,9 +3756,10 @@ static inline void *GetModel(Critter *obj, s32 idx) {
     return m;
 }
 
-/* 0x8003B1CC -- refresh the target player and, after a move change, the move
- * node; snapshot moveOrigin and the move node's world matrix. */
-void CritterMoveSetup(Critter *c, CritterMove *move) {
+/* 0x8003B1CC Xbox CritterDoTransition (0x112) -- refresh the target player
+ * and, after a move change, the move node; snapshot moveOrigin and the move
+ * node's world matrix. */
+void CritterDoTransition(Critter *c, CritterMove *move) {
     void *entry = NULL;
 
     if ((c)->move >= 0) {
@@ -4195,7 +4207,7 @@ s32 CritterBossAI(Critter *c)
             wakeDistance = c->hdr->activedist;
             best = MaxPlayerDist(c);
             if ((f64)wakeDistance <= 0.0 || best < wakeDistance) {
-                CritterActivateChain(c);
+                CritterActivate(c);
             }
         }
     }
@@ -4211,19 +4223,19 @@ s32 CritterBossAI(Critter *c)
     if ((gControllerButtons & 0x80) != 0) {
         CritterGetNextMove(c);
     } else {
-        CritterResetMoveSelection(c);
-        CritterGetDoAction(c);
+        CritterMoveSetup(c);
+        CritterLookForCriticalMove(c);
         if (c->dmove < 0) {
-            CritterLookForCriticalMove(c);
+            CritterLookForBlock(c);
         }
         if (c->dmove < 0) {
-            CritterChildCriticalMove(c);
+            CritterLookForAttack(c);
             child = c->child;
             if (child != NULL) {
                 rateThreshold = 0.8;
                 linkedChildren = 0;
                 for (; child != NULL; child = child->child) {
-                    CritterResetMoveSelection(child);
+                    CritterMoveSetup(child);
                     if (c->pattern >= 0) {
                         if (c->pattern < child->hdr->npatterns) {
                             child->pattern = c->pattern;
@@ -4233,9 +4245,9 @@ s32 CritterBossAI(Critter *c)
                                     .moveidx[child->patidx];
                         }
                     } else if (c->dmove < 0) {
-                        CritterChildGetPattern(child);
+                        CritterChildCriticalMove(child);
                         if (child->dmove < 0) {
-                            CritterChildCriticalMove(child);
+                            CritterLookForAttack(child);
                         }
                         selected = child->dmove;
                         if ((s16)selected < 0) {
@@ -4262,7 +4274,7 @@ s32 CritterBossAI(Critter *c)
             }
         }
         if (c->dmove < 0 && move->type < MOVE_ATTACKS) {
-            CritterLookForReady(c);
+            CritterLookForTranslate(c);
         }
         if (c->dmove < 0) {
             selected = -1;
@@ -4290,7 +4302,7 @@ s32 CritterBossAI(Critter *c)
                    (child->move >= 0 || child->dmove >= 0)) {
             CritterAnimate(child);
         } else {
-            CritterCopyParentAnimation(c, child);
+            CritterCopyAnim(c, child);
             if (move->type == 1) {
                 child->dmove = 0;
             }
@@ -4350,8 +4362,8 @@ s32 CritterBossAI(Critter *c)
         break;
     }
 
-    CritterMoveSetup(c, move);
-    CritterActivate(c, move, frame);
+    CritterDoTransition(c, move);
+    CritterDoActions(c, move, frame);
     CritterTranslate(c, move);
     CritterRotate(c, move);
     CritterLookAtPlayer(c, (s32 *)move);
@@ -4364,8 +4376,8 @@ s32 CritterBossAI(Critter *c)
         if (child->move >= 0) {
             childFrame = (s32)child->atree.animinfo.frame;
             childMove = &child->hdr->moves[child->move];
-            CritterMoveSetup(child, childMove);
-            CritterActivate(child, childMove, childFrame);
+            CritterDoTransition(child, childMove);
+            CritterDoActions(child, childMove, childFrame);
             CritterTranslate(child, childMove);
             CritterRotate(child, childMove);
         }
@@ -4503,7 +4515,7 @@ s32 CritterGolemAI(Critter *c)
         if (c->waypoint == NULL) {
             MaxPlayerDist(c);
         }
-        CritterActivateChain(c);
+        CritterActivate(c);
     }
 
     move = &(c->hdr->moves)[
@@ -4512,24 +4524,24 @@ s32 CritterGolemAI(Critter *c)
     c->dmove = mt;
     c->dpattern = mt;
     c->dtgtpidx = mt;
-    CritterGetDoAction(c);
+    CritterLookForCriticalMove(c);
 
     if (gTriggerCameraState != 0) {
         if (c->dmove < 0) {
-            CritterSelectReadyMove(c);
+            CritterLookForReady(c);
         }
     } else if (time_stop_active == 0) {
         if (c->dmove < 0) {
-            CritterLookForCriticalMove(c);
+            CritterLookForBlock(c);
         }
         if (c->dmove < 0) {
-            CritterChildCriticalMove(c);
+            CritterLookForAttack(c);
+        }
+        if (c->dmove < 0) {
+            CritterLookForTranslate(c);
         }
         if (c->dmove < 0) {
             CritterLookForReady(c);
-        }
-        if (c->dmove < 0) {
-            CritterSelectReadyMove(c);
         }
     }
 
@@ -4570,8 +4582,8 @@ s32 CritterGolemAI(Critter *c)
     }
 
     if (move->type == MOVE_DEATH || time_stop_active == 0) {
-        CritterMoveSetup(c, move);
-        CritterActivate(c, move, anim32);
+        CritterDoTransition(c, move);
+        CritterDoActions(c, move, anim32);
         if (!CritterTranslate(c, move)) {
             CritterRotate(c, move);
         }
@@ -5068,7 +5080,7 @@ s32 CritterDamage(Critter *obj, f32 damage, s32 player, u32 flags, f32 *pos, f32
                     s32 id;
 
                     if (e->colnode->destroyidx >= 0) {
-                        CritterDoTexmodNode((Critter *)(obj), e->colnode->destroyidx, 0, e->position);
+                        CritterDoDamageFX((Critter *)(obj), e->colnode->destroyidx, 0, e->position);
                     }
                     id = FindDamagedPartObject(obj, e);
                     if (e->mbnode != NULL) {
