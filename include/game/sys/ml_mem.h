@@ -19,10 +19,9 @@ enum FileCmds {
     FILE_READING = 1
 };
 
-/* Xbox fileinfo field names and types, checked against StartFileRead's
- * stores and do_threaded_io's loads. The callback at +0 is only stored on
- * GC; keep the existing opaque callback API pending shared declaration
- * recovery, rather than claiming the Xbox function-pointer signature here. */
+/* Xbox fileinfo (misc.h, 0x12C), the enums above with their Xbox values.
+ * Xbox types `complete` as void (*)(struct fileinfo *); GC only stores it
+ * (StartFileRead) and never calls it. */
 typedef struct fileinfo {
     /* 0x000 */ void* complete;
     /* 0x004 */ char* destbuf;
@@ -45,12 +44,12 @@ extern int mlmMemLimit;     /* high boundary; hi-alloc decrements it */
 extern int mlmMemReserved;  /* nonzero prohibits allocation */
 extern int mlmLastFileSize;
 extern int mlmCurFileSlot;
-extern u32 pbLoad;          /* produced by pbPulseTime */
+extern u32 pbLoad;          /* 60 Hz ticks, written by pbPulseTime */
 extern int mlmReadRes;
 extern int mlmCloseRes;
 extern int mlmServeTimeout;
 extern int mlmLockSaveTop;
-extern int mlmLockSave;     /* saved low watermark */
+extern int mlmLockSave;     /* only copied to and from mlmLockSaveTop */
 extern int alloctot;        /* bytes taken from the high pool */
 extern char mlmRootPath[8];
 

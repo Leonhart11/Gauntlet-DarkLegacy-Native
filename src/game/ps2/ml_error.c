@@ -1,4 +1,3 @@
-/* game/ps2/ml_error.c: 0x800BC2EC-0x800BC8D8. From sabishii-bit's Gauntlet decomp (game/ps2/ml_error.c), names mapped to this project's symbols. */
 #include "game/ps2/ml_text.h"
 #include "game/ps2/ml_error.h"
 #include "game/ps2/fakelib.h"
@@ -10,86 +9,22 @@
 #include "game/pbwindow.h"
 void pbFatalErrorf(); /* called with two arguments and with one; see pb_error.h */
 /*
- * ml_error.c - Midway error/log subsystem (ML_ERROR.OBJ).
- *
- * The game-level error logging + fatal-error path: bulletproof_printf (formats
- * via vsprintf, echoes to stdout AND appends to a logfile via sce* file API),
- * ErrorPrintf (accumulates '--> ERROR:' lines), FatalErrorf (formats + prints the
- * '========== FATAL ERROR ===========' banner then halts via pbFatalErrorf), and
- * the on-screen error dump (MBSetFontColor/MBDrawText). Strings: 'MATH ERROR',
- * '>>> BREAKPOINT! <<<', ' VERSION %s'.
- *
- * Range 0x800BC2EC..0x800BC8D8 (8 fns). Owns .sbss globals 0x80344EF0..0x80344F04.
- * FatalError/bulletproof_printf/ErrorPrintf were named by prior sessions; sits
- * ABOVE the low-level pb error TU (PB_ERROR.OBJ @0x800C1174 which it calls into).
- * Names from Xbox shell3D PDB (ML_ERROR.OBJ). cflags_demo, C++ exceptions on.
- *
- * Status: NonMatching. All eight bodies are reconstructed; byte matching is
- * tracked function-by-function while section ownership is recovered.
+ * game/ps2/ml_error.c: Xbox ML_ERROR.OBJ, .text 0x800BC2EC-0x800BC8D8 (8
+ * functions). Midway error/log subsystem: bulletproof_printf (vsprintf,
+ * printf, and append to the log file error_log_path through the sce* file
+ * API), ErrorPrintf (adds a line to the error ring and prints it after
+ * "--> ERROR: "), FatalErrorf (adds the line, prints all errors, appends
+ * " VERSION %s", calls pbFatalErrorf, prints a FATAL ERROR banner and stops
+ * in pbErrorDie; both in pb_error.c), and
+ * the on-screen error list (PrintErrors: MBSetFontColor/MBDrawText).
+ * InitErrors, ClearErrors, ClearErrorsSub, PrintErrors and FatalErrorf are
+ * Xbox ML_ERROR.OBJ names; bulletproof_printf, FatalError and ErrorPrintf
+ * are not in that module.
  */
 
-/* ---- from types.h ---- */
-#ifndef TYPES_H
-#define TYPES_H
-
-typedef signed char s8;
-typedef signed short s16;
-typedef signed long s32;
-typedef signed long long s64;
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned long u32;
-typedef unsigned long long u64;
-
-typedef volatile u8 vu8;
-typedef volatile u16 vu16;
-typedef volatile u32 vu32;
-typedef volatile u64 vu64;
-typedef volatile s8 vs8;
-typedef volatile s16 vs16;
-typedef volatile s32 vs32;
-typedef volatile s64 vs64;
-
-typedef float f32;
-typedef double f64;
-typedef volatile f32 vf32;
-typedef volatile f64 vf64;
-
-typedef int BOOL;
-typedef unsigned int uint;
-typedef unsigned long size_t;
-
-#define TRUE 1
-#define FALSE 0
-
-#ifndef NULL
-#define NULL 0
-#endif
-
-#ifdef __MWERKS__
-#define DECL_SECT(name) __declspec(section name)
-#define WEAKFUNC __declspec(weak)
-#else
-#define DECL_SECT(name)
-#define WEAKFUNC
-#endif
-
-#define SECTION_INIT DECL_SECT(".init")
-
-#ifdef __MWERKS__
-#define ATTRIBUTE_ALIGN(n) __attribute__((aligned(n)))
-#else
-#define ATTRIBUTE_ALIGN(n)
-#endif
-
-#endif
-
-/* ---- end types.h ---- */
-/* ---- from __va_arg.h ---- */
+/* ---- copy of the MWCC runtime __va_arg.h (not in this repository) ---- */
 #ifndef __VA_ARG_H
 #define __VA_ARG_H
-
-/* types.h: already included above */
 
 typedef struct __va_list_struct {
     char gpr;
@@ -112,7 +47,7 @@ void* __va_arg(_va_list_struct*, u8);
 #define _var_arg_typeof(...)
 #endif
 
-// from defined-string in mwcceppc.exe:
+// both names are strings in mwcceppc.exe (compiler builtins):
 // __builtin_va_info: initialize the __va_list_struct
 // _var_arg_typeof: convert type to integer for __va_arg
 #define __va_start(list, fmt) __builtin_va_info(&list)
@@ -138,9 +73,9 @@ char errorlist[0x240];       /* error line ring (64-byte lines) */
 char empty_line[0x840];
 
 /* .sdata */
-s32 error_log_fd = -1;          /* log file descriptor */
+s32 error_log_fd = -1;          /* log file descriptor, -1 if none */
 
-/* .sbss (emitted in reverse definition order) */
+/* .sbss 0x80344EF0..0x80344F08 (emitted in reverse definition order) */
 s32 error_row;
 s32 gDiag_F00;
 s32 error_max_lines;
@@ -250,9 +185,9 @@ void FatalError(const char* text, s32 errorCode)
     pbErrorDie();
 }
 
-/* Xbox ml_error.obj __matherror, unreferenced on GC: MWCC drops the function
- * but still emits its string literal, which heads this file's .rodata pool
- * (the base FatalErrorf addresses its strings from). GUESS: the body. */
+/* Xbox ML_ERROR.OBJ __matherror, unreferenced on GC: MWCC drops the function
+ * but still emits its string literal, which heads this file's .rodata
+ * (without it main.dol fails). GUESS: the body. */
 static void __matherror(void)
 {
     FatalError("MATH ERROR", 0);
@@ -358,8 +293,9 @@ void PrintErrors(s32 print)
     dbgTextFlagB = 0;
 }
 
-/* Xbox ml_error.obj breakpoint, unreferenced on GC: its literal ends this
- * file's .rodata (MWCC drops the function, keeps the literal). GUESS: the body. */
+/* Xbox ML_ERROR.OBJ breakpoint, unreferenced on GC: its literal ends this
+ * file's .rodata (MWCC drops the function, keeps the literal; without it
+ * main.dol fails). GUESS: the body. */
 static void breakpoint(void)
 {
     bulletproof_printf("\n>>> BREAKPOINT! <<<\n\n");

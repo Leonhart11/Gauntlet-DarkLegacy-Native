@@ -10,7 +10,7 @@ extern "C" {
 
 typedef struct DcsResp { /* Xbox misc.h DcsResp (0x18) */
     /* 0x00 */ s32 handle;
-    /* 0x04 */ volatile s32 status; /* written by the asynchronous side */
+    /* 0x04 */ volatile s32 status; /* without volatile, sndfx.c AudioLoadComplete schedules its load differently */
     /* 0x08 */ u32 response;
     /* 0x0C */ void (*complete)();
     /* 0x10 */ void *user;

@@ -1,4 +1,3 @@
-/* game/sys/ml_mem.c: 0x800BE964-0x800BFC80. From sabishii-bit's Gauntlet decomp (game/sys/ml_mem.c), names mapped to this project's symbols. */
 #include "types.h"
 #include "game/ps2/ml_error.h"
 #include "game/ps2/fakelib.h"
@@ -6,7 +5,8 @@
 #include "game/pb/pb_error.h"
 #include "game/crt/vsprintf.h"
 
-/* Midway library memory + async file system (Xbox ML_MEM.OBJ).
+/* game/sys/ml_mem.c: Xbox ML_MEM.OBJ, .text 0x800BE964-0x800BFC80 (26
+ * functions). Midway library memory and async file system.
  *
  * Two layers in one TU:
  *   1. A bump/stack allocator carved out of one big OS heap block:
@@ -16,23 +16,15 @@
  *   2. An async file reader with WAD-directory + zlib(uncompress) support,
  *      serviced a chunk at a time by serve_io()/do_threaded_io().
  *
- * Real Xbox-PDB names used where confirmed by error strings + behaviour
- * (AllocMem/AllocMem32/GetMemBase/ResetAllocTot/AllocFile/FileSize/FileExists/
- * get_path/MBSetupWad/MBGetFromWad/StartFileRead/InitMemHandler/BytesFree).
- * All 26 native bodies, their bindings and owned data/EH are exact with
- * stock GC 1.2.5; the source-selected complete DOL is checksum-verified.
- * The empty mlmRootPath buffer is defined here (.data, 8 bytes up to
- * ml_timer.c's data; its exact declared extent is not recovered). */
+ * All function names except ClearMemLocks are Xbox ML_MEM.OBJ functions. */
 
-/* ---- OS / heap ---- */
+/* ---- OS / heap / MSL ---- */
 extern s32 DemoHeap;
 extern void* OSAllocFromHeap(s32 heap, u32 size);
 extern int OSCheckHeap(s32 heap);
 extern void* memset(void* dst, int c, u32 n);
 
-/* ---- diagnostics (ML_ERROR / PB_ERROR, other TUs) ---- */
-
-/* ---- CRT / MSL string + printf (other TUs) ---- */
+/* ---- MSL string ---- */
 extern u32 strlen(const char* s);
 extern char* strcpy(char* d, const char* s);
 extern char* strncpy(char* d, const char* s, u32 n);
@@ -40,52 +32,43 @@ extern char* strcat(char* d, const char* s);
 extern char* strncat(char* d, const char* s, u32 n);
 extern char* strrchr(const char* s, int c);
 
-/* ---- PS2-style file shim (game/ps2/fakelib.c) ---- */
-
 /* ---- zlib ---- */
 extern int uncompress(void* dest, int* destLen, void* src, int srcLen);
 
-/* ================= allocator state (.sbss / .bss) ================= */
-/* Separate module state, not a synthetic aggregate. GC accesses are all
- * 32-bit words; InitMemHandler also resets the public pbLoad counter.
- * MWCC emits these tentative definitions in reverse declaration order,
- * covering 0x80344F18..0x80344F4B followed by four alignment bytes. */
+/* ================= allocator state (.sbss) ================= */
+/* Emitted in reverse definition order: alloctot at 0x80344F18 up to
+ * mlmMemBase at 0x80344F48, then 4 bytes of padding to 0x80344F50. */
 u8* mlmMemBase;    /* base of the managed block */
 int mlmMemUsed;    /* low watermark; lo-alloc increments it */
 int mlmMemLimit;   /* high boundary; hi-alloc decrements it */
 int mlmMemReserved; /* nonzero prohibits allocation */
 int mlmLastFileSize;
 int mlmCurFileSlot;
-/* pbPulseTime produces this as u32. Some consumer extern declarations
- * still disagree on signedness/volatile qualification; that shared
- * interface debt is not resolved by establishing ownership here. */
+/* 60 Hz tick count, written by pbPulseTime (pbutils.c), reset by
+ * InitMemHandler */
 u32 pbLoad;
 int mlmReadRes;
 int mlmCloseRes;
 int mlmServeTimeout;
 int mlmLockSaveTop;
-int mlmLockSave;   /* saved low watermark */
+int mlmLockSave;   /* only copied to and from mlmLockSaveTop */
 int alloctot;      /* bytes taken from the high pool */
-extern int gLowMemMode;   /* selects a smaller managed block            */
 extern int __OSCurrHeap;
 
 /* ================= file-system state ================= */
 #include "game/sys/ml_mem.h"
 
-/* ML_MEM owns two separate file records followed by eight lock watermarks.
- * GC record strides and accesses cover 0x12C bytes each; LockMem and
- * InitMemHandler bound the lock array at eight entries. The Xbox module
- * independently identifies finfo_list[1] and temp_finfo as fileinfo objects.
- * These are independent definitions, not one synthetic allocator block. */
+/* .bss: finfo_list and temp_finfo (Xbox ML_MEM.OBJ data names), one 0x12C
+ * fileinfo each, then the 8 lock watermarks. */
 static MLFILE finfo_list[1];
 static MLFILE temp_finfo;
 static int mlmLockStack[8];
 
-/* empty root path; 8 bytes would default to .sdata, but it lives in .data */
+/* empty root path; without the section attribute it goes to .sdata */
 __declspec(section ".data") char mlmRootPath[8] = "";
 
 /* ============================================================== *
- *  file layer                                                     *
+ *  FreeHiMem (empty), then the file layer                         *
  * ============================================================== */
 
 void FreeHiMem(int unused)
@@ -128,7 +111,7 @@ static inline int* FindWadEntry(int* wad, int key)
     return NULL;
 }
 
-/* WAD directory lookup: {count@+4, entries@+8}, entry = {key,ofs,size,pad} */
+/* WAD table lookup: {base, count@+4, entries@+8}, entry = {key,ofs,size,pad} */
 void* MBGetFromWad(void* wad, u32 key, s32* sizeOut)
 {
     int* result;
@@ -149,7 +132,8 @@ void* MBGetFromWad(void* wad, u32 key, s32* sizeOut)
     return (void*)result[1];
 }
 
-/* byte-swap a just-loaded WAD directory in place */
+/* set up a WAD table for a loaded file at base: swap the TOC offset, count
+ * and entries in place and relocate the entry offsets; 0 if already done */
 typedef union MbSwapWord {
     u32 word;
     u8 byte[4];
@@ -330,7 +314,7 @@ int do_threaded_io(MLFILE* f)
 }
 
 /* ============================================================== *
- *  allocator core (decompiled)                                    *
+ *  allocator                                                      *
  * ============================================================== */
 
 static inline void InitMemHandlerClearLocks(void)
@@ -569,8 +553,8 @@ int FileExists(const char* wad, const char* name)
     return sceFileExists(full) & 0xff;
 }
 
-/* Shared checked-reader behavior is visible in both native callers. The
- * original helper name and header placement have not been recovered. */
+/* MLMReadFile's body; AllocFile has it inlined (it calls xReadFileSection,
+ * not MLMReadFile). */
 static inline int MLMReadFileInline(const char* wad, const char* name, int maxLen, void* dest)
 {
     int read;

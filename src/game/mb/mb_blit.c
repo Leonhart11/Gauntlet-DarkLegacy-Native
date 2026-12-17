@@ -1,4 +1,4 @@
-/* game/mb/mb_blit.c: 0x800b27c4-0x800b53b4.
+/* game/mb/mb_blit.c: .text 0x800B27C4-0x800B53B4.
  * A C++ unit: it owns the global gcontrolpadmanager object (gPadManager), whose static initialiser, destructors and
  * the out-of-line copy of gcontrolpadmanager::Initialize are emitted after the blit code. Class and member names
  * are from the Xbox build's PDB (gcontrolpad, gcontrolpadmanager_c, gcontrolpadmanager). */
@@ -71,7 +71,6 @@ void mbInitControlPads(void) {
 
 extern "C" {
 
-/* Functions from 0x800B28EC to 0x800B2988, found by decomp-toolkit. */
 #include "common.h"
 
 
@@ -867,9 +866,8 @@ void DrawBlit(MBBlit* b) {
     window = gWinGlobals;
     texture = b->tex_idx;
     modelIndex = texture >> 16;
-    /* Typed info indexing currently changes exact DrawBlit: direct 74 words,
-     * local entry pointer 9 words, both original locals +1 instruction.
-     * Keep the measured raw row addressing until its value web is recovered. */
+    /* Reads window->model_p->info[modelIndex].unready; that typed form
+     * changes DrawBlit's code (with or without these two locals). */
     modelTable = (u8*)window->model_p;
     if (*(s32*)((modelRecord = modelTable + modelIndex * 16) + 16) != 0) {
         return;

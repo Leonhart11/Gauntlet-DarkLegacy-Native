@@ -8,7 +8,8 @@
 extern "C" {
 #endif
 
-/* gPadManager (C++) is declared in game/gcontrolpadmanager.h. */
+/* gPadManager (a gcontrolpadmanager, game/gcontrolpadmanager.h) is defined in
+ * mb_blit.c; g3d/gcontrolpads.c declares it with its own view GPADMANAGER. */
 
 void pbBlitSetDrawRegs(u32 arg0, u32 arg1, u32 arg2);
 

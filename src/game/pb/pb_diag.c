@@ -1,4 +1,3 @@
-/* game/pb/pb_diag.c: 0x800a573c-0x800a87c8, merged from 13 single-function units. */
 #include "types.h"
 #include "game/pb/pb_diag.h"
 #include "game/ps2/ml_text.h"
@@ -24,31 +23,24 @@
 #define offsetof(type, memb) ((u32) & ((type*)0)->memb)
 #endif
 
-/* GDL diagnostic / debug HUD overlay (GCN PB_DIAG.OBJ region,
- * 0x800A573C-0x800A87C8). The Xbox shell3D PDB stubs this module out
- * (pbDiagMenu/pbDiagMenuDraw are 1-byte no-ops there), so most GCN names
- * are provisional/descriptive. This module draws the audio/frame/object/
- * texture diagnostic screens and a debug menu, driven by pad input via the
- * `buttons` control-state block. pbDiagCtrlInt / pbDiagCtrlFloat adjust a
- * menu value from D-pad/stick input with key-repeat + wrap.
- *
- * Status (2026-09-13, stock GC 1.2.5): all 15 function bodies are present;
- * 8 have byte-exact native instruction bodies. Audio, SoundRow, Info,
- * Texture, Object, Menu and Reset retain code residuals. The TU remains
- * NonMatching: data ownership/placement and complete native equivalence
- * are still open; the default link uses the extracted fallback object. */
+/* game/pb/pb_diag.c: .text 0x800A573C-0x800A87C8 (15 functions). The debug
+ * menu reached from main.c: Objects, Texture, Anims and Audio browsers plus
+ * Exit (sDiagMenu), driven by the pads latched into sPadHeld/sPadDown/sPadUp.
+ * pbDiagCtrlInt/pbDiagCtrlFloat step a value up or down from a button pair,
+ * with repeat delay and wrap. Of the names, only pbInitDiag and pbInitDiagMenu
+ * are Xbox PB_DIAG.OBJ functions: there the menu is stubbed out
+ * (pbInitDiagMenu, pbDiagMenuDraw and pbDiagMenu are 1-byte functions), so
+ * the other names are descriptive. */
 
 
-/* ---- shared record types ---- */
-
-/* one 0x30-byte animation/list row (name at +0, playback rate at +0x22) */
+/* Xbox atreeseq (0x30); numframes is folded into name[] */
 typedef struct atreeseq {
     char name[0x22];
     s16 framerate;               /* 0x22 */
     u8 _pad24[0xC];
 } atreeseq;             /* 0x30 */
 
-/* anim-list header: row array at +0, row count at +0x14 */
+/* Xbox atreeheader (0x38): seq and numseqs only; = AtreeDefinition in game/atree.h */
 typedef struct atreeheader {
     atreeseq* seq;
     u8 _pad4[0x10];
@@ -57,7 +49,7 @@ typedef struct atreeheader {
 
 typedef struct atreeinfo {
     char name[0x20];
-    s32 offset;             /* 0x20: byte offset of this item's atreeheader from the menu */
+    s32 offset;             /* 0x20: offset of this tree's atreeheader from the atreelist */
 } atreeinfo;             /* 0x24 */
 
 typedef struct atreelist {
@@ -66,8 +58,8 @@ typedef struct atreelist {
     atreeinfo* atreeinfo;    /* 0x04 */
 } atreelist;
 
-/* string-row object view (wg->f30 entries point at these) */
-typedef struct OBJDEF {       /* 24-byte string row */
+/* Xbox OBJDEF (0x18): name[16], bndrad and index folded into name[22] */
+typedef struct OBJDEF {
     char name[22];
     s16  nframes;
 } OBJDEF;
@@ -78,8 +70,8 @@ typedef struct MODELHEADER {
     u32  romtex_cnt;            /* 0x48 */
     u32  objdef_cnt;             /* 0x4C */
     u8   _pad50[8];
-    u8*  romtexs;              /* 0x58: 16-byte texdef records */
-    OBJDEF* objdefs;          /* 0x5C: 24-byte objdefs */
+    u8*  romtexs;              /* 0x58: read here as 16-byte records (DiagTexDef) */
+    OBJDEF* objdefs;          /* 0x5C */
 } MODELHEADER;
 
 typedef struct atree {
@@ -92,7 +84,7 @@ typedef struct atree {
     u8 unk20[0x18];
     s16 repeat;
     u8 unk3A[0xE];
-} atree;                 /* atree, 0x48 */
+} atree;                 /* Xbox atree, 0x48: animinfo fields at +4 */
 
 typedef struct DiagBgColor {
     s32 r;
@@ -105,7 +97,8 @@ typedef struct DiagMenuEntry {
     s32 (*fn)(void);
 } DiagMenuEntry;
 
-/* gDiagData (.data, 0x170 bytes) */
+/* view of the .data statics sDiagBgColors..sDiagFilterNames (0x170 bytes),
+ * addressed from sDiagBgColors */
 typedef struct DiagData {
     DiagBgColor bg[9];      /* 0x00 */
     s32 bgColor[9];         /* 0x6C */
@@ -116,14 +109,14 @@ typedef struct DiagData {
     char* filterNames[4];   /* 0x160 */
 } DiagData;
 
-/* pad/state block at buttons */
-/* pad/state area at buttons (.bss, 0x620 bytes) */
+/* view of the .bss statics sPadHeld..sDiagSavedPos (0x620 bytes, the
+ * whole .bss of this unit), addressed from sPadHeld */
 typedef struct DiagState {
-    /* 0x000 */ u32 pad[12];            /* held[4], pressed[4], released[4] per port */
-    /* 0x030 */ s32 btnsB8[16];         /* per-object row cursor (gDiagBtns_B8) */
-    /* 0x070 */ s32 btnsF8[16];         /* per-bank texture cursor (gDiagBtns_F8) */
-    /* 0x0B0 */ s32 menuList[24];       /* per-menu list highlight (gDiagMenuList) */
-    /* 0x110 */ s32 menuSub[24];        /* per-menu anim row */
+    /* 0x000 */ u32 pad[12];            /* per port: pad_levels, pad_edges, pad_repedges (sPadUp = repeat edges, not release) */
+    /* 0x030 */ s32 btnsB8[16];         /* per-model object cursor (gDiagBtns_B8) */
+    /* 0x070 */ s32 btnsF8[16];         /* per-model texture cursor (gDiagBtns_F8) */
+    /* 0x0B0 */ s32 menuList[24];       /* per-list tree cursor (gDiagMenuList) */
+    /* 0x110 */ s32 menuSub[24];        /* per-list sequence cursor (gDiagMenuSub) */
     /* 0x170 */ f32 rot[3];
     /* 0x17C */ f32 pos[3];
     /* 0x188 */ s32 blits[8];
@@ -136,7 +129,7 @@ typedef struct DiagState {
 } DiagState;
 
 
-/* OBJECT_NODE preview sub-record (mbnode.data.romobj) */
+/* Xbox ROMOBJECT (0x40) as far as read: the preview object's mbnode data.romobj */
 typedef struct ROMOBJECT {
     f32 InvRad;
     f32 BndRad;
@@ -161,21 +154,20 @@ typedef struct DiagTexDef {
 
 /* ---- data ---- */
 /* anim/atree.c data and functions, declared with this file's own atree,
- * atreelist and atreeheader views (see the top of the file), which clash with
- * game/anim/atree.h. */
+ * atreelist and atreeheader types, which clash with game/anim/atree.h. */
 extern s32 natreelists;
 extern atreelist* whichatree[];
 extern s32 atree_handles[];
 extern u8 atree_scroll[][0x10];
-/* audio/sndfx.c, declared with this file's own AudioBankTable view and
- * argument types; see game/audio/sndfx.h. */
+/* audio/sndfx.c. game/audio/sndfx.h is not included: its prototypes
+ * conflict with the ones below (AudioSetMode, sndFxStartVoice, ...). */
 extern s32 sAudioQueBusy;
 extern s32 sAudioMute;
 
 /* ---- functions ---- */
 extern int strlen(const char* s);
 extern int printf(const char* fmt, ...);
-/* audio/sndfx.c and anim/atree.c, through the views noted above. */
+/* audio/sndfx.c and anim/atree.c, with this file's own argument types. */
 extern void audio_init(void);
 extern void AudioEmptyCb2(void);
 extern void AudioClearTracks(void);
@@ -296,53 +288,33 @@ static s32 gDiag_D58;
 static f32 gDiag_D5C;
 static u16 gDiag_D60;
 
-/* ---- .data (owned by another unit) ---- */
-
-/* audio browser: bank/sound/voice playback console over the sound driver.
- * Layout cross-verified against game/audio/audio.c's independently
- * reconstructed AudioRomRoot/AudioRomModeBankEntry/AudioRomBankEntry (same
- * audatps2.rom data, loaded once via AudioLoadRom): this TU's
- * `sAudioBankTable->banks` (stride 9364) is audio.c's `AudioRomRoot.modes`,
- * an array of "mode" records (name[16] + bankCount + 32 SndSlots entries);
- * `sAudioBankTable->subs` (stride 44) is audio.c's `AudioRomRoot.banks`
- * (AudioRomBankEntry); the local field names below predate the
- * cross-reference and are kept for source-diff stability. `numParts` and
- * `soundCount` name two fields AudioLoadRom's byte-swap pass touches but
- * never itself reads (its own comments leave them unnamed "_014/_018"
- * style); the names here come from this TU's own loop-bound usage. */
+/* The sound tables of audatps2.rom, as loaded by sndfx.c AudioLoadRom.
+ * Local copies of the game/audio/sndfx.h records: SndSlots = SndPart,
+ * AudioRomMode = SndMode, AudioSubEntry = SndBank, VoiceRec = SndSound,
+ * AudioBankTable = SndHeader. */
 typedef struct SndSlots {
-    char name[20];   /* 0x00: bank/part name (24-byte field overlapping f014) */
-    s32 f014;        /* 0x14 (20): matches audio.c's own unnamed field at
-                       * this exact offset in AudioRomModeBankEntry (also
-                       * byte-swapped by AudioLoadRom but never itself
-                       * interpreted there); this TU's case-2 voice-row
-                       * cursor bound reads it (pbDiagDrawAudio) but the
-                       * value's real meaning is unconfirmed. */
+    char name[20];   /* 0x00: SndPart name[16] and size */
+    s32 f014;        /* 0x14 (20): SndPart maxsounds; pbDiagDrawAudio bounds a cursor by it */
     s32 numParts;    /* 0x18 (24): valid slots[] entries (loop bound) */
-    s32 slots[64];   /* 0x1C (28): ROM sub-bank ids, one per part */
-    s32 loadedPart;  /* 0x11C (284): currently-loaded part index */
+    s32 slots[64];   /* 0x1C (28): SndPart ids: SndBank (subs[]) indices */
+    s32 loadedPart;  /* 0x11C (284): SndPart cur */
     s32 loadedHandle;/* 0x120 (288) */
 } SndSlots;            /* 0x124 (292): one of AudioRomMode.banks[32] */
 
-/* sAudioBankTable->banks[] element (9364-byte stride: name + count + 32
- * SndSlots entries, verified by AudioLoadRom's 9364-byte mode stride). */
+/* sAudioBankTable->banks[] element: SndMode, 0x2494 bytes */
 typedef struct AudioRomMode {
     char     name[16];  /* 0x00 */
     s32      bankCount; /* 0x10 (16): valid banks[] entries */
     SndSlots banks[32]; /* 0x14 (20) */
 } AudioRomMode;          /* 0x2494 (9364) */
 
-/* sAudioBankTable->subs[] element (44-byte stride, audio.c's
- * AudioRomBankEntry: firstSound@38/loadState@40/handle@42 verified there;
- * soundCount@36 sits in what audio.c leaves as unread padding but this
- * TU's D30-windowing loops (pbDiagDrawAudio/pbDiagDrawSoundRow) both read
- * it as the voice[]-range count owned by this sub-bank entry). */
+/* sAudioBankTable->subs[] element: SndBank (Xbox s_audbank), 0x2C bytes */
 typedef struct AudioSubEntry {
     u8  _pad0[16];
-    char name[20];   /* 0x10 */
+    char name[20];   /* 0x10: SndBank file */
     s16 soundCount;  /* 0x24 (36): voice[] entries owned by this sub-bank */
     s16 firstSound;  /* 0x26 (38): first voice[] index */
-    s16 loadState;   /* 0x28 (40) */
+    s16 loadState;   /* 0x28 (40): SndBank bankidx */
     u16 handle;      /* 0x2A (42) */
 } AudioSubEntry;       /* 0x2C (44) */
 
@@ -350,7 +322,7 @@ typedef struct VoiceRec {
     char name[20];
     f32 dur;        /* 0x14 */
     u8  _pad18[4];
-} VoiceRec;         /* 28-byte voice record */
+} VoiceRec;         /* SndSound (Xbox s_audsound), 0x1C; name covers idx */
 typedef struct AudioBankTable {
     s32 count;
     u8  _pad04[8];
@@ -362,10 +334,8 @@ typedef struct AudioBankTable {
 extern AudioBankTable* sAudioBankTable;
 
 
-/* Small inline helpers used by pbDiagDrawAudio. Each inlined call that
- * returns a value keeps its own (dead) stack slot for the result, which is
- * what gives the function its 0xc0 frame; DiagCtrl's copied `cur` argument
- * also shapes the register allocator's graph (rodata/bss bases r30/r31). */
+/* Inline helpers of pbDiagDrawAudio. Calling pbDiagCtrlInt directly instead
+ * of DiagCtrl shrinks its frame from 0xC0 to 0xA8 and swaps r30/r31. */
 static inline s32 DiagCtrl(s32 row, s32 pad, s32 cur, s32 max)
 {
     return pbDiagCtrlInt(row, pad, cur, 1, 0, max);
@@ -1414,16 +1384,6 @@ s32 pbDiagDrawTexture(void)
 }
 
 
-/* object-browser screen: spawn/manage the preview object, columns, HSV */
-
-
-/* animate/adjust the diag color-bar HSV values from pad input */
-
-
-/* top-level diag menu: latch pads, draw/step the 5 entries, dispatch the
- * active entry's handler */
-
-
 void pbDiagDrawTexLabel(MODELHEADER *arg0, s32 arg1) {
     s32 line;
     s32 id;
@@ -1432,11 +1392,9 @@ void pbDiagDrawTexLabel(MODELHEADER *arg0, s32 arg1) {
     s32 start;
     s32 t;
 
-    /* Texture-format names. The retail .rodata keeps these 17 strings between
-     * pbDiagDrawTexture's and pbDiagDrawObject's, but no code or data refers
-     * to them: their only use was a value the compiler discarded (they do not
-     * come from an emitted-then-stripped function or table: this link keeps
-     * unreferenced statics). */
+    /* Texture-format names. The retail .rodata has these 17 strings here, but
+     * no code or data refers to them; without these statements they are
+     * missing from .rodata. */
     (void)"ABGR_1555";
     (void)"_BGR__555";
     (void)"ABGR_8888";
@@ -1577,6 +1535,8 @@ s32 pbDiagDrawObject(void) {
 }
 #pragma pop
 
+/* Pad 1 turns and moves the preview object (sDiagRot, sDiagPos); 0x40000
+ * on pad 1 resets them. Despite the name, nothing here draws. */
 void pbDiagDrawColorBars(void) {
     f32 step;
 
@@ -1761,7 +1721,6 @@ void pbInitDiag(s32 arg0) {
     pbInitDiagMenu();
 }
 
-/* Functions from 0x800A8534 to 0x800A87C8, found by decomp-toolkit. */
 void pbInitDiagMenu(void) {
     s32 i;
 

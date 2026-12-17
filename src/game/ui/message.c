@@ -17,14 +17,18 @@
 #include "game/game/gamemain.h"
 
 
-/* GDL in-game message / notification queue (GCN MESSAGE.OBJ region,
- * 0x800A4870-0x800A573C). Names are provisional (no clean PDB anchor on GCN).
- * The system holds up to 4 active message boxes, posts messages by priority
- * from a 256-entry descriptor table, and renders localized messages with the
- * game's text library. */
+/* game/ui/message.c: .text 0x800A4870-0x800A573C (7 functions). In-game
+ * help messages: msgPost starts a message from the 256-entry gMsgDescTable
+ * if its priority beats the current one and opens a box blit (one of the 4
+ * gMsgBoxes); msgDraw draws its text, with the localized player/world
+ * variants. The Xbox
+ * counterpart is TUTORIAL.OBJ, whose HELPTAB is MsgDesc and which has
+ * InitHelp, NewHelp, DoHelp, write_text and msg_width; GUESS: which GC
+ * function is which (none of the msg* names is an Xbox name). pbDiagExit at
+ * the end belongs to the pb_diag menu. */
 
-/* The pause selector and announcer sound ID agree with Xbox HELPTAB and
- * the GC consumers below; sound is an event ID, not a bitfield. */
+/* Xbox HELPTAB (misc.h, 0x1C): reduce, pause, pri, freq, msg, idx, sound.
+ * sound is a sound event ID. */
 typedef struct MsgDesc {
     /* 0x00 */ int f0;
     /* 0x04 */ int pause;
@@ -35,37 +39,21 @@ typedef struct MsgDesc {
     /* 0x18 */ int sound;
 } MsgDesc;
 
-typedef struct MsgData {
-    int levels[6];
-    char* fonts[5];
-    u32 cfg[5];
-    MsgDesc desc[256];
-} MsgData;
 
-/* Header block of MsgData: the message-delay ladder, the blit font names and
- * the per-font colour words live in one 0x40-byte read/write object, ahead of
- * the descriptor table. */
+/* .data 0x80124E58, 0x40 bytes, just before gMsgDescTable: the message-delay
+ * ladder, the box blit names and the per-font colour words. */
 typedef struct MsgCfgBlock {
     int levels[6];
     char* fonts[5];
     u32 cfg[5];
 } MsgCfgBlock;
 
-/* --- shared externs (owned by other TUs) --- */
+/* .bss */
 void* gMsgBoxes[4];
 
-/* small-data (sda/sbss) globals */
-extern int sFlags;
 
-/* --- forward decls (address order) --- */
-void msgUpdate(void);
-int  msgPost(int idx, int param, void* position);
-void msgDraw(void);
-void msgInit(void);
-int  msgWidth(int p0, int idx);
-int  msgWorldFlags(int who, int worldMask);
 
-/* --- data --- */
+/* .data */
 static MsgCfgBlock sMsgCfg = {
     {0, 0x78, 0xF0, 0x1A4, 0x258, -1},
     {"SCROLL_A", "SCROLL_A", "SCROLL_A", "SCROLL_A", "SCROLL_A"},
@@ -646,7 +634,7 @@ void msgDraw(void)
             DrawStringTextMulti(-gMessageCenterX, centerY, 2, -1,
                                 gMessageFontFlags, desc->type);
         }
-        /* discarded: without it msgDraw changes */
+        /* removing it moves lineHeight from r29 to r25 in msgDraw */
         (void)lineHeight;
         MBSetFontFlags(oldFlags);
     }

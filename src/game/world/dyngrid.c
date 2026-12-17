@@ -1,41 +1,34 @@
-/* game/world/dyngrid.c: 0x800433EC-0x80043A78. From sabishii-bit's Gauntlet decomp (game/world/dyngrid.c), names mapped to this project's symbols. */
 #include "types.h"
 #include "game/world/dyngrid.h"
 #include "game/enemy/enemy.h"
 #include "game/world/items.h"
 #include "game/worldinfo.h"
 
-/* game/world/dyngrid.c  (Xbox PDB module DYNGRID.OBJ)
+/* game/world/dyngrid.c: Xbox DYNGRID.OBJ, .text 0x800433EC-0x80043A78
+ * (6 functions).
  *
- * Fixed 64x64 spatial grid used to accelerate "what enemies / items are near
- * point P" queries.  Each cell holds the head index of a per-cell singly
- * linked list (one list of enemies, one of items); objects thread themselves
- * through their cell via a link field.  Rebuilt every frame by SetupDynGrid.
+ * Fixed 64x64 grid used to answer "which items / enemies are near point P".
+ * Each cell holds the head index of two singly linked lists, one through
+ * sItems[].gridnext and one through gEnemies[].gridnext. Rebuilt every frame
+ * by SetupDynGrid. dynobjgrid.c is a separate grid of world objects.
  *
- * This static enemy/item grid ("enegrid" here) is distinct from the dynamic
- * world-object grid in dynobjgrid.c (the authentic "dyngrid").
+ *   0x800433EC NextGridEnemy   - next sItems index, or -1
+ *   0x80043490 StartEnemyGrid  - start an sItems query (cell box around pos)
+ *   0x800435EC NextGridItem    - next gEnemies index, or -1
+ *   0x80043694 StartItemGrid   - start a gEnemies query
+ *   0x800437F0 SetupDynGrid    - clear the grid, link all items then enemies
+ *   0x80043A04 InitDynGrid     - grid origin and scale from the world bounds
  *
- * .text range: 0x800433EC - 0x80043A78 (6 functions).
- *
- * Function map (GC addr -> DYNGRID.OBJ name; GC emits in reverse Xbox source
- * order).  Despite their names, the first pair walks sItems and the second
- * walks gEnemies; this is verified from both the link fields and callers:
- *   0x800433EC NextGridEnemy   - advance sItems iterator, return index/-1
- *   0x80043490 StartEnemyGrid  - seed sItems iterator from center + radius
- *   0x800435EC NextGridItem    - advance gEnemies iterator, return index/-1
- *   0x80043694 StartItemGrid   - seed gEnemies iterator from center + radius
- *   0x800437F0 SetupDynGrid    - clear grid, relink all enemies then items
- *                                (PlaceEnemyInGrid/PlaceItemInGrid inlined)
- *   0x80043A04 InitDynGrid     - derive grid origin/scale from world bounds
- *
- * DynGridX/DynGridZ and the two Place* helpers present in the Xbox build were
- * inlined by the GC compiler and have no standalone GC address.
- */
+ * The pools are certain (link fields, and the callers: items.c and player.c
+ * use NextGridEnemy with sItems, enemy.c NextGridItem with gEnemies). GUESS:
+ * which GC pair carries which Xbox name. GC lays the rest of this unit out in
+ * reverse Xbox order, and that order would name the sItems pair
+ * NextGridItem/StartItemGrid; settling it needs an Xbox caller of either pair.
+ * Xbox DynGridX, DynGridZ, PlaceItemInGrid and PlaceEnemyInGrid have no GC
+ * symbol (inlined). */
 
 
 
-/* External object pools / counts (owned by the enemy & item managers).
- * The Enemy-named iterators walk sItems; the Item-named ones walk gEnemies. */
 
 
 static int clampcell(int v)
@@ -47,7 +40,7 @@ static int clampcell(int v)
     return v;
 }
 
-/* Advance the historically Enemy-named iterator over sItems. */
+/* Next sItems index in the query box, or -1. */
 s32 NextGridEnemy(void)
 {
     s32 idx;
@@ -69,8 +62,8 @@ s32 NextGridEnemy(void)
     return -1;
 }
 
-/* Seed the enemy iterator for a circular query at pos (x=pos[0], z=pos[2])
- * with radius r, then load the first candidate cell. */
+/* Start an sItems query: the box of cells within r + enegrid_ene_pad of pos
+ * in X and Z (within -r if r <= 0), then load the first cell. */
 void StartEnemyGrid(f32* pos, f32 r)
 {
     int mnx, mnz;
@@ -92,7 +85,7 @@ void StartEnemyGrid(f32* pos, f32 r)
     ene_idx = enegrid[mnz][mnx].enemy;
 }
 
-/* Historically Item-named counterpart; this one walks gEnemies. */
+/* Next gEnemies index in the query box, or -1. */
 s32 NextGridItem(void)
 {
     s32 idx;
@@ -136,8 +129,7 @@ void StartItemGrid(f32* pos, f32 r)
 }
 
 /* Rebuild the whole grid for this frame: wipe all cells, then push every live
- * enemy and item onto the head of its cell's list.  (PlaceEnemyInGrid and
- * PlaceItemInGrid were inlined into this function by the GC compiler.) */
+ * item, then every live enemy, onto the head of its cell's list. */
 void SetupDynGrid(void)
 {
     s32 i, cx;
@@ -213,32 +205,33 @@ void InitDynGrid(f32 item_pad, f32 enemy_pad)
     enegrid_invwidth = (f32)(sGridDim / enegrid_width);
 }
 
-/* grid constants (.sdata2 0x803466A0); defined after the code, which reads
- * them through the extern declarations above as memory loads */
+/* grid constants (.sdata2 0x803466A0). Defined after the code: defined
+ * before it, the loads go to anonymous pool constants and one fmuls swaps
+ * its operands. */
 const f32 sGridZero = 0.0f;
 const f32 sGridExtentMul = 0.015625f; /* 1/64 of the larger world extent */
 const f64 sGridDim = 1.0;
 
-/* this module's state (.sbss 0x803446A0..0x803446F0, .bss enegrid); defined
- * after the code and in reverse address order (MWCC allocates in reverse) */
-f32 enegrid_width; /* grid physical size */
+/* this module's state (.sbss 0x803446A0..0x803446F0, .bss enegrid),
+ * emitted in reverse definition order */
+f32 enegrid_width; /* cell size: 1/64 of the larger world extent */
 f32 enegrid_invwidth; /* cells per world unit */
 f32 enegrid_x0; /* grid origin X (world min X) */
 f32 enegrid_z0; /* grid origin Z (world min Z) */
-f32 enegrid_itm_pad; /* radius margin for item queries */
-f32 enegrid_ene_pad; /* radius margin for enemy queries */
-s32 ene_idx; /* current enemy list index */
+f32 enegrid_itm_pad; /* StartItemGrid radius margin */
+f32 enegrid_ene_pad; /* StartEnemyGrid radius margin */
+s32 ene_idx; /* NextGridEnemy: next sItems index */
 s32 ene_max_z;
 s32 ene_max_x;
 s32 ene_min_z;
-s32 ene_min_x; /* enemy query bbox (cells) */
+s32 ene_min_x; /* NextGridEnemy query box (cells) */
 s32 ene_z;
-s32 ene_x; /* current enemy iterator cell */
-s32 itm_idx; /* current item list index */
+s32 ene_x; /* NextGridEnemy current cell */
+s32 itm_idx; /* NextGridItem: next gEnemies index */
 s32 itm_max_z;
 s32 itm_max_x;
 s32 itm_min_z;
-s32 itm_min_x; /* item query bbox (cells) */
+s32 itm_min_x; /* NextGridItem query box (cells) */
 s32 itm_z;
-s32 itm_x; /* current item iterator cell */
+s32 itm_x; /* NextGridItem current cell */
 DynGridCell enegrid[DYNGRID_DIM][DYNGRID_DIM];

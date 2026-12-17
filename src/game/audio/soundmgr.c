@@ -1,90 +1,27 @@
-/* game/audio/soundmgr.c: 0x8004239C-0x800433EC. From sabishii-bit's Gauntlet decomp (game/audio/soundmgr.c), names mapped to this project's symbols. */
 #include "game/g3d/sndvoice.h"
 #include "game/audio/soundmgr.h"
 #include "game/audio/dcs.h"
 #include "game/audio/dcsdrv.h"
 #include "game/audio/adstream.h"
-/* ---- from types.h ---- */
-#ifndef TYPES_H
-#define TYPES_H
-
-typedef signed char s8;
-typedef signed short s16;
-typedef signed long s32;
-typedef signed long long s64;
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned long u32;
-typedef unsigned long long u64;
-
-typedef volatile u8 vu8;
-typedef volatile u16 vu16;
-typedef volatile u32 vu32;
-typedef volatile u64 vu64;
-typedef volatile s8 vs8;
-typedef volatile s16 vs16;
-typedef volatile s32 vs32;
-typedef volatile s64 vs64;
-
-typedef float f32;
-typedef double f64;
-typedef volatile f32 vf32;
-typedef volatile f64 vf64;
-
-typedef int BOOL;
-typedef unsigned int uint;
-typedef unsigned long size_t;
-
-#define TRUE 1
-#define FALSE 0
-
-#ifndef NULL
-#define NULL 0
-#endif
-
-#ifdef __MWERKS__
-#define DECL_SECT(name) __declspec(section name)
-#define WEAKFUNC __declspec(weak)
-#else
-#define DECL_SECT(name)
-#define WEAKFUNC
-#endif
-
-#define SECTION_INIT DECL_SECT(".init")
-
-#ifdef __MWERKS__
-#define ATTRIBUTE_ALIGN(n) __attribute__((aligned(n)))
-#else
-#define ATTRIBUTE_ALIGN(n)
-#endif
-
-#endif
-
-/* ---- end types.h ---- */
 #include "game/game/controls.h"
 
 /*
- * Sound / message-dispatch client (text 0x8004239C-0x800433EC).
+ * game/audio/soundmgr.c: .text 0x8004239C-0x800433EC (27 functions).
  *
- * A set of small "screen/query" helpers that marshal a 32-byte parameter
- * block and dispatch a numeric command to the audio/resource server via
- * dcsHandleRequest.  Also owns a deferred-callback list and the sound-test AX
- * voice bank (14 voices).  Names describe observed behaviour; exact Midway
- * identifiers are unconfirmed.
- *
- * Matching does not certify the provenance of the existing volatile stack
- * reservations and address-carrier forms. Those remain reconstruction debt.
- * The preceding initializer belongs to CRITTER; the two empty hooks between
- * it and this client belong to DBMODES (PS2 functions and Xbox module records).
+ * Client of the DCS sound driver: each sndCmd* fills the 32-byte block sIn,
+ * calls dcsHandleRequest(cmd, sIn, sOut) and returns from sOut. Command
+ * words can also be queued in sCmdQueue with a DcsResp to complete, and are
+ * sent as one cmd 0x11 by sndSysFlush. Also owns the 14 sound-test AX voices.
+ * It links where Xbox DCS_PS2.OBJ (the PS2 IOP client, aud_* functions) and
+ * DEBUGIO.OBJ do, between DBMODES and DYNGRID; none of its names is an Xbox
+ * name, they describe behaviour.
  */
 
 void* memset(void* dst, int val, u32 n);
 char* strncpy(char* dst, const char* src, u32 n);
 u32 strlen(const char* s);
 
-/* command dispatch to the sound/resource server: id + in/out param blocks */
-
-/* GameCube audio (sndvoice.c / AX / AR) */
+/* Dolphin SDK AX / AR */
 s32 AXAcquireVoice(s32 prio, s32 cb, s32 ctx);
 void AXRegisterCallback(void* cb);
 void* ARGetBaseAddress(void);
@@ -99,7 +36,6 @@ static s32 sOut[8];
 static s32 sIn[8];
 AXVPB* sVoice[14];
 
-/* small state (sdata/sbss) */
 /* .sbss 0x80344670..0x803446A0, allocated in reverse order of definition */
 s32 sReset;
 s32 sPending;
@@ -115,10 +51,6 @@ s32 sBankLock;
 u8  sSndActive;
 
 
-s32 sndSysFlush(void);         /* sndSysFlush */
-void sndSysClear(void);        /* sndSysClear */
-void sndSysSync(void);         /* sndSysSync */
-void sndTestAXCallback(void);  /* sndTestAXCallback */
 
 /* 0x8004239C */
 s32 sndSysFrameCallback(void)
@@ -189,7 +121,7 @@ s32 sndCmd16(s32 a)
     return sOut[0];
 }
 
-/* 0x80042588  register a deferred slot */
+/* 0x80042588  queue 0x55AB and a | 0xFFFF0000, then flush */
 s32 sndDeferSlot(s32 a)
 {
     sCmdQueue[sCount2++] = 0x55ab;
@@ -310,7 +242,7 @@ s32 sndCmdD(void)
     return 0;
 }
 
-/* 0x80042940  register callback pair */
+/* 0x80042940  queue count words plus a DcsResp completed by the flush */
 s32 sndRegisterPair(s32* items, s32 count, DcsResp* tag)
 {
     s32 i;
@@ -575,7 +507,8 @@ void sndTestAXCallback(void)
     dcsServiceQueue();
 }
 
-/* 0x8004318C  flush the deferred callback list */
+/* 0x8004318C  send the queued words as cmd 0x11 and complete the pending
+ * DcsResps with the status/response pairs it returns in sDefer */
 s32 sndSysFlush(void)
 {
     s32 ret = 0;
@@ -605,7 +538,7 @@ s32 sndSysFlush(void)
     return ret;
 }
 
-/* 0x80043250  clear the deferred callback list */
+/* 0x80043250  drop the queue; complete the pending DcsResps with status 0 */
 void sndSysClear(void)
 {
 
@@ -623,7 +556,9 @@ void sndSysClear(void)
     memset(sDefer, 0, 0x400);
 }
 
-/* 0x800432EC  synchronise: emit begin/end commands (0xc, 0xd) */
+/* 0x800432EC  sMode follows gControllerButtons & 0x20; on entering it,
+ * send cmds 0xc and 0xd and clear the queue. While sMode is set the sndCmd*
+ * functions skip dcsHandleRequest and read a zeroed sOut. */
 void sndSysSync(void)
 {
     s32 _fpad[4];

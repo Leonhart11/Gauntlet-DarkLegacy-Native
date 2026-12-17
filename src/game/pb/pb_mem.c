@@ -1,15 +1,15 @@
-/* game/pb/pb_mem.c: 0x800C3680-0x800C3880.
- * Xbox PB_MEM.OBJ: the scratch push-buffer allocator (pb_spr_buf_sema_id,
- * pb_spr_buf_sema_param, spaddr_mem and the pbInitMem/pbResetMem/pbSPBufMalloc
- * family). Split out of pb_objects.c: the 4 zero bytes after spaddr_mem in
- * .sdata (0x80343F34) and after pb_spr_use_freelist in .sbss (0x8034502C) are the
- * 8-byte alignment of the next TU's section start. */
+/* game/pb/pb_mem.c: Xbox PB_MEM.OBJ, .text 0x800C3680-0x800C3880 (4
+ * functions, all Xbox names): the scratch push-buffer allocator. The 4 zero
+ * bytes after spaddr_mem in .sdata (0x80343F34) and after
+ * pb_spr_use_freelist in .sbss (0x8034502C) pad this unit's sections to the
+ * next unit's 8-byte-aligned start. */
 #include "common.h"
 #include "game/pb/pb_mem.h"
 #include "game/ps2/fakelib.h"
 #include "game/pbwindow.h"
 
-/* 0x800-byte object push-buffer node (free list). */
+/* 0x800-byte push-buffer node; the free list is 8 of them laid over
+ * fake_spr_mem0 and fake_spr_mem1 (0x2000 bytes each, adjacent). */
 typedef struct Blk800 {
     struct Blk800 *next;
     u8 pad[0x7FC];
@@ -22,10 +22,10 @@ typedef struct PBGLOBAL_MEM {
 
 
 /* .sdata */
-static s32 pb_spr_buf_sema_id = -1;                               /* pb_spr_buf_sema_id */
-void *spaddr_mem[2] = {fake_spr_mem0, fake_spr_mem1};       /* spaddr_mem: ping-pong buffers */
+static s32 pb_spr_buf_sema_id = -1;
+void *spaddr_mem[2] = {fake_spr_mem0, fake_spr_mem1};       /* ping-pong buffers */
 /* .data */
-static s32 pb_spr_buf_sema_param[6] = {0, 8, 8, 0, 0, 0};            /* pb_spr_buf_sema_param */
+static s32 pb_spr_buf_sema_param[6] = {0, 8, 8, 0, 0, 0};
 /* .bss */
 u8 pb_global_mem[0x18];
 /* .sbss (reverse definition order) */

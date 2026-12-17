@@ -3,44 +3,20 @@
 
 #include "types.h"
 
-struct anodeinfo;     /* the node-description record, completed in atree.c */
-struct atreeseq;      /* one animation sequence (PDB misc.h Id=3262, 0x30);
-                       * defined in full by atree.c, which owns it, and
-                       * completed per TU by anim.c with the one field it
-                       * reads (fixpos @0x26, target 8000ECD8)            */
+struct anodeinfo;     /* Xbox anodeinfo (0x3C) = AtreeNodeDef in
+                       * game/anim/atree.h; never defined under this tag:
+                       * atree.c stores an AtreeNodeDef* into it          */
+struct atreeseq;      /* Xbox atreeseq (misc.h Id=3262, 0x30); defined in
+                       * game/anim/atree.h; anim.c and pb_diag.c define
+                       * their own copies                                  */
 
 /*
  * atree.h -- the animation-tree instance record and the two sub-records every
- * animated game object embeds.
- *
- * These three types already existed, GC-verified, inside the OWNING TU
- * (src/game/anim/atree.c); they are moved here unchanged so the consumers that
- * currently reach into them through byte cursors can name the fields.  The
- * Xbox debug PDB corroborates all three field-for-field:
+ * animated game object embeds. All three match the Xbox PDB field for field:
  *
  *   struct atree     misc.h     Id=2219  Size=0x48
  *   struct anode     misc.h     Id=3255  Size=0x28
  *   struct animinfo  graphics.h Id=3256  Size=0x38
- *
- * (An earlier lane note claimed `anode`/`animinfo` were "declared but never
- * defined in the PDB dump".  That was a search error: `anode` is in misc.h and
- * `animinfo` is in graphics.h, not misc.h.  Both are fully defined.)
- *
- * GameCube accesses that pin the layout, independent of the PDB:
- *   anode.obj     +0x00  atree.c AtreeNodeSetParent / critter.c and enemy.c
- *                        read `*(void**)anode` as the scene node handle
- *   anode.type    +0x20  critter.c CritterDamage clears `*(s32*)(anode+0x20)`
- *   anode stride  0x28   every consumer walks `anodes + i * 0x28`
- *   animinfo.animseq   +0x0E  enemy.c reads it s16 (`*(s16*)&c->sound[0x0E]`,
- *                             i.e. Critter+0x78+0x0E)
- *   animinfo.numframes +0x10  enemy.c reads Critter+0x88 as s16
- *   animinfo.frame     +0x18  enemy.c reads Critter+0x90 as f32 and truncates
- *                             it to a frame counter
- *   atree.nanodes      +0x3C  critter.c CritterNewInst / CritterInitGeo read
- *                             the node count beside `anodes`
- *   atree.firstanode   +0x40  the base those `+ i * 0x28` walks index from
- * Every one of those four Critter offsets falls exactly where this layout puts
- * the field, at the width and signedness the target load uses.
  */
 
 /* -- anode (0x28): one node of a live animation tree. -- */
@@ -81,10 +57,7 @@ typedef struct animinfo {
     /* 0x36 */ u16 stage;
 } animinfo;                        /* size 0x38 */
 
-/* -- atree (0x48): the instance an animated object embeds.  `anodeinfo` is
- *    left as an opaque pointer here: atree.c carries two different types for
- *    that record (a placeholder `char name[0x3C]` and the richer
- *    `AtreeNodeDef`, 0x3C), and picking one is a separate recovery. -- */
+/* -- atree (0x48): the instance an animated object embeds. -- */
 typedef struct atree {
     /* 0x00 */ anode* root;
     /* 0x04 */ animinfo animinfo;
@@ -97,14 +70,14 @@ typedef struct atree {
  * (Xbox animseqinfo). */
 typedef struct animseqinfo {
     /* 0x00 */ u16 type;    /* which channels are keyed, and how */
-    /* 0x02 */ u16 size;    /* bytes per key */
+    /* 0x02 */ u16 size;    /* key stride, the keysize argument of CalcAnimData */
     /* 0x04 */ u32 animidx; /* offset of the keys in the animation data */
 } animseqinfo;
 
-/* Serialized tree definition shared by AtreeInit and its callers. This is
- * the existing atree.c layout, not the unrelated match-table atreeheader.
- * Runtime identity is animinfo.animheader (+8 in an atree) versus this
- * record's animheader (+4); AtreeInitSub copies that pointer on creation. */
+/* Xbox atreeheader (misc.h Id=3300, 0x38): the tree definition AtreeMatch
+ * returns and AtreeInit takes. atree.c, critter.c and pb_diag.c also define
+ * the same record locally as `atreeheader`. AtreeInitSub copies seqheader,
+ * animheader and oanimheader into the new tree's animinfo. */
 typedef struct AtreeDefinition {
     /* 0x00 */ struct atreeseq* seqheader;
     /* 0x04 */ void* animheader;

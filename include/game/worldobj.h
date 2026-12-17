@@ -3,33 +3,15 @@
 
 #include "types.h"
 
-/* WorldObj - one node in the Gauntlet world scene-graph (Xbox "WORLD.OBJ").
- *
- * Authoritative field names + offsets come from the Xbox shell3D.pdb dump:
- *   research/xbox_symbols/misc.h  ->  "struct worldobj // Size=0x3c (Id=3253)".
- *
- * Every offset below was re-verified against the GameCube (GUNE5D) DOL asm of
- * src/game/world/world.c (WorldObjGetAllFlags, NewWorldObject, CreateWorldNode,
- * FindWORLDOBJ) via tools/gdl/fnasm.py.  The GC layout is identical to the Xbox
- * layout - same fields, same offsets, same 0x3C stride (CreateWorldNode/
- * FindWORLDOBJ index the array with `mulli ...,60`).
- *
- * GC vs Xbox notes:
- *   - flags lives at 0x10 on BOTH targets (an earlier work-order guess of
- *     "flags@0" was wrong; asm reads `lwz r0,16(r3)`).
- *   - src/game/world/world.c's local struct named 0x2C "child" and 0x2E
- *     "sibling"; that is inverted.  The asm shows 0x2E is recursed into with the
- *     current node passed as parent (= childidx) while 0x2C is iterated at the
- *     same tree level (= nextidx), matching the authoritative Xbox names used
- *     here: nextidx@0x2C, childidx@0x2E.
- *   - The struct is fully packed on both targets: every field is naturally
- *     aligned and contiguous, so no explicit padding members are required.
- */
+/* WorldObj: one object of the world scene tree (worlds.ps2 worldobj, 0x3C).
+ * Field names, types and offsets are Xbox misc.h `struct worldobj`
+ * (Id=3253, Size=0x3C); world.c recurses into childidx with the node as
+ * parent and walks nextidx at the same level. */
 
 struct mbnode; /* g3d/mb display node (opaque here) */
 
 typedef struct worldobj {
-    char           desc[16];       /* 0x00 name / strcmp key ("PSYS" etc.)    */
+    char           desc[16];       /* 0x00 name; world.c looks for "PSYS" in it */
     s32            flags;          /* 0x10 object flag word                    */
     s16            triggertype;    /* 0x14                                     */
     s8             triggerstate;   /* 0x16                                     */
@@ -40,14 +22,14 @@ typedef struct worldobj {
     s16            nextidx;        /* 0x2C next-sibling index (-1 = none)      */
     s16            childidx;       /* 0x2E first-child index (-1 = none)       */
     f32            rad;            /* 0x30 bounding radius                     */
-    s8             checked;        /* 0x34 traversal visited flag             */
+    s8             checked;        /* 0x34 Xbox name; no GC code reads it */
     s8             nocol;          /* 0x35 no-collision flag                   */
     s16            nctris;         /* 0x36 collision triangle count           */
     s32            ctriidx;        /* 0x38 collision triangle index           */
 } WorldObj;                        /* sizeof == 0x3C                          */
 
 #ifdef __MWERKS__
-/* offset-exact size guard (included by world.c and enemy.c) */
+/* size guard: fails to compile unless sizeof(WorldObj) == 0x3C */
 typedef char _worldobj_size_check[sizeof(WorldObj) == 0x3C ? 1 : -1];
 #endif
 

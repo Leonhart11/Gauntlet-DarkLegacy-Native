@@ -7,7 +7,7 @@
 extern "C" {
 #endif
 
-/* On-screen game messages (MESSAGE.OBJ). */
+/* On-screen help messages (Xbox TUTORIAL.OBJ counterpart; see message.c). */
 extern void *gMsgBoxes[4];
 extern int gMsgIndex;
 extern int gMsgDescCount;

@@ -8,10 +8,11 @@
  * the camera tuning record (level_data.camera / world_data.cameras) and the
  * boss-camera record (level_data.bosscam / world_data.bosscams).
  *
- * Field names: research/xbox_symbols/misc.h, struct camera_data (Id=3269,
- * 0x6C) and struct bosscam_data (Id=3273, 0x54).  GC widths follow the
- * accesses: gauntworld.c byte-swaps dir/pitch_dir/attcam/enemax/
- * special_radius as u16 (the Xbox declares them short).
+ * Field names and offsets: Xbox misc.h struct camera_data (Id=3269, 0x6C)
+ * and struct bosscam_data (Id=3273, 0x54). The short fields (dir,
+ * pitch_dir, attcam, enemax, special_radius) are s16 as on Xbox;
+ * gauntworld.c byte-swaps them with SwapU16. world_data is in
+ * game/world/gauntworld.h.
  */
 
 typedef struct camera_data {
@@ -44,7 +45,7 @@ typedef struct camera_data {
 } camera_data; /* 0x6C */
 
 typedef struct bosscam_data {
-    /* 0x00 */ u32 flags;          /* enum BOSSCAM_FLAGS */
+    /* 0x00 */ u32 flags;          /* Xbox enum BOSSCAM_FLAGS bits (Xbox: int) */
     /* 0x04 */ f32 maxyaw;
     /* 0x08 */ f32 cosmaxyaw;
     /* 0x0C */ f32 mindist;

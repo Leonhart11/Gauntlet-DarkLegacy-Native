@@ -1,4 +1,4 @@
-/* game/pb/pb_error.c: 0x800c1174-0x800c151c, merged from 4 single-function units. */
+/* game/pb/pb_error.c: .text 0x800C1174-0x800C151C (5 functions). */
 #include "common.h"
 #include "game/pb/pb_error.h"
 #include "game/ps2/fakelib.h"
@@ -144,7 +144,6 @@ void pbErrorDie(void) {
     }
 }
 
-/* Functions from 0x800C14F0 to 0x800C151C, found by decomp-toolkit. */
 #include "common.h"
 
 void pbResetError(void) {

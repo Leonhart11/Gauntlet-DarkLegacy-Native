@@ -9,18 +9,16 @@ extern "C" {
 
 /* --- grid geometry --- */
 typedef struct DynGridCell {
-    s16 item;  /* head index into the item list for this cell (-1 == empty) */
-    s16 enemy; /* head index into the enemy list for this cell (-1 == empty) */
+    s16 item;  /* head of this cell's gEnemies list (-1 == empty); NextGridItem */
+    s16 enemy; /* head of this cell's sItems list (-1 == empty); NextGridEnemy */
 } DynGridCell;
 
 #define DYNGRID_DIM 64
 
 /*
- * Fixed-grid candidate iterators.  The retail names are historically
- * counterintuitive: the Enemy-named pair returns indices into sItems (0xF0
- * stride), while the Item-named pair returns indices into gEnemies (0x394
- * stride).  Callers must therefore index the pool documented below, not infer
- * a pool from the function name.
+ * The Enemy-named iterators return sItems indices (0xF0 stride) and the
+ * Item-named ones gEnemies indices (0x394 stride); see dyngrid.c for why
+ * the names may be crossed.
  */
 extern DynGridCell enegrid[DYNGRID_DIM][DYNGRID_DIM];
 extern s32 itm_idx;

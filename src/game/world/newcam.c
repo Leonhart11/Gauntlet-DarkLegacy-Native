@@ -1,4 +1,3 @@
-/* game/world/newcam.c: 0x8006dc2c-0x80070a60, merged from 23 single-function units. */
 #include "common.h"
 #include "game/world/newcam.h"
 #include "game/world/camera.h"
@@ -20,134 +19,71 @@
 #include "game/game/gamemain.h"
 #include "game/world/worldcol.h"
 
-/* newcam.c -- NEWCAM.OBJ (Gauntlet Dark Legacy camera system), Matching.
+/* game/world/newcam.c: Xbox NEWCAM.OBJ, .text 0x8006DC2C-0x80070A60 (23 functions).
  *
- * Function names recovered from shell3D.pdb (NEWCAM.OBJ) and confirmed
- * behaviorally (call-graph + string + data cross-reference).  NEWCAM is the
- * "new" camera module; the older camera lives in game/world/camera.c
- * (CAMERA.OBJ).  This TU covers .text 0x8006DC2C .. 0x80070A60 (23 GC
- * functions).  The Xbox PDB lists 34 NEWCAM functions; the GC build (-O4)
- * inlined the small local helpers (LimitYawPitch/LimitTranslate/LimitDist/
- * CalcLookdir/StdCamMoveAvgArrow/CalcDestination/CamInit/StdCamStartStage/...),
- * so function order does NOT map 1:1 and reverse-order positional mapping does
- * not hold here -- names below are anchored by behavior, not position.
+ * The play camera (StdCam -> StdCamera) and the debug camera (DebugCam ->
+ * DebugCamera), both NcCamera (Xbox struct newcam). game/world/camera.c
+ * (CAMERA.OBJ) is the other camera module. All 23 names are Xbox NEWCAM.OBJ
+ * functions; the Xbox object has 34, and the 11 missing here (CalcLookdir,
+ * LimitTranslate, CamUpdate, CamMinMaxAvgPos, CamIsPlayerValid, LimitDist,
+ * StdCamAddAvgArrow, StdCamMoveAvgArrow, TransGetYawPitch, CalcDestination,
+ * StdCamStartStage) have no GC symbol; several appear below as inlines.
  *
- * The NEWCAM camera object (Xbox StdCamera/DebugCamera instances) is a large
- * struct (>= 0x1B0), DISTINCT from the CAMERA.OBJ gCameras[] type (0x18C).  The
- * live debug-camera pointer is DebugCam (DebugCam) -> DebugCamera instance
- * (DebugCamera).  Yaw is field 0xEC, pitch is field 0x104, translate accum is
- * 0xA4/0xAC.
+ *   StdCamLimitPlayerDpos  NewCamLimitPlayerDpos on StdCam [bosscam]
+ *   NewCamLimitPlayerDpos  zeroes or slides a player's move that would leave
+ *                          the view frustum; 5 if clipped, else 1 [bosscam]
+ *   StdCamUpdate           one play-camera step: history rings, yaw/pitch
+ *                          toward the nearest transmitter, CalcDist, view and
+ *                          projection; nonzero while still moving
+ *   UpdateCam              per-frame entry [main.c]: only in MG_PLAY; scripted
+ *                          state 1 runs StdCamStartUpdate, a frozen StdCam
+ *                          re-applies its projection once, else StdCamUpdate
+ *   StdCamStartUpdate      level-start move from the current view to the
+ *                          gStartTransmitter view over MAX_ZOOM_FRAMES
+ *   CurTransmitterBlink    show (arg != 0) or remove the CamAvgPosArrow arrow
+ *                          [items.c ShowCameras]
+ *   StdCamReturn           re-applies StdCam's view and projection [bosscam]
+ *   StdCamFreeze           StdCamFrozen = 1 [bosscam]
+ *   CalcDist               distance that keeps all live players in the frustum
+ *   CalcFrustrumNormals    the 4 frustum plane normals [CalcDist, bosscam]
+ *   StdCamInit             StdCam = &StdCamera, then reset and place it
+ *                          [UpdateCam, gamemain]
+ *   CamInit                place a camera at a transmitter, looking along its
+ *                          yaw/pitch toward the players
+ *   GetPlayerAvgPos        players' average or bounding-box center [bosscam, tower]
+ *   CamGetPlayerAvgPos     players' bounding-box center, clamped to the level's
+ *                          camera bounds; returns whether any player counted
+ *                          [gauntworld]
+ *   GetTransmitter         nearest trigger camera in XZ, with hysteresis [bosscam]
+ *   GetTransmitter3D       nearest trigger camera in 3D, with hysteresis
+ *   DebugCamExtract        copy the current window camera into DebugCam [main.c]
+ *   DebugCamUpdate         one debug-camera step [main.c]
+ *   LimitYawPitch          turn yaw/pitch toward a target over CAM_ROT_FRAMES
+ *   CamLookInDir           build a camera's 3x3 basis from a direction
+ *   DebugCamControlInputs  debugcam_levels bits -> debug camera motion
+ *   DebugCamInit           DebugCam = &DebugCamera, reset [pb_diag]
+ *   CamReset               zero a camera; yaw pi, zoom pi/3
  *
- * NEWCAM strings (.rodata): "CAM Y:%.0f P:%.0f D:%.2f(%.2f)  ATN:%.1f %.1f %.1f"
- * at 0x801137D0 (debug HUD), and "level_data or level_data->camera NULL" at
- * 0x80113808 (FatalError guard in CalcDist).
- *
- * -----------------------------------------------------------------------------
- * NAMING (this pass): 7 functions promoted from fn_ to shell3D.pdb names, with
- * confidence and the anchoring evidence.  Applied to config/GUNE5D/symbols.txt
- * so the names propagate to the whole disassembly and to cross-file callers.
- *
- *   0x8006ED44 StdCamFreeze          HIGH  0xC setter; sets the freeze flag
- *                                          (StdCamFrozen) to 1; CamReset clears
- *                                          it.  Size 0xC ~= Xbox 0xB. [bosscam]
- *   0x8006ED50 CalcDist              HIGH  calls CalcFrustrumNormals then loops
- *                                          the 4 players projecting each onto the
- *                                          frustum planes to find the camera-fit
- *                                          distance; FatalError "...camera NULL".
- *                                          Xbox CalcDist immediately follows
- *                                          CalcFrustrumNormals in source order.
- *   0x8006F678 GetPlayerAvgPos       MED   world-space player avg / min / max with
- *                                          a mode selector + default fallback;
- *                                          leaf, called by bosscam x4 / tower x2.
- *   0x8006F8F0 CamGetPlayerAvgPos    MED   player-center in camera space (matrix
- *                                          transform via MBWorldToScreen/B53B4),
- *                                          clamped to level camera bounds, returns
- *                                          found-bool; used by the mode-updaters
- *                                          + gamemain/boss (camera look-at target).
- *   0x800704EC DebugCamControlInputs HIGH  reads the input bitmask (debugcam_levels)
- *                                          and drives the debug camera yaw/pitch/
- *                                          translate via sin/cos * speed.  Size
- *                                          0x444 ~= Xbox 0x41F. [DebugCamUpdate]
- *   0x80070930 DebugCamInit          MED-HI sets DebugCam = &DebugCamera, CamReset,
- *                                          marks active (newcam_inited=1) [pb_diag]
- *   0x80070968 CamReset              HIGH  zeroes the whole camera working set
- *                                          (matrix/pos/vel/target/history) and
- *                                          restores defaults; global helper called
- *                                          by 9 objects (bosscam, pb, internal).
- *
- * .text map (addr / symbol / size / behavior / [callers]):
- *   0x8006DC2C StdCamLimitPlayerDpos          0x38  public wrapper: load global cam ptr
- *                                          (StdCam), tail into NewCamLimitPlayerDpos
- *                                          [bosscam]  (frustum-clip query)
- *   0x8006DC64 NewCamLimitPlayerDpos          0x2D0 frustum point-clip test: dot a point
- *                                          against 4 plane normals (cam+164/+224),
- *                                          3-iteration classify loop [bosscam,+wrapper]
- *   0x8006DF34 StdCamUpdate          0x5E8 shared core cam update; draws the "CAM Y:"
- *                                          debug HUD; calls CalcDist/LimitYawPitch/
- *                                          CamGetPlayerAvgPos/DoShake/MBWindowProjection
- *                                          (candidate: CamUpdate core)
- *   0x8006E51C UpdateCam            0x138 TOP-LEVEL camera-update dispatcher:
- *                                          branches to StdCamInit / StdCamStartUpdate /
- *                                          StdCamUpdate by camera mode [game/sys/main]
- *   0x8006E654 StdCamStartUpdate          0x5C4 mode-specific cam update; CamReset;
- *                                          pbUpdateMatricies/DoShake [dispatcher]
- *   0x8006EC18 CurTransmitterBlink          0xBC  toggle debug-overlay blit
- *                                          (handle CamAvgPosArrow) [game/world/items]
- *   0x8006ECD4 StdCamReturn          0x70  small projection helper
- *                                          (MBWindowProjection) [bosscam]
- *   0x8006ED44 StdCamFreeze         0xC   set freeze flag -> StdCamFrozen [bosscam]
- *   0x8006ED50 CalcDist             0x248 camera-fit distance from players+frustum;
- *                                          calls CalcFrustrumNormals [StdCamUpdate]
- *   0x8006EF98 CalcFrustrumNormals  0x1D4 build 4 frustum plane normals from the
- *                                          camera basis vectors scaled by tan(FOV)
- *                                          [bosscam, level-setup]
- *   0x8006F16C StdCamInit          0x2AC per-frame cam update (pbUpdateMatricies);
- *                                          calls StdCamUpdate/F418/CamGetPlayerAvgPos/
- *                                          FCDC/CamReset  (candidate: CamUpdate)
- *   0x8006F418 CamInit          0x260 cam sub-update (DoShake/MBWindowProjection)
- *   0x8006F678 GetPlayerAvgPos      0x278 world-space player avg/min/max [bosscam,tower]
- *   0x8006F8F0 CamGetPlayerAvgPos   0x2BC camera-space player center [gamemain,boss,int]
- *   0x8006FBAC GetTransmitter          0x130 calls fqdist [bosscam]
- *   0x8006FCDC GetTransmitter3D          0x154 calls MBTreeSetAlpha [internal]
- *   0x8006FE30 DebugCamExtract          0xEC  camera+projection setup (CamReset + proj
- *                                          params gMBCurWindow) [game/sys/main]
- *   0x8006FF1C DebugCamUpdate          0x228 debug-camera update path; "CAM Y" HUD;
- *                                          calls CamReset/DebugCamControlInputs;
- *                                          DoShake [game/sys/main x2]
- *                                          (candidate: DebugCamUpdate)
- *   0x80070144 LimitYawPitch          0x1FC pure matrix/vector math (no calls) [StdCamUpdate]
- *   0x80070340 CamLookInDir         0x1AC shared cam helper (SlowNormalVector/BE8C8);
- *                                          5 internal callers (all mode-updaters)
- *   0x800704EC DebugCamControlInputs 0x444 input -> debug cam motion (sin/cos) [DebugCamUpdate]
- *   0x80070930 DebugCamInit         0x38  DebugCam=&DebugCamera; CamReset [pb_diag]
- *   0x80070968 CamReset             0xF8  reset camera working set to defaults
- *                                          (highest caller: 9 objs)
- *
- * Status: all 23 functions are byte-identical to the retail code and the unit
- * is linked (Matching).  The .rodata (zero look template + two strings), .bss (the two
- * static cameras) and .sdata2 (literal pool) of this TU are produced by the
- * compiler from the definitions and literals in this file.
+ * .rodata: sZeroLook, then the "CAM Y:" debug HUD format (lbl_801137D0) and
+ * CalcDist's FatalError text (lbl_80113808).
  */
 
 
 typedef NcVec3 Vec3;
 
 
-/*
- * Player record view (subset the camera reads).  Full record is game/player.h
- * Player (0x335C, base gPlayers, stride 0x335C).  Local view keeps newcam
- * self-contained; offsets verified against the target asm.
- */
+/* View of Player (game/game/player.h, 0x335C): the fields the camera reads.
+ * 0x14..0x74 of Player is an OBJGRP (worldmat, attn_pos, coll_pos). */
 typedef struct NcPlayer {
     u8  _000[0x044];
-    f32 pos[3];        /* 0x044 world position (x,y,z) */
+    f32 pos[3];        /* 0x044 world position (OBJGRP worldmat[3]) */
     u8  _050[0x054 - 0x050];
-    f32 campos[3];     /* 0x054 camera-follow target */
+    f32 campos[3];     /* 0x054 OBJGRP attn_pos: camera follow point */
     u8  _060[0x064 - 0x060];
-    Vec3 clip_pos;     /* 0x064 collision origin used by camera clipping */
+    Vec3 clip_pos;     /* 0x064 OBJGRP coll_pos: origin NewCamLimitPlayerDpos clips */
     u8  _070[0x0DC - 0x070];
-    f32 altpos[3];     /* 0x0DC alternate follow target (when flag 0x964 bit26 set) */
-    s32 state;         /* 0x0E8 1=active 4=(also camera-tracked) */
+    f32 altpos[3];     /* 0x0DC GetPlayerAvgPos uses it instead of campos when ncflags & 0x20 */
+    s32 state;         /* 0x0E8 CalcDist/CamGetPlayerAvgPos count states 1 and 4, GetPlayerAvgPos only 1 */
     u8  _0EC[0x850 - 0x0EC];
     f32 collision_radius; /* 0x850 */
     f32 collision_height; /* 0x854 */
@@ -156,80 +92,34 @@ typedef struct NcPlayer {
     u8  _8B8[0x8CC - 0x8B8];
     f32 camera_floor_y; /* 0x8CC */
     u8  _8D0[0x964 - 0x8D0];
-    s16 ncflags;       /* 0x964 bit26 selects altpos and excludes from GetPlayerAvgPos */
+    s16 ncflags;       /* 0x964 Player hud_flags; 0x20 (attached) excludes the player from CalcDist/CamGetPlayerAvgPos and selects altpos in GetPlayerAvgPos */
     u8  _966[0x335C - 0x966];
 } NcPlayer;            /* 0x335C */
 
-/* ----- module globals (NEWCAM.OBJ .bss/.data; label names from the disasm) --- */
-/* PDB/PS2 file-static cameras; GC init references and adjacent 0x1B0 extents agree. */
-static NcCamera  DebugCamera;      /* DebugCamera instance */
-static NcCamera  StdCamera;      /* StdCamera instance */
+/* .bss (Xbox NEWCAM.OBJ statics) */
+static NcCamera  DebugCamera;
+static NcCamera  StdCamera;
 
-/* seed vector for YawVec3 (a fixed unit direction). */
-
-/* ----- external helpers (G3D math layer) ----- */
+/* MSL tan (s_tan.c) and the f32 cos/sin of sincos.c; __frsqrte is the intrinsic. */
 extern double tan(double);
 extern f32 cos(f32);
 extern f32 sin(f32);
 extern double __frsqrte(double);
-/* rotate/derive a unit vector from a constant seed. */
-/* transform a point through the current matrix stack (dst <- M * src). */
-
-
-/* MB scene-tree node ops + the level-arrow blit factory (world/items.c). */
-
 typedef struct NcBlk16 { u32 w[4]; } NcBlk16;
-static const NcBlk16 sZeroLook = {{0, 0, 0, 0}};  /* 16-byte zero look template */
-
-/* copy a 3x3 (row-major) basis; GetYawPitch derives a look basis from 3 vecs. */
-
-/* normalize a Vec3 in place, returning its original length (ps2/ml_fmath.c). */
-
-/* The low half of the 64-bit debug flag word is labeled sFlags in
- * the target. Use the same wide view as the other debug consumers. */
-
-/* gZAxis (up ref: looking up) declared above for CurTransmitterBlink */
-
-void CamReset(NcCamera* cam);   /* defined below; forward decl for early callers */
-
-/*
- * Level camera-bounds record (Xbox misc.h camera_data, Id=3269, size 0x6C;
- * research/xbox_symbols/misc.h:28176).  Only the fields this TU reads are
- * verified here; each field's byte offset was cross-checked against this
- * unit's own target displacements via fnasm.py before adoption (see the
- * de-fakematch attempt record for the per-field evidence):
- *   minpitch @0x08 -- GetPlayerAvgPos/CamGetPlayerAvgPos never touch it, but
- *                      StdCamInit/CamInit/StdCamUpdate read it at
- *                      lwz+lfs 8(r3) off gCurLevel->camera (0x60/0x60).
- *   min[3]   @0x0C, max[3] @0x18 -- GetPlayerAvgPos/CamGetPlayerAvgPos clamp
- *                      loops read lfs 12(r6)/24(r6) off camera+k*4.
- *   minrad   @0x2C, maxrad @0x30 -- StdCamInit/CamInit read
- *                      lfs 44(r4)/48(r4) off gCurLevel->camera; CalcDist's
- *                      already-matched body reads the same two fields.
- * The full layout now lives in game/worlddata.h (shared with gauntworld.c).
- */
-/* The record itself is camera_data in game/worlddata.h (full Xbox layout). */
-
-/* level_data (Xbox: level record); +0x60 = the active camera_data* (bounds).
- * Field verified via fnasm.py: `lwz r0,96(r5)` off gCurLevel in every
- * function below that dereferences it. */
-typedef struct NcLevelData {
-    u8 pad_00[0x60];
-    camera_data* camera;    /* 0x60 */
-} NcLevelData;
+static const NcBlk16 sZeroLook = {{0, 0, 0, 0}};  /* zero position passed to add_arrow for CamAvgPosArrow */
 
 /* .sdata (definition order) */
-s32 CAM_HIST_SIZE = 9; /* consecutive successful camera updates required */
+s32 CAM_HIST_SIZE = 9; /* history ring length; also the stationary updates CalcDestination waits for */
 s32 MAX_ZOOM_FRAMES = 10;
 f32 ZOOM_ADJUST = 10.0f;
 f32 MAX_ZOOM_ADJUST = 4.0f;
 s32 ADJUST_SPF = 1;
-f32 ADJUST_MAX_RAD = 0.9375f; /* max-distance scale (0.9375) */
+f32 ADJUST_MAX_RAD = 0.9375f; /* scales camera_data maxrad in StdCamUpdate */
 f32 ADJUST_MAX_RAD_1PLAYER = 0.8f;
-s32 CAM_ROT_FRAMES = 50; /* interpolation frame count (divisor) */
-f32 CAM_EPSILON = 0.0001f; /* maximum camera-correction slope */
-s32 CurTransmitter = -1; /* current selection (2D XZ selector) */
-s32 Cur3DTransmitter = -1; /* active marker index (also the 3D selector) */
+s32 CAM_ROT_FRAMES = 50; /* LimitYawPitch turns over this many frames */
+f32 CAM_EPSILON = 0.0001f; /* NewCamLimitPlayerDpos drops a slid move with |vel.n| > CAM_EPSILON*|vel| */
+s32 CurTransmitter = -1; /* GetTransmitter (XZ) choice */
+s32 Cur3DTransmitter = -1; /* GetTransmitter3D choice; its arrow blinks */
 f32 spfmul = 0.5f; /* debug-camera speed ramp factor */
 
 /* .sbss (emitted in reverse definition order) */
@@ -238,47 +128,12 @@ s32       camPerformanceTest;
 u32       oldlevels; /* previous input bitmask (accel ramp) */
 u32       debugcam_levels; /* debug-camera input bitmask */
 s32       debugcam_mode; /* debug-camera controls enable */
-s32       newcam_inited; /* debug-camera active flag */
-void*     CamAvgPosArrow; /* the debug-overlay arrow node handle */
+s32       newcam_inited; /* DebugCam set up */
+void*     CamAvgPosArrow; /* debug arrow at the players' center (CurTransmitterBlink) */
 u8        curTransAlpha;
 s32       ZOOM_FRAMES;
 NcCamera* StdCam;
 NcCamera* DebugCam; /* pointer to the live debug camera */
-
-/*
- * CalcFrustrumNormals -- given the camera look basis (fwd/right/up packed as a
- * Vec3 at *look) and a field-of-view angle, build the four view-frustum edge
- * directions (fwd +/- right*tanH +/- up*tanV) and store their pairwise cross
- * products (the inward plane normals) into out[0..3].
- *
- * Structural reconstruction (NonMatching): the shipped code fuses the scaling
- * and cross products with fmsubs and reads the two half-FOV tangents from the
- * NewCam projection block (gMBCurWindow +0x1C/+0x20).
- */
-
-/* TU-local declarations; definitions follow retail code order. */
-s32 LimitYawPitch(f32 targetYaw, f32 targetPitch, NcCamera* cam);
-void CamLookInDir(f32* dir, NcCamera* camera);
-s32 UpdateCam(void);
-Transmitter* GetTransmitter(f32* pos);
-Transmitter* GetTransmitter3D(f32* pos);
-void DebugCamExtract(void);
-s32 DebugCamUpdate(void);
-void CurTransmitterBlink(s32 idx);
-void StdCamReturn(void);
-void CamReset(NcCamera* cam);
-void StdCamFreeze(void);
-void DebugCamInit(void);
-f32 GetPlayerAvgPos(f32* avg, f32* outMin, f32* outMax, s32 mode);
-s32 CamGetPlayerAvgPos(f32* out, s32 flags);
-void StdCamInit(s32 initialise);
-void CamInit(NcCamera* cbase, Transmitter* target);
-void CalcFrustrumNormals(Vec3* look, Vec3* unused, NcPlane* out, f32 fov);
-f32 CalcDist(Vec3* look, Vec3* point, NcPlane* planes, f32 fov, f32 current);
-s32 StdCamUpdate(NcCamera* cam);
-void StdCamStartUpdate(void);
-void DebugCamControlInputs(void);
-
 
 s32 StdCamLimitPlayerDpos(NcPlayer* player, f32* vel, s32 slide) {
     return NewCamLimitPlayerDpos(StdCam, player, vel, slide);
@@ -291,15 +146,14 @@ s32 NewCamLimitPlayerDpos(NcCamera *cam, NcPlayer *obj, f32 *vel, s32 slide) {
     f32 end[3];
     f32 hit[3];
     f32 n[3];
-    f32 pl[3]; /* unused vector local (stack slot below n) */
+    f32 pl[3]; /* frame space: removing it shrinks the frame by 16 */
     f32 *pos;
     f32 vy;
     s32 ret;
     s32 i;
     f32 *ap;
 
-    /* camera eye = attention - direction * dist; cam is read directly so only
-     * the first load keeps the incoming r3 (ap below reuses r3). */
+    /* c = camera eye = attention - direction * dist_current */
     vy = vel[1];
     c[0] = cam->direction.x * -cam->dist_current + cam->attention.x;
     c[1] = cam->direction.y * -cam->dist_current + cam->attention.y;
@@ -572,9 +426,9 @@ s32 UpdateCam(void) {
 
 #pragma push
 
-/* NEWCAM's convergence helper is outlined on PS2/Xbox and inlined
- * into both GC startup paths. Stop after enough stationary updates or 100
- * total attempts, updating the projection matrices after each camera tick. */
+/* Xbox CalcDestination (an outlined local there; inlined here, and copied as
+ * CalcDestinationInit for StdCamInit): run StdCamUpdate until CAM_HIST_SIZE
+ * updates in a row report no movement, at most 100 times. */
 static inline void CalcDestination(NcCamera* camera)
 {
     s32 result;
@@ -600,11 +454,12 @@ static inline void CalcDestination(NcCamera* camera)
 /*
  * StdCamStartUpdate -- scripted-camera-path update (UpdateCam's gGameMode 0x4010
  * sub-state 1).  On the first frame (ZOOM_FRAMES == MAX_ZOOM_FRAMES) it builds a
- * scratch camera at the active transmitter, converges it, and derives the
+ * scratch camera at gStartTransmitter, converges it, and derives the
  * per-frame yaw/pitch/distance/attention rates to walk the live camera over
  * MAX_ZOOM_FRAMES frames; every frame it integrates those rates, re-rings the
- * history, and pushes the result out.  When the countdown expires it
- * re-converges (9 ticks), clears the scripted state, and stops the path.
+ * history, and pushes the result out.  When ZOOM_FRAMES reaches 0 it
+ * runs 9 more StdCamUpdate ticks and clears level_intro_state and
+ * gScriptedCameraState.
  * [caller: UpdateCam]
  */
 /* needs #pragma opt_propagation off: without it StdCamStartUpdate places tmp at sp+64 instead of sp+60, copies StdCam via r4 before r29, and stores 0 to level_intro_state/gScriptedCameraState from r4 after the ZOOM_FRAMES store ; no pragma-free source found */
@@ -778,7 +633,6 @@ void StdCamReturn(void) {
     }
 }
 
-/* Functions from 0x8006ED44 to 0x8006ED50, found by decomp-toolkit. */
 void StdCamFreeze(void) {
     StdCamFrozen = 1;
 }
@@ -859,6 +713,10 @@ f32 CalcDist(Vec3 *a, Vec3 *b, NcPlane *planes, f32 angle, f32 z) {
     return best + MAX_ZOOM_ADJUST;
 }
 
+/* pos is the look direction, angle the camera yaw: v = gNegXAxis turned by
+ * -yaw (right), c = pos x v (up); scaled by tan(hviewang/2) and
+ * tan(vviewang/2) of gMBCurWindow they give the 4 frustum edge directions,
+ * whose neighbouring cross products are the plane normals. */
 void CalcFrustrumNormals(Vec3 *pos, Vec3 *unused, NcPlane *out, f32 angle) {
     Vec3 v;
     Vec3 c;
@@ -1082,7 +940,6 @@ void CamInit(NcCamera *cam, Transmitter *src) {
     cam->attention.z = cam->direction.z * cam->distance + cam->position.z;
 }
 
-/* Functions from 0x8006F678 to 0x8006F8F0, found by decomp-toolkit. */
 f32 GetPlayerAvgPos(f32 *out, f32 *outMin, f32 *outMax, s32 mode) {
     f32 count;
     f32 min[3];
@@ -1379,7 +1236,6 @@ s32 DebugCamUpdate(void) {
     return 1;
 }
 
-/* Functions from 0x80070144 to 0x80070340, found by decomp-toolkit. */
 
 static inline f64 wrapAngle(f64 a) {
     if (a > 3.141592654) {
@@ -1457,7 +1313,7 @@ void CamLookInDir(f32 *dir, NcCamera *camera) {
 void DebugCamControlInputs(void) {
     f32 t;
     f32 s0, c0, s1, c1;
-    f32 move[4]; /* unused, but the original frame has room for them */
+    f32 move[4]; /* frame space: removing it shrinks the frame by 16 */
     f32 rot[4];
 
     t = (gClockFrameStep > 0.0333) ? gClockFrameStep : 0.0333;
@@ -1537,7 +1393,6 @@ void DebugCamInit(void) {
     newcam_inited = 1;
 }
 
-/* Functions from 0x80070968 to 0x80070A60, found by decomp-toolkit. */
 
 void CamReset(NcCamera *p) {
     s32 i;
