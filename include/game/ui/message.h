@@ -11,7 +11,7 @@ extern "C" {
 /* Screen saver, inventory panels, fire scroll and modal message boxes (Xbox MESSAGE.OBJ). */
 extern int messagebox_state;
 extern s32 gSoftResetPending;
-extern s32 menu_on;          /* PS2 menu.c debug-menu flag; read by camera.c, items.c, player.c, shop.c, tower.c; no code writes it */
+extern s32 menu_on;          /* PS2 menu.c debug-menu flag; read by camera.c, items.c, player.c, shop.c, tower.c; no GC code writes it */
 extern u32 saver_timer;
 extern s32 old_optmenu_active;
 extern mbnode *saverroot;
@@ -48,12 +48,12 @@ extern f32 gMemCardMsgScale;
 void ScreenSaver(void);
 
 /* inventory panels */
-void init_panel_blits(s32 plr);
 void init_inventory_panel(s32 i);
-s32 draw_inventory_panel(s32 plr);
 void end_inventory_panel(s32 i);
-void draw_panels(void);
+s32 draw_inventory_panel(s32 plr);
+void remove_inventory_panel(s32 i);
 void draw_fullscreen_inventory(void);
+void end_fullscreen_inventory(void);
 void print_n_of_m(s32 idx, s32 cnt, s32 max, s32 panel_xp, u32 fade);
 
 /* fire scroll */

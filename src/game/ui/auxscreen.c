@@ -480,10 +480,10 @@ s32 hide_rune_stones(void *atree) {
 
 void calc_good_wiz_attn(s32 init, s32 newattn) {
     f32 delta;
-    f32 max;
+    f32 maxdyaw;
     s32 i;
     f32 pad[4];
-    f32 v[3];
+    f32 pyr[3];
     f32 d[3];
     Player *p;
 
@@ -507,19 +507,19 @@ void calc_good_wiz_attn(s32 init, s32 newattn) {
     d[2] = p->pos[2] - gGoodWiz.worldmat[14];
     delta = atan2(d[0], d[2]) - good_wiz_yaw;
     if (init == 0) {
-        max = 1.570796327 * SPF;
-        if (delta > max) {
-            delta = max;
+        maxdyaw = 1.570796327 * SPF;
+        if (delta > maxdyaw) {
+            delta = maxdyaw;
         }
-        if (delta < -max) {
-            delta = -max;
+        if (delta < -maxdyaw) {
+            delta = -maxdyaw;
         }
     }
     good_wiz_yaw += delta;
-    v[0] = 0.0f;
-    v[1] = good_wiz_yaw;
-    v[2] = 0.0f;
-    CreatePYRMatrix(gGoodWiz.worldmat, v);
+    pyr[0] = 0.0f;
+    pyr[1] = good_wiz_yaw;
+    pyr[2] = 0.0f;
+    CreatePYRMatrix(gGoodWiz.worldmat, pyr);
     UpdateObjWorldMat((OBJGRP*)gGoodWiz.worldmat);
 }
 
@@ -656,37 +656,37 @@ s32 CaptionTextSub(char *text, s32 font, s32 iframe, s32 y, f32 scale)
   char c;
   char *start;
   char *p;
-  f32 lineh = 32.0f;
-  f32 room = iframe - caption_startframe;
-  f32 charw = 1.75f;
+  f32 dy = 32.0f;
+  f32 frame = iframe - caption_startframe;
+  f32 dframe = 1.75f;
   if (text == ((void *) 0))
   {
     return -1;
   }
-  if (room < 0.0)
+  if (frame < 0.0)
   {
-    room = 0.0f;
+    frame = 0.0f;
   }
   if (language == 1)
   {
-    charw = 5.5f;
+    dframe = 5.5f;
   }
-  lineh *= scale;
+  dy *= scale;
   tempbuf[0] = 0;
   strcpy(textbuf, text);
   p = textbuf;
   start = p;
   FontSetShadowColor(0);
-  while ((game_mode != 0x8002) && (room > 0.0))
+  while ((game_mode != 0x8002) && (frame > 0.0))
   {
     char *q = p;
     c = *(q++);
     switch (c)
     {
       case '\r':
-        room -= 30.0;
+        frame -= 30.0;
         tempbuf[n] = 0;
-        if (room < 0.0f)
+        if (frame < 0.0f)
         {
           break;
         }
@@ -706,22 +706,22 @@ s32 CaptionTextSub(char *text, s32 font, s32 iframe, s32 y, f32 scale)
         {
           DrawTextKeepScale(0x100 - (FontStringWidth(tempbuf, font, scale) >> 1), y, font | 0x100, 0xFFFFFF, scale, tempbuf);
         }
-        y = y + lineh;
+        y = y + dy;
         start = q;
         n = 0;
         tempbuf[0] = 0;
         break;
 
       case '\t':
-        room -= 5.0;
+        frame -= 5.0;
         break;
 
       case ',':
       case '.':
-        room -= 2.0f;
+        frame -= 2.0f;
 
       default:
-        room -= charw;
+        frame -= dframe;
         tempbuf[n++] = c;
         break;
     }

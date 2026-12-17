@@ -524,9 +524,9 @@ void write_text(void)
     int centerY;
     int lineHeight;
     int playerClass;
-    int playerWorld;
+    int alttype;
     u32 oldflags;
-    char* text;
+    char* txp;
     char* classtext;
     char* worldText;
     char* specialWorldText;
@@ -538,34 +538,34 @@ void write_text(void)
     int msg;
     int idx;
     int scratch[6];
-    u32 color;
+    u32 pcolor;
     u32 stackPad;
 
     desc = &helptab[help_num];
     centerY = help_y | 0x1000;
     playerClass = gPlayers[help_player].character;
-    playerWorld = gPlayers[help_player].class_id;
+    alttype = gPlayers[help_player].class_id;
 
     if (((game_mode & MODE_GROUP_ATTRACT) == 0 || exit_attract == 0) && desc->msg >= 0) {
         oldflags = MBSetFontFlags(0x02000000);
         if (help_num == 0x65 && help_lv >= 10) {
         lv10 = help_lv / 10;
         if (help_lv == 99) {
-            text = GetStringText(0x15, 0, (s32 *)&color);
+            txp = GetStringText(0x15, 0, (s32 *)&pcolor);
         } else {
-            text = GetStringListText(0, playerClass, lv10 >> 1, (s32 *)&color);
+            txp = GetStringListText(0, playerClass, lv10 >> 1, (s32 *)&pcolor);
         }
-        worldText = GetStringText(2, playerWorld, (s32 *)scratch);
+        worldText = GetStringText(2, alttype, (s32 *)scratch);
         classtext = GetStringText(3, playerClass, 0);
         lineHeight = StringTextHeight(0x18, 0, 2, 1.0f) + 2;
 
         if (language == 1) {
-            worldWidth = StringTextWidth(2, playerWorld, 1.0f);
+            worldWidth = StringTextWidth(2, alttype, 1.0f);
             classWidth = StringTextWidth(3, playerClass, 1.0f);
             labelWidth = StringTextWidth(0x18, 0, 1.0f);
             x = help_x - (worldWidth + 10 + classWidth + 10 + labelWidth) / 2;
             labelWidth = centerY - lineHeight;
-            DrawStringText(x, labelWidth, -1, help_color, 2, playerWorld);
+            DrawStringText(x, labelWidth, -1, help_color, 2, alttype);
             worldWidth = x + worldWidth;
             DrawStringText(worldWidth + 10, labelWidth, -1, help_color, 3, playerClass);
             DrawStringText(worldWidth + 10 + classWidth + 10, labelWidth, -1, help_color,
@@ -586,7 +586,7 @@ void write_text(void)
             worldWidth = help_x - (labelWidth + 0x10) / 2;
             SetDrawStringScale(1.25f);
             x = centerY + lineHeight;
-            DrawStringText(worldWidth, x + 2, color,
+            DrawStringText(worldWidth, x + 2, pcolor,
                            help_color, msg, idx);
             RestoreDrawStringScale();
             DrawStringText(worldWidth + numberWidth + 0x10, x, -1,
@@ -597,15 +597,15 @@ void write_text(void)
             DrawStringText(-help_x, centerY, -1, help_color,
                            0x18, 1);
             DrawStringText(-help_x, centerY + lineHeight, -1,
-                           help_color, 0x18, 2, help_lv, text);
+                           help_color, 0x18, 2, help_lv, txp);
         }
         } else if (help_num == 0x22) {
             DrawStringTextMLines(-help_x, centerY, 2, -1,
                                  help_color, desc->msg, help_lv);
         } else if (help_num == 0x32 || help_num == 0x59 ||
                    help_num == 0x5D) {
-            specialWorldText = GetStringText(2, playerWorld, 0);
-            text = GetStringText(3, playerClass, 0);
+            specialWorldText = GetStringText(2, alttype, 0);
+            txp = GetStringText(3, playerClass, 0);
             lineHeight = StringTextHeight(desc->msg, 0, 2, 1.0f) + 2;
             lineHeight >>= 1;
             if ((gPlayers[help_player].flags & 0x400) != 0 &&
@@ -615,7 +615,7 @@ void write_text(void)
             } else {
                 DrawStringText(-help_x, centerY - lineHeight,
                                help_font, help_color, desc->msg, 0,
-                               specialWorldText, text);
+                               specialWorldText, txp);
             }
             DrawStringText(-help_x, centerY + lineHeight,
                            help_font, help_color, desc->msg, 1);

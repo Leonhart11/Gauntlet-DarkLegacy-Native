@@ -24,7 +24,7 @@ extern s32 save_file_size;
 extern s32 sel_attr_lvl_font;
 extern s32 select_load_done;
 extern s32 sel_msg_font;
-extern s32 lbl_80344BC8; /* only zeroed, never read; Xbox name by .bss position */
+extern s32 prev_world; /* only zeroed; PS2 init_player_select stores 0 to prev_world (Xbox: enum WAVETYPE) between InitHelp and init_targets */
 extern s32 sel_attr_pos[2];
 extern s32 sel_attr_text_font;
 extern f32 sel_attr_text_scale;

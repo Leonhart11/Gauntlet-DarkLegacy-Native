@@ -245,7 +245,7 @@ s32 sel_vmumsg_dy = -8;
 s8 letter[4] = { 'A', 'B', 'C', 'D' };
 
 /* .sbss (MWCC lays these out in reverse definition order) */
-s32 lbl_80344BC8;
+s32 prev_world;
 s32 sel_msg_font;
 s32 select_load_done; /* 1 once SelectLoadDone has seen the select model load finish */
 s32 sel_attr_lvl_font;
@@ -280,7 +280,7 @@ static inline s32 useable_class(Player *pp, s32 cls) {
     return FALSE;
 }
 
-static inline f32 pulseScale80090D6C(s32 t) {
+static inline f32 sel_pulse_scale(s32 t) {
     if (t >= 0x20) {
         t = 0x20 - (t & 0x1F);
     }
@@ -291,7 +291,7 @@ static inline f32 pulseScale80090D6C(s32 t) {
  * timer). Returns how many are still mid-animation (modes 2 and 4-7; mode 3 pulses forever). */
 s32 serve_blits(s32 pnum) {
     s32 i;
-    s32 count = 0;
+    s32 res = 0;
     MBBlit *obj;
 
     for (i = 0; i < 11; i++) {
@@ -306,20 +306,20 @@ s32 serve_blits(s32 pnum) {
             break;
         case 3: {
             MBRomTexture *tex = MBRomTexPtr(obj->tex_idx);
-            s32 w = tex->width;
-            s32 h = tex->height;
+            s32 wd = tex->width;
+            s32 ht = tex->height;
             f32 scale;
 
             sel_bg[pnum][i].timer = (sel_bg[pnum][i].timer + 1) & 0x3F;
-            scale = pulseScale80090D6C(sel_bg[pnum][i].timer);
+            scale = sel_pulse_scale(sel_bg[pnum][i].timer);
             {
-                s32 nw = w * scale;
-                s32 nh = h * scale;
+                s32 swd = wd * scale;
+                s32 sht = ht * scale;
                 BlitPlacement *s = &sel_bg_pos[i];
 
-                MBBlitSetPos(obj, s->x - nw / 2 + sel_xpos[pnum],
-                            s->y - nh / 2, s->scale);
-                MBBlitSetSize(obj, nw, nh);
+                MBBlitSetPos(obj, s->x - swd / 2 + sel_xpos[pnum],
+                            s->y - sht / 2, s->scale);
+                MBBlitSetSize(obj, swd, sht);
             }
             break;
         }
@@ -344,7 +344,7 @@ s32 serve_blits(s32 pnum) {
             } else {
                 MBBlitSetHide(obj, 0);
             }
-            count++;
+            res++;
             break;
         }
         case 6:
@@ -366,37 +366,37 @@ s32 serve_blits(s32 pnum) {
                 sel_bg[pnum][i].timer = 0;
                 MBBlitSetHide(obj, 1);
             }
-            count++;
+            res++;
             break;
         }
         case 4: {
             s32 t;
             s32 v;
             MBRomTexture *tex;
-            s32 w;
-            s32 h;
+            s32 wd;
+            s32 ht;
             f32 scale;
 
             t = (sel_bg[pnum][i].timer += vb_elapsed) >> 1;
             tex = MBRomTexPtr(obj->tex_idx);
             v = t * t;
-            w = tex->width;
-            h = tex->height;
+            wd = tex->width;
+            ht = tex->height;
             scale = (0x100 - v) / 256.0f;
             {
-                s32 nw = w * scale;
-                s32 nh = h * scale;
+                s32 swd = wd * scale;
+                s32 sht = ht * scale;
 
-                MBBlitSetPos(obj, w / 2 + sel_bg_pos[i].x - nw / 2 + sel_xpos[pnum],
-                            h / 2 + sel_bg_pos[i].y - nh / 2, sel_bg_pos[i].scale);
-                MBBlitSetSize(obj, nw, nh);
+                MBBlitSetPos(obj, wd / 2 + sel_bg_pos[i].x - swd / 2 + sel_xpos[pnum],
+                            ht / 2 + sel_bg_pos[i].y - sht / 2, sel_bg_pos[i].scale);
+                MBBlitSetSize(obj, swd, sht);
             }
             if (v >= 0x100) {
                 sel_bg[pnum][i].mode = 0;
                 sel_bg[pnum][i].timer = 0;
                 MBBlitSetHide(obj, 1);
             }
-            count++;
+            res++;
             break;
         }
         case 5: {
@@ -415,12 +415,12 @@ s32 serve_blits(s32 pnum) {
                 sel_bg[pnum][i].mode = 0;
                 sel_bg[pnum][i].timer = 0;
             }
-            count++;
+            res++;
             break;
         }
         }
     }
-    return count;
+    return res;
 }
 
 void setup_tex(s32 pnum, s32 idx, s32 mbflags, s32 hide, const char *fmt, ...) {
@@ -518,7 +518,7 @@ void init_player_select(s32 fromtower)
     if (fromtower == 0) {
         InitHelp();
     }
-    lbl_80344BC8 = 0;
+    prev_world = 0;
     init_targets();
     psel_load_audio = 0;
     if (fromtower != 0) {
@@ -677,7 +677,7 @@ substate:
         break;
     }
 }
-static inline void drawText8008FFF0(s32 x, s32 y, s32 font, char* text, f32 scale) {
+static inline void draw_white_text(s32 x, s32 y, s32 font, char* text, f32 scale) {
     DrawTextKeepScale(x, y, font, 0xFFFFFF, scale, text);
 }
 
@@ -751,14 +751,14 @@ void update_class_attr(s32 ii) {
                         if (best == i) {
                             DrawGlowText(scale, x, y - 2, name);
                         } else {
-                            drawText8008FFF0(x, y - 2, 6, name, scale);
+                            draw_white_text(x, y - 2, 6, name, scale);
                         }
                         x = sel_attr_pos[0] + sel_xpos[ii];
                         sprintf(buf, "%03d", attval[i]);
                         if (best == i) {
                             MBNewTempBlit(MBOX_FindTexture("ATT_GLOW", 0), x - 6, y - 6, 0x44, -1);
                         }
-                        drawText8008FFF0(x, y, sel_attr_text_font, buf, scale);
+                        draw_white_text(x, y, sel_attr_text_font, buf, scale);
                         y += sel_attr_text_dy;
                     }
                     ly = sel_attr_lvl_y;
@@ -1032,11 +1032,11 @@ s32 setup_file_entries(Player *pp, s32 emptyok) {
     s32 b = pp->sel_card_slot;
     AllDirInfo *p;
     s32 i;
-    s32 failed;
+    s32 allempty;
     OPTMENU_ENTRY *e;
     s32 count;
 
-    failed = 1;
+    allempty = 1;
     count = 0;
     if (gCardState[pp->sel_card_chan][pp->sel_card_slot] == 1) {
         return -1;
@@ -1057,7 +1057,7 @@ s32 setup_file_entries(Player *pp, s32 emptyok) {
                 if (strncmp(e->desc, "Empty", 5) == 0) {
                     e->sel = -1;
                 } else {
-                    failed = 0;
+                    allempty = 0;
                 }
             }
             if (verify_vmu_file_ok(pp, i) == 0) {
@@ -1068,7 +1068,7 @@ s32 setup_file_entries(Player *pp, s32 emptyok) {
             }
         }
         sel_file_entries[pp->index][i].desc = 0;
-        if (emptyok == 0 && failed != 0) {
+        if (emptyok == 0 && allempty != 0) {
             return 0;
         }
         return 1;
@@ -1418,7 +1418,7 @@ void do_sel_menu(s32 pidx, s32 mode) {
 #undef TEXT
 
 
-static inline s32 FindActiveUnk830(s32 idx) {
+static inline s32 other_players_next_levelCopy(s32 idx) {
     Player *q = gPlayers;
     s32 state;
     s32 i;
@@ -1434,7 +1434,7 @@ static inline s32 FindActiveUnk830(s32 idx) {
     return gPlayers[idx].exit_dest;
 }
 
-static inline s32 HasUnkF0(Player *p) {
+static inline s32 has_no_hidden_code(Player *p) {
     if (p->hidden_code != 0) {
         return 0;
     }
@@ -1447,13 +1447,13 @@ void init_player_change(s32 player, s32 character) {
     s32 flag;
 
     p->state = 3;
-    p->exit_dest = FindActiveUnk830(player);
+    p->exit_dest = other_players_next_levelCopy(player);
     saved = p->hidden_code;
     change_player(player, character);
     p->hidden_code = saved;
     setup_tex(player, 2, 0, 0, "S12_WEAP_%s", player_desc_uc[character & 7]);
     MBBlitSetSize(sel_bg[player][2].handle, -1, 0x140);
-    flag = HasUnkF0(p);
+    flag = has_no_hidden_code(p);
     if (p->exp == 0) {
         AudioWelcomeBack(player, flag);
     } else {
@@ -1497,9 +1497,9 @@ s32 LimitSeltype(Player *pp, s32 seltype, s32 dsel) {
  * blit is animating and psel_load_audio has run out. */
 s32 do_player_select(void)
 {
-    s32 allIdle = 1;
+    s32 done = 1;
     s32 anySelecting = 0;
-    s32 servedMask = 0;
+    s32 fxactive = 0;
     s32 i;
     s32 pnum;
     Player *pl;
@@ -1529,7 +1529,7 @@ s32 do_player_select(void)
         switch (pl->state) {
         case 2:
             anySelecting = 1;
-            allIdle = 0;
+            done = 0;
             break;
         case 3:
             anySelecting = 1;
@@ -1542,11 +1542,11 @@ s32 do_player_select(void)
     if (anySelecting) {
         for (i = 0; i < 4; i++) {
             if (serve_blits(i) != 0) {
-                servedMask |= 1 << i;
+                fxactive |= 1 << i;
             }
         }
-        if (servedMask != 0) {
-            allIdle = 0;
+        if (fxactive != 0) {
+            done = 0;
         }
     } else {
         hide_select_blits(-1, 1);
@@ -1571,7 +1571,7 @@ s32 do_player_select(void)
         s32 act;
 
         if (psel_load_audio != 0) {
-            allIdle = 0;
+            done = 0;
             continue;
         }
         if (psel_abort_req != 0) {
@@ -2358,9 +2358,9 @@ s32 do_player_select(void)
                 }
                 break;
             case 4: { /* class / costume pick */
-                s32 sel = pl->respawn_char;
+                s32 seltype = pl->respawn_char;
                 s32 moved = 0;
-                s32 step = 0;
+                s32 dsel = 0;
                 s32 known;
                 char* texname;
 
@@ -2383,11 +2383,11 @@ s32 do_player_select(void)
                     moved = 1;
                     break;
                 case 3:
-                    step = -1;
+                    dsel = -1;
                     moved = 1;
                     break;
                 case 4:
-                    step = 1;
+                    dsel = 1;
                     moved = 1;
                     break;
                 case -1:
@@ -2398,15 +2398,15 @@ s32 do_player_select(void)
                     MBBlitSetHide(sel_bg[pnum][3].handle, 1);
                     break;
                 }
-                sel += step;
-                if (!(moved == 0 && sel == pl->respawn_char &&
+                seltype += dsel;
+                if (!(moved == 0 && seltype == pl->respawn_char &&
                       pl->prev_state == 2)) {
                     pl->prev_state = 2;
-                    sel = LimitSeltype(pl, sel, step);
-                    if (sel != 16) {
-                        LoadPlyrData(pnum, sel, 0);
+                    seltype = LimitSeltype(pl, seltype, dsel);
+                    if (seltype != 16) {
+                        LoadPlyrData(pnum, seltype, 0);
                     }
-                    if (moved != 0 || sel != pl->respawn_char) {
+                    if (moved != 0 || seltype != pl->respawn_char) {
                         known = useable_class(pl, pl->respawn_char);
                         if (known) {
                             texname = player_color_uc[pl->class_id];
@@ -2424,10 +2424,10 @@ s32 do_player_select(void)
                         sel_bg[pnum][4].mode = 2;
                         sel_bg[pnum][4].timer = 0;
                         if (serve_blits(pnum) != 0) {
-                            servedMask |= 1 << pnum;
+                            fxactive |= 1 << pnum;
                         }
                     }
-                    pl->respawn_char = sel;
+                    pl->respawn_char = seltype;
                     pl->class_id = costume;
                 }
                 if (new_menu_accept(pnum, 0) != 0) {
@@ -2533,7 +2533,7 @@ s32 do_player_select(void)
             }
             break;
         case 3: /* character locked in */
-            if (allIdle == 0 && !(servedMask & (1 << pnum))) {
+            if (done == 0 && !(fxactive & (1 << pnum))) {
                 s32 nx = -(sel_xpos[pnum] + 64);
                 DrawTextKeepScale(nx, 0x8E, 0, 0xFFFFFF, 1.2f, "Press START");
                 DrawTextKeepScale(nx, 0x9A, 0, 0xFFFFFF, 1.2f, "to Save/Load");
@@ -2565,13 +2565,13 @@ s32 do_player_select(void)
     if (game_mode == MG_PLAYER_SELECT) {
         s32 r = ShowLoading();
         if (r == 0) {
-            if (allIdle != 0 || psel_abort_req != 0) {
+            if (done != 0 || psel_abort_req != 0) {
                 DrawGlowText(1.0f, -0x100, 0xEA, "Loading...");
                 WritePlayerInfo(-1);
             }
-            allIdle = 0;
+            done = 0;
         } else if (gLevelBeatenWorld == 8 && gLevelBeatenLevel == 3) {
-            if (allIdle != 0 || psel_abort_req != 0) {
+            if (done != 0 || psel_abort_req != 0) {
                 EndTower();
                 for (i = 0; i < 4; i++) {
                     inactivate_player(i);
@@ -2585,7 +2585,7 @@ s32 do_player_select(void)
             init_titlescreen();
         }
     }
-    if (allIdle != 0) {
+    if (done != 0) {
         psel_done++;
     } else {
         psel_done = 0;

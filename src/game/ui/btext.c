@@ -380,7 +380,7 @@ s32 DrawStringTextMLines(s32 x, s32 y, s32 dy, s32 font, s32 color, s32 msg, ...
     return y;
 }
 
-static inline char *getStringP(BTextPoolView *base, STRINGMSG **texts, STRINGFONT **styles, s32 idx, s32 j, s32 *style) {
+static inline char *GetStringTextSubCopy4(BTextPoolView *base, STRINGMSG **texts, STRINGFONT **styles, s32 idx, s32 j, s32 *style) {
     STRINGMSG *s = *texts + idx;
     s32 off;
     s32 st;
@@ -427,7 +427,7 @@ s32 DrawStringTextMulti(s32 x, s32 y, s32 dy, s32 font, s32 color, s32 msg) {
         y -= (w + dy * (t->num - 1)) / 2;
     }
     for (i = 0;; i++) {
-        str = getStringP(base, texts, styles, msg, i, pstyle);
+        str = GetStringTextSubCopy4(base, texts, styles, msg, i, pstyle);
         if (str == 0) {
             if (i == 0) {
                 Errorf("DrawStringTextMulti: Msg=%d idx=%d > max", msg, i);
@@ -488,7 +488,7 @@ void DrawScrollListText(s32 sidx, s32 x, s32 y, s32 dy, s32 font, s32 color, s32
     DrawScrollText(sidx, x, y, dy, font, color, smsg, idx);
 }
 
-static inline char *getData3(STRINGINFO *e, s32 idx, s32 line, s32 *font) {
+static inline char *GetStringTextSubCopy2(STRINGINFO *e, s32 idx, s32 line, s32 *font) {
     STRINGMSG *s = &e->Messages[idx];
     char *ret;
     if (line >= s->num) {
@@ -532,7 +532,7 @@ MBTextMsg *DrawScrollText(s32 sidx, s32 x, s32 y, s32 dy, s32 font, s32 color, s
     if (msg < 0) {
         return 0;
     }
-    tmp = getData3(selectEntryA(base, sidx), msg, idx, pval);
+    tmp = GetStringTextSubCopy2(selectEntryA(base, sidx), msg, idx, pval);
     data = tmp;
     if (tmp == NULL) {
         Errorf("DrawScrollText: Msg=%d idx=%d > max", msg, idx);
@@ -545,7 +545,7 @@ MBTextMsg *DrawScrollText(s32 sidx, s32 x, s32 y, s32 dy, s32 font, s32 color, s
     return DrawStringTextSub(e, msg, x, y, dy, font, color);
 }
 
-static inline char *getTextC(STRINGINFO *e, s32 idx, s32 line, s32 *font) {
+static inline char *GetStringTextSubCopy3(STRINGINFO *e, s32 idx, s32 line, s32 *font) {
     STRINGMSG *s = &e->Messages[idx];
     char *ret;
     if (line >= s->num) {
@@ -571,7 +571,7 @@ MBTextMsg *DrawStringText(s32 x, s32 y, s32 font, s32 color, s32 msg, s32 idx, .
     char *data;
     va_list args;
 
-    data = getTextC(&base->stringList, msg, idx, pval);
+    data = GetStringTextSubCopy3(&base->stringList, msg, idx, pval);
     if (data == NULL) {
         Errorf("DrawStringText: Msg=%d idx=%d > max", msg, idx);
         return 0;
@@ -635,7 +635,7 @@ void SetScrollLevelMsgList(s32 sidx, char *leveldesc) {
     scroll_level_msg = FindStringMessageSub(&ScrollText[sidx], tbuf);
 }
 
-static inline s32 NameTable_Find(s32 idx, char *name) {
+static inline s32 FindStringMessageSubCopy(s32 idx, char *name) {
     STRINGINFO *t = &ScrollText[idx];
     s32 i;
 
@@ -654,7 +654,7 @@ static inline s32 NameTable_Find(s32 idx, char *name) {
 /* Xbox FindScrollMessage: in the Xbox order reversed (as this file is), it
  * follows SetScrollLevelMsgList; its body is FindStringMessageSub on a scroll list. */
 s32 FindScrollMessage(s32 sidx, char *desc) {
-    return NameTable_Find(sidx, desc);
+    return FindStringMessageSubCopy(sidx, desc);
 }
 
 s32 FindStringMessageSub(STRINGINFO *sinfo, char *desc) {
@@ -851,7 +851,7 @@ void StringInitSub(char *prefix, STRINGINFO *sinfo) {
 
 }
 
-static inline char *find_char(char *str, char c) {
+static inline char *my_strchr(char *str, char c) {
     char ch;
     char *p;
 
@@ -868,7 +868,7 @@ static inline s32 count_newlines(char *p) {
 
     lines = 0;
     while (TRUE) {
-        p = find_char(p, '\n');
+        p = my_strchr(p, '\n');
         if (p == NULL || lines >= 15) {
             break;
         }
@@ -878,7 +878,7 @@ static inline s32 count_newlines(char *p) {
     return lines;
 }
 
-static inline s32 line_height(s32 font, f32 scale) {
+static inline s32 FontHeightCopy(s32 font, f32 scale) {
     f32 val = MBFontHeight(font);
     val *= scale;
     return val;
@@ -888,7 +888,7 @@ s32 TextHeightMLines(s32 font, char *str, f32 scale) {
     s32 height;
     s32 lines;
 
-    height = line_height(font, scale);
+    height = FontHeightCopy(font, scale);
     lines = count_newlines(str);
     return (lines + 1) * height;
 }
@@ -959,7 +959,7 @@ MBTextMsg *DrawTextSub(s32 x, s32 y, s32 font, f32 scale, s32 color, f32 spscale
     oldflags = 0;
     if (y > 0 && (y & 0x1000)) {
         y &= ~0x1000;
-        y -= line_height(font, scale) / 2;
+        y -= FontHeightCopy(font, scale) / 2;
     }
     if (spscale > 0.0) {
         scaleX = spscale * scale;

@@ -257,7 +257,7 @@ s32 do_shop(void) {
                         if (shop_from_menu == 1) {
                             p->shop_x = 0x64;
                         } else {
-                            init_panel_blits(i);
+                            init_inventory_panel(i);
                             AudioTowerFX(2);
                             p->shop_x++;
                         }
@@ -266,13 +266,13 @@ s32 do_shop(void) {
                         draw_inventory_panel(i);
                         if (PlayerControl[i].edges & 0x2000000) {
                             AudioCursorSelect();
-                            init_inventory_panel(i);
+                            end_inventory_panel(i);
                             p->shop_x++;
                         }
                         break;
                     case 11:
                         if (draw_inventory_panel(i) != 0) {
-                            end_inventory_panel(i);
+                            remove_inventory_panel(i);
                             p->shop_x++;
                         }
                         break;

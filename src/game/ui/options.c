@@ -151,7 +151,7 @@ typedef struct PLAYERREC {
     u8 padEC[0xDDC - 0xEC];
     CHARSAVE save[39];
     u8 pad326C[0x3338 - 0x326C];
-    s32 unk3338;
+    s32 motion_state;
     u8 pad333C[0x335C - 0x333C];
 } PLAYERREC;
 
@@ -526,7 +526,7 @@ s32 DoOptions(void) {
     if (full_screen_inventory_up != 0) {
         s32 res;
 
-        draw_panels();
+        draw_fullscreen_inventory();
         res = do_optmenu(menu, 0);
         if (menu->icon != NULL) {
             MBTreeSetFlags((mbnode *)menu->icon, 2, 0);
@@ -538,7 +538,7 @@ s32 DoOptions(void) {
             MBBlitSetHide(menu->blit, 1);
         }
         if (res == -2 || res == -1 || res == 0xF) {
-            draw_fullscreen_inventory();
+            end_fullscreen_inventory();
         }
         return 1;
     }
@@ -584,7 +584,7 @@ s32 DoOptions(void) {
             init_player_select(1);
             if (pidx >= 0) {
                 ((PLAYERREC *)gPlayers)[pidx].state = 2;
-                ((PLAYERREC *)gPlayers)[pidx].unk3338 = 1;
+                ((PLAYERREC *)gPlayers)[pidx].motion_state = 1;
             }
             break;
         case 0xE:
@@ -1116,10 +1116,10 @@ s32 OptionsStart(s32 pidx) {
 }
 
 
-static inline void DrawSprite(s32 tex, s32 x, s32 y, s32 w, s32 h, f32 scale) {
-    void *p = MBNewTempBlit(tex, x, y, w, h);
+static inline void NewTempBlitZ(s32 texidx, s32 x, s32 y, s32 w, s32 h, f32 z) {
+    void *p = MBNewTempBlit(texidx, x, y, w, h);
     if (p != NULL) {
-        MBBlitSetZ(p, scale);
+        MBBlitSetZ(p, z);
     }
 }
 
@@ -1131,21 +1131,21 @@ void do_screenmenu(void) {
     s32 tex;
 
     tex = MBOX_FindTexture("AAAWHITE", 0);
-    DrawSprite(tex, 1, 1, len, w, scale);
-    DrawSprite(tex, 1, 1, w, len, scale);
-    DrawSprite(tex, 0x1FF - len, 1, len, w, scale);
-    DrawSprite(tex, 0x1FF - w, 1, w, len, scale);
-    DrawSprite(tex, 1, 0x17F - w, len, w, scale);
-    DrawSprite(tex, 1, 0x17F - len, w, len, scale);
-    DrawSprite(tex, 0x1FF - len, 0x17F - w, len, w, scale);
-    DrawSprite(tex, 0x1FF - w, 0x17F - len, w, len, scale);
-    DrawSprite(tex, 0x100 - len, 0xC0 - w / 2, len * 2, w, scale);
-    DrawSprite(tex, 0x100 - w / 2, 0xC0 - len, w, len * 2, scale);
+    NewTempBlitZ(tex, 1, 1, len, w, scale);
+    NewTempBlitZ(tex, 1, 1, w, len, scale);
+    NewTempBlitZ(tex, 0x1FF - len, 1, len, w, scale);
+    NewTempBlitZ(tex, 0x1FF - w, 1, w, len, scale);
+    NewTempBlitZ(tex, 1, 0x17F - w, len, w, scale);
+    NewTempBlitZ(tex, 1, 0x17F - len, w, len, scale);
+    NewTempBlitZ(tex, 0x1FF - len, 0x17F - w, len, w, scale);
+    NewTempBlitZ(tex, 0x1FF - w, 0x17F - len, w, len, scale);
+    NewTempBlitZ(tex, 0x100 - len, 0xC0 - w / 2, len * 2, w, scale);
+    NewTempBlitZ(tex, 0x100 - w / 2, 0xC0 - len, w, len * 2, scale);
     w = 0x20;
-    DrawSprite(button_u_tex, 0x100 - w / 2, 0x90, w, w, scale);
-    DrawSprite(button_l_tex, 0x100 - w - w / 2, 0xB0, w, w, scale);
-    DrawSprite(button_r_tex, 0x120 - w / 2, 0xB0, w, w, scale);
-    DrawSprite(button_d_tex, 0x100 - w / 2, 0xD0, w, w, scale);
+    NewTempBlitZ(button_u_tex, 0x100 - w / 2, 0x90, w, w, scale);
+    NewTempBlitZ(button_l_tex, 0x100 - w - w / 2, 0xB0, w, w, scale);
+    NewTempBlitZ(button_r_tex, 0x120 - w / 2, 0xB0, w, w, scale);
+    NewTempBlitZ(button_d_tex, 0x100 - w / 2, 0xD0, w, w, scale);
 }
 
 #define CTL_RGB(d) ((u8)((s32 *)((d) + 0xE4))[2] | ((u8)((s32 *)((d) + 0xE4))[0] << 16 | (u8)((s32 *)((d) + 0xE4))[1] << 8))
@@ -1153,7 +1153,7 @@ void do_screenmenu(void) {
 void do_controlsmenu(OPTMENU *menu, s32 p) {
     u8 *d = (u8 *)audio_options_entries;
     s32 j;
-    s32 font;
+    s32 c;
     s32 str;
     s32 w;
     s32 i;
@@ -1165,7 +1165,7 @@ void do_controlsmenu(OPTMENU *menu, s32 p) {
     u32 color;
 
     if (p >= 0) {
-        font = control_style;
+        c = control_style;
         for (i = 0; i < 3; i++) {
             s = &((CTLBLIT *)(d + 0x1DD8))[i];
             MBBlitSetPos(s->win, s->x, s->y, -1.0f);
@@ -1174,7 +1174,7 @@ void do_controlsmenu(OPTMENU *menu, s32 p) {
         SetDrawStringScale(OPTCTL_SCALE);
         stringtext_dy = OPTCTL_DY;
         for (j = 0; j < 16; j++) {
-            str = GetStringListMsg(3, font);
+            str = GetStringListMsg(3, c);
             w = StringTextWidth(str, j, OPTCTL_SCALE);
             h = StringTextHeight(str, j, -1, OPTCTL_SCALE);
             t = &((CTLLABEL *)(d + 0x1D18))[j];
@@ -1202,7 +1202,7 @@ static inline void place_volume_slider(AUDIO_SLIDER *bar, OPTMENU *obj, OPTMENU_
 }
 
 void do_audiomenu(OPTMENU *menu) {
-    s32 t;
+    s32 dh;
     u8 *base;
     s32 *p;
     s32 i;
@@ -1212,7 +1212,7 @@ void do_audiomenu(OPTMENU *menu) {
 
     base = (u8 *)tbuf;
     i = 0;
-    t = FontHeight(OPTMENU_FONT, menu->scale);
+    dh = FontHeight(OPTMENU_FONT, menu->scale);
     p = (s32 *)(base + 0x88);
     sfx_sound_count += vb_elapsed_menu;
     for (;;) {
@@ -1224,10 +1224,10 @@ void do_audiomenu(OPTMENU *menu) {
         sel = (i == menu->choice) ? 0 : 1;
         switch (e->arg) {
         case 23:
-            place_volume_slider((AUDIO_SLIDER *)(base + 0x50), menu, e, t, sel);
+            place_volume_slider((AUDIO_SLIDER *)(base + 0x50), menu, e, dh, sel);
             break;
         case 24:
-            place_volume_slider((AUDIO_SLIDER *)(base + 0x68), menu, e, t, sel);
+            place_volume_slider((AUDIO_SLIDER *)(base + 0x68), menu, e, dh, sel);
             break;
         case 25:
             e->set = *p + 1;
@@ -1441,17 +1441,17 @@ static inline void DrawButtonText(s32 x, s32 y, u32 color, char *str, s32 z) {
 /* needs opt_propagation off: without it show_optmenu's frame grows from 216 to 256 bytes, operands of several adds swap and the packed text colours trade registers (r25/r26) ; no pragma-free source found */
 #pragma opt_propagation off
 void show_optmenu(OPTMENU *menu) {
-    PBGLOBAL *game = (PBGLOBAL *)((u8 *)pbg);
+    PBGLOBAL *pbg_p = (PBGLOBAL *)((u8 *)pbg);
     OPTCOLORS *colors = (OPTCOLORS *)audio_options_entries;
-    s32 i = 0;
-    s32 sel;
-    s32 z = 0;
-    s32 tex = 0;
-    s32 arrow = 0;
-    s32 fade = 0;
+    s32 idx = 0;
+    s32 choice;
+    s32 texidx = 0;
+    s32 alttex = 0;
+    s32 sel = 0;
+    s32 alpha = 0;
     s32 y;
-    s32 saved;
-    s32 lineH;
+    s32 oldflags;
+    s32 dh;
     s32 baseZ;
 
     if (menu->icon != NULL) {
@@ -1464,13 +1464,13 @@ void show_optmenu(OPTMENU *menu) {
         MBBlitSetHide(menu->blit, 0);
     }
     if (menu->flags & 0x40) {
-        tex = MBOX_FindTexture((char *)sFontParch, 0);
+        alttex = MBOX_FindTexture((char *)sFontParch, 0);
     }
     if (menu->flags & 0x20) {
         if (menu->finish != 0) {
-            fade = menu->finish * 0xFF / OPTMENU_FINISH_FRAMES;
+            alpha = menu->finish * 0xFF / OPTMENU_FINISH_FRAMES;
         } else if (menu->timer < OPTMENU_FINISH_FRAMES) {
-            fade = (OPTMENU_FINISH_FRAMES - menu->timer) * 0xFF / OPTMENU_FINISH_FRAMES;
+            alpha = (OPTMENU_FINISH_FRAMES - menu->timer) * 0xFF / OPTMENU_FINISH_FRAMES;
         }
     } else if (menu->finish != 0) {
         return;
@@ -1485,9 +1485,9 @@ void show_optmenu(OPTMENU *menu) {
             step = (menu->timer - 10) / 2;
         }
         if (step < 0) {
-            z = baseZ;
+            texidx = baseZ;
         } else if (step < 6) {
-            z = baseZ + step;
+            texidx = baseZ + step;
         }
     }
     if (menu->title != NULL && menu->blit != NULL) {
@@ -1501,26 +1501,26 @@ void show_optmenu(OPTMENU *menu) {
         }
         c = PACK_COLOR(colors->color);
         obj = (TextObj *)DrawTextKeepScale(tx, ty, OPTMENU_FONT, c, menu->titlescale, menu->title);
-        SetTextZ(obj, tex);
+        SetTextZ(obj, alttex);
     }
     if (menu->flags & 0x200) {
-        tex = 0;
+        alttex = 0;
     }
-    saved = MBSetFontFlags(0);
+    oldflags = MBSetFontFlags(0);
     y = menu->y;
-    lineH = FontHeight(OPTMENU_FONT, menu->scale);
+    dh = FontHeight(OPTMENU_FONT, menu->scale);
     MBSetFont(OPTMENU_FONT);
-    sel = menu->choice;
+    choice = menu->choice;
     while (1) {
-        s32 alpha = fade;
-        s32 flags = menu->flags;
-        OPTMENU_ENTRY *entry = &menu->entries[i];
-        s32 entryZ;
-        s32 entryTex;
+        s32 ta = alpha;
+        s32 tflags = menu->flags;
+        OPTMENU_ENTRY *entry = &menu->entries[idx];
+        s32 ttexidx;
+        s32 talttex;
         f32 scale;
-        s32 selected;
-        s32 col[3];
-        s32 diff[3];
+        s32 hilite;
+        s32 rgb[3];
+        s32 drgb[3];
         s32 j;
         s32 x;
         s32 tm;
@@ -1530,38 +1530,38 @@ void show_optmenu(OPTMENU *menu) {
         if (entry->desc == NULL) {
             break;
         }
-        entryZ = z;
+        ttexidx = texidx;
         scale = menu->scale;
-        entryTex = tex;
-        selected = 0;
-        if (entry->sel < 0 && fade < 0x80) {
-            alpha = 0x80;
+        talttex = alttex;
+        hilite = 0;
+        if (entry->sel < 0 && alpha < 0x80) {
+            ta = 0x80;
         }
         MBSetFontFlags(0);
-        if (i == sel && entry->sel >= 0) {
+        if (idx == choice && entry->sel >= 0) {
             s32 r = OPTMENU_FADE;
             s32 period = r * 2;
             s32 m = (tm = menu->timer) % (OPTMENU_FADE_HOLD + period);
-            s32 t = m;
+            s32 frac = m;
 
-            selected = 1;
+            hilite = 1;
             if (m > period) {
-                t = 0;
-            } else if (t > r) {
-                t = period - t;
+                frac = 0;
+            } else if (frac > r) {
+                frac = period - frac;
             }
             m == 2;
             if (optmenu_choice_twice != 0) {
-                alpha += 0x7F - PulseLerpR(t, 0xFF, r) / 2;
-                if (alpha > 0xFF) {
-                    alpha = 0xFF;
+                ta += 0x7F - PulseLerpR(frac, 0xFF, r) / 2;
+                if (ta > 0xFF) {
+                    ta = 0xFF;
                 }
                 if (hilite_tex > 0) {
-                    entryZ = hilite_tex;
+                    ttexidx = hilite_tex;
                 }
-                entryTex = 0;
+                talttex = 0;
                 for (j = 0; j < 3; j++) {
-                    col[j] = menu->rgb_hi[j];
+                    rgb[j] = menu->rgb_hi[j];
                 }
                 MBSetFontFlags(0x4000);
             } else {
@@ -1569,39 +1569,39 @@ void show_optmenu(OPTMENU *menu) {
                     s32 from = menu->rgb_on[j];
                     s32 n;
 
-                    diff[j] = menu->rgb_hi[j] - from;
-                    n = t * diff[j] - 1;
-                    col[j] = from + (r + n) / r;
-                    col[j] = col[j] < 0 ? 0 : col[j] > 0xFF ? 0xFF : col[j];
+                    drgb[j] = menu->rgb_hi[j] - from;
+                    n = frac * drgb[j] - 1;
+                    rgb[j] = from + (r + n) / r;
+                    rgb[j] = rgb[j] < 0 ? 0 : rgb[j] > 0xFF ? 0xFF : rgb[j];
                 }
-                entryTex = 0;
-                scale *= menu->scale * (1.0 + hilite_scale * ((f32)t / (f32)r));
+                talttex = 0;
+                scale *= menu->scale * (1.0 + hilite_scale * ((f32)frac / (f32)r));
             }
-            flags &= ~0x200;
-        } else if (-1 - i == sel && arrow == entry->sel) {
+            tflags &= ~0x200;
+        } else if (-1 - idx == choice && sel == entry->sel) {
             for (j = 0; j < 3; j++) {
-                col[j] = menu->rgb_on[j];
+                rgb[j] = menu->rgb_on[j];
             }
-            entryTex = 0;
+            talttex = 0;
         } else {
             for (j = 0; j < 3; j++) {
-                if (tex != 0 && z == 0) {
-                    col[j] = 0xFF;
+                if (alttex != 0 && texidx == 0) {
+                    rgb[j] = 0xFF;
                 } else {
-                    col[j] = menu->rgb_off[j];
+                    rgb[j] = menu->rgb_off[j];
                 }
             }
         }
-        if ((entryTex == 0 || entryZ != 0) && (flags & 0x200)) {
-            flags = entry->color;
+        if ((talttex == 0 || ttexidx != 0) && (tflags & 0x200)) {
+            tflags = entry->color;
         } else {
-            flags = PACK_COLOR(col);
+            tflags = PACK_COLOR(rgb);
         }
-        MBSetFontAlpha(alpha);
-        MBSetFontColor(flags);
+        MBSetFontAlpha(ta);
+        MBSetFontColor(tflags);
         MBSetFontScaleSpace(scale, scale);
         MBSetFontScale(menu->scale, menu->scale);
-        if (arrow != 0 || (selected && entry->sel > 0)) {
+        if (sel != 0 || (hilite && entry->sel > 0)) {
             x = menu->x + FontStringWidth(entry->desc, OPTMENU_FONT, menu->scale);
             x += FontStringWidth(" ~ ", OPTMENU_FONT, menu->scale);
             str = entry->desc1;
@@ -1610,38 +1610,38 @@ void show_optmenu(OPTMENU *menu) {
             str = entry->desc;
         }
         obj = (void *)MBDrawText(x, y, str);
-        if (entryZ != 0) {
-            obj->z = (s16)entryZ;
-        } else if (entryTex != 0) {
-            obj->z = (s16)entryTex;
+        if (ttexidx != 0) {
+            obj->z = (s16)ttexidx;
+        } else if (talttex != 0) {
+            obj->z = (s16)talttex;
         }
         x += FontStringWidth(str, OPTMENU_FONT, menu->scale);
-        if (entry->set > 0 && entry->set == arrow + 1) {
+        if (entry->set > 0 && entry->set == sel + 1) {
             obj = (void *)MBDrawText(x, y, " ~");
             x += FontStringWidth(" ~", OPTMENU_FONT, menu->scale);
-            if (entryZ != 0) {
-                obj->z = (s16)entryZ;
-            } else if (entryTex != 0) {
-                obj->z = (s16)entryTex;
+            if (ttexidx != 0) {
+                obj->z = (s16)ttexidx;
+            } else if (talttex != 0) {
+                obj->z = (s16)talttex;
             }
         }
         entry->y = y;
         entry->xend = x;
         MBSetFontAlpha(0);
-        if (i == sel && optmenu_choice_twice != 0) {
-            sel = -1 - sel;
-        } else if (entry->desc1 != NULL && arrow == 0) {
-            arrow = 1;
+        if (idx == choice && optmenu_choice_twice != 0) {
+            choice = -1 - choice;
+        } else if (entry->desc1 != NULL && sel == 0) {
+            sel = 1;
         } else {
             if (obj != NULL) {
-                y = lineH + entry->dy + y;
+                y = dh + entry->dy + y;
             }
-            arrow = 0;
-            i++;
+            sel = 0;
+            idx++;
         }
     }
     MBSetFontScaleSpace(1.0f, 1.0f);
-    MBSetFontFlags(saved);
+    MBSetFontFlags(oldflags);
     if (menu->flags & 0x10) {
         s32 player = menu->pidx;
 
@@ -1652,11 +1652,11 @@ void show_optmenu(OPTMENU *menu) {
 
             sprintf(tbuf, "Player %d", player + 1);
             obj = (TextObj *)DrawTextKeepScale(-px, py, OPTMENU_FONT, PackColor(colors->color), optplyr_scale, tbuf);
-            SetTextZ(obj, tex);
+            SetTextZ(obj, alttex);
         }
     }
     if (menu->icon != NULL) {
-        f32 angle = (menu->choice & 1) ? 3.141592654 : 0.0;
+        f32 dpitch = (menu->choice & 1) ? 3.141592654 : 0.0;
         s32 mx = menu->x;
         s32 my;
         s32 oy;
@@ -1668,7 +1668,7 @@ void show_optmenu(OPTMENU *menu) {
         if (mx < 0) {
             mx = -(mx + menu->width / 2);
         }
-        my = lineH / 2 + menu->entries[menu->choice].y;
+        my = dh / 2 + menu->entries[menu->choice].y;
         if (!menu->icont) {
             oy = menu->icony;
             if (my != oy) {
@@ -1679,7 +1679,7 @@ void show_optmenu(OPTMENU *menu) {
             menu->icont += vb_elapsed_menu;
             dy = my - menu->icony;
             my = menu->icony + dy * menu->icont / OPTMENU_ICON_TIME;
-            angle += 3.141592654 * menu->icont / OPTMENU_ICON_TIME;
+            dpitch += 3.141592654 * menu->icont / OPTMENU_ICON_TIME;
         } else {
             menu->icony = my;
             menu->icont = 0;
@@ -1689,9 +1689,9 @@ void show_optmenu(OPTMENU *menu) {
         pos[2] = optmenu_icon_z;
         MBScreenToWorld(menu->icon->pos, pos);
         menu->icon->scale[2] = menu->icon->scale[1] = menu->icon->scale[0] = menu->iconscale;
-        CopyMat3(game->cwin_p->icamera[0], (f32 *)menu->icon);
+        CopyMat3(pbg_p->cwin_p->icamera[0], (f32 *)menu->icon);
         {
-            f32 a = angle;
+            f32 a = dpitch;
             PitchMat3((f32 *)menu->icon, a);
         }
         AnimateATree((atree *)&menu->icontree, 0, 0);
@@ -1731,13 +1731,13 @@ void show_optmenu(OPTMENU *menu) {
         bx = 0;
         if (fl & 1) {
             bx += step;
-            DrawButtonText(bx, by, color, "Back", tex);
+            DrawButtonText(bx, by, color, "Back", alttex);
             ix = bx - FontStringWidth("Back", OPTMENU_FONT, msg_scale) / 2 - bw - 4;
             MBNewTempBlit(button_tri_tex, ix, by, bw, bh);
         }
         if (menu->flags & 4) {
             bx += step;
-            DrawButtonText(bx, by, color, "Change", tex);
+            DrawButtonText(bx, by, color, "Change", alttex);
             ix = bx - FontStringWidth("Change", OPTMENU_FONT, msg_scale) / 2 - bw - 4;
             MBNewTempBlit(button_l_tex, ix - bw, by, bw, bh);
             MBNewTempBlit(button_r_tex, ix, by, bw, bh);
@@ -1745,14 +1745,14 @@ void show_optmenu(OPTMENU *menu) {
         if (menu->flags & 2) {
             label = (menu->flags & 0x102) == 0x102 ? "Accept" : "Select";
             bx += step;
-            DrawButtonText(bx, by, color, label, tex);
+            DrawButtonText(bx, by, color, label, alttex);
             ix = bx - FontStringWidth(label, OPTMENU_FONT, msg_scale) / 2 - bw - 4;
             MBNewTempBlit(button_x_tex, ix, by, bw, bh);
         }
         if (menu->flags & 8) {
             label = "Center";
             bx += step;
-            DrawButtonText(bx, by, color, label, tex);
+            DrawButtonText(bx, by, color, label, alttex);
             ix = bx - FontStringWidth(label, OPTMENU_FONT, msg_scale) / 2 - bw - 4;
             MBNewTempBlit(button_o_tex, ix, by, bw, bh);
         }

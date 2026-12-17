@@ -140,7 +140,7 @@ s32 fscroll_base;
 void *scroll_zmask;
 int messagebox_state;
 s32 gSoftResetPending;       /* referenced only outside this file (gamemain/attract) */
-s32 menu_on;       /* PS2 menu.c global (its PS2 users match the GC users; PS2 GeneralMenu, which GC lacks, also uses it); read by camera/items/tower/player/shop */
+s32 menu_on;       /* PS2 menu.c debug-menu flag (PS2 write_health_and_items tests it at this point); no GC code sets it */
 
 /* ---- .bss ---- */
 static s32 panel_fx[4];
@@ -399,14 +399,14 @@ s32 FireScrollActive(void) {
 }
 
 void *StartFireScroll(char *scrollblit, s32 firetype, s32 x, s32 y, s32 w, s32 h, s32 mirror, f32 zz) {
-    f32 depth2;
-    f32 depth1;
-    f32 depth0;
+    f32 zscrollmask;
+    f32 zfire;
+    f32 zfiremask;
     s32 y2;
     s32 off;
-    s32 h2;
+    s32 fh;
     s32 w2;
-    void *owner;
+    void *parent;
     s32 n;
 
     AudioMenuBurn();
@@ -427,41 +427,41 @@ void *StartFireScroll(char *scrollblit, s32 firetype, s32 x, s32 y, s32 w, s32 h
     }
     y2 = y;
     off = 0;
-    depth0 = 0.1875 + (zz - 1.0);
-    depth1 = 0.125 + (zz - 1.0);
-    depth2 = 0.0625 + (zz - 1.0);
+    zfiremask = 0.1875 + (zz - 1.0);
+    zfire = 0.125 + (zz - 1.0);
+    zscrollmask = 0.0625 + (zz - 1.0);
     if (y < 0) {
         off = y + 0x20;
         y2 = 0;
     }
-    h2 = h + off;
+    fh = h + off;
     if (mirror == 1) {
         w2 = w / 2;
     } else {
         w2 = w;
     }
     n = MBOX_FindTexture(fscroll_descs[firetype].b, 0);
-    fire_zmask[0] = MBCreateBlit(0, n + 1, x, y2, w2, h2);
-    MBBlitSetZ(fire_zmask[0], depth0);
+    fire_zmask[0] = MBCreateBlit(0, n + 1, x, y2, w2, fh);
+    MBBlitSetZ(fire_zmask[0], zfiremask);
     MBBlitSetFlags(fire_zmask[0], -1, 0x10000);
     if (mirror == 1) {
-        fire_zmask[1] = MBCreateBlit(0, n + 1, x + w2, y2, w2, h2);
-        MBBlitSetZ(fire_zmask[1], depth0);
+        fire_zmask[1] = MBCreateBlit(0, n + 1, x + w2, y2, w2, fh);
+        MBBlitSetZ(fire_zmask[1], zfiremask);
         MBBlitSetFlags(fire_zmask[1], -1, 0x10020);
     }
-    owner = MBBlitLastNode;
+    parent = MBBlitLastNode;
     fscrollmask_base = n + 1;
     if (*scrollblit != 0) {
-        scroll_zmask = MBCreateBlit(owner, MBOX_FindTexture(scrollblit, 0), x, y, w, h);
-        MBBlitSetZ(scroll_zmask, depth2);
+        scroll_zmask = MBCreateBlit(parent, MBOX_FindTexture(scrollblit, 0), x, y, w, h);
+        MBBlitSetZ(scroll_zmask, zscrollmask);
         MBBlitSetFlags(scroll_zmask, -1, 0x10000);
     }
     n = MBOX_FindTexture(fscroll_descs[firetype].a, 0);
-    fire_image[0] = MBCreateBlit(owner, n + 1, x, y2, w2, h2);
-    MBBlitSetZ(fire_image[0], depth1);
+    fire_image[0] = MBCreateBlit(parent, n + 1, x, y2, w2, fh);
+    MBBlitSetZ(fire_image[0], zfire);
     if (mirror == 1) {
-        fire_image[1] = MBCreateBlit(owner, n + 1, x + w2, y2, w2, h2);
-        MBBlitSetZ(fire_image[1], depth1);
+        fire_image[1] = MBCreateBlit(parent, n + 1, x + w2, y2, w2, fh);
+        MBBlitSetZ(fire_image[1], zfire);
         MBBlitSetFlags(fire_image[1], -1, 0x20);
     }
     fscroll_base = n + 1;
@@ -736,45 +736,45 @@ s32 draw_inventory_panel(s32 plr) {
     return done;
 }
 
-void init_panel_blits(s32 plr) {
-    panel_fx[plr] = 0;
-    panel_fx_timer[plr] = 0;
-    panel_blits[plr][0] = NULL;
-    inv_blits[plr][0] = NULL;
+void init_inventory_panel(s32 i) {
+    panel_fx[i] = 0;
+    panel_fx_timer[i] = 0;
+    panel_blits[i][0] = NULL;
+    inv_blits[i][0] = NULL;
 }
 
-void init_inventory_panel(s32 i) {
+void end_inventory_panel(s32 i) {
     panel_fx[i] = 2;
     panel_fx_timer[i] = 0;
 }
 
 /* Removes and clears the blits of one channel's row. */
-static inline void FreeRow(void **p, s32 count) {
+static inline void nuke_blits(void **blits, s32 cnt) {
     s32 i;
 
-    for (i = 0; i < count; i++, p++) {
-        if (*p != NULL) {
-            MBRemoveBlit(*p);
+    for (i = 0; i < cnt; i++, blits++) {
+        if (*blits != NULL) {
+            MBRemoveBlit(*blits);
         }
-        *p = NULL;
+        *blits = NULL;
     }
 }
 
-void end_inventory_panel(s32 i) {
-    FreeRow(panel_blits[i], 4);
-    FreeRow(inv_blits[i], 12);
-    FreeRow(quest_blits[i], 12);
-    FreeRow(shard_blits[i], 9);
+void remove_inventory_panel(s32 i) {
+    nuke_blits(panel_blits[i], 4);
+    nuke_blits(inv_blits[i], 12);
+    nuke_blits(quest_blits[i], 12);
+    nuke_blits(shard_blits[i], 9);
 }
 
-static inline BOOL IsBusy(void) {
+static inline BOOL FireScrollActiveCopy(void) {
     if (fire_image[0] != 0) {
         return TRUE;
     }
     return FALSE;
 }
 
-static inline void ResetPlayer(s32 i) {
+static inline void init_inventory_panelCopy(s32 i) {
     void *(*tex)[4] = panel_blits;
     void *(*icon)[12] = inv_blits;
 
@@ -784,31 +784,31 @@ static inline void ResetPlayer(s32 i) {
     icon[i][0] = NULL;
 }
 
-static void InitPlayer(s32 i) {
+static void init_panel_blits(s32 plr) {
     s32 j;
     char name[2];
 
-    ResetPlayer(i);
-    if (panel_blits[i][0] == NULL) {
+    init_inventory_panelCopy(plr);
+    if (panel_blits[plr][0] == NULL) {
         for (j = 0; j < 4; j++) {
             if (j == 2 || j == 3) {
                 name[0] = 0;
             } else {
-                name[0] = i + '1';
+                name[0] = plr + '1';
                 name[1] = 0;
             }
-            panel_blits[i][j] = disp_piece(&Panel_Pieces[j], i * 0x80, name);
+            panel_blits[plr][j] = disp_piece(&Panel_Pieces[j], plr * 0x80, name);
         }
     }
 }
 
-void draw_panels(void) {
+void draw_fullscreen_inventory(void) {
     s32 i;
 
-    if (!IsBusy()) {
+    if (!FireScrollActiveCopy()) {
         if (full_screen_inventory_up == 0) {
             for (i = 0; i < 4; i++) {
-                InitPlayer(i);
+                init_panel_blits(i);
             }
         }
         for (i = 0; i < 4; i++) {
@@ -818,7 +818,7 @@ void draw_panels(void) {
     }
 }
 
-static inline s32 allDone(void) {
+static inline s32 draw_panels(void) {
     s32 i;
     s32 ok = 1;
 
@@ -830,7 +830,7 @@ static inline s32 allDone(void) {
     return ok;
 }
 
-void draw_fullscreen_inventory(void) {
+void end_fullscreen_inventory(void) {
     s32 i;
     s32 done = 0;
 
@@ -842,7 +842,7 @@ void draw_fullscreen_inventory(void) {
         serve_busy(-1);
         ClockOncePerFrame();
         AudioQueUpdate();
-        done = allDone();
+        done = draw_panels();
         MBEndFrame();
     }
     for (i = 0; i < 4; i++) {
