@@ -1,10 +1,7 @@
-/* game/anim/anim_play.c: 0x8000F628-0x80010A4C. From sabishii-bit's Gauntlet decomp (game/anim/anim_play.c), names mapped to this project's symbols. */
 /*
- * anim_play.c -- GCN anim_play.obj scaffold.
- *
- * Function identity is pinned by the Xbox PDB roster and direct call shape:
- * CalcAnimData is the wrapper around GetAnimAngXYZVal, while the final
- * function constructs the 256-entry inverse-delta table.
+ * game/anim/anim_play.c: keyframe evaluation (Xbox anim_play.obj; same 9
+ * functions, names by body: CalcAnimData is the wrapper around GetAnimAngXYZVal,
+ * InitAnimInvDeltaTable fills the 256-entry invdelta table).
  *
  * .text       0x8000F628..0x80010A4C
  * extab       0x80005580..0x80005590
@@ -38,8 +35,8 @@ void ZeroAnimData(AnimData* data)
 
 #define STUB(address, name) void name(void) {}
 
-/* InitAnimData @0x8000F678 -- reset one node's anim-data block to defaults:
- * clear the pose channels to zero and the scale channels to gOneVector. */
+/* InitAnimData @0x8000F678 -- set seq, no keys (pidx -1, nidx 0, keycount -1),
+ * the PYR and position channels to zero and the scale channels to gOneVector. */
 void InitAnimData(AnimData* data, u32 arg)
 {
     f32 zero;
@@ -78,7 +75,7 @@ void InitAnimData(AnimData* data, u32 arg)
     data->pscale[2] = gOneVector[2];
 }
 
-/* CalcAnimData @0x8000F740 -- straight passthrough into GetAnimAngXYZVal. */
+/* CalcAnimData @0x8000F72C -- straight passthrough into GetAnimAngXYZVal. */
 s32 CalcAnimData(f32 frame, AnimData* data, f32* pose, u32* keydata, s32 flags, s32 keysize,
                  s32 numframes)
 {
@@ -127,9 +124,10 @@ void InterpPYR(f32 frac, f32* a, f32* b, f32* out)
  * are packed: a set bitmask in `flags` (low 16 bits) selects which of the
  * nine channels carry data; TypeFlags maps channel slot to mask bit.
  * When the 0x2000 flag is set the records after key 0 hold per-channel byte
- * indices into the shared delta tables (AnimPYRDeltas/B4/B0) instead of
- * absolute floats.  Xbox locals: GetPYR/GetXYZ/GetScale (+Comp variants),
- * NextKey (NextKey) and PrevKey (PrevKey).
+ * indices into the shared delta tables (AnimPYRDeltas, AnimXYZDeltas, AnimScaleDeltas) instead of
+ * absolute floats.  The helpers GetPYR/GetXYZ/GetScale (+Comp variants), NextKey
+ * and PrevKey are Xbox static functions of the same names (GetXYZDflt and
+ * GetScaleDflt are not Xbox names).
  */
 
 /* Xbox anim_play.obj: channel slot -> mask bit */
@@ -156,7 +154,8 @@ static inline u32 SwapWord(const u32* input)
 
     s.w = *input;
     d.b[0] = s.b[3];
-    /* the casts on these two lines change the scheduling; without them the code differs */
+    /* without the casts on these two lines GetAnimAngXYZVal's first inlined GetPYR
+     * loop gets other registers */
     *(u8*)&d.b[1] = *(u8*)&s.b[2];
     *(u8*)&d.b[2] = s.b[1];
     d.b[3] = s.b[0];

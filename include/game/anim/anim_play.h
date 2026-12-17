@@ -12,6 +12,7 @@ extern "C" {
  * groups (PYR, position, scale), each with the p(revious) and n(ext) keyframe
  * values and an x vector used as the transition source by CalcAnimation.
  * The u32 after each f32[3] is the unused fourth lane of the Xbox f32[4].
+ * game/anim/atree.h declares the same record as animdata, with Xbox's f32[4].
  */
 typedef struct AnimData {
     u32 seq;          /* 0x00 */

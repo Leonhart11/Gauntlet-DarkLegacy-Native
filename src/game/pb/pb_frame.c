@@ -1,4 +1,4 @@
-/* game/pb/pb_frame.c: 0x800C151C-0x800C33FC. From sabishii-bit's Gauntlet decomp (game/pb/pb_frame.c), names mapped to this project's symbols. */
+/* game/pb/pb_frame.c: pb frame buffers and display modes, .text 0x800C151C..0x800C33FC. */
 #include "game/ps2/fakelib.h"
 #include "game/pb/pb_frame.h"
 #include "game/mb/mb_font.h"
@@ -6,91 +6,20 @@
 #include "game/pb/pb_winglobals.h"
 #include "game/pb/pb_global.h"
 #include "game/pbwindow.h"
-/* pb_frame.c -- Midway "pb" library frame / display-mode TU.
- *
- * Xbox counterpart: PB_FRAME.OBJ (shell3D.pdb: pbCloseFrame / MBInitFrameMode
- * / MBScreenWidth / MBScreenHeight / MBSetFrameMode / pbSetupFrameSize /
- * pbFrameDebugGrab / pbFrameDebugSet / pbFrameMode / pbFrameClear / ... /
- * pbSetupFrame). Confirmed by the assert literal "PB_FRAME.C:__LINE__"
- * (0x8011656C) referenced by ipbSwapBuffer.
- *
- * The GameCube build drops the PC-only debug helpers and reorders the rest;
- * the surviving static/count split does not line up with the Xbox source
- * order; names follow the Xbox PB_FRAME.OBJ functions by behaviour
- * (pbFrameMode is the 0xEF8 mode machine). The tail 0x800C33D0-0x800C33FC
- * is Xbox PB_GEOM.OBJ (pbResetGeom/pbInitGeom).
- *
- * NOTE: pbInitGlobal/pbCloseGlobal/pbSetupPBGPtrs live in the already-wired
- * pb_global.c ABOVE 0x800C33FC -- this TU stops at 0x800C33FC.
- *
- * .text 0x800C151C-0x800C33FC. Compiled -Cpp_exceptions on (cflags_demo).
- * Native code, mode-name pool, debug state, positional bindings and exception
- * records match in the source-selected DOL. The frame-buffer BSS ownership
- * and remaining raw register views are still reconstruction debt.
- */
-
-/* ---- from types.h ---- */
-#ifndef TYPES_H
-#define TYPES_H
-
-typedef signed char s8;
-typedef signed short s16;
-typedef signed long s32;
-typedef signed long long s64;
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned long u32;
-typedef unsigned long long u64;
-
-typedef volatile u8 vu8;
-typedef volatile u16 vu16;
-typedef volatile u32 vu32;
-typedef volatile u64 vu64;
-typedef volatile s8 vs8;
-typedef volatile s16 vs16;
-typedef volatile s32 vs32;
-typedef volatile s64 vs64;
-
-typedef float f32;
-typedef double f64;
-typedef volatile f32 vf32;
-typedef volatile f64 vf64;
-
-typedef int BOOL;
-typedef unsigned int uint;
-typedef unsigned long size_t;
-
-#define TRUE 1
-#define FALSE 0
-
-#ifndef NULL
-#define NULL 0
-#endif
-
-#ifdef __MWERKS__
-#define DECL_SECT(name) __declspec(section name)
-#define WEAKFUNC __declspec(weak)
-#else
-#define DECL_SECT(name)
-#define WEAKFUNC
-#endif
-
-#define SECTION_INIT DECL_SECT(".init")
-
-#ifdef __MWERKS__
-#define ATTRIBUTE_ALIGN(n) __attribute__((aligned(n)))
-#else
-#define ATTRIBUTE_ALIGN(n)
-#endif
-
-#endif
-
-/* ---- end types.h ---- */
+/* Xbox PB_FRAME.OBJ, whose assert string "PB_FRAME.C:__LINE__" (0x8011656C)
+ * ipbSwapBuffer passes to pbPathWait. GC has 12 of the Xbox module's
+ * functions, named by the Xbox names; pbSetScreenSize is inlined into
+ * pbFrameMode, and pbCloseFrame, MBInitFrameMode, MB{Open,Close}Display,
+ * MBSetFrameMode, MBIncFrameMode, pbFrameClear*, pbRedLineTest and the
+ * ishow/ipbDebugShowBuffer helpers are absent. The last two functions,
+ * pbResetGeom and pbInitGeom (0x800C33D0..0x800C33FC), are Xbox PB_GEOM.OBJ.
+ * The frame packets are PS2 GS register lists; on GC nothing sends them to
+ * hardware (fakelib's fake_GS_* and fake_D* pointers all point at
+ * fake_reg_dummy). */
 
 
-/* projection block (gWinGlobals->proj; shared with pb_winglobals) */
 
-/* .sbss: MWCC lays these out in reverse definition order. */
+/* .sbss, laid out in reverse definition order (pb_swapping lowest). */
 u32 pb_global_geom;
 u8 pb_colclamp_on;
 u32 pb_scrn_adjust_y;
@@ -101,7 +30,9 @@ s32 pb_scrn_smode;
 volatile u32 pb_swap_ok;
 volatile u32 pb_swapping;
 
-/* PS2 GS register layouts (Xbox PDB tGS_*), in this compiler's big-endian bit order. */
+/* PS2 GS register layouts: Xbox ps2.h tGS_PMODE, tGS_DISPFB1, tGS_DISPLAY1,
+ * and the FBP/ZBP fields of sceGsFrame/sceGsZbuf. Fields are declared in the
+ * Xbox order; MWCC allocates them from the most significant bit. */
 typedef struct PbGSFrame { u32 FBP : 9; u32 p0 : 23; u32 p1; } PbGSFrame;
 typedef struct PbGSZbuf { u32 ZBP : 9; u32 p0 : 23; u32 p1; } PbGSZbuf;
 typedef struct PbGSPmode {
@@ -135,7 +66,6 @@ typedef struct PbGSDisplay {
     u32 p1 : 9;
 } PbGSDisplay;
 
-/* pbFrameMode support */
 typedef struct P8 { u32 a; u32 b; } P8;
 typedef union PBGSReg {
     u64 d;
@@ -143,20 +73,17 @@ typedef union PBGSReg {
     u32 w[2];
     u16 h[4];
     u8 b[8];
-    f64 f; /* copied as a whole through a float register */
+    f64 f; /* o__pmode[1] = o__pmode[0] copies through f (lfd/stfd); .d changes the code */
     PbGSFrame frame;
     PbGSZbuf zbuf;
     PbGSPmode pmode;
     PbGSDispfb dispfb;
     PbGSDisplay display;
 } PBGSReg;
-/* Xbox PDB struct PBFRAMEBUF (shell3D.pdb, Size=0x200): a DMA tag, a GIF
- * tag, then a fixed A+D (address+data) register-write list -- each
- * PBGSReg[2] entry is {data, addr} for one GS privileged register, in the
- * PDB's own declared field order. GC target displacements at every touched
- * offset (ipbSwapBuffer/pbFrameDebugSet/pbFrameDebugGrab's already-matched o__pmode..
- * o2_display tail, and pbFrameMode's packet-build loop) confirm the layout
- * field-for-field. */
+/* Xbox struct PBFRAMEBUF (0x200), field for field: a DMA tag, a GIF tag, an
+ * A+D register list (each [2] entry is {data, GS register address}, e.g.
+ * c1_frame[1] = 76 = FRAME_1), then the privileged-register values
+ * (o__pmode .. o2_display) that ipbSwapBuffer copies to the GS. */
 typedef struct PBFRAMEBUF {
     PBGSReg dma_tag;
     PBGSReg pad;
@@ -195,13 +122,14 @@ typedef struct PBFRAMEBUF {
     PBGSReg o2_dispfb;
     PBGSReg o2_display;
 } PBFRAMEBUF;
-/* default frame buffers followed by the default screen block (0x450) */
+/* The two frame packets, then the PBGLOBAL_FRAME that pbInitFrame and
+ * pbResetFrame point frame_p at (0x450 bytes; Xbox PB_FRAME.OBJ double_buf). */
 struct {
     PBFRAMEBUF fb[2];
     PBGLOBAL_FRAME screen;
 } double_buf;
 
-/* Xbox PDB struct PBFRAMEOUTDB (Size=0x3c): one display output's settings. */
+/* Xbox struct PBFRAMEOUTDB (0x3C): one display output's settings. */
 typedef struct PBFRAMEOUTDB {
     /* 0x00 */ u32 on;
     /* 0x04 */ u32 fbp_buf0;
@@ -220,8 +148,8 @@ typedef struct PBFRAMEOUTDB {
     /* 0x38 */ f32 line_height_ref;
 } PBFRAMEOUTDB;
 
-/* Xbox PDB struct PBFRAMEINFO (Size=0x90); comments give offsets within the
- * enclosing PBFRAMEDEBUG record (fdb). */
+/* Xbox struct PBFRAMEINFO (0x90). The offset comments are offsets in the
+ * enclosing PBFRAMEDEBUG (fdb), where frminfo starts at +0x18. */
 typedef struct PBFRAMEINFO {
     /* +0x18 */ s32 current_display_buf;
     /* +0x1C */ u8  alpha;
@@ -234,10 +162,8 @@ typedef struct PBFRAMEINFO {
     /* +0x6C */ PBFRAMEOUTDB out2;
 } PBFRAMEINFO;
 
-/* PBFRAMEDEBUG is the existing 176-byte fdb record. Its six switches,
- * nested 144-byte PBFRAMEINFO and trailing GS TEST word agree with the
- * Xbox PDB and the GC debug grab/set accesses. Keep the existing linker
- * identity; the original GC storage-class spelling remains unproven. */
+/* Xbox struct PBFRAMEDEBUG (0xB0), field for field; fdb is an Xbox
+ * PB_FRAME.OBJ data symbol. */
 typedef struct PBFRAMEDEBUG {
     s32 enable;
     s32 show_draw_buffer;
@@ -250,17 +176,15 @@ typedef struct PBFRAMEDEBUG {
 } PBFRAMEDEBUG;
 
 
-/* Frame-mode diagnostic names, indexed by the existing PBFB enum.
- * Their eight target pointers precede fdb; the diagnostic string below
- * follows this pool rather than starting a separate aligned section. */
+/* Names of the Xbox enum PBFRAMEMODE values (PBFB_*), indexed by mode. */
 char* pb_frame_mode_names[8] = {
     "PBFB_NOCHANGE", "PBFB_CLOSED", "PBFB_FIRST", "PBFB_640_224_C16_Z24",
     "PBFB_640_448_C16_Z24", "PBFB_640_224_C16_Z16",
     "PBFB_640_448_C16_Z16", "PBFB_LAST"
 };
 
-/* Initially grab/apply frame information; GS TEST uses DATE=1 and DATM=1. */
-// lint-allow-next-line FM007: Packed GS TEST value: DATE at bit 14 and DATM at bit 15 select destination alpha = 1, matching fdb's trailing target word.
+/* grab_frminfo and use_frminfo on; test_for_a_eq_1 is a GS TEST value with
+ * DATE (bit 14) and DATM (bit 15) set. */
 PBFRAMEDEBUG fdb = {0, 0, 0, 0, 1, 1, {0}, 0xC000};
 
 /* .sdata */
@@ -271,18 +195,17 @@ s32 pb_screen_width = 640;
 s32 pb_fb_height = 448;
 s32 pb_screen_height = 448;
 struct PBWINDOW** gCurWindowMirror = &pbg_cwin;
-/* GUESS: unreferenced 8-byte, 8-aligned zero-initialised .sdata object
- * (0x80343F18; the 4 bytes before it are alignment padding). Its real name
- * and type are unknown; an aggregate keeps it in .sdata. */
-/* needs force_active on: keeps the unreferenced pb_frame_unused_reg in the link so the .sdata layout is preserved ; no pragma-free source found */
+/* GUESS: unreferenced 8-byte, 8-aligned zero .sdata object at 0x80343F18
+ * (the 4 bytes before it are alignment padding); name and type unknown. A
+ * zero scalar (u64) would go to .sbss: the aggregate keeps it in .sdata. */
+/* needs force_active on: without it the unreferenced object is dropped and .sdata shifts ; no pragma-free source found */
 #pragma force_active on
 PBGSReg pb_frame_unused_reg = {0};
 #pragma force_active reset
 u32* gCurFrameMirror = &pbg_cfrm;
 
-/* Per-field display-environment record (40 bytes; dispenv[] holds two back
- * to back). Layout and member names match the PS2 SDK struct sceGsDispEnv
- * in the Xbox PDB (pmode, smode2, dispfb, display, bgcolor). */
+/* Xbox ps2.h sceGsDispEnv (0x28): one frame buffer's display registers;
+ * pbFrameMode's dispenv holds two back to back. */
 typedef struct PbDispEnv {
     PBGSReg pmode;
     PBGSReg smode2;
@@ -290,16 +213,12 @@ typedef struct PbDispEnv {
     PBGSReg display;
     PBGSReg bgcolor;
 } PbDispEnv;
-/* per-field templates copied into the packet body -- local stack
- * buffers (tplA1/tplA2/tplB1/tplB2/tplC1/tplC2). Register names follow the
- * PS2 SDK sceGsDrawEnv1/sceGsDrawEnv2/sceGsClear structs (Xbox PDB), but the
- * packing (8-byte value + 4-byte addr, 4-aligned) is the GC build's own.
- * Only the touched fields are named; gaps stay raw padding. */
-/* NOTE: these use P8 (4-byte aligned) and NOT PBGSReg: PBGSReg is a union
- * over u64, so it carries 8-byte alignment, which pushes every member that
- * follows a 4-byte pad up to the next multiple of 8 (m0C->0x10, m18->0x20,
- * ... m44->0x58). The named offsets below are the ones the target actually
- * reads, and only a 4-aligned 8-byte member type reproduces them. */
+/* Views of pbFrameMode's draw/clear template buffers (tplA1 ... tplC2), with
+ * the register names of sceGsDrawEnv1/sceGsDrawEnv2/sceGsClear (Xbox ps2.h).
+ * The code reads them with a 12-byte stride (8-byte value, 4-byte address:
+ * zbuf1 at +0x0C, xyoffset1 at +0x18), unlike the Xbox's 16. Only the fields
+ * read are named. The members are P8, not PBGSReg: PBGSReg's u64 makes it
+ * 8-aligned, which would move zbuf1 to +0x10. */
 typedef struct PbDrawEnv1Tpl {
     P8 frame1;
     u8 _pad08[4];
@@ -337,8 +256,9 @@ typedef struct PbClearTpl {
 } PbClearTpl;
 extern f64 sPbFrameIntBias;
 
-/* Latch a frame buffer + publish its packet pointers
- * (references PB_FRAME.C:__LINE__). */
+/* ipbSwapBuffer: unless pb_swap_ok is 0, make frame packet `which` current
+ * (cfrm_p, gCurFrameMirror, fdb), copy its display registers to the GS
+ * registers and send it on DMA channel 2. */
 void ipbSwapBuffer(s32 which)
 {
     PBGLOBAL* g = gWinGlobals;
@@ -367,7 +287,9 @@ void ipbSwapBuffer(s32 which)
     pb_swapping = 0;
 }
 
-/* Frame orchestration entry (referenced from mb_main.c). */
+/* pbSetupFrame (called by MBEndFrame): switch to a pending mode (the default
+ * mode if none was ever set) and swap both buffers, or rebuild the current
+ * mode after pbScreenSetAdjust; then apply fdb's settings if enabled. */
 void pbSetupFrame(void)
 {
     PBGLOBAL* g = gWinGlobals;
@@ -399,11 +321,9 @@ void pbSetupFrame(void)
     }
 }
 
-/* PS2 pbSetScreenSize (0x001A8C98) and Xbox's corresponding 0x000A28B0
- * take three floats, store width/height/mask, supply virtual-size defaults,
- * then call pbSetupFrameSize. All four GC mode arms contain that body.
- * Its original GC linkage is unproven; this local inline recovers the
- * argument-conversion boundary without adding an outlined function. */
+/* Xbox pbSetScreenSize (PB_FRAME.OBJ, global); on GC it has no symbol and
+ * is inlined into pbFrameMode's four mode arms. The float parameters are
+ * needed: s32 parameters change the code. */
 static inline void pbSetScreenSize(f32 width, f32 height, f32 mask)
 {
     PBGLOBAL* g = gWinGlobals;
@@ -419,19 +339,19 @@ static inline void pbSetScreenSize(f32 width, f32 height, f32 mask)
     pbSetupFrameSize();
 }
 
-/* Display frame-mode state machine (0xEF8; the PB_FRAME namesake).
- * Modes 3-6 reprogram the GS display (width/height/interlace) and rebuild
- * both 512-byte GIF A+D register packets from the sceGs display-env
- * templates on the stack; mode 1 just latches the pending mode. */
+/* pbFrameMode: set display mode `mode` (PBFRAMEMODE). Modes 3-6 set the
+ * screen size (full or half height, 24- or 16-bit z) and rebuild both 512-byte
+ * frame packets from the SDK's display/draw templates; mode 1 (PBFB_CLOSED)
+ * only records the mode; others do nothing. `flag` also resets the GS. */
 void pbFrameMode(s32 mode, s32 flag)
 {
     PBGLOBAL* g;
     s32 sync0;
     PBGLOBAL_FRAME* scr;
-    /* Existing template storage: the SDK double-buffer call and PS2/Xbox
-     * sceGsDBuffDc corroborate one original object here, but its complete
-     * GC member layout has not yet been recovered. Keep these extents;
-     * the obsolete standalone spare/constant locals are no longer needed. */
+    /* Stack buffers filled by the SDK double-buffer setup call (a 4-byte stub
+     * on GC, linked as sceMtapPortClose) and read as templates. GUESS: one
+     * sceGsDBuffDc in the original; its GC layout is not recovered. Offsets
+     * and registers below are from the built code. */
     u8 tplC2[64];                         /* 616..679 */
     u8 tplB2[88];                         /* 528..615 */
     u8 tplA1[88];                         /* 440..527 */
@@ -451,7 +371,7 @@ void pbFrameMode(s32 mode, s32 flag)
     s32 fieldA;                           /* r25 */
     s32 fieldB;                           /* r26 */
     s32 blocks;                           /* r21 */
-    s32 halfBlocks;                       /* r4-ish */
+    s32 halfBlocks;                       /* r4 */
     s32 dblBlocks;                        /* r20 */
     s32 k;                                /* r23 */
     s32 envOff;                           /* r29 reuse */
@@ -816,7 +736,8 @@ void pbFrameMode(s32 mode, s32 flag)
 }
 
 
-/* Queue a debug-grab request at (x, y). */
+/* pbScreenSetAdjust: set the display position adjustment and have
+ * pbSetupFrame rebuild the mode (frame_p->reset). */
 void pbScreenSetAdjust(u32 x, u32 y)
 {
     if (pb_global_ok == 0) {
@@ -827,8 +748,9 @@ void pbScreenSetAdjust(u32 x, u32 y)
     gWinGlobals->frame_p->reset = 1;
 }
 
-/* Re-pack the decode block back into the GS DISPLAY/DISPFB register shadows
- * (both field mirrors), refresh the scale ratios, and rebuild PMODE. */
+/* pbFrameDebugSet: if fdb.use_frminfo, recompute the frminfo ratios and
+ * write frminfo's DISPFB/DISPLAY, PMODE and SMODE2 settings into both frame
+ * packets. */
 void pbFrameDebugSet(void)
 {
     PBFRAMEINFO* s;
@@ -912,8 +834,8 @@ void pbFrameDebugSet(void)
 
 
 
-/* Unpack the latched GS DISPLAY/DISPFB register shadows into the decode
- * block (widths, positions, magnifications) and derive the scale ratios. */
+/* pbFrameDebugGrab: read frame packet 0's DISPFB/DISPLAY, PMODE and SMODE2
+ * values (and packet 1's frame base) into fdb.frminfo and derive the ratios. */
 void pbFrameDebugGrab(void)
 {
     PBFRAMEINFO* s = &pb_swap_debug->frminfo;
@@ -956,7 +878,8 @@ void pbFrameDebugGrab(void)
     }
 }
 
-/* Set the render size in pixels (referenced from mb_main.c). */
+/* pbSetVirtualScreenSize: set the virtual screen size that
+ * pbSetupFrameSize maps the frame size onto. */
 void pbSetVirtualScreenSize(f32 w, f32 h)
 {
     PBGLOBAL* g = gWinGlobals;
@@ -964,8 +887,9 @@ void pbSetVirtualScreenSize(f32 w, f32 h)
     g->frame_p->virtual_height = (s32)h;
 }
 
-/* Recompute the 16x fixed-point projection block from the screen size;
- * notifies the blitter when the scale changed. */
+/* pbSetupFrameSize: recompute the blit block's scale and screen rectangle
+ * (16x fixed point) from the frame and virtual sizes; on a scale change tell
+ * the blit and font code. */
 void pbSetupFrameSize(void)
 {
     PBGLOBAL* g = gWinGlobals;
@@ -985,20 +909,20 @@ void pbSetupFrameSize(void)
     g->frame_p->dirty = 1;
 }
 
-/* return current screen height */
+/* frame height in pixels */
 s32 MBScreenHeight(void)
 {
     return gWinGlobals->frame_p->height;
 }
 
-/* return current screen width */
+/* frame width in pixels */
 s32 MBScreenWidth(void)
 {
     return gWinGlobals->frame_p->width;
 }
 
-/* Install the default screen block if unset + reset it
- * (referenced from pb_global.c). */
+/* pbResetFrame: point frame_p at double_buf's PBGLOBAL_FRAME if unset, then
+ * reset the frame state (pending mode 4). */
 void pbResetFrame(void)
 {
     PBFRAMEBUF* fb = double_buf.fb;
@@ -1023,8 +947,7 @@ void pbResetFrame(void)
     pb_swap_debug->frminfo.buf_u = (u8*)fb;
 }
 
-/* Force the default screen block + reset it
- * (referenced from pb_global.c). */
+/* pbInitFrame: as pbResetFrame, but always sets frame_p. */
 void pbInitFrame(void)
 {
     PBFRAMEBUF* fb = double_buf.fb;
@@ -1047,8 +970,8 @@ void pbInitFrame(void)
     pb_swap_debug->frminfo.buf_u = (u8*)fb;
 }
 
-/* Install the default m60 hook if unset
- * (referenced from pb_global.c). */
+/* pbResetGeom: point geom_p at pb_global_geom (Xbox PBGLOBAL_GEOM, one dummy
+ * int) if unset. */
 void pbResetGeom(void)
 {
     PBGLOBAL* g = gWinGlobals;
@@ -1058,7 +981,7 @@ void pbResetGeom(void)
     g->geom_p = &pb_global_geom;
 }
 
-/* pb-module init stub (referenced from pb_global.c) */
+/* pbInitGeom: point geom_p at pb_global_geom. */
 void pbInitGeom(void)
 {
     gWinGlobals->geom_p = &pb_global_geom;

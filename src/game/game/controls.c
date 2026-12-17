@@ -1,5 +1,5 @@
-/* game/game/controls.c: player controls / PS2 scePad+sceMtap shim layer (CONTROLS.OBJ).
- * .text 0x8003104C-0x80034CFC.  Merged from 34 single-function units. */
+/* game/game/controls.c: player controls on the PS2 scePad/sceMtap API (Xbox CONTROLS.OBJ),
+ * .text 0x8003104C..0x80034CFC. */
 #include "types.h"
 #include "game/game/controls.h"
 #include "game/game/player.h"
@@ -10,9 +10,6 @@
 #include "game/game/clock.h"
 #include "game/game/gamemain.h"
 
-/* ------------------------------------------------------------------ */
-/* external code                                                       */
-/* ------------------------------------------------------------------ */
 extern void* memset(void* p, int c, size_t n);
 extern f32 atan2(f32 y, f32 x);
 extern f64 __frsqrte(f64 x);
@@ -20,9 +17,7 @@ extern f64 __frsqrte(f64 x);
 extern void PADControlMotor(s32 chan, u32 cmd);
 extern void PADControlAllMotors(const u32* cmds);
 
-/* PS2 scePad/sceMtap shim layer (game/ps2/fakelib) */
-
-/* special-move combo program (0x8011A2A8, 0xC8 per record) */
+/* special-move combo program (SpecialData, 0x8011A2A8; 0xC8 per record) */
 typedef struct ComboStep {
     u32 mask;
     s32 time;
@@ -41,7 +36,7 @@ typedef struct ComboState {
 } ComboState;
 
 
-/* special-move level table + combo codes + names (0x8011AE10) */
+/* joy_tables (0x8011AE10): Xbox magval[5] and angidx[16], then the special-move names */
 typedef struct SMTAB {
     f32 lv[5];
     s32 dir[16];
@@ -57,13 +52,7 @@ typedef struct VibeState {
     s32 timer;
 } VibeState;
 
-/* ------------------------------------------------------------------ */
-/* data owned by other TUs                                             */
-/* ------------------------------------------------------------------ */
-
-/* ------------------------------------------------------------------ */
-/* TU-owned data, in address order                                     */
-/* ------------------------------------------------------------------ */
+/* Data, in address order (.sbss: see below). */
 
 /* --- .data --- */
 /* rep_speed: auto-repeat delay ladder (frames) */
@@ -77,7 +66,7 @@ static s32 pad_port_opened[2][4] = {
     { 0, 0, 0, 0 },
     { 0, 0, 0, 0 },
 };
-/* SpecialMoves[13]: combo recognizer programs */
+/* SpecialData (Xbox name): the 13 combo recognizer programs CheckSpecials runs */
 static Combo SpecialData[13] = {
     { 1, 1, {
         { 0x0000, 1, 0 },
@@ -164,7 +153,8 @@ static Combo SpecialData[13] = {
     } },
 };
 
-/* SpecialData[10]: per-scheme turbo masks {lo,hi} x4 */
+/* The rest of the SpecialData symbol (0xB68 bytes): for each of the 10 special-move bits k
+ * (level bit k + 8) and each control scheme, two pad-button masks that set it */
 static u32 special_btn_masks[10][4][2] = {
     { { 0x01000000, 0 }, { 0x01000000, 0 }, { 0x08000000, 0 }, { 0x08000000, 0 } },
     { { 0x02000000, 0 }, { 0x02000000, 0 }, { 0x02000000, 0 }, { 0x02000000, 0 } },
@@ -178,19 +168,21 @@ static u32 special_btn_masks[10][4][2] = {
     { { 0x00800000, 0 }, { 0x00800000, 0 }, { 0x00800000, 0 }, { 0x00800000, 0 } },
 };
 
-/* JoyMag step table, direction-nibble -> 7x7 grid index, special-move names */
+/* lv: stick magnitude steps; dir: direction nibble -> JoyAng/JoyMag index; names of the 10
+ * special-move bits */
 static SMTAB joy_tables = {
     { 0.0f, 0.33f, 0.66f, 1.0f, 1.0f },
     { 3, 2, 1, 0, 4, 0, 0, 0, 5, 0, 0, 0, 6, 0, 0, 0 },
     { "S_MAGIC", "S_ATK_QUICK", "S_ATK_SLOW", "S_TURBO", "S_DEFEND",
       "S_CHARGE", "S_STRAFE", "S_MAGIC_SHIELD", "S_THROW_MAGIC", "S_COMBO_MOVE" },
 };
-/* vibe_inten */
+/* rumble strength per do_vibe level 0..4 */
 static f32 vibe_inten[5] = { 0.2f, 0.4f, 0.6f, 0.8f, 1.0f };
 
 /* .rodata */
 static const PadCmds vibe_off_cmds = { { 2, 2, 2, 2 } };
-/* debug format of the pad dump; only its pool entry survives in the retail build */
+/* unreferenced pad-dump format; the original .rodata holds it after vibe_off_cmds (that symbol's
+ * 0x58 bytes cover both); removing it shifts .rodata */
 static const char sPadDbgFmt[] = "llo %2d lhi %2d rlo %2d rhi %2d tri %2d circle %2d x %2d  square %2d  \n";
 
 
@@ -219,7 +211,7 @@ static u8 SpecialMoves[4][0x68];
 /* JoyAng / JoyMag lookup tables */
 static f32 JoyAng[7][7];
 static f32 JoyMag[7][7];
-/* per-pad rumble state */
+/* per-player rumble state (do_vibe, serve_vibes) */
 static VibeState vibe_state[4];
 /* per-player assembled control state */
 PLAYERCONTROL PlayerControl[4];
@@ -228,8 +220,8 @@ u32 pad_edges[4];
 u32 pad_levels[4];
 
 /* --- .sbss --- */
-/* Externally linked small-state run: MWCC emits it in reverse declaration
- * order, so it is declared from the highest address down. */
+/* MWCC lays .sbss out in reverse definition order, so these are defined from the
+ * highest address (all_levels) down. */
 u32 all_levels;
 u32 all_edges;
 u32 all_repedges;
@@ -247,9 +239,12 @@ s32 pad_trace_point;
 volatile u32 pad_lock;
 s32 aux_sel_active;
 s32 pad_lost_mask;
-/* pad button words (high = held, low = edges) read by the game modules; not
- * referenced in this file -- placement here (rather than combat.c) is a GUESS
- * based on the Xbox CONTROLS.OBJ owning the controller state */
+/* 64-bit flag words other modules test (gControllerButtons bits 0x1, 0x4, 0x8, 0x10
+ * and 8 << 32; attract.c and camera.c OR 4 into sPreviousFlags). No code writes
+ * gControllerButtons, so it stays 0. Not used in this file; symbols.txt names their
+ * low words sFlags and sPreviousFlagsLo. GUESS: owned by controls.c; only the split
+ * (controls.o .sbss starts at 0x803445C8, combat.o's ends at 0x803445C4) puts them
+ * here, and no Xbox module lists either name. */
 u64 sPreviousFlags;
 u64 gControllerButtons;
 
@@ -265,7 +260,8 @@ BOOL active_player_edge(u32 arg0) {
     return FALSE;
 }
 
-/* staged pad arrays (static, but defined after PlayerControl is first used) */
+/* Defined here, after PlayerControl's first use, they land between PlayerControl
+ * and pad_repedges; defined with the other .bss statics, .bss changes. */
 static f32 right_jstick_ang[4];
 static f32 right_jstick_mag[4];
 static f32 left_jstick_ang[4];
@@ -592,7 +588,8 @@ static inline void SendPadStrength(s32 chan, f32 strength) {
 }
 void do_vibe(s32 arg0, s32 arg1, s32 arg2) {
     char *base = (char *)plr_levels;
-    /* plr_levels and the statics after it, addressed from its base; layout not recovered */
+    /* PlayerControl[arg0].rumble (+0x6A8) and vibe_state[arg0] (+0x658, +0x65C), addressed
+     * from plr_levels; the typed form permutes r29-r31 */
     if (*(s32 *)(base + arg0 * 0x3C + 0x6A8) != 0 && arg1 >= 0) {
         f32 f;
         if (arg1 < 0) {
@@ -1144,7 +1141,7 @@ void PlayerControls(void) {
                         e->fireang = right_jstick_ang[idx];
                         e->firemag = mag;
                     } else {
-                        v = *(u32 *)((u8 *)plr_levels2 + idx * sizeof(u32)); /* plr_levels2[idx]; indexed, the code changes */
+                        v = *(u32 *)((u8 *)plr_levels2 + idx * sizeof(u32)); /* plr_levels2[idx]; that form changes the code */
                         if (v) {
                             hi = joy_tables.dir[(v & 0xF0) >> 4];
                             lo = joy_tables.dir[v & 0xF];

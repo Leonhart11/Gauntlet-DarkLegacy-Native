@@ -4,22 +4,23 @@
 /*
  * sndid.h -- the shipped audio ids.
  *
- * Recovered wholesale from orig/GUNE5D/Gauntlet/AUDIO/AUDATPS2.ROM, the
- * audio directory that ships beside the .VBK banks: 60 bank records
- * (name[16], NAME[16], u32 size, u16 nsamples, u16 firstSample) followed
- * by 2228 sample records of stride 0x1C whose names are these S_* spellings.
+ * Recovered from the disc file Gauntlet/AUDIO/AUDATPS2.ROM (beside the .VBK
+ * banks): 60 bank records of 0x2C bytes (name[16], NAME[16], u32 size,
+ * u16 nsamples, u16 firstSample, ...) and 2228 sample records of stride 0x1C
+ * whose names are these S_* spellings. Every id and the bank list below were
+ * checked against that file.
  * The firstSample column is the running sum of nsamples (0, 105, 196, 258,
  * 279, ...), which fixes the record layout without guessing.
  *
  * An id is (bank << 16) | sampleWithinBank.  GC proof, three independent
  * ways:
- *   - sounds_evt.c indexes snd_eat[p->char_type][...] and its eight rows
+ *   - sounds.c indexes snd_eat[p->char_type][...] and its eight rows
  *     carry banks 4..11 == the ROM's WAR, VAL, WIZ, ARC, DWF, KNI, SOR, JES,
  *     which is exactly e_p_type order (WARRIOR=0 .. JESTER=7);
  *   - every decoded name matches the identifier holding it (snd_eat[0][0]
  *     -> S_WAREAT, snd_eatsfx[0] -> S_WAREATSFX, snd_turboA[0][0] ->
- *     S_WARTURBOA2, AudioRuneSpeech's table -> S_RUNE2..);
- *   - the same soundId parameter also takes bare 83/101/102/103/104, all
+ *     S_WARTURBOA2, snd_rune (AudioNumRunesFound) -> S_RUNE2..);
+ *   - sounds.c passes bare 0x53 and 0x65..0x68 (83, 101..104) to sndFxPlay3D*, all
  *     below COMMON's 105 samples, i.e. bank 0 with the bank half omitted.
  *
  * Bank order (index: NAME, samples):

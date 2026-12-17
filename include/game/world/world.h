@@ -9,6 +9,8 @@
 extern "C" {
 #endif
 
+struct fileinfo; /* MLFILE, sys/ml_mem.h */
+
 extern WorldInfo gWorldInfo;
 extern s32 gWinPacketBase;
 extern s32 gWinPacketEnd;
@@ -27,17 +29,18 @@ extern float* world_init_pos;
 extern s32* world_init_parents;
 extern s32 WorldDisplay;
 extern s32 world_load_state;
-/* world_finfo and atree_finfo are left out: world.c types them with its
- * local FInfo view of MLFILE. */
+/* world_finfo and atree_finfo (MLFILE *) are not declared here: only world.c
+ * uses them, and critter.c, which includes this header, defines its own static
+ * atree_finfo. */
 
-/* worldanim (Xbox 0x10): one active keyframe-animation track. */
+/* worldanim (Xbox struct worldanim, 0x10): one keyframe-animated world object. */
 struct worldanim {
     /* 0x00 */ s16   objidx;   /* index into gWorldInfo.wobjs                */
     /* 0x02 */ s16   nframes;  /* frame count                                */
     /* 0x04 */ u16   fixed;    /* 0x8000 = data offset already relocated     */
-    /* 0x06 */ s16   state;    /* run-time state/direction flag bits         */
+    /* 0x06 */ s16   state;    /* bit 0 active, 1 reverse, 0x100 loop, 0x200 ping-pong */
     /* 0x08 */ f32   curframe; /* current frame position (advanced by 30*dt) */
-    /* 0x0C */ void* data;     /* keyframe stream (little-endian in file)    */
+    /* 0x0C */ void* data;     /* animseqinfo (Xbox seqinfo); kept little-endian, DoWorldAnimSub swaps on read */
 };
 
 WorldObj* InitWorldInfo(WorldInfo* wi, void* data);
@@ -55,7 +58,7 @@ s32 StartLoadWorldAnim(void* dir);
 s32 WorldLoadModelStart(void);
 void WorldLoadModelDone(const char *name);
 s32 StartWorldLoad(s32 arg);
-void BGLoadWorldFile(s32* h);
+void BGLoadWorldFile(struct fileinfo* f);
 s32 LoadWorldDone(char* name);
 WorldObj* FindWORLDOBJ(char* name);
 u32 WorldObjGetAllFlags(WorldObj* o);

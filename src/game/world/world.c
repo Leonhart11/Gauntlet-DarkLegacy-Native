@@ -1,4 +1,4 @@
-/* game/world/world.c: 0x800A87C8-0x800AB8E0. From sabishii-bit's Gauntlet decomp (game/world/world.c), names mapped to this project's symbols. */
+/* game/world/world.c: the world scene (Xbox WORLD.OBJ), .text 0x800A87C8..0x800AB8E0. */
 #include "game/ps2/ml_error.h"
 #include "game/world/items.h"
 #include "game/world/world.h"
@@ -16,122 +16,24 @@
 #include "game/world/gauntworld.h"
 #include "game/game/clock.h"
 #include "game/game/gamemain.h"
-/* ---- from types.h ---- */
-#ifndef TYPES_H
-#define TYPES_H
-
-typedef signed char s8;
-typedef signed short s16;
-typedef signed long s32;
-typedef signed long long s64;
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned long u32;
-typedef unsigned long long u64;
-
-typedef volatile u8 vu8;
-typedef volatile u16 vu16;
-typedef volatile u32 vu32;
-typedef volatile u64 vu64;
-typedef volatile s8 vs8;
-typedef volatile s16 vs16;
-typedef volatile s32 vs32;
-typedef volatile s64 vs64;
-
-typedef float f32;
-typedef double f64;
-typedef volatile f32 vf32;
-typedef volatile f64 vf64;
-
-typedef int BOOL;
-typedef unsigned int uint;
-typedef unsigned long size_t;
-
-#define TRUE 1
-#define FALSE 0
-
-#ifndef NULL
-#define NULL 0
-#endif
-
-#ifdef __MWERKS__
-#define DECL_SECT(name) __declspec(section name)
-#define WEAKFUNC __declspec(weak)
-#else
-#define DECL_SECT(name)
-#define WEAKFUNC
-#endif
-
-#define SECTION_INIT DECL_SECT(".init")
-
-#ifdef __MWERKS__
-#define ATTRIBUTE_ALIGN(n) __attribute__((aligned(n)))
-#else
-#define ATTRIBUTE_ALIGN(n)
-#endif
-
-#endif
-
-/* ---- end types.h ---- */
 
 
-/* Gauntlet world-object/scene module (Xbox WORLD.OBJ), region
- * 0x800A87C8 - 0x800AB8E0. It manages the loaded "worlds/<name>" scene: a tree of
- * WorldObj nodes (0x3C stride), their g3d display nodes, particle systems
- * ("PSYS"-tagged objects), keyframe animation, and the save/restore of each
- * object's initial transform.
+/* Loads the "worlds" file of a level and manages its scene: a tree of WorldObj
+ * records (0x3C each) with one mbnode each, their particle systems
+ * ("PSYS"-tagged objects), keyframe animation, and a snapshot of each object's
+ * parent and position for WorldRestoreInitState.
  *
- * === HEADERS ADOPTED / TYPEDEF RECONCILED ==========================
- * This TU used to carry its own local `struct WorldInfo` based at 0x8028C9A8,
- * i.e. 228 (0xE4) bytes BEFORE the real struct, with synthetic field names
- * (f64/f196/f232/...).  It also carried a bogus `AtreeCB` at 0x8028CA8C.  Both
- * are gone; the canonical headers include/game/worldinfo.h (WorldInfo 0xA4 @
- * gWorldInfo 0x8028CA8C) and include/game/worldobj.h (WorldObj 0x3C) are now
- * adopted.  The 0xE4 blob preceding gWorldInfo decomposes cleanly as
- *
- *   0x8028C9A8  char       gWorldName[64]   world directory name (strcpy target)
- *   0x8028C9E8  WorldInfo  gWorldInfo2      secondary / overlay world  (0xA4)
- *   0x8028CA8C  WorldInfo  gWorldInfo       primary world              (0xA4)
- *
- * so 64 + 0xA4 == 0xE4, and the two InitWorldInfo(base+64) / (base+228) calls
- * in WorldSaveInitState land exactly on gWorldInfo2 and gWorldInfo.  The old
- * "AtreeCB" at 0x8028CA8C was simply gWorldInfo viewed with wrong names:
- *   AtreeCB.finfo(+128) == gWorldInfo.atreelist (0x80)
- *   AtreeCB.buf  (+132) == gWorldInfo.model     (0x84)
- * Every f<N> access maps to gWorldInfo.<field> at offset N-228 (e.g. f232 ->
- * wobjs@0x04, f324 -> nwobjs@0x60, f360 -> model@0x84, f368 -> worldanims@0x8C,
- * f372 -> nworldanims@0x90, f380 -> animdata@0x98).
- *
- * === FUNCTION NAMES (Xbox shell3D.pdb, module WORLD.OBJ) =============
- * Real names recovered via tools/gdl/xbmod.py --module WORLD.OBJ:
- *   DoWorldAnimSub      advance one object's keyframe animation      (0x800A87C8)
- *   FindWorldAnimNode   nearest animated-object node to a point      (0x800A8CD8)
- *   ResetWorlds         reset both worlds' state (a.k.a. InitWorlds) (0x800A8E30)
- *   NewWorld            create the two scene-root display nodes      (0x800A8E6C)
- *   WorldSaveInitState  alloc + snapshot each object's init xform    (0x800A8ECC)
- *   WorldRestoreInitState  restore that snapshot                     (0x800A9088)
- *   ToggleWorldDisplay  show/hide scene roots per WorldDisplay       (0x800A91B0)
- *   FinishLoadWorldAnim / StartLoadWorldAnim  atree file read        (0x800A92xx)
- *   WorldLoadModelStart / WorldLoadModelDone  model-load wrappers    (0x800A93xx)
- *   StartWorldLoad      multi-file "worlds"/"anim" load machine      (0x800A93C4)
- *   BGLoadWorldFile     streamed-read progress callback              (0x800A95AC)
- *   LoadWorldDone       finish load: alloc, copy name, report mem    (0x800A95CC)
- *   sSetupWorldHeader   big-endian fixup of loaded world header      (0x800A971C)
- *   FindWORLDOBJ / FindWorldObject  by-name subtree search           (0x800A9Cxx)
- *   InitWorldInfo       build a world-data block ("World Data")      (0x800A9E1C)
- *   WorldObjGetAllFlags OR the flag word down a parent list          (0x800AB47C)
- *   CreateWorldNode     recursively build g3d nodes for the tree     (0x800AB4A0)
- *   WorldPsysDeActivate / WorldPsysActivate  particle systems        (0x800AB5xx)
- *   NewWorldObject      create one object's g3d node                 (0x800AB780)
- *
- * sSetupWorldHeader is 1 byte (an empty stub) in the little-endian Xbox build
- * and only becomes the 0x534-byte byte-swap here because the GameCube is
- * big-endian.  GetWorldPsysIdx (Xbox local) is inlined into WorldPsysActivate.
- *
- * Native validation (2026-09-13) covers all 23 bodies, positional bindings,
- * data and exception metadata, plus an exact source-selected DOL. This does
- * not establish original source identity: combined-global addressing and the
- * explicitly approved WorldNameRef wrapper remain reconstruction debt. */
+ * Function names are the Xbox WORLD.OBJ names. Two exceptions by body:
+ * - WorldLoadModelStart (0x800A9378) returns MBOX_BGLoadModelDone() and
+ *   WorldLoadModelDone (0x800A9398) calls MBOX_BGLoadModelStart(name, model).
+ *   Xbox WorldLoadModelStart is 0x14 bytes and WorldLoadModelDone 5 (one jmp),
+ *   so by body the two GC names are swapped (symbols.txt, gauntworld.c).
+ * - ResetWorlds: Xbox has ResetWorlds (0x38 bytes) and InitWorlds (0x3A); GC
+ *   has one function in that place. GUESS: ResetWorlds; the Xbox bodies would
+ *   settle it.
+ * sSetupWorldHeader is 1 byte on Xbox (a ret: little-endian data needs no
+ * swap). GetWorldPsysIdx is an Xbox local function; here it is inlined into
+ * WorldPsysActivate and has no symbol. */
 
 #define WORLD_BSWAP16(v) \
     ((u16)((((u16)(v) & 0xFF) << 8) | (((u16)(v) >> 8) & 0xFF)))
@@ -139,86 +41,58 @@ typedef unsigned long size_t;
     ((u32)((((u32)(v) & 0xFFu) << 24) | (((u32)(v) & 0xFF00u) << 8) |    \
            (((u32)(v) >> 8) & 0xFF00u) | (((u32)(v) >> 24) & 0xFFu)))
 
-/* --- structs forward-declared in worldinfo.h, completed here as needed --- */
-
-
-/* WORLDPSYS (Xbox 0x138): a particle-system template; +0x06 is the id char
- * matched against the digit following "PSYS" in the object name. */
+/* Xbox WORLDPSYS (0x138, forward-declared in worldinfo.h): a particle-system
+ * template; id (+0x06) is matched against the character after "PSYS" in the
+ * object name. */
 struct WORLDPSYS {
     /* 0x00 */ u8 _pad0[6];
     /* 0x06 */ s8 id;
     /* 0x07 */ u8 _pad7[0x138 - 7];
 };
 
-/* g3d display node (created by MBNewNode): translation @0x30, scale @0x40,
- * flags @0x60.  WorldObj.nodeptr points at one of these. */
-typedef struct G3DNode {
-    /* 0x00 */ u8  _pad0[48];
-    /* 0x30 */ f32 x, y, z;      /* local translation                       */
-    /* 0x3C */ u8  _pad3C[4];
-    /* 0x40 */ f32 sx, sy, sz;   /* scale                                   */
-    /* 0x4C */ u8  _pad4C[0x60 - 0x4C];
-    /* 0x60 */ s32 dflags;       /* display flags                           */
-} G3DNode;
-
-/* streamed file-read handle: +16 status word. */
-typedef struct FInfo {
-    u8  _pad0[16];
-    s32 status; /* +16 */
-} FInfo;
-
-/* sWorldNameAndInfo2 and gWorldInfo as the original addresses them, from the
- * first one. */
+/* sWorldNameAndInfo2 and gWorldInfo as one block: the code addresses gWorldInfo
+ * at +0xE4 from sWorldNameAndInfo2's address (ResetWorlds: stw r3,228(r4)). */
 typedef struct WorldStaticsView {
-    /* 0x00 */ char name[64];       /* gWorldName  */
-    /* 0x40 */ WorldInfo colinfo;   /* gWorldInfo2 */
+    /* 0x00 */ char name[64];       /* world directory name (LoadWorldDone) */
+    /* 0x40 */ WorldInfo colinfo;   /* WorldInfo of the "colworlds" file */
     /* 0xE4 */ WorldInfo info;      /* gWorldInfo  */
 } WorldStaticsView;
 
-/* --- .bss: the world name buffer and the secondary world record, then
- * gWorldInfo. The first two are only addressed from the sWorldNameAndInfo2 base. */
-static char sWorldNameAndInfo2[64 + sizeof(WorldInfo)]; /* gWorldName, then gWorldInfo2 (0x8028C9E8) */
+/* .bss: the world name and the colworlds WorldInfo (0x8028C9A8, 0xE4 bytes),
+ * then gWorldInfo. */
+static char sWorldNameAndInfo2[64 + sizeof(WorldInfo)]; /* name, then colinfo at 0x8028C9E8 */
 WorldInfo gWorldInfo;                   /* 0x8028CA8C */
 
-/* --- .sbss (emitted in reverse definition order) --- */
-s32    gWinPacketBase;     /* referenced by pb_window.c; placement inferred from address */
-s32    gWinPacketEnd;     /* referenced by pb_window.c; placement inferred from address */
-char   gDmaNullPacket[4];  /* referenced by main.c/mb_main.c; placement inferred from address */
-void*  loaded_world;     /* primary loaded world block                  */
-void*  loaded_colworld;     /* secondary loaded world block                */
-WorldObj* world_objects; /* current world object array base             */
-WorldObj* colworld_objects;  /* secondary world object array base           */
-void*  world_root0;      /* scene root 1                                */
-void*  world_root1;      /* scene root 2                                */
-void*  world_default_root;     /* default parent node                         */
-s32    worldcol_mem_size;
-s32    worldanim_mem_size;
-s32    worldobj_mem_size;
-FInfo* world_finfo;     /* world file read handle                      */
-float* world_init_pos;     /* saved x/y/z                                 */
-s32*   world_init_parents;     /* saved parent (+0x18) fields                 */
-s32    WorldDisplay;     /* display mode                                */
-FInfo* atree_finfo;      /* anim-tree file read handle                  */
-s32    world_load_state; /* load state machine (0..5)                   */
+/* .sbss, laid out in reverse definition order (world_load_state lowest). */
+/* The first three are not used here; their addresses lie in world.o's .sbss
+ * (splits.txt). Users: pb_window.c; main.c and mb_main.c. */
+s32    gWinPacketBase;
+s32    gWinPacketEnd;
+char   gDmaNullPacket[4];
+void*  loaded_world;     /* "worlds" file buffer                        */
+void*  loaded_colworld;  /* "colworlds" file buffer; LoadWorldDone sets it to 0 */
+WorldObj* world_objects; /* gWorldInfo.wobjs                            */
+WorldObj* colworld_objects;  /* colinfo.wobjs                           */
+void*  world_root0;      /* scene root of the worlds tree               */
+void*  world_root1;      /* scene root of the colworlds tree            */
+void*  world_default_root;  /* parent for objects without a parent (NewWorldObject) */
+s32    worldcol_mem_size;   /* bytes: "worlds" buffer  */
+s32    worldanim_mem_size;  /* bytes: "anim" buffer    */
+s32    worldobj_mem_size;   /* bytes: world model slot */
+MLFILE* world_finfo;     /* read of "worlds"/"colworlds"                */
+float* world_init_pos;     /* snapshot: x/y/z per object                */
+s32*   world_init_parents;     /* snapshot: parent per object           */
+s32    WorldDisplay;     /* bit 0 shows world_root0, bit 1 world_root1  */
+MLFILE* atree_finfo;     /* read of "anim"                              */
+s32    world_load_state; /* StartWorldLoad state: -1 none, 0..5, 100    */
 
 
-/* --- external API --- */
+/* MSL */
 extern int   strcmp(const char*, const char*);
 extern char* strstr(const char*, const char*);
 extern char* strcpy(char*, const char*);
 
-/* InitWorldInfo (0x800A9E1C): allocate + initialise one WorldInfo's runtime
- * data from a just-loaded world block, and return the wobjs array base. */
-WorldObj* InitWorldInfo(WorldInfo* wi, void* data);
-
-/* forward declarations (same TU) */
 static void sSetupWorldHeader(u32* w);
-void  BGLoadWorldFile(s32* h);
-void* NewWorldObject(WorldObj* obj, WorldObj* parent);
-s32   WorldPsysActivate(WorldObj* obj);
-void  CreateWorldNode(WorldObj* base, WorldObj* obj, void* parent);
-void  ToggleWorldDisplay(void);
-WorldObj* FindWorldObject(WorldObj* node, char* name);
 
 static const float sWorldZeroF = 0.0f;
 static const double sWorldZero = 0.0;  /* invgridsize fallback   */
@@ -227,9 +101,9 @@ static const double sWorldThree = 3.0;  /* Newton three            */
 static const double sWorldOne = 1.0;  /* invgridsize numerator  */
 extern f64 __frsqrte(f64 x);
 
-/* byte-swap helpers: written through memory so each takes its value's
- * address (matches the original's stack-slot swap sequences).  Defined
- * before DoWorldAnimSub so they inline into its stream-header fixup. */
+/* Byte-swap helpers that go through memory (the value's stack slot), as the
+ * original does; the shift form (WORLD_BSWAP16/32) changes the code. They must
+ * be defined before DoWorldAnimSub: defined after it, they are not inlined. */
 static inline u16 sSwapU16(u16 v) {
     u8* b = (u8*)&v;
     return (u16)(b[0] | (b[1] << 8));
@@ -256,15 +130,16 @@ static inline int sWorldFloatEqual(f32 a, f32 b) {
     return a == b;
 }
 
-/* DoWorldAnimSub: advance one object's keyframe animation by one frame.
- * `wa` is the worldanim track; `panim` points at the object's animdata pointer
- * (panim[0] is the little-endian keyframe stream). `animBase` is the shared
- * animation-data block used by the stream's byte-swapped +4 offset. Returns
- * the swapped mode word from the stream header, or 0 when nothing animated. */
+/* DoWorldAnimSub: pose one animated world object at wa->curframe, then advance
+ * curframe by 30 * gClockFrameStep (forward or reverse; loop, ping-pong or
+ * one-shot). `panim` is the object's animdata (panim[0] = its seq, the
+ * little-endian animseqinfo); `animBase` is the animheader's key block that
+ * animidx is an offset into (gauntworld.c passes hdr->blocks). Returns the
+ * animseqinfo type word, or 0 when nothing was posed. */
 s32 DoWorldAnimSub(struct worldanim* wa, void** panim, u8* animBase) {
     s32 mode;
     WorldObj* obj;
-    G3DNode* node;
+    mbnode* node;
     void* data;
     animseqinfo* d;
     u8* sequence;
@@ -272,7 +147,7 @@ s32 DoWorldAnimSub(struct worldanim* wa, void** panim, u8* animBase) {
     s32 m1;
     s32 hdr2;
     f32 curframe;
-    f32 xf[11]; /* sampled transform (pos @16, scale @32) from CalcAnimData */
+    f32 xf[11]; /* CalcAnimData output: pyr [0..2], pos [4..6], scale [8..10] */
 
     obj = &gWorldInfo.wobjs[wa->objidx];
     data = panim[0];
@@ -280,15 +155,16 @@ s32 DoWorldAnimSub(struct worldanim* wa, void** panim, u8* animBase) {
     if (data == NULL) {
         return 0;
     }
-    if ((node = (G3DNode*)obj->nodeptr) == NULL) {
+    if ((node = (mbnode*)obj->nodeptr) == NULL) {
         return 0;
     }
 
-    /* Derive the per-track direction/mode bits from the object flags. */
+    /* Object flags 0x00100000 / 0x00200000 pick reverse one-shot / forward
+     * one-shot; neither is a forward loop; both disable the track. */
     f = obj->flags;
     m1 = f & 0x00100000;
     if (m1 && (f & 0x00200000)) {
-        wa->state &= ~1;               /* both set -> disable this frame */
+        wa->state &= ~1;
     } else if (m1) {
         wa->state |= 1;
         wa->state &= ~0x300;
@@ -308,15 +184,14 @@ s32 DoWorldAnimSub(struct worldanim* wa, void** panim, u8* animBase) {
         return 0;
     }
 
-    /* Read the stream header (stored little-endian).  Byte-swaps go through
-     * memory (the sSwap* helpers), matching the original's stack-slot swaps. */
+    /* The animseqinfo is little-endian. */
     d = (animseqinfo*)data;
     sequence = animBase + sSwapU32(d->animidx);
     mode = sSwapU16(d->type);
     hdr2 = sSwapU16(d->size);
 
     if ((mode & 0xFFF) == 0) {
-        /* No keyframes: reset to the template pose. */
+        /* No keyed channels: identity matrix, cleared anim data. */
         CopyMat4(gIdentityMatrix, (f32 *)node);
         ZeroAnimData((AnimData*)panim);
     } else {
@@ -332,21 +207,22 @@ s32 DoWorldAnimSub(struct worldanim* wa, void** panim, u8* animBase) {
             }
             /* Translation = object origin + sampled offset. */
             if (mode & 0x70) {
-                node->x = obj->pos[0] + xf[4];
-                node->y = obj->pos[1] + xf[5];
-                node->z = obj->pos[2] + xf[6];
+                node->mat[3][0] = obj->pos[0] + xf[4];
+                node->mat[3][1] = obj->pos[1] + xf[5];
+                node->mat[3][2] = obj->pos[2] + xf[6];
             }
             /* Scale. */
             if (mode & 0x700) {
-                node->dflags |= 8;
-                node->sx = xf[8];
-                node->sy = xf[9];
-                node->sz = xf[10];
+                node->flags |= 8;
+                node->scale[0] = xf[8];
+                node->scale[1] = xf[9];
+                node->scale[2] = xf[10];
             }
         }
     }
 
-    /* Time step, unless globally paused or dt has stalled. */
+    /* No time step while time stop holds a looping track, or when the frame
+     * step is not positive. */
     if ((time_stop_active != 0 && (wa->state & 0x100)) || gClockFrameStep <= 0.0) {
         return mode;
     }
@@ -408,10 +284,9 @@ s32 DoWorldAnimSub(struct worldanim* wa, void** panim, u8* animBase) {
     return mode;
 }
 
-/* FindWorldAnimNode: return the display node of the animated world object
- * nearest to `point`, within `maxdist`.  (The original computes the true
- * distance via frsqrte+Newton; the squared-distance comparison used here
- * selects the identical object.) */
+/* FindWorldAnimNode: return the node of the animated world object nearest to
+ * `point` and closer than `maxdist`, or NULL. The distance is the inlined
+ * sqrt: frsqrte and four Newton steps. */
 struct mbnode* FindWorldAnimNode(f32* point, f32 maxdist) {
     WorldStaticsView* base = (WorldStaticsView*)sWorldNameAndInfo2;
     WorldObj* obj;
@@ -423,7 +298,7 @@ struct mbnode* FindWorldAnimNode(f32* point, f32 maxdist) {
     for (i = 0; i < base->info.nworldanims; i++) {
         struct worldanim* wa =
             base->info.worldanims + i;
-        f32 m[16]; /* node world-state; translation at +0x30 (index 12..14) */
+        f32 m[16]; /* node's world matrix; translation at m[12..14] */
         u8 _pad[16];
         f32 dx, dy, dz;
         volatile f32 tmp;
@@ -457,8 +332,8 @@ struct mbnode* FindWorldAnimNode(f32* point, f32 maxdist) {
     return NULL;
 }
 
-/* ResetWorlds: clear both worlds' runtime state (Xbox PDB name; InitWorlds is
- * the sibling candidate for this slot - both zero the same fields). */
+/* ResetWorlds: clear the scene roots, buffers and snapshot pointers; both
+ * WorldInfos get model -1 and inited 0. (Name: see the top of the file.) */
 void ResetWorlds(void) {
     register s32 zero;
     register WorldStaticsView* statics;
@@ -477,7 +352,8 @@ void ResetWorlds(void) {
     world_init_pos = (float*)zero;
 }
 
-/* NewWorld: create the two scene-root display nodes. */
+/* NewWorld: create the two scene-root nodes under `parent` (default
+ * gSceneRoot). */
 void NewWorld(void* parent) {
     if (parent == 0) {
         parent = gSceneRoot;
@@ -486,11 +362,10 @@ void NewWorld(void* parent) {
     world_root1 = MBNewNode(parent, gIdentityMatrix, 1);
 }
 
-/* A separate allocation/snapshot/report routine is corroborated by PS2
- * WorldSaveInitState (0x0011C900) and Xbox retail 0x0008D100. Inlining this
- * boundary reproduces the GameCube entry's native zero/index lifetimes.
- * sSaveWorldInitState is a local descriptive name; the original GameCube
- * helper name and linkage have not been recovered. */
+/* Snapshot of each object's parent and position, inlined into
+ * WorldSaveInitState. Written directly in WorldSaveInitState (even in its own
+ * block) the code differs; the helper's name is descriptive, not recovered
+ * (Xbox WORLD.OBJ lists no such function). */
 static inline void sSaveWorldInitState(void) {
     s32 i;
     s32 memBase;
@@ -500,10 +375,8 @@ static inline void sSaveWorldInitState(void) {
     memBase = mlmMemUsed;
     world_init_parents = AllocMem(*(s32*)loaded_world * 4);
     world_init_pos = AllocMem(*(s32*)loaded_world * 12);
-    /* Keep the field address so each store is followed by a fresh array-base
-     * read. In this inline context (2026-09-13), a WorldInfo* with &info->wobjs
-     * and/or info->nwobjs changed the native body; the combined-global base
-     * remains debt. Object fields and three-float snapshot rows are typed. */
+    /* Through wobjsp: the code keeps &wobjs in a register and reloads the
+     * array base for every store; base->info.wobjs[i] changes the loop. */
     wobjsp = &base->info.wobjs;
     for (i = 0; i < base->info.nwobjs; i++) {
         world_init_parents[i] =
@@ -515,9 +388,9 @@ static inline void sSaveWorldInitState(void) {
     bulletproof_printf("---- ALLOC World Save State [%dK]\n", (mlmMemUsed - memBase) >> 10);
 }
 
-/* WorldSaveInitState: init each world, snapshot every object's parent link and
- * position for later restore, and build the display-node trees. The existing
- * exported name is retained pending a complete caller/name audit. */
+/* WorldSaveInitState: InitWorldInfo both loaded files, snapshot the worlds
+ * objects' parents and positions, build both node trees and set the display
+ * mode. */
 void WorldSaveInitState(void) {
     WorldStaticsView* base;
 
@@ -549,8 +422,9 @@ void WorldSaveInitState(void) {
     ToggleWorldDisplay();
 }
 
-/* WorldRestoreInitState: restore each object's snapshotted parent + position
- * and re-arm each active animation track. */
+/* WorldRestoreInitState: restore each object's snapshotted parent and position
+ * (clearing flag bits 0x3CE00000), and rewind every animation track that has
+ * a sequence to frame 0. */
 void WorldRestoreInitState(void) {
     WorldStaticsView* base = (WorldStaticsView*)sWorldNameAndInfo2;
 
@@ -578,8 +452,8 @@ void WorldRestoreInitState(void) {
     }
 }
 
-/* ToggleWorldDisplay: advance the display mode and show/hide the two scene
- * roots according to its low two bits. */
+/* ToggleWorldDisplay: step WorldDisplay 1 -> 2 -> 3 -> 1 (always 1 without a
+ * colworlds file) and show/hide the two scene roots by its low two bits. */
 void ToggleWorldDisplay(void) {
     if (loaded_colworld != 0) {
         switch (WorldDisplay) {
@@ -607,47 +481,51 @@ void ToggleWorldDisplay(void) {
     }
 }
 
-/* FinishLoadWorldAnim: poll/close the anim-tree read. */
+/* FinishLoadWorldAnim: when the "anim" read is done, free its slot, set up the
+ * atree list and return 1; else 0. */
 s32 FinishLoadWorldAnim(void) {
-    if (atree_finfo->status != 0) {
-        atree_finfo->status = -1;
+    if (atree_finfo->done != FINFO_IN_USE) {
+        atree_finfo->done = FINFO_FREE;
         SetupAtreeList(gWorldInfo.atreelist, gWorldInfo.model, -1);
         return 1;
     }
     return 0;
 }
 
-/* StartLoadWorldAnim: begin reading the "anim" file into the atree buffer. */
+/* StartLoadWorldAnim: start reading "anim" into gWorldInfo.atreelist (if
+ * LoadWorldDone allocated it); returns 1 if started. */
 s32 StartLoadWorldAnim(void* dir) {
     if (gWorldInfo.atreelist != 0) {
         s32 size = FileSize(dir, "anim");
-        atree_finfo = (FInfo *)StartFileRead(dir, "anim", 0, size,
+        atree_finfo = StartFileRead(dir, "anim", 0, size,
                                     gWorldInfo.atreelist, BGLoadWorldFile);
         return 1;
     }
     return 0;
 }
 
-/* WorldLoadModelStart: kick off the world model load. */
+/* WorldLoadModelStart: polls MBOX_BGLoadModelDone (names: top of file). */
 s32 WorldLoadModelStart(void) {
     return MBOX_BGLoadModelDone();
 }
 
-/* WorldLoadModelDone: finish the world model load using the loaded handle. */
+/* WorldLoadModelDone: starts the world model load into gWorldInfo.model
+ * (names: top of file). */
 void WorldLoadModelDone(const char *name) {
     MBOX_BGLoadModelStart(name, gWorldInfo.model);
 }
 
-/* StartWorldLoad: multi-file "worlds"/"anim" load state machine. */
-/* Compiler-compatibility wrapper, explicitly approved 2026-09-04; this is not
- * a recovered game structure. MWCC promotes the member to a register and forms
- * its address directly in that register. A plain pointer local instead pays an
- * extra home copy in StartWorldLoad and LoadWorldDone. This uses ordinary C,
- * adds no runtime memory access, and imposes no fixed bytes on modified builds. */
+/* The base pointer of StartWorldLoad and LoadWorldDone, wrapped in a struct
+ * (not a recovered type). A plain WorldStaticsView* local changes both: an
+ * extra register copy in LoadWorldDone, other scheduling in StartWorldLoad. */
 typedef struct WorldNameRef {
     WorldStaticsView* base;
 } WorldNameRef;
 
+/* StartWorldLoad: per-call state machine that reads "worlds" (states 0, 1) and
+ * "colworlds" (2, 3), swapping each header, then finds the AAAWHITE texture
+ * (4). With `arg` set it stops after "worlds" (state 100) without swapping.
+ * Returns 1 when done (state 5, 100 or -1). */
 s32 StartWorldLoad(s32 arg) {
     WorldNameRef load;
     load.base = (WorldStaticsView*)sWorldNameAndInfo2;
@@ -658,7 +536,7 @@ s32 StartWorldLoad(s32 arg) {
     case 0:
         if (loaded_world != 0) {
             s32 size = FileSize(load.base->name, "worlds");
-            world_finfo = (FInfo *)StartFileRead(load.base->name, "worlds", 0, size,
+            world_finfo = StartFileRead(load.base->name, "worlds", 0, size,
                                          loaded_world, BGLoadWorldFile);
             world_load_state = 1;
         } else {
@@ -666,17 +544,17 @@ s32 StartWorldLoad(s32 arg) {
         }
         break;
     case 1:
-        if (world_finfo->status != 0) {
+        if (world_finfo->done != FINFO_IN_USE) {
             if (arg == 0)
                 sSetupWorldHeader(loaded_world);
-            world_finfo->status = -1;
+            world_finfo->done = FINFO_FREE;
             world_load_state = arg ? 100 : 2;
         }
         break;
     case 2:
         if (loaded_colworld != 0) {
             s32 size = FileSize(load.base->name, "colworlds");
-            world_finfo = (FInfo *)StartFileRead(load.base->name, "colworlds", 0, size,
+            world_finfo = StartFileRead(load.base->name, "colworlds", 0, size,
                                          loaded_colworld, BGLoadWorldFile);
             world_load_state = 3;
         } else {
@@ -684,10 +562,10 @@ s32 StartWorldLoad(s32 arg) {
         }
         break;
     case 3:
-        if (world_finfo->status != 0) {
+        if (world_finfo->done != FINFO_IN_USE) {
             if (arg == 0)
                 sSetupWorldHeader(loaded_colworld);
-            world_finfo->status = -1;
+            world_finfo->done = FINFO_FREE;
             world_load_state = arg ? 100 : 4;
         }
         break;
@@ -705,16 +583,20 @@ s32 StartWorldLoad(s32 arg) {
     return 0;
 }
 
-/* BGLoadWorldFile: streamed-read progress callback.  status(+16)==2 -> done;
- * otherwise advance the running offset (+4) by the last chunk size (+8). */
-void BGLoadWorldFile(s32* h) {
-    if (h[4] == 2) {
+/* BGLoadWorldFile: the callback StartWorldLoad passes to StartFileRead, which
+ * only stores it (ml_mem.c calls no callback on GC). Unless the read is
+ * FINFO_USER, it advances destbuf by destbufsize. */
+void BGLoadWorldFile(MLFILE* f) {
+    if (f->done == FINFO_USER) {
         return;
     }
-    h[1] = h[1] + h[2];
+    f->destbuf = f->destbuf + f->destbufsize;
 }
 
-/* LoadWorldDone: finish a world load - alloc buffers, copy name, report mem. */
+/* LoadWorldDone: set up the load of world `name`: allocate its model slot and
+ * the "worlds" and "anim" buffers, store the name, set world_load_state 0 (or
+ * -1 and return -1 without a "worlds" file), print the memory used. Returns the
+ * model index. */
 s32 LoadWorldDone(char* name) {
     s32* modelp;
     s32 freeBefore;
@@ -754,12 +636,9 @@ s32 LoadWorldDone(char* name) {
     return *modelp;
 }
 
-/* sSetupWorldHeader: byte-swap the loaded world-file header in place.  Xbox is
- * little-endian so the file needs no fixup there (the Xbox build compiles this
- * to a 1-byte stub); on the big-endian GameCube the 0x78-byte header is 30
- * consecutive 32-bit words - a mix of counts/offsets, floats and two vec3s at
- * +0x24 and +0x30 - each of which is byte-reversed.  (The byte-swap helpers
- * sSwapU16/sSwapU32/sSwapF32 are defined above, before DoWorldAnimSub.) */
+/* sSetupWorldHeader: byte-swap the 0x78-byte world-file header in place: 30
+ * words, counts and offsets plus the floats gridsize (+0x3C), worldmin (+0x24)
+ * and worldmax (+0x30). */
 static void sSetupWorldHeader(u32* w) {
     f32* f = (f32*)w;
     s32 i;
@@ -794,8 +673,9 @@ static void sSetupWorldHeader(u32* w) {
     }
 }
 
-/* sFindWorldObj: by-name subtree walk shared by FindWORLDOBJ and
- * FindWorldObject; both call sites inline it. */
+/* sFindWorldObj: FindWorldObject's walk as an inline copy, used by
+ * FindWORLDOBJ. Calling FindWorldObject there instead is not inlined and
+ * changes the code; FindWorldObject using this copy changes it too. */
 static inline WorldObj* sFindWorldObj(WorldObj* node, char* name) {
     s16 index;
 
@@ -820,12 +700,12 @@ static inline WorldObj* sFindWorldObj(WorldObj* node, char* name) {
     return 0;
 }
 
-/* FindWORLDOBJ: find an object by name from the current world root. */
+/* FindWORLDOBJ: find an object by name in the worlds tree. */
 WorldObj* FindWORLDOBJ(char* name) {
     return sFindWorldObj(world_objects, name);
 }
 
-/* FindWorldObject: recursive by-name subtree search. */
+/* FindWorldObject: by-name search of `node`, its siblings and their subtrees. */
 WorldObj* FindWorldObject(WorldObj* node, char* name) {
     while (node != 0) {
         if (strcmp(name, node->desc) == 0)
@@ -844,13 +724,11 @@ WorldObj* FindWorldObject(WorldObj* node, char* name) {
     return 0;
 }
 
-/* ---- InitWorldInfo (0x800A9E1C) ------------------------------------------
- * Build one WorldInfo's runtime block from the loaded (little-endian) world
- * file image: fix up every table's endianness on the FIRST init only
- * (gWorldInfo.inited gates the swap; restores reuse the already-swapped
- * data), resolve the embedded offsets into pointers, derive the world
- * bounds/grid constants, allocate the coltri-checked and animdata arrays,
- * and arm the animation and particle-system tables.  Returns wobjs. */
+/* InitWorldInfo: fill `wi` from a loaded world file (header already swapped):
+ * offsets become pointers; the tables are byte-swapped only while
+ * gWorldInfo.inited is 0 (for both WorldInfos); bounds and grid constants are
+ * derived; coltrichecked and animdata are allocated; animation tracks and
+ * particle templates are set up. Returns wi->wobjs. */
 
 
 WorldObj* InitWorldInfo(WorldInfo* wi, void* data) {
@@ -909,7 +787,7 @@ WorldObj* InitWorldInfo(WorldInfo* wi, void* data) {
                 tri->V1[k] = sSwapF32(tri->V1[k]);
             }
         }
-        /* grid rows */
+        /* grid rows (gridnumz of them) */
         for (i = 0; i < blob[0x11]; i++) {
             GRIDROW *row = &wi->gridrow[i];
 
@@ -929,8 +807,8 @@ WorldObj* InitWorldInfo(WorldInfo* wi, void* data) {
             u32* wp = (u32*)wi->grid + i;
             *wp = sSwapU32(*wp);
         }
-        /* item infos; type -1 is a generic list whose 16 halfwords start at
-         * the same offset as item.coltype */
+        /* item infos; for type -1 the subtype word and then 16 halfwords from
+         * item.coltype's offset are swapped */
         for (i = 0; i < blob[0x12]; i++) {
             iteminfo *info = &wi->iteminfo[i];
 
@@ -1074,7 +952,8 @@ WorldObj* InitWorldInfo(WorldInfo* wi, void* data) {
         wi->coltrichecked[i] = 0;
     }
 
-    /* header magic: 0xF00BABvv, vv = format version */
+    /* worldformat: with all bits of 0xF00BAB00 set, the low byte is the
+     * format version; otherwise version 0 */
     if (((u32)blob[0x18] & 0xF00BAB00) == 0xF00BAB00) {
         version = blob[0x18] & 0xFF;
     } else {
@@ -1158,7 +1037,7 @@ WorldObj* InitWorldInfo(WorldInfo* wi, void* data) {
     return wi->wobjs;
 }
 
-/* WorldObjGetAllFlags: OR the +0x10 flag word across the +0x18 parent list. */
+/* WorldObjGetAllFlags: the flags of `o` and all its parents, ORed. */
 u32 WorldObjGetAllFlags(WorldObj* o) {
     u32 acc = 0;
     while (o != 0) {
@@ -1168,7 +1047,9 @@ u32 WorldObjGetAllFlags(WorldObj* o) {
     return acc;
 }
 
-/* CreateWorldNode: recursively build g3d display nodes for the object tree. */
+/* CreateWorldNode: create the nodes of `obj`, its siblings and their subtrees;
+ * flag 0x800 starts the object's particle system; a file nodeptr of 1 or flag
+ * 0x80000000 gives the node the model object named by desc. */
 void CreateWorldNode(WorldObj* base, WorldObj* obj, void* parent) {
     while (1) {
         if (obj->flags & 0x800) {
@@ -1197,9 +1078,8 @@ void CreateWorldNode(WorldObj* base, WorldObj* obj, void* parent) {
     }
 }
 
-/* WorldPsysDeActivate: if the object's psys-active bit (0x00800000) is set,
- * free the particle system, clear that bit and set the "was-active" bit
- * (0x00400000). */
+/* WorldPsysDeActivate: if flag 0x00800000 (set by WorldPsysActivate) is set,
+ * remove the particle system, clear it and set 0x00400000. */
 s32 WorldPsysDeActivate(WorldObj* o) {
     if (o->flags & 0x00800000) {
         MBRemovePsys((u8 *)o->nodeptr);
@@ -1209,10 +1089,8 @@ s32 WorldPsysDeActivate(WorldObj* o) {
     return 1;
 }
 
-/* WorldPsysActivate: look up the "PSYS<id>" template in gWorldInfo.worldpsys
- * and spawn the particle system for this object (with GetWorldPsysIdx inlined
- * as the id search). */
-/* GetWorldPsysIdx (Xbox local fn, inlined here): find template by id char. */
+/* GetWorldPsysIdx (Xbox local function, inlined): index of the template with
+ * this id, or -1. */
 static inline s32 GetWorldPsysIdx(s8 id, WorldStaticsView* base, struct WORLDPSYS* tbl) {
     s32 i;
 
@@ -1227,6 +1105,9 @@ static inline s32 GetWorldPsysIdx(s8 id, WorldStaticsView* base, struct WORLDPSY
     return -1;
 }
 
+/* WorldPsysActivate: unless already active, find the "PSYS<id>" template and
+ * start its particle system on the object's node (direction: the negated
+ * normal of its first collision triangle, if any). Shows the node. */
 s32 WorldPsysActivate(WorldObj* obj) {
     WorldStaticsView* base = (WorldStaticsView*)sWorldNameAndInfo2;
     char* tag;
@@ -1267,13 +1148,15 @@ s32 WorldPsysActivate(WorldObj* obj) {
     obj->flags |= 0x00800000;
 
 done:
-    ((G3DNode*)obj->nodeptr)->dflags &= ~2;
+    ((mbnode*)obj->nodeptr)->flags &= ~2;
     return 1;
 }
 
-/* NewWorldObject: create one object's g3d display node. */
+/* NewWorldObject: create one object's node at its position, make the position
+ * absolute (parent's added) and link the parent. The parent word it replaces
+ * (the file's value) is ORed into the node's flags. */
 void* NewWorldObject(WorldObj* obj, WorldObj* parent) {
-    G3DNode* node;
+    mbnode* node;
     void* p;
     WorldObj* tmp;
     if (parent == 0)
@@ -1281,9 +1164,9 @@ void* NewWorldObject(WorldObj* obj, WorldObj* parent) {
     else
         p = parent->nodeptr;
     node = (void *)MBNewNode(p, 0, 1);
-    node->x = obj->pos[0];
-    node->y = obj->pos[1];
-    node->z = obj->pos[2];
+    node->mat[3][0] = obj->pos[0];
+    node->mat[3][1] = obj->pos[1];
+    node->mat[3][2] = obj->pos[2];
     if (parent != 0) {
         if (!(obj->flags & 0x01001000)) {
             if (parent->flags & 0x01001000) {

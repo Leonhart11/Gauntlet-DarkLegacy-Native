@@ -1,4 +1,3 @@
-/* game/pb/pb_global.c: 0x800C33FC-0x800C3674. From sabishii-bit's Gauntlet decomp (game/pb/pb_global.c), names mapped to this project's symbols. */
 #include "types.h"
 #include "game/pb/pb_global.h"
 #include "game/ps2/ml_error.h"
@@ -11,73 +10,63 @@
 #include "game/pb/pb_window.h"
 #include "game/pb/pb_objregs.h"
 
-/* pb_global.c -- Midway "pb" graphics library global init/reset/close layer
- * (pb_global.obj on Xbox, 4 fns; the GCN build keeps 3 -- pbResetGlobal is
- * deadstripped). .text 0x800C33FC-0x800C3674. Function names from shell3D.pdb.
+/* game/pb/pb_global.c: pb library start-up and reset (Xbox pb_global.obj),
+ * .text 0x800C33FC..0x800C3674. Xbox has 4 functions; pbResetGlobal is not in
+ * the GC binary. Called from MBInit (mb_main.c).
  *
- * pbInitGlobal brings up every pb sub-module in order, snapshots the module
- * block table, then verifies the shared status word and reports through
- * ErrorPrintf ("ERROR: pbInitGlobal did not init all modules: %08x\n").
- * pbCloseGlobal tears the same modules down (or re-inits) depending on the
- * shared status. pbSetupPBGPtrs (called by pbInitGlobal) wires up the 15-entry
- * pushbuffer global pointer table (pbg_err..pbg_utils).
+ * pbInitGlobal runs every pb module's init, copies the 15 module pointers into
+ * the second table and publishes them as pbg_err..pbg_utils (pbSetupPBGPtrs).
+ * pbCloseGlobal re-runs pbInitGlobal if the block is not running, otherwise
+ * runs every module's reset.
  */
 
-/* --- shared pb-global block (0x802C5230, .bss, 0x90 bytes) --- */
+/* pb_global (.bss 0x802C5230, symbol size 0x90). 0x00..0x48 is Xbox struct
+ * PBGLOBAL (*gWinGlobals; game/pbwindow.h), 0x48..0x8C Xbox struct
+ * PBGLOBAL_PTRS (cwin_p, cfrm_p, then the same 15 module pointers). */
 typedef struct PBGlobal {
-    u32 status;     /* 0x00 : init-phase / module bitmask */
-    u8 _pad04[8];   /* 0x04 */
-    void* src[15];  /* 0x0C : per-module blocks (filled during init) */
-    u8 _pad48[8];   /* 0x48 */
-    void* dst[15];  /* 0x50 : snapshot copied into the pushbuffer ptr table */
+    u32 status;     /* 0x00 : PBGLOBAL.initialized (enum PBMODULELIST) */
+    u8 _pad04[8];   /* 0x04 : cwin_p, cfrm_p */
+    void* src[15];  /* 0x0C : error_p..utils_p, set by the module inits */
+    u8 _pad48[8];   /* 0x48 : PBGLOBAL_PTRS cwin_p, cfrm_p */
+    void* dst[15];  /* 0x50 : PBGLOBAL_PTRS err..utils, copied from src */
     u8 _pad8C[4];   /* 0x8C -> 0x90 */
 } PBGlobal;
 
 PBGlobal pb_global;
-/* This TU owns the independent globals at 0x80344FC0..0x80345004.
- * Xbox names them pbg and the pbg_* module pointers below; pb_global_ok
- * (the open flag) is a derived name, not in the Xbox PDB;
- * GC pbSetupPBGPtrs publishes each four-byte pointer separately. Retain the
- * shared symbol names and partial pointer types until their headers are
- * recovered. MWCC emits tentative definitions in reverse declaration order.
- * The existing volatile access to gWinGlobals is unchanged. */
-/* 0x80345004..0x80345014: pb_frame.c's two pointers gCurWindowMirror and
- * gCurFrameMirror hold the addresses of pbg_cwin and pbg_cfrm (the
- * current window / frame cells). GUESS: the two unreferenced words between
- * them (Xbox pb_global.obj also has pbg_cwin and pbg_cfrm) are kept with
- * config.yml force_active; their names and types are unknown. The section
- * then pads to 0x80345018, where pb_irqhandle.c's .sbss starts 8-aligned. */
+/* .sbss 0x80344FC0..0x80345014, defined from the highest address down (MWCC
+ * lays .sbss out in reverse definition order). The pbg_* names are the Xbox
+ * pb_global.obj data symbols; gWinGlobals and pb_global_ok are not Xbox names.
+ * pb_frame.c's gCurWindowMirror and gCurFrameMirror hold the addresses of
+ * pbg_cwin and pbg_cfrm. GUESS: pbg_spare0/1 are two words Xbox does not have
+ * (its 17 pbg_* words are contiguous); nothing references them and config.yml
+ * force_active keeps them; names and types unknown. The section then pads to
+ * 0x80345018, where pb_irqhandle.c's .sbss starts 8-aligned. */
 u32 pbg_cfrm;
 void* pbg_spare1;
 void* pbg_spare0;
 struct PBWINDOW* pbg_cwin;
-void* pbg_utils; /* pbg_utils */
-void* pbg_tex; /* pbg_tex */
-void* pbg_geom; /* pbg_geom */
-void* pbg_blit; /* pbg_blit */
-void* pbg_text; /* pbg_text */
-void* pbg_model; /* pbg_model */
-void* pbg_mem; /* pbg_mem */
-void* pbg_diag; /* pbg_diag */
-void* pbg_stats; /* pbg_stats */
-void* pbg_scrn; /* pbg_scrn */
-void* pbg_att; /* pbg_att */
-void* pbg_win; /* pbg_win */
-void* pbg_render; /* pbg_render */
-void* pbg_frm; /* pbg_frm */
-void* pbg_err; /* pbg_err */
-s32 pb_global_ok;  /* the open flag (derived name; not in the Xbox PDB) */
-PBGlobal* volatile gWinGlobals; /* pbg, points at pb_global */
+void* pbg_utils;
+void* pbg_tex;
+void* pbg_geom;
+void* pbg_blit;
+void* pbg_text;
+void* pbg_model;
+void* pbg_mem;
+void* pbg_diag;
+void* pbg_stats;
+void* pbg_scrn;
+void* pbg_att;
+void* pbg_win;
+void* pbg_render;
+void* pbg_frm;
+void* pbg_err;
+s32 pb_global_ok;  /* 1 once pbInitGlobal/pbCloseGlobal finished; pb_frame.c tests it */
+/* volatile: without it pbInitGlobal keeps the pointer in a register instead of
+ * reloading it after the store */
+PBGlobal* volatile gWinGlobals; /* points at pb_global */
 
 
-/* pb sub-module bring-up / teardown entry points (other pb TUs) */
-
-void pbSetupPBGPtrs(void);
-void pbCloseGlobal(void);
-void pbInitGlobal(void);
-
-/* Wire up the 15-entry pushbuffer global pointer table from the module
- * snapshot held in the shared pb-global block. */
+/* Publish the 15 module pointers of the second table as pbg_err..pbg_utils. */
 void pbSetupPBGPtrs(void)
 {
     pbg_err = pb_global.dst[0];
@@ -97,7 +86,9 @@ void pbSetupPBGPtrs(void)
     pbg_utils = pb_global.dst[14];
 }
 
-/* Tear down every pb sub-module in order (or re-init if not fully open). */
+/* Not running (status != PB_GLOBAL_RUNNING): pbInitGlobal. Otherwise the module
+ * resets and pbCloseWindow, twice (the second pass has no pbResetDiag and calls
+ * pbResetMem second). */
 void pbCloseGlobal(void)
 {
     gWinGlobals = &pb_global;
@@ -138,8 +129,9 @@ void pbCloseGlobal(void)
     }
 }
 
-/* Bring up every pb sub-module, snapshot the module table, verify the shared
- * status word, then publish the pushbuffer pointer table. */
+/* Run every module's init, set the status to PB_MODULE_MASK (0x3FFFF; the GC
+ * modules do not set their bits, so the "did not init all modules" check
+ * cannot fire), copy the module pointers, publish them, set PB_GLOBAL_RUNNING. */
 void pbInitGlobal(void)
 {
     PBGlobal* p;

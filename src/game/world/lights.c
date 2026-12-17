@@ -1,4 +1,4 @@
-/* game/world/lights.c: 0x80067904-0x80067AE0. From sabishii-bit's Gauntlet decomp (game/world/lights.c), names mapped to this project's symbols. */
+/* game/world/lights.c: .text 0x80067904..0x80067AE0. */
 #include "types.h"
 #include "game/world/lights.h"
 #include "game/leveldata.h"
@@ -11,12 +11,11 @@
 #define offsetof(type, memb) ((u32)&((type*)0)->memb)
 #endif
 
-/* LIGHTS.OBJ: the contiguous lighting text and exception records follow
- * ITEMS.OBJ in the GameCube image. Only the recovered zero literal is owned
- * here; surrounding constants and mutable state remain externally defined. */
-/* GUESS: sOne/sNegativeHalf sit in .sdata2 ahead of InitLighting's 0.0f
- * literal and are read as memory (not propagated), so they are written as
- * non-const objects placed in .sdata2 before the code */
+/* Xbox LIGHTS.OBJ (AmbientSpecial* are its names; its SetBackgroundColor and
+ * SetAmbientSpecial are not in the GC binary). Follows items.c in the image. */
+/* sOne/sNegativeHalf sit in .sdata2 ahead of InitLighting's 0.0f literal and
+ * are loaded from memory: declared const (with or without the section), the
+ * code changes. GUESS: how the original declared them. */
 __declspec(section ".sdata2") f32 sOne = 1.0f;
 __declspec(section ".sdata2") f32 sNegativeHalf = -0.5f;
 

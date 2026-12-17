@@ -7,35 +7,35 @@
 extern "C" {
 #endif
 
-/* Per-player assembled control state (Xbox shell3D.pdb struct PLAYERCONTROL,
- * type 0x6187, size 0x3C; every offset is verified by controls.c's own
- * accesses on the GameCube). The four records are `PlayerControl`. */
+/* Per-player control state (Xbox struct PLAYERCONTROL, 0x3C, field for field).
+ * The four records are PlayerControl. */
 typedef struct PLAYERCONTROL {
-    /* 0x00 */ u32 inactive;     /* clear/hold-off countdown */
+    /* 0x00 */ u32 inactive;     /* frames left with input cleared */
     /* 0x04 */ s32 levels;       /* held buttons */
     /* 0x08 */ s32 edges;        /* new presses (new_* family reads) */
     /* 0x0C */ s32 repedges;     /* auto-repeat edges */
     /* 0x10 */ s32 specialdelay; /* special-move cooldown */
     /* 0x14 */ s32 special;      /* CheckSpecials result this frame */
     /* 0x18 */ s32 lastspecial;  /* last special id */
-    /* 0x1C */ f32 joyang;       /* analog stick state */
+    /* 0x1C */ f32 joyang;       /* move direction and magnitude */
     /* 0x20 */ f32 joymag;
-    /* 0x24 */ f32 fireang;
+    /* 0x24 */ f32 fireang;      /* fire direction and magnitude (set in scheme 2 only) */
     /* 0x28 */ f32 firemag;
-    /* 0x2C */ s32 scheme;       /* enum CTRL_SCHEME: control scheme (SpecialData row) */
-    /* 0x30 */ s32 rumble;       /* abHasActuator */
+    /* 0x2C */ s32 scheme;       /* enum CTRL_SCHEME; selects the special_btn_masks set */
+    /* 0x30 */ s32 rumble;       /* rumble on (options menu, saved per player) */
     /* 0x34 */ s32 autoaim;
     /* 0x38 */ s32 autoattack;
 } PLAYERCONTROL;
 
-/* One pad button as the PS2 pad report gives it. */
+/* One input as joyReadPad decodes the PS2 pad report: flags 1 = digital button,
+ * 3 = analog (value 0..255); 0 = not present. */
 typedef struct PadButton {
     u8 flags;
     u8 value;
 } PadButton;
 
 extern PLAYERCONTROL PlayerControl[4];
-extern u64 gControllerButtons;     /* buttons held this frame, all pads */
+extern u64 gControllerButtons;     /* flag word; nothing writes it (see controls.c) */
 extern u64 sPreviousFlags;
 extern u32 pad_levels[4];
 extern u32 pad_edges[4];

@@ -1,4 +1,4 @@
-/* game/world/btricol.c: 0x8002109c-0x80022734, merged from 5 single-function units. */
+/* game/world/btricol.c: .text 0x8002109C..0x80022734. */
 #include "common.h"
 #include "game/world/btricol.h"
 
@@ -304,9 +304,6 @@ f32 BTriLineCol(coltri *obj, f32 *res, f32 r) {
     return best;
 }
 
-/* Functions from 0x80021AE8 to 0x80021C4C, found by decomp-toolkit. */
-#include "common.h"
-
 void BodyVectorNorm(f32 *in, f32 *out, f32 *v, f32 s) {
     f32 vy = v[1];
     f32 vx, vz;
@@ -370,14 +367,16 @@ void WorldVectorNorm(f32 *out, f32 *v, f32 x, f32 y, f32 z, f32 s) {
 
 f32 PointLineDist2D(f32 *, f32 *, f32 *, f32 *);
 /* Not via game/ps2/ml_fmath.h: this code was compiled against an f32 return
- * (no frsp after the call); ml_fmath.c defines it returning f64. */
+ * (no frsp after the call; the f64 prototype changes the code); ml_fmath.c
+ * defines it returning f64. */
 f32 SlowNormalVector(f32 *);
 f32 LineLineDist3D2D(f32 *a, f32 *b, f32 *out, f32 *c, f32 *d, s32 flag) {
     f32 ab[4];
     f32 cd[4];
     f32 dist;
     /* real call shape (7 args); the definition below carries unused register params that
-       reserve the original's 28-byte parameter-home area, so it cannot share one prototype */
+       reserve the original's 28-byte parameter-home area, so it cannot share one prototype
+       (the definition's prototype here does not compile: too few arguments) */
     f32 LineLineDist(f32 *, f32 *, f32 *, f32 *, f32 *, f32, f32);
 
     ab[0] = b[0] - a[0];
@@ -413,9 +412,6 @@ f32 LineLineDist3D2D(f32 *a, f32 *b, f32 *out, f32 *c, f32 *d, s32 flag) {
         return LineLineDist(p, cd, out, a, ab, l1, l2);
     }
 }
-
-/* Functions from 0x80021E48 to 0x80022734, found by decomp-toolkit. */
-#include "common.h"
 
 
 static inline void crossVec(f32 *r, f32 *a, f32 *b) {

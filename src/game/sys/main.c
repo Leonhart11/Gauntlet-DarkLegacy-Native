@@ -1,4 +1,4 @@
-/* game/sys/main.c: 0x80067ae0-0x800685ec, merged from 8 single-function units. */
+/* game/sys/main.c: .text 0x80067AE0..0x800685EC. */
 #include "common.h"
 #include "game/sys/main.h"
 #include "game/ps2/ml_timer.h"

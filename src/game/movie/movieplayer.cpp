@@ -1,37 +1,35 @@
 /*
- * game/movie/movieplayer.cpp: 0x800D860C-0x800DB29C.  The second half (0x800DB29C-0x800DBE04: ring-buffer/stream
- * helpers, MovieStream, VQCodec dtor) is game/movie/moviestream.cpp.  The split is forced by the data: the .data
- * of the pair is [MoviePlayer bases, vt MoviePlayer, vt MoviePlayerBase | pad | VQCodec bases, vt VQCodec]
- * with the 8-aligned seam at 0x801296C0, VQCodec's vtable (key function = its dtor) lives in the second unit.
+ * game/movie/movieplayer.cpp: the VQ movie player, .text 0x800D860C..0x800DB29C. The next unit,
+ * moviestream.cpp (0x800DB29C..0x800DBE98), holds the MovieStream functions, VQMaskBitCount/VQMaskShift and
+ * VQCodec's dtor and ctor. The .data of the pair is [MoviePlayer bases, vt MoviePlayer, vt MoviePlayerBase |
+ * VQCodec bases, vt VQCodec] with the seam at 0x801296C0; VQCodec's vtable goes with its key function, the
+ * dtor, in moviestream.cpp.
  *
- * MWCC GC/1.2.5, cflags_demo + -RTTI on, C++.
+ * MWCC GC/1.2.5, cflags_demo + -RTTI on -sym on, C++.
  *
- * Classes recovered from the target's vtables/RTTI/extab (names from the binary's RTTI strings):
- *   MoviePlayerBase (abstract: dtor + Open/Update/Close) <- MoviePlayer (members MovieStream at +0x20,
- *   VQCodec at +0x150); Codec <- VQCodec.  VQCodec::~VQCodec is only declared here (so MoviePlayer's dtor calls it).
+ * Classes (names from the binary's RTTI strings): MoviePlayerBase (abstract: dtor + Open/Update/Close) <-
+ * MoviePlayer (members MovieStream at +0x20, VQCodec at +0x150); Codec <- VQCodec. VQCodec::~VQCodec is
+ * only declared here (MoviePlayer's dtor calls it).
  *
- * How the layout is reproduced (all measured):
- *  - `#pragma defer_codegen on` (never turned off, i.e. like -inline deferred) queues every function from
- *    ~MoviePlayerBase (moviebase_dtor.h) to PlayVQMovie and code-generates them at the end of the unit in
- *    REVERSE source order: PlayVQMovie, Close, Update, Open, MovieParseAviHeader, dtor, ctor, ~MoviePlayerBase.  This
- *    lets earlier callers inline later-defined functions ("dtor inlines the base dtor, but the base dtor's text
- *    comes last").  The extern "C" prototypes __dla__FPv/__dl__FPv are used by the group members because the
- *    target calls them out of line.
- *  - .rodata order: MWCC generates the vtables/RTTI (class-name strings "MoviePlayer", "MoviePlayerBase") at
- *    the end of the unit BEFORE flushing the deferred functions, so Open's string literals ("...KnotVQ.avi",
- *    "MoviePlayer.cpp") come after the RTTI names, as in the target.  Code generated before that point (an
- *    earlier flush) would put the literals first.  Only the optimizer state at the end of the unit applies to
- *    the deferred functions (e.g. a per-function `opt_propagation off` is ignored).
- *
- *  - Built with -sym on.  MWCC then emits the code of every function whose body comes from an #included file into a
- *    per-file ".text" section placed after the main one, while extab stays in code-generation order.  operator
- *    delete[] / operator delete / MoviePlayerBase::~MoviePlayerBase are therefore defined in include/game/movie/
- *    (movie_delete_arr.h, movie_delete.h, moviebase_dtor.h): their extab follows PlayVQMovie's, Close's and the
- *    ctor's, their text comes last.  extab/extabindex now match the target (checked in a Matching link).
- *
- *  - .sdata2 pool {0.0f, 1.0f, -1.0f, -0.5f, ...}: PlayVQMovie is generated first and pools its inlined
- *    SetViewportHeight(1.0f) before dt = 0.0f, so the unreferenced static MovieResetClock (dead-stripped by mwld,
- *    as in g3dMath3D.cpp / mathfunc.c) is compiled before it to pool 0.0f first.
+ * How the layout is reproduced (each point tested):
+ *  - `#pragma defer_codegen on` (never turned off) queues every function from ~MoviePlayerBase
+ *    (moviebase_dtor.h) to PlayVQMovie and generates them at the end of the unit in REVERSE source order:
+ *    PlayVQMovie, Close, Update, Open, MovieParseAviHeader, dtor, ctor, ~MoviePlayerBase. Earlier callers can
+ *    so inline later-defined functions. The extern "C" prototypes __dla__FPv/__dl__FPv are used because the
+ *    original calls them out of line.
+ *  - .rodata order: MWCC emits the vtables/RTTI (class-name strings "MoviePlayer", "MoviePlayerBase") at the
+ *    end of the unit before the deferred functions, so Open's string literals ("...KnotVQ.avi",
+ *    "MoviePlayer.cpp") follow the RTTI names, as in the original. Only the optimizer settings at the end of
+ *    the unit apply to the deferred functions: a per-function `opt_propagation off` is ignored, one after
+ *    the final `#pragma pop` is not.
+ *  - -sym on: MWCC emits the code of every function whose body comes from an #included file into a
+ *    per-file ".text" section placed after the main one, while extab stays in code-generation order.
+ *    operator delete[] / operator delete / MoviePlayerBase::~MoviePlayerBase are therefore defined in
+ *    include/game/movie/ (movie_delete_arr.h, movie_delete.h, moviebase_dtor.h): their extab follows
+ *    PlayVQMovie's, Close's and the ctor's, their text comes last.
+ *  - .sdata2 pool {0.0f, 1.0f, -1.0f, -0.5f, 1000.0f, ...}: PlayVQMovie is generated first and would pool its
+ *    inlined SetViewportHeight(1.0f) before 0.0f, so the unreferenced static MovieResetClock (dead-stripped
+ *    by mwld, as in g3dMath3D.cpp / mathfunc.c) is compiled before it to pool 0.0f first.
  */
 #include "common.h"
 #include "game/ps2/fakelib.h"
@@ -48,7 +46,7 @@ extern "C" {
 #undef NULL
 #define NULL 0
 
-/* Shared declarations for the whole translation unit. */
+/* SDK and runtime prototypes used below. */
 void __dla__FPv(void* p);
 void __dl__FPv(void* p);
 void DCFlushRange(void* addr, u32 nBytes);
@@ -81,8 +79,8 @@ void operator delete[](void* p) throw();
 struct RingBufHeap;
 struct RingBufDataOwner;
 
-/* A movie-heap block: deleting one only drops the movie allocation count (the cleanup the target's
- * delete sites inline). */
+/* A movie-heap block (AllocHiMem): deleting one only drops gMovieAllocCount and, at 0, calls
+ * ResetAllocTot (the cleanup the original's delete sites inline). */
 struct MovieHeapObj {
     ~MovieHeapObj() throw() {
         gMovieAllocCount--;
@@ -94,8 +92,6 @@ struct MovieHeapObj {
 };
 
 #pragma push
-/* Functions from 0x800D860C to 0x800D8784, found by decomp-toolkit. */
-#include "common.h"
 
 /* needs dont_inline on: stops VQDecodeFull16 and VQDecodeDelta16 from inlining VQCodebookToYUY2/VQCodebookToUYVY ; no pragma-free source found */
 #pragma dont_inline on
@@ -664,8 +660,6 @@ s32 VQCodec::SetFormat(s32 unused, BmpHeader* hdr) {
     return 0;
 }
 
-/* Functions from 0x800D9874 to 0x800D99AC, found by decomp-toolkit. */
-#include "common.h"
 
 s32 MovieValidateFrameFormat(void *unused, void *arg1, s32 unused2) {
     BmpHeader *dst;
@@ -811,8 +805,6 @@ s32 RingBufWrite(RingBuf *rb, u8 *src, s32 len) {
     return 1;
 }
 
-/* Functions from 0x800D9C34 to 0x800D9C5C, found by decomp-toolkit. */
-#include "common.h"
 
 s32 RingBufUsed(RingBuf *arg0) {
     s32 tailIdx;
@@ -876,8 +868,6 @@ extern "C" RingBufDataOwner* RingBufDestroy(RingBufDataOwner* this_, s16 flags) 
     return this_;
 }
 
-/* Functions from 0x800D9DA4 to 0x800D9DBC, found by decomp-toolkit. */
-#include "common.h"
 
 void RingBufInit(RingBuf *arg0) {
     arg0->size = 0;
@@ -1090,8 +1080,8 @@ typedef struct MoviePath {
     char str[0x100];
 } MoviePath;
 
-/* .rodata of the movie player: the first two blocks of the string area.  The RTTI class-name strings
- * and Open's two string literals follow (see the note at the top of the file). */
+/* gVQMoviePaths, the start of this unit's .rodata (0x80117528); the RTTI class-name strings and Open's
+ * two string literals follow it (see the top of the file). */
 typedef struct VQMoviePaths {
     /* 0x000 */ MoviePath path;
     /* 0x100 */ char midway[0x20];
@@ -1113,7 +1103,7 @@ static inline void* alloc_800DA60C(s32 size) {
     return p;
 }
 
-/* MovieAudioState with its constructor (Update allocates it with new). */
+/* MovieAudioState with its constructor (Update allocates it with new; operator new takes AllocHiMem). */
 class MovieAudioStateObj {
 public:
     /* 0x00 */ s32 unk_0x00;
@@ -1134,7 +1124,9 @@ public:
 };
 
 
-/* The VQCodec member seen through its vtable (vptr at +0x20), so the calls stay virtual. */
+/* The VQCodec member seen through its vtable (vptr at +0x20). Open and Update pass SetFormatArgs and
+ * DecodeAlt a second argument 0 (li r5,0) that VQCodec's one-parameter methods cannot take; the methods
+ * keep one parameter because their mangled names in symbols.txt do. Release needs no view. */
 class CodecVtblView {
 public:
     u8 pad_0x00[0x20];
@@ -1156,16 +1148,15 @@ static inline void free_800DA60C(void* p) NOTHROW {
 }
 
 
-/* Unreferenced in the shipped game, so mwld dead-strips its code, but it is compiled before PlayVQMovie and its
- * 0.0f is therefore the first entry of this unit's .sdata2 pool ({0.0f, 1.0f, -1.0f, -0.5f, ...}; PlayVQMovie
- * alone would pool its inlined SetViewportHeight(1.0f) first).  Same reset as the start of MoviePlayer::Open.
- * Must stay a leaf (no call, no extab record). */
+/* Unreferenced, so mwld dead-strips it, but it is compiled before PlayVQMovie and its 0.0f is therefore
+ * the first entry of this unit's .sdata2 pool (without it PlayVQMovie's inlined SetViewportHeight(1.0f)
+ * comes first). Same reset as the start of MoviePlayer::Open. */
 static void MovieResetClock(MoviePlayer* player) {
     player->playTime = 0.0f;
     player->frameIndex = 0;
 }
 
-/* needs defer_codegen on: defers codegen of the rest of the file, which sets the .rodata/.sdata2 literal order used by Open/PlayVQMovie/Update and the frame layout of the MoviePlayerBase destructor (39 vs 23 instructions without it) ; no pragma-free source found */
+/* needs defer_codegen on: defers codegen of the rest of the file, which sets the .rodata/.sdata2 literal order used by Open/PlayVQMovie/Update and the frame layout of the MoviePlayerBase destructor (0x80 vs 0x4C bytes without it) ; no pragma-free source found */
 #pragma defer_codegen on
 #include "game/movie/moviebase_dtor.h"
 MoviePlayer::MoviePlayer() {
@@ -1436,7 +1427,7 @@ void MoviePlayer::Close() {
         }
         this_->audio = 0;
     }
-    ((CodecVtblView*)&this_->codec)->Release();
+    this_->codec.Release();
     MovieStreamFreeBuffers(&this_->stream, this_->fd);
     if (this_->fd != 0) {
         sceClose(this_->fd);

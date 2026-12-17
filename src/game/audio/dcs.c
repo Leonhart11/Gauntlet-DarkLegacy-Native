@@ -1,4 +1,4 @@
-/* game/audio/dcs.c: 0x800d1e04-0x800d4308 (DCS audio driver: voices, banks, samples, ARAM). */
+/* game/audio/dcs.c: .text 0x800D1E04..0x800D4308 (DCS audio driver: voices, banks, samples, ARAM). */
 #include "types.h"
 #include "game/audio/dcs.h"
 #include "dolphin/ax.h"
@@ -23,7 +23,7 @@ typedef struct ARQRequest {
 
 typedef struct DcsBankEntry {
     s32 start; /* first call index of the bank */
-    s32 count; /* number of calls, 0 = slot free */
+    s32 count; /* number of calls; start and count 0 = slot free */
 } DcsBankEntry;
 
 typedef struct DcsChannel {
@@ -36,7 +36,9 @@ typedef struct DcsChannel {
     DcsSample* sample;
 } DcsChannel;
 
-/* The data below is one contiguous block; DcsLayout is a view of it for code that addresses it from its base. */
+/* The .bss data below is one contiguous block; DcsLayout is a view of it.
+ * dcsSampleUpload addresses dcsPool and dcsSampleReq from dcsBanks and computes
+ * memSPU - memEE from two addresses; with the plain names the code changes. */
 typedef struct DcsLayout {
     DcsBankEntry banks[16];  /* 0x00000 */
     DcsSample samples[2048]; /* 0x00080 */
@@ -50,14 +52,15 @@ typedef struct DcsLayout {
 
 static DcsBankEntry dcsBanks[16];  /* 0x802C9EE0 */
 static DcsSample dcsSamples[2048]; /* 0x802C9F60 */
-static u16 dcsCallStart[2048];     /* 0x802F0F60-0x1000 */
+static u16 dcsCallStart[2048];     /* 0x802EFF60 */
 static u16 dcsCallInstr[10240];
 static MemPoolLists dcsPool;
 static DcsChannel ch_info[12];
 static ARQRequest dcsSampleReq;
 static ARQRequest dcsAramReq;
 /* GUESS: a 32-byte-aligned 0x8000-byte buffer that no code on GC references
- * (name and type unknown; ARAM transfers need 32-byte alignment). */
+ * (symbols.txt 0x802F60A0; name and type unknown; ARAM transfers need 32-byte
+ * alignment). */
 static u8 dcsUnusedBuf[0x8000] ATTRIBUTE_ALIGN(32);
 
 
@@ -1346,7 +1349,8 @@ s32 VagParseHeader(FileBuf* file, VagHeader* hdr, DcsSample* info) {
             ret = -1;
         }
         memcpy(info->coef, buf + 0x1C, 0x20);
-        /* buf is the raw DSP-ADPCM coefficient block; no record for it */
+        /* buf has the layout of Nintendo's 0x60-byte DSP-ADPCM header (coef[16] at
+         * 0x1C, ps at 0x3E); no struct for it here */
         info->predScale = *(u16*)(buf + 0x3E);
     } else if (hdr->type == 0x29) {
         info->predScale = 1;
@@ -1364,6 +1368,6 @@ void dcsSetStreamFlag(void* arg0, s32 arg1) {
         } else {
             flag = 1;
         }
-        *(s32*)((u8*)arg0 + 0x1C) = flag; /* a FileBuf; the word at 0x1C is inside its reserved[] */
+        *(s32*)((u8*)arg0 + 0x1C) = flag; /* a FileBuf (adstream.c passes s->file); 0x1C is reserved[0..3] */
     }
 }

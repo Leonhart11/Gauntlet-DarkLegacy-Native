@@ -2,15 +2,16 @@
 #define GAME_PBWINDOW_H
 
 /* pbwindow.h: the pb module-global block
- * (*gWinGlobals, Xbox struct PBGLOBAL), used by mb_main.c, mb_camera.c and
- * mb_poly.c. The window types (PBWINDOW, PBWINLIST, PBWINSTATIC) and the
+ * (*gWinGlobals, Xbox struct PBGLOBAL), included by most mb and pb units.
+ * The window types (PBWINDOW, PBWINLIST, PBWINSTATIC) and the
  * pb_window.c globals are in game/pb/pb_window.h. */
 
 #include "types.h"
 #include "game/pb/pb_window.h"
 #include "game/pb/pb_model.h" /* PBGLOBAL_MODEL */
 
-/* The per-module global blocks the pointers below lead to (Xbox names). */
+/* The per-module global blocks the pointers below lead to (Xbox names; the
+ * offsets are GC's: Xbox's PBGLOBAL_TEXTURE is 0x370 with last_tex at 0x358). */
 typedef struct PBGLOBAL_FRAME {
     /* 0x00 */ s32 flags;
     /* 0x04 */ s32 frame_cnt;
@@ -57,17 +58,16 @@ typedef struct PBGLOBAL_TEXTURE {
 struct PBGLOBAL_ATTRIBUTE;
 struct PBGLOBAL_MEM; /* scratch-buffer pool; defined in pb_mem.c */
 
-/* Module-global state block (*gWinGlobals @0x80344FC0). Xbox: struct PBGLOBAL
- * (Size=0x48), the table of per-module global pointers; field names from the PDB.
- * ->cwin_p@0x04 confirmed in every accessor (lwz r3,4(rX)). */
+/* Module-global state block (*gWinGlobals). Xbox: struct PBGLOBAL (Size=0x48),
+ * the table of per-module global pointers; field names and order from it. */
 typedef struct PBGLOBAL {
     /* 0x00 */ void* initialized;   /* enum PBMODULELIST                    */
-    /* 0x04 */ PBWINDOW* cwin_p;    /* cwin_p window                       */
-    /* 0x08 */ void* cfrm_p;        /* cwin_p PBFRAMEBUF                   */
+    /* 0x04 */ PBWINDOW* cwin_p;    /* current window                      */
+    /* 0x08 */ void* cfrm_p;        /* Xbox: PBFRAMEBUF *                  */
     /* 0x0C */ void* error_p;
     /* 0x10 */ PBGLOBAL_FRAME* frame_p;
     /* 0x14 */ void* render_p;
-    /* 0x18 */ PBWINLIST* window_p; /* PBGLOBAL_WINDOW                      */
+    /* 0x18 */ PBWINLIST* window_p; /* Xbox: PBGLOBAL_WINDOW *             */
     /* 0x1C */ struct PBGLOBAL_ATTRIBUTE* attribute_p;
     /* 0x20 */ void* screen_p;
     /* 0x24 */ void* stats_p;
@@ -78,12 +78,12 @@ typedef struct PBGLOBAL {
     /* 0x38 */ PBGLOBAL_BLIT* blit_p;
     /* 0x3C */ void* geom_p;
     /* 0x40 */ PBGLOBAL_TEXTURE* texture_p;
-    /* 0x44 */ void* utils_p;
+    /* 0x44 */ void* utils_p;       /* Xbox: PBGLOBAL_UTILS * (one int, dummy);
+                                     * GC points it at gWinDefault (pbutils.c) */
 } PBGLOBAL;
 
 
-/* --- struct-owned globals (already named in config/GUNE5D/symbols.txt) --- */
-extern PBGLOBAL* gWinGlobals;   /* .sbss  0x80344FC0 (referenced by the
-                                       Matching pb_global/pbutils TUs) */
+/* Defined in pb_global.c (as PBGlobal *volatile; see pb_global.h). */
+extern PBGLOBAL* gWinGlobals;   /* .sbss 0x80344FC0 */
 
 #endif /* GAME_PBWINDOW_H */

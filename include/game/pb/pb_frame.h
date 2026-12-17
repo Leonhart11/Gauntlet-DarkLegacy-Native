@@ -23,8 +23,8 @@ extern s32 pb_screen_width;
 extern s32 pb_fb_height;
 extern s32 pb_screen_height;
 extern struct PBWINDOW** gCurWindowMirror;
-/* fdb, pb_swap_debug, pb_frame_unused_reg and double_buf are PS2 GS
- * records with types local to pb_frame.c. */
+/* Not declared here: fdb, pb_swap_debug, pb_frame_unused_reg and double_buf,
+ * whose types are local to pb_frame.c; no other file uses them. */
 extern u32* gCurFrameMirror;
 
 void pbFrameMode(s32 mode, s32 flag);
