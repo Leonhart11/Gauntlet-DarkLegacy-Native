@@ -308,7 +308,7 @@ When it is done:
 include/game/
   types.h            shared basic types, vectors, matrices (Vec3, Mat4, ...)
   anim/   action.h  anim.h  anim_play.h  atree.h
-  audio/  adstream.h  buffile.h  dcs.h  dcsdrv.h  mempool.h  sndfx.h  soundmgr.h
+  audio/  adstream.h  audio.h  bank.h  buffile.h  dcs.h  dcs_ps2.h  err.h  intq.h  mempool.h
   game/   clock.h  combat.h  controls.h  gamedefs.h  gamemain.h  player.h  pmotion.h  timing.h
   world/  camera.h  items.h  world.h  worldcol.h  ...
   mb/ pb/ ps2/ sys/ ui/ sfx/ sound/ shop/ boss/ enemy/ g3d/ movie/ crt/
@@ -467,7 +467,7 @@ on the original team might actually have written, with the compiler settings the
   In matching work it is also used as a trick to force a load or store the compiler would otherwise
   remove.
 - **How much:** 275 uses in game code; 76 are inside function bodies and 37 are casts such as
-  `*(volatile s32 *)&x`. `camera.c` (41), `soundmgr.c` (21) and `mb_blit.c` (18) have the most.
+  `*(volatile s32 *)&x`. `camera.c` (41), `dcs_ps2.c` (21) and `mb_blit.c` (18) have the most.
 - **Why it matters:** a `volatile` local or cast is almost never what the original programmer wrote.
   Each one marks code that is not yet the original.
 - **Fix:** keep `volatile` on hardware registers, interrupt-shared and thread-shared data (audio driver
@@ -495,7 +495,7 @@ on the original team might actually have written, with the compiler settings the
 
 - **What:** places marked `GUESS`. There were 17 at the start; checking every comment against the
   evidence (AGENTS.md C1) turned each statement that could not be proved into a `GUESS`, so there are
-  now 75 in 41 files (`critter.c` 10, `dcsdrv.c` 5, `dynobjgrid.c` 5). They cover unreferenced buffers
+  now 75 in 41 files (`critter.c` 10, `dcs.c` 5, `dynobjgrid.c` 5). They cover unreferenced buffers
   with guessed sizes, unreferenced helpers kept for their string literals, guessed object placement and
   names, and parameters callers pass but nothing reads.
 - **Why it matters:** each is an honest admission that the bytes match but the source is a
@@ -630,7 +630,7 @@ Underneath the game sit the PS2 compatibility pieces:
   `sceRead`) go to the DVD drive, one open file at a time; controller reads (`scePadRead`) build a PS2
   DualShock report from GameCube controller state; graphics-synchronisation and I/O-processor calls
   are empty stubs.
-- **The DCS sound driver** ran on the PS2's I/O processor. On GameCube, `audio/soundmgr.c` calls it
+- **The DCS sound driver** ran on the PS2's I/O processor. On GameCube, `audio/dcs_ps2.c` calls it
   directly (`dcsHandleRequest`), and it streams samples into the GameCube's audio RAM and plays them on
   hardware voices.
 - **Model geometry** is still in the PS2's packet format. `sDrawGeom` in `pb/pb_objregs.cpp` decodes it
@@ -711,8 +711,8 @@ relative to the file or chunk start and are turned into pointers on load.
 | `textures.ngc` | Texture pixels, palettes before pixels | `pb/pb_texture.c` |
 | `anim.ps2` | Animation trees, sequences, compressed keyframes, texture animations, particle templates | `anim/atree.c`, `anim/anim.c` |
 | `worlds.ps2` | 0x78-byte header, world objects, collision triangles, a collision grid, items, locators, world animations | `world/world.c`, `world/worldcol.c` |
-| `audio/audatps2.rom` | Sound groups, banks and sounds | `AudioLoadRom` (`audio/sndfx.c`) |
-| `audio/*.vbk` | DCS sound bank (`VBNK`): call list, then samples, each with a `VAGp` header and GameCube ADPCM data | `audio/dcs.c` |
+| `audio/audatps2.rom` | Sound groups, banks and sounds | `AudioLoadRom` (`audio/audio.c`) |
+| `audio/*.vbk` | DCS sound bank (`VBNK`): call list, then samples, each with a `VAGp` header and GameCube ADPCM data | `audio/bank.c` |
 | `streams/*.ads` | Stream header `SShd` and data `SSbd`, GameCube ADPCM per channel | `audio/adstream.c` |
 | `vqmovies/*.avi` | AVI with 512-pixel-wide VQ-compressed video | `movie/movieplayer.cpp` |
 | `fonts/*.fnt` | Font name and height, then 16-byte letter records `{letter, width, x, y}` | `LoadFonts` (`ui/btext.c`) |

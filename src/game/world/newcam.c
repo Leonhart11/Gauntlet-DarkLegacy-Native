@@ -63,7 +63,7 @@
  *   LimitYawPitch          turn yaw/pitch toward a target over CAM_ROT_FRAMES
  *   CamLookInDir           build a camera's 3x3 basis from a direction
  *   DebugCamControlInputs  debugcam_levels bits -> debug camera motion
- *   DebugCamInit           DebugCam = &DebugCamera, reset [pb_diag]
+ *   DebugCamInit           DebugCam = &DebugCamera, reset [view.c]
  *   CamReset               zero a camera; yaw pi, zoom pi/3
  *
  * .rodata: sZeroLook, then the "CAM Y:" debug HUD format (0x801137D0) and
