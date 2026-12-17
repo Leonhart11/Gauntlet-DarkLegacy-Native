@@ -35,14 +35,14 @@ typedef struct PBGlobal {
 PBGlobal pb_global;
 /* .sbss 0x80344FC0..0x80345014, defined from the highest address down (MWCC
  * lays .sbss out in reverse definition order). The pbg_* names are the Xbox
- * pb_global.obj statics. pb_global_ok and pbg are the Xbox global names as
- * the sibling project gives them (the local Xbox lists hold only statics);
- * pbSetupPBGPtrs and the pbg_* statics use the same prefix.
+ * pb_global.obj statics; pbg (struct PBGLOBAL *) and pb_global_ok (int) are
+ * Xbox PDB globals stored right after them.
  * pb_frame.c's gCurWindowMirror and gCurFrameMirror hold the addresses of
- * pbg_cwin and pbg_cfrm. GUESS: pbg_spare0/1 are two words Xbox does not have
- * (its 17 pbg_* words are contiguous); nothing references them and config.yml
- * force_active keeps them; names and types unknown. The section then pads to
- * 0x80345018, where pb_irqhandle.c's .sbss starts 8-aligned. */
+ * pbg_cwin and pbg_cfrm. pbg_spare0/1 are two GC-only words with no PDB
+ * counterpart (Xbox stores pbg_cfrm directly after pbg_cwin); nothing
+ * references them and config.yml force_active keeps them, so their original
+ * names and types are not known (the names are descriptive). The section then
+ * pads to 0x80345018, where pb_irqhandle.c's .sbss starts 8-aligned. */
 u32 pbg_cfrm;
 void* pbg_spare1;
 void* pbg_spare0;

@@ -195,13 +195,15 @@ s32 pb_screen_width = 640;
 s32 pb_fb_height = 448;
 s32 pb_screen_height = 448;
 struct PBWINDOW** gCurWindowMirror = &pbg_cwin;
-/* GUESS: unreferenced 8-byte, 8-aligned zero .sdata object at 0x80343F18
- * (the 4 bytes before it are alignment padding); name and type unknown, and
- * Xbox PB_FRAME.OBJ names no 8-byte object. A zero scalar (u64) would go to
- * .sbss: the aggregate keeps it in .sdata. */
+/* Unreferenced 8-byte zero .sdata object at 0x80343F18, 8-aligned (the 4
+ * bytes before it are padding). A zero scalar (u64) would go to .sbss: the
+ * aggregate keeps it in .sdata. No counterpart in the Xbox PDB's PB_FRAME data
+ * (pb_swap_debug, fdb, pb_frame_debug, MB_frame_mode_string*, video_*), so the
+ * original name and type are not known: the name is descriptive, and PBGSReg
+ * only supplies an 8-aligned 8-byte aggregate. */
 /* needs force_active on: without it the unreferenced object is dropped and .sdata shifts ; no pragma-free source found */
 #pragma force_active on
-PBGSReg pb_frame_unused_reg = {0};
+PBGSReg pb_frame_unused8 = {0};
 #pragma force_active reset
 u32* gCurFrameMirror = &pbg_cfrm;
 
@@ -350,10 +352,11 @@ void pbFrameMode(s32 mode, s32 flag)
     s32 sync0;
     PBGLOBAL_FRAME* scr;
     /* Stack buffers filled by the SDK double-buffer setup call
-     * (sceGsSetDefDBuffDc, a 4-byte stub on GC) and read as templates. GUESS: one
-     * sceGsDBuffDc in the original; not the PS2 layout (Xbox ps2.h: 0x320 bytes,
-     * DrawEnv 0x80, Clear 0x58; these span 592 bytes in 88..64-byte pieces), and
-     * the GC layout is not recovered. Offsets and registers are from the built code. */
+     * (sceGsSetDefDBuffDc, a 4-byte stub on GC) and read as templates. The Xbox
+     * PDB has one local here, db_regs : struct sceGsDBuffDc (0x320 bytes: disp
+     * 0x50, giftag 0x10, two DrawEnv 0x80, clear 0x58, twice). These span 592
+     * bytes in 64..96-byte pieces, which that layout does not fit; the GC layout
+     * is not recovered. Offsets and registers are from the built code. */
     u8 tplC2[64];                         /* 616..679 */
     u8 tplB2[88];                         /* 528..615 */
     u8 tplA1[88];                         /* 440..527 */

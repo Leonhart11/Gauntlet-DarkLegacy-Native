@@ -56,16 +56,14 @@ void MovieStreamPopChunk(MovieStream *stream) {
     }
 }
 
-/* GUESS: an inlined accessor whose stored result takes a frame slot. The plain
- * call (with or without a caller local) does not match; an 8-byte pad local in
- * MovieStreamReadAudio does too (tested), so the helper itself is unproven. */
-static inline s32 MovieStreamAudioUsed(MovieStream *stream) {
-    s32 used = RingBufUsed(&stream->audio);
-    return used;
-}
-
 u8 MovieStreamReadAudio(MovieStream *stream, u8 *dst, s32 unused, s32 size) {
-    if (MovieStreamAudioUsed(stream) < size) {
+    /* 8 bytes of frame space the plain call lacks. An inline accessor that
+     * stores RingBufUsed's result in a local matches too (tested); with no Xbox
+     * counterpart (the Xbox build has no VQ movie code), the DOL cannot tell
+     * which the source had. */
+    s32 pad[2];
+
+    if (RingBufUsed(&stream->audio) < size) {
         memset(dst, 0, size);
         return 0;
     }

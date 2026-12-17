@@ -1422,17 +1422,20 @@ s32 getNewDirConeUnique(Psys *e, s32 mtx)
   return idx;
 }
 
-/* Unreferenced static helper; the linker strips it. Compiling it here puts
- * getSinCos's constants (pi/2, pi, the sine polynomial) in .sdata2 ahead of
- * getNewDirSphere's; without it those two groups swap and main.dol differs.
- * GUESS: name and body (copied from getSinCos); only its constants are
- * evidenced. The Xbox function at this place (between getNewDirSphere and
- * getNewDirConeUnique) is getConeDir (0xDE), absent on GC; its cone math, which
- * both getNewDirCone* carry written out, calls getSinCos and would not emit
- * these constants unless getSinCos were inlined into it. A shared getConeDir
- * inline does not match both callers (tested: Share needs a frame slot between
- * c2 and the vectors that Unique lacks, and Unique's e/mtx registers swap). */
-static f32 calcSinCos(f32 *out, f32 x) {
+/* Xbox PDB places static getConeDir here (between getNewDirSphere and
+ * getNewDirConeUnique; void(float *newvec, float (*mmtx)[4], float a,
+ * float *dir, float *o1, float *o2), 0xDE bytes, locals pitch_cos/pitch_sin/
+ * yaw_cos/yaw_sin). The GC DOL has no function here: an unreferenced static
+ * was compiled and stripped by the linker, leaving getSinCos's constants (pi/2,
+ * pi, the sine polynomial) in .sdata2 ahead of getNewDirSphere's; without it
+ * those two groups swap and main.dol differs. Recovered: its position, the
+ * constants, and the PDB signature. The body below is the cone math both
+ * getNewDirCone* carry written out, with getSinCos inlined (a call would emit
+ * no constants); a bare copy of getSinCos also matches, so the DOL does not
+ * fix the body. A shared getConeDir inline does not match both callers
+ * (tested: Share needs a frame slot between c2 and the vectors that Unique
+ * lacks, and Unique's e/mtx registers swap). */
+static inline f32 getSinCosCopy(f32 *out, f32 x) {
     f32 c = 1.570796327 - x;
     f32 c2, x2;
     f32 t, u;
@@ -1450,6 +1453,22 @@ static f32 calcSinCos(f32 *out, f32 x) {
     t = -0.16666667f + u;
     u = x2 * t;
     return x * u + x;
+}
+
+static void getConeDir(f32 *newvec, f32 (*mmtx)[4], f32 a, f32 *dir, f32 *o1, f32 *o2) {
+    f32 pitch_cos, pitch_sin, yaw_cos, yaw_sin;
+
+    pitch_sin = getSinCosCopy(&pitch_cos, a);
+    a = (3.1415927f / 32767.0) * (f32)(pbRand() & 0x7FFF);
+    yaw_sin = getSinCosCopy(&yaw_cos, a);
+    if (pbRand() & 4) {
+        yaw_sin = -yaw_sin;
+    }
+    yaw_sin *= pitch_sin;
+    yaw_cos *= pitch_sin;
+    newvec[0] = pitch_cos * dir[0] + yaw_cos * o1[0] + yaw_sin * o2[0];
+    newvec[1] = pitch_cos * dir[1] + yaw_cos * o1[1] + yaw_sin * o2[1];
+    newvec[2] = pitch_cos * dir[2] + yaw_cos * o1[2] + yaw_sin * o2[2];
 }
 
 s32 getNewDirSphere(Psys *e) {

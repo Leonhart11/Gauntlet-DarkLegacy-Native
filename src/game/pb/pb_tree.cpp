@@ -25,10 +25,11 @@
  * PushMatrix, PopMatrix, CameraFace, pbRenderNode, pbTraverseDrawObjects,
  * pbTreeTraverse. GC has only the last four: PushMatrix/PopMatrix are
  * inlined into pbTraverseDrawObjects (its "PushMatrix: Too many levels"
- * message); MBNodeSetVis/IsVis and init_geo_traverse are not GC functions
- * (GUESS: Xbox's static init_geo_traverse, 0x39 bytes, is inlined into
- * pbTreeTraverse; a static holding its CopyMat4..clear_alpha_dist setup
- * inlines there and matches (tested), but no GC code proves its extent).
+ * message); MBNodeSetVis/IsVis and init_geo_traverse are not GC functions.
+ * Xbox's static init_geo_traverse (PDB: void(), 0x39 bytes) has no GC copy;
+ * pbTreeTraverse does its setup (CopyMat4..clear_alpha_dist) inline. A static
+ * helper holding that block also inlines there and matches (tested), so the
+ * code cannot tell whether the GC source called one, or which lines it held.
  * pbRenderNode's switch uses jumptable_80128468.
  */
 

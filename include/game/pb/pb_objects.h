@@ -17,10 +17,10 @@ s32 pbDrawObject(f32 *mat, struct PBObject *obj, u32 *buffer);
 
 extern char* pb_odb_state_names[7];
 extern s32 pb_win_setup_pending;
-extern s32 pb_obj_pos_lights_on;
+extern s32 pb_do_poslights;
 
-void pbObjectBsearch(s32 model, s32 obj);
-void printSelObj(s32 m0, s32 m1, s32 o0, s32 o1, s32 sub, s32 nsub, s32 tri, s32 ntri);
+void pbObjectBsearch(void);
+void printSelObj(void);
 s32 pbSendObjTextures(struct PBObject *obj);
 
 #ifdef __cplusplus

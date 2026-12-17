@@ -2,8 +2,9 @@
  * (sceSamp0*) on the GameCube. Most functions are thin adapters over the
  * Dolphin paired-single PSMTX/PSVEC library, keeping the PS2 destination-first
  * argument order and 4x4 matrices with the translation in m[3].
- * Names: 8 of the 10 are in the Xbox build's MATHFUNC.OBJ; sceSamp0MultVec and
- * sceSamp0CopyMatrix34 are not (GUESS: those two names have no Xbox evidence).
+ * Names: 8 of the 10 are in the Xbox PDB's MATHFUNC.OBJ. sceSamp0MultVec and
+ * sceSamp0CopyMatrix34 are GameCube-only (no Xbox PDB symbol): their names are
+ * descriptive, in the module's style; the original names are not known.
  */
 #include "types.h"
 #include "game/ps2/mathfunc.h"
@@ -35,7 +36,7 @@ void PSVECCrossProduct(Vec* a, Vec* b, Vec* axb);
 
 /* Inlined at every call and dead-stripped at link. Writing the stores inline
  * instead puts 0.0f after 1e-14f in .sdata2 (0.0f must come first).
- * GUESS: name; no Xbox MATHFUNC.OBJ symbol. */
+ * The name is descriptive (no Xbox PDB symbol; the original is not known). */
 static void sceSamp0ZeroVector(SAMPVECTOR v)
 {
     v[0] = v[1] = v[2] = 0.0f;

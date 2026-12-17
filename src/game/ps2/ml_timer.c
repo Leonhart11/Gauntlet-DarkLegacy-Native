@@ -6,10 +6,11 @@
 #include "game/mb/mb_blit.h"
 #include "game/game/gamedefs.h"
 
-/* 12-byte .bss object at 0x802C45C0 that puts TimersFYB at 0x802C45CC.
- * No code reads it (the functions only use its address as the pooled base);
- * GUESS: name and type unknown. Xbox ML_TIMER.OBJ data has no 12-byte object. */
-static u32 timer_graph_head[3];
+/* Xbox PDB global TimerHashBlits (struct blitinst *[3], 12 bytes), which the
+ * Xbox .bss also places just before TimersFYB with ML_TIMER's data. No GC code
+ * reads it; the functions use its address as the pooled base for TimersFYB,
+ * which MWCC does only for a static (a global definition fails main.dol). */
+static struct MBBlit* TimerHashBlits[3];
 
 /* TimersFYB: 24 platform profiling samples (TIMERFYB). */
 TimerSample TimersFYB[24];

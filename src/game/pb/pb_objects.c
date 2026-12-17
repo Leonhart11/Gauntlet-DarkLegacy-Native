@@ -47,8 +47,20 @@ typedef struct PBObject {
 /* Object-debug control block (0xE4 bytes, .data 0x801281AC). */
 typedef struct PBObjDebug {
     s32 state;      /* 0x00 : single-step level */
-    s32 unk04[5];   /* 0x04 */
-    s32 unk18[5];   /* 0x18 : initialised to -1 */
+    /* 0x04..0x28: Xbox PDB PB_OBJ_DEBUG enable, sel_modeln, sel_modelx,
+     * sel_objn, sel_objx, sel_subobj, sel_tri, sel_nobj, sel_nsubobj, sel_ntri
+     * (its sstep, cur_state, cur_node, cur_obj are at this struct's 0x00,
+     * 0x34, 0x38, 0x3C too) */
+    s32 enable;     /* 0x04 */
+    s32 sel_modeln; /* 0x08 */
+    s32 sel_modelx; /* 0x0C */
+    s32 sel_objn;   /* 0x10 */
+    s32 sel_objx;   /* 0x14 */
+    s32 sel_subobj; /* 0x18 : initialised to -1, as are the next four */
+    s32 sel_tri;    /* 0x1C */
+    s32 sel_nobj;   /* 0x20 */
+    s32 sel_nsubobj; /* 0x24 */
+    s32 sel_ntri;   /* 0x28 */
     u8 pad2C[8];    /* 0x2C */
     s32 step;       /* 0x34 : current PB_ODB_* state */
     void *obj;      /* 0x38 */
@@ -67,13 +79,12 @@ char *pb_odb_state_names[7] = {
     "PB_ODB_OBJ_DRAWING_DONE",
     "PB_ODB_END",
 };
-PBObjDebug odb = {0, {0}, {-1, -1, -1, -1, -1}};
+PBObjDebug odb = {0, 0, 0, 0, 0, 0, -1, -1, -1, -1, -1};
 
 /* .sdata */
 s32 pb_win_setup_pending = -1;  /* cleared at the end of pbWinSetup (pb_window.c) */
-s32 pb_obj_pos_lights_on = 1;   /* nonzero: pbDrawObject calls pbSetupPosLights. GUESS: may be Xbox
-                                 * screen_clip_near_objs (the only .data name of Xbox pb_objects.obj besides
-                                 * cnt/oldx), though that name fits the use poorly; needs the Xbox pbDrawObject body */
+s32 pb_do_poslights = 1;        /* nonzero: pbDrawObject calls pbSetupPosLights. Xbox PDB global
+                                 * pb_do_poslights (int), in pb_objects' .data just before odb */
 PBObjDebug *odb_p = &odb;
 
 /* pb/pb_objregs.cpp; typed with its local records, see game/pb/pb_objregs.h. */
@@ -122,7 +133,7 @@ s32 pbDrawObject(f32 *mat, PBObject *obj, u32 *buffer) {
     if (flags & 0x8000) {
         flags |= 0x20000;
     }
-    if ((int)pb_obj_pos_lights_on != 0) {
+    if ((int)pb_do_poslights != 0) {
         pbSetupPosLights(0, (s32)obj, (f32 (*)[4])mat, data->BndRad);
     }
     pbSetDORegs(0, tex, s, t, flags, id, mat, ptr, obj);
@@ -147,32 +158,34 @@ s32 pbDrawObject(f32 *mat, PBObject *obj, u32 *buffer) {
 /* pbObjectBsearch and printSelObj (Xbox pb_objects.obj, between pbDrawObject
  * and pbObjTexSub in reverse) are dead-stripped from the GC DOL, but their
  * strings stay in this file's .rodata string pool between the PB_ODB_* names
- * and "NO-ObjDef". GUESS: the bodies, minimal stand-ins that emit the strings
- * in pool order; only the strings are evidence. */
-void pbObjectBsearch(s32 model, s32 obj) {
+ * and "NO-ObjDef". Recovered: the strings and the PDB signatures (both void();
+ * printSelObj has no locals, so it prints odb's sel_* fields; pbObjectBsearch
+ * has static locals cnt and oldx, left out here). The DOL holds no code for
+ * them: the bodies are stand-ins that emit the strings in pool order. */
+void pbObjectBsearch(void) {
     bulletproof_printf("BINARY SEARCH: Is object visible? (yy/nn)\n");
-    if (model >= 0) {
-        bulletproof_printf("Binary search selected model %d\n", model);
+    if (odb.sel_modeln >= 0) {
+        bulletproof_printf("Binary search selected model %d\n", odb.sel_modeln);
     } else {
         bulletproof_printf("Could not locate model with binary search\n");
     }
-    if (obj >= 0) {
-        bulletproof_printf("Binary search selected obj %d\n", obj);
+    if (odb.sel_objn >= 0) {
+        bulletproof_printf("Binary search selected obj %d\n", odb.sel_objn);
     } else {
         bulletproof_printf("Could not locate object with binary search\n");
     }
 }
 
-void printSelObj(s32 m0, s32 m1, s32 o0, s32 o1, s32 sub, s32 nsub, s32 tri, s32 ntri) {
+void printSelObj(void) {
     bulletproof_printf("SELECTED:  Model");
-    bulletproof_printf("s %d - %d;", m0, m1);
+    bulletproof_printf("s %d - %d;", odb.sel_modeln, odb.sel_modelx);
     bulletproof_printf("   Object");
-    bulletproof_printf("s %d - %d", o0, o1);
+    bulletproof_printf("s %d - %d", odb.sel_objn, odb.sel_objx);
     bulletproof_printf("  (all objs);");
-    bulletproof_printf("   Subobj %d", sub);
-    bulletproof_printf("   (all %d subobjs);", nsub);
-    bulletproof_printf("   Triangle %d", tri);
-    bulletproof_printf("   (%d tris in obj);", ntri);
+    bulletproof_printf("   Subobj %d", odb.sel_subobj);
+    bulletproof_printf("   (all %d subobjs);", odb.sel_nsubobj);
+    bulletproof_printf("   Triangle %d", odb.sel_tri);
+    bulletproof_printf("   (%d tris in obj);", odb.sel_ntri);
 }
 
 s32 pbObjTexSub(PBObject *obj, s32 texIdx, s32 model, u32 *flags) {

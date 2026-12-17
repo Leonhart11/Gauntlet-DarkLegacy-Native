@@ -145,12 +145,15 @@ void FatalError(const char* text, s32 errorCode)
     pbErrorDie();
 }
 
-/* Xbox ML_ERROR.OBJ __matherror, unreferenced on GC: MWCC drops the function
- * but still emits its string literal, which heads this file's .rodata
- * (without it main.dol fails). GUESS: the body (Xbox's is 0x14 bytes). */
-static void __matherror(void)
+/* Xbox ML_ERROR.OBJ __matherror (PDB: double(void *ptr, char *name, double arg1,
+ * double arg2, int type, double ret), 0x14 bytes, no locals). Unreferenced on GC:
+ * MWCC drops the function but still emits its string literal, which heads this
+ * file's .rodata (without it main.dol fails). The DOL keeps no code for it, so
+ * the body is a stand-in that emits that literal, not a recovered body. */
+static double __matherror(void* ptr, char* name, double arg1, double arg2, s32 type, double ret)
 {
     FatalError("MATH ERROR", 0);
+    return ret;
 }
 
 /* 0x800BC590 */
@@ -253,9 +256,10 @@ void PrintErrors(s32 print)
     dbgTextFlagB = 0;
 }
 
-/* Xbox ML_ERROR.OBJ breakpoint, unreferenced on GC: its literal ends this
- * file's .rodata (MWCC drops the function, keeps the literal; without it
- * main.dol fails). GUESS: the body (Xbox's is 0x23 bytes). */
+/* Xbox ML_ERROR.OBJ breakpoint (PDB: void(), 0x23 bytes, no locals),
+ * unreferenced on GC: its literal ends this file's .rodata (MWCC drops the
+ * function, keeps the literal; without it main.dol fails). The DOL keeps no
+ * code for it, so the body is a stand-in that emits that literal. */
 static void breakpoint(void)
 {
     bulletproof_printf("\n>>> BREAKPOINT! <<<\n\n");
