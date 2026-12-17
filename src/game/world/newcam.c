@@ -64,8 +64,8 @@
  *   DebugCamInit           DebugCam = &DebugCamera, reset [pb_diag]
  *   CamReset               zero a camera; yaw pi, zoom pi/3
  *
- * .rodata: sZeroLook, then the "CAM Y:" debug HUD format (lbl_801137D0) and
- * CalcDist's FatalError text (lbl_80113808).
+ * .rodata: sZeroLook, then the "CAM Y:" debug HUD format (0x801137D0) and
+ * CalcDist's FatalError text (0x80113808).
  */
 
 
@@ -606,12 +606,12 @@ void StdCamStartUpdate(void) {
 #pragma pop
 
 
-void CurTransmitterBlink(s32 arg0) {
+void CurTransmitterBlink(s32 show) {
     u8 buf[0x40];
     NcBlk16 sp;
 
     sp = sZeroLook;
-    if (arg0 != 0) {
+    if (show != 0) {
         if (CamAvgPosArrow == NULL) {
             CamAvgPosArrow = add_arrow(2, 1, 0, gZAxis, (f32 *)&sp, (f32 *)buf);
             MBTreeSetAlpha(CamAvgPosArrow, 0, 0);
@@ -838,12 +838,12 @@ static inline void CalcDestinationInit(NcCamera *cam) {
     }
 }
 
-void StdCamInit(s32 arg0) {
+void StdCamInit(s32 reset) {
     f32 v[5];
     Transmitter *src;
 
     StdCam = &StdCamera;
-    if (arg0 != 0) {
+    if (reset != 0) {
         CamReset(StdCam);
         CamGetPlayerAvgPos(v, 2);
         src = GetTransmitter3D(v);
@@ -1246,7 +1246,7 @@ static inline f64 wrapAngle(f64 a) {
     return a;
 }
 
-s32 LimitYawPitch(f32 farg0, f32 farg1, NcCamera *arg0) {
+s32 LimitYawPitch(f32 yaw, f32 pitch, NcCamera *cam) {
     f32 step;
 
     if (ADJUST_SPF != 0) {
@@ -1258,19 +1258,19 @@ s32 LimitYawPitch(f32 farg0, f32 farg1, NcCamera *arg0) {
     } else {
         step = 1.0f;
     }
-    if (Cur3DTransmitter != arg0->lastTransmitter) {
-        arg0->lastTransmitter = Cur3DTransmitter;
-        arg0->yaw_rate = wrapAngle(farg0 - arg0->yaw) / CAM_ROT_FRAMES;
-        arg0->pitch_rate = wrapAngle(farg1 - arg0->pitch) / CAM_ROT_FRAMES;
-        arg0->frameCount = 0.0f;
+    if (Cur3DTransmitter != cam->lastTransmitter) {
+        cam->lastTransmitter = Cur3DTransmitter;
+        cam->yaw_rate = wrapAngle(yaw - cam->yaw) / CAM_ROT_FRAMES;
+        cam->pitch_rate = wrapAngle(pitch - cam->pitch) / CAM_ROT_FRAMES;
+        cam->frameCount = 0.0f;
     }
-    if (arg0->frameCount < (f32)CAM_ROT_FRAMES) {
-        arg0->yaw = wrapAngle(arg0->yaw_rate * step + arg0->yaw);
-        arg0->pitch = wrapAngle(arg0->pitch_rate * step + arg0->pitch);
+    if (cam->frameCount < (f32)CAM_ROT_FRAMES) {
+        cam->yaw = wrapAngle(cam->yaw_rate * step + cam->yaw);
+        cam->pitch = wrapAngle(cam->pitch_rate * step + cam->pitch);
     } else {
         return 0;
     }
-    arg0->frameCount += step;
+    cam->frameCount += step;
     return 1;
 }
 

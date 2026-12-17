@@ -62,8 +62,8 @@ static void *sMeterFG[3][2];
 static s32 sMeterNPieces[3];
 static f32 sMeterValue[3];
 static f32 sMeterMax[3];
-static s32 sMeter65C[3];
-static s32 sMeter668[3];
+static s32 sMeterBordL[3];
+static s32 sMeterBordR[3];
 static ItemSpew sSpewItems[32];
 f32 gBossPos[3];
 
@@ -195,13 +195,13 @@ void BossDeath(void) {
     }
 }
 
-void BossActivate(Critter *arg0, s32 arg1) {
+void BossActivate(Critter *c, s32 startMusic) {
     gBossActive = 1;
     if (boss_target_added == 0) {
         boss_target_added = 1;
-        add_target(arg0->mtx);
+        add_target(c->mtx);
     }
-    if (arg1 != 0) {
+    if (startMusic != 0) {
         sMusicSubIndex = 1;
         sMusicSubState = 1;
     }
@@ -213,7 +213,7 @@ void HealthMeterInit(void) {
     HealthMeterNextX = 0;
 }
 
-s32 HealthMeterStart(char *name, s32 n, s32 size, s32 arg3, s32 arg4, s32 flag, f32 f) {
+s32 HealthMeterStart(char *name, s32 n, s32 size, s32 bordl, s32 bordr, s32 flag, f32 f) {
     char buf[0x20];
     s32 idx;
     s32 i;
@@ -241,8 +241,8 @@ s32 HealthMeterStart(char *name, s32 n, s32 size, s32 arg3, s32 arg4, s32 flag, 
     sMeterNPieces[idx] = n;
     sMeterMax[idx] = f;
     sMeterValue[idx] = f;
-    sMeter65C[idx] = arg3;
-    sMeter668[idx] = arg4;
+    sMeterBordL[idx] = bordl;
+    sMeterBordR[idx] = bordr;
     return idx;
 }
 void HealthMeterUpdate(s32 i, f32 target) {
@@ -270,8 +270,8 @@ void HealthMeterUpdate(s32 i, f32 target) {
             sMeterValue[i] = target;
         }
     }
-    a = sMeter65C[i];
-    b = sMeter668[i];
+    a = sMeterBordL[i];
+    b = sMeterBordR[i];
     if (sMeterNPieces[i] == 2) {
         if (sMeterFG[i][0] == NULL || sMeterFG[i][1] == NULL) {
             return;

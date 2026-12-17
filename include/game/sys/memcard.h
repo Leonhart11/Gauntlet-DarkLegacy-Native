@@ -94,22 +94,22 @@ s32 saveExists(void);
 s32 get_vmu_directory(s32 a, s32 b);
 s32 vmu_directory_exists(void);
 void serve_memcard(void);
-s32 saveLoad(s32 arg0, s32 arg1, s32 slot, SaveFileBlock *dst, s32 *fileSize);
-s32 saveSave(s32 arg0, s32 arg1, s32 arg2, SaveFileBlock *arg3, s32 fileSize);
+s32 saveLoad(s32 cardChan, s32 cardSlot, s32 slot, SaveFileBlock *dst, s32 *fileSize);
+s32 saveSave(s32 cardChan, s32 cardSlot, s32 slot, SaveFileBlock *src, s32 fileSize);
 s32 saveFileSize(void);
-s32 saveGetFreeBytes(s32 arg0, s32 arg1);
+s32 saveGetFreeBytes(s32 cardChan, s32 cardSlot);
 void check_prefs_loaded(void);
 void init_all_dir_info(void);
 s32 MemCardCreateGaunt(s32 a, s32 b);
-s32 saveMount(s32 arg0, s32 arg1, s32 arg2);
+s32 saveMount(s32 cardChan, s32 cardSlot, s32 doFormat);
 s32 InitPreferences(s32 chan, s32 slot);
-void getSaveFileName(char *arg0, s32 arg1);
-void set_directory_refresh_flags(s32 arg0);
+void getSaveFileName(char *dst, s32 fileNo);
+void set_directory_refresh_flags(s32 flags);
 u8 *buildSaveImage(char *name, u8 *src, TEXPalette *main, TEXPalette *subs, s32 mode, s32 flags, char *desc);
 void *loadOpeningBanner(void);
-void restoreSaveCache(u32 arg0);
-s32 memCardErrorPrompt(const char *arg0);
-s32 saveMenuPrompt(const char *arg0, char **arg1, s32 arg2);
+void restoreSaveCache(u32 size);
+s32 memCardErrorPrompt(const char *msg);
+s32 saveMenuPrompt(const char *msg, char **options, s32 count);
 
 #ifdef __cplusplus
 }

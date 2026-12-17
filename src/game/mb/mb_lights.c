@@ -9,7 +9,7 @@
  * MBSetAmbient and MBSetBGColor set the ambient RGB and the clear colour.
  *
  * The four functions are in reverse Xbox order (Xbox: MBAddLight,
- * MBInitLights, MBSetBGColor, MBSetAmbient).  light_default_dir is lbl_80115D70
+ * MBInitLights, MBSetBGColor, MBSetAmbient).  light_default_dir is at 0x80115D70
  * (.rodata, 12 bytes).
  */
 #include "types.h"
@@ -41,7 +41,7 @@ typedef struct PBGLOBAL_ATTRIBUTE {
 
 
 
-/* Xbox light_default_dir; lbl_80115D70 */
+/* Xbox light_default_dir (0x80115D70) */
 static const f32 light_default_dir[3] = {-0.3f, -1.4f, 1.0f};
 
 /* 0x800B6CDC - MBSetAmbient */

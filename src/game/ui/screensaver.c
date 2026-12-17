@@ -254,7 +254,7 @@ static inline void DrawPrompt(void *win) {
     DrawGlowText(gDoneMsgScale, -0x100, y + 8, donemsg);
 }
 
-s32 ControllerMessageBox(s32 mask, s32 arg1, s32 page, s32 arg3) {
+s32 ControllerMessageBox(s32 mask, s32 msg, s32 page, s32 sound) {
     s32 saved;
     s32 end;
     s32 i;
@@ -274,7 +274,7 @@ s32 ControllerMessageBox(s32 mask, s32 arg1, s32 page, s32 arg3) {
     saved = gGameBusy;
     if (page < 0) {
         timer = 0;
-        end = ScrollTextNum(0, arg1) - 1;
+        end = ScrollTextNum(0, msg) - 1;
     } else {
         timer = page;
         end = page;
@@ -293,8 +293,8 @@ s32 ControllerMessageBox(s32 mask, s32 arg1, s32 page, s32 arg3) {
     win = MBNewBlit(gCtrlMsgScrollImg, 0, 0);
     win2 = MBCreateBlit(0, button_tri_tex, 0xBE, 8, 0x14, 0x14);
     for (page = timer; page <= end; page++) {
-        w = ScrollTextWidth(1.0f, 0, arg1, page) + 0x60;
-        h = ScrollTextHeight(1.0f, 0, arg1, page, 4) + 0x60;
+        w = ScrollTextWidth(1.0f, 0, msg, page) + 0x60;
+        h = ScrollTextHeight(1.0f, 0, msg, page, 4) + 0x60;
         w = w < minW ? minW : w > 0x200 ? 0x200 : w;
         x = 0x100 - w / 2;
         y = 0xA0 - h / 2;
@@ -307,7 +307,7 @@ s32 ControllerMessageBox(s32 mask, s32 arg1, s32 page, s32 arg3) {
             serve_busy(-5);
             skip = sndFxQueUpdate() ? 0 : 1;
             AudioSysSync(1);
-            if (arg3 < 0) {
+            if (sound < 0) {
                 skip = 1;
             }
             ClockOncePerFrame();
@@ -318,7 +318,7 @@ s32 ControllerMessageBox(s32 mask, s32 arg1, s32 page, s32 arg3) {
             }
             ScreenSaver();
             AudioMusicVolUpdate();
-            DrawScrollText(0, -0x100, ty, 4, -1, color, arg1, page);
+            DrawScrollText(0, -0x100, ty, 4, -1, color, msg, page);
             DrawPrompt(win2);
             MBEndFrame();
             if (timer <= 0) {
@@ -333,8 +333,8 @@ s32 ControllerMessageBox(s32 mask, s32 arg1, s32 page, s32 arg3) {
                     }
                 }
                 if ((flags & 0x08000000) || n == 0) {
-                    if (arg3 >= 0 && skip == 0) {
-                        AudioKillBySound(arg3);
+                    if (sound >= 0 && skip == 0) {
+                        AudioKillBySound(sound);
                     }
                     break;
                 }
@@ -360,7 +360,7 @@ s32 ControllerMessageBox(s32 mask, s32 arg1, s32 page, s32 arg3) {
         serve_busy(-1);
         ClockOncePerFrame();
         sndFxQueUpdate();
-        DrawScrollText(0, -0x100, ty, 4, -1, color, arg1, page - 1);
+        DrawScrollText(0, -0x100, ty, 4, -1, color, msg, page - 1);
         if (ServeFireScroll() == 0) {
             break;
         }
@@ -540,7 +540,7 @@ s32 ServeFireScroll(void) {
     return 1;
 }
 
-static inline void *draw_8006D18C(f32 scale, s32 x, s32 y, s32 font, u32 color, char *str) {
+static inline void *DrawTextAtScale(f32 scale, s32 x, s32 y, s32 font, u32 color, char *str) {
     return DrawTextKeepScale(x, y, font, color, scale, str);
 }
 
@@ -568,38 +568,38 @@ void print_n_of_m(s32 idx, s32 val, s32 max, s32 xoff, u32 alpha) {
     w = DrawNormalText(buf, gNofMFont, scale);
     x += x2;
     y += y2;
-    MBFontMsgSetAlpha(draw_8006D18C(scale, x - w, y, gNofMFont, 0xFFFFFF, buf), alpha);
+    MBFontMsgSetAlpha(DrawTextAtScale(scale, x - w, y, gNofMFont, 0xFFFFFF, buf), alpha);
     sprintf(buf, "/%d", max);
-    MBFontMsgSetAlpha(draw_8006D18C(scale, x, y, gNofMFont, 0xFFFFFF, buf), alpha);
+    MBFontMsgSetAlpha(DrawTextAtScale(scale, x, y, gNofMFont, 0xFFFFFF, buf), alpha);
 }
 
-static void *disp_piece(PanelPiece *arg0, s32 arg1, char *arg2) {
+static void *disp_piece(PanelPiece *piece, s32 xoff, char *suffix) {
     char buf[32];
     s32 tex;
     void *obj;
     MBRomTexture *info;
 
-    if (arg0->name == NULL) {
+    if (piece->name == NULL) {
         return 0;
     }
-    if (arg2 != NULL) {
-        sprintf(buf, "%s%s", arg0->name, arg2);
+    if (suffix != NULL) {
+        sprintf(buf, "%s%s", piece->name, suffix);
     } else {
-        strcpy(buf, arg0->name);
+        strcpy(buf, piece->name);
     }
     tex = MBOX_FindTexture_Err(buf, 0, 1);
     obj = MBNewBlit(buf, 0, 0);
     info = MBRomTexPtr(tex);
-    mbBlitCalcWidth(obj, arg0->x + arg1, arg0->y, 3.0f);
+    mbBlitCalcWidth(obj, piece->x + xoff, piece->y, 3.0f);
     if (info != NULL) {
         mbBlitProject(obj, info->width, info->height);
-        arg0->w = info->width;
-        arg0->h = info->height;
+        piece->w = info->width;
+        piece->h = info->height;
     }
     return obj;
 }
 
-static void animate_panel_piece(PanelPiece *arg0, void *arg1, s32 arg2, s32 arg3, f32 t) {
+static void animate_panel_piece(PanelPiece *piece, void *blit, s32 xoff, s32 state, f32 t) {
     f32 t2;
     f32 s;
     f32 d[2];
@@ -607,90 +607,90 @@ static void animate_panel_piece(PanelPiece *arg0, void *arg1, s32 arg2, s32 arg3
     s32 y;
     s32 idx;
 
-    if ((unsigned)arg1 != 0) {
-        switch (arg3) {
+    if ((unsigned)blit != 0) {
+        switch (state) {
         case 0:
             t2 = t * t;
-            idx = (arg0->x + arg0->y + (s32)(60.0f * (3.0f * (t2 * t)))) % 60;
+            idx = (piece->x + piece->y + (s32)(60.0f * (3.0f * (t2 * t)))) % 60;
             s = 1.0f - t;
-            mbBlitCalcWidth(arg1,
-                        (s32)(s * ((f32)gPanelPieceRadius * sCosTable[idx]) + (f32)(arg0->x + arg2)),
-                        (s32)(s * ((f32)gPanelPieceRadius * sSinTable[idx]) + (f32)arg0->y),
+            mbBlitCalcWidth(blit,
+                        (s32)(s * ((f32)gPanelPieceRadius * sCosTable[idx]) + (f32)(piece->x + xoff)),
+                        (s32)(s * ((f32)gPanelPieceRadius * sSinTable[idx]) + (f32)piece->y),
                         3.0f);
             s = 1.0f - t2;
-            mbBlitProject(arg1, (s32)((f32)arg0->w * s + (f32)arg0->w),
-                        (s32)((f32)arg0->h * s + (f32)arg0->h));
-            MBBlitSetAlpha(arg1, (s32)(255.0f * s));
+            mbBlitProject(blit, (s32)((f32)piece->w * s + (f32)piece->w),
+                        (s32)((f32)piece->h * s + (f32)piece->h));
+            MBBlitSetAlpha(blit, (s32)(255.0f * s));
             break;
         case 1:
-            mbBlitCalcWidth(arg1, arg0->x + arg2, arg0->y, 3.0f);
-            mbBlitProject(arg1, arg0->w, arg0->h);
+            mbBlitCalcWidth(blit, piece->x + xoff, piece->y, 3.0f);
+            mbBlitProject(blit, piece->w, piece->h);
             break;
         case 2:
-            x = arg0->x;
+            x = piece->x;
             if (x > 64) {
                 d[0] = x - 64;
             } else {
                 d[0] = -(64 - x);
             }
-            y = arg0->y;
+            y = piece->y;
             if (180 < y) {
                 d[1] = y - 180;
             } else {
                 d[1] = -(180 - y);
             }
-            mbBlitCalcWidth(arg1, (s32)(10.0f * (d[0] * t) + (f32)(x + arg2)),
+            mbBlitCalcWidth(blit, (s32)(10.0f * (d[0] * t) + (f32)(x + xoff)),
                         (s32)(10.0f * (d[1] * t) + (f32)y), 3.0f);
-            mbBlitProject(arg1, (s32)(5.0f * ((f32)arg0->w * t) + (f32)arg0->w),
-                        (s32)(5.0f * ((f32)arg0->h * t) + (f32)arg0->h));
-            MBBlitSetAlpha(arg1, (s32)(255.0f * t));
+            mbBlitProject(blit, (s32)(5.0f * ((f32)piece->w * t) + (f32)piece->w),
+                        (s32)(5.0f * ((f32)piece->h * t) + (f32)piece->h));
+            MBBlitSetAlpha(blit, (s32)(255.0f * t));
             break;
         }
     }
 }
 
-s32 draw_inventory_panel(s32 arg0) {
-    Player *p = &gPlayers[arg0];
+s32 draw_inventory_panel(s32 player) {
+    Player *p = &gPlayers[player];
     s32 ret = 0;
-    s32 xoff = arg0 << 7;
+    s32 xoff = player << 7;
     s32 alpha = 0;
-    s32 state = sState[arg0];
+    s32 state = sState[player];
     f32 t;
     s32 i;
     u32 j;
 
     if (state == 0) {
-        t = (f32)sTimer[arg0] / 120.0f;
+        t = (f32)sTimer[player] / 120.0f;
     } else {
-        t = (f32)sTimer[arg0] / 15.0f;
+        t = (f32)sTimer[player] / 15.0f;
     }
     if (p->state == 0) {
         return 1;
     }
-    if (sPieceBlits[arg0][0] == 0) {
+    if (sPieceBlits[player][0] == 0) {
         for (i = 0; i < 12; i++) {
-            sPieceBlits[arg0][i] = disp_piece(&sStatPieces[i], xoff, NULL);
+            sPieceBlits[player][i] = disp_piece(&sStatPieces[i], xoff, NULL);
         }
         for (j = 0; j < 12; j++) {
-            s32 has = towerGetRuneNearStat(arg0, j);
-            sStatBlits[arg0][j] = disp_piece(&sItemPieces[j], xoff, has ? NULL : "_empty");
+            s32 has = towerGetRuneNearStat(player, j);
+            sStatBlits[player][j] = disp_piece(&sItemPieces[j], xoff, has ? NULL : "_empty");
         }
         for (j = 0; j < 9; j++) {
-            if (PlayerHasRune(arg0, j)) {
-                sRuneBlits[arg0][j] = disp_piece(&sRunePieces[j], xoff, NULL);
+            if (PlayerHasRune(player, j)) {
+                sRuneBlits[player][j] = disp_piece(&sRunePieces[j], xoff, NULL);
             } else {
-                sRuneBlits[arg0][j] = 0;
+                sRuneBlits[player][j] = 0;
             }
         }
     }
     for (i = 0; i < 12; i++) {
-        animate_panel_piece(&sStatPieces[i], sPieceBlits[arg0][i], xoff, state, t);
+        animate_panel_piece(&sStatPieces[i], sPieceBlits[player][i], xoff, state, t);
     }
     for (j = 0; j < 12; j++) {
-        animate_panel_piece(&sItemPieces[j], sStatBlits[arg0][j], xoff, state, t);
+        animate_panel_piece(&sItemPieces[j], sStatBlits[player][j], xoff, state, t);
     }
     for (j = 0; j < 9; j++) {
-        animate_panel_piece(&sRunePieces[j], sRuneBlits[arg0][j], xoff, state, t);
+        animate_panel_piece(&sRunePieces[j], sRuneBlits[player][j], xoff, state, t);
     }
     switch (state) {
     case 0:
@@ -709,23 +709,23 @@ s32 draw_inventory_panel(s32 arg0) {
     for (i = 0; i < 8; i++) {
         print_n_of_m(i + 4, p->save.stuff[p->character].completion2[i + 1], tower_boss_req[i + 1], xoff, alpha);
     }
-    switch (sState[arg0]) {
+    switch (sState[player]) {
     case 0:
-        sTimer[arg0] += gPanelTimerStep * (u32)gClockStepTicks;
-        if (sTimer[arg0] >= 120) {
-            sState[arg0] = 1;
+        sTimer[player] += gPanelTimerStep * (u32)gClockStepTicks;
+        if (sTimer[player] >= 120) {
+            sState[player] = 1;
         }
         break;
     case 1:
         break;
     case 2:
-        sTimer[arg0] += gPanelTimerStep * (u32)gClockStepTicks;
-        if (sTimer[arg0] >= 15) {
+        sTimer[player] += gPanelTimerStep * (u32)gClockStepTicks;
+        if (sTimer[player] >= 15) {
             ret = 1;
         }
         break;
     }
-    if (sState[arg0] != 2) {
+    if (sState[player] != 2) {
         MBNewTempBlit(button_x_tex, xoff + 0x10, 0x118, 0x10, 0x10);
         DrawGlowText(0.5f, xoff + 0x28, 0x118, "Continue");
     }
@@ -733,16 +733,16 @@ s32 draw_inventory_panel(s32 arg0) {
     return ret;
 }
 
-void init_panel_blits(s32 arg0) {
-    sState[arg0] = 0;
-    sTimer[arg0] = 0;
-    sTexBlits[arg0][0] = NULL;
-    sPieceBlits[arg0][0] = NULL;
+void init_panel_blits(s32 player) {
+    sState[player] = 0;
+    sTimer[player] = 0;
+    sTexBlits[player][0] = NULL;
+    sPieceBlits[player][0] = NULL;
 }
 
-void init_inventory_panel(s32 arg0) {
-    sState[arg0] = 2;
-    sTimer[arg0] = 0;
+void init_inventory_panel(s32 player) {
+    sState[player] = 2;
+    sTimer[player] = 0;
 }
 
 /* Removes and clears the blits of one channel's row. */
@@ -877,7 +877,7 @@ static inline f32 getAngle(s32 idx) {
     return sWeapons[idx].angle;
 }
 
-static void ScreenSaverUpdateWeap(s32 arg0) {
+static void ScreenSaverUpdateWeap(s32 idx) {
     f32 mtx[4][4];
     f32 v[8];
     f32 unused[2];
@@ -889,97 +889,97 @@ static void ScreenSaverUpdateWeap(s32 arg0) {
 
     dt = (f32)(u32)gClockStepTicks / 30.0;
     speed = dt * ssave_speed;
-    sWeapons[arg0].timer += gClockStepTicks;
-    if (sWeapons[arg0].timer < (period = sWeapons[arg0].period)) {
+    sWeapons[idx].timer += gClockStepTicks;
+    if (sWeapons[idx].timer < (period = sWeapons[idx].period)) {
         return;
     }
     if (period > 0) {
-        if (sWeapons[arg0].node == NULL) {
-            ScreenSaverStartWeap(arg0);
+        if (sWeapons[idx].node == NULL) {
+            ScreenSaverStartWeap(idx);
         }
-        sWeapons[arg0].pos.x = sStartPos[arg0].x;
-        sWeapons[arg0].pos.y = sStartPos[arg0].y;
-        sWeapons[arg0].pos.z = sStartPos[arg0].z;
-        sWeapons[arg0].vel.x = sStartVel[arg0].x;
-        sWeapons[arg0].vel.y = sStartVel[arg0].y;
-        sWeapons[arg0].vel.z = sStartVel[arg0].z;
-        NormalVector((f32 *)&sWeapons[arg0].vel);
-        sWeapons[arg0].angle = 0.0f;
-        sWeapons[arg0].onscreen = 0;
-        sWeapons[arg0].speed = ssave_speed * (0.9 + Random(0.2f));
-        sWeapons[arg0].dpitch = ssave_dpitch * (0.9 + Random(0.2f));
-        sWeapons[arg0].period = 0;
-        MBTreeClearFlags((mbnode *)sWeapons[arg0].node, 2, 0);
+        sWeapons[idx].pos.x = sStartPos[idx].x;
+        sWeapons[idx].pos.y = sStartPos[idx].y;
+        sWeapons[idx].pos.z = sStartPos[idx].z;
+        sWeapons[idx].vel.x = sStartVel[idx].x;
+        sWeapons[idx].vel.y = sStartVel[idx].y;
+        sWeapons[idx].vel.z = sStartVel[idx].z;
+        NormalVector((f32 *)&sWeapons[idx].vel);
+        sWeapons[idx].angle = 0.0f;
+        sWeapons[idx].onscreen = 0;
+        sWeapons[idx].speed = ssave_speed * (0.9 + Random(0.2f));
+        sWeapons[idx].dpitch = ssave_dpitch * (0.9 + Random(0.2f));
+        sWeapons[idx].period = 0;
+        MBTreeClearFlags((mbnode *)sWeapons[idx].node, 2, 0);
     }
-    sWeapons[arg0].pos.x = sWeapons[arg0].pos.x + speed * sWeapons[arg0].vel.x;
-    sWeapons[arg0].pos.y = sWeapons[arg0].pos.y + speed * sWeapons[arg0].vel.y;
-    sWeapons[arg0].pos.z = sWeapons[arg0].pos.z + speed * sWeapons[arg0].vel.z;
-    sWeapons[arg0].angle += -ssave_dpitch * dt;
-    wrapAngle(&sWeapons[arg0].angle);
-    CreateDirMatrix((f32 *)mtx, (f32 *)&sWeapons[arg0].vel, 0);
-    PitchMat3((f32 *)mtx, getAngle(arg0));
-    MulMat3((f32 *)mtx, gMBCurWindow->worldcammat.mat, (f32 *)sWeapons[arg0].node);
-    MulVec4Mat4((f32 *)&sWeapons[arg0].pos, v, gMBCurWindow->worldcammat.mat);
-    if (sWeapons[arg0].pos.z > ssave_max_z) {
+    sWeapons[idx].pos.x = sWeapons[idx].pos.x + speed * sWeapons[idx].vel.x;
+    sWeapons[idx].pos.y = sWeapons[idx].pos.y + speed * sWeapons[idx].vel.y;
+    sWeapons[idx].pos.z = sWeapons[idx].pos.z + speed * sWeapons[idx].vel.z;
+    sWeapons[idx].angle += -ssave_dpitch * dt;
+    wrapAngle(&sWeapons[idx].angle);
+    CreateDirMatrix((f32 *)mtx, (f32 *)&sWeapons[idx].vel, 0);
+    PitchMat3((f32 *)mtx, getAngle(idx));
+    MulMat3((f32 *)mtx, gMBCurWindow->worldcammat.mat, (f32 *)sWeapons[idx].node);
+    MulVec4Mat4((f32 *)&sWeapons[idx].pos, v, gMBCurWindow->worldcammat.mat);
+    if (sWeapons[idx].pos.z > ssave_max_z) {
         side = 5;
-    } else if (sWeapons[arg0].pos.z < ssave_min_z) {
+    } else if (sWeapons[idx].pos.z < ssave_min_z) {
         side = 6;
     } else {
         side = MBWorldSphereClip(v, -1.0f);
     }
-    if (sWeapons[arg0].onscreen > 0) {
+    if (sWeapons[idx].onscreen > 0) {
         switch (side) {
         case 1:
-            sWeapons[arg0].vel.x = 0.5 + Random(0.5f);
+            sWeapons[idx].vel.x = 0.5 + Random(0.5f);
             s = ssave_rand;
-            sWeapons[arg0].vel.y += s * Random(2.0f) + -s;
+            sWeapons[idx].vel.y += s * Random(2.0f) + -s;
             break;
         case 2:
-            sWeapons[arg0].vel.x = -(0.5 + Random(0.5f));
+            sWeapons[idx].vel.x = -(0.5 + Random(0.5f));
             s = ssave_rand;
-            sWeapons[arg0].vel.y += s * Random(2.0f) + -s;
+            sWeapons[idx].vel.y += s * Random(2.0f) + -s;
             break;
         case 3:
-            sWeapons[arg0].vel.y = -(0.5 + Random(0.5f));
+            sWeapons[idx].vel.y = -(0.5 + Random(0.5f));
             s = ssave_rand;
-            sWeapons[arg0].vel.x += s * Random(2.0f) + -s;
+            sWeapons[idx].vel.x += s * Random(2.0f) + -s;
             break;
         case 4:
-            sWeapons[arg0].vel.y = 0.5 + Random(0.5f);
+            sWeapons[idx].vel.y = 0.5 + Random(0.5f);
             s = ssave_rand;
-            sWeapons[arg0].vel.x += s * Random(2.0f) + -s;
+            sWeapons[idx].vel.x += s * Random(2.0f) + -s;
             break;
         case 5:
-            sWeapons[arg0].vel.z = -(0.5 + Random(0.5f));
-            if (sWeapons[arg0].timer > sWeapons[arg0].endtime) {
-                sWeapons[arg0].pos.x = sStartPos[arg0].x;
-                sWeapons[arg0].pos.y = sStartPos[arg0].y;
-                sWeapons[arg0].pos.z = sStartPos[arg0].z;
-                sWeapons[arg0].timer = 0;
-                sWeapons[arg0].period = (s32)(60.0 * (ssave_delay * (0.5 + Random(1.0f)))) + 1;
-                sWeapons[arg0].endtime = (s32)(60.0 * (ssave_endtime * (0.5 + Random(1.0f))));
-                AtreeDelete(&sWeapons[arg0].anim);
-                sWeapons[arg0].node = (void *)MBRemoveNode((mbnode *)sWeapons[arg0].node, 1);
+            sWeapons[idx].vel.z = -(0.5 + Random(0.5f));
+            if (sWeapons[idx].timer > sWeapons[idx].endtime) {
+                sWeapons[idx].pos.x = sStartPos[idx].x;
+                sWeapons[idx].pos.y = sStartPos[idx].y;
+                sWeapons[idx].pos.z = sStartPos[idx].z;
+                sWeapons[idx].timer = 0;
+                sWeapons[idx].period = (s32)(60.0 * (ssave_delay * (0.5 + Random(1.0f)))) + 1;
+                sWeapons[idx].endtime = (s32)(60.0 * (ssave_endtime * (0.5 + Random(1.0f))));
+                AtreeDelete(&sWeapons[idx].anim);
+                sWeapons[idx].node = (void *)MBRemoveNode((mbnode *)sWeapons[idx].node, 1);
                 return;
             }
             break;
         case 6:
-            sWeapons[arg0].vel.z = 0.5 + Random(0.5f);
+            sWeapons[idx].vel.z = 0.5 + Random(0.5f);
             break;
         }
         if (side != 0) {
-            NormalVector((f32 *)&sWeapons[arg0].vel);
-            sWeapons[arg0].onscreen = -10;
+            NormalVector((f32 *)&sWeapons[idx].vel);
+            sWeapons[idx].onscreen = -10;
         }
-    } else if (sWeapons[arg0].onscreen < 0) {
-        sWeapons[arg0].onscreen = gClockStepTicks;
+    } else if (sWeapons[idx].onscreen < 0) {
+        sWeapons[idx].onscreen = gClockStepTicks;
     } else if (side == 0) {
-        sWeapons[arg0].onscreen = 1;
+        sWeapons[idx].onscreen = 1;
     }
-    sWeapons[arg0].node->mat[3][0] = v[0];
-    sWeapons[arg0].node->mat[3][1] = v[1];
-    sWeapons[arg0].node->mat[3][2] = v[2];
-    AnimateATree(&sWeapons[arg0].anim, 0, 0);
+    sWeapons[idx].node->mat[3][0] = v[0];
+    sWeapons[idx].node->mat[3][1] = v[1];
+    sWeapons[idx].node->mat[3][2] = v[2];
+    AnimateATree(&sWeapons[idx].anim, 0, 0);
 }
 
 static void ScreenSaverStart(void) {

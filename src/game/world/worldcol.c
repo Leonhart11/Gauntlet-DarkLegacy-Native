@@ -385,9 +385,9 @@ static inline void subVec(f32* dst, f32* a, f32* b) {
  * (then the dynamic objects), recording the closest hit in col_obj/col_dist.
  * On a hit with `result` given: col_flags 4 writes the hit basis and 2 the
  * hit point into it, then obj and hitScore. Returns the hit object (0 for none). */
-#define lbl_8023CB70 (((WorldCollisionResult*)(s32)wb)->dirV)
-#define lbl_8023CB80 (((WorldCollisionResult*)(s32)wb)->endV)
-#define lbl_8023CB90 (((WorldCollisionResult*)(s32)wb)->startV)
+#define colDirV (((WorldCollisionResult*)(s32)wb)->dirV)
+#define colEndV (((WorldCollisionResult*)(s32)wb)->endV)
+#define colStartV (((WorldCollisionResult*)(s32)wb)->startV)
 u32 WorldCollide(f32 radius, void* fromv, void* tov, f32* result,
                  s32 flags, s32 mode) {
     u8 _padTop[16];
@@ -412,11 +412,11 @@ u32 WorldCollide(f32 radius, void* fromv, void* tov, f32* result,
     f32 mtxBuf[16];
     WorldCollisionResult* wcEnd;
 
-    copyVec(lbl_8023CB90, from);
-    copyVec(lbl_8023CB80, to);
+    copyVec(colStartV, from);
+    copyVec(colEndV, to);
     wcEnd = (WorldCollisionResult*)((s32)wb);
-    subVec(lbl_8023CB70, to, from);
-    col_seg_len = NormalVector(lbl_8023CB70);
+    subVec(colDirV, to, from);
+    col_seg_len = NormalVector(colDirV);
 
     if (from[0] <= to[0]) {
         startx = from[0];
@@ -600,9 +600,9 @@ u32 WorldCollide(f32 radius, void* fromv, void* tov, f32* result,
     return (u32)col_obj;
 }
 
-#undef lbl_8023CB70
-#undef lbl_8023CB80
-#undef lbl_8023CB90
+#undef colDirV
+#undef colEndV
+#undef colStartV
 
 s32 ExitCollisionEarly(void) {
     s32 ret = 0;

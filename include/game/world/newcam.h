@@ -97,16 +97,16 @@ void DebugCamInit(void);
 s32 StdCamUpdate(NcCamera *cam);
 f32 CalcDist(NcVec3 *a, NcVec3 *b, NcPlane *planes, f32 angle, f32 z);
 void CalcFrustrumNormals(NcVec3 *pos, NcVec3 *unused, NcPlane *out, f32 angle);
-void StdCamInit(s32 arg0);
+void StdCamInit(s32 reset);
 void CamInit(NcCamera *cam, struct Transmitter *src);
 f32 GetPlayerAvgPos(f32 *out, f32 *outMin, f32 *outMax, s32 mode);
 s32 CamGetPlayerAvgPos(f32 *out, s32 flags);
 struct Transmitter *GetTransmitter(f32 *pos);
 struct Transmitter *GetTransmitter3D(f32 *p);
-s32 LimitYawPitch(f32 farg0, f32 farg1, NcCamera *arg0);
+s32 LimitYawPitch(f32 yaw, f32 pitch, NcCamera *cam);
 void CamLookInDir(f32 *dir, NcCamera *camera);
 void CamReset(NcCamera *p);
-void CurTransmitterBlink(s32 arg0);
+void CurTransmitterBlink(s32 show);
 
 struct NcPlayer; /* newcam.c's view of Player */
 s32 NewCamLimitPlayerDpos(NcCamera *cam, struct NcPlayer *obj, f32 *vel, s32 slide);

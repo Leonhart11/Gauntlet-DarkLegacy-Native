@@ -8,21 +8,21 @@
 /* .bss 0x80257590 (0x30 bytes), the whole of this TU's .bss in splits.txt. */
 OPTIONS gGameOptions;
 
-void SetNumPlayers(s32 arg0, s32 arg1, s32 arg2)
+void SetNumPlayers(s32 joined, s32 live, s32 playing)
 {
-    num_joined_players = arg0;
-    if (arg1 < 0) {
-        arg1 = 0;
-    } else if (arg1 > 4) {
-        arg1 = 4;
+    num_joined_players = joined;
+    if (live < 0) {
+        live = 0;
+    } else if (live > 4) {
+        live = 4;
     }
-    num_live_players = arg1;
+    num_live_players = live;
     if (gGameOptions.players == 0) {
-        gNumPlayers = arg0;
+        gNumPlayers = joined;
     } else {
         gNumPlayers = gGameOptions.players;
     }
-    num_playing_players = arg2;
+    num_playing_players = playing;
 }
 
 /* Empty: 4 bytes on GC (blr), 1 byte on Xbox (GAMEDEFS.OBJ). game_main calls it

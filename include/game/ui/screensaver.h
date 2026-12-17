@@ -48,9 +48,9 @@ extern f32 gMemCardMsgScale;
 void ScreenSaver(void);
 
 /* inventory panels */
-void init_panel_blits(s32 arg0);
-void init_inventory_panel(s32 arg0);
-s32 draw_inventory_panel(s32 arg0);
+void init_panel_blits(s32 player);
+void init_inventory_panel(s32 player);
+s32 draw_inventory_panel(s32 player);
 void end_inventory_panel(s32 chan);
 void draw_panels(void);
 void draw_fullscreen_inventory(void);
@@ -65,7 +65,7 @@ void FireScrollReset(void);
 s32 ticks_for_firescroll(void);
 
 /* message boxes */
-s32 ControllerMessageBox(s32 mask, s32 arg1, s32 page, s32 arg3);
+s32 ControllerMessageBox(s32 mask, s32 msg, s32 page, s32 sound);
 void ScrollMessageBox(char *msg);
 void drawMemCardMessage(char *msg, char **options, s32 count1, s32 count2);
 

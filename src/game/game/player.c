@@ -1738,24 +1738,24 @@ s32 do_players(void) {
                 if (gDemoMode != 0) {
                     if (gCurWorldIdx == 0xD) {
                         if (tower_enter_count == 1 && !(opt_force_player & 1)) {
-                            ControllerMessageBox(-1, FindStringMessageListSub_8001FC4C(0, "DemoWelcome"), 0, -1);
+                            ControllerMessageBox(-1, FindScrollMessage(0, "DemoWelcome"), 0, -1);
                             opt_force_player |= 1;
                         }
                     } else if (gCurWorldIdx != 0xC && (opt_force_player & 2)) {
-                        ControllerMessageBox(-1, FindStringMessageListSub_8001FC4C(0, "DemoLevel"), 0, -1);
+                        ControllerMessageBox(-1, FindScrollMessage(0, "DemoLevel"), 0, -1);
                         opt_force_player &= ~2;
                     }
                 } else {
                     if (gCurWorldIdx == 0xD) {
                         if (gSumnerReady != 0) {
-                            ControllerMessageBox(-1, FindStringMessageListSub_8001FC4C(0, "WelcomeMessage"), -1, -1);
+                            ControllerMessageBox(-1, FindScrollMessage(0, "WelcomeMessage"), -1, -1);
                             sumner_anim_idx = 6;
                             sumner_anim_oneshot = 1;
                             sumner_appear_time = gGameTime;
                             CrystalCamActivate();
                         }
                         if (gLevelBeatenWorld == 6 && gLevelBeatenLevel == 1) {
-                            ControllerMessageBox(-1, FindStringMessageListSub_8001FC4C(0, "GarmMessage"), -1, -1);
+                            ControllerMessageBox(-1, FindScrollMessage(0, "GarmMessage"), -1, -1);
                         }
                     }
                     opt_force_player = 0xFFFFFFFF;

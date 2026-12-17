@@ -1803,85 +1803,85 @@ void DoPlayerAction(Player* pl)
     }
 }
 
-s32 PlayerAttackType(s32 arg0) {
-    if ((arg0 >= 0x20) && (arg0 < 0x72)) {
-        if (arg0 < 0x27) {
+s32 PlayerAttackType(s32 action) {
+    if ((action >= 0x20) && (action < 0x72)) {
+        if (action < 0x27) {
             return 2;
         }
-        if (arg0 < 0x2C) {
+        if (action < 0x2C) {
             return 3;
         }
-        if (arg0 < 0x3C) {
+        if (action < 0x3C) {
             return 4;
         }
-        if (arg0 < 0x3E) {
+        if (action < 0x3E) {
             return 5;
         }
-        if (arg0 < 0x47) {
+        if (action < 0x47) {
             return 6;
         }
-        if (arg0 < 0x4F) {
+        if (action < 0x4F) {
             return 7;
         }
-        if (arg0 < 0x56) {
+        if (action < 0x56) {
             return 8;
         }
-        if (arg0 < 0x58) {
+        if (action < 0x58) {
             return 0xB;
         }
-        if (arg0 < 0x5B) {
+        if (action < 0x5B) {
             return 0xC;
         }
-        if (arg0 < 0x63) {
+        if (action < 0x63) {
             return 9;
         }
-        if (arg0 < 0x6B) {
+        if (action < 0x6B) {
             return 0xA;
         }
         return 0xB;
     }
-    if ((arg0 >= 0x88) && (arg0 <= 0x93)) {
+    if ((action >= 0x88) && (action <= 0x93)) {
         return 0xC;
     }
-    if ((arg0 >= 0x77) && (arg0 <= 0x79)) {
+    if ((action >= 0x77) && (action <= 0x79)) {
         return 1;
     }
-    if ((arg0 >= 4) && (arg0 <= 7)) {
+    if ((action >= 4) && (action <= 7)) {
         return 1;
     }
-    if (arg0 == 8) {
+    if (action == 8) {
         return 1;
     }
     return 0;
 }
 
-void InitActions(atree *arg0, ACTIONANIM *out, char **names) {
+void InitActions(atree *tree, ACTIONANIM *out, char **names) {
     s32 i;
     s32 idx;
 
     for (i = 0; names[i] != NULL; i++) {
-        if (arg0 != NULL) {
-            idx = AtreeFindSeq(arg0, names[i]);
+        if (tree != NULL) {
+            idx = AtreeFindSeq(tree, names[i]);
         } else {
             idx = -1;
         }
         out[i].animidx = idx;
         if (idx >= 0) {
-            out[i].nframes = arg0->animinfo.seqheader[idx].numframes;
+            out[i].nframes = tree->animinfo.seqheader[idx].numframes;
         } else {
             out[i].nframes = 0;
         }
     }
 }
 
-void RequestEnemyAction(Enemy *arg0, s32 arg1) {
-    if (arg1 >= 12 && arg1 <= 20 && arg0->idle_secs > 0.0f) {
+void RequestEnemyAction(Enemy *e, s32 action) {
+    if (action >= 12 && action <= 20 && e->idle_secs > 0.0f) {
         return;
     }
-    if (arg1 >= 24 && arg1 <= 26 && arg0->idle_secs > 0.0f) {
+    if (action >= 24 && action <= 26 && e->idle_secs > 0.0f) {
         return;
     }
-    if (e_actpri[arg0->daction] < e_actpri[arg1]) {
-        arg0->daction = arg1;
+    if (e_actpri[e->daction] < e_actpri[action]) {
+        e->daction = action;
     }
 }

@@ -177,7 +177,7 @@ u8 writeGauntletSave(void);
 void* loadOpeningBanner(void);
 void cardRemovedCallback(s32 chan, s32 result);
 u8 vmu_exists(s32 chan, const char* name, s32* fileNoOut);
-s32 saveMount(s32 port, s32 slot, s32 doFormat);
+s32 saveMount(s32 cardChan, s32 cardSlot, s32 doFormat);
 
 
 static inline void setDirEntryInfo(SavedFileInfo *e, const char *name, s32 v0, s32 v4) {
@@ -363,7 +363,7 @@ void serve_memcard(void) {
 }
 
 
-s32 saveLoad(s32 arg0, s32 arg1, s32 slot, SaveFileBlock *dst, s32 *fileSize) {
+s32 saveLoad(s32 cardChan, s32 cardSlot, s32 slot, SaveFileBlock *dst, s32 *fileSize) {
     u8 valid;
     s32 ret;
     char buf[0x4C];
@@ -371,10 +371,10 @@ s32 saveLoad(s32 arg0, s32 arg1, s32 slot, SaveFileBlock *dst, s32 *fileSize) {
     u8 *top;
     u32 size;
 
-    if (saveMount(arg0, arg1, 0) <= 0) {
+    if (saveMount(cardChan, cardSlot, 0) <= 0) {
         return 0;
     }
-    if (arg0 < 0 || arg0 > 1) {
+    if (cardChan < 0 || cardChan > 1) {
         valid = 0;
     } else {
         valid = 1;
@@ -417,21 +417,21 @@ s32 saveLoad(s32 arg0, s32 arg1, s32 slot, SaveFileBlock *dst, s32 *fileSize) {
     return (u8)ret;
 }
 
-s32 saveSave(s32 arg0, s32 arg1, s32 arg2, SaveFileBlock *arg3, s32 fileSize) {
+s32 saveSave(s32 cardChan, s32 cardSlot, s32 slot, SaveFileBlock *src, s32 fileSize) {
     char buf[0x50];
     char name[0xc];
     u8 *top;
     u32 size;
 
-    if (saveMount(arg0, arg1, 0) <= 0) {
+    if (saveMount(cardChan, cardSlot, 0) <= 0) {
         return 0;
     }
-    if (arg2 == -2) {
+    if (slot == -2) {
         strcpy(buf, sGameOptsName);
-    } else if (arg2 == -1) {
+    } else if (slot == -1) {
         strcpy(buf, sDirInfoName);
     } else {
-        sprintf(buf, sSaveNameFmt, arg2 + 1);
+        sprintf(buf, sSaveNameFmt, slot + 1);
     }
     gSaveImageSrc = 0;
     gSaveWriteBuf = 0;
@@ -443,7 +443,7 @@ s32 saveSave(s32 arg0, s32 arg1, s32 arg2, SaveFileBlock *arg3, s32 fileSize) {
     gCardDirBuf = OSAllocFromHeap(__OSCurrHeap, 0x2D44C0);
     loadGauntletSave();
     gSaveRecordPtr->opts = optionsAudioAndPrefs30;
-    gSaveRecordPtr->files[arg2] = *arg3;
+    gSaveRecordPtr->files[slot] = *src;
     memcpy(gSaveRecordPtr->dir, gCardDirSlots, 0x80);
     writeGauntletSave();
     gSaveCacheDirty[0] |= 0xFFFFFFFF;
@@ -486,17 +486,17 @@ static inline s32* GetSlot(s32 i, s32 j) {
     return &GetRow(i)[j];
 }
 
-s32 saveGetFreeBytes(s32 arg0, s32 arg1) {
-    s32 *p = GetSlot(arg0, arg1);
+s32 saveGetFreeBytes(s32 cardChan, s32 cardSlot) {
+    s32 *p = GetSlot(cardChan, cardSlot);
 
     if (*p >= 0) {
         return *p;
     }
-    if (!IsValidIndex(arg0)) {
+    if (!IsValidIndex(cardChan)) {
         return -1;
     }
-    *GetSlot(arg0, arg1) = cardGetFreeBytes();
-    return *GetSlot(arg0, arg1);
+    *GetSlot(cardChan, cardSlot) = cardGetFreeBytes();
+    return *GetSlot(cardChan, cardSlot);
 }
 
 
@@ -531,12 +531,12 @@ void check_prefs_loaded(void) {
 }
 
 
-static inline AllDirInfo *GetSlot_80068F18(s32 a, s32 b) {
+static inline AllDirInfo *GetDirSlot(s32 a, s32 b) {
     return &(&gCardDirSlots[a])[b];
 }
 
 static inline SavedFileInfo *GetEntry(s32 a, s32 b, s32 c) {
-    return GetSlot_80068F18(a, b)->entries + c;
+    return GetDirSlot(a, b)->entries + c;
 }
 
 static inline void ClearSlot(s32 a, s32 b) {
@@ -560,7 +560,7 @@ void init_all_dir_info(void) {
     for (a = 0; a < 1; a++) {
         for (b = 0; b < 1; b++) {
             ClearSlot(a, b);
-            GetSlot_80068F18(a, b)->last_file = 0;
+            GetDirSlot(a, b)->last_file = 0;
         }
     }
     gSaveFileSize = 0xFA88;
@@ -639,7 +639,7 @@ s32 MemCardCreateGaunt(s32 a, s32 b) {
     return 1;
 }
 
-s32 saveMount(s32 arg0, s32 arg1, s32 arg2) {
+s32 saveMount(s32 cardChan, s32 cardSlot, s32 doFormat) {
     s32 *status;
     s32 *state;
     s32 slot;
@@ -653,13 +653,13 @@ s32 saveMount(s32 arg0, s32 arg1, s32 arg2) {
     u8 retry;
     s32 chan;
 
-    slot = chan = arg0 * 4 + arg1;
-    bulletproof_printf(sEnteredSaveMount, arg0, arg1);
+    slot = chan = cardChan * 4 + cardSlot;
+    bulletproof_printf(sEnteredSaveMount, cardChan, cardSlot);
     if (chan > 1) {
         return 0;
     }
-    state = &gCardState[arg0][arg1];
-    status = &gCardPresent[arg0][arg1];
+    state = &gCardState[cardChan][cardSlot];
+    status = &gCardPresent[cardChan][cardSlot];
     do {
         retry = 0;
         switch (CARDProbeEx(slot, &memSize, &sectorSize)) {
@@ -686,7 +686,7 @@ s32 saveMount(s32 arg0, s32 arg1, s32 arg2) {
     initHeapsSize2();
     cardMount(slot, gCardWorkArea, cardRemovedCallback);
     result = cardWaitResult();
-    gCardSlotFileId[arg0][arg1] = -1;
+    gCardSlotFileId[cardChan][cardSlot] = -1;
     if (result == 0) {
         *status = 1;
         mounted = 1;
@@ -721,7 +721,7 @@ s32 saveMount(s32 arg0, s32 arg1, s32 arg2) {
             *state = 2;
             break;
         }
-        if (arg2 != 0) {
+        if (doFormat != 0) {
             cardFormat(slot);
             if (cardWaitResult() == 0) {
                 *state = 3;
@@ -763,7 +763,7 @@ s32 saveMount(s32 arg0, s32 arg1, s32 arg2) {
         return 1;
     }
     bulletproof_printf(sSaveMountRetM1);
-    gCardSerialNo[arg0][arg1] = 0;
+    gCardSerialNo[cardChan][cardSlot] = 0;
     return -1;
 }
 
@@ -816,20 +816,20 @@ s32 InitPreferences(s32 chan, s32 slot) {
     return ret;
 }
 
-void getSaveFileName(char *arg0, s32 arg1) {
+void getSaveFileName(char *dst, s32 fileNo) {
 
-    if (arg1 == -2) {
-        strcpy(arg0, sGameOptsName);
-    } else if (arg1 == -1) {
-        strcpy(arg0, sDirInfoName);
+    if (fileNo == -2) {
+        strcpy(dst, sGameOptsName);
+    } else if (fileNo == -1) {
+        strcpy(dst, sDirInfoName);
     } else {
-        sprintf(arg0, sSaveNameFmt, arg1 + 1);
+        sprintf(dst, sSaveNameFmt, fileNo + 1);
     }
 }
 
 
-void set_directory_refresh_flags(s32 arg0) {
-    gSaveCacheDirty[0] |= arg0;
+void set_directory_refresh_flags(s32 flags) {
+    gSaveCacheDirty[0] |= flags;
 }
 
 
@@ -1472,15 +1472,15 @@ void beginSaveTransaction(void) {
 #pragma pop
 
 
-void restoreSaveCache(u32 arg0) {
+void restoreSaveCache(u32 size) {
     u8 *now = GetHiMemCacheTop();
-    u32 start = arg0;
+    u32 start = size;
     dcsAramReadTop(now - start, start);
 }
 
 
-s32 memCardErrorPrompt(const char *arg0) {
-    s32 ret = saveMenuPrompt(arg0, sPromptOptsRetry, 2);
+s32 memCardErrorPrompt(const char *msg) {
+    s32 ret = saveMenuPrompt(msg, sPromptOptsRetry, 2);
 
     switch (ret) {
     case 0:
@@ -1494,7 +1494,7 @@ s32 memCardErrorPrompt(const char *arg0) {
     return ret;
 }
 
-s32 saveMenuPrompt(const char *arg0, char **arg1, s32 arg2) {
+s32 saveMenuPrompt(const char *msg, char **options, s32 count) {
     s32 stick;
     s32 sel;
     s32 timer;
@@ -1509,17 +1509,17 @@ s32 saveMenuPrompt(const char *arg0, char **arg1, s32 arg2) {
         sysClearFlags(0x40);
     }
     do {
-        drawMemCardMessage(arg0, arg1, arg2, sel);
+        drawMemCardMessage(msg, options, count, sel);
         stick = padMenuStickY(-1);
         if (padButtonPressed(-1, 4) != 0 || stick > 0) {
             sel++;
-            if (sel >= arg2) {
+            if (sel >= count) {
                 sel = 0;
             }
         } else if (padButtonPressed(-1, 8) != 0 || stick < 0) {
             sel--;
             if (sel < 0) {
-                sel = arg2 - 1;
+                sel = count - 1;
             }
         }
         sysHandleReset();

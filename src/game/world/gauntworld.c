@@ -153,10 +153,10 @@ void PrintWorldMemSizes(void);
 char *strcpy(char *, const char *);
 int toupper(int c);
 
-struct worldanim *FindWobjWanim(s32 arg0) {
+struct worldanim *FindWobjWanim(s32 wobj) {
     s32 i;
     struct worldanim *entry;
-    s32 idx = (arg0 - (s32)gWorldInfo.wobjs) / 60;
+    s32 idx = (wobj - (s32)gWorldInfo.wobjs) / 60;
 
     for (i = 0; i < gWorldInfo.nworldanims; i++) {
         entry = &gWorldInfo.worldanims[i];
@@ -195,16 +195,16 @@ void DoWorldAnimation(void) {
     }
 }
 
-void WorldObjectExplode(WorldObj *arg0, f32 *arg1) {
-    WorldExplosion(arg1);
-    while (arg0 != NULL) {
-        MBTreeSetFlags(arg0->nodeptr, 2, 0);
-        arg0->flags |= 0x10000000;
-        arg0 = arg0->parent;
+void WorldObjectExplode(WorldObj *obj, f32 *pos) {
+    WorldExplosion(pos);
+    while (obj != NULL) {
+        MBTreeSetFlags(obj->nodeptr, 2, 0);
+        obj->flags |= 0x10000000;
+        obj = obj->parent;
     }
 }
 
-s32 WorldExplosion(f32 *arg0) {
+s32 WorldExplosion(f32 *pos) {
     s32 handle;
     s32 flags;
     f32 rate;
@@ -231,14 +231,14 @@ s32 WorldExplosion(f32 *arg0) {
         sound = 0x16;
         flags = 0x21;
     }
-    handle = StartFXMissile(sound, (s32)arg0, NULL, 0x2B, 0, 4, 0, 0.0f);
+    handle = StartFXMissile(sound, (s32)pos, NULL, 0x2B, 0, 4, 0, 0.0f);
     SfxSetDamage(handle, flags, 0, 50.0f, rate, 0.0f);
     ScaleFX(handle, scale, 1.0f, scale);
-    AudioWorldExplosion(arg0);
+    AudioWorldExplosion(pos);
     return handle;
 }
 
-s32 LoadGauntWorldDone(s32 arg0, s32 arg1) {
+s32 LoadGauntWorldDone(s32 unused, s32 modelOnly) {
     s32 id;
     char buf[0x108];
     s32 slot;
@@ -253,7 +253,7 @@ s32 LoadGauntWorldDone(s32 arg0, s32 arg1) {
     if (load_model_state < 0) {
         return -1;
     }
-    if (arg1 < 0) {
+    if (modelOnly < 0) {
         if (load_model_state != 0) {
             return 0;
         }
@@ -266,13 +266,13 @@ s32 LoadGauntWorldDone(s32 arg0, s32 arg1) {
         break;
     case 1:
         if (WorldLoadModelDone() != 0) {
-            load_model_state = arg1 ? 100 : 2;
+            load_model_state = modelOnly ? 100 : 2;
             load_model_time = pbLoad;
         }
         break;
     case 2:
-        if (StartWorldLoad(arg1) != 0) {
-            load_model_state = arg1 ? 100 : 3;
+        if (StartWorldLoad(modelOnly) != 0) {
+            load_model_state = modelOnly ? 100 : 3;
             load_model_time = pbLoad;
         }
         break;
@@ -304,7 +304,7 @@ s32 LoadGauntWorldDone(s32 arg0, s32 arg1) {
         break;
     case 11:
         if (MBOX_BGLoadModelDone() != 0) {
-            load_model_state = arg1 ? 100 : 12;
+            load_model_state = modelOnly ? 100 : 12;
             load_model_time = pbLoad;
         }
         break;
@@ -324,7 +324,7 @@ s32 LoadGauntWorldDone(s32 arg0, s32 arg1) {
             load_model_read->done = -1;
             id = gLevelEnemyIds[enemy_typeidx];
             SetupAtreeList((atreelist *)gWadAtreeHeaders[id], (s32)etype_model[id], -1);
-            load_model_state = arg1 ? 100 : 14;
+            load_model_state = modelOnly ? 100 : 14;
             load_model_time = pbLoad;
         }
         break;
@@ -347,7 +347,7 @@ s32 LoadGauntWorldDone(s32 arg0, s32 arg1) {
         break;
     case 21:
         if (CritterLoadDone(0) != 0) {
-            load_model_state = arg1 ? 100 : 20;
+            load_model_state = modelOnly ? 100 : 20;
             load_model_time = pbLoad;
         }
         break;
@@ -362,9 +362,9 @@ s32 LoadGauntWorldDone(s32 arg0, s32 arg1) {
     return 0;
 }
 
-void BGLoadFile(MLFILE *arg0) {
-    if (arg0->done != 2) {
-        arg0->destbuf += arg0->destbufsize;
+void BGLoadFile(MLFILE *f) {
+    if (f->done != 2) {
+        f->destbuf += f->destbufsize;
     }
 }
 
@@ -474,12 +474,12 @@ s32 LoadGauntWorldStart(s32 level) {
     return ret;
 }
 
-s32 GauntLoadWorld(s32 arg0, s32 arg1) {
+s32 GauntLoadWorld(s32 wave, s32 arg1) {
     s32 total = 0;
 
-    ResolveWorldData(arg0);
+    ResolveWorldData(wave);
     if (arg1 < 0) {
-        LoadGauntWorldStart(arg0);
+        LoadGauntWorldStart(wave);
         while (LoadGauntWorldDone(0, 0) == 0) {
             serve_busy(-1);
         }
@@ -497,7 +497,7 @@ s32 GauntLoadWorld(s32 arg0, s32 arg1) {
 }
 
 
-static inline s32 matchName_8005674C(level_data *level, const char *b) {
+static inline s32 LevelNameMatches(level_data *level, const char *b) {
     if (level->name[0] == b[0] && (level->name[1] == 0 || level->name[1] == b[1]) &&
         (level->name[2] == 0 || level->name[2] == b[2]) && (level->name[3] == 0 || level->name[3] == b[3])) {
         return 1;
@@ -572,7 +572,7 @@ void world_update(void) {
             }
         }
     }
-    if (matchName_8005674C(gCurLevel, "C5") && gGameMode == 0x4010 && gBossObj != NULL &&
+    if (LevelNameMatches(gCurLevel, "C5") && gGameMode == 0x4010 && gBossObj != NULL &&
         gBossObj->state != 0) {
         WorldObj *node = FindWORLDOBJ("C5XCNODE#0");
 
@@ -987,9 +987,9 @@ void GetEnemyTypes(void) {
 }
 
 
-s32 GetEnemySubtype(u32 arg0) {
+s32 GetEnemySubtype(u32 type) {
     s32 r = 0;
-    switch (arg0) {
+    switch (type) {
     case 0: case 3: case 6: case 9: case 12: case 15: case 18: case 21: case 22:
         r = 1;
         break;
@@ -1018,10 +1018,10 @@ s32 GetEnemySubtype(u32 arg0) {
     return r;
 }
 
-s32 InLevel(char *arg0) {
+s32 InLevel(char *name) {
     level_data *p = gCurLevel;
-    if (p->name[0] == arg0[0] && (p->name[1] == 0 || p->name[1] == arg0[1]) &&
-        (p->name[2] == 0 || p->name[2] == arg0[2]) && (p->name[3] == 0 || p->name[3] == arg0[3])) {
+    if (p->name[0] == name[0] && (p->name[1] == 0 || p->name[1] == name[1]) &&
+        (p->name[2] == 0 || p->name[2] == name[2]) && (p->name[3] == 0 || p->name[3] == name[3])) {
         return 1;
     }
     return 0;
@@ -1049,11 +1049,11 @@ char *WorldItemDesc(void) {
     return gWorldData->wavename;
 }
 
-char *LevelEnemyDesc(s32 arg0) {
+char *LevelEnemyDesc(s32 id) {
     s32 i;
 
     for (i = 0; i < 8; i++) {
-        if (arg0 == gLevelEnemyIds[i] && gLevelEnemyDesc[i] != NULL && ((char *)gLevelEnemyDesc[i])[0x10] != 0) {
+        if (id == gLevelEnemyIds[i] && gLevelEnemyDesc[i] != NULL && ((char *)gLevelEnemyDesc[i])[0x10] != 0) {
             return (char *)gLevelEnemyDesc[i] + 0x10;
         }
     }
@@ -1078,19 +1078,19 @@ s32 FindWave(s8 *str) {
     return (id << 8) | ((str[1] - '1') & 0xFF);
 }
 
-s32 WorldNumLevels(s32 arg0) {
+s32 WorldNumLevels(s32 world) {
     s32 i;
 
     for (i = 0; i < 14; i++) {
-        if (arg0 == sWorldDataTypes[i].type) {
+        if (world == sWorldDataTypes[i].type) {
             break;
         }
     }
     return sWorldDataTypes[i].list.nlevels;
 }
 
-s32 NextAttractWave(s32 arg0) {
-    s32 bank = arg0 >> 8;
+s32 NextAttractWave(s32 wave) {
+    s32 bank = wave >> 8;
     s32 id;
     s32 i;
     s32 startj;
@@ -1213,13 +1213,13 @@ s32 NextWorldLevel(s32 mask) {
     return (sWorldDataTypes[j].type << 8) | (i & 0xFF);
 }
 
-s32 LoadValidWave(s32 arg0, s32 arg1) {
+s32 LoadValidWave(s32 wave, s32 enableMask) {
     s32 result;
     u32 i;
     s32 id;
     while (1) {
-        result = arg0 & 0xFF;
-        if (sCurWorldType != (id = arg0 >> 8)) {
+        result = wave & 0xFF;
+        if (sCurWorldType != (id = wave >> 8)) {
             for (i = 0; i < 14; i++) {
                 if (id == sWorldDataTypes[i].type && sWorldDataTypes[i].exists != 0) break;
             }
@@ -1238,8 +1238,8 @@ s32 LoadValidWave(s32 arg0, s32 arg1) {
         }
         result = (id << 8) | (u8)result;
         ResolveWorldData(result);
-        if (arg1 != 0 && !(gCurLevel->enabled & arg1)) {
-            arg0 = NextWorldLevel(arg1);
+        if (enableMask != 0 && !(gCurLevel->enabled & enableMask)) {
+            wave = NextWorldLevel(enableMask);
             continue;
         }
         return result;

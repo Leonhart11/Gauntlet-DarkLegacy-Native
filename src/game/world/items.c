@@ -102,7 +102,7 @@ static f32 item_wobj_snd[150];
 static char tbuf[32];
 static f32 sPlayerStartYaw[14];
 /* globals are laid out in reverse definition order (swapping two changes main.dol) */
-f32 lbl_8025EDD8[3];
+f32 gSafeRockBlastOrigin[3]; /* safe rocks fly away from this point; nothing writes it */
 atree gSeeThruAtree[4];
 struct mbnode* gSeeThruSavedNode[4];
 s32 gSeeThruItemParent[4];
@@ -210,12 +210,13 @@ s32 ShowCameras(s32);
 void SetPlayerStartPos(s32 idx);
 
 /* .rodata (sObjectsFile), then .data.  The three s32 tables have the size and
- * order of Xbox ITEMS.OBJ crystal_order[8], gen_maxenemies[3], gen_mininterval[3]. */
+ * order of Xbox ITEMS.OBJ crystal_order[8], gen_maxenemies[3], gen_mininterval[3];
+ * the first is items_crystal_order here because tower.c owns a global crystal_order. */
 const char sObjectsFile[] = "objects.ngc";
 char *sArrowObjectNames[4] = { "RED_ARROWL1", "BLU_ARROWL1", "YEL_ARROWL1", "GRE_ARROWL1" };
-s32 lbl_8011C8B8[8] = { 4, 2, 6, 5, 1, 7, 8, 3 }; /* SetItem case 15 remaps value */
-s32 lbl_8011C8D8[3] = { 10, 5, 2 };  /* default gendata.maxenemies by strength */
-s32 lbl_8011C8E4[3] = { 5, 10, 15 }; /* default gendata.interval by strength */
+s32 items_crystal_order[8] = { 4, 2, 6, 5, 1, 7, 8, 3 }; /* SetItem case 15 remaps value */
+s32 gen_maxenemies[3] = { 10, 5, 2 };  /* default gendata.maxenemies by strength */
+s32 gen_mininterval[3] = { 5, 10, 15 }; /* default gendata.interval by strength */
 
 void InitItems(void) {
     sGoodWizObj = 0;
@@ -279,12 +280,12 @@ void LoadWeapons(void) {
     }
 }
 
-void LoadPowerups(char *arg0) {
-    if (arg0 == NULL) {
-        arg0 = "powerups";
+void LoadPowerups(char *name) {
+    if (name == NULL) {
+        name = "powerups";
     }
     if (sPowerupsHandle < 0) {
-        sPowerupsHandle = LoadModel(arg0, &sPowerupsBuf, 0, -1);
+        sPowerupsHandle = LoadModel(name, &sPowerupsBuf, 0, -1);
     }
 }
 
@@ -419,17 +420,17 @@ LookoutParam* NextWaypoint(LookoutParam* lp) {
 }
 
 
-LookoutParam* (FindLookoutParam)(s32 arg0) {
+LookoutParam* (FindLookoutParam)(s32 param) {
     LookoutParam *p = sLookoutParams;
     s32 i;
 
     for (i = 0; i < sNumLookoutParams; i++) {
-        if (p->param == arg0) {
+        if (p->param == param) {
             return p;
         }
         p++;
     }
-    ErrorPrintf("CAN'T FIND LOOKPUT PARAM:%d", arg0);
+    ErrorPrintf("CAN'T FIND LOOKPUT PARAM:%d", param);
     return NULL;
 }
 
@@ -472,7 +473,7 @@ void * (add_arrow)(int a0, int a1, int a2, f32 *a3, f32 *a4, f32 *m) {
 }
 
 
-s32 ShowCameras(s32 arg0) {
+s32 ShowCameras(s32 show) {
     s32 i;
     Transmitter *p;
     s32 type;
@@ -480,11 +481,11 @@ s32 ShowCameras(s32 arg0) {
     u8 buf[0x40];
     s32 old = sShownCameras;
 
-    if (arg0 < 0) {
+    if (show < 0) {
         return old;
     }
-    sShownCameras = arg0;
-    if (arg0 != old) {
+    sShownCameras = show;
+    if (show != old) {
         for (i = 0; i < sNumTriggerCameras; i++) {
             p = &sTriggerCameras[i];
             flag = 0;
@@ -511,16 +512,16 @@ s32 ShowCameras(s32 arg0) {
 }
 
 
-s32 ShowMilestones(s32 arg0) {
+s32 ShowMilestones(s32 show) {
     s32 i;
     MILESTONE *p;
     s32 old = sShownMilestones;
 
-    if (arg0 < 0) {
+    if (show < 0) {
         return old;
     }
-    sShownMilestones = arg0;
-    if (arg0 != old) {
+    sShownMilestones = show;
+    if (show != old) {
         for (i = 0; i < sNumMilestones; i++) {
             p = &sMilestones[i];
             if (sShownMilestones != 0) {
@@ -615,8 +616,10 @@ void WindowCamActivate(s32 idx) {
 
 char *reason_tab[5] = { "ATTRACT MODE", "ENEMY SLOT FULL", "NO SPACE AROUND", "STOP TIME", "NOT LOADED" };
 f32 rand_rot[8] = { -4.0f, -3.0f, -2.0f, -1.0f, 1.0f, 2.0f, 3.0f, 4.0f };
-char *lbl_8011C924[4] = { "POT_RED", "POT_BLU", "POT_YEL", "POT_GRE" };
-s32 lbl_8011C934[8] = { 36000, 28800, 25200, 21600, 18000, 16200, 14400, 12600 };
+/* reason_tab .. max_playtime, sItemTypeNames (item_type_desc) and sItemSubtypeNames
+ * (item_subtype_desc) are in Xbox ITEMS.OBJ's data address order. */
+char *potiondesc[4] = { "POT_RED", "POT_BLU", "POT_YEL", "POT_GRE" };
+s32 max_playtime[8] = { 36000, 28800, 25200, 21600, 18000, 16200, 14400, 12600 };
 char *sItemTypeNames[14] = {
     "RANDOM", "POWERUP", "CONTAINER", "GENERATOR", "ENEMYINFO", "TRIGGER", "TRAP",
     "DOOR", "DAMAGE", "EXIT", "OBSTICLE", "TRANSPORT", "ROTATOR", "SOUND"
@@ -970,7 +973,7 @@ s32 (RegisterItemWobj)(WorldObj* obj, s16 type, s32 x, s32 y, s32 z) {
     return i;
 }
 
-s32 (ItemVisible)(Item *arg0) {
+s32 (ItemVisible)(Item *item) {
     s32 cur;
     s32 level;
     s32 exact;
@@ -978,7 +981,7 @@ s32 (ItemVisible)(Item *arg0) {
     s32 result;
 
     exact = 0;
-    val = arg0->minplayers;
+    val = item->minplayers;
     cur = gNumPlayers;
     level = val;
     if (gGameMode & 0x8000) {
@@ -1485,10 +1488,10 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
 
         count_index = GeneratorLevel(DATA_S8(6) - 1);
         if (DATA_S8(3) == 0) {
-            DATA_S8(3) = (s8)lbl_8011C8D8[count_index];
+            DATA_S8(3) = (s8)gen_maxenemies[count_index];
         }
         if (DATA_U8(11) == 0) {
-            DATA_U8(11) = (u8)lbl_8011C8E4[count_index];
+            DATA_U8(11) = (u8)gen_mininterval[count_index];
         }
         DATA_S8(3) = (s8)(DATA_S8(3) *
                            gCurLevel->gen_max);
@@ -1639,7 +1642,7 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
             }
             break;
         case 15:
-            DATA_S32(4) = lbl_8011C8B8[DATA_S32(4)];
+            DATA_S32(4) = items_crystal_order[DATA_S32(4)];
             break;
         case 13:
             sSpecialItem13 = item;
@@ -1967,9 +1970,9 @@ s32 CollectSafeRocks(s32 *out, s32 max, s32 flag) {
 }
 
 
-static inline s32 ItemDamageLevel(Item *arg0) {
-    s32 cur = arg0->health;
-    s32 max = arg0->info->item.hitpoints;
+static inline s32 ItemDamageLevel(Item *item) {
+    s32 cur = item->health;
+    s32 max = item->info->item.hitpoints;
 
     if (cur == 0) {
         return 0;
@@ -1996,28 +1999,28 @@ static inline s32 ItemFindMBObjectL1Copy(char *buf) {
     return id;
 }
 
-void (AddItemWobj)(Item *arg0) {
+void (AddItemWobj)(Item *item) {
     char buf[0x20];
     s32 level;
     int id;
 
-    level = ItemDamageLevel(arg0);
-    if (level != arg0->data.obsticle.strength) {
-        arg0->data.obsticle.strength = level;
-        sprintf(buf, "%s%d", arg0->info->item.desc, arg0->data.obsticle.strength);
+    level = ItemDamageLevel(item);
+    if (level != item->data.obsticle.strength) {
+        item->data.obsticle.strength = level;
+        sprintf(buf, "%s%d", item->info->item.desc, item->data.obsticle.strength);
         id = ItemFindMBObjectL1Copy(buf);
         if (id < 0) {
-            MBTreeSetFlags(arg0->objgrp.node, 1, 1);
-            arg0->data.obsticle.strength = -1;
+            MBTreeSetFlags(item->objgrp.node, 1, 1);
+            item->data.obsticle.strength = -1;
         } else {
-            MBSetObject(arg0->objgrp.node, id);
+            MBSetObject(item->objgrp.node, id);
             if (level == 0) {
-                arg0->active &= ~1;
-                arg0->armor = -1;
+                item->active &= ~1;
+                item->armor = -1;
             }
         }
         if (level == 0) {
-            StartFXNoLoop(0x1E, arg0->objgrp.worldmat[3]);
+            StartFXNoLoop(0x1E, item->objgrp.worldmat[3]);
         }
     }
 }
@@ -2032,8 +2035,8 @@ void SafeRockActivate(s32 idx) {
     AddItemWobj(p);
 }
 
-BOOL SafeRockActive(s32 arg0) {
-    Item *p = &sItems[arg0];
+BOOL SafeRockActive(s32 idx) {
+    Item *p = &sItems[idx];
 
     if (p->health > 0 && p->data.obsticle.strength > 0) {
         return TRUE;
@@ -2066,8 +2069,8 @@ void SafeRockSetup(void) {
     }
 }
 
-struct mbnode* (ItemGetNode)(s32 arg0) {
-    return sItems[arg0].objgrp.node;
+struct mbnode* (ItemGetNode)(s32 idx) {
+    return sItems[idx].objgrp.node;
 }
 
 static inline void RemoveItemGeo(Item *p) {
@@ -2088,27 +2091,27 @@ static inline void RemoveItemGeo(Item *p) {
     }
 }
 
-void (DeleteItem)(Item *arg0, s32 arg1) {
-    if (arg1 != 0) {
-        if (arg0->info->type == 1 && arg0->data.powerup.container != NULL) {
-            RemoveItemGeo(arg0->data.powerup.container);
+void (DeleteItem)(Item *item, s32 withContents) {
+    if (withContents != 0) {
+        if (item->info->type == 1 && item->data.powerup.container != NULL) {
+            RemoveItemGeo(item->data.powerup.container);
         }
-        if (arg0->info->type == 2 && arg0->data.container.contents != NULL) {
-            RemoveItemGeo(arg0->data.container.contents);
+        if (item->info->type == 2 && item->data.container.contents != NULL) {
+            RemoveItemGeo(item->data.container.contents);
         }
     }
-    RemoveItemGeo(arg0);
+    RemoveItemGeo(item);
 }
 
-Item* (AddItem)(void* arg0, void *arg1) {
+Item* (AddItem)(void* info, void *mat) {
     void *ret;
 
     ret = NewItemPtr();
-    if (arg1 != NULL) {
-        SetItem(ret, 0, arg0, arg1);
+    if (mat != NULL) {
+        SetItem(ret, 0, info, mat);
         AddItemSub(ret);
     } else {
-        SetItem(ret, 0, arg0, gIdentityMatrix);
+        SetItem(ret, 0, info, gIdentityMatrix);
     }
     return (Item*)(ret);
 }
@@ -2129,12 +2132,12 @@ static inline s32 FindInfoIndexCopy(s32 type, s32 id, char *name) {
     return -1;
 }
 
-static inline Item *AddItemCopy(iteminfo *entry, f32 *arg1) {
+static inline Item *AddItemCopy(iteminfo *entry, f32 *mat) {
     Item *ret;
 
     ret = NewItemPtr();
-    if (arg1 != NULL) {
-        SetItem(ret, 0, entry, arg1);
+    if (mat != NULL) {
+        SetItem(ret, 0, entry, mat);
         AddItemSub(ret);
     } else {
         SetItem(ret, 0, entry, gIdentityMatrix);
@@ -2143,7 +2146,7 @@ static inline Item *AddItemCopy(iteminfo *entry, f32 *arg1) {
 }
 
 /* Look up an item definition by name, type and (if > 0) level, and spawn it. */
-Item* (PlaceItem)(s32 type, s32 id, char *name, void *arg3) {
+Item* (PlaceItem)(s32 type, s32 id, char *name, void *mat) {
     s32 i;
     Item *ret;
 
@@ -2152,11 +2155,11 @@ Item* (PlaceItem)(s32 type, s32 id, char *name, void *arg3) {
         ErrorPrintf("Unable to AddItem '%s'", name);
         return NULL;
     }
-    ret = AddItemCopy(&gWorldInfo.iteminfo[i], arg3);
+    ret = AddItemCopy(&gWorldInfo.iteminfo[i], mat);
     return ret;
 }
 
-s32 (did_generate)(void *arg0, s32 arg1) {
+s32 (did_generate)(void *wobj, s32 checkEnemies) {
     Player *p;
     Enemy *q;
     s32 i;
@@ -2165,14 +2168,14 @@ s32 (did_generate)(void *arg0, s32 arg1) {
     q = gEnemies;
     for (i = 0; i < 4; i++, p++) {
         if (p->state == 1 || p->state == 8 || PlayerSelecting(i)) {
-            if ((void *)p->floor_wobj == arg0) {
+            if ((void *)p->floor_wobj == wobj) {
                 return 2;
             }
         }
     }
-    if (arg1) {
+    if (checkEnemies) {
         for (i = 0; i < gNumEnemies; i++, q++) {
-            if (q->state == 1 && (void *)q->floor_wobj == arg0) {
+            if (q->state == 1 && (void *)q->floor_wobj == wobj) {
                 return 1;
             }
         }
@@ -2215,8 +2218,8 @@ f32 (DistanceToClosestPlayer)(f32 *pos) {
     return best;
 }
 
-s32 (generate_now)(Item *arg0, Vec3f *arg1, s32 arg2, s32 arg3) {
-    gendata *p = &arg0->data.gen;
+s32 (generate_now)(Item *item, Vec3f *pos, s32 maxEnemies, s32 arg3) {
+    gendata *p = &item->data.gen;
 
     if ((gGameBusy | gScriptedCameraState) != 0) {
         return 0;
@@ -2225,7 +2228,7 @@ s32 (generate_now)(Item *arg0, Vec3f *arg1, s32 arg2, s32 arg3) {
         p->counter -= gFrameTicks;
         return 0;
     }
-    if (arg2 <= 0) {
+    if (maxEnemies <= 0) {
         return 0;
     }
     if (default_gen_count != 0 && arg3 == 0) {
@@ -2234,14 +2237,14 @@ s32 (generate_now)(Item *arg0, Vec3f *arg1, s32 arg2, s32 arg3) {
     if (gGameMode == 0x400C) {
         return 0;
     }
-    if (DistanceToClosestPlayer(&arg1->x) > 1000.0) {
+    if (DistanceToClosestPlayer(&pos->x) > 1000.0) {
         return 0;
     }
     return 1;
 }
 
-void (generate_single)(Item *arg0, s32 arg1, s32 arg2) {
-    gendata *sub = &arg0->data.gen;
+void (generate_single)(Item *item, s32 ai, s32 imp) {
+    gendata *sub = &item->data.gen;
     Vec3f pos;
     Vec3f vel;
     s32 idx;
@@ -2249,24 +2252,24 @@ void (generate_single)(Item *arg0, s32 arg1, s32 arg2) {
     f64 a;
     f32 scale;
 
-    if (arg0->data.gen.numenemies != 0) {
+    if (item->data.gen.numenemies != 0) {
         return;
     }
-    scale = arg0->info->item.radius;
-    pos.x = arg0->objgrp.coll_pos[0];
-    pos.y = arg0->objgrp.coll_pos[1];
-    pos.z = arg0->objgrp.coll_pos[2];
-    vel.x = arg0->objgrp.worldmat[2][0];
-    vel.y = arg0->objgrp.worldmat[2][1];
-    vel.z = arg0->objgrp.worldmat[2][2];
-    idx = generate_enemy((f32 *)&pos, sub->etype, sub->strength, (f32 *)&vel, sub->ai, arg0, arg2, scale);
+    scale = item->info->item.radius;
+    pos.x = item->objgrp.coll_pos[0];
+    pos.y = item->objgrp.coll_pos[1];
+    pos.z = item->objgrp.coll_pos[2];
+    vel.x = item->objgrp.worldmat[2][0];
+    vel.y = item->objgrp.worldmat[2][1];
+    vel.z = item->objgrp.worldmat[2][2];
+    idx = generate_enemy((f32 *)&pos, sub->etype, sub->strength, (f32 *)&vel, sub->ai, item, imp, scale);
     if (idx < 0) {
         return;
     }
     q = &gEnemies[idx];
-    q->birth_style = (arg1 == 0xF) ? 2 : 0;
-    q->algorithm = arg1;
-    if (arg1 == 0xB) {
+    q->birth_style = (ai == 0xF) ? 2 : 0;
+    q->algorithm = ai;
+    if (ai == 0xB) {
         q->state = 7;
     }
     q->ang = sub->ang + q->genang_offset;
@@ -3622,9 +3625,9 @@ void ProcessItems(void) {
                     case 3: {
                         Vec3f v;
 
-                        v.x = o->objgrp.worldmat[3][0] - lbl_8025EDD8[0];
-                        v.y = o->objgrp.worldmat[3][1] - lbl_8025EDD8[1];
-                        v.z = o->objgrp.worldmat[3][2] - lbl_8025EDD8[2];
+                        v.x = o->objgrp.worldmat[3][0] - gSafeRockBlastOrigin[0];
+                        v.y = o->objgrp.worldmat[3][1] - gSafeRockBlastOrigin[1];
+                        v.z = o->objgrp.worldmat[3][2] - gSafeRockBlastOrigin[2];
                         NormalVector2D((f32 *)&v);
                         o->data.obsticle.vel[0] = 10.0 * v.x;
                         o->data.obsticle.vel[1] = 10.0 * v.y;
@@ -3836,9 +3839,9 @@ void (ProcessEnemyItem)(Item *item, Vec3f *pos, Vec3f *dir) {
 }
 
 
-/* Fire every trigger item whose (u8) id is arg0, and the triggers linked to it;
- * arg1 != 0 jumps their targets to the end state. */
-void ActivateSpecialTrigger(s32 arg0, s32 arg1) {
+/* Fire every trigger item whose (u8) id is id, and the triggers linked to it;
+ * toEnd != 0 jumps their targets to the end state. */
+void ActivateSpecialTrigger(s32 id, s32 toEnd) {
     s32 i;
     Item *p;
     Item *q;
@@ -3849,7 +3852,7 @@ void ActivateSpecialTrigger(s32 arg0, s32 arg1) {
     s32 unused;
 
     for (i = 0, p = sItems; i < sNumItems; i++, p++) {
-        if (p->active == -1 || (p->active & 0x8100) || p->info->type != 5 || (u8)p->data.trigger.id != arg0) {
+        if (p->active == -1 || (p->active & 0x8100) || p->info->type != 5 || (u8)p->data.trigger.id != id) {
             continue;
         }
         for (q = p; q != NULL; q = q->data.trigger.next) {
@@ -3864,13 +3867,13 @@ void ActivateSpecialTrigger(s32 arg0, s32 arg1) {
                     act->ptriggerstate = 0x2F;
                     act->triggerstate = 0x2F;
                     act->flags |= 0x200000;
-                    if (arg1 != 0) {
+                    if (toEnd != 0) {
                         act->flags |= 0x800000;
                         if (sub != NULL) {
                             sub->curframe = sub->nframes - 1;
                         }
                     }
-                } else if (arg1 != 0) {
+                } else if (toEnd != 0) {
                     n = sNumItemWobjs;
                     for (j = 0; j < n; j++) {
                         if (sItemWobjTargets[j] == act) {
@@ -3903,7 +3906,7 @@ static inline void SetColNormalYRange(f32 min, f32 max) {
     col_max_ny = max;
 }
 
-f32 (ItemObjectCol)(Item *item, f32 *arg1, f32 *arg2, f32 *arg3, f32 *arg4, f32 radius) {
+f32 (ItemObjectCol)(Item *item, f32 *from, f32 *to, f32 *hitPos, f32 *hitNorm, f32 radius) {
     f32 hitLocal[5];
     coltri *tri;
     f32 lo;
@@ -3917,26 +3920,26 @@ f32 (ItemObjectCol)(Item *item, f32 *arg1, f32 *arg2, f32 *arg3, f32 *arg4, f32 
     if (item->ctriidx < 0) {
         FatalError("COL_OBJECT Item: idx < 0", 0x800000);
     }
-    if (arg1[1] < arg2[1]) {
-        lo = arg1[1] - radius;
-        hi = arg2[1] + radius;
+    if (from[1] < to[1]) {
+        lo = from[1] - radius;
+        hi = to[1] + radius;
     } else {
-        lo = arg2[1] - radius;
-        hi = arg1[1] + radius;
+        lo = to[1] - radius;
+        hi = from[1] + radius;
     }
     NewColStamp(&gWorldInfo.checknum, 0);
-    MulBodyVecMat4(arg1, col_start_local, (f32 *)m);
-    MulBodyVecMat4(arg2, col_end_local, (f32 *)m);
+    MulBodyVecMat4(from, col_start_local, (f32 *)m);
+    MulBodyVecMat4(to, col_end_local, (f32 *)m);
     ylo = 64.0 * (m[5] * (lo - m[13]));
     yhi = 64.0 * (m[5] * (hi - m[13]));
     SetColNormalYRange(-0.5f, 2.0f);
     result = CTriListCollide(radius, item->ctriidx, item->nctris, &tri, 0, hitLocal, ylo, yhi, 0);
     if (result >= 0.0) {
-        if (arg4 != NULL) {
-            WorldVector(tri->norm, arg4, m);
+        if (hitNorm != NULL) {
+            WorldVector(tri->norm, hitNorm, m);
         }
-        if (arg3 != NULL) {
-            MulVecMat4(hitLocal, arg3, m);
+        if (hitPos != NULL) {
+            MulVecMat4(hitLocal, hitPos, m);
         }
     }
     return result;
@@ -3953,18 +3956,18 @@ static inline f32 flatLength(f32 *v) {
     return fqdist(v[0], v[2]);
 }
 
-static inline s32 ItemLineHits(Item *p, f32 *pos, f32 *arg1, f32 *out, f32 radius) {
+static inline s32 ItemLineHits(Item *p, f32 *pos, f32 *end, f32 *out, f32 radius) {
     if (p->info->item.coltype == 4) {
-        if ((s32)ItemObjectCol(p, pos, arg1, 0, 0, radius) >= 0.0) {
+        if ((s32)ItemObjectCol(p, pos, end, 0, 0, radius) >= 0.0) {
             return 1;
         } else {
             return 0;
         }
     }
-    return LineCylinderCollide(p->objgrp.coll_pos, p->info->item.radius + radius, p->info->item.height + radius, pos, arg1, out, 0);
+    return LineCylinderCollide(p->objgrp.coll_pos, p->info->item.radius + radius, p->info->item.height + radius, pos, end, out, 0);
 }
 
-s32 ItemLineCollide(f32 *pos, f32 *arg1, f32 *target, s32 first, f32 radius) {
+s32 ItemLineCollide(f32 *pos, f32 *end, f32 *target, s32 first, f32 radius) {
     f32 v[3];
     Item *p;
     s32 i;
@@ -4016,7 +4019,7 @@ s32 ItemLineCollide(f32 *pos, f32 *arg1, f32 *target, s32 first, f32 radius) {
         default:
             continue;
         }
-        if (ItemLineHits(p, pos, arg1, v, radius)) {
+        if (ItemLineHits(p, pos, end, v, radius)) {
             flatDelta(v, p->objgrp.coll_pos, pos);
             d = flatLength(v);
             if (result >= 0 && d >= 0.0f) {
@@ -4550,7 +4553,7 @@ int (WeaponCheckItemCollision)(Item *o, int arg) {
 }
 
 
-Item *WeaponItemCollide(f32 farg0, f32 *arg0, f32 *arg1, f32 *arg2, s32 arg3, s32 arg4) {
+Item *WeaponItemCollide(f32 radius, f32 *from, f32 *to, f32 *hitPos, s32 closest, s32 owner) {
     f32 best;
     Item *p;
     Item *result;
@@ -4559,15 +4562,15 @@ Item *WeaponItemCollide(f32 farg0, f32 *arg0, f32 *arg1, f32 *arg2, s32 arg3, s3
 
     best = 100000.0f;
     result = NULL;
-    StartItemGrid(arg1, farg0);
+    StartItemGrid(to, radius);
     while ((i = NextGridItem()) >= 0) {
         p = &sItems[i];
-        if (WeaponCheckItemCollision(p, arg4)) {
-            d = ItemCollSub(p, arg0, arg1, arg2, farg0, farg0);
+        if (WeaponCheckItemCollision(p, owner)) {
+            d = ItemCollSub(p, from, to, hitPos, radius, radius);
             if (d >= 0.0 && d < best) {
                 best = d;
                 result = p;
-                if (!arg3) {
+                if (!closest) {
                     break;
                 }
             }
@@ -4576,15 +4579,15 @@ Item *WeaponItemCollide(f32 farg0, f32 *arg0, f32 *arg1, f32 *arg2, s32 arg3, s3
     return result;
 }
 
-static inline u32 RandItemIdxCopy(u32 arg0, s32 arg1, s32 arg2) {
+static inline u32 RandItemIdxCopy(u32 n, s32 mod, s32 advance) {
     u32 ret;
 
-    if (arg1 != 0) {
-        ret = ((sItemRandSeed >> 5) + arg0) % arg1;
+    if (mod != 0) {
+        ret = ((sItemRandSeed >> 5) + n) % mod;
     } else {
         ret = 0;
     }
-    if (arg2 != 0) {
+    if (advance != 0) {
         sItemRandSeed += 0x1B7;
     }
     return ret;
@@ -4597,7 +4600,7 @@ static inline s32 ItemIndexOf(Item *obj, Item *base) {
 /* Open a chest: resolve its contents (rolling random group entries), then
  * spawn the item, under container.attatch when that is set.  A group entry
  * (type -1) keeps its member count in subtype and s16 member indices from +8. */
-void (OpenChest)(Item *obj, s32 *arg1) {
+void (OpenChest)(Item *obj, s32 *opener) {
     iteminfo *def;
     iteminfo *entry;
     Item *child;
@@ -4651,7 +4654,7 @@ void (OpenChest)(Item *obj, s32 *arg1) {
         MBNodeSetParent(child->objgrp.node, obj->data.container.attatch);
         obj->data.container.contents = child;
         child->data.powerup.container = obj;
-        child->opener = arg1 != NULL ? *arg1 : -1;
+        child->opener = opener != NULL ? *opener : -1;
         MBTreeSetFlags(child->objgrp.node, 8, 0);
         child->objgrp.node->scale[0] = 0.2f;
         child->objgrp.node->scale[1] = 0.2f;
@@ -4659,12 +4662,12 @@ void (OpenChest)(Item *obj, s32 *arg1) {
     } else {
         child = AddItemCopy(entry, obj->objgrp.worldmat[0]);
         if (def->item.subtype == 0x2B) {
-            child->opener = arg1 != NULL ? *arg1 : -2;
+            child->opener = opener != NULL ? *opener : -2;
         } else {
             if (entry->type == 1) {
                 child->data.powerup.container = obj;
             }
-            child->opener = arg1 != NULL ? *arg1 : -1;
+            child->opener = opener != NULL ? *opener : -1;
         }
     }
     switch (entry->type) {
@@ -4735,7 +4738,7 @@ process_item:
             if (towerAwardWorldRunes() != 0) {
                 s32 h = AudioSecretChar();
                 ControllerMessageBox(-1,
-                    FindStringMessageListSub_8001FC4C(0, "AllCoins"), 0, h);
+                    FindScrollMessage(0, "AllCoins"), 0, h);
                 wave_timer_muted = 1;
                 wave_time_left = 1.0f;
             }
@@ -5274,16 +5277,16 @@ s32 PlayerItemCollision(Player *w, Item *obj) {
     return result;
 }
 
-s32 CritterColItem(Critter *arg0, Item *arg1) {
+s32 CritterColItem(Critter *c, Item *item) {
     iteminfo *msg;
     s32 ret;
     iteminfodata *data;
     s16 type;
 
-    msg = arg1->info;
+    msg = item->info;
     ret = 1;
     data = &msg->item;
-    type = arg0->hdr->desc->etype;
+    type = c->hdr->desc->etype;
     switch (msg->type) {
     case 1:
         ret = 0;
@@ -5298,7 +5301,7 @@ s32 CritterColItem(Critter *arg0, Item *arg1) {
             ret = 0;
             break;
         case 41:
-            if (arg1->data.obsticle.strength > 0) {
+            if (item->data.obsticle.strength > 0) {
                 ret = 1;
             }
             break;
@@ -5329,7 +5332,7 @@ s32 CritterColItem(Critter *arg0, Item *arg1) {
         }
         break;
     case 3:
-        ret = ((arg1->data.gen.strength ? 0 : 1) ? 0 : 1);
+        ret = ((item->data.gen.strength ? 0 : 1) ? 0 : 1);
         if (msg->item.height <= 3.0) {
             if (type == 3 || type == 7) {
                 ret = 3;
@@ -5352,16 +5355,16 @@ s32 CritterColItem(Critter *arg0, Item *arg1) {
 }
 
 
-s32 EnemyItemCollision(s32 arg0, Item *arg1) {
+s32 EnemyItemCollision(s32 idx, Item *item) {
     iteminfo *msg;
     s32 ret;
     iteminfodata *data;
     Enemy *q;
 
-    msg = arg1->info;
+    msg = item->info;
     data = &msg->item;
-    if (arg0 >= 0) {
-        q = &gEnemies[arg0];
+    if (idx >= 0) {
+        q = &gEnemies[idx];
     } else {
         q = NULL;
     }
@@ -5380,7 +5383,7 @@ s32 EnemyItemCollision(s32 arg0, Item *arg1) {
             ret = 0;
             break;
         case 41:
-            if (arg1->data.obsticle.strength > 0) {
+            if (item->data.obsticle.strength > 0) {
                 ret = 1;
             }
             break;
@@ -5398,8 +5401,8 @@ s32 EnemyItemCollision(s32 arg0, Item *arg1) {
         break;
     case 3:
         if (q != NULL) {
-            ret = ((arg1->data.gen.strength ? 0 : 1) ? 0 : 1);
-            if (arg1->data.gen.etype == 0x11) {
+            ret = ((item->data.gen.strength ? 0 : 1) ? 0 : 1);
+            if (item->data.gen.etype == 0x11) {
                 ret = 0;
             }
             if (q->type == 0x1D || q->type == 0x20) {
@@ -5414,8 +5417,8 @@ s32 EnemyItemCollision(s32 arg0, Item *arg1) {
             if (q->type == 0x1E || q->type == 0x1D || q->type == 0x20) {
                 ret = 0;
             } else if (q->type == 3 || q->type == 0) {
-                if (arg1->action == 2 || arg1->action == 4) {
-                    damage_enemy(q, arg1->data.trap.damage, -1, 0, q->objgrp.attn_pos, NULL, 2);
+                if (item->action == 2 || item->action == 4) {
+                    damage_enemy(q, item->data.trap.damage, -1, 0, q->objgrp.attn_pos, NULL, 2);
                 }
                 ret = 0;
             }
@@ -5431,21 +5434,21 @@ s32 EnemyItemCollision(s32 arg0, Item *arg1) {
     return ret;
 }
 
-s32 DoEnemyItemCollide(s32 arg0, f32 *arg1, f32 *arg2, s32 arg3) {
-    Enemy *p = &gEnemies[arg0];
+s32 DoEnemyItemCollide(s32 idx, f32 *from, f32 *to, s32 moved) {
+    Enemy *p = &gEnemies[idx];
     Item *target = NULL;
     s32 result = 0;
     f32 range = 0.5 * p->rad;
     f32 dist;
 
-    if (arg3 == 0 && p->coll_ip != NULL) {
-        target = ItemCollSub(p->coll_ip, arg1, arg2, 0, range, 1.5 * range) >= 0.0 ? p->coll_ip : NULL;
+    if (moved == 0 && p->coll_ip != NULL) {
+        target = ItemCollSub(p->coll_ip, from, to, 0, range, 1.5 * range) >= 0.0 ? p->coll_ip : NULL;
     } else {
-        if (arg3 != 0) {
+        if (moved != 0) {
             p->skip_itemcol -= gFrameTicks;
         }
         if (p->skip_itemcol <= 0) {
-            target = find_closest_item(arg2, range, 0, NULL, &dist);
+            target = find_closest_item(to, range, 0, NULL, &dist);
             dist -= range;
             if (dist > 0.0f) {
                 f64 t = dist * (0.5 * p->atts.invspeed);
@@ -5453,12 +5456,12 @@ s32 DoEnemyItemCollide(s32 arg0, f32 *arg1, f32 *arg2, s32 arg3) {
                 p->skip_itemcol = (s32)t < 30 ? n : 30;
             }
             if (target != NULL) {
-                target = ItemCollSub(target, arg1, arg2, 0, range, 1.5 * range) >= 0.0 ? target : NULL;
+                target = ItemCollSub(target, from, to, 0, range, 1.5 * range) >= 0.0 ? target : NULL;
             }
         }
     }
     if (target != NULL) {
-        result = EnemyItemCollision(arg0, target);
+        result = EnemyItemCollision(idx, target);
     }
     if (result != 0) {
         p->coll_ip = target;
@@ -6220,7 +6223,7 @@ void do_items(void) {
 }
 
 
-s32 player_collis_exit(Player *arg0) {
+s32 player_collis_exit(Player *p) {
     s32 ret;
     Item *obj;
     iteminfo *info;
@@ -6229,7 +6232,7 @@ s32 player_collis_exit(Player *arg0) {
     if (level_exit_code != 0) {
         ret = -1;
     }
-    obj = arg0->special_collision_item;
+    obj = p->special_collision_item;
     if (obj != NULL) {
         info = obj->info;
         if (info->type == 9 && info->item.subtype != 0x32) {
@@ -6237,13 +6240,13 @@ s32 player_collis_exit(Player *arg0) {
         }
     }
     if ((gGameMode & 0x8000) && ret != 0) {
-        msgPost(0x61, arg0->index, arg0->col_pos);
+        msgPost(0x61, p->index, p->col_pos);
     }
     return ret;
 }
 
-Item *player_collis_trans(Player *arg0) {
-    Item *t = arg0->special_collision_item;
+Item *player_collis_trans(Player *p) {
+    Item *t = p->special_collision_item;
     Item *dest = NULL;
 
     if (t != NULL && t->info->type == 0xB) {
@@ -6359,13 +6362,13 @@ void HideExits(void) {
     }
 }
 
-Item *FindExit(s32 arg0) {
+Item *FindExit(s32 wave) {
     s32 i;
     Item *p;
 
     for (i = 0; i < sNumItems; i++) {
         p = &sItems[i];
-        if (p->active != -1 && p->info->type == 9 && arg0 == p->data.exit.wave) {
+        if (p->active != -1 && p->info->type == 9 && wave == p->data.exit.wave) {
             return p;
         }
     }
@@ -6516,7 +6519,7 @@ static inline iteminfo *childNode(iteminfo *node, s32 i) {
     return getNodes() + (&node->item.coltype)[i];
 }
 
-void (get_info_type)(iteminfo *arg0, s32 *arg1, s32 *arg2, s32 *arg3, s32 *arg4, char **arg5) {
+void (get_info_type)(iteminfo *info, s32 *type, s32 *subtype, s32 *value, s32 *props, char **desc) {
     s32 unused[2]; /* never accessed; removing it shrinks the frame by 8 */
     s32 a0, b0, c0, d0;
     s32 a1, b1, c1, d1;
@@ -6525,11 +6528,11 @@ void (get_info_type)(iteminfo *arg0, s32 *arg1, s32 *arg2, s32 *arg3, s32 *arg4,
     s32 n;
     s32 i;
 
-    if (arg0->type == -1) {
-        n = arg0->item.subtype;
-        get_info_type(childNode(arg0, 0), &a0, &b0, &c0, &d0, &name0);
+    if (info->type == -1) {
+        n = info->item.subtype;
+        get_info_type(childNode(info, 0), &a0, &b0, &c0, &d0, &name0);
         for (i = 1; i < n; i++) {
-            get_info_type(childNode(arg0, i), &a1, &b1, &c1, &d1, &name1);
+            get_info_type(childNode(info, i), &a1, &b1, &c1, &d1, &name1);
             if (a1 != a0) {
                 a0 = 0;
             }
@@ -6550,14 +6553,14 @@ void (get_info_type)(iteminfo *arg0, s32 *arg1, s32 *arg2, s32 *arg3, s32 *arg4,
                 name0 = name1 = NULL;
             }
         }
-        *arg1 = a0;
-        *arg2 = b0;
-        *arg3 = c0;
-        *arg4 = d0;
-        *arg5 = name0;
+        *type = a0;
+        *subtype = b0;
+        *value = c0;
+        *props = d0;
+        *desc = name0;
         return;
     }
-    leafInfo(arg0, arg1, arg2, arg3, arg4, arg5);
+    leafInfo(info, type, subtype, value, props, desc);
 }
 
 
@@ -6566,10 +6569,10 @@ void print_item_info(f32 *pos) {
     s32 type;
     s32 sub;
     s32 id;
-    s32 unk20;
+    s32 props;
     s32 x;
     s32 y;
-    char *unk14;
+    char *desc;
     s16 idx;
     s32 sx;
     s32 sy;
@@ -6579,10 +6582,10 @@ void print_item_info(f32 *pos) {
     if (obj == NULL) {
         return;
     }
-    get_info_type(obj->info, &type, &sub, &id, &unk20, &unk14);
+    get_info_type(obj->info, &type, &sub, &id, &props, &desc);
     get_screen_pos(0, &x, &y, obj->objgrp.worldmat[3]);
     if (type == 2 && (idx = obj->data.container.index) >= 0) {
-        get_info_type(&gWorldInfo.iteminfo[idx], &type, &sub, &id, &unk20, &unk14);
+        get_info_type(&gWorldInfo.iteminfo[idx], &type, &sub, &id, &props, &desc);
     }
     if ((sx = x) <= 32 || sx >= 480 || (sy = y) < 0 || sy >= 384) {
         return;

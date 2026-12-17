@@ -64,20 +64,20 @@ MBFont* mbfonts[35];
 
 s32 MBFontStringWidth(const char* str);
 
-s32 MBFontMsgSetAlpha(MBTextMsg* arg0, u32 arg1) {
-    u32 old = arg0->color;
-    arg1 = 0x80 - (arg1 >> 1);
-    arg0->color = old & 0xFFFFFF;
+s32 MBFontMsgSetAlpha(MBTextMsg* msg, u32 alpha) {
+    u32 old = msg->color;
+    alpha = 0x80 - (alpha >> 1);
+    msg->color = old & 0xFFFFFF;
     old = (old >> 24) << 1;
-    arg0->color |= arg1 << 24;
+    msg->color |= alpha << 24;
     return old;
 }
 
-s32 MBFontHeight(s32 arg0) {
-    if (arg0 < 0) {
-        arg0 = current_font_index;
+s32 MBFontHeight(s32 font) {
+    if (font < 0) {
+        font = current_font_index;
     }
-    return mbfonts[arg0]->height;
+    return mbfonts[font]->height;
 }
 
 s32 MBFontStringWidth(const char* str) {
@@ -126,8 +126,8 @@ s32 MBFontStringWidth(const char* str) {
     return total;
 }
 
-void MBUnlockMessages(s32 arg0) {
-    message_lock_level = arg0 - 1;
+void MBUnlockMessages(s32 level) {
+    message_lock_level = level - 1;
     if (message_lock_level < 0) {
         message_count = 0;
         textbuf_count = 0;
@@ -137,13 +137,13 @@ void MBUnlockMessages(s32 arg0) {
     message_count = lockMessageCount[message_lock_level];
 }
 
-void MBLockMessages(s32 arg0) {
-    if (arg0 >= 8) {
+void MBLockMessages(s32 level) {
+    if (level >= 8) {
         FatalError("MBLockMessages > max", 0x800000);
     }
-    lockTextbufCount[arg0] = textbuf_count;
-    lockMessageCount[arg0] = message_count;
-    message_lock_level = arg0;
+    lockTextbufCount[level] = textbuf_count;
+    lockMessageCount[level] = message_count;
+    message_lock_level = level;
 }
 
 void MBClearText(void) {
@@ -362,65 +362,65 @@ void MBRenderText(void)
     mbBlitSetPage();
 }
 
-s32 MBSetFont(s32 arg0) {
+s32 MBSetFont(s32 font) {
     s32 prevFont;
 
     prevFont = current_font_index;
-    current_font_index = arg0;
+    current_font_index = font;
     return prevFont;
 }
 
-s32 MBSetFontColor(u32 arg0) {
+s32 MBSetFontColor(u32 color) {
     s32 prevColor;
 
     prevColor = font_color;
     font_color = prevColor & 0xFF000000;
-    font_color |= ((arg0 >> 1U) & 0x7F7F7F) + 0x10101;
+    font_color |= ((color >> 1U) & 0x7F7F7F) + 0x10101;
     return prevColor & 0xFFFFFF;
 }
 
-f32 MBSetFontZ(f32 farg0) {
+f32 MBSetFontZ(f32 z) {
     f32 prevZ;
 
     prevZ = font_z;
-    font_z = farg0;
+    font_z = z;
     return prevZ;
 }
 
-s32 MBSetFontFlags(s32 arg0) {
+s32 MBSetFontFlags(s32 flags) {
     s32 prevFlags;
 
     prevFlags = font_flags;
-    font_flags = arg0;
+    font_flags = flags;
     return prevFlags;
 }
 
-s32 MBSetFontAlpha(u32 arg0) {
+s32 MBSetFontAlpha(u32 alpha) {
     u32 old = font_color;
-    arg0 >>= 1;
+    alpha >>= 1;
     font_color = old & 0xFFFFFF;
     old = 0x80 - (old >> 24);
-    font_color |= (0x80 - arg0) << 24;
+    font_color |= (0x80 - alpha) << 24;
     return old << 1;
 }
 
-void MBSetFontScale(f32 farg0, f32 farg1) {
-    if (farg0 > 0.0f) {
-        font_xscale = farg0;
+void MBSetFontScale(f32 xscale, f32 yscale) {
+    if (xscale > 0.0f) {
+        font_xscale = xscale;
     }
-    if (farg1 > 0.0f) {
-        font_yscale = farg1;
+    if (yscale > 0.0f) {
+        font_yscale = yscale;
     }
 }
 
-void MBSetFontScaleSpace(f32 farg0, f32 farg1) {
-    if (farg0 > 0.0f) {
-        font_xspace = farg0;
-        font_xscale = farg0;
+void MBSetFontScaleSpace(f32 xscale, f32 yscale) {
+    if (xscale > 0.0f) {
+        font_xspace = xscale;
+        font_xscale = xscale;
     }
-    if (farg1 > 0.0f) {
-        font_yspace = farg1;
-        font_yscale = farg1;
+    if (yscale > 0.0f) {
+        font_yspace = yscale;
+        font_yscale = yscale;
     }
 }
 
@@ -649,13 +649,13 @@ void MBResetFonts(void) {
     font_color = 0x80808080;
 }
 
-void MBLockFonts(s32 arg0) {
-    lockFontCount[arg0] = font_count;
+void MBLockFonts(s32 level) {
+    lockFontCount[level] = font_count;
 }
 
-void MBResetUnlockedFonts(s32 arg0) {
-    if (font_count != lockFontCount[arg0]) {
-        font_count = lockFontCount[arg0];
+void MBResetUnlockedFonts(s32 level) {
+    if (font_count != lockFontCount[level]) {
+        font_count = lockFontCount[level];
         fonts_changed = 1;
     }
     MBResetFonts();

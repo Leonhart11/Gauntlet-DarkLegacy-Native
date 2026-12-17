@@ -31,7 +31,7 @@ extern s32 lbl_80344758;          /* unnamed; cleared by gamemain.c */
 
 void default_options(void);
 void load_options(void);
-void SetNumPlayers(s32 arg0, s32 arg1, s32 arg2);
+void SetNumPlayers(s32 joined, s32 live, s32 playing);
 
 #ifdef __cplusplus
 }

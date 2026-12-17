@@ -240,11 +240,11 @@ long snd_missed_legend[4] = {S_SKORNTAUNT3, S_QUIK2LEAVE, S_SKORNTAUNT4, S_FRGTL
 long snd_missed_rune[4] = {S_SKORNTAUNT1, S_TOOHASTY, S_SKORNTAUNT2, S_SRCHBTTR};
 
 
-void AudioPlay3DSel(s32 arg0, s32 arg1, f32 *arg2, s32 arg3) {
-    if (arg3 != 0) {
-        sndFxPlay3DAtten(arg0, arg2, arg1, 0xF);
+void AudioPlay3DSel(s32 id, s32 vol, f32 *pos, s32 atten) {
+    if (atten != 0) {
+        sndFxPlay3DAtten(id, pos, vol, 0xF);
     } else {
-        sndFxPlay3D(arg0, arg2, arg1, 0xF);
+        sndFxPlay3D(id, pos, vol, 0xF);
     }
 }
 
@@ -272,10 +272,10 @@ void AudioMissedLegend(void) {
 }
 
 
-void AudioTowerFX(s32 arg0) {
+void AudioTowerFX(s32 event) {
     s32 id = -1;
 
-    switch (arg0) {
+    switch (event) {
     case 1:
         id = 0xE00A3;
         break;
@@ -297,11 +297,11 @@ void AudioTowerFX(s32 arg0) {
     }
 }
 
-s32 AudioRuneSpeech(s32 arg0) {
+s32 AudioRuneSpeech(s32 rune) {
     s32 speechId;
 
     speechId = -1;
-    switch (arg0) {
+    switch (rune) {
     case 0:
         speechId = 0xE00A4;
         break;
@@ -325,8 +325,8 @@ s32 AudioRuneSpeech(s32 arg0) {
 }
 
 
-s32 AudioGargSpeech(s32 arg0) {
-    u32 id = garg_sidx[arg0];
+s32 AudioGargSpeech(s32 idx) {
+    u32 id = garg_sidx[idx];
 
     if ((s32)id >= 0) {
         sndFxQueAddEx(1, id, 0xE0, 0x7F, 2, -1.0f, 10.0f);
@@ -334,8 +334,8 @@ s32 AudioGargSpeech(s32 arg0) {
     return id;
 }
 
-s32 AudioCrystalSpeech(s32 arg0) {
-    u32 id = crystal_sidx[arg0];
+s32 AudioCrystalSpeech(s32 idx) {
+    u32 id = crystal_sidx[idx];
 
     if ((s32)id >= 0) {
         sndFxQueAddEx(1, id, 0xE0, 0x7F, 2, -1.0f, 10.0f);
@@ -343,14 +343,14 @@ s32 AudioCrystalSpeech(s32 arg0) {
     return id;
 }
 
-void AudioShardSpeech(s32 arg0) {
+void AudioShardSpeech(s32 idx) {
     s32 id = -1;
 
-    if (arg0 < 9) {
-        id = shard_sidx[arg0];
-    } else if (arg0 == 15) {
+    if (idx < 9) {
+        id = shard_sidx[idx];
+    } else if (idx == 15) {
         id = 0xE00AC;
-    } else if (arg0 == 16) {
+    } else if (idx == 16) {
         id = 0x3000B;
     }
     if (id >= 0) {
@@ -359,115 +359,115 @@ void AudioShardSpeech(s32 arg0) {
 }
 
 
-void AudioGoodWizard(s32 arg0, s32 arg1) {
+void AudioGoodWizard(s32 bossType, s32 idx) {
     u32 id;
 
-    arg0 -= 0x22;
-    id = gwiz_sidx[arg0][arg1];
+    bossType -= 0x22;
+    id = gwiz_sidx[bossType][idx];
     if ((s32)id >= 0) {
         sndFxQueAddEx(1, id, 0xE0, 0x7F, 2, -1.0f, 10.0f);
     }
 }
 
-void AudioGeneratorDamaged(f32 *arg0, s32 arg1) {
+void AudioGeneratorDamaged(f32 *pos, s32 etype) {
     s32 id = snd_gendam[gCurWorldIdx];
-    if (gCurWorldIdx == 0xA && arg1 == 0x18) {
+    if (gCurWorldIdx == 0xA && etype == 0x18) {
         id = 0x2C0024;
     }
-    sndFxPlay3DAtten(id, arg0, 0xB4, 0x5B);
+    sndFxPlay3DAtten(id, pos, 0xB4, 0x5B);
 }
 
-void AudioGeneratorDies(f32 *arg0, s32 arg1) {
+void AudioGeneratorDies(f32 *pos, s32 etype) {
     s32 id = snd_genkill[gCurWorldIdx];
-    if (gCurWorldIdx == 0xA && arg1 == 0x18) {
+    if (gCurWorldIdx == 0xA && etype == 0x18) {
         id = 0x2C0025;
     }
     if (gBossType < 0 && id >= 0) {
-        sndFxPlay3DAtten(id, arg0, 0x7F, 0x51);
+        sndFxPlay3DAtten(id, pos, 0x7F, 0x51);
     }
 }
 
-s32 AudioWorldHitPlyr(f32 *arg0) {
+s32 AudioWorldHitPlyr(f32 *pos) {
     s32 id = snd_minecar_hit[gCurWorldIdx];
     s32 ret = id;
 
     if (id >= 0) {
-        ret = sndFxPlay3DAtten(ret, arg0, 0x7F, 0x64);
+        ret = sndFxPlay3DAtten(ret, pos, 0x7F, 0x64);
     }
     return ret;
 }
 
-s32 AudioWorldExplosion(f32 *arg0) {
+s32 AudioWorldExplosion(f32 *pos) {
     s32 id = snd_minecar_explo[gCurWorldIdx];
     s32 ret = id;
     if (id >= 0) {
-        ret = sndFxPlay3DAtten(ret, arg0, 0x7F, 0x65);
+        ret = sndFxPlay3DAtten(ret, pos, 0x7F, 0x65);
     }
     return ret;
 }
 
 
-void AudioExplodeWall(f32 *arg0, s32 arg1) {
-    if (arg1 > 0) {
+void AudioExplodeWall(f32 *pos, s32 health) {
+    if (health > 0) {
         s32 idx = gCurLevel->audio->hitsnd;
         if (idx >= 0) {
             sound_data *e = (sound_data *)((char *)gWorldData->sounds + idx * 0x18);
             if ((s32)e->idx >= 0) {
                 s32 vol = *(s16 *)&e->vol ? *(s16 *)&e->vol : 0xE0;
                 s32 pitch = *(s16 *)&e->pri ? *(s16 *)&e->pri : 0x7E;
-                sndFxPlay3DAtten((s32)e->idx, arg0, vol, pitch);
+                sndFxPlay3DAtten((s32)e->idx, pos, vol, pitch);
             }
         }
     } else {
-        sndFxPlay3DAtten(0x2E, arg0, 0x7F, 0x18);
+        sndFxPlay3DAtten(0x2E, pos, 0x7F, 0x18);
     }
 }
 
-s32 AudioTransport(f32 *arg0) {
+s32 AudioTransport(f32 *pos) {
     s32 id = snd_transport[gCurWorldIdx];
     s32 ret = id;
 
     if (id >= 0) {
-        ret = sndFxPlay3DAtten(ret, arg0, 0x7F, 0x44);
+        ret = sndFxPlay3DAtten(ret, pos, 0x7F, 0x44);
     }
     return ret;
 }
 
 
-void AudioLegendItem(s32 arg0, f32 *arg1) {
+void AudioLegendItem(s32 stage, f32 *pos) {
     s32 i = gCurWorldIdx - 1;
 
-    switch (arg0) {
+    switch (stage) {
     case 0:
-        sndFxPlay3D(0x64, arg1, 0xE0, 0xA);
+        sndFxPlay3D(0x64, pos, 0xE0, 0xA);
         break;
     case 1:
-        sndFxPlay3D(legend_snd1[i], arg1, 0xE0, 0xA);
+        sndFxPlay3D(legend_snd1[i], pos, 0xE0, 0xA);
         break;
     case 2:
-        sndFxPlay3D(legend_snd2[i], arg1, 0xE0, 0xA);
+        sndFxPlay3D(legend_snd2[i], pos, 0xE0, 0xA);
         break;
     case 3:
         AudioKillBySound(legend_snd2[i]);
-        sndFxPlay3D(legend_snd3[i], arg1, 0xE0, 0xA);
+        sndFxPlay3D(legend_snd3[i], pos, 0xE0, 0xA);
         break;
     case 4:
-        sndFxPlay3D(legend_snd4[i], arg1, 0xE0, 0xA);
+        sndFxPlay3D(legend_snd4[i], pos, 0xE0, 0xA);
         break;
     }
 }
 
-void AudioExp(s32 arg0, s32 arg1) {
-    if (arg1 > 0) {
-        AudioWithName(-1, arg0, 0x20010, 0x1003D, 3.0f);
-    } else if (arg1 < 0) {
-        AudioWithName(-1, arg0, 0x1003E, -1, 3.0f);
+void AudioExp(s32 player, s32 delta) {
+    if (delta > 0) {
+        AudioWithName(-1, player, 0x20010, 0x1003D, 3.0f);
+    } else if (delta < 0) {
+        AudioWithName(-1, player, 0x1003E, -1, 3.0f);
     }
 }
 
 
-void AudioHelp(s32 arg0, s32 id, s32 arg2) {
-    s32 vol = pantab[arg0];
+void AudioHelp(s32 player, s32 id, s32 id2) {
+    s32 vol = pantab[player];
     f32 f;
 
     if (num_joined_players <= 1) {
@@ -478,13 +478,13 @@ void AudioHelp(s32 arg0, s32 id, s32 arg2) {
             if (id == 0x1003D) {
                 f = 1.0f;
             }
-            AudioWithName(-1, arg0, 0x20010, id, f);
+            AudioWithName(-1, player, 0x20010, id, f);
             break;
         case 0x2000F:
-            AudioWithName(-1, arg0, id, arg2, 5.0f);
+            AudioWithName(-1, player, id, id2, 5.0f);
             break;
         case 0x1002C:
-            AudioWithName(-1, arg0, id, arg2, 5.0f);
+            AudioWithName(-1, player, id, id2, 5.0f);
             break;
         default:
             if (good_wiz_state <= 2) {
@@ -510,13 +510,13 @@ void AudioHelp(s32 arg0, s32 id, s32 arg2) {
             if (id == 0x1003D) {
                 f = 1.0f;
             }
-            AudioWithName(-1, arg0, 0x20010, id, f);
+            AudioWithName(-1, player, 0x20010, id, f);
             break;
         case 0x2000F:
-            AudioWithName(-1, arg0, id, arg2, 5.0f);
+            AudioWithName(-1, player, id, id2, 5.0f);
             break;
         case 0x1002C:
-            AudioWithName(-1, arg0, id, arg2, 5.0f);
+            AudioWithName(-1, player, id, id2, 5.0f);
             break;
         default:
             if (good_wiz_state <= 2) {
@@ -527,27 +527,27 @@ void AudioHelp(s32 arg0, s32 id, s32 arg2) {
     }
 }
 
-s32 AudioGainedLevel(s32 arg0, s32 arg1, s32 arg2) {
+s32 AudioGainedLevel(s32 player, s32 character, s32 level) {
     s32 id;
 
-    if (arg2 >= 99) {
+    if (level >= 99) {
         id = 0x1003F;
     } else {
-        id = lvl_snd[arg1][arg2 / 10 - 1];
+        id = lvl_snd[character][level / 10 - 1];
     }
-    AudioWithName(-1, arg0, id, -1, 5.0f);
+    AudioWithName(-1, player, id, -1, 5.0f);
     return id;
 }
 
-void AudioKey(s32 arg0) {
-    sndFxPlayEx(0x25, pantab[arg0], 0x7F, 0x42);
+void AudioKey(s32 player) {
+    sndFxPlayEx(0x25, pantab[player], 0x7F, 0x42);
 }
 
-void AudioPickupRune(s32 arg0) {
+void AudioPickupRune(s32 player) {
     f32 volScale;
     f32 t;
 
-    sndFxPlayEx(0x28, pantab[arg0], 0x7F, 0x28);
+    sndFxPlayEx(0x28, pantab[player], 0x7F, 0x28);
     volScale = 0.5f;
     t = AudioGetSoundVol(0x28) - 1.0;
     sMusicFadeCur = gGameTime + t;
@@ -562,30 +562,30 @@ void AudioPickupRune(s32 arg0) {
 }
 
 
-void AudioPickupSpecial(s32 arg0, s32 arg1, u32 arg2) {
-    s32 snd = pantab[arg0];
+void AudioPickupSpecial(s32 player, s32 subtype, u32 flags) {
+    s32 snd = pantab[player];
     s32 id = 0x27;
     s32 vol = 0x7F;
 
-    switch (arg1) {
+    switch (subtype) {
     case 15:
         id = 0x26;
         break;
     case 6:
-        if (arg2 & 0x200000) {
+        if (flags & 0x200000) {
             id = 0x29;
         }
         break;
     case 9:
-        if (arg2 & 1) {
+        if (flags & 1) {
             id = 0x58;
-        } else if (arg2 & 0x100) {
+        } else if (flags & 0x100) {
             id = 0x56;
             vol = 0xB4;
-        } else if (arg2 & 0x200) {
+        } else if (flags & 0x200) {
             id = 0x54;
             vol = 0xB4;
-        } else if (arg2 & 0x400) {
+        } else if (flags & 0x400) {
             id = 0x5E;
         }
         break;
@@ -594,78 +594,78 @@ void AudioPickupSpecial(s32 arg0, s32 arg1, u32 arg2) {
 }
 
 
-void AudioPickupGold(s32 arg0, s32 arg1) {
+void AudioPickupGold(s32 player, s32 value) {
     s32 id = 0x26;
-    s32 snd = pantab[arg0];
+    s32 snd = pantab[player];
     if (gCurWorldIdx == 0xC) {
-        switch (arg1) {
+        switch (value) {
         case 50:
-            id = bronze[arg0];
+            id = bronze[player];
             break;
         case 100:
-            id = silver[arg0];
+            id = silver[player];
             break;
         case 500:
         default:
-            id = gold[arg0];
+            id = gold[player];
             break;
         }
     }
     sndFxPlayEx(id, snd, 0x7F, 0x42);
 }
 
-void AudioPickup(s32 arg0) {
-    sndFxPlayEx(0x26, pantab[arg0], 0x7F, 0x42);
+void AudioPickup(s32 player) {
+    sndFxPlayEx(0x26, pantab[player], 0x7F, 0x42);
 }
 
 
-void AudioOpenChest(f32 *arg0) {
-    sndFxPlay3DAtten(0x2C, arg0, 0x7F, 0x40);
+void AudioOpenChest(f32 *pos) {
+    sndFxPlay3DAtten(0x2C, pos, 0x7F, 0x40);
 }
 
-s32 AudioDoor(f32 *arg0, s32 arg1) {
-    s32 id = snd_gate[gCurWorldIdx][arg1];
+s32 AudioDoor(f32 *pos, s32 subtype) {
+    s32 id = snd_gate[gCurWorldIdx][subtype];
     s32 ret = id;
     if (id >= 0) {
-        ret = sndFxPlay3DAtten(ret, arg0, 0x7F, 0x40);
+        ret = sndFxPlay3DAtten(ret, pos, 0x7F, 0x40);
     }
     return ret;
 }
 
-void AudioBridgeOpen(f32 *arg0) {
+void AudioBridgeOpen(f32 *pos) {
     s32 id = snd_bridge_close[gCurWorldIdx];
     if (level_intro_state != 0 || wave_end_state != 0) {
         return;
     }
     if (id >= 0) {
-        sndFxPlay3D(id, arg0, 0xE0, 0x44);
+        sndFxPlay3D(id, pos, 0xE0, 0x44);
     }
 }
 
-void AudioBridgeClose(f32 *arg0) {
+void AudioBridgeClose(f32 *pos) {
     s32 id = snd_bridge_open[gCurWorldIdx];
     if (level_intro_state != 0 || wave_end_state != 0) {
         return;
     }
     if (id >= 0) {
-        sndFxPlay3D(id, arg0, 0xE0, 0x1E);
+        sndFxPlay3D(id, pos, 0xE0, 0x1E);
     }
 }
 
 
-void AudioWorldObjectMotion(f32 *arg0, s32 arg1) {
-    s32 id = snd_trap[arg1][gCurWorldIdx];
+void AudioWorldObjectMotion(f32 *pos, s32 trap) {
+    s32 id = snd_trap[trap][gCurWorldIdx];
     if (level_intro_state != 0 || wave_end_state != 0) {
         return;
     }
     if (gBossType < 0 && id >= 0) {
-        sndFxPlay3D(id, arg0, 0xE0, 0x1E);
+        sndFxPlay3D(id, pos, 0xE0, 0x1E);
     }
 }
 
 
-void AudioPlayerExit(f32 *arg0) {
-    sndFxPlay3D(4, arg0, 0x7F, 9);
+void AudioPlayerExit(f32 *pos) {
+    sndFxPlay3D(4, pos, 0x7F, 9);
 }
 
 
@@ -729,13 +729,13 @@ void AudioBuzzer(void) {
 }
 
 
-void AudioThunderHammer(s32 arg0) {
-    sndFxPlay3D(0x50, gPlayers[arg0].col_pos, 0xE0, 0x28);
+void AudioThunderHammer(s32 player) {
+    sndFxPlay3D(0x50, gPlayers[player].col_pos, 0xE0, 0x28);
 }
 
 
-void AudioLevitatedown(s32 arg0) {
-    sndFxPlay3D(0x59, gPlayers[arg0].col_pos, 0xE0, 0x28);
+void AudioLevitatedown(s32 player) {
+    sndFxPlay3D(0x59, gPlayers[player].col_pos, 0xE0, 0x28);
 }
 
 
@@ -744,30 +744,30 @@ void AudioUnshrink(void) {
 }
 
 
-void AudioUngrow(s32 arg0) {
-    sndFxPlay3D(0x57, gPlayers[arg0].col_pos, 0xE0, 0x28);
+void AudioUngrow(s32 player) {
+    sndFxPlay3D(0x57, gPlayers[player].col_pos, 0xE0, 0x28);
 }
 
 
-void AudioUnpojo(s32 arg0) {
-    sndFxPlay3D(0x63, gPlayers[arg0].col_pos, 0xE0, 0x28);
+void AudioUnpojo(s32 player) {
+    sndFxPlay3D(0x63, gPlayers[player].col_pos, 0xE0, 0x28);
 }
 
 
-void AudioSplash(f32 *arg0) {
-    sndFxPlay3DAtten(0x24, arg0, 0xB4, 0x78);
+void AudioSplash(f32 *pos) {
+    sndFxPlay3DAtten(0x24, pos, 0xB4, 0x78);
 }
 
-void AudioExitAnim(s32 arg0, f32 *arg1) {
+void AudioExitAnim(s32 stop, f32 *pos) {
     s32 p;
 
-    if (arg0 == 0) {
+    if (stop == 0) {
         if (AudioSoundExists(3) == 0) {
-            sndFxPlay3DTracked(3, arg1, 0xE0, 0x76);
+            sndFxPlay3DTracked(3, pos, 0xE0, 0x76);
         }
         p = AudioMaskByEvent(0x76);
         if (p != 0) {
-            AudioSetTrackPan(p, AudioAng(arg1));
+            AudioSetTrackPan(p, AudioAng(pos));
         }
     } else {
         AudioKillBySound(3);
@@ -775,84 +775,84 @@ void AudioExitAnim(s32 arg0, f32 *arg1) {
 }
 
 
-s32 AudioElevator(s32 arg0, f32 *arg1, s32 arg2) {
+s32 AudioElevator(s32 state, f32 *pos, s32 type) {
     s32 id;
     s32 ret = 0;
     s32 id2;
     s32 t;
 
-    if (arg0 < 0) {
+    if (state < 0) {
         t = AudioMaskByEvent(0x73);
         if (t != 0) {
             AudioKillMask(t);
         }
         return 0;
     }
-    if (arg2 < 0 || (u32)arg2 >= 6U) {
+    if (type < 0 || (u32)type >= 6U) {
         return 0;
     }
-    t = elev_sound[arg2].move;
-    id2 = elev_sound[arg2].stop;
+    t = elev_sound[type].move;
+    id2 = elev_sound[type].stop;
     id = t;
     if (t < 0 || id2 < 0) {
         return 0;
     }
     if (level_intro_state != 0 || wave_end_state != 0) {
-        arg0 = 0;
+        state = 0;
     }
-    if (arg0 == 0) {
+    if (state == 0) {
         if (AudioSoundExists(id) != 0) {
             ret = 1;
         } else {
-            sndFxPlay3DTracked(id, arg1, 0xE0, 0x73);
+            sndFxPlay3DTracked(id, pos, 0xE0, 0x73);
             ret = 2;
         }
         id = AudioMaskByEvent(0x73);
         if (id != 0) {
-            AudioSetTrackPan(id, AudioAng(arg1));
+            AudioSetTrackPan(id, AudioAng(pos));
         }
     } else if (AudioSoundExists(id) != 0) {
         AudioKillBySound(id);
-        if (arg0 >= 2) {
-            sndFxPlay3D(id2, arg1, 0xE0, 0x44);
+        if (state >= 2) {
+            sndFxPlay3D(id2, pos, 0xE0, 0x44);
         }
     }
     return ret;
 }
 
-void AudioRotator(s32 arg0, f32 *arg1) {
+void AudioRotator(s32 state, f32 *pos) {
     s32 id = snd_rotate[gCurWorldIdx];
     s32 id2 = snd_rotate_stop[gCurWorldIdx];
 
     if (level_intro_state != 0 || wave_end_state != 0) {
-        arg0 = 0;
+        state = 0;
     }
-    if (arg0 == 0) {
+    if (state == 0) {
         if (AudioSoundExists(id) == 0) {
-            sndFxPlay3DTracked(id, arg1, 0xE0, 0x72);
+            sndFxPlay3DTracked(id, pos, 0xE0, 0x72);
         }
         id = AudioMaskByEvent(0x72);
         if (id != 0) {
-            AudioSetTrackPan(id, AudioAng(arg1));
+            AudioSetTrackPan(id, AudioAng(pos));
         }
     } else {
         AudioKillBySound(id);
-        if (arg0 >= 2) {
-            sndFxPlay3D(id2, arg1, 0xE0, 0);
+        if (state >= 2) {
+            sndFxPlay3D(id2, pos, 0xE0, 0);
         }
     }
 }
 
-s32 AudioLeafFall(f32 *arg0) {
+s32 AudioLeafFall(f32 *pos) {
     s32 id = snd_plantbreak[gCurWorldIdx];
     s32 ret = id;
     if (id >= 0) {
-        ret = sndFxPlay3DAtten(ret, arg0, 0xE0, 0x12);
+        ret = sndFxPlay3DAtten(ret, pos, 0xE0, 0x12);
     }
     return ret;
 }
 
-void AudioRockFall(f32 *arg0) {
+void AudioRockFall(f32 *pos) {
     s32 id = snd_break[gCurWorldIdx];
 
     if (gCurWorldIdx == 6 && gCurLevelIdx == 1) {
@@ -861,46 +861,46 @@ void AudioRockFall(f32 *arg0) {
         id = 0x32000D;
     }
     if (id >= 0) {
-        sndFxPlay3DAtten(id, arg0, 0xE0, 0x12);
+        sndFxPlay3DAtten(id, pos, 0xE0, 0x12);
     }
 }
 
 
-void AudioTentacle(f32 *arg0) {
-    sndFxPlay3DAtten(0x250001, arg0, 0xE0, 0x32);
+void AudioTentacle(f32 *pos) {
+    sndFxPlay3DAtten(0x250001, pos, 0xE0, 0x32);
 }
 
 
-void AudioBarrelExplode(f32 *arg0) {
+void AudioBarrelExplode(f32 *pos) {
     s32 id = snd_barrel_explo[gCurWorldIdx];
     s32 sfx = id;
 
     if (id >= 0) {
-        sndFxPlay3DAtten(sfx, arg0, 0xE0, 0x55);
+        sndFxPlay3DAtten(sfx, pos, 0xE0, 0x55);
     }
 }
 
-void AudioPoisonBarrel(f32 *arg0) {
+void AudioPoisonBarrel(f32 *pos) {
     s32 id = snd_barrel_gas[gCurWorldIdx];
     s32 sfx = id;
 
     if (id >= 0) {
-        sndFxPlay3DAtten(sfx, arg0, 0xE0, 0x55);
+        sndFxPlay3DAtten(sfx, pos, 0xE0, 0x55);
     }
 }
 
-void AudioWoodBarrel(f32 *arg0) {
+void AudioWoodBarrel(f32 *pos) {
     s32 id = snd_barrel_wood[gCurWorldIdx];
     s32 sfx = id;
 
     if (id >= 0) {
-        sndFxPlay3DAtten(sfx, arg0, 0xE0, 0x55);
+        sndFxPlay3DAtten(sfx, pos, 0xE0, 0x55);
     }
 }
 
 
-void AudioSuicideBomb(f32 *arg0) {
-    sndFxPlay3DAtten(0x38, arg0, 0xE0, 0x32);
+void AudioSuicideBomb(f32 *pos) {
+    sndFxPlay3DAtten(0x38, pos, 0xE0, 0x32);
 }
 
 
@@ -920,7 +920,7 @@ static inline void PlayLevelSfx(f32 *pos) {
         }
     }
 }
-void AudioEffect(s32 id, f32 *arg0) {
+void AudioEffect(s32 id, f32 *pos) {
     s32 sfx;
     s32 vol;
     s32 pitch;
@@ -943,7 +943,7 @@ void AudioEffect(s32 id, f32 *arg0) {
         pitch = 0xE;
         break;
     case 5:
-        PlayLevelSfx(arg0);
+        PlayLevelSfx(pos);
         break;
     case 6:
         sfx = 0x3F;
@@ -989,16 +989,16 @@ void AudioEffect(s32 id, f32 *arg0) {
         break;
     }
     if (sfx >= 0) {
-        sndFxPlay3DAtten(sfx, arg0, vol, pitch);
+        sndFxPlay3DAtten(sfx, pos, vol, pitch);
     }
 }
 
 
-void AudioItSwap(f32 *arg0) {
-    sndFxPlay3D(0x3A, arg0, 0xB4, 0x14);
+void AudioItSwap(f32 *pos) {
+    sndFxPlay3D(0x3A, pos, 0xB4, 0x14);
 }
 
-void AudioDemonFireBall(f32 *arg0) {
+void AudioDemonFireBall(f32 *pos) {
     s32 id = 0x260027;
     if (gCurWorldIdx == 3) {
         id = 0x270032;
@@ -1009,7 +1009,7 @@ void AudioDemonFireBall(f32 *arg0) {
     if (gCurWorldIdx == 6) {
         id = 0x38001F;
     }
-    sndFxPlay3DAtten(id, arg0, 0x7F, 0x32);
+    sndFxPlay3DAtten(id, pos, 0x7F, 0x32);
 }
 
 void AudioSuicideYellKill(void) {
@@ -1017,43 +1017,43 @@ void AudioSuicideYellKill(void) {
     AudioKillBySound(0x37);
 }
 
-void AudioSuicideYell(f32 *arg0) {
-    sndFxPlay3DAtten(0x37, arg0, 0xE0, 0x34);
+void AudioSuicideYell(f32 *pos) {
+    sndFxPlay3DAtten(0x37, pos, 0xE0, 0x34);
 }
 
 
-void AudioGolemSwing(f32 *arg0) {
-    sndFxPlay3DAtten(sMusicSlot2, arg0, 0xE0, 0xC);
+void AudioGolemSwing(f32 *pos) {
+    sndFxPlay3DAtten(sMusicSlot2, pos, 0xE0, 0xC);
 }
 
 
-void AudioGolemBorn(f32 *arg0) {
-    sndFxPlay3D(sMusicSlot1, arg0, 0xE0, 0xD);
+void AudioGolemBorn(f32 *pos) {
+    sndFxPlay3D(sMusicSlot1, pos, 0xE0, 0xD);
 }
 
 
-void AudioEnemyShootFireball(f32 *arg0) {
-    sndFxPlay3DAtten(0x32, arg0, 0x7F, 0x7E);
+void AudioEnemyShootFireball(f32 *pos) {
+    sndFxPlay3DAtten(0x32, pos, 0x7F, 0x7E);
 }
 
-void AudioEnemyShootArrow(f32 *arg0) {
-    sndFxPlay3DAtten(0x30, arg0, 0x7F, 0x7E);
+void AudioEnemyShootArrow(f32 *pos) {
+    sndFxPlay3DAtten(0x30, pos, 0x7F, 0x7E);
 }
 
-void AudioEnemyWeaponHit(s32 arg0, f32 *arg1) {
-    sndFxPlay3DAtten(0x3C, arg1, 0x7F, 0x78);
+void AudioEnemyWeaponHit(s32 unused, f32 *pos) {
+    sndFxPlay3DAtten(0x3C, pos, 0x7F, 0x78);
 }
 
 
-void AudioEnemyHurt(s32 *arg0, s32 arg1) {
+void AudioEnemyHurt(s32 *e, s32 play_effects) {
     s32 idx;
     s32 id;
 
-    idx = sActiveTrackId[*arg0];
+    idx = sActiveTrackId[*e];
     if (idx >= 0) {
-        if (arg1 == 1) {
-            if (((Enemy *)arg0)->org_lvl >= 2) {
-                if (((Enemy *)arg0)->damage_count <= 1) {
+        if (play_effects == 1) {
+            if (((Enemy *)e)->org_lvl >= 2) {
+                if (((Enemy *)e)->damage_count <= 1) {
                     id = sBossSnd624[idx];
                 } else {
                     id = sBossSnd644[idx];
@@ -1061,10 +1061,10 @@ void AudioEnemyHurt(s32 *arg0, s32 arg1) {
             } else {
                 id = sBossSnd5E4[idx];
             }
-            sndFxPlay3DAtten(id, ((Enemy *)arg0)->objgrp.worldmat[3], 0xE0, 0x23);
+            sndFxPlay3DAtten(id, ((Enemy *)e)->objgrp.worldmat[3], 0xE0, 0x23);
         } else {
-            if (((Enemy *)arg0)->org_lvl >= 2) {
-                if (((Enemy *)arg0)->damage_count <= 1) {
+            if (((Enemy *)e)->org_lvl >= 2) {
+                if (((Enemy *)e)->damage_count <= 1) {
                     id = sBossSnd664[idx];
                 } else {
                     id = sBossSnd684[idx];
@@ -1072,49 +1072,49 @@ void AudioEnemyHurt(s32 *arg0, s32 arg1) {
             } else {
                 id = sBossSnd604[idx];
             }
-            sndFxPlay3DAtten(id, ((Enemy *)arg0)->objgrp.worldmat[3], 0xE0, 0x5F);
+            sndFxPlay3DAtten(id, ((Enemy *)e)->objgrp.worldmat[3], 0xE0, 0x5F);
         }
     }
 }
 
 
-void AudioEnemyDies(s32 *arg0, s32 arg1) {
+void AudioEnemyDies(s32 *e, s32 play_effects) {
     s32 idx;
     s32 id;
 
-    idx = sActiveTrackId[*arg0];
+    idx = sActiveTrackId[*e];
     if (idx >= 0) {
-        if (arg1 == 1) {
-            id = ((Enemy *)arg0)->org_lvl >= 2 ? sBossSnd584[idx] : sBossSnd564[idx];
-            sndFxPlay3DAtten(id, ((Enemy *)arg0)->objgrp.worldmat[3], 0xE0, 0x19);
+        if (play_effects == 1) {
+            id = ((Enemy *)e)->org_lvl >= 2 ? sBossSnd584[idx] : sBossSnd564[idx];
+            sndFxPlay3DAtten(id, ((Enemy *)e)->objgrp.worldmat[3], 0xE0, 0x19);
         } else {
-            if (((Enemy *)arg0)->org_lvl >= 2) {
+            if (((Enemy *)e)->org_lvl >= 2) {
                 id = sBossSnd5C4[idx];
             } else {
                 id = sBossSnd5A4[idx];
             }
-            sndFxPlay3DAtten(id, ((Enemy *)arg0)->objgrp.worldmat[3], 0xE0, 0x55);
+            sndFxPlay3DAtten(id, ((Enemy *)e)->objgrp.worldmat[3], 0xE0, 0x55);
         }
     }
 }
 
-void AudioEnemyWalk(s32 *arg0) {
-    switch (arg0[0]) {
+void AudioEnemyWalk(s32 *e) {
+    switch (e[0]) {
     case 0x1D:
     case 0x20:
-        sndFxPlay3DAtten(sMusicSlot0, (f32 *)((u8 *)arg0 + 0x34), 0x7F, 0x1C);
+        sndFxPlay3DAtten(sMusicSlot0, (f32 *)((u8 *)e + 0x34), 0x7F, 0x1C);
         break;
     }
 }
 
-void AudioEnemyBite(s32 *arg0) {
+void AudioEnemyBite(s32 *e) {
     s32 idx;
     s32 id;
 
-    idx = sActiveTrackId[*arg0];
+    idx = sActiveTrackId[*e];
     if (idx >= 0) {
-        id = ((Enemy *)arg0)->org_lvl >= 2 ? sBossSnd6C4[idx] : sBossSnd6A4[idx];
-        sndFxPlay3DAtten(id, ((Enemy *)arg0)->objgrp.worldmat[3], 0xB4, 0x4B);
+        id = ((Enemy *)e)->org_lvl >= 2 ? sBossSnd6C4[idx] : sBossSnd6A4[idx];
+        sndFxPlay3DAtten(id, ((Enemy *)e)->objgrp.worldmat[3], 0xB4, 0x4B);
     }
 }
 
@@ -1139,19 +1139,19 @@ static inline s32 FindBossSpeechSound(void) {
     return AudioFindSound(sSpeechNameBuf, -1, 1);
 }
 
-void AudioSetupBossStreams(s32 arg0, char *name) {
+void AudioSetupBossStreams(s32 idx, char *name) {
     char first[32];
     char second[32];
-    s32 slot = gLevelEnemyIds[arg0];
+    s32 slot = gLevelEnemyIds[idx];
     s32 count;
     s32 variant;
     char *death = "DIE";
 
     if (slot >= 0) {
         if (name == NULL || *name == 0) {
-            arg0 = -1;
+            idx = -1;
         }
-        sActiveTrackId[slot] = arg0;
+        sActiveTrackId[slot] = idx;
         variant = 0;
         switch (slot) {
         case 29:
@@ -1202,7 +1202,7 @@ void AudioSetupBossStreams(s32 arg0, char *name) {
         case 24:
         case 25:
         case 26:
-            if (gLevelEnemyVariant[arg0] >= 10 || gBossType >= 0) {
+            if (gLevelEnemyVariant[idx] >= 10 || gBossType >= 0) {
                 sprintf(first, "%s2", name);
                 sprintf(second, "%s2", name);
                 count = 2;
@@ -1226,46 +1226,46 @@ void AudioSetupBossStreams(s32 arg0, char *name) {
         }
 
         sprintf(sSpeechNameBuf, "S_%s%sCLOSE", first, death);
-        sBossSnd564[arg0] = FindBossSpeechSound();
+        sBossSnd564[idx] = FindBossSpeechSound();
         sprintf(sSpeechNameBuf, "S_%s%sCLOSE", second, death);
-        sBossSnd584[arg0] = FindBossSpeechSound();
+        sBossSnd584[idx] = FindBossSpeechSound();
         sprintf(sSpeechNameBuf, "S_%s%sFAR", first, death);
-        sBossSnd5A4[arg0] = FindBossSpeechSound();
+        sBossSnd5A4[idx] = FindBossSpeechSound();
         sprintf(sSpeechNameBuf, "S_%s%sFAR", second, death);
-        sBossSnd5C4[arg0] = FindBossSpeechSound();
+        sBossSnd5C4[idx] = FindBossSpeechSound();
         if (count < 2) {
             sprintf(sSpeechNameBuf, "S_%sHITCLOSE", first);
-            sBossSnd5E4[arg0] = FindBossSpeechSound();
+            sBossSnd5E4[idx] = FindBossSpeechSound();
             sprintf(sSpeechNameBuf, "S_%sHITFAR", first);
-            sBossSnd604[arg0] = FindBossSpeechSound();
+            sBossSnd604[idx] = FindBossSpeechSound();
         }
         if (count != 0) {
             sprintf(sSpeechNameBuf, "S_%sHIT1CLOSE", second);
-            sBossSnd624[arg0] = FindBossSpeechSound();
+            sBossSnd624[idx] = FindBossSpeechSound();
             sprintf(sSpeechNameBuf, "S_%sHIT2CLOSE", second);
-            sBossSnd644[arg0] = FindBossSpeechSound();
+            sBossSnd644[idx] = FindBossSpeechSound();
             sprintf(sSpeechNameBuf, "S_%sHIT1FAR", second);
-            sBossSnd664[arg0] = FindBossSpeechSound();
+            sBossSnd664[idx] = FindBossSpeechSound();
             sprintf(sSpeechNameBuf, "S_%sHIT2FAR", second);
-            sBossSnd684[arg0] = FindBossSpeechSound();
+            sBossSnd684[idx] = FindBossSpeechSound();
         } else {
             sprintf(sSpeechNameBuf, "S_%sHITCLOSE", second);
-            sBossSnd624[arg0] = FindBossSpeechSound();
-            sBossSnd644[arg0] = sBossSnd624[arg0];
+            sBossSnd624[idx] = FindBossSpeechSound();
+            sBossSnd644[idx] = sBossSnd624[idx];
             sprintf(sSpeechNameBuf, "S_%sHITFAR", second);
-            sBossSnd664[arg0] = FindBossSpeechSound();
-            sBossSnd684[arg0] = sBossSnd664[arg0];
+            sBossSnd664[idx] = FindBossSpeechSound();
+            sBossSnd684[idx] = sBossSnd664[idx];
         }
         if (variant == 2) {
             sprintf(sSpeechNameBuf, "S_%sSTRIKE", first);
-            sBossSnd6A4[arg0] = FindBossSpeechSound();
+            sBossSnd6A4[idx] = FindBossSpeechSound();
             sprintf(sSpeechNameBuf, "S_%sSTRIKE", second);
-            sBossSnd6C4[arg0] = FindBossSpeechSound();
+            sBossSnd6C4[idx] = FindBossSpeechSound();
         } else if (variant == 1) {
             sprintf(sSpeechNameBuf, "S_%sBITE", first);
-            sBossSnd6A4[arg0] = FindBossSpeechSound();
+            sBossSnd6A4[idx] = FindBossSpeechSound();
             sprintf(sSpeechNameBuf, "S_%sBITE", second);
-            sBossSnd6C4[arg0] = FindBossSpeechSound();
+            sBossSnd6C4[idx] = FindBossSpeechSound();
         }
     }
 }
@@ -1299,71 +1299,71 @@ void AudioVolSfx(s32 arg0) {
 }
 
 
-void AudioClick(s32 arg0, s32 arg1) {
-    s32 val = pantab[arg0];
-    sndFxPlayEx(snd_click[arg1], val, 0x7F, 0x7D);
+void AudioClick(s32 player, s32 idx) {
+    s32 val = pantab[player];
+    sndFxPlayEx(snd_click[idx], val, 0x7F, 0x7D);
 }
 
-void AudioClick2(s32 arg0, s32 arg1) {
-    s32 val = pantab[arg0];
-    sndFxPlayEx(snd_click2[arg1], val, 0x7F, 0x7D);
+void AudioClick2(s32 player, s32 idx) {
+    s32 val = pantab[player];
+    sndFxPlayEx(snd_click2[idx], val, 0x7F, 0x7D);
 }
 
 
-void AudioWeaponHitBarrel(f32 *arg0) {
-    sndFxPlay3DAtten(0x3C, arg0, 0x7F, 0x78);
+void AudioWeaponHitBarrel(f32 *pos) {
+    sndFxPlay3DAtten(0x3C, pos, 0x7F, 0x78);
 }
 
-void AudioWeaponReflect(s32 arg0, f32 *arg1) {
+void AudioWeaponReflect(s32 unused, f32 *pos) {
     if (gGameTime >= 1.0 + sMusicVolPrev) {
-        sndFxPlay3DAtten(0x41, arg1, 0x7F, 0x28);
+        sndFxPlay3DAtten(0x41, pos, 0x7F, 0x28);
         sMusicVolPrev = gGameTime;
     }
 }
 
 
-void AudioWalk(s32 arg0, s32 arg1, s32 arg2) {
-    s32 id = snd_walk[arg1][arg2];
+void AudioWalk(s32 player, s32 variant, s32 kind) {
+    s32 id = snd_walk[variant][kind];
 
-    sndFxPlay3DAtten(id, gPlayers[arg0].pos, 0x7F, 0x7D);
+    sndFxPlay3DAtten(id, gPlayers[player].pos, 0x7F, 0x7D);
 }
 
-void AudioPotion(s32 arg0, f32 *arg1, s32 arg2) {
-    sndFxPlay3D(snd_potion[arg2][arg0], arg1, 0x7F, 0xF);
+void AudioPotion(s32 player, f32 *pos, s32 kind) {
+    sndFxPlay3D(snd_potion[kind][player], pos, 0x7F, 0xF);
 }
 
-void AudioDamageTile(f32 *arg0, s32 arg1) {
+void AudioDamageTile(f32 *pos, s32 type) {
     s32 id;
 
-    if (arg1 < 7) {
-        id = snd_hazard[gCurWorldIdx][arg1];
+    if (type < 7) {
+        id = snd_hazard[gCurWorldIdx][type];
         if (id == 0x260027 && gBossType == 0x22) {
             id = 0x2E0009;
         }
         if (id >= 0) {
             if (id == 0x250002 || id == 0x28002E) {
-                sndFxPlay3D(id, arg0, 0xB4, 0x32);
+                sndFxPlay3D(id, pos, 0xB4, 0x32);
             } else {
-                sndFxPlay3D(id, arg0, 0x7F, 0x32);
+                sndFxPlay3D(id, pos, 0x7F, 0x32);
             }
         }
     }
 }
 
 
-void AudioPlayerXray(s32 arg0) {
-    sndFxPlay3D(0x51, gPlayers[arg0].col_pos, 0x7F, 0x3C);
+void AudioPlayerXray(s32 player) {
+    sndFxPlay3D(0x51, gPlayers[player].col_pos, 0x7F, 0x3C);
 }
 
 
-void AudioPlayerHalo(s32 arg0) {
-    sndFxPlay3D(0x52, gPlayers[arg0].col_pos, 0xE0, 0x3C);
+void AudioPlayerHalo(s32 player) {
+    sndFxPlay3D(0x52, gPlayers[player].col_pos, 0xE0, 0x3C);
 }
 
 
-void AudioHeartBeat(s32 arg0) {
-    f32 v = gPlayers[arg0].health;
-    s32 snd = pantab[arg0];
+void AudioHeartBeat(s32 player) {
+    f32 v = gPlayers[player].health;
+    s32 snd = pantab[player];
 
     if (v <= 10.0) {
         sndFxPlayEx(0, snd, 0xCA, 9);
@@ -1376,11 +1376,11 @@ void AudioHeartBeat(s32 arg0) {
     }
 }
 
-void AudioPlayerDies(s32 arg0) {
+void AudioPlayerDies(s32 player) {
     Player *p;
     s32 id;
 
-    p = &gPlayers[arg0];
+    p = &gPlayers[player];
     if (p->state == 1) {
         sndFxPlay3D(1, p->pos, 0x7F, 8);
         id = snd_dievox[p->char_type];
@@ -1392,50 +1392,50 @@ void AudioPlayerDies(s32 arg0) {
 }
 
 
-void AudioPlayerHit(s32 arg0, s32 arg1) {
-    if (gPlayers[arg0].state == 1) {
-        sndFxPlay3D(snd_dmg[arg1][arg0], gPlayers[arg0].pos, 0x7F, 0x4A);
+void AudioPlayerHit(s32 player, s32 kind) {
+    if (gPlayers[player].state == 1) {
+        sndFxPlay3D(snd_dmg[kind][player], gPlayers[player].pos, 0x7F, 0x4A);
     }
 }
 
-s32 AudioBossKey(f32 *arg0) {
+s32 AudioBossKey(f32 *pos) {
     s32 id = snd_bosskey[gCurWorldIdx];
     s32 ret = id;
     if (id >= 0) {
-        ret = sndFxPlay3D(ret, arg0, 0xE0, 6);
+        ret = sndFxPlay3D(ret, pos, 0xE0, 6);
     }
     return ret;
 }
 
 
-void AudioTurboDefense(s32 arg0) {
-    sndFxPlay3D(5, gPlayers[arg0].effectpos, 0x7F, 0x13);
+void AudioTurboDefense(s32 player) {
+    sndFxPlay3D(5, gPlayers[player].effectpos, 0x7F, 0x13);
 }
 
 
-void AudioGauntletR(s32 arg0) {
-    sndFxPlay3D(0x5D, gPlayers[arg0].col_pos, 0xE0, 0x28);
+void AudioGauntletR(s32 player) {
+    sndFxPlay3D(0x5D, gPlayers[player].col_pos, 0xE0, 0x28);
 }
 
 
-void AudioGauntletL(s32 arg0) {
-    sndFxPlay3D(0x5C, gPlayers[arg0].col_pos, 0xE0, 0x28);
+void AudioGauntletL(s32 player) {
+    sndFxPlay3D(0x5C, gPlayers[player].col_pos, 0xE0, 0x28);
 }
 
 
-void AudioMask(s32 arg0) {
-    sndFxPlay3D(0x5B, gPlayers[arg0].col_pos, 0xE0, 0x28);
+void AudioMask(s32 player) {
+    sndFxPlay3D(0x5B, gPlayers[player].col_pos, 0xE0, 0x28);
 }
 
 
-void AudioHorn(s32 arg0) {
-    sndFxPlay3D(0x5A, gPlayers[arg0].col_pos, 0xE0, 0x28);
+void AudioHorn(s32 player) {
+    sndFxPlay3D(0x5A, gPlayers[player].col_pos, 0xE0, 0x28);
 }
 
 
-void AudioPlayerBreath(s32 arg0) {
+void AudioPlayerBreath(s32 player) {
     s32 id;
-    u32 flags = gPlayers[arg0].flags;
+    u32 flags = gPlayers[player].flags;
     if (flags & 0x10) {
         id = 0x47;
     } else if (flags & 0x20) {
@@ -1445,20 +1445,20 @@ void AudioPlayerBreath(s32 arg0) {
     } else {
         return;
     }
-    sndFxPlay3D(id, gPlayers[arg0].col_pos, 0xE0, 0x28);
+    sndFxPlay3D(id, gPlayers[player].col_pos, 0xE0, 0x28);
 }
 
-void AudioPlayerTurbo(s32 arg0, s32 arg1, s32 arg2) {
-    u32 flags = gPlayers[arg0].flags;
-    s32 type = gPlayers[arg0].char_type;
-    f32 *slot = gPlayers[arg0].pos;
+void AudioPlayerTurbo(s32 player, s32 stage, s32 idx) {
+    u32 flags = gPlayers[player].flags;
+    s32 type = gPlayers[player].char_type;
+    f32 *slot = gPlayers[player].pos;
 
     if (flags & 0x400) {
         sndFxPlay3D(0x5F, slot, 0xE0, 0x10);
     } else {
-        switch (arg1) {
+        switch (stage) {
         case 0:
-            sndFxPlay3D(snd_turboA[type][arg2], slot, 0xE0, 0x13);
+            sndFxPlay3D(snd_turboA[type][idx], slot, 0xE0, 0x13);
             break;
         case 1:
             sndFxPlay3D(snd_turboB[type], slot, 0xE0, 0x11);
@@ -1471,50 +1471,50 @@ void AudioPlayerTurbo(s32 arg0, s32 arg1, s32 arg2) {
 }
 
 
-void AudioPlayerEatSFX(s32 arg0) {
-    s32 flags = gPlayers[arg0].atts_damagetype;
+void AudioPlayerEatSFX(s32 player) {
+    s32 flags = gPlayers[player].atts_damagetype;
 
     if (flags & 0x580000) {
-        sndFxPlay3DAtten(0x42, gPlayers[arg0].pos, 0x7F, 0x28);
+        sndFxPlay3DAtten(0x42, gPlayers[player].pos, 0x7F, 0x28);
         return;
     }
     switch (flags & 0xF) {
     case 1:
-        sndFxPlay3DAtten(0x44, gPlayers[arg0].pos, 0x7F, 0x28);
+        sndFxPlay3DAtten(0x44, gPlayers[player].pos, 0x7F, 0x28);
         break;
     case 2:
-        sndFxPlay3DAtten(0x46, gPlayers[arg0].pos, 0x7F, 0x28);
+        sndFxPlay3DAtten(0x46, gPlayers[player].pos, 0x7F, 0x28);
         break;
     case 3:
-        sndFxPlay3DAtten(0x45, gPlayers[arg0].pos, 0x7F, 0x28);
+        sndFxPlay3DAtten(0x45, gPlayers[player].pos, 0x7F, 0x28);
         break;
     case 4:
-        sndFxPlay3DAtten(0x43, gPlayers[arg0].pos, 0x7F, 0x28);
+        sndFxPlay3DAtten(0x43, gPlayers[player].pos, 0x7F, 0x28);
         break;
     default:
-        sndFxPlay3DAtten(snd_throw[gPlayers[arg0].char_type], gPlayers[arg0].pos, 0x7F, 0x2A);
+        sndFxPlay3DAtten(snd_throw[gPlayers[player].char_type], gPlayers[player].pos, 0x7F, 0x2A);
         break;
     }
 }
 
 
-void AudioPlayerStolen(s32 arg0, s32 index) {
+void AudioPlayerStolen(s32 player, s32 index) {
     Player *p;
     s32 vol;
 
-    p = &gPlayers[arg0];
+    p = &gPlayers[player];
     if (!(p->flags & 0x400) && snd_stolen[p->char_type] >= 0) {
         vol = AudioAng(p->pos);
         sndFxQueAdd(snd_stolen[p->char_type], 0xC0, vol, 0x6E, -1.0f, 1.0f);
     }
 }
 
-void AudioPlayerSeverePain(s32 arg0) {
+void AudioPlayerSeverePain(s32 player) {
     Player *p;
     s32 id;
     s32 vol;
 
-    p = &gPlayers[arg0];
+    p = &gPlayers[player];
     id = snd_poison[p->char_type];
     if (id >= 0) {
         vol = AudioAng(p->pos);
@@ -1530,35 +1530,35 @@ static inline Player *PlayerByIndex(s32 i) {
     return &gPlayers[i];
 }
 
-void AudioPlayerEatFood(s32 arg0, s32 arg1) {
-    Player *p = PlayerByIndex(arg0);
+void AudioPlayerEatFood(s32 player, s32 kind) {
+    Player *p = PlayerByIndex(player);
     s32 vol;
 
     if ((s32)RandInt(4) == 0) {
         if (!(p->flags & 0x400)) {
-            if (snd_eat[p->char_type][arg1] >= 0) {
+            if (snd_eat[p->char_type][kind] >= 0) {
                 vol = AudioAng(p->pos);
-                sndFxQueAdd(snd_eat[p->char_type][arg1], 0xC0, vol, 0x42, -1.0f, 1.0f);
+                sndFxQueAdd(snd_eat[p->char_type][kind], 0xC0, vol, 0x42, -1.0f, 1.0f);
             }
         }
     } else {
-        arg1 = snd_eatsfx[p->char_type];
-        if (arg1 >= 0) {
+        kind = snd_eatsfx[p->char_type];
+        if (kind >= 0) {
             vol = AudioAng(p->pos);
             if (p->flags & 0x400) {
-                arg1 = 0x61;
+                kind = 0x61;
             }
-            sndFxQueAdd(arg1, 0xC0, vol, 0x42, -1.0f, 1.0f);
+            sndFxQueAdd(kind, 0xC0, vol, 0x42, -1.0f, 1.0f);
         }
     }
 }
 
-void AudioPlayerPoison(s32 arg0) {
+void AudioPlayerPoison(s32 player) {
     Player *p;
     s32 sound;
     s32 id;
 
-    p = &gPlayers[arg0];
+    p = &gPlayers[player];
     if (p->state == 1 && !(p->shield_flags & 0x10000)) {
         id = sound = snd_die[p->char_type];
         if (sound >= 0) {
@@ -1571,12 +1571,12 @@ void AudioPlayerPoison(s32 arg0) {
 }
 
 
-void AudioPlayerPain(s32 arg0) {
+void AudioPlayerPain(s32 player) {
     Player *p;
     s32 id;
     s32 vol;
 
-    p = &gPlayers[arg0];
+    p = &gPlayers[player];
     if (p->state == 1) {
         vol = AudioAng(p->pos);
         id = snd_pain[p->char_type][RandInt(4)];
@@ -1612,24 +1612,24 @@ s32 AudioSecretChar(void) {
     return 0x3B0025;
 }
 
-void DoAudioTallySFX(s32 arg0) {
-    if (arg0 < 0 || arg0 > 10) {
+void DoAudioTallySFX(s32 count) {
+    if (count < 0 || count > 10) {
         return;
     }
-    sndFxPlayHandle(snd_count[arg0], 0xE0, arg0 + 0x15);
+    sndFxPlayHandle(snd_count[count], 0xE0, count + 0x15);
 }
 
 
-void AudioNumRunesFound(s32 arg0) {
+void AudioNumRunesFound(s32 count) {
     s32 id;
 
-    if (arg0 > 0) {
-        if (arg0 == 1) {
+    if (count > 0) {
+        if (count == 1) {
             if (good_wiz_state <= 2) {
                 sndFxQueAddEx(1, 0x10030, 0xE0, 0x7F, 2, -1.0f, -1.0f);
             }
-        } else if (arg0 <= 0xC) {
-            id = snd_rune[arg0 - 2];
+        } else if (count <= 0xC) {
+            id = snd_rune[count - 2];
             if (good_wiz_state <= 2) {
                 sndFxQueAddEx(1, id, 0xE0, 0x7F, 2, -1.0f, -1.0f);
             }
@@ -1641,13 +1641,13 @@ void AudioNumRunesFound(s32 arg0) {
 }
 
 
-void AudioCountDown(s32 arg0) {
+void AudioCountDown(s32 on) {
     s32 id;
     s32 snd;
 
     snd = id = snd_tally[gNextLevelWorld];
     if (id >= 0) {
-        if (arg0 != 0) {
+        if (on != 0) {
             if (AudioSoundExists(snd) == 0) {
                 sndFxPlay3DTracked(snd, 0, 0xE0, 0x7B);
             }
@@ -1695,78 +1695,78 @@ void AudioEnterNextStage(void) {
 }
 
 
-void AudioWaitToExit(s32 arg0) {
+void AudioWaitToExit(s32 pidx) {
     s32 id = (gCurWorldIdx == 0xD) ? 0x30014 : 0x2000C;
     s32 player = -1;
 
-    AudioWithName(player, arg0, id, -1, 5.0f);
+    AudioWithName(player, pidx, id, -1, 5.0f);
 }
 
-void AudioHeroicEffort(s32 arg0) {
-    s32 vol = pantab[arg0];
+void AudioHeroicEffort(s32 player) {
+    s32 vol = pantab[player];
 
     if (good_wiz_state <= 2) {
         sndFxQueAddEx(1, 0x10001, 0xE0, vol, 2, -1.0f, 3.0f);
     }
 }
 
-void AudioSuchBravery(s32 arg0) {
-    s32 vol = pantab[arg0];
+void AudioSuchBravery(s32 player) {
+    s32 vol = pantab[player];
 
     if (good_wiz_state <= 2) {
         sndFxQueAddEx(1, 0x10000, 0xE0, vol, 2, -1.0f, 3.0f);
     }
 }
 
-void AudioRuneGetCloser(f32 *arg0) {
-    s32 vol = AudioAng(arg0);
+void AudioRuneGetCloser(f32 *pos) {
+    s32 vol = AudioAng(pos);
 
     if (good_wiz_state <= 2) {
         sndFxQueAddEx(1, 0x20033, 0xE0, vol, 2, -1.0f, 3.0f);
     }
 }
 
-void AudioRuneIsNear(f32 *arg0) {
-    s32 vol = AudioAng(arg0);
+void AudioRuneIsNear(f32 *pos) {
+    s32 vol = AudioAng(pos);
 
     if (good_wiz_state <= 2) {
         sndFxQueAddEx(1, 0x20034, 0xE0, vol, 2, -1.0f, 3.0f);
     }
 }
 
-void AudioNeedFood(s32 arg0, s32 arg1) {
-    switch (arg0) {
+void AudioNeedFood(s32 level, s32 player) {
+    switch (level) {
     default:
     case 0:
-        AudioWithName(-1, arg1, 0x10004, -1, 2.0f);
+        AudioWithName(-1, player, 0x10004, -1, 2.0f);
         break;
     case 1:
-        AudioWithName(-1, arg1, 0x10005, -1, 1.0f);
+        AudioWithName(-1, player, 0x10005, -1, 1.0f);
         break;
     case 2:
-        AudioWithName(-1, arg1, 0x10003, -1, 1.0f);
+        AudioWithName(-1, player, 0x10003, -1, 1.0f);
         break;
     case 3:
-        AudioWithName(-1, arg1, 0x20000, -1, 0.5f);
+        AudioWithName(-1, player, 0x20000, -1, 0.5f);
         break;
     }
 }
 
-void AudioWelcome(s32 arg0, s32 arg1) {
-    s32 vol = pantab[arg0];
+void AudioWelcome(s32 player, s32 withName) {
+    s32 vol = pantab[player];
 
-    if (arg1 != 0) {
-        AudioWithName(0xC0084, arg0, -1, -1, 10.0f);
+    if (withName != 0) {
+        AudioWithName(0xC0084, player, -1, -1, 10.0f);
     } else if (good_wiz_state <= 2) {
         sndFxQueAddEx(1, 0xC0084, 0xE0, vol, 2, -1.0f, 10.0f);
     }
 }
 
-void AudioWelcomeBack(s32 arg0, s32 arg1) {
-    s32 vol = pantab[arg0];
+void AudioWelcomeBack(s32 player, s32 withName) {
+    s32 vol = pantab[player];
 
-    if (arg1 != 0) {
-        AudioWithName(0xC0083, arg0, -1, -1, 10.0f);
+    if (withName != 0) {
+        AudioWithName(0xC0083, player, -1, -1, 10.0f);
     } else if (good_wiz_state <= 2) {
         sndFxQueAddEx(1, 0xC0083, 0xE0, vol, 2, -1.0f, 10.0f);
     }
@@ -1779,29 +1779,29 @@ static inline f32 AudioNameQueAdd(s32 id, s32 vol, f32 f) {
     return sndFxQueAddEx(1, id, 0xE0, vol, 2, -1.0f, f);
 }
 
-void AudioWithName(s32 arg0, s32 arg1, s32 arg2, s32 arg3, f32 f) {
+void AudioWithName(s32 first, s32 player, s32 after, s32 after2, f32 f) {
     s32 type;
     s32 kind;
     s32 vol;
     s32 id1;
     s32 id2;
     
-    vol = pantab[arg1];
-    type = gPlayers[arg1].character;
-    kind = gPlayers[arg1].class_id;
-    if (gPlayers[arg1].flags & 0x400) {
+    vol = pantab[player];
+    type = gPlayers[player].character;
+    kind = gPlayers[player].class_id;
+    if (gPlayers[player].flags & 0x400) {
         id1 = -1;
-        id2 = (arg0 != -1) ? 0x1002A : 0x1002B;
+        id2 = (first != -1) ? 0x1002A : 0x1002B;
     } else if (sCurSelectTrack != 0) {
-        id1 = (arg0 != -1) ? sNameE[kind] : sNameF[kind];
-        id2 = (arg0 != -1) ? sNameG[kind][type] : sNameH[kind][type];
+        id1 = (first != -1) ? sNameE[kind] : sNameF[kind];
+        id2 = (first != -1) ? sNameG[kind][type] : sNameH[kind][type];
     } else {
-        id1 = (arg0 != -1) ? sNameA[kind] : sNameB[kind];
-        id2 = (arg0 != -1) ? sNameC[kind][type] : sNameD[kind][type];
+        id1 = (first != -1) ? sNameA[kind] : sNameB[kind];
+        id2 = (first != -1) ? sNameC[kind][type] : sNameD[kind][type];
     }
 
-    if (arg0 >= 0) {
-        f = AudioNameQueAdd(arg0, vol, f);
+    if (first >= 0) {
+        f = AudioNameQueAdd(first, vol, f);
         if (f) {
             f = -1.0f;
         } else {
@@ -1824,16 +1824,16 @@ void AudioWithName(s32 arg0, s32 arg1, s32 arg2, s32 arg3, f32 f) {
             return;
         }
     }
-    if (arg2 >= 0) {
-        f = AudioNameQueAdd(arg2, vol, f);
+    if (after >= 0) {
+        f = AudioNameQueAdd(after, vol, f);
         if (f) {
             f = -1.0f;
         } else {
             return;
         }
     }
-    if (arg3 >= 0) {
-        AudioNameQueAdd(arg3, vol, f);
+    if (after2 >= 0) {
+        AudioNameQueAdd(after2, vol, f);
     }
 }
 
@@ -1864,13 +1864,13 @@ void InitNameAudio(void) {
     }
 }
 
-void AudioFootstep(s32 arg0) {
+void AudioFootstep(s32 step) {
     s32 id;
 
-    if (arg0 == 0) {
+    if (step == 0) {
         id = 0x19;
     } else {
-        id = (arg0 & 1) ? 0x18 : 0x17;
+        id = (step & 1) ? 0x18 : 0x17;
     }
     sndFxPlay3D(id, 0, 0x7F, 4);
 }
@@ -1930,7 +1930,7 @@ void AudioStopAll(u32 mask) {
 }
 
 
-s32 AudioSecretProc(s32 arg0, f32* arg1, s32 arg2, s32 *arg3, s32 *arg4, f32 farg0) {
+s32 AudioSecretProc(s32 id, f32* pos, s32 flags, s32 *tid, s32 *track, f32 volume) {
     f32 f;
     s32 result;
     s32 vol;
@@ -1938,10 +1938,10 @@ s32 AudioSecretProc(s32 arg0, f32* arg1, s32 arg2, s32 *arg3, s32 *arg4, f32 far
     s32 n;
     f32 scale;
 
-    if (arg0 < 0) {
+    if (id < 0) {
         return 0;
     }
-    scale = 224.0f * farg0;
+    scale = 224.0f * volume;
     vol = scale * gCurLevel->soundvol;
     if (sumnerSpeechActive() != 0 || gTriggerCameraState != 0 || time_stop_active != 0) {
         vol = 0x10;
@@ -1962,33 +1962,33 @@ s32 AudioSecretProc(s32 arg0, f32* arg1, s32 arg2, s32 *arg3, s32 *arg4, f32 far
             }
             vol = n;
         }
-        if (arg2 & 2) {
+        if (flags & 2) {
             pan = 3;
         }
         result = 1;
-        if (*arg4 != 0 && !(*arg4 & AudioMaskBySound(arg0))) {
-            *arg4 = 0;
+        if (*track != 0 && !(*track & AudioMaskBySound(id))) {
+            *track = 0;
         }
-        if (*arg4 == 0) {
-            if (*arg3 == 0) {
-                *arg3 = sndFxPlay3DTracked(arg0, arg1, vol, pan);
+        if (*track == 0) {
+            if (*tid == 0) {
+                *tid = sndFxPlay3DTracked(id, pos, vol, pan);
                 result = 3;
             }
-            if (*arg3 != 0) {
-                *arg4 = AudioMaskByInstance(*arg3);
-                if (*arg4 & (*arg4 - 1)) {
-                    FatalErrorf("ITEM-SOUND 0x%08x TID %d **BAD** TRACK %08x\n", arg0, *arg3, *arg4);
+            if (*tid != 0) {
+                *track = AudioMaskByInstance(*tid);
+                if (*track & (*track - 1)) {
+                    FatalErrorf("ITEM-SOUND 0x%08x TID %d **BAD** TRACK %08x\n", id, *tid, *track);
                 }
                 result = 2;
             }
         }
-        if (*arg4 != 0) {
-            arg0 = AudioAng(arg1);
-            AudioSetTrackVolSfx(*arg4, vol);
-            AudioSetTrackPan(*arg4, arg0);
+        if (*track != 0) {
+            id = AudioAng(pos);
+            AudioSetTrackVolSfx(*track, vol);
+            AudioSetTrackPan(*track, id);
         }
-        if (arg2 & 1) {
-            f = 1.0 - 0.5 * farg0;
+        if (flags & 1) {
+            f = 1.0 - 0.5 * volume;
             scale = 0.5f;
             sMusicFadeCur = gGameTime + scale;
             if (f < 0.0) {
@@ -2002,31 +2002,31 @@ s32 AudioSecretProc(s32 arg0, f32* arg1, s32 arg2, s32 *arg3, s32 *arg4, f32 far
         }
         return result;
     }
-    *arg3 = 0;
-    *arg4 = 0;
-    AudioKillBySound(arg0);
+    *tid = 0;
+    *track = 0;
+    AudioKillBySound(id);
     return 0;
 }
 
-void AudioPlayEvt101IfIdle(f32* arg0) {
+void AudioPlayEvt101IfIdle(f32* pos) {
     if (AudioSoundExists(0x65) == 0) {
-        sndFxPlay3D(0x65, arg0, 0x7F, 0x16);
+        sndFxPlay3D(0x65, pos, 0x7F, 0x16);
     }
 }
 
 
-void AudioPlayEvt101(f32* arg0) {
-    sndFxPlay3D(0x65, arg0, 0x7F, 0x16);
+void AudioPlayEvt101(f32* pos) {
+    sndFxPlay3D(0x65, pos, 0x7F, 0x16);
 }
 
 
-void AudioPlayEvt104(f32* arg0) {
-    sndFxPlay3D(0x68, arg0, 0xE0, 0xC);
+void AudioPlayEvt104(f32* pos) {
+    sndFxPlay3D(0x68, pos, 0xE0, 0xC);
 }
 
 
-void AudioPlayEvt103(f32* arg0) {
-    sndFxPlay3D(0x67, arg0, 0xE0, 0xD);
+void AudioPlayEvt103(f32* pos) {
+    sndFxPlay3D(0x67, pos, 0xE0, 0xD);
 }
 
 void AudioPlayEvt102(void) {
@@ -2034,44 +2034,44 @@ void AudioPlayEvt102(void) {
     AudioKillBySound(0x66);
 }
 
-void AudioPlayEvt102Follow(f32* arg0, s32 player) {
+void AudioPlayEvt102Follow(f32* pos, s32 player) {
     s32 p;
 
     if (AudioSoundExists(0x66) == 0) {
-        sndFxPlay3DTracked(0x66, arg0, 0x7F, 0x6F);
+        sndFxPlay3DTracked(0x66, pos, 0x7F, 0x6F);
     }
     p = AudioMaskByEvent(0x6F);
     if (p != 0) {
-        AudioSetTrackPan(p, AudioAng(arg0));
+        AudioSetTrackPan(p, AudioAng(pos));
     }
 }
 
-void AudioBuildStreamName(char *arg0, s32 arg1) {
-    sprintf(sStreamNameBuf, "%s", arg0);
+void AudioBuildStreamName(char *name, s32 track) {
+    sprintf(sStreamNameBuf, "%s", name);
     strcat(sStreamNameBuf, ".ads");
-    AudioStreamPlay(sAudioVolMusic & 0xFFFF, 0, arg1);
+    AudioStreamPlay(sAudioVolMusic & 0xFFFF, 0, track);
 }
 
 
-void AudioClampMusicVol(f32 farg0, f32 farg1) {
+void AudioClampMusicVol(f32 time, f32 scale) {
 
-    sMusicFadeCur = gGameTime + farg0;
-    if (farg1 < 0.0) {
-        farg1 = 0.0f;
-    } else if (farg1 < 0.2) {
-        farg1 = 0.2f;
-    } else if (farg1 > 1.0) {
-        farg1 = 1.0f;
+    sMusicFadeCur = gGameTime + time;
+    if (scale < 0.0) {
+        scale = 0.0f;
+    } else if (scale < 0.2) {
+        scale = 0.2f;
+    } else if (scale > 1.0) {
+        scale = 1.0f;
     }
-    sMusicVolScale = farg1;
+    sMusicVolScale = scale;
 }
 
 
-void AudioSetEvt1(s32 arg0) {
+void AudioSetEvt1(s32 vol) {
     s32 temp = AudioMaskByEvent(1);
 
     if (temp != 0) {
-        AudioSetTrackVolMusic(temp, arg0);
+        AudioSetTrackVolMusic(temp, vol);
     }
 }
 
@@ -2127,12 +2127,12 @@ void MapMusicStart(void) {
     }
 }
 
-void AudioSelect(s32 arg0) {
-    if (sCurSelectTrack != arg0) {
+void AudioSelect(s32 track) {
+    if (sCurSelectTrack != track) {
         if (sCurSelectTrack == 0) {
             AudioRegisterNameBanks("SELECT", 0);
         }
-        switch (arg0) {
+        switch (track) {
         case 1:
             sndFxPlayHandle(0xC0000, sAudioVolMusic, 1);
             break;
@@ -2141,7 +2141,7 @@ void AudioSelect(s32 arg0) {
             AudioKillBySound(0xC0000);
             break;
         }
-        sCurSelectTrack = arg0;
+        sCurSelectTrack = track;
     }
 }
 
@@ -2209,13 +2209,13 @@ void BGMusicStart(void) {
 }
 
 
-void AudioRegisterNameBanks(char *arg0, s32 arg1) {
+void AudioRegisterNameBanks(char *levelBank, s32 async) {
     char buf[16];
     s32 i;
-    s32 mode = arg1 ? 2 : 1;
+    s32 mode = async ? 2 : 1;
     Player* p;
 
-    if (arg1 == 0) {
+    if (async == 0) {
         sndFxQueEmpty();
     }
     for (i = 0; i < 4; i++) {
@@ -2225,13 +2225,13 @@ void AudioRegisterNameBanks(char *arg0, s32 arg1) {
             AudioBankLoadName(buf, player_desc_uc[p->char_type], mode);
         }
     }
-    AudioBankLoadName("LEVELS", arg0, mode);
+    AudioBankLoadName("LEVELS", levelBank, mode);
     if (gCurWorldIdx == 0xD) {
         AudioBankLoadName("VOICE2", "TOWAMB", mode);
     } else {
         AudioBankLoadName("VOICE2", "VOICE2", mode);
     }
-    if (arg1 == 0) {
+    if (async == 0) {
         while (AudioSysUpdate(1) != 0) {
             serve_busy(-1);
         }

@@ -40,27 +40,27 @@ extern s32 sel_vmumsg_dy;
 extern s8 letter[4];
 
 void reset_sel_menu(void);
-s32 GetBossNumRunes(s32 arg0);
-s32 GetBossBeatFlag(s32 arg0);
+s32 GetBossNumRunes(s32 boss);
+s32 GetBossBeatFlag(s32 boss);
 s32 do_player_select(void);
-s32 LimitSeltype(Player *arg0, s32 arg1, s32 arg2);
-void init_player_change(s32 arg0, s32 arg1);
+s32 LimitSeltype(Player *p, s32 sel, s32 step);
+void init_player_change(s32 player, s32 character);
 void do_sel_menu(s32 player, s32 type);
-s32 setup_file_entries(Player *arg0, s32 arg1);
-s32 verify_vmu_file_ok(Player *arg0, s32 arg1);
+s32 setup_file_entries(Player *pl, s32 allowEmpty);
+s32 verify_vmu_file_ok(Player *pl, s32 file);
 void setup_vmu_entries(void);
 void setup_sel_menu(s32 id, s32 type);
-void sel_set_inactive(s32 arg0);
-s32 sel_set_choice(s32 arg0, s32 mode);
-s32 other_players_next_level(s32 arg0);
+void sel_set_inactive(s32 player);
+s32 sel_set_choice(s32 player, s32 mode);
+s32 other_players_next_level(s32 player);
 s32 check_active_players(void);
 s32 SelectLoadDone(void);
 void SelectLoadStart(void);
 void update_class_attr(s32 player);
 void update_class_spec(s32 player);
 void init_player_select(s32 mode);
-void hide_select_blits(s32 arg0, s32 arg1);
-void setup_tex(s32 a, s32 b, s32 flags, s32 arg3, const char *fmt, ...);
+void hide_select_blits(s32 player, s32 all);
+void setup_tex(s32 a, s32 b, s32 flags, s32 hide, const char *fmt, ...);
 s32 serve_blits(s32 player);
 
 #ifdef __cplusplus

@@ -27,22 +27,22 @@
 
 
 /* Defined at the end of this file. */
-s32 ItemDefValid(void *item);
-s32 PlayerItemState(s32 player, void *item);
+s32 item_is_powerup(void *item);
+s32 player_owns_item(s32 player, void *item);
 /* This file. */
 s32 do_shop(void);
 s32 shop_show_final_stats(Player *p);
 s32 shop_show_lv(Player *pl, s32 final);
-s32 show_piles(s32 arg0);
-s32 show_gold(s32 arg0);
+s32 show_piles(s32 pidx);
+s32 show_gold(s32 player);
 void init_piles(s32 player);
 void shop_setup(void);
-void init_shop(s32 arg0);
-s32 do_shopping_8009AA48(s32 player);
+void init_shop(s32 from_menu);
+s32 do_shopping(s32 player);
 s32 write_shop_menu(s32 player, s32 speed);
 void calc_shop_ypos(s32 player);
 void ShopLoadData(void);
-s32 calculate_player_shopping_parameters_8009C0F0(s32 player, ShopItem *item);
+s32 calculate_player_shopping_parameters(s32 player, ShopItem *item);
 
 /* .sdata 0x80343E00-0x80343E18 */
 s32 shop_dim_dy = 0x40;
@@ -104,7 +104,7 @@ ShopPair shop_powerup_map[64] = { {0,0}, {0,0}, {0x5,0x200000}, {0,0}, {0,0}, {0
 
 #define shop_player_blits ((void *(*)[6])shop_player_blits)
 
-static inline void HideSprites_800988A4(s32 i) {
+static inline void hide_piles(s32 i) {
     void **spr = shop_player_blits[i];
     if (spr[0] != NULL) {
         mbBlitInit3414((MBBlit *)spr[0], 1);
@@ -117,7 +117,7 @@ static inline void HideSprites_800988A4(s32 i) {
     }
 }
 
-static inline void PushItem_800988A4(s32 i) {
+static inline void init_gold_pile(s32 i) {
     Player *pl = &gPlayers[i];
     s32 k;
     for (k = 0; k < 3; k++) {
@@ -129,7 +129,7 @@ static inline void PushItem_800988A4(s32 i) {
     pile_maxy[i][k] = pl->gold;
 }
 
-static inline void FreeAll_800988A4(s32 i) {
+static inline void remove_shop_player_blits(s32 i) {
     u32 j;
     s32 k;
     void **spr = shop_player_blits[i];
@@ -189,8 +189,8 @@ s32 do_shop(void) {
                         p->shop_dmagic = 0.0f;
                         p->shop_dspeed = 0.0f;
                         if (shop_from_menu != 0) {
-                            HideSprites_800988A4(i);
-                            PushItem_800988A4(i);
+                            hide_piles(i);
+                            init_gold_pile(i);
                             p->shop_x = 6;
                         } else {
                             p->shop_x++;
@@ -202,7 +202,7 @@ s32 do_shop(void) {
                         if (show_gold(i) == 0) {
                             if (PlayerControl[p->index].edges & 0x2000000) {
                                 AudioCursorSelect();
-                                HideSprites_800988A4(i);
+                                hide_piles(i);
                                 p->shop_x = 4;
                                 p->shop_sub = 0;
                             }
@@ -220,12 +220,12 @@ s32 do_shop(void) {
                         }
                         break;
                     case 5:
-                        PushItem_800988A4(i);
+                        init_gold_pile(i);
                         p->shop_x++;
                         break;
                     case 6:
                         if (shop_from_menu == 2) {
-                            FreeAll_800988A4(i);
+                            remove_shop_player_blits(i);
                             p->shop_x = 9;
                             break;
                         }
@@ -243,8 +243,8 @@ s32 do_shop(void) {
                         /* fallthrough */
                     case 7:
                         show_piles(i);
-                        if (do_shopping_8009AA48(i) != 0) {
-                            FreeAll_800988A4(i);
+                        if (do_shopping(i) != 0) {
+                            remove_shop_player_blits(i);
                             p->shop_x++;
                         }
                         break;
@@ -627,7 +627,7 @@ s32 shop_show_lv(Player *pl, s32 final)
     return 0;
 }
 
-s32 show_piles(s32 arg0) {
+s32 show_piles(s32 pidx) {
     Player *player;
     s32 val;
     s32 i;
@@ -641,22 +641,22 @@ s32 show_piles(s32 arg0) {
     s32 ret;
 
     row = pile_type;
-    player = &gPlayers[arg0];
+    player = &gPlayers[pidx];
     step = gFrameTicks + (gFrameTicks >> 1);
     ret = 1;
     range = PILE_BOTY - PILE_TOPY - PILE_MINY;
     for (i = 0; i < 3; i++) {
-        if (row[arg0][i] == 0) {
+        if (row[pidx][i] == 0) {
             break;
         }
     }
-    obj = (u32)shop_player_blits[arg0][0];
+    obj = (u32)shop_player_blits[pidx][0];
     if (obj == 0) {
         return 1;
     }
     val = player->gold;
-    target = PILE_MINY + val * range / (pile_maxy[arg0][i] + 1);
-    cur = pile_cury[arg0][i];
+    target = PILE_MINY + val * range / (pile_maxy[pidx][i] + 1);
+    cur = pile_cury[pidx][i];
     if (val == 0) {
         mbBlitInit3414((MBBlit *)obj, 1);
     } else {
@@ -674,7 +674,7 @@ s32 show_piles(s32 arg0) {
         mbBlitCalcY((MBBlit *)obj, PILE_BOTY - cur);
         mbBlitProject((MBBlit *)obj, 0, cur);
         mbBlitSetupVerts((MBBlit *)obj, 0.0f, 1.0f, 0.0f, f);
-        pile_cury[arg0][i] = cur;
+        pile_cury[pidx][i] = cur;
     }
     return ret;
 }
@@ -692,7 +692,7 @@ typedef struct {
     s32 label_y[4];     /* pile_ypos */
 } ShopTables;
 
-s32 show_gold(s32 arg0) {
+s32 show_gold(s32 player) {
     char buf[32];
     s32 y;
     u32 step;
@@ -709,15 +709,15 @@ s32 show_gold(s32 arg0) {
 
     step = gFrameTicks;
     step += step >> 1;
-    y = t->center_x[arg0];
+    y = t->center_x[player];
     done = 0;
-    x = t->left_x[arg0];
+    x = t->left_x[player];
     for (i = 0; i < 3; i++) {
         s32 n;
 
-        obj = shop_player_blits[arg0][*(pIdx = &pile_type[arg0][i])];
-        pCur = &pile_cury[arg0][i];
-        max = pile_maxy[arg0][i];
+        obj = shop_player_blits[player][*(pIdx = &pile_type[player][i])];
+        pCur = &pile_cury[player][i];
+        max = pile_maxy[player][i];
         cur = *pCur;
         flag = 0;
 
@@ -744,7 +744,7 @@ s32 show_gold(s32 arg0) {
             *pCur = cur;
         }
         n = t->label_y[*pIdx];
-        sprintf(buf, "%s: %d", t->labels[*pIdx + 4], pile_val[arg0][i]);
+        sprintf(buf, "%s: %d", t->labels[*pIdx + 4], pile_val[player][i]);
         if (flag) {
             DrawGlowText(0.5f, x + 0x10, n, buf);
         } else {
@@ -764,7 +764,7 @@ s32 show_gold(s32 arg0) {
 #undef shop_parts
 
 
-static inline s32 Clamp9A0AC(s32 v, s32 lo, s32 hi) {
+static inline s32 clamp_pile(s32 v, s32 lo, s32 hi) {
     return (v < lo) ? lo : (v > hi) ? hi : v;
 }
 
@@ -785,7 +785,7 @@ void init_piles(s32 player) {
        - (p->save_backup.stats[p->character].enemies_killed + p->save_backup.stats[p->character].generators_destroyed);
     dC = p->exp - p->save_backup.atts[p->character].exp;
     cA = dA * range / (gCurLevel->shop_maxgold + 1);
-    cA = Clamp9A0AC(cA, 0x40, range);
+    cA = clamp_pile(cA, 0x40, range);
     cB = dB * range / (gCurLevel->shop_maxkills + 1);
     cB = (cB < 0x40) ? 0x40 : (cB > range) ? range : cB;
     cC = dC * range / (gCurLevel->shop_maxexp + 1);
@@ -869,17 +869,17 @@ const char sShopContinue[12] = " Continue";
 
 
 static inline s32 player_item_powerup_slot(s32 player, ShopItem *item) {
-    if (ItemDefValid(item)) {
-        return AudioFindPlayerSlot(player, shop_powerup_map[item->type].kind, shop_powerup_map[item->type].mask);
+    if (item_is_powerup(item)) {
+        return player_has_powerup(player, shop_powerup_map[item->type].kind, shop_powerup_map[item->type].mask);
     }
     return -1;
 }
 
-static inline s32 player_owns_item(s32 player, ShopItem *item) {
+static inline s32 player_owns_item_or_powerup(s32 player, ShopItem *item) {
     if (player_item_powerup_slot(player, item) >= 0) {
         return 1;
     }
-    if (PlayerItemState(player, item) >= 0) {
+    if (player_owns_item(player, item) >= 0) {
         return 1;
     }
     return 0;
@@ -894,10 +894,10 @@ static inline void set_player_shop_state(s32 player) {
     flags = player_shop_state[player];
     for (j = 1; j < shop_nitems; j++) {
         flags[j] = 0;
-        if (player_owns_item(player, item)) {
+        if (player_owns_item_or_powerup(player, item)) {
             flags[j] |= 4;
         }
-        if (calculate_player_shopping_parameters_8009C0F0(player, item)) {
+        if (calculate_player_shopping_parameters(player, item)) {
             flags[j] |= 2;
         }
         item++;
@@ -908,7 +908,7 @@ static inline void make_skiplist(s32 player) {
     s32 j;
 
     for (j = 1; j < shop_nitems; j++) {
-        if (calculate_player_shopping_parameters_8009C0F0(player, &shop_items[j]) || player_owns_item(player, &shop_items[j])) {
+        if (calculate_player_shopping_parameters(player, &shop_items[j]) || player_owns_item_or_powerup(player, &shop_items[j])) {
             shop_skiplist[player][j] = 0;
         } else {
             shop_skiplist[player][j] = 1;
@@ -1011,18 +1011,18 @@ void shop_setup(void)
   shop_did_setup = 1;
 }
 
-void init_shop(s32 arg0) {
+void init_shop(s32 from_menu) {
     s32 i;
     Player *p;
     s32 n;
-    shop_from_menu = arg0;
+    shop_from_menu = from_menu;
     gGameMode = 0x4012;
     gGameBusy = 0;
     good_wiz_exit_timer = 0;
     good_wiz_exit_now = 0;
     shop_skip_players = 0;
     shop_did_setup = 0;
-    if (arg0 != 0) {
+    if (from_menu != 0) {
         towerUpdateCurWorldObj();
         PlayersRestoreHealth();
     }
@@ -1062,23 +1062,23 @@ void init_shop(s32 arg0) {
 
 
 static inline s32 player_item_powerup_slot_copy(s32 player, ShopItem *item) {
-    if (ItemDefValid(item)) {
-        return AudioFindPlayerSlot(player, shop_powerup_map[item->type].kind, shop_powerup_map[item->type].mask);
+    if (item_is_powerup(item)) {
+        return player_has_powerup(player, shop_powerup_map[item->type].kind, shop_powerup_map[item->type].mask);
     }
     return -1;
 }
 
-static inline s32 player_owns_item_copy(s32 player, ShopItem *item) {
+static inline s32 player_owns_item_or_powerupCopy(s32 player, ShopItem *item) {
     if (player_item_powerup_slot_copy(player, item) >= 0) {
         return 1;
     }
-    if (PlayerItemState(player, item) >= 0) {
+    if (player_owns_item(player, item) >= 0) {
         return 1;
     }
     return 0;
 }
 
-static inline s32 item_is_powerup(ShopItem *item) {
+static inline s32 item_is_powerupCopy(ShopItem *item) {
     if (shop_powerup_map[item->type].kind != 0 && shop_powerup_map[item->type].mask != 0) {
         return 1;
     }
@@ -1086,8 +1086,8 @@ static inline s32 item_is_powerup(ShopItem *item) {
 }
 
 static inline s32 player_find_powerup_slot(s32 player, ShopItem *item) {
-    if (item_is_powerup(item)) {
-        return AudioFindPlayerSlot(player, shop_powerup_map[item->type].kind, shop_powerup_map[item->type].mask);
+    if (item_is_powerupCopy(item)) {
+        return player_has_powerup(player, shop_powerup_map[item->type].kind, shop_powerup_map[item->type].mask);
     }
     return -1;
 }
@@ -1104,7 +1104,7 @@ static inline void recalc_last_available_idx(s32 player, Player *p, s32 *count) 
 
     *count = 0;
     for (i = 0, item = shop_items; i < shop_nitems; i++, item++) {
-        if (p->gold >= item->price || player_owns_item_copy(player, item)) {
+        if (p->gold >= item->price || player_owns_item_or_powerupCopy(player, item)) {
             *count = i;
         }
     }
@@ -1117,16 +1117,16 @@ static inline void set_player_shop_state_copy(s32 player) {
 
     for (item = &shop_items[1], i = 1; i < shop_nitems; item++, i++) {
         player_shop_state[player][i] = 0;
-        if (player_owns_item_copy(player, item)) {
+        if (player_owns_item_or_powerupCopy(player, item)) {
             player_shop_state[player][i] |= 4;
         }
-        if (calculate_player_shopping_parameters_8009C0F0(player, item)) {
+        if (calculate_player_shopping_parameters(player, item)) {
             player_shop_state[player][i] |= 2;
         }
     }
 }
 
-s32 do_shopping_8009AA48(s32 player) {
+s32 do_shopping(s32 player) {
     s32 result = 0;
     s32 speed;
     u8 unused[0x44];
@@ -1214,7 +1214,7 @@ s32 do_shopping_8009AA48(s32 player) {
             break;
         case 2:
         default:
-            if (item_is_powerup(&shop_items[p->shop_y])) {
+            if (item_is_powerupCopy(&shop_items[p->shop_y])) {
                 clear_player_powerup_slot(p, player_find_powerup_slot(player, &shop_items[p->shop_y]));
                 sold = 1;
             }
@@ -1389,7 +1389,7 @@ s32 do_shopping_8009AA48(s32 player) {
     if (bought || sold) {
         set_player_shop_state_copy(player);
         for (i = 1; i < shop_nitems; i++) {
-            if (calculate_player_shopping_parameters_8009C0F0(player, &shop_items[i]) || player_owns_item_copy(player, &shop_items[i])) {
+            if (calculate_player_shopping_parameters(player, &shop_items[i]) || player_owns_item_or_powerupCopy(player, &shop_items[i])) {
                 shop_skiplist[player][i] = 0;
             } else {
                 shop_skiplist[player][i] = 1;
@@ -1439,21 +1439,21 @@ s32 do_shopping_8009AA48(s32 player) {
 
 
 
-static inline void SetAlpha_8009B7E0(s32 text, u32 alpha) {
+static inline void SetTextAlpha(s32 text, u32 alpha) {
     if ((u32)text != 0) {
         MBFontMsgSetAlpha((MBTextMsg *)text, alpha);
     }
 }
 
-static inline void DrawPrice_8009B7E0(s32 selected, s32 x, s32 y, s32 color, char *str, u32 alpha) {
+static inline void draw_item_price(s32 selected, s32 x, s32 y, s32 color, char *str, u32 alpha) {
     if (selected) {
         DrawGlowText(0.5f, x, y, str);
     } else {
-        SetAlpha_8009B7E0((s32)DrawTextKeepScale(x, y, 6, color, 0.5f, str), alpha);
+        SetTextAlpha((s32)DrawTextKeepScale(x, y, 6, color, 0.5f, str), alpha);
     }
 }
 
-static inline s32 DrawDesc_8009B7E0(s32 selected, s32 x, s32 y, s32 color, ShopItem *item, u32 alpha) {
+static inline s32 draw_item_desc(s32 selected, s32 x, s32 y, s32 color, ShopItem *item, u32 alpha) {
     u32 old;
     s32 h;
 
@@ -1467,7 +1467,7 @@ static inline s32 DrawDesc_8009B7E0(s32 selected, s32 x, s32 y, s32 color, ShopI
     return h;
 }
 
-static inline s32 IsSelected_8009B7E0(s32 i, Player *p) {
+static inline s32 is_selected_item(s32 i, Player *p) {
     if (i == p->shop_y) {
         return 1;
     }
@@ -1519,7 +1519,7 @@ s32 write_shop_menu(s32 player, s32 speed) {
         } else {
             color = 0;
         }
-        selected = IsSelected_8009B7E0(i, p);
+        selected = is_selected_item(i, p);
         mbBlitCalcRect((MBBlit *)obj, 0, &y, 0);
         if (y - target < -1 || y - target > 1) {
             if (speed < 0) {
@@ -1604,11 +1604,11 @@ s32 write_shop_menu(s32 player, s32 speed) {
                     ty = y + 0xC;
                 }
                 sprintf(buf, "B:%d", price);
-                DrawPrice_8009B7E0(selected, px, ty, color, buf, alpha);
+                draw_item_price(selected, px, ty, color, buf, alpha);
                 if (*flags & 4) {
                     ty = y + 0xC;
                     sprintf(buf, "S:%d", price * 3 / 4);
-                    DrawPrice_8009B7E0(selected, px, ty, color, buf, alpha);
+                    draw_item_price(selected, px, ty, color, buf, alpha);
                 }
             }
             if (visible > 0) {
@@ -1617,7 +1617,7 @@ s32 write_shop_menu(s32 player, s32 speed) {
                 y += 0xC;
             }
             if (item->desc[0] != 0) {
-                y += DrawDesc_8009B7E0(selected, -shop_cx[player], y, color, item, alpha);
+                y += draw_item_desc(selected, -shop_cx[player], y, color, item, alpha);
             }
         }
     }
@@ -1684,7 +1684,7 @@ typedef union ShopSwap32 {
     u8 b[4];
 } ShopSwap32;
 
-static inline u32 swap32_8009BF54(u32 v) {
+static inline u32 swap32(u32 v) {
     u32 out;
     u8 *src = (u8 *)&v;
     u8 *dst = (u8 *)&out;
@@ -1695,18 +1695,18 @@ static inline u32 swap32_8009BF54(u32 v) {
     return out;
 }
 
-#define TAG_8009BF54(s) (((s)[0] << 24) | ((s)[1] << 16) | ((s)[2] << 8) | (s)[3])
+#define TAG(s) (((s)[0] << 24) | ((s)[1] << 16) | ((s)[2] << 8) | (s)[3])
 
-static inline f32 swapf_8009BF54(f32 v) {
-    u32 w = swap32_8009BF54(*(u32 *)&v);
+static inline f32 swapf(f32 v) {
+    u32 w = swap32(*(u32 *)&v);
     return *(f32 *)&w;
 }
 
-static inline void swapEntry_8009BF54(ShopItem *e) {
-    e->scale = swapf_8009BF54(e->scale);
-    e->type = swap32_8009BF54(e->type);
-    e->price = swap32_8009BF54(e->price);
-    e->amount = swap32_8009BF54(e->amount);
+static inline void swap_shop_item(ShopItem *e) {
+    e->scale = swapf(e->scale);
+    e->type = swap32(e->type);
+    e->price = swap32(e->price);
+    e->amount = swap32(e->amount);
 }
 
 void ShopLoadData(void) {
@@ -1715,10 +1715,10 @@ void ShopLoadData(void) {
     s32 i;
 
     ok = MBSetupWad(&table, AllocFile("shpdata", "shop.wad"));
-    shop_items = MBGetFromWad(&table, TAG_8009BF54("ITEM"), &shop_nitems);
+    shop_items = MBGetFromWad(&table, TAG("ITEM"), &shop_nitems);
     if (ok) {
         for (i = 0; i < shop_nitems; i++) {
-            swapEntry_8009BF54(&shop_items[i]);
+            swap_shop_item(&shop_items[i]);
         }
     }
     shop_minprice = shop_items[1].price;
@@ -1726,8 +1726,8 @@ void ShopLoadData(void) {
 
 
 
-s32 calculate_player_shopping_parameters_8009C0F0(s32 arg0, ShopItem *item) {
-    Player *p = gPlayers + arg0;
+s32 calculate_player_shopping_parameters(s32 player, ShopItem *item) {
+    Player *p = gPlayers + player;
 
     if (p->gold < item->price) {
         return 0;
@@ -1776,12 +1776,12 @@ s32 calculate_player_shopping_parameters_8009C0F0(s32 arg0, ShopItem *item) {
 }
 
 
-/* Item-query helpers. Their names here are descriptive. GUESS: they are Xbox
- * item_is_powerup, player_owns_item and player_has_powerup (AudioFindPlayerSlot):
- * the first three Xbox SHOP.OBJ functions, here last and in reverse order like
- * the rest of the file, and the bodies fit those names; the Xbox bodies would
- * settle it. */
-s32 ItemDefValid(void *arg)
+/* Item-query helpers: Xbox SHOP.OBJ's item_is_powerup, player_owns_item and
+ * player_has_powerup. The file is in reverse Xbox order throughout (do_shop
+ * first ... calculate_player_shopping_parameters last); after it the Xbox
+ * list's inlined statics drop out and these three remain in that order, and
+ * item_is_powerup's body is the same as its inlined copy (item_is_powerupCopy). */
+s32 item_is_powerup(void *arg)
 {
     ShopItem *item = arg;
     s32 idx = item->type;
@@ -1792,7 +1792,7 @@ s32 ItemDefValid(void *arg)
     return 0;
 }
 
-s32 PlayerItemState(s32 pidx, void *arg)
+s32 player_owns_item(s32 pidx, void *arg)
 {
     ShopItem *item = arg;
     s32 st = item->type;
@@ -1835,7 +1835,7 @@ ret:
  * Its 0.0f is this TU's pooled .sdata2 constant (0x8034832C), which places it
  * in the shop's object. Like retail, the slot cursor stays put on an inactive
  * slot. */
-s32 AudioFindPlayerSlot(s32 pidx, s32 class_, s32 type)
+s32 player_has_powerup(s32 pidx, s32 class_, s32 type)
 {
     PlayerPowerup *slot = gPlayers[pidx].powerup;
     s32 i;

@@ -626,7 +626,7 @@ s32 PlayerHasShard(s32 arg0, s32 arg1) {
 void TowerNeedGargItemsMsg(s32 arg0, s32 arg1) {
     f32 *p = &tower_garg_mtime[arg1];
     if (*p < gGameTime) {
-        ControllerMessageBox(arg0, FindStringMessageListSub_8001FC4C(0, "NeedGargItems"), arg1, -1);
+        ControllerMessageBox(arg0, FindScrollMessage(0, "NeedGargItems"), arg1, -1);
         *p = 10.0 + gGameTime;
     }
 }
@@ -635,9 +635,9 @@ void TowerNeedCrystalsMsg(s32 arg0, s32 arg1) {
     f32 *p = &tower_door_mtime[arg1];
     if (*p < gGameTime) {
         if (gDemoMode != 0) {
-            ControllerMessageBox(arg0, FindStringMessageListSub_8001FC4C(0, "DemoClosed"), 0, -1);
+            ControllerMessageBox(arg0, FindScrollMessage(0, "DemoClosed"), 0, -1);
         } else {
-            ControllerMessageBox(arg0, FindStringMessageListSub_8001FC4C(0, "NeedCrystals"), arg1, -1);
+            ControllerMessageBox(arg0, FindScrollMessage(0, "NeedCrystals"), arg1, -1);
         }
         *p = 10.0 + gGameTime;
     }
@@ -904,7 +904,7 @@ void TowerCheckMessages(s32 arg0) {
                 }
             }
             if (best[j] == garg_item_totals[j]) {
-                s32 h = FindStringMessageListSub_8001FC4C(0, "UnlockSection");
+                s32 h = FindScrollMessage(0, "UnlockSection");
 
                 ControllerMessageBox(-1, h, j, AudioGargSpeech(j));
                 for (n = 0; n < 4; n++) {
@@ -931,7 +931,7 @@ void TowerCheckMessages(s32 arg0) {
                     }
                 }
                 if (best2[j] == tower_boss_req[j]) {
-                    s32 h = FindStringMessageListSub_8001FC4C(0, "UnlockLevel");
+                    s32 h = FindScrollMessage(0, "UnlockLevel");
 
                     ControllerMessageBox(-1, h, j, AudioCrystalSpeech(j));
                     for (n = 0; n < 4; n++) {
@@ -1370,23 +1370,23 @@ void SumnerDoSpeech(void) {
 
                 line = n;
                 if (n < 13) {
-                    snd = FindStringMessageListSub_8001FC4C(0, "NewRunes");
+                    snd = FindScrollMessage(0, "NewRunes");
                     line = 0;
                     if (sumner_plyr_sidx < 1) {
                         AudioRuneSpeech(0);
                         sumner_plyr_sidx = 1;
                     }
                 } else if (n == 13) {
-                    snd = FindStringMessageListSub_8001FC4C(0, "Rune13No");
+                    snd = FindScrollMessage(0, "Rune13No");
                     line = -1;
                 } else if (n == 25) {
-                    snd = FindStringMessageListSub_8001FC4C(0, "All12RunesNo");
+                    snd = FindScrollMessage(0, "All12RunesNo");
                     line = -1;
                 } else if (n == 26) {
-                    snd = FindStringMessageListSub_8001FC4C(0, "All12RunesYes");
+                    snd = FindScrollMessage(0, "All12RunesYes");
                     line = -1;
                 } else if (n == 36) {
-                    snd = FindStringMessageListSub_8001FC4C(0, "Rune13Yes");
+                    snd = FindScrollMessage(0, "Rune13Yes");
                     line = -1;
                 }
                 if (snd >= 0 && line == -1 && sumner_plyr_sidx < 2) {
@@ -1398,16 +1398,16 @@ void SumnerDoSpeech(void) {
 
                 line = sumner_speech_idx;
                 if (sumner_speech_idx < 9) {
-                    snd = FindStringMessageListSub_8001FC4C(0, "NewShards");
+                    snd = FindScrollMessage(0, "NewShards");
                     if (sumner_plyr_sidx < 1) {
                         AudioShardSpeech(line);
                         sumner_plyr_sidx = 1;
                     }
                 } else if (sumner_speech_idx == 15) {
-                    snd = FindStringMessageListSub_8001FC4C(0, "MoreShards");
+                    snd = FindScrollMessage(0, "MoreShards");
                     line = -1;
                 } else if (sumner_speech_idx == 16) {
-                    snd = FindStringMessageListSub_8001FC4C(0, "AllShards");
+                    snd = FindScrollMessage(0, "AllShards");
                     line = -1;
                 }
                 if (snd >= 0 && line == -1 && sumner_plyr_sidx < 2) {

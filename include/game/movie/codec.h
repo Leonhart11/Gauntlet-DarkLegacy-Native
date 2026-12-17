@@ -11,7 +11,7 @@ extern "C" {
 extern u8 *gDTextBuf;
 extern u32 gDTextInitCount;
 
-void VQYCbCrToRGB(void *arg0, u8 *p);
+void VQYCbCrToRGB(void *unused, u8 *p);
 u16 ReadU16LE(u8 *src);
 u32 ReadU32LE(u8 *src);
 u32 ReadF32LE(u8 *src);

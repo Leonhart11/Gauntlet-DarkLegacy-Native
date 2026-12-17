@@ -45,7 +45,7 @@ typedef struct BossRuneReq {
     s32 _20;
 } BossRuneReq;     /* 0x24 */
 
-void hide_select_blits(s32 arg0, s32 flag);
+void hide_select_blits(s32 player, s32 all);
 
 typedef struct StrBlock4 {
     char* s[4];
@@ -141,9 +141,9 @@ extern void* memcpy(void* dst, const void* src, unsigned long size);
 
 extern char* strcpy(char* dst, const char* src);
 void setup_sel_menu(s32 player, s32 mode);
-void init_player_change(s32 idx, s32 arg1);
-s32 setup_file_entries(Player* pl, s32 fromLoad);
-s32 verify_vmu_file_ok(Player* pl, s32 v);
+void init_player_change(s32 player, s32 character);
+s32 setup_file_entries(Player* pl, s32 allowEmpty);
+s32 verify_vmu_file_ok(Player* pl, s32 file);
 s32 other_players_next_level(s32 idx);
 void setup_vmu_entries(void);
 s32 serve_blits(s32 player);
@@ -419,7 +419,7 @@ s32 serve_blits(s32 player) {
     return count;
 }
 
-void setup_tex(s32 a, s32 b, s32 flags, s32 arg3, const char *fmt, ...) {
+void setup_tex(s32 a, s32 b, s32 flags, s32 hide, const char *fmt, ...) {
     va_list args;
     char buf[32];
     BlitEntry *e;
@@ -431,7 +431,7 @@ void setup_tex(s32 a, s32 b, s32 flags, s32 arg3, const char *fmt, ...) {
     r = MBOX_FindTexture_Err(buf, 0, 1);
     e = &sel_blits[a][b];
     mbInitBlitEntry(e->handle, r, 0);
-    mbBlitInit3414(e->handle, arg3);
+    mbBlitInit3414(e->handle, hide);
     mbBlitProject(e->handle, -1, -1);
     mbBlitUpdateEntry(e->handle, -1, flags);
     MBBlitSetAlpha(e->handle, 0);
@@ -441,25 +441,25 @@ void setup_tex(s32 a, s32 b, s32 flags, s32 arg3, const char *fmt, ...) {
 }
 
 
-void hide_select_blits(s32 arg0, s32 arg1) {
+void hide_select_blits(s32 player, s32 all) {
     s32 start;
     BlitEntry *e;
     s32 i;
     s32 j;
     s32 end;
 
-    if (arg0 < 0) {
+    if (player < 0) {
         start = 0;
         end = 3;
     } else {
-        start = end = arg0;
+        start = end = player;
     }
     for (i = start; i <= end; i++) {
         for (j = 0; j < 11; j++) {
             void *h;
             e = &sel_blits[i][j];
             if ((h = e->handle) != 0) {
-                if (arg1 != 0 || (j > 1 && j < 9)) {
+                if (all != 0 || (j > 1 && j < 9)) {
                     mbBlitInit3414(h, 1);
                 } else {
                     mbBlitInit3414(h, 0);
@@ -829,26 +829,26 @@ s32 check_active_players(void) {
 
 #include "common.h"
 
-s32 other_players_next_level(s32 arg0) {
+s32 other_players_next_level(s32 player) {
     Player *p = gPlayers;
     s32 i;
 
     for (i = 0; i < 4; i++, p++) {
-        if (i != arg0 && (p->state == 1 || p->state == 4 || p->state == 5)) {
+        if (i != player && (p->state == 1 || p->state == 4 || p->state == 5)) {
             return p->exit_dest;
         }
     }
-    return gPlayers[arg0].exit_dest;
+    return gPlayers[player].exit_dest;
 }
 
 
-s32 sel_set_choice(s32 arg0, s32 mode) {
+s32 sel_set_choice(s32 player, s32 mode) {
     OPTITEM *e;
     s32 result = -1;
     s32 i = 0;
 
     while (1) {
-        e = &sel_menu[arg0].items[i];
+        e = &sel_menu[player].items[i];
         if (e->text == NULL) {
             break;
         }
@@ -886,7 +886,7 @@ s32 sel_set_choice(s32 arg0, s32 mode) {
         case 0x3EB:
             if (gLevelBeatenWorld == 8 && gLevelBeatenLevel == 3) {
                 e->value = -1;
-            } else if (gPlayers[arg0].hidden_code != NULL && gPlayers[arg0].hidden_code != player_sumner_desc) {
+            } else if (gPlayers[player].hidden_code != NULL && gPlayers[player].hidden_code != player_sumner_desc) {
                 e->value = -1;
             } else {
                 e->value = 0;
@@ -906,8 +906,8 @@ s32 sel_set_choice(s32 arg0, s32 mode) {
 
 #include "common.h"
 
-void sel_set_inactive(s32 arg0) {
-    sel_menu[arg0].active = 0;
+void sel_set_inactive(s32 player) {
+    sel_menu[player].active = 0;
 }
 
 
@@ -1002,16 +1002,16 @@ void setup_vmu_entries(void) {
 
 #include "common.h"
 
-s32 verify_vmu_file_ok(Player *arg0, s32 arg1) {
+s32 verify_vmu_file_ok(Player *pl, s32 file) {
     s32 i;
     Player *p;
-    s32 a = arg0->sel_card_chan;
-    s32 b = arg0->sel_card_slot;
+    s32 a = pl->sel_card_chan;
+    s32 b = pl->sel_card_slot;
 
     for (i = 0; i < 4; i++) {
         p = &gPlayers[i];
-        if (p != arg0 && p->state != 0 && p->sel_card_chan == a &&
-            p->sel_card_slot == b && p->sel_file_cursor == arg1) {
+        if (p != pl && p->state != 0 && p->sel_card_chan == a &&
+            p->sel_card_slot == b && p->sel_file_cursor == file) {
             return FALSE;
         }
     }
@@ -1019,10 +1019,10 @@ s32 verify_vmu_file_ok(Player *arg0, s32 arg1) {
 }
 
 
-s32 setup_file_entries(Player *arg0, s32 arg1) {
+s32 setup_file_entries(Player *pl, s32 allowEmpty) {
     s32 n;
-    s32 a = arg0->sel_card_chan;
-    s32 b = arg0->sel_card_slot;
+    s32 a = pl->sel_card_chan;
+    s32 b = pl->sel_card_slot;
     AllDirInfo *p;
     s32 i;
     s32 failed;
@@ -1031,7 +1031,7 @@ s32 setup_file_entries(Player *arg0, s32 arg1) {
 
     failed = 1;
     count = 0;
-    if (gCardState[arg0->sel_card_chan][arg0->sel_card_slot] == 1) {
+    if (gCardState[pl->sel_card_chan][pl->sel_card_slot] == 1) {
         return -1;
     }
     if (gCardState[a][b] == 3 && gCardPresent[a][b] == 1) {
@@ -1041,27 +1041,27 @@ s32 setup_file_entries(Player *arg0, s32 arg1) {
         }
         p = &((AllDirInfo (*)[1])gCardDirSlots)[a][b];
         for (i = 0; i < n; i++) {
-            e = &sel_file_items[arg0->index][i];
+            e = &sel_file_items[pl->index][i];
             e->text = p->entries[i].name;
             e->code = i + 1000;
             e->value = 0;
             e->dy = 4;
-            if (arg1 == 0) {
+            if (allowEmpty == 0) {
                 if (strncmp(e->text, "Empty", 5) == 0) {
                     e->value = -1;
                 } else {
                     failed = 0;
                 }
             }
-            if (verify_vmu_file_ok(arg0, i) == 0) {
+            if (verify_vmu_file_ok(pl, i) == 0) {
                 e->value = -1;
             }
             if (e->value == 0) {
                 count++;
             }
         }
-        sel_file_items[arg0->index][i].text = 0;
-        if (arg1 == 0 && failed != 0) {
+        sel_file_items[pl->index][i].text = 0;
+        if (allowEmpty == 0 && failed != 0) {
             return 0;
         }
         return 1;
@@ -1434,54 +1434,54 @@ static inline s32 HasUnkF0(Player *p) {
     return 1;
 }
 
-void init_player_change(s32 arg0, s32 arg1) {
-    Player *p = &gPlayers[arg0];
+void init_player_change(s32 player, s32 character) {
+    Player *p = &gPlayers[player];
     char* saved;
     s32 flag;
 
     p->state = 3;
-    p->exit_dest = FindActiveUnk830(arg0);
+    p->exit_dest = FindActiveUnk830(player);
     saved = p->hidden_code;
-    change_player(arg0, arg1);
+    change_player(player, character);
     p->hidden_code = saved;
-    setup_tex(arg0, 2, 0, 0, "S12_WEAP_%s", player_desc_uc[arg1 & 7]);
-    mbBlitProject(sel_blits[arg0][2].handle, -1, 0x140);
+    setup_tex(player, 2, 0, 0, "S12_WEAP_%s", player_desc_uc[character & 7]);
+    mbBlitProject(sel_blits[player][2].handle, -1, 0x140);
     flag = HasUnkF0(p);
     if (p->exp == 0) {
-        AudioWelcomeBack(arg0, flag);
+        AudioWelcomeBack(player, flag);
     } else {
-        AudioWelcome(arg0, flag);
+        AudioWelcome(player, flag);
     }
 }
 
 #include "common.h"
 
-s32 LimitSeltype(Player *arg0, s32 arg1, s32 arg2) {
+s32 LimitSeltype(Player *p, s32 sel, s32 step) {
     s32 done;
 
     if (gDemoMode != 0) {
-        if (arg1 < 4) {
-            arg1 = 7;
-        } else if (arg1 > 7) {
-            arg1 = 4;
+        if (sel < 4) {
+            sel = 7;
+        } else if (sel > 7) {
+            sel = 4;
         }
     } else {
         done = 0;
         while (!done) {
-            if (arg1 > 0x10) {
-                arg1 = 0;
+            if (sel > 0x10) {
+                sel = 0;
             }
-            if (arg1 < 0) {
-                arg1 = 0x10;
+            if (sel < 0) {
+                sel = 0x10;
             }
             done = 1;
-            if (arg1 == 0x10 && !(arg0->save.class_unlock & 0x100)) {
-                arg1 += arg2;
+            if (sel == 0x10 && !(p->save.class_unlock & 0x100)) {
+                sel += step;
                 done = 0;
             }
         }
     }
-    return arg1;
+    return sel;
 }
 
 
@@ -2596,22 +2596,22 @@ s32 do_player_select(void)
 #undef boff
 #undef moff
 
-s32 GetBossBeatFlag(s32 arg0) {
+s32 GetBossBeatFlag(s32 boss) {
     s32 i;
 
     for (i = 0; i < 13; i++) {
-        if (arg0 == bossRuneReqTable[i].boss) {
+        if (boss == bossRuneReqTable[i].boss) {
             return bossRuneReqTable[i].beatFlag;
         }
     }
     return 0;
 }
 
-s32 GetBossNumRunes(s32 arg0) {
+s32 GetBossNumRunes(s32 boss) {
     s32 i;
 
     for (i = 0; i < 13; i++) {
-        if (arg0 == bossRuneReqTable[i].boss) {
+        if (boss == bossRuneReqTable[i].boss) {
             return bossRuneReqTable[i].numRunes;
         }
     }

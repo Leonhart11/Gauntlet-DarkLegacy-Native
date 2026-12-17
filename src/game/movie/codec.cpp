@@ -66,9 +66,9 @@ public:
     Codec();
     virtual ~Codec();
     virtual s32 SetFormat(s32 unused, BmpHeader* hdr) = 0;
-    virtual void SetFormatArgs(VQSetFormatArgs* arg1) = 0;
-    virtual void Decode(VQDecodeArgs* arg1) = 0;
-    virtual void DecodeAlt(VQDecodeArgs* arg1) = 0;
+    virtual void SetFormatArgs(VQSetFormatArgs* args) = 0;
+    virtual void Decode(VQDecodeArgs* args) = 0;
+    virtual void DecodeAlt(VQDecodeArgs* args) = 0;
     virtual s32 Release() = 0;
 };
 
@@ -140,7 +140,7 @@ Codec::~Codec() {
     delete data;
 }
 
-extern "C" void VQYCbCrToRGB(void* arg0, u8* p) {
+extern "C" void VQYCbCrToRGB(void* unused, u8* p) {
     f32 y, cb, cr;
     f32 r, g, b;
     s32 ir, ig, ib;

@@ -56,19 +56,19 @@ extern s32 PILE_BOTY;
 extern s32 PILE_MINY;
 
 void ShopLoadData(void);
-void init_shop(s32 arg0);
+void init_shop(s32 from_menu);
 void shop_setup(void);
 s32 do_shop(void);
-s32 do_shopping_8009AA48(s32 player);
+s32 do_shopping(s32 player);
 s32 write_shop_menu(s32 player, s32 speed);
 void calc_shop_ypos(s32 player);
-s32 calculate_player_shopping_parameters_8009C0F0(s32 arg0, ShopItem *item);
-s32 ItemDefValid(void *arg);
-s32 PlayerItemState(s32 pidx, void *arg);
-s32 AudioFindPlayerSlot(s32 pidx, s32 class_, s32 type);
+s32 calculate_player_shopping_parameters(s32 player, ShopItem *item);
+s32 item_is_powerup(void *arg);
+s32 player_owns_item(s32 pidx, void *arg);
+s32 player_has_powerup(s32 pidx, s32 class_, s32 type);
 void init_piles(s32 player);
-s32 show_piles(s32 arg0);
-s32 show_gold(s32 arg0);
+s32 show_piles(s32 pidx);
+s32 show_gold(s32 player);
 s32 shop_show_lv(Player *pl, s32 final);
 s32 shop_show_final_stats(Player *p);
 
