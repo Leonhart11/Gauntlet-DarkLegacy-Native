@@ -378,7 +378,7 @@ void PlyrSfxDoDamage(Player *pp, s32 dmgidx, f32 pframe, f32 frame, Player *part
                                 }
                                 if (e->flags & 0x1000) {
                                     if (p->streak != NULL) {
-                                        MBRemovePolyInst((PolyInstance *)p->streak);
+                                        MBRemovePolyInst(p->streak);
                                         p->streak = NULL;
                                     }
                                 }

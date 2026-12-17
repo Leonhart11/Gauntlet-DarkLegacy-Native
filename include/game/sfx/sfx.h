@@ -43,7 +43,7 @@ extern "C" {
 /* Shared engine types referenced only by pointer; defined by their own
  * subsystems. Forward declarations keep this header self-contained. */
 struct mbnode;      /* MB scene node                   */
-struct polyinst;    /* streak / poly instance          */
+struct PolyInstance; /* streak poly instance (Xbox polyinst, game/mb/mb_poly.h) */
 struct item;        /* pickup item spawned by an effect */
 struct atreeheader; /* Xbox atreeheader (0x38), defined in game/anim/atree.h */
 
@@ -238,7 +238,7 @@ typedef struct Effect {
     f32 fxfade;                /* 0xc8 fade-out time before endtime (s)   */
     s32 hit_audio;             /* 0xcc sound id played on hit             */
     s32 wall_sound;            /* 0xd0 sound id played on wall impact     */
-    struct polyinst* streak;   /* 0xd4 trailing streak poly instance      */
+    struct PolyInstance* streak; /* 0xd4 trailing streak poly instance    */
     f32 streakfwdmul;          /* 0xd8 streak forward multiplier          */
     f32 streakscale;           /* 0xdc streak width scale                 */
     struct mbnode* dmgdebug;   /* 0xe0 damage debug node                  */
@@ -267,8 +267,6 @@ typedef struct EffectInfoRow {
 
 struct item;
 struct ThrowMagicFxVec;
-struct StreakUpdateEffect;
-struct ParentedNode;
 
 /* -- module globals -- */
 extern Effect Effects[64];              /* live effect pool */
@@ -312,9 +310,9 @@ s32 InitCustomEffect(void *anim_list, char *fxdesc, s32 zmod, s32 alpha);
 s32 InitCustomEffectSub(void *anim_list, char *fxdesc, s32 zmod, s32 alpha, s32 err);
 void *SfxGetNode(s32 sfxidx);
 void SfxDeleteParented(void *parent, s32 subtree, s32 pidx);
-s32 SfxDeleteParentedSub(s32 fxidx, struct ParentedNode *parent, s32 pidx, s32 subtree);
+s32 SfxDeleteParentedSub(s32 fxidx, struct mbnode *parent, s32 pidx, s32 subtree);
 void PlaceEffectOnFloor(s32 idx, struct mbnode *mat);
-void UpdateFXStreak(struct StreakUpdateEffect *fx, f32 *fxpos);
+void UpdateFXStreak(Effect *fx, f32 *fxpos);
 s32 SfxSkipItem(struct item *ip, u32 flags, u32 dmgtype);
 
 /* starting effects */
