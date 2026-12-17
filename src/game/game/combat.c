@@ -278,15 +278,15 @@ void PlayerDamagedEnemy(Player *p, Enemy *e, s32 state, s32 damage, s32 alt) {
     }
     if (alt != 0) {
         if (damage != 0) {
-            AddExp(p->index, ene_exp_hit_alt[idx], 1);
+            AddExp(p->index, exp_killed_by_attack[idx], 1);
         } else {
-            AddExp(p->index, ene_exp_kill_alt[idx], 1);
+            AddExp(p->index, exp_damaged_by_attack[idx], 1);
         }
     } else {
         if (damage != 0) {
-            AddExp(p->index, ene_exp_hit[idx], 0);
+            AddExp(p->index, exp_killed_by_weapon[idx], 0);
         } else {
-            AddExp(p->index, ene_exp_kill[idx], 0);
+            AddExp(p->index, exp_damaged_by_weapon[idx], 0);
         }
     }
 }
@@ -320,9 +320,9 @@ void PlayerDamagedItem(Player *p, Item *item, s32 noDamage) {
             idx = 0;
         }
         if (noDamage != 0) {
-            AddExp(p->index, ene_exp_hit[idx] * 5, 0);
+            AddExp(p->index, exp_killed_by_weapon[idx] * 5, 0);
         } else {
-            AddExp(p->index, ene_exp_kill[idx] * 5, 0);
+            AddExp(p->index, exp_damaged_by_weapon[idx] * 5, 0);
         }
         break;
     case 1:
@@ -480,7 +480,7 @@ s32 MissileCollideEnemy(f32 r, f32 *from, f32 *to, f32 *hitpos, s32 owner, s32 c
     dxz2 = dx * dx + dz * dz;
     dy2 = dy * dy;
     for (i = start; i < 25; i++) {
-        p = &gEnemies[i];
+        p = &enemies[i];
         if (p->state != 1 && p->state != 6) {
             continue;
         }
@@ -943,9 +943,9 @@ s32 StartMissile(s32 player, f32 *pos, f32 *dir, u32 flags, MissileInfo *def, vo
         FatalError("ERROR: ZERO LENGTH MISSILE VEL", 0x800000);
     }
     if (player > 0) {
-        if (optionsAudioAndPrefs30.multiplayer == 1) {
+        if (GamePrefs.multiplayer == 1) {
             mode |= 0x200F;
-        } else if (optionsAudioAndPrefs30.multiplayer == 2) {
+        } else if (GamePrefs.multiplayer == 2) {
             mode |= 0xF;
         } else {
             mode |= 0x20E;
@@ -1018,14 +1018,14 @@ void InitEnemyMissiles(s32 type) {
     s32 i;
     char *p;
     for (i = 0; i < 3; i++) {
-        if (gWadAtreeHeaders[type] != 0) {
+        if (enemy_anim[type] != 0) {
             sprintf(buf, "%s_%s", EnemyTypeDesc(type), EnemyMissileDesc[i]);
             p = buf;
             while (*p != 0) {
                 *p = toupper(*p);
                 p++;
             }
-            EnemyMissileTree[type][i] = AtreeMatch((atreelist *)(((u8 **)gWadAtreeHeaders)[type]), buf, 0);
+            EnemyMissileTree[type][i] = AtreeMatch((atreelist *)(((u8 **)enemy_anim)[type]), buf, 0);
         } else {
             EnemyMissileTree[type][i] = 0;
         }

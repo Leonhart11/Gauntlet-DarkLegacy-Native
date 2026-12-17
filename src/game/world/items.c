@@ -330,8 +330,8 @@ struct atreeheader * (AtreeMatchAnyHeader)(char *name, s32 searchAll) {
     }
     if (res == NULL && searchAll != 0) {
         for (i = 0; i < 45; i++) {
-            if (gWadAtreeHeaders[i] != 0) {
-                res = AtreeMatch((atreelist *)gWadAtreeHeaders[i], name, 0);
+            if (enemy_anim[i] != 0) {
+                res = AtreeMatch((atreelist *)enemy_anim[i], name, 0);
                 if (res != NULL) {
                     break;
                 }
@@ -1235,7 +1235,7 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
             instance != NULL ? *(f32*)&params[4] : 0.0;
         DATA_S16(16) = PARAM_S16(8, 0);
         if (gGameOptions.testai != 0 || DATA_S8(3) < 0) {
-            DATA_S8(3) = (s8)sEnemyDefaultAlgorithm[DATA_S16(0)];
+            DATA_S8(3) = (s8)enemy_logic_num[DATA_S16(0)];
         }
         attach_geometry = 0;
         DATA_S16(0) =
@@ -1254,7 +1254,7 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
             }
             DATA_U8(2) = 1;
         } else if (DATA_S16(0) == 29) {
-            void** hdr = (void **)&gWadAtreeHeaders[29];
+            void** hdr = (void **)&enemy_anim[29];
             if (*hdr != NULL) {
                 item->active &= ~1;
                 attach_geometry = 1;
@@ -1273,7 +1273,7 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
             }
             DATA_U8(2) = 1;
         } else if (DATA_S16(0) == 30) {
-            void** hdr = (void **)&gWadAtreeHeaders[30];
+            void** hdr = (void **)&enemy_anim[30];
             if (*hdr != NULL) {
                 item->active &= ~1;
                 attach_geometry = 1;
@@ -1465,7 +1465,7 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
             }
         }
         if (gGameOptions.testai != 0 || DATA_S8(7) < 0) {
-            DATA_S8(7) = (s8)sEnemyDefaultAlgorithm[DATA_S16(0)];
+            DATA_S8(7) = (s8)enemy_logic_num[DATA_S16(0)];
         }
         DATA_S8(6) = (s8)PARAM_S16(0, 1);
         {
@@ -2167,7 +2167,7 @@ s32 (did_generate)(void *wobj, s32 checkEnemies) {
     s32 i;
 
     p = gPlayers;
-    q = gEnemies;
+    q = enemies;
     for (i = 0; i < 4; i++, p++) {
         if (p->state == 1 || p->state == 8 || PlayerSelecting(i)) {
             if ((void *)p->floor_wobj == wobj) {
@@ -2176,7 +2176,7 @@ s32 (did_generate)(void *wobj, s32 checkEnemies) {
         }
     }
     if (checkEnemies) {
-        for (i = 0; i < gNumEnemies; i++, q++) {
+        for (i = 0; i < NumEnemies; i++, q++) {
             if (q->state == 1 && (void *)q->floor_wobj == wobj) {
                 return 1;
             }
@@ -2268,7 +2268,7 @@ void (generate_single)(Item *item, s32 ai, s32 imp) {
     if (idx < 0) {
         return;
     }
-    q = &gEnemies[idx];
+    q = &enemies[idx];
     q->birth_style = (ai == 0xF) ? 2 : 0;
     q->algorithm = ai;
     if (ai == 0xB) {
@@ -2303,7 +2303,7 @@ void (place_logic12)(gendata *act, s32 idx) {
     f32 unused;
     f64 a;
 
-    p = &gEnemies[idx];
+    p = &enemies[idx];
     p->flag1 = 0;
     switch (act->num_generated) {
     case 0: {
@@ -2733,12 +2733,12 @@ static inline void wrapP(f32 *a) {
 }
 
 static inline void place_logic13(gendata *s, s32 idx) {
-    Enemy *e = &gEnemies[idx];
+    Enemy *e = &enemies[idx];
 
     if (s->tail < 0) {
         e->prev_enemy = -1;
     } else {
-        gEnemies[s->tail].next_enemy = idx;
+        enemies[s->tail].next_enemy = idx;
         e->prev_enemy = s->tail;
     }
     e->next_enemy = -1;
@@ -2748,7 +2748,7 @@ static inline void place_logic13(gendata *s, s32 idx) {
 }
 
 static inline void place_logic14(gendata *s, s32 idx) {
-    Enemy *e = &gEnemies[idx];
+    Enemy *e = &enemies[idx];
 
     if (s->num_generated & 1) {
         e->ang -= 0.7853981635;
@@ -3074,7 +3074,7 @@ void ProcessItems(void) {
             if (idx < 0) {
                 break;
             }
-            e = &gEnemies[idx];
+            e = &enemies[idx];
             genTick800606FC(o, cnt);
             e->birth_style = 0;
             e->ang = s->ang + e->genang_offset;
@@ -3179,7 +3179,7 @@ void ProcessItems(void) {
                     RemoveItemGeo(o);
                 }
                 for (k = 0; k < 25; k++) {
-                    Enemy *e = &gEnemies[k];
+                    Enemy *e = &enemies[k];
                     s32 *p = &e->guard_closest;
 
                     if (k == *p) {
@@ -3691,7 +3691,7 @@ void ProcessItems(void) {
 
 
 static inline void initEnt(s32 idx, f32 *dir, enemydata *sub, f32 (*m)[4]) {
-    Enemy *ent = &gEnemies[idx];
+    Enemy *ent = &enemies[idx];
     f32 x, z;
 
     ent->endurance = ent->birth_style = 1;
@@ -3828,9 +3828,9 @@ void (ProcessEnemyItem)(Item *item, Vec3f *pos, Vec3f *dir) {
     } else if (idx > -0x63) {
         if (sub->strength >= 4 || gGameOptions.gen_active > 1) {
             if (idx == -5) {
-                ErrorPrintf("Bad EnemyInfo: type %s subtype %d not loaded", enemy_type_names[type], sub->strength);
+                ErrorPrintf("Bad EnemyInfo: type %s subtype %d not loaded", enemy_names[type], sub->strength);
             } else {
-                ErrorPrintf("EnemyInfo didn't generate %s(ai=%d, reason=%s)", enemy_type_names[type], sub->ai, reason_tab[-(idx + 1)]);
+                ErrorPrintf("EnemyInfo didn't generate %s(ai=%d, reason=%s)", enemy_names[type], sub->ai, reason_tab[-(idx + 1)]);
             }
         }
     }
@@ -4671,11 +4671,11 @@ void (OpenChest)(Item *obj, s32 *opener) {
         break;
     case 4:
         child->data.enemy.flags |= 1;
-        if (child->data.enemy.etype == 0x1E && gWadAtreeHeaders[0x1E] != 0) {
+        if (child->data.enemy.etype == 0x1E && enemy_anim[0x1E] != 0) {
             MBTreeSetFlags(((atree *)child->atree)->root->obj, 2, 0);
             if (obj->data.container.value != 0) {
                 child->data.enemy.strength = 2;
-                child->data.enemy.ai = sEnemyDefaultAlgorithm[0x1E];
+                child->data.enemy.ai = enemy_logic_num[0x1E];
             }
         }
         child->data.enemy.pickup = -1;
@@ -5348,7 +5348,7 @@ s32 EnemyItemCollision(s32 idx, Item *item) {
     msg = item->info;
     data = &msg->item;
     if (idx >= 0) {
-        q = &gEnemies[idx];
+        q = &enemies[idx];
     } else {
         q = NULL;
     }
@@ -5419,7 +5419,7 @@ s32 EnemyItemCollision(s32 idx, Item *item) {
 }
 
 s32 DoEnemyItemCollide(s32 idx, f32 *from, f32 *to, s32 moved) {
-    Enemy *p = &gEnemies[idx];
+    Enemy *p = &enemies[idx];
     Item *target = NULL;
     s32 result = 0;
     f32 range = 0.5 * p->rad;
@@ -5832,9 +5832,9 @@ f32 (DamageItem)(Item *o, f32 d, u32 flags, s32 idx) {
                 s32 i;
 
                 AudioGeneratorDies(pos, *pdc);
-                for (i = 0; i < gNumEnemies; i++) {
-                    if (o == gEnemies[i].generator) {
-                        gEnemies[i].generator = NULL;
+                for (i = 0; i < NumEnemies; i++) {
+                    if (o == enemies[i].generator) {
+                        enemies[i].generator = NULL;
                     }
                 }
             } else {

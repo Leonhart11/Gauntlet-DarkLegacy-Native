@@ -93,7 +93,7 @@ EnemyTypeName enemy_table[44] = {
  * strings of at most eight bytes (with terminator) in .sdata2, where these fill
  * 0x803466D0..0x80346810, and the longer ones start .rodata at 0x80112370
  * (the shadow names and debug formats follow them there). */
-char* enemy_type_names[45] = {
+char* enemy_names[45] = {
     "SCORPION",
     "TROLL",
     "DEMON",
@@ -191,7 +191,7 @@ f32 ene_coll[34] = {
     3.0f, 3.0f, 3.0f, 3.0f,
 };
 
-f32 ene_base_speed[34] = {
+f32 enemy_speed[34] = {
     0.100000001f, 0.100000001f, 0.119999997f, 0.100000001f, 0.100000001f, 0.100000001f,
     0.100000001f, 0.100000001f, 0.100000001f, 0.100000001f, 0.100000001f, 0.100000001f,
     0.100000001f, 0.100000001f, 0.100000001f, 0.100000001f, 0.100000001f, 0.100000001f,
@@ -200,7 +200,7 @@ f32 ene_base_speed[34] = {
     0.125f, 0.100000001f, 0.100000001f, 0.0900000036f,
 };
 
-f32 ene_damage_scale[34] = {
+f32 enemy_fight[34] = {
     12.0f, 15.0f, 18.0f, 12.0f, 15.0f, 18.0f,
     12.0f, 15.0f, 18.0f, 12.0f, 15.0f, 18.0f,
     12.0f, 15.0f, 15.0f, 12.0f, 15.0f, 18.0f,
@@ -218,7 +218,7 @@ f32 enemy_armor[34] = {
     1.0f, 0.0f, 0.0f, 0.0f,
 };
 
-f32 ene_health_scale[34] = {
+f32 enemy_health[34] = {
     21.0f, 30.0f, 46.0f, 21.0f, 30.0f, 46.0f,
     21.0f, 30.0f, 46.0f, 21.0f, 30.0f, 46.0f,
     21.0f, 30.0f, 30.0f, 21.0f, 30.0f, 46.0f,
@@ -236,7 +236,7 @@ f32 generator_armor[34] = {
     0.0f, 0.0f, 0.0f, 3.0f,
 };
 
-s32 ene_exp_kill[34] = {
+s32 exp_damaged_by_weapon[34] = {
     1, 2, 3, 1, 2, 3,
     1, 2, 3, 1, 2, 3,
     1, 2, 2, 1, 2, 3,
@@ -245,7 +245,7 @@ s32 ene_exp_kill[34] = {
     1, 1, 2, 2,
 };
 
-s32 ene_exp_hit[34] = {
+s32 exp_killed_by_weapon[34] = {
     1, 2, 3, 1, 2, 3,
     1, 2, 3, 1, 2, 3,
     1, 2, 2, 1, 2, 3,
@@ -254,7 +254,7 @@ s32 ene_exp_hit[34] = {
     1, 2, 300, 30,
 };
 
-s32 ene_exp_kill_alt[34] = {
+s32 exp_damaged_by_attack[34] = {
     2, 4, 6, 2, 4, 6,
     2, 4, 6, 2, 4, 6,
     2, 4, 4, 2, 4, 6,
@@ -263,7 +263,7 @@ s32 ene_exp_kill_alt[34] = {
     1, 3, 4, 4,
 };
 
-s32 ene_exp_hit_alt[34] = {
+s32 exp_killed_by_attack[34] = {
     2, 4, 6, 2, 4, 6,
     2, 4, 6, 2, 4, 6,
     2, 4, 4, 2, 4, 6,
@@ -272,7 +272,7 @@ s32 ene_exp_hit_alt[34] = {
     1, 4, 300, 40,
 };
 
-s32 sEnemyDefaultAlgorithm[34] = {
+s32 enemy_logic_num[34] = {
     2, 7, 7, 2, 7, 7,
     7, 7, 7, 7, 7, 7,
     2, 7, 7, 7, 7, 7,
@@ -300,7 +300,7 @@ s32 enemy_armortype[34] = {
 };
 
 /* per-type turn-rate table */
-f32 ene_turn_rate[34] = {
+f32 enemy_turnval[34] = {
     0.0490873866f, 0.0490873866f, 0.0490873866f, 0.0490873866f, 0.0490873866f, 0.0490873866f,
     0.0490873866f, 0.0490873866f, 0.0490873866f, 0.0490873866f, 0.0490873866f, 0.0490873866f,
     0.0490873866f, 0.0490873866f, 0.0490873866f, 0.0490873866f, 0.0490873866f, 0.0490873866f,
@@ -409,43 +409,47 @@ static s32 death_touch;
 static s32 num_etypes;
 static f32 faceang;      /* current retreat/turn base angle */
 
-/* gEnemies is at .bss +0xE18. move_logic01, move_logic22 and ResetEnemies
+/* enemies is at .bss +0xE18. move_logic01, move_logic22 and ResetEnemies
  * form enemy addresses as mbdesc (the .bss start) + 0xE18, as the target does;
- * spelling the base as (u8 *)gEnemies - 0xE18 in move_logic01 changes the code. */
+ * spelling the base as (u8 *)enemies - 0xE18 in move_logic01 changes the code. */
 #define ENEMY_POOL_OFF 0xE18
 
 /* .bss, addresses checked against the built object. The statics take the low
  * addresses in definition order; the globals above them are placed by
  * enemy_bss_order below. mbdesc, enemy_type, right_path and enemy_wall_collp
- * are Xbox ENEMY.OBJ data names; etype_speed and the globals are not. */
-Enemy gEnemies[25];            /* 0x80251C18 */
-u32 gWadAtreeHeaders[0x8B4 / 4];   /* 0x80251364 */
-s32 etype_model[45];          /* 0x802512B0 per-type model slot (AllocModel; <0 not loaded) */
-s32 etype_model_variant[45];          /* 0x802511FC per-type model variant (LoadEnemy; AllocEnemy stores it negated until FinishEnemyLoad) */
-s32 etype_has_genfx[45];          /* 0x80251148 generate_enemy starts StartGenFX if set; no writer found */
+ * and FWRDVAL are Xbox ENEMY.OBJ statics, the globals PS2 enemy.c names. */
+Enemy enemies[25];            /* 0x80251C18 */
+s32 enedirdest[256];          /* 0x80251818 */
+s32 enedir[256];              /* 0x80251418 */
+u32 enemy_anim[45];          /* 0x80251364 per-type atreelist (anim.ps2) */
+s32 enemy_model[45];          /* 0x802512B0 per-type model slot (AllocModel; <0 not loaded) */
+s32 enemy_loaded[45];          /* 0x802511FC per-type model variant (LoadEnemy; AllocEnemy stores it negated until FinishEnemyLoad) */
+s32 enemy_genfx[45];          /* 0x80251148 generate_enemy starts StartGenFX if set; no writer found */
 /* 72 bytes, the size of the Xbox `worldcol` struct (mat, sqdist, wobj); GC
  * passes it to FloorCollide and reads mtx[3][1] at +0x34. */
 FloorCollisionResult enemy_floor_col; /* 0x80251100 */
 static char mbdesc[32];              /* 0x80250E00 description scratch */
 static s32 enemy_type[8];            /* 0x80250E20 loaded type indices */
-static f32 etype_speed[45];          /* 0x80250E40 per-type speed */
+static f32 FWRDVAL[45];          /* 0x80250E40 per-type speed */
 static s32 right_path[128]; /* 0x80250EF4 */
 static f32 enemy_wall_collp[3];       /* 0x802510F4 world-probe contact */
 
 /* ResetEnemies and move_logic01/22 reach other objects from mbdesc's address
- * (+0x618/+0xA18: two 256-word areas inside what gWadAtreeHeaders covers;
- * +0xE18: gEnemies); those are not mbdesc fields. */
+ * (+0x618/+0xA18: enedir/enedirdest; +0xE18: enemies); those are not mbdesc
+ * fields. Writing enedir[i]/enedirdest[i] in ResetEnemies changes the code. */
 
 /* Unreferenced (dead-stripped): its stores give the .bss globals their
- * target order. Each of the five stores is needed. An f32 store here instead of
+ * target order. Each of the store groups is needed. An f32 store here instead of
  * the u32 one adds a 0.0f to .sdata2 and changes the DOL. */
 static void enemy_bss_order(void)
 {
     *(u32*)&enemy_floor_col = 0;
-    etype_has_genfx[0] = 0;
-    etype_model_variant[0] = 0;
-    etype_model[0] = 0;
-    gWadAtreeHeaders[0] = 0;
+    enemy_genfx[0] = 0;
+    enemy_loaded[0] = 0;
+    enemy_model[0] = 0;
+    enemy_anim[0] = 0;
+    enedir[0] = 0;
+    enedirdest[0] = 0;
 }
 
 extern f32 sin(f32 x);
@@ -545,7 +549,7 @@ f32 closest_enemy(f32 width, f32 range, f32* position, f32* direction,
     StartEnemyGrid(position, range);
     maximum_vertical = 10.0;
     while ((item = NextGridEnemy()) >= 0) {
-        Enemy* enemy = &gEnemies[item];
+        Enemy* enemy = &enemies[item];
 
         if (enemy->state == ACTIVE || enemy->state == SLEEP) {
             if (enemy->type != E_IT &&
@@ -605,7 +609,7 @@ next_enemy:
  * e->ang as a float before the wrap (wrapping the double changes the code). */
 static inline void blocked00(int i)
 {
-    Enemy* e = &gEnemies[i];
+    Enemy* e = &enemies[i];
     if (__abs(e->route) <= 2) {
         e->collided++;
         DeadEnd(i, 5);
@@ -625,7 +629,7 @@ static inline void blocked00(int i)
 
 static inline void blocked10(int i, int short_wait, int long_wait)
 {
-    Enemy* e = &gEnemies[i];
+    Enemy* e = &enemies[i];
     if (ABS_REVERSED(e->route) <= 2) {
         e->collided++;
         DeadEnd(i, short_wait);
@@ -644,7 +648,7 @@ static inline void blocked10(int i, int short_wait, int long_wait)
 
 static inline void blocked20(int i, int short_wait, int long_wait)
 {
-    Enemy* e = &gEnemies[i];
+    Enemy* e = &enemies[i];
     if (__abs(e->route) <= 2) {
         e->collided++;
         DeadEnd(i, short_wait);
@@ -672,7 +676,7 @@ static inline void blocked20(int i, int short_wait, int long_wait)
 
 static inline void blocked08(int i, int short_wait, int long_wait)
 {
-    Enemy* e = &gEnemies[i];
+    Enemy* e = &enemies[i];
     if (__abs(e->route) <= 2) {
         e->collided++;
         DeadEnd(i, short_wait);
@@ -691,7 +695,7 @@ static inline void blocked08(int i, int short_wait, int long_wait)
 
 static inline void blocked07(int i, int short_wait, int long_wait)
 {
-    Enemy* e = &gEnemies[i];
+    Enemy* e = &enemies[i];
     if (__abs(e->route) <= 2) {
         e->collided++;
         DeadEnd(i, short_wait);
@@ -730,7 +734,7 @@ void do_enemy_move(int index)
     f32 half[4];
     u8 unused4[12];
 
-    e = &gEnemies[index];
+    e = &enemies[index];
     alg = e->algorithm;
     rad = e->rad;
     hht = e->hht;
@@ -815,7 +819,7 @@ void do_enemy_move(int index)
             other = 0;
             n = e->coll_enenum;
             if (n < 0x10000) {
-                other = &gEnemies[n];
+                other = &enemies[n];
                 other->coll_enenum = index;
             }
             if (hitWorld != 0) {
@@ -1011,7 +1015,7 @@ void do_enemy_move(int index)
  * radius): a wall hit calls EnemyWorldDamage, then slides (SlideAlongWall) or
  * stops. EnemyCollideFloor finds the floor object (else FloorCollide below);
  * the node is parented to a moving floor object (flag 0x1000) or to
- * enemy_root_node. If less than 0.01 of horizontal move is left, runs the
+ * EnemyRootNode. If less than 0.01 of horizontal move is left, runs the
  * algorithm's blocked response. Then moves toward floory (at most 16 units
  * per second down); a drop of more than 5 kills the enemy (99999 damage).
  * Returns 0 clear, 1 wall slide, 2 blocked. */
@@ -1031,7 +1035,7 @@ int do_enemy_collide(int index, f32 retryThreshold)
     u8 unused[4];
 
 
-    enemy = &gEnemies[index];
+    enemy = &enemies[index];
     type = enemy->type;
     tr = enemy->trans;
     dt = (f32)((-16.0) * gClockFrameStep);
@@ -1154,7 +1158,7 @@ reparent:
         if ((parent = hit->nodeptr) != NULL && (hit->flags & 0x1000)) {
             MBNodeSetParent(enemy->objgrp.node, parent);
         } else {
-            MBNodeSetParent(enemy->objgrp.node, enemy_root_node);
+            MBNodeSetParent(enemy->objgrp.node, EnemyRootNode);
         }
     }
     enemy->floor_surf = (hit != NULL) ? hit->flags : 0;
@@ -1391,7 +1395,7 @@ void EnemyWorldDamage(Enemy* e, void* wobj, f32* oldpos, f32* hitnrm)
  * Enemy* and s32; damage_enemy, a caller, has only the pointer. */
 static inline void enemy_dies(Enemy* enemy, s32 player)
 {
-    s32 index = enemy - gEnemies;
+    s32 index = enemy - enemies;
 
     enemy->health = 0.0f;
     enemy->state = DYING;
@@ -1406,7 +1410,7 @@ static inline void enemy_dies(Enemy* enemy, s32 player)
 
 void do_enemy_attack(s32 index)
 {
-    Enemy* enemy = &gEnemies[index];
+    Enemy* enemy = &enemies[index];
     s32 damaged;
 
     if (enemy->type == E_DEATH) {
@@ -1478,9 +1482,9 @@ static inline int is_tail(int my_idx, int chk_idx)
     Enemy* enemy;
     int idx;
 
-    for (enemy = &gEnemies[my_idx];
+    for (enemy = &enemies[my_idx];
          (idx = enemy->next_enemy) >= 0;
-         enemy = &gEnemies[idx]) {
+         enemy = &enemies[idx]) {
         if (idx == chk_idx) {
             return -1;
         }
@@ -1511,7 +1515,7 @@ int EnemyCollideEnemy(int index, f32* oldc, f32* newc, f32* newc2, f32 rad, f32 
     f32 delta[3];
     u8 stack_bottom[28];
 
-    startNode = gEnemies[index].coll_enenum;
+    startNode = enemies[index].coll_enenum;
     if (hitWorld == NULL && startNode < 0x10000) {
         hint = startNode;
     }
@@ -1532,7 +1536,7 @@ int EnemyCollideEnemy(int index, f32* oldc, f32* newc, f32* newc2, f32 rad, f32 
         if (node < 0) {
             break;
         }
-        other = &gEnemies[node];
+        other = &enemies[node];
         if (node == index) {
             continue;
         }
@@ -1657,7 +1661,7 @@ int EnemyCollidePlayer(int index, int b, f32* oldc, f32* newc, f32 rad, f32 hht)
     Player* q;
     int j;
     int last;
-    Enemy* e = &gEnemies[index];
+    Enemy* e = &enemies[index];
     int ret = -1;
     int start;
     f32 best = 100000.0f;
@@ -1723,7 +1727,7 @@ static inline f32 enemy_normalized_heading(f32 a)
  * GC frame needs its mat1 and the heading inline's parameter. Xbox PDB:
  * void move_logic11(int i), local float mat1[4][4]. The e parameter is not
  * Xbox's: it keeps do_ai's one Enemy register; with (int i) alone, through a
- * local Enemy pointer or gEnemies[i] directly, do_ai changes (tested). */
+ * local Enemy pointer or enemies[i] directly, do_ai changes (tested). */
 static inline void move_logic11(Enemy* e, int index)
 {
     f32 mat1[4][4];
@@ -1744,7 +1748,7 @@ static inline void move_logic11(Enemy* e, int index)
  * INACTIVE, else 0. */
 s32 do_ai(s32 index)
 {
-    Enemy* e = &gEnemies[index];
+    Enemy* e = &enemies[index];
 
     e->trans[0] = 0.0f;
     e->trans[1] = 0.0f;
@@ -1875,23 +1879,23 @@ static f32 fabsf_(f32 x)
  * code. */
 static inline int FoundSuicideBomber(int num)
 {
-    Enemy* self = &gEnemies[num];
-    int it = suicide_bomber_idx;
+    Enemy* self = &enemies[num];
+    int it = SuicideBomberIndex;
 
     if (it < 0) {
         return 0;
     }
-    if (gEnemies[it].state != ACTIVE) {
+    if (enemies[it].state != ACTIVE) {
         return 0;
     }
-    if (gEnemies[it].actual_dist > self->sight) {
+    if (enemies[it].actual_dist > self->sight) {
         return 0;
     }
     if (num != it && self->birth_style == 0 && self->dead_end <= 0) {
         f32 delta[3];
-        delta[0] = gEnemies[it].objgrp.worldmat[3][0] - self->objgrp.worldmat[3][0];
-        delta[1] = gEnemies[it].objgrp.worldmat[3][1] - self->objgrp.worldmat[3][1];
-        delta[2] = gEnemies[it].objgrp.worldmat[3][2] - self->objgrp.worldmat[3][2];
+        delta[0] = enemies[it].objgrp.worldmat[3][0] - self->objgrp.worldmat[3][0];
+        delta[1] = enemies[it].objgrp.worldmat[3][1] - self->objgrp.worldmat[3][1];
+        delta[2] = enemies[it].objgrp.worldmat[3][2] - self->objgrp.worldmat[3][2];
         if (delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2] < 100.0) {
             return -1;
         }
@@ -1931,9 +1935,9 @@ static inline f32 get_face_ang(Enemy* e, int always)
  * (collided = try count), else the straight bearing. */
 void move_logic00(int index)
 {
-    Enemy* e = &gEnemies[index];
+    Enemy* e = &enemies[index];
     int i;
-    f32 spd = etype_speed[e->type];
+    f32 spd = FWRDVAL[e->type];
     f32 dest[3];
     f32 ang;
 
@@ -2025,7 +2029,7 @@ void move_logic01(s32 index)
     } else {
         stuck = 0;
     }
-    it = suicide_bomber_idx;
+    it = SuicideBomberIndex;
     if (it < 0) {
         flee = 0;
     } else {
@@ -2095,7 +2099,7 @@ void move_logic02(int index)
     Enemy* e;
     s32 it;
 
-    e = &gEnemies[index];
+    e = &enemies[index];
     if (FoundSuicideBomber(index) != 0) {
         e->algorithm = 24;
         do_ai(index);
@@ -2143,7 +2147,7 @@ void move_logic02(int index)
  * move at 0.9 speed. */
 void move_logic03(s32 index)
 {
-    Enemy* e = &gEnemies[index];
+    Enemy* e = &enemies[index];
     f32 spd;
     s32 stuck;
     s32 c;
@@ -2211,7 +2215,7 @@ void move_logic04(int index)
 {
     Enemy* e;
 
-    e = &gEnemies[index];
+    e = &enemies[index];
     if (FoundSuicideBomber(index) != 0) {
         e->algorithm = 24;
         do_ai(index);
@@ -2259,13 +2263,13 @@ void move_logic04(int index)
  * count 0..3. Then probes ahead: a wall within rad+0.5 (FastWallCollide) or a
  * blocked point one speed step ahead (move_blocked) turns -pi/2 and arms
  * dead_end = 20. */
-/* needs #pragma opt_propagation off: without it move_logic05 folds the gEnemies+3608 offset into each access (lwz 3608 / lfs 4176 then addi) instead of forming e with lwzu 3608(r31) ; no pragma-free source found */
+/* needs #pragma opt_propagation off: without it move_logic05 folds the enemies+3608 offset into each access (lwz 3608 / lfs 4176 then addi) instead of forming e with lwzu 3608(r31) ; no pragma-free source found */
 #pragma opt_propagation off
 void move_logic05(int index)
 {
     Enemy* e;
     Enemy* e0;
-    s32 it = suicide_bomber_idx;
+    s32 it = SuicideBomberIndex;
     f32 dist;
     f32 speed;
     s32 flee;
@@ -2274,23 +2278,23 @@ void move_logic05(int index)
     f32 probeEnd[3];
     u8 _pad05[56];
 
-    e0 = &gEnemies[index];
+    e0 = &enemies[index];
     e = e0;
     dist = e->rad;
-    speed = etype_speed[e->type];
+    speed = FWRDVAL[e->type];
     if (it < 0) {
         flee = 0;
     } else {
-        if (gEnemies[it].state != ACTIVE) {
+        if (enemies[it].state != ACTIVE) {
             flee = 0;
-        } else if (gEnemies[it].actual_dist > e->sight) {
+        } else if (enemies[it].actual_dist > e->sight) {
             flee = 0;
         } else if (index == it || e->birth_style != 0 || e->dead_end > 0) {
             goto flee_zero05;
         } else {
-            f32 dx = gEnemies[it].objgrp.worldmat[3][0] - e0->objgrp.worldmat[3][0];
-            f32 dy = gEnemies[it].objgrp.worldmat[3][1] - e0->objgrp.worldmat[3][1];
-            f32 dz = gEnemies[it].objgrp.worldmat[3][2] - e0->objgrp.worldmat[3][2];
+            f32 dx = enemies[it].objgrp.worldmat[3][0] - e0->objgrp.worldmat[3][0];
+            f32 dy = enemies[it].objgrp.worldmat[3][1] - e0->objgrp.worldmat[3][1];
+            f32 dz = enemies[it].objgrp.worldmat[3][2] - e0->objgrp.worldmat[3][2];
             if (dx * dx + dy * dy + dz * dz < 100.0) {
                 flee = -1;
             } else {
@@ -2378,13 +2382,13 @@ void move_logic05(int index)
 
 /* move_logic06 @0x80047BF0 (algorithm 6): move_logic05 turning +pi/2 instead
  * of -pi/2. */
-/* needs #pragma opt_propagation off: without it move_logic06 folds the gEnemies+3608 offset into each access instead of forming e with lwzu, and grows its frame from 128 to 136 bytes ; no pragma-free source found */
+/* needs #pragma opt_propagation off: without it move_logic06 folds the enemies+3608 offset into each access instead of forming e with lwzu, and grows its frame from 128 to 136 bytes ; no pragma-free source found */
 #pragma opt_propagation off
 void move_logic06(int index)
 {
     Enemy* e;
     Enemy* e0;
-    s32 it = suicide_bomber_idx;
+    s32 it = SuicideBomberIndex;
     s32 type;
     f32 dist;
     f32 speed;
@@ -2394,24 +2398,24 @@ void move_logic06(int index)
     f32 probeEnd[3];
     u8 _pad06[56];
 
-    e0 = &gEnemies[index];
+    e0 = &enemies[index];
     type = e0->type;
     e = e0;
     dist = e->rad;
-    speed = etype_speed[type];
+    speed = FWRDVAL[type];
     if (it < 0) {
         flee = 0;
     } else {
-        if (gEnemies[it].state != ACTIVE) {
+        if (enemies[it].state != ACTIVE) {
             flee = 0;
-        } else if (gEnemies[it].actual_dist > e->sight) {
+        } else if (enemies[it].actual_dist > e->sight) {
             flee = 0;
         } else if (index == it || e->birth_style != 0 || e->dead_end > 0) {
             goto flee_zero06;
         } else {
-            f32 dx = gEnemies[it].objgrp.worldmat[3][0] - e0->objgrp.worldmat[3][0];
-            f32 dy = gEnemies[it].objgrp.worldmat[3][1] - e0->objgrp.worldmat[3][1];
-            f32 dz = gEnemies[it].objgrp.worldmat[3][2] - e0->objgrp.worldmat[3][2];
+            f32 dx = enemies[it].objgrp.worldmat[3][0] - e0->objgrp.worldmat[3][0];
+            f32 dy = enemies[it].objgrp.worldmat[3][1] - e0->objgrp.worldmat[3][1];
+            f32 dz = enemies[it].objgrp.worldmat[3][2] - e0->objgrp.worldmat[3][2];
             if (dx * dx + dy * dy + dz * dz < 100.0) {
                 flee = -1;
             } else {
@@ -2504,13 +2508,13 @@ void move_logic06(int index)
  * action 3 (walk) when idle. */
 void move_logic07(int index)
 {
-    Enemy* e = &gEnemies[index];
+    Enemy* e = &enemies[index];
     f32 speed;
     s32 found = 0;
     f32 cand;
     f32 probe[3];
 
-    speed = etype_speed[e->type];
+    speed = FWRDVAL[e->type];
     if (FoundSuicideBomber(index) != 0) {
         e->algorithm = 24;
         do_ai(index);
@@ -2619,7 +2623,7 @@ void move_logic08(int index)
 {
     Enemy* e;
     Enemy* e0;
-    s32 it = suicide_bomber_idx;
+    s32 it = SuicideBomberIndex;
     s32 type;
     f32 speed;
     s32 flee;
@@ -2632,23 +2636,23 @@ void move_logic08(int index)
     f32 d2;
     u8 unusedB[16];
 
-    e0 = &gEnemies[index];
+    e0 = &enemies[index];
     type = e0->type;
     e = e0;
-    speed = etype_speed[type];
+    speed = FWRDVAL[type];
     if (it < 0) {
         flee = 0;
     } else {
-        if (gEnemies[it].state != ACTIVE) {
+        if (enemies[it].state != ACTIVE) {
             flee = 0;
-        } else if (gEnemies[it].actual_dist > e0->sight) {
+        } else if (enemies[it].actual_dist > e0->sight) {
             flee = 0;
         } else if (index == it || e0->birth_style != 0 || e0->dead_end > 0) {
             goto flee_zero08;
         } else {
-            f32 dx = gEnemies[it].objgrp.worldmat[3][0] - e0->objgrp.worldmat[3][0];
-            f32 dy = gEnemies[it].objgrp.worldmat[3][1] - e0->objgrp.worldmat[3][1];
-            f32 dz = gEnemies[it].objgrp.worldmat[3][2] - e0->objgrp.worldmat[3][2];
+            f32 dx = enemies[it].objgrp.worldmat[3][0] - e0->objgrp.worldmat[3][0];
+            f32 dy = enemies[it].objgrp.worldmat[3][1] - e0->objgrp.worldmat[3][1];
+            f32 dz = enemies[it].objgrp.worldmat[3][2] - e0->objgrp.worldmat[3][2];
             if (dx * dx + dy * dy + dz * dz < 100.0) {
                 flee = -1;
             } else {
@@ -2811,7 +2815,7 @@ static inline void face_player(Enemy* e)
 
 static inline int logic10_attacking(int index)
 {
-    Enemy* e = &gEnemies[index];
+    Enemy* e = &enemies[index];
     if (e->coll_pnum >= 0) {
         if (e->algorithm != e->prev_ai) {
             format_brain(index);
@@ -2836,14 +2840,14 @@ static inline int logic10_attacking(int index)
  * in r31. */
 void move_logic10(int index)
 {
-    Enemy* e = &gEnemies[index];
+    Enemy* e = &enemies[index];
     f32 speed;
     f32 probe[3];
     f32 cand;
     f32 faceAngle;
     s32 found = 0;
 
-    speed = etype_speed[e->type];
+    speed = FWRDVAL[e->type];
     if (FoundSuicideBomber(index) != 0) {
         e->algorithm = 24;
         do_ai(index);
@@ -3172,7 +3176,7 @@ void move_logic10(int index)
  * reach 7, clear dest and go to mode 2. */
 void move_logic12(int index)
 {
-    Enemy* e = &gEnemies[index];
+    Enemy* e = &enemies[index];
     Item* gen = e->generator;
 
     if (FoundSuicideBomber(index) != 0) {
@@ -3225,7 +3229,7 @@ void move_logic13(int index)
     Enemy* e;
     struct Item* gen;
 
-    e = &gEnemies[index];
+    e = &enemies[index];
     /* read before the bomber test: reading it later changes the code */
     gen = e->generator;
     if (FoundSuicideBomber(index) != 0) {
@@ -3262,7 +3266,7 @@ void move_logic13(int index)
         f32 delta[3];
         f32 dist2;
 
-        prev = &gEnemies[e->prev_enemy];
+        prev = &enemies[e->prev_enemy];
         e->ang = get_yaw(prev->objgrp.worldmat[3], e->objgrp.worldmat[3]);
         set_enemy_trans(e, 1.0f, e->ang);
         e->pyr[1] = turn_enemy_ang(e, e->ang);
@@ -3277,14 +3281,14 @@ void move_logic13(int index)
             if (e->lost >= 180) {
                 int n;
 
-                prev = &gEnemies[e->prev_enemy];
+                prev = &enemies[e->prev_enemy];
                 do {
                     prev->algorithm = 7;
                     prev->old_ai = 7;
                     prev->next_enemy = -1;
                     n = prev->prev_enemy;
                     prev->prev_enemy = -1;
-                    prev = &gEnemies[n];
+                    prev = &enemies[n];
                 } while (n >= 0);
                 e->prev_enemy = -1;
             }
@@ -3304,7 +3308,7 @@ void move_logic14(int index)
     f32 drift;
     f32 diff;
 
-    e = &gEnemies[index];
+    e = &enemies[index];
     if (FoundSuicideBomber(index) != 0) {
         e->algorithm = 24;
         do_ai(index);
@@ -3406,7 +3410,7 @@ void move_logic15(int index)
     f32 tpos[3];
     f32 d;
 
-    e = &gEnemies[index];
+    e = &enemies[index];
     if (FoundSuicideBomber(index) != 0) {
         e->algorithm = 24;
         do_ai(index);
@@ -3487,7 +3491,7 @@ void move_logic16(int index)
     f32 leapspeed = 0.0f;
     f32 a;
 
-    e = &gEnemies[index];
+    e = &enemies[index];
     if (e->dead_end > 0) {
         stuck = 1;
     } else {
@@ -3568,12 +3572,12 @@ void move_logic16(int index)
  * a player in sight. Mode 1: after 60 ticks requests action 9 until action 4
  * (run) starts, then yells (AudioSuicideYell). Mode 2: runs at 1.5 speed
  * (offset_step5 ramp of up to 16 steps while dead-ended); do_enemies records
- * it as suicide_bomber_idx. After 240 ticks or on touching a player it clears
- * suicide_bomber_idx and deals itself 999 damage. */
+ * it as SuicideBomberIndex. After 240 ticks or on touching a player it clears
+ * SuicideBomberIndex and deals itself 999 damage. */
 void move_logic18(s32 index)
 {
     s32 stuck;
-    Enemy* e = &gEnemies[index];
+    Enemy* e = &enemies[index];
     f32 leapspeed = 0.0f;
     s32 dend = e->dead_end;
     f32 a;
@@ -3650,7 +3654,7 @@ move:
         e->dead_end = 0;
     }
     if ((f64)e->flag2 >= 240.0 || e->coll_pnum >= 0) {
-        suicide_bomber_idx = -1;
+        SuicideBomberIndex = -1;
         damage_enemy(e, 999.0f, -2, 1, 0, 0, 0);
     } else if (stuck == 0 && e->dead_end > 0) {
         e->anghit = e->ang;
@@ -3665,7 +3669,7 @@ move:
  * 12/14/16. */
 void move_logic19(s32 index)
 {
-    Enemy* e = &gEnemies[index];
+    Enemy* e = &enemies[index];
     animinfo* ai = &e->atree.animinfo;
     s32 mode;
     f32 a;
@@ -3754,9 +3758,9 @@ move:
 #pragma opt_propagation off
 void move_logic20(s32 index)
 {
-    Enemy* e = &gEnemies[index];
+    Enemy* e = &enemies[index];
     s32 found = 0;
-    f32 speed = etype_speed[e->type];
+    f32 speed = FWRDVAL[e->type];
     f32 cand;
     f32 probe[3];
     f32 d1;
@@ -3872,7 +3876,7 @@ skip20:
 void move_logic21(int index)
 {
     s32 stuck;
-    Enemy* e = &gEnemies[index];
+    Enemy* e = &enemies[index];
     f32 spd = 0.0f;
     s32 c;
 
@@ -3989,7 +3993,7 @@ void move_logic22(int index)
     u8* base = (u8*)mbdesc;
     u8* e0;
     Enemy* e;
-    s32 it = suicide_bomber_idx;
+    s32 it = SuicideBomberIndex;
     s32 flee;
     f32 unused[6];
 
@@ -4065,7 +4069,7 @@ void move_logic22(int index)
  * height, requests action 24 (E_THROW) once the flag2 cooldown is over. */
 void move_logic23(s32 index)
 {
-    Enemy* e = &gEnemies[index];
+    Enemy* e = &enemies[index];
     f32 a;
 
     if (e->algorithm != e->prev_ai) {
@@ -4104,7 +4108,7 @@ void move_logic23(s32 index)
 void move_logic24(s32 index)
 {
     s32 stuck;
-    Enemy* e = &gEnemies[index];
+    Enemy* e = &enemies[index];
     f32 spd = 0.0f;
     s32 c;
 
@@ -4123,7 +4127,7 @@ void move_logic24(s32 index)
     }
     e->ang = spd
         + (3.141592654
-           + get_yaw(&gEnemies[suicide_bomber_idx].objgrp.worldmat[3][0],
+           + get_yaw(&enemies[SuicideBomberIndex].objgrp.worldmat[3][0],
                          &e->objgrp.worldmat[3][0]));
     {
         f64 a;
@@ -4153,7 +4157,7 @@ void move_logic24(s32 index)
  * org_lvl 3+, else alternating 12/14. */
 void move_logic28(int index)
 {
-    Enemy* e = &gEnemies[index];
+    Enemy* e = &enemies[index];
     f32 a;
 
     if (e->closest >= 0 && e->actual_dist <= 6.0) {
@@ -4201,7 +4205,7 @@ void move_logic29(int index)
     f32 leapspeed = 0.0f;
     f32 a;
 
-    e = &gEnemies[index];
+    e = &enemies[index];
     if (e->dead_end > 0) {
         stuck = 1;
     } else {
@@ -4296,24 +4300,24 @@ void move_logic29(int index)
  * org_lvl 2+, else 12); then moves as move_logic00. */
 void move_logic30(s32 index)
 {
-    Enemy* e = &gEnemies[index];
-    s32 it = suicide_bomber_idx;
+    Enemy* e = &enemies[index];
+    s32 it = SuicideBomberIndex;
     s32 flee;
     u8 unused[24];
 
     if (it < 0) {
         flee = 0;
     } else {
-        if (gEnemies[it].state != ACTIVE) {
+        if (enemies[it].state != ACTIVE) {
             flee = 0;
-        } else if (gEnemies[it].actual_dist > e->sight) {
+        } else if (enemies[it].actual_dist > e->sight) {
             flee = 0;
         } else if (index == it || e->birth_style != 0 || e->dead_end > 0) {
             goto flee_zero30;
         } else {
-            f32 dx = gEnemies[it].objgrp.worldmat[3][0] - e->objgrp.worldmat[3][0];
-            f32 dy = gEnemies[it].objgrp.worldmat[3][1] - e->objgrp.worldmat[3][1];
-            f32 dz = gEnemies[it].objgrp.worldmat[3][2] - e->objgrp.worldmat[3][2];
+            f32 dx = enemies[it].objgrp.worldmat[3][0] - e->objgrp.worldmat[3][0];
+            f32 dy = enemies[it].objgrp.worldmat[3][1] - e->objgrp.worldmat[3][1];
+            f32 dz = enemies[it].objgrp.worldmat[3][2] - e->objgrp.worldmat[3][2];
             if (dx * dx + dy * dy + dz * dz < 100.0) {
                 flee = -1;
             } else {
@@ -4365,7 +4369,7 @@ void move_logic30(s32 index)
     e->algorithm = 30;
 }
 
-/* Add k * etype_speed along the heading `ang` to trans (sin/cos cached in
+/* Add k * FWRDVAL along the heading `ang` to trans (sin/cos cached in
  * xspd/zspd). Inlined into move_logic31. Named after Xbox ENEMY.OBJ's static
  * xlate31 (translate for move_logic31), the only xlate in that list; the
  * name is matched by purpose, not by a compared body. */
@@ -4381,7 +4385,7 @@ static inline void xlate31(Enemy* e, f32 k)
         e->zspd = cos(ang);
         e->prev_dir = ang;
     }
-    spd = etype_speed[e->type];
+    spd = FWRDVAL[e->type];
     vx = k * (e->xspd * spd);
     vz = k * (e->zspd * spd);
     e->trans[0] += vx;
@@ -4394,7 +4398,7 @@ static inline void xlate31(Enemy* e, f32 k)
  * requests 12 (within 10) or 16, else moves at half speed. */
 void move_logic31(int index)
 {
-    Enemy* e = &gEnemies[index];
+    Enemy* e = &enemies[index];
     f32 a;
 
     if (e->algorithm != e->prev_ai) {
@@ -4447,7 +4451,7 @@ action_done31:
  * else -1. */
 s32 move_blocked(f32* pos, s32 index)
 {
-    Enemy* e = &gEnemies[index];
+    Enemy* e = &enemies[index];
     s32 result;
     f32 rad;
     f32 hht;
@@ -4545,7 +4549,7 @@ s32 find_neighbor_milestone(s32 ms, s32 nth)
 }
 
 /* turn_enemy_ang @0x8004CBB8 (31 calls, all in this file). Turn the yaw
- * (pyr[1]) toward `want` by ene_turn_rate per tick (3x while running, action
+ * (pyr[1]) toward `want` by enemy_turnval per tick (3x while running, action
  * 4), reaching `want` when within one step; no turn in action 1 or 28+.
  * Result wrapped to (-pi, pi]. */
 f32 turn_enemy_ang(Enemy* e, f32 want)
@@ -4565,7 +4569,7 @@ f32 turn_enemy_ang(Enemy* e, f32 want)
         return e->pyr[1];
     }
     cur = e->pyr[1];
-    rate = ene_turn_rate[e->type];
+    rate = enemy_turnval[e->type];
     if (act == 1) {
         return cur;
     }
@@ -4612,7 +4616,7 @@ f32 turn_enemy_ang(Enemy* e, f32 want)
 }
 
 /* Request walk (action 3) or, at speed >= 1.25, run (4); then, if walking,
- * running, in action 22/23 or touching a player, add speed * etype_speed
+ * running, in action 22/23 or touching a player, add speed * FWRDVAL
  * along `angle` to trans (sin/cos cached in xspd/zspd). Not for the boss or in
  * action 1. */
 void set_enemy_trans(Enemy* enemy, f32 speed, f32 angle)
@@ -4638,7 +4642,7 @@ void set_enemy_trans(Enemy* enemy, f32 speed, f32 angle)
                 enemy->zspd = cos(angle);
                 enemy->prev_dir = angle;
             }
-            typeSpeed = etype_speed[enemy->type];
+            typeSpeed = FWRDVAL[enemy->type];
             dx = speed * (enemy->xspd * typeSpeed);
             dz = speed * (enemy->zspd * typeSpeed);
             enemy->trans[0] += dx;
@@ -4737,7 +4741,7 @@ s32 get_turn_dir(f32* pos, f32* target)
 /* Arm an enemy's dead-end timer and clear blocked desired actions. */
 void DeadEnd(s32 index, s32 ticks)
 {
-    Enemy* enemy = &gEnemies[index];
+    Enemy* enemy = &enemies[index];
 
     if (enemy->dead_end > 0) {
         return;
@@ -4753,7 +4757,7 @@ void DeadEnd(s32 index, s32 ticks)
 
 /* Per-frame enemy loop: ProcessCritterList; unless paused, either the
  * scripted-camera pass (intro actions only) or: reset the players' approach
- * counters, recompute etype_speed, find the running suicide bomber
+ * counters, recompute FWRDVAL, find the running suicide bomber
  * (algorithm 18), set visible/visactive (radius 2*rad and +15), and update
  * each enemy by state (1/7 active, 6, 8 dying). Draws the shown count while
  * AuxLevels has bits 0x10 and 1 set. */
@@ -4769,7 +4773,7 @@ void do_enemies(void)
 
     ProcessCritterList();
     if (gBoss398 >= 0) {
-        gEnemies[gBoss398].state = ACTIVE;
+        enemies[gBoss398].state = ACTIVE;
     }
     if ((gGameBusy | gGameplayPauseTimer) != 0) {
         return;
@@ -4779,8 +4783,8 @@ void do_enemies(void)
         if (level_intro_state == 0) {
             return;
         }
-        scriptEnemy = gEnemies;
-        for (i = 0; i < gNumEnemies; i++, scriptEnemy++) {
+        scriptEnemy = enemies;
+        for (i = 0; i < NumEnemies; i++, scriptEnemy++) {
             s32 type;
 
             if (scriptEnemy->state != ACTIVE) {
@@ -4820,19 +4824,19 @@ void do_enemies(void)
         f32 rate = gCurLevel->ene_speed * (f32)gFrameTicks;
 
         for (i = 0; i < 45; i++) {
-            etype_speed[i] =
-                rate * ene_base_speed[i];
+            FWRDVAL[i] =
+                rate * enemy_speed[i];
         }
     }
 
     {
-        Enemy* e = gEnemies;
+        Enemy* e = enemies;
 
-        for (i = 0; i < gNumEnemies; i++, e++) {
+        for (i = 0; i < NumEnemies; i++, e++) {
             if (e->state == ACTIVE && e->algorithm == 0x12 &&
                 e->visactive != 0) {
                 if (e->action == 4 || e->daction == 4) {
-                    suicide_bomber_idx = i;
+                    SuicideBomberIndex = i;
                     break;
                 }
             }
@@ -4840,10 +4844,10 @@ void do_enemies(void)
     }
 
     {
-        visibleEnemy = gEnemies;
+        visibleEnemy = enemies;
 
-        num_visible_enemies = 0;
-        for (i = 0; i < gNumEnemies; i++, visibleEnemy++) {
+        NumVisibleEnemies = 0;
+        for (i = 0; i < NumEnemies; i++, visibleEnemy++) {
             f32 r;
 
             if (visibleEnemy->state == 0) {
@@ -4856,15 +4860,15 @@ void do_enemies(void)
             visibleEnemy->visactive =
                 (s16)MBWorldSphereVisible3(visibleEnemy->objgrp.attn_pos, r);
             if (visibleEnemy->visible != 0) {
-                num_visible_enemies++;
+                NumVisibleEnemies++;
             }
         }
     }
 
     {
-        e = gEnemies;
+        e = enemies;
 
-        for (i = 0; i < gNumEnemies; i++, e++) {
+        for (i = 0; i < NumEnemies; i++, e++) {
             e->old_ai = e->algorithm;
             e->operation_count += gFrameTicks;
             if (e->idle_secs > 0.0f) {
@@ -5068,7 +5072,7 @@ void do_enemies(void)
  * in/out timer. */
 s32 enemy_ai_control(s32 index)
 {
-    Enemy* e = &gEnemies[index];
+    Enemy* e = &enemies[index];
     s32 dir;
     s16 own;
     s16 t;
@@ -5516,7 +5520,7 @@ void adjust_msidx(Enemy* enemy)
 }
 
 /* Run DoTexMods for each loaded enemy type (enemy_type[], .bss +0x20) on its
- * atree header (gWadAtreeHeaders, .bss +0x564); not while busy or paused. */
+ * atreelist (enemy_anim); not while busy or paused. */
 void enemy_update(void)
 {
     s32 i;
@@ -5525,8 +5529,8 @@ void enemy_update(void)
     if ((gGameBusy | gGameplayPauseTimer) == 0) {
         for (i = 0; i < num_etypes; i++) {
             idx = enemy_type[i];
-            if (((void**)gWadAtreeHeaders)[idx] != 0) {
-                DoTexMods(((void**)gWadAtreeHeaders)[idx]);
+            if (((void**)enemy_anim)[idx] != 0) {
+                DoTexMods(((void**)enemy_anim)[idx]);
             }
         }
     }
@@ -5541,8 +5545,8 @@ static inline f32 get_enemy_fight(e_e_tpye type, f32 health)
     f32 l3;
     f32 lower;
     f32 upper;
-    fight = gCurLevel->ene_damage * ene_damage_scale[type];
-    l3 = gCurLevel->ene_health * ene_health_scale[type];
+    fight = gCurLevel->ene_damage * enemy_fight[type];
+    l3 = gCurLevel->ene_health * enemy_health[type];
     upper = (f32)(0.667 * l3);
     lower = (f32)(0.333 * l3);
 
@@ -5800,7 +5804,7 @@ s32 damage_enemy(Enemy* e, f32 amount, s32 player_index, s32 damage_type,
  * sfx), the atree and the node, and uncouple from the generator. */
 void kill_enemy(s32 index)
 {
-    Enemy* e = &gEnemies[index];
+    Enemy* e = &enemies[index];
     struct Item* item = 0;
     s32 carried = 0;
     char* p;
@@ -5857,9 +5861,9 @@ void kill_enemy(s32 index)
         SfxDeleteParented(e->objgrp.node, 0, -1);
     }
     AtreeDelete(&e->atree);
-    enemy_node_deleting = 1;
+    enemy_delete_ok = 1;
     MBRemoveNode(e->objgrp.node, 0);
-    enemy_node_deleting = 0;
+    enemy_delete_ok = 0;
     e->objgrp.node = 0;
     uncouple_enemy(index);
 }
@@ -5904,18 +5908,18 @@ void enemy_death_fx(Enemy* enemy)
  * before the next neighbour's prev_enemy and the generator tail are set from
  * it, so both get -1 (the target's order). */
 void uncouple_enemy(s32 index) {
-    Enemy* e = &gEnemies[index];
+    Enemy* e = &enemies[index];
 
     if (e->prev_enemy >= 0) {
-        gEnemies[e->prev_enemy].next_enemy = e->next_enemy;
+        enemies[e->prev_enemy].next_enemy = e->next_enemy;
         e->prev_enemy = -1;
     }
     if (e->next_enemy >= 0) {
-        gEnemies[e->next_enemy].prev_enemy = e->prev_enemy;
+        enemies[e->next_enemy].prev_enemy = e->prev_enemy;
         e->next_enemy = -1;
     }
     if (e->algorithm == E_DOG) {
-        suicide_bomber_idx = -1;
+        SuicideBomberIndex = -1;
         e->algorithm = -e->algorithm;
     }
     if (e->generator != 0) {
@@ -5941,7 +5945,7 @@ void uncouple_enemy(s32 index) {
 /* Test a proposed enemy location and hide the slot again when it is blocked. */
 s32 check_vacancy(s32 index, f32* pos)
 {
-    Enemy* enemy = &gEnemies[index];
+    Enemy* enemy = &enemies[index];
     f32 adjusted[3];
 
     adjusted[0] = pos[0];
@@ -5964,7 +5968,7 @@ s32 check_vacancy(s32 index, f32* pos)
  * world/boss state and per-type limits, resolve random types (-2/-3), take a
  * slot; for generator spawns try 8 directions around the generator (2 for
  * type 18, 1 for spew 12) for a free position. Then start the E_START
- * animation and, for tall low-level types with etype_has_genfx, StartGenFX.
+ * animation and, for tall low-level types with enemy_genfx, StartGenFX.
  * Returns the slot or a negative error. */
 s32 generate_enemy(f32* pos, s32 type, s32 level, f32* dir, s32 spew,
                    struct Item* gen, s32 imp, f32 ang)
@@ -6011,10 +6015,10 @@ s32 generate_enemy(f32* pos, s32 type, s32 level, f32* dir, s32 spew,
         return -6;
     }
     if (type != 30 && type != 31) {
-        if (etype_model[type] < 0) {
+        if (enemy_model[type] < 0) {
             return -5;
         }
-        if (etype_model_variant[type] == 4 && level < 4) {
+        if (enemy_loaded[type] == 4 && level < 4) {
             return -5;
         }
     }
@@ -6023,7 +6027,7 @@ s32 generate_enemy(f32* pos, s32 type, s32 level, f32* dir, s32 spew,
         return -2;
     }
     init_enemy(slot, pos, type, level, spew);
-    e = &gEnemies[slot];
+    e = &enemies[slot];
     e->generator = gen;
     if (gen == 0 || type == 30) {
         e->genang_offset = 0.0f;
@@ -6117,7 +6121,7 @@ placed:
             InitAnim(0.0f, &e->atree.animinfo, animation, 0, 1);
         }
     }
-    if (e->hht > 2.0 && level <= 3 && etype_has_genfx[type] != 0) {
+    if (e->hht > 2.0 && level <= 3 && enemy_genfx[type] != 0) {
         StartGenFX(pos, level);
     }
     return slot;
@@ -6219,7 +6223,7 @@ s32 get_enemy_spew(s32 type, s32 level, s32 spew)
  * enemy's own generator) overlaps; 1 when usable. */
 s32 check_enemy_pos(f32* start, f32* out, s32 slot)
 {
-    Enemy* e = &gEnemies[slot];
+    Enemy* e = &enemies[slot];
     f32 rad = e->rad;
     f32 hht = e->hht;
     f32 pos[3];
@@ -6341,10 +6345,10 @@ s32 find_enemy_slot(s32 type, s32 level) {
     best_visible = 1;
     index = 0;
     best_index = 0;
-    count = gNumEnemies;
+    count = NumEnemies;
     best_distance = 0.0f;
 
-    enemy = gEnemies;
+    enemy = enemies;
 
     for (index = 0; index < count; index++, enemy++) {
         enemy_state = enemy->state;
@@ -6379,7 +6383,7 @@ s32 find_enemy_slot(s32 type, s32 level) {
     }
     kill_enemy(best_index);
     {
-        Enemy* k = &gEnemies[best_index];
+        Enemy* k = &enemies[best_index];
 
 
         k->close_dist = 1.0f;
@@ -6390,13 +6394,13 @@ s32 find_enemy_slot(s32 type, s32 level) {
 
 /* init_enemy @0x8004FE34: set up a claimed slot. Attention/collision heights
  * from ene_attn/ene_coll, orientation zeroed, SetEnemyObj builds the model and
- * atree. Health: ene_health_scale, times the level's ene_health (not for
+ * atree. Health: enemy_health, times the level's ene_health (not for
  * E_DEATH), times 0.333 * level for regular types (level > 3 counts as 2,
  * spew 18 as 1). With a node: placed on the floor at `pos`, init_enemy_vars,
  * and the shadow moved to the node's position. */
 void init_enemy(s32 slot, f32* pos, s32 type, s32 level, s32 spew)
 {
-    Enemy* e = &gEnemies[slot];
+    Enemy* e = &enemies[slot];
     f32 health;
 
     e->type = type;
@@ -6418,7 +6422,7 @@ void init_enemy(s32 slot, f32* pos, s32 type, s32 level, s32 spew)
     if (spew == 18) {
         level = 1;
     }
-    health = ene_health_scale[type];
+    health = enemy_health[type];
     if (type != E_DEATH) {
         health = health * gCurLevel->ene_health;
     }
@@ -6456,10 +6460,10 @@ void init_enemy(s32 slot, f32* pos, s32 type, s32 level, s32 spew)
     }
 }
 
-s32 lbl_80344750;
-s32 lbl_8034474C;
+s32 enechk_num;
+s32 enechk_ptr;
 /* EnemyDesc's suffixes for level variants 4..7 (1..3 are numbered) */
-char desc_suffix_chars[5] = "ABSF";
+char lvldesc[5] = "ABSF";
 #define DIST3(dst, av, bv, kZ, kH, kT)     {         f32 dy_ = (av)[1] - (bv)[1];         f32 dx_ = (av)[0] - (bv)[0];         f32 dz_ = (av)[2] - (bv)[2];         (dst) = dx_ * dx_ + dy_ * dy_;         (dst) = dz_ * dz_ + (dst);         if ((dst) > (kZ)) {             volatile f32 tmp_;             f64 y_ = __frsqrte((dst));             y_ = (kH) * y_ * ((kT) - y_ * y_ * (dst));             y_ = (kH) * y_ * ((kT) - y_ * y_ * (dst));             y_ = (kH) * y_ * ((kT) - y_ * y_ * (dst));             tmp_ = (f32)((dst) * ((kH) * y_ * ((kT) - y_ * y_ * (dst))));             (dst) = tmp_;         }     }
 
 static s32 PlayersAverageLevel(void)
@@ -6500,7 +6504,7 @@ static char* findWorldName(s32 world)
  * 3/2/1/0 by health against thirds of the level's health for the type. */
 static inline int get_enemy_level(e_e_tpye type, f32 health)
 {
-    f32 full = gCurLevel->ene_health * ene_health_scale[type];
+    f32 full = gCurLevel->ene_health * enemy_health[type];
     f32 lower = (f32)(0.333 * full);
     f32 upper = (f32)(0.667 * full);
     if (health > upper) {
@@ -6521,7 +6525,7 @@ void init_enemy_vars(int slot, f32 scale, int spew)
     s32 i4;
     s16 sv;
 
-    enemy = &gEnemies[slot];
+    enemy = &enemies[slot];
     enemy->skinfx.nframes = 0.0f;
     enemy->next_enemy = -1;
     enemy->prev_enemy = -1;
@@ -6589,7 +6593,7 @@ void init_enemy_vars(int slot, f32 scale, int spew)
         spew = 7;
     }
     if (spew < 0 || spew > 31) {
-        enemy->algorithm = (s16)sEnemyDefaultAlgorithm[enemy->type];
+        enemy->algorithm = (s16)enemy_logic_num[enemy->type];
     } else {
         enemy->algorithm = (s16)spew;
     }
@@ -6598,7 +6602,7 @@ void init_enemy_vars(int slot, f32 scale, int spew)
     enemy->prev_ai = sv;
     /* slot is still in r3 here: r3 is not written before this call */
     format_brain(slot);
-    enemy->atts.invspeed = (f32)(1.0 / ene_base_speed[enemy->type]);
+    enemy->atts.invspeed = (f32)(1.0 / enemy_speed[enemy->type]);
     enemy->atts.fight = get_enemy_fight(enemy->type, enemy->health);
     enemy->atts.armor = enemy_armor[enemy->type];
     enemy->atts.damagetype = enemy_damagetype[enemy->type];
@@ -6607,7 +6611,7 @@ void init_enemy_vars(int slot, f32 scale, int spew)
 
 void format_brain(s32 index)
 {
-    Enemy* enemy = &gEnemies[index];
+    Enemy* enemy = &enemies[index];
 
     enemy->view = 3.159046f;
     enemy->ai_flags = 0;
@@ -6742,9 +6746,9 @@ void SetEnemyObj(Enemy* enemy, s32 type, s32 level)
         AtreeDelete((atree *)&enemy->atree.root);
     }
     if (enemy->objgrp.node != 0) {
-        enemy_node_deleting = 1;
+        enemy_delete_ok = 1;
         MBRemoveNode(enemy->objgrp.node, 0);
-        enemy_node_deleting = 0;
+        enemy_delete_ok = 0;
     }
     enemy->atree.root = 0;
     enemy->objgrp.node = 0;
@@ -6754,14 +6758,14 @@ void SetEnemyObj(Enemy* enemy, s32 type, s32 level)
         enemy->atree.root = (anode*)AtreeListInit(
             (u8 *)sGoodWizObj, "IT", &enemy->atree, "IT", 2048);
         enemy->flooroffset = 3.0f;
-    } else if (((void**)gWadAtreeHeaders)[type] != 0) {
+    } else if (((void**)enemy_anim)[type] != 0) {
         char* name = EnemyDesc(type, level, 0);
         enemy->atree.root = (anode*)AtreeListInit(
-            ((u8 **)gWadAtreeHeaders)[type], name, &enemy->atree, name, 2048);
+            ((u8 **)enemy_anim)[type], name, &enemy->atree, name, 2048);
     }
 
     if (enemy->atree.root != 0) {
-        enemy->objgrp.node = MBNewNode(enemy_root_node,
+        enemy->objgrp.node = MBNewNode(EnemyRootNode,
                                       gIdentityMatrix, 1);
         MBNodeSetParent(enemy->atree.root->obj, enemy->objgrp.node);
         InitActions(&enemy->atree, enemy->actionlist, e_actnames);
@@ -6772,7 +6776,7 @@ void SetEnemyObj(Enemy* enemy, s32 type, s32 level)
     if (enemy->objgrp.node == 0) {
         char* name = EnemyDesc(type, level, 1);
         enemy->objgrp.node = MBOX_NewObject(name, (f32*)gIdentityMatrix,
-                                            enemy_root_node, 0);
+                                            EnemyRootNode, 0);
         MBTreeSetFlags(enemy->objgrp.node, 2048, 0);
     }
 
@@ -6783,7 +6787,7 @@ void SetEnemyObj(Enemy* enemy, s32 type, s32 level)
 
     if (enemy->type != 30 && enemy->type != 0 &&
         enemy->type != 31 && enemy->type != 21) {
-        shadowObject = etype_model[type];
+        shadowObject = enemy_model[type];
         if (level < 1) {
             shadowLevel = 1;
         } else if (level > 3) {
@@ -6808,15 +6812,15 @@ void SetupEnemyTexMods(void)
 
     for (i = 0; i < num_etypes; i++) {
         idx = enemy_type[i];
-        if (((void**)gWadAtreeHeaders)[idx] != 0) {
-            InitTexMods(((void**)gWadAtreeHeaders)[idx], etype_model[idx]);
+        if (((void**)enemy_anim)[idx] != 0) {
+            InitTexMods(((void**)enemy_anim)[idx], enemy_model[idx]);
         }
     }
 }
 
 void FinishEnemyLoad(s32 id)
 {
-    etype_model_variant[id] = -etype_model_variant[id];
+    enemy_loaded[id] = -enemy_loaded[id];
     InitEnemyMissiles(id);
 }
 
@@ -6843,8 +6847,8 @@ void AllocEnemy(s32 id, s32 model)
         sprintf(buf, "monsters/%s", findWorldName(id));
     }
 
-    etype_model[id] = AllocModel(buf, (void**)&gWadAtreeHeaders[id]);
-    etype_model_variant[id] = -model;
+    enemy_model[id] = AllocModel(buf, (void**)&enemy_anim[id]);
+    enemy_loaded[id] = -model;
 }
 
 void LoadEnemy(s32 id, s32 model)
@@ -6870,8 +6874,8 @@ void LoadEnemy(s32 id, s32 model)
         sprintf(buf, "monsters/%s", findWorldName(id));
     }
 
-    etype_model[id] = LoadModel(buf, (void**)&gWadAtreeHeaders[id], 0, -1);
-    etype_model_variant[id] = model;
+    enemy_model[id] = LoadModel(buf, (void**)&enemy_anim[id], 0, -1);
+    enemy_loaded[id] = model;
     InitEnemyMissiles(id);
 }
 
@@ -6915,7 +6919,7 @@ s32 GetEnemyType(s32 w, s32 l)
 void ResetEnemies(void)
 {
     s32* pool = (s32*)mbdesc;
-    Enemy* e = (Enemy*)((u8*)pool + 3608);   /* = gEnemies; spelling it gEnemies changes the code */
+    Enemy* e = (Enemy*)((u8*)pool + 3608);   /* = enemies; spelling it enemies changes the code */
     s32 i;
 
     for (i = 0; i < 25; i++) {
@@ -6927,15 +6931,15 @@ void ResetEnemies(void)
         e->shadow = 0;
         e++;
     }
-    enemy_root_node = MBNewNode(gSceneRoot, gIdentityMatrix, 1);
-    gNumEnemies = gCurLevel->maxenemies;
-    num_visible_enemies = 0;
-    suicide_bomber_idx = -1;
-    lbl_80344750 = -1;
-    lbl_8034474C = 0;
+    EnemyRootNode = MBNewNode(gSceneRoot, gIdentityMatrix, 1);
+    NumEnemies = gCurLevel->maxenemies;
+    NumVisibleEnemies = 0;
+    SuicideBomberIndex = -1;
+    enechk_num = -1;
+    enechk_ptr = 0;
     for (i = 0; i < 256; i++) {
-        pool[390 + i] = 0;   /* .bss +0x618 */
-        pool[646 + i] = 0;   /* .bss +0xA18 */
+        pool[390 + i] = 0;   /* enedir[i] */
+        pool[646 + i] = 0;   /* enedirdest[i] */
     }
 }
 
@@ -6945,15 +6949,15 @@ void InitEnemies(void)
     s32 i;
 
     for (i = 0; i < 45; i++) {
-        gWadAtreeHeaders[i] = 0;
-        etype_model[i] = -1;
-        etype_model_variant[i] = 0;
+        enemy_anim[i] = 0;
+        enemy_model[i] = -1;
+        enemy_loaded[i] = 0;
     }
     for (i = 0; i < 8; i++) {
         enemy_type[i] = -1;
     }
     num_etypes = 0;
-    gen_model = -1;
+    generator_model = -1;
 }
 
 int find_next_milestone(int milestone, f32 tolerance)
@@ -7055,7 +7059,7 @@ s32 find_closest_milestone(f32* pos)
 
 void find_closest_chest(s32 index)
 {
-    Enemy* e = &gEnemies[index];
+    Enemy* e = &enemies[index];
     s32 i;
     Item* it;
     iteminfo* hdr;
@@ -7112,7 +7116,7 @@ void find_closest_player(s32 slot)
     f32 bestSpecial;
     f32 ad;
 
-    e = &gEnemies[slot];
+    e = &enemies[slot];
     bestSpecial = 100000.0f;
 
     for (i = 0, p = gPlayers; i < 4; i++, p++) {
@@ -7264,7 +7268,7 @@ char* EnemyDesc(s32 world, s32 lvl, s32 flag)
     case 5:
     case 6:
     case 7:
-        sprintf(mbdesc, "%s%c", findWorldName(world), desc_suffix_chars[n - 4]);
+        sprintf(mbdesc, "%s%c", findWorldName(world), lvldesc[n - 4]);
         break;
     }
     if (flag != 0) {
@@ -7322,12 +7326,12 @@ s32 EnemyDescType(const char* name)
 
 /* .sbss 0x80344724..0x8034474C, in reverse address order: MWCC places these
  * globals in reverse order of definition (swapping two changes the DOL). */
-s32 suicide_bomber_idx; /* current suicide-bomber slot; -1 when absent */
-s32 gNumEnemies;
-s32 num_visible_enemies;
-struct mbnode* enemy_root_node;
-s32 gen_model;
-s32 enemy_node_deleting; /* 1 while kill_enemy or SetEnemyObj removes the node (MBRemoveNode); no reader in GC code */
+s32 SuicideBomberIndex; /* current suicide-bomber slot; -1 when absent */
+s32 NumEnemies;
+s32 NumVisibleEnemies;
+struct mbnode* EnemyRootNode;
+s32 generator_model;
+s32 enemy_delete_ok; /* 1 while kill_enemy or SetEnemyObj removes the node (MBRemoveNode); no reader in GC code */
 WorldObj* enemy_wall_colobj; /* last world object hit by an enemy move */
 s32 RandCnt; /* random-type rotation counter */
 s32 slot_steal_count;

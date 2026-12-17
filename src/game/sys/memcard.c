@@ -445,7 +445,7 @@ s32 saveSave(s32 cardChan, s32 cardSlot, s32 slot, SaveFileBlock *src, s32 fileS
     beginSaveTransaction();
     gCardDirBuf = OSAllocFromHeap(__OSCurrHeap, 0x2D44C0);
     loadGauntletSave();
-    gSaveRecordPtr->opts = optionsAudioAndPrefs30;
+    gSaveRecordPtr->opts = GamePrefs;
     gSaveRecordPtr->files[slot] = *src;
     memcpy(gSaveRecordPtr->dir, gCardDirSlots, 0x80);
     writeGauntletSave();
@@ -511,7 +511,7 @@ static inline s32 soundModeIsStereo(void) {
 }
 
 void check_prefs_loaded(void) {
-    PREFS *p = &optionsAudioAndPrefs30;
+    PREFS *p = &GamePrefs;
     const char *msg = sFinishSaveCache;
     s32 i = 0;
     char name[0x10];
@@ -629,7 +629,7 @@ s32 MemCardCreateGaunt(s32 a, s32 b) {
     beginSaveTransaction();
     gCardDirBuf = OSAllocFromHeap(__OSCurrHeap, 0x2D44C0);
     loadGauntletSave();
-    gSaveRecordPtr->opts = optionsAudioAndPrefs30;
+    gSaveRecordPtr->opts = GamePrefs;
     memcpy(gSaveRecordPtr->dir, gCardDirSlots, 0x80);
     memset(gSaveRecordPtr->files, 0, 0xA1A0);
     writeGauntletSave();
@@ -806,7 +806,7 @@ s32 InitPreferences(s32 chan, s32 slot) {
         gCardDirBuf = OSAllocFromHeap(__OSCurrHeap, 0x2D44C0);
         if (loadGauntletSave()) {
             ret = 1;
-            optionsAudioAndPrefs30 = gSaveRecordPtr->opts;
+            GamePrefs = gSaveRecordPtr->opts;
         } else {
             ret = 0;
         }
@@ -814,7 +814,7 @@ s32 InitPreferences(s32 chan, s32 slot) {
         cardWaitResult();
         restoreCardHeapAndCache();
         bulletproof_printf(sFinishSaveCache);
-        optionsAudioAndPrefs30.mono_stereo = resetImageSrcIsStereo();
+        GamePrefs.mono_stereo = resetImageSrcIsStereo();
     }
     return ret;
 }
@@ -1155,7 +1155,7 @@ retry:
     } else {
         if (!ok) {
             saveMenuPrompt(msgs + 0x540, sPromptOptsOk, 1);
-            gSaveRecordPtr->opts = optionsAudioAndPrefs30;
+            gSaveRecordPtr->opts = GamePrefs;
             memcpy(gSaveRecordPtr->dir, gCardDirSlots, 0x80);
             memset(gSaveRecordPtr->files, 0, 0xA1A0);
             if ((s32)(u8)writeGauntletSave() == 1) {

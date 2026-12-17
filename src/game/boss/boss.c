@@ -136,7 +136,7 @@ void BossGenerateEnemy(f32 (*mat)[4]) {
             pos[0] = 3.0 * dir[0] + mat[3][0];
             pos[1] = 3.0 * dir[1] + mat[3][1];
             pos[2] = 3.0 * dir[2] + mat[3][2];
-            e = &gEnemies[generate_enemy(pos, 0x1B, 3, dir, -1, 0, 1, 1.0f)];
+            e = &enemies[generate_enemy(pos, 0x1B, 3, dir, -1, 0, 1, 1.0f)];
             e->ang = DirYaw(dir);
             e->angbak = e->ang;
             e->pyr[0] = 0.0f;

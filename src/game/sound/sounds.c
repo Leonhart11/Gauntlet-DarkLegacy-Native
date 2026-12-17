@@ -259,7 +259,7 @@ void AudioMissedRune(void) {
     if (++sVoiceRotIdxA >= 4) {
         sVoiceRotIdxA = 0;
     }
-    if (good_wiz_state <= 2) {
+    if (GoodWizard <= 2) {
         AudioAnyQueAdd4(1, id, 0xE0, 0x7F, 2, -1.0f, 0.5f);
     }
 }
@@ -270,7 +270,7 @@ void AudioMissedLegend(void) {
     if (++sVoiceRotIdxB >= 4) {
         sVoiceRotIdxB = 0;
     }
-    if (good_wiz_state <= 2) {
+    if (GoodWizard <= 2) {
         AudioAnyQueAdd4(1, id, 0xE0, 0x7F, 2, -1.0f, 0.5f);
     }
 }
@@ -491,7 +491,7 @@ void AudioHelp(s32 player, s32 id, s32 id2) {
             AudioWithName(-1, player, id, id2, 5.0f);
             break;
         default:
-            if (good_wiz_state <= 2) {
+            if (GoodWizard <= 2) {
                 AudioAnyQueAdd4(1, id, 0xE0, vol, 2, -1.0f, 0.5f);
             }
             break;
@@ -523,7 +523,7 @@ void AudioHelp(s32 player, s32 id, s32 id2) {
             AudioWithName(-1, player, id, id2, 5.0f);
             break;
         default:
-            if (good_wiz_state <= 2) {
+            if (GoodWizard <= 2) {
                 AudioAnyQueAdd4(1, id, 0xE0, vol, 2, -1.0f, 0.5f);
             }
             break;
@@ -678,13 +678,13 @@ void AudioPlayerEnter(f32* pos) {
 }
 
 void AudioFindExit(void) {
-    if (good_wiz_state <= 2) {
+    if (GoodWizard <= 2) {
         AudioAnyQueAdd4(1, 0x2000D, 0xE0, 0x7F, 2, -1.0f, 10.0f);
     }
 }
 
 void AudioStunPlayers(void) {
-    if (good_wiz_state <= 2) {
+    if (GoodWizard <= 2) {
         AudioAnyQueAdd4(1, 0x10006, 0xE0, 0x7F, 2, -1.0f, 10.0f);
     }
 }
@@ -1597,7 +1597,7 @@ void AudioTimeRunsOut(void) {
 }
 
 void AudioGrabGold(void) {
-    if (good_wiz_state <= 2) {
+    if (GoodWizard <= 2) {
         AudioAnyQueAdd4(1, 0x10029, 0xE0, 0x7F, 2, -1.0f, 1.0f);
     }
 }
@@ -1610,7 +1610,7 @@ void AudioGameOver(void) {
 s32 AudioSecretChar(void) {
     s32 id = 0x3B0025;
 
-    if (good_wiz_state <= 2) {
+    if (GoodWizard <= 2) {
         AudioAnyQueAdd4(1, id, 0xE0, 0x7F, 2, -1.0f, 1.0f);
     }
     return 0x3B0025;
@@ -1629,15 +1629,15 @@ void AudioNumRunesFound(s32 count) {
 
     if (count > 0) {
         if (count == 1) {
-            if (good_wiz_state <= 2) {
+            if (GoodWizard <= 2) {
                 AudioAnyQueAdd4(1, 0x10030, 0xE0, 0x7F, 2, -1.0f, -1.0f);
             }
         } else if (count <= 0xC) {
             id = snd_rune[count - 2];
-            if (good_wiz_state <= 2) {
+            if (GoodWizard <= 2) {
                 AudioAnyQueAdd4(1, id, 0xE0, 0x7F, 2, -1.0f, -1.0f);
             }
-            if (good_wiz_state <= 2) {
+            if (GoodWizard <= 2) {
                 AudioAnyQueAdd4(1, 0x10031, 0xE0, 0x7F, 2, -1.0f, -1.0f);
             }
         }
@@ -1688,11 +1688,11 @@ void AudioEnterNextStage(void) {
 
     if (e != NULL && p->namesnd >= 0) {
         id = (s32)e->idx;
-        if (good_wiz_state <= 2) {
+        if (GoodWizard <= 2) {
             AudioAnyQueAdd4(1, id, 0xE0, 0x7F, 2, -1.0f, -1.0f);
         }
         id = gCurLevel->audio->namesnd;
-        if (good_wiz_state <= 2) {
+        if (GoodWizard <= 2) {
             AudioAnyQueAdd4(1, id, 0xE0, 0x7F, 2, -1.0f, -1.0f);
         }
     }
@@ -1709,7 +1709,7 @@ void AudioWaitToExit(s32 pidx) {
 void AudioHeroicEffort(s32 player) {
     s32 vol = pantab[player];
 
-    if (good_wiz_state <= 2) {
+    if (GoodWizard <= 2) {
         AudioAnyQueAdd4(1, 0x10001, 0xE0, vol, 2, -1.0f, 3.0f);
     }
 }
@@ -1717,7 +1717,7 @@ void AudioHeroicEffort(s32 player) {
 void AudioSuchBravery(s32 player) {
     s32 vol = pantab[player];
 
-    if (good_wiz_state <= 2) {
+    if (GoodWizard <= 2) {
         AudioAnyQueAdd4(1, 0x10000, 0xE0, vol, 2, -1.0f, 3.0f);
     }
 }
@@ -1725,7 +1725,7 @@ void AudioSuchBravery(s32 player) {
 void AudioRuneGetCloser(f32 *pos) {
     s32 vol = AudioAng(pos);
 
-    if (good_wiz_state <= 2) {
+    if (GoodWizard <= 2) {
         AudioAnyQueAdd4(1, 0x20033, 0xE0, vol, 2, -1.0f, 3.0f);
     }
 }
@@ -1733,7 +1733,7 @@ void AudioRuneGetCloser(f32 *pos) {
 void AudioRuneIsNear(f32 *pos) {
     s32 vol = AudioAng(pos);
 
-    if (good_wiz_state <= 2) {
+    if (GoodWizard <= 2) {
         AudioAnyQueAdd4(1, 0x20034, 0xE0, vol, 2, -1.0f, 3.0f);
     }
 }
@@ -1761,7 +1761,7 @@ void AudioWelcome(s32 player, s32 withName) {
 
     if (withName != 0) {
         AudioWithName(0xC0084, player, -1, -1, 10.0f);
-    } else if (good_wiz_state <= 2) {
+    } else if (GoodWizard <= 2) {
         AudioAnyQueAdd4(1, 0xC0084, 0xE0, vol, 2, -1.0f, 10.0f);
     }
 }
@@ -1771,13 +1771,13 @@ void AudioWelcomeBack(s32 player, s32 withName) {
 
     if (withName != 0) {
         AudioWithName(0xC0083, player, -1, -1, 10.0f);
-    } else if (good_wiz_state <= 2) {
+    } else if (GoodWizard <= 2) {
         AudioAnyQueAdd4(1, 0xC0083, 0xE0, vol, 2, -1.0f, 10.0f);
     }
 }
 
 static inline f32 AudioNameQueAdd(s32 id, s32 vol, f32 f) {
-    if (good_wiz_state > 2) {
+    if (GoodWizard > 2) {
         return 0.0f;
     }
     return AudioAnyQueAdd4(1, id, 0xE0, vol, 2, -1.0f, f);

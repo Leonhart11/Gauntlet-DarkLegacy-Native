@@ -17,8 +17,8 @@ extern "C" {
  * and offsets are the Xbox ones (the Xbox `__align0` is pad0x31a); the GC code
  * that uses them (enemy.c and its callers) matches with this layout.
  *
- * gEnemies @0x80251C18 is Enemy[25] (0x5978 bytes); gNumEnemies @0x80344744.
- * Some enemy.c accesses form gEnemies from its .bss base 0x80250E00 + 0xE18.
+ * enemies @0x80251C18 is Enemy[25] (0x5978 bytes); NumEnemies @0x80344744.
+ * Some enemy.c accesses form enemies from its .bss base 0x80250E00 + 0xE18.
  */
 
 /* -- enemy type ids (research/xbox_symbols/misc.h enum e_e_tpye; the typo is the original spelling) -- */
@@ -196,32 +196,34 @@ typedef struct EnemyTypeName {
 } EnemyTypeName;
 
 /* -- module globals (GC GUNE5D) -- */
-extern Enemy gEnemies[25];  /* 0x80251C18 active enemy records */
-extern s32 gNumEnemies;     /* 0x80344744 usable slots (level's maxenemies) */
-extern u32 gWadAtreeHeaders[0x8B4 / 4];   /* 0x80251364 */
-extern s32 etype_model[45];
-extern s32 etype_model_variant[45];
-extern s32 etype_has_genfx[45];
+extern Enemy enemies[25];  /* 0x80251C18 active enemy records */
+extern s32 NumEnemies;     /* 0x80344744 usable slots (level's maxenemies) */
+extern u32 enemy_anim[45];
+extern s32 enedir[256];
+extern s32 enedirdest[256];
+extern s32 enemy_model[45];
+extern s32 enemy_loaded[45];
+extern s32 enemy_genfx[45];
 extern EnemyTypeName enemy_table[44];
-extern char* enemy_type_names[45];
+extern char* enemy_names[45];
 extern char* state_tab[11];
 extern f32 ene_height[34];
 extern f32 ene_width[34];
 extern f32 ene_attn[34];
 extern f32 ene_coll[34];
-extern f32 ene_base_speed[34];
-extern f32 ene_damage_scale[34];
+extern f32 enemy_speed[34];
+extern f32 enemy_fight[34];
 extern f32 enemy_armor[34];
-extern f32 ene_health_scale[34];
+extern f32 enemy_health[34];
 extern f32 generator_armor[34];
-extern s32 ene_exp_kill[34];
-extern s32 ene_exp_hit[34];
-extern s32 ene_exp_kill_alt[34];
-extern s32 ene_exp_hit_alt[34];
-extern s32 sEnemyDefaultAlgorithm[34];
+extern s32 exp_damaged_by_weapon[34];
+extern s32 exp_killed_by_weapon[34];
+extern s32 exp_damaged_by_attack[34];
+extern s32 exp_killed_by_attack[34];
+extern s32 enemy_logic_num[34];
 extern s32 enemy_damagetype[34];
 extern s32 enemy_armortype[34];
-extern f32 ene_turn_rate[34];
+extern f32 enemy_turnval[34];
 extern f32 offset_step5[38];
 extern char* shadowdesc[3];
 extern f32 angoff20[8];
@@ -229,17 +231,17 @@ extern f32 angoff10[8];
 extern f32 angoff08[8];
 extern f32 angoff07[8];
 extern f32 angoff00[10];
-extern char desc_suffix_chars[5];
+extern char lvldesc[5];
 extern WorldObj* enemy_wall_colobj;
 extern FloorCollisionResult enemy_floor_col;
-extern struct mbnode* enemy_root_node;
+extern struct mbnode* EnemyRootNode;
 extern s32 slot_steal_count;
-extern s32 suicide_bomber_idx;
-extern s32 enemy_node_deleting;
+extern s32 SuicideBomberIndex;
+extern s32 enemy_delete_ok;
 extern s32 MaxRightPathIndex;
 extern s32 RandCnt;
-extern s32 num_visible_enemies;
-extern s32 gen_model;
+extern s32 NumVisibleEnemies;
+extern s32 generator_model;
 
 void InitEnemies(void);
 void ResetEnemies(void);

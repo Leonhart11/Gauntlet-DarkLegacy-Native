@@ -3978,7 +3978,7 @@ void ProcessEffects(void)
                 StartEnemyGrid(pos, radius);
                 while ((enemyIndex = NextGridEnemy()) >= 0) {
                     struct fxenemy* enemy =
-                        (struct fxenemy*)((u8 *)gEnemies + enemyIndex * 916);
+                        (struct fxenemy*)((u8 *)enemies + enemyIndex * 916);
                     f32 enemyDist;
                     f32 enemyMindp;
                     f32 enemyDp;
@@ -4052,7 +4052,7 @@ void ProcessEffects(void)
                     if (enemyIndex < 0) {
                         break;
                     }
-                    enemy = (struct fxenemy*)((u8 *)gEnemies + enemyIndex * 916);
+                    enemy = (struct fxenemy*)((u8 *)enemies + enemyIndex * 916);
                     if (!(e->flags & 0x400)) {
                         delta[0] = e->vel[0];
                         delta[1] = e->vel[1];
@@ -5205,39 +5205,39 @@ void InitEffects(void) {
         sEffectTex[i].b = 0;
     }
     for (i = 0; i < 45; i++) {
-        etype_has_genfx[i] = 0;
-        if (gWadAtreeHeaders[i] != 0) {
-            if (etype_model_variant[i] != 4 && GetTex(80) == 0) {
-                LoadTex(80, (void *)gWadAtreeHeaders[i], "SUICIDEEXP", -0x200, 0);
+        enemy_genfx[i] = 0;
+        if (enemy_anim[i] != 0) {
+            if (enemy_loaded[i] != 4 && GetTex(80) == 0) {
+                LoadTex(80, (void *)enemy_anim[i], "SUICIDEEXP", -0x200, 0);
             }
             if (GetTex(81) == 0) {
-                LoadTex(81, (void *)gWadAtreeHeaders[i], "GENFX1", -0x200, 0);
-                etype_has_genfx[i] = 1;
+                LoadTex(81, (void *)enemy_anim[i], "GENFX1", -0x200, 0);
+                enemy_genfx[i] = 1;
             }
             if (GetTex(82) == 0) {
-                LoadTex(82, (void *)gWadAtreeHeaders[i], "GENFX2", -0x200, 0);
-                etype_has_genfx[i] = 1;
+                LoadTex(82, (void *)enemy_anim[i], "GENFX2", -0x200, 0);
+                enemy_genfx[i] = 1;
             }
             if (GetTex(83) == 0) {
-                LoadTex(83, (void *)gWadAtreeHeaders[i], "GENFX3", -0x200, 0);
-                etype_has_genfx[i] = 1;
+                LoadTex(83, (void *)enemy_anim[i], "GENFX3", -0x200, 0);
+                enemy_genfx[i] = 1;
             }
             if (i == 11 || i == 21) {
-                LoadTexChecked(84, (void *)gWadAtreeHeaders[i], "TREEHIT", -0x200, 0);
-                LoadTexChecked(85, (void *)gWadAtreeHeaders[i], "TREEDIE", -0x200, 0);
+                LoadTexChecked(84, (void *)enemy_anim[i], "TREEHIT", -0x200, 0);
+                LoadTexChecked(85, (void *)enemy_anim[i], "TREEDIE", -0x200, 0);
             }
             if (i == 27) {
-                LoadTexChecked(86, (void *)gWadAtreeHeaders[i], "ATK1FX", -0x200, 0);
-                LoadTexChecked(87, (void *)gWadAtreeHeaders[i], "ATK2FX", -0x200, 0);
-                LoadTexChecked(88, (void *)gWadAtreeHeaders[i], "DEATHFX1", -0x200, 0);
-                LoadTexChecked(89, (void *)gWadAtreeHeaders[i], "DEATHFX2", -0x200, 0);
+                LoadTexChecked(86, (void *)enemy_anim[i], "ATK1FX", -0x200, 0);
+                LoadTexChecked(87, (void *)enemy_anim[i], "ATK2FX", -0x200, 0);
+                LoadTexChecked(88, (void *)enemy_anim[i], "DEATHFX1", -0x200, 0);
+                LoadTexChecked(89, (void *)enemy_anim[i], "DEATHFX2", -0x200, 0);
             }
             if (i == 30) {
-                LoadTexChecked(95, (void *)gWadAtreeHeaders[i], "DEATH_ARC", -0x200, 0);
-                LoadTexChecked(96, (void *)gWadAtreeHeaders[i], "DEATH_EXP", -0x200, 0);
+                LoadTexChecked(95, (void *)enemy_anim[i], "DEATH_ARC", -0x200, 0);
+                LoadTexChecked(96, (void *)enemy_anim[i], "DEATH_EXP", -0x200, 0);
             }
-            gWadGenHitFx[i] = InitCustomEffectSub((void *)gWadAtreeHeaders[i], "GENHIT", 0, 0, 0);
-            gWadGenDieFx[i] = InitCustomEffectSub((void *)gWadAtreeHeaders[i], "GENDIE", 0, 0, 0);
+            gWadGenHitFx[i] = InitCustomEffectSub((void *)enemy_anim[i], "GENHIT", 0, 0, 0);
+            gWadGenDieFx[i] = InitCustomEffectSub((void *)enemy_anim[i], "GENDIE", 0, 0, 0);
         } else {
             gWadGenHitFx[i] = -1;
             gWadGenDieFx[i] = -1;
@@ -5280,15 +5280,15 @@ void InitEffects(void) {
     gDeathFx[2] = FindTexMod((void *)sWeaponsBuf, "DEATHELEC", 0);
     gDeathFx[3] = FindTexMod((void *)sWeaponsBuf, "DEATHLIGHT", 0);
     gDeathFx[4] = FindTexMod((void *)sWeaponsBuf, "DEATHACID", 0);
-    if (gWadAtreeHeaders[29] != 0) {
-        gDeathGolemFx = FindTexMod((void *)gWadAtreeHeaders[29], "DEATHGOLEM", 0);
+    if (enemy_anim[29] != 0) {
+        gDeathGolemFx = FindTexMod((void *)enemy_anim[29], "DEATHGOLEM", 0);
     } else {
         gDeathGolemFx = 0;
     }
-    if (gWadAtreeHeaders[11] != 0) {
-        gDeathAltFx = FindTexMod((void *)gWadAtreeHeaders[11], "DEATHALT", 0);
-    } else if (gWadAtreeHeaders[5] != 0) {
-        gDeathAltFx = FindTexMod((void *)gWadAtreeHeaders[5], "DEATHALT", 0);
+    if (enemy_anim[11] != 0) {
+        gDeathAltFx = FindTexMod((void *)enemy_anim[11], "DEATHALT", 0);
+    } else if (enemy_anim[5] != 0) {
+        gDeathAltFx = FindTexMod((void *)enemy_anim[5], "DEATHALT", 0);
     } else {
         gDeathAltFx = -1;
     }

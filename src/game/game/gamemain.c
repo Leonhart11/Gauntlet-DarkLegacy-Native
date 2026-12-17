@@ -810,8 +810,8 @@ void game_main(void)
             }
         }
     }
-    if (opt_quit_request && OptionsDone()) {
-        opt_quit_request = 0;
+    if (quit_game && OptionsDone()) {
+        quit_game = 0;
         gGameMode = MG_OVER;
         gGameBusy = 0;
         AudioStopSelect();
@@ -825,7 +825,7 @@ void game_main(void)
         active_player_mask = 0;
         TriggerCameraEnd();
     }
-    if (opt_restart_request) {
+    if (quit_level) {
         if (gGameMode == MG_PLAY && gCurWorldIdx != 13) {
             if (OptionsDone()) {
                 for (i = 0; i < 4; i++) {
@@ -833,7 +833,7 @@ void game_main(void)
                 }
             }
         } else {
-            opt_restart_request = 0;
+            quit_level = 0;
         }
     }
     if (gGameMode & MODE_GROUP_ATTRACT) {
@@ -868,7 +868,7 @@ void game_main(void)
         StatCloseAll();
         init_targets();
         gSoftResetPending = 0;
-        options_state = 0;
+        optmenu_active = 0;
         end_all_optmenus();
         FireScrollReset();
         TriggerCameraEnd();
@@ -881,7 +881,7 @@ void game_main(void)
         bulletproof_printf("Init attract\n");
         tower_preload_id = -1;
         select_model = -1;
-        title_model = -1;
+        titlescreen_model = -1;
         AudioStopSelect();
         gLevelBeatenWorld = -1;
         gLevelBeatenLevel = -1;
@@ -1031,7 +1031,7 @@ void game_main(void)
         if (!level_intro_state) {
             StartCompass();
         }
-        if (gCurWorldIdx == 13 && !options_state && !level_intro_state) {
+        if (gCurWorldIdx == 13 && !optmenu_active && !level_intro_state) {
             if (check_active_players()) {
                 init_player_select(1);
                 break;
@@ -1082,7 +1082,7 @@ void game_main(void)
             if (lvl == TowerWave) {
                 tower_preload_id = -1;
                 select_model = -1;
-                title_model = -1;
+                titlescreen_model = -1;
                 AudioStopSelect();
                 gLevelBeatenWorld = -1;
                 gLevelBeatenLevel = -1;
@@ -1108,7 +1108,7 @@ void game_main(void)
                 next = TowerWave;
             } else if (cond) {
                 next = gRecordWorldLevel;
-            } else if (opt_restart_request) {
+            } else if (quit_level) {
                 next = TowerWave;
             } else if (c == 0 || c == 12) {
                 if (gBossType == E_GARM) {
@@ -1280,9 +1280,9 @@ s32 GameDataInit(s32 wave, s32 mode, s32 loadResult)
     Compass = 0;
     SumnerEnd();
     AudioStopSelect();
-    good_wiz_enabled = 0;
+    optmenu_disable = 0;
     Randomize(WORLD_RANDOM_SEED);
-    good_wiz_state = 0;
+    GoodWizard = 0;
     ResetPlayerMissiles();
     ClearAllPlyrData();
     InitializeClockIRQ();
@@ -1304,7 +1304,7 @@ s32 GameDataInit(s32 wave, s32 mode, s32 loadResult)
             result = -1;
             tower_preload_id = result;
             select_model = result;
-            title_model = result;
+            titlescreen_model = result;
             AudioStopSelect();
             gLevelBeatenWorld = result;
             gLevelBeatenLevel = result;
@@ -1344,7 +1344,7 @@ s32 GameDataInit(s32 wave, s32 mode, s32 loadResult)
 
     transition_blit = 0;
     white_texture = (void *)MBOX_FindTexture("AAAWHITE", 0);
-    glow_tex = (s32)MBOX_FindTexture("FONT32_GLOW", 0);
+    hilite_tex = (s32)MBOX_FindTexture("FONT32_GLOW", 0);
     button_x_tex = MBOX_FindTexture("BUTTON_X", 0);
     button_tri_tex = MBOX_FindTexture("BUTTON_TRI", 0);
     button_sq_tex = MBOX_FindTexture("BUTTON_SQ", 0);
@@ -1420,7 +1420,7 @@ void EndTower(void)
 {
     tower_preload_id = -1;
     select_model = -1;
-    title_model = -1;
+    titlescreen_model = -1;
     AudioStopSelect();
     gLevelBeatenWorld = -1;
     gLevelBeatenLevel = -1;
@@ -1461,7 +1461,7 @@ void TransitionBlitHide(void)
 /* Mark all 25 enemies inactive and drop their nodes. */
 void init_moving_objects(s32 unused) /* not read; attract.c's only call passes 1 */
 {
-    Enemy* e = gEnemies;
+    Enemy* e = enemies;
     s32 i;
 
     for (i = 0; i < 25; i++, e++) {
@@ -1492,7 +1492,7 @@ void init_next_level(void)
         isSelect = 0;
     }
 
-    opt_restart_request = 0;
+    quit_level = 0;
     AudioReset(0);
     ClearErrors();
     gGameMode = MG_ROUND_START;
@@ -1526,7 +1526,7 @@ void init_next_level(void)
     game_preload_model = -1;
     SetScrollLevelMsgList(0, gCurLevel->name);
     {
-        Enemy* e = gEnemies;
+        Enemy* e = enemies;
         for (i = 0; i < 25; i++, e++) {
             e->state = 0;
             e->objgrp.node = 0;
@@ -1649,7 +1649,7 @@ void game_init_data(void)
     InitGameTimers();
     game_frame_count = 0;
     lbl_803447C0 = 0;
-    gLanguageId = 0;
+    language = 0;
     lbl_80344830 = 99999;
     sfx_alt_sounds = 0;
     hidden_chars_allowed = 1;
@@ -1838,7 +1838,7 @@ void do_over(void)
     }
     tower_preload_id = -1;
     select_model = -1;
-    title_model = -1;
+    titlescreen_model = -1;
     AudioStopSelect();
     gLevelBeatenWorld = -1;
     gLevelBeatenLevel = -1;
@@ -1854,8 +1854,8 @@ void UpdateCompass(void)
     s32 i;
 
     if (Compass != 0) {
-        if (options_state != 0 ||
-            optionsAudioAndPrefs30.compass == 0) {
+        if (optmenu_active != 0 ||
+            GamePrefs.compass == 0) {
             MBTreeSetFlags(Compass, 1, 0);
         } else {
             MBTreeClearFlags(Compass, 1, 0);

@@ -1057,7 +1057,7 @@ free_attention:
             cam->pyr[1] = AddAngle(cam->pyr[1], (f32)3.141592654);
             cam->trans_mode = -1;
         }
-        if (gGameMode == 0x8008 && flyby_orbit != 0) {
+        if (gGameMode == 0x8008 && flyby_walk != 0) {
             MoveCam_walk(camIdx);
         }
         break;
@@ -2321,7 +2321,7 @@ void init_game_cam(s32 reset)
     }
   }
 
-  gNumEnemies = *((s16 *) (levelCamera + 0x34));
+  NumEnemies = *((s16 *) (levelCamera + 0x34));
   if ((*((s8 *) (levelCamera + 0x24))) == 0)
   {
     LevelBoundAdd((f32 *)(levelCamera + 0x0C), gWorldInfo.worldmin, 8.0f, 0.0f, 8.0f);
@@ -3461,7 +3461,7 @@ void MoveCam_flyby_mode(s32 camIdx) {
             cam->vel[1] = 0.1 * -speed;
         }
         if ((attract_timer -= gFrameTicks) <= 0) {
-            flyby_cam_time += gFrameTicks;
+            flyby_seq_done += gFrameTicks;
         }
         break;
     case 1:
@@ -3477,7 +3477,7 @@ void MoveCam_flyby_mode(s32 camIdx) {
         cam->attn[2] = cam->wpos[2] + out[2];
         SetCamDistCopy(cam, cam->radius);
         if ((attract_timer -= gFrameTicks) <= 0) {
-            flyby_cam_time += gFrameTicks;
+            flyby_seq_done += gFrameTicks;
         }
         break;
     case -1:
@@ -3522,7 +3522,7 @@ void MoveCam_flyby_mode(s32 camIdx) {
             out[0] = 0.0f;
             out[1] = 0.0f;
             out[2] = 0.0f;
-            flyby_cam_time += gFrameTicks;
+            flyby_seq_done += gFrameTicks;
         }
         len = sqrtfL(out[0] * out[0] + out[1] * out[1] + out[2] * out[2]);
         if (len >= 4.0 || closest_trans1 != closest_trans2) {
@@ -3777,7 +3777,7 @@ void att_receive_yaw(s32 camIdx) {
         p1 = &sTriggerCameras[closest_trans1];
         p2 = &sTriggerCameras[closest_trans2];
         if (n == 1 || 0.0 == sum) {
-            flyby_cam_time += (s32)gFrameTicks;
+            flyby_seq_done += (s32)gFrameTicks;
             return;
         }
         PointLineColl(&cam->wpos[0], p1->pos, p2->pos, out);
@@ -5635,7 +5635,7 @@ void InitCamera(s32 resetAll)
             c0->attn[2] = 64.65f;
             c0->state = 1;
         } else if (mode == 0x8008) {
-            if (flyby_orbit != 0) {
+            if (flyby_walk != 0) {
                 Camera* k;
                 f32 yaw;
                 f32 d[3];
@@ -5693,7 +5693,7 @@ void InitCamera(s32 resetAll)
                 c0->state = 1;
             } else {
                 camera_data* hdr = gCurLevel->camera;
-                gNumEnemies = hdr->enemax;
+                NumEnemies = hdr->enemax;
                 attract_cam_mode = hdr->attcam;
                 if (attract_cam_mode < 0 && sSpecialTransmitter == 0) {
                     attract_cam_mode = 0;
@@ -5901,7 +5901,7 @@ void InitCamera(s32 resetAll)
             cam_min_rad = hdr->minrad;
             cam_max_rad = hdr->maxrad;
             lbl_803447F8 = 18000;
-            gNumEnemies = hdr->enemax;
+            NumEnemies = hdr->enemax;
             uiFov = scrH == 256 ? 42 : 64;
             ((CameraStateView*)cs)->cameras[0].state = 1;
         }
@@ -6187,9 +6187,9 @@ void debug_camera_pos(void) {
             dbgTextPrintfCol(14, row - 6, "                               ");
             break;
         case 6: {
-            Enemy *p = (Enemy *)((u8 *)gEnemies + cam->en * 0x394);
+            Enemy *p = (Enemy *)((u8 *)enemies + cam->en * 0x394);
             dbgTextPrintfCol(18, row - 7, "ENEMY %02X    ", cam->en);
-            dbgTextPrintfCol(14, row - 6, "%s (AI=%d)                     ", enemy_type_names[p->type], p->algorithm);
+            dbgTextPrintfCol(14, row - 6, "%s (AI=%d)                     ", enemy_names[p->type], p->algorithm);
             break;
         }
         case 8:
@@ -6221,7 +6221,7 @@ void debug_camera_pos(void) {
                 switch (k) {
                 case 4: {
                     int item = EnemyDescType((char *)e->item.desc);
-                    dbgTextPrintfCol(14, row - 6, "%s (%s)                        ", obj_type_names[n], enemy_type_names[item]);
+                    dbgTextPrintfCol(14, row - 6, "%s (%s)                        ", obj_type_names[n], enemy_names[item]);
                     break;
                 }
                 case 1: {
@@ -6243,7 +6243,7 @@ void debug_camera_pos(void) {
             }
             case 3: {
                 char *name = obj_type_names[n];
-                char *item = enemy_type_names[obj->data.gen.etype];
+                char *item = enemy_names[obj->data.gen.etype];
                 int count = obj->data.gen.ai;
                 dbgTextPrintfCol(14, row - 6, "%s (%s-%d) Lv%d Max=%d   ", name, item,
                             count, obj->data.gen.strength, obj->data.gen.maxenemies);

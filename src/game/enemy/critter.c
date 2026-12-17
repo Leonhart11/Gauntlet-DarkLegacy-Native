@@ -278,7 +278,7 @@ typedef struct CritterFileHeader {
  * dummy1/dummy2. */
 typedef struct CritterAddAnim {
     s16 addtoidx;    /* 0x00 owning type in file->crittypes[]          */
-    s16 flags;        /* 0x02 bit 1: parent to `node` (else critter root); clear: enemy_root_node */
+    s16 flags;        /* 0x02 bit 1: parent to `node` (else critter root); clear: EnemyRootNode */
     struct atreeheader *atreehdr; /* 0x04 AtreeMatch(desc) result (CritterLoadFinish) */
     struct CritterAddAnim *next; /* 0x08 next entry linked onto the same type      */
     u8 _pad0C[4];
@@ -1698,7 +1698,7 @@ void CritterAddAnimInsts(Critter *c, f32 *matrix)
                 c->addaniminst = record;
             }
             if (node->atreehdr != NULL) {
-                parent = enemy_root_node;
+                parent = EnemyRootNode;
                 if ((node->flags & 1) != 0) {
                     if ((s8)node->node[0] != 0) {
                         parent = (void *)AtreeFindNode(&c->atree,
@@ -2078,7 +2078,7 @@ void CritterInitGeo(Critter *c, f32 (*mat)[4], s32 subtype) {
     s32 hit;
     s32 id;
 
-    c->mbnode = (struct mbnode *)MBNewNode(enemy_root_node, gIdentityMatrix, 1);
+    c->mbnode = (struct mbnode *)MBNewNode(EnemyRootNode, gIdentityMatrix, 1);
     c->inityaw = yaw2(mat[2][0], mat[2][2]);
     c->curyaw = c->inityaw;
     CopyMat3((f32 *)gIdentityMatrix, c->mtx[0]);
@@ -6561,7 +6561,7 @@ s32 SafeRockNearestTarget(s32 player)
 }
 
 
-/* 0x800359F0 -- damage gEnemies within the descriptor's reach of its offset
+/* 0x800359F0 -- damage enemies within the descriptor's reach of its offset
  * from the move node. */
 s32 CritterNodeEnemyCollide(Critter *c, void *damageDef)
 {
@@ -6590,7 +6590,7 @@ s32 CritterNodeEnemyCollide(Critter *c, void *damageDef)
     StartEnemyGrid(pos, f26v);
     while ((idx = NextGridEnemy()) >= 0) {
         s32 state;
-        e = &gEnemies[idx];
+        e = &enemies[idx];
         state = e->state;
         if (state != 1 && state != 6 && (state != 8 || time_stop_active == 0)) {
             continue;
@@ -6797,7 +6797,7 @@ s32 CritterCollideWorld(Critter *c, f32 *delta, s32 hits) {
         if (surface->nodeptr != NULL && ((u32)surface->flags & 0x1000) != 0) {
             MBNodeSetParent(c->mbnode, surface->nodeptr);
         } else {
-            MBNodeSetParent(c->mbnode, enemy_root_node);
+            MBNodeSetParent(c->mbnode, EnemyRootNode);
         }
         if (c->shadow != NULL) {
             CopyMat3(&floorResult.mtx[0][0], (f32 *)c->shadow);
@@ -7001,7 +7001,7 @@ s32 CritterCollideEnemies(Critter *c, f32 *delta, s32 hits) {
     pos[2] = apos[2] + delta[2];
     StartEnemyGrid(pos, radius);
     while ((idx = NextGridEnemy()) >= 0) {
-        e = (Enemy *)((u8 *)&gEnemies[idx]);
+        e = (Enemy *)((u8 *)&enemies[idx]);
         if ((s32)e->state != 1 && (s32)e->state != 6) {
             if ((s32)e->state != 8 || time_stop_active == 0) {
                 continue;
@@ -7038,8 +7038,8 @@ s32 CritterCollideEnemies(Critter *c, f32 *delta, s32 hits) {
     if (best >= 0) {
         info = (CritterPackedType *)((u8 *)c->hdr);
         if (info->desc->etype == 3 &&
-            gEnemies[best].hht <= 2.0) {
-            damage_enemy(&gEnemies[best], info->fight * gCurLevel->ene_damage, -1, 0, bestHit, NULL, 1);
+            enemies[best].hht <= 2.0) {
+            damage_enemy(&enemies[best], info->fight * gCurLevel->ene_damage, -1, 0, bestHit, NULL, 1);
             return 0;
         }
         delta[2] = 0.0f;

@@ -41,7 +41,7 @@ typedef struct Vec3f {
     f32 x, y, z;
 } Vec3f;
 
-/* One bouncing weapon of the screen saver; 4 of them in sWeapons[]. */
+/* One bouncing weapon of the screen saver; 4 of them in ssave_weap[]. */
 typedef struct SaverWeapon {
     /* 0x00 */ Vec3f pos;
     /* 0x0C */ f32 pos_w;
@@ -59,16 +59,16 @@ typedef struct SaverWeapon {
 } SaverWeapon;                       /* size 0x88 */
 
 /* One image of the inventory panel (and the fixed stat-text slots). */
-typedef struct PanelPiece {
+typedef struct _inv_pieces {
     /* 0x00 */ char *name;
-    /* 0x04 */ s32 x;
-    /* 0x08 */ s32 y;
+    /* 0x04 */ s32 xp;
+    /* 0x08 */ s32 yp;
     /* 0x0C */ s32 maxdigits;
     /* 0x10 */ f32 scale;
-    /* 0x14 */ s32 x2;
-    /* 0x18 */ s32 y2;
-    /* 0x1C */ s32 w;
-    /* 0x20 */ s32 h;
+    /* 0x14 */ s32 dx;
+    /* 0x18 */ s32 dy;
+    /* 0x1C */ s32 wd;
+    /* 0x20 */ s32 ht;
 } PanelPiece;                        /* size 0x24 */
 
 typedef struct NamePair {
@@ -104,15 +104,15 @@ s32 ServeFireScroll(void);
 s32 ticks_for_firescroll(void);
 
 /* ---- .sdata ---- */
-f32 gDoneMsgScale = 0.5f;                       /* prompt font scale */
+f32 done_scale = 0.5f;                       /* prompt font scale */
 char *donemsg = "Press     Button when done.";
 char *gCtrlMsgScrollImg = "Scroll_A";                /* ControllerMessageBox's box texture */
-void *gFireScrollMaskBlits[2] = { 0, 0 };
-void *gFireScrollCircleBlits[2] = { 0, 0 };    /* [0] != NULL: fire scroll active */
-s32 gFireScrollVariant = -1;
-s32 gNofMFont = 6;
-s32 gPanelTimerStep = 1;
-s32 gPanelPieceRadius = 60;
+void *fire_zmask[2] = { 0, 0 };
+void *fire_image[2] = { 0, 0 };    /* [0] != NULL: fire scroll active */
+s32 last_fscroll_type = -1;
+s32 IFONT_FONT = 6;
+s32 SWIRL_RATE = 1;
+s32 swirl_mult = 60;
 f32 ssave_max_z = 40.0f;
 f32 ssave_min_z = 5.0f;
 f32 ssave_dpitch = 6.2831855f;
@@ -124,36 +124,36 @@ char *gScrollMsgScrollImg = "Scroll_A";
 char *gMemCardMsgScrollImg = "Scroll_A";
 
 /* ---- .sbss ---- */
-mbnode *gScreenSaverNode;   /* parent node of the saver weapons */
-s32 gSaverOptionsState;       /* saved options state */
+mbnode *saverroot;   /* parent node of the saver weapons */
+s32 old_optmenu_active;       /* saved options state */
 u8 gMsgBoxShown;
 u8 gDiskErrorShown;
 f32 gMemCardMsgScale;       /* memcard message font scale */
 s32 gMemCardMsgFont;       /* memcard message font */
 f32 gScrollMsgScale;       /* EmergencyMessageBox font scale */
 s32 gScrollMsgFont;       /* EmergencyMessageBox font */
-u32 gScreenSaverIdleTicks;       /* idle ticks; the saver starts at 36000 */
-s32 gInventoryPanelsShown;       /* inventory panels built */
-s32 gFireScrollTicks;
-s32 gFireScrollMaskFrame;
-s32 gFireScrollCircleFrame;
-void *gFireScrollImageBlit;
-int gModalRenderDepth;
+u32 saver_timer;       /* idle ticks; the saver starts at 36000 */
+s32 full_screen_inventory_up;       /* inventory panels built */
+s32 fscroll_vb;
+s32 fscrollmask_base;
+s32 fscroll_base;
+void *scroll_zmask;
+int messagebox_state;
 s32 gSoftResetPending;       /* referenced only outside this file (gamemain/attract) */
 s32 lbl_80344A28;       /* referenced only outside this file (camera/items/tower/player/shop) */
 
 /* ---- .bss ---- */
-static s32 sState[4];
-static s32 sTimer[4];
-static SaverWeapon sWeapons[4];
-static u32 sPrevInput[4];
-static void *sRuneBlits[4][9];
-static void *sStatBlits[4][12];
-static void *sTexBlits[4][4];
-static void *sPieceBlits[4][12];
+static s32 panel_fx[4];
+static s32 panel_fx_timer[4];
+static SaverWeapon ssave_weap[4];
+static u32 saver_levels[4];
+static void *shard_blits[4][9];
+static void *quest_blits[4][12];
+static void *panel_blits[4][4];
+static void *inv_blits[4][12];
 
 /* ---- .data ---- */
-static f32 sCosTable[60] = {
+static f32 cos_table[60] = {
     1.0f, 0.9945f, 0.9781f, 0.9511f, 0.9135f, 0.866f,
     0.809f, 0.7431f, 0.6691f, 0.5878f, 0.5f, 0.4067f,
     0.309f, 0.2079f, 0.1045f, -0.0f, -0.1045f, -0.2079f,
@@ -165,7 +165,7 @@ static f32 sCosTable[60] = {
     0.309f, 0.4067f, 0.5f, 0.5878f, 0.6691f, 0.7431f,
     0.809f, 0.866f, 0.9135f, 0.9511f, 0.9781f, 0.9945f,
 };
-static f32 sSinTable[60] = {
+static f32 sin_table[60] = {
     0.0f, 0.1045f, 0.2079f, 0.309f, 0.4067f, 0.5f,
     0.5878f, 0.6691f, 0.7431f, 0.809f, 0.866f, 0.9135f,
     0.9511f, 0.9781f, 0.9945f, 1.0f, 0.9945f, 0.9781f,
@@ -177,14 +177,14 @@ static f32 sSinTable[60] = {
     -0.9511f, -0.9135f, -0.866f, -0.809f, -0.7431f, -0.6691f,
     -0.5878f, -0.5f, -0.4067f, -0.309f, -0.2079f, -0.1045f,
 };
-static NamePair sFireScrollNames[4] = {
+static NamePair fscroll_descs[4] = {
     { "greenCircTrans", "greenCircTransM" },
     { "greenCircTrans", "greenCircTransM" },
     { "greenCircTrans", "greenCircTransM" },
     { "greenCircTrans", "greenCircTransM" },
 };
-static char *sPlayerColors[4] = { "yel", "blu", "red", "gre" };
-static PanelPiece sStatPieces[12] = {
+static char *color_names[4] = { "yel", "blu", "red", "gre" };
+static PanelPiece I_Pieces[12] = {
     { "window_empty", 0, 0, 0, 0.0f, 0, 0, 0, 0 },
     { "fangs", 56, 116, 1, 0.5f, 30, 2, 0, 0 },
     { "feather", 56, 140, 1, 0.5f, 30, 2, 0, 0 },
@@ -198,7 +198,7 @@ static PanelPiece sStatPieces[12] = {
     { "white_crystle", 64, 232, 2, 0.35f, 28, 2, 0, 0 },
     { "black_crystle", 64, 248, 2, 0.35f, 28, 2, 0, 0 },
 };
-static PanelPiece sRunePieces[9] = {
+static PanelPiece Shard_Pieces[9] = {
     { NULL, 0, 0, 0, 0.0f, 0, 0, 0, 0 },
     { "litch_piece", 0, 86, 0, 0.0f, 0, 0, 0, 0 },
     { "dragon_piece", 0, 124, 0, 0.0f, 0, 0, 0, 0 },
@@ -209,13 +209,13 @@ static PanelPiece sRunePieces[9] = {
     { "yetti_piece", 0, 148, 0, 0.0f, 0, 0, 0, 0 },
     { "wraith_piece", 0, 63, 0, 0.0f, 0, 0, 0, 0 },
 };
-static PanelPiece sFramePieces[4] = {
+static PanelPiece Panel_Pieces[4] = {
     { "s1_plyr", 0, 0, 0, 0.0f, 0, 0, 0, 0 },
     { "s2_plyr", 0, 256, 0, 0.0f, 0, 0, 0, 0 },
     { "S1_border", 0, 0, 0, 0.0f, 0, 0, 0, 0 },
     { "S2_border", 0, 256, 0, 0.0f, 0, 0, 0, 0 },
 };
-static PanelPiece sItemPieces[12] = {
+static PanelPiece Quest_Pieces[12] = {
     { NULL, 0, 0, 0, 0.0f, 0, 0, 0, 0 },
     { "scimitar", 96, 32, 0, 0.0f, 0, 0, 0, 0 },
     { "ice_ax", 76, 32, 0, 0.0f, 0, 0, 0, 0 },
@@ -229,17 +229,17 @@ static PanelPiece sItemPieces[12] = {
     { "lantern", 77, 81, 0, 0.0f, 0, 0, 0, 0 },
     { "javilin", 54, 56, 0, 0.0f, 0, 0, 0, 0 },
 };
-static char *sSaverNames[4] = { "SAVER_AXE", "SAVER_HAM", "SAVER_SWD", "SAVER_WND" };
+static char *ssave_desc[4] = { "SAVER_AXE", "SAVER_HAM", "SAVER_SWD", "SAVER_WND" };
 /* 0x60 zero bytes of .rodata between the saver weapon name strings and
  * "Continue" (unreferenced; the original const object is unknown). */
 static const char sUnknownZeros[0x60] = { 0 };
-static Vec3f sStartPos[4] = {
+static Vec3f ssave_initpos[4] = {
     { 20.0f, 0.0f, 1.0f },
     { -20.0f, 0.0f, 1.0f },
     { 0.0f, 20.0f, 1.0f },
     { 0.0f, -20.0f, 1.0f },
 };
-static Vec3f sStartVel[4] = {
+static Vec3f ssave_initdir[4] = {
     { -1.0f, 0.0f, 1.0f },
     { 1.0f, 0.0f, 1.0f },
     { 0.0f, -1.0f, 1.0f },
@@ -247,11 +247,11 @@ static Vec3f sStartVel[4] = {
 };
 
 static inline void DrawPrompt(void *win) {
-    s32 y = gDrawTextY;
+    s32 y = stringtext_y;
 
     MBBlitSetHide(win, 0);
     MBBlitSetPos(win, 0xBE, y + 8, -1.0f);
-    DrawGlowText(gDoneMsgScale, -0x100, y + 8, donemsg);
+    DrawGlowText(done_scale, -0x100, y + 8, donemsg);
 }
 
 s32 ControllerMessageBox(s32 mask, s32 msg, s32 page, s32 sound) {
@@ -284,12 +284,12 @@ s32 ControllerMessageBox(s32 mask, s32 msg, s32 page, s32 sound) {
         WritePlayerInfo(i);
     }
     gGameBusy = 1;
-    gModalRenderDepth++;
+    messagebox_state++;
     DoHelp();
     MBHideMarkedMessages();
-    MBLockMessages(gModalRenderDepth - 1);
+    MBLockMessages(messagebox_state - 1);
     tempBlitHold = 1;
-    minW = DrawNormalText(donemsg, 6, gDoneMsgScale) + 0x20;
+    minW = DrawNormalText(donemsg, 6, done_scale) + 0x20;
     win = MBOX_NewBlit(gCtrlMsgScrollImg, 0, 0);
     win2 = MBCreateBlit(0, button_tri_tex, 0xBE, 8, 0x14, 0x14);
     for (page = timer; page <= end; page++) {
@@ -342,7 +342,7 @@ s32 ControllerMessageBox(s32 mask, s32 msg, s32 page, s32 sound) {
                 timer -= gClockStepTicks;
             }
             if (CheckSoftReset() == 0) {
-                if (gModalRenderDepth) {
+                if (messagebox_state) {
                     continue;
                 } else {
                     continue;
@@ -367,8 +367,8 @@ s32 ControllerMessageBox(s32 mask, s32 msg, s32 page, s32 sound) {
         MBEndFrame();
     }
     MBRemoveBlit(win);
-    MBUnlockMessages(gModalRenderDepth - 1);
-    gModalRenderDepth--;
+    MBUnlockMessages(messagebox_state - 1);
+    messagebox_state--;
     tempBlitHold = 0;
     gGameBusy = saved;
     for (i = 0; i < 4; i++) {
@@ -388,11 +388,11 @@ s32 ticks_for_firescroll(void) {
 #pragma dont_inline reset
 
 void FireScrollReset(void) {
-    gFireScrollCircleBlits[0] = 0;
+    fire_image[0] = 0;
 }
 
 s32 FireScrollActive(void) {
-    if (gFireScrollCircleBlits[0] != 0) {
+    if (fire_image[0] != 0) {
         return 1;
     }
     return 0;
@@ -410,17 +410,17 @@ void *StartFireScroll(char *text, s32 index, s32 x, s32 y, s32 w, s32 h, s32 mod
     s32 n;
 
     AudioMenuBurn();
-    if (gFireScrollMaskBlits[0] != NULL) {
+    if (fire_zmask[0] != NULL) {
         if (mode == 1) {
-            return gFireScrollMaskBlits[1];
+            return fire_zmask[1];
         }
-        return gFireScrollMaskBlits[0];
+        return fire_zmask[0];
     }
     if (index < 0) {
-        if (++gFireScrollVariant >= 4) {
-            gFireScrollVariant = 0;
+        if (++last_fscroll_type >= 4) {
+            last_fscroll_type = 0;
         }
-        index = gFireScrollVariant;
+        index = last_fscroll_type;
     }
     if (depth < 1.0) {
         depth = 1.0f;
@@ -440,53 +440,53 @@ void *StartFireScroll(char *text, s32 index, s32 x, s32 y, s32 w, s32 h, s32 mod
     } else {
         w2 = w;
     }
-    n = MBOX_FindTexture(sFireScrollNames[index].b, 0);
-    gFireScrollMaskBlits[0] = MBCreateBlit(0, n + 1, x, y2, w2, h2);
-    MBBlitSetZ(gFireScrollMaskBlits[0], depth0);
-    MBBlitSetFlags(gFireScrollMaskBlits[0], -1, 0x10000);
+    n = MBOX_FindTexture(fscroll_descs[index].b, 0);
+    fire_zmask[0] = MBCreateBlit(0, n + 1, x, y2, w2, h2);
+    MBBlitSetZ(fire_zmask[0], depth0);
+    MBBlitSetFlags(fire_zmask[0], -1, 0x10000);
     if (mode == 1) {
-        gFireScrollMaskBlits[1] = MBCreateBlit(0, n + 1, x + w2, y2, w2, h2);
-        MBBlitSetZ(gFireScrollMaskBlits[1], depth0);
-        MBBlitSetFlags(gFireScrollMaskBlits[1], -1, 0x10020);
+        fire_zmask[1] = MBCreateBlit(0, n + 1, x + w2, y2, w2, h2);
+        MBBlitSetZ(fire_zmask[1], depth0);
+        MBBlitSetFlags(fire_zmask[1], -1, 0x10020);
     }
     owner = gDiag_DE8;
-    gFireScrollMaskFrame = n + 1;
+    fscrollmask_base = n + 1;
     if (*text != 0) {
-        gFireScrollImageBlit = MBCreateBlit(owner, MBOX_FindTexture(text, 0), x, y, w, h);
-        MBBlitSetZ(gFireScrollImageBlit, depth2);
-        MBBlitSetFlags(gFireScrollImageBlit, -1, 0x10000);
+        scroll_zmask = MBCreateBlit(owner, MBOX_FindTexture(text, 0), x, y, w, h);
+        MBBlitSetZ(scroll_zmask, depth2);
+        MBBlitSetFlags(scroll_zmask, -1, 0x10000);
     }
-    n = MBOX_FindTexture(sFireScrollNames[index].a, 0);
-    gFireScrollCircleBlits[0] = MBCreateBlit(owner, n + 1, x, y2, w2, h2);
-    MBBlitSetZ(gFireScrollCircleBlits[0], depth1);
+    n = MBOX_FindTexture(fscroll_descs[index].a, 0);
+    fire_image[0] = MBCreateBlit(owner, n + 1, x, y2, w2, h2);
+    MBBlitSetZ(fire_image[0], depth1);
     if (mode == 1) {
-        gFireScrollCircleBlits[1] = MBCreateBlit(owner, n + 1, x + w2, y2, w2, h2);
-        MBBlitSetZ(gFireScrollCircleBlits[1], depth1);
-        MBBlitSetFlags(gFireScrollCircleBlits[1], -1, 0x20);
+        fire_image[1] = MBCreateBlit(owner, n + 1, x + w2, y2, w2, h2);
+        MBBlitSetZ(fire_image[1], depth1);
+        MBBlitSetFlags(fire_image[1], -1, 0x20);
     }
-    gFireScrollCircleFrame = n + 1;
-    gFireScrollTicks = 0;
+    fscroll_base = n + 1;
+    fscroll_vb = 0;
     if (mode == 1) {
-        return gFireScrollMaskBlits[1];
+        return fire_zmask[1];
     }
-    return gFireScrollMaskBlits[0];
+    return fire_zmask[0];
 }
 
 void EndFireScroll(void) {
-    if (gFireScrollImageBlit != NULL) {
-        gFireScrollImageBlit = MBRemoveBlit(gFireScrollImageBlit);
+    if (scroll_zmask != NULL) {
+        scroll_zmask = MBRemoveBlit(scroll_zmask);
     }
-    if (gFireScrollMaskBlits[0] != NULL) {
-        gFireScrollMaskBlits[0] = MBRemoveBlit(gFireScrollMaskBlits[0]);
+    if (fire_zmask[0] != NULL) {
+        fire_zmask[0] = MBRemoveBlit(fire_zmask[0]);
     }
-    if (gFireScrollMaskBlits[1] != NULL) {
-        gFireScrollMaskBlits[1] = MBRemoveBlit(gFireScrollMaskBlits[1]);
+    if (fire_zmask[1] != NULL) {
+        fire_zmask[1] = MBRemoveBlit(fire_zmask[1]);
     }
-    if (gFireScrollCircleBlits[0] != NULL) {
-        gFireScrollCircleBlits[0] = MBRemoveBlit(gFireScrollCircleBlits[0]);
+    if (fire_image[0] != NULL) {
+        fire_image[0] = MBRemoveBlit(fire_image[0]);
     }
-    if (gFireScrollCircleBlits[1] != NULL) {
-        gFireScrollCircleBlits[1] = MBRemoveBlit(gFireScrollCircleBlits[1]);
+    if (fire_image[1] != NULL) {
+        fire_image[1] = MBRemoveBlit(fire_image[1]);
     }
 }
 
@@ -498,44 +498,44 @@ s32 ServeFireScroll(void) {
     s32 n;
     s32 pad;
 
-    if (gFireScrollCircleBlits[0] == NULL) {
+    if (fire_image[0] == NULL) {
         return 0;
     }
     if (AuxLevels & 8) {
         if ((pad_edges[0] & 0x02000000) || (pad_levels[0] & 0x01000000)) {
-            gFireScrollTicks += 2;
+            fscroll_vb += 2;
         }
     } else {
-        gFireScrollTicks += gClockStepTicks;
+        fscroll_vb += gClockStepTicks;
     }
-    frame = gFireScrollTicks >> 1;
+    frame = fscroll_vb >> 1;
     if (frame >= 21) {
-        if (gFireScrollImageBlit != NULL) {
-            gFireScrollImageBlit = MBRemoveBlit(gFireScrollImageBlit);
+        if (scroll_zmask != NULL) {
+            scroll_zmask = MBRemoveBlit(scroll_zmask);
         }
-        if (gFireScrollMaskBlits[0] != NULL) {
-            gFireScrollMaskBlits[0] = MBRemoveBlit(gFireScrollMaskBlits[0]);
+        if (fire_zmask[0] != NULL) {
+            fire_zmask[0] = MBRemoveBlit(fire_zmask[0]);
         }
-        if (gFireScrollMaskBlits[1] != NULL) {
-            gFireScrollMaskBlits[1] = MBRemoveBlit(gFireScrollMaskBlits[1]);
+        if (fire_zmask[1] != NULL) {
+            fire_zmask[1] = MBRemoveBlit(fire_zmask[1]);
         }
-        if (gFireScrollCircleBlits[0] != NULL) {
-            gFireScrollCircleBlits[0] = MBRemoveBlit(gFireScrollCircleBlits[0]);
+        if (fire_image[0] != NULL) {
+            fire_image[0] = MBRemoveBlit(fire_image[0]);
         }
-        if (gFireScrollCircleBlits[1] != NULL) {
-            gFireScrollCircleBlits[1] = MBRemoveBlit(gFireScrollCircleBlits[1]);
+        if (fire_image[1] != NULL) {
+            fire_image[1] = MBRemoveBlit(fire_image[1]);
         }
         return 0;
     }
-    n = gFireScrollCircleFrame + frame;
-    MBBlitSetTex(gFireScrollCircleBlits[0], n, 0);
-    if (gFireScrollCircleBlits[1] != NULL) {
-        MBBlitSetTex(gFireScrollCircleBlits[1], n, 0);
+    n = fscroll_base + frame;
+    MBBlitSetTex(fire_image[0], n, 0);
+    if (fire_image[1] != NULL) {
+        MBBlitSetTex(fire_image[1], n, 0);
     }
-    n = gFireScrollMaskFrame + frame;
-    MBBlitSetTex(gFireScrollMaskBlits[0], n, 0);
-    if (gFireScrollMaskBlits[1] != NULL) {
-        MBBlitSetTex(gFireScrollMaskBlits[1], n, 0);
+    n = fscrollmask_base + frame;
+    MBBlitSetTex(fire_zmask[0], n, 0);
+    if (fire_zmask[1] != NULL) {
+        MBBlitSetTex(fire_zmask[1], n, 0);
     }
     if (!(AuxLevels & 8)) {
         ClearAllPlayerControls(2);
@@ -559,21 +559,21 @@ void print_n_of_m(s32 idx, s32 val, s32 max, s32 xoff, u32 alpha) {
     if (val < 0 || val > max) {
         val = max;
     }
-    x = xoff + sStatPieces[idx].x;
-    y = sStatPieces[idx].y;
-    scale = sStatPieces[idx].scale;
-    x2 = sStatPieces[idx].x2;
-    y2 = sStatPieces[idx].y2;
+    x = xoff + I_Pieces[idx].xp;
+    y = I_Pieces[idx].yp;
+    scale = I_Pieces[idx].scale;
+    x2 = I_Pieces[idx].dx;
+    y2 = I_Pieces[idx].dy;
     if (scale <= 0.0) {
         return;
     }
     sprintf(buf, "%d", val);
-    w = DrawNormalText(buf, gNofMFont, scale);
+    w = DrawNormalText(buf, IFONT_FONT, scale);
     x += x2;
     y += y2;
-    MBFontMsgSetAlpha(DrawTextAtScale(scale, x - w, y, gNofMFont, 0xFFFFFF, buf), alpha);
+    MBFontMsgSetAlpha(DrawTextAtScale(scale, x - w, y, IFONT_FONT, 0xFFFFFF, buf), alpha);
     sprintf(buf, "/%d", max);
-    MBFontMsgSetAlpha(DrawTextAtScale(scale, x, y, gNofMFont, 0xFFFFFF, buf), alpha);
+    MBFontMsgSetAlpha(DrawTextAtScale(scale, x, y, IFONT_FONT, 0xFFFFFF, buf), alpha);
 }
 
 static void *disp_piece(PanelPiece *piece, s32 xoff, char *suffix) {
@@ -593,11 +593,11 @@ static void *disp_piece(PanelPiece *piece, s32 xoff, char *suffix) {
     tex = MBOX_FindTexture_Err(buf, 0, 1);
     obj = MBOX_NewBlit(buf, 0, 0);
     info = MBRomTexPtr(tex);
-    MBBlitSetPos(obj, piece->x + xoff, piece->y, 3.0f);
+    MBBlitSetPos(obj, piece->xp + xoff, piece->yp, 3.0f);
     if (info != NULL) {
         MBBlitSetSize(obj, info->width, info->height);
-        piece->w = info->width;
-        piece->h = info->height;
+        piece->wd = info->width;
+        piece->ht = info->height;
     }
     return obj;
 }
@@ -614,29 +614,29 @@ static void animate_panel_piece(PanelPiece *piece, void *blit, s32 xoff, s32 sta
         switch (state) {
         case 0:
             t2 = t * t;
-            idx = (piece->x + piece->y + (s32)(60.0f * (3.0f * (t2 * t)))) % 60;
+            idx = (piece->xp + piece->yp + (s32)(60.0f * (3.0f * (t2 * t)))) % 60;
             s = 1.0f - t;
             MBBlitSetPos(blit,
-                        (s32)(s * ((f32)gPanelPieceRadius * sCosTable[idx]) + (f32)(piece->x + xoff)),
-                        (s32)(s * ((f32)gPanelPieceRadius * sSinTable[idx]) + (f32)piece->y),
+                        (s32)(s * ((f32)swirl_mult * cos_table[idx]) + (f32)(piece->xp + xoff)),
+                        (s32)(s * ((f32)swirl_mult * sin_table[idx]) + (f32)piece->yp),
                         3.0f);
             s = 1.0f - t2;
-            MBBlitSetSize(blit, (s32)((f32)piece->w * s + (f32)piece->w),
-                        (s32)((f32)piece->h * s + (f32)piece->h));
+            MBBlitSetSize(blit, (s32)((f32)piece->wd * s + (f32)piece->wd),
+                        (s32)((f32)piece->ht * s + (f32)piece->ht));
             MBBlitSetAlpha(blit, (s32)(255.0f * s));
             break;
         case 1:
-            MBBlitSetPos(blit, piece->x + xoff, piece->y, 3.0f);
-            MBBlitSetSize(blit, piece->w, piece->h);
+            MBBlitSetPos(blit, piece->xp + xoff, piece->yp, 3.0f);
+            MBBlitSetSize(blit, piece->wd, piece->ht);
             break;
         case 2:
-            x = piece->x;
+            x = piece->xp;
             if (x > 64) {
                 d[0] = x - 64;
             } else {
                 d[0] = -(64 - x);
             }
-            y = piece->y;
+            y = piece->yp;
             if (180 < y) {
                 d[1] = y - 180;
             } else {
@@ -644,8 +644,8 @@ static void animate_panel_piece(PanelPiece *piece, void *blit, s32 xoff, s32 sta
             }
             MBBlitSetPos(blit, (s32)(10.0f * (d[0] * t) + (f32)(x + xoff)),
                         (s32)(10.0f * (d[1] * t) + (f32)y), 3.0f);
-            MBBlitSetSize(blit, (s32)(5.0f * ((f32)piece->w * t) + (f32)piece->w),
-                        (s32)(5.0f * ((f32)piece->h * t) + (f32)piece->h));
+            MBBlitSetSize(blit, (s32)(5.0f * ((f32)piece->wd * t) + (f32)piece->wd),
+                        (s32)(5.0f * ((f32)piece->ht * t) + (f32)piece->ht));
             MBBlitSetAlpha(blit, (s32)(255.0f * t));
             break;
         }
@@ -657,43 +657,43 @@ s32 draw_inventory_panel(s32 player) {
     s32 ret = 0;
     s32 xoff = player << 7;
     s32 alpha = 0;
-    s32 state = sState[player];
+    s32 state = panel_fx[player];
     f32 t;
     s32 i;
     u32 j;
 
     if (state == 0) {
-        t = (f32)sTimer[player] / 120.0f;
+        t = (f32)panel_fx_timer[player] / 120.0f;
     } else {
-        t = (f32)sTimer[player] / 15.0f;
+        t = (f32)panel_fx_timer[player] / 15.0f;
     }
     if (p->state == 0) {
         return 1;
     }
-    if (sPieceBlits[player][0] == 0) {
+    if (inv_blits[player][0] == 0) {
         for (i = 0; i < 12; i++) {
-            sPieceBlits[player][i] = disp_piece(&sStatPieces[i], xoff, NULL);
+            inv_blits[player][i] = disp_piece(&I_Pieces[i], xoff, NULL);
         }
         for (j = 0; j < 12; j++) {
             s32 has = PlayerHasLegendItem(player, j);
-            sStatBlits[player][j] = disp_piece(&sItemPieces[j], xoff, has ? NULL : "_empty");
+            quest_blits[player][j] = disp_piece(&Quest_Pieces[j], xoff, has ? NULL : "_empty");
         }
         for (j = 0; j < 9; j++) {
             if (PlayerHasRune(player, j)) {
-                sRuneBlits[player][j] = disp_piece(&sRunePieces[j], xoff, NULL);
+                shard_blits[player][j] = disp_piece(&Shard_Pieces[j], xoff, NULL);
             } else {
-                sRuneBlits[player][j] = 0;
+                shard_blits[player][j] = 0;
             }
         }
     }
     for (i = 0; i < 12; i++) {
-        animate_panel_piece(&sStatPieces[i], sPieceBlits[player][i], xoff, state, t);
+        animate_panel_piece(&I_Pieces[i], inv_blits[player][i], xoff, state, t);
     }
     for (j = 0; j < 12; j++) {
-        animate_panel_piece(&sItemPieces[j], sStatBlits[player][j], xoff, state, t);
+        animate_panel_piece(&Quest_Pieces[j], quest_blits[player][j], xoff, state, t);
     }
     for (j = 0; j < 9; j++) {
-        animate_panel_piece(&sRunePieces[j], sRuneBlits[player][j], xoff, state, t);
+        animate_panel_piece(&Shard_Pieces[j], shard_blits[player][j], xoff, state, t);
     }
     switch (state) {
     case 0:
@@ -712,23 +712,23 @@ s32 draw_inventory_panel(s32 player) {
     for (i = 0; i < 8; i++) {
         print_n_of_m(i + 4, p->save.stuff[p->character].completion2[i + 1], MAX_CRYSTALS[i + 1], xoff, alpha);
     }
-    switch (sState[player]) {
+    switch (panel_fx[player]) {
     case 0:
-        sTimer[player] += gPanelTimerStep * (u32)gClockStepTicks;
-        if (sTimer[player] >= 120) {
-            sState[player] = 1;
+        panel_fx_timer[player] += SWIRL_RATE * (u32)gClockStepTicks;
+        if (panel_fx_timer[player] >= 120) {
+            panel_fx[player] = 1;
         }
         break;
     case 1:
         break;
     case 2:
-        sTimer[player] += gPanelTimerStep * (u32)gClockStepTicks;
-        if (sTimer[player] >= 15) {
+        panel_fx_timer[player] += SWIRL_RATE * (u32)gClockStepTicks;
+        if (panel_fx_timer[player] >= 15) {
             ret = 1;
         }
         break;
     }
-    if (sState[player] != 2) {
+    if (panel_fx[player] != 2) {
         MBNewTempBlit(button_x_tex, xoff + 0x10, 0x118, 0x10, 0x10);
         DrawGlowText(0.5f, xoff + 0x28, 0x118, "Continue");
     }
@@ -737,15 +737,15 @@ s32 draw_inventory_panel(s32 player) {
 }
 
 void init_panel_blits(s32 player) {
-    sState[player] = 0;
-    sTimer[player] = 0;
-    sTexBlits[player][0] = NULL;
-    sPieceBlits[player][0] = NULL;
+    panel_fx[player] = 0;
+    panel_fx_timer[player] = 0;
+    panel_blits[player][0] = NULL;
+    inv_blits[player][0] = NULL;
 }
 
 void init_inventory_panel(s32 player) {
-    sState[player] = 2;
-    sTimer[player] = 0;
+    panel_fx[player] = 2;
+    panel_fx_timer[player] = 0;
 }
 
 /* Removes and clears the blits of one channel's row. */
@@ -761,25 +761,25 @@ static inline void FreeRow(void **p, s32 count) {
 }
 
 void end_inventory_panel(s32 chan) {
-    FreeRow(sTexBlits[chan], 4);
-    FreeRow(sPieceBlits[chan], 12);
-    FreeRow(sStatBlits[chan], 12);
-    FreeRow(sRuneBlits[chan], 9);
+    FreeRow(panel_blits[chan], 4);
+    FreeRow(inv_blits[chan], 12);
+    FreeRow(quest_blits[chan], 12);
+    FreeRow(shard_blits[chan], 9);
 }
 
 static inline BOOL IsBusy(void) {
-    if (gFireScrollCircleBlits[0] != 0) {
+    if (fire_image[0] != 0) {
         return TRUE;
     }
     return FALSE;
 }
 
 static inline void ResetPlayer(s32 i) {
-    void *(*tex)[4] = sTexBlits;
-    void *(*icon)[12] = sPieceBlits;
+    void *(*tex)[4] = panel_blits;
+    void *(*icon)[12] = inv_blits;
 
-    sState[i] = 0;
-    sTimer[i] = 0;
+    panel_fx[i] = 0;
+    panel_fx_timer[i] = 0;
     tex[i][0] = NULL;
     icon[i][0] = NULL;
 }
@@ -789,7 +789,7 @@ static void InitPlayer(s32 i) {
     char name[2];
 
     ResetPlayer(i);
-    if (sTexBlits[i][0] == NULL) {
+    if (panel_blits[i][0] == NULL) {
         for (j = 0; j < 4; j++) {
             if (j == 2 || j == 3) {
                 name[0] = 0;
@@ -797,7 +797,7 @@ static void InitPlayer(s32 i) {
                 name[0] = i + '1';
                 name[1] = 0;
             }
-            sTexBlits[i][j] = disp_piece(&sFramePieces[j], i * 0x80, name);
+            panel_blits[i][j] = disp_piece(&Panel_Pieces[j], i * 0x80, name);
         }
     }
 }
@@ -806,7 +806,7 @@ void draw_panels(void) {
     s32 i;
 
     if (!IsBusy()) {
-        if (gInventoryPanelsShown == 0) {
+        if (full_screen_inventory_up == 0) {
             for (i = 0; i < 4; i++) {
                 InitPlayer(i);
             }
@@ -814,7 +814,7 @@ void draw_panels(void) {
         for (i = 0; i < 4; i++) {
             draw_inventory_panel(i);
         }
-        gInventoryPanelsShown = 1;
+        full_screen_inventory_up = 1;
     }
 }
 
@@ -835,8 +835,8 @@ void draw_fullscreen_inventory(void) {
     s32 done = 0;
 
     for (i = 0; i < 4; i++) {
-        sState[i] = 2;
-        sTimer[i] = 0;
+        panel_fx[i] = 2;
+        panel_fx_timer[i] = 0;
     }
     while (!done) {
         serve_busy(-1);
@@ -846,29 +846,29 @@ void draw_fullscreen_inventory(void) {
         MBEndFrame();
     }
     for (i = 0; i < 4; i++) {
-        sState[i] = 2;
-        sTimer[i] = 0;
+        panel_fx[i] = 2;
+        panel_fx_timer[i] = 0;
     }
-    gInventoryPanelsShown = 0;
+    full_screen_inventory_up = 0;
     LoadVU1GameLogic();
 }
 
 /* needs dont_inline on: stops ScreenSaverUpdateWeap and ScreenSaverStart from inlining ScreenSaverStartWeap ; no pragma-free source found */
 #pragma dont_inline on
 static void ScreenSaverStartWeap(s32 idx) {
-    sWeapons[idx].node = (void *)MBNewNode(gScreenSaverNode, 0, 0);
-    sWeapons[idx].anim.root = AtreeInit(AtreeMatch((atreelist *)sPowerupsBuf, sSaverNames[idx], 0), &sWeapons[idx].anim, 0, 0);
-    if (sWeapons[idx].anim.root != NULL && sWeapons[idx].anim.root->obj != NULL) {
-        MBNodeSetParent((mbnode *)sWeapons[idx].anim.root->obj, (mbnode *)sWeapons[idx].node);
+    ssave_weap[idx].node = (void *)MBNewNode(saverroot, 0, 0);
+    ssave_weap[idx].anim.root = AtreeInit(AtreeMatch((atreelist *)sPowerupsBuf, ssave_desc[idx], 0), &ssave_weap[idx].anim, 0, 0);
+    if (ssave_weap[idx].anim.root != NULL && ssave_weap[idx].anim.root->obj != NULL) {
+        MBNodeSetParent((mbnode *)ssave_weap[idx].anim.root->obj, (mbnode *)ssave_weap[idx].node);
     }
-    sWeapons[idx].pos.x = sStartPos[idx].x;
-    sWeapons[idx].pos.y = sStartPos[idx].y;
-    sWeapons[idx].pos.z = sStartPos[idx].z;
-    sWeapons[idx].vel.x = sStartVel[idx].x;
-    sWeapons[idx].vel.y = sStartVel[idx].y;
-    sWeapons[idx].vel.z = sStartVel[idx].z;
-    sWeapons[idx].pos_w = 0.0f;
-    sWeapons[idx].dir_w = 0.0f;
+    ssave_weap[idx].pos.x = ssave_initpos[idx].x;
+    ssave_weap[idx].pos.y = ssave_initpos[idx].y;
+    ssave_weap[idx].pos.z = ssave_initpos[idx].z;
+    ssave_weap[idx].vel.x = ssave_initdir[idx].x;
+    ssave_weap[idx].vel.y = ssave_initdir[idx].y;
+    ssave_weap[idx].vel.z = ssave_initdir[idx].z;
+    ssave_weap[idx].pos_w = 0.0f;
+    ssave_weap[idx].dir_w = 0.0f;
 }
 #pragma dont_inline reset
 
@@ -877,7 +877,7 @@ static inline void wrapAngle(f32 *a) {
 }
 
 static inline f32 getAngle(s32 idx) {
-    return sWeapons[idx].angle;
+    return ssave_weap[idx].angle;
 }
 
 static void ScreenSaverUpdateWeap(s32 idx) {
@@ -892,97 +892,97 @@ static void ScreenSaverUpdateWeap(s32 idx) {
 
     dt = (f32)(u32)gClockStepTicks / 30.0;
     speed = dt * ssave_speed;
-    sWeapons[idx].timer += gClockStepTicks;
-    if (sWeapons[idx].timer < (period = sWeapons[idx].period)) {
+    ssave_weap[idx].timer += gClockStepTicks;
+    if (ssave_weap[idx].timer < (period = ssave_weap[idx].period)) {
         return;
     }
     if (period > 0) {
-        if (sWeapons[idx].node == NULL) {
+        if (ssave_weap[idx].node == NULL) {
             ScreenSaverStartWeap(idx);
         }
-        sWeapons[idx].pos.x = sStartPos[idx].x;
-        sWeapons[idx].pos.y = sStartPos[idx].y;
-        sWeapons[idx].pos.z = sStartPos[idx].z;
-        sWeapons[idx].vel.x = sStartVel[idx].x;
-        sWeapons[idx].vel.y = sStartVel[idx].y;
-        sWeapons[idx].vel.z = sStartVel[idx].z;
-        NormalVector((f32 *)&sWeapons[idx].vel);
-        sWeapons[idx].angle = 0.0f;
-        sWeapons[idx].onscreen = 0;
-        sWeapons[idx].speed = ssave_speed * (0.9 + Random(0.2f));
-        sWeapons[idx].dpitch = ssave_dpitch * (0.9 + Random(0.2f));
-        sWeapons[idx].period = 0;
-        MBTreeClearFlags((mbnode *)sWeapons[idx].node, 2, 0);
+        ssave_weap[idx].pos.x = ssave_initpos[idx].x;
+        ssave_weap[idx].pos.y = ssave_initpos[idx].y;
+        ssave_weap[idx].pos.z = ssave_initpos[idx].z;
+        ssave_weap[idx].vel.x = ssave_initdir[idx].x;
+        ssave_weap[idx].vel.y = ssave_initdir[idx].y;
+        ssave_weap[idx].vel.z = ssave_initdir[idx].z;
+        NormalVector((f32 *)&ssave_weap[idx].vel);
+        ssave_weap[idx].angle = 0.0f;
+        ssave_weap[idx].onscreen = 0;
+        ssave_weap[idx].speed = ssave_speed * (0.9 + Random(0.2f));
+        ssave_weap[idx].dpitch = ssave_dpitch * (0.9 + Random(0.2f));
+        ssave_weap[idx].period = 0;
+        MBTreeClearFlags((mbnode *)ssave_weap[idx].node, 2, 0);
     }
-    sWeapons[idx].pos.x = sWeapons[idx].pos.x + speed * sWeapons[idx].vel.x;
-    sWeapons[idx].pos.y = sWeapons[idx].pos.y + speed * sWeapons[idx].vel.y;
-    sWeapons[idx].pos.z = sWeapons[idx].pos.z + speed * sWeapons[idx].vel.z;
-    sWeapons[idx].angle += -ssave_dpitch * dt;
-    wrapAngle(&sWeapons[idx].angle);
-    CreateDirMatrix((f32 *)mtx, (f32 *)&sWeapons[idx].vel, 0);
+    ssave_weap[idx].pos.x = ssave_weap[idx].pos.x + speed * ssave_weap[idx].vel.x;
+    ssave_weap[idx].pos.y = ssave_weap[idx].pos.y + speed * ssave_weap[idx].vel.y;
+    ssave_weap[idx].pos.z = ssave_weap[idx].pos.z + speed * ssave_weap[idx].vel.z;
+    ssave_weap[idx].angle += -ssave_dpitch * dt;
+    wrapAngle(&ssave_weap[idx].angle);
+    CreateDirMatrix((f32 *)mtx, (f32 *)&ssave_weap[idx].vel, 0);
     PitchMat3((f32 *)mtx, getAngle(idx));
-    MulMat3((f32 *)mtx, gMBCurWindow->worldcammat.mat, (f32 *)sWeapons[idx].node);
-    MulVec4Mat4((f32 *)&sWeapons[idx].pos, v, gMBCurWindow->worldcammat.mat);
-    if (sWeapons[idx].pos.z > ssave_max_z) {
+    MulMat3((f32 *)mtx, gMBCurWindow->worldcammat.mat, (f32 *)ssave_weap[idx].node);
+    MulVec4Mat4((f32 *)&ssave_weap[idx].pos, v, gMBCurWindow->worldcammat.mat);
+    if (ssave_weap[idx].pos.z > ssave_max_z) {
         side = 5;
-    } else if (sWeapons[idx].pos.z < ssave_min_z) {
+    } else if (ssave_weap[idx].pos.z < ssave_min_z) {
         side = 6;
     } else {
         side = MBWorldSphereClip(v, -1.0f);
     }
-    if (sWeapons[idx].onscreen > 0) {
+    if (ssave_weap[idx].onscreen > 0) {
         switch (side) {
         case 1:
-            sWeapons[idx].vel.x = 0.5 + Random(0.5f);
+            ssave_weap[idx].vel.x = 0.5 + Random(0.5f);
             s = ssave_rand;
-            sWeapons[idx].vel.y += s * Random(2.0f) + -s;
+            ssave_weap[idx].vel.y += s * Random(2.0f) + -s;
             break;
         case 2:
-            sWeapons[idx].vel.x = -(0.5 + Random(0.5f));
+            ssave_weap[idx].vel.x = -(0.5 + Random(0.5f));
             s = ssave_rand;
-            sWeapons[idx].vel.y += s * Random(2.0f) + -s;
+            ssave_weap[idx].vel.y += s * Random(2.0f) + -s;
             break;
         case 3:
-            sWeapons[idx].vel.y = -(0.5 + Random(0.5f));
+            ssave_weap[idx].vel.y = -(0.5 + Random(0.5f));
             s = ssave_rand;
-            sWeapons[idx].vel.x += s * Random(2.0f) + -s;
+            ssave_weap[idx].vel.x += s * Random(2.0f) + -s;
             break;
         case 4:
-            sWeapons[idx].vel.y = 0.5 + Random(0.5f);
+            ssave_weap[idx].vel.y = 0.5 + Random(0.5f);
             s = ssave_rand;
-            sWeapons[idx].vel.x += s * Random(2.0f) + -s;
+            ssave_weap[idx].vel.x += s * Random(2.0f) + -s;
             break;
         case 5:
-            sWeapons[idx].vel.z = -(0.5 + Random(0.5f));
-            if (sWeapons[idx].timer > sWeapons[idx].endtime) {
-                sWeapons[idx].pos.x = sStartPos[idx].x;
-                sWeapons[idx].pos.y = sStartPos[idx].y;
-                sWeapons[idx].pos.z = sStartPos[idx].z;
-                sWeapons[idx].timer = 0;
-                sWeapons[idx].period = (s32)(60.0 * (ssave_delay * (0.5 + Random(1.0f)))) + 1;
-                sWeapons[idx].endtime = (s32)(60.0 * (ssave_endtime * (0.5 + Random(1.0f))));
-                AtreeDelete(&sWeapons[idx].anim);
-                sWeapons[idx].node = (void *)MBRemoveNode((mbnode *)sWeapons[idx].node, 1);
+            ssave_weap[idx].vel.z = -(0.5 + Random(0.5f));
+            if (ssave_weap[idx].timer > ssave_weap[idx].endtime) {
+                ssave_weap[idx].pos.x = ssave_initpos[idx].x;
+                ssave_weap[idx].pos.y = ssave_initpos[idx].y;
+                ssave_weap[idx].pos.z = ssave_initpos[idx].z;
+                ssave_weap[idx].timer = 0;
+                ssave_weap[idx].period = (s32)(60.0 * (ssave_delay * (0.5 + Random(1.0f)))) + 1;
+                ssave_weap[idx].endtime = (s32)(60.0 * (ssave_endtime * (0.5 + Random(1.0f))));
+                AtreeDelete(&ssave_weap[idx].anim);
+                ssave_weap[idx].node = (void *)MBRemoveNode((mbnode *)ssave_weap[idx].node, 1);
                 return;
             }
             break;
         case 6:
-            sWeapons[idx].vel.z = 0.5 + Random(0.5f);
+            ssave_weap[idx].vel.z = 0.5 + Random(0.5f);
             break;
         }
         if (side != 0) {
-            NormalVector((f32 *)&sWeapons[idx].vel);
-            sWeapons[idx].onscreen = -10;
+            NormalVector((f32 *)&ssave_weap[idx].vel);
+            ssave_weap[idx].onscreen = -10;
         }
-    } else if (sWeapons[idx].onscreen < 0) {
-        sWeapons[idx].onscreen = gClockStepTicks;
+    } else if (ssave_weap[idx].onscreen < 0) {
+        ssave_weap[idx].onscreen = gClockStepTicks;
     } else if (side == 0) {
-        sWeapons[idx].onscreen = 1;
+        ssave_weap[idx].onscreen = 1;
     }
-    sWeapons[idx].node->mat[3][0] = v[0];
-    sWeapons[idx].node->mat[3][1] = v[1];
-    sWeapons[idx].node->mat[3][2] = v[2];
-    AnimateATree(&sWeapons[idx].anim, 0, 0);
+    ssave_weap[idx].node->mat[3][0] = v[0];
+    ssave_weap[idx].node->mat[3][1] = v[1];
+    ssave_weap[idx].node->mat[3][2] = v[2];
+    AnimateATree(&ssave_weap[idx].anim, 0, 0);
 }
 
 static void ScreenSaverStart(void) {
@@ -993,30 +993,30 @@ static void ScreenSaverStart(void) {
 
     AudioSelectReset();
     AudioStreamStop();
-    gSaverOptionsState = options_state;
-    options_state = 100;
+    old_optmenu_active = optmenu_active;
+    optmenu_active = 100;
     for (p = gMBTreeRoot; p != NULL; p = p->next) {
         if (p->type != 7 && p->type != 9 && p != gMBPsysRoot) {
             MBTreeSetFlags(p, 2, 0);
         }
     }
-    gScreenSaverNode = MBNewNode(0, 0, 0);
-    MBNodeOrder((mbnode *)gMBTreeRoot, gScreenSaverNode);
+    saverroot = MBNewNode(0, 0, 0);
+    MBNodeOrder((mbnode *)gMBTreeRoot, saverroot);
     a = 0.5;
     b = 60.0;
     for (i = 0; i < 4; i++) {
         s32 r;
         ScreenSaverStartWeap(i);
-        sWeapons[i].pos.x = sStartPos[i].x;
-        sWeapons[i].pos.y = sStartPos[i].y;
-        sWeapons[i].pos.z = sStartPos[i].z;
-        sWeapons[i].timer = 0;
-        sWeapons[i].period = (s32)(b * (ssave_delay * (a + Random(1.0f)))) + 1;
-        sWeapons[i].endtime = (s32)(b * (ssave_endtime * (a + Random(1.0f))));
-        AtreeDelete(&sWeapons[i].anim);
-        sWeapons[i].node = (void *)MBRemoveNode((mbnode *)sWeapons[i].node, 1);
+        ssave_weap[i].pos.x = ssave_initpos[i].x;
+        ssave_weap[i].pos.y = ssave_initpos[i].y;
+        ssave_weap[i].pos.z = ssave_initpos[i].z;
+        ssave_weap[i].timer = 0;
+        ssave_weap[i].period = (s32)(b * (ssave_delay * (a + Random(1.0f)))) + 1;
+        ssave_weap[i].endtime = (s32)(b * (ssave_endtime * (a + Random(1.0f))));
+        AtreeDelete(&ssave_weap[i].anim);
+        ssave_weap[i].node = (void *)MBRemoveNode((mbnode *)ssave_weap[i].node, 1);
         r = i * 30 + RandInt(15);
-        sWeapons[i].period = r + 1;
+        ssave_weap[i].period = r + 1;
     }
 }
 
@@ -1025,15 +1025,15 @@ static void ScreenSaverEnd(void) {
     s32 i;
 
     for (i = 0; i < 4; i++) {
-        AtreeDelete(&sWeapons[i].anim);
-        sWeapons[i].node = (void *)MBRemoveNode((mbnode *)sWeapons[i].node, 1);
+        AtreeDelete(&ssave_weap[i].anim);
+        ssave_weap[i].node = (void *)MBRemoveNode((mbnode *)ssave_weap[i].node, 1);
     }
-    MBRemoveNode(gScreenSaverNode, 1);
+    MBRemoveNode(saverroot, 1);
     for (p = gMBTreeRoot; p != NULL; p = p->next) {
         MBTreeClearFlags(p, 2, 0);
     }
     ClearAllPlayerControls(-2);
-    options_state = gSaverOptionsState;
+    optmenu_active = old_optmenu_active;
     switch (gGameMode) {
     case MG_SHOP:
         ShopMusicStart();
@@ -1050,21 +1050,21 @@ void ScreenSaver(void) {
     s32 i;
 
     if ((mode & 0x8000) || mode == MG_GAMEMOVIE || mode == MG_ENDING || LoadGauntWorldDone(0, 0) == 0) {
-        gScreenSaverIdleTicks = 0;
+        saver_timer = 0;
         return;
     }
-    gScreenSaverIdleTicks += gClockStepTicks;
+    saver_timer += gClockStepTicks;
     for (i = 0; i < 4; i++) {
-        if (sPrevInput[i] != PlayerControl[i].levels) {
-            gScreenSaverIdleTicks = 0;
+        if (saver_levels[i] != PlayerControl[i].levels) {
+            saver_timer = 0;
         }
     }
     if (AuxLevels & 0x100000000ULL) {
-        gScreenSaverIdleTicks = 36000;
+        saver_timer = 36000;
     }
-    if (gScreenSaverIdleTicks < 36000) {
+    if (saver_timer < 36000) {
         for (i = 0; i < 4; i++) {
-            sPrevInput[i] = PlayerControl[i].levels;
+            saver_levels[i] = PlayerControl[i].levels;
         }
         return;
     }
@@ -1080,14 +1080,14 @@ void ScreenSaver(void) {
         }
         PlayerControls();
         for (i = 0; i < 4; i++) {
-            if (PlayerControl[i].levels != sPrevInput[i]) {
+            if (PlayerControl[i].levels != saver_levels[i]) {
                 changed = 1;
             }
         }
         MBEndFrame();
     }
     ScreenSaverEnd();
-    gScreenSaverIdleTicks = 0;
+    saver_timer = 0;
 }
 
 /* Xbox MESSAGE.OBJ EmergencyMessageBox (0x306) and EmergencyDialogBox (0x336) follow
@@ -1126,10 +1126,10 @@ void EmergencyMessageBox(char *msg) {
     sndTestStopAll();
     vibrators_off();
     gGameBusy = 1;
-    gModalRenderDepth++;
+    messagebox_state++;
     DoHelp();
     MBHideMarkedMessages();
-    MBLockMessages(gModalRenderDepth - 1);
+    MBLockMessages(messagebox_state - 1);
     tempBlitHold = 0;
     if (pbg != 0) {
         if (g->model_p != 0) {
@@ -1199,9 +1199,9 @@ void EmergencyMessageBox(char *msg) {
     if (blit != 0) {
         MBRemoveBlit(blit);
     }
-    MBUnlockMessages(gModalRenderDepth - 1);
+    MBUnlockMessages(messagebox_state - 1);
     gGameBusy = busy;
-    gModalRenderDepth--;
+    messagebox_state--;
     tempBlitHold = e04;
 }
 
@@ -1229,10 +1229,10 @@ void EmergencyDialogBox(char *msg, char **options, s32 count1, s32 count2) {
     sysResetService();
     vibrators_off();
     gGameBusy = 1;
-    gModalRenderDepth++;
+    messagebox_state++;
     DoHelp();
     MBHideMarkedMessages();
-    MBLockMessages(gModalRenderDepth - 1);
+    MBLockMessages(messagebox_state - 1);
 
     if (pbg != 0 && win->model_p != 0) {
         extra = win->model_p->info;
@@ -1307,8 +1307,8 @@ void EmergencyDialogBox(char *msg, char **options, s32 count1, s32 count2) {
     if (blit != 0) {
         MBRemoveBlit(blit);
     }
-    MBUnlockMessages(gModalRenderDepth - 1);
+    MBUnlockMessages(messagebox_state - 1);
     gGameBusy = savedBusy;
-    gModalRenderDepth--;
+    messagebox_state--;
 }
 

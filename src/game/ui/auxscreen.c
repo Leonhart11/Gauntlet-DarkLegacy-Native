@@ -28,6 +28,9 @@
 #include "game/game/gamemain.h"
 #include "game/crt/vsprintf.h"
 
+/* attract.c; not in attract.h because gamemain.c has its own static screenblitxy */
+extern ScreenQuadPos screenblitxy[4];
+
 /* View of the whole bss block: the map/caption statics below, then the wizard
  * state. */
 typedef struct AuxScene {
@@ -78,7 +81,7 @@ s32 WizDelayGoldLeft = 600;
 s32 WizDelayNoGold = 120;
 
 /* .sbss */
-s32 good_wiz_state;
+s32 GoodWizard;
 s32 good_wiz_plyr_attn;
 f32 good_wiz_yaw;
 s32 good_wiz_speech_pause;
@@ -88,17 +91,17 @@ s32 good_wiz_alpha;
 f32 good_wiz_timer;
 s32 all_rune_stones;
 s32 kill_gamemovie;
-s32 movie_state;
+s32 movietype;
 s32 movieactive;
-volatile s32 caption_timer;
-s32 caption_page;
-s32 caption_line;
-s32 map_fade_alpha;
-s32 map_fade_frame;
-s32 map_load_state;
-s32 map_load_delay;
-s32 map_load_progress;
-s32 map_load_timer;
+volatile s32 caption_delay;
+s32 caption_startframe;
+s32 caption_msgidx;
+s32 map2_alpha;
+s32 map_glow_timer;
+s32 maploaddone;
+s32 maploaddelay;
+s32 maptime;
+s32 maptimeleft;
 s32 mapmodel;
 void *map_glow_blit;
 
@@ -116,7 +119,7 @@ s32 CaptionText(s32, s32, s32, s32, s32);
 void calc_good_wiz_attn(s32, s32);
 
 static inline void NextPage(void) {
-    good_wiz_state++;
+    GoodWizard++;
     good_wiz_speech_idx = 0;
     good_wiz_speech_frame = 0;
     good_wiz_speech_pause = 0;
@@ -200,7 +203,7 @@ void DoGoodWizard(void) {
             mask2 |= gPlayers[i].save.stuff[gPlayers[i].character].rune_stones;
         }
     }
-    bits = GetBossBeatFlag(gCurWorldIdx);
+    bits = GetBossRunes(gCurWorldIdx);
     c = GetBossNumRunes(gCurWorldIdx);
     if (bits == (bits & mask)) {
         if (c > 1) {
@@ -214,17 +217,17 @@ void DoGoodWizard(void) {
         rank = 0;
     }
 
-    switch (good_wiz_state) {
+    switch (GoodWizard) {
     case 1:
         if (gBossType == 0x2A || gBossType == 0x2C) {
             good_wiz_timer = 10.0 + gGameTime;
         } else {
             good_wiz_timer = 5.0 + gGameTime;
         }
-        good_wiz_state++;
+        GoodWizard++;
     case 2:
         if (gGameTime >= good_wiz_timer) {
-            good_wiz_state++;
+            GoodWizard++;
         }
         break;
     case 3:
@@ -263,7 +266,7 @@ void DoGoodWizard(void) {
             all_rune_stones = hide_rune_stones(menu->captionTail);
         }
         good_wiz_alpha = 0xFF;
-        good_wiz_state++;
+        GoodWizard++;
     case 4:
         if (good_wiz_alpha > 0) {
             good_wiz_alpha -= 4;
@@ -412,12 +415,12 @@ void DoGoodWizard(void) {
         } else {
             good_wiz_exit_timer = WizDelayNoGold;
         }
-        good_wiz_state++;
+        GoodWizard++;
     case 9:
         AnimateATree(&menu->wiz.tree, 0, 0);
         calc_good_wiz_attn(0, 0);
         if (AudioStillPlaying(1) == 0) {
-            good_wiz_state++;
+            GoodWizard++;
         }
         break;
     case 10:
@@ -429,7 +432,7 @@ void DoGoodWizard(void) {
                     SetSkinFX(&gPlayers[i].skinfx, gDeathLightFx, 10, 1, 0.5f);
                 }
             }
-            good_wiz_state++;
+            GoodWizard++;
         }
         break;
     case 11:
@@ -437,17 +440,17 @@ void DoGoodWizard(void) {
         calc_good_wiz_attn(0, 0);
         break;
     default:
-        good_wiz_enabled = 0;
+        optmenu_disable = 0;
         break;
     }
-    if (good_wiz_state >= 9 && IsGoldActive() == 0) {
+    if (GoodWizard >= 9 && IsGoldActive() == 0) {
         good_wiz_exit_timer = WizDelayNoGold < good_wiz_exit_timer ? WizDelayNoGold : good_wiz_exit_timer;
     }
 }
 
 void StartGoodWizard(void) {
-    good_wiz_state = 1;
-    good_wiz_enabled = 1;
+    GoodWizard = 1;
+    optmenu_disable = 1;
 }
 
 s32 hide_rune_stones(void *arg) {
@@ -546,9 +549,9 @@ void calc_wizard_pos(f32 *out) {
 
 s32 do_gamemovie(void) {
     if ((s32) movieactive == 0) {
-        return movie_state;
+        return movietype;
     }
-    if ((active_player_edge(0x02000000) != 0) && ((s32) movie_state == 1)) {
+    if ((active_player_edge(0x02000000) != 0) && ((s32) movietype == 1)) {
         kill_gamemovie = 1;
     }
     if ((s32) kill_gamemovie != 0) {
@@ -558,7 +561,7 @@ s32 do_gamemovie(void) {
         movieactive = 0;
     }
     if ((s32) movieactive == 0) {
-        return movie_state;
+        return movietype;
     }
     return 0;
 }
@@ -570,16 +573,16 @@ s32 init_gamemovie(s32 event) {
     AudioSelectReset();
     MBOX_ResetUnlockedModels(2);
     delete_map_blits();
-    movie_state = 1;
+    movietype = 1;
     if (attract_skip == 0 && !(AuxLevels & 0x10) && level_exit_code == 0) {
         if (event == 0x2C) {
             PlayVQMovie("victory");
             movieactive = 0;
-            movie_state = 2;
+            movietype = 2;
         } else if (event == 0x2B) {
             PlayVQMovie("garm");
             movieactive = 0;
-            movie_state = 2;
+            movietype = 2;
         } else if (gCurLevel->movie[0] != 0) {
             PlayVQMovie(gCurLevel->movie);
             movieactive = 0;
@@ -611,9 +614,9 @@ void delete_map_blits(void) {
 }
 
 void CaptionTextReset(void) {
-    caption_line = 0;
-    caption_page = 0;
-    caption_timer = 0x3C;
+    caption_msgidx = 0;
+    caption_startframe = 0;
+    caption_delay = 0x3C;
 }
 
 s32 CaptionText(s32 list, s32 msg, s32 line, s32 time, s32 y) {
@@ -625,20 +628,20 @@ s32 CaptionText(s32 list, s32 msg, s32 line, s32 time, s32 y) {
 
     scale = 0.667f;
     if (line >= 0) {
-        caption_line = line;
-        caption_page = 0;
+        caption_msgidx = line;
+        caption_startframe = 0;
     }
-    ptr = GetScrollText(list, msg, caption_line, &msgFont);
-    scale *= GetScrollScale(list, msg, caption_line);
+    ptr = GetScrollText(list, msg, caption_msgidx, &msgFont);
+    scale *= GetScrollScale(list, msg, caption_msgidx);
     result = CaptionTextSub(ptr, msgFont, time, y, scale);
     if (result != 0 && line < 0) {
         n = ScrollTextNum(list, msg);
-        if (caption_line + 1 < n) {
-            caption_timer -= gClockStepTicks;
-            if (caption_timer <= 0) {
-                caption_line = caption_line + 1;
-                caption_page = time;
-                caption_timer = 60;
+        if (caption_msgidx + 1 < n) {
+            caption_delay -= gClockStepTicks;
+            if (caption_delay <= 0) {
+                caption_msgidx = caption_msgidx + 1;
+                caption_startframe = time;
+                caption_delay = 60;
             }
             result = 0;
         }
@@ -654,7 +657,7 @@ s32 CaptionTextSub(char *str, s32 font, s32 height, s32 y, f32 scale)
   char *start;
   char *p;
   f32 lineh = 32.0f;
-  f32 room = height - caption_page;
+  f32 room = height - caption_startframe;
   f32 charw = 1.75f;
   if (str == ((void *) 0))
   {
@@ -664,7 +667,7 @@ s32 CaptionTextSub(char *str, s32 font, s32 height, s32 y, f32 scale)
   {
     room = 0.0f;
   }
-  if (gLanguageId == 1)
+  if (language == 1)
   {
     charw = 5.5f;
   }
@@ -755,39 +758,39 @@ s32 do_mapscreen(s32 noMap) {
     s32 t;
     s32 tex;
 
-    switch (map_load_state) {
+    switch (maploaddone) {
     case 0:
         if (noMap == 0) {
             AudioEnterNextStage();
         }
-        map_load_state++;
+        maploaddone++;
         break;
     case 1:
-        if (map_load_delay != 0) {
-            map_load_delay--;
+        if (maploaddelay != 0) {
+            maploaddelay--;
         } else if (LoadGauntWorldDone(1, 0) != 0) {
-            map_load_state++;
+            maploaddone++;
         }
         break;
     case 2:
         if (AudioStillPlaying(10) == 0) {
-            map_load_state++;
+            maploaddone++;
         }
         break;
     case 3:
         AudioRegisterNameBanks((char *)gCurLevel->audio, 1);
-        map_load_state++;
+        maploaddone++;
         break;
     case 4:
         if (AudioSysUpdate(10) == 0) {
-            map_load_state++;
+            maploaddone++;
         }
         break;
     default:
-        map_load_state = 0x63;
+        maploaddone = 0x63;
         break;
     }
-    map_load_progress += gFrameTicks;
+    maptime += gFrameTicks;
     if (noMap == 0 && gCurLevel->mapdata != NULL) {
         for (i = 0; i < 8; i++) {
             pos = GetMapPos(i);
@@ -796,7 +799,7 @@ s32 do_mapscreen(s32 noMap) {
                 break;
             }
             if (map_dash_blit[i] == NULL) {
-                if (map_load_progress <= i * 30) {
+                if (maptime <= i * 30) {
                     break;
                 }
                 sprintf(tbuf, "dash_%s_%d", gCurLevel->name, i + 1);
@@ -807,25 +810,25 @@ s32 do_mapscreen(s32 noMap) {
             }
         }
         if (map_glow_blit != NULL && i == 8) {
-            map_fade_frame += gFrameTicks;
-            if (map_fade_frame > mapglow_tottime) {
-                t = map_fade_frame - mapglow_tottime;
+            map_glow_timer += gFrameTicks;
+            if (map_glow_timer > mapglow_tottime) {
+                t = map_glow_timer - mapglow_tottime;
                 if (t < map2_tottime) {
                     done = 0;
                 }
-                map_fade_alpha = t * 4;
-                map_fade_alpha = ClampInt(map_fade_alpha, 0, 255);
-                MBBlitSetAlpha(map_glow_blit, map_fade_alpha);
+                map2_alpha = t * 4;
+                map2_alpha = ClampInt(map2_alpha, 0, 255);
+                MBBlitSetAlpha(map_glow_blit, map2_alpha);
                 for (i = 0; i < 4; i++) {
-                    MBBlitSetAlpha(mapblit2[i], 255 - map_fade_alpha);
+                    MBBlitSetAlpha(mapblit2[i], 255 - map2_alpha);
                 }
-                if (map_fade_alpha == 255) {
+                if (map2_alpha == 255) {
                     DrawGlowText(1.0f, 0x154, 0x140, "Loading...");
                 } else {
-                    map_load_timer = 60;
+                    maptimeleft = 60;
                 }
             } else {
-                t = map_fade_frame % (mapglow_fade_hold + mapglow_fade * 2);
+                t = map_glow_timer % (mapglow_fade_hold + mapglow_fade * 2);
                 if (t > mapglow_fade * 2) {
                     t = 0;
                 } else if (t > mapglow_fade) {
@@ -836,14 +839,14 @@ s32 do_mapscreen(s32 noMap) {
                 i = 255 - t;
                 MBBlitSetHide(map_glow_blit, 0);
                 MBBlitSetAlpha(map_glow_blit, i);
-                map_load_timer = 60;
+                maptimeleft = 60;
             }
         } else {
-            map_load_timer = 60;
+            maptimeleft = 60;
         }
     }
-    map_load_timer -= gFrameTicks;
-    if (gGameBusy == 0 && map_load_state == 0x63 && done && map_load_timer <= 0) {
+    maptimeleft -= gFrameTicks;
+    if (gGameBusy == 0 && maploaddone == 0x63 && done && maptimeleft <= 0) {
         AudioStopMusicB();
         return 1;
     }
@@ -871,10 +874,10 @@ s32 init_mapscreen(s32 loadTime, s32 noMap) {
         mapmodel = LoadModel(tbuf, 0, 0, -1);
         for (i = 0; i < 4; i++) {
             sprintf(tbuf, "map_%s_%02d", gCurLevel->name, i);
-            mapblit[i] = MBOX_NewBlit(tbuf, screen_quad_pos[i].x, screen_quad_pos[i].y);
+            mapblit[i] = MBOX_NewBlit(tbuf, screenblitxy[i].x, screenblitxy[i].y);
             MBBlitSetZ(mapblit[i], 64100.0f);
             sprintf(tbuf, "ldmap_%s_%02d", gCurLevel->name, i);
-            mapblit2[i] = MBOX_NewBlit(tbuf, screen_quad_pos[i].x, screen_quad_pos[i].y);
+            mapblit2[i] = MBOX_NewBlit(tbuf, screenblitxy[i].x, screenblitxy[i].y);
             MBBlitSetZ(mapblit2[i], 63950.0f);
             MBBlitSetAlpha(mapblit2[i], 0xFF);
         }
@@ -889,13 +892,13 @@ s32 init_mapscreen(s32 loadTime, s32 noMap) {
         mapblit2[1] = 0;
         mapblit2[0] = 0;
     }
-    map_load_timer = loadTime;
-    map_load_progress = 0;
-    map_load_delay = 2;
-    map_load_state = 0;
+    maptimeleft = loadTime;
+    maptime = 0;
+    maploaddelay = 2;
+    maploaddone = 0;
     map_glow_blit = 0;
-    map_fade_frame = 0;
-    map_fade_alpha = 0;
+    map_glow_timer = 0;
+    map2_alpha = 0;
     pos = GetStartPos();
     if (noMap == 0 && pos != NULL && pos->x >= 0.0f) {
         sprintf(tbuf, "map_%s", gCurLevel->name);

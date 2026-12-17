@@ -8,7 +8,7 @@
 extern "C" {
 #endif
 
-/* Player select screen and its load/save menus (SELECT.OBJ). bossRuneReqTable is only
+/* Player select screen and its load/save menus (SELECT.OBJ). worldseltab is only
  * used inside select.c and is not declared here. */
 extern s32 entini_timer; /* only zeroed, never read; Xbox name by .bss position */
 extern s32 selchar_voice; /* only zeroed, never read; Xbox name by .bss position */
@@ -40,8 +40,8 @@ extern s32 sel_vmumsg_dy;
 extern s8 letter[4];
 
 void reset_sel_menu(void);
-s32 GetBossNumRunes(s32 boss);
-s32 GetBossBeatFlag(s32 boss);
+s32 GetBossNumRunes(s32 scene);
+s32 GetBossRunes(s32 scene);
 s32 do_player_select(void);
 s32 LimitSeltype(Player *p, s32 sel, s32 step);
 void init_player_change(s32 player, s32 character);

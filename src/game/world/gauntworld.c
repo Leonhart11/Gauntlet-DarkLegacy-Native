@@ -296,7 +296,7 @@ s32 LoadGauntWorldDone(s32 unused, s32 modelOnly) {
         id = slot;
         if (slot >= 0) {
             GetEnemyDir(buf, id, gLevelEnemyVariant[enemy_typeidx]);
-            MBOX_BGLoadModelStart(buf, (s32)etype_model[id]);
+            MBOX_BGLoadModelStart(buf, (s32)enemy_model[id]);
             load_model_state = 11;
         } else {
             load_model_state = 14;
@@ -309,7 +309,7 @@ s32 LoadGauntWorldDone(s32 unused, s32 modelOnly) {
         }
         break;
     case 12: {
-        u32 *res = &gWadAtreeHeaders[gLevelEnemyIds[enemy_typeidx]];
+        u32 *res = &enemy_anim[gLevelEnemyIds[enemy_typeidx]];
         if (*res != 0) {
             GetEnemyDir(buf, gLevelEnemyIds[enemy_typeidx], gLevelEnemyVariant[enemy_typeidx]);
             load_model_read = StartFileRead(buf, "anim", 0, FileSize(buf, "anim"), (void *)*res, BGLoadFile);
@@ -323,7 +323,7 @@ s32 LoadGauntWorldDone(s32 unused, s32 modelOnly) {
         if (load_model_read->done != 0) {
             load_model_read->done = -1;
             id = gLevelEnemyIds[enemy_typeidx];
-            SetupAtreeList((atreelist *)gWadAtreeHeaders[id], (s32)etype_model[id], -1);
+            SetupAtreeList((atreelist *)enemy_anim[id], (s32)enemy_model[id], -1);
             load_model_state = modelOnly ? 100 : 14;
             load_model_time = pbLoad;
         }
@@ -394,8 +394,8 @@ s32 LoadGauntWorldStart(s32 level) {
     other_mem_size = mlmMemUsed;
     ret = StartWorldLoad(load_world_dir);
     GetEnemyTypes();
-    if (gGameOptions.gen_active < 2 && gBossType < 0 && level != TowerWave && gen_model < 0) {
-        gen_model = LoadModel("gen", 0, 0, -1);
+    if (gGameOptions.gen_active < 2 && gBossType < 0 && level != TowerWave && generator_model < 0) {
+        generator_model = LoadModel("gen", 0, 0, -1);
     }
     for (i = 0; i < 8; i++) {
         id = gLevelEnemyIds[i];
@@ -522,7 +522,7 @@ void world_update(void) {
     SetupDynGrid();
     CreateDynobjGrid();
     if (gBossType >= 0 && gGameMode == 0x4010) {
-        if (good_wiz_state != 0) {
+        if (GoodWizard != 0) {
             DoGoodWizard();
         }
         ProcessSpewItems();
@@ -784,8 +784,8 @@ void GauntWorldInit(void) {
     NewWorld();
     gWorldFloorMinY = gWorldInfo.worldmin[1] - 4.5;
     GetEnemyTypes();
-    if (gGameOptions.gen_active < 2 && gBossType < 0 && gCurWorldIdx != 0xD && gen_model < 0) {
-        gen_model = LoadModel("gen", 0, 0, -1);
+    if (gGameOptions.gen_active < 2 && gBossType < 0 && gCurWorldIdx != 0xD && generator_model < 0) {
+        generator_model = LoadModel("gen", 0, 0, -1);
     }
     for (i = 0; i < 8; i++) {
         s32 id = gLevelEnemyIds[i];
@@ -806,7 +806,7 @@ void GauntWorldInit(void) {
         case 0x2C:
             break;
         default:
-            if (id >= 0 && etype_model_variant[id] == 0) {
+            if (id >= 0 && enemy_loaded[id] == 0) {
                 LoadEnemy(id, gLevelEnemyVariant[i]);
             }
             break;
@@ -863,7 +863,7 @@ void GauntWorldInit(void) {
     SetupDynGrid();
     CreateDynobjGrid();
     DoEnemyPickupItems();
-    good_wiz_state = 0;
+    GoodWizard = 0;
     gGoodWiz.node = NULL;
     lbl_80344884 = 0;
     if (gCurWorldIdx == 0xD) {
@@ -915,7 +915,7 @@ void PrintWorldMemSizes(void) {
         bulletproof_printf("ENEMIES:       %8d\n", total);
         for (i = 0; i < 8; i++) {
             if (p->id[i] >= 0 && p->memUsed[i] >= 0) {
-                bulletproof_printf("  %-8s %8d\n", enemy_type_names[p->id[i]], p->memUsed[i]);
+                bulletproof_printf("  %-8s %8d\n", enemy_names[p->id[i]], p->memUsed[i]);
             }
         }
         bulletproof_printf("               --------\n");
@@ -1589,7 +1589,7 @@ void ResolveWorldData(void) {
             if (0.0 == e->trap_damage) {
                 e->trap_damage = def;
             }
-            scale = diff_mul_tab[optionsAudioAndPrefs30.difficulty];
+            scale = diff_mul_tab[GamePrefs.difficulty];
             e->difficulty *= scale;
             e->ene_speed *= scale;
             e->ene_visrad *= scale;

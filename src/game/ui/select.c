@@ -33,17 +33,17 @@
 #include "game/game/player.h"
 
 /* ---- boss-requirement table (.data 0x80121DD8, 12 x 0x24) ---- */
-typedef struct BossRuneReq {
-    s32 boss;      /* +0x00 */
-    char letter;   /* +0x04 */
-    f32 angle;     /* +0x08 */
-    s32 _0c;
-    s32 beatFlag;  /* +0x10 */
-    s32 numRunes;  /* +0x14 */
-    s32 _18;
-    s32 _1c;
-    s32 _20;
-} BossRuneReq;     /* 0x24 */
+typedef struct WORLDSELTAB {
+    s32 scene;     /* +0x00 world id */
+    char keydesc;  /* +0x04 */
+    f32 yaw;       /* +0x08 */
+    s32 diffmsg;   /* +0x0C */
+    s32 allrunes;  /* +0x10 rune mask needed */
+    s32 numrunes;  /* +0x14 */
+    s32 keymask;   /* +0x18 */
+    s32 runemask;  /* +0x1C */
+    s32 beatflag;  /* +0x20 */
+} WORLDSELTAB;     /* 0x24, Xbox WORLDSELTAB */
 
 void hide_select_blits(s32 player, s32 all);
 
@@ -74,7 +74,7 @@ typedef struct OPTNODE {
 } OPTNODE;
 
 typedef struct OPTMENU {
-    s32 state;         /* 0x00 menu state id, copied to options_state */
+    s32 state;         /* 0x00 menu state id, copied to optmenu_active */
     f32 title_scale;   /* 0x04 */
     char *title;       /* 0x08 */
     s32 x;             /* 0x0C */
@@ -160,7 +160,7 @@ s32 sel_activate_loadsave(s32 player, s32 mode);
 
 s32 check_active_players(void);
 static s32 sel_xpos[4] = { 0x000, 0x080, 0x100, 0x180 };
-static u32 sel_color[4] = { 0x00FFFF80, 0x008080FF, 0x00FF8080, 0x0080FF80 };
+static u32 sel_rgb[4] = { 0x00FFFF80, 0x008080FF, 0x00FF8080, 0x0080FF80 };
 static BlitPlacement sel_bg_pos[11] = {
     { 0x00, 0x000, 9 },
     { 0x00, 0x100, 9 },
@@ -174,23 +174,23 @@ static BlitPlacement sel_bg_pos[11] = {
     { 0x00, 0x000, 3 },
     { 0x00, 0x100, 3 },
 };
-static char* sel_attr_tex[4] = {
+static char* specialty_names[4] = {
     "selscrn_strength", "selscrn_armor", "selscrn_magic", "selscrn_speed",
 };
 static char* const sel_attr_name[4] = { "STRENGTH", "ARMOR", "MAGIC", "SPEED" };
-static char* sel_class_name[16] = {
+static char* pclass_msg[16] = {
     "WARRIOR", "VALKYRIE", "WIZARD", "ARCHER", "DWARF", "KNIGHT", "SORCERESS", "JESTER",
     "MINOTAUR", "FALCONESS", "JACKAL", "TIGRESS", "OGRE", "UNICORN", "MEDUSA", "HYENA",
 };
 static s32 sel_rgb_off[3] = { 0xB4, 0x32, 0x0A };
 static s32 sel_rgb_on[3] = { 0xFF, 0xFF, 0xFF };
 static s32 sel_rgb_hi[3] = { 0x82, 0x00, 0xEA };
-static OPTITEM sel_items_new[3] = {
+static OPTITEM sel_new_entries[3] = {
     { "New", 1000 },
     { "Load", 1001 },
     { 0 },
 };
-static OPTITEM sel_items_change[6] = {
+static OPTITEM sel_active_entries[6] = {
     { "Save", 1002 },
     { "Change", 1003 },
     { "Load", 1001 },
@@ -198,17 +198,17 @@ static OPTITEM sel_items_change[6] = {
     { "Done", 1005 },
     { 0 },
 };
-static OPTITEM sel_items_yesno[3] = {
+static OPTITEM sel_yesno_entries[3] = {
     { "Yes", 1006 },
     { "No", 1007 },
     { 0 },
 };
-static OPTMENU sel_menu[4] = { 0 };
-static OPTMENU sel_menu_tmpl = {
-    0, 1.0f, 0, -64, -128, -1, -1, sel_items_new, 0xC00, 0,
+static OPTMENU sel_menus[4] = { 0 };
+static OPTMENU sel_def_menu = {
+    0, 1.0f, 0, -64, -128, -1, -1, sel_new_entries, 0xC00, 0,
     sel_rgb_off, sel_rgb_on, sel_rgb_hi, 0.667f, 0, 0.033f, -16,
 };
-BossRuneReq bossRuneReqTable[12] = {
+WORLDSELTAB worldseltab[12] = {
     { 11, 'P', 3.1415927f, 0, 0x6, 2, 0x0, 0x0, 0x2 },
     { 2, 'M', -2.443461f, 0, 0x8, 1, 0x0, 0x0, 0x4 },
     { 7, 'L', -1.7453293f, 1, 0x180, 2, 0x0, 0x0, 0x20 },
@@ -225,8 +225,8 @@ BossRuneReq bossRuneReqTable[12] = {
 
 /* Xbox SELECT.OBJ sel_bg: same size (0x210) and .bss position; drawn at sel_bg_pos. */
 static BlitEntry sel_bg[4][11];
-static OPTITEM sel_file_items[4][9];
-static OPTITEM sel_vmu_items[1];
+static OPTITEM sel_file_entries[4][9];
+static OPTITEM sel_vmu_entries[1];
 static char sel_vmu_buf[0x5C];
 
 /* .sdata, in definition order. All names except select_model are Xbox SELECT.OBJ data names. */
@@ -855,7 +855,7 @@ s32 sel_activate_loadsave(s32 player, s32 mode) {
     s32 i = 0;
 
     while (1) {
-        e = &sel_menu[player].items[i];
+        e = &sel_menus[player].items[i];
         if (e->text == NULL) {
             break;
         }
@@ -914,7 +914,7 @@ s32 sel_activate_loadsave(s32 player, s32 mode) {
 #include "common.h"
 
 void sel_set_inactive(s32 player) {
-    sel_menu[player].active = 0;
+    sel_menus[player].active = 0;
 }
 
 
@@ -923,38 +923,38 @@ void setup_sel_menu(s32 id, s32 type) {
     s32 i;
 
     ClearPlayerControl(id, 2);
-    memcpy(&sel_menu[id], &sel_menu_tmpl, sizeof(OPTMENU));
-    sel_menu[id].x -= sel_xpos[id];
-    sel_menu[id].state = type;
+    memcpy(&sel_menus[id], &sel_def_menu, sizeof(OPTMENU));
+    sel_menus[id].x -= sel_xpos[id];
+    sel_menus[id].state = type;
     switch (type) {
     case 0:
-        sel_menu[id].items = sel_items_new;
-        sel_menu[id].sel = sel_activate_loadsave(id, type);
+        sel_menus[id].items = sel_new_entries;
+        sel_menus[id].sel = sel_activate_loadsave(id, type);
         break;
     case 1:
-        sel_menu[id].items = sel_items_change;
-        sel_menu[id].sel = sel_activate_loadsave(id, type);
+        sel_menus[id].items = sel_active_entries;
+        sel_menus[id].sel = sel_activate_loadsave(id, type);
         break;
     case 15:
-        sel_menu[id].items = sel_items_yesno;
-        sel_menu[id].sel = 1;
-        sel_menu[id].y = sel_msg_y + 0x40;
+        sel_menus[id].items = sel_yesno_entries;
+        sel_menus[id].sel = 1;
+        sel_menus[id].y = sel_msg_y + 0x40;
         break;
     case 5:
     case 10:
-        sel_menu[id].items = sel_vmu_items;
-        sel_menu[id].x = sel_xpos[id] + 4;
-        sel_menu[id].y = 0x46;
-        sel_menu[id].scale = 0.6f;
-        sel_menu[id].sel = 0;
+        sel_menus[id].items = sel_vmu_entries;
+        sel_menus[id].x = sel_xpos[id] + 4;
+        sel_menus[id].y = 0x46;
+        sel_menus[id].scale = 0.6f;
+        sel_menus[id].sel = 0;
         t = gPlayers[id].sel_card_chan + gPlayers[id].sel_card_slot;
         i = 0;
         while (1) {
-            if (sel_vmu_items[i].text == 0) {
+            if (sel_vmu_entries[i].text == 0) {
                 break;
             }
-            if (t + 1000 == sel_vmu_items[i].code) {
-                sel_menu[id].sel = i;
+            if (t + 1000 == sel_vmu_entries[i].code) {
+                sel_menus[id].sel = i;
                 break;
             }
             i++;
@@ -962,17 +962,17 @@ void setup_sel_menu(s32 id, s32 type) {
         break;
     case 8:
     case 13:
-        sel_menu[id].items = sel_file_items[id];
-        sel_menu[id].x = sel_xpos[id] + 8;
-        sel_menu[id].y = 0x46;
-        sel_menu[id].scale = 0.6f;
-        sel_menu[id].sel = gPlayers[id].sel_file_cursor;
-        if (sel_menu[id].sel < 0) {
-            sel_menu[id].sel = 0;
+        sel_menus[id].items = sel_file_entries[id];
+        sel_menus[id].x = sel_xpos[id] + 8;
+        sel_menus[id].y = 0x46;
+        sel_menus[id].scale = 0.6f;
+        sel_menus[id].sel = gPlayers[id].sel_file_cursor;
+        if (sel_menus[id].sel < 0) {
+            sel_menus[id].sel = 0;
         }
         break;
     }
-    start_optmenu_nostack(&sel_menu[id], id);
+    start_optmenu_nostack(&sel_menus[id], id);
 }
 
 void setup_vmu_entries(void) {
@@ -992,7 +992,7 @@ void setup_vmu_entries(void) {
             } else {
                 sprintf(buf, " SLOT  %d", i + 1);
             }
-            e = &sel_vmu_items[n];
+            e = &sel_vmu_entries[n];
             e->text = buf;
             e->code = 1000;
             if (res[i] == 1) {
@@ -1004,7 +1004,7 @@ void setup_vmu_entries(void) {
             n++;
         }
     }
-    sel_vmu_items[n].text = 0;
+    sel_vmu_entries[n].text = 0;
 }
 
 #include "common.h"
@@ -1048,7 +1048,7 @@ s32 setup_file_entries(Player *pl, s32 allowEmpty) {
         }
         p = &((AllDirInfo (*)[1])gCardDirSlots)[a][b];
         for (i = 0; i < n; i++) {
-            e = &sel_file_items[pl->index][i];
+            e = &sel_file_entries[pl->index][i];
             e->text = p->entries[i].name;
             e->code = i + 1000;
             e->value = 0;
@@ -1067,7 +1067,7 @@ s32 setup_file_entries(Player *pl, s32 allowEmpty) {
                 count++;
             }
         }
-        sel_file_items[pl->index][i].text = 0;
+        sel_file_entries[pl->index][i].text = 0;
         if (allowEmpty == 0 && failed != 0) {
             return 0;
         }
@@ -1173,7 +1173,7 @@ void do_sel_menu(s32 player, s32 type) {
     }
     case 5:
         if (p->sel_step == 0) {
-            y_5 = sel_vmumsg_dy + sel_menu[player].y - line * 6;
+            y_5 = sel_vmumsg_dy + sel_menus[player].y - line * 6;
 
             TEXT(-(x + 0x40), y_5, "Current");
             TEXT(-(x + 0x40), y_5 += line, "Character");
@@ -1184,7 +1184,7 @@ void do_sel_menu(s32 player, s32 type) {
             break;
         }
     case 10: {
-        y_10 = sel_vmumsg_dy + sel_menu[player].y - line * 3;
+        y_10 = sel_vmumsg_dy + sel_menus[player].y - line * 3;
 
         TEXT(-(x + 0x40), y_10, "The");
         TEXT(-(x + 0x40), y_10 += line, "Memory");
@@ -1210,7 +1210,7 @@ void do_sel_menu(s32 player, s32 type) {
         break;
     }
     case 8: {
-        y_8 = sel_vmumsg_dy + sel_menu[player].y - line * 2;
+        y_8 = sel_vmumsg_dy + sel_menus[player].y - line * 2;
 
         TEXT(-(x + 0x40), y_8, "Choose a");
         TEXT(-(x + 0x40), y_8 += line, "File to Load");
@@ -1218,7 +1218,7 @@ void do_sel_menu(s32 player, s32 type) {
         break;
     }
     case 13: {
-        y_13 = sel_vmumsg_dy + sel_menu[player].y - line * 3;
+        y_13 = sel_vmumsg_dy + sel_menus[player].y - line * 3;
 
         TEXT(-(x + 0x40), y_13, "Choose a");
         TEXT(-(x + 0x40), y_13 += line, "Location to");
@@ -1587,7 +1587,7 @@ s32 do_player_select(void)
                     pl->state = 3;
                     strcpy(pl->save.name, "JOE");
                 } else {
-                    menu = &sel_menu[pnum];
+                    menu = &sel_menus[pnum];
                     if (menu->active == 0) {
                         setup_sel_menu(pnum, 0);
                         if (vmu_directory_exists() >= 2 && saveExists() != 0) {
@@ -1639,7 +1639,7 @@ s32 do_player_select(void)
                 break;
             case 1: { /* Save / Change / Load / Quit / Done menu */
                 pl->motion_state_save = pl->motion_state;
-                menu = &sel_menu[pnum];
+                menu = &sel_menus[pnum];
                 if (menu->active == 0) {
                     setup_sel_menu(pnum, 1);
                     if (vmu_directory_exists() < 2 || saveExists() == 0) {
@@ -1776,7 +1776,7 @@ s32 do_player_select(void)
             case 2: /* Quit confirm; Yes drops the player */
                 switch (pl->sel_step) {
                 case 0:
-                    menu = &sel_menu[pnum];
+                    menu = &sel_menus[pnum];
                     if (menu->active == 0) {
                         setup_sel_menu(pnum, 15);
                     }
@@ -1809,7 +1809,7 @@ s32 do_player_select(void)
             case 5: /* load: "Current Character Not Saved" Yes/No (sel_step 0), then pick a memory card */
                 switch (pl->sel_step) {
                 case 0:
-                    menu = &sel_menu[pnum];
+                    menu = &sel_menus[pnum];
                     if (menu->active == 0) {
                         setup_sel_menu(pnum, 15);
                     }
@@ -1829,7 +1829,7 @@ s32 do_player_select(void)
                     break;
                 }
                 if (pl->sel_step != 0) {
-                    menu = &sel_menu[pnum];
+                    menu = &sel_menus[pnum];
                     if (menu->active == 0) {
                         setup_sel_menu(pnum, 5);
                     }
@@ -1900,7 +1900,7 @@ s32 do_player_select(void)
                 }
                 break;
             case 8: /* pick a save file (load) */
-                menu = &sel_menu[pnum];
+                menu = &sel_menus[pnum];
                 if (menu->active == 0) {
                     setup_sel_menu(pnum, 8);
                 }
@@ -1987,7 +1987,7 @@ s32 do_player_select(void)
                 break;
             }
             case 10: /* pick a memory card (save) */
-                menu = &sel_menu[pnum];
+                menu = &sel_menus[pnum];
                 if (menu->active == 0) {
                     setup_sel_menu(pnum, 10);
                 }
@@ -2081,7 +2081,7 @@ s32 do_player_select(void)
                 s32 t = pl->sel_step;
                 switch (t) {
                 case 0:
-                    menu = &sel_menu[pnum];
+                    menu = &sel_menus[pnum];
                     if (menu->active == 0) {
                         setup_sel_menu(pnum, 15);
                     }
@@ -2206,7 +2206,7 @@ s32 do_player_select(void)
                 break;
             }
             case 13: /* pick a save slot (save target) */
-                menu = &sel_menu[pnum];
+                menu = &sel_menus[pnum];
                 if (menu->active == 0) {
                     setup_sel_menu(pnum, 13);
                 }
@@ -2241,7 +2241,7 @@ s32 do_player_select(void)
                     if (((AllDirInfo (*)[1])gCardDirSlots)[pl->sel_card_chan][pl->sel_card_slot].entries[pl->sel_save_file].level < 0) {
                         pl->sel_step = 1;
                     } else {
-                        menu = &sel_menu[pnum];
+                        menu = &sel_menus[pnum];
                         if (menu->active == 0) {
                             setup_sel_menu(pnum, 15);
                         }
@@ -2286,7 +2286,7 @@ s32 do_player_select(void)
                             pl->motion_state = pl->motion_state_save;
                             setup_sel_menu(pnum, pl->motion_state);
                             {
-                                OPTITEM* items = sel_menu[pnum].items;
+                                OPTITEM* items = sel_menus[pnum].items;
                                 s32 found = -1;
 
                                 for (i = 0;; i++) {
@@ -2301,7 +2301,7 @@ s32 do_player_select(void)
                                     }
                                 }
                                 if (found >= 0) {
-                                    sel_menu[pnum].sel = found;
+                                    sel_menus[pnum].sel = found;
                                 }
                             }
                         }
@@ -2349,7 +2349,7 @@ s32 do_player_select(void)
                     }
                     (pl)->save_backup = (pl)->save;
                 }
-                choice = do_optmenu((struct OPTMENU *)&sel_menu[pnum], 0);
+                choice = do_optmenu((struct OPTMENU *)&sel_menus[pnum], 0);
                 do_sel_menu(pnum, 2);
                 switch (choice) {
                 case -1:
@@ -2364,7 +2364,7 @@ s32 do_player_select(void)
                 s32 known;
                 char* texname;
 
-                menu = &sel_menu[pnum];
+                menu = &sel_menus[pnum];
                 choice = do_optmenu(menu, 0);
                 do_sel_menu(pnum, 3);
                 switch (choice) {
@@ -2603,23 +2603,23 @@ s32 do_player_select(void)
 #undef boff
 #undef moff
 
-s32 GetBossBeatFlag(s32 boss) {
+s32 GetBossRunes(s32 scene) {
     s32 i;
 
     for (i = 0; i < 13; i++) {
-        if (boss == bossRuneReqTable[i].boss) {
-            return bossRuneReqTable[i].beatFlag;
+        if (scene == worldseltab[i].scene) {
+            return worldseltab[i].allrunes;
         }
     }
     return 0;
 }
 
-s32 GetBossNumRunes(s32 boss) {
+s32 GetBossNumRunes(s32 scene) {
     s32 i;
 
     for (i = 0; i < 13; i++) {
-        if (boss == bossRuneReqTable[i].boss) {
-            return bossRuneReqTable[i].numRunes;
+        if (scene == worldseltab[i].scene) {
+            return worldseltab[i].numrunes;
         }
     }
     return 0;

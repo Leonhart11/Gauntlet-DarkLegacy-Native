@@ -266,7 +266,7 @@ void get_player_pos(s32 playerIdx, s32 mode) {
                     CritterDamage((Critter *)((u8*)CritterInsts + (resultItem & 0xFFFF) * 2784),
                                   99999.0f, -2, 0, NULL, NULL, 1);
                 } else {
-                    damage_enemy((Enemy *)((u8*)gEnemies + resultItem * 916),
+                    damage_enemy((Enemy *)((u8*)enemies + resultItem * 916),
                                  9999.0f, -2, 0, NULL, NULL, 1);
                 }
             } else {
@@ -1224,7 +1224,7 @@ collision_done:
             critterIndex = item & 0xFFFF;
             enemy = NULL;
         } else if (item >= 0) {
-            enemy = (Enemy *)((u8*)gEnemies + item * 916);
+            enemy = (Enemy *)((u8*)enemies + item * 916);
             critterIndex = -1;
         } else {
             critterIndex = -1;
@@ -1386,12 +1386,12 @@ state_selected:
                     }
                 }
                 if ((f64)p->power_target >= 100.0) {
-                    if (num_visible_enemies >= 15) {
+                    if (NumVisibleEnemies >= 15) {
                         NewHelp(110, index, &p->col_pos);
                     }
                     p->power_target = 100.0f;
                 } else if ((f64)p->power_target >= 40.0 &&
-                           num_joined_players > 1 && num_visible_enemies >= 15) {
+                           num_joined_players > 1 && NumVisibleEnemies >= 15) {
                     NewHelp(111, index, &p->col_pos);
                 }
             }
@@ -1409,7 +1409,7 @@ state_selected:
             p->movetime = 0.0f;
         }
 
-        if (gBossType >= 0 && gBoss398 >= 0 && good_wiz_state <= 1 &&
+        if (gBossType >= 0 && gBoss398 >= 0 && GoodWizard <= 1 &&
             gBossDead != 0 && (p->hud_flags & 0x800) == 0) {
             motionType = 28;
         }
@@ -2256,7 +2256,7 @@ store_motion_state:
                     critterIndex = item & 0xFFFF;
                     enemy = NULL;
                 } else if (item >= 0) {
-                    enemy = (Enemy *)((u8*)gEnemies + item * 916);
+                    enemy = (Enemy *)((u8*)enemies + item * 916);
                     critterIndex = -1;
                 } else {
                     critterIndex = -1;
@@ -2317,7 +2317,7 @@ store_motion_state:
                     } else if (target != NULL) {
                         PlayerDamageItem(p, target, damage,
                                                damageFlags);
-                    } else if (optionsAudioAndPrefs30.multiplayer == 2) {
+                    } else if (GamePrefs.multiplayer == 2) {
                         PlayerDamagePlayer(p, targetDir,
                                                        damageFlags,
                                                        damage);
@@ -3128,7 +3128,7 @@ s32 PlayerDamageEnemy(Player *player, s32 target, s32 flags, f32 *effectPos, s32
         obj = (Critter *)((u8 *)CritterInsts + (u16)target * sizeof(Critter));
         ent = NULL;
     } else if (target >= 0) {
-        ent = (Enemy *)((u8 *)gEnemies + target * sizeof(Enemy));
+        ent = (Enemy *)((u8 *)enemies + target * sizeof(Enemy));
         obj = NULL;
     } else {
         return -1;
@@ -3217,7 +3217,7 @@ f32 PlayerGetTarget(Player *self, f32 *pos, f32 *dir, f32 *out, int *hitp, Item 
         tpos[2] = ((Critter *)e)->coll_pos[2];
         best = CritterLineRootColSub((Critter *)e, pos, dir, 0.707f, 0.0f, out);
     } else if (hit >= 0) {
-        e = (u8 *)gEnemies + hit * sizeof(Enemy);
+        e = (u8 *)enemies + hit * sizeof(Enemy);
         if ((s32)((Enemy *)e)->type != 0x1F) {
             tpos[0] = ((Enemy *)e)->objgrp.coll_pos[0];
             tpos[1] = ((Enemy *)e)->objgrp.coll_pos[1];
@@ -3249,7 +3249,7 @@ f32 PlayerGetTarget(Player *self, f32 *pos, f32 *dir, f32 *out, int *hitp, Item 
         }
     }
     if (best >= range) {
-        if (optionsAudioAndPrefs30.difficulty >= 1) {
+        if (GamePrefs.difficulty >= 1) {
             cone = 0.707f;
         } else {
             cone = 0.5f;
@@ -3276,7 +3276,7 @@ f32 PlayerGetTarget(Player *self, f32 *pos, f32 *dir, f32 *out, int *hitp, Item 
             hit = -1;
         }
     }
-    if (optionsAudioAndPrefs30.multiplayer == 2 && best >= range) {
+    if (GamePrefs.multiplayer == 2 && best >= range) {
         for (i = 0; i < 4; i++) {
             p = (u8 *)gPlayers + i * 0x335C;
             if (p != (u8 *)self && ((Player *)p)->state == 1) {
@@ -3620,7 +3620,7 @@ s32 PlayerCollideEnemies(Player *player, f32 *from, f32 *to, f32 *out, f32 radiu
 
     StartEnemyGrid(to, radius);
     while ((idx = NextGridEnemy()) >= 0) {
-        e = (u8 *)gEnemies + idx * sizeof(Enemy);
+        e = (u8 *)enemies + idx * sizeof(Enemy);
         if ((s32)((Enemy *)e)->state == 1 || (s32)((Enemy *)e)->state == 6 ||
             ((s32)((Enemy *)e)->state == 8 && time_stop_active != 0)) {
             if ((s32)((Enemy *)e)->type != 0x1F) {
@@ -3647,7 +3647,7 @@ s32 PlayerCollideEnemies(Player *player, f32 *from, f32 *to, f32 *out, f32 radiu
             }
         }
     }
-    if (best >= 0 && FastWallCollide(from, (f32 *)((u8 *)gEnemies + best * sizeof(Enemy) + 0x54), NULL, 0) != 0) {
+    if (best >= 0 && FastWallCollide(from, (f32 *)((u8 *)enemies + best * sizeof(Enemy) + 0x54), NULL, 0) != 0) {
         best = -1;
     }
     CritterCollideStart(to, radius, NULL);
@@ -3681,7 +3681,7 @@ s32 PlayerCollideEnemies(Player *player, f32 *from, f32 *to, f32 *out, f32 radiu
                 dir[2] = to[2] - ((Critter *)e)->coll_pos[2];
                 r = ((Critter *)e)->hdr->rad;
             } else {
-                e = (u8 *)gEnemies + best * sizeof(Enemy);
+                e = (u8 *)enemies + best * sizeof(Enemy);
                 dir[0] = to[0] - ((Enemy *)e)->objgrp.coll_pos[0];
                 dir[1] = 0.0f;
                 dir[2] = to[2] - ((Enemy *)e)->objgrp.coll_pos[2];

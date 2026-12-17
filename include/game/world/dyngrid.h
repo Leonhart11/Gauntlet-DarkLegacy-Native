@@ -9,13 +9,13 @@ extern "C" {
 
 /* --- grid geometry --- */
 typedef struct DynGridCell {
-    s16 enemyidx; /* head of this cell's gEnemies list (-1 == empty) */
+    s16 enemyidx; /* head of this cell's enemies list (-1 == empty) */
     s16 itemidx;  /* head of this cell's sItems list (-1 == empty) */
 } DynGridCell;
 
 #define DYNGRID_DIM 64
 
-/* Xbox DYNGRID; NextGridItem returns sItems indices, NextGridEnemy gEnemies
+/* Xbox DYNGRID; NextGridItem returns sItems indices, NextGridEnemy enemies
  * indices (see dyngrid.c). */
 extern DynGridCell enegrid[DYNGRID_DIM][DYNGRID_DIM];
 extern s32 ene_idx;

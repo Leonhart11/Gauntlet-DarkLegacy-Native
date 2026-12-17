@@ -767,7 +767,7 @@ void WritePlayerInfo(s32 player) {
     s32 idx;
     s32 unused[2];
 
-    if ((gGameMode & 0x8000) && attract_exit != 0) {
+    if ((gGameMode & 0x8000) && exit_attract != 0) {
         return;
     }
     if (player >= 0 && !(active_player_mask & (1 << player))) {
@@ -831,7 +831,7 @@ void show_crystals(Player *p) {
     if (welcome_timer > 0) {
         return;
     }
-    if (options_state != 0) {
+    if (optmenu_active != 0) {
         return;
     }
     switch (gGameMode) {
@@ -898,7 +898,7 @@ void ShowRuneStones(void) {
     s32 state;
     s32 t;
 
-    if (welcome_timer > 0 && options_state == 0) {
+    if (welcome_timer > 0 && optmenu_active == 0) {
         t = welcome_timer - gFrameTicks;
         welcome_timer = t;
         if (t < 0) {
@@ -1048,7 +1048,7 @@ void write_health_and_items(s32 player) {
             DrawTextKeepScale(box_lx[player] + 0x5C, 0x147, 4, color, 0.8f, text);
         }
     }
-    if (p->health > 0.0f && gInventoryPanelsShown == 0) {
+    if (p->health > 0.0f && full_screen_inventory_up == 0) {
         if (gGameMode == 0x4010 && p->quest_state != 0 && gCurWorldIdx != 0xD) {
             MBBlitSetHide((void *)quest_blit[player], 0);
         } else {
@@ -1825,11 +1825,11 @@ s32 do_players(void) {
                 }
             }
             WritePlayerInfo(-1);
-            if (level_exit_code == 0 && opt_restart_request == 0) {
+            if (level_exit_code == 0 && quit_level == 0) {
                 loaded = 0;
             }
         }
-        if (level_intro_state == 0 || level_exit_code != 0 || opt_restart_request != 0) {
+        if (level_intro_state == 0 || level_exit_code != 0 || quit_level != 0) {
             players_must_stop = 0;
             for (i = 0, q = PT(0); i < 4; i++, q++) {
                 f32 mag;
@@ -1910,7 +1910,7 @@ s32 do_players(void) {
                 gGameMode == MG_STATS) {
                 continue;
             }
-            if (level_intro_state != 0 && level_exit_code == 0 && opt_restart_request == 0) {
+            if (level_intro_state != 0 && level_exit_code == 0 && quit_level == 0) {
                 if (r->state == 1) {
                     PlayerProcessPowerups((void *)r);
                     DoPlayerStart(r);
@@ -2052,8 +2052,8 @@ s32 do_players(void) {
                     s32 nt;
 
                     if ((gCurWorldIdx != 0xD || SumnerActive() == 0) &&
-                        gTriggerCameraState == 0 && gModalRenderDepth == 0 &&
-                        gMessageActive == 0 && (nt = r->name_timer) > 0 &&
+                        gTriggerCameraState == 0 && messagebox_state == 0 &&
+                        help_flag == 0 && (nt = r->name_timer) > 0 &&
                         !(gGameBusy | gGameplayPauseTimer)) {
                         s16 name_timer = nt - gFrameTicks;
 
@@ -2123,7 +2123,7 @@ s32 do_players(void) {
                         MBTreeSetFlags((void *)r->node, 2, 0);
                     }
                     if (wave_end_state < 2 && level_exit_code == 0 &&
-                        opt_restart_request == 0) {
+                        quit_level == 0) {
                         loaded = 0;
                     }
                 }
@@ -2564,10 +2564,10 @@ s32 damage_player(s32 idx, f32 damage, s32 type, s32 flags, f32 *dir) {
         if (mode > 2 || gPlayers[idx].state == 4) {
             return 0;
         }
-        if (good_wiz_state != 0) {
+        if (GoodWizard != 0) {
             return 0;
         }
-        if (gBossType >= 0 && gBoss398 >= 0 && gEnemies[gBoss398].state != 1) {
+        if (gBossType >= 0 && gBoss398 >= 0 && enemies[gBoss398].state != 1) {
             return 0;
         }
         if (damage > 1.0) {
@@ -3296,8 +3296,8 @@ s32 activate_player(s32 player) {
     if (level_intro_state == 0) {
         PlayerAddPowerup(p, 9, 4, 0.0f, 5.0f);
     }
-    for (i = 0; i < gNumEnemies; i++) {
-        gEnemies[i].skip_itemcol = 0;
+    for (i = 0; i < NumEnemies; i++) {
+        enemies[i].skip_itemcol = 0;
     }
     if (wave_end_state != 0 || exit_progress >= 10 || gGameMode == 0x4016) {
         for (i = 0; i < 4; i++) {

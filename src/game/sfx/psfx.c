@@ -481,7 +481,7 @@ s32 PlyrSfxDoDamageSub(Player *obj, PlyrDamage *e, s32 flag, f32 *offset) {
             break;
         }
         flags |= 0x100;
-        if (optionsAudioAndPrefs30.multiplayer == 2) {
+        if (GamePrefs.multiplayer == 2) {
             flags |= 1;
         } else {
             flags |= 0x200;

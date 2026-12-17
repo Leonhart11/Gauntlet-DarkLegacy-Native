@@ -8,21 +8,21 @@ extern "C" {
 #endif
 
 /* On-screen help messages (Xbox TUTORIAL.OBJ counterpart; see tutorial.c). */
-extern void *gMsgBoxes[4];
-extern int gMsgIndex;
-extern int gMsgDescCount;
-extern int gCurrentMessage;
-extern int gMessageActive;
-extern int gMessageState;
-extern int gMessageTimer;
-extern int gMessageDelay;
-extern int gMessageDelayIndex;
-extern int gMessageValue;
-extern int gMessageTextArg;
-extern int gMessageFontFlags;
-extern int gMessageCenterX;
-extern int gMessageCenterY;
-extern int gCurWorld;
+extern void *help_border[4];
+extern int help_lang;
+extern int num_helps;
+extern int help_num;
+extern int help_flag;
+extern int help_testflag;
+extern int help_time;
+extern int help_interval;
+extern int help_interval_idx;
+extern int help_lv;
+extern int help_font;
+extern int help_color;
+extern int help_x;
+extern int help_y;
+extern int help_player;
 
 void InitHelp(void);
 int NewHelp(int msg, int player, void *pos);

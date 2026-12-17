@@ -51,7 +51,7 @@ typedef struct OPTNODE {
 } OPTNODE;
 
 typedef struct OPTMENU {
-    s32 state;         /* 0x00 menu state id, copied to options_state */
+    s32 state;         /* 0x00 menu state id, copied to optmenu_active */
     f32 title_scale;   /* 0x04 */
     char *title;       /* 0x08 */
     s32 x;             /* 0x0C */
@@ -101,7 +101,7 @@ typedef struct VolumeBar {
 } VolumeBar;
 
 /* View of .bss 0x80274E00..0x80274EA0: tbuf (0x40; the "Player %d" text
- * buffer), options_stack, music_slider, sfx_slider, then optionsAudioAndPrefs30
+ * buffer), options_stack, music_slider, sfx_slider, then GamePrefs
  * (PREFS). Xbox OPTIONS.OBJ names and order: tbuf 0x40, options_stack 0x10,
  * music_slider 0x18 (Xbox spacing); sfx_slider follows music_slider in both. */
 #define OPTG (*(OPTGLOBALS *)tbuf)
@@ -111,7 +111,7 @@ typedef struct OPTGLOBALS {
     OPTMENU *options_stack[4];
     VolumeBar music_slider;
     VolumeBar sfx_slider;
-    PREFS prefs;       /* 0x80: optionsAudioAndPrefs30 */
+    PREFS prefs;       /* 0x80: GamePrefs */
 } OPTGLOBALS;
 
 typedef struct CTLBLIT {
@@ -182,7 +182,7 @@ void next_general_hint(s32);
 
 /* ---- .data: option menus (0x8011DD20) ---- */
 
-OPTITEM optitems_audio[4] = {
+OPTITEM audio_options_entries[4] = {
     {"Music Volume", 23, 52, 0, 0x0, 0, 0, 0, 0},
     {"Sfx Volume", 24, 52, 0, 0x0, 0, 0, 0, 0},
     {"Mono", 25, 0, "Stereo", 0x0, 0, 0, 0, 0},
@@ -196,26 +196,26 @@ s32 optmenu_rgb_on[3] = {255, 255, 255};
 s32 optmenu_rgb_hi[3] = {130, 0, 234};
 s32 optmenu_rgb_text[3] = {255, 255, 255};
 s32 optmenu_rgb_ctls[3] = {0, 0, 0};
-char optstr_icon_arrow[11] = "ICON_ARROW";
-char optstr_scroll_a1[9] = "SCROLL_A";
-char optstr_logo_burn1[11] = "LOGO_BURN1";
-char optstr_scroll_a2[9] = "SCROLL_A";
-char optstr_yesno[2][8] = {"No", "Yes"};
-OPTITEM optitems_title[3] = {
+char optmenu_icon[11] = "ICON_ARROW";
+char optmenu_blit[9] = "SCROLL_A";
+char optmenu_burn[11] = "LOGO_BURN1";
+char optplain_blit[9] = "SCROLL_A";
+char yes_no[2][8] = {"No", "Yes"};
+OPTITEM title_menu_entries[3] = {
     {"Start", 11, 0, 0, 0x0, 0, 0, 0, 0},
     {"Options", 12, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU titlemenu_menu = {2, 1.2f, 0, -256, 304, -1, -1, optitems_title, 0, 0, titlemenu_rgb_off, titlemenu_rgb_on, titlemenu_rgb_hi, 1.0f, optstr_icon_arrow, 0.05f, -16, 0, -1, -1, 0, 0, 0, -1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTITEM optitems_options[5] = {
+OPTMENU title_menu = {2, 1.2f, 0, -256, 304, -1, -1, title_menu_entries, 0, 0, titlemenu_rgb_off, titlemenu_rgb_on, titlemenu_rgb_hi, 1.0f, optmenu_icon, 0.05f, -16, 0, -1, -1, 0, 0, 0, -1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTITEM title_options_entries[5] = {
     {"Audio", 17, 0, 0, 0x0, 0, 0, 0, 0},
     {"Game Options", 16, 0, 0, 0x0, 0, 0, 0, 0},
     {"Compass", 20, 0, 0, 0x0, 0, 0, 0, 0},
     {"Controls", 21, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU optmenu_options = {5, 1.2f, "Options", 128, -1, -1, -1, optitems_options, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optstr_icon_arrow, 0.05f, -16, optstr_scroll_a1, -1, 8, 480, 360, optstr_logo_burn1, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTITEM optitems_tower[6] = {
+OPTMENU title_options = {5, 1.2f, "Options", 128, -1, -1, -1, title_options_entries, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optmenu_icon, 0.05f, -16, optmenu_blit, -1, 8, 480, 360, optmenu_burn, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTITEM tower_menu_entries[6] = {
     {"Settings", 12, 0, 0, 0x0, 0, 0, 0, 0},
     {"Manage Character", 13, 0, 0, 0x0, 0, 0, 0, 0},
     {"Shop", 14, 0, 0, 0x0, 0, 0, 0, 0},
@@ -223,113 +223,113 @@ OPTITEM optitems_tower[6] = {
     {"Quit Game", 37, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU optmenu_tower = {3, 1.2f, "Tower Menu", 128, -1, -1, -1, optitems_tower, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optstr_icon_arrow, 0.05f, -16, optstr_scroll_a1, -1, 8, 480, 360, optstr_logo_burn1, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTITEM optitems_settings[4] = {
+OPTMENU tower_menu = {3, 1.2f, "Tower Menu", 128, -1, -1, -1, tower_menu_entries, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optmenu_icon, 0.05f, -16, optmenu_blit, -1, 8, 480, 360, optmenu_burn, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTITEM tower_options_entries[4] = {
     {"Audio", 17, 0, 0, 0x0, 0, 0, 0, 0},
     {"Compass", 20, 0, 0, 0x0, 0, 0, 0, 0},
     {"Controls", 21, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU optmenu_settings = {6, 1.2f, "Settings", 128, -1, -1, -1, optitems_settings, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optstr_icon_arrow, 0.05f, -16, optstr_scroll_a1, -1, 8, 480, 360, optstr_logo_burn1, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTITEM optitems_game[3] = {
+OPTMENU tower_options = {6, 1.2f, "Settings", 128, -1, -1, -1, tower_options_entries, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optmenu_icon, 0.05f, -16, optmenu_blit, -1, 8, 480, 360, optmenu_burn, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTITEM game_menu_entries[3] = {
     {"Settings", 12, 0, 0, 0x0, 0, 0, 0, 0},
     {"Quit Level", 38, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU optmenu_game = {4, 1.2f, "Game Menu", 128, -1, -1, -1, optitems_game, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optstr_icon_arrow, 0.05f, -16, optstr_scroll_a1, -1, 8, 480, 360, optstr_logo_burn1, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTITEM optitems_settings_nocompass[3] = {
+OPTMENU game_menu = {4, 1.2f, "Game Menu", 128, -1, -1, -1, game_menu_entries, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optmenu_icon, 0.05f, -16, optmenu_blit, -1, 8, 480, 360, optmenu_burn, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTITEM game_options_entries[3] = {
     {"Audio", 17, 0, 0, 0x0, 0, 0, 0, 0},
     {"Controls", 21, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU optmenu_settings_nocompass = {7, 1.2f, "Settings", 128, -1, -1, -1, optitems_settings_nocompass, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optstr_icon_arrow, 0.05f, -16, optstr_scroll_a1, -1, 8, 480, 360, optstr_logo_burn1, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTITEM optitems_gameopts[3] = {
+OPTMENU game_options = {7, 1.2f, "Settings", 128, -1, -1, -1, game_options_entries, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optmenu_icon, 0.05f, -16, optmenu_blit, -1, 8, 480, 360, optmenu_burn, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTITEM gameoption_entries[3] = {
     {"Difficulty", 18, 0, 0, 0x0, 0, 0, 0, 0},
     {"Multiplayer Mode", 19, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU optmenu_gameopts = {9, 1.2f, "Game Options", 128, -1, -1, -1, optitems_gameopts, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optstr_icon_arrow, 0.05f, -16, optstr_scroll_a1, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTITEM optitems_abort[3] = {
+OPTMENU gameoption_options = {9, 1.2f, "Game Options", 128, -1, -1, -1, gameoption_entries, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optmenu_icon, 0.05f, -16, optmenu_blit, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTITEM quitlevel_entries[3] = {
     {"No", -1, 0, 0, 0x0, 0, 0, 0, 0},
     {"Yes", 38, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU optmenu_abort = {20, 1.2f, "Abort Level?", -256, -1, -1, -1, optitems_abort, 96, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optstr_icon_arrow, 0.05f, -16, optstr_scroll_a2, -1, 64, 320, 220, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTMENU optmenu_audio = {8, 1.2f, "Audio", 128, 108, -1, -1, optitems_audio, 245, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 0.8f, optstr_icon_arrow, 0.05f, -16, optstr_scroll_a2, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTITEM optitems_quit[3] = {
+OPTMENU quitlevel_question = {20, 1.2f, "Abort Level?", -256, -1, -1, -1, quitlevel_entries, 96, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optmenu_icon, 0.05f, -16, optplain_blit, -1, 64, 320, 220, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTMENU audio_options = {8, 1.2f, "Audio", 128, 108, -1, -1, audio_options_entries, 245, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 0.8f, optmenu_icon, 0.05f, -16, optplain_blit, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTITEM quitgame_entries[3] = {
     {"No", -1, 0, 0, 0x0, 0, 0, 0, 0},
     {"Yes", 37, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU optmenu_quit = {19, 1.2f, "Quit Game?", -256, -1, -1, -1, optitems_quit, 96, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optstr_icon_arrow, 0.05f, -16, optstr_scroll_a2, -1, 64, 320, 220, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTITEM optitems_difficulty[4] = {
+OPTMENU quitgame_question = {19, 1.2f, "Quit Game?", -256, -1, -1, -1, quitgame_entries, 96, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optmenu_icon, 0.05f, -16, optplain_blit, -1, 64, 320, 220, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTITEM difficulty_options_entries[4] = {
     {"Easy", 28, 0, 0, 0x0, 0, 0, 0, 0},
     {"Medium", 29, 0, 0, 0x0, 0, 0, 0, 0},
     {"Hard", 30, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU optmenu_difficulty = {10, 1.2f, "Difficulty", 128, -1, -1, -1, optitems_difficulty, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optstr_icon_arrow, 0.05f, -16, optstr_scroll_a1, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTITEM optitems_multiplayer[4] = {
+OPTMENU difficulty_options = {10, 1.2f, "Difficulty", 128, -1, -1, -1, difficulty_options_entries, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optmenu_icon, 0.05f, -16, optmenu_blit, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTITEM multiplayer_options_entries[4] = {
     {"Normal", 28, 0, 0, 0x0, 0, 0, 0, 0},
     {"Shots Stun Other Players", 29, 0, 0, 0x0, 0, 0, 0, 0},
     {"Shots Hurt Other Players", 30, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU optmenu_multiplayer = {11, 1.2f, "Multiplayer Mode", 128, -1, -1, -1, optitems_multiplayer, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 0.667f, optstr_icon_arrow, 0.05f, -16, optstr_scroll_a1, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTITEM optitems_compass[3] = {
+OPTMENU multiplayer_options = {11, 1.2f, "Multiplayer Mode", 128, -1, -1, -1, multiplayer_options_entries, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 0.667f, optmenu_icon, 0.05f, -16, optmenu_blit, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTITEM compass_options_entries[3] = {
     {"Hide", 32, 0, 0, 0x0, 0, 0, 0, 0},
     {"Show", 31, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU optmenu_compass = {12, 1.2f, "Compass", 128, -1, -1, -1, optitems_compass, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optstr_icon_arrow, 0.05f, -16, optstr_scroll_a1, -1, 8, 480, 360, optstr_logo_burn1, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-char optstr_styles[4][16] = {"Default", "Arcade", "Robotron", "One Handed"};
-OPTITEM optitems_controls[5] = {
+OPTMENU compass_options = {12, 1.2f, "Compass", 128, -1, -1, -1, compass_options_entries, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optmenu_icon, 0.05f, -16, optmenu_blit, -1, 8, 480, 360, optmenu_burn, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+char opt_controls_desc[4][16] = {"Default", "Arcade", "Robotron", "One Handed"};
+OPTITEM controls_options_entries[5] = {
     {"Style ", 33, 0, 0, 0x0, 0, 0, 0, 0},
     {"Rumble Feature ", 34, 0, 0, 0x0, 0, 0, 0, 0},
     {"Auto Aim ", 35, 0, 0, 0x0, 0, 0, 0, 0},
     {"Auto Attack ", 36, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU optmenu_controls = {13, 1.2f, "Controls", 128, -1, -1, -1, optitems_controls, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optstr_icon_arrow, 0.05f, -16, optstr_scroll_a2, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTITEM optitems_ctlstyle[2] = {
-    {optstr_styles[0], 33, 0, 0, 0x0, 0, 0, 0, 0},
+OPTMENU controls_options = {13, 1.2f, "Controls", 128, -1, -1, -1, controls_options_entries, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optmenu_icon, 0.05f, -16, optplain_blit, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTITEM controlstyle_options_entries[2] = {
+    {opt_controls_desc[0], 33, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU optmenu_ctlstyle = {14, 1.2f, "Control Style", -256, 265, -1, -1, optitems_ctlstyle, 502, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optstr_icon_arrow, 0.05f, -48, optstr_scroll_a2, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTITEM optitems_rumble[3] = {
+OPTMENU controlstyle_options = {14, 1.2f, "Control Style", -256, 265, -1, -1, controlstyle_options_entries, 502, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optmenu_icon, 0.05f, -48, optplain_blit, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTITEM control_rumble_entries[3] = {
     {"Off", 26, 0, 0, 0x0, 0, 0, 0, 0},
     {"On", 28, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU optmenu_rumble = {15, 1.2f, "Rumble Feature", 128, -1, -1, -1, optitems_rumble, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optstr_icon_arrow, 0.05f, -16, optstr_scroll_a1, -1, 8, 480, 360, optstr_logo_burn1, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTITEM optitems_autoaim[3] = {
+OPTMENU control_rumble_options = {15, 1.2f, "Rumble Feature", 128, -1, -1, -1, control_rumble_entries, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optmenu_icon, 0.05f, -16, optmenu_blit, -1, 8, 480, 360, optmenu_burn, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTITEM control_autoaim_entries[3] = {
     {"On", 27, 0, 0, 0x0, 0, 0, 0, 0},
     {"Off", 26, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU optmenu_autoaim = {16, 1.2f, "Auto Aim", 128, -1, -1, -1, optitems_autoaim, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optstr_icon_arrow, 0.05f, -16, optstr_scroll_a1, -1, 8, 480, 360, optstr_logo_burn1, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTITEM optitems_autoattack[3] = {
+OPTMENU control_autoaim_options = {16, 1.2f, "Auto Aim", 128, -1, -1, -1, control_autoaim_entries, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optmenu_icon, 0.05f, -16, optmenu_blit, -1, 8, 480, 360, optmenu_burn, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTITEM control_autoattack_entries[3] = {
     {"On", 27, 0, 0, 0x0, 0, 0, 0, 0},
     {"Off", 26, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU optmenu_autoattack = {17, 1.2f, "Auto Attack", 128, -1, -1, -1, optitems_autoattack, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optstr_icon_arrow, 0.05f, -16, optstr_scroll_a1, -1, 8, 480, 360, optstr_logo_burn1, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTITEM optitems_hint[5] = {
+OPTMENU control_autoattack_options = {17, 1.2f, "Auto Attack", 128, -1, -1, -1, control_autoattack_entries, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optmenu_icon, 0.05f, -16, optmenu_blit, -1, 8, 480, 360, optmenu_burn, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTITEM hint_menu_entries[5] = {
     {"General Hints", 39, 0, 0, 0x0, 0, 0, 0, 0},
     {"Guardians", 40, 0, 0, 0x0, 0, 0, 0, 0},
     {"Items of Legend", 41, 0, 0, 0x0, 0, 0, 0, 0},
     {"Runestones", 42, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU hintmenu_menu = {22, 1.2f, "How Can I Help You?", 128, -1, -1, -1, optitems_hint, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optstr_icon_arrow, 0.05f, -16, optstr_scroll_a1, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTITEM optitems_empty[1] = {
+OPTMENU hint_menu = {22, 1.2f, "How Can I Help You?", 128, -1, -1, -1, hint_menu_entries, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optmenu_icon, 0.05f, -16, optmenu_blit, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTITEM hint_general_entries[1] = {
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU optmenu_empty = {23, 0.8f, "", 192, -1, -1, -1, optitems_empty, 113, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 0.667f, 0, 0.05f, -16, optstr_scroll_a1, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTMENU hint_general_menu = {23, 0.8f, "", 192, -1, -1, -1, hint_general_entries, 113, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 0.667f, 0, 0.05f, -16, optmenu_blit, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
 s32 rune_idx_table[13] = {8, 9, 4, 1, 2, 3, 10, 7, 5, 6, 11, 12, 13};
 f32 icon_pyrscale[3] = {1.0f, 1.0f, 1.0f}; /* Xbox OPTIONS.OBJ: icon_pyrscale sits between optplyr_scale and slider_dxl; GC keeps that .sdata run (options_level .. slider_dxr) in the same order minus this 12-byte array, which stays in .data */
 CTLLABEL ctl_label_pos[16] = {{2, -125, 108}, {2, -142, 128}, {2, -155, 145}, {2, -155, 174}, {2, -152, 200}, {2, -136, 223}, {1, -26, 256}, {1, 30, 256}, {2, -72, 245}, {0, 72, 245}, {0, 127, 110}, {0, 140, 128}, {0, 136, 148}, {0, 156, 168}, {0, 136, 191}, {0, 160, 222}};
-CTLBLIT ctl_blits[3] = {{"CONTROLER_1", 96, 104, -1, -1, 0}, {"CONTROLER_2", 352, 104, -1, -1, 0}, {"CONTROLER_3", 128, 232, -1, -1, 0}};
+CTLBLIT opt_ctlblit[3] = {{"CONTROLER_1", 96, 104, -1, -1, 0}, {"CONTROLER_2", 352, 104, -1, -1, 0}, {"CONTROLER_3", 128, 232, -1, -1, 0}};
 /* ---- .sdata ---- */
 s32 OPTMENU_FADE = 40;
 s32 OPTMENU_FADE_HOLD = 5;
@@ -360,11 +360,11 @@ s32 OPTCTL_DY = 2;
 
 /* ---- .sbss (reverse definition order) ---- */
 /* opt_force_player (0x80344AF8) is defined in player.c: do_players drives it. */
-s32 opt_quit_request;
-s32 opt_restart_request;
+s32 quit_game;
+s32 quit_level;
 s32 hints_inited;
-s32 title_choice;
-s32 optmenu_abortall;
+s32 titlemenu_changed;
+s32 titlemenu_startgame;
 s32 OPTMENU_VOL_DY;
 s32 sfx_sound_count;
 s32 rune_hint_num;
@@ -381,21 +381,21 @@ s32 control_style;
 s32 screen_dy;
 s32 screen_dx;
 s32 vb_elapsed_menu;
-s32 optmenu_nochoice;
-s32 good_wiz_enabled;
-s32 options_state;
+s32 optmenu_abortall;
+s32 optmenu_disable;
+s32 optmenu_active;
 
 /* ---- .bss ---- */
 char tbuf[0x40];
 OPTMENU *options_stack[16]; /* Xbox options_stack is 0x10 (4 menus, the depth start_optmenu allows); 16 keeps the 0x40 symbol that covers music_slider/sfx_slider */
-PREFS optionsAudioAndPrefs30;
+PREFS GamePrefs;
 
 s32 HintMenu(s32 player) {
     if (player < 0) {
         hints_inited = 0;
         return 0;
     }
-    if (options_state != 0) {
+    if (optmenu_active != 0) {
         return 0;
     }
     if (hints_inited == 0) {
@@ -405,33 +405,33 @@ s32 HintMenu(s32 player) {
     next_boss_hint(0);
     next_legend_hint(0);
     next_rune_hint(0);
-    optmenu_nochoice = 0;
-    start_optmenu(&hintmenu_menu, player);
+    optmenu_abortall = 0;
+    start_optmenu(&hint_menu, player);
     return 1;
 }
 
 
 void TitleMenuEnd(void) {
-    if (options_state != 0) {
+    if (optmenu_active != 0) {
         end_optmenu(-1, 1);
     }
-    optmenu_abortall = 0;
+    titlemenu_startgame = 0;
 }
 
 s32 TitleMenu(s32 y) {
     s32 ret;
 
-    titlemenu_menu.y = y;
+    title_menu.y = y;
     ret = 0;
-    if (optmenu_abortall != 0 && options_state == 0) {
+    if (titlemenu_startgame != 0 && optmenu_active == 0) {
         return 2;
     }
-    if (options_state == 2) {
-        if (title_choice != 0) {
-            title_choice = 0;
+    if (optmenu_active == 2) {
+        if (titlemenu_changed != 0) {
+            titlemenu_changed = 0;
             ret = 1;
         }
-    } else if (options_state != 0) {
+    } else if (optmenu_active != 0) {
         ret = 1;
     }
     return ret;
@@ -439,8 +439,8 @@ s32 TitleMenu(s32 y) {
 
 
 void TitleMenuInit(s32 player) {
-    optmenu_nochoice = 0;
-    start_optmenu(&titlemenu_menu, player);
+    optmenu_abortall = 0;
+    start_optmenu(&title_menu, player);
 }
 
 
@@ -452,7 +452,7 @@ BOOL OptionsDone(void) {
     if (FireScrollActive() != 0) {
         return FALSE;
     }
-    if (options_state != 0) {
+    if (optmenu_active != 0) {
         return FALSE;
     }
     return TRUE;
@@ -476,7 +476,7 @@ s32 DoOptions(void) {
     s32 act;
     s32 player;
     s32 freed = 0;
-    u8 *data = (u8 *)optitems_audio;
+    u8 *data = (u8 *)audio_options_entries;
     OPTGLOBALS *g = &OPTG;
     s32 state;
     OPTITEM *entry;
@@ -497,7 +497,7 @@ s32 DoOptions(void) {
         vb_elapsed_menu = gClockStepTicks;
     }
     state = ServeFireScroll();
-    if (options_state == 0 && good_wiz_enabled == 0 && (s32)opt_force_player < 0 &&
+    if (optmenu_active == 0 && optmenu_disable == 0 && (s32)opt_force_player < 0 &&
         !(gGameMode == 0x4010 && level_intro_state != 0)) {
         for (i = 0; i < 4; i++) {
             if (((PLAYERREC *)gPlayers)[i].state == 1 && (PlayerControl[i].edges & 0x40000) && OptionsStart(i) != 0) {
@@ -505,13 +505,13 @@ s32 DoOptions(void) {
             }
         }
     }
-    if (pad_lost_mask != 0 && ((gGameMode != 0x4010 && gGameMode != 0x400C) || options_state != 0)) {
+    if (pad_lost_mask != 0 && ((gGameMode != 0x4010 && gGameMode != 0x400C) || optmenu_active != 0)) {
         ticks_for_firescroll();
     }
-    if (options_state == 0) {
+    if (optmenu_active == 0) {
         return state;
     }
-    if (options_state == 1) {
+    if (optmenu_active == 1) {
         return finish_optmenu(g->options_stack[0], 0);
     }
     if (options_level > 0 && g->options_stack[options_level - 1] != NULL) {
@@ -522,7 +522,7 @@ s32 DoOptions(void) {
     }
     menu = g->options_stack[options_level];
     player = menu->player;
-    if (gInventoryPanelsShown != 0) {
+    if (full_screen_inventory_up != 0) {
         s32 res;
 
         draw_panels();
@@ -541,27 +541,27 @@ s32 DoOptions(void) {
         }
         return 1;
     }
-    if (options_state != 2 || state == 0) {
+    if (optmenu_active != 2 || state == 0) {
         show_optmenu(menu);
         act = do_optmenu(menu, 1);
     }
     entry = &menu->items[menu->sel];
     AudioClampMusicVol(0.1f, -1.0f);
-    switch (options_state) {
+    switch (optmenu_active) {
     case 2:
         if (AuxLevels & 4) {
             act = 0xB;
         }
         switch (act) {
         case 1:
-            title_choice = 1;
+            titlemenu_changed = 1;
             break;
         case 0xC:
             AudioCursorSelect();
             start_optmenu((OPTMENU *)(data + 0x338), player);
             break;
         case 0xB:
-            optmenu_abortall = 1;
+            titlemenu_startgame = 1;
             end_optmenu(-1, 0);
             break;
         case -1:
@@ -656,7 +656,7 @@ s32 DoOptions(void) {
     case 19:
         switch (act) {
         case 0x25:
-            opt_quit_request = 1;
+            quit_game = 1;
             end_optmenu(-1, -1);
             break;
         }
@@ -664,7 +664,7 @@ s32 DoOptions(void) {
     case 20:
         switch (act) {
         case 0x26:
-            opt_restart_request = 1;
+            quit_level = 1;
             end_optmenu(-1, -1);
             break;
         }
@@ -1034,7 +1034,7 @@ s32 DoOptions(void) {
             y = 0x70;
             for (k = 0; k < boss_hint_pass; k++) {
                 DrawScrollListText(1, -0x100, y, 0, 6, color, 0, boss_hint_index, k);
-                y = gDrawTextY + 0x10;
+                y = stringtext_y + 0x10;
             }
             break;
         }
@@ -1042,7 +1042,7 @@ s32 DoOptions(void) {
             y = 0x70;
             for (j = 0; j < legend_hint_pass; j++) {
                 DrawScrollListText(1, -0x100, y, 0, 6, color, 2, legend_hint_index, j);
-                y = gDrawTextY + 0x10;
+                y = stringtext_y + 0x10;
             }
             break;
         case 0x2A: {
@@ -1051,7 +1051,7 @@ s32 DoOptions(void) {
             y = 0x70;
             for (j = 0; j < rune_hint_pass; j++) {
                 DrawScrollListText(1, -0x100, y, 0, 6, color, 1, n, j);
-                y = gDrawTextY;
+                y = stringtext_y;
             }
             break;
         }
@@ -1074,22 +1074,22 @@ s32 OptionsStart(s32 player) {
     OPTITEM *e;
     s32 i;
 
-    if (options_state != 0) {
-        return options_state;
+    if (optmenu_active != 0) {
+        return optmenu_active;
     }
-    optmenu_nochoice = 0;
+    optmenu_abortall = 0;
     switch (gGameMode) {
     case 0x8009:
-        start_optmenu(&optmenu_options, player);
+        start_optmenu(&title_options, player);
         break;
     case 0x4010:
         if (sLastWorldLevel == TowerWave) {
-            start_optmenu(&optmenu_tower, player);
+            start_optmenu(&tower_menu, player);
         } else {
-            start_optmenu(&optmenu_game, player);
+            start_optmenu(&game_menu, player);
             i = 0;
             while (1) {
-                e = &optmenu_game.items[i];
+                e = &game_menu.items[i];
                 if (e->text == NULL) {
                     break;
                 }
@@ -1108,10 +1108,10 @@ s32 OptionsStart(s32 player) {
         AudioSelectReset();
         break;
     }
-    if (options_state != 0) {
+    if (optmenu_active != 0) {
         AudioCursorSelect();
     }
-    return options_state;
+    return optmenu_active;
 }
 
 
@@ -1150,7 +1150,7 @@ void do_screenmenu(void) {
 #define CTL_RGB(d) ((u8)((s32 *)((d) + 0xE4))[2] | ((u8)((s32 *)((d) + 0xE4))[0] << 16 | (u8)((s32 *)((d) + 0xE4))[1] << 8))
 
 void do_controlsmenu(OPTMENU *menu, s32 player) {
-    u8 *d = (u8 *)optitems_audio;
+    u8 *d = (u8 *)audio_options_entries;
     s32 j;
     s32 font;
     s32 str;
@@ -1171,7 +1171,7 @@ void do_controlsmenu(OPTMENU *menu, s32 player) {
             MBBlitSetSize(s->win, s->w, s->h);
         }
         SetDrawStringScale(OPTCTL_SCALE);
-        gLineSpacing = OPTCTL_DY;
+        stringtext_dy = OPTCTL_DY;
         for (j = 0; j < 16; j++) {
             str = GetStringListMsg(3, font);
             w = StringTextWidth(str, j, OPTCTL_SCALE);
@@ -1191,7 +1191,7 @@ void do_controlsmenu(OPTMENU *menu, s32 player) {
             DrawStringText(x, y, OPTCTL_FONT, color, str, j);
         }
         RestoreDrawStringScale();
-        gLineSpacing = 0;
+        stringtext_dy = 0;
     }
 }
 
@@ -1321,20 +1321,20 @@ s32 do_optmenu(OPTMENU *obj, s32 navigate) {
         obj->sel = 0;
     }
     if (obj->player >= 0 && !(active_player_mask & (1 << obj->player))) {
-        optmenu_nochoice = 1;
+        optmenu_abortall = 1;
     } else if (obj->state == 2) {
         if (held & 0x40000) {
             held |= 0x02000000;
         }
-        optmenu_nochoice = 0;
+        optmenu_abortall = 0;
     } else if (obj->title != 0) {
         if (held & 0x40000) {
-            optmenu_nochoice = 1;
+            optmenu_abortall = 1;
         }
     } else {
-        optmenu_nochoice = 0;
+        optmenu_abortall = 0;
     }
-    if (optmenu_nochoice != 0) {
+    if (optmenu_abortall != 0) {
         return -2;
     }
     if (held & 0x02000000) {
@@ -1441,7 +1441,7 @@ static inline void DrawButtonText(s32 x, s32 y, u32 color, char *str, s32 z) {
 #pragma opt_propagation off
 void show_optmenu(OPTMENU *menu) {
     PBGLOBAL *game = (PBGLOBAL *)((u8 *)pbg);
-    OPTCOLORS *colors = (OPTCOLORS *)optitems_audio;
+    OPTCOLORS *colors = (OPTCOLORS *)audio_options_entries;
     s32 i = 0;
     s32 sel;
     s32 z = 0;
@@ -1555,8 +1555,8 @@ void show_optmenu(OPTMENU *menu) {
                 if (alpha > 0xFF) {
                     alpha = 0xFF;
                 }
-                if (glow_tex > 0) {
-                    entryZ = glow_tex;
+                if (hilite_tex > 0) {
+                    entryZ = hilite_tex;
                 }
                 entryTex = 0;
                 for (j = 0; j < 3; j++) {
@@ -1574,7 +1574,7 @@ void show_optmenu(OPTMENU *menu) {
                     col[j] = col[j] < 0 ? 0 : col[j] > 0xFF ? 0xFF : col[j];
                 }
                 entryTex = 0;
-                scale *= menu->scale * (1.0 + glow_scale * ((f32)t / (f32)r));
+                scale *= menu->scale * (1.0 + hilite_scale * ((f32)t / (f32)r));
             }
             flags &= ~0x200;
         } else if (-1 - i == sel && arrow == entry->value) {
@@ -1811,9 +1811,9 @@ void end_optmenu(s32 dir, s32 mode) {
         options_level--;
         top = options_stack[options_level];
         if (options_level >= 0) {
-            options_state = top->state;
+            optmenu_active = top->state;
         } else {
-            options_state = 1;
+            optmenu_active = 1;
         }
         if (mode <= 0 && obj->title_blit != NULL &&
             (mode < 0 || options_level < 0 || top->blit_name == 0)) {
@@ -1830,8 +1830,8 @@ void end_optmenu(s32 dir, s32 mode) {
 
 static inline s32 reset_options_stack(void) {
     s32 i;
-    if (options_state == 1) {
-        options_state = 0;
+    if (optmenu_active == 1) {
+        optmenu_active = 0;
         for (i = 0; i < 4; i++) {
             options_stack[i] = NULL;
         }
@@ -1908,7 +1908,7 @@ void start_optmenu(OPTMENU *menu, s32 player) {
         FatalError("OPTONS_MAXLEVEL EXCEEDED MAX", 0x800000);
     }
     options_stack[options_level] = menu;
-    options_state = menu->state;
+    optmenu_active = menu->state;
     start_optmenu_nostack(menu, player);
     menu->active = options_level + 1;
 }

@@ -9,12 +9,12 @@ extern "C" {
 #endif
 
 /* Screen saver, inventory panels, fire scroll and modal message boxes (Xbox MESSAGE.OBJ). */
-extern int gModalRenderDepth;
+extern int messagebox_state;
 extern s32 gSoftResetPending;
 extern s32 lbl_80344A28;          /* unnamed; read by camera.c, items.c, player.c, shop.c, tower.c; no code writes it */
-extern u32 gScreenSaverIdleTicks;
-extern s32 gSaverOptionsState;
-extern mbnode *gScreenSaverNode;
+extern u32 saver_timer;
+extern s32 old_optmenu_active;
+extern mbnode *saverroot;
 extern f32 ssave_max_z;
 extern f32 ssave_min_z;
 extern f32 ssave_dpitch;
@@ -22,20 +22,20 @@ extern f32 ssave_speed;
 extern f32 ssave_rand;
 extern f32 ssave_delay;
 extern f32 ssave_endtime;
-extern s32 gInventoryPanelsShown;
-extern s32 gPanelTimerStep;
-extern s32 gPanelPieceRadius;
-extern s32 gNofMFont;
-extern void *gFireScrollImageBlit;
-extern void *gFireScrollMaskBlits[2];
-extern void *gFireScrollCircleBlits[2];
-extern s32 gFireScrollCircleFrame;
-extern s32 gFireScrollMaskFrame;
-extern s32 gFireScrollTicks;
-extern s32 gFireScrollVariant;
+extern s32 full_screen_inventory_up;
+extern s32 SWIRL_RATE;
+extern s32 swirl_mult;
+extern s32 IFONT_FONT;
+extern void *scroll_zmask;
+extern void *fire_zmask[2];
+extern void *fire_image[2];
+extern s32 fscroll_base;
+extern s32 fscrollmask_base;
+extern s32 fscroll_vb;
+extern s32 last_fscroll_type;
 extern u8 gMsgBoxShown;
 extern u8 gDiskErrorShown;
-extern f32 gDoneMsgScale;
+extern f32 done_scale;
 extern char *donemsg;
 extern char *gCtrlMsgScrollImg;
 extern char *gScrollMsgScrollImg;

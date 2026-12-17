@@ -534,7 +534,7 @@ void BossCamBossCalc(void) {
     }
     if (gBossCamActive != 0) {
         level = 1;
-        if (good_wiz_state != 0 && gGoodWiz.node != NULL) {
+        if (GoodWizard != 0 && gGoodWiz.node != NULL) {
             p = gGoodWiz.attn_pos;
             level = 2;
             radius = 4.0f;
@@ -548,7 +548,7 @@ void BossCamBossCalc(void) {
             pos[0] = p[0] + gBossCamParams->keyattn[0];
             pos[1] = p[1] + gBossCamParams->keyattn[1];
             pos[2] = p[2] + gBossCamParams->keyattn[2];
-        } else if (good_wiz_state != 0 || gBossDying != 0) {
+        } else if (GoodWizard != 0 || gBossDying != 0) {
             p = pos;
             radius = 5.0f;
             pos[0] = gGameCamera[0xA4 / 4];
@@ -687,7 +687,7 @@ void BossCamBossCalc(void) {
         flags = gBossCamParams->flags & ~0x300;
         farDist = gBossCamParams->maxdist;
         gGameCamera[0x100 / 4] = CamMinDist(p, gGameCamera, radius);
-        if (good_wiz_state != 0) {
+        if (GoodWizard != 0) {
             farDist *= 2.0;
         }
         d = gGameCamera[0x100 / 4];

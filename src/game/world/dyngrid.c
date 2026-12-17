@@ -9,13 +9,13 @@
  *
  * Fixed 64x64 grid used to answer "which items / enemies are near point P".
  * Each cell holds the head index of two singly linked lists, one through
- * sItems[].gridnext and one through gEnemies[].gridnext. Rebuilt every frame
+ * sItems[].gridnext and one through enemies[].gridnext. Rebuilt every frame
  * by SetupDynGrid. dynobjgrid.c is a separate grid of world objects.
  *
  *   0x800433EC NextGridItem   - next sItems index, or -1
  *   0x80043490 StartItemGrid  - start an sItems query (cell box around pos)
- *   0x800435EC NextGridEnemy  - next gEnemies index, or -1
- *   0x80043694 StartEnemyGrid - start a gEnemies query
+ *   0x800435EC NextGridEnemy  - next enemies index, or -1
+ *   0x80043694 StartEnemyGrid - start a enemies query
  *   0x800437F0 SetupDynGrid   - clear the grid, link all items then enemies
  *   0x80043A04 InitDynGrid    - grid origin and scale from the world bounds
  *
@@ -25,7 +25,7 @@
  * reverse order (InitDynGrid last, SetupDynGrid before it, each Next before
  * its Start), so the first pair, the sItems one, is NextGridItem/
  * StartItemGrid. Xbox struct DYNGRID {s16 enemyidx; s16 itemidx;} agrees: the
- * halfword at +0 heads the gEnemies list here. The Xbox sizes (Start* both
+ * halfword at +0 heads the enemies list here. The Xbox sizes (Start* both
  * 0x102, NextGridEnemy 0x8C, NextGridItem 0x93) do not tell them apart.
  * The ene_* / itm_* query state follows the same pairing. Xbox DynGridX,
  * DynGridZ, PlaceItemInGrid and PlaceEnemyInGrid have no GC symbol
@@ -110,7 +110,7 @@ void StartItemGrid(f32* pos, f32 r)
     itm_idx = enegrid[mnz][mnx].itemidx;
 }
 
-/* Next gEnemies index in the query box, or -1. */
+/* Next enemies index in the query box, or -1. */
 s32 NextGridEnemy(void)
 {
     s32 idx;
@@ -126,7 +126,7 @@ s32 NextGridEnemy(void)
         ene_idx = enegrid[ene_z][ene_x].enemyidx;
     }
     if (idx >= 0) {
-        ene_idx = gEnemies[idx].gridnext;
+        ene_idx = enemies[idx].gridnext;
         return idx;
     }
     return -1;
@@ -194,10 +194,10 @@ void SetupDynGrid(void)
     f32 x0 = enegrid_x0;
     f32 inv = enegrid_invwidth;
     f32 z0 = enegrid_z0;
-    for (i = 0; i < gNumEnemies; i++) {
+    for (i = 0; i < NumEnemies; i++) {
         s16 old;
         s16* slot;
-        Enemy* enemy = &gEnemies[i];
+        Enemy* enemy = &enemies[i];
         if (!enemy->state)
             continue;
         cx = clampcell((int)((enemy->objgrp.worldmat[3][0] - x0) * inv));
@@ -251,7 +251,7 @@ s32 itm_min_z;
 s32 itm_min_x; /* NextGridItem query box (cells) */
 s32 itm_z;
 s32 itm_x; /* NextGridItem current cell */
-s32 ene_idx; /* NextGridEnemy: next gEnemies index */
+s32 ene_idx; /* NextGridEnemy: next enemies index */
 s32 ene_max_z;
 s32 ene_max_x;
 s32 ene_min_z;

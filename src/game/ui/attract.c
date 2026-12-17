@@ -33,10 +33,10 @@
 #include "game/game/gamemain.h"
 #include "game/crt/vsprintf.h"
 
-typedef struct {
-    s32 id;
-    s32 arg;
-} SeqEntry;
+typedef struct Attract {
+    s32 mode;
+    s32 param;
+} Attract;
 
 
 typedef struct {
@@ -62,7 +62,7 @@ s64 OSGetTime(void);
 
 /* ---- .data: attract screen sequence, movie names, blit offsets, level screens ---- */
 s32 musictab[4] = { 0, 8, 3, 1 };
-SeqEntry screen_list[13] = {
+Attract attract_tab[13] = {
     { 0x8001, 0 }, { 0x8002, 1 }, { 0x8002, 2 }, { 0x8004, 0 }, { 0x8009, 1 }, { 0x8004, 1 }, { 0x8008, 0 },
     { 0x8002, 3 }, { 0x8004, 2 }, { 0x8008, 0 }, { 0x8000, 0 }, { 0x8002, 4 }, { -1, 0 },
 };
@@ -73,7 +73,7 @@ char *attract_movies[5][4] = {
     { "war_dwa", "val_kni", "wiz_sor", "jes_arc" },
     { "fail", "fail", "fail", "fail" },
 };
-ScreenQuadPos screen_quad_pos[4] = { { 0, 0 }, { 0x100, 0 }, { 0, 0x100 }, { 0x100, 0x100 } };
+ScreenQuadPos screenblitxy[4] = { { 0, 0 }, { 0x100, 0 }, { 0, 0x100 }, { 0x100, 0x100 } };
 /* ---- .sdata ---- */
 s32 attract_wave = -1;
 s32 loading_model = -1;
@@ -86,11 +86,11 @@ char yes_choice[4] = "Yes";
 char no_choice[3] = "No";
 char format_choice[7] = "Format";
 char retry_choice2[6] = "Retry";
-s32 title_model = -1;
+s32 titlescreen_model = -1;
 f32 titleblit_z = -1000.0f;
 s32 titlemenu_y[2] = { 0x130, 0 };
 
-Screen2DEntry screen2d_tables[3][4] = {
+Screen2DEntry screen_list[3][4] = {
     {
         { "sony", "sony_screen", 1, -1, { 0 }, 1 },
         { "sony", "sony_screen", 1, -1, { 0 }, 1 },
@@ -272,12 +272,12 @@ char *credit_text3[10] = {
 };
 
 /* ---- .bss / .sbss ---- */
-s32 flyby_cam_time;
-s32 attract_exit;
-s32 attract_seq_idx;
+s32 flyby_seq_done;
+s32 exit_attract;
+s32 next_attract_idx;
 s32 attract_mode;
-char *cur_movie_name;
-s32 flyby_orbit;
+char *movie_name;
+s32 flyby_walk;
 s64 fly_total_time;
 s64 fly_start_time;
 s32 titleglow_fade;
@@ -304,15 +304,15 @@ s32 screen2dmodel;
 f32 FlyFrameRate;
 u8 fly_time_inited;
 s32 game_movie_state;
-s32 cur_movie_idx;
+s32 movie_table;
 s32 init_movie_state;
-s32 lbl_8034420C;
-void *flyby_logo;
-s32 lbl_80344204;
+s32 timer3;
+void *logo_blit;
+s32 did_show_version;
 s32 force_audio_reset;
 s32 screen2d_shown;
 s32 attract_after_game;
-s32 attract_cycles;
+s32 attract_count;
 u8 fly_timing;
 void *screen2dblit[4];
 void *titleblit[4];
@@ -331,7 +331,7 @@ void do_titlescreen(void) {
 
     (void)screen2dblit; /* first reference: places screen2dblit before titleblit in .bss */
     ok = 1;
-    if (attract_exit != 0) {
+    if (exit_attract != 0) {
         TitleMenuEnd();
         AudioSelectReset();
         init_attract_mode(-1);
@@ -358,18 +358,18 @@ void do_titlescreen(void) {
     if (ret < 0) {
         new_start(-1);
     }
-    if (ret >= 0 && options_state == 0 && optmenu_abortall == 0) {
+    if (ret >= 0 && optmenu_active == 0 && titlemenu_startgame == 0) {
         AudioCursorSelect();
         TitleMenuInit(ret);
     }
-    if (options_state == 0 && optmenu_abortall == 0) {
+    if (optmenu_active == 0 && titlemenu_startgame == 0) {
         DrawGlowText(1.0f, -0x100, 0x140, "Press Start");
         if ((AuxLevels & 0x10) && (all_levels & 0x0F000000)) {
             titlescreen_timeout = 0;
         }
     }
     state = TitleMenu(titlemenu_y[0]);
-    if (FireScrollActive() != 0 || (options_state != 0 && options_state != 2)) {
+    if (FireScrollActive() != 0 || (optmenu_active != 0 && optmenu_active != 2)) {
         MBBlitSetHide(titleglow, 1);
     } else {
         MBBlitSetHide(titleglow, 0);
@@ -403,7 +403,7 @@ void do_titlescreen(void) {
     } else if (state == 1) {
         titlescreen_timeout = 1800;
     } else {
-        if (options_state == 0 || options_state == 2) {
+        if (optmenu_active == 0 || optmenu_active == 2) {
             titlescreen_timeout -= gClockStepTicks;
         }
         if (ok) {
@@ -414,7 +414,7 @@ void do_titlescreen(void) {
             }
             if (titlescreen_timeout <= 0) {
                 MBBlitSetAlpha(titleglow, 255);
-                attract_exit = 1;
+                exit_attract = 1;
                 aux_sel_active = 0;
                 TitleMenuEnd();
                 AudioSelectReset();
@@ -430,12 +430,12 @@ void init_titlescreen(void) {
     s32 i;
 
     FreeHiMem(2);
-    if (title_model < 0) {
+    if (titlescreen_model < 0) {
         EndTower();
         new_attract_mode(0x8009, -1);
         MBOX_NewObject("AAANULLOBJ", (char *)gIdentityMatrix, 0, 0);
         bulletproof_printf("Load titlescreen.\n");
-        title_model = LoadModel("title", 0, 1, -1);
+        titlescreen_model = LoadModel("title", 0, 1, -1);
     } else {
         new_attract_mode(0x8009, -3);
     }
@@ -451,11 +451,11 @@ void init_titlescreen(void) {
     bulletproof_printf("Audio Select.\n");
     AudioSelect(1);
     did_titlesound = 0;
-    attract_exit = 0;
+    exit_attract = 0;
     titlescreen_timeout = 0x708;
     for (i = 0; i < 4; i++) {
         sprintf(buf, "%s%02d", "TITLE", i);
-        titleblit[i] = MBOX_NewBlit(buf, screen_quad_pos[i].x, screen_quad_pos[i].y);
+        titleblit[i] = MBOX_NewBlit(buf, screenblitxy[i].x, screenblitxy[i].y);
         MBBlitSetZ(titleblit[i], titleblit_z);
     }
     titleglow_texidx = MBOX_FindTexture("GLOWCROP_00", 0);
@@ -486,9 +486,9 @@ void do_credits(void) {
     s32 scrollState = 0;
     s32 textFlags = creditsTextFlags();
 
-    if (attract_exit != 0) {
+    if (exit_attract != 0) {
         AudioStreamStop();
-        lbl_80344204 = 1;
+        did_show_version = 1;
         init_attract_mode(-1);
         return;
     }
@@ -502,8 +502,8 @@ void do_credits(void) {
     if (AudioSysUpdate(0x186A0) != 0) {
         scrollState = -1;
     }
-    if (attract_exit == 0 && gGameBusy == 0 && (AuxLevels & 4) == 0 && scrollState >= 0 && (game_mode_timer >= 0x1518 || scrollState != 0)) {
-        attract_exit = 1;
+    if (exit_attract == 0 && gGameBusy == 0 && (AuxLevels & 4) == 0 && scrollState >= 0 && (game_mode_timer >= 0x1518 || scrollState != 0)) {
+        exit_attract = 1;
     }
     attract_advance(0);
 }
@@ -605,10 +605,10 @@ void init_credits(void) {
     cred_model = LoadModel("credits", 0, 1, -1);
     FontInitSpecial("credits", 8);
     AudioSelectReset();
-    attract_exit = 0;
+    exit_attract = 0;
     for (i = 0; i < 4; i++) {
         sprintf(buf, "CRED_ALL%02d", i);
-        screen2dblit[i] = MBOX_NewBlit(buf, screen_quad_pos[i].x, screen_quad_pos[i].y);
+        screen2dblit[i] = MBOX_NewBlit(buf, screenblitxy[i].x, screenblitxy[i].y);
     }
     AudioBuildStreamName("castle2b", 1);
     AllocMBMem();
@@ -637,21 +637,21 @@ void do_screen2d(void) {
     }
     MBOX_FindTexture("FONT32GAR0", 0);
     screen2dtime += gFrameTicks;
-    if (attract_exit != 0 && screen2dloaddone != 0 && exit_attract_pending == 0) {
+    if (exit_attract != 0 && screen2dloaddone != 0 && exit_attract_pending == 0) {
         init_attract_mode(-1);
         fly_timing = 1;
         return;
     }
     screen2dtimeleft -= gFrameTicks;
-    if (attract_exit == 0 && gGameBusy == 0 && (AuxLevels & 4) == 0 && screen2dloaddone != 0 && screen2dtimeleft <= 0) {
-        attract_exit = 1;
+    if (exit_attract == 0 && gGameBusy == 0 && (AuxLevels & 4) == 0 && screen2dloaddone != 0 && screen2dtimeleft <= 0) {
+        exit_attract = 1;
     }
     attract_advance(0);
     if (exit_attract_pending != 0) {
         DrawGlowTextMLines(1.0f, -0x1A0, -0x140, "Loading...");
         return;
     }
-    if (attract_exit == 0) {
+    if (exit_attract == 0) {
         DrawGlowTextMLines(1.0f, -0x1B0, -0x140, "Press\nStart");
     }
 }
@@ -685,20 +685,20 @@ s32 init_screen2d(s32 wave, s32 table) {
     }
     cur_screen2d_table = table;
     cur_screen2d_idx = attract_movie_idx;
-    levels = screen2d_tables[table];
+    levels = screen_list[table];
     screen2dmodel = LoadModel(levels[cur_screen2d_idx].name, 0, 0, -1);
-    if (screen2d_tables[table][cur_screen2d_idx].text >= 0) {
+    if (screen_list[table][cur_screen2d_idx].text >= 0) {
         FontInitSpecial("gaunt", 8);
     }
     for (i = 0; i < 4; i++) {
         sprintf(buf, "%s%02d", levels[cur_screen2d_idx].tex, i);
-        screen2dblit[i] = MBOX_NewBlit(buf, screen_quad_pos[i].x, screen_quad_pos[i].y);
+        screen2dblit[i] = MBOX_NewBlit(buf, screenblitxy[i].x, screenblitxy[i].y);
     }
-    if ((sAudioOverride = 1) && screen2d_tables[table][cur_screen2d_idx].stream[0]) {
-        AudioBuildStreamName(levels[cur_screen2d_idx].stream, screen2d_tables[table][cur_screen2d_idx].stereo);
+    if ((sAudioOverride = 1) && screen_list[table][cur_screen2d_idx].stream[0]) {
+        AudioBuildStreamName(levels[cur_screen2d_idx].stream, screen_list[table][cur_screen2d_idx].stereo);
     }
-    attract_exit = 0;
-    screen2dtimeleft = screen2d_tables[table][cur_screen2d_idx].time;
+    exit_attract = 0;
+    screen2dtimeleft = screen_list[table][cur_screen2d_idx].time;
     screen2dloaddelay = 0;
     screen2dloaddone = 0;
     screen2dtime = 0;
@@ -727,7 +727,7 @@ void do_flyby(void) {
     if (!paused) {
         game_mode_timer += gFrameTicks;
     }
-    if (attract_exit != 0) {
+    if (exit_attract != 0) {
         fly_total_time += OSGetTime() - fly_start_time;
         secs = fly_total_time / (__OSBusClock / 4);
         fly_timing = 0;
@@ -735,16 +735,16 @@ void do_flyby(void) {
         FlyFrameRate = (f32)(u32)sMainTimerTicks / secs;
         AudioSelectReset();
         init_targets();
-        if (flyby_logo != NULL) {
-            MBRemoveBlit(flyby_logo);
-            flyby_logo = NULL;
+        if (logo_blit != NULL) {
+            MBRemoveBlit(logo_blit);
+            logo_blit = NULL;
         }
         init_attract_mode(-1);
         return;
     }
-    if (!paused && attract_exit == 0 &&
-        ((flyby_cam_time > 0x1E && (AuxLevels & 4) == 0) || game_mode_timer > 0xE10)) {
-        attract_exit = 1;
+    if (!paused && exit_attract == 0 &&
+        ((flyby_seq_done > 0x1E && (AuxLevels & 4) == 0) || game_mode_timer > 0xE10)) {
+        exit_attract = 1;
     }
     if (game_mode_timer > 0x3C) {
         attract_advance(0);
@@ -760,7 +760,7 @@ void do_flyby(void) {
         bulletproof_printf("tex_mip_k = %d\n", v - 4);
         MBSetTexMipK(v - 4);
     }
-    if (attract_exit == 0) {
+    if (exit_attract == 0) {
         DrawGlowText(1.0f, -0x100, 0x140, "Press Start");
     }
 }
@@ -775,26 +775,26 @@ s32 do_movie(void) {
         init_attract_mode(-1);
         return 1;
     }
-    if (gGameBusy == 0 && !(AuxLevels & 8) && attract_exit == 0) {
+    if (gGameBusy == 0 && !(AuxLevels & 8) && exit_attract == 0) {
         state = 2;
-        attract_exit = 1;
+        exit_attract = 1;
         game_mode_timer += gFrameTicks;
     }
-    if (attract_exit != 0) {
+    if (exit_attract != 0) {
         game_movie_state = 0x15;
         init_targets();
-        if (flyby_logo != NULL) {
-            MBRemoveBlit(flyby_logo);
-            flyby_logo = NULL;
+        if (logo_blit != NULL) {
+            MBRemoveBlit(logo_blit);
+            logo_blit = NULL;
         }
-        if (attract_exit == 1) {
+        if (exit_attract == 1) {
             init_attract_mode(-1);
         }
         game_movie_state = 0x1D;
         return 1;
     }
-    if (attract_exit == 0 && gGameBusy == 0 && state == 2) {
-        attract_exit = 1;
+    if (exit_attract == 0 && gGameBusy == 0 && state == 2) {
+        exit_attract = 1;
     }
     game_movie_state = 0x1F;
     if (game_mode_timer > 0x1E) {
@@ -803,7 +803,7 @@ s32 do_movie(void) {
     game_movie_state = 0x20;
     for (i = 0; i < 4; i++) {
         if (new_start(i) || (AuxLevels & 4)) {
-            attract_exit = 2;
+            exit_attract = 2;
         }
     }
     game_movie_state = 0x63;
@@ -815,10 +815,10 @@ s32 init_movie(s32 unused, s32 table) {
     char **p;
 
     if (attract_skip != 0) {
-        attract_exit = 1;
+        exit_attract = 1;
         return -1;
     }
-    cur_movie_idx = table;
+    movie_table = table;
     attract_after_game = 0;
     init_movie_state = 1;
     loading_model = -1;
@@ -829,20 +829,20 @@ s32 init_movie(s32 unused, s32 table) {
     AllocMBMem();
     init_movie_state = 2;
     p = attract_movies[table];
-    cur_movie_name = p[attract_movie_idx];
-    if (cur_movie_name == 0) {
-        cur_movie_name = p[0];
+    movie_name = p[attract_movie_idx];
+    if (movie_name == 0) {
+        movie_name = p[0];
     }
-    attract_exit = 0;
+    exit_attract = 0;
     init_movie_state = 10;
-    PlayVQMovie(cur_movie_name);
-    attract_exit = 1;
+    PlayVQMovie(movie_name);
+    exit_attract = 1;
     init_movie_state = 99;
     return 1;
 }
 
 s32 ExitAttract(void) {
-    attract_exit = 2;
+    exit_attract = 2;
     if (LoadGauntWorldDone(0, 1) == 0) {
         return 0;
     }
@@ -862,7 +862,7 @@ s32 init_attract_mode(s32 mode) {
     s32 again;
     s32 i;
 
-    if (attract_exit == 2) {
+    if (exit_attract == 2) {
         return 0;
     }
     sMainFrames = 0;
@@ -876,30 +876,30 @@ s32 init_attract_mode(s32 mode) {
     }
     if (0 <= mode) {
         for (i = 0; i < 13; i++) {
-            if (mode == screen_list[i].id) {
-                if (mode != 0x8002 || attract_after_game == 0 || screen_list[i].arg == 4) {
-                    attract_seq_idx = i;
+            if (mode == attract_tab[i].mode) {
+                if (mode != 0x8002 || attract_after_game == 0 || attract_tab[i].param == 4) {
+                    next_attract_idx = i;
                     break;
                 }
             }
         }
         attract_movie_idx = -1;
-        attract_cycles = 0;
+        attract_count = 0;
     }
     SetMaxFPS(0x1E);
     do {
-        cur = attract_seq_idx;
+        cur = next_attract_idx;
         again = 0;
-        attract_mode = screen_list[cur].id;
-        attract_seq_idx = cur + 1;
+        attract_mode = attract_tab[cur].mode;
+        next_attract_idx = cur + 1;
         switch (attract_mode) {
         case 0x8000:
-            if (mode < 0 && (attract_cycles & 0xF) != 0xF) {
+            if (mode < 0 && (attract_count & 0xF) != 0xF) {
                 again = 1;
             }
             break;
         case 0x8009:
-            if (attract_cycles > 0) {
+            if (attract_count > 0) {
                 again = 1;
             }
             break;
@@ -908,13 +908,13 @@ s32 init_attract_mode(s32 mode) {
             if (attract_skip) {
                 again = 1;
             }
-            if (screen_list[cur].arg == 4 && attract_after_game == 0) {
+            if (attract_tab[cur].param == 4 && attract_after_game == 0) {
                 again = 1;
             }
             break;
         case 0x8004:
             pb_draw_marker = 0;
-            if (screen_list[cur].arg == 0 && screen2d_shown != 0) {
+            if (attract_tab[cur].param == 0 && screen2d_shown != 0) {
                 again = 1;
             }
             break;
@@ -923,9 +923,9 @@ s32 init_attract_mode(s32 mode) {
         case 0x8005:
             break;
         }
-        if (screen_list[attract_seq_idx].id < 0) {
-            attract_cycles++;
-            attract_seq_idx = 0;
+        if (attract_tab[next_attract_idx].mode < 0) {
+            attract_count++;
+            next_attract_idx = 0;
             if (++attract_movie_idx >= 4) {
                 attract_movie_idx = 0;
             }
@@ -934,8 +934,8 @@ s32 init_attract_mode(s32 mode) {
             attract_movie_idx = 0;
         }
     } while (again);
-    if (attract_seq_idx >= 0) {
-        switch (screen_list[attract_seq_idx].id) {
+    if (next_attract_idx >= 0) {
+        switch (attract_tab[next_attract_idx].mode) {
         case 0x8003:
         case 0x8006:
         case 0x8008:
@@ -959,7 +959,7 @@ s32 init_attract_mode(s32 mode) {
         init_credits();
         break;
     case 0x8004: {
-        s32 arg = screen_list[cur].arg;
+        s32 arg = attract_tab[cur].param;
         if (arg == 0) {
             loading_wave = -1;
         } else {
@@ -970,7 +970,7 @@ s32 init_attract_mode(s32 mode) {
     }
     case 0x8001:
     case 0x8002:
-        ret = init_movie(-1, screen_list[cur].arg);
+        ret = init_movie(-1, attract_tab[cur].param);
         break;
     case 0x8003:
     case 0x8006:
@@ -982,17 +982,17 @@ s32 init_attract_mode(s32 mode) {
             fly_time_inited = 1;
             fly_total_time = 0;
         }
-        flyby_orbit = 0;
+        flyby_walk = 0;
         new_attract_mode(0x8008, attract_wave);
         AllocMBMem();
         GauntWorldInit();
         InitCamera(0);
-        flyby_logo = MBOX_NewBlit("LOGO_B", 0x170, -0x130);
+        logo_blit = MBOX_NewBlit("LOGO_B", 0x170, -0x130);
         if (AuxLevels & 4) {
             AuxEdges |= 4;
         }
         sAudioOverride = 0;
-        attract_exit = 0;
+        exit_attract = 0;
         break;
     case 0x8009:
         init_titlescreen();
@@ -1027,9 +1027,9 @@ const char *attract_mode_name(s32 mode) {
 }
 
 void reset_attract_mode(void) {
-    attract_cycles = 0;
+    attract_count = 0;
     loading_model = -1;
-    attract_seq_idx = 0;
+    next_attract_idx = 0;
     attract_mode = 0;
     sAudioOverride = 0;
     loading_wave = -1;
@@ -1041,7 +1041,7 @@ void reset_attract_mode(void) {
 
 /* Xbox ATTRACT.OBJ attract_advance(int nostart): the retail Xbox XBE has it
  * right after new_attract_mode, 0x80 bytes, with this body up to the GC-only
- * any(0x100000..0x800000) -> attract_exit branch at the end. */
+ * any(0x100000..0x800000) -> exit_attract branch at the end. */
 s32 attract_advance(s32 nostart) {
     s32 result;
 
@@ -1059,7 +1059,7 @@ s32 attract_advance(s32 nostart) {
     if (result) {
         exit_attract_pending = 1;
     } else if (any(0x100000) || any(0x200000) || any(0x400000) || any(0x800000)) {
-        attract_exit = 1;
+        exit_attract = 1;
     }
     return result;
 }
@@ -1073,10 +1073,10 @@ void new_attract_mode(s32 mode, s32 wave) {
     level_exit_code = 0;
     exit_progress = 0;
     welcome_timer = 0;
-    flyby_cam_time = 0;
+    flyby_seq_done = 0;
     game_mode_timer = 0;
     game_over_timer = 0;
-    lbl_8034420C = 0;
+    timer3 = 0;
     text_clear();
     InitErrors(2, -1);
     GameDataInit(wave, 0, preload_model);

@@ -10,62 +10,62 @@ extern "C" {
 
 /* ---- message resources: text/*.rom WADs (FONT TEXT TOFF STRS LOFF LIST DEFS SDEF LDEF) ---- */
 
-typedef struct MsgEnt {   /* 0x14 - one message */
-    /* 0x00 */ s32 count; /* number of sub-lines */
+typedef struct STRINGMSG {   /* 0x14 - one message (Xbox STRINGMSG) */
+    /* 0x00 */ s32 num;   /* number of sub-lines */
     /* 0x04 */ s32 first; /* first index into the text-offset table */
     /* 0x08 */ s32 font;  /* font-descriptor index, -1 = inherit */
     /* 0x0C */ f32 scale;
-    /* 0x10 */ f32 shScale;
-} MsgEnt;
+    /* 0x10 */ f32 sscale;
+} STRINGMSG;
 
-typedef struct ListEnt {  /* 0x08 - one nested message list */
-    /* 0x00 */ s32 count;
+typedef struct STRINGLIST {  /* 0x08 - one nested message list (Xbox STRINGLIST) */
+    /* 0x00 */ s32 num;
     /* 0x04 */ s32 first;
-} ListEnt;
+} STRINGLIST;
 
-typedef struct FontDesc { /* 0x14 - one font descriptor */
-    /* 0x00 */ u8 _pad[0x10];
-    /* 0x10 */ u32 color;
-} FontDesc;
+typedef struct STRINGFONT { /* 0x14 - one font descriptor (Xbox STRINGFONT) */
+    /* 0x00 */ char desc[0x10]; /* font name */
+    /* 0x10 */ u32 fontid;
+} STRINGFONT;
 
-typedef struct StrList {  /* 0x44 - one loaded text/*.rom message WAD */
-    /* 0x00 */ u8 arc[0xC];   /* archive handle */
-    /* 0x0C */ FontDesc* fontDesc;
-    /* 0x10 */ u8* textData;
-    /* 0x14 */ s32* textOff;
-    /* 0x18 */ MsgEnt* msgs;
-    /* 0x1C */ s32* listOff;
-    /* 0x20 */ ListEnt* lists;
-    /* 0x24 */ u8* nameData;
-    /* 0x28 */ s32* nameOff;
-    /* 0x2C */ u8* ldef;
-    /* 0x30 */ s32 nFont;
-    /* 0x34 */ s32 nMsg;
-    /* 0x38 */ s32 nList;
-    /* 0x3C */ s32 nName;
-    /* 0x40 */ s32 nLdef;
-} StrList;
+typedef struct STRINGINFO {  /* 0x44 - one loaded text/*.rom message WAD (Xbox STRINGINFO) */
+    /* 0x00 */ u8 Wad[0xC];   /* archive handle */
+    /* 0x0C */ STRINGFONT* Fonts;
+    /* 0x10 */ u8* Text;
+    /* 0x14 */ s32* TextOff;
+    /* 0x18 */ STRINGMSG* Messages;
+    /* 0x1C */ s32* ListOff;
+    /* 0x20 */ STRINGLIST* Lists;
+    /* 0x24 */ u8* Defs;
+    /* 0x28 */ s32* MsgDefOff;
+    /* 0x2C */ u8* ListDefOff;
+    /* 0x30 */ s32 NFonts;
+    /* 0x34 */ s32 NMessages;
+    /* 0x38 */ s32 NLists;
+    /* 0x3C */ s32 NMsgDefs;
+    /* 0x40 */ s32 NListDefs;
+} STRINGINFO;
 
 /* Text drawing, fonts and the SCROLLS message lists (BTEXT.OBJ). */
 extern void *font_info[14];
 extern char gTextWorkBuf[0x800];
 extern char gTextFormatBuf[0x404];
-extern StrList gScrollMsgList[2];
-extern StrList gStringMsgList;
-extern char *gFontDefs8x8[13];
-extern s32 gFontDefs[13];
-extern s32 gLanguageId;
+extern STRINGINFO ScrollText[2];
+extern STRINGINFO GameText;
+extern char *font_desc[13];
+extern s32 font_space[13];
+extern s32 language;
 extern s32 scroll_level_msg;
 extern s32 shadow_color;
-extern s32 gDrawTextY;
-extern s32 gLineSpacing;
+extern s32 stringtext_y;
+extern s32 stringtext_dy;
 extern f32 DrawStringScale;
 extern f32 OldStringScale;
-extern s32 glow_tex;
-extern u32 glow_color;
-extern f32 glow_scale;
-extern s32 glow_radius;
-extern s32 glow_period;
+extern s32 hilite_tex;
+extern u32 hilite_color;
+extern f32 hilite_scale;
+extern s32 hilite_fade;
+extern s32 hilite_fade_hold;
 extern s32 glow_font;
 
 /* fonts */
@@ -90,23 +90,23 @@ s32 TextHeightMLines(s32 font, char *str, f32 scale);
 s32 FixMLineText(char *src, char *buf, char **lines);
 
 /* message lists */
-void StringInitSub(char *mode, StrList *p);
+void StringInitSub(char *mode, STRINGINFO *p);
 void SetScrollLevelMsgList(s32 list, char *name);
 f32 SetDrawStringScale(f32 scale);
 f32 RestoreDrawStringScale(void);
-s32 FindStringMessageSub(StrList *t, char *name);
+s32 FindStringMessageSub(STRINGINFO *t, char *name);
 s32 FindScrollMessage(s32 idx, char *name);
 char *GetStringText(s32 msg, s32 line, s32 *font);
-char *GetStringTextSub(StrList *e, s32 idx, s32 line, s32 *font);
+char *GetStringTextSub(STRINGINFO *e, s32 idx, s32 line, s32 *font);
 char *GetStringListText(s32 list, s32 item, s32 line, s32 *font);
 s32 GetStringListMsg(s32 list, s32 item);
 s32 StringTextNum(s32 msg);
 s32 StringTextWidth(s32 msg, s32 line, f32 scale);
-s32 StringTextWidthSub(f32 scale, StrList *p, s32 idx, s32 line);
+s32 StringTextWidthSub(f32 scale, STRINGINFO *p, s32 idx, s32 line);
 s32 StringTextHeight(s32 msg, s32 line, s32 spacing, f32 scale);
-s32 StringTextHeightSub(f32 scale, StrList *t, s32 idx, s32 line, s32 spacing);
+s32 StringTextHeightSub(f32 scale, STRINGINFO *t, s32 idx, s32 line, s32 spacing);
 MBTextMsg *DrawStringText(s32 x, s32 y, s32 font, s32 color, s32 msg, s32 line, ...);
-MBTextMsg *DrawStringTextSub(StrList *list, s32 msg, s32 x, s32 y, s32 spacing, s32 font, s32 color);
+MBTextMsg *DrawStringTextSub(STRINGINFO *list, s32 msg, s32 x, s32 y, s32 spacing, s32 font, s32 color);
 s32 DrawStringTextMulti(s32 x, s32 y, s32 spacing, s32 size, s32 color, s32 id);
 s32 DrawStringTextMLines(s32 x, s32 y, s32 spacing, s32 size, s32 color, s32 id, ...);
 char *GetScrollText(s32 list, s32 msg, s32 line, s32 *font);

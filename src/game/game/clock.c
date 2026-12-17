@@ -89,9 +89,9 @@ void ClockOncePerFrame(void)
     gClockElapsedTime = gClockCurrentTime - last_frame_time;
     last_frame_time = gClockCurrentTime;
 
-    if (options_state != 0 || gModalRenderDepth != 0 || (freeze && !resumed)) {
+    if (optmenu_active != 0 || messagebox_state != 0 || (freeze && !resumed)) {
         gFrameTicks = 0;
-        if (options_state != 100) {
+        if (optmenu_active != 100) {
             gClockElapsedTime = 0;
         }
         gClockFrameStep = 0.0f;
@@ -108,7 +108,7 @@ void ClockOncePerFrame(void)
     if (gClockElapsedTime > 300000000) {
         gClockElapsedTime = 10000000;
     }
-    if (!freeze && options_state == 0) {
+    if (!freeze && optmenu_active == 0) {
         gGameTime += gClockFrameStep;
         if (gGameTime > 18000.0f) {
             gGameTime =

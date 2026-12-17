@@ -137,7 +137,7 @@ typedef struct gendata {
     /* 0x02 */ s8  numenemies;    /* compared against maxenemies, ++ per spawn*/
     /* 0x03 */ s8  maxenemies;
     /* 0x04 */ s8  num_generated; /* `& 1` alternation (ai 0x0E), `>= 3` (0x0C)*/
-    /* 0x05 */ s8  tail;          /* previous spawn's gEnemies slot (ai 0x0D),
+    /* 0x05 */ s8  tail;          /* previous spawn's enemies slot (ai 0x0D),
                                    * linked through Enemy.prev_enemy/next_enemy */
     /* 0x06 */ s8  strength;      /* generate_enemy argument 3, sign-extended*/
     /* 0x07 */ s8  ai;            /* generate_enemy argument 5; 0x0C..0x0F   */
