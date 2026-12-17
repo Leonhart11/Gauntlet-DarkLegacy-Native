@@ -1589,7 +1589,7 @@ void ResolveWorldDataPointers(void) {
             if (0.0 == e->trap_damage) {
                 e->trap_damage = def;
             }
-            scale = diff_mul_tab[optionsAudioAndPrefs30.data[5]];
+            scale = diff_mul_tab[optionsAudioAndPrefs30.difficulty];
             e->difficulty *= scale;
             e->ene_speed *= scale;
             e->ene_visrad *= scale;

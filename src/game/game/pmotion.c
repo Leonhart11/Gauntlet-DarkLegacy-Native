@@ -2317,7 +2317,7 @@ store_motion_state:
                     } else if (target != NULL) {
                         PlayerDamageItem(p, target, damage,
                                                damageFlags);
-                    } else if (optionsAudioAndPrefs30.data[7] == 2) {
+                    } else if (optionsAudioAndPrefs30.multiplayer == 2) {
                         PlayerDamagePlayer(p, targetDir,
                                                        damageFlags,
                                                        damage);
@@ -3249,7 +3249,7 @@ f32 PlayerGetTarget(Player *self, f32 *pos, f32 *dir, f32 *out, int *hitp, Item 
         }
     }
     if (best >= range) {
-        if (optionsAudioAndPrefs30.data[5] >= 1) {
+        if (optionsAudioAndPrefs30.difficulty >= 1) {
             cone = 0.707f;
         } else {
             cone = 0.5f;
@@ -3276,7 +3276,7 @@ f32 PlayerGetTarget(Player *self, f32 *pos, f32 *dir, f32 *out, int *hitp, Item 
             hit = -1;
         }
     }
-    if (optionsAudioAndPrefs30.data[7] == 2 && best >= range) {
+    if (optionsAudioAndPrefs30.multiplayer == 2 && best >= range) {
         for (i = 0; i < 4; i++) {
             p = (u8 *)gPlayers + i * 0x335C;
             if (p != (u8 *)self && ((Player *)p)->state == 1) {

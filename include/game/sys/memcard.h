@@ -3,7 +3,7 @@
 
 #include "types.h"
 #include "game/sys/texPalette.h"
-#include "game/ui/options.h" /* GameOpts */
+#include "game/ui/options.h" /* PREFS */
 
 #ifdef __cplusplus
 extern "C" {
@@ -30,7 +30,7 @@ typedef struct AllDirInfo {
 typedef struct SaveRecord {
     u32 checksum;
     u32 okay; /* "OKAY" 0x4F4B4159 */
-    GameOpts opts;
+    PREFS opts;
     SaveFileBlock files[8];
     u8 dir[128];
 } SaveRecord;

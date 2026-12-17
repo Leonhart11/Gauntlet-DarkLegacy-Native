@@ -9,20 +9,24 @@ extern "C" {
 
 /* Options, title and hint menus (OPTIONS.OBJ).  The per-menu OPTMENU/OPTITEM tables and the
  * control-label tables are only used inside options.c and are not declared here. */
-/* The options block saved to the memory card (SaveRecord.opts). Same layout as Xbox struct PREFS
- * (misc.h, 0x20): sfx_volume, music_volume, mono_stereo, screen_dx, screen_dy, difficulty,
- * compass, multiplayer. */
-typedef struct GameOpts {
-    s32 data[8]; /* [0] sfx vol, [1] music vol, [2] sound mode (1 = stereo, OSSetSoundMode),
-                  * [3]/[4] screen dx/dy, [5] index into gauntworld.c diff_mul_tab (trap
-                  * damage scale), [7] missile mode in combat.c (options.c OPTGLOBALS view) */
-} GameOpts;
+/* The options block saved to the memory card (SaveRecord.opts): Xbox struct PREFS (misc.h, 0x20,
+ * same fields). Field meanings from options.c's menus (difficulty, multiplayer mode, compass). */
+typedef struct PREFS {
+    s32 sfx_volume;   /* 0x00 */
+    s32 music_volume; /* 0x04 */
+    s32 mono_stereo;  /* 0x08: 1 = stereo (OSSetSoundMode) */
+    s32 screen_dx;    /* 0x0C */
+    s32 screen_dy;    /* 0x10 */
+    s32 difficulty;   /* 0x14: index into gauntworld.c diff_mul_tab */
+    s32 compass;      /* 0x18: 0 hides the compass (UpdateCompass) */
+    s32 multiplayer;  /* 0x1C: player-vs-player damage mode (combat.c, pmotion.c, psfx.c) */
+} PREFS;
 
 struct OPTMENU;
 struct VolumeBar;
 
 extern char optglobals[0x40];
-extern GameOpts optionsAudioAndPrefs30;   /* the options block saved to the memory card */
+extern PREFS optionsAudioAndPrefs30;   /* the options block saved to the memory card */
 extern s32 titlemenu_rgb_off[3];
 extern s32 titlemenu_rgb_on[3];
 extern s32 titlemenu_rgb_hi[3];

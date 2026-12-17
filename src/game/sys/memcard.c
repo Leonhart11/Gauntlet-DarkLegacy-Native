@@ -511,7 +511,7 @@ static inline s32 soundModeIsStereo(void) {
 }
 
 void check_prefs_loaded(void) {
-    GameOpts *p = &optionsAudioAndPrefs30;
+    PREFS *p = &optionsAudioAndPrefs30;
     const char *msg = sFinishSaveCache;
     s32 i = 0;
     char name[0x10];
@@ -529,7 +529,7 @@ void check_prefs_loaded(void) {
         sysClearFlags(0x40);
         bulletproof_printf(msg + i);
         gSaveImageSrc = 0;
-        p->data[2] = soundModeIsStereo();
+        p->mono_stereo = soundModeIsStereo();
     }
 }
 
@@ -814,7 +814,7 @@ s32 InitPreferences(s32 chan, s32 slot) {
         cardWaitResult();
         restoreCardHeapAndCache();
         bulletproof_printf(sFinishSaveCache);
-        optionsAudioAndPrefs30.data[2] = resetImageSrcIsStereo();
+        optionsAudioAndPrefs30.mono_stereo = resetImageSrcIsStereo();
     }
     return ret;
 }

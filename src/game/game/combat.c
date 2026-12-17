@@ -943,9 +943,9 @@ s32 StartMissile(s32 player, f32 *pos, f32 *dir, u32 flags, MissileInfo *def, vo
         FatalError("ERROR: ZERO LENGTH MISSILE VEL", 0x800000);
     }
     if (player > 0) {
-        if (optionsAudioAndPrefs30.data[7] == 1) {
+        if (optionsAudioAndPrefs30.multiplayer == 1) {
             mode |= 0x200F;
-        } else if (optionsAudioAndPrefs30.data[7] == 2) {
+        } else if (optionsAudioAndPrefs30.multiplayer == 2) {
             mode |= 0xF;
         } else {
             mode |= 0x20E;

@@ -216,7 +216,7 @@ Done: R2, R3, R4, R6, R7, F1, F2, F7, F8, C1; H's headers (all 109). What is ope
 1. F3 remainder (281 unused locals by `-w unusedvar`; `select.c` and about half of the `ui`/`mb`/`pb`/`audio`/`ps2` files were not reached in the second round) and the two F1 near misses.
 2. H open point (SDK/MSL `extern`s) and R5 leftovers (17 `argN`, 31 referenced `lbl_`).
 3. F4 file-scope `volatile`, F5 by reading, F6 opportunistically.
-4. File renames by link order (F7, decision pending). Leads: `fakelib.c` `exceptions on` pragmas may be redundant under its flags; `GameOpts` has the Xbox `struct PREFS` layout; `gClockStepTicks` may be `steptime` (by meaning only). `LineLineDist`'s 7 extra parameters are frame slots (best 7-parameter source is 4 bytes off in two inlined copies).
+4. File renames by link order (F7, decision pending). Leads: `fakelib.c` `exceptions on` pragmas may be redundant under its flags; `gClockStepTicks` may be `steptime` (by meaning only). `LineLineDist`'s 7 extra parameters are frame slots (best 7-parameter source is 4 bytes off in two inlined copies).
 
 Parallel safety: assign disjoint TU sets. Shared headers have a single owner per batch. Merge with
 3-way apply; rebuild and verify after every merge.
@@ -278,7 +278,7 @@ Endianness: all data LE; swapped in place by loaders (`SetupModel`, `sSetupWorld
 | `streams/*.ads` | `SShd {id, size, format, rate, channels, sizeBlock, loopStart, loopEnd}` + `SSbd {id, size}` (swapped `dhSS/dbSS` accepted); format 0x20 → per-channel 0x60 `NGCADPCMHeader` | adstream.c:1007–1050 |
 | `vqmovies/*.avi` | RIFF AVI, `vids` strh/strf (BMP-style), optional `auds`; 512 px wide; VQ codec | movieplayer.cpp:1390 |
 | `fonts/*.fnt` | `FontInfo` 0xC {Name, Height, Letters}; `FontLetter` 0x10 {Letter, Width, X, Y} until Letter 0; ≤0x80 (0x100 kanji) | btext.c:1295 |
-| memcard file | `SaveRecord` {checksum, okay='OKAY' 0x4F4B4159, GameOpts[8 words], SaveFileBlock files[8] (5172 B each), dir[128]}; file size 0xFA88 | memcard.c:127, :790 |
+| memcard file | `SaveRecord` {checksum, okay='OKAY' 0x4F4B4159, GameOpts (Xbox `struct PREFS`, 8 words), SaveFileBlock files[8] (5172 B each), dir[128]}; file size 0xFA88 | memcard.c:127, :790 |
 
 Embedded in DOL (`config.yml` `extract:` → `assets/*.inc` → `sys/staticdata.c`): `gStaticModelData` 0x10E460 (static model objects.ngc+textures.ngc), `gStaticAnimData` 0xC0 (static anim.ps2: 2 TexMods GREENCIRCTRANS), `gDefaultFontData` 0x630 (font8x8.fnt).
 Disc: root `Gauntlet/` dirs WEAPONS WDATA TITLE TEXT STATIC SONY SHPDATA SELECT POWERUPS PLAYERS PDATA MONSTERS MAPS LEVELS ITEMS GROUP1 FONTS CRITTER CREDITS AUDIO INVENTORY STREAMS VQMOVIES; plus `check.txt`, `opening.bnr`, `carddemo/`. Unreferenced on disc: `SHPDATA/ERRORS.ERR`, `BAKENGLISH.ROM`, `PS2ENGLISH.ROM`, AUDIO tool leftovers, `MONSTERS/PBOSS/*.new`.

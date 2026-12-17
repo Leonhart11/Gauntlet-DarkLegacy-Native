@@ -102,21 +102,14 @@ typedef struct VolumeBar {
 
 /* View of .bss 0x80274E00..0x80274EA0: optglobals (0x40; also the "Player %d"
  * text buffer), optionsStack (menu stack; the two volume-slider VolumeBars at
- * +0x50/+0x68), then optionsAudioAndPrefs30 (sfx_vol..sel9C). */
+ * +0x50/+0x68), then optionsAudioAndPrefs30 (PREFS). */
 #define OPTG (*(OPTGLOBALS *)optglobals)
 
 typedef struct OPTGLOBALS {
     u8 pad0[0x40];
     OPTMENU *stack[4];
     VolumeBar bar[2];
-    s32 sfx_vol;       /* 0x80 */
-    s32 music_vol;     /* 0x84 */
-    s32 sound_mode;    /* 0x88 */
-    s32 screen_dx;     /* 0x8C */
-    s32 screen_dy;     /* 0x90 */
-    s32 sel94;
-    s32 sel98;
-    s32 sel9C;
+    PREFS prefs;       /* 0x80: optionsAudioAndPrefs30 */
 } OPTGLOBALS;
 
 typedef struct CTLBLIT {
@@ -393,7 +386,7 @@ s32 options_state;
 /* ---- .bss ---- */
 char optglobals[0x40];
 OPTMENU *optionsStack[16];
-GameOpts optionsAudioAndPrefs30;
+PREFS optionsAudioAndPrefs30;
 
 s32 HintMenu(s32 player) {
     if (player < 0) {
@@ -628,8 +621,8 @@ s32 DoOptions(void) {
         switch (act) {
         case 0x11:
             start_optmenu((OPTMENU *)(data + 0xCA8), player);
-            g->bar[0].value = g->music_vol;
-            g->bar[1].value = g->sfx_vol;
+            g->bar[0].value = g->prefs.music_volume;
+            g->bar[1].value = g->prefs.sfx_volume;
             start_audioslider(&g->bar[0]);
             start_audioslider(&g->bar[1]);
             sfx_sound_count = 0;
@@ -639,7 +632,7 @@ s32 DoOptions(void) {
             break;
         case 0x14:
             start_optmenu((OPTMENU *)(data + 0x1240), player);
-            ((OPTMENU *)(data + 0x1240))->sel = g->sel98;
+            ((OPTMENU *)(data + 0x1240))->sel = g->prefs.compass;
             break;
         case 0x15:
             start_optmenu((OPTMENU *)(data + 0x141C), player);
@@ -650,11 +643,11 @@ s32 DoOptions(void) {
         switch (act) {
         case 0x12:
             start_optmenu((OPTMENU *)(data + 0xF74), player);
-            ((OPTMENU *)(data + 0xF74))->sel = g->sel94;
+            ((OPTMENU *)(data + 0xF74))->sel = g->prefs.difficulty;
             break;
         case 0x13:
             start_optmenu((OPTMENU *)(data + 0x10EC), player);
-            ((OPTMENU *)(data + 0x10EC))->sel = g->sel9C;
+            ((OPTMENU *)(data + 0x10EC))->sel = g->prefs.multiplayer;
             break;
         }
         break;
@@ -689,9 +682,9 @@ s32 DoOptions(void) {
             case 0x18:
                 g->bar[1].value += (dir + 1) * vb_elapsed_menu;
                 g->bar[1].value = ClampInt(g->bar[1].value, 0, 0xFF);
-                if (g->sfx_vol != g->bar[1].value) {
+                if (g->prefs.sfx_volume != g->bar[1].value) {
                     AudioSetVolSfx(g->bar[1].value);
-                    g->sfx_vol = g->bar[1].value;
+                    g->prefs.sfx_volume = g->bar[1].value;
                 } else if (sfx_sound_count > 0xF) {
                     AudioVolSfx(1);
                     sfx_sound_count = 0;
@@ -702,12 +695,12 @@ s32 DoOptions(void) {
                 g->bar[0].value = ClampInt(g->bar[0].value, 0, 0xFF);
                 AudioSetVolMusic(g->bar[0].value);
                 AudioSetEvt1(0x80);
-                g->music_vol = g->bar[0].value;
+                g->prefs.music_volume = g->bar[0].value;
                 break;
             case 0x19:
                 if (act == 3 || act == 4) {
                     AudioCursorH();
-                    mode = &g->sound_mode;
+                    mode = &g->prefs.mono_stereo;
                     entry->value ^= 1;
                     *mode = entry->value;
                     OSSetSoundMode(*mode == 1 ? 1 : 0);
@@ -762,7 +755,7 @@ s32 DoOptions(void) {
         s32 n = 0;
 
         for (; n < menu->num_items; n++) {
-            if (n == g->sel94) {
+            if (n == g->prefs.difficulty) {
                 menu->items[n].on = 1;
             } else {
                 menu->items[n].on = 0;
@@ -774,7 +767,7 @@ s32 DoOptions(void) {
         case 0x1C:
         case 0x1D:
         case 0x1E:
-            g->sel94 = menu->sel;
+            g->prefs.difficulty = menu->sel;
             AudioPlayerStart(player);
             break;
         }
@@ -784,7 +777,7 @@ s32 DoOptions(void) {
         s32 n = 0;
 
         for (; n < menu->num_items; n++) {
-            if (n == g->sel9C) {
+            if (n == g->prefs.multiplayer) {
                 menu->items[n].on = 1;
             } else {
                 menu->items[n].on = 0;
@@ -796,7 +789,7 @@ s32 DoOptions(void) {
         case 0x1C:
         case 0x1D:
         case 0x1E:
-            g->sel9C = menu->sel;
+            g->prefs.multiplayer = menu->sel;
             AudioPlayerStart(player);
             break;
         }
@@ -806,7 +799,7 @@ s32 DoOptions(void) {
         s32 n = 0;
 
         for (; n < menu->num_items; n++) {
-            if (n == g->sel98) {
+            if (n == g->prefs.compass) {
                 menu->items[n].on = 1;
             } else {
                 menu->items[n].on = 0;
@@ -816,11 +809,11 @@ s32 DoOptions(void) {
         case 1:
             break;
         case 0x1F:
-            g->sel98 = 1;
+            g->prefs.compass = 1;
             AudioPlayerStart(player);
             break;
         case 0x20:
-            g->sel98 = 0;
+            g->prefs.compass = 0;
             AudioPlayerStart(player);
             break;
         }
@@ -856,7 +849,7 @@ s32 DoOptions(void) {
             break;
         case -2:
         case -1:
-            pbScreenSetAdjust(g->screen_dx, g->screen_dy);
+            pbScreenSetAdjust(g->prefs.screen_dx, g->prefs.screen_dy);
             break;
         }
         break;
@@ -2213,19 +2206,19 @@ void next_general_hint(s32 advance) {
 }
 
 void OptionsSetup(void) {
-    AudioSetVolMusic(OPTG.music_vol);
-    AudioSetVolSfx(OPTG.sfx_vol);
-    AudioSetStereo(OPTG.sound_mode);
-    pbScreenSetAdjust(OPTG.screen_dx, OPTG.screen_dy);
+    AudioSetVolMusic(OPTG.prefs.music_volume);
+    AudioSetVolSfx(OPTG.prefs.sfx_volume);
+    AudioSetStereo(OPTG.prefs.mono_stereo);
+    pbScreenSetAdjust(OPTG.prefs.screen_dx, OPTG.prefs.screen_dy);
 }
 
 void init_prefs(void) {
-    OPTG.sound_mode = 1;
-    OPTG.sfx_vol = 0x80;
-    OPTG.music_vol = 0x80;
-    OPTG.screen_dx = 0;
-    OPTG.screen_dy = 0;
-    OPTG.sel94 = 1;
-    OPTG.sel98 = 0;
-    OPTG.sel9C = 0;
+    OPTG.prefs.mono_stereo = 1;
+    OPTG.prefs.sfx_volume = 0x80;
+    OPTG.prefs.music_volume = 0x80;
+    OPTG.prefs.screen_dx = 0;
+    OPTG.prefs.screen_dy = 0;
+    OPTG.prefs.difficulty = 1;
+    OPTG.prefs.compass = 0;
+    OPTG.prefs.multiplayer = 0;
 }

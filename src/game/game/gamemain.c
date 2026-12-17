@@ -1853,7 +1853,7 @@ void UpdateCompass(void)
 
     if (Compass != 0) {
         if (options_state != 0 ||
-            optionsAudioAndPrefs30.data[6] == 0) {
+            optionsAudioAndPrefs30.compass == 0) {
             MBTreeSetFlags(Compass, 1, 0);
         } else {
             MBTreeClearFlags(Compass, 1, 0);
