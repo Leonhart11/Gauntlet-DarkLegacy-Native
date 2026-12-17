@@ -9,31 +9,151 @@ detect_objects: true
 detect_strings: true
 write_asm: true
 block_relocations:
-# data words that fall inside mb_objects.c's object arrays, not pointers
-- source: .data:0x80178470
-- source: .data:0x801B8188
-- source: .data:0x801BB518
-- source: .data:0x801BE8EC
-# bytecode word 0x800098E7 inside data, not a pointer into extabindex
-- source: .data:0x801796CC
-# false pointers to extab 0x80008000 inside image data
-- source: .data:0x80201140
-- source: .data:0x80201144
-- source: .data:0x80202168
-# bytecode word 0x80008C63 inside data, not a pointer into extabindex
-- source: .data:0x80200748
-# pixel word 0x80004100 in image data, not a pointer into the TRK vector table
-- source: .data:0x802050A4
-# pixel words 0x80008421 in image data, not pointers into extab
-- source: .data:0x80200814
-- source: .data:0x80200890
 # sample words 0x80200000 in a dcs.c table, not pointers into the static model
 - source: .data:0x80129598
 - source: .data:0x801295A8
-# false pointers into audio .bss (gFileBuf, dcs.c buffer) inside the static model
+# staticdata.c's embedded assets (0x80129740..0x80238290) are little-endian tool
+# output: words in them that look like pointers are not relocations (a range
+# `end:` is not honoured by this dtk, so each source is listed)
 - source: .data:0x801352F8
+- source: .data:0x80135D60
+- source: .data:0x80135D64
+- source: .data:0x80135DCC
+- source: .data:0x801365E0
+- source: .data:0x80136680
+- source: .data:0x8013692C
+- source: .data:0x80136978
+- source: .data:0x80136988
+- source: .data:0x80136F38
+- source: .data:0x80136F5C
+- source: .data:0x80137670
+- source: .data:0x80137854
+- source: .data:0x80137B6C
+- source: .data:0x80137BCC
+- source: .data:0x80138308
+- source: .data:0x80138D7C
+- source: .data:0x80139428
+- source: .data:0x80139454
+- source: .data:0x80139468
+- source: .data:0x80139484
+- source: .data:0x80139488
+- source: .data:0x801399FC
+- source: .data:0x80139B1C
+- source: .data:0x8013A3E0
+- source: .data:0x8013A3E4
+- source: .data:0x8013A3E8
+- source: .data:0x8013A3F0
+- source: .data:0x8013A428
+- source: .data:0x8013A43C
+- source: .data:0x8013F188
+- source: .data:0x80140144
+- source: .data:0x80140374
+- source: .data:0x80140C60
+- source: .data:0x80143260
+- source: .data:0x80143268
+- source: .data:0x80146AA4
+- source: .data:0x80146ADC
+- source: .data:0x801471E8
+- source: .data:0x80147C88
+- source: .data:0x80147C8C
+- source: .data:0x8014BB1C
+- source: .data:0x80157ACC
+- source: .data:0x8015A68C
+- source: .data:0x8015B520
+- source: .data:0x8015C5F4
 - source: .data:0x8015CD40
+- source: .data:0x8015D5B4
 - source: .data:0x8016BCC4
+- source: .data:0x8016F73C
+- source: .data:0x80171F18
+- source: .data:0x80172B58
+- source: .data:0x80173A18
+- source: .data:0x801774A4
+- source: .data:0x801774B8
+- source: .data:0x80178470
+- source: .data:0x801796A8
+- source: .data:0x801796CC
+- source: .data:0x801796D4
+- source: .data:0x8017B8A8
+- source: .data:0x801B8188
+- source: .data:0x801BB518
+- source: .data:0x801BE8EC
+- source: .data:0x801BFFD0
+- source: .data:0x801C10F4
+- source: .data:0x801DD4C8
+- source: .data:0x801DD928
+- source: .data:0x801DD92C
+- source: .data:0x801DE92C
+- source: .data:0x801E0E78
+- source: .data:0x801E2008
+- source: .data:0x801E5204
+- source: .data:0x801E521C
+- source: .data:0x801E7704
+- source: .data:0x801E9910
+- source: .data:0x801E9934
+- source: .data:0x801E9938
+- source: .data:0x801E999C
+- source: .data:0x801EBB90
+- source: .data:0x801EBB9C
+- source: .data:0x801EF070
+- source: .data:0x801EF990
+- source: .data:0x801EF998
+- source: .data:0x801EF9BC
+- source: .data:0x801F2660
+- source: .data:0x801F59A8
+- source: .data:0x801F7BA8
+- source: .data:0x801F7BB0
+- source: .data:0x801F9D04
+- source: .data:0x801F9D08
+- source: .data:0x801FCE00
+- source: .data:0x801FD354
+- source: .data:0x801FD39C
+- source: .data:0x801FD3A8
+- source: .data:0x801FD3AC
+- source: .data:0x801FD3C0
+- source: .data:0x80200748
+- source: .data:0x80200814
+- source: .data:0x80200890
+- source: .data:0x80201140
+- source: .data:0x80201144
+- source: .data:0x80202168
+- source: .data:0x802050A4
+- source: .data:0x80215214
+- source: .data:0x80215290
+- source: .data:0x802152A8
+- source: .data:0x80215358
+- source: .data:0x80218728
+- source: .data:0x80218738
+- source: .data:0x80218968
+- source: .data:0x8021A208
+- source: .data:0x8021C410
+- source: .data:0x8021C41C
+- source: .data:0x8022061C
+- source: .data:0x8022063C
+- source: .data:0x8022065C
+- source: .data:0x8022067C
+- source: .data:0x80220720
+- source: .data:0x80220724
+- source: .data:0x80220744
+- source: .data:0x80220784
+- source: .data:0x802207A8
+- source: .data:0x802207AC
+- source: .data:0x802207D4
+- source: .data:0x802207E4
+- source: .data:0x802207EC
+- source: .data:0x802207F0
+- source: .data:0x802207F4
+- source: .data:0x8022255C
+- source: .data:0x80224844
+- source: .data:0x80224848
+- source: .data:0x80224888
+- source: .data:0x8022489C
+- source: .data:0x802248A4
+- source: .data:0x802248B0
+- source: .data:0x802248D0
+- source: .data:0x802248D8
+- source: .data:0x802248E4
+- source: .data:0x80224948
 extract:
 - symbol: gStaticModelData
   binary: assets/static_model.bin
