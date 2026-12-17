@@ -98,7 +98,7 @@ struct MovieHeapObj {
 /* needs opt_propagation off, opt_lifetimes off: without them VQCodebookToYUY2/UYVY fold the two +8 chroma offsets of src[1]/src[4] into one add chain and reorder the src[1]/src[4] loads ; no pragma-free source found */
 #pragma opt_propagation off
 #pragma opt_lifetimes off
-void VQCodebookToYUY2(void* arg0, u8* src, s32 n) {
+void VQCodebookToYUY2(void* unused, u8* src, s32 n) {
     u32* dst = (u32*)src;
     s32 i;
 
@@ -113,7 +113,7 @@ void VQCodebookToYUY2(void* arg0, u8* src, s32 n) {
         src += 6;
     }
 }
-void VQCodebookToUYVY(void* arg0, u8* src, s32 n) {
+void VQCodebookToUYVY(void* unused, u8* src, s32 n) {
     u32* dst = (u32*)src;
     s32 i;
 
@@ -147,23 +147,23 @@ s32 VQCodec::Release() {
 }
 
 
-static inline void ConvertRGB565_87FC(u8* table, s32 count, VQDecoder* arg0) {
+static inline void ConvertRGB565Copy(u8* table, s32 count, VQDecoder* dec) {
     u16* dst = (u16*)table;
-    u8 s39 = 8 - arg0->greenBits;
-    u8 s38 = 8 - arg0->blueBits;
-    u8 s37 = 8 - arg0->redBits;
+    u8 s39 = 8 - dec->greenBits;
+    u8 s38 = 8 - dec->blueBits;
+    u8 s37 = 8 - dec->redBits;
     s32 i;
     s32 n = count * 4;
     u8* src = table;
 
     for (i = 0; i < n; i++) {
-        VQYCbCrToRGB(arg0, src);
-        dst[i] = ((src[2] >> s37) << arg0->redShift) | (((src[0] >> s38) << arg0->blueShift) | ((src[1] >> s39) << arg0->greenShift));
+        VQYCbCrToRGB(dec, src);
+        dst[i] = ((src[2] >> s37) << dec->redShift) | (((src[0] >> s38) << dec->blueShift) | ((src[1] >> s39) << dec->greenShift));
         src += 3;
     }
 }
 
-s32 VQDecodeDelta16(VQDecoder* arg0, s32 arg1, u8* arg2, s32 mode, BmpHeader* arg3, u8* dst) {
+s32 VQDecodeDelta16(VQDecoder* dec, s32 unused1, u8* unused2, s32 mode, BmpHeader* fmt, u8* dst) {
     u8* mask;
     u8* table;
     u8* idx;
@@ -180,28 +180,28 @@ s32 VQDecodeDelta16(VQDecoder* arg0, s32 arg1, u8* arg2, s32 mode, BmpHeader* ar
     s32 y;
     s32 x;
 
-    count = ReadU16LE(arg0->data);
-    nbits = ReadF32LE(arg0->data + 4);
-    mask = arg0->data + 8;
-    table = mask + arg0->maskSize;
+    count = ReadU16LE(dec->data);
+    nbits = ReadF32LE(dec->data + 4);
+    mask = dec->data + 8;
+    table = mask + dec->maskSize;
     idx = table + count * 12;
-    DCInvalidateRange(dst, arg0->width * arg0->height * 2);
+    DCInvalidateRange(dst, dec->width * dec->height * 2);
     switch (mode) {
     case 0:
-        VQCodebookToUYVY(arg0, table, count);
+        VQCodebookToUYVY(dec, table, count);
         break;
     case 1:
-        VQCodebookToYUY2(arg0, table, count);
+        VQCodebookToYUY2(dec, table, count);
         break;
     case 2:
-        ConvertRGB565_87FC(table, count, arg0);
+        ConvertRGB565Copy(table, count, dec);
         break;
     default:
         return -1;
     }
-    if (arg3->height < 0) {
+    if (fmt->height < 0) {
         dir = -1;
-        row = arg0->height - 1;
+        row = dec->height - 1;
     } else {
         row = 0;
         dir = 1;
@@ -211,12 +211,12 @@ s32 VQDecodeDelta16(VQDecoder* arg0, s32 arg1, u8* arg2, s32 mode, BmpHeader* ar
         bitp = idx + 1;
         idx += (nbits + 7) / 8;
         bit = 0;
-        arg0->width *= 2;
-        for (y = 0; y < arg0->height; y += 2) {
-            p0 = dst + (row & ~3) * arg0->width;
+        dec->width *= 2;
+        for (y = 0; y < dec->height; y += 2) {
+            p0 = dst + (row & ~3) * dec->width;
             p0 += (row & 3) * 8;
             p1 = p0 + dir * 8;
-            m = mask + (y / 4) * arg0->maskStride;
+            m = mask + (y / 4) * dec->maskStride;
             x = 0;
             do {
                 if ((1 << ((x >> 3) & 7)) & m[(x >> 3) / 8]) {
@@ -236,17 +236,17 @@ s32 VQDecodeDelta16(VQDecoder* arg0, s32 arg1, u8* arg2, s32 mode, BmpHeader* ar
                 p0 += (x & 4) * 6 + 4;
                 p1 += (x & 4) * 6 + 4;
                 x += 4;
-            } while (x < arg0->width);
+            } while (x < dec->width);
             row += dir * 2;
         }
-        arg0->width /= 2;
+        dec->width /= 2;
     } else {
-        arg0->width *= 2;
-        for (y = 0; y < arg0->height; y += 2) {
-            p0 = dst + (row & ~3) * arg0->width;
+        dec->width *= 2;
+        for (y = 0; y < dec->height; y += 2) {
+            p0 = dst + (row & ~3) * dec->width;
             p0 += (row & 3) * 8;
             p1 = p0 + dir * 8;
-            m = mask + (y / 4) * arg0->maskStride;
+            m = mask + (y / 4) * dec->maskStride;
             x = 0;
             do {
                 if ((1 << ((x >> 3) & 7)) & m[(x >> 3) / 8]) {
@@ -258,34 +258,34 @@ s32 VQDecodeDelta16(VQDecoder* arg0, s32 arg1, u8* arg2, s32 mode, BmpHeader* ar
                 p0 += (x & 4) * 6 + 4;
                 p1 += (x & 4) * 6 + 4;
                 x += 4;
-            } while (x < arg0->width);
+            } while (x < dec->width);
             row += dir * 2;
         }
-        arg0->width /= 2;
+        dec->width /= 2;
     }
-    DCFlushRange(dst, arg0->width * arg0->height * 2);
+    DCFlushRange(dst, dec->width * dec->height * 2);
     GXInvalidateTexAll();
-    arg0->frameCount++;
+    dec->frameCount++;
     return 0;
 }
 
 
-static inline void ConvertRGB565(u8* data, s32 count, VQDecoder* arg0) {
+static inline void ConvertRGB565(u8* data, s32 count, VQDecoder* dec) {
     s32 i;
     s32 n = count * 4;
     u8* src = data;
-    u8 s39 = 8 - arg0->greenBits;
-    u8 s38 = 8 - arg0->blueBits;
-    u8 s37 = 8 - arg0->redBits;
+    u8 s39 = 8 - dec->greenBits;
+    u8 s38 = 8 - dec->blueBits;
+    u8 s37 = 8 - dec->redBits;
 
     for (i = 0; i < n; i++) {
-        VQYCbCrToRGB(arg0, src);
-        ((u16*)data)[i] = ((src[2] >> s37) << arg0->redShift) | (((src[0] >> s38) << arg0->blueShift) | ((src[1] >> s39) << arg0->greenShift));
+        VQYCbCrToRGB(dec, src);
+        ((u16*)data)[i] = ((src[2] >> s37) << dec->redShift) | (((src[0] >> s38) << dec->blueShift) | ((src[1] >> s39) << dec->greenShift));
         src += 3;
     }
 }
 
-s32 VQDecodeFull16(VQDecoder* arg0, s32 arg1, u8* arg2, s32 mode, BmpHeader* arg3, u8* dst) {
+s32 VQDecodeFull16(VQDecoder* dec, s32 unused1, u8* unused2, s32 mode, BmpHeader* fmt, u8* dst) {
     u8* table;
     u8* idx;
     s32 count;
@@ -297,19 +297,19 @@ s32 VQDecodeFull16(VQDecoder* arg0, s32 arg1, u8* arg2, s32 mode, BmpHeader* arg
     u8* p1;
     s32 x;
 
-    count = ReadU16LE(arg0->data);
-    table = arg0->data + 4;
+    count = ReadU16LE(dec->data);
+    table = dec->data + 4;
     idx = table + count * 12;
-    DCInvalidateRange(dst, arg0->width * arg0->height * 2);
+    DCInvalidateRange(dst, dec->width * dec->height * 2);
     switch (mode) {
     case 0:
-        VQCodebookToUYVY(arg0, table, count);
+        VQCodebookToUYVY(dec, table, count);
         break;
     case 1:
-        VQCodebookToYUY2(arg0, table, count);
+        VQCodebookToYUY2(dec, table, count);
         break;
     case 2:
-        ConvertRGB565(table, count, arg0);
+        ConvertRGB565(table, count, dec);
         break;
     default:
         return -1;
@@ -321,9 +321,9 @@ s32 VQDecodeFull16(VQDecoder* arg0, s32 arg1, u8* arg2, s32 mode, BmpHeader* arg
         s32 y;
         s32 row;
 
-        if (arg3->height < 0) {
+        if (fmt->height < 0) {
             dir = -1;
-            row = arg0->height - 1;
+            row = dec->height - 1;
         } else {
             row = 0;
             dir = 1;
@@ -332,12 +332,12 @@ s32 VQDecodeFull16(VQDecoder* arg0, s32 arg1, u8* arg2, s32 mode, BmpHeader* arg
             bits = *idx;
             bitp = idx + 1;
             off = dir * 8;
-            idx += arg0->width / 2 * arg0->height / 2 / 8;
+            idx += dec->width / 2 * dec->height / 2 / 8;
             bit = 0;
-            arg0->width *= 2;
+            dec->width *= 2;
             step = dir * 2;
-            for (y = 0; y < arg0->height; y += 2) {
-                p0 = dst + (row & ~3) * arg0->width;
+            for (y = 0; y < dec->height; y += 2) {
+                p0 = dst + (row & ~3) * dec->width;
                 p0 += (row & 3) * 8;
                 p1 = p0 + off;
                 x = 0;
@@ -358,14 +358,14 @@ s32 VQDecodeFull16(VQDecoder* arg0, s32 arg1, u8* arg2, s32 mode, BmpHeader* arg
                     p0 += (x & 4) * 6 + 4;
                     p1 += (x & 4) * 6 + 4;
                     x += 4;
-                } while (x < arg0->width);
+                } while (x < dec->width);
                 row += step;
             }
-            arg0->width /= 2;
+            dec->width /= 2;
         } else {
-            arg0->width *= 2;
-            for (y = 0; y < arg0->height; y += 2) {
-                p0 = dst + (row & ~3) * arg0->width;
+            dec->width *= 2;
+            for (y = 0; y < dec->height; y += 2) {
+                p0 = dst + (row & ~3) * dec->width;
                 p0 += (row & 3) * 8;
                 p1 = p0 + dir * 8;
                 x = 0;
@@ -377,15 +377,15 @@ s32 VQDecodeFull16(VQDecoder* arg0, s32 arg1, u8* arg2, s32 mode, BmpHeader* arg
                     p0 += (x & 4) * 6 + 4;
                     p1 += (x & 4) * 6 + 4;
                     x += 4;
-                } while (x < arg0->width);
+                } while (x < dec->width);
                 row += dir * 2;
             }
-            arg0->width /= 2;
+            dec->width /= 2;
         }
     }
-    DCFlushRange(dst, arg0->width * arg0->height * 2);
+    DCFlushRange(dst, dec->width * dec->height * 2);
     GXInvalidateTexAll();
-    arg0->frameCount++;
+    dec->frameCount++;
     return 0;
 }
 
@@ -394,14 +394,14 @@ typedef struct {
     u8 color[4][3];
 } PaletteEntry;
 
-static inline void ConvertEntry(VQDecoder* arg0, u8* entry) {
-    VQYCbCrToRGB(arg0, entry);
-    VQYCbCrToRGB(arg0, entry + 3);
-    VQYCbCrToRGB(arg0, entry + 6);
-    VQYCbCrToRGB(arg0, entry + 9);
+static inline void ConvertEntry(VQDecoder* dec, u8* entry) {
+    VQYCbCrToRGB(dec, entry);
+    VQYCbCrToRGB(dec, entry + 3);
+    VQYCbCrToRGB(dec, entry + 6);
+    VQYCbCrToRGB(dec, entry + 9);
 }
 
-s32 VQDecodeDelta24(VQDecoder* arg0, s32 arg1, u8* arg2, BmpHeader* arg3, u8* dst) {
+s32 VQDecodeDelta24(VQDecoder* dec, s32 unused1, u8* unused2, BmpHeader* fmt, u8* dst) {
     u8* row;
     s32 nbits;
     u8* mask;
@@ -417,28 +417,28 @@ s32 VQDecodeDelta24(VQDecoder* arg0, s32 arg1, u8* arg2, BmpHeader* arg3, u8* ds
     u8* entry;
     s32 i;
 
-    count = ReadU16LE(arg0->data);
-    nbits = ReadF32LE(arg0->data + 4);
-    mask = arg0->data + 8;
-    table = mask + arg0->maskSize;
+    count = ReadU16LE(dec->data);
+    nbits = ReadF32LE(dec->data + 4);
+    mask = dec->data + 8;
+    table = mask + dec->maskSize;
     idx = table + count * sizeof(PaletteEntry);
     for (i = 0; i < count; i++) {
-        ConvertEntry(arg0, table + i * sizeof(PaletteEntry));
+        ConvertEntry(dec, table + i * sizeof(PaletteEntry));
     }
-    if (arg3->height < 0) {
-        dst += arg0->width * (arg0->height - 1) * 3;
-        stride = -arg0->width * 3;
+    if (fmt->height < 0) {
+        dst += dec->width * (dec->height - 1) * 3;
+        stride = -dec->width * 3;
     } else {
-        stride = arg0->width * 3;
+        stride = dec->width * 3;
     }
     if (count > 0x100) {
         bitp = idx;
         idx += (nbits + 7) / 8;
         bits = *bitp++;
         bit = 0;
-        for (y = 0; y < arg0->height; y += 2) {
-            row = mask + (y / 4) * arg0->maskStride;
-            for (x = 0; x < arg0->width; x += 2) {
+        for (y = 0; y < dec->height; y += 2) {
+            row = mask + (y / 4) * dec->maskStride;
+            for (x = 0; x < dec->width; x += 2) {
                 if (row[(x >> 2) / 8] & (1 << ((x >> 2) & 7))) {
                     entry = table + (*idx | ((bits >> bit) & 1) << 8) * 12;
                     idx++;
@@ -456,9 +456,9 @@ s32 VQDecodeDelta24(VQDecoder* arg0, s32 arg1, u8* arg2, BmpHeader* arg3, u8* ds
     } else {
         s32 y;
         s32 x;
-        for (y = 0; y < arg0->height; y += 2) {
-            row = mask + (y / 4) * arg0->maskStride;
-            for (x = 0; x < arg0->width; x += 2) {
+        for (y = 0; y < dec->height; y += 2) {
+            row = mask + (y / 4) * dec->maskStride;
+            for (x = 0; x < dec->width; x += 2) {
                 s32 col = x >> 2;
                 if (row[col >> 3] & (1 << (col & 7))) {
                     entry = table + *idx * 12;
@@ -471,12 +471,12 @@ s32 VQDecodeDelta24(VQDecoder* arg0, s32 arg1, u8* arg2, BmpHeader* arg3, u8* ds
             dst += stride;
         }
     }
-    arg0->frameCount++;
+    dec->frameCount++;
     return 0;
 }
 
 
-s32 VQDecodeFull24(VQDecoder* arg0, s32 arg1, u8* arg2, BmpHeader* arg3, u8* dst) {
+s32 VQDecodeFull24(VQDecoder* dec, s32 unused1, u8* unused2, BmpHeader* fmt, u8* dst) {
     u8* table;
     s32 stride;
     u8* idx;
@@ -490,29 +490,29 @@ s32 VQDecodeFull24(VQDecoder* arg0, s32 arg1, u8* arg2, BmpHeader* arg3, u8* dst
     u8* entry;
     s32 i;
 
-    count = ReadU16LE(arg0->data);
-    table = arg0->data + 4;
+    count = ReadU16LE(dec->data);
+    table = dec->data + 4;
     idx = table + count * 12;
     for (i = 0, off = 0; i < count; i++, off += 12) {
         entry = table + off;
-        VQYCbCrToRGB(arg0, entry);
-        VQYCbCrToRGB(arg0, entry + 3);
-        VQYCbCrToRGB(arg0, entry + 6);
-        VQYCbCrToRGB(arg0, entry + 9);
+        VQYCbCrToRGB(dec, entry);
+        VQYCbCrToRGB(dec, entry + 3);
+        VQYCbCrToRGB(dec, entry + 6);
+        VQYCbCrToRGB(dec, entry + 9);
     }
-    if (arg3->height < 0) {
-        dst += arg0->width * (arg0->height - 1) * 3;
-        stride = -arg0->width * 3;
+    if (fmt->height < 0) {
+        dst += dec->width * (dec->height - 1) * 3;
+        stride = -dec->width * 3;
     } else {
-        stride = arg0->width * 3;
+        stride = dec->width * 3;
     }
     if (count > 0x100) {
         bitp = idx;
-        idx += arg0->width / 2 * arg0->height / 2 / 8;
+        idx += dec->width / 2 * dec->height / 2 / 8;
         bits = *bitp++;
         bit = 0;
-        for (y = 0; y < arg0->height; y += 2) {
-            for (x = 0; x < arg0->width; x += 2) {
+        for (y = 0; y < dec->height; y += 2) {
+            for (x = 0; x < dec->width; x += 2) {
                 entry = table + (*idx | ((bits >> bit) & 1) << 8) * 12;
                 idx++;
                 memcpy(dst, entry, 6);
@@ -526,8 +526,8 @@ s32 VQDecodeFull24(VQDecoder* arg0, s32 arg1, u8* arg2, BmpHeader* arg3, u8* dst
             dst += stride;
         }
     } else {
-        for (y = 0; y < arg0->height; y += 2) {
-            for (x = 0; x < arg0->width; x += 2) {
+        for (y = 0; y < dec->height; y += 2) {
+            for (x = 0; x < dec->width; x += 2) {
                 entry = table + *idx * 12;
                 idx++;
                 memcpy(dst, entry, 6);
@@ -537,78 +537,78 @@ s32 VQDecodeFull24(VQDecoder* arg0, s32 arg1, u8* arg2, BmpHeader* arg3, u8* dst
             dst += stride;
         }
     }
-    arg0->frameCount++;
+    dec->frameCount++;
     return 0;
 }
 
-s32 VQDecodeFrame(VQDecoder* arg0, s32 arg1, s32 arg2, u8* arg3, BmpHeader* arg4, u8* arg5) {
+s32 VQDecodeFrame(VQDecoder* dec, s32 unused, s32 srcFormat, u8* src, BmpHeader* fmt, u8* dst) {
     u8 unpackScratch[8];
     s32 size;
     u8 compressed;
 
-    size = ((s32*)arg2)[5];
-    if ((s32)ReadF32LE(arg3) > 1) {
-        size = ReadF32LE(arg3);
-        arg3 += 8;
+    size = ((s32*)srcFormat)[5];
+    if ((s32)ReadF32LE(src) > 1) {
+        size = ReadF32LE(src);
+        src += 8;
     }
-    VQUnpack(unpackScratch, arg3, size, arg0->data);
-    compressed = ReadU16LE(arg0->data + 2) != 0;
+    VQUnpack(unpackScratch, src, size, dec->data);
+    compressed = ReadU16LE(dec->data + 2) != 0;
     if (!compressed) {
-        switch (arg4->compression) {
+        switch (fmt->compression) {
         case 0:
         case 3:
-            if (arg4->bitCount == 24) {
-                return VQDecodeDelta24(arg0, arg2, arg3, arg4, arg5);
+            if (fmt->bitCount == 24) {
+                return VQDecodeDelta24(dec, srcFormat, src, fmt, dst);
             }
-            if (arg4->bitCount == 16) {
-                return VQDecodeDelta16(arg0, arg2, arg3, 2, arg4, arg5);
+            if (fmt->bitCount == 16) {
+                return VQDecodeDelta16(dec, srcFormat, src, 2, fmt, dst);
             }
             break;
         case 0x59565955:
-            return VQDecodeDelta16(arg0, arg2, arg3, 0, arg4, arg5);
+            return VQDecodeDelta16(dec, srcFormat, src, 0, fmt, dst);
         case 0x32595559:
-            return VQDecodeDelta16(arg0, arg2, arg3, 1, arg4, arg5);
+            return VQDecodeDelta16(dec, srcFormat, src, 1, fmt, dst);
         }
     } else {
-        switch (arg4->compression) {
+        switch (fmt->compression) {
         case 0:
         case 3:
-            if (arg4->bitCount == 24) {
-                return VQDecodeFull24(arg0, arg2, arg3, arg4, arg5);
+            if (fmt->bitCount == 24) {
+                return VQDecodeFull24(dec, srcFormat, src, fmt, dst);
             }
-            if (arg4->bitCount == 16) {
-                return VQDecodeFull16(arg0, arg2, arg3, 2, arg4, arg5);
+            if (fmt->bitCount == 16) {
+                return VQDecodeFull16(dec, srcFormat, src, 2, fmt, dst);
             }
             break;
         case 0x59565955:
-            return VQDecodeFull16(arg0, arg2, arg3, 0, arg4, arg5);
+            return VQDecodeFull16(dec, srcFormat, src, 0, fmt, dst);
         case 0x32595559:
-            return VQDecodeFull16(arg0, arg2, arg3, 1, arg4, arg5);
+            return VQDecodeFull16(dec, srcFormat, src, 1, fmt, dst);
         }
     }
     return -1;
 }
 
-void VQCodec::DecodeAlt(VQDecodeArgs* arg1) {
-    s32 a = arg1->srcFormat;
-    BmpHeader* b = arg1->dstFormat;
-    u8* c = arg1->srcData;
-    u8* d = arg1->dstData;
-    VQDecodeFrame(this, arg1->unk_0x0, a, c, b, d);
+void VQCodec::DecodeAlt(VQDecodeArgs* args) {
+    s32 a = args->srcFormat;
+    BmpHeader* b = args->dstFormat;
+    u8* c = args->srcData;
+    u8* d = args->dstData;
+    VQDecodeFrame(this, args->unk_0x0, a, c, b, d);
 }
 
-void VQCodec::Decode(VQDecodeArgs* arg1) {
-    s32 a = arg1->srcFormat;
-    BmpHeader* b = arg1->dstFormat;
-    u8* c = arg1->srcData;
-    u8* d = arg1->dstData;
-    VQDecodeFrame(this, arg1->unk_0x0, a, c, b, d);
+void VQCodec::Decode(VQDecodeArgs* args) {
+    s32 a = args->srcFormat;
+    BmpHeader* b = args->dstFormat;
+    u8* c = args->srcData;
+    u8* d = args->dstData;
+    VQDecodeFrame(this, args->unk_0x0, a, c, b, d);
 }
 
 
-void VQCodec::SetFormatArgs(VQSetFormatArgs *arg1) {
-    s32 b = arg1->dstFormat;
-    s32 a = arg1->srcFormat;
+void VQCodec::SetFormatArgs(VQSetFormatArgs *args) {
+    s32 b = args->dstFormat;
+    s32 a = args->srcFormat;
 
     SetFormat(a, (BmpHeader*)b);
 }
@@ -616,7 +616,7 @@ void VQCodec::SetFormatArgs(VQSetFormatArgs *arg1) {
 
 #define NOTHROW throw()
 
-static inline void* alloc_800D96B0(s32 size) {
+static inline void* MovieAlloc(s32 size) {
     gMovieAllocCount++;
     void* ref = AllocHiMem(size);
     return ref;
@@ -655,21 +655,21 @@ s32 VQCodec::SetFormat(s32 unused, BmpHeader* hdr) {
     if (data != NULL) {
         delete (MovieHeapObj*)data;
     }
-    data = (u8*)alloc_800D96B0(size + 0x134);
+    data = (u8*)MovieAlloc(size + 0x134);
     frameCount = 0;
     return 0;
 }
 
 
-s32 MovieValidateFrameFormat(void *unused, void *arg1, s32 unused2) {
+s32 MovieValidateFrameFormat(void *unused, void *args, s32 unused2) {
     BmpHeader *dst;
     BmpHeader *src;
     s32 w;
     s32 h;
     s32 dh;
 
-    src = (BmpHeader *)((VQDecodeArgs *)arg1)->srcFormat;
-    dst = ((VQDecodeArgs *)arg1)->dstFormat;
+    src = (BmpHeader *)((VQDecodeArgs *)args)->srcFormat;
+    dst = ((VQDecodeArgs *)args)->dstFormat;
     w = src->width;
     h = src->height;
 
@@ -713,19 +713,19 @@ s32 MovieValidateFrameFormat(void *unused, void *arg1, s32 unused2) {
 
 /* needs auto_inline off: stops MoviePlayer::Open from inlining VQGetOutputFormat ; no pragma-free source found */
 #pragma auto_inline off
-s32 VQGetOutputFormat(void* arg0, BmpHeader *arg1, BmpHeader *arg2) {
+s32 VQGetOutputFormat(void* unused, BmpHeader *src, BmpHeader *dst) {
     s32 width;
     s32 height;
 
-    if (arg2 == NULL) {
+    if (dst == NULL) {
         return 0x38;
     }
-    memcpy(arg2, arg1, arg1->size);
-    width = arg2->width;
-    height = arg2->height;
-    arg2->bitCount = 0x18;
-    arg2->compression = 0;
-    arg2->sizeImage = width * height * 3;
+    memcpy(dst, src, src->size);
+    width = dst->width;
+    height = dst->height;
+    dst->bitCount = 0x18;
+    dst->compression = 0;
+    dst->sizeImage = width * height * 3;
     return 0;
 }
 #pragma pop
@@ -806,16 +806,16 @@ s32 RingBufWrite(RingBuf *rb, u8 *src, s32 len) {
 }
 
 
-s32 RingBufUsed(RingBuf *arg0) {
+s32 RingBufUsed(RingBuf *rb) {
     s32 tailIdx;
     s32 headIdx;
 
-    headIdx = arg0->head;
-    tailIdx = arg0->tail;
+    headIdx = rb->head;
+    tailIdx = rb->tail;
     if (headIdx >= tailIdx) {
         return headIdx - tailIdx;
     }
-    return arg0->size + (headIdx - tailIdx);
+    return rb->size + (headIdx - tailIdx);
 }
 
 
@@ -828,17 +828,17 @@ typedef struct RingBufHeap {
 } RingBufHeap;
 
 
-static inline MovieHeapObj* newRef_800D9C5C(s32 size) {
+static inline MovieHeapObj* MovieAllocCopy(s32 size) {
     gMovieAllocCount++;
     MovieHeapObj* ref = (MovieHeapObj*)AllocHiMem(size);
     return ref;
 }
 
-extern "C" void RingBufAlloc(RingBufHeap* this_, s32 arg1) {
+extern "C" void RingBufAlloc(RingBufHeap* this_, s32 size) {
     delete this_->data;
     this_->data = 0;
-    this_->size = arg1;
-    this_->data = newRef_800D9C5C(this_->size);
+    this_->size = size;
+    this_->data = MovieAllocCopy(this_->size);
     this_->tail = 0;
     this_->head = 0;
 }
@@ -849,7 +849,7 @@ struct RingBufDataOwner {
     /* 0x00 */ MovieHeapObj* data;
 };
 
-static inline void free_800D9CF4(void* p) throw() {
+static inline void MovieFree(void* p) throw() {
     if (p != NULL) {
         gMovieAllocCount--;
         if (gMovieAllocCount == 0) {
@@ -862,25 +862,25 @@ extern "C" RingBufDataOwner* RingBufDestroy(RingBufDataOwner* this_, s16 flags) 
     if (this_ != NULL) {
         delete this_->data;
         if (flags > 0) {
-            free_800D9CF4(this_);
+            MovieFree(this_);
         }
     }
     return this_;
 }
 
 
-void RingBufInit(RingBuf *arg0) {
-    arg0->size = 0;
-    arg0->data = 0;
-    arg0->tail = 0;
-    arg0->head = 0;
+void RingBufInit(RingBuf *rb) {
+    rb->size = 0;
+    rb->data = 0;
+    rb->tail = 0;
+    rb->head = 0;
 }
 
 
-s32 VQUnpack(void* arg0, u8* arg1, s32 arg2, u8* arg3) {
+s32 VQUnpack(void* unused, u8* src, s32 size, u8* dst) {
     s32 result;
 
-    VQLzDecompress(arg1, arg2, arg3, &result);
+    VQLzDecompress(src, size, dst, &result);
     return result;
 }
 
@@ -978,7 +978,7 @@ void GXSetZMode(s32, s32, s32);
 
 }
 
-static inline void *alloc_800D9FEC(s32 size) {
+static inline void *MovieAllocCopy2(s32 size) {
     void *p;
 
     gMovieAllocCount++;
@@ -986,7 +986,7 @@ static inline void *alloc_800D9FEC(s32 size) {
     return p;
 }
 
-static inline void free_800D9FEC(void *p) throw() {
+static inline void MovieFreeCopy(void *p) throw() {
     if (p != NULL) {
         gMovieAllocCount--;
         if (gMovieAllocCount == 0) {
@@ -1002,7 +1002,7 @@ inline void *operator new[](unsigned long size) {
     return p;
 }
 
-static inline void setup_800D9FEC(u8 *t) {
+static inline void SetupMovieTexDraw(u8 *t) {
     GXColor color;
 
     color.r = 0xFF;
@@ -1021,7 +1021,7 @@ static inline void setup_800D9FEC(u8 *t) {
     GXSetZMode(1, 6, 1);
 }
 
-static inline void updateLock_800D9FEC(MovieAudioState *p) {
+static inline void MovieAudioUpdate(MovieAudioState *p) {
     u32 n;
 
     if (p->active != 0) {
@@ -1062,14 +1062,14 @@ typedef union {
     f32 f32;
     f64 f64;
 } MovieFifo;
-volatile MovieFifo GXWGFifo_800D9FEC : 0xCC008000;
+volatile MovieFifo GXWGFifo : 0xCC008000;
 
-static inline void vertex_800D9FEC(f32 x, f32 y, f32 z, f32 s, f32 t) {
-    GXWGFifo_800D9FEC.f32 = x;
-    GXWGFifo_800D9FEC.f32 = y;
-    GXWGFifo_800D9FEC.f32 = z;
-    GXWGFifo_800D9FEC.f32 = s;
-    GXWGFifo_800D9FEC.f32 = t;
+static inline void MovieVertex(f32 x, f32 y, f32 z, f32 s, f32 t) {
+    GXWGFifo.f32 = x;
+    GXWGFifo.f32 = y;
+    GXWGFifo.f32 = z;
+    GXWGFifo.f32 = s;
+    GXWGFifo.f32 = t;
 }
 
 
@@ -1095,7 +1095,7 @@ const VQMoviePaths gVQMoviePaths = {
 
 #define NOTHROW throw()
 
-static inline void* alloc_800DA60C(s32 size) {
+static inline void* MovieAllocCopy3(s32 size) {
     void* p;
 
     gMovieAllocCount++;
@@ -1112,10 +1112,10 @@ public:
     /* 0x0C */ s32 readPos;
     /* 0x10 */ s32 blockSize;
     /* 0x14 */ u8 active;
-    void* operator new(unsigned long size) { return alloc_800DA60C(size); }
+    void* operator new(unsigned long size) { return MovieAllocCopy3(size); }
     MovieAudioStateObj() {
         unk_0x00 = sndCmd16(0xC000);
-        buffer = (u8*)alloc_800DA60C(0xC000);
+        buffer = (u8*)MovieAllocCopy3(0xC000);
         blockSize = 0;
         readPos = 0;
         pending = 0;
@@ -1132,13 +1132,13 @@ public:
     u8 pad_0x00[0x20];
     virtual void Dtor();
     virtual void SetFormat();
-    virtual void SetFormatArgs(void* arg0, s32 arg1);
+    virtual void SetFormatArgs(void* args, s32 unused);
     virtual void Decode();
-    virtual void DecodeAlt(void* arg0, s32 arg1);
+    virtual void DecodeAlt(void* args, s32 unused);
     virtual void Release();
 };
 
-static inline void free_800DA60C(void* p) NOTHROW {
+static inline void MovieFreeCopy2(void* p) NOTHROW {
     if (p != NULL) {
         gMovieAllocCount--;
         if (gMovieAllocCount == 0) {
@@ -1178,7 +1178,7 @@ MoviePlayer::~MoviePlayer() {
         }
     }
 }
-static inline void readStrh_800DA60C(AviStreamInfo* dst, u8* p) {
+static inline void ReadAviStrh(AviStreamInfo* dst, u8* p) {
     dst->fccType = ReadF32LE(p);
     dst->fccHandler = ReadF32LE(p + 0x4);
     dst->flags = ReadF32LE(p + 0x8);
@@ -1195,7 +1195,7 @@ static inline void readStrh_800DA60C(AviStreamInfo* dst, u8* p) {
     dst->sampleSize = ReadF32LE(p + 0x30);
 }
 
-static inline void readStrf_800DA60C(BmpHeader* dst, u8* p) {
+static inline void ReadAviStrf(BmpHeader* dst, u8* p) {
     dst->size = ReadF32LE(p);
     dst->width = ReadU32LE(p + 0x4);
     dst->height = ReadU32LE(p + 0x8);
@@ -1232,17 +1232,17 @@ u8 MovieParseAviHeader(MoviePlayer* this_, u8* data) {
         return 0;
     }
     p = data + off + 4;
-    readStrh_800DA60C(&this_->videoInfo, p);
+    ReadAviStrh(&this_->videoInfo, p);
     off += ReadF32LE(data + off);
     if (ReadF32LE(data + off + 4) != 0x66727473) {
         return 0;
     }
     hdr = data + (off + 0xC);
-    readStrf_800DA60C(&this_->fileFormat, hdr);
+    ReadAviStrf(&this_->fileFormat, hdr);
     hdr = data + next;
     if (ReadF32LE(hdr) == 0x5453494C && ReadF32LE(hdr + 0x14) == 0x73647561) {
         this_->hasAudio = 1;
-        readStrh_800DA60C(&this_->audioInfo, hdr += 0x14);
+        ReadAviStrh(&this_->audioInfo, hdr += 0x14);
     }
     return 1;
 }
@@ -1354,7 +1354,7 @@ s32 MoviePlayer::Open(char* name) {
 u32 __cvt_fp2unsigned(f32);
 bool MoviePlayer::Update(void* buf, f32 dt) {
     MoviePlayer* this_ = (MoviePlayer*)this;
-    u32 arg1 = (u32)buf;
+    u32 bufAddr = (u32)buf;
     MovieChunk* e;
     CodecVtblView* codec;
     MovieAudioStateObj* newLock;
@@ -1400,13 +1400,13 @@ bool MoviePlayer::Update(void* buf, f32 dt) {
         if (e == NULL) {
             return this_->frameIndex < this_->videoInfo.length;
         }
-        if (arg1 == 0) {
+        if (bufAddr == 0) {
             MovieStreamPopChunk(&this_->stream);
             return true;
         }
         this_->fileFormat.sizeImage = e->videoSize;
         this_->decodeArgs.srcData = e->video;
-        this_->decodeArgs.dstData = (u8*)arg1;
+        this_->decodeArgs.dstData = (u8*)bufAddr;
         codec = (CodecVtblView*)&this_->codec;
         codec->DecodeAlt(&this_->decodeArgs, 0);
         MovieStreamPopChunk(&this_->stream);
@@ -1480,10 +1480,10 @@ extern "C" void PlayVQMovie(char *name)
   }
   ratio = ((f32) height) / ((f32) texHeight);
   size = (gMovieStreamState->fileFormat.width * texHeight) * 2;
-  buf = alloc_800D9FEC(size);
+  buf = MovieAllocCopy2(size);
   memset(buf, 0, size);
   GXInitTexObj(gMovieTexObj, buf, gMovieStreamState->fileFormat.width, texHeight, 4, 1, 1, 0);
-  setup_800D9FEC(gMovieTexObj);
+  SetupMovieTexDraw(gMovieTexObj);
   pads = G3DGetPadStatusBuffer();
   for (int i = 0; i < 4; i++)
   {
@@ -1501,7 +1501,7 @@ extern "C" void PlayVQMovie(char *name)
     }
     if (gMsgBoxShown)
     {
-      setup_800D9FEC(gMovieTexObj);
+      SetupMovieTexDraw(gMovieTexObj);
       gMsgBoxShown = 0;
     }
     sysResetService();
@@ -1510,7 +1510,7 @@ extern "C" void PlayVQMovie(char *name)
       if ((((pads[i].err == 0) && (prev[i].err == 0)) && (pads[i].button != 0)) && (prev[i].button == 0))
       {
         ++done;
-        setup_800D9FEC(gMovieTexObj);
+        SetupMovieTexDraw(gMovieTexObj);
       }
       prev[i] = pads[i];
     }
@@ -1518,15 +1518,15 @@ extern "C" void PlayVQMovie(char *name)
     DCFlushRange(buf, size);
     DEMOSwapBuffers();
     GXBegin(0x90, 0, 6);
-    vertex_800D9FEC(-1.0f, -1.0f, -0.5f, 0.0f, ratio);
-    vertex_800D9FEC(1.0f, -1.0f, -0.5f, 1.0f, ratio);
-    vertex_800D9FEC(1.0f, 1.0f, -0.5f, 1.0f, 0.0f);
-    vertex_800D9FEC(1.0f, 1.0f, -0.5f, 1.0f, 0.0f);
-    vertex_800D9FEC(-1.0f, 1.0f, -0.5f, 0.0f, 0.0f);
-    vertex_800D9FEC(-1.0f, -1.0f, -0.5f, 0.0f, ratio);
+    MovieVertex(-1.0f, -1.0f, -0.5f, 0.0f, ratio);
+    MovieVertex(1.0f, -1.0f, -0.5f, 1.0f, ratio);
+    MovieVertex(1.0f, 1.0f, -0.5f, 1.0f, 0.0f);
+    MovieVertex(1.0f, 1.0f, -0.5f, 1.0f, 0.0f);
+    MovieVertex(-1.0f, 1.0f, -0.5f, 0.0f, 0.0f);
+    MovieVertex(-1.0f, -1.0f, -0.5f, 0.0f, ratio);
     DEMODoneRender();
     GXSetZMode(1, 6, 1);
-    updateLock_800D9FEC(gMovieStreamState->audio);
+    MovieAudioUpdate(gMovieStreamState->audio);
     pbPulseTime();
     now = sSeconds;
     dt = ((f32) (now - last)) / 1000.0f;
@@ -1534,7 +1534,7 @@ extern "C" void PlayVQMovie(char *name)
   }
 
   gMovieStreamState->Close();
-  free_800D9FEC(buf);
+  MovieFreeCopy(buf);
   delete[] gMovieStreamState;
   ResetAllocTot();
 }

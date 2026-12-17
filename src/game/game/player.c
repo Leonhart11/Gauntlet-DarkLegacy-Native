@@ -39,8 +39,8 @@
  * Sections: config/GUNE5D/splits.txt (.text 0x800745D0..0x8008091C, 92
  * functions); get_player_pos at 0x8008091C starts PMOTION.OBJ.
  *
- * Every GC function name except create_player_blits and do_got_it_8007FC80
- * is in the Xbox PLAYER.OBJ list. The GC order differs from the Xbox order:
+ * Every GC function name except create_player_blits is in the Xbox
+ * PLAYER.OBJ list (do_got_it is static there, global here). The GC order differs from the Xbox order:
  * PlayerIncSpeed/Magic/Armor/Fight are in reverse.
  * Xbox PLAYER.OBJ functions without a GC symbol: some are inline helpers
  * here (advance_ok, WriteName, hide_power_meter, def_char_type, UserYes,
@@ -49,7 +49,7 @@
  * rest (CopyPlayer, DropMikey, GetArmor/Fight/Magic/MissileDmg/MissileSpd/
  * Speed, IncAtt, IncLevel, LevelDeltaExp, PlayerProcessFamiliar,
  * PlayerUsePowerup, ReplaceTree, SetDebugNode, clearDebugNode,
- * del_item_blits, do_got_it, drop_keys, end_see_thru, init_player_powerups,
+ * del_item_blits, drop_keys, end_see_thru, init_player_powerups,
  * load_player_atts, save_player_atts, mini_inventory_hide/reset/
  * set_all_blithides/set_alpha/set_blithide/set_selection_info/setup_display,
  * player_find_powerup_from_typemask, player_max_att, player_set_continue,
@@ -97,16 +97,16 @@ static void* quest_blit[4];        /* 0x024 QUEST_ICON blits */
 static u8 hud_pad_034[0x4C0];      /* 0x034 (0x80274ED4) unknown; no code here uses it */
 static char tbuf[0x20];            /* 0x4F4 (0x80275394) sprintf/path scratch */
 
-s32 PlayerAttacking(s32 arg0, s32 arg1) {
-    Player *p = &gPlayers[arg0];
+s32 PlayerAttacking(s32 player, s32 threshold) {
+    Player *p = &gPlayers[player];
     s32 v = p->attack_type;
     if (v >= 0xB) {
         return 1;
     }
-    if (arg1 <= 1 && (v == 2 || v == 5 || v == 0xA)) {
+    if (threshold <= 1 && (v == 2 || v == 5 || v == 0xA)) {
         return 1;
     }
-    if (arg1 <= 0 && p->attack_type > 1) {
+    if (threshold <= 0 && p->attack_type > 1) {
         return 1;
     }
     return 0;
@@ -658,31 +658,31 @@ extern s32 toupper(s32 c);
 extern void strncpy(void *dst, void *src, s32 n);
 
 
-void PlayerUnsetParent(Player *arg0) {
-    arg0->node->mat[3][0] = arg0->pos[0];
-    arg0->node->mat[3][1] = arg0->pos[1];
-    arg0->node->mat[3][2] = arg0->pos[2];
-    MBNodeSetParent((void *)arg0->node, player_root_node);
-    arg0->hud_flags = (s16) (arg0->hud_flags & 0xFFFFFFDF);
-    arg0->damagetype = (s32) (arg0->damagetype & 0xFFFFBFFF);
+void PlayerUnsetParent(Player *p) {
+    p->node->mat[3][0] = p->pos[0];
+    p->node->mat[3][1] = p->pos[1];
+    p->node->mat[3][2] = p->pos[2];
+    MBNodeSetParent((void *)p->node, player_root_node);
+    p->hud_flags = (s16) (p->hud_flags & 0xFFFFFFDF);
+    p->damagetype = (s32) (p->damagetype & 0xFFFFBFFF);
 }
 
 typedef struct {
     f32 x, y, z;
 } Vec3f;
 
-void PlayerUnsetGrabbed(Player *arg0, s32 arg1) {
+void PlayerUnsetGrabbed(Player *p, s32 restorePos) {
     f32 pad[16];
-    if (arg1 == 1) {
-        arg0->pos[0] = arg0->saved_pos[0];
-        arg0->pos[1] = arg0->saved_pos[1];
-        arg0->pos[2] = arg0->saved_pos[2];
+    if (restorePos == 1) {
+        p->pos[0] = p->saved_pos[0];
+        p->pos[1] = p->saved_pos[1];
+        p->pos[2] = p->saved_pos[2];
     }
-    arg0->node->mat[3][0] = arg0->pos[0];
-    arg0->node->mat[3][1] = arg0->pos[1];
-    arg0->node->mat[3][2] = arg0->pos[2];
-    MBNodeSetParent((void *)arg0->node, player_root_node);
-    arg0->hud_flags = (s16) (arg0->hud_flags & 0xFFFFFFDF);
+    p->node->mat[3][0] = p->pos[0];
+    p->node->mat[3][1] = p->pos[1];
+    p->node->mat[3][2] = p->pos[2];
+    MBNodeSetParent((void *)p->node, player_root_node);
+    p->hud_flags = (s16) (p->hud_flags & 0xFFFFFFDF);
 }
 
 
@@ -693,72 +693,72 @@ static inline void Vec3f_Sub(Vec3f *out, Vec3f *a, Vec3f *b) {
 }
 
 
-/* The node is read by offset: with ((Player *)arg0)->node->mat[3][i] PlayerSetParent grows by one instruction (0xE4 -> 0xE8 bytes). */
-static inline void attachToParentAt(u8 *arg0, s32 arg1, f32 *pos) {
-    ((Player *)arg0)->saved_pos[0] = ((Player *)arg0)->pos[0];
-    ((Player *)arg0)->saved_pos[1] = ((Player *)arg0)->pos[1];
-    ((Player *)arg0)->saved_pos[2] = ((Player *)arg0)->pos[2];
-    MBNodeSetParent((void *)((Player *)arg0)->node, (void *)arg1);
-    CopyMat4((f32 *)gIdentityMatrix, *(void **)(arg0 + 0x74));
-    *(f32 *)(*(u8 **)(arg0 + 0x74) + 0x30) = pos[0];
-    *(f32 *)(*(u8 **)(arg0 + 0x74) + 0x34) = pos[1];
-    *(f32 *)(*(u8 **)(arg0 + 0x74) + 0x38) = pos[2];
-    GetObjWorldMat((OBJGRP*)((Player *)arg0)->mat, ((Player *)arg0)->anchor_fwd, ((Player *)arg0)->anchor_pos);
-    ((Player *)arg0)->hud_flags |= 0x20;
+/* The node is read by offset: with ((Player *)obj)->node->mat[3][i] PlayerSetParent grows by one instruction (0xE4 -> 0xE8 bytes). */
+static inline void attachToParentAt(u8 *obj, s32 parent, f32 *pos) {
+    ((Player *)obj)->saved_pos[0] = ((Player *)obj)->pos[0];
+    ((Player *)obj)->saved_pos[1] = ((Player *)obj)->pos[1];
+    ((Player *)obj)->saved_pos[2] = ((Player *)obj)->pos[2];
+    MBNodeSetParent((void *)((Player *)obj)->node, (void *)parent);
+    CopyMat4((f32 *)gIdentityMatrix, *(void **)(obj + 0x74));
+    *(f32 *)(*(u8 **)(obj + 0x74) + 0x30) = pos[0];
+    *(f32 *)(*(u8 **)(obj + 0x74) + 0x34) = pos[1];
+    *(f32 *)(*(u8 **)(obj + 0x74) + 0x38) = pos[2];
+    GetObjWorldMat((OBJGRP*)((Player *)obj)->mat, ((Player *)obj)->anchor_fwd, ((Player *)obj)->anchor_pos);
+    ((Player *)obj)->hud_flags |= 0x20;
 }
 
-void PlayerSetParent(Player *arg0_pl, void *arg1, f32 *arg2) {
-    u8 *arg0 = (u8 *)arg0_pl;
+void PlayerSetParent(Player *player, void *parent, f32 *offset) {
+    u8 *obj = (u8 *)player;
     f32 v[3];
 
-    if (arg2 == NULL) {
-        arg2 = gZeroVector;
+    if (offset == NULL) {
+        offset = gZeroVector;
     }
-    Vec3f_Sub((Vec3f *)v, (Vec3f *)arg2, (Vec3f *)(arg0 + 0x838));
-    attachToParentAt(arg0, (s32)arg1, v);
-    ((Player *)arg0)->damagetype |= 0x4000;
+    Vec3f_Sub((Vec3f *)v, (Vec3f *)offset, (Vec3f *)(obj + 0x838));
+    attachToParentAt(obj, (s32)parent, v);
+    ((Player *)obj)->damagetype |= 0x4000;
 }
 
 
-void PlayerSetGrabbed(Player *arg0_pl, void *arg1, f32 *arg2) {
-    Player *arg0 = arg0_pl;
-    arg0->saved_pos[0] = arg0->pos[0];
-    arg0->saved_pos[1] = arg0->pos[1];
-    arg0->saved_pos[2] = arg0->pos[2];
-    MBNodeSetParent((void *)arg0->node, arg1);
-    CopyMat4((f32 *)gIdentityMatrix, (void *)arg0->node);
-    if (arg2 != NULL) {
-        arg0->node->mat[3][0] = arg2[0];
-        arg0->node->mat[3][1] = arg2[1];
-        arg0->node->mat[3][2] = arg2[2];
+void PlayerSetGrabbed(Player *player, void *parent, f32 *pos) {
+    Player *p = player;
+    p->saved_pos[0] = p->pos[0];
+    p->saved_pos[1] = p->pos[1];
+    p->saved_pos[2] = p->pos[2];
+    MBNodeSetParent((void *)p->node, parent);
+    CopyMat4((f32 *)gIdentityMatrix, (void *)p->node);
+    if (pos != NULL) {
+        p->node->mat[3][0] = pos[0];
+        p->node->mat[3][1] = pos[1];
+        p->node->mat[3][2] = pos[2];
     }
-    GetObjWorldMat((OBJGRP*)arg0->mat, arg0->anchor_fwd, arg0->anchor_pos);
-    arg0->hud_flags |= 0x20;
+    GetObjWorldMat((OBJGRP*)p->mat, p->anchor_fwd, p->anchor_pos);
+    p->hud_flags |= 0x20;
 }
 
 
-void del_player_blits(s32 arg0) {
+void del_player_blits(s32 player) {
     s32 i;
 
     for (i = 0; i < 6; i++) {
-        mbBlitInit3414(frame_blit[arg0][i], 1);
+        mbBlitInit3414(frame_blit[player][i], 1);
     }
     for (i = 0; i < 12; i++) {
-        mbBlitInit3414(rune_blit[arg0][i], 1);
+        mbBlitInit3414(rune_blit[player][i], 1);
     }
     for (i = 0; i < 8; i++) {
-        mbBlitInit3414(crystal_blit[arg0][i], 1);
+        mbBlitInit3414(crystal_blit[player][i], 1);
     }
     for (i = 0; i < 4; i++) {
-        mbBlitInit3414(key_blit[arg0][i], 1);
+        mbBlitInit3414(key_blit[player][i], 1);
     }
-    mbBlitInit3414(hod_blit[arg0], 1);
-    mbBlitInit3414(quest_blit[arg0], 1);
-    mbBlitInit3414(rune13_blit[arg0], 1);
+    mbBlitInit3414(hod_blit[player], 1);
+    mbBlitInit3414(quest_blit[player], 1);
+    mbBlitInit3414(rune13_blit[player], 1);
 }
 
 
-void WritePlayerInfo(s32 arg0) {
+void WritePlayerInfo(s32 player) {
     Player *p;
     s32 i;
     s32 start;
@@ -769,12 +769,12 @@ void WritePlayerInfo(s32 arg0) {
     if ((gGameMode & 0x8000) && attract_exit != 0) {
         return;
     }
-    if (arg0 >= 0 && !(active_player_mask & (1 << arg0))) {
+    if (player >= 0 && !(active_player_mask & (1 << player))) {
         return;
     }
-    if (arg0 >= 0) {
-        start = arg0;
-        end = arg0 + 1;
+    if (player >= 0) {
+        start = player;
+        end = player + 1;
     } else {
         start = 0;
         end = 4;
@@ -804,7 +804,7 @@ void WritePlayerInfo(s32 arg0) {
             break;
         }
     }
-    if (arg0 < 0) {
+    if (player < 0) {
         ShowRuneStones();
         if (it_blit != NULL) {
             MBRemoveBlit(it_blit);
@@ -873,14 +873,14 @@ void show_crystals(Player *p) {
 }
 
 
-static inline s32 BitClear_80074D64(s32 mask, s32 bit) {
+static inline s32 BitIsClear(s32 mask, s32 bit) {
     if (mask & (1 << bit)) {
         return 0;
     }
     return 1;
 }
 
-static inline void ShowObjs_80074D64(void *(*objs)[8], s32 player) {
+static inline void HideBlitRow(void *(*objs)[8], s32 player) {
     s32 j;
     void **row = objs[player];
 
@@ -911,17 +911,17 @@ void ShowRuneStones(void) {
                 if (state == 1 || state == 2 || state == 4 || state == 5) {
                     for (j = 0; j < 8; j++) {
                         if (crystal_blit[i][j] != NULL) {
-                            s32 on = BitClear_80074D64(p->save.stuff[p->character].rune_stones, j);
+                            s32 on = BitIsClear(p->save.stuff[p->character].rune_stones, j);
                             mbBlitInit3414(crystal_blit[i][j], on);
                         }
                     }
                 } else {
-                    ShowObjs_80074D64(crystal_blit, i);
+                    HideBlitRow(crystal_blit, i);
                 }
                 if (!(gGameMode & 0x8000) && (state == 1 || state == 5)) {
                     for (j = 0; j < 12; j++) {
                         if (rune_blit[i][j] != NULL) {
-                            s32 on = BitClear_80074D64(p->shards, j);
+                            s32 on = BitIsClear(p->shards, j);
                             mbBlitInit3414(rune_blit[i][j], on);
                         }
                     }
@@ -952,8 +952,8 @@ static inline void hudShowIcons(void *(*icons)[7], s32 player) {
     }
 }
 
-void write_health_and_items(s32 arg0) {
-    Player *p = &gPlayers[arg0];
+void write_health_and_items(s32 player) {
+    Player *p = &gPlayers[player];
     s32 hide = 0;
     s32 timer = 1;
     s32 color = player_pal[p->class_id];
@@ -963,14 +963,14 @@ void write_health_and_items(s32 arg0) {
     s32 unused[8];
     s32 x;
 
-    mini_inventory_update(arg0);
+    mini_inventory_update(player);
     old = MBSetFontZ(63990.0f);
     if (lbl_80344A28 != 0 || gGameOptions.showpos != 0) {
         hide = 1;
     }
     if (gGameMode == 0x4010 && num_playing_players > 0 && p->state == 0xB && p->motion_state == 1) {
         hide = 1;
-        x = box_lx[arg0] + 6;
+        x = box_lx[player] + 6;
         MBNewTempBlit(button_x_tex, x, 0x14C, 0xE, 0xE);
         MBNewTempBlit(button_tri_tex, x, 0x160, 0xE, 0xE);
         DrawTextKeepScale(x + 0xE, 0x150, 1, 0xFFFFFF, 1.2f, "Wait In Tower");
@@ -979,36 +979,36 @@ void write_health_and_items(s32 arg0) {
     }
     if ((p->state == 5 || p->state == 0xB) && gGameMode != 0x400D && gGameMode != 0x4013 && gGameMode != 0x4017 && hide == 0) {
         hide = 1;
-        setup_player_display(arg0);
+        setup_player_display(player);
         if (p->state == 0xB) {
-            DrawTextKeepScale(-box_cx[arg0], 0x154, 1, color, 1.2f, "IN TOWER");
+            DrawTextKeepScale(-box_cx[player], 0x154, 1, color, 1.2f, "IN TOWER");
         } else {
             hide = 0;
         }
     }
     if (timer != 0 && player_windows_on == 0) {
-        write_gold(arg0, 1);
-        if (frame_blit[arg0][5] != NULL) {
+        write_gold(player, 1);
+        if (frame_blit[player][5] != NULL) {
             if (p->health > 9999.0) {
                 p->health = 9999.0f;
             }
             sprintf(time, "%d", (s32)p->health);
-            DrawText(box_lx[arg0] + 0x74 - DrawNormalText(time, 4, 1.0f), 0x167, 4, player_pal[p->class_id], time);
-            mbBlitInit3414((void *)frame_blit[arg0][5], 0);
+            DrawText(box_lx[player] + 0x74 - DrawNormalText(time, 4, 1.0f), 0x167, 4, player_pal[p->class_id], time);
+            mbBlitInit3414((void *)frame_blit[player][5], 0);
         }
     } else {
-        write_gold(arg0, 0);
-        if (frame_blit[arg0][5] != NULL) {
+        write_gold(player, 0);
+        if (frame_blit[player][5] != NULL) {
             if (p->health > 9999.0) {
                 p->health = 9999.0f;
             }
-            mbBlitInit3414((void *)frame_blit[arg0][5], 1);
+            mbBlitInit3414((void *)frame_blit[player][5], 1);
         }
     }
     switch (p->display_mode) {
     case 6:
         if (hide == 0) {
-            DrawTextKeepScale(-box_cx[arg0], 0x153, 7, color, 0.667f, p->save.name);
+            DrawTextKeepScale(-box_cx[player], 0x153, 7, color, 0.667f, p->save.name);
         }
         break;
     case 1:
@@ -1016,18 +1016,18 @@ void write_health_and_items(s32 arg0) {
         if (gGameOptions.showpos != 0 && p->state == 1) {
             hide = 1;
             if (gGameOptions.showpos == 1) {
-                debug_player_pos(arg0);
+                debug_player_pos(player);
             } else {
-                DrawText(box_lx[arg0] + 8, 0x154, 1, 0xFFFFFF, "XP: %d", p->exp);
+                DrawText(box_lx[player] + 8, 0x154, 1, 0xFFFFFF, "XP: %d", p->exp);
             }
         }
     case 5:
         if (hide == 0) {
-            DrawTextKeepScale(-box_cx[arg0], 0x153, 7, color, 0.667f, p->save.name);
+            DrawTextKeepScale(-box_cx[player], 0x153, 7, color, 0.667f, p->save.name);
         }
         if (lbl_80344A28 != 0 || hide == 0) {
             sprintf(text, "LV %d", p->level);
-            DrawText(-box_cx[arg0], 0x146, 1, 0xFFFFFF, text);
+            DrawText(-box_cx[player], 0x146, 1, 0xFFFFFF, text);
         }
         break;
     case 3:
@@ -1037,45 +1037,45 @@ void write_health_and_items(s32 arg0) {
     }
     if (p->state != 2 && p->display_mode != 0 && player_windows_on == 0) {
         if (p->keys > 0) {
-            mbBlitCvtCoord(MBNewTempBlit(key_blit_idx, box_lx[arg0] + 8, 0x143, -1, -1), 64000.0f);
+            mbBlitCvtCoord(MBNewTempBlit(key_blit_idx, box_lx[player] + 8, 0x143, -1, -1), 64000.0f);
             sprintf(text, "%d", p->keys);
-            DrawTextKeepScale(box_lx[arg0] + 0x1A, 0x147, 4, color, 0.8f, text);
+            DrawTextKeepScale(box_lx[player] + 0x1A, 0x147, 4, color, 0.8f, text);
         }
         if (p->numpotions > 0) {
-            mbBlitCvtCoord(MBNewTempBlit((s32)potion_blit_idx[p->potion_type[p->numpotions - 1]], box_lx[arg0] + 0x66, 0x143, -1, -1), 64000.0f);
+            mbBlitCvtCoord(MBNewTempBlit((s32)potion_blit_idx[p->potion_type[p->numpotions - 1]], box_lx[player] + 0x66, 0x143, -1, -1), 64000.0f);
             sprintf(text, "%d", p->numpotions);
-            DrawTextKeepScale(box_lx[arg0] + 0x5C, 0x147, 4, color, 0.8f, text);
+            DrawTextKeepScale(box_lx[player] + 0x5C, 0x147, 4, color, 0.8f, text);
         }
     }
     if (p->health > 0.0f && gInventoryPanelsShown == 0) {
         if (gGameMode == 0x4010 && p->quest_state != 0 && gCurWorldIdx != 0xD) {
-            mbBlitInit3414((void *)quest_blit[arg0], 0);
+            mbBlitInit3414((void *)quest_blit[player], 0);
         } else {
-            mbBlitInit3414((void *)quest_blit[arg0], 1);
+            mbBlitInit3414((void *)quest_blit[player], 1);
         }
         if ((gGameMode == 0x400F || gGameMode == 0x4010) && (p->shards & 0x1000)) {
-            mbBlitInit3414((void *)hod_blit[arg0], 0);
+            mbBlitInit3414((void *)hod_blit[player], 0);
         } else {
-            mbBlitInit3414((void *)hod_blit[arg0], 1);
+            mbBlitInit3414((void *)hod_blit[player], 1);
         }
         if (gGameMode == 0x4010) {
-            draw_power_meter(arg0);
+            draw_power_meter(player);
         }
     } else {
-        hudShowIcons(pm_blit, arg0);
+        hudShowIcons(pm_blit, player);
     }
     MBSetFontZ(old);
 }
 
 
-void debug_player_pos(s32 arg0) {
+void debug_player_pos(s32 player) {
     s32 unused[4];
     s32 old;
     f32 x;
     f32 y;
     f32 v[4];
     s32 pad;
-    Player *p = &gPlayers[arg0];
+    Player *p = &gPlayers[player];
     char *name;
     name = "NO FLOOR";
 
@@ -1083,21 +1083,21 @@ void debug_player_pos(s32 arg0) {
         text_set_color(0x80FF80);
         get_actual_screen_pos(0, &x, &y, p->col_pos);
         dbgTextFlagA = 1;
-        if ((char *)p->wall_wobj && PlayerControl[arg0].joymag) {
+        if ((char *)p->wall_wobj && PlayerControl[player].joymag) {
             name = (char *)p->wall_wobj;
         } else if ((char *)p->floor_wobj) {
             name = (char *)p->floor_wobj;
         }
         old = MBSetFontFlags(0x40000);
         y = 330.0f;
-        DrawText(box_lx[arg0] + 8, y, 1, 0xFFFFFF, name);
+        DrawText(box_lx[player] + 8, y, 1, 0xFFFFFF, name);
         y += 10.0f;
         sprintf(tbuf, "%.1Lf %.1Lf %.1Lf", p->pos[0], p->pos[1], p->pos[2]);
-        DrawText(box_lx[arg0] + 8, y, 1, 0xFFFFFF, tbuf);
+        DrawText(box_lx[player] + 8, y, 1, 0xFFFFFF, tbuf);
         y += 10.0f;
         MBWorldToScreen(v, p->pos);
         sprintf(tbuf, "%.0Lf %.0Lf", v[0], v[1]);
-        DrawText(box_lx[arg0] + 8, y, 1, 0xFFFFFF, tbuf);
+        DrawText(box_lx[player] + 8, y, 1, 0xFFFFFF, tbuf);
         MBSetFontFlags(old);
     }
 }
@@ -1107,20 +1107,20 @@ typedef struct FrameBlitEntry {
     u32 unk_0x10;
     u8 unk_0x14[0x4];
 } FrameBlitEntry;
-void write_gold(s32 arg0, s32 arg1) {
+void write_gold(s32 player, s32 show) {
     char buf[16];
     void **h = (void **)((FrameBlitEntry *)frame_blit);
     Player *p;
 
-    h += arg0 * 6;
-    p = (Player *)((u8 *)gPlayers + arg0 * 0x335C);
+    h += player * 6;
+    p = (Player *)((u8 *)gPlayers + player * 0x335C);
     if (*(h += 4) != 0) {
         if (p->gold > 99999) {
             p->gold = 99999;
         }
-        if (arg1 != 0) {
+        if (show != 0) {
             sprintf(buf, "%d", p->gold);
-            DrawText(box_lx[arg0] + 0x3C - DrawNormalText(buf, 4, 1.0f), 0x167, 4,
+            DrawText(box_lx[player] + 0x3C - DrawNormalText(buf, 4, 1.0f), 0x167, 4,
                         player_pal[p->class_id], buf);
             mbBlitInit3414((void *)*h, 0);
         } else {
@@ -1271,10 +1271,10 @@ void draw_power_meter(s32 idx) {
 
 
 static inline s32 getStr(char *s) { return (s32)MBOX_FindTexture_Err(s, 0, 1); }
-void setup_player_display(s32 arg0) {
-    Player *p = &gPlayers[arg0];
-    u16 x = box_lx[arg0];
-    s32 type = get_display_mode(arg0);
+void setup_player_display(s32 player) {
+    Player *p = &gPlayers[player];
+    u16 x = box_lx[player];
+    s32 type = get_display_mode(player);
     void *coinBlit;
     s32 idx = p->class_id;
     s32 idx2;
@@ -1285,67 +1285,67 @@ void setup_player_display(s32 arg0) {
     f32 dead0 = (f32)x;
     f32 dead1 = (f32)idx;
 
-    del_player_blits(arg0);
+    del_player_blits(player);
     idx2 = p->character;
     p->display_mode = type;
-    mbInitBlitEntry((void *)frame_blit[arg0][0], getStr("S3"), 0);
-    mbBlitInit3414((void *)frame_blit[arg0][0], 0);
-    mbInitBlitEntry((void *)frame_blit[arg0][1], getStr("S4"), 0);
-    mbBlitInit3414((void *)frame_blit[arg0][1], 0);
+    mbInitBlitEntry((void *)frame_blit[player][0], getStr("S3"), 0);
+    mbBlitInit3414((void *)frame_blit[player][0], 0);
+    mbInitBlitEntry((void *)frame_blit[player][1], getStr("S4"), 0);
+    mbBlitInit3414((void *)frame_blit[player][1], 0);
     if (p->state == 0) {
-        MBBlitSetColor((void *)frame_blit[arg0][1], player_inactive_rgb[idx]);
+        MBBlitSetColor((void *)frame_blit[player][1], player_inactive_rgb[idx]);
     } else {
-        MBBlitSetColor((void *)frame_blit[arg0][1], player_rgb[idx]);
+        MBBlitSetColor((void *)frame_blit[player][1], player_rgb[idx]);
     }
-    mbInitBlitEntry((void *)frame_blit[arg0][2], getStr("S4_FRAME"), 0);
-    mbBlitInit3414((void *)frame_blit[arg0][2], 0);
-    mbInitBlitEntry((void *)frame_blit[arg0][4], getStr("coin"), 0);
-    mbBlitInit3414((void *)frame_blit[arg0][4], 0);
-    mbBlitCalcWidth((void *)frame_blit[arg0][4], x + 6, 0x165, 63990.0f);
-    mbInitBlitEntry((void *)frame_blit[arg0][5], getStr("heart"), 0);
-    mbBlitInit3414((void *)frame_blit[arg0][5], 0);
-    mbBlitCalcWidth((void *)frame_blit[arg0][5], x + 0x3D, 0x165, 63990.0f);
+    mbInitBlitEntry((void *)frame_blit[player][2], getStr("S4_FRAME"), 0);
+    mbBlitInit3414((void *)frame_blit[player][2], 0);
+    mbInitBlitEntry((void *)frame_blit[player][4], getStr("coin"), 0);
+    mbBlitInit3414((void *)frame_blit[player][4], 0);
+    mbBlitCalcWidth((void *)frame_blit[player][4], x + 6, 0x165, 63990.0f);
+    mbInitBlitEntry((void *)frame_blit[player][5], getStr("heart"), 0);
+    mbBlitInit3414((void *)frame_blit[player][5], 0);
+    mbBlitCalcWidth((void *)frame_blit[player][5], x + 0x3D, 0x165, 63990.0f);
     switch (type) {
     case 0:
     case 3:
-        mbBlitInit3414((void *)frame_blit[arg0][4], 1);
-        mbBlitInit3414((void *)frame_blit[arg0][5], 1);
+        mbBlitInit3414((void *)frame_blit[player][4], 1);
+        mbBlitInit3414((void *)frame_blit[player][5], 1);
         break;
     case 6:
         idx2 = p->respawn_char;
     case 1:
     case 2:
     case 5:
-        coinBlit = frame_blit[arg0][4];
+        coinBlit = frame_blit[player][4];
         mbBlitInit3414((void *)coinBlit, 0);
-        mbBlitInit3414((void *)frame_blit[arg0][5], 0);
+        mbBlitInit3414((void *)frame_blit[player][5], 0);
         sprintf(buf, "BK_RUNE_STONE_02");
-        mbInitBlitEntry((void *)frame_blit[arg0][0], (u32)MBOX_FindTexture_Sub(buf, 0, 0, 0, 1), 0);
+        mbInitBlitEntry((void *)frame_blit[player][0], (u32)MBOX_FindTexture_Sub(buf, 0, 0, 0, 1), 0);
         sprintf(buf, "S4_%s", player_desc_uc[idx2]);
-        mbInitBlitEntry((void *)frame_blit[arg0][1], getStr(buf), 0);
+        mbInitBlitEntry((void *)frame_blit[player][1], getStr(buf), 0);
         if (!(gGameMode & 0x8000)) {
             for (i = 0; i < 12; i++) {
                 s32 hide = (p->shards & (1 << i)) ? 0 : 1;
-                mbBlitInit3414((void *)rune_blit[arg0][i], hide);
+                mbBlitInit3414((void *)rune_blit[player][i], hide);
             }
         }
-        if (active_player_mask & (1 << arg0)) {
-            mbBlitInit3414((void *)rune13_blit[arg0], 0);
+        if (active_player_mask & (1 << player)) {
+            mbBlitInit3414((void *)rune13_blit[player], 0);
         }
-        mbInitBlitEntry((void *)quest_blit[arg0], (u32)MBOX_FindTexture_Err("QUEST_ICON", 0, 0), 0);
+        mbInitBlitEntry((void *)quest_blit[player], (u32)MBOX_FindTexture_Err("QUEST_ICON", 0, 0), 0);
         break;
     }
     if (gGameMode == 0x400B || gGameMode == 0x4012) {
-        mbBlitUpdateEntry((void *)frame_blit[arg0][0], -1, 0x4010);
-        mbBlitUpdateEntry((void *)frame_blit[arg0][2], -1, 0x4010);
+        mbBlitUpdateEntry((void *)frame_blit[player][0], -1, 0x4010);
+        mbBlitUpdateEntry((void *)frame_blit[player][2], -1, 0x4010);
     } else {
-        mbBlitUpdateEntry((void *)frame_blit[arg0][0], -0x4011, 0);
-        mbBlitUpdateEntry((void *)frame_blit[arg0][2], -0x4011, 0);
+        mbBlitUpdateEntry((void *)frame_blit[player][0], -0x4011, 0);
+        mbBlitUpdateEntry((void *)frame_blit[player][2], -0x4011, 0);
     }
 }
 
-s32 get_display_mode(s32 arg0) {
-    Player *p = (Player *)((u8 *)gPlayers + arg0 * 0x335C);
+s32 get_display_mode(s32 player) {
+    Player *p = (Player *)((u8 *)gPlayers + player * 0x335C);
 
     switch (p->state) {
     case 1:
@@ -2224,7 +2224,7 @@ s32 do_players(void) {
             camreset_mode = 0;
         }
         WritePlayerInfo(-1);
-        do_got_it_8007FC80();
+        do_got_it();
         AudioAmbientUpdate();
     }
     return loaded;
@@ -2237,38 +2237,38 @@ static inline f32 fabsf_inline(f32 x) {
     return x;
 }
 
-void PlayerProcessScale(Player *arg0) {
+void PlayerProcessScale(Player *p) {
     f32 rate;
 
-    if (0.0 != arg0->ambientadd) {
-        rate = arg0->ambientadd;
-        arg0->ambientadd *= 0.9;
-        if (fabsf_inline(arg0->ambientadd) < 0.05) {
-            rate = arg0->ambientadd = 0.0f;
+    if (0.0 != p->ambientadd) {
+        rate = p->ambientadd;
+        p->ambientadd *= 0.9;
+        if (fabsf_inline(p->ambientadd) < 0.05) {
+            rate = p->ambientadd = 0.0f;
         }
-        MBTreeSetAmbientAdd((void *)arg0->node, (s32)(255.0 * rate), 1);
+        MBTreeSetAmbientAdd((void *)p->node, (s32)(255.0 * rate), 1);
     }
-    if (arg0->skinfx.nframes > 0.0f) {
-        arg0->skinfx_on = 1;
-    } else if (arg0->skinfx_on != 0) {
-        arg0->skinfx_on = 0;
+    if (p->skinfx.nframes > 0.0f) {
+        p->skinfx_on = 1;
+    } else if (p->skinfx_on != 0) {
+        p->skinfx_on = 0;
     }
-    if (ProcessSkinFX(&arg0->skinfx, arg0->node, 0) == 0 && arg0->node->texchangeidx <= -2) {
-        MBTreeSetAltTex((void *)arg0->node, -1, 0, 1);
-        MBTreeSetAmbientAdd((void *)arg0->node, 0, 1);
+    if (ProcessSkinFX(&p->skinfx, p->node, 0) == 0 && p->node->texchangeidx <= -2) {
+        MBTreeSetAltTex((void *)p->node, -1, 0, 1);
+        MBTreeSetAmbientAdd((void *)p->node, 0, 1);
     }
 }
 
 
-BOOL PlayerSelecting(s32 arg0) {
-    if (gPlayers[arg0].state == 2 || gPlayers[arg0].state == 3) {
+BOOL PlayerSelecting(s32 player) {
+    if (gPlayers[player].state == 2 || gPlayers[player].state == 3) {
         return TRUE;
     }
     return FALSE;
 }
 
 
-void do_exit(Player *arg0, s32 arg1) {
+void do_exit(Player *p, s32 exitLevel) {
     f32 x;
     f32 y;
     f32 z;
@@ -2278,68 +2278,68 @@ void do_exit(Player *arg0, s32 arg1) {
     if (FireScrollActive() != 0) {
         return;
     }
-    if (arg0->timer_exit == 0 && arg1 != 0) {
-        arg0->timer_exit = level_exit_code != 0 ? 0 : 50;
+    if (p->timer_exit == 0 && exitLevel != 0) {
+        p->timer_exit = level_exit_code != 0 ? 0 : 50;
         if (wave_end_state == 0) {
-            AudioPlayerExit(arg0->pos);
+            AudioPlayerExit(p->pos);
             DoWaveEndAudio();
             wave_end_state = 1;
         }
-        arg0->exit_y = arg0->floor_base;
+        p->exit_y = p->floor_base;
         if (level_exit_code >= 0x10000) {
-            arg0->exit_dest = level_exit_code - 0x10000;
+            p->exit_dest = level_exit_code - 0x10000;
         } else if (level_exit_code >= 13) {
-            arg0->exit_dest = gRecordWorldLevel;
+            p->exit_dest = gRecordWorldLevel;
         } else if (level_exit_code >= 12) {
-            arg0->exit_dest = sWorldDataConst;
+            p->exit_dest = sWorldDataConst;
         } else if (level_exit_code >= 3) {
-            arg0->exit_dest = (u8)(level_exit_code - 3) | 0xC00;
+            p->exit_dest = (u8)(level_exit_code - 3) | 0xC00;
         } else if (level_exit_code == 2) {
-            if (arg1 < 0) {
-                arg0->exit_dest = sLastWorldLevel;
+            if (exitLevel < 0) {
+                p->exit_dest = sLastWorldLevel;
             } else {
-                arg0->exit_dest = arg1;
+                p->exit_dest = exitLevel;
             }
         } else if (level_exit_code == 1) {
-            if (arg1 < 0) {
-                arg0->exit_dest = NextWorldLevel(1);
+            if (exitLevel < 0) {
+                p->exit_dest = NextWorldLevel(1);
             } else {
-                arg0->exit_dest = arg1;
+                p->exit_dest = exitLevel;
             }
         } else if (level_exit_code == -1) {
-            if (arg1 < 0) {
-                arg0->exit_dest = PrevWorldLevel(1);
+            if (exitLevel < 0) {
+                p->exit_dest = PrevWorldLevel(1);
             } else {
-                arg0->exit_dest = arg1;
+                p->exit_dest = exitLevel;
             }
         } else {
-            arg0->exit_dest = arg1;
+            p->exit_dest = exitLevel;
         }
-        SetSkinFX(&arg0->skinfx, gDeathLightFx, 10, 1, 0.4f);
+        SetSkinFX(&p->skinfx, gDeathLightFx, 10, 1, 0.4f);
     }
-    if ((arg0->timer_exit -= gFrameTicks) <= 0) {
-        arg0->timer_exit = 0;
-        if (arg0->state != 5) {
-            arg0->state = 5;
-            del_target((u8 *)arg0 + 0x14);
+    if ((p->timer_exit -= gFrameTicks) <= 0) {
+        p->timer_exit = 0;
+        if (p->state != 5) {
+            p->state = 5;
+            del_target((u8 *)p + 0x14);
         }
-    } else if (1.0 + (2.0 * arg0->col_height + arg0->pos[1]) > arg0->exit_y) {
+    } else if (1.0 + (2.0 * p->col_height + p->pos[1]) > p->exit_y) {
         z = x = 0.0f;
         y = (-0.12f);
         x *= gFrameTicks;
         y *= gFrameTicks;
         z *= gFrameTicks;
-        pos = arg0->pos;
+        pos = p->pos;
         pos[0] += x;
         pos[1] += y;
         pos[2] += z;
-        YawMat3(arg0->mat, 9.424777962 * gClockFrameStep);
-        arg0->hud_flags |= 1;
+        YawMat3(p->mat, 9.424777962 * gClockFrameStep);
+        p->hud_flags |= 1;
     }
 }
 
 
-s32 do_weakening(Player *obj, s32 arg1) {
+s32 do_weakening(Player *obj, s32 isIt) {
     s32 id = obj->index;
 
     if (obj->weakening_period != 0 && obj->state == 1 && !(gControllerButtons & 4) && gCurWorldIdx != 0xC) {
@@ -2350,7 +2350,7 @@ s32 do_weakening(Player *obj, s32 arg1) {
     if (obj->health < 1.0) {
         return -1;
     }
-    if (arg1 != 0 && obj->health <= 200.0f) {
+    if (isIt != 0 && obj->health <= 200.0f) {
         if ((obj->heartbeat_timer -= gFrameTicks) <= 0) {
             if (gCurWorldIdx != 0xD && !(obj->shield_flags & 0x110000)) {
                 AudioHeartBeat(id);
@@ -2418,14 +2418,14 @@ s32 PlayerOnMovingObject(void) {
     return 0;
 }
 
-BOOL OtherPlayerOnOtherMovingObject(s32 arg0, WorldObj *arg1) {
+BOOL OtherPlayerOnOtherMovingObject(s32 player, WorldObj *wobj) {
     s32 i;
 
     for (i = 0; i < 4; i++) {
         Player *p = (gPlayers + i);
-        if (i != arg0 && p->state == 1) {
+        if (i != player && p->state == 1) {
             WorldObj *obj = p->floor_wobj;
-            if (obj != NULL && obj != arg1 && obj->nodeptr != NULL && (obj->flags & 0x4000)) {
+            if (obj != NULL && obj != wobj && obj->nodeptr != NULL && (obj->flags & 0x4000)) {
                 return TRUE;
             }
         }
@@ -2486,26 +2486,26 @@ void do_heal_players(f32 amount, Player *p, f32 (*mtx)[4]) {
     }
 }
 
-s32 heal_player(Player *arg0_pl, f32 amount) {
-    Player *arg0 = (Player *)((u8 *)arg0_pl);
-    f32 max = 100.0 * (arg0->level - 1) + 500.0;
+s32 heal_player(Player *player, f32 amount) {
+    Player *p = (Player *)((u8 *)player);
+    f32 max = 100.0 * (p->level - 1) + 500.0;
 
     if (max > 9999.0f) {
         max = 9999.0f;
     }
-    if (amount > 0.0f && arg0->health >= max) {
+    if (amount > 0.0f && p->health >= max) {
         return 0;
     }
-    arg0->health += amount;
-    if (arg0->health > max) {
-        arg0->health = max;
+    p->health += amount;
+    if (p->health > max) {
+        p->health = max;
         return 1;
     }
     return 2;
 }
 
-f32 player_max_health(Player *arg0) {
-    s32 n = arg0->level - 1;
+f32 player_max_health(Player *p) {
+    s32 n = p->level - 1;
     f32 max = 100.0 * n + 500.0;
 
     if (max > 9999.0f) {
@@ -2519,8 +2519,8 @@ static inline f32 dirYaw(f32 x, f32 z) {
     return atan2(x, z);
 }
 
-#define WRAP_ANGLE_800785CC(a) (((a) > 3.141592654) ? (a) - 6.283185308 : ((a) <= (-3.141592654)) ? 6.283185308 + (a) : (a))
-#define CLAMP_800785CC(x) (((x) < 0.333) ? 0.333 : ((x) > 1.0) ? 1.0 : (x))
+#define WRAP_ANGLE(a) (((a) > 3.141592654) ? (a) - 6.283185308 : ((a) <= (-3.141592654)) ? 6.283185308 + (a) : (a))
+#define CLAMP_BLOCK(x) (((x) < 0.333) ? 0.333 : ((x) > 1.0) ? 1.0 : (x))
 
 static inline s32 canBeDamaged(Player *p) {
     if ((p->action >= 0x58 && p->action <= 0x5A) || p->attack_type >= 0xB || (p->hud_flags & 0x10) || p->grab_partner != NULL) {
@@ -2583,7 +2583,7 @@ s32 damage_player(s32 idx, f32 damage, s32 type, s32 flags, f32 *dir) {
             if (p->hud_flags & 0x200) {
                 if (dir != NULL) {
                     f32 a = dirYaw(dir[0], dir[2]) - p->move_yaw;
-                    a = WRAP_ANGLE_800785CC(a);
+                    a = WRAP_ANGLE(a);
                     if (a > 1.570796327 && a < (-1.570796327)) {
                         reduced = 0.0f;
                     } else {
@@ -2600,7 +2600,7 @@ s32 damage_player(s32 idx, f32 damage, s32 type, s32 flags, f32 *dir) {
             if (damage - reduced > 2.0 && p->timer_block <= 0) {
                 s32 frames;
                 f32 x = 0.01 * reduced;
-                d = CLAMP_800785CC(x);
+                d = CLAMP_BLOCK(x);
                 StartBlockFX(p->index, d);
                 frames = (s16)(60.0 * d);
                 p->timer_block = frames;
@@ -2745,11 +2745,11 @@ s32 damage_player(s32 idx, f32 damage, s32 type, s32 flags, f32 *dir) {
     return result;
 }
 
-s32 player_can_be_damaged(Player *arg0) {
+s32 player_can_be_damaged(Player *p) {
     s32 curAction;
 
-    curAction = arg0->action;
-    if (((curAction >= 0x58) && (curAction <= 0x5A)) || (arg0->attack_type >= 0xB) || (arg0->hud_flags & 0x10) || ((u32) (u32)arg0->grab_partner != 0U)) {
+    curAction = p->action;
+    if (((curAction >= 0x58) && (curAction <= 0x5A)) || (p->attack_type >= 0xB) || (p->hud_flags & 0x10) || ((u32) (u32)p->grab_partner != 0U)) {
         return 0;
     }
     return 1;
@@ -2995,32 +2995,32 @@ static inline void clearPowerupsAbort(Player* p) {
     }
 }
 
-void abort_player(s32 arg0) {
-    Player* p = &gPlayers[arg0];
+void abort_player(s32 player) {
+    Player* p = &gPlayers[player];
     f32 mtx[16];
 
     p->intower = 0;
     p->state = 0;
     p->motion_state = 0;
     p->motion_state_save = 0;
-    controls_remove_active_player(arg0);
+    controls_remove_active_player(player);
     p->respawn_timer = 0xB4;
     if (p->node != 0) {
         del_target((void *)p->mat);
-        if (gSeeThruAtree[arg0].root != NULL) {
-            AtreeDelete(&gSeeThruAtree[arg0]);
+        if (gSeeThruAtree[player].root != NULL) {
+            AtreeDelete(&gSeeThruAtree[player]);
         }
-        MBTreeSetFlags((void *)((s32 *)gSeeThruObj)[arg0], 1, 0);
-        if (gSeeThruItem[arg0] != NULL && gSeeThruItem[arg0]->objgrp.node != NULL) {
-            MBNodeSetParent(gSeeThruItem[arg0]->objgrp.node, (mbnode *)gSeeThruItemParent[arg0]);
-            MBTreeSetAlpha(gSeeThruItem[arg0]->objgrp.node, 0, 1);
-            CopyMat3(gSeeThruSavedNode[arg0]->mat[0], gSeeThruItem[arg0]->objgrp.node->mat[0]);
-            gSeeThruItem[arg0]->objgrp.node->mat[3][0] = gSeeThruSavedNode[arg0]->mat[3][0];
-            gSeeThruItem[arg0]->objgrp.node->mat[3][1] = gSeeThruSavedNode[arg0]->mat[3][1];
-            gSeeThruItem[arg0]->objgrp.node->mat[3][2] = gSeeThruSavedNode[arg0]->mat[3][2];
+        MBTreeSetFlags((void *)((s32 *)gSeeThruObj)[player], 1, 0);
+        if (gSeeThruItem[player] != NULL && gSeeThruItem[player]->objgrp.node != NULL) {
+            MBNodeSetParent(gSeeThruItem[player]->objgrp.node, (mbnode *)gSeeThruItemParent[player]);
+            MBTreeSetAlpha(gSeeThruItem[player]->objgrp.node, 0, 1);
+            CopyMat3(gSeeThruSavedNode[player]->mat[0], gSeeThruItem[player]->objgrp.node->mat[0]);
+            gSeeThruItem[player]->objgrp.node->mat[3][0] = gSeeThruSavedNode[player]->mat[3][0];
+            gSeeThruItem[player]->objgrp.node->mat[3][1] = gSeeThruSavedNode[player]->mat[3][1];
+            gSeeThruItem[player]->objgrp.node->mat[3][2] = gSeeThruSavedNode[player]->mat[3][2];
         }
-        gSeeThruItem[arg0] = NULL;
-        clearPlayerGotItsAbort(arg0);
+        gSeeThruItem[player] = NULL;
+        clearPlayerGotItsAbort(player);
         if (p->keys > 0 && gCurWorldIdx != 13) {
             CopyMat4((void *)gIdentityMatrix, mtx);
             copyVec3Abort(&mtx[12], gDefaultPlayerPosition);
@@ -3034,35 +3034,35 @@ void abort_player(s32 arg0) {
             }
         }
         p->keys = 0;
-        remove_player_geo(arg0);
+        remove_player_geo(player);
         AudioPlayEvt102();
         clearPowerupsAbort(p);
         p->npowerups = 0;
         p->flags = 0;
     }
     if (gGameMode & 0x4000) {
-        setup_player_display(arg0);
-        hide_power_meter(arg0);
+        setup_player_display(player);
+        hide_power_meter(player);
     }
-    clear_player(arg0, 1);
+    clear_player(player, 1);
 }
 
 
-void GetPlayerColPos(s32 arg0, f32 *arg1) {
-    arg1[0] = gPlayers[arg0].effectpos[0];
-    arg1[1] = gPlayers[arg0].effectpos[1];
-    arg1[2] = gPlayers[arg0].effectpos[2];
+void GetPlayerColPos(s32 player, f32 *out) {
+    out[0] = gPlayers[player].effectpos[0];
+    out[1] = gPlayers[player].effectpos[1];
+    out[2] = gPlayers[player].effectpos[2];
 }
 
-void GetPlayerPos(s32 arg0, f32 *arg1) {
-    arg1[0] = gPlayers[arg0].pos[0];
-    arg1[1] = gPlayers[arg0].pos[1];
-    arg1[2] = gPlayers[arg0].pos[2];
+void GetPlayerPos(s32 player, f32 *out) {
+    out[0] = gPlayers[player].pos[0];
+    out[1] = gPlayers[player].pos[1];
+    out[2] = gPlayers[player].pos[2];
 }
 
 
-void remove_player_geo(s32 arg0) {
-    Player *p = (Player *)((u8 *)gPlayers + arg0 * 0x335C);
+void remove_player_geo(s32 player) {
+    Player *p = (Player *)((u8 *)gPlayers + player * 0x335C);
 
     if (p->hand_node != NULL) {
         MBPsysSetDebugNode((u32)p->hand_node, 1);
@@ -3132,7 +3132,7 @@ void remove_player_geo(s32 arg0) {
             MBNodeSetParent(p->node->child->next, p->node->parent);
         }
     }
-    SfxDeleteParented((void *)p->node, 1, arg0);
+    SfxDeleteParented((void *)p->node, 1, player);
     AtreeDelete(&p->atree);
     if (p->node != NULL) {
         if (p->node != NULL && p->node->child != NULL) {
@@ -3143,7 +3143,7 @@ void remove_player_geo(s32 arg0) {
     }
     MBRemoveNode(p->shadow, 0);
     p->shadow = NULL;
-    ClearPlyrData(arg0);
+    ClearPlyrData(player);
 }
 
 
@@ -3164,32 +3164,32 @@ static inline void reloadPlayerGeo(s32 idx) {
     }
 }
 
-void change_player(s32 arg0, s32 arg1) {
-    Player *p = (gPlayers + arg0);
+void change_player(s32 player, s32 character) {
+    Player *p = (gPlayers + player);
 
     player_store_in_save(p);
-    if (arg1 == 0x10) {
-        arg1 = 2;
+    if (character == 0x10) {
+        character = 2;
         p->hidden_code = player_sumner_desc;
     } else {
         p->hidden_code = NULL;
     }
-    setPlayerCharacter(p, arg1);
-    LoadPlyrData(arg0, arg1, 0);
-    player_get_from_save(p, arg1);
-    reloadPlayerGeo(arg0);
+    setPlayerCharacter(p, character);
+    LoadPlyrData(player, character, 0);
+    player_get_from_save(p, character);
+    reloadPlayerGeo(player);
 }
 
 
-void new_player(s32 arg0) {
-    Player *p = (gPlayers + arg0);
+void new_player(s32 player) {
+    Player *p = (gPlayers + player);
 
-    clear_player(arg0, 1);
+    clear_player(player, 1);
     p->state = 2;
     p->motion_state = 0;
     p->save.saved = -1;
     p->sel_file_cursor = -1;
-    sel_set_inactive(arg0);
+    sel_set_inactive(player);
 }
 
 
@@ -3236,8 +3236,8 @@ static inline void resetClassAtts(Player *p) {
     PlayerUpdateAtts(p, type, 0);
 }
 
-void clear_player(s32 arg0, s32 arg1) {
-    Player *p = &gPlayers[arg0];
+void clear_player(s32 player, s32 wipeSave) {
+    Player *p = &gPlayers[player];
     s32 i;
 
     p->numpotions = 0;
@@ -3269,7 +3269,7 @@ void clear_player(s32 arg0, s32 arg1) {
     p->power_level = 0.0f;
     p->world_name_len = 0;
     p->intower = 0;
-    if (arg1 != 0) {
+    if (wipeSave != 0) {
         memset(&p->save, 0, sizeof(PlayerSave));
         memset(&p->save_backup, 0, sizeof(PlayerSave));
         p->state = 0;
@@ -3280,18 +3280,18 @@ void clear_player(s32 arg0, s32 arg1) {
 }
 
 
-s32 activate_player(s32 arg0) {
-    Player *p = &gPlayers[arg0];
+s32 activate_player(s32 player) {
+    Player *p = &gPlayers[player];
     s32 i;
 
     p->state = 1;
-    p->exit_dest = other_players_next_level(arg0);
-    del_player_blits(arg0);
-    LoadPlyrData(arg0, gPlayers[arg0].character, 1);
+    p->exit_dest = other_players_next_level(player);
+    del_player_blits(player);
+    LoadPlyrData(player, gPlayers[player].character, 1);
     if (gGameMode != 0x4010) {
         return 1;
     }
-    load_player(arg0);
+    load_player(player);
     if (level_intro_state == 0) {
         PlayerAddPowerup(p, 9, 4, 0.0f, 5.0f);
     }
@@ -3312,9 +3312,9 @@ s32 activate_player(s32 arg0) {
     if (exit_progress < 10 && gGameMode != 0x400B && gGameMode != 0x400D) {
         add_target(p->mat);
     } else {
-        MBTreeSetFlags((void *)gPlayers[arg0].node, 2, 0);
+        MBTreeSetFlags((void *)gPlayers[player].node, 2, 0);
     }
-    PlayerControl[arg0].edges &= ~0x40000;
+    PlayerControl[player].edges &= ~0x40000;
     return 1;
 }
 
@@ -3481,12 +3481,12 @@ void load_player(s32 i) {
 }
 
 
-s32 PlayerLoadSaveFile(s32 arg0, s32 arg1) {
-    Player *p = &gPlayers[arg0];
+s32 PlayerLoadSaveFile(s32 player, s32 file) {
+    Player *p = &gPlayers[player];
     s32 ret;
     s32 size = 0x1434;
     s32 i;
-    p->sel_file_cursor = arg1;
+    p->sel_file_cursor = file;
     do {
         ret = saveLoad(p->sel_card_chan, p->sel_card_slot, p->sel_file_cursor, (SaveFileBlock *)&p->save, &size);
         if (ret == 0 && !memCardErrorPrompt("Game load failed !!")) {
@@ -3502,16 +3502,16 @@ s32 PlayerLoadSaveFile(s32 arg0, s32 arg1) {
     for (i = 0; i < 0x100; i++) {
         p->save.help_disp[i] &= 0xF0;
     }
-    change_player(arg0, p->character);
+    change_player(player, p->character);
     return ret;
 }
 
-s32 PlayerWriteSaveFile(s32 arg0, s32 arg1) {
+s32 PlayerWriteSaveFile(s32 player, s32 file) {
     Player *p;
     s32 ret;
 
-    p = (Player *)((u8 *)gPlayers + arg0 * 0x335C);
-    p->sel_file_cursor = arg1;
+    p = (Player *)((u8 *)gPlayers + player * 0x335C);
+    p->sel_file_cursor = file;
     player_store_in_save((void *)p);
     do {
         ret = saveSave(p->sel_card_chan, p->sel_card_slot, p->sel_file_cursor, (SaveFileBlock *)&p->save, 0x1434);
@@ -3550,8 +3550,8 @@ void PlayersRestoreHealth(void) {
 }
 
 
-void PlayerRestoreState(s32 arg0) {
-    Player *p = (gPlayers + arg0);
+void PlayerRestoreState(s32 player) {
+    Player *p = (gPlayers + player);
     f32 f;
 
     if (p->character == 2 && p->hidden_code == player_sumner_desc) {
@@ -3567,14 +3567,14 @@ void PlayerRestoreState(s32 arg0) {
 }
 
 
-void PlayerSaveState(s32 arg0, s32 arg1) {
-    Player *p = (gPlayers + arg0);
+void PlayerSaveState(s32 player, s32 backup) {
+    Player *p = (gPlayers + player);
 
     if (p->character == 2 && p->hidden_code == player_sumner_desc) {
         return;
     }
     player_store_in_save(p);
-    if (arg1 != 0 && !(gCurWorldIdx == 5 && gCurLevelIdx == 1) && !(gCurWorldIdx == 6 && gCurLevelIdx == 1)) {
+    if (backup != 0 && !(gCurWorldIdx == 5 && gCurLevelIdx == 1) && !(gCurWorldIdx == 6 && gCurLevelIdx == 1)) {
         p->save_backup = p->save;
     }
     p->save.saved = 0;
@@ -3636,7 +3636,7 @@ static inline void setupSumnerMaxStats(Player *p) {
     p->flags = 0;
 }
 
-void player_get_from_save(Player *p, s32 arg1) {
+void player_get_from_save(Player *p, s32 character) {
     s32 idx;
 
     idx = p->index;
@@ -3644,28 +3644,28 @@ void player_get_from_save(Player *p, s32 arg1) {
         setupSumnerMaxStats(p);
         return;
     }
-    if (arg1 < 0) {
-        arg1 = p->save.last_alttype;
+    if (character < 0) {
+        character = p->save.last_alttype;
     }
-    p->character = arg1;
+    p->character = character;
     p->class_id = p->save.last_color;
     loadClassProgress(p, p->character);
-    p->gold = p->save.stuff[arg1].gold;
-    p->numpotions = p->save.stuff[arg1].potions;
-    p->keys = p->save.stuff[arg1].keys;
-    p->runes = p->save.stuff[arg1].rune_stones;
-    p->shards = p->save.stuff[arg1].rune_stones2;
-    if (0.0f == p->save.atts[arg1].health) {
+    p->gold = p->save.stuff[character].gold;
+    p->numpotions = p->save.stuff[character].potions;
+    p->keys = p->save.stuff[character].keys;
+    p->runes = p->save.stuff[character].rune_stones;
+    p->shards = p->save.stuff[character].rune_stones2;
+    if (0.0f == p->save.atts[character].health) {
         clear_player(p->index, 0);
     }
-    p->character = arg1;
-    p->char_type = arg1;
+    p->character = character;
+    p->char_type = character;
     if (p->char_type >= 8) {
         p->char_type -= 8;
     }
-    PlayerUpdateAtts(p, arg1, 0);
-    memcpy(p->powerup, p->save.stuff[arg1].powerups, 0xB0);
-    p->npowerups = p->save.stuff[arg1].npowerups;
+    PlayerUpdateAtts(p, character, 0);
+    memcpy(p->powerup, p->save.stuff[character].powerups, 0xB0);
+    p->npowerups = p->save.stuff[character].npowerups;
     p->atts_damagetype = 0;
     p->shield_flags = 0;
     p->flags = 0;
@@ -3742,16 +3742,16 @@ void player_store_in_save(Player *p) {
 }
 
 
-void player_save_controls(s32 arg0) {
-    Player *p = ((Player *)gPlayers + (arg0));
-    p->save.control_scheme = PlayerControl[arg0].scheme;
-    p->save.control_rumble = PlayerControl[arg0].rumble;
-    p->save.control_autoattack = PlayerControl[arg0].autoattack;
-    p->save.control_autoaim = PlayerControl[arg0].autoaim;
-    p->save_backup.control_scheme = PlayerControl[arg0].scheme;
-    p->save_backup.control_rumble = PlayerControl[arg0].rumble;
-    p->save_backup.control_autoattack = PlayerControl[arg0].autoattack;
-    p->save_backup.control_autoaim = PlayerControl[arg0].autoaim;
+void player_save_controls(s32 player) {
+    Player *p = ((Player *)gPlayers + (player));
+    p->save.control_scheme = PlayerControl[player].scheme;
+    p->save.control_rumble = PlayerControl[player].rumble;
+    p->save.control_autoattack = PlayerControl[player].autoattack;
+    p->save.control_autoaim = PlayerControl[player].autoaim;
+    p->save_backup.control_scheme = PlayerControl[player].scheme;
+    p->save_backup.control_rumble = PlayerControl[player].rumble;
+    p->save_backup.control_autoattack = PlayerControl[player].autoattack;
+    p->save_backup.control_autoaim = PlayerControl[player].autoaim;
 }
 
 typedef struct StatRange {
@@ -3786,7 +3786,7 @@ void check_player_atts(Player *p) {
     }
 }
 
-void set_player_default_atts(s32 *arg0) {
+void set_player_default_atts(s32 *p) {
     s32 i;
     s32 p0;
     s32 pc;
@@ -3794,20 +3794,20 @@ void set_player_default_atts(s32 *arg0) {
     f32 *e;
 
     zero = 0.0f;
-    p0 = arg0[0];
-    pc = arg0[3];
+    p0 = p[0];
+    pc = p[3];
     for (i = 0; i < 16; i++) {
         LoadPlyrData(p0, i, 0);
-        e = (f32 *)((u8 *)arg0 + i * 0x18);
+        e = (f32 *)((u8 *)p + i * 0x18);
         e[0xa98 / 4] = zero;
         e[0xa9c / 4] = zero;
         e[0xaa0 / 4] = zero;
         e[0xaa4 / 4] = zero;
     }
-    PlayerUpdateAtts((void *)arg0, pc, 0);
+    PlayerUpdateAtts((void *)p, pc, 0);
 }
 
-void load_player_geo(s32 arg0, Player *o)
+void load_player_geo(s32 idx, Player *o)
 {
   s32 a;
   char *s;
@@ -3827,19 +3827,19 @@ void load_player_geo(s32 arg0, Player *o)
   }
   if (o->hidden_code != NULL)
   {
-    o->geo_handle = load_player_model(arg0, (s32 *)o, arg0, (s32)o->hidden_code);
+    o->geo_handle = load_player_model(idx, (s32 *)o, idx, (s32)o->hidden_code);
   }
   else
-    if ((((o->character != player_model_slots[arg0].cur_class) || (o->class_id != player_model_slots[arg0].cur_pad)) || (player_model_slots[arg0].cur_override != 0)) || ((o->level / 10) != player_model_slots[arg0].cur_tier))
+    if ((((o->character != player_model_slots[idx].cur_class) || (o->class_id != player_model_slots[idx].cur_pad)) || (player_model_slots[idx].cur_override != 0)) || ((o->level / 10) != player_model_slots[idx].cur_tier))
   {
-    o->geo_handle = load_player_model(arg0, (s32 *)o, -1, 0);
+    o->geo_handle = load_player_model(idx, (s32 *)o, -1, 0);
   }
   else
   {
-    o->geo_handle = (s32)player_model_slots[arg0].arena;
+    o->geo_handle = (s32)player_model_slots[idx].arena;
   }
   a = o->class_id;
-  LoadPlyrData(arg0, o->character, 0);
+  LoadPlyrData(idx, o->character, 0);
   if (sWeaponsBuf != 0)
   {
     InitPlayerMissiles(o);
@@ -3863,7 +3863,7 @@ void load_player_geo(s32 arg0, Player *o)
   o->node = MBNewNode(player_root_node, (f32 *)gIdentityMatrix, 1);
   o->objgrp_flags = 0;
   player = o;
-  player->atree.root = AtreeListInit((u8 *)player_model_slots[arg0].model_buf, player_desc_uc[player->char_type], &player->atree, tbuf, 0x800);
+  player->atree.root = AtreeListInit((u8 *)player_model_slots[idx].model_buf, player_desc_uc[player->char_type], &player->atree, tbuf, 0x800);
   if (o->atree.root == NULL)
   {
     FatalErrorf("Player Atree %s not found", player_desc_uc[player->char_type]);
@@ -3872,7 +3872,7 @@ void load_player_geo(s32 arg0, Player *o)
   InitActions(&player->atree, (ACTIONANIM *)player->actionlist, p_actnames);
   if ((((gGameMode != 0x4012) && (gGameMode != 0x400d)) && (gGameMode != 0x400f)) && (gGameMode != 0x4016))
   {
-    LoadPlyrData(arg0, player->character, 1);
+    LoadPlyrData(idx, player->character, 1);
   }
   player->dmgdbgnode = 0;
   sprintf(tbuf, "%s%s", player->prefix, player_rhand[b]);
@@ -3960,7 +3960,7 @@ void load_player_geo(s32 arg0, Player *o)
     if (o->char_type == 7)
     {
       player->weaphold_node->flags |= 0x4000000;
-      player->texmod_id = AddSpecialTexmod(player->geo_handle, "BOMB", (s32)player_model_slots[arg0].sfx_arena, "BOMB00", 5, 1);
+      player->texmod_id = AddSpecialTexmod(player->geo_handle, "BOMB", (s32)player_model_slots[idx].sfx_arena, "BOMB00", 5, 1);
     }
   }
   player->shield_object = NULL;
@@ -4205,28 +4205,28 @@ static inline void initSlotTexMods(PlayerModelSlot *e) {
 static inline s32 playerClassId(s32 i) {
     return gPlayers[i].class_id;
 }
-s32 load_player_model(s32 arg0, s32 *arg1, s32 arg2, s32 arg3) {
+s32 load_player_model(s32 player, s32 *obj, s32 unused, s32 override) {
     s32 h;
     s32 type;
     s32 idx;
     s32 v;
     s32 ret;
-    type = playerClassId(arg0);
-    ret = load_player_model_sub(arg0, (Player *)arg1, type, arg3, &player_model_slots[arg0]);
-    v = arg1[3];
+    type = playerClassId(player);
+    ret = load_player_model_sub(player, (Player *)obj, type, override, &player_model_slots[player]);
+    v = obj[3];
     idx = v;
     if (v >= 8) {
         idx -= 8;
     }
     if (type < 0 || type >= 4) {
-        type = arg0;
+        type = player;
     }
     sprintf(tbuf, "players/%s/sfx%s", player_desc[idx], player_color[type]);
-    h = MBOX_LoadModelFixed(tbuf, player_model_slots[arg0].sfx_max, 0, 0, (u32)player_model_slots[arg0].sfx_arena);
-    player_model_slots[arg0].sfx_arena = (void *)h;
-    MLMReadFile(tbuf, "anim", player_model_slots[arg0].sfx_buf_max, player_model_slots[arg0].sfx_buf);
-    player_model_slots[arg0].sfx_remap = SetupAtreeList((atreelist *)player_model_slots[arg0].sfx_buf, h, player_model_slots[arg0].sfx_remap);
-    initSlotTexMods(&player_model_slots[arg0]);
+    h = MBOX_LoadModelFixed(tbuf, player_model_slots[player].sfx_max, 0, 0, (u32)player_model_slots[player].sfx_arena);
+    player_model_slots[player].sfx_arena = (void *)h;
+    MLMReadFile(tbuf, "anim", player_model_slots[player].sfx_buf_max, player_model_slots[player].sfx_buf);
+    player_model_slots[player].sfx_remap = SetupAtreeList((atreelist *)player_model_slots[player].sfx_buf, h, player_model_slots[player].sfx_remap);
+    initSlotTexMods(&player_model_slots[player]);
     return ret;
 }
 
@@ -4239,7 +4239,7 @@ static inline void loadAnimFile(char *buf, s32 n, char **res, s32 *anim, s32 h) 
     }
     *anim = SetupAtreeList((atreelist *)*res, h, *anim);
 }
-s32 load_player_model_sub(s32 arg0, Player *p, s32 type, u32 arg3, PlayerModelSlot *e) {
+s32 load_player_model_sub(s32 player, Player *p, s32 type, u32 override, PlayerModelSlot *e) {
     s32 h;
     s32 d;
     s32 a;
@@ -4247,13 +4247,13 @@ s32 load_player_model_sub(s32 arg0, Player *p, s32 type, u32 arg3, PlayerModelSl
 
     a = p->character;
     c = p->level / 10;
-    type = gPlayers[arg0].class_id;
+    type = gPlayers[player].class_id;
     d = a;
     if (a >= 8) {
         d -= 8;
     }
-    if (arg3 != 0) {
-        sprintf(tbuf, "players/%s/%s", player_desc[a], arg3);
+    if (override != 0) {
+        sprintf(tbuf, "players/%s/%s", player_desc[a], override);
     } else if (player_multiple_models[a] != 0) {
         sprintf(tbuf, "players/%s/%s%d0", player_desc[a], player_color[type], c);
     } else {
@@ -4265,30 +4265,30 @@ s32 load_player_model_sub(s32 arg0, Player *p, s32 type, u32 arg3, PlayerModelSl
     e->cur_class = a;
     e->cur_pad = type;
     e->cur_tier = c;
-    e->cur_override = arg3;
+    e->cur_override = override;
     sprintf(tbuf, "players/%s/anim", player_desc[d]);
     loadAnimFile(tbuf, e->model_buf_max, &e->model_buf, &e->anim_remap, h);
     return h;
 }
 
-void SetupPlayerTexMods(s32 arg0) {
-    if (player_model_slots[arg0].cur_class >= 0) {
-        DoTexMods((atreelist *)player_model_slots[arg0].model_buf);
-        DoTexMods((atreelist *)player_model_slots[arg0].anim_buf);
-        DoTexMods((atreelist *)player_model_slots[arg0].sfx_buf);
+void SetupPlayerTexMods(s32 player) {
+    if (player_model_slots[player].cur_class >= 0) {
+        DoTexMods((atreelist *)player_model_slots[player].model_buf);
+        DoTexMods((atreelist *)player_model_slots[player].anim_buf);
+        DoTexMods((atreelist *)player_model_slots[player].sfx_buf);
     }
 }
 
-void DoPlayerTexMods(s32 arg0) {
-    if (player_model_slots[arg0].cur_class >= 0) {
-        InitTexMods((atreelist *)player_model_slots[arg0].model_buf, (u32)player_model_slots[arg0].arena);
-        InitTexMods((atreelist *)player_model_slots[arg0].anim_buf, (u32)player_model_slots[arg0].arena);
-        InitTexMods((atreelist *)player_model_slots[arg0].sfx_buf, (u32)player_model_slots[arg0].sfx_arena);
+void DoPlayerTexMods(s32 player) {
+    if (player_model_slots[player].cur_class >= 0) {
+        InitTexMods((atreelist *)player_model_slots[player].model_buf, (u32)player_model_slots[player].arena);
+        InitTexMods((atreelist *)player_model_slots[player].anim_buf, (u32)player_model_slots[player].arena);
+        InitTexMods((atreelist *)player_model_slots[player].sfx_buf, (u32)player_model_slots[player].sfx_arena);
     }
 }
 
 
-static inline void ClearEntries8007C298(void) {
+static inline void ClearGotIt(void) {
     GotIt *p = ((GotIt *)got_it);
     s32 i;
 
@@ -4321,7 +4321,7 @@ void init_players(void) {
         ThermBlit[i] = 0;
     }
     player_root_node = MBNewNode(gSceneRoot, (f32 *)gIdentityMatrix, 1);
-    ClearEntries8007C298();
+    ClearGotIt();
     welcome_timer = 0;
     player_windows_on = 0;
     key_blit_idx = (s32)MBOX_FindTexture("KEY_ICON", 0);
@@ -4331,9 +4331,9 @@ void init_players(void) {
 }
 
 #pragma push
-/* needs #pragma auto_inline on: lets ClosestChest inline sqrtf_8007F32C under the file's auto_inline off while the out-of-line copy (and its .sdata2 literals) is still emitted; declaring it inline drops that copy ; no pragma-free source found */
+/* needs #pragma auto_inline on: lets ClosestChest inline sqrtfCopy under the file's auto_inline off while the out-of-line copy (and its .sdata2 literals) is still emitted; declaring it inline drops that copy ; no pragma-free source found */
 #pragma auto_inline on
-static f32 sqrtf_8007F32C(f32 x) {
+static f32 sqrtfCopy(f32 x) {
     volatile f32 y;
     if (x > 0.0f) {
         f64 guess = __frsqrte((f64)x);
@@ -4523,22 +4523,22 @@ void GetMaxPlayerModelSize(void) {
     }
     got_max_player_sizes = 1;
 }
-s32 PlayerModel(s32 arg0) {
-    return (s32)player_model_slots[arg0].arena;
+s32 PlayerModel(s32 player) {
+    return (s32)player_model_slots[player].arena;
 }
 
 
 f64 __sin(f64 x);
 
-static inline f32 lerp8007CC48(StatRange *r, f32 t) {
+static inline f32 StatLerp(StatRange *r, f32 t) {
     return 0.001 * t * (r->max - r->min) + r->min;
 }
 
-static inline f32 clamp8007CC48(f32 v, StatRange *r) {
+static inline f32 StatClamp(f32 v, StatRange *r) {
     return v < r->min ? r->min : (v > r->max ? r->max : v);
 }
 
-static inline void detach8007CC48(s32 player) {
+static inline void SeeThruDetachItem(s32 player) {
     if (gSeeThruItem[player] != NULL && gSeeThruItem[player]->objgrp.node != NULL) {
         MBNodeSetParent(gSeeThruItem[player]->objgrp.node, (mbnode *)gSeeThruItemParent[player]);
         MBTreeSetAlpha(gSeeThruItem[player]->objgrp.node, 0, 1);
@@ -4549,7 +4549,7 @@ static inline void detach8007CC48(s32 player) {
     }
 }
 
-static inline void playFx8007CC48(void **fx, char *id, void **parent, s32 flags) {
+static inline void playFx(void **fx, char *id, void **parent, s32 flags) {
     char *name = (char *)MBOX_FindObject(id);
     if (*fx == NULL) {
         *fx = MBNewObject((s32)name, 0, *parent, flags);
@@ -4558,14 +4558,14 @@ static inline void playFx8007CC48(void **fx, char *id, void **parent, s32 flags)
     }
 }
 
-static inline void stopFx8007CC48(void **fx) {
+static inline void stopFx(void **fx) {
     if (*fx != NULL) {
         MBRemoveNode(*fx, 0);
     }
     *fx = NULL;
 }
 
-static inline s32 attach8007CC48(atree *model, atreeheader *def, void *parent, s32 flags) {
+static inline s32 AttachAtree(atree *model, atreeheader *def, void *parent, s32 flags) {
     if (model->root != NULL && (def == NULL || model->animinfo.animheader != def->animheader)) {
         AtreeDelete(model);
     }
@@ -4579,7 +4579,7 @@ static inline s32 attach8007CC48(atree *model, atreeheader *def, void *parent, s
     return 0;
 }
 
-static inline void startSound8007CC48(Player *p, u32 value) {
+static inline void startDeathFx(Player *p, u32 value) {
     s32 mode = value;
     if (p->death_effect < 0) {
         p->death_effect = StartDeathFX(p->node, mode, 0x10);
@@ -4595,16 +4595,16 @@ void PlayerProcessPowerups(Player *p) {
     f32 shine = rumble;
     s32 i;
 
-    p->stat_damage = lerp8007CC48(((StatRange *)&(*(StatRange *)&stat_damage_range)), p->att_fight);
-    p->stat_armor = lerp8007CC48(((StatRange *)&(*(StatRange *)&stat_armor_range)), p->att_armor);
-    p->magic_power = lerp8007CC48(((StatRange *)&(*(StatRange *)&stat_magic_range)), p->att_magic);
-    p->light_range = lerp8007CC48(((StatRange *)&(*(StatRange *)&stat_speed_range)), p->att_speed);
+    p->stat_damage = StatLerp(((StatRange *)&(*(StatRange *)&stat_damage_range)), p->att_fight);
+    p->stat_armor = StatLerp(((StatRange *)&(*(StatRange *)&stat_armor_range)), p->att_armor);
+    p->magic_power = StatLerp(((StatRange *)&(*(StatRange *)&stat_magic_range)), p->att_magic);
+    p->light_range = StatLerp(((StatRange *)&(*(StatRange *)&stat_speed_range)), p->att_speed);
     if (p->char_type == 2 || p->char_type == 6) {
-        p->stat_missile_dmg = lerp8007CC48(((StatRange *)&(*(StatRange *)&stat_missile_damage_range)), p->att_magic);
-        p->stat_missile_spd = lerp8007CC48(((StatRange *)&(*(StatRange *)&stat_missile_speed_range)), p->att_magic);
+        p->stat_missile_dmg = StatLerp(((StatRange *)&(*(StatRange *)&stat_missile_damage_range)), p->att_magic);
+        p->stat_missile_spd = StatLerp(((StatRange *)&(*(StatRange *)&stat_missile_speed_range)), p->att_magic);
     } else {
-        p->stat_missile_dmg = lerp8007CC48(((StatRange *)&(*(StatRange *)&stat_missile_damage_range)), p->att_fight);
-        p->stat_missile_spd = lerp8007CC48(((StatRange *)&(*(StatRange *)&stat_missile_speed_range)), p->att_fight);
+        p->stat_missile_dmg = StatLerp(((StatRange *)&(*(StatRange *)&stat_missile_damage_range)), p->att_fight);
+        p->stat_missile_spd = StatLerp(((StatRange *)&(*(StatRange *)&stat_missile_speed_range)), p->att_fight);
     }
     p->atts_damagetype = 0;
     p->shield_flags = 0;
@@ -4695,7 +4695,7 @@ void PlayerProcessPowerups(Player *p) {
                 AtreeDelete(&gSeeThruAtree[player]);
             }
             MBTreeSetFlags((mbnode *)gSeeThruObj[player], 1, 0);
-            detach8007CC48(player);
+            SeeThruDetachItem(player);
             gSeeThruItem[player] = NULL;
         }
         if (p->action == 0x92) {
@@ -4728,15 +4728,15 @@ void PlayerProcessPowerups(Player *p) {
             had = 0;
         }
         if (p->flags & 0x8000) {
-            playFx8007CC48(&p->pup_object, "BOSSGAUNTL", &p->lhand, 0x9010);
+            playFx(&p->pup_object, "BOSSGAUNTL", &p->lhand, 0x9010);
         } else if (p->shield_flags & 0x20000) {
-            playFx8007CC48(&p->pup_object, "RF_SHLD", &p->lhand, 0x810);
+            playFx(&p->pup_object, "RF_SHLD", &p->lhand, 0x810);
         } else if (p->shield_flags & 0x200000) {
-            playFx8007CC48(&p->pup_object, "FW_SHLD", &p->lhand, 0x810);
+            playFx(&p->pup_object, "FW_SHLD", &p->lhand, 0x810);
         } else if (p->shield_flags & 0x400000) {
-            playFx8007CC48(&p->pup_object, "L_SHLD", &p->lhand, 0x810);
+            playFx(&p->pup_object, "L_SHLD", &p->lhand, 0x810);
         } else {
-            stopFx8007CC48(&p->pup_object);
+            stopFx(&p->pup_object);
         }
         if (p->pup_object != NULL && had == 0) {
             if (p->char_type == 1 || p->char_type == 5) {
@@ -4756,13 +4756,13 @@ void PlayerProcessPowerups(Player *p) {
         }
         if (p->flags & 0x200000) {
             if (p->hand_of_death_flag == 0) {
-                playFx8007CC48(&p->gem_object, "HEAD_HANDOFDEATH", &p->weapon_node, 0x810);
+                playFx(&p->gem_object, "HEAD_HANDOFDEATH", &p->weapon_node, 0x810);
                 p->hand_of_death_flag = 1;
                 StartGemFX(p->effectpos, 1);
             }
         } else if (p->flags & 0x400000) {
             if (p->health_vamp_flag == 0) {
-                playFx8007CC48(&p->gem_object, "HEAD_HEALTHVAMP", &p->weapon_node, 0x810);
+                playFx(&p->gem_object, "HEAD_HEALTHVAMP", &p->weapon_node, 0x810);
                 p->health_vamp_flag = 1;
                 StartGemFX(p->effectpos, 1);
             }
@@ -4775,27 +4775,27 @@ void PlayerProcessPowerups(Player *p) {
             p->gem_object = NULL;
         }
         if (p->flags & 0x1000) {
-            playFx8007CC48(&p->wand_object, "BOSSHORNS", &p->weapon_node, 0x9010);
+            playFx(&p->wand_object, "BOSSHORNS", &p->weapon_node, 0x9010);
         } else if (p->flags & 0x2000) {
-            playFx8007CC48(&p->wand_object, "BOSSMASK", &p->weapon_node, 0x9010);
+            playFx(&p->wand_object, "BOSSMASK", &p->weapon_node, 0x9010);
         } else if (p->shield_flags & 0x80000) {
-            playFx8007CC48(&p->wand_object, "HEAD_HALO", &p->weapon_node, 0x810);
+            playFx(&p->wand_object, "HEAD_HALO", &p->weapon_node, 0x810);
         } else if (p->shield_flags & 0x2000) {
-            playFx8007CC48(&p->wand_object, "HEAD_GAS", &p->weapon_node, 0x810);
+            playFx(&p->wand_object, "HEAD_GAS", &p->weapon_node, 0x810);
         } else if (p->flags & 2) {
-            playFx8007CC48(&p->wand_object, "HEAD_XRAY", &p->weapon_node, 0x810);
+            playFx(&p->wand_object, "HEAD_XRAY", &p->weapon_node, 0x810);
         } else {
-            stopFx8007CC48(&p->wand_object);
+            stopFx(&p->wand_object);
         }
         if (gBossRuneState == 0 || p->quest_state == 0) {
             if (p->flags & 0x4000) {
-                playFx8007CC48(&p->shield_object, "BOSSGAUNTR", &p->hand_node, 0x9010);
+                playFx(&p->shield_object, "BOSSGAUNTR", &p->hand_node, 0x9010);
             } else if (p->atts_damagetype & 0x100000) {
-                playFx8007CC48(&p->shield_object, "SUPERXBOW", &p->hand_node, 0x810);
+                playFx(&p->shield_object, "SUPERXBOW", &p->hand_node, 0x810);
             } else if (p->atts_damagetype & 0x10000000) {
-                playFx8007CC48(&p->shield_object, "HAMMER_HD", &p->hand_node, 0x10);
+                playFx(&p->shield_object, "HAMMER_HD", &p->hand_node, 0x10);
             } else {
-                stopFx8007CC48(&p->shield_object);
+                stopFx(&p->shield_object);
             }
         }
 
@@ -4808,7 +4808,7 @@ void PlayerProcessPowerups(Player *p) {
             s32 type = p->atts_damagetype & 0xF;
             if (type != 0) {
                 s32 flags = 0x81880;
-                if (attach8007CC48(&p->weaphold_tree, ((atreeheader * (*)[5])WeapHoldFxTree)[player][type], p->hand_node, flags) && p->weaphold_tree.root != NULL) {
+                if (AttachAtree(&p->weaphold_tree, ((atreeheader * (*)[5])WeapHoldFxTree)[player][type], p->hand_node, flags) && p->weaphold_tree.root != NULL) {
                     s32 n = p->level / 10;
                     ((mbnode *)p->weaphold_tree.root->obj)->mat[3][0] = ((plyr_data * *)gPlyrData)[p->index]->weapon_fx_offset[n][0];
                     ((mbnode *)p->weaphold_tree.root->obj)->mat[3][1] = ((plyr_data * *)gPlyrData)[p->index]->weapon_fx_offset[n][1];
@@ -4832,19 +4832,19 @@ void PlayerProcessPowerups(Player *p) {
         }
 
         if (p->flags & 0x400) {
-            attach8007CC48(&p->special_anim, (*(atreeheader * *)&PojoTree), p->node, 0x800);
+            AttachAtree(&p->special_anim, (*(atreeheader * *)&PojoTree), p->node, 0x800);
         } else if ((p->shield_flags & 0x200000) && p->action == 0x16) {
-            attach8007CC48(&p->special_anim, (*(atreeheader * *)&FireShieldTree), p->node, 0x800);
+            AttachAtree(&p->special_anim, (*(atreeheader * *)&FireShieldTree), p->node, 0x800);
         } else if (p->flags & 0x80) {
-            attach8007CC48(&p->special_anim, (*(atreeheader * *)&PhoenixTree), p->node, 0x800);
+            AttachAtree(&p->special_anim, (*(atreeheader * *)&PhoenixTree), p->node, 0x800);
         } else if (p->flags & 0x10) {
-            attach8007CC48(&p->special_anim, (*(atreeheader * *)&BreatheFireTree), p->weapon_node, 0x800);
+            AttachAtree(&p->special_anim, (*(atreeheader * *)&BreatheFireTree), p->weapon_node, 0x800);
         } else if (p->flags & 0x20) {
-            attach8007CC48(&p->special_anim, (*(atreeheader * *)&BreatheAcidTree), p->weapon_node, 0x800);
+            AttachAtree(&p->special_anim, (*(atreeheader * *)&BreatheAcidTree), p->weapon_node, 0x800);
         } else if (p->flags & 0x40) {
-            attach8007CC48(&p->special_anim, (*(atreeheader * *)&BreatheElecTree), p->weapon_node, 0x800);
+            AttachAtree(&p->special_anim, (*(atreeheader * *)&BreatheElecTree), p->weapon_node, 0x800);
         } else if (p->flags & 1) {
-            attach8007CC48(&p->special_anim, (*(atreeheader * *)&WingsTree), p->node->child->child, 0x800);
+            AttachAtree(&p->special_anim, (*(atreeheader * *)&WingsTree), p->node->child->child, 0x800);
         } else if (p->special_anim.root != NULL) {
             AtreeDelete(&p->special_anim);
         }
@@ -4916,7 +4916,7 @@ void PlayerProcessPowerups(Player *p) {
                 } else {
                     mode = 1;
                 }
-                startSound8007CC48(p, mode);
+                startDeathFx(p, mode);
             }
             AudioPlayEvt102Follow(p->pos, player);
         } else {
@@ -4932,7 +4932,7 @@ void PlayerProcessPowerups(Player *p) {
                 p->marker_object = MBOX_NewObject("IT_SIGN", 0, p->node, 0x10);
             }
         } else {
-            stopFx8007CC48(&p->marker_object);
+            stopFx(&p->marker_object);
         }
         if (p->flags & 0x400) {
             MBTreeSetFlags(p->atree.root->obj, 2, 0);
@@ -4978,16 +4978,16 @@ void PlayerProcessPowerups(Player *p) {
     } else {
         p->hourglass_flag = 1;
     }
-    p->stat_damage = clamp8007CC48(p->stat_damage, ((StatRange *)&(*(StatRange *)&stat_damage_range)));
-    p->stat_armor = clamp8007CC48(p->stat_armor, ((StatRange *)&(*(StatRange *)&stat_armor_range)));
-    p->magic_power = clamp8007CC48(p->magic_power, ((StatRange *)&(*(StatRange *)&stat_magic_range)));
-    p->light_range = clamp8007CC48(p->light_range, ((StatRange *)&(*(StatRange *)&stat_speed_range)));
-    p->stat_missile_dmg = clamp8007CC48(p->stat_missile_dmg, ((StatRange *)&(*(StatRange *)&stat_missile_damage_range)));
-    p->stat_missile_spd = clamp8007CC48(p->stat_missile_spd, ((StatRange *)&(*(StatRange *)&stat_missile_speed_range)));
+    p->stat_damage = StatClamp(p->stat_damage, ((StatRange *)&(*(StatRange *)&stat_damage_range)));
+    p->stat_armor = StatClamp(p->stat_armor, ((StatRange *)&(*(StatRange *)&stat_armor_range)));
+    p->magic_power = StatClamp(p->magic_power, ((StatRange *)&(*(StatRange *)&stat_magic_range)));
+    p->light_range = StatClamp(p->light_range, ((StatRange *)&(*(StatRange *)&stat_speed_range)));
+    p->stat_missile_dmg = StatClamp(p->stat_missile_dmg, ((StatRange *)&(*(StatRange *)&stat_missile_damage_range)));
+    p->stat_missile_spd = StatClamp(p->stat_missile_spd, ((StatRange *)&(*(StatRange *)&stat_missile_speed_range)));
 }
 
 
-static inline s32 AttachModel8007E540(Player *obj, atreeheader *def, void *parent) {
+static inline s32 AttachFamiliar(Player *obj, atreeheader *def, void *parent) {
     if (obj->familiar.root != NULL && (def == NULL || obj->familiar.animinfo.animheader != def->animheader)) {
         AtreeDelete(&obj->familiar);
     }
@@ -5007,9 +5007,9 @@ void PlayerProcessSkinFX(Player *obj) {
     s32 b;
 
     if (obj->level >= 80) {
-        created = AttachModel8007E540(obj, FamiliarTree[obj->index][1], obj->node);
+        created = AttachFamiliar(obj, FamiliarTree[obj->index][1], obj->node);
     } else if (obj->level >= 30) {
-        created = AttachModel8007E540(obj, FamiliarTree[obj->index][0], obj->node);
+        created = AttachFamiliar(obj, FamiliarTree[obj->index][0], obj->node);
     } else if (obj->familiar.root != NULL) {
         AtreeDelete(&obj->familiar);
     }
@@ -5163,7 +5163,7 @@ void AppendBigapePowerupsToScene(void) {
 }
 
 
-void AppendItemToLevel(const char *name, s32 arg1, f32 x, f32 y, f32 z) {
+void AppendItemToLevel(const char *name, s32 properties, f32 x, f32 y, f32 z) {
     char *buf;
     Item *obj;
     f32 unused[6];
@@ -5178,7 +5178,7 @@ void AppendItemToLevel(const char *name, s32 arg1, f32 x, f32 y, f32 z) {
     appended_item_template.item.coloffset[0] = appended_item_template.item.coloffset[1] = appended_item_template.item.coloffset[2] = appended_item_template.item.zdim = appended_item_template.item.xdim = 0.0f;
     sprintf(buf, (char *)name);
     appended_item_template.item.mbflags = 0;
-    appended_item_template.item.properties = arg1;
+    appended_item_template.item.properties = properties;
     appended_item_template.item.value = 0;
     appended_item_template.item.armor = -1;
     appended_item_template.item.hitpoints = 0;
@@ -5207,12 +5207,12 @@ typedef struct {
 } SeeThruItemDef;
 
 
-static inline void setDef_8007EDE8(s32 n, s32 *anim, SeeThruItemDef **def) {
+static inline void SeeThruSetDef(s32 n, s32 *anim, SeeThruItemDef **def) {
     *anim = n;
     *def = &((SeeThruItemDef *)gWorldInfo.iteminfo)[n];
 }
 
-static inline void detach_8007EDE8(s32 player) {
+static inline void SeeThruDetachItemCopy(s32 player) {
     if (gSeeThruItem[player] != NULL && gSeeThruItem[player]->objgrp.node != NULL) {
         MBNodeSetParent(gSeeThruItem[player]->objgrp.node, (mbnode *)gSeeThruItemParent[player]);
         MBTreeSetAlpha(gSeeThruItem[player]->objgrp.node, 0, 1);
@@ -5245,9 +5245,9 @@ void do_see_thru(u8 *obj) {
     }
 
     if (ent != NULL) {
-        setDef_8007EDE8(ent->data.container.index, &anim, &def);
+        SeeThruSetDef(ent->data.container.index, &anim, &def);
         while (def->type == -1) {
-            setDef_8007EDE8(def->list[RandItemIdx(idx, def->arg, 0)], &anim, &def);
+            SeeThruSetDef(def->list[RandItemIdx(idx, def->arg, 0)], &anim, &def);
         }
         if (def->type == 4)
             name = (*(char * *)&sDeathIconAtree);
@@ -5264,7 +5264,7 @@ void do_see_thru(u8 *obj) {
         if (name != NULL) {
             changed = 0;
             if (gSeeThruItem[player] != ent) {
-                detach_8007EDE8(player);
+                SeeThruDetachItemCopy(player);
                 MBTreeSetAlpha(ent->objgrp.node, 0xC0, 1);
                 gSeeThruItemParent[player] = (s32)ent->objgrp.node->parent;
                 MBNodeSetParent((mbnode *)gSeeThruSavedNode[player], (mbnode *)gSeeThruItemParent[player]);
@@ -5307,20 +5307,20 @@ void do_see_thru(u8 *obj) {
         if (gSeeThruAtree[player].root != NULL)
             AtreeDelete(&gSeeThruAtree[player]);
         MBTreeSetFlags((mbnode *)gSeeThruObj[player], 1, 0);
-        detach_8007EDE8(player);
+        SeeThruDetachItemCopy(player);
         gSeeThruItem[player] = NULL;
     }
 }
 
 
-static inline void sub_8007F32C(f32 *out, f32 *a, f32 *b) {
+static inline void Vec3Sub(f32 *out, f32 *a, f32 *b) {
     out[0] = a[0] - b[0];
     out[1] = a[1] - b[1];
     out[2] = a[2] - b[2];
 }
 
-static inline f32 len_8007F32C(f32 *v) {
-    return sqrtf_8007F32C(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+static inline f32 Vec3Len(f32 *v) {
+    return sqrtfCopy(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
 }
 
 s32 ClosestChest(u8 *obj) {
@@ -5341,8 +5341,8 @@ s32 ClosestChest(u8 *obj) {
         if (p->active != -1 && *s == 2 && p->minoff == 0 && p->action == 0) {
             t = (s32 *)((u8 *)gWorldInfo.iteminfo + p->data.container.index * 0x50);
             if (*t == -1 || *t == 4 || *t == 1) {
-                sub_8007F32C(v, p->objgrp.worldmat[3], (f32 *)(obj + 0x44));
-                d = len_8007F32C(v);
+                Vec3Sub(v, p->objgrp.worldmat[3], (f32 *)(obj + 0x44));
+                d = Vec3Len(v);
                 if (d < best) {
                     best = d;
                     result = i;
@@ -5431,24 +5431,24 @@ void PlayerAddPowerup(Player *p, s32 type, s32 mask, f32 amount, f32 scale) {
 }
 
 
-void PlayerIncSpeed(Player *arg0, s32 arg1) {
-    arg0->save.atts[arg0->character].speed_add += arg1;
-    PlayerUpdateAtts(arg0, arg0->character, 0);
+void PlayerIncSpeed(Player *p, s32 amount) {
+    p->save.atts[p->character].speed_add += amount;
+    PlayerUpdateAtts(p, p->character, 0);
 }
 
-void PlayerIncMagic(Player *arg0, s32 arg1) {
-    arg0->save.atts[arg0->character].magic_add += arg1;
-    PlayerUpdateAtts(arg0, arg0->character, 0);
+void PlayerIncMagic(Player *p, s32 amount) {
+    p->save.atts[p->character].magic_add += amount;
+    PlayerUpdateAtts(p, p->character, 0);
 }
 
-void PlayerIncArmor(Player *arg0, s32 arg1) {
-    arg0->save.atts[arg0->character].armor_add += arg1;
-    PlayerUpdateAtts(arg0, arg0->character, 0);
+void PlayerIncArmor(Player *p, s32 amount) {
+    p->save.atts[p->character].armor_add += amount;
+    PlayerUpdateAtts(p, p->character, 0);
 }
 
-void PlayerIncFight(Player *arg0, s32 arg1) {
-    arg0->save.atts[arg0->character].fight_add += arg1;
-    PlayerUpdateAtts(arg0, arg0->character, 0);
+void PlayerIncFight(Player *p, s32 amount) {
+    p->save.atts[p->character].fight_add += amount;
+    PlayerUpdateAtts(p, p->character, 0);
 }
 
 
@@ -5481,12 +5481,12 @@ void PlayerUpdateAtts(Player *p, s32 idx, PlayerSaveAttributes *e) {
 }
 
 
-void SetPlayerWindows(s32 arg0) {
+void SetPlayerWindows(s32 on) {
     s32 i;
     s32 alpha;
     s32 j;
 
-    alpha = arg0 ? 0xFF : 0;
+    alpha = on ? 0xFF : 0;
     for (i = 0; i < 4; i++) {
         for (j = 0; j < 6; j++) {
             if (frame_blit[i][j] != NULL) {
@@ -5521,7 +5521,7 @@ void SetPlayerWindows(s32 arg0) {
             MBBlitSetAlpha((void *)pm_blit[i][j], alpha);
         }
     }
-    player_windows_on = arg0;
+    player_windows_on = on;
 }
 
 
@@ -5533,7 +5533,7 @@ static inline void **gotItBlit2Ptr(GotIt *e) {
     return &e->blit2;
 }
 
-void do_got_it_8007FC80(void) {
+void do_got_it(void) {
     GotIt *e;
     s32 i;
     s32 x;
@@ -5683,11 +5683,11 @@ static inline void freeHandle(void **p) {
     }
 }
 
-void kill_got_it(s32 arg0) {
+void kill_got_it(s32 player) {
     s32 i;
 
     for (i = 0; i < 0x18; i++) {
-        if (arg0 == got_it[i].player) {
+        if (player == got_it[i].player) {
             got_it[i].state = 0;
             freeHandle(&got_it[i].blit1);
             freeHandle(&got_it[i].blit2);
@@ -5696,7 +5696,7 @@ void kill_got_it(s32 arg0) {
 }
 
 
-void add_got_it(s32 arg0, s32 arg1, s32 arg2) {
+void add_got_it(s32 player, s32 type, s32 count) {
     GotIt *p;
     s32 i;
 
@@ -5709,15 +5709,15 @@ void add_got_it(s32 arg0, s32 arg1, s32 arg2) {
     if (i >= 0x18) {
         return;
     }
-    switch (arg1) {
+    switch (type) {
     case 1: case 2: case 3: case 4: case 5:
     case 6: case 7: case 8: case 9: case 10:
     case 13:
     case 15: case 16:
         p->state = 1;
-        p->player = arg0;
-        p->type = arg1;
-        p->count = arg2;
+        p->player = player;
+        p->type = type;
+        p->count = count;
         p->timer = 0;
         break;
     }
@@ -5742,12 +5742,12 @@ void init_got_it(void) {
     }
 }
 
-void UpdatePlayerWorldMat(Player *arg0_pl, s32 arg1) {
-    u8 *arg0 = (u8 *)arg0_pl;
-    if (!(((Player *)arg0)->hud_flags & 0x20)) {
-        UpdateObjWorldMat((OBJGRP*)(arg0 + 0x14));
-        if (arg1 != 0) {
-            UpdateObjOffsets((OBJGRP*)(arg0 + 0x14), ((Player *)arg0)->anchor_fwd, ((Player *)arg0)->anchor_pos);
+void UpdatePlayerWorldMat(Player *player, s32 offsets) {
+    u8 *obj = (u8 *)player;
+    if (!(((Player *)obj)->hud_flags & 0x20)) {
+        UpdateObjWorldMat((OBJGRP*)(obj + 0x14));
+        if (offsets != 0) {
+            UpdateObjOffsets((OBJGRP*)(obj + 0x14), ((Player *)obj)->anchor_fwd, ((Player *)obj)->anchor_pos);
         }
     }
 }
@@ -5756,9 +5756,9 @@ void UpdatePlayerWorldMat(Player *arg0_pl, s32 arg1) {
 // Xbox mini_inventory_set_selection_info. label_string = name of the first
 // mini_inv_items entry whose type and flags match the selected powerup;
 // the last entry's name when the scan runs past mini_inv_item_count.
-static inline void mini_inventory_set_selection_info(s32 arg0, s32 n) {
-    Player *p = &gPlayers[arg0];
-    MiniInvState *sel = &mini_inv[arg0];
+static inline void mini_inventory_set_selection_info(s32 player, s32 n) {
+    Player *p = &gPlayers[player];
+    MiniInvState *sel = &mini_inv[player];
     s32 idx = sel->selection;
     s32 j;
     s32 last;
@@ -5773,12 +5773,12 @@ static inline void mini_inventory_set_selection_info(s32 arg0, s32 n) {
     if (j >= mini_inv_item_count) {
         last = mini_inv_item_count - 1;
         name = mini_inv_items[last].name;
-        mini_inv[arg0].label_string = name;
+        mini_inv[player].label_string = name;
     }
 }
 
-void mini_inventory_update(s32 arg0) {
-    Player *p = &gPlayers[arg0];
+void mini_inventory_update(s32 player) {
+    Player *p = &gPlayers[player];
     MiniInvState *sel;
     u8 changed;
     s32 r;
@@ -5786,13 +5786,13 @@ void mini_inventory_update(s32 arg0) {
     if (gGameMode != 0x4010 || gGameBusy != 0) {
         return;
     }
-    sel = &mini_inv[arg0];
+    sel = &mini_inv[player];
     changed = 0;
     if (sel->state == 1) {
-        if (0.0 == p->powerup[sel->selection].timeleft || (PlayerControl[arg0].edges & 0x10000000)) {
+        if (0.0 == p->powerup[sel->selection].timeleft || (PlayerControl[player].edges & 0x10000000)) {
             AudioCursorH();
             changed = 1;
-            r = mini_inventory_find_previous_selectable_item(arg0);
+            r = mini_inventory_find_previous_selectable_item(player);
             if (r == -1) {
                 sel->state = 3;
                 sel->transition_counter = 0;
@@ -5800,10 +5800,10 @@ void mini_inventory_update(s32 arg0) {
                 sel->selection = r;
             }
         }
-        if (PlayerControl[arg0].edges & 0x20000000) {
+        if (PlayerControl[player].edges & 0x20000000) {
             AudioCursorH();
             changed = 1;
-            r = mini_inventory_find_next_selectable_item(arg0);
+            r = mini_inventory_find_next_selectable_item(player);
             if (r == -1) {
                 sel->selection = -1;
                 sel->state = 3;
@@ -5812,7 +5812,7 @@ void mini_inventory_update(s32 arg0) {
                 sel->selection = r;
             }
         }
-        if (PlayerControl[arg0].edges & 0x40000000) {
+        if (PlayerControl[player].edges & 0x40000000) {
             AudioCursorSelect();
             if (p->powerup_state[sel->selection] != 2) {
                 p->powerup_state[sel->selection] = 2;
@@ -5820,20 +5820,20 @@ void mini_inventory_update(s32 arg0) {
                 p->powerup_state[sel->selection] = 3;
             }
         }
-        if ((PlayerControl[arg0].edges & 0x80000000) && sel->state == 1) {
+        if ((PlayerControl[player].edges & 0x80000000) && sel->state == 1) {
             AudioCursorV();
             sel->state = 3;
             changed = 1;
             sel->transition_counter = 0;
         }
-    } else if (PlayerControl[arg0].edges & 0x40000000) {
+    } else if (PlayerControl[player].edges & 0x40000000) {
         AudioCursorV();
         if (sel->state == 0) {
             if (sel->selection == -1) {
-                r = mini_inventory_find_previous_selectable_item(arg0);
+                r = mini_inventory_find_previous_selectable_item(player);
                 if (r >= 0) {
                     sel->selection = r;
-                    mini_inventory_set_selection_info(arg0, mini_inv_item_count);
+                    mini_inventory_set_selection_info(player, mini_inv_item_count);
                 }
             }
             if (sel->selection >= 0) {
@@ -5857,9 +5857,9 @@ void mini_inventory_update(s32 arg0) {
         }
         break;
     case 1:
-        mini_inventory_draw_label(arg0);
+        mini_inventory_draw_label(player);
         if (changed) {
-            mini_inventory_set_selection_info(arg0, mini_inv_item_count);
+            mini_inventory_set_selection_info(player, mini_inv_item_count);
         }
         break;
     case 3:
@@ -5880,14 +5880,14 @@ void mini_inventory_update(s32 arg0) {
 
 /* needs #pragma opt_propagation off: without it mini_inventory_draw_label loads label_string into r4 and copies it to r7 instead of loading it into r7 ; no pragma-free source found */
 #pragma opt_propagation off
-void mini_inventory_draw_label(s32 arg0) {
-    MiniInvState *e = &mini_inv[arg0];
-    char *str = mini_inv[arg0].label_string;
+void mini_inventory_draw_label(s32 player) {
+    MiniInvState *e = &mini_inv[player];
+    char *str = mini_inv[player].label_string;
     if (str != NULL) {
-        s32 x = mini_inv[arg0].center_x[0] + 0xC;
-        s32 y = mini_inv[arg0].center_y[0] - 0x19;
+        s32 x = mini_inv[player].center_x[0] + 0xC;
+        s32 y = mini_inv[player].center_y[0] - 0x19;
         y += 0x80 - e->transition_counter;
-        switch (gPlayers[arg0].powerup_state[e->selection]) {
+        switch (gPlayers[player].powerup_state[e->selection]) {
         case 1:
         case 3:
             DrawTextKeepScale(x, y, 6, 0xFFFFFF, 0.45f, str);
@@ -5901,9 +5901,9 @@ void mini_inventory_draw_label(s32 arg0) {
 #pragma pop
 
 
-s32 mini_inventory_find_previous_selectable_item(s32 arg0) {
-    s32 cur = mini_inv[arg0].selection;
-    Player *p = ((Player *)gPlayers + (arg0));
+s32 mini_inventory_find_previous_selectable_item(s32 player) {
+    s32 cur = mini_inv[player].selection;
+    Player *p = ((Player *)gPlayers + (player));
     s32 n = 0;
     s32 i = cur;
 
@@ -5925,9 +5925,9 @@ s32 mini_inventory_find_previous_selectable_item(s32 arg0) {
     }
     return i;
 }
-s32 mini_inventory_find_next_selectable_item(s32 arg0) {
-    s32 cur = mini_inv[arg0].selection;
-    Player *p = ((Player *)gPlayers + (arg0));
+s32 mini_inventory_find_next_selectable_item(s32 player) {
+    s32 cur = mini_inv[player].selection;
+    Player *p = ((Player *)gPlayers + (player));
     s32 n = 0;
     s32 i = cur;
 

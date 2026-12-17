@@ -25,11 +25,11 @@ extern int gMessageCenterY;
 extern int gCurWorld;
 
 void msgInit(void);
-int msgPost(int arg0, int arg1, void *arg2);
+int msgPost(int msg, int player, void *pos);
 void msgUpdate(void);
 void msgDraw(void);
-int msgWidth(int unused, int arg1);
-int msgWorldFlags(int arg0, int arg1);
+int msgWidth(int unused, int msg);
+int msgWorldFlags(int msg, int player);
 s32 pbDiagExit(void);
 
 #ifdef __cplusplus

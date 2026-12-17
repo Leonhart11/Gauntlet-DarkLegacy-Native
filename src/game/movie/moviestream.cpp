@@ -44,45 +44,45 @@ void operator delete[](void* p) throw();
 struct RingBufHeap;
 struct RingBufDataOwner;
 
-void MovieStreamPopChunk(MovieStream *arg0) {
-    MovieChunk *node = arg0->chunks;
+void MovieStreamPopChunk(MovieStream *stream) {
+    MovieChunk *node = stream->chunks;
 
-    arg0->chunks = node->next;
-    arg0->tail = node->offset + node->size;
-    node->next = arg0->freeList;
-    arg0->freeList = node;
-    if (arg0->chunks != NULL && arg0->tail + arg0->chunks->size >= arg0->capacity) {
-        arg0->tail = 0;
+    stream->chunks = node->next;
+    stream->tail = node->offset + node->size;
+    node->next = stream->freeList;
+    stream->freeList = node;
+    if (stream->chunks != NULL && stream->tail + stream->chunks->size >= stream->capacity) {
+        stream->tail = 0;
     }
 }
 
-u8 MovieStreamReadAudio(MovieStream *arg0, u8 *arg1, s32 arg2, s32 arg3) {
+u8 MovieStreamReadAudio(MovieStream *stream, u8 *dst, s32 unused, s32 size) {
     s32 pad[2];
-    if (RingBufUsed(&arg0->audio) < arg3) {
-        memset(arg1, 0, arg3);
+    if (RingBufUsed(&stream->audio) < size) {
+        memset(dst, 0, size);
         return 0;
     }
-    arg0->consumeAudio = 1;
-    RingBufRead(&arg0->audio, arg1, arg3, arg0->consumeAudio);
+    stream->consumeAudio = 1;
+    RingBufRead(&stream->audio, dst, size, stream->consumeAudio);
     return 1;
 }
 
 
-void* MovieStreamGetChunk(MovieStream* arg0) {
+void* MovieStreamGetChunk(MovieStream* stream) {
     MovieChunk *chunk;
 
-    chunk = arg0->chunks;
+    chunk = stream->chunks;
     if ((chunk == NULL) || (((u32) chunk->video == 0U) && ((u32) chunk->audio == 0U) && (chunk->junkSize == 0U))) {
         return NULL;
     }
-    if (((u32) chunk->next == 0U) && (arg0->filePos != arg0->fileSize)) {
+    if (((u32) chunk->next == 0U) && (stream->filePos != stream->fileSize)) {
         return NULL;
     }
     return chunk;
 }
 
 
-static inline MovieChunk* lastChunk800DB3D4(MovieStream* s) {
+static inline MovieChunk* lastChunk(MovieStream* s) {
     MovieChunk* c;
 
     for (c = s->chunks; c != NULL && c->next != NULL; c = c->next) {
@@ -90,18 +90,18 @@ static inline MovieChunk* lastChunk800DB3D4(MovieStream* s) {
     return c;
 }
 
-static inline void linkChunk800DB3D4(MovieStream* s, MovieChunk* prev) {
+static inline void linkChunk(MovieStream* s, MovieChunk* prev) {
     prev->next = s->freeList;
     s->freeList = s->freeList->next;
 }
 
-static inline void clearSizes800DB3D4(MovieChunk* c) {
+static inline void clearSizes(MovieChunk* c) {
     c->junkSize = 0;
     c->videoSize = 0;
     c->audioSize = 0;
 }
 
-static inline u32 parseStep800DB3D4(MovieChunk* c, MovieStream* s, u32 pos) {
+static inline u32 parseStep(MovieChunk* c, MovieStream* s, u32 pos) {
     s32 tag;
     u8* p;
     u32 len;
@@ -137,7 +137,7 @@ static inline u32 parseStep800DB3D4(MovieChunk* c, MovieStream* s, u32 pos) {
     return pos;
 }
 
-static inline u32 readTag800DB3D4(MovieStream* s, u32 offset) {
+static inline u32 readTag(MovieStream* s, u32 offset) {
     u32 tag;
 
     if (offset >= s->capacity) {
@@ -148,23 +148,23 @@ static inline u32 readTag800DB3D4(MovieStream* s, u32 offset) {
     return tag;
 }
 
-static inline void roundUp800DB3D4(s32* v) {
+static inline void roundUp(s32* v) {
     *v = (*v + 0x7FF) & ~0x7FF;
 }
 
-static inline void clampMaxLt800DB3D4(s32* v, s32 max) {
+static inline void clampMaxLt(s32* v, s32 max) {
     if (max < *v) {
         *v = max;
     }
 }
 
-static inline void clampMin800DB3D4(s32* v, s32 min) {
+static inline void clampMin(s32* v, s32 min) {
     if (*v < min) {
         *v = min;
     }
 }
 
-static inline s32 space800DB3D4(MovieStream* s) {
+static inline s32 freeSpace(MovieStream* s) {
     if (s->head >= s->tail) {
         if (s->tail != 0) {
             return s->capacity - s->head;
@@ -199,7 +199,7 @@ void MovieStreamFill(MovieStream* s, s32 file, s32 size) {
         s->head += s->pending;
         s->pending = 0;
         for (;;) {
-            c = lastChunk800DB3D4(s);
+            c = lastChunk(s);
             off = c->offset;
             end = off + c->size;
             if (end >= s->capacity - 0x800) {
@@ -222,10 +222,10 @@ void MovieStreamFill(MovieStream* s, s32 file, s32 size) {
             } else if (off < s->head - 8 && end >= s->head - 8) {
                 break;
             }
-            clearSizes800DB3D4(c);
+            clearSizes(c);
             pos = 0;
             do {
-                pos = parseStep800DB3D4(c, s, pos);
+                pos = parseStep(c, s, pos);
             } while (pos < c->size);
             if (s->filePos == s->fileSize) {
                 break;
@@ -237,7 +237,7 @@ void MovieStreamFill(MovieStream* s, s32 file, s32 size) {
             if (n > s->head) {
                 break;
             }
-            switch (readTag800DB3D4(s, c->offset + c->size)) {
+            switch (readTag(s, c->offset + c->size)) {
             case 'bd00':
             case 'TSIL':
             case 'KNUJ':
@@ -254,7 +254,7 @@ void MovieStreamFill(MovieStream* s, s32 file, s32 size) {
             } else {
                 len = ReadF32LE(s->buf + sizeFieldOfs + (c->offset + c->size));
             }
-            linkChunk800DB3D4(s, c);
+            linkChunk(s, c);
             nc = c->next;
             nc->next = NULL;
             nc->offset = end;
@@ -266,10 +266,10 @@ void MovieStreamFill(MovieStream* s, s32 file, s32 size) {
             nc->audioSize = 0;
         }
     }
-    roundUp800DB3D4(req);
-    clampMaxLt800DB3D4(req, space800DB3D4(s));
+    roundUp(req);
+    clampMaxLt(req, freeSpace(s));
     if (*req > (s32)(s->fileSize - s->filePos)) { *req = s->fileSize - s->filePos; }
-    clampMin800DB3D4(req, 0);
+    clampMin(req, 0);
     *req &= ~0x7FF;
     if (*req > 0 && s->numFrames < s->maxFrames) {
         sceRead(file, s->readBuf, *req);
@@ -278,12 +278,12 @@ void MovieStreamFill(MovieStream* s, s32 file, s32 size) {
 }
 
 
-void MovieStreamStart(MovieStream *obj, s32 arg1, s32 arg2) {
-    obj->fileSize = sceLseek(arg1, 0, 2);
-    sceLseek(arg1, arg2, 0);
-    obj->filePos = arg2;
+void MovieStreamStart(MovieStream *obj, s32 fd, s32 offset) {
+    obj->fileSize = sceLseek(fd, 0, 2);
+    sceLseek(fd, offset, 0);
+    obj->filePos = offset;
     obj->pending = (obj->capacity - 0x2000) & ~0x7FF;
-    sceRead(arg1, obj->buf, obj->pending);
+    sceRead(fd, obj->buf, obj->pending);
     obj->chunks = obj->freeList;
     obj->freeList = obj->freeList->next;
     obj->chunks->next = NULL;
@@ -298,7 +298,7 @@ void MovieStreamStart(MovieStream *obj, s32 arg1, s32 arg2) {
 }
 
 
-static inline void *alloc_800DB91C(s32 size) {
+static inline void *MovieAlloc(s32 size) {
     void *p;
     gMovieAllocCount++;
     p = AllocHiMem(size);
@@ -327,11 +327,11 @@ u8 MovieDecoderInitBuffers(MovieStream *this_, u32 size, u8 flag) {
         RingBufAlloc((RingBufHeap*)&this_->audio, 0x40000);
     }
     this_->capacity = size & ~0x7FF;
-    this_->rawBuf = (u8*)alloc_800DB91C(this_->capacity + 0x20);
-    this_->rawReadBuf = (u8*)alloc_800DB91C(0x10020);
+    this_->rawBuf = (u8*)MovieAlloc(this_->capacity + 0x20);
+    this_->rawReadBuf = (u8*)MovieAlloc(0x10020);
     this_->buf = (u8*)(((u32)this_->rawBuf + 0x20) & ~0x1F);
     this_->readBuf = (u8*)(((u32)this_->rawReadBuf + 0x20) & ~0x1F);
-    this_->chunkPool = (MovieChunk*)alloc_800DB91C(0x2800);
+    this_->chunkPool = (MovieChunk*)MovieAlloc(0x2800);
     this_->freeList = this_->chunkPool;
     for (i = 0; i < 0xFF; i++) {
         this_->chunkPool[i].next = &this_->chunkPool[i + 1];
@@ -386,17 +386,17 @@ MovieStream::~MovieStream() {
 
 
 MovieStream::MovieStream() {
-    MovieStream* arg0 = this;
-    RingBufInit(&arg0->audio);
-    arg0->buf = arg0->rawBuf = arg0->readBuf = arg0->rawReadBuf = 0;
-    arg0->head = arg0->tail = arg0->capacity = 0;
-    arg0->unk20 = 0;
-    arg0->unk24 = 0;
-    arg0->chunks = arg0->chunkPool = arg0->freeList = 0;
+    MovieStream* self = this;
+    RingBufInit(&self->audio);
+    self->buf = self->rawBuf = self->readBuf = self->rawReadBuf = 0;
+    self->head = self->tail = self->capacity = 0;
+    self->unk20 = 0;
+    self->unk24 = 0;
+    self->chunks = self->chunkPool = self->freeList = 0;
 }
 
 
-u8 VQMaskBitCount(void* arg0, s32 x) {
+u8 VQMaskBitCount(void* unused, s32 x) {
     s32 n;
 
     if (x == 0) {
@@ -410,7 +410,7 @@ u8 VQMaskBitCount(void* arg0, s32 x) {
     return n;
 }
 
-u8 VQMaskShift(void* arg0, s32 x) {
+u8 VQMaskShift(void* unused, s32 x) {
     s32 n;
 
     if (x == 0) {
@@ -429,7 +429,7 @@ u8 VQMaskShift(void* arg0, s32 x) {
  * VQCodec constructed, and the live VQCodec count. */
 u8 gVQQuant5Table[256];
 u32 gVQCodecCount;
-static inline void free_800DBD30(void* p) throw() {
+static inline void MovieFree(void* p) throw() {
     if (p != NULL) {
         gMovieAllocCount--;
         if (gMovieAllocCount == 0) {
@@ -439,7 +439,7 @@ static inline void free_800DBD30(void* p) throw() {
 }
 
 VQCodec::~VQCodec() {
-    free_800DBD30(unk30);
+    MovieFree(unk30);
     gVQCodecCount--;
 }
 

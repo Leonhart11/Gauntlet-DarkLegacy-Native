@@ -14,10 +14,10 @@ typedef struct __va_list_struct {
 
 #define va_start(ap, fmt) ((void)fmt, __builtin_va_info(&ap))
 
-int sprintf(char *arg0, const char *fmt, ...) {
+int sprintf(char *str, const char *fmt, ...) {
     va_list args;
     va_start(args, fmt);
-    return vsprintf(arg0, fmt, args);
+    return vsprintf(str, fmt, args);
 }
 
 
@@ -50,43 +50,43 @@ char *exponent(char *p, s32 exp, s32 e) {
 }
 
 
-char *sRound(s32 *arg0, char *arg1, char *arg2, s8 arg3, char *arg4, f64 x) {
+char *sRound(s32 *exp, char *start, char *end, s8 ch, char *signp, f64 x) {
     f64 d;
     s8 t;
     if (x) {
         modf(10.0 * x, &d);
     } else {
-        d = (f64)(arg3 - 0x30);
+        d = (f64)(ch - 0x30);
     }
     if (d > 4.0) {
         for (;;) {
-            if (*arg2 == '.') arg2--;
-            t = *arg2 + 1;
-            *arg2 = t;
+            if (*end == '.') end--;
+            t = *end + 1;
+            *end = t;
             if (t > '9') {
-                *arg2 = '0';
-                if (arg2 == arg1) {
-                    if (arg0 != 0) {
-                        *arg2 = '1';
-                        (*arg0)++;
+                *end = '0';
+                if (end == start) {
+                    if (exp != 0) {
+                        *end = '1';
+                        (*exp)++;
                     } else {
-                        arg2[-1] = '1';
-                        arg1--;
+                        end[-1] = '1';
+                        start--;
                     }
                     break;
                 }
-                arg2--;
+                end--;
             } else break;
         }
-    } else if (*arg4 == '-') {
+    } else if (*signp == '-') {
         for (;;) {
-            if (*arg2 == '.') arg2--;
-            if (*arg2 != '0') break;
-            if (arg2 == arg1) *arg4 = 0;
-            arg2--;
+            if (*end == '.') end--;
+            if (*end != '0') break;
+            if (end == start) *signp = 0;
+            end--;
         }
     }
-    return arg1;
+    return start;
 }
 
 

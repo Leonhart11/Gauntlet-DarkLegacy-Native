@@ -381,10 +381,10 @@ void msgUpdate(void) {
     }
 }
 
-int msgPost(int arg0, int arg1, void *arg2) {
+int msgPost(int msg, int player, void *pos) {
     int font;
     int lines;
-    MsgDesc *e = &gMsgDescTable[arg0];
+    MsgDesc *e = &gMsgDescTable[msg];
     int flags;
     int left;
     int top;
@@ -399,7 +399,7 @@ int msgPost(int arg0, int arg1, void *arg2) {
     int hi;
     int lo;
 
-    if (arg0 < 0 || arg0 >= gMsgDescCount) return 0;
+    if (msg < 0 || msg >= gMsgDescCount) return 0;
     if (e->type < 0) return 0;
     if (gTriggerCameraState != 0) return 0;
     flags = lbl_803447C0 != 0 ? 0xC : 8;
@@ -408,29 +408,29 @@ int msgPost(int arg0, int arg1, void *arg2) {
     case 0:
         break;
     case 1:
-        if (msgWorldFlags(arg0, -1) & 0xF) return 0;
+        if (msgWorldFlags(msg, -1) & 0xF) return 0;
         break;
     case 2:
-        if (msgWorldFlags(arg0, arg1) != 0) return 0;
+        if (msgWorldFlags(msg, player) != 0) return 0;
         break;
     case 3:
     default:
-        if (msgWorldFlags(arg0, -1) & 0x100) return 0;
+        if (msgWorldFlags(msg, -1) & 0x100) return 0;
         break;
     }
     if (gMessageActive != 0) {
-        if (gMsgDescTable[gCurrentMessage].priority >= gMsgDescTable[arg0].priority) return 0;
+        if (gMsgDescTable[gCurrentMessage].priority >= gMsgDescTable[msg].priority) return 0;
     }
-    if ((arg0 <= 0x1C || (arg0 >= 0x2C && arg0 <= 0x2D) || arg0 == 0x37 || arg0 == 0x50)
+    if ((msg <= 0x1C || (msg >= 0x2C && msg <= 0x2D) || msg == 0x37 || msg == 0x50)
         && gGameMode != 0x8006 && gGameMode != 0x8003 && gMessageDelay > 0) return 0;
-    font = arg1 >= 0 ? arg1 : 4;
-    if (arg1 < 0) arg1 = 0;
+    font = player >= 0 ? player : 4;
+    if (player < 0) player = 0;
     gMsgIndex = 0;
-    if (arg2 != 0) {
-        get_screen_pos(0, (s32 *)&x, (s32 *)&y, arg2);
+    if (pos != 0) {
+        get_screen_pos(0, (s32 *)&x, (s32 *)&y, pos);
         y -= 0x3E;
-    } else if (arg1 >= 0) {
-        x = box_cx[arg1];
+    } else if (player >= 0) {
+        x = box_cx[player];
         y = 0xFA;
     } else {
         x = 0x100;
@@ -447,7 +447,7 @@ int msgPost(int arg0, int arg1, void *arg2) {
         top = 0x130 - h;
     }
     gMessageCenterY = y;
-    w = msgWidth(arg1, arg0) + 0x40;
+    w = msgWidth(player, msg) + 0x40;
     left = x - (w >> 1);
     if (left < 0) {
         x -= left;
@@ -470,9 +470,9 @@ int msgPost(int arg0, int arg1, void *arg2) {
     mbBlitInit3414(gMsgBoxes[gMsgIndex], 0);
     gMessageTextArg = 1;
     gMessageFontFlags = sMsgCfg.cfg[font];
-    gCurWorld = arg1;
-    gCurrentMessage = arg0;
-    gMessageValue = gPlayers[arg1].level;
+    gCurWorld = player;
+    gCurrentMessage = msg;
+    gMessageValue = gPlayers[player].level;
     gMessageActive = 1;
     msgDraw();
     gMessageTimer = lines * 0x3C + 0x1E;
@@ -480,17 +480,17 @@ int msgPost(int arg0, int arg1, void *arg2) {
     case 0:
         break;
     case 2:
-        if (arg1 < 0) { lo = 0; hi = 3; } else { lo = arg1; hi = arg1; }
+        if (player < 0) { lo = 0; hi = 3; } else { lo = player; hi = player; }
         for (i = lo; i <= hi; i++) {
             Player *p = &gPlayers[i];
-            if (p->state != 0) p->save.help_disp[arg0] |= 0x11;
+            if (p->state != 0) p->save.help_disp[msg] |= 0x11;
         }
         break;
     case 3:
     default:
         for (i = 0; i < 4; i++) {
             Player *p = &gPlayers[i];
-            if (p->state != 0) p->save.help_disp[arg0] |= 0x11;
+            if (p->state != 0) p->save.help_disp[msg] |= 0x11;
         }
         break;
     }
@@ -504,11 +504,11 @@ int msgPost(int arg0, int arg1, void *arg2) {
     }
     mode = e->sound;
     if (mode != 0) {
-        if (arg0 == 0x65 && gMessageValue >= 10) {
-            if (gMessageValue >= 0x63) AudioGainedLevel(arg1, 0, 0x63);
-            else AudioGainedLevel(arg1, gPlayers[arg1].character, gMessageValue);
+        if (msg == 0x65 && gMessageValue >= 10) {
+            if (gMessageValue >= 0x63) AudioGainedLevel(player, 0, 0x63);
+            else AudioGainedLevel(player, gPlayers[player].character, gMessageValue);
         } else {
-            AudioHelp(arg1, mode, -1);
+            AudioHelp(player, mode, -1);
         }
         if ((gControllerButtons & 0x10) == 0) {
             if (gGameMode == 0x8003 || gGameMode == 0x8006) {
@@ -659,7 +659,7 @@ void msgInit(void) {
 #pragma push
 #pragma opt_lifetimes off
 #pragma opt_propagation off
-int msgWidth(int unused, int arg1) {
+int msgWidth(int unused, int msg) {
     int name1;
     int name2;
     int w;
@@ -669,8 +669,8 @@ int msgWidth(int unused, int arg1) {
     int total;
     int max;
 
-    max = StringTextWidth(gMsgDescTable[arg1].type, gMsgDescTable[arg1].param, 1.0f);
-    if (arg1 == 0x32 || arg1 == 0x59 || arg1 == 0x5D) {
+    max = StringTextWidth(gMsgDescTable[msg].type, gMsgDescTable[msg].param, 1.0f);
+    if (msg == 0x32 || msg == 0x59 || msg == 0x5D) {
         name1 = StringTextWidth(3, gPlayers[gCurWorld].character, 1.0f);
         name2 = StringTextWidth(2, gCurWorld, 1.0f);
         w = name1 + 12;
@@ -681,7 +681,7 @@ int msgWidth(int unused, int arg1) {
         if (w > max) {
             max = w;
         }
-    } else if (arg1 == 0x65) {
+    } else if (msg == 0x65) {
         if (gLanguageId == 1) {
             id2 = gPlayers[gCurWorld].character;
             w1 = StringTextWidth(2, gCurWorld, 1.0f);
@@ -696,20 +696,20 @@ int msgWidth(int unused, int arg1) {
 }
 #pragma pop
 
-int msgWorldFlags(int arg0, int arg1) {
+int msgWorldFlags(int msg, int player) {
     int end;
     u32 result = 0x100;
     Player *p;
-    if (arg1 < 0) {
-        arg1 = 0;
+    if (player < 0) {
+        player = 0;
         end = 3;
     } else {
-        end = arg1;
+        end = player;
     }
-    for (; arg1 <= end; arg1++) {
-        p = &gPlayers[arg1];
+    for (; player <= end; player++) {
+        p = &gPlayers[player];
         if (p->state != 0) {
-            u8 v = p->save.help_disp[arg0];
+            u8 v = p->save.help_disp[msg];
             if (v != 0) {
                 result |= v;
             } else {

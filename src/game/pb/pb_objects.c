@@ -78,15 +78,15 @@ PBObjDebug *odb_p = &odb;
 /* pb/pb_objregs.cpp; typed with its local records, see game/pb/pb_objregs.h. */
 s32 pbSetDORegs(s32 a, u32 b, s32 c, u32 d, u32 e, u32 f, f32 *g, void *h, void *i);
 
-s32 pbObjTexSub(PBObject *obj, s32 arg1, s32 arg2, u32 *arg3);
-s32 pbSendObjTexturesSub(s32 arg0, PBRomObject *arg1);
-void pbDebugObjSStep(PBObject *arg0, s32 arg1);
+s32 pbObjTexSub(PBObject *obj, s32 texIdx, s32 model, u32 *flags);
+s32 pbSendObjTexturesSub(s32 model, PBRomObject *data);
+void pbDebugObjSStep(PBObject *obj, s32 state);
 
 static inline s32 pbDrawObjectExtra(PBRomObject *data) {
     return data->SubObjCnt - 1;
 }
 
-s32 pbDrawObject(f32 *arg0, PBObject *obj, u32 *buffer) {
+s32 pbDrawObject(f32 *mat, PBObject *obj, u32 *buffer) {
     PBGLOBAL *mgr = gWinGlobals;
     u32 pad0[1];
     u32 flags;
@@ -122,9 +122,9 @@ s32 pbDrawObject(f32 *arg0, PBObject *obj, u32 *buffer) {
         flags |= 0x20000;
     }
     if ((int)pb_obj_pos_lights_on != 0) {
-        pbSetupPosLights(0, (s32)obj, (f32 (*)[4])arg0, data->BndRad);
+        pbSetupPosLights(0, (s32)obj, (f32 (*)[4])mat, data->BndRad);
     }
-    pbSetDORegs(0, tex, s, t, flags, id, arg0, ptr, obj);
+    pbSetDORegs(0, tex, s, t, flags, id, mat, ptr, obj);
     n = pbDrawObjectExtra(data);
     if (n) {
         unsigned long w;
@@ -174,31 +174,31 @@ void printSelObj(s32 m0, s32 m1, s32 o0, s32 o1, s32 sub, s32 nsub, s32 tri, s32
     bulletproof_printf("   (%d tris in obj);", ntri);
 }
 
-s32 pbObjTexSub(PBObject *obj, s32 arg1, s32 arg2, u32 *arg3) {
+s32 pbObjTexSub(PBObject *obj, s32 texIdx, s32 model, u32 *flags) {
     s32 result;
     s16 id = obj->texchangeidx;
 
-    *arg3 &= ~0x80000;
+    *flags &= ~0x80000;
     switch (id) {
     case -1:
-        result = (arg1 & 0xFFFF) | (arg2 << 16);
+        result = (texIdx & 0xFFFF) | (model << 16);
         break;
     case -2:
         result = obj->texaltidx;
         break;
     case -4:
-        result = (arg1 & 0xFFFF) | (arg2 << 16);
-        *arg3 |= 0x08000000;
+        result = (texIdx & 0xFFFF) | (model << 16);
+        *flags |= 0x08000000;
         break;
     case -3:
         result = obj->texaltidx;
-        *arg3 |= 0x80000;
+        *flags |= 0x80000;
         break;
     default:
-        if (arg1 == id) {
+        if (texIdx == id) {
             result = obj->texaltidx;
         } else {
-            result = (arg1 & 0xFFFF) | (arg2 << 16);
+            result = (texIdx & 0xFFFF) | (model << 16);
         }
         break;
     }
@@ -273,7 +273,7 @@ s32 pbSendObjTextures(PBObject *obj) {
     return ok;
 }
 
-s32 pbSendObjTexturesSub(s32 arg0, PBRomObject *arg1) {
+s32 pbSendObjTexturesSub(s32 model, PBRomObject *data) {
     PBSubObject *e;
     u32 hi;
     s32 n;
@@ -281,16 +281,16 @@ s32 pbSendObjTexturesSub(s32 arg0, PBRomObject *arg1) {
     PBGLOBAL_MODEL *list;
 
     list = gWinGlobals->model_p;
-    if (list->info[arg0].unready != 0) {
+    if (list->info[model].unready != 0) {
         return 1;
     }
-    if (arg1->SubObjCnt == 0) {
+    if (data->SubObjCnt == 0) {
         return 1;
     }
-    v = arg1->SubObj0_TexIdx;
-    n = arg1->SubObjCnt;
-    e = arg1->SubObjPtr;
-    hi = arg0 << 16;
+    v = data->SubObj0_TexIdx;
+    n = data->SubObjCnt;
+    e = data->SubObjPtr;
+    hi = model << 16;
     do {
         if (v < 0) {
             v = 0;
@@ -305,11 +305,11 @@ s32 pbSendObjTexturesSub(s32 arg0, PBRomObject *arg1) {
     return 1;
 }
 
-void pbDebugObjSStep(PBObject *arg0, s32 arg1) {
+void pbDebugObjSStep(PBObject *obj, s32 state) {
     u32 time;
     u32 flags;
 
-    switch (arg1) {
+    switch (state) {
     case 2:
         if (odb_p->state < 4) return;
     case 3:
@@ -328,11 +328,11 @@ void pbDebugObjSStep(PBObject *arg0, s32 arg1) {
         if (pbGetTime() - time > 0x23C34600U) {
             time = pbGetTime();
             bulletproof_printf("OBJECT SINGLE STEP TIMEOUT\n");
-            bulletproof_printf("STATE:    %s\n", arg1 <= 6 ? pb_odb_state_names[arg1] : "???");
-            bulletproof_printf("  node=   0x%08x\n", arg0);
-            bulletproof_printf("  objidx= 0x%08x\n", arg0->index);
-            if ((u32)arg0->data->ObjDef != 0) {
-                bulletproof_printf("OBJECT = '%s'\n", arg0->data->ObjDef);
+            bulletproof_printf("STATE:    %s\n", state <= 6 ? pb_odb_state_names[state] : "???");
+            bulletproof_printf("  node=   0x%08x\n", obj);
+            bulletproof_printf("  objidx= 0x%08x\n", obj->index);
+            if ((u32)obj->data->ObjDef != 0) {
+                bulletproof_printf("OBJECT = '%s'\n", obj->data->ObjDef);
             }
             bulletproof_printf("Status from SyncPath:\n");
             bulletproof_printf("    GIF:  %s\n", (flags & 0x10) ? "busy" : "idle");

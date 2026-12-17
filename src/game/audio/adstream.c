@@ -85,7 +85,7 @@ s32 _AdsThread(void);
 s32 AdsStart(ADSTREAM *stream);
 s32 adsFeed(ADSTREAM *stream);
 void adsArqDone(void);
-s32 adsLockCallback(s32 command);
+s32 adsLockCallback(s32 voiceId);
 void AdsSetVolumeDirect(ADSTREAM *stream, u32 volume);
 s32 adsMoveCookedToSpu(ADSTREAM *stream);
 s32 adsMoveRawToCooked(ADSTREAM *stream);
@@ -912,10 +912,10 @@ void AdsAllocBuffer(void) {
 void AdsQuit(void) {
 }
 
-s32 AdsInit(s32 arg0, s32 arg1, s32 arg2) {
-    sizeVoiceLoop = arg1;
-    gAddrSpuNext = arg0;
-    gAddrSpuTop = arg0 + arg1 * arg2;
+s32 AdsInit(s32 addr, s32 loopSize, s32 count) {
+    sizeVoiceLoop = loopSize;
+    gAddrSpuNext = addr;
+    gAddrSpuTop = addr + loopSize * count;
     halfVoiceLoop = sizeVoiceLoop >> 1;
     sShortenedHalfVoiceLoop = (halfVoiceLoop >> 4) * 0xE;
     sShortenedSizeVoiceLoop = sShortenedHalfVoiceLoop << 1;
@@ -923,8 +923,8 @@ s32 AdsInit(s32 arg0, s32 arg1, s32 arg2) {
 }
 
 /* 0x800D7B14 */
-s32 adsLockCallback(s32 arg0) {
-    gAdsVoiceId = arg0;
+s32 adsLockCallback(s32 voiceId) {
+    gAdsVoiceId = voiceId;
     _AdsThread();
     return 1;
 }

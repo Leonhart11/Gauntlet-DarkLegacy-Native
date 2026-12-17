@@ -78,8 +78,8 @@ s32 sceSifInitIopHeap(void) {
     return 0;
 }
 
-s32 sceSifLoadElfPart(s32 arg0, s32 arg1, s32 *arg2) {
-    *arg2 = 0;
+s32 sceSifLoadElfPart(s32 name, s32 section, s32 *data) {
+    *data = 0;
     return 0;
 }
 
@@ -135,17 +135,17 @@ s32 sceFileSize(char *path) {
 #pragma pop
 
 
-s32 sceLseek(s32 arg0, s32 arg1, s32 arg2) {
+s32 sceLseek(s32 fd, s32 offset, s32 whence) {
     s32 newPos;
     StreamEntry *entry;
 
-    entry = (StreamEntry *)(arg0 * 2);
-    if (arg2 == 0) {
-        entry->pos = arg1;
-    } else if (arg2 == 1) {
-        entry->pos = (s32) (entry->pos + arg1);
+    entry = (StreamEntry *)(fd * 2);
+    if (whence == 0) {
+        entry->pos = offset;
+    } else if (whence == 1) {
+        entry->pos = (s32) (entry->pos + offset);
     } else {
-        entry->pos = (s32) ((u32) ((FileInfo *)entry->fileInfo)->length + arg1);
+        entry->pos = (s32) ((u32) ((FileInfo *)entry->fileInfo)->length + offset);
     }
     newPos = entry->pos;
     if ((newPos < 0) || ((u32) newPos > (u32) ((FileInfo *)entry->fileInfo)->length)) {
@@ -319,13 +319,13 @@ s32 sceIoctl(s32 fd, s32 req, void *arg) {
 /* needs optimize_for_size on: without it sceClose saves/restores r28-r31 with 4 stw/lwz pairs instead of stmw/lmw ; no pragma-free source found */
 #pragma push
 #pragma optimize_for_size on
-s32 sceClose(s32 len) {
+s32 sceClose(s32 fd) {
     u8 buf[0x4C];
     s32 off;
     s32 n;
     s32 p;
 
-    n = len * 2;
+    n = fd * 2;
     off = (u8*)(((u32)buf + 0x1F) & ~0x1F) - buf;
     do {
         p = DVDClose(((StreamEntry *)n)->fileInfo);
@@ -479,8 +479,8 @@ void sceVu0ITOF0Vector(f32 *v0, s32 *v1) {
 #pragma push
 #pragma exceptions on
 
-s32 scePadGetState(s32 arg0, s32* arg1) {
-    if (G3DIsPadEnabled(&arg1[arg0]) != 0) {
+s32 scePadGetState(s32 port, s32* slot) {
+    if (G3DIsPadEnabled(&slot[port]) != 0) {
         return 6;
     }
     return 0;
@@ -496,8 +496,8 @@ s32 scePadSetActAlign(s32 port, s32 slot, u8* align) {
 #pragma push
 #pragma exceptions on
 
-s32 scePadSetActDirect(s32 arg0, s32 arg1, u8 *arg2) {
-    G3DSetRumble(arg2[0] != 0, arg2[1] / 255.0f, arg1 + arg0 * 4);
+s32 scePadSetActDirect(s32 port, s32 slot, u8 *data) {
+    G3DSetRumble(data[0] != 0, data[1] / 255.0f, slot + port * 4);
     return 1;
 }
 #pragma pop
@@ -552,8 +552,8 @@ s32 scePadRead(s32 index, s32 *pads, u8 *out) {
 #pragma exceptions on
 /* needs optimize_for_size on: without it scePadPortOpen saves/restores r30-r31 with 2 stw/lwz pairs instead of stmw/lmw ; no pragma-free source found */
 #pragma optimize_for_size on
-BOOL scePadPortOpen(s32 arg0, s32 arg1, void* data) {
-    s32 offset = arg1 + arg0 * 4;
+BOOL scePadPortOpen(s32 port, s32 slot, void* data) {
+    s32 offset = slot + port * 4;
     s32 size = G3DGetActivePadCount();
 
     if (offset < size) {
@@ -572,8 +572,8 @@ s32 scePadPortClose(s32 port) {
 #pragma push
 #pragma exceptions on
 
-BOOL sceMtapPortOpen(s32 arg0) {
-    if (arg0 * 4 < G3DGetActivePadCount()) {
+BOOL sceMtapPortOpen(s32 port) {
+    if (port * 4 < G3DGetActivePadCount()) {
         return TRUE;
     }
     return FALSE;
@@ -583,8 +583,8 @@ BOOL sceMtapPortOpen(s32 arg0) {
 /* needs exceptions on: emits the extab/extabindex entry for sceMtapGetConnection (exception tables only, no source construct controls them) ; no pragma-free source found */
 #pragma push
 #pragma exceptions on
-BOOL sceMtapGetConnection(s32 arg0) {
-    if (arg0 * 4 < G3DGetActivePadCount()) {
+BOOL sceMtapGetConnection(s32 port) {
+    if (port * 4 < G3DGetActivePadCount()) {
         return TRUE;
     }
     return FALSE;
@@ -608,7 +608,7 @@ s32 sceGsSetDefLoadImage(void* buf, s16 dbp, s16 dbw, s16 dpsm, s16 x, s16 y, s1
     return 0;
 }
 
-s32 Deci2Call(s32 arg0, u16 flags, void* data) {
+s32 Deci2Call(s32 call, u16 flags, void* data) {
     return 1;
 }
 

@@ -727,35 +727,35 @@ void init_players(void);
 void reset_players(void);
 s32 do_players(void);
 void load_player(s32 i);
-void new_player(s32 arg0);
-void change_player(s32 arg0, s32 arg1);
-void clear_player(s32 arg0, s32 arg1);
-s32 activate_player(s32 arg0);
+void new_player(s32 player);
+void change_player(s32 player, s32 character);
+void clear_player(s32 player, s32 wipeSave);
+s32 activate_player(s32 player);
 void inactivate_player(s32 i);
-void abort_player(s32 arg0);
+void abort_player(s32 player);
 void kill_player(s32 idx);
-void UpdatePlayerWorldMat(Player *arg0, s32 arg1);
-void PlayerProcessScale(struct Player *arg0);
-BOOL PlayerSelecting(s32 arg0);
-void do_exit(struct Player *arg0, s32 arg1);
-s32 do_weakening(struct Player *obj, s32 arg1);
+void UpdatePlayerWorldMat(Player *player, s32 offsets);
+void PlayerProcessScale(struct Player *p);
+BOOL PlayerSelecting(s32 player);
+void do_exit(struct Player *p, s32 exitLevel);
+s32 do_weakening(struct Player *obj, s32 isIt);
 s32 all_players_go_to_same_level(void);
 s32 PlayerOnMovingObject(void);
-BOOL OtherPlayerOnOtherMovingObject(s32 arg0, WorldObj *arg1);
-void GetPlayerPos(s32 arg0, f32 *arg1);
-void GetPlayerColPos(s32 arg0, f32 *arg1);
-void PlayerSetParent(Player *arg0, void *arg1, f32 *arg2);
-void PlayerUnsetParent(struct Player *arg0);
-void PlayerSetGrabbed(Player *arg0, void *arg1, f32 *arg2);
-void PlayerUnsetGrabbed(struct Player *arg0, s32 arg1);
+BOOL OtherPlayerOnOtherMovingObject(s32 player, WorldObj *wobj);
+void GetPlayerPos(s32 player, f32 *out);
+void GetPlayerColPos(s32 player, f32 *out);
+void PlayerSetParent(Player *player, void *parent, f32 *offset);
+void PlayerUnsetParent(struct Player *p);
+void PlayerSetGrabbed(Player *player, void *parent, f32 *pos);
+void PlayerUnsetGrabbed(struct Player *p, s32 restorePos);
 void start_magic(f32 vol, s32 player, f32 *pos, u32 flags, s32 mode);
 
 /* health and damage */
 s32 damage_player(s32 idx, f32 damage, s32 type, s32 flags, f32 *dir);
-s32 player_can_be_damaged(struct Player *arg0);
-s32 heal_player(Player *arg0, f32 amount);
+s32 player_can_be_damaged(struct Player *p);
+s32 heal_player(Player *player, f32 amount);
 void do_heal_players(f32 amount, Player *p, f32 (*mtx)[4]);
-f32 player_max_health(struct Player *arg0);
+f32 player_max_health(struct Player *p);
 void PlayersRestoreHealth(void);
 
 /* experience, gold and attributes */
@@ -765,11 +765,11 @@ s32 ExpToLevel(s32 exp);
 s32 LevelToExp(s32 level);
 void PlayerGiveGold(s32 player, s32 amount);
 void check_player_atts(Player *p);
-void set_player_default_atts(s32 *arg0);
-void PlayerIncSpeed(Player *arg0, s32 arg1);
-void PlayerIncMagic(Player *arg0, s32 arg1);
-void PlayerIncArmor(Player *arg0, s32 arg1);
-void PlayerIncFight(Player *arg0, s32 arg1);
+void set_player_default_atts(s32 *p);
+void PlayerIncSpeed(Player *p, s32 amount);
+void PlayerIncMagic(Player *p, s32 amount);
+void PlayerIncArmor(Player *p, s32 amount);
+void PlayerIncFight(Player *p, s32 amount);
 void PlayerUpdateAtts(Player *p, s32 idx, PlayerSaveAttributes *e);
 
 /* powerups */
@@ -779,53 +779,53 @@ void PlayerProcessMikeyPUP(Player *obj);
 s32 player_get_powerup_state(Player *p, s32 type, s32 mask, f32 amount);
 void PlayerAddPowerup(Player *p, s32 type, s32 mask, f32 amount, f32 scale);
 void AppendBigapePowerupsToScene(void);
-void AppendItemToLevel(const char *name, s32 arg1, f32 x, f32 y, f32 z);
+void AppendItemToLevel(const char *name, s32 properties, f32 x, f32 y, f32 z);
 void do_see_thru(u8 *obj);
 s32 ClosestChest(u8 *obj);
 
 /* save files */
-s32 PlayerLoadSaveFile(s32 arg0, s32 arg1);
-s32 PlayerWriteSaveFile(s32 arg0, s32 arg1);
-void PlayerRestoreState(s32 arg0);
-void PlayerSaveState(s32 arg0, s32 arg1);
-void player_get_from_save(Player *p, s32 arg1);
+s32 PlayerLoadSaveFile(s32 player, s32 file);
+s32 PlayerWriteSaveFile(s32 player, s32 file);
+void PlayerRestoreState(s32 player);
+void PlayerSaveState(s32 player, s32 backup);
+void player_get_from_save(Player *p, s32 character);
 void player_store_in_save(Player *p);
-void player_save_controls(s32 arg0);
+void player_save_controls(s32 player);
 
 /* models */
 void setup_player_models(void);
 void GetMaxPlayerModelSize(void);
-s32 PlayerModel(s32 arg0);
-s32 load_player_model(s32 arg0, s32 *arg1, s32 arg2, s32 arg3);
-s32 load_player_model_sub(s32 arg0, Player *p, s32 type, u32 arg3, PlayerModelSlot *e);
-void load_player_geo(s32 arg0, Player *o);
-void remove_player_geo(s32 arg0);
+s32 PlayerModel(s32 player);
+s32 load_player_model(s32 player, s32 *obj, s32 unused, s32 override);
+s32 load_player_model_sub(s32 player, Player *p, s32 type, u32 override, PlayerModelSlot *e);
+void load_player_geo(s32 idx, Player *o);
+void remove_player_geo(s32 player);
 s32 set_hidden_player(Player *p);
-void SetupPlayerTexMods(s32 arg0);
-void DoPlayerTexMods(s32 arg0);
+void SetupPlayerTexMods(s32 player);
+void DoPlayerTexMods(s32 player);
 
 /* HUD */
-void SetPlayerWindows(s32 arg0);
-void setup_player_display(s32 arg0);
-s32 get_display_mode(s32 arg0);
-void del_player_blits(s32 arg0);
-void WritePlayerInfo(s32 arg0);
-void write_health_and_items(s32 arg0);
-void write_gold(s32 arg0, s32 arg1);
+void SetPlayerWindows(s32 on);
+void setup_player_display(s32 player);
+s32 get_display_mode(s32 player);
+void del_player_blits(s32 player);
+void WritePlayerInfo(s32 player);
+void write_health_and_items(s32 player);
+void write_gold(s32 player, s32 show);
 void draw_power_meter(s32 idx);
 void show_crystals(struct Player *p);
 void ShowRuneStones(void);
-void debug_player_pos(s32 arg0);
+void debug_player_pos(s32 player);
 void init_got_it(void);
-void add_got_it(s32 arg0, s32 arg1, s32 arg2);
-void kill_got_it(s32 arg0);
-void do_got_it_8007FC80(void);
+void add_got_it(s32 player, s32 type, s32 count);
+void kill_got_it(s32 player);
+void do_got_it(void);
 void mini_inventory_setup(void);
-void mini_inventory_update(s32 arg0);
-void mini_inventory_draw_label(s32 arg0);
-s32 mini_inventory_find_next_selectable_item(s32 arg0);
-s32 mini_inventory_find_previous_selectable_item(s32 arg0);
-s32 PlayerAttacking(s32 player, s32 mode);
+void mini_inventory_update(s32 player);
+void mini_inventory_draw_label(s32 player);
+s32 mini_inventory_find_next_selectable_item(s32 player);
+s32 mini_inventory_find_previous_selectable_item(s32 player);
+s32 PlayerAttacking(s32 player, s32 threshold);
 
 #ifdef __cplusplus
 }

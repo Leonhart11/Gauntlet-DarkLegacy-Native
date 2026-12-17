@@ -11,7 +11,7 @@ extern "C" {
  * struct __va_list_struct, which each file that uses one defines for itself. */
 struct __va_list_struct;
 
-int sprintf(char *buf, const char *fmt, ...);
+int sprintf(char *str, const char *fmt, ...);
 int vsprintf(char *buf, const char *fmt, struct __va_list_struct *args);
 
 #ifdef __cplusplus

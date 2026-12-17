@@ -43,7 +43,7 @@ s32 sceSifRebootIop(const char* image);
 s32 sceSifLoadFileReset(void);
 s32 sceSifLoadModule(const char* path, s32 argc, void* argp);
 s32 sceSifInitIopHeap(void);
-s32 sceSifLoadElfPart(s32 arg0, s32 arg1, s32* arg2);
+s32 sceSifLoadElfPart(s32 name, s32 section, s32* data);
 
 /* Files (DVD-backed) */
 s32 sceFsReset(void);
@@ -65,7 +65,7 @@ s32 GetThreadId(void);
 void FlushCache(s32 mode);
 s32 DIntr(void);
 s32 EIntr(void);
-s32 Deci2Call(s32 arg0, u16 flags, void* data);
+s32 Deci2Call(s32 call, u16 flags, void* data);
 
 /* VU0 */
 void sceVu0ITOF0Vector(f32* v0, s32* v1);
@@ -75,16 +75,16 @@ s32 scePadEnterPressMode(s32 port, s32 slot);
 s32 scePadInfoPressMode(s32 port, s32 slot);
 s32 scePadSetMainMode(s32 port, s32 slot, s32 mode, s32 lock);
 s32 scePadGetReqState(s32 port, s32 slot);
-s32 scePadGetState(s32 arg0, s32* arg1);
+s32 scePadGetState(s32 port, s32* slot);
 s32 scePadSetActAlign(s32 port, s32 slot, u8* align);
-s32 scePadSetActDirect(s32 arg0, s32 arg1, u8* arg2);
+s32 scePadSetActDirect(s32 port, s32 slot, u8* data);
 s32 scePadInfoMode(s32 port, s32 slot, s32 mode, s32 index);
 s32 scePadInfoAct(s32 port, s32 slot, s32 act, s32 index);
 s32 scePadRead(s32 index, s32* pads, u8* out);
-BOOL scePadPortOpen(s32 arg0, s32 arg1, void* data);
+BOOL scePadPortOpen(s32 port, s32 slot, void* data);
 s32 scePadPortClose(s32 port);
-BOOL sceMtapPortOpen(s32 arg0);
-BOOL sceMtapGetConnection(s32 arg0);
+BOOL sceMtapPortOpen(s32 port);
+BOOL sceMtapGetConnection(s32 port);
 s32 sceMtapInit(void);
 
 /* GS */

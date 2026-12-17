@@ -181,9 +181,9 @@ static inline s32 towerWorldReqMet(s32 id) {
     return 0;
 }
 
-s32 WorldOpen(s32 arg0) {
+s32 WorldOpen(s32 world) {
     s32 result = 0;
-    switch (arg0) {
+    switch (world) {
     case 13:
         result = 1;
         break;
@@ -203,7 +203,7 @@ s32 WorldOpen(s32 arg0) {
         }
         break;
     default:
-        if (towerWorldReqMet(world_open_req[arg0])) {
+        if (towerWorldReqMet(world_open_req[world])) {
             result = 1;
         }
         break;
@@ -244,20 +244,20 @@ s32 towerAwardWorldRunes(void) {
     }
     return ret;
 }
-s32 towerGetLevelFlag(Player *arg0, s32 arg1) {
-    if (arg0->hidden_code == player_sumner_desc) {
+s32 towerGetLevelFlag(Player *p, s32 world) {
+    if (p->hidden_code == player_sumner_desc) {
         return -1;
     }
-    return arg0->save.waves[arg0->character][arg1];
+    return p->save.waves[p->character][world];
 }
 
 #include "game/leveldata.h"
 
-void towerRecordLevelBeaten(s32 arg0, s32 arg1) {
+void towerRecordLevelBeaten(s32 world, s32 level) {
     s32 i;
-    gLevelBeatenWorld = arg0;
-    gLevelBeatenLevel = arg1;
-    ResolveWorldData((arg0 << 8) | (arg1 & 0xFF));
+    gLevelBeatenWorld = world;
+    gLevelBeatenLevel = level;
+    ResolveWorldData((world << 8) | (level & 0xFF));
     for (i = 0; i < 4; i++) {
         Player *p = &gPlayers[i];
         if (p->state == 1 || p->state == 4 || p->state == 5) {
@@ -281,34 +281,34 @@ void towerRecordLevelBeaten(s32 arg0, s32 arg1) {
                     ((Player *)((u8 *)p + p->character * sizeof(PlayerCharSave)))->save.stuff[0].level_masks[2] |= (1 << n);
                 }
             }
-            p->save.waves[p->character][arg0] |= 1 << arg1;
+            p->save.waves[p->character][world] |= 1 << level;
         }
     }
 }
 
 
-void playerGiveGargItem(s32 arg0, s32 arg1, s32 arg2) {
-    Player *p = &gPlayers[arg0];
+void playerGiveGargItem(s32 player, s32 world, s32 level) {
+    Player *p = &gPlayers[player];
 
-    if (arg2 == WorldNumLevels(arg1) - 1) {
-        if (p->save_backup.stuff[p->character].boss_attempt1 & (1 << arg1)) {
-            p->save_backup.stuff[p->character].boss_attempt2 |= 1 << arg1;
+    if (level == WorldNumLevels(world) - 1) {
+        if (p->save_backup.stuff[p->character].boss_attempt1 & (1 << world)) {
+            p->save_backup.stuff[p->character].boss_attempt2 |= 1 << world;
         } else {
-            p->save_backup.stuff[p->character].boss_attempt1 |= 1 << arg1;
+            p->save_backup.stuff[p->character].boss_attempt1 |= 1 << world;
         }
     }
 }
 
 
 
-s32 towerAllPlayersMetLevelReq(s32 arg0) {
+s32 towerAllPlayersMetLevelReq(s32 garg) {
     s32 i;
     Player *p;
     s32 max = 0;
     s32 v;
     s32 status;
-    if (arg0 > 2) {
-        arg0 = 2;
+    if (garg > 2) {
+        garg = 2;
     }
     for (i = 0; i < 4; i++) {
         p = &gPlayers[i];
@@ -318,10 +318,10 @@ s32 towerAllPlayersMetLevelReq(s32 arg0) {
             } else if (p->hidden_code == player_sumner_desc) {
                 status = 2;
             } else {
-                v = p->save.stuff[p->character].completion1[arg0];
+                v = p->save.stuff[p->character].completion1[garg];
                 if (v < 0) {
                     status = 2;
-                } else if (v == max_garg_items[arg0]) {
+                } else if (v == max_garg_items[garg]) {
                     status = 1;
                 } else {
                     status = 0;
@@ -330,52 +330,52 @@ s32 towerAllPlayersMetLevelReq(s32 arg0) {
             if (status != 0) {
                 return 1;
             }
-            v = p->save.stuff[p->character].completion1[arg0];
+            v = p->save.stuff[p->character].completion1[garg];
             if (max > v) {
                 v = max;
             }
             max = v;
         }
     }
-    if (max >= max_garg_items[arg0]) {
+    if (max >= max_garg_items[garg]) {
         return 1;
     }
     return 0;
 }
 
-s32 towerGetLevelRecord(s32 arg0, s32 arg1) {
-    Player *p = &gPlayers[arg0];
-    return p->save.stuff[p->character].completion1[arg1];
+s32 towerGetLevelRecord(s32 player, s32 garg) {
+    Player *p = &gPlayers[player];
+    return p->save.stuff[p->character].completion1[garg];
 }
 
 
-void towerAdvanceLevelRecord(s32 arg0, s32 arg1) {
+void towerAdvanceLevelRecord(s32 player, s32 garg) {
     s32 i;
     s32 end;
     Player *p;
-    if (arg0 < 0) {
-        arg0 = 0;
+    if (player < 0) {
+        player = 0;
         end = 3;
     } else {
-        end = arg0;
+        end = player;
     }
-    for (i = arg0; i <= end; i++) {
+    for (i = player; i <= end; i++) {
         p = &gPlayers[i];
         if (p->state == 1 || p->state == 4) {
-            if ((s32)p->save.stuff[p->character].completion1[arg1] >= 0 && p->save.stuff[p->character].completion1[arg1] < max_garg_items[arg1]) {
-                p->save.stuff[p->character].completion1[arg1]++;
+            if ((s32)p->save.stuff[p->character].completion1[garg] >= 0 && p->save.stuff[p->character].completion1[garg] < max_garg_items[garg]) {
+                p->save.stuff[p->character].completion1[garg]++;
                 if (gCurWorldIdx == 0xD) {
-                    p->save_backup.stuff[p->character].completion1[arg1]++;
+                    p->save_backup.stuff[p->character].completion1[garg]++;
                 }
             }
-            p->got_type = arg1 + 0x100;
+            p->got_type = garg + 0x100;
             p->got_timer = 3.0f;
         }
     }
 }
 
 
-s32 towerAllPlayersMetBossReq(s32 arg0) {
+s32 towerAllPlayersMetBossReq(s32 crystal) {
     s32 i;
     Player *p;
     s32 max = 0;
@@ -389,10 +389,10 @@ s32 towerAllPlayersMetBossReq(s32 arg0) {
             } else if (p->hidden_code == player_sumner_desc) {
                 status = 2;
             } else {
-                v = p->save.stuff[p->character].completion2[arg0];
+                v = p->save.stuff[p->character].completion2[crystal];
                 if (v < 0) {
                     status = 2;
-                } else if (v == tower_boss_req[arg0]) {
+                } else if (v == tower_boss_req[crystal]) {
                     status = 1;
                 } else {
                     status = 0;
@@ -401,22 +401,22 @@ s32 towerAllPlayersMetBossReq(s32 arg0) {
             if (status != 0) {
                 return 1;
             }
-            v = p->save.stuff[p->character].completion2[arg0];
+            v = p->save.stuff[p->character].completion2[crystal];
             if (max > v) {
                 v = max;
             }
             max = v;
         }
     }
-    if (max >= tower_boss_req[arg0]) {
+    if (max >= tower_boss_req[crystal]) {
         return 1;
     }
     return 0;
 }
 
 
-s32 towerLevelStatus(s32 arg0, s32 arg1) {
-    Player *p = &gPlayers[arg0];
+s32 towerLevelStatus(s32 player, s32 crystal) {
+    Player *p = &gPlayers[player];
     s32 v;
     if (p->state == 0) {
         return 0;
@@ -424,148 +424,148 @@ s32 towerLevelStatus(s32 arg0, s32 arg1) {
     if (p->hidden_code == player_sumner_desc) {
         return 2;
     }
-    v = p->save.stuff[p->character].completion2[arg1];
+    v = p->save.stuff[p->character].completion2[crystal];
     if (v < 0) {
         return 2;
     }
-    if (v == tower_boss_req[arg1]) {
+    if (v == tower_boss_req[crystal]) {
         return 1;
     }
     return 0;
 }
 
-s32 towerBossStatus(s32 arg0, s32 arg1) {
-    Player *p = &gPlayers[arg0];
-    s32 v = p->save.stuff[p->character].completion2[arg1];
+s32 towerBossStatus(s32 player, s32 crystal) {
+    Player *p = &gPlayers[player];
+    s32 v = p->save.stuff[p->character].completion2[crystal];
     s32 r = v;
     if (v < 0) {
-        r = tower_boss_req[arg1];
+        r = tower_boss_req[crystal];
     }
     return r;
 }
 
 
-void towerAdvanceBossRecord(s32 arg0, s32 arg1) {
+void towerAdvanceBossRecord(s32 player, s32 crystal) {
     s32 i;
     s32 end;
     Player *p;
-    if (arg0 < 0) {
-        arg0 = 0;
+    if (player < 0) {
+        player = 0;
         end = 3;
     } else {
-        end = arg0;
+        end = player;
     }
-    for (i = arg0; i <= end; i++) {
+    for (i = player; i <= end; i++) {
         p = &gPlayers[i];
         if (p->state == 1 || p->state == 4) {
-            if ((s32)p->save.stuff[p->character].completion2[arg1] >= 0 && p->save.stuff[p->character].completion2[arg1] < tower_boss_req[arg1]) {
-                p->save.stuff[p->character].completion2[arg1]++;
+            if ((s32)p->save.stuff[p->character].completion2[crystal] >= 0 && p->save.stuff[p->character].completion2[crystal] < tower_boss_req[crystal]) {
+                p->save.stuff[p->character].completion2[crystal]++;
                 if (gCurWorldIdx == 0xD) {
-                    p->save_backup.stuff[p->character].completion2[arg1]++;
+                    p->save_backup.stuff[p->character].completion2[crystal]++;
                 }
             }
-            p->got_type = arg1;
+            p->got_type = crystal;
             p->got_timer = 3.0f;
         }
     }
 }
 
-void towerClearRuneNear(s32 arg0, s32 arg1) {
+void towerClearRuneNear(s32 player, s32 rune) {
     s32 i;
     s32 end;
     Player *p;
-    if (arg0 < 0) {
-        arg0 = 0;
+    if (player < 0) {
+        player = 0;
         end = 3;
     } else {
-        end = arg0;
+        end = player;
     }
-    for (i = arg0; i <= end; i++) {
+    for (i = player; i <= end; i++) {
         p = &gPlayers[i];
-        p->save.stuff[p->character].rune_near &= ~(1 << arg1);
+        p->save.stuff[p->character].rune_near &= ~(1 << rune);
     }
 }
 
-void towerSetRuneNear(s32 arg0, s32 arg1) {
+void towerSetRuneNear(s32 player, s32 rune) {
     s32 i;
     s32 end;
     Player *p;
-    if (arg0 < 0) {
-        arg0 = 0;
+    if (player < 0) {
+        player = 0;
         end = 3;
     } else {
-        end = arg0;
+        end = player;
     }
-    for (i = arg0; i <= end; i++) {
+    for (i = player; i <= end; i++) {
         p = &gPlayers[i];
         if (p->state == 1 || p->state == 4) {
-            p->save.stuff[p->character].rune_near |= 1 << arg1;
+            p->save.stuff[p->character].rune_near |= 1 << rune;
         }
     }
 }
 
-s32 towerGetRuneNearStat(s32 arg0, s32 arg1) {
+s32 towerGetRuneNearStat(s32 player, s32 rune) {
     s32 i;
     s32 end;
     Player *p;
-    if (arg0 < 0) {
-        arg0 = 0;
+    if (player < 0) {
+        player = 0;
         end = 3;
     } else {
-        end = arg0;
+        end = player;
     }
-    for (i = arg0; i <= end; i++) {
+    for (i = player; i <= end; i++) {
         p = &gPlayers[i];
-        if (p->state != 0 && (p->save.stuff[p->character].rune_near & (1 << arg1))) {
+        if (p->state != 0 && (p->save.stuff[p->character].rune_near & (1 << rune))) {
             return 1;
         }
     }
     return 0;
 }
 
-void PlayerGiveRune(s32 arg0, s32 arg1) {
+void PlayerGiveRune(s32 player, s32 rune) {
     s32 i;
     s32 end;
     Player *p;
-    if (arg0 < 0) {
-        arg0 = 0;
+    if (player < 0) {
+        player = 0;
         end = 3;
     } else {
-        end = arg0;
+        end = player;
     }
-    for (i = arg0; i <= end; i++) {
+    for (i = player; i <= end; i++) {
         p = &gPlayers[i];
         if (p->state == 1) {
-            p->runes |= 1 << arg1;
+            p->runes |= 1 << rune;
         }
     }
 }
 
-s32 PlayerHasRune(s32 arg0, s32 arg1) {
+s32 PlayerHasRune(s32 player, s32 rune) {
     s32 i;
     s32 end;
     Player *p;
     s32 mask = 0;
     u16 bit;
-    if (arg0 < 0) {
-        arg0 = 0;
+    if (player < 0) {
+        player = 0;
         end = 3;
     } else {
-        end = arg0;
+        end = player;
     }
-    for (i = arg0; i <= end; i++) {
+    for (i = player; i <= end; i++) {
         p = &gPlayers[i];
         if (p->state != 0) {
             mask |= p->save.stuff[p->character].rune_stones | p->runes;
         }
     }
-    if (arg1 < 0) {
+    if (rune < 0) {
         return (u16)mask;
     }
-    if (arg1 > 14) {
-        bit = arg1;
+    if (rune > 14) {
+        bit = rune;
     } else {
-        bit = 1 << arg1;
+        bit = 1 << rune;
     }
     if (bit == (bit & (u16)mask)) {
         return 1;
@@ -573,49 +573,49 @@ s32 PlayerHasRune(s32 arg0, s32 arg1) {
     return 0;
 }
 
-void PlayerGiveShard(s32 arg0, s32 arg1) {
+void PlayerGiveShard(s32 player, s32 shard) {
     s32 i;
     s32 end;
     Player *p;
-    if (arg0 < 0) {
-        arg0 = 0;
+    if (player < 0) {
+        player = 0;
         end = 3;
     } else {
-        end = arg0;
+        end = player;
     }
-    for (i = arg0; i <= end; i++) {
+    for (i = player; i <= end; i++) {
         p = &gPlayers[i];
         if (p->state == 1 || p->state == 4) {
-            p->shards |= 1 << arg1;
+            p->shards |= 1 << shard;
         }
     }
 }
 
-s32 PlayerHasShard(s32 arg0, s32 arg1) {
+s32 PlayerHasShard(s32 player, s32 shard) {
     s32 i;
     s32 end;
     Player *p;
     s32 mask = 0;
     u16 bit;
-    if (arg0 < 0) {
-        arg0 = 0;
+    if (player < 0) {
+        player = 0;
         end = 3;
     } else {
-        end = arg0;
+        end = player;
     }
-    for (i = arg0; i <= end; i++) {
+    for (i = player; i <= end; i++) {
         p = &gPlayers[i];
         if (p->state != 0) {
             mask |= p->save.stuff[p->character].rune_stones2 | p->shards;
         }
     }
-    if (arg1 < 0) {
+    if (shard < 0) {
         return (u16)mask;
     }
-    if (arg1 > 13) {
-        bit = arg1;
+    if (shard > 13) {
+        bit = shard;
     } else {
-        bit = 1 << arg1;
+        bit = 1 << shard;
     }
     if (bit == (bit & (u16)mask)) {
         return 1;
@@ -623,28 +623,28 @@ s32 PlayerHasShard(s32 arg0, s32 arg1) {
     return 0;
 }
 
-void TowerNeedGargItemsMsg(s32 arg0, s32 arg1) {
-    f32 *p = &tower_garg_mtime[arg1];
+void TowerNeedGargItemsMsg(s32 mask, s32 garg) {
+    f32 *p = &tower_garg_mtime[garg];
     if (*p < gGameTime) {
-        ControllerMessageBox(arg0, FindScrollMessage(0, "NeedGargItems"), arg1, -1);
+        ControllerMessageBox(mask, FindScrollMessage(0, "NeedGargItems"), garg, -1);
         *p = 10.0 + gGameTime;
     }
 }
 
-void TowerNeedCrystalsMsg(s32 arg0, s32 arg1) {
-    f32 *p = &tower_door_mtime[arg1];
+void TowerNeedCrystalsMsg(s32 mask, s32 crystal) {
+    f32 *p = &tower_door_mtime[crystal];
     if (*p < gGameTime) {
         if (gDemoMode != 0) {
-            ControllerMessageBox(arg0, FindScrollMessage(0, "DemoClosed"), 0, -1);
+            ControllerMessageBox(mask, FindScrollMessage(0, "DemoClosed"), 0, -1);
         } else {
-            ControllerMessageBox(arg0, FindScrollMessage(0, "NeedCrystals"), arg1, -1);
+            ControllerMessageBox(mask, FindScrollMessage(0, "NeedCrystals"), crystal, -1);
         }
         *p = 10.0 + gGameTime;
     }
 }
 
 
-static inline void loadWizard_800A2894(void) {
+static inline void loadWizard(void) {
     TowerStaticsView *bss = (TowerStaticsView *)tower_door_mtime;
     u32 h;
 
@@ -655,7 +655,7 @@ static inline void loadWizard_800A2894(void) {
     }
 }
 
-void TowerCheckMessages(s32 arg0) {
+void TowerCheckMessages(s32 entering) {
     TowerStaticsView *bss = (TowerStaticsView *)tower_door_mtime;
     s32 i;
     s32 j;
@@ -801,7 +801,7 @@ void TowerCheckMessages(s32 arg0) {
         return;
     }
     sumnerCheckLevelUp();
-    if (arg0 != 0) {
+    if (entering != 0) {
         u16 trig;
         u16 prev = 0;
         u16 held = 0;
@@ -822,7 +822,7 @@ void TowerCheckMessages(s32 arg0) {
         trig = held & (held ^ prev);
         for (k = 1; k < 9; k++) {
             if (trig & (1 << k)) {
-                loadWizard_800A2894();
+                loadWizard();
                 sumner_speech_idx = k;
                 sumner_speech_time = 3.0f;
                 sumner_speech_frame = 0;
@@ -844,7 +844,7 @@ void TowerCheckMessages(s32 arg0) {
         trig2 = held2 & (held2 ^ prev2);
         for (j = 0; j < 13; j++) {
             if (trig2 & (1 << j)) {
-                loadWizard_800A2894();
+                loadWizard();
                 if (j <= 13) {
                     sumner_speech_idx = j + 100;
                     sumner_speech_time = 3.0f;
@@ -862,7 +862,7 @@ void TowerCheckMessages(s32 arg0) {
         }
         if (j == 13) {
             if (gLevelBeatenWorld == 8 && gLevelBeatenLevel == 2 && !(prev2 & 0x1000)) {
-                loadWizard_800A2894();
+                loadWizard();
                 sumner_speech_idx = 113;
                 sumner_speech_time = 3.0f;
                 sumner_speech_frame = 0;
@@ -873,7 +873,7 @@ void TowerCheckMessages(s32 arg0) {
                 gLevelBeatenLevel = -1;
             }
             if ((prev2 & 0xFFF) == 0xFFF && (trig & 0x200)) {
-                loadWizard_800A2894();
+                loadWizard();
                 sumner_speech_idx = 114;
                 sumner_speech_time = 0.0f;
                 SumnerSpeechEnd();
@@ -1221,11 +1221,11 @@ void sumnerUpdatePresence(void) {
     }
 }
 
-s32 GetWorldOrder(s32 arg0) {
+s32 GetWorldOrder(s32 world) {
     s32 i;
 
     for (i = 0; i < 14; i++) {
-        if (arg0 == crystal_order[i]) {
+        if (world == crystal_order[i]) {
             return i;
         }
     }
@@ -1240,7 +1240,7 @@ s32 sumnerSpeechActive(void) {
 }
 
 
-static inline s32 showLine_800A3B94(s32 snd, s32 line, s32 time) {
+static inline s32 showLine(s32 snd, s32 line, s32 time) {
     if (snd >= 0) {
         s32 y = time >> 1;
         return CaptionText(0, snd, line, y, 0x138);
@@ -1415,7 +1415,7 @@ void SumnerDoSpeech(void) {
                     sumner_plyr_sidx = 2;
                 }
             }
-            if (showLine_800A3B94(snd, line, time)) {
+            if (showLine(snd, line, time)) {
                 sumner_speech_time -= gClockFrameStep;
             }
             if (sumner_speech_time <= 0.0f) {

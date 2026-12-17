@@ -332,7 +332,7 @@ s32 GetEnemyType(s32 w, s32 l);
 void GetEnemyDir(char* buf, s32 id, s32 qty);
 void AllocEnemy(s32 id, s32 model);
 void LoadEnemy(s32 id, s32 model);
-void FinishEnemyLoad(s32 arg0);
+void FinishEnemyLoad(s32 id);
 void SetupEnemyTexMods(void);
 void SetEnemyObj(Enemy* enemy, s32 type, s32 level);
 

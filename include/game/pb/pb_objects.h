@@ -13,7 +13,7 @@ extern "C" {
  * mbnode pointer. */
 struct PBObject;
 
-s32 pbDrawObject(f32 *arg0, struct PBObject *obj, u32 *buffer);
+s32 pbDrawObject(f32 *mat, struct PBObject *obj, u32 *buffer);
 
 extern char* pb_odb_state_names[7];
 extern s32 pb_win_setup_pending;

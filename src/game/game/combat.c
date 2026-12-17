@@ -251,24 +251,24 @@ s32 WeaponStreakTex;
 
 
 s32 toupper(s32 c);
-s32 StartMissile(s32 owner, f32 *position, f32 *velocity, u32 damageType, MissileInfo *desc,
-                 void *missileTree, s32 variant, u32 extraFlags, f32 scale, f32 damageMag);
+s32 StartMissile(s32 player, f32 *pos, f32 *dir, u32 flags, MissileInfo *def, void *tree,
+                 s32 spread, u32 mode, f32 scale, f32 damage);
 
-void PlayerDamagedEnemy(Player *arg0, Enemy *arg1, s32 arg2, s32 arg3, s32 arg4) {
+void PlayerDamagedEnemy(Player *p, Enemy *e, s32 state, s32 damage, s32 alt) {
     s32 idx;
 
-    if (arg1->type == gBossType && gBossActive == 0) {
+    if (e->type == gBossType && gBossActive == 0) {
         return;
     }
-    if (arg2 != 1 && arg2 != 6) {
+    if (state != 1 && state != 6) {
         return;
     }
-    if (arg3 > 0 && arg1->birth_style == 0) {
-        if (++arg0->hit_streak >= 10 && gBossType < 0) {
-            msgPost(0x16, arg0->index, arg0->col_pos);
+    if (damage > 0 && e->birth_style == 0) {
+        if (++p->hit_streak >= 10 && gBossType < 0) {
+            msgPost(0x16, p->index, p->col_pos);
         }
     }
-    idx = arg1->type;
+    idx = e->type;
     if (idx == -2) {
         idx = 1;
     } else if (idx == -3) {
@@ -276,17 +276,17 @@ void PlayerDamagedEnemy(Player *arg0, Enemy *arg1, s32 arg2, s32 arg3, s32 arg4)
     } else if (idx < 0) {
         idx = 0;
     }
-    if (arg4 != 0) {
-        if (arg3 != 0) {
-            AddExp(arg0->index, ene_exp_hit_alt[idx], 1);
+    if (alt != 0) {
+        if (damage != 0) {
+            AddExp(p->index, ene_exp_hit_alt[idx], 1);
         } else {
-            AddExp(arg0->index, ene_exp_kill_alt[idx], 1);
+            AddExp(p->index, ene_exp_kill_alt[idx], 1);
         }
     } else {
-        if (arg3 != 0) {
-            AddExp(arg0->index, ene_exp_hit[idx], 0);
+        if (damage != 0) {
+            AddExp(p->index, ene_exp_hit[idx], 0);
         } else {
-            AddExp(arg0->index, ene_exp_kill[idx], 0);
+            AddExp(p->index, ene_exp_kill[idx], 0);
         }
     }
 }
@@ -297,21 +297,21 @@ typedef struct Vec3f {
 } Vec3f;
 
 
-void PlayerDamagedItem(Player *arg0, Item *arg1, s32 arg2) {
-    iteminfo *info = arg1->info;
+void PlayerDamagedItem(Player *p, Item *item, s32 noDamage) {
+    iteminfo *info = item->info;
     s32 idx;
     Vec3f pos;
     Vec3f pos2;
 
     switch (info->type) {
     case 3:
-        if (arg2 != 0) {
-            arg0->hit_streak = 0;
+        if (noDamage != 0) {
+            p->hit_streak = 0;
         }
-        if (arg2 != 0) {
-            arg0->save.stats[arg0->character].generators_destroyed++;
+        if (noDamage != 0) {
+            p->save.stats[p->character].generators_destroyed++;
         }
-        idx = arg1->data.container.index;
+        idx = item->data.container.index;
         if (idx == -2) {
             idx = 1;
         } else if (idx == -3) {
@@ -319,28 +319,28 @@ void PlayerDamagedItem(Player *arg0, Item *arg1, s32 arg2) {
         } else if (idx < 0) {
             idx = 0;
         }
-        if (arg2 != 0) {
-            AddExp(arg0->index, ene_exp_hit[idx] * 5, 0);
+        if (noDamage != 0) {
+            AddExp(p->index, ene_exp_hit[idx] * 5, 0);
         } else {
-            AddExp(arg0->index, ene_exp_kill[idx] * 5, 0);
+            AddExp(p->index, ene_exp_kill[idx] * 5, 0);
         }
         break;
     case 1:
-        if (arg1->activetime > 0) {
+        if (item->activetime > 0) {
             break;
         }
         switch (info->item.subtype) {
         case 4:
             idx = info->item.properties;
-            pos.x = arg1->objgrp.attn_pos[0];
-            pos.y = arg1->objgrp.attn_pos[1];
-            pos.z = arg1->objgrp.attn_pos[2];
-            pos2.x = arg0->col_pos[0];
-            pos2.y = arg0->col_pos[1];
-            pos2.z = arg0->col_pos[2];
-            start_magic(0.8f, arg0->index, (f32 *)&pos, idx, 0);
-            msgPost(0xE, arg0->index, &pos2);
-            DeleteItem(arg1, 1);
+            pos.x = item->objgrp.attn_pos[0];
+            pos.y = item->objgrp.attn_pos[1];
+            pos.z = item->objgrp.attn_pos[2];
+            pos2.x = p->col_pos[0];
+            pos2.y = p->col_pos[1];
+            pos2.z = p->col_pos[2];
+            start_magic(0.8f, p->index, (f32 *)&pos, idx, 0);
+            msgPost(0xE, p->index, &pos2);
+            DeleteItem(item, 1);
             break;
         }
         break;
@@ -348,25 +348,25 @@ void PlayerDamagedItem(Player *arg0, Item *arg1, s32 arg2) {
 }
 
 
-void ModifyDamage(f32 *arg0, u32 *arg1, s32 arg2, f32 farg0) {
+void ModifyDamage(f32 *pDamage, u32 *pFlags, s32 resist, f32 armor) {
     f32 damage;
     f32 resistScale;
     f32 neutralScale;
     f32 weakScale;
     s32 targetFlags;
 
-    damage = *arg0;
-    targetFlags = *arg1;
-    if (arg2 & 0x100000) {
+    damage = *pDamage;
+    targetFlags = *pFlags;
+    if (resist & 0x100000) {
         if (damage > 1.0) {
-            *arg0 = 0.1 * -damage;
+            *pDamage = 0.1 * -damage;
             return;
         }
-        *arg0 = 0.0f;
+        *pDamage = 0.0f;
         return;
     }
-    if ((arg2 & 0x10000) || ((arg2 & 0x1000) && (targetFlags & 0x200)) || ((arg2 & 0x2000) && (targetFlags & 0x800))) {
-        *arg0 = 0.0f;
+    if ((resist & 0x10000) || ((resist & 0x1000) && (targetFlags & 0x200)) || ((resist & 0x2000) && (targetFlags & 0x800))) {
+        *pDamage = 0.0f;
         return;
     }
     if (gBossType >= 0) {
@@ -378,18 +378,18 @@ void ModifyDamage(f32 *arg0, u32 *arg1, s32 arg2, f32 farg0) {
         neutralScale = 1.5f;
         weakScale = 2.0f;
     }
-    if (arg2 & 0x40000) {
-        *arg1 &= 0xFFFEFE8F;
+    if (resist & 0x40000) {
+        *pFlags &= 0xFFFEFE8F;
     }
-    if ((arg2 & 0x10) && (targetFlags & 0x200)) {
+    if ((resist & 0x10) && (targetFlags & 0x200)) {
         damage *= resistScale;
     }
     if (!(targetFlags & 0xA00)) {
         if (damage >= 0.0f) {
-            if (damage <= farg0) {
+            if (damage <= armor) {
                 damage = 0.0f;
             } else {
-                damage -= farg0;
+                damage -= armor;
             }
         } else {
             damage = -damage;
@@ -398,44 +398,44 @@ void ModifyDamage(f32 *arg0, u32 *arg1, s32 arg2, f32 farg0) {
     if (damage > 0.0) {
         switch (targetFlags & 0xF) {
         case 1:
-            if (arg2 & 1) {
+            if (resist & 1) {
                 damage *= resistScale;
-            } else if (arg2 & 0x100) {
+            } else if (resist & 0x100) {
                 damage = 0.0f;
-            } else if ((arg2 & 2) || (arg2 & 0x200)) {
+            } else if ((resist & 2) || (resist & 0x200)) {
                 damage *= weakScale;
             } else {
                 damage *= neutralScale;
             }
             break;
         case 2:
-            if (arg2 & 2) {
+            if (resist & 2) {
                 damage *= resistScale;
-            } else if (arg2 & 0x200) {
+            } else if (resist & 0x200) {
                 damage = 0.0f;
-            } else if ((arg2 & 1) || (arg2 & 0x100)) {
+            } else if ((resist & 1) || (resist & 0x100)) {
                 damage *= weakScale;
             } else {
                 damage *= neutralScale;
             }
             break;
         case 3:
-            if (arg2 & 4) {
+            if (resist & 4) {
                 damage *= resistScale;
-            } else if (arg2 & 0x400) {
+            } else if (resist & 0x400) {
                 damage = 0.0f;
-            } else if ((arg2 & 8) || (arg2 & 0x800)) {
+            } else if ((resist & 8) || (resist & 0x800)) {
                 damage *= weakScale;
             } else {
                 damage *= neutralScale;
             }
             break;
         case 4:
-            if (arg2 & 8) {
+            if (resist & 8) {
                 damage *= resistScale;
-            } else if (arg2 & 0x800) {
+            } else if (resist & 0x800) {
                 damage = 0.0f;
-            } else if ((arg2 & 4) || (arg2 & 0x400)) {
+            } else if ((resist & 4) || (resist & 0x400)) {
                 damage *= weakScale;
             } else {
                 damage *= neutralScale;
@@ -443,13 +443,13 @@ void ModifyDamage(f32 *arg0, u32 *arg1, s32 arg2, f32 farg0) {
             break;
         }
     }
-    *arg0 = damage;
+    *pDamage = damage;
 }
 
-s32 DamageColor(s32 arg0) {
+s32 DamageColor(s32 flags) {
     s32 damageClass;
 
-    damageClass = arg0 & 0xF;
+    damageClass = flags & 0xF;
     switch (damageClass) {
     default:
         return -1;
@@ -465,7 +465,7 @@ s32 DamageColor(s32 arg0) {
 }
 
 
-s32 MissileCollideEnemy(f32 r, f32 *arg0, f32 *arg1, f32 *arg2, s32 arg3, s32 arg4, s32 arg5) {
+s32 MissileCollideEnemy(f32 r, f32 *from, f32 *to, f32 *hitpos, s32 owner, s32 checkHitTime, s32 start) {
     f32 dx, dy, dz;
     f32 dxz2, dy2;
     s32 i;
@@ -474,31 +474,31 @@ s32 MissileCollideEnemy(f32 r, f32 *arg0, f32 *arg1, f32 *arg2, s32 arg3, s32 ar
     f32 sz[2];
     f32 h;
 
-    dz = arg1[2] - arg0[2];
-    dx = arg1[0] - arg0[0];
-    dy = arg1[1] - arg0[1];
+    dz = to[2] - from[2];
+    dx = to[0] - from[0];
+    dy = to[1] - from[1];
     dxz2 = dx * dx + dz * dz;
     dy2 = dy * dy;
-    for (i = arg5; i < 25; i++) {
+    for (i = start; i < 25; i++) {
         p = &gEnemies[i];
         if (p->state != 1 && p->state != 6) {
             continue;
         }
-        if (arg4 != 0 && gGameTime < p->fxhittime[arg3]) {
+        if (checkHitTime != 0 && gGameTime < p->fxhittime[owner]) {
             continue;
         }
         sz[0] = r + p->rad;
         sz[1] = r + p->hht;
         h = sz[1];
-        ex = p->objgrp.coll_pos[0] - arg1[0];
-        ez = p->objgrp.coll_pos[2] - arg1[2];
+        ex = p->objgrp.coll_pos[0] - to[0];
+        ez = p->objgrp.coll_pos[2] - to[2];
         if (ex * ex + ez * ez > sz[0] * sz[0] + dxz2) {
             continue;
         }
-        if (p->objgrp.coll_pos[1] - arg1[1] > dy2 + sz[1]) {
+        if (p->objgrp.coll_pos[1] - to[1] > dy2 + sz[1]) {
             continue;
         }
-        if (LineCylinderCollide(p->objgrp.coll_pos, sz[0], h, arg0, arg1, arg2, 0) != 0) {
+        if (LineCylinderCollide(p->objgrp.coll_pos, sz[0], h, from, to, hitpos, 0) != 0) {
             return i;
         }
     }
@@ -506,19 +506,19 @@ s32 MissileCollideEnemy(f32 r, f32 *arg0, f32 *arg1, f32 *arg2, s32 arg3, s32 ar
 }
 
 
-static inline s32 LineHitsPlayer(Player *p, f32 *arg0, f32 *arg1, f32 *arg2, f32 h) {
+static inline s32 LineHitsPlayer(Player *p, f32 *from, f32 *to, f32 *hitpos, f32 h) {
     f32 y = h + p->col_height;
     f32 x = h + p->col_radius;
-    return LineCylinderCollide(p->effectpos, x, y, arg0, arg1, arg2, 0);
+    return LineCylinderCollide(p->effectpos, x, y, from, to, hitpos, 0);
 }
 
-Player *MissileCollidePlayer(f32 arg3, f32 *arg0, f32 *arg1, f32 *arg2) {
+Player *MissileCollidePlayer(f32 r, f32 *from, f32 *to, f32 *hitpos) {
     s32 i;
     u8 *base = (u8 *)gPlayers;
 
     for (i = 0; i < 4; i++) {
         Player *p = (Player *)(base + i * sizeof(Player));
-        if (p->state == 1 && LineHitsPlayer(p, arg0, arg1, arg2, arg3) != 0) {
+        if (p->state == 1 && LineHitsPlayer(p, from, to, hitpos, r) != 0) {
             return p;
         }
     }
@@ -895,7 +895,7 @@ s32 PlayerStartMissile(Player *o, f32 *dir, s32 flags, s32 mode, f32 fa, f32 fb)
     return i;
 }
 
-s32 StartMissile(s32 player, f32 *arg1, f32 *dir, u32 flags, MissileInfo *def, void *arg5, s32 arg6, u32 mode, f32 scale, f32 arg9) {
+s32 StartMissile(s32 player, f32 *pos, f32 *dir, u32 flags, MissileInfo *def, void *tree, s32 spread, u32 mode, f32 scale, f32 damage) {
     f32 v[3];
     f32 speed;
     s32 type;
@@ -911,7 +911,7 @@ s32 StartMissile(s32 player, f32 *arg1, f32 *dir, u32 flags, MissileInfo *def, v
     if (flags & 0x480000) {
         speed = 2.0f;
         if (type == 5) {
-            if (arg6 == 0) {
+            if (spread == 0) {
                 if (flags & 0x400000) {
                     type = 7;
                 } else {
@@ -946,7 +946,7 @@ s32 StartMissile(s32 player, f32 *arg1, f32 *dir, u32 flags, MissileInfo *def, v
         mode |= 0x20000;
     }
     mode |= 0x1000000;
-    h = StartFXTree(arg5, arg1, mode, 0x80000, speed);
+    h = StartFXTree(tree, pos, mode, 0x80000, speed);
     big = flags & 0x2000000;
     size = def->collisionRadius;
     if (big) {
@@ -954,7 +954,7 @@ s32 StartMissile(s32 player, f32 *arg1, f32 *dir, u32 flags, MissileInfo *def, v
     }
     SfxSetPhysics(h, v, def->angularVelocity, def->weight, size);
     SfxSetHit(h, def->hitEffect, def->hitSound, type);
-    SfxSetDamage(h, flags | def->damageType, player, arg9, def->hitRadius, 0.0f);
+    SfxSetDamage(h, flags | def->damageType, player, damage, def->hitRadius, 0.0f);
     if (big) {
         ScaleFX(h, 1.8f, 1.8f, 1.8f);
     }
@@ -999,21 +999,21 @@ void CalcTargetDir(f32 *v, f32 a, f32 b, f32 c, f32 d) {
 }
 
 
-void InitEnemyMissiles(s32 arg0) {
+void InitEnemyMissiles(s32 type) {
     char buf[32];
     s32 i;
     char *p;
     for (i = 0; i < 3; i++) {
-        if (gWadAtreeHeaders[arg0] != 0) {
-            sprintf(buf, "%s_%s", EnemyTypeDesc(arg0), EnemyMissileDesc[i]);
+        if (gWadAtreeHeaders[type] != 0) {
+            sprintf(buf, "%s_%s", EnemyTypeDesc(type), EnemyMissileDesc[i]);
             p = buf;
             while (*p != 0) {
                 *p = toupper(*p);
                 p++;
             }
-            EnemyMissileTree[arg0][i] = AtreeMatch((atreelist *)(((u8 **)gWadAtreeHeaders)[arg0]), buf, 0);
+            EnemyMissileTree[type][i] = AtreeMatch((atreelist *)(((u8 **)gWadAtreeHeaders)[type]), buf, 0);
         } else {
-            EnemyMissileTree[arg0][i] = 0;
+            EnemyMissileTree[type][i] = 0;
         }
     }
 }

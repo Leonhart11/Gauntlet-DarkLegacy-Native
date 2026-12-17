@@ -74,29 +74,29 @@ extern "C" {
 #include "common.h"
 
 
-void MBBlitSetColor4(MBBlit *arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
-    arg0->flags |= 0x10;
-    arg0->argb[0] = arg1;
-    arg0->argb[1] = arg2;
-    arg0->argb[2] = arg3;
-    arg0->argb[3] = arg4;
+void MBBlitSetColor4(MBBlit *blit, u32 c0, u32 c1, u32 c2, u32 c3) {
+    blit->flags |= 0x10;
+    blit->argb[0] = c0;
+    blit->argb[1] = c1;
+    blit->argb[2] = c2;
+    blit->argb[3] = c3;
 }
 
-void MBBlitSetAlpha(MBBlit *arg0, u32 arg1) {
-    arg0->flags &= ~0x10;
-    arg1 = 0x80 - (arg1 >> 1);
-    arg0->argb[0] &= 0xFFFFFF;
-    arg0->argb[0] |= arg1 << 24;
+void MBBlitSetAlpha(MBBlit *blit, u32 alpha) {
+    blit->flags &= ~0x10;
+    alpha = 0x80 - (alpha >> 1);
+    blit->argb[0] &= 0xFFFFFF;
+    blit->argb[0] |= alpha << 24;
 }
 
-void MBBlitSetColor(MBBlit *arg0, u32 arg1) {
-    arg0->flags &= ~0x10;
-    arg0->argb[0] &= 0xFF000000;
-    arg0->argb[0] |= ((arg1 >> 1) & 0x7F7F7F) + 0x10101;
+void MBBlitSetColor(MBBlit *blit, u32 color) {
+    blit->flags &= ~0x10;
+    blit->argb[0] &= 0xFF000000;
+    blit->argb[0] |= ((color >> 1) & 0x7F7F7F) + 0x10101;
 }
 
-s32 MBBlitGetTex(MBBlit *arg0) {
-    return arg0->tex_idx;
+s32 MBBlitGetTex(MBBlit *blit) {
+    return blit->tex_idx;
 }
 
 
@@ -111,10 +111,10 @@ typedef struct BlitGsAlpha {
 typedef struct _GXColor {
     u8 r, g, b, a;
 } GXColor;
-s32 __cvt_fp2unsigned(f32 arg0);
-s32 pbTexLoaded(u32 arg0, u16 arg1, s32 arg2); /* see pb_texture.h */
+s32 __cvt_fp2unsigned(f32 x);
+s32 pbTexLoaded(u32 model, u16 tex, s32 mask); /* see pb_texture.h */
 
-MBBlit *MBCreateBlit(mbnode *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5);
+MBBlit *MBCreateBlit(mbnode *node, s32 tex, s32 x, s32 y, s32 w, s32 h);
 
 /* .sdata */
 f32 HILITE_FRAMES = 150.0f;
@@ -136,7 +136,7 @@ s32 tempQuadCount;
 s32 tempQuadsDrawn;
 s32 tempBlitHold;
 
-static inline mbnode *NewNode_800B3924(void) {
+static inline mbnode *MBNewBlitNode(void) {
     mbnode *p = (mbnode *)MBNewNode(0, (const f32 *)gIdentityMatrix, 0xD);
     if (p != NULL) {
         p->flags = 0;
@@ -145,27 +145,27 @@ static inline mbnode *NewNode_800B3924(void) {
     }
     return p;
 }
-static inline void SetScaledPos_800B3444(MBBlit *arg0, s32 x, s32 y, f32 z) {
+static inline void mbBlitCalcWidthCopy(MBBlit *blit, s32 x, s32 y, f32 z) {
     PBGLOBAL *g = gWinGlobals;
 
-    if (arg0->flags & 0x40) {
+    if (blit->flags & 0x40) {
         x *= 0x10;
     } else {
         x *= g->blit_p->scale_x;
     }
-    arg0->x = x;
-    if (arg0->flags & 0x40) {
+    blit->x = x;
+    if (blit->flags & 0x40) {
         y *= 0x10;
     } else {
         y *= g->blit_p->scale_y;
     }
-    arg0->y = y;
+    blit->y = y;
     if (z >= 0.0) {
         s32 w = 32.0 * z;
-        arg0->z = __cvt_fp2unsigned(w);
+        blit->z = __cvt_fp2unsigned(w);
     }
 }
-s32 mbInitBlitEntry(MBBlit *arg0, s32 arg1, s32 arg2) {
+s32 mbInitBlitEntry(MBBlit *blit, s32 tex, s32 delta) {
     void mbBlitProject(MBBlit *, s32, s32);
     s32 old;
     s32 w;
@@ -180,25 +180,25 @@ s32 mbInitBlitEntry(MBBlit *arg0, s32 arg1, s32 arg2) {
 
     fx = 0;
     fy = 0;
-    old = arg0->tex_idx;
-    if (arg1 >= 0) {
-        cur = arg1;
+    old = blit->tex_idx;
+    if (tex >= 0) {
+        cur = tex;
     } else {
-        cur = arg0->tex_idx;
+        cur = blit->tex_idx;
     }
-    cur += arg2;
-    arg0->tex_idx = cur;
+    cur += delta;
+    blit->tex_idx = cur;
     if (cur == old) {
         return old;
     }
-    if (arg0->flags & 0x400) {
+    if (blit->flags & 0x400) {
         fx = -1;
     }
-    if (arg0->flags & 0x800) {
+    if (blit->flags & 0x800) {
         fy = -1;
     }
     if (fx == -1 || fy == -1) {
-        mbBlitProject(arg0, fx, fy);
+        mbBlitProject(blit, fx, fy);
     }
     if (old >= 0) {
         info = MBRomTexPtr(old);
@@ -213,29 +213,29 @@ s32 mbInitBlitEntry(MBBlit *arg0, s32 arg1, s32 arg2) {
     nh = info->height;
     if (w != nw) {
         scale = (f32)nw / (f32)w;
-        arg0->s_left = arg0->s_left * scale + 0.5;
-        arg0->s_right = arg0->s_right * scale + 0.5;
+        blit->s_left = blit->s_left * scale + 0.5;
+        blit->s_right = blit->s_right * scale + 0.5;
     }
     if (h != nh) {
         scale = (f32)nh / (f32)h;
-        arg0->t_top = arg0->t_top * scale + 0.5;
-        arg0->t_bot = arg0->t_bot * scale + 0.5;
+        blit->t_top = blit->t_top * scale + 0.5;
+        blit->t_bot = blit->t_bot * scale + 0.5;
     }
     return old;
 }
-void mbBlitSetupVerts(MBBlit *arg0, f32 u0, f32 u1, f32 v0, f32 v1) {
+void mbBlitSetupVerts(MBBlit *blit, f32 u0, f32 u1, f32 v0, f32 v1) {
     MBRomTexture *info;
     s16 t;
     f32 w;
     f32 h;
 
-    info = MBRomTexPtr(arg0->tex_idx);
-    if (arg0->flags & 0x20) {
+    info = MBRomTexPtr(blit->tex_idx);
+    if (blit->flags & 0x20) {
         t = u0;
         u0 = u1;
         u1 = t;
     }
-    if (arg0->flags & 0x80) {
+    if (blit->flags & 0x80) {
         t = v0;
         v0 = v1;
         v1 = t;
@@ -243,215 +243,217 @@ void mbBlitSetupVerts(MBBlit *arg0, f32 u0, f32 u1, f32 v0, f32 v1) {
     w = info->width;
     h = info->height;
     if (u0 >= 0.0f) {
-        arg0->s_left = 16.0 * (u0 * w) + 0.5;
+        blit->s_left = 16.0 * (u0 * w) + 0.5;
     }
     if (u1 >= 0.0f) {
-        arg0->s_right = 16.0 * (u1 * w) + 0.5;
+        blit->s_right = 16.0 * (u1 * w) + 0.5;
     }
     if (v0 >= 0.0f) {
-        arg0->t_top = 16.0 * (v0 * h) + 0.5;
+        blit->t_top = 16.0 * (v0 * h) + 0.5;
     }
     if (v1 >= 0.0f) {
-        arg0->t_bot = 16.0 * (v1 * h) + 0.5;
+        blit->t_bot = 16.0 * (v1 * h) + 0.5;
     }
 }
-void mbBlitCalcRect(MBBlit *arg0, s32 *arg1, s32 *arg2, f32 *arg3) {
+void mbBlitCalcRect(MBBlit *blit, s32 *x, s32 *y, f32 *z) {
     PBGLOBAL *g = gWinGlobals;
     s32 v;
     s32 res;
     f32 r;
 
-    if (arg1 != NULL) {
-        v = arg0->x;
+    if (x != NULL) {
+        v = blit->x;
         r = v >= 0 ? 0.5 : -0.5;
-        if (arg0->flags & 0x40) {
+        if (blit->flags & 0x40) {
             res = v << 4;
         } else {
             res = r + v / g->blit_p->scale_x;
         }
-        *arg1 = res;
+        *x = res;
     }
-    if (arg2 != NULL) {
-        v = arg0->y;
+    if (y != NULL) {
+        v = blit->y;
         r = v >= 0 ? 0.5 : -0.5;
-        if (arg0->flags & 0x40) {
+        if (blit->flags & 0x40) {
             res = v << 4;
         } else {
             res = r + v / g->blit_p->scale_y;
         }
-        *arg2 = res;
+        *y = res;
     }
-    if (arg3 != NULL) {
-        r = (u32)arg0->z;
+    if (z != NULL) {
+        r = (u32)blit->z;
         r *= 0.03125;
-        *arg3 = r;
+        *z = r;
     }
 }
 
-void mbBlitCalcWidth(MBBlit *arg0, s32 arg1, s32 arg2, f32 arg3) {
+void mbBlitCalcWidth(MBBlit *blit, s32 x, s32 y, f32 z) {
     PBGLOBAL *g = gWinGlobals;
     s32 v;
 
-    if (arg0->flags & 0x40) {
-        v = arg1 * 0x10;
+    if (blit->flags & 0x40) {
+        v = x * 0x10;
     } else {
-        v = arg1 * g->blit_p->scale_x;
+        v = x * g->blit_p->scale_x;
     }
-    arg0->x = v;
-    if (arg0->flags & 0x40) {
-        v = arg2 * 0x10;
+    blit->x = v;
+    if (blit->flags & 0x40) {
+        v = y * 0x10;
     } else {
-        v = arg2 * g->blit_p->scale_y;
+        v = y * g->blit_p->scale_y;
     }
-    arg0->y = v;
-    if (arg3 >= 0.0) {
-        s32 w = 32.0 * arg3;
-        arg0->z = __cvt_fp2unsigned(w);
+    blit->y = v;
+    if (z >= 0.0) {
+        s32 w = 32.0 * z;
+        blit->z = __cvt_fp2unsigned(w);
     }
 }
 
-void mbBlitCvtCoord(MBBlit *arg0, f32 arg1) {
-    if (arg1 >= 0.0) {
-        s32 v = 32.0 * arg1;
-        arg0->z = __cvt_fp2unsigned(v);
+void mbBlitCvtCoord(MBBlit *blit, f32 z) {
+    if (z >= 0.0) {
+        s32 v = 32.0 * z;
+        blit->z = __cvt_fp2unsigned(v);
     } else {
-        s32 v = arg1;
-        arg0->z = v + 0x1000000;
+        s32 v = z;
+        blit->z = v + 0x1000000;
     }
 }
 
-void mbBlitCalcY(MBBlit *arg0, s32 arg1) {
+void mbBlitCalcY(MBBlit *blit, s32 y) {
     PBGLOBAL *g = gWinGlobals;
     s32 v;
 
-    if (arg0->flags & 0x40) {
-        v = arg1 * 0x10;
+    if (blit->flags & 0x40) {
+        v = y * 0x10;
     } else {
-        v = arg1 * g->blit_p->scale_y;
+        v = y * g->blit_p->scale_y;
     }
-    arg0->y = v;
+    blit->y = v;
 }
 
-void mbBlitCalcClip(MBBlit *arg0, f32 arg1, f32 arg2) {
+void mbBlitCalcClip(MBBlit *blit, f32 sx, f32 sy) {
     f32 f;
     u16 v;
     f64 w;
     f64 h;
 
-    if (arg1 > 0.0) {
-        v = arg0->width;
-        w = 0.5 + v * arg1;
+    if (sx > 0.0) {
+        v = blit->width;
+        w = 0.5 + v * sx;
         f = (s32)w;
-        if (arg0->flags & 0x1000) {
-            arg0->x -= (s32)(0.5 * (f - v));
+        if (blit->flags & 0x1000) {
+            blit->x -= (s32)(0.5 * (f - v));
         }
-        arg0->width = f;
+        blit->width = f;
     }
-    if (arg2 > 0.0) {
-        v = arg0->height;
-        h = 0.5 + v * arg2;
+    if (sy > 0.0) {
+        v = blit->height;
+        h = 0.5 + v * sy;
         f = (s32)h;
-        if (arg0->flags & 0x1000) {
-            arg0->y -= (s32)(0.5 * (f - v));
+        if (blit->flags & 0x1000) {
+            blit->y -= (s32)(0.5 * (f - v));
         }
-        arg0->height = f;
+        blit->height = f;
     }
 }
 
-void mbBlitCalcX(MBBlit *arg0, s32 *arg1, s32 *arg2) {
+void mbBlitCalcX(MBBlit *blit, s32 *w, s32 *h) {
     PBGLOBAL *g = gWinGlobals;
     s32 v;
 
-    if (arg1 != NULL) {
-        v = arg0->width;
-        if (arg0->flags & 0x40) {
+    if (w != NULL) {
+        v = blit->width;
+        if (blit->flags & 0x40) {
             v = v >> 4;
         } else {
             v = v / g->blit_p->scale_x;
         }
-        *arg1 = v;
+        *w = v;
     }
-    if (arg2 != NULL) {
-        v = arg0->height;
-        if (arg0->flags & 0x140) {
+    if (h != NULL) {
+        v = blit->height;
+        if (blit->flags & 0x140) {
             v = v >> 4;
         } else {
             v = v / g->blit_p->scale_y;
         }
-        *arg2 = v;
+        *h = v;
     }
 }
 
-void mbBlitProject(MBBlit *arg0, s32 arg1, s32 arg2) {
+void mbBlitProject(MBBlit *blit, s32 w, s32 h) {
     PBGLOBAL *g;
     s32 flags;
     MBRomTexture *info;
 
     flags = 0;
     g = gWinGlobals;
-    if (arg1 < 0 || arg2 < 0) {
-        info = MBRomTexPtr(arg0->tex_idx);
-        if (arg1 < 0) {
-            arg1 = info->width;
-            if ((info->flags & 1) && !(arg0->flags & 0x01000000)) {
-                arg1 <<= 1;
+    if (w < 0 || h < 0) {
+        info = MBRomTexPtr(blit->tex_idx);
+        if (w < 0) {
+            w = info->width;
+            if ((info->flags & 1) && !(blit->flags & 0x01000000)) {
+                w <<= 1;
             }
             flags |= 0x400;
         }
-        if (arg2 < 0) {
-            arg2 = info->height;
-            if ((info->flags & 1) && !(arg0->flags & 0x01000000)) {
-                arg2 <<= 1;
+        if (h < 0) {
+            h = info->height;
+            if ((info->flags & 1) && !(blit->flags & 0x01000000)) {
+                h <<= 1;
             }
             flags |= 0x800;
         }
     }
-    if (arg1 != 0) {
-        if (arg0->flags & 0x40) {
-            arg1 <<= 4;
+    if (w != 0) {
+        if (blit->flags & 0x40) {
+            w <<= 4;
         } else {
-            arg1 = arg1 * g->blit_p->scale_x;
+            w = w * g->blit_p->scale_x;
         }
-        arg0->width = arg1;
-        arg0->flags &= ~0x400;
+        blit->width = w;
+        blit->flags &= ~0x400;
     }
-    if (arg2 != 0) {
-        if (arg0->flags & 0x140) {
-            arg2 <<= 4;
+    if (h != 0) {
+        if (blit->flags & 0x140) {
+            h <<= 4;
         } else {
-            arg2 = arg2 * g->blit_p->scale_y;
+            h = h * g->blit_p->scale_y;
         }
-        arg0->height = arg2;
-        arg0->flags &= ~0x800;
+        blit->height = h;
+        blit->flags &= ~0x800;
     }
-    arg0->flags |= flags;
+    blit->flags |= flags;
 }
 
-s32 mbBlitReset33F8(MBBlit *arg0) {
-    if (arg0->flags & 1) {
+/* MBBlitGetHide, mbBlitInit3414 and mbBlitStub343C are Xbox MBBlitGetHide, MBBlitSetHide and
+ * MBBlitGetFlags in reverse Xbox order, with the same bodies (flag 1 is the hide bit). */
+s32 MBBlitGetHide(MBBlit *blit) {
+    if (blit->flags & 1) {
         return 1;
     }
     return 0;
 }
 
-void mbBlitInit3414(MBBlit *arg0, s32 arg1) {
-    if (arg1 != 0) {
-        arg0->flags |= 1;
+void mbBlitInit3414(MBBlit *blit, s32 hide) {
+    if (hide != 0) {
+        blit->flags |= 1;
         return;
     }
-    arg0->flags &= 0xFFFFFFFE;
+    blit->flags &= 0xFFFFFFFE;
 }
 
-s32 mbBlitStub343C(MBBlit *arg0) {
-    return arg0->flags;
+s32 mbBlitStub343C(MBBlit *blit) {
+    return blit->flags;
 }
 
-static inline void Swap_800B3444(u16 *a, u16 *b) {
+static inline void SwapU16(u16 *a, u16 *b) {
     s16 t = *(s16 *)a;
     *a = *b;
     *b = t;
 }
-s32 mbBlitUpdateEntry(MBBlit *arg0, s32 arg1, s32 arg2) {
+s32 mbBlitUpdateEntry(MBBlit *blit, s32 mask, s32 bits) {
     s32 diff;
     s32 old;
     s32 sx;
@@ -460,32 +462,32 @@ s32 mbBlitUpdateEntry(MBBlit *arg0, s32 arg1, s32 arg2) {
     s32 h;
     f32 f = -1.0f;
 
-    old = arg0->flags;
-    arg1 = arg0->flags & arg1;
-    arg1 |= arg2;
-    diff = arg1 ^ arg0->flags;
+    old = blit->flags;
+    mask = blit->flags & mask;
+    mask |= bits;
+    diff = mask ^ blit->flags;
     if (diff == 0) {
         return old;
     }
     if (diff & 0x140) {
-        mbBlitCalcRect(arg0, &sx, &sy, NULL);
-        mbBlitCalcX(arg0, &w, &h);
-        arg0->flags = arg1;
-        SetScaledPos_800B3444(arg0, sx, sy, f);
-        mbBlitProject(arg0, w, h);
+        mbBlitCalcRect(blit, &sx, &sy, NULL);
+        mbBlitCalcX(blit, &w, &h);
+        blit->flags = mask;
+        mbBlitCalcWidthCopy(blit, sx, sy, f);
+        mbBlitProject(blit, w, h);
     } else {
-        arg0->flags = arg1;
+        blit->flags = mask;
     }
     if (diff & 0x20) {
-        Swap_800B3444((u16 *)((u8 *)arg0 + 0x14), (u16 *)((u8 *)arg0 + 0x16));
+        SwapU16((u16 *)((u8 *)blit + 0x14), (u16 *)((u8 *)blit + 0x16));
     }
     if (diff & 0x80) {
-        Swap_800B3444((u16 *)((u8 *)arg0 + 0x18), (u16 *)((u8 *)arg0 + 0x1A));
+        SwapU16((u16 *)((u8 *)blit + 0x18), (u16 *)((u8 *)blit + 0x1A));
     }
-    arg0->flags = arg1;
+    blit->flags = mask;
     return old;
 }
-MBBlit *MBNewTempBlit(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
+MBBlit *MBNewTempBlit(s32 tex, s32 x, s32 y, s32 w, s32 h) {
     s32 *p;
     f32 f = 1.0f;
 
@@ -502,9 +504,9 @@ MBBlit *MBNewTempBlit(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
     p[8] = 0x80808080;
     p[9] = 0x80808080;
     p[10] = 0x80808080;
-    mbInitBlitEntry((MBBlit *)p, arg0, 0);
-    SetScaledPos_800B3444((MBBlit *)p, arg1, arg2, f);
-    mbBlitProject((MBBlit *)p, arg3, arg4);
+    mbInitBlitEntry((MBBlit *)p, tex, 0);
+    mbBlitCalcWidthCopy((MBBlit *)p, x, y, f);
+    mbBlitProject((MBBlit *)p, w, h);
     mbBlitSetupVerts((MBBlit *)p, 0.0f, 1.0f, 0.0f, 1.0f);
     return (MBBlit *)p;
 }
@@ -537,16 +539,16 @@ MBBlit *MBNewBlit(const char *name, s32 x, s32 y) {
 }
 
 void *memset(void *, int, unsigned long);
-void MBInitBlits(s32 arg0) {
+void MBInitBlits(s32 makeNodes) {
     memset(blitPool, 0, 0x5400);
     blitPool[1] = -1;
     blitCount = 0;
-    if (arg0 != 0) {
-        gDiag_DEC = NewNode_800B3924();
+    if (makeNodes != 0) {
+        gDiag_DEC = MBNewBlitNode();
         gDiag_DEC->flags |= 4;
-        defaultBlitList = NewNode_800B3924();
+        defaultBlitList = MBNewBlitNode();
         defaultBlitList->flags |= 4;
-        gDiag_DE8 = NewNode_800B3924();
+        gDiag_DE8 = MBNewBlitNode();
         gDiag_DE8->flags |= 4;
     } else {
         gDiag_DEC = NULL;
@@ -560,7 +562,7 @@ void MBInitBlits(s32 arg0) {
     tempBlitHold = 0;
 }
 
-static inline s32 *Alloc_800B3AFC(void) {
+static inline s32 *AllocBlit(void) {
     s32 *p;
     s32 n = blitCount;
     s32 i;
@@ -588,57 +590,57 @@ static inline s32 *Alloc_800B3AFC(void) {
     p[10] = 0x80808080;
     return p;
 }
-void MBBlitOrder(MBBlit *arg0, MBBlit *arg1) {
-    if (arg0->node != arg1->node) {
+void MBBlitOrder(MBBlit *after, MBBlit *blit) {
+    if (after->node != blit->node) {
         ErrorPrintf(str_BlitOrderDiffNodes);
         return;
     }
-    if (arg1->prev != NULL) {
-        arg1->prev->next = arg1->next;
-        if (arg1->next != NULL) {
-            arg1->next->prev = arg1->prev;
+    if (blit->prev != NULL) {
+        blit->prev->next = blit->next;
+        if (blit->next != NULL) {
+            blit->next->prev = blit->prev;
         }
     } else {
-        arg1->node->data.blit = arg1->next;
-        if (arg1->next != NULL) {
-            arg1->next->prev = NULL;
+        blit->node->data.blit = blit->next;
+        if (blit->next != NULL) {
+            blit->next->prev = NULL;
         }
     }
-    arg1->next = arg0->next;
-    if (arg1->next != NULL) {
-        arg1->next->prev = arg1;
+    blit->next = after->next;
+    if (blit->next != NULL) {
+        blit->next->prev = blit;
     }
-    arg1->prev = arg0;
-    arg0->next = arg1;
+    blit->prev = after;
+    after->next = blit;
 }
 
-MBBlit *MBCreateBlit(mbnode *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5) {
+MBBlit *MBCreateBlit(mbnode *node, s32 tex, s32 x, s32 y, s32 w, s32 h) {
     MBBlit *q;
     s32 *p;
     f32 f = 1.0f;
 
-    if (arg0 == NULL) {
-        arg0 = (mbnode *)defaultBlitList;
+    if (node == NULL) {
+        node = (mbnode *)defaultBlitList;
     }
-    p = Alloc_800B3AFC();
+    p = AllocBlit();
     if (p == NULL) {
         return NULL;
     }
-    if (arg0->data.blit != NULL) {
-        q = arg0->data.blit;
+    if (node->data.blit != NULL) {
+        q = node->data.blit;
         while (q->next != NULL) {
             q = q->next;
         }
         q->next = (MBBlit *)p;
         ((MBBlit *)p)->prev = q;
     } else {
-        arg0->data.blit = (MBBlit *)p;
+        node->data.blit = (MBBlit *)p;
         ((MBBlit *)p)->prev = NULL;
     }
-    ((MBBlit *)p)->node = arg0;
-    mbInitBlitEntry((MBBlit *)p, arg1, 0);
-    SetScaledPos_800B3444((MBBlit *)p, arg2, arg3, f);
-    mbBlitProject((MBBlit *)p, arg4, arg5);
+    ((MBBlit *)p)->node = node;
+    mbInitBlitEntry((MBBlit *)p, tex, 0);
+    mbBlitCalcWidthCopy((MBBlit *)p, x, y, f);
+    mbBlitProject((MBBlit *)p, w, h);
     mbBlitSetupVerts((MBBlit *)p, 0.0f, 1.0f, 0.0f, 1.0f);
     return (MBBlit *)p;
 }
@@ -663,7 +665,7 @@ MBBlit *MBRemoveBlit(MBBlit *node) {
     return 0;
 }
 
-static inline void ScaleObj_800B3DEC(MBBlit *o, f32 sx, f32 sy) {
+static inline void MBBlitUpdateWindowSub(MBBlit *o, f32 sx, f32 sy) {
     if (!(o->flags & 2) && !(o->flags & 0x40)) {
         o->x = (s16)(s32)(0.5 + o->x * sx);
         o->y = (s16)(s32)(0.5 + o->y * sy);
@@ -678,10 +680,10 @@ void MBBlitUpdateWindow(f32 sx, f32 sy) {
     s32 i;
 
     for (i = 0; i < blitCount; i++) {
-        ScaleObj_800B3DEC((MBBlit *)((u8 *)blitPool + i * 0x38), sx, sy);
+        MBBlitUpdateWindowSub((MBBlit *)((u8 *)blitPool + i * 0x38), sx, sy);
     }
     for (i = 0; i < tempBlitCount; i++) {
-        ScaleObj_800B3DEC((MBBlit *)(tempBlitPool + i * 0x38), sx, sy);
+        MBBlitUpdateWindowSub((MBBlit *)(tempBlitPool + i * 0x38), sx, sy);
     }
 }
 void MBResetBlits(void) {
@@ -694,14 +696,14 @@ void MBResetBlits(void) {
 float floorf(float x);
 void DrawBlit(struct MBBlit *b);
 void DrawBlitFlatQuad(void *);
-s32 MBDrawBlits(mbnode *arg0) {
+s32 MBDrawBlits(mbnode *list) {
     PBGLOBAL *g = gWinGlobals;
     MBBlit *node;
     f32 t;
     f32 q;
     s32 i;
 
-    if (arg0->data.blit == NULL && arg0 != (mbnode *)gDiag_DE8) {
+    if (list->data.blit == NULL && list != (mbnode *)gDiag_DE8) {
         return 0;
     }
     blit_lasttex = -1;
@@ -712,19 +714,19 @@ s32 MBDrawBlits(mbnode *arg0) {
     q = (t = pbLoad) / HILITE_FRAMES;
     t -= HILITE_FRAMES * floorf(q);
     HILITE_FRAC = t / HILITE_FRAMES;
-    for (node = arg0->data.blit; node != NULL; node = node->next) {
+    for (node = list->data.blit; node != NULL; node = node->next) {
         if (!(node->flags & 1)) {
             mbFrameCounters[10]++;
             DrawBlit((struct MBBlit *)node);
         }
     }
-    if (arg0 == (mbnode *)gDiag_DE8) {
+    if (list == (mbnode *)gDiag_DE8) {
         for (i = 0; i < tempQuadCount; i++) {
             DrawBlitFlatQuad(tempQuadPool + i * 0x24);
         }
         tempQuadsDrawn = 1;
     }
-    if (arg0 == (mbnode *)gDiag_DE8) {
+    if (list == (mbnode *)gDiag_DE8) {
         for (i = 0; i < tempBlitCount; i++) {
             DrawBlit((struct MBBlit *)(tempBlitPool + i * 0x38));
         }
@@ -752,18 +754,18 @@ void mbBlitGetPage(void) {
     blit_lastzflags = -1;
 }
 
-static inline void PosVertex_800B4254(f32 x, f32 y, f32 z) {
+static inline void GXPosition3f32(f32 x, f32 y, f32 z) {
     *(volatile f32 *)0xCC008000 = x;
     *(volatile f32 *)0xCC008000 = y;
     *(volatile f32 *)0xCC008000 = z;
 }
 
-void DrawBlitFlatQuad(void *arg0) {
+void DrawBlitFlatQuad(void *quad) {
     void PSMTXIdentity(void *);
     void GXLoadPosMtxImm(void *, s32);
     void GXSetChanMatColor(s32, GXColor *);
     void GXBegin(s32, s32, s32);
-    MBBlit *o = (MBBlit *)arg0;
+    MBBlit *o = (MBBlit *)quad;
     PBGLOBAL *g = gWinGlobals;
     u8 unused0[0x5C];
     f32 mtx[3][4];
@@ -804,10 +806,10 @@ void DrawBlitFlatQuad(void *arg0) {
     matColor = c;
     GXSetChanMatColor(4, &matColor);
     GXBegin(0x98, 0, 4);
-    PosVertex_800B4254(x0, y0, z);
-    PosVertex_800B4254(x0, y1, z);
-    PosVertex_800B4254(x1, y0, z);
-    PosVertex_800B4254(x1, y1, z);
+    GXPosition3f32(x0, y0, z);
+    GXPosition3f32(x0, y1, z);
+    GXPosition3f32(x1, y0, z);
+    GXPosition3f32(x1, y1, z);
 }
 
 typedef union {
@@ -1080,12 +1082,12 @@ void DrawBlit(MBBlit* b) {
 }
 
 
-s32 mbBlitCalcLight(s32 arg0, s32 arg1) {
+s32 mbBlitCalcLight(s32 x, s32 y) {
     f32 s;
     f32 h;
     f32 v;
 
-    s = HILITE_END_INV * (f32)(arg0 + arg1);
+    s = HILITE_END_INV * (f32)(x + y);
     h = 7.0 * HILITE_FRAC;
     if (s < 0.5) {
         if (h < 1.0) {
@@ -1126,33 +1128,33 @@ void GXSetAlphaCompare(u32 comp0, u8 ref0, u32 op, u32 comp1, u8 ref1);
 void GXSetZMode(u8 compare_enable, s32 func, u8 update_enable);
 void GXSetZCompLoc(u8 before_tex);
 void *memset(void *, int, u32);
-void pbBlitSetDrawRegs(u32 arg0, u32 arg1, u32 arg2) {
+void pbBlitSetDrawRegs(u32 flags, u32 zflags, u32 unused) {
     BlitGsAlpha unused0;
     BlitGsAlpha blend;
     u32 unused1[1];
     u8 update;
 
-    if (arg0 != blit_lastflags || arg1 != blit_lastzflags) {
+    if (flags != blit_lastflags || zflags != blit_lastzflags) {
         GXSetBlendMode(1, 4, 5, 0);
         GXSetZCompLoc(0);
         GXSetAlphaCompare(4, 2, 1, 4, 2);
         GXSetZMode(1, 6, 1);
         memset(&blend, 0, sizeof(blend));
-        blit_lastflags = arg0;
-        blit_lastzflags = arg1;
-        if (arg0 & 0x10000) {
+        blit_lastflags = flags;
+        blit_lastzflags = zflags;
+        if (flags & 0x10000) {
             blend.mode = 0;
             blend.src = 1;
             blend.dst = 1;
             GXSetAlphaCompare(2, 0, 1, 2, 0);
             GXSetBlendMode(1, 4, 5, 0);
-        } else if (arg0 & 0x20000) {
+        } else if (flags & 0x20000) {
             blend.mode = 0;
             blend.src = 1;
             blend.dst = 1;
             GXSetAlphaCompare(2, 0xFF, 1, 2, 0xFF);
             GXSetBlendMode(1, 4, 5, 0);
-        } else if (arg0 & 0x40000) {
+        } else if (flags & 0x40000) {
             blend.mode = 0;
             blend.src = 2;
             blend.dst = 2;
@@ -1160,12 +1162,12 @@ void pbBlitSetDrawRegs(u32 arg0, u32 arg1, u32 arg2) {
             GXSetBlendMode(1, 4, 0, 0);
         } else {
             GXSetAlphaCompare(4, 2, 1, 4, 2);
-            if (arg1 & 0x800000) {
+            if (zflags & 0x800000) {
                 blend.mode = 0;
                 blend.src = 2;
                 blend.dst = 1;
                 GXSetBlendMode(1, 4, 1, 0);
-            } else if (arg0 & 0x200000) {
+            } else if (flags & 0x200000) {
                 blend.mode = 1;
                 blend.src = 2;
                 blend.dst = 2;
@@ -1176,7 +1178,7 @@ void pbBlitSetDrawRegs(u32 arg0, u32 arg1, u32 arg2) {
                 blend.dst = 1;
                 GXSetBlendMode(1, 4, 5, 0);
             }
-            if (arg0 & 0x100000) {
+            if (flags & 0x100000) {
                 switch (blend.mode) {
                 case 0:
                     switch (blend.src) {
@@ -1229,39 +1231,39 @@ void pbBlitSetDrawRegs(u32 arg0, u32 arg1, u32 arg2) {
                 }
             }
         }
-        if (arg1 & 0x80) {
+        if (zflags & 0x80) {
             update = 0;
         } else {
             update = 1;
         }
-        if ((arg1 & 0x40) || (arg0 & 0x2000)) {
+        if ((zflags & 0x40) || (flags & 0x2000)) {
             GXSetZMode(1, 7, update);
         } else {
             GXSetZMode(1, 6, update);
         }
     }
 }
-void pbBlitSetTexture(u32 arg0) {
+void pbBlitSetTexture(u32 tex) {
     u32 hi;
     u16 lo;
 
-    if (arg0 != (u32)blit_lasttex) {
-        blit_lasttex = arg0;
-        hi = arg0 >> 16;
-        lo = arg0;
+    if (tex != (u32)blit_lasttex) {
+        blit_lasttex = tex;
+        hi = tex >> 16;
+        lo = tex;
         sBlitTexChanged = 1;
         if (pbTexLoaded(hi, lo, -1) == 0) {
             u32 unused[2];
 
-            if (pbLoadTex(arg0) == 0) {
+            if (pbLoadTex(tex) == 0) {
                 pbPageEnd(0);
-                if (pbLoadTex(arg0) == 0) {
+                if (pbLoadTex(tex) == 0) {
                     FatalError(str_DrawBlitNoTex, 0x800000);
                 }
             }
             pbTexLoaded(hi, lo, -1);
         }
-        pbSetTexture(arg0, 0);
+        pbSetTexture(tex, 0);
     }
 }
 

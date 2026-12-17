@@ -109,8 +109,8 @@ s32 AdsDelete(ADSTREAM *s);
 ADSTREAM *AdsNew(s32 size);
 void AdsAllocBuffer(void);
 void AdsQuit(void);
-s32 AdsInit(s32 arg0, s32 arg1, s32 arg2);
-s32 adsLockCallback(s32 arg0);
+s32 AdsInit(s32 addr, s32 loopSize, s32 count);
+s32 adsLockCallback(s32 voiceId);
 
 #ifdef __cplusplus
 }

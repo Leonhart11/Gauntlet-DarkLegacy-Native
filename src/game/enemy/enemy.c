@@ -494,7 +494,7 @@ void move_logic24(s32 index);
 void move_logic28(int index);
 void move_logic29(int index);
 void move_logic30(s32 index);
-static inline void update_vel(Enemy* e, f32 k);
+static inline void xlate31(Enemy* e, f32 k);
 void move_logic31(int index);
 s32 move_blocked(f32* pos, s32 index);
 s32 find_neighbor_milestone(s32 ms, s32 nth);
@@ -521,7 +521,7 @@ s32 check_vacancy(s32 index, f32* pos);
 s32 generate_enemy(f32* pos, s32 type, s32 level, f32* dir, s32 spew, struct Item* gen, s32 imp, f32 ang);
 s32 get_enemy_spew(s32 type, s32 level, s32 spew);
 s32 check_enemy_pos(f32* start, f32* out, s32 slot);
-static f32 gendir_8004FBC8(f32* input, f32* output, s32 direction);
+static f32 gendir(f32* input, f32* output, s32 direction);
 s32 find_enemy_slot(s32 type, s32 level);
 void init_enemy(s32 slot, f32* pos, s32 type, s32 level, s32 spew);
 
@@ -4365,8 +4365,10 @@ void move_logic30(s32 index)
 }
 
 /* Add k * etype_speed along the heading `ang` to trans (sin/cos cached in
- * xspd/zspd). Inlined into move_logic31. */
-static inline void update_vel(Enemy* e, f32 k)
+ * xspd/zspd). Inlined into move_logic31. Named after Xbox ENEMY.OBJ's static
+ * xlate31 (translate for move_logic31), the only xlate in that list; the
+ * name is matched by purpose, not by a compared body. */
+static inline void xlate31(Enemy* e, f32 k)
 {
     f32 ang = e->ang;
     f32 spd;
@@ -4411,7 +4413,7 @@ void move_logic31(int index)
             }
 action_12_or_13:
             {
-                update_vel(e, 1.0f);
+                xlate31(e, 1.0f);
                 e->flag2 = RandInt(30) + 30;
                 if (e->actual_dist <= 7.5) {
                     e->attack_index = e->closest;
@@ -4429,7 +4431,7 @@ other_action31:
                 }
             } else if (act != 1) {
                 e->flag2 -= gFrameTicks;
-                update_vel(e, 0.5f);
+                xlate31(e, 0.5f);
             }
 action_done31:
             ;
@@ -6084,7 +6086,7 @@ s32 generate_enemy(f32* pos, s32 type, s32 level, f32* dir, s32 spew,
         d = start;
         do {
             if ((mask & 0xFFFF & (1 << d)) == 0) {
-                e->genang_offset = gendir_8004FBC8(v, out, d);
+                e->genang_offset = gendir(v, out, d);
                 r = check_enemy_pos(startv, out, slot);
                 if (r > 0) {
                     goto placed;
@@ -6277,8 +6279,9 @@ s32 check_enemy_pos(f32* start, f32* out, s32 slot)
     return 1;
 }
 
-/* Rotate a horizontal direction into one of the eight generator octants. */
-static f32 gendir_8004FBC8(f32* input, f32* output, s32 direction)
+/* Rotate a horizontal direction into one of the eight generator octants.
+ * Xbox ENEMY.OBJ static gendir (0x158 bytes), next to init_enemy there and here. */
+static f32 gendir(f32* input, f32* output, s32 direction)
 {
     f32 x = input[0];
     f32 z = input[2];
@@ -6813,10 +6816,10 @@ void SetupEnemyTexMods(void)
     }
 }
 
-void FinishEnemyLoad(s32 arg0)
+void FinishEnemyLoad(s32 id)
 {
-    etype_model_variant[arg0] = -etype_model_variant[arg0];
-    InitEnemyMissiles(arg0);
+    etype_model_variant[id] = -etype_model_variant[id];
+    InitEnemyMissiles(id);
 }
 
 void AllocEnemy(s32 id, s32 model)

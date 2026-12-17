@@ -14,15 +14,15 @@ struct MovieStream;
 extern u8 gVQQuant5Table[256];
 extern u32 gVQCodecCount;
 
-void MovieStreamStart(struct MovieStream *obj, s32 arg1, s32 arg2);
+void MovieStreamStart(struct MovieStream *obj, s32 fd, s32 offset);
 void MovieStreamFill(struct MovieStream *s, s32 file, s32 size);
-void *MovieStreamGetChunk(struct MovieStream *arg0);
-void MovieStreamPopChunk(struct MovieStream *arg0);
-u8 MovieStreamReadAudio(struct MovieStream *arg0, u8 *arg1, s32 arg2, s32 arg3);
+void *MovieStreamGetChunk(struct MovieStream *stream);
+void MovieStreamPopChunk(struct MovieStream *stream);
+u8 MovieStreamReadAudio(struct MovieStream *stream, u8 *dst, s32 unused, s32 size);
 u8 MovieDecoderInitBuffers(struct MovieStream *this_, u32 size, u8 flag);
 void MovieStreamFreeBuffers(struct MovieStream *dec, s32 fd);
-u8 VQMaskBitCount(void *arg0, s32 x);
-u8 VQMaskShift(void *arg0, s32 x);
+u8 VQMaskBitCount(void *unused, s32 x);
+u8 VQMaskShift(void *unused, s32 x);
 
 #ifdef __cplusplus
 }

@@ -147,7 +147,7 @@ static CardMgr gCardMgr;   /* 0x80321A70 */
 static inline u32 off(CardDirEntry* e) { return e->dataOffset; }
 
 /* handlers */
-static void* cardThreadMain(void* arg, s32 arg2, s32 arg3);
+static void* cardThreadMain(void* arg, s32 unused2, s32 unused3);
 static s32 cardDoWrite(s32 chan, CARDStat* stat, void* data);
 static s32 cardDoLoad(s32 chan, void* dirBuf);
 static s32 cardDoDelete(s32 chan, s32 fileNo);
@@ -223,9 +223,9 @@ s32 cardWaitResult(void) {
 }
 
 /* 0x800DC2C0 - the worker thread (prints "Cardutilmainloop...."). Three
- * declared parameters, none used: dropping arg2/arg3 fails the build (the
+ * declared parameters, none used: dropping unused2/unused3 fails the build (the
  * locals move). OSCreateThread takes the address through a cast. */
-static void* cardThreadMain(void* arg, s32 arg2, s32 arg3) {
+static void* cardThreadMain(void* arg, s32 unused2, s32 unused3) {
     OSMutex* mutex2;
     s32* command;
     BOOL quit;

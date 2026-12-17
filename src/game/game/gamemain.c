@@ -502,7 +502,7 @@ void modify_thermometer(f32* a, f32* b)
     f32 dy;
     f32 dz;
 
-    if (mbBlitReset33F8(ThermBlit[0]) != 0 || sSpecialItem10 == 0) {
+    if (MBBlitGetHide(ThermBlit[0]) != 0 || sSpecialItem10 == 0) {
         mbBlitInit3414(ThermBlit[0], 1);
         mbBlitInit3414(ThermBlit[1], 1);
     } else {
@@ -697,10 +697,10 @@ void do_wave_timer(void)
 }
 
 /* Store the value in oldfps and return the previous one. */
-s32 SetMaxFPS(s32 arg0)
+s32 SetMaxFPS(s32 fps)
 {
     s32 old = oldfps;
-    oldfps = arg0;
+    oldfps = fps;
     return old;
 }
 
@@ -1229,16 +1229,16 @@ void SetPlayerVars(void)
 
 /* Load a wave, store its heap use in world_mem_used, then reset the path
  * hint, world, players, enemies, items, controls, boss and cameras. */
-s32 reset_game_data(s32 arg0, s32 arg1, s32 arg2)
+s32 reset_game_data(s32 wave, s32 unused, s32 loadResult)
 {
     s32 free;
 
     world_mem_used = BytesFree();
     gCurWorldIdx = -1;
-    if (arg0 == sWorldDataConst) {
+    if (wave == sWorldDataConst) {
         LoadValidWave(sWorldDataConst, 0);
-    } else if (arg0 >= 0) {
-        arg2 = GauntLoadWorld(arg0, arg2);
+    } else if (wave >= 0) {
+        loadResult = GauntLoadWorld(wave, loadResult);
     }
     free = BytesFree();
     world_mem_used = world_mem_used - free;
@@ -1254,14 +1254,14 @@ s32 reset_game_data(s32 arg0, s32 arg1, s32 arg2)
     BossInit();
     GameCameraInit();
     BossCameraInit();
-    return arg2;
+    return loadResult;
 }
 
 /* Lock the models (MBOX_LockModels), then the atree lists. */
-void LockModels(s32 arg0)
+void LockModels(s32 slot)
 {
-    MBOX_LockModels(arg0);
-    AtreeListLock(arg0);
+    MBOX_LockModels(slot);
+    AtreeListLock(slot);
 }
 
 /* Tear down the current front-end/world state, load a wave
@@ -1423,13 +1423,13 @@ void EndTower(void)
 }
 
 /* Create (once) and show the TRANSITION_SCREEN blit: 512x384 at depth 100
- * when arg0 is set, else 512x320 at depth 64100. */
-void TransitionBlitShow(s32 arg0)
+ * when fullScreen is set, else 512x320 at depth 64100. */
+void TransitionBlitShow(s32 fullScreen)
 {
     f32 coord;
     s32 sz;
 
-    if (arg0 != 0) {
+    if (fullScreen != 0) {
         coord = 100.0f;
         sz = 384;
     } else {

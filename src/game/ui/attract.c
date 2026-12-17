@@ -657,7 +657,7 @@ void attract_start_screen2d(void) {
     init_attract_mode(-1);
 }
 
-s32 init_screen2d(s32 arg0, s32 arg1) {
+s32 init_screen2d(s32 wave, s32 table) {
     Screen2DEntry *levels;
     char buf[0x20];
     s32 i;
@@ -668,30 +668,30 @@ s32 init_screen2d(s32 arg0, s32 arg1) {
     preload_model = -1;
     new_attract_mode(0x8004, -2);
     MBOX_NewObject("AAANULLOBJ", (char *)gIdentityMatrix, 0, 0);
-    if (arg1 == 0) {
+    if (table == 0) {
         screen2d_shown = 1;
         cur_screen2d_scrolltex = MBNewBlit("Scroll_A", 0, 0);
         mbBlitInit3414(cur_screen2d_scrolltex, 1);
     } else {
-        loading_model = LoadGauntWorldStart(arg0);
+        loading_model = LoadGauntWorldStart(wave);
         cur_screen2d_scrolltex = 0;
     }
-    cur_screen2d_table = arg1;
+    cur_screen2d_table = table;
     cur_screen2d_idx = attract_movie_idx;
-    levels = screen2d_tables[arg1];
+    levels = screen2d_tables[table];
     screen2dmodel = LoadModel(levels[cur_screen2d_idx].name, 0, 0, -1);
-    if (screen2d_tables[arg1][cur_screen2d_idx].text >= 0) {
+    if (screen2d_tables[table][cur_screen2d_idx].text >= 0) {
         FontInitSpecial("gaunt", 8);
     }
     for (i = 0; i < 4; i++) {
         sprintf(buf, "%s%02d", levels[cur_screen2d_idx].tex, i);
         screen2dblit[i] = MBNewBlit(buf, screen_quad_pos[i].x, screen_quad_pos[i].y);
     }
-    if ((sAudioOverride = 1) && screen2d_tables[arg1][cur_screen2d_idx].stream[0]) {
-        AudioBuildStreamName(levels[cur_screen2d_idx].stream, screen2d_tables[arg1][cur_screen2d_idx].stereo);
+    if ((sAudioOverride = 1) && screen2d_tables[table][cur_screen2d_idx].stream[0]) {
+        AudioBuildStreamName(levels[cur_screen2d_idx].stream, screen2d_tables[table][cur_screen2d_idx].stereo);
     }
     attract_exit = 0;
-    screen2dtimeleft = screen2d_tables[arg1][cur_screen2d_idx].time;
+    screen2dtimeleft = screen2d_tables[table][cur_screen2d_idx].time;
     screen2dloaddelay = 0;
     screen2dloaddone = 0;
     screen2dtime = 0;
@@ -804,14 +804,14 @@ s32 do_movie(void) {
 }
 
 
-s32 init_movie(s32 arg0, s32 arg1) {
+s32 init_movie(s32 unused, s32 table) {
     char **p;
 
     if (attract_skip != 0) {
         attract_exit = 1;
         return -1;
     }
-    cur_movie_idx = arg1;
+    cur_movie_idx = table;
     attract_after_game = 0;
     init_movie_state = 1;
     loading_model = -1;
@@ -821,7 +821,7 @@ s32 init_movie(s32 arg0, s32 arg1) {
     new_attract_mode(attract_mode, -1);
     AllocMBMem();
     init_movie_state = 2;
-    p = attract_movies[arg1];
+    p = attract_movies[table];
     cur_movie_name = p[attract_movie_idx];
     if (cur_movie_name == 0) {
         cur_movie_name = p[0];
@@ -849,7 +849,7 @@ s32 ExitAttract(void) {
 }
 
 
-s32 init_attract_mode(s32 arg0) {
+s32 init_attract_mode(s32 mode) {
     s32 ret = 0;
     s32 cur;
     s32 again;
@@ -865,12 +865,12 @@ s32 init_attract_mode(s32 arg0) {
     AudioEmptyCb1();
     ClearErrors();
     if (any_level(0x400000) && any_level(0x800000)) {
-        arg0 = 0x8000;
+        mode = 0x8000;
     }
-    if (0 <= arg0) {
+    if (0 <= mode) {
         for (i = 0; i < 13; i++) {
-            if (arg0 == screen_list[i].id) {
-                if (arg0 != 0x8002 || attract_after_game == 0 || screen_list[i].arg == 4) {
+            if (mode == screen_list[i].id) {
+                if (mode != 0x8002 || attract_after_game == 0 || screen_list[i].arg == 4) {
                     attract_seq_idx = i;
                     break;
                 }
@@ -887,7 +887,7 @@ s32 init_attract_mode(s32 arg0) {
         attract_seq_idx = cur + 1;
         switch (attract_mode) {
         case 0x8000:
-            if (arg0 < 0 && (attract_cycles & 0xF) != 0xF) {
+            if (mode < 0 && (attract_cycles & 0xF) != 0xF) {
                 again = 1;
             }
             break;
@@ -996,8 +996,8 @@ s32 init_attract_mode(s32 arg0) {
 
 #include "common.h"
 
-const char *attract_screen_name_80014F34(s32 arg0) {
-    switch (arg0) {
+const char *attract_mode_name(s32 mode) {
+    switch (mode) {
     default:
     case 0x8007:
         return "Unknown";
@@ -1032,7 +1032,7 @@ void reset_attract_mode(void) {
 }
 
 
-s32 attract_check_input(s32 arg0) {
+s32 attract_check_input(s32 ignoreStart) {
     s32 result;
 
     result = 0;
@@ -1042,7 +1042,7 @@ s32 attract_check_input(s32 arg0) {
     if (gClockFrameStep > 0.0 && gGameTime > 0.5) {
         if (any(0x0F000000)) {
             result = 2;
-        } else if (arg0 == 0) {
+        } else if (ignoreStart == 0) {
             result = start_no_assignment();
         }
     }

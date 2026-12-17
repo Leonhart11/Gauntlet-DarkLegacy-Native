@@ -26,25 +26,25 @@ extern char gMovieAudioCallback[0x18];
 void PlayVQMovie(char *name);
 u8 MovieParseAviHeader(struct MoviePlayer *this_, u8 *data);
 void MovieServeAudio(struct MovieAudioState *p);
-s32 MovieValidateFrameFormat(void *unused, void *arg1, s32 unused2);
+s32 MovieValidateFrameFormat(void *unused, void *args, s32 unused2);
 
 /* VQ decoder */
-s32 VQGetOutputFormat(void *arg0, struct BmpHeader *arg1, struct BmpHeader *arg2);
-s32 VQDecodeFrame(struct VQCodec *arg0, s32 arg1, s32 arg2, u8 *arg3, struct BmpHeader *arg4, u8 *arg5);
-s32 VQDecodeFull16(struct VQCodec *arg0, s32 arg1, u8 *arg2, s32 mode, struct BmpHeader *arg3, u8 *dst);
-s32 VQDecodeDelta16(struct VQCodec *arg0, s32 arg1, u8 *arg2, s32 mode, struct BmpHeader *arg3, u8 *dst);
-s32 VQDecodeFull24(struct VQCodec *arg0, s32 arg1, u8 *arg2, struct BmpHeader *arg3, u8 *dst);
-s32 VQDecodeDelta24(struct VQCodec *arg0, s32 arg1, u8 *arg2, struct BmpHeader *arg3, u8 *dst);
-s32 VQUnpack(void *arg0, u8 *arg1, s32 arg2, u8 *arg3);
+s32 VQGetOutputFormat(void *unused, struct BmpHeader *src, struct BmpHeader *dst);
+s32 VQDecodeFrame(struct VQCodec *dec, s32 unused, s32 srcFormat, u8 *src, struct BmpHeader *fmt, u8 *dst);
+s32 VQDecodeFull16(struct VQCodec *dec, s32 unused1, u8 *unused2, s32 mode, struct BmpHeader *fmt, u8 *dst);
+s32 VQDecodeDelta16(struct VQCodec *dec, s32 unused1, u8 *unused2, s32 mode, struct BmpHeader *fmt, u8 *dst);
+s32 VQDecodeFull24(struct VQCodec *dec, s32 unused1, u8 *unused2, struct BmpHeader *fmt, u8 *dst);
+s32 VQDecodeDelta24(struct VQCodec *dec, s32 unused1, u8 *unused2, struct BmpHeader *fmt, u8 *dst);
+s32 VQUnpack(void *unused, u8 *src, s32 size, u8 *dst);
 void VQLzDecompress(u8 *src, s32 size, u8 *dst, s32 *outSize);
-void VQCodebookToYUY2(void *arg0, u8 *src, s32 n);
-void VQCodebookToUYVY(void *arg0, u8 *src, s32 n);
+void VQCodebookToYUY2(void *unused, u8 *src, s32 n);
+void VQCodebookToUYVY(void *unused, u8 *src, s32 n);
 
 /* ring buffers */
-void RingBufInit(struct RingBuf *arg0);
-void RingBufAlloc(struct RingBufHeap *this_, s32 arg1);
+void RingBufInit(struct RingBuf *rb);
+void RingBufAlloc(struct RingBufHeap *this_, s32 size);
 struct RingBufDataOwner *RingBufDestroy(struct RingBufDataOwner *this_, s16 flags);
-s32 RingBufUsed(struct RingBuf *arg0);
+s32 RingBufUsed(struct RingBuf *rb);
 s32 RingBufRead(struct RingBuf *rb, u8 *dst, s32 len, u8 consume);
 s32 RingBufWrite(struct RingBuf *rb, u8 *src, s32 len);
 
