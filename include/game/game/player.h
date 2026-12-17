@@ -539,7 +539,7 @@ typedef struct Player {
     /* 0x0914 */ f32 bossdamage;     /* accumulated boss damage [critter.c] */
     /* 0x0918 */ s32 hit_streak;     /* consecutive-hit counter vs. a non-birthing
                                       * enemy; reset on pickup/respawn, drives the
-                                      * msgPost(22,...) taunt at streak>=10 while a
+                                      * NewHelp(22,...) taunt at streak>=10 while a
                                       * boss is active [combat.c PlayerDamagedEnemy/
                                       * PlayerDamagedItem; also reset in player.c] */
     /* 0x091C */ s32 come_to_see;      /* per-frame countdown [player.c do_players] */

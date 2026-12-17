@@ -1426,9 +1426,9 @@ void do_enemy_attack(s32 index)
                                                 1, 0x1000, 0);
                     }
                     if (enemy->org_lvl == 2) {
-                        msgPost(0x80, enemy->coll_pnum, &enemy->objgrp.attn_pos[0]);
+                        NewHelp(0x80, enemy->coll_pnum, &enemy->objgrp.attn_pos[0]);
                     } else {
-                        msgPost(0x82, enemy->coll_pnum, &enemy->objgrp.attn_pos[0]);
+                        NewHelp(0x82, enemy->coll_pnum, &enemy->objgrp.attn_pos[0]);
                     }
                     show_path_cancel = 1;
                     enemy->attack_count++;
@@ -1456,7 +1456,7 @@ void do_enemy_attack(s32 index)
         }
         it_player = enemy->coll_pnum;
         gPlayers[it_player].is_it = 1;
-        msgPost(0x32, gPlayers[it_player].index,
+        NewHelp(0x32, gPlayers[it_player].index,
                 &gPlayers[it_player].col_pos[0]);
 
         enemy_dies(enemy, it_player);
@@ -4927,10 +4927,10 @@ void do_enemies(void)
                     if (alpha >= 0xFF) {
                         if (e->flag2 != 0) {
                             if (e->org_lvl == 2) {
-                                msgPost(0x81, e->coll_pnum,
+                                NewHelp(0x81, e->coll_pnum,
                                         &e->objgrp.attn_pos[0]);
                             } else {
-                                msgPost(0x83, e->coll_pnum,
+                                NewHelp(0x83, e->coll_pnum,
                                         &e->objgrp.attn_pos[0]);
                             }
                         }
@@ -5627,7 +5627,7 @@ s32 damage_enemy(Enemy* e, f32 amount, s32 player_index, s32 damage_type,
         } else {
             e->health = (f32)(e->health - 1.0);
             if (player != NULL) {
-                msgPost(0, player_index, player->col_pos);
+                NewHelp(0, player_index, player->col_pos);
             }
         }
 

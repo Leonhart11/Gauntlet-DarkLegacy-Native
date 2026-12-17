@@ -24,9 +24,9 @@ extern int gMessageCenterX;
 extern int gMessageCenterY;
 extern int gCurWorld;
 
-void msgInit(void);
-int msgPost(int msg, int player, void *pos);
-void msgUpdate(void);
+void InitHelp(void);
+int NewHelp(int msg, int player, void *pos);
+void DoHelp(void);
 void write_text(void);
 int msg_width(int unused, int msg);
 int help_displayed(int msg, int player);

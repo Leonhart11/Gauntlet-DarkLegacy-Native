@@ -843,7 +843,7 @@ void PlayerMotion(Player* p) {
                 it_player = otherIndex;
                 gPlayers[otherIndex].is_it = 1;
                 p->is_it = 0;
-                msgPost(50, gPlayers[it_player].index,
+                NewHelp(50, gPlayers[it_player].index,
                         &gPlayers[it_player].col_pos);
                 AudioItSwap((f32 *)&gPlayers[it_player].col_pos);
             }
@@ -1381,12 +1381,12 @@ state_selected:
                 }
                 if ((f64)p->power_target >= 100.0) {
                     if (num_visible_enemies >= 15) {
-                        msgPost(110, index, &p->col_pos);
+                        NewHelp(110, index, &p->col_pos);
                     }
                     p->power_target = 100.0f;
                 } else if ((f64)p->power_target >= 40.0 &&
                            num_joined_players > 1 && num_visible_enemies >= 15) {
-                    msgPost(111, index, &p->col_pos);
+                    NewHelp(111, index, &p->col_pos);
                 }
             }
         }
@@ -1656,7 +1656,7 @@ store_motion_state:
                     }
                     break;
                 }
-                msgPost(6, index, &p->col_pos);
+                NewHelp(6, index, &p->col_pos);
                 if ((f64)ctl->joymag > 0.75) {
                     motionType = 13;
                 } else if ((f64)ctl->joymag > 0.0) {
@@ -3102,7 +3102,7 @@ void PlayerMotion_HitTarget(Player *player, Item *item, f32 damage, s32 flags) {
                 show_path_cancel = 1;
             } else if (type == 10) {
                 if (obj->item.desc[0] == 0) {
-                    msgPost(0x14, player->index, pos);
+                    NewHelp(0x14, player->index, pos);
                 }
                 show_path_cancel = 1;
             }
@@ -3381,7 +3381,7 @@ s32 DoTransporter(Player *player, f32 *from, f32 *dpos, f32 radius) {
             dpos[2] = dz;
             dpos[1] = gFloorCollisionResult.mtx[3][1] - player->pos[1];
             player->trans_away = 1;
-            msgPost(9, player->index, player->col_pos);
+            NewHelp(9, player->index, player->col_pos);
             return 2;
         }
         return 1;
@@ -3432,7 +3432,7 @@ void DoExit(Player *player) {
         player->state = 4;
         player->timer_exit = 0;
         if (gBossType < 0 && num_live_players > 1 && wave_end_state == 0 && level_exit_code < 3) {
-            msgPost(0xB, player->index, player->col_pos);
+            NewHelp(0xB, player->index, player->col_pos);
         }
     } else if (player->state == 4) {
         player->state = 1;

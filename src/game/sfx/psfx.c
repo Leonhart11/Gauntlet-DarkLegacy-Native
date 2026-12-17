@@ -67,7 +67,7 @@ typedef struct PlyrDamage { /* 0x58, Xbox plyr_damage */
     /* 0x4E */ s16 next;
     /* 0x50 */ s16 startframe;
     /* 0x52 */ s16 endframe;
-    /* 0x54 */ s16 helpidx;     /* msgPost id */
+    /* 0x54 */ s16 helpidx;     /* NewHelp id */
     /* 0x56 */ s16 dummy;
 } PlyrDamage;
 
@@ -287,7 +287,7 @@ void PlyrSfxDoDamage(Player *obj, s32 idx, f32 t0, f32 t1, Player *other, f32 *o
             frames[1] += 1.0f;
         }
         if (t0 < 1.0f && t1 >= 1.0f && e->helpidx >= 0) {
-            msgPost(e->helpidx, obj->index, obj->col_pos);
+            NewHelp(e->helpidx, obj->index, obj->col_pos);
         }
         if (e->flags & 0x400) {
             if (t1 >= frames[0] && t1 < frames[1]) {

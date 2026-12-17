@@ -3176,7 +3176,7 @@ void ProcessItems(void) {
                     StartExplosion((u8 *)o->objgrp.worldmat, 0x1D, amt);
                     AudioBarrelExplode((f32 *)&pos);
                     RemoveItemGeo(o);
-                    msgPost(0x89, -1, 0);
+                    NewHelp(0x89, -1, 0);
                 } else if (o->data.container.contents == NULL && sub != 0x2B && sub != 0x2F) {
                     RemoveItemGeo(o);
                 }
@@ -3284,7 +3284,7 @@ void ProcessItems(void) {
                         o->daction = (s8)((t->triggerstate & 0x20) ? 2 : 0);
                     }
                     if (sub == 0x17 && !(gGameMode & 0x8000)) {
-                        msgPost(5, -1, o->objgrp.attn_pos);
+                        NewHelp(5, -1, o->objgrp.attn_pos);
                     }
                 } else if (fl & 4) {
                     if (mask != 0) {
@@ -3610,7 +3610,7 @@ void ProcessItems(void) {
                     f32 best = distance_to_closest_player(o->objgrp.coll_pos);
 
                     if (best <= 9.0) {
-                        msgPost(o->info->item.subtype == 0x2C ? 0x2C : 0x2D, -1, o->objgrp.attn_pos);
+                        NewHelp(o->info->item.subtype == 0x2C ? 0x2C : 0x2D, -1, o->objgrp.attn_pos);
                     }
                     RemoveItemGeo(o);
                 }
@@ -4730,7 +4730,7 @@ process_item:
             }
         } else if (b->data.powerup.value >= 25) {
             s8 op;
-            msgPost(17, a->index, (char*)a->col_pos);
+            NewHelp(17, a->index, (char*)a->col_pos);
             op = b->opener;
             if (op >= 0 && op != a->index)
                 AudioPlayerStolen(op, a->index);
@@ -4742,9 +4742,9 @@ process_item:
         if (a->keys + b->data.powerup.value <= gItemBodyLoMax) {
             s8 op;
             if (gNumType7Items != 0)
-                msgPost(8, a->index, (char*)a->col_pos);
+                NewHelp(8, a->index, (char*)a->col_pos);
             else
-                msgPost(2, a->index, (char*)a->col_pos);
+                NewHelp(2, a->index, (char*)a->col_pos);
             a->keys += b->data.powerup.value;
             op = b->opener;
             if (op >= 0 && op != a->index)
@@ -4756,16 +4756,16 @@ process_item:
         } else if (a->keys < gItemBodyLoMax) {
             s32 room = gItemBodyLoMax - a->keys;
             if (gNumType7Items != 0)
-                msgPost(8, a->index, (char*)a->col_pos);
+                NewHelp(8, a->index, (char*)a->col_pos);
             else
-                msgPost(2, a->index, (char*)a->col_pos);
+                NewHelp(2, a->index, (char*)a->col_pos);
             a->keys += room;
             b->data.powerup.value -= room;
             AudioKey(a->index);
             add_got_it(a->index, it->subtype, b->data.powerup.value);
             a->speak_kind = 1;
         } else {
-            msgPost(4, a->index, (char*)a->col_pos);
+            NewHelp(4, a->index, (char*)a->col_pos);
         }
         break;
     }
@@ -4781,11 +4781,11 @@ process_item:
                 a->potion_type[a->numpotions] = prop;
                 a->numpotions++;
             }
-            r = msgPost(7, a->index, (char*)a->col_pos);
+            r = NewHelp(7, a->index, (char*)a->col_pos);
             if (r < 0)
-                r = msgPost(94, a->index, (char*)a->col_pos);
+                r = NewHelp(94, a->index, (char*)a->col_pos);
             if (r < 0)
-                msgPost(95, a->index, (char*)a->col_pos);
+                NewHelp(95, a->index, (char*)a->col_pos);
             op = b->opener;
             if (op >= 0 && op != a->index)
                 AudioPlayerStolen(op, a->index);
@@ -4794,7 +4794,7 @@ process_item:
             a->speak_kind = 1;
             ret = 1;
         } else {
-            msgPost(3, a->index, (char*)a->col_pos);
+            NewHelp(3, a->index, (char*)a->col_pos);
         }
         break;
     }
@@ -4805,18 +4805,18 @@ process_item:
             amt = -100.0f;
         if (amt >= 0.0f) {
             if (heal_player(a, amt) == 0) {
-                msgPost(133, a->index, (char*)a->col_pos);
+                NewHelp(133, a->index, (char*)a->col_pos);
                 break;
             }
         } else {
             damage_player(a->index, -amt, 0, 2048, 0);
         }
         if (b->data.powerup.value >= 100)
-            msgPost(15, a->index, (char*)a->col_pos);
+            NewHelp(15, a->index, (char*)a->col_pos);
         else if (b->data.powerup.value >= 50)
-            msgPost(16, a->index, (char*)a->col_pos);
+            NewHelp(16, a->index, (char*)a->col_pos);
         else if (b->data.powerup.value < 0)
-            msgPost(28, a->index, (char*)a->col_pos);
+            NewHelp(28, a->index, (char*)a->col_pos);
         op = b->opener;
         if (op >= 0 && op != a->index)
             AudioPlayerStolen(op, a->index);
@@ -4944,7 +4944,7 @@ process_item:
             break;
         }
         if (snd >= 0)
-            msgPost(snd, a->index, (char*)a->col_pos);
+            NewHelp(snd, a->index, (char*)a->col_pos);
         AudioPickupSpecial(a->index, it->subtype, flags220);
         add_got_it(a->index, it->subtype, 0);
         a->speak_kind = 1;
@@ -4956,7 +4956,7 @@ process_item:
         s32 mask;
         s32 count;
         if (PlayerHasShard(a->index, ev->item.value) != 0) {
-            msgPost(90, a->index, (char*)a->col_pos);
+            NewHelp(90, a->index, (char*)a->col_pos);
             ret = 0;
             break;
         }
@@ -4982,7 +4982,7 @@ process_item:
         break;
     }
     case 13:
-        msgPost(b->data.powerup.value + 113, a->index, (char*)a->col_pos);
+        NewHelp(b->data.powerup.value + 113, a->index, (char*)a->col_pos);
         towerSetRuneNear(a->index, b->data.powerup.value);
         AudioPickup(a->index);
         add_got_it(a->index, it->subtype, b->data.powerup.value);
@@ -5087,7 +5087,7 @@ s32 PlayerItemCollision(Player *w, Item *obj) {
                 int n = obj->data.powerup.value;
 
                 if (n >= 0x19) {
-                    msgPost(0x11, w->index, w->col_pos);
+                    NewHelp(0x11, w->index, w->col_pos);
                 }
                 PlayerGiveGold(w->index, n);
                 AudioPickup(w->index);
@@ -5109,8 +5109,8 @@ s32 PlayerItemCollision(Player *w, Item *obj) {
                 if (obj->data.container.index >= 0) {
                     OpenChest(obj, &w->index);
                 }
-            } else if (msgPost(2, w->index, w->col_pos) == 0 && info->subtype == 0x30) {
-                msgPost(0x17, w->index, w->col_pos);
+            } else if (NewHelp(2, w->index, w->col_pos) == 0 && info->subtype == 0x30) {
+                NewHelp(0x17, w->index, w->col_pos);
             }
         }
         break;
@@ -5136,7 +5136,7 @@ s32 PlayerItemCollision(Player *w, Item *obj) {
                 obj->active |= 1;
                 AudioDoor(pos, info->subtype);
             } else {
-                msgPost(1, w->index, obj->objgrp.worldmat[3]);
+                NewHelp(1, w->index, obj->objgrp.worldmat[3]);
                 result = 1;
             }
         } else {
@@ -5166,7 +5166,7 @@ s32 PlayerItemCollision(Player *w, Item *obj) {
             }
             AudioDamageTile(center, type);
             w->fxhittime = 0.0333333333 * (obj->activetime + 1) + gGameTime;
-            msgPost(0x15, w->index, w->col_pos);
+            NewHelp(0x15, w->index, w->col_pos);
         }
         break;
     case 9:
@@ -5230,11 +5230,11 @@ s32 PlayerItemCollision(Player *w, Item *obj) {
                 }
             }
             if (obj->playermask == 0 && num_joined_players > 1 && (obj->data.trigger.flags & 0x400)) {
-                msgPost(0x7E, w->index, w->col_pos);
+                NewHelp(0x7E, w->index, w->col_pos);
             }
         } else {
             if (obj->playermask == 0 && num_joined_players > 1 && (obj->data.trigger.flags & 0x400)) {
-                msgPost(0x7F, w->index, w->col_pos);
+                NewHelp(0x7F, w->index, w->col_pos);
             }
         }
         if (obj->data.trigger.flags & 0x40) {
@@ -5702,7 +5702,7 @@ f32 (DamageItem)(Item *o, f32 d, u32 flags, s32 idx) {
                     o->data.powerup.value = -50;
                 }
                 broke = 1;
-                msgPost(0x88, -1, 0);
+                NewHelp(0x88, -1, 0);
             }
         default:
             if ((flags & 0x400) && d >= 5.0f) {
@@ -5710,7 +5710,7 @@ f32 (DamageItem)(Item *o, f32 d, u32 flags, s32 idx) {
                 StartFXMat(0x21, (u8 *)o->objgrp.worldmat);
                 MBOX_NewObject("ITEMEXP0", o->objgrp.node, o->objgrp.node->parent, 0x80800);
                 Remove8005C1DC(o);
-                msgPost(0x87, -1, 0);
+                NewHelp(0x87, -1, 0);
             }
             break;
         case 1:
@@ -5747,7 +5747,7 @@ f32 (DamageItem)(Item *o, f32 d, u32 flags, s32 idx) {
                 OpenChest(o, NULL);
                 if (s->subtype == 0x2B) {
                     AudioWoodBarrel(pos);
-                    msgPost(0x1B, -1, pos);
+                    NewHelp(0x1B, -1, pos);
                 }
             }
         } else if ((flags & 0x400) && d >= 5.0f) {
@@ -6180,7 +6180,7 @@ void HealItem(Item *o, Player *c, f32 unused) {
         StartHealFx((u8 *)&o->objgrp, a);
     }
     if (b >= 0) {
-        msgPost(b, c->index, c->pos);
+        NewHelp(b, c->index, c->pos);
     }
 }
 
@@ -6227,7 +6227,7 @@ s32 player_collis_exit(Player *p) {
         }
     }
     if ((gGameMode & 0x8000) && ret != 0) {
-        msgPost(0x61, p->index, p->col_pos);
+        NewHelp(0x61, p->index, p->col_pos);
     }
     return ret;
 }

@@ -5003,7 +5003,7 @@ s32 DeleteEffect(s32 idx, s32 force) {
         case 0x26:
             n = p->owner;
             if (n >= 1 && n <= 4) {
-                msgPost(0x12, n - 1, (u8 *)&gPlayers[n - 1] + 0x54);
+                NewHelp(0x12, n - 1, (u8 *)&gPlayers[n - 1] + 0x54);
             }
             break;
         }

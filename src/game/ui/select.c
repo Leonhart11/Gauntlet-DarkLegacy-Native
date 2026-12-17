@@ -515,7 +515,7 @@ void init_player_select(s32 mode)
         }
     }
     if (mode == 0) {
-        msgInit();
+        InitHelp();
     }
     lbl_80344BC8 = 0;
     init_targets();

@@ -285,7 +285,7 @@ s32 ControllerMessageBox(s32 mask, s32 msg, s32 page, s32 sound) {
     }
     gGameBusy = 1;
     gModalRenderDepth++;
-    msgUpdate();
+    DoHelp();
     MBHideMarkedMessages();
     MBLockMessages(gModalRenderDepth - 1);
     tempBlitHold = 1;
@@ -1126,7 +1126,7 @@ void ScrollMessageBox(char *msg) {
     vibrators_off();
     gGameBusy = 1;
     gModalRenderDepth++;
-    msgUpdate();
+    DoHelp();
     MBHideMarkedMessages();
     MBLockMessages(gModalRenderDepth - 1);
     tempBlitHold = 0;
@@ -1229,7 +1229,7 @@ void drawMemCardMessage(char *msg, char **options, s32 count1, s32 count2) {
     vibrators_off();
     gGameBusy = 1;
     gModalRenderDepth++;
-    msgUpdate();
+    DoHelp();
     MBHideMarkedMessages();
     MBLockMessages(gModalRenderDepth - 1);
 

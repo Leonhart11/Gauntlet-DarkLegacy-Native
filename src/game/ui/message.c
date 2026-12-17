@@ -18,17 +18,15 @@
 
 
 /* game/ui/message.c: .text 0x800A4870-0x800A573C (7 functions). In-game
- * help messages: msgPost starts a message from the 256-entry gMsgDescTable
+ * help messages: NewHelp starts a message from the 256-entry gMsgDescTable
  * if its priority beats the current one and opens a box blit (one of the 4
  * gMsgBoxes); write_text draws its text, with the localized player/world
  * variants. The Xbox
  * counterpart is TUTORIAL.OBJ (HELPTAB is MsgDesc). Its functions in reverse
  * (GC .text runs backwards here, as in btricol/dynobjgrid) line up with these
- * by size and scope: DoHelp 0x1C2 = msgUpdate 0x1C8, NewHelp 0x448 = msgPost,
- * write_text (L) = write_text, InitHelp 0x45 = msgInit 0x50, msg_width (L) =
- * msg_width, help_displayed (L; reads Player save.help_disp) = help_displayed.
- * The three statics carry the Xbox names; msgUpdate/msgPost/msgInit keep
- * theirs for now (callers in many other files). pbDiagExit at
+ * by size and scope, so all carry the Xbox names: DoHelp (G) 0x1C2 / GC 0x1C8,
+ * NewHelp (G) 0x448 / 0x60C, write_text (L), InitHelp (G) 0x45 / 0x50,
+ * msg_width (L), help_displayed (L; reads Player save.help_disp). pbDiagExit at
  * the end belongs to the pb_diag menu. */
 
 /* Xbox HELPTAB (misc.h, 0x1C): reduce, pause, pri, freq, msg, idx, sound.
@@ -322,7 +320,7 @@ static MsgDesc gMsgDescTable[256] = {
     {0, 0, 0, 0, 0, 0, 0},
 };
 
-void msgUpdate(void) {
+void DoHelp(void) {
     void **snd;
     int i;
     int n;
@@ -385,7 +383,7 @@ void msgUpdate(void) {
     }
 }
 
-int msgPost(int msg, int player, void *pos) {
+int NewHelp(int msg, int player, void *pos) {
     int font;
     int lines;
     MsgDesc *e = &gMsgDescTable[msg];
@@ -644,7 +642,7 @@ void write_text(void)
     }
 }
 
-void msgInit(void) {
+void InitHelp(void) {
     int i;
 
     gMessageState = 0;

@@ -4105,10 +4105,10 @@ void CritterDropItem(Critter *c) {
     if (obj != NULL) {
         switch (c->hdr->desc->etype) {
         case 8:
-            msgPost(0x86, -1, 0);
+            NewHelp(0x86, -1, 0);
             break;
         case 7:
-            msgPost(0x8A, -1, 0);
+            NewHelp(0x8A, -1, 0);
             break;
         }
         if (mode != 0) {

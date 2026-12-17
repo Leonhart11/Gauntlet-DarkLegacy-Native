@@ -265,7 +265,7 @@ void PlayerDamagedEnemy(Player *p, Enemy *e, s32 state, s32 damage, s32 alt) {
     }
     if (damage > 0 && e->birth_style == 0) {
         if (++p->hit_streak >= 10 && gBossType < 0) {
-            msgPost(0x16, p->index, p->col_pos);
+            NewHelp(0x16, p->index, p->col_pos);
         }
     }
     idx = e->type;
@@ -339,7 +339,7 @@ void PlayerDamagedItem(Player *p, Item *item, s32 noDamage) {
             pos2.y = p->col_pos[1];
             pos2.z = p->col_pos[2];
             start_magic(0.8f, p->index, (f32 *)&pos, idx, 0);
-            msgPost(0xE, p->index, &pos2);
+            NewHelp(0xE, p->index, &pos2);
             DeleteItem(item, 1);
             break;
         }

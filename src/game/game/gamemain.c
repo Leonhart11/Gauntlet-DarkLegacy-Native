@@ -424,7 +424,7 @@ void do_show_path(void)
             i++;
         }
         if (sNumMilestones > 0 && show_path_old == 0) {
-            msgPost(29, -1, 0);
+            NewHelp(29, -1, 0);
         }
         show_path_count = show_path_count + 1;
     } else {

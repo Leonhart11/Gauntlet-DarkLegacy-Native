@@ -1466,7 +1466,7 @@ s32 AddExp(s32 idx, s32 amount, s32 mode) {
         if (value < 0) {
             AudioExp(idx, -1);
         } else if (value > 0) {
-            msgPost(0x22, idx, p + 0x54);
+            NewHelp(0x22, idx, p + 0x54);
             SfxSetParent(StartLevelUpFX(0, ((Player *)p)->class_id), (void *)((Player *)p)->node);
             ((Player *)p)->health += 100.0;
         }
@@ -1769,7 +1769,7 @@ s32 do_players(void) {
     }
     if (gGameMode != MG_SHOP && gGameMode != MG_WORLD_SELECT && gGameMode != MG_MAPSCREEN &&
         gGameMode != MG_STATS) {
-        msgUpdate();
+        DoHelp();
         for (i = 0, p = PT(0); i < 4; i++, p++) {
             if (p->state != 0) {
                 s32 sel;
@@ -2481,7 +2481,7 @@ void do_heal_players(f32 amount, Player *p, f32 (*mtx)[4]) {
                 }
             }
         }
-        msgPost(0x93, p->index, p->pos);
+        NewHelp(0x93, p->index, p->pos);
     }
     if (snd >= 0) {
         StartHealFx((u8 *)mtx, snd);
@@ -2616,7 +2616,7 @@ s32 damage_player(s32 idx, f32 damage, s32 type, s32 flags, f32 *dir) {
             }
             damage = reduced;
         } else if (d > 15.0f && (flags & 0x10160) && !(p->hud_flags & 0x2000) && gGameTime > 60.0) {
-            msgPost(0x7D, p->index, p->col_pos);
+            NewHelp(0x7D, p->index, p->col_pos);
         }
     }
     oldHealth = p->health;
@@ -2693,7 +2693,7 @@ s32 damage_player(s32 idx, f32 damage, s32 type, s32 flags, f32 *dir) {
             p->pain_accum += damage;
         }
         if (oldInt > 0x96 && newInt <= 0x96) {
-            if (msgPost(0xD, idx, p->col_pos) == 0) {
+            if (NewHelp(0xD, idx, p->col_pos) == 0) {
                 AudioNeedFood(1, idx);
             }
         } else if (oldInt > 0x32 && newInt <= 0x32) {
