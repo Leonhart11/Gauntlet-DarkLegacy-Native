@@ -85,7 +85,7 @@ Status: `open` unless the item has a `Status:` line. Each item: Goal / Scope / P
 - Baseline: 176 struct types named `*View*`; 411 address-suffixed identifiers (excl. `lbl_`/`fn_`) in game code.
 - Procedure per view: identify real type (same base pointer source, offsets match real struct fields) → replace type, map fields → build. If hash fails, revert to view, rename `<RealType>View_<Purpose>`, add comment `/* view of <RealType>; real type changes codegen: <reason> */`.
 - Done when: no address-suffixed type names; every remaining view has the comment.
-- Status: done. View types 158 → 7 (counting typedef names; the baseline counted struct tags only); no address-suffixed type names. The 7 left are commented: `CameraStateView`, `PsysDataView`, `TowerStaticsView` and `BTextPoolView` are complete layouts of consecutive variables that the original addresses from the first one; `ScratchView` (`gauntworld.c`) and `TimerSampleView` (`ml_timer.c`) do the same for one function each; `CodecVtblView` keeps calls virtual.
+- Status: done. View types 158 → 7 (counting typedef names; the baseline counted struct tags only); no address-suffixed type names. The ones left are commented: `CameraStateView`, `PsysDataView`, `TowerStaticsView`, `WorldStaticsView` and `BTextPoolView` are complete layouts of consecutive variables that the original addresses from the first one; `ScratchView` (`gauntworld.c`) does the same for one function; `CodecVtblView` lets `Open`/`Update` pass the second argument (`li r5,0`) that `VQCodec`'s one-parameter methods (mangled names in `symbols.txt`) cannot take. `TimerSampleView` was removed in the comment pass (C1).
 - `*gWinGlobals` has one type, `PBGLOBAL` (`game/pbwindow.h`), with its frame, blit, model and texture blocks; the 15 private copies are gone. Not settled: `PBGLOBAL_ATTRIBUTE`, whose light arrays overlap between `mb_lights.c`, `pb_winglobals.c` and `pb_objregs.cpp`.
 - Lessons: most views convert field by field. Where the typed form changed the code: keep `(T *)((u8 *)base + off) + i` instead of `&arr[i]`; drop a local that only existed to hold the view pointer (it costs a stack slot); compare signedness (`cmpwi`/`cmplwi`) with the real field, which may be the one that is wrong.
 - Left for R3/R5: 193 address-suffixed function and variable names.
@@ -113,7 +113,7 @@ Status: `open` unless the item has a `Status:` line. Each item: Goal / Scope / P
 - Baseline: 976 banners `/* ===== auto/text_XXXXXXXX.c ===== */` or `/* ===== <old file> ===== */`; ~528 process-note hits (regex in §7).
 - Procedure: delete banners; rewrite or delete process notes; KEEP notes that state a matching constraint on the current code.
 - Done when: banner count 0.
-- Status: banners done (count 0, `8da6ede26`). Process notes open.
+- Status: done. Banners 0 (`8da6ede26`); process notes (provenance lines, "merged from N units", decomp-toolkit banners, claim/status blocks, dated approvals) deleted in the comment pass (C1) unless they state a constraint that still holds.
 
 #### R7 Alias and dead macros
 - Baseline: 31 `#define A B` name aliases where B is an identifier (top `pmotion.c` 8, `dyngrid.c` 8), excluding legitimate `va_*` built-in maps in `crt/vsprintf.c`; `#define ASM asm` in 14 files with 0 uses.
@@ -183,13 +183,26 @@ Status: `open` unless the item has a `Status:` line. Each item: Goal / Scope / P
 - `config.yml` `extab_padding` supplies 2 bytes in `Runtime.PPCEABI.H/ExceptionPPC.cpp`. Low priority.
 - Status: settled. The two bytes (`configure.py` `extab_padding=[0x01, 0x05]`, extab 0x8000872E) are uninitialised compiler padding inside a catch block, not a linker fill; source cannot express them. Linked with this setting since `32f1fd6b4`, by the maintainer's decision.
 
+### C. Comments
+
+#### C1 Comment validation
+- Baseline (`6a3afa940`): 7261 comments in `src/game` + `include/game` (586 K characters), 2628 of them bare struct offsets.
+- Procedure: every comment judged right or wrong from evidence (code, disassembly, `symbols.txt`, `splits.txt`, `configure.py`, Xbox symbol lists, disc files); right → kept, wrong → corrected or deleted; constraint claims ("needs pragma", "typed form changes the code", pads, section/order) tested by making the change and building; unprovable statements rewritten to what is known with the open part marked `GUESS`.
+- Status: done for all 237 files (12 file groups, commits `98cca7956`..`41a055d17`, plus `40cc78e0c`, `e27b01fd5`). Comments 7261 → 6283 (399 K characters); `GUESS` lines 23 → 72. Struct-offset comments: 2800 checked by script against clang's record layout, the rest by hand. Several hundred constraint claims tested: most held and now say what changes; those that failed left simpler code (typed fields, removed views/macros/pragmas, `sizeof` strides, real return types). No new missing prototypes under `-requireprotos` (28 → 21).
+- Findings outside comments, not acted on (each needs its own change):
+  - `symbols.txt`: `player_model_slots` size 0x180 (array 0x130 + `appended_item_template`); `create_player_blits` lacks `scope:local`; `EffectInfo` 0xBA0 also covers two unnamed tables, `Effects`/`lbl_80288053` split the 0x3C00 pool wrongly; `psd` 0x1B0 includes `debug_node_list`; `mbSortObjects` size 0x3173; `sPendingNodes`/`sCmdQueue` each cover several `soundmgr.c` statics; `WorldLoadModelStart`/`WorldLoadModelDone` swapped.
+  - Names against behaviour or Xbox: GC `EffectInfo`/`gEffectTexDefs` swapped against Xbox; `MBPsysSetPTime`, `setPTimeVal`, `MBPsysSetEVolume` write other fields; `mempool.c` functions; `MBWorldToScreen3D` converts screen to world; dyngrid item/enemy function names possibly crossed (GUESS); `sceMtapPortClose` called with `sceGsSetDefDBuff`'s arguments. Xbox-name candidates (R5): `SfxSkipItem_80096FF4` → `SfxSkipItem`, `do_got_it_8007FC80` → `do_got_it`, `gendir_8004FBC8` → `gendir`, `AudioRegisterMenu` → `InitGameTimers`, `sRandomNames` → `default_names`, `StandardCamera_8002B828`/`DiffRate_8002951C` stems.
+  - Call/definition mismatches: `FileBufOpen` (defined with 2 parameters, `adstream.c` passes 1); `dcsBankLoad` (`dcsdrv.c` passes 2); `tower.c` calls `HintMenu(s32)` with r3 unset.
+  - Duplicates: `sFlags` declared in five files with different types and no C definition; `animdata`/`AnimData` declare one record twice; `pb_diag.c` has a second `struct atreeheader`; `gcontrolpadmanager::Initialize` duplicates the inline body in `gcontrolpads.c`; pasted `__va_arg.h`/`types.h` copies remain in `select.c`, `vsprintf.c` and MSL; `include/game/{sndvoice,g3dpad}.h` have no includers.
+- Tools (not in the repo): offset checker and per-file comment lister were scratch scripts; rerun the offset check by dumping clang record layouts (`-Xclang -fdump-record-layouts-complete`) and matching each `/* 0xNN */` field comment.
+
 ### D. Documentation
 - D1 Engine architecture: §6 of this file and `docs/HANDBOOK.md` §6. Update when subsystems are clarified.
 - D2 Contributor guide: `docs/HANDBOOK.md` §2.
 
 ## 5. Recommended execution order and parallelism
 
-1. R6, R7, F1-pass-1 (mechanical; per-file parallel). Done except R6 process notes.
+1. R6, R7, F1-pass-1 (mechanical; per-file parallel). Done.
 2. H per module in dependency order (one agent per module; never two agents in one TU). Headers done; the open points in H's `Status:` remain.
 3. R2 (done), R4 per module after its H.
 4. F1 passes 2–3 (done), F2–F5 per function.

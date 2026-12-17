@@ -167,7 +167,7 @@ The table summarises the issues; each is described in detail below.
 | R3 | Inline helpers with address names | 243 `fn_XXXXXXXX_…` names | Medium |
 | R4 | Raw byte-offset access | 151 casts like `*(s32 *)((u8 *)p + 0x40)`, 147 `M2C_FIELD` macros | Medium |
 | R5 | Leftover unknown names | 210 unknown field uses, 66 data labels | Small, open-ended |
-| R6 | Decompilation-history comments and banners | 528 process notes, 976 `/* ===== auto/… ===== */` banners (banners now removed) | Small |
+| R6 | Decompilation-history comments and banners | 528 process notes, 976 `/* ===== auto/… ===== */` banners (both now removed) | Small |
 | R7 | Macro aliases and dead macros | 31 `#define` name aliases, `#define ASM asm` in 14 files (done) | Small |
 | R8 | Padding arrays | 1119 `pad` arrays in structs and locals | Medium (overlaps F3) |
 
@@ -255,7 +255,8 @@ The table summarises the issues; each is described in detail below.
 - **Fix:** delete the banners. Rewrite process notes as statements about the code, or delete them; keep
   any that explain a non-obvious matching constraint ("this local must stay `volatile`: …"), because the
   next person to touch the function needs that.
-- **Status:** the banners are gone. The process notes are still to do.
+- **Status:** done. The banners are gone, and the process notes were deleted or rewritten when every
+  comment in the game code was checked against the evidence (AGENTS.md C1).
 
 ### R7. Macro aliases and dead macros
 
@@ -711,7 +712,7 @@ and tool leftovers in `audio/`.
 1. **Set up CI** so every change is checked against the hash. The build needs the original `main.dol`,
    which must never be public, so CI has to get it from a private source.
 2. **Cleanups that cannot break anything:** remove history banners and dead macros (R6, R7), then the
-   first, mechanical pragma pass (F1 step 1). Done, except the R6 process notes.
+   first, mechanical pragma pass (F1 step 1). Done.
 3. **Module headers** (section 4), leaf modules first. This is the largest and most valuable change.
    Done, except for leftover `extern` lines (section 3, R1).
 4. **Views and offsets** (R2, R4), module by module, right after that module has its header.
