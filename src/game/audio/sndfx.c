@@ -69,9 +69,7 @@ void AudioSetListenerPos(mbnode *arg0, s32 arg1, f32 *arg2);
 static void DispChannelInfo(void);
 s32 AudioSetTrackPan(u32 arg0, u16 arg1);
 u16 sndFxPlay3D(s32 arg0, f32 *pos, s32 arg2, s32 arg3);
-u16 sndFxPlayEx(s32 arg0, s32 arg1, s32 arg2, s32 arg3);
 u16 sndFxPlay3DAtten(s32 arg0, f32 *pos, s32 arg2, s32 arg3);
-u16 sndFxPlayHandle(s32 arg0, s32 arg1, s32 arg2);
 
 /* inlined copy of AudioAng (sound pan from camera-relative position) */
 static inline s32 calcPan(f32 *pos) {

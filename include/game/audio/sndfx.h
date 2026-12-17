@@ -192,10 +192,11 @@ s32 AudioSetTrackVolMusic(u32 arg0, s32 arg1);
 /* AudioSetTrackPan(u32, u16) is left out: sound/sounds.c passes the pan
  * as s32 (no zero-extension at its calls) and keeps its own declaration. */
 u16 sndFxStartVoice(s32 arg0, s32 id, s32 vol, f32 *pos, s32 pan, s32 arg5);
-/* sndFxPlay3D, sndFxPlayEx, sndFxPlay3DAtten and sndFxPlayHandle return
- * u16 but are left out: their only caller, sound/sounds.c, was compiled
- * against s32 returns (no zero-extension at the calls) and keeps its own
- * declarations. */
+u16 sndFxPlayEx(s32 arg0, s32 arg1, s32 arg2, s32 arg3);
+u16 sndFxPlayHandle(s32 arg0, s32 arg1, s32 arg2);
+/* sndFxPlay3D and sndFxPlay3DAtten return u16 but are left out: their only
+ * caller, sound/sounds.c, was compiled against s32 returns (no
+ * zero-extension at the calls) and keeps its own declarations. */
 u16 sndFxPlay3DTracked(s32 arg0, f32 *pos, s32 arg2, s32 arg3);
 void sndFxResetVoices(void);
 s32 sndFxUpdate(s32 arg0);

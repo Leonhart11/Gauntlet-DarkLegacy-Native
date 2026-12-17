@@ -73,10 +73,8 @@ static s32 sBossSnd6C4[9];
  * sndFxPlay3DAtten return u16 there, but declared u16 here their callers
  * gain a zero-extension (clrlwi); AudioSetTrackPan takes a u16 pan, declared
  * u16 here its callers change the same way. */
-extern u16 sndFxPlayHandle(s32, s32, s32);
 extern s32 sndFxPlay3D(s32, f32*, s32, s32);
 extern s32 sndFxPlay3DAtten(s32, f32*, s32, s32);
-extern u16 sndFxPlayEx(s32, s32, s32, s32);
 extern s32 AudioSetTrackPan(u32, s32);
 extern char* strcat(char*, const char*);
 extern char* strcpy(char*, const char*);
