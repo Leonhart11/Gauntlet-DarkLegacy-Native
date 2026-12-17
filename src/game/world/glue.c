@@ -1,6 +1,5 @@
-/* game/world/glue.c: 0x8005A1EC-0x8005A738. From sabishii-bit's Gauntlet decomp (game/world/glue.c), names mapped to this project's symbols. */
-/* GLUE.OBJ: model loading and OBJGRP world-matrix helpers shared by the
- * world runtime and the item system (.text 0x8005A1EC..0x8005A738). */
+/* Xbox GLUE.OBJ: model loading and OBJGRP world-matrix helpers
+ * (.text 0x8005A1EC..0x8005A738). */
 #include "types.h"
 #include "game/world/glue.h"
 #include "game/enemy/enemy.h"
@@ -15,14 +14,10 @@
 
 extern int   strcmp(const char* lhs, const char* rhs);
 
-/* --------------------------------------------------------------------------
- * Model + animation loading boundary.
- *
- * These two helpers are the point where the world runtime acquires an MB
- * model and its optional "anim" sidecar.  Keeping the sidecar pointer visible
- * to callers lets the item subsystem initialize texture modifiers after the
- * model handle has been established.
- */
+/* AllocModel reserves a model slot and memory for the model's "anim" file.
+ * LoadModel loads the model (or takes the given slot), then the "anim" file
+ * ("static" uses the embedded gStaticAnimData), sets up its atree list and,
+ * if asked, its texture modifiers. */
 
 s32 AllocModel(const char* name, void** outData)
 {
@@ -69,13 +64,9 @@ s32 LoadModel(const char* name, void** outData, s32 initTexMods, s32 model)
     return result;
 }
 
-/* --------------------------------------------------------------------------
- * Runtime object transforms.
- *
- * These helpers operate on the shared OBJGRP layout also used by Item.  Keeping
- * them here establishes the world-runtime -> MB scene-graph boundary without
- * duplicating the layout as anonymous byte offsets.
- */
+/* OBJGRP helpers: the world matrix from the group's node, and the collision
+ * and attention points: at the origin when there is no offset or flags & 1,
+ * origin + offset when flags & 2, else origin + offset rotated by the matrix. */
 
 void UpdateObjAttnOffset(OBJGRP* group, f32* offset);
 void UpdateObjColOffset(OBJGRP* group, f32* offset);

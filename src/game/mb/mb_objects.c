@@ -1,4 +1,3 @@
-/* game/mb/mb_objects.c: 0x800B90A4-0x800B9E4C. From sabishii-bit's Gauntlet decomp (game/mb/mb_objects.c), names mapped to this project's symbols. */
 #include "game/ps2/ml_error.h"
 #include "game/mb/mb_objects.h"
 #include "game/ps2/ml_fmath.h"
@@ -14,99 +13,34 @@
 #include "game/pb/pb_tree.h"
 #include "game/pb/pb_window.h"
 #include "game/pbwindow.h"
-/* ---- from types.h ---- */
-#ifndef TYPES_H
-#define TYPES_H
-
-typedef signed char s8;
-typedef signed short s16;
-typedef signed long s32;
-typedef signed long long s64;
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned long u32;
-typedef unsigned long long u64;
-
-typedef volatile u8 vu8;
-typedef volatile u16 vu16;
-typedef volatile u32 vu32;
-typedef volatile u64 vu64;
-typedef volatile s8 vs8;
-typedef volatile s16 vs16;
-typedef volatile s32 vs32;
-typedef volatile s64 vs64;
-
-typedef float f32;
-typedef double f64;
-typedef volatile f32 vf32;
-typedef volatile f64 vf64;
-
-typedef int BOOL;
-typedef unsigned int uint;
-typedef unsigned long size_t;
-
-#define TRUE 1
-#define FALSE 0
-
-#ifndef NULL
-#define NULL 0
-#endif
-
-#ifdef __MWERKS__
-#define DECL_SECT(name) __declspec(section name)
-#define WEAKFUNC __declspec(weak)
-#else
-#define DECL_SECT(name)
-#define WEAKFUNC
-#endif
-
-#define SECTION_INIT DECL_SECT(".init")
-
-#ifdef __MWERKS__
-#define ATTRIBUTE_ALIGN(n) __attribute__((aligned(n)))
-#else
-#define ATTRIBUTE_ALIGN(n)
-#endif
-
-#endif
-
-/* ---- end types.h ---- */
 #include "game/mbobject.h"
 
-/* Midway "MB" 3D object list / billboard layer (GCN mb_objects.obj region,
- * .text 0x800B90A4-0x800B9E4C). This module maintains the per-frame draw
- * lists for camera-facing "objects" (sprites/billboards attached to model
- * nodes) and the three deferred draw queues used for correct alpha sorting:
+/* mb_objects.c - MB object nodes and the deferred draw queues (Xbox
+ * MB_OBJECTS.OBJ), .text 0x800B90A4..0x800B9E4C.
  *
- *   - psys queue  (particle-system objects, drawn unsorted)
- *   - dist queue  (alpha objects sorted back-to-front by camera distance)
- *   - sort queue  (alpha objects sorted back-to-front by explicit key)
- *
- * Each queue is a fixed array of MBObjEntry (0x4C bytes: a 4x4 transform, a
- * float sort key, the owning mbnode*, and a blit page). MBSetupObject decides,
- * from an object's flags, whether it draws immediately or is deferred into the
- * dist/sort queue; MBEndFrame later flushes the queues via MBDrawPsysObjects /
- * MBDrawDistObjects / MBDrawSortObjects, each of which qsort()s by CmpDist and
- * hands the run to DrawSortObjectsSub.
- *
- * Status: NonMatching (all functions translated; FaceCamMat and QuickYawMat
- * retain instruction-scheduling differences).
+ * MBNewObject/MBSetObject bind a scene node to a ROMOBJECT of a loaded model.
+ * MBSetupObject draws an object node at once or queues it in one of three
+ * queues of MBObjEntry (include/game/mbobject.h):
+ *   - psys queue: particle-system nodes (AddPsysObject), drawn in order;
+ *   - dist queue: nodes with flags 0x100400 inside their fade distance, keyed
+ *     by view-space w;
+ *   - sort queue: alpha nodes (flag 0x800 plus alpha, flags 0x40800000 or
+ *     ROMOBJECT Flags bit 0), keyed by w or the caller's key.
+ * pbTreeTraverse clears the queues (InitSortObjects); pbRenderNode flushes the
+ * sort queue at a type-7 node, the dist queue at a type-8 node (MBInitObjects
+ * makes these) and the psys queue at a type-9 node. The dist and sort queues
+ * are qsorted by CmpDist first.
  */
 
-/* MBObjEntry (0x4C deferred-draw queue entry) and mbnode (the 0x80 mbnode
- * scene-graph node) are defined in include/game/mbobject.h. In this TU the
- * node's OBJECT_NODE payload (+0x70) is a resolved rom object/texture pointer,
- * reached via obj->data.romobj. */
-
-/* Per-object rom record (64 bytes each) that OBJECT_NODE data.romobj points at;
- * only the fields read here are named. */
+/* The start of a ROMOBJECT (0x40 bytes, objects.ngc), which an object node's
+ * data.romobj points at; only the fields read here are named. */
 typedef struct MBRomObj {
     /* 0x00 */ u32 InvRad;
     /* 0x04 */ f32 BndRad;           /* bounding-sphere BndRad */
-    /* 0x08 */ u32 Flags;            /* bit0: needs alpha-sorted draw */
+    /* 0x08 */ u32 Flags;            /* bit0: alpha; sends the node to the sort queue */
 } MBRomObj;
 
-/* ---- externs (resolved via symbols.txt) ---- */
+/* ---- declarations from other units ---- */
 extern void qsort(void* base, u32 num, u32 size,
                   int (*cmp)(const void*, const void*));
 /* g3d/g3dMath3D.cpp, by mangled C++ name; that unit has no header. */
@@ -116,19 +50,18 @@ extern f32 atan2(f32 y, f32 x);
 extern f64 __sin(f64 angle);
 extern f64 __cos(f64 angle);
 
-/* module data */
 /* .bss */
 static MBObjEntry mbPsysObjects[256];
 static MBObjEntry mbDistObjects[256];
 static MBObjEntry mbSortObjects[1024];
 
-/* .sdata (Xbox mb_objects.obj: ALPHADISTMAX, ALPHADIST2MAX) */
+/* .sdata (Xbox MB_OBJECTS.OBJ data: ALPHADISTMAX, ALPHADIST2MAX) */
 f32 ALPHADISTMAX = 100.0f;
 f32 ALPHADIST2MAX = 200.0f;
 
 /* .sbss (emitted in reverse definition order) */
-mbnode* gMBPreSceneRoot;          /* tree A (flag bit 18 clear) */
-mbnode* gSceneRoot;            /* tree B (flag bit 18 set)   */
+mbnode* gMBPreSceneRoot;          /* MBNewObject's default parent when flags & 0x2000 */
+mbnode* gSceneRoot;            /* ... and otherwise */
 mbnode* gMBPostSceneRoot;
 mbnode* gMBSortObjNode;
 mbnode* gMBDistObjNode;
@@ -138,34 +71,25 @@ s32 mbNumDistObjects;
 s32 mbNumPsysObjects;
 f32 front_face_sin;
 f32 front_face_cos;
-s32 dbg_sync_sort_objects;                /* debug-bbox enable (DrawSortObjectsSub) */
+s32 dbg_sync_sort_objects;                /* nonzero: DrawSortObjectsSub calls pbGsSyncPath after each entry */
 
-/* mb_objects render trees (purpose unconfirmed -> kept as lbl_ names) */
-
-/* shared globals owned by other MB TUs */
-
-
-/* internal helpers (same TU) */
+/* forward declarations */
 static void DrawSortObjectsSub(int start, MBObjEntry* base, int count);
 static int CmpDist(const void* a, const void* b);
 int AddDistObject(void* mtx, mbnode* obj, f32 dist);
 int AddSortObject(void* mtx, mbnode* obj, f32 key);
 
-/* =====================================================================
- * Object list init / node creation
- * ===================================================================== */
-
-/* Allocate (or clear) the six render trees that objects are attached to. */
 static const f32 sZero = 0.0f;
 
-/* Inlined equality helper: both params are opaque locals inside the inlinee,
- * so MWCC keeps the var-first fcmpu operand order the target has (it would
- * canonicalize a visible-const compare const-first). mwld deadstrips the
- * standalone copy. */
+/* Inlined into FaceCamMat. Comparing through it gives `fcmpu f31,f0`
+ * (limit first); `limit == sZero` written out gives `fcmpu f0,f31`. The
+ * linker strips the standalone copy. */
 static int feq(f32 a, f32 b) {
     return a == b;
 }
 
+/* Create (enable != 0) or forget the six scene nodes: three type-1 roots,
+ * the sort-queue node (type 7) and two dist-queue nodes (type 8). */
 void MBInitObjects(int enable) {
     if (enable) {
         gMBPreSceneRoot = MBNewNode(0, gIdentityMatrix, 1);
@@ -189,10 +113,9 @@ void MBInitObjects(int enable) {
     }
 }
 
-/* Bind an object node to a rom object (shared guts of MBNewObject /
- * MBSetObject; defined before both so -inline auto folds it into each ---
- * the inlinee's param webs are what give MBNewObject its obj=r31/flags=r30
- * coloring; open-coding the body rotates them). */
+/* Bind an object node to a rom object; inlined into MBNewObject and
+ * MBSetObject. Writing the body out in MBNewObject swaps r30/r31 there
+ * (obj/flags). */
 static void SetObjectGuts(mbnode* obj, s32 objid) {
     PBGLOBAL *mgr = (PBGLOBAL *)((u8*)gWinGlobals);
     if (objid < 0) {
@@ -200,7 +123,7 @@ static void SetObjectGuts(mbnode* obj, s32 objid) {
         obj->index = objid;
         obj->data.romobj = 0;
     } else {
-        /* table is model_p->info[], then the model's MODELHEADER (romobjs at 0x54) */
+        /* model_p->info[objid >> 16].header, then that MODELHEADER's romobjs (+0x54) */
         void** table = (void * *)mgr->model_p;
         table = (void**)table[(objid >> 16) * 4 + 1];
         obj->index = objid;
@@ -236,11 +159,7 @@ void MBSetObject(mbnode* obj, s32 objid) {
     SetObjectGuts(obj, objid);
 }
 
-/* =====================================================================
- * Per-object draw decision + setup
- * ===================================================================== */
-
-/* Returns 0 = cull, 1 = draw immediately, 2 = defer to a sort queue. */
+/* Returns 0 = cull, 1 = draw immediately, 2 = goes to a queue. */
 int MBDrawObjectTest(mbnode* obj, void* cam, int allowDefer) {
     int cull;
     cull = !MBWorldSphereVisible3((f32*)((u8*)cam + 48), ((MBRomObj*)obj->data.romobj)->BndRad);
@@ -262,7 +181,7 @@ int MBDrawObjectTest(mbnode* obj, void* cam, int allowDefer) {
     return 1;
 }
 
-/* Transform an object into view space and route it to the correct queue. */
+/* Queue obj in the dist or sort queue (see the top of the file), or draw it now. */
 void MBSetupObject(mbnode* obj, MBObjEntry* entry, int allowDefer,
                    f32 sortOverride, f32 zadd) {
     f32 fade;
@@ -315,9 +234,7 @@ void MBSetupObject(mbnode* obj, MBObjEntry* entry, int allowDefer,
     }
 }
 
-/* =====================================================================
- * Billboard matrix helpers (pure math; bodies stubbed)
- * ===================================================================== */
+/* Billboard matrix helpers: turn mtx toward the camera. */
 
 void TopFaceMat(f32* mtx) {
     u8 pad[16];
@@ -425,9 +342,7 @@ void QuickYawMat(f32* mtx) {
     }
 }
 
-/* =====================================================================
- * Deferred-queue flush (called from MBEndFrame)
- * ===================================================================== */
+/* Queue flushes; pbRenderNode calls them for node types 9, 8 and 7. */
 
 void MBDrawPsysObjects(void) {
     mbBlitGetPage();
@@ -471,9 +386,7 @@ static void DrawSortObjectsSub(int start, MBObjEntry* base, int count) {
     }
 }
 
-/* =====================================================================
- * Deferred-queue insertion
- * ===================================================================== */
+/* Queue insertion. */
 
 int AddPsysObject(void* mtx, mbnode* obj) {
     MBObjEntry* e;
@@ -535,14 +448,14 @@ int AddSortObject(void* mtx, mbnode* obj, f32 key) {
     return 1;
 }
 
-/* Reset the three deferred queues at the start of a frame. */
+/* Empty the three queues; pbTreeTraverse calls it first. */
 void InitSortObjects(void) {
     mbNumSortObjects = 0;
     mbNumDistObjects = 0;
     mbNumPsysObjects = 0;
 }
 
-/* qsort comparator: back-to-front by key. */
+/* qsort comparator: descending key (larger w first). */
 static int CmpDist(const void* a, const void* b) {
     f32 d = ((const MBObjEntry*)b)->key - ((const MBObjEntry*)a)->key;
     if (d > 0.0) return 1;

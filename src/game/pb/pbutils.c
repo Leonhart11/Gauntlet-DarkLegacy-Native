@@ -1,11 +1,10 @@
-/* game/pb/pbutils.c: 0x800C8044-0x800C8294. From sabishii-bit's Gauntlet decomp (game/pb/pbutils.c), names mapped to this project's symbols. */
 #include "types.h"
 #include "game/pb/pbutils.h"
 #include "game/sys/ml_mem.h"
 
-/* Midway "bulletproof" utilities (Xbox counterpart: PB_UTILS.OBJ - rand,
- * srand, pbRand, pbGetTime, pbSetTime, pbGetCPUTime, pbPulseTime; stricmp is
- * GameCube-only here, the Xbox build used the CRT's _stricmp). */
+/* pb utilities, .text 0x800C8044..0x800C8294 (Xbox PB_UTILS.OBJ: rand, srand,
+ * pbRand, pbGetTime, pbSetTime, pbGetCPUTime, pbPulseTime; Xbox PB_UTILS.OBJ
+ * has no stricmp). */
 
 typedef s64 OSTime;
 OSTime OSGetTime(void);
@@ -20,8 +19,8 @@ static long sTime;
 static long sCPUTime;
 static u32 sLoadBase;
 static u32 sSeed;
-/* default PBGLOBAL::unk44 block (pb_window.c takes its address); it sits
- * in this unit's .sbss before pb_window's 8-aligned .sbss. */
+/* The PBGLOBAL_UTILS block PBGLOBAL.utils_p (+0x44) points to (pb_window.c);
+ * the last word of this unit's .sbss, right before pb_window's. */
 u32 gWinDefault;
 u32 sSeconds;
 

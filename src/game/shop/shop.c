@@ -1,8 +1,7 @@
-/* game/shop/shop.c: the shop (Xbox SHOP.OBJ), 0x800988A4-0x8009C32C.
- * Merged from the 13 single-function auto/ units it was split into, plus
- * shopquery.c and AudioFindPlayerSlot (they share its .data/.sdata2). The shop's
- * own .data and .bss are defined once here; each function section keeps the
- * pragmas it was matched with. Players are typed through game/player.h. */
+/* game/shop/shop.c: the between-levels shop (Xbox SHOP.OBJ), .text
+ * 0x800988A4..0x8009C32C. GC lays its functions out in about the reverse of
+ * the Xbox order; the three small helpers at the end correspond to the first
+ * Xbox SHOP.OBJ functions. Players are typed through game/player.h. */
 #include "common.h"
 #include "game/shop/shop.h"
 #include "game/game/controls.h"
@@ -27,7 +26,6 @@
 #include "game/crt/vsprintf.h"
 
 
-/* Other files' functions. */
 /* Defined at the end of this file. */
 s32 ItemDefValid(void *item);
 s32 PlayerItemState(s32 player, void *item);
@@ -45,8 +43,6 @@ s32 write_shop_menu(s32 player, s32 speed);
 void calc_shop_ypos(s32 player);
 void ShopLoadData(void);
 s32 calculate_player_shopping_parameters_8009C0F0(s32 player, ShopItem *item);
-
-/* Other files' data. */
 
 /* .sdata 0x80343E00-0x80343E18 */
 s32 shop_dim_dy = 0x40;
@@ -66,7 +62,9 @@ s32 shop_did_setup;
 s32 shop_minprice;
 s32 timer;
 
-/* .bss 0x802897D0-0x8028B5D0 */
+/* .bss 0x802897D0-0x8028B5D0. Functions reach these per-player arrays from
+ * cursor_y's address plus an offset; shop_unused_buf is never used, but its
+ * 0x40 bytes keep the later arrays at their offsets. */
 static s32 cursor_y[4];
 static s32 top_y[4];
 static s32 curfreeze[4];
@@ -77,7 +75,7 @@ static s32 pile_cury[4][3];
 static s32 pile_val[4][3];
 static s32 pile_type[4][3];
 static u8 shop_unused_buf[0x40];
-static s32 player_shop_state[4][0xC0];  /* player_shop_state[4] */
+static s32 player_shop_state[4][0xC0];
 static s32 shop_item_ypos[4][0x40];
 static s32 shop_skiplist[4][0x40];
 static s32 shop_deny_timer[4][0x40];
@@ -105,9 +103,6 @@ ShopPair shop_powerup_map[64] = { {0,0}, {0,0}, {0x5,0x200000}, {0,0}, {0,0}, {0
 
 
 #define shop_player_blits ((void *(*)[6])shop_player_blits)
-
-// Per-player work arrays. They are addressed from one base, so they are
-// separate statics; the unused ones only keep the offsets.
 
 static inline void HideSprites_800988A4(s32 i) {
     void **spr = shop_player_blits[i];
@@ -1781,8 +1776,11 @@ s32 calculate_player_shopping_parameters_8009C0F0(s32 arg0, ShopItem *item) {
 }
 
 
-/* Small shop/player item-query helpers. Names describe observed behaviour;
- * exact Midway identifiers are unconfirmed. */
+/* Item-query helpers. Their names here are descriptive. GUESS: they are Xbox
+ * item_is_powerup, player_owns_item and player_has_powerup (AudioFindPlayerSlot):
+ * the first three Xbox SHOP.OBJ functions, here last and in reverse order like
+ * the rest of the file, and the bodies fit those names; the Xbox bodies would
+ * settle it. */
 s32 ItemDefValid(void *arg)
 {
     ShopItem *item = arg;

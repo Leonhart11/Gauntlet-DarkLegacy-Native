@@ -34,8 +34,6 @@ typedef struct MissileDescription {
     u32 flags;
 } MissileDescription;
 
-/* combat.c's views of the enemy and item records, pointer types here */
-
 /* missile tables and trees */
 extern MissileInfo PlayerMissileInfo[8];
 extern MissileInfo EnemyMissileInfo[28][3];

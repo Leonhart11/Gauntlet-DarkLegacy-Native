@@ -1,9 +1,10 @@
 /*
  * game/anim/atree.c -- animation tree (ATREE) construction and playback.
  *
- * 0x80010a4c-0x800137bc. Built with -O4,s -Cpp_exceptions on -inline auto,deferred
- * (deferred code generation emits the functions in reverse source order, so the
- * definitions below run from the highest address to the lowest).
+ * .text 0x80010A4C..0x800137BC. Built with cflags_base plus -O4,s
+ * -Cpp_exceptions on -str reuse,readonly -inline auto,deferred (configure.py).
+ * Deferred code generation emits the functions in reverse source order, so the
+ * definitions below run from the highest address to the lowest.
  */
 #include "types.h"
 #include "game/anim/atree.h"
@@ -22,7 +23,7 @@
 
 /* ---- types ---- */
 
-/* anode.data when the node is a particle system: the mbnode itself. */
+/* View of the mbnode a particle-system anode points at (only type and parent). */
 typedef struct AtreePsysNode {
     /* 0x00 */ u8 pad0[0x52];
     /* 0x52 */ char type;          /* mbnode.type (MB_PSYS_NODE = 0xE) */
@@ -34,7 +35,7 @@ typedef struct AtreeVec {
     f32 x, y, z;
 } AtreeVec;
 
-/* scene object (mbobject) as far as this file reads it */
+/* View of anode.obj (an mbnode): mat[3][0..2], the translation, at +0x30. */
 typedef struct AtreeObj {
     /* 0x00 */ u8 pad0[0x30];
     /* 0x30 */ AtreeVec pos;
@@ -74,13 +75,11 @@ extern char *strncpy(char *, const char *, u32);
 extern char *strncat(char *, const char *, u32);
 extern u32 strlen(const char *);
 
-/* ---- external data ---- */
-
 /* ---- data ---- */
 /* saved per-list state: natreelists[8], then AtreeNodeList[8], then AnimDataList[8] */
 s32 atreelist_save[24] = {0};
 
-/* bss is laid out in reverse order of definition, sbss likewise */
+/* .bss and .sbss are laid out in reverse order of definition */
 
 void *whichatree[24];
 char atree_scroll[24][0x10];
@@ -98,7 +97,7 @@ anode *AtreeNodeList;
 s32 AtreeNodeFirstFree;
 s32 AtreeNumNodes;
 
-/* ---- intra-TU functions ---- */
+/* ---- forward declarations ---- */
 void AtreeSetEmpty(void);
 anode *AtreeNodeLastSibling(anode *node);
 anode *AtreeNodePrevNode(anode *node, anode *first);
@@ -866,7 +865,7 @@ void AnimateNode(anode *node, animinfo *anim, s32 arg2) {
     s32 frame;
     s32 ret;
 
-    if (*(s16 *)((u8 *)anim->seqheader + anim->animseq * 0x30 + 0x2A) & 1) { /* atreeseq.flags; typed, the code changes */
+    if (*(s16 *)((u8 *)anim->seqheader + anim->animseq * 0x30 + 0x2A) & 1) { /* atreeseq.flags; seqheader[animseq].flags gives add+lha instead of addi+lhax */
         frame = anim->numframes - (s32)(0.5 + anim->frame) - 1;
     } else {
         frame = (s32)(0.5 + anim->frame);
@@ -1003,7 +1002,7 @@ s32 DoAnimateTreeFrame(atree *arg0, s32 arg1, s32 arg2, s32 arg3) {
     return ret;
 }
 
-/* needs #pragma dont_inline on: stops AtreeInitLists from inlining AtreeSetEmpty (49 -> 76 instructions) ; no pragma-free source found */
+/* needs #pragma dont_inline on: stops AtreeInitLists from inlining AtreeSetEmpty (36 -> 58 instructions) ; no pragma-free source found */
 #pragma dont_inline on
 void AtreeSetEmpty(void) {
     s32 i;

@@ -1,4 +1,4 @@
-/* game/game/combat.c: 0x8002f2d4-0x8003104c, merged from 13 single-function units. */
+/* game/game/combat.c: missiles and damage, .text 0x8002F2D4..0x8003104C. */
 #include "types.h"
 #include "game/game/combat.h"
 
@@ -20,8 +20,6 @@
 #include "game/ui/options.h"
 #include "game/game/gamemain.h"
 #include "game/crt/vsprintf.h"
-/* world/items.c, which defines it with the radius last; this order keeps
- * PlayerStartMissile's schedule. */
 
 
 #ifndef offsetof
@@ -349,8 +347,6 @@ void PlayerDamagedItem(Player *arg0, Item *arg1, s32 arg2) {
     }
 }
 
-/* Functions from 0x8002F5D8 to 0x8002F86C, found by decomp-toolkit. */
-#include "common.h"
 
 void ModifyDamage(f32 *arg0, u32 *arg1, s32 arg2, f32 farg0) {
     f32 damage;
@@ -454,7 +450,7 @@ s32 DamageColor(s32 arg0) {
     s32 damageClass;
 
     damageClass = arg0 & 0xF;
-    switch (damageClass) {                              /* irregular */
+    switch (damageClass) {
     default:
         return -1;
     case 1:

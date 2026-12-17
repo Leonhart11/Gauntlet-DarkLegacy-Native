@@ -1,8 +1,4 @@
-/* game/pb/pb_objects.c: 0x800C38C0-0x800C3F58 (Xbox pb_objects.obj).
- * The allocator, model and sequence-counter routines that used to open this
- * file are Xbox PB_MEM / PB_MODEL / pb_irqhandle and now live in pb_mem.c,
- * pb_model.c and pb_irqhandle.c: the alignment padding in .sdata/.sbss
- * between their data only fits separate TUs. */
+/* game/pb/pb_objects.c: .text 0x800C38C0..0x800C3F58 (Xbox pb_objects.obj). */
 #include "common.h"
 #include "game/pb/pb_objects.h"
 #include "game/ps2/ml_error.h"
@@ -12,17 +8,6 @@
 #include "game/pb/pb_texture.h"
 #include "game/pb/pb_objregs.h"
 #include "game/pbwindow.h"
-
-/* 0x800-byte object push-buffer node (free list). */
-typedef struct PBSPRBUF {
-    struct PBSPRBUF *next;
-    u8 pad[0x7FC];
-} PBSPRBUF;
-
-typedef struct PBGLOBAL_MEM {
-    s32 spr_buf_sema_id;
-    PBSPRBUF *spr_free_head;
-} PBGLOBAL_MEM;
 
 typedef struct PBSubObject {
     u16 QWC;
@@ -85,8 +70,9 @@ char *pb_odb_state_names[7] = {
 PBObjDebug odb = {0, {0}, {-1, -1, -1, -1, -1}};
 
 /* .sdata */
-s32 pb_win_setup_pending = -1;  /* cleared by pbWinSetup (pb_window.c) */
-s32 pb_obj_pos_lights_on = 1;   /* draw-hook enable (Xbox screen_clip_near_objs?) */
+s32 pb_win_setup_pending = -1;  /* cleared at the end of pbWinSetup (pb_window.c) */
+s32 pb_obj_pos_lights_on = 1;   /* nonzero: pbDrawObject calls pbSetupPosLights. GUESS: Xbox screen_clip_near_objs,
+                                 * the one non-static data symbol of Xbox pb_objects.obj */
 PBObjDebug *odb_p = &odb;
 
 /* pb/pb_objregs.cpp; typed with its local records, see game/pb/pb_objregs.h. */

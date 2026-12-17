@@ -1,89 +1,15 @@
-/* game/mb/mb_main.c: 0x800B6ED8-0x800B7758. From sabishii-bit's Gauntlet decomp (game/mb/mb_main.c), names mapped to this project's symbols. */
-/* MB_MAIN.CPP is a C++ translation unit (compiled -lang=c++): its .bss and
+/* Compiled as C++ (-lang=c++, the Xbox name is MB_MAIN.CPP): its .bss and
  * .sbss objects are laid out in definition order. C linkage throughout. */
 #ifdef __cplusplus
 extern "C" {
 #endif
-/* ---- from types.h ---- */
-#ifndef TYPES_H
-#define TYPES_H
-
-typedef signed char s8;
-typedef signed short s16;
-typedef signed long s32;
-typedef signed long long s64;
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned long u32;
-typedef unsigned long long u64;
-
-typedef volatile u8 vu8;
-typedef volatile u16 vu16;
-typedef volatile u32 vu32;
-typedef volatile u64 vu64;
-typedef volatile s8 vs8;
-typedef volatile s16 vs16;
-typedef volatile s32 vs32;
-typedef volatile s64 vs64;
-
-typedef float f32;
-typedef double f64;
-typedef volatile f32 vf32;
-typedef volatile f64 vf64;
-
-typedef int BOOL;
-typedef unsigned int uint;
-typedef unsigned long size_t;
-
-#define TRUE 1
-#define FALSE 0
-
-#ifndef NULL
-#define NULL 0
-#endif
-
-#ifdef __MWERKS__
-#define DECL_SECT(name) __declspec(section name)
-#define WEAKFUNC __declspec(weak)
-#else
-#define DECL_SECT(name)
-#define WEAKFUNC
-#endif
-
-#define SECTION_INIT DECL_SECT(".init")
-
-#ifdef __MWERKS__
-#define ATTRIBUTE_ALIGN(n) __attribute__((aligned(n)))
-#else
-#define ATTRIBUTE_ALIGN(n)
-#endif
-
-#endif
-
-/* ---- end types.h ---- */
 #include "game/ps2/ml_timer.h"
 #include "game/mb/mb_main.h"
 
-/* Midway "MB" model-buffer library main file (GCN MB_MAIN.CPP TU,
- * .text 0x800B6ED8-0x800B7758). This is the top of the MB graphics
- * library: the per-frame present/flush entry point (MBEndFrame), the
- * one-time library init/teardown driver (MBInit), and a fast 1/sqrt
- * table used by the MB perspective / distance-scale code.
- *
- * TU identity is pinned by the assert-watermark string "MB_MAIN.CPP:__LINE__"
- * (0x80115D90), referenced only by MBEndFrame. The neighbouring TUs in this
- * address run are separate objects (MB_FONT below at ~0x800B53B4, mb_lights
- * ending at 0x800B6ED8, and the objects.ngc/textures.ngc model loader above
- * at 0x800B7758) and are NOT part of this file.
- *
- * cflags_demo (-O4 no-peephole, -Cpp_exceptions on, -str reuse,readonly):
- * dtk attributes two extabindex entries here (MBEndFrame + MBInit), the
- * only two functions in this TU that save LR, confirming exceptions-on.
- *
- * Status: all four target functions are byte-exact after pool-symbol
- * normalization. The TU remains NonMatching because mbPoolOrder is a 12-byte
- * synthetic function needed to reproduce the original .sdata2 literal order.
- */
+/* mb_main - top of the MB graphics library (Xbox MB_MAIN.OBJ), .text
+ * 0x800B6ED8..0x800B7758: the per-frame present and render (MBEndFrame), the
+ * library init/teardown (MBInit) and a 1/sqrt lookup table. The string
+ * "MB_MAIN.CPP:__LINE__" (0x80115D90) is used only by MBEndFrame. */
 
 #include "game/pbwindow.h"
 #include "game/ps2/fakelib.h"
@@ -107,27 +33,24 @@ typedef unsigned long size_t;
 #include "game/pb/pb_objregs.h"
 #include "game/world/world.h"
 
-/* ---- MB_MAIN globals (resolved via symbols.txt / auto data objects) ---- */
-
-
 /* .sdata */
 s32 mb_frame_timeout = 2000;         /* frame-budget threshold (0 = disabled) */
 
 /* .sbss */
 u32 mb_init_cpu_time;                /* MBInit CPU-time base */
 s32 mb_cpu_time_idx;                /* CPU-time history write cursor (0..0x7F) */
-vs32 mb_render_busy;               /* render-thread busy flag (spun on) */
-s32 firsttime;                /* pending-(re)init flag */
+vs32 mb_render_busy;               /* MBEndFrame spins while nonzero; nothing on GC sets it */
+s32 firsttime;                /* 1 until the first MBInit; later calls tear down instead */
 s8 firsttime_init;                 /* init guard for firsttime */
 s32 mb_slow_frame;                /* slow-frame (over-budget) counter */
 u32 LastFrame;                /* sSeconds latch for the frame gate */
 
 /* .bss */
-s32 mb_blit_page[6];             /* current blit page block */
+s32 mb_blit_page[6];             /* [1] is the blit page the object queues record */
 u32 mb_cpu_time_hist[128];           /* per-frame pbGetCPUTime history ring */
 f32 mb_invsqrt_table[1001];          /* MB 1/sqrt lookup table (built by mbInitInvSqrtTable) */
 
-/* ---- externs: functions in sibling TUs (resolved via symbols.txt) ---- */
+/* ---- declarations from other units ---- */
 extern void DEMOSwapBuffers(void);
 extern void DEMODoneRender(void);
 extern void GXSetZMode(int enable, int func, int update);
@@ -188,17 +111,18 @@ static inline f32 mbSqrtFAccurate(f32 x)
     return x;
 }
 
-/* forward decls for this TU */
+/* forward declarations */
 void mbInitInvSqrtTable(void);
 f32 mbInvSqrtLookup(f64 x);
 
-/* MBEndFrame @0x800B6ED8 : end-of-frame present + window-layer flush. */
+/* Present the last frame, wait until 0x22 sSeconds ticks have passed since the
+ * previous present, then set up and render the next frame (pbTreeTraverse). */
 void MBEndFrame(void) {
     PBGLOBAL* wg = gWinGlobals;
     u8 unused[8];
 
     DEMOSwapBuffers();
-    /* pace to the frame boundary (~0x22 ticks since the last present) */
+    /* frame pacing: at least 0x22 ticks since the last present */
     while ((u32)(sSeconds - LastFrame) < 0x22) {
         pbPulseTime();
     }
@@ -215,12 +139,12 @@ void MBEndFrame(void) {
     mb_cpu_time_hist[mb_cpu_time_idx] = pbGetCPUTime();
 
     while (mb_render_busy != 0) {
-        /* wait for the render thread */
+        /* nothing on GC sets mb_render_busy */
     }
     pbResetSeqCnt();
 
-    /* The retail comparison interprets the unsigned timer bits as signed
-     * (cmpw), including wraparound; preserve that existing behavior. */
+    /* frame is u32, but the original compares signed (cmpw); without the
+     * cast this becomes cmplw. */
     if (mb_frame_timeout != 0 && (s32)TimersFYB[3].frame > mb_frame_timeout) {
         mb_slow_frame++;
     }
@@ -270,8 +194,8 @@ void MBEndFrame(void) {
     GXSetZMode(1, 6, 1);
 }
 
-/* MBInit @0x800B70EC : bring the MB library up (or tear it down) and reset
- * the per-subsystem frame state.  The firsttime latch selects init vs close. */
+/* First call: pbInitGlobal and friends; later calls: pbCloseGlobal. Either
+ * way it then resets the MB subsystems. */
 void MBInit(void) {
     if (!firsttime_init) {
         firsttime = 1;
@@ -301,16 +225,16 @@ void MBInit(void) {
     pbInitDORegs();
 }
 
-/* Dead at link; fixes the original TU's first-use order for the shared 1.0
-   double literal before the two lookup/table routines below. */
+/* The linker strips it, but compiling it gives the original .sdata2 order:
+   without it the literals of mbInvSqrtLookup and mbInitInvSqrtTable move. */
 static f64 mbPoolOrder(f64 x)
 {
     return x + 1.0;
 }
 
-/* mbInvSqrtLookup @0x800B71AC : fast 1/sqrt(x) via the piecewise-scaled
- * lookup table built by mbInitInvSqrtTable.  The magnitude of x selects a
- * 200-entry block; the fractional position within the block indexes it. */
+/* Approximate 1/sqrt(x) from mb_invsqrt_table: the magnitude of x picks a
+ * 200-entry block, x scaled by that block's step picks the entry; x >= 2000000
+ * gives entry 1000. */
 f32 mbInvSqrtLookup(f64 x) {
     f32* t = mb_invsqrt_table;
     int idx;
@@ -331,9 +255,8 @@ f32 mbInvSqrtLookup(f64 x) {
     return t[idx];
 }
 
-/* mbInitInvSqrtTable @0x800B729C : precompute mb_invsqrt_table as 1/sqrt over
- * five decades of scale (block k = 0.05, 1, 20, 500, 10000), each 200
- * entries, plus a clamp value at index 1000. */
+/* Fill mb_invsqrt_table: five blocks of 200 entries 1/sqrt(step * i),
+ * i = 1..200, steps 0.05, 1, 20, 500, 10000, then 1e-5 at index 1000. */
 void mbInitInvSqrtTable(void) {
     f32* p = mb_invsqrt_table;
     int i;

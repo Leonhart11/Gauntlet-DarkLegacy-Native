@@ -1,7 +1,7 @@
 /*
  * memcard.c - savegame layer over dolphin/card (Xbox: MEMCARD.OBJ).
  *
- * Matching: built with cflags_demo (exceptions on, -str reuse,readonly).
+ * Built with cflags_demo plus -inline noauto (configure.py).
  */
 #include "types.h"
 #include "game/ps2/ml_error.h"
@@ -33,8 +33,6 @@ int strcmp(const char* a, const char* b);
 void* memcpy(void* dst, const void* src, u32 n);
 void* memset(void* dst, int c, u32 n);
 
-/* ---- PS2 file-shim (game/fakelib.c) ---------------------------------- */
-
 /* ---- dolphin/os ------------------------------------------------------- */
 void* OSAllocFromHeap(s32 heap, u32 size);
 s32 OSSetCurrentHeap(s32 heap);
@@ -45,7 +43,7 @@ void OSPanic(const char* file, int line, const char* fmt, ...);
 void OSResetSystem(int reset, u32 resetCode, int forceMenu);
 extern s32 __OSCurrHeap;
 
-/* ---- dolphin/card ----------------------------------------------------- */
+/* ---- dolphin/card, dolphin/vi ------------------------------------------ */
 int CARDProbe(s32 chan);
 s32 CARDProbeEx(s32 chan, s32* memSize, s32* sectorSize);
 s32 CARDCheck(s32 chan);
@@ -54,18 +52,7 @@ s32 CARDDelete(s32 chan, const char* fileName);
 s32 CARDGetSerialNo(s32 chan, u64* serialNo);
 void VIWaitForRetrace(void);
 
-/* ---- game/sys/cardutil.c (CARD command server) ----------------------- */
-
-/* ---- game/sys/sysservice.c ------------------------------------------- */
-
-/* ---- audio ARAM helpers ----------------------------------------------- */
-
-/* ---- misc game services ---------------------------------------------- */
-
-/* ---- textures / UI ----------------------------------------------------- */
-
 /* ---- types ------------------------------------------------------------- */
-#define SAVE_CACHE_SIZE 0x310000 /* bytes of ARAM/MEM2 save cache */
 
 /* the save file's CARDStat (dolphin/card) */
 typedef struct SaveCardStat {
@@ -86,9 +73,9 @@ struct MBFont;
 
 /* ---- data ------------------------------------------------------------- */
 
-/* .bss 0x8025EE80..0x80274600: MWCC addresses these through one pool base
- * (the first object) once a function touches several of them */
-static u8 sMemCardWork[0xB444]; /* GUESS: never referenced by name (pool base only); type/size from the layout */
+/* .bss 0x8025EE80..0x80274600. Functions that touch several of these reach
+ * them from sMemCardWork's address (lis/addi sMemCardWork, then offsets). */
+static u8 sMemCardWork[0xB444]; /* GUESS: type; no code reads it directly, its size is the gap to sSaveHdr */
 static SaveCardStat sSaveHdr;
 static SaveRecord sSaveRecord;
 AllDirInfo gCardDirSlots[1];
@@ -99,7 +86,7 @@ char* sPromptOptsRetry[2] = {sPromptRetry, sPromptContinueNoSave};
 SaveRecord* gSaveRecordPtr = &sSaveRecord;
 u32 gSaveCacheDirty[2] = {0xFFFFFFFF, 0};
 
-/* .sbss, defined highest address first */
+/* .sbss, defined highest address first (gCardSerialNo 0x80344A20 .. prefs_loaded 0x803449D0) */
 u64 gCardSerialNo[1][1];
 s32 gCardState[1][1];
 s32 gCardPresent[1][1];
@@ -177,7 +164,7 @@ static const char sOpeningBnr[] = "/opening.bnr";
 static const char sBadBannerFmt[] = "Unsupported banner texture formant.";
 static const char sBadIconFmt[] = "Unsupported icon texture formant.";
 
-/* ---- same TU ------------------------------------------------------------ */
+/* ---- forward declarations ---------------------------------------------- */
 void pageSaveCacheIn(void);
 void pageSaveCacheOut(void);
 s32 saveMenuPrompt(const char* msg, char** options, s32 count);
@@ -226,7 +213,7 @@ static inline void endSaveCacheTransaction(void) {
 
 s32 add_vmu_file(s32 a, s32 b, s32 c, const char *name, s32 v0, s32 v4) {
     s32 ret;
-    s32 unused[2]; /* never used; accounts for 8 bytes of the original's stack frame */
+    s32 unused[2]; /* never used; without it the frame shrinks from 64 to 56 bytes */
 
     setDirEntryInfo(&(&gCardDirSlots[a])[b].entries[c], name, v0, v4);
     ret = beginSaveCacheOk();
@@ -327,7 +314,7 @@ s32 get_vmu_directory(s32 a, s32 b) {
     char *name;
     SavedFileInfo *e;
     s32 i;
-    s32 unused[2]; /* never used; accounts for 8 bytes of the original's stack frame (as in add_vmu_file) */
+    s32 unused[2]; /* never used; without it the frame shrinks from 56 to 48 bytes */
 
     if (!refreshVmuDirectory(a, b)) {
         return -1;
@@ -847,7 +834,7 @@ void set_directory_refresh_flags(s32 arg0) {
 
 
 u8 beginSaveCacheTransaction(void) {
-    s32 unused[4]; // never accessed; the original frame has these 16 extra bytes
+    s32 unused[4]; // never accessed; without it the frame shrinks from 40 to 24 bytes
 
     gSaveImageSrc = 0;
     gSaveWriteBuf = 0;
@@ -1563,7 +1550,7 @@ void pageSaveCacheOut(void) {
     dcsAramRead(0xCF0000, GetHiMemCacheTop() - 0x310000, 0x310000);
 }
 
-/* .data prompt pool (0x8011CDE0..0x8011D568) */
+/* The module's .data (0x8011CDE0..0x8011D568): prompt strings, option lists, save name */
 char sPromptOkYesNo[0xC] =
     "Ok\0"
     "\0"

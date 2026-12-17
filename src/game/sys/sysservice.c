@@ -1,4 +1,4 @@
-/* game/sys/sysservice.c: 0x800dd180-0x800dde34, merged from 10 single-function units.
+/* game/sys/sysservice.c: .text 0x800DD180..0x800DDE34.
  * Per-frame system service: reset/eject handling, the assert message pump, the
  * system-flag word and the controller-pad manager. */
 #include "common.h"
@@ -21,7 +21,8 @@ extern void DEMOSwapBuffers(void);
 extern void DEMODoneRender(void);
 extern void AISetStreamPlayState(int);
 /* crt/vsprintf.c; unprototyped on purpose, not via game/crt/vsprintf.h: the
- * original sets no float-argument flag (crclr) at these calls. */
+ * original sets no float-argument flag at these calls (the variadic prototype
+ * adds two crclr). */
 int sprintf();
 extern void *memset(void *, int, unsigned long);
 

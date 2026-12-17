@@ -1,4 +1,3 @@
-/* game/mb/mb_particle.c: 0x800cbc4c-0x800d190c, merged from 44 single-function units. */
 #include "common.h"
 #include "game/mb/mb_particle.h"
 #include "game/ps2/mathfunc.h"
@@ -12,48 +11,31 @@
 #include "game/mb/mb_model.h"
 #include "game/mb/mb_tree.h"
 
-/* auto/text_800CBC4C.c: MBDrawPsys from sabishii-bit's draft of MBDrawPsys (game/mb/mb_particle.c): their file with the other functions removed, names mapped to this project's symbols. */
 /*
- * mb_particle.c - MB particle system (MB_PARTICLE.OBJ).
+ * mb_particle.c - MB particle systems (Xbox MB_PARTICLE.OBJ), .text
+ * 0x800CBC4C..0x800D190C.
  *
- * The engine's general particle-system module: emitters that spawn, animate
- * and draw sprite particles (fireworks, flames, sparks, "FIREWORK" preset,
- * etc.). A particle system ("psys") is described by a 0x130-byte Psys
- * descriptor that hangs off a scene node at mbnode->data.psys (mbnode + 0x70).
- * MBInitPsys builds a 120000-byte block pool (allocPsysMem / freePsysMem) plus
- * per-psys index and usage arrays, and validates the built-in preset table
+ * A particle system ("psys") is a 0x130-byte Psys at mbnode->data.psys
+ * (mbnode + 0x70). MBInitPsys sets up a 120000-byte block pool
+ * (allocPsysMem / freePsysMem), a global direction list (psi.maxEntries
+ * vec3s, default 1023) with its use counts, and checksums the preset table
  * (initPresetList).
  *
- * Creation path: MBNewPsysDefault / MBNewWorldPsys / MBNewPsysDescrip build a
- * scene node (createPsysNode -> allocPsys) and apply a descriptor blob
- * (setWorldParms). MBPsysSet* apply individual attributes (guarded so they are
- * rejected once emitting has begun: e_phase > 1). MBPsysStartFrame advances the
- * global clock, frees queued psys and spawns deferred world/firework/flame
- * effects.
+ * Creation: MBNewPsysDefault, MBNewWorldPsys and MBNewPsysDescrip build a scene
+ * node through createPsysNode -> allocPsys; MBNewWorldPsys applies a WORLDPSYS
+ * record (setWorldParms), MBNewPsysDescrip a PsysDescrip. The MBPsysSet*
+ * setters refuse changes once e_phase > 1. MBPsysStartFrame advances the
+ * psys clock, frees the remove queue and starts a pending debug descriptor.
  *
- * Per frame MBDrawPsys runs the emitter state machine (delay/emit/active/fade/
- * dead, psys->e_phase @ 0x37), emits new particles by calling the mode-selected
- * pos_func / dir_func generators wired by setupNewPMode_800CDCE4, advances live
- * particles through the ppos_func integrators and submits each sprite through
- * DrawPsysSub (GX quads). MBDrawPsysTest is the visibility pre-cull.
+ * Per frame MBDrawPsys runs the emitter phase machine (e_phase @ 0x37), sets
+ * up the generators on its first frame (setupParms, setupNewPMode_800CDCE4),
+ * spawns particles through pos_func / dir_func, places live ones with
+ * ppos_func and draws each with DrawPsysSub (one GX quad). MBDrawPsysTest is
+ * the visibility test.
  *
- * Structs come from include/game/psys.h (Psys/PsysParm/PsysDescrip/PsysMem*)
- * and include/game/mbobject.h (mbnode scene node), both offset-verified from
- * the Xbox shell3D PDB against this TU's GC asm.
- *
- * Text range 0x800CBC4C..0x800D190C. GC function order is scrambled relative to
- * the Xbox source. The small integrators / generators / setters are exact
- * reconstructions from the target asm (many byte-matching); the large bodies
- * (MBDrawPsys, DrawPsysSub, setWorldParms, setupNewPMode_800CDCE4, MBNewPsysDescrip) are
- * documented reconstructions of the observed call/flow shape, not exact math.
- * Functions that touch the module-global block are NonMatching on the global
- * access alone (target reaches them through a pooled absolute base at
- * 0x80128710; our statics land in the SDA).
- *
- * Uncertain PDB assignments (behaviorally inferred, not string-anchored):
- *   MBPsysSetDebugNode (0x800CEA18), MBPsysSetERate4 (0x800D0E3C),
- *   MBPsysSetEVolume  (0x800D0EB0).
+ * Symbol names vs behaviour: see the note at the top of mb_particle.h.
  */
+#include "types.h"
 #include "types.h"
 #include "game/mb/mb_particle.h"
 #include "game/mbobject.h"
@@ -66,39 +48,32 @@
 #include "game/pbwindow.h"
 #include "game/mb/mb_struct.h"
 
-/* The GameCube write-gather pipe.  include/dolphin/gx/GXVert.h spells this
- * address `#define GXFIFO_ADDR 0xCC008000` and declares
- * `volatile PPCWGPipe GXWGFifo : GXFIFO_ADDR` over it; the peer engine TU
- * src/game/pb/pb_objregs.c declares the same union at the same address.
- * Only the address constant is adopted here: writing the stores through a
- * union instead moves 25 words in DrawPsysSub (size unchanged, 1160), because
- * the union base is materialised once instead of per store. */
-#define GXFIFO_ADDR 0xCC008000
 
 
-/* --- externs (other TUs) --- */
+/* --- declarations from other units --- */
 void* memset(void* p, int c, u32 n);
 /* g3d/g3dMath3D.cpp, by mangled C++ name; that unit has no header. */
-void  __as__4vec3FRC4vec3(f32* a, f32* b);                          /* copy vec */
+void  __as__4vec3FRC4vec3(f32* a, f32* b);                          /* vec3::operator= */
 void  GXBegin(s32 prim, s32 fmt, s32 count);
-#define GX_TRIANGLESTRIP 0x98 /* dolphin/gx/GXEnum.h */
 
-/* Module .bss, in original order: an unidentified 0xE8-byte block (not
- * referenced by the GameCube code), a 0x20-byte block whose word at +0x14
- * MBInitPsys clears, and the debug-node stack used by MBPsysSetDebugNode. */
+/* Module .bss, in address order: an unidentified 0xE8-byte block (no code
+ * reads it; MBPsysSetDebugNode uses its address as the base for
+ * debug_node_list, at +0x108), psd (0x20 bytes; MBInitPsys clears the word at
+ * +0x14; symbols.txt sizes psd 0x1B0 because it includes debug_node_list), and
+ * MBPsysSetDebugNode's 100-entry node stack (Xbox: its static `list`). */
 static u8 sPsysBss0[0xE8];
 static u8 psd[0x20];
 static void *debug_node_list[100];
 
-/* Per-PSYSPPARM clamp range (blue/green/red/intensity/width), psi+0x9C. */
+/* Xbox PSPARMSCALE: clamp range per PSYSPPARMS index (blue/green/red/intensity/width), psi+0x9C. */
 typedef struct PsysRange {
     f32 scale; /* setter input scale (255 for colours)           */
     f32 min;
     f32 max;
-    f32 init;  /* initial p_parms value written by the allocator */
+    f32 init;  /* Xbox deflt: initial p_parms value (allocPsys)   */
 } PsysRange;
 
-typedef struct PsysModuleGlobals { /* Xbox: PSYSINFO */
+typedef struct PsysModuleGlobals { /* Xbox PSYSINFO (0x9C) followed by ranges[5] */
     /* 0x00 */ s32 active;
     /* 0x04 */ Psys* list;
     /* 0x08 */ s32 removed;
@@ -144,17 +119,15 @@ typedef struct PsysDataView {
 } PsysDataView;
 
 
-/* --- TU-owned globals (real addresses in .data/.bss/.sbss) --- */
-extern s32   gPsysDisabled;        /* 0x80128768 traverse filter / disable id */
-
-/* ---- TU data (.data / .sdata / .sbss / .bss), in original section order ---- */
+/* Definitions in the order that gives the original layout; the .sbss
+ * variables land in reverse definition order. */
 PSYSPRESETDEF preset_list[8] = {
     {0, "FIREWORK"}, {1, "CANNON"}, {2, "SPRAY"}, {3, "SMOKE"},
     {4, "FIREWORKG"}, {5, "CANNONG"}, {6, "SPRAYG"}, {7, "SMOKEG"},
 };
 
-/* Unreferenced in the GameCube build but kept in .rodata: debug labels for
- * the particle ring indices and the sprite quad's texcoord/corner tables. */
+/* No code references these, but they are in .rodata at 0x80116D88 (after
+ * "FIREWORKG"): three debug labels and two float tables. */
 static const char sMidIdxLabel[] = "<--- mid_idx";
 static const char sFadIdxLabel[] = "<--- fad_idx";
 static const char sEndIdxLabel[] = "<--- end_idx";
@@ -423,7 +396,7 @@ s32 MBdebugFlag;
 s32 psys_num_rendered; /* quads drawn this frame */
 
 
-/* --- forward decls (behavioural helpers, static in the PDB) --- */
+/* --- forward declarations (most are local functions in the Xbox map) --- */
 void DrawPsysSub(f32* pos, u32 color, s32 c, s32 sx, s32 sy, f32 size);
 void getOrthoVecs(f32* a, f32* b, f32* dir);
 void getCurrentDir(Psys* p, f32* m, f32* out);
@@ -463,39 +436,9 @@ static inline void psysListAdd(PsysList* l, Psys* p) {
 }
 
 
-/* ======================================================================= *
- *  New-position generators (psys->pos_func, initial spawn positions)      *
- * ======================================================================= */
-
-/* 0x800CCE8C - cycling (shared) rect position */
-
-
-/* 0x800CD02C - unique (free-slot) rect position */
-
-
-/* 0x800CD254 - one shared position per frame (from node origin) */
-
-
-/* 0x800CDA94 - transform the psys base direction by the node basis, normalize.
- * Never inlined in the target (bl getCurrentDir from every caller). */
-
-
-/* 0x800CD330 - cycling (shared) cone direction */
-
-
-/* 0x800CD4DC - unique (free-slot) cone direction */
-
-
-/* 0x800CD718 - random spherical direction (unit cube rejection + normalize) */
-
-
-/* 0x800CD90C - cycling (frame) direction */
-
-
-/* 0x800CBC4C - per-frame emitter state machine + particle draw pass.
- * Documented flow: run the emitter phase machine (psys->e_phase: 0 delay .. 8
- * dead), emit new particles via pos_func/dir_func, age the ring through
- * ppos_func and draw each live particle with DrawPsysSub. Giant (NonMatching). */
+/* Per-frame emitter phase machine (e_phase 0 delay .. 8 removed) and draw
+ * pass: spawn particles through pos_func/dir_func, place each live one with
+ * ppos_func and draw it with DrawPsysSub. */
 s32 MBDrawPsys(mbnode* node, void* arg) {
     PsysDataView* pi = (PsysDataView*)preset_list;
     Psys* p = node->data.psys;
@@ -973,22 +916,11 @@ phaseD:
 }
 
 
-/* ======================================================================= *
- *  Emitter setup                                                          *
- * ======================================================================= */
-
-
-/* ======================================================================= *
- *  World-psys descriptor application                                       *
- * ======================================================================= */
-
-/* 0x800CEBC0 - apply a WORLDPSYS descriptor blob to a live psys node.
- * Walks the blob's fields_used bitfield, applying each present attribute (emit
- * time, counts, lifetime, colour envelope, speed, gravity, textures, flags)
- * with the same clamping the individual MBPsysSet* setters use.
- * The blob layout here is the packed WORLDPSYS wire format (distinct from
- * PsysDescrip, which MBNewPsysDescrip consumes). */
-typedef struct WorldPsys { /* 0x138 - WORLDPSYS (Id=3284) */
+/* Xbox WORLDPSYS (0x138): a particle-system record from the game data
+ * (world.c hands one per world object to MBNewWorldPsys). setWorldParms
+ * applies one to a live psys, walking `enables` (WORLDPSYS_EN_*);
+ * psysPresetTable.rec[] holds nine of them. */
+typedef struct WorldPsys { /* Id=3284 */
     /* 0x00 */ u32 version;
     /* 0x04 */ s16 preset;
     /* 0x06 */ s8 id;
@@ -1032,39 +964,6 @@ typedef struct WorldPsys { /* 0x138 - WORLDPSYS (Id=3284) */
 } WorldPsys; /* 0x138 */
 
 
-/* ======================================================================= *
- *  Node stack / traversal registration                                    *
- * ======================================================================= */
-
-/* 0x800CEA18 - push/remove/query the "current draw node" stack (<=100).
- * NOTE: PDB name MBPsysSetDebugNode is inferred, not string-anchored. */
-
-
-/* ======================================================================= *
- *  Creation API                                                           *
- * ======================================================================= */
-
-/* Two PsysDescrip (0xE8) preset scratch descriptors live inside the preset_list
- * block and are filled in place, then handed straight to MBNewPsysDescrip.
- * Both bases are proven by the target's own argument setup -- MBPsysFirework's
- * `addi r6,r9,3108` and MBPsysFlame's `addi r4,r31,3340`, each off a register
- * relocated @preset_list(ADDR16_HA/LO) -- and every field displacement used below
- * matches PsysDescrip's declared offset AND its access width (stb for the two
- * char flags, stw for the u32 rgba quad, stfs for the f32 width/speed fields).
- * The two blocks are exactly sizeof(PsysDescrip) apart (3340 - 3108 == 0xE8).
- * NOTE: symbols.txt records preset_list with size 0x40, but the target's own
- * relocations name preset_list for these accesses, so per
- * claim.law.walked-base-symbol-identity preset_list is the correct base symbol. */
-#define PSYSINFO_DESCRIP_FIREWORK 3108
-#define PSYSINFO_DESCRIP_FLAME    3340
-
-/* 0x800CFA84 - firework preset (deferred build through MBNewPsysDescrip) */
-
-/* 0x800CF8EC - flame preset */
-
-
-/* 0x800D08FC - allocate + default-init a psys descriptor (0x130 bytes) */
-
 struct TexPageEnt {
     u32 f0;
     u8* obj;
@@ -1073,24 +972,6 @@ struct TexPageEnt {
 };
 
 
-/* ======================================================================= *
- *  Per-frame driver, removal, and pool management                         *
- * ======================================================================= */
-
-/* 0x800D138C - release a Psys, its scene node and its pool-backed buffers.
- * The argument is the retired-list record: GC loads Psys.node at +0x28,
- * then clears that scene node's data.psys at +0x70 before removing it. */
-
-
-/* 0x800D1530 - freePsysMem: return a block, coalescing neighbours.
- * Documented reconstruction (NonMatching). */
-
-
-/* 0x800D1800 - MBInitPsys: build the 120000-byte block pool + index arrays.
- * Documented reconstruction (NonMatching). */
-
-/* PBWINDOW seen from DrawPsysSub: clip planes and the projection scale terms. */
-/* *gWinGlobals (PBGLOBAL): cwin_p = current window. */
 typedef struct { u8 r, g, b, a; } GXColor;
 
 typedef union {
@@ -1212,7 +1093,7 @@ void DrawPsysSub(f32 *pos, u32 color, s32 unused, s32 s, s32 t, f32 size) {
         u1 = (f32) (sv - 8) / w / 16.0f;
         v0 = 8.0f / h / 16.0f;
         v1 = (f32) (tv - 8) / h / 16.0f;
-        GXBegin(0x98, 0, 4);
+        GXBegin(0x98, 0, 4); /* GX_TRIANGLESTRIP */
         GXPosition3f32(a[0], a[1], a[2]);
         GXTexCoord2f32(u0, v0);
         GXPosition3f32(a[0], b[1], a[2]);
@@ -1225,8 +1106,6 @@ void DrawPsysSub(f32 *pos, u32 color, s32 unused, s32 s, s32 t, f32 size) {
     }
 }
 
-/* Functions from 0x800CCD7C to 0x800CCE8C, found by decomp-toolkit. */
-#include "common.h"
 
 void getPPosSpeedGrav(Psys *arg0, f32 *arg1, f32 *arg2, f32 *arg3, f32 farg0) {
     arg1[0] = (f32) ((farg0 * (arg0->p_speed * arg2[0])) + arg3[0]);
@@ -1350,8 +1229,6 @@ done:
     return idx;
 }
 
-/* Functions from 0x800CD254 to 0x800CD330, found by decomp-toolkit. */
-#include "common.h"
 
 typedef struct {
     u8 pad0[0x30];
@@ -1548,10 +1425,11 @@ s32 getNewDirConeUnique(Psys *e, s32 arg1)
   return idx;
 }
 
-/* Unreferenced static sin/cos helper between the cone and sphere generators.
- * The linker dead-strips it, but compiling it here is what pools getSinCos's
- * constants (pi/2, pi, the sine polynomial) before getNewDirSphere's in
- * .sdata2.  Body reconstructed from getSinCos (guess). */
+/* Unreferenced static helper; the linker strips it. Compiling it here puts
+ * getSinCos's constants (pi/2, pi, the sine polynomial) in .sdata2 ahead of
+ * getNewDirSphere's; without it those two groups swap and main.dol differs.
+ * GUESS: name and body (copied from getSinCos); only its constants are
+ * evidenced, and the Xbox map has no such function. */
 static f32 calcSinCos(f32 *out, f32 x) {
     f32 c = 1.570796327 - x;
     f32 c2, x2;
@@ -1665,8 +1543,6 @@ s32 getNewDirFrame(Psys *arg0, s32 arg1) {
     return idx;
 }
 
-/* Functions from 0x800CD9B0 to 0x800CD9B8, found by decomp-toolkit. */
-#include "common.h"
 
 s32 getNewDirSingle2(void) {
     return 0;
@@ -1679,8 +1555,6 @@ s32 getNewDirSingle1(Psys *arg0, s32 arg1) {
     return 0;
 }
 
-/* Functions from 0x800CD9F8 to 0x800CDA94, found by decomp-toolkit. */
-#include "common.h"
 
 void getOrthoVecs(f32 *arg0, f32 *arg1, f32 *arg2) {
     f32 x = arg2[0];
@@ -1724,8 +1598,6 @@ void getCurrentDir(Psys *obj, f32 *m, f32 *out) {
     out[2] = rz * scale;
 }
 
-/* Functions from 0x800CDB74 to 0x800CDBE0, found by decomp-toolkit. */
-#include "common.h"
 
 
 static inline f32 sinPoly(f32 x2) {
@@ -1801,84 +1673,12 @@ s32 MBTraversePsys(mbnode *node, s32 arg1) {
 }
 
 #pragma push
-/* auto/text_800CDCE4.c: setupNewPMode_800CDCE4 from sabishii-bit's draft of setupNewPMode_800CDCE4 (game/mb/mb_particle.c): their file with the other functions removed, names mapped to this project's symbols. */
-/*
- * mb_particle.c - MB particle system (MB_PARTICLE.OBJ).
- *
- * The engine's general particle-system module: emitters that spawn, animate
- * and draw sprite particles (fireworks, flames, sparks, "FIREWORK" preset,
- * etc.). A particle system ("psys") is described by a 0x130-byte Psys
- * descriptor that hangs off a scene node at mbnode->data.psys (mbnode + 0x70).
- * MBInitPsys builds a 120000-byte block pool (allocPsysMem / freePsysMem) plus
- * per-psys index and usage arrays, and validates the built-in preset table
- * (initPresetList).
- *
- * Creation path: MBNewPsysDefault / MBNewWorldPsys / MBNewPsysDescrip build a
- * scene node (createPsysNode -> allocPsys) and apply a descriptor blob
- * (setWorldParms). MBPsysSet* apply individual attributes (guarded so they are
- * rejected once emitting has begun: e_phase > 1). MBPsysStartFrame advances the
- * global clock, frees queued psys and spawns deferred world/firework/flame
- * effects.
- *
- * Per frame MBDrawPsys runs the emitter state machine (delay/emit/active/fade/
- * dead, psys->e_phase @ 0x37), emits new particles by calling the mode-selected
- * pos_func / dir_func generators wired by setupNewPMode_800CDCE4, advances live
- * particles through the ppos_func integrators and submits each sprite through
- * DrawPsysSub (GX quads). MBDrawPsysTest is the visibility pre-cull.
- *
- * Structs come from include/game/psys.h (Psys/PsysParm/PsysDescrip/PsysMem*)
- * and include/game/mbobject.h (mbnode scene node), both offset-verified from
- * the Xbox shell3D PDB against this TU's GC asm.
- *
- * Text range 0x800CBC4C..0x800D190C. GC function order is scrambled relative to
- * the Xbox source. The small integrators / generators / setters are exact
- * reconstructions from the target asm (many byte-matching); the large bodies
- * (MBDrawPsys, DrawPsysSub, setWorldParms, setupNewPMode_800CDCE4, MBNewPsysDescrip) are
- * documented reconstructions of the observed call/flow shape, not exact math.
- * Functions that touch the module-global block are NonMatching on the global
- * access alone (target reaches them through a pooled absolute base at
- * 0x80128710; our statics land in the SDA).
- *
- * Uncertain PDB assignments (behaviorally inferred, not string-anchored):
- *   MBPsysSetDebugNode (0x800CEA18), MBPsysSetERate4 (0x800D0E3C),
- *   MBPsysSetEVolume  (0x800D0EB0).
- */
-
-/* 0x800CCE8C - cycling (shared) rect position */
-
-
-/* 0x800CD02C - unique (free-slot) rect position */
-
-
-/* 0x800CD254 - one shared position per frame (from node origin) */
-
-
-/* 0x800CDA94 - transform the psys base direction by the node basis, normalize.
- * Never inlined in the target (bl getCurrentDir from every caller). */
-
-
-/* 0x800CD330 - cycling (shared) cone direction */
-
-
-/* 0x800CD4DC - unique (free-slot) cone direction */
-
-
-/* 0x800CD718 - random spherical direction (unit cube rejection + normalize) */
-
-
-/* 0x800CD90C - cycling (frame) direction */
-
-
-/* ======================================================================= *
- *  Emitter setup                                                          *
- * ======================================================================= */
-
-
-/* Area under a linear segment: its average rate times its duration. */
+/* Particle count of a linear rate segment: average rate times duration. */
 static inline f32 calcLineArea_800CDCE4(f32 avg, f32 time) {
     return avg * time;
 }
-/* 1 when the emitter's direction flag (0x80) is set. */
+/* 1 when flags bit 0x80 is set (MBNewPsysDescrip: dynamic 1 or 2); it selects
+ * getNewDirFrame, one direction per frame from the node, when e_angle is 0. */
 static inline s32 psysDirFlag(u16 fl) {
     s32 m;
     if (fl & 0x80) {
@@ -1889,8 +1689,7 @@ static inline s32 psysDirFlag(u16 fl) {
     return m;
 }
 
-/* Does the emitter have a spawn volume?  An area needs e_vol[0] or e_vol[1];
- * without an area, a nonzero e_vol[2] still makes a (line) volume. */
+/* 1 unless e_vol[0], e_vol[1] and e_vol[2] are all 0 (no spawn box). */
 static inline u8 psysHasVolume(Psys* p) {
     u8 area;
     u8 vol;
@@ -1910,11 +1709,10 @@ static inline int inline_fn(Psys *arg0, Psys *arg1)
   return arg0->dir_bits + arg1->pos_bits;
 }
 
-/* 0x800CDCE4 - choose spawn generators + size the ring/index/usage buffers.
- * Wires dir_func/pos_func/ppos_func based on the emit distribution and
- * animation flags, then carves the per-psys buffers out of the block pool (or
- * the world arena). Giant (NonMatching); documented flow. */
-/* needs #pragma opt_propagation off: without it setupNewPMode_800CDCE4 grows its frame from 312 to 432 bytes, swaps r29/r30, reorders the float temps of the size estimate and drops the register copies of the getNewPos/getNewDir function pointers ; no pragma-free source found */
+/* Estimates the particle count, picks pos_func/dir_func/ppos_func from the
+ * flags, e_angle, e_vol, p_drag and p_gravity, then allocates the ring and
+ * slot buffers from the psys pool (world psys: AllocMem). */
+/* needs #pragma opt_propagation off: without it setupNewPMode_800CDCE4's frame grows from 312 to 432 bytes and its code changes throughout ; no pragma-free source found */
 #pragma opt_propagation off
 static void setupNewPMode_800CDCE4(Psys* p) {
     char msg[200];
@@ -2264,7 +2062,7 @@ static void setupNewPMode_800CDCE4(Psys* p) {
             lim2 = pm2;
         }
         if (nPos < lim2) {
-            /* discarded: without it setupNewPMode_800CDCE4 loses an instruction */
+            /* without this statement (an empty block is not enough) the `b` over the else goes */
             (void)nPos;
         } else {
             nPos = lim2;
@@ -2371,8 +2169,6 @@ static void setupNewPMode_800CDCE4(Psys* p) {
 }
 #pragma pop
 
-/* Functions from 0x800CE758 to 0x800CEAF0, found by decomp-toolkit. */
-#include "common.h"
 
 void setupParms(Psys *p) {
     PBGLOBAL *g = gWinGlobals;
@@ -2461,6 +2257,10 @@ void setupParms(Psys *p) {
 }
 
 
+/* Node stack (100 entries): arg1 == 0 pushes arg0 (a full stack overwrites
+ * entry 0), arg1 != 0 removes every copy of arg0; returns the top or 0. The
+ * Xbox map puts the static `list` (0x190 bytes) and `cnt` right after
+ * MBPsysSetDebugNode, matching debug_node_list and debug_node_cnt. */
 s32 MBPsysSetDebugNode(u32 arg0, s32 arg1) {
     s32 i;
     s32 j;
@@ -3121,7 +2921,6 @@ void *createPsysNode(s32 arg0, s32 arg1, s32 arg2, s32 arg3) {
 }
 
 
-/* psi (PSYSINFO) seen as the active-psys list head (PSYSLIST active @0). */
 
 
 static inline PBGLOBAL *Unk800D08FC_GetMgr(void) {
@@ -3205,8 +3004,6 @@ void *allocPsys(s32 arg0)
   return obj;
 }
 
-/* Functions from 0x800D0B14 to 0x800D0B44, found by decomp-toolkit. */
-#include "common.h"
 
 void MBPsysSetPTex(mbnode *node, u32 arg1) {
     PBGLOBAL *g;
@@ -3280,8 +3077,6 @@ void MBPsysSetPTime(mbnode *node, f32 arg1) {
     }
 }
 
-/* Functions from 0x800D0D8C to 0x800D0DEC, found by decomp-toolkit. */
-#include "common.h"
 
 void setPTimeVal(Psys *arg0, f32 farg0) {
     if (farg0 < 0.0f) {
@@ -3457,8 +3252,6 @@ void MBRemovePsys(u8 *obj) {
     }
 }
 
-/* Functions from 0x800D1364 to 0x800D138C, found by decomp-toolkit. */
-#include "common.h"
 void **listFindHandle(void *node_, void *list_) {
     Psys *node = (Psys *)node_;
     PsysList *list = (PsysList *)list_;
@@ -3484,8 +3277,6 @@ void freePsys(Psys *arg0) {
     }
 }
 
-/* Functions from 0x800D1404 to 0x800D1530, found by decomp-toolkit. */
-#include "common.h"
 void *allocPsysMem(s32 size, s32 tag) {
     PsysMemPool *heap = &psi.pool;
     PsysMemBlock *start;
@@ -3656,8 +3447,6 @@ error:
     FatalErrorf("freePsysMem: bad free block. Error=%d", err);
 }
 
-/* Functions from 0x800D1724 to 0x800D1800, found by decomp-toolkit. */
-#include "common.h"
 
 void initPresetList(void) {
     s32 i;
@@ -3769,7 +3558,7 @@ void MBInitPsys(void) {
     g->psi.defaultTexXp = NULL;
     g->psi.frame = 0;
     g->psi.frameFrac = 0.0f;
-    *(s32 *)(psd + 20) = 0; /* psd is not recovered */
+    *(s32 *)(psd + 20) = 0; /* psd's type is not recovered */
     g->psi.pool.world_bytes = 0;
     size = 120000;
     g->psi.pool.pool_bytes = size;

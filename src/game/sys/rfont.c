@@ -1,8 +1,9 @@
-/* RFONT.OBJ: writable 5 x 7 diagnostic glyphs, ASCII ! through Z.
- * The PB error renderer expands each set cell to two white pixels.
- * Xbox section contributions identify a separate char[2030] object;
- * GC uses the same 35-byte stride and signed byte tests. The two
- * alignment bytes after the target array are not font elements. */
+/* ramfont: 5 x 7 glyphs for ASCII '!' through 'Z', 35 bytes each, nonzero
+ * = set. pbFatalErrorf's glyph drawer (pb_error.c) draws each set cell as two
+ * white pixels. The unit is .data only (0x80120E98..0x80121688); the 2 bytes
+ * after the 2030-byte array are alignment padding.
+ * GUESS: the Xbox object name RFONT.OBJ; research/xbox_symbols has no entry
+ * for it or for ramfont. */
 
 #include "types.h"
 #include "game/sys/rfont.h"

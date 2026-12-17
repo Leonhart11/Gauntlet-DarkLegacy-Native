@@ -9,7 +9,7 @@
 extern "C" {
 #endif
 
-/* per-model atree/texmod/psys table */
+/* Xbox atreelist: per-model atree/texmod/psys table (head of anim.ps2) */
 typedef struct atreelist {
     /* 0x00 */ s16 natrees;
     /* 0x02 */ s16 version;
@@ -38,7 +38,7 @@ typedef struct animdata {
     /* 0x90 */ f32 xscale[4];
 } animdata; /* 0xA0 */
 
-/* one animation sequence, reached as animinfo.seqheader[n] */
+/* Xbox atreeseq: one animation sequence, reached as animinfo.seqheader[n] */
 typedef struct atreeseq {
     /* 0x00 */ char name[0x20];
     /* 0x20 */ s16 numframes;
@@ -64,7 +64,8 @@ typedef struct AtreeNodeDef {
     /* 0x38 */ s32 parentidx;
 } AtreeNodeDef; /* 0x3C */
 
-/* WORLDPSYS particle-system record (0x138, Xbox field names; mb_particle.c has it as WorldPsys) */
+/* WORLDPSYS particle-system record (0x138, Xbox field names except pad06 = id, dummy;
+ * mb_particle.c has it as WorldPsys) */
 typedef struct {
     u32 version;
     u16 preset;
