@@ -462,8 +462,10 @@ on the original team might actually have written, with the compiler settings the
   `d[3]`; MWCC keeps an array's stack slot even when its elements live in registers), the fourth
   element of a PS2 four-float vector (`f32 v[4]`), the locals of an inlined Xbox helper that has no
   GameCube symbol (`sinfyb`, `DynGridX`, `MBNewPolyNode`), or a parameter the callers pass but the
-  definition had dropped. The compiler's unused-variable warning still reports 300 unused locals
-  (pads and real unused variables), most in `enemy.c` and `camera.c`. A local still named `pad`,
+  definition had dropped. The compiler's unused-variable warning reported 300 unused locals
+  after the first pass and 265 after the third (pads and real unused variables), most in `enemy.c`
+  and `camera.c`. The third round used the Xbox PDB's list of each function's locals and the PS2
+  build's function list to find the arrays and inlined helpers the pads stood for. A local still named `pad`,
   `unused`, `dummy` or `scratch` holds frame space that was tested and found necessary.
 
 ### F4. `volatile`
