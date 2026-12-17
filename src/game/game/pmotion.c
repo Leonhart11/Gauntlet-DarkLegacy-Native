@@ -74,6 +74,18 @@ static f32 new_offset[16][2] = {
 };
 extern f32 sin(f32 angle);
 extern f32 cos(f32 angle);
+
+/* Xbox ML_FMATH sinfyb/cosfyb (0xD bytes each, no GC symbol: inlined). */
+static inline f32 sinfyb(f32 angle)
+{
+    return sin(angle);
+}
+
+static inline f32 cosfyb(f32 angle)
+{
+    return cos(angle);
+}
+
 /* Floor object and height (mtx[3][1]) in water_col after
  * PlayerCollideFloor's first FloorCollide probe; PlayerMotion and newcam.c read
  * them. */
@@ -544,6 +556,26 @@ static inline void PlayerFacePlayer(Player* p, Player* partner) {
     partner->move_yaw = partnerYaw;
 }
 
+/* Xbox/PS2 PMOTION.OBJ static UpdatePlayerShadow (0xA9, no GC symbol; PDB `(pp, pmat)`; the PS2
+ * PlayerMotion calls it three times); inlined. */
+static inline void UpdatePlayerShadow(Player *pp, f32 (*pmat)[4]) {
+    if (pp->floor_cur > pp->floor_base) {
+        pp->shadow->mat[3][0] = pmat[3][0];
+        pp->shadow->mat[3][1] = pmat[3][1];
+        pp->shadow->mat[3][2] = pmat[3][2];
+        pp->shadow->mat[3][1] = (f32)(0.1 + pp->floor_cur);
+        MBTreeSetAltTex(pp->shadow, -2, TextureSplash, 1);
+        MBTreeClearFlags(pp->shadow, 2, 0);
+    } else {
+        pp->shadow->mat[3][0] = pmat[3][0];
+        pp->shadow->mat[3][1] = pmat[3][1];
+        pp->shadow->mat[3][2] = pmat[3][2];
+        pp->shadow->mat[3][1] = (f32)(0.1 + pp->floor_base);
+        MBTreeSetAltTex(pp->shadow, -1, 0, 1);
+        MBTreeClearFlags(pp->shadow, 2, 0);
+    }
+}
+
 /* Per-frame player update, called from do_players: reads the pad
  * (GetPlayerDMotion), collides the move against enemies, players, walls,
  * floor and items, handles transporters and exits, knockback and attack
@@ -729,22 +761,22 @@ void PlayerMotion(Player* pp) {
 
     if (anim == 137) {
         moveAmount = (f32)(30.0 * SPF);
-        dpos[0] = moveAmount * sin(moveang);
-        dpos[2] = moveAmount * cos(moveang);
+        dpos[0] = moveAmount * sinfyb(moveang);
+        dpos[2] = moveAmount * cosfyb(moveang);
     } else if (dmotion == 29) {
         moveAmount = (f32)(4.0 *
                            (SPF *
                             (pp->light_range * speedScale)));
-        dpos[0] = moveAmount * sin(moveang);
+        dpos[0] = moveAmount * sinfyb(moveang);
         dpos[1] = speedScale
                       ? 0.0
                       : 15.0 * SPF;
-        dpos[2] = moveAmount * cos(moveang);
+        dpos[2] = moveAmount * cosfyb(moveang);
     } else {
         moveAmount = pp->speed_mul *
                      (SPF * (pp->light_range * speedScale));
-        dpos[0] += moveAmount * sin(moveang);
-        dpos[2] += moveAmount * cos(moveang);
+        dpos[0] += moveAmount * sinfyb(moveang);
+        dpos[2] += moveAmount * cosfyb(moveang);
         dpos[0] = dpos[0] < -moveLimit
                       ? -moveLimit
                       : (dpos[0] > moveLimit ? moveLimit : dpos[0]);
@@ -1214,9 +1246,9 @@ collision_done:
         }
 
         specialCritter = 0;
-        facedir[0] = sin(faceang);
+        facedir[0] = sinfyb(faceang);
         facedir[1] = 0.0f;
-        facedir[2] = cos(faceang);
+        facedir[2] = cosfyb(faceang);
         tgtitem = pp->collision_item;
         attdist = PlayerGetTarget(pp, npos, facedir, attdir,
                                          &enemyidx, &tgtitem);
@@ -1813,24 +1845,7 @@ store_motion_state:
 
         /* PlayerMotion+0x2870: quest_state >= 4. */
         if (pp->quest_state >= 4) {
-            if (pp->floor_cur > pp->floor_base) {
-                pp->shadow->mat[3][0] = motion->worldmat[3][0];
-                pp->shadow->mat[3][1] = motion->worldmat[3][1];
-                pp->shadow->mat[3][2] = motion->worldmat[3][2];
-                pp->shadow->mat[3][1] =
-                    (f32)(0.1 + pp->floor_cur);
-                MBTreeSetAltTex(pp->shadow, -2,
-                                TextureSplash, 1);
-                MBTreeClearFlags(pp->shadow, 2, 0);
-            } else {
-                pp->shadow->mat[3][0] = motion->worldmat[3][0];
-                pp->shadow->mat[3][1] = motion->worldmat[3][1];
-                pp->shadow->mat[3][2] = motion->worldmat[3][2];
-                pp->shadow->mat[3][1] =
-                    (f32)(0.1 + pp->floor_base);
-                MBTreeSetAltTex(pp->shadow, -1, 0, 1);
-                MBTreeClearFlags(pp->shadow, 2, 0);
-            }
+            UpdatePlayerShadow(pp, motion->worldmat);
 
             if ((pp->act_bits & ~1U) != 0) {
                 f32 speed = 0.0f;
@@ -2078,24 +2093,7 @@ store_motion_state:
 
         /* PlayerMotion+0x31D4: hud_flags 0x20, act_bits 0x02000000 and 0x01000000. */
         if ((pp->hud_flags & 0x20) != 0) {
-            if (pp->floor_cur > pp->floor_base) {
-                pp->shadow->mat[3][0] = motion->worldmat[3][0];
-                pp->shadow->mat[3][1] = motion->worldmat[3][1];
-                pp->shadow->mat[3][2] = motion->worldmat[3][2];
-                pp->shadow->mat[3][1] =
-                    (f32)(0.1 + pp->floor_cur);
-                MBTreeSetAltTex(pp->shadow, -2,
-                                TextureSplash, 1);
-                MBTreeClearFlags(pp->shadow, 2, 0);
-            } else {
-                pp->shadow->mat[3][0] = motion->worldmat[3][0];
-                pp->shadow->mat[3][1] = motion->worldmat[3][1];
-                pp->shadow->mat[3][2] = motion->worldmat[3][2];
-                pp->shadow->mat[3][1] =
-                    (f32)(0.1 + pp->floor_base);
-                MBTreeSetAltTex(pp->shadow, -1, 0, 1);
-                MBTreeClearFlags(pp->shadow, 2, 0);
-            }
+            UpdatePlayerShadow(pp, motion->worldmat);
             goto player_motion_grab_update;
         }
 
@@ -2169,9 +2167,9 @@ store_motion_state:
             pp->act_bits = pp->act_bits & ~0x01000000;
         }
 
-        facedir[0] = sin(pang);
+        facedir[0] = sinfyb(pang);
         facedir[1] = 0.0f;
-        facedir[2] = cos(pang);
+        facedir[2] = cosfyb(pang);
 
         /* PlayerMotion+0x3600: act_bits 0x10000000 (StartFamiliarFireBall). */
         if ((pp->act_bits & 0x10000000) != 0) {
@@ -2498,24 +2496,7 @@ store_motion_state:
             CreateYPRMatrix((f32*)((u8*)pp + 0x14), pp->angles);
 
             {
-                if (pp->floor_cur > pp->floor_base) {
-                    pp->shadow->mat[3][0] = motion->worldmat[3][0];
-                    pp->shadow->mat[3][1] = motion->worldmat[3][1];
-                    pp->shadow->mat[3][2] = motion->worldmat[3][2];
-                    pp->shadow->mat[3][1] =
-                        (f32)(0.1 + pp->floor_cur);
-                    MBTreeSetAltTex(pp->shadow, -2,
-                                    TextureSplash, 1);
-                    MBTreeClearFlags(pp->shadow, 2, 0);
-                } else {
-                    pp->shadow->mat[3][0] = motion->worldmat[3][0];
-                    pp->shadow->mat[3][1] = motion->worldmat[3][1];
-                    pp->shadow->mat[3][2] = motion->worldmat[3][2];
-                    pp->shadow->mat[3][1] =
-                        (f32)(0.1 + pp->floor_base);
-                    MBTreeSetAltTex(pp->shadow, -1, 0, 1);
-                    MBTreeClearFlags(pp->shadow, 2, 0);
-                }
+                UpdatePlayerShadow(pp, motion->worldmat);
             }
 
             if ((pp->flags & 1) != 0) {
@@ -3196,7 +3177,6 @@ f32 PlayerGetTarget(Player *pp, f32 *ppos, f32 *facedir, f32 *attdir, int *enemy
     s32 eidx;
     Item *item;
     f32 epos[4];
-    u8 unused[8];
     u8 *e;
     u8 *p;
     s32 i;
@@ -3312,8 +3292,8 @@ f32 PlayerGetTarget(Player *pp, f32 *ppos, f32 *facedir, f32 *attdir, int *enemy
         } else {
             attdir[1] = trans[1] / len;
         }
-        attdir[0] = sin(pp->angles[1]);
-        attdir[2] = cos(pp->angles[1]);
+        attdir[0] = sinfyb(pp->angles[1]);
+        attdir[2] = cosfyb(pp->angles[1]);
         NormalVector(attdir);
     }
     if (eidx >= 0) {

@@ -3224,6 +3224,37 @@ static inline s32 StartFXSub_EnemyHit(EnemyHitFxPool *data, s32 pos, s32 sound, 
     return idx;
 }
 
+/* Inlined copy of SfxSetMat on the EffectHeaders/Effects view (PS2 AddEnemyHitCol calls
+ * SfxSetMat here). */
+static inline void SfxSetMat_EnemyHit(EnemyHitFxPool *data, s32 fxidx, f32 *mat, f32 *pos) {
+    EnemyHitFxEffect *entry;
+
+    if (fxidx >= 0) {
+        entry = &((EnemyHitFxEffect *)((u8 *)data + 0xBA0))[fxidx];
+        if (mat != NULL) {
+            CopyMat3(mat, (void *)entry->node);
+        }
+        if (pos != NULL) {
+            ((MatSetNode *)entry->node)->pos_x = pos[0];
+            ((MatSetNode *)entry->node)->pos_y = pos[1];
+            ((MatSetNode *)entry->node)->pos_z = pos[2];
+        }
+    }
+}
+
+/* Inlined copy of ScaleFX (defined below) on the same view. */
+static inline void ScaleFX_EnemyHit(EnemyHitFxPool *data, s32 idx, f32 sx, f32 sy, f32 sz) {
+    EnemyHitFxEffect *entry;
+
+    entry = &((EnemyHitFxEffect *)((u8 *)data + 0xBA0))[idx];
+    if ((u32)entry->node != 0) {
+        MBTreeSetFlags((void *)entry->node, 8, 0);
+        *(f32 *)(entry->node + 0x40) = sx;
+        *(f32 *)(entry->node + 0x44) = sy;
+        *(f32 *)(entry->node + 0x48) = sz;
+    }
+}
+
 s32 AddEnemyHitCol(f32 *pos, f32 *mat, s32 dmgtype, s32 kill, s32 etype, f32 hht) {
     EnemyHitFxKindTable *tbl = &fw_color;
     EnemyHitFxPool *data = &EffectHeaders;
@@ -3268,19 +3299,11 @@ s32 AddEnemyHitCol(f32 *pos, f32 *mat, s32 dmgtype, s32 kill, s32 etype, f32 hht
     if (idx < 0) {
         return idx;
     }
-    if (mat != NULL && idx >= 0) {
-        ent = &((EnemyHitFxEffect *)((u8 *)data + 0xBA0))[idx];
-        if (mat != NULL) {
-            CopyMat3(mat, (void *)ent->node);
-        }
+    if (mat != NULL) {
+        SfxSetMat_EnemyHit(data, idx, mat, NULL);
     }
+    ScaleFX_EnemyHit(data, idx, scale, scale, scale);
     ent = &((EnemyHitFxEffect *)((u8 *)data + 0xBA0))[idx];
-    if ((u32)ent->node != 0) {
-        MBTreeSetFlags((void *)ent->node, 8, 0);
-        *(f32 *)(ent->node + 0x40) = scale;
-        *(f32 *)(ent->node + 0x44) = scale;
-        *(f32 *)(ent->node + 0x48) = scale;
-    }
     MBTreeSetZMod((void *)ent->node, 0.5 + scale * data->subs[type].zmod, 1);
     return idx;
 }

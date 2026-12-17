@@ -129,6 +129,20 @@ static inline void init_show_gold(s32 i) {
     pile_maxy[i][k] = pl->gold;
 }
 
+/* Xbox/PS2 SHOP.OBJ draw_shop_screen (no GC symbol; PS2 do_shop calls it in state 6); inlined. */
+static inline void draw_shop_screen(Player *pp) {
+    if (pp->state == 1 || pp->state == 5) {
+        s32 k;
+        MBBlitSetHide((MBBlit *)shop_misc_blits[pp->index][3], 0);
+        MBBlitSetHide((MBBlit *)shop_misc_blits[pp->index][4], 0);
+        for (k = 0; k < ITEMTAB_NUM; k++) {
+            if (shop_item_blits[pp->index][k] != NULL) {
+                MBBlitSetHide((MBBlit *)shop_item_blits[pp->index][k], 1);
+            }
+        }
+    }
+}
+
 static inline void remove_shop_player_blits(s32 i) {
     u32 j;
     s32 k;
@@ -229,16 +243,7 @@ s32 do_shop(void) {
                             p->shop_x = 9;
                             break;
                         }
-                        if (p->state == 1 || p->state == 5) {
-                            s32 k;
-                            MBBlitSetHide((MBBlit *)shop_misc_blits[p->index][3], 0);
-                            MBBlitSetHide((MBBlit *)shop_misc_blits[p->index][4], 0);
-                            for (k = 0; k < ITEMTAB_NUM; k++) {
-                                if (shop_item_blits[p->index][k] != NULL) {
-                                    MBBlitSetHide((MBBlit *)shop_item_blits[p->index][k], 1);
-                                }
-                            }
-                        }
+                        draw_shop_screen(p);
                         p->shop_x++;
                         /* fallthrough */
                     case 7:
@@ -444,9 +449,8 @@ s32 shop_show_lv(Player *pp, s32 arg)
     s32 shop_sub;
     s32 chg;
     f32 kScale;
-    u8 _spare[8];
     f32 d[4];
-    char tbuf[20];
+    char tbuf[32];
 
     kScale = 0.48f;
     exps = &pp->save_backup.atts[pp->character];

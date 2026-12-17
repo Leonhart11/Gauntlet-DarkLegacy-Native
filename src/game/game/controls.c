@@ -1270,13 +1270,19 @@ static inline s32 PadNewBit2B(u32 now, u32 old)
     return 0;
 }
 
-static inline s32 PFs6(s32 now, s32 old) { if (now && !old) return now << 6; return 0; }
-static inline s32 PFs4(s32 now, s32 old) { if (now && !old) return now << 4; return 0; }
-static inline s32 PFs2(s32 now, s32 old) { if (now && !old) return now << 2; return 0; }
-static inline s32 PFs0(s32 now, s32 old) { if (now && !old) return now << 0; return 0; }
+/* Xbox/PS2 CONTROLS.OBJ dir_edge (no GC symbol; the PS2 ReadControls, whose body this is, calls it
+ * four times here); inlined. */
+static inline s32 dir_edge(s32 _new, s32 _old, s32 mask, s32 shift) {
+    _new = (_new & mask) >> shift;
+    _old &= mask;
+    if (_new && !_old) {
+        return _new << shift;
+    }
+    return 0;
+}
+
 void serve_mtap();
 void ControlsUpdate(void) {
-    u32 n6, n4, n2;
     u32 m1;
     s32 scheme;
     s32 k;
@@ -1291,14 +1297,9 @@ void ControlsUpdate(void) {
     u32 v6, v4, v0, v2;
     u32 cur;
     s32 j;
-    s32 o6, o4, o0, o2;
     u32 prev;
     u32 unusedWord;
-    int bits2;
-    int bits6;
-    int bits4;
     s32 delta;
-    s32 n0;
 
     lf_memcpy(old, plr_levels, 16);
     lf_memcpy(old_plr_levels, plr_levels, 16);
@@ -1353,17 +1354,10 @@ void ControlsUpdate(void) {
             }
             plr_levels[j] = cur;
 
-            n6 = (bits6 = (cur8 >> 6) & 3);
-            o6 = prev8 & 0xC0;
-            v6 = PFs6(n6, o6);
-            n4 = (bits4 = (cur8 >> 4) & 3);
-            o4 = prev8 & 0x30;
-            v4 = PFs4(n4, o4);
-            o0 = prev8 & 3;
-            v0 = PFs0(n0 = cur8 & 3, o0);
-            n2 = (bits2 = (cur8 >> 2) & 3);
-            o2 = prev8 & 0xC;
-            v2 = PFs2(n2, o2);
+            v6 = dir_edge(cur8, prev8, 0xC0, 6);
+            v4 = dir_edge(cur8, prev8, 0x30, 4);
+            v0 = dir_edge(cur8, prev8, 3, 0);
+            v2 = dir_edge(cur8, prev8, 0xC, 2);
             b18 = PadNewBit2(cur & 0x40000, prev & 0x40000);
             b19 = PadNewBit2(cur & 0x80000, prev & 0x80000);
             b9 = PadNewBit2(cur & 0x200, prev & 0x200);
