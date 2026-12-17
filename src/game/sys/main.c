@@ -23,7 +23,7 @@
 #include "game/g3d/sndvoice.h"
 #include "game/anim/atree.h"
 #include "game/audio/adstream.h"
-#include "game/audio/sndfx.h"
+#include "game/audio/audio.h"
 #include "game/world/lights.h"
 #include "game/world/glue.h"
 #include "game/world/world.h"

@@ -294,7 +294,7 @@ cflags_game_noauto = [*cflags_demo, "-inline noauto"]
 # expansions change (critter.c CritterBossAI, CritterInit).
 cflags_game_deferred = [*cflags_demo, "-inline auto,deferred"]
 
-# Deferred, no auto-inlining. sndfx.c: AudioReset, sndFxStartVoice and
+# Deferred, no auto-inlining. audio.c: AudioReset, sndFxStartVoice and
 # sndFxVoiceUpdateCb change with auto-inlining; select.c: do_sel_menu and
 # do_player_select change.
 cflags_game_noauto_deferred = [*cflags_demo, "-inline noauto,deferred"]
@@ -373,7 +373,7 @@ config.libs = [
             Object(Matching, "game/anim/anim_play.c", cflags=cflags_demo),
             Object(Matching, "game/anim/atree.c", cflags=cflags_game_deferred),
             Object(Matching, "game/ui/attract.c", cflags=cflags_demo),
-            Object(Matching, "game/audio/sndfx.c", cflags=cflags_game_noauto_deferred),
+            Object(Matching, "game/audio/audio.c", cflags=cflags_game_noauto_deferred),
             Object(Matching, "game/g3d/auxanim.c", cflags=cflags_demo),
             Object(Matching, "game/ui/auxscreen.c", cflags=cflags_demo),
             Object(Matching, "game/boss/boss.c", cflags=cflags_game_deferred),
@@ -386,7 +386,7 @@ config.libs = [
             Object(Matching, "game/game/controls.c", cflags=cflags_demo),
             Object(Matching, "game/enemy/critter.c", cflags=cflags_game_deferred),
             Object(Matching, "game/sys/dbmodes.c", cflags=cflags_demo),
-            Object(Matching, "game/audio/soundmgr.c", cflags=cflags_demo),
+            Object(Matching, "game/audio/dcs_ps2.c", cflags=cflags_demo),
             Object(Matching, "game/world/dyngrid.c", cflags=cflags_demo),
             Object(Matching, "game/enemy/enemy.c", cflags=cflags_enemy),
             Object(Matching, "game/game/gamedefs.c", cflags=cflags_demo),

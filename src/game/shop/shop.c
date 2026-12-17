@@ -13,7 +13,7 @@
 #include "game/mb/mb_model.h"
 #include "game/mb/mb_font.h"
 #include "game/mb/mb_blit.h"
-#include "game/audio/sndfx.h"
+#include "game/audio/audio.h"
 #include "game/sound/sounds.h"
 #include "game/world/tower.h"
 #include "game/world/gauntworld.h"

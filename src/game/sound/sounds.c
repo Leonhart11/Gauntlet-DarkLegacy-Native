@@ -10,8 +10,8 @@
 #include "game/sys/ml_mem.h"
 #include "game/sys/main.h"
 #include "game/mb/mb_blit.h"
-#include "game/audio/soundmgr.h"
-#include "game/audio/sndfx.h"
+#include "game/audio/dcs_ps2.h"
+#include "game/audio/audio.h"
 #include "game/world/tower.h"
 #include "game/world/gauntworld.h"
 #include "game/world/items.h"
@@ -73,7 +73,7 @@ static s32 monhurt2L3D1[8];
 static s32 monbite[8];
 static s32 monbiteL3[9];
 
-/* sndfx.c defines these (sndfx.h leaves them out). sndFxPlay3D and
+/* audio.c defines these (audio.h leaves them out). sndFxPlay3D and
  * sndFxPlay3DAtten return u16 there, but declared u16 here their callers
  * gain a zero-extension (clrlwi); AudioSetTrackPan takes a u16 pan, declared
  * u16 here its callers change the same way. */

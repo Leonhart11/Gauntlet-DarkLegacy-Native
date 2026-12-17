@@ -10,7 +10,7 @@
 #include "game/mb/mb_blit.h"
 #include "game/pb/pb_frame.h"
 #include "game/anim/atree.h"
-#include "game/audio/sndfx.h"
+#include "game/audio/audio.h"
 #include "game/sound/sounds.h"
 #include "game/world/tower.h"
 #include "game/world/gauntworld.h"

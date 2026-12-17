@@ -18,7 +18,7 @@
 #include "game/mb/mb_blit.h"
 #include "game/anim/anim_play.h"
 #include "game/anim/atree.h"
-#include "game/audio/sndfx.h"
+#include "game/audio/audio.h"
 #include "game/sound/sounds.h"
 #include "game/world/lights.h"
 #include "game/world/dynobjgrid.h"

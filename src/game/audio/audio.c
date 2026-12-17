@@ -1,18 +1,18 @@
-/* game/audio/sndfx.c: audio engine, sound-effect/voice front end and bank/stream loader
+/* game/audio/audio.c: audio engine, sound-effect/voice front end and bank/stream loader
  * (0x8001516C-0x800183FC).  The Audio* half shares many function names with Xbox
  * AUDIO.OBJ; the sndFx* half has no Xbox counterpart.
  *
  * Built with -inline deferred: functions are emitted in the reverse of their order in
  * this file, and uninitialised globals are laid out in reverse definition order. */
 #include "common.h"
-#include "game/audio/sndfx.h"
+#include "game/audio/audio.h"
 #include "game/world/camera.h"
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
 #include "game/sys/ml_mem.h"
 #include "game/sys/main.h"
 #include "game/mb/mb_particle.h"
-#include "game/audio/soundmgr.h"
+#include "game/audio/dcs_ps2.h"
 #include "game/world/items.h"
 #include "game/game/clock.h"
 #include "game/game/controls.h"
@@ -73,7 +73,7 @@ DcsResp streamresp;
 
 int strncmp(const char *, const char *, s32);
 
-/* Definitions that sndfx.h leaves out (see the notes there). */
+/* Definitions that audio.h leaves out (see the notes there). */
 void AudioSetListenerPos(mbnode *node, s32 psys, f32 *pos);
 static void DispChannelInfo(void);
 s32 AudioSetTrackPan(u32 mask, u16 pan);

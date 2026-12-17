@@ -1,8 +1,8 @@
-#ifndef GAME_AUDIO_SNDFX_H
-#define GAME_AUDIO_SNDFX_H
+#ifndef GAME_AUDIO_AUDIO_H
+#define GAME_AUDIO_AUDIO_H
 
 #include "types.h"
-#include "game/audio/soundmgr.h"
+#include "game/audio/dcs_ps2.h"
 
 struct mbnode;
 

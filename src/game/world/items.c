@@ -28,7 +28,7 @@
 #include "game/pb/pbutils.h"
 #include "game/g3d/auxanim.h"
 #include "game/anim/atree.h"
-#include "game/audio/sndfx.h"
+#include "game/audio/audio.h"
 #include "game/sound/sounds.h"
 #include "game/world/btricol.h"
 #include "game/world/glue.h"

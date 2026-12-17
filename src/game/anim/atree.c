@@ -19,7 +19,7 @@
 #include "game/g3d/auxanim.h"
 #include "game/anim/anim_play.h"
 #include "game/anim/anim.h"
-#include "game/audio/sndfx.h"
+#include "game/audio/audio.h"
 
 /* ---- types ---- */
 
@@ -141,7 +141,7 @@ animdata *GetAnimData(void) {
     AnimDataList[i].used = 1;
     return &AnimDataList[i];
 }
-extern void *AudioSetListenerPos(mbnode *, s32, void *); /* as called: the audio/sndfx.c definition returns void; see game/audio/sndfx.h */
+extern void *AudioSetListenerPos(mbnode *, s32, void *); /* as called: the audio/audio.c definition returns void; see game/audio/audio.h */
 
 
 void AtreeNodeInit(anode *inst, anode *parent, char *name, s32 *bases, AtreeNodeDef *def, s32 objectIndex) {

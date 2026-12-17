@@ -20,7 +20,7 @@
 #include "game/mb/mb_particle.h"
 #include "game/anim/anim.h"
 #include "game/anim/atree.h"
-#include "game/audio/sndfx.h"
+#include "game/audio/audio.h"
 #include "game/sound/sounds.h"
 #include "game/world/glue.h"
 #include "game/world/dyngrid.h"

@@ -20,7 +20,7 @@
 #include "game/audio/intq.h"
 #include "game/audio/err.h"
 #include "game/audio/buffile.h"
-#include "game/audio/soundmgr.h"
+#include "game/audio/dcs_ps2.h"
 
 
 

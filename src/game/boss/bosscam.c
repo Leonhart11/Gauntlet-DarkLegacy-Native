@@ -1054,7 +1054,7 @@ void GetBossAvgPos(f32* out, f32* minIn, f32* maxIn, s32 mode, f32 t) {
  *    atan2 through a local copy while z does not, y and z each have one more
  *    discarded use, and both yaws have a discarded use after their call.
  * Discarded comparisons survive until after register allocation (the release
- * assert pattern also seen in sndfx.c), so they are written that way here. */
+ * assert pattern also seen in audio.c), so they are written that way here. */
 static inline f32 VecYaw(f32 x, f32 y, f32 z) {
     f32 v[3];
 

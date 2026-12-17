@@ -38,8 +38,8 @@
 #include "game/pb/pbutils.h"
 #include "game/pb/pb_objregs.h"
 #include "game/audio/adstream.h"
-#include "game/audio/soundmgr.h"
-#include "game/audio/sndfx.h"
+#include "game/audio/dcs_ps2.h"
+#include "game/audio/audio.h"
 #include "game/ui/message.h"
 
 extern "C" {

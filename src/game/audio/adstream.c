@@ -60,12 +60,12 @@ s32 gAdsVoiceId;
 s32 gBuf_z;
 void *gBuf;
 volatile u8 gAdsArqDone;
-/* audio/soundmgr.c; not via game/audio/soundmgr.h, whose AXVPB differs from this file's. */
+/* audio/dcs_ps2.c; not via game/audio/dcs_ps2.h, whose AXVPB differs from this file's. */
 extern s32 sConfig;
 /* .bss */
 ADSTREAM gADS[1];
 ARQRequest gAdsArqRequest[2];
-extern AXVPB *sVoice[14]; /* audio/soundmgr.c; own AXVPB view, see game/audio/soundmgr.h */
+extern AXVPB *sVoice[14]; /* audio/dcs_ps2.c; own AXVPB view, see game/audio/dcs_ps2.h */
 
 extern void sndVoiceSetVolume(AXVPB *voice, s32 volume); /* own AXVPB view; see g3d/sndvoice.h */
 extern void *memset(void *, int, unsigned long);

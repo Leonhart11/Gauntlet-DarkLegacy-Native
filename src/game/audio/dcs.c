@@ -1,7 +1,7 @@
 /*
  * game/audio/dcs.c - DCS driver request layer, GameCube port; .text
  * 0x800D4960-0x800D5260. Driver init, the per-frame poll (dcsMain), and the
- * numeric request dispatcher that soundmgr.c posts sound/resource requests
+ * numeric request dispatcher that dcs_ps2.c posts sound/resource requests
  * through. Xbox DCS.OBJ (the PS2 IOP-side code) has fileopen, bankInfo and
  * the .sbss names below; its worker-thread functions are not on GC.
  */
@@ -11,7 +11,7 @@
 #include "game/audio/mempool.h"
 #include "game/audio/buffile.h"
 #include "game/audio/adstream.h"
-#include "game/audio/soundmgr.h"
+#include "game/audio/dcs_ps2.h"
 #include "game/g3d/g3dMath3D.h"
 
 /* audio/bank.c; defined with one parameter, called with two (see game/audio/bank.h). */

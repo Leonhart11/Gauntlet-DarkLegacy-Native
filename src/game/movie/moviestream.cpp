@@ -12,7 +12,7 @@
 #include "game/ps2/fakelib.h"
 #include "game/sys/ml_mem.h"
 #include "game/audio/adstream.h"
-#include "game/audio/soundmgr.h"
+#include "game/audio/dcs_ps2.h"
 
 extern "C" {
 #undef NULL

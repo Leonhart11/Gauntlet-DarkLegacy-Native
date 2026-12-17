@@ -6,7 +6,7 @@
 #include "game/mb/mb_main.h"
 #include "game/pb/pbutils.h"
 #include "game/g3d/gcontrolpads.h"
-#include "game/audio/soundmgr.h"
+#include "game/audio/dcs_ps2.h"
 #include "game/game/controls.h"
 #include "game/game/gamemain.h"
 

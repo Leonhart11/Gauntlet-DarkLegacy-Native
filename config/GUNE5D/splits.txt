@@ -59,7 +59,7 @@ game/ui/attract.c:
 	.sbss       start:0x803441F0 end:0x803442A0
 	.sdata2     start:0x80345860 end:0x80345930
 
-game/audio/sndfx.c:
+game/audio/audio.c:
 	extab       start:0x800056F0 end:0x80005838
 	extabindex  start:0x80008AB8 end:0x80008CA4
 	.text       start:0x8001516C end:0x800183FC
@@ -181,7 +181,7 @@ game/enemy/critter.c:
 game/sys/dbmodes.c:
 	.text       start:0x80042394 end:0x8004239C
 
-game/audio/soundmgr.c:
+game/audio/dcs_ps2.c:
 	extab       start:0x80005F30 end:0x80005FF8
 	extabindex  start:0x80009718 end:0x80009844
 	.text       start:0x8004239C end:0x800433EC

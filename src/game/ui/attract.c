@@ -13,7 +13,7 @@
 #include "game/mb/mb_blit.h"
 #include "game/pb/pb_texture.h"
 #include "game/pb/pb_objregs.h"
-#include "game/audio/sndfx.h"
+#include "game/audio/audio.h"
 #include "game/sound/sounds.h"
 #include "game/world/glue.h"
 #include "game/world/newcam.h"

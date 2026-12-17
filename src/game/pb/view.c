@@ -122,7 +122,7 @@ typedef struct DiagTexDef {
 } DiagTexDef;               /* 0x10 */
 
 /* ---- data ---- */
-/* audio/sndfx.c. game/audio/sndfx.h is not included: its prototypes
+/* audio/audio.c. game/audio/audio.h is not included: its prototypes
  * conflict with the ones below (AudioSetMode, sndFxStartVoice, ...). */
 extern s32 sAudioQueBusy;
 extern s32 sAudioMute;
@@ -130,7 +130,7 @@ extern s32 sAudioMute;
 /* ---- functions ---- */
 extern int strlen(const char* s);
 extern int printf(const char* fmt, ...);
-/* audio/sndfx.c, with this file's own argument types. */
+/* audio/audio.c, with this file's own argument types. */
 extern void audio_init(void);
 extern void AudioGameVolume(void);
 extern void AudioClearTracks(void);
@@ -246,8 +246,8 @@ static s32 gDiag_D58;
 static f32 gDiag_D5C;
 static u16 gDiag_D60;
 
-/* The sound tables of audatps2.rom, as loaded by sndfx.c AudioLoadRom.
- * Local copies of the game/audio/sndfx.h records: SndSlots = SndPart,
+/* The sound tables of audatps2.rom, as loaded by audio.c AudioLoadRom.
+ * Local copies of the game/audio/audio.h records: SndSlots = SndPart,
  * AudioRomMode = SndMode, AudioSubEntry = SndBank, VoiceRec = SndSound,
  * AudioBankTable = SndHeader. */
 typedef struct SndSlots {
@@ -288,7 +288,7 @@ typedef struct AudioBankTable {
     AudioSubEntry* subs;
     VoiceRec* voices;
 } AudioBankTable;
-/* audio/sndfx.c; see above. */
+/* audio/audio.c; see above. */
 extern AudioBankTable* sAudioBankTable;
 
 

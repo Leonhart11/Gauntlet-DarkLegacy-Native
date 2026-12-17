@@ -1,12 +1,12 @@
 #include "game/g3d/sndvoice.h"
-#include "game/audio/soundmgr.h"
+#include "game/audio/dcs_ps2.h"
 #include "game/audio/bank.h"
 #include "game/audio/dcs.h"
 #include "game/audio/adstream.h"
 #include "game/game/controls.h"
 
 /*
- * game/audio/soundmgr.c: .text 0x8004239C-0x800433EC (27 functions).
+ * game/audio/dcs_ps2.c: .text 0x8004239C-0x800433EC (27 functions).
  *
  * Client of the DCS sound driver: each aud_* call fills the 32-byte block sIn,
  * calls dcsHandleRequest(cmd, sIn, sOut) and returns from sOut. Command
@@ -16,7 +16,7 @@
  * DEBUGIO.OBJ do, between DBMODES and DYNGRID. Functions take the DCS_PS2.OBJ
  * names: the main run is that list in reverse (aud_stream_put_buffer ..
  * aud_init, mput_flush, mput_reset), matched by the request each one sends
- * (dcs.c) and the "aud_load_bank"/"aud_stream_stop" strings of its sndfx.c
+ * (dcs.c) and the "aud_load_bank"/"aud_stream_stop" strings of its audio.c
  * callers; stream_playing/set_stream_* lead the unit. Data names by use and
  * Xbox data order (disable_iop, block_reent, _mresp[32], _mresp_z, _mbuf_z,
  * rpc_string). sndCmdB, sndCmd18 and the sndTest* functions have no proven
