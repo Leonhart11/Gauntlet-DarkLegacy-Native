@@ -1461,7 +1461,6 @@ s32 CheckSpecials(s32 player, u32 buttons) {
     u32 i;
     s32 step;
     s32 result;
-    u8 unused[4];
 
     states = (ComboState *)SpecialMoves[player];
     result = 0;
@@ -1472,16 +1471,15 @@ s32 CheckSpecials(s32 player, u32 buttons) {
 
         while (1) {
             u32 mask;
-            s32 any;
-            s32 none;
+            s32 flags[2]; /* [0]: mask bit 0x8000 (any), [1]: bit 0x4000 (none) */
             u32 m;
             ComboStep *cs;
 
             step = s->step;
             cs = &combo->steps[step];
             mask = cs->mask;
-            any = (mask & 0x8000) ? 1 : 0;
-            none = (mask & 0x4000) ? 1 : 0;
+            flags[0] = (mask & 0x8000) ? 1 : 0;
+            flags[1] = (mask & 0x4000) ? 1 : 0;
             m = mask & ~0x8000;
 
             if (step >= 16) {
@@ -1489,7 +1487,7 @@ s32 CheckSpecials(s32 player, u32 buttons) {
             }
             if (m == 0xFFF) {
                 result = combo->result;
-            } else if (input == m || (any && (input & m)) || (none && !(input & m))) {
+            } else if (input == m || (flags[0] && (input & m)) || (flags[1] && !(input & m))) {
                 s32 *hold = &combo->steps[step].hold;
                 if (*hold == -1) {
                     result = combo->result;

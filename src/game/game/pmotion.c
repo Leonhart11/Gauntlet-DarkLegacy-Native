@@ -111,20 +111,17 @@ void get_player_pos(s32 playerIdx, s32 mode) {
     f32 pos2[3];
     f32 pos[3];
     f32 resultPos[3];
-    u8 unused_74[12];
+    f32 sincos[2];
+    u8 unused_74[4];
     f32 mat[16];
     s32 resultItem = -1;
-    u8 unused_8[8];
+    f32 offset[2];
     s32 i;
     s32 n;
     Player* p;
     s32 partner = -1;
     s32 found = -1;
     Player* other;
-    f32 sx;
-    f32 sz;
-    f32 s;
-    f32 c;
     f32 ang;
     f32 y;
     f64 halfR;
@@ -171,15 +168,15 @@ void get_player_pos(s32 playerIdx, s32 mode) {
             pos[0] = o->effectpos[0];
             pos[1] = o->effectpos[1];
             pos[2] = o->effectpos[2];
-            sx = r * (new_offset_start[playerIdx][0] - new_offset_start[i][0]);
-            sz = r * (new_offset_start[playerIdx][1] - new_offset_start[i][1]);
+            offset[0] = r * (new_offset_start[playerIdx][0] - new_offset_start[i][0]);
+            offset[1] = r * (new_offset_start[playerIdx][1] - new_offset_start[i][1]);
             ang = gStartTransmitter != NULL ? gStartTransmitter->pyr[1] : 0.0;
-            s = sin(ang);
-            c = cos(ang);
-            pos[0] += sx * c + sz * s;
-            c = cos(ang);
-            s = sin(ang);
-            pos[2] += -sx * s + sz * c;
+            sincos[0] = sin(ang);
+            sincos[1] = cos(ang);
+            pos[0] += offset[0] * sincos[1] + offset[1] * sincos[0];
+            sincos[1] = cos(ang);
+            sincos[0] = sin(ang);
+            pos[2] += -offset[0] * sincos[0] + offset[1] * sincos[1];
             if (try_location(o, p, pos, resultPos, &resultItem, 1) != 0) {
                 found = i;
             } else if (mode == 2) {
@@ -226,14 +223,17 @@ void get_player_pos(s32 playerIdx, s32 mode) {
             p->angles[0] = other->angles[0];
             p->angles[1] = other->angles[1];
             p->angles[2] = other->angles[2];
-            c = 0.5 + other->col_radius;
+            /* GUESS: the radius reuses sincos[1]; a separate local changes the
+             * float register order, and sx/sz, s/c as arrays is what removes
+             * the pad. */
+            sincos[1] = 0.5 + other->col_radius;
             k = 0;
             do {
                 pos[0] = other->effectpos[0];
                 pos[1] = other->effectpos[1];
                 pos[2] = other->effectpos[2];
-                pos[0] += c * new_offset[k][0];
-                pos[2] += c * new_offset[k][1];
+                pos[0] += sincos[1] * new_offset[k][0];
+                pos[2] += sincos[1] * new_offset[k][1];
                 if (try_location(other, p, pos, resultPos, &resultItem, 1) != 0) {
                     found = i;
                     break;

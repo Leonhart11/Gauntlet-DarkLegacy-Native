@@ -3526,10 +3526,9 @@ void ProcessEffects(void)
     f32 pos[3];
     f32 delta[3];
     f32 dir[3];
-    f32 unused0;
-    f32 hitpos[3];
-    f32 unused1[2];
-    f32 bosspos[3];
+    f32 hitpos[4];
+    f32 unused1[1];
+    f32 bosspos[4];
     f32 unused2[3];
     f32 radius;
     f32 remaining;

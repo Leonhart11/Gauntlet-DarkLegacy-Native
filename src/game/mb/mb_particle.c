@@ -456,10 +456,9 @@ s32 MBDrawPsys(mbnode* node, void* arg) {
     s32 age_bits, dir_bits, shiftDA;
     s32 plsum;
     s32 over;
-    u32 color;
-    u32 cmask;
     PsysPParm* list;
-    u8 pad[12];
+    u32 color[2]; /* [0]: packed RGBA, [1]: mask of the channels animated per particle */
+    u8 pad[4];
     f32 pos[4];
     PsysPParm slots[5];
     PsysPPosFunc ppfn;
@@ -784,8 +783,8 @@ phaseD:
         f32 plf = (f32)(u32)p->p_life;
         u32 e8;
         u16* wrapStop;
-        color = 0xFFFFFFFF;
-        cmask = 0;
+        color[0] = 0xFFFFFFFF;
+        color[1] = 0;
         page = (f32)(u32)p->p_newest_age;
         cursor = newest = p->p_newest_ptr;
         if (oldest <= newest) {
@@ -808,12 +807,12 @@ phaseD:
                     sl->next = list;
                     list = sl;
                     if (sl <= &slots[3]) {
-                        cmask = cmask | (0xFF << (sl - slots) * 8);
+                        color[1] = color[1] | (0xFF << (sl - slots) * 8);
                     }
                 }
                 src--;
             } while (sl-- != &slots[0]);
-            color = (s32)(p->p_parms[0].k.life_value) |
+            color[0] = (s32)(p->p_parms[0].k.life_value) |
                     ((s32)(p->p_parms[1].k.life_value) << 8) |
                     ((s32)(p->p_parms[2].k.life_value) << 16) |
                     ((s32)(p->p_parms[3].k.life_value) << 24);
@@ -850,7 +849,7 @@ phaseD:
                     PsysParm* src = &p->p_parms[4];
                     sl = &slots[4];
                     plf = 65536.0f;
-                    cmask = 0;
+                    color[1] = 0;
                     list = NULL;
                     do {
                         if (src->k.fade_anim == 0) {
@@ -861,12 +860,12 @@ phaseD:
                             sl->next = list;
                             list = sl;
                             if (sl <= &slots[3]) {
-                                cmask = cmask | (0xFF << (sl - slots) * 8);
+                                color[1] = color[1] | (0xFF << (sl - slots) * 8);
                             }
                         }
                         src--;
                     } while (sl-- != &slots[0]);
-                    color = (s32)(p->p_parms[0].k.fade_value) |
+                    color[0] = (s32)(p->p_parms[0].k.fade_value) |
                             ((s32)(p->p_parms[1].k.fade_value) << 8) |
                             ((s32)(p->p_parms[2].k.fade_value) << 16) |
                             ((s32)(p->p_parms[3].k.fade_value) << 24);
@@ -880,11 +879,11 @@ phaseD:
                 SetViewportHeight(gVpScaleY);
                 {
                     sl = list;
-                    if (cmask != 0) {
-                        color = color & ~cmask;
+                    if (color[1] != 0) {
+                        color[0] = color[0] & ~color[1];
                         while (sl != NULL && sl <= &slots[3]) {
                             s32 v = (s32)(sl->slope * page + sl->start);
-                            color = color | (v << (sl - slots) * 8);
+                            color[0] = color[0] | (v << (sl - slots) * 8);
                             sl = sl->next;
                         }
                     }
@@ -897,7 +896,7 @@ phaseD:
                                 pi->psi.ranges[4].scale;
                     sz = sz * node->scale[1];
                     p->p_nactive = p->p_nactive + 1;
-                    DrawPsysSub(pos, color, p->p_texidx, texw, texh, sz);
+                    DrawPsysSub(pos, color[0], p->p_texidx, texw, texh, sz);
                 }
                 cursor -= 1;
                 if (cursor == wrapStop) {

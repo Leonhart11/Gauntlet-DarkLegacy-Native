@@ -130,14 +130,50 @@ static inline MapPos *GetMapPos(s32 i) {
 
 static inline MapPos *GetStartPos(void) {
     MapPosList *list = (MapPosList *)gCurLevel->mapdata;
-    return list != NULL ? &list->start : NULL;
+    MapPos *ret = list != NULL ? &list->start : NULL;
+    return ret;
 }
 
+
+static inline s32 GoodWizSpeechRank(s32 boss, s32 rank) {
+    s32 id;
+
+    switch (boss) {
+    case 0x22:
+    case 0x23:
+    case 0x24:
+    case 0x25:
+    case 0x26:
+    case 0x27:
+    case 0x28:
+    case 0x29:
+        if (rank == 0) {
+            id = 0x9B;
+        } else if (rank == 1) {
+            id = 0x9C;
+        } else if (rank == 2) {
+            id = 0x9D;
+        } else {
+            id = 0x9E;
+        }
+        break;
+    case 0x2A:
+        if (all_rune_stones != 0) {
+            id = 0xA0;
+        } else {
+            id = 0xA1;
+        }
+        break;
+    default:
+        id = -1;
+        break;
+    }
+    return id;
+}
 
 void DoGoodWizard(void) {
     AuxScene *menu = (AuxScene *)sMapBuf;
     f32 pos[3];
-    s32 unused[2];
     s32 mask;
     s32 rank;
     s32 mask2;
@@ -318,36 +354,7 @@ void DoGoodWizard(void) {
         good_wiz_speech_frame += gFrameTicks;
         if (line >= 0) {
             time = good_wiz_speech_frame >> 1;
-            switch (gBossType) {
-            case 0x22:
-            case 0x23:
-            case 0x24:
-            case 0x25:
-            case 0x26:
-            case 0x27:
-            case 0x28:
-            case 0x29:
-                if (rank == 0) {
-                    id = 0x9B;
-                } else if (rank == 1) {
-                    id = 0x9C;
-                } else if (rank == 2) {
-                    id = 0x9D;
-                } else {
-                    id = 0x9E;
-                }
-                break;
-            case 0x2A:
-                if (all_rune_stones != 0) {
-                    id = 0xA0;
-                } else {
-                    id = 0xA1;
-                }
-                break;
-            default:
-                id = -1;
-                break;
-            }
+            id = GoodWizSpeechRank(gBossType, rank);
             if (id >= 0) {
                 r = CaptionText(-1, id, line, time, 0x10);
                 if (r > 0) {
@@ -729,13 +736,16 @@ s32 CaptionTextSub(char *str, s32 font, s32 height, s32 y, f32 scale)
   return done;
 }
 
+static inline s32 ClampInt(s32 v, s32 lo, s32 hi) {
+    return v < lo ? lo : (v > hi ? hi : v);
+}
+
 s32 do_mapscreen(s32 noMap) {
     s32 done = 1;
     s32 i;
     MapPos *pos;
     s32 t;
     s32 tex;
-    u8 unused[4];
 
     switch (map_load_state) {
     case 0:
@@ -796,7 +806,7 @@ s32 do_mapscreen(s32 noMap) {
                     done = 0;
                 }
                 map_fade_alpha = t * 4;
-                map_fade_alpha = map_fade_alpha < 0 ? 0 : (map_fade_alpha > 255 ? 255 : map_fade_alpha);
+                map_fade_alpha = ClampInt(map_fade_alpha, 0, 255);
                 MBBlitSetAlpha(map_route_blit, map_fade_alpha);
                 for (i = 0; i < 4; i++) {
                     MBBlitSetAlpha(sBlit50[i], 255 - map_fade_alpha);
@@ -837,7 +847,6 @@ s32 init_mapscreen(s32 loadTime, s32 noMap) {
     s32 ret;
     s32 id;
     MapPos *pos;
-    u8 unused[4];
 
     AudioEmptyCb2();
     MapMusicStart();

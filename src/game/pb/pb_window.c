@@ -200,15 +200,31 @@ void pbUpdateMatricies(void)
     mat44Mult(w->world_clip, w->clipport, w->world_npc);
 }
 
+/* debugShrink's window scaling without its clip part (name not recovered) */
+static inline void shrinkRect(f32* l, f32* r, f32* t, f32* b)
+{
+    PBGLOBAL* g = gWinGlobals;
+    PBWINDEBUG* d = gWinDebug;
+    f32 s2, s1;
+    if (d->enable != 0) {
+        s1 = (f32) (0.5 * (1.0 - (double) d->win_scrn_scale));
+        if (0.0 != (double) d->win_scrn_scale) {
+            s2 = 1.0f - s1;
+            *l = (f32) ((PBSCREEN*) g->frame_p)->w * s1;
+            *r = (f32) ((PBSCREEN*) g->frame_p)->w * s2;
+            *t = (f32) ((PBSCREEN*) g->frame_p)->h * s1;
+            *b = (f32) ((PBSCREEN*) g->frame_p)->h * s2;
+        }
+    }
+}
+
 /* 0x800C838C: debug window scissor override */
 static void debugScissor(u32* p)
 {
     PBGLOBAL* g = gWinGlobals;
     s32 mode;
     int x0, x1, y0, y1;
-    f32 s1, s2;
     f32 fx0, fx1, fy0, fy1;
-    u8 unused[8];
 
     mode = gWinDebug->enable;
     if (mode != 0) {
@@ -219,16 +235,7 @@ static void debugScissor(u32* p)
             y1 = ((PBSCREEN*) g->frame_p)->h;
         } else {
             if (gWinDebug->win_scrn_scale) {
-                if (mode != 0) {
-                    s1 = (f32) (0.5 * (1.0 - (double) gWinDebug->win_scrn_scale));
-                    if (0.0 != (double) gWinDebug->win_scrn_scale) {
-                        s2 = 1.0f - s1;
-                        fx0 = (f32) ((PBSCREEN*) g->frame_p)->w * s1;
-                        fx1 = (f32) ((PBSCREEN*) g->frame_p)->w * s2;
-                        fy0 = (f32) ((PBSCREEN*) g->frame_p)->h * s1;
-                        fy1 = (f32) ((PBSCREEN*) g->frame_p)->h * s2;
-                    }
-                }
+                shrinkRect(&fx0, &fx1, &fy0, &fy1);
                 x0 = (s32) fx0;
                 x1 = (s32) fx1;
                 y0 = (s32) fy0;
@@ -702,6 +709,11 @@ static inline f32 pbAtan2Ordered(f32 x, f32 z)
     return atan2(x, z);
 }
 
+static inline f32 pbAtanf(f32 x)
+{
+    return atan(x);
+}
+
 /* needs opt_common_subs off: without it pbCameraUpdate keeps cwin_p+72/+76 in a register (lfsu) for the cam_pitch/cam_yaw scaling, computes fx+fz into f1 plus an fmr, and moves the volatile y slot from 16(r1) to 20(r1) ; no pragma-free source found */
 #pragma opt_common_subs off
 /* 0x800C9448: positional light packets + camera pitch/yaw */
@@ -717,7 +729,6 @@ void pbCameraUpdate(u32 *pkt)
     f32 fz, fx;
     double scale;
     volatile float y;
-    u8 pad1[4]; /* frame space: removing it fails the build */
 
     count = 0;
     ri = 0;
@@ -749,7 +760,7 @@ void pbCameraUpdate(u32 *pkt)
         y = (float) (one * (0.5 * gg * (3.0 - gg * gg * one)));
         one = y;
     }
-    g->cwin_p->cam_pitch = atan(g->cwin_p->cam_look[1] / one);
+    g->cwin_p->cam_pitch = pbAtanf(g->cwin_p->cam_look[1] / one);
     g->cwin_p->cam_yaw = pbAtan2Ordered(g->cwin_p->cam_look[0], g->cwin_p->cam_look[2]);
     scale = 0.31830988614222805;
     one = g->cwin_p->cam_pitch;

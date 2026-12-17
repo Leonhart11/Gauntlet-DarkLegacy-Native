@@ -579,6 +579,7 @@ s32 dcsBankUnload(u32* params) {
 /* 0x800D2A68 */
 static inline s32 findFreeSample(void) {
     s32 i;
+    s32 ret;
 
     if (dcsFreeSampleHint >= 0x800) {
         return -1;
@@ -588,7 +589,8 @@ static inline s32 findFreeSample(void) {
             return -1;
         }
     }
-    return i;
+    ret = i;
+    return ret;
 }
 
 s32 dcsReadVags(FileBuf* file, BankHeader* hdr) {
@@ -600,7 +602,6 @@ s32 dcsReadVags(FileBuf* file, BankHeader* hdr) {
     s32 alloc;
     s32 size;
     u8 buf[0x30];
-    u8 pad[4];
 
     err = 0;
     start = 0;
