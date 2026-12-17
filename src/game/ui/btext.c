@@ -441,34 +441,14 @@ s32 DrawStringTextMulti(s32 x, s32 y, s32 spacing, s32 size, s32 color, s32 id) 
     return y;
 }
 
-s32 ScrollTextListNum(s32 scroll, s32 list) {
+/* Names by Xbox BTEXT.OBJ body and size: ScrollTextListMax (0x15) returns a list's item
+ * count, ScrollTextListNum (0x5A) the line count of an item's message, and
+ * GetScrollListMsg (0x39) an item's message index (inlined here on GC). */
+s32 ScrollTextListMax(s32 scroll, s32 list) {
     return gScrollMsgList[scroll].lists[list].count;
 }
 
-/* `unused` is not read; options.c passes general_hint_num++ there. GUESS: that
- * the original declared it: options.c builds the same with a 3-argument call
- * (the r6 load is the increment's temporary either way), so the build can't tell. */
-s32 GetScrollListMsg(s32 scroll, s32 list, s32 item, s32 unused) {
-    BTextPoolView *base = (BTextPoolView *)font_info;
-    u8 *e;
-    ListEnt *r;
-    s32 idx;
-
-    e = (u8 *)&base->stringList;
-    if (scroll >= 0) {
-        e = (u8 *)font_info + scroll * sizeof(StrList);
-        e += 0x838;
-    }
-    r = &((StrList *)e)->lists[list];
-    if (item >= r->count) {
-        idx = -1;
-    } else {
-        idx = ((StrList *)e)->listOff[r->first + item];
-    }
-    return base->scrollLists[scroll].msgs[idx].count;
-}
-
-static inline s32 getIndex(BTextPoolView *base, s32 scroll, s32 list, s32 item) {
+static inline s32 GetScrollListMsg(BTextPoolView *base, s32 scroll, s32 list, s32 item) {
     u8 *e = (u8 *)&base->stringList;
     ListEnt *r;
     s32 idx;
@@ -486,13 +466,22 @@ static inline s32 getIndex(BTextPoolView *base, s32 scroll, s32 list, s32 item) 
     return idx;
 }
 
+/* `unused` is not read; options.c passes general_hint_num++ there. GUESS: that
+ * the original declared it: options.c builds the same with a 3-argument call
+ * (the r6 load is the increment's temporary either way), so the build can't tell. */
+s32 ScrollTextListNum(s32 scroll, s32 list, s32 item, s32 unused) {
+    BTextPoolView *base = (BTextPoolView *)font_info;
+    s32 idx = GetScrollListMsg(base, scroll, list, item);
+    return base->scrollLists[scroll].msgs[idx].count;
+}
+
 static inline BTextPoolView *getSlot(BTextPoolView *base, s32 i) {
     return (BTextPoolView *)((u8 *)base + i * sizeof(StrList));
 }
 
 void DrawScrollListText(s32 scroll, s32 x, s32 y, s32 spacing, s32 font, s32 color, s32 list, s32 item, s32 line) {
     BTextPoolView *base = (BTextPoolView *)font_info;
-    s32 idx = getIndex(base, scroll, list, item);
+    s32 idx = GetScrollListMsg(base, scroll, list, item);
     s32 pad[2];
 
     if (y < 0) {

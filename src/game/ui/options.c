@@ -996,26 +996,26 @@ s32 DoOptions(void) {
         case 0x27:
             next_general_hint(1);
             ((OPTMENU *)(data + 0x1BF0))->title = "A Hint for You";
-            ScrollTextListNum(1, 3);
+            ScrollTextListMax(1, 3);
             start_optmenu((OPTMENU *)(data + 0x1BF0), player);
             break;
         case 0x28:
             next_boss_hint(1);
             ((OPTMENU *)(data + 0x1BF0))->title = GetScrollText(1, 0xC, boss_hint_index, NULL);
-            ScrollTextListNum(1, 0);
+            ScrollTextListMax(1, 0);
             start_optmenu((OPTMENU *)(data + 0x1BF0), player);
             break;
         case 0x29:
             next_legend_hint(1);
             ((OPTMENU *)(data + 0x1BF0))->title = GetScrollText(1, 0x28, legend_hint_index, NULL);
-            ScrollTextListNum(1, 2);
+            ScrollTextListMax(1, 2);
             start_optmenu((OPTMENU *)(data + 0x1BF0), player);
             break;
         case 0x2A:
             next_rune_hint(1);
             ((OPTMENU *)(data + 0x1BF0))->title =
                 GetScrollText(1, 0x1B, ((s32 *)(data + 0x1CD8))[rune_hint_index] - 1, NULL);
-            ScrollTextListNum(1, 1);
+            ScrollTextListMax(1, 1);
             start_optmenu((OPTMENU *)(data + 0x1BF0), player);
             break;
         case -2:
@@ -2203,7 +2203,7 @@ void next_general_hint(s32 advance) {
             general_hint_num = -1;
             general_hint_index--;
         }
-        count = GetScrollListMsg(1, 3, general_hint_index, general_hint_num++);
+        count = ScrollTextListNum(1, 3, general_hint_index, general_hint_num++);
         if (general_hint_num < count) {
             return;
         }
