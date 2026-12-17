@@ -24,6 +24,7 @@
 #include "game/world/newcam.h"
 #include "game/world/gauntworld.h"
 #include "game/world/items.h"
+#include "game/ui/options.h"
 /* game/world/tower.c (Xbox TOWER.OBJ), .text 0x800A18E8-0x800A4870: the tower hub and
  * Sumner's speeches. */
 
@@ -92,9 +93,6 @@ s32 sumnerCheckLevelUp(void);
 void SumnerDoSpeech(void);
 void SumnerSpeechEnd(void);
 void TowerCheckMessages(s32);
-/* ui/options.c HintMenu(s32); the original calls it with no argument (r3 left as is),
- * so this file keeps its own declaration and does not include game/ui/options.h. */
-void HintMenu();
 
 
 void TowerInit(void) {
@@ -1585,7 +1583,7 @@ s32 SumnerAnimate(s32 wobj) {
     if (gGameTime < sumner_hint_time) {
         return 0;
     }
-    HintMenu();
+    HintMenu(wobj); /* r3 still holds wobj here; no instruction sets it */
     sumner_hint_time = 0.0f;
     return 1;
 }
