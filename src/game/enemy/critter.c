@@ -1,12 +1,13 @@
-/* game/enemy/critter.c: 0x80034cfc-0x80042394, merged from 82 single-function units.
+/* game/enemy/critter.c: .text 0x80034CFC-0x80042394, 85 functions.
  *
- * Built with cflags_demo + `-inline auto,deferred` (the sabishii draft flags).  With deferred
- * code generation the functions are emitted in reverse source order, so the functions
- * below appear last-address-first, after the shared types/declarations/BSS definitions.
- * Per-function pragmas are inert under deferred compilation and have been dropped.
+ * Built with cflags_demo + `-inline auto,deferred` (configure.py).  With deferred
+ * code generation the functions are emitted in reverse source order, so the
+ * functions below appear last-address-first.
  *
- * State: all functions byte-identical.  CritterSetDifficulty/ReleasePlayer are
- * plain statics on purpose: compiled early they pool 4.5f/-0.1f in the original order, and mwld strips them.
+ * CritterSetDifficulty and CritterReleasePlayer are plain statics on purpose:
+ * compiled early they pool 4.5f/-0.1f in the original order, and mwld strips
+ * them (making either `static inline`, or deleting CritterReleasePlayer,
+ * fails the build).
  */
 #include "common.h"
 #include "game/world/items.h"
@@ -35,16 +36,16 @@
 #include "game/ui/message.h"
 #include "game/game/gamemain.h"
 #include "game/crt/vsprintf.h"
-/* This file declared gGameTime volatile. CritterTimedSlotActive,
- * CritterNoHitSub, CritterFindMoveType, CritterSetFxHitTime and
- * CritterBossAI read it through a volatile lvalue: plain reads schedule
- * differently. */
+/* CritterTimedSlotActive, CritterNoHitSub, CritterFindMoveType,
+ * CritterSetFxHitTime and CritterBossAI read gGameTime through a volatile
+ * cast at the marked sites: a plain read there changes the code. */
 #include "game/game/gamedefs.h"
 #include "game/enemy/critter.h"
 #include "game/sfx/sfx.h"
 #include "game/enemy/enemy.h"
 #include "game/mbobject.h"
-/* ---- from game/ml_mem.h ---- */
+/* MLFILE, a copy of include/game/sys/ml_mem.h's: this file cannot include
+ * that header (see the note at AllocFile). */
 #ifndef GAME_ML_MEM_H
 #define GAME_ML_MEM_H
 
@@ -60,10 +61,8 @@ enum FileCmds {
     FILE_READING = 1
 };
 
-/* Xbox fileinfo field names and types, checked against StartFileRead's
- * stores and do_threaded_io's loads. The callback at +0 is only stored on
- * GC; keep the existing opaque callback API pending shared declaration
- * recovery, rather than claiming the Xbox function-pointer signature here. */
+/* Xbox struct fileinfo (misc.h, 0x12C).  Xbox types `complete` as
+ * void (*)(struct fileinfo *); GC only stores it (ml_mem.c StartFileRead). */
 typedef struct fileinfo {
     /* 0x000 */ void* complete;
     /* 0x004 */ char* destbuf;
@@ -77,219 +76,141 @@ typedef struct fileinfo {
     /* 0x120 */ int compressed;
     /* 0x124 */ char* comp_buff;
     /* 0x128 */ int decomp_size;
-} MLFILE; /* 0x12C */
+} MLFILE; /* size 0x12C */
 
 #endif
 
-/* ---- end game/ml_mem.h ---- */
 #include "game/game/player.h"
 
-/* auto/text_80034F60.c: CritterCollideItems from sabishii-bit's draft of CritterCollideItems (game/enemy/critter.c): their file with the other functions removed, names mapped to this project's symbols. */
 /*
- * critter.c -- GCN CRITTER.OBJ.
- *
- * The critter behavior/load object between CONTROLS.OBJ and the sound-manager
- * object.  Critters are the large, scripted, multi-part creatures (golems,
- * bosses, generals) distinct from the swarm-style Enemy record.
- *
- * Bodies are transcribed from the GC (GUNE5D) DOL asm (tools/gdl/fnasm.py) with
- * Ghidra structure hints; function names are recovered from the Xbox
- * CRITTER.OBJ roster where cross-version behavior makes the mapping clear.
- * Deferred compilation plus definition order reproduces the native BSS
- * layout and pooled addressing. Physical source order is reconstructed,
- * not authenticated by an original GC source listing.
- * Every target function now has a translated body; remaining work is compiler
- * matching and replacing raw field offsets with recovered structures.
- *
- * .text       0x80034CFC..0x80042394
- * .rodata     0x801120E0..0x80112360
- * .data       0x8011AEA0..0x8011AF44
- * extab       0x80005CE0..0x80005F30
- * extabindex  0x800093A0..0x80009718
+ * critter.c: Xbox CRITTER.OBJ.  Every GC function name but
+ * CritterMoveNodeColSub appears in the Xbox CRITTER.OBJ function list
+ * (research/xbox_symbols/functions_by_module.txt).  In the GC link order it
+ * sits between controls.c and dbmodes.c (config/GUNE5D/splits.txt).
  */
 
 #define offsetof(type, memb) ((u32) & ((type*)0)->memb)
 
 
-/* -- atreeheader (misc.h, 0x38): the per-model animation-tree header that
- *    CritterPackedType.atree points at.  game/sfx/sfx.h already forward-
- *    declares `struct atreeheader` (it types EffectHeader.atree) but never
- *    completes it, so the body is completed here, in the only TU that reaches
- *    into it.  GC-VERIFIED: CritterInitColnodes calls
- *    AtreeFindNodeIdx(atc+0xC, atc+0x10, name, 0x10) -- a find-node-by-name
- *    over a nodeinfo array of numnodes entries -- which pins nodeinfo@0x0C
- *    (pointer, lwz) and numnodes@0x10 (s32, lwz).  The remaining fields are
- *    Xbox-PDB reference only and are unreferenced by this TU. -- */
+/* Xbox struct atreeheader (misc.h, 0x38), the type of CritterHeader.atreehdr.
+ * game/sfx/sfx.h only forward-declares it; pb_diag.c has its own copy.  This
+ * file reads nodeinfo and numnodes (AtreeFindNodeIdx). */
 struct atreeheader {
-    void *seq;               /* 0x00 atreeseq* sequence table  (PDB ref)   */
-    void *animheader;        /* 0x04                           (PDB ref)   */
-    void *oanimheader;       /* 0x08                           (PDB ref)   */
-    void *nodeinfo;          /* 0x0C GC-verified: AtreeFindNodeIdx arg 0   */
-    s32 numnodes;            /* 0x10 GC-verified: AtreeFindNodeIdx arg 1   */
-    s32 numseqs;             /* 0x14                           (PDB ref)   */
-    char prefix[30];         /* 0x18                           (PDB ref)   */
-    s16 model;               /* 0x36                           (PDB ref)   */
+    void *seq;               /* 0x00 */
+    void *animheader;        /* 0x04 */
+    void *oanimheader;       /* 0x08 */
+    void *nodeinfo;          /* 0x0C AtreeFindNodeIdx argument 1 */
+    s32 numnodes;            /* 0x10 AtreeFindNodeIdx argument 2 */
+    s32 numseqs;             /* 0x14 */
+    char prefix[30];         /* 0x18 */
+    s16 model;               /* 0x36 */
 };                           /* size 0x38 */
 
-/* -- CritterDamageDef (0x50): the file->damage[] action-descriptor record,
- *    a type-tagged union read by CritterFirePlayerCollide/
- *    CritterNodePlayerCollide/CritterDamagePlayer (ray and melee damage
- *    delivery) and by CritterDoTexmodNode/CritterDoSfx's switch(desc->type)
- *    (visual/sound payload playback for the same table).  This reconciles
- *    two earlier partial reconstructions that disagreed at 0x2C ("damage" in
- *    one, "damageRadius" in the other, flagged 2026-08-30): three independent
- *    consumers (CritterDamagePlayer, CritterNodePlayerCollide, and
- *    CritterDoTexmodNode's coin-spawn path) all compute
- *    `field * gCurLevel->0xBC`, the project's standard damage-scale formula,
- *    from this offset -- "damage" is correct, "damageRadius" described only
- *    its secondary reuse as a node-collide proximity radius in
- *    CritterNodePlayerCollide.  flags@0x04/damage@0x2C/sfx@0x42 are the
- *    pre-existing, already-matched typed member names and keep their exact
- *    offset+type so CritterDamagePlayer's codegen is unaffected; every other
- *    field is new evidence from the CritterInitHeader swap loop plus its
- *    downstream readers (CritterFirePlayerCollide, CritterNodePlayerCollide,
- *    CritterDoTexmodNode, CritterDoSfx, CritterInitColnodes's
- *    ColDescriptor.sfxIndex indirection). -- */
+/* CritterDamageDef (Xbox crit_damage, 0x50): one DAMG record, file->damage[]. */
 typedef struct CritterDamageDef {
-    s16 type;                /* 0x00 switch(desc->type) discriminant in CritterDoTexmodNode */
+    s16 type;                /* 0x00 Xbox CRIT_DMG_*: 0 NODE, 1 FIREBALL, 4 CONE,
+                              * 7 GRAB, 9 SPEWCOINS ... (CritterDoDamage's switch) */
     s16 flags;       /* 0x02 bit tests: 0x4000/0x1000/0x2000/0x800/0x40/8/4/1 */
-    u32 dmgtype;               /* 0x04 OR'd into damage_player's mode flags; also read as
-                               * a DMG_TYPE-tagged bitfield (0x00020000/0x04000000) in
-                               * CritterDoTexmodNode */
-    f32 hitrad;             /* 0x08 hit cylinder radius (scaled by mbnode/body scale) */
-    f32 radius;         /* 0x0C max fire distance / ray-collide extent   */
-    f32 minrad;          /* 0x10 min fire distance   */
+    u32 dmgtype;               /* 0x04 DMG_* flags passed to damage_player and the
+                               * effect (DMG_ARROW, DMG_STICKY tested in
+                               * CritterDoTexmodNode) */
+    f32 hitrad;             /* 0x08 player hit radius; effect physics radius (x node scale) */
+    f32 radius;         /* 0x0C reach: fire max distance, effect damage radius */
+    f32 minrad;          /* 0x10 fire min distance */
     f32 angle;                    /* 0x14 fire direction yaw offset */
-    f32 arc;                     /* 0x18 Effects[].mindp min dot-product/cosine threshold
-                                     * (also acosf'd directly at one CritterDoTexmodNode site) */
+    f32 arc;                     /* 0x18 Effects[].mindp cosine; CritterDoDamage's
+                                     * SPEWCOINS case passes acosf(arc) */
     f32 pitch;                    /* 0x1C fire direction pitch offset */
-    f32 offset[3];                  /* 0x20 muzzle/node offset (MulVecMat3 input) */
-    f32 amount;                       /* 0x2C damage amount, x gCurLevel->0xBC (see banner);
-                                        * reused directly as a node-collide radius by
-                                        * CritterNodePlayerCollide */
-    f32 speed_min;                       /* 0x30 CritterDoTexmodNode coin-spawn speed lerp lo */
-    f32 speed_max;                         /* 0x34 coin-spawn speed lerp hi */
-    f32 weight;                            /* 0x38 CalcTargetDir/SfxSetPhysics gravity-or-weight arg */
-    f32 duration;                           /* 0x3C SfxSetMorph time (fallback if <= 0) */
-    s16 fxidx;                               /* 0x40 primary trigger index into file->sfx[]
-                                                  * (CritterDoSfx(c, desc+0x40, ...)) */
-    s16 hitfxidx;                                      /* 0x42 secondary/hit index into file->sfx[]
-                                                     * (CritterDamagePlayer.sfx; also
-                                                     * ColDescriptor.sfxIndex -> desc+0x40/42/44/46
-                                                     * batch in CritterInitColnodes) */
-    s16 loopfxidx;                            /* 0x44 index into file->sfx[]+8 (morph target) */
-    s16 endfxidx;                                    /* 0x46 index into file->sfx[]+8 (morph shape) */
-    f32 dyaw;                                       /* 0x48 random yaw jitter range (Random()) */
-    f32 dummy2;                                             /* 0x4C crit_damage.dummy2 -- no GC consumer */
-} CritterDamageDef;                  /* size 0x50 (== Xbox PDB crit_damage) */
+    f32 offset[3];                  /* 0x20 offset in critter or move-node space */
+    f32 amount;                       /* 0x2C damage, x gCurLevel->ene_damage */
+    f32 speed_min;                       /* 0x30 launch speed (lerp low end by difficulty) */
+    f32 speed_max;                         /* 0x34 lerp high end */
+    f32 weight;                            /* 0x38 CalcTargetDir/SfxSetPhysics weight argument */
+    f32 duration;                           /* 0x3C SfxSetMorph time (15 if <= 0) */
+    s16 fxidx;                               /* 0x40 file->sfx[] index of the effect started */
+    s16 hitfxidx;                                      /* 0x42 file->sfx[] index played on hit */
+    s16 loopfxidx;                            /* 0x44 file->sfx[] index: first SfxSetMorph texture */
+    s16 endfxidx;                                    /* 0x46 file->sfx[] index: second SfxSetMorph texture */
+    f32 dyaw;                                       /* 0x48 random yaw range for FIREBALL */
+    f32 dummy2;                                             /* 0x4C no reader */
+} CritterDamageDef;                  /* size 0x50 */
 
-/* -- CritterColDescriptor (0x50): the type-table record CritterHitNode's
- *    descriptor points at once resolved by CritterInitColnodes.  Verified
- *    against CritterInitColnodes, CritterCollideWorld and CritterCollideItems
- *    (flags@0x10 bit 8, radius@0x2C used identically in both). -- */
+/* CritterColDescriptor (Xbox crit_colnode, 0x50): one NODE record,
+ * file->colnodes[]; CritterHitNode.colnode points at it.  _pad48 is Xbox
+ * dummy1/dummy2. */
 typedef struct CritterColDescriptor {
-    char node[0x10];   /* 0x00 the node's model-object name, NUL-terminated.
-                            * FILE EVIDENCE: DRAGON.WAD NODE records 1 and 2 hold
-                            * "NODE#00" and "NODE#06" here (build/a_lane/a_dump.py
-                            * DRAGON.WAD NODE), and CritterDamage passes this
-                            * address straight to sprintf("%sD%s", desc->prefix,
-                            * node->descriptor) to build the broken-part object
-                            * name -- so offset 0 is text, not padding.        */
-    s16 flags;             /* 0x10 bit 0x8 = enabled for wall/item collide checks */
-    s16 destroyidx;           /* 0x12 index into file->damage[] (CritterInitColnodes) */
-    s16 nodeidx;           /* 0x14 attach-node lookup index (>=0 == direct)      */
+    char node[0x10];   /* 0x00 atree node name (e.g. "NODE#00" in
+                            * DRAGON.WAD); CritterDamage builds the broken-part
+                            * name with sprintf("%sD%s", prefix, node)         */
+    s16 flags;             /* 0x10 enum CritterColnodeFlag                    */
+    s16 destroyidx;           /* 0x12 file->damage[] index (CritterInitColnodes) */
+    s16 nodeidx;           /* 0x14 atree index of `node` (CritterInitMoves)    */
     s16 zmod;           /* 0x16 MBTreeSetZsortAdd priority                    */
     f32 maxdist;     /* 0x18 CritterLineRootColSub rejects the node past
-                                * this range (<=0 == uncapped); shipped 0.0 / 20.0 */
-    f32 priority;        /* 0x1C CritterLineRootColSub score denominator
-                                  * `nd / (scale * (dot - thresh))`; shipped 1.0/10.0 */
-    f32 offset[3];           /* 0x20 dmg-fx circle add position/offset            */
-    f32 rad;                 /* 0x2C wall/item collide radius (DRAGON NODE#00
-                                 * carries 4.0 next to its own " rad 4.0" note)     */
-    char flashnode[0x10];             /* 0x30 attach spec: an atree node name, or '+'/'-'
-                                  * plus a digit meaning "walk N child/parent links"
-                                  * (shipped "-1", "-3")                             */
-    f32 damagemul;               /* 0x40 per-node incoming-damage multiplier
-                                    * (CritterDamage: `damage *= desc->damageScale`);
-                                    * shipped 1.0                                     */
-    f32 maxdamage;               /* 0x44 per-node health-decay multiplier             */
+                                * this range (<=0 == uncapped)                  */
+    f32 priority;        /* 0x1C CritterLineRootColSub score is
+                                  * dist / (priority * (dot - thresh))         */
+    f32 offset[3];           /* 0x20 offset from the node (GetWorldMat)          */
+    f32 rad;                 /* 0x2C collision radius                          */
+    char flashnode[0x10];             /* 0x30 node to flash on hit: an atree node name,
+                                  * or '+'/'-' and a digit: N child/parent links
+                                  * up from mbnode (CritterInitColnodes)        */
+    f32 damagemul;               /* 0x40 CritterDamage multiplies damage to this node */
+    f32 maxdamage;               /* 0x44 node damage cap, x spawn health           */
     u8 _pad48[8];
 } CritterColDescriptor;
 
-/* -- CritterSfxRecord (0x50): one entry of a loaded type's file->sfx[] table,
- *    resolved lazily and recursively by CritterInitSfx, then triggered by
- *    CritterDoSfx/CritterDoSfxSub/CritterDoParticle.  The 0x20-0x30 text run
- *    was over-claimed as one 0x24-byte snddesc by an earlier pass; the swap
- *    loop proves 0x30-0x44 are five real floats (CritterDoSfx reads
- *    entry+0x30/34/38 as a color[3] scaled by node scale), so snddesc is the
- *    16 bytes at 0x20 only. -- */
+/* CritterSfxRecord (Xbox crit_sfx, 0x50): one SFXX record, file->sfx[].
+ * CritterInitSfx resolves its ids; CritterDoSfx plays it. */
 typedef struct CritterSfxRecord {
     u32 flags;              /* 0x00 texture/effect kind bits (& 0x0F000100 branch)   */
     s32 nextfxidx;           /* 0x04 next linked sfx-record index (-1 == none)        */
-    s32 sfxidx;            /* 0x08 cached texmod/texture id (<0 == unresolved); also
-                                * read as an effect id by CritterDoSfxSub               */
+    s32 sfxidx;            /* 0x08 texmod/texture or effect id (<0 == unresolved) */
     s32 sndidx;                /* 0x0C cached audio sound id (<0 == unresolved)         */
     char fxdesc[0x10];              /* 0x10 texmod/effect name                               */
-    char snddesc[0x10];            /* 0x20 sprintf format string keyed by level (CORRECTED
-                                      * from 0x24: swap evidence puts real floats at 0x30) */
-    f32 offset[3];                     /* 0x30 CritterDoSfx: RGB scaled by node scale        */
-    f32 maxlen;                           /* 0x3C particle lifetime (CritterDoParticle etime)/
-                                          * StartFXSub duration (CritterDoSfxSub)             */
-    f32 rate;                             /* 0x40 particle emission rate scale (also read as
-                                            * skinValue in the 0x100-flag SetSkinFX branch)   */
-    s16 zmod;                      /* 0x44 InitCustomEffect param a                        */
-    s16 alphamod;                        /* 0x46 InitCustomEffect param b                        */
+    char snddesc[0x10];            /* 0x20 sound name, a sprintf format (CritterInitSfx) */
+    f32 offset[3];                     /* 0x30 position offset, x node scale (CritterDoSfx) */
+    f32 maxlen;                           /* 0x3C psys emit time / StartFXSub duration /
+                                          * skin-fx length in seconds                    */
+    f32 rate;                             /* 0x40 psys emit rate / SetSkinFX value       */
+    s16 zmod;                      /* 0x44 InitCustomEffect argument 3; SetSkinFX argument 4 */
+    s16 alphamod;                        /* 0x46 InitCustomEffect argument 4; psys speed x 0.01 */
     u32 color;                        /* 0x48 MBTreeSetColor RGBA (sentinel 0xFFFFFFFF == none) */
     f32 scale;                              /* 0x4C uniform Effects[].node scale (CritterDoSfxSub) */
 } CritterSfxRecord;                      /* size 0x50 */
 
+/* CritterPattern (Xbox crit_pattern, 0x50): one PTRN record.  _pad00 is
+ * Xbox name[16], _pad18 dummy1/dummy2. */
 typedef struct CritterPattern {
     u8 _pad00[0x10];
     s16 flags;
-    s16 priority;              /* 0x12 swapped s16, no consumer found in this TU */
+    s16 priority;              /* 0x12 only byte-swapped; no reader in src/game */
     f32 interval;
     u8 _pad18[8];
-    s16 moveidx[8];         /* 0x20 the pattern's move-index chain, -1 padded.
-                             * FILE EVIDENCE (build/a_lane/a_dump.py CHIMERA.WAD
-                             * PTRN): every shipped record holds eight halfwords
-                             * here, e.g. {6, 6, -1, -1, -1, -1, -1, -1} and
-                             * {9, 10, -1 x6}; CritterInitHeader's swap loop
-                             * walks exactly 8 of them from 0x20, and the Xbox
-                             * PDB crit_pattern carries s16 moveidx[8] at 0x20.
-                             * The two readers index it as [patidx + 1], which
-                             * is the same address the earlier `move` +
-                             * `sequence[7]` split produced. */
-    CritterTargetCriteria vis; /* 0x30 CritterChildCriticalMove's
-                                    * CritterGetTargetSub(c, pattern+0x30, 0)
-                                    * arg -- same block as CritterMove.target */
+    s16 moveidx[8];         /* 0x20 the pattern's moves, -1 padded
+                             * (CHIMERA.WAD: {6, 6, -1 x6}, {9, 10, -1 x6}) */
+    CritterTargetCriteria vis; /* 0x30 */
 } CritterPattern;
 
-/* (A second, partial reconstruction of the type header -- CritterWorldHeader,
- *  used by the collide family -- was reconciled into CritterPackedType below:
- *  flags->flags@0x5C, radius@0x78, rad@0x7C, y_offset@0xB0,
- *  damageScale@0xB8, hitNodeCount->ncolnodes@0x118 all agreed byte-for-byte,
- *  and CritterPackedType is the GC-evidence winner: self-consistent to 0x140,
- *  the container->types[] stride, and equal to the Xbox PDB crit_type size.) */
 
 
-/* -- module-local sbss variables -- */
-/* Five independent counters at 0x80344628..0x8034463C. GC word accesses
- * and the Xbox CRITTER records agree on int widths: private crit_debug,
- * then public MaxCritInsts/MaxCritMoves/MaxCritPatterns/MaxCritColnodes.
- * Explicit zero definitions retain this order before the private loader
- * pointer; tentative definitions are deferred behind private storage. */
+/* .sbss 0x80344628..0x8034463C.  crit_debug is an Xbox CRITTER.OBJ name; the
+ * MaxCrit* names are not in the Xbox lists (GUESS).  The `= 0` initialisers
+ * keep them ahead of crit_load_desc: as tentative definitions they move and
+ * the build fails. */
 static s32 crit_debug;
 s32 MaxCritInsts = 0;
 s32 MaxCritMoves = 0;
 s32 MaxCritPatterns = 0;
 s32 MaxCritColnodes = 0;
 
-/* Original file-static rolling ID; GC stores a halfword at 0x80343BE8. */
+/* Xbox CritterNewID: next Critter.id, 1..4095 (CritterEmptyInst). */
 static u16 CritterNewID = 1;
 
-/* -- external helpers -- */
-/* sys/ml_mem.c and ps2/ml_fmath.c, here and below: not via their headers, because
- * this file needs its own MBSetupWad and SlowNormalVector (see the notes there). */
+/* sys/ml_mem.c and ps2/ml_fmath.c functions, here and below, are declared here
+ * and not via game/sys/ml_mem.h and game/ps2/ml_fmath.h: this file was
+ * compiled against other prototypes for MBSetupWad, SlowNormalVector and
+ * YawMat3 (see the notes there), which would conflict with those headers. */
 extern void *AllocFile(const char *wad, const char *name);
 extern void *memset(void *dst, int c, u32 n);
 extern void *memcpy(void *dst, const void *src, u32 n);
@@ -303,16 +224,15 @@ extern void  MulVecMat4(const f32 *vector, f32 *out, const f32 *matrix);
 extern void  MulBodyVecMat4(const f32 *vector, f32 *out, const f32 *matrix);
 extern f32   NormalVector(f32 *vector);
 extern f32   NormalVector2D(f32 *vector);
-/* Not via game/ps2/ml_fmath.h: CritterCalcTarget was compiled against an f32
- * return (no frsp after the call); ml_fmath.c defines it returning f64. */
+/* ml_fmath.c defines it returning f64; CritterCalcTarget was compiled against
+ * an f32 return (declaring f64 fails the build). */
 extern f32   SlowNormalVector(f32 *vector);
 extern f32   fqdist(f32 x, f32 z);
 extern void  CopyMat3(const f32 *src, f32 *dst);
 extern void  CopyMat4(const f32 *src, f32 *dst);
 extern void  MulVec4Mat3(const f32 *src, f32 *dst, const f32 *matrix);
-/* -- CritterSubnode (0x54): one auxiliary animation tree attached to a
- *    critter instance.  The record opens with a whole atree, which is why
- *    AtreeInit/AtreeDelete/AnimateATree are handed the record base. -- */
+/* CritterSubnode (Xbox crit_animinst, 0x54): one extra animation tree of a
+ * critter (CritterAddAnimInsts); _pad4C is Xbox seqblockidx. */
 typedef struct CritterSubnode {
     /* 0x00 */ atree atree;
     /* 0x48 */ struct mbnode *root;
@@ -320,37 +240,30 @@ typedef struct CritterSubnode {
     /* 0x50 */ struct CritterSubnode *next;
 } CritterSubnode;              /* size 0x54 */
 
-/* CritterInit clears one 84-byte record; CritterAddAnimInsts rejects index 1. */
-/* Original file-private descriptor for the in-flight model load. */
+/* Xbox crit_load_desc: the descriptor whose model CritterLoadStartNext is
+ * loading. */
 static struct CritterDescriptor *crit_load_desc;
-/* File-private asynchronous animation request (Xbox CRITTER.OBJ atree_finfo). */
+/* Xbox atree_finfo: the anim file read CritterLoadDone started. */
 static MLFILE *atree_finfo;
-/* Resumable collision scan: original private crit_colidx / crit_skipcol. */
+/* Xbox crit_colidx/crit_skipcol: the scan CritterCollideStart begins. */
 static int crit_colidx;
 static Critter *crit_skipcol;
-/* sys/ml_mem.c; see the note at AllocFile. */
-extern s32   FileSize(char *name, const char *wad);
-extern MLFILE *StartFileRead(char *name, char *wad, int mode, int size,
+/* sys/ml_mem.c; see the note at AllocFile.  The first argument is the
+ * directory, the second the file name (ml_mem.c builds "%s/%s"). */
+extern s32   FileSize(char *wad, const char *name);
+extern MLFILE *StartFileRead(char *wad, char *name, int mode, int size,
                              char *dest, void *callback);
 
-/* -- CritterFileHeader: the runtime record for one loaded CRITTER wad.  The
- *    eight (count, pointer) pairs are the wad's eight sections, filled by
- *    MBGetFromWad from the file's own trailing directory.  FILE EVIDENCE
- *    (build/a_lane/a_wad.py over all 18 orig/GUNE5D/Gauntlet/CRITTER/*.wad):
- *    the container is `u32 dirOffset; u32 sectionCount; u32 0; u32 0;` then the
- *    payloads back to back, then sectionCount 16-byte directory entries
- *    `char tag[4] (stored reversed); u32 offset; u32 count; u32 count`.  Every
- *    file's section extents divide exactly by these strides, which is what
- *    types the pointers below:
- *      SFXX 0x50 CritterSfxRecord      DAMG 0x50 CritterDamageDef
- *      DESC 0x30 CritterDescriptor     ADDA 0x30 CritterAddAnim
- *      NODE 0x50 CritterColDescriptor  MOVE 0x90 CritterMove
- *      PTRN 0x50 CritterPattern        TYPE 0x140 CritterPackedType
- *    (e.g. DRAGON.WAD: SFXX@0x10 x21, DAMG@0x6A0 x17, DESC@0xBF0 x1,
- *    ADDA@0xC20 x0, NODE@0xC20 x8, MOVE@0xEA0 x41, PTRN@0x25B0 x0,
- *    TYPE@0x25B0 x1, directory at 0x26F0 -- each section ends exactly where
- *    the next begins.)  No stride is inferred from spacing alone: the
- *    directory states each section's start and count independently. -- */
+/* CritterFileHeader (Xbox crit_header, 0x50): one loaded CRITTER wad.
+ * CritterInitHeader fills the eight (count, pointer) pairs with MBGetFromWad.
+ * In all 18 CRITTER/*.WAD on the disc the wad is `u32 dirOffset;
+ * u32 sectionCount; u32 0; u32 0;`, the sections back to back, then 16-byte
+ * directory entries `char tag[4] (reversed); u32 offset; u32 count;
+ * u32 count`, and every section's size is its count times its record size:
+ *   SFXX 0x50 CritterSfxRecord      DAMG 0x50 CritterDamageDef
+ *   DESC 0x30 CritterDescriptor     ADDA 0x30 CritterAddAnim
+ *   NODE 0x50 CritterColDescriptor  MOVE 0x90 CritterMove
+ *   PTRN 0x50 CritterPattern        TYPE 0x140 CritterPackedType */
 typedef struct CritterFileHeader {
     s32 initialized;
     s32 wad[3];
@@ -372,147 +285,73 @@ typedef struct CritterFileHeader {
     CritterSfxRecord *sfx;
 } CritterFileHeader;
 
-/* Independent CRITTER arrays, corroborated by Xbox/PS2 records.
- * GC accesses determine each extent and binding; they are not one struct. */
-
-/* -- CritterAddAnim (0x30): one file->addanim[] entry, a singly-linked list
- *    node CritterInitHeader threads onto its owning type's
- *    CritterPackedType.attachments head (walking the existing tail+8 chain)
- *    and CritterAddAnimInsts (0x8003F1F0) later instantiates.  Every field
- *    below is read there: addtoidx/flags/atree/next drive the walk and
- *    AtreeInit call, name is passed to ErrorPrintf("%s") on a bad instance,
- *    node feeds AtreeFindNode(..., 8), and offset[3] seeds the new
- *    node's matrix translation row (mbnode+0x30/0x34/0x38). -- */
+/* CritterAddAnim (Xbox crit_addanim, 0x30): one ADDA record.  CritterInitHeader
+ * links the records onto their type's CritterPackedType.addanim list;
+ * CritterAddAnimInsts instantiates them.  _pad0C/_pad2C are Xbox
+ * dummy1/dummy2. */
 typedef struct CritterAddAnim {
-    s16 addtoidx;    /* 0x00 owning CritterPackedType index (container->types[]) */
-    s16 flags;        /* 0x02 bit 0x1 = has an attach-node name (else default parent) */
-    void *atreehdr;      /* 0x04 secondary atree handle for AtreeInit                */
+    s16 addtoidx;    /* 0x00 owning type in file->crittypes[]          */
+    s16 flags;        /* 0x02 bit 1: parent to `node` (else critter root); clear: enemy_root_node */
+    void *atreehdr;      /* 0x04 AtreeMatch(desc) result (CritterLoadFinish) */
     struct CritterAddAnim *next; /* 0x08 next entry linked onto the same type      */
     u8 _pad0C[4];
-    char desc[8];      /* 0x10 debug name (ErrorPrintf "Bad critter anim inst: %s") -- text, unswapped */
-    char node[8]; /* 0x18 AtreeFindNode(&c->atree, name, 8) target -- text, unswapped */
-    f32 offset[3];      /* 0x20 local position offset applied to the new node's matrix */
+    char desc[8];      /* 0x10 atree name (AtreeMatch)                 */
+    char node[8]; /* 0x18 AtreeFindNode(&c->atree, node, 8)       */
+    f32 offset[3];      /* 0x20 position of the new node in its parent */
     u8 _pad2C[4];
 } CritterAddAnim;   /* size 0x30 */
 
 extern f32   atan2(f32 y, f32 x);
-/* ps2/ml_fmath.c; see the note at AllocFile. YawMat3 takes the angle first, as
- * this file's calls evaluate it. */
+/* ps2/ml_fmath.c; see the note at AllocFile.  ml_fmath.c defines
+ * YawMat3(matrix, angle); this file's calls evaluate the angle first, and
+ * declaring (matrix, angle) fails the build (P15). */
 extern void  YawMat3(f32 angle, f32 *matrix);
 extern void  WPitchMat3(f32 *matrix, f32 angle);
 extern void  YawVec3(f32 *source, f32 *out, f32 angle);
 extern void  PitchVec3(f32 *source, f32 *out, f32 angle);
 extern f32   Random(f32 range);
 extern s32   toupper(s32 c);
-/* Not via game/sys/ml_mem.h: CritterInitHeader was compiled against an int
- * return (no clrlwi; it truncates later); other callers see u8. */
+/* ml_mem.c defines it returning u8; CritterInitHeader was compiled against an
+ * int return and truncates later (declaring u8 fails the build). */
 extern s32   MBSetupWad(s32 *wad, s32 base);
 extern s32   MBGetFromWad(s32 *wad, s32 key, s32 *sizeOut);
 struct mbnode;
-/* src/auto/text_80074598.c; no header, its file name is not known yet. */
+/* MWCC intrinsic: compiles to an inline fabs (no call). */
 extern f64   __fabs(f64 x);
 /* ps2/ml_fmath.c; see the note at AllocFile. */
 extern f32   gIdentityMatrix[12];
-/* CRITTER's file-static shadowdesc, roar_damage_mul and damage_mul tables.
- * PDB scopes and GC consumers agree; these were formerly claimed by CONTROLS. */
+/* Xbox CRITTER.OBJ data (shadowdesc, crit_player_roar_damage_mul,
+ * crit_player_damage_mul); GC .data 0x8011AEA0..0x8011AED4. */
 static char *shadowdesc[3] = { "SHADOW1L1", "SHADOW2L1", "SHADOW3L1" };
 static f32 crit_player_roar_damage_mul[5] = { 1.0f, 1.0f, 1.5f, 2.0f, 2.0f };
 static f32 crit_player_damage_mul[5] = { 1.0f, 1.0f, 0.5f, 0.3f, 0.2f };
-/* Original public SBSS objects (Xbox CRITTER names below, GC widths/uses).
- * MWCC emits these tentative definitions in reverse declaration order after
- * the private scan state. The short's alignment gap is compiler-generated.
- * SafeRockIdx starts at zero in SBSS; CritterInit sets -1 at runtime. */
-s32 NumCritterInsts; /* NumCritterInsts: occupied pool extent, not live count */
-s32 NumCritterAnimInsts; /* NumCritterAnimInsts: occupied auxiliary-animation extent */
-s16 CritterCounter; /* CritterCounter: signed rolling frame stamp */
-s32 CritterFileNum; /* CritterFileNum: loaded file/header count */
-s32 CritterNActivePlayers; /* CritterNActivePlayers */
-s32 SafeRockNum; /* SafeRockNum: collected count, -1 when none */
-s32 SafeRockIdx; /* SafeRockIdx: selected entry in the collected list */
-s32 SafeRockHide; /* SafeRockHide: hide/collect mode */
-f32 BossActivateTime; /* BossActivateTime: absolute activation deadline */
+/* .sbss 0x8034464C..0x80344670, allocated in reverse declaration order after
+ * crit_skipcol.  These names are not in the Xbox symbol lists (GUESS).
+ * CritterInit sets SafeRockIdx to -1. */
+s32 NumCritterInsts; /* used extent of gCritterPool, not a live count */
+s32 NumCritterAnimInsts; /* used extent of CritterAnimInsts */
+s16 CritterCounter; /* ProcessCritterList call count; CritterAllocType stamps it into desc->didcount */
+s32 CritterFileNum; /* used entries of CritterFiles/CritterFileHdrs */
+s32 CritterNActivePlayers; /* players in state 1 (CritterInitPlayerData) */
+s32 SafeRockNum; /* CollectSafeRocks count; -1 when there are none */
+s32 SafeRockIdx; /* chosen entry of SafeRocks */
+s32 SafeRockHide; /* CollectSafeRocks argument 3; set by a type-6 damage */
+f32 BossActivateTime; /* gGameTime + 2 at first CritterBossAI; boss wakes after it */
 extern u32   sFlags;
 extern char *strcpy(char *dst, const char *src);
 extern f32   acosf(f32 value);
 
-/* hoisted from uto/text_80035408.c  */
-/* hoisted from uto/text_80036A58.c  */
-/* hoisted from uto/text_80036E00.c  */
-/* hoisted from uto/text_800371BC.c  */
-/* hoisted from uto/text_80037734.c  */
-/* hoisted from uto/text_800378C8.c  */
-/* hoisted from uto/text_80037C08.c  */
-/* hoisted from uto/text_80037D34.c  */
-/* hoisted from uto/text_800383A8.c  */
-/* hoisted from uto/text_80038DDC.c  */
 typedef struct Vec3_Process {
     f32 x, y, z;
 } Vec3_Process;
-/* hoisted from uto/text_8003946C.c  */
-/* hoisted from uto/text_8003A838.c  */
-/* hoisted from uto/text_8003B300.c  */
-/* hoisted from uto/text_8003B4CC.c  */
-/* hoisted from uto/text_8003B7D8.c  */
-/* hoisted from uto/text_8003C11C.c  */
-/* hoisted from uto/text_8003C988.c  */
-/* hoisted from uto/text_8003D0A4.c  */
-/* hoisted from uto/text_8003EB8C.c  */
-/* hoisted from uto/text_8003EEF8.c  */
-/* hoisted from uto/text_8003F5B4.c  */
-/* hoisted from uto/text_8003F9F4.c  */
-/* hoisted from uto/text_8003FC4C.c  */
-/* hoisted from uto/text_800400F0.c  */
 
-/* hoisted from uto/text_8003BAFC.c  */
-/* hoisted from uto/text_8003EDC4.c  */
-/* hoisted from uto/text_8003FF98.c  */
 typedef struct Glob { char pad[8]; char c; } Glob;
 
-/* hoisted from uto/text_80034CFC.c  */
-/* hoisted from uto/text_80035408.c  */
-/* hoisted from uto/text_800358B0.c  */
-/* hoisted from uto/text_800359F0.c  */
 typedef struct {
     f32 x, y, z;
 } CritterVec3;
-/* hoisted from uto/text_80035BC8.c  */
-/* hoisted from uto/text_80036138.c  */
-/* hoisted from uto/text_80036740.c  */
-/* hoisted from uto/text_800367CC.c  */
-/* hoisted from uto/text_800368DC.c  */
-/* hoisted from uto/text_80036B5C.c  */
-/* hoisted from uto/text_80036C70.c  */
-/* hoisted from uto/text_80036FBC.c  */
-extern f32 maxinvanger;
-/* hoisted from uto/text_800374FC.c  */
-/* hoisted from uto/text_80037734.c  */
-/* hoisted from uto/text_80037A10.c  */
-/* hoisted from uto/text_80037F84.c  */
-/* hoisted from uto/text_80038D18.c  */
-/* hoisted from uto/text_8003946C.c  */
-/* hoisted from uto/text_800395C8.c  */
-/* hoisted from uto/text_8003B67C.c  */
-/* hoisted from uto/text_8003BC28.c  */
-/* hoisted from uto/text_8003BDF4.c  */
-/* hoisted from uto/text_8003C40C.c  */
-/* hoisted from uto/text_8003C6FC.c  */
-/* hoisted from uto/text_8003C988.c  */
-/* hoisted from uto/text_8003D7E0.c  */
-/* hoisted from uto/text_8003DC64.c  */
-/* hoisted from uto/text_8003DE70.c  */
-/* hoisted from uto/text_8003E048.c  */
-/* hoisted from uto/text_8003E2E8.c  */
-/* hoisted from uto/text_8003E3E8.c  */
-/* hoisted from uto/text_8003E7D0.c  */
-/* hoisted from uto/text_8003F1F0.c  */
-/* hoisted from uto/text_8003F414.c  */
-/* hoisted from uto/text_8003F5D4.c  */
-/* hoisted from uto/text_8003F9F4.c  */
-/* hoisted from uto/text_8003FC4C.c  */
-/* hoisted from uto/text_800400F0.c  */
-/* hoisted from uto/text_8004229C.c  */
 
-/* unit-local static helpers (forward declarations for deferred compilation) */
+/* Forward declarations of static helpers (needed: removing them fails to compile). */
 static inline s32 Def3FC_Find(struct atreeheader *res, char *name);
 static inline s32 Def3FC_FindSub(struct atreeheader *res, CritterMove *n);
 static inline void Def3FC_InitNodeAt(CritterPackedType *def, CritterFileHeader *list, struct atreeheader *info, CritterMove *nodes, s32 i);
@@ -533,7 +372,7 @@ static inline void RemoveSlot383(Critter *obj, void *child);
 static inline s32 LoadPartModel383(Critter *obj, CritterHitNode *e);
 static inline void Kill383(Critter *obj);
 
-/* -- CRITTER.OBJ internal roster (forward declarations) -- */
+/* Forward declarations. */
 struct CritterDamageDef;
 s32 CritterCollideItems(Critter *c, f32 *delta, s32 hits);
 void CritterWorldDamage(Critter *c, void *surface, f32 *origin,
@@ -615,7 +454,7 @@ void CritterRemoveColnodeSub(Critter *c, mbnode *node, s32 mode);
 void CritterInitColnodes(Critter *);
 void CritterAddAnimInsts(Critter *c, f32 *matrix);
 s32  CritterLoadFile(const char *wad, const char *name);
-/* Background type-file loader callbacks. */
+/* Background loader; CritterBGLoadFile is the StartFileRead callback. */
 s32 CritterLoadDone(s32 maxBytes);
 void CritterBGLoadFile(MLFILE *loader);
 s32 CritterLoadStartNext(void);
@@ -639,26 +478,21 @@ extern f32   gZeroVector[];
     (((s)[0] << 24) | ((s)[1] << 16) | ((s)[2] << 8) | (s)[3])
 
 
-/* 0x8004229C -- CritterInit, formerly misowned/misnamed sndSysInit.
- * PS2/Xbox identify the independent arrays. With their GC BSS definitions
- * and deferred compilation, ordinary indexed stores reproduce the entire
- * native function without an address carrier or optimization override. */
-
-
-/* Deferred compilation allocates these BSS definitions in reverse order.
- * GC fixes the eight objects at +000, +010, +050, +090, +0A0, +1E0,
- * +234 and +B034. This is a target-validated reconstruction, not an
- * authenticated original declaration-order listing. */
+/* .bss, allocated in reverse definition order: from 0x80240FD0,
+ * CritterPlayerNTargets +000, SafeRockActiveCounter +010, SafeRocks +050,
+ * CritterFiles +090, CritterFileHdrs +0A0, CritterAnimInsts +1E0,
+ * gCritterPool +234, gCritterHeaders +B034.  Reordering them fails the
+ * build.  None of these names is in the Xbox symbol lists (GUESS). */
 struct CritterHeader *gCritterHeaders[9][6];
 Critter gCritterPool[16];
-CritterSubnode CritterAnimInsts[1];
+CritterSubnode CritterAnimInsts[1]; /* one entry: CritterNewAnimInst refuses a second */
 CritterFileHeader CritterFileHdrs[4];
 void *CritterFiles[4];
 s32 SafeRocks[16];
 f32 SafeRockActiveCounter[16];
 f32 CritterPlayerNTargets[4];
 
-/* Local helper and function declarations for deferred compilation. */
+/* Forward declarations. */
 s32 SafeRockNearestTarget(s32 player);
 static void CritterSetDifficulty(Critter *c);
 static void CritterReleasePlayer(Critter *c, CritterDamageDef *damageDef, f32 *dir, s32 held);
@@ -759,10 +593,10 @@ static inline s32 CritterWadTag(char *s)
 }
 
 
-/* PS2 retains this helper in all three loaders; PDB confirms void(char *,
- * crit_desc *). GC inlines it into LoadDone, LoadStartNext and AllocType.
- * The filename and diagnostic literals form the GC string pool. The world
- * and enemy-description names retain GC-verified offsets in partial views. */
+/* Xbox GetCritterDesc (0x7A bytes): the model directory of `desc`.  No GC
+ * symbol: inlined into CritterLoadStartNext, CritterLoadDone and
+ * CritterAllocType.  gWorldData + 4 is Xbox world_data.wavename; the + 16 into
+ * gLevelEnemyDesc's entry is not identified. */
 static inline void GetCritterDesc(char *buf, CritterDescriptor *desc)
 {
     s32 i;
@@ -788,8 +622,7 @@ static inline void GetCritterDesc(char *buf, CritterDescriptor *desc)
 }
 
 
-/* 0x8003F1F0 -- instantiate every auxiliary animation tree attached to a
- * critter type and link the allocated records into the instance. */
+/* Xbox CritterNewAnimInst (0x48 bytes); inlined into CritterAddAnimInsts. */
 static inline CritterSubnode *CritterNewAnimInst(void)
 {
     s32 i;
@@ -811,8 +644,7 @@ static inline CritterSubnode *CritterNewAnimInst(void)
 }
 
 
-/* The short held-field return and signed collision result are separate paths.
- * Xbox/PS2 retain this int-returning helper; only the stored index is narrowed. */
+/* Xbox CritterGrabPlayer (0x80 bytes); inlined into CritterDoDamage. */
 static inline s32 CritterGrabPlayer(Critter *c, CritterDamageDef *desc)
 {
     s32 node;
@@ -848,10 +680,9 @@ static inline f32 CritterAnimMod(s32 delta, f32 period)
 }
 
 
-/* 0x8003B1CC -- select the critter's current target/node and refresh the
- * world-space movement matrix used by the active move. */
-/* Original CritterCopyAnim, distinguished from the provisionally named
- * frame-event classifier below. GC inlines this parent-to-child state copy. */
+/* Copy the parent's animation frame to a child; inlined into CritterBossAI.
+ * GUESS: this is Xbox CritterCopyAnim (0x4F bytes); the GC symbol of that name
+ * (0x8003C11C, 0x2F0 bytes) holds the frame-event test instead. */
 static inline void CritterCopyParentAnimation(Critter *parent, Critter *child)
 {
     DoAnimateTreeFrame(&child->atree, parent->atree.animinfo.animseq,
@@ -862,8 +693,10 @@ static inline void CritterCopyParentAnimation(Critter *parent, Critter *child)
     child->patidx = -1;
 }
 
-/* Original private CritterLookForReady (Xbox/PS2), distinguished from
- * the provisionally named attack-search function elsewhere in this file. */
+/* Taunt below difficulty 0.8, else ready; inlined into CritterGolemAI.
+ * GUESS: this is Xbox CritterLookForReady (0x39 bytes); the GC symbol of that
+ * name (0x8003B67C, 0x15C bytes) is a step-move search, the size of Xbox
+ * CritterLookForTranslate (0x156). */
 static inline void CritterSelectReadyMove(Critter *c)
 {
     s32 mt;
@@ -878,8 +711,8 @@ static inline void CritterSelectReadyMove(Critter *c)
     c->dmove = (s16)mt;
 }
 
-/* Original private CritterMoveSetup (Xbox/PS2), distinct from the
- * provisionally named two-argument move routine below. */
+/* Inlined into CritterBossAI.  GUESS: this is Xbox CritterMoveSetup (0x19
+ * bytes); the GC symbol of that name (0x8003B1CC) is a 0x134-byte function. */
 static inline void CritterResetMoveSelection(Critter *c)
 {
     c->dmove = -1;
@@ -887,8 +720,9 @@ static inline void CritterResetMoveSelection(Critter *c)
     c->dtgtpidx = -1;
 }
 
-/* Original private CritterActivate (Xbox/PS2), distinguished from the
- * provisionally named three-argument move-action routine below. */
+/* Inlined into CritterBossAI and CritterGolemAI.  GUESS: this is Xbox
+ * CritterActivate (0x3B bytes); the GC symbol of that name (0x8003B300) is a
+ * 0x1CC-byte function. */
 static inline void CritterActivateChain(Critter *c)
 {
     Critter *child;
@@ -902,7 +736,7 @@ static inline void CritterActivateChain(Critter *c)
     }
 }
 
-/* Original private helper witnessed by Xbox and both PS2 AI callers. */
+/* Xbox MaxPlayerDist (0x5A bytes); inlined into CritterBossAI and CritterGolemAI. */
 static inline f32 MaxPlayerDist(Critter *c)
 {
     f32 best;
@@ -922,8 +756,7 @@ static inline f32 MaxPlayerDist(Critter *c)
 }
 
 
-/* PS2 CritterUpdateColnodes and both ProcessCritter call sites retain this
- * shared scan. GC uses the existing 0x5C hit-node stride rather than PS2's 0x60. */
+/* Xbox CritterUpdateColnodes (0x52 bytes); inlined twice into ProcessCritter. */
 static inline void CritterUpdateColnodes(Critter *c)
 {
     s32 i;
@@ -941,9 +774,7 @@ static inline void CritterUpdateColnodes(Critter *c)
 }
 
 
-/* Original local helper, also called by PS2 ProcessCritterList. The PS2
- * instructions retain the count locally and publish it only after the scan;
- * the decompiler's apparent per-iteration global writes are misleading. */
+/* Xbox CritterInitPlayerData (0x3B bytes); inlined into ProcessCritterList. */
 static inline void CritterInitPlayerData(void)
 {
     s32 activePlayers;
@@ -962,8 +793,7 @@ static inline void CritterInitPlayerData(void)
 }
 
 
-/* The original CritterKill helper calls CritterAwardExp; keeping that nested
- * boundary also preserves the GC caller's outlined experience-award call. */
+/* Xbox CritterKill (0x80 bytes); inlined into ProcessCritter. */
 static inline void CritterKill(Critter *c)
 {
     Critter *child;
@@ -993,8 +823,8 @@ static inline void CritterKill(Critter *c)
     }
 }
 
-/* Original helper, outlined on PS2 and expanded here in the GC caller.
- * Removing a scene node invalidates its animation node and attached moves. */
+/* Xbox CritterColnodeUpdateMoves (0x81 bytes); inlined into
+ * CritterRemoveColnodeSub.  Clears the anode and the moves that use `node`. */
 static inline void CritterColnodeUpdateMoves(Critter *c, mbnode *node)
 {
     s32 i;
@@ -1066,9 +896,8 @@ static inline f32 CritterCalcTargetScore(f32 distance, f32 dot, f32 *absolute)
 }
 
 
-/* Original helper, inlined into target selection.  Damage counters and the
- * quotient are single precision; the clamp bounds are double literals.  The
- * local static cap is one shared object, not part of each target record. */
+/* Xbox CritterPlayerAnger (0x5A bytes); inlined into CritterGetTargetPlayers.
+ * maxinvanger is .sdata 0x80343BEC (an Xbox CRITTER.OBJ data name). */
 static inline f32 CritterPlayerAnger(Critter *c, s32 player)
 {
     static f32 maxinvanger = 10.0f;
@@ -1188,9 +1017,10 @@ void CritterInit(void)
 #define TAG(s) (((s)[0] << 24) | ((s)[1] << 16) | ((s)[2] << 8) | (s)[3])
 
 
-/* 0x800400F0 -- open all CRITTER WAD sections, convert little-endian
- * serialized records in place, reset runtime-only fields, and build each
- * type's linked auxiliary-animation list. */
+/* 0x800400F0 -- on the first call for a wad (header->initialized == 0),
+ * find its eight sections and, if MBSetupWad swapped it, byte-swap every
+ * record.  Every call then sets critdesc[].model = -1 and rebuilds each
+ * type's addanim list from the ADDA records. */
 void CritterInitHeader(void *hdr, void *file)
 {
     CritterFileHeader *header;
@@ -1571,6 +1401,9 @@ static inline void Def3FC_InitNodeAt(CritterPackedType *def, CritterFileHeader *
     }
 }
 
+/* 0x8003FC4C -- resolve one type's moves (anim sequence, node index, damage
+ * and move effects/sounds) and colnode node indices, raise the MaxCrit*
+ * high-water marks, and point def->moves/colnodes/patterns into the file. */
 void CritterInitMoves(CritterPackedType *def) {
     CritterFileHeader *list;
     struct atreeheader *info;
@@ -1608,7 +1441,7 @@ void CritterInitMoves(CritterPackedType *def) {
     def->patterns = &list->patterns[def->patternidx];
 }
 
-/* 0x8003FBD0 -- initialize the move tables of every loaded type/subtype. */
+/* 0x8003FBD0 -- CritterInitMoves for every type of every loaded critter file. */
 void CritterInitAllMoves(void)
 {
     s32 type;
@@ -1697,8 +1530,6 @@ void CritterAllocType(void *hdr, void *move, s32 arg)
 #undef M
 }
 
-/* Functions from 0x8003F81C to 0x8003F83C, found by decomp-toolkit. */
-
 /* 0x8003F81C */
 struct CritterHeader *CritterTypeLoaded(s32 type, s32 subtype)
 {
@@ -1721,8 +1552,9 @@ void CritterLoadAllTypes(s32 arg0) {
 }
 
 
-/* 0x8003F5D4 -- find the next unloaded critter resource and start its model
- * request.  Returns through the module globals consumed by CritterLoadDone. */
+/* 0x8003F5D4 -- start loading the next type whose model is not loaded
+ * (sets crit_load_desc for CritterLoadDone) and finish types whose loads are
+ * done.  Returns 1 while a load is in progress, 0 when all are done. */
 s32 CritterLoadStartNext(void)
 {
     char buf[32];
@@ -1772,8 +1604,6 @@ s32 CritterLoadStartNext(void)
     return 0;
 }
 
-/* Functions from 0x8003F5B4 to 0x8003F5D4, found by decomp-toolkit. */
-
 /* 0x8003F5B4 -- advance the byte destination unless the loader is user-owned. */
 void CritterBGLoadFile(MLFILE *loader)
 {
@@ -1784,8 +1614,9 @@ void CritterBGLoadFile(MLFILE *loader)
 }
 
 
-/* 0x8003F414 -- poll the active background model request and advance it to
- * the texture/model-finalization stage. */
+/* 0x8003F414 -- advance crit_load_desc's load: once the model is in, start
+ * reading its anim file; once that is in, SetupAtreeList/InitTexMods and
+ * loaded = 3.  Returns 1 when the anim stage is done. */
 s32 CritterLoadDone(s32 maxBytes)
 {
     char buf[32];
@@ -1838,6 +1669,8 @@ s32 CritterLoadFile(const char *wad, const char *name)
 }
 
 
+/* 0x8003F1F0 -- instantiate the type's ADDA animation trees and link them
+ * onto c->addaniminst. */
 void CritterAddAnimInsts(Critter *c, f32 *matrix)
 {
     CritterAddAnim *node;
@@ -2017,7 +1850,8 @@ void CritterUpdateSkinfx(Critter *c)
     ProcessSkinFX(&c->skinfx, c->root, c->noskinfxnode);
     if (c->noskinfxnode != NULL) {
         u32 *flags = &c->noskinfxnode->flags;
-        /* Save the original flags while enabling the temporary skin effect. */
+        /* Set 0x10 on noskinfxnode until the end of this function: the
+         * MBTree* recursion skips nodes with 0x10. */
         *flags = (savedFlags = *flags) | 0x10;
     }
 
@@ -2025,41 +1859,36 @@ void CritterUpdateSkinfx(Critter *c)
         s32 counter = c->colnodes[i].flashwhite;
         node = &c->colnodes[i];
         if (counter > 0) {
-            /* lint-allow-next-line FM007: MBTreeSetAltTex mask ~3: clears the low two texture-select bits the call then sets */
-            MBTreeSetAltTex(node->flashnode, 0xFFFFFFFC, gWhiteTex, 1);
+            /* MBTreeSetAltTex index -4: draw with `texture`; -1: own
+             * textures (pb_objects.c's texchangeidx switch). */
+            MBTreeSetAltTex(node->flashnode, -4, gWhiteTex, 1);
             MBTreeSetAmbientAdd(node->flashnode, 0xFF, 1);
             node->flashwhite--;
         } else if (node->flashwhite == 0) {
-            /* lint-allow-next-line FM007: MBTreeSetAltTex all-ones mask: the API's "no alternate texture" argument */
-            MBTreeSetAltTex(node->flashnode, 0xFFFFFFFF, 0, 1);
+            MBTreeSetAltTex(node->flashnode, -1, 0, 1);
             MBTreeSetAmbientAdd(node->flashnode, 0, 1);
             node->flashwhite = -1;
         }
     }
 
     if (c->flashwhite > 0) {
-        /* lint-allow-next-line FM007: MBTreeSetAltTex mask ~3: clears the low two texture-select bits the call then sets */
-        MBTreeSetAltTex(c->root, 0xFFFFFFFC, gWhiteTex, 1);
+        MBTreeSetAltTex(c->root, -4, gWhiteTex, 1);
         MBTreeSetAmbientAdd(c->root, 0xFF, 1);
         c->flashwhite--;
     } else if (c->flashwhite == 0) {
-        /* lint-allow-next-line FM007: MBTreeSetAltTex all-ones mask: the API's "no alternate texture" argument */
-        MBTreeSetAltTex(c->root, 0xFFFFFFFF, 0, 1);
+        MBTreeSetAltTex(c->root, -1, 0, 1);
         MBTreeSetAmbientAdd(c->root, 0, 1);
         c->flashwhite = -1;
     }
     if (c->freezetime > 0) {
         c->freezetime -= (s32)gFrameTicks;
         if (c->freezetime <= 0) {
-            /* lint-allow-next-line FM007: MBTreeSetAltTex all-ones mask: the API's "no alternate texture" argument */
-            MBTreeSetAltTex(c->root, 0xFFFFFFFF, 0, 1);
+            MBTreeSetAltTex(c->root, -1, 0, 1);
             c->freezetime = 0;
         } else if (c->freezetime < 180 && (c->freezetime & 8) != 0) {
-            /* lint-allow-next-line FM007: MBTreeSetAltTex all-ones mask: the API's "no alternate texture" argument */
-            MBTreeSetAltTex(c->root, 0xFFFFFFFF, 0, 1);
+            MBTreeSetAltTex(c->root, -1, 0, 1);
         } else {
-            /* lint-allow-next-line FM007: MBTreeSetAltTex mask ~3: clears the low two texture-select bits the call then sets */
-            MBTreeSetAltTex(c->root, 0xFFFFFFFC, (u32)c->freezetex, 1);
+            MBTreeSetAltTex(c->root, -4, (u32)c->freezetex, 1);
         }
     }
     if (c->addambient > 0) {
@@ -2077,8 +1906,8 @@ void CritterUpdateSkinfx(Critter *c)
 }
 
 
-/* 0x8003EA4C -- tear down a critter instance: detach scene nodes, kill sfx,
- * recurse into linked children, free colnode list, then clear the slot. */
+/* 0x8003EA4C -- tear down a critter: delete its children, remove its nodes
+ * and effects and its addaniminst trees, then free the slot (hdr = NULL). */
 void CritterDelInst(Critter *c)
 {
     CritterSubnode *node;
@@ -2124,9 +1953,9 @@ void CritterDelInst(Critter *c)
     c->state = 0;
 }
 
-/* 0x8003E920 -- bind a fresh critter instance to its loaded header: reset move
- * bookkeeping, scale starting health by the level, and zero the per-move and
- * hit-node scratch tables. */
+/* 0x8003E920 -- bind a fresh critter to its type: reset move bookkeeping,
+ * set health to hdr->health x gCurLevel->ene_health, and zero the per-move,
+ * per-pattern and hit-node tables. */
 void CritterInitInst(Critter *c, struct CritterHeader *hdr)
 {
     s32 i;
@@ -2173,8 +2002,8 @@ void CritterInitInst(Critter *c, struct CritterHeader *hdr)
 }
 
 
-/* 0x8003E7D0 -- create the optional HUD meter and attach the optional
- * in-world red health-fill geometry described by the critter header. */
+/* 0x8003E7D0 -- start a HUD health meter (hdr->flags 4) and attach the GMETER
+ * health bar (hdr->flags 0x800). */
 void CritterAddHealthMeter(Critter *c)
 {
     CritterPackedType *header;
@@ -2485,8 +2314,8 @@ void CritterDoParticle(Critter *c, CritterSfxRecord *sfx, s32 node)
 }
 
 
-/* 0x8003DC64 -- create one ordinary effect and apply owner, parent, color
- * and scale properties encoded by the critter sound descriptor. */
+/* 0x8003DC64 -- start the record's effect and set its owner, parent, color
+ * and scale. */
 s32 CritterDoSfxSub(Critter *c, CritterSfxRecord *sfx, f32 *position,
                     s32 parented, u32 flags)
 {
@@ -2614,13 +2443,9 @@ s32 CritterDoSfx(Critter *c, s32 sfx, f32 *position, s32 parented, s32 parentSfx
     } else if ((flags & 0x200) != 0) {
         nodeCount = 0;
         parentSfxIndex = 0;
-        /* The members are recovered, but reusing the consumed parentSfxIndex
-         * as a byte-offset induction variable remains source-shape debt.
-         * With the current deferred-inline edge, &c->hitnodes[ncolnodes]
-         * preserves 289 instructions but changes +0x190 from li to addi.
-         * The narrower named descriptor/flags access is whole-object neutral;
-         * the earlier blanket claim that typing it loses an instruction no
-         * longer applies in this source context (R115). */
+        /* parentSfxIndex is reused as the byte offset of colnodes[nodeCount]:
+         * indexing &c->colnodes[nodeCount] instead turns `li r28,0` into
+         * `addi r28,r24,0` (the only difference). */
         for (; nodeCount < c->hdr->ncolnodes;
              nodeCount++, parentSfxIndex += sizeof(CritterHitNode)) {
             u8 *node = (u8 *)c + offsetof(Critter, colnodes) + parentSfxIndex;
@@ -2702,16 +2527,15 @@ s32 CritterDoSfx(Critter *c, s32 sfx, f32 *position, s32 parented, s32 parentSfx
 }
 
 
-/* 0x8003D0A4 -- execute the visual/sound payload attached to an action
- * descriptor at either a supplied world position or the critter node.
- * Xbox/PS2 call this larger routine CritterDoDamageFX: attack amount and
- * physical hit radius are distinct locals, not successive uses of one
- * radius. The PDB also records speed before scale; that order agrees with
- * the GC saved-FPR lifetimes. Remaining local/frame provenance is partial. */
+/* 0x8003D0A4 -- start a damage descriptor's effect at `position` or the
+ * critter, and give it its damage, hit sound, morph and launch velocity.
+ * Returns the effect index or -1.  GUESS: this is Xbox CritterDoDamageFX
+ * (0x694 bytes; it also adds the DmgFx debug display); Xbox
+ * CritterDoTexmodNode is 0x65 bytes. */
 s32 CritterDoTexmodNode(Critter *c, s32 action, s32 local, f32 *position)
 {
-    /* PDB pos/vel/offset are float[4]; GC uses xyz only. This joint layout
-     * reproduces the live GC stack slots without byte pads or a reserve. */
+    /* float[4] though only xyz is used: [3] changes the frame and the
+     * build fails. */
     f32 world[4];
     f32 velocity[4];
     f32 offset[4];
@@ -2953,7 +2777,7 @@ void CritterDoDamage(Critter *c, s32 action, s32 phase, s32 active)
     s16 type;
     s32 i;
     s32 node;
-    /* Original coin-velocity local is float[4]; only xyz is consumed. */
+    /* float[4] though only xyz is used: [3] fails the build. */
     f32 vel[4];
     u8 unused1[8];
     f32 dir[3];
@@ -3083,8 +2907,8 @@ void CritterDoDamage(Critter *c, s32 action, s32 phase, s32 active)
     }
 }
 
-/* Detach the grabbed player and throw it along the critter's forward axis.
-   Inlined into CritterDoDamage's phase-2 grab release. */
+/* Xbox CritterReleasePlayer (0xA7 bytes): release the grabbed player and
+ * throw it forward.  Inlined into CritterDoDamage (GRAB, phase 2). */
 static inline void CritterReleasePlayer_8003CA98(Critter *c, CritterDamageDef *damageDef, f32 *dir, s32 held)
 {
         Player *pp;
@@ -3106,8 +2930,9 @@ static inline void CritterReleasePlayer_8003CA98(Critter *c, CritterDamageDef *d
 }
 
 
-/* 0x8003C988 -- select an available move of the requested type, preferring
- * the candidate whose cooldown expires first. */
+/* 0x8003C988 -- pick a move of `type` (not flagged 4): mode 0 only ready
+ * ones, else the one ready soonest (mode 2: the first found); with no match
+ * and mode != 0, fall back to MOVE_READY. */
 s32 CritterFindMoveType(Critter *c, s32 type, s32 mode)
 {
     CritterMove *move;
@@ -3149,8 +2974,6 @@ s32 CritterFindMoveType(Critter *c, s32 type, s32 mode)
     }
     return result;
 }
-
-/* Functions from 0x8003C8D4 to 0x8003C988, found by decomp-toolkit. */
 
 /* 0x8003C8D4 -- classify the desired move against the current move's
  * interrupt policy and their priorities. */
@@ -3196,8 +3019,8 @@ s32 CritterAnimInterrupt(CritterMove *a, CritterMove *b)
 }
 
 
-/* 0x8003C6FC -- record cooldown/pattern progress and install the move that
- * just completed its blend. */
+/* 0x8003C6FC -- advance the pattern step or record the pattern/move use
+ * time, then make moveIndex the current move. */
 void CritterMoveDone(Critter *c, s32 moveIndex)
 {
     CritterMove* move;
@@ -3457,8 +3280,9 @@ u32 CritterCopyAnim(Critter *c, CritterMove *move, s32 frame)
 }
 
 
-/* 0x8003BDF4 -- choose the root critter's next action from lifecycle,
- * explicit links, AI mode and pending damage reactions. */
+/* 0x8003BDF4 -- pick the next move from the critter state, the current
+ * move's link and the boss rune state, then from damage reactions
+ * (knockdown/knockback, roar, hit reaction) if none was picked. */
 void CritterGetDoAction(Critter *c)
 {
     CritterMove *move;
@@ -3518,8 +3342,8 @@ void CritterGetDoAction(Critter *c)
 }
 
 
-/* 0x8003BC28 -- select a child-pattern move, with damage reactions taking
- * precedence over the ordinary linked continuation. */
+/* 0x8003BC28 -- pick the death move, a boss-rune ready move or the linked
+ * move; damage reactions only if none was picked. */
 void CritterChildGetPattern(Critter *c)
 {
     CritterMove *move;
@@ -3554,8 +3378,9 @@ void CritterChildGetPattern(Critter *c)
 }
 
 
-/* 0x8003BAFC -- select a ready critical move when its target player is
- * currently attacking. */
+/* 0x8003BAFC -- pick a ready MOVE_BLOCK move whose target player is attacking
+ * (the last one that qualifies).  GUESS: Xbox CritterLookForBlock (0xEA
+ * bytes) is this body. */
 void CritterLookForCriticalMove(Critter *c)
 {
     s32 i;
@@ -3603,8 +3428,10 @@ void CritterLookForCriticalMove(Critter *c)
 }
 
 
-/* 0x8003B7D8 -- continue the current child-pattern sequence or choose the
- * oldest ready child pattern / critical move and its target. */
+/* 0x8003B7D8 -- continue the current pattern, else pick the least recently
+ * used ready pattern or attack move (MOVE_ATTACKS..MOVE_FINISH) and its
+ * target.  GUESS: Xbox CritterLookForAttack (0x32C bytes vs 0x324 here) is
+ * this body. */
 void CritterChildCriticalMove(Critter *c)
 {
     s32 i;
@@ -3737,7 +3564,8 @@ void CritterChildCriticalMove(Critter *c)
 }
 
 
-/* 0x8003B67C -- choose the closest ready move in the 0x30..0x39 family. */
+/* 0x8003B67C -- pick the ready step move (MOVE_STEPFIRST..MOVE_STEPLAST)
+ * that scores best for the current target position. */
 void CritterLookForReady(Critter *c)
 {
     s32 i;
@@ -3807,8 +3635,8 @@ void CritterLookForReady(Critter *c)
 }
 
 
-/* 0x8003B4CC -- follow an explicit move link or advance to the next legal
- * move while skipping pattern-marker entries. */
+/* 0x8003B4CC -- follow the current move's link, else step to the next move,
+ * skipping MOVE_FINISH moves and moves linking back to the current one. */
 void CritterGetNextMove(Critter *c)
 {
     s16 count;
@@ -3942,6 +3770,8 @@ static inline void *GetModel(Critter *obj, s32 idx) {
     return m;
 }
 
+/* 0x8003B1CC -- refresh the target player and, after a move change, the move
+ * node; snapshot moveOrigin and the move node's world matrix. */
 void CritterMoveSetup(Critter *arg0, CritterMove *arg1) {
     void *entry = NULL;
 
@@ -3978,8 +3808,8 @@ static inline f32 yaw2(f32 x, f32 z) {
 }
 
 
-/* 0x8003AF4C -- turn the critter toward the move-selected player, waypoint
- * or explicit facing, clamping angular speed by the move and header rates. */
+/* 0x8003AF4C -- turn the critter toward its target player, its waypoint or its
+ * spawn yaw, limited by move->turn and hdr->maxyaw. */
 void CritterRotate(Critter *c, CritterMove *move)
 {
     f32 delta;
@@ -4320,7 +4150,7 @@ void CritterDropItem(Critter *arg0) {
 
 
 /* 0x8003A73C -- collect the level's safe rocks once, then count down each
- * reactivation timer and restore the corresponding item when it expires. */
+ * rock's timer and SafeRockActivate it when it runs out. */
 void CritterProcessSafeRocks(void)
 {
     s32 i;
@@ -4640,9 +4470,8 @@ s32 CritterBossAI(Critter *c)
     return 1;
 }
 
-/* Both BossAI display sites inline this helper in GC. Its name, four
- * arguments and float outputs are corroborated by the Xbox PDB and the PS2
- * implementation; retain GC's double-precision angle conversion. */
+/* Xbox CritGetTgtPrintInfo (0xE0 bytes); inlined into both CritterBossAI
+ * debug-text sites. */
 static inline void CritGetTgtPrintInfo_80039AD8(Critter *c, f32 *angptr, f32 *distptr,
                                       char *mvstr)
 {
@@ -4688,7 +4517,8 @@ static inline f32 SpeedScale800396A4(f32 range, f32 value) {
     return result;
 }
 
-/* 0x800396A4 -- run the compact golem/general AI path. */
+/* 0x800396A4 -- AI for etype 3, 7 and 8 (golem, gargoyle and general in
+ * the shipped CRITTER wads); ProcessCritter calls CritterBossAI for etype 4. */
 s32 CritterGolemAI(Critter *c)
 {
     s32 mt;
@@ -4800,11 +4630,10 @@ s32 CritterGolemAI(Critter *c)
     return 1;
 }
 
-/* Functions from 0x800395C8 to 0x800396A4, found by decomp-toolkit. */
 
-
-/* 0x800395C8 -- expire the critter's transient move counter and both timed
- * counter pairs for each of its four effect slots. */
+/* 0x800395C8 -- clear dmgtaken/dmgtype/dmgtime 3 s after the last damage or
+ * during a roar or hit-reaction move, and each playerDamage pair 15 s after
+ * its time. */
 void CritterUpdateCounters(Critter *c)
 {
     s32 i;
@@ -4844,8 +4673,9 @@ void CritterUpdateCounters(Critter *c)
 }
 
 
-/* 0x8003946C -- consume a critter's pending knockback vector, applying the
- * damage-class scale and clamping the accumulated velocity. */
+/* 0x8003946C -- add dmgdir x scale to kbvel (scale 20 when dead, else 10 for
+ * dmgtype 0x10140, 7.5 for 0x20, 5 for 0x10; 5 less for etype 3; never for
+ * etype 4), limit kbvel to length 40, and clear dmgdir. */
 void CritterDoKnockback(Critter *c)
 {
     s16 type;
@@ -5102,8 +4932,8 @@ ai_done:
 }
 
 
-/* 0x80038D18 -- per-frame critter list step: reset per-player scratch, count
- * active players, then process every live critter, summing their results. */
+/* 0x80038D18 -- once per frame: bump CritterCounter, reset the per-player
+ * target counts, then ProcessCritter every used slot and sum the results. */
 s32 ProcessCritterList(void)
 {
     s32 i;
@@ -5370,13 +5200,12 @@ s32 CritterDamage(Critter *obj, f32 damage, s32 player, u32 flags, f32 *pos, f32
 }
 
 
-/* 0x800380F0 -- score a swept point against a critter's active hit nodes,
- * falling back to its body radius when it has no qualifying node. */
+/* 0x800380F0 -- distance along a line to the critter's best-scoring live
+ * node, else to its body; 2e21 when nothing qualifies. */
 f32 CritterLineRootColSub(Critter *c, f32 *origin, f32 *forward,
                           f32 dotThresh, f32 limit, f32 *out)
 {
-    /* Xbox GetTargetSub records a four-float direction; GC uses xyz. */
-    f32 delta[4];
+    f32 delta[3];
     CritterPackedType *hdr;
     s32 i;
     CritterHitNode *node;
@@ -5531,10 +5360,9 @@ Critter *CritterLineCollide(f32 *arg0, f32 *arg1, f32 farg0, f32 farg1, f32 *arg
     return found;
 }
 
-/* Functions from 0x80037D34 to 0x80037F84, found by decomp-toolkit. */
 
-
-/* 0x80037ED0 -- allocate or replace one of the four timed id slots. */
+/* 0x80037ED0 -- give `id` an expired slot of fxhitidx[4], else the one that
+ * expires first; it expires `add` from now. */
 void CritterSetFxHitTime(f32 add, Critter *c, s32 id)
 {
     s32 i;
@@ -5549,10 +5377,11 @@ void CritterSetFxHitTime(f32 add, Critter *c, s32 id)
     }
 
     for (i = 0, offset = 0; i < 4; i++, offset += sizeof(f32)) {
-        /* gGameTime is read through a volatile cast here: a plain read changes the code */
+        /* gGameTime is read through a volatile cast in the test: a plain
+         * read there changes the code (the store below needs none). */
         if ((*(volatile f32 *)&gGameTime) > c->fxhittime[i]) {
             c->fxhitidx[i] = id;
-            c->fxhittime[i] = (*(volatile f32 *)&gGameTime) + add;
+            c->fxhittime[i] = gGameTime + add;
             return;
         }
         if ((f64)oldest_time < 0.0 ||
@@ -5568,7 +5397,7 @@ void CritterSetFxHitTime(f32 add, Critter *c, s32 id)
     c->fxhittime[oldest] = gGameTime + add;
 }
 
-/* 0x80037E80 -- test whether a timed per-player slot is active for `id`. */
+/* 0x80037E80 -- 1 if `id` holds an unexpired fxhitidx slot. */
 s32 CritterNoHitSub(Critter *c, s32 id)
 {
     s32 i;
@@ -5584,8 +5413,8 @@ s32 CritterNoHitSub(Critter *c, s32 id)
     return 0;
 }
 
-/* 0x80037D44 -- search this critter and its immediate family for an active
- * timed slot.  Children are searched only for a root critter. */
+/* 0x80037D44 -- 1 if `id` holds an unexpired fxhitidx slot in this critter,
+ * its parent (for a child) or any of its children (for a root). */
 s32 CritterNoHit(Critter *c, s32 id)
 {
     Critter *relative;
@@ -5610,9 +5439,8 @@ s32 CritterNoHit(Critter *c, s32 id)
     return 0;
 }
 
-/* 0x80037D34 -- begin a collision scan, excluding skip.
- * The original interface accepts position/radius even though GC does not
- * consume them; callers still pass them in r3/f1, with skip in r4. */
+/* 0x80037D34 -- begin a collision scan, excluding skip.  The callers
+ * (sfx.c, pmotion.c, enemy.c) pass a position and radius that GC never reads. */
 void CritterCollideStart(f32 *pt, f32 rad, Critter *skip)
 {
     crit_skipcol = skip;
@@ -5620,8 +5448,11 @@ void CritterCollideStart(f32 *pt, f32 rad, Critter *skip)
 }
 
 
-/* 0x80037C08 -- find an active collision node within `radius` and, when
- * requested, inside the caller's forward-facing half-space. */
+/* 0x80037C08 -- find the first live node whose xz distance from `origin` is
+ * within radius + its own radius and, if dotThreshold > -1, whose xz
+ * direction dotted with `forward` reaches dotThreshold; set hitnodeidx
+ * (-1 if none) and return whether one was found.  `delta` receives the
+ * direction. */
 s32 CritterLineNodeColSub(Critter *c, f32 *origin, f32 *forward,
                           f32 *delta, f32 radius, f32 dotThreshold)
 {
@@ -5663,8 +5494,10 @@ s32 CritterLineNodeColSub(Critter *c, f32 *origin, f32 *forward,
 }
 
 
-/* 0x80037A10 -- expanded collision query across all critter roots, excluding
- * families that already own the supplied timed hit id. */
+/* 0x80037A10 -- continue the CritterCollideStart scan over every used pool
+ * slot (roots and children): return the next critter, other than the skipped
+ * one and families holding `timedId`, whose live nodes (hdr->flags 2) or body
+ * lie within `radius` of `origin` in xz and inside the `dot` cone. */
 Critter *CritterExpCollide(f32 *origin, f32 *forward, f32 *contact, f32 radius,
                            f32 dot, f32 unused3, s32 timedId) /* unused3: sfx.c passes its fade time */
 {
@@ -5719,8 +5552,10 @@ Critter *CritterExpCollide(f32 *origin, f32 *forward, f32 *contact, f32 radius,
 }
 
 
-/* 0x800378C8 -- test an expanded sphere/capsule against one critter's active
- * hit nodes. */
+/* 0x800378C8 -- find the first live node (mode 2: COLNODE_MOVECOL nodes
+ * only) that passes a coarse test against `destination` and whose cylinder
+ * the segment origin..destination hits (LineCylinderCollide); set hitnodeidx
+ * (-1 if none) and return whether one was hit. */
 s32 CritterExpNodeColSub(Critter *c, f32 radius, f32 squaredExpand,
                          f32 height, f32 *origin, f32 *destination,
                          f32 *contact, s32 mode)
@@ -5768,8 +5603,9 @@ s32 CritterExpNodeColSub(Critter *c, f32 radius, f32 squaredExpand,
 }
 
 
-/* 0x80037734 -- sweep against one critter's active collision nodes and keep
- * either the first or nearest contact. */
+/* 0x80037734 -- test each live COLNODE_MOVECOL node, moved by offsetVec,
+ * against the cylinder at lineStart; return 1 + the first (`first` != 0) or
+ * the nearest hit node's index, 0 if none, with its contact point. */
 s32 CritterMoveNodeColSub(Critter *c, f32 radius, f32 height,
                           f32 *offsetVec, f32 *lineStart, f32 *contact,
                           s32 first)
@@ -5791,17 +5627,10 @@ s32 CritterMoveNodeColSub(Critter *c, f32 radius, f32 height,
     i = 0;
     byteOffset = 0;
     best = -1.0f;
-    /* `node` is deliberately a byte cursor that is ADVANCED onto the node's
-     * position vector and then passed to LineCylinderCollide: the target emits
-     * `lfsu f3,60(r4)` at 0x80037734+0x80 and reuses r4 as the call's p2
-     * argument, which only a pointer that is reassigned in place produces.
-     * Three typed rewrites were measured against the banked object and all
-     * three move bytes because the update-form load is lost:
-     *   `node = &c->hitnodes[i]` + `node->position[k]`   404 -> 408 B, 74 words
-     *   walking `CritterHitNode *node; node++`           404 -> 400 B, 88 words
-     *   typed node off the byte offset + `f32 *npos`     404 -> 408 B, 75 words
-     * (the last one still shows `opcode multiset DIFFERS target-only: +1 lfsu`
-     * under `fndiff game/enemy/critter CritterMoveNodeColSub --ops`). */
+    /* `node` is a byte cursor advanced onto the node's position and then
+     * passed to LineCylinderCollide: that gives `lfsu f3,60(r4)` (+0x80)
+     * with r4 reused as the argument.  Typing it (node = &c->colnodes[i])
+     * fails the build. */
     while (i < c->hdr->ncolnodes) {
         base = (u8 *)c + byteOffset;
         node = base + offsetof(Critter, colnodes);
@@ -5845,7 +5674,8 @@ next:
 }
 
 
-/* 0x800374FC -- sweep a movement segment against every other live critter. */
+/* 0x800374FC -- continue the CritterCollideStart scan: return the next
+ * critter whose nodes or body the segment origin..destination hits. */
 void *CritterMoveNodeCol(f32 radius, f32 height, f32 *origin,
                          f32 *destination, f32 *contact, s32 ignore,
                          s32 mode)
@@ -5912,7 +5742,10 @@ void *CritterMoveNodeCol(f32 radius, f32 height, f32 *origin,
 }
 
 
-/* 0x800372A0 -- calculate range, facing and score for a world-space target. */
+/* 0x800372A0 -- score `target` (lower is better) from its xz distance and
+ * facing (CritterCalcTargetScore).  With criteria, return ~1e21 instead when
+ * difficulty, distance, height difference or arc rule it out.  Fills
+ * `record` if given. */
 f32 CritterCalcTarget(Critter *c, CritterTargetCriteria *moveTarget, f32 *target,
                       CritterTargetInfo *record)
 {
@@ -5985,11 +5818,8 @@ f32 CritterCalcTarget(Critter *c, CritterTargetCriteria *moveTarget, f32 *target
     return score;
 }
 
-/* Functions from 0x800371BC to 0x800372A0, found by decomp-toolkit. */
 
-
-/* 0x800371BC -- insert a target record into the four-entry distance-sorted
- * target list. */
+/* 0x800371BC -- insert a target into targets[4], kept sorted by testdist. */
 void CritterInsertTarget(Critter *c, CritterTargetInfo *target)
 {
     s32 count;
@@ -6022,7 +5852,8 @@ void CritterInsertTarget(Critter *c, CritterTargetInfo *target)
 }
 
 
-/* 0x80036FBC -- collect and distance-sort all eligible player targets. */
+/* 0x80036FBC -- collect the eligible players into targets[], sorted by
+ * score x anger, and count them in CritterPlayerNTargets. */
 void CritterGetTargetPlayers(Critter *c)
 {
     u8 unused2[4];
@@ -6076,8 +5907,6 @@ void CritterGetTargetPlayers(Critter *c)
         }
     }
 }
-
-/* Functions from 0x80036E00 to 0x80036FBC, found by decomp-toolkit. */
 
 
 void CritterResolveMultipleTargets(Critter *obj) {
@@ -6133,7 +5962,10 @@ void CritterResolveMultipleTargets(Critter *obj) {
 }
 
 
-/* 0x80036C70 -- choose the single best live player target. */
+/* 0x80036C70 -- set targets[0] to the lowest-scoring player in state 1
+ * without flag 4 (score x1000 while the player's hit time runs; with a
+ * waypoint, players scoring beyond visrad are skipped).  A found target drops
+ * the waypoint and counts in CritterPlayerNTargets. */
 void CritterGetSingleTargetPlayer(Critter *c)
 {
     f32 targetpos[3];
@@ -6253,8 +6085,8 @@ s32 CritterGetTargetSub(Critter *arg0, CritterTargetCriteria *arg1, s32 arg2) {
 }
 
 
-/* 0x80036958 -- resolve a critter target position from either its selected
- * player or the current waypoint chain. */
+/* 0x80036958 -- target position: the best target player (targets[0]), else
+ * the current waypoint (advancing past reached ones).  0 if neither. */
 s32 CritterGetTarget(Critter *c, f32 *out)
 {
     u8 unused[16];
@@ -6317,11 +6149,9 @@ done:
     return result;
 }
 
-/* Functions from 0x800368DC to 0x80036958, found by decomp-toolkit. */
 
-
-/* 0x800368DC -- add `amount` to a per-limb counter of the critter whose id
- * matches `id`, then stamp the companion slot with the current game time. */
+/* 0x800368DC -- add `amount` to playerDamage[slot].received of the critter
+ * with this id, and stamp receivedTime. */
 void CritterDamagedPlayer(s32 slot, s32 id, f32 amount)
 {
     s32 i;
@@ -6386,7 +6216,11 @@ void CritterAwardExp(int who, f32 amount)
     }
 }
 
-/* 0x80036424 -- test an expanded critter node/body volume against players. */
+/* 0x80036424 -- test the point at damage->offset from the move node against
+ * each damageable player's cylinder grown by damage->radius.  If `enabled`,
+ * players outside their hit time are damaged, pushed along the node's motion
+ * plus the direction away from the critter.  Returns the hit player nearest
+ * coll_pos, or -1.  (The local `radius` holds the damage amount.) */
 s32 CritterNodePlayerCollide(Critter *c, struct CritterDamageDef *damage,
                               s32 enabled)
 {
@@ -6477,18 +6311,19 @@ s32 CritterNodePlayerCollide(Critter *c, struct CritterDamageDef *damage,
 }
 
 
-/* 0x80036138 -- test the critter's forward fire segment against players. */
+/* 0x80036138 -- damage the players the fire segment hits: from the move
+ * node + offset, along its forward axis turned by angle/pitch, damage->radius
+ * long; a player must be outside its hit time, minrad..radius away in xz,
+ * hit by the segment (its cylinder grown by hitrad) and not behind an item. */
 void CritterFirePlayerCollide(Critter *c, struct CritterDamageDef *damage)
 {
     u8 *dmg = (u8 *)damage;
-    /* Original vectors have four components (Xbox locals; GC homes are
-     * 16 bytes apart).  This path reads and writes only XYZ. */
+    /* float[4] though only xyz is used: [3] fails the build. */
     f32 start[4];
     f32 end[4];
     f32 delta[4];
     f32 transformed[4];
     f32 playerPos[4];
-    /* Remaining reservation is not yet associated with an original local. */
     u8 unused[16];
     Player *player;
     f32 maxDistance;
@@ -6550,8 +6385,8 @@ void CritterFirePlayerCollide(Critter *c, struct CritterDamageDef *damage)
     }
 }
 
-/* Detach the grabbed player and throw it along the critter's forward axis.
-   Inlined into CritterDoDamage's phase-2 grab release. */
+/* Unused copy of CritterReleasePlayer_8003CA98: its -0.1f literal sets the
+ * .sdata2 pool order (removing it fails the build); mwld strips the body. */
 static void CritterReleasePlayer(Critter *c, CritterDamageDef *damageDef, f32 *dir, s32 held)
 {
     Player *pp;
@@ -6572,8 +6407,9 @@ static void CritterReleasePlayer(Critter *c, CritterDamageDef *damageDef, f32 *d
     c->grabpidx = -1;
 }
 
-/* Scale the critter's animation rate by its remaining health and the level's
-   enemy-health multiplier.  Inlined into CritterGolemAI and CritterBossAI. */
+/* Xbox CritterSetDifficulty (0x4A bytes): difficulty = 0.5 + 4.5 x (1 -
+ * health / (1 + max health)), and its reciprocal.  Called (and inlined) only
+ * by CritterBossAI; CritterGolemAI has its own copy (SpeedScale800396A4). */
 static void CritterSetDifficulty(Critter *c)
 {
     f32 ratio;
@@ -6694,8 +6530,8 @@ void CritterLookAtPlayer(Critter *obj, s32 *msg) {
     }
 }
 
-/* 0x80035BC8 -- choose an available safe rock, or the available rock nearest
- * a requested player. */
+/* 0x80035BC8 -- player < 0: (SafeRockIdx + i + 1) % SafeRockNum for the
+ * first inactive rock i; else the inactive rock nearest the player. */
 s32 SafeRockNearestTarget(s32 player)
 {
     f32 matrix[16];
@@ -6744,7 +6580,8 @@ s32 SafeRockNearestTarget(s32 player)
 }
 
 
-/* 0x800359F0 -- damage swarm enemies intersecting an active critter node. */
+/* 0x800359F0 -- damage gEnemies within the descriptor's reach of its offset
+ * from the move node. */
 s32 CritterNodeEnemyCollide(Critter *c, void *damageDef)
 {
     u8 unusedHigh[8];
@@ -7063,8 +6900,11 @@ s32 CritterCollidePlayers(Critter *arg0, f32 *arg1, s32 hits) {
     return count;
 }
 
-/* 0x80034F60 -- stop translation against collidable item records returned by
- * the item grid. */
+/* 0x80034F60 -- for each grid item CritterColItem accepts, test the critter's
+ * body (hdr->flags 0x100: its COLNODE_MOVECOL nodes) moved by `delta`
+ * (ItemCollSub).  On contact the x/z of delta are zeroed, except for items
+ * of type 2, and type 3 items (given for etype 3/7) that DamageItem
+ * (hdr->fight x ene_damage) does not damage.  Always returns 0. */
 s32 CritterCollideItems(Critter *c, f32 *delta, s32 hits)
 {
     u8 unusedHigh[12];
@@ -7153,7 +6993,6 @@ s32 CritterCollideItems(Critter *c, f32 *delta, s32 hits)
     }
     return 0;
 }
-/* ==================================================================== */
 
 
 s32 CritterCollideEnemies(Critter *arg0, f32 *arg1, s32 hits) {
