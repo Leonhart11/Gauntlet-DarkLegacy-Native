@@ -40,7 +40,7 @@ Metrics are baseline values at the initial commit `eb3366bb1` (main was squashed
 | `src/game/{anim,audio,boss,crt,enemy,g3d,game,mb,movie,pb,ps2,sfx,shop,sound,sys,ui,world}/` | 107 game TUs (106 at baseline, plus `game/stats.c`, formerly `src/auto/text_800A1864.c`) |
 | `src/dolphin/ src/MSL/ src/Runtime/ src/Runtime.PPCEABI.H/ src/TRK_MINNOW_DOLPHIN/ src/zlib/` | SDK/libs (out of scope for readability tasks) |
 | `include/game/<dir>/<tu>.h` | one header per game TU (task H); declares what other TUs use |
-| `include/game/*.h` | shared record headers (`atree.h`, `gamemode.h`, `leveldata.h`, `mbnode.h`, `mbobject.h`, `pbwindow.h`, `sndid.h`, `worlddata.h`, `worldinfo.h`, `worldobj.h`, ...) and leftover forwarding headers |
+| `include/game/*.h` | shared record headers (`atree.h`, `gamemode.h`, `leveldata.h`, `mbnode.h`, `mbobject.h`, `pbwindow.h`, `sndid.h`, `worlddata.h`, `worldinfo.h`, `worldobj.h`, `objgrp.h`, `skinfx.h`, `gcontrolpadmanager.h`). `atree.h` here holds the runtime tree (`anode`, `animinfo`, `atree`, `animseqinfo`); the file-format records (`atreelist`, `animdata`, `atreeheader`, ...) are in `anim/atree.h` |
 | `config/GUNE5D/symbols.txt` | `name = .section:0xADDR; // type:function|object size:0xN [scope:local] [data:...]` |
 | `config/GUNE5D/splits.txt` | per-TU section ranges |
 | `config/GUNE5D/config.yml` | dtk config, `extract:` assets, `force_active:` symbol list |
@@ -79,7 +79,7 @@ Status: `open` unless the item has a `Status:` line. Each item: Goal / Scope / P
 #### R1 Declarations in .c files → module headers
 - Baseline: 4987 `extern` lines + 2980 file-scope prototypes in `src/game`; 551 of 1929 extern-declared names declared in >1 file; 88/106 game TUs lack a header. Top: `world/camera.c` 1082, `world/items.c` 536, `game/player.c` 471, `game/gamemain.c` 280, `sfx/sfx.c` 258.
 - Implemented by task H.
-- Status: 376 `extern` lines left; see H for the split.
+- Status: 313 `extern` lines left (376 at the end of H; the C1 and R5 work removed more); see H.
 
 #### R2 View structs
 - Baseline: 176 struct types named `*View*`; 411 address-suffixed identifiers (excl. `lbl_`/`fn_`) in game code.
@@ -100,7 +100,7 @@ Status: `open` unless the item has a `Status:` line. Each item: Goal / Scope / P
 - Baseline: 151 derefs of form `*(T *)((u8 *)p + N)`; 147 `M2C_*` macro uses. Top: `camera.c` 44.
 - Procedure: type the base pointer; use field; build.
 - Done when: both counts 0 or each remaining has a comment explaining the codegen reason.
-- Status: done. Raw `*(T *)((u8 *)p + N)` 150 → 9, `M2C_*` 138 → 0; the wider `*(T *)(var + N)` form (not in the baseline) 1108 → 50. Each one left has a comment: the typed form changes the code, or the type is not recovered (`psd`, `PBGLOBAL_ATTRIBUTE`). The `PF`/`F`/`CAM_F32`/`FX_POOL_F32` offset macros and the `offsetof` sums in `select.c` and `pb_frame.c` are gone.
+- Status: done. Raw `*(T *)((u8 *)p + N)` 150 → 8, `M2C_*` 138 → 0; the wider `*(T *)(var + N)` form (not in the baseline) 1108 → 50. Each one left has a comment: the typed form changes the code, or the type is not recovered (`psd`, `PBGLOBAL_ATTRIBUTE`). The `PF`/`F`/`CAM_F32`/`FX_POOL_F32` offset macros and the `offsetof` sums in `select.c` and `pb_frame.c` are gone.
 - Types recovered on the way: `Player` holds `struct atree atree`, `mikey_obj_atree`, `OBJGRP mikey_objgrp`, `skinfx` and `struct mbnode *` nodes; `skinfx` (`game/skinfx.h`) and `OBJGRP` (`game/objgrp.h`) are defined once; `coltri`, `GRIDROW`, `GRIDENTRY` (`worldinfo.h`) and `animseqinfo` (`atree.h`) with Xbox names; GS register bitfields in `pb_frame.c`; the firework and flame `PsysDescrip` presets decoded. `PsysFlat`, `PsysNode`, `PlayerCam`, `OptMenuLayout`, `P_SAVE_*` copies removed.
 - Lessons: old comments claiming "a typed pointer changes codegen" were often wrong (`InitWorldInfo`, `do_player_select`); test them. Where a mix matches, it is usually a signedness or a field width (`camera_data` halfwords are signed, `motion_state` read unsigned). A large function that resists can still take a named-field macro (`CAM0` in `InitCamera`).
 
@@ -118,7 +118,7 @@ Status: `open` unless the item has a `Status:` line. Each item: Goal / Scope / P
 #### R7 Alias and dead macros
 - Baseline: 31 `#define A B` name aliases where B is an identifier (top `pmotion.c` 8, `dyngrid.c` 8), excluding legitimate `va_*` built-in maps in `crt/vsprintf.c`; `#define ASM asm` in 14 files with 0 uses.
 - Procedure: substitute alias uses with the target name; delete define. Delete unused `ASM` defines.
-- Status: done (`8da6ede26`). 24 aliases substituted, all `ASM` defines removed. The §7 regex still counts 7 defines that stay on purpose: `pb_window.c` maps 3 C names to mangled C++ symbols; `sfx.c` `sEffectAnimA/B` are gone (named `gWadGenHitFx`/`gWadGenDieFx` under R5); `#define __abs abs` in `enemy.c`/`g3dpad.c` is the non-MWCC fallback in an `#else`, not an alias.
+- Status: done (`8da6ede26`). 24 aliases substituted, all `ASM` defines removed; `sfx.c`'s `sEffectAnimA/B` became `gWadGenHitFx`/`gWadGenDieFx` under R5. The §7 regex still counts 5 defines that stay on purpose: `pb_window.c` maps 3 C names to mangled C++ symbols; `#define __abs abs` in `enemy.c`/`g3dpad.c` is the non-MWCC fallback in an `#else`, not an alias.
 
 #### R8 Padding arrays
 - Baseline: 1119 `pad`-named arrays (structs + locals). Struct pads: name from Xbox struct when available. Locals: task F3.
@@ -137,7 +137,7 @@ Status: `open` unless the item has a `Status:` line. Each item: Goal / Scope / P
   5. Commit per module.
 - Order: `ps2/*`, `sys/ml_mem`, `sys/*`, `mb/*`, `pb/*`, `g3d/*`, `anim/*`, `audio/*`, `sound/*`, `world/*`, `enemy/*`, `sfx/*`, `game/*`, `boss/*`, `shop/*`, `movie/*`, `ui/*`, `game/gamemain`.
 - Done when: `grep -rcE '^\s*extern\b' src/game` totals only intra-module/linker-symbol cases each with a comment; every game TU includes its own header; each struct defined once.
-- Status: every module in the order above has its header, and 105 of 106 game TUs include their own (missing: `g3d/g3dMath3D.cpp`, skipped). `extern` lines 4987 → 376: about 265 SDK/MSL or linker symbols, 106 another game TU's, 6 of the same file.
+- Status: every module in the order above has its header, and 106 of 107 game TUs include their own (missing: `g3d/g3dMath3D.cpp`, skipped). `extern` lines 4987 → 376 at the end of H (about 265 SDK/MSL or linker symbols, 106 another game TU's, 6 of the same file); 313 now. The split below is from the end of H and was not recounted.
 - Cross-TU declarations: 171 left including prototypes, each block with a comment saying why. Groups: `g3dMath3D.cpp` functions by mangled name; `src/auto` units; TUs that need another prototype than the header's (`critter.c`, `sfx.c`, `worldcol.c`, `btricol.c`, `pb_diag.c`, `fakelib.c`, `sounds.c`).
 - Same-file `extern`s: done. The 6 left are needed (`.bss`/`.sbss` order, `ThermBlit` size, `DoTransporter`'s extra argument) and commented.
 - Open: SDK/MSL `extern`s → `dolphin/`/MSL headers (mind P5); a C view header for `g3dMath3D.cpp`. Forwarding headers: all removed (`d7714f934`).
@@ -150,7 +150,7 @@ Status: `open` unless the item has a `Status:` line. Each item: Goal / Scope / P
 - Pass 2: if all functions in a file still need the same setting, move it to the object's cflags in `configure.py`; verify.
 - Pass 3: per remaining function-scoped pragma, search for source that matches without it; else keep with comment `/* needs <pragma>: <reason or "no pragma-free source found"> */`.
 - Report: per file, pragma lines before/after.
-- Status: passes 1–3 done (`471fe9397`, `e56fcdc55`, `721f35cb3`, `abdb8c977`, `0eaf38c96`, `173f4d3ba`, `cc06c8625`, `16b111c4b`). Pushes balanced. Pragma lines 3829 → 257; 123 settings remain, each with a `/* needs <pragma>: <effect> ; no pragma-free source found */` comment. Mostly `optimize_for_size on` (stmw/lmw or `_savefpr` prologues), `exceptions on` in `fakelib.c` (extab only), `dont_inline`/`auto_inline`, and `opt_propagation`/`opt_lifetimes` register or frame differences. Pass 2 moved settings into cflags for 10 objects; 4 of those came from a single function (`soundmgr.c` `dont_inline`, `sfx.c` `inline_depth(4)`, `select.c` `opt_propagation off`, `gauntworld.c` `opt_strength_reduction off`): revisit under F2. Near misses (pair with F3): `msgWidth` (one `add` operand order), `DrawScrollListText` and `pbDiagDrawObject` (`pad[4]` locals next to the pragma).
+- Status: passes 1–3 done (`471fe9397`, `e56fcdc55`, `721f35cb3`, `abdb8c977`, `0eaf38c96`, `173f4d3ba`, `cc06c8625`, `16b111c4b`). Pushes balanced. Pragma lines 3829 → 257 (243 after F3 removed 7 more pragmas); 109 settings remain, each with a `/* needs <pragma>: <effect> ; no pragma-free source found */` comment. Mostly `optimize_for_size on` (stmw/lmw or `_savefpr` prologues), `exceptions on` in `fakelib.c` (extab only), `dont_inline`/`auto_inline`, and `opt_propagation`/`opt_lifetimes` register or frame differences. Pass 2 moved settings into cflags for 10 objects; 4 of those came from a single function (`soundmgr.c` `dont_inline`, `sfx.c` `inline_depth(4)`, `select.c` `opt_propagation off`, `gauntworld.c` `opt_strength_reduction off`): revisit under F2. Near misses (pair with F3): `msgWidth` (one `add` operand order), `DrawScrollListText` and `pbDiagDrawObject` (`pad[4]` locals next to the pragma).
 
 #### F2 Per-file cflags
 - Baseline: 106 game objects use 23 distinct `cflags=` expressions (6 distinct inline lists, `cflags_demo` ± `-inline noauto`/`-inline auto,deferred`, `cflags_base`, `cflags_enemy`, default).
@@ -159,7 +159,7 @@ Status: `open` unless the item has a `Status:` line. Each item: Goal / Scope / P
 #### F3 Stack-padding locals
 - Baseline: ~304 pad/unused/dummy locals in function bodies (top `critter.c` 41, `enemy.c` 31, `ml_fmath.c` 20, `player.c` 19, `camera.c` 18, `items.c` 15).
 - Procedure: try restoring inlined helpers (Xbox function list of the same module shows candidates); else a missing unused parameter (P16: compare the argument count at the call sites); else real temporaries; keep pad only with comment.
-- Status: 316 → 311. Every padding local that is only declared was deleted on its own and the object compared: just 2 could go, so the rest all hold frame space. P16 fixed five functions (`CritterCollideWorld/Players/Enemies`, `pbCameraUpdate`, `init_psx2`: callers pass one more argument; restoring it removed or shrank the pad) (`4f807a685`). No other padded function has callers passing extra arguments. Convention instead of a comment on each: a local named `pad`/`unused`/`dummy`/`scratch` is frame space verified necessary. Per-function pass (`65ad47419`..`9457b2643`): about 106 padding locals removed and many more shrunk, plus 7 `opt_propagation` pragmas in `ml_fmath.c`/`mb_window.c`; MWCC `-w unusedvar` now reports 300 unused locals in game code (pads and real unused variables; top `enemy.c` 27, `camera.c` 27, `critter.c` 15, `items.c` 15, `player.c` 13, `memcard.c` 13). What the pads were:
+- Status: first pass 316 → 311: every padding local that is only declared was deleted on its own and the object compared; just 2 could go, so the rest all hold frame space. P16 fixed five functions (`CritterCollideWorld/Players/Enemies`, `pbCameraUpdate`, `init_psx2`: callers pass one more argument; restoring it removed or shrank the pad) (`4f807a685`). No other padded function has callers passing extra arguments. Convention instead of a comment on each: a local named `pad`/`unused`/`dummy`/`scratch` is frame space verified necessary. Per-function pass (`65ad47419`..`9457b2643`): about 106 padding locals removed and many more shrunk, plus 7 `opt_propagation` pragmas in `ml_fmath.c`/`mb_window.c`; MWCC `-w unusedvar` now reports 300 unused locals in game code (pads and real unused variables; top `enemy.c` 27, `camera.c` 27, `critter.c` 15, `items.c` 15, `player.c` 13, `memcard.c` 13). What the pads were:
   - Scalar groups the original kept as arrays (`dx/dy/dz` → `d[3]`, `sx/sy` → `scr[2]`): MWCC keeps an array's frame slot after moving its elements into registers, scalars get none. Often several groupings or positions match; choose by meaning, element assignment order can matter.
   - A pad directly above an `f32 v[3]` is its fourth element (`f32 v[4]`, PS2 qword vectors).
   - Inlined helpers whose locals take slots: Xbox functions with no GC symbol (`sinfyb`/`cosfyb`, `DynGridX/Z`, `MBNewPolyNode`, `test_location`, `move_logic11`, `CalcMaxObjSize`), a result local set in several branches then returned, value parameters fed from memory loads, a volatile result (MSL `sqrtf` idiom). Pointer parameters, constant arguments, plain copies and arrays inside an inline take none.
@@ -170,16 +170,16 @@ Status: `open` unless the item has a `Status:` line. Each item: Goal / Scope / P
 #### F4 volatile
 - Baseline: 275 in game code; 76 inside function bodies; 37 `(volatile T *)` casts. Top `camera.c` 41, `soundmgr.c` 21, `mb_blit.c` 18.
 - Keep: hardware registers, IRQ/thread-shared state. Remove/rework: locals and casts used to force loads/stores.
-- Status: inside functions, 101 → 68 (`3984b24cf`); every removal left the objects identical. Kept on purpose: `pbLoad` (interrupt-driven timer), the GX FIFO `0xCC008000`, `sFrameCb` (audio thread), and the `volatile f32` result local of the inlined Newton sqrt helpers (the MSL `sqrtf` idiom; removing it changes the code). The remaining `gGameTime`/`SafeRockIdx` volatile reads and byte-swap unions change the code without it and are commented. File-scope `volatile` declarations not reviewed yet.
+- Status: inside functions, 101 → 68 (`3984b24cf`); every removal left the objects identical. `volatile` in game code overall: 275 → 97. Kept on purpose: `pbLoad` (interrupt-driven timer), the GX FIFO `0xCC008000`, `sFrameCb` (audio thread), and the `volatile f32` result local of the inlined Newton sqrt helpers (the MSL `sqrtf` idiom; removing it changes the code). The remaining `gGameTime`/`SafeRockIdx` volatile reads and byte-swap unions change the code without it and are commented. File-scope `volatile` declarations not reviewed yet.
 
 #### F5 Compiler-shaped code
 - Baseline: 28 `(void)expr;` statements, 11 `do { } while (0)` non-macro blocks; others found by reading.
-- Status: `(void)` statements 51 → 36 (`06ab40bec`); each remaining one changes code or data order when removed and has a comment. All `do { } while (0)` left are macro bodies. Decompiler temporaries named under R5. Other compiler-shaped code (found by reading) remains open.
+- Status: `(void)` statements 51 → 36 (`06ab40bec`), 34 by grep now; each remaining one changes code or data order when removed and has a comment. All `do { } while (0)` left are macro bodies. Decompiler temporaries named under R5. Other compiler-shaped code (found by reading) remains open.
 
-#### F6 GUESS items (17 lines, 13 files)
-`audio/dcs.c:97`, `audio/dcsdrv.c:39,44,48,50`, `audio/soundmgr.c:171`, `boss/bosscam.c:1161`, `game/controls.c:273`, `pb/pb_frame.c:304`, `pb/pb_global.c:36`, `pb/pb_objects.c:181`, `pb/pb_window.c:1026`, `ps2/ml_error.c:275,383`, `sys/memcard.c:197`, `sys/staticdata.c:12`, `world/lights.c:21`.
+#### F6 GUESS items
+- Baseline: 17 lines in 13 files. Now 75 lines in 41 files (`grep -rn GUESS src include`): the C1 pass turned unprovable statements into `GUESS` (23 → 72) and the R5/F3 work added 3; top `critter.c` 10, `dcsdrv.c` 5, `dynobjgrid.c` 5.
 - Procedure: check against Xbox module function/data order; resolve or keep.
-- Status: the list above is out of date; `grep -rn GUESS src include` now gives 23 lines. Resolved (`85d113c7f`): `ml_error.c`'s two unreferenced helpers are Xbox `__matherror` and `breakpoint` (bodies still GUESS); `pb_objects.c`'s `pbObjectBsearch`/`printSelObj` are Xbox names (bodies GUESS). The rest are real unknowns the Xbox lists don't settle: names/types/sizes of unreferenced buffers (`dcs.c`, `dcsdrv.c`, `soundmgr.c`, `memcard.c`, `pb_frame.c`, `pb_global.c`, `pb_window.c`), ownership guesses (`controls.c`, `dcsdrv.c`), `staticdata` names, `lights.c` constants, the `bosscam.c` helper, and unused parameters callers pass (`btext.c`, `gamemain.c`, `items.c`; the sibling project disagrees with itself on these).
+- Status: resolved (`85d113c7f`): `ml_error.c`'s two unreferenced helpers are Xbox `__matherror` and `breakpoint` (bodies still GUESS); `pb_objects.c`'s `pbObjectBsearch`/`printSelObj` are Xbox names (bodies GUESS). The rest are real unknowns the Xbox lists don't settle: names/types/sizes of unreferenced buffers (`dcs.c`, `dcsdrv.c`, `soundmgr.c`, `memcard.c`, `pb_frame.c`, `pb_global.c`, `pb_window.c`), ownership guesses (`controls.c`, `dcsdrv.c`), `staticdata` names, `lights.c` constants, the `bosscam.c` helper, and unused parameters callers pass (`btext.c`, `gamemain.c`, `items.c`; the sibling project disagrees with itself on these).
 
 #### F7 File names
 - `src/auto/text_80074598.c`, `src/auto/text_800A1864.c`; guessed: `sys/staticdata.c`, `movie/codec.cpp`, `mb/mb_stats.c`. Match functions to Xbox `functions_by_module.txt` modules.
@@ -194,7 +194,7 @@ Status: `open` unless the item has a `Status:` line. Each item: Goal / Scope / P
 #### C1 Comment validation
 - Baseline (`6a3afa940`): 7261 comments in `src/game` + `include/game` (586 K characters), 2628 of them bare struct offsets.
 - Procedure: every comment judged right or wrong from evidence (code, disassembly, `symbols.txt`, `splits.txt`, `configure.py`, Xbox symbol lists, disc files); right → kept, wrong → corrected or deleted; constraint claims ("needs pragma", "typed form changes the code", pads, section/order) tested by making the change and building; unprovable statements rewritten to what is known with the open part marked `GUESS`.
-- Status: done for all 237 files (12 file groups, commits `98cca7956`..`41a055d17`, plus `40cc78e0c`, `e27b01fd5`). Comments 7261 → 6283 (399 K characters); `GUESS` lines 23 → 72. Struct-offset comments: 2800 checked by script against clang's record layout, the rest by hand. Several hundred constraint claims tested: most held and now say what changes; those that failed left simpler code (typed fields, removed views/macros/pragmas, `sizeof` strides, real return types). No new missing prototypes under `-requireprotos` (28 → 21).
+- Status: done for all 237 files (12 file groups, commits `98cca7956`..`41a055d17`, plus `40cc78e0c`, `e27b01fd5`). Comments 7261 → 6283 (399 K characters); `GUESS` lines 23 → 72. Struct-offset comments: 2800 checked by script against clang's record layout, the rest by hand. Several hundred constraint claims tested: most held and now say what changes; those that failed left simpler code (typed fields, removed views/macros/pragmas, `sizeof` strides, real return types). No new missing prototypes under `-requireprotos` (28 → 21; 20 after the R5/F3 work).
 - Findings outside comments: fixed after the pass (`a62aa05e9`..`e7d918702`).
   - `symbols.txt` synced with the linked ELF (`dtk dol apply` output merged by hand, not wholesale): 724 size/scope fixes, 305 names added, 123 `lbl_` given their source names; objdiff matched data 25.1% → 41.9%. Covers the `player_model_slots`, `create_player_blits`, `psd`, `mbSortObjects`, `sPendingNodes`/`sCmdQueue` and `Effects` findings.
   - Renames by Xbox position and body: `WorldLoadModelStart`/`Done` swapped; `EffectInfo` (Xbox meaning) / `EffectHeaders`; `MBPsysSetEAngle`, `setAngle`, `MBPsysSetPTime`; `MBScreenToWorld`; dyngrid item/enemy pairs swapped (Xbox DYNGRID order and `struct DYNGRID`); `mempool.c` is Xbox ERR + INTQ + MEMPOOL (`ErrorDie`, `spuInt*`, `spuSetKOFF`, `pool_*`, `ap`); `sceGsSetDefDBuffDc`.
@@ -208,11 +208,11 @@ Status: `open` unless the item has a `Status:` line. Each item: Goal / Scope / P
 
 ## 5. Recommended execution order and parallelism
 
-1. R6, R7, F1-pass-1 (mechanical; per-file parallel). Done.
-2. H per module in dependency order (one agent per module; never two agents in one TU). Headers done; the open points in H's `Status:` remain.
-3. R2 (done), R4 per module after its H.
-4. F1 passes 2–3 (done), F2–F5 per function.
-5. R3, R5, F6, F7 opportunistically.
+Done: R2, R3, R4, R6, R7, F1, F7, F8, C1; H's headers. What is open, roughly in order:
+1. F3 remainder (300 unused locals by `-w unusedvar`) and the F1 near misses that pair with it.
+2. F2 per-file cflags.
+3. H open points (SDK/MSL `extern`s, `g3dMath3D.cpp` header) and R5 leftovers (17 `argN`, 31 referenced `lbl_`).
+4. F4 file-scope `volatile`, F5 by reading, F6 opportunistically.
 
 Parallel safety: assign disjoint TU sets. Shared headers have a single owner per batch. Merge with
 3-way apply; rebuild and verify after every merge.
