@@ -23,7 +23,7 @@
 #include "game/mb/mb_tree.h"
 #include "game/mb/mb_font.h"
 #include "game/mb/mb_blit.h"
-#include "game/pb/pb_diag.h"
+#include "game/pb/view.h"
 #include "game/g3d/auxanim.h"
 #include "game/anim/anim.h"
 #include "game/anim/atree.h"

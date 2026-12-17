@@ -48,7 +48,7 @@ typedef struct PBGLOBAL_ATTRIBUTE {
     u32  _unk64c;          /* 0x64C : GC object is 0x650 bytes */
 } PBGLOBAL_ATTRIBUTE;
 
-/* objects.ngc header, the two fields read here (pb_texture.c and pb_diag.c
+/* objects.ngc header, the two fields read here (pb_texture.c and view.c
  * have their own copies) */
 typedef struct MODELHEADER {
     u8   _pad00[0x48];

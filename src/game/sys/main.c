@@ -15,7 +15,7 @@
 #include "game/mb/mb_window.h"
 #include "game/mb/mb_model.h"
 #include "game/mb/mb_blit.h"
-#include "game/pb/pb_diag.h"
+#include "game/pb/view.h"
 #include "game/pb/pb_error.h"
 #include "game/pb/pbutils.h"
 #include "game/pb/pb_winglobals.h"

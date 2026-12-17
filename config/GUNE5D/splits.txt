@@ -459,7 +459,7 @@ game/ui/tutorial.c:
 game/sys/version.c:
 	.data       start:0x80126A98 end:0x80126AA0
 
-game/pb/pb_diag.c:
+game/pb/view.c:
 	extab       start:0x80007430 end:0x80007490
 	extabindex  start:0x8000B698 end:0x8000B728
 	.text       start:0x800A5734 end:0x800A87C8

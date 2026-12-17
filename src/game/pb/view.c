@@ -1,5 +1,5 @@
 #include "types.h"
-#include "game/pb/pb_diag.h"
+#include "game/pb/view.h"
 #include "game/ps2/ml_text.h"
 #include "game/mbobject.h"
 #include "game/ps2/ml_error.h"
@@ -25,7 +25,7 @@
 #define offsetof(type, memb) ((u32) & ((type*)0)->memb)
 #endif
 
-/* game/pb/pb_diag.c: .text 0x800A5734-0x800A87C8 (16 functions). The debug
+/* game/pb/view.c: .text 0x800A5734-0x800A87C8 (16 functions). The debug
  * menu reached from main.c: Objects, Texture, Anims and Audio browsers plus
  * Exit (Menu), driven by the pads latched into sPadHeld/sPadDown/sPadUp.
  * MenuModD/MenuModFP step a value up or down from a button pair, with repeat

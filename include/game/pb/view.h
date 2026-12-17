@@ -1,5 +1,5 @@
-#ifndef GAME_PB_PB_DIAG_H
-#define GAME_PB_PB_DIAG_H
+#ifndef GAME_PB_VIEW_H
+#define GAME_PB_VIEW_H
 
 #include "types.h"
 
@@ -8,7 +8,7 @@ extern "C" {
 #endif
 
 /* DispObjMenu and DispTexMenu take a view (MODELHEADER) local
- * to pb_diag.c; DispAnimMenu1/2, which take game/anim/atree.h's
+ * to view.c; DispAnimMenu1/2, which take game/anim/atree.h's
  * atreeheader and atreelist, are declared there too. */
 void mod_objpos(void);
 void DispAudioMenu(void);
