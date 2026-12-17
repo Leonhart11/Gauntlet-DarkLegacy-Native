@@ -712,6 +712,37 @@ static inline void blocked07(int i, int short_wait, int long_wait)
     }
 }
 
+/* Xbox ENEMY.OBJ static EnemyCollideWalls (0xC4 bytes, no GC symbol; PDB
+ * parameters ep, ppos, dpos, erad and local npos): sweeps ppos + dpos
+ * against the walls with 1.5 x erad and slides dpos along a wall that does
+ * not stop it. 0 no wall (or a 0x38 wall), 1 blocked, 2 stopped. Inlined
+ * twice into do_enemy_collide; do_enemy_move writes the same sweep out (with
+ * the inline there its npos lands 12 bytes too low). */
+static inline int EnemyCollideWalls(Enemy* ep, f32* ppos, f32* dpos, f32 erad)
+{
+    f32 npos[4];
+
+    erad *= 1.5;
+    npos[0] = ppos[0] + dpos[0];
+    npos[1] = ppos[1] + dpos[1];
+    npos[2] = ppos[2] + dpos[2];
+    enemy_wall_colobj = EnemyWallCollide(erad, ppos, npos, enemy_wall_collp);
+    if (enemy_wall_colobj != 0) {
+        EnemyWorldDamage(ep, enemy_wall_colobj, ppos, enemy_wall_collp);
+        if (enemy_wall_colobj->flags & 0x38) {
+            return 0;
+        } else if (!(ep->ai_flags & 1)
+                   && SlideAlongWall(ppos, dpos, enemy_wall_collp, wall_col.mtx[1], erad) < 0) {
+            dpos[2] = 0.0f;
+            dpos[0] = 0.0f;
+            return 2;
+        } else {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 void do_enemy_move(int i)
 {
     Enemy* e;
@@ -1028,11 +1059,9 @@ int do_enemy_collide(int i, f32 moveamt)
     f32 dt;
     s32 behavior;
     s32 result = 0;
-    f32 slideRad;
     worldobj* hit = NULL;
     f32 oldpos[4];
     f32 dh;
-    u8 unused[4];
 
 
     enemy = &enemies[i];
@@ -1059,67 +1088,9 @@ int do_enemy_collide(int i, f32 moveamt)
 
     if (enemy->moved != 0) {
         if (enemy->type == E_GOLEM) {
-            f32 np[3];
-            u8 npPad[4];
-            s32 wallResult;
-
-            slideRad = (f32)(0.5 * erad);
-            slideRad *= 1.5;
-            np[0] = oldpos[0] + tr[0];
-            np[1] = oldpos[1] + tr[1];
-            np[2] = oldpos[2] + tr[2];
-            enemy_wall_colobj = EnemyWallCollide(slideRad, oldpos, np,
-                                          enemy_wall_collp);
-            if (enemy_wall_colobj != 0) {
-                EnemyWorldDamage(enemy, enemy_wall_colobj, oldpos,
-                                 enemy_wall_collp);
-                if (enemy_wall_colobj->flags & 0x38) {
-                    wallResult = 0;
-                } else {
-                    if (!(enemy->ai_flags & 1) &&
-                        SlideAlongWall(oldpos, tr, enemy_wall_collp, wall_col.mtx[1], slideRad) < 0) {
-                        tr[2] = 0.0f;
-                        tr[0] = 0.0f;
-                        wallResult = 2;
-                    } else {
-                        wallResult = 1;
-                    }
-                }
-            } else {
-                wallResult = 0;
-            }
-            result = wallResult;
+            result = EnemyCollideWalls(enemy, oldpos, tr, (f32)(0.5 * erad));
         } else {
-            f32 np[3];
-            u8 npPad[4];
-            s32 wallResult;
-
-            slideRad = erad;
-            slideRad *= 1.5;
-            np[0] = oldpos[0] + tr[0];
-            np[1] = oldpos[1] + tr[1];
-            np[2] = oldpos[2] + tr[2];
-            enemy_wall_colobj = EnemyWallCollide(slideRad, oldpos, np,
-                                          enemy_wall_collp);
-            if (enemy_wall_colobj != 0) {
-                EnemyWorldDamage(enemy, enemy_wall_colobj, oldpos,
-                                 enemy_wall_collp);
-                if (enemy_wall_colobj->flags & 0x38) {
-                    wallResult = 0;
-                } else {
-                    if (!(enemy->ai_flags & 1) &&
-                        SlideAlongWall(oldpos, tr, enemy_wall_collp, wall_col.mtx[1], slideRad) < 0) {
-                        tr[2] = 0.0f;
-                        tr[0] = 0.0f;
-                        wallResult = 2;
-                    } else {
-                        wallResult = 1;
-                    }
-                }
-            } else {
-                wallResult = 0;
-            }
-            result = wallResult;
+            result = EnemyCollideWalls(enemy, oldpos, tr, erad);
         }
     }
 
@@ -1174,22 +1145,7 @@ reparent:
     } else if (behavior == 8) {
         blocked08(i, 5, 60);
     } else if (behavior == 0xA) {
-        /* blocked10 written out with __abs: calling blocked10(index, 0xA,
-         * 0x3C) here moves this function's stack vectors by 4 bytes. */
-        if (__abs(enemy->route) <= 2) {
-            enemy->collided++;
-            DeadEnd(i, 0xA);
-        } else {
-            DeadEnd(i, 0x3C);
-            enemy->ang = faceang;
-            enemy->pyr[1] = faceang;
-            enemy->collided = 0;
-            enemy->route = 0;
-        }
-        if (enemy->collided >= 7) {
-            enemy->route = -enemy->route * 2;
-            enemy->collided = 0;
-        }
+        blocked10(i, 0xA, 0x3C);
     } else if (behavior == 0x14) {
         blocked20(i, 3, 30);
     } else {
