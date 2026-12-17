@@ -468,17 +468,21 @@ void init_titlescreen(void) {
     bulletproof_printf("Init titlescreen done.\n");
 }
 
-void do_credits(void) {
-    s32 pad[2];
-    s32 scrollState = 0;
+static inline s32 creditsTextFlags(void) {
     s32 flags;
-    s32 textFlags;
+
     if (lbl_803447C0 != 0) {
         flags = 0x200;
     } else {
         flags = 1;
     }
-    textFlags = flags;
+    return flags;
+}
+
+void do_credits(void) {
+    s32 scrollState = 0;
+    s32 textFlags = creditsTextFlags();
+
     if (attract_exit != 0) {
         AudioStreamStop();
         lbl_80344204 = 1;

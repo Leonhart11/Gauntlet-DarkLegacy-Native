@@ -2269,10 +2269,7 @@ BOOL PlayerSelecting(s32 player) {
 
 
 void do_exit(Player *p, s32 exitLevel) {
-    f32 x;
-    f32 y;
-    f32 z;
-    u8 pad[0xC];
+    f32 vel[3];
     f32 *pos;
 
     if (FireScrollActive() != 0) {
@@ -2324,15 +2321,16 @@ void do_exit(Player *p, s32 exitLevel) {
             del_target((u8 *)p + 0x14);
         }
     } else if (1.0 + (2.0 * p->col_height + p->pos[1]) > p->exit_y) {
-        z = x = 0.0f;
-        y = (-0.12f);
-        x *= gFrameTicks;
-        y *= gFrameTicks;
-        z *= gFrameTicks;
+        vel[0] = 0.0f;
+        vel[1] = (-0.12f);
+        vel[2] = 0.0f;
+        vel[0] *= gFrameTicks;
+        vel[1] *= gFrameTicks;
+        vel[2] *= gFrameTicks;
         pos = p->pos;
-        pos[0] += x;
-        pos[1] += y;
-        pos[2] += z;
+        pos[0] += vel[0];
+        pos[1] += vel[1];
+        pos[2] += vel[2];
         YawMat3(p->mat, 9.424777962 * gClockFrameStep);
         p->hud_flags |= 1;
     }
@@ -3524,8 +3522,6 @@ s32 PlayerWriteSaveFile(s32 player, s32 file) {
 }
 
 void PlayersRestoreHealth(void) {
-    s32 unused[2];
-    f32 f;
     s32 type;
     Player *p;
     s32 i;
@@ -3537,11 +3533,7 @@ void PlayersRestoreHealth(void) {
         }
         type = p->character;
         if (type == 2 && (u32)p->hidden_code == (*(u32 *)&player_sumner_desc)) {
-            f = 100.0 * (p->level - 1) + 500.0;
-            if (f > 9999.0f) {
-                f = 9999.0f;
-            }
-            p->health = f;
+            p->health = maxHealthForPlayer(p);
         } else {
             p->health = p->save.atts[type].health;
         }
