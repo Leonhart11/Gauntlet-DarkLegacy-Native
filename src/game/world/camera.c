@@ -1901,13 +1901,13 @@ static inline void checkOnScreen(Player *p, f32 *mtx, s32 cam, s32 i, s32 *ret) 
         v[1] > (f32)(cam_screen_max_y - 0x14) || v[1] < (f32)(cam_screen_min_y + 0x28)) {
         lock_zoom_in = 0;
         *ret = 1;
-        if (lbl_80344A28 == 0) {
+        if (menu_on == 0) {
             xyprintf(0xA, i + 0xB, "PLR %d WILL BE OUT", i);
         }
-    } else if (lbl_80344A28 == 0) {
+    } else if (menu_on == 0) {
         xyprintf(0xA, i + 0xB, "                 ");
     }
-    if (lbl_80344A28 == 0) {
+    if (menu_on == 0) {
         xyprintf(0x28, i + 0xB, "X=%3d, Y=%3d, C=%d  ", (s32)v[0], (s32)v[1], *ret);
     }
 }
@@ -1970,7 +1970,7 @@ s32 someone_will_be_off_screen(s32 me) {
     }
     updateView(b);
     ProcCamera(5, 0);
-    if (lbl_80344A28 == 0) {
+    if (menu_on == 0) {
         xyprintf(0x28, 9, "PRE CAM=(%3d,%3d,%3d)", (s32)b->wpos[0], (s32)b->wpos[1], (s32)b->wpos[2]);
         xyprintf(0x28, 0xA, "PRE ATN=(%3d,%3d,%3d)", (s32)b->attn[0], (s32)b->attn[1], (s32)b->attn[2]);
     }
@@ -3498,7 +3498,7 @@ void MoveCam_flyby_mode(s32 num) {
             if (a > 359.95) {
                 a = 0.0f;
             }
-            if (lbl_80344A28 == 0) {
+            if (menu_on == 0) {
                 xyprintf(2, 3, "DEST P=%d, Y=%4.1f", (s32)RAD2DEG(adp), a);
             }
         }
@@ -5859,7 +5859,7 @@ void InitCamera(s32 lock)
                         if (v > 359.95) {
                             v = 0.0f;
                         }
-                        if (lbl_80344A28 == 0) {
+                        if (menu_on == 0) {
                             xyprintf(2, 3, "DEST P=%d, Y=%4.1f",
                                 (s32)(0.31830988614222805 * (180.0 *
                                                      (f64)adp)),

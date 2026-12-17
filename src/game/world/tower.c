@@ -797,7 +797,7 @@ void TowerCheckMessages(s32 start) {
             break;
         }
     }
-    if (trig_cam_active != 0 || paused != 0 || lbl_80344A28 != 0) {
+    if (trig_cam_active != 0 || paused != 0 || menu_on != 0) {
         return;
     }
     SumnerLevelSpeechStart();

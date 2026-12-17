@@ -460,7 +460,7 @@ typedef struct Player {
     /* 0x073C */ struct mbnode* cloak;    /* node handle, MBRemoveNode-cleaned (VERIFIED: not padding -- remove_player_geo teardown) [player.c] */
     /* 0x0740 */ struct mbnode* marker_object;   /* overhead marker model [player.c] */
     /* 0x0744 */ s32 dmgdbgnode;      /* cleared with the attachment nodes in load_player [player.c] */
-    /* 0x0748 */ struct atree familiar;   /* attached familiar [player.c PlayerProcessScale] */
+    /* 0x0748 */ struct atree familiar;   /* attached familiar [player.c PlayerProcessFamiliar] */
     /* 0x0790 */ struct atree special_anim; /* runtime powerup overlay, ends at 0x7D8 */
     /* 0x07D8 */ s32 wtreeidx;        /* PDB player.wtreeidx (no GC consumer) */
     /* 0x07DC */ struct skinfx skinfx; /* SetSkinFX/ProcessSkinFX state [player.c] */
@@ -774,10 +774,10 @@ void PlayerUpdateAtts(Player *pp, s32 alttype, PlayerSaveAttributes *atts);
 
 /* powerups */
 void PlayerProcessPowerups(Player *pp);
-void PlayerProcessScale(Player *obj);
+void PlayerProcessFamiliar(Player *pp);
 void PlayerProcessMikeyPUP(Player *pp);
 s32 PlayerUsePowerup(Player *pp, s32 type, s32 flags, f32 dvalue);
-void PlayerAddPowerup(Player *p, s32 type, s32 mask, f32 amount, f32 scale);
+void PlayerAddPowerup(Player *pp, s32 type, s32 properties, f32 value, f32 duration);
 void AppendBigapePowerupsToScene(void);
 void AppendItemToLevel(const char *desc, s32 props, f32 px, f32 py, f32 pz);
 void do_see_thru(u8 *pp);
@@ -796,8 +796,8 @@ void player_save_controls(s32 idx);
 void setup_player_models(void);
 void GetMaxPlayerModelSize(void);
 s32 PlayerModel(s32 num);
-s32 load_player_model(s32 player, s32 *obj, s32 unused, s32 override);
-s32 load_player_model_sub(s32 player, Player *p, s32 type, u32 override, PlayerModelSlot *e);
+s32 load_player_model(s32 num, s32 *pp, s32 color, s32 hidden);
+s32 load_player_model_sub(s32 num, Player *pp, s32 color, u32 hidden, PlayerModelSlot *pinfo);
 void load_player(s32 num, Player *pp);
 void remove_player_geo(s32 num);
 s32 set_hidden_player(Player *pp);
@@ -812,7 +812,7 @@ void del_player_blits(s32 num);
 void WritePlayerInfo(s32 num);
 void write_health_and_items(s32 num);
 void write_gold(s32 i, s32 show);
-void draw_power_meter(s32 idx);
+void draw_power_meter(s32 i);
 void show_crystals(struct Player *pp);
 void ShowRuneStones(void);
 void debug_player_pos(s32 num);
@@ -820,7 +820,7 @@ void init_got_it(void);
 void add_got_it(s32 who, s32 what, s32 value);
 void kill_got_it(s32 player);
 void do_got_it(void);
-void mini_inventory_setup(void);
+void mini_inventory_reset(void);
 void mini_inventory_update(s32 plyr);
 void mini_inventory_draw_label(s32 plyr);
 s32 mini_inventory_find_next_selectable_item(s32 plyr);

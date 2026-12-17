@@ -607,15 +607,15 @@ void do_vibe(s32 p, s32 amt, s32 ticks) {
     }
 }
 
-s32 joyReadPad(s32 chan, PadButton *out);
+s32 joyReadPad(s32 port, PadButton *pbuttonlist);
 
 u8 joyGetStatus(s32 idx, PadButton *pbuttonlist) {
     s32 next;
     s32 slot;
     s32 port;
-    s32 type;
-    s32 result;
-    u8 buf[6];
+    s32 state;
+    s32 id;
+    u8 actalign[6];
 
     port = idx / 4;
     slot = idx & 3;
@@ -630,21 +630,21 @@ u8 joyGetStatus(s32 idx, PadButton *pbuttonlist) {
         return 0;
     }
     joy_port_busy = 1;
-    type = scePadGetState(port, (s32*)slot);
+    state = scePadGetState(port, (s32*)slot);
     next = aiPadPhase[idx];
     switch (aiPadPhase[idx]) {
     case 0:
         aiPadType[idx] = 0;
         abHasActuator[idx] = 0;
-        if (type == 6 || type == 2) {
-            result = scePadInfoMode(port, slot, 1, 0);
-            if (result != 0) {
+        if (state == 6 || state == 2) {
+            id = scePadInfoMode(port, slot, 1, 0);
+            if (id != 0) {
                 s32 other = scePadInfoMode(port, slot, 2, 0);
 
                 if (other > 0) {
-                    result = other;
+                    id = other;
                 }
-                switch (result) {
+                switch (id) {
                 case 2:
                     aiPadType[idx] = 4;
                     next = 0x63;
@@ -693,16 +693,16 @@ u8 joyGetStatus(s32 idx, PadButton *pbuttonlist) {
         if (scePadInfoAct(port, slot, -1, 0) == 0) {
             next = 0x4B;
         }
-        buf[0] = 0;
-        buf[1] = 1;
+        actalign[0] = 0;
+        actalign[1] = 1;
         {
-            u8 *p = &buf[2];
+            u8 *p = &actalign[2];
 
-            for (result = 0; result < 4; result++) {
+            for (id = 0; id < 4; id++) {
                 *p++ = 0xFF;
             }
         }
-        if (scePadSetActAlign(port, slot, buf) != 0) {
+        if (scePadSetActAlign(port, slot, actalign) != 0) {
             next++;
         }
         break;
@@ -734,17 +734,17 @@ u8 joyGetStatus(s32 idx, PadButton *pbuttonlist) {
         }
         break;
     default:
-        if (type == 7) {
+        if (state == 7) {
             sysResetService();
-        } else if (type != 6 && type != 2) {
+        } else if (state != 6 && state != 2) {
             sysResetService();
         } else {
-            result = joyReadPad(idx, pbuttonlist);
-            if (result < 0) {
+            id = joyReadPad(idx, pbuttonlist);
+            if (id < 0) {
                 next = 0;
             }
-            if (result > 0) {
-                aiPadLastState[idx] = type;
+            if (id > 0) {
+                aiPadLastState[idx] = state;
                 aiPadPhase[idx] = next;
                 joy_port_state = 0x31E;
                 joy_port_busy = 0;
@@ -753,7 +753,7 @@ u8 joyGetStatus(s32 idx, PadButton *pbuttonlist) {
         }
         break;
     }
-    aiPadLastState[idx] = type;
+    aiPadLastState[idx] = state;
     aiPadPhase[idx] = next;
     joy_port_state = 0x31F;
     joy_port_busy = 0;
@@ -774,116 +774,116 @@ static inline void SetButton(PadButton *dst, s32 pressed) {
     dst->value = pressed ? 0xFF : 0;
 }
 
-s32 joyReadPad(s32 chan, PadButton *out)
+s32 joyReadPad(s32 port, PadButton *pbuttonlist)
 {
-  u8 buf[0x20];
+  u8 rdata[0x20];
   s32 *type;
-  u32 slot = chan & 3;
-  s32 port = chan / 4;
-  if ((slot == 0) && (chan == 0))
+  u32 slot = port & 3;
+  s32 padport = port / 4;
+  if ((slot == 0) && (port == 0))
   {
     sysResetService();
   }
-  type = &aiPadType[chan];
+  type = &aiPadType[port];
   if ((*type) == 0)
   {
     return -1;
   }
-  if (pad_port_opened[port][slot] == 0)
+  if (pad_port_opened[padport][slot] == 0)
   {
     return 0;
   }
-  if (scePadRead(port, (s32*)slot, buf) == 0)
+  if (scePadRead(padport, (s32*)slot, rdata) == 0)
   {
     return 0;
   }
-  if (buf[0] != 0)
+  if (rdata[0] != 0)
   {
     return 0;
   }
-  if (aiPadTermID[chan] != 0)
+  if (aiPadTermID[port] != 0)
   {
-    if (buf[1] != aiPadTermID[chan])
+    if (rdata[1] != aiPadTermID[port])
     {
-      aiPadTermID[chan] = 0;
+      aiPadTermID[port] = 0;
       return -1;
     }
   }
   else
   {
-    aiPadTermID[chan] = buf[1];
+    aiPadTermID[port] = rdata[1];
   }
-  if (out == ((void *) 0))
+  if (pbuttonlist == ((void *) 0))
   {
     return 1;
   }
   if ((*type) == 5)
   {
-    SetAnalog(&out[1], buf[8]);
-    SetAnalog(&out[0], buf[9]);
-    SetAnalog(&out[2], buf[10]);
-    SetAnalog(&out[3], buf[11]);
-    SetAnalog(&out[12], buf[12]);
-    SetAnalog(&out[11], buf[13]);
-    SetAnalog(&out[13], buf[14]);
-    SetAnalog(&out[10], buf[15]);
-    SetButton(&out[18], !(buf[3] & 0x08));
-    SetButton(&out[19], !(buf[3] & 0x02));
-    SetButton(&out[8], !(buf[3] & 0x04));
-    SetButton(&out[9], !(buf[3] & 0x01));
-    SetButton(&out[20], !(buf[2] & 0x08));
-    SetButton(&out[23], !(buf[2] & 0x04));
-    SetButton(&out[22], !(buf[2] & 0x02));
-    SetButton(&out[21], !(buf[2] & 0x01));
+    SetAnalog(&pbuttonlist[1], rdata[8]);
+    SetAnalog(&pbuttonlist[0], rdata[9]);
+    SetAnalog(&pbuttonlist[2], rdata[10]);
+    SetAnalog(&pbuttonlist[3], rdata[11]);
+    SetAnalog(&pbuttonlist[12], rdata[12]);
+    SetAnalog(&pbuttonlist[11], rdata[13]);
+    SetAnalog(&pbuttonlist[13], rdata[14]);
+    SetAnalog(&pbuttonlist[10], rdata[15]);
+    SetButton(&pbuttonlist[18], !(rdata[3] & 0x08));
+    SetButton(&pbuttonlist[19], !(rdata[3] & 0x02));
+    SetButton(&pbuttonlist[8], !(rdata[3] & 0x04));
+    SetButton(&pbuttonlist[9], !(rdata[3] & 0x01));
+    SetButton(&pbuttonlist[20], !(rdata[2] & 0x08));
+    SetButton(&pbuttonlist[23], !(rdata[2] & 0x04));
+    SetButton(&pbuttonlist[22], !(rdata[2] & 0x02));
+    SetButton(&pbuttonlist[21], !(rdata[2] & 0x01));
   }
   else
   {
-    SetButton(&out[0], !(buf[2] & 0x80));
-    SetButton(&out[3], !(buf[2] & 0x40));
-    SetButton(&out[1], !(buf[2] & 0x20));
-    SetButton(&out[2], !(buf[2] & 0x10));
-    SetButton(&out[20], !(buf[2] & 0x08));
-    SetButton(&out[23], !(buf[2] & 0x04));
-    SetButton(&out[22], !(buf[2] & 0x02));
-    SetButton(&out[21], !(buf[2] & 0x01));
-    SetButton(&out[10], !(buf[3] & 0x80));
-    SetButton(&out[13], !(buf[3] & 0x40));
-    SetButton(&out[11], !(buf[3] & 0x20));
-    SetButton(&out[12], !(buf[3] & 0x10));
-    SetButton(&out[18], !(buf[3] & 0x08));
-    SetButton(&out[8], !(buf[3] & 0x04));
-    SetButton(&out[19], !(buf[3] & 0x02));
-    SetButton(&out[9], !(buf[3] & 0x01));
+    SetButton(&pbuttonlist[0], !(rdata[2] & 0x80));
+    SetButton(&pbuttonlist[3], !(rdata[2] & 0x40));
+    SetButton(&pbuttonlist[1], !(rdata[2] & 0x20));
+    SetButton(&pbuttonlist[2], !(rdata[2] & 0x10));
+    SetButton(&pbuttonlist[20], !(rdata[2] & 0x08));
+    SetButton(&pbuttonlist[23], !(rdata[2] & 0x04));
+    SetButton(&pbuttonlist[22], !(rdata[2] & 0x02));
+    SetButton(&pbuttonlist[21], !(rdata[2] & 0x01));
+    SetButton(&pbuttonlist[10], !(rdata[3] & 0x80));
+    SetButton(&pbuttonlist[13], !(rdata[3] & 0x40));
+    SetButton(&pbuttonlist[11], !(rdata[3] & 0x20));
+    SetButton(&pbuttonlist[12], !(rdata[3] & 0x10));
+    SetButton(&pbuttonlist[18], !(rdata[3] & 0x08));
+    SetButton(&pbuttonlist[8], !(rdata[3] & 0x04));
+    SetButton(&pbuttonlist[19], !(rdata[3] & 0x02));
+    SetButton(&pbuttonlist[9], !(rdata[3] & 0x01));
   }
   if ((*type) == 4)
   {
-    out[4].flags = 0;
-    out[4].value = 0;
-    out[5].flags = 0;
-    out[5].value = 0;
-    out[6].flags = 0;
-    out[6].value = 0;
-    out[7].flags = 0;
-    out[7].value = 0;
-    out[14].flags = 0;
-    out[14].value = 0;
-    out[15].flags = 0;
-    out[15].value = 0;
-    out[16].flags = 0;
-    out[16].value = 0;
-    out[17].flags = 0;
-    out[17].value = 0;
+    pbuttonlist[4].flags = 0;
+    pbuttonlist[4].value = 0;
+    pbuttonlist[5].flags = 0;
+    pbuttonlist[5].value = 0;
+    pbuttonlist[6].flags = 0;
+    pbuttonlist[6].value = 0;
+    pbuttonlist[7].flags = 0;
+    pbuttonlist[7].value = 0;
+    pbuttonlist[14].flags = 0;
+    pbuttonlist[14].value = 0;
+    pbuttonlist[15].flags = 0;
+    pbuttonlist[15].value = 0;
+    pbuttonlist[16].flags = 0;
+    pbuttonlist[16].value = 0;
+    pbuttonlist[17].flags = 0;
+    pbuttonlist[17].value = 0;
   }
   else
   {
-    SetAnalog(&out[4], (0x80 - buf[6]) * 2);
-    SetAnalog(&out[5], (buf[6] - 0x80) * 2);
-    SetAnalog(&out[6], (0x80 - buf[7]) * 2);
-    SetAnalog(&out[7], (buf[7] - 0x80) * 2);
-    SetAnalog(&out[14], (0x80 - buf[4]) * 2);
-    SetAnalog(&out[15], (buf[4] - 0x80) * 2);
-    SetAnalog(&out[16], (0x80 - buf[5]) * 2);
-    SetAnalog(&out[17], (buf[5] - 0x80) * 2);
+    SetAnalog(&pbuttonlist[4], (0x80 - rdata[6]) * 2);
+    SetAnalog(&pbuttonlist[5], (rdata[6] - 0x80) * 2);
+    SetAnalog(&pbuttonlist[6], (0x80 - rdata[7]) * 2);
+    SetAnalog(&pbuttonlist[7], (rdata[7] - 0x80) * 2);
+    SetAnalog(&pbuttonlist[14], (0x80 - rdata[4]) * 2);
+    SetAnalog(&pbuttonlist[15], (rdata[4] - 0x80) * 2);
+    SetAnalog(&pbuttonlist[16], (0x80 - rdata[5]) * 2);
+    SetAnalog(&pbuttonlist[17], (rdata[5] - 0x80) * 2);
   }
   return 1;
 }
@@ -988,7 +988,7 @@ void InitPlayerControls(void) {
     InitJoyAng();
 }
 
-void ClearPlayerControl(s32 player, s32 inactive);
+void ClearPlayerControl(s32 idx, s32 inactive_frames);
 
 static inline void clearFlags(s32 value) {
     s32 i;
@@ -1466,11 +1466,11 @@ s32 CheckSpecials(s32 plyridx, u32 levels) {
     ComboState *s;
     ComboState *states;
     u32 i;
-    s32 step;
-    s32 result;
+    s32 lvl;
+    s32 res;
 
     states = (ComboState *)SpecialMoves[plyridx];
-    result = 0;
+    res = 0;
     for (i = 0; i < 13; i++) {
         combo = &SpecialData[i];
         input = combo->byteInput ? levels & 0xFF : levels;
@@ -1482,22 +1482,22 @@ s32 CheckSpecials(s32 plyridx, u32 levels) {
             u32 m;
             ComboStep *cs;
 
-            step = s->step;
-            cs = &combo->steps[step];
+            lvl = s->step;
+            cs = &combo->steps[lvl];
             mask = cs->mask;
             flags[0] = (mask & 0x8000) ? 1 : 0;
             flags[1] = (mask & 0x4000) ? 1 : 0;
             m = mask & ~0x8000;
 
-            if (step >= 16) {
-                FatalErrorf("Error! Special Move %d stage = %d > %d", i, step, 16);
+            if (lvl >= 16) {
+                FatalErrorf("Error! Special Move %d stage = %d > %d", i, lvl, 16);
             }
             if (m == 0xFFF) {
-                result = combo->result;
+                res = combo->result;
             } else if (input == m || (flags[0] && (input & m)) || (flags[1] && !(input & m))) {
-                s32 *hold = &combo->steps[step].hold;
+                s32 *hold = &combo->steps[lvl].hold;
                 if (*hold == -1) {
-                    result = combo->result;
+                    res = combo->result;
                 } else {
                     s32 *timer = &s->timer;
                     *timer = *timer + 1;
@@ -1506,7 +1506,7 @@ s32 CheckSpecials(s32 plyridx, u32 levels) {
                         *timer = 0;
                     }
                 }
-            } else if (s->timer >= combo->steps[step].time) {
+            } else if (s->timer >= combo->steps[lvl].time) {
                 s->step++;
                 s->timer = 0;
                 continue;
@@ -1515,14 +1515,14 @@ s32 CheckSpecials(s32 plyridx, u32 levels) {
             }
             break;
         }
-        if (result) {
+        if (res) {
             break;
         }
     }
-    if (result) {
+    if (res) {
         ResetCombos(states);
     }
-    return result;
+    return res;
 }
 
 f32 sqrtf(f32);

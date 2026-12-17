@@ -74,7 +74,7 @@ s32 CheckSpecials(s32 plyridx, u32 levels);
 
 /* pads and the multitap */
 u8 joyGetStatus(s32 idx, PadButton *pbuttonlist);
-s32 joyReadPad(s32 chan, PadButton *out);
+s32 joyReadPad(s32 port, PadButton *pbuttonlist);
 s32 get_button(PadButton *btn, s32 low);
 void serve_mtap(void);
 void MtapOpenPort(s32 i);

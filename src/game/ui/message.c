@@ -140,7 +140,7 @@ s32 fscroll_base;
 void *scroll_zmask;
 int messagebox_state;
 s32 gSoftResetPending;       /* referenced only outside this file (gamemain/attract) */
-s32 lbl_80344A28;       /* referenced only outside this file (camera/items/tower/player/shop) */
+s32 menu_on;       /* PS2 menu.c global (its PS2 users match the GC users; PS2 GeneralMenu, which GC lacks, also uses it); read by camera/items/tower/player/shop */
 
 /* ---- .bss ---- */
 static s32 panel_fx[4];

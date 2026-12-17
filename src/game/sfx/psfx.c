@@ -146,18 +146,18 @@ void *plyr_data_mem[16] = { NULL };
 void PlayerSfxClearData(PlyrSfx *, s32);
 void PlayerSfxInitData(Player *, PlyrSfx *, s32, void *);
 #define PSFX_HDR(i) ((PlyrData *)PlayerData[i])
-void PlayerSfxInit(Player *ctx, PlyrSfx *e, void *arg);
+void PlayerSfxInit(Player *pp, PlyrSfx *sfx, void *list);
 
 void PlayerDoWeapTrail(Player *pp) {
-    f32 matrix[16];
+    f32 wmat[16];
     f32 d[3];
     mbnode **slot;
     s32 offset;
     s32 index;
-    s32 maximumAlpha = 0;
-    s32 maximumIndex = 0;
-    s32 minimumAlpha = 255;
-    s32 minimumIndex = 0;
+    s32 maxa = 0;
+    s32 maxi = 0;
+    s32 mina = 255;
+    s32 mini = 0;
     s32 lastIndex;
     s32 alpha;
     s32 chosenIndex;
@@ -189,13 +189,13 @@ void PlayerDoWeapTrail(Player *pp) {
             } else {
                 alpha = 255;
             }
-            if (alpha > maximumAlpha) {
-                maximumAlpha = alpha;
-                maximumIndex = index;
+            if (alpha > maxa) {
+                maxa = alpha;
+                maxi = index;
             }
-            if (alpha < minimumAlpha) {
-                minimumAlpha = alpha;
-                minimumIndex = index;
+            if (alpha < mina) {
+                mina = alpha;
+                mini = index;
             }
             index++;
             offset += 4;
@@ -207,18 +207,18 @@ void PlayerDoWeapTrail(Player *pp) {
         pp->weap_trail_max = lastIndex;
 
         if (pp->weap_trail_flag != 0) {
-            if (maximumIndex <= lastIndex && lastIndex < 7) {
+            if (maxi <= lastIndex && lastIndex < 7) {
                 chosenIndex = lastIndex + 1;
             } else {
-                chosenIndex = maximumIndex;
+                chosenIndex = maxi;
             }
-            GetWorldMat(pp->weaphold_node, matrix, 0);
-            if (minimumIndex <= lastIndex) {
-                node = pp->weap_trail_node[minimumIndex];
+            GetWorldMat(pp->weaphold_node, wmat, 0);
+            if (mini <= lastIndex) {
+                node = pp->weap_trail_node[mini];
                 if (node != NULL) {
-                    d[0] = ((mbnode *)node)->mat[3][0] - matrix[12];
-                    d[1] = ((mbnode *)node)->mat[3][1] - matrix[13];
-                    d[2] = ((mbnode *)node)->mat[3][2] - matrix[14];
+                    d[0] = ((mbnode *)node)->mat[3][0] - wmat[12];
+                    d[1] = ((mbnode *)node)->mat[3][1] - wmat[13];
+                    d[2] = ((mbnode *)node)->mat[3][2] - wmat[14];
                     if ((f64)(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]) < 0.01) {
                         return;
                     }
@@ -231,7 +231,7 @@ void PlayerDoWeapTrail(Player *pp) {
             if (*(slot += 0x202) != NULL) {
                 MBRemoveNode(*slot, 1);
             }
-            *slot = MBNewObject(object, matrix, 0, 0x800);
+            *slot = MBNewObject(object, wmat, 0, 0x800);
             if (chosenIndex > pp->weap_trail_max) {
                 pp->weap_trail_max = chosenIndex;
             }
@@ -407,7 +407,7 @@ void PlyrSfxDoDamage(Player *pp, s32 dmgidx, f32 pframe, f32 frame, Player *part
 #pragma pop
 
 
-s32 DoPlyrSfx(s32 *obj, s32 idx, f32 *pos, s32 flag, s32 effect);
+s32 DoPlyrSfx(s32 *pp, s32 fxidx, f32 *fxpos, s32 attatch, s32 pfxidx);
 
 static inline void vecSetScaled(f32 *v, f32 x, f32 y, f32 z, f32 s) {
     v[0] = x * s;
@@ -435,7 +435,7 @@ static inline void CalcPlayerSfxVel(Player *obj, f32 *vel, f32 speed) {
 s32 PlyrSfxDoDamageSub(Player *pp, PlyrDamage *damage, s32 attatch, f32 *loc) {
     f32 pos[4];
     f32 vel[3];
-    f32 rot[3];
+    f32 pyrvel[3];
     u8 pad[12];
     s32 index;
     s32 handle;
@@ -557,10 +557,10 @@ s32 PlyrSfxDoDamageSub(Player *pp, PlyrDamage *damage, s32 attatch, f32 *loc) {
                         }
                     }
                     if (anim->flags & 8) {
-                        rot[0] = Random(1.5707964f);
-                        rot[1] = 0.0f;
-                        rot[2] = Random(1.5707964f);
-                        SfxSetPhysics(handle, vel, rot, damage->weight, damage->hitrad);
+                        pyrvel[0] = Random(1.5707964f);
+                        pyrvel[1] = 0.0f;
+                        pyrvel[2] = Random(1.5707964f);
+                        SfxSetPhysics(handle, vel, pyrvel, damage->weight, damage->hitrad);
                     } else {
                         SfxSetPhysics(handle, vel, NULL, damage->weight, damage->hitrad);
                     }
@@ -951,10 +951,10 @@ static inline s32 LoadPdata(s32 i) {
 
 void LoadPlyrData(s32 index, s32 alttype, s32 doresolve) {
     s32 mode = 0;
-    ChunkTable table;
-    s32 numData;
-    s32 numEmitters;
-    s32 numDamage;
+    ChunkTable wad;
+    s32 numplyr;
+    s32 numplyrsfx;
+    s32 numplyrdamage;
     u8 ok;
     s32 i;
     s32 j;
@@ -976,14 +976,14 @@ void LoadPlyrData(s32 index, s32 alttype, s32 doresolve) {
         }
         if (plyr_data_mem[alttype] != NULL) {
             memcpy(plyr_data_copy[index], plyr_data_mem[alttype], plyr_data_size[alttype]);
-            ok = MBSetupWad(&table, plyr_data_copy[index]);
-            PlayerData[index] = MBGetFromWad(&table, TAG("PDAT"), &numData);
-            HDRP(index)->sfx = MBGetFromWad(&table, TAG("SFXX"), &numEmitters);
-            HDRP(index)->damage = MBGetFromWad(&table, TAG("DAMG"), &numDamage);
+            ok = MBSetupWad(&wad, plyr_data_copy[index]);
+            PlayerData[index] = MBGetFromWad(&wad, TAG("PDAT"), &numplyr);
+            HDRP(index)->sfx = MBGetFromWad(&wad, TAG("SFXX"), &numplyrsfx);
+            HDRP(index)->damage = MBGetFromWad(&wad, TAG("DAMG"), &numplyrdamage);
             HDRP(index)->initflag = 0;
             plyr_data_type[index] = alttype;
             if (ok) {
-                for (i = 0; i < numData; i++) {
+                for (i = 0; i < numplyr; i++) {
                     PlyrData *p = &HDRP(index)[i];
 
                     p->numsfx = swap16(p->numsfx);
@@ -1028,7 +1028,7 @@ void LoadPlyrData(s32 index, s32 alttype, s32 doresolve) {
                         }
                     }
                 }
-                for (i = 0; i < numEmitters; i++) {
+                for (i = 0; i < numplyrsfx; i++) {
                     PlyrSfx *e = &HDRP(index)->sfx[i];
 
                     e->zmod = swap16(e->zmod);
@@ -1045,7 +1045,7 @@ void LoadPlyrData(s32 index, s32 alttype, s32 doresolve) {
                         e->offset[j] = swapF32(e->offset[j]);
                     }
                 }
-                for (i = 0; i < numDamage; i++) {
+                for (i = 0; i < numplyrdamage; i++) {
                     PlyrDamage *d = &HDRP(index)->damage[i];
 
                     d->type = swap16(d->type);

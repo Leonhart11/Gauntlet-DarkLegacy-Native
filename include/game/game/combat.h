@@ -69,9 +69,9 @@ extern u32 streak_alpha[8];
 void InitPlayerMissiles(void *pp);
 void ResetPlayerMissiles(void);
 void InitEnemyMissiles(s32 type);
-s32 StartMissile(s32 player, f32 *pos, f32 *dir, u32 flags, MissileInfo *def, void *tree,
-                 s32 spread, u32 mode, f32 scale, f32 damage);
-s32 PlayerStartMissile(Player *o, f32 *dir, s32 flags, s32 mode, f32 fa, f32 fb);
+s32 StartMissile(s32 idx, f32 *pos, f32 *dir, u32 type, MissileInfo *minfo, void *mtree,
+                 s32 count, u32 fxflags, f32 speed, f32 damage);
+s32 PlayerStartMissile(Player *pp, f32 *dir, s32 dmgtype, s32 offsetflag, f32 attdist, f32 power);
 s32 EnemyStartMissile(struct Enemy *ep, f32 *target, f32 *startpos, s32 mtype);
 void CalcTargetDir(f32 *dvec, f32 speed, f32 invspeed, f32 weight, f32 deltay);
 

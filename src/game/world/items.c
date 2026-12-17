@@ -2490,7 +2490,7 @@ void ProcessItemWobjs(void) {
         info = act->triggertype;
         type = info & 0xFF;
         mode = (info >> 8) & 0xFF;
-        if (t >= 0.0f && lbl_80344A28 == 0 && start_of_stage == 0) {
+        if (t >= 0.0f && menu_on == 0 && start_of_stage == 0) {
             if (type == 0x14 || type == 0x16) {
                 if ((state ^ prev) & 0x20) {
                     if (state & 0x20) {

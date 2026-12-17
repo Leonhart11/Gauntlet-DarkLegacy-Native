@@ -322,7 +322,7 @@ s32 StartFXTree(void *atreehdr, f32 *pos, s32 flags, s32 mbflags, f32 maxlen);
 s32 StartFXSub(s32 type, f32 *pos, s32 flags, s32 mbflags, f32 maxlen);
 s32 StartFXMat(s32 fxtype, u8 *mat);
 s32 StartFXNoLoop(s32 fx, f32 *pos);
-s32 StartFXMissile(s32 sound, s32 origin, f32 *vel, s32 flags, s32 fxhit, s32 hitAudio, s32 wallSound, f32 vol);
+s32 StartFXMissile(s32 fx, s32 pos, f32 *vel, s32 flags, s32 fxhit, s32 killsound, s32 wallsnd, f32 maxlen);
 s32 StartHealFx(u8 *mat, s32 fx);
 s32 StartDeathFX(void *parent, s32 lvl, s32 mbflags);
 s32 StartGenHitFx(u8 *mat, s32 type, s32 die);
@@ -330,19 +330,19 @@ s32 StartEnemyDeathFX(f32 *mat);
 s32 StartEnemyAtkFX(f32 *pos, s32 which);
 s32 StartGenFX(f32 *pos, s32 lvl);
 s32 StartGemFX(f32 *pos, s32 idx);
-s32 StartBagFX(f32 *origin, struct Item *item, f32 scale);
+s32 StartBagFX(f32 *pos, struct Item *item, f32 speed);
 s32 StartEnterFX(f32 *pos);
-s32 StartBlockFX(s32 player, f32 f);
-s32 StartComboFX(f32 *pos, s32 classId, s32 partnerClass);
-s32 StartLevelUpFX(s32 pos, s32 classId);
+s32 StartBlockFX(s32 idx, f32 maxlen);
+s32 StartComboFX(f32 *pos, s32 idx1, s32 idx2);
+s32 StartLevelUpFX(s32 pos, s32 idx);
 s32 StartShieldFX(f32 *pos, s32 dmgtype, s32 owner, f32 amt, f32 rad);
 s32 StartMagicHealFX(f32 *pos, f32 rad);
 s32 StartMagicPlayerFX(f32 *pos);
 s32 StartThrowMagicFX(f32 *pos, struct ThrowMagicFxVec *vel, u32 dmgtype, s32 owner, s32 aud,
                       f32 weight, f32 amt, f32 rad);
-s32 StartMagicFX(f32 *origin, s32 flags, s32 owner, f32 damage, f32 radius);
-s32 StartFamiliarFireBall(s32 type, s32 owner, f32 *origin, f32 *dir,
-                          f32 scale, f32 damage, f32 weight);
+s32 StartMagicFX(f32 *pos, s32 dmgtype, s32 owner, f32 amt, f32 rad);
+s32 StartFamiliarFireBall(s32 idx, s32 pidx, f32 *pos, f32 *dir,
+                          f32 speed, f32 amt, f32 weight);
 s32 StartExplosion(u8 *mat, s32 type, f32 amt);
 s32 SuicideExplosion(f32 *pos, f32 amt);
 
@@ -361,14 +361,14 @@ void ScaleFX(s32 idx, f32 sx, f32 sy, f32 sz);
 
 /* hit effects */
 s32 AddWallHitCol(f32 *pos, u32 type);
-s32 AddPlayerHitCol(f32 *pos, u32 flags, s32 die);
+s32 AddPlayerHitCol(f32 *pos, u32 type, s32 kill);
 s32 AddItemHitCol(f32 *pos, s32 type, s32 kill);
 s32 AddEnemyHitCol(f32 *pos, f32 *mat, s32 dmgtype, s32 kill, s32 etype, f32 hht);
 
 /* skin fx and damage debug shapes */
-void SetSkinFX(skinfx *fx, s32 texidx, s32 nframes, s32 repeat, f32 rate);
-s32 ProcessSkinFX(skinfx *fx, struct mbnode *node, struct mbnode *skip);
-void DoProcessSkinFX(skinfx *fx, struct mbnode *node, struct mbnode *skip);
+void SetSkinFX(skinfx *skinfx, s32 texidx, s32 nframes, s32 repeat, f32 rate);
+s32 ProcessSkinFX(skinfx *skinfx, struct mbnode *node, struct mbnode *undo);
+void DoProcessSkinFX(skinfx *skinfx, struct mbnode *node, struct mbnode *undo);
 u8 *DmgFxConeAdd(f32 rad, f32 range, f32 pitch, f32 yaw, void *parent, f32 *offset, s32 alpha);
 u8 *DmgFxCircleAdd(f32 rad, f32 pitch, f32 yaw, void *parent, f32 *offset, s32 alpha);
 void DmgFxConeUpdate(u8 *obj, s32 vis, f32 rad, f32 range, f32 pitch, f32 yaw);

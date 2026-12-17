@@ -1693,7 +1693,7 @@ s32 do_stats_display(void)
 {
     Player* p;
     int i;
-    int stalled = 0;
+    int aud = 0;
     int done = 1;
 
     DrawTextKeepScale(-256, 0, 7, TEXT_RGB_WHITE, 0.75f, stats_title);
@@ -1722,7 +1722,7 @@ s32 do_stats_display(void)
                     tbuf_step[i] = 1;
                 }
             } else {
-                stalled = 1;
+                aud = 1;
             }
             disp_enemies(p);
             break;
@@ -1736,7 +1736,7 @@ s32 do_stats_display(void)
                     tbuf_step[i] = 1;
                 }
             } else {
-                stalled = 1;
+                aud = 1;
             }
             disp_generators(p);
             break;
@@ -1754,7 +1754,7 @@ s32 do_stats_display(void)
                     tbuf_step[i] = 1;
                 }
             } else {
-                stalled = 1;
+                aud = 1;
             }
             disp_treasures(p);
             break;
@@ -1768,7 +1768,7 @@ s32 do_stats_display(void)
             if (tally_playtime(p)) {
                 p->shop_x++;
             } else {
-                stalled = 1;
+                aud = 1;
             }
             disp_playtime(p);
             break;
@@ -1791,7 +1791,7 @@ s32 do_stats_display(void)
         }
     }
     WritePlayerInfo(-1);
-    DoAudioTallySFX(stalled);
+    DoAudioTallySFX(aud);
     if (done) {
         for (i = 0; i < 4; i++) {
             MBRemoveBlit(stats_bg_blit[i]);

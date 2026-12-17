@@ -779,46 +779,46 @@ void AudioExitAnim(s32 n, f32 *pos) {
 }
 
 
-s32 AudioElevator(s32 state, f32 *pos, s32 type) {
-    s32 id;
+s32 AudioElevator(s32 n, f32 *pos, s32 id) {
+    s32 movesnd;
     s32 ret = 0;
-    s32 id2;
+    s32 stopsnd;
     s32 t;
 
-    if (state < 0) {
+    if (n < 0) {
         t = AudioPriExists(0x73);
         if (t != 0) {
             AudioTrackKill(t);
         }
         return 0;
     }
-    if (type < 0 || (u32)type >= 6U) {
+    if (id < 0 || (u32)id >= 6U) {
         return 0;
     }
-    t = elev_sound[type].move;
-    id2 = elev_sound[type].stop;
-    id = t;
-    if (t < 0 || id2 < 0) {
+    t = elev_sound[id].move;
+    stopsnd = elev_sound[id].stop;
+    movesnd = t;
+    if (t < 0 || stopsnd < 0) {
         return 0;
     }
     if (start_of_stage != 0 || end_of_stage != 0) {
-        state = 0;
+        n = 0;
     }
-    if (state == 0) {
-        if (AudioSoundExists(id) != 0) {
+    if (n == 0) {
+        if (AudioSoundExists(movesnd) != 0) {
             ret = 1;
         } else {
-            AudioLOOP(id, pos, 0xE0, 0x73);
+            AudioLOOP(movesnd, pos, 0xE0, 0x73);
             ret = 2;
         }
-        id = AudioPriExists(0x73);
-        if (id != 0) {
-            AudioTrackPan(id, AudioAng(pos));
+        movesnd = AudioPriExists(0x73);
+        if (movesnd != 0) {
+            AudioTrackPan(movesnd, AudioAng(pos));
         }
-    } else if (AudioSoundExists(id) != 0) {
-        AudioSoundKill(id);
-        if (state >= 2) {
-            AudioSFX(id2, pos, 0xE0, 0x44);
+    } else if (AudioSoundExists(movesnd) != 0) {
+        AudioSoundKill(movesnd);
+        if (n >= 2) {
+            AudioSFX(stopsnd, pos, 0xE0, 0x44);
         }
     }
     return ret;
@@ -1699,11 +1699,11 @@ void AudioEnterNextStage(void) {
 }
 
 
-void AudioWaitToExit(s32 pidx) {
+void AudioWaitToExit(s32 player) {
     s32 id = (gCurWorldIdx == 0xD) ? 0x30014 : 0x2000C;
-    s32 player = -1;
+    s32 before = -1;
 
-    AudioWithName(player, pidx, id, -1, 5.0f);
+    AudioWithName(before, player, id, -1, 5.0f);
 }
 
 void AudioHeroicEffort(s32 player) {
@@ -2152,30 +2152,30 @@ void AudioSelect(s32 state) {
 void BGMusicUpdate(void) {
     f32 newVolF;
     s32 volDelta;
-    s32 newVol;
+    s32 vol;
 
     if ((AudioEnabled() != 0) && ((s32) BGMusicIdx >= 0)) {
         BGPlayStream();
         if (((s32) attn_change_now == 1) && ((s32) attn_area != (s32) BGMusicArea) && ((gCurLevel->audio)->nareas > 1)) {
-            newVol = BGMusicCurVol;
+            vol = BGMusicCurVol;
             if ((s32) BGMusicCurVol > 3) {
-                newVol -= 3;
+                vol -= 3;
             }
         } else if (Time < BGMusicLowerTime) {
-            newVol = (s32) ((f32) volMusic * BGMusicLowerAmt);
+            vol = (s32) ((f32) volMusic * BGMusicLowerAmt);
         } else {
-            newVol = volMusic;
+            vol = volMusic;
         }
-        if (newVol != (s32) BGMusicCurVol) {
-            volDelta = newVol - BGMusicCurVol;
+        if (vol != (s32) BGMusicCurVol) {
+            volDelta = vol - BGMusicCurVol;
             if (volDelta > 8) {
-                newVol = BGMusicCurVol + 8;
+                vol = BGMusicCurVol + 8;
             }
             if (volDelta < -8) {
-                newVol = BGMusicCurVol - 8;
+                vol = BGMusicCurVol - 8;
             }
-            BGMusicCurVol = newVol;
-            newVolF = (f32) newVol;
+            BGMusicCurVol = vol;
+            newVolF = (f32) vol;
             AudioStreamSetVolume((s32) (newVolF * gCurLevel->musicvol), newVolF);
         }
     }
@@ -2214,7 +2214,7 @@ void BGMusicStart(void) {
 
 
 void AudioLoadStage(char *desc, s32 bgload) {
-    char buf[16];
+    char tbuf1[16];
     s32 i;
     s32 mode = bgload ? 2 : 1;
     Player* p;
@@ -2225,8 +2225,8 @@ void AudioLoadStage(char *desc, s32 bgload) {
     for (i = 0; i < 4; i++) {
         p = (Player*)((u8*)gPlayers + i * sizeof(Player));
         if (p->state != 0 && p->state != 2) {
-            sprintf(buf, "PLAYER%d", i + 1);
-            AudioReplaceBank(buf, player_desc_uc[p->char_type], mode);
+            sprintf(tbuf1, "PLAYER%d", i + 1);
+            AudioReplaceBank(tbuf1, player_desc_uc[p->char_type], mode);
         }
     }
     AudioReplaceBank("LEVELS", desc, mode);
@@ -2248,7 +2248,7 @@ void BGPlayStream(void) {
     s32 last = 0;
     s32 sel;
     s32 req;
-    char buf[16];
+    char name[16];
 
     if (stream_playing() != 0) {
         if (attn_area == BGMusicArea || attn_change_now < 1 || (attn_change_now < 2 && BGMusicCurVol > 3)) {
@@ -2281,14 +2281,14 @@ void BGPlayStream(void) {
         oldstreampart = streampart;
         track = gCurLevel->audio->stereo;
         if (gCurLevel->audio->nareas == 1) {
-            sprintf(buf, "%s", gCurLevel->audio->stream);
+            sprintf(name, "%s", gCurLevel->audio->stream);
         } else {
-            sprintf(buf, "%s%c", gCurLevel->audio->stream, letter[BGMusicArea]);
+            sprintf(name, "%s%c", gCurLevel->audio->stream, letter[BGMusicArea]);
         }
         if (gCurLevel->audio->nparts[BGMusicArea] > 1) {
-            sprintf(tbuf, "%s_%d", buf, streampart + 1);
+            sprintf(tbuf, "%s_%d", name, streampart + 1);
         } else {
-            strcpy(tbuf, buf);
+            strcpy(tbuf, name);
         }
         strcat(tbuf, ".ads");
         if (streampart + 1 == gCurLevel->audio->nparts[BGMusicArea]) {

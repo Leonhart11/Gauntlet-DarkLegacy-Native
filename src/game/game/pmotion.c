@@ -88,8 +88,8 @@ static inline f32 fabsf_param(f32 x) {
 
 
 
-s32 try_location(Player *motion, Player* p, f32* position, f32* resultPosition,
-                 s32* resultItem, s32 findFloor);
+s32 try_location(Player *pp, Player* new_plyr, f32* tpos, f32* altpos,
+                 s32* foundalt, s32 floor);
 static inline s32 test_location(f32 *pos, f32 radius) {
     f32 y = FloorPos(pos, 1, gWorldFloorMinY, radius);
 
@@ -331,8 +331,8 @@ void get_player_pos(s32 num, s32 start_mode) {
     p->pmotion = 0;
     UpdatePlayerWorldMat(p, 0);
 }
-s32 PlayerCollideEnemies(Player* p, f32* from, f32* to, f32* hit, f32 range,
-                       f32 height);
+s32 PlayerCollideEnemies(Player* pp, f32* ppos, f32* npos, f32* colp, f32 prad,
+                       f32 phheight);
 
 
 
@@ -2796,21 +2796,21 @@ static inline f32 fabs_inline(f32 x) {
     return x;
 }
 
-f32 ModifyPlayerDpos(Player *player, f32 *targetDir, f32 *dir, f32 unused, f32 scale, u32 flags, s32 item, u32 target) {
+f32 ModifyPlayerDpos(Player *pp, f32 *targetDir, f32 *dir, f32 unused, f32 scale, u32 flags, s32 item, u32 target) {
     f32 dot;
     f32 len;
     f32 y;
 
     dot = targetDir[0] * dir[0] + targetDir[2] * dir[2];
     len = fqdist(dir[0], dir[2]);
-    y = player->floorslope;
+    y = pp->floorslope;
     if (y > 0.707) {
         y = 0.707f;
     }
-    if ((player->floor_surf & 8) && y > 0.0f && y < 0.5) {
+    if ((pp->floor_surf & 8) && y > 0.0f && y < 0.5) {
         y = 0.5f;
     }
-    if (player->char_type == 4) {
+    if (pp->char_type == 4) {
         y += 0.2;
     }
     if (dot < 0.866 * len || (flags & 0x100000)) {
@@ -2885,7 +2885,7 @@ int PlayerMotion_ClipDpos(Player *self, s32 unused, f32 *vel, f32 *a, f32 *b) {
 
 void PlayerWorldDamage(Player *pp, WorldObj *wobj, f32 *ppos, f32 *colpos)
 {
-    f32 dir[3];
+    f32 kbdir[3];
     u32 flags;
 
     flags = WorldObjGetAllFlags(wobj);
@@ -2901,10 +2901,10 @@ void PlayerWorldDamage(Player *pp, WorldObj *wobj, f32 *ppos, f32 *colpos)
     if (Time < pp->floor_fx_time) {
         return;
     }
-    dir[0] = ppos[0] - colpos[0];
-    dir[1] = 0.0f;
-    dir[2] = ppos[2] - colpos[2];
-    NormalVector2D(dir);
+    kbdir[0] = ppos[0] - colpos[0];
+    kbdir[1] = 0.0f;
+    kbdir[2] = ppos[2] - colpos[2];
+    NormalVector2D(kbdir);
     switch ((s32)flags & 0xF0000) {
     case 0x10000:
     case 0x60000:
@@ -2913,14 +2913,14 @@ void PlayerWorldDamage(Player *pp, WorldObj *wobj, f32 *ppos, f32 *colpos)
         damage_player(pp->index, 5.0f, 1, 0, NULL);
         break;
     case 0x20000:
-        damage_player(pp->index, 10.0f, 1, 0x10, dir);
+        damage_player(pp->index, 10.0f, 1, 0x10, kbdir);
         pp->floor_fx_time = 1.0 + Time;
         break;
     case 0x30000:
     case 0x40000:
     case 0x50000:
         pp->floor_fx_time = 1.0 + Time;
-        damage_player(pp->index, 15.0f, 1, 0x20, dir);
+        damage_player(pp->index, 15.0f, 1, 0x20, kbdir);
         AudioWorldHitPlyr(pp->effectpos);
         break;
     }
@@ -3052,63 +3052,63 @@ static inline f32 DotVec(f32 *a, f32 *b) {
 }
 
 void PlayerDamagePlayer(Player *pp, f32 *facedir, s32 dmgtype, f32 amt) {
-    f32 v[4];
+    f32 attdir[4];
     s32 i;
-    s32 best_i;
+    s32 minp;
     Player *p;
-    f32 best;
+    f32 mindist;
     f32 d;
 
-    best = 2.0 + pp->col_radius;
-    best_i = -1;
+    mindist = 2.0 + pp->col_radius;
+    minp = -1;
     for (i = 0; i < 4; i++) {
         p = &gPlayers[i];
         if (p != pp && p->state == 1) {
-            v[0] = p->pos[0] - pp->pos[0];
-            v[1] = p->pos[1] - pp->pos[1];
-            v[2] = p->pos[2] - pp->pos[2];
-            d = NormalVector(v);
-            if (!(DotVec(v, facedir) < 0.707)) {
+            attdir[0] = p->pos[0] - pp->pos[0];
+            attdir[1] = p->pos[1] - pp->pos[1];
+            attdir[2] = p->pos[2] - pp->pos[2];
+            d = NormalVector(attdir);
+            if (!(DotVec(attdir, facedir) < 0.707)) {
                 d = d - p->col_radius;
-                if (!(d >= best)) {
-                    best = d;
-                    best_i = i;
+                if (!(d >= mindist)) {
+                    mindist = d;
+                    minp = i;
                 }
             }
         }
     }
-    if (best_i >= 0) {
-        damage_player(best_i, amt, 2, dmgtype, v);
+    if (minp >= 0) {
+        damage_player(minp, amt, 2, dmgtype, attdir);
     }
 }
 
 
-void PlayerDamageItem(Player *player, Item *item, f32 damage, s32 flags) {
-    f32 pos[3];
+void PlayerDamageItem(Player *pp, Item *item, f32 amt, s32 type) {
+    f32 ipos[3];
     f32 dist;
     iteminfo *obj;
-    s32 type;
+    s32 itype;
     s32 exact;
 
-    if (0.0f == damage) {
-        damage = player->stat_damage;
+    if (0.0f == amt) {
+        amt = pp->stat_damage;
     }
     if (item != NULL) {
-        pos[0] = item->objgrp.attn_pos[0];
-        pos[1] = item->objgrp.attn_pos[1];
-        pos[2] = item->objgrp.attn_pos[2];
-        pos[1] += 3.0;
-        dist = DamageItem(item, damage, flags, player->index);
+        ipos[0] = item->objgrp.attn_pos[0];
+        ipos[1] = item->objgrp.attn_pos[1];
+        ipos[2] = item->objgrp.attn_pos[2];
+        ipos[1] += 3.0;
+        dist = DamageItem(item, amt, type, pp->index);
         exact = (dist == 0.0) ? 1 : 0;
         if (dist >= 0.0) {
-            PlayerDamagedItem(player, item, exact);
+            PlayerDamagedItem(pp, item, exact);
             obj = (iteminfo *)(item->info);
-            type = obj->type;
-            if (type == 3) {
+            itype = obj->type;
+            if (itype == 3) {
                 did_action = 1;
-            } else if (type == 10) {
+            } else if (itype == 10) {
                 if (obj->info.desc[0] == 0) {
-                    NewHelp(0x14, player->index, pos);
+                    NewHelp(0x14, pp->index, ipos);
                 }
                 did_action = 1;
             }
@@ -3117,62 +3117,62 @@ void PlayerDamageItem(Player *player, Item *item, f32 damage, s32 flags) {
 }
 
 
-s32 PlayerDamageEnemy(Player *player, s32 target, s32 flags, f32 *effectPos, s32 altExp, f32 damage, f32 delay) {
+s32 PlayerDamageEnemy(Player *pp, s32 enemyidx, s32 type, f32 *hitpos, s32 close, f32 amt, f32 dtime) {
     Critter *obj;
     Enemy *ent;
     s32 ret = -1;
-    s32 type;
-    f32 vec[5];
+    s32 e_oldstate;
+    f32 vel[5];
 
-    if (target >= 0x10000) {
-        obj = (Critter *)((u8 *)CritterInsts + (u16)target * sizeof(Critter));
+    if (enemyidx >= 0x10000) {
+        obj = (Critter *)((u8 *)CritterInsts + (u16)enemyidx * sizeof(Critter));
         ent = NULL;
-    } else if (target >= 0) {
-        ent = (Enemy *)((u8 *)enemies + target * sizeof(Enemy));
+    } else if (enemyidx >= 0) {
+        ent = (Enemy *)((u8 *)enemies + enemyidx * sizeof(Enemy));
         obj = NULL;
     } else {
         return -1;
     }
-    if (delay > 0.0) {
+    if (dtime > 0.0) {
         if (ent != NULL) {
-            if (Time < ent->fxhittime[player->index + 1]) {
+            if (Time < ent->fxhittime[pp->index + 1]) {
                 return -1;
             }
         } else if (obj != NULL) {
-            if (CritterNoHit(obj, player->index + 1) != 0) {
+            if (CritterNoHit(obj, pp->index + 1) != 0) {
                 return -1;
             }
         }
     }
-    if (0.0f == damage) {
-        damage = player->stat_damage;
+    if (0.0f == amt) {
+        amt = pp->stat_damage;
     }
-    if (player->flags & 0x100) {
-        damage *= 2.0;
+    if (pp->flags & 0x100) {
+        amt *= 2.0;
     }
-    vec[0] = player->mat[8];
-    vec[1] = player->mat[9];
-    vec[2] = player->mat[10];
-    vec[1] = 0.05 * damage;
-    if (vec[1] > 2.0) {
-        vec[1] = 2.0f;
+    vel[0] = pp->mat[8];
+    vel[1] = pp->mat[9];
+    vel[2] = pp->mat[10];
+    vel[1] = 0.05 * amt;
+    if (vel[1] > 2.0) {
+        vel[1] = 2.0f;
     }
     if (ent != NULL) {
         s32 t = ent->state;
-        type = t;
+        e_oldstate = t;
         if (ent->health > 0.0 && (t == 1 || t == 6)) {
-            ret = damage_enemy(ent, damage, player->index, flags, effectPos, vec, 1);
+            ret = damage_enemy(ent, amt, pp->index, type, hitpos, vel, 1);
         }
         if (ret >= 0) {
-            PlayerDamagedEnemy(player, ent, type, ret, altExp);
+            PlayerDamagedEnemy(pp, ent, e_oldstate, ret, close);
         }
-        if (delay > 0.0) {
-            ent->fxhittime[player->index + 1] = Time + delay;
+        if (dtime > 0.0) {
+            ent->fxhittime[pp->index + 1] = Time + dtime;
         }
     } else if (obj != NULL) {
-        ret = CritterDamage(obj, damage, player->index, flags, effectPos, vec, 1);
-        if (delay > 0.0) {
-            CritterSetFxHitTime(delay, obj, player->index + 1);
+        ret = CritterDamage(obj, amt, pp->index, type, hitpos, vel, 1);
+        if (dtime > 0.0) {
+            CritterSetFxHitTime(dtime, obj, pp->index + 1);
         }
     }
     return ret;
@@ -3361,52 +3361,52 @@ static inline void *TransporterFindFloor(TransporterVec3 *pos, f32 radius) {
     return FloorCollide((f32 *)pos, NULL, 0, 1, radius, 4.0f, (-10.0f));
 }
 
-s32 DoTransporter(Player *player, f32 *from, f32 *dpos, f32 radius) {
-    TransporterVec3 pos;
+s32 DoTransporter(Player *pp, f32 *ppos, f32 *dpos, f32 prad) {
+    TransporterVec3 npos;
     f32 dx;
     f32 dz;
     s32 prev;
     u8 *target;
 
-    prev = player->trans_count;
+    prev = pp->trans_count;
     if (prev > 0) {
-        if ((player->trans_count = prev - vb_elapsed * 2) < 0) {
-            player->trans_count = 0;
+        if ((pp->trans_count = prev - vb_elapsed * 2) < 0) {
+            pp->trans_count = 0;
         }
-        if (player->trans_count >= 30) {
-            MBTreeSetAlpha((mbnode *)player->node, 255 - (player->trans_count - 30) * 255 / 30, 1);
+        if (pp->trans_count >= 30) {
+            MBTreeSetAlpha((mbnode *)pp->node, 255 - (pp->trans_count - 30) * 255 / 30, 1);
         } else {
-            MBTreeSetAlpha((mbnode *)player->node, player->trans_count * 255 / 29, 1);
+            MBTreeSetAlpha((mbnode *)pp->node, pp->trans_count * 255 / 29, 1);
         }
-        if (prev >= 30 && player->trans_count < 30) {
-            TransporterVec3_Copy(&pos, (TransporterVec3 *)player->transport_pos);
-            TransporterFindFloor(&pos, radius);
-            dx = pos.x - from[0];
+        if (prev >= 30 && pp->trans_count < 30) {
+            TransporterVec3_Copy(&npos, (TransporterVec3 *)pp->transport_pos);
+            TransporterFindFloor(&npos, prad);
+            dx = npos.x - ppos[0];
             dpos[0] = dx;
-            dz = pos.z - from[2];
+            dz = npos.z - ppos[2];
             dpos[2] = dz;
-            dpos[1] = gFloorCollisionResult.mtx[3][1] - player->pos[1];
-            player->trans_away = 1;
-            NewHelp(9, player->index, player->col_pos);
+            dpos[1] = gFloorCollisionResult.mtx[3][1] - pp->pos[1];
+            pp->trans_away = 1;
+            NewHelp(9, pp->index, pp->col_pos);
             return 2;
         }
         return 1;
     }
-    target = (u8 *)player_collis_trans(player);
+    target = (u8 *)player_collis_trans(pp);
     if (target != NULL) {
-        if (player->trans_away <= 0) {
-            TransporterVec3_Copy(&pos, (TransporterVec3 *)(target + 0x34));
-            TransporterVec3_Copy((TransporterVec3 *)player->transport_pos, &pos);
-            if (PointVisible(-radius, (f32 *)&pos) != 0) {
-                if (TransporterFindFloor(&pos, radius) != NULL) {
-                    AudioTransport((f32 *)&pos);
-                    player->trans_count = 60;
+        if (pp->trans_away <= 0) {
+            TransporterVec3_Copy(&npos, (TransporterVec3 *)(target + 0x34));
+            TransporterVec3_Copy((TransporterVec3 *)pp->transport_pos, &npos);
+            if (PointVisible(-prad, (f32 *)&npos) != 0) {
+                if (TransporterFindFloor(&npos, prad) != NULL) {
+                    AudioTransport((f32 *)&npos);
+                    pp->trans_count = 60;
                 }
                 return 1;
             }
         }
-    } else if (player->trans_away > 0) {
-        player->trans_away -= 1;
+    } else if (pp->trans_away > 0) {
+        pp->trans_away -= 1;
     }
     return 0;
 }
@@ -3447,20 +3447,20 @@ void DoExit(Player *pp) {
 
 
 s32 PlayerCollideItems(Player *pp, f32 *ppos, f32 *npos, f32 *colp, s32 any, Item **res, f32 rad, f32 hht) {
-    f32 pos[3];
+    f32 tpos[3];
     Item *p;
     Item *result;
-    s32 resultHit;
+    s32 itemcol;
     s32 count;
-    f32 d;
-    f32 best;
+    f32 dist;
+    f32 mindist;
     s32 i;
     s32 skip;
     s32 hit;
 
-    best = 0.0f;
+    mindist = 0.0f;
     result = NULL;
-    resultHit = 0;
+    itemcol = 0;
     count = 0;
     if ((u32)(gBossType - 0x2A) <= 1) {
         StartItemGrid(npos, 50.0 + rad);
@@ -3485,8 +3485,8 @@ s32 PlayerCollideItems(Player *pp, f32 *ppos, f32 *npos, f32 *colp, s32 any, Ite
         if (skip) {
             continue;
         }
-        d = ItemCollSub(p, ppos, npos, pos, rad, hht);
-        if (!(d >= 0.0)) {
+        dist = ItemCollSub(p, ppos, npos, tpos, rad, hht);
+        if (!(dist >= 0.0)) {
             continue;
         }
         hit = PlayerItemCollision(pp, p);
@@ -3503,14 +3503,14 @@ s32 PlayerCollideItems(Player *pp, f32 *ppos, f32 *npos, f32 *colp, s32 any, Ite
                 break;
             }
         }
-        if (result == NULL || (hit != 0 && (d < best || resultHit == 0 || p->info->type == 10))) {
-            best = d;
+        if (result == NULL || (hit != 0 && (dist < mindist || itemcol == 0 || p->info->type == 10))) {
+            mindist = dist;
             result = p;
-            resultHit = hit;
+            itemcol = hit;
             if (colp != NULL) {
-                colp[0] = pos[0];
-                colp[1] = pos[1];
-                colp[2] = pos[2];
+                colp[0] = tpos[0];
+                colp[1] = tpos[1];
+                colp[2] = tpos[2];
             }
             if (any != 0 && count != 0) {
                 break;
@@ -3708,7 +3708,7 @@ s32 PlayerCollideEnemies(Player *pp, f32 *ppos, f32 *npos, f32 *colp, f32 prad, 
 }
 
 
-s32 PlayerCheckMovingFloor(Player *p, WorldObj *obj, f32 *dpos);
+s32 PlayerCheckMovingFloor(Player *pp, WorldObj *wobj, f32 *dpos);
 int PlayerNewFloor(FloorCollisionResult *floor, Player *pp, f32 *dpos) {
     WorldObj *obj;
     s32 ret;
@@ -4012,15 +4012,15 @@ s32 PlayerCheckFloor(Player *pp) {
  * tested again at 0.95 * range; if that wall's normal is more than 60 degrees
  * from the first, dpos is zeroed. Returns 1. */
 s32 PlayerCollideWalls(f32 prad, Player* pp, f32* ppos, f32* dpos) {
-    f32 to[3];
+    f32 npos[3];
     u8 unused[20];
     WorldObj* wall;
     s32 result = 0;
 
-    to[0] = ppos[0] + dpos[0];
-    to[1] = ppos[1] + dpos[1];
-    to[2] = ppos[2] + dpos[2];
-    wall_colobj = PlayerWallCollide(ppos, to, wall_collp, prad);
+    npos[0] = ppos[0] + dpos[0];
+    npos[1] = ppos[1] + dpos[1];
+    npos[2] = ppos[2] + dpos[2];
+    wall_colobj = PlayerWallCollide(ppos, npos, wall_collp, prad);
     wall = (WorldObj*)wall_colobj;
     if (wall != NULL) {
         wall_normal[0] = wall_col.mtx[1][0];
@@ -4042,12 +4042,12 @@ s32 PlayerCollideWalls(f32 prad, Player* pp, f32* ppos, f32* dpos) {
                 SlideAlongWall(ppos, dpos, wall_collp, wall_normal, prad);
             }
 
-            to[0] = ppos[0] + dpos[0];
-            to[1] = ppos[1] + dpos[1];
-            to[2] = ppos[2] + dpos[2];
+            npos[0] = ppos[0] + dpos[0];
+            npos[1] = ppos[1] + dpos[1];
+            npos[2] = ppos[2] + dpos[2];
             gWorldInfo.coltrichecked[col_tri_idx]++;
             wall = (WorldObj*)PlayerWallCollide(
-                ppos, to, wall_collp, (f32)(0.95 * prad));
+                ppos, npos, wall_collp, (f32)(0.95 * prad));
             if (wall != NULL) {
                 wall_colobj = wall;
                 if (wall_col.mtx[1][0] * wall_normal[0] + wall_col.mtx[1][1] * wall_normal[1] +
@@ -4221,18 +4221,18 @@ static inline f32 fabsf_combo(f32 x) {
 
 
 s32 combo_player(Player *pp, f32 maxdist, f32 mindp) {
-    f32 bestDist;
+    f32 mindist;
     s32 i;
-    s32 best;
+    s32 closest;
     Player *q;
     WorldObj *obj;
     s32 type;
     f32 dist;
-    f32 d[3];
-    f32 dir[3];
+    f32 dpos[3];
+    f32 zuv[3];
 
-    bestDist = maxdist;
-    best = -1;
+    mindist = maxdist;
+    closest = -1;
     if (pp->grab_partner != NULL || pp->grab_pending != NULL || pp->grab_node == NULL) {
         return -1;
     }
@@ -4249,10 +4249,10 @@ s32 combo_player(Player *pp, f32 maxdist, f32 mindp) {
     if (obj == NULL || (obj->flags & 0x1000)) {
         return -1;
     }
-    dir[0] = pp->mat[8];
-    dir[1] = pp->mat[9];
-    dir[2] = pp->mat[10];
-    NormalVector2D(dir);
+    zuv[0] = pp->mat[8];
+    zuv[1] = pp->mat[9];
+    zuv[2] = pp->mat[10];
+    NormalVector2D(zuv);
     for (i = 0; i < 4; i++) {
         q = &gPlayers[i];
         if (i == pp->index) {
@@ -4284,21 +4284,21 @@ s32 combo_player(Player *pp, f32 maxdist, f32 mindp) {
         if (obj == NULL || (obj->flags & 0x1000)) {
             continue;
         }
-        d[0] = q->pos[0] - pp->pos[0];
-        d[1] = q->pos[1] - pp->pos[1];
-        d[2] = q->pos[2] - pp->pos[2];
-        if (fabsf_combo(d[1]) > 3.0) {
+        dpos[0] = q->pos[0] - pp->pos[0];
+        dpos[1] = q->pos[1] - pp->pos[1];
+        dpos[2] = q->pos[2] - pp->pos[2];
+        if (fabsf_combo(dpos[1]) > 3.0) {
             continue;
         }
-        dist = NormalVector2D(d);
-        if (dist > bestDist) {
+        dist = NormalVector2D(dpos);
+        if (dist > mindist) {
             continue;
         }
-        if (d[0] * dir[0] + d[2] * dir[2] < mindp) {
+        if (dpos[0] * zuv[0] + dpos[2] * zuv[2] < mindp) {
             continue;
         }
-        best = i;
-        bestDist = dist;
+        closest = i;
+        mindist = dist;
     }
-    return best;
+    return closest;
 }

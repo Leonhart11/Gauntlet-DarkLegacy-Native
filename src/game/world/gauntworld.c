@@ -878,7 +878,7 @@ void GauntWorldInit(void) {
     if (!(game_mode & 0x8000)) {
         print_world_mem_sizes = 1;
     }
-    mini_inventory_setup();
+    mini_inventory_reset();
     AppendBigapePowerupsToScene();
 }
 

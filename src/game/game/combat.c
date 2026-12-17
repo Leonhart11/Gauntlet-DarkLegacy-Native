@@ -251,8 +251,8 @@ s32 WeaponStreakTex;
 
 
 s32 toupper(s32 c);
-s32 StartMissile(s32 player, f32 *pos, f32 *dir, u32 flags, MissileInfo *def, void *tree,
-                 s32 spread, u32 mode, f32 scale, f32 damage);
+s32 StartMissile(s32 idx, f32 *pos, f32 *dir, u32 type, MissileInfo *minfo, void *mtree,
+                 s32 count, u32 fxflags, f32 speed, f32 damage);
 
 void PlayerDamagedEnemy(Player *pp, Enemy *ep, s32 e_oldstate, s32 kill, s32 close) {
     s32 idx;
@@ -350,9 +350,9 @@ void PlayerDamagedItem(Player *pp, Item *ip, s32 kill) {
 
 void ModifyDamage(f32 *dmgp, u32 *typep, s32 armortype, f32 armor) {
     f32 damage;
-    f32 resistScale;
+    f32 resist;
     f32 neutralScale;
-    f32 weakScale;
+    f32 vulnerable;
     s32 targetFlags;
 
     damage = *dmgp;
@@ -370,19 +370,19 @@ void ModifyDamage(f32 *dmgp, u32 *typep, s32 armortype, f32 armor) {
         return;
     }
     if (gBossType >= 0) {
-        resistScale = 0.75f;
+        resist = 0.75f;
         neutralScale = 1.25f;
-        weakScale = 1.5f;
+        vulnerable = 1.5f;
     } else {
-        resistScale = 0.5f;
+        resist = 0.5f;
         neutralScale = 1.5f;
-        weakScale = 2.0f;
+        vulnerable = 2.0f;
     }
     if (armortype & 0x40000) {
         *typep &= 0xFFFEFE8F;
     }
     if ((armortype & 0x10) && (targetFlags & 0x200)) {
-        damage *= resistScale;
+        damage *= resist;
     }
     if (!(targetFlags & 0xA00)) {
         if (damage >= 0.0f) {
@@ -399,44 +399,44 @@ void ModifyDamage(f32 *dmgp, u32 *typep, s32 armortype, f32 armor) {
         switch (targetFlags & 0xF) {
         case 1:
             if (armortype & 1) {
-                damage *= resistScale;
+                damage *= resist;
             } else if (armortype & 0x100) {
                 damage = 0.0f;
             } else if ((armortype & 2) || (armortype & 0x200)) {
-                damage *= weakScale;
+                damage *= vulnerable;
             } else {
                 damage *= neutralScale;
             }
             break;
         case 2:
             if (armortype & 2) {
-                damage *= resistScale;
+                damage *= resist;
             } else if (armortype & 0x200) {
                 damage = 0.0f;
             } else if ((armortype & 1) || (armortype & 0x100)) {
-                damage *= weakScale;
+                damage *= vulnerable;
             } else {
                 damage *= neutralScale;
             }
             break;
         case 3:
             if (armortype & 4) {
-                damage *= resistScale;
+                damage *= resist;
             } else if (armortype & 0x400) {
                 damage = 0.0f;
             } else if ((armortype & 8) || (armortype & 0x800)) {
-                damage *= weakScale;
+                damage *= vulnerable;
             } else {
                 damage *= neutralScale;
             }
             break;
         case 4:
             if (armortype & 8) {
-                damage *= resistScale;
+                damage *= resist;
             } else if (armortype & 0x800) {
                 damage = 0.0f;
             } else if ((armortype & 4) || (armortype & 0x400)) {
-                damage *= weakScale;
+                damage *= vulnerable;
             } else {
                 damage *= neutralScale;
             }
@@ -467,18 +467,18 @@ s32 DamageColor(s32 dmgtype) {
 
 s32 MissileCollideEnemy(f32 weaprad, f32 *startp, f32 *endp, f32 *resp, s32 owner, s32 check, s32 first) {
     f32 dx, dy, dz;
-    f32 dxz2, dy2;
+    f32 sqspeedxz, sqspeedy;
     s32 i;
     Enemy *p;
     f32 ex, ez;
     f32 sz[2];
-    f32 h;
+    f32 hheight;
 
     dz = endp[2] - startp[2];
     dx = endp[0] - startp[0];
     dy = endp[1] - startp[1];
-    dxz2 = dx * dx + dz * dz;
-    dy2 = dy * dy;
+    sqspeedxz = dx * dx + dz * dz;
+    sqspeedy = dy * dy;
     for (i = first; i < 25; i++) {
         p = &enemies[i];
         if (p->state != 1 && p->state != 6) {
@@ -489,16 +489,16 @@ s32 MissileCollideEnemy(f32 weaprad, f32 *startp, f32 *endp, f32 *resp, s32 owne
         }
         sz[0] = weaprad + p->rad;
         sz[1] = weaprad + p->hht;
-        h = sz[1];
+        hheight = sz[1];
         ex = p->objgrp.coll_pos[0] - endp[0];
         ez = p->objgrp.coll_pos[2] - endp[2];
-        if (ex * ex + ez * ez > sz[0] * sz[0] + dxz2) {
+        if (ex * ex + ez * ez > sz[0] * sz[0] + sqspeedxz) {
             continue;
         }
-        if (p->objgrp.coll_pos[1] - endp[1] > dy2 + sz[1]) {
+        if (p->objgrp.coll_pos[1] - endp[1] > sqspeedy + sz[1]) {
             continue;
         }
-        if (LineCylinderCollide(p->objgrp.coll_pos, sz[0], h, startp, endp, resp, 0) != 0) {
+        if (LineCylinderCollide(p->objgrp.coll_pos, sz[0], hheight, startp, endp, resp, 0) != 0) {
             return i;
         }
     }
@@ -517,9 +517,9 @@ Player *MissileCollidePlayer(f32 weaprad, f32 *startp, f32 *endp, f32 *resp) {
     u8 *base = (u8 *)gPlayers;
 
     for (i = 0; i < 4; i++) {
-        Player *p = (Player *)(base + i * sizeof(Player));
-        if (p->state == 1 && LineHitsPlayer(p, startp, endp, resp, weaprad) != 0) {
-            return p;
+        Player *pp = (Player *)(base + i * sizeof(Player));
+        if (pp->state == 1 && LineHitsPlayer(pp, startp, endp, resp, weaprad) != 0) {
+            return pp;
         }
     }
     return NULL;
@@ -534,55 +534,55 @@ static inline f32 fabs_inline(f32 x) {
 }
 
 s32 LineCylinderCollide(f32 *ppos, f32 rad, f32 hheight, f32 *startp, f32 *endp, f32 *resp, s32 towards) {
-    f32 hit[3];
-    f32 d[3];
-    f32 e[3];
+    f32 colp[3];
+    f32 dpos[3];
+    f32 dpos2[3];
     f32 lenA;
     f32 lenB;
     f32 horiz;
     f32 vert;
 
-    if (PointLineColl(ppos, startp, endp, hit) > rad + hheight) {
+    if (PointLineColl(ppos, startp, endp, colp) > rad + hheight) {
         return 0;
     }
-    d[0] = hit[0] - ppos[0];
-    d[1] = hit[1] - ppos[1];
-    d[2] = hit[2] - ppos[2];
-    horiz = fqdist(d[0], d[2]);
-    vert = fabs_inline(d[1]);
+    dpos[0] = colp[0] - ppos[0];
+    dpos[1] = colp[1] - ppos[1];
+    dpos[2] = colp[2] - ppos[2];
+    horiz = fqdist(dpos[0], dpos[2]);
+    vert = fabs_inline(dpos[1]);
     if (horiz > rad || vert > hheight) {
         return 0;
     }
     if (towards) {
-        d[0] = ppos[0] - startp[0];
-        d[1] = 0.0f;
-        d[2] = ppos[2] - startp[2];
-        lenA = NormalVector2D(d);
+        dpos[0] = ppos[0] - startp[0];
+        dpos[1] = 0.0f;
+        dpos[2] = ppos[2] - startp[2];
+        lenA = NormalVector2D(dpos);
         if (lenA <= rad) {
-            e[0] = endp[0] - startp[0];
-            e[1] = 0.0f;
-            e[2] = endp[2] - startp[2];
-            lenB = NormalVector2D(e);
+            dpos2[0] = endp[0] - startp[0];
+            dpos2[1] = 0.0f;
+            dpos2[2] = endp[2] - startp[2];
+            lenB = NormalVector2D(dpos2);
             if (lenA < 0.001) {
                 if (lenB < 0.001) {
                     if (resp != NULL) {
-                        resp[0] = hit[0];
-                        resp[1] = hit[1];
-                        resp[2] = hit[2];
+                        resp[0] = colp[0];
+                        resp[1] = colp[1];
+                        resp[2] = colp[2];
                     }
                     return 1;
                 }
                 return 0;
             }
-            if (e[0] * d[0] + e[2] * d[2] < -0.01) {
+            if (dpos2[0] * dpos[0] + dpos2[2] * dpos[2] < -0.01) {
                 return 0;
             }
         }
     }
     if (resp != NULL) {
-        resp[0] = hit[0];
-        resp[1] = hit[1];
-        resp[2] = hit[2];
+        resp[0] = colp[0];
+        resp[1] = colp[1];
+        resp[2] = colp[2];
     }
     return 1;
 }
@@ -610,55 +610,55 @@ static inline void CalcTargetDirCopy(f32 *v, f32 a, f32 b, f32 c, f32 d) {
 
 s32 EnemyStartMissile(Enemy *ep, f32 *target, f32 *startpos, s32 mtype) {
     f32 dir[3];
-    f32 start[3];
-    f32 end[3];
-    f32 unit[3];
+    f32 pos1[3];
+    f32 pos2[3];
+    f32 tdir[3];
     MissileInfo *def = &EnemyMissileInfo[ep->type][mtype];
-    void *handle = EnemyMissileTree[ep->type][mtype];
+    void *mtree = EnemyMissileTree[ep->type][mtype];
     s32 shot;
-    u32 flags;
-    u32 mode = 0;
+    u32 dmgtype;
+    u32 fxflags = 0;
     f32 speed;
-    f32 inv;
+    f32 invspeed;
     f32 height;
-    f32 scale;
+    f32 damage;
 
-    if (handle == NULL) {
+    if (mtree == NULL) {
         Errorf("ENEMY %d HAS NO MISSILE TYPE %d", ep->type, mtype);
         return 0;
     }
     speed = def->speed * gCurLevel->ene_mspeed;
-    inv = 1.0 / speed;
+    invspeed = 1.0 / speed;
     dir[0] = target[0] - startpos[0];
     dir[1] = target[1] - startpos[1];
     dir[2] = target[2] - startpos[2];
     if (mtype == 2) {
         NormalVector(dir);
     } else {
-        f32 drop;
+        f32 deltay;
 
         if (mtype == 1) {
-            drop = -5.5f;
+            deltay = -5.5f;
         } else {
-            drop = -3.5f;
+            deltay = -3.5f;
         }
-        drop += gCurLevel->ene_macc * (-2.5 + Random(5.0f));
-        CalcTargetDirCopy(dir, speed, inv, def->weight, drop);
+        deltay += gCurLevel->ene_macc * (-2.5 + Random(5.0f));
+        CalcTargetDirCopy(dir, speed, invspeed, def->weight, deltay);
     }
     if (dir[1] < 0.0) {
         dir[1] = 0.0f;
     }
-    unit[0] = dir[0];
-    unit[1] = dir[1];
-    unit[2] = dir[2];
-    NormalVector2D(unit);
-    if (unit[0] * ep->objgrp.worldmat[2][0] + unit[2] * ep->objgrp.worldmat[2][2] < 0.707) {
+    tdir[0] = dir[0];
+    tdir[1] = dir[1];
+    tdir[2] = dir[2];
+    NormalVector2D(tdir);
+    if (tdir[0] * ep->objgrp.worldmat[2][0] + tdir[2] * ep->objgrp.worldmat[2][2] < 0.707) {
         return 0;
     }
-    flags = ep->atts.damagetype;
-    start[0] = startpos[0];
-    start[1] = startpos[1];
-    start[2] = startpos[2];
+    dmgtype = ep->atts.damagetype;
+    pos1[0] = startpos[0];
+    pos1[1] = startpos[1];
+    pos1[2] = startpos[2];
     if (mtype == 2) {
         height = 0.0f;
     } else {
@@ -690,45 +690,45 @@ s32 EnemyStartMissile(Enemy *ep, f32 *target, f32 *startpos, s32 mtype) {
         break;
     case 17:
         height = 2.0f;
-        start[0] += 2.0 * dir[0];
-        start[2] += 2.0 * dir[2];
+        pos1[0] += 2.0 * dir[0];
+        pos1[2] += 2.0 * dir[2];
         break;
     case 23:
         if (mtype == 0) {
             height = 0.0f;
         } else if (mtype == 1) {
             height = 0.0f;
-            start[0] -= 2.5 * dir[0];
-            start[2] -= 2.5 * dir[2];
+            pos1[0] -= 2.5 * dir[0];
+            pos1[2] -= 2.5 * dir[2];
         }
         break;
     case 27:
         height = 0.0f;
-        mode |= 0x8000000;
-        flags |= 0x100000;
+        fxflags |= 0x8000000;
+        dmgtype |= 0x100000;
         break;
     }
-    start[1] += height;
-    end[0] = 3.0 * dir[0] + start[0];
-    end[1] = 3.0 * dir[1] + start[1];
-    end[2] = 3.0 * dir[2] + start[2];
-    if (WeaponWallCollide(def->collisionRadius, start, end, 0) != NULL) {
+    pos1[1] += height;
+    pos2[0] = 3.0 * dir[0] + pos1[0];
+    pos2[1] = 3.0 * dir[1] + pos1[1];
+    pos2[2] = 3.0 * dir[2] + pos1[2];
+    if (WeaponWallCollide(def->collisionRadius, pos1, pos2, 0) != NULL) {
         return 0;
     }
-    if (WeaponItemCollide(def->collisionRadius, start, end, 0, 0, -1) != NULL) {
+    if (WeaponItemCollide(def->collisionRadius, pos1, pos2, 0, 0, -1) != NULL) {
         return 0;
     }
-    scale = def->damage;
+    damage = def->damage;
     if (EnemyShrink < 1.0) {
-        scale *= 0.5;
+        damage *= 0.5;
     }
     if (mtype == 0) {
-        flags |= 0x20000;
+        dmgtype |= 0x20000;
     }
     if (mtype == 2) {
-        flags |= 0x40000;
+        dmgtype |= 0x40000;
     }
-    shot = StartMissile(0, end, dir, flags, def, handle, 0, mode, speed, scale);
+    shot = StartMissile(0, pos2, dir, dmgtype, def, mtree, 0, fxflags, speed, damage);
     if (EnemyShrink < 1.0) {
         ScaleFX(shot, EnemyShrink, EnemyShrink, EnemyShrink);
     }
@@ -740,138 +740,138 @@ s32 EnemyStartMissile(Enemy *ep, f32 *target, f32 *startpos, s32 mtype) {
 
 typedef struct { f32 x, y, z; } Vec3f_PlayerMissile;
 
-s32 PlayerStartMissile(Player *o, f32 *dir, s32 flags, s32 mode, f32 fa, f32 fb) {
+s32 PlayerStartMissile(Player *pp, f32 *dir, s32 dmgtype, s32 offsetflag, f32 attdist, f32 power) {
     u8 unused1[4];
-    Vec3f_PlayerMissile a, b, c, e;
-    Vec3f_PlayerMissile hitPos;
-    MissileTreeInfo *snd = &PlayerMissileTreeInfo[o->index];
-    s32 hitSound = snd->throwFlags;
+    Vec3f_PlayerMissile pos0, pos1, pos2, dir2;
+    Vec3f_PlayerMissile colp;
+    MissileTreeInfo *snd = &PlayerMissileTreeInfo[pp->index];
+    s32 fxmbflags = snd->throwFlags;
     u8 *data = (u8 *)wizlight_color;
-    s32 sub = flags & 0xF;
-    s32 var24 = 0;
-    s32 special = 0;
-    void *sound;
-    MissileInfo *cfg;
+    s32 dmgidx = dmgtype & 0xF;
+    s32 fxflags = 0;
+    s32 weapspecial = 0;
+    void *mtree;
+    MissileInfo *minfo;
     s32 i;
     s32 shot;
-    f32 power, weight, invWeight;
+    f32 damage, speed, invWeight;
 
-    if (o->flags & 0x8000) {
-        cfg = (MissileInfo *)(data + 0x1320);
-        special = 1;
-    } else if (o->flags & 0x4000) {
-        cfg = (MissileInfo *)(data + 0x1350);
-        special = 1;
-    } else if ((flags & 0x100000) && !(flags & 0x2000000)) {
-        cfg = (MissileInfo *)(data + 0x12F0);
-        special = 1;
+    if (pp->flags & 0x8000) {
+        minfo = (MissileInfo *)(data + 0x1320);
+        weapspecial = 1;
+    } else if (pp->flags & 0x4000) {
+        minfo = (MissileInfo *)(data + 0x1350);
+        weapspecial = 1;
+    } else if ((dmgtype & 0x100000) && !(dmgtype & 0x2000000)) {
+        minfo = (MissileInfo *)(data + 0x12F0);
+        weapspecial = 1;
     } else {
-        cfg = &((MissileInfo *)(data + 0x170))[o->char_type];
+        minfo = &((MissileInfo *)(data + 0x170))[pp->char_type];
     }
-    power = o->stat_missile_dmg * fb;
-    if (o->flags & 0x400) {
-        MulVecMat3((f32 *)(data + 0x13B0), (f32 *)&a, o->mat);
-    } else if (mode == 1) {
-        MulVecMat3((f32 *)(((u8 *)PlayerData[o->index]) + 0x5C), (f32 *)&a, o->mat);
-    } else if (mode == 2) {
-        MulVecMat3((f32 *)(((u8 *)PlayerData[o->index]) + 0x158), (f32 *)&a, o->mat);
+    damage = pp->stat_missile_dmg * power;
+    if (pp->flags & 0x400) {
+        MulVecMat3((f32 *)(data + 0x13B0), (f32 *)&pos0, pp->mat);
+    } else if (offsetflag == 1) {
+        MulVecMat3((f32 *)(((u8 *)PlayerData[pp->index]) + 0x5C), (f32 *)&pos0, pp->mat);
+    } else if (offsetflag == 2) {
+        MulVecMat3((f32 *)(((u8 *)PlayerData[pp->index]) + 0x158), (f32 *)&pos0, pp->mat);
     } else {
-        a.x = 0.0f;
-        a.y = 0.0f;
-        a.z = 0.0f;
+        pos0.x = 0.0f;
+        pos0.y = 0.0f;
+        pos0.z = 0.0f;
     }
-    a.x = o->effectpos[0] + a.x;
-    a.y = o->effectpos[1] + a.y;
-    a.z = o->effectpos[2] + a.z;
-    b.x = -3.0 * dir[0] + a.x;
-    b.y = -3.0 * dir[1] + a.y;
-    b.z = -3.0 * dir[2] + a.z;
-    c.x = 2.0 * dir[0] + a.x;
-    c.y = 2.0 * dir[1] + a.y;
-    c.z = 2.0 * dir[2] + a.z;
-    if (!(flags & 0x100000) && WeaponWallCollide(cfg->collisionRadius, (f32 *)&b, (f32 *)&c, (f32 *)&hitPos)) {
-        if (flags & 0x200000) {
-            c.x = b.x;
-            c.y = b.y;
-            c.z = b.z;
+    pos0.x = pp->effectpos[0] + pos0.x;
+    pos0.y = pp->effectpos[1] + pos0.y;
+    pos0.z = pp->effectpos[2] + pos0.z;
+    pos1.x = -3.0 * dir[0] + pos0.x;
+    pos1.y = -3.0 * dir[1] + pos0.y;
+    pos1.z = -3.0 * dir[2] + pos0.z;
+    pos2.x = 2.0 * dir[0] + pos0.x;
+    pos2.y = 2.0 * dir[1] + pos0.y;
+    pos2.z = 2.0 * dir[2] + pos0.z;
+    if (!(dmgtype & 0x100000) && WeaponWallCollide(minfo->collisionRadius, (f32 *)&pos1, (f32 *)&pos2, (f32 *)&colp)) {
+        if (dmgtype & 0x200000) {
+            pos2.x = pos1.x;
+            pos2.y = pos1.y;
+            pos2.z = pos1.z;
         } else {
-            AddWallHitCol((f32 *)&hitPos, flags);
+            AddWallHitCol((f32 *)&colp, dmgtype);
             return -1;
         }
     }
     {
-        void *hit = WeaponItemCollide(cfg->collisionRadius, (f32 *)&b, (f32 *)&c, (f32 *)&hitPos, 0, o->index);
+        void *hit = WeaponItemCollide(minfo->collisionRadius, (f32 *)&pos1, (f32 *)&pos2, (f32 *)&colp, 0, pp->index);
         if (hit != 0) {
-            f32 r = DamageItem(hit, power, flags, o->index);
+            f32 r = DamageItem(hit, damage, dmgtype, pp->index);
             if (r >= 0.0) {
                 shot = (0.0 == r) ? 1 : 0;
-                PlayerDamagedItem(o, hit, shot);
-                AddItemHitCol((f32 *)&hitPos, flags, shot);
+                PlayerDamagedItem(pp, hit, shot);
+                AddItemHitCol((f32 *)&colp, dmgtype, shot);
             } else {
-                AddWallHitCol((f32 *)&hitPos, flags);
+                AddWallHitCol((f32 *)&colp, dmgtype);
             }
-            if (!(flags & 0x100000)) {
+            if (!(dmgtype & 0x100000)) {
                 return -1;
             }
         }
     }
-    weight = (o->stat_missile_spd < 1.0) ? 1.0 : (o->stat_missile_spd > 100.0) ? 100.0 : o->stat_missile_spd;
-    invWeight = 1.0 / weight;
-    if (!(flags & 0x100000) && fa > 0.0) {
+    speed = (pp->stat_missile_spd < 1.0) ? 1.0 : (pp->stat_missile_spd > 100.0) ? 100.0 : pp->stat_missile_spd;
+    invWeight = 1.0 / speed;
+    if (!(dmgtype & 0x100000) && attdist > 0.0) {
         f32 grav, len, inv, t;
         f32 yoff = -0.5f;
-        dir[0] *= fa;
-        dir[1] *= fa;
-        dir[2] *= fa;
-        grav = cfg->weight;
+        dir[0] *= attdist;
+        dir[1] *= attdist;
+        dir[2] *= attdist;
+        grav = minfo->weight;
         len = fqdist(dir[0], dir[2]);
         inv = (len > 0.001) ? 1.0 / len : 1.0;
         t = len * invWeight;
         dir[0] *= inv;
         dir[2] *= inv;
-        dir[1] = invWeight * (0.5 * grav * t + (dir[1] + yoff) * (weight * inv));
+        dir[1] = invWeight * (0.5 * grav * t + (dir[1] + yoff) * (speed * inv));
     }
-    if (o->flags & 0x8000) {
-        sound = BossElecTree;
-        var24 |= 0x10000;
-    } else if (o->flags & 0x4000) {
-        sound = BossAcidTree;
-        var24 |= 0x10000;
-    } else if (o->flags & 0x400) {
-        sound = FamiliarSpit[4];
-        var24 |= 0x10000;
-    } else if ((flags & 0x100000) && !(flags & 0x2000000)) {
-        sound = BallistaTree;
+    if (pp->flags & 0x8000) {
+        mtree = BossElecTree;
+        fxflags |= 0x10000;
+    } else if (pp->flags & 0x4000) {
+        mtree = BossAcidTree;
+        fxflags |= 0x10000;
+    } else if (pp->flags & 0x400) {
+        mtree = FamiliarSpit[4];
+        fxflags |= 0x10000;
+    } else if ((dmgtype & 0x100000) && !(dmgtype & 0x2000000)) {
+        mtree = BallistaTree;
     } else {
-        sound = snd->throwHeader;
+        mtree = snd->throwHeader;
     }
     for (i = 0; i < 5; i++) {
-        MissileSpread cosTbl = spread_cos;
-        MissileSpread sinTbl = spread_sin;
+        MissileSpread costab = spread_cos;
+        MissileSpread sintab = spread_sin;
         Vec3f_PlayerMissile unused3;
-        if (i > 0 && !(flags & 0x480000)) {
+        if (i > 0 && !(dmgtype & 0x480000)) {
             break;
         }
-        if (i > 2 && !(flags & 0x400000)) {
+        if (i > 2 && !(dmgtype & 0x400000)) {
             break;
         }
-        e.y = dir[1];
-        e.x = dir[0] * cosTbl.value[i] + dir[2] * sinTbl.value[i];
-        e.z = -dir[0] * sinTbl.value[i] + dir[2] * cosTbl.value[i];
-        if ((o->char_type == 2 || o->char_type == 6) && WeapThrowFx[o->index][sub] >= 0 && !special) {
-            sound = EffectHeaders[0].atree;
+        dir2.y = dir[1];
+        dir2.x = dir[0] * costab.value[i] + dir[2] * sintab.value[i];
+        dir2.z = -dir[0] * sintab.value[i] + dir[2] * costab.value[i];
+        if ((pp->char_type == 2 || pp->char_type == 6) && WeapThrowFx[pp->index][dmgidx] >= 0 && !weapspecial) {
+            mtree = EffectHeaders[0].atree;
         }
-        shot = StartMissile(o->index + 1, (f32 *)&c, (f32 *)&e, flags, cfg, sound, i, var24, weight, power);
+        shot = StartMissile(pp->index + 1, (f32 *)&pos2, (f32 *)&dir2, dmgtype, minfo, mtree, i, fxflags, speed, damage);
         if (shot >= 0) {
-            if (!special) {
-                s32 owner = WeapThrowFx[o->index][sub];
+            if (!weapspecial) {
+                s32 owner = WeapThrowFx[pp->index][dmgidx];
                 if (owner >= 0) {
                     s32 f = 0x81880;
                     s32 n;
-                    if (sub == 1) {
+                    if (dmgidx == 1) {
                         f |= 0x800000;
                     }
-                    if ((o->char_type == 2 || o->char_type == 6) && !special && sub == 0) {
+                    if ((pp->char_type == 2 || pp->char_type == 6) && !weapspecial && dmgidx == 0) {
                         f |= 0x3000000;
                     }
                     n = StartFXSub(owner, 0, 0, f, 0.0f);
@@ -890,13 +890,13 @@ s32 PlayerStartMissile(Player *o, f32 *dir, s32 flags, s32 mode, f32 fa, f32 fb)
             }
             if (shot >= 0) {
                 f32 scale = 1.0f;
-                if (hitSound != 0) {
-                    MBTreeSetFlags(Effects[shot].node->child, hitSound, 2);
+                if (fxmbflags != 0) {
+                    MBTreeSetFlags(Effects[shot].node->child, fxmbflags, 2);
                 }
-                if (fb > 1.0) {
-                    scale *= fb;
+                if (power > 1.0) {
+                    scale *= power;
                 }
-                if (o->level >= 99) {
+                if (pp->level >= 99) {
                     scale *= 1.2;
                 }
                 if (1.0 != scale) {
@@ -909,77 +909,77 @@ s32 PlayerStartMissile(Player *o, f32 *dir, s32 flags, s32 mode, f32 fa, f32 fb)
     return i;
 }
 
-s32 StartMissile(s32 player, f32 *pos, f32 *dir, u32 flags, MissileInfo *def, void *tree, s32 spread, u32 mode, f32 scale, f32 damage) {
-    f32 v[3];
-    f32 speed;
-    s32 type;
+s32 StartMissile(s32 idx, f32 *pos, f32 *dir, u32 type, MissileInfo *minfo, void *mtree, s32 count, u32 fxflags, f32 speed, f32 damage) {
+    f32 vel[3];
+    f32 maxlen;
+    s32 wallsnd;
     s32 h;
     s32 big;
     s32 color;
     u32 alpha;
-    f32 size;
+    f32 colrad;
     s32 x;
 
-    speed = 3.0f;
-    type = def->wallSound;
-    if (flags & 0x480000) {
-        speed = 2.0f;
-        if (type == 5) {
-            if (spread == 0) {
-                if (flags & 0x400000) {
-                    type = 7;
+    maxlen = 3.0f;
+    wallsnd = minfo->wallSound;
+    if (type & 0x480000) {
+        maxlen = 2.0f;
+        if (wallsnd == 5) {
+            if (count == 0) {
+                if (type & 0x400000) {
+                    wallsnd = 7;
                 } else {
-                    type = 6;
+                    wallsnd = 6;
                 }
             } else {
-                type = 0;
+                wallsnd = 0;
             }
         }
     }
-    v[0] = dir[0] * scale;
-    v[1] = dir[1] * scale;
-    v[2] = dir[2] * scale;
-    if (v[0] * v[0] + v[1] * v[1] + v[2] * v[2] < 0.001) {
+    vel[0] = dir[0] * speed;
+    vel[1] = dir[1] * speed;
+    vel[2] = dir[2] * speed;
+    if (vel[0] * vel[0] + vel[1] * vel[1] + vel[2] * vel[2] < 0.001) {
         FatalErrorC("ERROR: ZERO LENGTH MISSILE VEL", 0x800000);
     }
-    if (player > 0) {
+    if (idx > 0) {
         if (GamePrefs.multiplayer == 1) {
-            mode |= 0x200F;
+            fxflags |= 0x200F;
         } else if (GamePrefs.multiplayer == 2) {
-            mode |= 0xF;
+            fxflags |= 0xF;
         } else {
-            mode |= 0x20E;
+            fxflags |= 0x20E;
         }
-        if (flags & 0x100000) {
-            mode &= ~4;
+        if (type & 0x100000) {
+            fxflags &= ~4;
         }
     } else {
-        mode |= 0x1107;
+        fxflags |= 0x1107;
     }
-    if (0.0 == def->angularVelocity[0] && 0.0 == def->angularVelocity[1] && 0.0 == def->angularVelocity[2]) {
-        mode |= 0x20000;
+    if (0.0 == minfo->angularVelocity[0] && 0.0 == minfo->angularVelocity[1] && 0.0 == minfo->angularVelocity[2]) {
+        fxflags |= 0x20000;
     }
-    mode |= 0x1000000;
-    h = StartFXTree(tree, pos, mode, 0x80000, speed);
-    big = flags & 0x2000000;
-    size = def->collisionRadius;
+    fxflags |= 0x1000000;
+    h = StartFXTree(mtree, pos, fxflags, 0x80000, maxlen);
+    big = type & 0x2000000;
+    colrad = minfo->collisionRadius;
     if (big) {
-        size *= 1.8;
+        colrad *= 1.8;
     }
-    SfxSetPhysics(h, v, def->angularVelocity, def->weight, size);
-    SfxSetHit(h, def->hitEffect, def->hitSound, type);
-    SfxSetDamage(h, flags | def->damageType, player, damage, def->hitRadius, 0.0f);
+    SfxSetPhysics(h, vel, minfo->angularVelocity, minfo->weight, colrad);
+    SfxSetHit(h, minfo->hitEffect, minfo->hitSound, wallsnd);
+    SfxSetDamage(h, type | minfo->damageType, idx, damage, minfo->hitRadius, 0.0f);
     if (big) {
         ScaleFX(h, 1.8f, 1.8f, 1.8f);
     }
-    if (player > 0) {
+    if (idx > 0) {
         x = WeaponStreakTex;
-        if ((flags & 0x100000) && !big) {
+        if ((type & 0x100000) && !big) {
             color = 0xFFFFFF;
             alpha = 0x40;
         } else {
-            color = streak_color[gPlayers[player - 1].class_id];
-            alpha = streak_alpha[gPlayers[player - 1].char_type];
+            color = streak_color[gPlayers[idx - 1].class_id];
+            alpha = streak_alpha[gPlayers[idx - 1].char_type];
             if (big) {
                 alpha += 0x40;
                 if (alpha >= 0xFF) {
@@ -987,7 +987,7 @@ s32 StartMissile(s32 player, f32 *pos, f32 *dir, u32 flags, MissileInfo *def, vo
                 }
             }
         }
-        SfxSetStreak(h, x, color, alpha, 0.0f, *(f32 *)(((u8 *)PlayerData[player - 1]) + 0x17C));
+        SfxSetStreak(h, x, color, alpha, 0.0f, *(f32 *)(((u8 *)PlayerData[idx - 1]) + 0x17C));
     }
     return h;
 }
@@ -1014,18 +1014,18 @@ void CalcTargetDir(f32 *dvec, f32 speed, f32 invspeed, f32 weight, f32 deltay) {
 
 
 void InitEnemyMissiles(s32 type) {
-    char buf[32];
+    char tbuf[32];
     s32 i;
     char *p;
     for (i = 0; i < 3; i++) {
         if (enemy_anim[type] != 0) {
-            sprintf(buf, "%s_%s", EnemyTypeDesc(type), EnemyMissileDesc[i]);
-            p = buf;
+            sprintf(tbuf, "%s_%s", EnemyTypeDesc(type), EnemyMissileDesc[i]);
+            p = tbuf;
             while (*p != 0) {
                 *p = toupper(*p);
                 p++;
             }
-            EnemyMissileTree[type][i] = AtreeMatch((atreelist *)(((u8 **)enemy_anim)[type]), buf, 0);
+            EnemyMissileTree[type][i] = AtreeMatch((atreelist *)(((u8 **)enemy_anim)[type]), tbuf, 0);
         } else {
             EnemyMissileTree[type][i] = 0;
         }
@@ -1040,39 +1040,39 @@ void InitPlayerMissiles(void* pp)
     s32 throwLevel = ((Player *)pp)->level / 10;
     MissileDescription* desc = (MissileDescription*)(data + 0x30) + charType;
     char* charName = desc->throwDescription;
-    void* powerupWad;
-    s32 missing = 0;
+    void* player_anim_geo;
+    s32 err = 0;
     void* weaponWad;
-    char buf[32];
+    char tbuf[32];
     s32 i;
 
     weaponWad = PlayerModelData[idx].sfx_buf;
-    powerupWad = PlayerModelData[idx].anim_buf;
+    player_anim_geo = PlayerModelData[idx].anim_buf;
     if (desc->throwLevel[throwLevel] == '0') {
-        sprintf(buf, "%s_THROW0", charName);
-        PlayerMissileTreeInfo[idx].throwHeader = AtreeMatch((atreelist *)powerupWad, buf, 0);
+        sprintf(tbuf, "%s_THROW0", charName);
+        PlayerMissileTreeInfo[idx].throwHeader = AtreeMatch((atreelist *)player_anim_geo, tbuf, 0);
     } else {
-        sprintf(buf, "%s_THROW%c", charName, desc->throwLevel[throwLevel]);
-        PlayerMissileTreeInfo[idx].throwHeader = AtreeMatch((atreelist *)weaponWad, buf, 0);
+        sprintf(tbuf, "%s_THROW%c", charName, desc->throwLevel[throwLevel]);
+        PlayerMissileTreeInfo[idx].throwHeader = AtreeMatch((atreelist *)weaponWad, tbuf, 0);
     }
     if (PlayerMissileTreeInfo[idx].throwHeader == 0) {
-        sprintf(buf, "%s_THROW1", charName);
-        PlayerMissileTreeInfo[idx].throwHeader = AtreeMatch((atreelist *)powerupWad, buf, 0);
+        sprintf(tbuf, "%s_THROW1", charName);
+        PlayerMissileTreeInfo[idx].throwHeader = AtreeMatch((atreelist *)player_anim_geo, tbuf, 0);
     }
     if (PlayerMissileTreeInfo[idx].throwHeader == 0) {
-        Errorf("Player Missile not found: %s", buf);
-        missing = 1;
+        Errorf("Player Missile not found: %s", tbuf);
+        err = 1;
     }
     PlayerMissileTreeInfo[idx].throwFlags = ((MissileDescription*)(data + 0x30))[charType].flags;
 
     for (i = 0; i < 5; i++) {
         if (((char(*)[8])(data + 0x2F0))[i][0] != '\0') {
-            sprintf(buf, "WEAP_HOLD_%s", ((char(*)[8])(data + 0x2F0))[i]);
-            buf[15] = '\0';
-            WeapHoldFxTree[idx][i] = AtreeMatch((atreelist *)weaponWad, buf, 1);
-            sprintf(buf, "WEAP_TW_%c", ((char(*)[8])(data + 0x2F0))[i][0]);
-            buf[15] = '\0';
-            WeapThrowFx[idx][i] = InitCustomEffect(weaponWad, buf, 0, 0);
+            sprintf(tbuf, "WEAP_HOLD_%s", ((char(*)[8])(data + 0x2F0))[i]);
+            tbuf[15] = '\0';
+            WeapHoldFxTree[idx][i] = AtreeMatch((atreelist *)weaponWad, tbuf, 1);
+            sprintf(tbuf, "WEAP_TW_%c", ((char(*)[8])(data + 0x2F0))[i][0]);
+            tbuf[15] = '\0';
+            WeapThrowFx[idx][i] = InitCustomEffect(weaponWad, tbuf, 0, 0);
         } else {
             WeapHoldFxTree[idx][i] = 0;
             WeapThrowFx[idx][i] = -1;
@@ -1102,7 +1102,7 @@ void InitPlayerMissiles(void* pp)
     FamiliarTree[idx][1] = AtreeMatch((atreelist *)weaponWad, "FAMILIAR2", 1);
     FamiliarSpit[idx] = AtreeMatch((atreelist *)weaponWad, "FAMILIAR_SPIT", 1);
     FamiliarSpit[4] = AtreeMatch((atreelist *)weapon_anim, "PHOENIX_FBALL", 1);
-    if (missing) {
+    if (err) {
         FatalErrorC("InitPlayerMissiles failed.", 0x800000);
     }
 }

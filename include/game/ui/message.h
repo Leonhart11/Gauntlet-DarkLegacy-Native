@@ -11,7 +11,7 @@ extern "C" {
 /* Screen saver, inventory panels, fire scroll and modal message boxes (Xbox MESSAGE.OBJ). */
 extern int messagebox_state;
 extern s32 gSoftResetPending;
-extern s32 lbl_80344A28;          /* unnamed; read by camera.c, items.c, player.c, shop.c, tower.c; no code writes it */
+extern s32 menu_on;          /* PS2 menu.c debug-menu flag; read by camera.c, items.c, player.c, shop.c, tower.c; no code writes it */
 extern u32 saver_timer;
 extern s32 old_optmenu_active;
 extern mbnode *saverroot;
