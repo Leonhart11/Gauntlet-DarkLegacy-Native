@@ -462,7 +462,7 @@ s32 DoPolyInstSub(PolyInstance* inst, s32 useScratch) {
     u8 unused[16];
     u8 mtx[0x30];
 
-    globals = gWinGlobals;
+    globals = pbg;
     if (inst->nverts < 3) {
         return 0;
     }
@@ -527,7 +527,7 @@ s32 DoPolyInstSub(PolyInstance* inst, s32 useScratch) {
 void PolyXfrmVerts(PolyVert* verts, s32 count) {
     PolyVert* v;
     s32 i;
-    PBGLOBAL* wg = gWinGlobals;
+    PBGLOBAL* wg = pbg;
     f32 out[4];
     f32 scale;
     u32 sx;

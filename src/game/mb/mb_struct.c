@@ -53,8 +53,8 @@ void MBCopyTexture(s32 sourceIndex, s32 destinationIndex)
     MBRomTexture* destination;
 
     pbDeleteTexture(destinationIndex);
-    source = romTexPtr(sourceIndex, gWinGlobals);
-    destination = romTexPtr(destinationIndex, gWinGlobals);
+    source = romTexPtr(sourceIndex, pbg);
+    destination = romTexPtr(destinationIndex, pbg);
     *destination = *source;
 }
 
@@ -67,7 +67,7 @@ void MBSetRomTexture(s32 texidx, volatile MBRomTexture* texture)
     PBGLOBAL* globals;
 
     pbDeleteTexture(texidx);
-    globals = gWinGlobals;
+    globals = pbg;
     destination = romTexPtr(texidx, globals);
     keep2 = destination->flags;
     keep8 = destination->_unk08;
@@ -79,5 +79,5 @@ void MBSetRomTexture(s32 texidx, volatile MBRomTexture* texture)
 /* 0x800BA024 */
 MBRomTexture* MBRomTexPtr(s32 texidx)
 {
-    return romTexPtr(texidx, gWinGlobals);
+    return romTexPtr(texidx, pbg);
 }

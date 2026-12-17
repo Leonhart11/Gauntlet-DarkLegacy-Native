@@ -3,7 +3,7 @@
  * PB_BLIT.OBJ (pbInit/ResetBlit), PB_DIAG.OBJ (pbDiagMenu, pbResetDiag) and
  * PB_DMA.OBJ (pbNextTexPage .. pbDmaSchedule), in Xbox link order.
  *
- * The positional-light pool: 12 PBPOSLIGHTs in gWinGlobals->attribute_p
+ * The positional-light pool: 12 PBPOSLIGHTs in pbg->attribute_p
  * (PBGLOBAL+0x1C; default pb_global_attribute), with a free list
  * (plight_free) and an active list (plight_list).
  */
@@ -78,7 +78,7 @@ void pbNextTexPage(void);
  * set its color, position, radius and attenuation.  Returns the id. */
 s32 MBPosLightNew(f32* a, f32* b, f32 c, f32 d)
 {
-    PBGLOBAL* g = gWinGlobals;
+    PBGLOBAL* g = pbg;
     PBPOSLIGHT** head;
     PBPOSLIGHT* w;
     u32 id;
@@ -108,7 +108,7 @@ s32 MBPosLightNew(f32* a, f32* b, f32 c, f32 d)
  * sel == 0.  Returns 0, or 1 if there was nothing to delete. */
 s32 MBPosLightDelete(u32 sel)
 {
-    PBGLOBAL* g = gWinGlobals;
+    PBGLOBAL* g = pbg;
     PBPOSLIGHT* t;
     PBPOSLIGHT** head;
     PBPOSLIGHT* cur;
@@ -164,7 +164,7 @@ s32 MBPosLightDelete(u32 sel)
 /* Reset all 12 lights and rebuild the free list (slot 11 first). */
 void MBPosLightDeleteAll(void)
 {
-    PBGLOBAL* g = gWinGlobals;
+    PBGLOBAL* g = pbg;
     s32 i;
     PBPOSLIGHT* prev;
 
@@ -191,14 +191,14 @@ void MBPosLightDeleteAll(void)
 
 void MBNoShadeMod(f32 a, f32 b)
 {
-    PBGLOBAL* g = gWinGlobals;
+    PBGLOBAL* g = pbg;
     g->attribute_p->lmod_noshade0 = a;
     g->attribute_p->lmod_noshade1 = b;
 }
 
 void MBLightmapMod(f32 a, f32 b)
 {
-    PBGLOBAL* g = gWinGlobals;
+    PBGLOBAL* g = pbg;
     g->attribute_p->lmod_lmap0 = a;
     g->attribute_p->lmod_lmap1 = b;
 }
@@ -215,7 +215,7 @@ const struct Neg2048 sPbBlitOne = { 1.0f, 0.0f };
 /* Reset the attribute block: lights, ambient and the lighting modifiers. */
 void pbResetLights(void)
 {
-    PBGLOBAL* g = gWinGlobals;
+    PBGLOBAL* g = pbg;
 
     g->attribute_p->zmod_multiplier = sPbLightZFar.v;
     g->attribute_p->ndlights = 0;
@@ -245,7 +245,7 @@ void pbResetLights(void)
 /* Install pb_global_attribute if attribute_p is unset, then reset it. */
 void pbResetAttribute(void)
 {
-    PBGLOBAL* g = gWinGlobals;
+    PBGLOBAL* g = pbg;
     if (g->attribute_p == 0) {
         g->attribute_p = &pb_global_attribute;
     }
@@ -255,14 +255,14 @@ void pbResetAttribute(void)
 /* Install pb_global_attribute and reset it. */
 void pbInitAttribute(void)
 {
-    gWinGlobals->attribute_p = &pb_global_attribute;
+    pbg->attribute_p = &pb_global_attribute;
     pbResetLights();
 }
 
 /* Install pb_global_blit if blit_p is unset. */
 void pbResetBlit(void)
 {
-    PBGLOBAL* g = gWinGlobals;
+    PBGLOBAL* g = pbg;
     if (g->blit_p) {
         return;
     }
@@ -272,7 +272,7 @@ void pbResetBlit(void)
 /* Install pb_global_blit and set its defaults. */
 void pbInitBlit(void)
 {
-    PBGLOBAL* g = gWinGlobals;
+    PBGLOBAL* g = pbg;
     f32 one;
     g->blit_p = &pb_global_blit;
     one = sPbBlitOne.v;
@@ -291,7 +291,7 @@ void pbDiagMenu(void)
 /* Install pb_global_diag if diag_p is unset. */
 void pbResetDiag(void)
 {
-    PBGLOBAL* g = gWinGlobals;
+    PBGLOBAL* g = pbg;
     if (g->diag_p) {
         return;
     }
@@ -302,7 +302,7 @@ void pbResetDiag(void)
  * texbits bytes (eight at a time, as u64). */
 void pbNextTexPage(void)
 {
-    PBGLOBAL* g = gWinGlobals;
+    PBGLOBAL* g = pbg;
     s32 t;
     s32 i;
 

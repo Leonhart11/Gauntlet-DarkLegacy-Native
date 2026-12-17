@@ -95,8 +95,8 @@ MBWINDOW* MBWindowInit(f32 ang, f32 hang) {
     s32 hpx;
     u8 unused[16];
 
-    wpx = gWinGlobals->frame_p->width;
-    hpx = gWinGlobals->frame_p->height;
+    wpx = pbg->frame_p->width;
+    hpx = pbg->frame_p->height;
     if (wpx == 0 || hpx == 0) {
         wpx = pb_screen_width;
         hpx = pb_screen_height;
@@ -140,7 +140,7 @@ static double muld(double a, double b) {
 /* 0x800BBB70 - set the horizontal view angle zoom (radians) and derive the
  * vertical one; zoom <= 0 uses -zoom and the frame's aspect. */
 void MBWindowZoom(f32 zoom) {
-    PBGLOBAL* g = gWinGlobals;
+    PBGLOBAL* g = pbg;
     MBWINDOW* w = gMBCurWindow;
     f32 z;
     f32 aspect;
@@ -211,7 +211,7 @@ void MBWindowSetAng(f32 ang, f32 hang) {
  * viewport, and refresh the rects (clip rect = screen rect widened by e,
  * twice e vertically), angles and viewport values. */
 void MBWindowSetRegion(f32 x0, f32 x1, f32 y1, f32 y0, f32 e) {
-    PBGLOBAL* g = gWinGlobals;
+    PBGLOBAL* g = pbg;
     MBWINDOW* w = gMBCurWindow;
     s32 dw;
     s32 dh;

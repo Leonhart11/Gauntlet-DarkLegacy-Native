@@ -21,7 +21,7 @@
  */
 
 /* pb_global (.bss 0x802C5230, symbol size 0x90). 0x00..0x48 is Xbox struct
- * PBGLOBAL (*gWinGlobals; game/pbwindow.h), 0x48..0x8C Xbox struct
+ * PBGLOBAL (*pbg; game/pbwindow.h), 0x48..0x8C Xbox struct
  * PBGLOBAL_PTRS (cwin_p, cfrm_p, then the same 15 module pointers). */
 typedef struct PBGlobal {
     u32 status;     /* 0x00 : PBGLOBAL.initialized (enum PBMODULELIST) */
@@ -35,8 +35,9 @@ typedef struct PBGlobal {
 PBGlobal pb_global;
 /* .sbss 0x80344FC0..0x80345014, defined from the highest address down (MWCC
  * lays .sbss out in reverse definition order). The pbg_* names are the Xbox
- * pb_global.obj statics; pb_global_ok is an Xbox global name and gWinGlobals
- * is Xbox `pbg`, both as the sibling project gives them from the PDB.
+ * pb_global.obj statics. pb_global_ok and pbg are the Xbox global names as
+ * the sibling project gives them (the local Xbox lists hold only statics);
+ * pbSetupPBGPtrs and the pbg_* statics use the same prefix.
  * pb_frame.c's gCurWindowMirror and gCurFrameMirror hold the addresses of
  * pbg_cwin and pbg_cfrm. GUESS: pbg_spare0/1 are two words Xbox does not have
  * (its 17 pbg_* words are contiguous); nothing references them and config.yml
@@ -64,7 +65,7 @@ void* pbg_err;
 s32 pb_global_ok;  /* 1 once pbInitGlobal/pbCloseGlobal finished; pb_frame.c tests it */
 /* volatile: without it pbInitGlobal keeps the pointer in a register instead of
  * reloading it after the store */
-PBGlobal* volatile gWinGlobals; /* points at pb_global */
+PBGlobal* volatile pbg; /* points at pb_global */
 
 
 /* Publish the 15 module pointers of the second table as pbg_err..pbg_utils. */
@@ -92,9 +93,9 @@ void pbSetupPBGPtrs(void)
  * pbResetMem second). */
 void pbCloseGlobal(void)
 {
-    gWinGlobals = &pb_global;
+    pbg = &pb_global;
     pb_global_ok = 0;
-    if (gWinGlobals->status != 0x20000000) {
+    if (pbg->status != 0x20000000) {
         pbInitGlobal();
     } else {
         pbResetError();
@@ -139,8 +140,8 @@ void pbInitGlobal(void)
     PBGlobal* g;
 
     p = &pb_global;
-    gWinGlobals = p;
-    g = gWinGlobals;
+    pbg = p;
+    g = pbg;
     g->status = 0;
     pbInitError();
     pbInitMem();

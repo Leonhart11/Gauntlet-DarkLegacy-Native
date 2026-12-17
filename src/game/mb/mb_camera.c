@@ -50,7 +50,7 @@ int MBWorldSphereClip(f32* sphere, f32 radius);
  * order and stay double until the (f32) cast. */
 void MBScreenToWorld(f32* dst, f32* world)
 {
-    PBGLOBAL* globals = gWinGlobals;
+    PBGLOBAL* globals = pbg;
     PBGLOBAL_FRAME* viewport;
     PBWINDOW* camera;
     f32 xScale;
@@ -107,7 +107,7 @@ void MBWorldToScreen(f32* dst, f32* world)
     f32 invW;
     f32 portWidth;
     f32 portHeight;
-    PBGLOBAL* globals = gWinGlobals;
+    PBGLOBAL* globals = pbg;
 
     if (globals->cwin_p->proj_dirty != 0 ||
         globals->frame_p->dirty != 0) {
@@ -165,7 +165,7 @@ int MBWorldSphereClip(f32* sphere, f32 radius)
     f32 transformed[4];
     f32 bound;
     f32 scaled;
-    PBGLOBAL* globals = gWinGlobals;
+    PBGLOBAL* globals = pbg;
     PBWINDOW* camera;
 
     vec4ApplyTrans__FR4vec4R4vec4R5mat44(

@@ -7,7 +7,7 @@
 extern "C" {
 #endif
 
-/* gWinGlobals and its type PBGLOBAL are declared in game/pbwindow.h.
+/* pbg and its type PBGLOBAL are declared in game/pbwindow.h.
  * pb_global.c, which defines them, sees the block as its own PBGlobal (status
  * word, module blocks, snapshot) and the pointer as volatile, so it does not
  * include that header; pb_global itself has no other users. */

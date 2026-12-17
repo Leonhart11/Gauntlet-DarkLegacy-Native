@@ -165,7 +165,7 @@ void MBClearText(void) {
  * draws only them. */
 void MBRenderText(void)
 {
-    PBGLOBAL *wg = (PBGLOBAL *)((u8*)gWinGlobals);
+    PBGLOBAL *wg = (PBGLOBAL *)((u8*)pbg);
     s32 layer = 2;
     MBBlitCell e;
     u8 unused[12];

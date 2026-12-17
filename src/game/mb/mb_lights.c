@@ -2,8 +2,8 @@
  * game/mb/mb_lights.c: MB scene lighting (Xbox mb_lights.obj), .text
  * 0x800B6CDC-0x800B6ED8, between mb_font.c and mb_main.c.
  *
- * Directional lights and ambient colour live in gWinGlobals->attribute_p, the
- * clear colour in gWinGlobals->frame_p.  MBInitLights zeroes the light count
+ * Directional lights and ambient colour live in pbg->attribute_p, the
+ * clear colour in pbg->frame_p.  MBInitLights zeroes the light count
  * (called from MBInit and InitLighting); MBAddLight adds up to three
  * directional lights (colour scaled by intensity, direction normalised);
  * MBSetAmbient and MBSetBGColor set the ambient RGB and the clear colour.
@@ -47,7 +47,7 @@ static const f32 light_default_dir[3] = {-0.3f, -1.4f, 1.0f};
 /* 0x800B6CDC - MBSetAmbient */
 void MBSetAmbient(f32 intensity, f32* rgb)
 {
-    PBGLOBAL* wg = gWinGlobals;
+    PBGLOBAL* wg = pbg;
 
     if (rgb) {
         wg->attribute_p->ambient[0] = rgb[0] * intensity;
@@ -63,7 +63,7 @@ void MBSetAmbient(f32 intensity, f32* rgb)
 /* 0x800B6D38 - MBSetBGColor */
 void MBSetBGColor(int r, int g, int b)
 {
-    PBGLOBAL* wg = gWinGlobals;
+    PBGLOBAL* wg = pbg;
 
     *(u32*)wg->frame_p->clear_color = (r << 16) | (g << 8) | b;
     wg->frame_p->dirty = 1;
@@ -72,13 +72,13 @@ void MBSetBGColor(int r, int g, int b)
 /* 0x800B6D64 - MBInitLights */
 void MBInitLights(void)
 {
-    gWinGlobals->attribute_p->lightCount = 0;
+    pbg->attribute_p->lightCount = 0;
 }
 
 /* 0x800B6D78 - MBAddLight */
 int MBAddLight(f32* dir, f32* color, f32 intensity)
 {
-    PBGLOBAL* wg = gWinGlobals;
+    PBGLOBAL* wg = pbg;
     int idx;
 
     if (wg->attribute_p->lightCount >= 3) {

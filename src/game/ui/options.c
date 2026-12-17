@@ -1445,7 +1445,7 @@ static inline void DrawButtonText(s32 x, s32 y, u32 color, char *str, s32 z) {
 /* needs opt_propagation off: without it show_optmenu's frame grows from 216 to 256 bytes, operands of several adds swap and the packed text colours trade registers (r25/r26) ; no pragma-free source found */
 #pragma opt_propagation off
 void show_optmenu(OPTMENU *menu) {
-    PBGLOBAL *game = (PBGLOBAL *)((u8 *)gWinGlobals);
+    PBGLOBAL *game = (PBGLOBAL *)((u8 *)pbg);
     OPTCOLORS *colors = (OPTCOLORS *)optitems_audio;
     s32 i = 0;
     s32 sel;

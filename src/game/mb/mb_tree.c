@@ -83,7 +83,7 @@ typedef struct MBClearRecord {
 
 void MBClearTexscroll(void)
 {
-    PBGLOBAL* globals = gWinGlobals;
+    PBGLOBAL* globals = pbg;
     MBClearModel** model;
     s32 i;
 

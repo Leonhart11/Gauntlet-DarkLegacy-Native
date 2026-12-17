@@ -181,7 +181,7 @@ s32 pbAllocTlutRegion(u8 type, u32 id) {
             i = j;
         }
     }
-    mgr = gWinGlobals;
+    mgr = pbg;
     slot = &sTlutHandles[i];
     hi = *slot >> 16;
     lo = *slot;
@@ -217,7 +217,7 @@ void pbSetupTextures(s32 id) {
     i = 0;
     texOffset = 0;
     objOffset = 0;
-    desc = ((TEXDESCENT *)gWinGlobals->model_p)[id].header;
+    desc = ((TEXDESCENT *)pbg->model_p)[id].header;
     texObjs = desc->texinfo;
 
     while ((u32)i < desc->romtex_cnt) {
@@ -343,7 +343,7 @@ void pbResetTextures(void) {
     PBGLOBAL *obj;
     s32 i;
 
-    obj = gWinGlobals;
+    obj = pbg;
     for (i = 0; i < obj->model_p->count; i++) {
         PBMODELINFO *e = &obj->model_p->info[i];
         if (e->unready == 0) {
@@ -363,7 +363,7 @@ void pbDeleteTexture(s32 texidx) {
 }
 
 void pbDeleteModelTextures(s32 idx) {
-    PBMODELINFO *ent = &gWinGlobals->model_p->info[idx];
+    PBMODELINFO *ent = &pbg->model_p->info[idx];
     MODELHEADER *obj;
     PbTextureObject *elems;
     u32 i;
@@ -401,7 +401,7 @@ void pbSetupTexture(s32 idx) {
     s32 add;
     u32 i;
 
-    slot = &gWinGlobals->model_p->info[idx];
+    slot = &pbg->model_p->info[idx];
     obj = slot->header;
     if (slot->unready > 7) {
         return;
@@ -432,7 +432,7 @@ void pbLoadLightMaps(void) {
     u16 base;
 
     found = 0;
-    mgr = gWinGlobals;
+    mgr = pbg;
     loading_lightmaps = 1;
     for (i = 0; i < mgr->model_p->count; i++) {
         entry = &mgr->model_p->info[i];
@@ -487,7 +487,7 @@ void pbLoadPalettes(void) {
 }
 
 s32 pbLoadTex(u32 id) {
-    PBGLOBAL *mgr = gWinGlobals;
+    PBGLOBAL *mgr = pbg;
     u32 hi = id >> 16;
     u32 lo = id & 0xFFFF;
     u8 flag = 1;
@@ -574,7 +574,7 @@ s32 pbLoadTex(u32 id) {
 s32 pbTexLoaded(s32 model, s32 tex, s32 mask) {
     s32 i;
     s32 bit;
-    mask &= ((MODELHEADER *)gWinGlobals->model_p->info[model].header)->texbits[tex];
+    mask &= ((MODELHEADER *)pbg->model_p->info[model].header)->texbits[tex];
     if (mask != 0) {
         i = 0;
         bit = 1;
@@ -589,15 +589,15 @@ s32 pbTexLoaded(s32 model, s32 tex, s32 mask) {
     return 0;
 }
 void MBSetTexMipK(s32 k) {
-    gWinGlobals->texture_p->mip_k = k;
+    pbg->texture_p->mip_k = k;
 }
 
 s32 MBGetTexMipK(void) {
-    return gWinGlobals->texture_p->mip_k;
+    return pbg->texture_p->mip_k;
 }
 
 void pbRemoveAllTextures(s32 lock) {
-    PBGLOBAL *p = gWinGlobals;
+    PBGLOBAL *p = pbg;
 
     sNum16EntryPalettes = 0;
     sNum256EntryPalettes = 0;
@@ -617,7 +617,7 @@ void pbSetTexture(s32 tex, s32 texmap) {
 }
 
 void pbResetTexture(void) {
-    PBGLOBAL *p = gWinGlobals;
+    PBGLOBAL *p = pbg;
     if (p->texture_p == NULL) {
         p->texture_p = &sDefaultCtx;
     }
@@ -625,7 +625,7 @@ void pbResetTexture(void) {
 }
 
 void pbInitTexture(void) {
-    PBGLOBAL *p = gWinGlobals;
+    PBGLOBAL *p = pbg;
     p->texture_p = &sDefaultCtx;
     p->texture_p->last_tex = -1;
     p->texture_p->mip_k = 0;

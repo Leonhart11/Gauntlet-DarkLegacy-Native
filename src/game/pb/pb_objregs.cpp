@@ -242,7 +242,7 @@ typedef struct EnvBlk {
     void *m30;
 } EnvBlk;
 
-/* gWinGlobals->attribute_p. Xbox: PBGLOBAL_ATTRIBUTE (GC env block 0x28 shorter) */
+/* pbg->attribute_p. Xbox: PBGLOBAL_ATTRIBUTE (GC env block 0x28 shorter) */
 typedef struct PBGLOBAL_ATTRIBUTE {
     u8 pad0[0x78];
     f32 zmod_multiplier;
@@ -929,7 +929,7 @@ void sDrawGeom(u32 *dl, void *mtx, DoRegs *p, u32 mode) {
 
 /* pbSetDORegs (0x800C5598) */
 s32 pbSetDORegs(s32 a, u32 b, s32 c, u32 d, u32 flags, u32 id, f32 (*g)[4], u32 *h, Material *mat) {
-    PBGLOBAL *mgr = gWinGlobals;
+    PBGLOBAL *mgr = pbg;
     DoRegs *ctx = spaddr_doregs;
     s32 count = 0;
     s32 n;
@@ -1126,7 +1126,7 @@ void pbResetDORegs(void) {
 s32 pbSetupPosLights(s32 unused0, s32 unused1, f32 (*objMtx)[4], f32 radius) {
     PBPOSLIGHTVU *lights;
     PBPOSLIGHTVU *dst;
-    PBGLOBAL *p = gWinGlobals;
+    PBGLOBAL *p = pbg;
     PBPOSLIGHTVU *src;
     s32 i;
     s32 count;
@@ -1218,7 +1218,7 @@ s32 setChrome(DoRegs *obj, s32 unused, Material *mat, f32 (*mtx)[4]) {
     f32 savedLook[4];
     f32 savedRight[4];
     f32 savedUp[4];
-    PBGLOBAL *g = gWinGlobals;
+    PBGLOBAL *g = pbg;
     s32 flags = 0;
 
     mat44InvRigid__FR5mat44R5mat44(inv, mtx);
@@ -1366,7 +1366,7 @@ static inline void setPrimBlend(DoRegs *obj, ObjRegsWork *s, s32 big) {
 }
 
 void setPrimAlpha(DoRegs *obj, s32 flags, s32 mask, Material *mat) {
-    PBGLOBAL *g = gWinGlobals;
+    PBGLOBAL *g = pbg;
     ObjRegsWork *s = (ObjRegsWork *)rdb;
     s32 mode;
 
@@ -1411,7 +1411,7 @@ void setPrimAlpha(DoRegs *obj, s32 flags, s32 mask, Material *mat) {
 }
 
 void setPrimColor(DoRegs *obj, u32 flags, Material *src) {
-    PBGLOBAL *g = gWinGlobals;
+    PBGLOBAL *g = pbg;
     f32 ofs = 1.0f;
     f32 *p;
     f32 scale;
@@ -1449,7 +1449,7 @@ void setTexShift(DoRegs *obj, f32 *a, f32 *b, s32 c)
 {
     s32 flag = 1;
     s32 dbg = 0;
-    PBGLOBAL *g = gWinGlobals;
+    PBGLOBAL *g = pbg;
     f32 x, y;
 
     if (texsh->m44 == 0) {
@@ -1497,7 +1497,7 @@ void setTexShift(DoRegs *obj, f32 *a, f32 *b, s32 c)
 /* setTexInfo (0x800C677C) */
 
 void setTexInfo(DoRegs *ctx, u32 id) {
-    PBGLOBAL *mgr = gWinGlobals;
+    PBGLOBAL *mgr = pbg;
     s32 n = ctx->nregs;
     PBGLOBAL_MODEL *model = mgr->model_p;
     PBModelHeader *set = (PBModelHeader *)model->info[id >> 16].header;
@@ -1537,7 +1537,7 @@ void setTexInfo(DoRegs *ctx, u32 id) {
     }
 }
 
-/* setLmapInfo (0x800C68F4), then the pbResetX/pbInitX setters of gWinGlobals' render, screen, stats and text
+/* setLmapInfo (0x800C68F4), then the pbResetX/pbInitX setters of pbg' render, screen, stats and text
  * pointers */
 
 void setLmapInfo(DoRegs *regs, s32 model, s32 tex) {
@@ -1558,47 +1558,47 @@ void setLmapInfo(DoRegs *regs, s32 model, s32 tex) {
     p->defState.dstFactor = 5;
 }
 void pbResetRender(void) {
-    PBGLOBAL *p = gWinGlobals;
+    PBGLOBAL *p = pbg;
     if (p->render_p == NULL) {
         p->render_p = &pb_global_render;
     }
 }
 
 void pbInitRender(void) {
-    gWinGlobals->render_p = &pb_global_render;
+    pbg->render_p = &pb_global_render;
 }
 
 void pbResetScreen(void) {
-    PBGLOBAL *p = gWinGlobals;
+    PBGLOBAL *p = pbg;
     if (p->screen_p == NULL) {
         p->screen_p = &pb_global_screen;
     }
 }
 
 void pbInitScreen(void) {
-    gWinGlobals->screen_p = &pb_global_screen;
+    pbg->screen_p = &pb_global_screen;
 }
 
 void pbResetStats(void) {
-    PBGLOBAL *p = gWinGlobals;
+    PBGLOBAL *p = pbg;
     if (p->stats_p == NULL) {
         p->stats_p = &pb_global_stats;
     }
 }
 
 void pbInitStats(void) {
-    gWinGlobals->stats_p = &pb_global_stats;
+    pbg->stats_p = &pb_global_stats;
 }
 
 void pbResetText(void) {
-    PBGLOBAL *p = gWinGlobals;
+    PBGLOBAL *p = pbg;
     if (p->text_p == NULL) {
         p->text_p = &pb_global_text;
     }
 }
 
 void pbInitText(void) {
-    gWinGlobals->text_p = &pb_global_text;
+    pbg->text_p = &pb_global_text;
 }
 
 /* sSetTexture (0x800C6A10) */
@@ -1607,7 +1607,7 @@ void pbInitText(void) {
  * info[hi]'s model header. grp and owner are model headers (romtexs at 0x58; at 0x80 the 0x30-byte
  * records whose start goes to GXLoadTexObj). */
 void sSetTexture(s32 tex, s32 texmap) {
-    u8 *tbl = (u8 *)gWinGlobals->model_p;
+    u8 *tbl = (u8 *)pbg->model_p;
     s16 hi = (u32)tex >> 16;
     s16 lo = tex & 0xFFFF;
     u8 *grp = *(u8 **)(tbl + hi * 16 + 4);

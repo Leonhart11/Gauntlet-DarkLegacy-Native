@@ -167,7 +167,7 @@ s32 MBOX_ReallyFindObject(const char *name, s32 start, s32 end, s32 flag) {
     s32 idx;
 
     rec = NULL;
-    g = gWinGlobals;
+    g = pbg;
     if (start < 0) {
         start = 0;
     }
@@ -240,7 +240,7 @@ static inline void *MBOX_LookupTexDef(s32 handle) {
 
     idx = handle >> 16;
     lo = handle & 0xFFFF;
-    mgr = gWinGlobals;
+    mgr = pbg;
     if (idx >= mbox_num_models) {
         return NULL;
     }
@@ -280,7 +280,7 @@ s32 MBOX_FindTexture_Sub(const char *name, MBTexDef **out, s32 first, s32 last, 
     s = name;
     found = NULL;
     d = buf;
-    mgr = gWinGlobals;
+    mgr = pbg;
     while (*s == ' ' || *s == '\t' || *s == '\n') {
         s += 1;
     }
@@ -331,7 +331,7 @@ s32 MBOX_FindTexture(const char *name, MBTexDef **out) {
 }
 
 void MBOX_ResetModels(void) {
-    PBGLOBAL *p = gWinGlobals;
+    PBGLOBAL *p = pbg;
 
     MBResetFonts();
     pbRemoveAllTextures(0);
@@ -341,7 +341,7 @@ void MBOX_ResetModels(void) {
 }
 
 void MBOX_ResetUnlockedModels(s32 lock) {
-    PBGLOBAL *p = gWinGlobals;
+    PBGLOBAL *p = pbg;
 
     pbRemoveAllTextures(lock);
     FreeUnlockedMem(lock);
@@ -370,7 +370,7 @@ s32 MBOX_AllocModelMem(s32 addr, s32 size, const char *name) {
     s32 p;
     s32 end;
 
-    g = gWinGlobals;
+    g = pbg;
     idx = g->model_p->count++;
     mbox_num_models = g->model_p->count;
     g->model_p->info[idx].unready = 8;
@@ -414,7 +414,7 @@ s32 MBOX_AllocModel(const char *name) {
 }
 
 void SetupModel(s32 idx, const char *name) {
-    PBGLOBAL *mgr = gWinGlobals;
+    PBGLOBAL *mgr = pbg;
     /* read through the field's address: a plain (MBModelHeader *) cast of the void *
      * value changes register allocation */
     MBModelHeader *o = *(MBModelHeader **)&mgr->model_p->info[idx].header;
@@ -554,7 +554,7 @@ void SetupModel(s32 idx, const char *name) {
 }
 
 static inline void MBOX_CheckTexLoad(const char *name, s32 idx) {
-    PBMODELINFO *s = &gWinGlobals->model_p->info[idx];
+    PBMODELINFO *s = &pbg->model_p->info[idx];
     u32 size = (MLMReadFile(name, sTexFileName, s->tex_size, (void *)((MBModelHeader *)s->header)->tex_start) + 0xF) & ~0xF;
 
     if (size > s->tex_size) {
@@ -563,7 +563,7 @@ static inline void MBOX_CheckTexLoad(const char *name, s32 idx) {
 }
 
 s32 MBOX_LoadModelFixed(const char *name, s32 maxLen, s32 unused1, s32 unused2, s32 idx) {
-    PBGLOBAL *mgr = gWinGlobals;
+    PBGLOBAL *mgr = pbg;
     PBMODELINFO *slot;
     u8 *obj;
     u32 size;
@@ -632,7 +632,7 @@ s32 MBOX_BGLoadModelStart(const char *name, s32 idx) {
     PBGLOBAL *g;
     PBMODELINFO *e;
 
-    g = gWinGlobals;
+    g = pbg;
     pbSetTime(0);
     if (bg_model >= 0) {
         FatalError("MBOX_BGLoadModelStart: bg_model >= 0", 0x800000);
@@ -657,7 +657,7 @@ s32 MBOX_BGLoadModelStart(const char *name, s32 idx) {
 }
 
 s32 MBOX_BGLoadModelDone(void) {
-    PBGLOBAL *g = gWinGlobals;
+    PBGLOBAL *g = pbg;
     PBGLOBAL_MODEL *tbl;
     MBBgLoadInfo *slot;
     PBMODELINFO *row;

@@ -146,7 +146,7 @@ static inline mbnode *MBNewBlitNode(void) {
     return p;
 }
 static inline void MBBlitSetPosCopy(MBBlit *blit, s32 x, s32 y, f32 z) {
-    PBGLOBAL *g = gWinGlobals;
+    PBGLOBAL *g = pbg;
 
     if (blit->flags & 0x40) {
         x *= 0x10;
@@ -256,7 +256,7 @@ void MBBlitSetCrop(MBBlit *blit, f32 u0, f32 u1, f32 v0, f32 v1) {
     }
 }
 void MBBlitGetPos(MBBlit *blit, s32 *x, s32 *y, f32 *z) {
-    PBGLOBAL *g = gWinGlobals;
+    PBGLOBAL *g = pbg;
     s32 v;
     s32 res;
     f32 r;
@@ -289,7 +289,7 @@ void MBBlitGetPos(MBBlit *blit, s32 *x, s32 *y, f32 *z) {
 }
 
 void MBBlitSetPos(MBBlit *blit, s32 x, s32 y, f32 z) {
-    PBGLOBAL *g = gWinGlobals;
+    PBGLOBAL *g = pbg;
     s32 v;
 
     if (blit->flags & 0x40) {
@@ -321,7 +321,7 @@ void MBBlitSetZ(MBBlit *blit, f32 z) {
 }
 
 void MBBlitSetY(MBBlit *blit, s32 y) {
-    PBGLOBAL *g = gWinGlobals;
+    PBGLOBAL *g = pbg;
     s32 v;
 
     if (blit->flags & 0x40) {
@@ -359,7 +359,7 @@ void MBBlitScaleSize(MBBlit *blit, f32 sx, f32 sy) {
 }
 
 void MBBlitGetSize(MBBlit *blit, s32 *w, s32 *h) {
-    PBGLOBAL *g = gWinGlobals;
+    PBGLOBAL *g = pbg;
     s32 v;
 
     if (w != NULL) {
@@ -388,7 +388,7 @@ void MBBlitSetSize(MBBlit *blit, s32 w, s32 h) {
     MBRomTexture *info;
 
     flags = 0;
-    g = gWinGlobals;
+    g = pbg;
     if (w < 0 || h < 0) {
         info = MBRomTexPtr(blit->tex_idx);
         if (w < 0) {
@@ -697,7 +697,7 @@ float floorf(float x);
 void DrawBlit(struct MBBlit *b);
 void DrawBlitFlatQuad(void *);
 s32 MBDrawBlits(mbnode *list) {
-    PBGLOBAL *g = gWinGlobals;
+    PBGLOBAL *g = pbg;
     MBBlit *node;
     f32 t;
     f32 q;
@@ -766,7 +766,7 @@ void DrawBlitFlatQuad(void *quad) {
     void GXSetChanMatColor(s32, GXColor *);
     void GXBegin(s32, s32, s32);
     MBBlit *o = (MBBlit *)quad;
-    PBGLOBAL *g = gWinGlobals;
+    PBGLOBAL *g = pbg;
     u8 unused0[0x5C];
     f32 mtx[3][4];
     GXColor c;
@@ -865,7 +865,7 @@ void DrawBlit(MBBlit* b) {
     s32 texture;
     s32 drawMode;
 
-    window = gWinGlobals;
+    window = pbg;
     texture = b->tex_idx;
     modelIndex = texture >> 16;
     /* Reads window->model_p->info[modelIndex].unready; that typed form

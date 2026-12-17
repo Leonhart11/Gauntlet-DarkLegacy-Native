@@ -45,7 +45,7 @@ void *pbSPBufMalloc(void) {
         pb_spr_buf_toggle ^= 1;
         return result;
     }
-    p = gWinGlobals;
+    p = pbg;
     WaitSema(p->mem_p->sema);
     DIntr();
     head = &p->mem_p->head;
@@ -56,7 +56,7 @@ void *pbSPBufMalloc(void) {
 }
 
 void pbSPFreeAll(void) {
-    PBGLOBAL *p = gWinGlobals;
+    PBGLOBAL *p = pbg;
     s32 i;
 
     if (pb_spr_buf_sema_id == -1) {
@@ -71,7 +71,7 @@ void pbSPFreeAll(void) {
 }
 
 void pbResetMem(void) {
-    PBGLOBAL *p = gWinGlobals;
+    PBGLOBAL *p = pbg;
     if (p->mem_p == NULL) {
         p->mem_p = (PBGLOBAL_MEM *)pb_global_mem;
     }
@@ -79,7 +79,7 @@ void pbResetMem(void) {
 }
 
 void pbInitMem(void) {
-    PBGLOBAL *p = gWinGlobals;
+    PBGLOBAL *p = pbg;
 
     p->mem_p = (PBGLOBAL_MEM *)pb_global_mem;
     pbSPFreeAll();

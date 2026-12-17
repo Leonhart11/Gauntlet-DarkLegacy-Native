@@ -262,7 +262,7 @@ extern f64 sPbFrameIntBias;
  * registers and send it on DMA channel 2. */
 void ipbSwapBuffer(s32 which)
 {
-    PBGLOBAL* g = gWinGlobals;
+    PBGLOBAL* g = pbg;
     PBFRAMEBUF* frame;
 
     pb_swapping = 1;
@@ -293,7 +293,7 @@ void ipbSwapBuffer(s32 which)
  * mode after pbScreenSetAdjust; then apply fdb's settings if enabled. */
 void pbSetupFrame(void)
 {
-    PBGLOBAL* g = gWinGlobals;
+    PBGLOBAL* g = pbg;
     PBGLOBAL_FRAME* s = g->frame_p;
     s32* q;
 
@@ -327,13 +327,13 @@ void pbSetupFrame(void)
  * needed: s32 parameters change the code. */
 static inline void pbSetScreenSize(f32 width, f32 height, f32 mask)
 {
-    PBGLOBAL* g = gWinGlobals;
+    PBGLOBAL* g = pbg;
     g->frame_p->width = (s32)width;
     g->frame_p->height = (s32)height;
     g->frame_p->zmin = 1;
     g->frame_p->zmax = (s32)mask;
     if (g->frame_p->virtual_width == 0 || g->frame_p->virtual_height == 0) {
-        PBGLOBAL* defaults = gWinGlobals;
+        PBGLOBAL* defaults = pbg;
         defaults->frame_p->virtual_width = 512;
         defaults->frame_p->virtual_height = 384;
     }
@@ -390,7 +390,7 @@ void pbFrameMode(s32 mode, s32 flag)
     PbClearTpl* tC;
     s32 smode;
 
-    g = gWinGlobals;
+    g = pbg;
     pb_swap_ok = 0;
     sync0 = pb_gs_omode;
     while (pb_swapping != 0) {
@@ -747,7 +747,7 @@ void pbScreenSetAdjust(u32 x, u32 y)
     }
     pb_scrn_adjust_x = x;
     pb_scrn_adjust_y = y;
-    gWinGlobals->frame_p->reset = 1;
+    pbg->frame_p->reset = 1;
 }
 
 /* pbFrameDebugSet: if fdb.use_frminfo, recompute the frminfo ratios and
@@ -884,7 +884,7 @@ void pbFrameDebugGrab(void)
  * pbSetupFrameSize maps the frame size onto. */
 void pbSetVirtualScreenSize(f32 w, f32 h)
 {
-    PBGLOBAL* g = gWinGlobals;
+    PBGLOBAL* g = pbg;
     g->frame_p->virtual_width = (s32)w;
     g->frame_p->virtual_height = (s32)h;
 }
@@ -894,7 +894,7 @@ void pbSetVirtualScreenSize(f32 w, f32 h)
  * the blit and font code. */
 void pbSetupFrameSize(void)
 {
-    PBGLOBAL* g = gWinGlobals;
+    PBGLOBAL* g = pbg;
     f32 ox = g->blit_p->scale_x;
     f32 oy = g->blit_p->scale_y;
 
@@ -914,13 +914,13 @@ void pbSetupFrameSize(void)
 /* frame height in pixels */
 s32 MBScreenHeight(void)
 {
-    return gWinGlobals->frame_p->height;
+    return pbg->frame_p->height;
 }
 
 /* frame width in pixels */
 s32 MBScreenWidth(void)
 {
-    return gWinGlobals->frame_p->width;
+    return pbg->frame_p->width;
 }
 
 /* pbResetFrame: point frame_p at double_buf's PBGLOBAL_FRAME if unset, then
@@ -928,13 +928,13 @@ s32 MBScreenWidth(void)
 void pbResetFrame(void)
 {
     PBFRAMEBUF* fb = double_buf.fb;
-    PBGLOBAL* gg = gWinGlobals;
+    PBGLOBAL* gg = pbg;
     PBGLOBAL* g;
 
     if (gg->frame_p == 0) {
         gg->frame_p = (PBGLOBAL_FRAME*)(fb + 2);
     }
-    g = gWinGlobals;
+    g = pbg;
     g->frame_p->buf = (u8*)fb;
     g->cfrm_p = g->frame_p->buf;
     *gCurFrameMirror = (u32)g->frame_p->buf;
@@ -956,8 +956,8 @@ void pbInitFrame(void)
     PBGLOBAL* g;
     s32 zero = 0;
 
-    gWinGlobals->frame_p = (PBGLOBAL_FRAME*)(fb + 2);
-    g = gWinGlobals;
+    pbg->frame_p = (PBGLOBAL_FRAME*)(fb + 2);
+    g = pbg;
     g->frame_p->buf = (u8*)fb;
     g->cfrm_p = g->frame_p->buf;
     *gCurFrameMirror = (u32)g->frame_p->buf;
@@ -976,7 +976,7 @@ void pbInitFrame(void)
  * int) if unset. */
 void pbResetGeom(void)
 {
-    PBGLOBAL* g = gWinGlobals;
+    PBGLOBAL* g = pbg;
     if (g->geom_p) {
         return;
     }
@@ -986,5 +986,5 @@ void pbResetGeom(void)
 /* pbInitGeom: point geom_p at pb_global_geom. */
 void pbInitGeom(void)
 {
-    gWinGlobals->geom_p = &pb_global_geom;
+    pbg->geom_p = &pb_global_geom;
 }

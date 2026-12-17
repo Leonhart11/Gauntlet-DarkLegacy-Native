@@ -2,7 +2,7 @@
 #define GAME_PBWINDOW_H
 
 /* pbwindow.h: the pb module-global block
- * (*gWinGlobals, Xbox struct PBGLOBAL), included by most mb and pb units.
+ * (*pbg, Xbox struct PBGLOBAL), included by most mb and pb units.
  * The window types (PBWINDOW, PBWINLIST, PBWINSTATIC) and the
  * pb_window.c globals are in game/pb/pb_window.h. */
 
@@ -58,7 +58,7 @@ typedef struct PBGLOBAL_TEXTURE {
 struct PBGLOBAL_ATTRIBUTE;
 struct PBGLOBAL_MEM; /* scratch-buffer pool; defined in pb_mem.c */
 
-/* Module-global state block (*gWinGlobals). Xbox: struct PBGLOBAL (Size=0x48),
+/* Module-global state block (*pbg). Xbox: struct PBGLOBAL (Size=0x48),
  * the table of per-module global pointers; field names and order from it. */
 typedef struct PBGLOBAL {
     /* 0x00 */ void* initialized;   /* enum PBMODULELIST                    */
@@ -84,6 +84,6 @@ typedef struct PBGLOBAL {
 
 
 /* Defined in pb_global.c (as PBGlobal *volatile; see pb_global.h). */
-extern PBGLOBAL* gWinGlobals;   /* .sbss 0x80344FC0 */
+extern PBGLOBAL* pbg;   /* .sbss 0x80344FC0 */
 
 #endif /* GAME_PBWINDOW_H */

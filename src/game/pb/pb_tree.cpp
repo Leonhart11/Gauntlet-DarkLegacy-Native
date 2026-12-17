@@ -225,7 +225,7 @@ void pbRenderNode(PBTREENODE* node)
     mat = &matrix_stack[matrix_level];
     fp = &node_flags[matrix_level];
     fl = *fp;
-    win = gWinGlobals;
+    win = pbg;
 
     switch (node->type) {
     case 3:
@@ -320,7 +320,7 @@ void pbRenderNode(PBTREENODE* node)
 void CameraFace(u32 flags)
 {
     vec3 tmp;
-    PBGLOBAL* win = gWinGlobals;
+    PBGLOBAL* win = pbg;
     mat44* mat = &matrix_stack[matrix_level];
     u32 fl = node_flags[matrix_level];
 

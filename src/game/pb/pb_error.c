@@ -147,12 +147,12 @@ void pbErrorDie(void) {
 #include "common.h"
 
 void pbResetError(void) {
-    PBGLOBAL *p = (PBGLOBAL *)gWinGlobals;
+    PBGLOBAL *p = (PBGLOBAL *)pbg;
     if (p->error_p == NULL) {
         p->error_p = (void *)(&pb_global_error);
     }
 }
 
 void pbInitError(void) {
-    gWinGlobals->error_p = &pb_global_error;
+    pbg->error_p = &pb_global_error;
 }

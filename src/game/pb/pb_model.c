@@ -9,14 +9,14 @@
 PBGLOBAL_MODEL pb_global_model;
 
 void pbResetModel(void) {
-    PBGLOBAL *p = gWinGlobals;
+    PBGLOBAL *p = pbg;
     if (p->model_p == NULL) {
         p->model_p = &pb_global_model;
     }
 }
 
 void pbInitModel(void) {
-    PBGLOBAL *p = gWinGlobals;
+    PBGLOBAL *p = pbg;
     p->model_p = &pb_global_model;
     p->model_p->count = 0;
 }

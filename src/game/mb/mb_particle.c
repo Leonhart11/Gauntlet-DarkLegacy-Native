@@ -818,9 +818,9 @@ phaseD:
         }
         ppfn = p->ppos_func;
         {
-            PBGLOBAL* g = gWinGlobals;
+            PBGLOBAL* g = pbg;
             PBGLOBAL_BLIT* w = g->blit_p;
-            PBGLOBAL_BLIT** gp = &gWinGlobals->blit_p;
+            PBGLOBAL_BLIT** gp = &pbg->blit_p;
             psys_proj_left = w->screen_left - 256;
             psys_proj_right = (*gp)->screen_left +
                            (*gp)->screen_width + 256;
@@ -1003,7 +1003,7 @@ void DrawPsysSub(f32 *pos, u32 color, s32 unused, s32 s, s32 t, f32 size) {
     unsigned int alpha;
     u8 red;
     u8 green;
-    PBGLOBAL *mgr = gWinGlobals;
+    PBGLOBAL *mgr = pbg;
     f32 *cam = gMBCurWindow->worldcammat.mat;
     f32 p[4];
     f32 q[4];
@@ -2173,7 +2173,7 @@ static void setupNewPMode(Psys* p) {
 
 
 void setupParms(Psys *p) {
-    PBGLOBAL *g = gWinGlobals;
+    PBGLOBAL *g = pbg;
     f32 a;
     f32 da;
     f32 b;
@@ -2474,7 +2474,7 @@ void setWorldParms(mbnode *obj_, Psys *emit_, PsysDescrip *param_, f32 *dir) {
         Psys *mat;
         PBGLOBAL *mgr;
 
-        mgr = gWinGlobals;
+        mgr = pbg;
         mat = obj->data.psys;
         mat->p_texidx = tex;
         mat->p_tex = &((PsysModelHeader *)mgr->model_p->info[tex >> 16].header)->romtexs[tex & 0xFFFF];
@@ -2731,7 +2731,7 @@ static inline void psysSetForeverS(Psys *s) {
 }
 
 static inline void psysSetTexObj(mbnode *obj, u32 id) {
-    PBGLOBAL *mgr = gWinGlobals;
+    PBGLOBAL *mgr = pbg;
     Psys *s = obj->data.psys;
 
     s->p_texidx = id;
@@ -2926,7 +2926,7 @@ void *createPsysNode(s32 mtx, s32 parent, s32 world, s32 dirMode) {
 
 
 static inline PBGLOBAL *psysWinGlobals(void) {
-    return gWinGlobals;
+    return pbg;
 }
 
 static inline u32 psysRomTex(PBGLOBAL *mgr, long id) {
@@ -3012,7 +3012,7 @@ void MBPsysSetPTex(mbnode *node, u32 tex) {
     Psys *psys;
 
     psys = node->data.psys;
-    g = gWinGlobals;
+    g = pbg;
     psys->p_texidx = tex;
     psys->p_tex =
         &((PsysModelHeader *)g->model_p->info[tex >> 16].header)->romtexs[tex & 0xFFFF];

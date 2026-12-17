@@ -88,7 +88,7 @@ static inline s32 pbDrawObjectExtra(PBRomObject *data) {
 }
 
 s32 pbDrawObject(f32 *mat, PBObject *obj, u32 *buffer) {
-    PBGLOBAL *mgr = gWinGlobals;
+    PBGLOBAL *mgr = pbg;
     u32 pad0[1];
     u32 flags;
     PBRomObject *data;
@@ -286,7 +286,7 @@ s32 pbSendObjTexturesSub(s32 model, PBRomObject *data) {
     s32 v;
     PBGLOBAL_MODEL *list;
 
-    list = gWinGlobals->model_p;
+    list = pbg->model_p;
     if (list->info[model].unready != 0) {
         return 1;
     }

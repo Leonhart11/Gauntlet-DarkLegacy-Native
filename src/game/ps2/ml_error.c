@@ -86,7 +86,7 @@ void InitErrors(s32 startLine, s32 count)
     PBGLOBAL* globals;
     s32 i;
 
-    globals = gWinGlobals;
+    globals = pbg;
     if (errors_inited == 0) {
         errors_inited = 1;
         for (i = 0; i < 64; i++) {

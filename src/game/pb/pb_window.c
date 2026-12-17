@@ -131,7 +131,7 @@ void pbInitWindow(void);
    here. Its body repeats the reset MBSetCurrentWindow/pbInitWindow write out. */
 static void pbWindowDefaults(void)
 {
-    PBGLOBAL* g = gWinGlobals;
+    PBGLOBAL* g = pbg;
     f32 w;
 
     g->cwin_p->left = 0.0f;
@@ -149,7 +149,7 @@ static void pbWindowDefaults(void)
 /* 0x800C8294 */
 void pbCloseWindow(void)
 {
-    PBGLOBAL* g = gWinGlobals;
+    PBGLOBAL* g = pbg;
 
     if (g->utils_p != 0) {
         return;
@@ -160,7 +160,7 @@ void pbCloseWindow(void)
 /* 0x800C82B0 */
 void pbSetDefaultWindow(void)
 {
-    gWinGlobals->utils_p = &gWinDefault;
+    pbg->utils_p = &gWinDefault;
 }
 
 /* 0x800C82C0 */
@@ -170,7 +170,7 @@ void pbUpdateMatricies(void)
     PBWINDOW* w;
 
     pbProjCalc();
-    g = gWinGlobals;
+    g = pbg;
     /* pbCameraCalc's body, written out: calling pbCameraCalc() here gives a `bl` (tested) */
     sceSamp0Normalize(g->cwin_p->cam_look, g->cwin_p->cam_look);
     w = g->cwin_p;
@@ -179,7 +179,7 @@ void pbUpdateMatricies(void)
     sceSamp0RotCameraMatrix(gCameraMtx, w->cam_pos, w->cam_look, w->cam_up);
     mat44InvRigid(g->cwin_p->icamera, g->cwin_p->camera);
     g->cwin_p->cam_dirty = 0;
-    g = gWinGlobals;
+    g = pbg;
     w = g->cwin_p;
     mat44Mult(w->world_npc, w->projection, w->camera);
     w = g->cwin_p;
@@ -191,7 +191,7 @@ void pbUpdateMatricies(void)
 /* debugShrink's window scaling without its clip part (name not recovered) */
 static inline void shrinkRect(f32* l, f32* r, f32* t, f32* b)
 {
-    PBGLOBAL* g = gWinGlobals;
+    PBGLOBAL* g = pbg;
     PBWINDEBUG* d = gWinDebug;
     f32 s2, s1;
     if (d->enable != 0) {
@@ -209,7 +209,7 @@ static inline void shrinkRect(f32* l, f32* r, f32* t, f32* b)
 /* 0x800C838C: debug window scissor override */
 static void debugScissor(u32* p)
 {
-    PBGLOBAL* g = gWinGlobals;
+    PBGLOBAL* g = pbg;
     s32 mode;
     int x0, x1, y0, y1;
     f32 fx0, fx1, fy0, fy1;
@@ -242,7 +242,7 @@ static void debugScissor(u32* p)
    pbProjCalc's 0.5f; without it the two swap at .sdata2+0x38 (tested). */
 static f32 pbAspectRatio(f32 w, f32 h)
 {
-    PBGLOBAL* g = gWinGlobals;
+    PBGLOBAL* g = pbg;
     f32 ratio;
 
     ratio = (g->cwin_p->aspect * w) / h;
@@ -272,7 +272,7 @@ static inline void debugClip(PBGLOBAL* g, PBWINDEBUG* d, f32* w, f32* h)
 static inline void debugShrink(f32* l, f32* r, f32* t,
                                    f32* b, f32* w, f32* h)
 {
-    PBGLOBAL* g = gWinGlobals;
+    PBGLOBAL* g = pbg;
     PBWINDEBUG* d = gWinDebug;
     if (d->enable != 0) {
         f32 sc = (f32) (0.5 * (1.0 - (double) d->win_scrn_scale));
@@ -368,7 +368,7 @@ static inline void calcZoom(void* pv)
    scale-offset rows, gVpScaleY and gPerspProjMtx from the window parameters. */
 void pbProjCalc(void)
 {
-  PBGLOBAL *g = gWinGlobals;
+  PBGLOBAL *g = pbg;
   PBWINSTATIC *ws = (PBWINSTATIC *) gWindows;
   PROJCALCINFO p;
   u8 argpad[4];
@@ -536,7 +536,7 @@ void pbWinSetup(void)
      * (PBWINSTATIC layout): naming pb_scrn_clip_mtx_ref etc. directly costs a
      * lis/addi pair per object; the original uses the one gWindows base. */
     u8* base = (u8*) gWindows;
-    PBGLOBAL* g = gWinGlobals;
+    PBGLOBAL* g = pbg;
     u32* pkt;
     PBSCREEN* o = (PBSCREEN*) g->cfrm_p;
     u32* tag;
@@ -624,7 +624,7 @@ void pbWinSetup(void)
     }
     pbProjCalc();
 
-    g = gWinGlobals;
+    g = pbg;
     getLights(g, lights);
     mat44InvBasis__FR5mat44R4vec4R4vec4R4vec4(pkt + 0xB0 / 4, lights[0] + 4, lights[1] + 4, lights[2] + 4);
     mat44SetRows__FR5mat44R4vec4R4vec4R4vec4R4vec4(pkt + 0xF0 / 4, lights[0], lights[1], lights[2], ((PBLIGHTBLOCK*) g->attribute_p)->ambientRow);
@@ -633,7 +633,7 @@ void pbWinSetup(void)
     pbCameraUpdate(pkt);
 
     {
-        PBGLOBAL* p = gWinGlobals;
+        PBGLOBAL* p = pbg;
 
         sceSamp0Normalize(p->cwin_p->cam_look, p->cwin_p->cam_look);
         mat44LookAt__FR5mat44R4vec4R4vec4R4vec4(p->cwin_p->camera, p->cwin_p->cam_pos, p->cwin_p->cam_look, p->cwin_p->cam_up);
@@ -668,7 +668,7 @@ void pbWinSetup(void)
 /* 0x800C92B8 */
 static void setupMatrices(MTXPACKET2* p0, MTXPACKET* p1, MTXPACKET* p2)
 {
-    PBGLOBAL* g = gWinGlobals;
+    PBGLOBAL* g = pbg;
     PBWINDOW* w;
 
     w = g->cwin_p;
@@ -713,7 +713,7 @@ static inline f32 pbAtanf(f32 x)
 /* 0x800C9448: positional light packets + camera pitch/yaw */
 void pbCameraUpdate(u32 *pkt)
 {
-    PBGLOBAL* g = gWinGlobals;
+    PBGLOBAL* g = pbg;
     int ri;
     int pi;
     PBLIGHT* l;
@@ -779,7 +779,7 @@ void pbCameraUpdate(u32 *pkt)
 /* 0x800C9638 */
 void pbCameraCalc(void)
 {
-    PBGLOBAL* g = gWinGlobals;
+    PBGLOBAL* g = pbg;
     PBWINDOW* w;
 
     sceSamp0Normalize(g->cwin_p->cam_look, g->cwin_p->cam_look);
@@ -794,7 +794,7 @@ void pbCameraCalc(void)
 /* 0x800C96C0 */
 void pbInitCamera(f32* pos, f32* look)
 {
-    PBGLOBAL* g = gWinGlobals;
+    PBGLOBAL* g = pbg;
 
     g->cwin_p->cam_pos[0] = pos[0];
     g->cwin_p->cam_pos[1] = pos[1];
@@ -808,7 +808,7 @@ void pbInitCamera(f32* pos, f32* look)
 /* 0x800C971C */
 void MBWindowClip(f32 w, f32 h, f32 nearz, f32 farz)
 {
-    PBGLOBAL* g = gWinGlobals;
+    PBGLOBAL* g = pbg;
 
     if (w == 0.0) {
         w = 4095.0f;
@@ -826,7 +826,7 @@ void MBWindowClip(f32 w, f32 h, f32 nearz, f32 farz)
 /* 0x800C9770 */
 void MBWindowProjection(f32 angle, f32 aspect)
 {
-    PBGLOBAL* g = gWinGlobals;
+    PBGLOBAL* g = pbg;
 
     if (aspect <= 0.0f) {
         aspect = 1.0f;
@@ -839,7 +839,7 @@ void MBWindowProjection(f32 angle, f32 aspect)
 /* 0x800C97A8 */
 void MBWindowViewport(f32 l, f32 r, f32 t, f32 b)
 {
-    PBGLOBAL* g = gWinGlobals;
+    PBGLOBAL* g = pbg;
 
     g->cwin_p->left = l;
     g->cwin_p->right = r;
@@ -853,7 +853,7 @@ void MBWindowViewport(f32 l, f32 r, f32 t, f32 b)
    dont_inline a call stays a `bl`. MBWindowClip is a real call. */
 void MBSetCurrentWindow(void)
 {
-    PBGLOBAL* g = gWinGlobals;
+    PBGLOBAL* g = pbg;
 
     if (g->window_p == 0) {
         g->window_p = &gDefaultWinList;
@@ -862,32 +862,32 @@ void MBSetCurrentWindow(void)
     g->window_p->count = 1;
     g->window_p->current_vu0_code = 0;
     g->window_p->current_vu1_code = 0;
-    g = gWinGlobals;
+    g = pbg;
     if (g->window_p->count <= 0) {
         ErrorPrintf("MBSetCurrentWindow: Bad window id.\n");
     } else {
         g->cwin_p = g->window_p->list;
         *gCurWindowMirror = g->window_p->list;
     }
-    g = gWinGlobals;
+    g = pbg;
     if (g->cwin_p == 0) {
         g->cwin_p = g->window_p->list;
     }
     /* MBWindowViewport(0,0,0,0) */
-    g = gWinGlobals;
+    g = pbg;
     g->cwin_p->left = 0.0f;
     g->cwin_p->right = 0.0f;
     g->cwin_p->top = 0.0f;
     g->cwin_p->bottom = 0.0f;
     g->cwin_p->proj_dirty = 1;
     /* MBWindowProjection(90, 1) */
-    g = gWinGlobals;
+    g = pbg;
     g->cwin_p->aspect = 1.0f;
     g->cwin_p->view_angle_horiz = 90.0f;
     g->cwin_p->proj_dirty = 1;
     MBWindowClip(2047.0f, 2047.0f, 1.0f, 65536.0f);
     /* camera defaults: pos 0, look -z, up +y */
-    g = gWinGlobals;
+    g = pbg;
     g->cwin_p->cam_pos[0] = 0.0f;
     g->cwin_p->cam_pos[1] = 0.0f;
     g->cwin_p->cam_pos[2] = 0.0f;
@@ -905,39 +905,39 @@ void MBSetCurrentWindow(void)
 /* 0x800C9978: unconditional variant of the window init/reset */
 void pbInitWindow(void)
 {
-    PBGLOBAL* g = gWinGlobals;
+    PBGLOBAL* g = pbg;
 
     g->window_p = &gDefaultWinList;
     g->window_p->list = gWindows;
     g->window_p->count = 1;
     g->window_p->current_vu0_code = 0;
     g->window_p->current_vu1_code = 0;
-    g = gWinGlobals;
+    g = pbg;
     if (g->window_p->count <= 0) {
         ErrorPrintf("MBSetCurrentWindow: Bad window id.\n");
     } else {
         g->cwin_p = g->window_p->list;
         *gCurWindowMirror = g->window_p->list;
     }
-    g = gWinGlobals;
+    g = pbg;
     if (g->cwin_p == 0) {
         g->cwin_p = g->window_p->list;
     }
     /* MBWindowViewport(0,0,0,0) */
-    g = gWinGlobals;
+    g = pbg;
     g->cwin_p->left = 0.0f;
     g->cwin_p->right = 0.0f;
     g->cwin_p->top = 0.0f;
     g->cwin_p->bottom = 0.0f;
     g->cwin_p->proj_dirty = 1;
     /* MBWindowProjection(90, 1) */
-    g = gWinGlobals;
+    g = pbg;
     g->cwin_p->aspect = 1.0f;
     g->cwin_p->view_angle_horiz = 90.0f;
     g->cwin_p->proj_dirty = 1;
     MBWindowClip(2047.0f, 2047.0f, 1.0f, 65536.0f);
     /* camera defaults: pos 0, look -z, up +y */
-    g = gWinGlobals;
+    g = pbg;
     g->cwin_p->cam_pos[0] = 0.0f;
     g->cwin_p->cam_pos[1] = 0.0f;
     g->cwin_p->cam_pos[2] = 0.0f;

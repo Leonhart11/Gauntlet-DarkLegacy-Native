@@ -983,7 +983,7 @@ s32 AnimMenu(void)
   color = text_set_color(0xFFFFFF);
   if (seq != ((void *) 0))
   {
-    char *name = (char *) gWinGlobals->model_p->info[gDiag_F4].header;
+    char *name = (char *) pbg->model_p->info[gDiag_F4].header;
     if (name[0x20] != 0)
     {
       xyechofc(0xFFFF00, 0x3D - strlen(name + 0x20), 3, name + 0x20);
@@ -1139,7 +1139,7 @@ s32 TextureMenu(void)
   register u32 blit;
   register u32 *cp;
   gd = (f32 *) gdi;
-  wg = gWinGlobals;
+  wg = pbg;
   x = 0;
   texdef = 0;
   if (gDiag_D00 == 0)
@@ -1413,7 +1413,7 @@ s32 ObjectMenu(void) {
     s32 max;
     ROMOBJECT *anim;
     col = 0;
-    list = gWinGlobals;
+    list = pbg;
     if (gDiag_FC == NULL) {
         char *tex;
 
@@ -1686,7 +1686,7 @@ void InitMenu(s32 menu) {
 void MenuGetModelInfo(void) {
     s32 i;
 
-    gDiag_F0 = gWinGlobals->model_p->count;
+    gDiag_F0 = pbg->model_p->count;
     gDiag_F4 = 0;
     for (i = 0; i < 16; i++) {
         gDiagBtns_B8[i] = 0;

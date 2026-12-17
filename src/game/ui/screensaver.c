@@ -1117,7 +1117,7 @@ void EmergencyMessageBox(char *msg) {
     f32 sB;
 
     gDiskErrorShown = 1;
-    g = (PBGLOBAL *)((u8 *)gWinGlobals);
+    g = (PBGLOBAL *)((u8 *)pbg);
     busy = gGameBusy;
     blit = 0;
     gMsgBoxShown = 1;
@@ -1134,7 +1134,7 @@ void EmergencyMessageBox(char *msg) {
     MBHideMarkedMessages();
     MBLockMessages(gModalRenderDepth - 1);
     tempBlitHold = 0;
-    if (gWinGlobals != 0) {
+    if (pbg != 0) {
         if (g->model_p != 0) {
             hdr = g->model_p->info;
         }
@@ -1225,7 +1225,7 @@ void EmergencyDialogBox(char *msg, char **options, s32 count1, s32 count2) {
     s32 lineH;
     s32 nLines;
 
-    win = (PBGLOBAL *)((u8 *)gWinGlobals);
+    win = (PBGLOBAL *)((u8 *)pbg);
     gDiskErrorShown = 1;
     savedBusy = gGameBusy;
     gMsgBoxShown = 1;
@@ -1237,7 +1237,7 @@ void EmergencyDialogBox(char *msg, char **options, s32 count1, s32 count2) {
     MBHideMarkedMessages();
     MBLockMessages(gModalRenderDepth - 1);
 
-    if (gWinGlobals != 0 && win->model_p != 0) {
+    if (pbg != 0 && win->model_p != 0) {
         extra = win->model_p->info;
     }
     if (extra != 0 && extra->unready == 0 && strcmp(mbox_model_names[0], "static") == 0) {

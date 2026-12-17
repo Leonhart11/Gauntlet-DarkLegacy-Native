@@ -115,7 +115,7 @@ void MBInitObjects(int enable) {
  * MBSetObject. Writing the body out in MBNewObject swaps r30/r31 there
  * (obj/flags). */
 static void SetObjectGuts(mbnode* obj, s32 objid) {
-    PBGLOBAL *mgr = (PBGLOBAL *)((u8*)gWinGlobals);
+    PBGLOBAL *mgr = (PBGLOBAL *)((u8*)pbg);
     if (objid < 0) {
         FatalError("Bad MBSetObject", 0x800000);
         obj->index = objid;
@@ -195,7 +195,7 @@ void MBSetupObject(mbnode* obj, MBObjEntry* entry, int allowDefer,
 
         vec4ApplyTrans__FR4vec4R4vec4R5mat44(
             transformed, &entry->mtx[12],
-            (f32*)gWinGlobals->cwin_p->world_screen);
+            (f32*)pbg->cwin_p->world_screen);
         if ((obj->flags & 0x00100000) != 0) {
             fade = (f32)(transformed[3] * (255.0 / ALPHADIST2MAX));
         } else {
@@ -219,7 +219,7 @@ void MBSetupObject(mbnode* obj, MBObjEntry* entry, int allowDefer,
 
         vec4ApplyTrans__FR4vec4R4vec4R5mat44(
             sortTransformed, &entry->mtx[12],
-            (f32*)gWinGlobals->cwin_p->world_screen);
+            (f32*)pbg->cwin_p->world_screen);
         if (0.0 == sortOverride) {
             key = sortTransformed[3];
         } else {
