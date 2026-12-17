@@ -7,6 +7,7 @@
  */
 #include "types.h"
 #include "game/ps2/mathfunc.h"
+#include "game/g3d/g3dMath3D.h"
 
 typedef struct Vec {
     f32 x, y, z;
@@ -31,10 +32,6 @@ void PSVECCrossProduct(Vec* a, Vec* b, Vec* axb);
 /* the 3x4 part of a SAMPMATRIX aliases a dolphin Mtx */
 #define MTX(m) ((MtxPtr) (m))
 #define VEC(v) ((Vec*) (v))
-
-/* vec3::operator= (12-byte memcpy), defined with C linkage under its mangled
- * name in g3dMath3D.cpp */
-void __as__4vec3FRC4vec3(void* dst, const void* src);
 
 /* Inlined at every call and dead-stripped at link. Writing the stores inline
  * instead puts 0.0f after 1e-14f in .sdata2 (0.0f must come first).

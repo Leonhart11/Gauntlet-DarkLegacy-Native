@@ -47,13 +47,12 @@
 #include "game/game/clock.h"
 #include "game/pbwindow.h"
 #include "game/mb/mb_struct.h"
+#include "game/g3d/g3dMath3D.h"
 
 
 
 /* --- declarations from other units --- */
 void* memset(void* p, int c, u32 n);
-/* g3d/g3dMath3D.cpp, by mangled C++ name; that unit has no header. */
-void  __as__4vec3FRC4vec3(f32* a, f32* b);                          /* vec3::operator= */
 void  GXBegin(s32 prim, s32 fmt, s32 count);
 
 /* Module .bss, in address order: an unidentified 0xE8-byte block (no code

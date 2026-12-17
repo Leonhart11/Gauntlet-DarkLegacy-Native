@@ -34,6 +34,7 @@
 #include "game/ps2/fakelib.h"
 #include "game/sys/ml_mem.h"
 #include "game/audio/dcsdrv.h"
+#include "game/g3d/g3dMath3D.h"
 
 struct MemListNode;
 /* File-local pool state: node table/count, semaphore, owner and lock depth.
@@ -61,8 +62,6 @@ static s32 gnLock;
     "LIST Bad node 0x%08x <- 0x%08x\n\0"                                    \
     "LIST Bad node 0x%08x -> 0x%08x\n"
 
-/* g3d/g3dMath3D.cpp, by mangled C++ name; that unit has no header. */
-void mathStub1__Fv();
 void* memset(void* dst, s32 value, u32 size);
 int printf(const char* format, ...);
 void qsort(void* base, u32 count, u32 width,

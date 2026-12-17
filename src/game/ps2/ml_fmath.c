@@ -9,6 +9,7 @@
 #include "game/ps2/ml_ffsincos.h"
 #include "game/ps2/mathfunc.h"
 #include "game/pb/pbutils.h"
+#include "game/g3d/g3dMath3D.h"
 
 /* .sbss (emitted in reverse definition order) */
 f32 sYawSin;
@@ -20,9 +21,6 @@ extern f64 __frsqrte(f64 x);
 extern f32 sin(f32 x);
 extern f32 cos(f32 x);
 extern f32 atan2(f32 y, f32 x);
-/* g3d/g3dMath3D.cpp, by mangled C++ name; that unit has no header. */
-extern void mat44Mult__FR5mat44R5mat44R5mat44(f32* dst, f32* lhs, f32* rhs);
-extern void __as__5mat44FRC5mat44(f32* dst, const f32* src);
 /* .data: shared unit vectors and basis matrices */
 f32 gZeroVector[4] = {0.0f, 0.0f, 0.0f, 0.0f};
 f32 gOneVector[4] = {1.0f, 1.0f, 1.0f, 0.0f};

@@ -16,12 +16,10 @@
 #include "game/audio/dcsdrv.h"
 #include "game/game/controls.h"
 #include "game/crt/vsprintf.h"
+#include "game/g3d/g3dMath3D.h"
 
 s32 dbg_test_2mb;
 
-/* g3d/g3dMath3D.cpp, by mangled C++ name; that unit has no header. */
-extern void mathStub2__Fv(s32);
-extern void mathStub3__Fv(s32);
 extern s32 memcmp(const void*, const void*, u32);
 
 static s32 load_irx_args(char* directory, char* name, s32 fatal,

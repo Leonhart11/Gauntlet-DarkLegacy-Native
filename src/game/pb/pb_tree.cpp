@@ -11,6 +11,7 @@
 #include "game/pb/pb_winglobals.h"
 #include "game/pb/pb_texture.h"
 #include "game/pbwindow.h"
+#include "game/g3d/g3dMath3D.h"
 /*
  * pb_tree.cpp - scene-tree traversal + per-node render dispatch (Xbox PB_TREE.OBJ).
  *
@@ -51,8 +52,6 @@ class mat44 {
     f32 m[4][4];
 };
 
-/* g3dMath3D.cpp, by mangled C++ name */
-extern "C" void vec4ApplyTrans__FR4vec4R4vec4R5mat44(vec4& d, vec4& v, mat44& m);
 
 /* Scene-tree node (mb_tree node; local matrix at +0, links at +0x74). */
 typedef struct PBTREENODE {

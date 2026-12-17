@@ -15,14 +15,11 @@
 #include "game/pb/pb_frame.h"
 #include "game/pb/pb_objregs.h"
 #include "game/world/world.h"
+#include "game/g3d/g3dMath3D.h"
 
 
 typedef float f32;
 
-/* g3d/g3dMath3D.cpp, by mangled C++ name; that unit has no header. */
-void mat44LookAt__FR5mat44R4vec4R4vec4R4vec4(void* m, void* p, void* zd, void* yd);
-void mat44InvRigid__FR5mat44R5mat44(void* d, void* s);
-void mat44Mult__FR5mat44R5mat44R5mat44(void* d, void* a, void* b);
 #define mat44LookAt mat44LookAt__FR5mat44R4vec4R4vec4R4vec4
 #define mat44InvRigid mat44InvRigid__FR5mat44R5mat44
 #define mat44Mult mat44Mult__FR5mat44R5mat44R5mat44
@@ -30,12 +27,6 @@ float atan(float x);
 float atan2(float y, float x);
 float sin(float x);
 float cos(float x);
-/* g3d/g3dMath3D.cpp, by mangled C++ name; that unit has no header. */
-void __as__4vec4FRC4vec4(void* d, const void* s);   /* vec4::operator= */
-void __as__4vec3FRC4vec3(void* d, const void* s);   /* vec3::operator= */
-void __as__5mat44FRC5mat44(void* d, const void* s); /* mat44::operator= */
-void vec3Scale__FR4vec3R4vec3f(void* d, void* v, f32 s);
-void identity__5mat44Fv(void* m); /* mat44::identity */
 
 
 /* Same layout as Xbox VU1NEWMTXPACKET (misc.h, 0xA0; hdr = pad0..2, unpack). setupMatrices
@@ -124,9 +115,6 @@ static void debugScissor(u32* p);
 void pbProjCalc(void);
 void pbWinSetup(void);
 static void setupMatrices(MTXPACKET2* p0, MTXPACKET* p1, MTXPACKET* p2);
-/* g3d/g3dMath3D.cpp, by mangled C++ name; that unit has no header. */
-void mat44InvBasis__FR5mat44R4vec4R4vec4R4vec4(void* m, void* a, void* b, void* c);
-void mat44SetRows__FR5mat44R4vec4R4vec4R4vec4R4vec4(void* m, void* a, void* b, void* c, void* d);
 void pbCameraCalc(void);
 void pbInitCamera(f32* pos, f32* look);
 void MBWindowClip(f32 w, f32 h, f32 nearz, f32 farz);

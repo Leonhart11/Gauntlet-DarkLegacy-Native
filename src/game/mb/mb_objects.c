@@ -14,6 +14,7 @@
 #include "game/pb/pb_window.h"
 #include "game/pbwindow.h"
 #include "game/mbobject.h"
+#include "game/g3d/g3dMath3D.h"
 
 /* mb_objects.c - MB object nodes and the deferred draw queues (Xbox
  * MB_OBJECTS.OBJ), .text 0x800B90A4..0x800B9E4C.
@@ -43,9 +44,6 @@ typedef struct MBRomObj {
 /* ---- declarations from other units ---- */
 extern void qsort(void* base, u32 num, u32 size,
                   int (*cmp)(const void*, const void*));
-/* g3d/g3dMath3D.cpp, by mangled C++ name; that unit has no header. */
-extern void vec4ApplyTrans__FR4vec4R4vec4R5mat44(f32* dst, f32* src,
-                                                  f32* mtx);
 extern f32 atan2(f32 y, f32 x);
 extern f64 __sin(f64 angle);
 extern f64 __cos(f64 angle);

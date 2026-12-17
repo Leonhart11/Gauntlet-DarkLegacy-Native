@@ -6,6 +6,7 @@
 
 #include "types.h"
 #include "game/ps2/mathfunc.h"
+#include "game/g3d/g3dMath3D.h"
 
 extern "C" {
 
@@ -33,17 +34,8 @@ void* memset(void* dst, int c, unsigned long n);
 void* memcpy(void* dst, const void* src, unsigned long n);
 }
 
-/* The functions are defined with C linkage under their mangled names, which is
-   how C callers (pb_objregs.cpp, dcsdrv.c) declare them; the class members
-   forward to them (same code, this in r3). */
-class vec3; class vec4; class mat44;
-extern "C" {
-void __as__4vec3FRC4vec3(vec3* self, const vec3& o);
-void __as__4vec4FRC4vec4(vec4* self, const vec4& o);
-void __as__5mat44FRC5mat44(mat44* self, const mat44& o);
-void identity__5mat44Fv(mat44* self);
-f32 DotProduct__8Math3D_BFR4vec3R4vec3(vec3& a, vec3& b);
-}
+/* The functions are defined with C linkage under their mangled names (see
+   g3dMath3D.h); the class members forward to them (same code, this in r3). */
 
 class vec3 {
   public:
@@ -74,28 +66,6 @@ class Math3D_B {
 };
 
 extern "C" {
-
-/* The GCN port rewrites the Xbox by-value operators as void dst-first
-   helpers; callers routinely pass the same object as dst and src (the
-   serialized per-component codegen follows from that aliasing).
-   These names are invented -- no 3-arg forms exist in the Xbox PDB. */
-void vec4Normalize__FR4vec4R4vec4(vec4& d, vec4& v);
-void vec4Cross__FR4vec4R4vec4R4vec4(vec4& d, vec4& a, vec4& b);
-void vec3Div__FR4vec3R4vec3f(vec3& d, vec3& v, f32 s);
-void vec4Div__FR4vec4R4vec4f(vec4& d, vec4& v, f32 s);
-void vec3Mul__FR4vec3R4vec3R4vec3(vec3& d, vec3& a, vec3& b);
-void vec4Mul__FR4vec4R4vec4R4vec4(vec4& d, vec4& a, vec4& b);
-void vec4Sub__FR4vec4R4vec4R4vec4(vec4& d, vec4& a, vec4& b);
-void vec4Add__FR4vec4R4vec4R4vec4(vec4& d, vec4& a, vec4& b);
-void vec3Scale__FR4vec3R4vec3f(vec3& d, vec3& v, f32 s);
-void vec4Scale__FR4vec4R4vec4f(vec4& d, vec4& v, f32 s);
-void vec4FTOI__FPlR4vec4(long* d, vec4& v);
-
-
-f32 vec3LengthSquared__FR4vec3(vec3& v);
-void vec4Apply__FR4vec4R4vec4R5mat44(vec4& d, vec4& v, mat44& m);
-void vec4ApplyTrans__FR4vec4R4vec4R5mat44(vec4& d, vec4& v, mat44& m);
-void vec4ApplyTransBody__FR4vec4R5mat44R4vec3(vec4& d, mat44& m, vec3& v);
 
 /* 0x800ADE30 */
 f32 vec3LengthSquared__FR4vec3(vec3& v)

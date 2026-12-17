@@ -10,6 +10,9 @@
 #include "game/pb/pb_texture.h"
 #include "game/pb/pb_window.h"
 #include "game/pbwindow.h"
+/* this unit passes f32 arrays and matrices, not vec4/mat44 objects */
+#define G3DMATH3D_C_VIEW
+#include "game/g3d/g3dMath3D.h"
 extern "C" {
 
 /* GX */
@@ -356,25 +359,6 @@ s32 pb_global_text[2];
 f32 atan2(f32, f32);
 f32 atan(f32);
 
-/* g3d/g3dMath3D.cpp, by mangled C++ name; that unit has no header. */
-f32 DotProduct__8Math3D_BFR4vec3R4vec3(void *, void *);
-void vec3Div__FR4vec3R4vec3f(void *, void *, f32);
-void vec4Div__FR4vec4R4vec4f(void *, void *, f32);
-void vec3Mul__FR4vec3R4vec3R4vec3(void *, void *, void *);
-void vec4Mul__FR4vec4R4vec4R4vec4(void *, void *, void *);
-void vec4Sub__FR4vec4R4vec4R4vec4(void *, void *, void *);
-void vec4Add__FR4vec4R4vec4R4vec4(void *, void *, void *);
-void vec3Scale__FR4vec3R4vec3f(void *, void *, f32);
-void vec4Scale__FR4vec4R4vec4f(void *, void *, f32);
-void vec4FTOI__FPlR4vec4(void *, void *);
-void __as__4vec4FRC4vec4(void *, const void *);
-void vec3Clamp__FR4vec4R4vec4ff(f32 *, f32 *, f32, f32);
-void vec4Cross__FR4vec4R4vec4R4vec4(void *, void *, void *);
-void vec4Apply__FR4vec4R4vec4R5mat44(void *, void *, f32 (*)[4]);
-void vec4Normalize__FR4vec4R4vec4(void *, void *);
-void mat44InvRigid__FR5mat44R5mat44(f32 (*dst)[4], void *src);
-void vec4ApplyTrans__FR4vec4R4vec4R5mat44(void *dst, void *src, f32 (*mtx)[4]);
-f32 vec3LengthSquared__FR4vec3(void *v);
 
 void pbDrawVerts(s32, DrawVtx *);
 void sSetGFXEnv(GfxEnv *);

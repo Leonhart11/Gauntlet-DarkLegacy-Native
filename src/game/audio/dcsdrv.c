@@ -12,6 +12,7 @@
 #include "game/audio/buffile.h"
 #include "game/audio/adstream.h"
 #include "game/audio/soundmgr.h"
+#include "game/g3d/g3dMath3D.h"
 
 /* audio/dcs.c; defined with one parameter, called with two (see game/audio/dcs.h). */
 s32 dcsBankLoad(FILEBUF_OPEN* open, s32 mode);
@@ -59,9 +60,6 @@ void* ads;
 u32 gDcsCommand;
 u8 sWorkerThreadCreated;
 
-/* g3d/g3dMath3D.cpp, by mangled C++ name; that unit has no header. */
-void mathStub1b__Fv();
-void mathStub0__Fv();
 int printf(const char* format, ...);
 void* memset(void* dst, s32 value, u32 size);
 void* memcpy(void* dst, const void* src, u32 size);

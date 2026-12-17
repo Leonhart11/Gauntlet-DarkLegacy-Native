@@ -16,9 +16,8 @@
 #include "game/pb/pb_texture.h"
 #include "game/pb/pb_objregs.h"
 #include "game/pbwindow.h"
+#include "game/g3d/g3dMath3D.h"
 
-/* g3d/g3dMath3D.cpp, by mangled C++ name; that unit has no header. */
-void __as__4vec4FRC4vec4(f32* dst, f32* src); /* vec4::operator= */
 
 /* Xbox PBPOSLIGHT, 0x50 bytes; the last 0x20 are Xbox vu_pos/vu_color, unused here */
 typedef struct PBPOSLIGHT {
