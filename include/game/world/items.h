@@ -423,7 +423,7 @@ void SetItem(Item *item, iteminst *inst, iteminfo *info, f32 *mat);
 void SetItemGeo(Item *item, void *header, char *name, u32 mbflags);
 int WeaponCheckItemCollision(Item *item, int pidx);
 void *add_arrow(int color, int on, int flip, f32 *pyr, f32 *pos, f32 *tmat);
-s32 did_generate(void *wobj, s32 checkEnemies);
+s32 OnWobj(void *wobj, s32 check_enemies);
 Item *find_closest_item(f32 *pos, f32 rad, s32 type, f32 *mindist, f32 *mindist2);
 void generate_single(Item *item, s32 algorithm, s32 must);
 void get_info_type(iteminfo *info, s32 *typep, s32 *subtypep, s32 *valuep, s32 *propertyp, char **desc);

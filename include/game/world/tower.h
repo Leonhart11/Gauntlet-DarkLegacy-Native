@@ -75,7 +75,7 @@ void sumnerUpdatePresence(void);
 s32 GetWorldOrder(s32 wld);
 s32 SumnerActive(void);
 void SumnerHintsDeActivate(s32 pidx);
-s32 SumnerAnimate(s32 wobj);
+s32 SumnerHintsActivate(s32 pidx);
 void SumnerEnd(void);
 void SumnerInit(void);
 

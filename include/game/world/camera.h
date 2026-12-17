@@ -190,7 +190,7 @@ void get_attn_pos(s32 num, f32 *pos);
 s32 MoveCam_event(s32 num);
 void MoveCam_satellite(s32 num);
 void adjust_position(f32 *pos);
-void calc_cam_pyr(s32 num, s32 resetDelta);
+void get_rotation_for_multiplayer(s32 num, s32 directly);
 void get_cam_wpos(s32 num);
 s32 adjust_radius(s32 num);
 void init_stage_info(void);

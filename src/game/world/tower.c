@@ -1575,7 +1575,7 @@ void SumnerHintsDeActivate(s32 pidx) {
     SumnerAnimNow = 1;
 }
 
-s32 SumnerAnimate(s32 wobj) {
+s32 SumnerHintsActivate(s32 pidx) {
     if (0.0 == SumnerHintTime) {
         sumner_anim_idx = 3;
         SumnerAnimNow = 1;
@@ -1585,7 +1585,7 @@ s32 SumnerAnimate(s32 wobj) {
     if (Time < SumnerHintTime) {
         return 0;
     }
-    HintMenu(wobj); /* r3 still holds wobj here; no instruction sets it */
+    HintMenu(pidx); /* r3 still holds pidx here; no instruction sets it */
     SumnerHintTime = 0.0f;
     return 1;
 }

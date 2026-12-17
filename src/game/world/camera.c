@@ -12,8 +12,9 @@
  * turn_wsel_cam(c_ptr, desty) (calc_wsel_pos is inlined); MoveCam_event and MoveCam_startstage
  * are the two int-returning level-intro steps; CameraSupervisor calls DiffRate(num, wpos);
  * adjust_position has the Xbox locals sum/scale; debug_camera_pos prints the camera state.
- * set_camera_mode and LockCameraCopy are inlined copies. Xbox statics with no GC body: fix_radius, calc_wsel_pos,
- * MoveCam_hstable/radius/pyr/forward/orbit/wpos, cam_orient_to, calc_cam_speed, and others.
+ * set_camera_mode and LockCameraCopy are inlined copies; calc_cam_speed, fix_radius and cam_orient_to are
+ * inlined into someone_will_be_off_screen (the PS2 build calls them there, in that order). Xbox statics with
+ * no GC body: calc_cam_pyr, calc_wsel_pos, MoveCam_hstable/radius/pyr/forward/orbit/wpos, and others.
  */
 #include "common.h"
 #include "game/world/items.h"
@@ -258,7 +259,7 @@ void MoveCam_satellite(s32 num);
 void ProcCamera(s32 num, s32 supervisor_on);
 void debug_camera_pos(void);
 void adjust_position(f32* pos);
-void calc_cam_pyr(s32 num, s32 resetDelta);
+void get_rotation_for_multiplayer(s32 num, s32 directly);
 void get_cam_wpos(s32 num);
 s32 adjust_radius(s32 num);
 void CopyCam(void *c1, void *c2);
@@ -520,19 +521,23 @@ void do_camera(void) {
         return;                                                               \
     } while (0)
 
-static inline void set_camera_mode(CameraStateView* state, s32 idx, s32 c, s32 a)
+static inline s32 set_camera_mode(CameraStateView* state, s32 num, s32 c, s32 a)
 {
-    Camera* cam = &state->cameras[idx];
+    Camera* cam = &state->cameras[num];
+    s32 changed = 0;
 
     if (cam->c_mode != c) {
         cam->pc_mode = cam->c_mode;
+        changed |= 1;
         cam->c_mode = (CAM_MODE)c;
     }
     if (a != cam->a_mode) {
         cam->pa_mode = cam->a_mode;
+        changed |= 2;
         cam->a_mode = (ATN_MODE)a;
     }
     cam->state = 0;
+    return changed;
 }
 
 /* Select the camera/attention modes required by the current game state. */
@@ -1198,24 +1203,6 @@ static inline void FollowGetScreenPos(Camera* cameras, s32 camIdx, f32* x, f32* 
     *y = pos[1];
 }
 
-static inline void set_camera_modeCopy(CameraStateView* state, s32 idx, s32 c, s32 a)
-{
-    Camera* cam = &state->cameras[idx];
-    s32 changed = 0;
-
-    if (cam->c_mode != c) {
-        cam->pc_mode = cam->c_mode;
-        changed |= 1;
-        cam->c_mode = (CAM_MODE)c;
-    }
-    if (a != cam->a_mode) {
-        cam->pa_mode = cam->a_mode;
-        changed |= 2;
-        cam->a_mode = (ATN_MODE)a;
-    }
-    cam->state = 0;
-}
-
 #define backup                   (&((CameraStateView*)state)->cameras[5])
 #define followPositions          ((f32 (*)[3])(state + offsetof(CameraStateView, reticle_pos[0])))
 
@@ -1319,7 +1306,7 @@ void StandardCamera(s32 num)
             cam->attn[1] = cam->wpos[1];
             cam->attn[2] = cam->wpos[2];
             cam->radius = 1.0f;
-            calc_cam_pyr(num, 1);
+            get_rotation_for_multiplayer(num, 1);
             get_cam_wpos(num);
             zeroValue = 0.0f;
             cam->vel[0] = zeroValue;
@@ -1344,7 +1331,7 @@ void StandardCamera(s32 num)
                 oldAttn[1] = cam->attn[1];
                 oldAttn[2] = cam->attn[2];
 
-                calc_cam_pyr(num, 1);
+                get_rotation_for_multiplayer(num, 1);
                 get_attn_pos(num, cam->attn);
                 zeroValue = 0.0f;
                 cam->delta[0] = zeroValue;
@@ -1429,7 +1416,7 @@ void StandardCamera(s32 num)
             break;
 
         default:
-            calc_cam_pyr(num, 1);
+            get_rotation_for_multiplayer(num, 1);
             if (gCameraTargetCount > 0) {
                 get_attn_pos(num, cam->attn);
             } else {
@@ -1447,7 +1434,7 @@ void StandardCamera(s32 num)
             cam->delta[0] = zeroValue;
             cam->delta[1] = zeroValue;
             cam->delta[2] = zeroValue;
-            calc_cam_pyr(num, 1);
+            get_rotation_for_multiplayer(num, 1);
             get_cam_wpos(num);
             zeroValue = 0.0f;
             cam->vel[0] = zeroValue;
@@ -1540,7 +1527,7 @@ void StandardCamera(s32 num)
     cam->attn[1] += cam->delta[1];
     cam->attn[2] += cam->delta[2];
 
-    calc_cam_pyr(num, 0);
+    get_rotation_for_multiplayer(num, 0);
     get_cam_wpos(num);
     zeroValue = 0.0f;
     cam->vel[0] = zeroValue;
@@ -1579,7 +1566,7 @@ void StandardCamera(s32 num)
             supervisor_pitch = savedPitch;
             supervisor_yaw = savedYaw;
         }
-        set_camera_modeCopy((CameraStateView*)state, 5, CAM_OFF,
+        set_camera_mode((CameraStateView*)state, 5, CAM_OFF,
                              ((CameraStateView*)state)->cameras[5].a_mode);
     }
 }
@@ -1836,7 +1823,7 @@ static inline f32 sqrtfCopy(f32 x) {
 
 static inline f64 speedRange(void) { return 24.5 - 16.0; }
 
-static inline void getSpeedLimits(void) {
+static inline void calc_cam_speed(void) {
     f64 t;
     if (cam_spd < 0.6) {
         trans_speed = 0.7 * vb_elapsed;
@@ -1855,40 +1842,40 @@ static inline void getSpeedLimits(void) {
     }
 }
 
-static inline void limitTarget(Camera *b) {
-    f32 d[3];
-    f32 k = b->radius;
-    d[0] = b->wpos[0] - b->attn[0];
-    d[1] = b->wpos[1] - b->attn[1];
-    d[2] = b->wpos[2] - b->attn[2];
-    SlowNormalVector(d);
-    b->wpos[0] = d[0] * k + b->attn[0];
-    b->wpos[1] = d[1] * k + b->attn[1];
-    b->wpos[2] = d[2] * k + b->attn[2];
+static inline void fix_radius(Camera *b) {
+    f32 tmpvec[3];
+    f32 rad = b->radius;
+    tmpvec[0] = b->wpos[0] - b->attn[0];
+    tmpvec[1] = b->wpos[1] - b->attn[1];
+    tmpvec[2] = b->wpos[2] - b->attn[2];
+    SlowNormalVector(tmpvec);
+    b->wpos[0] = tmpvec[0] * rad + b->attn[0];
+    b->wpos[1] = tmpvec[1] * rad + b->attn[1];
+    b->wpos[2] = tmpvec[2] * rad + b->attn[2];
 }
 
 static inline void resetView(void) {
     f32 saved = game_cam_pitch;
-    calc_cam_pyr(5, 0);
+    get_rotation_for_multiplayer(5, 0);
     game_cam_pitch = saved;
 }
 
-static inline void updateView(Camera *b) {
-    f32 d[3];
-    f32 from[3];
-    f32 to[3];
-    from[0] = b->wpos[0];
-    from[1] = b->wpos[1];
-    from[2] = b->wpos[2];
-    to[0] = b->attn[0];
-    to[1] = b->attn[1];
-    to[2] = b->attn[2];
+static inline void cam_orient_to(Camera *b) {
+    f32 look[3];
+    f32 wpos[3];
+    f32 attn[3];
+    wpos[0] = b->wpos[0];
+    wpos[1] = b->wpos[1];
+    wpos[2] = b->wpos[2];
+    attn[0] = b->attn[0];
+    attn[1] = b->attn[1];
+    attn[2] = b->attn[2];
     CameraSupervisor(5);
-    DoShake(from, to);
-    d[0] = to[0] - from[0];
-    d[1] = to[1] - from[1];
-    d[2] = to[2] - from[2];
-    LookInDirection(d, b->mat[0]);
+    DoShake(wpos, attn);
+    look[0] = attn[0] - wpos[0];
+    look[1] = attn[1] - wpos[1];
+    look[2] = attn[2] - wpos[2];
+    LookInDirection(look, b->mat[0]);
 }
 
 static inline void checkOnScreen(Player *p, f32 *mtx, s32 cam, s32 i, s32 *ret) {
@@ -1912,7 +1899,8 @@ static inline void checkOnScreen(Player *p, f32 *mtx, s32 cam, s32 i, s32 *ret) 
     }
 }
 
-static inline void shiftState(Camera *b, s32 mode) {
+/* Inlined copy of set_camera_mode(5, CAM_OFF, a) on the camera pointer (PS2 calls set_camera_mode here). */
+static inline void set_camera_modeCopy(Camera *b, s32 mode) {
     if (b->c_mode != 0) {
         b->pc_mode = (s32)b->c_mode;
         b->c_mode = 0;
@@ -1945,7 +1933,7 @@ s32 someone_will_be_off_screen(s32 me) {
     b->delta[1] = cur[1] - b->attn[1];
     b->delta[2] = cur[2] - b->attn[2];
     len = sqrtfCopy(b->delta[2] * b->delta[2] + (b->delta[0] * b->delta[0] + b->delta[1] * b->delta[1]));
-    getSpeedLimits();
+    calc_cam_speed();
     if (len >= trans_speed) {
         mx = ld_max;
         if (len > mx) len = mx;
@@ -1966,9 +1954,9 @@ s32 someone_will_be_off_screen(s32 me) {
     b->avel[1] = 0.0f;
     b->avel[2] = 0.0f;
     if (radius_changed != 0) {
-        limitTarget(b);
+        fix_radius(b);
     }
-    updateView(b);
+    cam_orient_to(b);
     ProcCamera(5, 0);
     if (menu_on == 0) {
         xyprintf(0x28, 9, "PRE CAM=(%3d,%3d,%3d)", (s32)b->wpos[0], (s32)b->wpos[1], (s32)b->wpos[2]);
@@ -1979,7 +1967,7 @@ s32 someone_will_be_off_screen(s32 me) {
             checkOnScreen(p, &((Camera *)(base + CAMERA_STATE_CAMERAS_OFF))[n].mat[0][0], n, i, &ret);
         }
     }
-    shiftState(b, ((CameraStateView *)base)->cameras[5].a_mode);
+    set_camera_modeCopy(b, ((CameraStateView *)base)->cameras[5].a_mode);
     if (b->radius < cam_max_rad || (b->radius < 80.0 && OnRotator != 0)) {
         ret = 0;
     }
@@ -2387,7 +2375,7 @@ void init_game_cam(s32 skip_initview)
     cam0->pyr[0] = game_cam_pitch;
     cam0->pyr[1] = supervisor_yaw;
   }
-  calc_cam_pyr(0, 1);
+  get_rotation_for_multiplayer(0, 1);
   get_cam_wpos(0);
   if (radius_changed != 0)
   {
@@ -3159,7 +3147,7 @@ static inline void MoveCamBy(Camera *e, f32 x, f32 y, f32 z) {
     e->attn[2] += z;
 }
 
-/* needs #pragma opt_propagation off: without it pitch_step multiplies into f0 and rounds into f1 instead of working in f1, and MoveCam_worldsel grows its frame from 72 to 80 bytes; reusing diff fixes pitch_step but shrinks calc_cam_pyr's frame, which inlines it ; no pragma-free source found */
+/* needs #pragma opt_propagation off: without it pitch_step multiplies into f0 and rounds into f1 instead of working in f1, and MoveCam_worldsel grows its frame from 72 to 80 bytes; reusing diff fixes pitch_step but shrinks get_rotation_for_multiplayer's frame, which inlines it ; no pragma-free source found */
 #pragma opt_propagation off
 static f32 pitch_step(f32 diff, f32 rate) {
     f32 step = 0.02 * diff;
@@ -4208,21 +4196,21 @@ void CameraNewPos(s32 tag) {
     gCameraTargetPositionCount = 0;
 }
 
-void calc_cam_pyr(s32 num, s32 resetDelta) {
+void get_rotation_for_multiplayer(s32 num, s32 directly) {
     Camera *cam = &gCameras[num];
     f32 target;
     f32 step;
     f32 d;
     f32 base;
-    f32 z1;
+    f32 cen_z;
     f32 scale;
-    f32 z0;
+    f32 len_z;
     f32 rate;
     f32 unused0[1];
     f32 diff;
 
     cam->pyr[2] = 0.0f;
-    if (resetDelta != 0) {
+    if (directly != 0) {
         cam->pyr_delta[0] = 0.0f;
         cam->pyr_delta[1] = 0.0f;
         cam->pyr_delta[2] = 0.0f;
@@ -4254,8 +4242,8 @@ void calc_cam_pyr(s32 num, s32 resetDelta) {
         if (gNumTransmitters == 0) {
             scale = gWorldInfo.worldsize[0];
             d = gWorldInfo.worldcenter[0];
-            z0 = gWorldInfo.worldsize[2];
-            z1 = gWorldInfo.worldcenter[2];
+            len_z = gWorldInfo.worldsize[2];
+            cen_z = gWorldInfo.worldcenter[2];
             switch (cam_dir) {
             default:
             case 0:
@@ -4265,12 +4253,12 @@ void calc_cam_pyr(s32 num, s32 resetDelta) {
                 d = d - cam->attn[0];
                 break;
             case 1:
-                scale = z0;
-                d = z1 - cam->attn[2];
+                scale = len_z;
+                d = cen_z - cam->attn[2];
                 break;
             case 3:
-                scale = z0;
-                d = cam->attn[2] - z1;
+                scale = len_z;
+                d = cam->attn[2] - cen_z;
                 break;
             }
             if (cam_wait != 0) {

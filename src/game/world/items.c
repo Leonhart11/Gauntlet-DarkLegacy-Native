@@ -60,7 +60,7 @@ s32 ItemVisible(Item *);
 s32 AddItemWobj(WorldObj *, s16, s32, s32, s32);
 void SetItemGeo(Item *, void *, char *, u32);
 void * add_arrow(int, int, int, f32 *, f32 *, f32 *);
-s32 did_generate(void *, s32);
+s32 OnWobj(void *, s32);
 void get_info_type(iteminfo *, s32 *, s32 *, s32 *, s32 *, char **);
 f32 print_closest_item(f32, f32 *, Item **);
 f32 DamageItem(Item *, f32, u32, s32);
@@ -2161,7 +2161,7 @@ Item* (AddItem)(s32 type, s32 subtype, char *desc, void *mat) {
     return ret;
 }
 
-s32 (did_generate)(void *wobj, s32 checkEnemies) {
+s32 (OnWobj)(void *wobj, s32 check_enemies) {
     Player *p;
     Enemy *q;
     s32 i;
@@ -2175,7 +2175,7 @@ s32 (did_generate)(void *wobj, s32 checkEnemies) {
             }
         }
     }
-    if (checkEnemies) {
+    if (check_enemies) {
         for (i = 0; i < NumEnemies; i++, q++) {
             if (q->state == 1 && (void *)q->floor_wobj == wobj) {
                 return 1;
@@ -2482,7 +2482,7 @@ void ProcessItemWobjs(void) {
         act = item_wobjs[i];
         state = act->triggerstate;
         prev = act->ptriggerstate;
-        n = did_generate(act, 1);
+        n = OnWobj(act, 1);
         pos[0] = act->nodeptr->mat[3][0];
         pos[1] = act->nodeptr->mat[3][1];
         pos[2] = act->nodeptr->mat[3][2];
@@ -3396,7 +3396,7 @@ void ProcessItems(void) {
                 }
             } else if (o->info->info.subtype == 1) {
                 if (t != NULL) {
-                    if (NumInGamePlayers > 1 && did_generate(t, 0)) {
+                    if (NumInGamePlayers > 1 && OnWobj(t, 0)) {
                         add_target(o->objgrp.worldmat[0]);
                         OnRotator = i;
                     } else {
@@ -5247,7 +5247,7 @@ s32 PlayerItemCollision(Player *pp, Item *item) {
 
             if (kind == 0xF0) {
                 if (item->playermask & 0xF) {
-                    if (!(item->playermask & 0x10) && SumnerAnimate(pp->index)) {
+                    if (!(item->playermask & 0x10) && SumnerHintsActivate(pp->index)) {
                         item->playermask |= 0x10;
                     }
                 } else {

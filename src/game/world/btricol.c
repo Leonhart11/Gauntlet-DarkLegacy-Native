@@ -28,68 +28,68 @@ void WorldVectorNorm(f32 *uvec, f32 *n, f32 bv0, f32 bv1, f32 bv2, f32 s);
 f32 fqdist(f32 x, f32 z);
 s32 TriLineCol(coltri *tri, f32 *col) {
     f32 pos[3];
-    f32 n[4];
-    f32 b[4];
-    f32 a[4];
-    f32 d[4];
+    f32 norm[4];
+    f32 tpB[4];
+    f32 tpA[4];
+    f32 tmp[4];
     f32 delta[2];
     f32 hit[3];
     f32 t, sum;
-    f32 x0, z0, x1, z1;
+    f32 x0, z0, v3x, v3z;
 
     pos[0] = tri->V1[0];
     pos[1] = tri->V1[1];
     pos[2] = tri->V1[2];
-    n[0] = tri->norm[0];
-    n[1] = tri->norm[1];
-    n[2] = tri->norm[2];
-    d[0] = TColLastP[4] - pos[0];
-    d[1] = TColLastP[5] - pos[1];
-    d[2] = TColLastP[6] - pos[2];
-    BodyVectorNorm(d, b, n, tri->scale);
-    if (b[1] < 0.0) {
+    norm[0] = tri->norm[0];
+    norm[1] = tri->norm[1];
+    norm[2] = tri->norm[2];
+    tmp[0] = TColLastP[4] - pos[0];
+    tmp[1] = TColLastP[5] - pos[1];
+    tmp[2] = TColLastP[6] - pos[2];
+    BodyVectorNorm(tmp, tpB, norm, tri->scale);
+    if (tpB[1] < 0.0) {
         return 0;
     }
-    d[0] = TColLastP[0] - pos[0];
-    d[1] = TColLastP[1] - pos[1];
-    d[2] = TColLastP[2] - pos[2];
-    BodyVectorNorm(d, a, n, tri->scale);
-    if (b[1] < a[1]) {
+    tmp[0] = TColLastP[0] - pos[0];
+    tmp[1] = TColLastP[1] - pos[1];
+    tmp[2] = TColLastP[2] - pos[2];
+    BodyVectorNorm(tmp, tpA, norm, tri->scale);
+    if (tpB[1] < tpA[1]) {
         return 0;
     }
-    if ((b[1] > 0.0 && a[1] > 0.0) || (b[1] < 0.0 && a[1] < 0.0)) {
+    if ((tpB[1] > 0.0 && tpA[1] > 0.0) || (tpB[1] < 0.0 && tpA[1] < 0.0)) {
         return 0;
     }
-    delta[0] = a[0] - b[0];
-    delta[1] = a[2] - b[2];
+    delta[0] = tpA[0] - tpB[0];
+    delta[1] = tpA[2] - tpB[2];
     if (fqdist(delta[0], delta[1]) > 0.01) {
-        sum = fabsf_inline(b[1]) + fabsf_inline(a[1]);
+        sum = fabsf_inline(tpB[1]) + fabsf_inline(tpA[1]);
         if (0.0f == sum) {
-            t = 1000.0 * fabsf_inline(b[1]);
+            t = 1000.0 * fabsf_inline(tpB[1]);
         } else {
-            t = fabsf_inline(b[1]) / sum;
+            t = fabsf_inline(tpB[1]) / sum;
         }
-        hit[0] = delta[0] * t + b[0];
-        hit[2] = delta[1] * t + b[2];
+        hit[0] = delta[0] * t + tpB[0];
+        hit[2] = delta[1] * t + tpB[2];
     } else {
-        hit[0] = b[0];
-        hit[2] = b[2];
+        hit[0] = tpB[0];
+        hit[2] = tpB[2];
     }
     x0 = 0.015625 * tri->v2x;
     z0 = 0.015625 * tri->v2z;
-    x1 = 0.015625 * tri->v3x;
-    z1 = 0.015625 * tri->v3z;
+    v3x = 0.015625 * tri->v3x;
+    v3z = 0.015625 * tri->v3z;
     if (x0 * hit[2] - z0 * hit[0] > 0.0) {
         return 0;
     }
-    if ((x1 - x0) * (hit[2] - z0) - (z1 - z0) * (hit[0] - x0) > 0.0) {
+    if ((v3x - x0) * (hit[2] - z0) - (v3z - z0) * (hit[0] - x0) > 0.0) {
         return 0;
     }
-    if (-x1 * (hit[2] - z1) - -z1 * (hit[0] - x1) > 0.0) {
+    if (-v3x * (hit[2] - v3z) - -v3z * (hit[0] - v3x) > 0.0) {
         return 0;
     }
     if (col != NULL) {
-        WorldVectorNorm(col, n, hit[0], 0.0f, hit[2], tri->scale);
+        WorldVectorNorm(col, norm, hit[0], 0.0f, hit[2], tri->scale);
         col[0] += pos[0];
         col[1] += pos[1];
         col[2] += pos[2];
@@ -101,17 +101,17 @@ void BodyVectorNorm(f32 *uvec, f32 *bodvec, f32 *n, f32 s);
 void WorldVectorNorm(f32 *uvec, f32 *n, f32 bv0, f32 bv1, f32 bv2, f32 s);
 f32 LineLineDist3D2D(f32 *l1A, f32 *l1B, f32 *col, f32 *l2A, f32 *l2B, s32 onplane);
 f32 BTriLineCol(coltri *tri, f32 *col, f32 rad) {
-    f32 r2;
+    f32 sqrad;
     f32 best;
     f32 ox;
     f32 oy;
     f32 oz;
     f32 px, pz;
-    f32 a, b;
+    f32 dx1, dz1;
     s32 inside;
-    f32 dir[10];
-    f32 p0[4];
-    f32 p1[4];
+    f32 norm[10];
+    f32 tpB[4];
+    f32 tpA[4];
     f32 d[4];
     f32 hit[4];
     f32 q2[5];
@@ -126,47 +126,47 @@ f32 BTriLineCol(coltri *tri, f32 *col, f32 rad) {
     oy = tri->V1[1];
     oz = tri->V1[2];
     lt = TColLastP;
-    dir[0] = tri->norm[0];
+    norm[0] = tri->norm[0];
     pz = px;
-    dir[1] = tri->norm[1];
+    norm[1] = tri->norm[1];
     best = px;
-    dir[2] = tri->norm[2];
+    norm[2] = tri->norm[2];
     d[0] = lt[4] - ox;
     d[1] = lt[5] - oy;
     d[2] = lt[6] - oz;
-    BodyVectorNorm(d, p0, dir, tri->scale);
-    if (p0[1] < 0.0) {
+    BodyVectorNorm(d, tpB, norm, tri->scale);
+    if (tpB[1] < 0.0) {
         return -1.0f;
     }
     d[0] = lt[0] - ox;
     d[1] = lt[1] - oy;
     d[2] = lt[2] - oz;
-    BodyVectorNorm(d, p1, dir, tri->scale);
-    if (p0[1] < p1[1]) {
+    BodyVectorNorm(d, tpA, norm, tri->scale);
+    if (tpB[1] < tpA[1]) {
         return -1.0f;
     }
-    r2 = rad * rad;
-    if ((p0[1] > 0.0 && p1[1] > 0.0) || (p0[1] < 0.0 && p1[1] < 0.0)) {
-        if ((p0[1] > rad && p1[1] > rad) || (p0[1] < -rad && p1[1] < -rad)) {
+    sqrad = rad * rad;
+    if ((tpB[1] > 0.0 && tpA[1] > 0.0) || (tpB[1] < 0.0 && tpA[1] < 0.0)) {
+        if ((tpB[1] > rad && tpA[1] > rad) || (tpB[1] < -rad && tpA[1] < -rad)) {
             return -1.0f;
         }
         inside = 0;
     } else {
         inside = 1;
-        a = p1[0] - p0[0];
-        b = p1[2] - p0[2];
-        if (fqdist(a, b) > 0.001) {
-            f32 s = fabsf_inline(p0[1]) + fabsf_inline(p1[1]);
+        dx1 = tpA[0] - tpB[0];
+        dz1 = tpA[2] - tpB[2];
+        if (fqdist(dx1, dz1) > 0.001) {
+            f32 s = fabsf_inline(tpB[1]) + fabsf_inline(tpA[1]);
             if (0.0 == s) {
                 inside = 0;
             } else {
-                f32 t = fabsf_inline(p0[1]) / s;
-                px = a * t + p0[0];
-                pz = b * t + p0[2];
+                f32 t = fabsf_inline(tpB[1]) / s;
+                px = dx1 * t + tpB[0];
+                pz = dz1 * t + tpB[2];
             }
         } else {
-            px = p0[0];
-            pz = p0[2];
+            px = tpB[0];
+            pz = tpB[2];
         }
     }
     q2[0] = 0.0f;
@@ -179,11 +179,11 @@ f32 BTriLineCol(coltri *tri, f32 *col, f32 rad) {
     if (inside) {
         s32 ok = 1;
         if (q1[0] * pz - q1[2] * px > 0.0) {
-            best = LineLineDist3D2D(p0, p1, hit, q2, q1, 1);
+            best = LineLineDist3D2D(tpB, tpA, hit, q2, q1, 1);
             ok = 0;
         }
         if ((q0[0] - q1[0]) * (pz - q1[2]) - (q0[2] - q1[2]) * (px - q1[0]) > 0.0) {
-            f32 t = LineLineDist3D2D(p0, p1, tmp, q1, q0, 1);
+            f32 t = LineLineDist3D2D(tpB, tpA, tmp, q1, q0, 1);
             if (ok || t < best) {
                 best = t;
                 hit[0] = tmp[0];
@@ -193,7 +193,7 @@ f32 BTriLineCol(coltri *tri, f32 *col, f32 rad) {
             ok = 0;
         }
         if (-q0[0] * (pz - q0[2]) - -q0[2] * (px - q0[0]) > 0.0) {
-            f32 t = LineLineDist3D2D(p0, p1, tmp, q2, q0, 1);
+            f32 t = LineLineDist3D2D(tpB, tpA, tmp, q2, q0, 1);
             if (ok || t < best) {
                 best = t;
                 hit[0] = tmp[0];
@@ -203,7 +203,7 @@ f32 BTriLineCol(coltri *tri, f32 *col, f32 rad) {
             ok = 0;
         }
         if (!ok) {
-            if (best > r2) {
+            if (best > sqrad) {
                 return -1.0f;
             }
         } else {
@@ -216,17 +216,17 @@ f32 BTriLineCol(coltri *tri, f32 *col, f32 rad) {
         s32 e0 = 1;
         s32 e1 = 1;
         f32 x0, z0, x1, z1;
-        if (fabsf_inline(p0[1]) < fabsf_inline(p1[1])) {
+        if (fabsf_inline(tpB[1]) < fabsf_inline(tpA[1])) {
             m = 1;
-        } else if (p0[1] == p1[1]) {
+        } else if (tpB[1] == tpA[1]) {
             m = 3;
         } else {
             m = 2;
         }
-        x0 = p0[0];
-        z0 = p0[2];
-        x1 = p1[0];
-        z1 = p1[2];
+        x0 = tpB[0];
+        z0 = tpB[2];
+        x1 = tpA[0];
+        z1 = tpA[2];
         if (q1[0] * z0 - q1[2] * x0 > 0.0) {
             e0 = 0;
             if (!(m & 2)) {
@@ -263,38 +263,38 @@ f32 BTriLineCol(coltri *tri, f32 *col, f32 rad) {
     chk:
         if (e0 && (m & 1)) {
             hit[0] = x0;
-            hit[1] = p0[1];
+            hit[1] = tpB[1];
             hit[2] = z0;
             hit[1] = 0.0f;
         } else if (e1 && (m & 2)) {
             hit[0] = x1;
-            hit[1] = p1[1];
+            hit[1] = tpA[1];
             hit[2] = z1;
             hit[1] = 0.0f;
         } else {
             f32 t;
-            best = LineLineDist3D2D(p0, p1, hit, q2, q1, 0);
-            t = LineLineDist3D2D(p0, p1, tmp2, q1, q0, 0);
+            best = LineLineDist3D2D(tpB, tpA, hit, q2, q1, 0);
+            t = LineLineDist3D2D(tpB, tpA, tmp2, q1, q0, 0);
             if (t < best) {
                 best = t;
                 hit[0] = tmp2[0];
                 hit[1] = tmp2[1];
                 hit[2] = tmp2[2];
             }
-            t = LineLineDist3D2D(p0, p1, tmp2, q2, q0, 0);
+            t = LineLineDist3D2D(tpB, tpA, tmp2, q2, q0, 0);
             if (t < best) {
                 best = t;
                 hit[0] = tmp2[0];
                 hit[1] = tmp2[1];
                 hit[2] = tmp2[2];
             }
-            if (best > r2) {
+            if (best > sqrad) {
                 return -1.0f;
             }
         }
     }
     if (col != NULL) {
-        WorldVectorNorm(col, dir, hit[0], hit[1], hit[2], tri->scale);
+        WorldVectorNorm(col, norm, hit[0], hit[1], hit[2], tri->scale);
         col[0] += ox;
         col[1] += oy;
         col[2] += oz;
