@@ -26,7 +26,8 @@ typedef struct MBBgLoadInfo {
     s32 time;
 } MBBgLoadInfo;
 
-/* Texture definition record, 0x24 bytes, binary searched by id. */
+/* Texture definition record (TEXDEF), 0x24 bytes, binary searched by Index
+ * (texidxcmp) or by name (texcmp). */
 typedef struct MBTexDef {
     char Name[30];
     s16 Index;

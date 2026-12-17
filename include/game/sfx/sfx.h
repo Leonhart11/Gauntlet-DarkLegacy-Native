@@ -10,41 +10,39 @@ extern "C" {
 #endif
 
 /*
- * SFX live-effect record and effect-definition tables for Gauntlet Dark Legacy.
+ * SFX live-effect record and effect-definition tables.
  *
- * Reconstructed from the Xbox debug PDB (research/xbox_symbols/misc.h):
+ * Types from the Xbox debug PDB (research/xbox_symbols/misc.h):
  *   struct effect       -> Effect        (Id=3298, Size=0xF0)
  *   struct EFFECTHEADER -> EffectHeader  (Id=3354, Size=0x0C)
  *   struct EFFECTINFO   -> (documented below; Id=3504, Size=0x28)
- *   enum   fx_type      (Id spanning 0..217, MAXEFFECTTYPES=218)
+ *   enum   fx_type      (0..217, MAXEFFECTTYPES=218)
  *   enum   DMG_TYPE
  *
- * Every field offset below was VERIFIED against the GameCube (GUNE5D) target
- * asm of the SFX.OBJ effect routines (ZeroEffect@0x800979D4,
- * FindEffectIdx@0x80097394, ChangeEffect, DeleteEffect, ProcessEffects):
- *   - stride is 0xF0  (ZeroEffect/FindEffectIdx: "mulli rX,rIdx,240")
- *   - node   @+0x14   (ChangeEffect: lwz r,20(effect))
- *   - atree  @+0x18   (ChangeEffect: lwz r,24(effect); deref .root at +0)
- *   - type   @+0x60   (FindEffectIdx: stw 0,96(effect) before DeleteEffect)
- *   - flags  @+0x64   (FindEffectIdx: lwz 0,100; andis. ...; ZeroEffect same)
- *   - endtime@+0x68   (FindEffectIdx: lfs f,104(effect) life compare)
- *   - vel[3]@+0x80, pyrvel[3]@+0x8c, colrad@+0x98, weight@+0xa0,
- *     dragx@+0xa4, dragz@+0xa8, fxhit@+0xbe, fxmorph@+0xc0, fxmorph2@+0xc2,
- *     hit_audio@+0xcc, wall_sound@+0xd0, streak@+0xd4, minendtime@+0x70,
- *     damagedelay@+0x7c, childfx@+0xe8  (all confirmed in ZeroEffect stores).
- * The GC layout matches the Xbox `struct effect` byte-for-byte. (The earlier
- * hand notes of node@+0x04 / flags@+0x54 / timer@+0x58 were off by 0x10 and
- * are superseded by the asm above.)
+ * GameCube offsets checked against the built code:
+ *   - stride 0xF0  (ZeroEffect/FindEffectIdx: mulli rX,rIdx,240)
+ *   - node   +0x14 (ChangeEffect: lwz 20(effect))
+ *   - atree  +0x18 (ChangeEffect: lwz 24(effect) loads atree.root, then derefs it)
+ *   - type   +0x60 (FindEffectIdx: stw 0,96(effect) before DeleteEffect)
+ *   - flags  +0x64 (FindEffectIdx: lwz 100 + andis.; ZeroEffect: lwz 100)
+ *   - endtime+0x68 (FindEffectIdx: lfs 104(effect) life compare)
+ *   - vel[3] +0x80, pyrvel[3] +0x8c, colrad +0x98, weight +0xa0, dragx +0xa4,
+ *     dragz +0xa8, fxhit +0xbe, fxmorph +0xc0, fxmorph2 +0xc2, hit_audio +0xcc,
+ *     wall_sound +0xd0, streak +0xd4, minendtime +0x70, damagedelay +0x7c,
+ *     childfx +0xe8 (all stored by ZeroEffect).
+ * The GC layout matches the Xbox `struct effect` byte for byte.
  *
- * Live effect array : Effects[64]   @ .bss 0x80285BB8  (64 * 0xF0 = 0x3C00)
- * Active-slot count : NumEffects    @ .sbss 0x80344BDC (high-water mark)
- * Effect def table  : EffectInfo[]  @ .bss 0x80285018  (0xBA0 = 248 * 0x0C,
- *                     entries are EffectHeader: [atreeheader*, zmod, alpha])
+ * Live effect array : Effects[64]    .bss  0x80285BB8 (64 * 0xF0 = 0x3C00)
+ * Active-slot count : NumEffects     .sbss 0x80344BDC (high-water mark:
+ *                     FindEffectIdx increments it when it takes slot NumEffects)
+ * Effect def table  : EffectInfo[218] .bss 0x80285018 (218 * 0x0C = 0xA38),
+ *                     followed by two s32[45] per-enemy fx tables (0x80285A50,
+ *                     0x80285B04) and then Effects; see sfx.c.
  */
 
 /* Shared engine types referenced only by pointer; defined by their own
  * subsystems. Forward declarations keep this header self-contained. */
-struct mbnode;      /* MB (model-behaviour) scene node */
+struct mbnode;      /* MB scene node                   */
 struct polyinst;    /* streak / poly instance          */
 struct item;        /* pickup item spawned by an effect */
 struct atreeheader; /* animation-tree header (def table) */
@@ -214,30 +212,30 @@ typedef struct Effect {
     atree atree;              /* 0x18 runtime animation tree (0x48)       */
     fx_type type;              /* 0x60 which effect kind (enum fx_type)   */
     s32 flags;                 /* 0x64 runtime state bits                 */
-    f32 endtime;               /* 0x68 life timer / death time            */
+    f32 endtime;               /* 0x68 end time (gClockTime units)        */
     f32 maxtime;               /* 0x6c total lifetime                     */
     f32 minendtime;            /* 0x70 earliest allowed end time          */
     f32 morphtime;             /* 0x74 time to morph into fxmorph         */
-    f32 webtime;               /* 0x78 web/link timer                     */
+    f32 webtime;               /* 0x78 sticky hold: on hit endtime = now + webtime */
     f32 damagedelay;           /* 0x7c delay before damage is applied     */
     f32 vel[3];                /* 0x80 linear velocity                    */
     f32 pyrvel[3];             /* 0x8c pitch/yaw/roll angular velocity    */
     f32 colrad;                /* 0x98 collision radius                   */
     f32 mindp;                 /* 0x9c min dot-product for facing tests   */
     f32 weight;                /* 0xa0 gravity weight                     */
-    f32 dragx;                 /* 0xa4 horizontal drag                    */
-    f32 dragz;                 /* 0xa8 vertical drag                      */
+    f32 dragx;                 /* 0xa4 drag subtracted from vel[0] (x)    */
+    f32 dragz;                 /* 0xa8 drag subtracted from vel[2] (z)    */
     f32 damage;                /* 0xac damage dealt on hit                */
-    f32 hitscale;              /* 0xb0 hit scaling factor                 */
+    f32 hitscale;              /* 0xb0 node scale set on hit              */
     DMG_TYPE damagetype;       /* 0xb4 damage class + modifier bitmask    */
     f32 damageradius;          /* 0xb8 splash/AoE radius                  */
-    s16 owner;                 /* 0xbc spawning entity index              */
+    s16 owner;                 /* 0xbc owner; Start* store player index + 1 */
     s16 fxhit;                 /* 0xbe fx spawned on hit (fx_type)        */
     s16 fxmorph;               /* 0xc0 fx to morph into                   */
     s16 fxmorph2;              /* 0xc2 second morph fx                    */
-    s16 hitcount;              /* 0xc4 remaining hits                     */
-    s16 debugcount;            /* 0xc6 debug counter                      */
-    f32 fxfade;                /* 0xc8 fade rate                          */
+    s16 hitcount;              /* 0xc4 hit counter (incremented per hit)  */
+    s16 debugcount;            /* 0xc6 not used by GC code               */
+    f32 fxfade;                /* 0xc8 fade-out time before endtime (s)   */
     s32 hit_audio;             /* 0xcc sound id played on hit             */
     s32 wall_sound;            /* 0xd0 sound id played on wall impact     */
     struct polyinst* streak;   /* 0xd4 trailing streak poly instance      */
@@ -247,18 +245,20 @@ typedef struct Effect {
     struct mbnode* targetnode; /* 0xe4 homing / attach target node        */
     s16 childfx;               /* 0xe8 child fx slot index (-1 = none)    */
     s16 id;                    /* 0xea unique effect id                   */
-    struct item* additem;      /* 0xec item to spawn on completion        */
+    struct item* additem;      /* 0xec item added at the fx position when it ends */
 } Effect; /* size 0xF0 */
 
 /*
- * Authoring/source effect-def struct (Xbox `struct EFFECTINFO`, 0x28 bytes):
- *   char desc[32];  int zmod;  int alpha;
- * The name string is resolved to an atree pointer at load time, producing the
- * runtime EffectHeader rows above; the GC EffectInfo[] global holds the
- * resolved EffectHeader form, so the source struct is documented here only.
+ * Effect definition source rows. The layout is Xbox `struct EFFECTINFO` (0x28:
+ * char desc[32]; int zmod; int alpha). InitEffects resolves each row's name with
+ * AtreeMatch into EffectInfo[i].atree and copies a/b into EffectInfo[i].zmod and
+ * .alpha, so a = zmod, b = alpha.
+ * This table is the Xbox .data object `EffectInfo`: SFX.OBJ .data runs fw_color,
+ * light_color, pclr_idx, mclr_idx, EffectInfo, and the GC .data from 0x80122088
+ * runs fw_color, light_color, pclr_idx, mclr_idx, gEffectTexDefs. So the GC names
+ * are swapped against the Xbox ones (the GC `EffectInfo` is the resolved table).
+ * The Xbox table is longer (0xF5C bytes to the next symbol; 80 rows here).
  */
-
-/* -- one gEffectTexDefs entry (texture name and two ids) -- */
 typedef struct EffectTexDef {
     char name[0x20];
     s32 a;
@@ -270,7 +270,7 @@ struct ThrowMagicFxVec;
 struct StreakUpdateEffect;
 struct ParentedNode;
 
-/* -- module globals (GC GUNE5D) -- */
+/* -- module globals -- */
 extern Effect Effects[64];              /* live effect pool */
 extern EffectHeader EffectInfo[218];    /* resolved effect definitions */
 extern EffectTexDef gEffectTexDefs[80];

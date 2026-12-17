@@ -8,7 +8,9 @@
 extern "C" {
 #endif
 
-/* Xbox AUXANIM.OBJ records (shell3D.pdb names). */
+/* Layouts of Xbox graphics.h types under other names: TEXMOD = `texmod` (0x58,
+ * same field names), OANIM = `objanim` (0x28: mbdesc, mbidx, nframes, startframe),
+ * OANIMHDR = `objanimheader` (8: oanims, numoanims). */
 typedef struct TEXMOD {
     /* 0x00 */ short atree;
     /* 0x02 */ short seqidx;
@@ -20,14 +22,14 @@ typedef struct TEXMOD {
     /* 0x4E */ short startframe;
     /* 0x50 */ int rate;
     /* 0x54 */ int frame;
-} TEXMOD; /* 0x58 */
+} TEXMOD; /* size 0x58 */
 
 typedef struct OANIM {
     /* 0x00 */ char name[0x20];
     /* 0x20 */ int tex;
     /* 0x24 */ short frames;
     /* 0x26 */ short start;
-} OANIM; /* 0x28 */
+} OANIM; /* size 0x28 */
 
 typedef struct OANIMHDR {
     /* 0x00 */ int oanims;

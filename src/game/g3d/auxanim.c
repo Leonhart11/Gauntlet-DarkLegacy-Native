@@ -1,4 +1,4 @@
-/* game/g3d/auxanim.c: 0x800183FC-0x80019090. From sabishii-bit's Gauntlet decomp (game/g3d/auxanim.c), names mapped to this project's symbols. */
+/* game/g3d/auxanim.c: 0x800183FC-0x80019090 (Xbox AUXANIM.OBJ). */
 #include "types.h"
 #include "game/g3d/auxanim.h"
 #include "game/ps2/ml_error.h"
@@ -8,17 +8,10 @@
 #include "game/mb/mb_tree.h"
 #include "game/game/clock.h"
 
-/* Gauntlet Dark Legacy texture-mod / object-animation subsystem.
- * Real function names are from the Xbox build's AUXANIM.OBJ (shell3D.pdb).
- * These animate special (scrolling / cycling) textures and object-attached
- * texture animation lists. */
-
-typedef struct SCROLL {
-    /* 0x00 */ float x0;
-    /* 0x04 */ float y0;
-    /* 0x08 */ float x1;
-    /* 0x0C */ float y1;
-} SCROLL; /* 0x10 */
+/* Texture-mod and object-animation subsystem: animates special (scrolling,
+ * cycling, fading) textures and object animation lists. Function and data names
+ * are the Xbox AUXANIM.OBJ ones; DoTexScrollSub, DoTexFadeSub and
+ * DoTexScroll2Sub have no GC body (inlined below). */
 
 /* view of MBRomTexture (game/mb/mb_struct.h): reads +0x08 both as s16 and
  * as u16, which MBRomTexture spells as one u16 field */
@@ -32,7 +25,8 @@ typedef struct ROMTEXTURE {
     } scrollIdx;
 } ROMTEXTURE;
 
-/* AUXANIM-local in PDB/PS2; GC bounds are five 0x58-byte records and two ints. */
+/* Xbox AUXANIM.OBJ data names. .bss 0x8023DE18 holds the five 0x58-byte records,
+ * .sbss 0x80344310 the two ints. */
 static TEXMOD special_texmods[5];
 static int special_texmod_num;
 static int texmod_scrollidx;
@@ -169,8 +163,9 @@ void InitTexMod(TEXMOD* tm, int texidx)
     }
 }
 
-/* PDB/PS2 identify this four-argument helper and fframe/nframes/mul locals.
- * GC uses the signed scroll index and the shared 16-byte UV records below. */
+/* Xbox DoTexScroll2Sub, inlined into DoTexModSub; writes gMBTexScroll[idx].
+ * The parameter list and local names are GUESS (no Xbox prototypes or locals in
+ * research/xbox_symbols). */
 static inline void DoTexScroll2Sub(TEXMOD* tm, int iframe, int idx, int V)
 {
     f32 fframe = (f32)(iframe - tm->startframe);
@@ -234,9 +229,8 @@ void DoTexModSub(TEXMOD* tm)
 }
 
 
-/* AUXANIM's symbols identify DoTexScrollSub and its scale/scroll outputs.
- * Finish CalcTexScroll before consuming scale; argument evaluation order
- * must not decide whether MBTreeSetUVScaleAdd sees the initialized value. */
+/* Xbox DoTexScrollSub, inlined into DoTexModSeqSub. CalcTexScroll runs as its
+ * own statement because it also writes `scale`, which the call below reads. */
 static inline void DoTexScrollSub(mbnode *node, TEXMOD* tm, int iframe,
                                   int idx, int V)
 {
@@ -253,11 +247,9 @@ static inline void DoTexScrollSub(mbnode *node, TEXMOD* tm, int iframe,
     }
 }
 
-/* AUXANIM's Xbox symbols identify this five-argument fade helper and its
- * fframe/nframes locals. Keep the GC node-handle interface used by this TU.
- * Both fade directions inline here; nframes becomes the normalized alpha.
- * PS2's caller passes seqidx, but the helper ignores idx and always recurses.
- * GC's inlined calls likewise pass 1 to MBTreeSetAlpha. */
+/* Xbox DoTexFadeSub, inlined into DoTexModSeqSub for both fade directions;
+ * nframes ends up as the alpha (0..255). idx (seqidx) is unused: MBTreeSetAlpha
+ * always gets 1. Parameter list and local names are GUESS (as above). */
 static inline void DoTexFadeSub(mbnode *node, TEXMOD* tm, int iframe,
                                 int idx, int fadeout)
 {
@@ -318,7 +310,7 @@ void DoTexModSeqSub(mbnode *ctx, TEXMOD* tm, int frame)
     }
 }
 
-/* needs #pragma opt_lifetimes off: without it CalcTexScroll splits t/d5 live ranges (t - lo leaves f1, d5 moves from f6 to f5) and reorders its float literals ; no pragma-free source found */
+/* needs #pragma opt_lifetimes off: without it CalcTexScroll splits t/d5 live ranges (t - lo leaves f1, d5 moves from f6 to f5) ; no pragma-free source found */
 #pragma opt_lifetimes off
 float CalcTexScroll(float t, float lo, float hi, int frame, float* out)
 {
@@ -418,9 +410,8 @@ void DoObjAnimation(OANIM* nodes, mbnode *ctx, int idx, int frame)
     }
 }
 
-/* GC reverses value-parameter bytes like the animation/model loaders. The
- * word result is a u32 object, not a potentially unaligned byte-array cast.
- * These are descriptive helper names; original GC names are not preserved. */
+/* Byte-swap helpers: InitOAnimList swaps the little-endian file data in place,
+ * like the other loaders. The names are descriptive (inlined; no symbol). */
 static inline u16 OAnimSwapHalf(u16 value)
 {
     u8* bytes = (u8*)&value;

@@ -1,4 +1,4 @@
-/* game/sfx/sfx.c: 0x800911c8-0x800988a4, merged from 61 single-function units. */
+/* game/sfx/sfx.c: 0x800911C8-0x800988A4 (Xbox SFX.OBJ). */
 #include "common.h"
 #include "game/ps2/ml_error.h"
 #include "game/mb/mb_util.h"
@@ -24,117 +24,29 @@
 #include "game/game/gamemain.h"
 #include "game/crt/vsprintf.h"
 #include "game/world/world.h"
-/* auto/text_80092FC0.c: SuicideExplosion from sabishii-bit's draft of SuicideExplosion (game/sfx/sfx.c): their file with the other functions removed, names mapped to this project's symbols. */
-/* sfx.c -- GCN SFX.OBJ (shell3D.pdb module .\Release\SFX.OBJ), NonMatching.
- *
+/*
  * The effects engine: the Effects[64] live-fx pool (stride 0xF0, see
  * include/game/sfx/sfx.h), the EffectInfo[218] def table, the Start* spawn
  * family, the SfxSet* property setters, the skin-FX flash system, the DmgFx*
- * collision-volume debug visualizers, and the per-frame driver ProcessEffects.
+ * collision-volume debug shapes, and the per-frame driver ProcessEffects.
  *
- * TU boundary evidence:
- *   .text      0x800911C8..0x800988A4 (select.c ends at 0x800911C8; the shop
- *              TU starts at 0x800988A4 with do_shop)
- *   extab      0x80006D00..0x80006EB0 (flush after select.c's claim)
- *   extabindex 0x8000ABD0..0x8000AE58 (contiguous entries 0x91210..0x986A0)
- *   sdata2     pool 0x80348058..~0x80348328 (shared constants: 0x80348060
- *              conversion magic + 0x80348068 zero referenced from both ends
- *              of the range -> single TU)
+ * Sections (splits.txt): .text 0x800911C8..0x800988A4 (select.c before, shop.c
+ * after), extab 0x80006D00..0x80006EB0, extabindex 0x8000ABD0..0x8000AE58,
+ * .rodata 0x80114790.., .data 0x80122088.., .bss 0x80285018..0x802897D0,
+ * .sdata2 0x80348058..0x803482F8.
  *
- * GC emits the file roughly in REVERSE of the Xbox source order with local
- * moves (skin-FX + DmgFx first, Start* family, StartFXSub/Tree, then
- * ProcessEffects and the management/init code) -- names below are mapped
- * BEHAVIORALLY (Ghidra decompile vs the PDB roster), not by position.
+ * The GC function order is the reverse of the Xbox SFX.OBJ order with whole
+ * blocks moved: the skin-FX/DmgFx/SfxSetLight block comes first, the AddHitCol
+ * block follows the SfxSet* setters, StartFXMat and ProcessEffects follow
+ * StartFXTree, and FindEffectIdx/ChangeEffect/DeleteEffect sit among the
+ * pool-management functions. Xbox SFX.OBJ functions with no GC body:
+ * InitEffect, SfxSetWebHit, SfxSetFade, StartFXLoop, StartFirework,
+ * DmgFxNodeAdd, DmgFxUpdate (see the note at DmgFxUpdate).
  *
- * NOTE: BATCH-5 had placed the name StartFXMat on 0x800911C8 (TU-start
- * position guess). Decompile shows 0x800911C8 packs the 6-float skin-FX
- * record used by CritterDoSfx/PlayerKnockback (= SetSkinFX), while
- * 0x800948E8 starts an effect from a matrix (StartFXSub + CopyMat3)
- * = the real StartFXMat. symbols.txt updated accordingly.
- *
- * Function map (GCN addr -> shell3D name; confidence):
- *   0x800911C8 SetSkinFX          (G) pack skinfx {frames,-rate,rate,base,loops,999} [high] BODY
- *   0x80091210 ProcessSkinFX      (G) advance skinfx timer (CritterUpdateSkinfx)     [high] BODY
- *   0x800912B4 DoProcessSkinFX    (G) apply skinfx frame+alpha to a node             [high] BODY
- *   0x800913A0 DmgFxConeAdd       (G) new "COLCYL" debug node                        [med]
- *   0x80091488 DmgFxCircleAdd     (G) new "COLCIR" debug node                        [med]
- *   0x80091570 DmgFxConeUpdate    (G) -> DmgFxNodeUpdate(n, r, h)                    [med]  BODY
- *   0x80091590 DmgFxCircleUpdate  (G) -> DmgFxNodeUpdate(n, r, r)                    [med]  BODY
- *   0x800915BC DmgFxNodeUpdate    (G) scale debug node (parent-chain compensated)    [high] BODY (parked: 6-insn order residual)
- *   0x80091700 DmgFxAdd           (G) dmgdebug node: COLCIR sphere or COLARC fan
- *                                     (arcs = (int)(acosf(mindp)*180/pi/15))         [high]
- *   0x800918AC SfxSetLight        (G) lightrad + lightcolor (default gOneVector)     [high] BODY
- *   0x8009190C StartHealFx            typed spawn from matrix (attract caller)      [high] BODY (parked: sched tie 12)
- *   0x8009198C StartDeathFX       (G) FX_DEATH_HEALTH/EXP + reparent + minendtime   [high] BODY (parked: 1-insn fold)
- *   0x80091AC0 StartGenHitFx            per-enemy hit/death fx via page tables        [high] BODY (parked: assoc tie 6)
- *   0x80091B98 StartEnemyDeathFX  (G) FX_ENEDEATH1 + launch vel + morph->ENEDEATH2  [high]
- *   0x80091D50 StartEnemyAtkFX    (G) FX_ENEATK1+n                                  [high] BODY (parked: renum)
- *   0x80091E34 StartGenFX         (G) FX_GENFX1..3 (n=1..3)                         [high] BODY (parked: renum)
- *   0x80091F34 StartGemFX            Start* (gem family?)
- *   0x800920E0 StartBagFX            Start* + Random + atan2 (firework-like)
- *   0x800922A0 StartEnterFX       (G) FX_ENTER, flb 0x80880                         [high] BODY (parked: renum)
- *   0x8009233C StartBlockFX       (G) FX_BLOCK + per-class frame + player reparent  [high] BODY (parked: 1-insn fold)
- *   0x80092464 StartComboFX       (G) combo sphere/color pair + class light color   [high]
- *   0x800926BC StartLevelUpFX     (G) FX_LEVELUP_* via color table 0x80122E60       [high] BODY (parked: renum)
- *   0x80092794 StartShieldFX            Start* via Sub + launch helper SfxSetPhysics
- *   0x800929C8 StartMagicHealFX   (G) FX_MAGICHEAL + scale/32 clamp                 [high] BODY (parked: renum)
- *   0x80092AC0 StartMagicPlayerFX (G) FX_START_MAGIC, flb 0x880                     [high] BODY (parked: renum)
- *   0x80092B58 StartThrowMagicFX            Start* + atan2
- *   0x80092DF4 StartMagicFX            Start* via Sub + SfxSetPhysics
- *   0x80092FC0 SuicideExplosion   (G) big multi-part explosion (enemy.c caller)      [med-high]
- *   0x800933BC StartExplosion     (G) largest Start*: MBPsysFlame + debris + Random  [high]
- *   0x80093918 StartFamiliarFireBall            Start* + gPlayerRecords + atan2 (shield-like)
- *   0x80093B04 StartFXNoLoop            plain typed spawn (~StartFXNoLoop)            [high] BODY (parked: renum)
- *   0x80093BC0 StartFXMissile            Start* + atan2
- *   0x80093D08 SfxSetHitTarget    (G) targetnode + speed, flags|=0x40000000          [high] BODY
- *   0x80093D38 SfxSetOwner        (G) owner s16                                      [high] BODY
- *   0x80093D5C SfxSetMorph        (G) fxmorph/fxmorph2 + morphtime, flags|=0x4000    [high] BODY
- *   0x80093D98 SfxSetStreak            streak attach (MBNewPoly+SetColorAlpha) ~SfxSetStreak
- *   0x80093E50 SfxSetPhysics            launch-velocity helper (atan2 + node yaw)
- *   0x80093F30 SfxSetDamage       (G) damage/radius/delay/type/owner                 [high] BODY
- *   0x80093F74 SfxSetHit          (G) fxhit + hit_audio + wall_sound                 [high] BODY
- *   0x80093FA0 SfxSetMat          (G) CopyMat3 into node + pos                       [high] BODY
- *   0x80094020 SfxSetParent       (G) reparent node, show atree root                 [high] BODY
- *   0x80094080 AddWallHitCol            Start* + sounds_evt call (AudioEffect)
- *   0x80094164 AddPlayerHitCol            Start* (big)
- *   0x80094440 AddItemHitCol            Start* w/ string-name def lookup (0x80122DAC)
- *   0x800945D0 AddEnemyHitCol            Start* (big, CopyMat3)
- *   0x80094868 ScaleFX            (G) node flags|=8 + scale[3]                       [high] BODY
- *   0x800948E8 StartFXMat         (G) StartFXSub(type, mat+12, 0, 0x800) + CopyMat3  [high] BODY
- *   0x80094954 StartFXSub         (G) EffectInfo[type] -> StartFXTree + zmod/alpha   [high] BODY
- *   0x80094A04 StartFXTree        (G) core spawn: FindEffectIdx + atree build        [high] BODY
- *   0x80094BE0 ProcessEffects     (G) 0x2414 giant per-frame driver                        doc-only
- *   0x80096FF4 SfxSkipItem        (L) item-vs-effect skip policy switch(def->type)   [high] BODY
- *   0x8009716C UpdateFXStreak     (L) streak poly update                        [high] BODY (parked: quad sched tie)
- *   0x80097394 FindEffectIdx      (L) oldest-slot allocator                          [high] BODY
- *   0x80097474 SfxGetNode         (G) Effects[i].node                                [high] BODY
- *   0x8009748C PlaceEffectOnFloor (G) floor probe + snap matrix                      [high] BODY
- *   0x80097540 ChangeEffect       (G) swap live fx to a new def                      [high] BODY
- *   0x80097644 SfxDeleteParented  (G) delete fx parented under a node                [high] BODY
- *   0x800976C0 SfxDeleteParentedSub (L) recursive child/sibling walk                 [high] BODY
- *   0x80097790 DeleteEffect       (G) full teardown (msgPost, atree, childfx)   [high] BODY
- *   0x800979D4 ZeroEffect         (L) reset dynamics fields of a slot                [high] BODY
- *   0x80097AA4 InitEffects        (G) 0xBAC: parse fx defs, resolve atrees                 doc-only
- *   0x80098650 ClearCustomEffect  (G) EffectInfo[type].atree = 0                     [high] BODY
- *   0x8009867C InitCustomEffect   (G) -> InitCustomEffectSub(..., 1)                 [high] BODY
- *   0x800986A0 InitCustomEffectSub(L) register a custom fx def                  [high] BODY
- *
- * Xbox SFX.OBJ functions with no separate GC body (inlined or dropped):
- *   InitEffect, DmgFxNodeAdd (inlined into both Add twins), DmgFxUpdate,
- *   StartFXLoop/StartFXNoLoop/StartFXMissile (likely among the unnamed
- *   fn_ Start* bodies above -- kept fn_ until behaviorally pinned).
- *
- * Data:
- *   Effects[64]    .bss  0x80285BB8   live pool (sfx.h verified)
- *   EffectInfo[218].bss  0x80285018   resolved def table (EffectHeader[218])
- *   NumEffects     .sbss 0x80344BDC   pool high-water mark
- *   gOneVector     .data 0x80127D10   {1,1,1,0} default SfxSetLight color (ml_fmath
- *                  unit-scale vector; Xbox light_color is the 7x3 table at 0x801220A0)
- *   gIdentityMatrix   .data              4x4 identity matrix (MB lib, shared)
- *   gFrameTicks   .sbss              integer frame delta (shared w/ camera.c etc)
- *   gChromeGoldTex/gChromeSilverTex .sbss          skinfx special frame-base values (InitEffects)
- *   "COLCYL"/"COLCIR"/"COLARC"        debug object names in the sdata2 pool
- *   "Bad Effect type: %d" 0x80114790  StartFXSub/Start* error format
+ * Data: light_color (7x3) 0x801220A0 follows fw_color 0x80122088; gOneVector
+ * (ml_fmath.c, {1,1,1,0}) is SfxSetLight's default colour; "COLCYL", "COLCIR",
+ * "COLARC" are the DmgFx object names in .sdata2; "Bad Effect type: %d" opens
+ * .rodata (0x80114790).
  */
 
 #include "game/sfx/sfx.h"
@@ -145,16 +57,16 @@
 #endif
 
 
-/* def record hanging off the inline atree's animinfo (frame counts) */
+/* prefix of Xbox atreeseq (0x30), reached through animinfo.seqheader */
 struct fxanimdef {
     /* 0x00 */ u8 _00[32];
     /* 0x20 */ s16 nframes;
     /* 0x22 */ s16 rate;
 };
 
-/* The first sequence in an effect definition supplies the expansion time for
- * ordinary hit effects.  This is the Xbox/retail atree-header prefix; the
- * complete resource owns more fields after the sequence pointer. */
+/* Prefixes of Xbox atreeseq (0x30) and atreeheader (0x38, seq at +0).
+ * ProcessEffects reads numframes of the fxhit definition's first sequence to
+ * size the hit radius of ordinary hit effects. */
 struct fxatreeseq {
     /* 0x00 */ char name[32];
     /* 0x20 */ s16 numframes;
@@ -164,7 +76,7 @@ struct fxatreeheader {
     /* 0x00 */ struct fxatreeseq* seq;
 };
 
-/* animinfo view of Effect.atree+4 (StartFXTree play-state fields) */
+/* view of Effect.atree.animinfo (ProcessEffects); oneshot is Xbox animinfo.repeat */
 struct fxanim {
     /* 0x00 */ struct fxanimdef* def; /* = Effect+0x1C */
     /* 0x04 */ u8 _04[48];
@@ -172,56 +84,36 @@ struct fxanim {
     /* 0x36 */ s16 _36;
 };
 
-/* Some functions address the live pool THROUGH the def table (the original
- * emits EffectInfo+0xBA0-anchored code there): EffectInfo[248] is directly
- * followed by Effects[] in .bss, and those functions treat the pair as one
- * page struct. */
+/* Some functions address the live pool through the def table (the original
+ * code addresses Effects as EffectInfo+0xBA0): EffectInfo[218] and the two
+ * s32[45] per-enemy tables after it fill 0xBA0 bytes = 248 EffectHeader rows,
+ * and Effects follows them in .bss. */
 typedef struct EffectPage {
     EffectHeader info[248]; /* == EffectInfo            */
     Effect fx[64];          /* == Effects (at +0xBA0)   */
 } EffectPage;
 
-/* Authoring row consumed by InitEffects before it becomes EffectHeader. */
-#define EFFECTS_POOL ((Effect*)&EffectInfo[248])
-
-/* view of the fx .bss page with the per-enemy fx-type tables that sit
- * between the 218 def rows and the live pool (the original addresses both
- * tables and the pool as EffectInfo-relative field offsets) */
-typedef struct EnemyFxPage {
-    EffectHeader info[218]; /* 0x000                  */
-    s32 deathfx[45];        /* +0xA38 (2616) per-enemy death fx type */
-    s32 hitfx[45];          /* +0xAEC (2796) per-enemy hit fx type   */
-    Effect fx[64];          /* +0xBA0 == Effects      */
-} EnemyFxPage;
-#define EFFECT_HEADER_OFFSET(kind, member) \
-    ((kind) * sizeof(EffectHeader) + offsetof(EffectHeader, member))
-/* per-element form that keeps EffectInfo+idx*240 as the CSE base so the
- * +0xBA0 pool offset folds into each store displacement (target shape) */
-#define EFFECTS_POOL_AT(i) ((Effect*)((u8*)EffectInfo + (i) * 240 + 2976))
-/* fully-flat scalar view: keeps every +0xBA0-based constant inside the store
- * displacement (no CSE of the +2976 term) */
 
 /* Effect.atree is stored inline (0x48 bytes); root anode* is its first word */
 #define ATREE_ROOT(e) ((e)->atree.root)
 
-/* the TU's .bss: defined here, laid out by first reference */
-/* .bss objects are laid out by mwcc in REVERSE declaration order, so declare them
- * from the highest address down: the .o then has the real 0x80285018.. layout
- * (EffectInfo, death/hit tables, Effects pool at EffectInfo+0xBA0, gDeathFx) */
+/* The TU's .bss. MWCC lays it out in order of first reference, not of
+ * declaration: the (void) references at the top of SetSkinFX give the real
+ * 0x80285018.. order (EffectInfo, the two per-enemy tables, Effects); gDeathFx
+ * ends up last either way. */
 s32 gDeathFx[6];
 Effect Effects[64];                     /* 0x80285BB8 */
-s32 lbl_80285B04[45];                   /* per-enemy hit fx type */
-s32 lbl_80285A50[45];                   /* per-enemy death fx type */
+s32 lbl_80285B04[45];                   /* per-wad "GENHIT" custom fx type (InitEffects) */
+s32 lbl_80285A50[45];                   /* per-wad "GENDIE" custom fx type (InitEffects) */
 EffectHeader EffectInfo[218];           /* 0x80285018 */
 /* ps2/ml_fmath.c, here and below: not via game/ps2/ml_fmath.h, because this file needs
  * its own Round, WYawMat3 and WPitchMat3 (see the notes there). */
 extern f32 gOneVector[4];                     /* 0x80127D10 */
-extern f32 gIdentityMatrix[16];                   /* identity matrix */
+extern f32 gIdentityMatrix[16];
 
 /* ps2/ml_fmath.c; see the note at gOneVector. */
-extern f32 NormalVector(f32* v);                                      /* normalize, ret len */
+extern f32 NormalVector(f32* v); /* normalizes v in place, returns its length */
 
-/* forward decls (GC address order puts users first) */
 /* ps2/ml_fmath.c; see the note at gOneVector. */
 void CopyMat3(void *src, void *dst);
 void CopyMat4(void *src, void *dst);
@@ -231,8 +123,9 @@ void YawMat3(void *mat, f32 ang);
 extern f32 gYAxis[3];
 extern f32 gZAxis[3];
 extern f32 gNegZAxis[3];
-/* .data (0x80122088..): PDB names fw_color, light_color, pclr_idx, mclr_idx, EffectInfo, pyrvel */
-/* combo/magic FX definition page */
+/* .data from 0x80122088. Xbox SFX.OBJ .data opens with fw_color, light_color,
+ * pclr_idx, mclr_idx, EffectInfo in this order; gEffectTexDefs stands where
+ * Xbox EffectInfo does (see sfx.h). */
 s32 fw_color[6] = { 0xFFFF0000, 0xFF00FF00, 0xFF0000FF, 0xFFFFFF00, 0xFFFF00FF, 0xFF00FFFF };
 f32 light_color[7][3] = {
     { 2.0f, 0.0f, 0.0f },
@@ -327,9 +220,9 @@ EffectTexDef gEffectTexDefs[80] = {
     { "GETGARG", 0xFFFFFE00, 0 },
     { "GETRUNE", 0xFFFFFE00, 0 },
 };
-s32 gWallHitFx[5] = { 1, 10, 13, 16, 19 }; /* fx type by index */
-s32 gItemHitFx[5] = { 2, 11, 14, 17, 20 }; /* fx type table A by index */
-s32 gItemHitFxAlt[5] = { 3, 12, 15, 18, 21 }; /* fx type table B by index */
+s32 gWallHitFx[5] = { 1, 10, 13, 16, 19 }; /* FX_*HIT by damage class (damagetype & 0xF) */
+s32 gItemHitFx[5] = { 2, 11, 14, 17, 20 }; /* FX_*DMG by damage class (AddItemHitCol) */
+s32 gItemHitFxAlt[5] = { 3, 12, 15, 18, 21 }; /* FX_*DIE by damage class (AddItemHitCol, arg2 != 0) */
 s32 lbl_80122DD4[5] = { 4, 11, 14, 17, 20 };
 s32 lbl_80122DE8[5] = { 5, 12, 15, 18, 21 };
 s32 lbl_80122DFC[5] = { 84, 11, 14, 17, 20 };
@@ -337,7 +230,7 @@ s32 lbl_80122E10[5] = { 85, 12, 15, 18, 21 };
 s32 lbl_80122E24[5] = { 35, 35, 36, 37, 38 };
 s32 lbl_80122E38[5] = { 43, 43, 44, 45, 46 };
 s32 lbl_80122E4C[5] = { 39, 39, 40, 41, 42 };
-s32 gLevelUpFx[4] = { 57, 58, 59, 60 }; /* levelup fx type by player color */
+s32 gLevelUpFx[4] = { 57, 58, 59, 60 }; /* FX_LEVELUP_* by Player.class_id */
 s32 lbl_80122E70[5] = { 62, 63, 64, 65, 61 };
 s32 lbl_80122E84[5] = { 0, 0, 0, 0, 17 };
 f32 lbl_80122E98[3] = { 31.415926f, 0.0f, 0.0f };
@@ -366,12 +259,12 @@ s32 InitCustomEffectSub(void *hdr, char *name, s32 zmod, s32 alpha, s32 err);
 s32 FindEffectIdx(void);
 void ZeroEffect(s32 idx);
 
-/* Functions from 0x800911C8 to 0x80091210, found by decomp-toolkit. */
 #include "common.h"
 
 void SetSkinFX(skinfx *fx, s32 texidx, s32 nframes, s32 repeat, f32 rate) {
-    /* discarded references: without them InitEffects, ProcessEffects and two more functions
-     * change (they set the order of this file's small-data accesses) */
+    /* discarded references: they fix the .bss order (see the definitions);
+     * without them Effects is placed first and StartMagicHealFX, StartExplosion,
+     * ProcessEffects and InitEffects change */
     (void)EffectInfo;
     (void)lbl_80285A50;
     (void)lbl_80285B04;
@@ -549,7 +442,7 @@ static inline void nodeGetParentScale(mbnode *obj, f32 *x, f32 *y, f32 *z) {
 #define gIdentityMatrix ((u8 *)gIdentityMatrix)
 /* needs #pragma optimize_for_size on: without it DmgFxNodeUpdate saves f30-f31 with inline stfd/lfd instead of calling _savefpr/_restfpr ; no pragma-free source found */
 #pragma optimize_for_size on
-/* obj is an mbnode; dividing scale[] through the type changes the code. */
+/* obj is an mbnode; dividing scale[] through the type adds 3 instructions. */
 void DmgFxNodeUpdate(u8 *obj, s32 flag, f32 a, f32 b, f32 c, f32 d) {
     f32 sx;
     f32 sy;
@@ -580,10 +473,11 @@ void DmgFxNodeUpdate(u8 *obj, s32 flag, f32 a, f32 b, f32 c, f32 d) {
 #undef gIdentityMatrix
 #pragma pop
 
-/* DmgFxUpdate (PDB: SFX.OBJ, 0x5D bytes on Xbox): static in the original, only
- * ever inlined into ProcessEffects, so the GameCube DOL has no body for it (the
- * linker strips this copy). It is compiled here, between DmgFxNodeUpdate and
- * DmgFxAdd, which is where its -1.0 / 0.5 constants sit in the .sdata2 pool. */
+/* DmgFxUpdate (Xbox SFX.OBJ, global, 0x5D bytes). The GameCube DOL has no body
+ * for it; ProcessEffects has the same code inline. This uncalled copy is
+ * compiled here (the linker strips it) because its -1.0 / 0.5 constants must
+ * enter the .sdata2 pool between DmgFxNodeUpdate's and DmgFxAdd's: deleting it
+ * changes the data. */
 static void DmgFxUpdate(Effect *e, f32 radius)
 {
     if (e->dmgdebug != NULL && (e->flags & 0x20)) {
@@ -651,7 +545,6 @@ void DmgFxAdd(s32 arg0) {
 #undef Effects
 #pragma pop
 
-/* Functions from 0x800918AC to 0x8009190C, found by decomp-toolkit. */
 #include "common.h"
 typedef struct Vec3 {
     f32 x;
@@ -904,13 +797,14 @@ static inline void SetEnemyDeathParams_91B98(u8 *base, s32 idx, s32 tf) {
     }
 }
 
-/* needs #pragma opt_propagation off: without it StartEnemyDeathFX grows its frame from 56 to 64 bytes, stores the 88 with stwx, and addresses the effect fields from the pool base (3104(r29)...) instead of from the effect pointer ; no pragma-free source found */
+/* needs #pragma opt_propagation off: without it StartEnemyDeathFX grows its frame from 56 to 64 bytes, stores the 88 with stwx, swaps r30/r31 and comes out 4 instructions shorter (110 -> 106) ; no pragma-free source found */
 #pragma opt_propagation off
 s32 StartEnemyDeathFX(f32 *mtx) {
     u8 *base = (u8 *)&EffectInfo;
     s32 idx;
     f32 *ep;
-    u8 *q = base + 1056; /* &EffectInfo[88]; typed, it takes other registers */
+    EffectHeader *q = (EffectHeader *)base + 88;
+    u8 *slot;
     u8 *fxp;
     s32 off;
     s32 node;
@@ -922,19 +816,19 @@ s32 StartEnemyDeathFX(f32 *mtx) {
     ep = mtx;
     flags = 0x8C01;
     idx = -1;
-    if (*(void **)q == 0) {
+    if (q->atree == 0) {
         goto done;
     }
     idx = -1;
-    if (*(void **)q != 0 &&
-        (idx = StartFXTree((void *)(*(u32 *)q), ep + 12, flags, 0x20800, 0.0f)) >= 0) {
+    if (q->atree != 0 &&
+        (idx = StartFXTree((void *)q->atree, ep + 12, flags, 0x20800, 0.0f)) >= 0) {
         off = idx * 240;
         fxp = base;
         fxp += off;
-        /* Effects[idx].node; typed, the code changes */
+        /* Effects[idx].node; typed, the code changes (same length) */
         node = *(s32 *)(fxp += 2996);
-        MBTreeSetZsortAdd((void *)node, *(s32 *)(q + 4), 1);
-        MBTreeSetAlpha((void *)(*(s32 *)fxp), *(s32 *)(q + 8), 1);
+        MBTreeSetZsortAdd((void *)node, q->zmod, 1);
+        MBTreeSetAlpha((void *)(*(s32 *)fxp), q->alpha, 1);
         fxp = base + off;
         ((Effect *)(fxp + 2976))->type = 88;
     }
@@ -943,9 +837,9 @@ s32 StartEnemyDeathFX(f32 *mtx) {
     v[4] = (f32)(20.0 * ep[10]);
     if (idx >= 0) {
         Effect *e;
-        q = base + idx * 240;
-        q += 2976;
-        e = (Effect *)q;
+        slot = base + idx * 240;
+        slot += 2976;
+        e = (Effect *)slot;
         yaw = vp[2];
         yaw = atan2(vp[0], yaw);
         e->vel[0] = vp[0];
@@ -1125,15 +1019,6 @@ typedef struct {
     u8 padD4[0xEC - 0xD4];
     s32 additem;
 } BagFxEffect;
-
-typedef struct {
-    u8 pad0[0x330];
-    s32 fx44_atree; /* EffectInfo[0x44] */
-    s32 fx44_zmod;
-    s32 fx44_alpha;
-    u8 pad33C[0xBA0 - 0x33C];
-    BagFxEffect entries[1];
-} BagFxPoolAlt;
 
 #define EffectInfo ((u8 *)EffectInfo)
 #define gYAxis (*(BagFxVec *)gYAxis)
@@ -1957,7 +1842,7 @@ static inline void SfxSetLight_ThrowMagic(ThrowMagicFxPool *data, s32 idx, Throw
     }
 }
 
-/* needs #pragma optimize_for_size on: without it StartThrowMagicFX saves f28-f31 with inline stfd/lfd instead of calling _savefpr/_restfpr (191 -> 193 instructions) ; no pragma-free source found */
+/* needs #pragma optimize_for_size on: without it StartThrowMagicFX saves f28-f31 with inline stfd/lfd instead of calling _savefpr/_restfpr (167 -> 171 instructions) ; no pragma-free source found */
 #pragma optimize_for_size on
 s32 StartThrowMagicFX(f32 *src, ThrowMagicFxVec *pos, u32 flags, s32 arg3, s32 arg4, f32 vol, f32 arg6, f32 arg7) {
     ThrowMagicFxColorTable *tbl = &fw_color;
@@ -2107,9 +1992,7 @@ s32 StartMagicFX(f32 *origin, s32 flags, s32 arg2, f32 arg3, f32 arg4) {
 #pragma pop
 
 
-/* 0x80091B98 StartEnemyDeathFX -- body below the small clones (bigger). */
 
-/* 0x80092DF4 StartMagicFX -- bodied below (older pass). */
 
 
 typedef struct {
@@ -2303,7 +2186,8 @@ s32 SuicideExplosion(f32* pos, f32 dmg)
             return -1;
         }
         ro = ret * 240;
-        /* a word of the effect at idx in the pool; typed, the code changes */
+        /* ha + idx*240 is Effects[idx].hit_audio (EffectInfo + 0xBA0 + 0xCC), also used
+         * below; written through Effect, the code changes */
         ha = (poolBytes = (u8*)data) + 3180;
         *(s32*)(ha + ro) = 4;
         setDamage_80092FC0(data, ret, 0x421, -1, dmg, 6.0f);
@@ -2337,11 +2221,6 @@ s32 SuicideExplosion(f32* pos, f32 dmg)
 
 #define FamiliarSpit ((struct atreeheader* *)FamiliarSpit)
 
-/* 0x80094BE0 ProcessEffects -- 0x2414 doc-only giant: per-frame walk of
- * Effects[0..NumEffects): motion integration (vel/pyrvel/weight/drag), floor
- * + wall collision (wall_sound), damage application (damage_enemy /
- * CritterDamage / grids), morphs (ChangeEffect), streaks (UpdateFXStreak),
- * skinfx, child/parent bookkeeping, item spawning (PlaceItem), boss hooks. */
 
 /* ps2/ml_fmath.c; see the note at gOneVector. */
 extern void CreateDirMatrix(f32* matrix, f32* direction, f32* up);
@@ -2460,15 +2339,6 @@ struct fxitem {
 };
 
 
-/* Advance every live effect.  The Xbox names for the principal locals are
- * `mat`, `omat`, `pos`, `opos`, `dir`, `hitpos`, `hit`, `moved`, and
- * `collision`.  The GC target keeps those same values in a 0x2f0-byte frame. */
-
-
-/* 0x80097AA4 InitEffects -- doc-only 0xBAC giant: reads the fx def script,
- * resolves atree names (AtreeMatch/FindTexMod), fills EffectInfo[], stores
- * the skinfx frame bases (gDeathAltFx..gWhiteTex) and weapon/powerup buffers. */
-
 extern s32 sGoodWizObjHack;
 #undef FamiliarSpit
 
@@ -2581,11 +2451,7 @@ static inline s32 StartFXSubN(s32 type, f32 *pos, u32 fla, u32 flb, f32 vol) {
     }
     return idx;
 }
-/* StartExplosion: natural form. Effects[] and the light-colour table are reached
- * through the file's own .bss and .data anchors (both objects are defined in this
- * file), which is what gives the target's r30 (.data) / r31 (.bss) base registers.
- * vec[5] (not Vec3) is what puts vec at r1+0x18 with the 0xa0 frame. */
-/* needs #pragma optimize_for_size on: without it StartExplosion saves f23-f31 with inline stfd/lfd instead of calling _savefpr/_restfpr (408 -> 420 instructions) ; no pragma-free source found */
+/* needs #pragma optimize_for_size on: without it StartExplosion saves f23-f31 with inline stfd/lfd instead of calling _savefpr/_restfpr (343 -> 357 instructions) ; no pragma-free source found */
 #pragma optimize_for_size on
 s32 StartExplosion(u8 *obj, s32 type, f32 arg1)
 {
@@ -2637,7 +2503,7 @@ s32 StartExplosion(u8 *obj, s32 type, f32 arg1)
     }
     SfxSetDamage_i(ret, flags, 0, arg1, scale, 0.0f);
     if (gCurWorldIdx == 0xA && type == 0x18) {
-        f32 vec[5];
+        f32 vec[4]; /* 4 floats like the engine's vectors; with vec[3] the stack layout changes */
         for (i = 0; i < 3; i++) {
             f32 vol;
             f32 yaw;
@@ -2915,7 +2781,6 @@ s32 StartFXMissile(s32 sound, s32 arg1, f32 *pos, s32 arg3, s32 arg4, s32 arg5, 
 }
 #undef EffectInfo
 
-/* Functions from 0x80093D08 to 0x80093D98, found by decomp-toolkit. */
 #include "common.h"
 
 
@@ -3044,7 +2909,6 @@ void SfxSetPhysics(s32 arg0, f32 *arg1, f32 *arg2, f32 arg3, f32 arg4) {
 #undef Effects
 #pragma pop
 
-/* Functions from 0x80093F30 to 0x80093FA0, found by decomp-toolkit. */
 #include "common.h"
 
 typedef struct DamageSetEffect {
@@ -3602,150 +3466,12 @@ s32 StartFXTree(void *arg0, f32 *arg1, s32 arg2, s32 arg3, f32 arg4) {
 #undef gIdentityMatrix
 
 #pragma push
-/* needs #pragma optimize_for_size on: without it ProcessEffects saves f14-f31 with inline stfd/lfd instead of _savefpr_14/_restfpr_14 and is scheduled differently (2563 -> 2602 instructions) ; no pragma-free source found */
+/* needs #pragma optimize_for_size on: without it ProcessEffects saves f14-f31 with inline stfd/lfd instead of _savefpr_14/_restfpr_14 and is scheduled differently (2309 -> 2350 instructions) ; no pragma-free source found */
 #pragma optimize_for_size on
 #define gPlayers ((u8 *)gPlayers)
-/* auto/text_80094BE0.c: ProcessEffects from sabishii-bit's draft of ProcessEffects (game/sfx/sfx.c): their file with the other functions removed, names mapped to this project's symbols. */
-/* sfx.c -- GCN SFX.OBJ (shell3D.pdb module .\Release\SFX.OBJ), NonMatching.
- *
- * The effects engine: the Effects[64] live-fx pool (stride 0xF0, see
- * include/game/sfx/sfx.h), the EffectInfo[218] def table, the Start* spawn
- * family, the SfxSet* property setters, the skin-FX flash system, the DmgFx*
- * collision-volume debug visualizers, and the per-frame driver ProcessEffects.
- *
- * TU boundary evidence:
- *   .text      0x800911C8..0x800988A4 (select.c ends at 0x800911C8; the shop
- *              TU starts at 0x800988A4 with do_shop)
- *   extab      0x80006D00..0x80006EB0 (flush after select.c's claim)
- *   extabindex 0x8000ABD0..0x8000AE58 (contiguous entries 0x91210..0x986A0)
- *   sdata2     pool 0x80348058..~0x80348328 (shared constants: 0x80348060
- *              conversion magic + 0x80348068 zero referenced from both ends
- *              of the range -> single TU)
- *
- * GC emits the file roughly in REVERSE of the Xbox source order with local
- * moves (skin-FX + DmgFx first, Start* family, StartFXSub/Tree, then
- * ProcessEffects and the management/init code) -- names below are mapped
- * BEHAVIORALLY (Ghidra decompile vs the PDB roster), not by position.
- *
- * NOTE: BATCH-5 had placed the name StartFXMat on 0x800911C8 (TU-start
- * position guess). Decompile shows 0x800911C8 packs the 6-float skin-FX
- * record used by CritterDoSfx/PlayerKnockback (= SetSkinFX), while
- * 0x800948E8 starts an effect from a matrix (StartFXSub + CopyMat3)
- * = the real StartFXMat. symbols.txt updated accordingly.
- *
- * Function map (GCN addr -> shell3D name; confidence):
- *   0x800911C8 SetSkinFX          (G) pack skinfx {frames,-rate,rate,base,loops,999} [high] BODY
- *   0x80091210 ProcessSkinFX      (G) advance skinfx timer (CritterUpdateSkinfx)     [high] BODY
- *   0x800912B4 DoProcessSkinFX    (G) apply skinfx frame+alpha to a node             [high] BODY
- *   0x800913A0 DmgFxConeAdd       (G) new "COLCYL" debug node                        [med]
- *   0x80091488 DmgFxCircleAdd     (G) new "COLCIR" debug node                        [med]
- *   0x80091570 DmgFxConeUpdate    (G) -> DmgFxNodeUpdate(n, r, h)                    [med]  BODY
- *   0x80091590 DmgFxCircleUpdate  (G) -> DmgFxNodeUpdate(n, r, r)                    [med]  BODY
- *   0x800915BC DmgFxNodeUpdate    (G) scale debug node (parent-chain compensated)    [high] BODY (parked: 6-insn order residual)
- *   0x80091700 DmgFxAdd           (G) dmgdebug node: COLCIR sphere or COLARC fan
- *                                     (arcs = (int)(acosf(mindp)*180/pi/15))         [high]
- *   0x800918AC SfxSetLight        (G) lightrad + lightcolor (default gOneVector)     [high] BODY
- *   0x8009190C StartHealFx            typed spawn from matrix (attract caller)      [high] BODY (parked: sched tie 12)
- *   0x8009198C StartDeathFX       (G) FX_DEATH_HEALTH/EXP + reparent + minendtime   [high] BODY (parked: 1-insn fold)
- *   0x80091AC0 StartGenHitFx            per-enemy hit/death fx via page tables        [high] BODY (parked: assoc tie 6)
- *   0x80091B98 StartEnemyDeathFX  (G) FX_ENEDEATH1 + launch vel + morph->ENEDEATH2  [high]
- *   0x80091D50 StartEnemyAtkFX    (G) FX_ENEATK1+n                                  [high] BODY (parked: renum)
- *   0x80091E34 StartGenFX         (G) FX_GENFX1..3 (n=1..3)                         [high] BODY (parked: renum)
- *   0x80091F34 StartGemFX            Start* (gem family?)
- *   0x800920E0 StartBagFX            Start* + Random + atan2 (firework-like)
- *   0x800922A0 StartEnterFX       (G) FX_ENTER, flb 0x80880                         [high] BODY (parked: renum)
- *   0x8009233C StartBlockFX       (G) FX_BLOCK + per-class frame + player reparent  [high] BODY (parked: 1-insn fold)
- *   0x80092464 StartComboFX       (G) combo sphere/color pair + class light color   [high]
- *   0x800926BC StartLevelUpFX     (G) FX_LEVELUP_* via color table 0x80122E60       [high] BODY (parked: renum)
- *   0x80092794 StartShieldFX            Start* via Sub + launch helper SfxSetPhysics
- *   0x800929C8 StartMagicHealFX   (G) FX_MAGICHEAL + scale/32 clamp                 [high] BODY (parked: renum)
- *   0x80092AC0 StartMagicPlayerFX (G) FX_START_MAGIC, flb 0x880                     [high] BODY (parked: renum)
- *   0x80092B58 StartThrowMagicFX            Start* + atan2
- *   0x80092DF4 StartMagicFX            Start* via Sub + SfxSetPhysics
- *   0x80092FC0 SuicideExplosion   (G) big multi-part explosion (enemy.c caller)      [med-high]
- *   0x800933BC StartExplosion     (G) largest Start*: MBPsysFlame + debris + Random  [high]
- *   0x80093918 StartFamiliarFireBall            Start* + gPlayerRecords + atan2 (shield-like)
- *   0x80093B04 StartFXNoLoop            plain typed spawn (~StartFXNoLoop)            [high] BODY (parked: renum)
- *   0x80093BC0 StartFXMissile            Start* + atan2
- *   0x80093D08 SfxSetHitTarget    (G) targetnode + speed, flags|=0x40000000          [high] BODY
- *   0x80093D38 SfxSetOwner        (G) owner s16                                      [high] BODY
- *   0x80093D5C SfxSetMorph        (G) fxmorph/fxmorph2 + morphtime, flags|=0x4000    [high] BODY
- *   0x80093D98 SfxSetStreak            streak attach (MBNewPoly+SetColorAlpha) ~SfxSetStreak
- *   0x80093E50 SfxSetPhysics            launch-velocity helper (atan2 + node yaw)
- *   0x80093F30 SfxSetDamage       (G) damage/radius/delay/type/owner                 [high] BODY
- *   0x80093F74 SfxSetHit          (G) fxhit + hit_audio + wall_sound                 [high] BODY
- *   0x80093FA0 SfxSetMat          (G) CopyMat3 into node + pos                       [high] BODY
- *   0x80094020 SfxSetParent       (G) reparent node, show atree root                 [high] BODY
- *   0x80094080 AddWallHitCol            Start* + sounds_evt call (AudioEffect)
- *   0x80094164 AddPlayerHitCol            Start* (big)
- *   0x80094440 AddItemHitCol            Start* w/ string-name def lookup (0x80122DAC)
- *   0x800945D0 AddEnemyHitCol            Start* (big, CopyMat3)
- *   0x80094868 ScaleFX            (G) node flags|=8 + scale[3]                       [high] BODY
- *   0x800948E8 StartFXMat         (G) StartFXSub(type, mat+12, 0, 0x800) + CopyMat3  [high] BODY
- *   0x80094954 StartFXSub         (G) EffectInfo[type] -> StartFXTree + zmod/alpha   [high] BODY
- *   0x80094A04 StartFXTree        (G) core spawn: FindEffectIdx + atree build        [high] BODY
- *   0x80094BE0 ProcessEffects     (G) 0x2414 giant per-frame driver                        doc-only
- *   0x80096FF4 SfxSkipItem        (L) item-vs-effect skip policy switch(def->type)   [high] BODY
- *   0x8009716C UpdateFXStreak     (L) streak poly update                        [high] BODY (parked: quad sched tie)
- *   0x80097394 FindEffectIdx      (L) oldest-slot allocator                          [high] BODY
- *   0x80097474 SfxGetNode         (G) Effects[i].node                                [high] BODY
- *   0x8009748C PlaceEffectOnFloor (G) floor probe + snap matrix                      [high] BODY
- *   0x80097540 ChangeEffect       (G) swap live fx to a new def                      [high] BODY
- *   0x80097644 SfxDeleteParented  (G) delete fx parented under a node                [high] BODY
- *   0x800976C0 SfxDeleteParentedSub (L) recursive child/sibling walk                 [high] BODY
- *   0x80097790 DeleteEffect       (G) full teardown (msgPost, atree, childfx)   [high] BODY
- *   0x800979D4 ZeroEffect         (L) reset dynamics fields of a slot                [high] BODY
- *   0x80097AA4 InitEffects        (G) 0xBAC: parse fx defs, resolve atrees                 doc-only
- *   0x80098650 ClearCustomEffect  (G) EffectInfo[type].atree = 0                     [high] BODY
- *   0x8009867C InitCustomEffect   (G) -> InitCustomEffectSub(..., 1)                 [high] BODY
- *   0x800986A0 InitCustomEffectSub(L) register a custom fx def                  [high] BODY
- *
- * Xbox SFX.OBJ functions with no separate GC body (inlined or dropped):
- *   InitEffect, DmgFxNodeAdd (inlined into both Add twins), DmgFxUpdate,
- *   StartFXLoop/StartFXNoLoop/StartFXMissile (likely among the unnamed
- *   fn_ Start* bodies above -- kept fn_ until behaviorally pinned).
- *
- * Data:
- *   Effects[64]    .bss  0x80285BB8   live pool (sfx.h verified)
- *   EffectInfo[218].bss  0x80285018   resolved def table (EffectHeader[218])
- *   NumEffects     .sbss 0x80344BDC   pool high-water mark
- *   gOneVector     .data 0x80127D10   {1,1,1,0} default SfxSetLight color (ml_fmath
- *                  unit-scale vector; Xbox light_color is the 7x3 table at 0x801220A0)
- *   gIdentityMatrix   .data              4x4 identity matrix (MB lib, shared)
- *   gFrameTicks   .sbss              integer frame delta (shared w/ camera.c etc)
- *   gChromeGoldTex/gChromeSilverTex .sbss          skinfx special frame-base values (InitEffects)
- *   "COLCYL"/"COLCIR"/"COLARC"        debug object names in the sdata2 pool
- *   "Bad Effect type: %d" 0x80114790  StartFXSub/Start* error format
- */
-
-
-#ifndef offsetof
-#define offsetof(type, member) ((u32)&(((type*)0)->member))
-#endif
-
-#define EFFECTS_POOL ((Effect*)&EffectInfo[248])
-
-#define EFFECT_HEADER_OFFSET(kind, member) \
-    ((kind) * sizeof(EffectHeader) + offsetof(EffectHeader, member))
-/* per-element form that keeps EffectInfo+idx*240 as the CSE base so the
- * +0xBA0 pool offset folds into each store displacement (target shape) */
-#define EFFECTS_POOL_AT(i) ((Effect*)((u8*)EffectInfo + (i) * 240 + 2976))
-/* fully-flat scalar view: keeps every +0xBA0-based constant inside the store
- * displacement (no CSE of the +2976 term) */
-
-/* Effect.atree is stored inline (0x48 bytes); root anode* is its first word */
-#define ATREE_ROOT(e) ((e)->atree.root)
-
-/* forward decls (GC address order puts users first) */
-
-
-/* 0x80091B98 StartEnemyDeathFX -- body below the small clones (bigger). */
-
-/* Shared guts of the Start*FX family and StartFXSub. Defined before all of
- * them so -inline auto folds it into each caller (the standalone copy is
- * deadstripped by mwld). The inlinee's param/retval webs are what give the
- * clones their target register coloring; open-coding the body compiles to
- * the identical opcode stream but rotates the nonvolatile colors. */
+/* Inline copy of StartFXSub for ProcessEffects, which inlines it (it has no
+ * StartFXSub calls). Writing the body out at a call site instead gives the same
+ * instruction count with other nonvolatile registers. */
 static inline s32 StartFXSubGuts_80094BE0(s32 type, f32* pos, u32 fla, u32 flb, f32 time)
 {
     EffectPage* page = (EffectPage*)EffectInfo;
@@ -3770,16 +3496,10 @@ static inline s32 StartFXSubGuts_80094BE0(s32 type, f32* pos, u32 fla, u32 flb, 
 }
 
 
-/* 0x80092DF4 StartMagicFX -- bodied below (older pass). */
 
 
 #define FamiliarSpit ((struct atreeheader* *)FamiliarSpit)
 
-/* 0x80094BE0 ProcessEffects -- 0x2414 doc-only giant: per-frame walk of
- * Effects[0..NumEffects): motion integration (vel/pyrvel/weight/drag), floor
- * + wall collision (wall_sound), damage application (damage_enemy /
- * CritterDamage / grids), morphs (ChangeEffect), streaks (UpdateFXStreak),
- * skinfx, child/parent bookkeeping, item spawning (PlaceItem), boss hooks. */
 
 struct Critter;
 
@@ -3802,6 +3522,11 @@ static inline s32 StartFXSubGutsH(EffectHeader* h, s32 type, f32* pos, u32 fla, 
 }
 
 static inline f32 fabsf_pe(f32 x) { *(u32*)&x &= 0x7fffffff; return x; }
+
+/* Per-frame walk of Effects[0..NumEffects): motion (vel/pyrvel/weight/drag),
+ * floor and wall collision, damage to players, enemies, critters and items,
+ * morphs (ChangeEffect), streaks (UpdateFXStreak), item spawning (PlaceItem,
+ * additem) and boss hooks. Frame 0x2F0 bytes. */
 void ProcessEffects(void)
 {
     f32* m;
@@ -4078,8 +3803,9 @@ void ProcessEffects(void)
         }
         oldHitCount = e->hitcount;
 
-        /* Direct player hits.  Expanding effects scan every active player;
-         * point effects use the separate swept-missile state machine. */
+        /* Player hits (flags & 1). With a radius mode (expanding, flags & 0x20,
+         * or sticky) every active player is tested; otherwise the swept
+         * MissileCollidePlayer test is used. */
         if (e->flags & 1) {
             if (mode != 0) {
                 if (radius > 0.0 && !(e->flags & 0x200)) {
@@ -4725,7 +4451,7 @@ void ProcessEffects(void)
                             RandInt(e->hitcount >> 1);
                 struct mbnode* fireNode;
                 /* result unused, but the call still advances the random sequence */
-                (void)Random(0.5f);
+                Random(0.5f);
                 fireNode = MBNewNode(gFxNodeRoot, mat, 1);
                 MBPsysFirework(0, (s32)fireNode, e->damageradius, 0.0f, count,
                                fw_color[c0], fw_color[c1], 0xff000000,
@@ -4911,16 +4637,11 @@ void ProcessEffects(void)
 }
 
 
-/* 0x80097AA4 InitEffects -- doc-only 0xBAC giant: reads the fx def script,
- * resolves atree names (AtreeMatch/FindTexMod), fills EffectInfo[], stores
- * the skinfx frame bases (gDeathAltFx..gWhiteTex) and weapon/powerup buffers. */
-
 extern s32 sGoodWizObjHack;
 #undef FamiliarSpit
 #undef gPlayers
 #pragma pop
 
-/* Functions from 0x80096FF4 to 0x8009716C, found by decomp-toolkit. */
 #include "common.h"
 
 s32 SfxSkipItem_80096FF4(Item *p, u32 a, u32 b) {
@@ -5102,7 +4823,6 @@ s32 FindEffectIdx(void) {
 }
 #pragma pop
 
-/* Functions from 0x80097474 to 0x8009748C, found by decomp-toolkit. */
 #include "common.h"
 void *SfxGetNode(s32 arg0) {
     return (void *)Effects[arg0].node;
@@ -5413,7 +5133,7 @@ typedef struct InitFxEffect {
 #define sEffects ((InitFxEffect *)Effects)
 
 
-/* needs #pragma optimize_for_size on: without it InitEffects unrolls one more loop (an extra bdnz loop, 886 -> 955 instructions) and grows its frame from 448 to 456 bytes ; no pragma-free source found */
+/* needs #pragma optimize_for_size on: without it InitEffects unrolls one more loop (an extra bdnz loop, 747 -> 816 instructions) and grows its frame from 448 to 456 bytes ; no pragma-free source found */
 #pragma optimize_for_size on
 
 
@@ -5472,6 +5192,10 @@ static inline void LoadTexChecked(s32 i, void *pak, char *name, s32 a, s32 b) {
 }
 
 #define gIdentityMatrix ((u8 *)gIdentityMatrix)
+/* Clears the pool, creates gFxNodeRoot, resolves gEffectTexDefs (weapons anim
+ * first, then powerups) and the per-enemy-wad effects into EffectInfo[] with
+ * AtreeMatch, and looks up the skin-FX textures and texmods (gWhiteTex,
+ * gChromeSilverTex, gChromeGoldTex, gSplashTex, gDeath*Fx). */
 void InitEffects(void) {
     s32 i;
     char unused[0x154];
@@ -5594,7 +5318,6 @@ void InitEffects(void) {
 #undef sEffects
 #pragma pop
 
-/* Functions from 0x80098650 to 0x8009867C, found by decomp-toolkit. */
 #include "common.h"
 typedef struct {
     s32 atree;
@@ -5700,15 +5423,15 @@ s32 gEffectIdCounter = 0x100;              /* running effect-id counter */
 f32 sfx_lightradmul = 1.0f;
 f32 sfx_lightattn = 2.0f;
 
-/* .sbss (emitted in reverse definition order) */
+/* .sbss (MWCC emits it in reverse definition order; reordering changes the layout) */
 s32 gWhiteTex;
-s32 gChromeSilverTex;                      /* skinfx frame base B */
-s32 gChromeGoldTex;                      /* skinfx frame base A */
+s32 gChromeSilverTex;                      /* "CHROMESILVER" texture; DoProcessSkinFX special case */
+s32 gChromeGoldTex;                      /* "CHROMEGOLD" texture; DoProcessSkinFX special case */
 s32 gDeathLightFx;
 s32 gSplashTex;
 s32 gDeathGolemFx;
 s32 gDeathAltFx;
 s32 NumEffects;                        /* pool high-water mark */
 s32 NumCustomEffects;                      /* count of registered custom fx defs */
-struct mbnode* gFxNodeRoot;           /* fx scene root (flag 0x800) */
+struct mbnode* gFxNodeRoot;           /* parent node of effects started with flag 0x800 (StartFXTree) */
 s32 gFxSoundToggle;

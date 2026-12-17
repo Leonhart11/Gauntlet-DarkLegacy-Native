@@ -1,20 +1,16 @@
-/* game/ps2/ml_text.c: 0x800BFC80-0x800C031C. From sabishii-bit's Gauntlet decomp (game/ps2/ml_text.c), names mapped to this project's symbols. */
-/* ML_TEXT: formatted debug text, independently separated from ML_TIMER.
- * The eight GC bodies span 0x800BFC80..0x800C031C. Xbox/PS2 ML_TEXT corroborate
- * the module, its separate scalar state and queued FontMessage handles.
- * Xbox's buffer is char[70]; its -72 stack location is alignment, not size.
- * GC's rounded frames and every instruction/binding also agree with 70.
- */
+/* game/ps2/ml_text.c: 0x800BFC80-0x800C031C (Xbox ML_TEXT.OBJ): formatted debug text.
+ * buf[70] in the printf functions: the GC code matches with any size from 69 to
+ * 72 (64-68, 73 and 80 tested: all differ); 70 is the sibling project's Xbox
+ * reading (GUESS: research/ has no Xbox locals to check it). */
 #include "types.h"
 #include "game/ps2/ml_text.h"
 #include "game/mb_font.h"
 #include "game/mb/mb_font.h"
 #include "game/crt/vsprintf.h"
-/* ---- from __va_arg.h ---- */
+/* ---- va_list support (same block as Runtime.PPCEABI.H/__va_arg.c; there is no
+ * shared __va_arg.h in include/) ---- */
 #ifndef __VA_ARG_H
 #define __VA_ARG_H
-
-/* types.h: already included above */
 
 typedef struct __va_list_struct {
     char gpr;
@@ -56,8 +52,9 @@ void* __va_arg(_va_list_struct*, u8);
 
 enum { DEBUG_TEXT_DEFAULT_COLOR = 0x00FF0000 };
 
-/* Existing GC names retained. PDB/PS2 identify the separate ML_TEXT
- * scalars; no aggregate or alignment-filling dummy field is implied. */
+/* Xbox ML_TEXT.OBJ data has text_y, text_color and screen_dirty; the other
+ * five names in the comments below are not in research/xbox_symbols (GUESS,
+ * from the sibling project; a PS2/Xbox symbol list with them would settle it). */
 s32 gDbgTextOn = 1;       /* DoPrint */
 s32 dbgTextActive;       /* screen_dirty */
 s32 dbgTextFlagB;        /* XYPrintPriority */
@@ -76,7 +73,7 @@ void dbgTextInit(void)
     dbgTextLine = 0;
 }
 
-/* Formatted debug text at (cell x, cell line); line==-1 auto-advances. */
+/* Formatted debug text at (cell x, cell line) while dbgTextEnable; line==-1 auto-advances. */
 void dbgTextPrintfCell(s32 color, s32 x, s32 line, const char* fmt, ...)
 {
     char buf[70];
@@ -239,7 +236,7 @@ void xyechof(s32 x, s32 line, const char* fmt, ...)
     }
 }
 
-/* Set the overlay colour (-1 resets to red); returns the previous colour. */
+/* Set the overlay colour (-1 resets to DEBUG_TEXT_DEFAULT_COLOR); returns the previous colour. */
 s32 text_set_color(s32 color)
 {
     s32 old = dbgTextColor;

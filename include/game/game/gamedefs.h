@@ -7,9 +7,8 @@
 extern "C" {
 #endif
 
-/* Debug/game option words (Xbox shell3D.pdb struct OPTIONS, type 0x3f45,
- * size 0x30; the Xbox global is `Options`). The GameCube object is
- * gGameOptions (.bss 0x80257590, 0x30 bytes). */
+/* Debug/game option words: Xbox misc.h struct OPTIONS (Id=2246, size 0x30, same
+ * fields). The GameCube object is gGameOptions (.bss 0x80257590, 0x30 bytes). */
 typedef struct OPTIONS {
     /* 0x00 */ s32 no_damage;
     /* 0x04 */ s32 unlimited;

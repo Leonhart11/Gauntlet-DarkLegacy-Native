@@ -1,6 +1,6 @@
-/* game/mb/mb_model.c: 0x800b7758-0x800b90a4. MB model loader (objects.ngc / textures.ngc),
- * model memory allocator and the object/texture definition lookups. Real names from the Xbox PDB
- * (MB_MODEL.OBJ). cflags_demo (-O4, -Cpp_exceptions on, -str reuse,readonly). */
+/* game/mb/mb_model.c: 0x800B7758-0x800B90A4. MB model loader (objects.ngc / textures.ngc),
+ * model memory allocator and the object/texture definition lookups. Function names are
+ * the Xbox MB_MODEL.OBJ ones. */
 #include "types.h"
 #include "game/mb/mb_model.h"
 #include "game/ps2/ml_error.h"
@@ -17,16 +17,6 @@
 #include "game/pbwindow.h"
 
 /* ---- types ---- */
-
-/* One row of the model table, 0x10 bytes, following a 4-byte count. */
-
-/* All of the TU's .bss, one object. */
-typedef struct MBModelState {
-    s32 unk0[7];
-    s32 lockCount[4];
-    char names[21][0x20];
-    MBBgLoadInfo info[21];
-} MBModelState;
 
 typedef struct MBSubObject {
     u16 QWC;
@@ -425,7 +415,9 @@ s32 MBOX_AllocModel(const char *arg0) {
 
 void SetupModel(s32 idx, const char *name) {
     PBGLOBAL *mgr = gWinGlobals;
-    MBModelHeader *o = *(MBModelHeader **) ((u8 *) mgr->model_p + idx * 16 + 4); /* cast view kept: typed form changes regalloc */
+    /* read through the field's address: a plain (MBModelHeader *) cast of the void *
+     * value changes register allocation */
+    MBModelHeader *o = *(MBModelHeader **)&mgr->model_p->info[idx].header;
     u8 swapped = TRUE;
     MBRomTex *b;
     u32 i;

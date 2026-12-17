@@ -1,35 +1,20 @@
-/* game/anim/action.c: 0x800ab8e0-0x800ade30, merged from 5 single-function units. */
+/* game/anim/action.c: 0x800AB8E0-0x800ADE30 (Xbox ACTION.OBJ). */
 #include "common.h"
 #include "game/anim/action.h"
 #include "game/ps2/ml_text.h"
 /*
- * action.c - enemy/player action state machines (ACTION.OBJ).
+ * Enemy and player action state machines.
  *
- * .text 0x800AB8E0-0x800ADE30 (the former "WORLD TU2" map gap between
- * world.c and g3dMath3D.cpp).  Identified as ACTION.OBJ via the Xbox PDB:
- * the GC emission is the exact reverse of the Xbox source order
+ * The GC function order is the exact reverse of the Xbox ACTION.OBJ order
  * (RequestEnemyAction, InitActions, PlayerAttackType, DoPlayerAction,
- * DoEnemyAction), sizes align (DoPlayerAction 0x1B94 vs Xbox 0x1A44,
- * DoEnemyAction 0x788 vs 0x64D), callers confirm (enemy.c -> DoEnemyAction/
- * RequestEnemyAction, do_players/PlayerMotion -> DoPlayerAction, gamemain ->
- * InitActions), and e_actpri (the PDB-named priority table) sits at
- * 0x80126F48 directly before the TU's seven jumptables.
- *
- * extab/extabindex gaps between world.c and g3dMath3D = exactly the TU's
- * three LR-saving fns (DoEnemyAction/DoPlayerAction/InitActions).  Own
- * .sdata2 pool 0x803489A0-0x80348A40 (0.0f first, shared by DoEnemyAction/
- * DoPlayerAction/RequestEnemyAction - single-TU proof).  The anim-debug
- * overlay strings ("ACTION:%s NEXT:%s D:%s INT:%d RPT:%d DIDT:%d",
- * "  SEQ:%s  frame:%.1f/%d", "Stop Watch #N" @0x80115810+) live in
- * DoPlayerAction's GC-only dbgTextPrintfCol debug block; the action-name
- * pointer table p_actnames it prints from is defined below.
- *
- * Status: NonMatching. Four functions are native-exact, including the enemy
- * dispatcher. The player dispatcher retains native instruction differences;
- * the configured build still links the extracted fallback object for this TU.
+ * DoEnemyAction). Sizes: DoPlayerAction 0x1B94 (Xbox 0x1A44), DoEnemyAction
+ * 0x788 (Xbox 0x64D). e_actpri (Xbox ACTION.OBJ data) at 0x80126F48 is followed
+ * by the TU's seven jump tables. extabindex holds three entries (DoEnemyAction,
+ * DoPlayerAction, InitActions). .sdata2 0x803487C0..0x80348A40: the short action
+ * names first, the code constants from 0x803489A0. DoPlayerAction's debug
+ * overlay strings ("ACTION:%s NEXT:%s ...", "  SEQ:%s  frame:%.1f/%d") are at
+ * 0x80115810 in .rodata.
  */
-/* types.h: already included above */
-#include "types.h"
 #include "game/enemy/enemy.h"
 #include "game/game/player.h"
 #include "game/leveldata.h"
@@ -44,7 +29,6 @@
 #endif
 
 
-extern u32 sFlags;      /* 0x803445CC anim debug flags */
 
 enemy_action_type DoEnemyAction(Enemy* enemy);
 void DoPlayerAction(Player* pl);
@@ -85,8 +69,8 @@ char* e_actnames[34] = {
     "THROW1", "THROW2", "THROWF", "ATTTOREADY", "HIT1", "HIT2", "HIT3", "GETUP", "DEATH", NULL,
 };
 
-/* 0x80126F48  action priority table (Xbox PDB: e_actpri).  A new action is
- * accepted only when its priority exceeds the current action's. */
+/* 0x80126F48  enemy action priorities (Xbox: e_actpri). RequestEnemyAction
+ * replaces the pending action (Enemy.daction) only with a higher-priority one. */
 s32 e_actpri[33] = {
     100, 900, 900, 200, 200, 200, 200, 200, 200, 200, 200,
     200, 300, 300, 300, 300, 300, 300, 300, 300, 300, 300,
@@ -496,10 +480,10 @@ enemy_action_type DoEnemyAction(Enemy *obj) {
     return state;
 }
 
-/* 0x800AC068  player action sequencer: advances the player action state
- * (p+0x208 current, p+0x20C requested, PlayerAttackType of both), drives the
- * atree animation (DoAnimateTree), pokes display-tree state (MBTreeClearFlags /
- * MBTreeSetFlags), and draws the GC-only anim debug overlay. */
+/* Player action sequencer: moves Player.action towards Player.daction (with
+ * PlayerAttackType of both), drives the atree animation (DoAnimateTree), sets
+ * display-tree flags (MBTreeClearFlags / MBTreeSetFlags), and draws the anim
+ * debug overlay. */
 void DoPlayerAction(Player* pl)
 {
     int frame;
@@ -521,7 +505,7 @@ void DoPlayerAction(Player* pl)
     s32 dance;
     s32 atkCur;
     /* InitActions fills these same 8-byte records for both player and enemy maps. */
-    ACTIONANIM* defs = (ACTIONANIM*)((u8*)pl + 0x210);
+    ACTIONANIM* defs = (ACTIONANIM*)pl->actionlist;
     int act;
     s32 d;
     s32 rpt = 0;
@@ -1361,7 +1345,8 @@ void DoPlayerAction(Player* pl)
         break;
     }
 
-    /* resolve the sequence, falling back on 0x23/0x24 for missing dances */
+    /* resolve the sequence: the low power attacks fall back to P_ATTACK_PWRA_CLOSE(_R)
+     * (0x23/0x24) when the model has no animation for them */
     d = act;
     switch (act) {
     case P_ATTACK_PWRA_LOW:

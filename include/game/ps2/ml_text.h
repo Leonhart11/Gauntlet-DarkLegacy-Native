@@ -7,7 +7,8 @@
 extern "C" {
 #endif
 
-/* Debug-text state. Xbox names in comments. */
+/* Debug-text state. Xbox names in comments: text_y, text_color and screen_dirty
+ * are Xbox ML_TEXT.OBJ data; the other five are GUESS (see ml_text.c). */
 extern s32 gDbgTextOn;    /* DoPrint */
 extern s32 dbgTextActive; /* screen_dirty */
 extern s32 dbgTextFlagB;  /* XYPrintPriority */

@@ -1,4 +1,4 @@
-/* game/sys/registry.c: 0x800FB700-0x800FB92C. Split from src/auto/text_800EAE2C.c by address (file boundaries from sabishii-bit's Gauntlet decomp). */
+/* game/sys/registry.c: 0x800FB700-0x800FB92C. */
 #include "common.h"
 #include "dolphin/hw_regs.h"
 #include "dolphin/hw_regs.h"

@@ -1,8 +1,5 @@
-/* game/game/clock.c: 0x8002EFE8-0x8002F2D4. From sabishii-bit's Gauntlet decomp (game/game/clock.c), names mapped to this project's symbols. */
-/*
- * clock.c -- CLOCK.OBJ: the frame clock (ResetClock / InitializeClockIRQ /
- * ClockOncePerFrame), 0x8002EFE8..0x8002F2D4.
- */
+/* game/game/clock.c: 0x8002EFE8-0x8002F2D4 (Xbox CLOCK.OBJ): the frame clock
+ * (ResetClock / InitializeClockIRQ / ClockOncePerFrame). */
 
 #include "types.h"
 #include "game/game/clock.h"
@@ -14,9 +11,9 @@
 #include "game/game/gamemain.h"
 
 /* CLOCK state, .sbss 0x80344558..0x80344598. MWCC emits these tentative
- * definitions in reverse declaration order. The preceding camera state at
- * 0x80344550 is not part of this run. gGameBusy is the shared pause gate;
- * its consumers are outside this TU, so it must retain external linkage. */
+ * definitions in reverse declaration order (swapping two fails). gGameBusy is
+ * only used outside this TU (screensaver.c sets it, attract.c, message.c and
+ * auxscreen.c wait on it). */
 f32 gGameTime;
 f32 gClockFrameStep;
 f32 gClockFrameReciprocal;
@@ -114,7 +111,8 @@ void ClockOncePerFrame(void)
         gGameTime += gClockFrameStep;
         if (gGameTime > 18000.0f) {
             gGameTime =
-                /* gGameTime is read through a volatile cast here: a plain read changes the code */
+                /* gGameTime is read through a volatile cast here and in the two reads
+                 * below: a plain read changes the code at each of the three */
                 *(volatile f32*)&gGameTime - 18000.0f;
         }
         gClockFrameNumber =
