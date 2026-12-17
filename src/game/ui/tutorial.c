@@ -511,7 +511,7 @@ int NewHelp(int msg, int player, void *pos) {
         } else {
             AudioHelp(player, mode, -1);
         }
-        if ((gControllerButtons & 0x10) == 0) {
+        if ((AuxLevels & 0x10) == 0) {
             if (gGameMode == 0x8003 || gGameMode == 0x8006) {
                 gMessageDelay = 0x3C;
             } else {

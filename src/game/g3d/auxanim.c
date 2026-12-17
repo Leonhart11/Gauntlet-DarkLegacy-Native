@@ -164,24 +164,23 @@ void InitTexMod(TEXMOD* tm, int texidx)
 }
 
 /* Xbox DoTexScroll2Sub, inlined into DoTexModSub; writes gMBTexScroll[idx].
- * The parameter list and local names are GUESS (no Xbox prototypes or locals in
- * research/xbox_symbols). */
-static inline void DoTexScroll2Sub(TEXMOD* tm, int iframe, int idx, int V)
+ * Parameters (texmod, iframe, idx, V) and locals fframe, mul, nframes as in
+ * the Xbox PDB. */
+static inline void DoTexScroll2Sub(TEXMOD* texmod, int iframe, int idx, int V)
 {
-    f32 fframe = (f32)(iframe - tm->startframe);
-    f32 nframes = (f32)tm->nframes;
+    f32 fframe = (f32)(iframe - texmod->startframe);
+    f32 nframes = (f32)texmod->nframes;
     f32 mul = 1.0f;
-    f32 scroll;
 
     if (nframes < 0.0f) {
         nframes = -nframes;
         mul = -1.0f;
     }
-    scroll = CalcTexScroll(fframe, 0.0f, nframes, iframe, (float*)0);
+    nframes = mul * CalcTexScroll(fframe, 0.0f, nframes, iframe, (float*)0);
     if (V) {
-        gMBTexScroll[idx].y1 = mul * scroll;
+        gMBTexScroll[idx].y1 = nframes;
     } else {
-        gMBTexScroll[idx].y0 = mul * scroll;
+        gMBTexScroll[idx].y0 = nframes;
     }
 }
 
@@ -229,16 +228,19 @@ void DoTexModSub(TEXMOD* tm)
 }
 
 
-/* Xbox DoTexScrollSub, inlined into DoTexModSeqSub. CalcTexScroll runs as its
- * own statement because it also writes `scale`, which the call below reads. */
-static inline void DoTexScrollSub(mbnode *node, TEXMOD* tm, int iframe,
+/* Xbox DoTexScrollSub, inlined into DoTexModSeqSub; parameters (node, texmod,
+ * iframe, idx, V) and locals scale, scroll as in the Xbox PDB. ra/de/fr are not
+ * PDB locals (passing the expressions directly changes main.dol). CalcTexScroll
+ * runs as its own statement because it also writes `scale`, which the call
+ * below reads. */
+static inline void DoTexScrollSub(mbnode *node, TEXMOD* texmod, int iframe,
                                   int idx, int V)
 {
     f32 scale;
     f32 scroll;
-    f32 ra = (f32)tm->rate;
-    f32 de = (f32)(iframe - tm->startframe);
-    f32 fr = (f32)tm->nframes;
+    f32 ra = (f32)texmod->rate;
+    f32 de = (f32)(iframe - texmod->startframe);
+    f32 fr = (f32)texmod->nframes;
     scroll = CalcTexScroll(de, ra, fr, iframe, &scale);
     if (V) {
         MBTreeSetUVScaleAdd(1.0f, 0.0f, scale, scroll, node, idx);
@@ -248,13 +250,14 @@ static inline void DoTexScrollSub(mbnode *node, TEXMOD* tm, int iframe,
 }
 
 /* Xbox DoTexFadeSub, inlined into DoTexModSeqSub for both fade directions;
- * nframes ends up as the alpha (0..255). idx (seqidx) is unused: MBTreeSetAlpha
- * always gets 1. Parameter list and local names are GUESS (as above). */
-static inline void DoTexFadeSub(mbnode *node, TEXMOD* tm, int iframe,
+ * nframes ends up as the alpha (0..255). Parameters (node, texmod, iframe, idx,
+ * fadeout) and locals fframe, nframes as in the Xbox PDB. idx (seqidx) is
+ * unused: MBTreeSetAlpha always gets 1. */
+static inline void DoTexFadeSub(mbnode *node, TEXMOD* texmod, int iframe,
                                 int idx, int fadeout)
 {
-    f32 fframe = (f32)(iframe - tm->startframe);
-    f32 nframes = (f32)tm->nframes;
+    f32 fframe = (f32)(iframe - texmod->startframe);
+    f32 nframes = (f32)texmod->nframes;
     if (fframe <= 0.0f || nframes <= 0.0) {
         nframes = 0.0f;
     } else if (fframe >= nframes) {

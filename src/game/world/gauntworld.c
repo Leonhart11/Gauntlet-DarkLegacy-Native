@@ -1118,7 +1118,7 @@ again:
     }
     id = (bank << 8) | (u8)i;
     ResolveWorldData(id);
-    if (!(gControllerButtons & 0x10)) {
+    if (!(AuxLevels & 0x10)) {
         s32 n = sWorldDataTypes[j].list.nlevels;
         level_data *ents = gWorldData->levels;
         s32 start = i;

@@ -62,13 +62,13 @@ void ClockOncePerFrame(void)
     s32 freeze = 0;
     s32 resumed = 0;
 
-    if ((gControllerButtons & 8) != 0) {
+    if ((AuxLevels & 8) != 0) {
         freeze = 1;
-        if ((sPreviousFlags & ((u64)8 << 32)) != 0) {
+        if ((AuxEdges & ((u64)8 << 32)) != 0) {
             sClockAccumulator = 0;
             freeze = 0;
             resumed = 1;
-        } else if ((gControllerButtons & ((u64)8 << 32)) != 0) {
+        } else if ((AuxLevels & ((u64)8 << 32)) != 0) {
             if (sClockAccumulator >= 60) {
                 sClockAccumulator -= 4;
                 freeze = 0;
@@ -77,7 +77,7 @@ void ClockOncePerFrame(void)
             }
         }
     }
-    if ((gControllerButtons & 4) != 0 &&
+    if ((AuxLevels & 4) != 0 &&
         gGameMode == MG_PLAY) {
         freeze = 1;
     }

@@ -35,8 +35,8 @@ typedef struct PadButton {
 } PadButton;
 
 extern PLAYERCONTROL PlayerControl[4];
-extern u64 gControllerButtons;     /* flag word; nothing writes it (see controls.c) */
-extern u64 sPreviousFlags;
+extern u64 AuxLevels;     /* flag word; nothing writes it (see controls.c) */
+extern u64 AuxEdges;
 extern u32 pad_levels[4];
 extern u32 pad_edges[4];
 extern u32 pad_repedges[4];

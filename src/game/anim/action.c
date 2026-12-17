@@ -551,8 +551,8 @@ void DoPlayerAction(Player* pl)
         didt = 1;
         mode = 2;
         if (next == P_READY && pl->quest_state == 0) {
-            s32 hi = (gControllerButtons & 0x10) ? 0xB4 : 0x708;
-            s32 lo = (gControllerButtons & 0x10) ? 0x3C : 600;
+            s32 hi = (AuxLevels & 0x10) ? 0xB4 : 0x708;
+            s32 lo = (AuxLevels & 0x10) ? 0x3C : 600;
             if (pl->timer_idle1 > hi) {
                 act = P_IDLE1;
                 mode = 1;
@@ -1785,8 +1785,8 @@ void DoPlayerAction(Player* pl)
         }
     }
 
-    if ((gControllerButtons & 1) != 0 &&
-        (gControllerButtons & 8) != 0 && pl->index == 0) {
+    if ((AuxLevels & 1) != 0 &&
+        (AuxLevels & 8) != 0 && pl->index == 0) {
         dbgTextPrintfCol(1, 0x1C,
                          "ACTION:%s NEXT:%s D:%s INT:%d RPT:%d DIDT:%d",
                          action_names[cur], action_names[act],

@@ -54,15 +54,17 @@ typedef struct MapPosList {
 
 
 
-/* .bss. Xbox auxscreen.obj names, by size and use: tempbuf 0x40, mapblit/mapblit2
- * ("map_"/"ldmap_" blits; GUESS which is mapblit2, read as the second layer),
- * map_dash_blit 0x20, textbuf 0x400 (CaptionTextSub). */
-static char tempbuf[0x40];
+/* .bss. Xbox auxscreen.obj names, by use in the retail Xbox XBE (its .bss is
+ * the PDB's minus 0x108 here): tbuf 0x40 takes the init_mapscreen sprintf
+ * names; mapblit gets the "map_%s_%02d" blits and mapblit2 the "ldmap_%s_%02d"
+ * ones (0x68 apart, as in the PDB); textbuf (strcpy) and tempbuf (line
+ * buffer) are CaptionTextSub's. Xbox tempbuf is 0x40, GC's is 0x108. */
+static char tbuf[0x40];
 static void *mapblit[4];
 static void *mapblit2[4];
 static void *map_dash_blit[8];
 static char textbuf[0x400];
-static char tbuf[0x108];
+static char tempbuf[0x108];
 AuxWiz gGoodWiz;
 
 /* .sdata: Xbox auxscreen.obj names in the same order (glow pulse fade/hold, glow time,
@@ -175,7 +177,7 @@ static inline s32 GoodWizSpeechRank(s32 boss, s32 rank) {
 }
 
 void DoGoodWizard(void) {
-    AuxScene *menu = (AuxScene *)tempbuf;
+    AuxScene *menu = (AuxScene *)tbuf;
     f32 pos[3];
     s32 mask;
     s32 rank;
@@ -569,7 +571,7 @@ s32 init_gamemovie(s32 event) {
     MBOX_ResetUnlockedModels(2);
     delete_map_blits();
     movie_state = 1;
-    if (attract_skip == 0 && !(gControllerButtons & 0x10) && level_exit_code == 0) {
+    if (attract_skip == 0 && !(AuxLevels & 0x10) && level_exit_code == 0) {
         if (event == 0x2C) {
             PlayVQMovie("victory");
             movieactive = 0;
@@ -667,7 +669,7 @@ s32 CaptionTextSub(char *str, s32 font, s32 height, s32 y, f32 scale)
     charw = 5.5f;
   }
   lineh *= scale;
-  tbuf[0] = 0;
+  tempbuf[0] = 0;
   strcpy(textbuf, str);
   p = textbuf;
   start = p;
@@ -680,12 +682,12 @@ s32 CaptionTextSub(char *str, s32 font, s32 height, s32 y, f32 scale)
     {
       case '\r':
         room -= 30.0;
-        tbuf[n] = 0;
+        tempbuf[n] = 0;
         if (room < 0.0f)
         {
           break;
         }
-        tbuf[0] = 0;
+        tempbuf[0] = 0;
         n = 0;
         if ((*q) == '\n')
         {
@@ -696,15 +698,15 @@ s32 CaptionTextSub(char *str, s32 font, s32 height, s32 y, f32 scale)
 
       case '\n':
       case '\0':
-        tbuf[n] = 0;
+        tempbuf[n] = 0;
         if (n > 0)
         {
-          DrawTextKeepScale(0x100 - (DrawNormalText(tbuf, font, scale) >> 1), y, font | 0x100, 0xFFFFFF, scale, tbuf);
+          DrawTextKeepScale(0x100 - (DrawNormalText(tempbuf, font, scale) >> 1), y, font | 0x100, 0xFFFFFF, scale, tempbuf);
         }
         y = y + lineh;
         start = q;
         n = 0;
-        tbuf[0] = 0;
+        tempbuf[0] = 0;
         break;
 
       case '\t':
@@ -717,7 +719,7 @@ s32 CaptionTextSub(char *str, s32 font, s32 height, s32 y, f32 scale)
 
       default:
         room -= charw;
-        tbuf[n++] = c;
+        tempbuf[n++] = c;
         break;
     }
 
@@ -729,7 +731,7 @@ s32 CaptionTextSub(char *str, s32 font, s32 height, s32 y, f32 scale)
     p = q;
   }
 
-  tbuf[n] = 0;
+  tempbuf[n] = 0;
   if (n > 0)
   {
     char *nl = strchr(start, '\n');
@@ -737,7 +739,7 @@ s32 CaptionTextSub(char *str, s32 font, s32 height, s32 y, f32 scale)
     {
       *nl = 0;
     }
-    DrawTextKeepScale(0x100 - (DrawNormalText(start, font, scale) >> 1), y, font | 0x100, 0xFFFFFF, scale, tbuf);
+    DrawTextKeepScale(0x100 - (DrawNormalText(start, font, scale) >> 1), y, font | 0x100, 0xFFFFFF, scale, tempbuf);
   }
   return done;
 }
@@ -797,8 +799,8 @@ s32 do_mapscreen(s32 noMap) {
                 if (map_load_progress <= i * 30) {
                     break;
                 }
-                sprintf(tempbuf, "dash_%s_%d", gCurLevel->name, i + 1);
-                tex = MBOX_FindTexture_Sub(tempbuf, 0, mapmodel, mapmodel, 1);
+                sprintf(tbuf, "dash_%s_%d", gCurLevel->name, i + 1);
+                tex = MBOX_FindTexture_Sub(tbuf, 0, mapmodel, mapmodel, 1);
                 map_dash_blit[i] = MBCreateBlit(0, tex, pos->x, pos->y, -1, -1);
                 MBBlitSetZ(map_dash_blit[i], 64060.0f);
                 AudioMapDot();
@@ -865,14 +867,14 @@ s32 init_mapscreen(s32 loadTime, s32 noMap) {
     }
     ret = LoadGauntWorldStart(id);
     if (noMap == 0 && gCurLevel->mapdata != NULL) {
-        sprintf(tempbuf, "maps/level%s", gCurLevel->name);
-        mapmodel = LoadModel(tempbuf, 0, 0, -1);
+        sprintf(tbuf, "maps/level%s", gCurLevel->name);
+        mapmodel = LoadModel(tbuf, 0, 0, -1);
         for (i = 0; i < 4; i++) {
-            sprintf(tempbuf, "map_%s_%02d", gCurLevel->name, i);
-            mapblit[i] = MBOX_NewBlit(tempbuf, screen_quad_pos[i].x, screen_quad_pos[i].y);
+            sprintf(tbuf, "map_%s_%02d", gCurLevel->name, i);
+            mapblit[i] = MBOX_NewBlit(tbuf, screen_quad_pos[i].x, screen_quad_pos[i].y);
             MBBlitSetZ(mapblit[i], 64100.0f);
-            sprintf(tempbuf, "ldmap_%s_%02d", gCurLevel->name, i);
-            mapblit2[i] = MBOX_NewBlit(tempbuf, screen_quad_pos[i].x, screen_quad_pos[i].y);
+            sprintf(tbuf, "ldmap_%s_%02d", gCurLevel->name, i);
+            mapblit2[i] = MBOX_NewBlit(tbuf, screen_quad_pos[i].x, screen_quad_pos[i].y);
             MBBlitSetZ(mapblit2[i], 63950.0f);
             MBBlitSetAlpha(mapblit2[i], 0xFF);
         }
@@ -896,9 +898,9 @@ s32 init_mapscreen(s32 loadTime, s32 noMap) {
     map_fade_alpha = 0;
     pos = GetStartPos();
     if (noMap == 0 && pos != NULL && pos->x >= 0.0f) {
-        sprintf(tempbuf, "map_%s", gCurLevel->name);
-        strcat(tempbuf, "glow");
-        map_glow_blit = MBOX_NewBlit(tempbuf, pos->x, pos->y);
+        sprintf(tbuf, "map_%s", gCurLevel->name);
+        strcat(tbuf, "glow");
+        map_glow_blit = MBOX_NewBlit(tbuf, pos->x, pos->y);
         if ((void *)map_glow_blit != NULL) {
             MBBlitSetHide(map_glow_blit, 1);
         }

@@ -111,7 +111,7 @@ s32 DrawStringTextMulti(s32 x, s32 y, s32 spacing, s32 size, s32 color, s32 id);
 s32 DrawStringTextMLines(s32 x, s32 y, s32 spacing, s32 size, s32 color, s32 id, ...);
 char *GetScrollText(s32 list, s32 msg, s32 line, s32 *font);
 f32 GetScrollScale(s32 list, s32 msg, s32 line);
-s32 ScrollTextListNum(s32 scroll, s32 list, s32 item, s32 unused);
+s32 ScrollTextListNum(s32 sidx, s32 list, s32 msg);
 s32 ScrollTextNum(s32 list, s32 msg);
 s32 ScrollTextListMax(s32 scroll, s32 list);
 s32 ScrollTextWidth(f32 scale, s32 list, s32 msg, s32 line);

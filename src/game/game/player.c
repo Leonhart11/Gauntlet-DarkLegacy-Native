@@ -175,12 +175,11 @@ Player gPlayers[4];            /* 0xC40 (0x80275AE0), ends at 0x80282850 */
  * up to 0x80120BEC (splits.txt). Declaration order below is address order.
  * Names found in the Xbox PLAYER.OBJ data list: tb_info, potionicon_tab,
  * player_light_color, player_multiple_models, rune_color, key_color, Hidden,
- * Cheats. The others are Xbox PLAYER globals, absent from the per-module
- * (static) list: the sibling project quotes mini_inv_items, gOverlayPUPParams,
- * fNewPUPDescs, box_lx and box_cx as PDB names and says every object of this
- * run has its PDB size (75 x mini_inv_item, 3 x tPUPType, 39 x tPUPDesc agree
- * with the Xbox structs). GUESS: heart_rate, covered only by that blanket
- * statement, not quoted by itself.
+ * Cheats. The others are Xbox PDB globals with these sizes: mini_inv_items
+ * (75 x mini_inv_item), gOverlayPUPParams (3 x tPUPType), fNewPUPDescs
+ * (39 x tPUPDesc), heart_rate (u8[4]), box_lx and box_cx (u16[4]); the retail
+ * Xbox XBE has heart_rate's bytes 00 5A 3C 1E 0x84 bytes before box_lx's
+ * values, the same spacing as the PDB addresses.
  */
 
 /* 0x8011FC48, tb_info, 7 x 20 bytes: power-meter blit setups; reset_players_sub
@@ -1449,7 +1448,7 @@ s32 AddExp(s32 idx, s32 amount, s32 mode) {
             scale = scale * (1.0 / (0.1 * ((f32)((Player *)p)->level - lvl) + 1.0));
         }
         value = (f32)amount * scale;
-        if (gControllerButtons & 0x10) {
+        if (AuxLevels & 0x10) {
             value *= 5.0;
         }
     }
@@ -1730,7 +1729,7 @@ s32 do_players(void) {
     loaded = active_player_mask != 0 ? 1 : 0;
     it = -1;
     best = 9999.0f;
-    if (gControllerButtons & 0x10) {
+    if (AuxLevels & 0x10) {
         opt_force_player = 0xFFFFFFFF;
     }
     if (gGameMode == MG_PLAY && (s32)opt_force_player >= 0) {
@@ -1870,7 +1869,7 @@ s32 do_players(void) {
             lock_zoom_in = 1;
             ignore_cam_limit = 0;
             exit_level = all_players_go_to_same_level();
-            if (!(gControllerButtons & 4)) {
+            if (!(AuxLevels & 4)) {
                 dbgTextPrintfCol(2, 2, "TRANSMITTER: CT=%02X, C1=%02X, C2=%02X, RATIO=%4.2f",
                                  lock_transmitter, closest_trans1, closest_trans2, trans_ratio);
             }
@@ -2077,7 +2076,7 @@ s32 do_players(void) {
                 }
                 update_player_milestone(r);
                 PlayerProcessPowerups((void *)r);
-                if ((gControllerButtons & 0x10) && gGameOptions.showpos != 0 &&
+                if ((AuxLevels & 0x10) && gGameOptions.showpos != 0 &&
                     i == 0 && gBossType < 0) {
                     print_item_info(r->pos);
                 }
@@ -2344,7 +2343,7 @@ void do_exit(Player *p, s32 exitLevel) {
 s32 do_weakening(Player *obj, s32 isIt) {
     s32 id = obj->index;
 
-    if (obj->weakening_period != 0 && obj->state == 1 && !(gControllerButtons & 4) && gCurWorldIdx != 0xC) {
+    if (obj->weakening_period != 0 && obj->state == 1 && !(AuxLevels & 4) && gCurWorldIdx != 0xC) {
         if ((obj->weakening_elapsed += gFrameTicks) >= obj->weakening_period) {
             obj->weakening_elapsed -= obj->weakening_period;
         }

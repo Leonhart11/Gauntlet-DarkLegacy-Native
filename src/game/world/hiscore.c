@@ -209,7 +209,7 @@ void InitGetName(s32 player)
         p->world_name_tail = 0x40;
     }
 
-    if (gGameMode == MG_PLAYER_SELECT && (gControllerButtons & 4) != 0) {
+    if (gGameMode == MG_PLAYER_SELECT && (AuxLevels & 4) != 0) {
         p->state = 1;
     }
 }

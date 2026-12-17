@@ -559,13 +559,13 @@ void mput_reset(void)
     memset(sDefer, 0, 0x400);
 }
 
-/* 0x800432EC  disable_iop follows gControllerButtons & 0x20; on entering it,
+/* 0x800432EC  disable_iop follows AuxLevels & 0x20; on entering it,
  * send cmds 0xc and 0xd and clear the queue. While disable_iop is set the aud_*
  * functions skip dcsHandleRequest and read a zeroed sOut. */
 void audIOP(void)
 {
     s32 _fpad[2];
-    s32 want = gControllerButtons & 0x20;
+    s32 want = AuxLevels & 0x20;
 
     if (block_reent != 0) {
         return;

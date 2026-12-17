@@ -318,7 +318,7 @@ static inline void StdCamApplyView(NcCamera *cam) {
     if (cam->aspect > 0.0) {
         MBWindowProjection(0.31830988614222805 * (180.0 * cam->zoom), 1.0 / cam->aspect);
     }
-    if (gControllerButtons & 1) {
+    if (AuxLevels & 1) {
         dbgTextPrintfCell(0xFFFF00, 1, 0x20, "CAM Y:%.0f P:%.0f D:%.2f(%.2f)  ATN:%.1f %.1f %.1f  ",
                     0.31830988614222805 * (180.0 * cam->yaw),
                     0.31830988614222805 * (180.0 * cam->pitch),
@@ -1196,7 +1196,7 @@ s32 DebugCamUpdate(void) {
     if (cam->aspect > 0.0) {
         MBWindowProjection(0.31830988614222805 * (180.0 * cam->zoom), 1.0 / cam->aspect);
     }
-    if (gControllerButtons & 1) {
+    if (AuxLevels & 1) {
         dbgTextPrintfCell(0xFFFF00, 1, 0x20, "CAM Y:%.0f P:%.0f D:%.2f(%.2f)  ATN:%.1f %.1f %.1f  ",
                     0.31830988614222805 * (180.0 * cam->yaw),
                     0.31830988614222805 * (180.0 * cam->pitch),

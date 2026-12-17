@@ -350,7 +350,7 @@ s32 ControllerMessageBox(s32 mask, s32 msg, s32 page, s32 sound) {
             }
             break;
         }
-        if ((gControllerButtons & 8) == 0) {
+        if ((AuxLevels & 8) == 0) {
             ClearAllPlayerControls(2);
         }
     }
@@ -490,28 +490,25 @@ void EndFireScroll(void) {
     }
 }
 
-/* GUESS: an inlined helper with one local (its slot is ServeFireScroll's 8
- * bytes of frame padding); no Xbox symbol. */
-static inline s32 FireScrollFrame(void) {
-    s32 f = gFireScrollTicks >> 1;
-    return f;
-}
-
+/* Frame space: the original reserves 24 bytes, 8 more than the body needs.
+ * Retail Xbox ServeFireScroll has no helper call to explain it (frame is
+ * ticks >> 1 inline). Any unused local here reproduces it. */
 s32 ServeFireScroll(void) {
     s32 frame;
     s32 n;
+    s32 pad;
 
     if (gFireScrollCircleBlits[0] == NULL) {
         return 0;
     }
-    if (gControllerButtons & 8) {
+    if (AuxLevels & 8) {
         if ((pad_edges[0] & 0x02000000) || (pad_levels[0] & 0x01000000)) {
             gFireScrollTicks += 2;
         }
     } else {
         gFireScrollTicks += gClockStepTicks;
     }
-    frame = FireScrollFrame();
+    frame = gFireScrollTicks >> 1;
     if (frame >= 21) {
         if (gFireScrollImageBlit != NULL) {
             gFireScrollImageBlit = MBRemoveBlit(gFireScrollImageBlit);
@@ -540,7 +537,7 @@ s32 ServeFireScroll(void) {
     if (gFireScrollMaskBlits[1] != NULL) {
         MBBlitSetTex(gFireScrollMaskBlits[1], n, 0);
     }
-    if (!(gControllerButtons & 8)) {
+    if (!(AuxLevels & 8)) {
         ClearAllPlayerControls(2);
     }
     return 1;
@@ -1062,7 +1059,7 @@ void ScreenSaver(void) {
             gScreenSaverIdleTicks = 0;
         }
     }
-    if (gControllerButtons & 0x100000000ULL) {
+    if (AuxLevels & 0x100000000ULL) {
         gScreenSaverIdleTicks = 36000;
     }
     if (gScreenSaverIdleTicks < 36000) {

@@ -137,7 +137,7 @@ static inline void CamDebug(f32 yaw, f32 dist, f32 pitch) {
 
     /* discarded: without it BossCamBossCalc and BossCamPlayerCalc, which inline this, change */
     (void)unused;
-    if ((gControllerButtons & 1) && (gControllerButtons & 0x10)) {
+    if ((AuxLevels & 1) && (AuxLevels & 0x10)) {
         dbgTextPrintfCell(0xFFFF00, 1, 0x21, "BCAM DY:%.2f DD:%.2f DP:%.2f ", 0.31830988614222805 * (180.0 * yaw), dist,
                     0.31830988614222805 * (180.0 * pitch));
     }
@@ -200,7 +200,7 @@ s32 TriggerCamUpdate(void) {
                     MBBlitSetHide((MBBlit *)SandglassBlit[i], 0);
                 }
             }
-            if (gControllerButtons & 2) {
+            if (AuxLevels & 2) {
                 StdCamReturn();
             } else {
                 do_camera();
@@ -462,7 +462,7 @@ s32 BossCameraUpdate(void) {
     wrapAngle(&gCameras[0].pyr[1]);
     MBCameraUpdate(&gGameCamera[0x30 / 4], gGameCamera);
     gBossCamActive = 1;
-    if ((gControllerButtons & 1) && (gControllerButtons & 0x10)) {
+    if ((AuxLevels & 1) && (AuxLevels & 0x10)) {
         dbgTextPrintfCell(0xFFFF00, 1, 0x20, "BCAM Y:%.0f P:%.0f D:%.2f(%.2f)  ATN:%.1f %.1f %.1f  ",
                     0.31830988614222805 * (180.0 * gGameCamera[0xEC / 4]),
                     0.31830988614222805 * (180.0 * gGameCamera[0x104 / 4]),
@@ -744,7 +744,7 @@ void BossCamBossCalc(void) {
         if (dist > gGameCamera[0xF4 / 4] || snap >= 2) {
             gGameCamera[0xF4 / 4] = dist;
         }
-        if ((gControllerButtons & 1) && (gControllerButtons & 0x10)) {
+        if ((AuxLevels & 1) && (AuxLevels & 0x10)) {
             dbgTextPrintfCell(0xFFFF00, 1, 0x21, "BCAM DY:%.2f DD:%.2f DP:%.2f", 0.31830988614222805 * (180.0 * yaw), dist,
                         0.31830988614222805 * (180.0 * pitch));
         }
@@ -925,10 +925,10 @@ void BossCamLimitAttn(f32 *pos) {
         gGameCamera[0xA8 / 4] = gGameCamera[0xC0 / 4] * gGameCamera[0xD4 / 4] + gGameCamera[0xB4 / 4];
         gGameCamera[0xAC / 4] = gGameCamera[0xC4 / 4] * gGameCamera[0xD4 / 4] + gGameCamera[0xB8 / 4];
     }
-    if (gControllerButtons & 0x10) {
+    if (AuxLevels & 0x10) {
         sprintf(buf, " ATN:%.2Lf %.2Lf %.2Lf", pos[0], pos[1], pos[2]);
         len = strlen(buf) + 2;
-        if (gControllerButtons & 1) {
+        if (AuxLevels & 1) {
             dbgTextPrintfCell(0xFFFF00, 0x3F - len, 0x22, " REF:%.2f %.2f %.2f",
                         gGameCamera[0xB0 / 4], gGameCamera[0xB4 / 4], gGameCamera[0xB8 / 4]);
             dbgTextPrintfCell(0xFFFF00, 0x3F - len, 0x23, buf);
@@ -1164,7 +1164,7 @@ f32 GetActualAvgVec(f32 *out, f32 *pos, s32 flag)
     {
       a1 = atan2(x1, z1);
       angle = a1;
-      if ((gControllerButtons & 1) != 0)
+      if ((AuxLevels & 1) != 0)
       {
         dbgTextPrintfCell(0xFFFF00, 1, 0x22, "YAW1: %.2f VEC1: %.2f %.2f %.2f ", 0.31830988614222805 * (180.0 * angle), x1, y1, z1);
       }
@@ -1189,7 +1189,7 @@ f32 GetActualAvgVec(f32 *out, f32 *pos, s32 flag)
           angle = ((3.141592654 + angle) > 3.141592654) ? ((3.141592654 + angle) - 6.283185308) : (((3.141592654 + angle) <= (-3.141592654)) ? (6.283185308 + (3.141592654 + angle)) : (3.141592654 + angle));
         }
       }
-      if ((gControllerButtons & 1) != 0)
+      if ((AuxLevels & 1) != 0)
       {
         dbgTextPrintfCell(0xFFFF00, 1, 0x22, "YAW1: %.2f VEC1: %.2f %.2f %.2f ", 0.31830988614222805 * (180.0 * a1), x1, y1, z1);
         dbgTextPrintfCell(0xFFFF00, 1, 0x23, "YAW2: %.2f VEC2: %.2f %.2f %.2f ", 0.31830988614222805 * (180.0 * a2), x2, y2, z2);

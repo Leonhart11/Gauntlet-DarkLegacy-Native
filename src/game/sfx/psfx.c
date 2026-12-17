@@ -566,7 +566,7 @@ s32 PlyrSfxDoDamageSub(Player *obj, PlyrDamage *e, s32 flag, f32 *offset) {
                 } else {
                     SfxSetPhysics(handle, NULL, NULL, e->weight, e->hitrad);
                 }
-                if ((gControllerButtons & 0x10) && (gControllerButtons & 1)) {
+                if ((AuxLevels & 0x10) && (AuxLevels & 1)) {
                     DmgFxAdd(handle);
                 }
             } else if (e->hitfxidx >= 0) {
@@ -963,7 +963,7 @@ void LoadPlyrData(s32 player, s32 type, s32 init) {
         return;
     }
     if (type != plyr_type[player] || (gPlayers[player].state != 0 && init != 0)) {
-        if ((gControllerButtons & 0x10) && LoadGauntWorldDone(0, -1) != 0) {
+        if ((AuxLevels & 0x10) && LoadGauntWorldDone(0, -1) != 0) {
             mode = 2;
         } else {
             mode = 1;

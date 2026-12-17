@@ -1803,7 +1803,7 @@ void CritterInitColnodes(Critter *obj) {
                     SafeRockHide = 1;
                 }
             }
-            if ((gControllerButtons & 0x10) && gGameOptions.showpos != 0) {
+            if ((AuxLevels & 0x10) && gGameOptions.showpos != 0) {
                 e->dmgdbgnode = (struct mbnode *)DmgFxCircleAdd(
                     e->colnode->rad, 0.0f, 0.0f, e->mbnode,
                     (f32 *)e->colnode->offset, (s32)0x7F);
@@ -2414,7 +2414,7 @@ s32 CritterDoSfx(Critter *c, s32 sfx, f32 *position, s32 parented, s32 parentSfx
     flags = entry->flags;
 
     if ((flags & 0x400) != 0) {
-        if ((gControllerButtons & 0x80) != 0) {
+        if ((AuxLevels & 0x80) != 0) {
             return -1;
         }
         MBTreeSetFlags(c->root, 1, 0);
@@ -2765,7 +2765,7 @@ s32 CritterDoDamageFX(Critter *c, s32 action, s32 local, f32 *position)
             SfxSetPhysics(result, NULL, NULL, desc->weight, hitrad);
         }
 
-        if ((gControllerButtons & 0x10) != 0 && gGameOptions.showpos != 0) {
+        if ((AuxLevels & 0x10) != 0 && gGameOptions.showpos != 0) {
             DmgFxAdd(result);
         }
     }
@@ -2843,7 +2843,7 @@ void CritterDoDamage(Critter *c, s32 action, s32 phase, s32 active)
         }
         if (c->dmgdbgnode != NULL) {
             DmgFxCircleUpdate((u8 *)c->dmgdbgnode, 1, desc->radius);
-        } else if ((gControllerButtons & 0x10) && gGameOptions.showpos) {
+        } else if ((AuxLevels & 0x10) && gGameOptions.showpos) {
             c->dmgdbgnode = (struct mbnode *)DmgFxCircleAdd(
                 desc->radius, desc->pitch, desc->angle, c->movenode,
                 desc->offset, 0);
@@ -2857,7 +2857,7 @@ void CritterDoDamage(Critter *c, s32 action, s32 phase, s32 active)
         if (c->dmgdbgnode != NULL) {
             DmgFxConeUpdate((u8 *)c->dmgdbgnode, 1, desc->hitrad,
                             desc->radius, desc->pitch, desc->angle);
-        } else if ((gControllerButtons & 0x10) && gGameOptions.showpos) {
+        } else if ((AuxLevels & 0x10) && gGameOptions.showpos) {
             c->dmgdbgnode = (struct mbnode *)DmgFxConeAdd(
                 desc->hitrad, desc->radius, desc->pitch, desc->angle,
                 c->movenode, desc->offset, 0);
@@ -2876,7 +2876,7 @@ void CritterDoDamage(Critter *c, s32 action, s32 phase, s32 active)
             }
             if (c->dmgdbgnode != NULL) {
                 DmgFxCircleUpdate((u8 *)c->dmgdbgnode, 1, desc->radius);
-            } else if ((gControllerButtons & 0x10) && gGameOptions.showpos) {
+            } else if ((AuxLevels & 0x10) && gGameOptions.showpos) {
                 c->dmgdbgnode = (struct mbnode *)DmgFxCircleAdd(
                 desc->radius, desc->pitch, desc->angle, c->movenode,
                 desc->offset, 0);
@@ -3110,7 +3110,7 @@ void CritterAnimate(Critter *obj) {
     if (next == NULL) {
         anim = ((CritterMove *)cur)->seqidx;
         mode = 0;
-    } else if (!(gControllerButtons & 0x80) && next != cur && ((CritterMove *)next)->priority >= 0xF00 &&
+    } else if (!(AuxLevels & 0x80) && next != cur && ((CritterMove *)next)->priority >= 0xF00 &&
                (cur == NULL || ((CritterMove *)cur)->interrupt != 0)) {
         anim = ((CritterMove *)next)->seqidx;
         mode = 3;
@@ -3118,7 +3118,7 @@ void CritterAnimate(Critter *obj) {
         anim = cur != NULL ? ((CritterMove *)cur)->seqidx : -1;
         newIdx = curIdx;
         mode = 0;
-    } else if (gControllerButtons & 0x80) {
+    } else if (AuxLevels & 0x80) {
         anim = next != NULL ? ((CritterMove *)next)->seqidx : 0;
         if (cur == NULL) {
             mode = 3;
@@ -4223,7 +4223,7 @@ s32 CritterBossAI(Critter *c)
     header = c->hdr;
     move = &header->moves[moveIndex];
 
-    if ((gControllerButtons & 0x80) != 0) {
+    if ((AuxLevels & 0x80) != 0) {
         CritterGetNextMove(c);
     } else {
         CritterMoveSetup(c);
@@ -4321,11 +4321,11 @@ s32 CritterBossAI(Critter *c)
             if (done == 0) {
                 c->holdtime = gGameTime + duration;
             } else if ((f64)gGameTime >= (f64)c->holdtime) {
-                if ((gControllerButtons & 0x80) == 0) {
+                if ((AuxLevels & 0x80) == 0) {
                     CritterDelInst(c);
                     return 0;
                 }
-            } else if ((gControllerButtons & 0x80) == 0) {
+            } else if ((AuxLevels & 0x80) == 0) {
                 /* gGameTime is read through a volatile cast here: a plain read changes the code */
                 f32 remaining = c->holdtime - (*(volatile f32 *)&gGameTime);
                 gBossDead = 1;
@@ -4420,7 +4420,7 @@ s32 CritterBossAI(Critter *c)
         }
     }
 
-    if ((gControllerButtons & 0x10) != 0 && gGameOptions.showpos != 0) {
+    if ((AuxLevels & 0x10) != 0 && gGameOptions.showpos != 0) {
         CritGetTgtPrintInfo(c, &targetAngle, &targetDistance, moveName);
         /* lint-allow-next-line FM007: DrawText RGB colour word (white) */
         DrawText(8, 214, 0, 0xFFFFFF, "CRIT %s:%s HT:%d D:%d FR:%d TGT:%d DST:%d ANG:%d    ", moveName,

@@ -49,7 +49,7 @@ typedef struct {
 } Screen2DEntry;
 
 s32 init_attract_mode(s32);
-s32 attract_check_input(s32);
+s32 attract_advance(s32);
 s32 scroll_credits(void);
 void init_titlescreen(void);
 void init_credits(void);
@@ -364,7 +364,7 @@ void do_titlescreen(void) {
     }
     if (options_state == 0 && optmenu_abortall == 0) {
         DrawGlowText(1.0f, -0x100, 0x140, "Press Start");
-        if ((gControllerButtons & 0x10) && (all_levels & 0x0F000000)) {
+        if ((AuxLevels & 0x10) && (all_levels & 0x0F000000)) {
             titlescreen_timeout = 0;
         }
     }
@@ -502,10 +502,10 @@ void do_credits(void) {
     if (AudioSysUpdate(0x186A0) != 0) {
         scrollState = -1;
     }
-    if (attract_exit == 0 && gGameBusy == 0 && (gControllerButtons & 4) == 0 && scrollState >= 0 && (game_mode_timer >= 0x1518 || scrollState != 0)) {
+    if (attract_exit == 0 && gGameBusy == 0 && (AuxLevels & 4) == 0 && scrollState >= 0 && (game_mode_timer >= 0x1518 || scrollState != 0)) {
         attract_exit = 1;
     }
-    attract_check_input(0);
+    attract_advance(0);
 }
 
 
@@ -643,10 +643,10 @@ void do_screen2d(void) {
         return;
     }
     screen2dtimeleft -= gFrameTicks;
-    if (attract_exit == 0 && gGameBusy == 0 && (gControllerButtons & 4) == 0 && screen2dloaddone != 0 && screen2dtimeleft <= 0) {
+    if (attract_exit == 0 && gGameBusy == 0 && (AuxLevels & 4) == 0 && screen2dloaddone != 0 && screen2dtimeleft <= 0) {
         attract_exit = 1;
     }
-    attract_check_input(0);
+    attract_advance(0);
     if (exit_attract_pending != 0) {
         DrawGlowTextMLines(1.0f, -0x1A0, -0x140, "Loading...");
         return;
@@ -743,11 +743,11 @@ void do_flyby(void) {
         return;
     }
     if (!paused && attract_exit == 0 &&
-        ((flyby_cam_time > 0x1E && (gControllerButtons & 4) == 0) || game_mode_timer > 0xE10)) {
+        ((flyby_cam_time > 0x1E && (AuxLevels & 4) == 0) || game_mode_timer > 0xE10)) {
         attract_exit = 1;
     }
     if (game_mode_timer > 0x3C) {
-        attract_check_input(0);
+        attract_advance(0);
     }
     ProcessEffects();
     v = MBGetTexMipK();
@@ -775,7 +775,7 @@ s32 do_movie(void) {
         init_attract_mode(-1);
         return 1;
     }
-    if (gGameBusy == 0 && !(gControllerButtons & 8) && attract_exit == 0) {
+    if (gGameBusy == 0 && !(AuxLevels & 8) && attract_exit == 0) {
         state = 2;
         attract_exit = 1;
         game_mode_timer += gFrameTicks;
@@ -798,11 +798,11 @@ s32 do_movie(void) {
     }
     game_movie_state = 0x1F;
     if (game_mode_timer > 0x1E) {
-        attract_check_input(0);
+        attract_advance(0);
     }
     game_movie_state = 0x20;
     for (i = 0; i < 4; i++) {
-        if (new_start(i) || (gControllerButtons & 4)) {
+        if (new_start(i) || (AuxLevels & 4)) {
             attract_exit = 2;
         }
     }
@@ -941,7 +941,7 @@ s32 init_attract_mode(s32 mode) {
         case 0x8008:
             if (gSoftResetPending != 0 || attract_wave < 0) {
                 attract_wave = gGameOptions.startwave;
-            } else if (!(gControllerButtons & 0x80)) {
+            } else if (!(AuxLevels & 0x80)) {
                 attract_wave = NextAttractWave(attract_wave);
             }
             break;
@@ -988,8 +988,8 @@ s32 init_attract_mode(s32 mode) {
         GauntWorldInit();
         InitCamera(0);
         flyby_logo = MBOX_NewBlit("LOGO_B", 0x170, -0x130);
-        if (gControllerButtons & 4) {
-            sPreviousFlags |= 4;
+        if (AuxLevels & 4) {
+            AuxEdges |= 4;
         }
         sAudioOverride = 0;
         attract_exit = 0;
@@ -1039,19 +1039,20 @@ void reset_attract_mode(void) {
 }
 
 
-/* GUESS: maybe Xbox attract_advance (0x80), which sits next to new_attract_mode as this does;
- * but GC is 2x that size and the GC unit is not the Xbox order reversed, so not renamed. */
-s32 attract_check_input(s32 ignoreStart) {
+/* Xbox ATTRACT.OBJ attract_advance(int nostart): the retail Xbox XBE has it
+ * right after new_attract_mode, 0x80 bytes, with this body up to the GC-only
+ * any(0x100000..0x800000) -> attract_exit branch at the end. */
+s32 attract_advance(s32 nostart) {
     s32 result;
 
     result = 0;
-    if (gControllerButtons & 4) {
+    if (AuxLevels & 4) {
         return 0;
     }
     if (gClockFrameStep > 0.0 && gGameTime > 0.5) {
         if (any(0x0F000000)) {
             result = 2;
-        } else if (ignoreStart == 0) {
+        } else if (nostart == 0) {
             result = start_no_assignment();
         }
     }

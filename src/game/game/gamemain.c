@@ -118,10 +118,10 @@ struct MBBLIT;
  * the Xbox address spacing agrees with the array sizes here. */
 static int screenblitxy[4][2] = {{0, 359}, {256, 359}, {0, 103}, {256, 103}};
 /* The first 0x5C bytes of this file's .rodata (0x80112538). Descriptive
- * names. Nothing here reads the last two. Xbox GAMEMAIN.OBJ has an
- * init_stats_display (0x114) that GC does not have, and GC frees stats_bg_blit
- * but never fills it: that function made those blits, most likely from these
- * two textures (GUESS: no body to show it). */
+ * names. Nothing here reads the last two, and GC frees stats_bg_blit but never
+ * fills it. The Xbox PDB has a GAMEMAIN.OBJ init_stats_display (0x114 bytes,
+ * one local char tbuf[0x20]) that GC lacks; the retail Xbox XBE also lacks it
+ * and keeps "bosstats"/"TALBOARD%02d" unreferenced, so nothing shows their use. */
 static const char stats_title[] = "FINAL STATS";
 static const char stats_generators_label[] = "GENERATORS";
 static const char stats_treasures_label[] = "TREASURES";
@@ -544,7 +544,7 @@ void init_wave_timer(void)
     s32 texture;
 
     if ((gCurLevel->flags & 4) != 0) {
-        if ((gControllerButtons & 0x10) != 0) {
+        if ((AuxLevels & 0x10) != 0) {
             wave_time_total = 100.99f;
         } else {
             wave_time_total =
@@ -564,7 +564,7 @@ void init_wave_timer(void)
     MBBlitSetZ(SandglassBlit[2], 63911.0f);
     MBBlitSetZ(SandglassBlit[3], 63912.0f);
 
-    if ((gControllerButtons & 0x10) == 0) {
+    if ((AuxLevels & 0x10) == 0) {
         if ((gCurLevel->flags & 4) != 0) {
             hide = 0;
         } else {
@@ -623,7 +623,7 @@ void do_wave_timer(void)
         active = 1;
     }
 
-    if ((gControllerButtons & 0x10) == 0) {
+    if ((AuxLevels & 0x10) == 0) {
         if (active != 0 && (gCurLevel->flags & 4) &&
             SandglassBlit[3] != 0) {
             MBBlitSetHide(SandglassBlit[3], 0);
@@ -637,7 +637,7 @@ void do_wave_timer(void)
 
     if ((gCurLevel->flags & 4) &&
         (gGameBusy | gGameplayPauseTimer) == 0 &&
-        (gControllerButtons & 4) == 0 && active != 0) {
+        (AuxLevels & 4) == 0 && active != 0) {
         f32 nt;
         s32 oldi;
 
@@ -653,7 +653,7 @@ void do_wave_timer(void)
             }
             wave_time_left = 0.0f;
             active = 0;
-            if ((gControllerButtons & 0x10) != 0 &&
+            if ((AuxLevels & 0x10) != 0 &&
                 (gGameOptions.startwave >> 8) == 12) {
                 s32 player_index;
                 Player* player;
@@ -688,10 +688,10 @@ void do_wave_timer(void)
             modify_sandglass((f32)(60.0 * wave_time_total),
                          (f32)(60.0 * wave_time_left));
 
-            if ((gControllerButtons & 0x10) != 0) {
+            if ((AuxLevels & 0x10) != 0) {
                 DrawText(-256, 8, 6, TEXT_RGB_WHITE, "%.1f",
                          wave_time_total - wave_time_left);
-            } else if ((gControllerButtons & 0x10) != 0) {
+            } else if ((AuxLevels & 0x10) != 0) {
                 DrawText(-256, 8, 6, TEXT_RGB_WHITE, "%.1f", wave_time_left);
             }
         }
@@ -780,11 +780,13 @@ s32 CheckSoftReset(void)
     return gSoftResetPending;
 }
 
-/* Xbox STATS.OBJ has HistHero, a 1-byte (empty) function. game_main keeps a
- * loop over active_player_mask that calls nothing; this empty inline
- * reproduces it (removing the loop changes main.dol). GUESS: the loop is the
- * original HistHero call; GC has no HistHero symbol to confirm it. */
-static inline void HistHero(int hero) {}
+/* game_main keeps a loop over active_player_mask that calls nothing: an empty
+ * call per active player whose argument is read through a Player pointer
+ * (main.dol matches with any int field of Player, not with i or a constant;
+ * removing the loop changes it). Xbox PDB STATS.OBJ has empty one-int stubs of
+ * that shape (HistHero(int hero), HistSessionCredits(int credits)), but the
+ * retail Xbox game_main has no call here, so the callee is not known. */
+static inline void EmptyPlayerCall(int value) {}
 
 /* Per-frame game-mode dispatcher. */
 void game_main(void)
@@ -835,7 +837,7 @@ void game_main(void)
         }
     }
     if (gGameMode & MODE_GROUP_ATTRACT) {
-        if (gControllerButtons & 4) {
+        if (AuxLevels & 4) {
             if (!assigned_controller(0)) {
                 assign_controller(0);
             }
@@ -863,7 +865,7 @@ void game_main(void)
         bulletproof_printf("Reinit stuff\n");
         player_windows_on = 0;
         load_options();
-        AudioClearInputFlag();
+        StatCloseAll();
         init_targets();
         gSoftResetPending = 0;
         options_state = 0;
@@ -939,7 +941,7 @@ void game_main(void)
         if (gGameMode != MA_TITLESCREEN && gGameMode != MG_PLAYER_SELECT && screen2d_shown > 1) {
             v = new_start(-1);
             if (gGameMode & MODE_GROUP_ATTRACT) {
-                if (gControllerButtons & 4) {
+                if (AuxLevels & 4) {
                     if (assigned_controller(0)) {
                         v = 1;
                     }
@@ -976,12 +978,12 @@ void game_main(void)
         if (AudioSysUpdate(100000)) {
             break;
         }
-        /* Empty loop needed for main.dol; see HistHero. */
+        /* Empty loop needed for main.dol; see EmptyPlayerCall. */
         {
             Player* player = gPlayers;
             for (i = 0; i < 4; i++, player++) {
                 if (active_player_mask & (1 << i)) {
-                    HistHero(player->character);
+                    EmptyPlayerCall(player->character);
                 }
             }
         }
@@ -1286,7 +1288,7 @@ s32 GameDataInit(s32 wave, s32 mode, s32 loadResult)
     InitializeClockIRQ();
     vibrators_off();
 
-    if ((gControllerButtons & 0x10) != 0) {
+    if ((AuxLevels & 0x10) != 0) {
         LoadWorldData();
     }
 
@@ -1643,7 +1645,7 @@ void game_init_data(void)
     AnimInit();
     AtreeInitLists(0);
     InitGameTimers();
-    AudioResetInput();
+    StatInitFlags();
     InitGameTimers();
     game_frame_count = 0;
     lbl_803447C0 = 0;

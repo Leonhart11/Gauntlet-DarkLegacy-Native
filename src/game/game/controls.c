@@ -240,15 +240,15 @@ s32 pad_trace_point;
 volatile u32 pad_lock;
 s32 aux_sel_active;
 s32 pad_lost_mask;
-/* 64-bit flag words other modules test (gControllerButtons bits 0x1, 0x4, 0x8, 0x10
- * and 8 << 32; attract.c and camera.c OR 4 into sPreviousFlags). No code writes
- * gControllerButtons, so it stays 0. Not used in this file. GUESS: owned by
- * controls.c. They sit at 0x803445C8, after combat.o's .sbss ends at
- * 0x803445C4; as the first-declared .sbss of combat.c they would fit the same
- * addresses, the hole being u64 alignment either way. No Xbox module lists
- * either name. */
-u64 sPreviousFlags;
-u64 gControllerButtons;
+/* Xbox PDB u64 globals AuxLevels, AuxLevelsRead, AuxEdges at 0x1E7E0/E8/F0,
+ * right before CONTROLS.OBJ's static aux_sel_active (0x1E7F8), inside that
+ * module's static data; GC has no AuxLevelsRead. The retail Xbox attract code
+ * that makes the LOGO_B blit tests bit 4 of the first and ORs 4 into the
+ * third, as attract.c does with these two. Other modules test AuxLevels bits
+ * 0x1..0x80 and 1 << 32 and AuxEdges bit 8 << 32; nothing on GC writes
+ * AuxLevels, so it stays 0. Not used in this file. */
+u64 AuxEdges;
+u64 AuxLevels;
 
 
 BOOL active_player_edge(u32 mask) {

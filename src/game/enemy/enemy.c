@@ -3216,7 +3216,7 @@ void move_logic12(int index)
     }
 }
 /* move_logic13 @0x80049C70 (algorithm 13, chain follower). Bomber flee /
- * recognized gates; with gControllerButtons bit 0x10 reports broken prev/next
+ * recognized gates; with AuxLevels bit 0x10 reports broken prev/next
  * links. Without a generator or prev_enemy: algorithm 7. Otherwise walks at
  * prev_enemy; after 180 ticks 15 or more away from it, sets the whole chain
  * ahead to algorithm 7, unlinks it and cuts loose. */
@@ -3238,7 +3238,7 @@ void move_logic13(int index)
         do_ai(index);
         return;
     }
-    if (gControllerButtons & 0x10) {
+    if (AuxLevels & 0x10) {
         if (index == e->prev_enemy) {
             ErrorPrintf("E%02X==PREV", index);
         }
@@ -4756,7 +4756,7 @@ void DeadEnd(s32 index, s32 ticks)
  * counters, recompute etype_speed, find the running suicide bomber
  * (algorithm 18), set visible/visactive (radius 2*rad and +15), and update
  * each enemy by state (1/7 active, 6, 8 dying). Draws the shown count while
- * gControllerButtons has bits 0x10 and 1 set. */
+ * AuxLevels has bits 0x10 and 1 set. */
 void do_enemies(void)
 {
     Enemy* e;
@@ -5053,8 +5053,8 @@ void do_enemies(void)
     if (death_touch == 0) {
         AudioPlayEvt102();
     }
-    if ((gControllerButtons & 0x10) != 0 &&
-        (gControllerButtons & 1) != 0) {
+    if ((AuxLevels & 0x10) != 0 &&
+        (AuxLevels & 1) != 0) {
         MBTextMsg* message;
         sprintf(gTextFormatBuf, "%d", shown);
         message = DrawTextKeepScale(-0x100, 0x144, 0, 0xFF0000, 1.2f,
@@ -7024,7 +7024,7 @@ int find_next_milestone(int milestone, f32 tolerance)
         best = second;
     }
     if (best < 0) {
-        if ((gControllerButtons & 0x10) != 0) {
+        if ((AuxLevels & 0x10) != 0) {
             ErrorPrintf("Next Milestone Not Found (%02X)", milestone);
         }
         best = milestone;

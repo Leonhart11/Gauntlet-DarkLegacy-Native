@@ -3960,8 +3960,8 @@ s32 MoveCam_walk(s32 camIdx) {
             cam->a_mode = b;
         }
         cam->state = 0;
-        if (gControllerButtons & 4) {
-            sPreviousFlags |= 4;
+        if (AuxLevels & 4) {
+            AuxEdges |= 4;
         }
     }
     return ok == 0;
@@ -4098,8 +4098,8 @@ s32 init_game_cam(s32 camIdx) {
                 }
                 SetState1(p, b);
                 p->state = 0;
-                if (gControllerButtons & 4) {
-                    sPreviousFlags |= 4;
+                if (AuxLevels & 4) {
+                    AuxEdges |= 4;
                 }
                 return 0;
             }
@@ -6114,7 +6114,7 @@ static inline f64 radToDeg(f32 x) {
 
 void screen_limitation(void) {
 
-    if (gControllerButtons & 1) {
+    if (AuxLevels & 1) {
         Item *obj;
         Camera *cam;
         int n;

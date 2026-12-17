@@ -383,7 +383,7 @@ s32 AudioFindSound(char *name, s32 len, s32 warn) {
             }
         }
     }
-    if (warn != 0 && (gControllerButtons & 0x10) == 0) {
+    if (warn != 0 && (AuxLevels & 0x10) == 0) {
         ErrorPrintf("UNABLE TO FIND SOUND: %s\n", name);
     }
     return -1;
@@ -437,7 +437,7 @@ void audio_init(void) {
     s32 v;
 
     sAudioQueBusy = 1;
-    if (gControllerButtons & 0x20) {
+    if (AuxLevels & 0x20) {
         sAudioSuspend = 1;
         sAudioDisabled = 1;
         audio_suspend_seen = 1;

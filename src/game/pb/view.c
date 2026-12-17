@@ -889,7 +889,7 @@ s32 AnimMenu(void)
     if (seq != ((void *) 0))
     {
       s32 old = gDiag_F00;
-      if (gControllerButtons & 1)
+      if (AuxLevels & 1)
       {
         work->anim.root = AtreeInit(seq, &work->anim, (void *) 0, 0);
       }
@@ -962,7 +962,7 @@ s32 AnimMenu(void)
       gDiag_D20 -= 0.05;
     }
   }
-  if (gControllerButtons & 1)
+  if (AuxLevels & 1)
   {
     MBTreeSetAltTex(gDiag_FC, -2, gDiagWhiteObj, 1);
     gDiag_D4 = 1;
@@ -1450,7 +1450,7 @@ s32 ObjectMenu(void) {
         gDiag_E70 = gDiagBtns_B8[gDiag_F4];
     }
     MBSetObject(gDiag_FC, frame);
-    if (gControllerButtons & 1) {
+    if (AuxLevels & 1) {
         MBTreeSetAltTex(gDiag_FC, -2, gDiagWhiteObj, 1);
         gDiag_D4 = 1;
     } else if (gDiag_D4 != 0) {

@@ -1583,7 +1583,7 @@ s32 do_player_select(void)
             switch (*(u32 *)&pl->motion_state) {
             case 0: /* top select menu */
                 pl->motion_state_save = pl->motion_state;
-                if (gControllerButtons & 4) {
+                if (AuxLevels & 4) {
                     pl->state = 3;
                     strcpy(pl->save.name, "JOE");
                 } else {

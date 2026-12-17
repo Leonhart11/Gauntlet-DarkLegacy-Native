@@ -487,7 +487,7 @@ s32 DoOptions(void) {
     void **q;
     s32 i;
 
-    if ((gControllerButtons & 8) != ((u32)(act = 0) | (u32)(act = 0))) {
+    if ((AuxLevels & 8) != ((u32)(act = 0) | (u32)(act = 0))) {
         if ((pad_edges[0] & 0x02000000) || (pad_levels[0] & 0x01000000)) {
             vb_elapsed_menu = 2;
         } else {
@@ -549,7 +549,7 @@ s32 DoOptions(void) {
     AudioClampMusicVol(0.1f, -1.0f);
     switch (options_state) {
     case 2:
-        if (gControllerButtons & 4) {
+        if (AuxLevels & 4) {
             act = 0xB;
         }
         switch (act) {
@@ -1292,7 +1292,7 @@ s32 do_optmenu(OPTMENU *obj, s32 navigate) {
     s32 n;
     s32 start;
 
-    if (gControllerButtons & 8) {
+    if (AuxLevels & 8) {
         if ((pad_edges[0] & 0x02000000) || (pad_levels[0] & 0x01000000)) {
             vb_elapsed_menu = 2;
         } else {
@@ -2198,7 +2198,8 @@ void next_general_hint(s32 advance) {
             general_hint_num = -1;
             general_hint_index--;
         }
-        count = ScrollTextListNum(1, 3, general_hint_index, general_hint_num++);
+        general_hint_num++;
+        count = ScrollTextListNum(1, 3, general_hint_index);
         if (general_hint_num < count) {
             return;
         }

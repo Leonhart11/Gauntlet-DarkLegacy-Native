@@ -3,7 +3,7 @@
 
 #include "types.h"
 
-void AudioClearInputFlag(void);
-void AudioResetInput(void);
+void StatCloseAll(void);
+void StatInitFlags(void);
 
 #endif /* GAME_GAME_STATS_H */

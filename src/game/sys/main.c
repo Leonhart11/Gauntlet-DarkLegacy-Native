@@ -205,7 +205,7 @@ void test_movies(void) {
                 sMovieIdx1 = 5;
             }
         }
-        if ((all_levels & 0x40000) || (gControllerButtons & 4)) {
+        if ((all_levels & 0x40000) || (AuxLevels & 4)) {
             break;
         }
     }

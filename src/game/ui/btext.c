@@ -466,13 +466,11 @@ static inline s32 GetScrollListMsg(BTextPoolView *base, s32 scroll, s32 list, s3
     return idx;
 }
 
-/* `unused` is not read; options.c passes general_hint_num++ there. GUESS: that
- * the original declared it: options.c builds the same with a 3-argument call
- * (the r6 load is the increment's temporary either way), so the build can't tell. */
-s32 ScrollTextListNum(s32 scroll, s32 list, s32 item, s32 unused) {
+/* Three parameters: Xbox PDB ScrollTextListNum(int sidx, int list, int msg). */
+s32 ScrollTextListNum(s32 sidx, s32 list, s32 msg) {
     BTextPoolView *base = (BTextPoolView *)font_info;
-    s32 idx = GetScrollListMsg(base, scroll, list, item);
-    return base->scrollLists[scroll].msgs[idx].count;
+    s32 idx = GetScrollListMsg(base, sidx, list, msg);
+    return base->scrollLists[sidx].msgs[idx].count;
 }
 
 static inline BTextPoolView *getSlot(BTextPoolView *base, s32 i) {

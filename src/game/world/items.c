@@ -1861,7 +1861,7 @@ void (AddItemSub)(Item *obj) {
         pos[2] = obj->objgrp.worldmat[3][2];
         obj->objgrp.worldmat[3][1] = 0.1 + FloorPos(pos, 0, pos[1], 1.0f);
         hitp = &gFloorCollisionResult.obj;
-        if (*hitp == NULL && (gControllerButtons & 0x10)) {
+        if (*hitp == NULL && (AuxLevels & 0x10)) {
             ErrorPrintf("Bad Item floor pos: '%s'  POS: %.0f %.0f %.0f", obj->info->item.desc, pos[0], pos[1], pos[2]);
         }
         if (*hitp != NULL && (m = (*hitp)->nodeptr) != NULL && ((*hitp)->flags & 0x1000)) {

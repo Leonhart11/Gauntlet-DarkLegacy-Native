@@ -1264,7 +1264,7 @@ collision_done:
             }
         }
 
-        if ((gControllerButtons & 0x80) != 0) {
+        if ((AuxLevels & 0x80) != 0) {
             p->coll_flags |= 2;
         }
 
@@ -1375,7 +1375,7 @@ state_selected:
                 }
             } else if (anim < 120 || anim >= 8) {
                 if ((f64)p->power_target < 100.0) {
-                    if ((gControllerButtons & 0x10) != 0) {
+                    if ((AuxLevels & 0x10) != 0) {
                         p->power_target =
                             (f32)(p->power_target +
                                   15.0 * gClockFrameStep);
@@ -1423,7 +1423,7 @@ store_motion_state:
         if (motionType == 21) {
             movingBias = 0.0f;
         }
-        if ((gControllerButtons & 0x40) != 0) {
+        if ((AuxLevels & 0x40) != 0) {
             if (movement) {
                 targetDistance =
                     (f32)(1.0 + contactRadius + movingBias);
@@ -4084,7 +4084,7 @@ s32 GetPlayerDMotion(Player *obj, f32 dir) {
         pad->levels &= ~0x400;
         pad->levels |= 0x200;
     }
-    if (((gControllerButtons & 0x10) || gGameOptions.fly != 0) && (pad->edges & 0x2000)) {
+    if (((AuxLevels & 0x10) || gGameOptions.fly != 0) && (pad->edges & 0x2000)) {
         pad->edges &= ~0x2000;
         pad->edges |= 0x800;
     }
@@ -4095,7 +4095,7 @@ s32 GetPlayerDMotion(Player *obj, f32 dir) {
         action = 0x26;
     } else if (obj->hud_flags & 0x80) {
         action = 0x17;
-    } else if (((gControllerButtons & 0x10) || gGameOptions.fly != 0) && (pad->levels & 0x08000000)) {
+    } else if (((AuxLevels & 0x10) || gGameOptions.fly != 0) && (pad->levels & 0x08000000)) {
         action = 0x1D;
     }
     if (action <= 0) {
