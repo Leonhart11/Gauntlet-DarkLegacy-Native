@@ -8,7 +8,10 @@
  * The Xbox link order has STATS.OBJ in exactly that place (SOUNDS, STATS,
  * TIMING, TOWER), and STATS.OBJ also owns two small flag objects
  * (StartSessionFlag, StartGameFlag). GUESS: which Xbox Stat* functions these
- * two are; their names here are the earlier descriptive ones. */
+ * two are; their names here are the earlier descriptive ones. AudioResetInput
+ * (from game_init_data) fits StatInitFlags (0xD bytes, clears both flags), but
+ * the objects differ: Xbox flags are 4 bytes apart, sInputFlags is 8 bytes,
+ * and no Xbox Stat* body is small enough for AudioClearInputFlag's test. */
 #include "common.h"
 #include "game/game/stats.h"
 

@@ -1386,8 +1386,10 @@ void EnemyWorldDamage(Enemy* e, void* wobj, f32* oldpos, f32* hitnrm)
     }
 }
 
-/* Xbox ENEMY.OBJ has enemy_dies as a function; inlined here. GUESS:
- * parameter types (the Xbox symbol files here have no prototypes). */
+/* Xbox ENEMY.OBJ enemy_dies (0x77 bytes); inlined here. Enemy* rather than
+ * an index because damage_enemy, a caller, has only the pointer. GUESS: the
+ * player parameter's type: s32 and s16 both build; Xbox lists carry no
+ * prototypes. */
 static inline void enemy_dies(Enemy* enemy, s32 player)
 {
     s32 index = enemy - gEnemies;
@@ -1578,10 +1580,12 @@ int EnemyCollideEnemy(int index, f32* oldc, f32* newc, f32* newc2, f32 rad, f32 
 
 /* A weak copy of controls.c's sqrtf (linked one at 0x80034C88; this copy is
  * discarded at link). Its body puts the 3.0 constant at the right place in
- * this TU's .sdata2; without it the DOL changes. GUESS: how the original got
- * this body into the TU. */
+ * this TU's .sdata2; without it the DOL changes. A plain `inline` definition
+ * gives it: MWCC emits an uninlined non-static inline function as a weak
+ * symbol (`__declspec(weak)` builds the same). GUESS: it came from a shared
+ * header's inline sqrtf, as MSL's math.h has; no header of it survives. */
 #ifdef __MWERKS__
-__declspec(weak) f32 sqrtf(f32 x)
+inline f32 sqrtf(f32 x)
 {
     volatile f32 result;
 
@@ -1695,7 +1699,9 @@ int EnemyCollidePlayer(int index, int b, f32* oldc, f32* newc, f32 rad, f32 hht)
  * input and returned heading are floats; the conditional arithmetic uses
  * double constants, with one final float rounding at the join. */
 /* Heading wrap to (-pi, pi] on an f64 value; its parameter takes
- * move_logic18's frame slot. GUESS: no Xbox counterpart (likely inlined). */
+ * move_logic18's frame slot. The Xbox ENEMY.OBJ list has no such function, so
+ * the original wrote it as a macro or an always-inlined helper (GUESS which;
+ * the frame slot favours a function). */
 static inline f64 enemy_wrap_heading(f64 av)
 {
     if (av > 3.141592654) {
@@ -1713,7 +1719,8 @@ static inline f32 enemy_normalized_heading(f32 a)
 
 /* Xbox ENEMY.OBJ move_logic11 (0xD9 bytes), inlined into do_ai; the GC
  * frame needs its mat and the heading inline's parameter. Passing e as well
- * as index keeps do_ai's one Enemy register (GUESS: Xbox parameters unknown). */
+ * as index keeps do_ai's one Enemy register: the (index)-only form of the other
+ * move_logicNN fails the build. GUESS: the Xbox parameters (no prototypes). */
 static inline void move_logic11(Enemy* e, int index)
 {
     f32 mat[16];

@@ -112,6 +112,7 @@ void get_player_pos(s32 playerIdx, s32 mode) {
     f32 pos[3];
     f32 resultPos[3];
     f32 sincos[2];
+    f32 r; /* both radii; declared in the second block it fails the build */
     u8 unused_74[4];
     f32 mat[16];
     s32 resultItem = -1;
@@ -157,7 +158,6 @@ void get_player_pos(s32 playerIdx, s32 mode) {
             found = -2;
         }
         if (i != playerIdx && i < 4) {
-            f32 r;
             Player* o = &gPlayers[i];
             o->floor_base = o->pos[1];
             CopyMat4(o->mat, p->mat);
@@ -223,17 +223,14 @@ void get_player_pos(s32 playerIdx, s32 mode) {
             p->angles[0] = other->angles[0];
             p->angles[1] = other->angles[1];
             p->angles[2] = other->angles[2];
-            /* GUESS: the radius reuses sincos[1]; a separate local changes the
-             * float register order, and sx/sz, s/c as arrays is what removes
-             * the pad. */
-            sincos[1] = 0.5 + other->col_radius;
+            r = 0.5 + other->col_radius;
             k = 0;
             do {
                 pos[0] = other->effectpos[0];
                 pos[1] = other->effectpos[1];
                 pos[2] = other->effectpos[2];
-                pos[0] += sincos[1] * new_offset[k][0];
-                pos[2] += sincos[1] * new_offset[k][1];
+                pos[0] += r * new_offset[k][0];
+                pos[2] += r * new_offset[k][1];
                 if (try_location(other, p, pos, resultPos, &resultItem, 1) != 0) {
                     found = i;
                     break;

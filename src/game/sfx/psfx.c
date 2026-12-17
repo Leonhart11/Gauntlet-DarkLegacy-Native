@@ -413,8 +413,9 @@ static inline void vecSetScaled(f32 *v, f32 x, f32 y, f32 z, f32 s) {
     v[2] = z * s;
 }
 
-/* Xbox PSFX.OBJ has a static CalcPlayerSfxVel (0x72 bytes); GUESS that this
- * floor-slope velocity is its body. Its speed parameter takes a frame slot. */
+/* Xbox PSFX.OBJ static CalcPlayerSfxVel (0x72 bytes): it sits right before
+ * PlyrSfxDoDamageSub, this helper's only caller, and its name and size fit
+ * this launch-velocity body. Its speed parameter takes a frame slot. */
 static inline void CalcPlayerSfxVel(Player *obj, f32 *vel, f32 speed) {
     f32 y = obj->floorslope;
 

@@ -44,7 +44,7 @@
  * PlayerIncSpeed/Magic/Armor/Fight are in reverse.
  * Xbox PLAYER.OBJ functions without a GC symbol: some are inline helpers
  * here (advance_ok, WriteName, hide_power_meter, def_char_type, UserYes,
- * player_dies, perhaps anybody_playing as any_player_walking; SetPlayerLevel
+ * player_dies, anybody_playing; SetPlayerLevel
  * is static and inlined into load_player); the
  * rest (CopyPlayer, DropMikey, GetArmor/Fight/Magic/MissileDmg/MissileSpd/
  * Speed, IncAtt, IncLevel, LevelDeltaExp, PlayerProcessFamiliar,
@@ -175,10 +175,12 @@ Player gPlayers[4];            /* 0xC40 (0x80275AE0), ends at 0x80282850 */
  * up to 0x80120BEC (splits.txt). Declaration order below is address order.
  * Names found in the Xbox PLAYER.OBJ data list: tb_info, potionicon_tab,
  * player_light_color, player_multiple_models, rune_color, key_color, Hidden,
- * Cheats. mini_inv_items, gOverlayPUPParams, fNewPUPDescs, heart_rate, box_lx
- * and box_cx are not in the Xbox lists; they come from the sibling project
- * (GUESS: settle with a fuller PDB dump). Element types mini_inv_item,
- * tPUPType and tPUPDesc are Xbox structs.
+ * Cheats. The other names come from the sibling project (GUESS): heart_rate,
+ * box_lx and box_cx are globals, which the Xbox lists never give (gPlayers is
+ * missing too); mini_inv_items, gOverlayPUPParams and fNewPUPDescs are static
+ * here but absent from the Xbox static list, so likely GC additions. A PDB
+ * global-symbol dump would settle the first three. Element types
+ * mini_inv_item, tPUPType and tPUPDesc are Xbox structs.
  */
 
 /* 0x8011FC48, tb_info, 7 x 20 bytes: power-meter blit setups; create_player_blits
@@ -1681,11 +1683,13 @@ static inline void WriteName(Player* p) {
                       0xFFFFFF, 0.5f, name);
 }
 
-/* 1 if any player is in state 1 or 8. Inlined into the do_players exit check:
- * `li 1; b <join>` at do_players+0x970 and `li 0` at +0x980 are its two
- * returns, and the walked `q` is its own induction variable. GUESS: Xbox
- * anybody_playing (no GC symbol); the Xbox body was not compared. */
-static inline s32 any_player_walking(void) {
+/* Xbox PLAYER.OBJ anybody_playing (0x31 bytes, no GC symbol): 1 if any
+ * player is in state 1 (active) or 8. Xbox places it beside do_exit, and its
+ * only GC use guards the do_exit call; 0x31 bytes fits this 4-player loop.
+ * Inlined into do_players: `li 1; b <join>` at do_players+0x970 and `li 0` at
+ * +0x980 are its two returns, and the walked `q` is its own induction
+ * variable. */
+static inline s32 anybody_playing(void) {
     s32 j;
     Player* q;
 
@@ -2003,7 +2007,7 @@ s32 do_players(void) {
                     if (wave_end_state != 0) {
                         any = 0;
                     } else {
-                        any = any_player_walking();
+                        any = anybody_playing();
                     }
                     if (!any) {
                         PlayerProcessScale(r);

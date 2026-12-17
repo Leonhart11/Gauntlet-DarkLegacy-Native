@@ -118,8 +118,10 @@ struct MBBLIT;
  * the Xbox address spacing agrees with the array sizes here. */
 static int screenblitxy[4][2] = {{0, 359}, {256, 359}, {0, 103}, {256, 103}};
 /* The first 0x5C bytes of this file's .rodata (0x80112538). Descriptive
- * names. Nothing here reads the last two; Xbox GAMEMAIN.OBJ has an
- * init_stats_display that GC does not have (GUESS: they belonged to it). */
+ * names. Nothing here reads the last two. Xbox GAMEMAIN.OBJ has an
+ * init_stats_display (0x114) that GC does not have, and GC frees stats_bg_blit
+ * but never fills it: that function made those blits, most likely from these
+ * two textures (GUESS: no body to show it). */
 static const char stats_title[] = "FINAL STATS";
 static const char stats_generators_label[] = "GENERATORS";
 static const char stats_treasures_label[] = "TREASURES";

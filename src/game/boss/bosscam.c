@@ -1043,8 +1043,10 @@ void GetBossAvgPos(f32* out, f32* minIn, f32* maxIn, s32 mode, f32 t) {
     }
 }
 
-/* GUESS - hypothetical helper. The original source of this part is unknown; this
- * form is reconstructed from two kinds of evidence in the target code:
+/* GUESS - hypothetical helper. The original source of this part is unknown (the
+ * Xbox BOSSCAM.OBJ list has no such function, so if it existed it was inline
+ * there too or came from a header); this form is reconstructed from two kinds
+ * of evidence in the target code:
  *  - the frame of GetActualAvgVec holds 12 unused float words, which is what two
  *    inline expansions with a promoted local f32[3] leave behind;
  *  - MWCC only reproduces the register allocation (yaw1 in f27, yaw2 in f26,
