@@ -20,11 +20,15 @@
 /* game/ui/message.c: .text 0x800A4870-0x800A573C (7 functions). In-game
  * help messages: msgPost starts a message from the 256-entry gMsgDescTable
  * if its priority beats the current one and opens a box blit (one of the 4
- * gMsgBoxes); msgDraw draws its text, with the localized player/world
+ * gMsgBoxes); write_text draws its text, with the localized player/world
  * variants. The Xbox
- * counterpart is TUTORIAL.OBJ, whose HELPTAB is MsgDesc and which has
- * InitHelp, NewHelp, DoHelp, write_text and msg_width; GUESS: which GC
- * function is which (none of the msg* names is an Xbox name). pbDiagExit at
+ * counterpart is TUTORIAL.OBJ (HELPTAB is MsgDesc). Its functions in reverse
+ * (GC .text runs backwards here, as in btricol/dynobjgrid) line up with these
+ * by size and scope: DoHelp 0x1C2 = msgUpdate 0x1C8, NewHelp 0x448 = msgPost,
+ * write_text (L) = write_text, InitHelp 0x45 = msgInit 0x50, msg_width (L) =
+ * msg_width, help_displayed (L; reads Player save.help_disp) = help_displayed.
+ * The three statics carry the Xbox names; msgUpdate/msgPost/msgInit keep
+ * theirs for now (callers in many other files). pbDiagExit at
  * the end belongs to the pb_diag menu. */
 
 /* Xbox HELPTAB (misc.h, 0x1C): reduce, pause, pri, freq, msg, idx, sound.
@@ -353,7 +357,7 @@ void msgUpdate(void) {
         }
     } else if (gGameBusy != 0) {
         if (gMessageTimer > 0) {
-            msgDraw();
+            write_text();
             if (snd[gMsgIndex] != NULL) {
                 mbBlitInit3414(snd[gMsgIndex], 0);
             }
@@ -363,7 +367,7 @@ void msgUpdate(void) {
             gGameplayPauseTimer = 0;
         }
         if ((gMessageTimer -= gFrameTicks) > 0) {
-            msgDraw();
+            write_text();
             if (snd[gMsgIndex] != NULL) {
                 mbBlitInit3414(snd[gMsgIndex], 0);
             }
@@ -408,14 +412,14 @@ int msgPost(int msg, int player, void *pos) {
     case 0:
         break;
     case 1:
-        if (msgWorldFlags(msg, -1) & 0xF) return 0;
+        if (help_displayed(msg, -1) & 0xF) return 0;
         break;
     case 2:
-        if (msgWorldFlags(msg, player) != 0) return 0;
+        if (help_displayed(msg, player) != 0) return 0;
         break;
     case 3:
     default:
-        if (msgWorldFlags(msg, -1) & 0x100) return 0;
+        if (help_displayed(msg, -1) & 0x100) return 0;
         break;
     }
     if (gMessageActive != 0) {
@@ -447,7 +451,7 @@ int msgPost(int msg, int player, void *pos) {
         top = 0x130 - h;
     }
     gMessageCenterY = y;
-    w = msgWidth(player, msg) + 0x40;
+    w = msg_width(player, msg) + 0x40;
     left = x - (w >> 1);
     if (left < 0) {
         x -= left;
@@ -474,7 +478,7 @@ int msgPost(int msg, int player, void *pos) {
     gCurrentMessage = msg;
     gMessageValue = gPlayers[player].level;
     gMessageActive = 1;
-    msgDraw();
+    write_text();
     gMessageTimer = lines * 0x3C + 0x1E;
     switch (e->category) {
     case 0:
@@ -525,7 +529,7 @@ int msgPost(int msg, int player, void *pos) {
 }
 
 /* Render the active message, including the localized player/world variants. */
-void msgDraw(void)
+void write_text(void)
 {
     MsgDesc* desc;
     int tens;
@@ -634,7 +638,7 @@ void msgDraw(void)
             DrawStringTextMulti(-gMessageCenterX, centerY, 2, -1,
                                 gMessageFontFlags, desc->type);
         }
-        /* removing it moves lineHeight from r29 to r25 in msgDraw */
+        /* removing it moves lineHeight from r29 to r25 in write_text */
         (void)lineHeight;
         MBSetFontFlags(oldFlags);
     }
@@ -655,11 +659,11 @@ void msgInit(void) {
     gMsgDescCount = 0x100;
 }
 
-/* needs opt_lifetimes off, opt_propagation off: without them msgWidth computes (name1 + name2) + 12 in r3 instead of name2 + (name1 + 12) in r4 ; no pragma-free source found */
+/* needs opt_lifetimes off, opt_propagation off: without them msg_width computes (name1 + name2) + 12 in r3 instead of name2 + (name1 + 12) in r4 ; no pragma-free source found */
 #pragma push
 #pragma opt_lifetimes off
 #pragma opt_propagation off
-int msgWidth(int unused, int msg) {
+int msg_width(int unused, int msg) {
     int name1;
     int name2;
     int w;
@@ -696,7 +700,7 @@ int msgWidth(int unused, int msg) {
 }
 #pragma pop
 
-int msgWorldFlags(int msg, int player) {
+int help_displayed(int msg, int player) {
     int end;
     u32 result = 0x100;
     Player *p;

@@ -27,9 +27,9 @@ extern int gCurWorld;
 void msgInit(void);
 int msgPost(int msg, int player, void *pos);
 void msgUpdate(void);
-void msgDraw(void);
-int msgWidth(int unused, int msg);
-int msgWorldFlags(int msg, int player);
+void write_text(void);
+int msg_width(int unused, int msg);
+int help_displayed(int msg, int player);
 s32 pbDiagExit(void);
 
 #ifdef __cplusplus
