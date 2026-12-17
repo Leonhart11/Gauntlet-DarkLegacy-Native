@@ -14,9 +14,8 @@ extern "C" {
 #endif
 
 /*
- * Player record: gPlayers[4] (.bss 0x80275AE0, stride 0x335C = sizeof(Player)).
- * symbols.txt splits the 0xCD70-byte array into gPlayers, lbl_802764D1 and
- * lbl_80278B8B; gPlayers is the base of the whole array.
+ * Player record: gPlayers[4] (.bss 0x80275AE0, 0xCD70 bytes, stride 0x335C =
+ * sizeof(Player)).
  *
  * Xbox counterpart: `struct player` (0x6140, misc.h) with `struct P_SAVE`
  * (0x2A74). GC keeps the Xbox field order. The size differs in two places:
