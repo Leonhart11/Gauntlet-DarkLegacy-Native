@@ -79,7 +79,7 @@ Status: `open` unless the item has a `Status:` line. Each item: Goal / Scope / P
 #### R1 Declarations in .c files → module headers
 - Baseline: 4987 `extern` lines + 2980 file-scope prototypes in `src/game`; 551 of 1929 extern-declared names declared in >1 file; 88/106 game TUs lack a header. Top: `world/camera.c` 1082, `world/items.c` 536, `game/player.c` 471, `game/gamemain.c` 280, `sfx/sfx.c` 258.
 - Implemented by task H.
-- Status: 313 `extern` lines left (376 at the end of H; the C1 and R5 work removed more); see H.
+- Status: 305 `extern` lines left (376 at the end of H; the C1, R5 and H follow-up work removed more); see H.
 
 #### R2 View structs
 - Baseline: 176 struct types named `*View*`; 411 address-suffixed identifiers (excl. `lbl_`/`fn_`) in game code.
@@ -137,10 +137,10 @@ Status: `open` unless the item has a `Status:` line. Each item: Goal / Scope / P
   5. Commit per module.
 - Order: `ps2/*`, `sys/ml_mem`, `sys/*`, `mb/*`, `pb/*`, `g3d/*`, `anim/*`, `audio/*`, `sound/*`, `world/*`, `enemy/*`, `sfx/*`, `game/*`, `boss/*`, `shop/*`, `movie/*`, `ui/*`, `game/gamemain`.
 - Done when: `grep -rcE '^\s*extern\b' src/game` totals only intra-module/linker-symbol cases each with a comment; every game TU includes its own header; each struct defined once.
-- Status: every module in the order above has its header, and 106 of 107 game TUs include their own (missing: `g3d/g3dMath3D.cpp`, skipped). `extern` lines 4987 → 376 at the end of H (about 265 SDK/MSL or linker symbols, 106 another game TU's, 6 of the same file); 313 now. The split below is from the end of H and was not recounted.
-- Cross-TU declarations: 171 left including prototypes, each block with a comment saying why. Groups: `g3dMath3D.cpp` functions by mangled name; `src/auto` units; TUs that need another prototype than the header's (`critter.c`, `sfx.c`, `worldcol.c`, `btricol.c`, `pb_diag.c`, `fakelib.c`, `sounds.c`).
+- Status: every module in the order above has its header, and all 107 game TUs include their own (`g3d/g3dMath3D.h` last, `da79c75c5`: C linkage under mangled names, reference parameters for C++ and untyped pointers for C or `G3DMATH3D_C_VIEW` units, since MWCC rejects both views in one C++ unit). `extern` lines 4987 → 376 at the end of H (about 265 SDK/MSL or linker symbols, 106 another game TU's, 6 of the same file); 305 now. The split below is from the end of H and was not recounted.
+- Cross-TU declarations: 171 left including prototypes, each block with a comment saying why. Groups: `src/auto` units; TUs that need another prototype than the header's (`critter.c`, `sfx.c`, `worldcol.c`, `btricol.c`, `pb_diag.c`, `fakelib.c`, `sounds.c`).
 - Same-file `extern`s: done. The 6 left are needed (`.bss`/`.sbss` order, `ThermBlit` size, `DoTransporter`'s extra argument) and commented.
-- Open: SDK/MSL `extern`s → `dolphin/`/MSL headers (mind P5); a C view header for `g3dMath3D.cpp`. Forwarding headers: all removed (`d7714f934`).
+- Open: SDK/MSL `extern`s → `dolphin/`/MSL headers (mind P5). Forwarding headers: all removed (`d7714f934`).
 
 ### F. Faithfulness
 
@@ -150,11 +150,12 @@ Status: `open` unless the item has a `Status:` line. Each item: Goal / Scope / P
 - Pass 2: if all functions in a file still need the same setting, move it to the object's cflags in `configure.py`; verify.
 - Pass 3: per remaining function-scoped pragma, search for source that matches without it; else keep with comment `/* needs <pragma>: <reason or "no pragma-free source found"> */`.
 - Report: per file, pragma lines before/after.
-- Status: passes 1–3 done (`471fe9397`, `e56fcdc55`, `721f35cb3`, `abdb8c977`, `0eaf38c96`, `173f4d3ba`, `cc06c8625`, `16b111c4b`). Pushes balanced. Pragma lines 3829 → 257 (243 after F3 removed 7 more pragmas); 109 settings remain, each with a `/* needs <pragma>: <effect> ; no pragma-free source found */` comment. Mostly `optimize_for_size on` (stmw/lmw or `_savefpr` prologues), `exceptions on` in `fakelib.c` (extab only), `dont_inline`/`auto_inline`, and `opt_propagation`/`opt_lifetimes` register or frame differences. Pass 2 moved settings into cflags for 10 objects; 4 of those came from a single function (`soundmgr.c` `dont_inline`, `sfx.c` `inline_depth(4)`, `select.c` `opt_propagation off`, `gauntworld.c` `opt_strength_reduction off`): revisit under F2. Near misses (pair with F3): `msgWidth` (one `add` operand order), `DrawScrollListText` and `pbDiagDrawObject` (`pad[4]` locals next to the pragma).
+- Status: passes 1–3 done (`471fe9397`, `e56fcdc55`, `721f35cb3`, `abdb8c977`, `0eaf38c96`, `173f4d3ba`, `cc06c8625`, `16b111c4b`). Pushes balanced. Pragma lines 3829 → 257 (241 after F3 and the second F1/F3 round); 109 settings remain, each with a `/* needs <pragma>: <effect> ; no pragma-free source found */` comment. Mostly `optimize_for_size on` (stmw/lmw or `_savefpr` prologues), `exceptions on` in `fakelib.c` (extab only), `dont_inline`/`auto_inline`, and `opt_propagation`/`opt_lifetimes` register or frame differences. Pass 2 moved settings into cflags for 10 objects; 4 of those came from a single function (`soundmgr.c` `dont_inline`, `sfx.c` `inline_depth(4)`, `select.c` `opt_propagation off`, `gauntworld.c` `opt_strength_reduction off`): revisited under F2: `soundmgr.c`'s became `#pragma auto_inline off` before `sndSysClear` (`a5201fed2`), `gauntworld.c`'s was not needed, `select.c`'s stays a flag (it covered the whole file), `sfx.c`'s is `-inline auto,level=4` (the original likely had a pragma around `AddPlayerHitCol` only). `DrawScrollListText` matches without its pragma (`7b94603ef`). Near misses left: `msgWidth` (one `add` operand order, ~20 spellings tried), `pbDiagDrawObject` (the hoisted 0x1000000 in r25 is reused after the loop).
 
 #### F2 Per-file cflags
 - Baseline: 106 game objects use 23 distinct `cflags=` expressions (6 distinct inline lists, `cflags_demo` ± `-inline noauto`/`-inline auto,deferred`, `cflags_base`, `cflags_enemy`, default).
 - Procedure: compute minimal set cover; for each outlier test the majority flags; record reasons in a comment by the object.
+- Status: done (`94ac847d8`). 24 distinct flag sets (from the compile commands) → 14. The hard-coded lists were `cflags_demo` spelled out; 19 outliers matched with `cflags_demo` unchanged. The rest use named sets defined next to `cflags_demo` (`cflags_game_noauto`, `_deferred`, `_noauto_deferred`, `_cpp`, `_rtti`, `cflags_enemy`), each commented with what changes without it; `sfx.c`, `select.c`, `fakelib.c` keep commented one-off additions; the GC/1.2.5n game objects keep `cflags_base`. MWCC accepts an unknown `-opt` option silently: each one used was shown to change the object when removed. Open: `fakelib.c` may now match without its `exceptions on` pragmas (untested).
 
 #### F3 Stack-padding locals
 - Baseline: ~304 pad/unused/dummy locals in function bodies (top `critter.c` 41, `enemy.c` 31, `ml_fmath.c` 20, `player.c` 19, `camera.c` 18, `items.c` 15).
@@ -165,6 +166,7 @@ Status: `open` unless the item has a `Status:` line. Each item: Goal / Scope / P
   - Inlined helpers whose locals take slots: Xbox functions with no GC symbol (`sinfyb`/`cosfyb`, `DynGridX/Z`, `MBNewPolyNode`, `test_location`, `move_logic11`, `CalcMaxObjSize`), a result local set in several branches then returned, value parameters fed from memory loads, a volatile result (MSL `sqrtf` idiom). Pointer parameters, constant arguments, plain copies and arrays inside an inline take none.
   - In `-inline auto` files a `*Copy` inline can be a plain call to the real function.
   - When the frame is right but operands or registers swap: try index spellings (`(m + 4)[i]` vs `m[4 + i]`) and element assignment order before statement order.
+  Second round (`32eb39c95`, `a5201fed2`, `185f87973`, `b8ec96715`): 300 → 281. New: a repeated block written as a `static inline` whose result local is the pad (`sndSendCmd`); an inline with an `f64` value parameter takes 8 bytes; a function defined later in the file can be inlined as a `*Copy` above its caller (`CalcTargetDirCopy`); inline locals land at the bottom of the frame, so they cannot fill a gap between two declared locals; several copies of one inline in a function share a slot.
   Near misses for the rest are in the agents' notes (not in the repo).
 
 #### F4 volatile
@@ -177,7 +179,7 @@ Status: `open` unless the item has a `Status:` line. Each item: Goal / Scope / P
 - Status: `(void)` statements 51 → 36 (`06ab40bec`), 34 by grep now; each remaining one changes code or data order when removed and has a comment. All `do { } while (0)` left are macro bodies. Decompiler temporaries named under R5. Other compiler-shaped code (found by reading) remains open.
 
 #### F6 GUESS items
-- Baseline: 17 lines in 13 files. Now 75 lines in 41 files (`grep -rn GUESS src include`): the C1 pass turned unprovable statements into `GUESS` (23 → 72) and the R5/F3 work added 3; top `critter.c` 10, `dcsdrv.c` 5, `dynobjgrid.c` 5.
+- Baseline: 17 lines in 13 files. Now 80 lines in 46 files (`grep -rn GUESS src include`): the C1 pass turned unprovable statements into `GUESS` (23 → 72) and the R5/F3 work added 8 (mostly names of restored inlines); top `critter.c` 10, `dcsdrv.c` 5, `dynobjgrid.c` 5.
 - Procedure: check against Xbox module function/data order; resolve or keep.
 - Status: resolved (`85d113c7f`): `ml_error.c`'s two unreferenced helpers are Xbox `__matherror` and `breakpoint` (bodies still GUESS); `pb_objects.c`'s `pbObjectBsearch`/`printSelObj` are Xbox names (bodies GUESS). The rest are real unknowns the Xbox lists don't settle: names/types/sizes of unreferenced buffers (`dcs.c`, `dcsdrv.c`, `soundmgr.c`, `memcard.c`, `pb_frame.c`, `pb_global.c`, `pb_window.c`), ownership guesses (`controls.c`, `dcsdrv.c`), `staticdata` names, `lights.c` constants, the `bosscam.c` helper, and unused parameters callers pass (`btext.c`, `gamemain.c`, `items.c`; the sibling project disagrees with itself on these).
 
@@ -208,11 +210,11 @@ Status: `open` unless the item has a `Status:` line. Each item: Goal / Scope / P
 
 ## 5. Recommended execution order and parallelism
 
-Done: R2, R3, R4, R6, R7, F1, F7, F8, C1; H's headers. What is open, roughly in order:
-1. F3 remainder (300 unused locals by `-w unusedvar`) and the F1 near misses that pair with it.
-2. F2 per-file cflags.
-3. H open points (SDK/MSL `extern`s, `g3dMath3D.cpp` header) and R5 leftovers (17 `argN`, 31 referenced `lbl_`).
-4. F4 file-scope `volatile`, F5 by reading, F6 opportunistically.
+Done: R2, R3, R4, R6, R7, F1, F2, F7, F8, C1; H's headers (all 107). What is open, roughly in order:
+1. F3 remainder (281 unused locals by `-w unusedvar`; `select.c` and about half of the `ui`/`mb`/`pb`/`audio`/`ps2` files were not reached in the second round) and the two F1 near misses.
+2. H open point (SDK/MSL `extern`s) and R5 leftovers (17 `argN`, 31 referenced `lbl_`).
+3. F4 file-scope `volatile`, F5 by reading, F6 opportunistically.
+4. Leads from the second round: `btricol.c` `LineLineDist` is defined with 14 parameters but callers pass 7 through a block-scope prototype; `fakelib.c` `exceptions on` pragmas may be redundant under its flags.
 
 Parallel safety: assign disjoint TU sets. Shared headers have a single owner per batch. Merge with
 3-way apply; rebuild and verify after every merge.
