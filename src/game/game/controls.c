@@ -1278,7 +1278,7 @@ void serve_mtap();
 void ControlsUpdate(void) {
     u32 n6, n4, n2;
     u32 m1;
-    s32 type;
+    s32 scheme;
     s32 k;
     u32 c;
     u32 m0;
@@ -1342,11 +1342,11 @@ void ControlsUpdate(void) {
         cur = plr_levels[j];
         prev8 = prev;
         cur8 = cur;
-        type = PlayerControl[i].scheme;
+        scheme = PlayerControl[i].scheme;
         if (cur != 0) {
             for (k = 0; k < 10; k++) {
-                m0 = special_btn_masks[k][type][0];
-                m1 = special_btn_masks[k][type][1];
+                m0 = special_btn_masks[k][scheme][0];
+                m1 = special_btn_masks[k][scheme][1];
                 if ((m0 & cur) || (m1 & cur)) {
                     cur |= 1 << (k + 8);
                 }
@@ -1614,7 +1614,7 @@ static inline void padStickAngleLen(PadButton *b, f32 *angle, f32 *length) {
 void ReadControls(void) {
     PadButton btn[24];
     s32 s1, s2, s3;
-    s32 mode;
+    s32 scheme;
     BOOL analog;
     BOOL second;
     s32 s0;
@@ -1641,7 +1641,7 @@ void ReadControls(void) {
                 b18 = FALSE;
             }
             b19 = buttonDown(&btn[21]);
-            mode = index >= 0 ? PlayerControl[index].scheme : 0;
+            scheme = index >= 0 ? PlayerControl[index].scheme : 0;
             analog = padIsAnalog(aiPadType[i]);
             second = padIsAnalog(aiPadType[i]);
             s0 = get_button(&btn[0], 1);
@@ -1667,7 +1667,7 @@ void ReadControls(void) {
                 c2 = 0;
                 c3 = 0;
             }
-            if (mode == 3 && (c0 || c1 || c2 || c3)) {
+            if (scheme == 3 && (c0 || c1 || c2 || c3)) {
                 a0 = c0;
                 a1 = c1;
                 a2 = c2;
@@ -1696,7 +1696,7 @@ void ReadControls(void) {
                 analog_left_mag[i] = mag[0];
                 padStickAngleLen(&btn[14], &analog_right_ang[i], &mag[1]);
                 analog_right_mag[i] = mag[1];
-                if (mode == 3 && analog_right_mag[i]) {
+                if (scheme == 3 && analog_right_mag[i]) {
                     analog_left_mag[i] = analog_right_mag[i];
                     analog_left_ang[i] = analog_right_ang[i];
                 }

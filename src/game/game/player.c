@@ -895,7 +895,7 @@ void ShowRuneStones(void) {
     s32 i;
     s32 j;
     Player *p;
-    s32 state;
+    s32 s;
     s32 t;
 
     if (RuneDispTimer > 0 && optmenu_active == 0) {
@@ -906,10 +906,10 @@ void ShowRuneStones(void) {
         }
         for (i = 0; i < 4; i++) {
             p = (Player *)((u8 *)&gPlayers[i]);
-            state = p->state;
+            s = p->state;
             if (!(p->hud_flags2 & 2)) {
                 p->hud_flags2 |= 2;
-                if (state == 1 || state == 2 || state == 4 || state == 5) {
+                if (s == 1 || s == 2 || s == 4 || s == 5) {
                     for (j = 0; j < 8; j++) {
                         if (bkg_key[i][j] != NULL) {
                             s32 on = BitIsClear(p->save.stuff[p->character].rune_stones, j);
@@ -919,7 +919,7 @@ void ShowRuneStones(void) {
                 } else {
                     HideBlitRow(bkg_key, i);
                 }
-                if (!(game_mode & 0x8000) && (state == 1 || state == 5)) {
+                if (!(game_mode & 0x8000) && (s == 1 || s == 5)) {
                     for (j = 0; j < 12; j++) {
                         if (bkg_rune[i][j] != NULL) {
                             s32 on = BitIsClear(p->shards, j);
@@ -1712,25 +1712,25 @@ static inline s32 anybody_playing(void) {
 #pragma opt_propagation off
 s32 do_players(void) {
     Player* p;
-    s32 loaded;
+    s32 advance_flag;
     s32 k;
     s32 state;
     s32 i;
     s32 m;
-    s32 exit_level;
-    f32 best;
+    s32 nextwave;
+    f32 least_health;
     Player* r;
     Player* q;
     Player* speakerCopy;
     s32 j;
-    s32 it;
+    s32 least_healthy;
     s32 it_idx;
     u8 unused[0x48];
 
-    exit_level = 0;
-    loaded = active_players != 0 ? 1 : 0;
-    it = -1;
-    best = 9999.0f;
+    nextwave = 0;
+    advance_flag = active_players != 0 ? 1 : 0;
+    least_healthy = -1;
+    least_health = 9999.0f;
     if (AuxLevels & 0x10) {
         WelcomeFlag = 0xFFFFFFFF;
     }
@@ -1828,19 +1828,19 @@ s32 do_players(void) {
             }
             WritePlayerInfo(-1);
             if (skip_wave == 0 && quit_level == 0) {
-                loaded = 0;
+                advance_flag = 0;
             }
         }
         if (start_of_stage == 0 || skip_wave != 0 || quit_level != 0) {
             someone_wants_to_exit = 0;
             for (i = 0, q = PT(0); i < 4; i++, q++) {
-                f32 mag;
+                f32 maxspeed;
                 f32 len;
 
-                mag = (f32)(0.5 * q->light_range);
+                maxspeed = (f32)(0.5 * q->light_range);
                 len = NormalVector2D(q->light_vel);
-                if (len > mag) {
-                    len = mag;
+                if (len > maxspeed) {
+                    len = maxspeed;
                 }
                 q->light_vec[0] = q->light_vel[0] * len;
                 q->light_vec[1] = q->light_vel[1] * len;
@@ -1858,9 +1858,9 @@ s32 do_players(void) {
                 } else {
                     q->hud_flags &= ~8;
                 }
-                if (q->state == 1 && q->health < best) {
-                    it = i;
-                    best = q->health;
+                if (q->state == 1 && q->health < least_health) {
+                    least_healthy = i;
+                    least_health = q->health;
                 }
                 if ((q->state == 4 && !(PlayerControl[i].levels & 0xFF)) ||
                     skip_wave >= 3) {
@@ -1870,7 +1870,7 @@ s32 do_players(void) {
             need_camreset = 0;
             lock_zoom_in = 1;
             ignore_cam_limit = 0;
-            exit_level = all_players_go_to_same_level();
+            nextwave = all_players_go_to_same_level();
             if (!(AuxLevels & 4)) {
                 xyprintf(2, 2, "TRANSMITTER: CT=%02X, C1=%02X, C2=%02X, RATIO=%4.2f",
                                  lock_transmitter, closest_trans1, closest_trans2, trans_ratio);
@@ -1878,12 +1878,12 @@ s32 do_players(void) {
         }
     }
     for (i = 0, p = PT(0); i < 4; i++, p++) {
-        /* `it` round-trips through it_idx here. The copies emit no code
-         * (it and it_idx both live in r19), but they change register
+        /* `least_healthy` round-trips through it_idx here. The copies emit no code
+         * (least_healthy and it_idx both live in r19), but they change register
          * allocation: dropping the second copy, or both with do_weakening
-         * reading `it`, fails the build. */
-        it_idx = it;
-        it = it_idx;
+         * reading `least_healthy`, fails the build. */
+        it_idx = least_healthy;
+        least_healthy = it_idx;
         get_actual_screen_pos(0, &p->scrnHX, &p->scrnHY, p->col_pos);
         if (p->scrnHX < -2000.0) {
             p->scrnHX = -2000.0f;
@@ -1994,7 +1994,7 @@ s32 do_players(void) {
                 break;
             case 4:
                 if (auto_exit_flag == 0) {
-                    loaded = 0;
+                    advance_flag = 0;
                 }
                 if (r->prev_state != 4) {
                     MBTreeClearFlags((void *)r->node, 2, 0);
@@ -2002,7 +2002,7 @@ s32 do_players(void) {
                         MBTreeSetFlags(r->shadow, 2, 0);
                     }
                 }
-                if (exit_level != 0 || end_of_stage != 0) {
+                if (nextwave != 0 || end_of_stage != 0) {
                     s32 any;
 
                     if (end_of_stage != 0) {
@@ -2013,7 +2013,7 @@ s32 do_players(void) {
                     if (!any) {
                         PlayerProcessSkinFX(r);
                         PlayerDoWeapTrail(r);
-                        do_exit(r, exit_level);
+                        do_exit(r, nextwave);
                         break;
                     }
                 }
@@ -2024,17 +2024,17 @@ s32 do_players(void) {
                 /* fallthrough */
             case 1:
                 if (game_mode == MG_PLAY) {
-                    f32 light_pos[4];
+                    f32 tpos[4];
 
                     r->intower = 1;
                     r->save.stats[r->character].total_playtime +=
                         (f32)vb_elapsed;
                     if (gCurLevel->flags & 8) {
-                        light_pos[0] = r->col_pos[0];
-                        light_pos[1] = r->col_pos[1];
-                        light_pos[2] = r->col_pos[2];
-                        light_pos[1] += player_lightdy;
-                        MBPosLightNew(light_pos, player_light_color[r->class_id],
+                        tpos[0] = r->col_pos[0];
+                        tpos[1] = r->col_pos[1];
+                        tpos[2] = r->col_pos[2];
+                        tpos[1] += player_lightdy;
+                        MBPosLightNew(tpos, player_light_color[r->class_id],
                                    player_lightrad, player_lightattn);
                     }
                 }
@@ -2096,7 +2096,7 @@ s32 do_players(void) {
                 PlayerDoWeapTrail(r);
                 do_weakening(r, i == it_idx);
                 if (auto_exit_flag == 0) {
-                    loaded = 0;
+                    advance_flag = 0;
                 }
                 break;
             case 5:
@@ -2119,14 +2119,14 @@ s32 do_players(void) {
                             r->node->scale[2] = 1.0f;
                         }
                     }
-                    loaded = 0;
+                    advance_flag = 0;
                 } else {
                     if (r->node != NULL) {
                         MBTreeSetFlags((void *)r->node, 2, 0);
                     }
                     if (end_of_stage < 2 && skip_wave == 0 &&
                         quit_level == 0) {
-                        loaded = 0;
+                        advance_flag = 0;
                     }
                 }
                 break;
@@ -2152,13 +2152,13 @@ s32 do_players(void) {
                 if (r->just_killed <= 0 && r->action != 0x7E) {
                     kill_player(i);
                 }
-                loaded = 0;
+                advance_flag = 0;
                 break;
             case 2:
             {
                 PlayerCheckFloor(r);
                 if (advance_ok(i) == 0) {
-                    loaded = 0;
+                    advance_flag = 0;
                 }
                 break;
             }
@@ -2175,7 +2175,7 @@ s32 do_players(void) {
                     WritePlayerInfo(i);
                 }
                 if (advance_ok(i) == 0) {
-                    loaded = 0;
+                    advance_flag = 0;
                 }
                 break;
             }
@@ -2232,7 +2232,7 @@ s32 do_players(void) {
         do_got_it();
         DoTimestopSound();
     }
-    return loaded;
+    return advance_flag;
 }
 #pragma pop
 
@@ -3786,13 +3786,13 @@ void check_player_atts(Player *pp) {
 void set_player_default_atts(s32 *pp) {
     s32 i;
     s32 p0;
-    s32 pc;
+    s32 alttype;
     f32 zero;
     f32 *e;
 
     zero = 0.0f;
     p0 = pp[0];
-    pc = pp[3];
+    alttype = pp[3];
     for (i = 0; i < 16; i++) {
         LoadPlyrData(p0, i, 0);
         e = (f32 *)((u8 *)pp + i * 0x18);
@@ -3801,7 +3801,7 @@ void set_player_default_atts(s32 *pp) {
         e[0xaa0 / 4] = zero;
         e[0xaa4 / 4] = zero;
     }
-    PlayerUpdateAtts((void *)pp, pc, 0);
+    PlayerUpdateAtts((void *)pp, alttype, 0);
 }
 
 void load_player(s32 num, Player *pp)
@@ -4203,7 +4203,7 @@ static inline s32 playerClassId(s32 i) {
     return gPlayers[i].class_id;
 }
 s32 load_player_model(s32 num, s32 *pp, s32 color, s32 hidden) {
-    s32 h;
+    s32 model;
     s32 type;
     s32 idx;
     s32 v;
@@ -4219,10 +4219,10 @@ s32 load_player_model(s32 num, s32 *pp, s32 color, s32 hidden) {
         type = num;
     }
     sprintf(tbuf, "players/%s/sfx%s", player_desc[idx], player_color[type]);
-    h = MBOX_LoadModelFixed(tbuf, PlayerModelData[num].sfx_max, 0, 0, (u32)PlayerModelData[num].sfx_arena);
-    PlayerModelData[num].sfx_arena = (void *)h;
+    model = MBOX_LoadModelFixed(tbuf, PlayerModelData[num].sfx_max, 0, 0, (u32)PlayerModelData[num].sfx_arena);
+    PlayerModelData[num].sfx_arena = (void *)model;
     MLMReadFile(tbuf, "anim", PlayerModelData[num].sfx_buf_max, PlayerModelData[num].sfx_buf);
-    PlayerModelData[num].sfx_remap = SetupAtreeList((atreelist *)PlayerModelData[num].sfx_buf, h, PlayerModelData[num].sfx_remap);
+    PlayerModelData[num].sfx_remap = SetupAtreeList((atreelist *)PlayerModelData[num].sfx_buf, model, PlayerModelData[num].sfx_remap);
     initSlotTexMods(&PlayerModelData[num]);
     return ret;
 }
@@ -4591,11 +4591,11 @@ static inline void startDeathFx(Player *p, u32 value) {
 
 void PlayerProcessPowerups(Player *pp) {
     s32 player = pp->index;
-    u32 old;
-    f32 blink = 0.0f;
-    f32 glow = blink;
-    f32 rumble = -1.0f;
-    f32 shine = rumble;
+    u32 oldspecial;
+    f32 invistimeleft = 0.0f;
+    f32 invultimeleft = invistimeleft;
+    f32 damagetimeleft = -1.0f;
+    f32 atreetimeleft = damagetimeleft;
     s32 i;
 
     pp->stat_damage = StatLerp(((StatRange *)&(*(StatRange *)&fight_range)), pp->att_fight);
@@ -4611,12 +4611,12 @@ void PlayerProcessPowerups(Player *pp) {
     }
     pp->atts_damagetype = 0;
     pp->shield_flags = 0;
-    old = pp->flags;
+    oldspecial = pp->flags;
     pp->flags = 0;
 
     for (i = 0; i < 11; i++) {
         if (0.0 != pp->powerup[i].timeleft && pp->powerup_state[i] == 2) {
-            f32 t;
+            f32 timeleft;
             if (gCurWorldIdx != 0xD && trig_cam_active == 0 && start_of_stage == 0 && pp->powerup[i].timeleft > 0.0) {
                 if (gBossType >= 0) {
                     if (BossActive != 0 && BossIsDead == 0) {
@@ -4629,12 +4629,12 @@ void PlayerProcessPowerups(Player *pp) {
                     pp->powerup[i].timeleft = 0.0f;
                 }
             }
-            t = pp->powerup[i].timeleft;
+            timeleft = pp->powerup[i].timeleft;
             switch (pp->powerup[i].type) {
             case 5:
                 if (pp->powerup[i].specialflags & 0xF) {
-                    if (rumble < 0.0f || (t > 0.0f && t > rumble)) {
-                        rumble = t;
+                    if (damagetimeleft < 0.0f || (timeleft > 0.0f && timeleft > damagetimeleft)) {
+                        damagetimeleft = timeleft;
                         pp->atts_damagetype &= ~0xF;
                         pp->atts_damagetype |= pp->powerup[i].specialflags;
                     }
@@ -4645,11 +4645,11 @@ void PlayerProcessPowerups(Player *pp) {
                 break;
             case 6:
                 pp->shield_flags |= pp->powerup[i].specialflags;
-                if ((pp->powerup[i].specialflags & 0x10000) && (t < 0.0f || t > glow)) {
-                    glow = t;
+                if ((pp->powerup[i].specialflags & 0x10000) && (timeleft < 0.0f || timeleft > invultimeleft)) {
+                    invultimeleft = timeleft;
                 }
-                if ((pp->powerup[i].specialflags & 0x200000) && t > shine) {
-                    shine = t;
+                if ((pp->powerup[i].specialflags & 0x200000) && timeleft > atreetimeleft) {
+                    atreetimeleft = timeleft;
                 }
                 break;
             case 8:
@@ -4670,14 +4670,14 @@ void PlayerProcessPowerups(Player *pp) {
                         pp->powerup[i].timeleft = 0.0f;
                     }
                 }
-                if ((pp->powerup[i].specialflags & 4) && (t < 0.0f || t > blink)) {
-                    blink = t;
+                if ((pp->powerup[i].specialflags & 4) && (timeleft < 0.0f || timeleft > invistimeleft)) {
+                    invistimeleft = timeleft;
                 }
                 if (pp->powerup[i].specialflags & 0x7004F1) {
-                    if (t < 0.0) {
-                        shine = 99999.0f;
-                    } else if (t > shine) {
-                        shine = t;
+                    if (timeleft < 0.0) {
+                        atreetimeleft = 99999.0f;
+                    } else if (timeleft > atreetimeleft) {
+                        atreetimeleft = timeleft;
                     }
                 }
                 break;
@@ -4693,7 +4693,7 @@ void PlayerProcessPowerups(Player *pp) {
 
         if (pp->flags & 2) {
             do_see_thru((u8 *)pp);
-        } else if (old & 2) {
+        } else if (oldspecial & 2) {
             if (seethru_atree[player].root != NULL) {
                 AtreeDelete(&seethru_atree[player]);
             }
@@ -4706,8 +4706,8 @@ void PlayerProcessPowerups(Player *pp) {
             MBTreeSetAlpha((void *)pp->node, alpha, 1);
         } else if (pp->flags & 4) {
             f32 alpha;
-            if (blink < 0.0f || blink > 3.0 || ((s32)(8.0 * blink) & 1)) {
-                alpha = (s32)(16.0 * __sin(6.283185308 * blink)) + 0xA0;
+            if (invistimeleft < 0.0f || invistimeleft > 3.0 || ((s32)(8.0 * invistimeleft) & 1)) {
+                alpha = (s32)(16.0 * __sin(6.283185308 * invistimeleft)) + 0xA0;
             } else {
                 alpha = 0.0f;
             }
@@ -4716,11 +4716,11 @@ void PlayerProcessPowerups(Player *pp) {
             MBTreeSetAlpha((void *)pp->node, 0, 1);
         }
         if (pp->shield_flags & 0x100000) {
-            if (glow < 0.0f || glow > 3.0 || ((s32)(8.0 * glow) & 1)) {
+            if (invultimeleft < 0.0f || invultimeleft > 3.0 || ((s32)(8.0 * invultimeleft) & 1)) {
                 SetSkinFX(&pp->skinfx, TextureGold, 1, 1, 1.0f);
             }
         } else if (pp->shield_flags & 0x10000) {
-            if (glow < 0.0f || glow > 3.0 || ((s32)(8.0 * glow) & 1)) {
+            if (invultimeleft < 0.0f || invultimeleft > 3.0 || ((s32)(8.0 * invultimeleft) & 1)) {
                 SetSkinFX(&pp->skinfx, TextureSilver, 1, 1, 1.0f);
             }
         }
@@ -4904,8 +4904,8 @@ void PlayerProcessPowerups(Player *pp) {
                 b = 2;
             }
             AnimateATree(&pp->special_anim, a, b);
-            if (shine >= 0.0 && shine < 1.0) {
-                MBTreeSetAlpha(pp->special_anim.root->obj, 255.0 * (1.0 - shine), 1);
+            if (atreetimeleft >= 0.0 && atreetimeleft < 1.0) {
+                MBTreeSetAlpha(pp->special_anim.root->obj, 255.0 * (1.0 - atreetimeleft), 1);
             }
         }
 
@@ -4941,7 +4941,7 @@ void PlayerProcessPowerups(Player *pp) {
             MBTreeSetFlags(pp->atree.root->obj, 2, 0);
         } else {
             MBTreeClearFlags(pp->atree.root->obj, 2, 0);
-            if (old & 0x400) {
+            if (oldspecial & 0x400) {
                 AudioUnpojo(player);
             }
         }
@@ -4956,11 +4956,11 @@ void PlayerProcessPowerups(Player *pp) {
             pp->node->scale[0] = 1.0f;
             pp->node->scale[1] = 1.0f;
             pp->node->scale[2] = 1.0f;
-            if (old & 0x100) {
+            if (oldspecial & 0x100) {
                 AudioUngrow(pp->index);
             }
         }
-        if (!(pp->flags & 1) && (old & 1)) {
+        if (!(pp->flags & 1) && (oldspecial & 1)) {
             AudioLevitatedown(player);
         }
         if (pp->level >= 99) {

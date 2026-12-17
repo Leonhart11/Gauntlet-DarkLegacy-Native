@@ -436,25 +436,25 @@ s32 shop_show_lv(Player *pp, s32 arg)
     PlayerSaveAttributes *exps;
     s32 xcol;
     s32 anim;
-    s32 x1;
-    s32 x2;
-    s32 rowgate;
+    s32 lx;
+    s32 rx;
+    s32 t1;
     s32 done;
     s32 lvl;
-    s32 tick;
+    s32 shop_sub;
     s32 chg;
     f32 kScale;
     u8 _spare[8];
     f32 d[4];
-    char buf[20];
+    char tbuf[20];
 
     kScale = 0.48f;
     exps = &pp->save_backup.atts[pp->character];
     fmts = (char *)sShpGold;
-    x1 = shop_lx[pp->index] + 8;
-    x2 = shop_lx[pp->index] + 88;
+    lx = shop_lx[pp->index] + 8;
+    rx = shop_lx[pp->index] + 88;
     xcol = shop_cx[pp->index];
-    tick = pp->shop_sub & 0xFFFF;
+    shop_sub = pp->shop_sub & 0xFFFF;
     done = 0;
     lvl = ExpToLevel(exps->exp);
     if (arg == 0) {
@@ -462,11 +462,11 @@ s32 shop_show_lv(Player *pp, s32 arg)
             return 1;
         }
         anim = 1;
-        rowgate = 90;
+        t1 = 90;
     } else {
         lvl = pp->level;
         anim = 0;
-        rowgate = 30;
+        t1 = 30;
     }
     if (pp->shop_sub == 0) {
         if (arg == 0) {
@@ -474,14 +474,14 @@ s32 shop_show_lv(Player *pp, s32 arg)
         }
         pp->shop_sub += 1;
     }
-    if (tick < 0xF000) {
+    if (shop_sub < 0xF000) {
         pp->shop_sub += vb_elapsed;
     }
-    sprintf(buf, fmts + 196, pp->level);
+    sprintf(tbuf, fmts + 196, pp->level);
     if (anim != 0) {
-        DrawGlowText(0.75f, -xcol, 32, buf);
+        DrawGlowText(0.75f, -xcol, 32, tbuf);
     } else {
-        DrawTextKeepScale(-xcol, 32, 6, 0xFFFFFF, 0.75f, buf);
+        DrawTextKeepScale(-xcol, 32, 6, 0xFFFFFF, 0.75f, tbuf);
     }
     {
         s32 lv = pp->level;
@@ -498,106 +498,106 @@ s32 shop_show_lv(Player *pp, s32 arg)
         DrawTextKeepScale(xcol, 64, 6, 0xFFFFFF, 0.6f, name);
     }
     {
-        s32 old = pp->level;
+        s32 oldlv = pp->level;
         pp->level = lvl;
         PlayerUpdateAtts(pp, pp->character, exps);
         d[0] = pp->att_fight - pp->shop_dfight;
         d[1] = pp->att_armor - pp->shop_darmor;
         d[2] = pp->att_magic - pp->shop_dmagic;
         d[3] = pp->att_speed - pp->shop_dspeed;
-        pp->level = old;
+        pp->level = oldlv;
         PlayerUpdateAtts(pp, pp->character, 0);
     }
     chg = (d[0] != pp->att_fight);
-    if (d[0] != pp->att_fight && tick > rowgate && tick < rowgate + 60) {
-        DrawGlowText(kScale, x1, 96, fmts + 208);
+    if (d[0] != pp->att_fight && shop_sub > t1 && shop_sub < t1 + 60) {
+        DrawGlowText(kScale, lx, 96, fmts + 208);
     } else {
-        DrawTextKeepScale(x1, 96, 6, 0xFFFFFF, kScale, fmts + 208);
+        DrawTextKeepScale(lx, 96, 6, 0xFFFFFF, kScale, fmts + 208);
     }
-    if (chg != 0 && tick > rowgate) {
-        sprintf(buf, "%d", (s32)pp->att_fight);
-        DrawGlowText(kScale, x2, 96, buf);
+    if (chg != 0 && shop_sub > t1) {
+        sprintf(tbuf, "%d", (s32)pp->att_fight);
+        DrawGlowText(kScale, rx, 96, tbuf);
     } else {
-        sprintf(buf, "%d", (s32)d[0]);
-        DrawTextKeepScale(x2, 96, 6, 0xFFFFFF, kScale, buf);
+        sprintf(tbuf, "%d", (s32)d[0]);
+        DrawTextKeepScale(rx, 96, 6, 0xFFFFFF, kScale, tbuf);
     }
     if (chg != 0) {
-        rowgate += 60;
+        t1 += 60;
     }
     chg = (d[1] != pp->att_armor);
-    if (d[1] != pp->att_armor && tick > rowgate && tick < rowgate + 60) {
-        DrawGlowText(kScale, x1, 116, "Armor");
+    if (d[1] != pp->att_armor && shop_sub > t1 && shop_sub < t1 + 60) {
+        DrawGlowText(kScale, lx, 116, "Armor");
     } else {
-        DrawTextKeepScale(x1, 116, 6, 0xFFFFFF, kScale, "Armor");
+        DrawTextKeepScale(lx, 116, 6, 0xFFFFFF, kScale, "Armor");
     }
-    if (chg != 0 && tick > rowgate) {
-        sprintf(buf, "%d", (s32)pp->att_armor);
-        DrawGlowText(kScale, x2, 116, buf);
+    if (chg != 0 && shop_sub > t1) {
+        sprintf(tbuf, "%d", (s32)pp->att_armor);
+        DrawGlowText(kScale, rx, 116, tbuf);
     } else {
-        sprintf(buf, "%d", (s32)d[1]);
-        DrawTextKeepScale(x2, 116, 6, 0xFFFFFF, kScale, buf);
+        sprintf(tbuf, "%d", (s32)d[1]);
+        DrawTextKeepScale(rx, 116, 6, 0xFFFFFF, kScale, tbuf);
     }
     if (chg != 0) {
-        rowgate += 60;
+        t1 += 60;
     }
     chg = (d[2] != pp->att_magic);
-    if (d[2] != pp->att_magic && tick > rowgate && tick < rowgate + 60) {
-        DrawGlowText(kScale, x1, 136, "Magic");
+    if (d[2] != pp->att_magic && shop_sub > t1 && shop_sub < t1 + 60) {
+        DrawGlowText(kScale, lx, 136, "Magic");
     } else {
-        DrawTextKeepScale(x1, 136, 6, 0xFFFFFF, kScale, "Magic");
+        DrawTextKeepScale(lx, 136, 6, 0xFFFFFF, kScale, "Magic");
     }
-    if (chg != 0 && tick > rowgate) {
-        sprintf(buf, "%d", (s32)pp->att_magic);
-        DrawGlowText(kScale, x2, 136, buf);
+    if (chg != 0 && shop_sub > t1) {
+        sprintf(tbuf, "%d", (s32)pp->att_magic);
+        DrawGlowText(kScale, rx, 136, tbuf);
     } else {
-        sprintf(buf, "%d", (s32)d[2]);
-        DrawTextKeepScale(x2, 136, 6, 0xFFFFFF, kScale, buf);
+        sprintf(tbuf, "%d", (s32)d[2]);
+        DrawTextKeepScale(rx, 136, 6, 0xFFFFFF, kScale, tbuf);
     }
     if (chg != 0) {
-        rowgate += 60;
+        t1 += 60;
     }
     chg = (d[3] != pp->att_speed);
-    if (d[3] != pp->att_speed && tick > rowgate && tick < rowgate + 60) {
-        DrawGlowText(kScale, x1, 156, "Speed");
+    if (d[3] != pp->att_speed && shop_sub > t1 && shop_sub < t1 + 60) {
+        DrawGlowText(kScale, lx, 156, "Speed");
     } else {
-        DrawTextKeepScale(x1, 156, 6, 0xFFFFFF, kScale, "Speed");
+        DrawTextKeepScale(lx, 156, 6, 0xFFFFFF, kScale, "Speed");
     }
-    if (chg != 0 && tick > rowgate) {
-        sprintf(buf, "%d", (s32)pp->att_speed);
-        DrawGlowText(kScale, x2, 156, buf);
+    if (chg != 0 && shop_sub > t1) {
+        sprintf(tbuf, "%d", (s32)pp->att_speed);
+        DrawGlowText(kScale, rx, 156, tbuf);
     } else {
-        sprintf(buf, "%d", (s32)d[3]);
-        DrawTextKeepScale(x2, 156, 6, 0xFFFFFF, kScale, buf);
+        sprintf(tbuf, "%d", (s32)d[3]);
+        DrawTextKeepScale(rx, 156, 6, 0xFFFFFF, kScale, tbuf);
     }
     if (chg != 0) {
-        rowgate += 60;
+        t1 += 60;
     }
     if (arg != 0) {
         exps = (PlayerSaveAttributes *)0;
     } else {
         exps = (PlayerSaveAttributes *)1;
     }
-    if ((s32)exps != 0 && tick > rowgate && tick < rowgate + 60) {
-        DrawGlowText(kScale, x1, 188, "Max");
-        DrawGlowText(kScale, x1, 204, "Health");
+    if ((s32)exps != 0 && shop_sub > t1 && shop_sub < t1 + 60) {
+        DrawGlowText(kScale, lx, 188, "Max");
+        DrawGlowText(kScale, lx, 204, "Health");
     } else {
-        DrawTextKeepScale(x1, 188, 6, 0xFFFFFF, kScale, "Max");
-        DrawTextKeepScale(x1, 204, 6, 0xFFFFFF, kScale, "Health");
+        DrawTextKeepScale(lx, 188, 6, 0xFFFFFF, kScale, "Max");
+        DrawTextKeepScale(lx, 204, 6, 0xFFFFFF, kScale, "Health");
     }
-    if ((s32)exps != 0 && tick > rowgate) {
-        sprintf(buf, "%d", (s32)player_max_health(pp));
-        DrawGlowText(kScale, x2, 196, buf);
+    if ((s32)exps != 0 && shop_sub > t1) {
+        sprintf(tbuf, "%d", (s32)player_max_health(pp));
+        DrawGlowText(kScale, rx, 196, tbuf);
         pp->shop_sub |= 0x10000;
     } else {
-        s32 v = (s32)player_max_health(pp);
+        s32 health = (s32)player_max_health(pp);
         if (arg == 0) {
-            v = (s32)(v - 100.0 * (pp->level - lvl));
+            health = (s32)(health - 100.0 * (pp->level - lvl));
         }
-        sprintf(buf, "%d", v);
-        DrawTextKeepScale(x2, 196, 6, 0xFFFFFF, kScale, buf);
+        sprintf(tbuf, "%d", health);
+        DrawTextKeepScale(rx, 196, 6, 0xFFFFFF, kScale, tbuf);
     }
     if ((s32)exps != 0) {
-        rowgate += 60;
+        t1 += 60;
     }
     if (arg == 0) {
         if (pp->level == 25) {
@@ -607,7 +607,7 @@ s32 shop_show_lv(Player *pp, s32 arg)
             DrawStringText(xcol, 224, 6, 0xFF80C0, 185, pp->char_type);
         }
     }
-    if (tick >= rowgate) {
+    if (shop_sub >= t1) {
         done = 1;
     }
     if (done != 0) {
@@ -616,8 +616,8 @@ s32 shop_show_lv(Player *pp, s32 arg)
             pp->shop_sub = 0;
             return 1;
         }
-        MBNewTempBlit(button_x_tex, x1 + 8, 280, 16, 16);
-        DrawGlowText(0.5f, x1 + 32, 280, fmts + 184);
+        MBNewTempBlit(button_x_tex, lx + 8, 280, 16, 16);
+        DrawGlowText(0.5f, lx + 32, 280, fmts + 184);
     }
     DrawTextKeepScale(xcol, 8, 6, 0, 0.45f, "Stats");
     return 0;
@@ -690,72 +690,72 @@ typedef struct {
 
 s32 show_piles(s32 player) {
     char tbuf[32];
-    s32 y;
+    s32 cx;
     u32 step;
-    s32 flag;
+    s32 hilite;
     s32 *pCur;
     s32 *pIdx;
     ShopTables *t = &shop_misctab;
     s32 i;
-    s32 done;
+    s32 hide;
     s32 max;
-    s32 x;
+    s32 lx;
     s32 obj;
-    s32 cur;
+    s32 cury;
 
     step = vb_elapsed;
     step += step >> 1;
-    y = t->center_x[player];
-    done = 0;
-    x = t->left_x[player];
+    cx = t->center_x[player];
+    hide = 0;
+    lx = t->left_x[player];
     for (i = 0; i < 3; i++) {
         s32 n;
 
         obj = shop_misc_blits[player][*(pIdx = &pile_type[player][i])];
         pCur = &pile_cury[player][i];
         max = pile_maxy[player][i];
-        cur = *pCur;
-        flag = 0;
+        cury = *pCur;
+        hilite = 0;
 
-        if (done != 0) {
+        if (hide != 0) {
             MBBlitSetHide((MBBlit *)obj, 1);
         } else {
             f32 scale;
 
             MBBlitSetHide((MBBlit *)obj, 0);
-            if (cur < max) {
-                cur += step;
-                if (cur > max) {
-                    cur = max;
+            if (cury < max) {
+                cury += step;
+                if (cury > max) {
+                    cury = max;
                 }
-                done = i + 1;
-                flag = 1;
+                hide = i + 1;
+                hilite = 1;
             } else {
-                cur = max;
+                cury = max;
             }
-            scale = (f32)cur / 256.0;
-            MBBlitSetY((MBBlit *)obj, PILE_BOTY - cur);
-            MBBlitSetSize((MBBlit *)obj, 0, cur);
+            scale = (f32)cury / 256.0;
+            MBBlitSetY((MBBlit *)obj, PILE_BOTY - cury);
+            MBBlitSetSize((MBBlit *)obj, 0, cury);
             MBBlitSetCrop((MBBlit *)obj, 0.0f, 1.0f, 0.0f, scale);
-            *pCur = cur;
+            *pCur = cury;
         }
         n = t->label_y[*pIdx];
         sprintf(tbuf, "%s: %d", t->labels[*pIdx + 4], pile_val[player][i]);
-        if (flag) {
-            DrawGlowText(0.5f, x + 0x10, n, tbuf);
+        if (hilite) {
+            DrawGlowText(0.5f, lx + 0x10, n, tbuf);
         } else {
-            DrawTextKeepScale(x + 0x10, n, 6, 0xFFFFFF, 0.5f, tbuf);
+            DrawTextKeepScale(lx + 0x10, n, 6, 0xFFFFFF, 0.5f, tbuf);
         }
     }
     {
         s32 n = t->label_y[3];
-        if (done == 0) {
-            DrawGlowText(0.5f, x + 0x20, n, sShopContinue);
-            MBNewTempBlit(button_x_tex, x + 0x10, n - 3, 0x14, 0x14);
+        if (hide == 0) {
+            DrawGlowText(0.5f, lx + 0x20, n, sShopContinue);
+            MBNewTempBlit(button_x_tex, lx + 0x10, n - 3, 0x14, 0x14);
         }
     }
-    DrawTextKeepScale(-y, 8, 6, 0, 0.45f, "Stats");
-    return done;
+    DrawTextKeepScale(-cx, 8, 6, 0, 0.45f, "Stats");
+    return hide;
 }
 #undef shop_misctab
 
@@ -768,65 +768,65 @@ static inline s32 clamp_pile(s32 v, s32 lo, s32 hi) {
 void init_piles(s32 player) {
     Player *p;
     s32 range;
-    s32 gold_delta, exp_delta, dB;
-    s32 cA, cC, cB;
-    s32 iA, iC, iB;
+    s32 gold_delta, exp_delta, kill_delta;
+    s32 gold_maxy, exp_maxy, kill_maxy;
+    s32 gold_pile, exp_pile, kill_pile;
     s32 k;
 
     p = &gPlayers[player];
     range = PILE_BOTY - PILE_TOPY;
     LoadWorldData((gLastRealmWorld << 8) | (u8)gLastRealmLevel);
     gold_delta = p->gold - p->save_backup.stuff[p->character].gold;
-    dB = (p->save.stats[p->character].enemies_killed + p->save.stats[p->character].generators_destroyed)
+    kill_delta = (p->save.stats[p->character].enemies_killed + p->save.stats[p->character].generators_destroyed)
        - (p->save_backup.stats[p->character].enemies_killed + p->save_backup.stats[p->character].generators_destroyed);
     exp_delta = p->exp - p->save_backup.atts[p->character].exp;
-    cA = gold_delta * range / (gCurLevel->shop_maxgold + 1);
-    cA = clamp_pile(cA, 0x40, range);
-    cB = dB * range / (gCurLevel->shop_maxkills + 1);
-    cB = (cB < 0x40) ? 0x40 : (cB > range) ? range : cB;
-    cC = exp_delta * range / (gCurLevel->shop_maxexp + 1);
-    cC = (cC < 0x40) ? 0x40 : (cC > range) ? range : cC;
-    if (cA >= cC && cA >= cB) {
-        if (cC >= cB) {
-            iA = 0;
-            iC = 1;
-            iB = 2;
+    gold_maxy = gold_delta * range / (gCurLevel->shop_maxgold + 1);
+    gold_maxy = clamp_pile(gold_maxy, 0x40, range);
+    kill_maxy = kill_delta * range / (gCurLevel->shop_maxkills + 1);
+    kill_maxy = (kill_maxy < 0x40) ? 0x40 : (kill_maxy > range) ? range : kill_maxy;
+    exp_maxy = exp_delta * range / (gCurLevel->shop_maxexp + 1);
+    exp_maxy = (exp_maxy < 0x40) ? 0x40 : (exp_maxy > range) ? range : exp_maxy;
+    if (gold_maxy >= exp_maxy && gold_maxy >= kill_maxy) {
+        if (exp_maxy >= kill_maxy) {
+            gold_pile = 0;
+            exp_pile = 1;
+            kill_pile = 2;
         } else {
-            iA = 0;
-            iB = 1;
-            iC = 2;
+            gold_pile = 0;
+            kill_pile = 1;
+            exp_pile = 2;
         }
-    } else if (cC >= cA && cC >= cB) {
-        if (cA >= cB) {
-            iC = 0;
-            iA = 1;
-            iB = 2;
+    } else if (exp_maxy >= gold_maxy && exp_maxy >= kill_maxy) {
+        if (gold_maxy >= kill_maxy) {
+            exp_pile = 0;
+            gold_pile = 1;
+            kill_pile = 2;
         } else {
-            iC = 0;
-            iB = 1;
-            iA = 2;
+            exp_pile = 0;
+            kill_pile = 1;
+            gold_pile = 2;
         }
-    } else if (cA >= cC) {
-        iB = 0;
-        iA = 1;
-        iC = 2;
+    } else if (gold_maxy >= exp_maxy) {
+        kill_pile = 0;
+        gold_pile = 1;
+        exp_pile = 2;
     } else {
-        iB = 0;
-        iC = 1;
-        iA = 2;
+        kill_pile = 0;
+        exp_pile = 1;
+        gold_pile = 2;
     }
-    pile_type[player][iA] = 0;
-    pile_type[player][iC] = 2;
-    pile_type[player][iB] = 1;
+    pile_type[player][gold_pile] = 0;
+    pile_type[player][exp_pile] = 2;
+    pile_type[player][kill_pile] = 1;
     for (k = 0; k < 3; k++) {
         pile_cury[player][k] = PILE_MINY;
     }
-    pile_maxy[player][iA] = cA;
-    pile_maxy[player][iC] = cC;
-    pile_maxy[player][iB] = cB;
-    pile_val[player][iA] = gold_delta;
-    pile_val[player][iC] = exp_delta;
-    pile_val[player][iB] = dB;
+    pile_maxy[player][gold_pile] = gold_maxy;
+    pile_maxy[player][exp_pile] = exp_maxy;
+    pile_maxy[player][kill_pile] = kill_maxy;
+    pile_val[player][gold_pile] = gold_delta;
+    pile_val[player][exp_pile] = exp_delta;
+    pile_val[player][kill_pile] = kill_delta;
     LoadWorldData(TowerWave);
 }
 

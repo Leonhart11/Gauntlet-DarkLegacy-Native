@@ -1144,11 +1144,11 @@ static inline s32 FindBossSpeechSound(void) {
 }
 
 void SetEnemyAudio(s32 idx, char *name) {
-    char first[32];
-    char second[32];
+    char name1[32];
+    char name2[32];
     s32 slot = gLevelEnemyIds[idx];
     s32 count;
-    s32 variant;
+    s32 bite;
     char *death = "DIE";
 
     if (slot >= 0) {
@@ -1156,11 +1156,11 @@ void SetEnemyAudio(s32 idx, char *name) {
             idx = -1;
         }
         enemy_idx[slot] = idx;
-        variant = 0;
+        bite = 0;
         switch (slot) {
         case 29:
-            sprintf(first, "GOL%c", LevelLetter(0));
-            sprintf(second, "GOL%c", LevelLetter(0));
+            sprintf(name1, "GOL%c", LevelLetter(0));
+            sprintf(name2, "GOL%c", LevelLetter(0));
             count = 0;
             sprintf(tbuf, "S_GOL%cSTOMP", LevelLetter(0));
             golwalk = AudioFindSound(tbuf, -1, 1);
@@ -1181,11 +1181,11 @@ void SetEnemyAudio(s32 idx, char *name) {
         case 22:
         case 28:
         default:
-            strcpy(first, name);
-            strcpy(second, name);
+            strcpy(name1, name);
+            strcpy(name2, name);
             count = 0;
             if (slot != 0x1D) {
-                variant = 1;
+                bite = 1;
             }
             break;
         case 1:
@@ -1207,68 +1207,68 @@ void SetEnemyAudio(s32 idx, char *name) {
         case 25:
         case 26:
             if (gLevelEnemyVariant[idx] >= 10 || gBossType >= 0) {
-                sprintf(first, "%s2", name);
-                sprintf(second, "%s2", name);
+                sprintf(name1, "%s2", name);
+                sprintf(name2, "%s2", name);
                 count = 2;
             } else {
-                sprintf(first, "%s1", name);
-                sprintf(second, "%s2", name);
+                sprintf(name1, "%s1", name);
+                sprintf(name2, "%s2", name);
                 count = 1;
             }
             if (slot == 2 || slot == 8 || slot == 0x13 || slot == 0x11 || slot == 0x18 || slot == 0x19) {
-                variant = 1;
+                bite = 1;
             } else if (slot == 0xB) {
-                variant = 2;
+                bite = 2;
             }
             break;
 
         case 27:
-            sprintf(first, "%s1", name);
-            sprintf(second, "%s1", name);
+            sprintf(name1, "%s1", name);
+            sprintf(name2, "%s1", name);
             count = 0;
             break;
         }
 
-        sprintf(tbuf, "S_%s%sCLOSE", first, death);
+        sprintf(tbuf, "S_%s%sCLOSE", name1, death);
         monkill1[idx] = FindBossSpeechSound();
-        sprintf(tbuf, "S_%s%sCLOSE", second, death);
+        sprintf(tbuf, "S_%s%sCLOSE", name2, death);
         monkill1L3[idx] = FindBossSpeechSound();
-        sprintf(tbuf, "S_%s%sFAR", first, death);
+        sprintf(tbuf, "S_%s%sFAR", name1, death);
         monkill2[idx] = FindBossSpeechSound();
-        sprintf(tbuf, "S_%s%sFAR", second, death);
+        sprintf(tbuf, "S_%s%sFAR", name2, death);
         monkill2L3[idx] = FindBossSpeechSound();
         if (count < 2) {
-            sprintf(tbuf, "S_%sHITCLOSE", first);
+            sprintf(tbuf, "S_%sHITCLOSE", name1);
             monhurt1[idx] = FindBossSpeechSound();
-            sprintf(tbuf, "S_%sHITFAR", first);
+            sprintf(tbuf, "S_%sHITFAR", name1);
             monhurt2[idx] = FindBossSpeechSound();
         }
         if (count != 0) {
-            sprintf(tbuf, "S_%sHIT1CLOSE", second);
+            sprintf(tbuf, "S_%sHIT1CLOSE", name2);
             monhurt1L3D0[idx] = FindBossSpeechSound();
-            sprintf(tbuf, "S_%sHIT2CLOSE", second);
+            sprintf(tbuf, "S_%sHIT2CLOSE", name2);
             monhurt1L3D1[idx] = FindBossSpeechSound();
-            sprintf(tbuf, "S_%sHIT1FAR", second);
+            sprintf(tbuf, "S_%sHIT1FAR", name2);
             monhurt2L3D0[idx] = FindBossSpeechSound();
-            sprintf(tbuf, "S_%sHIT2FAR", second);
+            sprintf(tbuf, "S_%sHIT2FAR", name2);
             monhurt2L3D1[idx] = FindBossSpeechSound();
         } else {
-            sprintf(tbuf, "S_%sHITCLOSE", second);
+            sprintf(tbuf, "S_%sHITCLOSE", name2);
             monhurt1L3D0[idx] = FindBossSpeechSound();
             monhurt1L3D1[idx] = monhurt1L3D0[idx];
-            sprintf(tbuf, "S_%sHITFAR", second);
+            sprintf(tbuf, "S_%sHITFAR", name2);
             monhurt2L3D0[idx] = FindBossSpeechSound();
             monhurt2L3D1[idx] = monhurt2L3D0[idx];
         }
-        if (variant == 2) {
-            sprintf(tbuf, "S_%sSTRIKE", first);
+        if (bite == 2) {
+            sprintf(tbuf, "S_%sSTRIKE", name1);
             monbite[idx] = FindBossSpeechSound();
-            sprintf(tbuf, "S_%sSTRIKE", second);
+            sprintf(tbuf, "S_%sSTRIKE", name2);
             monbiteL3[idx] = FindBossSpeechSound();
-        } else if (variant == 1) {
-            sprintf(tbuf, "S_%sBITE", first);
+        } else if (bite == 1) {
+            sprintf(tbuf, "S_%sBITE", name1);
             monbite[idx] = FindBossSpeechSound();
-            sprintf(tbuf, "S_%sBITE", second);
+            sprintf(tbuf, "S_%sBITE", name2);
             monbiteL3[idx] = FindBossSpeechSound();
         }
     }
@@ -1938,7 +1938,7 @@ s32 DoItemSound(s32 s, f32* pos, s32 lowerbg, s32 *tid, s32 *track, f32 rate) {
     f32 f;
     s32 result;
     s32 vol;
-    s32 pan;
+    s32 pri;
     s32 n;
     f32 scale;
 
@@ -1950,7 +1950,7 @@ s32 DoItemSound(s32 s, f32* pos, s32 lowerbg, s32 *tid, s32 *track, f32 rate) {
     if (SumnerActive() != 0 || trig_cam_active != 0 || StopTime != 0) {
         vol = 0x10;
     }
-    pan = 0x70;
+    pri = 0x70;
     if (game_mode != 0x4014 && game_mode != 0x400C && end_of_stage == 0) {
         if (vol < 0) {
             vol = 0;
@@ -1967,7 +1967,7 @@ s32 DoItemSound(s32 s, f32* pos, s32 lowerbg, s32 *tid, s32 *track, f32 rate) {
             vol = n;
         }
         if (lowerbg & 2) {
-            pan = 3;
+            pri = 3;
         }
         result = 1;
         if (*track != 0 && !(*track & AudioFindSoundTracks(s))) {
@@ -1975,7 +1975,7 @@ s32 DoItemSound(s32 s, f32* pos, s32 lowerbg, s32 *tid, s32 *track, f32 rate) {
         }
         if (*track == 0) {
             if (*tid == 0) {
-                *tid = AudioLOOP(s, pos, vol, pan);
+                *tid = AudioLOOP(s, pos, vol, pri);
                 result = 3;
             }
             if (*tid != 0) {

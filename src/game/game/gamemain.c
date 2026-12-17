@@ -1477,21 +1477,21 @@ void init_next_level(void)
 {
     s32 t;
     s32 state = skip_wave;
-    s32 inTower;
-    s32 isSelect;
+    s32 reload;
+    s32 comeback;
     s32 i;
     Player* p;
 
     t = is_level_transition(state);
     if (t != 0) {
-        inTower = 1;
+        reload = 1;
     } else {
-        inTower = 0;
+        reload = 0;
     }
     if (state == 2) {
-        isSelect = 1;
+        comeback = 1;
     } else {
-        isSelect = 0;
+        comeback = 0;
     }
 
     quit_level = 0;
@@ -1554,7 +1554,7 @@ void init_next_level(void)
         EnterTower();
     }
 
-    if (gCurWorldIdx != 12 && inTower == 0) {
+    if (gCurWorldIdx != 12 && reload == 0) {
         stage_playtime = 0;
     }
 
@@ -1570,7 +1570,7 @@ void init_next_level(void)
                 load_player_geo(i);
                 add_target(player->mat);
                 LoadPlyrData(i, player->character, 1);
-                if (isSelect != 0) {
+                if (comeback != 0) {
                     f32* v;
                     CopyMat3(unitmat, player->mat);
                     v = restore_pos[i];
@@ -1584,7 +1584,7 @@ void init_next_level(void)
         }
     }
 
-    if (inTower == 0) {
+    if (reload == 0) {
         for (i = 0; i < 4; i++) {
             Player* player = &gPlayers[i];
             if (player->state != INACTIVE) {
@@ -1614,7 +1614,7 @@ void init_next_level(void)
 
     BGMusicStart();
     SetPlayerWindows(0);
-    StdCamInit(inTower);
+    StdCamInit(reload);
     do_items();
     do_enemies();
     init_wave_timer();

@@ -267,7 +267,7 @@ static inline f32 fmodTrunc(f32 y, f32 x) {
 #pragma opt_lifetimes off
 void PlyrSfxDoDamage(Player *pp, s32 dmgidx, f32 pframe, f32 frame, Player *partner, f32 *loc) {
     PlyrDamage *e;
-    f32 v[3];
+    f32 tdir[3];
     f32 frames[2]; /* start and end frame */
 
     if (dmgidx >= 0) {
@@ -329,15 +329,15 @@ void PlyrSfxDoDamage(Player *pp, s32 dmgidx, f32 pframe, f32 frame, Player *part
                     u32 mask = pp->atts_damagetype & 0xFFB7FFFF;
                     if (frames[0] == frames[1]) {
                         if (0.0 == e->delay) {
-                            YawVec3(&pp->mat[8], v, e->angle);
-                            count = PlayerStartMissile(pp, v, mask, 0, -1.0f, 2.0f);
+                            YawVec3(&pp->mat[8], tdir, e->angle);
+                            count = PlayerStartMissile(pp, tdir, mask, 0, -1.0f, 2.0f);
                         } else {
                             for (frames[1] = 0.0f; frames[1] < 1.0; frames[1] += 1.0 / e->delay) {
-                                YawVec3(&pp->mat[8], v, e->angle * frames[1]);
-                                v[0] *= 0.3;
-                                v[1] *= 1.5;
-                                v[2] *= 0.3;
-                                count += PlayerStartMissile(pp, v, mask, 0, 5.0f, 2.0f);
+                                YawVec3(&pp->mat[8], tdir, e->angle * frames[1]);
+                                tdir[0] *= 0.3;
+                                tdir[1] *= 1.5;
+                                tdir[2] *= 0.3;
+                                count += PlayerStartMissile(pp, tdir, mask, 0, 5.0f, 2.0f);
                             }
                         }
                     } else {
@@ -349,27 +349,27 @@ void PlyrSfxDoDamage(Player *pp, s32 dmgidx, f32 pframe, f32 frame, Player *part
                         {
                             f32 angle = e->angle;
                             if (e->flags & 0x300) {
-                                f32 scale;
+                                f32 frac;
                                 if (frames[1] > frames[0]) {
-                                    scale = (frame - frames[0]) / (frames[1] - frames[0]);
+                                    frac = (frame - frames[0]) / (frames[1] - frames[0]);
                                 } else {
-                                    scale = 1.0f;
+                                    frac = 1.0f;
                                 }
                                 if (e->flags & 0x200) {
-                                    scale = 1.0 - scale;
+                                    frac = 1.0 - frac;
                                 }
-                                angle *= scale;
+                                angle *= frac;
                             }
-                            YawVec3(&pp->mat[8], v, angle);
+                            YawVec3(&pp->mat[8], tdir, angle);
                         }
-                        v[1] = 1.0f;
+                        tdir[1] = 1.0f;
                         {
-                            f32 *p = v;
+                            f32 *p = tdir;
                             p[0] *= e->offset[0];
                             p[1] *= e->offset[1];
                             *(p += 2) *= e->offset[2];
                         }
-                        count = PlayerStartMissile(pp, v, mask, 0, -1.0f, 2.0f);
+                        count = PlayerStartMissile(pp, tdir, mask, 0, -1.0f, 2.0f);
                         for (i = 0; i < count; i++) {
                             if (pmissile_sfxidx[i] >= 0) {
                                 Effect *p = &Effects[pmissile_sfxidx[i]];
@@ -439,7 +439,7 @@ s32 PlyrSfxDoDamageSub(Player *pp, PlyrDamage *damage, s32 attatch, f32 *loc) {
     u8 pad[12];
     s32 index;
     s32 handle;
-    PlyrSfx *anim;
+    PlyrSfx *sfx;
     u32 flags;
 
     index = pp->index;
@@ -463,7 +463,7 @@ s32 PlyrSfxDoDamageSub(Player *pp, PlyrDamage *damage, s32 attatch, f32 *loc) {
     }
     handle = DoPlyrSfx((s32 *)pp, damage->fxidx, pos, attatch, -1);
     if (handle >= 0) {
-        anim = &PSFX_HDR(index)->sfx[damage->fxidx];
+        sfx = &PSFX_HDR(index)->sfx[damage->fxidx];
         flags = 0;
         switch (damage->type) {
         case 2:
@@ -494,7 +494,7 @@ s32 PlyrSfxDoDamageSub(Player *pp, PlyrDamage *damage, s32 attatch, f32 *loc) {
             flags |= 0x20000;
         }
         Effects[handle].flags |= flags;
-        if ((anim->flags & 0x10) && damage->hitfxidx < 0) {
+        if ((sfx->flags & 0x10) && damage->hitfxidx < 0) {
             PlaceEffectOnFloor(handle, Effects[handle].node);
         }
         if (0.0f != damage->angle) {
@@ -556,7 +556,7 @@ s32 PlyrSfxDoDamageSub(Player *pp, PlyrDamage *damage, s32 attatch, f32 *loc) {
                             PitchVec3(vel, vel, damage->pitch);
                         }
                     }
-                    if (anim->flags & 8) {
+                    if (sfx->flags & 8) {
                         pyrvel[0] = Random(1.5707964f);
                         pyrvel[1] = 0.0f;
                         pyrvel[2] = Random(1.5707964f);
@@ -588,19 +588,19 @@ s32 DoPlyrSfxSub(Player *, PlyrSfx *, f32 *, s32, u32, s32);
  * starter this function calls) is DoPlyrSfxSub and this chain walker is
  * DoPlyrSfx. */
 s32 DoPlyrSfx(s32 *pp, s32 fxidx, f32 *fxpos, s32 attatch, s32 pfxidx) {
-    f32 final[3];
-    f32 pos[3];
+    f32 tpos[3];
+    f32 toffset[3];
     PlyrSfx *entry;
     s32 result;
     u32 flags;
-    s32 type;
+    s32 index;
 
-    type = pp[0];
+    index = pp[0];
     result = -1;
     if (fxidx < 0) {
         return -1;
     }
-    entry = &PSFX_HDR(type)->sfx[fxidx];
+    entry = &PSFX_HDR(index)->sfx[fxidx];
     flags = entry->flags;
     if (flags & 0x400) {
         MBTreeSetFlags((void *)pp[0x74 / 4], 1, 0);
@@ -608,34 +608,34 @@ s32 DoPlyrSfx(s32 *pp, s32 fxidx, f32 *fxpos, s32 attatch, s32 pfxidx) {
     }
     if (flags & 0x100) {
         s32 vol = entry->maxlen;
-        f32 f40 = entry->radius;
-        s16 s44 = entry->zmod;
-        SetSkinFX(&((Player *)pp)->skinfx, entry->sfxidx, vol, s44, f40);
+        f32 radius = entry->radius;
+        s16 zmod = entry->zmod;
+        SetSkinFX(&((Player *)pp)->skinfx, entry->sfxidx, vol, zmod, radius);
     } else if (flags & 0x0F000000) {
         PsfxDoParticle((Player *)pp, entry, pfxidx);
     } else if (!(flags & 0x200)) {
         if (attatch == 0) {
-            MulVecMat3(entry->offset, pos, (f32 *)((u8 *)pp + 0x14));
+            MulVecMat3(entry->offset, toffset, (f32 *)((u8 *)pp + 0x14));
         } else {
-            pos[0] = entry->offset[0];
-            pos[1] = entry->offset[1];
-            pos[2] = entry->offset[2];
+            toffset[0] = entry->offset[0];
+            toffset[1] = entry->offset[1];
+            toffset[2] = entry->offset[2];
         }
         if (flags & 1) {
             attatch = 1;
-            final[0] = pos[0];
-            final[1] = pos[1];
-            final[2] = pos[2];
+            tpos[0] = toffset[0];
+            tpos[1] = toffset[1];
+            tpos[2] = toffset[2];
         } else if (fxpos != NULL) {
-            final[0] = fxpos[0] + pos[0];
-            final[1] = fxpos[1] + pos[1];
-            final[2] = fxpos[2] + pos[2];
+            tpos[0] = fxpos[0] + toffset[0];
+            tpos[1] = fxpos[1] + toffset[1];
+            tpos[2] = fxpos[2] + toffset[2];
         } else {
-            final[0] = pos[0];
-            final[1] = pos[1];
-            final[2] = pos[2];
+            tpos[0] = toffset[0];
+            tpos[1] = toffset[1];
+            tpos[2] = toffset[2];
         }
-        result = DoPlyrSfxSub((Player *)pp, entry, final, attatch, flags, pfxidx);
+        result = DoPlyrSfxSub((Player *)pp, entry, tpos, attatch, flags, pfxidx);
     }
     if (entry->sndidx >= 0 && !(flags & 0x0F000000)) {
         AudioPlaySound(entry->sndidx, 0xE0, (f32 *)((u8 *)pp + 0x44), 1);
@@ -734,14 +734,14 @@ static inline f32 AngleToRad(s16 angle) {
 }
 
 void PsfxDoParticle(Player *pp, PlyrSfx *sfx, s32 pfxidx) {
-    f32 scale = 30.0 * sfx->radius;
-    f32 rot = AngleToRad(sfx->alphamod);
+    f32 rate = 30.0 * sfx->radius;
+    f32 speed = AngleToRad(sfx->alphamod);
     s32 flags = sfx->flags;
     s32 type;
     s32 sfxidx = sfx->sfxidx;
     s32 sndidx = sfx->sndidx;
-    f32 f40 = sfx->maxlen;
-    f32 f48 = sfx->scale;
+    f32 time = sfx->maxlen;
+    f32 scale = sfx->scale;
     void *model;
     mbnode *p;
 
@@ -760,22 +760,22 @@ void PsfxDoParticle(Player *pp, PlyrSfx *sfx, s32 pfxidx) {
         p = MBNewPsysDefault(unitmat, model, 0, 1);
         if (p != NULL) {
             MBPsysSetPTime(p, 0.2f, 0.0f);
-            if (1.0 != f48) {
-                MBPsysScalePParm(p, 4, f48);
+            if (1.0 != scale) {
+                MBPsysScalePParm(p, 4, scale);
             }
-            MBPsysSetERate4(p, scale, scale, scale, scale);
-            MBPsysSetETime(p, f40, 0.034f);
+            MBPsysSetERate4(p, rate, rate, rate, rate);
+            MBPsysSetETime(p, time, 0.034f);
         }
         break;
     case 0x1000000:
     default:
         p = MBNewPsysDefault(unitmat, model, 0, 1);
         MBPsysSetEAngle(p, 360.0f);
-        if (1.0 != f48) {
-            MBPsysScalePParm(p, 4, f48);
+        if (1.0 != scale) {
+            MBPsysScalePParm(p, 4, scale);
         }
-        MBPsysSetERate4(p, scale, scale, scale, scale);
-        MBPsysSetETime(p, f40, 0.034f);
+        MBPsysSetERate4(p, rate, rate, rate, rate);
+        MBPsysSetETime(p, time, 0.034f);
         MBPsysSetPTime(p, 0.5f, 0.5f);
         break;
     }
@@ -786,7 +786,7 @@ void PsfxDoParticle(Player *pp, PlyrSfx *sfx, s32 pfxidx) {
     p->mat[3][0] = sfx->offset[0];
     p->mat[3][1] = sfx->offset[1];
     p->mat[3][2] = sfx->offset[2];
-    MBPsysSetPSpeed(p, rot);
+    MBPsysSetPSpeed(p, speed);
     MBPsysSetPTex(p, sfxidx);
 }
 
