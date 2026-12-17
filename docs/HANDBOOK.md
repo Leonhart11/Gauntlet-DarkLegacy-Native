@@ -570,7 +570,7 @@ Each pass of the loop in `main()` is one frame:
 | 3 | `PlayerControls` | Read controllers (through the PS2 pad shim down to `PADRead`) and handle the reset button |
 | 4 | `ScreenSaver` | Idle screensaver; also advances background level loading |
 | 5 | `DoOptions` | The pause and options menus |
-| 6 | `sndFxQueUpdate`, `AudioSysSync` | Sound queue and the sound driver's tick |
+| 6 | `AudioQueUpdate`, `AudioSysSync` | Sound queue and the sound driver's tick |
 | 7 | `DoLighting` | Scene lighting |
 | 8 | `game_main` | The game itself: one big switch on the current game mode (6.3) |
 | 9 | Camera update | The camera system for the current mode (gameplay, boss, menu, attract) |
