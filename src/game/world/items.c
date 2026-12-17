@@ -144,7 +144,7 @@ s32 powerup_model = -1;
 f32 debugcam_item_dist_sq = 2500.0f;
 extern char* strcpy(char* d, const char* s);
 extern f32 atan2(f32 y, f32 x);
-static inline s32 FindInfoIndex(s32 type, s32 level, char* name)
+static inline s32 FindInfoIndex(s32 type, s32 subtype, char* desc)
 {
     iteminfo* def;
     s32 i;
@@ -152,14 +152,14 @@ static inline s32 FindInfoIndex(s32 type, s32 level, char* name)
     def = gWorldInfo.iteminfo;
 
     for (i = 0; i < gWorldInfo.niteminfos; i++, def++) {
-        iteminfodata* body = &def->item;
-        if (strcmp(name, body->desc) != 0) {
+        iteminfodata* body = &def->info;
+        if (strcmp(desc, body->desc) != 0) {
             continue;
         }
         if (type != def->type) {
             continue;
         }
-        if (level <= 0 || level == body->subtype) {
+        if (subtype <= 0 || subtype == body->subtype) {
             return i;
         }
     }
@@ -207,7 +207,7 @@ extern char* strcpy(char* d, const char* s);
 extern f32 atan2(f32 y, f32 x);
 void LinkTriggerToCam(s32, s32);
 s32 ShowCameras(s32);
-void SetPlayerStartPos(s32 idx);
+void SetPlayerStartPos(s32 id);
 
 /* .rodata (sObjectsFile), then .data.  The three s32 tables have the size and
  * order of Xbox ITEMS.OBJ crystal_order[8], gen_maxenemies[3], gen_mininterval[3]. */
@@ -279,12 +279,12 @@ void LoadWeapons(void) {
     }
 }
 
-void LoadPowerups(char *name) {
-    if (name == NULL) {
-        name = "powerups";
+void LoadPowerups(char *desc) {
+    if (desc == NULL) {
+        desc = "powerups";
     }
     if (powerup_model < 0) {
-        powerup_model = LoadModel(name, &powerup_anim, 0, -1);
+        powerup_model = LoadModel(desc, &powerup_anim, 0, -1);
     }
 }
 
@@ -302,10 +302,10 @@ void SetupWeaponPowerupTexMods(void) {
     }
 }
 
-s32 RandItemIdx(s32 n, s32 mod, s32 advance) {
-    s32 r = mod != 0 ? ((RandomItemNum >> 5) + n) % mod : 0;
+s32 RandItemIdx(s32 idx, s32 max, s32 use) {
+    s32 r = max != 0 ? ((RandomItemNum >> 5) + idx) % max : 0;
 
-    if (advance != 0) {
+    if (use != 0) {
         RandomItemNum += 0x1B7;
     }
     return r;
@@ -355,8 +355,8 @@ void InitItemInfoData(void) {
     if (item_anim != NULL || item_anim2 != NULL || powerup_anim != NULL) {
         for (i = 0; i < n; i++) {
             flag = ents[i].type == 3 ? 1 : 0;
-            ents[i].item.atreeheader = AtreeMatchAnyHeader(ents[i].item.desc, flag);
-            if (ents[i].type == 2 && ents[i].item.subtype == 0x2F) {
+            ents[i].info.atreeheader = AtreeMatchAnyHeader(ents[i].info.desc, flag);
+            if (ents[i].type == 2 && ents[i].info.subtype == 0x2F) {
                 chest_gold_info = &ents[i];
             }
         }
@@ -379,7 +379,7 @@ void InitItemInfoData(void) {
 }
 
 
-LOOKOUT* FindClosestWaypoint(f32 maxDist, f32* pos, s32 all) {
+LOOKOUT* FindClosestWaypoint(f32 mindist, f32* pos, s32 any) {
     s32 i;
     LOOKOUT* p;
     LOOKOUT* best;
@@ -389,15 +389,15 @@ LOOKOUT* FindClosestWaypoint(f32 maxDist, f32* pos, s32 all) {
     p = Lookouts;
     best = NULL;
     for (i = 0; i < NumLookouts; i++, p++) {
-        if (all == 0 && (p->next < 0 || p->next == i)) {
+        if (any == 0 && (p->next < 0 || p->next == i)) {
             continue;
         }
         v[0] = p->worldmat[3][0] - pos[0];
         v[1] = p->worldmat[3][1] - pos[1];
         v[2] = p->worldmat[3][2] - pos[2];
         d = sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
-        if (d < maxDist) {
-            maxDist = d;
+        if (d < mindist) {
+            mindist = d;
             best = p;
         }
     }
@@ -538,69 +538,69 @@ s32 ShowMilestones(s32 show) {
 }
 
 
-void LinkTriggerToCam(s32 cam, s32 id) {
+void LinkTriggerToCam(s32 tidx, s32 trigid) {
     s32 i;
     Item *p;
 
     if (gCurWorldIdx == 0xD) {
-        if (id > 0xC8) {
-            if (id == 0xC9) {
-                RuneCam[0] = &Transmitters[cam];
+        if (trigid > 0xC8) {
+            if (trigid == 0xC9) {
+                RuneCam[0] = &Transmitters[tidx];
             }
-            if (id == 0xCA) {
-                WindowCam[0] = &Transmitters[cam];
+            if (trigid == 0xCA) {
+                WindowCam[0] = &Transmitters[tidx];
             }
-            if (id == 0xCB) {
-                RuneCam[1] = &Transmitters[cam];
+            if (trigid == 0xCB) {
+                RuneCam[1] = &Transmitters[tidx];
             }
-            if (id == 0xCC) {
-                WindowCam[1] = &Transmitters[cam];
+            if (trigid == 0xCC) {
+                WindowCam[1] = &Transmitters[tidx];
             }
-            if (id == 0xCD) {
-                RuneCam[2] = &Transmitters[cam];
+            if (trigid == 0xCD) {
+                RuneCam[2] = &Transmitters[tidx];
             }
-            if (id >= 0xF0 && id < 0xFE) {
-                SumnerCam[0][id - 0xF0] = &Transmitters[cam];
+            if (trigid >= 0xF0 && trigid < 0xFE) {
+                SumnerCam[0][trigid - 0xF0] = &Transmitters[tidx];
             }
-            if (id >= 0xDC && id < 0xEA) {
-                SumnerCam[1][id - 0xDC] = &Transmitters[cam];
+            if (trigid >= 0xDC && trigid < 0xEA) {
+                SumnerCam[1][trigid - 0xDC] = &Transmitters[tidx];
             }
             return;
         }
-        if (id == 0xC6) {
-            CrystalCam = &Transmitters[cam];
+        if (trigid == 0xC6) {
+            CrystalCam = &Transmitters[tidx];
             return;
         }
-        if (id >= 0xAA && id < 0xB8) {
-            SumnerCam[2][id - 0xAA] = &Transmitters[cam];
+        if (trigid >= 0xAA && trigid < 0xB8) {
+            SumnerCam[2][trigid - 0xAA] = &Transmitters[tidx];
             return;
         }
     }
     p = Items;
     for (i = 0; i < NumItems; i++, p++) {
-        if (p->active != -1 && p->info->type == 5 && p->data.trigger.id == id) {
+        if (p->active != -1 && p->info->type == 5 && p->data.trigger.id == trigid) {
             if (p->data.trigger.camid >= 0) {
-                Errorf("Two cameras link to trigger %d: %d and %d", i, p->data.trigger.camid, cam);
+                Errorf("Two cameras link to trigger %d: %d and %d", i, p->data.trigger.camid, tidx);
             }
-            p->data.trigger.camid = cam;
+            p->data.trigger.camid = tidx;
         }
     }
 }
 
-void RuneCamActivate(s32 a) {
-    TRANSMITTER *p = RuneCam[a];
+void RuneCamActivate(s32 arg) {
+    TRANSMITTER *p = RuneCam[arg];
     s32 colors[3] = {300, 300, 300};
 
-    while (p == NULL && a > 0) {
-        p = RuneCam[--a];
+    while (p == NULL && arg > 0) {
+        p = RuneCam[--arg];
     }
     if (p != NULL) {
-        TriggerCameraActivate(0, p->pos, p->pyr, 0, 0, colors[a]);
+        TriggerCameraActivate(0, p->pos, p->pyr, 0, 0, colors[arg]);
     }
 }
 
-void WindowCamActivate(s32 idx) {
-    TRANSMITTER *p = WindowCam[idx];
+void WindowCamActivate(s32 arg) {
+    TRANSMITTER *p = WindowCam[arg];
     s32 colors[2] = {300, 300};
     TRANSMITTER *q;
 
@@ -609,7 +609,7 @@ void WindowCamActivate(s32 idx) {
         q = WindowCam[0];
     }
     if (q != NULL) {
-        TriggerCameraActivate(0, q->pos, q->pyr, 0, 0, colors[idx]);
+        TriggerCameraActivate(0, q->pos, q->pyr, 0, 0, colors[arg]);
     }
 }
 
@@ -627,11 +627,11 @@ char *item_subtype_desc[17] = {
     "SPECIAL", "RUNESTONE", "BOSSKEY", "OBELISK", "QUEST", "SCROLL", "GEMSTONE", "FEATHER"
 };
 
-void SumnerCamActivate(s32 a, s32 b) {
-    TRANSMITTER *p = SumnerCam[a][b];
+void SumnerCamActivate(s32 idx, s32 wld) {
+    TRANSMITTER *p = SumnerCam[idx][wld];
 
-    while (p == NULL && a > 0) {
-        p = SumnerCam[--a][b];
+    while (p == NULL && idx > 0) {
+        p = SumnerCam[--idx][wld];
     }
     if (p != NULL) {
         TriggerCameraActivate(0, p->pos, p->pyr, -1, 0, 0);
@@ -643,24 +643,24 @@ void CrystalCamActivate(void) {
 }
 
 
-void SetPlayerStartPos(s32 idx) {
-    if (idx > PlayerStartMaxId) {
-        idx = 0;
+void SetPlayerStartPos(s32 id) {
+    if (id > PlayerStartMaxId) {
+        id = 0;
     }
-    if (PlayerInitStartPos[idx][1] <= -100000.0) {
-        idx = 0;
+    if (PlayerInitStartPos[id][1] <= -100000.0) {
+        id = 0;
     }
-    if (WorldOpen(WorldOrder[idx]) == 0) {
-        idx = 0;
+    if (WorldOpen(WorldOrder[id]) == 0) {
+        id = 0;
     }
-    PlayerStartPos[0] = PlayerInitStartPos[idx][0];
-    PlayerStartPos[1] = PlayerInitStartPos[idx][1];
-    PlayerStartPos[2] = PlayerInitStartPos[idx][2];
-    PlayerStartYaw = PlayerInitStartYaw[idx];
-    if (StartTransmitterList[idx] == NULL) {
-        idx = 0;
+    PlayerStartPos[0] = PlayerInitStartPos[id][0];
+    PlayerStartPos[1] = PlayerInitStartPos[id][1];
+    PlayerStartPos[2] = PlayerInitStartPos[id][2];
+    PlayerStartYaw = PlayerInitStartYaw[id];
+    if (StartTransmitterList[id] == NULL) {
+        id = 0;
     }
-    StartTransmitter = StartTransmitterList[idx];
+    StartTransmitter = StartTransmitterList[id];
 }
 
 
@@ -754,16 +754,16 @@ void AddLocatorInstList(void) {
             cam->pyr[1] = FixAngle(cam->pyr[1]);
             cam->active = 1;
             cam->attract = 0;
-            cam->delay = loc->subtype;
+            cam->delay = loc->delay;
             gNumTransmitters++;
             if (flag) {
                 if (gCurWorldIdx != 0xD) {
-                    loc->index = 0;
+                    loc->next = 0;
                 }
-                if (loc->index > StartTransmitterMaxId) {
-                    StartTransmitterMaxId = loc->index;
+                if (loc->next > StartTransmitterMaxId) {
+                    StartTransmitterMaxId = loc->next;
                 }
-                StartTransmitterList[loc->index] = cam;
+                StartTransmitterList[loc->next] = cam;
                 cam->attract = 3;
             }
             cam->node = add_arrow(1, 0, 0, loc->pyr, loc->pos, NULL);
@@ -775,7 +775,7 @@ void AddLocatorInstList(void) {
             cam->pyr[0] = -cam->pyr[0];
             cam->active = 1;
             cam->attract = 1;
-            cam->delay = loc->subtype;
+            cam->delay = loc->delay;
             if (flag) {
                 StartAttTransmitter = cam;
             }
@@ -787,8 +787,8 @@ void AddLocatorInstList(void) {
             cam->pyr[1] = FixAngle(cam->pyr[1]);
             cam->active = 1;
             cam->attract = 2;
-            cam->delay = loc->subtype;
-            LinkTriggerToCam(cam - Transmitters, loc->index);
+            cam->delay = loc->delay;
+            LinkTriggerToCam(cam - Transmitters, loc->next);
             cam->node = add_arrow(2, 0, 0, loc->pyr, loc->pos, NULL);
             break;
         case 5: {
@@ -821,15 +821,15 @@ void AddLocatorInstList(void) {
             break;
         case 7:
             if (gCurWorldIdx != 0xD) {
-                loc->index = 0;
+                loc->next = 0;
             }
-            if (loc->index > PlayerStartMaxId) {
-                PlayerStartMaxId = loc->index;
+            if (loc->next > PlayerStartMaxId) {
+                PlayerStartMaxId = loc->next;
             }
-            PlayerInitStartPos[loc->index][0] = loc->pos[0];
-            PlayerInitStartPos[loc->index][1] = loc->pos[1];
-            PlayerInitStartPos[loc->index][2] = loc->pos[2];
-            PlayerInitStartYaw[loc->index] = loc->pyr[1];
+            PlayerInitStartPos[loc->next][0] = loc->pos[0];
+            PlayerInitStartPos[loc->next][1] = loc->pos[1];
+            PlayerInitStartPos[loc->next][2] = loc->pos[2];
+            PlayerInitStartYaw[loc->next] = loc->pyr[1];
             PlayerStartYaw = loc->pyr[1];
             break;
         case 8:
@@ -849,8 +849,8 @@ void AddLocatorInstList(void) {
                 lp->coll_pos[1] = lp->worldmat[3][1];
                 lp->coll_pos[2] = lp->worldmat[3][2];
                 lp->flags = 1;
-                lp->next = loc->index;
-                lp->param = loc->subtype;
+                lp->next = loc->next;
+                lp->param = loc->delay;
             }
             break;
         default:
@@ -1041,13 +1041,13 @@ void (SetItemGeo)(Item *obj, void *model, char *name, u32 flags) {
     u32 allFlags;
 
     if (name == NULL) {
-        name = obj->info->item.desc;
+        name = obj->info->info.desc;
     }
     if (model == NULL) {
-        model = obj->info->item.atreeheader;
+        model = obj->info->info.atreeheader;
     }
     allFlags = flags | 0x800;
-    allFlags |= obj->info->item.mbflags;
+    allFlags |= obj->info->info.mbflags;
     if (obj->info->type != 2) {
         mode = 3;
     }
@@ -1138,13 +1138,13 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
 
     /* Random descriptors contain a count and an array of s16 info indices. */
     while (info->type == -1) {
-        s32 choice = RandItemIdxCopy(item - Items, info->item.subtype, 1);
+        s32 choice = RandItemIdxCopy(item - Items, info->info.subtype, 1);
         info = &gWorldInfo.iteminfo[
-            (&info->item.coltype)[choice]];
+            (&info->info.coltype)[choice]];
     }
 
     type = info->type;
-    subtype = info->item.subtype;
+    subtype = info->info.subtype;
 
     if (info->type == 1) {
         switch (subtype) {
@@ -1153,7 +1153,7 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
                 info = &gWorldInfo.iteminfo[
                     FindInfoIndex(type, subtype, "KEYRING")];
                 type = info->type;
-                subtype = info->item.subtype;
+                subtype = info->info.subtype;
             }
             break;
         case 12:
@@ -1172,19 +1172,19 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
     }
 
     item->info = info;
-    item->coll_offset[0] = info->item.coloffset[0];
-    item->coll_offset[1] = info->item.coloffset[1];
-    item->coll_offset[2] = info->item.coloffset[2];
+    item->coll_offset[0] = info->info.coloffset[0];
+    item->coll_offset[1] = info->info.coloffset[1];
+    item->coll_offset[2] = info->info.coloffset[2];
     item->coll_offset[1] += 1.0;
     item->visrad =
-        (f32)(2.0 * wfmax3_(info->item.height, info->item.radius, matrix[0]));
+        (f32)(2.0 * wfmax3_(info->info.height, info->info.radius, matrix[0]));
     item->objgrp.flags = 0;
     if (wfabsf_(item->coll_offset[0]) + wfabsf_(item->coll_offset[2]) < 0.01) {
         item->objgrp.flags = 2;
     }
     item->ctriidx = instance != NULL ? instance->ctriidx : -1;
     item->nctris = instance != NULL ? instance->nctris : 0;
-    item->active = info->item.activetype;
+    item->active = info->info.activetype;
     item->activetime = 0;
     item->action = 0;
     item->paction = 0;
@@ -1197,14 +1197,14 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
     item->opener = -1;
     item->minoff = ItemVisible((Item*)&item->info) ? 0 : 1;
 
-    atree_header = info->item.atreeheader;
+    atree_header = info->info.atreeheader;
     if (instance != NULL && instance->desc[0] != '\0') {
         strncpy(name, instance->desc, sizeof(instance->desc));
     } else {
-        strcpy(name, info->item.desc);
+        strcpy(name, info->info.desc);
     }
-    item->armor = (s8)info->item.armor;
-    item->health = info->item.hitpoints;
+    item->armor = (s8)info->info.armor;
+    item->health = info->info.hitpoints;
 
 #define DATA_S16(off) (*(s16*)&item->data.raw[(off)])
 #define DATA_U16(off) (*(u16*)&item->data.raw[(off)])
@@ -1225,7 +1225,7 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
         void* loaded = NULL;
         DATA_S8(2) = (s8)PARAM_S16(0, 1);
         DATA_S8(3) = (s8)PARAM_S16(2, -1);
-        DATA_S16(0) = (s16)EnemyDescType(info->item.desc);
+        DATA_S16(0) = (s16)EnemyDescType(info->info.desc);
         {
             f32 z = matrix[10];
             DATA_F32(4) = atan2(matrix[8], z);
@@ -1439,7 +1439,7 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
         DATA_F32(8) =
             instance != NULL ? *(f32*)&params[8] : 0.0;
         DATA_F32(12) = 0.0f;
-        if (item->info->item.subtype != 2) {
+        if (item->info->info.subtype != 2) {
             attach_geometry = 0;
         }
         break;
@@ -1455,7 +1455,7 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
         DATA_U8(11) = (u8)PARAM_S16(6, 0);
         DATA_U8(4) = 0;
         DATA_S8(7) = (s8)PARAM_S16(2, 0);
-        enemy_type = EnemyDescType(info->item.desc);
+        enemy_type = EnemyDescType(info->info.desc);
         DATA_S16(0) = (s16)enemy_type;
 
         if (DATA_S16(0) == 3) {
@@ -1502,11 +1502,11 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
         item->health = (s16)(item->health *
                               gCurLevel->gen_health);
         if (gCurWorldIdx == 5) {
-            strcpy(item->info->item.desc, "CAT");
+            strcpy(item->info->info.desc, "CAT");
             DATA_S16(0) = -2;
             DATA_S8(6) = 2;
         } else if (gCurWorldIdx == 6) {
-            strcpy(item->info->item.desc, "HEL");
+            strcpy(item->info->info.desc, "HEL");
             DATA_S16(0) = -3;
             DATA_S8(6) = 3;
         }
@@ -1530,18 +1530,18 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
         DATA_F32(0) = instance != NULL ?
                       (f32)*(s16*)&params[0] : 0.0f;
         if (!DATA_F32(0)) {
-            DATA_F32(0) = (f32)item->info->item.value;
+            DATA_F32(0) = (f32)item->info->info.value;
         }
         DATA_S16(4) = PARAM_S16(2, 0);
         scaled = DATA_S16(4);
         if ((s16)scaled != 0) {
             scaled = -scaled;
-            item->info->item.activeoff = (s16)(scaled * 3);
+            item->info->info.activeoff = (s16)(scaled * 3);
         }
         DATA_F32(0) *= gCurLevel->trap_damage;
         item->health = (s16)(item->health *
                               gCurLevel->gen_health);
-        scaled = TrapTime(info->item.activeoff * 2);
+        scaled = TrapTime(info->info.activeoff * 2);
         item->activetime =
             (s16)(gCurLevel->trap_rate * scaled);
         break;
@@ -1581,7 +1581,7 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
         DATA_S16(14) = 0;
         DATA_S16(16) = PARAM_S16(8, 0);
         DATA_S16(18) = PARAM_S16(10, 0);
-        strncpy(item->info->item.desc, instance->desc, 16);
+        strncpy(item->info->info.desc, instance->desc, 16);
         DATA_S32(8) = (s32)FindWorldAnimNode(&matrix[12], 10.0f);
         attach_geometry = 0;
         item->active |= 0x40;
@@ -1591,7 +1591,7 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
         DATA_S16(0) = PARAM_S16(0, 0);
         DATA_S16(2) = PARAM_S16(2, 1);
         if (DATA_S16(0) <= 0) {
-            DATA_S16(0) = (s16)item->info->item.subtype;
+            DATA_S16(0) = (s16)item->info->info.subtype;
         }
         switch (DATA_S16(0)) {
         case 40:
@@ -1605,7 +1605,7 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
         if (DATA_S16(0) == 41) {
             item->health *= DATA_S16(2);
             sprintf(name, "%s%d",
-                    item->info->item.desc, DATA_S16(2));
+                    item->info->info.desc, DATA_S16(2));
         }
         DATA_S16(4) = 0;
         DATA_S16(6) = 0;
@@ -1615,13 +1615,13 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
         break;
 
     case 1:
-        DATA_S32(0) = (s32)item->info->item.properties;
-        DATA_S32(4) = item->info->item.value;
-        DATA_F32(8) = (f32)item->info->item.activeon;
+        DATA_S32(0) = (s32)item->info->info.properties;
+        DATA_S32(4) = item->info->info.value;
+        DATA_F32(8) = (f32)item->info->info.activeon;
         DATA_S32(12) = 0;
         DATA_S16(16) = 0;
         {
-        s32 st = item->info->item.subtype;
+        s32 st = item->info->info.subtype;
         subtype = st;
         switch (st) {
         case 10:
@@ -1854,14 +1854,14 @@ void (AddItemSub)(Item *obj) {
     WorldObj *hit;
     struct mbnode *m;
 
-    if (obj != NULL && obj->objgrp.node != NULL && !(obj->info->item.colflags & 1)) {
+    if (obj != NULL && obj->objgrp.node != NULL && !(obj->info->info.colflags & 1)) {
         pos[0] = obj->objgrp.worldmat[3][0];
         pos[1] = obj->objgrp.worldmat[3][1];
         pos[2] = obj->objgrp.worldmat[3][2];
         obj->objgrp.worldmat[3][1] = 0.1 + FloorPos(pos, 0, pos[1], 1.0f);
         hitp = &gFloorCollisionResult.obj;
         if (*hitp == NULL && (AuxLevels & 0x10)) {
-            Errorf("Bad Item floor pos: '%s'  POS: %.0f %.0f %.0f", obj->info->item.desc, pos[0], pos[1], pos[2]);
+            Errorf("Bad Item floor pos: '%s'  POS: %.0f %.0f %.0f", obj->info->info.desc, pos[0], pos[1], pos[2]);
         }
         if (*hitp != NULL && (m = (*hitp)->nodeptr) != NULL && ((*hitp)->flags & 0x1000)) {
             MBNodeSetParent(obj->objgrp.node, m);
@@ -1935,7 +1935,7 @@ void AddItemInstList(void) {
     Items = AllocMem(MaxItems * sizeof(Item));
     for (i = 0; i < n; i++) {
         obj = NewItem(ents, i);
-        if (obj != NULL && obj->info != NULL && obj->info->type == 1 && obj->info->item.subtype == 1 &&
+        if (obj != NULL && obj->info != NULL && obj->info->type == 1 && obj->info->info.subtype == 1 &&
             ItemVisible(obj) != 0) {
             count++;
         }
@@ -1949,7 +1949,7 @@ void AddItemInstList(void) {
     LinkTriggers();
 }
 
-s32 SafeRockSetup(s32 *out, s32 max, s32 flag) {
+s32 SafeRockSetup(s32 *itemidx, s32 max, s32 hide) {
     s32 i;
     s32 n = 0;
     Item *p;
@@ -1957,8 +1957,8 @@ s32 SafeRockSetup(s32 *out, s32 max, s32 flag) {
     for (i = 0; i < NumItems; i++) {
         p = &Items[i];
         if (p->info->type == 10 && p->data.obsticle.subtype == 0x29) {
-            out[n] = i;
-            if (flag) {
+            itemidx[n] = i;
+            if (hide) {
                 MBTreeSetFlags(p->objgrp.node, 1, 1);
                 p->data.obsticle.strength = -1;
             }
@@ -1974,7 +1974,7 @@ s32 SafeRockSetup(s32 *out, s32 max, s32 flag) {
 
 static inline s32 ItemDamageLevel(Item *item) {
     s32 cur = item->health;
-    s32 max = item->info->item.hitpoints;
+    s32 max = item->info->info.hitpoints;
 
     if (cur == 0) {
         return 0;
@@ -2009,7 +2009,7 @@ void (SetSafeRock)(Item *item) {
     level = ItemDamageLevel(item);
     if (level != item->data.obsticle.strength) {
         item->data.obsticle.strength = level;
-        sprintf(buf, "%s%d", item->info->item.desc, item->data.obsticle.strength);
+        sprintf(buf, "%s%d", item->info->info.desc, item->data.obsticle.strength);
         id = ItemFindMBObjectL1Copy(buf);
         if (id < 0) {
             MBTreeSetFlags(item->objgrp.node, 1, 1);
@@ -2031,9 +2031,9 @@ void SafeRockActivate(s32 idx) {
     Item *p = &Items[idx];
 
     MBTreeClearFlags(p->objgrp.node, 1, 1);
-    p->health = p->info->item.hitpoints * 3;
+    p->health = p->info->info.hitpoints * 3;
     p->data.obsticle.strength = 0;
-    p->armor = p->info->item.armor;
+    p->armor = p->info->info.armor;
     SetSafeRock(p);
 }
 
@@ -2075,19 +2075,19 @@ struct mbnode* (ItemGetNode)(s32 idx) {
     return Items[idx].objgrp.node;
 }
 
-static inline void RemoveItemGeo(Item *p) {
+static inline void RemoveItemGeo(Item *item) {
     s32 idx;
 
-    if (((atree *)p->atree)->root != NULL) {
-        AtreeDelete((atree *)p->atree);
-        ((atree *)p->atree)->root = NULL;
+    if (((atree *)item->atree)->root != NULL) {
+        AtreeDelete((atree *)item->atree);
+        ((atree *)item->atree)->root = NULL;
     }
-    if (p->objgrp.node != NULL) {
-        MBRemoveNode(p->objgrp.node, 0);
-        p->objgrp.node = NULL;
+    if (item->objgrp.node != NULL) {
+        MBRemoveNode(item->objgrp.node, 0);
+        item->objgrp.node = NULL;
     }
-    p->active = -1;
-    idx = p - Items;
+    item->active = -1;
+    idx = item - Items;
     if (idx < FirstEmptyItem) {
         FirstEmptyItem = idx;
     }
@@ -2124,7 +2124,7 @@ static inline s32 FindInfoIndexCopy(s32 type, s32 id, char *name) {
 
     e = gWorldInfo.iteminfo;
     for (i = 0; i < gWorldInfo.niteminfos; i++, e++) {
-        iteminfodata *sub = &e->item;
+        iteminfodata *sub = &e->info;
         if (strcmp(name, sub->desc) == 0 && type == e->type) {
             if (id <= 0 || id == sub->subtype) {
                 return i;
@@ -2257,7 +2257,7 @@ void (generate_single)(Item *item, s32 ai, s32 imp) {
     if (item->data.gen.numenemies != 0) {
         return;
     }
-    scale = item->info->item.radius;
+    scale = item->info->info.radius;
     pos.x = item->objgrp.coll_pos[0];
     pos.y = item->objgrp.coll_pos[1];
     pos.z = item->objgrp.coll_pos[2];
@@ -2404,7 +2404,7 @@ Item *(find_closest_item)(f32 *pos, f32 radius, s32 type, f32 *outNear, f32 *out
         if (p->active == -1 || (p->active & 0x8100)) {
             continue;
         }
-        if (p->info->item.coltype == 0) {
+        if (p->info->info.coltype == 0) {
             continue;
         }
         if (type != 0) {
@@ -2438,7 +2438,7 @@ Item *(find_closest_item)(f32 *pos, f32 radius, s32 type, f32 *outNear, f32 *out
         if (skip) {
             continue;
         }
-        d = fqdist(p->objgrp.coll_pos[0] - pos[0], p->objgrp.coll_pos[2] - pos[2]) - p->info->item.radius;
+        d = fqdist(p->objgrp.coll_pos[0] - pos[0], p->objgrp.coll_pos[2] - pos[2]) - p->info->info.radius;
         if (d < minDist) {
             minDist = d;
         }
@@ -2671,7 +2671,7 @@ BOOL IsGoldActive(void) {
     Item *p = Items;
 
     for (i = 0; i < NumItems; i++, p++) {
-        if (p->active != -1 && p->info->type == 1 && p->info->item.subtype == 1) {
+        if (p->active != -1 && p->info->type == 1 && p->info->info.subtype == 1) {
             result = TRUE;
         }
     }
@@ -2682,7 +2682,7 @@ BOOL IsGoldActive(void) {
 static inline s32 isGate800606FC(Item *o, s32 type) {
     s32 r = FALSE;
 
-    if (type == 1 && o->info->item.subtype == 2) {
+    if (type == 1 && o->info->info.subtype == 2) {
         r = TRUE;
     }
     return r;
@@ -2699,9 +2699,9 @@ static inline s32 GetActiveTime(Item *o, s8 state) {
     s32 t;
 
     if (state != 0) {
-        t = o->info->item.activeon << 1;
+        t = o->info->info.activeon << 1;
     } else {
-        t = o->info->item.activeoff << 1;
+        t = o->info->info.activeoff << 1;
         if (o->info->type == 8) {
             t = t * gCurLevel->trap_rate;
         }
@@ -2709,9 +2709,9 @@ static inline s32 GetActiveTime(Item *o, s8 state) {
     return t;
 }
 
-static inline void ActivateNearestEnemy(Item *o) {
+static inline void ActivateNearestEnemy(Item *pos) {
     f32 d;
-    Item *p = find_closest_item(o->objgrp.worldmat[3], 10.0f, 4, &d, 0);
+    Item *p = find_closest_item(pos->objgrp.worldmat[3], 10.0f, 4, &d, 0);
 
     if (p != NULL && d < 10.0) {
         p->data.enemy.flags |= 1;
@@ -2836,9 +2836,9 @@ void ProcessItems(void) {
         }
         vis = MBWorldSphereVisible3(o->objgrp.attn_pos, o->visrad);
         if (vis != 0 && StdCam != NULL && (u32)(newcam_mode - 1) <= 1) {
-            f32 dx = StdCam->attention.x - o->objgrp.attn_pos[0];
-            f32 dy = StdCam->attention.y - o->objgrp.attn_pos[1];
-            f32 dz = StdCam->attention.z - o->objgrp.attn_pos[2];
+            f32 dx = StdCam->attn.x - o->objgrp.attn_pos[0];
+            f32 dy = StdCam->attn.y - o->objgrp.attn_pos[1];
+            f32 dz = StdCam->attn.z - o->objgrp.attn_pos[2];
 
             if (dx * dx + dy * dy + dz * dz > debugcam_item_dist_sq) {
                 vis = 0;
@@ -2934,9 +2934,9 @@ void ProcessItems(void) {
                     s32 r;
 
                     if (o->daction != 0) {
-                        t = o->info->item.activeon << 1;
+                        t = o->info->info.activeon << 1;
                     } else {
-                        t = o->info->item.activeoff << 1;
+                        t = o->info->info.activeoff << 1;
                         if (o->info->type == 8) {
                             t = t * gCurLevel->trap_rate;
                         }
@@ -2992,7 +2992,7 @@ void ProcessItems(void) {
         if (o->minoff != 0) {
             continue;
         }
-        if (!(type == 3 && o->data.gen.ai == 15) && !(type == 12 && o->info->item.subtype == 2) &&
+        if (!(type == 3 && o->data.gen.ai == 15) && !(type == 12 && o->info->info.subtype == 2) &&
             !(o->active & 0x40) && !(o->active & 0x4000)) {
             continue;
         }
@@ -3002,7 +3002,7 @@ void ProcessItems(void) {
             if (o->data.powerup.nograb > 0) {
                 o->data.powerup.nograb -= vb_elapsed;
             }
-            switch (o->info->item.subtype) {
+            switch (o->info->info.subtype) {
             case 4:
                 break;
             case 15:
@@ -3061,7 +3061,7 @@ void ProcessItems(void) {
             if (!generate_now(o, &pos, cnt, f)) {
                 break;
             }
-            ic = o->info->item.radius;
+            ic = o->info->info.radius;
             dir.x = o->objgrp.worldmat[2][0];
             dir.y = o->objgrp.worldmat[2][1];
             dir.z = o->objgrp.worldmat[2][2];
@@ -3105,7 +3105,7 @@ void ProcessItems(void) {
                 o->daction = 0;
                 ((atree *)o->atree)->animinfo.animseq = 0;
                 o->activetime = 30;
-            } else if (o->paction == 0 && o->action == 1 && o->info->item.subtype == 4) {
+            } else if (o->paction == 0 && o->action == 1 && o->info->info.subtype == 4) {
                 f32 dx = gCameras[0].attn[0] - o->objgrp.worldmat[3][0];
                 f32 dy = gCameras[0].attn[1] - o->objgrp.worldmat[3][1];
                 f32 dz = gCameras[0].attn[2] - o->objgrp.worldmat[3][2];
@@ -3139,7 +3139,7 @@ void ProcessItems(void) {
                 UpdateObjWorldMat(&o->objgrp);
             }
             c = o->data.container.contents;
-            if (c != NULL && ((atree *)o->atree)->root != NULL && o->info->item.subtype != 0x2C) {
+            if (c != NULL && ((atree *)o->atree)->root != NULL && o->info->info.subtype != 0x2C) {
                 struct mbnode *m = c->objgrp.node;
 
                 if (o->action < 2) {
@@ -3163,7 +3163,7 @@ void ProcessItems(void) {
             }
             if (o->action == 2) {
                 s32 k;
-                s32 sub = o->info->item.subtype;
+                s32 sub = o->info->info.subtype;
 
                 if (sub == 0x2C) {
                     f32 amt = 50.0 * gCurLevel->trap_damage;
@@ -3199,7 +3199,7 @@ void ProcessItems(void) {
         case 5: {
             s32 mask = 0;
             s32 next = o->daction;
-            s32 sub = o->info->item.subtype;
+            s32 sub = o->info->info.subtype;
             WorldObj *t;
             s32 fl;
 
@@ -3364,7 +3364,7 @@ void ProcessItems(void) {
         case 12: {
             WorldObj *t = o->data.rot.target;
 
-            if (o->info->item.subtype == 0) {
+            if (o->info->info.subtype == 0) {
                 if (t != NULL) {
                     if (LockCamReq != 0 && (t->flags & 4)) {
                         break;
@@ -3376,7 +3376,7 @@ void ProcessItems(void) {
                         YawMat3((f32 *)t->nodeptr, fw);
                     }
                 }
-            } else if (o->info->item.subtype == 2) {
+            } else if (o->info->info.subtype == 2) {
                 if (t != NULL && (o->active & 1) && !(o->active & 0x1000)) {
                     if ((o->data.rot.speed >= 0.0f && o->data.rot.curang >= o->data.rot.delta) ||
                         (o->data.rot.speed < 0.0f && o->data.rot.curang <= -o->data.rot.delta)) {
@@ -3394,7 +3394,7 @@ void ProcessItems(void) {
                         }
                     }
                 }
-            } else if (o->info->item.subtype == 1) {
+            } else if (o->info->info.subtype == 1) {
                 if (t != NULL) {
                     if (NumInGamePlayers > 1 && did_generate(t, 0)) {
                         add_target(o->objgrp.worldmat[0]);
@@ -3412,7 +3412,7 @@ void ProcessItems(void) {
             s32 n = 0;
             s32 k;
 
-            if (o->info->item.subtype == 0x32) {
+            if (o->info->info.subtype == 0x32) {
                 s32 v = o->data.exit.onexit;
 
                 if (v != 0 && skip_wave < 3 && !(o->active & 1)) {
@@ -3592,7 +3592,7 @@ void ProcessItems(void) {
                 MBTreeSetAltTex(o->objgrp.node, -1, 0, 0);
                 MBTreeClearFlags(o->objgrp.node, 0x4000, 1);
             }
-            switch (o->info->item.subtype) {
+            switch (o->info->info.subtype) {
             case 0x2C:
             case 0x2D:
                 if (o->action == 1) {
@@ -3608,7 +3608,7 @@ void ProcessItems(void) {
                     f32 best = distance_to_closest_player(o->objgrp.coll_pos);
 
                     if (best <= 9.0) {
-                        NewHelp(o->info->item.subtype == 0x2C ? 0x2C : 0x2D, -1, o->objgrp.attn_pos);
+                        NewHelp(o->info->info.subtype == 0x2C ? 0x2C : 0x2D, -1, o->objgrp.attn_pos);
                     }
                     RemoveItemGeo(o);
                 }
@@ -3650,13 +3650,13 @@ void ProcessItems(void) {
                     s32 unused44[6];
 
                     ExtractYPR((f32 *)o->objgrp.worldmat[0], (f32 *)&v);
-                    if (o->info->item.subtype == 0x31) {
+                    if (o->info->info.subtype == 0x31) {
                         o->data.obsticle.vel[1] -= 1.0;
                         /* 10 and 20 degrees in radians; the stored doubles are one ulp above
                          * 3.141592654 / 18 and / 9, so those expressions do not match */
                         v.x += 0.17453292522222225 * sx * SPF;
                         v.z += 0.17453292522222225 * sz * SPF;
-                    } else if (o->info->item.subtype == 0x35) {
+                    } else if (o->info->info.subtype == 0x35) {
                         o->data.obsticle.vel[1] -= 2.0;
                         v.x += 3.141592654 / 180 * sx * SPF;
                         v.z += 3.141592654 / 180 * sz * SPF;
@@ -3840,7 +3840,7 @@ void (ProcessEnemyItem)(Item *item, Vec3f *pos, Vec3f *dir) {
 
 /* Fire every trigger item whose (u8) id is id, and the triggers linked to it;
  * toEnd != 0 jumps their targets to the end state. */
-void ActivateSpecialTrigger(s32 id, s32 toEnd) {
+void ActivateSpecialTrigger(s32 id, s32 now) {
     s32 i;
     Item *p;
     Item *q;
@@ -3866,13 +3866,13 @@ void ActivateSpecialTrigger(s32 id, s32 toEnd) {
                     act->ptriggerstate = 0x2F;
                     act->triggerstate = 0x2F;
                     act->flags |= 0x200000;
-                    if (toEnd != 0) {
+                    if (now != 0) {
                         act->flags |= 0x800000;
                         if (sub != NULL) {
-                            sub->curframe = sub->nframes - 1;
+                            sub->frame = sub->nframes - 1;
                         }
                     }
-                } else if (toEnd != 0) {
+                } else if (now != 0) {
                     n = num_item_wobjs;
                     for (j = 0; j < n; j++) {
                         if (item_wobjs[j] == act) {
@@ -3956,17 +3956,17 @@ static inline f32 flatLength(f32 *v) {
 }
 
 static inline s32 ItemLineHits(Item *p, f32 *pos, f32 *end, f32 *out, f32 radius) {
-    if (p->info->item.coltype == 4) {
+    if (p->info->info.coltype == 4) {
         if ((s32)ItemObjectCol(p, pos, end, 0, 0, radius) >= 0.0) {
             return 1;
         } else {
             return 0;
         }
     }
-    return LineCylinderCollide(p->objgrp.coll_pos, p->info->item.radius + radius, p->info->item.height + radius, pos, end, out, 0);
+    return LineCylinderCollide(p->objgrp.coll_pos, p->info->info.radius + radius, p->info->info.height + radius, pos, end, out, 0);
 }
 
-s32 ItemLineCollide(f32 *pos, f32 *end, f32 *target, s32 first, f32 radius) {
+s32 ItemLineCollide(f32 *startpos, f32 *endpos, f32 *tgtpos, s32 any, f32 rad) {
     f32 v[3];
     Item *p;
     s32 i;
@@ -3975,8 +3975,8 @@ s32 ItemLineCollide(f32 *pos, f32 *end, f32 *target, s32 first, f32 radius) {
     s32 sub;
     f32 d;
 
-    if (target != NULL) {
-        flatDelta(v, target, pos);
+    if (tgtpos != NULL) {
+        flatDelta(v, tgtpos, startpos);
         maxDist = flatLength(v);
     } else {
         maxDist = 1000000000000000000000.0f;
@@ -3986,7 +3986,7 @@ s32 ItemLineCollide(f32 *pos, f32 *end, f32 *target, s32 first, f32 radius) {
         if (p->active == -1) {
             continue;
         }
-        sub = p->info->item.subtype;
+        sub = p->info->info.subtype;
         switch (p->info->type) {
         case 2:
             switch (sub) {
@@ -4018,8 +4018,8 @@ s32 ItemLineCollide(f32 *pos, f32 *end, f32 *target, s32 first, f32 radius) {
         default:
             continue;
         }
-        if (ItemLineHits(p, pos, end, v, radius)) {
-            flatDelta(v, p->objgrp.coll_pos, pos);
+        if (ItemLineHits(p, startpos, endpos, v, rad)) {
+            flatDelta(v, p->objgrp.coll_pos, startpos);
             d = flatLength(v);
             if (result >= 0 && d >= 0.0f) {
                 continue;
@@ -4029,7 +4029,7 @@ s32 ItemLineCollide(f32 *pos, f32 *end, f32 *target, s32 first, f32 radius) {
             }
             result = i;
         }
-        if (result >= 0 && first != 0) {
+        if (result >= 0 && any != 0) {
             break;
         }
     }
@@ -4080,7 +4080,7 @@ f32 (ItemCollSub)(Item* item, f32* from, f32* pos, f32* out, f32 a, f32 b)
     if (item->minoff != 0) {
         return -1.0f;
     }
-    data = &info->item;
+    data = &info->info;
     sub = &data->subtype;
     kind = data->coltype;
     R = data->radius;
@@ -4115,7 +4115,7 @@ f32 (ItemCollSub)(Item* item, f32* from, f32* pos, f32* out, f32 a, f32 b)
         }
         break;
     case 3:
-        if (item->armor < 0 && info->item.height <= 3.0) {
+        if (item->armor < 0 && info->info.height <= 3.0) {
             keep = 0;
         }
         break;
@@ -4420,20 +4420,20 @@ los_done:
     return dist;
 }
 
-static inline s32 SkipItem(Item *p) {
+static inline s32 SkipItem(Item *item) {
     s32 skip = 0;
 
-    switch (p->info->type) {
+    switch (item->info->type) {
     case 13:
         skip = 1;
         break;
     case 1:
-        if (p->data.powerup.container != NULL) {
+        if (item->data.powerup.container != NULL) {
             skip = 1;
         }
         break;
     case 8:
-        if ((p->action != 2 && p->action != 4) || !(p->active & 1)) {
+        if ((item->action != 2 && item->action != 4) || !(item->active & 1)) {
             skip = 1;
         }
         break;
@@ -4441,7 +4441,7 @@ static inline s32 SkipItem(Item *p) {
     return skip;
 }
 
-Item *ItemCollide(f32 *from, f32 *to, f32 *out, s32 all, f32 radius) {
+Item *ItemCollide(f32 *startp, f32 *endp, f32 *colp, s32 all, f32 rad) {
     f32 best;
     f32 height;
     Item *p;
@@ -4450,13 +4450,13 @@ Item *ItemCollide(f32 *from, f32 *to, f32 *out, s32 all, f32 radius) {
     f32 d;
 
     best = 100000.0f;
-    height = 1.5 * radius;
+    height = 1.5 * rad;
     result = NULL;
-    StartItemGrid(to, radius);
+    StartItemGrid(endp, rad);
     while ((i = NextGridItem()) >= 0) {
         p = &Items[i];
         if (!SkipItem(p)) {
-            d = ItemCollSub(p, from, to, out, radius, height);
+            d = ItemCollSub(p, startp, endp, colp, rad, height);
             if (d >= 0.0 && d < best) {
                 best = d;
                 result = p;
@@ -4475,7 +4475,7 @@ static inline int genStrengthIsZero(Item *o) {
 
 int (WeaponCheckItemCollision)(Item *o, int arg) {
     iteminfo *info = o->info;
-    iteminfodata *data = &info->item;
+    iteminfodata *data = &info->info;
     int ret = 0;
 
     switch (info->type) {
@@ -4551,7 +4551,7 @@ int (WeaponCheckItemCollision)(Item *o, int arg) {
 }
 
 
-Item *WeaponItemCollide(f32 radius, f32 *from, f32 *to, f32 *hitPos, s32 closest, s32 owner) {
+Item *WeaponItemCollide(f32 rad, f32 *startp, f32 *endp, f32 *colp, s32 all, s32 pidx) {
     f32 best;
     Item *p;
     Item *result;
@@ -4560,15 +4560,15 @@ Item *WeaponItemCollide(f32 radius, f32 *from, f32 *to, f32 *hitPos, s32 closest
 
     best = 100000.0f;
     result = NULL;
-    StartItemGrid(to, radius);
+    StartItemGrid(endp, rad);
     while ((i = NextGridItem()) >= 0) {
         p = &Items[i];
-        if (WeaponCheckItemCollision(p, owner)) {
-            d = ItemCollSub(p, from, to, hitPos, radius, radius);
+        if (WeaponCheckItemCollision(p, pidx)) {
+            d = ItemCollSub(p, startp, endp, colp, rad, rad);
             if (d >= 0.0 && d < best) {
                 best = d;
                 result = p;
-                if (!closest) {
+                if (!all) {
                     break;
                 }
             }
@@ -4597,35 +4597,35 @@ void (OpenChest)(Item *obj, s32 *opener) {
         return;
     }
     while (entry->type == -1) {
-        obj->data.container.index = (&entry->item.coltype)[RandItemIdxCopy(ItemIndexOf(obj, Items), entry->item.subtype, 1)];
+        obj->data.container.index = (&entry->info.coltype)[RandItemIdxCopy(ItemIndexOf(obj, Items), entry->info.subtype, 1)];
         entry = &gWorldInfo.iteminfo[obj->data.container.index];
     }
-    if (def->item.subtype == 0x30 && entry->type == 1 && entry->item.subtype == 1) {
+    if (def->info.subtype == 0x30 && entry->type == 1 && entry->info.subtype == 1) {
         flags = 0;
         if (rand_chest_gold_atree != NULL) {
             if (((atree *)obj->atree)->root != NULL) {
                 AtreeDelete((atree *)obj->atree);
             }
             flags |= 0x800;
-            flags |= def->item.mbflags;
+            flags |= def->info.mbflags;
             ((atree *)obj->atree)->root = AtreeInit(rand_chest_gold_atree, obj->atree, NULL, flags);
             MBNodeSetParent(((atree *)obj->atree)->root->obj, obj->objgrp.node);
         }
         obj->info = chest_gold_info;
-        obj->data.powerup.value = entry->item.value;
+        obj->data.powerup.value = entry->info.value;
         return;
     }
-    if (def->item.subtype == 0x2F) {
-        obj->data.powerup.value = entry->item.value;
+    if (def->info.subtype == 0x2F) {
+        obj->data.powerup.value = entry->info.value;
         return;
     }
-    if (def->item.subtype == 0x2C) {
+    if (def->info.subtype == 0x2C) {
         obj->active |= 0x40;
         AudioTimeBomb();
         return;
     }
     if (entry->type == 1) {
-        switch (entry->item.subtype) {
+        switch (entry->info.subtype) {
         case 2:
             if (obj->data.container.value > 1) {
                 entry = &gWorldInfo.iteminfo[FindInfoIndexCopy(1, 2, "KEYRING")];
@@ -4645,7 +4645,7 @@ void (OpenChest)(Item *obj, s32 *opener) {
         child->objgrp.node->scale[2] = 0.2f;
     } else {
         child = AddItemCopy(entry, obj->objgrp.worldmat[0]);
-        if (def->item.subtype == 0x2B) {
+        if (def->info.subtype == 0x2B) {
             child->opener = opener != NULL ? *opener : -2;
         } else {
             if (entry->type == 1) {
@@ -4656,7 +4656,7 @@ void (OpenChest)(Item *obj, s32 *opener) {
     }
     switch (entry->type) {
     case 1:
-        switch (entry->item.subtype) {
+        switch (entry->info.subtype) {
         case 14:
             child->data.powerup.value = obj->data.container.value;
             break;
@@ -4685,9 +4685,9 @@ void (OpenChest)(Item *obj, s32 *opener) {
 
 
 /* Pick up the item PlayerItemCollision queued in a->speech_req (called from
- * do_players, player.c).  Dispatches on info->item.subtype, then reparents a
+ * do_players, player.c).  Dispatches on info->info.subtype, then reparents a
  * chest's item under ItemRootNode. */
-void GrabPowerup(Player* a, Item* b)
+void GrabPowerup(Player* pp, Item* item)
 {
     iteminfo* ev;
     iteminfodata* it;
@@ -4695,29 +4695,29 @@ void GrabPowerup(Player* a, Item* b)
     s32 flag;
     u8 unused[8];
     ret = 0;
-    if (b == 0)
+    if (item == 0)
         return;
-    ev = b->info;
+    ev = item->info;
     if (ev == 0)
         return;
-    if (a != 0)
+    if (pp != 0)
         goto process_item;
-    if (a == 0)
+    if (pp == 0)
         goto done;
     goto done;
 process_item:
-    switch ((it = &ev->item)->subtype) {
+    switch ((it = &ev->info)->subtype) {
     case 1: {
-        s32 amount = b->data.powerup.value;
-        PlayerGiveGold(a->index, amount);
+        s32 amount = item->data.powerup.value;
+        PlayerGiveGold(pp->index, amount);
         {
-            s32* row = (s32*)a;
-            row += a->character * 7;
+            s32* row = (s32*)pp;
+            row += pp->character * 7;
             row[777] += amount;
         }
-        AudioPickupGold(a->index, b->data.powerup.value);
-        add_got_it(a->index, it->subtype, b->data.powerup.value);
-        a->speak_kind = 1;
+        AudioPickupGold(pp->index, item->data.powerup.value);
+        add_got_it(pp->index, it->subtype, item->data.powerup.value);
+        pp->speak_kind = 1;
         if (gCurWorldIdx == 12) {
             if (PlayersGiveSecretCoin() != 0) {
                 s32 h = AudioSecretChar();
@@ -4726,44 +4726,44 @@ process_item:
                 WaveComplete = 1;
                 WaveTimer = 1.0f;
             }
-        } else if (b->data.powerup.value >= 25) {
+        } else if (item->data.powerup.value >= 25) {
             s8 op;
-            NewHelp(17, a->index, (char*)a->col_pos);
-            op = b->opener;
-            if (op >= 0 && op != a->index)
-                AudioPlayerStolen(op, a->index);
+            NewHelp(17, pp->index, (char*)pp->col_pos);
+            op = item->opener;
+            if (op >= 0 && op != pp->index)
+                AudioPlayerStolen(op, pp->index);
         }
         ret = 1;
         break;
     }
     case 2: {
-        if (a->keys + b->data.powerup.value <= gItemBodyLoMax) {
+        if (pp->keys + item->data.powerup.value <= gItemBodyLoMax) {
             s8 op;
             if (gNumType7Items != 0)
-                NewHelp(8, a->index, (char*)a->col_pos);
+                NewHelp(8, pp->index, (char*)pp->col_pos);
             else
-                NewHelp(2, a->index, (char*)a->col_pos);
-            a->keys += b->data.powerup.value;
-            op = b->opener;
-            if (op >= 0 && op != a->index)
-                AudioPlayerStolen(op, a->index);
-            AudioKey(a->index);
-            add_got_it(a->index, it->subtype, b->data.powerup.value);
-            a->speak_kind = 1;
+                NewHelp(2, pp->index, (char*)pp->col_pos);
+            pp->keys += item->data.powerup.value;
+            op = item->opener;
+            if (op >= 0 && op != pp->index)
+                AudioPlayerStolen(op, pp->index);
+            AudioKey(pp->index);
+            add_got_it(pp->index, it->subtype, item->data.powerup.value);
+            pp->speak_kind = 1;
             ret = 1;
-        } else if (a->keys < gItemBodyLoMax) {
-            s32 room = gItemBodyLoMax - a->keys;
+        } else if (pp->keys < gItemBodyLoMax) {
+            s32 room = gItemBodyLoMax - pp->keys;
             if (gNumType7Items != 0)
-                NewHelp(8, a->index, (char*)a->col_pos);
+                NewHelp(8, pp->index, (char*)pp->col_pos);
             else
-                NewHelp(2, a->index, (char*)a->col_pos);
-            a->keys += room;
-            b->data.powerup.value -= room;
-            AudioKey(a->index);
-            add_got_it(a->index, it->subtype, b->data.powerup.value);
-            a->speak_kind = 1;
+                NewHelp(2, pp->index, (char*)pp->col_pos);
+            pp->keys += room;
+            item->data.powerup.value -= room;
+            AudioKey(pp->index);
+            add_got_it(pp->index, it->subtype, item->data.powerup.value);
+            pp->speak_kind = 1;
         } else {
-            NewHelp(4, a->index, (char*)a->col_pos);
+            NewHelp(4, pp->index, (char*)pp->col_pos);
         }
         break;
     }
@@ -4771,67 +4771,67 @@ process_item:
         s32 j;
         s32 r;
         s8 op;
-        if (a->numpotions < gItemBodyHiMax) {
+        if (pp->numpotions < gItemBodyHiMax) {
             s32 prop = it->properties;
-            for (j = 0; j < b->data.powerup.value; j++) {
-                if (a->numpotions >= gItemBodyHiMax)
+            for (j = 0; j < item->data.powerup.value; j++) {
+                if (pp->numpotions >= gItemBodyHiMax)
                     break;
-                a->potion_type[a->numpotions] = prop;
-                a->numpotions++;
+                pp->potion_type[pp->numpotions] = prop;
+                pp->numpotions++;
             }
-            r = NewHelp(7, a->index, (char*)a->col_pos);
+            r = NewHelp(7, pp->index, (char*)pp->col_pos);
             if (r < 0)
-                r = NewHelp(94, a->index, (char*)a->col_pos);
+                r = NewHelp(94, pp->index, (char*)pp->col_pos);
             if (r < 0)
-                NewHelp(95, a->index, (char*)a->col_pos);
-            op = b->opener;
-            if (op >= 0 && op != a->index)
-                AudioPlayerStolen(op, a->index);
-            AudioPickup(a->index);
-            add_got_it(a->index, it->subtype, 0);
-            a->speak_kind = 1;
+                NewHelp(95, pp->index, (char*)pp->col_pos);
+            op = item->opener;
+            if (op >= 0 && op != pp->index)
+                AudioPlayerStolen(op, pp->index);
+            AudioPickup(pp->index);
+            add_got_it(pp->index, it->subtype, 0);
+            pp->speak_kind = 1;
             ret = 1;
         } else {
-            NewHelp(3, a->index, (char*)a->col_pos);
+            NewHelp(3, pp->index, (char*)pp->col_pos);
         }
         break;
     }
     case 3: {
         s8 op;
-        f32 amt = (f32)b->data.powerup.value;
-        if ((a->flags & 0x400) && strcmp(it->desc, "CHICKEN") == 0)
+        f32 amt = (f32)item->data.powerup.value;
+        if ((pp->flags & 0x400) && strcmp(it->desc, "CHICKEN") == 0)
             amt = -100.0f;
         if (amt >= 0.0f) {
-            if (heal_player(a, amt) == 0) {
-                NewHelp(133, a->index, (char*)a->col_pos);
+            if (heal_player(pp, amt) == 0) {
+                NewHelp(133, pp->index, (char*)pp->col_pos);
                 break;
             }
         } else {
-            damage_player(a->index, -amt, 0, 2048, 0);
+            damage_player(pp->index, -amt, 0, 2048, 0);
         }
-        if (b->data.powerup.value >= 100)
-            NewHelp(15, a->index, (char*)a->col_pos);
-        else if (b->data.powerup.value >= 50)
-            NewHelp(16, a->index, (char*)a->col_pos);
-        else if (b->data.powerup.value < 0)
-            NewHelp(28, a->index, (char*)a->col_pos);
-        op = b->opener;
-        if (op >= 0 && op != a->index)
-            AudioPlayerStolen(op, a->index);
-        add_got_it(a->index, it->subtype, (s32)amt);
+        if (item->data.powerup.value >= 100)
+            NewHelp(15, pp->index, (char*)pp->col_pos);
+        else if (item->data.powerup.value >= 50)
+            NewHelp(16, pp->index, (char*)pp->col_pos);
+        else if (item->data.powerup.value < 0)
+            NewHelp(28, pp->index, (char*)pp->col_pos);
+        op = item->opener;
+        if (op >= 0 && op != pp->index)
+            AudioPlayerStolen(op, pp->index);
+        add_got_it(pp->index, it->subtype, (s32)amt);
         if (amt < 0.0) {
-            a->speak_kind = 3;
-            AudioPlayerPoison(a->index);
+            pp->speak_kind = 3;
+            AudioPlayerPoison(pp->index);
         } else {
             s32 kind = 0;
-            a->speak_kind = 1;
+            pp->speak_kind = 1;
             if (strcmp(it->desc, "PINEAPPLE") == 0)
                 kind = 3;
             else if (strcmp(it->desc, "APPLE") == 0)
                 kind = 1;
             else if (strcmp(it->desc, "BANANA") == 0)
                 kind = 2;
-            AudioPlayerEatSFX(a->index, kind);
+            AudioPlayerEatSFX(pp->index, kind);
         }
         ret = 1;
         break;
@@ -4845,13 +4845,13 @@ process_item:
         s32 snd;
         s32 flags220;
         s32 subtype;
-        data = &b->data.powerup;
+        data = &item->data.powerup;
         flags220 = data->properties;
         snd = -1;
         subtype = it->subtype;
-        if (subtype == 9 && (flags220 & 0xF000) && (a->flags & 0xF000))
+        if (subtype == 9 && (flags220 & 0xF000) && (pp->flags & 0xF000))
             break;
-        PlayerAddPowerup(a, subtype, flags220,
+        PlayerAddPowerup(pp, subtype, flags220,
                          (f32)data->value, data->duration);
         switch (it->subtype) {
         case 5: {
@@ -4942,10 +4942,10 @@ process_item:
             break;
         }
         if (snd >= 0)
-            NewHelp(snd, a->index, (char*)a->col_pos);
-        AudioPickupSpecial(a->index, it->subtype, flags220);
-        add_got_it(a->index, it->subtype, 0);
-        a->speak_kind = 1;
+            NewHelp(snd, pp->index, (char*)pp->col_pos);
+        AudioPickupSpecial(pp->index, it->subtype, flags220);
+        add_got_it(pp->index, it->subtype, 0);
+        pp->speak_kind = 1;
         ret = 1;
         break;
     }
@@ -4953,17 +4953,17 @@ process_item:
         s32 i;
         s32 mask;
         s32 count;
-        if (PlayerHasShard(a->index, ev->item.value) != 0) {
-            NewHelp(90, a->index, (char*)a->col_pos);
+        if (PlayerHasShard(pp->index, ev->info.value) != 0) {
+            NewHelp(90, pp->index, (char*)pp->col_pos);
             ret = 0;
             break;
         }
         for (i = 0; i < 4; i++)
-            PlayerGiveShard(i, b->info->item.value);
-        AudioPickupRune(a->index);
-        add_got_it(a->index, it->subtype, b->data.powerup.value);
+            PlayerGiveShard(i, item->info->info.value);
+        AudioPickupRune(pp->index);
+        add_got_it(pp->index, it->subtype, item->data.powerup.value);
         RuneDispTimer = 300;
-        StartGemFX(b->objgrp.worldmat[3], 1024);
+        StartGemFX(item->objgrp.worldmat[3], 1024);
         RuneItem = 0;
         count = 0;
         mask = 0;
@@ -4980,47 +4980,47 @@ process_item:
         break;
     }
     case 13:
-        NewHelp(b->data.powerup.value + 113, a->index, (char*)a->col_pos);
-        PlayerGiveLegendItem(a->index, b->data.powerup.value);
-        AudioPickup(a->index);
-        add_got_it(a->index, it->subtype, b->data.powerup.value);
+        NewHelp(item->data.powerup.value + 113, pp->index, (char*)pp->col_pos);
+        PlayerGiveLegendItem(pp->index, item->data.powerup.value);
+        AudioPickup(pp->index);
+        add_got_it(pp->index, it->subtype, item->data.powerup.value);
         ret = 1;
         break;
     case 14:
-        ControllerMessageBox(1 << a->index, -1, b->data.powerup.value - 1, -1);
+        ControllerMessageBox(1 << pp->index, -1, item->data.powerup.value - 1, -1);
         ret = 1;
         break;
     case 15: {
-        s32 amount = b->data.powerup.value;
+        s32 amount = item->data.powerup.value;
         ret = 1;
-        StartGemFX(b->objgrp.worldmat[3], amount);
+        StartGemFX(item->objgrp.worldmat[3], amount);
         PlayerGiveCrystal(-1, amount);
-        AudioPickup(a->index);
-        add_got_it(a->index, it->subtype, amount);
+        AudioPickup(pp->index);
+        add_got_it(pp->index, it->subtype, amount);
         break;
     }
     case 16:
-        PlayerGiveGargItem(-1, b->data.powerup.value);
-        AudioPickup(a->index);
-        add_got_it(a->index, it->subtype, b->data.powerup.value);
+        PlayerGiveGargItem(-1, item->data.powerup.value);
+        AudioPickup(pp->index);
+        add_got_it(pp->index, it->subtype, item->data.powerup.value);
         ret = 1;
-        StartGemFX(b->objgrp.worldmat[3], 256);
+        StartGemFX(item->objgrp.worldmat[3], 256);
         break;
     }
-    flag = (b->opener == -1) ? 8 : 15;
+    flag = (item->opener == -1) ? 8 : 15;
     if (ret != 0) {
         if (flag < 0)
-            b->activetime = 16;
+            item->activetime = 16;
         else
-            b->activetime = flag;
-        b->active |= 0x100;
-        if (b->data.powerup.container != 0) {
-            if (b->objgrp.node->parent != ItemRootNode) {
-                MBNodeSetParent(b->objgrp.node, ItemRootNode);
-                UpdateObjWorldMat(&b->objgrp);
+            item->activetime = flag;
+        item->active |= 0x100;
+        if (item->data.powerup.container != 0) {
+            if (item->objgrp.node->parent != ItemRootNode) {
+                MBNodeSetParent(item->objgrp.node, ItemRootNode);
+                UpdateObjWorldMat(&item->objgrp);
             }
             {
-                Item* other = b->data.powerup.container;
+                Item* other = item->data.powerup.container;
                 if (flag < 0)
                     other->activetime = 16;
                 else
@@ -5034,9 +5034,9 @@ done:
 }
 
 
-static inline s32 use_key(Player *w) {
-    if (w->keys > 0) {
-        w->keys--;
+static inline s32 use_key(Player *pp) {
+    if (pp->keys > 0) {
+        pp->keys--;
         return -1;
     }
     if (Options.unlimited & 1) {
@@ -5057,68 +5057,68 @@ static inline s32 logicalNot(s32 v) {
  * in Player.speech_req (GrabPowerup takes it), open a chest with a key,
  * activate an enemy-info item, hurt the player on a damage tile, mark the
  * player on an exit, or set the player's bit in a trigger's playermask. */
-s32 PlayerItemCollision(Player *w, Item *obj) {
+s32 PlayerItemCollision(Player *pp, Item *item) {
     s32 result = 0;
-    iteminfo *cmd = obj->info;
-    iteminfodata *info = &cmd->item;
+    iteminfo *cmd = item->info;
+    iteminfodata *info = &cmd->info;
     f32 center[3];
     f32 pos[3];
     u8 unused[0x20];
     f32 d[3];
 
-    GetPlayerPos(w->index, center);
-    pos[0] = obj->objgrp.coll_pos[0];
-    pos[1] = obj->objgrp.coll_pos[1];
-    pos[2] = obj->objgrp.coll_pos[2];
+    GetPlayerPos(pp->index, center);
+    pos[0] = item->objgrp.coll_pos[0];
+    pos[1] = item->objgrp.coll_pos[1];
+    pos[2] = item->objgrp.coll_pos[2];
 
     switch (cmd->type) {
     case 1:
-        if (obj->data.powerup.nograb <= 0 && w->speech_req == NULL) {
-            w->speech_req = (s32 *)obj;
+        if (item->data.powerup.nograb <= 0 && pp->speech_req == NULL) {
+            pp->speech_req = (s32 *)item;
         }
         break;
     case 2: {
-        s32 state = (u8)obj->action;
+        s32 state = (u8)item->action;
         result = 1;
         if (state == 2) {
-            if (cmd->item.subtype == 0x2F) {
-                int n = obj->data.powerup.value;
+            if (cmd->info.subtype == 0x2F) {
+                int n = item->data.powerup.value;
 
                 if (n >= 0x19) {
-                    NewHelp(0x11, w->index, w->col_pos);
+                    NewHelp(0x11, pp->index, pp->col_pos);
                 }
-                PlayerGiveGold(w->index, n);
-                AudioPickup(w->index);
-                add_got_it(w->index, 1, n);
-                obj->activetime = 8;
-                obj->active |= 0x100;
-                w->save.stats[w->character].gold_found += n;
-            } else if (obj->data.container.contents != NULL) {
+                PlayerGiveGold(pp->index, n);
+                AudioPickup(pp->index);
+                add_got_it(pp->index, 1, n);
+                item->activetime = 8;
+                item->active |= 0x100;
+                pp->save.stats[pp->character].gold_found += n;
+            } else if (item->data.container.contents != NULL) {
                 result = 0;
-                if (w->speech_req == NULL) {
-                    w->speech_req = (s32 *)obj->data.container.contents;
+                if (pp->speech_req == NULL) {
+                    pp->speech_req = (s32 *)item->data.container.contents;
                 }
             }
-        } else if ((obj->active & 0x10) && obj->action == 0 && !(obj->active & 1)) {
-            if (use_key(w)) {
+        } else if ((item->active & 0x10) && item->action == 0 && !(item->active & 1)) {
+            if (use_key(pp)) {
                 AudioOpenChest(pos);
-                obj->active |= 1;
-                obj->opener = w->index;
-                if (obj->data.container.index >= 0) {
-                    OpenChest(obj, &w->index);
+                item->active |= 1;
+                item->opener = pp->index;
+                if (item->data.container.index >= 0) {
+                    OpenChest(item, &pp->index);
                 }
-            } else if (NewHelp(2, w->index, w->col_pos) == 0 && info->subtype == 0x30) {
-                NewHelp(0x17, w->index, w->col_pos);
+            } else if (NewHelp(2, pp->index, pp->col_pos) == 0 && info->subtype == 0x30) {
+                NewHelp(0x17, pp->index, pp->col_pos);
             }
         }
         break;
     }
     case 3:
-        result = logicalNot(isZeroS8(obj->data.gen.strength));
+        result = logicalNot(isZeroS8(item->data.gen.strength));
         break;
     case 4:
-        if (obj->data.enemy.rad >= 0.0) {
-            obj->data.enemy.flags |= 1;
+        if (item->data.enemy.rad >= 0.0) {
+            item->data.enemy.flags |= 1;
         }
         if (fqdist(pos[0] - center[0], pos[2] - center[2]) <= info->radius) {
             result = 1;
@@ -5127,14 +5127,14 @@ s32 PlayerItemCollision(Player *w, Item *obj) {
         }
         break;
     case 7:
-        if (obj->action == 0 && !(obj->active & 1)) {
-            if ((center[0] - w->prev_pos[0]) * (pos[0] - center[0]) + (center[2] - w->prev_pos[2]) * (pos[2] - center[2]) < 0.0f) {
+        if (item->action == 0 && !(item->active & 1)) {
+            if ((center[0] - pp->prev_pos[0]) * (pos[0] - center[0]) + (center[2] - pp->prev_pos[2]) * (pos[2] - center[2]) < 0.0f) {
                 result = 1;
-            } else if (use_key(w)) {
-                obj->active |= 1;
+            } else if (use_key(pp)) {
+                item->active |= 1;
                 AudioDoor(pos, info->subtype);
             } else {
-                NewHelp(1, w->index, obj->objgrp.worldmat[3]);
+                NewHelp(1, pp->index, item->objgrp.worldmat[3]);
                 result = 1;
             }
         } else {
@@ -5142,52 +5142,52 @@ s32 PlayerItemCollision(Player *w, Item *obj) {
         }
         break;
     case 8:
-        if (!(w->flags & 1) && Time >= w->fxhittime) {
+        if (!(pp->flags & 1) && Time >= pp->fxhittime) {
             int type = info->subtype;
             s32 mode = 2;
-            s32 flags = cmd->item.properties | 0x80;
-            f32 damage = obj->data.trap.damage;
+            s32 flags = cmd->info.properties | 0x80;
+            f32 damage = item->data.trap.damage;
 
             if (type == 0 || type == 3 || type == 4) {
                 mode = 3;
             }
             if (flags & 0x30) {
-                d[0] = -1.0 * obj->objgrp.worldmat[2][0];
-                d[1] = -1.0 * obj->objgrp.worldmat[2][1];
-                d[2] = -1.0 * obj->objgrp.worldmat[2][2];
-                damage_player(w->index, damage, mode, flags, d);
+                d[0] = -1.0 * item->objgrp.worldmat[2][0];
+                d[1] = -1.0 * item->objgrp.worldmat[2][1];
+                d[2] = -1.0 * item->objgrp.worldmat[2][2];
+                damage_player(pp->index, damage, mode, flags, d);
             } else {
-                damage_player(w->index, damage, mode, flags, NULL);
+                damage_player(pp->index, damage, mode, flags, NULL);
             }
-            if (gCurWorldIdx == 3 && type == 1 && strcmp(cmd->item.desc, "FLAMEH") == 0) {
+            if (gCurWorldIdx == 3 && type == 1 && strcmp(cmd->info.desc, "FLAMEH") == 0) {
                 type = 6;
             }
             AudioDamageTile(center, type);
-            w->fxhittime = 0.0333333333 * (obj->activetime + 1) + Time;
-            NewHelp(0x15, w->index, w->col_pos);
+            pp->fxhittime = 0.0333333333 * (item->activetime + 1) + Time;
+            NewHelp(0x15, pp->index, pp->col_pos);
         }
         break;
     case 9:
         result = 2;
-        obj->data.exit.onexit |= 1 << w->index;
+        item->data.exit.onexit |= 1 << pp->index;
         break;
     case 10:
         switch (info->subtype) {
         case 0x31:
-            if (!(obj->active & 1)) {
-                AudioLeafFall(obj->objgrp.worldmat[3]);
-                obj->active |= 1;
+            if (!(item->active & 1)) {
+                AudioLeafFall(item->objgrp.worldmat[3]);
+                item->active |= 1;
             }
             break;
         case 0x28:
         case 0x35:
-            if (!(obj->active & 1)) {
-                AudioRockFall(obj->objgrp.worldmat[3]);
-                obj->active |= 1;
+            if (!(item->active & 1)) {
+                AudioRockFall(item->objgrp.worldmat[3]);
+                item->active |= 1;
             }
             break;
         case 0x29:
-            if (obj->data.obsticle.strength > 0) {
+            if (item->data.obsticle.strength > 0) {
                 result = 1;
             }
             break;
@@ -5200,8 +5200,8 @@ s32 PlayerItemCollision(Player *w, Item *obj) {
         }
         break;
     case 12:
-        if (obj->info->item.subtype == 2 && !(obj->active & 1)) {
-            obj->active |= 1;
+        if (item->info->info.subtype == 2 && !(item->active & 1)) {
+            item->active |= 1;
         }
         break;
     case 11:
@@ -5210,13 +5210,13 @@ s32 PlayerItemCollision(Player *w, Item *obj) {
     case 5: {
         Item *p;
 
-        if (obj->data.trigger.flags & 0x100) {
-            if (obj->data.trigger.target != NULL && w->floor_wobj != obj->data.trigger.target) {
+        if (item->data.trigger.flags & 0x100) {
+            if (item->data.trigger.target != NULL && pp->floor_wobj != item->data.trigger.target) {
                 s32 found = 0;
-                s32 i = obj->data.trigger.target->childidx;
+                s32 i = item->data.trigger.target->childidx;
                 while (i >= 0) {
                     WorldObj *n = &gWorldInfo.wobjs[i];
-                    if (n == w->floor_wobj) {
+                    if (n == pp->floor_wobj) {
                         found = 1;
                         break;
                     }
@@ -5227,31 +5227,31 @@ s32 PlayerItemCollision(Player *w, Item *obj) {
                     break;
                 }
             }
-            if (obj->playermask == 0 && NumActivePlayers > 1 && (obj->data.trigger.flags & 0x400)) {
-                NewHelp(0x7E, w->index, w->col_pos);
+            if (item->playermask == 0 && NumActivePlayers > 1 && (item->data.trigger.flags & 0x400)) {
+                NewHelp(0x7E, pp->index, pp->col_pos);
             }
         } else {
-            if (obj->playermask == 0 && NumActivePlayers > 1 && (obj->data.trigger.flags & 0x400)) {
-                NewHelp(0x7F, w->index, w->col_pos);
+            if (item->playermask == 0 && NumActivePlayers > 1 && (item->data.trigger.flags & 0x400)) {
+                NewHelp(0x7F, pp->index, pp->col_pos);
             }
         }
-        if (obj->data.trigger.flags & 0x40) {
-            obj->playermask |= 1 << w->index;
+        if (item->data.trigger.flags & 0x40) {
+            item->playermask |= 1 << pp->index;
         } else {
-            for (p = obj; p != NULL; p = p->data.trigger.next) {
-                p->playermask |= 1 << w->index;
+            for (p = item; p != NULL; p = p->data.trigger.next) {
+                p->playermask |= 1 << pp->index;
             }
         }
         if (gCurWorldIdx == 0xD) {
-            int kind = (u8)obj->data.trigger.id;
+            int kind = (u8)item->data.trigger.id;
 
             if (kind == 0xF0) {
-                if (obj->playermask & 0xF) {
-                    if (!(obj->playermask & 0x10) && SumnerAnimate(w->index)) {
-                        obj->playermask |= 0x10;
+                if (item->playermask & 0xF) {
+                    if (!(item->playermask & 0x10) && SumnerAnimate(pp->index)) {
+                        item->playermask |= 0x10;
                     }
                 } else {
-                    obj->playermask = 0;
+                    item->playermask = 0;
                 }
             }
         }
@@ -5261,7 +5261,7 @@ s32 PlayerItemCollision(Player *w, Item *obj) {
     return result;
 }
 
-s32 CritterColItem(Critter *c, Item *item) {
+s32 CritterColItem(Critter *critter, Item *item) {
     iteminfo *msg;
     s32 ret;
     iteminfodata *data;
@@ -5269,8 +5269,8 @@ s32 CritterColItem(Critter *c, Item *item) {
 
     msg = item->info;
     ret = 1;
-    data = &msg->item;
-    type = c->hdr->desc->etype;
+    data = &msg->info;
+    type = critter->hdr->desc->etype;
     switch (msg->type) {
     case 1:
         ret = 0;
@@ -5317,7 +5317,7 @@ s32 CritterColItem(Critter *c, Item *item) {
         break;
     case 3:
         ret = ((item->data.gen.strength ? 0 : 1) ? 0 : 1);
-        if (msg->item.height <= 3.0) {
+        if (msg->info.height <= 3.0) {
             if (type == 3 || type == 7) {
                 ret = 3;
             } else {
@@ -5339,16 +5339,16 @@ s32 CritterColItem(Critter *c, Item *item) {
 }
 
 
-s32 EnemyItemCollision(s32 idx, Item *item) {
+s32 EnemyItemCollision(s32 num, Item *item) {
     iteminfo *msg;
     s32 ret;
     iteminfodata *data;
     Enemy *q;
 
     msg = item->info;
-    data = &msg->item;
-    if (idx >= 0) {
-        q = &enemies[idx];
+    data = &msg->info;
+    if (num >= 0) {
+        q = &enemies[num];
     } else {
         q = NULL;
     }
@@ -5390,7 +5390,7 @@ s32 EnemyItemCollision(s32 idx, Item *item) {
                 ret = 0;
             }
             if (q->type == 0x1D || q->type == 0x20) {
-                if (msg->item.height <= 3.0) {
+                if (msg->info.height <= 3.0) {
                     ret = 0;
                 }
             }
@@ -5418,21 +5418,21 @@ s32 EnemyItemCollision(s32 idx, Item *item) {
     return ret;
 }
 
-s32 DoEnemyItemCollide(s32 idx, f32 *from, f32 *to, s32 moved) {
-    Enemy *p = &enemies[idx];
+s32 DoEnemyItemCollide(s32 num, f32 *startp, f32 *endp, s32 didmove) {
+    Enemy *p = &enemies[num];
     Item *target = NULL;
     s32 result = 0;
     f32 range = 0.5 * p->rad;
     f32 dist;
 
-    if (moved == 0 && p->coll_ip != NULL) {
-        target = ItemCollSub(p->coll_ip, from, to, 0, range, 1.5 * range) >= 0.0 ? p->coll_ip : NULL;
+    if (didmove == 0 && p->coll_ip != NULL) {
+        target = ItemCollSub(p->coll_ip, startp, endp, 0, range, 1.5 * range) >= 0.0 ? p->coll_ip : NULL;
     } else {
-        if (moved != 0) {
+        if (didmove != 0) {
             p->skip_itemcol -= vb_elapsed;
         }
         if (p->skip_itemcol <= 0) {
-            target = find_closest_item(to, range, 0, NULL, &dist);
+            target = find_closest_item(endp, range, 0, NULL, &dist);
             dist -= range;
             if (dist > 0.0f) {
                 f64 t = dist * (0.5 * p->atts.invspeed);
@@ -5440,12 +5440,12 @@ s32 DoEnemyItemCollide(s32 idx, f32 *from, f32 *to, s32 moved) {
                 p->skip_itemcol = (s32)t < 30 ? n : 30;
             }
             if (target != NULL) {
-                target = ItemCollSub(target, from, to, 0, range, 1.5 * range) >= 0.0 ? target : NULL;
+                target = ItemCollSub(target, startp, endp, 0, range, 1.5 * range) >= 0.0 ? target : NULL;
             }
         }
     }
     if (target != NULL) {
-        result = EnemyItemCollision(idx, target);
+        result = EnemyItemCollision(num, target);
     }
     if (result != 0) {
         p->coll_ip = target;
@@ -5587,7 +5587,7 @@ static inline s32 FindDef8005C1DC(char *name, s32 sub) {
     s32 i;
 
     for (i = 0; i < gWorldInfo.niteminfos; i++, d++) {
-        iteminfodata *s = &d->item;
+        iteminfodata *s = &d->info;
         if (strcmp(name, s->desc) == 0 && d->type == 1 && s->subtype == sub) {
             return i;
         }
@@ -5625,7 +5625,7 @@ f32 (DamageItem)(Item *o, f32 d, u32 flags, s32 idx) {
     s32 nodmg;
     s32 broke = 0;
     s32 hp;
-    iteminfodata *s = &o->info->item;
+    iteminfodata *s = &o->info->info;
     char buf[0x24];
     f32 pos[3];
     s32 show;
@@ -5686,7 +5686,7 @@ f32 (DamageItem)(Item *o, f32 d, u32 flags, s32 idx) {
         switch (s->subtype) {
         case 4:
             if (hp == 0) {
-                start_magic(0.8f, -1, o->objgrp.attn_pos, o->info->item.properties, 0);
+                start_magic(0.8f, -1, o->objgrp.attn_pos, o->info->info.properties, 0);
                 Remove8005C1DC(o);
             }
             break;
@@ -5733,7 +5733,7 @@ f32 (DamageItem)(Item *o, f32 d, u32 flags, s32 idx) {
     case 2: {
         iteminfo *def = GetDef8005C1DC(o->data.container.index);
 
-        if (def != NULL && (flags & 0x200) && EnemyDescType(def->item.desc) == 0x1E && s->subtype != 0x2B) {
+        if (def != NULL && (flags & 0x200) && EnemyDescType(def->info.desc) == 0x1E && s->subtype != 0x2B) {
             s->subtype = 1;
             o->data.container.index = (s16)FindDef8005C1DC("APPLE", 3);
             AudioDeathDies(pos);
@@ -5754,7 +5754,7 @@ f32 (DamageItem)(Item *o, f32 d, u32 flags, s32 idx) {
                 o->active |= 1;
                 OpenChest(o, NULL);
             } else {
-                if (def != NULL && EnemyDescType(def->item.desc) == 0x1E) {
+                if (def != NULL && EnemyDescType(def->info.desc) == 0x1E) {
                     OpenChest(o, NULL);
                 }
                 StartFXMat(0x1F, (u8 *)o->objgrp.worldmat);
@@ -5771,7 +5771,7 @@ f32 (DamageItem)(Item *o, f32 d, u32 flags, s32 idx) {
     }
     case 3: {
         s32 level;
-        s32 max = o->info->item.hitpoints * gCurLevel->gen_health;
+        s32 max = o->info->info.hitpoints * gCurLevel->gen_health;
         s16 *pdc = &o->data.gen.etype;
 
         if (hp >= 0) {
@@ -5845,10 +5845,10 @@ f32 (DamageItem)(Item *o, f32 d, u32 flags, s32 idx) {
     }
     case 10:
         if (hp >= 0) {
-            if (show && !broke && o->info->item.subtype != 0x29) {
+            if (show && !broke && o->info->info.subtype != 0x29) {
                 o->data.obsticle.flash = 1;
             }
-            switch (o->info->item.subtype) {
+            switch (o->info->info.subtype) {
             case 0x2B:
             default:
                 if (broke) {
@@ -5909,7 +5909,7 @@ f32 (DamageItem)(Item *o, f32 d, u32 flags, s32 idx) {
         break;
     case 5:
         if (!nodmg) {
-            if (o->info->item.subtype == 0x1F) {
+            if (o->info->info.subtype == 0x1F) {
                 Item *p;
 
                 hp = 1;
@@ -5965,7 +5965,7 @@ static inline void RestoreObj(Item *o, s32 anim) {
 }
 
 static inline iteminfodata *GetInfoData(iteminfo *info) {
-    return &info->item;
+    return &info->info;
 }
 
 static inline s32 GetPhase(Player *c) {
@@ -6000,7 +6000,7 @@ static inline s32 FindDef(char *name, s32 sub) {
     s32 i;
 
     for (i = 0; i < gWorldInfo.niteminfos; i++, d++) {
-        iteminfodata *s = &d->item;
+        iteminfodata *s = &d->info;
         if (strcmp(name, s->desc) == 0 && d->type == 1 && s->subtype == sub) {
             return i;
         }
@@ -6011,31 +6011,31 @@ static inline s32 FindDef(char *name, s32 sub) {
 /* `unused` is never read, but the parameter is real: the only caller,
  * sfx.c ProcessEffects, passes its damage scale, and without that argument
  * its frame shrinks 752 -> 744 (tested); HealItem's code is the same either way. */
-void HealItem(Item *o, Player *c, f32 unused) {
+void HealItem(Item *item, Player *pp, f32 frac) {
     s32 a = -1;
     s32 b = -1;
-    iteminfo *info = GetInfo(o);
+    iteminfo *info = GetInfo(item);
     s32 type = info->type;
     iteminfodata *s = GetInfoData(info);
-    s32 cnt = c->level;
-    s32 m = GetPhase(c);
+    s32 cnt = pp->level;
+    s32 m = GetPhase(pp);
 
     switch (type) {
     case 1:
         switch (s->subtype) {
         case 3:
             if (m == 2) {
-                if (o->data.powerup.value <= -100) {
+                if (item->data.powerup.value <= -100) {
                     if (cnt >= 50) {
-                        PlayAnim(o, powerup_anim, "CHICKEN");
-                        o->data.powerup.value = 100;
+                        PlayAnim(item, powerup_anim, "CHICKEN");
+                        item->data.powerup.value = 100;
                         a = 0x2F;
                         b = 0x90;
                     }
-                } else if (o->data.powerup.value < 0) {
+                } else if (item->data.powerup.value < 0) {
                     if (cnt >= 25) {
-                        PlayAnim(o, powerup_anim, "APPLE");
-                        o->data.powerup.value = 50;
+                        PlayAnim(item, powerup_anim, "APPLE");
+                        item->data.powerup.value = 50;
                         a = 0x2F;
                         b = 0x8F;
                     }
@@ -6044,15 +6044,15 @@ void HealItem(Item *o, Player *c, f32 unused) {
             break;
         case 1:
             if (m == 0) {
-                if (o->data.powerup.value <= 10) {
+                if (item->data.powerup.value <= 10) {
                     if (cnt >= 50) {
-                        PlayAnim(o, powerup_anim, "TREAS_GOLD");
-                        o->data.powerup.value = 200;
+                        PlayAnim(item, powerup_anim, "TREAS_GOLD");
+                        item->data.powerup.value = 200;
                         a = 0x30;
                         b = 0x8C;
                     } else if (cnt >= 25) {
-                        PlayAnim(o, powerup_anim, "TREAS_SILVER");
-                        o->data.powerup.value = 100;
+                        PlayAnim(item, powerup_anim, "TREAS_SILVER");
+                        item->data.powerup.value = 100;
                         a = 0x30;
                         b = 0x8B;
                     }
@@ -6064,23 +6064,23 @@ void HealItem(Item *o, Player *c, f32 unused) {
         }
         break;
     case 2:
-        if (o->data.container.index >= 0) {
-            iteminfo *e = GetDef(o->data.container.index);
+        if (item->data.container.index >= 0) {
+            iteminfo *e = GetDef(item->data.container.index);
 
             switch (e->type) {
             case 1:
-                switch (e->item.subtype) {
+                switch (e->info.subtype) {
                 case 3:
-                    if (o->action <= 0 && m == 2) {
-                        if (e->item.value <= -100) {
+                    if (item->action <= 0 && m == 2) {
+                        if (e->info.value <= -100) {
                             if (cnt >= 50) {
-                                o->data.container.index = (s16)FindDef("CHICKEN", 3);
+                                item->data.container.index = (s16)FindDef("CHICKEN", 3);
                                 a = 0x2F;
                                 b = 0x90;
                             }
-                        } else if (e->item.value < 0) {
+                        } else if (e->info.value < 0) {
                             if (cnt >= 25) {
-                                o->data.container.index = (s16)FindDef("APPLE", 3);
+                                item->data.container.index = (s16)FindDef("APPLE", 3);
                                 a = 0x2F;
                                 b = 0x8F;
                             }
@@ -6089,29 +6089,29 @@ void HealItem(Item *o, Player *c, f32 unused) {
                     break;
                 case 1:
                     if (m == 0) {
-                        if (e->item.value <= 10) {
+                        if (e->info.value <= 10) {
                             if (cnt >= 50) {
                                 if (s->subtype != 0x2B) {
-                                    PlayAnim(o, item_anim, "CHESTG3");
+                                    PlayAnim(item, item_anim, "CHESTG3");
                                 }
-                                o->data.container.value = 200;
-                                if (o->action == 0) {
-                                    o->data.container.value = 200;
-                                    o->data.container.index = (s16)FindDef("TREAS_GOLD", 1);
+                                item->data.container.value = 200;
+                                if (item->action == 0) {
+                                    item->data.container.value = 200;
+                                    item->data.container.index = (s16)FindDef("TREAS_GOLD", 1);
                                 } else {
-                                    o->data.powerup.value = 200;
+                                    item->data.powerup.value = 200;
                                 }
                                 a = 0x30;
                                 b = 0x8C;
                             } else if (cnt >= 25) {
                                 if (s->subtype != 0x2B) {
-                                    PlayAnim(o, item_anim, "CHESTG1");
+                                    PlayAnim(item, item_anim, "CHESTG1");
                                 }
-                                if (o->action == 0) {
-                                    o->data.container.value = 100;
-                                    o->data.container.index = (s16)FindDef("TREAS_SILVER", 1);
+                                if (item->action == 0) {
+                                    item->data.container.value = 100;
+                                    item->data.container.index = (s16)FindDef("TREAS_SILVER", 1);
                                 } else {
-                                    o->data.powerup.value = 100;
+                                    item->data.powerup.value = 100;
                                 }
                                 a = 0x30;
                                 b = 0x8B;
@@ -6135,10 +6135,10 @@ void HealItem(Item *o, Player *c, f32 unused) {
         default:
             if (m == 3) {
                 if (cnt >= 50) {
-                    DamageItem(o, 9999.0f, 0, c->index);
+                    DamageItem(item, 9999.0f, 0, pp->index);
                     b = 0x92;
                 } else {
-                    o->data.obsticle.flash = 4;
+                    item->data.obsticle.flash = 4;
                     b = 0x91;
                 }
             }
@@ -6148,37 +6148,37 @@ void HealItem(Item *o, Player *c, f32 unused) {
     case 8:
         if (m == 1) {
             if (cnt >= 50) {
-                if (o->active != 0) {
+                if (item->active != 0) {
                     s32 r;
 
-                    sprintf(tbuf, "%s_D", info->item.desc);
+                    sprintf(tbuf, "%s_D", info->info.desc);
                     r = (s32)AtreeMatchAnyHeader(tbuf, 0);
                     if (r != 0) {
-                        RestoreObj(o, r);
+                        RestoreObj(item, r);
                     } else {
-                        RemoveObj(o);
+                        RemoveObj(item);
                     }
                     b = 0x8E;
                     a = 0x31;
                 }
             } else {
-                if (o->activetime < 0x21C) {
+                if (item->activetime < 0x21C) {
                     a = 0x31;
                 }
-                o->action = 0;
-                o->daction = 0;
-                o->activetime = 0x258;
-                AnimateATree((atree *)o->atree, o->daction, 3);
+                item->action = 0;
+                item->daction = 0;
+                item->activetime = 0x258;
+                AnimateATree((atree *)item->atree, item->daction, 3);
                 b = 0x8D;
             }
         }
         break;
     }
     if (a >= 0) {
-        StartHealFx((u8 *)&o->objgrp, a);
+        StartHealFx((u8 *)&item->objgrp, a);
     }
     if (b >= 0) {
-        NewHelp(b, c->index, c->pos);
+        NewHelp(b, pp->index, pp->pos);
     }
 }
 
@@ -6208,7 +6208,7 @@ void do_items(void) {
 }
 
 
-s32 player_collis_exit(Player *p) {
+s32 player_collis_exit(Player *p_ptr) {
     s32 ret;
     Item *obj;
     iteminfo *info;
@@ -6217,21 +6217,21 @@ s32 player_collis_exit(Player *p) {
     if (skip_wave != 0) {
         ret = -1;
     }
-    obj = p->special_collision_item;
+    obj = p_ptr->special_collision_item;
     if (obj != NULL) {
         info = obj->info;
-        if (info->type == 9 && info->item.subtype != 0x32) {
+        if (info->type == 9 && info->info.subtype != 0x32) {
             ret = obj->data.exit.wave;
         }
     }
     if ((game_mode & 0x8000) && ret != 0) {
-        NewHelp(0x61, p->index, p->col_pos);
+        NewHelp(0x61, p_ptr->index, p_ptr->col_pos);
     }
     return ret;
 }
 
-Item *player_collis_trans(Player *p) {
-    Item *t = p->special_collision_item;
+Item *player_collis_trans(Player *p_ptr) {
+    Item *t = p_ptr->special_collision_item;
     Item *dest = NULL;
 
     if (t != NULL && t->info->type == 0xB) {
@@ -6365,7 +6365,7 @@ static inline f32 fabs_inline(f32 x) {
     return x;
 }
 
-f32 closest_generator(f32 *pos, f32 *dir, f32 *out, Item **outObj, f32 a, f32 range) {
+f32 closest_generator(f32 *pos, f32 *lookdir, f32 *dir, Item **colitem, f32 maxdp, f32 maxdist) {
     f32 d[3];
     Item *obj;
     iteminfodata *data;
@@ -6379,10 +6379,10 @@ f32 closest_generator(f32 *pos, f32 *dir, f32 *out, Item **outObj, f32 a, f32 ra
     s32 type;
     s16 flags;
 
-    best = range;
+    best = maxdist;
     bestIdx = -1;
-    k = (1.0 - a) / range;
-    StartItemGrid(pos, range);
+    k = (1.0 - maxdp) / maxdist;
+    StartItemGrid(pos, maxdist);
     while ((i = NextGridItem()) >= 0) {
         obj = &Items[i];
         flags = obj->active;
@@ -6392,7 +6392,7 @@ f32 closest_generator(f32 *pos, f32 *dir, f32 *out, Item **outObj, f32 a, f32 ra
         type = obj->info->type;
         if (type == -1) continue;
         if (obj->minoff != 0) continue;
-        data = &obj->info->item;
+        data = &obj->info->info;
         if (!(flags & 0x4000)) continue;
         switch (type) {
         case 2:
@@ -6422,9 +6422,9 @@ f32 closest_generator(f32 *pos, f32 *dir, f32 *out, Item **outObj, f32 a, f32 ra
             }
         }
         dist -= data->radius < 5.0 ? data->radius : 5.0;
-        if (dist > range) continue;
+        if (dist > maxdist) continue;
         h = fqdist(d[0], d[2]);
-        if (d[0] * dir[0] + d[2] * dir[2] < h * (dist * k + a)) continue;
+        if (d[0] * lookdir[0] + d[2] * lookdir[2] < h * (dist * k + maxdp)) continue;
         if (dist < best) {
             best = dist;
             b[0] = d[0];
@@ -6434,14 +6434,14 @@ f32 closest_generator(f32 *pos, f32 *dir, f32 *out, Item **outObj, f32 a, f32 ra
         }
     }
     if (bestIdx >= 0) {
-        out[0] = b[0];
-        out[1] = b[1];
-        out[2] = b[2];
-        if (outObj != NULL) {
-            *outObj = &Items[bestIdx];
+        dir[0] = b[0];
+        dir[1] = b[1];
+        dir[2] = b[2];
+        if (colitem != NULL) {
+            *colitem = &Items[bestIdx];
         }
-    } else if (outObj != NULL) {
-        *outObj = NULL;
+    } else if (colitem != NULL) {
+        *colitem = NULL;
     }
     return best;
 }
@@ -6486,13 +6486,13 @@ static inline s32 iabs(s32 x) {
 
 static inline void leafInfo(iteminfo *node, s32 *a, s32 *b, s32 *c, s32 *d, char **e) {
     *a = node->type;
-    *b = node->item.subtype;
-    *c = node->item.value;
-    if (node->type != 1 || node->item.subtype != 3) {
+    *b = node->info.subtype;
+    *c = node->info.value;
+    if (node->type != 1 || node->info.subtype != 3) {
         *c = iabs(*c);
     }
-    *d = node->item.properties;
-    *e = node->item.desc;
+    *d = node->info.properties;
+    *e = node->info.desc;
 }
 
 /* a group node (type -1) keeps its child count in subtype and the child indices from +8 on */
@@ -6501,7 +6501,7 @@ static inline iteminfo *getNodes(void) {
 }
 
 static inline iteminfo *childNode(iteminfo *node, s32 i) {
-    return getNodes() + (&node->item.coltype)[i];
+    return getNodes() + (&node->info.coltype)[i];
 }
 
 void (get_info_type)(iteminfo *info, s32 *type, s32 *subtype, s32 *value, s32 *props, char **desc) {
@@ -6514,7 +6514,7 @@ void (get_info_type)(iteminfo *info, s32 *type, s32 *subtype, s32 *value, s32 *p
     s32 i;
 
     if (info->type == -1) {
-        n = info->item.subtype;
+        n = info->info.subtype;
         get_info_type(childNode(info, 0), &a0, &b0, &c0, &d0, &name0);
         for (i = 1; i < n; i++) {
             get_info_type(childNode(info, i), &a1, &b1, &c1, &d1, &name1);

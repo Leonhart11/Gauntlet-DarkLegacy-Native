@@ -137,11 +137,11 @@ s32       ZOOM_FRAMES;
 NcCamera* StdCam;
 NcCamera* DebugCam; /* pointer to the live debug camera */
 
-s32 StdCamLimitPlayerDpos(NcPlayer* player, f32* vel, s32 slide) {
-    return NewCamLimitPlayerDpos(StdCam, player, vel, slide);
+s32 StdCamLimitPlayerDpos(NcPlayer* pp, f32* dpos, s32 slideok) {
+    return NewCamLimitPlayerDpos(StdCam, pp, dpos, slideok);
 }
 
-s32 NewCamLimitPlayerDpos(NcCamera *cam, NcPlayer *obj, f32 *vel, s32 slide) {
+s32 NewCamLimitPlayerDpos(NcCamera *cam, NcPlayer *pp, f32 *dpos, s32 slideok) {
     f32 a[3];
     f32 b[3];
     f32 c[3];
@@ -156,20 +156,20 @@ s32 NewCamLimitPlayerDpos(NcCamera *cam, NcPlayer *obj, f32 *vel, s32 slide) {
     f32 *ap;
 
     /* c = camera eye = attention - direction * dist_current */
-    vy = vel[1];
-    c[0] = cam->direction.x * -cam->dist_current + cam->attention.x;
-    c[1] = cam->direction.y * -cam->dist_current + cam->attention.y;
-    c[2] = cam->direction.z * -cam->dist_current + cam->attention.z;
-    ap = obj->pos;
-    a[0] = ap[0] + vel[0];
-    a[1] = (ap[1] + vel[1]) - c[1];
-    a[2] = (ap[2] + vel[2]) - c[2];
+    vy = dpos[1];
+    c[0] = cam->lookdir.x * -cam->cur_max_dist + cam->attn.x;
+    c[1] = cam->lookdir.y * -cam->cur_max_dist + cam->attn.y;
+    c[2] = cam->lookdir.z * -cam->cur_max_dist + cam->attn.z;
+    ap = pp->pos;
+    a[0] = ap[0] + dpos[0];
+    a[1] = (ap[1] + dpos[1]) - c[1];
+    a[2] = (ap[2] + dpos[2]) - c[2];
     a[0] -= c[0];
-    pos = &obj->clip_pos.x;
-    b[0] = pos[0] + vel[0];
-    b[1] = (pos[1] + vel[1]) - c[1];
+    pos = &pp->clip_pos.x;
+    b[0] = pos[0] + dpos[0];
+    b[1] = (pos[1] + dpos[1]) - c[1];
     b[0] -= c[0];
-    b[2] = (pos[2] + vel[2]) - c[2];
+    b[2] = (pos[2] + dpos[2]) - c[2];
     ret = 1;
     for (i = 0; i < 4; i++) {
         if (i == 3) {
@@ -177,60 +177,60 @@ s32 NewCamLimitPlayerDpos(NcCamera *cam, NcPlayer *obj, f32 *vel, s32 slide) {
             b[1] = a[1];
             b[2] = a[2];
         }
-        if (b[0] * cam->planes[i].normal.x + b[1] * cam->planes[i].normal.y + b[2] * cam->planes[i].normal.z > 0.0) {
+        if (b[0] * cam->normal[i].normal.x + b[1] * cam->normal[i].normal.y + b[2] * cam->normal[i].normal.z > 0.0) {
             ret = 5;
-            n[0] = cam->planes[i].normal.x;
+            n[0] = cam->normal[i].normal.x;
             n[1] = 0.0f;
-            n[2] = cam->planes[i].normal.z;
+            n[2] = cam->normal[i].normal.z;
             NormalVector(n);
-            if (vel[0] * cam->planes[i].normal.x + vel[1] * cam->planes[i].normal.y + vel[2] * cam->planes[i].normal.z > 0.0) {
+            if (dpos[0] * cam->normal[i].normal.x + dpos[1] * cam->normal[i].normal.y + dpos[2] * cam->normal[i].normal.z > 0.0) {
                 vy = 0.0f;
-                if (slide == 0) {
-                    vel[0] = vy;
-                    vel[1] = vy;
-                    vel[2] = vy;
+                if (slideok == 0) {
+                    dpos[0] = vy;
+                    dpos[1] = vy;
+                    dpos[2] = vy;
                 } else {
-                    f32 t = -(vel[0] * n[0] + vel[1] * n[1] + vel[2] * n[2]);
-                    vel[0] = n[0] * t + vel[0];
-                    vel[1] = n[1] * t + vel[1];
-                    vel[2] = n[2] * t + vel[2];
-                    end[0] = pos[0] + vel[0];
-                    end[1] = pos[1] + vel[1];
-                    end[2] = pos[2] + vel[2];
-                    if (PlayerWallCollide(pos, end, hit, obj->collision_radius) != 0 ||
-                        PlayerCollideFloor((Player *)obj, pos, vel, 1, obj->collision_radius, obj->collision_height) <= 0) {
-                        vel[0] = 0.0f;
-                        vel[1] = 0.0f;
-                        vel[2] = 0.0f;
+                    f32 t = -(dpos[0] * n[0] + dpos[1] * n[1] + dpos[2] * n[2]);
+                    dpos[0] = n[0] * t + dpos[0];
+                    dpos[1] = n[1] * t + dpos[1];
+                    dpos[2] = n[2] * t + dpos[2];
+                    end[0] = pos[0] + dpos[0];
+                    end[1] = pos[1] + dpos[1];
+                    end[2] = pos[2] + dpos[2];
+                    if (PlayerWallCollide(pos, end, hit, pp->collision_radius) != 0 ||
+                        PlayerCollideFloor((Player *)pp, pos, dpos, 1, pp->collision_radius, pp->collision_height) <= 0) {
+                        dpos[0] = 0.0f;
+                        dpos[1] = 0.0f;
+                        dpos[2] = 0.0f;
                     }
                     {
-                        f32 dot = vel[0] * cam->planes[i].normal.x + vel[1] * cam->planes[i].normal.y + vel[2] * cam->planes[i].normal.z;
-                        if (dot * dot > CAM_EPSILON * CAM_EPSILON * (vel[0] * vel[0] + vel[1] * vel[1] + vel[2] * vel[2])) {
-                            vel[0] = 0.0f;
-                            vel[1] = 0.0f;
-                            vel[2] = 0.0f;
+                        f32 dot = dpos[0] * cam->normal[i].normal.x + dpos[1] * cam->normal[i].normal.y + dpos[2] * cam->normal[i].normal.z;
+                        if (dot * dot > CAM_EPSILON * CAM_EPSILON * (dpos[0] * dpos[0] + dpos[1] * dpos[1] + dpos[2] * dpos[2])) {
+                            dpos[0] = 0.0f;
+                            dpos[1] = 0.0f;
+                            dpos[2] = 0.0f;
                         }
                     }
                     if (player_water_wobj != 0) {
-                        obj->camera_floor_y = player_water_y;
+                        pp->camera_floor_y = player_water_y;
                     } else {
-                        obj->camera_floor_y = obj->floor_y;
+                        pp->camera_floor_y = pp->floor_y;
                     }
                 }
             }
         }
     }
-    vel[1] = vy;
+    dpos[1] = vy;
     return ret;
 }
 
 
-static inline void TransGetYawPitch(TRANSMITTER *src, f32 *yaw, f32 *pitch) {
+static inline void TransGetYawPitch(TRANSMITTER *transmitter, f32 *yaw, f32 *pitch) {
     f64 a;
     f32 lim;
 
-    if (src != NULL) {
-        a = src->pyr[1];
+    if (transmitter != NULL) {
+        a = transmitter->pyr[1];
         a -= 3.141592654;
         if (a > 3.141592654) {
             a -= 6.283185308;
@@ -241,8 +241,8 @@ static inline void TransGetYawPitch(TRANSMITTER *src, f32 *yaw, f32 *pitch) {
     } else {
         *yaw = 0.0f;
     }
-    if (src != NULL) {
-        *pitch = -src->pyr[0];
+    if (transmitter != NULL) {
+        *pitch = -transmitter->pyr[0];
     } else {
         *pitch = 0.0f;
     }
@@ -275,9 +275,9 @@ static inline void StdCamAvgAttnDelta(NcCamera *cam, f32 *d) {
     y = 0.0f;
     z = 0.0f;
     for (i = cam->histIndex; i < cam->histIndex + CAM_HIST_SIZE; i++) {
-        x += cam->ring_pos[i % CAM_HIST_SIZE].x - cam->attention.x;
-        y += cam->ring_pos[i % CAM_HIST_SIZE].y - cam->attention.y;
-        z += cam->ring_pos[i % CAM_HIST_SIZE].z - cam->attention.z;
+        x += cam->histAttnPos[i % CAM_HIST_SIZE].x - cam->attn.x;
+        y += cam->histAttnPos[i % CAM_HIST_SIZE].y - cam->attn.y;
+        z += cam->histAttnPos[i % CAM_HIST_SIZE].z - cam->attn.z;
     }
     SetScaledVec3(d, x, y, z, 1.0 / CAM_HIST_SIZE);
 }
@@ -288,7 +288,7 @@ static inline f32 StdCamAvgDistDelta(NcCamera *cam) {
 
     sum = 0.0f;
     for (i = cam->histIndex; i < cam->histIndex + CAM_HIST_SIZE; i++) {
-        sum += cam->ring_dist[i % CAM_HIST_SIZE] - cam->distance;
+        sum += cam->histDist[i % CAM_HIST_SIZE] - cam->dist;
     }
     sum *= 1.0 / CAM_HIST_SIZE;
     return sum;
@@ -300,29 +300,29 @@ static inline void CalcLookdirUpdate(f32 yaw, Vec3 *dir, f32 pitch) {
 }
 
 static inline void StdCamApplyView(NcCamera *cam) {
-    CalcLookdirUpdate(cam->yaw, &cam->direction, cam->pitch);
-    DoShake((f32 *)&cam->position, (f32 *)&cam->attention);
-    cam->position.x = cam->direction.x * -cam->distance + cam->attention.x;
-    cam->position.y = cam->direction.y * -cam->distance + cam->attention.y;
-    cam->position.z = cam->direction.z * -cam->distance + cam->attention.z;
-    CamLookInDir(&cam->direction.x, cam);
+    CalcLookdirUpdate(cam->yaw, &cam->lookdir, cam->pitch);
+    DoShake((f32 *)&cam->pos, (f32 *)&cam->attn);
+    cam->pos.x = cam->lookdir.x * -cam->dist + cam->attn.x;
+    cam->pos.y = cam->lookdir.y * -cam->dist + cam->attn.y;
+    cam->pos.z = cam->lookdir.z * -cam->dist + cam->attn.z;
+    CamLookInDir(&cam->lookdir.x, cam);
     CopyMat4((f32 *)cam, &gCameras[0].mat[0][0]);
-    gCameras[0].wpos[0] = cam->position.x;
-    gCameras[0].wpos[1] = cam->position.y;
-    gCameras[0].wpos[2] = cam->position.z;
-    gCameras[0].attn[0] = cam->attention.x;
-    gCameras[0].attn[1] = cam->attention.y;
-    gCameras[0].attn[2] = cam->attention.z;
-    MBCameraUpdate(&cam->position.x, (f32 *)cam);
-    MBWindowZoom(cam->zoom);
+    gCameras[0].wpos[0] = cam->pos.x;
+    gCameras[0].wpos[1] = cam->pos.y;
+    gCameras[0].wpos[2] = cam->pos.z;
+    gCameras[0].attn[0] = cam->attn.x;
+    gCameras[0].attn[1] = cam->attn.y;
+    gCameras[0].attn[2] = cam->attn.z;
+    MBCameraUpdate(&cam->pos.x, (f32 *)cam);
+    MBWindowZoom(cam->hang);
     if (cam->aspect > 0.0) {
-        MBWindowProjection(0.31830988614222805 * (180.0 * cam->zoom), 1.0 / cam->aspect);
+        MBWindowProjection(0.31830988614222805 * (180.0 * cam->hang), 1.0 / cam->aspect);
     }
     if (AuxLevels & 1) {
         xyprintfc(0xFFFF00, 1, 0x20, "CAM Y:%.0f P:%.0f D:%.2f(%.2f)  ATN:%.1f %.1f %.1f  ",
                     0.31830988614222805 * (180.0 * cam->yaw),
                     0.31830988614222805 * (180.0 * cam->pitch),
-                    cam->distance, cam->viewdist, cam->attention.x, cam->attention.y, cam->attention.z);
+                    cam->dist, cam->viewdist, cam->attn.x, cam->attn.y, cam->attn.z);
     }
 }
 
@@ -344,9 +344,9 @@ s32 UpdateCam(NcCamera *cam) {
         return 1;
     }
     cam->histIndex = (cam->histIndex + 1) % CAM_HIST_SIZE;
-    cam->ring_pos[cam->histIndex].x = v[0];
-    cam->ring_pos[cam->histIndex].y = v[1];
-    cam->ring_pos[cam->histIndex].z = v[2];
+    cam->histAttnPos[cam->histIndex].x = v[0];
+    cam->histAttnPos[cam->histIndex].y = v[1];
+    cam->histAttnPos[cam->histIndex].z = v[2];
     CamGetPlayerAvgPos(v, 2);
     src = GetTransmitter3D(v);
     MBTreeSetAlpha(Transmitters[Cur3DTransmitter].node, curTransAlpha, 0);
@@ -361,26 +361,26 @@ s32 UpdateCam(NcCamera *cam) {
     turning = LimitYawPitch(yaw, pitch, cam);
 
     StdCamAvgAttnDelta(cam, d);
-    cam->attention.x += d[0];
-    cam->attention.y += d[1];
-    cam->attention.z += d[2];
+    cam->attn.x += d[0];
+    cam->attn.y += d[1];
+    cam->attn.z += d[2];
     moved = 0.0 != d[0] || 0.0 != d[1] || 0.0 != d[2];
 
     inner = gCurLevel->camera;
     if (inner->minrad >= inner->maxrad) {
-        cam->dist_current = inner->minrad;
+        cam->cur_max_dist = inner->minrad;
     } else if (NumInGamePlayers == 1 && camPerformanceTest == 0) {
-        cam->dist_current = inner->minrad * ADJUST_MAX_RAD_1PLAYER;
+        cam->cur_max_dist = inner->minrad * ADJUST_MAX_RAD_1PLAYER;
     } else if (src->delay == 0) {
-        cam->dist_current = inner->maxrad * ADJUST_MAX_RAD;
+        cam->cur_max_dist = inner->maxrad * ADJUST_MAX_RAD;
     } else {
-        cam->dist_current = src->delay;
+        cam->cur_max_dist = src->delay;
     }
-    cam->ring_dist[cam->histIndex] =
-        CalcDist(&cam->direction, &cam->ring_pos[cam->histIndex], cam->planes, cam->yaw, cam->dist_current);
+    cam->histDist[cam->histIndex] =
+        CalcDist(&cam->lookdir, &cam->histAttnPos[cam->histIndex], cam->normal, cam->yaw, cam->cur_max_dist);
 
     total = StdCamAvgDistDelta(cam);
-    cam->distance += total;
+    cam->dist += total;
     zoomed = 0.0 != total;
 
     StdCamApplyView(cam);
@@ -414,10 +414,10 @@ s32 StdCamUpdate(void) {
     }
     if (resetStdCam != 0) {
         resetStdCam = 0;
-        MBCameraUpdate(&StdCam->position.x, (f32 *)StdCam);
-        MBWindowZoom(StdCam->zoom);
+        MBCameraUpdate(&StdCam->pos.x, (f32 *)StdCam);
+        MBWindowZoom(StdCam->hang);
         if (StdCam->aspect > 0.0) {
-            MBWindowProjection(0.31830988614222805 * (180.0 * StdCam->zoom), 1.0 / StdCam->aspect);
+            MBWindowProjection(0.31830988614222805 * (180.0 * StdCam->hang), 1.0 / StdCam->aspect);
         }
         return 1;
     }
@@ -431,7 +431,7 @@ s32 StdCamUpdate(void) {
 /* Xbox CalcDestination (an outlined local there; inlined here, and copied as
  * CalcDestinationInit for StdCamInit): run UpdateCam until CAM_HIST_SIZE
  * updates in a row report no movement, at most 100 times. */
-static inline void CalcDestination(NcCamera* camera)
+static inline void CalcDestination(NcCamera* cam)
 {
     s32 result;
     s32 iterations;
@@ -441,7 +441,7 @@ static inline void CalcDestination(NcCamera* camera)
     successes = 0;
 
     while (successes < CAM_HIST_SIZE && iterations < 100) {
-        result = UpdateCam(camera);
+        result = UpdateCam(cam);
         pbUpdateMatricies();
         if (result != 0) {
             successes = 0;
@@ -485,7 +485,7 @@ void StdCamStartUpdate(void) {
         } else if (d <= -3.141592654) {
             d = 6.283185308 + d;
         }
-        StdCam->yaw_rate = d / MAX_ZOOM_FRAMES;
+        StdCam->yaw_vel = d / MAX_ZOOM_FRAMES;
 
         d = tmp.pitch - StdCam->pitch;
         if (d > 3.141592654) {
@@ -493,26 +493,26 @@ void StdCamStartUpdate(void) {
         } else if (d <= -3.141592654) {
             d = 6.283185308 + d;
         }
-        StdCam->pitch_rate = d / MAX_ZOOM_FRAMES;
+        StdCam->pitch_vel = d / MAX_ZOOM_FRAMES;
 
-        StdCam->dist_rate =
-            (tmp.distance - StdCam->distance) / MAX_ZOOM_FRAMES;
+        StdCam->dist_vel =
+            (tmp.dist - StdCam->dist) / MAX_ZOOM_FRAMES;
 
-        StdCam->velocity.x =
-            tmp.attention.x - StdCam->attention.x;
-        StdCam->velocity.y =
-            tmp.attention.y - StdCam->attention.y;
-        StdCam->velocity.z =
-            tmp.attention.z - StdCam->attention.z;
-        StdCam->velocity.x =
-            StdCam->velocity.x * (1.0 / MAX_ZOOM_FRAMES);
-        StdCam->velocity.y =
-            StdCam->velocity.y * (1.0 / MAX_ZOOM_FRAMES);
-        StdCam->velocity.z =
-            StdCam->velocity.z * (1.0 / MAX_ZOOM_FRAMES);
+        StdCam->attn_vel_dir.x =
+            tmp.attn.x - StdCam->attn.x;
+        StdCam->attn_vel_dir.y =
+            tmp.attn.y - StdCam->attn.y;
+        StdCam->attn_vel_dir.z =
+            tmp.attn.z - StdCam->attn.z;
+        StdCam->attn_vel_dir.x =
+            StdCam->attn_vel_dir.x * (1.0 / MAX_ZOOM_FRAMES);
+        StdCam->attn_vel_dir.y =
+            StdCam->attn_vel_dir.y * (1.0 / MAX_ZOOM_FRAMES);
+        StdCam->attn_vel_dir.z =
+            StdCam->attn_vel_dir.z * (1.0 / MAX_ZOOM_FRAMES);
     }
 
-    d = StdCam->yaw + StdCam->yaw_rate;
+    d = StdCam->yaw + StdCam->yaw_vel;
     if (d > 3.141592654) {
         d -= 6.283185308;
     } else if (d <= -3.141592654) {
@@ -520,7 +520,7 @@ void StdCamStartUpdate(void) {
     }
     StdCam->yaw = d;
 
-    d = StdCam->pitch + StdCam->pitch_rate;
+    d = StdCam->pitch + StdCam->pitch_vel;
     if (d > 3.141592654) {
         d -= 6.283185308;
     } else if (d <= -3.141592654) {
@@ -528,24 +528,24 @@ void StdCamStartUpdate(void) {
     }
     StdCam->pitch = d;
 
-    StdCam->distance += StdCam->dist_rate;
-    StdCam->attention.x =
-        StdCam->attention.x + StdCam->velocity.x;
-    StdCam->attention.y =
-        StdCam->attention.y + StdCam->velocity.y;
-    StdCam->attention.z =
-        StdCam->attention.z + StdCam->velocity.z;
+    StdCam->dist += StdCam->dist_vel;
+    StdCam->attn.x =
+        StdCam->attn.x + StdCam->attn_vel_dir.x;
+    StdCam->attn.y =
+        StdCam->attn.y + StdCam->attn_vel_dir.y;
+    StdCam->attn.z =
+        StdCam->attn.z + StdCam->attn_vel_dir.z;
 
     StdCam->histIndex =
         (StdCam->histIndex + 1) % CAM_HIST_SIZE;
-    StdCam->ring_pos[StdCam->histIndex].x =
-        StdCam->attention.x;
-    StdCam->ring_pos[StdCam->histIndex].y =
-        StdCam->attention.y;
-    StdCam->ring_pos[StdCam->histIndex].z =
-        StdCam->attention.z;
-    StdCam->ring_dist[StdCam->histIndex] =
-        StdCam->distance;
+    StdCam->histAttnPos[StdCam->histIndex].x =
+        StdCam->attn.x;
+    StdCam->histAttnPos[StdCam->histIndex].y =
+        StdCam->attn.y;
+    StdCam->histAttnPos[StdCam->histIndex].z =
+        StdCam->attn.z;
+    StdCam->histDist[StdCam->histIndex] =
+        StdCam->dist;
 
     cam = StdCam;
     StdCamApplyView(cam);
@@ -575,12 +575,12 @@ void StdCamStartUpdate(void) {
 #pragma pop
 
 
-void StdCamAddAvgArrow(s32 show) {
+void StdCamAddAvgArrow(s32 cam_arrows_on) {
     u8 buf[0x40];
     NcBlk16 sp;
 
     sp = sZeroLook;
-    if (show != 0) {
+    if (cam_arrows_on != 0) {
         if (CamAvgPosArrow == NULL) {
             CamAvgPosArrow = add_arrow(2, 1, 0, fvector, (f32 *)&sp, (f32 *)buf);
             MBTreeSetAlpha(CamAvgPosArrow, 0, 0);
@@ -594,11 +594,11 @@ void StdCamAddAvgArrow(s32 show) {
 
 void StdCamReturn(void) {
     f32 t;
-    MBCameraUpdate(&StdCam->position.x, (f32 *)StdCam);
-    MBWindowZoom(StdCam->zoom);
+    MBCameraUpdate(&StdCam->pos.x, (f32 *)StdCam);
+    MBWindowZoom(StdCam->hang);
     t = StdCam->aspect;
     if (t > 0.0) {
-        MBWindowProjection(0.31830988614222805 * (180.0 * StdCam->zoom), 1.0 / t);
+        MBWindowProjection(0.31830988614222805 * (180.0 * StdCam->hang), 1.0 / t);
     }
 }
 
@@ -626,7 +626,7 @@ inline s32 CalcDistPlayerValid(NcPlayer *p) {
     return ok;
 }
 
-f32 CalcDist(Vec3 *a, Vec3 *b, NcPlane *planes, f32 angle, f32 z) {
+f32 CalcDist(Vec3 *lookdir, Vec3 *attn, NcPlane *normal, f32 yaw, f32 maxDist) {
     f32 best;
     f32 inv;
     f32 bd;
@@ -639,28 +639,28 @@ f32 CalcDist(Vec3 *a, Vec3 *b, NcPlane *planes, f32 angle, f32 z) {
     s32 i;
     s32 j;
 
-    CalcFrustrumNormals(a, b, planes, angle);
+    CalcFrustrumNormals(lookdir, attn, normal, yaw);
     if (gCurLevel->camera->minrad == gCurLevel->camera->maxrad) {
         return gCurLevel->camera->minrad;
     }
     if (NumInGamePlayers == 1) {
         if (camPerformanceTest != 0) {
-            return z + MAX_ZOOM_ADJUST;
+            return maxDist + MAX_ZOOM_ADJUST;
         }
         return gCurLevel->camera->minrad;
     }
     best = 0.0f;
     for (i = 0; i < 4; i++) {
-        inv = 1.0f / CalcDistDotVec(*a, planes[i].normal);
-        bd = CalcDistDotVec(*b, planes[i].normal);
+        inv = 1.0f / CalcDistDotVec(*lookdir, normal[i].normal);
+        bd = CalcDistDotVec(*attn, normal[i].normal);
         for (j = 0; j < 4; j++) {
             e = &((NcPlayer *)gPlayers)[j];
             if (CalcDistPlayerValid(e)) {
                 hi = e->campos;
                 lo = e->pos;
-                t = CalcDistPlaneDist(hi, &planes[i].normal, bd, inv);
+                t = CalcDistPlaneDist(hi, &normal[i].normal, bd, inv);
                 t = best > t ? best : t;
-                u = inv * (bd - CalcDistDotPt(lo, planes[i].normal));
+                u = inv * (bd - CalcDistDotPt(lo, normal[i].normal));
                 t = t > u ? t : u;
                 best = t;
             }
@@ -670,14 +670,14 @@ f32 CalcDist(Vec3 *a, Vec3 *b, NcPlane *planes, f32 angle, f32 z) {
         FatalErrorC("level_data or level_data->camera NULL", 0x800000);
     }
     c = gCurLevel->camera->minrad;
-    if (best <= c - ZOOM_ADJUST && c < z) {
+    if (best <= c - ZOOM_ADJUST && c < maxDist) {
         return c;
     }
-    if (best <= z - ZOOM_ADJUST) {
+    if (best <= maxDist - ZOOM_ADJUST) {
         return best + ZOOM_ADJUST;
     }
-    if (best <= z - MAX_ZOOM_ADJUST) {
-        return z;
+    if (best <= maxDist - MAX_ZOOM_ADJUST) {
+        return maxDist;
     }
     return best + MAX_ZOOM_ADJUST;
 }
@@ -686,7 +686,7 @@ f32 CalcDist(Vec3 *a, Vec3 *b, NcPlane *planes, f32 angle, f32 z) {
  * -yaw (right), c = pos x v (up); scaled by tan(hviewang/2) and
  * tan(vviewang/2) of MboxWinPtr they give the 4 frustum edge directions,
  * whose neighbouring cross products are the plane normals. */
-void CalcFrustrumNormals(Vec3 *pos, Vec3 *unused, NcPlane *out, f32 angle) {
+void CalcFrustrumNormals(Vec3 *lookdir, Vec3 *attn, NcPlane *normal, f32 yaw) {
     Vec3 v;
     Vec3 c;
     Vec3 a;
@@ -695,10 +695,10 @@ void CalcFrustrumNormals(Vec3 *pos, Vec3 *unused, NcPlane *out, f32 angle) {
     Vec3 e;
     f32 sx, sy;
 
-    YawVec3(lvector, (f32 *)&v, -angle);
-    c.x = pos->y * v.z - pos->z * v.y;
-    c.y = pos->z * v.x - pos->x * v.z;
-    c.z = pos->x * v.y - pos->y * v.x;
+    YawVec3(lvector, (f32 *)&v, -yaw);
+    c.x = lookdir->y * v.z - lookdir->z * v.y;
+    c.y = lookdir->z * v.x - lookdir->x * v.z;
+    c.z = lookdir->x * v.y - lookdir->y * v.x;
     sx = tan(MboxWinPtr->hviewang / 2.0);
     sy = tan(MboxWinPtr->vviewang / 2.0);
     v.x *= sx;
@@ -708,43 +708,43 @@ void CalcFrustrumNormals(Vec3 *pos, Vec3 *unused, NcPlane *out, f32 angle) {
     c.y *= sy;
     c.z *= sy;
 
-    a.x = pos->x + v.x;
-    a.y = pos->y + v.y;
-    a.z = pos->z + v.z;
+    a.x = lookdir->x + v.x;
+    a.y = lookdir->y + v.y;
+    a.z = lookdir->z + v.z;
     a.x += c.x;
     a.y += c.y;
     a.z += c.z;
-    b.x = pos->x - v.x;
-    b.y = pos->y - v.y;
-    b.z = pos->z - v.z;
+    b.x = lookdir->x - v.x;
+    b.y = lookdir->y - v.y;
+    b.z = lookdir->z - v.z;
     b.x += c.x;
     b.y += c.y;
     b.z += c.z;
-    d.x = pos->x + v.x;
-    d.y = pos->y + v.y;
-    d.z = pos->z + v.z;
+    d.x = lookdir->x + v.x;
+    d.y = lookdir->y + v.y;
+    d.z = lookdir->z + v.z;
     d.x -= c.x;
     d.y -= c.y;
     d.z -= c.z;
-    e.x = pos->x - v.x;
-    e.y = pos->y - v.y;
-    e.z = pos->z - v.z;
+    e.x = lookdir->x - v.x;
+    e.y = lookdir->y - v.y;
+    e.z = lookdir->z - v.z;
     e.x -= c.x;
     e.y -= c.y;
     e.z -= c.z;
 
-    out[0].normal.x = b.y * a.z - b.z * a.y;
-    out[0].normal.y = b.z * a.x - b.x * a.z;
-    out[0].normal.z = b.x * a.y - b.y * a.x;
-    out[1].normal.x = a.y * d.z - a.z * d.y;
-    out[1].normal.y = a.z * d.x - a.x * d.z;
-    out[1].normal.z = a.x * d.y - a.y * d.x;
-    out[2].normal.x = e.y * b.z - e.z * b.y;
-    out[2].normal.y = e.z * b.x - e.x * b.z;
-    out[2].normal.z = e.x * b.y - e.y * b.x;
-    out[3].normal.x = d.y * e.z - d.z * e.y;
-    out[3].normal.y = d.z * e.x - d.x * e.z;
-    out[3].normal.z = d.x * e.y - d.y * e.x;
+    normal[0].normal.x = b.y * a.z - b.z * a.y;
+    normal[0].normal.y = b.z * a.x - b.x * a.z;
+    normal[0].normal.z = b.x * a.y - b.y * a.x;
+    normal[1].normal.x = a.y * d.z - a.z * d.y;
+    normal[1].normal.y = a.z * d.x - a.x * d.z;
+    normal[1].normal.z = a.x * d.y - a.y * d.x;
+    normal[2].normal.x = e.y * b.z - e.z * b.y;
+    normal[2].normal.y = e.z * b.x - e.x * b.z;
+    normal[2].normal.z = e.x * b.y - e.y * b.x;
+    normal[3].normal.x = d.y * e.z - d.z * e.y;
+    normal[3].normal.y = d.z * e.x - d.x * e.z;
+    normal[3].normal.z = d.x * e.y - d.y * e.x;
 }
 
 
@@ -781,10 +781,10 @@ static inline void CalcLookdirInit(f32 yaw, Vec3 *dir, f32 pitch) {
 }
 
 static inline void StdCamUpdateProjection(void) {
-    MBCameraUpdate(&StdCam->position.x, (f32 *)StdCam);
-    MBWindowZoom(StdCam->zoom);
+    MBCameraUpdate(&StdCam->pos.x, (f32 *)StdCam);
+    MBWindowZoom(StdCam->hang);
     if (StdCam->aspect > 0.0) {
-        MBWindowProjection(0.31830988614222805 * (180.0 * StdCam->zoom), 1.0 / StdCam->aspect);
+        MBWindowProjection(0.31830988614222805 * (180.0 * StdCam->hang), 1.0 / StdCam->aspect);
     }
 }
 
@@ -807,26 +807,26 @@ static inline void CalcDestinationInit(NcCamera *cam) {
     }
 }
 
-void StdCamInit(s32 reset) {
+void StdCamInit(s32 comeback) {
     f32 v[5];
     TRANSMITTER *src;
 
     StdCam = &StdCamera;
-    if (reset != 0) {
+    if (comeback != 0) {
         CamReset(StdCam);
         CamGetPlayerAvgPos(v, 2);
         src = GetTransmitter3D(v);
         TransGetYawPitchInit(src, &StdCam->yaw, &StdCam->pitch);
-        CalcLookdirInit(StdCam->yaw, &StdCam->direction, StdCam->pitch);
-        StdCam->attention.x = v[0];
-        StdCam->attention.y = v[1];
-        StdCam->attention.z = v[2];
-        StdCam->distance = gCurLevel->camera->minrad;
-        StdCam->dist_current = gCurLevel->camera->maxrad;
-        StdCam->position.x = StdCam->direction.x * -StdCam->distance + StdCam->attention.x;
-        StdCam->position.y = StdCam->direction.y * -StdCam->distance + StdCam->attention.y;
-        StdCam->position.z = StdCam->direction.z * -StdCam->distance + StdCam->attention.z;
-        CamLookInDir(&StdCam->direction.x, StdCam);
+        CalcLookdirInit(StdCam->yaw, &StdCam->lookdir, StdCam->pitch);
+        StdCam->attn.x = v[0];
+        StdCam->attn.y = v[1];
+        StdCam->attn.z = v[2];
+        StdCam->dist = gCurLevel->camera->minrad;
+        StdCam->cur_max_dist = gCurLevel->camera->maxrad;
+        StdCam->pos.x = StdCam->lookdir.x * -StdCam->dist + StdCam->attn.x;
+        StdCam->pos.y = StdCam->lookdir.y * -StdCam->dist + StdCam->attn.y;
+        StdCam->pos.z = StdCam->lookdir.z * -StdCam->dist + StdCam->attn.z;
+        CamLookInDir(&StdCam->lookdir.x, StdCam);
         StdCamUpdateProjection();
         pbUpdateMatricies();
         CalcDestinationInit(StdCam);
@@ -853,7 +853,7 @@ static inline f32 sqrtf(f32 x) {
     return x;
 }
 
-void CamInit(NcCamera *cam, TRANSMITTER *src) {
+void CamInit(NcCamera *cam, TRANSMITTER *transmitter) {
     f32 yaw;
     f32 pitch;
     f32 v[10];
@@ -861,8 +861,8 @@ void CamInit(NcCamera *cam, TRANSMITTER *src) {
     f32 lim;
     camera_data *inner;
 
-    if (src != NULL) {
-        f64 a = src->pyr[1];
+    if (transmitter != NULL) {
+        f64 a = transmitter->pyr[1];
         a -= 3.141592654;
         if (a > 3.141592654) {
             a -= 6.283185308;
@@ -873,8 +873,8 @@ void CamInit(NcCamera *cam, TRANSMITTER *src) {
     } else {
         yaw = 0.0f;
     }
-    if (src != NULL) {
-        pitch = -src->pyr[0];
+    if (transmitter != NULL) {
+        pitch = -transmitter->pyr[0];
     } else {
         pitch = 0.0f;
     }
@@ -882,34 +882,34 @@ void CamInit(NcCamera *cam, TRANSMITTER *src) {
         lim = -gCurLevel->camera->minpitch;
         pitch = pitch < lim ? pitch : lim;
     }
-    YawVec3(fvector, (f32 *)&cam->direction, -yaw);
-    PitchVec3(&cam->direction.x, &cam->direction.x, -pitch);
+    YawVec3(fvector, (f32 *)&cam->lookdir, -yaw);
+    PitchVec3(&cam->lookdir.x, &cam->lookdir.x, -pitch);
     cam->yaw = yaw;
     cam->pitch = pitch;
-    if (src != NULL) {
-        cam->position.x = src->pos[0];
-        cam->position.y = src->pos[1];
-        cam->position.z = src->pos[2];
+    if (transmitter != NULL) {
+        cam->pos.x = transmitter->pos[0];
+        cam->pos.y = transmitter->pos[1];
+        cam->pos.z = transmitter->pos[2];
     }
     inner = gCurLevel->camera;
-    cam->dist_current = inner->maxrad;
-    CamLookInDir(&cam->direction.x, cam);
-    MBCameraUpdate(&cam->position.x, (f32 *)cam);
-    MBWindowZoom(cam->zoom);
+    cam->cur_max_dist = inner->maxrad;
+    CamLookInDir(&cam->lookdir.x, cam);
+    MBCameraUpdate(&cam->pos.x, (f32 *)cam);
+    MBWindowZoom(cam->hang);
     if (cam->aspect > 0.0) {
-        MBWindowProjection(0.31830988614222805 * (180.0 * cam->zoom), 1.0 / cam->aspect);
+        MBWindowProjection(0.31830988614222805 * (180.0 * cam->hang), 1.0 / cam->aspect);
     }
     CamGetPlayerAvgPos(v, 4);
-    dx = cam->position.x - v[0];
-    dy = cam->position.y - v[1];
-    dz = cam->position.z - v[2];
-    cam->distance = sqrtf(dx * dx + dy * dy + dz * dz);
-    cam->attention.x = cam->direction.x * cam->distance + cam->position.x;
-    cam->attention.y = cam->direction.y * cam->distance + cam->position.y;
-    cam->attention.z = cam->direction.z * cam->distance + cam->position.z;
+    dx = cam->pos.x - v[0];
+    dy = cam->pos.y - v[1];
+    dz = cam->pos.z - v[2];
+    cam->dist = sqrtf(dx * dx + dy * dy + dz * dz);
+    cam->attn.x = cam->lookdir.x * cam->dist + cam->pos.x;
+    cam->attn.y = cam->lookdir.y * cam->dist + cam->pos.y;
+    cam->attn.z = cam->lookdir.z * cam->dist + cam->pos.z;
 }
 
-f32 GetPlayerAvgPos(f32 *out, f32 *outMin, f32 *outMax, s32 mode) {
+f32 GetPlayerAvgPos(f32 *avgpos, f32 *minp, f32 *maxp, s32 mode) {
     f32 count;
     f32 min[3];
     f32 max[3];
@@ -917,7 +917,7 @@ f32 GetPlayerAvgPos(f32 *out, f32 *outMin, f32 *outMax, s32 mode) {
     s32 j;
     f32 *pos;
 
-    out[2] = out[1] = out[0] = count = 0.0f;
+    avgpos[2] = avgpos[1] = avgpos[0] = count = 0.0f;
     max[0] = -1e20f;
     max[1] = -1e20f;
     max[2] = -1e20f;
@@ -932,9 +932,9 @@ f32 GetPlayerAvgPos(f32 *out, f32 *outMin, f32 *outMax, s32 mode) {
                 pos = ((NcPlayer *)gPlayers)[i].campos;
             }
             if (mode == 0) {
-                out[0] = pos[0] + out[0];
-                out[1] = pos[1] + out[1];
-                out[2] = pos[2] + out[2];
+                avgpos[0] = pos[0] + avgpos[0];
+                avgpos[1] = pos[1] + avgpos[1];
+                avgpos[2] = pos[2] + avgpos[2];
             } else {
                 for (j = 0; j < 3; j++) {
                     min[j] = min[j] < pos[j] ? min[j] : pos[j];
@@ -945,35 +945,35 @@ f32 GetPlayerAvgPos(f32 *out, f32 *outMin, f32 *outMax, s32 mode) {
         }
     }
     if (0.0 == count) {
-        out[0] = PlayerStartPos[0];
-        out[1] = PlayerStartPos[1];
-        out[2] = PlayerStartPos[2];
+        avgpos[0] = PlayerStartPos[0];
+        avgpos[1] = PlayerStartPos[1];
+        avgpos[2] = PlayerStartPos[2];
     } else {
         count = 1.0 / count;
         if (mode == 0) {
-            out[0] *= count;
-            out[1] *= count;
-            out[2] *= count;
+            avgpos[0] *= count;
+            avgpos[1] *= count;
+            avgpos[2] *= count;
         } else {
             for (j = 0; j < 3; j++) {
-                out[j] = 0.5 * (min[j] + max[j]);
+                avgpos[j] = 0.5 * (min[j] + max[j]);
             }
         }
     }
-    if (outMin != NULL) {
-        outMin[0] = min[0];
-        outMin[1] = min[1];
-        outMin[2] = min[2];
+    if (minp != NULL) {
+        minp[0] = min[0];
+        minp[1] = min[1];
+        minp[2] = min[2];
     }
-    if (outMax != NULL) {
-        outMax[0] = max[0];
-        outMax[1] = max[1];
-        outMax[2] = max[2];
+    if (maxp != NULL) {
+        maxp[0] = max[0];
+        maxp[1] = max[1];
+        maxp[2] = max[2];
     }
     if (mode == 2 && gCurLevel != NULL && gCurLevel->camera != NULL) {
         for (j = 0; j < 3; j++) {
-            out[j] = out[j] < gCurLevel->camera->min[j] ? gCurLevel->camera->min[j]
-                   : (out[j] > gCurLevel->camera->max[j] ? gCurLevel->camera->max[j] : out[j]);
+            avgpos[j] = avgpos[j] < gCurLevel->camera->min[j] ? gCurLevel->camera->min[j]
+                   : (avgpos[j] > gCurLevel->camera->max[j] ? gCurLevel->camera->max[j] : avgpos[j]);
         }
     }
     return count;
@@ -988,9 +988,9 @@ inline s32 CamIsPlayerStateLive(s32 t) {
     return r;
 }
 
-inline s32 CamIsPlayerValid(NcPlayer *e) {
+inline s32 CamIsPlayerValid(NcPlayer *pp) {
     s32 ok = 0;
-    if (!(e->ncflags & 0x20) && CamIsPlayerStateLive(e->state)) {
+    if (!(pp->ncflags & 0x20) && CamIsPlayerStateLive(pp->state)) {
         ok = 1;
     }
     return ok;
@@ -1000,7 +1000,7 @@ inline s32 CamIsPlayerIndexValid(s32 i) {
     return CamIsPlayerValid(&((NcPlayer *)gPlayers)[i]);
 }
 
-s32 CamGetPlayerAvgPos(f32 *out, s32 flags) {
+s32 CamGetPlayerAvgPos(f32 *avgpos, s32 flags) {
     f32 mid[4];
     f32 min[4];
     f32 max[4];
@@ -1054,15 +1054,15 @@ s32 CamGetPlayerAvgPos(f32 *out, s32 flags) {
         mid[j] = 0.5 * (min[j] + max[j]);
     }
     if (flags & 1) {
-        MBScreenToWorld((f32 *)out, (f32 *)mid);
+        MBScreenToWorld((f32 *)avgpos, (f32 *)mid);
     } else {
-        out[0] = mid[0];
-        out[1] = mid[1];
-        out[2] = mid[2];
+        avgpos[0] = mid[0];
+        avgpos[1] = mid[1];
+        avgpos[2] = mid[2];
     }
     for (j = 0; j < 3; j++) {
-        out[j] = out[j] < gCurLevel->camera->min[j] ? gCurLevel->camera->min[j]
-               : (out[j] > gCurLevel->camera->max[j] ? gCurLevel->camera->max[j] : out[j]);
+        avgpos[j] = avgpos[j] < gCurLevel->camera->min[j] ? gCurLevel->camera->min[j]
+               : (avgpos[j] > gCurLevel->camera->max[j] ? gCurLevel->camera->max[j] : avgpos[j]);
     }
     return count > 0;
 }
@@ -1109,7 +1109,7 @@ static inline f32 EntDistSq(f32 *p, TRANSMITTER *e) {
 }
 
 
-TRANSMITTER *GetTransmitter3D(f32 *p) {
+TRANSMITTER *GetTransmitter3D(f32 *pos) {
     f32 dx, dy, dz;
     s32 best = -1;
     f32 bestd = 0.0f;
@@ -1121,7 +1121,7 @@ TRANSMITTER *GetTransmitter3D(f32 *p) {
     cur = Cur3DTransmitter;
     for (i = 0; i < NumTransmitters; i++) {
         if (Transmitters[i].attract == 0 && i != cur) {
-            f32 d = EntDistSq(p, &Transmitters[i]);
+            f32 d = EntDistSq(pos, &Transmitters[i]);
             if (best < 0 || d < bestd) {
                 bestd = d;
                 best = i;
@@ -1132,9 +1132,9 @@ TRANSMITTER *GetTransmitter3D(f32 *p) {
         Cur3DTransmitter = best;
     } else {
         TRANSMITTER *c = &Transmitters[cur];
-        dx = p[0] - c->pos[0];
-        dy = p[1] - c->pos[1];
-        dz = p[2] - c->pos[2];
+        dx = pos[0] - c->pos[0];
+        dy = pos[1] - c->pos[1];
+        dz = pos[2] - c->pos[2];
         if (bestd <= 0.4444444444444444 * (dx * dx + dy * dy + dz * dz)) {
             MBTreeSetAlpha(c->node, 100, 0);
             Cur3DTransmitter = best;
@@ -1151,17 +1151,17 @@ void DebugCamExtract(void) {
         newcam_inited = 1;
     }
     CopyMat3(MboxWinPtr->worldcammat.mat, (f32 *)DebugCam);
-    DebugCam->position.x = MboxWinPtr->worldcammat.pos[0];
-    DebugCam->position.y = MboxWinPtr->worldcammat.pos[1];
-    DebugCam->position.z = MboxWinPtr->worldcammat.pos[2];
-    DebugCam->direction.x = ((f32 *)DebugCam)[8];
-    DebugCam->direction.y = ((f32 *)DebugCam)[9];
-    DebugCam->direction.z = ((f32 *)DebugCam)[10];
-    DebugCam->attention.x = DebugCam->position.x;
-    DebugCam->attention.y = DebugCam->position.y;
-    DebugCam->attention.z = DebugCam->position.z;
-    DebugCam->distance = 0.0f;
-    GetYawPitch(&DebugCam->direction.x, &DebugCam->yaw, &DebugCam->pitch);
+    DebugCam->pos.x = MboxWinPtr->worldcammat.pos[0];
+    DebugCam->pos.y = MboxWinPtr->worldcammat.pos[1];
+    DebugCam->pos.z = MboxWinPtr->worldcammat.pos[2];
+    DebugCam->lookdir.x = ((f32 *)DebugCam)[8];
+    DebugCam->lookdir.y = ((f32 *)DebugCam)[9];
+    DebugCam->lookdir.z = ((f32 *)DebugCam)[10];
+    DebugCam->attn.x = DebugCam->pos.x;
+    DebugCam->attn.y = DebugCam->pos.y;
+    DebugCam->attn.z = DebugCam->pos.z;
+    DebugCam->dist = 0.0f;
+    GetYawPitch(&DebugCam->lookdir.x, &DebugCam->yaw, &DebugCam->pitch);
 }
 
 s32 DebugCamUpdate(void) {
@@ -1177,30 +1177,30 @@ s32 DebugCamUpdate(void) {
     curTransAlpha += 8;
     DebugCamControlInputs();
     pitch = (cam = DebugCam)->pitch;
-    YawVec3(fvector, (f32 *)&cam->direction, -cam->yaw);
-    PitchVec3(&cam->direction.x, &cam->direction.x, -pitch);
-    DoShake((f32 *)&cam->position, (f32 *)&cam->attention);
-    cam->position.x = cam->direction.x * -cam->distance + cam->attention.x;
-    cam->position.y = cam->direction.y * -cam->distance + cam->attention.y;
-    cam->position.z = cam->direction.z * -cam->distance + cam->attention.z;
-    CamLookInDir(&cam->direction.x, cam);
+    YawVec3(fvector, (f32 *)&cam->lookdir, -cam->yaw);
+    PitchVec3(&cam->lookdir.x, &cam->lookdir.x, -pitch);
+    DoShake((f32 *)&cam->pos, (f32 *)&cam->attn);
+    cam->pos.x = cam->lookdir.x * -cam->dist + cam->attn.x;
+    cam->pos.y = cam->lookdir.y * -cam->dist + cam->attn.y;
+    cam->pos.z = cam->lookdir.z * -cam->dist + cam->attn.z;
+    CamLookInDir(&cam->lookdir.x, cam);
     CopyMat4((f32 *)cam, &gCameras[0].mat[0][0]);
-    gCameras[0].wpos[0] = cam->position.x;
-    gCameras[0].wpos[1] = cam->position.y;
-    gCameras[0].wpos[2] = cam->position.z;
-    gCameras[0].attn[0] = cam->attention.x;
-    gCameras[0].attn[1] = cam->attention.y;
-    gCameras[0].attn[2] = cam->attention.z;
-    MBCameraUpdate(&cam->position.x, (f32 *)cam);
-    MBWindowZoom(cam->zoom);
+    gCameras[0].wpos[0] = cam->pos.x;
+    gCameras[0].wpos[1] = cam->pos.y;
+    gCameras[0].wpos[2] = cam->pos.z;
+    gCameras[0].attn[0] = cam->attn.x;
+    gCameras[0].attn[1] = cam->attn.y;
+    gCameras[0].attn[2] = cam->attn.z;
+    MBCameraUpdate(&cam->pos.x, (f32 *)cam);
+    MBWindowZoom(cam->hang);
     if (cam->aspect > 0.0) {
-        MBWindowProjection(0.31830988614222805 * (180.0 * cam->zoom), 1.0 / cam->aspect);
+        MBWindowProjection(0.31830988614222805 * (180.0 * cam->hang), 1.0 / cam->aspect);
     }
     if (AuxLevels & 1) {
         xyprintfc(0xFFFF00, 1, 0x20, "CAM Y:%.0f P:%.0f D:%.2f(%.2f)  ATN:%.1f %.1f %.1f  ",
                     0.31830988614222805 * (180.0 * cam->yaw),
                     0.31830988614222805 * (180.0 * cam->pitch),
-                    cam->distance, cam->viewdist, cam->attention.x, cam->attention.y, cam->attention.z);
+                    cam->dist, cam->viewdist, cam->attn.x, cam->attn.y, cam->attn.z);
     }
     return 1;
 }
@@ -1229,13 +1229,13 @@ s32 LimitYawPitch(f32 yaw, f32 pitch, NcCamera *cam) {
     }
     if (Cur3DTransmitter != cam->lastTransmitter) {
         cam->lastTransmitter = Cur3DTransmitter;
-        cam->yaw_rate = wrapAngle(yaw - cam->yaw) / CAM_ROT_FRAMES;
-        cam->pitch_rate = wrapAngle(pitch - cam->pitch) / CAM_ROT_FRAMES;
+        cam->yaw_vel = wrapAngle(yaw - cam->yaw) / CAM_ROT_FRAMES;
+        cam->pitch_vel = wrapAngle(pitch - cam->pitch) / CAM_ROT_FRAMES;
         cam->frameCount = 0.0f;
     }
     if (cam->frameCount < (f32)CAM_ROT_FRAMES) {
-        cam->yaw = wrapAngle(cam->yaw_rate * step + cam->yaw);
-        cam->pitch = wrapAngle(cam->pitch_rate * step + cam->pitch);
+        cam->yaw = wrapAngle(cam->yaw_vel * step + cam->yaw);
+        cam->pitch = wrapAngle(cam->pitch_vel * step + cam->pitch);
     } else {
         return 0;
     }
@@ -1243,16 +1243,16 @@ s32 LimitYawPitch(f32 yaw, f32 pitch, NcCamera *cam) {
     return 1;
 }
 
-void CamLookInDir(f32 *dir, NcCamera *camera) {
-    Vec3 *right = (Vec3 *)camera;
-    Vec3 *up = (Vec3 *)((f32 *)camera + 4);
-    Vec3 *fwd = (Vec3 *)((f32 *)camera + 8);
+void CamLookInDir(f32 *lookdir, NcCamera *mat) {
+    Vec3 *right = (Vec3 *)mat;
+    Vec3 *up = (Vec3 *)((f32 *)mat + 4);
+    Vec3 *fwd = (Vec3 *)((f32 *)mat + 8);
 
-    fwd->x = dir[0];
-    fwd->y = dir[1];
-    fwd->z = dir[2];
+    fwd->x = lookdir[0];
+    fwd->y = lookdir[1];
+    fwd->z = lookdir[2];
     if (SlowNormalVector((f32 *)fwd) < 0.001) {
-        CopyMat3(unitmat, (f32 *)camera);
+        CopyMat3(unitmat, (f32 *)mat);
         return;
     }
     if (fwd->x * fwd->x + fwd->z * fwd->z < 0.0001) {
@@ -1313,42 +1313,42 @@ void DebugCamControlInputs(void) {
             DebugCam->pitch -= 0.3490658504444445 * t;
         }
         if (joycam_levels & 0x4000000) {
-            DebugCam->attention.x -= 10.0 * trig[0] * t;
-            DebugCam->attention.z += 10.0 * trig[1] * t;
+            DebugCam->attn.x -= 10.0 * trig[0] * t;
+            DebugCam->attn.z += 10.0 * trig[1] * t;
         }
         if (joycam_levels & 0x1000000) {
-            DebugCam->attention.x += 10.0 * trig[0] * t;
-            DebugCam->attention.z -= 10.0 * trig[1] * t;
+            DebugCam->attn.x += 10.0 * trig[0] * t;
+            DebugCam->attn.z -= 10.0 * trig[1] * t;
         }
         if (joycam_levels & 0x8000000) {
-            DebugCam->attention.x += 10.0 * trig[1] * t;
-            DebugCam->attention.y += 10.0 * trig[3] * t;
-            DebugCam->attention.z += 10.0 * trig[0] * t;
+            DebugCam->attn.x += 10.0 * trig[1] * t;
+            DebugCam->attn.y += 10.0 * trig[3] * t;
+            DebugCam->attn.z += 10.0 * trig[0] * t;
         }
         if (joycam_levels & 0x2000000) {
-            DebugCam->attention.x -= 10.0 * trig[1] * t;
-            DebugCam->attention.y -= 10.0 * trig[3] * t;
-            DebugCam->attention.z -= 10.0 * trig[0] * t;
+            DebugCam->attn.x -= 10.0 * trig[1] * t;
+            DebugCam->attn.y -= 10.0 * trig[3] * t;
+            DebugCam->attn.z -= 10.0 * trig[0] * t;
         }
         if (joycam_levels & 0x400000) {
-            DebugCam->attention.x -= t * (10.0 * trig[1] * trig[3]);
-            DebugCam->attention.y += 10.0 * trig[2] * t;
-            DebugCam->attention.z -= t * (10.0 * trig[0] * trig[3]);
+            DebugCam->attn.x -= t * (10.0 * trig[1] * trig[3]);
+            DebugCam->attn.y += 10.0 * trig[2] * t;
+            DebugCam->attn.z -= t * (10.0 * trig[0] * trig[3]);
         }
         if (joycam_levels & 0x800000) {
-            DebugCam->attention.x += t * (10.0 * trig[1] * trig[3]);
-            DebugCam->attention.y -= 10.0 * trig[2] * t;
-            DebugCam->attention.z += t * (10.0 * trig[0] * trig[3]);
+            DebugCam->attn.x += t * (10.0 * trig[1] * trig[3]);
+            DebugCam->attn.y -= 10.0 * trig[2] * t;
+            DebugCam->attn.z += t * (10.0 * trig[0] * trig[3]);
         }
         if (joycam_levels & 0x100000) {
-            DebugCam->zoom += 1.0 * t;
+            DebugCam->hang += 1.0 * t;
         }
         if (joycam_levels & 0x200000) {
-            DebugCam->zoom -= 1.0 * t;
+            DebugCam->hang -= 1.0 * t;
         }
-        DebugCam->attn_prev.x = DebugCam->attention.x;
-        DebugCam->attn_prev.y = DebugCam->attention.y;
-        DebugCam->attn_prev.z = DebugCam->attention.z;
+        DebugCam->attn_ref.x = DebugCam->attn.x;
+        DebugCam->attn_ref.y = DebugCam->attn.y;
+        DebugCam->attn_ref.z = DebugCam->attn.z;
         DebugCam->yaw = wrapAngle(DebugCam->yaw);
         DebugCam->pitch = wrapAngle(DebugCam->pitch);
     }
@@ -1362,57 +1362,57 @@ void DebugCamInit(void) {
 }
 
 
-void CamReset(NcCamera *p) {
+void CamReset(NcCamera *cam) {
     s32 i;
     f32 zero;
 
-    p->yaw = 3.1415927f;
+    cam->yaw = 3.1415927f;
     zero = 0.0f;
-    p->yaw_rate = zero;
-    p->pitch = zero;
-    p->pitch_rate = zero;
-    p->distance = zero;
-    p->dist_rate = zero;
-    p->direction.x = zero;
-    p->direction.y = zero;
-    p->direction.z = zero;
-    p->attention.x = zero;
-    p->attention.y = zero;
-    p->attention.z = zero;
-    p->velocity.x = zero;
-    p->velocity.y = zero;
-    p->velocity.z = zero;
-    p->attn_vel_dir_vel.x = zero;
-    p->attn_vel_dir_vel.y = zero;
-    p->attn_vel_dir_vel.z = zero;
-    p->planes[0].normal.x = zero;
-    p->planes[0].normal.y = zero;
-    p->planes[0].normal.z = zero;
-    p->planes[1].normal.x = zero;
-    p->planes[1].normal.y = zero;
-    p->planes[1].normal.z = zero;
-    p->planes[2].normal.x = zero;
-    p->planes[2].normal.y = zero;
-    p->planes[2].normal.z = zero;
-    p->planes[3].normal.x = zero;
-    p->planes[3].normal.y = zero;
-    p->planes[3].normal.z = zero;
+    cam->yaw_vel = zero;
+    cam->pitch = zero;
+    cam->pitch_vel = zero;
+    cam->dist = zero;
+    cam->dist_vel = zero;
+    cam->lookdir.x = zero;
+    cam->lookdir.y = zero;
+    cam->lookdir.z = zero;
+    cam->attn.x = zero;
+    cam->attn.y = zero;
+    cam->attn.z = zero;
+    cam->attn_vel_dir.x = zero;
+    cam->attn_vel_dir.y = zero;
+    cam->attn_vel_dir.z = zero;
+    cam->attn_vel_dir_vel.x = zero;
+    cam->attn_vel_dir_vel.y = zero;
+    cam->attn_vel_dir_vel.z = zero;
+    cam->normal[0].normal.x = zero;
+    cam->normal[0].normal.y = zero;
+    cam->normal[0].normal.z = zero;
+    cam->normal[1].normal.x = zero;
+    cam->normal[1].normal.y = zero;
+    cam->normal[1].normal.z = zero;
+    cam->normal[2].normal.x = zero;
+    cam->normal[2].normal.y = zero;
+    cam->normal[2].normal.z = zero;
+    cam->normal[3].normal.x = zero;
+    cam->normal[3].normal.y = zero;
+    cam->normal[3].normal.z = zero;
     for (i = 0; i < 9; i++) {
-        p->ring_pos[i].x = zero;
-        p->ring_pos[i].y = zero;
-        p->ring_pos[i].z = zero;
-        p->ring_dist[i] = zero;
+        cam->histAttnPos[i].x = zero;
+        cam->histAttnPos[i].y = zero;
+        cam->histAttnPos[i].z = zero;
+        cam->histDist[i] = zero;
     }
-    p->histIndex = 0;
+    cam->histIndex = 0;
     zero = 0.0f;
-    p->attn_dist = zero;
-    p->attn_dist_vel = zero;
-    p->viewdist = zero;
-    p->zoom = 1.0471976f;
-    p->aspect = zero;
+    cam->attn_dist = zero;
+    cam->attn_dist_vel = zero;
+    cam->viewdist = zero;
+    cam->hang = 1.0471976f;
+    cam->aspect = zero;
     resetStdCam = 0;
     ZOOM_FRAMES = MAX_ZOOM_FRAMES;
-    p->lastTransmitter = -1;
-    p->frameCount = zero;
+    cam->lastTransmitter = -1;
+    cam->frameCount = zero;
     CamAvgPosArrow = NULL;
 }

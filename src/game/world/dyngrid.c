@@ -90,15 +90,15 @@ s32 NextGridItem(void)
 
 /* Start an Items query: the box of cells within r + MaxItemRad of pos
  * in X and Z (within -r if r <= 0), then load the first cell. */
-void StartItemGrid(f32* pos, f32 r)
+void StartItemGrid(f32* pos, f32 rad)
 {
     int mnx, mnz;
     f32 pad;
 
-    if (r > sGridZero)
-        pad = MaxItemRad + r;
+    if (rad > sGridZero)
+        pad = MaxItemRad + rad;
     else
-        pad = -r;
+        pad = -rad;
 
     itm_min_x = mnx = DynGridX(pos[0] - pad);
     itm_min_z = mnz = DynGridZ(pos[2] - pad);
@@ -132,15 +132,15 @@ s32 NextGridEnemy(void)
     return -1;
 }
 
-void StartEnemyGrid(f32* pos, f32 r)
+void StartEnemyGrid(f32* pos, f32 rad)
 {
     int mnx, mnz;
     f32 pad;
 
-    if (r > sGridZero)
-        pad = MaxEnemyRad + r;
+    if (rad > sGridZero)
+        pad = MaxEnemyRad + rad;
     else
-        pad = -r;
+        pad = -rad;
 
     ene_min_x = mnx = DynGridX(pos[0] - pad);
     ene_min_z = mnz = DynGridZ(pos[2] - pad);
@@ -212,7 +212,7 @@ void SetupDynGrid(void)
 
 /* Derive grid origin and world->cell scale from the current world bounds.
  * pads are the per-object-class query margins. */
-void InitDynGrid(f32 enemy_pad, f32 item_pad)
+void InitDynGrid(f32 maxerad, f32 maxirad)
 {
     f32 ext_x, ext_z, ext;
 
@@ -223,8 +223,8 @@ void InitDynGrid(f32 enemy_pad, f32 item_pad)
     ext_z = gWorldInfo.worldmax[2] - DynGridMinZ;
     ext = (ext_x > ext_z) ? ext_x : ext_z;
 
-    MaxEnemyRad = enemy_pad;
-    MaxItemRad = item_pad;
+    MaxEnemyRad = maxerad;
+    MaxItemRad = maxirad;
     DynGridSize = ext * sGridExtentMul;
     InvDynGridSize = (f32)(sGridDim / DynGridSize);
 }

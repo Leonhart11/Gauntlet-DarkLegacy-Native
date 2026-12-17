@@ -72,15 +72,15 @@ unsigned long strlen(const char *);
 void *memset(void *, int, unsigned long);
 
 void CamLimitPlayerDpos(u8 *camera, u8 *ps, f32 *dpos, s32 arg);
-f32 PointViewDist(f32 *pos, f32 radius);
-f32 GetPlayerViewDist(f32 *cam);
+f32 PointViewDist(f32 *pt, f32 rad);
+f32 GetPlayerViewDist(f32 *cammat);
 void GetBossAvgPos(f32 *, f32 *, f32 *, s32, f32);
 f32 GetActualAvgVec(f32 *, f32 *, s32);
 void BossCamLimitAttn(f32 *);
 void BossCamBossCalc(void);
 void BossCamPlayerCalc(void);
 void BossCameraStart(void);
-f32 LimitCamVal2(f32 *vel, s32 wrap, f32 cur, f32 target, f32 min, f32 max, f32 rate, f32 scale);
+f32 LimitCamVal2(f32 *vel, s32 isang, f32 curval, f32 destval, f32 maxveln, f32 maxvelp, f32 accel, f32 slowstart);
 
 static inline f32 sqrtf_inline(f32 x) {
     volatile f32 y;
@@ -221,13 +221,13 @@ void TriggerCameraEnd(void) {
     trig_cam_wobj = 0;
 }
 
-void TriggerCameraActivate(u8 *obj, f32 *pos, f32 *pyr, s32 time, s32 delay, s32 hold) {
+void TriggerCameraActivate(u8 *wobj, f32 *pos, f32 *pyr, s32 delay, s32 wait, s32 hold) {
     f32 q[4];
     s32 n;
 
-    if (time >= 0) {
-        if (time != 0) {
-            n = time * 6;
+    if (delay >= 0) {
+        if (delay != 0) {
+            n = delay * 6;
         } else {
             n = 0x28;
         }
@@ -240,9 +240,9 @@ void TriggerCameraActivate(u8 *obj, f32 *pos, f32 *pyr, s32 time, s32 delay, s32
     if (trig_cam_active == 2) {
         DisablePlayerControls();
     }
-    trig_cam_wait = delay;
+    trig_cam_wait = wait;
     trig_cam_hold = hold;
-    trig_cam_wobj = (WorldObj *)obj;
+    trig_cam_wobj = (WorldObj *)wobj;
     YawVec3(fvector, q, 3.141592654 - pyr[1]);
     PitchVec3(q, q, pyr[0]);
     trig_cam_mat.m[3][0] = pos[0];
@@ -252,27 +252,27 @@ void TriggerCameraActivate(u8 *obj, f32 *pos, f32 *pyr, s32 time, s32 delay, s32
     vibrators_off();
 }
 
-s32 CameraLimitPlayerDpos(s32 idx, f32 *pos, s32 slide) {
+s32 CameraLimitPlayerDpos(s32 pidx, f32 *dpos, s32 slideok) {
     s32 result;
     s32 *obj;
     f32 y;
 
-    obj = (s32 *)&gPlayers[idx];
+    obj = (s32 *)&gPlayers[pidx];
     result = 1;
-    y = pos[1];
+    y = dpos[1];
     if (BossCameraMode != 0) {
         if ((BossIsDead != 0 || BossIsDying != 0) &&
             (gBossType == 0x29 || gBossType == 0x25 || (s32)gBossType == 0x24) &&
             IsGoldActive() != 0 && BOSS_CAM_TEST == 0) {
         } else {
-            CamLimitPlayerDpos((u8 *)BossCam, (u8 *)obj, pos, slide);
-            pos[1] = y;
+            CamLimitPlayerDpos((u8 *)BossCam, (u8 *)obj, dpos, slideok);
+            dpos[1] = y;
         }
     } else if (newcam_mode == 2) {
-        result = StdCamLimitPlayerDpos((struct NcPlayer *)obj, pos, slide);
+        result = StdCamLimitPlayerDpos((struct NcPlayer *)obj, dpos, slideok);
     } else {
-        result = screen_limitation(*obj, pos);
-        pos[1] = y;
+        result = screen_limitation(*obj, dpos);
+        dpos[1] = y;
     }
     return result;
 }
@@ -358,26 +358,26 @@ static inline void CheckPlane(f32 dist, s32 bit, f32 *best, s32 *side, s32 *mask
     }
 }
 
-f32 PointViewDist(f32 *pos, f32 radius) {
+f32 PointViewDist(f32 *pt, f32 rad) {
     s32 mask = 0;
     s32 side = 0;
-    f32 z = pos[2];
+    f32 z = pt[2];
     f32 best = 1.0e20f;
     f32 d, x, y, hz, vz;
 
-    d = z - MboxWinPtr->frontclip - radius;
+    d = z - MboxWinPtr->frontclip - rad;
     CheckPlane(d, 1, &best, &side, &mask);
     hz = z * MboxWinPtr->hvam;
     vz = z * MboxWinPtr->vvam;
-    x = pos[0];
-    d = MboxWinPtr->hcos * (x + hz) - radius;
+    x = pt[0];
+    d = MboxWinPtr->hcos * (x + hz) - rad;
     CheckPlane(d, 0x10, &best, &side, &mask);
-    d = MboxWinPtr->hcos * (hz - x) - radius;
+    d = MboxWinPtr->hcos * (hz - x) - rad;
     CheckPlane(d, 0x20, &best, &side, &mask);
-    y = pos[1];
-    d = MboxWinPtr->vcos * (y + vz) - radius;
+    y = pt[1];
+    d = MboxWinPtr->vcos * (y + vz) - rad;
     CheckPlane(d, 0x200, &best, &side, &mask);
-    d = MboxWinPtr->vcos * (vz - y) - radius;
+    d = MboxWinPtr->vcos * (vz - y) - rad;
     CheckPlane(d, 0x100, &best, &side, &mask);
     pvd_minplane = side;
     pvd_mask = mask;
@@ -865,7 +865,7 @@ void BossCamPlayerCalc(void) {
 static inline f32 CamSpring(f32 *vel, f32 cur, f32 target, f32 max, f32 rate) {
     return LimitCamVal2(vel, 0, cur, target, -max, max, rate, 0.0f);
 }
-void BossCamLimitAttn(f32 *pos) {
+void BossCamLimitAttn(f32 *attn) {
     char buf[0x24];
     f32 d[3];
     f32 dist;
@@ -873,9 +873,9 @@ void BossCamLimitAttn(f32 *pos) {
     s32 i;
     s32 len;
 
-    d[0] = pos[0] - BossCam[0xB0 / 4];
-    d[1] = pos[1] - BossCam[0xB4 / 4];
-    d[2] = pos[2] - BossCam[0xB8 / 4];
+    d[0] = attn[0] - BossCam[0xB0 / 4];
+    d[1] = attn[1] - BossCam[0xB4 / 4];
+    d[2] = attn[2] - BossCam[0xB8 / 4];
     dist = NormalVector(d);
     if (dist <= 0.001) {
         zero = 0.0f;
@@ -887,12 +887,12 @@ void BossCamLimitAttn(f32 *pos) {
         BossCam[0xC8 / 4] = zero;
         BossCam[0xCC / 4] = zero;
         BossCam[0xD0 / 4] = zero;
-        BossCam[0xA4 / 4] = pos[0];
-        BossCam[0xA8 / 4] = pos[1];
-        BossCam[0xAC / 4] = pos[2];
-        BossCam[0xB0 / 4] = pos[0];
-        BossCam[0xB4 / 4] = pos[1];
-        BossCam[0xB8 / 4] = pos[2];
+        BossCam[0xA4 / 4] = attn[0];
+        BossCam[0xA8 / 4] = attn[1];
+        BossCam[0xAC / 4] = attn[2];
+        BossCam[0xB0 / 4] = attn[0];
+        BossCam[0xB4 / 4] = attn[1];
+        BossCam[0xB8 / 4] = attn[2];
     } else if (BossCam[0xD4 / 4] <= 0.0) {
         BossCam[0xD4 / 4] = CamSpring(&BossCam[0xD8 / 4], BossCam[0xD4 / 4], dist,
                                                     CAMMAXDISTVEL, CAMDISTACCEL);
@@ -926,7 +926,7 @@ void BossCamLimitAttn(f32 *pos) {
         BossCam[0xAC / 4] = BossCam[0xC4 / 4] * BossCam[0xD4 / 4] + BossCam[0xB8 / 4];
     }
     if (AuxLevels & 0x10) {
-        sprintf(buf, " ATN:%.2Lf %.2Lf %.2Lf", pos[0], pos[1], pos[2]);
+        sprintf(buf, " ATN:%.2Lf %.2Lf %.2Lf", attn[0], attn[1], attn[2]);
         len = strlen(buf) + 2;
         if (AuxLevels & 1) {
             xyprintfc(0xFFFF00, 0x3F - len, 0x22, " REF:%.2f %.2f %.2f",
@@ -964,7 +964,7 @@ void BossCameraStart(void) {
         BossCam[0x108 / 4] = BossCam[0xF8 / 4] = BossCam[0xF0 / 4] = 0.0f;
 }
 
-f32 GetPlayerViewDist(f32 *cam) {
+f32 GetPlayerViewDist(f32 *cammat) {
     f32 r;
     f32 d;
     f32 best;
@@ -981,7 +981,7 @@ f32 GetPlayerViewDist(f32 *cam) {
             v[1] = p->col_pos[1] + p->dpos[1];
             v[2] = p->col_pos[2] + p->dpos[2];
             r = p->col_height;
-            MulBodyVecMat4(v, piv_xpt, cam);
+            MulBodyVecMat4(v, piv_xpt, cammat);
             d = PointViewDist(piv_xpt, r);
             if (d < best) {
                 best = d;
@@ -996,41 +996,41 @@ static inline void scaleVec(f32* v, f64 s) {
     v[1] *= s;
     v[2] *= s;
 }
-void GetBossAvgPos(f32* out, f32* minIn, f32* maxIn, s32 mode, f32 t) {
+void GetBossAvgPos(f32* avgpos, f32* minp, f32* maxp, s32 mode, f32 n) {
     f32* target = (f32*)((u8 *)BossCritInst + 0x4C);
     f32 lo[3];
     f32 hi[3];
     s32 i;
 
-    if (t <= 0.0) {
-        out[0] = target[0];
-        out[1] = target[1];
-        out[2] = target[2];
+    if (n <= 0.0) {
+        avgpos[0] = target[0];
+        avgpos[1] = target[1];
+        avgpos[2] = target[2];
         return;
     }
     if (mode == 0) {
         f32 inv;
-        t += 1.0;
-        inv = 1.0 / t;
-        scaleVec(out, (t - 1.0) * inv);
-        out[0] += target[0] * inv;
-        out[1] += target[1] * inv;
-        out[2] += target[2] * inv;
+        n += 1.0;
+        inv = 1.0 / n;
+        scaleVec(avgpos, (n - 1.0) * inv);
+        avgpos[0] += target[0] * inv;
+        avgpos[1] += target[1] * inv;
+        avgpos[2] += target[2] * inv;
         return;
     }
-    if (maxIn != NULL) {
-        hi[0] = maxIn[0];
-        hi[1] = maxIn[1];
-        hi[2] = maxIn[2];
+    if (maxp != NULL) {
+        hi[0] = maxp[0];
+        hi[1] = maxp[1];
+        hi[2] = maxp[2];
     } else {
         hi[0] = (-1.0e20f);
         hi[1] = (-1.0e20f);
         hi[2] = (-1.0e20f);
     }
-    if (minIn != NULL) {
-        lo[0] = minIn[0];
-        lo[1] = minIn[1];
-        lo[2] = minIn[2];
+    if (minp != NULL) {
+        lo[0] = minp[0];
+        lo[1] = minp[1];
+        lo[2] = minp[2];
     } else {
         lo[0] = 1.0e20f;
         lo[1] = 1.0e20f;
@@ -1039,7 +1039,7 @@ void GetBossAvgPos(f32* out, f32* minIn, f32* maxIn, s32 mode, f32 t) {
     for (i = 0; i < 3; i++) {
         lo[i] = lo[i] < target[i] ? lo[i] : target[i];
         hi[i] = hi[i] > target[i] ? hi[i] : target[i];
-        out[i] = 0.5 * (lo[i] + hi[i]);
+        avgpos[i] = 0.5 * (lo[i] + hi[i]);
     }
 }
 
@@ -1210,7 +1210,7 @@ void BossCameraInit(void) {
     gCameraWindowScaleX = 1.0f;
 }
 
-f32 LimitCamVal2(f32 *vel, s32 wrap, f32 cur, f32 target, f32 min, f32 max, f32 rate, f32 scale) {
+f32 LimitCamVal2(f32 *vel, s32 isang, f32 curval, f32 destval, f32 maxveln, f32 maxvelp, f32 accel, f32 slowstart) {
     f32 ad;
     f32 av;
     f32 v;
@@ -1219,20 +1219,20 @@ f32 LimitCamVal2(f32 *vel, s32 wrap, f32 cur, f32 target, f32 min, f32 max, f32 
     f32 d;
     f32 n;
 
-    d = target - cur;
-    half = rate * SPF;
-    if (wrap) {
+    d = destval - curval;
+    half = accel * SPF;
+    if (isang) {
         d = (d > 3.141592654) ? d - 6.283185308 : (d <= -3.141592654) ? 6.283185308 + d : d;
     }
     ad = fabsf_ptr(d);
-    n = (g = SPF) * (scale * max);
+    n = (g = SPF) * (slowstart * maxvelp);
     av = fabsf_inline(v = *vel);
-    if (scale > 0.0 && av < n && ad < n) {
+    if (slowstart > 0.0 && av < n && ad < n) {
         n = 0.0f;
     } else if (ad < g * (av + half)) {
         n = d * FPS;
     } else {
-        if (av / rate >= ad / av) {
+        if (av / accel >= ad / av) {
             if (v > 0.0) {
                 n = v - half;
                 if (n < 0.0) {
@@ -1249,9 +1249,9 @@ f32 LimitCamVal2(f32 *vel, s32 wrap, f32 cur, f32 target, f32 min, f32 max, f32 
         } else {
             n = v - half;
         }
-        n = (n < min) ? min : (n > max) ? max : n;
+        n = (n < maxveln) ? maxveln : (n > maxvelp) ? maxvelp : n;
     }
     *vel = n;
-    cur += n * SPF;
-    return cur;
+    curval += n * SPF;
+    return curval;
 }

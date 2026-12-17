@@ -5169,23 +5169,23 @@ void AppendItemToLevel(const char *desc, s32 props, f32 px, f32 py, f32 pz) {
     f32 unused[6];
 
     appended_item_template.type = 1;
-    appended_item_template.item.subtype = 9;
-    appended_item_template.item.coltype = 1;
-    buf = appended_item_template.item.desc;
-    appended_item_template.item.colflags = 0;
-    appended_item_template.item.radius = 0.5f;
-    appended_item_template.item.height = 2.0f;
-    appended_item_template.item.coloffset[0] = appended_item_template.item.coloffset[1] = appended_item_template.item.coloffset[2] = appended_item_template.item.zdim = appended_item_template.item.xdim = 0.0f;
+    appended_item_template.info.subtype = 9;
+    appended_item_template.info.coltype = 1;
+    buf = appended_item_template.info.desc;
+    appended_item_template.info.colflags = 0;
+    appended_item_template.info.radius = 0.5f;
+    appended_item_template.info.height = 2.0f;
+    appended_item_template.info.coloffset[0] = appended_item_template.info.coloffset[1] = appended_item_template.info.coloffset[2] = appended_item_template.info.zdim = appended_item_template.info.xdim = 0.0f;
     sprintf(buf, (char *)desc);
-    appended_item_template.item.mbflags = 0;
-    appended_item_template.item.properties = props;
-    appended_item_template.item.value = 0;
-    appended_item_template.item.armor = -1;
-    appended_item_template.item.hitpoints = 0;
-    appended_item_template.item.activetype = 0x10;
-    appended_item_template.item.activeoff = 0;
-    appended_item_template.item.activeon = 0x1E;
-    appended_item_template.item.atreeheader = AtreeMatch((atreelist *)powerup_anim, buf, 0);
+    appended_item_template.info.mbflags = 0;
+    appended_item_template.info.properties = props;
+    appended_item_template.info.value = 0;
+    appended_item_template.info.armor = -1;
+    appended_item_template.info.hitpoints = 0;
+    appended_item_template.info.activetype = 0x10;
+    appended_item_template.info.activeoff = 0;
+    appended_item_template.info.activeon = 0x1E;
+    appended_item_template.info.atreeheader = AtreeMatch((atreelist *)powerup_anim, buf, 0);
     obj = AddItem(&appended_item_template, 0);
     obj->minoff = 0;
     MBTreeClearFlags(obj->objgrp.node, 2, 0);
@@ -5240,7 +5240,7 @@ void do_see_thru(u8 *pp) {
     idx = ClosestChest(pp);
     if (idx >= 0) {
         ent = &Items[idx];
-        if (PointVisible(2.0f * ent->info->item.radius, ent->objgrp.attn_pos) == 0)
+        if (PointVisible(2.0f * ent->info->info.radius, ent->objgrp.attn_pos) == 0)
             ent = NULL;
     }
 

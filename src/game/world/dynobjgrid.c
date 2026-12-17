@@ -26,8 +26,8 @@ f32 dyngrid_invwidth = 0.1f; /* 1.0 / cell size */
 
 extern void* memset(void* p, s32 c, s32 n);
 
-s32 NextDynGrid(s32* cellx, s32* cellz, f32 vx, f32 vy, f32 vz, f32 r,
-                s32 ix, s32 iy, s32 iz, s32 iy2);
+s32 NextDynGrid(s32* gridx, s32* gridz, f32 dx, f32 dz, f32 slope, f32 rad,
+                s32 dstartx, s32 dendx, s32 dstartz, s32 dendz);
 
 /* Grid clamps, inlined into WorldDynCollide and CreateDynobjGrid. The Xbox
  * PDB lists no such function in dynobjgrid.obj (macros or always inlined
@@ -45,12 +45,12 @@ static inline s32 DynClampZ(s32 v)
     return (v < 0) ? 0 : (v > num_dyngridz - 1 ? num_dyngridz - 1 : v);
 }
 
-void WorldDynCollide(int objmask, int sidemask, f32 x, f32 y, f32 z, f32 f4,
-                    f32 vx, f32 vy, f32 vz, f32 r)
+void WorldDynCollide(int mask, int nocol, f32 dstartx, f32 dendx, f32 dstartz, f32 dendz,
+                    f32 dx, f32 dz, f32 slope, f32 rad)
 {
     s32 cx, cz;
-    DynGridEntry* e;
-    DynObj* d;
+    GRID_DYN_ENTRY* e;
+    DYNOBJ* d;
     WorldObj* o;
     s32 side;
     s32 head;
@@ -60,8 +60,8 @@ void WorldDynCollide(int objmask, int sidemask, f32 x, f32 y, f32 z, f32 f4,
     if (ObjCheckNum > 64000)
         ObjCheckNum = 1;
 
-    cx = (s32)((x - gWorldInfo.worldmin[0]) * dyngrid_invwidth);
-    cz = (s32)((z - gWorldInfo.worldmin[2]) * dyngrid_invwidth);
+    cx = (s32)((dstartx - gWorldInfo.worldmin[0]) * dyngrid_invwidth);
+    cz = (s32)((dstartz - gWorldInfo.worldmin[2]) * dyngrid_invwidth);
     /* only the X clamp through the inline: both inlined makes the frame 8
      * bytes too big, neither 8 bytes too small */
     cx = DynClampX(cx);
@@ -72,15 +72,15 @@ void WorldDynCollide(int objmask, int sidemask, f32 x, f32 y, f32 z, f32 f4,
         while (head != 0) {
             e = &dyngrid_list[head];
             d = &dynobj_list[e->dynobj_idx];
-            if (d->mark != ObjCheckNum) {
-                d->mark = ObjCheckNum;
-                o = &gWorldInfo.wobjs[d->obj_idx];
+            if (d->visited != ObjCheckNum) {
+                d->visited = ObjCheckNum;
+                o = &gWorldInfo.wobjs[d->wobjidx];
                 side = o->nocol;
                 if (o->parent)
                     side |= o->parent->nocol;
-                if ((o->flags & objmask) && !(side & sidemask) &&
+                if ((o->flags & mask) && !(side & nocol) &&
                     !(o->flags & 0x10000000) && o->ctriidx >= 0) {
-                    WorldObjCollide(r, o, o->nctris, NULL, &d->mat[0][0]);
+                    WorldObjCollide(rad, o, o->nctris, NULL, &d->mat[0][0]);
                     ret = ExitCollisionEarly();
                     if (ret)
                         goto exit;
@@ -91,7 +91,7 @@ void WorldDynCollide(int objmask, int sidemask, f32 x, f32 y, f32 z, f32 f4,
         ret = ExitCollisionEarly();
         if (ret)
             break;
-        ret = NextDynGrid(&cx, &cz, vx, vy, vz, r, (s32)x, (s32)y, (s32)z, (s32)y);
+        ret = NextDynGrid(&cx, &cz, dx, dz, slope, rad, (s32)dstartx, (s32)dendx, (s32)dstartz, (s32)dendx);
         if (!ret)
             break;
     }
@@ -107,104 +107,104 @@ static inline s32 DynRowOf(f32 v)
     return (s32)((v - gWorldInfo.worldmin[2]) * dyngrid_invwidth);
 }
 
-/* DDA step: advance (*cellx,*cellz) to the next grid cell the swept segment
+/* DDA step: advance (*gridx,*gridz) to the next grid cell the swept segment
  * crosses, returning 1 while still inside the grid and 0 once it leaves.
  *
- * ix/iy/iz/iy2 are WorldDynCollide's coordinates truncated to int; the code
+ * dstartx/dendx/dstartz/dendz are WorldDynCollide's coordinates truncated to int; the code
  * converts them back with the signed int-to-double sequence (14 xoris). */
-s32 NextDynGrid(s32* cellx, s32* cellz, f32 vx, f32 vy, f32 vz, f32 r,
-                s32 ix, s32 iy, s32 iz, s32 iy2)
+s32 NextDynGrid(s32* gridx, s32* gridz, f32 dx, f32 dz, f32 slope, f32 rad,
+                s32 dstartx, s32 dendx, s32 dstartz, s32 dendz)
 {
     s32 x;
     s32 z;
     s32 forward;
-    f32 edge;
+    f32 xedge;
     f32 candidate;
     f32 step;
     f32 delta;
 
-    x = *cellx;
-    z = *cellz;
+    x = *gridx;
+    z = *gridz;
 
-    if (vx == 0.0) {
-        if (vy >= 0.0) {
-            step = r;
+    if (dx == 0.0) {
+        if (dz >= 0.0) {
+            step = rad;
             forward = 1;
             z++;
         } else {
-            step = -r;
+            step = -rad;
             forward = 0;
             z--;
         }
-        edge = (f32)(x + 1) * dyngrid_width + gWorldInfo.worldmin[0];
+        xedge = (f32)(x + 1) * dyngrid_width + gWorldInfo.worldmin[0];
     } else {
-        if (vz >= 0.0) {
-            step = r;
+        if (slope >= 0.0) {
+            step = rad;
             forward = 1;
             z++;
         } else {
-            step = -r;
+            step = -rad;
             forward = 0;
             z--;
         }
-        edge = (f32)(x + 1) * dyngrid_width + gWorldInfo.worldmin[0];
-        vy = vz * (edge - (f32)ix);
+        xedge = (f32)(x + 1) * dyngrid_width + gWorldInfo.worldmin[0];
+        dz = slope * (xedge - (f32)dstartx);
     }
 
     if (z >= 0 && z < num_dyngridz) {
-        candidate = (f32)iz + vy + 2.0f * step;
+        candidate = (f32)dstartz + dz + 2.0f * step;
         if (forward) {
-            if (candidate > (f32)iy2)
-                candidate = (f32)iy2;
+            if (candidate > (f32)dendz)
+                candidate = (f32)dendz;
             if (z <= DynRowOf(candidate)) {
-                *cellz = z;
+                *gridz = z;
                 return 1;
             }
         } else {
-            if (candidate < (f32)iy2)
-                candidate = (f32)iy2;
+            if (candidate < (f32)dendz)
+                candidate = (f32)dendz;
             if (z >= DynRowOf(candidate)) {
-                *cellz = z;
+                *gridz = z;
                 return 1;
             }
         }
     }
 
-    if (edge > (f32)iy)
+    if (xedge > (f32)dendx)
         return 0;
     if (x + 1 >= num_dyngridx)
         return 0;
 
-    if (vx == 0.0 || edge - (f32)ix < 2.0f * r) {
-        edge = (f32)iz;
+    if (dx == 0.0 || xedge - (f32)dstartx < 2.0f * rad) {
+        xedge = (f32)dstartz;
     } else {
-        edge += dyngrid_width;
-        delta = (f32)ix + 2.0f * r;
-        delta = edge - delta;
+        xedge += dyngrid_width;
+        delta = (f32)dstartx + 2.0f * rad;
+        delta = xedge - delta;
         if (delta > 0.0)
-            edge = delta * vz + (f32)iz;
+            xedge = delta * slope + (f32)dstartz;
         else
-            edge = (f32)iz;
+            xedge = (f32)dstartz;
     }
 
-    if ((forward && edge > (f32)iy2) ||
-        (!forward && edge < (f32)iy2)) {
-        edge = (f32)iy2;
+    if ((forward && xedge > (f32)dendz) ||
+        (!forward && xedge < (f32)dendz)) {
+        xedge = (f32)dendz;
     }
 
-    z = (s32)((edge - gWorldInfo.worldmin[2]) * dyngrid_invwidth);
+    z = (s32)((xedge - gWorldInfo.worldmin[2]) * dyngrid_invwidth);
     if (z >= num_dyngridz || z < 0)
         return 0;
 
-    *cellx = x + 1;
-    *cellz = z;
+    *gridx = x + 1;
+    *gridz = z;
     if (x + 1 < 0 || z < 0)
         FatalErrorC("GRID ERROR", 0x800000);
     return 1;
 }
 
 /* Inlined into CreateDynobjGrid; no Xbox PDB symbol, descriptive name. */
-static inline f32* DynObjPos(WorldObj* o, DynObj* d)
+static inline f32* DynObjPos(WorldObj* o, DYNOBJ* d)
 {
     f32* p;
 
@@ -225,7 +225,7 @@ void CreateDynobjGrid(void)
     s32 cx, cz;
     s32 xlo, xhi, zlo, zhi;
     WorldObj* o;
-    DynObj* d;
+    DYNOBJ* d;
     f32* p;
 
     memset(dyngrid_list, 0, (dyngrid_index + 1) * 4);
@@ -234,10 +234,10 @@ void CreateDynobjGrid(void)
 
     for (i = 0; i < dynobj_count; i++) {
         d = &dynobj_list[i];
-        o = &gWorldInfo.wobjs[d->obj_idx];
+        o = &gWorldInfo.wobjs[d->wobjidx];
         if (o->flags & 0x01000000)
             GetWorldMat(o->nodeptr, &d->mat[0][0], 0);
-        d->mark = 0;
+        d->visited = 0;
         p = DynObjPos(o, d);
         xlo = (s32)((p[0] - o->rad - gWorldInfo.worldmin[0]) * dyngrid_invwidth);
         xhi = (s32)((p[0] + o->rad - gWorldInfo.worldmin[0]) * dyngrid_invwidth);
@@ -271,7 +271,7 @@ void CreateDynobjGrid(void)
  * passed dyngrid_width, so the divisions merge) InitDynobjGrid's frame pad
  * shrinks from 24 to 8 bytes (two int locals: 8; one: 16).
  * CalcMaxObjSize: entry-pool cells an object of this radius can cover.
- * InitDynobjList: fill dynobj_list[].obj_idx from the grid header's object
+ * InitDynobjList: fill dynobj_list[].wobjidx from the grid header's object
  * list and return the entry-pool size. Where InitDynobjGrid's own code ends
  * and InitDynobjList's begins is not known: moving the dynobj_list
  * allocation into InitDynobjList builds the same, and the Xbox sizes
@@ -301,7 +301,7 @@ static inline s32 InitDynobjList(void)
     for (i = total; i < count; i++) {
         objidx = *(s16*)(gWorldInfo.gridobjlist + ofs);
         ofs += 2;
-        dynobj_list[i].obj_idx = objidx;
+        dynobj_list[i].wobjidx = objidx;
         total += CalcMaxObjSize(&gWorldInfo.wobjs[objidx], dyngrid_width, dyngrid_width);
     }
     return total;
@@ -320,11 +320,11 @@ void InitDynobjGrid(void)
     dyngrid = (u16*)AllocMem(dyngridsize * 2);
 
     dynobj_count = *(u32*)gWorldInfo.grid >> 22;
-    dynobj_list = (DynObj*)AllocMem(dynobj_count * 68);
+    dynobj_list = (DYNOBJ*)AllocMem(dynobj_count * 68);
 
     total = InitDynobjList();
     dyngrid_count = total + 1;
-    dyngrid_list = (DynGridEntry*)AllocMem(dyngrid_count * 4);
+    dyngrid_list = (GRID_DYN_ENTRY*)AllocMem(dyngrid_count * 4);
     memset(dyngrid_list, 0, dyngrid_count * 4);
     dyngrid_index = 0;
 }
@@ -338,6 +338,6 @@ s32 dyngridsize; /* num_dyngridx * num_dyngridz */
 u16* dyngrid; /* cell -> head entry index */
 s32 dyngrid_index; /* write cursor into dyngrid_list */
 s32 dyngrid_count;
-DynGridEntry* dyngrid_list; /* pool of object/next-entry pairs */
+GRID_DYN_ENTRY* dyngrid_list; /* pool of object/next-entry pairs */
 s32 dynobj_count;
-DynObj* dynobj_list; /* per-object records */
+DYNOBJ* dynobj_list; /* per-object records */

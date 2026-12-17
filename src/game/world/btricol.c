@@ -22,11 +22,11 @@ static inline f32 sqrtf_accurate(f32 x) {
     return x;
 }
 
-void BodyVectorNorm(f32 *in, f32 *out, f32 *v, f32 s);
-void WorldVectorNorm(f32 *out, f32 *v, f32 x, f32 y, f32 z, f32 s);
+void BodyVectorNorm(f32 *uvec, f32 *bodvec, f32 *n, f32 s);
+void WorldVectorNorm(f32 *uvec, f32 *n, f32 bv0, f32 bv1, f32 bv2, f32 s);
 /* ps2/ml_fmath.c; not via its header, see the note at SlowNormalVector. */
 f32 fqdist(f32 x, f32 z);
-s32 TriLineCol(coltri *o, f32 *out) {
+s32 TriLineCol(coltri *tri, f32 *col) {
     f32 pos[3];
     f32 n[4];
     f32 b[4];
@@ -37,23 +37,23 @@ s32 TriLineCol(coltri *o, f32 *out) {
     f32 t, sum;
     f32 x0, z0, x1, z1;
 
-    pos[0] = o->V1[0];
-    pos[1] = o->V1[1];
-    pos[2] = o->V1[2];
-    n[0] = o->norm[0];
-    n[1] = o->norm[1];
-    n[2] = o->norm[2];
+    pos[0] = tri->V1[0];
+    pos[1] = tri->V1[1];
+    pos[2] = tri->V1[2];
+    n[0] = tri->norm[0];
+    n[1] = tri->norm[1];
+    n[2] = tri->norm[2];
     d[0] = TColLastP[4] - pos[0];
     d[1] = TColLastP[5] - pos[1];
     d[2] = TColLastP[6] - pos[2];
-    BodyVectorNorm(d, b, n, o->scale);
+    BodyVectorNorm(d, b, n, tri->scale);
     if (b[1] < 0.0) {
         return 0;
     }
     d[0] = TColLastP[0] - pos[0];
     d[1] = TColLastP[1] - pos[1];
     d[2] = TColLastP[2] - pos[2];
-    BodyVectorNorm(d, a, n, o->scale);
+    BodyVectorNorm(d, a, n, tri->scale);
     if (b[1] < a[1]) {
         return 0;
     }
@@ -75,10 +75,10 @@ s32 TriLineCol(coltri *o, f32 *out) {
         hit[0] = b[0];
         hit[2] = b[2];
     }
-    x0 = 0.015625 * o->v2x;
-    z0 = 0.015625 * o->v2z;
-    x1 = 0.015625 * o->v3x;
-    z1 = 0.015625 * o->v3z;
+    x0 = 0.015625 * tri->v2x;
+    z0 = 0.015625 * tri->v2z;
+    x1 = 0.015625 * tri->v3x;
+    z1 = 0.015625 * tri->v3z;
     if (x0 * hit[2] - z0 * hit[0] > 0.0) {
         return 0;
     }
@@ -88,19 +88,19 @@ s32 TriLineCol(coltri *o, f32 *out) {
     if (-x1 * (hit[2] - z1) - -z1 * (hit[0] - x1) > 0.0) {
         return 0;
     }
-    if (out != NULL) {
-        WorldVectorNorm(out, n, hit[0], 0.0f, hit[2], o->scale);
-        out[0] += pos[0];
-        out[1] += pos[1];
-        out[2] += pos[2];
+    if (col != NULL) {
+        WorldVectorNorm(col, n, hit[0], 0.0f, hit[2], tri->scale);
+        col[0] += pos[0];
+        col[1] += pos[1];
+        col[2] += pos[2];
     }
     return 1;
 }
 
-void BodyVectorNorm(f32 *in, f32 *out, f32 *v, f32 s);
-void WorldVectorNorm(f32 *out, f32 *v, f32 x, f32 y, f32 z, f32 s);
-f32 LineLineDist3D2D(f32 *a, f32 *b, f32 *out, f32 *c, f32 *d, s32 flag);
-f32 BTriLineCol(coltri *obj, f32 *res, f32 r) {
+void BodyVectorNorm(f32 *uvec, f32 *bodvec, f32 *n, f32 s);
+void WorldVectorNorm(f32 *uvec, f32 *n, f32 bv0, f32 bv1, f32 bv2, f32 s);
+f32 LineLineDist3D2D(f32 *l1A, f32 *l1B, f32 *col, f32 *l2A, f32 *l2B, s32 onplane);
+f32 BTriLineCol(coltri *tri, f32 *col, f32 rad) {
     f32 r2;
     f32 best;
     f32 ox;
@@ -122,32 +122,32 @@ f32 BTriLineCol(coltri *obj, f32 *res, f32 r) {
     f32 *lt;
 
     px = 0.0f;
-    ox = obj->V1[0];
-    oy = obj->V1[1];
-    oz = obj->V1[2];
+    ox = tri->V1[0];
+    oy = tri->V1[1];
+    oz = tri->V1[2];
     lt = TColLastP;
-    dir[0] = obj->norm[0];
+    dir[0] = tri->norm[0];
     pz = px;
-    dir[1] = obj->norm[1];
+    dir[1] = tri->norm[1];
     best = px;
-    dir[2] = obj->norm[2];
+    dir[2] = tri->norm[2];
     d[0] = lt[4] - ox;
     d[1] = lt[5] - oy;
     d[2] = lt[6] - oz;
-    BodyVectorNorm(d, p0, dir, obj->scale);
+    BodyVectorNorm(d, p0, dir, tri->scale);
     if (p0[1] < 0.0) {
         return -1.0f;
     }
     d[0] = lt[0] - ox;
     d[1] = lt[1] - oy;
     d[2] = lt[2] - oz;
-    BodyVectorNorm(d, p1, dir, obj->scale);
+    BodyVectorNorm(d, p1, dir, tri->scale);
     if (p0[1] < p1[1]) {
         return -1.0f;
     }
-    r2 = r * r;
+    r2 = rad * rad;
     if ((p0[1] > 0.0 && p1[1] > 0.0) || (p0[1] < 0.0 && p1[1] < 0.0)) {
-        if ((p0[1] > r && p1[1] > r) || (p0[1] < -r && p1[1] < -r)) {
+        if ((p0[1] > rad && p1[1] > rad) || (p0[1] < -rad && p1[1] < -rad)) {
             return -1.0f;
         }
         inside = 0;
@@ -172,10 +172,10 @@ f32 BTriLineCol(coltri *obj, f32 *res, f32 r) {
     q2[0] = 0.0f;
     q2[1] = 0.0f;
     q2[2] = 0.0f;
-    q1[0] = 0.015625 * obj->v2x;
-    q1[2] = 0.015625 * obj->v2z;
-    q0[0] = 0.015625 * obj->v3x;
-    q0[2] = 0.015625 * obj->v3z;
+    q1[0] = 0.015625 * tri->v2x;
+    q1[2] = 0.015625 * tri->v2z;
+    q0[0] = 0.015625 * tri->v3x;
+    q0[2] = 0.015625 * tri->v3z;
     if (inside) {
         s32 ok = 1;
         if (q1[0] * pz - q1[2] * px > 0.0) {
@@ -293,47 +293,47 @@ f32 BTriLineCol(coltri *obj, f32 *res, f32 r) {
             }
         }
     }
-    if (res != NULL) {
-        WorldVectorNorm(res, dir, hit[0], hit[1], hit[2], obj->scale);
-        res[0] += ox;
-        res[1] += oy;
-        res[2] += oz;
+    if (col != NULL) {
+        WorldVectorNorm(col, dir, hit[0], hit[1], hit[2], tri->scale);
+        col[0] += ox;
+        col[1] += oy;
+        col[2] += oz;
     }
     return best;
 }
 
-void BodyVectorNorm(f32 *in, f32 *out, f32 *v, f32 s) {
-    f32 vy = v[1];
+void BodyVectorNorm(f32 *uvec, f32 *bodvec, f32 *n, f32 s) {
+    f32 vy = n[1];
     f32 vx, vz;
     f32 xs, zs;
     f32 x, y, z;
 
     if (vy > 0.999999) {
-        out[0] = in[0];
-        out[1] = in[1];
-        out[2] = in[2];
+        bodvec[0] = uvec[0];
+        bodvec[1] = uvec[1];
+        bodvec[2] = uvec[2];
         return;
     }
     if (vy < (-0.999999)) {
-        out[0] = in[0];
-        out[1] = -in[1];
-        out[2] = -in[2];
+        bodvec[0] = uvec[0];
+        bodvec[1] = -uvec[1];
+        bodvec[2] = -uvec[2];
         return;
     }
-    x = in[0];
-    y = in[1];
-    z = in[2];
-    vx = v[0];
-    vz = v[2];
+    x = uvec[0];
+    y = uvec[1];
+    z = uvec[2];
+    vx = n[0];
+    vz = n[2];
     xs = vx * s;
     zs = vz * s;
-    out[0] = -x * zs + z * xs;
-    out[1] = x * vx + y * vy + z * vz;
-    out[2] = vy * (-x * xs) + s * (y * (1.0f - vy * vy)) + zs * (-z * vy);
+    bodvec[0] = -x * zs + z * xs;
+    bodvec[1] = x * vx + y * vy + z * vz;
+    bodvec[2] = vy * (-x * xs) + s * (y * (1.0f - vy * vy)) + zs * (-z * vy);
 }
 
-void WorldVectorNorm(f32 *out, f32 *v, f32 x, f32 y, f32 z, f32 s) {
-    f32 vy = v[1];
+void WorldVectorNorm(f32 *uvec, f32 *n, f32 bv0, f32 bv1, f32 bv2, f32 s) {
+    f32 vy = n[1];
     f32 nz;
     f32 vx;
     f32 xs;
@@ -341,25 +341,25 @@ void WorldVectorNorm(f32 *out, f32 *v, f32 x, f32 y, f32 z, f32 s) {
     f32 zs;
 
     if (vy > 0.999999) {
-        out[0] = x;
-        out[1] = y;
-        out[2] = z;
+        uvec[0] = bv0;
+        uvec[1] = bv1;
+        uvec[2] = bv2;
         return;
     }
     if (vy < (-0.999999)) {
-        out[0] = x;
-        out[1] = -y;
-        out[2] = -z;
+        uvec[0] = bv0;
+        uvec[1] = -bv1;
+        uvec[2] = -bv2;
         return;
     }
-    vx = v[0];
-    nz = -z;
-    vz = v[2];
+    vx = n[0];
+    nz = -bv2;
+    vz = n[2];
     xs = vx * s;
     zs = vz * s;
-    out[0] = vy * (nz * xs) + (-x * zs + y * vx);
-    out[1] = y * vy + s * (z * (1.0f - vy * vy));
-    out[2] = zs * (nz * vy) + (x * xs + y * vz);
+    uvec[0] = vy * (nz * xs) + (-bv0 * zs + bv1 * vx);
+    uvec[1] = bv1 * vy + s * (bv2 * (1.0f - vy * vy));
+    uvec[2] = zs * (nz * vy) + (bv0 * xs + bv1 * vz);
 }
 
 
@@ -368,7 +368,7 @@ f32 PointLineDist2D(f32 *, f32 *, f32 *, f32 *);
  * (no frsp after the call; the f64 prototype changes the code); ml_fmath.c
  * defines it returning f64. */
 f32 SlowNormalVector(f32 *);
-f32 LineLineDist3D2D(f32 *a, f32 *b, f32 *out, f32 *c, f32 *d, s32 flag) {
+f32 LineLineDist3D2D(f32 *l1A, f32 *l1B, f32 *col, f32 *l2A, f32 *l2B, s32 onplane) {
     f32 ab[4];
     f32 cd[4];
     f32 dist;
@@ -377,37 +377,37 @@ f32 LineLineDist3D2D(f32 *a, f32 *b, f32 *out, f32 *c, f32 *d, s32 flag) {
     f32 LineLineDist(f32 *L1pt, f32 *L1dir, f32 L1len, f32 *L1isect,
                      f32 *L2pt, f32 *L2dir, f32 L2len);
 
-    ab[0] = b[0] - a[0];
-    ab[1] = b[1] - a[1];
-    ab[2] = b[2] - a[2];
-    cd[0] = d[0] - c[0];
-    cd[1] = d[1] - c[1];
-    cd[2] = d[2] - c[2];
+    ab[0] = l1B[0] - l1A[0];
+    ab[1] = l1B[1] - l1A[1];
+    ab[2] = l1B[2] - l1A[2];
+    cd[0] = l2B[0] - l2A[0];
+    cd[1] = l2B[1] - l2A[1];
+    cd[2] = l2B[2] - l2A[2];
     dist = sqrtf_accurate(ab[0] * ab[0] + ab[2] * ab[2]);
     if (dist < 0.001) {
         f32 y;
-        f32 r = PointLineDist2D(a, c, cd, out);
-        if (flag) {
+        f32 r = PointLineDist2D(l1A, l2A, cd, col);
+        if (onplane) {
             y = 0.0f;
-        } else if (fabsf_inline(a[1]) <= fabsf_inline(b[1])) {
-            y = a[1];
+        } else if (fabsf_inline(l1A[1]) <= fabsf_inline(l1B[1])) {
+            y = l1A[1];
         } else {
-            y = b[1];
+            y = l1B[1];
         }
-        out[1] = 0.0f;
+        col[1] = 0.0f;
         return y * y + r;
     } else {
         f32 tmp[2];
         f32 p[4];
         f32 l1, l2;
-        p[0] = c[0];
-        p[1] = c[1];
-        p[2] = c[2];
+        p[0] = l2A[0];
+        p[1] = l2A[1];
+        p[2] = l2A[2];
         p[1] = 0.0f;
         cd[1] = 0.0f;
         l1 = SlowNormalVector(cd);
         l2 = SlowNormalVector(ab);
-        return LineLineDist(p, cd, l1, out, a, ab, l2);
+        return LineLineDist(p, cd, l1, col, l1A, ab, l2);
     }
 }
 
@@ -614,7 +614,7 @@ f32 LineLineDist(f32 *L1pt, f32 *L1dir, f32 L1len, f32 *L1isect, f32 *L2pt, f32 
     }
     return res;
 }
-f32 PointLineDist2D(f32 *a, f32 *b, f32 *dir, f32 *out) {
+f32 PointLineDist2D(f32 *pt, f32 *lA, f32 *dA, f32 *col) {
     f32 d[3];
     f32 n[3];
     f32 len;
@@ -622,38 +622,38 @@ f32 PointLineDist2D(f32 *a, f32 *b, f32 *dir, f32 *out) {
     f32 t;
     f32 e[3];
 
-    len = sqrtf_accurate(dir[0] * dir[0] + dir[2] * dir[2]);
+    len = sqrtf_accurate(dA[0] * dA[0] + dA[2] * dA[2]);
     if (0.0 == len) {
-        d[0] = b[0] - a[0];
-        d[2] = b[2] - a[2];
-        out[0] = b[0];
-        out[1] = b[1];
-        out[2] = b[2];
+        d[0] = lA[0] - pt[0];
+        d[2] = lA[2] - pt[2];
+        col[0] = lA[0];
+        col[1] = lA[1];
+        col[2] = lA[2];
         return d[0] * d[0] + d[2] * d[2];
     }
     inv = 1.0 / len;
-    n[0] = dir[0] * inv;
-    n[1] = dir[1] * inv;
-    n[2] = dir[2] * inv;
-    d[0] = a[0] - b[0];
-    d[1] = a[1] - b[1];
-    d[2] = a[2] - b[2];
+    n[0] = dA[0] * inv;
+    n[1] = dA[1] * inv;
+    n[2] = dA[2] * inv;
+    d[0] = pt[0] - lA[0];
+    d[1] = pt[1] - lA[1];
+    d[2] = pt[2] - lA[2];
     t = d[0] * n[0] + d[2] * n[2];
     if (t < 0.0f) {
-        out[0] = b[0];
-        out[1] = b[1];
-        out[2] = b[2];
+        col[0] = lA[0];
+        col[1] = lA[1];
+        col[2] = lA[2];
     } else if (t >= len) {
-        out[0] = dir[0] + b[0];
-        out[1] = dir[1] + b[1];
-        out[2] = dir[2] + b[2];
+        col[0] = dA[0] + lA[0];
+        col[1] = dA[1] + lA[1];
+        col[2] = dA[2] + lA[2];
     } else {
-        out[0] = n[0] * t + b[0];
-        out[1] = n[1] * t + b[1];
-        out[2] = n[2] * t + b[2];
+        col[0] = n[0] * t + lA[0];
+        col[1] = n[1] * t + lA[1];
+        col[2] = n[2] * t + lA[2];
     }
-    e[0] = a[0] - out[0];
-    e[2] = a[2] - out[2];
+    e[0] = pt[0] - col[0];
+    e[2] = pt[2] - col[2];
     return e[0] * e[0] + e[2] * e[2];
 }
 

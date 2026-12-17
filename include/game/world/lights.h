@@ -24,9 +24,9 @@ extern const f64 sAmbientBrightenStep;
 extern const f64 sAmbientDarkenStep;
 extern const f64 sAmbientMaximum;
 
-void DoLighting(s32 flag);
-void InitLighting(s32 flag);
-void SetAmbientSpecial(f32 time, f32 value);
+void DoLighting(s32 init);
+void InitLighting(s32 inworld);
+void SetAmbientSpecial(f32 dtime, f32 value);
 
 #ifdef __cplusplus
 }

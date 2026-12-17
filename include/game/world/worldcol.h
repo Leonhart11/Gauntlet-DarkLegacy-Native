@@ -63,14 +63,14 @@ extern FloorCollisionResult gFloorCollisionResult;
 extern FloorCollisionResult wall_col;
 extern u8 water_col[0x78];
 
-BOOL CameraCollide(void* from, void* to);
-s32 SlideAlongWall(f32 *pos, f32 *vel, f32 *point, f32 *normal, f32 dist);
-s32 FastWallCollide(f32* a, f32* b, f32* out, s32 mode);
-f32 FloorPos(f32* pos, s32 mode, f32 def, f32 radius);
+BOOL CameraCollide(void* startp, void* endp);
+s32 SlideAlongWall(f32 *ppos, f32 *dpos, f32 *colp, f32 *wallnorm, f32 rad);
+s32 FastWallCollide(f32* startp, f32* endp, f32* collp, s32 nocol);
+f32 FloorPos(f32* pos, s32 nocol, f32 defy, f32 rad);
 s32 ExitCollisionEarly(void);
-s32 NextGrid(s32* colp, s32* rowp, f32 a, f32 b, f32 c, f32 d);
-void CreateMat3Norm(f32 s, f32* m, f32* v);
-f32 PointLineColl(f32 *pos, f32 *a, f32 *b, f32 *out);
+s32 NextGrid(s32* gridx, s32* gridz, f32 dx, f32 dz, f32 slope, f32 rad);
+void CreateMat3Norm(f32 s, f32* m, f32* n);
+f32 PointLineColl(f32 *pt, f32 *linea, f32 *lineb, f32 *colpt);
 u32 WorldCollide(f32 radius, void* from, void* to, f32* result, s32 flags, s32 mode);
 
 /* Surface probes: each returns the surface hit (NULL for none) and fills the
@@ -78,11 +78,11 @@ u32 WorldCollide(f32 radius, void* from, void* to, f32* result, s32 flags, s32 m
  * first, PlayerWallCollide last; moving it (definition and all callers) leaves
  * main.dol unchanged for each of the three, so the order is not evidence. */
 struct worldobj* FloorCollide(f32* point, FloorCollisionResult* obj, s32 flag, s32 mode, f32 radius, f32 dy1, f32 dy2);
-struct worldobj* PlayerWallCollide(f32* from, f32* to, f32* out, f32 radius);
-struct worldobj* EnemyWallCollide(f32 radius, f32* from, f32* to, f32* out);
-struct worldobj* WeaponWallCollide(f32 radius, f32* from, f32* to, f32* out);
-void WorldObjCollide(f32 radius, struct worldobj* obj, s32 count, s16* indices, f32* mtx);
-f32 CTriListCollide(f32 radius, s32 base, s32 count, struct coltri** outTri, s16* indices, f32* outPos, s32 layerLo, s32 layerHi, s32 noFilter);
+struct worldobj* PlayerWallCollide(f32* startp, f32* endp, f32* collp, f32 rad);
+struct worldobj* EnemyWallCollide(f32 rad, f32* startp, f32* endp, f32* collp);
+struct worldobj* WeaponWallCollide(f32 rad, f32* startp, f32* endp, f32* collp);
+void WorldObjCollide(f32 rad, struct worldobj* wobj, s32 ntris, s16* trilist, f32* tmat);
+f32 CTriListCollide(f32 rad, s32 ctriidx, s32 ntris, struct coltri** coltri, s16* trilist, f32* colpos, s32 tcolminy, s32 tcolmaxy, s32 ignorenorm);
 
 /* Left out, used only by worldcol.c through its local views: col_tri, col_obj,
  * cam_col and col_pos. */

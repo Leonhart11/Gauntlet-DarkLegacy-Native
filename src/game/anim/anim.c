@@ -12,7 +12,7 @@
 #include "game/anim/atree.h"
 
 f32 AnimTimeScale; /* Xbox ANIM.OBJ */
-s32 InitAnim(f32 time, animinfo* info, s32 seq, s32 frame, s32 active);
+s32 InitAnim(f32 transtime, animinfo* info, s32 seq, s32 transframe, s32 active);
 f32 floorf(f32 x);                     /* 0x800EAA1C */
 f32 fabsf(f32 x);
 s32 CalcAnimInfo(animinfo* info);
@@ -85,9 +85,9 @@ int* SetupAnimHeader(int* hdr, int* dst)
     return dst;
 }
 
-s32 AnimDone(animinfo* anim)
+s32 AnimDone(animinfo* info)
 {
-    if ((anim->stage & 0xFF) != 0) {
+    if ((info->stage & 0xFF) != 0) {
         return 1;
     }
     return 0;
@@ -98,7 +98,7 @@ s32 AnimDone(animinfo* anim)
  * else always). Returns a mask: 1 restarted, 2 restarted and the sequence had
  * ended, 4 ended and (repeating or seq unchanged), 8 restarted from a sequence
  * whose fixpos bit 0 is set. */
-u32 AnimateTree(f32 time, animinfo* info, s32 seq, s32 frame, s32 mode)
+u32 AnimateTree(f32 time, animinfo* info, s32 nextseq, s32 frame, s32 interrupt)
 {
     s32 result = 0;
     s32 restart = 0;
@@ -115,9 +115,9 @@ u32 AnimateTree(f32 time, animinfo* info, s32 seq, s32 frame, s32 mode)
     curseq = info->animseq;
     done = ((info->stage & 0xFF) == 0xFF) ? 1 : 0;
     rep = info->repeat;
-    switch (mode) {
+    switch (interrupt) {
     case 0:
-        if (done && seq != curseq) {
+        if (done && nextseq != curseq) {
             restart = 1;
         }
         break;
@@ -127,7 +127,7 @@ u32 AnimateTree(f32 time, animinfo* info, s32 seq, s32 frame, s32 mode)
         }
         break;
     case 2:
-        if (done || seq != curseq) {
+        if (done || nextseq != curseq) {
             restart = 1;
         }
         break;
@@ -143,8 +143,8 @@ u32 AnimateTree(f32 time, animinfo* info, s32 seq, s32 frame, s32 mode)
             (f64)info->starttime < (f64)info->atime - 0.0333333333) {
             info->starttime = (f32)((f64)info->atime - 0.0333333333);
         }
-        if ((initret = InitAnim(time, info, seq, frame, 1)) <= 0) {
-            FatalErrorf("Init Anim Failed: %d NEXT: %d MAX: %d", initret, seq, info->numseqs);
+        if ((initret = InitAnim(time, info, nextseq, frame, 1)) <= 0) {
+            FatalErrorf("Init Anim Failed: %d NEXT: %d MAX: %d", initret, nextseq, info->numseqs);
         }
         if ((info->seqheader[curseq].fixpos & 1) != 0) {
             result |= 8;
@@ -157,14 +157,14 @@ u32 AnimateTree(f32 time, animinfo* info, s32 seq, s32 frame, s32 mode)
     if (result != 0 && (done || (info->stage & 0xFF) == 0xFF)) {
         result |= 2;
     }
-    if ((rep != 0 || seq == curseq) && done) {
+    if ((rep != 0 || nextseq == curseq) && done) {
         result |= 4;
     }
     return result;
 }
 /* InitAnim @0x8000ED70 -- start playback of sequence `seq` on `info`, seeding
  * scale, frame, start/trans times.  Returns 0 if the tree has no sequences. */
-s32 InitAnim(f32 time, animinfo* info, s32 seq, s32 frame, s32 active)
+s32 InitAnim(f32 transtime, animinfo* info, s32 seq, s32 transframe, s32 active)
 {
     struct atreeseq* s;
     s16 nf;
@@ -189,16 +189,16 @@ s32 InitAnim(f32 time, animinfo* info, s32 seq, s32 frame, s32 active)
     } else {
         info->seqscale = info->animscale;
     }
-    if (frame > nf) {
-        frame = 0;
+    if (transframe > nf) {
+        transframe = 0;
     }
     sc = info->seqscale * AnimTimeScale;
-    info->frame = (f32)frame;
-    if (time) {
+    info->frame = (f32)transframe;
+    if (transtime) {
         info->starttime =
             (f32)((f64)-(info->frame * sc - info->atime) - 0.0333333333);
         info->transtime =
-            (f32)((f64)(info->atime + time) - 0.0333333333);
+            (f32)((f64)(info->atime + transtime) - 0.0333333333);
     } else {
         info->starttime = -(info->frame * sc - info->atime);
         info->transtime = 0.0f;
@@ -416,20 +416,20 @@ u32 DoAnimation(int* node, animinfo* info, f32* outmtx, s32* outrot,
 /* CalcAnimation @0x8000F534 -- evaluate the node's pose, blend its three
  * channels toward the stored pose by transfrac, then mirror it when the
  * animinfo's flags bit 0 is set. */
-s32 CalcAnimation(register u8* mtx, register u8* pose, u32* p3,
-                  register animinfo* info, u32 p5, s32 p6)
+s32 CalcAnimation(register u8* data, register u8* tdata, u32* anim,
+                  register animinfo* info, u32 type, s32 count)
 {
     s32 ok;
-    register u8* poseLocal = pose;
-    register u8* pyrMtx = mtx + 48;
-    register f32* pyr = (f32*)(pose + 16);
-    register u8* xyzMtx = mtx + 96;
-    register f32* xyz = (f32*)(pose + 32);
-    register u8* xyzMtx2 = mtx + 144;
+    register u8* poseLocal = tdata;
+    register u8* pyrMtx = data + 48;
+    register f32* pyr = (f32*)(tdata + 16);
+    register u8* xyzMtx = data + 96;
+    register f32* xyz = (f32*)(tdata + 32);
+    register u8* xyzMtx2 = data + 144;
     f32 tf;
 
     tf = info->transfrac;
-    ok = GetAnimAngXYZVal(info->frame, (animdata*)mtx, (f32*)pose, p3, p5, p6,
+    ok = GetAnimAngXYZVal(info->frame, (animdata*)data, (f32*)tdata, anim, type, count,
                           info->numframes);
     if (ok != 0) {
         if (0.0 != (f64)tf) {

@@ -31,10 +31,10 @@
 
 
 enemy_action_type DoEnemyAction(Enemy* enemy);
-void DoPlayerAction(Player* pl);
+void DoPlayerAction(Player* pp);
 s32 PlayerAttackType(s32 seq);
 void InitActions(atree* tree, ACTIONANIM* defs, char** names);
-void RequestEnemyAction(Enemy* e, s32 action);
+void RequestEnemyAction(Enemy* ep, s32 act);
 /* 0x80126C68 / 0x80126EC0  action-name tables (player, enemy), indexed by
  * action number and passed to InitActions. They open this file's .data; their
  * literals open its .rodata (0x801152C0) and .sdata2 (0x803487C0, names of up
@@ -77,16 +77,16 @@ s32 e_actpri[33] = {
     300, 300, 300, 300, 300, 150, 400, 450, 460, 900, 999,
 };
 
-enemy_action_type DoEnemyAction(Enemy *obj) {
+enemy_action_type DoEnemyAction(Enemy *ep) {
     s32 mode = 2;
     s32 flag = 1;
-    atree *model = &obj->atree;
+    atree *model = &ep->atree;
     animinfo *info = &model->animinfo;
-    ACTIONANIM *anims = obj->actionlist;
+    ACTIONANIM *anims = ep->actionlist;
     s32 sel;
-    int next = obj->daction;
+    int next = ep->daction;
     s32 anim = next;
-    s32 state = obj->action;
+    s32 state = ep->action;
     s32 res;
     s32 file;
     f32 whole;
@@ -102,7 +102,7 @@ enemy_action_type DoEnemyAction(Enemy *obj) {
     case 1:
         mode = 0;
         flag = 0;
-        if (obj->type == 1 || obj->type == 4 || obj->type == 10 || obj->type == 7) {
+        if (ep->type == 1 || ep->type == 4 || ep->type == 10 || ep->type == 7) {
             if (anims[3].animidx >= 0) {
                 anim = 3;
             } else {
@@ -111,7 +111,7 @@ enemy_action_type DoEnemyAction(Enemy *obj) {
         }
         break;
     case 0:
-        if (obj->type == 0x1D) {
+        if (ep->type == 0x1D) {
             if (next >= 0x1C) {
                 mode = 2;
             } else {
@@ -119,7 +119,7 @@ enemy_action_type DoEnemyAction(Enemy *obj) {
             }
             flag = 0;
         }
-        if (obj->type == 0x1B) {
+        if (ep->type == 0x1B) {
             mode = 2;
         } else if (next == 3 && anims[9].animidx >= 0) {
             anim = 9;
@@ -171,7 +171,7 @@ enemy_action_type DoEnemyAction(Enemy *obj) {
     case 5:
     case 6:
     case 7:
-        if (obj->type == 0x1D && next == 0) {
+        if (ep->type == 0x1D && next == 0) {
             mode = 0;
             flag = 0;
             anim = 0;
@@ -282,7 +282,7 @@ enemy_action_type DoEnemyAction(Enemy *obj) {
         }
         break;
     case 19:
-        if (next == 0 && obj->coll_pnum >= 0) {
+        if (next == 0 && ep->coll_pnum >= 0) {
             anim = 12;
         }
         break;
@@ -296,7 +296,7 @@ enemy_action_type DoEnemyAction(Enemy *obj) {
         }
         break;
     case 21:
-        if (next == 0 && obj->coll_pnum >= 0) {
+        if (next == 0 && ep->coll_pnum >= 0) {
             anim = 12;
         }
         break;
@@ -414,36 +414,36 @@ enemy_action_type DoEnemyAction(Enemy *obj) {
         case 18:
         case 20:
             if (anim == 13 || anim == 15 || anim == 19 || anim == 21) {
-                obj->attack_flag |= 1;
+                ep->attack_flag |= 1;
             }
             break;
         case 16:
             if (anim == 17) {
-                obj->attack_flag |= 2;
+                ep->attack_flag |= 2;
             }
             break;
         case 24:
         case 25:
             if (anim == 26) {
-                obj->attack_flag |= 0x10;
+                ep->attack_flag |= 0x10;
             }
             break;
         case 22:
             if (anim == 23) {
-                obj->attack_flag |= 0x10;
+                ep->attack_flag |= 0x10;
             }
             break;
         }
         switch (anim) {
         case 12:
         case 14:
-            if (obj->type == 0x1B) {
-                SfxSetParent(StartEnemyAtkFX(NULL, 0), obj->objgrp.node);
+            if (ep->type == 0x1B) {
+                SfxSetParent(StartEnemyAtkFX(NULL, 0), ep->objgrp.node);
             }
             break;
         case 16:
-            if (obj->type == 0x1B) {
-                SfxSetParent(StartEnemyAtkFX(NULL, 1), obj->objgrp.node);
+            if (ep->type == 0x1B) {
+                SfxSetParent(StartEnemyAtkFX(NULL, 1), ep->objgrp.node);
             }
             break;
         case 13:
@@ -453,8 +453,8 @@ enemy_action_type DoEnemyAction(Enemy *obj) {
         case 32:
             break;
         default:
-            if (obj->type == 0x1B) {
-                SfxDeleteParented(obj->objgrp.node, 0, -1);
+            if (ep->type == 0x1B) {
+                SfxDeleteParented(ep->objgrp.node, 0, -1);
             }
             break;
         }
@@ -462,17 +462,17 @@ enemy_action_type DoEnemyAction(Enemy *obj) {
     if (res != 0) {
         whole = time = 0.0f;
         if (anim >= 24 && anim <= 26) {
-            time = obj->idle_time * gCurLevel->ene_mrate + obj->idle_frac;
+            time = ep->idle_time * gCurLevel->ene_mrate + ep->idle_frac;
         }
         if (time > 0.0) {
             while (time > 1.0) {
                 whole += 1.0;
                 time -= 1.0;
             }
-            obj->idle_frac = time;
-            obj->idle_secs = whole;
-            if (obj->idle_secs >= 1.0) {
-                obj->idle_secs += 0.0333333333 * info->numframes;
+            ep->idle_frac = time;
+            ep->idle_secs = whole;
+            if (ep->idle_secs >= 1.0) {
+                ep->idle_secs += 0.0333333333 * info->numframes;
             }
         }
         return anim;
@@ -484,36 +484,36 @@ enemy_action_type DoEnemyAction(Enemy *obj) {
  * PlayerAttackType of both), drives the atree animation (DoAnimateTree), sets
  * display-tree flags (MBTreeClearFlags / MBTreeSetFlags), and draws the anim
  * debug overlay. */
-void DoPlayerAction(Player* pl)
+void DoPlayerAction(Player* pp)
 {
     int frame;
     s32 atkD;
     /* &pl->atree.animinfo; written with the field, the registers change */
-    animinfo* atree = (animinfo*)((u8*)pl + 0x80);
+    animinfo* atree = (animinfo*)((u8*)pp + 0x80);
     char** action_names = PActionDesc;
     s32 next;
     s32 seq;
     s32 didt;
-    void* node = &pl->atree;
+    void* node = &pp->atree;
     f32 speed;
     s32 mode;
     s32 combo;
     s32 adv;
-    f32* pf = (f32*)pl;
-    s32* p = (s32*)pl;
+    f32* pf = (f32*)pp;
+    s32* p = (s32*)pp;
     s32 atkNext;
     s32 dance;
     s32 atkCur;
     /* InitActions fills these same 8-byte records for both player and enemy maps. */
-    ACTIONANIM* defs = (ACTIONANIM*)pl->actionlist;
+    ACTIONANIM* defs = (ACTIONANIM*)pp->actionlist;
     int act;
     s32 d;
     s32 rpt = 0;
     s32 flags;
     s32 cur;
 
-    next = pl->daction;
-    cur = pl->action;
+    next = pp->daction;
+    cur = pp->action;
     act = next;
     atree->flags |= 2;
     atkNext = PlayerAttackType(act);
@@ -539,9 +539,9 @@ void DoPlayerAction(Player* pl)
         mode = 2;
     }
     if ((atkD < 2 || atkD > 6) && atkD != 8) {
-        pl->attack_count = 0;
+        pp->attack_count = 0;
     }
-    pl->weap_trail_flag = 0;
+    pp->weap_trail_flag = 0;
     dance = 0;
     switch (d) {
     case P_ACTION_INIT:
@@ -550,13 +550,13 @@ void DoPlayerAction(Player* pl)
     case P_READY:
         didt = 1;
         mode = 2;
-        if (next == P_READY && pl->quest_state == 0) {
+        if (next == P_READY && pp->quest_state == 0) {
             s32 hi = (AuxLevels & 0x10) ? 0xB4 : 0x708;
             s32 lo = (AuxLevels & 0x10) ? 0x3C : 600;
-            if (pl->timer_idle1 > hi) {
+            if (pp->timer_idle1 > hi) {
                 act = P_IDLE1;
                 mode = 1;
-            } else if (pl->timer_idle2 > lo) {
+            } else if (pp->timer_idle2 > lo) {
                 act = P_IDLE2;
                 mode = 1;
             }
@@ -659,11 +659,11 @@ void DoPlayerAction(Player* pl)
         if (next == P_STRAFE_ATKB) {
             act = P_STRAFE_ATKB2;
         }
-        if (pl->weaphold_node != 0 && (pl->char_type & 3) != 2 && pl->char_type != 3) {
+        if (pp->weaphold_node != 0 && (pp->char_type & 3) != 2 && pp->char_type != 3) {
             if (atree->frame < 2.0f) {
-                MBTreeSetFlags(pl->weaphold_node, 2, 0);
+                MBTreeSetFlags(pp->weaphold_node, 2, 0);
             } else {
-                MBTreeClearFlags(pl->weaphold_node, 2, 0);
+                MBTreeClearFlags(pp->weaphold_node, 2, 0);
             }
         }
         break;
@@ -675,11 +675,11 @@ void DoPlayerAction(Player* pl)
         if (next == P_STRAFE_ATKB) {
             act = P_STRAFE_ATKB;
         }
-        if (pl->weaphold_node != 0 && (pl->char_type & 3) != 2 && pl->char_type != 3) {
+        if (pp->weaphold_node != 0 && (pp->char_type & 3) != 2 && pp->char_type != 3) {
             if (atree->frame < 2.0f) {
-                MBTreeSetFlags(pl->weaphold_node, 2, 0);
+                MBTreeSetFlags(pp->weaphold_node, 2, 0);
             } else {
-                MBTreeClearFlags(pl->weaphold_node, 2, 0);
+                MBTreeClearFlags(pp->weaphold_node, 2, 0);
             }
         }
         break;
@@ -691,11 +691,11 @@ void DoPlayerAction(Player* pl)
         if (next == P_STRAFE_ATKR) {
             act = P_STRAFE_ATKR2;
         }
-        if (pl->weaphold_node != 0 && (pl->char_type & 3) != 2 && pl->char_type != 3) {
+        if (pp->weaphold_node != 0 && (pp->char_type & 3) != 2 && pp->char_type != 3) {
             if (atree->frame < 2.0f) {
-                MBTreeSetFlags(pl->weaphold_node, 2, 0);
+                MBTreeSetFlags(pp->weaphold_node, 2, 0);
             } else {
-                MBTreeClearFlags(pl->weaphold_node, 2, 0);
+                MBTreeClearFlags(pp->weaphold_node, 2, 0);
             }
         }
         break;
@@ -707,11 +707,11 @@ void DoPlayerAction(Player* pl)
         if (next == P_STRAFE_ATKR) {
             act = P_STRAFE_ATKR;
         }
-        if (pl->weaphold_node != 0 && (pl->char_type & 3) != 2 && pl->char_type != 3) {
+        if (pp->weaphold_node != 0 && (pp->char_type & 3) != 2 && pp->char_type != 3) {
             if (atree->frame < 2.0f) {
-                MBTreeSetFlags(pl->weaphold_node, 2, 0);
+                MBTreeSetFlags(pp->weaphold_node, 2, 0);
             } else {
-                MBTreeClearFlags(pl->weaphold_node, 2, 0);
+                MBTreeClearFlags(pp->weaphold_node, 2, 0);
             }
         }
         break;
@@ -771,7 +771,7 @@ void DoPlayerAction(Player* pl)
         }
         break;
     case P_ATTACK_SLOW1:
-        pl->weap_trail_flag = 1;
+        pp->weap_trail_flag = 1;
         act = P_ATTACK_SLOW1_R;
         break;
     case P_ATTACK_SLOW1_R:
@@ -782,8 +782,8 @@ void DoPlayerAction(Player* pl)
     case P_ATTACK_QUICK:
     case P_ATTACK_QUICK2:
     case P_ATTACK_QUICK3:
-        flags = pl->attack_btn_hit;
-        if ((flags & 0x400U) != 0 && (combo = pl->attack_count) != 0) {
+        flags = pp->attack_btn_hit;
+        if ((flags & 0x400U) != 0 && (combo = pp->attack_count) != 0) {
             if (combo == 1) {
                 act = P_ATTACK_PWRA_CLOSE;
             } else if (combo == 2) {
@@ -791,10 +791,10 @@ void DoPlayerAction(Player* pl)
             } else {
                 act = P_ATTACK_360;
             }
-        } else if (flags != 0 || pl->attack_btn_held != 0) {
-            if ((pl->coll_flags & 8U) != 0) {
+        } else if (flags != 0 || pp->attack_btn_held != 0) {
+            if ((pp->coll_flags & 8U) != 0) {
                 act = cur == P_ATTACK_QUICK2 ? P_ATTACK_QUICK2_R : P_ATTACK_QUICK3_R;
-            } else if ((pl->coll_flags & 4U) != 0) {
+            } else if ((pp->coll_flags & 4U) != 0) {
                 act = cur == P_ATTACK_QUICK2 ? P_ATTACK_STEP3 : P_ATTACK_STEP2;
             } else {
                 act = cur == P_ATTACK_QUICK2 ? P_ATTACK_QUICK3 : P_ATTACK_QUICK2;
@@ -805,8 +805,8 @@ void DoPlayerAction(Player* pl)
         break;
     case P_ATTACK_QUICK2_R:
     case P_ATTACK_QUICK3_R:
-        flags = pl->attack_btn_hit;
-        if ((flags & 0x400U) != 0 && (combo = pl->attack_count) != 0) {
+        flags = pp->attack_btn_hit;
+        if ((flags & 0x400U) != 0 && (combo = pp->attack_count) != 0) {
             if (combo == 1) {
                 act = P_ATTACK_PWRA_CLOSE;
             } else if (combo == 2) {
@@ -815,7 +815,7 @@ void DoPlayerAction(Player* pl)
                 act = P_ATTACK_360;
             }
         } else if (flags != 0 && atree->frame <= 2.0 &&
-                   (pl->coll_flags & 1U) != 0) {
+                   (pp->coll_flags & 1U) != 0) {
             act = cur == P_ATTACK_QUICK2_R ? P_ATTACK_QUICK3 : P_ATTACK_QUICK2;
             mode = 2;
         }
@@ -826,8 +826,8 @@ void DoPlayerAction(Player* pl)
     case P_ATTACK_STEP:
     case P_ATTACK_STEP2:
     case P_ATTACK_STEP3:
-        flags = pl->attack_btn_hit;
-        if ((flags & 0x400U) != 0 && (combo = pl->attack_count) != 0) {
+        flags = pp->attack_btn_hit;
+        if ((flags & 0x400U) != 0 && (combo = pp->attack_count) != 0) {
             if (combo == 1) {
                 act = P_ATTACK_PWRA_CLOSE;
             } else if (combo == 2) {
@@ -835,10 +835,10 @@ void DoPlayerAction(Player* pl)
             } else {
                 act = P_ATTACK_360;
             }
-        } else if (flags != 0 || pl->attack_btn_held != 0) {
-            if ((pl->coll_flags & 8U) != 0) {
+        } else if (flags != 0 || pp->attack_btn_held != 0) {
+            if ((pp->coll_flags & 8U) != 0) {
                 act = cur == P_ATTACK_STEP2 ? P_ATTACK_STEP2_R : P_ATTACK_STEP3_R;
-            } else if ((pl->coll_flags & 4U) != 0) {
+            } else if ((pp->coll_flags & 4U) != 0) {
                 act = cur == P_ATTACK_STEP2 ? P_ATTACK_STEP3 : P_ATTACK_STEP2;
             } else {
                 act = cur == P_ATTACK_STEP2 ? P_ATTACK_QUICK3 : P_ATTACK_QUICK2;
@@ -849,7 +849,7 @@ void DoPlayerAction(Player* pl)
         break;
     case P_ATTACK_STEP2_R:
     case P_ATTACK_STEP3_R:
-        if ((pl->attack_btn_hit & 0x400U) != 0 && (combo = pl->attack_count) != 0) {
+        if ((pp->attack_btn_hit & 0x400U) != 0 && (combo = pp->attack_count) != 0) {
             if (combo == 1) {
                 act = P_ATTACK_PWRA_CLOSE;
             } else if (combo == 2) {
@@ -906,8 +906,8 @@ void DoPlayerAction(Player* pl)
         }
         break;
     case P_ATTACK_360:
-        pl->weap_trail_flag = 1;
-        if ((pl->attack_btn_hit & 0x400U) != 0 && pl->attack_count != 0) {
+        pp->weap_trail_flag = 1;
+        if ((pp->attack_btn_hit & 0x400U) != 0 && pp->attack_count != 0) {
             act = P_ATTACK_PWRA_MED;
         } else {
             act = P_ATTACK_360_R;
@@ -931,7 +931,7 @@ void DoPlayerAction(Player* pl)
         act = P_ATTACK_PWRA_CLOSE_R;
         break;
     case P_ATTACK_PWRA_MED:
-        pl->weap_trail_flag = 1;
+        pp->weap_trail_flag = 1;
         if (rpt < 2) {
             mode = 0;
         }
@@ -1020,14 +1020,14 @@ void DoPlayerAction(Player* pl)
         }
         break;
     case P_ATTACK_KICK:
-        if ((pl->attack_btn_hit & 0x400U) != 0 && pl->attack_count != 0) {
+        if ((pp->attack_btn_hit & 0x400U) != 0 && pp->attack_count != 0) {
             act = P_ATTACK_PWRA_LOW;
         } else {
             act = P_ATTACK_KICK_R;
         }
         break;
     case P_ATTACK_KICK_R:
-        if ((pl->attack_btn_hit & 0x400U) != 0 && pl->attack_count != 0) {
+        if ((pp->attack_btn_hit & 0x400U) != 0 && pp->attack_count != 0) {
             act = P_ATTACK_PWRA_LOW;
         } else {
             if (atkNext == 1) {
@@ -1127,7 +1127,7 @@ void DoPlayerAction(Player* pl)
         if (next == P_THROW_MAGIC) {
             act = P_THROW_MAGIC;
             mode = 2;
-        } else if ((pl->start_magic & 4) == 0) {
+        } else if ((pp->start_magic & 4) == 0) {
             act = P_THROW_MAGIC;
             mode = 0;
         } else {
@@ -1243,11 +1243,11 @@ void DoPlayerAction(Player* pl)
     /* direction / follow-up refinement of the chosen action */
     switch (act) {
     case P_READY:
-        if ((pl->shield_flags & 0x620000U) != 0) {
+        if ((pp->shield_flags & 0x620000U) != 0) {
             act = P_SHIELD_READY;
         }
         if (cur != P_READY && (cur < P_ATTACK_PWRB || cur > P_COMBO_JES) && cur != P_HIT_REACT &&
-            (u32)(cur - P_SPIKE_HIT) > 1 && (pl->char_type != 3 || cur != P_ATTACK_QUICK2_R)) {
+            (u32)(cur - P_SPIKE_HIT) > 1 && (pp->char_type != 3 || cur != P_ATTACK_QUICK2_R)) {
             speed = 0.066667f;
         }
         break;
@@ -1255,7 +1255,7 @@ void DoPlayerAction(Player* pl)
     case P_WALK2:
     case P_RUN:
     case P_RUN2:
-        if ((pl->shield_flags & 0x620000U) != 0) {
+        if ((pp->shield_flags & 0x620000U) != 0) {
             act = P_SHIELD_RUN;
             if (cur == P_SHIELD_RUN) {
                 mode = 0;
@@ -1265,7 +1265,7 @@ void DoPlayerAction(Player* pl)
         break;
     case P_ATTACK_QUICK:
     case P_ATTACK_QUICK3: {
-        f32 ang = pl->melee_yaw;
+        f32 ang = pp->melee_yaw;
         if (ang > 2.3561944905) {
             act = P_ATTACK_180;
         } else if (ang < -2.3561944905) {
@@ -1278,7 +1278,7 @@ void DoPlayerAction(Player* pl)
         break;
     }
     case P_ATTACK_QUICK2: {
-        f32 ang = pl->melee_yaw;
+        f32 ang = pp->melee_yaw;
         if (ang > 2.3561944905) {
             act = P_ATTACK_1802;
         } else if (ang < -2.3561944905) {
@@ -1313,7 +1313,7 @@ void DoPlayerAction(Player* pl)
         }
         /* fallthrough */
     case P_ATTACK_STEP3: {
-        f32 ang = pl->melee_yaw;
+        f32 ang = pp->melee_yaw;
         if (ang > 2.3561944905) {
             act = P_ATTACK_180;
         } else if (ang < -2.3561944905) {
@@ -1326,7 +1326,7 @@ void DoPlayerAction(Player* pl)
         break;
     }
     case P_ATTACK_STEP2: {
-        f32 ang = pl->melee_yaw;
+        f32 ang = pp->melee_yaw;
         if (ang > 2.3561944905) {
             act = P_ATTACK_1802;
         } else if (ang < -2.3561944905) {
@@ -1339,7 +1339,7 @@ void DoPlayerAction(Player* pl)
         break;
     }
     case P_ATTACK_PWRA_CLOSE:
-        if ((pl->coll_flags & 2U) != 0) {
+        if ((pp->coll_flags & 2U) != 0) {
             act = P_ATTACK_PWRA_LOW;
         }
         break;
@@ -1370,23 +1370,23 @@ void DoPlayerAction(Player* pl)
     }
 
     /* per-action animation speed */
-    if ((pl->hud_flags & 0xD0) != 0 || atkNext >= 0xB ||
+    if ((pp->hud_flags & 0xD0) != 0 || atkNext >= 0xB ||
         atkNext == 1) {
         atree->animscale = 1.0f;
     } else if ((act >= P_COMBO_ACTIVE1 && act <= P_COMBO_ACTIVE3) ||
                (act >= P_COMBO_WAR1 && act <= P_COMBO_JES)) {
         atree->animscale = 1.0f;
-    } else if ((pl->damagetype & 0x8000U) != 0 && act >= P_KNOCKBACK) {
+    } else if ((pp->damagetype & 0x8000U) != 0 && act >= P_KNOCKBACK) {
         atree->animscale = 2.0f;
-    } else if ((pl->atts_damagetype & 0x20000000U) != 0 &&
+    } else if ((pp->atts_damagetype & 0x20000000U) != 0 &&
                (u32)(atkNext - 9) <= 1) {
         atree->animscale = 0.75f;
     } else if (act == P_DEFEND2) {
-        atree->animscale = (f32)(0.2 * pl->stat_armor);
+        atree->animscale = (f32)(0.2 * pp->stat_armor);
         if (atree->animscale < 0.25) {
             atree->animscale = 0.25f;
         }
-    } else if ((pl->flags & 0x10000U) != 0) {
+    } else if ((pp->flags & 0x10000U) != 0) {
         atree->animscale = 0.75f;
     } else {
         atree->animscale = 1.0f;
@@ -1398,19 +1398,19 @@ void DoPlayerAction(Player* pl)
     } else {
         seq = PlayerAttackType(cur);
     }
-    pl->attack_type = seq;
+    pp->attack_type = seq;
 
     if (adv != 0) {
-        pl->combo_cd = -1.0f;
+        pp->combo_cd = -1.0f;
         switch (cur) {
         case P_IDLE1:
-            pl->timer_idle1 = 0;
-            pl->timer_idle2 = 1;
+            pp->timer_idle1 = 0;
+            pp->timer_idle2 = 1;
             break;
         case P_IDLE2_LOOP:
             if (act != P_IDLE2_LOOP) {
-                pl->timer_idle1 = 0;
-                pl->timer_idle2 = 0;
+                pp->timer_idle1 = 0;
+                pp->timer_idle2 = 0;
             }
             break;
         case P_ATTACK_QUICK:
@@ -1427,7 +1427,7 @@ void DoPlayerAction(Player* pl)
         case P_ATTACK_360:
         case P_ATTACK_LOW:
         case P_ATTACK_LOW2:
-            pl->act_bits |= 2;
+            pp->act_bits |= 2;
             break;
         case P_ATTACK_SLOW1:
         case P_ATTACK_STEP:
@@ -1435,23 +1435,23 @@ void DoPlayerAction(Player* pl)
         case P_ATTACK_STEP3:
         case P_ATTACK_Q3TOSTEP1:
         case P_ATTACK_WALK2:
-            pl->act_bits |= 4;
+            pp->act_bits |= 4;
             break;
         case P_ATTACK_KICK:
-            pl->act_bits |= 8;
+            pp->act_bits |= 8;
             break;
         case P_ATTACK_PWRA_LOW:
-            pl->act_bits |= 0x10;
+            pp->act_bits |= 0x10;
             break;
         case P_ATTACK_PWRA_CLOSE:
         case P_ATTACK_PWRA_MED:
-            if (pl->char_type != 6) {
-                pl->act_bits |= 0x10;
+            if (pp->char_type != 6) {
+                pp->act_bits |= 0x10;
             }
             break;
         case P_ATTACK_PWRA_THROW:
-            if (pl->char_type != 6 || pl->quest_state >= 2) {
-                pl->act_bits |= 0x1000;
+            if (pp->char_type != 6 || pp->quest_state >= 2) {
+                pp->act_bits |= 0x1000;
             }
             break;
         case P_STRAFE_ATKF:
@@ -1466,30 +1466,30 @@ void DoPlayerAction(Player* pl)
         case P_THROW2_RELEASE:
         case P_THROW_STEP:
         case P_THROW_STEP2:
-            pl->act_bits |= 0x100;
+            pp->act_bits |= 0x100;
             break;
         case P_THROW_RECOVER:
         case P_THROW2_RECOVER:
         case P_ATTACK_PWRA_THROW_R:
-            if (pl->weaphold_node != 0 &&
-                (pl->char_type & 3) != 2 && pl->char_type != 3) {
-                MBTreeClearFlags(pl->weaphold_node, 2, 0);
+            if (pp->weaphold_node != 0 &&
+                (pp->char_type & 3) != 2 && pp->char_type != 3) {
+                MBTreeClearFlags(pp->weaphold_node, 2, 0);
             }
             break;
         case P_SSHOT:
         case P_SSHOT2:
             if ((u32)(act - P_SSHOT2) <= 1) {
-                pl->act_bits |= 0x800;
+                pp->act_bits |= 0x800;
             }
             break;
         case P_FIREL:
             if (act == P_FIREL_R) {
-                pl->act_bits |= 0x2000;
+                pp->act_bits |= 0x2000;
             }
             break;
         case P_FIRER:
             if (act == P_FIRER_R) {
-                pl->act_bits |= 0x4000;
+                pp->act_bits |= 0x4000;
             }
             break;
         case P_SSHOT_R:
@@ -1499,15 +1499,15 @@ void DoPlayerAction(Player* pl)
         case P_WALK:
         case P_RUN:
         case P_SHIELD_RUN:
-            pl->grab_flags |= 1;
+            pp->grab_flags |= 1;
             break;
         case P_WALK2:
         case P_RUN2:
-            pl->grab_flags |= 2;
+            pp->grab_flags |= 2;
             break;
         }
 
-        pl->hud_flags &= ~0xC702;
+        pp->hud_flags &= ~0xC702;
         switch (act) {
         case P_ATTACK_SLOW:
         case P_ATTACK_SLOW1:
@@ -1531,13 +1531,13 @@ void DoPlayerAction(Player* pl)
         case P_ATTACK_LOW:
         case P_ATTACK_LOW2:
         case P_ATTACK_KICK:
-            pl->act_bits |= 1;
-            if (pl->attack_btn_hit != 0) {
-                pl->attack_count = pl->attack_count + 1;
+            pp->act_bits |= 1;
+            if (pp->attack_btn_hit != 0) {
+                pp->attack_count = pp->attack_count + 1;
             } else {
-                pl->attack_count = 0;
+                pp->attack_count = 0;
             }
-            pl->attack_btn_hit = 0;
+            pp->attack_btn_hit = 0;
             break;
         case P_THROW:
         case P_THROWQ:
@@ -1545,54 +1545,54 @@ void DoPlayerAction(Player* pl)
         case P_THROW2Q:
         case P_THROW_STEP:
         case P_THROW_STEP2:
-            pl->act_bits |= 1;
-            pl->attack_btn_hit = 0;
+            pp->act_bits |= 1;
+            pp->attack_btn_hit = 0;
             break;
         case P_THROW_RECOVER:
         case P_THROW2_RECOVER:
-            if (pl->weaphold_node != 0 &&
-                (pl->char_type & 3) != 2 && pl->char_type != 3) {
-                MBTreeSetFlags(pl->weaphold_node, 2, 0);
+            if (pp->weaphold_node != 0 &&
+                (pp->char_type & 3) != 2 && pp->char_type != 3) {
+                MBTreeSetFlags(pp->weaphold_node, 2, 0);
             }
             break;
         case P_SSHOT:
         case P_SSHOT2:
-            pl->act_bits |= 1;
-            pl->attack_btn_hit = 0;
+            pp->act_bits |= 1;
+            pp->attack_btn_hit = 0;
             break;
         case P_ATTACK_PWRA_THROW_R:
-            if (pl->weaphold_node != 0 &&
-                (pl->char_type & 3) != 2 && pl->char_type != 3) {
-                MBTreeSetFlags(pl->weaphold_node, 2, 0);
+            if (pp->weaphold_node != 0 &&
+                (pp->char_type & 3) != 2 && pp->char_type != 3) {
+                MBTreeSetFlags(pp->weaphold_node, 2, 0);
             }
             break;
         case P_USE_MAGIC:
-            pl->act_bits |= 0x10000;
-            pl->attack_btn_hit = 0;
+            pp->act_bits |= 0x10000;
+            pp->attack_btn_hit = 0;
             break;
         case P_MAGIC_RELEASE:
-            pl->act_bits |= 0x20000;
-            pl->attack_btn_hit = 0;
+            pp->act_bits |= 0x20000;
+            pp->attack_btn_hit = 0;
             break;
         case P_THROW_MAGIC:
-            pl->act_bits |= 0x10000;
-            pl->attack_btn_hit = 0;
-            pl->throw_str = 0;
+            pp->act_bits |= 0x10000;
+            pp->attack_btn_hit = 0;
+            pp->throw_str = 0;
             break;
         case P_THROW_MAGIC_RELEASE:
-            pl->act_bits |= 0x40000;
-            pl->attack_btn_hit = 0;
+            pp->act_bits |= 0x40000;
+            pp->attack_btn_hit = 0;
             break;
         case P_BREATHE:
-            pl->act_bits |= 0x1000000;
-            pl->attack_btn_hit = 0;
+            pp->act_bits |= 0x1000000;
+            pp->attack_btn_hit = 0;
             break;
         case P_HAMMER_R:
-            pl->act_bits |= 0x2000000;
-            pl->attack_btn_hit = 0;
+            pp->act_bits |= 0x2000000;
+            pp->attack_btn_hit = 0;
             break;
         case P_VICTORY:
-            pl->hud_flags |= 0x800;
+            pp->hud_flags |= 0x800;
             /* fallthrough */
         case P_ACTION_DEATH:
         case P_FALL_DOWN:
@@ -1600,17 +1600,17 @@ void DoPlayerAction(Player* pl)
         case P_FALL_DOWN_FWD:
         case P_GET_UP_FWD:
         case P_WHIRLWIND:
-            pl->hud_flags |= 2;
+            pp->hud_flags |= 2;
             break;
         case P_DEFEND1:
-            pl->hud_flags |= 0x100;
+            pp->hud_flags |= 0x100;
             break;
         case P_DEFENDL:
         case P_DEFENDR:
         case P_DEFENDB:
         case P_DEFENDF:
         case P_DEFEND2:
-            pl->hud_flags |= 0x200;
+            pp->hud_flags |= 0x200;
             break;
         case P_STRAFE_WLKF:
         case P_STRAFE_WLKF2:
@@ -1620,7 +1620,7 @@ void DoPlayerAction(Player* pl)
         case P_STRAFE_WLKL2:
         case P_STRAFE_WLKR:
         case P_STRAFE_WLKR2:
-            pl->hud_flags |= 0x4000;
+            pp->hud_flags |= 0x4000;
             break;
         case P_STRAFE_ATKF:
         case P_STRAFE_ATKF2:
@@ -1630,13 +1630,13 @@ void DoPlayerAction(Player* pl)
         case P_STRAFE_ATKL2:
         case P_STRAFE_ATKR:
         case P_STRAFE_ATKR2:
-            pl->hud_flags |= 0x8000;
-            pl->act_bits |= 1;
-            pl->attack_btn_hit = 0;
+            pp->hud_flags |= 0x8000;
+            pp->act_bits |= 1;
+            pp->attack_btn_hit = 0;
             break;
         case P_SHOVE:
-            pl->hud_flags |= 0x400;
-            pl->attack_btn_hit = 0;
+            pp->hud_flags |= 0x400;
+            pp->attack_btn_hit = 0;
             break;
         case P_ATTACK_SLOW1_R:
         case P_ATTACK_QUICK2_R:
@@ -1658,135 +1658,135 @@ void DoPlayerAction(Player* pl)
         case P_ATTACK_KICK_R:
             break;
         default:
-            pl->attack_btn_hit = 0;
+            pp->attack_btn_hit = 0;
             break;
         }
     }
 
     /* per-action move / turn scales */
-    pl->kb_mul = 1.0f;
-    pl->joy_mul = 1.0f;
+    pp->kb_mul = 1.0f;
+    pp->joy_mul = 1.0f;
     if (cur >= P_ATTACK_SLOW && cur < P_LAST_ATTACK) {
         if (cur >= P_SSHOT) {
-            pl->speed_mul = 0.0f;
-            pl->turn_mul = 0.5f;
-            pl->kb_mul = 0.0f;
+            pp->speed_mul = 0.0f;
+            pp->turn_mul = 0.5f;
+            pp->kb_mul = 0.0f;
         } else if (cur >= P_FIREL) {
-            pl->speed_mul = 0.25f;
-            pl->turn_mul = 1.0f;
+            pp->speed_mul = 0.25f;
+            pp->turn_mul = 1.0f;
         } else if (cur >= P_THROW_STEP) {
-            pl->speed_mul = 1.0f;
-            pl->turn_mul = 1.0f;
+            pp->speed_mul = 1.0f;
+            pp->turn_mul = 1.0f;
         } else if (cur >= P_ATTACK_PWRA_THROW) {
-            pl->speed_mul = 0.25f;
-            pl->turn_mul = 1.0f;
+            pp->speed_mul = 0.25f;
+            pp->turn_mul = 1.0f;
         } else if (cur >= P_THROW) {
-            pl->speed_mul = 0.0f;
-            pl->turn_mul = 0.5f;
+            pp->speed_mul = 0.0f;
+            pp->turn_mul = 0.5f;
         } else if (cur >= P_COMBO_ACTIVE1) {
-            pl->speed_mul = 0.0f;
-            pl->turn_mul = 0.0f;
-            pl->kb_mul = 0.0f;
+            pp->speed_mul = 0.0f;
+            pp->turn_mul = 0.0f;
+            pp->kb_mul = 0.0f;
         } else if (cur >= P_ATTACK_PWRC) {
-            if (pl->char_type == 6 && atree->frame > 11.0f) {
-                pl->turn_mul = 0.0f;
-                pl->speed_mul = 0.0f;
+            if (pp->char_type == 6 && atree->frame > 11.0f) {
+                pp->turn_mul = 0.0f;
+                pp->speed_mul = 0.0f;
             } else {
-                pl->turn_mul = 0.25f;
-                pl->speed_mul = 0.0f;
+                pp->turn_mul = 0.25f;
+                pp->speed_mul = 0.0f;
             }
-            pl->kb_mul = 0.0f;
+            pp->kb_mul = 0.0f;
         } else if (cur >= P_ATTACK_PWRB) {
-            pl->speed_mul = 0.0f;
-            pl->turn_mul = 1.0f;
-            pl->kb_mul = 0.0f;
+            pp->speed_mul = 0.0f;
+            pp->turn_mul = 1.0f;
+            pp->kb_mul = 0.0f;
         } else if (cur >= P_ATTACK_PWRA_LOW) {
-            pl->turn_mul = 1.0f;
-            pl->speed_mul = 0.25f;
-            pl->kb_mul = 0.0f;
+            pp->turn_mul = 1.0f;
+            pp->speed_mul = 0.25f;
+            pp->kb_mul = 0.0f;
         } else if (cur >= P_ATTACK_LOW) {
-            pl->speed_mul = 1.0f;
-            pl->turn_mul = 1.0f;
+            pp->speed_mul = 1.0f;
+            pp->turn_mul = 1.0f;
         } else if (cur >= P_STRAFE_ATKF) {
-            pl->speed_mul = 0.667f;
-            pl->turn_mul = 1.0f;
+            pp->speed_mul = 0.667f;
+            pp->turn_mul = 1.0f;
         } else if (cur >= P_ATTACK_STEP) {
-            pl->speed_mul = 1.0f;
-            pl->turn_mul = 0.25f;
+            pp->speed_mul = 1.0f;
+            pp->turn_mul = 0.25f;
         } else if (cur >= P_ATTACK_360) {
-            pl->speed_mul = 0.5f;
-            pl->turn_mul = 1.0f;
+            pp->speed_mul = 0.5f;
+            pp->turn_mul = 1.0f;
         } else if (cur >= P_ATTACK_180) {
-            pl->speed_mul = 1.0f;
-            pl->turn_mul = 1.0f;
+            pp->speed_mul = 1.0f;
+            pp->turn_mul = 1.0f;
         } else if (cur >= P_ATTACK_RIGHT) {
-            pl->speed_mul = 1.0f;
-            pl->turn_mul = 1.0f;
+            pp->speed_mul = 1.0f;
+            pp->turn_mul = 1.0f;
         } else if (cur >= P_ATTACK_QUICK) {
-            pl->speed_mul = 0.25f;
-            pl->turn_mul = 0.0f;
+            pp->speed_mul = 0.25f;
+            pp->turn_mul = 0.0f;
         } else if (cur == P_ATTACK_PWRA_MED) {
-            if (pl->char_type == 7 || pl->char_type == 6) {
-                pl->speed_mul = 0.0f;
-                pl->turn_mul = 0.0f;
-            } else if ((u32)(pl->char_type - 2) <= 1) {
-                pl->speed_mul = 0.25f;
-                pl->turn_mul = 1.0f;
+            if (pp->char_type == 7 || pp->char_type == 6) {
+                pp->speed_mul = 0.0f;
+                pp->turn_mul = 0.0f;
+            } else if ((u32)(pp->char_type - 2) <= 1) {
+                pp->speed_mul = 0.25f;
+                pp->turn_mul = 1.0f;
             } else {
-                pl->speed_mul = 0.5f;
-                pl->turn_mul = 1.0f;
+                pp->speed_mul = 0.5f;
+                pp->turn_mul = 1.0f;
             }
-            pl->kb_mul = 0.0f;
+            pp->kb_mul = 0.0f;
         } else if (cur >= P_ATTACK_PWRA_CLOSE) {
-            if (pl->char_type == 5 || pl->char_type == 6) {
-                pl->speed_mul = 0.0f;
-                pl->turn_mul = 0.0f;
-            } else if (pl->char_type == 2) {
-                pl->speed_mul = 0.25f;
-                pl->turn_mul = 1.0f;
+            if (pp->char_type == 5 || pp->char_type == 6) {
+                pp->speed_mul = 0.0f;
+                pp->turn_mul = 0.0f;
+            } else if (pp->char_type == 2) {
+                pp->speed_mul = 0.25f;
+                pp->turn_mul = 1.0f;
             } else {
-                pl->speed_mul = 0.5f;
-                pl->turn_mul = 1.0f;
+                pp->speed_mul = 0.5f;
+                pp->turn_mul = 1.0f;
             }
-            pl->kb_mul = 0.0f;
+            pp->kb_mul = 0.0f;
         } else {
-            pl->speed_mul = 0.0f;
-            pl->turn_mul = 1.0f;
+            pp->speed_mul = 0.0f;
+            pp->turn_mul = 1.0f;
         }
     } else {
         if (cur == P_STUCK) {
-            pl->speed_mul = 0.4f;
-            pl->turn_mul = 0.5f;
+            pp->speed_mul = 0.4f;
+            pp->turn_mul = 0.5f;
         } else if ((u32)(cur - P_RUN) <= 1 || cur == P_SHIELD_RUN) {
-            pl->speed_mul = 1.3f;
-            pl->turn_mul = 1.0f;
+            pp->speed_mul = 1.3f;
+            pp->turn_mul = 1.0f;
         } else if (cur == P_COMBO_DWF2) {
-            pl->speed_mul = 1.5f;
-            pl->turn_mul = 0.5f;
+            pp->speed_mul = 1.5f;
+            pp->turn_mul = 0.5f;
         } else if (cur == P_SHOVE) {
-            pl->speed_mul = 1.5f;
-            pl->turn_mul = 1.0f;
+            pp->speed_mul = 1.5f;
+            pp->turn_mul = 1.0f;
         } else if (cur >= P_DEFEND1 && cur <= P_DEFENDF) {
-            pl->speed_mul = 0.0f;
-            pl->turn_mul = 0.0f;
+            pp->speed_mul = 0.0f;
+            pp->turn_mul = 0.0f;
         } else if (cur >= P_STRAFE_WLKF && cur <= P_STRAFE_WLKR2) {
-            pl->speed_mul = 0.667f;
-            pl->turn_mul = 1.0f;
+            pp->speed_mul = 0.667f;
+            pp->turn_mul = 1.0f;
         } else if (cur == P_VICTORY) {
-            pl->speed_mul = 1.0f;
-            pl->turn_mul = 1.0f;
+            pp->speed_mul = 1.0f;
+            pp->turn_mul = 1.0f;
         } else if (cur > P_LAST_ATTACK) {
-            pl->joy_mul = 0.0f;
-            pl->speed_mul = 1.0f;
-            pl->turn_mul = 1.0f;
+            pp->joy_mul = 0.0f;
+            pp->speed_mul = 1.0f;
+            pp->turn_mul = 1.0f;
         } else {
-            pl->speed_mul = 1.0f;
-            pl->turn_mul = 1.0f;
+            pp->speed_mul = 1.0f;
+            pp->turn_mul = 1.0f;
         }
     }
 
     if ((AuxLevels & 1) != 0 &&
-        (AuxLevels & 8) != 0 && pl->index == 0) {
+        (AuxLevels & 8) != 0 && pp->index == 0) {
         xyprintf(1, 0x1C,
                          "ACTION:%s NEXT:%s D:%s INT:%d RPT:%d DIDT:%d",
                          action_names[cur], action_names[act],
@@ -1797,9 +1797,9 @@ void DoPlayerAction(Player* pl)
     }
 
     if (adv != 0) {
-        pl->action = act;
+        pp->action = act;
     } else {
-        pl->action = cur;
+        pp->action = cur;
     }
 }
 
@@ -1874,14 +1874,14 @@ void InitActions(atree *tree, ACTIONANIM *out, char **names) {
     }
 }
 
-void RequestEnemyAction(Enemy *e, s32 action) {
-    if (action >= 12 && action <= 20 && e->idle_secs > 0.0f) {
+void RequestEnemyAction(Enemy *ep, s32 act) {
+    if (act >= 12 && act <= 20 && ep->idle_secs > 0.0f) {
         return;
     }
-    if (action >= 24 && action <= 26 && e->idle_secs > 0.0f) {
+    if (act >= 24 && act <= 26 && ep->idle_secs > 0.0f) {
         return;
     }
-    if (e_actpri[e->daction] < e_actpri[action]) {
-        e->daction = action;
+    if (e_actpri[ep->daction] < e_actpri[act]) {
+        ep->daction = act;
     }
 }

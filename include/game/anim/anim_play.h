@@ -15,16 +15,16 @@ extern f32* CompressPos;
 extern f32* CompressUnit;
 extern f32 invdelta[256];
 
-s32 GetAnimAngXYZVal(f32 frame, animdata* data, f32* pose, u32* keydata, s32 flags, s32 keysize,
+s32 GetAnimAngXYZVal(f32 frame, animdata* data, f32* tdata, u32* anim, s32 type, s32 count,
                      s32 numframes);
 void ZeroAnimData(animdata* data);
 void InitAnimData(animdata* data, u32 arg);
-s32 CalcAnimData(f32 frame, animdata* data, f32* pose, u32* keydata, s32 flags, s32 keysize,
+s32 CalcAnimData(f32 frame, animdata* data, f32* tdata, u32* anim, s32 type, s32 count,
                  s32 numframes);
-void InterpXYZ(f32 frac, f32* a, f32* b, f32* out);
-void InterpPYR(f32 frac, f32* a, f32* b, f32* out);
+void InterpXYZ(f32 frac, f32* xyz0, f32* xyz1, f32* res);
+void InterpPYR(f32 frac, f32* pyr0, f32* pyr1, f32* res);
 int PrevKey(u32* bits, s32 n, s32* out);
-u32 NextKey(u32* bits, s32 start, s32 total);
+u32 NextKey(u32* keys, s32 first, s32 numframes);
 void InitAnimInvDeltaTable(void);
 
 #ifdef __cplusplus

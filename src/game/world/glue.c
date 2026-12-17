@@ -19,45 +19,45 @@ extern int   strcmp(const char* lhs, const char* rhs);
  * ("static" uses the embedded gStaticAnimData), sets up its atree list and,
  * if asked, its texture modifiers. */
 
-s32 AllocModel(const char* name, void** outData)
+s32 AllocModel(const char* dir, void** atreelist)
 {
-    s32 model = MBOX_AllocModel(name);
+    s32 model = MBOX_AllocModel(dir);
 
-    if (outData != 0) {
-        if (FileExists(name, "anim")) {
-            *outData = AllocMem(FileSize(name, "anim"));
+    if (atreelist != 0) {
+        if (FileExists(dir, "anim")) {
+            *atreelist = AllocMem(FileSize(dir, "anim"));
         } else {
-            *outData = 0;
+            *atreelist = 0;
         }
     }
 
     return model;
 }
 
-s32 LoadModel(const char* name, void** outData, s32 initTexMods, s32 model)
+s32 LoadModel(const char* dir, void** atreelist, s32 dotexmodinit, s32 preload_model)
 {
     s32 result;
 
-    if (model < 0) {
-        result = MBOX_LoadModel(name);
+    if (preload_model < 0) {
+        result = MBOX_LoadModel(dir);
     } else {
-        result = model;
+        result = preload_model;
     }
 
-    if (outData != 0) {
-        if (FileExists(name, "anim")) {
-            if (strcmp(name, "static") != 0) {
-                *outData = AllocFile(name, "anim");
+    if (atreelist != 0) {
+        if (FileExists(dir, "anim")) {
+            if (strcmp(dir, "static") != 0) {
+                *atreelist = AllocFile(dir, "anim");
             } else {
-                *outData = gStaticAnimData;
+                *atreelist = gStaticAnimData;
             }
-            SetupAtreeList(*outData, result, -1);
+            SetupAtreeList(*atreelist, result, -1);
         } else {
-            *outData = 0;
+            *atreelist = 0;
         }
 
-        if (*outData != 0 && initTexMods != 0) {
-            InitTexMods(*outData, result);
+        if (*atreelist != 0 && dotexmodinit != 0) {
+            InitTexMods(*atreelist, result);
         }
     }
 
@@ -68,102 +68,102 @@ s32 LoadModel(const char* name, void** outData, s32 initTexMods, s32 model)
  * and attention points: at the origin when there is no offset or flags & 1,
  * origin + offset when flags & 2, else origin + offset rotated by the matrix. */
 
-void UpdateObjAttnOffset(OBJGRP* group, f32* offset);
-void UpdateObjColOffset(OBJGRP* group, f32* offset);
+void UpdateObjAttnOffset(OBJGRP* obj, f32* attn_offset);
+void UpdateObjColOffset(OBJGRP* obj, f32* coll_offset);
 
-void GetObjWorldMat(OBJGRP* group, f32* collOffset, f32* attnOffset)
+void GetObjWorldMat(OBJGRP* obj, f32* coll_offset, f32* attn_offset)
 {
-    if (group != 0 && group->node != 0) {
-        GetWorldMat(group->node, &group->worldmat[0][0], 0);
-        UpdateObjColOffset(group, collOffset);
-        UpdateObjAttnOffset(group, attnOffset);
-    } else if (group != 0) {
-        CopyMat4(unitmat, &group->worldmat[0][0]);
+    if (obj != 0 && obj->node != 0) {
+        GetWorldMat(obj->node, &obj->worldmat[0][0], 0);
+        UpdateObjColOffset(obj, coll_offset);
+        UpdateObjAttnOffset(obj, attn_offset);
+    } else if (obj != 0) {
+        CopyMat4(unitmat, &obj->worldmat[0][0]);
     }
 }
 
-void UpdateObjWorldMat(OBJGRP* group)
+void UpdateObjWorldMat(OBJGRP* obj)
 {
-    if (group != 0 && group->node != 0) {
-        CopyMat4(&group->worldmat[0][0], (f32*)group->node);
-        UnparentMatrix((f32*)group->node,
-                       (mbnode*)((mbnode*)group->node)->parent);
+    if (obj != 0 && obj->node != 0) {
+        CopyMat4(&obj->worldmat[0][0], (f32*)obj->node);
+        UnparentMatrix((f32*)obj->node,
+                       (mbnode*)((mbnode*)obj->node)->parent);
     }
 }
 
-void UpdateObjOffsets(OBJGRP* group, f32* collOffset, f32* attnOffset)
+void UpdateObjOffsets(OBJGRP* obj, f32* coll_offset, f32* attn_offset)
 {
     f32 coll[3];
     f32 attn[3];
 
-    if (collOffset == 0 || (group->flags & 1) != 0) {
-        group->coll_pos[0] = group->worldmat[3][0];
-        group->coll_pos[1] = group->worldmat[3][1];
-        group->coll_pos[2] = group->worldmat[3][2];
-    } else if ((group->flags & 2) != 0) {
-        group->coll_pos[0] = group->worldmat[3][0] + collOffset[0];
-        group->coll_pos[1] = group->worldmat[3][1] + collOffset[1];
-        group->coll_pos[2] = group->worldmat[3][2] + collOffset[2];
+    if (coll_offset == 0 || (obj->flags & 1) != 0) {
+        obj->coll_pos[0] = obj->worldmat[3][0];
+        obj->coll_pos[1] = obj->worldmat[3][1];
+        obj->coll_pos[2] = obj->worldmat[3][2];
+    } else if ((obj->flags & 2) != 0) {
+        obj->coll_pos[0] = obj->worldmat[3][0] + coll_offset[0];
+        obj->coll_pos[1] = obj->worldmat[3][1] + coll_offset[1];
+        obj->coll_pos[2] = obj->worldmat[3][2] + coll_offset[2];
     } else {
-        WorldVector(collOffset, coll, &group->worldmat[0][0]);
-        group->coll_pos[0] = group->worldmat[3][0] + coll[0];
-        group->coll_pos[1] = group->worldmat[3][1] + coll[1];
-        group->coll_pos[2] = group->worldmat[3][2] + coll[2];
+        WorldVector(coll_offset, coll, &obj->worldmat[0][0]);
+        obj->coll_pos[0] = obj->worldmat[3][0] + coll[0];
+        obj->coll_pos[1] = obj->worldmat[3][1] + coll[1];
+        obj->coll_pos[2] = obj->worldmat[3][2] + coll[2];
     }
 
-    if (attnOffset == 0 || (group->flags & 1) != 0) {
-        group->attn_pos[0] = group->worldmat[3][0];
-        group->attn_pos[1] = group->worldmat[3][1];
-        group->attn_pos[2] = group->worldmat[3][2];
-    } else if ((group->flags & 2) != 0) {
-        group->attn_pos[0] = group->worldmat[3][0] + attnOffset[0];
-        group->attn_pos[1] = group->worldmat[3][1] + attnOffset[1];
-        group->attn_pos[2] = group->worldmat[3][2] + attnOffset[2];
+    if (attn_offset == 0 || (obj->flags & 1) != 0) {
+        obj->attn_pos[0] = obj->worldmat[3][0];
+        obj->attn_pos[1] = obj->worldmat[3][1];
+        obj->attn_pos[2] = obj->worldmat[3][2];
+    } else if ((obj->flags & 2) != 0) {
+        obj->attn_pos[0] = obj->worldmat[3][0] + attn_offset[0];
+        obj->attn_pos[1] = obj->worldmat[3][1] + attn_offset[1];
+        obj->attn_pos[2] = obj->worldmat[3][2] + attn_offset[2];
     } else {
-        WorldVector(attnOffset, attn, &group->worldmat[0][0]);
-        group->attn_pos[0] = group->worldmat[3][0] + attn[0];
-        group->attn_pos[1] = group->worldmat[3][1] + attn[1];
-        group->attn_pos[2] = group->worldmat[3][2] + attn[2];
-    }
-}
-
-void UpdateObjAttnOffset(OBJGRP* group, f32* offset)
-{
-    f32 transformed[3];
-
-    if (offset == 0 || (group->flags & 1) != 0) {
-        group->attn_pos[0] = group->worldmat[3][0];
-        group->attn_pos[1] = group->worldmat[3][1];
-        group->attn_pos[2] = group->worldmat[3][2];
-    } else if ((group->flags & 2) != 0) {
-        group->attn_pos[0] = group->worldmat[3][0] + offset[0];
-        group->attn_pos[1] = group->worldmat[3][1] + offset[1];
-        group->attn_pos[2] = group->worldmat[3][2] + offset[2];
-    } else {
-        WorldVector(offset, transformed, &group->worldmat[0][0]);
-        group->attn_pos[0] = group->worldmat[3][0] + transformed[0];
-        group->attn_pos[1] = group->worldmat[3][1] + transformed[1];
-        group->attn_pos[2] = group->worldmat[3][2] + transformed[2];
+        WorldVector(attn_offset, attn, &obj->worldmat[0][0]);
+        obj->attn_pos[0] = obj->worldmat[3][0] + attn[0];
+        obj->attn_pos[1] = obj->worldmat[3][1] + attn[1];
+        obj->attn_pos[2] = obj->worldmat[3][2] + attn[2];
     }
 }
 
-void UpdateObjColOffset(OBJGRP* group, f32* offset)
+void UpdateObjAttnOffset(OBJGRP* obj, f32* attn_offset)
 {
     f32 transformed[3];
 
-    if (offset == 0 || (group->flags & 1) != 0) {
-        group->coll_pos[0] = group->worldmat[3][0];
-        group->coll_pos[1] = group->worldmat[3][1];
-        group->coll_pos[2] = group->worldmat[3][2];
-    } else if ((group->flags & 2) != 0) {
-        group->coll_pos[0] = group->worldmat[3][0] + offset[0];
-        group->coll_pos[1] = group->worldmat[3][1] + offset[1];
-        group->coll_pos[2] = group->worldmat[3][2] + offset[2];
+    if (attn_offset == 0 || (obj->flags & 1) != 0) {
+        obj->attn_pos[0] = obj->worldmat[3][0];
+        obj->attn_pos[1] = obj->worldmat[3][1];
+        obj->attn_pos[2] = obj->worldmat[3][2];
+    } else if ((obj->flags & 2) != 0) {
+        obj->attn_pos[0] = obj->worldmat[3][0] + attn_offset[0];
+        obj->attn_pos[1] = obj->worldmat[3][1] + attn_offset[1];
+        obj->attn_pos[2] = obj->worldmat[3][2] + attn_offset[2];
     } else {
-        WorldVector(offset, transformed, &group->worldmat[0][0]);
-        group->coll_pos[0] = group->worldmat[3][0] + transformed[0];
-        group->coll_pos[1] = group->worldmat[3][1] + transformed[1];
-        group->coll_pos[2] = group->worldmat[3][2] + transformed[2];
+        WorldVector(attn_offset, transformed, &obj->worldmat[0][0]);
+        obj->attn_pos[0] = obj->worldmat[3][0] + transformed[0];
+        obj->attn_pos[1] = obj->worldmat[3][1] + transformed[1];
+        obj->attn_pos[2] = obj->worldmat[3][2] + transformed[2];
+    }
+}
+
+void UpdateObjColOffset(OBJGRP* obj, f32* coll_offset)
+{
+    f32 transformed[3];
+
+    if (coll_offset == 0 || (obj->flags & 1) != 0) {
+        obj->coll_pos[0] = obj->worldmat[3][0];
+        obj->coll_pos[1] = obj->worldmat[3][1];
+        obj->coll_pos[2] = obj->worldmat[3][2];
+    } else if ((obj->flags & 2) != 0) {
+        obj->coll_pos[0] = obj->worldmat[3][0] + coll_offset[0];
+        obj->coll_pos[1] = obj->worldmat[3][1] + coll_offset[1];
+        obj->coll_pos[2] = obj->worldmat[3][2] + coll_offset[2];
+    } else {
+        WorldVector(coll_offset, transformed, &obj->worldmat[0][0]);
+        obj->coll_pos[0] = obj->worldmat[3][0] + transformed[0];
+        obj->coll_pos[1] = obj->worldmat[3][1] + transformed[1];
+        obj->coll_pos[2] = obj->worldmat[3][2] + transformed[2];
     }
 }
 

@@ -8,13 +8,13 @@
 extern "C" {
 #endif
 
-s32 AllocModel(const char* name, void** outData);
-s32 LoadModel(const char* name, void** outData, s32 initTexMods, s32 model);
-void UpdateObjAttnOffset(OBJGRP* group, f32* offset);
-void UpdateObjColOffset(OBJGRP* group, f32* offset);
-void GetObjWorldMat(OBJGRP* group, f32* collOffset, f32* attnOffset);
-void UpdateObjWorldMat(OBJGRP* group);
-void UpdateObjOffsets(OBJGRP* group, f32* collOffset, f32* attnOffset);
+s32 AllocModel(const char* dir, void** atreelist);
+s32 LoadModel(const char* dir, void** atreelist, s32 dotexmodinit, s32 preload_model);
+void UpdateObjAttnOffset(OBJGRP* obj, f32* attn_offset);
+void UpdateObjColOffset(OBJGRP* obj, f32* coll_offset);
+void GetObjWorldMat(OBJGRP* obj, f32* coll_offset, f32* attn_offset);
+void UpdateObjWorldMat(OBJGRP* obj);
+void UpdateObjOffsets(OBJGRP* obj, f32* coll_offset, f32* attn_offset);
 int CheckMat4(f32* mat);
 
 #ifdef __cplusplus

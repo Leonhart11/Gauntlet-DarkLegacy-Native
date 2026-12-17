@@ -62,7 +62,7 @@ typedef struct iteminfodata {
 
 typedef struct iteminfo {
     /* 0x00 */ s32 type;        /* enum item_type */
-    /* 0x04 */ iteminfodata item;
+    /* 0x04 */ iteminfodata info;
 } iteminfo; /* 0x50 */
 
 /* A placed item record embedded in WORLDINFO before it is expanded into an
@@ -79,13 +79,13 @@ typedef struct iteminst {
     /* 0x30 */ u8  params[12];
 } iteminst; /* 0x3C */
 
-/* World locator record, read by AddLocatorInstList.  Xbox names +1/+2 `delay` and
- * `next`; the GC code uses +1 as the lookout param and +2 as the lookout next /
- * player-start index. */
+/* World locator record (Xbox locator), read by AddLocatorInstList: delay goes
+ * to a transmitter's delay or a lookout's param; next is a lookout's next, or
+ * the start-transmitter / player-start index. */
 typedef struct locator {
     /* 0x00 */ u8  type;
-    /* 0x01 */ u8  subtype;
-    /* 0x02 */ s16 index;
+    /* 0x01 */ u8  delay;
+    /* 0x02 */ s16 next;
     /* 0x04 */ f32 pos[3];
     /* 0x10 */ f32 pyr[3];
 } locator; /* 0x1C */
@@ -109,7 +109,7 @@ typedef struct powerupdata {
                                  * and DamageItem act on it when type == 1   */
     /* 0x10 */ s16 nograb;      /* ProcessItems case 1: `> 0` then
                                  * `-= vb_elapsed`, a s16 countdown         */
-    /* 0x12 */ u8  _pad12[2];   /* PDB: short dummy - unproven               */
+    /* 0x12 */ s16 dummy;       /* no GC access                              */
 } powerupdata; /* 0x14 */
 
 /* ITEM_CONTAINER (info->type 2).  PDB containerdata, misc.h Id=3327. */
@@ -126,7 +126,7 @@ typedef struct containerdata {
                                  * created here; ProcessItems case 2 reads it */
     /* 0x10 */ s16 value;       /* items.c OpenChest: count/amount copied
                                  * into the dropped powerup's value          */
-    /* 0x12 */ u8  _pad12[2];   /* PDB: short temp - unproven                */
+    /* 0x12 */ s16 temp;        /* no GC access                              */
 } containerdata; /* 0x14 */
 
 /* ITEM_GENERATOR (info->type 3).  PDB gendata, misc.h Id=3328.  Every field is
@@ -157,8 +157,8 @@ typedef struct enemydata {
     /* 0x00 */ s16 etype;       /* switch selector and generate_enemy type   */
     /* 0x02 */ s8  strength;    /* generate_enemy argument 3, sign-extended  */
     /* 0x03 */ s8  ai;          /* generate_enemy argument 5, sign-extended  */
-    /* 0x04 */ u8  _pad04[4];   /* PDB: float ang.  SetItem writes an atan2
-                                 * yaw here through `raw`; nothing reads it  */
+    /* 0x04 */ f32 ang;         /* SetItem writes an atan2 yaw here through
+                                 * `raw`; nothing reads it                   */
     /* 0x08 */ u32 flags;       /* the `& 1` spawn gate                      */
     /* 0x0C */ f32 rad;         /* scaled by gCurLevel->ene_visrad into
                                  * Enemy.sight and Critter.visrad            */
@@ -190,7 +190,7 @@ typedef struct trapdata {
     /* 0x00 */ f32 damage;      /* PlayerItemCollision case 8: passed to
                                  * damage_player; EnemyItemCollision case 8:
                                  * passed to damage_enemy                    */
-    /* 0x04 */ u8 _pad04[2];    /* PDB: short interval; no GC access         */
+    /* 0x04 */ s16 interval;    /* no GC access                              */
 } trapdata; /* 0x8 */
 
 /* ITEM_EXIT (info->type 9).  PDB exitdata, misc.h Id=3329, size 0x8. */
@@ -198,7 +198,7 @@ typedef struct exitdata {
     /* 0x00 */ s16 wave;        /* wave id (world << 8 | level): HideExits
                                  * splits it; ProcessItems case 9 narrows it
                                  * to u8 for skip_wave                 */
-    /* 0x02 */ u8  _align0[2];  /* PDB: unsigned char __align0[2]            */
+    /* 0x02 */ u8  __align0[2];
     /* 0x04 */ s32 onexit;      /* case 9: a player bitmask, compared against
                                  * pmask and cleared with 0                  */
 } exitdata; /* 0x8 */
@@ -362,42 +362,42 @@ void SetupItemTexMods(void);
 void InitItemInfoData(void);
 void ProcessItemWobjs(void);
 void LinkTriggers(void);
-void SetPlayerStartPos(s32 idx);
+void SetPlayerStartPos(s32 id);
 void InitItems(void);
 void ResetItems(void);
 void LoadItems(void);
 void UnloadWeaponsPowerups(void);
 void LoadWeapons(void);
-void LoadPowerups(char *name);
-s32 RandItemIdx(s32 n, s32 mod, s32 advance);
-LOOKOUT* FindClosestWaypoint(f32 maxDist, f32* pos, s32 all);
+void LoadPowerups(char *desc);
+s32 RandItemIdx(s32 idx, s32 max, s32 use);
+LOOKOUT* FindClosestWaypoint(f32 mindist, f32* pos, s32 any);
 LOOKOUT* NextWaypoint(LOOKOUT* lp);
 s32 ShowCameras(s32 show);
 s32 ShowMilestones(s32 show);
-void LinkTriggerToCam(s32 cam, s32 id);
-void RuneCamActivate(s32 a);
-void WindowCamActivate(s32 idx);
-void SumnerCamActivate(s32 a, s32 b);
+void LinkTriggerToCam(s32 tidx, s32 trigid);
+void RuneCamActivate(s32 arg);
+void WindowCamActivate(s32 arg);
+void SumnerCamActivate(s32 idx, s32 wld);
 void CrystalCamActivate(void);
-s32 SafeRockSetup(s32 *out, s32 max, s32 flag);
+s32 SafeRockSetup(s32 *itemidx, s32 max, s32 hide);
 void SafeRockActivate(s32 idx);
 BOOL SafeRockActive(s32 idx);
 void DoWorldEffects(void);
 BOOL IsGoldActive(void);
-void ActivateSpecialTrigger(s32 id, s32 toEnd);
-s32 ItemLineCollide(f32 *pos, f32 *end, f32 *target, s32 first, f32 radius);
-Item *ItemCollide(f32 *from, f32 *to, f32 *out, s32 all, f32 radius);
-void GrabPowerup(struct Player * a, Item* b);
-s32 PlayerItemCollision(struct Player *w, Item *obj);
-s32 CritterColItem(struct Critter *c, Item *item);
-s32 EnemyItemCollision(s32 idx, Item *item);
-s32 DoEnemyItemCollide(s32 idx, f32 *from, f32 *to, s32 moved);
+void ActivateSpecialTrigger(s32 id, s32 now);
+s32 ItemLineCollide(f32 *startpos, f32 *endpos, f32 *tgtpos, s32 any, f32 rad);
+Item *ItemCollide(f32 *startp, f32 *endp, f32 *colp, s32 all, f32 rad);
+void GrabPowerup(struct Player * pp, Item* item);
+s32 PlayerItemCollision(struct Player *pp, Item *item);
+s32 CritterColItem(struct Critter *critter, Item *item);
+s32 EnemyItemCollision(s32 num, Item *item);
+s32 DoEnemyItemCollide(s32 num, f32 *startp, f32 *endp, s32 didmove);
 void do_items(void);
-s32 player_collis_exit(struct Player *p);
-Item *player_collis_trans(struct Player *p);
+s32 player_collis_exit(struct Player *p_ptr);
+Item *player_collis_trans(struct Player *p_ptr);
 void HideExits(void);
 Item *FindExit(s32 wave);
-f32 closest_generator(f32 *pos, f32 *dir, f32 *out, Item **outObj, f32 a, f32 range);
+f32 closest_generator(f32 *pos, f32 *lookdir, f32 *dir, Item **colitem, f32 maxdp, f32 maxdist);
 void print_item_info(f32 *pos);
 LOOKOUT* FindLookoutParam(s32 id);
 Item *AddItem(void *info, void *mat);
@@ -456,8 +456,8 @@ extern TRANSMITTER *StartTransmitter;
 extern TRANSMITTER *StartAttTransmitter;
 extern TRANSMITTER *CrystalCam;
 
-void HealItem(Item *o, struct Player *c, f32 unused);
-Item *WeaponItemCollide(f32 radius, f32 *from, f32 *to, f32 *hit, s32 closest, s32 owner);
+void HealItem(Item *item, struct Player *pp, f32 frac);
+Item *WeaponItemCollide(f32 rad, f32 *startp, f32 *endp, f32 *hit, s32 all, s32 pidx);
 
 /* Left out: ProcessEnemyItem and generate_now, which take items.c's local
  * Vec3f and have no callers outside items.c. */

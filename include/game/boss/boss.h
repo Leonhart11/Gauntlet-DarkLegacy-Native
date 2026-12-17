@@ -27,17 +27,17 @@ extern s32 HealthMeterY;
 
 void BossInit(void);
 void AddBoss(f32 (*mat)[4]);
-void BossActivate(Critter *c, s32 startMusic);
+void BossActivate(Critter *critter, s32 aud);
 void BossDying(void);
 void BossDeath(void);
 void BossGenerateEnemy(f32 (*mat)[4]);
-void BossSpewCoins(f32 *p, f32 *pos, f32 t);
-s32 StartSpewItem(s32 a, s32 b, char *name, s32 d, s32 e, f32 *p, f32 *q, f32 f);
+void BossSpewCoins(f32 *pos, f32 *vel, f32 yawrange);
+s32 StartSpewItem(s32 type, s32 subtype, char *desc, s32 value, s32 prop, f32 *pos, f32 *vel, f32 time);
 void ProcessSpewItems(void);
 
 void HealthMeterInit(void);
-s32 HealthMeterStart(char *name, s32 n, s32 size, s32 bordl, s32 bordr, s32 flag, f32 f);
-void HealthMeterUpdate(s32 i, f32 target);
+s32 HealthMeterStart(char *desc, s32 npieces, s32 width, s32 xl, s32 xr, s32 bg, f32 maxhealth);
+void HealthMeterUpdate(s32 idx, f32 health);
 
 #ifdef __cplusplus
 }

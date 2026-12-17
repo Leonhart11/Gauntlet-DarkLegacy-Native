@@ -3,9 +3,8 @@
 
 #include "types.h"
 
-struct anodeinfo;     /* Xbox anodeinfo (0x3C) = AtreeNodeDef in
-                       * game/anim/atree.h; never defined under this tag:
-                       * atree.c stores an AtreeNodeDef* into it          */
+struct anodeinfo;     /* Xbox anodeinfo (0x3C); defined in
+                       * game/anim/atree.h                                 */
 struct atreeseq;      /* Xbox atreeseq (misc.h Id=3262, 0x30); defined in
                        * game/anim/atree.h with atreelist, atreeinfo and
                        * atreeheader                                       */

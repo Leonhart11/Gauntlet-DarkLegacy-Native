@@ -13,8 +13,9 @@ extern "C" {
 typedef struct enemy_data {
     s32 type;
     s32 subtype;
-    u8 audname[0x10];
-} enemy_data;
+    u8 audname[8];
+    u8 desc[8];
+} enemy_data; /* Xbox enemy_data (0x18) */
 
 
 typedef struct sound_data {
@@ -31,9 +32,9 @@ typedef struct world_data {
     /* 0x00 */ s32 type;
     /* 0x04 */ char wavename[0x10];
     /* 0x14 */ u16 bosskey;
-    /* 0x16 */ s16 curLevel;
-    /* 0x18 */ s16 numLevels;
-    /* 0x1A */ s16 numSounds;
+    /* 0x16 */ s16 curlevel;
+    /* 0x18 */ s16 numlevels;
+    /* 0x1A */ s16 numsounds;
     /* 0x1C */ level_data *levels;
     /* 0x20 */ enemy_data *enemies;
     /* 0x24 */ struct camera_data *cameras;
@@ -111,30 +112,30 @@ extern level_data * gCurLevel;
 extern world_data * gWorldData;
 void world_update(void);
 struct fileinfo; /* MLFILE, game/sys/ml_mem.h */
-void BGLoadFile(struct fileinfo *f);
+void BGLoadFile(struct fileinfo *finfo);
 void GetEnemyTypes(void);
 void ResolveWorldData(void);
 void DoWorldAnimation(void);
 void PrintWorldMemSizes(void);
 struct worldanim *FindWobjWanim(s32 wobj);
-void WorldObjectExplode(WorldObj *obj, f32 *pos);
+void WorldObjectExplode(WorldObj *wobj, f32 *colp);
 s32 WorldExplosion(f32 *pos);
-s32 LoadGauntWorldDone(s32 unused, s32 modelOnly);
-s32 LoadGauntWorldStart(s32 level);
-s32 GauntLoadWorld(s32 wave, s32 arg1);
+s32 LoadGauntWorldDone(s32 p, s32 abort);
+s32 LoadGauntWorldStart(s32 wave);
+s32 GauntLoadWorld(s32 wld, s32 preload_model);
 void GauntWorldInit(void);
 s32 GetEnemySubtype(u32 type);
-s32 InLevel(char *name);
-char LevelLetter(s32 arg0);
+s32 InLevel(char *desc);
+char LevelLetter(s32 testok);
 char *LevelItemDesc(void);
 char *WorldItemDesc(void);
-char *LevelEnemyDesc(s32 id);
-s32 FindWave(s8 *str);
-s32 WorldNumLevels(s32 world);
+char *LevelEnemyDesc(s32 etype);
+s32 FindWave(s8 *desc);
+s32 WorldNumLevels(s32 type);
 s32 NextAttractWave(s32 wave);
-s32 PrevWorldLevel(s32 mask);
-s32 NextWorldLevel(s32 mask);
-s32 LoadValidWave(s32 wave, s32 enableMask);
+s32 PrevWorldLevel(s32 enabledonly);
+s32 NextWorldLevel(s32 enabledonly);
+s32 LoadValidWave(s32 wave, s32 enabledonly);
 void LoadWorldData(s32 idx);
 void GauntInitWorldData(void);
 

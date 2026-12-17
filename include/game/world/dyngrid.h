@@ -43,11 +43,11 @@ extern s32 ene_z;
 extern s32 ene_x;
 
 s32 NextGridItem(void);
-void StartItemGrid(f32* pos, f32 r);
+void StartItemGrid(f32* pos, f32 rad);
 s32 NextGridEnemy(void);
-void StartEnemyGrid(f32* pos, f32 r);
+void StartEnemyGrid(f32* pos, f32 rad);
 void SetupDynGrid(void);
-void InitDynGrid(f32 enemy_pad, f32 item_pad);
+void InitDynGrid(f32 maxerad, f32 maxirad);
 
 #ifdef __cplusplus
 }

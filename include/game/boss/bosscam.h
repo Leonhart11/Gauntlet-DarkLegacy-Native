@@ -37,7 +37,7 @@ extern s32 pvd_minplane;
 extern s32 pvd_mask;
 
 /* trigger camera */
-void TriggerCameraActivate(u8 *obj, f32 *pos, f32 *pyr, s32 time, s32 delay, s32 hold);
+void TriggerCameraActivate(u8 *wobj, f32 *pos, f32 *pyr, s32 delay, s32 wait, s32 hold);
 s32 TriggerCamUpdate(void);
 void TriggerCameraEnd(void);
 
@@ -47,17 +47,17 @@ void BossCameraStart(void);
 s32 BossCameraUpdate(void);
 void BossCamBossCalc(void);
 void BossCamPlayerCalc(void);
-void BossCamLimitAttn(f32 *pos);
-void GetBossAvgPos(f32 *out, f32 *minIn, f32 *maxIn, s32 mode, f32 t);
+void BossCamLimitAttn(f32 *attn);
+void GetBossAvgPos(f32 *avgpos, f32 *minp, f32 *maxp, s32 mode, f32 n);
 f32 GetActualAvgVec(f32 *out, f32 *pos, s32 flag);
-f32 GetPlayerViewDist(f32 *cam);
-f32 PointViewDist(f32 *pos, f32 radius);
+f32 GetPlayerViewDist(f32 *cammat);
+f32 PointViewDist(f32 *pt, f32 rad);
 
 /* game camera */
 void BossCameraInit(void);
-s32 CameraLimitPlayerDpos(s32 idx, f32 *pos, s32 slide);
+s32 CameraLimitPlayerDpos(s32 pidx, f32 *dpos, s32 slideok);
 void CamLimitPlayerDpos(u8 *camera, u8 *ps, f32 *dpos, s32 arg);
-f32 LimitCamVal2(f32 *vel, s32 wrap, f32 cur, f32 target, f32 min, f32 max, f32 rate, f32 scale);
+f32 LimitCamVal2(f32 *vel, s32 isang, f32 curval, f32 destval, f32 maxveln, f32 maxvelp, f32 accel, f32 slowstart);
 
 #ifdef __cplusplus
 }

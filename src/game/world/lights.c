@@ -23,12 +23,12 @@
 __declspec(section ".sdata2") f32 sOne = 1.0f;
 __declspec(section ".sdata2") f32 sNegativeHalf = -0.5f;
 
-void DoLighting(s32 flag);
+void DoLighting(s32 init);
 
-void InitLighting(s32 flag)
+void InitLighting(s32 inworld)
 {
     MBInitLights();
-    if (flag != 0) {
+    if (inworld != 0) {
         Ambient = gCurLevel->ambient;
         MBAddLight(gCurLevel->lightdir,
                    gCurLevel->lightcolor_fp,
@@ -53,7 +53,7 @@ static inline f32 absf(f32 x)
     return x;
 }
 
-void DoLighting(s32 flag)
+void DoLighting(s32 init)
 {
     u8 unused[16];
     f64 step;
@@ -113,10 +113,10 @@ f32 AmbientSpecialValue;
 f32 AmbientSpecialTime;
 
 /* Defined last: its 0.0333 literal follows sAmbientMaximum in .sdata2. */
-void SetAmbientSpecial(f32 time, f32 value) {
+void SetAmbientSpecial(f32 dtime, f32 value) {
     f32 endTime;
 
-    endTime = (f32) (0.0333333333 + (f64) (Time + time));
+    endTime = (f32) (0.0333333333 + (f64) (Time + dtime));
     if (endTime > AmbientSpecialTime) {
         AmbientSpecialTime = endTime;
         AmbientSpecialValue = value;

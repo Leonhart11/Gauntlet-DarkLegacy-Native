@@ -27,9 +27,7 @@
 /* Xbox struct ITEMSPEW {item; vel[3]} */
 typedef struct ITEMSPEW {
     Item *item;
-    f32 vx;
-    f32 vy;
-    f32 vz;
+    f32 vel[3];
 } ITEMSPEW;
 
 typedef struct Vec3f {
@@ -87,7 +85,7 @@ s32 HealthMeterY = 8;
 f32 genang[2] = {0.7853982f, -0.7853982f};
 
 extern f32 atan2(f32, f32);
-s32 StartSpewItem(s32 a, s32 b, char *name, s32 d, s32 e, f32 *p, f32 *q, f32 f);
+s32 StartSpewItem(s32 type, s32 subtype, char *desc, s32 value, s32 prop, f32 *pos, f32 *vel, f32 time);
 
 
 void BossInit(void) {
@@ -196,13 +194,13 @@ void BossDeath(void) {
     }
 }
 
-void BossActivate(Critter *c, s32 startMusic) {
+void BossActivate(Critter *critter, s32 aud) {
     BossActive = 1;
     if (boss_target_added == 0) {
         boss_target_added = 1;
-        add_target(c->mtx);
+        add_target(critter->mtx);
     }
-    if (startMusic != 0) {
+    if (aud != 0) {
         attn_area = 1;
         attn_change_now = 1;
     }
@@ -214,7 +212,7 @@ void HealthMeterInit(void) {
     HealthMeterNextX = 0;
 }
 
-s32 HealthMeterStart(char *name, s32 n, s32 size, s32 bordl, s32 bordr, s32 flag, f32 f) {
+s32 HealthMeterStart(char *desc, s32 npieces, s32 width, s32 xl, s32 xr, s32 bg, f32 maxhealth) {
     char buf[0x20];
     s32 idx;
     s32 i;
@@ -225,28 +223,28 @@ s32 HealthMeterStart(char *name, s32 n, s32 size, s32 bordl, s32 bordr, s32 flag
         return -1;
     }
     HealthMeterNum++;
-    if (flag != 0) {
+    if (bg != 0) {
         HealthMeterX = HealthMeterNextX;
-        HealthMeterNextX += size;
-        for (i = 0; i < n; i++) {
-            sprintf(buf, "%s%sMETER_BG%d", name, *name ? "_" : "", i + 1);
+        HealthMeterNextX += width;
+        for (i = 0; i < npieces; i++) {
+            sprintf(buf, "%s%sMETER_BG%d", desc, *desc ? "_" : "", i + 1);
             HealthMeterBG[idx][i] = (void *)MBOX_NewBlit(buf, HealthMeterX + i * 0x100, HealthMeterY);
             MBBlitSetAlpha((MBBlit *)HealthMeterBG[idx][i], 0x70);
         }
     }
-    for (i = 0; i < n; i++) {
-        sprintf(buf, "%s%sMETER_FG%d", name, *name ? "_" : "", i + 1);
+    for (i = 0; i < npieces; i++) {
+        sprintf(buf, "%s%sMETER_FG%d", desc, *desc ? "_" : "", i + 1);
         HealthMeterFG[idx][i] = (void *)MBOX_NewBlit(buf, HealthMeterX + i * 0x100, HealthMeterY);
         MBBlitSetAlpha((MBBlit *)HealthMeterFG[idx][i], 0x70);
     }
-    HealthMeterNPieces[idx] = n;
-    HealthMeterMaxValue[idx] = f;
-    HealthMeterValue[idx] = f;
-    HealthMeterXL[idx] = bordl;
-    HealthMeterXR[idx] = bordr;
+    HealthMeterNPieces[idx] = npieces;
+    HealthMeterMaxValue[idx] = maxhealth;
+    HealthMeterValue[idx] = maxhealth;
+    HealthMeterXL[idx] = xl;
+    HealthMeterXR[idx] = xr;
     return idx;
 }
-void HealthMeterUpdate(s32 i, f32 target) {
+void HealthMeterUpdate(s32 idx, f32 health) {
     s32 j;
     s32 a;
     s32 b;
@@ -255,82 +253,82 @@ void HealthMeterUpdate(s32 i, f32 target) {
     f32 f;
     f32 v;
 
-    if (target < 0.0f) {
-        target = 0.0f;
+    if (health < 0.0f) {
+        health = 0.0f;
     }
-    if (HealthMeterValue[i] > target) {
-        v = HealthMeterValue[i] - (f32)(vb_elapsed * 3);
-        HealthMeterValue[i] = v;
-        if (v < target) {
-            HealthMeterValue[i] = target;
+    if (HealthMeterValue[idx] > health) {
+        v = HealthMeterValue[idx] - (f32)(vb_elapsed * 3);
+        HealthMeterValue[idx] = v;
+        if (v < health) {
+            HealthMeterValue[idx] = health;
         }
-    } else if (HealthMeterValue[i] < target) {
-        v = HealthMeterValue[i] + (f32)(vb_elapsed * 3);
-        HealthMeterValue[i] = v;
-        if (v > target) {
-            HealthMeterValue[i] = target;
+    } else if (HealthMeterValue[idx] < health) {
+        v = HealthMeterValue[idx] + (f32)(vb_elapsed * 3);
+        HealthMeterValue[idx] = v;
+        if (v > health) {
+            HealthMeterValue[idx] = health;
         }
     }
-    a = HealthMeterXL[i];
-    b = HealthMeterXR[i];
-    if (HealthMeterNPieces[i] == 2) {
-        if (HealthMeterFG[i][0] == NULL || HealthMeterFG[i][1] == NULL) {
+    a = HealthMeterXL[idx];
+    b = HealthMeterXR[idx];
+    if (HealthMeterNPieces[idx] == 2) {
+        if (HealthMeterFG[idx][0] == NULL || HealthMeterFG[idx][1] == NULL) {
             return;
         }
-        f = 2.0 * (HealthMeterValue[i] / HealthMeterMaxValue[i]);
+        f = 2.0 * (HealthMeterValue[idx] / HealthMeterMaxValue[idx]);
         x = (f >= 1.0) ? -1.0f : f * (f32)(0x100 - a) + (f32)a;
         f -= 1.0;
         y = (f <= 0.0) ? 0.0f : f * (f32)(0x100 - b);
-        MBBlitSetSize(HealthMeterFG[i][0], x, 0);
+        MBBlitSetSize(HealthMeterFG[idx][0], x, 0);
         if (x < 0) {
-            MBBlitSetCrop(HealthMeterFG[i][0], -1.0f, 1.0f, -1.0f, -1.0f);
+            MBBlitSetCrop(HealthMeterFG[idx][0], -1.0f, 1.0f, -1.0f, -1.0f);
         } else {
-            MBBlitSetCrop(HealthMeterFG[i][0], -1.0f, 0.00390625 * (f32)x, -1.0f, -1.0f);
+            MBBlitSetCrop(HealthMeterFG[idx][0], -1.0f, 0.00390625 * (f32)x, -1.0f, -1.0f);
         }
-        MBBlitSetSize(HealthMeterFG[i][1], y, 0);
-        MBBlitSetCrop(HealthMeterFG[i][1], -1.0f, 0.00390625 * y, -1.0f, -1.0f);
+        MBBlitSetSize(HealthMeterFG[idx][1], y, 0);
+        MBBlitSetCrop(HealthMeterFG[idx][1], -1.0f, 0.00390625 * y, -1.0f, -1.0f);
     } else {
-        if (HealthMeterFG[i][0] == NULL) {
+        if (HealthMeterFG[idx][0] == NULL) {
             return;
         }
-        f = HealthMeterValue[i] / HealthMeterMaxValue[i];
+        f = HealthMeterValue[idx] / HealthMeterMaxValue[idx];
         x = (f <= 0.0) ? 0.0f : f * (f32)(0x100 - (a + b));
-        MBBlitSetSize(HealthMeterFG[i][0], x, 0);
-        MBBlitSetCrop(HealthMeterFG[i][0], -1.0f, 0.00390625 * x, -1.0f, -1.0f);
+        MBBlitSetSize(HealthMeterFG[idx][0], x, 0);
+        MBBlitSetCrop(HealthMeterFG[idx][0], -1.0f, 0.00390625 * x, -1.0f, -1.0f);
     }
-    for (j = 0; j < HealthMeterNPieces[i]; j++) {
-        if (HealthMeterBG[i][j] != NULL) {
+    for (j = 0; j < HealthMeterNPieces[idx]; j++) {
+        if (HealthMeterBG[idx][j] != NULL) {
             if (BossCritInst->freezetime > 0) {
-                MBBlitSetColor(HealthMeterBG[i][j], 0xFF8080FF);
+                MBBlitSetColor(HealthMeterBG[idx][j], 0xFF8080FF);
             } else {
-                MBBlitSetColor(HealthMeterBG[i][j], -1);
+                MBBlitSetColor(HealthMeterBG[idx][j], -1);
             }
         }
     }
 }
 
 
-s32 StartSpewItem(s32 a, s32 b, char *name, s32 d, s32 e, f32 *p, f32 *q, f32 f) {
+s32 StartSpewItem(s32 type, s32 subtype, char *desc, s32 value, s32 prop, f32 *pos, f32 *vel, f32 time) {
     f32 mtx[4][4];
 
     if (NumSpewItems >= 0x20) {
         return -1;
     }
     CopyMat4(unitmat, (f32 *)mtx);
-    mtx[3][0] = p[0];
-    mtx[3][1] = p[1];
-    mtx[3][2] = p[2];
-    SpewItems[NumSpewItems].item = PlaceItem(a, b, name, mtx);
+    mtx[3][0] = pos[0];
+    mtx[3][1] = pos[1];
+    mtx[3][2] = pos[2];
+    SpewItems[NumSpewItems].item = PlaceItem(type, subtype, desc, mtx);
     if (SpewItems[NumSpewItems].item == 0) {
         return -1;
     }
-    SpewItems[NumSpewItems].vx = q[0];
-    SpewItems[NumSpewItems].vy = q[1];
-    SpewItems[NumSpewItems].vz = q[2];
-    if (a == 1) {
-        SpewItems[NumSpewItems].item->data.powerup.value = d;
-        SpewItems[NumSpewItems].item->data.powerup.properties = e;
-        SpewItems[NumSpewItems].item->data.powerup.duration = f;
+    SpewItems[NumSpewItems].vel[0] = vel[0];
+    SpewItems[NumSpewItems].vel[1] = vel[1];
+    SpewItems[NumSpewItems].vel[2] = vel[2];
+    if (type == 1) {
+        SpewItems[NumSpewItems].item->data.powerup.value = value;
+        SpewItems[NumSpewItems].item->data.powerup.properties = prop;
+        SpewItems[NumSpewItems].item->data.powerup.duration = time;
         SpewItems[NumSpewItems].item->data.powerup.nograb = 0x78;
     }
     NumSpewItems++;
@@ -362,29 +360,29 @@ void ProcessSpewItems(void) {
             SpewItems[i].item = NULL;
             continue;
         }
-        obj->objgrp.worldmat[3][0] += SPF * SpewItems[i].vx;
-        obj->objgrp.worldmat[3][1] += SPF * SpewItems[i].vy;
-        obj->objgrp.worldmat[3][2] += SPF * SpewItems[i].vz;
+        obj->objgrp.worldmat[3][0] += SPF * SpewItems[i].vel[0];
+        obj->objgrp.worldmat[3][1] += SPF * SpewItems[i].vel[1];
+        obj->objgrp.worldmat[3][2] += SPF * SpewItems[i].vel[2];
         fr = 0.5 * SPF;
         y = obj->objgrp.worldmat[3][1];
         diff = 10.0f;
-        if (SpewItems[i].vy <= 0.0f) {
+        if (SpewItems[i].vel[1] <= 0.0f) {
             ground = 1.0 + FloorPos(obj->objgrp.worldmat[3], 0, gWorldFloorMinY, 1.0f);
             diff = y - ground;
             if (diff < 0.1) {
-                SpewItems[i].vy = 0.4 * -SpewItems[i].vy;
-                if (SpewItems[i].vy < 0.1) {
-                    SpewItems[i].vy = 0.0f;
+                SpewItems[i].vel[1] = 0.4 * -SpewItems[i].vel[1];
+                if (SpewItems[i].vel[1] < 0.1) {
+                    SpewItems[i].vel[1] = 0.0f;
                 }
                 obj->objgrp.worldmat[3][1] = ground;
                 fr = 4.0 * SPF;
             }
         }
         if (diff >= 0.1) {
-            SpewItems[i].vy -= 32.0f * SPF;
+            SpewItems[i].vel[1] -= 32.0f * SPF;
         }
-        damp(&SpewItems[i].vx, fr);
-        damp(&SpewItems[i].vz, fr);
+        damp(&SpewItems[i].vel[0], fr);
+        damp(&SpewItems[i].vel[2], fr);
         UpdateObjWorldMat((OBJGRP*)((char *)SpewItems[i].item + 4));
     }
 }
@@ -403,9 +401,9 @@ static inline s32 AddCoin2(s32 a, s32 b, char *name, s32 value, s32 e, f32 *p, f
     if (SpewItems[NumSpewItems].item == NULL) {
         return -1;
     }
-    SpewItems[NumSpewItems].vx = vel[0];
-    SpewItems[NumSpewItems].vy = vel[1];
-    SpewItems[NumSpewItems].vz = vel[2];
+    SpewItems[NumSpewItems].vel[0] = vel[0];
+    SpewItems[NumSpewItems].vel[1] = vel[1];
+    SpewItems[NumSpewItems].vel[2] = vel[2];
     if (a == 1) {
         SpewItems[NumSpewItems].item->data.powerup.value = value;
         SpewItems[NumSpewItems].item->data.powerup.properties = e;
@@ -418,7 +416,7 @@ static inline s32 AddCoin2(s32 a, s32 b, char *name, s32 value, s32 e, f32 *p, f
 
 static void SpewIcons(f32 *p, f32 *pos, f32 t);
 
-void BossSpewCoins(f32 *p, f32 *pos, f32 t) {
+void BossSpewCoins(f32 *pos, f32 *vel, f32 yawrange) {
     s32 snd;
     f32 v[4];
     s32 m;
@@ -428,23 +426,23 @@ void BossSpewCoins(f32 *p, f32 *pos, f32 t) {
     s32 i;
     s32 k;
 
-    snd = StartFXSub(0, p, 0x22, 0, 5.0f);
+    snd = StartFXSub(0, pos, 0x22, 0, 5.0f);
     SfxSetDamage(snd, 0, 0, 1000.0f, 1000.0f, 0.0f);
     if (gBossType == 0x2A) {
-        SpewIcons(p, pos, t);
+        SpewIcons(pos, vel, yawrange);
     } else if (NumActivePlayers != 0) {
         n = NumActivePlayers * spew_tab[gCurWorldIdx][0];
         if (n != 0) {
             f32 step;
             f32 ang;
-            step = 2.0f * t / n;
-            ang = -t + 0.5 * step;
+            step = 2.0f * yawrange / n;
+            ang = -yawrange + 0.5 * step;
             for (i = 0; i < n; i++) {
-                v[0] = pos[0] * (0.85 + Random(0.1f));
-                v[1] = pos[1] * (0.85 + Random(0.1f));
-                v[2] = pos[2] * (0.85 + Random(0.1f));
-                YawVec3(pos, v, ang);
-                AddCoin2(1, 1, "COIN_BRONZE", 500, 0, p, v, 0.0f);
+                v[0] = vel[0] * (0.85 + Random(0.1f));
+                v[1] = vel[1] * (0.85 + Random(0.1f));
+                v[2] = vel[2] * (0.85 + Random(0.1f));
+                YawVec3(vel, v, ang);
+                AddCoin2(1, 1, "COIN_BRONZE", 500, 0, pos, v, 0.0f);
                 ang += step;
             }
         }
@@ -452,14 +450,14 @@ void BossSpewCoins(f32 *p, f32 *pos, f32 t) {
         if (m != 0) {
             f32 step;
             f32 ang;
-            step = 2.0f * t / m;
-            ang = -t + 0.5 * step;
+            step = 2.0f * yawrange / m;
+            ang = -yawrange + 0.5 * step;
             for (k = 0; k < m; k++) {
-                v[0] = pos[0] * (0.8 + Random(0.1f));
-                v[1] = pos[1] * (0.8 + Random(0.1f));
-                v[2] = pos[2] * (0.8 + Random(0.1f));
-                YawVec3(pos, v, ang);
-                AddCoin2(1, 1, "COIN_SILVER", 1000, 0, p, v, 0.0f);
+                v[0] = vel[0] * (0.8 + Random(0.1f));
+                v[1] = vel[1] * (0.8 + Random(0.1f));
+                v[2] = vel[2] * (0.8 + Random(0.1f));
+                YawVec3(vel, v, ang);
+                AddCoin2(1, 1, "COIN_SILVER", 1000, 0, pos, v, 0.0f);
                 ang += step;
             }
         }
@@ -467,14 +465,14 @@ void BossSpewCoins(f32 *p, f32 *pos, f32 t) {
         if (q != 0) {
             f32 step;
             f32 ang;
-            step = 2.0f * t / q;
-            ang = -t + 0.5 * step;
+            step = 2.0f * yawrange / q;
+            ang = -yawrange + 0.5 * step;
             for (j = 0; j < q; j++) {
-                v[0] = pos[0] * (0.75 + Random(0.1f));
-                v[1] = pos[1] * (0.75 + Random(0.1f));
-                v[2] = pos[2] * (0.75 + Random(0.1f));
+                v[0] = vel[0] * (0.75 + Random(0.1f));
+                v[1] = vel[1] * (0.75 + Random(0.1f));
+                v[2] = vel[2] * (0.75 + Random(0.1f));
                 YawVec3(v, v, ang);
-                AddCoin2(1, 1, "COIN_GOLD", 5000, 0, p, v, 0.0f);
+                AddCoin2(1, 1, "COIN_GOLD", 5000, 0, pos, v, 0.0f);
                 ang += step;
             }
         }

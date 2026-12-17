@@ -459,7 +459,7 @@ void init_thermometer(void)
         player = 0;
         do {
             Player* playerData = &gPlayers[player];
-            if (PlayerHasShard(player, RuneItem->info->item.value) != 0) {
+            if (PlayerHasShard(player, RuneItem->info->info.value) != 0) {
                 enabled = 1;
                 break;
             }

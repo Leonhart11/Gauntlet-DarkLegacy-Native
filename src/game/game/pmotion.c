@@ -3107,7 +3107,7 @@ void PlayerDamageItem(Player *player, Item *item, f32 damage, s32 flags) {
             if (type == 3) {
                 did_action = 1;
             } else if (type == 10) {
-                if (obj->item.desc[0] == 0) {
+                if (obj->info.desc[0] == 0) {
                     NewHelp(0x14, player->index, pos);
                 }
                 did_action = 1;

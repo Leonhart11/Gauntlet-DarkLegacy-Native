@@ -329,9 +329,9 @@ void PlayerDamagedItem(Player *pp, Item *ip, s32 kill) {
         if (ip->activetime > 0) {
             break;
         }
-        switch (info->item.subtype) {
+        switch (info->info.subtype) {
         case 4:
-            idx = info->item.properties;
+            idx = info->info.properties;
             pos.x = ip->objgrp.attn_pos[0];
             pos.y = ip->objgrp.attn_pos[1];
             pos.z = ip->objgrp.attn_pos[2];

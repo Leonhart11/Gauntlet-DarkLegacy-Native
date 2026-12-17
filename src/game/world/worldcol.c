@@ -53,13 +53,13 @@ typedef struct worldobj {
     u8 _pad14[4];
     struct worldobj* parent; /* 0x18 */
     f32 pos[3];       /* 0x1C */
-    f32* mat;         /* 0x28 Xbox nodeptr; read as the node's matrix (mbnode.mat at +0) */
+    f32* nodeptr;     /* 0x28 read as the node's matrix (mbnode.mat at +0) */
     u8 _pad2c[4];
-    f32 radius;       /* 0x30 Xbox rad */
+    f32 rad;          /* 0x30 */
     u8 _pad34;
-    u8 group;         /* 0x35 Xbox nocol: probe modes (WorldCollide's mode) that skip this object */
+    u8 nocol;         /* 0x35 probe modes (WorldCollide's mode) that skip this object */
     u8 _pad36[2];
-    s32 triBase;      /* 0x38 Xbox ctriidx */
+    s32 ctriidx;      /* 0x38 */
 } WObj;
 
 typedef struct CollisionPoint {
@@ -71,40 +71,40 @@ typedef struct CollisionPoint {
 
 /* Local view of coltri (game/worldinfo.h; stride 0x28) */
 typedef struct coltri {
-    s16 layerLo;  /* 0x00 Xbox miny */
-    s16 layerHi;  /* 0x02 Xbox maxy */
+    s16 miny;     /* 0x00 */
+    s16 maxy;     /* 0x02 */
     f32 scale;    /* 0x04 basis scale (inverse XZ length) */
-    f32 nx;       /* 0x08 plane normal */
+    f32 nx;       /* 0x08 plane normal (Xbox norm[3]) */
     f32 ny;       /* 0x0C */
     f32 nz;       /* 0x10 */
     u8  _pad14[20];
 } WorldTri;
 
-/* per-row column record of the static grid (stride 8) */
+/* Local view of GRIDROW (game/worldinfo.h): per-row column record of the static grid */
 typedef struct WorldGridCol {
-    u16 min;   /* 0x00 first occupied X cell   */
-    u16 max;   /* 0x02 last occupied X cell    */
-    u32 base;  /* 0x04 index into cell words   */
+    u16 first;  /* 0x00 first occupied X cell   */
+    u16 last;   /* 0x02 last occupied X cell    */
+    u32 offset; /* 0x04 index into cell words   */
 } WorldGridCol;
 
 /* View of gWorldInfo (world.c, 0x8028CA8C) */
 typedef struct WorldGridInfo {
     u8  _pad00[4];
-    u8* objs;        /* 0x04 world object array, stride 0x3C */
-    WorldTri* tris;  /* 0x08 triangle records          */
-    WorldGridCol* cols; /* 0x0C per-Z-row column records */
-    u32* cells;      /* 0x10 packed cell words (off|cnt<<22) */
-    u8* lists;       /* 0x14 per-cell object/tri lists */
-    f32 originX;     /* 0x18 grid origin X             */
+    u8* wobjs;       /* 0x04 world object array, stride 0x3C */
+    WorldTri* ctris; /* 0x08 triangle records          */
+    WorldGridCol* gridrow; /* 0x0C per-Z-row column records */
+    u32* grid;       /* 0x10 packed cell words (off|cnt<<22) */
+    u8* gridobjlist; /* 0x14 per-cell object/tri lists */
+    f32 originX;     /* 0x18 grid origin X (worldmin[0]) */
     u8  _pad1c[4];
-    f32 originZ;     /* 0x20 grid origin Z             */
+    f32 originZ;     /* 0x20 grid origin Z (worldmin[2]) */
     u8  _pad24[0x24];
-    f32 cellW;       /* 0x48 world units per grid cell */
-    f32 invCell;     /* 0x4C 1 / cellW                 */
-    s32 gridW;       /* 0x50 cells across (X)          */
-    s32 gridD;       /* 0x54 cells deep (Z)            */
-    s32 stamp;       /* 0x58 rolling visited stamp     */
-    char* marks;     /* 0x5C per-tri visited stamps    */
+    f32 gridsize;    /* 0x48 world units per grid cell */
+    f32 invgridsize; /* 0x4C 1 / gridsize                 */
+    s32 gridnumx;    /* 0x50 cells across (X)          */
+    s32 gridnumz;    /* 0x54 cells deep (Z)            */
+    s32 checknum;    /* 0x58 rolling visited stamp     */
+    char* coltrichecked; /* 0x5C per-tri visited stamps    */
     u8  _pad60[0x44];
 } WorldGridInfo;
 
@@ -134,10 +134,10 @@ void WorldDynCollide(s32 flags, s32 mode, f32 minx, f32 maxx, f32 minz,
 u32 WorldCollide(f32 radius, void* from, void* to, f32* result, s32 flags, s32 mode);
 void CreateMat3Norm(f32 scale, f32* mtx, f32* normal);
 s32 NextGrid(s32* gx, s32* gz, f32 dx, f32 dz, f32 slope, f32 radius);
-void WorldObjCollide(f32 rad, WObj* obj, s32 count, s16* list, f32* mtx);
-f32 CTriListCollide(f32 radius, s32 base, s32 count, WorldTri** outTri,
-                    s16* idxList, f32* outPt, s32 layerLo, s32 layerHi,
-                    s32 noFilter);
+void WorldObjCollide(f32 rad, WObj* wobj, s32 ntris, s16* list, f32* tmat);
+f32 CTriListCollide(f32 rad, s32 ctriidx, s32 ntris, WorldTri** coltri,
+                    s16* idxList, f32* outPt, s32 tcolminy, s32 tcolmaxy,
+                    s32 ignorenorm);
 
 /* This file's .sbss: MWCC allocates it in reverse order of definition, so these
  * are listed from the highest address (0x803441A0) down to 0x80344160. */
@@ -159,31 +159,31 @@ f32 startx;
 f32 col_dist;       /* closest hit score */
 WObj* col_obj;     /* closest hit object */
 
-BOOL CameraCollide(void* from, void* to) {
+BOOL CameraCollide(void* startp, void* endp) {
     CheckFlags = 3;
     ColMinNormY = -2.0f;
     ColMaxNormY = 2.0f;
-    if (WorldCollide(0.1f, from, to, cam_col, 0x3E, 0) != 0) {
+    if (WorldCollide(0.1f, startp, endp, cam_col, 0x3E, 0) != 0) {
         return TRUE;
     }
     return FALSE;
 }
 
-struct worldobj* WeaponWallCollide(f32 radius, f32* from, f32* to, f32* out) {
+struct worldobj* WeaponWallCollide(f32 rad, f32* startp, f32* endp, f32* collp) {
     u32 res;
     CheckFlags = 7;
     ColMinNormY = -2.0f;
     ColMaxNormY = 2.0f;
-    res = WorldCollide(radius, from, to, (f32*)&WCHAN->hit, 0x23E, 4);
-    if (out != NULL) {
+    res = WorldCollide(rad, startp, endp, (f32*)&WCHAN->hit, 0x23E, 4);
+    if (collp != NULL) {
         if (res != 0) {
-            out[0] = WCHAN->hit.mtx[3][0];
-            out[1] = WCHAN->hit.mtx[3][1];
-            out[2] = WCHAN->hit.mtx[3][2];
+            collp[0] = WCHAN->hit.mtx[3][0];
+            collp[1] = WCHAN->hit.mtx[3][1];
+            collp[2] = WCHAN->hit.mtx[3][2];
         } else {
-            out[0] = 0.0f;
-            out[1] = 0.0f;
-            out[2] = 0.0f;
+            collp[0] = 0.0f;
+            collp[1] = 0.0f;
+            collp[2] = 0.0f;
         }
     }
     return (struct worldobj*)res;
@@ -194,7 +194,7 @@ struct worldobj* WeaponWallCollide(f32 radius, f32* from, f32* to, f32* out) {
  * The minor axis is pushed only when vel moves the same way as the push. An
  * axis whose push is not smaller than 0.5 * dist + |vel| is zeroed instead.
  * Returns 0 for no contact, 1 when slid, -1 when an axis was zeroed. */
-s32 SlideAlongWall(f32 *pos, f32 *vel, f32 *point, f32 *normal, f32 dist) {
+s32 SlideAlongWall(f32 *ppos, f32 *dpos, f32 *colp, f32 *wallnorm, f32 rad) {
     s32 ret;
     s32 zMajor;
     f32 push;
@@ -204,34 +204,34 @@ s32 SlideAlongWall(f32 *pos, f32 *vel, f32 *point, f32 *normal, f32 dist) {
     f32 dx;
     f32 dz;
 
-    dx = pos[0] + vel[0] - point[0];
-    dz = pos[2] + vel[2] - point[2];
-    d = dx * normal[0] + dz * normal[2] - dist;
-    vz = vel[2] < 0.0 ? -vel[2] : vel[2];
-    vx = vel[0];
+    dx = ppos[0] + dpos[0] - colp[0];
+    dz = ppos[2] + dpos[2] - colp[2];
+    d = dx * wallnorm[0] + dz * wallnorm[2] - rad;
+    vz = dpos[2] < 0.0 ? -dpos[2] : dpos[2];
+    vx = dpos[0];
     if ((vx < 0.0 ? -vx : vx) < vz) {
         zMajor = 1;
     } else {
         zMajor = 0;
     }
     if (d < 0.0f) {
-        push = normal[0] * d;
+        push = wallnorm[0] * d;
         ret = 1;
         if (zMajor || (vx > 0.0f && push > 0.0f) || (vx < 0.0f && push < 0.0f)) {
-            if ((push < 0.0 ? -push : push) < 0.5 * dist + (vx < 0.0 ? -vx : vx)) {
-                vel[0] -= push;
+            if ((push < 0.0 ? -push : push) < 0.5 * rad + (vx < 0.0 ? -vx : vx)) {
+                dpos[0] -= push;
             } else {
                 ret = -1;
-                vel[0] = 0.0f;
+                dpos[0] = 0.0f;
             }
         }
-        push = normal[2] * d;
-        if (!zMajor || (vel[2] > 0.0f && push > 0.0f) || (vel[2] < 0.0f && push < 0.0f)) {
-            if ((push < 0.0 ? -push : push) < 0.5 * dist + (vel[2] < 0.0 ? -vel[2] : vel[2])) {
-                vel[2] -= push;
+        push = wallnorm[2] * d;
+        if (!zMajor || (dpos[2] > 0.0f && push > 0.0f) || (dpos[2] < 0.0f && push < 0.0f)) {
+            if ((push < 0.0 ? -push : push) < 0.5 * rad + (dpos[2] < 0.0 ? -dpos[2] : dpos[2])) {
+                dpos[2] -= push;
             } else {
                 ret = -1;
-                vel[2] = 0.0f;
+                dpos[2] = 0.0f;
             }
         }
         return ret;
@@ -239,41 +239,41 @@ s32 SlideAlongWall(f32 *pos, f32 *vel, f32 *point, f32 *normal, f32 dist) {
     return 0;
 }
 
-struct worldobj* EnemyWallCollide(f32 radius, f32* from, f32* to, f32* out) {
+struct worldobj* EnemyWallCollide(f32 rad, f32* startp, f32* endp, f32* collp) {
     u32 res;
     CheckFlags = 7;
     ColMinNormY = -0.866f;
     ColMaxNormY = 0.866f;
-    res = WorldCollide(radius, from, to, (f32*)&WCHAN->hit, 0x13A, 2);
-    if (out != NULL) {
+    res = WorldCollide(rad, startp, endp, (f32*)&WCHAN->hit, 0x13A, 2);
+    if (collp != NULL) {
         if (res != 0) {
-            out[0] = WCHAN->hit.mtx[3][0];
-            out[1] = WCHAN->hit.mtx[3][1];
-            out[2] = WCHAN->hit.mtx[3][2];
+            collp[0] = WCHAN->hit.mtx[3][0];
+            collp[1] = WCHAN->hit.mtx[3][1];
+            collp[2] = WCHAN->hit.mtx[3][2];
         } else {
-            out[0] = 0.0f;
-            out[1] = 0.0f;
-            out[2] = 0.0f;
+            collp[0] = 0.0f;
+            collp[1] = 0.0f;
+            collp[2] = 0.0f;
         }
     }
     return (struct worldobj*)res;
 }
 
-struct worldobj* PlayerWallCollide(f32* from, f32* to, f32* out, f32 radius) {
+struct worldobj* PlayerWallCollide(f32* startp, f32* endp, f32* collp, f32 rad) {
     u32 res;
     CheckFlags = 7;
     ColMinNormY = -0.866f;
     ColMaxNormY = 0.866f;
-    res = WorldCollide(radius, from, to, (f32*)&WCHAN->hit, 0x13A, 1);
-    if (out != NULL) {
+    res = WorldCollide(rad, startp, endp, (f32*)&WCHAN->hit, 0x13A, 1);
+    if (collp != NULL) {
         if (res != 0) {
-            out[0] = WCHAN->hit.mtx[3][0];
-            out[1] = WCHAN->hit.mtx[3][1];
-            out[2] = WCHAN->hit.mtx[3][2];
+            collp[0] = WCHAN->hit.mtx[3][0];
+            collp[1] = WCHAN->hit.mtx[3][1];
+            collp[2] = WCHAN->hit.mtx[3][2];
         } else {
-            out[0] = 0.0f;
-            out[1] = 0.0f;
-            out[2] = 0.0f;
+            collp[0] = 0.0f;
+            collp[1] = 0.0f;
+            collp[2] = 0.0f;
         }
     }
     return (struct worldobj*)res;
@@ -303,12 +303,12 @@ static inline void* WallProbe(f32* a, f32* b, f32* out, s32 flags, s32 mode, f32
     return (void*)res;
 }
 
-s32 FastWallCollide(f32* a, f32* b, f32* out, s32 mode) {
+s32 FastWallCollide(f32* startp, f32* endp, f32* collp, s32 nocol) {
     s32 flags = 0x20;
     void* res;
     s32 hit;
 
-    res = WallProbe(a, b, out, flags, mode, 0.1f);
+    res = WallProbe(startp, endp, collp, flags, nocol, 0.1f);
     hit = res != NULL ? 1 : 0;
     return hit;
 }
@@ -336,11 +336,11 @@ static inline s32 FloorProbe(f32* pos, s32 mode, f32 radius) {
     return hit;
 }
 
-f32 FloorPos(f32* pos, s32 mode, f32 def, f32 radius) {
-    if (FloorProbe(pos, mode, radius) != 0) {
+f32 FloorPos(f32* pos, s32 nocol, f32 defy, f32 rad) {
+    if (FloorProbe(pos, nocol, rad) != 0) {
         return gFloorCollisionResult.mtx[3][1];
     }
-    return def;
+    return defy;
 }
 
 struct worldobj* FloorCollide(f32* point, FloorCollisionResult* obj, s32 flag, s32 mode, f32 radius, f32 dy1, f32 dy2) {
@@ -487,41 +487,41 @@ u32 WorldCollide(f32 radius, void* fromv, void* tov, f32* result,
         startz = oz;
     }
 
-    gWorldInfo.stamp = gWorldInfo.stamp + 1;
-    if (gWorldInfo.stamp > 0xFF) {
-        gWorldInfo.stamp = 1;
+    gWorldInfo.checknum = gWorldInfo.checknum + 1;
+    if (gWorldInfo.checknum > 0xFF) {
+        gWorldInfo.checknum = 1;
     }
-    CheckNum = (char)gWorldInfo.stamp;
+    CheckNum = (char)gWorldInfo.checknum;
     col_obj = 0;
     col_dist = 1e21f;
     ((WorldCollisionResult*)(s32)wb)->objAlt = 0;
     ((WorldCollisionResult*)(s32)wb)->bestAlt = 1e21f;
 
     if (i == 0) {
-        gx = (s32)(gWorldInfo.invCell * (startx - originX));
-        gz = (s32)(gWorldInfo.invCell * (startz - oz));
+        gx = (s32)(gWorldInfo.invgridsize * (startx - originX));
+        gz = (s32)(gWorldInfo.invgridsize * (startz - oz));
         gx = gx < 0 ? 0 :
-             (gx > gWorldInfo.gridW - 1 ? gWorldInfo.gridW - 1 : gx);
+             (gx > gWorldInfo.gridnumx - 1 ? gWorldInfo.gridnumx - 1 : gx);
         gz = gz < 0 ? 0 :
-             (gz > gWorldInfo.gridD - 1 ? gWorldInfo.gridD - 1 : gz);
+             (gz > gWorldInfo.gridnumz - 1 ? gWorldInfo.gridnumz - 1 : gz);
         do {
-            WorldGridCol* col = &gWorldInfo.cols[gz];
-            if (gx >= col->min && gx <= col->max) {
-                u32 word = gWorldInfo.cells[col->base + (gx - col->min)];
+            WorldGridCol* col = &gWorldInfo.gridrow[gz];
+            if (gx >= col->first && gx <= col->last) {
+                u32 word = gWorldInfo.grid[col->offset + (gx - col->first)];
                 s32 off = word & 0x3FFFFF;
                 s32 cnt = word >> 22;
                 for (i = 0; i < cnt; i++) {
-                    s16* entry = (s16*)(gWorldInfo.lists + off); /* object, triangle count, triangles */
+                    s16* entry = (s16*)(gWorldInfo.gridobjlist + off); /* object, triangle count, triangles */
                     s16 tcount = entry[1];
                     if (tcount != 0) {
                         s32 grp;
-                        obj = (WObj*)(gWorldInfo.objs + entry[0] * 0x3C);
-                        grp = (s8)obj->group;
+                        obj = (WObj*)(gWorldInfo.wobjs + entry[0] * 0x3C);
+                        grp = (s8)obj->nocol;
                         if (obj->parent != 0) {
-                            grp |= (s8)obj->parent->group;
+                            grp |= (s8)obj->parent->nocol;
                         }
                         if ((obj->flags & flags) != 0 && (grp & mode) == 0 &&
-                            obj->triBase >= 0) {
+                            obj->ctriidx >= 0) {
                             WorldObjCollide(radius, obj, tcount,
                                             (s16*)(entry + 2), 0);
                         }
@@ -548,7 +548,7 @@ u32 WorldCollide(f32 radius, void* fromv, void* tov, f32* result,
     if (result != 0 && col_obj != 0) {
         obj = col_obj;
         if ((obj->flags & 0x1000000) != 0 && (CheckFlags & 6) != 0) {
-            GetWorldMat(obj->mat, mtxBuf, 0);
+            GetWorldMat(obj->nodeptr, mtxBuf, 0);
         }
         if ((CheckFlags & 4) != 0) {
             obj = col_obj;
@@ -560,7 +560,7 @@ u32 WorldCollide(f32 radius, void* fromv, void* tov, f32* result,
                 NormalVector(result + 8);
             } else if ((oflags & 0x1000) != 0) {
                 if ((oflags & 1) == 0) {
-                    WorldVector(&col_tri->nx, vecBuf, obj->mat);
+                    WorldVector(&col_tri->nx, vecBuf, obj->nodeptr);
                     CreateMat3Norm(col_tri->scale, result, vecBuf);
                     NormalVector(result);
                     NormalVector(result + 8);
@@ -580,11 +580,11 @@ u32 WorldCollide(f32 radius, void* fromv, void* tov, f32* result,
             } else if ((oflags & 0x1000) != 0) {
                 if ((oflags & 1) == 0) {
                     MulVec4Mat4(((WorldCollisionResult*)(s32)wb)->hitPt, result + 12,
-                                col_obj->mat);
+                                col_obj->nodeptr);
                 } else {
-                    result[12] = ((WorldCollisionResult*)(s32)wb)->hitPt[0] + col_obj->mat[12];
-                    result[13] = ((WorldCollisionResult*)(s32)wb)->hitPt[1] + col_obj->mat[13];
-                    result[14] = ((WorldCollisionResult*)(s32)wb)->hitPt[2] + col_obj->mat[14];
+                    result[12] = ((WorldCollisionResult*)(s32)wb)->hitPt[0] + col_obj->nodeptr[12];
+                    result[13] = ((WorldCollisionResult*)(s32)wb)->hitPt[1] + col_obj->nodeptr[13];
+                    result[14] = ((WorldCollisionResult*)(s32)wb)->hitPt[2] + col_obj->nodeptr[14];
                     result[15] = 1.0f;
                 }
             } else {
@@ -613,12 +613,12 @@ s32 ExitCollisionEarly(void) {
 }
 
 static inline s32 GridRow(f32 v) {
-    return (s32)(gWorldInfo.invCell * (v - worldminz));
+    return (s32)(gWorldInfo.invgridsize * (v - worldminz));
 }
 
-s32 NextGrid(s32* colp, s32* rowp, f32 a, f32 b, f32 c, f32 d) {
-    s32 col = *colp;
-    s32 row = *rowp;
+s32 NextGrid(s32* gridx, s32* gridz, f32 dx, f32 dz, f32 slope, f32 rad) {
+    s32 col = *gridx;
+    s32 row = *gridz;
     s32 up;
     f32 s;
     f32 y;
@@ -626,39 +626,39 @@ s32 NextGrid(s32* colp, s32* rowp, f32 a, f32 b, f32 c, f32 d) {
     f32 v;
     s32 newRow;
 
-    if (a == 0.0) {
-        if (b >= 0.0) {
-            s = d;
+    if (dx == 0.0) {
+        if (dz >= 0.0) {
+            s = rad;
             up = 1;
             row++;
         } else {
-            s = -d;
+            s = -rad;
             up = 0;
             row--;
         }
-        y = (col + 1) * gWorldInfo.cellW + worldminx;
-        t = b;
+        y = (col + 1) * gWorldInfo.gridsize + worldminx;
+        t = dz;
     } else {
-        if (c >= 0.0) {
-            s = d;
+        if (slope >= 0.0) {
+            s = rad;
             up = 1;
             row++;
         } else {
-            s = -d;
+            s = -rad;
             up = 0;
             row--;
         }
-        y = (col + 1) * gWorldInfo.cellW + worldminx;
-        t = c * (y - startx);
+        y = (col + 1) * gWorldInfo.gridsize + worldminx;
+        t = slope * (y - startx);
     }
-    if (row >= 0 && row < gWorldInfo.gridD) {
+    if (row >= 0 && row < gWorldInfo.gridnumz) {
         v = 2.0f * s + (startz + t);
         if (up) {
             if (v > endz) {
                 v = endz;
             }
             if (row <= GridRow(v)) {
-                *rowp = row;
+                *gridz = row;
                 return 1;
             }
         } else {
@@ -666,7 +666,7 @@ s32 NextGrid(s32* colp, s32* rowp, f32 a, f32 b, f32 c, f32 d) {
                 v = endz;
             }
             if (row >= GridRow(v)) {
-                *rowp = row;
+                *gridz = row;
                 return 1;
             }
         }
@@ -674,16 +674,16 @@ s32 NextGrid(s32* colp, s32* rowp, f32 a, f32 b, f32 c, f32 d) {
     if (y > endx) {
         return 0;
     }
-    if (col + 1 >= gWorldInfo.gridW) {
+    if (col + 1 >= gWorldInfo.gridnumx) {
         return 0;
     }
-    if (a == 0.0 || y - startx < 2.0f * d) {
+    if (dx == 0.0 || y - startx < 2.0f * rad) {
         v = startz;
     } else {
-        y += gWorldInfo.cellW;
-        v = y - (startx + 2.0f * d);
+        y += gWorldInfo.gridsize;
+        v = y - (startx + 2.0f * rad);
         if (v > 0.0) {
-            v = v * c + startz;
+            v = v * slope + startz;
         } else {
             v = startz;
         }
@@ -691,20 +691,20 @@ s32 NextGrid(s32* colp, s32* rowp, f32 a, f32 b, f32 c, f32 d) {
     if ((up && v > endz) || (!up && v < endz)) {
         v = endz;
     }
-    v = gWorldInfo.invCell * (v - worldminz);
+    v = gWorldInfo.invgridsize * (v - worldminz);
     newRow = v;
-    if ((s32)v >= gWorldInfo.gridD || newRow < 0) {
+    if ((s32)v >= gWorldInfo.gridnumz || newRow < 0) {
         return 0;
     }
-    *colp = col + 1;
-    *rowp = newRow;
+    *gridx = col + 1;
+    *gridz = newRow;
     if (col + 1 < 0 || newRow < 0) {
         FatalErrorC("GRID ERROR", 0x800000);
     }
     return 1;
 }
 
-void WorldObjCollide(f32 radius, WObj* obj, s32 count, s16* indices, f32* mtx) {
+void WorldObjCollide(f32 rad, WObj* wobj, s32 ntris, s16* trilist, f32* tmat) {
     f32 start[3];
     f32 v[3];
     f32 buf[16];
@@ -721,22 +721,22 @@ void WorldObjCollide(f32 radius, WObj* obj, s32 count, s16* indices, f32* mtx) {
     f32* m;
     u32 flags;
 
-    flags = obj->flags;
+    flags = wobj->flags;
     if (flags & 0x1000000) {
-        if (mtx == NULL) {
-            GetWorldMat(obj->mat, buf, 0);
-            mtx = buf;
+        if (tmat == NULL) {
+            GetWorldMat(wobj->nodeptr, buf, 0);
+            tmat = buf;
         }
-        p = mtx + 12;
+        p = tmat + 12;
     } else if (flags & 0x1000) {
-        p = obj->mat + 12;
+        p = wobj->nodeptr + 12;
     } else {
-        p = obj->pos;
+        p = wobj->pos;
     }
     v[0] = p[0] - (start[0] = cam->startV[0]);
     v[1] = p[1] - (start[1] = cam->startV[1]);
     v[2] = p[2] - (start[2] = cam->startV[2]);
-    r = obj->radius + radius;
+    r = wobj->rad + rad;
     dot = v[0] * (dx = cam->dirV[0]) + v[1] * (dy = cam->dirV[1]) + v[2] * (dz = cam->dirV[2]);
     if (dot > r + ColVecLen || dot < -r) {
         return;
@@ -750,14 +750,14 @@ void WorldObjCollide(f32 radius, WObj* obj, s32 count, s16* indices, f32* mtx) {
     if (!(v[0] * v[0] + v[1] * v[1] + v[2] * v[2] < r * r)) {
         return;
     }
-    flags = obj->flags;
+    flags = wobj->flags;
     if (flags & 0x1000000) {
-        MulBodyVecMat4(cam->startV, TColFirstP, mtx);
-        MulBodyVecMat4(cam->endV, TColLastP, mtx);
-        hi = mtx[5] * (ColMinY - mtx[13]);
-        lo = mtx[5] * (ColMaxY - mtx[13]);
+        MulBodyVecMat4(cam->startV, TColFirstP, tmat);
+        MulBodyVecMat4(cam->endV, TColLastP, tmat);
+        hi = tmat[5] * (ColMinY - tmat[13]);
+        lo = tmat[5] * (ColMaxY - tmat[13]);
     } else if (flags & 0x1000) {
-        m = obj->mat;
+        m = wobj->nodeptr;
         if (!(flags & 1)) {
             MulBodyVecMat4(cam->startV, TColFirstP, m);
             MulBodyVecMat4(cam->endV, TColLastP, m);
@@ -783,22 +783,22 @@ void WorldObjCollide(f32 radius, WObj* obj, s32 count, s16* indices, f32* mtx) {
         hi = ColMinY;
         lo = ColMaxY;
     }
-    res = CTriListCollide(radius, obj->triBase, count, &ent, indices, v, 64.0 * hi, 64.0 * lo,
-                          obj->flags & 0x40);
+    res = CTriListCollide(rad, wobj->ctriidx, ntris, &ent, trilist, v, 64.0 * hi, 64.0 * lo,
+                          wobj->flags & 0x40);
     if (res >= 0.0) {
-        if (obj->flags & 0x200) {
+        if (wobj->flags & 0x200) {
             if (res < *(best = &cam->bestAlt)) {
-                cam->objAlt = obj;
+                cam->objAlt = wobj;
                 *best = res;
                 cam->hitAlt[0] = v[0];
                 cam->hitAlt[1] = v[1];
                 cam->hitAlt[2] = v[2];
             }
         } else if (res < col_dist) {
-            col_obj = obj;
+            col_obj = wobj;
             col_dist = res;
             col_tri = ent;
-            col_tri_idx = ent - gWorldInfo.tris;
+            col_tri_idx = ent - gWorldInfo.ctris;
             cam->hitPt[0] = v[0];
             cam->hitPt[1] = v[1];
             cam->hitPt[2] = v[2];
@@ -806,9 +806,9 @@ void WorldObjCollide(f32 radius, WObj* obj, s32 count, s16* indices, f32* mtx) {
     }
 }
 
-f32 CTriListCollide(f32 radius, s32 base, s32 count, WorldTri** outTri,
-                    s16* indices, f32* outPos, s32 layerLo, s32 layerHi,
-                    s32 noFilter) {
+f32 CTriListCollide(f32 rad, s32 ctriidx, s32 ntris, WorldTri** coltri,
+                    s16* trilist, f32* colpos, s32 tcolminy, s32 tcolmaxy,
+                    s32 ignorenorm) {
     WorldCollisionResult* cam = WCHAN;
     s32 i;
     WorldTri* ent;
@@ -823,42 +823,42 @@ f32 CTriListCollide(f32 radius, s32 base, s32 count, WorldTri** outTri,
 
     result = -1.0f;
     best = 1e21f;
-    for (i = 0; i < count; i++) {
-        if (indices != NULL) {
-            idx = base + indices[i];
+    for (i = 0; i < ntris; i++) {
+        if (trilist != NULL) {
+            idx = ctriidx + trilist[i];
         } else {
-            idx = base + i;
+            idx = ctriidx + i;
         }
-        if (CheckNum == gWorldInfo.marks[idx]) {
+        if (CheckNum == gWorldInfo.coltrichecked[idx]) {
             continue;
         }
-        gWorldInfo.marks[idx] = CheckNum;
-        ent = &gWorldInfo.tris[idx];
-        if (noFilter == 0) {
+        gWorldInfo.coltrichecked[idx] = CheckNum;
+        ent = &gWorldInfo.ctris[idx];
+        if (ignorenorm == 0) {
             if (ent->ny < ColMinNormY || ent->ny > ColMaxNormY) {
                 continue;
             }
-            if (ent->layerHi < layerLo || ent->layerLo > layerHi) {
+            if (ent->maxy < tcolminy || ent->miny > tcolmaxy) {
                 continue;
             }
         }
         if (CheckFlags & 0x20) {
             d = TriLineCol(ent, pos) ? 0.0 : -1.0;
         } else {
-            d = BTriLineCol(radius, ent, pos);
+            d = BTriLineCol(rad, ent, pos);
         }
         if (!(d >= 0.0)) {
             continue;
         }
         if (CheckFlags & 0x20) {
             result = d;
-            if (outTri != NULL) {
-                *outTri = ent;
+            if (coltri != NULL) {
+                *coltri = ent;
             }
-            if (outPos != NULL) {
-                outPos[0] = pos[0];
-                outPos[1] = pos[1];
-                outPos[2] = pos[2];
+            if (colpos != NULL) {
+                colpos[0] = pos[0];
+                colpos[1] = pos[1];
+                colpos[2] = pos[2];
             }
             break;
         }
@@ -887,21 +887,21 @@ f32 CTriListCollide(f32 radius, s32 base, s32 count, WorldTri** outTri,
         if (dist < best) {
             best = dist;
             result = dist;
-            if (outTri != NULL) {
-                *outTri = ent;
+            if (coltri != NULL) {
+                *coltri = ent;
             }
-            if (outPos != NULL) {
-                outPos[0] = pos[0];
-                outPos[1] = pos[1];
-                outPos[2] = pos[2];
+            if (colpos != NULL) {
+                colpos[0] = pos[0];
+                colpos[1] = pos[1];
+                colpos[2] = pos[2];
             }
         }
     }
     return result;
 }
 
-void CreateMat3Norm(f32 s, f32* m, f32* v) {
-    f32 y = v[1];
+void CreateMat3Norm(f32 s, f32* m, f32* n) {
+    f32 y = n[1];
     f32 x;
     f32 xs;
     f32 z;
@@ -915,8 +915,8 @@ void CreateMat3Norm(f32 s, f32* m, f32* v) {
         CopyMat3(downmat, m);
         return;
     }
-    z = v[2];
-    x = v[0];
+    z = n[2];
+    x = n[0];
     zs = z * s;
     xs = x * s;
     m[0] = -zs;
@@ -933,7 +933,7 @@ void CreateMat3Norm(f32 s, f32* m, f32* v) {
     m[11] = 0.0f;
 }
 
-f32 PointLineColl(f32 *pos, f32 *a, f32 *b, f32 *out) {
+f32 PointLineColl(f32 *pt, f32 *linea, f32 *lineb, f32 *colpt) {
     f32 dir[3];
     f32 d[3];
     f32 tmp[3];
@@ -943,41 +943,41 @@ f32 PointLineColl(f32 *pos, f32 *a, f32 *b, f32 *out) {
     f32 dy;
     f32 dz;
 
-    dir[0] = b[0] - a[0];
-    dir[1] = b[1] - a[1];
-    dir[2] = b[2] - a[2];
+    dir[0] = lineb[0] - linea[0];
+    dir[1] = lineb[1] - linea[1];
+    dir[2] = lineb[2] - linea[2];
     len = NormalVector(dir);
-    d[0] = pos[0] - a[0];
-    d[1] = pos[1] - a[1];
-    d[2] = pos[2] - a[2];
+    d[0] = pt[0] - linea[0];
+    d[1] = pt[1] - linea[1];
+    d[2] = pt[2] - linea[2];
     t = d[0] * dir[0] + d[1] * dir[1] + d[2] * dir[2];
     if (t <= 0.0f) {
         len = fqdist(fqdist(d[0], d[2]), d[1]);
-        if (out != NULL) {
-            out[0] = a[0];
-            out[1] = a[1];
-            out[2] = a[2];
+        if (colpt != NULL) {
+            colpt[0] = linea[0];
+            colpt[1] = linea[1];
+            colpt[2] = linea[2];
         }
     } else if (t >= len) {
-        dx = pos[0] - b[0];
-        dy = pos[1] - b[1];
-        dz = pos[2] - b[2];
+        dx = pt[0] - lineb[0];
+        dy = pt[1] - lineb[1];
+        dz = pt[2] - lineb[2];
         len = fqdist(fqdist(dx, dz), dy);
-        if (out != NULL) {
-            out[0] = b[0];
-            out[1] = b[1];
-            out[2] = b[2];
+        if (colpt != NULL) {
+            colpt[0] = lineb[0];
+            colpt[1] = lineb[1];
+            colpt[2] = lineb[2];
         }
     } else {
-        if (out == NULL) {
-            out = tmp;
+        if (colpt == NULL) {
+            colpt = tmp;
         }
-        out[0] = dir[0] * t + a[0];
-        out[1] = dir[1] * t + a[1];
-        out[2] = dir[2] * t + a[2];
-        dx = pos[0] - out[0];
-        dy = pos[1] - out[1];
-        dz = pos[2] - out[2];
+        colpt[0] = dir[0] * t + linea[0];
+        colpt[1] = dir[1] * t + linea[1];
+        colpt[2] = dir[2] * t + linea[2];
+        dx = pt[0] - colpt[0];
+        dy = pt[1] - colpt[1];
+        dz = pt[2] - colpt[2];
         len = fqdist(fqdist(dx, dz), dy);
     }
     return len;
