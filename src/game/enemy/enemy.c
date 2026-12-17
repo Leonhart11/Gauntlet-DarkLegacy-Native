@@ -530,9 +530,8 @@ f32 closest_enemy(f32 width, f32 range, f32* position, f32* direction,
 {
     s32 item;
     s32 best_index;
-    u8 unused_before[4];
-    f32 delta[3];
-    u8 unused_after[4];
+    f32 delta[4];
+    u8 unused[4];
     f32 best_x;
     f32 best_y;
     f32 best_z;
@@ -722,16 +721,13 @@ void do_enemy_move(int index)
     int n;
     Enemy* other;
     f32 mat[16];
-    u8 matrixGap[8]; /* frame space; removing it changes the code */
-    f32 oldpos[3];
+    u8 matrixGap[4];
+    f32 oldpos[4];
     f32 rad2;
-    u8 unused1[4];
-    f32 oldc[3];
-    u8 unused2[4];
-    f32 newc[3];
+    f32 oldc[4];
+    f32 newc[4];
     int hitWorld;
-    u8 unused3[4];
-    f32 half[3];
+    f32 half[4];
     u8 unused4[12];
 
     e = &gEnemies[index];
@@ -1030,8 +1026,7 @@ int do_enemy_collide(int index, f32 retryThreshold)
     s32 result = 0;
     f32 slideRad;
     WorldObj* hit = NULL;
-    u8 framePad[4];
-    f32 oldpos[3];
+    f32 oldpos[4];
     f32 dh;
     u8 unused[4];
 
@@ -1696,14 +1691,39 @@ int EnemyCollidePlayer(int index, int b, f32* oldc, f32* newc, f32 rad, f32 hht)
     return ret;
 }
 
+/* One-step heading wrap shared by the enemy movement calculations. The
+ * input and returned heading are floats; the conditional arithmetic uses
+ * double constants, with one final float rounding at the join. */
+static inline f32 enemy_normalized_heading(f32 a)
+{
+    return a > 3.141592654 ? a - 6.283185308 :
+          (a <= -3.141592654 ? 6.283185308 + a : a);
+}
+
+/* Xbox ENEMY.OBJ move_logic11 (0xD9 bytes), inlined into do_ai; the GC
+ * frame needs its mat and the heading inline's parameter. Passing e as well
+ * as index keeps do_ai's one Enemy register (GUESS: Xbox parameters unknown). */
+static inline void move_logic11(Enemy* e, int index)
+{
+    f32 mat[16];
+
+    e->daction = 0;
+    e->ang = 0.005555555555555556 * (3.141592654 * (f32)(u32)gFrameTicks) + e->ang;
+    e->ang = enemy_normalized_heading(e->ang);
+    e->pyr[1] = turn_enemy_ang(e, e->ang);
+    CreateYPRMatrix(mat, &e->pyr[0]);
+    CopyMat3(mat, &e->objgrp.worldmat[0][0]);
+    if (e->generator == 0 || (e->state == 7 && gGameOptions.gen_active > 1)) {
+        kill_enemy(index);
+    }
+}
+
 /* AI dispatcher (see the table at the top of the file). Zeroes trans, runs the
  * algorithm's handler (11 and 27 inline). Returns -1 if the enemy became
  * INACTIVE, else 0. */
 s32 do_ai(s32 index)
 {
     Enemy* e = &gEnemies[index];
-    f32 mat[16];
-    u8 unused[8];
 
     e->trans[0] = 0.0f;
     e->trans[1] = 0.0f;
@@ -1743,24 +1763,7 @@ s32 do_ai(s32 index)
         move_logic10(index);
         break;
     case 11:
-        e->daction = 0;
-        e->ang = 0.005555555555555556 * (3.141592654 * (f32)(u32)gFrameTicks) + e->ang;
-        {
-            f64 a;
-
-            if ((a = e->ang) > 3.141592654) {
-                a -= 6.283185308;
-            } else if (a <= -3.141592654) {
-                a = 6.283185308 + a;
-            }
-            e->ang = a;
-        }
-        e->pyr[1] = turn_enemy_ang(e, e->ang);
-        CreateYPRMatrix(mat, &e->pyr[0]);
-        CopyMat3(mat, &e->objgrp.worldmat[0][0]);
-        if (e->generator == 0 || (e->state == 7 && gGameOptions.gen_active > 1)) {
-            kill_enemy(index);
-        }
+        move_logic11(e, index);
         break;
     case 12:
         move_logic12(index);
@@ -1843,15 +1846,6 @@ static f32 fabsf_(f32 x)
 {
     *(u32*)&x &= 0x7FFFFFFF;
     return x;
-}
-
-/* One-step heading wrap shared by the enemy movement calculations. The
- * input and returned heading are floats; the conditional arithmetic uses
- * double constants, with one final float rounding at the join. */
-static inline f32 enemy_normalized_heading(f32 a)
-{
-    return a > 3.141592654 ? a - 6.283185308 :
-          (a <= -3.141592654 ? 6.283185308 + a : a);
 }
 
 /* Xbox ENEMY.OBJ has FoundSuicideBomber; inlined here. -1 when the running
@@ -2060,15 +2054,10 @@ void move_logic01(s32 index)
     if (e->area == 2 && e->dead_end > 0) {
         e->dead_end -= gFrameTicks;
     }
-    {
-        f32 d;
-        u8 _blk01[8];
-        if (e->dead_end <= 0
-            || ((d = e->ang - e->anghit), (*(u32*)&d &= 0x7FFFFFFF),
-                d >= 0.10471975513333334)) {
-            e->dead_end = 0;
-            set_enemy_trans(e, 1.0f, e->ang);
-        }
+    if (e->dead_end <= 0
+        || fabsf_(e->ang - e->anghit) >= 0.10471975513333334) {
+        e->dead_end = 0;
+        set_enemy_trans(e, 1.0f, e->ang);
     }
     e->pyr[1] = turn_enemy_ang(e, e->ang);
     do_enemy_move(index);
@@ -6253,11 +6242,8 @@ s32 check_enemy_pos(f32* start, f32* out, s32 slot)
     }
     {
         f32 floorY = gFloorCollisionResult.mtx[3][1];
-        f32 dy = floorY - start[1];
-        u8 _dpad[8];
 
-        *(u32*)&dy &= 0x7FFFFFFF;
-        if (dy > 6.0) {
+        if (fabsf_(floorY - start[1]) > 6.0) {
             return -1;
         }
         e->objgrp.worldmat[3][1] = floorY;
