@@ -471,12 +471,12 @@ s32 hide_rune_stones(void *arg) {
 }
 
 void calc_good_wiz_attn(s32 snap, s32 next) {
-        f32 delta;
+    f32 delta;
     f32 max;
     s32 i;
-    f32 m[4];
+    f32 pad[4];
     f32 v[3];
-    f32 v2[4];
+    f32 d[3];
     Player *p;
 
     if (next != 0 || good_wiz_plyr_attn < 0 || gPlayers[good_wiz_plyr_attn].state != 1) {
@@ -494,7 +494,10 @@ void calc_good_wiz_attn(s32 snap, s32 next) {
     }
     p = gPlayers;
     p += good_wiz_plyr_attn;
-    delta = atan2(p->pos[0] - gGoodWiz.worldmat[12], p->pos[2] - gGoodWiz.worldmat[14]) - good_wiz_yaw;
+    d[0] = p->pos[0] - gGoodWiz.worldmat[12];
+    d[1] = p->pos[1] - gGoodWiz.worldmat[13];
+    d[2] = p->pos[2] - gGoodWiz.worldmat[14];
+    delta = atan2(d[0], d[2]) - good_wiz_yaw;
     if (snap == 0) {
         max = 1.570796327 * gClockFrameStep;
         if (delta > max) {
