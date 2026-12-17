@@ -190,7 +190,8 @@ int G3DControlPadButtonPressed(int pad, int button)
 }
 
 /*
- * Same body as gcontrolpadmanager::Initialize (game/gcontrolpadmanager.h).
+ * Same body as gcontrolpadmanager::Initialize (game/gcontrolpadmanager.h),
+ * which this C unit cannot call (the method is C++; mb_blit.c uses it).
  * Xbox G3DReadControlPadStates is a 10-byte wrapper around the manager; here
  * the body must stay a separate inline: written directly in
  * G3DReadControlPadStates the code changes. maskA/maskB are never read, but
