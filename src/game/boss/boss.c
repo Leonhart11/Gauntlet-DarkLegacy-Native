@@ -69,7 +69,7 @@ f32 BossStartPos[3];
 /* .sbss */
 s32 gBoss3A4;
 Critter *BossCritInst;
-s32 gBossType;
+s32 BossType;
 s32 BossIndex;
 s32 BossKeySfx;
 s32 NumSpewItems;
@@ -128,7 +128,7 @@ void BossGenerateEnemy(f32 (*mat)[4]) {
     f32 tdir[3];
     Enemy *e;
 
-    switch (gBossType) {
+    switch (BossType) {
     case 0x2C:
         for (i = 0; i < 2; i++) {
             YawVec3(mat[2], tdir, genang[i]);
@@ -164,9 +164,9 @@ void BossDeath(void) {
     StartGoodWizard();
     BossIsDead = 1;
     for (i = 0; i < 4; i++) {
-        s32 state = gPlayers[i].state;
+        s32 state = players[i].state;
         if (state == 1 || state == 8) {
-            PlayerGiveRune(i, GetWorldOrder(gCurWorldIdx));
+            PlayerGiveRune(i, GetWorldOrder(CurWorld));
         }
     }
     tpos.x = BossCritInst->initpos[0];
@@ -175,7 +175,7 @@ void BossDeath(void) {
     tpos.x = BossCritInst->hdr->keydest[0] + tpos.x;
     tpos.y = BossCritInst->hdr->keydest[1] + tpos.y;
     tpos.z = BossCritInst->hdr->keydest[2] + tpos.z;
-    if (gBossType < 42) {
+    if (BossType < 42) {
         a = InitCustomEffect(item_anim2, "BOSSKEY", 0, 0);
         b = InitCustomEffect(item_anim2, "BOSSKEY2", 0, 0);
         BossKeySfx = StartFXSub(a, (f32 *)&tpos, 0x80000040, 0x880, 0.0f);
@@ -367,7 +367,7 @@ void ProcessSpewItems(void) {
         y = obj->objgrp.worldmat[3][1];
         diff = 10.0f;
         if (SpewItems[i].vel[1] <= 0.0f) {
-            floory = 1.0 + FloorPos(obj->objgrp.worldmat[3], 0, gWorldFloorMinY, 1.0f);
+            floory = 1.0 + FloorPos(obj->objgrp.worldmat[3], 0, WldBtm, 1.0f);
             diff = y - floory;
             if (diff < 0.1) {
                 SpewItems[i].vel[1] = 0.4 * -SpewItems[i].vel[1];
@@ -428,10 +428,10 @@ void BossSpewCoins(f32 *pos, f32 *vel, f32 yawrange) {
 
     snd = StartFXSub(0, pos, 0x22, 0, 5.0f);
     SfxSetDamage(snd, 0, 0, 1000.0f, 1000.0f, 0.0f);
-    if (gBossType == 0x2A) {
+    if (BossType == 0x2A) {
         SkorneSpewItems(pos, vel, yawrange);
     } else if (NumActivePlayers != 0) {
-        n = NumActivePlayers * spew_tab[gCurWorldIdx][0];
+        n = NumActivePlayers * spew_tab[CurWorld][0];
         if (n != 0) {
             f32 dyaw;
             f32 yaw;
@@ -446,7 +446,7 @@ void BossSpewCoins(f32 *pos, f32 *vel, f32 yawrange) {
                 yaw += dyaw;
             }
         }
-        m = NumActivePlayers * spew_tab[gCurWorldIdx][1];
+        m = NumActivePlayers * spew_tab[CurWorld][1];
         if (m != 0) {
             f32 dyaw;
             f32 yaw;
@@ -461,7 +461,7 @@ void BossSpewCoins(f32 *pos, f32 *vel, f32 yawrange) {
                 yaw += dyaw;
             }
         }
-        q = NumActivePlayers * spew_tab[gCurWorldIdx][2];
+        q = NumActivePlayers * spew_tab[CurWorld][2];
         if (q != 0) {
             f32 dyaw;
             f32 yaw;

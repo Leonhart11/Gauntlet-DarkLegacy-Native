@@ -1661,7 +1661,7 @@ static inline s32 psysVisibleTest(Psys *p, s32 mtx) {
     if (p->e_phase >= 6U) {
         visible = 1;
     } else {
-        visible = MBWorldSphereVisible3((f32 *)(mtx + 0x30), p->max_dist);
+        visible = MBWorldSphereVisible((f32 *)(mtx + 0x30), p->max_dist);
     }
     p->e_isvis = visible;
     if ((visible == 0) && (p->p_nactive != 0)) {

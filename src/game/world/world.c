@@ -18,7 +18,7 @@
 #include "game/game/gamemain.h"
 
 
-/* Loads the "worlds" file of a level and manages its scene: a tree of WorldObj
+/* Loads the "worlds" file of a level and manages its scene: a tree of worldobj
  * records (0x3C each) with one mbnode each, their particle systems
  * ("PSYS"-tagged objects), keyframe animation, and a snapshot of each object's
  * parent and position for WorldRestoreInitState.
@@ -44,18 +44,18 @@
     ((u32)((((u32)(v) & 0xFFu) << 24) | (((u32)(v) & 0xFF00u) << 8) |    \
            (((u32)(v) >> 8) & 0xFF00u) | (((u32)(v) >> 24) & 0xFFu)))
 
-/* WorldDir and gWorldInfo as one block: the code addresses gWorldInfo
+/* WorldDir and WorldInfo as one block: the code addresses WorldInfo
  * at +0xE4 from WorldDir's address (InitWorlds: stw r3,228(r4)). */
 typedef struct WorldStaticsView {
     /* 0x00 */ char name[64];       /* world directory name (StartWorldLoad) */
-    /* 0x40 */ WorldInfo colinfo;   /* WorldInfo of the "colworlds" file */
-    /* 0xE4 */ WorldInfo info;      /* gWorldInfo  */
+    /* 0x40 */ WORLDINFO colinfo;   /* WORLDINFO of the "colworlds" file */
+    /* 0xE4 */ WORLDINFO info;      /* WorldInfo  */
 } WorldStaticsView;
 
-/* .bss: the world name and the colworlds WorldInfo (0x8028C9A8, 0xE4 bytes),
- * then gWorldInfo. */
-static char WorldDir[64 + sizeof(WorldInfo)]; /* name, then colinfo at 0x8028C9E8 */
-WorldInfo gWorldInfo;                   /* 0x8028CA8C */
+/* .bss: the world name and the colworlds WORLDINFO (0x8028C9A8, 0xE4 bytes),
+ * then WorldInfo. */
+static char WorldDir[64 + sizeof(WORLDINFO)]; /* name, then colinfo at 0x8028C9E8 */
+WORLDINFO WorldInfo;                   /* 0x8028CA8C */
 
 /* .sbss, laid out in reverse definition order (world_load_state lowest). */
 /* The first three are not used here; their addresses lie in world.o's .sbss
@@ -65,8 +65,8 @@ s32    gWinPacketEnd;
 char   gDmaNullPacket[4];
 void*  WorldHeader;     /* "worlds" file buffer                        */
 void*  ColWorldHeader;  /* "colworlds" file buffer; StartWorldLoad sets it to 0 */
-WorldObj* WorldBase; /* gWorldInfo.wobjs                            */
-WorldObj* ColWorldBase;  /* colinfo.wobjs                           */
+worldobj* WorldBase; /* WorldInfo.wobjs                            */
+worldobj* ColWorldBase;  /* colinfo.wobjs                           */
 void*  WorldRoot;      /* scene root of the worlds tree               */
 void*  ColWorldRoot;      /* scene root of the colworlds tree            */
 void*  CurWorldRoot;  /* parent for objects without a parent (CreateWorldNode) */
@@ -132,7 +132,7 @@ static inline int sWorldFloatEqual(f32 a, f32 b) {
  * animseqinfo type word, or 0 when nothing was posed. */
 s32 DoWorldAnimSub(struct worldanim* wanim, void** animdata, u8* blocks) {
     s32 type;
-    WorldObj* obj;
+    worldobj* obj;
     mbnode* node;
     void* data;
     animseqinfo* d;
@@ -143,7 +143,7 @@ s32 DoWorldAnimSub(struct worldanim* wanim, void** animdata, u8* blocks) {
     f32 curframe;
     f32 tdata[11]; /* CalcAnimData output: pyr [0..2], pos [4..6], scale [8..10] */
 
-    obj = &gWorldInfo.wobjs[wanim->wobjidx];
+    obj = &WorldInfo.wobjs[wanim->wobjidx];
     data = animdata[0];
 
     if (data == NULL) {
@@ -283,8 +283,8 @@ s32 DoWorldAnimSub(struct worldanim* wanim, void** animdata, u8* blocks) {
  * sqrt: frsqrte and four Newton steps. */
 struct mbnode* FindWorldAnimNode(f32* pos, f32 rad) {
     WorldStaticsView* base = (WorldStaticsView*)WorldDir;
-    WorldObj* obj;
-    WorldObj* res = NULL;
+    worldobj* obj;
+    worldobj* res = NULL;
     f32 mindist = rad;
     s32 i;
 
@@ -361,7 +361,7 @@ static inline void WorldSaveInitState(void) {
     s32 i;
     s32 memBase;
     WorldStaticsView* base = (WorldStaticsView*)WorldDir;
-    WorldObj** wobjsp;
+    worldobj** wobjsp;
 
     memBase = mem_count;
     WorldMBFlags = AllocMem(*(s32*)WorldHeader * 4);
@@ -423,11 +423,11 @@ void WorldRestoreInitState(void) {
         return;
     }
     {
-        WorldObj** wobjsp = &base->info.wobjs;
+        worldobj** wobjsp = &base->info.wobjs;
         s32 i;
         for (i = 0; i < base->info.nwobjs; i++) {
             (*wobjsp)[i].flags &= 0xC31FFFFF;
-            (*wobjsp)[i].parent = ((WorldObj**)WorldMBFlags)[i];
+            (*wobjsp)[i].parent = ((worldobj**)WorldMBFlags)[i];
             (*wobjsp)[i].pos[0] =
                 WorldInitPos[i * 3];
             (*wobjsp)[i].pos[1] =
@@ -477,19 +477,19 @@ void ToggleWorldDisplay(void) {
 s32 FinishLoadWorldAnim(void) {
     if (atree_finfo->done != FINFO_IN_USE) {
         atree_finfo->done = FINFO_FREE;
-        SetupAtreeList(gWorldInfo.atreelist, gWorldInfo.model, -1);
+        SetupAtreeList(WorldInfo.atreelist, WorldInfo.model, -1);
         return 1;
     }
     return 0;
 }
 
-/* StartLoadWorldAnim: start reading "anim" into gWorldInfo.atreelist (if
+/* StartLoadWorldAnim: start reading "anim" into WorldInfo.atreelist (if
  * StartWorldLoad allocated it); returns 1 if started. */
 s32 StartLoadWorldAnim(void* dir) {
-    if (gWorldInfo.atreelist != 0) {
+    if (WorldInfo.atreelist != 0) {
         s32 size = FileSize(dir, "anim");
         atree_finfo = StartFileRead(dir, "anim", 0, size,
-                                    gWorldInfo.atreelist, BGLoadWorldFile);
+                                    WorldInfo.atreelist, BGLoadWorldFile);
         return 1;
     }
     return 0;
@@ -500,9 +500,9 @@ s32 WorldLoadModelDone(void) {
     return MBOX_BGLoadModelDone();
 }
 
-/* WorldLoadModelStart: starts the world model load into gWorldInfo.model. */
+/* WorldLoadModelStart: starts the world model load into WorldInfo.model. */
 void WorldLoadModelStart(const char *dir) {
-    MBOX_BGLoadModelStart(dir, gWorldInfo.model);
+    MBOX_BGLoadModelStart(dir, WorldInfo.model);
 }
 
 /* The base pointer of LoadWorldDone and StartWorldLoad, wrapped in a struct
@@ -666,7 +666,7 @@ static void sSetupWorldHeader(u32* wheader) {
 /* FindWORLDOBJCopy: FindWORLDOBJ's walk as an inline copy, used by
  * FindWorldObject. Calling FindWORLDOBJ there instead is not inlined and
  * changes the code; FindWORLDOBJ using this copy changes it too. */
-static inline WorldObj* FindWORLDOBJCopy(WorldObj* wobj, char* desc) {
+static inline worldobj* FindWORLDOBJCopy(worldobj* wobj, char* desc) {
     s16 index;
 
     while (wobj != 0) {
@@ -675,7 +675,7 @@ static inline WorldObj* FindWORLDOBJCopy(WorldObj* wobj, char* desc) {
         }
         index = wobj->childidx;
         if (index >= 0) {
-            WorldObj* r = FindWORLDOBJ(&WorldBase[index], desc);
+            worldobj* r = FindWORLDOBJ(&WorldBase[index], desc);
             if (r != 0) {
                 return r;
             }
@@ -691,19 +691,19 @@ static inline WorldObj* FindWORLDOBJCopy(WorldObj* wobj, char* desc) {
 }
 
 /* FindWorldObject: find an object by name in the worlds tree. */
-WorldObj* FindWorldObject(char* desc) {
+worldobj* FindWorldObject(char* desc) {
     return FindWORLDOBJCopy(WorldBase, desc);
 }
 
 /* FindWORLDOBJ: by-name search of `wobj`, its siblings and their subtrees
  * (Xbox/PS2 FindWORLDOBJ(wobj, desc) is this recursive walk, FindWorldObject(desc)
  * the wrapper; GC emits the pair in reverse order). */
-WorldObj* FindWORLDOBJ(WorldObj* wobj, char* desc) {
+worldobj* FindWORLDOBJ(worldobj* wobj, char* desc) {
     while (wobj != 0) {
         if (strcmp(desc, wobj->desc) == 0)
             return wobj;
         if (wobj->childidx >= 0) {
-            WorldObj* r = FindWORLDOBJ(&WorldBase[wobj->childidx], desc);
+            worldobj* r = FindWORLDOBJ(&WorldBase[wobj->childidx], desc);
             if (r != 0)
                 return r;
         }
@@ -718,12 +718,12 @@ WorldObj* FindWORLDOBJ(WorldObj* wobj, char* desc) {
 
 /* InitWorldInfo: fill `winfo` from a loaded world file (header already swapped):
  * offsets become pointers; the tables are byte-swapped only while
- * gWorldInfo.inited is 0 (for both WorldInfos); bounds and grid constants are
+ * WorldInfo.inited is 0 (for both WorldInfos); bounds and grid constants are
  * derived; coltrichecked and animdata are allocated; animation tracks and
  * particle templates are set up. Returns winfo->wobjs. */
 
 
-WorldObj* InitWorldInfo(WorldInfo* winfo, void* whdr) {
+worldobj* InitWorldInfo(WORLDINFO* winfo, void* whdr) {
     s32* blob = (s32*)whdr;
     u8* base = (u8*)whdr;
     f32* fblob = (f32*)whdr;
@@ -748,7 +748,7 @@ WorldObj* InitWorldInfo(WorldInfo* winfo, void* whdr) {
     if (wg->info.inited == 0) {
         /* world objects */
         for (i = 0; i < blob[0]; i++) {
-            WorldObj *wobj = &winfo->wobjs[i];
+            worldobj *wobj = &winfo->wobjs[i];
 
             wobj->triggertype = sSwapU16(wobj->triggertype);
             wobj->nextidx = sSwapU16(wobj->nextidx);
@@ -1030,7 +1030,7 @@ WorldObj* InitWorldInfo(WorldInfo* winfo, void* whdr) {
 }
 
 /* WorldObjGetAllFlags: the flags of `wobj` and all its parents, ORed. */
-u32 WorldObjGetAllFlags(WorldObj* wobj) {
+u32 WorldObjGetAllFlags(worldobj* wobj) {
     u32 acc = 0;
     while (wobj != 0) {
         acc |= wobj->flags;
@@ -1044,7 +1044,7 @@ u32 WorldObjGetAllFlags(WorldObj* wobj) {
  * parent) the single-node creator; PS2 sizes 0x140/0x168 agree);
  * flag 0x800 starts the object's particle system; a file nodeptr of 1 or flag
  * 0x80000000 gives the node the model object named by desc. */
-void NewWorldObject(WorldObj* root, WorldObj* wobj, void* parent) {
+void NewWorldObject(worldobj* root, worldobj* wobj, void* parent) {
     while (1) {
         if (wobj->flags & 0x800) {
             wobj->nodeptr = CreateWorldNode(wobj, parent);
@@ -1074,7 +1074,7 @@ void NewWorldObject(WorldObj* root, WorldObj* wobj, void* parent) {
 
 /* WorldPsysDeActivate: if flag 0x00800000 (set by WorldPsysActivate) is set,
  * remove the particle system, clear it and set 0x00400000. */
-s32 WorldPsysDeActivate(WorldObj* wobj) {
+s32 WorldPsysDeActivate(worldobj* wobj) {
     if (wobj->flags & 0x00800000) {
         MBRemovePsys((u8 *)wobj->nodeptr);
         wobj->flags &= ~0x00800000;
@@ -1102,7 +1102,7 @@ static inline s32 GetWorldPsysIdx(s8 id, WorldStaticsView* base, struct WORLDPSY
 /* WorldPsysActivate: unless already active, find the "PSYS<id>" template and
  * start its particle system on the object's node (direction: the negated
  * normal of its first collision triangle, if any). Shows the node. */
-s32 WorldPsysActivate(WorldObj* wobj) {
+s32 WorldPsysActivate(worldobj* wobj) {
     WorldStaticsView* base = (WorldStaticsView*)WorldDir;
     char* tag;
     s32 i;
@@ -1149,10 +1149,10 @@ done:
 /* CreateWorldNode: create one object's node at its position, make the position
  * absolute (parent's added) and link the parent. The parent word it replaces
  * (the file's value) is ORed into the node's flags. */
-void* CreateWorldNode(WorldObj* wobj, WorldObj* parent) {
+void* CreateWorldNode(worldobj* wobj, worldobj* parent) {
     mbnode* node;
     void* p;
-    WorldObj* tmp;
+    worldobj* tmp;
     if (parent == 0)
         p = CurWorldRoot;
     else

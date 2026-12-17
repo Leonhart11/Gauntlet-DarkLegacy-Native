@@ -3,9 +3,9 @@
 
 #include "types.h"
 
-/* WorldInfo: the loaded world (worlds.ps2) descriptor, gWorldInfo at
+/* WORLDINFO: the loaded world (worlds.ps2) descriptor, WorldInfo at
  * 0x8028CA8C (.bss, 0xA4).  Field names, offsets and size are those of Xbox
- * WORLDINFO (misc.h Id=2207, 0xA4); the struct is named after the GC global.
+ * WORLDINFO (misc.h Id=2207, 0xA4).
  * world.c also addresses it from WorldDir (0x8028C9A8, 0xE4 bytes
  * earlier); see the note there.
  */
@@ -46,7 +46,7 @@ typedef struct GRIDENTRY {
     /* 0x00 */ u32 count_offset; /* count << 22 | offset into gridobjlist */
 } GRIDENTRY; /* 0x04 */
 
-typedef struct WorldInfo {
+typedef struct WORLDINFO {
     /* 0x00 */ s32                inited;
     /* 0x04 */ struct worldobj*   wobjs;
     /* 0x08 */ struct coltri*     ctris;
@@ -80,8 +80,8 @@ typedef struct WorldInfo {
     /* 0x98 */ struct animdata*   animdata;
     /* 0x9C */ struct WORLDPSYS*  worldpsys;
     /* 0xA0 */ s32                nworldpsys;
-} WorldInfo; /* size 0xA4 */
+} WORLDINFO; /* size 0xA4 */
 
-extern WorldInfo gWorldInfo; /* 0x8028CA8C */
+extern WORLDINFO WorldInfo; /* 0x8028CA8C */
 
 #endif /* GAME_WORLDINFO_H */

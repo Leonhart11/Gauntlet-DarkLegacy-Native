@@ -134,7 +134,7 @@ static inline s32 anyPlayerRuneNear(s32 n) {
     s32 i;
     Player *p;
     for (i = 0; i < 4; i++) {
-        p = gPlayers + i;
+        p = players + i;
         if (p->state != 0 && (p->save.stuff[p->character].rune_near & (1 << n))) {
             return 1;
         }
@@ -144,7 +144,7 @@ static inline s32 anyPlayerRuneNear(s32 n) {
 
 void DoWaveEndAudio(void) {
     s32 *obj;
-    if (gCurWorldIdx == 5 || gCurWorldIdx == 8) {
+    if (CurWorld == 5 || CurWorld == 8) {
         return;
     }
     if (QuestItem != NULL && (obj = *(s32 **)QuestItem, obj[0] == 1) && obj[1] == 0xD) {
@@ -167,7 +167,7 @@ static inline s32 AnyPlayerHasAllCrystalsCopy(s32 id) {
     Player *p;
 
     for (i = 0; i < 4; i++) {
-        p = (Player *)((u8 *)gPlayers + i * sizeof(Player));
+        p = (Player *)((u8 *)players + i * sizeof(Player));
         if (p->state != 0) {
             if (PlayerHasAllCrystals(i, id) != 0) {
                 return 1;
@@ -213,7 +213,7 @@ s32 WorldOpen(s32 wld) {
 
 
 s32 PlayersGiveSecretCoin(void) {
-    s32 id = secret_char[gCurLevelIdx];
+    s32 id = secret_char[CurLevel];
     s32 unlock = 0;
     s32 i;
     Player *p;
@@ -224,7 +224,7 @@ s32 PlayersGiveSecretCoin(void) {
     }
     f = 60.0f;
     for (i = 0; i < 4; i++) {
-        p = gPlayers + i;
+        p = players + i;
         if (p->state == 1) {
             p->got_count++;
             p->got_type = id + 0x200;
@@ -236,7 +236,7 @@ s32 PlayersGiveSecretCoin(void) {
     }
     if (unlock) {
         for (i = 0; i < 4; i++) {
-            p = gPlayers + i;
+            p = players + i;
             if (p->state == 1) {
                 p->save.class_unlock |= 1 << (id - 8);
             }
@@ -255,14 +255,14 @@ s32 PlayerWaves(Player *pp, s32 wld) {
 
 void PlayersSetWaveFinished(s32 wld, s32 lvl) {
     s32 i;
-    gLevelBeatenWorld = wld;
-    gLevelBeatenLevel = lvl;
+    LastFinishedWorld = wld;
+    LastFinishedLevel = lvl;
     LoadWorldData((wld << 8) | (lvl & 0xFF));
     for (i = 0; i < 4; i++) {
-        Player *p = &gPlayers[i];
+        Player *p = &players[i];
         if (p->state == 1 || p->state == 4 || p->state == 5) {
-            if (gCurLevel->rune > 0) {
-                s32 n = gCurLevel->rune;
+            if (level_data->rune > 0) {
+                s32 n = level_data->rune;
                 Player *c = (Player *)((u8 *)p + p->character * sizeof(PlayerCharSave));
                 u16 *flags = c->save.stuff[0].level_masks;
                 if (*flags & (1 << (n - 1))) {
@@ -271,9 +271,9 @@ void PlayersSetWaveFinished(s32 wld, s32 lvl) {
                     *flags |= 1 << (n - 1);
                 }
             }
-            if (gCurLevel->legend > 0) {
+            if (level_data->legend > 0) {
                 Player *c = (Player *)((u8 *)p + p->character * sizeof(PlayerCharSave));
-                s32 n = gCurLevel->legend;
+                s32 n = level_data->legend;
                 s32 m = 1 << n;
                 if (c->save.stuff[0].level_masks[2] & m) {
                     c->save.stuff[0].level_masks[3] |= m;
@@ -288,7 +288,7 @@ void PlayersSetWaveFinished(s32 wld, s32 lvl) {
 
 
 void PlayersSetWaveDied(s32 pidx, s32 wld, s32 lvl) {
-    Player *p = &gPlayers[pidx];
+    Player *p = &players[pidx];
 
     if (lvl == WorldNumLevels(wld) - 1) {
         if (p->save_backup.stuff[p->character].boss_attempt1 & (1 << wld)) {
@@ -311,7 +311,7 @@ s32 AnyPlayerHasAllGargItems(s32 idx) {
         idx = 2;
     }
     for (i = 0; i < 4; i++) {
-        p = &gPlayers[i];
+        p = &players[i];
         if (p->state != 0) {
             if (p->state == 0) {
                 status = 0;
@@ -344,7 +344,7 @@ s32 AnyPlayerHasAllGargItems(s32 idx) {
 }
 
 s32 PlayerNumGargItems(s32 pidx, s32 idx) {
-    Player *p = &gPlayers[pidx];
+    Player *p = &players[pidx];
     return p->save.stuff[p->character].completion1[idx];
 }
 
@@ -360,11 +360,11 @@ void PlayerGiveGargItem(s32 pidx, s32 idx) {
         end = pidx;
     }
     for (i = pidx; i <= end; i++) {
-        p = &gPlayers[i];
+        p = &players[i];
         if (p->state == 1 || p->state == 4) {
             if ((s32)p->save.stuff[p->character].completion1[idx] >= 0 && p->save.stuff[p->character].completion1[idx] < max_garg_items[idx]) {
                 p->save.stuff[p->character].completion1[idx]++;
-                if (gCurWorldIdx == 0xD) {
+                if (CurWorld == 0xD) {
                     p->save_backup.stuff[p->character].completion1[idx]++;
                 }
             }
@@ -382,7 +382,7 @@ s32 AnyPlayerHasAllCrystals(s32 idx) {
     s32 v;
     s32 status;
     for (i = 0; i < 4; i++) {
-        p = &gPlayers[i];
+        p = &players[i];
         if (p->state != 0) {
             if (p->state == 0) {
                 status = 0;
@@ -416,7 +416,7 @@ s32 AnyPlayerHasAllCrystals(s32 idx) {
 
 
 s32 PlayerHasAllCrystals(s32 pidx, s32 idx) {
-    Player *p = &gPlayers[pidx];
+    Player *p = &players[pidx];
     s32 v;
     if (p->state == 0) {
         return 0;
@@ -435,7 +435,7 @@ s32 PlayerHasAllCrystals(s32 pidx, s32 idx) {
 }
 
 s32 PlayerNumCrystals(s32 pidx, s32 idx) {
-    Player *p = &gPlayers[pidx];
+    Player *p = &players[pidx];
     s32 v = p->save.stuff[p->character].completion2[idx];
     s32 r = v;
     if (v < 0) {
@@ -456,11 +456,11 @@ void PlayerGiveCrystal(s32 pidx, s32 idx) {
         end = pidx;
     }
     for (i = pidx; i <= end; i++) {
-        p = &gPlayers[i];
+        p = &players[i];
         if (p->state == 1 || p->state == 4) {
             if ((s32)p->save.stuff[p->character].completion2[idx] >= 0 && p->save.stuff[p->character].completion2[idx] < MAX_CRYSTALS[idx]) {
                 p->save.stuff[p->character].completion2[idx]++;
-                if (gCurWorldIdx == 0xD) {
+                if (CurWorld == 0xD) {
                     p->save_backup.stuff[p->character].completion2[idx]++;
                 }
             }
@@ -481,7 +481,7 @@ void PlayerUseLegendItem(s32 pidx, s32 wldidx) {
         end = pidx;
     }
     for (i = pidx; i <= end; i++) {
-        p = &gPlayers[i];
+        p = &players[i];
         p->save.stuff[p->character].rune_near &= ~(1 << wldidx);
     }
 }
@@ -497,7 +497,7 @@ void PlayerGiveLegendItem(s32 pidx, s32 wldidx) {
         end = pidx;
     }
     for (i = pidx; i <= end; i++) {
-        p = &gPlayers[i];
+        p = &players[i];
         if (p->state == 1 || p->state == 4) {
             p->save.stuff[p->character].rune_near |= 1 << wldidx;
         }
@@ -515,7 +515,7 @@ s32 PlayerHasLegendItem(s32 pidx, s32 wldidx) {
         end = pidx;
     }
     for (i = pidx; i <= end; i++) {
-        p = &gPlayers[i];
+        p = &players[i];
         if (p->state != 0 && (p->save.stuff[p->character].rune_near & (1 << wldidx))) {
             return 1;
         }
@@ -534,7 +534,7 @@ void PlayerGiveRune(s32 pidx, s32 runeidx) {
         end = pidx;
     }
     for (i = pidx; i <= end; i++) {
-        p = &gPlayers[i];
+        p = &players[i];
         if (p->state == 1) {
             p->runes |= 1 << runeidx;
         }
@@ -554,7 +554,7 @@ s32 PlayerHasRune(s32 pidx, s32 runeidx) {
         end = pidx;
     }
     for (i = pidx; i <= end; i++) {
-        p = &gPlayers[i];
+        p = &players[i];
         if (p->state != 0) {
             mask |= p->save.stuff[p->character].rune_stones | p->runes;
         }
@@ -584,7 +584,7 @@ void PlayerGiveShard(s32 pidx, s32 wldidx) {
         end = pidx;
     }
     for (i = pidx; i <= end; i++) {
-        p = &gPlayers[i];
+        p = &players[i];
         if (p->state == 1 || p->state == 4) {
             p->shards |= 1 << wldidx;
         }
@@ -604,7 +604,7 @@ s32 PlayerHasShard(s32 pidx, s32 wldidx) {
         end = pidx;
     }
     for (i = pidx; i <= end; i++) {
-        p = &gPlayers[i];
+        p = &players[i];
         if (p->state != 0) {
             mask |= p->save.stuff[p->character].rune_stones2 | p->shards;
         }
@@ -651,7 +651,7 @@ static inline void loadWizard(void) {
     if (SumnerGhostNode == 0 && (h = (u32)AtreeMatch((atreelist *)item_anim, "WIZARD", 0)) != 0) {
         bss->wiz_atree.root = (anode *)AtreeInit((atreeheader *)h, &bss->wiz_atree, 0, 0xC00880);
         SumnerGhostNode = (u32)MBNewNode((mbnode *)(s32)MBObjectParentNode, unitmat, 1);
-        MBNodeSetParent((mbnode *)bss->wiz_atree.root->obj, (mbnode *)SumnerGhostNode);
+        MBNodeSetParent((mbnode *)bss->wiz_atree.root->node, (mbnode *)SumnerGhostNode);
     }
 }
 
@@ -660,7 +660,7 @@ void TowerCheckMessages(s32 start) {
     s32 i;
     s32 j;
 
-    if (gCurWorldIdx != 13) {
+    if (CurWorld != 13) {
         return;
     }
     if (game_mode == 0x4010) {
@@ -694,12 +694,12 @@ void TowerCheckMessages(s32 start) {
             }
         case 11:
             if (trig_cam_delay <= 4 && trig_cam_hold <= 4) {
-                WorldObj *obj;
+                worldobj *obj;
 
                 WindowCamActivate(1);
                 sumner_event_showitem = (u8 *)FindExit(0x500);
                 MBTreeSetAlpha((mbnode *)(s32)((Item *)sumner_event_showitem)->objgrp.node, 0xFF, 1);
-                obj = (WorldObj *)(u8 *)FindWorldObject("L1XPLIGHTRAY01");
+                obj = (worldobj *)(u8 *)FindWorldObject("L1XPLIGHTRAY01");
                 if (obj != NULL) {
                     MBTreeClearFlags((mbnode *)(s32)obj->nodeptr, 2, 0);
                 }
@@ -811,7 +811,7 @@ void TowerCheckMessages(s32 start) {
         u32 k;
 
         for (i = 0; i < 4; i++) {
-            Player *p = &gPlayers[i];
+            Player *p = &players[i];
             if (p->state != 0 && p->hidden_code != player_sumner_desc) {
                 held |= p->runes;
                 prev |= p->save_backup.stuff[p->character].rune_stones;
@@ -833,7 +833,7 @@ void TowerCheckMessages(s32 start) {
             }
         }
         for (j = 0; j < 4; j++) {
-            Player *p = &gPlayers[j];
+            Player *p = &players[j];
             if (p->state != 0 && p->hidden_code != player_sumner_desc) {
                 held2 |= p->shards;
                 prev2 |= p->save_backup.stuff[p->character].rune_stones2;
@@ -861,7 +861,7 @@ void TowerCheckMessages(s32 start) {
             }
         }
         if (j == 13) {
-            if (gLevelBeatenWorld == 8 && gLevelBeatenLevel == 2 && !(prev2 & 0x1000)) {
+            if (LastFinishedWorld == 8 && LastFinishedLevel == 2 && !(prev2 & 0x1000)) {
                 loadWizard();
                 sumner_speech_idx = 113;
                 sumner_speech_time = 3.0f;
@@ -869,8 +869,8 @@ void TowerCheckMessages(s32 start) {
                 DisablePlayerControls();
                 sumner_wiz_anim = 0;
                 CaptionTextReset();
-                gLevelBeatenWorld = -1;
-                gLevelBeatenLevel = -1;
+                LastFinishedWorld = -1;
+                LastFinishedLevel = -1;
             }
             if ((prev2 & 0xFFF) == 0xFFF && (trig & 0x200)) {
                 loadWizard();
@@ -894,7 +894,7 @@ void TowerCheckMessages(s32 start) {
         for (j = 0; j < 3; j++) {
             num_garg_items[j] = 0;
             for (n = 0; n < 4; n++) {
-                Player *p = &gPlayers[n];
+                Player *p = &players[n];
                 if (p->state != 0 && p->hidden_code != player_sumner_desc) {
                     s32 v = p->save.stuff[p->character].completion1[j];
                     s32 cur = num_garg_items[j];
@@ -908,7 +908,7 @@ void TowerCheckMessages(s32 start) {
 
                 ScrollMessageBox(-1, h, j, AudioGargSpeech(j));
                 for (n = 0; n < 4; n++) {
-                    Player *p = &gPlayers[n];
+                    Player *p = &players[n];
                     if (p->save.stuff[p->character].completion1[j] == MAX_GARG_ITEMS[j]) {
                         p->save.stuff[p->character].completion1[j] = -1;
                         p->save_backup.stuff[p->character].completion1[j] = -1;
@@ -921,7 +921,7 @@ void TowerCheckMessages(s32 start) {
             if (MAX_CRYSTALS[j] != 0) {
                 num_crystals[j] = 0;
                 for (n = 0; n < 4; n++) {
-                    Player *p = &gPlayers[n];
+                    Player *p = &players[n];
                     if (p->state != 0 && p->hidden_code != player_sumner_desc) {
                         s32 v = p->save.stuff[p->character].completion2[j];
                         s32 cur = num_crystals[j];
@@ -935,7 +935,7 @@ void TowerCheckMessages(s32 start) {
 
                     ScrollMessageBox(-1, h, j, AudioCrystalSpeech(j));
                     for (n = 0; n < 4; n++) {
-                        Player *p = &gPlayers[n];
+                        Player *p = &players[n];
                         if (p->save.stuff[p->character].completion2[j] == MAX_CRYSTALS[j]) {
                             p->save.stuff[p->character].completion2[j] = -1;
                             p->save_backup.stuff[p->character].completion2[j] = -1;
@@ -970,7 +970,7 @@ static inline s32 FindLevel(s32 v) {
 }
 
 static inline s32 ShardStateOf(s32 j, s32 i, s32 v) {
-    Player *p = &gPlayers[j];
+    Player *p = &players[j];
     s32 x;
     if (p->state == 0) {
         return 0;
@@ -989,7 +989,7 @@ static inline s32 ShardStateOf(s32 j, s32 i, s32 v) {
 }
 
 static inline s32 ItemStateOf(s32 j, s32 i) {
-    Player *p = &gPlayers[j];
+    Player *p = &players[j];
     s32 x;
     if (p->state == 0) {
         return 0;
@@ -1012,7 +1012,7 @@ static inline void PlaceSlot(animinfo *s) {
     s->frame = s->numframes;
 }
 
-static inline s32 AddIcon(WorldObj *obj, const char *name, void *info) {
+static inline s32 AddIcon(worldobj *obj, const char *name, void *info) {
     s32 h = InitCustomEffect(NULL, (char *)name, 0, 0);
     if (obj != NULL && h >= 0) {
         s32 idx = StartFXSub(h, info, 0x80000, 0x800, 0.0f);
@@ -1025,7 +1025,7 @@ static inline s32 AddIcon(WorldObj *obj, const char *name, void *info) {
     return -1;
 }
 
-static inline void AddShardIcon(WorldObj *obj, const char *name, void *info) {
+static inline void AddShardIcon(worldobj *obj, const char *name, void *info) {
     s32 h = InitCustomEffect(NULL, (char *)name, 0, 0);
     if (obj != NULL && h >= 0) {
         s32 idx = StartFXSub(h, info, 0x80000, 0x800, 0.0f);
@@ -1037,10 +1037,10 @@ static inline void AddShardIcon(WorldObj *obj, const char *name, void *info) {
     }
 }
 
-static inline void SpawnShardIcon(WorldObj *obj, const char *name, void *info) {
+static inline void SpawnShardIcon(worldobj *obj, const char *name, void *info) {
     AddShardIcon(obj, name, info);
 }
-static inline void SpawnRuneIcon(WorldObj *obj, const char *name, void *info) {
+static inline void SpawnRuneIcon(worldobj *obj, const char *name, void *info) {
     AddIcon(obj, name, info);
 }
 
@@ -1062,7 +1062,7 @@ void EnterTower(void) {
     if (v >= 0) {
         level = v;
     } else {
-        v = gLastRealmWorld;
+        v = LastWorldPlayed;
         level = FindLevel(v);
     }
     SetPlayerStartPos(level);
@@ -1116,7 +1116,7 @@ void EnterTower(void) {
     {
         s32 q;
         for (q = 0; q < 4; q++) {
-            Player *p = &gPlayers[q];
+            Player *p = &players[q];
             if (p->state != 0) {
                 if (p->hidden_code == player_sumner_desc) {
                     m = 0x7FE;
@@ -1127,7 +1127,7 @@ void EnterTower(void) {
         }
     }
     if ((u16)m != 0) {
-        WorldObj *obj = FindWorldObject("L1WINDOWFRAME");
+        worldobj *obj = FindWorldObject("L1WINDOWFRAME");
         if (obj != NULL) {
             GetWorldMat(obj->nodeptr, (f32 *)buf, 0);
             pinfo = info;
@@ -1147,7 +1147,7 @@ void EnterTower(void) {
 
     m = 0;
     for (j = 0; j < 4; j++) {
-        Player *p = &gPlayers[j];
+        Player *p = &players[j];
         if (p->state != 0) {
             if (p->hidden_code == player_sumner_desc) {
                 m = 0x1FFF;
@@ -1158,7 +1158,7 @@ void EnterTower(void) {
     }
     m = (u16)m;
     if (m != 0) {
-        WorldObj *obj;
+        worldobj *obj;
         f = m & 0x1000;
         if (f != 0) {
             ActivateSpecialTrigger(0xFF, 1);
@@ -1204,7 +1204,7 @@ void sumnerUpdatePresence(void) {
     if (TowerCounter == 0) {
         TowerNewPlayer = 1;
         for (i = 0; i < 4; i++) {
-            p = gPlayers + i;
+            p = players + i;
             if (p->state != 0) {
                 for (j = 0; j < 16; j++) {
                     if (p->save.atts[j].exp > 0) {
@@ -1293,7 +1293,7 @@ void SumnerDoSpeech(void) {
 
             data->wiz_atree.root = (anode *)AtreeInit((atreeheader *)h, &data->wiz_atree, 0, 0xC00880);
             SumnerGhostNode = (u32)MBNewNode((mbnode *)(s32)MBObjectParentNode, unitmat, 1);
-            MBNodeSetParent((mbnode *)data->wiz_atree.root->obj, (mbnode *)SumnerGhostNode);
+            MBNodeSetParent((mbnode *)data->wiz_atree.root->node, (mbnode *)SumnerGhostNode);
         }
         GetPlayerAvgPos(avgpos, 0, 0, 0);
         obj = (LOOKOUT *)(u8 *)FindClosestWaypoint(100000.0f, avgpos, 1);
@@ -1311,7 +1311,7 @@ void SumnerDoSpeech(void) {
         }
         sumner_cam_active = 1;
     }
-    for (i = 0, p = gPlayers; i < 4; i++, p++) {
+    for (i = 0, p = players; i < 4; i++, p++) {
         p->timer_idle1 = 0;
         p->timer_idle2 = 0;
     }
@@ -1325,7 +1325,7 @@ void SumnerDoSpeech(void) {
                     char *name3;
                     s32 level;
 
-                    p = &gPlayers[i];
+                    p = &players[i];
                     fmt = GetScrollText(-1, 0x18, 0, &font);
                     name = GetStringText(0x16, p->class_id, 0);
                     name2 = GetStringText(0x17, p->character, 0);
@@ -1430,7 +1430,7 @@ void SumnerDoSpeech(void) {
 void SumnerSpeechEnd(void) {
     TowerStaticsView *data = (TowerStaticsView *)tower_door_mtime;
     s32 n;
-    WorldObj *obj;
+    worldobj *obj;
     s32 h;
     u8 info[0x18];
     u8 buf[0x30];
@@ -1444,7 +1444,7 @@ void SumnerSpeechEnd(void) {
     EnablePlayerControls();
     n = sumner_speech_idx;
     if (n == 0x70) {
-        if ((obj = (WorldObj *)FindWorldObject("L1RUNE13")) != NULL) {
+        if ((obj = (worldobj *)FindWorldObject("L1RUNE13")) != NULL) {
             GetWorldMat(obj->nodeptr, (f32 *)buf, 0);
             h = InitCustomEffect(NULL, "RUNE13", 0, 0);
             if (obj != NULL && h >= 0) {
@@ -1462,7 +1462,7 @@ void SumnerSpeechEnd(void) {
         }
     } else if (n >= 0x64) {
         n -= 0x64;
-        if (n <= 0xE && (obj = (WorldObj *)FindWorldObject("L1RUNEPLACE")) != NULL) {
+        if (n <= 0xE && (obj = (worldobj *)FindWorldObject("L1RUNEPLACE")) != NULL) {
             if (n < 0xD) {
                 GetWorldMat(obj->nodeptr, (f32 *)buf, 0);
                 sprintf(data->effect_name, "RUNE%d", n + 1);
@@ -1493,7 +1493,7 @@ void SumnerSpeechEnd(void) {
             Errorf("No object: RUNEPLACE");
         }
     } else if (n >= 0) {
-        if (n < 9 && (obj = (WorldObj *)FindWorldObject("L1WINDOWFRAME")) != NULL) {
+        if (n < 9 && (obj = (worldobj *)FindWorldObject("L1WINDOWFRAME")) != NULL) {
             GetWorldMat(obj->nodeptr, (f32 *)buf, 0);
             sprintf(data->effect_name, "SHARD%d", n);
             h = InitCustomEffect(NULL, data->effect_name, 0, 0);
@@ -1501,7 +1501,7 @@ void SumnerSpeechEnd(void) {
                 SfxSetParent(StartFXSub(h, (f32 *)info, 0x80000, 0x800, 0.0f), MBObjectParentNode);
             }
             WindowCamActivate(0);
-            if ((obj = (WorldObj *)FindWorldObject("L1XPLIGHTRAY01")) != NULL) {
+            if ((obj = (worldobj *)FindWorldObject("L1XPLIGHTRAY01")) != NULL) {
                 MBTreeSetFlags((mbnode *)(s32)obj->nodeptr, 2, 0);
             }
             if (PlayerHasRune(-1, 0x1FE)) {
@@ -1535,7 +1535,7 @@ s32 SumnerLevelSpeechStart(void) {
     if (sumner_speech_time > 0.0) {
         return 0;
     }
-    p = gPlayers;
+    p = players;
     for (i = 0; i < 4; i++, p++) {
         slot = (s32 *)(base + 0x4C) + i;
         *slot = 0;
@@ -1603,7 +1603,7 @@ void SumnerInit(void) {
 
     base->sumner_atree.root = (anode *)AtreeInit(AtreeMatch((atreelist *)item_anim, "GWIZ", 0), &base->sumner_atree, 0, 0x800);
     SumnerNode = (u32)MBNewNode((mbnode *)(s32)MBObjectParentNode, unitmat, 1);
-    MBNodeSetParent((mbnode *)base->sumner_atree.root->obj, (mbnode *)SumnerNode);
+    MBNodeSetParent((mbnode *)base->sumner_atree.root->node, (mbnode *)SumnerNode);
     if ((h = FindLookoutParam(0)) != 0) {
         CopyMat4((f32 *)h, (f32 *)SumnerNode);
     }

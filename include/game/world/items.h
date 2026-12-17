@@ -20,7 +20,7 @@ extern "C" {
 struct iteminfo;
 struct mbnode;
 struct Player;
-struct Item;
+struct item;
 struct worldobj;
 
 /* Camera/lookout waypoint record: Xbox struct LOOKOUT (misc.h, 0x6C) = {OBJGRP objgrp;
@@ -105,7 +105,7 @@ typedef struct powerupdata {
     /* 0x04 */ s32 value;       /* GrabPowerup: gold/key/health amount       */
     /* 0x08 */ f32 duration;    /* GrabPowerup case 8/9: PlayerAddPowerup's
                                  * last argument; boss.c StartSpewItem sets it */
-    /* 0x0C */ struct Item* container;  /* the chest it came from: DeleteItem
+    /* 0x0C */ struct item* container;  /* the chest it came from: DeleteItem
                                  * and DamageItem act on it when type == 1   */
     /* 0x10 */ s16 nograb;      /* ProcessItems case 1: `> 0` then
                                  * `-= vb_elapsed`, a s16 countdown         */
@@ -115,14 +115,14 @@ typedef struct powerupdata {
 /* ITEM_CONTAINER (info->type 2).  PDB containerdata, misc.h Id=3327. */
 typedef struct containerdata {
     /* 0x00 */ s16 index;       /* OpenChest: `>= 0`, then indexes
-                                 * gWorldInfo.iteminfo[]                     */
+                                 * WorldInfo.iteminfo[]                     */
     /* 0x02 */ s16 timer;       /* ProcessItems case 2: `- vb_elapsed`,
                                  * clamped at 0, then tested `& 8`           */
     /* 0x04 */ f32 yaw;         /* ProcessItems case 2: loaded into the yaw
                                  * slot of the CreateYPRMatrix argument      */
     /* 0x08 */ struct mbnode* attatch;  /* OpenChest: passed to
                                  * MBNodeSetParent as the parent             */
-    /* 0x0C */ struct Item* contents;   /* OpenChest stores the item it just
+    /* 0x0C */ struct item* contents;   /* OpenChest stores the item it just
                                  * created here; ProcessItems case 2 reads it */
     /* 0x10 */ s16 value;       /* items.c OpenChest: count/amount copied
                                  * into the dropped powerup's value          */
@@ -160,7 +160,7 @@ typedef struct enemydata {
     /* 0x04 */ f32 ang;         /* SetItem writes an atan2 yaw here through
                                  * `raw`; nothing reads it                   */
     /* 0x08 */ u32 flags;       /* the `& 1` spawn gate                      */
-    /* 0x0C */ f32 rad;         /* scaled by gCurLevel->ene_visrad into
+    /* 0x0C */ f32 rad;         /* scaled by level_data->ene_visrad into
                                  * Enemy.sight and Critter.visrad            */
     /* 0x10 */ s16 interval;    /* 0.1 * interval -> Enemy.idle_time (1 -> 0) */
     /* 0x12 */ s16 pickup;      /* Items index -> Enemy/Critter.gotitem     */
@@ -175,7 +175,7 @@ typedef struct triggerdata {
     /* 0x06 */ s8  id;          /* ActivateSpecialTrigger's `type` key; also
                                  * the tower level / garg argument           */
     /* 0x07 */ s8  nextid;      /* items.c LinkTriggers reads it as s8   */
-    /* 0x08 */ struct Item* next;       /* items.c LinkTriggers stores the
+    /* 0x08 */ struct item* next;       /* items.c LinkTriggers stores the
                                  * successor here; case 5 fans playermask    */
     /* 0x0C */ f32 rad;         /* ItemCollSub case 5: collision radius when
                                  * `> 0`                                     */
@@ -222,7 +222,7 @@ typedef struct obsticledata {
 typedef struct transdata {
     /* 0x00 */ s32 id;
     /* 0x04 */ s32 destid;
-    /* 0x08 */ struct Item* dest;
+    /* 0x08 */ struct item* dest;
 } transdata; /* 0xC */
 
 /* ITEM_ROTATOR (info->type 12).  PDB rotdata, misc.h Id=3290, size 0x10.
@@ -263,8 +263,9 @@ typedef union itemdata {
     u8            raw[0x14];
 } itemdata; /* 0x14 */
 
-/* A live placed item instance.                                               */
-typedef struct Item {
+/* A live placed item instance: Xbox struct item (0xF0). The typedef keeps */
+/* the name Item: `item` names hundreds of locals and parameters.            */
+typedef struct item {
     /* 0x00 */ iteminfo* info;
     /* 0x04 */ OBJGRP objgrp;
     /* 0x6C */ u8 atree[0x48];
@@ -300,7 +301,7 @@ extern s32 seethru_parent[4];
 extern Item* seethru_chest[4];
 extern s32 seethru_contents[4];
 extern void* seethru_frame[4];
-extern WorldObj* item_wobjs[150];
+extern worldobj* item_wobjs[150];
 extern f32 RunePos[3];
 extern LOOKOUT Lookouts[20];
 extern f32 PlayerInitStartPos[14][3];
@@ -418,7 +419,7 @@ void MatchTransporters(void);
 Item *NewItemPtr(void);
 void OpenChest(Item *item, s32 *pp);
 Item *AddItem(s32 type, s32 subtype, char *desc, void *mat);
-s32 AddItemWobj(WorldObj *wobj, s16 triggertypeflags, s32 starty, s32 endy, s32 snd);
+s32 AddItemWobj(worldobj *wobj, s16 triggertypeflags, s32 starty, s32 endy, s32 snd);
 void SetItem(Item *item, iteminst *inst, iteminfo *info, f32 *mat);
 void SetItemGeo(Item *item, void *header, char *name, u32 mbflags);
 int WeaponCheckItemCollision(Item *item, int pidx);

@@ -549,7 +549,7 @@ s32 DoOptions(void) {
     if (optmenu_active == 0 && optmenu_disable == 0 && (s32)WelcomeFlag < 0 &&
         !(game_mode == 0x4010 && start_of_stage != 0)) {
         for (i = 0; i < 4; i++) {
-            if (((PLAYERREC *)gPlayers)[i].state == 1 && (PlayerControl[i].edges & 0x40000) && OptionsStart(i) != 0) {
+            if (((PLAYERREC *)players)[i].state == 1 && (PlayerControl[i].edges & 0x40000) && OptionsStart(i) != 0) {
                 break;
             }
         }
@@ -623,8 +623,8 @@ s32 DoOptions(void) {
             }
             init_player_select(1);
             if (pidx >= 0) {
-                ((PLAYERREC *)gPlayers)[pidx].state = 2;
-                ((PLAYERREC *)gPlayers)[pidx].motion_state = 1;
+                ((PLAYERREC *)players)[pidx].state = 2;
+                ((PLAYERREC *)players)[pidx].motion_state = 1;
             }
             break;
         case 0xE:
@@ -1118,7 +1118,7 @@ s32 OptionsStart(s32 pidx) {
                 }
                 switch (e->arg) {
                 case 0x26:
-                    if (gCurWorldIdx == 0xC) {
+                    if (CurWorld == 0xC) {
                         e->sel = -1;
                     } else {
                         e->sel = 0;
@@ -1446,9 +1446,9 @@ static inline void DrawButtonText(s32 x, s32 y, u32 color, char *str, s32 z) {
     TextObj *obj;
 
     if (OPTMSG_SHADOW != 0) {
-        DrawTextKeepScale(-(x + OPTMSG_SHADOW), y + OPTMSG_SHADOW, OPTMENU_FONT, 0, msg_scale, str);
+        DrawTextScaled(-(x + OPTMSG_SHADOW), y + OPTMSG_SHADOW, OPTMENU_FONT, 0, msg_scale, str);
     }
-    obj = (TextObj *)DrawTextKeepScale(-x, y, OPTMENU_FONT, color, msg_scale, str);
+    obj = (TextObj *)DrawTextScaled(-x, y, OPTMENU_FONT, color, msg_scale, str);
     SetTextZ(obj, z);
 }
 
@@ -1511,10 +1511,10 @@ void show_optmenu(OPTMENU *menu) {
         u32 c;
 
         if (OPTMENU_SHADOW != 0) {
-            DrawTextKeepScale(tx + OPTMENU_SHADOW, ty + OPTMENU_SHADOW, OPTMENU_FONT, 0, menu->titlescale, menu->title);
+            DrawTextScaled(tx + OPTMENU_SHADOW, ty + OPTMENU_SHADOW, OPTMENU_FONT, 0, menu->titlescale, menu->title);
         }
         c = PACK_COLOR(colors->color);
-        obj = (TextObj *)DrawTextKeepScale(tx, ty, OPTMENU_FONT, c, menu->titlescale, menu->title);
+        obj = (TextObj *)DrawTextScaled(tx, ty, OPTMENU_FONT, c, menu->titlescale, menu->title);
         SetTextZ(obj, alttex);
     }
     if (menu->flags & 0x200) {
@@ -1665,7 +1665,7 @@ void show_optmenu(OPTMENU *menu) {
             TextObj *obj;
 
             sprintf(tbuf, "Player %d", player + 1);
-            obj = (TextObj *)DrawTextKeepScale(-px, py, OPTMENU_FONT, PackColor(colors->color), optplyr_scale, tbuf);
+            obj = (TextObj *)DrawTextScaled(-px, py, OPTMENU_FONT, PackColor(colors->color), optplyr_scale, tbuf);
             SetTextZ(obj, alttex);
         }
     }
@@ -2074,7 +2074,7 @@ void next_rune_hint(s32 arg)
   }
 
   id = rune_idx_table[rune_hint_index];
-  base = ((PLAYERREC *)gPlayers);
+  base = ((PLAYERREC *)players);
   mask = (unsigned long long) (1 << (--id));
   for (i = 0; i < 4; i++)
   {
@@ -2132,7 +2132,7 @@ retry:
         legend_hint_index = i;
     }
     for (j = 0; j < 4; j++) {
-        PLAYERREC *p = &((PLAYERREC *)gPlayers)[j];
+        PLAYERREC *p = &((PLAYERREC *)players)[j];
         s32 mask = (long long)(1 << (id = WorldOrder[legend_hint_index]));
         if (result == 0 && (p->save[p->character].legend[0] & mask)) {
             result = 1;
@@ -2184,7 +2184,7 @@ retry:
         boss_hint_index = i;
     }
     for (j = 0; j < 4; j++) {
-        PLAYERREC *p = &((PLAYERREC *)gPlayers)[j];
+        PLAYERREC *p = &((PLAYERREC *)players)[j];
         s32 mask = (long long)(1 << (id = WorldOrder[boss_hint_index]));
         if (result == 0 && (p->save[p->character].boss[0] & mask)) {
             result = 1;

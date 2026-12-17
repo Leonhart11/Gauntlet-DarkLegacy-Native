@@ -139,7 +139,7 @@ s32 fscrollmask_base;
 s32 fscroll_base;
 void *scroll_zmask;
 int messagebox_state;
-s32 gSoftResetPending;       /* referenced only outside this file (gamemain/attract) */
+s32 RestartReq;       /* referenced only outside this file (gamemain/attract) */
 s32 menu_on;       /* PS2 menu.c debug-menu flag (PS2 write_health_and_items tests it at this point); no GC code sets it */
 
 /* ---- .bss ---- */
@@ -327,7 +327,7 @@ s32 ScrollMessageBox(s32 pmask, s32 msg, s32 idx, s32 sound) {
                 flags = 0;
                 n = 0;
                 for (i = 0; i < 4; i++) {
-                    if ((pmask & (1 << i)) && gPlayers[i].state != 0) {
+                    if ((pmask & (1 << i)) && players[i].state != 0) {
                         n++;
                         flags |= PlayerControl[i].edges;
                     }
@@ -372,7 +372,7 @@ s32 ScrollMessageBox(s32 pmask, s32 msg, s32 idx, s32 sound) {
     MBKeepTempBlits = 0;
     paused = oldpaused;
     for (i = 0; i < 4; i++) {
-        gPlayers[i].hud_flags2 = 0;
+        players[i].hud_flags2 = 0;
     }
     ClearAllPlayerControls(4);
     LoadVU1GameLogic();
@@ -544,7 +544,7 @@ s32 ServeFireScroll(void) {
 }
 
 static inline void *DrawTextAtScale(f32 scale, s32 x, s32 y, s32 font, u32 color, char *str) {
-    return DrawTextKeepScale(x, y, font, color, scale, str);
+    return DrawTextScaled(x, y, font, color, scale, str);
 }
 
 void print_n_of_m(s32 idx, s32 cnt, s32 max, s32 panel_xp, u32 fade) {
@@ -653,7 +653,7 @@ static void animate_panel_piece(PanelPiece *piece, void *blit, s32 xp, s32 fx, f
 }
 
 s32 draw_inventory_panel(s32 plr) {
-    Player *p_ptr = &gPlayers[plr];
+    Player *p_ptr = &players[plr];
     s32 done = 0;
     s32 xoff = plr << 7;
     s32 fade = 0;
@@ -732,7 +732,7 @@ s32 draw_inventory_panel(s32 plr) {
         MBNewTempBlit(button_x_tex, xoff + 0x10, 0x118, 0x10, 0x10);
         DrawGlowText(0.5f, xoff + 0x28, 0x118, "Continue");
     }
-    DrawTextKeepScale(-(xoff + 0x40), 8, 6, 0, 0.45f, "Inv");
+    DrawTextScaled(-(xoff + 0x40), 8, 6, 0, 0.45f, "Inv");
     return done;
 }
 
@@ -858,8 +858,8 @@ void end_fullscreen_inventory(void) {
 static void ScreenSaverStartWeap(s32 idx) {
     ssave_weap[idx].node = (void *)MBNewNode(saverroot, 0, 0);
     ssave_weap[idx].anim.root = AtreeInit(AtreeMatch((atreelist *)powerup_anim, ssave_desc[idx], 0), &ssave_weap[idx].anim, 0, 0);
-    if (ssave_weap[idx].anim.root != NULL && ssave_weap[idx].anim.root->obj != NULL) {
-        MBNodeSetParent((mbnode *)ssave_weap[idx].anim.root->obj, (mbnode *)ssave_weap[idx].node);
+    if (ssave_weap[idx].anim.root != NULL && ssave_weap[idx].anim.root->node != NULL) {
+        MBNodeSetParent((mbnode *)ssave_weap[idx].anim.root->node, (mbnode *)ssave_weap[idx].node);
     }
     ssave_weap[idx].pos.x = ssave_initpos[idx].x;
     ssave_weap[idx].pos.y = ssave_initpos[idx].y;

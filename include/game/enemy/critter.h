@@ -32,7 +32,7 @@ extern "C" {
 struct Critter;
 struct mbnode;   /* include/game/mbnode.h */
 struct LOOKOUT; /* include/game/world/items.h (Xbox struct LOOKOUT) */
-struct Item;       /* include/game/world/items.h; Xbox struct item */
+struct item;       /* include/game/world/items.h */
 struct CritterColDescriptor;  /* one 0x50-byte NODE record of a CRITTER wad
                                * (Xbox crit_colnode); defined in critter.c,
                                * the only TU that dereferences it */
@@ -192,14 +192,14 @@ typedef struct CritterHeader {
     f32 moverad;               /* 0xAC CritterTranslate: max distance from movecenter; <=0: no move */
     f32 y_offset;          /* 0xB0 height above the floor                       */
     f32 y_attn;             /* 0xB4 attn_pos[1] = worldpos[1] + y_attn              */
-    f32 fight;             /* 0xB8 damage dealt (x gCurLevel->ene_damage)       */
+    f32 fight;             /* 0xB8 damage dealt (x level_data->ene_damage)       */
     f32 armor;                     /* 0xBC ModifyDamage armor argument                 */
     f32 coll[3];             /* 0xC0 local offset of coll_pos (MulVec4Mat3)      */
     f32 maxyaw;                     /* 0xCC CritterRotate yaw limit                     */
     f32 keydest[3];                        /* 0xD0 read by boss.c                           */
     f32 coinarc;                             /* 0xDC only byte-swapped; no reader in src/game */
     u32 resist;                         /* 0xE0 ModifyDamage resist argument            */
-    f32 health;                             /* 0xE4 x gCurLevel->ene_health = spawn health */
+    f32 health;                             /* 0xE4 x level_data->ene_health = spawn health */
     f32 base_exp;                                /* 0xE8 base experience award, x hit ratio */
     f32 activedist;                             /* 0xEC CritterBossAI wakes when every target is nearer; <=0: always */
     f32 tgtdamage;                                       /* 0xF0 only byte-swapped; no reader in src/game */
@@ -364,7 +364,7 @@ typedef struct Critter {
     s16 freezetime;             /* 0xAC4 freeze ticks left; pauses CritterAnimate */
     s16 blindtime;               /* 0xAC6 blind ticks left (CritterLookAtPlayer) */
     f32 maxfballtime;               /* 0xAC8 >0: lifetime of its fireball effects  */
-    struct Item *gotitem;     /* 0xACC item to drop; items.c's spawn path
+    struct item *gotitem;     /* 0xACC item to drop; items.c's spawn path
                                * stores &Items[pickup] here                  */
     f32 visrad;               /* 0xAD0 items.c spawn: rad * ene_visrad; with a
                                * waypoint, players scoring above it are skipped

@@ -3,7 +3,7 @@
 
 #include "types.h"
 
-/* level_data - the active level descriptor (gCurLevel @ 0x8034483C points
+/* level_data - the active level descriptor (level_data @ 0x8034483C points
  * at one of these; LoadWorldData selects it from the wdata LEVL chunk).
  *
  * Field names and offsets: Xbox misc.h "struct level_data // Size=0x10c
@@ -30,7 +30,7 @@ struct audio_data;
 struct map_data;
 struct bosscam_data;
 
-typedef struct level_data {
+struct level_data {
     s32   flags;              /* 0x00 */
     s16   enabled;            /* 0x04 */
     s16   setup;              /* 0x06 */
@@ -83,11 +83,11 @@ typedef struct level_data {
     f32   lightdir[3];        /* 0xF0 */
     f32   lightcolor_fp[3];   /* 0xFC */
     f32   lightinten;         /* 0x108 */
-} level_data;                 /* size 0x10C */
+};                 /* size 0x10C */
 
 #ifdef __MWERKS__
 /* offset-exact size guard */
-typedef char _level_data_size_check[sizeof(level_data) == 0x10C ? 1 : -1];
+typedef char _level_data_size_check[sizeof(struct level_data) == 0x10C ? 1 : -1];
 #endif
 
 #endif /* GAME_LEVELDATA_H */

@@ -132,25 +132,28 @@ void MBWorldToScreen(f32* screen, f32* world)
     screen[3] = mbFloatOne;
 }
 
-/* 0x800B56B4 - MBWorldSphereVisible : sphere visibility (calls clip on a
- * copy). Only X/Y/Z are copied; vec4ApplyTrans reads only those. */
-int MBWorldSphereVisible(f32* center_w, f32 radius)
+/* 0x800B56B4 - MBWorldSphereVisible3 : sphere visibility (calls clip on a
+ * copy). Only X/Y/Z are copied; vec4ApplyTrans reads only those. Xbox
+ * MBWorldSphereVisible3 (0x33 bytes, local float center_w[4]; PS2 0x34) is the
+ * copying one; GC emits MB_CAMERA in reverse Xbox order. */
+int MBWorldSphereVisible3(f32* center_w3, f32 radius)
 {
-    f32 copy[4];
+    f32 center_w[4];
 
-    copy[0] = center_w[0];
-    copy[1] = center_w[1];
-    copy[2] = center_w[2];
-    if (MBWorldSphereClip(copy, radius) != 0) {
+    center_w[0] = center_w3[0];
+    center_w[1] = center_w3[1];
+    center_w[2] = center_w3[2];
+    if (MBWorldSphereClip(center_w, radius) != 0) {
         return 0;
     }
     return 1;
 }
 
-/* 0x800B5704 - MBWorldSphereVisible3 : sphere visibility variant (calls clip). */
-int MBWorldSphereVisible3(f32* center_w3, f32 radius)
+/* 0x800B5704 - MBWorldSphereVisible : sphere visibility (calls clip directly;
+ * Xbox 0x18 bytes, PS2 0x20). */
+int MBWorldSphereVisible(f32* center_w, f32 radius)
 {
-    if (MBWorldSphereClip(center_w3, radius) != 0) {
+    if (MBWorldSphereClip(center_w, radius) != 0) {
         return 0;
     }
     return 1;

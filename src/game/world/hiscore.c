@@ -33,7 +33,7 @@ static s16 hs_name_cx[4] = { 64, 192, 320, 448 };
  * progress, 1 = done. */
 s32 DoGetName(s32 player)
 {
-    Player* p = &gPlayers[player];
+    Player* p = &players[player];
     s32 ret = 0;
     s16 t;
     u8 _spare[8]; /* without it the frame is 8 bytes smaller (0x20, not 0x28);
@@ -60,7 +60,7 @@ s32 DoGetName(s32 player)
             p->name_timer = 0;
             ret = 1;
         } else if (p->name_timer & 16) {
-            DrawTextKeepScale(-hs_name_cx[player], 340, 7, flash_pal[player], 0.75f,
+            DrawTextScaled(-hs_name_cx[player], 340, 7, flash_pal[player], 0.75f,
                               (char *)p->save.name);
         }
     }
@@ -80,7 +80,7 @@ s32 get_initials(s32 pnum)
     Player* p;
     u32* rep;
 
-    p = &gPlayers[pnum];
+    p = &players[pnum];
     accept = new_menu_accept(pnum, 0);
     if (accept == 0) {
         /* repedges (+0xC) through a bumped word pointer: written as
@@ -168,17 +168,17 @@ s32 get_initials(s32 pnum)
     chr[1] = 0;
     for (i = 0; i < p->world_name_len; i++, x += 18) {
         chr[0] = p->save.name[i];
-        DrawTextKeepScale((u16)x - 4, 340, 7, flash_pal[pnum], 0.9f, (char *)chr);
+        DrawTextScaled((u16)x - 4, 340, 7, flash_pal[pnum], 0.9f, (char *)chr);
     }
     if (i < 6) {
         color = (pbLoad & 0x10) ? white : 0x404040;
         chr[0] = (s8)p->world_name_tail;
-        DrawTextKeepScale((u16)x - 4, 340, 7, color, 0.9f, (char *)chr);
+        DrawTextScaled((u16)x - 4, 340, 7, color, 0.9f, (char *)chr);
         x += 18;
     }
     i++;
     while (i < 6) {
-        DrawTextKeepScale((u16)x - 4, 340, 7, white, 0.9f, "_");
+        DrawTextScaled((u16)x - 4, 340, 7, white, 0.9f, "_");
         i++;
         x += 18;
     }
@@ -190,7 +190,7 @@ s32 get_initials(s32 pnum)
 
 void InitGetName(s32 player)
 {
-    Player* p = &gPlayers[player];
+    Player* p = &players[player];
     s32 i;
 
     p->world_text_active = 0;

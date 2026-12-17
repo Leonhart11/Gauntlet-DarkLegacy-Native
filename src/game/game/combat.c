@@ -257,14 +257,14 @@ s32 StartMissile(s32 idx, f32 *pos, f32 *dir, u32 type, MissileInfo *minfo, void
 void PlayerDamagedEnemy(Player *pp, Enemy *ep, s32 e_oldstate, s32 kill, s32 close) {
     s32 idx;
 
-    if (ep->type == gBossType && BossActive == 0) {
+    if (ep->type == BossType && BossActive == 0) {
         return;
     }
     if (e_oldstate != 1 && e_oldstate != 6) {
         return;
     }
     if (kill > 0 && ep->birth_style == 0) {
-        if (++pp->hit_streak >= 10 && gBossType < 0) {
+        if (++pp->hit_streak >= 10 && BossType < 0) {
             NewHelp(0x16, pp->index, pp->col_pos);
         }
     }
@@ -369,7 +369,7 @@ void ModifyDamage(f32 *dmgp, u32 *typep, s32 armortype, f32 armor) {
         *dmgp = 0.0f;
         return;
     }
-    if (gBossType >= 0) {
+    if (BossType >= 0) {
         resist = 0.75f;
         neutralScale = 1.25f;
         vulnerable = 1.5f;
@@ -514,7 +514,7 @@ static inline s32 LineHitsPlayer(Player *p, f32 *from, f32 *to, f32 *hitpos, f32
 
 Player *MissileCollidePlayer(f32 weaprad, f32 *startp, f32 *endp, f32 *resp) {
     s32 i;
-    u8 *base = (u8 *)gPlayers;
+    u8 *base = (u8 *)players;
 
     for (i = 0; i < 4; i++) {
         Player *pp = (Player *)(base + i * sizeof(Player));
@@ -627,7 +627,7 @@ s32 EnemyStartMissile(Enemy *ep, f32 *target, f32 *startpos, s32 mtype) {
         Errorf("ENEMY %d HAS NO MISSILE TYPE %d", ep->type, mtype);
         return 0;
     }
-    speed = def->speed * gCurLevel->ene_mspeed;
+    speed = def->speed * level_data->ene_mspeed;
     invspeed = 1.0 / speed;
     dir[0] = target[0] - startpos[0];
     dir[1] = target[1] - startpos[1];
@@ -642,7 +642,7 @@ s32 EnemyStartMissile(Enemy *ep, f32 *target, f32 *startpos, s32 mtype) {
         } else {
             deltay = -3.5f;
         }
-        deltay += gCurLevel->ene_macc * (-2.5 + Random(5.0f));
+        deltay += level_data->ene_macc * (-2.5 + Random(5.0f));
         CalcTargetDirCopy(dir, speed, invspeed, def->weight, deltay);
     }
     if (dir[1] < 0.0) {
@@ -884,7 +884,7 @@ s32 PlayerStartMissile(Player *pp, f32 *dir, s32 dmgtype, s32 offsetflag, f32 at
                         shot = -1;
                     } else if (n >= 0) {
                         Effects[shot].childfx = n;
-                        MBNodeSetParent(Effects[n].atree.root->obj, Effects[shot].atree.root->obj);
+                        MBNodeSetParent(Effects[n].atree.root->node, Effects[shot].atree.root->node);
                     }
                 }
             }
@@ -978,8 +978,8 @@ s32 StartMissile(s32 idx, f32 *pos, f32 *dir, u32 type, MissileInfo *minfo, void
             color = 0xFFFFFF;
             alpha = 0x40;
         } else {
-            color = streak_color[gPlayers[idx - 1].class_id];
-            alpha = streak_alpha[gPlayers[idx - 1].char_type];
+            color = streak_color[players[idx - 1].class_id];
+            alpha = streak_alpha[players[idx - 1].char_type];
             if (big) {
                 alpha += 0x40;
                 if (alpha >= 0xFF) {

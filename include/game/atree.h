@@ -20,16 +20,14 @@ struct atreeseq;      /* Xbox atreeseq (misc.h Id=3262, 0x30); defined in
 
 /* -- anode (0x28): one node of a live animation tree. -- */
 typedef struct anode {
-    /* 0x00 */ void* obj;          /* scene node handle (PDB: struct mbnode*) */
+    /* 0x00 */ void* node;         /* scene node handle (PDB: struct mbnode*) */
     /* 0x04 */ struct anode* parent;
     /* 0x08 */ struct anode* child;
     /* 0x0C */ struct anode* next;
-    /* 0x10 */ f32 x;              /* PDB: initpos[3]                        */
-    /* 0x14 */ f32 y;
-    /* 0x18 */ f32 z;
-    /* 0x1C */ void* anim;         /* PDB: union data                        */
+    /* 0x10 */ f32 initpos[3];
+    /* 0x1C */ void* data;         /* PDB: union data                        */
     /* 0x20 */ s32 type;
-    /* 0x24 */ f32 frame;          /* PDB: int offset                        */
+    /* 0x24 */ s32 offset;
 } anode;                           /* size 0x28 */
 
 /* -- animinfo (0x38): atree playback state.  Embedded at atree+0x04, so an

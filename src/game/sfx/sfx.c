@@ -1066,7 +1066,7 @@ static inline void SfxSetPhysics_Bag(BagFxEffect *entries, s32 idx, f32 *pos, f3
     }
 }
 
-s32 StartBagFX(f32 *pos, struct Item *item, f32 speed) {
+s32 StartBagFX(f32 *pos, struct item *item, f32 speed) {
     BagFxPool *data = (BagFxPool *)EffectHeaders;
     f32 spd = 50.0f;
     f32 tm = 1.0f;
@@ -1149,7 +1149,7 @@ typedef struct BlockFxHeader {
 } BlockFxHeader;
 
 typedef struct BlockFxAnode { /* anode (atree root) */
-    s32 obj; /* anode.obj: scene node */
+    s32 obj; /* anode.node: scene node */
 } BlockFxAnode;
 
 typedef struct BlockFxEffect {
@@ -1191,9 +1191,9 @@ static inline void SfxSetParent_Block(BlockFxPool *t, s32 idx, s32 parent) {
 
 static inline void blockFxAttachToPlayer(BlockFxPool *t, s32 idx, s32 player) {
     if (idx >= 0) {
-        MBTreeSetColor((void *)t->ents[idx].node, streak_color[gPlayers[player].class_id], 1);
+        MBTreeSetColor((void *)t->ents[idx].node, streak_color[players[player].class_id], 1);
         MBTreeSetAlpha((void *)t->ents[idx].node, 0x40, 1);
-        SfxSetParent_Block(t, idx, (s32)gPlayers[player].node);
+        SfxSetParent_Block(t, idx, (s32)players[player].node);
     }
 }
 
@@ -2158,7 +2158,7 @@ s32 SuicideExplosion(f32* pos, f32 amt)
     u8* poolBytes;
     s32 ro;
 
-    if (gCurWorldIdx == 11 || gCurWorldIdx == 7) {
+    if (CurWorld == 11 || CurWorld == 7) {
         idx = StartFXMissile_Suicide(data, 25, pos, 43, 0, 4, 0);
         ret = idx;
         SfxSetDamage_Suicide(data, idx, 0x800, -1, amt, 7.5f);
@@ -2488,7 +2488,7 @@ s32 StartExplosion(u8 *mat, s32 type, f32 amt)
         SfxSetLight_i(ret, (ExplosionFxVec *)light_color[0], 2.0 * rad);
     }
     SfxSetDamage_i(ret, flags, 0, amt, rad, 0.0f);
-    if (gCurWorldIdx == 0xA && type == 0x18) {
+    if (CurWorld == 0xA && type == 0x18) {
         f32 vel[4]; /* 4 floats like the engine's vectors; with vec[3] the stack layout changes */
         for (i = 0; i < 3; i++) {
             f32 maxlen;
@@ -2637,7 +2637,7 @@ s32 StartFamiliarFireBall(s32 idx, s32 pidx, f32 *pos, f32 *dir, f32 speed, f32 
     SfxSetPhysics_Familiar(data->entries, fxidx, (FamiliarFxVec *)vel, weight);
     SfxSetDamage_Familiar(data->entries, fxidx, tbl->flags[idx], pidx, amt);
     vecs = tbl->vecs;
-    SfxSetLight_Familiar(data, idx, &vecs[tbl->vecIdx[gPlayers[pidx].class_id]]);
+    SfxSetLight_Familiar(data, idx, &vecs[tbl->vecIdx[players[pidx].class_id]]);
     return fxidx;
 }
 #undef fw_color
@@ -3453,7 +3453,7 @@ s32 StartFXTree(void *atreehdr, f32 *pos, s32 flags, s32 mbflags, f32 maxlen) {
 #pragma push
 /* needs #pragma optimize_for_size on: without it ProcessEffects saves f14-f31 with inline stfd/lfd instead of _savefpr_14/_restfpr_14 and is scheduled differently (2309 -> 2350 instructions) ; no pragma-free source found */
 #pragma optimize_for_size on
-#define gPlayers ((u8 *)gPlayers)
+#define players ((u8 *)players)
 /* Inline copy of StartFXSub for ProcessEffects, which inlines it (it has no
  * StartFXSub calls). Writing the body out at a call site instead gives the same
  * instruction count with other nonvolatile registers. */
@@ -3538,7 +3538,7 @@ void ProcessEffects(void)
         return;
     }
 
-    camz = gCameras[0].mat[2];
+    camz = Cam[0].mat[2];
     info90 = &EffectHeaders[FX_LEGEND1];
     wn = wall_col.mtx[1];
     for (i = 0; i < NumEffects; i++) {
@@ -3604,7 +3604,7 @@ void ProcessEffects(void)
             p2[2] = p1[2];
         }
 
-        if (moved && p2[1] + 2.0 * e->colrad < gWorldFloorMinY - 25.0) {
+        if (moved && p2[1] + 2.0 * e->colrad < WldBtm - 25.0) {
             e->type = FX_NONE;
             DeleteEffect(i, 1);
             continue;
@@ -3783,7 +3783,7 @@ void ProcessEffects(void)
             ownp = NULL;
         } else {
             ownp =
-                (struct fxplayer*)(gPlayers + (powner - 1) * 13148);
+                (struct fxplayer*)(players + (powner - 1) * 13148);
         }
         oldhitcount = e->hitcount;
 
@@ -3801,7 +3801,7 @@ void ProcessEffects(void)
                     }
                     for (j = 0; j < 4; j++) {
                         struct fxplayer* player =
-                            (struct fxplayer*)(gPlayers + j * 13148);
+                            (struct fxplayer*)(players + j * 13148);
                         f32* ppos;
                         f32 dist;
                         f32 mindp;
@@ -3941,7 +3941,7 @@ void ProcessEffects(void)
                                                 1.0 + colrad,
                                                 5.0 + colrad,
                                                 -10.0f)) {
-                                            CopyMat4(gFloorCollisionResult.mtx,
+                                            CopyMat4(floor_col.mtx,
                                                      impactMat);
                                             impactMat[13] += 0.1;
                                         } else {
@@ -4167,14 +4167,14 @@ void ProcessEffects(void)
                             moved = 1;
                         }
 
-                        if ((u32)(gBossRuneState - 2) <= 1) {
-                            switch (gBossType) {
+                        if ((u32)(QuestItemState - 2) <= 1) {
+                            switch (BossType) {
                             case 34:
                                 critter->boss_texture = MBOX_FindTexture_Sub(
                                     "SEETHROUGH", 0, item_model2,
                                     item_model2, 1);
                                 critter->boss_timer_a = 1200;
-                                gBossRuneState = 4;
+                                QuestItemState = 4;
                                 break;
                             case 36:
                             {
@@ -4187,8 +4187,8 @@ void ProcessEffects(void)
                                 effect = StartFXSubGutsH(info90, FX_LEGEND1, bosspos,
                                                         0, 0x400880, 28.0f);
                                 SfxSetParent(effect, (void *)critter->node);
-                                gBossRuneBeamEffect = effect;
-                                gBossRuneState = 4;
+                                QuestWallSfx = effect;
+                                QuestItemState = 4;
                                 break;
                             }
                             case 38:
@@ -4203,8 +4203,8 @@ void ProcessEffects(void)
                                 hit = 2;
                             }
                         }
-                        if (gBossRuneState == 5 && gBossType == 35) {
-                            gBossRuneState = 6;
+                        if (QuestItemState == 5 && BossType == 35) {
+                            QuestItemState = 6;
                         }
                     } else {
                         if (e->maxtime - timeleft > 0.0667) {
@@ -4233,7 +4233,7 @@ void ProcessEffects(void)
                 if (itemRadius > 0.0) {
                     StartItemGrid(p2, itemRadius);
                     ownp =
-                        (struct fxplayer*)(gPlayers + (powner - 1) * 13148);
+                        (struct fxplayer*)(players + (powner - 1) * 13148);
                     while ((itemIndex = NextGridItem()) >= 0) {
                         f32 itemDist;
                         f32 itemHit;
@@ -4248,7 +4248,7 @@ void ProcessEffects(void)
                         if (item->def->type == 2) {
                             s32 dt = item->data_type;
                             if (dt >= 0 &&
-                                gWorldInfo.iteminfo[dt].type == 4) {
+                                WorldInfo.iteminfo[dt].type == 4) {
                                 special = 1;
                             }
                         }
@@ -4304,7 +4304,7 @@ void ProcessEffects(void)
                             noDmg = 0;
                         }
                         if (itemHit >= 0.0f && powner > 0) {
-                            PlayerDamagedItem((Player *)ownp, (struct Item *)item, noDmg);
+                            PlayerDamagedItem((Player *)ownp, (struct item *)item, noDmg);
                         }
                         if (collisionDamage > 2.0f &&
                             !(e->flags & 0x00800000)) {
@@ -4343,8 +4343,8 @@ void ProcessEffects(void)
                         }
                         if (itemHit >= 0.0f && powner > 0) {
                             PlayerDamagedItem(
-                                (Player *)(gPlayers + (powner - 1) * 13148),
-                                (struct Item *)item,
+                                (Player *)(players + (powner - 1) * 13148),
+                                (struct item *)item,
                                 noDmg);
                         }
                         if (collisionDamage > 2.0f &&
@@ -4376,7 +4376,7 @@ void ProcessEffects(void)
             if (wall != NULL) {
                 u32 wallFlags = WorldObjGetAllFlags(wall);
 
-                if (((FloorCollisionResult *)water_col)->obj != NULL) {
+                if (((worldcol *)water_col)->obj != NULL) {
                     collision = 1;
                 }
                 p2[0] = colp[0];
@@ -4415,7 +4415,7 @@ void ProcessEffects(void)
         }
 
         if (hit == 0 && (e->flags & 0x40) && e->vel[1] < 0.1) {
-            f32 floor = 0.1 + FloorPos(p2, 0, gWorldFloorMinY, rad);
+            f32 floor = 0.1 + FloorPos(p2, 0, WldBtm, rad);
             if (p2[1] - floor < 0.1) {
                 e->vel[0] = 0.0f;
                 moved = 1;
@@ -4535,7 +4535,7 @@ void ProcessEffects(void)
                     mat[14] = p2[2];
                     if (FloorCollide(m + 12, NULL, 1, 0, 1.0 + e->colrad,
                                      5.0 + e->colrad, -10.0f)) {
-                        CopyMat4(gFloorCollisionResult.mtx, m);
+                        CopyMat4(floor_col.mtx, m);
                         mat[13] += 0.1;
                     } else {
                         CopyMat3(unitmat, m);
@@ -4623,7 +4623,7 @@ void ProcessEffects(void)
 
 extern s32 sGoodWizObjHack;
 #undef FamiliarSpit
-#undef gPlayers
+#undef players
 #pragma pop
 
 #include "common.h"
@@ -4749,9 +4749,9 @@ void UpdateFXStreak(struct StreakUpdateEffect *fx, f32 *fxpos) {
     dir[1] = fx->vel[1];
     dir[2] = fx->vel[2];
     NormalVector(dir);
-    c[0] = dir[1] * gCameras[0].mat[2][2] - dir[2] * gCameras[0].mat[2][1];
-    c[1] = dir[2] * gCameras[0].mat[2][0] - dir[0] * gCameras[0].mat[2][2];
-    c[2] = dir[0] * gCameras[0].mat[2][1] - dir[1] * gCameras[0].mat[2][0];
+    c[0] = dir[1] * Cam[0].mat[2][2] - dir[2] * Cam[0].mat[2][1];
+    c[1] = dir[2] * Cam[0].mat[2][0] - dir[0] * Cam[0].mat[2][2];
+    c[2] = dir[0] * Cam[0].mat[2][1] - dir[1] * Cam[0].mat[2][0];
     len = NormalVector(c);
     if (len < 0.0f && len > -0.25) {
         len = -0.25f;
@@ -4823,7 +4823,7 @@ void PlaceEffectOnFloor(s32 idx, mbnode *mat) {
     }
     if (FloorCollide(mat->mat[3], NULL, 1, 0, (f32)(1.0 + e->colrad),
                     (f32)(5.0 + e->colrad), (-10.0f)) != 0) {
-        CopyMat4(gFloorCollisionResult.mtx, mat);
+        CopyMat4(floor_col.mtx, mat);
         mat->mat[3][1] += 0.1;
     } else {
         CopyMat3(unitmat, mat);
@@ -4982,7 +4982,7 @@ static inline void SfxDeleteParentedCopy(void *model, s32 mode, s32 owner) {
 }
 
 #define Effects ((DeleteFxEffect *)Effects)
-#define gPlayers ((DeleteFxPlayer *)gPlayers)
+#define players ((DeleteFxPlayer *)players)
 s32 DeleteEffect(s32 idx, s32 force) {
     DeleteFxEffect *p;
     mbnode *model;
@@ -5003,16 +5003,16 @@ s32 DeleteEffect(s32 idx, s32 force) {
         case 0x26:
             n = p->owner;
             if (n >= 1 && n <= 4) {
-                NewHelp(0x12, n - 1, (u8 *)&gPlayers[n - 1] + 0x54);
+                NewHelp(0x12, n - 1, (u8 *)&players[n - 1] + 0x54);
             }
             break;
         }
     }
-    if (idx == gBossRuneEffect) {
-        gBossRuneEffect = -1;
+    if (idx == QuestWeaponSfx) {
+        QuestWeaponSfx = -1;
     }
-    if (idx == gBossRuneBeamEffect) {
-        gBossRuneBeamEffect = -1;
+    if (idx == QuestWallSfx) {
+        QuestWallSfx = -1;
     }
     if (p->endtime > 0.0f && p->childfx >= 0) {
         DeleteEffect(p->childfx, 1);
@@ -5056,7 +5056,7 @@ s32 DeleteEffect(s32 idx, s32 force) {
 }
 #undef Effects
 #undef Effects
-#undef gPlayers
+#undef players
 
 
 #define Effects ((u8 *)Effects)
@@ -5243,11 +5243,11 @@ void InitEffects(void) {
             GenDieEffects[i] = -1;
         }
     }
-    if (gCurWorldIdx == 5 || gCurWorldIdx == 6) {
+    if (CurWorld == 5 || CurWorld == 6) {
         GenHitEffects[0] = InitCustomEffectSub(item_anim, "GENHIT", 0, 0, 0);
         GenDieEffects[0] = InitCustomEffectSub(item_anim, "GENDIE", 0, 0, 0);
     }
-    if (gBossType >= 0) {
+    if (BossType >= 0) {
         LoadTex(90, item_anim2, "LEGENDFX", 0, 0);
         LoadTex(91, item_anim2, "LEGENDFX2", 0, 0);
         LoadTex(93, item_anim2, "LEGENDPRJ", 0, 0);
@@ -5346,8 +5346,8 @@ s32 InitCustomEffectSub(void *anim_list, char *fxdesc, s32 zmod, s32 alpha, s32 
     if (fxdesc == NULL || *fxdesc == 0) {
         return -1;
     }
-    if (gBossRuneState != 0 && gBossType >= 0) {
-        switch (gBossType) {
+    if (QuestItemState != 0 && BossType >= 0) {
+        switch (BossType) {
         case 0x23:
             if (strcmp(fxdesc, "STUMPL") == 0) {
                 sprintf(tbuf, "%sQ", fxdesc);

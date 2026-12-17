@@ -7,14 +7,14 @@
 #include "game/skinfx.h"
 #include "game/worldobj.h"
 
-struct Item;
+struct item;
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /*
- * Player record: gPlayers[4] (.bss 0x80275AE0, 0xCD70 bytes, stride 0x335C =
+ * Player record: players[4] (.bss 0x80275AE0, 0xCD70 bytes, stride 0x335C =
  * sizeof(Player)).
  *
  * Xbox counterpart: `struct player` (0x6140, misc.h) with `struct P_SAVE`
@@ -499,8 +499,8 @@ typedef struct Player {
     /* 0x089C */ f32 movetime;      /* motion-state elapsed time accumulator [pmotion.c] */
     /* 0x08A0 */ f32 scrnHX;         /* col_pos on screen, clamped to +-2000 (Xbox names) [player.c, camera.c] */
     /* 0x08A4 */ f32 scrnHY;
-    /* 0x08A8 */ struct Item* collision_item; /* nearest item hit by the motion sweep */
-    /* 0x08AC */ struct Item* special_collision_item; /* nearest special pickup */
+    /* 0x08A8 */ struct item* collision_item; /* nearest item hit by the motion sweep */
+    /* 0x08AC */ struct item* special_collision_item; /* nearest special pickup */
     /* 0x08B0 */ s32* speech_req;    /* queued speech request [player.c do_players] */
     /* 0x08B4 */ f32 floor_base;     /* terrain floor height under player [pmotion.c] */
     /* 0x08B8 */ f32 exit_y;      /* floor_base snapshot; compared against the player's
@@ -695,7 +695,7 @@ typedef struct PlayerModelSlot {
 
 /* data defined in player.c */
 
-extern Player gPlayers[4];
+extern Player players[4];
 extern PlayerModelSlot PlayerModelData[4];
 extern f32 PlayerStartPos[3];
 extern f32 PlayerStartYaw;
@@ -741,7 +741,7 @@ void do_exit(struct Player *pp, s32 wave);
 s32 do_weakening(struct Player *pp, s32 flag);
 s32 all_players_go_to_same_level(void);
 s32 PlayerOnMovingObject(void);
-BOOL OtherPlayerOnOtherMovingObject(s32 idx, WorldObj *wobj0);
+BOOL OtherPlayerOnOtherMovingObject(s32 idx, worldobj *wobj0);
 void GetPlayerPos(s32 idx, f32 *pos);
 void GetPlayerColPos(s32 idx, f32 *pos);
 void PlayerSetGrabbed(Player *pp, void *node, f32 *offset);

@@ -55,7 +55,7 @@
 
 /*
  * game/game/gamemain.c (Xbox GAMEMAIN.OBJ): the per-frame game-mode
- * dispatcher (game_main), level start (init_next_level, GameDataInit),
+ * dispatcher (game_main), level start (init_next_level, ResetModels),
  * exit routing (next_world), the end-of-game FINAL STATS display, the game
  * over screen, and the HUD wave timer (sandglass), proximity meter
  * (thermometer), compass and transition-screen blits.
@@ -68,7 +68,7 @@
 
 /* Descriptive names, not recovered identifiers. TEXT_RGB_WHITE is the packed
  * RGB colour passed to the text calls; WORLD_LOAD_TIMEOUT_ERROR is FatalErrorC's
- * error code in LoadTowerAndSelect; WORLD_RANDOM_SEED is GameDataInit's
+ * error code in LoadTowerAndSelect; WORLD_RANDOM_SEED is ResetModels's
  * Randomize seed. next_world stores a start wave from the options as
  * skip_wave = wave + WORLD_OVERRIDE_BASE, above the exit-code range
  * that is_level_transition tests. */
@@ -86,7 +86,7 @@ extern f64   __frsqrte(f64 x);
 /* World ids: Xbox enum WAVETYPE (misc.h). The WRLD chunk's first word (LE) in
  * each of the 14 Gauntlet/WDATA/*.WAD files on the disc holds the same value
  * (MOUNT.WAD 2 = MOUNTAIN, TEMPLE.WAD 5 = BOSSWAVE). LoadWorldData stores
- * the world id (wave >> 8) in gCurWorldIdx, which these values are compared
+ * the world id (wave >> 8) in CurWorld, which these values are compared
  * with. */
 enum WAVETYPE {
     TESTWAVE = 0,
@@ -257,7 +257,7 @@ static inline void disp_pname(Player* pp)
     if (strcmp(buf, "___") == 0) {
         strcpy(buf, "NO NAME");
     }
-    DrawTextKeepScale(-stat_cx[pp->index],
+    DrawTextScaled(-stat_cx[pp->index],
                       stat_yoff[0] + stat_ty[pp->index], 7, TEXT_RGB_WHITE, 0.6f, buf);
 }
 
@@ -267,11 +267,11 @@ static inline void disp_enemies(Player* pp)
     char buf[16];
     int width;
 
-    DrawTextKeepScale(stat_lx[pp->index] + 7,
+    DrawTextScaled(stat_lx[pp->index] + 7,
                       stat_yoff[1] + stat_ty[pp->index], 7, TEXT_RGB_WHITE, 0.5f, "ENEMIES");
     sprintf(buf, "%d", tbuf_enemies[pp->index]);
     width = FontStringWidth(buf, 7, 0.5f);
-    DrawTextKeepScale(stat_rx[pp->index] - width,
+    DrawTextScaled(stat_rx[pp->index] - width,
                       stat_yoff[1] + stat_ty[pp->index], 7, TEXT_RGB_WHITE, 0.5f, buf);
 }
 
@@ -281,11 +281,11 @@ static inline void disp_generators(Player* pp)
     char buf[16];
     int width;
 
-    DrawTextKeepScale(stat_lx[pp->index] + 7,
+    DrawTextScaled(stat_lx[pp->index] + 7,
                       stat_yoff[2] + stat_ty[pp->index], 7, TEXT_RGB_WHITE, 0.5f, stats_generators_label);
     sprintf(buf, "%d", tbuf_generators[pp->index]);
     width = FontStringWidth(buf, 7, 0.5f);
-    DrawTextKeepScale(stat_rx[pp->index] - width,
+    DrawTextScaled(stat_rx[pp->index] - width,
                       stat_yoff[2] + stat_ty[pp->index], 7, TEXT_RGB_WHITE, 0.5f, buf);
 }
 
@@ -295,11 +295,11 @@ static inline void disp_treasures(Player* pp)
     char buf[16];
     int width;
 
-    DrawTextKeepScale(stat_lx[pp->index] + 7,
+    DrawTextScaled(stat_lx[pp->index] + 7,
                       stat_yoff[3] + stat_ty[pp->index], 7, TEXT_RGB_WHITE, 0.5f, stats_treasures_label);
     sprintf(buf, "%d", tbuf_treasures[pp->index]);
     width = FontStringWidth(buf, 7, 0.5f);
-    DrawTextKeepScale(stat_rx[pp->index] - width,
+    DrawTextScaled(stat_rx[pp->index] - width,
                       stat_yoff[3] + stat_ty[pp->index], 7, TEXT_RGB_WHITE, 0.5f, buf);
 }
 
@@ -315,11 +315,11 @@ static inline void disp_playtime(Player* pp)
     minutes = time % 60;
     time /= 60;
 
-    DrawTextKeepScale(stat_lx[pp->index] + 7,
+    DrawTextScaled(stat_lx[pp->index] + 7,
                       stat_yoff[5] + stat_ty[pp->index], 7, TEXT_RGB_WHITE, 0.5f, stats_playtime_label);
     sprintf(buf, stats_playtime_format, time, minutes, seconds);
     width = FontStringWidth(buf, 7, 0.5f);
-    DrawTextKeepScale(stat_rx[pp->index] - width,
+    DrawTextScaled(stat_rx[pp->index] - width,
                       stat_yoff[5] + stat_ty[pp->index], 7, TEXT_RGB_WHITE, 0.5f, buf);
 }
 
@@ -392,7 +392,7 @@ void do_show_path(void)
     }
     n = 0;
     for (i = 0; i < 4; i++) {
-        if (gPlayers[i].state == ACTIVE) {
+        if (players[i].state == ACTIVE) {
             break;
         }
         n++;
@@ -404,7 +404,7 @@ void do_show_path(void)
     if (paused != 0) {
         return;
     }
-    if (gBossType >= 0) {
+    if (BossType >= 0) {
         return;
     }
     if (did_action != 0) {
@@ -458,12 +458,12 @@ void init_thermometer(void)
     if ((game_mode & MODE_GROUP_GAME) != 0 && RuneItem != 0) {
         player = 0;
         do {
-            Player* playerData = &gPlayers[player];
+            Player* playerData = &players[player];
             if (PlayerHasShard(player, RuneItem->info->info.value) != 0) {
                 enabled = 1;
                 break;
             }
-            if (gCurWorldIdx == BATTLE) {
+            if (CurWorld == BATTLE) {
                 s32 charIdx = playerData->character;
                 if ((playerData->save.waves[charIdx][BATTLE] & 4) != 0) {
                     enabled = 0;
@@ -488,9 +488,9 @@ void init_thermometer(void)
                      0.7890625f, 1.0f);
     MBBlitSetSize(*blits, 0, 27);
 
-    x = gWorldInfo.worldsize[0];
-    yCoord = gWorldInfo.worldsize[1];
-    z = gWorldInfo.worldsize[2];
+    x = WorldInfo.worldsize[0];
+    yCoord = WorldInfo.worldsize[1];
+    z = WorldInfo.worldsize[2];
     length = sqrtf_accurate(x * x + yCoord * yCoord + z * z);
     therm_const = (f32)(1.0 / (0.7 * length));
 }
@@ -543,12 +543,12 @@ void init_wave_timer(void)
     s32 hide;
     s32 texture;
 
-    if ((gCurLevel->flags & 4) != 0) {
+    if ((level_data->flags & 4) != 0) {
         if ((AuxLevels & 0x10) != 0) {
             WaveTimerMax = 100.99f;
         } else {
             WaveTimerMax =
-                (f32)(0.99 + (f64)gCurLevel->wavetime);
+                (f32)(0.99 + (f64)level_data->wavetime);
         }
         WaveTimer = WaveTimerMax;
     }
@@ -565,7 +565,7 @@ void init_wave_timer(void)
     MBBlitSetZ(SandglassBlit[3], 63912.0f);
 
     if ((AuxLevels & 0x10) == 0) {
-        if ((gCurLevel->flags & 4) != 0) {
+        if ((level_data->flags & 4) != 0) {
             hide = 0;
         } else {
             hide = 1;
@@ -624,18 +624,18 @@ void do_wave_timer(void)
     }
 
     if ((AuxLevels & 0x10) == 0) {
-        if (active != 0 && (gCurLevel->flags & 4) &&
+        if (active != 0 && (level_data->flags & 4) &&
             SandglassBlit[3] != 0) {
             MBBlitSetHide(SandglassBlit[3], 0);
         }
         if (WaveTimer >
-            1.0f + (f32)gCurLevel->wavetime) {
+            1.0f + (f32)level_data->wavetime) {
             WaveTimerMax = 5.0f;
             WaveTimer = 5.0f;
         }
     }
 
-    if ((gCurLevel->flags & 4) &&
+    if ((level_data->flags & 4) &&
         (paused | help) == 0 &&
         (AuxLevels & 4) == 0 && active != 0) {
         f32 nt;
@@ -659,7 +659,7 @@ void do_wave_timer(void)
                 Player* player;
 
                 skip_wave = 2;
-                player = gPlayers;
+                player = players;
                 for (player_index = 0; player_index < 4;
                      player_index++, player++) {
                     if (player->state != INACTIVE) {
@@ -743,7 +743,7 @@ s32 next_world(void)
         world = -1;
         for (i = 0; i < 4; i++) {
             Player* player;
-            state = (player = &gPlayers[i])->state;
+            state = (player = &players[i])->state;
             if (state != 0 && state != 2) {
                 state = player->exit_dest;
                 if (world < state) {
@@ -759,25 +759,25 @@ s32 next_world(void)
         }
     }
     LoadWorldData(world);
-    if (!forced && ((gCurLevel->enabled & 1) == 0)) {
+    if (!forced && ((level_data->enabled & 1) == 0)) {
         world = NextWorldLevel(1);
         LoadWorldData(world);
     }
     return world;
 }
 
-/* Set gSoftResetPending if any soft_reset[i] exceeds 120 (no writer of
- * soft_reset found by name); return gSoftResetPending. */
+/* Set RestartReq if any soft_reset[i] exceeds 120 (no writer of
+ * soft_reset found by name); return RestartReq. */
 s32 CheckSoftReset(void)
 {
     s32 i;
 
     for (i = 0; i < 4; i++) {
         if (soft_reset[i] > 120) {
-            gSoftResetPending = 1;
+            RestartReq = 1;
         }
     }
-    return gSoftResetPending;
+    return RestartReq;
 }
 
 /* game_main keeps a loop over active_players that calls nothing: an empty
@@ -808,7 +808,7 @@ void game_main(void)
     if (game_mode & MODE_GROUP_GAME) {
         for (i = 0; i < 4; i++) {
             if (soft_reset[i] > 120) {
-                gSoftResetPending = 1;
+                RestartReq = 1;
             }
         }
     }
@@ -828,7 +828,7 @@ void game_main(void)
         TriggerCameraEnd();
     }
     if (quit_level) {
-        if (game_mode == MG_PLAY && gCurWorldIdx != 13) {
+        if (game_mode == MG_PLAY && CurWorld != 13) {
             if (OptionsDone()) {
                 for (i = 0; i < 4; i++) {
                     abort_player(i);
@@ -845,7 +845,7 @@ void game_main(void)
             }
         }
     }
-    if (gSoftResetPending && game_mode != MG_GAMEMOVIE) {
+    if (RestartReq && game_mode != MG_GAMEMOVIE) {
         while (!LoadGauntWorldDone(0, 1)) {
             serve_busy(-1);
         }
@@ -869,7 +869,7 @@ void game_main(void)
         load_options();
         StatCloseAll();
         init_targets();
-        gSoftResetPending = 0;
+        RestartReq = 0;
         optmenu_active = 0;
         end_all_optmenus();
         FireScrollReset();
@@ -879,14 +879,14 @@ void game_main(void)
             inactivate_player(reset_player);
         }
         bulletproof_printf("Reset Models\n");
-        GameDataInit(-1, 0, -1);
+        ResetModels(-1, 0, -1);
         bulletproof_printf("Init attract\n");
         tower_model = -1;
         select_model = -1;
         titlescreen_model = -1;
         BGMusicStop();
-        gLevelBeatenWorld = -1;
-        gLevelBeatenLevel = -1;
+        LastFinishedWorld = -1;
+        LastFinishedLevel = -1;
         while (!MBOX_BGLoadModelDone()) {
         }
         init_attract_mode(MA_TITLESCREEN);
@@ -982,7 +982,7 @@ void game_main(void)
         }
         /* Empty loop needed for main.dol; see EmptyPlayerCall. */
         {
-            Player* player = gPlayers;
+            Player* player = players;
             for (i = 0; i < 4; i++, player++) {
                 if (active_players & (1 << i)) {
                     EmptyPlayerCall(player->character);
@@ -1014,7 +1014,7 @@ void game_main(void)
         game_mode = MG_PLAY;
         WritePlayerInfo(-1);
         BGMusicUpdate();
-        if (!paused && gCurWorldIdx != 12) {
+        if (!paused && CurWorld != 12) {
             stage_playtime += vb_elapsed;
         }
         SetPlayerWindows(0);
@@ -1029,18 +1029,18 @@ void game_main(void)
             }
         }
         do_wave_timer();
-        modify_thermometer(RunePos, gCameras[0].attn);
+        modify_thermometer(RunePos, Cam[0].attn);
         if (!start_of_stage) {
             StartCompass();
         }
-        if (gCurWorldIdx == 13 && !optmenu_active && !start_of_stage) {
+        if (CurWorld == 13 && !optmenu_active && !start_of_stage) {
             if (check_active_players()) {
                 init_player_select(1);
                 break;
             }
         }
         BGMusicUpdate();
-        if (!paused && gCurWorldIdx != 12) {
+        if (!paused && CurWorld != 12) {
             stage_playtime += vb_elapsed;
         }
         if (!active_players) {
@@ -1064,7 +1064,7 @@ void game_main(void)
         enemy_update();
         if (do_players() && !AudioStillPlaying(1)) {
             s32 flag2;
-            lvl = (gLoadedWorld << 8) | (gLoadedLevel & 0xFF);
+            lvl = (PrevWorld << 8) | (PrevLevel & 0xFF);
             if (!active_players) {
                 game_mode = MG_OVER;
                 paused = 0;
@@ -1086,8 +1086,8 @@ void game_main(void)
                 select_model = -1;
                 titlescreen_model = -1;
                 BGMusicStop();
-                gLevelBeatenWorld = -1;
-                gLevelBeatenLevel = -1;
+                LastFinishedWorld = -1;
+                LastFinishedLevel = -1;
                 game_preload_wave = next_world();
                 LoadWorldData(game_preload_wave);
                 game_preload_model = init_mapscreen(120, 0);
@@ -1101,7 +1101,7 @@ void game_main(void)
             flag2 = cond;
             all = 1;
             for (i = 0; i < 4; i++) {
-                v = gPlayers[i].state;
+                v = players[i].state;
                 if (v != 0 && v != 11) {
                     all = 0;
                 }
@@ -1113,26 +1113,26 @@ void game_main(void)
             } else if (quit_level) {
                 next = TowerWave;
             } else if (c == 0 || c == 12) {
-                if (gBossType == E_GARM) {
+                if (BossType == E_GARM) {
                     init_gamemovie(E_GARM);
                     game_wave = TowerWave;
                     next = -2;
-                } else if (gBossType == E_SKORNE2) {
+                } else if (BossType == E_SKORNE2) {
                     init_gamemovie(E_SKORNE2);
                     game_wave = TowerWave;
                     next = -2;
-                } else if ((s32)gLoadedWorld == 12) {
+                } else if ((s32)PrevWorld == 12) {
                     next = lvl + 1;
-                } else if ((s32)gLoadedWorld == 5 && gLoadedLevel == 0) {
+                } else if ((s32)PrevWorld == 5 && PrevLevel == 0) {
                     next = lvl + 1;
-                } else if ((s32)gLoadedWorld == 6 && gLoadedLevel == 0) {
+                } else if ((s32)PrevWorld == 6 && PrevLevel == 0) {
                     next = lvl + 1;
                 } else {
                     next = TowerWave;
                 }
             }
             if (!all) {
-                PlayersSetWaveFinished(gLoadedWorld, gLoadedLevel);
+                PlayersSetWaveFinished(PrevWorld, PrevLevel);
             }
             if (next != -2) {
                 if (next == TowerWave) {
@@ -1194,7 +1194,7 @@ void game_main(void)
  * with flag 0x200 when no boss is active); clear each player's hud_flags2. */
 void SetPlayerVars(void)
 {
-    s32 bossType = gBossType;
+    s32 bossType = BossType;
     s32 nplayers = 0;
     s32 gameplayers = 0;
     s32 liveplayers = 0;
@@ -1208,7 +1208,7 @@ void SetPlayerVars(void)
     EnemyShrink = 1.0f;
     ActivePlayerMask = 0;
     for (i = 0; i < 4; i++) {
-        type = (e = &gPlayers[i])->state;
+        type = (e = &players[i])->state;
         if (type != 0) {
             nplayers++;
             if (type != 2 && type != 3) {
@@ -1240,7 +1240,7 @@ s32 reset_game_data(s32 wave, s32 loadplayers, s32 preload_model)
     s32 free;
 
     node_mem_size = BytesFree();
-    gCurWorldIdx = -1;
+    CurWorld = -1;
     if (wave == TowerWave) {
         LoadValidWave(TowerWave, 0);
     } else if (wave >= 0) {
@@ -1272,7 +1272,7 @@ void LockModels(s32 slot)
 
 /* Tear down the current front-end/world state, load a wave
  * (reset_game_data) and look up the HUD textures. */
-s32 GameDataInit(s32 wave, s32 loadplayers, s32 preload_model)
+s32 ResetModels(s32 wave, s32 loadplayers, s32 preload_model)
 {
     s32 result;
     f32 zero;
@@ -1308,8 +1308,8 @@ s32 GameDataInit(s32 wave, s32 loadplayers, s32 preload_model)
             select_model = result;
             titlescreen_model = result;
             BGMusicStop();
-            gLevelBeatenWorld = result;
-            gLevelBeatenLevel = result;
+            LastFinishedWorld = result;
+            LastFinishedLevel = result;
         }
 
         InitErrors(2, -1);
@@ -1387,7 +1387,7 @@ void LoadTowerAndSelect(void)
     u32 timeout = pbLoad + 900;
 
     if (select_model < 0) {
-        GameDataInit(-1, 0, -1);
+        ResetModels(-1, 0, -1);
         SelectLoadStart();
         while (SelectLoadDone() == 0) {
             if (pbLoad > timeout) {
@@ -1396,7 +1396,7 @@ void LoadTowerAndSelect(void)
         }
     }
     if (tower_model < 0) {
-        GameDataInit(TowerWave, 1, -1);
+        ResetModels(TowerWave, 1, -1);
         FontInitSpecial("shopatt9", 8);
         ShopLoadData();
         LoadItems();
@@ -1405,7 +1405,7 @@ void LoadTowerAndSelect(void)
             WelcomeFlag = 0;
         }
     } else {
-        GameDataInit(-1, 1, -1);
+        ResetModels(-1, 1, -1);
     }
 }
 
@@ -1424,8 +1424,8 @@ void EndTower(void)
     select_model = -1;
     titlescreen_model = -1;
     BGMusicStop();
-    gLevelBeatenWorld = -1;
-    gLevelBeatenLevel = -1;
+    LastFinishedWorld = -1;
+    LastFinishedLevel = -1;
 }
 
 /* Create (once) and show the TRANSITION_SCREEN blit: 512x384 at depth 100
@@ -1515,18 +1515,18 @@ void init_next_level(void)
             game_preload_model = -1;
         }
         skip_wave = 0;
-        GameDataInit(game_wave, 1, game_preload_model);
+        ResetModels(game_wave, 1, game_preload_model);
         AllocMBMem();
     } else {
-        GameDataInit(TowerWave, 1, tower_model);
+        ResetModels(TowerWave, 1, tower_model);
         AllocMBMem();
     }
 
     InitLighting(1);
-    gNextLevelWorld = gCurWorldIdx;
-    gNextLevelLevel = gCurLevelIdx;
+    PrevGameWorld = CurWorld;
+    PrevGameLevel = CurLevel;
     game_preload_model = -1;
-    SetScrollLevelMsgList(0, gCurLevel->name);
+    SetScrollLevelMsgList(0, level_data->name);
     {
         Enemy* e = enemies;
         for (i = 0; i < 25; i++, e++) {
@@ -1539,9 +1539,9 @@ void init_next_level(void)
     SetupDynGrid();
     CreateDynobjGrid();
 
-    if (gCurWorldIdx == 13) {
+    if (CurWorld == 13) {
         s32 one = 1;
-        for (i = 0, p = gPlayers; i < 4; i++, p++) {
+        for (i = 0, p = players; i < 4; i++, p++) {
             Player* player = p;
             s32 st = player->state;
             if (st == 1) {
@@ -1554,13 +1554,13 @@ void init_next_level(void)
         EnterTower();
     }
 
-    if (gCurWorldIdx != 12 && reload == 0) {
+    if (CurWorld != 12 && reload == 0) {
         stage_playtime = 0;
     }
 
     InitCamera(0);
     {
-        for (i = 0, p = gPlayers; i < 4; i++, p++) {
+        for (i = 0, p = players; i < 4; i++, p++) {
             p->exit_dest = game_wave;
             p->node = 0;
             p->atree.root = 0;
@@ -1586,11 +1586,11 @@ void init_next_level(void)
 
     if (reload == 0) {
         for (i = 0; i < 4; i++) {
-            Player* player = &gPlayers[i];
+            Player* player = &players[i];
             if (player->state != INACTIVE) {
-                if (gCurWorldIdx == 13) {
+                if (CurWorld == 13) {
                     PlayerSaveState(i, 0);
-                } else if (gCurWorldIdx != 12) {
+                } else if (CurWorld != 12) {
                     PlayerSaveState(i, 1);
                 }
                 {
@@ -1621,12 +1621,12 @@ void init_next_level(void)
     init_thermometer();
     BGMusicUpdate();
     {
-        s32 mt = gCurWorldIdx;
+        s32 mt = CurWorld;
         if (mt != 12) {
             RuneDispTimer = 300;
         }
         if (mt == 13) {
-            for (i = 0, p = gPlayers; i < 4; i++, p++) {
+            for (i = 0, p = players; i < 4; i++, p++) {
                 if (p->state == ACTIVE) {
                     p->save_backup = p->save;
                 }
@@ -1635,9 +1635,9 @@ void init_next_level(void)
     }
 }
 
-/* Second-stage init after game_init_once (main calls it): controls, atree
+/* Second-stage init after main_init (main calls it): controls, atree
  * lists, game globals, attract state, then load the audio. */
-void game_init_data(void)
+void game_init_once(void)
 {
     // lint-allow-next-line FM003: frame space: without it the frame shrinks from 24 to 16 bytes and main.dol changes.
     u8 unrecovered_stack[8];
@@ -1657,7 +1657,7 @@ void game_init_data(void)
     codes_enabled = 1;
     ControlsUpdate();
     InitLighting(0);
-    gSoftResetPending = 0;
+    RestartReq = 0;
     game_mode = MA_MOVIE;
     recording_now = 0;
     recorded_wave = -1;
@@ -1677,7 +1677,7 @@ void game_init_data(void)
 }
 
 /* Reload player data and models, powerups, weapons and the world data. */
-void ResetModels(void)
+void game_init_data(void)
 {
     init_players();
     LoadPdataFile();
@@ -1696,8 +1696,8 @@ s32 do_stats_display(void)
     int aud = 0;
     int done = 1;
 
-    DrawTextKeepScale(-256, 0, 7, TEXT_RGB_WHITE, 0.75f, stats_title);
-    for (i = 0, p = gPlayers; i < 4; i++, p++) {
+    DrawTextScaled(-256, 0, 7, TEXT_RGB_WHITE, 0.75f, stats_title);
+    for (i = 0, p = players; i < 4; i++, p++) {
         if (p->state != 1 && p->state != 5 && p->state != 4) {
             continue;
         }
@@ -1842,8 +1842,8 @@ void do_over(void)
     select_model = -1;
     titlescreen_model = -1;
     BGMusicStop();
-    gLevelBeatenWorld = -1;
-    gLevelBeatenLevel = -1;
+    LastFinishedWorld = -1;
+    LastFinishedLevel = -1;
     attract_after_game = 1;
     init_attract_mode(MA_MOVIE);
 }

@@ -255,7 +255,7 @@ BOOL active_player_edge(u32 mask) {
     s32 i;
 
     for (i = 0; i < 4; i++) {
-        if (gPlayers[i].state != 0 && (mask & PlayerControl[i].edges)) {
+        if (players[i].state != 0 && (mask & PlayerControl[i].edges)) {
             return TRUE;
         }
     }

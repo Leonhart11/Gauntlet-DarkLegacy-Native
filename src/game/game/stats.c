@@ -9,7 +9,7 @@
  * Names: Xbox PDB STATS.OBJ statics StartSessionFlag (u8) and StartGameFlag
  * (u8[4]). The retail Xbox XBE keeps only two STATS.OBJ functions, with the
  * same bodies as the two here: StatInitFlags (0xD bytes, clears the u8 and the
- * u8[4]; called from game_init_data) and StatCloseAll (0x11 bytes, clears
+ * u8[4]; called from game_init_once) and StatCloseAll (0x11 bytes, clears
  * StartSessionFlag if set; called from game_main's soft reset). */
 #include "common.h"
 #include "game/game/stats.h"

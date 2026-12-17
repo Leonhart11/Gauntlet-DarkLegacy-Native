@@ -1,6 +1,6 @@
 /*
  * game/mb/mb_util.c (Xbox MB_UTIL.OBJ), .text 0x800BB5F4-0x800BB804, between
- * mb_tree.c and mb_window.c: PointVisible (wrapper over MBWorldSphereVisible),
+ * mb_tree.c and mb_window.c: PointVisible (wrapper over MBWorldSphereVisible3),
  * GetWorldMat (a node's matrix, optionally offset, multiplied out through its
  * parents) and UnparentMatrix (the inverse: undoes every parent transform,
  * root first). Parents with flags bit 2 (4) only translate. Xbox MB_UTIL.OBJ
@@ -17,9 +17,9 @@
 
 /* 0x800BB5F4 */
 /* Callers (pmotion.c, player.c) pass the radius (f1) and the sphere centre
- * (r3); this only swaps the order for MBWorldSphereVisible. */
+ * (r3); this only swaps the order for MBWorldSphereVisible3. */
 int PointVisible(f32 rad, f32* pt) {
-    return MBWorldSphereVisible(pt, rad);
+    return MBWorldSphereVisible3(pt, rad);
 }
 
 /* 0x800BB614 */

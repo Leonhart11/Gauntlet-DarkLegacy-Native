@@ -11,14 +11,14 @@ extern "C" {
 
 struct fileinfo; /* MLFILE, sys/ml_mem.h */
 
-extern WorldInfo gWorldInfo;
+extern WORLDINFO WorldInfo;
 extern s32 gWinPacketBase;
 extern s32 gWinPacketEnd;
 extern char gDmaNullPacket[4];
 extern void* WorldHeader;
 extern void* ColWorldHeader;
-extern WorldObj* WorldBase;
-extern WorldObj* ColWorldBase;
+extern worldobj* WorldBase;
+extern worldobj* ColWorldBase;
 extern void* WorldRoot;
 extern void* ColWorldRoot;
 extern void* CurWorldRoot;
@@ -35,7 +35,7 @@ extern s32 world_load_state;
 
 /* worldanim (Xbox struct worldanim, 0x10): one keyframe-animated world object. */
 struct worldanim {
-    /* 0x00 */ s16   wobjidx;  /* index into gWorldInfo.wobjs                */
+    /* 0x00 */ s16   wobjidx;  /* index into WorldInfo.wobjs                */
     /* 0x02 */ s16   nframes;  /* frame count                                */
     /* 0x04 */ u16   flags;    /* 0x8000 = seqinfo offset already relocated  */
     /* 0x06 */ s16   state;    /* bit 0 active, 1 reverse, 0x100 loop, 0x200 ping-pong */
@@ -43,9 +43,9 @@ struct worldanim {
     /* 0x0C */ void* seqinfo;  /* animseqinfo; kept little-endian, DoWorldAnimSub swaps on read */
 };
 
-WorldObj* InitWorldInfo(WorldInfo* winfo, void* whdr);
-void* CreateWorldNode(WorldObj* wobj, WorldObj* parent);
-WorldObj* FindWORLDOBJ(WorldObj* wobj, char* desc);
+worldobj* InitWorldInfo(WORLDINFO* winfo, void* whdr);
+void* CreateWorldNode(worldobj* wobj, worldobj* parent);
+worldobj* FindWORLDOBJ(worldobj* wobj, char* desc);
 s32 DoWorldAnimSub(struct worldanim* wanim, void** animdata, u8* blocks);
 struct mbnode* FindWorldAnimNode(f32* pos, f32 rad);
 void InitWorlds(void);
@@ -60,11 +60,11 @@ void WorldLoadModelStart(const char *dir);
 s32 LoadWorldDone(s32 abort);
 void BGLoadWorldFile(struct fileinfo* finfo);
 s32 StartWorldLoad(char* dir);
-WorldObj* FindWorldObject(char* desc);
-u32 WorldObjGetAllFlags(WorldObj* wobj);
-void NewWorldObject(WorldObj* root, WorldObj* wobj, void* parent);
-s32 WorldPsysDeActivate(WorldObj* wobj);
-s32 WorldPsysActivate(WorldObj* wobj);
+worldobj* FindWorldObject(char* desc);
+u32 WorldObjGetAllFlags(worldobj* wobj);
+void NewWorldObject(worldobj* root, worldobj* wobj, void* parent);
+s32 WorldPsysDeActivate(worldobj* wobj);
+s32 WorldPsysActivate(worldobj* wobj);
 
 #ifdef __cplusplus
 }

@@ -15,10 +15,12 @@ struct worldobj;
 struct coltri;
 
 /*
- * Probe result record. FloorCollide/FloorPos fill it (gFloorCollisionResult,
+ * Probe result record. FloorCollide/FloorPos fill it (floor_col,
  * 0x8023CAE0, unless FloorCollide is given another record); the wall probes
- * fill wall_col. Layout from GC accesses; no Xbox name is known
- * for the record or its fields.
+ * fill wall_col. Xbox/PS2 struct worldcol (0x48: mat, sqdist, wobj at the
+ * same offsets) and globals floor_col, wall_col, enemy_floor_col,
+ * player_floor_col (PS2 worldcol.c, enemy.c, pmotion.c); GC field names are
+ * descriptive.
  *   - mtx: WorldCollide writes the hit basis (CreateMat3Norm) into rows 0..2
  *     when CheckFlags & 4 and the hit point into row 3 when CheckFlags & 2;
  *     FloorPos returns mtx[3][1] as the floor height. sfx.c copies all of it
@@ -30,11 +32,11 @@ struct coltri;
  *     and critter.c read its fields (flags, triggerstate, parent).
  */
 
-typedef struct FloorCollisionResult {
+typedef struct worldcol {
     /* 0x00 */ f32 mtx[4][4]; /* rows 0..2 surface basis, row 3 contact point */
     /* 0x40 */ f32 hitScore;  /* selected collision score; valid with obj    */
     /* 0x44 */ struct worldobj* obj; /* surface owner; NULL == no floor     */
-} FloorCollisionResult;       /* size 0x48                                   */
+} worldcol;       /* size 0x48                                   */
 
 extern f32 ColVecLen;
 extern f32 ColMinY;
@@ -53,14 +55,14 @@ extern f32 startx;
 extern f32 col_dist;
 
 /* Probe results: the floor record, the wall record (pmotion.c and sfx.c read
- * its mtx[1] as the wall normal), and water_col: a FloorCollisionResult-shaped
+ * its mtx[1] as the wall normal), and water_col: a worldcol-shaped
  * record (Xbox/PS2 global water_col, struct worldcol) followed by 0x30 bytes
  * that hold the PS2 globals ColDirVec, ColLastP and ColFirstP (the query
  * direction, end and start), defined here as one object. WorldCollide and
  * WorldObjCollide write it only through worldcol.c's col_pos view (mtx[3],
  * hitScore and obj for objects with flag 0x200; the query vectors after it). */
-extern FloorCollisionResult gFloorCollisionResult;
-extern FloorCollisionResult wall_col;
+extern worldcol floor_col;
+extern worldcol wall_col;
 extern u8 water_col[0x78];
 
 BOOL CameraCollide(void* startp, void* endp);
@@ -77,7 +79,7 @@ u32 WorldCollide(f32 rad, void* pstartp, void* pendp, f32* col, s32 mask, s32 no
  * matching record above. EnemyWallCollide and WeaponWallCollide take the radius
  * first, PlayerWallCollide last; moving it (definition and all callers) leaves
  * main.dol unchanged for each of the three, so the order is not evidence. */
-struct worldobj* FloorCollide(f32* pos, FloorCollisionResult* floorcol, s32 line, s32 nocol, f32 rad, f32 topdy, f32 botdy);
+struct worldobj* FloorCollide(f32* pos, worldcol* floorcol, s32 line, s32 nocol, f32 rad, f32 topdy, f32 botdy);
 struct worldobj* PlayerWallCollide(f32* startp, f32* endp, f32* collp, f32 rad);
 struct worldobj* EnemyWallCollide(f32 rad, f32* startp, f32* endp, f32* collp);
 struct worldobj* WeaponWallCollide(f32 rad, f32* startp, f32* endp, f32* collp);

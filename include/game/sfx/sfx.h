@@ -265,7 +265,7 @@ typedef struct EffectInfoRow {
     s32 b;
 } EffectInfoRow;
 
-struct Item;
+struct item;
 struct ThrowMagicFxVec;
 struct StreakUpdateEffect;
 struct ParentedNode;
@@ -315,7 +315,7 @@ void SfxDeleteParented(void *parent, s32 subtree, s32 pidx);
 s32 SfxDeleteParentedSub(s32 fxidx, struct ParentedNode *parent, s32 pidx, s32 subtree);
 void PlaceEffectOnFloor(s32 idx, struct mbnode *mat);
 void UpdateFXStreak(struct StreakUpdateEffect *fx, f32 *fxpos);
-s32 SfxSkipItem(struct Item *ip, u32 flags, u32 dmgtype);
+s32 SfxSkipItem(struct item *ip, u32 flags, u32 dmgtype);
 
 /* starting effects */
 s32 StartFXTree(void *atreehdr, f32 *pos, s32 flags, s32 mbflags, f32 maxlen);
@@ -330,7 +330,7 @@ s32 StartEnemyDeathFX(f32 *mat);
 s32 StartEnemyAtkFX(f32 *pos, s32 which);
 s32 StartGenFX(f32 *pos, s32 lvl);
 s32 StartGemFX(f32 *pos, s32 idx);
-s32 StartBagFX(f32 *pos, struct Item *item, f32 speed);
+s32 StartBagFX(f32 *pos, struct item *item, f32 speed);
 s32 StartEnterFX(f32 *pos);
 s32 StartBlockFX(s32 idx, f32 maxlen);
 s32 StartComboFX(f32 *pos, s32 idx1, s32 idx2);

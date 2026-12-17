@@ -9,7 +9,7 @@ extern "C" {
 
 /*
  * Camera: names, offsets and size (0x18C) are Xbox shell3D.pdb "struct
- * CAMERA" (research/xbox_symbols/misc.h). gCameras (.bss 0x8023F8D0,
+ * CAMERA" (research/xbox_symbols/misc.h). Cam (.bss 0x8023F8D0,
  * size 0x948 = 6 * 0x18C) has the same stride on GameCube.
  */
 
@@ -90,15 +90,15 @@ typedef struct Camera {
 } Camera; /* sizeof == 0x18C */
 
 /* 6 cameras, .bss 0x8023F8D0. */
-extern Camera gCameras[6];
+extern Camera Cam[6];
 
-extern f32 gCameraTargetDepths[7];
+extern f32 lenbuf[7];
 extern s32 LockCamEnable;
 extern s32 lbl_80344550;
 extern s32 gCameraTargetPositionCount;
 extern s32 gCameraTargetMode;
 extern s32 gNumTransmitters;
-extern s32 gCameraTargetCount;
+extern s32 num_targets;
 extern s32 cur_cam_idx;
 extern s32 cam_dir;
 extern f32 supervisor_yaw;
@@ -129,8 +129,8 @@ extern f32 VertOffset;
 extern s32 SupervisorTimer;
 extern s32 supervisor_trans1;
 extern s32 supervisor_trans2;
-extern f32 gCameraWindowScaleX;
-extern f32 gCameraWindowScaleY;
+extern f32 WindowScaleH;
+extern f32 WindowScaleV;
 extern s32 WindowFudge;
 extern s32 WindowBottom;
 extern s32 WindowTop;
@@ -183,8 +183,8 @@ extern s32 zoom_dir;
 extern s32 yaw_timer;
 extern s32 radius_changed;
 extern s32 camedit_style;
-extern f32 gCameraTargetPositions[9][3];
-extern f32 gRecorderCameraPosition[3];
+extern f32 posbuf[9][3];
+extern f32 SuperWpos[3];
 
 void get_attn_pos(s32 num, f32 *pos);
 s32 MoveCam_event(s32 num);

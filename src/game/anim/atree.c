@@ -35,14 +35,14 @@ typedef struct AtreeVec {
     f32 x, y, z;
 } AtreeVec;
 
-/* View of anode.obj (an mbnode): mat[3][0..2], the translation, at +0x30. */
+/* View of anode.node (an mbnode): mat[3][0..2], the translation, at +0x30. */
 typedef struct AtreeObj {
     /* 0x00 */ u8 pad0[0x30];
     /* 0x30 */ AtreeVec pos;
     /* 0x3C */ u8 pad3C[0x30];
 } AtreeObj;
 
-#define NODE_OBJ(n) ((AtreeObj *)(n)->obj)
+#define NODE_OBJ(n) ((AtreeObj *)(n)->node)
 
 static inline u32 swap32(u32 value) {
     u32 result;
@@ -149,62 +149,62 @@ void AtreeNodeInit(struct anode *anode, struct anode *parent, char *mbdesc, s32 
     s32 res;
 
     if ((nodeinfo->flags & 1) || *mbdesc == '\0') {
-        anode->obj = MBOX_NewObject(0, 0, parent != NULL ? parent->obj : 0, 0);
+        anode->node = MBOX_NewObject(0, 0, parent != NULL ? parent->node : 0, 0);
         if (nodeinfo == NULL || nodeinfo->type != 2) {
-            MBTreeSetFlags(anode->obj, 1, 0);
+            MBTreeSetFlags(anode->node, 1, 0);
         }
     } else {
         res = MBOX_ReallyFindObject(mbdesc, model, model, 1);
-        anode->obj = MBNewObject(res, 0, parent != NULL ? parent->obj : 0, 0);
+        anode->node = MBNewObject(res, 0, parent != NULL ? parent->node : 0, 0);
     }
-    if (anode->obj == NULL) {
+    if (anode->node == NULL) {
         bp_error_rgb = 0xFFFF00;
         FatalErrorC("AtreeNodeInit: MBNewObject return 0 (too many nodes)", 0x804060);
     }
-    MBTreeSetFlags(anode->obj, nodeinfo->mbflags, 0);
+    MBTreeSetFlags(anode->node, nodeinfo->mbflags, 0);
     if (nodeinfo != NULL) {
         anode->type = nodeinfo->type;
         off = nodeinfo->offset;
         switch (nodeinfo->type) {
         case 1:
             if (off >= 0) {
-                *(s32 *)&anode->frame = info[1] + off;
-                anode->anim = GetAnimData();
+                anode->offset = info[1] + off;
+                anode->data = GetAnimData();
             } else {
-                *(s32 *)&anode->frame = 0;
-                anode->anim = 0;
+                anode->offset = 0;
+                anode->data = 0;
             }
-            InitAnimData(anode->anim, *(s32 *)&anode->frame);
+            InitAnimData(anode->data, anode->offset);
             break;
         case 2:
-            *(s32 *)&anode->frame = off >= 0 ? info[2] + off : 0;
-            anode->anim = (void *)*(s32 *)&anode->frame;
+            anode->offset = off >= 0 ? info[2] + off : 0;
+            anode->data = (void *)anode->offset;
             break;
         case 3:
-            *(s32 *)&anode->frame = info[0] + off;
-            anode->anim = (void *)*(s32 *)&anode->frame;
+            anode->offset = info[0] + off;
+            anode->data = (void *)anode->offset;
             break;
         case 4:
-            *(s32 *)&anode->frame = info[0] + off;
-            anode->anim = AudioSetListenerPos((mbnode *)anode->obj, *(s32 *)&anode->frame, nodeinfo->audioParams);
+            anode->offset = info[0] + off;
+            anode->data = AudioSetListenerPos((mbnode *)anode->node, anode->offset, nodeinfo->audioParams);
             break;
         default:
-            *(s32 *)&anode->frame = 0;
+            anode->offset = 0;
             break;
         }
-        anode->x = nodeinfo->initpos[0];
-        anode->y = nodeinfo->initpos[1];
-        anode->z = nodeinfo->initpos[2];
+        anode->initpos[0] = nodeinfo->initpos[0];
+        anode->initpos[1] = nodeinfo->initpos[1];
+        anode->initpos[2] = nodeinfo->initpos[2];
     } else {
         anode->type = 0;
-        *(s32 *)&anode->frame = 0;
-        anode->x = 0.0f;
-        anode->y = 0.0f;
-        anode->z = 0.0f;
+        anode->offset = 0;
+        anode->initpos[0] = 0.0f;
+        anode->initpos[1] = 0.0f;
+        anode->initpos[2] = 0.0f;
     }
-    NODE_OBJ(anode)->pos.x = anode->x;
-    NODE_OBJ(anode)->pos.y = anode->y;
-    NODE_OBJ(anode)->pos.z = anode->z;
+    NODE_OBJ(anode)->pos.x = anode->initpos[0];
+    NODE_OBJ(anode)->pos.y = anode->initpos[1];
+    NODE_OBJ(anode)->pos.z = anode->initpos[2];
     anode->parent = parent;
     anode->child = NULL;
     anode->next = NULL;
@@ -392,9 +392,9 @@ struct anode *AtreeInitSub(struct atreeheader *atreeheader, struct atree *atree,
         }
 
         if (strcmp(nodeDefinition->name, "DUMMY") == 0) {
-            MBTreeSetFlags(node->obj, 1, 0);
+            MBTreeSetFlags(node->node, 1, 0);
         }
-        MBTreeSetFlags(node->obj, flags, 0);
+        MBTreeSetFlags(node->node, flags, 0);
 
         if (parent == NULL) {
             if (root == NULL) {
@@ -655,10 +655,10 @@ void AtreeRemoveNodeSub(struct anode *anode) {
     s32 idx;
     animdata *p;
 
-    if (anode->obj != NULL) {
+    if (anode->node != NULL) {
         switch (anode->type) {
         case 1:
-            p = anode->anim;
+            p = anode->data;
             p->used = 0;
             idx = p - AnimDataList;
             if (idx >= 0 && idx < AnimDataFirstFree) {
@@ -666,16 +666,16 @@ void AtreeRemoveNodeSub(struct anode *anode) {
             }
             break;
         case 4:
-            if (anode->anim != NULL && ((AtreePsysNode *)anode->anim)->parent == anode->obj && ((AtreePsysNode *)anode->anim)->type == 0xE) {
-                MBRemoveNode(anode->anim, 0);
+            if (anode->data != NULL && ((AtreePsysNode *)anode->data)->parent == anode->node && ((AtreePsysNode *)anode->data)->type == 0xE) {
+                MBRemoveNode(anode->data, 0);
             }
             break;
         }
-        MBRemoveNode(anode->obj, 0);
-        anode->obj = NULL;
+        MBRemoveNode(anode->node, 0);
+        anode->node = NULL;
     }
     anode->type = -1;
-    anode->anim = NULL;
+    anode->data = NULL;
     idx = anode - AtreeNodeList;
     if (idx >= 0 && idx < AtreeNodeFirstFree) {
         AtreeNodeFirstFree = idx;
@@ -769,8 +769,8 @@ struct anode *AtreeRemoveNode(struct anode *anode, s32 delchildren, struct anode
 void AtreeRemovePsysSub(struct anode *anode) {
     for (; anode != NULL; anode = anode->next) {
         AtreeRemovePsysSub(anode->child);
-        if (anode->type == 4 && anode->anim != NULL) {
-            anode->anim = MBRemoveNode(anode->anim, 0);
+        if (anode->type == 4 && anode->data != NULL) {
+            anode->data = MBRemoveNode(anode->data, 0);
         }
     }
 }
@@ -801,8 +801,8 @@ void AtreeNodeSetParent(struct anode *anode, struct anode *newparent, struct ano
             AtreeNodeLastSibling(newparent->child)->next = anode;
         }
     }
-    if (setmb != 0 && anode->obj != NULL) {
-        MBNodeSetParent(anode->obj, newparent->obj);
+    if (setmb != 0 && anode->node != NULL) {
+        MBNodeSetParent(anode->node, newparent->node);
     }
 }
 
@@ -827,7 +827,7 @@ struct anode *AtreeFindMbidxNode(struct anode *anode, u32 mbidx) {
         return NULL;
     }
     while (anode != NULL) {
-        if (anode->obj != NULL && ((mbnode *)anode->obj)->index == mbidx) {
+        if (anode->node != NULL && ((mbnode *)anode->node)->index == mbidx) {
             return anode;
         }
         if (anode->child != NULL) {
@@ -854,30 +854,30 @@ void AnimateNode(struct anode *anode, animinfo *info, s32 update) {
         switch (anode->type) {
         case 1:
             if (update != 0) {
-                ret = DoAnimation((int *)anode->anim, info, (f32 *)anode->obj, (s32 *)((s32)anode->obj + 0x40), &anode->x);
+                ret = DoAnimation((int *)anode->data, info, (f32 *)anode->node, (s32 *)((s32)anode->node + 0x40), anode->initpos);
             } else {
-                ret = DoAnimation(anode->anim, info, 0, 0, NULL);
+                ret = DoAnimation(anode->data, info, 0, 0, NULL);
             }
             if (ret & 0x700) {
-                MBTreeSetFlags(anode->obj, 8, 0);
+                MBTreeSetFlags(anode->node, 8, 0);
             } else {
-                MBTreeClearFlags(anode->obj, 8, 0);
+                MBTreeClearFlags(anode->node, 8, 0);
             }
             break;
         case 2:
-            DoObjAnimation(anode->anim, anode->obj, info->animseq, frame);
+            DoObjAnimation(anode->data, anode->node, info->animseq, frame);
             break;
         case 3: {
-            void *el = anode->anim;
+            void *el = anode->data;
             DoTexModSeqSub((mbnode *)NODE_OBJ(anode), el, frame);
             break;
         }
         case 4:
             if (info->flags & 4) {
                 if (info->animseq == 0) {
-                    MBTreeSetFlags(anode->obj, 0x200000, 1);
+                    MBTreeSetFlags(anode->node, 0x200000, 1);
                 } else {
-                    MBTreeClearFlags(anode->obj, 0x200000, 1);
+                    MBTreeClearFlags(anode->node, 0x200000, 1);
                 }
             }
             break;
@@ -902,10 +902,10 @@ static inline void AnimFixPos(anode *parent) {
         NODE_OBJ(child)->pos.x = 0.0f;
         NODE_OBJ(child)->pos.z = 0.0f;
         if (child->type == 1) {
-            ((animdata *)child->anim)->ppos[0] = 0.0f;
-            ((animdata *)child->anim)->ppos[2] = 0.0f;
-            ((animdata *)child->anim)->xpos[0] = 0.0f;
-            ((animdata *)child->anim)->xpos[2] = 0.0f;
+            ((animdata *)child->data)->ppos[0] = 0.0f;
+            ((animdata *)child->data)->ppos[2] = 0.0f;
+            ((animdata *)child->data)->xpos[0] = 0.0f;
+            ((animdata *)child->data)->xpos[2] = 0.0f;
         }
     }
 }
@@ -1125,7 +1125,7 @@ s32 AtreeFindNode(struct atree *atree, char *desc, s32 maxlen) {
     s32 idx = findName((char *)atree->anodeinfo, atree->nanodes, desc, maxlen);
 
     if (idx >= 0) {
-        return (s32)atree->firstanode[idx].obj;
+        return (s32)atree->firstanode[idx].node;
     }
     return 0;
 }

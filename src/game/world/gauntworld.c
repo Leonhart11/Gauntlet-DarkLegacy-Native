@@ -117,7 +117,7 @@ f32 diff_mul_tab[3] = { 0.667f, 1.0f, 1.5f };
  * LoadGauntWorldDone). */
 static char tbuf[0x40];
 static s32 world_data_wad[3];
-static WorldObj *lightning_wobj[4];
+static worldobj *lightning_wobj[4];
 static f32 lightning_time[4];
 static char lightning_desc[0x20];
 static s32 enemy_mem_size[8];
@@ -156,10 +156,10 @@ int toupper(int c);
 struct worldanim *FindWobjWanim(s32 wobj) {
     s32 i;
     struct worldanim *entry;
-    s32 idx = (wobj - (s32)gWorldInfo.wobjs) / 60;
+    s32 idx = (wobj - (s32)WorldInfo.wobjs) / 60;
 
-    for (i = 0; i < gWorldInfo.nworldanims; i++) {
-        entry = &gWorldInfo.worldanims[i];
+    for (i = 0; i < WorldInfo.nworldanims; i++) {
+        entry = &WorldInfo.worldanims[i];
         if (entry->wobjidx == idx) {
             return entry;
         }
@@ -168,18 +168,18 @@ struct worldanim *FindWobjWanim(s32 wobj) {
 }
 
 void DoWorldAnimation(void) {
-    WorldInfo *p;
+    WORLDINFO *p;
     s32 *count;
     struct animheader *hdr;
     s32 i;
     u8 *arg;
 
-    if (gWorldInfo.atreelist != NULL) {
-        DoTexMods(gWorldInfo.atreelist);
+    if (WorldInfo.atreelist != NULL) {
+        DoTexMods(WorldInfo.atreelist);
     }
     if ((NumInGamePlayers > 0 || (game_mode & 0x8000)) &&
         (trig_cam_delay <= 10 || trig_cam_delay >= 100000)) {
-        p = &gWorldInfo;
+        p = &WorldInfo;
         count = &p->nworldanims;
         if (*count != 0 && (hdr = p->animheader) != NULL) {
             arg = hdr->blocks;
@@ -195,7 +195,7 @@ void DoWorldAnimation(void) {
     }
 }
 
-void WorldObjectExplode(WorldObj *wobj, f32 *colp) {
+void WorldObjectExplode(worldobj *wobj, f32 *colp) {
     WorldExplosion(colp);
     while (wobj != NULL) {
         MBTreeSetFlags(wobj->nodeptr, 2, 0);
@@ -212,7 +212,7 @@ s32 WorldExplosion(f32 *pos) {
     s32 sound;
 
     scale = 1.0f;
-    switch (gCurWorldIdx) {
+    switch (CurWorld) {
     case 9:
     case 11:
         rad = 6.0f;
@@ -383,18 +383,18 @@ s32 LoadGauntWorldStart(s32 wave) {
         return -1;
     }
     LoadWorldData(wave);
-    gLoadedWorld = gCurWorldIdx;
-    gLoadedLevel = gCurLevelIdx;
-    if (gCurWorldIdx != 0xD) {
-        gLastRealmWorld = gCurWorldIdx;
-        gLastRealmLevel = gCurLevelIdx;
+    PrevWorld = CurWorld;
+    PrevLevel = CurLevel;
+    if (CurWorld != 0xD) {
+        LastWorldPlayed = CurWorld;
+        LastLevelPlayed = CurLevel;
     }
-    sprintf(load_world_dir, "levels/level%s", gCurLevel->name);
+    sprintf(load_world_dir, "levels/level%s", level_data->name);
     load_model_state = 0;
     other_mem_size = mem_count;
     ret = StartWorldLoad(load_world_dir);
     GetEnemyTypes();
-    if (Options.gen_active < 2 && gBossType < 0 && wave != TowerWave && generator_model < 0) {
+    if (Options.gen_active < 2 && BossType < 0 && wave != TowerWave && generator_model < 0) {
         generator_model = LoadModel("gen", 0, 0, -1);
     }
     for (i = 0; i < 8; i++) {
@@ -436,9 +436,9 @@ s32 LoadGauntWorldStart(s32 wave) {
             CritterLoadFile("critter", "garm.wad");
             break;
         case 0x1D:
-            if (gCurWorldIdx == 9) {
+            if (CurWorld == 9) {
                 CritterLoadFile("critter", "golemI.wad");
-            } else if (gCurWorldIdx == 6) {
+            } else if (CurWorld == 6) {
                 CritterLoadFile("critter", "golemF.wad");
             } else {
                 CritterLoadFile("critter", "golem.wad");
@@ -497,7 +497,7 @@ s32 GauntLoadWorld(s32 wld, s32 preload_model) {
 }
 
 
-static inline s32 LevelNameMatches(level_data *level, const char *b) {
+static inline s32 LevelNameMatches(struct level_data *level, const char *b) {
     if (level->name[0] == b[0] && (level->name[1] == 0 || level->name[1] == b[1]) &&
         (level->name[2] == 0 || level->name[2] == b[2]) && (level->name[3] == 0 || level->name[3] == b[3])) {
         return 1;
@@ -511,17 +511,17 @@ void world_update(void) {
     f32 t;
     s32 gate = 1;
 
-    if (start_of_stage != 0 && gCurLevel->earlyenemies == 0) {
+    if (start_of_stage != 0 && level_data->earlyenemies == 0) {
         gate = 0;
     }
-    gEnemiesEnabled = gate ? 1 : 0;
+    start_enemyinfo = gate ? 1 : 0;
     if ((paused | help) != 0) {
         return;
     }
     DoWorldAnimation();
     SetupDynGrid();
     CreateDynobjGrid();
-    if (gBossType >= 0 && game_mode == 0x4010) {
+    if (BossType >= 0 && game_mode == 0x4010) {
         if (GoodWizard != 0) {
             DoGoodWizard();
         }
@@ -536,7 +536,7 @@ void world_update(void) {
                 MBCompVertScaleAddUV(fog_fadein_color, 0, v, v, 32.0f, 0.0f, 0.0f);
             } else {
                 if (did_fog_init == 0) {
-                    struct fog_data *f = &gCurLevel->fog;
+                    struct fog_data *f = &level_data->fog;
                     u32 color = 0;
 
                     if (f->max > 0.0f) {
@@ -561,7 +561,7 @@ void world_update(void) {
             }
         } else {
             if (did_fog_init == 0) {
-                struct fog_data *f = &gCurLevel->fog;
+                struct fog_data *f = &level_data->fog;
                 u32 color = 0;
 
                 if (f->max > 0.0f) {
@@ -572,9 +572,9 @@ void world_update(void) {
             }
         }
     }
-    if (LevelNameMatches(gCurLevel, "C5") && game_mode == 0x4010 && BossCritInst != NULL &&
+    if (LevelNameMatches(level_data, "C5") && game_mode == 0x4010 && BossCritInst != NULL &&
         BossCritInst->state != 0) {
-        WorldObj *node = FindWorldObject("C5XCNODE#0");
+        worldobj *node = FindWorldObject("C5XCNODE#0");
 
         if (node != NULL && node->nodeptr != NULL) {
             node->nodeptr->flags |= 2;
@@ -589,7 +589,7 @@ void world_update(void) {
         }
     }
     for (i = 0; i < lightning_num; i++) {
-        WorldObj *node = lightning_wobj[i];
+        worldobj *node = lightning_wobj[i];
 
         if (node != NULL && node->nodeptr != NULL) {
             if (node->nodeptr->flags & 2) {
@@ -609,7 +609,7 @@ void world_update(void) {
     if (game_mode == 0x4010 && end_of_stage != 0) {
         if (0.0 == WorldEndTime) {
             WorldEndTime = Time;
-            if (gBossType != 0x2C) {
+            if (BossType != 0x2C) {
                 TransitionBlitShow(0);
             }
             if (TransitionBlit != NULL) {
@@ -636,26 +636,26 @@ void world_update(void) {
     }
     PrintWorldMemSizes();
     if (BossIsDead != 0) {
-        gBossRuneState = 0x63;
+        QuestItemState = 0x63;
     }
-    switch (gBossRuneState) {
+    switch (QuestItemState) {
     case 2:
-        if (0.0 == gBossRuneTime) {
-            switch (gBossType) {
+        if (0.0 == QuestItemTimer) {
+            switch (BossType) {
             case 0x29:
             case 0x2A:
-                gBossRuneTime = 1.0 + Time;
+                QuestItemTimer = 1.0 + Time;
                 break;
             case 0x23:
-                gBossRuneTime = 1.0 + Time;
+                QuestItemTimer = 1.0 + Time;
                 break;
             default:
-                gBossRuneTime = 3.0 + Time;
+                QuestItemTimer = 3.0 + Time;
                 break;
             }
-        } else if (Time >= gBossRuneTime) {
-            gBossRuneState = 3;
-            gBossRuneTime = 0.0f;
+        } else if (Time >= QuestItemTimer) {
+            QuestItemState = 3;
+            QuestItemTimer = 0.0f;
         }
         SetAmbientSpecial(0.1f, -0.8f);
         break;
@@ -663,14 +663,14 @@ void world_update(void) {
         SetAmbientSpecial(0.1f, -0.8f);
         break;
     case 4:
-        gBossRuneState = 5;
-        gBossRuneTime = Time;
+        QuestItemState = 5;
+        QuestItemTimer = Time;
         break;
     case 5: {
         s32 done = 0;
-        f32 dtime = Time - gBossRuneTime;
+        f32 dtime = Time - QuestItemTimer;
 
-        switch (gBossType) {
+        switch (BossType) {
         case 0x27:
         case 0x28:
             if ((f32)(29.0 - dtime) <= 0.0) {
@@ -697,20 +697,20 @@ void world_update(void) {
                     MBSetObject(BossCritInst->eyenode->child, anim);
                 }
                 BossCritInst->blindtime = 0;
-                gBossRuneState = 6;
+                QuestItemState = 6;
             }
             break;
         }
         if (done) {
-            if (gBossRuneEffect >= 0) {
-                gBossRuneEffect = DeleteEffect(gBossRuneEffect, 1);
+            if (QuestWeaponSfx >= 0) {
+                QuestWeaponSfx = DeleteEffect(QuestWeaponSfx, 1);
                 AudioLegendItem(3, BossCritInst->attn_pos);
                 AudioLegendItem(4, BossCritInst->attn_pos);
             }
-            gBossRuneState = 6;
+            QuestItemState = 6;
         }
-        if (gBossRuneBeamEffect >= 0) {
-            Effect *shot = &Effects[gBossRuneBeamEffect];
+        if (QuestWallSfx >= 0) {
+            Effect *shot = &Effects[QuestWallSfx];
             f32 left = shot->endtime - ATime;
 
             if (left < 3.0 && !(shot->flags & 0x4020)) {
@@ -729,7 +729,7 @@ void world_update(void) {
     }
 }
 
-static inline int IsLevel80057024(const level_data *level, const char *world) {
+static inline int IsLevel80057024(const struct level_data *level, const char *world) {
     if (level->name[0] == world[0] && (level->name[1] == 0 || level->name[1] == world[1]) &&
         (level->name[2] == 0 || level->name[2] == world[2]) && (level->name[3] == 0 || level->name[3] == world[3])) {
         return 1;
@@ -738,15 +738,15 @@ static inline int IsLevel80057024(const level_data *level, const char *world) {
 }
 
 static inline void CheckPlayer80057024(s32 i) {
-    Player *p = &gPlayers[i];
+    Player *p = &players[i];
 
     if (p->state == 1 || p->state == 5 || p->state == 3) {
-        if (gBossRuneState != 0) {
+        if (QuestItemState != 0) {
             p->quest_state = 0;
-        } else if (PlayerHasLegendItem(i, gCurWorldIdx) != 0) {
+        } else if (PlayerHasLegendItem(i, CurWorld) != 0) {
             p->quest_state = 1;
-            gBossRuneState = 1;
-            gBossRuneTime = 0.0f;
+            QuestItemState = 1;
+            QuestItemTimer = 0.0f;
         } else {
             p->quest_state = 0;
         }
@@ -762,29 +762,29 @@ void GauntWorldInit(void) {
     WorldStartTime = Time;
     WorldEndTime = 0.0f;
     did_fog_init = 0;
-    gWorldFloorMinY = -100.0f;
+    WldBtm = -100.0f;
     AutoUnlockReset = AutoUnlockTimer = 18000;
     PlayerStartPos[0] = 0.0f;
     PlayerStartPos[1] = 0.0f;
     PlayerStartPos[2] = 0.0f;
     PlayerStartYaw = 0.0f;
     BossIndex = -1;
-    gBossRuneState = 0;
-    gBossRuneTime = 0.0f;
-    gBossRuneEffect = -1;
-    gBossRuneBeamEffect = -1;
-    gNumType7Items = 0;
-    gEnemiesEnabled = 0;
-    if (gBossType >= 0 && gBossType < 0x2B) {
-        gBossRuneState = 0;
+    QuestItemState = 0;
+    QuestItemTimer = 0.0f;
+    QuestWeaponSfx = -1;
+    QuestWallSfx = -1;
+    WorldHasGates = 0;
+    start_enemyinfo = 0;
+    if (BossType >= 0 && BossType < 0x2B) {
+        QuestItemState = 0;
         for (i = 0; i < 4; i++) {
             CheckPlayer80057024(i);
         }
     }
     NewWorld();
-    gWorldFloorMinY = gWorldInfo.worldmin[1] - 4.5;
+    WldBtm = WorldInfo.worldmin[1] - 4.5;
     GetEnemyTypes();
-    if (Options.gen_active < 2 && gBossType < 0 && gCurWorldIdx != 0xD && generator_model < 0) {
+    if (Options.gen_active < 2 && BossType < 0 && CurWorld != 0xD && generator_model < 0) {
         generator_model = LoadModel("gen", 0, 0, -1);
     }
     for (i = 0; i < 8; i++) {
@@ -816,13 +816,13 @@ void GauntWorldInit(void) {
     if (!(game_mode & 0x8000)) {
         LoadWeapons();
     }
-    LoadPowerups(gLevelPowerups);
+    LoadPowerups(powerup_desc);
     weap_mem_size += start - BytesFree();
     start = BytesFree();
     LoadItems();
     item_mem_size = start - BytesFree();
-    if (gWorldInfo.atreelist != NULL) {
-        InitTexMods(gWorldInfo.atreelist, gWorldInfo.model);
+    if (WorldInfo.atreelist != NULL) {
+        InitTexMods(WorldInfo.atreelist, WorldInfo.model);
     }
     SetupEnemyTexMods();
     SetupWeaponPowerupTexMods();
@@ -833,10 +833,10 @@ void GauntWorldInit(void) {
     InitEffects();
     InitItemInfoData();
     CritterInitAllMoves();
-    if (IsLevel80057024(gCurLevel, "A5")) {
+    if (IsLevel80057024(level_data, "A5")) {
         lightning_num = 4;
         strcpy(lightning_desc, "A5XPXLNC_LNING");
-    } else if (IsLevel80057024(gCurLevel, "F2")) {
+    } else if (IsLevel80057024(level_data, "F2")) {
         lightning_num = 4;
         strcpy(lightning_desc, "F2XPNC_LNING");
     } else {
@@ -855,7 +855,7 @@ void GauntWorldInit(void) {
     world_update();
     AddItemInstList();
     AddLocatorInstList();
-    if (gBossType >= 0) {
+    if (BossType >= 0) {
         InitDynGrid(10.0f, 15.0f);
     } else {
         InitDynGrid(3.0f, 15.0f);
@@ -866,7 +866,7 @@ void GauntWorldInit(void) {
     GoodWizard = 0;
     gGoodWiz.node = NULL;
     lbl_80344884 = 0;
-    if (gCurWorldIdx == 0xD) {
+    if (CurWorld == 0xD) {
         SumnerInit();
     }
     if (game_mode == 0x4010 || game_mode == 0x400C) {
@@ -927,14 +927,14 @@ void PrintWorldMemSizes(void) {
 void GetEnemyTypes(void) {
     s32 i;
     s32 havedeath = 0;
-    enemy_data *ents = gWorldData->enemies;
+    enemy_data *ents = world_data->enemies;
     s32 id;
     s32 idx;
     s32 type;
 
     InitEnemyAudio();
     for (i = 0; i < 8; i++) {
-        idx = (i < 6) ? gCurLevel->enemytype[i] : -1;
+        idx = (i < 6) ? level_data->enemytype[i] : -1;
         if (idx >= 0) {
             gLevelEnemyIds[i] = ents[idx].type;
             gLevelEnemyVariant[i] = ents[idx].subtype;
@@ -942,7 +942,7 @@ void GetEnemyTypes(void) {
                 SetEnemyAudio(i, (char *)ents[idx].audname);
             }
             gLevelEnemyDesc[i] = &ents[idx];
-        } else if (gCurLevel->bosstype < 0 && gWorldData->type != 0xD && havedeath == 0) {
+        } else if (level_data->bosstype < 0 && world_data->type != 0xD && havedeath == 0) {
             gLevelEnemyIds[i] = 0x1E;
             gLevelEnemyVariant[i] = 0;
             gLevelEnemyDesc[i] = 0;
@@ -1019,7 +1019,7 @@ s32 GetEnemySubtype(u32 type) {
 }
 
 s32 InLevel(char *desc) {
-    level_data *p = gCurLevel;
+    struct level_data *p = level_data;
     if (p->name[0] == desc[0] && (p->name[1] == 0 || p->name[1] == desc[1]) &&
         (p->name[2] == 0 || p->name[2] == desc[2]) && (p->name[3] == 0 || p->name[3] == desc[3])) {
         return 1;
@@ -1042,11 +1042,11 @@ char LevelLetter(s32 testok) {
 }
 
 char *LevelItemDesc(void) {
-    return gCurLevel->name;
+    return level_data->name;
 }
 
 char *WorldItemDesc(void) {
-    return gWorldData->wavename;
+    return world_data->wavename;
 }
 
 char *LevelEnemyDesc(s32 etype) {
@@ -1057,7 +1057,7 @@ char *LevelEnemyDesc(s32 etype) {
             return (char *)gLevelEnemyDesc[i] + 0x10;
         }
     }
-    return gWorldData->wavename;
+    return world_data->wavename;
 }
 
 
@@ -1120,7 +1120,7 @@ again:
     LoadWorldData(id);
     if (!(AuxLevels & 0x10)) {
         s32 n = worlddatas[j].list.nlevels;
-        level_data *ents = gWorldData->levels;
+        struct level_data *ents = world_data->levels;
         s32 start = i;
 
         while (!(ents[i].enabled & 2)) {
@@ -1151,15 +1151,15 @@ s32 PrevWorldLevel(s32 enabledonly) {
     s32 i;
     s32 v;
 
-    if (gWorldData == NULL) {
+    if (world_data == NULL) {
         return Options.startwave;
     }
     if (enabledonly == -1) {
         i = -1;
     } else {
-        i = gWorldData->curlevel - 1;
+        i = world_data->curlevel - 1;
         if (enabledonly != 0) {
-            while (i >= 0 && !(enabledonly & gWorldData->levels[i].enabled)) {
+            while (i >= 0 && !(enabledonly & world_data->levels[i].enabled)) {
                 i--;
             }
         }
@@ -1186,20 +1186,20 @@ s32 NextWorldLevel(s32 enabledonly) {
     s32 j = sCurWorldIndex;
     s32 i;
 
-    if (gWorldData == NULL) {
+    if (world_data == NULL) {
         return Options.startwave;
     }
     if (enabledonly == -1) {
         i = 99;
     } else {
-        i = gWorldData->curlevel + 1;
+        i = world_data->curlevel + 1;
         if (enabledonly != 0) {
-            while (i < gWorldData->numlevels && !(enabledonly & gWorldData->levels[i].enabled)) {
+            while (i < world_data->numlevels && !(enabledonly & world_data->levels[i].enabled)) {
                 i++;
             }
         }
     }
-    if (i >= gWorldData->numlevels) {
+    if (i >= world_data->numlevels) {
         i = 0;
         while (1) {
             if ((u32)++j >= 14) {
@@ -1231,14 +1231,14 @@ s32 LoadValidWave(s32 wave, s32 enabledonly) {
             if (i == 14) {
                 FatalErrorC("No valid worlds", 0x800000);
             }
-        } else if (gWorldData != 0) {
-            if (result >= gWorldData->numlevels) result = 0;
+        } else if (world_data != 0) {
+            if (result >= world_data->numlevels) result = 0;
         } else {
             result = 0;
         }
         result = (id << 8) | (u8)result;
         LoadWorldData(result);
-        if (enabledonly != 0 && !(gCurLevel->enabled & enabledonly)) {
+        if (enabledonly != 0 && !(level_data->enabled & enabledonly)) {
             wave = NextWorldLevel(enabledonly);
             continue;
         }
@@ -1286,24 +1286,24 @@ void LoadWorldData(s32 wave) {
                         void *table = world_data_wad;
                         u8 ok = MBSetupWad(table, sWorldDataBufs[i]);
 
-                        gWorldData = MBGetFromWad(table, TAG("WRLD"), &world_data_idx);
+                        world_data = MBGetFromWad(table, TAG("WRLD"), &world_data_idx);
                         if (ok) {
-                            gWorldData->type = SwapU32(gWorldData->type);
-                            gWorldData->bosskey = SwapU16(gWorldData->bosskey);
-                            gWorldData->curlevel = SwapU16(gWorldData->curlevel);
-                            gWorldData->numlevels = SwapU16(gWorldData->numlevels);
-                            gWorldData->numsounds = SwapU16(gWorldData->numsounds);
+                            world_data->type = SwapU32(world_data->type);
+                            world_data->bosskey = SwapU16(world_data->bosskey);
+                            world_data->curlevel = SwapU16(world_data->curlevel);
+                            world_data->numlevels = SwapU16(world_data->numlevels);
+                            world_data->numsounds = SwapU16(world_data->numsounds);
                         }
                         if (world_data_idx == 0) {
                             FatalErrorf("Worlddata with no worlds: %d", i);
                         }
-                        gWorldData->levels = MBGetFromWad(table, TAG("LEVL"), NULL);
-                        gWorldData->enemies = MBGetFromWad(table, TAG("ENMY"), NULL);
-                        gWorldData->cameras = MBGetFromWad(table, TAG("CAMS"), NULL);
-                        gWorldData->audio = MBGetFromWad(table, TAG("AUDS"), NULL);
-                        gWorldData->sounds = MBGetFromWad(table, TAG("SNDS"), NULL);
-                        gWorldData->maps = MBGetFromWad(table, TAG("MAPS"), NULL);
-                        gWorldData->bosscams = MBGetFromWad(table, TAG("BCAM"), NULL);
+                        world_data->levels = MBGetFromWad(table, TAG("LEVL"), NULL);
+                        world_data->enemies = MBGetFromWad(table, TAG("ENMY"), NULL);
+                        world_data->cameras = MBGetFromWad(table, TAG("CAMS"), NULL);
+                        world_data->audio = MBGetFromWad(table, TAG("AUDS"), NULL);
+                        world_data->sounds = MBGetFromWad(table, TAG("SNDS"), NULL);
+                        world_data->maps = MBGetFromWad(table, TAG("MAPS"), NULL);
+                        world_data->bosscams = MBGetFromWad(table, TAG("BCAM"), NULL);
                         world_data_type = id;
                         sCurWorldIndex = i;
                         if (ok) {
@@ -1312,8 +1312,8 @@ void LoadWorldData(s32 wave) {
                             s32 k;
                             s32 count;
 
-                            for (n = 0; n < gWorldData->numlevels; n++) {
-                                level_data *a = &gWorldData->levels[n];
+                            for (n = 0; n < world_data->numlevels; n++) {
+                                struct level_data *a = &world_data->levels[n];
 
                                 a->camera = (struct camera_data *)SwapU32((u32)a->camera);
                                 a->audio = (struct audio_data *)SwapU32((u32)a->audio);
@@ -1371,23 +1371,23 @@ void LoadWorldData(s32 wave) {
                                 a->fog.nearw = SwapF32(a->fog.nearw);
                                 a->fog.farw = SwapF32(a->fog.farw);
                             }
-                            for (n = 0; n < gWorldData->numsounds; n++) {
-                                sound_data *p = &gWorldData->sounds[n];
+                            for (n = 0; n < world_data->numsounds; n++) {
+                                sound_data *p = &world_data->sounds[n];
 
                                 p->idx = SwapU32(p->idx);
                                 p->vol = SwapU16(p->vol);
                                 p->pri = SwapU16(p->pri);
                             }
-                            count = ((u32)gWorldData->bosscams - (u32)gWorldData->enemies) / sizeof(enemy_data);
+                            count = ((u32)world_data->bosscams - (u32)world_data->enemies) / sizeof(enemy_data);
                             for (n = 0; n < count; n++) {
-                                enemy_data *q = &gWorldData->enemies[n];
+                                enemy_data *q = &world_data->enemies[n];
 
                                 q->type = SwapU32(q->type);
                                 q->subtype = SwapU32(q->subtype);
                             }
-                            count = ((u32)gWorldData->sounds - (u32)gWorldData->cameras) / sizeof(struct camera_data);
+                            count = ((u32)world_data->sounds - (u32)world_data->cameras) / sizeof(struct camera_data);
                             for (n = 0; n < count; n++) {
-                                struct camera_data *r = &gWorldData->cameras[n];
+                                struct camera_data *r = &world_data->cameras[n];
 
                                 r->dir = SwapU16(r->dir);
                                 r->pitch_dir = SwapU16(r->pitch_dir);
@@ -1417,9 +1417,9 @@ void LoadWorldData(s32 wave) {
                                     r->max[j] = SwapF32(r->max[j]);
                                 }
                             }
-                            count = ((u32)gWorldData->maps - (u32)gWorldData->audio) / sizeof(struct audio_data);
+                            count = ((u32)world_data->maps - (u32)world_data->audio) / sizeof(struct audio_data);
                             for (n = 0; n < count; n++) {
-                                struct audio_data *s = &gWorldData->audio[n];
+                                struct audio_data *s = &world_data->audio[n];
 
                                 s->entersnd = SwapU16(s->entersnd);
                                 s->hitsnd = SwapU16(s->hitsnd);
@@ -1430,9 +1430,9 @@ void LoadWorldData(s32 wave) {
                                     s->nparts[j] = SwapU16(s->nparts[j]);
                                 }
                             }
-                            count = ((u32)gWorldData->levels - (u32)gWorldData->maps) / sizeof(struct map_data);
+                            count = ((u32)world_data->levels - (u32)world_data->maps) / sizeof(struct map_data);
                             for (n = 0; n < count; n++) {
-                                struct map_data *t = &gWorldData->maps[n];
+                                struct map_data *t = &world_data->maps[n];
 
                                 for (j = 0; j < 2; j++) {
                                     t->offset[j] = SwapF32(t->offset[j]);
@@ -1443,9 +1443,9 @@ void LoadWorldData(s32 wave) {
                                     }
                                 }
                             }
-                            count = ((u32)gWorldData->cameras - (u32)gWorldData->bosscams) / sizeof(struct bosscam_data);
+                            count = ((u32)world_data->cameras - (u32)world_data->bosscams) / sizeof(struct bosscam_data);
                             for (n = 0; n < count; n++) {
-                                struct bosscam_data *u = &gWorldData->bosscams[n];
+                                struct bosscam_data *u = &world_data->bosscams[n];
 
                                 u->flags = SwapU32(u->flags);
                                 u->maxyaw = SwapF32(u->maxyaw);
@@ -1465,10 +1465,10 @@ void LoadWorldData(s32 wave) {
                             }
                         }
                         if (worlddatas[i].list.nlevels < 0) {
-                            worlddatas[i].list.nlevels = gWorldData->numlevels;
+                            worlddatas[i].list.nlevels = world_data->numlevels;
                         }
                         ResolveWorldData();
-                        gLevelPowerups = level->list.powerups;
+                        powerup_desc = level->list.powerups;
                         break;
                     }
                     FatalErrorf("No world data: %s", level->name);
@@ -1478,66 +1478,66 @@ void LoadWorldData(s32 wave) {
                 FatalErrorf("No world data type %d", id);
             }
         }
-        if (sub < 0 || sub >= gWorldData->numlevels) {
+        if (sub < 0 || sub >= world_data->numlevels) {
             sub = 0;
         }
-        gWorldData->curlevel = (s16)sub;
-        gCurLevel = &gWorldData->levels[sub];
-        gCurLevelIdx = sub;
+        world_data->curlevel = (s16)sub;
+        level_data = &world_data->levels[sub];
+        CurLevel = sub;
         sub++;
-        gCurWorldIdx = id;
-        gInWorld12 = id == 0xC;
+        CurWorld = id;
+        SecretWorld = id == 0xC;
         game_wave = wave;
-        gBossType = gCurLevel->bosstype;
-        while (sub < gWorldData->numlevels && !((s16)gWorldData->levels[sub].enabled & 1)) {
+        BossType = level_data->bosstype;
+        while (sub < world_data->numlevels && !((s16)world_data->levels[sub].enabled & 1)) {
             sub++;
         }
-        if (sub < gWorldData->numlevels) {
-            gNextLevel = &gWorldData->levels[sub];
+        if (sub < world_data->numlevels) {
+            next_level_data = &world_data->levels[sub];
         }
-        gItemBodyHiMax = gItemBodyLoMax = 9;
+        MaxPotionsPerPlayer = MaxKeysPerPlayer = 9;
     }
 }
 
 void ResolveWorldData(void) {
-    level_data *e;
+    struct level_data *e;
     sound_data *e2;
     s32 i;
     f32 def;
     f32 scale;
     char tbuf[0x10];
 
-    if (gWorldData->cameras == NULL) {
+    if (world_data->cameras == NULL) {
         FatalErrorf("World Data %s has no cameras", tbuf);
     }
-    if (gWorldData->audio == NULL) {
+    if (world_data->audio == NULL) {
         FatalErrorf("World Data %s has no audio", tbuf);
     }
-    sCurLevelHasCameras = -1;
-    for (i = 0; i < gWorldData->numlevels; i++) {
-        e = &gWorldData->levels[i];
+    FirstLevel = -1;
+    for (i = 0; i < world_data->numlevels; i++) {
+        e = &world_data->levels[i];
         if (e->camidx < 0) {
             e->camidx = 0;
         }
-        e->camera = &gWorldData->cameras[e->camidx];
+        e->camera = &world_data->cameras[e->camidx];
         if (e->bosscamidx < 0) {
             e->bosscam = NULL;
         } else {
-            e->bosscam = &gWorldData->bosscams[e->bosscamidx];
+            e->bosscam = &world_data->bosscams[e->bosscamidx];
         }
         if (e->audidx < 0) {
             e->audidx = 0;
         }
-        e->audio = &gWorldData->audio[e->audidx];
+        e->audio = &world_data->audio[e->audidx];
         if (e->mapidx < 0) {
             e->mapdata = NULL;
         } else {
-            e->mapdata = &gWorldData->maps[e->mapidx];
+            e->mapdata = &world_data->maps[e->mapidx];
         }
-        if (e->enabled != 0 && sCurLevelHasCameras < 0) {
-            sCurLevelHasCameras = i;
+        if (e->enabled != 0 && FirstLevel < 0) {
+            FirstLevel = i;
         }
-        if (e->enabled != 0 && gCurWorldIdx != 12) {
+        if (e->enabled != 0 && CurWorld != 12) {
             sprintf(tbuf, "S_%sNAME", e->name);
             e->audio->namesnd = AudioFindSound(tbuf, 0, 1);
         } else {
@@ -1606,8 +1606,8 @@ void ResolveWorldData(void) {
             e->trap_rate = 1.0f / e->trap_rate;
         }
     }
-    for (i = 0; i < gWorldData->numsounds; i++) {
-        e2 = &gWorldData->sounds[i];
+    for (i = 0; i < world_data->numsounds; i++) {
+        e2 = &world_data->sounds[i];
         e2->idx = AudioFindSound((char *)e2, 0, 1);
     }
 }
@@ -1637,40 +1637,40 @@ void GauntInitWorldData(void) {
     }
     world_data_type = -1;
     sCurWorldIndex = -1;
-    gCurWorldIdx = -1;
-    gCurLevelIdx = -1;
-    sCurLevelHasCameras = -1;
-    gWorldData = 0;
-    gCurLevel = 0;
+    CurWorld = -1;
+    CurLevel = -1;
+    FirstLevel = -1;
+    world_data = 0;
+    level_data = 0;
     Options.startwave = LoadValidWave(Options.startwave, 1);
     TowerWave = 0xD00;
 }
 
 /* this file's .sbss (0x80344838..0x803448E0), defined after the code and in
  * reverse address order (MWCC allocates .sbss in reverse order of definition) */
-s32 gCurWorldIdx;
-s32 gCurLevelIdx;
-s32 gLoadedWorld;
-s32 gLoadedLevel;
-s32 gLastRealmWorld;
-s32 gLastRealmLevel;
-s32 sCurLevelHasCameras;
-s32 gNumType7Items;
-s32 gInWorld12;
-s32 gNextLevelWorld;
-s32 gNextLevelLevel;
-s32 gLevelBeatenWorld;
-s32 gLevelBeatenLevel;
-s32 gItemBodyLoMax;
-s32 gItemBodyHiMax;
-s32 gBossRuneState;
-f32 gBossRuneTime;
-s32 gBossRuneEffect;
-s32 gBossRuneBeamEffect;
-s32 gEnemiesEnabled;
-void * gLevelPowerups;
+s32 CurWorld;
+s32 CurLevel;
+s32 PrevWorld;
+s32 PrevLevel;
+s32 LastWorldPlayed;
+s32 LastLevelPlayed;
+s32 FirstLevel;
+s32 WorldHasGates;
+s32 SecretWorld;
+s32 PrevGameWorld;
+s32 PrevGameLevel;
+s32 LastFinishedWorld;
+s32 LastFinishedLevel;
+s32 MaxKeysPerPlayer;
+s32 MaxPotionsPerPlayer;
+s32 QuestItemState;
+f32 QuestItemTimer;
+s32 QuestWeaponSfx;
+s32 QuestWallSfx;
+s32 start_enemyinfo;
+void * powerup_desc;
 s32 lbl_80344884;
-f32 gWorldFloorMinY;
+f32 WldBtm;
 s32 world_data_idx;
 MLFILE * load_model_read;
 s32 load_model_time;
@@ -1686,6 +1686,6 @@ s32 print_world_mem_sizes;
 s32 lightning_num;
 s32 TowerWave;
 s32 sCurWorldIndex;
-level_data * gNextLevel;
-level_data * gCurLevel;
-world_data * gWorldData;
+struct level_data * next_level_data;
+struct level_data * level_data;
+struct world_data * world_data;

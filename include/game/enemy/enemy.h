@@ -59,7 +59,7 @@ typedef enum enemy_action_type {
 
 /* forward decls for pointer-only members (defined by their own modules) */
 struct mbnode;
-struct Item;   /* game/world/items.h (Xbox tag `item`) */
+struct item;   /* game/world/items.h (Xbox tag `item`) */
 struct worldobj;
 
 /* -- E_ATTRIBUTES (misc.h Id=3246, 0x14): per-enemy combat attributes -- */
@@ -122,8 +122,8 @@ typedef struct Enemy {
     s16 stopped;                       /* 0x282                          */
     s32 coll_pnum;                     /* 0x284 collided player number   */
     s32 coll_enenum;                   /* 0x288 collided enemy number    */
-    struct Item *coll_ip;              /* 0x28C collided item            */
-    struct Item *generator;            /* 0x290 owning generator/head    */
+    struct item *coll_ip;              /* 0x28C collided item            */
+    struct item *generator;            /* 0x290 owning generator/head    */
     f32 floory;                        /* 0x294                          */
     struct worldobj *floor_wobj;       /* 0x298                          */
     s32 floor_surf;                    /* 0x29C floor surface type       */
@@ -182,7 +182,7 @@ typedef struct Enemy {
     f32 idle_time;                     /* 0x378                          */
     f32 idle_secs;                     /* 0x37C                          */
     f32 idle_frac;                     /* 0x380                          */
-    struct Item *gotitem;              /* 0x384                          */
+    struct item *gotitem;              /* 0x384                          */
     s32 alpha;                         /* 0x388                          */
     f32 prev_frame;                    /* 0x38C                          */
     s32 anim_done;                     /* 0x390                          */
@@ -232,8 +232,8 @@ extern f32 angoff08[8];
 extern f32 angoff07[8];
 extern f32 angoff00[10];
 extern char lvldesc[5];
-extern WorldObj* enemy_wall_colobj;
-extern FloorCollisionResult enemy_floor_col;
+extern worldobj* enemy_wall_colobj;
+extern worldcol enemy_floor_col;
 extern struct mbnode* EnemyRootNode;
 extern s32 slot_steal_count;
 extern s32 SuicideBomberIndex;
@@ -252,7 +252,7 @@ s32 check_vacancy(s32 mynum, f32* dest);
 s32 check_enemy_pos(f32* p1, f32* dpos, s32 ii);
 s32 get_enemy_spew(s32 type, s32 level, s32 spew);
 s32 generate_enemy(f32* pos, s32 type, s32 level, f32* dir, s32 ai,
-                   struct Item* genitem, s32 must, f32 rad);
+                   struct item* genitem, s32 must, f32 rad);
 void init_enemy(s32 idx, f32* pos, s32 type, s32 level, s32 ai);
 void init_enemy_vars(int idx, f32 health, int ai);
 void format_brain(s32 idx);

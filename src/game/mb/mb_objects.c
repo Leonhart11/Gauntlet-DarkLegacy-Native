@@ -160,7 +160,7 @@ void MBSetObject(mbnode* node, s32 mbidx) {
 /* Returns 0 = cull, 1 = draw immediately, 2 = goes to a queue. */
 int MBDrawObjectTest(mbnode* node, void* mat, int alphasort) {
     int cull;
-    cull = !MBWorldSphereVisible3((f32*)((u8*)mat + 48), ((MBRomObj*)node->data.romobj)->BndRad);
+    cull = !MBWorldSphereVisible((f32*)((u8*)mat + 48), ((MBRomObj*)node->data.romobj)->BndRad);
     if (pb_window_debug->enable != 0 && pb_window_debug->no_view_cull != 0) {
         cull = 0;
     }

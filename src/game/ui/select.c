@@ -497,7 +497,7 @@ void init_player_select(s32 fromtower)
         TowerSetStartPos();
         PlayersRestoreHealth();
     }
-    for (i = 0, p = gPlayers; i < 4; i++, p++) {
+    for (i = 0, p = players; i < 4; i++, p++) {
         if (!(active_players & (1 << i))) {
             inactivate_player(i);
         }
@@ -529,7 +529,7 @@ void init_player_select(s32 fromtower)
     LoadTowerAndSelect();
     InitCamera(0);
     check_active_players();
-    for (i = 0, p = gPlayers; i < 4; i++, p++) {
+    for (i = 0, p = players; i < 4; i++, p++) {
         for (j = 0; j < 11; j++) {
             sel_bg[i][j].handle = (void*)MBCreateBlit(0, 0, sel_bg_pos[j].x + sel_xpos[i], sel_bg_pos[j].y, -1, -1);
             MBBlitSetHide(sel_bg[i][j].handle, 1);
@@ -561,7 +561,7 @@ void init_player_select(s32 fromtower)
 void update_class_spec(s32 num)
 {
     u8* blitBase = (u8*)sel_bg;
-    Player *pl = (Player *)((u8*)gPlayers + num * 0x335C);
+    Player *pl = (Player *)((u8*)players + num * 0x335C);
     s32 boff;
     u8* eWeap;
     u8* eB;
@@ -678,12 +678,12 @@ substate:
     }
 }
 static inline void draw_white_text(s32 x, s32 y, s32 font, char* text, f32 scale) {
-    DrawTextKeepScale(x, y, font, 0xFFFFFF, scale, text);
+    DrawTextScaled(x, y, font, 0xFFFFFF, scale, text);
 }
 
 void update_class_attr(s32 ii) {
     s32 i;
-    Player* p = &gPlayers[ii];
+    Player* p = &players[ii];
     s32 y;
     s32 level;
     s32 right;
@@ -768,7 +768,7 @@ void update_class_attr(s32 ii) {
                     } else {
                         sprintf(buf, "NEW");
                     }
-                    DrawTextKeepScale(lx, ly, sel_attr_lvl_font, 0xFFFFFF, sel_attr_lvl_scale, buf);
+                    DrawTextScaled(lx, ly, sel_attr_lvl_font, 0xFFFFFF, sel_attr_lvl_scale, buf);
                 }
             }
             break;
@@ -778,7 +778,7 @@ void update_class_attr(s32 ii) {
             s32 lx = -(sel_xpos[ii] + 0x40);
 
             sprintf(buf, "Level %d", ExpToLevel(p->exp));
-            DrawTextKeepScale(lx, ly, sel_attr_lvl_font, 0xFFFFFF, sel_attr_lvl_scale, buf);
+            DrawTextScaled(lx, ly, sel_attr_lvl_font, 0xFFFFFF, sel_attr_lvl_scale, buf);
             break;
         }
         }
@@ -817,7 +817,7 @@ s32 check_active_players(void) {
 
     count = 0;
     new_menu_accept(-1, 1);
-    p = gPlayers;
+    p = players;
     i = 0;
     do {
         if (p->state == 0 && (active_players & (1 << i))) {
@@ -834,7 +834,7 @@ s32 check_active_players(void) {
 #include "common.h"
 
 s32 other_players_next_level(s32 me) {
-    Player *p = gPlayers;
+    Player *p = players;
     s32 i;
 
     for (i = 0; i < 4; i++, p++) {
@@ -842,7 +842,7 @@ s32 other_players_next_level(s32 me) {
             return p->exit_dest;
         }
     }
-    return gPlayers[me].exit_dest;
+    return players[me].exit_dest;
 }
 
 
@@ -866,7 +866,7 @@ s32 sel_activate_loadsave(s32 player, s32 mode) {
         case 0x3E9:
             if (DemoMode != 0) {
                 e->sel = -1;
-            } else if (gLevelBeatenWorld == 8 && gLevelBeatenLevel == 3) {
+            } else if (LastFinishedWorld == 8 && LastFinishedLevel == 3) {
                 e->sel = -1;
             } else if (vmu_directory_exists() >= 1) {
                 e->sel = 0;
@@ -884,16 +884,16 @@ s32 sel_activate_loadsave(s32 player, s32 mode) {
             }
             break;
         case 0x3EC:
-            if (gLevelBeatenWorld == 8 && gLevelBeatenLevel == 3) {
+            if (LastFinishedWorld == 8 && LastFinishedLevel == 3) {
                 e->sel = -1;
             } else {
                 e->sel = 0;
             }
             break;
         case 0x3EB:
-            if (gLevelBeatenWorld == 8 && gLevelBeatenLevel == 3) {
+            if (LastFinishedWorld == 8 && LastFinishedLevel == 3) {
                 e->sel = -1;
-            } else if (gPlayers[player].hidden_code != NULL && gPlayers[player].hidden_code != player_sumner_desc) {
+            } else if (players[player].hidden_code != NULL && players[player].hidden_code != player_sumner_desc) {
                 e->sel = -1;
             } else {
                 e->sel = 0;
@@ -947,7 +947,7 @@ void setup_sel_menu(s32 pidx, s32 mode) {
         sel_menus[pidx].y = 0x46;
         sel_menus[pidx].scale = 0.6f;
         sel_menus[pidx].choice = 0;
-        t = gPlayers[pidx].sel_card_chan + gPlayers[pidx].sel_card_slot;
+        t = players[pidx].sel_card_chan + players[pidx].sel_card_slot;
         i = 0;
         while (1) {
             if (sel_vmu_entries[i].desc == 0) {
@@ -966,7 +966,7 @@ void setup_sel_menu(s32 pidx, s32 mode) {
         sel_menus[pidx].x = sel_xpos[pidx] + 8;
         sel_menus[pidx].y = 0x46;
         sel_menus[pidx].scale = 0.6f;
-        sel_menus[pidx].choice = gPlayers[pidx].sel_file_cursor;
+        sel_menus[pidx].choice = players[pidx].sel_file_cursor;
         if (sel_menus[pidx].choice < 0) {
             sel_menus[pidx].choice = 0;
         }
@@ -1016,7 +1016,7 @@ s32 verify_vmu_file_ok(Player *pp, s32 f) {
     s32 b = pp->sel_card_slot;
 
     for (i = 0; i < 4; i++) {
-        p = &gPlayers[i];
+        p = &players[i];
         if (p != pp && p->state != 0 && p->sel_card_chan == a &&
             p->sel_card_slot == b && p->sel_file_cursor == f) {
             return FALSE;
@@ -1077,7 +1077,7 @@ s32 setup_file_entries(Player *pp, s32 emptyok) {
 }
 
 
-#define TEXT(x, y, s) DrawTextKeepScale((x), (y), font, 0xFFFFFF, scale, (s))
+#define TEXT(x, y, s) DrawTextScaled((x), (y), font, 0xFFFFFF, scale, (s))
 
 void do_sel_menu(s32 pidx, s32 mode) {
     s32 y_6;
@@ -1119,7 +1119,7 @@ void do_sel_menu(s32 pidx, s32 mode) {
     line = sel_msg_dy;
     font = sel_msg_font;
     showSelect = 1;
-    pp = &gPlayers[pidx];
+    pp = &players[pidx];
     pos = &sel_xpos[pidx];
     x = *pos;
     scale = sel_msg_scale;
@@ -1134,9 +1134,9 @@ void do_sel_menu(s32 pidx, s32 mode) {
         sel_activate_loadsave(pidx, mode);
         break;
     case 2: {
-        DrawTextKeepScale(-(x + 0x40), 0x40, 6, 0xFFFFFF, 0.8f, "Enter");
-        DrawTextKeepScale(-(x + 0x40), 0x5A, 6, 0xFFFFFF, 0.8f, "Your");
-        DrawTextKeepScale(-(x + 0x40), 0x74, 6, 0xFFFFFF, 0.8f, "Name");
+        DrawTextScaled(-(x + 0x40), 0x40, 6, 0xFFFFFF, 0.8f, "Enter");
+        DrawTextScaled(-(x + 0x40), 0x5A, 6, 0xFFFFFF, 0.8f, "Your");
+        DrawTextScaled(-(x + 0x40), 0x74, 6, 0xFFFFFF, 0.8f, "Name");
         line = 0x14;
         x2_2 = *pos + w;
         x2_2 += 0xA;
@@ -1419,7 +1419,7 @@ void do_sel_menu(s32 pidx, s32 mode) {
 
 
 static inline s32 other_players_next_levelCopy(s32 idx) {
-    Player *q = gPlayers;
+    Player *q = players;
     s32 state;
     s32 i;
 
@@ -1431,7 +1431,7 @@ static inline s32 other_players_next_levelCopy(s32 idx) {
             }
         }
     }
-    return gPlayers[idx].exit_dest;
+    return players[idx].exit_dest;
 }
 
 static inline s32 has_no_hidden_code(Player *p) {
@@ -1442,7 +1442,7 @@ static inline s32 has_no_hidden_code(Player *p) {
 }
 
 void init_player_change(s32 player, s32 character) {
-    Player *p = &gPlayers[player];
+    Player *p = &players[player];
     char* saved;
     s32 flag;
 
@@ -1524,7 +1524,7 @@ s32 do_player_select(void)
     check_active_players();
     setup_vmu_entries();
 
-    pl = (Player *)((u8*)gPlayers);
+    pl = (Player *)((u8*)players);
     for (i = 4; i != 0; i--, pl++) {
         switch (pl->state) {
         case 2:
@@ -1563,7 +1563,7 @@ s32 do_player_select(void)
 #define poff (pnum * 13148)
 #define boff (pnum * 132)
 #define moff (pnum * 232)
-    pl = (Player *)((u8*)gPlayers);
+    pl = (Player *)((u8*)players);
     for (pnum = 0; pnum < 4; pnum++, pl++) {
         s32 costume = pl->class_id;
         s32 st;
@@ -1666,7 +1666,7 @@ s32 do_player_select(void)
                             menu->choice = found;
                         }
                     }
-                    if (gLevelBeatenWorld == 8 && gLevelBeatenLevel == 3) {
+                    if (LastFinishedWorld == 8 && LastFinishedLevel == 3) {
                         OPTMENU_ENTRY* en;
                         s32 off2;
                         OPTMENU_ENTRY* en2;
@@ -1859,7 +1859,7 @@ s32 do_player_select(void)
                             s32 qoff = 0;
                             s32 n;
                             for (n = 4; n != 0; n--, qoff += 13148) {
-                                q = (Player*)((u8*)gPlayers + qoff);
+                                q = (Player*)((u8*)players + qoff);
                                 if (q->state == 2 && pl != q &&
                                     q->sel_card_chan == pl->sel_card_chan &&
                                     q->sel_card_slot == pl->sel_card_slot) {
@@ -2020,7 +2020,7 @@ s32 do_player_select(void)
                         s32 qoff = 0;
                         s32 n;
                         for (n = 4; n != 0; n--, qoff += 13148) {
-                            q = (Player*)((u8*)gPlayers + qoff);
+                            q = (Player*)((u8*)players + qoff);
                             if (q->state == 2 && pl != q &&
                                 q->sel_card_chan == pl->sel_card_chan &&
                                 q->sel_card_slot == pl->sel_card_slot) {
@@ -2047,7 +2047,7 @@ s32 do_player_select(void)
                         s32 qoff = 0;
                         s32 n;
                         for (n = 4; n != 0; n--, qoff += 13148) {
-                            q = (Player*)((u8*)gPlayers + qoff);
+                            q = (Player*)((u8*)players + qoff);
                             if (q->state == 2 && pl != q &&
                                 q->sel_card_chan == pl->sel_card_chan &&
                                 q->sel_card_slot == pl->sel_card_slot) {
@@ -2099,7 +2099,7 @@ s32 do_player_select(void)
                         s32 qoff = 0;
                         s32 n;
                         for (n = 4; n != 0; n--, qoff += 13148) {
-                            q = (Player*)((u8*)gPlayers + qoff);
+                            q = (Player*)((u8*)players + qoff);
                             if (q->state == 2 && pl != q &&
                                 q->sel_card_chan == pl->sel_card_chan &&
                                 q->sel_card_slot == pl->sel_card_slot) {
@@ -2485,7 +2485,7 @@ s32 do_player_select(void)
                             }
                         } else {
                             s32 picked = pl->respawn_char;
-                            Player *p2 = (Player *)((u8*)gPlayers + poff);
+                            Player *p2 = (Player *)((u8*)players + poff);
                             s32 saved;
                             s32 wflag;
                             (p2)->state = 3;
@@ -2535,10 +2535,10 @@ s32 do_player_select(void)
         case 3: /* character locked in */
             if (done == 0 && !(fxactive & (1 << pnum))) {
                 s32 nx = -(sel_xpos[pnum] + 64);
-                DrawTextKeepScale(nx, 0x8E, 0, 0xFFFFFF, 1.2f, "Press START");
-                DrawTextKeepScale(nx, 0x9A, 0, 0xFFFFFF, 1.2f, "to Save/Load");
-                DrawTextKeepScale(nx, 0xA6, 0, 0xFFFFFF, 1.2f, "or Change");
-                DrawTextKeepScale(nx, 0xB2, 0, 0xFFFFFF, 1.2f, "Character");
+                DrawTextScaled(nx, 0x8E, 0, 0xFFFFFF, 1.2f, "Press START");
+                DrawTextScaled(nx, 0x9A, 0, 0xFFFFFF, 1.2f, "to Save/Load");
+                DrawTextScaled(nx, 0xA6, 0, 0xFFFFFF, 1.2f, "or Change");
+                DrawTextScaled(nx, 0xB2, 0, 0xFFFFFF, 1.2f, "Character");
                 if (((PLAYERCONTROL*)((u8*)PlayerControl + padoff))->edges & 0x40000) {
                     pl->state = 2;
                     pl->motion_state = 1;
@@ -2570,7 +2570,7 @@ s32 do_player_select(void)
                 WritePlayerInfo(-1);
             }
             done = 0;
-        } else if (gLevelBeatenWorld == 8 && gLevelBeatenLevel == 3) {
+        } else if (LastFinishedWorld == 8 && LastFinishedLevel == 3) {
             if (done != 0 || psel_abort_req != 0) {
                 EndTower();
                 for (i = 0; i < 4; i++) {
@@ -2629,9 +2629,9 @@ s32 GetBossNumRunes(s32 scene) {
  * RECORDER.OBJ).  PS2 calls it at the same point of game init, between recorded_wave = -1
  * and reset_attract_mode.  It is the first function of PS2 recorder.c, so in GC's reversed
  * emission it is recorder.c's last: the recorder.c/select.c split boundary (0x8008C52C)
- * likely belongs after it.  gSelMenuResetB/A are NumDemos/CurDemoIdx. */
+ * likely belongs after it. */
 void CountNumDemos(void) {
-    gSelMenuResetB = 0;
-    gSelMenuResetA = 0;
+    NumDemos = 0;
+    CurDemoIdx = 0;
 }
 

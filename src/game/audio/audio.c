@@ -91,14 +91,14 @@ static inline s32 AudioAngCopy(f32 *pos) {
     if (mono_flag != 0 || pos == NULL) {
         return 0x7F;
     }
-    v[0] = pos[0] - gCameras[0].attn[0];
-    v[1] = pos[1] - gCameras[0].attn[1];
-    v[2] = pos[2] - gCameras[0].attn[2];
+    v[0] = pos[0] - Cam[0].attn[0];
+    v[1] = pos[1] - Cam[0].attn[1];
+    v[2] = pos[2] - Cam[0].attn[2];
     v[1] = 0.0f;
     dist = NormalVector(v);
-    dot = v[0] * gCameras[0].mat[0][0] + v[1] * gCameras[0].mat[0][1] + v[2] * gCameras[0].mat[0][2];
+    dot = v[0] * Cam[0].mat[0][0] + v[1] * Cam[0].mat[0][1] + v[2] * Cam[0].mat[0][2];
     pan = 127.5 * dot * (1.0 < dist / 20.0f ? 1.0 : dist / 20.0f) + 127.5;
-    if (gCameras[0].mat[0][2] * v[0] > gCameras[0].mat[0][0] * v[2]) {
+    if (Cam[0].mat[0][2] * v[0] > Cam[0].mat[0][0] * v[2]) {
         pan = -pan;
     }
     return pan < -0x100 ? -0x100 : (pan > 0xFF ? 0xFF : pan);
@@ -963,14 +963,14 @@ s32 AudioAng(f32 *pos) {
     if (mono_flag != 0 || pos == NULL) {
         return 0x7F;
     }
-    v[0] = pos[0] - gCameras[0].attn[0];
-    v[1] = pos[1] - gCameras[0].attn[1];
-    v[2] = pos[2] - gCameras[0].attn[2];
+    v[0] = pos[0] - Cam[0].attn[0];
+    v[1] = pos[1] - Cam[0].attn[1];
+    v[2] = pos[2] - Cam[0].attn[2];
     v[1] = 0.0f;
     dist = NormalVector(v);
-    cosTheta = v[0] * gCameras[0].mat[0][0] + v[1] * gCameras[0].mat[0][1] + v[2] * gCameras[0].mat[0][2];
+    cosTheta = v[0] * Cam[0].mat[0][0] + v[1] * Cam[0].mat[0][1] + v[2] * Cam[0].mat[0][2];
     pan = 127.5 * cosTheta * (1.0 < dist / 20.0f ? 1.0 : dist / 20.0f) + 127.5;
-    if (gCameras[0].mat[0][2] * v[0] > gCameras[0].mat[0][0] * v[2]) {
+    if (Cam[0].mat[0][2] * v[0] > Cam[0].mat[0][0] * v[2]) {
         pan = -pan;
     }
     return pan < -0x100 ? -0x100 : (pan > 0xFF ? 0xFF : pan);

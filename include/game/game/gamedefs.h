@@ -27,7 +27,7 @@ typedef struct OPTIONS {
 extern OPTIONS Options;
 extern s32 doprint;
 
-extern s32 recording_now;          /* PS2 gamedefs.c global; game_init_data clears it like PS2 game_init_once */
+extern s32 recording_now;          /* PS2 gamedefs.c global; game_init_once clears it, as on PS2 */
 
 void default_options(void);
 void load_options(void);

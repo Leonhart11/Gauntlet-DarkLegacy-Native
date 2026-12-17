@@ -22,7 +22,7 @@
 /* game/world/newcam.c: Xbox NEWCAM.OBJ, .text 0x8006DC2C-0x80070A60 (23 functions).
  *
  * The play camera (StdCam -> StdCamera) and the debug camera (DebugCam ->
- * DebugCamera), both NcCamera (Xbox struct newcam). game/world/camera.c
+ * DebugCamera), both struct newcam (Xbox). game/world/camera.c
  * (CAMERA.OBJ) is the other camera module. All 23 names are Xbox NEWCAM.OBJ
  * functions; the Xbox object has 34, and the 11 missing here (CalcLookdir,
  * LimitTranslate, CamUpdate, CamMinMaxAvgPos, CamIsPlayerValid, LimitDist,
@@ -99,8 +99,8 @@ typedef struct NcPlayer {
 } NcPlayer;            /* 0x335C */
 
 /* .bss (Xbox NEWCAM.OBJ statics) */
-static NcCamera  DebugCamera;
-static NcCamera  StdCamera;
+static struct newcam  DebugCamera;
+static struct newcam  StdCamera;
 
 /* MSL tan (s_tan.c) and the f32 cos/sin of sincos.c; __frsqrte is the intrinsic. */
 extern double tan(double);
@@ -134,14 +134,14 @@ s32       newcam_inited; /* DebugCam set up */
 void*     CamAvgPosArrow; /* debug arrow at the players' center (StdCamAddAvgArrow) */
 u8        curTransAlpha;
 s32       ZOOM_FRAMES;
-NcCamera* StdCam;
-NcCamera* DebugCam; /* pointer to the live debug camera */
+struct newcam* StdCam;
+struct newcam* DebugCam; /* pointer to the live debug camera */
 
 s32 StdCamLimitPlayerDpos(NcPlayer* pp, f32* dpos, s32 slideok) {
     return NewCamLimitPlayerDpos(StdCam, pp, dpos, slideok);
 }
 
-s32 NewCamLimitPlayerDpos(NcCamera *cam, NcPlayer *pp, f32 *dpos, s32 slideok) {
+s32 NewCamLimitPlayerDpos(struct newcam *cam, NcPlayer *pp, f32 *dpos, s32 slideok) {
     f32 relNextPos[3];
     f32 relFeetPos[3];
     f32 c[3];
@@ -247,7 +247,7 @@ static inline void TransGetYawPitch(TRANSMITTER *transmitter, f32 *yaw, f32 *pit
         *pitch = 0.0f;
     }
     if (NumInGamePlayers > 1) {
-        lim = -gCurLevel->camera->minpitch;
+        lim = -level_data->camera->minpitch;
         *pitch = *pitch < lim ? *pitch : lim;
     }
 }
@@ -265,7 +265,7 @@ static inline void SetScaledVec3(f32 *v, f32 x, f32 y, f32 z, f64 s) {
     v[2] = c;
 }
 
-static inline void StdCamAvgAttnDelta(NcCamera *cam, f32 *d) {
+static inline void StdCamAvgAttnDelta(struct newcam *cam, f32 *d) {
     f32 z;
     f32 y;
     f32 x;
@@ -282,7 +282,7 @@ static inline void StdCamAvgAttnDelta(NcCamera *cam, f32 *d) {
     SetScaledVec3(d, x, y, z, 1.0 / CAM_HIST_SIZE);
 }
 
-static inline f32 StdCamAvgDistDelta(NcCamera *cam) {
+static inline f32 StdCamAvgDistDelta(struct newcam *cam) {
     f32 sum;
     s8 i;
 
@@ -299,20 +299,20 @@ static inline void CalcLookdirUpdate(f32 yaw, Vec3 *dir, f32 pitch) {
     PitchVec3((f32 *)dir, (f32 *)dir, -pitch);
 }
 
-static inline void StdCamApplyView(NcCamera *cam) {
+static inline void StdCamApplyView(struct newcam *cam) {
     CalcLookdirUpdate(cam->yaw, &cam->lookdir, cam->pitch);
     DoShake((f32 *)&cam->pos, (f32 *)&cam->attn);
     cam->pos.x = cam->lookdir.x * -cam->dist + cam->attn.x;
     cam->pos.y = cam->lookdir.y * -cam->dist + cam->attn.y;
     cam->pos.z = cam->lookdir.z * -cam->dist + cam->attn.z;
     CamLookInDir(&cam->lookdir.x, cam);
-    CopyMat4((f32 *)cam, &gCameras[0].mat[0][0]);
-    gCameras[0].wpos[0] = cam->pos.x;
-    gCameras[0].wpos[1] = cam->pos.y;
-    gCameras[0].wpos[2] = cam->pos.z;
-    gCameras[0].attn[0] = cam->attn.x;
-    gCameras[0].attn[1] = cam->attn.y;
-    gCameras[0].attn[2] = cam->attn.z;
+    CopyMat4((f32 *)cam, &Cam[0].mat[0][0]);
+    Cam[0].wpos[0] = cam->pos.x;
+    Cam[0].wpos[1] = cam->pos.y;
+    Cam[0].wpos[2] = cam->pos.z;
+    Cam[0].attn[0] = cam->attn.x;
+    Cam[0].attn[1] = cam->attn.y;
+    Cam[0].attn[2] = cam->attn.z;
     MBCameraUpdate(&cam->pos.x, (f32 *)cam);
     MBWindowZoom(cam->hang);
     if (cam->aspect > 0.0) {
@@ -327,7 +327,7 @@ static inline void StdCamApplyView(NcCamera *cam) {
 }
 
 
-s32 UpdateCam(NcCamera *cam) {
+s32 UpdateCam(struct newcam *cam) {
     f32 avgpos[5];
     u8 unused[12];
     f32 d[3];
@@ -366,7 +366,7 @@ s32 UpdateCam(NcCamera *cam) {
     cam->attn.z += d[2];
     moved = 0.0 != d[0] || 0.0 != d[1] || 0.0 != d[2];
 
-    inner = gCurLevel->camera;
+    inner = level_data->camera;
     if (inner->minrad >= inner->maxrad) {
         cam->cur_max_dist = inner->minrad;
     } else if (NumInGamePlayers == 1 && camPerformanceTest == 0) {
@@ -431,7 +431,7 @@ s32 StdCamUpdate(void) {
 /* Xbox CalcDestination (an outlined local there; inlined here, and copied as
  * CalcDestinationInit for StdCamInit): run UpdateCam until CAM_HIST_SIZE
  * updates in a row report no movement, at most 100 times. */
-static inline void CalcDestination(NcCamera* cam)
+static inline void CalcDestination(struct newcam* cam)
 {
     s32 result;
     s32 iterations;
@@ -467,12 +467,12 @@ static inline void CalcDestination(NcCamera* cam)
 /* needs #pragma opt_propagation off: without it StdCamStartUpdate places tmp at sp+64 instead of sp+60, copies StdCam via r4 before r29, and stores 0 to start_of_stage/cam_wait from r4 after the ZOOM_FRAMES store ; no pragma-free source found */
 #pragma opt_propagation off
 void StdCamStartUpdate(void) {
-    NcCamera dCam;
+    struct newcam dCam;
     u8 unused[52];
     f64 d;
     s32 result;
     s32 i;
-    NcCamera* cam;
+    struct newcam* cam;
 
     if (ZOOM_FRAMES == MAX_ZOOM_FRAMES) {
         CamReset(&dCam);
@@ -640,21 +640,21 @@ f32 CalcDist(Vec3 *lookdir, Vec3 *attn, NcPlane *normal, f32 yaw, f32 maxDist) {
     s32 j;
 
     CalcFrustrumNormals(lookdir, attn, normal, yaw);
-    if (gCurLevel->camera->minrad == gCurLevel->camera->maxrad) {
-        return gCurLevel->camera->minrad;
+    if (level_data->camera->minrad == level_data->camera->maxrad) {
+        return level_data->camera->minrad;
     }
     if (NumInGamePlayers == 1) {
         if (camPerformanceTest != 0) {
             return maxDist + MAX_ZOOM_ADJUST;
         }
-        return gCurLevel->camera->minrad;
+        return level_data->camera->minrad;
     }
     dist = 0.0f;
     for (i = 0; i < 4; i++) {
         invDenom = 1.0f / CalcDistDotVec(*lookdir, normal[i].normal);
         nDotAttn = CalcDistDotVec(*attn, normal[i].normal);
         for (j = 0; j < 4; j++) {
-            e = &((NcPlayer *)gPlayers)[j];
+            e = &((NcPlayer *)players)[j];
             if (CalcDistPlayerValid(e)) {
                 hi = e->campos;
                 lo = e->pos;
@@ -666,10 +666,10 @@ f32 CalcDist(Vec3 *lookdir, Vec3 *attn, NcPlane *normal, f32 yaw, f32 maxDist) {
             }
         }
     }
-    if (gCurLevel == NULL || gCurLevel->camera == NULL) {
+    if (level_data == NULL || level_data->camera == NULL) {
         FatalErrorC("level_data or level_data->camera NULL", 0x800000);
     }
-    c = gCurLevel->camera->minrad;
+    c = level_data->camera->minrad;
     if (dist <= c - ZOOM_ADJUST && c < maxDist) {
         return c;
     }
@@ -770,7 +770,7 @@ static inline void TransGetYawPitchInit(TRANSMITTER *src, f32 *yaw, f32 *pitch) 
         *pitch = 0.0f;
     }
     if (NumInGamePlayers > 1) {
-        lim = -gCurLevel->camera->minpitch;
+        lim = -level_data->camera->minpitch;
         *pitch = *pitch < lim ? *pitch : lim;
     }
 }
@@ -788,7 +788,7 @@ static inline void StdCamUpdateProjection(void) {
     }
 }
 
-static inline void CalcDestinationInit(NcCamera *cam) {
+static inline void CalcDestinationInit(struct newcam *cam) {
     s32 i;
     s32 n;
     s32 r;
@@ -821,8 +821,8 @@ void StdCamInit(s32 comeback) {
         StdCam->attn.x = avgpos[0];
         StdCam->attn.y = avgpos[1];
         StdCam->attn.z = avgpos[2];
-        StdCam->dist = gCurLevel->camera->minrad;
-        StdCam->cur_max_dist = gCurLevel->camera->maxrad;
+        StdCam->dist = level_data->camera->minrad;
+        StdCam->cur_max_dist = level_data->camera->maxrad;
         StdCam->pos.x = StdCam->lookdir.x * -StdCam->dist + StdCam->attn.x;
         StdCam->pos.y = StdCam->lookdir.y * -StdCam->dist + StdCam->attn.y;
         StdCam->pos.z = StdCam->lookdir.z * -StdCam->dist + StdCam->attn.z;
@@ -853,7 +853,7 @@ static inline f32 sqrtf(f32 x) {
     return x;
 }
 
-void CamInit(NcCamera *cam, TRANSMITTER *transmitter) {
+void CamInit(struct newcam *cam, TRANSMITTER *transmitter) {
     f32 yaw;
     f32 pitch;
     f32 avgpos[10];
@@ -879,7 +879,7 @@ void CamInit(NcCamera *cam, TRANSMITTER *transmitter) {
         pitch = 0.0f;
     }
     if (NumInGamePlayers > 1) {
-        lim = -gCurLevel->camera->minpitch;
+        lim = -level_data->camera->minpitch;
         pitch = pitch < lim ? pitch : lim;
     }
     YawVec3(fvector, (f32 *)&cam->lookdir, -yaw);
@@ -891,7 +891,7 @@ void CamInit(NcCamera *cam, TRANSMITTER *transmitter) {
         cam->pos.y = transmitter->pos[1];
         cam->pos.z = transmitter->pos[2];
     }
-    inner = gCurLevel->camera;
+    inner = level_data->camera;
     cam->cur_max_dist = inner->maxrad;
     CamLookInDir(&cam->lookdir.x, cam);
     MBCameraUpdate(&cam->pos.x, (f32 *)cam);
@@ -925,11 +925,11 @@ f32 GetPlayerAvgPos(f32 *avgpos, f32 *minp, f32 *maxp, s32 mode) {
     min[1] = 1e20f;
     min[2] = 1e20f;
     for (i = 0; i < 4; i++) {
-        if (((NcPlayer *)gPlayers)[i].state == 1) {
-            if (((NcPlayer *)gPlayers)[i].ncflags & 0x20) {
-                pos = ((NcPlayer *)gPlayers)[i].altpos;
+        if (((NcPlayer *)players)[i].state == 1) {
+            if (((NcPlayer *)players)[i].ncflags & 0x20) {
+                pos = ((NcPlayer *)players)[i].altpos;
             } else {
-                pos = ((NcPlayer *)gPlayers)[i].campos;
+                pos = ((NcPlayer *)players)[i].campos;
             }
             if (mode == 0) {
                 avgpos[0] = pos[0] + avgpos[0];
@@ -970,10 +970,10 @@ f32 GetPlayerAvgPos(f32 *avgpos, f32 *minp, f32 *maxp, s32 mode) {
         maxp[1] = max[1];
         maxp[2] = max[2];
     }
-    if (mode == 2 && gCurLevel != NULL && gCurLevel->camera != NULL) {
+    if (mode == 2 && level_data != NULL && level_data->camera != NULL) {
         for (j = 0; j < 3; j++) {
-            avgpos[j] = avgpos[j] < gCurLevel->camera->min[j] ? gCurLevel->camera->min[j]
-                   : (avgpos[j] > gCurLevel->camera->max[j] ? gCurLevel->camera->max[j] : avgpos[j]);
+            avgpos[j] = avgpos[j] < level_data->camera->min[j] ? level_data->camera->min[j]
+                   : (avgpos[j] > level_data->camera->max[j] ? level_data->camera->max[j] : avgpos[j]);
         }
     }
     return count;
@@ -997,7 +997,7 @@ inline s32 CamIsPlayerValid(NcPlayer *pp) {
 }
 
 inline s32 CamIsPlayerIndexValid(s32 i) {
-    return CamIsPlayerValid(&((NcPlayer *)gPlayers)[i]);
+    return CamIsPlayerValid(&((NcPlayer *)players)[i]);
 }
 
 s32 CamGetPlayerAvgPos(f32 *avgpos, s32 flags) {
@@ -1019,7 +1019,7 @@ s32 CamGetPlayerAvgPos(f32 *avgpos, s32 flags) {
     max[2] = -1e20f;
     min[2] = 1e20f;
     for (i = 0; i < 4; i++) {
-        e = &((NcPlayer *)gPlayers)[i];
+        e = &((NcPlayer *)players)[i];
         if (CamIsPlayerIndexValid(i)) {
             count++;
             if (flags & 2) {
@@ -1061,8 +1061,8 @@ s32 CamGetPlayerAvgPos(f32 *avgpos, s32 flags) {
         avgpos[2] = pos[2];
     }
     for (j = 0; j < 3; j++) {
-        avgpos[j] = avgpos[j] < gCurLevel->camera->min[j] ? gCurLevel->camera->min[j]
-               : (avgpos[j] > gCurLevel->camera->max[j] ? gCurLevel->camera->max[j] : avgpos[j]);
+        avgpos[j] = avgpos[j] < level_data->camera->min[j] ? level_data->camera->min[j]
+               : (avgpos[j] > level_data->camera->max[j] ? level_data->camera->max[j] : avgpos[j]);
     }
     return count > 0;
 }
@@ -1165,7 +1165,7 @@ void DebugCamExtract(void) {
 }
 
 s32 DebugCamUpdate(void) {
-    NcCamera *cam;
+    struct newcam *cam;
     f32 pitch;
 
     if (newcam_inited == 0) {
@@ -1184,13 +1184,13 @@ s32 DebugCamUpdate(void) {
     cam->pos.y = cam->lookdir.y * -cam->dist + cam->attn.y;
     cam->pos.z = cam->lookdir.z * -cam->dist + cam->attn.z;
     CamLookInDir(&cam->lookdir.x, cam);
-    CopyMat4((f32 *)cam, &gCameras[0].mat[0][0]);
-    gCameras[0].wpos[0] = cam->pos.x;
-    gCameras[0].wpos[1] = cam->pos.y;
-    gCameras[0].wpos[2] = cam->pos.z;
-    gCameras[0].attn[0] = cam->attn.x;
-    gCameras[0].attn[1] = cam->attn.y;
-    gCameras[0].attn[2] = cam->attn.z;
+    CopyMat4((f32 *)cam, &Cam[0].mat[0][0]);
+    Cam[0].wpos[0] = cam->pos.x;
+    Cam[0].wpos[1] = cam->pos.y;
+    Cam[0].wpos[2] = cam->pos.z;
+    Cam[0].attn[0] = cam->attn.x;
+    Cam[0].attn[1] = cam->attn.y;
+    Cam[0].attn[2] = cam->attn.z;
     MBCameraUpdate(&cam->pos.x, (f32 *)cam);
     MBWindowZoom(cam->hang);
     if (cam->aspect > 0.0) {
@@ -1215,7 +1215,7 @@ static inline f64 wrapAngle(f64 a) {
     return a;
 }
 
-s32 LimitYawPitch(f32 yaw, f32 pitch, NcCamera *cam) {
+s32 LimitYawPitch(f32 yaw, f32 pitch, struct newcam *cam) {
     f32 step;
 
     if (ADJUST_SPF != 0) {
@@ -1243,7 +1243,7 @@ s32 LimitYawPitch(f32 yaw, f32 pitch, NcCamera *cam) {
     return 1;
 }
 
-void CamLookInDir(f32 *lookdir, NcCamera *mat) {
+void CamLookInDir(f32 *lookdir, struct newcam *mat) {
     Vec3 *right = (Vec3 *)mat;
     Vec3 *up = (Vec3 *)((f32 *)mat + 4);
     Vec3 *fwd = (Vec3 *)((f32 *)mat + 8);
@@ -1362,7 +1362,7 @@ void DebugCamInit(void) {
 }
 
 
-void CamReset(NcCamera *cam) {
+void CamReset(struct newcam *cam) {
     s32 i;
     f32 zero;
 

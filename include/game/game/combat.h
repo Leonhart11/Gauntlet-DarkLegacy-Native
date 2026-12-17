@@ -81,7 +81,7 @@ s32 MissileCollideEnemy(f32 weaprad, f32 *startp, f32 *endp, f32 *resp, s32 owne
 Player *MissileCollidePlayer(f32 weaprad, f32 *startp, f32 *endp, f32 *resp);
 void PlayerDamagedEnemy(Player *pp, struct Enemy *ep, s32 e_oldstate, s32 kill,
                         s32 close);
-void PlayerDamagedItem(Player *pp, struct Item *ip, s32 kill);
+void PlayerDamagedItem(Player *pp, struct item *ip, s32 kill);
 void ModifyDamage(f32 *dmgp, u32 *typep, s32 armortype, f32 armor);
 s32 DamageColor(s32 dmgtype);
 

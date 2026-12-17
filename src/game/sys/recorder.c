@@ -46,8 +46,8 @@ f32 VertOffsetbak = 0.0f;
 s32 posbak_idx = 0;
 s32 numwobjbak = 0;
 s32 numitembak = 0;
-s32 gSelMenuResetA = 0;
-s32 gSelMenuResetB = 0;
+s32 CurDemoIdx = 0;
+s32 NumDemos = 0;
 s32 recorded_wave = 0;
 s32 secret_leader[2];
 
@@ -112,7 +112,7 @@ void LoadStage(void) {
 void SaveStage(s32 exitidx, s32 player, f32* pos, u32 unused) {
     s32 count;
     Item* item;
-    WorldObj* wobj;
+    worldobj* wobj;
     s32 i;
 
     secret_leader[0] = player;
@@ -173,29 +173,29 @@ void LoadAllRecords(void) {
     s32 first = 1;
 
     for (i = 0; i < 4; i++) {
-        if (gPlayers[i].state == 1) {
+        if (players[i].state == 1) {
             if (first != 0) {
-                gPlayers[i].pos[0] = secret_pos[0];
+                players[i].pos[0] = secret_pos[0];
                 first = 0;
-                gPlayers[i].pos[1] = secret_pos[1];
-                gPlayers[i].pos[2] = secret_pos[2];
+                players[i].pos[1] = secret_pos[1];
+                players[i].pos[2] = secret_pos[2];
             } else {
                 get_player_pos(i, 2);
             }
         }
-        UpdatePlayerWorldMat(&gPlayers[i], 1);
+        UpdatePlayerWorldMat(&players[i], 1);
     }
 
     init_game_cam(1);
     ExitState = 0;
     GetRightPath();
-    CopyCam(&cam_bak, gCameras);
+    CopyCam(&cam_bak, Cam);
 
     for (i = 0; i < 7; i++) {
-        gCameraTargetPositions[i][0] = posbak[i][0];
-        gCameraTargetPositions[i][1] = posbak[i][1];
-        gCameraTargetPositions[i][2] = posbak[i][2];
-        gCameraTargetDepths[i] = lenbak[i];
+        posbuf[i][0] = posbak[i][0];
+        posbuf[i][1] = posbak[i][1];
+        posbuf[i][2] = posbak[i][2];
+        lenbuf[i] = lenbak[i];
     }
 
     gCameraTargetPositionCount = posbak_idx;
@@ -204,9 +204,9 @@ void LoadAllRecords(void) {
     lock_transmitter = camc;
     supervisor_yaw = yawbak;
     supervisor_pitch = pitchbak;
-    gRecorderCameraPosition[0] = SuperWposbak[0];
-    gRecorderCameraPosition[1] = SuperWposbak[1];
-    gRecorderCameraPosition[2] = SuperWposbak[2];
+    SuperWpos[0] = SuperWposbak[0];
+    SuperWpos[1] = SuperWposbak[1];
+    SuperWpos[2] = SuperWposbak[2];
     SupervisorMode = SupervisorModebak;
     HorzOffset = HorzOffsetbak;
     VertOffset = VertOffsetbak;
@@ -215,12 +215,12 @@ void LoadAllRecords(void) {
 void SaveAllRecords(void) {
     s32 i;
 
-    CopyCam(gCameras, &cam_bak);
+    CopyCam(Cam, &cam_bak);
     for (i = 0; i < 7; i++) {
-        posbak[i][0] = gCameraTargetPositions[i][0];
-        posbak[i][1] = gCameraTargetPositions[i][1];
-        posbak[i][2] = gCameraTargetPositions[i][2];
-        lenbak[i] = gCameraTargetDepths[i];
+        posbak[i][0] = posbuf[i][0];
+        posbak[i][1] = posbuf[i][1];
+        posbak[i][2] = posbuf[i][2];
+        lenbak[i] = lenbuf[i];
     }
 
     posbak_idx = gCameraTargetPositionCount;
@@ -229,9 +229,9 @@ void SaveAllRecords(void) {
     camc = lock_transmitter;
     yawbak = supervisor_yaw;
     pitchbak = supervisor_pitch;
-    SuperWposbak[0] = gRecorderCameraPosition[0];
-    SuperWposbak[1] = gRecorderCameraPosition[1];
-    SuperWposbak[2] = gRecorderCameraPosition[2];
+    SuperWposbak[0] = SuperWpos[0];
+    SuperWposbak[1] = SuperWpos[1];
+    SuperWposbak[2] = SuperWpos[2];
     SupervisorModebak = SupervisorMode;
     HorzOffsetbak = HorzOffset;
     VertOffsetbak = VertOffset;

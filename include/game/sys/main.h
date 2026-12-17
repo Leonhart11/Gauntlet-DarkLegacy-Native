@@ -30,12 +30,12 @@ extern char* sDbgPrintPtr;
 extern s32 audio_suspend_seen;
 extern s32 attract_skip;
 
-void main_init(void);
+void InitDolphinHardware(void);
 void test_movies(void);
 void serve_busy(s32 mask);
 void main_report_cb(char **lines, s32 state);
 void main_print_cb(char *text);
-void game_init_once(s32 *bootArg);
+void main_init(s32 *bootArg);
 
 #ifdef __cplusplus
 }

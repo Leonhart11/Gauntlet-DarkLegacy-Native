@@ -80,7 +80,7 @@ s32 FontHeight(s32 font, f32 scale);
 /* plain text */
 MBTextMsg *DrawText(s32 xpos, s32 y, s32 font, s32 color, const char *fmt, ...);
 MBTextMsg *DrawTextSub(s32 x, s32 y, s32 font, f32 scale, s32 color, f32 spscale, char *str);
-MBTextMsg *DrawTextKeepScale(s32 x, s32 y, s32 font, s32 color, f32 scale, char *str);
+MBTextMsg *DrawTextScaled(s32 x, s32 y, s32 font, s32 color, f32 scale, char *str);
 s32 DrawTextMLines(f32 scale, s32 x, s32 y, s32 font, s32 color, char *str);
 s32 FontStringWidth(char *str, s32 font, f32 scale);
 void DrawGlowText(f32 scale, s32 x, s32 y, char *text);

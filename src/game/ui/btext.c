@@ -936,7 +936,7 @@ s32 DrawTextMLines(f32 scale, s32 x, s32 y, s32 font, s32 color, char *str) {
     return count * step;
 }
 
-MBTextMsg *DrawTextKeepScale(s32 x, s32 y, s32 font, s32 color, f32 scale, char *str) {
+MBTextMsg *DrawTextScaled(s32 x, s32 y, s32 font, s32 color, f32 scale, char *str) {
     return DrawTextSub(x, y, font, scale, color, 1.0f, str);
 }
 

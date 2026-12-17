@@ -3,7 +3,7 @@
 
 #include "types.h"
 
-/* WorldObj: one object of the world scene tree (worlds.ps2 worldobj, 0x3C).
+/* worldobj: one object of the world scene tree (worlds.ps2 worldobj, 0x3C).
  * Field names, types and offsets are Xbox misc.h `struct worldobj`
  * (Id=3253, Size=0x3C); world.c recurses into childidx with the node as
  * parent and walks nextidx at the same level. */
@@ -26,11 +26,11 @@ typedef struct worldobj {
     s8             nocol;          /* 0x35 no-collision flag                   */
     s16            nctris;         /* 0x36 collision triangle count           */
     s32            ctriidx;        /* 0x38 collision triangle index           */
-} WorldObj;                        /* sizeof == 0x3C                          */
+} worldobj;                        /* sizeof == 0x3C                          */
 
 #ifdef __MWERKS__
-/* size guard: fails to compile unless sizeof(WorldObj) == 0x3C */
-typedef char _worldobj_size_check[sizeof(WorldObj) == 0x3C ? 1 : -1];
+/* size guard: fails to compile unless sizeof(worldobj) == 0x3C */
+typedef char _worldobj_size_check[sizeof(worldobj) == 0x3C ? 1 : -1];
 #endif
 
 #endif /* GAME_WORLDOBJ_H */

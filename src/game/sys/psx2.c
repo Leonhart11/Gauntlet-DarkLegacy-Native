@@ -29,7 +29,7 @@ static void fed_upper(char* s, char c);
 void LoadVU1GameLogic(void) {
 }
 
-/* bootArg (game_init_once passes *bootArg) is not used; its home slot is part of the frame. */
+/* bootArg (main_init passes *bootArg) is not used; its home slot is part of the frame. */
 void init_psx2(s32 bootArg) {
     char tbuf[64];
     s32 result;

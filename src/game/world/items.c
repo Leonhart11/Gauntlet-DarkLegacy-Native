@@ -57,7 +57,7 @@ struct atreeheader * AtreeMatchAnyHeader(char *, s32);
 void DeleteItem(Item *, s32);
 f32 DistanceToClosestPlayer(f32 *);
 s32 ItemVisible(Item *);
-s32 AddItemWobj(WorldObj *, s16, s32, s32, s32);
+s32 AddItemWobj(worldobj *, s16, s32, s32, s32);
 void SetItemGeo(Item *, void *, char *, u32);
 void * add_arrow(int, int, int, f32 *, f32 *, f32 *);
 s32 OnWobj(void *, s32);
@@ -109,7 +109,7 @@ s32 seethru_parent[4];
 Item* seethru_chest[4];
 s32 seethru_contents[4];
 void* seethru_frame[4];
-WorldObj* item_wobjs[150];
+worldobj* item_wobjs[150];
 f32 RunePos[3];
 MILESTONE Milestones[128];
 TRANSMITTER Transmitters[256];
@@ -149,9 +149,9 @@ static inline s32 FindInfoIndex(s32 type, s32 subtype, char* desc)
     iteminfo* def;
     s32 i;
 
-    def = gWorldInfo.iteminfo;
+    def = WorldInfo.iteminfo;
 
-    for (i = 0; i < gWorldInfo.niteminfos; i++, def++) {
+    for (i = 0; i < WorldInfo.niteminfos; i++, def++) {
         iteminfodata* body = &def->info;
         if (strcmp(desc, body->desc) != 0) {
             continue;
@@ -246,7 +246,7 @@ void ResetItems(void) {
 
 
 void LoadItems(void) {
-    if (item_model < 0 && gBossType < 0) {
+    if (item_model < 0 && BossType < 0) {
         sprintf(tbuf, "items/%s", WorldItemDesc());
         item_model = LoadModel(tbuf, &item_anim, 0, -1);
     }
@@ -343,9 +343,9 @@ struct atreeheader * (AtreeMatchAnyHeader)(char *desc, s32 checkene) {
 
 
 void InitItemInfoData(void) {
-    iteminfo *ents = gWorldInfo.iteminfo;
+    iteminfo *ents = WorldInfo.iteminfo;
     s32 i;
-    s32 n = gWorldInfo.niteminfos;
+    s32 n = WorldInfo.niteminfos;
     s32 flag;
 
     chest_gold_info = NULL;
@@ -542,7 +542,7 @@ void LinkTriggerToCam(s32 tidx, s32 trigid) {
     s32 i;
     Item *p;
 
-    if (gCurWorldIdx == 0xD) {
+    if (CurWorld == 0xD) {
         if (trigid > 0xC8) {
             if (trigid == 0xC9) {
                 RuneCam[0] = &Transmitters[tidx];
@@ -715,8 +715,8 @@ void AddLocatorInstList(void) {
     TRANSMITTER *cam;
     locator *loc;
     s32 i;
-    locator *locs = gWorldInfo.locators;
-    s32 count = gWorldInfo.nlocators;
+    locator *locs = WorldInfo.locators;
+    s32 count = WorldInfo.nlocators;
     s32 flag;
 
     NumMilestones = 0;
@@ -757,7 +757,7 @@ void AddLocatorInstList(void) {
             cam->delay = loc->delay;
             gNumTransmitters++;
             if (flag) {
-                if (gCurWorldIdx != 0xD) {
+                if (CurWorld != 0xD) {
                     loc->next = 0;
                 }
                 if (loc->next > StartTransmitterMaxId) {
@@ -820,7 +820,7 @@ void AddLocatorInstList(void) {
             }
             break;
         case 7:
-            if (gCurWorldIdx != 0xD) {
+            if (CurWorld != 0xD) {
                 loc->next = 0;
             }
             if (loc->next > PlayerStartMaxId) {
@@ -924,7 +924,7 @@ void (GetMilestonePos)(s32 ms, f32* mpos) {
 }
 
 
-s32 (AddItemWobj)(WorldObj* wobj, s16 triggertypeflags, s32 starty, s32 endy, s32 snd) {
+s32 (AddItemWobj)(worldobj* wobj, s16 triggertypeflags, s32 starty, s32 endy, s32 snd) {
     s32 i;
     f32 fstarty = 0.1 * (f32)starty;
     f32 fendy = 0.1 * (f32)endy;
@@ -1029,7 +1029,7 @@ static inline void LoadItemModel(Item *obj, void *model, char *name, u32 flags, 
     ((atree *)obj->atree)->root = AtreeInit(model, obj->atree, name, flags);
     ((atree *)obj->atree)->animinfo.repeat = 1;
     InitSnd(obj, mode);
-    MBNodeSetParent(((atree *)obj->atree)->root->obj, obj->objgrp.node);
+    MBNodeSetParent(((atree *)obj->atree)->root->node, obj->objgrp.node);
     if (obj->active & 1) {
         obj->daction = (obj->active & 4) ? 0 : 1;
     }
@@ -1139,7 +1139,7 @@ void (SetItem)(Item* item, iteminst* inst, iteminfo* info, f32* mat)
     /* Random descriptors contain a count and an array of s16 info indices. */
     while (info->type == -1) {
         s32 choice = RandItemIdxCopy(item - Items, info->info.subtype, 1);
-        info = &gWorldInfo.iteminfo[
+        info = &WorldInfo.iteminfo[
             (&info->info.coltype)[choice]];
     }
 
@@ -1150,7 +1150,7 @@ void (SetItem)(Item* item, iteminst* inst, iteminfo* info, f32* mat)
         switch (subtype) {
         case 2:
             if (inst != NULL && *(s16*)&inst->params[0] > 1) {
-                info = &gWorldInfo.iteminfo[
+                info = &WorldInfo.iteminfo[
                     FindInfoIndex(type, subtype, "KEYRING")];
                 type = info->type;
                 subtype = info->info.subtype;
@@ -1161,7 +1161,7 @@ void (SetItem)(Item* item, iteminst* inst, iteminfo* info, f32* mat)
             item->active = -1;
             return;
         case 15:
-            if (gCurWorldIdx == 13 &&
+            if (CurWorld == 13 &&
                 (DemoMode != 0 ||
                  AnyPlayerHasAllCrystals(1) != 0)) {
                 item->active = -1;
@@ -1340,13 +1340,13 @@ void (SetItem)(Item* item, iteminst* inst, iteminfo* info, f32* mat)
             subtype |= (trigger_flags << 8) & 0xFF00;
             wobj_index = *(s16*)&params[0];
             if (wobj_index >= 0) {
-                if (wobj_index >= gWorldInfo.nwobjs) {
+                if (wobj_index >= WorldInfo.nwobjs) {
                     Errorf("Item has wobjidx > max: %d",
-                                gWorldInfo.nwobjs, wobj_index);
+                                WorldInfo.nwobjs, wobj_index);
                 } else {
-                    u8* w = (u8*)gWorldInfo.wobjs + wobj_index * 0x3C;
+                    u8* w = (u8*)WorldInfo.wobjs + wobj_index * 0x3C;
                     wobj = w;
-                    if (((WorldObj*)w)->nodeptr == NULL) {
+                    if (((worldobj*)w)->nodeptr == NULL) {
                         Errorf("ITEM TARGET WOBJ %s: OBJECT NOT FOUND", wobj);
                         wobj = NULL;
                     }
@@ -1354,10 +1354,10 @@ void (SetItem)(Item* item, iteminst* inst, iteminfo* info, f32* mat)
             }
             DATA_S32(0) = (s32)wobj;
             if (wobj != NULL) {
-                if (((WorldObj*)wobj)->flags & 0x800) {
-                    /* wobj is a WorldObj, but the typed `->flags |=` form adds an addi for the
+                if (((worldobj*)wobj)->flags & 0x800) {
+                    /* wobj is a worldobj, but the typed `->flags |=` form adds an addi for the
                      * field address */
-                    *(u32*)(wobj + offsetof(WorldObj, flags)) |= 0x10000000;
+                    *(u32*)(wobj + offsetof(worldobj, flags)) |= 0x10000000;
                 }
                 AddItemWobj(
                     wobj, (s16)subtype,
@@ -1387,7 +1387,7 @@ void (SetItem)(Item* item, iteminst* inst, iteminfo* info, f32* mat)
         DATA_S16(16) = 0;
         DATA_S16(18) = -1;
 
-        if (wobj != NULL && gCurWorldIdx == 13) {
+        if (wobj != NULL && CurWorld == 13) {
             s32 player;
             u32 flags = 0;
             u32 player_flags = 0;
@@ -1397,7 +1397,7 @@ void (SetItem)(Item* item, iteminst* inst, iteminfo* info, f32* mat)
             case 104:
             case 199:
                 for (player = 0; player < 4; player++) {
-                    u8* q = (u8*)gPlayers + player * 13148;
+                    u8* q = (u8*)players + player * 13148;
                     if (((Player*)q)->state != 0) {
                         u8* p = q;
                         s32 player_index;
@@ -1417,7 +1417,7 @@ void (SetItem)(Item* item, iteminst* inst, iteminfo* info, f32* mat)
                 s16* anim = (s16 *)FindWobjWanim((s32)wobj);
                 wobj[0x17] = '/';
                 wobj[0x16] = '/';
-                ((WorldObj*)wobj)->flags |= 0xA00000;
+                ((worldobj*)wobj)->flags |= 0xA00000;
                 if (anim != NULL) {
                     *((f32*)anim + 2) = (f32)(anim[1] - 1);
                 }
@@ -1429,7 +1429,7 @@ void (SetItem)(Item* item, iteminst* inst, iteminfo* info, f32* mat)
     case 12:
         if (inst != NULL && *(s32*)&params[0] >= 0) {
             DATA_S32(0) =
-                (s32)((u8*)gWorldInfo.wobjs +
+                (s32)((u8*)WorldInfo.wobjs +
                       *(s32*)&params[0] * 0x3C);
             DATA_F32(4) = *(f32*)&params[4];
         } else {
@@ -1461,7 +1461,7 @@ void (SetItem)(Item* item, iteminst* inst, iteminfo* info, f32* mat)
         if (DATA_S16(0) == 3) {
             found = FindInfoIndex(type, subtype, "LOW");
             if (found >= 0) {
-                item->info = &gWorldInfo.iteminfo[found];
+                item->info = &WorldInfo.iteminfo[found];
             }
         }
         if (Options.testai != 0 || DATA_S8(7) < 0) {
@@ -1496,16 +1496,16 @@ void (SetItem)(Item* item, iteminst* inst, iteminfo* info, f32* mat)
             DATA_U8(11) = (u8)gen_mininterval[count_index];
         }
         DATA_S8(3) = (s8)(DATA_S8(3) *
-                           gCurLevel->gen_max);
+                           level_data->gen_max);
         DATA_U8(11) = (u8)(DATA_U8(11) *
-                            gCurLevel->gen_rate);
+                            level_data->gen_rate);
         item->health = (s16)(item->health *
-                              gCurLevel->gen_health);
-        if (gCurWorldIdx == 5) {
+                              level_data->gen_health);
+        if (CurWorld == 5) {
             strcpy(item->info->info.desc, "CAT");
             DATA_S16(0) = -2;
             DATA_S8(6) = 2;
-        } else if (gCurWorldIdx == 6) {
+        } else if (CurWorld == 6) {
             strcpy(item->info->info.desc, "HEL");
             DATA_S16(0) = -3;
             DATA_S8(6) = 3;
@@ -1538,12 +1538,12 @@ void (SetItem)(Item* item, iteminst* inst, iteminfo* info, f32* mat)
             scaled = -scaled;
             item->info->info.activeoff = (s16)(scaled * 3);
         }
-        DATA_F32(0) *= gCurLevel->trap_damage;
+        DATA_F32(0) *= level_data->trap_damage;
         item->health = (s16)(item->health *
-                              gCurLevel->gen_health);
+                              level_data->gen_health);
         scaled = TrapTime(info->info.activeoff * 2);
         item->activetime =
-            (s16)(gCurLevel->trap_rate * scaled);
+            (s16)(level_data->trap_rate * scaled);
         break;
     }
 
@@ -1654,7 +1654,7 @@ void (SetItem)(Item* item, iteminst* inst, iteminfo* info, f32* mat)
         break;
 
     case 7:
-        gNumType7Items++;
+        WorldHasGates++;
         break;
     }
 
@@ -1708,7 +1708,7 @@ void (SetItem)(Item* item, iteminst* inst, iteminfo* info, f32* mat)
     case 1:
         switch (subtype) {
         case 15:
-            if (gCurWorldIdx == 13 && TowerNewPlayer != 0) {
+            if (CurWorld == 13 && TowerNewPlayer != 0) {
                 item->active |= 0x800;
                 MBTreeSetAlpha(item->objgrp.node, 255, 1);
             }
@@ -1849,9 +1849,9 @@ static inline s32 ItemInfoType(Item *obj) {
 
 void (PlaceItem)(Item *item) {
     f32 pos[3];
-    WorldObj **hitp;
-    WorldObj *t;
-    WorldObj *hit;
+    worldobj **hitp;
+    worldobj *t;
+    worldobj *hit;
     struct mbnode *m;
 
     if (item != NULL && item->objgrp.node != NULL && !(item->info->info.colflags & 1)) {
@@ -1859,7 +1859,7 @@ void (PlaceItem)(Item *item) {
         pos[1] = item->objgrp.worldmat[3][1];
         pos[2] = item->objgrp.worldmat[3][2];
         item->objgrp.worldmat[3][1] = 0.1 + FloorPos(pos, 0, pos[1], 1.0f);
-        hitp = &gFloorCollisionResult.obj;
+        hitp = &floor_col.obj;
         if (*hitp == NULL && (AuxLevels & 0x10)) {
             Errorf("Bad Item floor pos: '%s'  POS: %.0f %.0f %.0f", item->info->info.desc, pos[0], pos[1], pos[2]);
         }
@@ -1913,7 +1913,7 @@ static inline Item *NewItem(iteminst *ents, s32 i) {
     tmat[3][0] = e->pos[0];
     tmat[3][1] = e->pos[1];
     tmat[3][2] = e->pos[2];
-    SetItem(obj, e, &gWorldInfo.iteminfo[e->index], tmat);
+    SetItem(obj, e, &WorldInfo.iteminfo[e->index], tmat);
     return obj;
 }
 
@@ -1927,8 +1927,8 @@ void AddItemInstList(void) {
     s32 off; /* unused; the original frame keeps a slot for it */
 
     count = 0;
-    ents = gWorldInfo.iteminst;
-    n = gWorldInfo.niteminsts;
+    ents = WorldInfo.iteminst;
+    n = WorldInfo.niteminsts;
     RandomItemNum = pbLoad;
     SetPlayerVars();
     MaxItems = n + 500;
@@ -2048,20 +2048,20 @@ BOOL SafeRockActive(s32 idx) {
 
 
 void DoWorldEffects(void) {
-    WorldObj *obj;
+    worldobj *obj;
 
-    switch (gBossType) {
+    switch (BossType) {
     case 42:
         DoRockFly++;
         break;
     case 41:
-        obj = (WorldObj *)FindWorldObject("G5BIGDIRT");
+        obj = (worldobj *)FindWorldObject("G5BIGDIRT");
         if (obj != NULL && obj->nodeptr != NULL) {
             MBTreeSetFlags(obj->nodeptr, 1, 0);
         }
         break;
     case 44:
-        obj = (WorldObj *)FindWorldObject("H4NSFFXL_PURPLE");
+        obj = (worldobj *)FindWorldObject("H4NSFFXL_PURPLE");
         if (obj != NULL && obj->nodeptr != NULL) {
             MBTreeSetFlags(obj->nodeptr, 1, 0);
         }
@@ -2122,8 +2122,8 @@ static inline s32 FindInfoIndexCopy(s32 type, s32 id, char *name) {
     iteminfo *e;
     s32 i;
 
-    e = gWorldInfo.iteminfo;
-    for (i = 0; i < gWorldInfo.niteminfos; i++, e++) {
+    e = WorldInfo.iteminfo;
+    for (i = 0; i < WorldInfo.niteminfos; i++, e++) {
         iteminfodata *sub = &e->info;
         if (strcmp(name, sub->desc) == 0 && type == e->type) {
             if (id <= 0 || id == sub->subtype) {
@@ -2157,7 +2157,7 @@ Item* (AddItem)(s32 type, s32 subtype, char *desc, void *mat) {
         Errorf("Unable to AddItem '%s'", desc);
         return NULL;
     }
-    ret = AddItemSubCopy(&gWorldInfo.iteminfo[i], mat);
+    ret = AddItemSubCopy(&WorldInfo.iteminfo[i], mat);
     return ret;
 }
 
@@ -2166,7 +2166,7 @@ s32 (OnWobj)(void *wobj, s32 check_enemies) {
     Enemy *q;
     s32 i;
 
-    p = gPlayers;
+    p = players;
     q = enemies;
     for (i = 0; i < 4; i++, p++) {
         if (p->state == 1 || p->state == 8 || PlayerSelecting(i)) {
@@ -2198,14 +2198,14 @@ f32 (DistanceToClosestPlayer)(f32 *pos) {
         v[1] = pos[1];
         v[2] = pos[2];
         v[3] = 0.0f;
-        dx = gCameras[0].mat[3][0] - v[0];
-        dy = gCameras[0].mat[3][1] - v[1];
-        dz = gCameras[0].mat[3][2] - v[2];
-        if (sqrtf(dx * dx + dy * dy + dz * dz) < 100.0 && MBWorldSphereVisible3(v, 2.0f) != 0) {
+        dx = Cam[0].mat[3][0] - v[0];
+        dy = Cam[0].mat[3][1] - v[1];
+        dz = Cam[0].mat[3][2] - v[2];
+        if (sqrtf(dx * dx + dy * dy + dz * dz) < 100.0 && MBWorldSphereVisible(v, 2.0f) != 0) {
             min_dist = 10.0f;
         }
     } else {
-        for (i = 0, p = gPlayers; i < 4; i++, p++) {
+        for (i = 0, p = players; i < 4; i++, p++) {
             if (p->state == 1) {
                 dx = p->pos[0] - pos[0];
                 dy = p->pos[1] - pos[1];
@@ -2463,7 +2463,7 @@ void ProcessItemWobjs(void) {
     s32 mode;
     s32 played;
     s32 moved;
-    WorldObj *act;
+    worldobj *act;
     s32 state;
     s32 prev;
     s32 open;
@@ -2703,7 +2703,7 @@ static inline s32 GetActiveTime(Item *o, s8 state) {
     } else {
         t = o->info->info.activeoff << 1;
         if (o->info->type == 8) {
-            t = t * gCurLevel->trap_rate;
+            t = t * level_data->trap_rate;
         }
     }
     return t;
@@ -2776,7 +2776,7 @@ static inline f32 distance_to_closest_player(f32 *pos) {
     f32 best;
 
     best = 100000.0f;
-    for (k = 0, p = gPlayers; k < 4; k++, p++) {
+    for (k = 0, p = players; k < 4; k++, p++) {
         if (p->state == 1) {
             dx = pos[0] - p->pos[0];
             dy = pos[1] - p->pos[1];
@@ -2834,7 +2834,7 @@ void ProcessItems(void) {
         if (type == -1) {
             continue;
         }
-        vis = MBWorldSphereVisible3(o->objgrp.attn_pos, o->visrad);
+        vis = MBWorldSphereVisible(o->objgrp.attn_pos, o->visrad);
         if (vis != 0 && StdCam != NULL && (u32)(newcam_mode - 1) <= 1) {
             f32 dx = StdCam->attn.x - o->objgrp.attn_pos[0];
             f32 dy = StdCam->attn.y - o->objgrp.attn_pos[1];
@@ -2938,7 +2938,7 @@ void ProcessItems(void) {
                     } else {
                         t = o->info->info.activeoff << 1;
                         if (o->info->type == 8) {
-                            t = t * gCurLevel->trap_rate;
+                            t = t * level_data->trap_rate;
                         }
                     }
                     d = (s32)(0.5 + a->numframes * a->seqscale) << 1;
@@ -3106,9 +3106,9 @@ void ProcessItems(void) {
                 ((atree *)o->atree)->animinfo.animseq = 0;
                 o->activetime = 30;
             } else if (o->paction == 0 && o->action == 1 && o->info->info.subtype == 4) {
-                f32 dx = gCameras[0].attn[0] - o->objgrp.worldmat[3][0];
-                f32 dy = gCameras[0].attn[1] - o->objgrp.worldmat[3][1];
-                f32 dz = gCameras[0].attn[2] - o->objgrp.worldmat[3][2];
+                f32 dx = Cam[0].attn[0] - o->objgrp.worldmat[3][0];
+                f32 dy = Cam[0].attn[1] - o->objgrp.worldmat[3][1];
+                f32 dz = Cam[0].attn[2] - o->objgrp.worldmat[3][2];
 
                 if (sqrtf(dx * dx + dy * dy + dz * dz) < 40.0) {
                     AudioTentacle(o->objgrp.worldmat[3]);
@@ -3166,7 +3166,7 @@ void ProcessItems(void) {
                 s32 sub = o->info->info.subtype;
 
                 if (sub == 0x2C) {
-                    f32 amt = 50.0 * gCurLevel->trap_damage;
+                    f32 amt = 50.0 * level_data->trap_damage;
 
                     pos.x = o->objgrp.coll_pos[0];
                     pos.y = o->objgrp.coll_pos[1];
@@ -3200,7 +3200,7 @@ void ProcessItems(void) {
             s32 mask = 0;
             s32 next = o->daction;
             s32 sub = o->info->info.subtype;
-            WorldObj *t;
+            worldobj *t;
             s32 fl;
 
             if (o->active & 0x400) {
@@ -3239,9 +3239,9 @@ void ProcessItems(void) {
                     s32 k;
 
                     for (k = 0; k < 4; k++) {
-                        if (gPlayers[k].state == 1 &&
-                            (gPlayers[k].floor_wobj == (WorldObj *)t ||
-                             (gPlayers[k].floor_wobj != NULL && gPlayers[k].floor_wobj->parent == (WorldObj *)t))) {
+                        if (players[k].state == 1 &&
+                            (players[k].floor_wobj == (worldobj *)t ||
+                             (players[k].floor_wobj != NULL && players[k].floor_wobj->parent == (worldobj *)t))) {
                             bits |= 1 << k;
                         }
                     }
@@ -3362,7 +3362,7 @@ void ProcessItems(void) {
         }
 
         case 12: {
-            WorldObj *t = o->data.rot.target;
+            worldobj *t = o->data.rot.target;
 
             if (o->info->info.subtype == 0) {
                 if (t != NULL) {
@@ -3426,21 +3426,21 @@ void ProcessItems(void) {
                     o->active |= 1;
                     w = (u8)o->data.exit.wave;
                     skip_wave = w + 3;
-                    SaveStage(i, k, gPlayers[k].pos, w);
+                    SaveStage(i, k, players[k].pos, w);
                     init_got_it();
                 }
             } else {
                 for (k = 0; k < 4; k++) {
-                    s32 st = gPlayers[k].state;
+                    s32 st = players[k].state;
 
-                    if (st == 1 || (u32)(gPlayers[k].state - 4) <= 1) {
+                    if (st == 1 || (u32)(players[k].state - 4) <= 1) {
                         bits |= 1 << k;
                     }
                 }
                 o->active |= 1;
                 o->active &= ~0x400;
                 for (k = 0; k < 4; k++) {
-                    if (gPlayers[k].state == 5) {
+                    if (players[k].state == 5) {
                         n++;
                     }
                 }
@@ -3458,7 +3458,7 @@ void ProcessItems(void) {
                     }
                     if (o->action == 4 && o->activetime <= 0) {
                         for (k = 0; k < 4; k++) {
-                            if (gPlayers[k].state == 4) {
+                            if (players[k].state == 4) {
                                 break;
                             }
                         }
@@ -3569,7 +3569,7 @@ void ProcessItems(void) {
         case 10:
             if (o->data.obsticle.flash > 1) {
                 if (o->data.obsticle.timer < 30) {
-                    MBTreeSetAltTex(o->objgrp.node, -2, gWorldInfo.whitetex, 0);
+                    MBTreeSetAltTex(o->objgrp.node, -2, WorldInfo.whitetex, 0);
                     MBTreeSetFlags(o->objgrp.node, 0x4000, 1);
                 } else {
                     MBTreeSetAltTex(o->objgrp.node, -1, 0, 0);
@@ -3584,7 +3584,7 @@ void ProcessItems(void) {
                     }
                 }
             } else if (o->data.obsticle.flash == 1) {
-                MBTreeSetAltTex(o->objgrp.node, -2, gWorldInfo.whitetex, 0);
+                MBTreeSetAltTex(o->objgrp.node, -2, WorldInfo.whitetex, 0);
                 MBTreeSetFlags(o->objgrp.node, 0x4000, 1);
                 o->data.obsticle.flash = 0;
                 o->data.obsticle.timer = 0;
@@ -3670,7 +3670,7 @@ void ProcessItems(void) {
                     o->objgrp.worldmat[3][1] += o->data.obsticle.vel[1] * SPF;
                     o->objgrp.worldmat[3][2] += o->data.obsticle.vel[2] * SPF;
                     UpdateObjWorldMat(&o->objgrp);
-                    if (o->objgrp.worldmat[3][1] < gWorldFloorMinY - 200.0) {
+                    if (o->objgrp.worldmat[3][1] < WldBtm - 200.0) {
                         RemoveItemGeo(o);
                     }
                 }
@@ -3714,7 +3714,7 @@ static inline void initEnt(s32 idx, f32 *dir, enemydata *sub, f32 (*m)[4]) {
     if (ent->type == 0x1E) {
         ent->sight = 1000.0f;
     } else if (sub->rad > 0.0) {
-        ent->sight = sub->rad * gCurLevel->ene_visrad;
+        ent->sight = sub->rad * level_data->ene_visrad;
     }
     if (sub->interval > 0) {
         if (sub->interval == 1) {
@@ -3760,21 +3760,21 @@ void (ProcessEnemyItem)(Item *item, Vec3f *ipos, Vec3f *idir) {
     if ((game_mode & 0x8000) && game_mode != 0x8006 && game_mode != 0x8003) {
         return;
     }
-    if (gEnemiesEnabled == 0) {
+    if (start_enemyinfo == 0) {
         return;
     }
     if (Options.gen_active == 0) {
         return;
     }
-    if (MBWorldSphereVisible3(item->objgrp.worldmat[3], 4.0f * item->visrad) == 0) {
+    if (MBWorldSphereVisible(item->objgrp.worldmat[3], 4.0f * item->visrad) == 0) {
         return;
     }
     if (item->data.enemy.etype == 0x1F && NumVirtualPlayers <= 1) {
         return;
     }
-    delta[0] = gCameras[0].attn[0] - item->objgrp.worldmat[3][0];
-    delta[1] = gCameras[0].attn[1] - item->objgrp.worldmat[3][1];
-    delta[2] = gCameras[0].attn[2] - item->objgrp.worldmat[3][2];
+    delta[0] = Cam[0].attn[0] - item->objgrp.worldmat[3][0];
+    delta[1] = Cam[0].attn[1] - item->objgrp.worldmat[3][1];
+    delta[2] = Cam[0].attn[2] - item->objgrp.worldmat[3][2];
     if (sqrtf(delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2]) > 50.0) {
         return;
     }
@@ -3815,7 +3815,7 @@ void (ProcessEnemyItem)(Item *item, Vec3f *ipos, Vec3f *idir) {
     if (obj != NULL) {
         freeItem(item);
         if (sub->rad > 0.0) {
-            obj->visrad = sub->rad * gCurLevel->ene_visrad;
+            obj->visrad = sub->rad * level_data->ene_visrad;
         }
         if (sub->pickup >= 0) {
             obj->gotitem = &Items[sub->pickup];
@@ -3844,7 +3844,7 @@ void ActivateSpecialTrigger(s32 id, s32 now) {
     s32 i;
     Item *item;
     Item *q;
-    WorldObj *act;
+    worldobj *act;
     struct worldanim *sub;
     s32 n;
     s32 j;
@@ -3926,7 +3926,7 @@ f32 (ItemObjectCol)(Item *item, f32 *startp, f32 *endp, f32 *colpos, f32 *coldir
         miny = endp[1] - rad;
         maxy = startp[1] + rad;
     }
-    NewColStamp(&gWorldInfo.checknum, 0);
+    NewColStamp(&WorldInfo.checknum, 0);
     MulBodyVecMat4(startp, TColFirstP, (f32 *)m);
     MulBodyVecMat4(endp, TColLastP, (f32 *)m);
     ylo = 64.0 * (m[5] * (miny - m[13]));
@@ -4592,13 +4592,13 @@ void (OpenChest)(Item *item, s32 *pp) {
 
     info = item->info;
     if (item->data.container.index >= 0) {
-        entry = &gWorldInfo.iteminfo[item->data.container.index];
+        entry = &WorldInfo.iteminfo[item->data.container.index];
     } else {
         return;
     }
     while (entry->type == -1) {
         item->data.container.index = (&entry->info.coltype)[RandItemIdxCopy(ItemIndexOf(item, Items), entry->info.subtype, 1)];
-        entry = &gWorldInfo.iteminfo[item->data.container.index];
+        entry = &WorldInfo.iteminfo[item->data.container.index];
     }
     if (info->info.subtype == 0x30 && entry->type == 1 && entry->info.subtype == 1) {
         flags = 0;
@@ -4609,7 +4609,7 @@ void (OpenChest)(Item *item, s32 *pp) {
             flags |= 0x800;
             flags |= info->info.mbflags;
             ((atree *)item->atree)->root = AtreeInit(rand_chest_gold_atree, item->atree, NULL, flags);
-            MBNodeSetParent(((atree *)item->atree)->root->obj, item->objgrp.node);
+            MBNodeSetParent(((atree *)item->atree)->root->node, item->objgrp.node);
         }
         item->info = chest_gold_info;
         item->data.powerup.value = entry->info.value;
@@ -4628,7 +4628,7 @@ void (OpenChest)(Item *item, s32 *pp) {
         switch (entry->info.subtype) {
         case 2:
             if (item->data.container.value > 1) {
-                entry = &gWorldInfo.iteminfo[FindInfoIndexCopy(1, 2, "KEYRING")];
+                entry = &WorldInfo.iteminfo[FindInfoIndexCopy(1, 2, "KEYRING")];
             }
             break;
         }
@@ -4672,7 +4672,7 @@ void (OpenChest)(Item *item, s32 *pp) {
     case 4:
         child->data.enemy.flags |= 1;
         if (child->data.enemy.etype == 0x1E && enemy_anim[0x1E] != 0) {
-            MBTreeSetFlags(((atree *)child->atree)->root->obj, 2, 0);
+            MBTreeSetFlags(((atree *)child->atree)->root->node, 2, 0);
             if (item->data.container.value != 0) {
                 child->data.enemy.strength = 2;
                 child->data.enemy.ai = enemy_logic_num[0x1E];
@@ -4718,7 +4718,7 @@ process_item:
         AudioPickupGold(pp->index, item->data.powerup.value);
         add_got_it(pp->index, it->subtype, item->data.powerup.value);
         pp->speak_kind = 1;
-        if (gCurWorldIdx == 12) {
+        if (CurWorld == 12) {
             if (PlayersGiveSecretCoin() != 0) {
                 s32 h = AudioSecretChar();
                 ScrollMessageBox(-1,
@@ -4737,9 +4737,9 @@ process_item:
         break;
     }
     case 2: {
-        if (pp->keys + item->data.powerup.value <= gItemBodyLoMax) {
+        if (pp->keys + item->data.powerup.value <= MaxKeysPerPlayer) {
             s8 op;
-            if (gNumType7Items != 0)
+            if (WorldHasGates != 0)
                 NewHelp(8, pp->index, (char*)pp->col_pos);
             else
                 NewHelp(2, pp->index, (char*)pp->col_pos);
@@ -4751,9 +4751,9 @@ process_item:
             add_got_it(pp->index, it->subtype, item->data.powerup.value);
             pp->speak_kind = 1;
             ret = 1;
-        } else if (pp->keys < gItemBodyLoMax) {
-            s32 room = gItemBodyLoMax - pp->keys;
-            if (gNumType7Items != 0)
+        } else if (pp->keys < MaxKeysPerPlayer) {
+            s32 room = MaxKeysPerPlayer - pp->keys;
+            if (WorldHasGates != 0)
                 NewHelp(8, pp->index, (char*)pp->col_pos);
             else
                 NewHelp(2, pp->index, (char*)pp->col_pos);
@@ -4771,10 +4771,10 @@ process_item:
         s32 j;
         s32 r;
         s8 op;
-        if (pp->numpotions < gItemBodyHiMax) {
+        if (pp->numpotions < MaxPotionsPerPlayer) {
             s32 prop = it->properties;
             for (j = 0; j < item->data.powerup.value; j++) {
-                if (pp->numpotions >= gItemBodyHiMax)
+                if (pp->numpotions >= MaxPotionsPerPlayer)
                     break;
                 pp->potion_type[pp->numpotions] = prop;
                 pp->numpotions++;
@@ -4968,8 +4968,8 @@ process_item:
         count = 0;
         mask = 0;
         for (i = 0; i < 4; i++) {
-            if (gPlayers[i].state != 0)
-                mask |= gPlayers[i].shards;
+            if (players[i].state != 0)
+                mask |= players[i].shards;
         }
         for (i = 0; i < 13; i++) {
             if (mask & (1 << i))
@@ -5159,7 +5159,7 @@ s32 PlayerItemCollision(Player *pp, Item *item) {
             } else {
                 damage_player(pp->index, damage, mode, flags, NULL);
             }
-            if (gCurWorldIdx == 3 && type == 1 && strcmp(cmd->info.desc, "FLAMEH") == 0) {
+            if (CurWorld == 3 && type == 1 && strcmp(cmd->info.desc, "FLAMEH") == 0) {
                 type = 6;
             }
             AudioDamageTile(center, type);
@@ -5215,7 +5215,7 @@ s32 PlayerItemCollision(Player *pp, Item *item) {
                 s32 found = 0;
                 s32 i = item->data.trigger.target->childidx;
                 while (i >= 0) {
-                    WorldObj *n = &gWorldInfo.wobjs[i];
+                    worldobj *n = &WorldInfo.wobjs[i];
                     if (n == pp->floor_wobj) {
                         found = 1;
                         break;
@@ -5242,7 +5242,7 @@ s32 PlayerItemCollision(Player *pp, Item *item) {
                 p->playermask |= 1 << pp->index;
             }
         }
-        if (gCurWorldIdx == 0xD) {
+        if (CurWorld == 0xD) {
             int kind = (u8)item->data.trigger.id;
 
             if (kind == 0xF0) {
@@ -5520,7 +5520,7 @@ static inline void SetAnim8005C1DC(Item *o, s32 h) {
         AtreeDelete((atree *)o->atree);
     }
     ((atree *)o->atree)->root = AtreeInit(h, o->atree, 0, 0x800);
-    MBNodeSetParent(((atree *)o->atree)->root->obj, o->objgrp.node);
+    MBNodeSetParent(((atree *)o->atree)->root->node, o->objgrp.node);
 }
 
 static inline void PlayAnim8005C1DC(Item *o, void *bank, char *name) {
@@ -5577,16 +5577,16 @@ static inline iteminfo *GetDef8005C1DC(s16 idx) {
     iteminfo *def = NULL;
 
     if (idx >= 0) {
-        def = &gWorldInfo.iteminfo[idx];
+        def = &WorldInfo.iteminfo[idx];
     }
     return def;
 }
 
 static inline s32 FindDef8005C1DC(char *name, s32 sub) {
-    iteminfo *d = gWorldInfo.iteminfo;
+    iteminfo *d = WorldInfo.iteminfo;
     s32 i;
 
-    for (i = 0; i < gWorldInfo.niteminfos; i++, d++) {
+    for (i = 0; i < WorldInfo.niteminfos; i++, d++) {
         iteminfodata *s = &d->info;
         if (strcmp(name, s->desc) == 0 && d->type == 1 && s->subtype == sub) {
             return i;
@@ -5631,11 +5631,11 @@ f32 (DamageItem)(Item *item, f32 damage, u32 dmgtype, s32 player) {
     s32 show;
 
     if (item->info->type == 3 && player >= 0) {
-        f32 t = gCurLevel->plevel;
+        f32 t = level_data->plevel;
 
         if (t > 0.0f) {
             f32 k = 1.0f;
-            s32 level = gPlayers[player].level;
+            s32 level = players[player].level;
             f32 lv = level;
 
             if (level < t) {
@@ -5771,7 +5771,7 @@ f32 (DamageItem)(Item *item, f32 damage, u32 dmgtype, s32 player) {
     }
     case 3: {
         s32 level;
-        s32 max = item->info->info.hitpoints * gCurLevel->gen_health;
+        s32 max = item->info->info.hitpoints * level_data->gen_health;
         s16 *pdc = &item->data.gen.etype;
 
         if (hp >= 0) {
@@ -5861,7 +5861,7 @@ f32 (DamageItem)(Item *item, f32 damage, u32 dmgtype, s32 player) {
                 break;
             case 0x2C:
                 if (broke) {
-                    f32 time = 30.0 * gCurLevel->trap_damage;
+                    f32 time = 30.0 * level_data->trap_damage;
 
                     item->active |= 1;
                     StartExplosion((u8 *)item->objgrp.worldmat, 0x18, time);
@@ -5876,7 +5876,7 @@ f32 (DamageItem)(Item *item, f32 damage, u32 dmgtype, s32 player) {
                 break;
             case 0x2D:
                 if (broke) {
-                    f32 time = 10.0 * gCurLevel->trap_damage;
+                    f32 time = 10.0 * level_data->trap_damage;
 
                     item->active |= 1;
                     StartExplosion((u8 *)item->objgrp.worldmat, 0x19, time);
@@ -5937,7 +5937,7 @@ static inline void SetAnim(Item *o, s32 h) {
         AtreeDelete((atree *)o->atree);
     }
     ((atree *)o->atree)->root = AtreeInit(h, o->atree, 0, 0x800);
-    MBNodeSetParent(((atree *)o->atree)->root->obj, o->objgrp.node);
+    MBNodeSetParent(((atree *)o->atree)->root->node, o->objgrp.node);
 }
 
 static inline void PlayAnim(Item *o, void *bank, char *name) {
@@ -5992,14 +5992,14 @@ static inline void RemoveObj(Item *o) {
 }
 
 static inline iteminfo *GetDef(s32 idx) {
-    return &gWorldInfo.iteminfo[idx];
+    return &WorldInfo.iteminfo[idx];
 }
 
 static inline s32 FindDef(char *name, s32 sub) {
-    iteminfo *d = gWorldInfo.iteminfo;
+    iteminfo *d = WorldInfo.iteminfo;
     s32 i;
 
-    for (i = 0; i < gWorldInfo.niteminfos; i++, d++) {
+    for (i = 0; i < WorldInfo.niteminfos; i++, d++) {
         iteminfodata *s = &d->info;
         if (strcmp(name, s->desc) == 0 && d->type == 1 && s->subtype == sub) {
             return i;
@@ -6257,13 +6257,13 @@ void HideExits(void) {
     s32 hi;
     s32 doit;
     s32 val;
-    WorldObj *res;
+    worldobj *res;
 
     for (i = 0; i < 14; i++) {
         waves[i] = 0;
     }
     for (j = 0; j < 4; j++) {
-        p = &gPlayers[j];
+        p = &players[j];
         if (p->state != 0) {
             for (i = 0; i < 14; i++) {
                 waves[i] |= PlayerWaves(p, i);
@@ -6497,7 +6497,7 @@ static inline void leafInfo(iteminfo *node, s32 *a, s32 *b, s32 *c, s32 *d, char
 
 /* a group node (type -1) keeps its child count in subtype and the child indices from +8 on */
 static inline iteminfo *getNodes(void) {
-    return gWorldInfo.iteminfo;
+    return WorldInfo.iteminfo;
 }
 
 static inline iteminfo *childNode(iteminfo *node, s32 i) {
@@ -6570,7 +6570,7 @@ void print_item_info(f32 *pos) {
     get_info_type(item->info, &type, &subtype, &id, &property, &desc);
     get_screen_pos(0, &x, &y, item->objgrp.worldmat[3]);
     if (type == 2 && (idx = item->data.container.index) >= 0) {
-        get_info_type(&gWorldInfo.iteminfo[idx], &type, &subtype, &id, &property, &desc);
+        get_info_type(&WorldInfo.iteminfo[idx], &type, &subtype, &id, &property, &desc);
     }
     if ((sx = x) <= 32 || sx >= 480 || (sy = y) < 0 || sy >= 384) {
         return;

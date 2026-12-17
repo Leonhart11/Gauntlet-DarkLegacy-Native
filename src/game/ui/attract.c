@@ -439,10 +439,10 @@ void init_titlescreen(void) {
     } else {
         new_attract_mode(0x8009, -3);
     }
-    gLastRealmLevel = 0;
-    gLastRealmWorld = 0xD;
-    gLevelBeatenWorld = -1;
-    gLevelBeatenLevel = -1;
+    LastLevelPlayed = 0;
+    LastWorldPlayed = 0xD;
+    LastFinishedWorld = -1;
+    LastFinishedLevel = -1;
     TowerCounter = 0;
     WelcomeFlag = 0;
     InitCamera(1);
@@ -548,7 +548,7 @@ s32 scroll_credits(void) {
     for (i = 0; i < 0x28; i++) {
         if (y < 0) break;
         if (y < 0x180) {
-            p = DrawTextKeepScale(0x20, 0x17F - y, 0xD, 0xFFFFFF, 0.833f, credit_text2[i]);
+            p = DrawTextScaled(0x20, 0x17F - y, 0xD, 0xFFFFFF, 0.833f, credit_text2[i]);
             if (p != NULL) {
                 d = 0x180 - y;
                 if (d < 0x10) {
@@ -565,7 +565,7 @@ s32 scroll_credits(void) {
     for (i = 0; i < 0xA; i++) {
         if (y < 0) break;
         if (y < 0x180) {
-            p = DrawTextKeepScale(0x20, 0x17F - y, 0xD, 0xFFFFFF, 0.833f, credit_text3[i]);
+            p = DrawTextScaled(0x20, 0x17F - y, 0xD, 0xFFFFFF, 0.833f, credit_text3[i]);
             if (p != NULL) {
                 d = 0x180 - y;
                 if (d < 0x10) {
@@ -939,7 +939,7 @@ s32 init_attract_mode(s32 mode) {
         case 0x8003:
         case 0x8006:
         case 0x8008:
-            if (gSoftResetPending != 0 || attract_wave < 0) {
+            if (RestartReq != 0 || attract_wave < 0) {
                 attract_wave = Options.startwave;
             } else if (!(AuxLevels & 0x80)) {
                 attract_wave = NextAttractWave(attract_wave);
@@ -1079,7 +1079,7 @@ void new_attract_mode(s32 new_mode, s32 wave) {
     timer3 = 0;
     text_clear();
     InitErrors(2, -1);
-    GameDataInit(wave, 0, preload_model);
+    ResetModels(wave, 0, preload_model);
     loading_model = -1;
     loading_wave = -1;
     preload_wave = -1;

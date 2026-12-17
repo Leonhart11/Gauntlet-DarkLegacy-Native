@@ -324,7 +324,7 @@ void DoHelp(void) {
     }
     n = 0;
     for (i = 0; i < 4; i++) {
-        state = gPlayers[i].state;
+        state = players[i].state;
         if (state == 1) {
             break;
         }
@@ -464,7 +464,7 @@ int NewHelp(int num, int pnum, void *pos) {
     help_color = text_colors[col];
     help_player = pnum;
     help_num = num;
-    help_lv = gPlayers[pnum].level;
+    help_lv = players[pnum].level;
     help_flag = 1;
     write_text();
     help_time = lines * 0x3C + 0x1E;
@@ -474,14 +474,14 @@ int NewHelp(int num, int pnum, void *pos) {
     case 2:
         if (pnum < 0) { lo = 0; hi = 3; } else { lo = pnum; hi = pnum; }
         for (i = lo; i <= hi; i++) {
-            Player *p = &gPlayers[i];
+            Player *p = &players[i];
             if (p->state != 0) p->save.help_disp[num] |= 0x11;
         }
         break;
     case 3:
     default:
         for (i = 0; i < 4; i++) {
-            Player *p = &gPlayers[i];
+            Player *p = &players[i];
             if (p->state != 0) p->save.help_disp[num] |= 0x11;
         }
         break;
@@ -498,7 +498,7 @@ int NewHelp(int num, int pnum, void *pos) {
     if (mode != 0) {
         if (num == 0x65 && help_lv >= 10) {
             if (help_lv >= 0x63) AudioExp(pnum, 0, 0x63);
-            else AudioExp(pnum, gPlayers[pnum].character, help_lv);
+            else AudioExp(pnum, players[pnum].character, help_lv);
         } else {
             AudioHelp(pnum, mode, -1);
         }
@@ -543,8 +543,8 @@ void write_text(void)
 
     desc = &helptab[help_num];
     centerY = help_y | 0x1000;
-    playerClass = gPlayers[help_player].character;
-    alttype = gPlayers[help_player].class_id;
+    playerClass = players[help_player].character;
+    alttype = players[help_player].class_id;
 
     if (((game_mode & MODE_GROUP_ATTRACT) == 0 || exit_attract == 0) && desc->msg >= 0) {
         oldflags = MBSetFontFlags(0x02000000);
@@ -608,7 +608,7 @@ void write_text(void)
             txp = GetStringText(3, playerClass, 0);
             lineHeight = StringTextHeight(desc->msg, 0, 2, 1.0f) + 2;
             lineHeight >>= 1;
-            if ((gPlayers[help_player].flags & 0x400) != 0 &&
+            if ((players[help_player].flags & 0x400) != 0 &&
                 help_num != 0x5D) {
                 DrawStringText(-help_x, centerY - lineHeight, -1,
                                help_color, 4, 0);
@@ -663,7 +663,7 @@ int msg_width(int pnum, int num) {
 
     max = StringTextWidth(helptab[num].msg, helptab[num].idx, 1.0f);
     if (num == 0x32 || num == 0x59 || num == 0x5D) {
-        name1 = StringTextWidth(3, gPlayers[help_player].character, 1.0f);
+        name1 = StringTextWidth(3, players[help_player].character, 1.0f);
         name2 = StringTextWidth(2, help_player, 1.0f);
         w = name1 + 12;
         w = name2 + w;
@@ -675,7 +675,7 @@ int msg_width(int pnum, int num) {
         }
     } else if (num == 0x65) {
         if (language == 1) {
-            id2 = gPlayers[help_player].character;
+            id2 = players[help_player].character;
             w1 = StringTextWidth(2, help_player, 1.0f);
             w2 = StringTextWidth(3, id2, 1.0f);
             total = w1 + 10 + w2 + 10 + StringTextWidth(0x18, 1, 1.0f);
@@ -699,7 +699,7 @@ int help_displayed(int num, int pidx) {
         end = pidx;
     }
     for (; pidx <= end; pidx++) {
-        p = &gPlayers[pidx];
+        p = &players[pidx];
         if (p->state != 0) {
             u8 v = p->save.help_disp[num];
             if (v != 0) {

@@ -10,7 +10,7 @@ extern "C" {
 
 /* Boss state, spew items and the boss health meter (BOSS.OBJ). */
 extern Critter *BossCritInst;
-extern s32 gBossType;
+extern s32 BossType;
 extern s32 BossActive;
 extern s32 BossIsDying;
 extern s32 BossIsDead;

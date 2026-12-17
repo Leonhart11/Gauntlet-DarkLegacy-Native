@@ -462,7 +462,7 @@ enemy_action_type DoEnemyAction(Enemy *ep) {
     if (res != 0) {
         secs = time = 0.0f;
         if (action >= 24 && action <= 26) {
-            time = ep->idle_time * gCurLevel->ene_mrate + ep->idle_frac;
+            time = ep->idle_time * level_data->ene_mrate + ep->idle_frac;
         }
         if (time > 0.0) {
             while (time > 1.0) {

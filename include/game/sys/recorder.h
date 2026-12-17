@@ -18,8 +18,8 @@ extern f32 VertOffsetbak;
 extern s32 posbak_idx;
 extern s32 numwobjbak;
 extern s32 numitembak;
-extern s32 gSelMenuResetA;
-extern s32 gSelMenuResetB;
+extern s32 CurDemoIdx;
+extern s32 NumDemos;
 extern s32 recorded_wave;
 extern s32 secret_leader[2];
 

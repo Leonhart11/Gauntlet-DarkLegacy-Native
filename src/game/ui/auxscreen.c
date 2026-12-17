@@ -133,11 +133,11 @@ static inline void freeHandle(void **p) {
 }
 
 static inline MapPos *GetMapPos(s32 i) {
-    return gCurLevel->mapdata != NULL ? &((MapPosList *)gCurLevel->mapdata)->pos[i] : NULL;
+    return level_data->mapdata != NULL ? &((MapPosList *)level_data->mapdata)->pos[i] : NULL;
 }
 
 static inline MapPos *GetStartPos(void) {
-    MapPosList *list = (MapPosList *)gCurLevel->mapdata;
+    MapPosList *list = (MapPosList *)level_data->mapdata;
     MapPos *ret = list != NULL ? &list->start : NULL;
     return ret;
 }
@@ -198,13 +198,13 @@ void DoGoodWizard(void) {
     mask2 = 0;
     mask = 0;
     for (i = 0; i < 4; i++) {
-        if (gPlayers[i].state == 1) {
-            mask |= gPlayers[i].save.stuff[gPlayers[i].character].rune_stones2;
-            mask2 |= gPlayers[i].save.stuff[gPlayers[i].character].rune_stones;
+        if (players[i].state == 1) {
+            mask |= players[i].save.stuff[players[i].character].rune_stones2;
+            mask2 |= players[i].save.stuff[players[i].character].rune_stones;
         }
     }
-    bits = GetBossRunes(gCurWorldIdx);
-    c = GetBossNumRunes(gCurWorldIdx);
+    bits = GetBossRunes(CurWorld);
+    c = GetBossNumRunes(CurWorld);
     if (bits == (bits & mask)) {
         if (c > 1) {
             rank = 3;
@@ -219,7 +219,7 @@ void DoGoodWizard(void) {
 
     switch (GoodWizard) {
     case 1:
-        if (gBossType == 0x2A || gBossType == 0x2C) {
+        if (BossType == 0x2A || BossType == 0x2C) {
             good_wiz_timer = 10.0 + Time;
         } else {
             good_wiz_timer = 5.0 + Time;
@@ -234,9 +234,9 @@ void DoGoodWizard(void) {
         menu->wiz.tree.root = AtreeInit(AtreeMatch((atreelist *)item_anim2, "WIZARD", 1), &menu->wiz.tree, 0, 0x881880);
         menu->wiz.tree.animinfo.repeat = 1;
         *(obj = &menu->wiz.node) = (void *)MBNewNode(SfxParentNode, unitmat, 1);
-        MBNodeSetParent((mbnode *)menu->wiz.tree.root->obj, (mbnode *)menu->wiz.node);
+        MBNodeSetParent((mbnode *)menu->wiz.tree.root->node, (mbnode *)menu->wiz.node);
         menu->wiz.flags = 0;
-        if (gBossType == 0x2A || gBossType == 0x2B) {
+        if (BossType == 0x2A || BossType == 0x2B) {
             tpos[0] = 0.0f;
             tpos[1] = -12.0f;
             tpos[2] = 6.0f;
@@ -255,14 +255,14 @@ void DoGoodWizard(void) {
         menu->wiz.coll_pos[0] = menu->wiz.attn_pos[0];
         menu->wiz.coll_pos[1] = menu->wiz.attn_pos[1];
         menu->wiz.coll_pos[2] = menu->wiz.attn_pos[2];
-        if (gBossType < 0x2A) {
+        if (BossType < 0x2A) {
             add_target(menu->wiz.worldmat);
         }
         good_wiz_yaw = 0.0f;
-        good_wiz_plyr_attn = gCurWorldIdx % 4;
+        good_wiz_plyr_attn = CurWorld % 4;
         calc_good_wiz_attn(1, 1);
         all_rune_stones = 0;
-        if (gBossType == 0x2A) {
+        if (BossType == 0x2A) {
             all_rune_stones = hide_rune_stones(menu->captionTail);
         }
         good_wiz_alpha = 0xFF;
@@ -274,24 +274,24 @@ void DoGoodWizard(void) {
         if (good_wiz_alpha < 0) {
             good_wiz_alpha = 0;
         }
-        MBTreeSetAlpha(menu->wiz.tree.root->obj, good_wiz_alpha, 1);
+        MBTreeSetAlpha(menu->wiz.tree.root->node, good_wiz_alpha, 1);
         AnimateATree(&menu->wiz.tree, 0, 0);
         calc_good_wiz_attn(0, 0);
         if (good_wiz_alpha != 0) {
             break;
         }
         NextPage();
-        if (gBossType >= 0x2A) {
-            AudioGoodWizard(gBossType, all_rune_stones);
+        if (BossType >= 0x2A) {
+            AudioGoodWizard(BossType, all_rune_stones);
         } else {
-            AudioGoodWizard(gBossType, 0);
+            AudioGoodWizard(BossType, 0);
         }
     case 5:
         line = good_wiz_speech_idx;
         good_wiz_speech_frame += vb_elapsed;
         if (line >= 0) {
             time = good_wiz_speech_frame >> 1;
-            switch (gBossType) {
+            switch (BossType) {
             case 0x23:
                 id = 0x93;
                 break;
@@ -350,8 +350,8 @@ void DoGoodWizard(void) {
             }
         } else if (Time >= good_wiz_timer) {
             NextPage();
-            if (gBossType < 0x2A) {
-                AudioGoodWizard(gBossType, rank + 1);
+            if (BossType < 0x2A) {
+                AudioGoodWizard(BossType, rank + 1);
             }
         }
         AnimateATree(&menu->wiz.tree, 0, 0);
@@ -362,7 +362,7 @@ void DoGoodWizard(void) {
         good_wiz_speech_frame += vb_elapsed;
         if (line >= 0) {
             time = good_wiz_speech_frame >> 1;
-            id = GoodWizSpeechRank(gBossType, rank);
+            id = GoodWizSpeechRank(BossType, rank);
             if (id >= 0) {
                 r = CaptionText(-1, id, line, time, 0x10);
                 if (r > 0) {
@@ -384,7 +384,7 @@ void DoGoodWizard(void) {
             }
         } else if (Time >= good_wiz_timer) {
             NextPage();
-            time = gBossType;
+            time = BossType;
             if (time < 0x2A) {
                 id = 5;
                 if ((mask2 & 0x3FE) == 0x3FE && mask == 0xFFF) {
@@ -428,8 +428,8 @@ void DoGoodWizard(void) {
         calc_good_wiz_attn(0, 0);
         if (auto_exit_timer <= EXIT_SKIN_TIME) {
             for (i = 0; i < 4; i++) {
-                if (gPlayers[i].state == 1) {
-                    SetSkinFX(&gPlayers[i].skinfx, TextureExit, 10, 1, 0.5f);
+                if (players[i].state == 1) {
+                    SetSkinFX(&players[i].skinfx, TextureExit, 10, 1, 0.5f);
                 }
             }
             GoodWizard++;
@@ -463,7 +463,7 @@ s32 hide_rune_stones(void *atree) {
     result = 1;
     mask = 0;
     for (i = 0; i < 4; i++) {
-        p = &gPlayers[i];
+        p = &players[i];
         if (p->state == 1) {
             mask |= p->save.stuff[p->character].rune_stones2;
         }
@@ -487,12 +487,12 @@ void calc_good_wiz_attn(s32 init, s32 newattn) {
     f32 d[3];
     Player *p;
 
-    if (newattn != 0 || good_wiz_plyr_attn < 0 || gPlayers[good_wiz_plyr_attn].state != 1) {
+    if (newattn != 0 || good_wiz_plyr_attn < 0 || players[good_wiz_plyr_attn].state != 1) {
         for (i = 0; i < 4; i++) {
             if (++good_wiz_plyr_attn >= 4) {
                 good_wiz_plyr_attn = 0;
             }
-            if (gPlayers[good_wiz_plyr_attn].state == 1) {
+            if (players[good_wiz_plyr_attn].state == 1) {
                 break;
             }
         }
@@ -500,7 +500,7 @@ void calc_good_wiz_attn(s32 init, s32 newattn) {
             return;
         }
     }
-    p = gPlayers;
+    p = players;
     p += good_wiz_plyr_attn;
     d[0] = p->pos[0] - gGoodWiz.worldmat[12];
     d[1] = p->pos[1] - gGoodWiz.worldmat[13];
@@ -531,12 +531,12 @@ void calc_wizard_pos(f32 *pos) {
     pos[1] = BossStartPos[1];
     pos[2] = BossStartPos[2];
     for (i = 0; i < 4; i++) {
-        if (gPlayers[i].state == 1 || gPlayers[i].state == 8) {
-            pos[0] += gPlayers[i].pos[0];
-            pos[1] += gPlayers[i].pos[1];
-            pos[2] += gPlayers[i].pos[2];
+        if (players[i].state == 1 || players[i].state == 8) {
+            pos[0] += players[i].pos[0];
+            pos[1] += players[i].pos[1];
+            pos[2] += players[i].pos[2];
             if (1.0 == count) {
-                pos[1] = 2.0 * gPlayers[i].pos[1];
+                pos[1] = 2.0 * players[i].pos[1];
             }
             count += 1.0;
         }
@@ -583,8 +583,8 @@ s32 init_gamemovie(s32 flag) {
             PlayVQMovie("garm");
             movieactive = 0;
             movietype = 2;
-        } else if (gCurLevel->movie[0] != 0) {
-            PlayVQMovie(gCurLevel->movie);
+        } else if (level_data->movie[0] != 0) {
+            PlayVQMovie(level_data->movie);
             movieactive = 0;
         }
     }
@@ -704,7 +704,7 @@ s32 CaptionTextSub(char *text, s32 font, s32 iframe, s32 y, f32 scale)
         tempbuf[n] = 0;
         if (n > 0)
         {
-          DrawTextKeepScale(0x100 - (FontStringWidth(tempbuf, font, scale) >> 1), y, font | 0x100, 0xFFFFFF, scale, tempbuf);
+          DrawTextScaled(0x100 - (FontStringWidth(tempbuf, font, scale) >> 1), y, font | 0x100, 0xFFFFFF, scale, tempbuf);
         }
         y = y + dy;
         start = q;
@@ -742,7 +742,7 @@ s32 CaptionTextSub(char *text, s32 font, s32 iframe, s32 y, f32 scale)
     {
       *nl = 0;
     }
-    DrawTextKeepScale(0x100 - (FontStringWidth(start, font, scale) >> 1), y, font | 0x100, 0xFFFFFF, scale, tempbuf);
+    DrawTextScaled(0x100 - (FontStringWidth(start, font, scale) >> 1), y, font | 0x100, 0xFFFFFF, scale, tempbuf);
   }
   return done;
 }
@@ -778,7 +778,7 @@ s32 do_mapscreen(s32 comeback) {
         }
         break;
     case 3:
-        AudioLoadStage((char *)gCurLevel->audio, 1);
+        AudioLoadStage((char *)level_data->audio, 1);
         maploaddone++;
         break;
     case 4:
@@ -791,7 +791,7 @@ s32 do_mapscreen(s32 comeback) {
         break;
     }
     maptime += vb_elapsed;
-    if (comeback == 0 && gCurLevel->mapdata != NULL) {
+    if (comeback == 0 && level_data->mapdata != NULL) {
         for (i = 0; i < 8; i++) {
             pos = GetMapPos(i);
             if (pos == NULL || pos->x < 0.0f) {
@@ -802,7 +802,7 @@ s32 do_mapscreen(s32 comeback) {
                 if (maptime <= i * 30) {
                     break;
                 }
-                sprintf(tbuf, "dash_%s_%d", gCurLevel->name, i + 1);
+                sprintf(tbuf, "dash_%s_%d", level_data->name, i + 1);
                 tex = MBOX_FindTexture_Sub(tbuf, 0, mapmodel, mapmodel, 1);
                 map_dash_blit[i] = MBCreateBlit(0, tex, pos->x, pos->y, -1, -1);
                 MBBlitSetZ(map_dash_blit[i], 64060.0f);
@@ -864,19 +864,19 @@ s32 init_mapscreen(s32 time, s32 comeback) {
     next_world();
     id = game_wave;
     game_mode = 0x400F;
-    GameDataInit(-2, 1, -1);
+    ResetModels(-2, 1, -1);
     for (i = 0; i < 4; i++) {
         setup_player_display(i);
     }
     ret = LoadGauntWorldStart(id);
-    if (comeback == 0 && gCurLevel->mapdata != NULL) {
-        sprintf(tbuf, "maps/level%s", gCurLevel->name);
+    if (comeback == 0 && level_data->mapdata != NULL) {
+        sprintf(tbuf, "maps/level%s", level_data->name);
         mapmodel = LoadModel(tbuf, 0, 0, -1);
         for (i = 0; i < 4; i++) {
-            sprintf(tbuf, "map_%s_%02d", gCurLevel->name, i);
+            sprintf(tbuf, "map_%s_%02d", level_data->name, i);
             mapblit[i] = MBOX_NewBlit(tbuf, screenblitxy[i].x, screenblitxy[i].y);
             MBBlitSetZ(mapblit[i], 64100.0f);
-            sprintf(tbuf, "ldmap_%s_%02d", gCurLevel->name, i);
+            sprintf(tbuf, "ldmap_%s_%02d", level_data->name, i);
             mapblit2[i] = MBOX_NewBlit(tbuf, screenblitxy[i].x, screenblitxy[i].y);
             MBBlitSetZ(mapblit2[i], 63950.0f);
             MBBlitSetAlpha(mapblit2[i], 0xFF);
@@ -901,7 +901,7 @@ s32 init_mapscreen(s32 time, s32 comeback) {
     map2_alpha = 0;
     pos = GetStartPos();
     if (comeback == 0 && pos != NULL && pos->x >= 0.0f) {
-        sprintf(tbuf, "map_%s", gCurLevel->name);
+        sprintf(tbuf, "map_%s", level_data->name);
         strcat(tbuf, "glow");
         map_glow_blit = MBOX_NewBlit(tbuf, pos->x, pos->y);
         if ((void *)map_glow_blit != NULL) {

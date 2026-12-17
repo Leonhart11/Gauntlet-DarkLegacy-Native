@@ -51,7 +51,7 @@ void WorldDynCollide(int mask, int nocol, f32 dstartx, f32 dendx, f32 dstartz, f
     s32 x, z;
     GRID_DYN_ENTRY* e;
     DYNOBJ* d;
-    WorldObj* o;
+    worldobj* o;
     s32 side;
     s32 head;
     s32 ret;
@@ -60,8 +60,8 @@ void WorldDynCollide(int mask, int nocol, f32 dstartx, f32 dendx, f32 dstartz, f
     if (ObjCheckNum > 64000)
         ObjCheckNum = 1;
 
-    x = (s32)((dstartx - gWorldInfo.worldmin[0]) * dyngrid_invwidth);
-    z = (s32)((dstartz - gWorldInfo.worldmin[2]) * dyngrid_invwidth);
+    x = (s32)((dstartx - WorldInfo.worldmin[0]) * dyngrid_invwidth);
+    z = (s32)((dstartz - WorldInfo.worldmin[2]) * dyngrid_invwidth);
     /* only the X clamp through the inline: both inlined makes the frame 8
      * bytes too big, neither 8 bytes too small */
     x = DynClampX(x);
@@ -74,7 +74,7 @@ void WorldDynCollide(int mask, int nocol, f32 dstartx, f32 dendx, f32 dstartz, f
             d = &dynobj_list[e->dynobj_idx];
             if (d->visited != ObjCheckNum) {
                 d->visited = ObjCheckNum;
-                o = &gWorldInfo.wobjs[d->wobjidx];
+                o = &WorldInfo.wobjs[d->wobjidx];
                 side = o->nocol;
                 if (o->parent)
                     side |= o->parent->nocol;
@@ -104,7 +104,7 @@ exit:
  * descriptive name. */
 static inline s32 DynRowOf(f32 v)
 {
-    return (s32)((v - gWorldInfo.worldmin[2]) * dyngrid_invwidth);
+    return (s32)((v - WorldInfo.worldmin[2]) * dyngrid_invwidth);
 }
 
 /* DDA step: advance (*gridx,*gridz) to the next grid cell the swept segment
@@ -136,7 +136,7 @@ s32 NextDynGrid(s32* gridx, s32* gridz, f32 dx, f32 dz, f32 slope, f32 rad,
             forward = 0;
             z--;
         }
-        xedge = (f32)(x + 1) * dyngrid_width + gWorldInfo.worldmin[0];
+        xedge = (f32)(x + 1) * dyngrid_width + WorldInfo.worldmin[0];
     } else {
         if (slope >= 0.0) {
             step = rad;
@@ -147,7 +147,7 @@ s32 NextDynGrid(s32* gridx, s32* gridz, f32 dx, f32 dz, f32 slope, f32 rad,
             forward = 0;
             z--;
         }
-        xedge = (f32)(x + 1) * dyngrid_width + gWorldInfo.worldmin[0];
+        xedge = (f32)(x + 1) * dyngrid_width + WorldInfo.worldmin[0];
         dz = slope * (xedge - (f32)dstartx);
     }
 
@@ -192,7 +192,7 @@ s32 NextDynGrid(s32* gridx, s32* gridz, f32 dx, f32 dz, f32 slope, f32 rad,
         xedge = (f32)dendz;
     }
 
-    z = (s32)((xedge - gWorldInfo.worldmin[2]) * dyngrid_invwidth);
+    z = (s32)((xedge - WorldInfo.worldmin[2]) * dyngrid_invwidth);
     if (z >= num_dyngridz || z < 0)
         return 0;
 
@@ -204,7 +204,7 @@ s32 NextDynGrid(s32* gridx, s32* gridz, f32 dx, f32 dz, f32 slope, f32 rad,
 }
 
 /* Inlined into CreateDynobjGrid; no Xbox PDB symbol, descriptive name. */
-static inline f32* DynObjPos(WorldObj* o, DYNOBJ* d)
+static inline f32* DynObjPos(worldobj* o, DYNOBJ* d)
 {
     f32* p;
 
@@ -224,7 +224,7 @@ void CreateDynobjGrid(void)
     s32 i;
     s32 cx, cz;
     s32 minGx, maxGx, zlo, zhi;
-    WorldObj* o;
+    worldobj* o;
     DYNOBJ* d;
     f32* p;
 
@@ -234,15 +234,15 @@ void CreateDynobjGrid(void)
 
     for (i = 0; i < dynobj_count; i++) {
         d = &dynobj_list[i];
-        o = &gWorldInfo.wobjs[d->wobjidx];
+        o = &WorldInfo.wobjs[d->wobjidx];
         if (o->flags & 0x01000000)
             GetWorldMat(o->nodeptr, &d->mat[0][0], 0);
         d->visited = 0;
         p = DynObjPos(o, d);
-        minGx = (s32)((p[0] - o->rad - gWorldInfo.worldmin[0]) * dyngrid_invwidth);
-        maxGx = (s32)((p[0] + o->rad - gWorldInfo.worldmin[0]) * dyngrid_invwidth);
-        zlo = (s32)((p[2] - o->rad - gWorldInfo.worldmin[2]) * dyngrid_invwidth);
-        zhi = (s32)((p[2] + o->rad - gWorldInfo.worldmin[2]) * dyngrid_invwidth);
+        minGx = (s32)((p[0] - o->rad - WorldInfo.worldmin[0]) * dyngrid_invwidth);
+        maxGx = (s32)((p[0] + o->rad - WorldInfo.worldmin[0]) * dyngrid_invwidth);
+        zlo = (s32)((p[2] - o->rad - WorldInfo.worldmin[2]) * dyngrid_invwidth);
+        zhi = (s32)((p[2] + o->rad - WorldInfo.worldmin[2]) * dyngrid_invwidth);
         /* The clamp inlines' parameter slots make lower X's fctiwz result
          * be stored twice (stfd at +0x10C and +0x120). */
         minGx = DynClampX(minGx);
@@ -277,7 +277,7 @@ void CreateDynobjGrid(void)
  * allocation into InitDynobjList builds the same, and the Xbox sizes
  * (InitDynobjGrid 0xAD, InitDynobjList 0x1AD) say the list function did more
  * than this loop. */
-static inline s32 CalcMaxObjSize(WorldObj* wobj, f32 gridHeight, f32 gridWidth)
+static inline s32 CalcMaxObjSize(worldobj* wobj, f32 gridHeight, f32 gridWidth)
 {
     s32 nx = (s32)(2.0 * wobj->rad / gridWidth) + 2;
     s32 nz = (s32)(2.0 * wobj->rad / gridHeight) + 2;
@@ -294,15 +294,15 @@ static inline s32 InitDynobjList(void)
     s32 ofs;
     s16 objidx;
 
-    hdr = *(u32*)gWorldInfo.grid;
+    hdr = *(u32*)WorldInfo.grid;
     count = hdr >> 22;
     ofs = hdr & 0x3FFFFF;
     total = 0;
     for (i = total; i < count; i++) {
-        objidx = *(s16*)(gWorldInfo.gridobjlist + ofs);
+        objidx = *(s16*)(WorldInfo.gridobjlist + ofs);
         ofs += 2;
         dynobj_list[i].wobjidx = objidx;
-        total += CalcMaxObjSize(&gWorldInfo.wobjs[objidx], dyngrid_width, dyngrid_width);
+        total += CalcMaxObjSize(&WorldInfo.wobjs[objidx], dyngrid_width, dyngrid_width);
     }
     return total;
 }
@@ -314,12 +314,12 @@ void InitDynobjGrid(void)
     s32 total;
     u8 unused[8];
 
-    num_dyngridx = (s32)((gWorldInfo.worldmax[0] - gWorldInfo.worldmin[0]) / dyngrid_width) + 1;
-    num_dyngridz = (s32)((gWorldInfo.worldmax[2] - gWorldInfo.worldmin[2]) / dyngrid_width) + 1;
+    num_dyngridx = (s32)((WorldInfo.worldmax[0] - WorldInfo.worldmin[0]) / dyngrid_width) + 1;
+    num_dyngridz = (s32)((WorldInfo.worldmax[2] - WorldInfo.worldmin[2]) / dyngrid_width) + 1;
     dyngridsize = num_dyngridx * num_dyngridz;
     dyngrid = (u16*)AllocMem(dyngridsize * 2);
 
-    dynobj_count = *(u32*)gWorldInfo.grid >> 22;
+    dynobj_count = *(u32*)WorldInfo.grid >> 22;
     dynobj_list = (DYNOBJ*)AllocMem(dynobj_count * 68);
 
     total = InitDynobjList();

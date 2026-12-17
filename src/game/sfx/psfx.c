@@ -928,7 +928,7 @@ void *memcpy(void *dst, const void *src, unsigned long n);
 static inline void initEmitters(s32 player) {
     PlyrData *hdr = (PlyrData *) PlayerData[player];
 
-    PlayerSfxInitData(&gPlayers[player], (PlyrSfx *) hdr->sfx, *(s16 *) hdr, (void *) PlayerModelData[player].sfx_buf);
+    PlayerSfxInitData(&players[player], (PlyrSfx *) hdr->sfx, *(s16 *) hdr, (void *) PlayerModelData[player].sfx_buf);
     ((PlyrData *) PlayerData[player])->initflag = 1;
 }
 
@@ -963,7 +963,7 @@ void LoadPlyrData(s32 index, s32 alttype, s32 doresolve) {
     if (index < 0 || alttype < 0) {
         return;
     }
-    if (alttype != plyr_data_type[index] || (gPlayers[index].state != 0 && doresolve != 0)) {
+    if (alttype != plyr_data_type[index] || (players[index].state != 0 && doresolve != 0)) {
         if ((AuxLevels & 0x10) && LoadGauntWorldDone(0, -1) != 0) {
             mode = 2;
         } else {

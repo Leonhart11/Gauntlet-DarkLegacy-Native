@@ -901,7 +901,7 @@ s32 AnimMenu(void)
       {
         DoPrintErrors = old;
       }
-      MBNodeSetParent((mbnode *)work->anim.root->obj, (mbnode *)objnode);
+      MBNodeSetParent((mbnode *)work->anim.root->node, (mbnode *)objnode);
     }
     else
     {
@@ -937,7 +937,7 @@ s32 AnimMenu(void)
     {
       AnimateATreeFrame(&work->anim, animseqidx, atree_frame, 2);
     }
-    MBTreeSetAmbientAdd((mbnode *)work->anim.root->obj, 255.0 * ambient_add, 1);
+    MBTreeSetAmbientAdd((mbnode *)work->anim.root->node, 255.0 * ambient_add, 1);
     if (list != ((void *) 0))
     {
       DoTexMods(list);

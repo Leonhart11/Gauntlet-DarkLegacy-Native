@@ -29,10 +29,10 @@ void InitLighting(s32 inworld)
 {
     MBInitLights();
     if (inworld != 0) {
-        Ambient = gCurLevel->ambient;
-        MBAddLight(gCurLevel->lightdir,
-                   gCurLevel->lightcolor_fp,
-                   gCurLevel->lightinten);
+        Ambient = level_data->ambient;
+        MBAddLight(level_data->lightdir,
+                   level_data->lightcolor_fp,
+                   level_data->lightinten);
     } else {
         Ambient = sOne;
     }
@@ -60,7 +60,7 @@ void DoLighting(s32 init)
     f64 lit;
 
     MBPosLightDeleteAll();
-    if (gCurLevel != NULL && (gCurLevel->flags & 8)) {
+    if (level_data != NULL && (level_data->flags & 8)) {
         AmbientSpecialCurValue = sNegativeOne;
         AmbientSpecialValue = sNegativeOne;
     } else {

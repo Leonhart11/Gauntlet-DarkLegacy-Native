@@ -76,7 +76,7 @@ void C_MTXOrtho(void *, f32, f32, f32, f32, f32, f32);
 void AIInit(s32);
 s32 DVDOpen(void *, void *);
 s64 OSGetTime(void);
-void main_init(void);
+void InitDolphinHardware(void);
 void test_movies(void);
 
 typedef struct GXColor {
@@ -118,7 +118,9 @@ static const GXColor sBootKColor = {0, 0, 0, 2};
 u8 gDvdScratchFileInfo[0x3C];
 u8 orthoProjMtx[0x40];
 f32 gScreenData[7];
-void main_init(void) {
+/* GC-only hardware init (DEMOInit, DVD, GX, AR/AX); no PS2 or Xbox counterpart.
+ * PS2 main_init is the next stage, main_init below. */
+void InitDolphinHardware(void) {
     u8 mtx[0x30];
     GXColor clear;
     GXColor amb;
@@ -217,7 +219,7 @@ void main(void) {
     char work[16];
     s32* heap;
 
-    main_init();
+    InitDolphinHardware();
     mbInitControlPads();
     padInit();
     sysSetResetCallback(main_report_cb);
@@ -225,7 +227,7 @@ void main(void) {
     pbPulseTime();
     bp_error_rgb = 0xFF;
     main_state = 0;
-    game_init_once((s32*)"Gauntlet");
+    main_init((s32*)"Gauntlet");
     LoadModel("sony", NULL, 0, -1);
     MBOX_NewBlit("sony_screen00", 0, 0);
     MBOX_NewBlit("sony_screen01", 0x100, 0);
@@ -236,7 +238,7 @@ void main(void) {
     MBOX_ResetUnlockedModels(0);
     ReadControls();
     bulletproof_printf("game_init_once (VERSION %s)\n", Version);
-    game_init_data();
+    game_init_once();
     OptionsSetup();
     FontInit();
     heap = (s32 *)mem_pool;
@@ -256,7 +258,7 @@ void main(void) {
         InitMenu(2);
     } else {
         bulletproof_printf("Initializing the game...\n");
-        ResetModels();
+        game_init_data();
         LockModels(1);
         init_attract_mode(-1);
     }
@@ -293,7 +295,7 @@ void main(void) {
                 AtreeInitLists(0);
                 bulletproof_printf("Initializing the game...\n");
                 FontInit();
-                ResetModels();
+                game_init_data();
                 LockModels(1);
                 init_attract_mode(0x8004);
                 view_mode = 0;
@@ -392,7 +394,7 @@ void main_print_cb(char *text) {
     sDbgPrintY += 0xC;
 }
 
-void game_init_once(s32 *bootArg) {
+void main_init(s32 *bootArg) {
     char buf[32];
 
     default_options();

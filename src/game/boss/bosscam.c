@@ -54,7 +54,7 @@ f32 *BossCam;
 bosscam_data *BossCamData;
 s32 pvd_mask;
 s32 pvd_minplane;
-WorldObj *trig_cam_wobj;
+worldobj *trig_cam_wobj;
 s32 trig_cam_hold;
 s32 trig_cam_delay;
 s32 trig_cam_wait;
@@ -166,15 +166,15 @@ s32 TriggerCamUpdate(void) {
     }
     StdCamFreeze();
     MBCameraUpdate(trig_cam_mat.m[3], (f32 *)&trig_cam_mat);
-    x = &gCameras[0].attn[0];
-    y = &gCameras[0].attn[1];
-    z = &gCameras[0].attn[2];
+    x = &Cam[0].attn[0];
+    y = &Cam[0].attn[1];
+    z = &Cam[0].attn[2];
     *x = fx = trig_cam_mat.m[3][0];
     *y = fy = trig_cam_mat.m[3][1];
     *z = fz = trig_cam_mat.m[3][2];
-    gCameras[0].mat[3][0] = fx;
-    gCameras[0].mat[3][1] = fy;
-    gCameras[0].mat[3][2] = fz;
+    Cam[0].mat[3][0] = fx;
+    Cam[0].mat[3][1] = fy;
+    Cam[0].mat[3][2] = fz;
     h = (s32)MBNewTempBlit(TextureWhite, 0, 0, 0x200, BORDER_HT);
     MBBlitSetColor((MBBlit *)h, 0);
     MBBlitSetZ((MBBlit *)h, 0.5f);
@@ -205,9 +205,9 @@ s32 TriggerCamUpdate(void) {
             } else {
                 do_camera();
             }
-            *x = gCameras[0].attn_dest[0];
-            *y = gCameras[0].attn_dest[1];
-            *z = gCameras[0].attn_dest[2];
+            *x = Cam[0].attn_dest[0];
+            *y = Cam[0].attn_dest[1];
+            *z = Cam[0].attn_dest[2];
             CameraNewPos(10);
         }
     }
@@ -242,7 +242,7 @@ void TriggerCameraActivate(u8 *wobj, f32 *pos, f32 *pyr, s32 delay, s32 wait, s3
     }
     trig_cam_wait = wait;
     trig_cam_hold = hold;
-    trig_cam_wobj = (WorldObj *)wobj;
+    trig_cam_wobj = (worldobj *)wobj;
     YawVec3(fvector, lookdir, 3.141592654 - pyr[1]);
     PitchVec3(lookdir, lookdir, pyr[0]);
     trig_cam_mat.m[3][0] = pos[0];
@@ -257,12 +257,12 @@ s32 CameraLimitPlayerDpos(s32 pidx, f32 *dpos, s32 slideok) {
     s32 *obj;
     f32 dy;
 
-    obj = (s32 *)&gPlayers[pidx];
+    obj = (s32 *)&players[pidx];
     result = 1;
     dy = dpos[1];
     if (BossCameraMode != 0) {
         if ((BossIsDead != 0 || BossIsDying != 0) &&
-            (gBossType == 0x29 || gBossType == 0x25 || (s32)gBossType == 0x24) &&
+            (BossType == 0x29 || BossType == 0x25 || (s32)BossType == 0x24) &&
             IsGoldActive() != 0 && BOSS_CAM_TEST == 0) {
         } else {
             CamLimitPlayerDpos((u8 *)BossCam, (u8 *)obj, dpos, slideok);
@@ -296,7 +296,7 @@ void CamLimitPlayerDpos(u8 *cam, u8 *pp, f32 *dpos, s32 slideok) {
 
     if (new_camera_switch != 0) {
         CalcFrustrumNormals((NcVec3 *)(((u8 *)ccam) + 0xE0), (NcVec3 *)(((u8 *)ccam) + 0xA4), (NcPlane *)(((u8 *)ccam) + 64), *(f32 *)&ccam->c_mode);
-        NewCamLimitPlayerDpos((NcCamera *)cam, (struct NcPlayer *)pp, dpos, slideok);
+        NewCamLimitPlayerDpos((struct newcam *)cam, (struct NcPlayer *)pp, dpos, slideok);
         return;
     }
     if (*(f32 *)&ccam->camobj > ccam->value) {
@@ -400,7 +400,7 @@ s32 BossCameraUpdate(void) {
     if (start_of_stage == 0) {
         cam_wait = 0;
     }
-    gCameraWindowScaleX = 0.0f;
+    WindowScaleH = 0.0f;
     if (BossCameraMode == 0) {
         BossCameraStart();
     }
@@ -433,7 +433,7 @@ s32 BossCameraUpdate(void) {
             BossCam[0xEC / 4] = yaw;
             BossCam[0x104 / 4] = pitch;
             BossCam[0xF4 / 4] = dist;
-        } else if (gCurLevel->bosscam != NULL) {
+        } else if (level_data->bosscam != NULL) {
             if (BossActive == 0) {
                 BossCamPlayerCalc();
             } else {
@@ -451,15 +451,15 @@ s32 BossCameraUpdate(void) {
     BossCam[0x38 / 4] = BossCam[0xE8 / 4] * -BossCam[0xF4 / 4] + BossCam[0xAC / 4];
     LookInDirection(&BossCam[0xE0 / 4], BossCam);
     cur_cam_idx = 0;
-    gCameras[0].attn[0] = BossCam[0xA4 / 4];
-    gCameras[0].attn[1] = BossCam[0xA8 / 4];
-    gCameras[0].attn[2] = BossCam[0xAC / 4];
-    gCameras[0].wpos[0] = BossCam[0x30 / 4];
-    gCameras[0].wpos[1] = BossCam[0x34 / 4];
-    gCameras[0].wpos[2] = BossCam[0x38 / 4];
-    ExtractYPR(BossCam, gCameras[0].pyr);
-    gCameras[0].pyr[1] += 3.141592654;
-    wrapAngle(&gCameras[0].pyr[1]);
+    Cam[0].attn[0] = BossCam[0xA4 / 4];
+    Cam[0].attn[1] = BossCam[0xA8 / 4];
+    Cam[0].attn[2] = BossCam[0xAC / 4];
+    Cam[0].wpos[0] = BossCam[0x30 / 4];
+    Cam[0].wpos[1] = BossCam[0x34 / 4];
+    Cam[0].wpos[2] = BossCam[0x38 / 4];
+    ExtractYPR(BossCam, Cam[0].pyr);
+    Cam[0].pyr[1] += 3.141592654;
+    wrapAngle(&Cam[0].pyr[1]);
     MBCameraUpdate(&BossCam[0x30 / 4], BossCam);
     BossCameraMode = 1;
     if ((AuxLevels & 1) && (AuxLevels & 0x10)) {
@@ -762,11 +762,11 @@ static inline f32 GetPlayerViewDistCopy(f32 *cam) {
 
     minDist = 1e20f;
     for (i = 0; i < 4; i++) {
-        if (gPlayers[i].state == 1) {
-            pt[0] = gPlayers[i].col_pos[0] + gPlayers[i].dpos[0];
-            pt[1] = gPlayers[i].col_pos[1] + gPlayers[i].dpos[1];
-            pt[2] = gPlayers[i].col_pos[2] + gPlayers[i].dpos[2];
-            d = CamDist(piv_xpt, pt, cam, gPlayers[i].col_height);
+        if (players[i].state == 1) {
+            pt[0] = players[i].col_pos[0] + players[i].dpos[0];
+            pt[1] = players[i].col_pos[1] + players[i].dpos[1];
+            pt[2] = players[i].col_pos[2] + players[i].dpos[2];
+            d = CamDist(piv_xpt, pt, cam, players[i].col_height);
             if (d < minDist) {
                 minDist = d;
             }
@@ -940,7 +940,7 @@ void BossCameraStart(void) {
     bosscam_data *p;
     f32 *q;
 
-    BossCamData = gCurLevel->bosscam;
+    BossCamData = level_data->bosscam;
     if (BossCamData != NULL) {
         BossCamData->cosmaxyaw = cos(BossCamData->maxyaw);
         p = BossCamData;
@@ -975,7 +975,7 @@ f32 GetPlayerViewDist(f32 *cammat) {
 
     mindist = 1.0e20f;
     for (i = 0; i < 4; i++) {
-        p = (Player *)((u8 *)&gPlayers[i]);
+        p = (Player *)((u8 *)&players[i]);
         if (p->state == 1) {
             npos[0] = p->col_pos[0] + p->dpos[0];
             npos[1] = p->col_pos[1] + p->dpos[1];
@@ -1108,7 +1108,7 @@ f32 GetActualAvgVec(f32 *out, f32 *pos, s32 flag)
     }
     else
     {
-      pl = (u8 *)&gPlayers[i];
+      pl = (u8 *)&players[i];
       if ((*((s32 *) (pl + 0xE8))) != 1)
       {
         continue;
@@ -1205,9 +1205,9 @@ f32 GetActualAvgVec(f32 *out, f32 *pos, s32 flag)
 void BossCameraInit(void) {
     BossCam = (f32 *)BossCamera;
     BossCameraMode = 0;
-    CamReset((NcCamera *)BossCam);
-    gCameraWindowScaleY = 1.0f;
-    gCameraWindowScaleX = 1.0f;
+    CamReset((struct newcam *)BossCam);
+    WindowScaleV = 1.0f;
+    WindowScaleH = 1.0f;
 }
 
 f32 LimitCamVal2(f32 *vel, s32 isang, f32 curval, f32 destval, f32 maxveln, f32 maxvelp, f32 accel, f32 slowstart) {
