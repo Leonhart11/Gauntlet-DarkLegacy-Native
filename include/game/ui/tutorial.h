@@ -25,11 +25,11 @@ extern int help_y;
 extern int help_player;
 
 void InitHelp(void);
-int NewHelp(int msg, int player, void *pos);
+int NewHelp(int num, int pnum, void *pos);
 void DoHelp(void);
 void write_text(void);
-int msg_width(int unused, int msg);
-int help_displayed(int msg, int player);
+int msg_width(int pnum, int num);
+int help_displayed(int num, int pidx);
 
 #ifdef __cplusplus
 }

@@ -373,25 +373,25 @@ void DoHelp(void) {
     }
 }
 
-int NewHelp(int msg, int player, void *pos) {
-    int font;
+int NewHelp(int num, int pnum, void *pos) {
+    int col;
     int lines;
-    HELPTAB *e = &helptab[msg];
+    HELPTAB *e = &helptab[num];
     int flags;
     int left;
     int top;
     int w;
     int h;
     int unused;
-    int x;
-    int y;
+    int cx;
+    int cy;
     int unused2[3];
     int mode;
     int i;
     int hi;
     int lo;
 
-    if (msg < 0 || msg >= num_helps) return 0;
+    if (num < 0 || num >= num_helps) return 0;
     if (e->msg < 0) return 0;
     if (trig_cam_active != 0) return 0;
     flags = low_res != 0 ? 0xC : 8;
@@ -400,71 +400,71 @@ int NewHelp(int msg, int player, void *pos) {
     case 0:
         break;
     case 1:
-        if (help_displayed(msg, -1) & 0xF) return 0;
+        if (help_displayed(num, -1) & 0xF) return 0;
         break;
     case 2:
-        if (help_displayed(msg, player) != 0) return 0;
+        if (help_displayed(num, pnum) != 0) return 0;
         break;
     case 3:
     default:
-        if (help_displayed(msg, -1) & 0x100) return 0;
+        if (help_displayed(num, -1) & 0x100) return 0;
         break;
     }
     if (help_flag != 0) {
-        if (helptab[help_num].pri >= helptab[msg].pri) return 0;
+        if (helptab[help_num].pri >= helptab[num].pri) return 0;
     }
-    if ((msg <= 0x1C || (msg >= 0x2C && msg <= 0x2D) || msg == 0x37 || msg == 0x50)
+    if ((num <= 0x1C || (num >= 0x2C && num <= 0x2D) || num == 0x37 || num == 0x50)
         && game_mode != 0x8006 && game_mode != 0x8003 && help_interval > 0) return 0;
-    font = player >= 0 ? player : 4;
-    if (player < 0) player = 0;
+    col = pnum >= 0 ? pnum : 4;
+    if (pnum < 0) pnum = 0;
     help_lang = 0;
     if (pos != 0) {
-        get_screen_pos(0, (s32 *)&x, (s32 *)&y, pos);
-        y -= 0x3E;
-    } else if (player >= 0) {
-        x = box_cx[player];
-        y = 0xFA;
+        get_screen_pos(0, (s32 *)&cx, (s32 *)&cy, pos);
+        cy -= 0x3E;
+    } else if (pnum >= 0) {
+        cx = box_cx[pnum];
+        cy = 0xFA;
     } else {
-        x = 0x100;
-        y = 0xC0;
+        cx = 0x100;
+        cy = 0xC0;
     }
     lines = e->idx >= 0 ? 1 : StringTextNum(e->msg);
     h = StringTextHeight(e->msg, e->idx, flags, 1.0f) + 0x10;
-    top = y - (h >> 1);
+    top = cy - (h >> 1);
     if (top < 2) {
-        y += 2 - top;
+        cy += 2 - top;
         top = 2;
     } else if (top + h > 0x130) {
-        y += 0x130 - (top + h);
+        cy += 0x130 - (top + h);
         top = 0x130 - h;
     }
-    help_y = y;
-    w = msg_width(player, msg) + 0x40;
-    left = x - (w >> 1);
+    help_y = cy;
+    w = msg_width(pnum, num) + 0x40;
+    left = cx - (w >> 1);
     if (left < 0) {
-        x -= left;
+        cx -= left;
         left = 0;
     } else {
         int right = left + w;
         if (right > 0x1FF) {
-            x -= right - 0x1FF;
+            cx -= right - 0x1FF;
             left = 0x1FF - w;
         }
     }
-    help_x = x;
+    help_x = cx;
     if (help_border[help_lang] != NULL) {
         MBRemoveBlit(help_border[help_lang]);
         help_border[help_lang] = NULL;
     }
-    help_border[help_lang] = MBOX_NewBlit(border_names[font], left, top);
+    help_border[help_lang] = MBOX_NewBlit(border_names[col], left, top);
     MBBlitSetSize(help_border[help_lang], w, h);
     MBBlitSetAlpha(help_border[help_lang], 0x40);
     MBBlitSetHide(help_border[help_lang], 0);
     help_font = 1;
-    help_color = text_colors[font];
-    help_player = player;
-    help_num = msg;
-    help_lv = gPlayers[player].level;
+    help_color = text_colors[col];
+    help_player = pnum;
+    help_num = num;
+    help_lv = gPlayers[pnum].level;
     help_flag = 1;
     write_text();
     help_time = lines * 0x3C + 0x1E;
@@ -472,17 +472,17 @@ int NewHelp(int msg, int player, void *pos) {
     case 0:
         break;
     case 2:
-        if (player < 0) { lo = 0; hi = 3; } else { lo = player; hi = player; }
+        if (pnum < 0) { lo = 0; hi = 3; } else { lo = pnum; hi = pnum; }
         for (i = lo; i <= hi; i++) {
             Player *p = &gPlayers[i];
-            if (p->state != 0) p->save.help_disp[msg] |= 0x11;
+            if (p->state != 0) p->save.help_disp[num] |= 0x11;
         }
         break;
     case 3:
     default:
         for (i = 0; i < 4; i++) {
             Player *p = &gPlayers[i];
-            if (p->state != 0) p->save.help_disp[msg] |= 0x11;
+            if (p->state != 0) p->save.help_disp[num] |= 0x11;
         }
         break;
     }
@@ -496,11 +496,11 @@ int NewHelp(int msg, int player, void *pos) {
     }
     mode = e->sound;
     if (mode != 0) {
-        if (msg == 0x65 && help_lv >= 10) {
-            if (help_lv >= 0x63) AudioExp(player, 0, 0x63);
-            else AudioExp(player, gPlayers[player].character, help_lv);
+        if (num == 0x65 && help_lv >= 10) {
+            if (help_lv >= 0x63) AudioExp(pnum, 0, 0x63);
+            else AudioExp(pnum, gPlayers[pnum].character, help_lv);
         } else {
-            AudioHelp(player, mode, -1);
+            AudioHelp(pnum, mode, -1);
         }
         if ((AuxLevels & 0x10) == 0) {
             if (game_mode == 0x8003 || game_mode == 0x8006) {
@@ -520,14 +520,14 @@ int NewHelp(int msg, int player, void *pos) {
 void write_text(void)
 {
     HELPTAB* desc;
-    int tens;
+    int lv10;
     int centerY;
     int lineHeight;
     int playerClass;
     int playerWorld;
-    u32 oldFlags;
+    u32 oldflags;
     char* text;
-    char* classText;
+    char* classtext;
     char* worldText;
     char* specialWorldText;
     int worldWidth;
@@ -535,8 +535,8 @@ void write_text(void)
     int labelWidth;
     int numberWidth;
     int x;
-    int textMsg;
-    int textIndex;
+    int msg;
+    int idx;
     int scratch[6];
     u32 color;
     u32 stackPad;
@@ -547,16 +547,16 @@ void write_text(void)
     playerWorld = gPlayers[help_player].class_id;
 
     if (((game_mode & MODE_GROUP_ATTRACT) == 0 || exit_attract == 0) && desc->msg >= 0) {
-        oldFlags = MBSetFontFlags(0x02000000);
+        oldflags = MBSetFontFlags(0x02000000);
         if (help_num == 0x65 && help_lv >= 10) {
-        tens = help_lv / 10;
+        lv10 = help_lv / 10;
         if (help_lv == 99) {
             text = GetStringText(0x15, 0, (s32 *)&color);
         } else {
-            text = GetStringListText(0, playerClass, tens >> 1, (s32 *)&color);
+            text = GetStringListText(0, playerClass, lv10 >> 1, (s32 *)&color);
         }
         worldText = GetStringText(2, playerWorld, (s32 *)scratch);
-        classText = GetStringText(3, playerClass, 0);
+        classtext = GetStringText(3, playerClass, 0);
         lineHeight = StringTextHeight(0x18, 0, 2, 1.0f) + 2;
 
         if (language == 1) {
@@ -574,26 +574,26 @@ void write_text(void)
                            0x18, 1, help_lv);
 
             if (help_lv == 99) {
-                textMsg = 0x15;
-                textIndex = 0;
+                msg = 0x15;
+                idx = 0;
             } else {
-                textMsg = GetStringListMsg(0, playerClass);
-                textIndex = tens >> 1;
+                msg = GetStringListMsg(0, playerClass);
+                idx = lv10 >> 1;
             }
-            numberWidth = StringTextWidth(textMsg, textIndex, 1.25f);
+            numberWidth = StringTextWidth(msg, idx, 1.25f);
             labelWidth = StringTextWidth(0x18, 2, 1.0f);
             labelWidth = numberWidth + labelWidth;
             worldWidth = help_x - (labelWidth + 0x10) / 2;
             SetDrawStringScale(1.25f);
             x = centerY + lineHeight;
             DrawStringText(worldWidth, x + 2, color,
-                           help_color, textMsg, textIndex);
+                           help_color, msg, idx);
             RestoreDrawStringScale();
             DrawStringText(worldWidth + numberWidth + 0x10, x, -1,
                            help_color, 0x18, 2);
         } else {
             DrawStringText(-help_x, centerY - lineHeight, -1,
-                           help_color, 0x18, 0, worldText, classText);
+                           help_color, 0x18, 0, worldText, classtext);
             DrawStringText(-help_x, centerY, -1, help_color,
                            0x18, 1);
             DrawStringText(-help_x, centerY + lineHeight, -1,
@@ -628,7 +628,7 @@ void write_text(void)
         }
         /* removing it moves lineHeight from r29 to r25 in write_text */
         (void)lineHeight;
-        MBSetFontFlags(oldFlags);
+        MBSetFontFlags(oldflags);
     }
 }
 
@@ -651,7 +651,7 @@ void InitHelp(void) {
 #pragma push
 #pragma opt_lifetimes off
 #pragma opt_propagation off
-int msg_width(int unused, int msg) {
+int msg_width(int pnum, int num) {
     int name1;
     int name2;
     int w;
@@ -661,8 +661,8 @@ int msg_width(int unused, int msg) {
     int total;
     int max;
 
-    max = StringTextWidth(helptab[msg].msg, helptab[msg].idx, 1.0f);
-    if (msg == 0x32 || msg == 0x59 || msg == 0x5D) {
+    max = StringTextWidth(helptab[num].msg, helptab[num].idx, 1.0f);
+    if (num == 0x32 || num == 0x59 || num == 0x5D) {
         name1 = StringTextWidth(3, gPlayers[help_player].character, 1.0f);
         name2 = StringTextWidth(2, help_player, 1.0f);
         w = name1 + 12;
@@ -673,7 +673,7 @@ int msg_width(int unused, int msg) {
         if (w > max) {
             max = w;
         }
-    } else if (msg == 0x65) {
+    } else if (num == 0x65) {
         if (language == 1) {
             id2 = gPlayers[help_player].character;
             w1 = StringTextWidth(2, help_player, 1.0f);
@@ -688,20 +688,20 @@ int msg_width(int unused, int msg) {
 }
 #pragma pop
 
-int help_displayed(int msg, int player) {
+int help_displayed(int num, int pidx) {
     int end;
     u32 result = 0x100;
     Player *p;
-    if (player < 0) {
-        player = 0;
+    if (pidx < 0) {
+        pidx = 0;
         end = 3;
     } else {
-        end = player;
+        end = pidx;
     }
-    for (; player <= end; player++) {
-        p = &gPlayers[player];
+    for (; pidx <= end; pidx++) {
+        p = &gPlayers[pidx];
         if (p->state != 0) {
-            u8 v = p->save.help_disp[msg];
+            u8 v = p->save.help_disp[num];
             if (v != 0) {
                 result |= v;
             } else {

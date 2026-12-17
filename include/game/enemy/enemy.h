@@ -247,96 +247,96 @@ void InitEnemies(void);
 void ResetEnemies(void);
 void do_enemies(void);
 void enemy_update(void);
-s32 find_enemy_slot(s32 type, s32 level);
-s32 check_vacancy(s32 index, f32* pos);
-s32 check_enemy_pos(f32* start, f32* out, s32 slot);
+s32 find_enemy_slot(s32 type, s32 must);
+s32 check_vacancy(s32 mynum, f32* dest);
+s32 check_enemy_pos(f32* p1, f32* dpos, s32 ii);
 s32 get_enemy_spew(s32 type, s32 level, s32 spew);
-s32 generate_enemy(f32* pos, s32 type, s32 level, f32* dir, s32 spew,
-                   struct Item* gen, s32 imp, f32 ang);
-void init_enemy(s32 slot, f32* pos, s32 type, s32 level, s32 spew);
-void init_enemy_vars(int slot, f32 scale, int spew);
-void format_brain(s32 index);
-void kill_enemy(s32 index);
-void uncouple_enemy(s32 index);
+s32 generate_enemy(f32* pos, s32 type, s32 level, f32* dir, s32 ai,
+                   struct Item* genitem, s32 must, f32 rad);
+void init_enemy(s32 idx, f32* pos, s32 type, s32 level, s32 ai);
+void init_enemy_vars(int idx, f32 health, int ai);
+void format_brain(s32 idx);
+void kill_enemy(s32 num);
+void uncouple_enemy(s32 num);
 s32 damage_enemy(Enemy* e, f32 amount, s32 player_index, s32 damage_type,
                  f32* effect_position, f32* hit_direction, s32 play_effects);
 void enemy_death_fx(Enemy* enemy);
 void enemy_mod_alpha(Enemy* enemy, s32 delta);
-f32 closest_enemy(f32 width, f32 range, f32* position, f32* direction,
-                  f32* offset, s32* enemy_index, s32 flags);
+f32 closest_enemy(f32 maxdp, f32 maxdist, f32* pos, f32* lookdir,
+                  f32* dir, s32* enemyidx, s32 special);
 
 /* movement and collision */
-void do_enemy_move(int index);
-int do_enemy_collide(int index, f32 retryThreshold);
-void* EnemyCollideFloor(Enemy* enemy, f32 radius, f32 retryThreshold,
-                        f32* oldPosition, f32* translation, s32 collisionClass);
-int EnemyCollideEnemy(int index, f32* oldc, f32* newc, f32* newc2, f32 rad, f32 hht,
-                      int* hitWorld);
-int EnemyCollidePlayer(int index, int b, f32* oldc, f32* newc, f32 rad, f32 hht);
-void EnemyWorldDamage(Enemy* e, void* wobj, f32* oldpos, f32* hitnrm);
+void do_enemy_move(int i);
+int do_enemy_collide(int i, f32 moveamt);
+void* EnemyCollideFloor(Enemy* ep, f32 erad, f32 moveamt,
+                        f32* ppos, f32* dpos, s32 hitwall);
+int EnemyCollideEnemy(int idx, f32* ppos, f32* npos, f32* colp, f32 erad, f32 ehheight,
+                      int* slide);
+int EnemyCollidePlayer(int idx, int checkall, f32* ppos, f32* npos, f32 erad, f32 ehheight);
+void EnemyWorldDamage(Enemy* ep, void* wobj, f32* epos, f32* colpos);
 s32 move_blocked(f32* pos, s32 index);
-void set_enemy_trans(Enemy* enemy, f32 speed, f32 angle);
+void set_enemy_trans(Enemy* e_ptr, f32 spdmul, f32 dir);
 f32 turn_enemy_ang(Enemy* e, f32 want);
 s32 get_turn_dir(f32* pos, f32* target);
-s32 set_turn_dir(Enemy* e);
-void DeadEnd(s32 index, s32 ticks);
+s32 set_turn_dir(Enemy* e_ptr);
+void DeadEnd(s32 idx, s32 timer);
 
 /* AI */
-s32 do_ai(s32 index);
-s32 enemy_ai_control(s32 index);
-void enemy_attack_control(Enemy* enemy);
-void enemy_knockback_control(Enemy* enemy);
-void do_enemy_attack(s32 index);
-void shoot_missile(Enemy* enemy, f32* aimPosition, f32* pos);
-void find_closest_player(s32 slot);
-void find_closest_chest(s32 index);
-void move_logic00(int index);
-void move_logic01(s32 index);
-void move_logic02(int index);
+s32 do_ai(s32 i);
+s32 enemy_ai_control(s32 i);
+void enemy_attack_control(Enemy* e_ptr);
+void enemy_knockback_control(Enemy* e_ptr);
+void do_enemy_attack(s32 i);
+void shoot_missile(Enemy* e_ptr, f32* to, f32* from);
+void find_closest_player(s32 idx);
+void find_closest_chest(s32 idx);
+void move_logic00(int i);
+void move_logic01(s32 i);
+void move_logic02(int i);
 void move_logic03(s32 index);
-void move_logic04(int index);
-void move_logic05(int index);
-void move_logic06(int index);
+void move_logic04(int i);
+void move_logic05(int i);
+void move_logic06(int i);
 void move_logic07(int index);
-void move_logic08(int index);
-void move_logic10(int index);
-void move_logic12(int index);
-void move_logic13(int index);
-void move_logic14(int index);
+void move_logic08(int i);
+void move_logic10(int i);
+void move_logic12(int i);
+void move_logic13(int i);
+void move_logic14(int i);
 void move_logic15(int index);
 void move_logic16(int index);
-void move_logic18(s32 index);
-void move_logic19(s32 index);
-void move_logic20(s32 index);
-void move_logic21(int index);
-void move_logic22(int index);
-void move_logic23(s32 index);
-void move_logic24(s32 index);
-void move_logic28(int index);
+void move_logic18(s32 i);
+void move_logic19(s32 i);
+void move_logic20(s32 i);
+void move_logic21(int i);
+void move_logic22(int i);
+void move_logic23(s32 i);
+void move_logic24(s32 i);
+void move_logic28(int i);
 void move_logic29(int index);
-void move_logic30(s32 index);
+void move_logic30(s32 i);
 void move_logic31(int index);
 
 /* milestones (the enemy route through the level) */
 void GetRightPath(void);
 s32 find_closest_milestone(f32* pos);
-int find_next_milestone(int milestone, f32 tolerance);
-s32 find_neighbor_milestone(s32 ms, s32 nth);
+int find_next_milestone(int current, f32 range);
+s32 find_neighbor_milestone(s32 cur, s32 numtries);
 void adjust_msidx(Enemy* enemy);
 void update_enemy_milestone(Enemy* enemy);
 
 /* types, models and loading */
-char* EnemyDesc(s32 world, s32 lvl, s32 flag);
-s32 EnemyDescType(const char* name);
-void* EnemyTypePrefix(s32 id);
-void* EnemyTypeDesc(s32 id);
-s32 GetEnemyType(s32 w, s32 l);
-void GetEnemyDir(char* buf, s32 id, s32 qty);
-void AllocEnemy(s32 id, s32 model);
-void LoadEnemy(s32 id, s32 model);
-void FinishEnemyLoad(s32 id);
+char* EnemyDesc(s32 type, s32 lvl, s32 l1);
+s32 EnemyDescType(const char* desc);
+void* EnemyTypePrefix(s32 etype);
+void* EnemyTypeDesc(s32 etype);
+s32 GetEnemyType(s32 type, s32 subtype);
+void GetEnemyDir(char* dir, s32 type, s32 subtype);
+void AllocEnemy(s32 type, s32 subtype);
+void LoadEnemy(s32 type, s32 subtype);
+void FinishEnemyLoad(s32 type);
 void SetupEnemyTexMods(void);
-void SetEnemyObj(Enemy* enemy, s32 type, s32 level);
+void SetEnemyObj(Enemy* e_ptr, s32 type, s32 level);
 
 #ifdef __cplusplus
 }

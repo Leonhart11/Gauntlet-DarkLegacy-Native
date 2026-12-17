@@ -347,40 +347,40 @@ static inline mbnode *Obj3EE_GetSlot(Critter *o, s32 i);
 static inline s32 Obj3EE_Find(struct atreeheader *res, char *name);
 static inline void *getLinkedEnt(u8 *obj, s32 idx);
 static inline mbnode *Obj3E_GetSlot(Critter *o, s32 i);
-static inline s32 CritterGetDmoveCopy(Critter *obj);
+static inline s32 CritterGetDmoveCopy(Critter *critter);
 static inline void *GetModel(Critter *obj, s32 idx);
 static inline f32 yaw2(f32 x, f32 z);
-static inline void CritGetTgtPrintInfo(Critter *c, f32 *angptr, f32 *distptr, char *mvstr);
+static inline void CritGetTgtPrintInfo(Critter *critter, f32 *angptr, f32 *distptr, char *mvstr);
 static inline f32 CritterDifficultyFromHealth(f32 range, f32 value);
-static inline void CritterAwardExpCopy(s32 player, f32 amount);
-static inline void CritterColnodeUpdateMovesCopy(Critter *obj, void *child);
+static inline void CritterAwardExpCopy(s32 pidx, f32 exp);
+static inline void CritterColnodeUpdateMovesCopy(Critter *critter, void *node);
 static inline s32 FindDamagedPartObject(Critter *obj, CritterHitNode *e);
-static inline void CritterKillCopy(Critter *obj);
+static inline void CritterKillCopy(Critter *critter);
 
 /* Forward declarations. */
 struct CritterDamageDef;
 s32 CritterCollideItems(Critter *c, f32 *delta, s32 hits);
-void CritterWorldDamage(Critter *c, void *surface, f32 *origin,
-                        f32 *contact);
-s32 CritterNodeEnemyCollide(Critter *c, void *damageDef);
-s32  SafeRockNearestTarget(s32 player);
+void CritterWorldDamage(Critter *critter, void *wobj, f32 *epos,
+                        f32 *colpos);
+s32 CritterNodeEnemyCollide(Critter *critter, void *damage);
+s32  SafeRockNearestTarget(s32 pidx);
 void CritterLookAtPlayer(Critter *, s32 *);
-void NodeLookAtPos(void *node, f32 *target, f32 *yaw, f32 *pitch, f32 maxYaw, f32 initialYaw,
-                   f32 maxPitch, f32 initialPitch);
+void NodeLookAtPos(void *node, f32 *pos, f32 *pyaw, f32 *ppitch, f32 maxyaw, f32 inityaw,
+                   f32 maxpitch, f32 initpitch);
 void CritterFirePlayerCollide(Critter *c, struct CritterDamageDef *damage);
-s32 CritterNodePlayerCollide(Critter *c, struct CritterDamageDef *damage,
-                              s32 enabled);
+s32 CritterNodePlayerCollide(Critter *critter, struct CritterDamageDef *damage,
+                              s32 hurt);
 void CritterAwardExp(int who, f32 amount);
 struct CritterDamageDef;
 s32 CritterDamagePlayer(s32 *, Critter *, CritterDamageDef *, s32, f32 *, f32, s32);
-void CritterDamagedPlayer(s32 slot, s32 id, f32 amount);
+void CritterDamagedPlayer(s32 pidx, s32 id, f32 amount);
 s32  CritterGetTarget(Critter *c, f32 *out);
 s32  CritterGetTargetSub(Critter *, CritterTargetCriteria *, s32);
-f32  CritterReCalcTarget(Critter *c, CritterTargetCriteria *moveTarget, s32 target);
+f32  CritterReCalcTarget(Critter *critter, CritterTargetCriteria *vis, s32 tgtidx);
 void CritterGetSingleTargetPlayer(Critter *);
 void CritterResolveMultipleTargets(Critter *);
-void CritterGetTargetPlayers(Critter *c);
-void CritterInsertTarget(Critter *c, CritterTargetInfo *target);
+void CritterGetTargetPlayers(Critter *critter);
+void CritterInsertTarget(Critter *critter, CritterTargetInfo *tgt);
 f32  CritterCalcTarget(Critter *c, CritterTargetCriteria *moveTarget, f32 *target,
                       CritterTargetInfo *record);
 void *CritterMoveNodeCol(f32 radius, f32 height, f32 *origin,
@@ -396,61 +396,61 @@ s32  CritterLineNodeColSub(Critter *c, f32 *origin, f32 *forward,
                           f32 *delta, f32 radius, f32 dotThreshold);
 void CritterCollideStart(f32 *pt, f32 rad, Critter *skip);
 s32  CritterNoHit(Critter *c, s32 id);
-s32  CritterNoHitSub(Critter *c, s32 id);
-void CritterSetFxHitTime(f32 add, Critter *c, s32 id);
+s32  CritterNoHitSub(Critter *critter, s32 fxid);
+void CritterSetFxHitTime(f32 dtime, Critter *critter, s32 fxid);
 s32 CritterDamage(Critter *, f32, s32, u32, f32 *, f32 *, s32);
 s32  ProcessCritter(Critter *);
 s32  ProcessCritterList(void);
-void CritterDoKnockback(Critter *c);
-void CritterUpdateCounters(Critter *c);
+void CritterDoKnockback(Critter *critter);
+void CritterUpdateCounters(Critter *critter);
  s32 CritterGolemAI(Critter *c);
-s32  CritterBossAI(Critter *c);
+s32  CritterBossAI(Critter *critter);
 void CritterProcessSafeRocks(void);
 void CritterDropItem(Critter *);
-s32  CritterTranslate(Critter *c, CritterMove *move);
-void CritterRotate(Critter *c, CritterMove *move);
-void CritterDoTransition(Critter *c, CritterMove *move);
-void CritterDoActions(Critter *c, CritterMove *move, s32 frame);
-void CritterGetNextMove(Critter *c);
+s32  CritterTranslate(Critter *critter, CritterMove *move);
+void CritterRotate(Critter *critter, CritterMove *move);
+void CritterDoTransition(Critter *critter, CritterMove *move);
+void CritterDoActions(Critter *critter, CritterMove *move, s32 frame);
+void CritterGetNextMove(Critter *critter);
 void CritterLookForTranslate(Critter *c);
 void CritterLookForAttack(Critter *c);
-void CritterLookForBlock(Critter *c);
-void CritterChildCriticalMove(Critter *c);
+void CritterLookForBlock(Critter *critter);
+void CritterChildCriticalMove(Critter *critter);
 void CritterLookForCriticalMove(Critter *c);
-u32  CritterGetDoAction(Critter *c, CritterMove *move, s32 frame);
+u32  CritterGetDoAction(Critter *critter, CritterMove *move, s32 frame);
 void CritterAnimate(Critter *);
-void CritterMoveDone(Critter *c, s32 moveIndex);
-s32  CritterAnimInterrupt(CritterMove *a, CritterMove *b);
-s32  CritterFindMoveType(Critter *c, s32 type, s32 mode);
-void CritterDoDamage(Critter *c, s32 action, s32 phase, s32 active);
-s32 CritterDoDamageFX(Critter *c, s32 action, s32 local, f32 *position);
-s32  CritterDoSfx(Critter *c, s32 sfx, f32 *position, s32 parented, s32 parentSfxIndex);
-s32  CritterDoSfxSub(Critter *c, CritterSfxRecord *sfx, f32 *position,
-                    s32 parented, u32 flags);
-void CritterDoParticle(Critter *c, CritterSfxRecord *sfx, s32 node);
-Critter *CritterNewInst(s32 type, s32 subtype, f32 initmat[4][4]);
-void CritterInitGeo(Critter *c, f32 initmat[4][4], s32 subtype);
+void CritterMoveDone(Critter *critter, s32 dmoveidx);
+s32  CritterAnimInterrupt(CritterMove *curmove, CritterMove *dmove);
+s32  CritterFindMoveType(Critter *critter, s32 movetype, s32 force);
+void CritterDoDamage(Critter *critter, s32 dmgidx, s32 action, s32 dofx);
+s32 CritterDoDamageFX(Critter *critter, s32 dmgidx, s32 parent, f32 *loc);
+s32  CritterDoSfx(Critter *critter, s32 fxidx, f32 *fxpos, s32 parent, s32 psfxidx);
+s32  CritterDoSfxSub(Critter *critter, CritterSfxRecord *sfx, f32 *tpos,
+                    s32 parent, u32 fxflags);
+void CritterDoParticle(Critter *critter, CritterSfxRecord *sfx, s32 pfxidx);
+Critter *CritterNewInst(s32 etype, s32 subtype, f32 initmat[4][4]);
+void CritterInitGeo(Critter *critter, f32 initmat[4][4], s32 subtype);
 void CritterAddHealthMeter(Critter *c);
-void CritterInitInst(Critter *c, struct CritterHeader *hdr);
+void CritterInitInst(Critter *critter, struct CritterHeader *crittype);
 Critter *CritterEmptyInst(void);
-void CritterDelInst(Critter *c);
-void CritterUpdateSkinfx(Critter *c);
-void CritterRemoveColnodeSub(Critter *c, mbnode *node, s32 mode);
+void CritterDelInst(Critter *critter);
+void CritterUpdateSkinfx(Critter *critter);
+void CritterRemoveColnodeSub(Critter *critter, mbnode *node, s32 subtree);
 void CritterInitColnodes(Critter *);
-void CritterAddAnimInsts(Critter *c, f32 *matrix);
-s32  CritterLoadFile(const char *wad, const char *name);
+void CritterAddAnimInsts(Critter *critter, f32 *initmat);
+s32  CritterLoadFile(const char *dir, const char *fname);
 /* Background loader; CritterBGLoadFile is the StartFileRead callback. */
-s32 CritterLoadDone(s32 maxBytes);
-void CritterBGLoadFile(MLFILE *loader);
+s32 CritterLoadDone(s32 blocksize);
+void CritterBGLoadFile(MLFILE *finfo);
 s32 CritterLoadStartNext(void);
-void CritterLoadAllTypes(s32 arg);
-struct CritterHeader *CritterTypeLoaded(s32 type, s32 subtype);
-void CritterAllocType(void *hdr, void *move, s32 loadNow);
+void CritterLoadAllTypes(s32 load);
+struct CritterHeader *CritterTypeLoaded(s32 etype, s32 subtype);
+void CritterAllocType(void *header, void *crittype, s32 load);
 void CritterLoadFinish(CritterPackedType *);
 void CritterInitAllMoves(void);
 void CritterInitMoves(CritterPackedType *);
 void CritterInitSfx(CritterFileHeader *, int, int);
-void CritterInitHeader(void *hdr, void *file);
+void CritterInitHeader(void *header, void *mem);
 
 
 /* -- externs used by CritterDoDamage -- */
@@ -482,9 +482,9 @@ f32 SafeRockActiveCounter[16];
 f32 CritterPlayerNTargets[4];
 
 /* Forward declarations. */
-s32 SafeRockNearestTarget(s32 player);
-static void CritterSetDifficulty(Critter *c);
-static void CritterReleasePlayer(Critter *c, CritterDamageDef *damageDef, f32 *dir, s32 held);
+s32 SafeRockNearestTarget(s32 pidx);
+static void CritterSetDifficulty(Critter *critter);
+static void CritterReleasePlayer(Critter *critter, CritterDamageDef *damage, f32 *dir, s32 held);
 static inline void CritterDamagePlayerInline(Player *player, Critter *c,
                                               u8 *damageDef, u32 flags,
                                               f32 *direction, s32 playSfx,
@@ -499,8 +499,8 @@ static inline void CritterDamagePlayerInlineNode(Player *player, Critter *c,
                                                   f32 *damage);
 s32 CritterGetTarget(Critter *c, f32 *out);
 s32 CritterGetTargetSub(Critter *, CritterTargetCriteria *, s32);
-f32 CritterReCalcTarget(Critter *c, CritterTargetCriteria *moveTarget, s32 target);
-static inline f32 CritterPlayerAnger(Critter *c, s32 player);
+f32 CritterReCalcTarget(Critter *critter, CritterTargetCriteria *vis, s32 tgtidx);
+static inline f32 CritterPlayerAnger(Critter *critter, s32 pidx);
 static inline f32 CritterCalcTargetScore(f32 distance, f32 dot);
 f32 CritterCalcTarget(Critter *c, CritterTargetCriteria *moveTarget, f32 *target,
                       CritterTargetInfo *record);
@@ -515,32 +515,32 @@ s32 CritterLineNodeColSub(Critter *c, f32 *origin, f32 *forward,
                           f32 *delta, f32 radius, f32 dotThreshold);
 static inline s32 CritterTimedSlotActive(Critter *c, s32 id);
 s32 CritterNoHit(Critter *c, s32 id);
-s32 CritterNoHitSub(Critter *c, s32 id);
-static inline void CritterColnodeUpdateMoves(Critter *c, mbnode *node);
-static inline void CritterKill(Critter *c);
+s32 CritterNoHitSub(Critter *critter, s32 fxid);
+static inline void CritterColnodeUpdateMoves(Critter *critter, mbnode *node);
+static inline void CritterKill(Critter *critter);
 static inline void CritterInitPlayerData(void);
 s32 ProcessCritterList(void);
-static inline void CritterUpdateColnodes(Critter *c);
+static inline void CritterUpdateColnodes(Critter *critter);
 s32 ProcessCritter(Critter *);
-static inline f32 MaxPlayerDist(Critter *c);
-static inline void CritterActivate(Critter *c);
-static inline void CritterMoveSetup(Critter *c);
-static inline void CritterLookForReady(Critter *c);
+static inline f32 MaxPlayerDist(Critter *critter);
+static inline void CritterActivate(Critter *critter);
+static inline void CritterMoveSetup(Critter *critter);
+static inline void CritterLookForReady(Critter *critter);
 static inline void CritterCopyAnim(Critter *parent, Critter *child);
-s32 CritterBossAI(Critter *c);
-s32 CritterTranslate(Critter *c, CritterMove *move);
-void CritterDoTransition(Critter *c, CritterMove *move);
+s32 CritterBossAI(Critter *critter);
+s32 CritterTranslate(Critter *critter, CritterMove *move);
+void CritterDoTransition(Critter *critter, CritterMove *move);
 static inline f32 CritterAnimMod(s32 delta, f32 period);
-u32 CritterGetDoAction(Critter *c, CritterMove *move, s32 frame);
-s32 CritterAnimInterrupt(CritterMove *a, CritterMove *b);
-s32 CritterFindMoveType(Critter *c, s32 type, s32 mode);
-static inline s32 CritterGrabPlayer(Critter *c, CritterDamageDef *desc);
-s32 CritterDoDamageFX(Critter *c, s32 action, s32 local, f32 *position);
-s32 CritterDoSfx(Critter *c, s32 sfx, f32 *position, s32 parented, s32 parentSfxIndex);
-s32 CritterDoSfxSub(Critter *c, CritterSfxRecord *sfx, f32 *position,
-                    s32 parented, u32 flags);
+u32 CritterGetDoAction(Critter *critter, CritterMove *move, s32 frame);
+s32 CritterAnimInterrupt(CritterMove *curmove, CritterMove *dmove);
+s32 CritterFindMoveType(Critter *critter, s32 movetype, s32 force);
+static inline s32 CritterGrabPlayer(Critter *critter, CritterDamageDef *damage);
+s32 CritterDoDamageFX(Critter *critter, s32 dmgidx, s32 parent, f32 *loc);
+s32 CritterDoSfx(Critter *critter, s32 fxidx, f32 *fxpos, s32 parent, s32 psfxidx);
+s32 CritterDoSfxSub(Critter *critter, CritterSfxRecord *sfx, f32 *tpos,
+                    s32 parent, u32 fxflags);
 static inline CritterSubnode *CritterNewAnimInst(void);
-s32 CritterLoadFile(const char *wad, const char *name);
+s32 CritterLoadFile(const char *dir, const char *fname);
 static inline void GetCritterDesc(char *buf, CritterDescriptor *desc);
 static inline s32 CritterWadTag(char *s);
 static inline u16 CritterSwap16(u16 v);
@@ -634,23 +634,23 @@ static inline CritterSubnode *CritterNewAnimInst(void)
 
 
 /* Xbox CritterGrabPlayer (0x80 bytes); inlined into CritterDoDamage. */
-static inline s32 CritterGrabPlayer(Critter *c, CritterDamageDef *desc)
+static inline s32 CritterGrabPlayer(Critter *critter, CritterDamageDef *damage)
 {
     s32 node;
     Player *pp;
 
-    if (c->grabpidx >= 0) {
-        return c->grabpidx;
+    if (critter->grabpidx >= 0) {
+        return critter->grabpidx;
     }
-    node = CritterNodePlayerCollide((Critter *)((u8 *)c), (struct CritterDamageDef *)((u8 *)desc), 0);
+    node = CritterNodePlayerCollide((Critter *)((u8 *)critter), (struct CritterDamageDef *)((u8 *)damage), 0);
     if (node < 0) {
         return node;
     }
     pp = &gPlayers[node];
-    PlayerSetGrabbed(pp, c->movenode, desc->offset);
-    c->grabpidx = (s16)node;
-    if (desc->hitfxidx >= 0) {
-        SfxSetParent(CritterDoSfx((Critter *)((char *)c), desc->hitfxidx, NULL, 0, -1),
+    PlayerSetGrabbed(pp, critter->movenode, damage->offset);
+    critter->grabpidx = (s16)node;
+    if (damage->hitfxidx >= 0) {
+        SfxSetParent(CritterDoSfx((Critter *)((char *)critter), damage->hitfxidx, NULL, 0, -1),
                      pp->node);
     }
     return node;
@@ -697,53 +697,53 @@ static inline void CritterCopyAnim(Critter *parent, Critter *child)
 
 /* Xbox CritterLookForReady (0x39): taunt below difficulty 0.8, else ready;
  * inlined into CritterGolemAI. */
-static inline void CritterLookForReady(Critter *c)
+static inline void CritterLookForReady(Critter *critter)
 {
     s32 mt;
 
     mt = -1;
-    if (c->difficulty < 0.8) {
-        mt = CritterFindMoveType((Critter *)((Critter *)c), MOVE_TAUNT, 0);
+    if (critter->difficulty < 0.8) {
+        mt = CritterFindMoveType((Critter *)((Critter *)critter), MOVE_TAUNT, 0);
     }
     if (mt < 0) {
-        mt = CritterFindMoveType((Critter *)((Critter *)c), MOVE_READY, 1);
+        mt = CritterFindMoveType((Critter *)((Critter *)critter), MOVE_READY, 1);
     }
-    c->dmove = (s16)mt;
+    critter->dmove = (s16)mt;
 }
 
 /* Xbox CritterMoveSetup (0x19): clear the chosen move, pattern and target
  * before the LookFor* searches; inlined into CritterBossAI. */
-static inline void CritterMoveSetup(Critter *c)
+static inline void CritterMoveSetup(Critter *critter)
 {
-    c->dmove = -1;
-    c->dpattern = -1;
-    c->dtgtpidx = -1;
+    critter->dmove = -1;
+    critter->dpattern = -1;
+    critter->dtgtpidx = -1;
 }
 
 /* Xbox CritterActivate (0x3B): state 3 for the critter and its children;
  * inlined into CritterBossAI and CritterGolemAI. */
-static inline void CritterActivate(Critter *c)
+static inline void CritterActivate(Critter *critter)
 {
     Critter *child;
 
-    c->state = 3;
-    for (child = c->child; child != NULL; child = child->child) {
+    critter->state = 3;
+    for (child = critter->child; child != NULL; child = child->child) {
         child->state = 3;
     }
-    if (c->hdr->desc->etype == 4) {
-        BossActivate(c, 1);
+    if (critter->hdr->desc->etype == 4) {
+        BossActivate(critter, 1);
     }
 }
 
 /* Xbox MaxPlayerDist (0x5A bytes); inlined into CritterBossAI and CritterGolemAI. */
-static inline f32 MaxPlayerDist(Critter *c)
+static inline f32 MaxPlayerDist(Critter *critter)
 {
     f32 best;
     s32 i;
 
     best = 0.0f;
-    for (i = 0; i < c->ntargets; i++) {
-        f32 candidate = c->targets[i].dist;
+    for (i = 0; i < critter->ntargets; i++) {
+        f32 candidate = critter->targets[i].dist;
         if (candidate > best) {
             best = candidate;
         }
@@ -756,18 +756,18 @@ static inline f32 MaxPlayerDist(Critter *c)
 
 
 /* Xbox CritterUpdateColnodes (0x52 bytes); inlined twice into ProcessCritter. */
-static inline void CritterUpdateColnodes(Critter *c)
+static inline void CritterUpdateColnodes(Critter *critter)
 {
     s32 i;
     CritterHitNode *node;
 
-    for (i = 0; i < c->hdr->ncolnodes; i++) {
-        node = &c->colnodes[i];
+    for (i = 0; i < critter->hdr->ncolnodes; i++) {
+        node = &critter->colnodes[i];
         if (node->mbnode != NULL) {
             GetWorldMat(node->mbnode, node->matrix,
                         node->colnode->offset);
         } else {
-            CopyMat4(&c->mtx[0][0], node->matrix);
+            CopyMat4(&critter->mtx[0][0], node->matrix);
         }
     }
 }
@@ -793,29 +793,29 @@ static inline void CritterInitPlayerData(void)
 
 
 /* Xbox CritterKill (0x80 bytes); inlined into ProcessCritter. */
-static inline void CritterKill(Critter *c)
+static inline void CritterKill(Critter *critter)
 {
     Critter *child;
     s32 type;
 
-    if (c->state == 1) {
+    if (critter->state == 1) {
         return;
     }
-    c->state = 1;
+    critter->state = 1;
     CritterAwardExp(
         -1, (f32)(0.2 *
-                  (f64)c->hdr->base_exp));
-    if (c->parent == NULL) {
-        child = c->child;
+                  (f64)critter->hdr->base_exp));
+    if (critter->parent == NULL) {
+        child = critter->child;
         while (child != NULL) {
             child->health = 1.0f;
             child = child->child;
         }
     }
-    type = c->hdr->desc->etype;
+    type = critter->hdr->desc->etype;
     switch (type) {
     case 4:
-        if (c->parent == NULL) {
+        if (critter->parent == NULL) {
             BossDying();
         }
         break;
@@ -824,18 +824,18 @@ static inline void CritterKill(Critter *c)
 
 /* Xbox CritterColnodeUpdateMoves (0x81 bytes); inlined into
  * CritterRemoveColnodeSub.  Clears the anode and the moves that use `node`. */
-static inline void CritterColnodeUpdateMoves(Critter *c, mbnode *node)
+static inline void CritterColnodeUpdateMoves(Critter *critter, mbnode *node)
 {
     s32 i;
     s32 j;
 
-    for (i = 0; i < c->atree.nanodes; i++) {
-        if (c->atree.firstanode[i].obj == node) {
-            c->atree.firstanode[i].type = 0;
-            c->atree.firstanode[i].obj = NULL;
-            for (j = 0; j < c->hdr->nmoves; j++) {
-                if (c->hdr->moves[j].nodeidx == i) {
-                    c->hdr->moves[j].nodeidx = -1;
+    for (i = 0; i < critter->atree.nanodes; i++) {
+        if (critter->atree.firstanode[i].obj == node) {
+            critter->atree.firstanode[i].type = 0;
+            critter->atree.firstanode[i].obj = NULL;
+            for (j = 0; j < critter->hdr->nmoves; j++) {
+                if (critter->hdr->moves[j].nodeidx == i) {
+                    critter->hdr->moves[j].nodeidx = -1;
                 }
             }
         }
@@ -901,11 +901,11 @@ static inline f32 CritterCalcTargetScore(f32 distance, f32 dot)
 
 /* Xbox CritterPlayerAnger (0x5A bytes); inlined into CritterGetTargetPlayers.
  * maxinvanger is .sdata 0x80343BEC (an Xbox CRITTER.OBJ data name). */
-static inline f32 CritterPlayerAnger(Critter *c, s32 player)
+static inline f32 CritterPlayerAnger(Critter *critter, s32 pidx)
 {
     static f32 maxinvanger = 10.0f;
-    f32 damage = c->playerDamage[player].dealt;
-    f32 received = c->playerDamage[player].received;
+    f32 damage = critter->playerDamage[pidx].dealt;
+    f32 received = critter->playerDamage[pidx].received;
     f32 quotient;
     f32 anger;
 
@@ -1027,9 +1027,9 @@ void CritterInit(void)
  * find its eight sections and, if MBSetupWad swapped it, byte-swap every
  * record.  Every call then sets critdesc[].model = -1 and rebuilds each
  * type's addanim list from the ADDA records. */
-void CritterInitHeader(void *hdr, void *file)
+void CritterInitHeader(void *header, void *mem)
 {
-    CritterFileHeader *header;
+    CritterFileHeader *hdrp;
     s32 *wad;
     s32 swapped;
     s32 i;
@@ -1039,45 +1039,45 @@ void CritterInitHeader(void *hdr, void *file)
     CritterAddAnim *tail;
     s32 typeIndex;
 
-    header = (CritterFileHeader *)hdr;
+    hdrp = (CritterFileHeader *)header;
     swapped = 0;
-    if (header->initialized == 0) {
-        wad = header->wad;
-        swapped = MBSetupWad(wad, (s32)file);
-        header->sfx = (CritterSfxRecord *)MBGetFromWad(wad,
+    if (hdrp->initialized == 0) {
+        wad = hdrp->wad;
+        swapped = MBSetupWad(wad, (s32)mem);
+        hdrp->sfx = (CritterSfxRecord *)MBGetFromWad(wad,
                                          CRITTER_SFX_TAG("SFXX"),
-                                         &header->nsfx);
-        header->damage = (CritterDamageDef *)MBGetFromWad(wad,
+                                         &hdrp->nsfx);
+        hdrp->damage = (CritterDamageDef *)MBGetFromWad(wad,
                                             CritterWadTag("DAMG"),
-                                            &header->ndamage);
-        header->moves = (CritterMove *)MBGetFromWad(wad,
+                                            &hdrp->ndamage);
+        hdrp->moves = (CritterMove *)MBGetFromWad(wad,
                                            CritterWadTag("MOVE"),
-                                           &header->nmoves);
-        header->patterns = (CritterPattern *)MBGetFromWad(wad,
+                                           &hdrp->nmoves);
+        hdrp->patterns = (CritterPattern *)MBGetFromWad(wad,
                                               CritterWadTag("PTRN"),
-                                              &header->npatterns);
-        header->colnodes = (CritterColDescriptor *)MBGetFromWad(wad,
+                                              &hdrp->npatterns);
+        hdrp->colnodes = (CritterColDescriptor *)MBGetFromWad(wad,
                                            CritterWadTag("NODE"),
-                                           &header->ncolnodes);
-        header->critdesc = (CritterDescriptor *)MBGetFromWad(wad,
+                                           &hdrp->ncolnodes);
+        hdrp->critdesc = (CritterDescriptor *)MBGetFromWad(wad,
                                                  CritterWadTag("DESC"),
-                                                 &header->ncritdesc);
-        header->crittypes = (CritterPackedType *)MBGetFromWad(wad,
+                                                 &hdrp->ncritdesc);
+        hdrp->crittypes = (CritterPackedType *)MBGetFromWad(wad,
                                            CritterWadTag("TYPE"),
-                                           &header->ncrittypes);
-        header->addanim = (struct CritterAddAnim *)MBGetFromWad(wad,
+                                           &hdrp->ncrittypes);
+        hdrp->addanim = (struct CritterAddAnim *)MBGetFromWad(wad,
                                               CritterWadTag("ADDA"),
-                                              &header->naddanim);
-        if (header->crittypes == NULL) {
+                                              &hdrp->naddanim);
+        if (hdrp->crittypes == NULL) {
             /* lint-allow-next-line FM007: FatalErrorC status code, passed to the API verbatim */
             FatalErrorC("Critter Header has no types", 0x800000);
         }
-        header->initialized = 1;
+        hdrp->initialized = 1;
     }
 
     if ((u8)swapped) {
-        for (i = 0; i < header->nsfx; i++) {
-            CritterSfxRecord *rec = &header->sfx[i];
+        for (i = 0; i < hdrp->nsfx; i++) {
+            CritterSfxRecord *rec = &hdrp->sfx[i];
             rec->zmod = CritterSwap16(rec->zmod);
             rec->alphamod = CritterSwap16(rec->alphamod);
             rec->flags = CritterSwap32(rec->flags);
@@ -1093,8 +1093,8 @@ void CritterInitHeader(void *hdr, void *file)
             }
         }
 
-        for (i = 0; i < header->ndamage; i++) {
-            CritterDamageDef *def = &header->damage[i];
+        for (i = 0; i < hdrp->ndamage; i++) {
+            CritterDamageDef *def = &hdrp->damage[i];
             def->type = CritterSwap16(def->type);
             def->flags = CritterSwap16(def->flags);
             def->fxidx = CritterSwap16(def->fxidx);
@@ -1120,8 +1120,8 @@ void CritterInitHeader(void *hdr, void *file)
             }
         }
 
-        for (i = 0; i < header->nmoves; i++) {
-            CritterMove *mv = &header->moves[i];
+        for (i = 0; i < hdrp->nmoves; i++) {
+            CritterMove *mv = &hdrp->moves[i];
             mv->seqidx = CritterSwap16(mv->seqidx);
             mv->nodeidx = CritterSwap16(mv->nodeidx);
             mv->damageidx = CritterSwap16(mv->damageidx);
@@ -1154,8 +1154,8 @@ void CritterInitHeader(void *hdr, void *file)
             mv->vis.maxdy = CritterSwapF(mv->vis.maxdy);
         }
 
-        for (i = 0; i < header->npatterns; i++) {
-            CritterPattern *pat = &header->patterns[i];
+        for (i = 0; i < hdrp->npatterns; i++) {
+            CritterPattern *pat = &hdrp->patterns[i];
             pat->flags = CritterSwap16(pat->flags);
             pat->priority = CritterSwap16(pat->priority);
             pat->interval = CritterSwapF(pat->interval);
@@ -1172,8 +1172,8 @@ void CritterInitHeader(void *hdr, void *file)
             }
         }
 
-        for (i = 0; i < header->ncolnodes; i++) {
-            CritterColDescriptor *nodeDef = &header->colnodes[i];
+        for (i = 0; i < hdrp->ncolnodes; i++) {
+            CritterColDescriptor *nodeDef = &hdrp->colnodes[i];
             nodeDef->flags = CritterSwap16(nodeDef->flags);
             nodeDef->destroyidx = CritterSwap16(nodeDef->destroyidx);
             nodeDef->nodeidx = CritterSwap16(nodeDef->nodeidx);
@@ -1189,16 +1189,16 @@ void CritterInitHeader(void *hdr, void *file)
             }
         }
 
-        for (i = 0; i < header->ncritdesc; i++) {
-            CritterDescriptor *desc = &header->critdesc[i];
+        for (i = 0; i < hdrp->ncritdesc; i++) {
+            CritterDescriptor *desc = &hdrp->critdesc[i];
             desc->etype = CritterSwap16(desc->etype);
             desc->loaded = CritterSwap16(desc->loaded);
             desc->didcount = CritterSwap16(desc->didcount);
             *(u32 *)&desc->atreelist = CritterSwap32(*(u32 *)&desc->atreelist);
         }
 
-        for (i = 0; i < header->ncrittypes; i++) {
-            CritterPackedType *type = &header->crittypes[i];
+        for (i = 0; i < hdrp->ncrittypes; i++) {
+            CritterPackedType *type = &hdrp->crittypes[i];
             type->descidx = CritterSwap16(type->descidx);
             type->subtype = CritterSwap16(type->subtype);
             type->headidx = CritterSwap16(type->headidx);
@@ -1265,8 +1265,8 @@ void CritterInitHeader(void *hdr, void *file)
             }
         }
 
-        for (i = 0; i < header->naddanim; i++) {
-            CritterAddAnim *anim = &header->addanim[i];
+        for (i = 0; i < hdrp->naddanim; i++) {
+            CritterAddAnim *anim = &hdrp->addanim[i];
             anim->addtoidx = CritterSwap16(anim->addtoidx);
             anim->flags = CritterSwap16(anim->flags);
             *(u32 *)&anim->atreehdr = CritterSwap32(*(u32 *)&anim->atreehdr);
@@ -1278,19 +1278,19 @@ void CritterInitHeader(void *hdr, void *file)
         }
     }
 
-    for (i = 0; i < header->ncritdesc; i++) {
-        header->critdesc[i].model = -1;
+    for (i = 0; i < hdrp->ncritdesc; i++) {
+        hdrp->critdesc[i].model = -1;
     }
-    for (i = 0; i < header->ncrittypes; i++) {
-        header->crittypes[i].addanim = NULL;
+    for (i = 0; i < hdrp->ncrittypes; i++) {
+        hdrp->crittypes[i].addanim = NULL;
     }
-    for (i = 0; i < header->naddanim; i++) {
-        anim = &header->addanim[i];
-        if ((typeIndex = anim->addtoidx) > header->ncrittypes) {
+    for (i = 0; i < hdrp->naddanim; i++) {
+        anim = &hdrp->addanim[i];
+        if ((typeIndex = anim->addtoidx) > hdrp->ncrittypes) {
             Errorf("CRITTER: AddAnim has addto idx %d > max %d",
-                        typeIndex, header->ncrittypes);
+                        typeIndex, hdrp->ncrittypes);
         } else {
-            owner = &header->crittypes[typeIndex];
+            owner = &hdrp->crittypes[typeIndex];
             if (owner->addanim != NULL) {
                 tail = owner->addanim;
                 while (tail->next != NULL) {
@@ -1305,18 +1305,18 @@ void CritterInitHeader(void *hdr, void *file)
 }
 
 
-void CritterInitSfx(CritterFileHeader *h, int idx, int arg) {
+void CritterInitSfx(CritterFileHeader *header, int fxidx, int list) {
     char buf[0x20];
     CritterSfxRecord *e;
     int t;
-    if (idx >= 0) {
-        e = &h->sfx[idx];
+    if (fxidx >= 0) {
+        e = &header->sfx[fxidx];
         if (e->sfxidx < 0) {
             if (e->flags & 0x0F000100) {
                 if (e->fxdesc[0] != 0) {
-                    e->sfxidx = FindTexMod((void *)arg, e->fxdesc, 0);
+                    e->sfxidx = FindTexMod((void *)list, e->fxdesc, 0);
                     if (e->sfxidx <= 0) {
-                        t = AtreeModel((void *)arg);
+                        t = AtreeModel((void *)list);
                         e->sfxidx = MBOX_FindTexture_Sub(e->fxdesc, 0, t, t, -1);
                     }
                     if (e->sfxidx <= 0) {
@@ -1326,7 +1326,7 @@ void CritterInitSfx(CritterFileHeader *h, int idx, int arg) {
                     e->sfxidx = -1;
                 }
             } else {
-                e->sfxidx = InitCustomEffect((void *)arg, e->fxdesc, e->zmod, e->alphamod);
+                e->sfxidx = InitCustomEffect((void *)list, e->fxdesc, e->zmod, e->alphamod);
             }
         }
         if (e->sndidx < 0) {
@@ -1337,7 +1337,7 @@ void CritterInitSfx(CritterFileHeader *h, int idx, int arg) {
                 e->sndidx = -1;
             }
         }
-        CritterInitSfx((CritterFileHeader *)h, e->nextfxidx, (int)arg);
+        CritterInitSfx((CritterFileHeader *)header, e->nextfxidx, (int)list);
     }
 }
 
@@ -1410,41 +1410,41 @@ static inline void Def3FC_InitNodeAt(CritterPackedType *def, CritterFileHeader *
 /* 0x8003FC4C -- resolve one type's moves (anim sequence, node index, damage
  * and move effects/sounds) and colnode node indices, raise the MaxCrit*
  * high-water marks, and point def->moves/colnodes/patterns into the file. */
-void CritterInitMoves(CritterPackedType *def) {
+void CritterInitMoves(CritterPackedType *crittype) {
     CritterFileHeader *list;
     struct atreeheader *info;
     CritterMove *nodes;
     CritterColDescriptor *parts;
     s32 i;
 
-    info = def->atreehdr;
-    list = def->header;
-    nodes = &list->moves[def->moveidx];
-    parts = &list->colnodes[def->colnodeidx];
+    info = crittype->atreehdr;
+    list = crittype->header;
+    nodes = &list->moves[crittype->moveidx];
+    parts = &list->colnodes[crittype->colnodeidx];
     if (info == NULL) {
         return;
     }
-    if (def->nmoves > MaxCritMoves) {
-        MaxCritMoves = def->nmoves;
+    if (crittype->nmoves > MaxCritMoves) {
+        MaxCritMoves = crittype->nmoves;
     }
-    if (def->npatterns > MaxCritPatterns) {
-        MaxCritPatterns = def->npatterns;
+    if (crittype->npatterns > MaxCritPatterns) {
+        MaxCritPatterns = crittype->npatterns;
     }
-    if (def->ncolnodes > MaxCritColnodes) {
-        MaxCritColnodes = def->ncolnodes;
+    if (crittype->ncolnodes > MaxCritColnodes) {
+        MaxCritColnodes = crittype->ncolnodes;
     }
-    for (i = 0; i < def->nmoves; i++) {
-        Def3FC_InitNodeAt(def, list, info, nodes, i);
+    for (i = 0; i < crittype->nmoves; i++) {
+        Def3FC_InitNodeAt(crittype, list, info, nodes, i);
     }
-    for (i = 0; i < def->ncolnodes; i++) {
+    for (i = 0; i < crittype->ncolnodes; i++) {
         CritterColDescriptor *p = &parts[i];
-        p->nodeidx = Def3FC_Find(def->atreehdr, p->node);
+        p->nodeidx = Def3FC_Find(crittype->atreehdr, p->node);
     }
-    CritterInitSfx((CritterFileHeader *)list, def->hit1fxidx, (int)def->desc->atreelist);
-    CritterInitSfx((CritterFileHeader *)list, def->hit2fxidx, (int)def->desc->atreelist);
-    def->moves = nodes;
-    def->colnodes = parts;
-    def->patterns = &list->patterns[def->patternidx];
+    CritterInitSfx((CritterFileHeader *)list, crittype->hit1fxidx, (int)crittype->desc->atreelist);
+    CritterInitSfx((CritterFileHeader *)list, crittype->hit2fxidx, (int)crittype->desc->atreelist);
+    crittype->moves = nodes;
+    crittype->colnodes = parts;
+    crittype->patterns = &list->patterns[crittype->patternidx];
 }
 
 /* 0x8003FBD0 -- CritterInitMoves for every type of every loaded critter file. */
@@ -1471,47 +1471,47 @@ static inline s32 CritterGetNodeIdx(struct atreeheader *res, char *name) {
     return ret;
 }
 
-void CritterLoadFinish(CritterPackedType *type) {
+void CritterLoadFinish(CritterPackedType *crittype) {
     char buf[0x20];
     CritterAddAnim *n;
 
-    if (type->atreehdr == NULL) {
-        if (type->parenttype < 0) {
-            sprintf(buf, "%s%s", type->desc->prefix, type->suffix);
-            type->atreehdr = AtreeMatch((atreelist *)type->desc->atreelist, buf, 0);
-            if (type->atreehdr == NULL) {
+    if (crittype->atreehdr == NULL) {
+        if (crittype->parenttype < 0) {
+            sprintf(buf, "%s%s", crittype->desc->prefix, crittype->suffix);
+            crittype->atreehdr = AtreeMatch((atreelist *)crittype->desc->atreelist, buf, 0);
+            if (crittype->atreehdr == NULL) {
                 Errorf("Critter can not find atree %s", buf);
             }
         } else {
-            CritterPackedType *p = &type->header->crittypes[type->parenttype];
-            type->atreehdr = p->atreehdr;
+            CritterPackedType *p = &crittype->header->crittypes[crittype->parenttype];
+            crittype->atreehdr = p->atreehdr;
             if (p->atreehdr == NULL) {
                 FatalErrorC("Child critter defined before parent", 0x800000);
             }
         }
-        for (n = type->addanim; n != NULL; n = n->next) {
-            n->atreehdr = AtreeMatch((atreelist *)type->desc->atreelist, n->desc, 1);
+        for (n = crittype->addanim; n != NULL; n = n->next) {
+            n->atreehdr = AtreeMatch((atreelist *)crittype->desc->atreelist, n->desc, 1);
         }
-        type->headidx = CritterGetNodeIdx(type->atreehdr, type->headnode);
-        type->eyeidx = CritterGetNodeIdx(type->atreehdr, type->eyenode);
-        type->noskinfxidx = CritterGetNodeIdx(type->atreehdr, type->noskinfxnode);
+        crittype->headidx = CritterGetNodeIdx(crittype->atreehdr, crittype->headnode);
+        crittype->eyeidx = CritterGetNodeIdx(crittype->atreehdr, crittype->eyenode);
+        crittype->noskinfxidx = CritterGetNodeIdx(crittype->atreehdr, crittype->noskinfxnode);
     }
 }
 
 /* 0x8003F83C -- bind one type header to its container resource and publish
  * it in the type/subtype lookup table. */
-void CritterAllocType(void *hdr, void *move, s32 loadNow)
+void CritterAllocType(void *header, void *crittype, s32 load)
 {
     char buf[32];
     CritterDescriptor *desc;
-#define M ((CritterPackedType *)move)
+#define M ((CritterPackedType *)crittype)
 
-    M->header = (CritterFileHeader *)hdr;
-    desc = &((CritterFileHeader *)hdr)->critdesc[M->descidx];
+    M->header = (CritterFileHeader *)header;
+    desc = &((CritterFileHeader *)header)->critdesc[M->descidx];
     M->desc = desc;
     if (desc->model < 0) {
         GetCritterDesc(buf, desc);
-        if (loadNow != 0) {
+        if (load != 0) {
             desc->model = LoadModel(buf, &desc->atreelist, 0, -1);
             desc->loaded = 2;
             if (desc->atreelist != NULL) {
@@ -1524,7 +1524,7 @@ void CritterAllocType(void *hdr, void *move, s32 loadNow)
         }
         desc->didcount = CritterCounter;
     }
-    if (loadNow != 0) {
+    if (load != 0) {
         CritterLoadFinish((CritterPackedType *)M);
     } else {
         M->atreehdr = NULL;
@@ -1537,13 +1537,13 @@ void CritterAllocType(void *hdr, void *move, s32 loadNow)
 }
 
 /* 0x8003F81C */
-struct CritterHeader *CritterTypeLoaded(s32 type, s32 subtype)
+struct CritterHeader *CritterTypeLoaded(s32 etype, s32 subtype)
 {
-    return CritterETypes[type][subtype];
+    return CritterETypes[etype][subtype];
 }
 
 
-void CritterLoadAllTypes(s32 loadNow) {
+void CritterLoadAllTypes(s32 load) {
     s32 i;
     s32 j;
 
@@ -1551,7 +1551,7 @@ void CritterLoadAllTypes(s32 loadNow) {
         CritterFileHeader *p = (CritterFileHeader *)((u8 *)&CritterHeader[i]);
         if (p->initialized != 0) {
             for (j = 0; j < p->ncrittypes; j++) {
-                CritterAllocType(p, (u8 *)p->crittypes + j * 0x140, loadNow);
+                CritterAllocType(p, (u8 *)p->crittypes + j * 0x140, load);
             }
         }
     }
@@ -1611,19 +1611,19 @@ s32 CritterLoadStartNext(void)
 }
 
 /* 0x8003F5B4 -- advance the byte destination unless the loader is user-owned. */
-void CritterBGLoadFile(MLFILE *loader)
+void CritterBGLoadFile(MLFILE *finfo)
 {
-    if (loader->done == FINFO_USER) {
+    if (finfo->done == FINFO_USER) {
         return;
     }
-    loader->destbuf += loader->destbufsize;
+    finfo->destbuf += finfo->destbufsize;
 }
 
 
 /* 0x8003F414 -- advance crit_load_desc's load: once the model is in, start
  * reading its anim file; once that is in, SetupAtreeList/InitTexMods and
  * loaded = 3.  Returns 1 when the anim stage is done. */
-s32 CritterLoadDone(s32 maxBytes)
+s32 CritterLoadDone(s32 blocksize)
 {
     char buf[32];
     CritterDescriptor *desc;
@@ -1638,8 +1638,8 @@ s32 CritterLoadDone(s32 maxBytes)
             desc->loaded = 2;
             GetCritterDesc(buf, desc);
             size = FileSize(buf, "anim");
-            if (maxBytes != 0 && size > maxBytes) {
-                size = maxBytes;
+            if (blocksize != 0 && size > blocksize) {
+                size = blocksize;
             }
             atree_finfo = StartFileRead(buf, "anim", 0, size,
                                          (char *)desc->atreelist,
@@ -1665,11 +1665,11 @@ s32 CritterLoadDone(s32 maxBytes)
 
 
 /* 0x8003F3AC -- allocate a load slot, read the file, and build its header. */
-s32 CritterLoadFile(const char *wad, const char *name)
+s32 CritterLoadFile(const char *dir, const char *fname)
 {
     s32 idx;
     idx = CritterFileNum++;
-    CritterMem[idx] = AllocFile(wad, name);
+    CritterMem[idx] = AllocFile(dir, fname);
     CritterInitHeader(&CritterHeader[idx], CritterMem[idx]);
     return idx;
 }
@@ -1677,40 +1677,40 @@ s32 CritterLoadFile(const char *wad, const char *name)
 
 /* 0x8003F1F0 -- instantiate the type's ADDA animation trees and link them
  * onto c->addaniminst. */
-void CritterAddAnimInsts(Critter *c, f32 *matrix)
+void CritterAddAnimInsts(Critter *critter, f32 *initmat)
 {
     CritterAddAnim *node;
     CritterSubnode *record;
     CritterSubnode *tail;
     void *parent;
 
-    node = c->hdr->addanim;
+    node = critter->hdr->addanim;
     while (node != NULL) {
         record = CritterNewAnimInst();
         if (record != NULL) {
-            if (c->addaniminst != NULL) {
-                tail = (CritterSubnode *)c->addaniminst;
+            if (critter->addaniminst != NULL) {
+                tail = (CritterSubnode *)critter->addaniminst;
                 while (tail->next != NULL) {
                     tail = tail->next;
                 }
                 tail->next = record;
             } else {
-                c->addaniminst = record;
+                critter->addaniminst = record;
             }
             if (node->atreehdr != NULL) {
                 parent = EnemyRootNode;
                 if ((node->flags & 1) != 0) {
                     if ((s8)node->node[0] != 0) {
-                        parent = (void *)AtreeFindNode(&c->atree,
+                        parent = (void *)AtreeFindNode(&critter->atree,
                                                node->node, 8);
                         if (parent == NULL) {
-                            parent = c->root;
+                            parent = critter->root;
                         }
                     } else {
-                        parent = c->root;
+                        parent = critter->root;
                     }
                 }
-                record->root = MBNewNode(parent, matrix, 1);
+                record->root = MBNewNode(parent, initmat, 1);
                 record->root->mat[3][0] = node->offset[0];
                 record->root->mat[3][1] = node->offset[1];
                 record->root->mat[3][2] = node->offset[2];
@@ -1747,7 +1747,7 @@ static inline s32 Obj3EE_Find(struct atreeheader *res, char *name) {
     return ret;
 }
 
-void CritterInitColnodes(Critter *obj) {
+void CritterInitColnodes(Critter *critter) {
     s32 i;
     CritterColDescriptor *parts;
     CritterHitNode *e;
@@ -1758,15 +1758,15 @@ void CritterInitColnodes(Critter *obj) {
     s32 idx;
     f32 zero;
 
-    if (obj->hdr->ncolnodes > 0) {
-        parts = &obj->hdr->header->colnodes[obj->hdr->colnodeidx];
-        obj->hitnodeidx = -1;
+    if (critter->hdr->ncolnodes > 0) {
+        parts = &critter->hdr->header->colnodes[critter->hdr->colnodeidx];
+        critter->hitnodeidx = -1;
         zero = 0.0f;
-        for (i = 0; i < obj->hdr->ncolnodes; i++) {
-            e = &obj->colnodes[i];
+        for (i = 0; i < critter->hdr->ncolnodes; i++) {
+            e = &critter->colnodes[i];
             e->colnode = &parts[i];
             if (e->colnode->nodeidx >= 0) {
-                e->mbnode = Obj3EE_GetSlot(obj, e->colnode->nodeidx);
+                e->mbnode = Obj3EE_GetSlot(critter, e->colnode->nodeidx);
             } else {
                 e->mbnode = NULL;
             }
@@ -1782,17 +1782,17 @@ void CritterInitColnodes(Critter *obj) {
                             e->flashnode = ((mbnode *)e->flashnode)->child;
                         }
                     } else {
-                        e->flashnode = Obj3EE_GetSlot(obj, Obj3EE_Find(obj->hdr->atreehdr, e->colnode->flashnode));
+                        e->flashnode = Obj3EE_GetSlot(critter, Obj3EE_Find(critter->hdr->atreehdr, e->colnode->flashnode));
                     }
                 }
             }
             MBTreeSetZsortAdd(e->mbnode, e->colnode->zmod, 1);
             e->flashwhite = -1;
             e->damage = zero;
-            e->maxdamage = e->colnode->maxdamage * obj->health;
+            e->maxdamage = e->colnode->maxdamage * critter->health;
             idx = e->colnode->destroyidx;
-            list = obj->hdr->header;
-            k = (s32)obj->hdr->desc->atreelist;
+            list = critter->hdr->header;
+            k = (s32)critter->hdr->desc->atreelist;
             if (idx >= 0) {
                 a = &list->damage[idx];
                 CritterInitSfx(list, a->fxidx, (int)k);
@@ -1815,28 +1815,28 @@ void CritterInitColnodes(Critter *obj) {
 
 /* 0x8003EDC4 -- recursively remove a collision-node chain and clear every
  * animation/move/hit-node reference that pointed at the removed nodes. */
-void CritterRemoveColnodeSub(Critter *c, mbnode *node, s32 mode)
+void CritterRemoveColnodeSub(Critter *critter, mbnode *node, s32 subtree)
 {
     mbnode *next;
     s32 i;
 
     while (node != NULL) {
         if (node->child != NULL) {
-            CritterRemoveColnodeSub(c, node->child, 2);
+            CritterRemoveColnodeSub(critter, node->child, 2);
         }
         next = node->next;
         MBRemoveNode(node, 0);
 
-        CritterColnodeUpdateMoves(c, node);
+        CritterColnodeUpdateMoves(critter, node);
 
-        for (i = 0; i < c->hdr->ncolnodes; i++) {
-            CritterHitNode *hit = &c->colnodes[i];
+        for (i = 0; i < critter->hdr->ncolnodes; i++) {
+            CritterHitNode *hit = &critter->colnodes[i];
             if (hit->mbnode == node) {
                 hit->mbnode = NULL;
             }
         }
 
-        if (mode != 2) {
+        if (subtree != 2) {
             break;
         }
         node = next;
@@ -1846,24 +1846,24 @@ void CritterRemoveColnodeSub(Critter *c, mbnode *node, s32 mode)
 
 /* 0x8003EB8C -- step skin effects and service the per-node flash/fade
  * counters without leaving temporary texture flags on the attachment node. */
-void CritterUpdateSkinfx(Critter *c)
+void CritterUpdateSkinfx(Critter *critter)
 {
     s32 i;
     CritterHitNode *node;
     u32 savedFlags;
 
     savedFlags = 0;
-    ProcessSkinFX(&c->skinfx, c->root, c->noskinfxnode);
-    if (c->noskinfxnode != NULL) {
-        u32 *flags = &c->noskinfxnode->flags;
+    ProcessSkinFX(&critter->skinfx, critter->root, critter->noskinfxnode);
+    if (critter->noskinfxnode != NULL) {
+        u32 *flags = &critter->noskinfxnode->flags;
         /* Set 0x10 on noskinfxnode until the end of this function: the
          * MBTree* recursion skips nodes with 0x10. */
         *flags = (savedFlags = *flags) | 0x10;
     }
 
-    for (i = 0; i < c->hdr->ncolnodes; i++) {
-        s32 counter = c->colnodes[i].flashwhite;
-        node = &c->colnodes[i];
+    for (i = 0; i < critter->hdr->ncolnodes; i++) {
+        s32 counter = critter->colnodes[i].flashwhite;
+        node = &critter->colnodes[i];
         if (counter > 0) {
             /* MBTreeSetAltTex index -4: draw with `texture`; -1: own
              * textures (pb_objects.c's texchangeidx switch). */
@@ -1877,75 +1877,75 @@ void CritterUpdateSkinfx(Critter *c)
         }
     }
 
-    if (c->flashwhite > 0) {
-        MBTreeSetAltTex(c->root, -4, gWhiteTex, 1);
-        MBTreeSetAmbientAdd(c->root, 0xFF, 1);
-        c->flashwhite--;
-    } else if (c->flashwhite == 0) {
-        MBTreeSetAltTex(c->root, -1, 0, 1);
-        MBTreeSetAmbientAdd(c->root, 0, 1);
-        c->flashwhite = -1;
+    if (critter->flashwhite > 0) {
+        MBTreeSetAltTex(critter->root, -4, gWhiteTex, 1);
+        MBTreeSetAmbientAdd(critter->root, 0xFF, 1);
+        critter->flashwhite--;
+    } else if (critter->flashwhite == 0) {
+        MBTreeSetAltTex(critter->root, -1, 0, 1);
+        MBTreeSetAmbientAdd(critter->root, 0, 1);
+        critter->flashwhite = -1;
     }
-    if (c->freezetime > 0) {
-        c->freezetime -= (s32)vb_elapsed;
-        if (c->freezetime <= 0) {
-            MBTreeSetAltTex(c->root, -1, 0, 1);
-            c->freezetime = 0;
-        } else if (c->freezetime < 180 && (c->freezetime & 8) != 0) {
-            MBTreeSetAltTex(c->root, -1, 0, 1);
+    if (critter->freezetime > 0) {
+        critter->freezetime -= (s32)vb_elapsed;
+        if (critter->freezetime <= 0) {
+            MBTreeSetAltTex(critter->root, -1, 0, 1);
+            critter->freezetime = 0;
+        } else if (critter->freezetime < 180 && (critter->freezetime & 8) != 0) {
+            MBTreeSetAltTex(critter->root, -1, 0, 1);
         } else {
-            MBTreeSetAltTex(c->root, -4, (u32)c->freezetex, 1);
+            MBTreeSetAltTex(critter->root, -4, (u32)critter->freezetex, 1);
         }
     }
-    if (c->addambient > 0) {
-        s32 ambient = c->addambient;
-        c->addambient -= 16;
-        if (c->addambient < 0) {
-            c->addambient = 0;
+    if (critter->addambient > 0) {
+        s32 ambient = critter->addambient;
+        critter->addambient -= 16;
+        if (critter->addambient < 0) {
+            critter->addambient = 0;
             ambient = 0;
         }
-        MBTreeSetAmbientAdd(c->root, ambient, 1);
+        MBTreeSetAmbientAdd(critter->root, ambient, 1);
     }
-    if (c->noskinfxnode != NULL) {
-        c->noskinfxnode->flags = savedFlags;
+    if (critter->noskinfxnode != NULL) {
+        critter->noskinfxnode->flags = savedFlags;
     }
 }
 
 
 /* 0x8003EA4C -- tear down a critter: delete its children, remove its nodes
  * and effects and its addaniminst trees, then free the slot (hdr = NULL). */
-void CritterDelInst(Critter *c)
+void CritterDelInst(Critter *critter)
 {
     CritterSubnode *node;
 
-    if (c->hdr->desc->etype == 4) {
-        del_target(c->mtx);
-        if (c->parent == NULL) {
+    if (critter->hdr->desc->etype == 4) {
+        del_target(critter->mtx);
+        if (critter->parent == NULL) {
             BossDeath();
         }
     }
-    if (c->child != NULL) {
-        CritterDelInst(c->child);
-        c->child = NULL;
+    if (critter->child != NULL) {
+        CritterDelInst(critter->child);
+        critter->child = NULL;
     }
-    if (c->dmgdbgnode != NULL) {
-        MBRemoveNode(c->dmgdbgnode, 1);
+    if (critter->dmgdbgnode != NULL) {
+        MBRemoveNode(critter->dmgdbgnode, 1);
     }
-    if (c->shadow != NULL) {
-        MBRemoveNode(c->shadow, 0);
+    if (critter->shadow != NULL) {
+        MBRemoveNode(critter->shadow, 0);
     }
-    SfxDeleteParented(c->root, 1, -1);
-    if (c->coldbgnode != 0) {
-        MBRemoveNode(c->dmgdbgnode, 2);
+    SfxDeleteParented(critter->root, 1, -1);
+    if (critter->coldbgnode != 0) {
+        MBRemoveNode(critter->dmgdbgnode, 2);
     }
-    if (c->atree.root != NULL) {
-        AtreeDelete(&c->atree);
+    if (critter->atree.root != NULL) {
+        AtreeDelete(&critter->atree);
     }
-    if (c->mbnode != NULL) {
-        MBRemoveNode(c->mbnode, 0);
+    if (critter->mbnode != NULL) {
+        MBRemoveNode(critter->mbnode, 0);
     }
-    c->root = NULL;
-    while ((node = c->addaniminst) != NULL) {
+    critter->root = NULL;
+    while ((node = critter->addaniminst) != NULL) {
         if (node->atree.root != NULL) {
             AtreeDelete(&node->atree);
         }
@@ -1953,57 +1953,57 @@ void CritterDelInst(Critter *c)
             MBRemoveNode(node->root, 1);
         }
         node->root = NULL;
-        c->addaniminst = ((CritterSubnode *)c->addaniminst)->next;
+        critter->addaniminst = ((CritterSubnode *)critter->addaniminst)->next;
     }
-    c->hdr = NULL;
-    c->state = 0;
+    critter->hdr = NULL;
+    critter->state = 0;
 }
 
 /* 0x8003E920 -- bind a fresh critter to its type: reset move bookkeeping,
  * set health to hdr->health x gCurLevel->ene_health, and zero the per-move,
  * per-pattern and hit-node tables. */
-void CritterInitInst(Critter *c, struct CritterHeader *hdr)
+void CritterInitInst(Critter *critter, struct CritterHeader *crittype)
 {
     s32 i;
     u8 *h;
 
-    h = (u8 *)hdr;
-    c->hdr = hdr;
-    c->state = 0;
-    c->move = -1;
-    c->dmove = 0;
-    c->pattern = -1;
-    c->dpattern = -1;
-    c->patidx = -1;
-    c->tgtpidx = -1;
-    c->dtgtpidx = -1;
-    c->grabpidx = -1;
-    c->killfxidx = -1;
-    c->flashwhite = -1;
-    c->addambient = 0;
-    c->freezetex = -1;
-    c->freezetime = 0;
-    c->blindtime = 0;
-    c->maxfballtime = 0.0f;
-    c->moverad = 0.0f;
-    c->health = ((CritterPackedType *)h)->health * gCurLevel->ene_health;
+    h = (u8 *)crittype;
+    critter->hdr = crittype;
+    critter->state = 0;
+    critter->move = -1;
+    critter->dmove = 0;
+    critter->pattern = -1;
+    critter->dpattern = -1;
+    critter->patidx = -1;
+    critter->tgtpidx = -1;
+    critter->dtgtpidx = -1;
+    critter->grabpidx = -1;
+    critter->killfxidx = -1;
+    critter->flashwhite = -1;
+    critter->addambient = 0;
+    critter->freezetex = -1;
+    critter->freezetime = 0;
+    critter->blindtime = 0;
+    critter->maxfballtime = 0.0f;
+    critter->moverad = 0.0f;
+    critter->health = ((CritterPackedType *)h)->health * gCurLevel->ene_health;
     for (i = 0; i < 4; i++) {
-        c->playerDamage[i].received = 0.0f;
-        c->playerDamage[i].receivedTime = 0.0f;
-        c->playerDamage[i].dealt = 0.0f;
-        c->playerDamage[i].dealtTime = 0.0f;
+        critter->playerDamage[i].received = 0.0f;
+        critter->playerDamage[i].receivedTime = 0.0f;
+        critter->playerDamage[i].dealt = 0.0f;
+        critter->playerDamage[i].dealtTime = 0.0f;
     }
     for (i = 0; i < 4; i++) {
-        c->fxhitidx[i] = -1;
+        critter->fxhitidx[i] = -1;
     }
     if ((s16)((CritterPackedType *)h)->nmoves > 0) {
-        memset(c->movetime, 0, ((CritterPackedType *)h)->nmoves * 4);
+        memset(critter->movetime, 0, ((CritterPackedType *)h)->nmoves * 4);
     }
     if ((s16)((CritterPackedType *)h)->npatterns > 0) {
-        memset(c->patterntime, 0, ((CritterPackedType *)h)->npatterns * 4);
+        memset(critter->patterntime, 0, ((CritterPackedType *)h)->npatterns * 4);
     }
     if ((s16)((CritterPackedType *)h)->ncolnodes > 0) {
-        memset(c->colnodes, 0, ((CritterPackedType *)h)->ncolnodes * 92);
+        memset(critter->colnodes, 0, ((CritterPackedType *)h)->ncolnodes * 92);
     }
 }
 
@@ -2071,82 +2071,82 @@ static inline void *getLinkedEnt(u8 *obj, s32 idx) {
     return p;
 }
 
-void CritterInitGeo(Critter *c, f32 (*mat)[4], s32 subtype) {
+void CritterInitGeo(Critter *critter, f32 (*initmat)[4], s32 subtype) {
     s32 flags = 0;
-    CritterPackedType *def = (CritterPackedType *)((u8 *)c->hdr);
+    CritterPackedType *def = (CritterPackedType *)((u8 *)critter->hdr);
     mbnode *p;
     s32 hit;
     s32 id;
 
-    c->mbnode = (struct mbnode *)MBNewNode(EnemyRootNode, unitmat, 1);
-    c->inityaw = yaw2(mat[2][0], mat[2][2]);
-    c->curyaw = c->inityaw;
-    CopyMat3((f32 *)unitmat, c->mtx[0]);
-    c->worldpos[0] = mat[3][0];
-    c->worldpos[1] = mat[3][1];
-    c->worldpos[2] = mat[3][2];
-    YawMat3(c->curyaw, c->mtx[0]);
+    critter->mbnode = (struct mbnode *)MBNewNode(EnemyRootNode, unitmat, 1);
+    critter->inityaw = yaw2(initmat[2][0], initmat[2][2]);
+    critter->curyaw = critter->inityaw;
+    CopyMat3((f32 *)unitmat, critter->mtx[0]);
+    critter->worldpos[0] = initmat[3][0];
+    critter->worldpos[1] = initmat[3][1];
+    critter->worldpos[2] = initmat[3][2];
+    YawMat3(critter->curyaw, critter->mtx[0]);
     if (!(def->flags & 0x1000)) {
         flags |= 0x800;
     }
-    c->atree.root = (anode *)AtreeInit(def->atreehdr, &c->atree, 0, flags);
-    c->root = (struct mbnode *)((s32)c->atree.root->obj);
-    MBNodeSetParent(c->atree.root->obj, (void *)c->mbnode);
+    critter->atree.root = (anode *)AtreeInit(def->atreehdr, &critter->atree, 0, flags);
+    critter->root = (struct mbnode *)((s32)critter->atree.root->obj);
+    MBNodeSetParent(critter->atree.root->obj, (void *)critter->mbnode);
     if (def->flags & 1) {
-        id = c->hdr->desc->model;
-        c->shadow = (struct mbnode *)MBNewObject(
+        id = critter->hdr->desc->model;
+        critter->shadow = (struct mbnode *)MBNewObject(
             MBOX_ReallyFindObject(shadowdesc[subtype > 2 ? 1 : subtype], id, id, 1), unitmat, 0, 0x880);
-        c->shadow->mat[3][0] = c->worldpos[0];
-        c->shadow->mat[3][1] = c->worldpos[1];
-        c->shadow->mat[3][2] = c->worldpos[2];
-        c->shadow->zsort_add = 3.0f;
-        c->shadow->zmod = -0x20;
+        critter->shadow->mat[3][0] = critter->worldpos[0];
+        critter->shadow->mat[3][1] = critter->worldpos[1];
+        critter->shadow->mat[3][2] = critter->worldpos[2];
+        critter->shadow->zsort_add = 3.0f;
+        critter->shadow->zmod = -0x20;
     }
-    c->headnode = (struct mbnode *)getLinkedEnt((u8 *)c, def->headidx);
+    critter->headnode = (struct mbnode *)getLinkedEnt((u8 *)critter, def->headidx);
     if (def->flags & 0x10) {
-        p = c->headnode;
+        p = critter->headnode;
         if (p != NULL && p->parent != NULL) {
-            c->headnode = (struct mbnode *)(p->parent);
+            critter->headnode = (struct mbnode *)(p->parent);
         }
     }
-    c->eyenode = (struct mbnode *)getLinkedEnt((u8 *)c, def->eyeidx);
-    c->noskinfxnode = (struct mbnode *)getLinkedEnt((u8 *)c, def->noskinfxidx);
-    hit = FloorCollide(c->worldpos, 0, 0, 2, 5.0f, 4.0f, -1e+03f) ? 1 : 0;
+    critter->eyenode = (struct mbnode *)getLinkedEnt((u8 *)critter, def->eyeidx);
+    critter->noskinfxnode = (struct mbnode *)getLinkedEnt((u8 *)critter, def->noskinfxidx);
+    hit = FloorCollide(critter->worldpos, 0, 0, 2, 5.0f, 4.0f, -1e+03f) ? 1 : 0;
     if (hit) {
-        c->worldpos[1] = gFloorCollisionResult.mtx[3][1] + def->y_offset;
-        if (c->shadow != NULL) {
-            CopyMat3((f32 *)&gFloorCollisionResult, (f32 *)c->shadow);
-            c->shadow->mat[3][0] = c->worldpos[0];
-            c->shadow->mat[3][1] = c->worldpos[1];
-            c->shadow->mat[3][2] = c->worldpos[2];
-            c->shadow->mat[3][1] = gFloorCollisionResult.mtx[3][1];
+        critter->worldpos[1] = gFloorCollisionResult.mtx[3][1] + def->y_offset;
+        if (critter->shadow != NULL) {
+            CopyMat3((f32 *)&gFloorCollisionResult, (f32 *)critter->shadow);
+            critter->shadow->mat[3][0] = critter->worldpos[0];
+            critter->shadow->mat[3][1] = critter->worldpos[1];
+            critter->shadow->mat[3][2] = critter->worldpos[2];
+            critter->shadow->mat[3][1] = gFloorCollisionResult.mtx[3][1];
         }
     } else {
-        c->worldpos[1] += def->y_offset;
+        critter->worldpos[1] += def->y_offset;
     }
-    CopyMat4(c->mtx[0], (void *)c->mbnode);
-    UnparentMatrix((f32 *)c->mbnode, (mbnode *)((s32)c->mbnode->parent));
-    CopyMat3(c->mtx[0], c->initmat[0]);
-    c->initpos[0] = c->worldpos[0];
-    c->initpos[1] = c->worldpos[1];
-    c->initpos[2] = c->worldpos[2];
-    MulVec4Mat3(def->coll, c->coll_pos, c->mtx[0]);
-    c->coll_pos[0] = c->worldpos[0] + c->coll_pos[0];
-    c->coll_pos[1] = c->worldpos[1] + c->coll_pos[1];
-    c->coll_pos[2] = c->worldpos[2] + c->coll_pos[2];
-    c->attn_pos[0] = c->worldpos[0];
-    c->attn_pos[1] = c->worldpos[1] + def->y_attn;
-    c->attn_pos[2] = c->worldpos[2];
-    c->movenode = (struct mbnode *)((s32)c->root);
-    GetWorldMat(c->movenode, c->worldMoveMatrix, 0);
-    if (c->hdr->movecenter[1] < 999.0f) {
-        c->movecenter[0] = c->hdr->movecenter[0];
-        c->movecenter[1] = c->hdr->movecenter[1];
-        c->movecenter[2] = c->hdr->movecenter[2];
+    CopyMat4(critter->mtx[0], (void *)critter->mbnode);
+    UnparentMatrix((f32 *)critter->mbnode, (mbnode *)((s32)critter->mbnode->parent));
+    CopyMat3(critter->mtx[0], critter->initmat[0]);
+    critter->initpos[0] = critter->worldpos[0];
+    critter->initpos[1] = critter->worldpos[1];
+    critter->initpos[2] = critter->worldpos[2];
+    MulVec4Mat3(def->coll, critter->coll_pos, critter->mtx[0]);
+    critter->coll_pos[0] = critter->worldpos[0] + critter->coll_pos[0];
+    critter->coll_pos[1] = critter->worldpos[1] + critter->coll_pos[1];
+    critter->coll_pos[2] = critter->worldpos[2] + critter->coll_pos[2];
+    critter->attn_pos[0] = critter->worldpos[0];
+    critter->attn_pos[1] = critter->worldpos[1] + def->y_attn;
+    critter->attn_pos[2] = critter->worldpos[2];
+    critter->movenode = (struct mbnode *)((s32)critter->root);
+    GetWorldMat(critter->movenode, critter->worldMoveMatrix, 0);
+    if (critter->hdr->movecenter[1] < 999.0f) {
+        critter->movecenter[0] = critter->hdr->movecenter[0];
+        critter->movecenter[1] = critter->hdr->movecenter[1];
+        critter->movecenter[2] = critter->hdr->movecenter[2];
     } else {
-        c->movecenter[0] = c->initpos[0];
-        c->movecenter[1] = c->initpos[1];
-        c->movecenter[2] = c->initpos[2];
+        critter->movecenter[0] = critter->initpos[0];
+        critter->movecenter[1] = critter->initpos[1];
+        critter->movecenter[2] = critter->initpos[2];
     }
 }
 
@@ -2197,7 +2197,7 @@ static inline mbnode *Obj3E_GetSlot(Critter *o, s32 i) {
     return p;
 }
 
-Critter *CritterNewInst(s32 type, s32 subtype, f32 (*mat)[4]) {
+Critter *CritterNewInst(s32 etype, s32 subtype, f32 (*initmat)[4]) {
     CritterPackedType *cdef;
     CritterPackedType *def;
     Critter *obj;
@@ -2209,9 +2209,9 @@ Critter *CritterNewInst(s32 type, s32 subtype, f32 (*mat)[4]) {
     s32 idx;
     s32 n;
 
-    def = CritterETypes[type][subtype];
+    def = CritterETypes[etype][subtype];
     if (def == NULL) {
-        Errorf("No Critter type %d subtype %d loaded", type, subtype);
+        Errorf("No Critter type %d subtype %d loaded", etype, subtype);
         return NULL;
     }
     if (def->atreehdr == NULL) {
@@ -2222,7 +2222,7 @@ Critter *CritterNewInst(s32 type, s32 subtype, f32 (*mat)[4]) {
         return NULL;
     }
     CritterInitInst(obj, def);
-    CritterInitGeo(obj, mat, subtype);
+    CritterInitGeo(obj, initmat, subtype);
     CritterAddAnimInsts(obj, (f32 *)obj->mtx);
     CritterInitColnodes(obj);
     CritterAddHealthMeter(obj);
@@ -2267,7 +2267,7 @@ Critter *CritterNewInst(s32 type, s32 subtype, f32 (*mat)[4]) {
 
 
 /* 0x8003DE70 -- create and configure a particle system from one descriptor. */
-void CritterDoParticle(Critter *c, CritterSfxRecord *sfx, s32 node)
+void CritterDoParticle(Critter *critter, CritterSfxRecord *sfx, s32 pfxidx)
 {
     f32 rate;
     f32 speed;
@@ -2284,12 +2284,12 @@ void CritterDoParticle(Critter *c, CritterSfxRecord *sfx, s32 node)
     etime = sfx->maxlen;
     speed = (f32)(0.01 * (f64)sfx->alphamod);
     kind = flags & 0x0F000000;
-    if ((flags & 0x4000) && node >= 0) {
-        parent = Effects[node].node;
-    } else if (c->movenode != NULL) {
-        parent = c->movenode;
+    if ((flags & 0x4000) && pfxidx >= 0) {
+        parent = Effects[pfxidx].node;
+    } else if (critter->movenode != NULL) {
+        parent = critter->movenode;
     } else {
-        parent = c->mbnode;
+        parent = critter->mbnode;
     }
     switch (kind) {
     case 0x02000000:
@@ -2322,8 +2322,8 @@ void CritterDoParticle(Critter *c, CritterSfxRecord *sfx, s32 node)
 
 /* 0x8003DC64 -- start the record's effect and set its owner, parent, color
  * and scale. */
-s32 CritterDoSfxSub(Critter *c, CritterSfxRecord *sfx, f32 *position,
-                    s32 parented, u32 flags)
+s32 CritterDoSfxSub(Critter *critter, CritterSfxRecord *sfx, f32 *tpos,
+                    s32 parent, u32 fxflags)
 {
     u32 color;
     u32 treeFlags;
@@ -2331,53 +2331,53 @@ s32 CritterDoSfxSub(Critter *c, CritterSfxRecord *sfx, f32 *position,
     s32 useSceneRoot;
     s32 result;
     s32 effect;
-    void *parent;
+    void *parentnode;
     f32 scale;
 
     effect = sfx->sfxidx;
     if (effect < 0) goto fail;
     treeFlags = 0x800;
     effectFlags = 0;
-    if ((flags & 4) != 0) treeFlags |= 0x80080;
-    if ((flags & 0x100000) != 0) treeFlags |= 0x80040;
-    if ((flags & 0x1000) != 0) treeFlags |= 0x801000;
-    if ((flags & 0x80000) != 0) treeFlags |= 0x40000000;
-    useSceneRoot = flags & 0x2000;
+    if ((fxflags & 4) != 0) treeFlags |= 0x80080;
+    if ((fxflags & 0x100000) != 0) treeFlags |= 0x80040;
+    if ((fxflags & 0x1000) != 0) treeFlags |= 0x801000;
+    if ((fxflags & 0x80000) != 0) treeFlags |= 0x40000000;
+    useSceneRoot = fxflags & 0x2000;
     if (useSceneRoot != 0) treeFlags &= ~0x800;
-    if ((flags & 0x10) != 0) effectFlags |= 0x200000;
-    if ((flags & 0x8000) != 0) {
+    if ((fxflags & 0x10) != 0) effectFlags |= 0x200000;
+    if ((fxflags & 0x8000) != 0) {
         effectFlags |= gCurWorldIdx == 8 ? 0x08000000 : 0x10000;
     }
-    if ((flags & 0x10000) != 0) effectFlags |= 0x400000;
-    if ((flags & 0x20000) != 0) effectFlags |= 0x02000000;
-    if ((flags & 0x400000) != 0) effectFlags |= 0x04000000;
-    if ((flags & 0x800000) != 0) effectFlags |= 0x20000000;
+    if ((fxflags & 0x10000) != 0) effectFlags |= 0x400000;
+    if ((fxflags & 0x20000) != 0) effectFlags |= 0x02000000;
+    if ((fxflags & 0x400000) != 0) effectFlags |= 0x04000000;
+    if ((fxflags & 0x800000) != 0) effectFlags |= 0x20000000;
 
-    result = StartFXSub(effect, position, effectFlags, treeFlags,
+    result = StartFXSub(effect, tpos, effectFlags, treeFlags,
                         sfx->maxlen);
-    SfxSetOwner(result, c->id | 0x1000);
+    SfxSetOwner(result, critter->id | 0x1000);
     if (useSceneRoot != 0) {
         SfxSetParent(result, MBPreSortParentNode);
-    } else if ((flags & 0x40) != 0) {
-        SfxSetMat(result, (u8 *)c->mbnode, NULL);
-    } else if (parented) {
-        if ((flags & 0x800) != 0) {
-            parent = c->root->parent;
-        } else if ((flags & 1) != 0) {
-            parent = c->root;
+    } else if ((fxflags & 0x40) != 0) {
+        SfxSetMat(result, (u8 *)critter->mbnode, NULL);
+    } else if (parent) {
+        if ((fxflags & 0x800) != 0) {
+            parentnode = critter->root->parent;
+        } else if ((fxflags & 1) != 0) {
+            parentnode = critter->root;
         } else {
-            parent = c->movenode;
+            parentnode = critter->movenode;
         }
-        SfxSetParent(result, parent);
+        SfxSetParent(result, parentnode);
     }
     color = sfx->color;
     if (color != 0xFFFFFFFF) {
         MBTreeSetColor(Effects[result].atree.root->obj, color, 1);
     }
     scale = sfx->scale;
-    if (c->mbnode != NULL &&
-        (c->mbnode->flags & 8) != 0) {
-        scale *= c->mbnode->scale[1];
+    if (critter->mbnode != NULL &&
+        (critter->mbnode->flags & 8) != 0) {
+        scale *= critter->mbnode->scale[1];
     }
     if (scale != 1.0) {
         MBTreeSetScale((mbnode *)Effects[result].node, scale, scale, scale);
@@ -2392,7 +2392,7 @@ done:
 
 
 /* 0x8003D7E0 */
-s32 CritterDoSfx(Critter *c, s32 sfx, f32 *position, s32 parented, s32 parentSfxIndex)
+s32 CritterDoSfx(Critter *critter, s32 fxidx, f32 *fxpos, s32 parent, s32 psfxidx)
 {
     CritterSfxRecord *entry;
     s32 result;
@@ -2407,23 +2407,23 @@ s32 CritterDoSfx(Critter *c, s32 sfx, f32 *position, s32 parented, s32 parentSfx
     s16 skinParam;
 
     result = -1;
-    if (sfx < 0) {
+    if (fxidx < 0) {
         return -1;
     }
-    entry = &c->hdr->header->sfx[sfx];
+    entry = &critter->hdr->header->sfx[fxidx];
     flags = entry->flags;
 
     if ((flags & 0x400) != 0) {
         if ((AuxLevels & 0x80) != 0) {
             return -1;
         }
-        MBTreeSetFlags(c->root, 1, 0);
-        MBTreeSetFlags(c->root->child, 2, 2);
+        MBTreeSetFlags(critter->root, 1, 0);
+        MBTreeSetFlags(critter->root->child, 2, 2);
     }
 
-    if (c->mbnode != NULL &&
-        (c->mbnode->flags & 8) != 0) {
-        scale = c->mbnode->scale[1];
+    if (critter->mbnode != NULL &&
+        (critter->mbnode->flags & 8) != 0) {
+        scale = critter->mbnode->scale[1];
     } else {
         scale = 1.0f;
     }
@@ -2432,83 +2432,83 @@ s32 CritterDoSfx(Critter *c, s32 sfx, f32 *position, s32 parented, s32 parentSfx
     color[2] = entry->offset[2] * scale;
 
     if ((flags & 0x0F000000) != 0) {
-        CritterDoParticle(c, entry, parentSfxIndex);
+        CritterDoParticle(critter, entry, psfxidx);
     } else if ((flags & 0x100) != 0) {
         skinValue = entry->rate;
         nodeCount = (s32)(30.0 * entry->maxlen);
         skinParam = entry->zmod;
         if (entry->sfxidx >= 0) {
-            SetSkinFX(&c->skinfx, entry->sfxidx,
+            SetSkinFX(&critter->skinfx, entry->sfxidx,
                       nodeCount, skinParam, skinValue);
         } else {
-            SetSkinFX(&c->skinfx, gDeathFx[c->dmgtype & 0xF], 10,
+            SetSkinFX(&critter->skinfx, gDeathFx[critter->dmgtype & 0xF], 10,
                       0, 0.5f);
         }
     } else if ((flags & 0x200) != 0) {
         nodeCount = 0;
-        parentSfxIndex = 0;
+        psfxidx = 0;
         /* parentSfxIndex is reused as the byte offset of colnodes[nodeCount]:
-         * indexing &c->colnodes[nodeCount] instead turns `li r28,0` into
+         * indexing &critter->colnodes[nodeCount] instead turns `li r28,0` into
          * `addi r28,r24,0` (the only difference). */
-        for (; nodeCount < c->hdr->ncolnodes;
-             nodeCount++, parentSfxIndex += sizeof(CritterHitNode)) {
-            u8 *node = (u8 *)c + offsetof(Critter, colnodes) + parentSfxIndex;
+        for (; nodeCount < critter->hdr->ncolnodes;
+             nodeCount++, psfxidx += sizeof(CritterHitNode)) {
+            u8 *node = (u8 *)critter + offsetof(Critter, colnodes) + psfxidx;
             if ((((CritterHitNode *)node)->colnode->flags & 1) == 0) {
                 world[0] = ((CritterHitNode *)node)->position[0] + color[0];
                 world[1] = ((CritterHitNode *)node)->position[1] + color[1];
                 world[2] = ((CritterHitNode *)node)->position[2] + color[2];
-                result = CritterDoSfxSub(c, entry, world, 0, flags);
+                result = CritterDoSfxSub(critter, entry, world, 0, flags);
             }
         }
     } else if (entry->sfxidx >= 0) {
         if ((flags & 0x801) != 0) {
-            parented = 1;
+            parent = 1;
             world[0] = color[0];
             world[1] = color[1];
             world[2] = color[2];
         } else if ((flags & 0x80) != 0) {
-            parented = 0;
-            world[0] = c->initpos[0] + color[0];
-            world[1] = c->initpos[1] + color[1];
-            world[2] = c->initpos[2] + color[2];
+            parent = 0;
+            world[0] = critter->initpos[0] + color[0];
+            world[1] = critter->initpos[1] + color[1];
+            world[2] = critter->initpos[2] + color[2];
         } else if ((flags & 0x40) != 0) {
-            if (c->movenode != NULL) {
-                GetWorldMat(c->movenode, mtxTmp, color);
+            if (critter->movenode != NULL) {
+                GetWorldMat(critter->movenode, mtxTmp, color);
                 world[0] = mtxTmp[12];
                 world[1] = mtxTmp[13];
                 world[2] = mtxTmp[14];
             } else {
-                world[0] = c->worldpos[0];
-                world[1] = c->worldpos[1];
-                world[2] = c->worldpos[2];
+                world[0] = critter->worldpos[0];
+                world[1] = critter->worldpos[1];
+                world[2] = critter->worldpos[2];
             }
-            if (position != NULL) {
-                world[0] = position[0] + world[0];
-                world[1] = position[1] + world[1];
-                world[2] = position[2] + world[2];
+            if (fxpos != NULL) {
+                world[0] = fxpos[0] + world[0];
+                world[1] = fxpos[1] + world[1];
+                world[2] = fxpos[2] + world[2];
             }
-            parented = 0;
-        } else if (position != NULL) {
-            world[0] = position[0] + color[0];
-            world[1] = position[1] + color[1];
-            world[2] = position[2] + color[2];
+            parent = 0;
+        } else if (fxpos != NULL) {
+            world[0] = fxpos[0] + color[0];
+            world[1] = fxpos[1] + color[1];
+            world[2] = fxpos[2] + color[2];
         } else {
             world[0] = color[0];
             world[1] = color[1];
             world[2] = color[2];
         }
-        result = CritterDoSfxSub(c, entry, world, parented, flags);
+        result = CritterDoSfxSub(critter, entry, world, parent, flags);
     } else {
         result = -1;
     }
 
     audio = entry->sndidx;
     if (audio >= 0) {
-        if (c->move >= 0 &&
-            (c->hdr->moves)[c->move].type == 17) {
-            AudioPlaySound(audio, 224, c->worldpos, 0);
+        if (critter->move >= 0 &&
+            (critter->hdr->moves)[critter->move].type == 17) {
+            AudioPlaySound(audio, 224, critter->worldpos, 0);
         } else {
-            AudioPlaySound(audio, 224, c->worldpos, 1);
+            AudioPlaySound(audio, 224, critter->worldpos, 1);
         }
     }
     if ((flags & 2) != 0) {
@@ -2518,14 +2518,14 @@ s32 CritterDoSfx(Critter *c, s32 sfx, f32 *position, s32 parented, s32 parentSfx
         DoWorldEffects();
     }
     if ((entry->flags & 0x40000) != 0) {
-        if (c->killfxidx >= 0) {
+        if (critter->killfxidx >= 0) {
             Errorf("Critter: > 1 killfx");
         } else {
-            c->killfxidx = (s16)result;
+            critter->killfxidx = (s16)result;
         }
     }
     if (entry->nextfxidx >= 0) {
-        CritterDoSfx(c, entry->nextfxidx, position, parented, result);
+        CritterDoSfx(critter, entry->nextfxidx, fxpos, parent, result);
     }
     return result;
 }
@@ -2536,7 +2536,7 @@ s32 CritterDoSfx(Critter *c, s32 sfx, f32 *position, s32 parented, s32 parentSfx
  * Returns the effect index or -1.  Xbox CritterDoDamageFX (0x694 bytes), next
  * to its only caller CritterDoDamage in both builds; this was named
  * CritterDoTexmodNode, an Xbox 0x65-byte function GC does not have. */
-s32 CritterDoDamageFX(Critter *c, s32 action, s32 local, f32 *position)
+s32 CritterDoDamageFX(Critter *critter, s32 dmgidx, s32 parent, f32 *loc)
 {
     /* float[4] though only xyz is used: [3] changes the frame and the
      * build fails. */
@@ -2560,41 +2560,41 @@ s32 CritterDoDamageFX(Critter *c, s32 action, s32 local, f32 *position)
     f32 damageRadius;
     f32 yaw;
 
-    container = c->hdr->header;
-    desc = &container->damage[action];
+    container = critter->hdr->header;
+    desc = &container->damage[dmgidx];
     if ((desc->flags & 0x4000) != 0 &&
-        (f64)c->maxfballtime > 0.0 && desc->type != 1) {
+        (f64)critter->maxfballtime > 0.0 && desc->type != 1) {
         return -1;
     }
-    if (c->mbnode != NULL &&
-        (c->mbnode->flags & 8) != 0) {
-        scale = c->mbnode->scale[1];
+    if (critter->mbnode != NULL &&
+        (critter->mbnode->flags & 8) != 0) {
+        scale = critter->mbnode->scale[1];
     } else {
         scale = 1.0f;
     }
     offset[0] = desc->offset[0] * scale;
     offset[1] = desc->offset[1] * scale;
     offset[2] = desc->offset[2] * scale;
-    if (local) {
+    if (parent) {
         world[0] = offset[0];
         world[1] = offset[1];
         world[2] = offset[2];
-        if (position != NULL) {
-            MulBodyVecMat4(position, position, &c->mtx[0][0]);
-            world[0] = position[0] + world[0];
-            world[1] = position[1] + world[1];
-            world[2] = position[2] + world[2];
+        if (loc != NULL) {
+            MulBodyVecMat4(loc, loc, &critter->mtx[0][0]);
+            world[0] = loc[0] + world[0];
+            world[1] = loc[1] + world[1];
+            world[2] = loc[2] + world[2];
         }
-    } else if (position != NULL) {
-        MulVecMat3(offset, world, &c->mtx[0][0]);
-        world[0] = position[0] + world[0];
-        world[1] = position[1] + world[1];
-        world[2] = position[2] + world[2];
+    } else if (loc != NULL) {
+        MulVecMat3(offset, world, &critter->mtx[0][0]);
+        world[0] = loc[0] + world[0];
+        world[1] = loc[1] + world[1];
+        world[2] = loc[2] + world[2];
     } else {
-        MulVecMat4(offset, world, &c->mtx[0][0]);
+        MulVecMat4(offset, world, &critter->mtx[0][0]);
     }
 
-    result = CritterDoSfx(c, desc->fxidx, world, local, -1);
+    result = CritterDoSfx(critter, desc->fxidx, world, parent, -1);
     if (result < 0) {
         goto done;
     }
@@ -2602,17 +2602,17 @@ s32 CritterDoDamageFX(Critter *c, s32 action, s32 local, f32 *position)
     flags = 0x801;
     sfxDesc = &container->sfx[desc->fxidx];
     amount = desc->amount;
-    if (c->hdr->desc->etype != 4) {
+    if (critter->hdr->desc->etype != 4) {
         flags |= 8;
-        CritterSetFxHitTime(999.0f, c, Effects[result].id);
+        CritterSetFxHitTime(999.0f, critter, Effects[result].id);
     }
 
     switch (desc->type) {
     case 1:
         flags |= 6;
         if ((desc->flags & 0x4000) != 0 &&
-            (f64)c->maxfballtime > 0.0) {
-            Effects[result].endtime = ATime + c->maxfballtime;
+            (f64)critter->maxfballtime > 0.0) {
+            Effects[result].endtime = ATime + critter->maxfballtime;
         }
         break;
     case 2:
@@ -2697,7 +2697,7 @@ s32 CritterDoDamageFX(Critter *c, s32 action, s32 local, f32 *position)
         }
 
         if (desc->speed_min > 0.0f) {
-            speed = (f32)(((f64)(damage = c->difficulty) < 0.5)
+            speed = (f32)(((f64)(damage = critter->difficulty) < 0.5)
                               ? 0.5
                               : ((f64)damage > 1.5)
                                     ? 1.5
@@ -2707,18 +2707,18 @@ s32 CritterDoDamageFX(Critter *c, s32 action, s32 local, f32 *position)
                     desc->speed_min;
 
             if ((desc->flags & 4) != 0) {
-                velocity[0] = c->mtx[2][0];
-                velocity[1] = c->mtx[2][1];
-                velocity[2] = c->mtx[2][2];
-            } else if ((desc->flags & 1) != 0 && c->tgtpidx >= 0) {
-                GetPlayerColPos(c->tgtpidx, velocity);
+                velocity[0] = critter->mtx[2][0];
+                velocity[1] = critter->mtx[2][1];
+                velocity[2] = critter->mtx[2][2];
+            } else if ((desc->flags & 1) != 0 && critter->tgtpidx >= 0) {
+                GetPlayerColPos(critter->tgtpidx, velocity);
                 velocity[0] -= Effects[result].node->mat[3][0];
                 velocity[1] -= Effects[result].node->mat[3][1];
                 velocity[2] -= Effects[result].node->mat[3][2];
             } else {
-                velocity[0] = c->mtx[2][0];
-                velocity[1] = c->mtx[2][1];
-                velocity[2] = c->mtx[2][2];
+                velocity[0] = critter->mtx[2][0];
+                velocity[1] = critter->mtx[2][1];
+                velocity[2] = critter->mtx[2][2];
                 velocity[1] = -0.5f;
             }
 
@@ -2775,19 +2775,19 @@ done:
 
 /* Xbox CriterSfxNumFrames (0x15 bytes): frame count of effect `fx`, -1 if
  * none.  Inlined into CritterDoDamage. */
-static inline s32 CriterSfxNumFrames(s32 fx)
+static inline s32 CriterSfxNumFrames(s32 sfxidx)
 {
     s32 frames;
 
     frames = -1;
-    if (fx >= 0) {
-        frames = Effects[fx].atree.animinfo.numframes;
+    if (sfxidx >= 0) {
+        frames = Effects[sfxidx].atree.animinfo.numframes;
     }
     return frames;
 }
 
 /* 0x8003CA98 -- dispatch one move action descriptor on activation or release. */
-void CritterDoDamage(Critter *c, s32 action, s32 phase, s32 active)
+void CritterDoDamage(Critter *critter, s32 dmgidx, s32 action, s32 dofx)
 {
     CritterDamageDef *desc;
     s16 type;
@@ -2798,13 +2798,13 @@ void CritterDoDamage(Critter *c, s32 action, s32 phase, s32 active)
     u8 unused1[8];
     f32 dir[3];
 
-    desc = &c->hdr->header->damage[action];
+    desc = &critter->hdr->header->damage[dmgidx];
     type = desc->type;
     switch (type) {
     case 5:
-        if (active) {
+        if (dofx) {
             for (i = 0; i < SafeRockNum; i++) {
-                node = CritterDoDamageFX((Critter *)c, action, 0, zerovector);
+                node = CritterDoDamageFX((Critter *)critter, dmgidx, 0, zerovector);
                 if (node >= 0) {
                     MBNodeSetParent(SfxGetNode(node),
                                     ItemGetNode(SafeRockItemIdx[i]));
@@ -2813,11 +2813,11 @@ void CritterDoDamage(Critter *c, s32 action, s32 phase, s32 active)
         }
         break;
     case 6:
-        if (active) {
+        if (dofx) {
             if (SafeRockNum != 0) {
-                SafeRockIdx = SafeRockNearestTarget(c->tgtpidx);
+                SafeRockIdx = SafeRockNearestTarget(critter->tgtpidx);
                 if (SafeRockIdx >= 0) {
-                    node = CritterDoDamageFX((Critter *)c, action, 0, zerovector);
+                    node = CritterDoDamageFX((Critter *)critter, dmgidx, 0, zerovector);
                     if (node >= 0) {
                         MBNodeSetParent(
                             SfxGetNode(node),
@@ -2831,86 +2831,86 @@ void CritterDoDamage(Critter *c, s32 action, s32 phase, s32 active)
         }
         break;
     case 8:
-        if (active) {
-            CritterDoDamageFX((Critter *)c, action, 0, c->tgtpos);
+        if (dofx) {
+            CritterDoDamageFX((Critter *)critter, dmgidx, 0, critter->tgtpos);
         }
         break;
     case 0:
-        CritterNodePlayerCollide((Critter *)c, (struct CritterDamageDef *)desc, 1);
-        CritterNodeEnemyCollide((Critter *)c, (u8 *)desc);
-        if (active) {
-            CritterDoDamageFX((Critter *)c, action, 1, NULL);
+        CritterNodePlayerCollide((Critter *)critter, (struct CritterDamageDef *)desc, 1);
+        CritterNodeEnemyCollide((Critter *)critter, (u8 *)desc);
+        if (dofx) {
+            CritterDoDamageFX((Critter *)critter, dmgidx, 1, NULL);
         }
-        if (c->dmgdbgnode != NULL) {
-            DmgFxCircleUpdate((u8 *)c->dmgdbgnode, 1, desc->radius);
+        if (critter->dmgdbgnode != NULL) {
+            DmgFxCircleUpdate((u8 *)critter->dmgdbgnode, 1, desc->radius);
         } else if ((AuxLevels & 0x10) && Options.showpos) {
-            c->dmgdbgnode = (struct mbnode *)DmgFxCircleAdd(
-                desc->radius, desc->pitch, desc->angle, c->movenode,
+            critter->dmgdbgnode = (struct mbnode *)DmgFxCircleAdd(
+                desc->radius, desc->pitch, desc->angle, critter->movenode,
                 desc->offset, 0);
         }
         break;
     case 4:
-        CritterFirePlayerCollide((Critter *)c, (struct CritterDamageDef *)((u8 *)((u8 *)desc)));
-        if (active) {
-            CritterDoDamageFX((Critter *)c, action, 1, NULL);
+        CritterFirePlayerCollide((Critter *)critter, (struct CritterDamageDef *)((u8 *)((u8 *)desc)));
+        if (dofx) {
+            CritterDoDamageFX((Critter *)critter, dmgidx, 1, NULL);
         }
-        if (c->dmgdbgnode != NULL) {
-            DmgFxConeUpdate((u8 *)c->dmgdbgnode, 1, desc->hitrad,
+        if (critter->dmgdbgnode != NULL) {
+            DmgFxConeUpdate((u8 *)critter->dmgdbgnode, 1, desc->hitrad,
                             desc->radius, desc->pitch, desc->angle);
         } else if ((AuxLevels & 0x10) && Options.showpos) {
-            c->dmgdbgnode = (struct mbnode *)DmgFxConeAdd(
+            critter->dmgdbgnode = (struct mbnode *)DmgFxConeAdd(
                 desc->hitrad, desc->radius, desc->pitch, desc->angle,
-                c->movenode, desc->offset, 0);
+                critter->movenode, desc->offset, 0);
         }
         break;
     case 1:
-        if (active) {
-            CritterDoDamageFX((Critter *)c, action, 0, c->moveOrigin);
+        if (dofx) {
+            CritterDoDamageFX((Critter *)critter, dmgidx, 0, critter->moveOrigin);
         }
         break;
     case 7:
-        if (phase == 1) {
-            CritterGrabPlayer(c, desc);
-            if (active) {
-                CritterDoDamageFX((Critter *)c, action, 0, c->moveOrigin);
+        if (action == 1) {
+            CritterGrabPlayer(critter, desc);
+            if (dofx) {
+                CritterDoDamageFX((Critter *)critter, dmgidx, 0, critter->moveOrigin);
             }
-            if (c->dmgdbgnode != NULL) {
-                DmgFxCircleUpdate((u8 *)c->dmgdbgnode, 1, desc->radius);
+            if (critter->dmgdbgnode != NULL) {
+                DmgFxCircleUpdate((u8 *)critter->dmgdbgnode, 1, desc->radius);
             } else if ((AuxLevels & 0x10) && Options.showpos) {
-                c->dmgdbgnode = (struct mbnode *)DmgFxCircleAdd(
-                desc->radius, desc->pitch, desc->angle, c->movenode,
+                critter->dmgdbgnode = (struct mbnode *)DmgFxCircleAdd(
+                desc->radius, desc->pitch, desc->angle, critter->movenode,
                 desc->offset, 0);
             }
-        } else if (phase == 2) {
-            node = c->grabpidx;
+        } else if (action == 2) {
+            node = critter->grabpidx;
             if (node >= 0) {
-                CritterReleasePlayer(c, desc, dir, node);
+                CritterReleasePlayer(critter, desc, dir, node);
             }
         }
         break;
     case 2:
     case 3:
-        if (active) {
-            CritterDoDamageFX((Critter *)c, action, 1, NULL);
+        if (dofx) {
+            CritterDoDamageFX((Critter *)critter, dmgidx, 1, NULL);
         }
         break;
     case 9:
-        if (active) {
+        if (dofx) {
             f32 angle = acosf(desc->arc);
-            vel[0] = c->initmat[2][0];
-            vel[1] = c->initmat[2][1];
-            vel[2] = c->initmat[2][2];
+            vel[0] = critter->initmat[2][0];
+            vel[1] = critter->initmat[2][1];
+            vel[2] = critter->initmat[2][2];
             YawVec3(vel, vel, desc->angle);
             PitchVec3(vel, vel, desc->pitch);
             vel[0] = vel[0] * desc->speed_min;
             vel[1] = vel[1] * desc->speed_min;
             vel[2] = vel[2] * desc->speed_min;
-            BossSpewCoins(c->moveOrigin, vel, angle);
+            BossSpewCoins(critter->moveOrigin, vel, angle);
         }
         break;
     default:
-        if (active) {
-            CritterDoDamageFX((Critter *)c, action, 1, NULL);
+        if (dofx) {
+            CritterDoDamageFX((Critter *)critter, dmgidx, 1, NULL);
         }
         break;
     }
@@ -2921,7 +2921,7 @@ void CritterDoDamage(Critter *c, s32 action, s32 phase, s32 active)
 /* 0x8003C988 -- pick a move of `type` (not flagged 4): mode 0 only ready
  * ones, else the one ready soonest (mode 2: the first found); with no match
  * and mode != 0, fall back to MOVE_READY. */
-s32 CritterFindMoveType(Critter *c, s32 type, s32 mode)
+s32 CritterFindMoveType(Critter *critter, s32 movetype, s32 force)
 {
     CritterMove *move;
     CritterPackedType *hdr;
@@ -2930,25 +2930,25 @@ s32 CritterFindMoveType(Critter *c, s32 type, s32 mode)
     f32 best;
     f32 remaining;
 
-    hdr = c->hdr;
+    hdr = critter->hdr;
     i = 0;
     result = -1;
     best = 0.0f;
 
     for (; i < hdr->nmoves; i++) {
         move = &hdr->moves[i];
-        if ((move->flags & 4) == 0 && move->type == type) {
+        if ((move->flags & 4) == 0 && move->type == movetype) {
             if ((f64)move->interval > 0.0) {
                 /* Time is read through a volatile cast here: a plain read changes the code */
-                remaining = c->movetime[i] + move->interval - (*(volatile f32 *)&Time);
+                remaining = critter->movetime[i] + move->interval - (*(volatile f32 *)&Time);
             } else {
                 remaining = 0.0f;
             }
-            if ((f64)remaining <= 0.0 || mode != 0) {
+            if ((f64)remaining <= 0.0 || force != 0) {
                 if (result < 0 || remaining < best) {
                     best = remaining;
                     result = i;
-                    if (mode == 2) {
+                    if (force == 2) {
                         break;
                     }
                 }
@@ -2956,25 +2956,25 @@ s32 CritterFindMoveType(Critter *c, s32 type, s32 mode)
         }
     }
 
-    if (result < 0 && mode != 0) {
-        Errorf("Critter can not find move type: %d", type, mode);
-        result = CritterFindMoveType(c, MOVE_READY, 1);
+    if (result < 0 && force != 0) {
+        Errorf("Critter can not find move type: %d", movetype, force);
+        result = CritterFindMoveType(critter, MOVE_READY, 1);
     }
     return result;
 }
 
 /* 0x8003C8D4 -- classify the desired move against the current move's
  * interrupt policy and their priorities. */
-s32 CritterAnimInterrupt(CritterMove *a, CritterMove *b)
+s32 CritterAnimInterrupt(CritterMove *curmove, CritterMove *dmove)
 {
     s32 av;
     s32 bv;
     s32 result;
 
     result = 1;
-    av = a->priority;
-    bv = b->priority;
-    switch (a->interrupt) {
+    av = curmove->priority;
+    bv = dmove->priority;
+    switch (curmove->interrupt) {
     case 0:
         result = 0;
         break;
@@ -3009,7 +3009,7 @@ s32 CritterAnimInterrupt(CritterMove *a, CritterMove *b)
 
 /* 0x8003C6FC -- advance the pattern step or record the pattern/move use
  * time, then make moveIndex the current move. */
-void CritterMoveDone(Critter *c, s32 moveIndex)
+void CritterMoveDone(Critter *critter, s32 dmoveidx)
 {
     CritterMove* move;
     Critter* child;
@@ -3018,9 +3018,9 @@ void CritterMoveDone(Critter *c, s32 moveIndex)
 
     nextPatternMove = -1;
     move = NULL;
-    currentMove = c->move;
+    currentMove = critter->move;
     if (currentMove >= 0) {
-        move = &(c->hdr->moves)[currentMove];
+        move = &(critter->hdr->moves)[currentMove];
     }
     if (move != NULL) {
         switch (move->type) {
@@ -3039,62 +3039,62 @@ void CritterMoveDone(Critter *c, s32 moveIndex)
         }
     }
 
-    if (c->pattern >= 0) {
-        if (c->parent == NULL || c->parent->pattern < 0) {
-            c->patidx++;
-            if (c->patidx < 8) {
+    if (critter->pattern >= 0) {
+        if (critter->parent == NULL || critter->parent->pattern < 0) {
+            critter->patidx++;
+            if (critter->patidx < 8) {
                 CritterPattern* patterns =
-                    c->hdr->patterns;
+                    critter->hdr->patterns;
                 nextPatternMove =
-                    patterns[c->pattern].moveidx[c->patidx];
+                    patterns[critter->pattern].moveidx[critter->patidx];
             }
             if (nextPatternMove < 0) {
-                c->pattern = -1;
-                c->patidx = -1;
-                for (child = c->child; child != NULL; child = child->child) {
+                critter->pattern = -1;
+                critter->patidx = -1;
+                for (child = critter->child; child != NULL; child = child->child) {
                     child->pattern = -1;
                     child->patidx = -1;
                 }
             }
         }
     } else {
-        if (c->dpattern >= 0) {
-            c->patterntime[c->dpattern] = Time;
-            c->pattern = c->dpattern;
-            c->patidx = 0;
+        if (critter->dpattern >= 0) {
+            critter->patterntime[critter->dpattern] = Time;
+            critter->pattern = critter->dpattern;
+            critter->patidx = 0;
         } else {
-            c->movetime[moveIndex] =
-                (f32)(0.0333333333 * (f32)(c->atree.animinfo.numframes - 2) +
+            critter->movetime[dmoveidx] =
+                (f32)(0.0333333333 * (f32)(critter->atree.animinfo.numframes - 2) +
                       Time);
         }
     }
 
-    if (c->killfxidx >= 0) {
-        c->killfxidx = DeleteEffect(c->killfxidx, 1);
+    if (critter->killfxidx >= 0) {
+        critter->killfxidx = DeleteEffect(critter->killfxidx, 1);
     }
-    c->move = (s16)moveIndex;
-    c->holdtime = 0.0f;
+    critter->move = (s16)dmoveidx;
+    critter->holdtime = 0.0f;
 }
 
-static inline s32 CritterGetDmoveCopy(Critter *obj) {
-    s16 a = obj->dpattern;
+static inline s32 CritterGetDmoveCopy(Critter *critter) {
+    s16 a = critter->dpattern;
     s16 b;
     s32 idx;
 
-    if (a >= 0 && (b = obj->patidx) >= 0 && b < 8) {
-        idx = (*(s16 (**)[0x28])((u8 *)obj->hdr + 0x128))[a][b + 0x11];
+    if (a >= 0 && (b = critter->patidx) >= 0 && b < 8) {
+        idx = (*(s16 (**)[0x28])((u8 *)critter->hdr + 0x128))[a][b + 0x11];
         if (idx >= 0) {
             return idx;
         }
     }
-    return obj->dmove;
+    return critter->dmove;
 }
 
-void CritterAnimate(Critter *obj) {
+void CritterAnimate(Critter *critter) {
     u8 *cur = NULL;
     u8 *next = NULL;
-    s32 curIdx = (obj)->move;
-    s32 idx = CritterGetDmoveCopy(obj);
+    s32 curIdx = (critter)->move;
+    s32 idx = CritterGetDmoveCopy(critter);
     s32 newIdx = idx;
     s32 anim;
     s32 mode;
@@ -3102,10 +3102,10 @@ void CritterAnimate(Critter *obj) {
     u8 *p;
 
     if (curIdx >= 0) {
-        cur = (u8 *)&(obj)->hdr->moves[curIdx];
+        cur = (u8 *)&(critter)->hdr->moves[curIdx];
     }
     if (idx >= 0) {
-        next = (u8 *)&(obj)->hdr->moves[idx];
+        next = (u8 *)&(critter)->hdr->moves[idx];
     }
     if (next == NULL) {
         anim = ((CritterMove *)cur)->seqidx;
@@ -3114,7 +3114,7 @@ void CritterAnimate(Critter *obj) {
                (cur == NULL || ((CritterMove *)cur)->interrupt != 0)) {
         anim = ((CritterMove *)next)->seqidx;
         mode = 3;
-    } else if ((obj)->holdtime > Time) {
+    } else if ((critter)->holdtime > Time) {
         anim = cur != NULL ? ((CritterMove *)cur)->seqidx : -1;
         newIdx = curIdx;
         mode = 0;
@@ -3138,36 +3138,36 @@ void CritterAnimate(Critter *obj) {
     if (anim < 0) {
         FatalErrorC("Critter has seq < 0 (shouldn't happen)", 0x800000);
     }
-    if (cur != next && mode == 0 && Time > (obj)->holdtime && AnimDone(&(obj)->atree.animinfo) != 0) {
+    if (cur != next && mode == 0 && Time > (critter)->holdtime && AnimDone(&(critter)->atree.animinfo) != 0) {
         mode = 1;
     }
-    if ((obj)->freezetime > 0) {
+    if ((critter)->freezetime > 0) {
         res = 0;
-        (obj)->atree.animinfo.starttime += SPF;
+        (critter)->atree.animinfo.starttime += SPF;
     } else {
-        res = AnimateATree(&(obj)->atree, anim, mode);
+        res = AnimateATree(&(critter)->atree, anim, mode);
     }
     if (cur != NULL && cur == next && ((CritterMove *)cur)->type == 0) {
         res = 0;
     }
-    for (p = (u8 *)(obj)->addaniminst; p != NULL; p = (u8 *)((CritterSubnode *)p)->next) {
+    for (p = (u8 *)(critter)->addaniminst; p != NULL; p = (u8 *)((CritterSubnode *)p)->next) {
         if (anim >= ((CritterSubnode *)p)->atree.animinfo.numseqs) {
             anim = 0;
         }
         AnimateATree((atree *)p, anim, mode);
     }
     res &= 3;
-    if (((obj)->didtrans = res) != 0) {
-        CritterMoveDone((Critter *)(obj), newIdx);
-    } else if (newIdx < 0 && AnimDone(&(obj)->atree.animinfo) != 0) {
-        obj->move = -1;
+    if (((critter)->didtrans = res) != 0) {
+        CritterMoveDone((Critter *)(critter), newIdx);
+    } else if (newIdx < 0 && AnimDone(&(critter)->atree.animinfo) != 0) {
+        critter->move = -1;
     }
 }
 
 
 /* 0x8003C11C Xbox CritterGetDoAction (0x1C0) -- convert move frame windows
  * into the two activation edges consumed by CritterDoActions. */
-u32 CritterGetDoAction(Critter *c, CritterMove *move, s32 frame)
+u32 CritterGetDoAction(Critter *critter, CritterMove *move, s32 frame)
 {
     u32 result;
 
@@ -3195,13 +3195,13 @@ u32 CritterGetDoAction(Critter *c, CritterMove *move, s32 frame)
             result |= 1;
         }
         second = move->actionframe2;
-        if (second >= 0 && (c->didaction & 2) == 0 && frame >= second) {
+        if (second >= 0 && (critter->didaction & 2) == 0 && frame >= second) {
             result |= 2;
         }
         break;
     }
     case MOVE_SHOOT: {
-        s16 flags = c->didaction;
+        s16 flags = critter->didaction;
         s32 second;
         if ((flags & 1) == 0 && frame >= move->actionframe) {
             result |= 1;
@@ -3238,20 +3238,20 @@ u32 CritterGetDoAction(Critter *c, CritterMove *move, s32 frame)
         s16 idx;
         s16 flags;
         s32 second;
-        if ((c->didaction & 1) == 0 && frame >= move->actionframe &&
-            (idx = c->tgtpidx) >= 0) {
-            GetPlayerColPos(idx, c->tgtpos);
+        if ((critter->didaction & 1) == 0 && frame >= move->actionframe &&
+            (idx = critter->tgtpidx) >= 0) {
+            GetPlayerColPos(idx, critter->tgtpos);
             result |= 1;
         }
         second = move->actionframe2;
-        if (second >= 0 && ((flags = c->didaction) & 1) != 0 &&
+        if (second >= 0 && ((flags = critter->didaction) & 1) != 0 &&
             (flags & 2) == 0 && frame >= second) {
             result |= 2;
         }
         break;
     }
     default: {
-        s16 flags = c->didaction;
+        s16 flags = critter->didaction;
         s32 second;
         if ((flags & 1) == 0 && frame >= move->actionframe) {
             result |= 1;
@@ -3333,43 +3333,43 @@ void CritterLookForCriticalMove(Critter *c)
 /* 0x8003BC28 Xbox CritterChildCriticalMove (0x145) -- the child version of
  * CritterLookForCriticalMove: the death move, a boss-rune ready move or the
  * linked move; damage reactions only if none was picked. */
-void CritterChildCriticalMove(Critter *c)
+void CritterChildCriticalMove(Critter *critter)
 {
     CritterMove *move;
 
-    move = &(c->hdr->moves)[c->move];
-    if (c->state == 1) {
-        c->dmove = (s16)CritterFindMoveType((Critter *)c, MOVE_DEATH, 1);
+    move = &(critter->hdr->moves)[critter->move];
+    if (critter->state == 1) {
+        critter->dmove = (s16)CritterFindMoveType((Critter *)critter, MOVE_DEATH, 1);
     } else if (gBossRuneState >= 3 && gBossRuneState <= 5 && gBossType == 35) {
-        c->dmove = (s16)CritterFindMoveType((Critter *)c, MOVE_READY, 0);
+        critter->dmove = (s16)CritterFindMoveType((Critter *)critter, MOVE_READY, 0);
     } else if (move->nextidx >= 0) {
-        c->dmove = move->nextidx;
+        critter->dmove = move->nextidx;
     }
-    if (c->dmove < 0 && (c->dmgtype & 0x120) != 0) {
-        if ((c->dmgtype & 0x100) != 0) {
-            c->dmove = (s16)CritterFindMoveType((Critter *)c, MOVE_KNOCKDOWN, 0);
+    if (critter->dmove < 0 && (critter->dmgtype & 0x120) != 0) {
+        if ((critter->dmgtype & 0x100) != 0) {
+            critter->dmove = (s16)CritterFindMoveType((Critter *)critter, MOVE_KNOCKDOWN, 0);
         }
-        if (c->dmove < 0) {
-            c->dmove = (s16)CritterFindMoveType((Critter *)c, MOVE_KNOCKBACK, 0);
+        if (critter->dmove < 0) {
+            critter->dmove = (s16)CritterFindMoveType((Critter *)critter, MOVE_KNOCKBACK, 0);
         }
     }
-    if (c->dmove < 0 &&
-        c->dmgtaken >=
+    if (critter->dmove < 0 &&
+        critter->dmgtaken >=
             (f32)(s32)(50.0 * crit_player_roar_damage_mul[CritterNActivePlayers])) {
-        c->dmove = (s16)CritterFindMoveType((Critter *)c, MOVE_ROAR, 0);
+        critter->dmove = (s16)CritterFindMoveType((Critter *)critter, MOVE_ROAR, 0);
     }
-    if (c->dmove < 0 && (c->dmgtype & 0x10) != 0) {
-        c->dmove = (s16)CritterFindMoveType((Critter *)c, MOVE_HITREACT, 0);
+    if (critter->dmove < 0 && (critter->dmgtype & 0x10) != 0) {
+        critter->dmove = (s16)CritterFindMoveType((Critter *)critter, MOVE_HITREACT, 0);
     }
-    if (c->dmove >= 0) {
-        c->dpattern = -2;
+    if (critter->dmove >= 0) {
+        critter->dpattern = -2;
     }
 }
 
 
 /* 0x8003BAFC -- pick a ready MOVE_BLOCK move whose target player is attacking
  * (the last one that qualifies).  Xbox CritterLookForBlock (0xEA). */
-void CritterLookForBlock(Critter *c)
+void CritterLookForBlock(Critter *critter)
 {
     s32 i;
     CritterMove *moves;
@@ -3378,9 +3378,9 @@ void CritterLookForBlock(Critter *c)
     s32 player;
 
     i = 0;
-    moves = c->hdr->moves;
+    moves = critter->hdr->moves;
 
-    while (i < c->hdr->nmoves) {
+    while (i < critter->hdr->nmoves) {
         move = &moves[i];
         if (move->type != MOVE_BLOCK) {
             goto next;
@@ -3389,7 +3389,7 @@ void CritterLookForBlock(Critter *c)
         if ((flags & 4) != 0) {
             goto next;
         }
-        if ((flags & 2) != 0 && c->nkids != c->activekids) {
+        if ((flags & 2) != 0 && critter->nkids != critter->activekids) {
             goto next;
         }
         if ((flags & 0x10) != 0) {
@@ -3401,14 +3401,14 @@ void CritterLookForBlock(Critter *c)
             }
         }
         if (move->interval > 0.0 &&
-            Time < c->movetime[i] + move->interval) {
+            Time < critter->movetime[i] + move->interval) {
             goto next;
         }
-        player = CritterGetTargetSub((Critter *)c, &move->vis, 0);
+        player = CritterGetTargetSub((Critter *)critter, &move->vis, 0);
         if (player < 0 || PlayerAttacking(player, 1) == 0) {
             goto next;
         }
-        c->dmove = (s16)i;
+        critter->dmove = (s16)i;
 
     next:
         i++;
@@ -3625,7 +3625,7 @@ void CritterLookForTranslate(Critter *c)
 
 /* 0x8003B4CC -- follow the current move's link, else step to the next move,
  * skipping MOVE_FINISH moves and moves linking back to the current one. */
-void CritterGetNextMove(Critter *c)
+void CritterGetNextMove(Critter *critter)
 {
     s16 count;
     CritterMove *moves;
@@ -3634,22 +3634,22 @@ void CritterGetNextMove(Critter *c)
     s16 linked;
     s32 childrenDone;
 
-    moves = c->hdr->moves;
-    count = c->hdr->nmoves;
-    move = &moves[c->move];
-    if (c->move < 0) {
-        c->dmove = 0;
+    moves = critter->hdr->moves;
+    count = critter->hdr->nmoves;
+    move = &moves[critter->move];
+    if (critter->move < 0) {
+        critter->dmove = 0;
         return;
     }
     linked = move->nextidx;
     if (linked >= 0) {
-        c->dmove = linked;
+        critter->dmove = linked;
         return;
     }
 
     if (move->type == 1) {
         childrenDone = 1;
-        for (child = c->child; child != NULL; child = child->child) {
+        for (child = critter->child; child != NULL; child = child->child) {
             if (child->move >= 0 || child->dmove >= 0) {
                 child->dmove = child->move + 1;
                 if (child->dmove < child->hdr->nmoves) {
@@ -3663,85 +3663,85 @@ void CritterGetNextMove(Critter *c)
             }
         }
         if (!childrenDone) {
-            c->dmove = c->move;
+            critter->dmove = critter->move;
             return;
         }
     }
 
-    c->dmove = c->move + 1;
+    critter->dmove = critter->move + 1;
     for (;;) {
-        move = &moves[c->dmove];
-        if (c->dmove >= count) {
-            c->dmove = 0;
+        move = &moves[critter->dmove];
+        if (critter->dmove >= count) {
+            critter->dmove = 0;
             continue;
         }
         if (move->type == MOVE_FINISH) {
-            c->dmove++;
+            critter->dmove++;
             continue;
         }
-        if (move->nextidx == c->move) {
-            c->dmove++;
+        if (move->nextidx == critter->move) {
+            critter->dmove++;
             continue;
         }
         break;
     }
-    for (child = c->child; child != NULL; child = child->child) {
+    for (child = critter->child; child != NULL; child = child->child) {
         child->dmove = -1;
     }
-    if (c->move >= 0 && moves[c->move].type == 0x11) {
-        MBTreeClearFlags(c->root, 1, 0);
-        MBTreeClearFlags(c->root->child, 2, 2);
+    if (critter->move >= 0 && moves[critter->move].type == 0x11) {
+        MBTreeClearFlags(critter->root, 1, 0);
+        MBTreeClearFlags(critter->root->child, 2, 2);
     }
 }
 
 
 /* 0x8003B300 Xbox CritterDoActions (0x178) -- activate frame-gated move
  * actions, sounds and particles. */
-void CritterDoActions(Critter *c, CritterMove *move, s32 frame)
+void CritterDoActions(Critter *critter, CritterMove *move, s32 frame)
 {
     u32 events;
     s16 oldFlags;
     CritterDamageDef *entry;
 
-    if (c->dmgdbgnode != NULL) {
-        DmgFxNodeUpdate((u8 *)c->dmgdbgnode, 0, 0.0f, 0.0f, 0.0f, 0.0f);
+    if (critter->dmgdbgnode != NULL) {
+        DmgFxNodeUpdate((u8 *)critter->dmgdbgnode, 0, 0.0f, 0.0f, 0.0f, 0.0f);
     }
     if (move->actionframe >= 0) {
-        events = CritterGetDoAction((Critter *)c, (CritterMove *)move, frame);
-        oldFlags = c->didaction;
+        events = CritterGetDoAction((Critter *)critter, (CritterMove *)move, frame);
+        oldFlags = critter->didaction;
         if ((events & 1) != 0) {
             if (move->type != MOVE_SPRAY) {
-                c->didaction = oldFlags | 1;
+                critter->didaction = oldFlags | 1;
             }
             if (move->damageidx >= 0) {
-                CritterDoDamage(c, move->damageidx, 1,
+                CritterDoDamage(critter, move->damageidx, 1,
                                      !(oldFlags & 1));
             }
         }
         if ((events & 2) != 0) {
             if (move->type != MOVE_SPRAY) {
-                c->didaction |= 2;
+                critter->didaction |= 2;
             }
             if (move->damageidx2 >= 0) {
-                CritterDoDamage(c, move->damageidx2, 2,
+                CritterDoDamage(critter, move->damageidx2, 2,
                                      !(oldFlags & 2));
             }
         }
     }
     if (move->damageidx >= 0) {
-        entry = &c->hdr->header->damage[move->damageidx];
-        if ((entry->flags & 0x4000) && c->maxfballtime > 0.0 &&
+        entry = &critter->hdr->header->damage[move->damageidx];
+        if ((entry->flags & 0x4000) && critter->maxfballtime > 0.0 &&
             entry->type != 1) {
             return;
         }
     }
-    if ((c->didfx & 1) == 0 && move->movefx >= 0 && frame >= move->fxframe) {
-        c->didfx |= 1;
-        CritterDoSfx((Critter *)c, move->movefx, NULL, 1, -1);
+    if ((critter->didfx & 1) == 0 && move->movefx >= 0 && frame >= move->fxframe) {
+        critter->didfx |= 1;
+        CritterDoSfx((Critter *)critter, move->movefx, NULL, 1, -1);
     }
-    if ((c->didfx & 2) == 0 && move->movefx2 >= 0 && frame >= move->fxframe2) {
-        c->didfx |= 2;
-        CritterDoSfx((Critter *)c, move->movefx2, NULL, 1, -1);
+    if ((critter->didfx & 2) == 0 && move->movefx2 >= 0 && frame >= move->fxframe2) {
+        critter->didfx |= 2;
+        CritterDoSfx((Critter *)critter, move->movefx2, NULL, 1, -1);
     }
 }
 
@@ -3762,34 +3762,34 @@ static inline void *GetModel(Critter *obj, s32 idx) {
 /* 0x8003B1CC Xbox CritterDoTransition (0x112) -- refresh the target player
  * and, after a move change, the move node; snapshot moveOrigin and the move
  * node's world matrix. */
-void CritterDoTransition(Critter *c, CritterMove *move) {
+void CritterDoTransition(Critter *critter, CritterMove *move) {
     void *entry = NULL;
 
-    if ((c)->move >= 0) {
-        entry = (u8 *)&(c)->hdr->moves[(c)->move] + 0x60;
+    if ((critter)->move >= 0) {
+        entry = (u8 *)&(critter)->hdr->moves[(critter)->move] + 0x60;
     }
-    if ((c)->tgtpidx < 0 || (c)->didtrans != 0) {
-        if ((c)->blindtime > 0) {
-            c->tgtpidx = -1;
-        } else if (c->dtgtpidx >= 0) {
-            c->tgtpidx = c->dtgtpidx;
+    if ((critter)->tgtpidx < 0 || (critter)->didtrans != 0) {
+        if ((critter)->blindtime > 0) {
+            critter->tgtpidx = -1;
+        } else if (critter->dtgtpidx >= 0) {
+            critter->tgtpidx = critter->dtgtpidx;
         } else {
-            c->tgtpidx = CritterGetTargetSub(c, entry, 1);
+            critter->tgtpidx = CritterGetTargetSub(critter, entry, 1);
         }
     }
-    if ((c)->didtrans != 0) {
-        (c)->didaction = 0;
-        (c)->didfx = 0;
-        if ((c)->dmgdbgnode != NULL) {
-            MBRemoveNode((void *)(c)->dmgdbgnode, 1);
-            c->dmgdbgnode = NULL;
+    if ((critter)->didtrans != 0) {
+        (critter)->didaction = 0;
+        (critter)->didfx = 0;
+        if ((critter)->dmgdbgnode != NULL) {
+            MBRemoveNode((void *)(critter)->dmgdbgnode, 1);
+            critter->dmgdbgnode = NULL;
         }
-        (c)->movenode = (struct mbnode *)GetModel(c, move->nodeidx);
+        (critter)->movenode = (struct mbnode *)GetModel(critter, move->nodeidx);
     }
-    (c)->prevpos[0] = (c)->moveOrigin[0];
-    (c)->prevpos[1] = (c)->moveOrigin[1];
-    (c)->prevpos[2] = (c)->moveOrigin[2];
-    GetWorldMat((void *)(c)->movenode, (c)->worldMoveMatrix, 0);
+    (critter)->prevpos[0] = (critter)->moveOrigin[0];
+    (critter)->prevpos[1] = (critter)->moveOrigin[1];
+    (critter)->prevpos[2] = (critter)->moveOrigin[2];
+    GetWorldMat((void *)(critter)->movenode, (critter)->worldMoveMatrix, 0);
 }
 
 
@@ -3800,7 +3800,7 @@ static inline f32 yaw2(f32 x, f32 z) {
 
 /* 0x8003AF4C -- turn the critter toward its target player, its waypoint or its
  * spawn yaw, limited by move->turn and hdr->maxyaw. */
-void CritterRotate(Critter *c, CritterMove *move)
+void CritterRotate(Critter *critter, CritterMove *move)
 {
     f32 delta;
     f32 turn;
@@ -3808,21 +3808,21 @@ void CritterRotate(Critter *c, CritterMove *move)
     f32 target[4];
 
     turn = move->turn;
-    limit = c->hdr->maxyaw;
+    limit = critter->hdr->maxyaw;
     if ((move->flags & 0x20) != 0) {
-        delta = c->inityaw - c->curyaw;
-    } else if (c->grabpidx >= 0) {
+        delta = critter->inityaw - critter->curyaw;
+    } else if (critter->grabpidx >= 0) {
         delta = 0.0f;
     } else {
-        if (c->tgtpidx >= 0 && (f64)turn > 0.0) {
-            GetPlayerColPos(c->tgtpidx, target);
-            target[0] -= c->worldpos[0];
-            target[1] -= c->worldpos[1];
-            target[2] -= c->worldpos[2];
-            if ((c->hdr->flags & 0x400) != 0) {
-                delta = yaw2(target[0], target[2]) - c->curyaw;
+        if (critter->tgtpidx >= 0 && (f64)turn > 0.0) {
+            GetPlayerColPos(critter->tgtpidx, target);
+            target[0] -= critter->worldpos[0];
+            target[1] -= critter->worldpos[1];
+            target[2] -= critter->worldpos[2];
+            if ((critter->hdr->flags & 0x400) != 0) {
+                delta = yaw2(target[0], target[2]) - critter->curyaw;
             } else {
-                f32 angle = yaw2(target[0], target[2]) - c->inityaw;
+                f32 angle = yaw2(target[0], target[2]) - critter->inityaw;
                 f64 wideAngle;
                 f32 clamped;
                 if ((f64)angle > 3.141592654) {
@@ -3835,16 +3835,16 @@ void CritterRotate(Critter *c, CritterMove *move)
                 angle = (f32)wideAngle;
                 clamped = angle < -limit ? -limit :
                           angle > limit ? limit : angle;
-                delta = (c->inityaw + clamped) -
-                        c->curyaw;
+                delta = (critter->inityaw + clamped) -
+                        critter->curyaw;
             }
-        } else if (c->waypoint != NULL && c->ntargets == 0) {
-            target[0] = c->waypoint->worldmat[3][0] - c->worldpos[0];
-            target[1] = c->waypoint->worldmat[3][1] - c->worldpos[1];
-            target[2] = c->waypoint->worldmat[3][2] - c->worldpos[2];
+        } else if (critter->waypoint != NULL && critter->ntargets == 0) {
+            target[0] = critter->waypoint->worldmat[3][0] - critter->worldpos[0];
+            target[1] = critter->waypoint->worldmat[3][1] - critter->worldpos[1];
+            target[2] = critter->waypoint->worldmat[3][2] - critter->worldpos[2];
             {
                 register f32 z = target[2];
-                delta = atan2(target[0], z) - c->curyaw;
+                delta = atan2(target[0], z) - critter->curyaw;
             }
         } else {
             delta = 0.0f;
@@ -3862,7 +3862,7 @@ void CritterRotate(Critter *c, CritterMove *move)
         }
         wrapped = (f32)wideDelta;
         turnStep = turn * SPF;
-        if (c->blindtime > 0) {
+        if (critter->blindtime > 0) {
             turnStep *= 0.1;
         }
         if (wrapped < -turnStep) {
@@ -3873,16 +3873,16 @@ void CritterRotate(Critter *c, CritterMove *move)
             }
             delta = wrapped;
         }
-        c->curyaw =
-            c->curyaw + delta;
-        CopyMat3((f32 *)unitmat, &c->mtx[0][0]);
-        YawMat3(c->curyaw, &c->mtx[0][0]);
+        critter->curyaw =
+            critter->curyaw + delta;
+        CopyMat3((f32 *)unitmat, &critter->mtx[0][0]);
+        YawMat3(critter->curyaw, &critter->mtx[0][0]);
     }
 }
 
 
-s32 CritterTranslate(Critter *obj, CritterMove *move_) {
-    CritterMove *move = (CritterMove *)((u8 *)move_);
+s32 CritterTranslate(Critter *critter, CritterMove *move) {
+    CritterMove *mv = (CritterMove *)((u8 *)move);
     f32 n[3];
     f32 delta[4];
     f32 dirZ;
@@ -3904,15 +3904,15 @@ s32 CritterTranslate(Critter *obj, CritterMove *move_) {
     u8 pad24[12];
     s32 ret = 0;
 
-    range = obj->hdr->moverad;
-    speed = gCurLevel->ene_speed * (move->speed * SPF);
+    range = critter->hdr->moverad;
+    speed = gCurLevel->ene_speed * (mv->speed * SPF);
     if (range <= 0.0f) {
         return 0;
     }
-    if (move->type == 0x38) {
-        delta[0] = obj->tgtpos[0] - obj->worldpos[0];
-        delta[1] = obj->tgtpos[1] - obj->worldpos[1];
-        delta[2] = obj->tgtpos[2] - obj->worldpos[2];
+    if (mv->type == 0x38) {
+        delta[0] = critter->tgtpos[0] - critter->worldpos[0];
+        delta[1] = critter->tgtpos[1] - critter->worldpos[1];
+        delta[2] = critter->tgtpos[2] - critter->worldpos[2];
         dirX = delta[0];
         dirZ = delta[2];
         len = fqdist(dirX, dirZ);
@@ -3927,12 +3927,12 @@ s32 CritterTranslate(Critter *obj, CritterMove *move_) {
         f32 fx;
         f32 fz;
 
-        if (obj->hdr->flags & 0x40) {
+        if (critter->hdr->flags & 0x40) {
             f32 z;
             f32 x;
 
-            x = obj->initmat[2][0];
-            z = obj->initmat[2][2];
+            x = critter->initmat[2][0];
+            z = critter->initmat[2][2];
             len = fqdist(x, z);
             if (len > 0.0) {
                 f32 inv = 1.0 / len;
@@ -3945,8 +3945,8 @@ s32 CritterTranslate(Critter *obj, CritterMove *move_) {
             f32 z;
             f32 x;
 
-            x = obj->mtx[2][0];
-            z = obj->mtx[2][2];
+            x = critter->mtx[2][0];
+            z = critter->mtx[2][2];
             len = fqdist(x, z);
             if (len > 0.0) {
                 f32 inv = 1.0 / len;
@@ -3956,7 +3956,7 @@ s32 CritterTranslate(Critter *obj, CritterMove *move_) {
             fx = x;
             fz = z;
         }
-        switch (move->type) {
+        switch (mv->type) {
         default:
             vel[0] = speed * fx;
             vel[2] = speed * fz;
@@ -3988,44 +3988,44 @@ s32 CritterTranslate(Critter *obj, CritterMove *move_) {
     delta[0] = vel[0];
     delta[1] = 0.0f;
     delta[2] = vel[2];
-    delta[0] += obj->kbvel[0] * SPF;
-    delta[1] += obj->kbvel[1] * SPF;
-    delta[2] += obj->kbvel[2] * SPF;
-    n[0] = obj->worldpos[0] + delta[0];
-    n[1] = obj->worldpos[1] + delta[1];
-    n[2] = obj->worldpos[2] + delta[2];
-    obj->kbvel[0] = 0.8 * obj->kbvel[0];
-    obj->kbvel[1] = 0.8 * obj->kbvel[1];
-    obj->kbvel[2] = 0.8 * obj->kbvel[2];
-    t0.value = obj->kbvel[0];
+    delta[0] += critter->kbvel[0] * SPF;
+    delta[1] += critter->kbvel[1] * SPF;
+    delta[2] += critter->kbvel[2] * SPF;
+    n[0] = critter->worldpos[0] + delta[0];
+    n[1] = critter->worldpos[1] + delta[1];
+    n[2] = critter->worldpos[2] + delta[2];
+    critter->kbvel[0] = 0.8 * critter->kbvel[0];
+    critter->kbvel[1] = 0.8 * critter->kbvel[1];
+    critter->kbvel[2] = 0.8 * critter->kbvel[2];
+    t0.value = critter->kbvel[0];
     t0.bits &= 0x7FFFFFFF;
     if (t0.value < 0.01) {
-        obj->kbvel[0] = 0.0f;
+        critter->kbvel[0] = 0.0f;
     }
-    t1.value = obj->kbvel[1];
+    t1.value = critter->kbvel[1];
     t1.bits &= 0x7FFFFFFF;
     if (t1.value < 0.01) {
-        obj->kbvel[1] = 0.0f;
+        critter->kbvel[1] = 0.0f;
     }
-    t2.value = obj->kbvel[2];
+    t2.value = critter->kbvel[2];
     t2.bits &= 0x7FFFFFFF;
     if (t2.value < 0.01) {
-        obj->kbvel[2] = 0.0f;
+        critter->kbvel[2] = 0.0f;
     }
-    if (obj->kbvel[1] > 0.0f) {
-        obj->kbvel[1] -= 100.0f * SPF;
-        if (obj->kbvel[1] < 0.0f) {
-            obj->kbvel[1] = 0.0f;
+    if (critter->kbvel[1] > 0.0f) {
+        critter->kbvel[1] -= 100.0f * SPF;
+        if (critter->kbvel[1] < 0.0f) {
+            critter->kbvel[1] = 0.0f;
         }
     }
-    if (obj->hdr->desc->etype == 4) {
-        delta[0] = n[0] - obj->movecenter[0];
-        delta[1] = n[1] - obj->movecenter[1];
-        delta[2] = n[2] - obj->movecenter[2];
-        if (obj->state != 1) {
+    if (critter->hdr->desc->etype == 4) {
+        delta[0] = n[0] - critter->movecenter[0];
+        delta[1] = n[1] - critter->movecenter[1];
+        delta[2] = n[2] - critter->movecenter[2];
+        if (critter->state != 1) {
             len = fqdist(delta[0], delta[2]);
-            obj->moverad = len;
-            if (obj->hdr->flags & 0x20) {
+            critter->moverad = len;
+            if (critter->hdr->flags & 0x20) {
                 if (delta[0] > range) {
                     delta[0] = range;
                 }
@@ -4044,33 +4044,33 @@ s32 CritterTranslate(Critter *obj, CritterMove *move_) {
                 delta[2] *= len;
             }
         }
-        obj->worldpos[0] = obj->movecenter[0] + delta[0];
-        obj->worldpos[1] = obj->movecenter[1] + delta[1];
-        obj->worldpos[2] = obj->movecenter[2] + delta[2];
+        critter->worldpos[0] = critter->movecenter[0] + delta[0];
+        critter->worldpos[1] = critter->movecenter[1] + delta[1];
+        critter->worldpos[2] = critter->movecenter[2] + delta[2];
     } else {
-        delta[0] = n[0] - obj->worldpos[0];
-        delta[1] = n[1] - obj->worldpos[1];
-        delta[2] = n[2] - obj->worldpos[2];
-        hits = CritterCollideWorld(obj, delta, 0);
-        hits += CritterCollideItems(obj, delta, hits);
-        tt = CritterCollidePlayers(obj, delta, hits);
+        delta[0] = n[0] - critter->worldpos[0];
+        delta[1] = n[1] - critter->worldpos[1];
+        delta[2] = n[2] - critter->worldpos[2];
+        hits = CritterCollideWorld(critter, delta, 0);
+        hits += CritterCollideItems(critter, delta, hits);
+        tt = CritterCollidePlayers(critter, delta, hits);
         hits += tt;
         pr += tt;
-        CritterCollideEnemies(obj, delta, hits);
-        cpos = obj->coll_pos;
-        rad = obj->hdr->rad;
+        CritterCollideEnemies(critter, delta, hits);
+        cpos = critter->coll_pos;
+        rad = critter->hdr->rad;
         dest[0] = cpos[0] + delta[0];
         dest[1] = cpos[1] + delta[1];
         dest[2] = cpos[2] + delta[2];
         crit_colidx = 0;
-        crit_skipcol = obj;
+        crit_skipcol = critter;
         if (CritterMoveNodeCol(rad, 0.0f, cpos, dest, contact, -1, 1) != NULL) {
             delta[2] = 0.0f;
             delta[0] = 0.0f;
         }
-        obj->worldpos[0] += delta[0];
-        obj->worldpos[1] += delta[1];
-        obj->worldpos[2] += delta[2];
+        critter->worldpos[0] += delta[0];
+        critter->worldpos[1] += delta[1];
+        critter->worldpos[2] += delta[2];
         if (pr != 0) {
             ret = 1;
         }
@@ -4079,7 +4079,7 @@ s32 CritterTranslate(Critter *obj, CritterMove *move_) {
 }
 
 
-void CritterDropItem(Critter *c) {
+void CritterDropItem(Critter *critter) {
     char buf[0x20];
     Item *obj;
     s32 mode;
@@ -4087,12 +4087,12 @@ void CritterDropItem(Critter *c) {
 
     obj = NULL;
     mode = 0;
-    if (c->gotitem != NULL) {
-        obj = c->gotitem;
-        c->gotitem = NULL;
+    if (critter->gotitem != NULL) {
+        obj = critter->gotitem;
+        critter->gotitem = NULL;
         mode = 1;
     } else {
-        switch (c->hdr->desc->etype) {
+        switch (critter->hdr->desc->etype) {
         case 7:
             sprintf(buf, "GARG%s", LevelEnemyDesc(0x20));
             for (p = buf; *p != 0; p++) {
@@ -4104,7 +4104,7 @@ void CritterDropItem(Critter *c) {
         }
     }
     if (obj != NULL) {
-        switch (c->hdr->desc->etype) {
+        switch (critter->hdr->desc->etype) {
         case 8:
             NewHelp(0x86, -1, 0);
             break;
@@ -4114,7 +4114,7 @@ void CritterDropItem(Critter *c) {
         }
         if (mode != 0) {
             obj->minoff = 10;
-            StartBagFX(&c->floorpos[0], obj, 0.0f);
+            StartBagFX(&critter->floorpos[0], obj, 0.0f);
             return;
         }
         obj->minoff = 0;
@@ -4122,9 +4122,9 @@ void CritterDropItem(Critter *c) {
         if (obj->info->type == 1) {
             obj->data.powerup.nograb = 0x3C;
         }
-        obj->objgrp.worldmat[3][0] = c->floorpos[0];
-        obj->objgrp.worldmat[3][1] = c->floorpos[1];
-        obj->objgrp.worldmat[3][2] = c->floorpos[2];
+        obj->objgrp.worldmat[3][0] = critter->floorpos[0];
+        obj->objgrp.worldmat[3][1] = critter->floorpos[1];
+        obj->objgrp.worldmat[3][2] = critter->floorpos[2];
         AddItemSub((Item *)obj);
     }
 }
@@ -4162,11 +4162,11 @@ void CritterProcessSafeRocks(void)
     }
 }
 
-static inline void CritGetTgtPrintInfo(Critter *c, f32 *angptr, f32 *distptr,
+static inline void CritGetTgtPrintInfo(Critter *critter, f32 *angptr, f32 *distptr,
                                       char *mvstr);
 /* 0x80039AD8 -- run boss target distribution, pattern selection and the
  * coordinated root/child animation pass. */
-s32 CritterBossAI(Critter *c)
+s32 CritterBossAI(Critter *critter)
 {
     char moveName[12];
     Critter *child;
@@ -4190,64 +4190,64 @@ s32 CritterBossAI(Critter *c)
     s32 i;
     s32 y;
 
-    CritterGetTargetPlayers(c);
-    CritterSetDifficulty(c);
+    CritterGetTargetPlayers(critter);
+    CritterSetDifficulty(critter);
 
-    for (child = c->child; child != NULL; child = child->child) {
+    for (child = critter->child; child != NULL; child = child->child) {
         CritterGetTargetPlayers(child);
         CritterSetDifficulty(child);
     }
 
-    CritterResolveMultipleTargets(c);
+    CritterResolveMultipleTargets(critter);
     CritterProcessSafeRocks();
 
-    if (c->state == 0) {
+    if (critter->state == 0) {
         if ((f64)BossActivateTime == 0.0) {
-            if ((c->hdr->flags & 0x80) == 0) {
+            if ((critter->hdr->flags & 0x80) == 0) {
                 BossActivateTime = (f32)(2.0 + (f64)Time);
             }
         } else if ((f64)Time >= (f64)BossActivateTime) {
-            wakeDistance = c->hdr->activedist;
-            best = MaxPlayerDist(c);
+            wakeDistance = critter->hdr->activedist;
+            best = MaxPlayerDist(critter);
             if ((f64)wakeDistance <= 0.0 || best < wakeDistance) {
-                CritterActivate(c);
+                CritterActivate(critter);
             }
         }
     }
 
-    if (c->grabpidx >= 0) {
+    if (critter->grabpidx >= 0) {
         LockCamera(30, 2);
     }
 
-    moveIndex = c->move >= 0 ? c->move : 0;
-    header = c->hdr;
+    moveIndex = critter->move >= 0 ? critter->move : 0;
+    header = critter->hdr;
     move = &header->moves[moveIndex];
 
     if ((AuxLevels & 0x80) != 0) {
-        CritterGetNextMove(c);
+        CritterGetNextMove(critter);
     } else {
-        CritterMoveSetup(c);
-        CritterLookForCriticalMove(c);
-        if (c->dmove < 0) {
-            CritterLookForBlock(c);
+        CritterMoveSetup(critter);
+        CritterLookForCriticalMove(critter);
+        if (critter->dmove < 0) {
+            CritterLookForBlock(critter);
         }
-        if (c->dmove < 0) {
-            CritterLookForAttack(c);
-            child = c->child;
+        if (critter->dmove < 0) {
+            CritterLookForAttack(critter);
+            child = critter->child;
             if (child != NULL) {
                 rateThreshold = 0.8;
                 linkedChildren = 0;
                 for (; child != NULL; child = child->child) {
                     CritterMoveSetup(child);
-                    if (c->pattern >= 0) {
-                        if (c->pattern < child->hdr->npatterns) {
-                            child->pattern = c->pattern;
-                            child->patidx = c->patidx;
+                    if (critter->pattern >= 0) {
+                        if (critter->pattern < child->hdr->npatterns) {
+                            child->pattern = critter->pattern;
+                            child->patidx = critter->patidx;
                             child->dmove =
                                 child->hdr->patterns[child->pattern]
                                     .moveidx[child->patidx];
                         }
-                    } else if (c->dmove < 0) {
+                    } else if (critter->dmove < 0) {
                         CritterChildCriticalMove(child);
                         if (child->dmove < 0) {
                             CritterLookForAttack(child);
@@ -4272,78 +4272,78 @@ s32 CritterBossAI(Critter *c)
                     }
                 }
                 if (linkedChildren != 0) {
-                    c->dmove = (s16)CritterFindMoveType(c, 1, 1);
+                    critter->dmove = (s16)CritterFindMoveType(critter, 1, 1);
                 }
             }
         }
-        if (c->dmove < 0 && move->type < MOVE_ATTACKS) {
-            CritterLookForTranslate(c);
+        if (critter->dmove < 0 && move->type < MOVE_ATTACKS) {
+            CritterLookForTranslate(critter);
         }
-        if (c->dmove < 0) {
+        if (critter->dmove < 0) {
             selected = -1;
-            if ((f64)c->difficulty < 0.8) {
-                selected = CritterFindMoveType(c, MOVE_TAUNT, 0);
+            if ((f64)critter->difficulty < 0.8) {
+                selected = CritterFindMoveType(critter, MOVE_TAUNT, 0);
             }
             if (selected < 0) {
-                selected = CritterFindMoveType(c, MOVE_READY, 1);
+                selected = CritterFindMoveType(critter, MOVE_READY, 1);
             }
-            c->dmove = (s16)selected;
+            critter->dmove = (s16)selected;
         }
     }
 
-    CritterAnimate(c);
-    if (c->move < 0) {
-        c->move = 0;
+    CritterAnimate(critter);
+    if (critter->move < 0) {
+        critter->move = 0;
     }
-    move = &c->hdr->moves[c->move];
-    for (child = c->child; child != NULL; child = child->child) {
+    move = &critter->hdr->moves[critter->move];
+    for (child = critter->child; child != NULL; child = child->child) {
         if (child->state == 1) {
             child->dmove = (s16)CritterFindMoveType(child, MOVE_DEATH, 1);
             CritterAnimate(child);
-        } else if ((move->type == 1 || c->pattern >= 0) &&
+        } else if ((move->type == 1 || critter->pattern >= 0) &&
                    (gBossRuneState < 2 || gBossRuneState > 3) &&
                    (child->move >= 0 || child->dmove >= 0)) {
             CritterAnimate(child);
         } else {
-            CritterCopyAnim(c, child);
+            CritterCopyAnim(critter, child);
             if (move->type == 1) {
                 child->dmove = 0;
             }
         }
     }
 
-    frame = (s32)c->atree.animinfo.frame;
+    frame = (s32)critter->atree.animinfo.frame;
     duration = move->holdtime;
-    done = AnimDone(&c->atree.animinfo);
+    done = AnimDone(&critter->atree.animinfo);
     if ((f64)duration > 0.0) {
         switch (move->type) {
         case MOVE_DEATH:
             if (done == 0) {
-                c->holdtime = Time + duration;
-            } else if ((f64)Time >= (f64)c->holdtime) {
+                critter->holdtime = Time + duration;
+            } else if ((f64)Time >= (f64)critter->holdtime) {
                 if ((AuxLevels & 0x80) == 0) {
-                    CritterDelInst(c);
+                    CritterDelInst(critter);
                     return 0;
                 }
             } else if ((AuxLevels & 0x80) == 0) {
                 /* Time is read through a volatile cast here: a plain read changes the code */
-                f32 remaining = c->holdtime - (*(volatile f32 *)&Time);
+                f32 remaining = critter->holdtime - (*(volatile f32 *)&Time);
                 BossIsDead = 1;
                 if ((f64)remaining < 0.5) {
                     s32 fade = 255 -
                         (s32)(2.0 * (255.0 * remaining));
-                    MBTreeSetAlpha(c->root, fade, 1);
+                    MBTreeSetAlpha(critter->root, fade, 1);
                 }
             }
             break;
         default:
-            if (done == 0 || (f64)c->holdtime == 0.0) {
-                c->holdtime = Time + duration;
+            if (done == 0 || (f64)critter->holdtime == 0.0) {
+                critter->holdtime = Time + duration;
             }
             break;
         }
     } else {
-        c->holdtime = 0.0f;
+        critter->holdtime = 0.0f;
     }
 
     switch (move->type) {
@@ -4361,17 +4361,17 @@ s32 CritterBossAI(Critter *c)
     switch (gBossRuneState) {
     case 2:
     case 3:
-        c->addambient = 0xFF;
+        critter->addambient = 0xFF;
         break;
     }
 
-    CritterDoTransition(c, move);
-    CritterDoActions(c, move, frame);
-    CritterTranslate(c, move);
-    CritterRotate(c, move);
-    CritterLookAtPlayer(c, (s32 *)move);
+    CritterDoTransition(critter, move);
+    CritterDoActions(critter, move, frame);
+    CritterTranslate(critter, move);
+    CritterRotate(critter, move);
+    CritterLookAtPlayer(critter, (s32 *)move);
 
-    for (child = c->child; child != NULL; child = child->child) {
+    for (child = critter->child; child != NULL; child = child->child) {
         s32 childFrame;
         CritterMove *childMove;
 
@@ -4387,15 +4387,15 @@ s32 CritterBossAI(Critter *c)
         CritterLookAtPlayer(child, (s32 *)childMove);
     }
 
-    floorHit = FloorCollide(c->worldpos, 0, 0, 2, 5.0f,
+    floorHit = FloorCollide(critter->worldpos, 0, 0, 2, 5.0f,
                             4.0f, -1000.0f) != NULL
                    ? 1
                    : 0;
     if (floorHit != 0) {
-        c->worldpos[1] = gFloorCollisionResult.mtx[3][1] +
-                    c->hdr->y_offset;
-        if (c->state == 0 && (f64)BossActivateTime == 0.0 &&
-            (c->hdr->flags & 0x80) != 0) {
+        critter->worldpos[1] = gFloorCollisionResult.mtx[3][1] +
+                    critter->hdr->y_offset;
+        if (critter->state == 0 && (f64)BossActivateTime == 0.0 &&
+            (critter->hdr->flags & 0x80) != 0) {
             s32 surfaceFlags = 0;
             surface = gFloorCollisionResult.obj;
             if (surface != NULL) {
@@ -4406,31 +4406,31 @@ s32 CritterBossAI(Critter *c)
             }
             if ((surfaceFlags & 0x10) != 0) {
                 BossActivateTime = (f32)(2.0 + (f64)Time);
-                BossActivate(c, 0);
+                BossActivate(critter, 0);
             }
         }
-        if (c->shadow != NULL) {
-            CopyMat3((f32 *)&gFloorCollisionResult.mtx, (f32 *)c->shadow);
-            c->shadow->mat[3][0] = c->worldpos[0];
-            c->shadow->mat[3][1] = c->worldpos[1];
-            c->shadow->mat[3][2] = c->worldpos[2];
-            c->shadow->mat[3][1] =
+        if (critter->shadow != NULL) {
+            CopyMat3((f32 *)&gFloorCollisionResult.mtx, (f32 *)critter->shadow);
+            critter->shadow->mat[3][0] = critter->worldpos[0];
+            critter->shadow->mat[3][1] = critter->worldpos[1];
+            critter->shadow->mat[3][2] = critter->worldpos[2];
+            critter->shadow->mat[3][1] =
                 (f32)(0.1 +
                       (f64)gFloorCollisionResult.mtx[3][1]);
         }
     }
 
     if ((AuxLevels & 0x10) != 0 && Options.showpos != 0) {
-        CritGetTgtPrintInfo(c, &targetAngle, &targetDistance, moveName);
+        CritGetTgtPrintInfo(critter, &targetAngle, &targetDistance, moveName);
         /* lint-allow-next-line FM007: DrawText RGB colour word (white) */
         DrawText(8, 214, 0, 0xFFFFFF, "CRIT %s:%s HT:%d D:%d FR:%d TGT:%d DST:%d ANG:%d    ", moveName,
-                 c->hdr->moves[c->move].name, (s32)c->health,
-                 (s32)(10.0f * c->difficulty),
-                 (s32)(0.5 + c->atree.animinfo.frame),
-                 c->tgtpidx, (s32)(0.5 + targetDistance),
+                 critter->hdr->moves[critter->move].name, (s32)critter->health,
+                 (s32)(10.0f * critter->difficulty),
+                 (s32)(0.5 + critter->atree.animinfo.frame),
+                 critter->tgtpidx, (s32)(0.5 + targetDistance),
                  (s32)(0.5 + targetAngle));
 
-        child = c->child;
+        child = critter->child;
         for (y = 224, i = 0; child != NULL; child = child->child, y += 10, i++) {
             CritGetTgtPrintInfo(child, &targetAngle, &targetDistance, moveName);
             printFrame = child->move >= 0
@@ -4453,7 +4453,7 @@ s32 CritterBossAI(Critter *c)
 
 /* Xbox CritGetTgtPrintInfo (0xE0 bytes); inlined into both CritterBossAI
  * debug-text sites. */
-static inline void CritGetTgtPrintInfo(Critter *c, f32 *angptr, f32 *distptr,
+static inline void CritGetTgtPrintInfo(Critter *critter, f32 *angptr, f32 *distptr,
                                       char *mvstr)
 {
     f32 dist;
@@ -4463,12 +4463,12 @@ static inline void CritGetTgtPrintInfo(Critter *c, f32 *angptr, f32 *distptr,
 
     ang = -1.0f;
     dist = ang;
-    if (c->ntargets > 0) {
-        dist = c->targets[0].dist;
+    if (critter->ntargets > 0) {
+        dist = critter->targets[0].dist;
         if ((f64)dist >= 1e21) {
             dist = ang;
         }
-        dp = c->targets[0].dp;
+        dp = critter->targets[0].dp;
         rad = acosf((f32)(
                         (f64)dp < -1.0
                             ? -1.0
@@ -4477,8 +4477,8 @@ static inline void CritGetTgtPrintInfo(Critter *c, f32 *angptr, f32 *distptr,
                                    : (f64)dp)));
         ang = (f32)(0.31830988614222805 * (180.0 * (f64)rad));
     }
-    if (c->pattern >= 0) {
-        sprintf(mvstr, "P%d", c->pattern);
+    if (critter->pattern >= 0) {
+        sprintf(mvstr, "P%d", critter->pattern);
     } else {
         strcpy(mvstr, "MV");
     }
@@ -4500,84 +4500,84 @@ static inline f32 CritterDifficultyFromHealth(f32 range, f32 value) {
 
 /* 0x800396A4 -- AI for etype 3, 7 and 8 (golem, gargoyle and general in
  * the shipped CRITTER wads); ProcessCritter calls CritterBossAI for etype 4. */
-s32 CritterGolemAI(Critter *c)
+s32 CritterGolemAI(Critter *critter)
 {
     s32 mt;
     CritterMove *move;
     CritterMove *nm;
     s32 anim32;
 
-    CritterGetSingleTargetPlayer(c);
+    CritterGetSingleTargetPlayer(critter);
     {
-        f32 sp = CritterDifficultyFromHealth(c->hdr->health * gCurLevel->ene_health, c->health);
-        c->invdifficulty = 1.0 / sp;
-        c->difficulty = sp;
+        f32 sp = CritterDifficultyFromHealth(critter->hdr->health * gCurLevel->ene_health, critter->health);
+        critter->invdifficulty = 1.0 / sp;
+        critter->difficulty = sp;
     }
 
-    if (c->state == 0) {
-        if (c->waypoint == NULL) {
-            MaxPlayerDist(c);
+    if (critter->state == 0) {
+        if (critter->waypoint == NULL) {
+            MaxPlayerDist(critter);
         }
-        CritterActivate(c);
+        CritterActivate(critter);
     }
 
-    move = &(c->hdr->moves)[
-                c->move >= 0 ? c->move : 0];
+    move = &(critter->hdr->moves)[
+                critter->move >= 0 ? critter->move : 0];
     mt = -1;
-    c->dmove = mt;
-    c->dpattern = mt;
-    c->dtgtpidx = mt;
-    CritterLookForCriticalMove(c);
+    critter->dmove = mt;
+    critter->dpattern = mt;
+    critter->dtgtpidx = mt;
+    CritterLookForCriticalMove(critter);
 
     if (trig_cam_active != 0) {
-        if (c->dmove < 0) {
-            CritterLookForReady(c);
+        if (critter->dmove < 0) {
+            CritterLookForReady(critter);
         }
     } else if (StopTime == 0) {
-        if (c->dmove < 0) {
-            CritterLookForBlock(c);
+        if (critter->dmove < 0) {
+            CritterLookForBlock(critter);
         }
-        if (c->dmove < 0) {
-            CritterLookForAttack(c);
+        if (critter->dmove < 0) {
+            CritterLookForAttack(critter);
         }
-        if (c->dmove < 0) {
-            CritterLookForTranslate(c);
+        if (critter->dmove < 0) {
+            CritterLookForTranslate(critter);
         }
-        if (c->dmove < 0) {
-            CritterLookForReady(c);
+        if (critter->dmove < 0) {
+            CritterLookForReady(critter);
         }
     }
 
-    if (c->dmove < 0) {
-        c->dmove = c->move;
+    if (critter->dmove < 0) {
+        critter->dmove = critter->move;
     }
 
-    nm = &(c->hdr->moves)[c->dmove];
-    if (StopTime == 0 || c->move < 0 ||
+    nm = &(critter->hdr->moves)[critter->dmove];
+    if (StopTime == 0 || critter->move < 0 ||
         move->type == MOVE_DEATH || nm->type == MOVE_DEATH ||
         move->type == MOVE_START || nm->type == MOVE_START) {
-        CritterAnimate(c);
+        CritterAnimate(critter);
     }
 
-    if (c->move < 0) {
-        c->move = 0;
+    if (critter->move < 0) {
+        critter->move = 0;
     }
-    anim32 = (s32)c->atree.animinfo.frame;
-    move = &c->hdr->moves[c->move];
+    anim32 = (s32)critter->atree.animinfo.frame;
+    move = &critter->hdr->moves[critter->move];
     switch (move->type) {
     case MOVE_DEATH:
-        if (AnimDone(&c->atree.animinfo)) {
-            CritterDropItem(c);
-            CritterDelInst(c);
+        if (AnimDone(&critter->atree.animinfo)) {
+            CritterDropItem(critter);
+            CritterDelInst(critter);
             return 0;
         }
         {
             s32 dur = move->actionframe;
             if (dur > 0) {
                 s32 elapsed = anim32 - dur;
-                s32 total = c->atree.animinfo.numframes - dur;
+                s32 total = critter->atree.animinfo.numframes - dur;
                 if (elapsed > 0 && total > 0) {
-                    MBTreeSetAlpha(c->root, 255 - elapsed * 255 / total, 1);
+                    MBTreeSetAlpha(critter->root, 255 - elapsed * 255 / total, 1);
                 }
             }
         }
@@ -4585,27 +4585,27 @@ s32 CritterGolemAI(Critter *c)
     }
 
     if (move->type == MOVE_DEATH || StopTime == 0) {
-        CritterDoTransition(c, move);
-        CritterDoActions(c, move, anim32);
-        if (!CritterTranslate(c, move)) {
-            CritterRotate(c, move);
+        CritterDoTransition(critter, move);
+        CritterDoActions(critter, move, anim32);
+        if (!CritterTranslate(critter, move)) {
+            CritterRotate(critter, move);
         }
-        CritterLookAtPlayer(c, (s32 *)move);
+        CritterLookAtPlayer(critter, (s32 *)move);
     }
 
     if (1.0 != EnemyShrink) {
-        if (c->mbnode != NULL) {
-            MBTreeSetScale(c->mbnode, EnemyShrink, EnemyShrink, EnemyShrink);
+        if (critter->mbnode != NULL) {
+            MBTreeSetScale(critter->mbnode, EnemyShrink, EnemyShrink, EnemyShrink);
         }
-        if (c->shadow != NULL) {
-            MBTreeSetScale(c->shadow, EnemyShrink, EnemyShrink, EnemyShrink);
+        if (critter->shadow != NULL) {
+            MBTreeSetScale(critter->shadow, EnemyShrink, EnemyShrink, EnemyShrink);
         }
     } else {
-        if (c->mbnode != NULL) {
-            MBTreeClearFlags(c->mbnode, 8, 0);
+        if (critter->mbnode != NULL) {
+            MBTreeClearFlags(critter->mbnode, 8, 0);
         }
-        if (c->shadow != NULL) {
-            MBTreeClearFlags(c->shadow, 8, 0);
+        if (critter->shadow != NULL) {
+            MBTreeClearFlags(critter->shadow, 8, 0);
         }
     }
     return 1;
@@ -4615,7 +4615,7 @@ s32 CritterGolemAI(Critter *c)
 /* 0x800395C8 -- clear dmgtaken/dmgtype/dmgtime 3 s after the last damage or
  * during a roar or hit-reaction move, and each playerDamage pair 15 s after
  * its time. */
-void CritterUpdateCounters(Critter *c)
+void CritterUpdateCounters(Critter *critter)
 {
     s32 i;
     s32 moveType;
@@ -4624,31 +4624,31 @@ void CritterUpdateCounters(Critter *c)
     f32 clear;
     f32 current;
 
-    moveType = c->hdr->moves[c->move].type;
-    if ((((f64)c->dmgtime > 0.0) &&
-         ((f64)(Time - c->dmgtime) > 3.0)) ||
+    moveType = critter->hdr->moves[critter->move].type;
+    if ((((f64)critter->dmgtime > 0.0) &&
+         ((f64)(Time - critter->dmgtime) > 3.0)) ||
         moveType == MOVE_ROAR ||
         (moveType >= MOVE_HITREACT && moveType < MOVE_ATTACKS)) {
-        c->dmgtaken = 0.0f;
-        c->dmgtype = 0;
-        c->dmgtime = 0.0f;
+        critter->dmgtaken = 0.0f;
+        critter->dmgtype = 0;
+        critter->dmgtime = 0.0f;
     }
 
     zero = 0.0;
     timeout = 15.0;
     clear = 0.0f;
     for (i = 0; i < 4; i++) {
-        current = c->playerDamage[i].receivedTime;
+        current = critter->playerDamage[i].receivedTime;
         if ((f64)current > zero &&
             (f64)(Time - current) > timeout) {
-            c->playerDamage[i].received = clear;
-            c->playerDamage[i].receivedTime = clear;
+            critter->playerDamage[i].received = clear;
+            critter->playerDamage[i].receivedTime = clear;
         }
-        current = c->playerDamage[i].dealtTime;
+        current = critter->playerDamage[i].dealtTime;
         if ((f64)current > zero &&
             (f64)(Time - current) > timeout) {
-            c->playerDamage[i].dealt = clear;
-            c->playerDamage[i].dealtTime = clear;
+            critter->playerDamage[i].dealt = clear;
+            critter->playerDamage[i].dealtTime = clear;
         }
     }
 }
@@ -4657,25 +4657,25 @@ void CritterUpdateCounters(Critter *c)
 /* 0x8003946C -- add dmgdir x scale to kbvel (scale 20 when dead, else 10 for
  * dmgtype 0x10140, 7.5 for 0x20, 5 for 0x10; 5 less for etype 3; never for
  * etype 4), limit kbvel to length 40, and clear dmgdir. */
-void CritterDoKnockback(Critter *c)
+void CritterDoKnockback(Critter *critter)
 {
     s16 type;
     f32 scale;
     f32 lengthSquared;
 
     scale = 0.0f;
-    type = c->hdr->desc->etype;
+    type = critter->hdr->desc->etype;
     if (type == 4) {
         return;
     }
 
-    if ((f64)c->health <= 0.0) {
+    if ((f64)critter->health <= 0.0) {
         scale = 20.0f;
-    } else if ((c->dmgtype & 0x10140) != 0) {
+    } else if ((critter->dmgtype & 0x10140) != 0) {
         scale = 10.0f;
-    } else if ((c->dmgtype & 0x20) != 0) {
+    } else if ((critter->dmgtype & 0x20) != 0) {
         scale = 7.5f;
-    } else if ((c->dmgtype & 0x10) != 0) {
+    } else if ((critter->dmgtype & 0x10) != 0) {
         scale = 5.0f;
     }
 
@@ -4683,32 +4683,32 @@ void CritterDoKnockback(Critter *c)
         scale = (f32)((f64)scale - 5.0);
     }
     if ((f64)scale > 0.0) {
-        c->kbvel[0] += c->dmgdir[0] * scale;
-        c->kbvel[1] += c->dmgdir[1] * scale;
-        c->kbvel[2] += c->dmgdir[2] * scale;
+        critter->kbvel[0] += critter->dmgdir[0] * scale;
+        critter->kbvel[1] += critter->dmgdir[1] * scale;
+        critter->kbvel[2] += critter->dmgdir[2] * scale;
 
         lengthSquared =
-            c->kbvel[0] * c->kbvel[0] +
-            c->kbvel[1] * c->kbvel[1] +
-            c->kbvel[2] * c->kbvel[2];
+            critter->kbvel[0] * critter->kbvel[0] +
+            critter->kbvel[1] * critter->kbvel[1] +
+            critter->kbvel[2] * critter->kbvel[2];
         if ((f64)lengthSquared > 1600.0) {
-            NormalVector(c->kbvel);
-            c->kbvel[0] =
-                (f32)(40.0 * (f64)c->kbvel[0]);
-            c->kbvel[1] =
-                (f32)(40.0 * (f64)c->kbvel[1]);
-            c->kbvel[2] =
-                (f32)(40.0 * (f64)c->kbvel[2]);
+            NormalVector(critter->kbvel);
+            critter->kbvel[0] =
+                (f32)(40.0 * (f64)critter->kbvel[0]);
+            critter->kbvel[1] =
+                (f32)(40.0 * (f64)critter->kbvel[1]);
+            critter->kbvel[2] =
+                (f32)(40.0 * (f64)critter->kbvel[2]);
         }
 
-        c->dmgdir[0] = 0.0f;
-        c->dmgdir[1] = 0.0f;
-        c->dmgdir[2] = 0.0f;
+        critter->dmgdir[0] = 0.0f;
+        critter->dmgdir[1] = 0.0f;
+        critter->dmgdir[2] = 0.0f;
     }
 }
 
 
-s32 ProcessCritter(Critter *c)
+s32 ProcessCritter(Critter *critter)
 {
     s32 alive;
     Critter *skinChild;
@@ -4720,61 +4720,61 @@ s32 ProcessCritter(Critter *c)
     f32 scale;
     f32 childHealth;
 
-    if (c->parent != NULL) {
+    if (critter->parent != NULL) {
         return 0;
     }
     alive = 0;
-    for (child = c->child; child != NULL; child = child->child) {
+    for (child = critter->child; child != NULL; child = child->child) {
         if (child->health > 0.0f) {
             alive++;
         }
     }
-    c->activekids = (s8)alive;
+    critter->activekids = (s8)alive;
 
-    GetWorldMat(c->mbnode, &c->mtx[0][0], NULL);
-    c->attn_pos[0] = c->worldpos[0];
-    c->attn_pos[1] = c->worldpos[1] + c->hdr->y_attn;
-    c->attn_pos[2] = c->worldpos[2];
-    MulVec4Mat3(c->hdr->coll, c->coll_pos, &c->mtx[0][0]);
-    c->coll_pos[0] = c->worldpos[0] + c->coll_pos[0];
-    c->coll_pos[1] = c->worldpos[1] + c->coll_pos[1];
-    c->coll_pos[2] = c->worldpos[2] + c->coll_pos[2];
+    GetWorldMat(critter->mbnode, &critter->mtx[0][0], NULL);
+    critter->attn_pos[0] = critter->worldpos[0];
+    critter->attn_pos[1] = critter->worldpos[1] + critter->hdr->y_attn;
+    critter->attn_pos[2] = critter->worldpos[2];
+    MulVec4Mat3(critter->hdr->coll, critter->coll_pos, &critter->mtx[0][0]);
+    critter->coll_pos[0] = critter->worldpos[0] + critter->coll_pos[0];
+    critter->coll_pos[1] = critter->worldpos[1] + critter->coll_pos[1];
+    critter->coll_pos[2] = critter->worldpos[2] + critter->coll_pos[2];
 
-    CritterUpdateColnodes(c);
-    CritterDoKnockback(c);
-    CritterUpdateCounters(c);
-    if (c->meteridx >= 0) {
-        HealthMeterUpdate(c->meteridx, c->health);
+    CritterUpdateColnodes(critter);
+    CritterDoKnockback(critter);
+    CritterUpdateCounters(critter);
+    if (critter->meteridx >= 0) {
+        HealthMeterUpdate(critter->meteridx, critter->health);
     }
-    if (c->geometer_bar != NULL) {
-        scale = c->health /
-                (c->hdr->health *
+    if (critter->geometer_bar != NULL) {
+        scale = critter->health /
+                (critter->hdr->health *
                  gCurLevel->ene_health);
-        if ((f64)c->health <= 0.0) {
-            AtreeDelete(&c->geometer);
-            c->geometer_bar = NULL;
+        if ((f64)critter->health <= 0.0) {
+            AtreeDelete(&critter->geometer);
+            critter->geometer_bar = NULL;
         } else {
-            MBTreeSetScale(c->geometer_bar, scale, 1.0f, 1.0f);
+            MBTreeSetScale(critter->geometer_bar, scale, 1.0f, 1.0f);
         }
     }
 
     {
-        Critter *current = c->child;
+        Critter *current = critter->child;
         while (current != NULL) {
-            CopyMat4(&c->mtx[0][0], &current->mtx[0][0]);
-            current->attn_pos[0] = c->attn_pos[0];
-            current->attn_pos[1] = c->attn_pos[1];
-            current->attn_pos[2] = c->attn_pos[2];
-            current->coll_pos[0] = c->coll_pos[0];
-            current->coll_pos[1] = c->coll_pos[1];
-            current->coll_pos[2] = c->coll_pos[2];
+            CopyMat4(&critter->mtx[0][0], &current->mtx[0][0]);
+            current->attn_pos[0] = critter->attn_pos[0];
+            current->attn_pos[1] = critter->attn_pos[1];
+            current->attn_pos[2] = critter->attn_pos[2];
+            current->coll_pos[0] = critter->coll_pos[0];
+            current->coll_pos[1] = critter->coll_pos[1];
+            current->coll_pos[2] = critter->coll_pos[2];
             if (current->movenode != NULL) {
                 GetWorldMat(current->movenode, current->worldMoveMatrix, NULL);
                 current->worldpos[0] = current->moveOrigin[0];
                 current->worldpos[1] = current->moveOrigin[1];
                 current->worldpos[2] = current->moveOrigin[2];
             } else {
-                CopyMat4(&c->mtx[0][0], current->worldMoveMatrix);
+                CopyMat4(&critter->mtx[0][0], current->worldMoveMatrix);
             }
             CritterUpdateColnodes(current);
             CritterUpdateCounters(current);
@@ -4796,9 +4796,9 @@ s32 ProcessCritter(Critter *c)
         }
     }
 
-    if (c->state == 3) {
+    if (critter->state == 3) {
         allDead = 1;
-        for (child = c->child; child != NULL; child = child->child) {
+        for (child = critter->child; child != NULL; child = child->child) {
             if (allDead > 0 &&
                 (childHealth = child->health) <= 0.0f) {
                 allDead++;
@@ -4807,14 +4807,14 @@ s32 ProcessCritter(Critter *c)
             }
         }
         if (allDead > 1) {
-            c->health = -1.0f;
+            critter->health = -1.0f;
         }
-        if (c->health <= 0.0f) {
-            CritterKill(c);
+        if (critter->health <= 0.0f) {
+            CritterKill(critter);
         }
     }
 
-    type = c->hdr->desc->etype;
+    type = critter->hdr->desc->etype;
     switch (type) {
     case 3:
     case 8:
@@ -4833,41 +4833,41 @@ s32 ProcessCritter(Critter *c)
     goto ai_done;
 
 golem_ai_3_8:
-    if (!CritterGolemAI(c)) {
+    if (!CritterGolemAI(critter)) {
         return 0;
     }
     goto ai_done;
 
 golem_ai_7:
-    if (!CritterGolemAI(c)) {
+    if (!CritterGolemAI(critter)) {
         return 0;
     }
     goto ai_done;
 
 boss_ai:
-    if (!CritterBossAI(c)) {
+    if (!CritterBossAI(critter)) {
         return 0;
     }
     goto ai_done;
 
 animate_ai:
-    CritterAnimate(c);
-    if (FloorCollide(c->worldpos, 0, 0, 2, 5.0f,
+    CritterAnimate(critter);
+    if (FloorCollide(critter->worldpos, 0, 0, 2, 5.0f,
                      4.0f, -1000.0f) != NULL) {
         collided = 1;
     } else {
         collided = 0;
     }
     if (collided) {
-        c->worldpos[1] =
+        critter->worldpos[1] =
             gFloorCollisionResult.mtx[3][1] +
-            c->hdr->y_offset;
-        if (c->shadow != NULL) {
-            CopyMat3((f32 *)gFloorCollisionResult.mtx, (f32 *)c->shadow);
-            c->shadow->mat[3][0] = c->worldpos[0];
-            c->shadow->mat[3][1] = c->worldpos[1];
-            c->shadow->mat[3][2] = c->worldpos[2];
-            c->shadow->mat[3][1] =
+            critter->hdr->y_offset;
+        if (critter->shadow != NULL) {
+            CopyMat3((f32 *)gFloorCollisionResult.mtx, (f32 *)critter->shadow);
+            critter->shadow->mat[3][0] = critter->worldpos[0];
+            critter->shadow->mat[3][1] = critter->worldpos[1];
+            critter->shadow->mat[3][2] = critter->worldpos[2];
+            critter->shadow->mat[3][1] =
                 (f32)(0.1 +
                       (f64)gFloorCollisionResult.mtx[3][1]);
         }
@@ -4875,40 +4875,40 @@ animate_ai:
 
 ai_done:
 
-    move = c->hdr->moves;
-    move += c->move;
+    move = critter->hdr->moves;
+    move += critter->move;
     if ((move->flags & 8) != 0) {
-        if ((c->root->flags & 0x40) == 0) {
-            MBTreeSetFlags(c->root, 0x40, 1);
+        if ((critter->root->flags & 0x40) == 0) {
+            MBTreeSetFlags(critter->root, 0x40, 1);
         }
-    } else if ((c->root->flags & 0x40) != 0) {
-        MBTreeClearFlags(c->root, 0x40, 1);
+    } else if ((critter->root->flags & 0x40) != 0) {
+        MBTreeClearFlags(critter->root, 0x40, 1);
     }
-    CritterUpdateSkinfx(c);
-    skinChild = c->child;
+    CritterUpdateSkinfx(critter);
+    skinChild = critter->child;
     while (skinChild != NULL) {
         CritterUpdateSkinfx(skinChild);
         skinChild = skinChild->child;
     }
-    if (c->hdr->desc->didcount !=
+    if (critter->hdr->desc->didcount !=
         CritterCounter) {
-        if (c->hdr->desc->atreelist != NULL) {
-            DoTexMods(c->hdr->desc->atreelist);
+        if (critter->hdr->desc->atreelist != NULL) {
+            DoTexMods(critter->hdr->desc->atreelist);
         }
-        c->hdr->desc->didcount =
+        critter->hdr->desc->didcount =
             CritterCounter;
     }
-    CopyMat4(&c->mtx[0][0], (f32 *)c->mbnode);
-    UnparentMatrix((f32 *)c->mbnode, c->mbnode->parent);
+    CopyMat4(&critter->mtx[0][0], (f32 *)critter->mbnode);
+    UnparentMatrix((f32 *)critter->mbnode, critter->mbnode->parent);
 
-    c->attn_pos[0] = c->worldpos[0];
-    c->attn_pos[1] = c->worldpos[1] + c->hdr->y_attn;
-    c->attn_pos[2] = c->worldpos[2];
-    MulVec4Mat3(c->hdr->coll, c->coll_pos,
-                &c->mtx[0][0]);
-    c->coll_pos[0] = c->worldpos[0] + c->coll_pos[0];
-    c->coll_pos[1] = c->worldpos[1] + c->coll_pos[1];
-    c->coll_pos[2] = c->worldpos[2] + c->coll_pos[2];
+    critter->attn_pos[0] = critter->worldpos[0];
+    critter->attn_pos[1] = critter->worldpos[1] + critter->hdr->y_attn;
+    critter->attn_pos[2] = critter->worldpos[2];
+    MulVec4Mat3(critter->hdr->coll, critter->coll_pos,
+                &critter->mtx[0][0]);
+    critter->coll_pos[0] = critter->worldpos[0] + critter->coll_pos[0];
+    critter->coll_pos[1] = critter->worldpos[1] + critter->coll_pos[1];
+    critter->coll_pos[2] = critter->worldpos[2] + critter->coll_pos[2];
     return 1;
 }
 
@@ -4933,36 +4933,36 @@ s32 ProcessCritterList(void)
 }
 
 
-static inline void CritterAwardExpCopy(s32 player, f32 amount) {
+static inline void CritterAwardExpCopy(s32 pidx, f32 exp) {
     s32 i;
     s32 end;
     Player *p;
 
-    i = player;
-    if (player >= 0) {
-        end = player + 1;
+    i = pidx;
+    if (pidx >= 0) {
+        end = pidx + 1;
     } else {
         i = 0;
         end = 4;
     }
     for (p = (Player *)&gPlayers[i]; i < end; i++, p++) {
         if (p->state == 1) {
-            AddExp(i, (s32)amount, 0);
+            AddExp(i, (s32)exp, 0);
         }
     }
 }
 
-static inline void CritterColnodeUpdateMovesCopy(Critter *obj, void *child) {
+static inline void CritterColnodeUpdateMovesCopy(Critter *critter, void *node) {
     s32 i;
     s32 j;
 
-    for (i = 0; i < obj->atree.nanodes; i++) {
-        if (obj->atree.firstanode[i].obj == child) {
-            obj->atree.firstanode[i].type = 0;
-            obj->atree.firstanode[i].obj = 0;
-            for (j = 0; j < obj->hdr->nmoves; j++) {
-                if (i == obj->hdr->moves[j].nodeidx) {
-                    obj->hdr->moves[j].nodeidx = -1;
+    for (i = 0; i < critter->atree.nanodes; i++) {
+        if (critter->atree.firstanode[i].obj == node) {
+            critter->atree.firstanode[i].type = 0;
+            critter->atree.firstanode[i].obj = 0;
+            for (j = 0; j < critter->hdr->nmoves; j++) {
+                if (i == critter->hdr->moves[j].nodeidx) {
+                    critter->hdr->moves[j].nodeidx = -1;
                 }
             }
         }
@@ -4977,20 +4977,20 @@ static inline s32 FindDamagedPartObject(Critter *obj, CritterHitNode *e) {
     return MBOX_ReallyFindObject(buf, s, s, 1);
 }
 
-static inline void CritterKillCopy(Critter *obj) {
+static inline void CritterKillCopy(Critter *critter) {
     Critter *p;
 
-    if (obj->state != 1) {
-        obj->state = 1;
-        CritterAwardExp(-1, 0.2 * obj->hdr->base_exp);
-        if (obj->parent == NULL) {
-            for (p = obj->child; p != NULL; p = p->child) {
+    if (critter->state != 1) {
+        critter->state = 1;
+        CritterAwardExp(-1, 0.2 * critter->hdr->base_exp);
+        if (critter->parent == NULL) {
+            for (p = critter->child; p != NULL; p = p->child) {
                 p->health = 1.0f;
             }
         }
-        switch (obj->hdr->desc->etype) {
+        switch (critter->hdr->desc->etype) {
         case 4:
-            if (obj->parent == NULL) {
+            if (critter->parent == NULL) {
                 BossDying();
             }
             break;
@@ -4998,8 +4998,8 @@ static inline void CritterKillCopy(Critter *obj) {
     }
 }
 
-s32 CritterDamage(Critter *obj, f32 damage, s32 player, u32 flags, f32 *pos, f32 *dir, s32 mode) {
-    s32 type;
+s32 CritterDamage(Critter *critter, f32 amt, s32 pidx, u32 type, f32 *hitpos, f32 *damagedir, s32 audio) {
+    s32 etype;
     CritterHitNode *e;
     f32 amount;
     s32 n;
@@ -5007,92 +5007,92 @@ s32 CritterDamage(Critter *obj, f32 damage, s32 player, u32 flags, f32 *pos, f32
     Critter *c;
     Critter *q;
 
-    if (obj->hdr == NULL) {
+    if (critter->hdr == NULL) {
         return -1;
     }
-    if (obj->state < 2) {
+    if (critter->state < 2) {
         return -1;
     }
-    item = &obj->hdr->moves[obj->move];
+    item = &critter->hdr->moves[critter->move];
     if (item->type == 0x23) {
-        flags &= ~0x130;
-        damage *= 0.25;
+        type &= ~0x130;
+        amt *= 0.25;
         if (item->fxframe >= 1000) {
-            if (!(obj->didfx & 1) && item->movefx >= 0) {
-                obj->didfx |= 1;
-                CritterDoSfx((Critter *)(obj), item->movefx, 0, 1, -1);
+            if (!(critter->didfx & 1) && item->movefx >= 0) {
+                critter->didfx |= 1;
+                CritterDoSfx((Critter *)(critter), item->movefx, 0, 1, -1);
             }
         }
     }
-    ModifyDamage(&damage, &flags, obj->hdr->resist, obj->hdr->armor);
-    type = obj->hdr->desc->etype;
-    if (Options.no_damage == 3 && player >= 0) {
-        damage = 10000.0f;
+    ModifyDamage(&amt, &type, critter->hdr->resist, critter->hdr->armor);
+    etype = critter->hdr->desc->etype;
+    if (Options.no_damage == 3 && pidx >= 0) {
+        amt = 10000.0f;
     }
-    if (type != 4 && EnemyShrink < 1.0) {
-        damage *= 2.0;
+    if (etype != 4 && EnemyShrink < 1.0) {
+        amt *= 2.0;
     }
-    obj->dmgtaken += damage;
-    if (type == 4 && (gBossRuneState < 1 || gBossRuneState > 4)) {
-        damage *= crit_player_damage_mul[CritterNActivePlayers];
+    critter->dmgtaken += amt;
+    if (etype == 4 && (gBossRuneState < 1 || gBossRuneState > 4)) {
+        amt *= crit_player_damage_mul[CritterNActivePlayers];
     }
-    if (player >= 0) {
+    if (pidx >= 0) {
         f32 frac;
         f32 max;
 
-        max = obj->hdr->health * gCurLevel->ene_health;
-        amount = (damage < 0.0f) ? 0.0f : ((damage > obj->health) ? obj->health : damage);
+        max = critter->hdr->health * gCurLevel->ene_health;
+        amount = (amt < 0.0f) ? 0.0f : ((amt > critter->health) ? critter->health : amt);
         frac = amount / (1.0 + max);
         if (frac > 1.0) {
             frac = 1.0f;
         }
-        n = frac * obj->hdr->base_exp;
-        if (type == 4) {
+        n = frac * critter->hdr->base_exp;
+        if (etype == 4) {
             n *= CritterNActivePlayers;
         }
-        CritterAwardExpCopy(player, n);
-        obj->playerDamage[player].dealt += amount;
-        obj->playerDamage[player].dealtTime = Time;
-        if (flags & 0x800000) {
-            do_heal_players(amount, &gPlayers[player], (f32 (*)[4])obj->mtx[0]);
+        CritterAwardExpCopy(pidx, n);
+        critter->playerDamage[pidx].dealt += amount;
+        critter->playerDamage[pidx].dealtTime = Time;
+        if (type & 0x800000) {
+            do_heal_players(amount, &gPlayers[pidx], (f32 (*)[4])critter->mtx[0]);
         }
-        if (type != 4) {
+        if (etype != 4) {
             if (gCurLevel->plevel > 0.0f) {
                 f32 scale = 1.0f;
-                f32 level = gPlayers[player].level;
+                f32 level = gPlayers[pidx].level;
 
-                if (gPlayers[player].level < gCurLevel->plevel) {
+                if (gPlayers[pidx].level < gCurLevel->plevel) {
                     scale = 1.0 - 0.02 * (gCurLevel->plevel - level);
                 }
                 if (scale < 0.1) {
                     scale = 0.1f;
                 }
-                damage *= scale;
+                amt *= scale;
             }
         }
     }
-    if (!(flags & 0x100320) && obj->hitnodeidx >= 0) {
-        e = &obj->colnodes[obj->hitnodeidx];
+    if (!(type & 0x100320) && critter->hitnodeidx >= 0) {
+        e = &critter->colnodes[critter->hitnodeidx];
         if (e->damage >= e->maxdamage) {
-            damage = 0.0f;
+            amt = 0.0f;
         } else {
-            damage *= e->colnode->damagemul;
-            if (e->damage + damage > e->maxdamage) {
-                damage = e->maxdamage - e->damage;
+            amt *= e->colnode->damagemul;
+            if (e->damage + amt > e->maxdamage) {
+                amt = e->maxdamage - e->damage;
                 if (e->colnode->flags & 2) {
                     s32 id;
 
                     if (e->colnode->destroyidx >= 0) {
-                        CritterDoDamageFX((Critter *)(obj), e->colnode->destroyidx, 0, e->position);
+                        CritterDoDamageFX((Critter *)(critter), e->colnode->destroyidx, 0, e->position);
                     }
-                    id = FindDamagedPartObject(obj, e);
+                    id = FindDamagedPartObject(critter, e);
                     if (e->mbnode != NULL) {
                         if (id >= 0) {
                             MBSetObject((mbnode *)e->mbnode, id);
                         }
-                        CritterColnodeUpdateMovesCopy(obj, e->mbnode);
+                        CritterColnodeUpdateMovesCopy(critter, e->mbnode);
                         if ((e->colnode->flags & 4) && ((mbnode *)e->mbnode)->child != NULL) {
-                            CritterRemoveColnodeSub((Critter *)(obj), ((mbnode *)e->mbnode)->child, 2);
+                            CritterRemoveColnodeSub((Critter *)(critter), ((mbnode *)e->mbnode)->child, 2);
                         }
                     }
                     if (e->dmgdbgnode != NULL) {
@@ -5101,42 +5101,42 @@ s32 CritterDamage(Critter *obj, f32 damage, s32 player, u32 flags, f32 *pos, f32
                     }
                 }
             }
-            e->damage += damage;
+            e->damage += amt;
         }
     }
-    if (damage <= 0.0) {
+    if (amt <= 0.0) {
         return 0;
     }
-    obj->dmgtype |= flags;
-    if (dir != NULL) {
-        obj->dmgdir[0] = dir[0] + obj->dmgdir[0];
-        obj->dmgdir[1] = dir[1] + obj->dmgdir[1];
-        obj->dmgdir[2] = dir[2] + obj->dmgdir[2];
+    critter->dmgtype |= type;
+    if (damagedir != NULL) {
+        critter->dmgdir[0] = damagedir[0] + critter->dmgdir[0];
+        critter->dmgdir[1] = damagedir[1] + critter->dmgdir[1];
+        critter->dmgdir[2] = damagedir[2] + critter->dmgdir[2];
     }
-    obj->dmgtime = Time;
-    if (pos == NULL) {
-        pos = obj->attn_pos;
+    critter->dmgtime = Time;
+    if (hitpos == NULL) {
+        hitpos = critter->attn_pos;
     }
-    obj->health -= damage;
-    if (obj->health <= 0.0) {
-        CritterKillCopy(obj);
-        if (player >= 0) {
-            gPlayers[player].save.stats[gPlayers[player].character].enemies_killed++;
+    critter->health -= amt;
+    if (critter->health <= 0.0) {
+        CritterKillCopy(critter);
+        if (pidx >= 0) {
+            gPlayers[pidx].save.stats[gPlayers[pidx].character].enemies_killed++;
         }
         return 1;
     }
-    if (obj->parent != NULL) {
-        obj->parent->health -= damage;
-        c = (Critter *)obj->parent;
+    if (critter->parent != NULL) {
+        critter->parent->health -= amt;
+        c = (Critter *)critter->parent;
         if (c->health <= 0.0) {
             CritterKillCopy(c);
             return 1;
         }
     }
-    if (obj->nkids > 0) {
+    if (critter->nkids > 0) {
         f32 count;
 
-        c = obj->child;
+        c = critter->child;
         count = 0.0f;
         for (q = c; q != NULL; q = q->child) {
             if (q->state >= 2) {
@@ -5144,7 +5144,7 @@ s32 CritterDamage(Critter *obj, f32 damage, s32 player, u32 flags, f32 *pos, f32
             }
         }
         if (count > 0.0) {
-            f32 share = 0.5 * (damage / count);
+            f32 share = 0.5 * (amt / count);
 
             for (; c != NULL; c = c->child) {
                 if (c->state >= 2) {
@@ -5156,26 +5156,26 @@ s32 CritterDamage(Critter *obj, f32 damage, s32 player, u32 flags, f32 *pos, f32
             }
         }
     }
-    if (!(flags & 0x01000000)) {
-        CritterPackedType *def = obj->hdr;
+    if (!(type & 0x01000000)) {
+        CritterPackedType *def = critter->hdr;
 
-        if (!(flags & 0xF)) {
-            if (mode == 2 && def->hit2fxidx >= 0) {
-                CritterDoSfx((Critter *)(obj), def->hit2fxidx, pos, 0, -1);
+        if (!(type & 0xF)) {
+            if (audio == 2 && def->hit2fxidx >= 0) {
+                CritterDoSfx((Critter *)(critter), def->hit2fxidx, hitpos, 0, -1);
             } else {
-                CritterDoSfx((Critter *)(obj), def->hit1fxidx, pos, 0, -1);
+                CritterDoSfx((Critter *)(critter), def->hit1fxidx, hitpos, 0, -1);
             }
         } else {
-            AddEnemyHitCol(pos, obj->mtx[0], flags, 0, type, def->hht);
+            AddEnemyHitCol(hitpos, critter->mtx[0], type, 0, etype, def->hht);
         }
-        if (flags & 0x100320) {
-            obj->flashwhite = 2;
-        } else if (obj->hitnodeidx >= 0) {
-            obj->colnodes[obj->hitnodeidx].flashwhite = 2;
+        if (type & 0x100320) {
+            critter->flashwhite = 2;
+        } else if (critter->hitnodeidx >= 0) {
+            critter->colnodes[critter->hitnodeidx].flashwhite = 2;
         }
     }
-    if (obj->waypoint != NULL) {
-        obj->waypoint = NULL;
+    if (critter->waypoint != NULL) {
+        critter->waypoint = NULL;
     }
     return 0;
 }
@@ -5344,7 +5344,7 @@ Critter *CritterLineCollide(f32 *origin, f32 *forward, f32 dotThresh, f32 limit,
 
 /* 0x80037ED0 -- give `id` an expired slot of fxhitidx[4], else the one that
  * expires first; it expires `add` from now. */
-void CritterSetFxHitTime(f32 add, Critter *c, s32 id)
+void CritterSetFxHitTime(f32 dtime, Critter *critter, s32 fxid)
 {
     s32 i;
     s32 oldest;
@@ -5353,40 +5353,40 @@ void CritterSetFxHitTime(f32 add, Critter *c, s32 id)
 
     oldest = -1;
     oldest_time = -1.0f;
-    if ((f64)add <= 0.0) {
+    if ((f64)dtime <= 0.0) {
         return;
     }
 
     for (i = 0, offset = 0; i < 4; i++, offset += sizeof(f32)) {
         /* Time is read through a volatile cast in the test: a plain
          * read there changes the code (the store below needs none). */
-        if ((*(volatile f32 *)&Time) > c->fxhittime[i]) {
-            c->fxhitidx[i] = id;
-            c->fxhittime[i] = Time + add;
+        if ((*(volatile f32 *)&Time) > critter->fxhittime[i]) {
+            critter->fxhitidx[i] = fxid;
+            critter->fxhittime[i] = Time + dtime;
             return;
         }
         if ((f64)oldest_time < 0.0 ||
-            c->fxhittime[i] < oldest_time) {
-            oldest_time = c->fxhittime[i];
+            critter->fxhittime[i] < oldest_time) {
+            oldest_time = critter->fxhittime[i];
             oldest = i;
         }
     }
     if (oldest < 0) {
         return;
     }
-    c->fxhitidx[oldest] = id;
-    c->fxhittime[oldest] = Time + add;
+    critter->fxhitidx[oldest] = fxid;
+    critter->fxhittime[oldest] = Time + dtime;
 }
 
 /* 0x80037E80 -- 1 if `id` holds an unexpired fxhitidx slot. */
-s32 CritterNoHitSub(Critter *c, s32 id)
+s32 CritterNoHitSub(Critter *critter, s32 fxid)
 {
     s32 i;
 
     for (i = 0; i < 4; i++) {
-        if (c->fxhitidx[i] == id) {
+        if (critter->fxhitidx[i] == fxid) {
             /* Time is read through a volatile cast here: a plain read changes the code */
-            if ((*(volatile f32 *)&Time) < c->fxhittime[i]) {
+            if ((*(volatile f32 *)&Time) < critter->fxhittime[i]) {
                 return 1;
             }
         }
@@ -5478,22 +5478,22 @@ s32 CritterLineNodeColSub(Critter *c, f32 *origin, f32 *forward,
 /* Xbox CritterExpRootColSub (0x68 bytes): whether the critter's body lies
  * within `radius` of `origin` in xz and inside the `dot` cone; `contact`
  * gets the xz direction.  Inlined into CritterExpCollide. */
-static inline s32 CritterExpRootColSub(Critter *c, f32 *origin, f32 *forward,
-                                       f32 *contact, f32 radius, f32 dot)
+static inline s32 CritterExpRootColSub(Critter *critter, f32 *pos, f32 *zuv,
+                                       f32 *dmgdir, f32 rad, f32 mindp)
 {
     f32 distance;
     f32 bodyRadius;
     s32 collided;
 
-    contact[0] = c->coll_pos[0] - origin[0];
-    contact[1] = c->coll_pos[1] - origin[1];
-    contact[2] = c->coll_pos[2] - origin[2];
-    distance = NormalVector2D(contact);
-    bodyRadius = radius + c->hdr->rad;
+    dmgdir[0] = critter->coll_pos[0] - pos[0];
+    dmgdir[1] = critter->coll_pos[1] - pos[1];
+    dmgdir[2] = critter->coll_pos[2] - pos[2];
+    distance = NormalVector2D(dmgdir);
+    bodyRadius = rad + critter->hdr->rad;
     if (distance > bodyRadius) {
         collided = 0;
-    } else if (dot > -1.0 &&
-               contact[0] * forward[0] + contact[2] * forward[2] < dot) {
+    } else if (mindp > -1.0 &&
+               dmgdir[0] * zuv[0] + dmgdir[2] * zuv[2] < mindp) {
         collided = 0;
     } else {
         collided = 1;
@@ -5808,22 +5808,22 @@ f32 CritterCalcTarget(Critter *c, CritterTargetCriteria *moveTarget, f32 *target
 
 
 /* 0x800371BC -- insert a target into targets[4], kept sorted by testdist. */
-void CritterInsertTarget(Critter *c, CritterTargetInfo *target)
+void CritterInsertTarget(Critter *critter, CritterTargetInfo *tgt)
 {
     s32 count;
     s32 insert;
     s32 shift;
     f32 distance;
 
-    count = c->ntargets;
+    count = critter->ntargets;
     insert = 0;
-    distance = target->testdist;
+    distance = tgt->testdist;
 
     while (insert < count) {
-        if (distance < c->targets[insert].testdist) {
+        if (distance < critter->targets[insert].testdist) {
             for (shift = count; shift > insert; shift--) {
                 if (shift < 4) {
-                    c->targets[shift] = c->targets[shift - 1];
+                    critter->targets[shift] = critter->targets[shift - 1];
                 }
             }
             break;
@@ -5831,18 +5831,18 @@ void CritterInsertTarget(Critter *c, CritterTargetInfo *target)
         insert++;
     }
 
-    if (c->ntargets < 4) {
-        c->ntargets++;
+    if (critter->ntargets < 4) {
+        critter->ntargets++;
     }
     if (insert < 4) {
-        c->targets[insert] = *target;
+        critter->targets[insert] = *tgt;
     }
 }
 
 
 /* 0x80036FBC -- collect the eligible players into targets[], sorted by
  * score x anger, and count them in CritterPlayerNTargets. */
-void CritterGetTargetPlayers(Critter *c)
+void CritterGetTargetPlayers(Critter *critter)
 {
     f32 targetpos[4];
     CritterTargetInfo record;
@@ -5851,8 +5851,8 @@ void CritterGetTargetPlayers(Critter *c)
     f32 score;
     f32 thr;
 
-    c->ntargets = 0;
-    if (c->health <= 0.0f) {
+    critter->ntargets = 0;
+    if (critter->health <= 0.0f) {
         return;
     }
     player = gPlayers;
@@ -5860,18 +5860,18 @@ void CritterGetTargetPlayers(Critter *c)
         if (player->state != 1) {
             continue;
         }
-        if ((player->flags & 4) && c->state != 0) {
-            if (c->hdr->desc->etype != 4) {
+        if ((player->flags & 4) && critter->state != 0) {
+            if (critter->hdr->desc->etype != 4) {
                 continue;
             }
         }
         targetpos[0] = player->effectpos[0];
         targetpos[1] = player->effectpos[1];
         targetpos[2] = player->effectpos[2];
-        score = CritterCalcTarget(c, &c->hdr->vis, targetpos,
+        score = CritterCalcTarget(critter, &critter->hdr->vis, targetpos,
                                   &record);
-        if (c->waypoint != NULL) {
-            thr = c->visrad;
+        if (critter->waypoint != NULL) {
+            thr = critter->visrad;
             if (thr > 0.0 && score > thr) {
                 continue;
             }
@@ -5881,13 +5881,13 @@ void CritterGetTargetPlayers(Critter *c)
         }
         if (score < 1.0e21) {
             record.pidx = i;
-            record.invanger = CritterPlayerAnger(c, i);
+            record.invanger = CritterPlayerAnger(critter, i);
             record.testdist = record.testdist * record.invanger;
-            CritterInsertTarget(c, &record);
+            CritterInsertTarget(critter, &record);
         }
     }
-    for (i = 0; i < c->ntargets; i++) {
-        s32 index = c->targets[i].pidx;
+    for (i = 0; i < critter->ntargets; i++) {
+        s32 index = critter->targets[i].pidx;
         if (index >= 0) {
             CritterPlayerNTargets[index] += 1.0f;
         }
@@ -5895,7 +5895,7 @@ void CritterGetTargetPlayers(Critter *c)
 }
 
 
-void CritterResolveMultipleTargets(Critter *obj) {
+void CritterResolveMultipleTargets(Critter *critter) {
     s32 i;
     CritterTargetInfo *ent;
     s32 id;
@@ -5906,9 +5906,9 @@ void CritterResolveMultipleTargets(Critter *obj) {
     f32 bestVal;
     Critter *best;
 
-    if (obj->activekids > 0 && obj->pattern < 0) {
-        for (i = 0; i < obj->ntargets; i++) {
-            ent = &obj->targets[i];
+    if (critter->activekids > 0 && critter->pattern < 0) {
+        for (i = 0; i < critter->ntargets; i++) {
+            ent = &critter->targets[i];
             id = ent->pidx;
             if (ent->invanger > 1.0) {
                 lim = 2;
@@ -5921,7 +5921,7 @@ void CritterResolveMultipleTargets(Critter *obj) {
                 bestVal = 0.0f;
                 best = NULL;
                 bestIdx = 0;
-                for (q = obj->child; q != NULL; q = q->child) {
+                for (q = critter->child; q != NULL; q = q->child) {
                     if (q->pattern < 0) {
                         for (j = 0; j < q->ntargets; j++) {
                             ent = &q->targets[j];
@@ -5952,7 +5952,7 @@ void CritterResolveMultipleTargets(Critter *obj) {
  * without flag 4 (score x1000 while the player's hit time runs; with a
  * waypoint, players scoring beyond visrad are skipped).  A found target drops
  * the waypoint and counts in CritterPlayerNTargets. */
-void CritterGetSingleTargetPlayer(Critter *c)
+void CritterGetSingleTargetPlayer(Critter *critter)
 {
     f32 targetpos[3];
     CritterTargetInfo candidate;
@@ -5960,8 +5960,8 @@ void CritterGetSingleTargetPlayer(Critter *c)
     s32 i;
     f32 score;
 
-    c->ntargets = 0;
-    if (c->health <= 0.0f) {
+    critter->ntargets = 0;
+    if (critter->health <= 0.0f) {
         return;
     }
     player = gPlayers;
@@ -5972,64 +5972,64 @@ void CritterGetSingleTargetPlayer(Critter *c)
         targetpos[0] = player->effectpos[0];
         targetpos[1] = player->effectpos[1];
         targetpos[2] = player->effectpos[2];
-        score = CritterCalcTarget(c, &c->hdr->vis,
+        score = CritterCalcTarget(critter, &critter->hdr->vis,
                                   targetpos,
                                   &candidate);
-        if (c->waypoint != NULL && c->visrad > 0.0 && score > c->visrad) {
+        if (critter->waypoint != NULL && critter->visrad > 0.0 && score > critter->visrad) {
             continue;
         }
         if (Time < player->fxhittime) {
             score *= 1000.0;
         }
-        if (c->ntargets == 0 ||
-            score < c->targets[0].testdist) {
-            c->ntargets = 1;
+        if (critter->ntargets == 0 ||
+            score < critter->targets[0].testdist) {
+            critter->ntargets = 1;
             candidate.testdist = score;
             candidate.pidx = i;
             candidate.invanger = 1.0f;
-            c->targets[0] = candidate;
+            critter->targets[0] = candidate;
         }
     }
-    if (c->ntargets != 0) {
-        c->waypoint = NULL;
-        CritterPlayerNTargets[c->targets[0].pidx] += 1.0f;
+    if (critter->ntargets != 0) {
+        critter->waypoint = NULL;
+        CritterPlayerNTargets[critter->targets[0].pidx] += 1.0f;
     }
 }
 
 
 /* 0x80036B5C -- score one entry in the critter's target list against the
  * optional move targeting constraints. */
-f32 CritterReCalcTarget(Critter *c, CritterTargetCriteria *moveTarget, s32 target)
+f32 CritterReCalcTarget(Critter *critter, CritterTargetCriteria *vis, s32 tgtidx)
 {
     CritterTargetInfo *entry;
     f32 forward[3];
     f32 dot;
     f32 range;
 
-    entry = &c->targets[target];
-    if (moveTarget != NULL) {
-        if (c->difficulty < moveTarget->dif_min) {
+    entry = &critter->targets[tgtidx];
+    if (vis != NULL) {
+        if (critter->difficulty < vis->dif_min) {
             return 1.2e21f;
         }
-        if (moveTarget->dif_max > moveTarget->dif_min &&
-            c->difficulty >= moveTarget->dif_max) {
+        if (vis->dif_max > vis->dif_min &&
+            critter->difficulty >= vis->dif_max) {
             return 1.2e21f;
         }
     }
 
     range = entry->dist;
-    if (moveTarget != NULL) {
-        if (range < moveTarget->min) {
+    if (vis != NULL) {
+        if (range < vis->min) {
             return 1.01e21f;
         }
-        if (moveTarget->max > 0.0 && range > moveTarget->max) {
+        if (vis->max > 0.0 && range > vis->max) {
             return 1.02e21f;
         }
-        YawVec3(c->mtx[2], forward, -moveTarget->ang);
+        YawVec3(critter->mtx[2], forward, -vis->ang);
         forward[1] = 0.0f;
         SlowNormalVector(forward);
         dot = entry->dpos[0] * forward[0] + entry->dpos[2] * forward[2];
-        if (dot < moveTarget->arc) {
+        if (dot < vis->arc) {
             return 1.1e21f;
         }
     }
@@ -6135,7 +6135,7 @@ done:
 
 /* 0x800368DC -- add `amount` to playerDamage[slot].received of the critter
  * with this id, and stamp receivedTime. */
-void CritterDamagedPlayer(s32 slot, s32 id, f32 amount)
+void CritterDamagedPlayer(s32 pidx, s32 id, f32 amount)
 {
     s32 i;
     Critter *c;
@@ -6149,31 +6149,31 @@ void CritterDamagedPlayer(s32 slot, s32 id, f32 amount)
     if (i >= NumCritterInsts) {
         return;
     }
-    CritterInsts[i].playerDamage[slot].received += amount;
-    CritterInsts[i].playerDamage[slot].receivedTime = Time;
+    CritterInsts[i].playerDamage[pidx].received += amount;
+    CritterInsts[i].playerDamage[pidx].receivedTime = Time;
 }
 
 
-s32 CritterDamagePlayer(s32 *player, Critter *c, CritterDamageDef *damage, s32 extraFlags, f32 *dir, f32 hitTime, s32 doHitFx) {
-    s32 flags = (s32)damage->dmgtype | extraFlags;
-    s32 idx = *player;
+s32 CritterDamagePlayer(s32 *pp, Critter *critter, CritterDamageDef *damage, s32 dtype, f32 *damagedir, f32 hittime, s32 dohitfx) {
+    s32 flags = (s32)damage->dmgtype | dtype;
+    s32 idx = *pp;
     f32 vol = damage->amount * gCurLevel->ene_damage;
     s32 hit;
     Player *p;
 
-    if (doHitFx != 0 && damage->hitfxidx >= 0) {
-        CritterDoSfx(c, damage->hitfxidx, (f32 *)(player + 0x11), 0, -1);
+    if (dohitfx != 0 && damage->hitfxidx >= 0) {
+        CritterDoSfx(critter, damage->hitfxidx, (f32 *)(pp + 0x11), 0, -1);
         flags |= 0x01000000;
     }
-    if (c->hdr->desc->etype != 4 && EnemyShrink < 1.0) {
+    if (critter->hdr->desc->etype != 4 && EnemyShrink < 1.0) {
         vol *= 0.5;
     }
-    hit = damage_player(idx, vol, 1, flags, dir);
+    hit = damage_player(idx, vol, 1, flags, damagedir);
     p = &((Player *)gPlayers)[idx];
     p->bossdamage = 0.0f;
     p->fxhittime = 0.25 + Time;
-    c->playerDamage[idx].received += vol;
-    c->playerDamage[idx].receivedTime = Time;
+    critter->playerDamage[idx].received += vol;
+    critter->playerDamage[idx].receivedTime = Time;
     return hit;
 }
 
@@ -6204,8 +6204,8 @@ void CritterAwardExp(int who, f32 amount)
  * players outside their hit time are damaged, pushed along the node's motion
  * plus the direction away from the critter.  Returns the hit player nearest
  * coll_pos, or -1.  (The local `radius` holds the damage amount.) */
-s32 CritterNodePlayerCollide(Critter *c, struct CritterDamageDef *damage,
-                              s32 enabled)
+s32 CritterNodePlayerCollide(Critter *critter, struct CritterDamageDef *damage,
+                              s32 hurt)
 {
     u8 *dmg = (u8 *)damage;
     u8 framePad[16];
@@ -6228,7 +6228,7 @@ s32 CritterNodePlayerCollide(Critter *c, struct CritterDamageDef *damage,
     s32 i;
     s32 bestPlayer;
 
-    radius = (f32)(enabled != 0
+    radius = (f32)(hurt != 0
                        ? (f64)(((CritterDamageDef *)dmg)->amount *
                                gCurLevel->ene_damage)
                        : 0.0);
@@ -6236,13 +6236,13 @@ s32 CritterNodePlayerCollide(Critter *c, struct CritterDamageDef *damage,
     bestDistance = 2.0e21f;
     bestPlayer = -1;
     MulVecMat3(((CritterDamageDef *)dmg)->offset, transformed,
-               c->worldMoveMatrix);
-    nodeX = c->prevpos[0] + transformed[0];
-    nodeY = c->prevpos[1] + transformed[1];
-    nodeZ = c->prevpos[2] + transformed[2];
-    start[0] = c->moveOrigin[0] + transformed[0];
-    start[1] = c->moveOrigin[1] + transformed[1];
-    start[2] = c->moveOrigin[2] + transformed[2];
+               critter->worldMoveMatrix);
+    nodeX = critter->prevpos[0] + transformed[0];
+    nodeY = critter->prevpos[1] + transformed[1];
+    nodeZ = critter->prevpos[2] + transformed[2];
+    start[0] = critter->moveOrigin[0] + transformed[0];
+    start[1] = critter->moveOrigin[1] + transformed[1];
+    start[2] = critter->moveOrigin[2] + transformed[2];
 
     for (i = 0; i < 4; i++) {
         player = &gPlayers[i];
@@ -6264,10 +6264,10 @@ s32 CritterNodePlayerCollide(Critter *c, struct CritterDamageDef *damage,
         deltaFromNode[0] = start[0] - nodeX;
         deltaFromNode[1] = start[1] - nodeY;
         deltaFromNode[2] = start[2] - nodeZ;
-        deltaFromCritter[0] = playerPos[0] - c->coll_pos[0];
+        deltaFromCritter[0] = playerPos[0] - critter->coll_pos[0];
         deltaFromCritter[1] =
-            playerPos[1] - c->coll_pos[1];
-        deltaFromCritter[2] = playerPos[2] - c->coll_pos[2];
+            playerPos[1] - critter->coll_pos[1];
+        deltaFromCritter[2] = playerPos[2] - critter->coll_pos[2];
         deltaFromCritter[1] = 1.0f;
         NormalVector(deltaFromNode);
         distance = NormalVector(deltaFromCritter);
@@ -6282,7 +6282,7 @@ s32 CritterNodePlayerCollide(Critter *c, struct CritterDamageDef *damage,
             transformed[0] = (f32)(2.0 * (f64)transformed[0]);
             transformed[1] = (f32)(2.0 * (f64)transformed[1]);
             transformed[2] = (f32)(2.0 * (f64)transformed[2]);
-            CritterDamagePlayerInlineNode(player, c, dmg, 0, transformed, 1,
+            CritterDamagePlayerInlineNode(player, critter, dmg, 0, transformed, 1,
                                           1.0, 0.5, 0.0f,
                                           0.25, &playerDamage);
         }
@@ -6369,30 +6369,30 @@ void CritterFirePlayerCollide(Critter *c, struct CritterDamageDef *damage)
  * throw it forward.  Auto-inlined into CritterDoDamage (GRAB, phase 2); the
  * out-of-line body pools -0.1f early (the .sdata2 order needs it) and mwld
  * strips it. */
-static void CritterReleasePlayer(Critter *c, CritterDamageDef *damageDef, f32 *dir, s32 held)
+static void CritterReleasePlayer(Critter *critter, CritterDamageDef *damage, f32 *dir, s32 held)
 {
     Player *pp;
     u32 flags;
 
     pp = &gPlayers[held];
     PlayerUnsetGrabbed(pp);
-    dir[0] = c->mbnode->mat[2][0];
-    dir[1] = c->mbnode->mat[2][1];
-    dir[2] = c->mbnode->mat[2][2];
+    dir[0] = critter->mbnode->mat[2][0];
+    dir[1] = critter->mbnode->mat[2][1];
+    dir[2] = critter->mbnode->mat[2][2];
     dir[1] = -0.1f;
     NormalVector(dir);
     flags = DMG_THROWN | DMG_BLOWNAWAY | DMG_KNOCKBACK;
-    dir[0] = dir[0] * damageDef->speed_min;
-    dir[1] = dir[1] * damageDef->speed_min;
-    dir[2] = dir[2] * damageDef->speed_min;
-    CritterDamagePlayer((s32 *)pp, c, damageDef, flags, dir, 0.5f, 0);
-    c->grabpidx = -1;
+    dir[0] = dir[0] * damage->speed_min;
+    dir[1] = dir[1] * damage->speed_min;
+    dir[2] = dir[2] * damage->speed_min;
+    CritterDamagePlayer((s32 *)pp, critter, damage, flags, dir, 0.5f, 0);
+    critter->grabpidx = -1;
 }
 
 /* Xbox CritterSetDifficulty (0x4A bytes): difficulty = 0.5 + 4.5 x (1 -
  * health / (1 + max health)), and its reciprocal.  Called (and inlined) only
  * by CritterBossAI; CritterGolemAI has its own copy (CritterDifficultyFromHealth). */
-static void CritterSetDifficulty(Critter *c)
+static void CritterSetDifficulty(Critter *critter)
 {
     f32 ratio;
     f32 speed;
@@ -6401,19 +6401,19 @@ static void CritterSetDifficulty(Critter *c)
 
     rateBase = 0.5f;
     rateScale = 4.5f;
-    ratio = c->health /
-            (1.0 + c->hdr->health *
+    ratio = critter->health /
+            (1.0 + critter->hdr->health *
                        gCurLevel->ene_health);
     speed = 1.0 - ratio;
     speed = rateBase + speed * rateScale;
-    c->invdifficulty = 1.0 / speed;
-    c->difficulty = speed;
+    critter->invdifficulty = 1.0 / speed;
+    critter->difficulty = speed;
 }
 
 
 #define WRAP_ANGLE(a) ((a) > 3.141592654 ? (a) - 6.283185308 : ((a) <= -3.141592654 ? 6.283185308 + (a) : (a)))
 
-void NodeLookAtPos(void *obj, f32 *target, f32 *yaw, f32 *pitch, f32 rotLimitY, f32 yawOfs, f32 rotLimitX, f32 pitchOfs) {
+void NodeLookAtPos(void *node, f32 *pos, f32 *pyaw, f32 *ppitch, f32 maxyaw, f32 inityaw, f32 maxpitch, f32 initpitch) {
     f32 lim;
     f32 dyaw;
     f32 dpitch;
@@ -6425,52 +6425,52 @@ void NodeLookAtPos(void *obj, f32 *target, f32 *yaw, f32 *pitch, f32 rotLimitY, 
     f32 tpitch;
     f32 m[16];
 
-    if (target != NULL) {
-        GetWorldMat(obj, m, 0);
+    if (pos != NULL) {
+        GetWorldMat(node, m, 0);
         GetYawPitch(&m[8], &yaw0, &pitch0);
-        v[0] = target[0] - m[12];
-        v[1] = target[1] - m[13];
-        v[2] = target[2] - m[14];
+        v[0] = pos[0] - m[12];
+        v[1] = pos[1] - m[13];
+        v[2] = pos[2] - m[14];
         GetYawPitch(v, &tyaw, &tpitch);
         tyaw -= yaw0;
         tpitch -= pitch0;
-        tyaw += yawOfs;
-        tpitch += pitchOfs;
+        tyaw += inityaw;
+        tpitch += initpitch;
     } else {
         tpitch = tyaw = 0.0f;
     }
 
-    dyaw = tyaw - *yaw;
+    dyaw = tyaw - *pyaw;
     dyaw = WRAP_ANGLE(dyaw);
     lim = 1.570796327 * SPF;
     if (dyaw > lim) dyaw = lim;
     if (dyaw < -lim) dyaw = -lim;
-    tyaw = *yaw + dyaw;
-    *yaw = tyaw;
+    tyaw = *pyaw + dyaw;
+    *pyaw = tyaw;
 
-    dpitch = tpitch - *pitch;
+    dpitch = tpitch - *ppitch;
     dpitch = WRAP_ANGLE(dpitch);
     lim = 1.570796327 * SPF;
     if (dpitch > lim) dpitch = lim;
     if (dpitch < -lim) dpitch = -lim;
-    tpitch = *pitch + dpitch;
-    *pitch = tpitch;
+    tpitch = *ppitch + dpitch;
+    *ppitch = tpitch;
 
-    ExtractPYR(obj, rot);
+    ExtractPYR(node, rot);
     dyaw = tyaw - rot[1];
     dyaw = WRAP_ANGLE(dyaw);
-    if (dyaw > rotLimitY) dyaw = rotLimitY;
-    if (dyaw < -rotLimitY) dyaw = -rotLimitY;
+    if (dyaw > maxyaw) dyaw = maxyaw;
+    if (dyaw < -maxyaw) dyaw = -maxyaw;
     rot[1] += dyaw;
     dpitch = tpitch - rot[0];
     dpitch = WRAP_ANGLE(dpitch);
-    if (dpitch > rotLimitX) dpitch = rotLimitX;
-    if (dpitch < -rotLimitX) dpitch = -rotLimitX;
+    if (dpitch > maxpitch) dpitch = maxpitch;
+    if (dpitch < -maxpitch) dpitch = -maxpitch;
     rot[0] += dpitch;
-    CreatePYRMatrix(obj, rot);
+    CreatePYRMatrix(node, rot);
 }
 
-void CritterLookAtPlayer(Critter *obj, s32 *msg) {
+void CritterLookAtPlayer(Critter *critter, s32 *move) {
     f32 pos[3];
     CritterPackedType *data;
     f32 *p;
@@ -6478,23 +6478,23 @@ void CritterLookAtPlayer(Critter *obj, s32 *msg) {
     Player *e;
     s32 flag = 0;
 
-    data = (CritterPackedType *)((u8 *)obj->hdr);
-    if (msg != NULL && (msg[0] == 0x10 || msg[0] == 0)) {
+    data = (CritterPackedType *)((u8 *)critter->hdr);
+    if (move != NULL && (move[0] == 0x10 || move[0] == 0)) {
         return;
     }
-    if (msg != NULL && (msg[0] == 0x11 || (msg[1] & 1))) {
+    if (move != NULL && (move[0] == 0x11 || (move[1] & 1))) {
         flag = 1;
     }
-    if (obj->freezetime > 0) {
+    if (critter->freezetime > 0) {
         flag = 1;
     }
-    t = obj->blindtime;
+    t = critter->blindtime;
     if (t > 0) {
         flag = 1;
-        obj->blindtime = t - (s32)vb_elapsed;
+        critter->blindtime = t - (s32)vb_elapsed;
     }
-    if (flag == 0 && obj->tgtpidx >= 0) {
-        e = (Player *)((u8 *)&gPlayers[obj->tgtpidx]);
+    if (flag == 0 && critter->tgtpidx >= 0) {
+        e = (Player *)((u8 *)&gPlayers[critter->tgtpidx]);
         p = pos;
         pos[0] = e->col_pos[0];
         pos[1] = e->col_pos[1];
@@ -6502,19 +6502,19 @@ void CritterLookAtPlayer(Critter *obj, s32 *msg) {
     } else {
         p = NULL;
     }
-    if (obj->headnode != NULL) {
-        NodeLookAtPos(obj->headnode, p, &obj->headyaw, &obj->headpitch,
+    if (critter->headnode != NULL) {
+        NodeLookAtPos(critter->headnode, p, &critter->headyaw, &critter->headpitch,
                     data->maxheadyaw, 0.0f, data->maxheadpitch, data->initheadpitch);
     }
-    if (obj->eyenode != NULL) {
-        NodeLookAtPos(obj->eyenode, p, &obj->eyeyaw, &obj->eyepitch,
+    if (critter->eyenode != NULL) {
+        NodeLookAtPos(critter->eyenode, p, &critter->eyeyaw, &critter->eyepitch,
                     data->maxeyeyaw, 0.0f, data->maxeyepitch, data->initeyepitch);
     }
 }
 
 /* 0x80035BC8 -- player < 0: (SafeRockIdx + i + 1) % SafeRockNum for the
  * first inactive rock i; else the inactive rock nearest the player. */
-s32 SafeRockNearestTarget(s32 player)
+s32 SafeRockNearestTarget(s32 pidx)
 {
     f32 matrix[16];
     u8 unused[28];
@@ -6527,7 +6527,7 @@ s32 SafeRockNearestTarget(s32 player)
 
     bestIndex = -1;
     best = 1e21f;
-    if (player < 0) {
+    if (pidx < 0) {
         s32 sum;
         for (i = 0; i < SafeRockNum; i++) {
             /* SafeRockIdx is read through a volatile cast here: a plain read changes the code */
@@ -6540,8 +6540,8 @@ s32 SafeRockNearestTarget(s32 player)
         }
         return -1;
     }
-    pos[0] = gPlayers[player].pos[0];
-    pos[2] = gPlayers[player].pos[2];
+    pos[0] = gPlayers[pidx].pos[0];
+    pos[2] = gPlayers[pidx].pos[2];
     for (i = 0; i < SafeRockNum; i++) {
         if (SafeRockActive(SafeRockItemIdx[i]) != 0) {
             continue;
@@ -6563,10 +6563,10 @@ s32 SafeRockNearestTarget(s32 player)
 
 /* 0x800359F0 -- damage enemies within the descriptor's reach of its offset
  * from the move node. */
-s32 CritterNodeEnemyCollide(Critter *c, void *damageDef)
+s32 CritterNodeEnemyCollide(Critter *critter, void *damage)
 {
     u8 unusedHigh[4];
-    CritterDamageDef *dmg = (CritterDamageDef *)damageDef;
+    CritterDamageDef *dmg = (CritterDamageDef *)damage;
     f32 pos[4];
     f32 base[4];
     f32 out[4];
@@ -6580,13 +6580,13 @@ s32 CritterNodeEnemyCollide(Critter *c, void *damageDef)
     radius = dmg->amount * gCurLevel->ene_damage;
     f26v = dmg->radius;
     count = 0;
-    MulVecMat3(dmg->offset, out, c->worldMoveMatrix);
-    base[0] = c->prevpos[0] + out[0];
-    base[1] = c->prevpos[1] + out[1];
-    base[2] = c->prevpos[2] + out[2];
-    pos[0] = c->moveOrigin[0] + out[0];
-    pos[1] = c->moveOrigin[1] + out[1];
-    pos[2] = c->moveOrigin[2] + out[2];
+    MulVecMat3(dmg->offset, out, critter->worldMoveMatrix);
+    base[0] = critter->prevpos[0] + out[0];
+    base[1] = critter->prevpos[1] + out[1];
+    base[2] = critter->prevpos[2] + out[2];
+    pos[0] = critter->moveOrigin[0] + out[0];
+    pos[1] = critter->moveOrigin[1] + out[1];
+    pos[2] = critter->moveOrigin[2] + out[2];
     StartEnemyGrid(pos, f26v);
     while ((idx = NextGridEnemy()) >= 0) {
         s32 state;
@@ -6617,7 +6617,7 @@ s32 CritterNodeEnemyCollide(Critter *c, void *damageDef)
 }
 
 
-void CritterWorldDamage(Critter *c, void *surface, f32 *origin, f32 *contact) {
+void CritterWorldDamage(Critter *critter, void *wobj, f32 *epos, f32 *colpos) {
     f32 dir[3];
     s32 type;
     f32 scale;
@@ -6625,16 +6625,16 @@ void CritterWorldDamage(Critter *c, void *surface, f32 *origin, f32 *contact) {
 
     type = 0;
     scale = 0.0f;
-    flags = WorldObjGetAllFlags(surface);
+    flags = WorldObjGetAllFlags(wobj);
     if (!(flags & 0xF0000)) {
         return;
     }
     if ((flags & 0x02000000) && !(flags & 0x08000000)) {
         return;
     }
-    dir[0] = origin[0] - contact[0];
+    dir[0] = epos[0] - colpos[0];
     dir[1] = 0.0f;
-    dir[2] = origin[2] - contact[2];
+    dir[2] = epos[2] - colpos[2];
     NormalVector2D(dir);
     switch ((s32)flags & 0xF0000) {
     case 0x10000:
@@ -6654,12 +6654,12 @@ void CritterWorldDamage(Critter *c, void *surface, f32 *origin, f32 *contact) {
         break;
     }
     if (scale > 0.0) {
-        CritterDamage((Critter *)c, scale, -1, type, contact, dir, 1);
+        CritterDamage((Critter *)critter, scale, -1, type, colpos, dir, 1);
     }
 }
 
 
-s32 CritterCollideWorld(Critter *c, f32 *delta, s32 hits) {
+s32 CritterCollideWorld(Critter *critter, f32 *dpos, s32 hit) {
     f32 probe[3];
     f32 direction[3];
     FloorCollisionResult floorResult;
@@ -6683,14 +6683,14 @@ s32 CritterCollideWorld(Critter *c, f32 *delta, s32 hits) {
     WorldObj *surface;
 
     minRise = (f32)(-16.0 * (f64)SPF);
-    cpos = c->coll_pos;
+    cpos = critter->coll_pos;
     from = NULL;
-    wallRadius = c->hdr->rad;
-    radius = c->hdr->hht;
+    wallRadius = critter->hdr->rad;
+    radius = critter->hdr->hht;
     wallSurface = NULL;
-    if ((c->hdr->flags & 0x100) != 0) {
-        for (i = 0; i < c->hdr->ncolnodes; i++) {
-            CritterHitNode *hitNode = &c->colnodes[i];
+    if ((critter->hdr->flags & 0x100) != 0) {
+        for (i = 0; i < critter->hdr->ncolnodes; i++) {
+            CritterHitNode *hitNode = &critter->colnodes[i];
             if (hitNode->mbnode == 0) {
                 continue;
             }
@@ -6701,28 +6701,28 @@ s32 CritterCollideWorld(Critter *c, f32 *delta, s32 hits) {
                 continue;
             }
             from = hitNode->position;
-            probe[0] = from[0] + delta[0];
-            probe[1] = from[1] + delta[1];
-            probe[2] = from[2] + delta[2];
+            probe[0] = from[0] + dpos[0];
+            probe[1] = from[1] + dpos[1];
+            probe[2] = from[2] + dpos[2];
             wallSurface = EnemyWallCollide(hitNode->colnode->rad, from, probe, contact);
             if (wallSurface != NULL) {
                 break;
             }
         }
     } else {
-        probe[0] = cpos[0] + delta[0];
-        probe[1] = cpos[1] + delta[1];
-        probe[2] = cpos[2] + delta[2];
+        probe[0] = cpos[0] + dpos[0];
+        probe[1] = cpos[1] + dpos[1];
+        probe[2] = cpos[2] + dpos[2];
         from = cpos;
         wallSurface = EnemyWallCollide(wallRadius, from, probe, contact);
     }
 
     if (wallSurface != NULL) {
-        CritterWorldDamage((Critter *)c, wallSurface, cpos, contact);
+        CritterWorldDamage((Critter *)critter, wallSurface, cpos, contact);
         if (((u32)wallSurface->flags & 0x38) != 0) {
             result = 0;
-        } else if (SlideAlongWall(from, delta, contact, (f32 *)((u8 *)&wall_col + 0x10), wallRadius) < 0) {
-            delta[0] = delta[2] = 0.0f;
+        } else if (SlideAlongWall(from, dpos, contact, (f32 *)((u8 *)&wall_col + 0x10), wallRadius) < 0) {
+            dpos[0] = dpos[2] = 0.0f;
             result = 2;
         } else {
             result = 0;
@@ -6731,9 +6731,9 @@ s32 CritterCollideWorld(Critter *c, f32 *delta, s32 hits) {
         result = 0;
     }
 
-    direction[0] = delta[0];
-    direction[1] = delta[1];
-    direction[2] = delta[2];
+    direction[0] = dpos[0];
+    direction[1] = dpos[1];
+    direction[2] = dpos[2];
     length = NormalVector(direction);
     reach = wallRadius + length;
     probe[0] = cpos[0] + direction[0] * reach;
@@ -6743,11 +6743,11 @@ s32 CritterCollideWorld(Critter *c, f32 *delta, s32 hits) {
     bottom = -(f64)radius - 3.0;
     if ((surface = FloorCollide(probe, &floorResult, 0, 2, 1.0f, radius, bottom)) != NULL) {
         grounded = 1;
-        CritterWorldDamage((Critter *)c, surface, cpos, floorResult.mtx[3]);
-        baseY = c->worldpos[1] - c->hdr->y_offset;
-        c->floorpos[0] = floorResult.mtx[3][0];
-        c->floorpos[1] = floorResult.mtx[3][1];
-        c->floorpos[2] = floorResult.mtx[3][2];
+        CritterWorldDamage((Critter *)critter, surface, cpos, floorResult.mtx[3]);
+        baseY = critter->worldpos[1] - critter->hdr->y_offset;
+        critter->floorpos[0] = floorResult.mtx[3][0];
+        critter->floorpos[1] = floorResult.mtx[3][1];
+        critter->floorpos[2] = floorResult.mtx[3][2];
         floorY = floorResult.mtx[3][1];
         difference = floorY - baseY;
         if (difference < 0.0f) {
@@ -6756,16 +6756,16 @@ s32 CritterCollideWorld(Critter *c, f32 *delta, s32 hits) {
         if (difference > reachLimit) {
             grounded = 0;
         } else if ((f64)length > 0.0 && (f64)difference > 0.1 * (f64)length) {
-            probe[0] = cpos[0] + delta[0];
-            probe[1] = cpos[1] + delta[1];
-            probe[2] = cpos[2] + delta[2];
+            probe[0] = cpos[0] + dpos[0];
+            probe[1] = cpos[1] + dpos[1];
+            probe[2] = cpos[2] + dpos[2];
             surface = FloorCollide(probe, &floorResult, 0, 2, 1.0f, radius, bottom);
             if (surface == NULL) {
                 grounded = 0;
             } else {
-                c->floorpos[0] = floorResult.mtx[3][0];
-                c->floorpos[1] = floorResult.mtx[3][1];
-                c->floorpos[2] = floorResult.mtx[3][2];
+                critter->floorpos[0] = floorResult.mtx[3][0];
+                critter->floorpos[1] = floorResult.mtx[3][1];
+                critter->floorpos[2] = floorResult.mtx[3][2];
                 floorY = floorResult.mtx[3][1];
             }
         }
@@ -6775,43 +6775,43 @@ s32 CritterCollideWorld(Critter *c, f32 *delta, s32 hits) {
                 floorY = baseY;
             } else {
                 floorY = floorResult.mtx[3][1];
-                c->floorpos[0] = floorResult.mtx[3][0];
-                c->floorpos[1] = floorResult.mtx[3][1];
-                c->floorpos[2] = floorResult.mtx[3][2];
+                critter->floorpos[0] = floorResult.mtx[3][0];
+                critter->floorpos[1] = floorResult.mtx[3][1];
+                critter->floorpos[2] = floorResult.mtx[3][2];
             }
         }
         difference = floorY - baseY;
         if (difference < minRise) {
             difference = minRise;
         }
-        delta[1] += difference;
+        dpos[1] += difference;
     } else {
         grounded = 0;
     }
     if (grounded == 0) {
         result |= 0x10;
-        delta[0] = delta[2] = 0.0f;
+        dpos[0] = dpos[2] = 0.0f;
     }
-    c->hitwall = result;
+    critter->hitwall = result;
     if (surface != NULL) {
         if (surface->nodeptr != NULL && ((u32)surface->flags & 0x1000) != 0) {
-            MBNodeSetParent(c->mbnode, surface->nodeptr);
+            MBNodeSetParent(critter->mbnode, surface->nodeptr);
         } else {
-            MBNodeSetParent(c->mbnode, EnemyRootNode);
+            MBNodeSetParent(critter->mbnode, EnemyRootNode);
         }
-        if (c->shadow != NULL) {
-            CopyMat3(&floorResult.mtx[0][0], (f32 *)c->shadow);
-            c->shadow->mat[3][0] = c->worldpos[0];
-            c->shadow->mat[3][1] = c->worldpos[1];
-            c->shadow->mat[3][2] = c->worldpos[2];
-            c->shadow->mat[3][1] = (f32)(0.1 + (f64)floorResult.mtx[3][1]);
+        if (critter->shadow != NULL) {
+            CopyMat3(&floorResult.mtx[0][0], (f32 *)critter->shadow);
+            critter->shadow->mat[3][0] = critter->worldpos[0];
+            critter->shadow->mat[3][1] = critter->worldpos[1];
+            critter->shadow->mat[3][2] = critter->worldpos[2];
+            critter->shadow->mat[3][1] = (f32)(0.1 + (f64)floorResult.mtx[3][1]);
         }
     }
     return result;
 }
 
 
-s32 CritterCollidePlayers(Critter *c, f32 *delta, s32 hits) {
+s32 CritterCollidePlayers(Critter *critter, f32 *dpos, s32 hit) {
     s32 found;
     Player *p;
     u8 *q;
@@ -6826,31 +6826,31 @@ s32 CritterCollidePlayers(Critter *c, f32 *delta, s32 hits) {
     f32 s;
     f32 diff[3];
     f32 pos[3];
-    f32 hit[3];
+    f32 colp[3];
 
-    self = c->coll_pos;
-    r = c->hdr->rad;
-    h = c->hdr->hht;
-    pos[0] = self[0] + delta[0];
+    self = critter->coll_pos;
+    r = critter->hdr->rad;
+    h = critter->hdr->hht;
+    pos[0] = self[0] + dpos[0];
     found = 0;
     count = 0;
-    pos[1] = self[1] + delta[1];
-    pos[2] = self[2] + delta[2];
+    pos[1] = self[1] + dpos[1];
+    pos[2] = self[2] + dpos[2];
     for (i = 0; i < 4; i++) {
         p = (Player *)((u8 *)&gPlayers[i]);
         if ((p->state == 1 || p->state == 4) && !(p->hud_flags & 0x20)) {
             rad = r + p->col_radius;
             h2 = h + p->col_height;
-            if (c->hdr->flags & 0x100) {
-                found = CritterMoveNodeColSub(c, p->col_radius, p->col_height, delta, p->effectpos, hit, 0);
+            if (critter->hdr->flags & 0x100) {
+                found = CritterMoveNodeColSub(critter, p->col_radius, p->col_height, dpos, p->effectpos, colp, 0);
                 if (found != 0) {
-                    q = (u8 *)c + found * sizeof(CritterHitNode); /* found is the node number + 1 */
+                    q = (u8 *)critter + found * sizeof(CritterHitNode); /* found is the node number + 1 */
                     diff[0] = p->effectpos[0] - ((Critter *)q)->colnodes[-1].position[0];
                     diff[1] = p->effectpos[1] - ((Critter *)q)->colnodes[-1].position[1];
                     diff[2] = p->effectpos[2] - ((Critter *)q)->colnodes[-1].position[2];
                 }
             } else {
-                found = LineCylinderCollide(p->effectpos, rad, h2, self, pos, hit, 1);
+                found = LineCylinderCollide(p->effectpos, rad, h2, self, pos, colp, 1);
                 if (found != 0) {
                     diff[0] = p->effectpos[0] - pos[0];
                     diff[1] = p->effectpos[1] - pos[1];
@@ -6871,8 +6871,8 @@ s32 CritterCollidePlayers(Critter *c, f32 *delta, s32 hits) {
         }
     }
     if (found != 0) {
-        delta[2] = 0.0f;
-        delta[0] = 0.0f;
+        dpos[2] = 0.0f;
+        dpos[0] = 0.0f;
     }
     return count;
 }
@@ -6972,9 +6972,9 @@ s32 CritterCollideItems(Critter *c, f32 *delta, s32 hits)
 }
 
 
-s32 CritterCollideEnemies(Critter *c, f32 *delta, s32 hits) {
+s32 CritterCollideEnemies(Critter *critter, f32 *dpos, s32 hit) {
     f32 unused[3];
-    f32 hit[4];
+    f32 colp[4];
     f32 pos[4];
     f32 bestHit[3];
     f32 unused3[1];
@@ -6991,14 +6991,14 @@ s32 CritterCollideEnemies(Critter *c, f32 *delta, s32 hits) {
     f32 *apos;
     CritterPackedType *info;
 
-    apos = c->coll_pos;
-    radius = c->hdr->rad;
-    height = c->hdr->hht;
+    apos = critter->coll_pos;
+    radius = critter->hdr->rad;
+    height = critter->hdr->hht;
     bestDist = 0.0f;
-    pos[0] = apos[0] + delta[0];
+    pos[0] = apos[0] + dpos[0];
     best = -1;
-    pos[1] = apos[1] + delta[1];
-    pos[2] = apos[2] + delta[2];
+    pos[1] = apos[1] + dpos[1];
+    pos[2] = apos[2] + dpos[2];
     StartEnemyGrid(pos, radius);
     while ((idx = NextGridEnemy()) >= 0) {
         e = (Enemy *)((u8 *)&enemies[idx]);
@@ -7012,38 +7012,38 @@ s32 CritterCollideEnemies(Critter *c, f32 *delta, s32 hits) {
         }
         r = radius + e->rad;
         h = height + e->hht;
-        if (c->hdr->flags & 0x100) {
-            ret = CritterMoveNodeColSub((Critter *)(c), r, h, delta, e->objgrp.coll_pos, hit, 1);
+        if (critter->hdr->flags & 0x100) {
+            ret = CritterMoveNodeColSub((Critter *)(critter), r, h, dpos, e->objgrp.coll_pos, colp, 1);
         } else {
-            hit[0] = e->objgrp.coll_pos[0] - pos[0];
-            hit[1] = e->objgrp.coll_pos[1] - pos[1];
-            hit[2] = e->objgrp.coll_pos[2] - pos[2];
-            if (hit[0] * hit[0] + hit[2] * hit[2] > r * r) {
+            colp[0] = e->objgrp.coll_pos[0] - pos[0];
+            colp[1] = e->objgrp.coll_pos[1] - pos[1];
+            colp[2] = e->objgrp.coll_pos[2] - pos[2];
+            if (colp[0] * colp[0] + colp[2] * colp[2] > r * r) {
                 continue;
             }
-            ret = LineCylinderCollide(e->objgrp.coll_pos, r, h, apos, pos, hit, 1);
+            ret = LineCylinderCollide(e->objgrp.coll_pos, r, h, apos, pos, colp, 1);
         }
         if (ret == 0) {
             continue;
         }
-        d = fqdist(hit[0] - pos[0], hit[2] - pos[2]);
+        d = fqdist(colp[0] - pos[0], colp[2] - pos[2]);
         if (best < 0 || d < bestDist) {
             bestDist = d;
             best = idx;
-            bestHit[0] = hit[0];
-            bestHit[1] = hit[1];
-            bestHit[2] = hit[2];
+            bestHit[0] = colp[0];
+            bestHit[1] = colp[1];
+            bestHit[2] = colp[2];
         }
     }
     if (best >= 0) {
-        info = (CritterPackedType *)((u8 *)c->hdr);
+        info = (CritterPackedType *)((u8 *)critter->hdr);
         if (info->desc->etype == 3 &&
             enemies[best].hht <= 2.0) {
             damage_enemy(&enemies[best], info->fight * gCurLevel->ene_damage, -1, 0, bestHit, NULL, 1);
             return 0;
         }
-        delta[2] = 0.0f;
-        delta[0] = 0.0f;
+        dpos[2] = 0.0f;
+        dpos[0] = 0.0f;
         return 1;
     }
     return 0;

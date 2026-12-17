@@ -71,7 +71,7 @@ extern s32 glow_font;
 /* fonts */
 void FontInit(void);
 void FontInitDefault(void);
-void FontInitSpecial(char *name, s32 arg1);
+void FontInitSpecial(char *desc, s32 space);
 void FontEndFrame(void);
 void FontSetShadowColor(s32 color);
 void LoadFonts(s32 idx, s32 id, s32 arg2);
@@ -79,45 +79,45 @@ s32 FontHeight(s32 font, f32 scale);
 
 /* plain text */
 MBTextMsg *DrawText(s32 xpos, s32 y, s32 font, s32 color, const char *fmt, ...);
-MBTextMsg *DrawTextSub(s32 x, s32 y, s32 flags, f32 scale, s32 color, f32 xscale, char *str);
+MBTextMsg *DrawTextSub(s32 x, s32 y, s32 font, f32 scale, s32 color, f32 spscale, char *str);
 MBTextMsg *DrawTextKeepScale(s32 x, s32 y, s32 font, s32 color, f32 scale, char *str);
 s32 DrawTextMLines(f32 scale, s32 x, s32 y, s32 font, s32 color, char *str);
 s32 DrawNormalText(char *str, s32 font, f32 scale);
-void DrawGlowText(f32 scale, s32 x, s32 y, char *str);
-s32 DrawGlowTextMLines(f32 scale, s32 x, s32 y, char *str);
-s32 TextMLines(char *str);
+void DrawGlowText(f32 scale, s32 x, s32 y, char *text);
+s32 DrawGlowTextMLines(f32 scale, s32 x, s32 y, char *text);
+s32 TextMLines(char *instr);
 s32 TextHeightMLines(s32 font, char *str, f32 scale);
-s32 FixMLineText(char *src, char *buf, char **lines);
+s32 FixMLineText(char *instr, char *outstr, char **strp);
 
 /* message lists */
-void StringInitSub(char *mode, STRINGINFO *p);
-void SetScrollLevelMsgList(s32 list, char *name);
+void StringInitSub(char *prefix, STRINGINFO *sinfo);
+void SetScrollLevelMsgList(s32 sidx, char *leveldesc);
 f32 SetDrawStringScale(f32 scale);
 f32 RestoreDrawStringScale(void);
-s32 FindStringMessageSub(STRINGINFO *t, char *name);
-s32 FindScrollMessage(s32 idx, char *name);
-char *GetStringText(s32 msg, s32 line, s32 *font);
-char *GetStringTextSub(STRINGINFO *e, s32 idx, s32 line, s32 *font);
-char *GetStringListText(s32 list, s32 item, s32 line, s32 *font);
-s32 GetStringListMsg(s32 list, s32 item);
+s32 FindStringMessageSub(STRINGINFO *sinfo, char *desc);
+s32 FindScrollMessage(s32 sidx, char *desc);
+char *GetStringText(s32 msg, s32 idx, s32 *font);
+char *GetStringTextSub(STRINGINFO *sinfo, s32 msg, s32 idx, s32 *font);
+char *GetStringListText(s32 list, s32 idx1, s32 idx2, s32 *font);
+s32 GetStringListMsg(s32 list, s32 idx1);
 s32 StringTextNum(s32 msg);
-s32 StringTextWidth(s32 msg, s32 line, f32 scale);
-s32 StringTextWidthSub(f32 scale, STRINGINFO *p, s32 idx, s32 line);
-s32 StringTextHeight(s32 msg, s32 line, s32 spacing, f32 scale);
-s32 StringTextHeightSub(f32 scale, STRINGINFO *t, s32 idx, s32 line, s32 spacing);
-MBTextMsg *DrawStringText(s32 x, s32 y, s32 font, s32 color, s32 msg, s32 line, ...);
-MBTextMsg *DrawStringTextSub(STRINGINFO *list, s32 msg, s32 x, s32 y, s32 spacing, s32 font, s32 color);
-s32 DrawStringTextMulti(s32 x, s32 y, s32 spacing, s32 size, s32 color, s32 id);
-s32 DrawStringTextMLines(s32 x, s32 y, s32 spacing, s32 size, s32 color, s32 id, ...);
-char *GetScrollText(s32 list, s32 msg, s32 line, s32 *font);
+s32 StringTextWidth(s32 msg, s32 idx, f32 scale);
+s32 StringTextWidthSub(f32 scale, STRINGINFO *sinfo, s32 msg, s32 idx);
+s32 StringTextHeight(s32 msg, s32 idx, s32 dy, f32 scale);
+s32 StringTextHeightSub(f32 scale, STRINGINFO *sinfo, s32 msg, s32 idx, s32 dy);
+MBTextMsg *DrawStringText(s32 x, s32 y, s32 font, s32 color, s32 msg, s32 idx, ...);
+MBTextMsg *DrawStringTextSub(STRINGINFO *sinfo, s32 msg, s32 x, s32 y, s32 dy, s32 font, s32 color);
+s32 DrawStringTextMulti(s32 x, s32 y, s32 dy, s32 font, s32 color, s32 msg);
+s32 DrawStringTextMLines(s32 x, s32 y, s32 dy, s32 font, s32 color, s32 msg, ...);
+char *GetScrollText(s32 sidx, s32 msg, s32 idx, s32 *font);
 f32 GetScrollScale(s32 list, s32 msg, s32 line);
 s32 ScrollTextListNum(s32 sidx, s32 list, s32 msg);
-s32 ScrollTextNum(s32 list, s32 msg);
+s32 ScrollTextNum(s32 sidx, s32 msg);
 s32 ScrollTextListMax(s32 scroll, s32 list);
-s32 ScrollTextWidth(f32 scale, s32 list, s32 msg, s32 line);
-s32 ScrollTextHeight(f32 scale, s32 list, s32 msg, s32 line, s32 spacing);
-MBTextMsg *DrawScrollText(s32 scroll, s32 x, s32 y, s32 spacing, s32 font, s32 color, s32 msg, s32 line);
-void DrawScrollListText(s32 scroll, s32 x, s32 y, s32 spacing, s32 font, s32 color, s32 list, s32 item, s32 line);
+s32 ScrollTextWidth(f32 scale, s32 sidx, s32 msg, s32 idx);
+s32 ScrollTextHeight(f32 scale, s32 sidx, s32 msg, s32 idx, s32 dy);
+MBTextMsg *DrawScrollText(s32 sidx, s32 x, s32 y, s32 dy, s32 font, s32 color, s32 msg, s32 idx);
+void DrawScrollListText(s32 sidx, s32 x, s32 y, s32 dy, s32 font, s32 color, s32 list, s32 msg, s32 idx);
 
 #ifdef __cplusplus
 }

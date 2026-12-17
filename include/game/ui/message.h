@@ -48,16 +48,16 @@ extern f32 gMemCardMsgScale;
 void ScreenSaver(void);
 
 /* inventory panels */
-void init_panel_blits(s32 player);
-void init_inventory_panel(s32 player);
-s32 draw_inventory_panel(s32 player);
-void end_inventory_panel(s32 chan);
+void init_panel_blits(s32 plr);
+void init_inventory_panel(s32 i);
+s32 draw_inventory_panel(s32 plr);
+void end_inventory_panel(s32 i);
 void draw_panels(void);
 void draw_fullscreen_inventory(void);
-void print_n_of_m(s32 idx, s32 val, s32 max, s32 xoff, u32 alpha);
+void print_n_of_m(s32 idx, s32 cnt, s32 max, s32 panel_xp, u32 fade);
 
 /* fire scroll */
-void *StartFireScroll(char *text, s32 index, s32 x, s32 y, s32 w, s32 h, s32 mode, f32 depth);
+void *StartFireScroll(char *scrollblit, s32 firetype, s32 x, s32 y, s32 w, s32 h, s32 mirror, f32 zz);
 s32 ServeFireScroll(void);
 void EndFireScroll(void);
 s32 FireScrollActive(void);
@@ -67,7 +67,7 @@ s32 ticks_for_firescroll(void);
 /* message boxes */
 s32 ControllerMessageBox(s32 mask, s32 msg, s32 page, s32 sound);
 void EmergencyMessageBox(char *msg);
-void EmergencyDialogBox(char *msg, char **options, s32 count1, s32 count2);
+void EmergencyDialogBox(char *pMsg, char **pChoices, s32 nChoices, s32 iCurChoice);
 
 #ifdef __cplusplus
 }

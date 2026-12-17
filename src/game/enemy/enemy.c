@@ -360,22 +360,22 @@ f32 angoff07[8] = { 0.0f, 0.392699093f, 0.785398185f, 1.17809725f, 1.57079637f, 
 f32 angoff00[10] = { 0.0f, 0.392699093f, 0.392699093f, 0.392699093f, 0.392699093f, 0.392699093f, 0.392699093f, 0.392699093f, 0.392699093f, 0.392699093f };
 
 /* forward decls for the cross-referenced enemy entry points */
-s32 find_enemy_slot(s32 type, s32 level);
-void kill_enemy(s32 index);
-void uncouple_enemy(s32 index);
-void do_enemy_move(int index);
-int do_enemy_collide(int index, f32 retryThreshold);
+s32 find_enemy_slot(s32 type, s32 must);
+void kill_enemy(s32 num);
+void uncouple_enemy(s32 num);
+void do_enemy_move(int i);
+int do_enemy_collide(int i, f32 moveamt);
 f32 turn_enemy_ang(Enemy* e, f32 want);
-s32 do_ai(s32 index);
-void move_logic00(int index);
-void move_logic01(s32 index); void move_logic02(int index); void move_logic03(s32 index);
-void move_logic04(int index); void move_logic05(int index); void move_logic06(int index);
+s32 do_ai(s32 i);
+void move_logic00(int i);
+void move_logic01(s32 i); void move_logic02(int index); void move_logic03(s32 index);
+void move_logic04(int i); void move_logic05(int index); void move_logic06(int index);
 void move_logic07(int index); void move_logic08(int index); void move_logic10(int index);
-void move_logic12(int index); void move_logic13(int index); void move_logic14(int index);
+void move_logic12(int i); void move_logic13(int index); void move_logic14(int index);
 void move_logic15(int index); void move_logic16(int index); void move_logic18(s32 index);
-void move_logic19(s32 index); void move_logic20(s32 index); void move_logic21(int index);
-void move_logic22(int index); void move_logic23(s32 index); void move_logic24(s32 index);
-void move_logic28(int index); void move_logic29(int index); void move_logic30(s32 index);
+void move_logic19(s32 i); void move_logic20(s32 index); void move_logic21(int index);
+void move_logic22(int i); void move_logic23(s32 index); void move_logic24(s32 index);
+void move_logic28(int i); void move_logic29(int index); void move_logic30(s32 index);
 void move_logic31(int index);
 
 /* MWCC has __abs as an intrinsic; other compilers get abs. */
@@ -396,12 +396,12 @@ extern int abs(int value);
 
 /* --- defined later in this file --- */
 s32 get_turn_dir(f32* pos, f32* target);             /* turn direction (+1/-1) */
-void DeadEnd(s32 index, s32 ticks);             /* set dead_end/turn timer */
+void DeadEnd(s32 idx, s32 timer);             /* set dead_end/turn timer */
 void enemy_mod_alpha(Enemy* enemy, s32 delta);           /* fade enemy tree alpha */
-void shoot_missile(Enemy* enemy, f32* aimPosition, f32* pos); /* missile/audio dispatch */
+void shoot_missile(Enemy* e_ptr, f32* to, f32* from); /* missile/audio dispatch */
 void adjust_msidx(Enemy* enemy);                     /* ms_idx from player's milestone list */
 void enemy_update(void);                             /* update enemy texmods */
-s32 check_vacancy(s32 index, f32* pos);             /* validate spawn position */
+s32 check_vacancy(s32 mynum, f32* dest);             /* validate spawn position */
 void enemy_death_fx(Enemy* enemy);                     /* garm2 death-direction FX */
 
 /* Xbox ENEMY.OBJ data names; .sbss, used only in this file. */
@@ -462,75 +462,75 @@ extern f32 atan2(f32 y, f32 x);
  * the target's .text order, so a callee is routinely defined after its
  * caller; these prototypes are what let that order compile. */
 static void enemy_bss_order(void);
-f32 closest_enemy(f32 width, f32 range, f32* position, f32* direction, f32* offset, s32* enemy_index, s32 flags);
-void do_enemy_move(int index);
-int do_enemy_collide(int index, f32 retryThreshold);
+f32 closest_enemy(f32 maxdp, f32 maxdist, f32* pos, f32* lookdir, f32* dir, s32* enemyidx, s32 special);
+void do_enemy_move(int i);
+int do_enemy_collide(int i, f32 moveamt);
 static s32 EnemyMovingAwayFromBirth(Enemy* enemy, f32* oldPosition, f32* translation);
-void* EnemyCollideFloor(Enemy* enemy, f32 radius, f32 retryThreshold, f32* oldPosition, f32* translation, s32 collisionClass);
-void EnemyWorldDamage(Enemy* e, void* wobj, f32* oldpos, f32* hitnrm);
-void do_enemy_attack(s32 index);
-int EnemyCollideEnemy(int index, f32* oldc, f32* newc, f32* newc2, f32 rad, f32 hht, int* hitWorld);
-int EnemyCollidePlayer(int index, int b, f32* oldc, f32* newc, f32 rad, f32 hht);
-s32 do_ai(s32 index);
+void* EnemyCollideFloor(Enemy* ep, f32 erad, f32 moveamt, f32* ppos, f32* dpos, s32 hitwall);
+void EnemyWorldDamage(Enemy* ep, void* wobj, f32* epos, f32* colpos);
+void do_enemy_attack(s32 i);
+int EnemyCollideEnemy(int idx, f32* ppos, f32* npos, f32* colp, f32 erad, f32 ehheight, int* slide);
+int EnemyCollidePlayer(int idx, int checkall, f32* ppos, f32* npos, f32 erad, f32 ehheight);
+s32 do_ai(s32 i);
 static f32 fabsf_(f32 x);
-void move_logic00(int index);
-void move_logic01(s32 index);
-void move_logic02(int index);
+void move_logic00(int i);
+void move_logic01(s32 i);
+void move_logic02(int i);
 void move_logic03(s32 index);
-void move_logic04(int index);
-void move_logic05(int index);
-void move_logic06(int index);
+void move_logic04(int i);
+void move_logic05(int i);
+void move_logic06(int i);
 void move_logic07(int index);
-void move_logic08(int index);
-void move_logic10(int index);
-void move_logic12(int index);
-void move_logic13(int index);
-void move_logic14(int index);
+void move_logic08(int i);
+void move_logic10(int i);
+void move_logic12(int i);
+void move_logic13(int i);
+void move_logic14(int i);
 void move_logic15(int index);
 void move_logic16(int index);
-void move_logic18(s32 index);
-void move_logic19(s32 index);
-void move_logic20(s32 index);
-void move_logic21(int index);
-void move_logic22(int index);
-void move_logic23(s32 index);
-void move_logic24(s32 index);
-void move_logic28(int index);
+void move_logic18(s32 i);
+void move_logic19(s32 i);
+void move_logic20(s32 i);
+void move_logic21(int i);
+void move_logic22(int i);
+void move_logic23(s32 i);
+void move_logic24(s32 i);
+void move_logic28(int i);
 void move_logic29(int index);
-void move_logic30(s32 index);
-static inline void xlate31(Enemy* e, f32 k);
+void move_logic30(s32 i);
+static inline void xlate31(Enemy* e_ptr, f32 spd);
 void move_logic31(int index);
 s32 move_blocked(f32* pos, s32 index);
-s32 find_neighbor_milestone(s32 ms, s32 nth);
+s32 find_neighbor_milestone(s32 cur, s32 numtries);
 f32 turn_enemy_ang(Enemy* e, f32 want);
-void set_enemy_trans(Enemy* enemy, f32 speed, f32 angle);
-s32 set_turn_dir(Enemy* e);
+void set_enemy_trans(Enemy* e_ptr, f32 spdmul, f32 dir);
+s32 set_turn_dir(Enemy* e_ptr);
 s32 get_turn_dir(f32* pos, f32* target);
-void DeadEnd(s32 index, s32 ticks);
+void DeadEnd(s32 idx, s32 timer);
 void do_enemies(void);
-s32 enemy_ai_control(s32 index);
+s32 enemy_ai_control(s32 i);
 void enemy_mod_alpha(Enemy* enemy, s32 delta);
-void enemy_knockback_control(Enemy* enemy);
-void enemy_attack_control(Enemy* enemy);
-void shoot_missile(Enemy* enemy, f32* aimPosition, f32* pos);
+void enemy_knockback_control(Enemy* e_ptr);
+void enemy_attack_control(Enemy* e_ptr);
+void shoot_missile(Enemy* e_ptr, f32* to, f32* from);
 void update_enemy_milestone(Enemy* enemy);
 void adjust_msidx(Enemy* enemy);
 void enemy_update(void);
 s32 damage_enemy(Enemy* e, f32 amount, s32 player_index, s32 damage_type,
                  f32* effect_position, f32* hit_direction, s32 play_effects);
-void kill_enemy(s32 index);
+void kill_enemy(s32 num);
 void enemy_death_fx(Enemy* enemy);
-void uncouple_enemy(s32 index);
-s32 check_vacancy(s32 index, f32* pos);
-s32 generate_enemy(f32* pos, s32 type, s32 level, f32* dir, s32 spew, struct Item* gen, s32 imp, f32 ang);
+void uncouple_enemy(s32 num);
+s32 check_vacancy(s32 mynum, f32* dest);
+s32 generate_enemy(f32* pos, s32 type, s32 level, f32* dir, s32 ai, struct Item* genitem, s32 must, f32 rad);
 s32 get_enemy_spew(s32 type, s32 level, s32 spew);
-s32 check_enemy_pos(f32* start, f32* out, s32 slot);
-static f32 gendir(f32* input, f32* output, s32 direction);
-s32 find_enemy_slot(s32 type, s32 level);
-void init_enemy(s32 slot, f32* pos, s32 type, s32 level, s32 spew);
+s32 check_enemy_pos(f32* p1, f32* dpos, s32 ii);
+static f32 gendir(f32* frontdpos, f32* dpos, s32 dir);
+s32 find_enemy_slot(s32 type, s32 must);
+void init_enemy(s32 idx, f32* pos, s32 type, s32 level, s32 ai);
 
-f32 closest_enemy(f32 width, f32 range, f32* position, f32* direction,
-                  f32* offset, s32* enemy_index, s32 flags)
+f32 closest_enemy(f32 maxdp, f32 maxdist, f32* pos, f32* lookdir,
+                  f32* dir, s32* enemyidx, s32 special)
 {
     s32 item;
     s32 best_index;
@@ -544,37 +544,37 @@ f32 closest_enemy(f32 width, f32 range, f32* position, f32* direction,
     f64 maximum_vertical;
 
     best_index = -1;
-    best_distance = range;
-    spread = (1.0 - width) / range;
-    StartEnemyGrid(position, range);
+    best_distance = maxdist;
+    spread = (1.0 - maxdp) / maxdist;
+    StartEnemyGrid(pos, maxdist);
     maximum_vertical = 10.0;
     while ((item = NextGridEnemy()) >= 0) {
         Enemy* enemy = &enemies[item];
 
         if (enemy->state == ACTIVE || enemy->state == SLEEP) {
             if (enemy->type != E_IT &&
-                (enemy->type != E_DEATH || (flags & 0x80000) != 0)) {
+                (enemy->type != E_DEATH || (special & 0x80000) != 0)) {
                 /* |delta[1]| by clearing the sign bit */
                 union { f32 value; u32 bits; } vertical;
                 f32 distance;
 
-                delta[0] = enemy->objgrp.coll_pos[0] - position[0];
-                delta[1] = enemy->objgrp.coll_pos[1] - position[1];
-                delta[2] = enemy->objgrp.coll_pos[2] - position[2];
+                delta[0] = enemy->objgrp.coll_pos[0] - pos[0];
+                delta[1] = enemy->objgrp.coll_pos[1] - pos[1];
+                delta[2] = enemy->objgrp.coll_pos[2] - pos[2];
                 vertical.value = delta[1];
                 vertical.bits &= 0x7FFFFFFF;
                 if ((f64)vertical.value > maximum_vertical) {
                     goto next_enemy;
                 }
                 distance = NormalVector(delta) - enemy->rad;
-                if (distance > range) {
+                if (distance > maxdist) {
                     goto next_enemy;
                 }
                 {
                     f32 horizontal = fqdist(delta[0], delta[2]);
-                    f32 cone = horizontal * (distance * spread + width);
-                    f32 dot = delta[0] * direction[0] +
-                              delta[2] * direction[2];
+                    f32 cone = horizontal * (distance * spread + maxdp);
+                    f32 dot = delta[0] * lookdir[0] +
+                              delta[2] * lookdir[2];
 
                     if (dot < cone) {
                         goto next_enemy;
@@ -594,12 +594,12 @@ next_enemy:
     }
 
     if (best_index >= 0) {
-        offset[0] = best_x;
-        offset[1] = best_y;
-        offset[2] = best_z;
+        dir[0] = best_x;
+        dir[1] = best_y;
+        dir[2] = best_z;
     }
-    if (enemy_index != 0) {
-        *enemy_index = best_index;
+    if (enemyidx != 0) {
+        *enemyidx = best_index;
     }
     return best_distance;
 }
@@ -712,7 +712,7 @@ static inline void blocked07(int i, int short_wait, int long_wait)
     }
 }
 
-void do_enemy_move(int index)
+void do_enemy_move(int i)
 {
     Enemy* e;
     int alg;
@@ -734,7 +734,7 @@ void do_enemy_move(int index)
     f32 half[4];
     u8 unused4[12];
 
-    e = &enemies[index];
+    e = &enemies[i];
     alg = e->algorithm;
     rad = e->rad;
     hht = e->hht;
@@ -762,7 +762,7 @@ void do_enemy_move(int index)
         e->moved = 0;
     }
 
-    collide = do_enemy_collide(index, moveDistance);
+    collide = do_enemy_collide(i, moveDistance);
 
     /* commit the move to the world matrix + collision point */
     oldpos[0] = e->objgrp.worldmat[3][0];
@@ -780,7 +780,7 @@ void do_enemy_move(int index)
 
     /* player contact: revert, route toward the player, attack */
     if (e->visactive != 0) {
-        e->coll_pnum = EnemyCollidePlayer(index, 0, oldc, newc, (f32)(0.5 + rad), hht);
+        e->coll_pnum = EnemyCollidePlayer(i, 0, oldc, newc, (f32)(0.5 + rad), hht);
     } else {
         e->coll_pnum = -1;
     }
@@ -797,7 +797,7 @@ void do_enemy_move(int index)
         UpdateObjColOffset(&e->objgrp, e->coll_offset);
         e->route = get_turn_dir(&e->objgrp.worldmat[3][0],
                                gPlayers[e->coll_pnum].pos);
-        do_enemy_attack(index);
+        do_enemy_attack(i);
     } else {
         hitWorld = 0;
         if (e->type == E_DEATH && e->specialfx >= 0) {
@@ -809,9 +809,9 @@ void do_enemy_move(int index)
             }
         }
         if (collide == 0) {
-            e->coll_enenum = EnemyCollideEnemy(index, oldc, newc, newc, rad, hht, &hitWorld);
+            e->coll_enenum = EnemyCollideEnemy(i, oldc, newc, newc, rad, hht, &hitWorld);
         } else {
-            e->coll_enenum = EnemyCollideEnemy(index, oldc, newc, newc, rad, hht, 0);
+            e->coll_enenum = EnemyCollideEnemy(i, oldc, newc, newc, rad, hht, 0);
         }
         if (e->coll_enenum >= 0) {
             /* hit another enemy */
@@ -820,7 +820,7 @@ void do_enemy_move(int index)
             n = e->coll_enenum;
             if (n < 0x10000) {
                 other = &enemies[n];
-                other->coll_enenum = index;
+                other->coll_enenum = i;
             }
             if (hitWorld != 0) {
                 /* EnemyCollideEnemy clipped the move: test the clipped
@@ -897,13 +897,13 @@ void do_enemy_move(int index)
                     e->collided = 0;
                 }
                 if (alg == 7) {
-                    blocked07(index, 15, 50);
+                    blocked07(i, 15, 50);
                 } else if (alg == 8) {
-                    blocked08(index, 10, 60);
+                    blocked08(i, 10, 60);
                 } else if (alg == 10) {
-                    blocked10(index, 15, 50);
+                    blocked10(i, 15, 50);
                 } else if (alg == 20) {
-                    blocked20(index, 10, 30);
+                    blocked20(i, 10, 30);
                 }
             } else {
                 if (e->dead_end <= 0) {
@@ -913,7 +913,7 @@ void do_enemy_move(int index)
             e->area = 2;
         }
         if (blocked == 0
-            && DoEnemyItemCollide(index, oldc, newc, e->moved) != 0) {
+            && DoEnemyItemCollide(i, oldc, newc, e->moved) != 0) {
             /* hit an item (coll_ip): full revert + per-algorithm turn logic */
             e->moved = 0;
             blocked = 1;
@@ -944,13 +944,13 @@ void do_enemy_move(int index)
                         e->collided = 0;
                     }
                     if (alg == 7) {
-                        blocked07(index, 15, 15);
+                        blocked07(i, 15, 15);
                     } else if (alg == 8) {
-                        blocked08(index, 15, 15);
+                        blocked08(i, 15, 15);
                     } else if (alg == 10) {
-                        blocked10(index, 15, 15);
+                        blocked10(i, 15, 15);
                     } else if (alg == 20) {
-                        blocked20(index, 15, 15);
+                        blocked20(i, 15, 15);
                     }
                 } else {
                     if (e->dead_end <= 0) {
@@ -1019,7 +1019,7 @@ void do_enemy_move(int index)
  * algorithm's blocked response. Then moves toward floory (at most 16 units
  * per second down); a drop of more than 5 kills the enemy (99999 damage).
  * Returns 0 clear, 1 wall slide, 2 blocked. */
-int do_enemy_collide(int index, f32 retryThreshold)
+int do_enemy_collide(int i, f32 moveamt)
 {
     Enemy* enemy;
     s32 type;
@@ -1035,7 +1035,7 @@ int do_enemy_collide(int index, f32 retryThreshold)
     u8 unused[4];
 
 
-    enemy = &enemies[index];
+    enemy = &enemies[i];
     type = enemy->type;
     tr = enemy->trans;
     dt = (f32)((-16.0) * SPF);
@@ -1123,7 +1123,7 @@ int do_enemy_collide(int index, f32 retryThreshold)
         }
     }
 
-    hit = EnemyCollideFloor(enemy, rad, retryThreshold, oldpos, tr, result);
+    hit = EnemyCollideFloor(enemy, rad, moveamt, oldpos, tr, result);
     if (hit != NULL) {
         enemy->floor_wobj = hit;
         if ((f64)enemy->hht <= 2.0) {
@@ -1168,19 +1168,19 @@ reparent:
     }
 
     if (behavior == 0) {
-        blocked00(index);
+        blocked00(i);
     } else if (behavior == 7) {
-        blocked07(index, 10, 60);
+        blocked07(i, 10, 60);
     } else if (behavior == 8) {
-        blocked08(index, 5, 60);
+        blocked08(i, 5, 60);
     } else if (behavior == 0xA) {
         /* blocked10 written out with __abs: calling blocked10(index, 0xA,
          * 0x3C) here moves this function's stack vectors by 4 bytes. */
         if (__abs(enemy->route) <= 2) {
             enemy->collided++;
-            DeadEnd(index, 0xA);
+            DeadEnd(i, 0xA);
         } else {
-            DeadEnd(index, 0x3C);
+            DeadEnd(i, 0x3C);
             enemy->ang = faceang;
             enemy->pyr[1] = faceang;
             enemy->collided = 0;
@@ -1191,7 +1191,7 @@ reparent:
             enemy->collided = 0;
         }
     } else if (behavior == 0x14) {
-        blocked20(index, 3, 30);
+        blocked20(i, 3, 30);
     } else {
         if (enemy->dead_end <= 0) {
             enemy->dead_end = 0x14;
@@ -1232,8 +1232,8 @@ static s32 EnemyMovingAwayFromBirth(Enemy* enemy, f32* oldPosition,
            dz * dz + (dx * dx + dy * dy);
 }
 
-void* EnemyCollideFloor(Enemy* enemy, f32 radius, f32 retryThreshold,
-                  f32* oldPosition, f32* translation, s32 collisionClass)
+void* EnemyCollideFloor(Enemy* ep, f32 erad, f32 moveamt,
+                  f32* ppos, f32* dpos, s32 hitwall)
 {
     f32* floorYAddress;
     void* floorObject;
@@ -1247,103 +1247,103 @@ void* EnemyCollideFloor(Enemy* enemy, f32 radius, f32 retryThreshold,
     f32 floorY;
 
     tolerance = (f32)(2.0 *
-                      (0.1 + (f64)(retryThreshold + radius)));
-    if (enemy->type == E_GOLEM || (f64)enemy->hht <= 2.0) {
-        if (EnemyMovingAwayFromBirth(enemy, oldPosition, translation)) {
+                      (0.1 + (f64)(moveamt + erad)));
+    if (ep->type == E_GOLEM || (f64)ep->hht <= 2.0) {
+        if (EnemyMovingAwayFromBirth(ep, ppos, dpos)) {
             tolerance = (f32)(0.5 *
-                              (retryThreshold + radius));
+                              (moveamt + erad));
         }
     }
 
-    step[0] = translation[0];
-    step[1] = translation[1];
-    step[2] = translation[2];
-    distance = radius + NormalVector(step);
+    step[0] = dpos[0];
+    step[1] = dpos[1];
+    step[2] = dpos[2];
+    distance = erad + NormalVector(step);
     step[0] *= distance;
     step[1] *= distance;
     step[2] *= distance;
-    probe[0] = oldPosition[0] + step[0];
-    probe[1] = oldPosition[1] + step[1];
-    probe[2] = oldPosition[2] + step[2];
+    probe[0] = ppos[0] + step[0];
+    probe[1] = ppos[1] + step[1];
+    probe[2] = ppos[2] + step[2];
 
-    halfRadius = 0.5 * radius;
+    halfRadius = 0.5 * erad;
     floorObject = FloorCollide(
-        probe, &enemy_floor_col, 0, 2, (f32)halfRadius, enemy->hht,
-        (f32)(-enemy->hht - 5.0));
+        probe, &enemy_floor_col, 0, 2, (f32)halfRadius, ep->hht,
+        (f32)(-ep->hht - 5.0));
     if (floorObject != 0) {
-        EnemyWorldDamage(enemy, floorObject, oldPosition,
+        EnemyWorldDamage(ep, floorObject, ppos,
                          enemy_floor_col.mtx[3]);
     } else {
-        if ((f64)enemy->pushmag2 < 0.01) {
-            translation[0] = translation[2] = 0.0f;
+        if ((f64)ep->pushmag2 < 0.01) {
+            dpos[0] = dpos[2] = 0.0f;
         } else {
-            enemy->floory = (f32)((f64)gWorldFloorMinY - 1000.0);
+            ep->floory = (f32)((f64)gWorldFloorMinY - 1000.0);
         }
         return 0;
     }
 
     floorYAddress = &enemy_floor_col.mtx[3][1];
-    baseY = enemy->floory - enemy->flooroffset;
+    baseY = ep->floory - ep->flooroffset;
     floorY = *floorYAddress;
     distance = floorY - baseY;
     if (distance < 0.0f) {
         distance = -distance;
     }
     if (distance > tolerance) {
-        if ((f64)enemy->pushmag2 < 0.01) {
+        if ((f64)ep->pushmag2 < 0.01) {
             f32 zero = 0.0f;
-            translation[2] = zero;
-            translation[0] = zero;
+            dpos[2] = zero;
+            dpos[0] = zero;
         } else {
-            enemy->floory = floorY + enemy->flooroffset;
+            ep->floory = floorY + ep->flooroffset;
         }
         return 0;
     }
 
-    if ((f64)retryThreshold > 0.0) {
-        if ((f64)distance > 0.1 * retryThreshold) {
-            probe[0] = oldPosition[0] + translation[0];
-            probe[1] = oldPosition[1] + translation[1];
-            probe[2] = oldPosition[2] + translation[2];
+    if ((f64)moveamt > 0.0) {
+        if ((f64)distance > 0.1 * moveamt) {
+            probe[0] = ppos[0] + dpos[0];
+            probe[1] = ppos[1] + dpos[1];
+            probe[2] = ppos[2] + dpos[2];
             floorObject = FloorCollide(
                 probe, &enemy_floor_col, 0, 2, (f32)halfRadius,
-                enemy->hht, (f32)(-enemy->hht - 5.0));
+                ep->hht, (f32)(-ep->hht - 5.0));
             if (floorObject == 0) {
-                translation[0] = translation[2] = 0.0f;
+                dpos[0] = dpos[2] = 0.0f;
                 return 0;
             }
             floorY = *floorYAddress;
         }
     }
 
-    if ((u32)(collisionClass - 1) <= 1 ||
-        (collisionClass == 3 && enemy_wall_colobj != floorObject)) {
-        if (collisionClass != 1 && collisionClass != 3) {
+    if ((u32)(hitwall - 1) <= 1 ||
+        (hitwall == 3 && enemy_wall_colobj != floorObject)) {
+        if (hitwall != 1 && hitwall != 3) {
             goto collision_blocked;
         }
-        if ((enemy->ai_flags & 1) != 0) {
+        if ((ep->ai_flags & 1) != 0) {
             goto collision_blocked;
         }
-        if (SlideAlongWall(oldPosition, translation, enemy_wall_collp, wall_col.mtx[1], radius) < 0) {
+        if (SlideAlongWall(ppos, dpos, enemy_wall_collp, wall_col.mtx[1], erad) < 0) {
             f32 zero = 0.0f;
-            translation[2] = zero;
-            translation[0] = zero;
+            dpos[2] = zero;
+            dpos[0] = zero;
             return 0;
         }
-        enemy->floory = floorY + enemy->flooroffset;
+        ep->floory = floorY + ep->flooroffset;
         goto collision_done;
     collision_blocked:
         {
             f32 zero = 0.0f;
-            translation[2] = zero;
-            translation[0] = zero;
+            dpos[2] = zero;
+            dpos[0] = zero;
             return 0;
         }
     }
 collision_done:
-    enemy->floory = floorY + enemy->flooroffset;
-    if (enemy->shadow != 0) {
-        CopyMat3(&enemy_floor_col.mtx[0][0], (f32*)enemy->shadow);
+    ep->floory = floorY + ep->flooroffset;
+    if (ep->shadow != 0) {
+        CopyMat3(&enemy_floor_col.mtx[0][0], (f32*)ep->shadow);
     }
     return floorObject;
 }
@@ -1351,13 +1351,13 @@ collision_done:
 /* Damage from a touched world object by its flag field 0xF0000: 1 -> 5
  * (type 0), 2 -> 5 (type 16), 3..5 -> 15 (type 32). Never for garm2; an
  * object with flag 0x02000000 also needs 0x08000000. */
-void EnemyWorldDamage(Enemy* e, void* wobj, f32* oldpos, f32* hitnrm)
+void EnemyWorldDamage(Enemy* ep, void* wobj, f32* epos, f32* colpos)
 {
     u32 flags;
     f32 dir[3];
 
     flags = WorldObjGetAllFlags(wobj);
-    if (e->type == E_GARM2) {
+    if (ep->type == E_GARM2) {
         return;
     }
     if ((flags & 0xF0000) == 0) {
@@ -1368,22 +1368,22 @@ void EnemyWorldDamage(Enemy* e, void* wobj, f32* oldpos, f32* hitnrm)
             return;
         }
     }
-    dir[0] = oldpos[0] - hitnrm[0];
+    dir[0] = epos[0] - colpos[0];
     dir[1] = 0.0f;
-    dir[2] = oldpos[2] - hitnrm[2];
+    dir[2] = epos[2] - colpos[2];
     NormalVector2D(dir);
     flags &= 0xF0000;
     switch (flags) {
     case 0x10000:
-        damage_enemy(e, 5.0f, -1, 0, hitnrm, dir, 1);
+        damage_enemy(ep, 5.0f, -1, 0, colpos, dir, 1);
         break;
     case 0x20000:
-        damage_enemy(e, 5.0f, -1, 16, hitnrm, dir, 1);
+        damage_enemy(ep, 5.0f, -1, 16, colpos, dir, 1);
         break;
     case 0x30000:
     case 0x40000:
     case 0x50000:
-        damage_enemy(e, 15.0f, -1, 32, hitnrm, dir, 1);
+        damage_enemy(ep, 15.0f, -1, 32, colpos, dir, 1);
         break;
     case 0x60000:
         break;
@@ -1393,24 +1393,24 @@ void EnemyWorldDamage(Enemy* e, void* wobj, f32* oldpos, f32* hitnrm)
 /* Xbox ENEMY.OBJ enemy_dies (0x77 bytes); inlined here. Its Xbox PDB formals
  * are a pointer and an int (as the sibling project recorded them), so
  * Enemy* and s32; damage_enemy, a caller, has only the pointer. */
-static inline void enemy_dies(Enemy* enemy, s32 player)
+static inline void enemy_dies(Enemy* e_ptr, s32 player)
 {
-    s32 index = enemy - enemies;
+    s32 index = e_ptr - enemies;
 
-    enemy->health = 0.0f;
-    enemy->state = DYING;
-    enemy->area = (s16)player;
-    if (enemy->algorithm == 18) {
-        SuicideExplosion(enemy->objgrp.coll_pos,
+    e_ptr->health = 0.0f;
+    e_ptr->state = DYING;
+    e_ptr->area = (s16)player;
+    if (e_ptr->algorithm == 18) {
+        SuicideExplosion(e_ptr->objgrp.coll_pos,
             (f32)(50.0 * gCurLevel->ene_damage));
-        AudioSuicideBomb(enemy->objgrp.coll_pos);
+        AudioSuicideBomb(e_ptr->objgrp.coll_pos);
     }
     uncouple_enemy(index);
 }
 
-void do_enemy_attack(s32 index)
+void do_enemy_attack(s32 i)
 {
-    Enemy* enemy = &enemies[index];
+    Enemy* enemy = &enemies[i];
     s32 damaged;
 
     if (enemy->type == E_DEATH) {
@@ -1496,8 +1496,8 @@ static inline int is_tail(int my_idx, int chk_idx)
  * enemies in the item grid, trying the last hit (coll_enenum) first; skips
  * self, inactive/dying enemies, chain links (is_tail) and low golems.
  * Returns the nearest hit enemy, or -1. */
-int EnemyCollideEnemy(int index, f32* oldc, f32* newc, f32* newc2, f32 rad, f32 hht,
-                int* hitWorld)
+int EnemyCollideEnemy(int idx, f32* ppos, f32* npos, f32* colp, f32 erad, f32 ehheight,
+                int* slide)
 {
     Enemy* other;
     int st;
@@ -1515,16 +1515,16 @@ int EnemyCollideEnemy(int index, f32* oldc, f32* newc, f32* newc2, f32 rad, f32 
     f32 delta[3];
     u8 stack_bottom[28];
 
-    startNode = enemies[index].coll_enenum;
-    if (hitWorld == NULL && startNode < 0x10000) {
+    startNode = enemies[idx].coll_enenum;
+    if (slide == NULL && startNode < 0x10000) {
         hint = startNode;
     }
-    CritterCollideStart(newc, rad, 0);
-    nodeCol = CritterMoveNodeCol(rad, 0.0f, oldc, newc, scratch, -1, 2);
+    CritterCollideStart(npos, erad, 0);
+    nodeCol = CritterMoveNodeCol(erad, 0.0f, ppos, npos, scratch, -1, 2);
     if (nodeCol != NULL) {
         return *(s16*)nodeCol | 0x10000;
     }
-    StartEnemyGrid(newc, rad);
+    StartEnemyGrid(npos, erad);
     minimum_hht = 2.0;
     for (;;) {
         if (hint < 0) {
@@ -1537,14 +1537,14 @@ int EnemyCollideEnemy(int index, f32* oldc, f32* newc, f32* newc2, f32 rad, f32 
             break;
         }
         other = &enemies[node];
-        if (node == index) {
+        if (node == idx) {
             continue;
         }
         st = other->state;
         if (st == 0 || st == 8) {
             continue;
         }
-        if (is_tail(index, node)) {
+        if (is_tail(idx, node)) {
             continue;
         }
         if ((f64)other->hht <= minimum_hht) {
@@ -1552,9 +1552,9 @@ int EnemyCollideEnemy(int index, f32* oldc, f32* newc, f32* newc2, f32 rad, f32 
                 continue;
             }
         }
-        delta[0] = other->objgrp.coll_pos[0] - newc[0];
-        delta[1] = other->objgrp.coll_pos[1] - newc[1];
-        delta[2] = other->objgrp.coll_pos[2] - newc[2];
+        delta[0] = other->objgrp.coll_pos[0] - npos[0];
+        delta[1] = other->objgrp.coll_pos[1] - npos[1];
+        delta[2] = other->objgrp.coll_pos[2] - npos[2];
         {
             dist = NormalVector2D(delta);
 
@@ -1562,15 +1562,15 @@ int EnemyCollideEnemy(int index, f32* oldc, f32* newc, f32* newc2, f32 rad, f32 
                 continue;
             }
             if (LineCylinderCollide(&other->objgrp.coll_pos[0],
-                                    rad + other->rad,
-                                    hht + other->hht, oldc,
-                                    newc, scratch, 1) == 0) {
+                                    erad + other->rad,
+                                    ehheight + other->hht, ppos,
+                                    npos, scratch, 1) == 0) {
                 continue;
             }
             best = dist;
         }
         result = node;
-        if (hitWorld != NULL) {
+        if (slide != NULL) {
             continue;
         }
         if (node != startNode) {
@@ -1634,7 +1634,7 @@ static inline f32 calc_enemy_to_player_distance(Enemy* e, Player* p)
 
 /* Xbox ENEMY.OBJ has get_actual_closest_player; inlined into
  * EnemyCollidePlayer. */
-static inline int get_actual_closest_player(Enemy* e)
+static inline int get_actual_closest_player(Enemy* e_ptr)
 {
     Player* p;
     int i;
@@ -1644,7 +1644,7 @@ static inline int get_actual_closest_player(Enemy* e)
 
     for (i = 0, p = gPlayers; i < 4; i++, p++) {
         if (p->state == 1) {
-            d = calc_enemy_to_player_distance(e, p);
+            d = calc_enemy_to_player_distance(e_ptr, p);
             if (d < best) {
                 best = d;
                 nearest = i;
@@ -1656,12 +1656,12 @@ static inline int get_actual_closest_player(Enemy* e)
 
 /* Pick the player hit by the enemy's swept collision cylinder; b == 0
  * restricts the sweep to the nearest live player. */
-int EnemyCollidePlayer(int index, int b, f32* oldc, f32* newc, f32 rad, f32 hht)
+int EnemyCollidePlayer(int idx, int checkall, f32* ppos, f32* npos, f32 erad, f32 ehheight)
 {
     Player* q;
     int j;
     int last;
-    Enemy* e = &enemies[index];
+    Enemy* e = &enemies[idx];
     int ret = -1;
     int start;
     f32 best = 100000.0f;
@@ -1669,7 +1669,7 @@ int EnemyCollidePlayer(int index, int b, f32* oldc, f32* newc, f32 rad, f32 hht)
     f32 delta[3];
     f32 d;
 
-    if (b != 0) {
+    if (checkall != 0) {
         start = 0;
         last = 3;
     } else {
@@ -1683,12 +1683,12 @@ int EnemyCollidePlayer(int index, int b, f32* oldc, f32* newc, f32 rad, f32 hht)
     for (j = start; j <= last; j++, q++) {
         if (q->state == 1) {
             if (LineCylinderCollide(q->effectpos,
-                                    rad + q->col_radius,
-                                    hht + q->col_height,
-                                    oldc, newc, hit, 1) != 0) {
-                delta[0] = hit[0] - newc[0];
-                delta[1] = hit[1] - newc[1];
-                delta[2] = hit[2] - newc[2];
+                                    erad + q->col_radius,
+                                    ehheight + q->col_height,
+                                    ppos, npos, hit, 1) != 0) {
+                delta[0] = hit[0] - npos[0];
+                delta[1] = hit[1] - npos[1];
+                delta[2] = hit[2] - npos[2];
                 d = fqdist(delta[0], delta[2]);
                 if (d < best) {
                     ret = j;
@@ -1728,7 +1728,7 @@ static inline f32 enemy_normalized_heading(f32 a)
  * void move_logic11(int i), local float mat1[4][4]. The e parameter is not
  * Xbox's: it keeps do_ai's one Enemy register; with (int i) alone, through a
  * local Enemy pointer or enemies[i] directly, do_ai changes (tested). */
-static inline void move_logic11(Enemy* e, int index)
+static inline void move_logic11(Enemy* e, int i)
 {
     f32 mat1[4][4];
 
@@ -1739,125 +1739,125 @@ static inline void move_logic11(Enemy* e, int index)
     CreateYPRMatrix(&mat1[0][0], &e->pyr[0]);
     CopyMat3(&mat1[0][0], &e->objgrp.worldmat[0][0]);
     if (e->generator == 0 || (e->state == 7 && Options.gen_active > 1)) {
-        kill_enemy(index);
+        kill_enemy(i);
     }
 }
 
 /* AI dispatcher (see the table at the top of the file). Zeroes trans, runs the
  * algorithm's handler (11 and 27 inline). Returns -1 if the enemy became
  * INACTIVE, else 0. */
-s32 do_ai(s32 index)
+s32 do_ai(s32 i)
 {
-    Enemy* e = &enemies[index];
+    Enemy* e = &enemies[i];
 
     e->trans[0] = 0.0f;
     e->trans[1] = 0.0f;
     e->trans[2] = 0.0f;
     switch (e->algorithm) {
     case 0:
-        move_logic00(index);
+        move_logic00(i);
         break;
     case 1:
-        move_logic01(index);
+        move_logic01(i);
         break;
     case 2:
-        move_logic02(index);
+        move_logic02(i);
         break;
     case 3:
-        move_logic03(index);
+        move_logic03(i);
         break;
     case 4:
-        move_logic04(index);
+        move_logic04(i);
         break;
     case 5:
-        move_logic05(index);
+        move_logic05(i);
         break;
     case 6:
-        move_logic06(index);
+        move_logic06(i);
         break;
     case 7:
-        move_logic07(index);
+        move_logic07(i);
         break;
     case 8:
-        move_logic08(index);
+        move_logic08(i);
         break;
     case 9:
-        move_logic00(index);
+        move_logic00(i);
         break;
     case 10:
-        move_logic10(index);
+        move_logic10(i);
         break;
     case 11:
-        move_logic11(e, index);
+        move_logic11(e, i);
         break;
     case 12:
-        move_logic12(index);
+        move_logic12(i);
         break;
     case 13:
-        move_logic13(index);
+        move_logic13(i);
         break;
     case 14:
-        move_logic14(index);
+        move_logic14(i);
         break;
     case 15:
-        move_logic15(index);
+        move_logic15(i);
         break;
     case 16:
-        move_logic16(index);
+        move_logic16(i);
         break;
     case 17:
-        move_logic23(index);
+        move_logic23(i);
         break;
     case 18:
-        move_logic18(index);
+        move_logic18(i);
         break;
     case 19:
-        move_logic19(index);
+        move_logic19(i);
         break;
     case 20:
-        move_logic20(index);
+        move_logic20(i);
         break;
     case 21:
-        move_logic21(index);
+        move_logic21(i);
         break;
     case 22:
-        move_logic22(index);
+        move_logic22(i);
         break;
     case 23:
-        move_logic23(index);
+        move_logic23(i);
         break;
     case 24:
-        move_logic24(index);
+        move_logic24(i);
         break;
     case 26:
-        move_logic16(index);
+        move_logic16(i);
         break;
     case 27:
         if (e->closest < 0) {
             e->trans[0] = 0.0f;
             e->trans[1] = 0.0f;
             e->trans[2] = 0.0f;
-            do_enemy_move(index);
+            do_enemy_move(i);
         } else {
             e->sight = 999999.0f;
             e->algorithm = 0;
-            move_logic00(index);
+            move_logic00(i);
         }
         break;
     case 28:
-        move_logic28(index);
+        move_logic28(i);
         break;
     case 29:
-        move_logic29(index);
+        move_logic29(i);
         break;
     case 30:
-        move_logic30(index);
+        move_logic30(i);
         break;
     case 31:
-        move_logic31(index);
+        move_logic31(i);
         break;
     default:
-        kill_enemy(index);
+        kill_enemy(i);
         break;
     }
     if (e->state == 0) {
@@ -1905,25 +1905,25 @@ static inline int FoundSuicideBomber(int num)
 
 /* Xbox ENEMY.OBJ has turn_enemy; inlined here. The `angle` local is needed:
  * returning the call directly changes the code. */
-static inline f32 turn_enemy(Enemy* e)
+static inline f32 turn_enemy(Enemy* e_ptr)
 {
-    f32 angle = turn_enemy_ang(e, e->ang);
+    f32 angle = turn_enemy_ang(e_ptr, e_ptr->ang);
     return angle;
 }
 
 /* Xbox ENEMY.OBJ has get_face_ang; inlined here. Yaw to the closest player
  * (or its dropped mikey), else the current heading. */
-static inline f32 get_face_ang(Enemy* e, int always)
+static inline f32 get_face_ang(Enemy* e_ptr, int always)
 {
     f32 angle;
-    if (e->closest >= 0 && always) {
-        if (gPlayers[e->closest].mikey_dropped_flag > 2) {
-            angle = get_yaw(gPlayers[e->closest].mikey_objgrp.worldmat[3], &e->objgrp.worldmat[3][0]);
+    if (e_ptr->closest >= 0 && always) {
+        if (gPlayers[e_ptr->closest].mikey_dropped_flag > 2) {
+            angle = get_yaw(gPlayers[e_ptr->closest].mikey_objgrp.worldmat[3], &e_ptr->objgrp.worldmat[3][0]);
         } else {
-            angle = get_yaw(gPlayers[e->closest].pos, &e->objgrp.worldmat[3][0]);
+            angle = get_yaw(gPlayers[e_ptr->closest].pos, &e_ptr->objgrp.worldmat[3][0]);
         }
     } else {
-        angle = e->ang;
+        angle = e_ptr->ang;
     }
     return angle;
 }
@@ -1933,26 +1933,26 @@ static inline f32 get_face_ang(Enemy* e, int always)
  * back to 5/6. Face the closest player and try up to 9 headings off it
  * (angoff00, side by route), taking the first that move_blocked passes
  * (collided = try count), else the straight bearing. */
-void move_logic00(int index)
+void move_logic00(int i)
 {
-    Enemy* e = &enemies[index];
-    int i;
+    Enemy* e = &enemies[i];
+    int offidx;
     f32 spd = FWRDVAL[e->type];
     f32 dest[3];
     f32 ang;
 
-    if (FoundSuicideBomber(index) != 0) {
+    if (FoundSuicideBomber(i) != 0) {
         e->algorithm = 24;
-        do_ai(index);
+        do_ai(i);
         return;
     }
     if (e->recognized == 0 || e->closest < 0) {
-        e->algorithm = (index & 1) + 5;
-        do_ai(index);
+        e->algorithm = (i & 1) + 5;
+        do_ai(i);
         return;
     }
     if (e->algorithm != e->prev_ai) {
-        format_brain(index);
+        format_brain(i);
     }
     if (e->dead_end > 0) {
         e->dead_end -= vb_elapsed;
@@ -1964,13 +1964,13 @@ void move_logic00(int index)
         }
         faceang = ang;
         {
-            i = 0;
+            offidx = 0;
             do {
                 f32 d;
                 if (e->route > 0) {
-                    ang = ang + angoff00[i];
+                    ang = ang + angoff00[offidx];
                 } else {
-                    ang = ang - angoff00[i];
+                    ang = ang - angoff00[offidx];
                 }
                 ang = enemy_normalized_heading(ang);
                 dest[0] = e->objgrp.worldmat[3][0];
@@ -1984,15 +1984,15 @@ void move_logic00(int index)
                 if ((!(fabsf_(e->ang - e->angbak) > 0.034906585044444445)
                      || !(fabsf_(ang - e->angbak) <= 0.034906585044444445))
                     && !(fabsf_(d) >= 3.106686068955556)
-                    && move_blocked(dest, index) != 0) {
+                    && move_blocked(dest, i) != 0) {
                     break;
                 }
-                i++;
-            } while (i < 9);
-            if (i >= 9) {
+                offidx++;
+            } while (offidx < 9);
+            if (offidx >= 9) {
                 ang = faceang;
             } else {
-                e->collided = i;
+                e->collided = offidx;
             }
             e->angbak = e->ang;
             e->ang = ang;
@@ -2000,14 +2000,14 @@ void move_logic00(int index)
     }
     set_enemy_trans(e, 1.0f, e->ang);
     e->pyr[1] = turn_enemy_ang(e, e->ang);
-    do_enemy_move(index);
+    do_enemy_move(i);
 }
 
 /* move_logic01 @0x80046F24 (algorithm 1). Bomber flee / recognized gates,
  * then face the closest player (or its dropped mikey) only once
  * operation_count reaches operation_speed; dead_end counts down only in area
  * 2; re-arms the move when the heading is pi/30 or more off anghit. */
-void move_logic01(s32 index)
+void move_logic01(s32 i)
 {
     s32 stuck;
     u8* base = (u8*)mbdesc;
@@ -2020,7 +2020,7 @@ void move_logic01(s32 index)
     f32 a;
     u8 unused[24];
 
-    row01 = base + index * 916;
+    row01 = base + i * 916;
     dead0 = ((Enemy *)(row01 + ENEMY_POOL_OFF))->dead_end;
     e0 = row01 + 3608;
     e = (Enemy*)e0;
@@ -2038,7 +2038,7 @@ void move_logic01(s32 index)
             flee = 0;
         } else if (((Enemy *)(other + ENEMY_POOL_OFF))->actual_dist > ((Enemy *)e0)->sight) {
             flee = 0;
-        } else if (index == it || ((Enemy *)e0)->birth_style != 0 || dead0 > 0) {
+        } else if (i == it || ((Enemy *)e0)->birth_style != 0 || dead0 > 0) {
             goto flee_zero01;
         } else {
             f32 dx = ((Enemy *)(other + ENEMY_POOL_OFF))->objgrp.worldmat[3][0] - ((Enemy *)e0)->objgrp.worldmat[3][0];
@@ -2054,16 +2054,16 @@ void move_logic01(s32 index)
     }
     if (flee != 0) {
         e->algorithm = 24;
-        do_ai(index);
+        do_ai(i);
         return;
     }
     if (e->recognized == 0 || e->closest < 0) {
-        e->algorithm = (index & 1) + 5;
-        do_ai(index);
+        e->algorithm = (i & 1) + 5;
+        do_ai(i);
         return;
     }
     if (e->algorithm != e->prev_ai) {
-        format_brain(index);
+        format_brain(i);
     }
     if (e->closest < 0 || e->operation_count < e->operation_speed) {
         a = e->ang;
@@ -2085,7 +2085,7 @@ void move_logic01(s32 index)
         set_enemy_trans(e, 1.0f, e->ang);
     }
     e->pyr[1] = turn_enemy_ang(e, e->ang);
-    do_enemy_move(index);
+    do_enemy_move(i);
     if (stuck == 0 && e->dead_end > 0) {
         e->anghit = e->ang;
     }
@@ -2094,24 +2094,24 @@ void move_logic01(s32 index)
  * (algorithm 24); switch to algorithm 0 within 8 of the closest player;
  * otherwise turn +pi/4 each time dead_end runs out, switching to algorithm 4
  * every fourth turn; face a player it touched (coll_pnum). */
-void move_logic02(int index)
+void move_logic02(int i)
 {
     Enemy* e;
     s32 it;
 
-    e = &enemies[index];
-    if (FoundSuicideBomber(index) != 0) {
+    e = &enemies[i];
+    if (FoundSuicideBomber(i) != 0) {
         e->algorithm = 24;
-        do_ai(index);
+        do_ai(i);
         return;
     }
     if (e->closest >= 0 && e->close_dist <= 8.0) {
         e->algorithm = 0;
-        do_ai(index);
+        do_ai(i);
         return;
     }
     if (e->algorithm != e->prev_ai) {
-        format_brain(index);
+        format_brain(i);
     }
     if (e->dead_end > 0) {
         if ((e->dead_end -= vb_elapsed) <= 0) {
@@ -2138,7 +2138,7 @@ void move_logic02(int index)
     }
     set_enemy_trans(e, 1.0f, e->ang);
     e->pyr[1] = turn_enemy_ang(e, e->ang);
-    do_enemy_move(index);
+    do_enemy_move(i);
 }
 
 /* move_logic03 @0x800473E8 (algorithm 3). Recognized: switch to algorithm 0.
@@ -2211,23 +2211,23 @@ void move_logic03(s32 index)
 
 /* move_logic04 @0x800475FC (algorithm 4): move_logic02 turning -pi/4 and
  * switching to algorithm 2. */
-void move_logic04(int index)
+void move_logic04(int i)
 {
     Enemy* e;
 
-    e = &enemies[index];
-    if (FoundSuicideBomber(index) != 0) {
+    e = &enemies[i];
+    if (FoundSuicideBomber(i) != 0) {
         e->algorithm = 24;
-        do_ai(index);
+        do_ai(i);
         return;
     }
     if (e->closest >= 0 && e->close_dist <= 8.0) {
         e->algorithm = 0;
-        do_ai(index);
+        do_ai(i);
         return;
     }
     if (e->algorithm != e->prev_ai) {
-        format_brain(index);
+        format_brain(i);
     }
     if (e->dead_end > 0) {
         if ((e->dead_end -= vb_elapsed) <= 0) {
@@ -2254,7 +2254,7 @@ void move_logic04(int index)
     }
     set_enemy_trans(e, 1.0f, e->ang);
     e->pyr[1] = turn_enemy_ang(e, e->ang);
-    do_enemy_move(index);
+    do_enemy_move(i);
 }
 
 /* move_logic05 (algorithm 5; unrecognized enemies of many algorithms fall
@@ -2265,7 +2265,7 @@ void move_logic04(int index)
  * dead_end = 20. */
 /* needs #pragma opt_propagation off: without it move_logic05 folds the enemies+3608 offset into each access (lwz 3608 / lfs 4176 then addi) instead of forming e with lwzu 3608(r31) ; no pragma-free source found */
 #pragma opt_propagation off
-void move_logic05(int index)
+void move_logic05(int i)
 {
     Enemy* e;
     Enemy* e0;
@@ -2278,7 +2278,7 @@ void move_logic05(int index)
     f32 probeEnd[3];
     u8 _pad05[56];
 
-    e0 = &enemies[index];
+    e0 = &enemies[i];
     e = e0;
     dist = e->rad;
     speed = FWRDVAL[e->type];
@@ -2289,7 +2289,7 @@ void move_logic05(int index)
             flee = 0;
         } else if (enemies[it].actual_dist > e->sight) {
             flee = 0;
-        } else if (index == it || e->birth_style != 0 || e->dead_end > 0) {
+        } else if (i == it || e->birth_style != 0 || e->dead_end > 0) {
             goto flee_zero05;
         } else {
             f32 dx = enemies[it].objgrp.worldmat[3][0] - e0->objgrp.worldmat[3][0];
@@ -2305,11 +2305,11 @@ void move_logic05(int index)
     }
     if (flee != 0) {
         e->algorithm = 24;
-        do_ai(index);
+        do_ai(i);
         return;
     }
     if (e->algorithm != e->prev_ai) {
-        format_brain(index);
+        format_brain(i);
     }
     if (e->dead_end > 0) {
         if ((e->dead_end -= vb_elapsed) <= 0) {
@@ -2358,7 +2358,7 @@ void move_logic05(int index)
         probe2[2] = probe[2];
         probe2[0] += speed * sin(e->ang);
         probe2[2] += speed * cos(e->ang);
-        if (move_blocked(probe2, index) == 0) {
+        if (move_blocked(probe2, i) == 0) {
             e->ang = e->ang - 1.570796327;
             {
                 f64 a = e->ang;
@@ -2376,7 +2376,7 @@ void move_logic05(int index)
     }
     set_enemy_trans(e, 1.0f, e->ang);
     e->pyr[1] = turn_enemy_ang(e, e->ang);
-    do_enemy_move(index);
+    do_enemy_move(i);
 }
 #pragma opt_propagation reset
 
@@ -2384,7 +2384,7 @@ void move_logic05(int index)
  * of -pi/2. */
 /* needs #pragma opt_propagation off: without it move_logic06 folds the enemies+3608 offset into each access instead of forming e with lwzu, and grows its frame from 128 to 136 bytes ; no pragma-free source found */
 #pragma opt_propagation off
-void move_logic06(int index)
+void move_logic06(int i)
 {
     Enemy* e;
     Enemy* e0;
@@ -2398,7 +2398,7 @@ void move_logic06(int index)
     f32 probeEnd[3];
     u8 _pad06[56];
 
-    e0 = &enemies[index];
+    e0 = &enemies[i];
     type = e0->type;
     e = e0;
     dist = e->rad;
@@ -2410,7 +2410,7 @@ void move_logic06(int index)
             flee = 0;
         } else if (enemies[it].actual_dist > e->sight) {
             flee = 0;
-        } else if (index == it || e->birth_style != 0 || e->dead_end > 0) {
+        } else if (i == it || e->birth_style != 0 || e->dead_end > 0) {
             goto flee_zero06;
         } else {
             f32 dx = enemies[it].objgrp.worldmat[3][0] - e0->objgrp.worldmat[3][0];
@@ -2426,11 +2426,11 @@ void move_logic06(int index)
     }
     if (flee != 0) {
         e->algorithm = 24;
-        do_ai(index);
+        do_ai(i);
         return;
     }
     if (e->algorithm != e->prev_ai) {
-        format_brain(index);
+        format_brain(i);
     }
     if (e->dead_end > 0) {
         if ((e->dead_end -= vb_elapsed) <= 0) {
@@ -2479,7 +2479,7 @@ void move_logic06(int index)
         probe2[2] = probe[2];
         probe2[0] += speed * sin(e->ang);
         probe2[2] += speed * cos(e->ang);
-        if (move_blocked(probe2, index) == 0) {
+        if (move_blocked(probe2, i) == 0) {
             e->ang += 1.570796327;
             {
                 f64 a = e->ang;
@@ -2497,7 +2497,7 @@ void move_logic06(int index)
     }
     set_enemy_trans(e, 1.0f, e->ang);
     e->pyr[1] = turn_enemy_ang(e, e->ang);
-    do_enemy_move(index);
+    do_enemy_move(i);
 }
 #pragma opt_propagation reset
 
@@ -2596,10 +2596,10 @@ void move_logic07(int index)
 }
 
 /* Xbox ENEMY.OBJ has get_chest_ang and is_chest; inlined into move_logic08. */
-static inline f32 get_chest_ang(Enemy* e)
+static inline f32 get_chest_ang(Enemy* e_ptr)
 {
-    return get_yaw(Items[e->guard_closest].objgrp.worldmat[3],
-                   e->objgrp.worldmat[3]);
+    return get_yaw(Items[e_ptr->guard_closest].objgrp.worldmat[3],
+                   e_ptr->objgrp.worldmat[3]);
 }
 
 static inline int is_chest(Item* ip)
@@ -2619,7 +2619,7 @@ static inline int is_chest(Item* ip)
  * angoff08. */
 /* needs #pragma opt_propagation off: without it move_logic08 grows its frame from 112 to 128 bytes, keeps e in r30 instead of r6, and recomputes the player pointer from e->628 for each position access ; no pragma-free source found */
 #pragma opt_propagation off
-void move_logic08(int index)
+void move_logic08(int i)
 {
     Enemy* e;
     Enemy* e0;
@@ -2636,7 +2636,7 @@ void move_logic08(int index)
     f32 d2;
     u8 unusedB[16];
 
-    e0 = &enemies[index];
+    e0 = &enemies[i];
     type = e0->type;
     e = e0;
     speed = FWRDVAL[type];
@@ -2647,7 +2647,7 @@ void move_logic08(int index)
             flee = 0;
         } else if (enemies[it].actual_dist > e0->sight) {
             flee = 0;
-        } else if (index == it || e0->birth_style != 0 || e0->dead_end > 0) {
+        } else if (i == it || e0->birth_style != 0 || e0->dead_end > 0) {
             goto flee_zero08;
         } else {
             f32 dx = enemies[it].objgrp.worldmat[3][0] - e0->objgrp.worldmat[3][0];
@@ -2663,18 +2663,18 @@ void move_logic08(int index)
     }
     if (flee != 0) {
         e->algorithm = 24;
-        do_ai(index);
+        do_ai(i);
         return;
     }
     if (e->recognized == 0 || e->closest < 0) {
-        e->algorithm = (index & 1) + 5;
-        do_ai(index);
+        e->algorithm = (i & 1) + 5;
+        do_ai(i);
         return;
     }
     if (e->algorithm != e->prev_ai) {
-        format_brain(index);
+        format_brain(i);
     }
-    find_closest_chest(index);
+    find_closest_chest(i);
     if (e->guard_closest >= 0) {
         faceang = get_chest_ang(e);
     } else {
@@ -2739,7 +2739,7 @@ void move_logic08(int index)
         if ((d1 > 0.034906585044444445
              && ((d2 = cand - e->angbak), (*(u32*)&d2 &= 0x7FFFFFFF),
                  d2 <= 0.034906585044444445))
-            || move_blocked(probe, index) == 0) {
+            || move_blocked(probe, i) == 0) {
             found = 1;
             e->stuck_count++;
         } else {
@@ -2760,14 +2760,14 @@ void move_logic08(int index)
     if (found == 0 || cand == faceang) {
         e->pyr[1] = turn_enemy_ang(e, cand);
     }
-    do_enemy_move(index);
+    do_enemy_move(i);
 }
 #pragma opt_propagation reset
 
 /* Xbox ENEMY.OBJ has set_turn_to_ms; inlined into move_logic10. Like
  * set_turn_dir, but toward milestone plr_ms: -1 if turning -pi/6 gets nearer
  * than +pi/6, else 1. */
-static inline int set_turn_to_ms(Enemy* e)
+static inline int set_turn_to_ms(Enemy* e_ptr)
 {
     f32 mpos[3];
     f32 trans[3];
@@ -2775,10 +2775,10 @@ static inline int set_turn_to_ms(Enemy* e)
     f32 dtrans[3];
     f32 angle;
 
-    GetMilestonePos(e->plr_ms, mpos);
-    dtrans[0] = e->objgrp.worldmat[3][0] - mpos[0];
-    dtrans[2] = e->objgrp.worldmat[3][2] - mpos[2];
-    angle = 0.5235987756666667 + e->pyr[1];
+    GetMilestonePos(e_ptr->plr_ms, mpos);
+    dtrans[0] = e_ptr->objgrp.worldmat[3][0] - mpos[0];
+    dtrans[2] = e_ptr->objgrp.worldmat[3][2] - mpos[2];
+    angle = 0.5235987756666667 + e_ptr->pyr[1];
     angle = angle > 3.141592654 ? angle - 6.283185308 :
         (angle <= -3.141592654 ? 6.283185308 + angle : angle);
     trans[0] = sin(angle);
@@ -2786,7 +2786,7 @@ static inline int set_turn_to_ms(Enemy* e)
     trans[0] += dtrans[0];
     trans[2] += dtrans[2];
     len_r = fqdist(trans[0], trans[2]);
-    angle = e->pyr[1] - 0.5235987756666667;
+    angle = e_ptr->pyr[1] - 0.5235987756666667;
     angle = angle > 3.141592654 ? angle - 6.283185308 :
         (angle <= -3.141592654 ? 6.283185308 + angle : angle);
     trans[0] = sin(angle);
@@ -2813,12 +2813,12 @@ static inline void face_player(Enemy* e)
     faceang = get_face_ang(e, 1);
 }
 
-static inline int logic10_attacking(int index)
+static inline int logic10_attacking(int i)
 {
-    Enemy* e = &enemies[index];
+    Enemy* e = &enemies[i];
     if (e->coll_pnum >= 0) {
         if (e->algorithm != e->prev_ai) {
-            format_brain(index);
+            format_brain(i);
         }
         e->ang = get_face_ang(e, 1);
         e->dead_end = 0;
@@ -2827,7 +2827,7 @@ static inline int logic10_attacking(int index)
             f32 angle = e->ang;
             e->pyr[1] = turn_enemy_ang(e, angle);
         }
-        do_enemy_move(index);
+        do_enemy_move(i);
         return -1;
     }
     return 0;
@@ -2838,9 +2838,9 @@ static inline int logic10_attacking(int index)
  * 1085 instructions, 392-byte frame (f25-f31 via _savefpr_25, r27-r31 stmw);
  * the code forms enemy addresses from the .bss base and keeps the .data base
  * in r31. */
-void move_logic10(int index)
+void move_logic10(int i)
 {
-    Enemy* e = &enemies[index];
+    Enemy* e = &enemies[i];
     f32 speed;
     f32 probe[3];
     f32 cand;
@@ -2848,24 +2848,24 @@ void move_logic10(int index)
     s32 found = 0;
 
     speed = FWRDVAL[e->type];
-    if (FoundSuicideBomber(index) != 0) {
+    if (FoundSuicideBomber(i) != 0) {
         e->algorithm = 24;
-        do_ai(index);
+        do_ai(i);
         return;
     }
     if (e->recognized == 0 || e->closest < 0) {
-        e->algorithm = (index & 1) + 5;
-        do_ai(index);
+        e->algorithm = (i & 1) + 5;
+        do_ai(i);
         return;
     }
     update_enemy_milestone(e);
     switch (e->mode1) {
     case 0: {
-        if (logic10_attacking(index) != 0) {
+        if (logic10_attacking(i) != 0) {
             return;
         }
         if (e->algorithm != e->prev_ai) {
-            format_brain(index);
+            format_brain(i);
         }
         if (e->collided >= 5) {
             e->stuck_count = 0;
@@ -2918,7 +2918,7 @@ void move_logic10(int index)
 
                 if ((fabsf_(e->ang - e->angbak) > 0.034906585044444445
                      && fabsf_(cand - e->angbak) <= 0.034906585044444445)
-                    || move_blocked(probe, index) == 0) {
+                    || move_blocked(probe, i) == 0) {
                     found = 1;
                     e->stuck_count++;
                 } else {
@@ -2940,15 +2940,15 @@ void move_logic10(int index)
         if (found == 0 || cand == faceang) {
             e->pyr[1] = turn_enemy_ang(e, cand);
         }
-        do_enemy_move(index);
+        do_enemy_move(i);
         break;
     }
     case 1: {
-        if (logic10_attacking(index) != 0) {
+        if (logic10_attacking(i) != 0) {
             return;
         }
         if (e->algorithm != e->prev_ai) {
-            format_brain(index);
+            format_brain(i);
         }
         {
             s32 ms = e->plr_ms;
@@ -3035,7 +3035,7 @@ void move_logic10(int index)
 
                 if ((fabsf_(e->ang - e->angbak) > 0.034906585044444445
                      && fabsf_(cand - e->angbak) <= 0.034906585044444445)
-                    || move_blocked(probe, index) == 0) {
+                    || move_blocked(probe, i) == 0) {
                     found = 1;
                     e->stuck_count++;
                 } else {
@@ -3057,12 +3057,12 @@ void move_logic10(int index)
         if (found == 0 || cand == faceang) {
             e->pyr[1] = turn_enemy_ang(e, cand);
         }
-        do_enemy_move(index);
+        do_enemy_move(i);
         break;
     }
     default: {
         if (e->algorithm != e->prev_ai) {
-            format_brain(index);
+            format_brain(i);
         }
         if (e->plr_ms >= 0) {
             if (e->stuck_count < 5) {
@@ -3143,7 +3143,7 @@ void move_logic10(int index)
             {
                 if ((fabsf_(e->ang - e->angbak) > 0.034906585044444445
                      && fabsf_(cand - e->angbak) <= 0.034906585044444445)
-                    || move_blocked(probe, index) == 0) {
+                    || move_blocked(probe, i) == 0) {
                     found = 1;
                     e->stuck_count++;
                 } else {
@@ -3165,7 +3165,7 @@ void move_logic10(int index)
         if (found == 0 || cand == faceang) {
             e->pyr[1] = turn_enemy_ang(e, cand);
         }
-        do_enemy_move(index);
+        do_enemy_move(i);
         break;
     }
     }
@@ -3174,27 +3174,27 @@ void move_logic10(int index)
  * mode1 >= 2 or without a generator. Faces the closest player. Mode 0: OR
  * flag1 into the generator's flags and snap to dest; mode 1: when those flags
  * reach 7, clear dest and go to mode 2. */
-void move_logic12(int index)
+void move_logic12(int i)
 {
-    Enemy* e = &enemies[index];
+    Enemy* e = &enemies[i];
     Item* gen = e->generator;
 
-    if (FoundSuicideBomber(index) != 0) {
+    if (FoundSuicideBomber(i) != 0) {
         e->algorithm = 24;
-        do_ai(index);
+        do_ai(i);
         return;
     }
     if (e->mode1 >= 2 || gen == 0) {
         e->algorithm = 0;
-        do_ai(index);
+        do_ai(i);
         return;
     }
     if (e->algorithm != e->prev_ai) {
-        format_brain(index);
+        format_brain(i);
     }
     e->ang = get_face_ang(e, 1);
     e->pyr[1] = turn_enemy_ang(e, e->ang);
-    do_enemy_move(index);
+    do_enemy_move(i);
     switch (e->mode1) {
     case 0:
         if (gen != 0) {
@@ -3224,42 +3224,42 @@ void move_logic12(int index)
  * links. Without a generator or prev_enemy: algorithm 7. Otherwise walks at
  * prev_enemy; after 180 ticks 15 or more away from it, sets the whole chain
  * ahead to algorithm 7, unlinks it and cuts loose. */
-void move_logic13(int index)
+void move_logic13(int i)
 {
     Enemy* e;
     struct Item* gen;
 
-    e = &enemies[index];
+    e = &enemies[i];
     /* read before the bomber test: reading it later changes the code */
     gen = e->generator;
-    if (FoundSuicideBomber(index) != 0) {
+    if (FoundSuicideBomber(i) != 0) {
         e->algorithm = 24;
-        do_ai(index);
+        do_ai(i);
         return;
     }
     if (e->recognized == 0 || e->closest < 0) {
-        e->algorithm = (index & 1) + 5;
-        do_ai(index);
+        e->algorithm = (i & 1) + 5;
+        do_ai(i);
         return;
     }
     if (AuxLevels & 0x10) {
-        if (index == e->prev_enemy) {
-            Errorf("E%02X==PREV", index);
+        if (i == e->prev_enemy) {
+            Errorf("E%02X==PREV", i);
         }
-        if (index == e->next_enemy) {
-            Errorf("E%02X==NEXT", index);
+        if (i == e->next_enemy) {
+            Errorf("E%02X==NEXT", i);
         }
         if (e->prev_enemy >= 0 && e->prev_enemy == e->next_enemy) {
-            Errorf("E%02X: prev==next (%02X)", index, e->prev_enemy);
+            Errorf("E%02X: prev==next (%02X)", i, e->prev_enemy);
         }
     }
     if (gen == 0 || e->prev_enemy < 0) {
         e->algorithm = 7;
-        do_ai(index);
+        do_ai(i);
         return;
     }
     if (e->algorithm != e->prev_ai) {
-        format_brain(index);
+        format_brain(i);
     }
     {
         Enemy* prev;
@@ -3270,7 +3270,7 @@ void move_logic13(int index)
         e->ang = get_yaw(prev->objgrp.worldmat[3], e->objgrp.worldmat[3]);
         set_enemy_trans(e, 1.0f, e->ang);
         e->pyr[1] = turn_enemy_ang(e, e->ang);
-        do_enemy_move(index);
+        do_enemy_move(i);
         delta[0] = prev->objgrp.worldmat[3][0] - e->objgrp.worldmat[3][0];
         delta[1] = prev->objgrp.worldmat[3][1] - e->objgrp.worldmat[3][1];
         delta[2] = prev->objgrp.worldmat[3][2] - e->objgrp.worldmat[3][2];
@@ -3301,31 +3301,31 @@ void move_logic13(int index)
  * ticks turns +/-pi/2 (flag1 sign); when dead-ended, or after 4 turns with the
  * heading more than pi/2 off the player, re-aims at the player
  * +/-(pi/4 + flag2*pi/12). */
-void move_logic14(int index)
+void move_logic14(int i)
 {
     Enemy* e;
     f32 face;
     f32 drift;
     f32 diff;
 
-    e = &enemies[index];
-    if (FoundSuicideBomber(index) != 0) {
+    e = &enemies[i];
+    if (FoundSuicideBomber(i) != 0) {
         e->algorithm = 24;
-        do_ai(index);
+        do_ai(i);
         return;
     }
     if (e->recognized == 0 || e->closest < 0) {
-        e->algorithm = (index & 1) + 5;
-        do_ai(index);
+        e->algorithm = (i & 1) + 5;
+        do_ai(i);
         return;
     }
     if (e->closest >= 0 && e->close_dist <= 8.0) {
         e->algorithm = 0;
-        do_ai(index);
+        do_ai(i);
         return;
     }
     if (e->algorithm != e->prev_ai) {
-        format_brain(index);
+        format_brain(i);
     }
     face = get_face_ang(e, 1);
     faceang = face;
@@ -3350,7 +3350,7 @@ void move_logic14(int index)
     }
     e->pyr[1] = turn_enemy_ang(e, e->ang);
     set_enemy_trans(e, 1.0f, e->ang);
-    do_enemy_move(index);
+    do_enemy_move(i);
     diff = faceang - e->ang;
     {
         f64 d;
@@ -3574,10 +3574,10 @@ void move_logic16(int index)
  * (offset_step5 ramp of up to 16 steps while dead-ended); do_enemies records
  * it as SuicideBomberIndex. After 240 ticks or on touching a player it clears
  * SuicideBomberIndex and deals itself 999 damage. */
-void move_logic18(s32 index)
+void move_logic18(s32 i)
 {
     s32 stuck;
-    Enemy* e = &enemies[index];
+    Enemy* e = &enemies[i];
     f32 leapspeed = 0.0f;
     s32 dend = e->dead_end;
     f32 a;
@@ -3588,7 +3588,7 @@ void move_logic18(s32 index)
         stuck = 0;
     }
     if (e->algorithm != e->prev_ai) {
-        format_brain(index);
+        format_brain(i);
     }
     if (e->closest >= 0) {
         if (gPlayers[e->closest].mikey_dropped_flag > 2) {
@@ -3624,8 +3624,8 @@ void move_logic18(s32 index)
     case 2:
         e->flag2 += vb_elapsed;
     if (e->recognized == 0 || e->closest < 0) {
-        e->algorithm = (index & 1) + 5;
-        do_ai(index);
+        e->algorithm = (i & 1) + 5;
+        do_ai(i);
         return;
     }
     if (e->area == 2 && e->dead_end > 0) {
@@ -3649,7 +3649,7 @@ void move_logic18(s32 index)
     }
 move:
     e->pyr[1] = turn_enemy_ang(e, e->ang);
-    do_enemy_move(index);
+    do_enemy_move(i);
     if (e->moved != 0) {
         e->dead_end = 0;
     }
@@ -3667,9 +3667,9 @@ move:
  * the closest player, walks (action 3) for 30..119 ticks at a time; walk
  * sounds at frames 10 and 25, AudioGolemSwing at frame 2 of actions
  * 12/14/16. */
-void move_logic19(s32 index)
+void move_logic19(s32 i)
 {
-    Enemy* e = &enemies[index];
+    Enemy* e = &enemies[i];
     animinfo* ai = &e->atree.animinfo;
     s32 mode;
     f32 a;
@@ -3685,12 +3685,12 @@ void move_logic19(s32 index)
     }
     ai->active = 1;
     if (e->recognized == 0 || e->closest < 0) {
-        e->algorithm = (index & 1) + 5;
-        do_ai(index);
+        e->algorithm = (i & 1) + 5;
+        do_ai(i);
         return;
     }
     if (e->algorithm != e->prev_ai) {
-        format_brain(index);
+        format_brain(i);
     }
     if (e->closest >= 0) {
         if (gPlayers[e->closest].mikey_dropped_flag > 2) {
@@ -3735,7 +3735,7 @@ void move_logic19(s32 index)
     }
 move:
     e->pyr[1] = turn_enemy_ang(e, e->ang);
-    do_enemy_move(index);
+    do_enemy_move(i);
     if (e->action == 3) {
         if (e->dead_end > 0 && e->counter1 > 1) {
             e->counter1 = 1;
@@ -3756,9 +3756,9 @@ move:
  * player (pi + its bearing), with angoff20 and the same 10-frame stuck limit. */
 /* needs #pragma opt_propagation off: without it move_logic20 grows its frame from 88 to 104 bytes and computes the wrapped heading in f0/f1 with an extra fmr instead of f2 ; no pragma-free source found */
 #pragma opt_propagation off
-void move_logic20(s32 index)
+void move_logic20(s32 i)
 {
-    Enemy* e = &enemies[index];
+    Enemy* e = &enemies[i];
     s32 found = 0;
     f32 speed = FWRDVAL[e->type];
     f32 cand;
@@ -3770,12 +3770,12 @@ void move_logic20(s32 index)
     u8 unusedB[16];
 
     if (e->recognized == 0 || e->closest < 0) {
-        e->algorithm = (index & 1) + 5;
-        do_ai(index);
+        e->algorithm = (i & 1) + 5;
+        do_ai(i);
         return;
     }
     if (e->algorithm != e->prev_ai) {
-        format_brain(index);
+        format_brain(i);
     }
     faceang = get_face_ang(e, 1);
     if (e->dead_end > 0) {
@@ -3828,7 +3828,7 @@ void move_logic20(s32 index)
         if ((d1 > 0.034906585044444445
              && ((d2 = cand - e->angbak), (*(u32*)&d2 &= 0x7FFFFFFF),
                  d2 <= 0.034906585044444445))
-            || move_blocked(probe, index) == 0) {
+            || move_blocked(probe, i) == 0) {
             found = 1;
             e->stuck_count++;
         } else {
@@ -3866,17 +3866,17 @@ void move_logic20(s32 index)
     }
     e->pyr[1] = turn_enemy_ang(e, cand);
 skip20:
-    do_enemy_move(index);
+    do_enemy_move(i);
 }
 #pragma opt_propagation reset
 
 /* move_logic21 @0x8004B5AC (algorithm 21). Recognized gate; runs from the
  * closest player at 2.0 speed (pi + its bearing, plus an offset_step5 ramp of
  * up to 8 steps while dead-ended). */
-void move_logic21(int index)
+void move_logic21(int i)
 {
     s32 stuck;
-    Enemy* e = &enemies[index];
+    Enemy* e = &enemies[i];
     f32 spd = 0.0f;
     s32 c;
 
@@ -3886,12 +3886,12 @@ void move_logic21(int index)
         stuck = 0;
     }
     if (e->recognized == 0 || e->closest < 0) {
-        e->algorithm = (index & 1) + 5;
-        do_ai(index);
+        e->algorithm = (i & 1) + 5;
+        do_ai(i);
         return;
     }
     if (e->algorithm != e->prev_ai) {
-        format_brain(index);
+        format_brain(i);
     }
     if (e->dead_end > 0 && (c = e->counter1) < 8) {
         e->counter1 = c + 1;
@@ -3911,7 +3911,7 @@ void move_logic21(int index)
     }
     set_enemy_trans(e, 2.0f, e->ang);
     e->pyr[1] = turn_enemy_ang(e, e->ang);
-    do_enemy_move(index);
+    do_enemy_move(i);
     if (e->moved != 0) {
         e->dead_end = 0;
     }
@@ -3987,7 +3987,7 @@ static inline f32 m22_target_angle(Enemy* e) {
  * Mode 0 picks the nearest milestone; each node reached (within 1.5) asks
  * find_next_milestone for the next; when it returns the same node, mode -1:
  * face the closest player and stop moving. */
-void move_logic22(int index)
+void move_logic22(int i)
 {
     u8* row22;
     u8* base = (u8*)mbdesc;
@@ -3997,7 +3997,7 @@ void move_logic22(int index)
     s32 flee;
     f32 unused[6];
 
-    e0 = (row22 = base + index * 916) + 3608;
+    e0 = (row22 = base + i * 916) + 3608;
     e = (Enemy*)(u8*)e0;
     if (it < 0) {
         flee = 0;
@@ -4007,7 +4007,7 @@ void move_logic22(int index)
             flee = 0;
         } else if (((Enemy *)(other + ENEMY_POOL_OFF))->actual_dist > ((Enemy *)e0)->sight) {
             flee = 0;
-        } else if (index == it || ((Enemy *)e0)->birth_style != 0 || ((Enemy *)e0)->dead_end > 0) {
+        } else if (i == it || ((Enemy *)e0)->birth_style != 0 || ((Enemy *)e0)->dead_end > 0) {
             goto flee_zero22;
         } else {
             /* FoundSuicideBomber's distance test, written out here */
@@ -4025,16 +4025,16 @@ void move_logic22(int index)
     }
     if (flee != 0) {
         e->algorithm = 24;
-        do_ai(index);
+        do_ai(i);
         return;
     }
     if (e->recognized == 0 || e->closest < 0) {
-        e->algorithm = (index & 1) + 5;
-        do_ai(index);
+        e->algorithm = (i & 1) + 5;
+        do_ai(i);
         return;
     }
     if (e->algorithm != e->prev_ai) {
-        format_brain(index);
+        format_brain(i);
     }
     switch (e->mode1) {
     case 0:
@@ -4061,19 +4061,19 @@ void move_logic22(int index)
         set_enemy_trans(e, 1.0f, e->ang);
     }
     e->pyr[1] = turn_enemy_ang(e, e->ang);
-    do_enemy_move(index);
+    do_enemy_move(i);
 }
 
 /* move_logic23 @0x8004BB14 (algorithms 17 and 23). Faces the closest player
  * (or its dropped mikey); when it is visible, in sight and within 10 in
  * height, requests action 24 (E_THROW) once the flag2 cooldown is over. */
-void move_logic23(s32 index)
+void move_logic23(s32 i)
 {
-    Enemy* e = &enemies[index];
+    Enemy* e = &enemies[i];
     f32 a;
 
     if (e->algorithm != e->prev_ai) {
-        format_brain(index);
+        format_brain(i);
     }
     if (e->closest >= 0) {
         if (gPlayers[e->closest].mikey_dropped_flag > 2) {
@@ -4099,16 +4099,16 @@ void move_logic23(s32 index)
         }
     }
     e->pyr[1] = turn_enemy_ang(e, e->ang);
-    do_enemy_move(index);
+    do_enemy_move(i);
 }
 
 /* move_logic24 @0x8004BC5C (algorithm 24: the flee the other algorithms
  * switch to). Runs from the suicide bomber at 2.0 speed (pi + its bearing,
  * plus an offset_step5 ramp of up to 8 steps while dead-ended). */
-void move_logic24(s32 index)
+void move_logic24(s32 i)
 {
     s32 stuck;
-    Enemy* e = &enemies[index];
+    Enemy* e = &enemies[i];
     f32 spd = 0.0f;
     s32 c;
 
@@ -4118,7 +4118,7 @@ void move_logic24(s32 index)
         stuck = 0;
     }
     if (e->algorithm != e->prev_ai) {
-        format_brain(index);
+        format_brain(i);
     }
     if (e->dead_end > 0 && (c = e->counter1) < 8) {
         e->counter1 = c + 1;
@@ -4141,7 +4141,7 @@ void move_logic24(s32 index)
     }
     set_enemy_trans(e, 2.0f, e->ang);
     e->pyr[1] = turn_enemy_ang(e, e->ang);
-    do_enemy_move(index);
+    do_enemy_move(i);
     if (e->moved != 0) {
         e->dead_end = 0;
     }
@@ -4155,18 +4155,18 @@ void move_logic24(s32 index)
  * closest player; otherwise faces it and, when visible, in sight and within
  * 10 in height, attacks after the flag2 cooldown: action 16 (E_ATTACK_PWR) at
  * org_lvl 3+, else alternating 12/14. */
-void move_logic28(int index)
+void move_logic28(int i)
 {
-    Enemy* e = &enemies[index];
+    Enemy* e = &enemies[i];
     f32 a;
 
     if (e->closest >= 0 && e->actual_dist <= 6.0) {
         e->algorithm = 7;
-        do_ai(index);
+        do_ai(i);
         return;
     }
     if (e->algorithm != e->prev_ai) {
-        format_brain(index);
+        format_brain(i);
     }
     a = get_face_ang(e, 1);
     e->ang = a;
@@ -4190,7 +4190,7 @@ void move_logic28(int index)
         }
     }
     e->pyr[1] = turn_enemy_ang(e, e->ang);
-    do_enemy_move(index);
+    do_enemy_move(i);
 }
 
 /* move_logic29 @0x8004BF9C (algorithm 29). Bomber flee; algorithm 7 within 6.
@@ -4298,9 +4298,9 @@ void move_logic29(int index)
  * algorithm 7 within 6. A random timer scaled by the level's ene_mrate arms
  * dead_end for 20..29 ticks, during which a visible enemy attacks (16 at
  * org_lvl 2+, else 12); then moves as move_logic00. */
-void move_logic30(s32 index)
+void move_logic30(s32 i)
 {
-    Enemy* e = &enemies[index];
+    Enemy* e = &enemies[i];
     s32 it = SuicideBomberIndex;
     s32 flee;
     u8 unused[24];
@@ -4312,7 +4312,7 @@ void move_logic30(s32 index)
             flee = 0;
         } else if (enemies[it].actual_dist > e->sight) {
             flee = 0;
-        } else if (index == it || e->birth_style != 0 || e->dead_end > 0) {
+        } else if (i == it || e->birth_style != 0 || e->dead_end > 0) {
             goto flee_zero30;
         } else {
             f32 dx = enemies[it].objgrp.worldmat[3][0] - e->objgrp.worldmat[3][0];
@@ -4328,21 +4328,21 @@ void move_logic30(s32 index)
     }
     if (flee != 0) {
         e->algorithm = 24;
-        do_ai(index);
+        do_ai(i);
         return;
     }
     if (e->recognized == 0 || e->closest < 0) {
-        e->algorithm = (index & 1) + 5;
-        do_ai(index);
+        e->algorithm = (i & 1) + 5;
+        do_ai(i);
         return;
     }
     if (e->closest >= 0 && e->actual_dist <= 6.0) {
         e->algorithm = 7;
-        do_ai(index);
+        do_ai(i);
         return;
     }
     if (e->algorithm != e->prev_ai) {
-        format_brain(index);
+        format_brain(i);
     }
     if (e->dead_end <= 0 && (e->counter1 -= vb_elapsed) <= 0) {
         s32 n = (s32)(90.0 * gCurLevel->ene_mrate);
@@ -4365,7 +4365,7 @@ void move_logic30(s32 index)
         }
     }
     e->algorithm = 0;
-    move_logic00(index);
+    move_logic00(i);
     e->algorithm = 30;
 }
 
@@ -4373,23 +4373,23 @@ void move_logic30(s32 index)
  * xspd/zspd). Inlined into move_logic31. Named after Xbox ENEMY.OBJ's static
  * xlate31 (translate for move_logic31), the only xlate in that list; the
  * name is matched by purpose, not by a compared body. */
-static inline void xlate31(Enemy* e, f32 k)
+static inline void xlate31(Enemy* e_ptr, f32 spd)
 {
-    f32 ang = e->ang;
-    f32 spd;
+    f32 ang = e_ptr->ang;
+    f32 fwrd;
     f32 vx;
     f32 vz;
 
-    if (e->prev_dir != ang) {
-        e->xspd = sin(ang);
-        e->zspd = cos(ang);
-        e->prev_dir = ang;
+    if (e_ptr->prev_dir != ang) {
+        e_ptr->xspd = sin(ang);
+        e_ptr->zspd = cos(ang);
+        e_ptr->prev_dir = ang;
     }
-    spd = FWRDVAL[e->type];
-    vx = k * (e->xspd * spd);
-    vz = k * (e->zspd * spd);
-    e->trans[0] += vx;
-    e->trans[2] += vz;
+    fwrd = FWRDVAL[e_ptr->type];
+    vx = spd * (e_ptr->xspd * fwrd);
+    vz = spd * (e_ptr->zspd * fwrd);
+    e_ptr->trans[0] += vx;
+    e_ptr->trans[2] += vz;
 }
 
 /* move_logic31 @0x8004C650 (algorithm 31). Faces the closest player; when
@@ -4487,7 +4487,7 @@ s32 move_blocked(f32* pos, s32 index)
 /* find_neighbor_milestone @0x8004C9DC: find milestone `ms` in right_path and
  * return the one `nth` slots before or after it: the one that exists if the
  * other is off the end, else the one nearer the world origin; -1 if absent. */
-s32 find_neighbor_milestone(s32 ms, s32 nth)
+s32 find_neighbor_milestone(s32 cur, s32 numtries)
 {
     s32 count = MaxRightPathIndex;
     s32 idx = 0;
@@ -4498,7 +4498,7 @@ s32 find_neighbor_milestone(s32 ms, s32 nth)
     f32 p2[3];
 
     for (i = 0; i < count; i++) {
-        if (ms == right_path[i]) {
+        if (cur == right_path[i]) {
             break;
         }
         idx++;
@@ -4506,11 +4506,11 @@ s32 find_neighbor_milestone(s32 ms, s32 nth)
     if (idx >= count) {
         return -1;
     }
-    lo = idx - nth;
+    lo = idx - numtries;
     if (lo < 0) {
-        return right_path[idx + nth];
+        return right_path[idx + numtries];
     }
-    hi = idx + nth;
+    hi = idx + numtries;
     if (hi > count - 1) {
         return right_path[lo];
     }
@@ -4619,41 +4619,41 @@ f32 turn_enemy_ang(Enemy* e, f32 want)
  * running, in action 22/23 or touching a player, add speed * FWRDVAL
  * along `angle` to trans (sin/cos cached in xspd/zspd). Not for the boss or in
  * action 1. */
-void set_enemy_trans(Enemy* enemy, f32 speed, f32 angle)
+void set_enemy_trans(Enemy* e_ptr, f32 spdmul, f32 dir)
 {
-    if (enemy->type != gBossType && enemy->action != 1) {
+    if (e_ptr->type != gBossType && e_ptr->action != 1) {
         s32 action;
 
-        if (speed >= 1.25) {
+        if (spdmul >= 1.25) {
             action = 4;
         } else {
             action = 3;
         }
-        RequestEnemyAction(enemy, action);
+        RequestEnemyAction(e_ptr, action);
 
-        if (enemy->action == 3 || enemy->action == 4 ||
-            (u32)(enemy->action - 22) <= 1 || enemy->coll_pnum >= 0) {
+        if (e_ptr->action == 3 || e_ptr->action == 4 ||
+            (u32)(e_ptr->action - 22) <= 1 || e_ptr->coll_pnum >= 0) {
             f32 typeSpeed;
             f32 dx;
             f32 dz;
 
-            if (enemy->prev_dir != angle) {
-                enemy->xspd = sin(angle);
-                enemy->zspd = cos(angle);
-                enemy->prev_dir = angle;
+            if (e_ptr->prev_dir != dir) {
+                e_ptr->xspd = sin(dir);
+                e_ptr->zspd = cos(dir);
+                e_ptr->prev_dir = dir;
             }
-            typeSpeed = FWRDVAL[enemy->type];
-            dx = speed * (enemy->xspd * typeSpeed);
-            dz = speed * (enemy->zspd * typeSpeed);
-            enemy->trans[0] += dx;
-            enemy->trans[2] += dz;
+            typeSpeed = FWRDVAL[e_ptr->type];
+            dx = spdmul * (e_ptr->xspd * typeSpeed);
+            dz = spdmul * (e_ptr->zspd * typeSpeed);
+            e_ptr->trans[0] += dx;
+            e_ptr->trans[2] += dz;
         }
     }
 }
 
 /* Pick the turn direction: which of the headings +/-pi/6 brings the enemy
  * nearer the closest player. */
-s32 set_turn_dir(Enemy* e)
+s32 set_turn_dir(Enemy* e_ptr)
 {
     Player* p;
     f32 dx;
@@ -4666,21 +4666,21 @@ s32 set_turn_dir(Enemy* e)
     f32 x2;
     f32 z2;
 
-    p = &gPlayers[e->closest];
+    p = &gPlayers[e_ptr->closest];
     /* While mikey_dropped_flag > 2 the bearing is taken from the dropped
      * mikey (mikey_objgrp.worldmat[3]) instead of pos. */
     if (p->mikey_dropped_flag > 2) {
-        dx = e->objgrp.worldmat[3][0] -
+        dx = e_ptr->objgrp.worldmat[3][0] -
              p->mikey_objgrp.worldmat[3][0];
-        dz = e->objgrp.worldmat[3][2] -
+        dz = e_ptr->objgrp.worldmat[3][2] -
              p->mikey_objgrp.worldmat[3][2];
     } else {
-        dx = e->objgrp.worldmat[3][0] -
+        dx = e_ptr->objgrp.worldmat[3][0] -
              p->pos[0];
-        dz = e->objgrp.worldmat[3][2] -
+        dz = e_ptr->objgrp.worldmat[3][2] -
              p->pos[2];
     }
-    a = (f32)(0.5235987756666667 + e->pyr[1]);
+    a = (f32)(0.5235987756666667 + e_ptr->pyr[1]);
     if (a > 3.141592654) {
         t = a - 6.283185308;
     } else if (a <= (-3.141592654)) {
@@ -4691,7 +4691,7 @@ s32 set_turn_dir(Enemy* e)
     ang = (f32)t;
     x1 = dx + sin(ang);
     z1 = dz + cos(ang);
-    a = (f32)(e->pyr[1] - 0.5235987756666667);
+    a = (f32)(e_ptr->pyr[1] - 0.5235987756666667);
     if (a > 3.141592654) {
         t = a - 6.283185308;
     } else if (a <= (-3.141592654)) {
@@ -4739,15 +4739,15 @@ s32 get_turn_dir(f32* pos, f32* target)
 }
 
 /* Arm an enemy's dead-end timer and clear blocked desired actions. */
-void DeadEnd(s32 index, s32 ticks)
+void DeadEnd(s32 idx, s32 timer)
 {
-    Enemy* enemy = &enemies[index];
+    Enemy* enemy = &enemies[idx];
 
     if (enemy->dead_end > 0) {
         return;
     }
-    enemy->dead_end = ticks;
-    if (ticks < 60) {
+    enemy->dead_end = timer;
+    if (timer < 60) {
         return;
     }
     if (enemy->daction == 3 || enemy->daction == 4) {
@@ -5070,9 +5070,9 @@ void do_enemies(void)
 /* Per-enemy AI step: watchdog, milestone reset when the closest player
  * changes, kill on boss death, do_ai, and the type 24 (warlock) fade
  * in/out timer. */
-s32 enemy_ai_control(s32 index)
+s32 enemy_ai_control(s32 i)
 {
-    Enemy* e = &enemies[index];
+    Enemy* e = &enemies[i];
     s32 dir;
     s16 own;
     s16 t;
@@ -5094,10 +5094,10 @@ s32 enemy_ai_control(s32 index)
         AddEnemyHitCol(e->objgrp.attn_pos, &e->objgrp.worldmat[0][0],
                     0, 1, e->type,
                     e->hht);
-        kill_enemy(index);
+        kill_enemy(i);
         return -1;
     }
-    index = do_ai(index);
+    i = do_ai(i);
     if (e->action == 1) {
         e->daction = 3;
     }
@@ -5137,7 +5137,7 @@ stop:
         break;
     }
     }
-    return index;
+    return i;
 }
 
 /* Fade an enemy and its shadow by delta per tick: at alpha 255 both are
@@ -5169,7 +5169,7 @@ void enemy_mod_alpha(Enemy* enemy, s32 delta)
     }
 }
 
-void enemy_knockback_control(Enemy* enemy)
+void enemy_knockback_control(Enemy* e_ptr)
 {
     f32 scale;
     f64 limit;
@@ -5178,103 +5178,103 @@ void enemy_knockback_control(Enemy* enemy)
     s32 typeCopy;
     f64 angle;
 
-    typeCopy = enemy->type;
+    typeCopy = e_ptr->type;
     type = typeCopy;
     if (type == gBossType) {
         return;
     }
-    if ((f64)enemy->damage >= 1.0) {
-        damageType = enemy->damagetype;
+    if ((f64)e_ptr->damage >= 1.0) {
+        damageType = e_ptr->damagetype;
         if ((damageType & 0x10160) != 0 ||
-            (enemy->damage > 10.0f &&
+            (e_ptr->damage > 10.0f &&
              (damageType & 0x200) != 0)) {
-            RequestEnemyAction(enemy, E_HIT_REACT2);
-            if (enemy->type == E_GOLEM) {
-                enemy->flag1 = 1;
+            RequestEnemyAction(e_ptr, E_HIT_REACT2);
+            if (e_ptr->type == E_GOLEM) {
+                e_ptr->flag1 = 1;
             }
-            if (enemy->type == E_ACID) {
+            if (e_ptr->type == E_ACID) {
                 scale = 0.0f;
-            } else if ((f64)enemy->hht <= 2.0 && enemy->type != E_IT) {
+            } else if ((f64)e_ptr->hht <= 2.0 && e_ptr->type != E_IT) {
                 scale = 40.0f;
-            } else if (enemy->type == E_GOLEM) {
+            } else if (e_ptr->type == E_GOLEM) {
                 scale = 2.0f;
             } else {
                 scale = 20.0f;
             }
-            enemy->pushed[0] += enemy->damagedir[0] * scale;
-            enemy->pushed[1] += enemy->damagedir[1] * scale;
-            enemy->pushed[2] += enemy->damagedir[2] * scale;
-            scale = enemy->damagedir[2];
-            angle = atan2(enemy->damagedir[0], scale);
+            e_ptr->pushed[0] += e_ptr->damagedir[0] * scale;
+            e_ptr->pushed[1] += e_ptr->damagedir[1] * scale;
+            e_ptr->pushed[2] += e_ptr->damagedir[2] * scale;
+            scale = e_ptr->damagedir[2];
+            angle = atan2(e_ptr->damagedir[0], scale);
             limit = 3.141592654;
-            enemy->pushang = (f32)(limit + angle);
-            angle = enemy->pushang;
+            e_ptr->pushang = (f32)(limit + angle);
+            angle = e_ptr->pushang;
             if (angle > limit) {
                 angle -= 6.283185308;
             } else if (angle <= (-3.141592654)) {
                 angle = 6.283185308 + angle;
             }
-            enemy->pushang = (f32)angle;
+            e_ptr->pushang = (f32)angle;
             scale = 0.0f;
-            enemy->damagedir[0] = scale;
-            enemy->damagedir[1] = scale;
-            enemy->damagedir[2] = scale;
+            e_ptr->damagedir[0] = scale;
+            e_ptr->damagedir[1] = scale;
+            e_ptr->damagedir[2] = scale;
         } else if ((damageType & 0x10) != 0) {
             if (type == E_GOLEM || type == E_ACID) {
-                enemy->flag1 = 1;
+                e_ptr->flag1 = 1;
             } else {
-                RequestEnemyAction(enemy, E_HIT_REACT1);
+                RequestEnemyAction(e_ptr, E_HIT_REACT1);
                 scale = 8.0f;
-                enemy->pushed[0] += enemy->damagedir[0] * scale;
-                enemy->pushed[1] += enemy->damagedir[1] * scale;
-                enemy->pushed[2] += enemy->damagedir[2] * scale;
-                scale = enemy->damagedir[2];
-                angle = atan2(enemy->damagedir[0], scale);
+                e_ptr->pushed[0] += e_ptr->damagedir[0] * scale;
+                e_ptr->pushed[1] += e_ptr->damagedir[1] * scale;
+                e_ptr->pushed[2] += e_ptr->damagedir[2] * scale;
+                scale = e_ptr->damagedir[2];
+                angle = atan2(e_ptr->damagedir[0], scale);
                 limit = 3.141592654;
-                enemy->pushang = (f32)(limit + angle);
-                angle = enemy->pushang;
+                e_ptr->pushang = (f32)(limit + angle);
+                angle = e_ptr->pushang;
                 if (angle > limit) {
                     angle -= 6.283185308;
                 } else if (angle <= (-3.141592654)) {
                     angle = 6.283185308 + angle;
                 }
-                enemy->pushang = (f32)angle;
+                e_ptr->pushang = (f32)angle;
                 scale = 0.0f;
-                enemy->damagedir[0] = scale;
-                enemy->damagedir[1] = scale;
-                enemy->damagedir[2] = scale;
+                e_ptr->damagedir[0] = scale;
+                e_ptr->damagedir[1] = scale;
+                e_ptr->damagedir[2] = scale;
             }
         } else {
             if (type != E_GOLEM) {
-                RequestEnemyAction(enemy, E_HIT_REACT1);
+                RequestEnemyAction(e_ptr, E_HIT_REACT1);
             } else {
-                enemy->flag1 = 1;
+                e_ptr->flag1 = 1;
             }
         }
 
-        if ((f64)(enemy->pushed[0] * enemy->pushed[0] +
-                  enemy->pushed[1] * enemy->pushed[1] +
-                  enemy->pushed[2] * enemy->pushed[2]) > 1600.0) {
-            NormalVector(enemy->pushed);
+        if ((f64)(e_ptr->pushed[0] * e_ptr->pushed[0] +
+                  e_ptr->pushed[1] * e_ptr->pushed[1] +
+                  e_ptr->pushed[2] * e_ptr->pushed[2]) > 1600.0) {
+            NormalVector(e_ptr->pushed);
             limit = 40.0;
-            enemy->pushed[0] = (f32)(limit * enemy->pushed[0]);
-            enemy->pushed[1] = (f32)(limit * enemy->pushed[1]);
-            enemy->pushed[2] = (f32)(limit * enemy->pushed[2]);
+            e_ptr->pushed[0] = (f32)(limit * e_ptr->pushed[0]);
+            e_ptr->pushed[1] = (f32)(limit * e_ptr->pushed[1]);
+            e_ptr->pushed[2] = (f32)(limit * e_ptr->pushed[2]);
         }
         scale = 0.0f;
-        enemy->damage = scale;
-        enemy->damagetype = 0;
-        if (enemy->health <= scale) {
-            RequestEnemyAction(enemy, E_DYING);
+        e_ptr->damage = scale;
+        e_ptr->damagetype = 0;
+        if (e_ptr->health <= scale) {
+            RequestEnemyAction(e_ptr, E_DYING);
         } else {
-            SetSkinFX(&enemy->skinfx, gWhiteTex, 1, 1, 1.0f);
+            SetSkinFX(&e_ptr->skinfx, gWhiteTex, 1, 1, 1.0f);
         }
     }
-    enemy->pushmag2 = enemy->pushed[0] * enemy->pushed[0] +
-                      enemy->pushed[2] * enemy->pushed[2];
+    e_ptr->pushmag2 = e_ptr->pushed[0] * e_ptr->pushed[0] +
+                      e_ptr->pushed[2] * e_ptr->pushed[2];
 }
 
-void enemy_attack_control(Enemy* enemy)
+void enemy_attack_control(Enemy* e_ptr)
 {
     u32 playerFlags;
     Player* player;
@@ -5288,64 +5288,64 @@ void enemy_attack_control(Enemy* enemy)
     s32 hitKind;
 
     playerFlags = 0;
-    if (((enemy->algorithm == 28 ||
-          (u16)(enemy->algorithm - 29) <= 1) &&
-         (enemy->attack_flag & 0xF) != 0) ||
-        (enemy->algorithm == 31 && (enemy->attack_flag & 2) != 0)) {
-        if (enemy->coll_pnum < 0) {
-            if (enemy->closest >= 0) {
-                missilePosition[0] = gPlayers[enemy->closest].effectpos[0];
-                missilePosition[1] = gPlayers[enemy->closest].effectpos[1];
-                missilePosition[2] = gPlayers[enemy->closest].effectpos[2];
+    if (((e_ptr->algorithm == 28 ||
+          (u16)(e_ptr->algorithm - 29) <= 1) &&
+         (e_ptr->attack_flag & 0xF) != 0) ||
+        (e_ptr->algorithm == 31 && (e_ptr->attack_flag & 2) != 0)) {
+        if (e_ptr->coll_pnum < 0) {
+            if (e_ptr->closest >= 0) {
+                missilePosition[0] = gPlayers[e_ptr->closest].effectpos[0];
+                missilePosition[1] = gPlayers[e_ptr->closest].effectpos[1];
+                missilePosition[2] = gPlayers[e_ptr->closest].effectpos[2];
             } else {
-                missilePosition[0] = enemy->objgrp.coll_pos[0];
-                missilePosition[1] = enemy->objgrp.coll_pos[1];
-                missilePosition[2] = enemy->objgrp.coll_pos[2];
-                missilePosition[0] = (f32)(20.0 * sin(enemy->pyr[1]) +
+                missilePosition[0] = e_ptr->objgrp.coll_pos[0];
+                missilePosition[1] = e_ptr->objgrp.coll_pos[1];
+                missilePosition[2] = e_ptr->objgrp.coll_pos[2];
+                missilePosition[0] = (f32)(20.0 * sin(e_ptr->pyr[1]) +
                                            missilePosition[0]);
-                missilePosition[2] = (f32)(20.0 * cos(enemy->pyr[1]) +
+                missilePosition[2] = (f32)(20.0 * cos(e_ptr->pyr[1]) +
                                            missilePosition[2]);
             }
-            shoot_missile(enemy, missilePosition,
-                        enemy->objgrp.coll_pos);
-            enemy->attack_flag &= ~0xF;
+            shoot_missile(e_ptr, missilePosition,
+                        e_ptr->objgrp.coll_pos);
+            e_ptr->attack_flag &= ~0xF;
         }
     }
 
-    if (enemy->attack_index >= 0 && (enemy->attack_flag & 0xF) != 0) {
-        player = &gPlayers[enemy->attack_index];
+    if (e_ptr->attack_index >= 0 && (e_ptr->attack_flag & 0xF) != 0) {
+        player = &gPlayers[e_ptr->attack_index];
         if (player->state == 1) {
             damageMode = 1;
-            amount = enemy->atts.fight;
+            amount = e_ptr->atts.fight;
             if ((f64)EnemyShrink < 1.0) {
                 playerFlags |= 0x40000000;
                 amount *= 0.5;
             } else {
-                if ((enemy->attack_flag & 2) != 0) {
+                if ((e_ptr->attack_flag & 2) != 0) {
                     amount *= 1.5;
-                    if ((f64)enemy->hht > 2.0) {
+                    if ((f64)e_ptr->hht > 2.0) {
                         playerFlags |= 0x10;
                     }
                 }
-                if (enemy->type == E_GOLEM) {
+                if (e_ptr->type == E_GOLEM) {
                     playerFlags |= 0x20;
                 }
-                if ((f64)enemy->hht <= 2.0) {
+                if ((f64)e_ptr->hht <= 2.0) {
                     playerFlags |= 0x40000000;
                 }
             }
 
             if (player->health_vamp_flag != 0) {
-                healedPosition[0] = enemy->objgrp.coll_pos[0];
-                healedPosition[1] = enemy->objgrp.coll_pos[1];
-                healedPosition[2] = enemy->objgrp.coll_pos[2];
+                healedPosition[0] = e_ptr->objgrp.coll_pos[0];
+                healedPosition[1] = e_ptr->objgrp.coll_pos[1];
+                healedPosition[2] = e_ptr->objgrp.coll_pos[2];
                 player->effectpos[0] =
                     healedPosition[0] - healedPosition[0];
                 player->effectpos[1] =
                     healedPosition[1] - healedPosition[1];
                 player->effectpos[2] =
                     healedPosition[2] - healedPosition[2];
-                damage_enemy(enemy, amount, -1, 0x200,
+                damage_enemy(e_ptr, amount, -1, 0x200,
                              player->effectpos,
                              healedPosition, 1);
                 heal_player(player, amount);
@@ -5353,16 +5353,16 @@ void enemy_attack_control(Enemy* enemy)
                 playerFlags = 0x40000000;
                 StartGemFX(player->col_pos, 1);
             } else if (player->hand_of_death_flag != 0) {
-                reflectedPosition[0] = enemy->objgrp.coll_pos[0];
-                reflectedPosition[1] = enemy->objgrp.coll_pos[1];
-                reflectedPosition[2] = enemy->objgrp.coll_pos[2];
+                reflectedPosition[0] = e_ptr->objgrp.coll_pos[0];
+                reflectedPosition[1] = e_ptr->objgrp.coll_pos[1];
+                reflectedPosition[2] = e_ptr->objgrp.coll_pos[2];
                 player->effectpos[0] =
                     reflectedPosition[0] - reflectedPosition[0];
                 player->effectpos[1] =
                     reflectedPosition[1] - reflectedPosition[1];
                 player->effectpos[2] =
                     reflectedPosition[2] - reflectedPosition[2];
-                damage_enemy(enemy, amount, -1, 0,
+                damage_enemy(e_ptr, amount, -1, 0,
                              player->effectpos,
                              reflectedPosition, 1);
                 amount = 0.0f;
@@ -5370,94 +5370,94 @@ void enemy_attack_control(Enemy* enemy)
                 StartGemFX(player->col_pos, 1);
             }
 
-            if ((f64)enemy->hht <= 2.0) {
-                if (enemy->type != E_IT) {
+            if ((f64)e_ptr->hht <= 2.0) {
+                if (e_ptr->type != E_IT) {
                     goto generic_hit_sound;
                 }
             }
-            if (enemy->type == E_DEMON || enemy->type == E_MUMMY ||
-                enemy->type == E_TREEFOLK) {
+            if (e_ptr->type == E_DEMON || e_ptr->type == E_MUMMY ||
+                e_ptr->type == E_TREEFOLK) {
             generic_hit_sound:
-                AudioEnemyBite((s32 *)enemy);
+                AudioEnemyBite((s32 *)e_ptr);
                 damageMode = 0;
-            } else if (enemy->type == E_GRUNT || enemy->type == E_KNIGHT ||
-                       enemy->type == E_LIZARDMAN) {
-                if (enemy->org_lvl >= 2) {
+            } else if (e_ptr->type == E_GRUNT || e_ptr->type == E_KNIGHT ||
+                       e_ptr->type == E_LIZARDMAN) {
+                if (e_ptr->org_lvl >= 2) {
                     hitKind = 3;
                 } else {
                     hitKind = 4;
                 }
-                AudioPlayerHit(enemy->attack_index, hitKind);
+                AudioPlayerHit(e_ptr->attack_index, hitKind);
                 damageMode = 0;
             }
             if ((playerFlags & 0x130) != 0) {
                 direction[0] = player->effectpos[0] -
-                               enemy->objgrp.coll_pos[0];
+                               e_ptr->objgrp.coll_pos[0];
                 direction[1] = player->effectpos[1] -
-                               enemy->objgrp.coll_pos[1];
+                               e_ptr->objgrp.coll_pos[1];
                 direction[2] = player->effectpos[2] -
-                               enemy->objgrp.coll_pos[2];
+                               e_ptr->objgrp.coll_pos[2];
                 direction[1] = -direction[1];
                 NormalVector(direction);
-                damage_player(enemy->attack_index, amount, damageMode,
+                damage_player(e_ptr->attack_index, amount, damageMode,
                               playerFlags, direction);
             } else {
-                damage_player(enemy->attack_index, amount, damageMode,
+                damage_player(e_ptr->attack_index, amount, damageMode,
                               playerFlags, 0);
             }
             did_action = 1;
-            enemy->attack_count++;
-            enemy->attack_flag &= ~0xF;
+            e_ptr->attack_count++;
+            e_ptr->attack_flag &= ~0xF;
         }
-        enemy->attack_index = -1;
+        e_ptr->attack_index = -1;
     }
 
-    if ((enemy->attack_flag & 0x10) != 0) {
-        if (enemy->closest >= 0) {
-            missilePosition[0] = gPlayers[enemy->closest].effectpos[0];
-            missilePosition[1] = gPlayers[enemy->closest].effectpos[1];
-            missilePosition[2] = gPlayers[enemy->closest].effectpos[2];
+    if ((e_ptr->attack_flag & 0x10) != 0) {
+        if (e_ptr->closest >= 0) {
+            missilePosition[0] = gPlayers[e_ptr->closest].effectpos[0];
+            missilePosition[1] = gPlayers[e_ptr->closest].effectpos[1];
+            missilePosition[2] = gPlayers[e_ptr->closest].effectpos[2];
         } else {
-            missilePosition[0] = enemy->objgrp.coll_pos[0];
-            missilePosition[1] = enemy->objgrp.coll_pos[1];
-            missilePosition[2] = enemy->objgrp.coll_pos[2];
-            missilePosition[0] = (f32)(20.0 * sin(enemy->pyr[1]) +
+            missilePosition[0] = e_ptr->objgrp.coll_pos[0];
+            missilePosition[1] = e_ptr->objgrp.coll_pos[1];
+            missilePosition[2] = e_ptr->objgrp.coll_pos[2];
+            missilePosition[0] = (f32)(20.0 * sin(e_ptr->pyr[1]) +
                                        missilePosition[0]);
-            missilePosition[2] = (f32)(20.0 * cos(enemy->pyr[1]) +
+            missilePosition[2] = (f32)(20.0 * cos(e_ptr->pyr[1]) +
                                        missilePosition[2]);
         }
-        shoot_missile(enemy, missilePosition,
-                    enemy->objgrp.coll_pos);
-        enemy->flag1 = 1;
-        enemy->attack_flag &= ~0x10;
+        shoot_missile(e_ptr, missilePosition,
+                    e_ptr->objgrp.coll_pos);
+        e_ptr->flag1 = 1;
+        e_ptr->attack_flag &= ~0x10;
     }
 }
 
 /* Launch a missile (kind by algorithm) and play its sound. aimPosition is a
  * 3-float target point: EnemyStartMissile aims along aimPosition - pos. */
-void shoot_missile(Enemy* enemy, f32* aimPosition, f32* pos)
+void shoot_missile(Enemy* e_ptr, f32* to, f32* from)
 {
     s32 kind;
 
-    if (enemy->algorithm == 28 || enemy->algorithm == 29) {
+    if (e_ptr->algorithm == 28 || e_ptr->algorithm == 29) {
         kind = 2;
-    } else if (enemy->algorithm == 16 || enemy->algorithm == 23) {
+    } else if (e_ptr->algorithm == 16 || e_ptr->algorithm == 23) {
         kind = 0;
-    } else if (enemy->algorithm == 17 || enemy->algorithm == 26) {
+    } else if (e_ptr->algorithm == 17 || e_ptr->algorithm == 26) {
         kind = 1;
     } else {
         kind = 2;
     }
 
-    if (EnemyStartMissile((struct Enemy *)enemy, aimPosition, pos, kind) != 0) {
+    if (EnemyStartMissile((struct Enemy *)e_ptr, to, from, kind) != 0) {
         if (kind == 0) {
-            AudioEnemyShootArrow(pos);
+            AudioEnemyShootArrow(from);
         }
         if (kind == 2) {
-            if (enemy->type == 2) {
-                AudioDemonFireBall(pos);
+            if (e_ptr->type == 2) {
+                AudioDemonFireBall(from);
             } else {
-                AudioEnemyShootFireball(pos);
+                AudioEnemyShootFireball(from);
             }
         }
     }
@@ -5802,9 +5802,9 @@ s32 damage_enemy(Enemy* e, f32 amount, s32 player_index, s32 damage_type,
  * "GARG<LevelEnemyDesc>" item; garm2 death FX; then clear health and state,
  * del_target, remove the shadow, delete the special FX (and garm2's parented
  * sfx), the atree and the node, and uncouple from the generator. */
-void kill_enemy(s32 index)
+void kill_enemy(s32 num)
 {
-    Enemy* e = &enemies[index];
+    Enemy* e = &enemies[num];
     struct Item* item = 0;
     s32 carried = 0;
     char* p;
@@ -5865,7 +5865,7 @@ void kill_enemy(s32 index)
     MBRemoveNode(e->objgrp.node, 0);
     enemy_delete_ok = 0;
     e->objgrp.node = 0;
-    uncouple_enemy(index);
+    uncouple_enemy(num);
 }
 
 /* Garm2 (type 27) death effect: a 4x4 matrix at the enemy's position facing
@@ -5907,8 +5907,8 @@ void enemy_death_fx(Enemy* enemy)
 /* Detach an enemy from its generator's spawn list. prev_enemy is cleared
  * before the next neighbour's prev_enemy and the generator tail are set from
  * it, so both get -1 (the target's order). */
-void uncouple_enemy(s32 index) {
-    Enemy* e = &enemies[index];
+void uncouple_enemy(s32 num) {
+    Enemy* e = &enemies[num];
 
     if (e->prev_enemy >= 0) {
         enemies[e->prev_enemy].next_enemy = e->next_enemy;
@@ -5923,7 +5923,7 @@ void uncouple_enemy(s32 index) {
         e->algorithm = -e->algorithm;
     }
     if (e->generator != 0) {
-        if (e->generator->data.gen.tail == index) {
+        if (e->generator->data.gen.tail == num) {
             e->generator->data.gen.tail =
                 (s8)e->prev_enemy;
         }
@@ -5943,17 +5943,17 @@ void uncouple_enemy(s32 index) {
 }
 
 /* Test a proposed enemy location and hide the slot again when it is blocked. */
-s32 check_vacancy(s32 index, f32* pos)
+s32 check_vacancy(s32 mynum, f32* dest)
 {
-    Enemy* enemy = &enemies[index];
+    Enemy* enemy = &enemies[mynum];
     f32 adjusted[3];
 
-    adjusted[0] = pos[0];
-    adjusted[1] = pos[1];
-    adjusted[2] = pos[2];
+    adjusted[0] = dest[0];
+    adjusted[1] = dest[1];
+    adjusted[2] = dest[2];
     adjusted[1] += enemy->coll_offset[1];
 
-    if (check_enemy_pos(adjusted, 0, index) <= 0) {
+    if (check_enemy_pos(adjusted, 0, mynum) <= 0) {
         MBTreeSetFlags(enemy->objgrp.node, 2, 0);
         if (enemy->shadow != 0) {
             MBTreeSetFlags(enemy->shadow, 2, 0);
@@ -5970,8 +5970,8 @@ s32 check_vacancy(s32 index, f32* pos)
  * type 18, 1 for spew 12) for a free position. Then start the E_START
  * animation and, for tall low-level types with enemy_genfx, StartGenFX.
  * Returns the slot or a negative error. */
-s32 generate_enemy(f32* pos, s32 type, s32 level, f32* dir, s32 spew,
-                   struct Item* gen, s32 imp, f32 ang)
+s32 generate_enemy(f32* pos, s32 type, s32 level, f32* dir, s32 ai,
+                   struct Item* genitem, s32 must, f32 rad)
 {
     Enemy* e;
     s32 slot;
@@ -5989,13 +5989,13 @@ s32 generate_enemy(f32* pos, s32 type, s32 level, f32* dir, s32 spew,
     if (game_mode == MA_HSTABLE) {
         return -1;
     }
-    if (StopTime != 0 && gen != 0) {
+    if (StopTime != 0 && genitem != 0) {
         return -4;
     }
     if (gBossType >= 0 && BossIsDying != 0) {
         return -4;
     }
-    spew = get_enemy_spew(type, level, spew);
+    ai = get_enemy_spew(type, level, ai);
     otype = type;
     if (type == -2) {
         RandInt(4);
@@ -6003,14 +6003,14 @@ s32 generate_enemy(f32* pos, s32 type, s32 level, f32* dir, s32 spew,
         i = RandCnt;
         RandCnt = i + 1;
         type = cathedral_rand_enemy[i & 3];
-        spew = cathedral_rand_ai[i & 3];
+        ai = cathedral_rand_ai[i & 3];
     } else if (type == -3) {
         RandInt(4);
         level = 3;
         i = RandCnt;
         RandCnt = i + 1;
         type = hell_rand_enemy[i & 3];
-        spew = hell_rand_ai[i & 3];
+        ai = hell_rand_ai[i & 3];
     } else if (type < 0) {
         return -6;
     }
@@ -6022,14 +6022,14 @@ s32 generate_enemy(f32* pos, s32 type, s32 level, f32* dir, s32 spew,
             return -5;
         }
     }
-    slot = find_enemy_slot(type, imp);
+    slot = find_enemy_slot(type, must);
     if (slot < 0) {
         return -2;
     }
-    init_enemy(slot, pos, type, level, spew);
+    init_enemy(slot, pos, type, level, ai);
     e = &enemies[slot];
-    e->generator = gen;
-    if (gen == 0 || type == 30) {
+    e->generator = genitem;
+    if (genitem == 0 || type == 30) {
         e->genang_offset = 0.0f;
     } else {
         switch (otype) {
@@ -6069,7 +6069,7 @@ s32 generate_enemy(f32* pos, s32 type, s32 level, f32* dir, s32 spew,
             ndirs = 8;
             break;
         }
-        if (spew == 12) {
+        if (ai == 12) {
             ndirs = 1;
         }
         startv[0] = pos[0];
@@ -6078,15 +6078,15 @@ s32 generate_enemy(f32* pos, s32 type, s32 level, f32* dir, s32 spew,
         startv[1] = startv[1] + e->coll_offset[1];
         switch (type) {
         case 17:
-            ang = 0.0f;
+            rad = 0.0f;
             break;
         default:
-            ang = ang + e->rad;
+            rad = rad + e->rad;
             break;
         }
-        v[0] = dir[0] * ang;
+        v[0] = dir[0] * rad;
         v[1] = 0.0f;
-        v[2] = dir[2] * ang;
+        v[2] = dir[2] * rad;
         start = RandInt(ndirs);
         d = start;
         do {
@@ -6221,9 +6221,9 @@ s32 get_enemy_spew(s32 type, s32 level, s32 spew)
  * Returns -1 for a wall in the way, no floor, or a floor more than 6 away
  * (else snaps Y to it); 0 when a player, an enemy or an item (other than the
  * enemy's own generator) overlaps; 1 when usable. */
-s32 check_enemy_pos(f32* start, f32* out, s32 slot)
+s32 check_enemy_pos(f32* p1, f32* dpos, s32 ii)
 {
-    Enemy* e = &enemies[slot];
+    Enemy* e = &enemies[ii];
     f32 rad = e->rad;
     f32 hht = e->hht;
     f32 pos[3];
@@ -6232,17 +6232,17 @@ s32 check_enemy_pos(f32* start, f32* out, s32 slot)
     void* obj;
     s32 grounded;
 
-    if (out != NULL) {
-        pos[0] = out[0] + start[0];
-        pos[1] = out[1] + start[1];
-        pos[2] = out[2] + start[2];
-        if (EnemyWallCollide(rad, start, pos, 0) != 0) {
+    if (dpos != NULL) {
+        pos[0] = dpos[0] + p1[0];
+        pos[1] = dpos[1] + p1[1];
+        pos[2] = dpos[2] + p1[2];
+        if (EnemyWallCollide(rad, p1, pos, 0) != 0) {
             return -1;
         }
     } else {
-        pos[0] = start[0];
-        pos[1] = start[1];
-        pos[2] = start[2];
+        pos[0] = p1[0];
+        pos[1] = p1[1];
+        pos[2] = p1[2];
     }
     e->objgrp.worldmat[3][0] = pos[0];
     e->objgrp.worldmat[3][1] = pos[1];
@@ -6259,20 +6259,20 @@ s32 check_enemy_pos(f32* start, f32* out, s32 slot)
     {
         f32 floorY = gFloorCollisionResult.mtx[3][1];
 
-        if (fabsf_(floorY - start[1]) > 6.0) {
+        if (fabsf_(floorY - p1[1]) > 6.0) {
             return -1;
         }
         e->objgrp.worldmat[3][1] = floorY;
     }
     UpdateObjColOffset(&e->objgrp, e->coll_offset);
-    if (EnemyCollidePlayer(slot, 1, start, pos, rad, hht) >= 0) {
+    if (EnemyCollidePlayer(ii, 1, p1, pos, rad, hht) >= 0) {
         return 0;
     }
     half = 0.5 * rad;
-    if (EnemyCollideEnemy(slot, start, pos, 0, (f32)half, hht, 0) >= 0) {
+    if (EnemyCollideEnemy(ii, p1, pos, 0, (f32)half, hht, 0) >= 0) {
         return 0;
     }
-    obj = ItemCollide(start, pos, 0, 0, (f32)half);
+    obj = ItemCollide(p1, pos, 0, 0, (f32)half);
     if (obj != NULL && obj != e->generator) {
         if (EnemyItemCollision(-1, obj) != 0) {
             return 0;
@@ -6283,44 +6283,44 @@ s32 check_enemy_pos(f32* start, f32* out, s32 slot)
 
 /* Rotate a horizontal direction into one of the eight generator octants.
  * Xbox ENEMY.OBJ static gendir (0x158 bytes), next to init_enemy there and here. */
-static f32 gendir(f32* input, f32* output, s32 direction)
+static f32 gendir(f32* frontdpos, f32* dpos, s32 dir)
 {
-    f32 x = input[0];
-    f32 z = input[2];
+    f32 x = frontdpos[0];
+    f32 z = frontdpos[2];
 
-    output[1] = input[1];
-    switch (direction) {
+    dpos[1] = frontdpos[1];
+    switch (dir) {
     default:
-        output[0] = x;
-        output[2] = z;
+        dpos[0] = x;
+        dpos[2] = z;
         return 0.0f;
     case 1:
-        output[0] = -x;
-        output[2] = -z;
+        dpos[0] = -x;
+        dpos[2] = -z;
         return 3.1415927f;
     case 2:
-        output[0] = -z;
-        output[2] = x;
+        dpos[0] = -z;
+        dpos[2] = x;
         return (-1.5707964f);
     case 3:
-        output[0] = z;
-        output[2] = -x;
+        dpos[0] = z;
+        dpos[2] = -x;
         return 1.5707964f;
     case 4:
-        output[0] = 0.707 * x + 0.707 * z;
-        output[2] = 0.707 * -x + 0.707 * z;
+        dpos[0] = 0.707 * x + 0.707 * z;
+        dpos[2] = 0.707 * -x + 0.707 * z;
         return 0.7853982f;
     case 5:
-        output[0] = 0.707 * -z + 0.707 * x;
-        output[2] = 0.707 * z + 0.707 * x;
+        dpos[0] = 0.707 * -z + 0.707 * x;
+        dpos[2] = 0.707 * z + 0.707 * x;
         return (-0.7853982f);
     case 6:
-        output[0] = 0.707 * z + 0.707 * -x;
-        output[2] = 0.707 * -z + 0.707 * -x;
+        dpos[0] = 0.707 * z + 0.707 * -x;
+        dpos[2] = 0.707 * -z + 0.707 * -x;
         return 2.3561945f;
     case 7:
-        output[0] = 0.707 * -x + 0.707 * -z;
-        output[2] = 0.707 * x + 0.707 * -z;
+        dpos[0] = 0.707 * -x + 0.707 * -z;
+        dpos[2] = 0.707 * x + 0.707 * -z;
         return (-2.3561945f);
     }
 }
@@ -6329,7 +6329,7 @@ static f32 gendir(f32* input, f32* output, s32 direction)
  * non-IT enemy (dying/sleeping/being born count 1/100 of their distance,
  * off-screen +10000). Returns -1 instead when that enemy is visible and
  * `level` is 0 for a regular type (below E_NTYPES). */
-s32 find_enemy_slot(s32 type, s32 level) {
+s32 find_enemy_slot(s32 type, s32 must) {
     s32 enemy_state;
     Enemy* enemy;
     s32 index;
@@ -6375,7 +6375,7 @@ s32 find_enemy_slot(s32 type, s32 level) {
     }
 
     no_enemy_slot = 1;
-    if (type < E_NTYPES && level < best_visible) {
+    if (type < E_NTYPES && must < best_visible) {
         return -1;
     }
     if (best_visible != 0) {
@@ -6398,9 +6398,9 @@ s32 find_enemy_slot(s32 type, s32 level) {
  * E_DEATH), times 0.333 * level for regular types (level > 3 counts as 2,
  * spew 18 as 1). With a node: placed on the floor at `pos`, init_enemy_vars,
  * and the shadow moved to the node's position. */
-void init_enemy(s32 slot, f32* pos, s32 type, s32 level, s32 spew)
+void init_enemy(s32 idx, f32* pos, s32 type, s32 level, s32 ai)
 {
-    Enemy* e = &enemies[slot];
+    Enemy* e = &enemies[idx];
     f32 health;
 
     e->type = type;
@@ -6419,7 +6419,7 @@ void init_enemy(s32 slot, f32* pos, s32 type, s32 level, s32 spew)
     if (level > 3) {
         level = 2;
     }
-    if (spew == 18) {
+    if (ai == 18) {
         level = 1;
     }
     health = enemy_health[type];
@@ -6439,7 +6439,7 @@ void init_enemy(s32 slot, f32* pos, s32 type, s32 level, s32 spew)
         e->objgrp.worldmat[3][1] = FloorPos(pos, 2, gWorldFloorMinY, 0.1f);
         MBTreeClearFlags(e->objgrp.node, 2, 0);
         e->health = health;
-        init_enemy_vars(slot, health, spew);
+        init_enemy_vars(idx, health, ai);
         if (type == E_DEATH) {
             e->org_lvl = level;
         }
@@ -6519,13 +6519,13 @@ static inline int get_enemy_level(e_e_tpye type, f32 health)
     return 0;
 }
 
-void init_enemy_vars(int slot, f32 scale, int spew)
+void init_enemy_vars(int idx, f32 health, int ai)
 {
     Enemy* enemy;
     s32 i4;
     s16 sv;
 
-    enemy = &enemies[slot];
+    enemy = &enemies[idx];
     enemy->skinfx.nframes = 0.0f;
     enemy->next_enemy = -1;
     enemy->prev_enemy = -1;
@@ -6569,7 +6569,7 @@ void init_enemy_vars(int slot, f32 scale, int spew)
     enemy->idle_secs = 0.0f;
     enemy->idle_frac = 0.0f;
     enemy->damage_count = 0;
-    enemy->org_lvl = get_enemy_level(enemy->type, scale);
+    enemy->org_lvl = get_enemy_level(enemy->type, health);
     enemy->mode2 = 0;
     enemy->mode1 = 0;
     enemy->flag2 = 0;
@@ -6586,22 +6586,22 @@ void init_enemy_vars(int slot, f32 scale, int spew)
     enemy->gotitem = NULL;
     enemy->specialfx = -1;
     enemy->alpha = 0;
-    if (spew == 1) {
-        spew = 0;
+    if (ai == 1) {
+        ai = 0;
     }
-    if (spew == 10) {
-        spew = 7;
+    if (ai == 10) {
+        ai = 7;
     }
-    if (spew < 0 || spew > 31) {
+    if (ai < 0 || ai > 31) {
         enemy->algorithm = (s16)enemy_logic_num[enemy->type];
     } else {
-        enemy->algorithm = (s16)spew;
+        enemy->algorithm = (s16)ai;
     }
     sv = enemy->algorithm;
     enemy->old_ai = sv;
     enemy->prev_ai = sv;
     /* slot is still in r3 here: r3 is not written before this call */
-    format_brain(slot);
+    format_brain(idx);
     enemy->atts.invspeed = (f32)(1.0 / enemy_speed[enemy->type]);
     enemy->atts.fight = get_enemy_fight(enemy->type, enemy->health);
     enemy->atts.armor = enemy_armor[enemy->type];
@@ -6609,9 +6609,9 @@ void init_enemy_vars(int slot, f32 scale, int spew)
     enemy->atts.armortype = enemy_armortype[enemy->type];
 }
 
-void format_brain(s32 index)
+void format_brain(s32 idx)
 {
-    Enemy* enemy = &enemies[index];
+    Enemy* enemy = &enemies[idx];
 
     enemy->view = 3.159046f;
     enemy->ai_flags = 0;
@@ -6733,60 +6733,60 @@ void format_brain(s32 index)
     enemy->operation_count = RandInt(enemy->operation_speed);
 }
 
-void SetEnemyObj(Enemy* enemy, s32 type, s32 level)
+void SetEnemyObj(Enemy* e_ptr, s32 type, s32 level)
 {
     void* object;
     s32 shadowObject;
     s32 shadowLevel;
 
-    if (enemy->type == 27) {
-        SfxDeleteParented(enemy->objgrp.node, 0, -1);
+    if (e_ptr->type == 27) {
+        SfxDeleteParented(e_ptr->objgrp.node, 0, -1);
     }
-    if (enemy->atree.root != 0) {
-        AtreeDelete((atree *)&enemy->atree.root);
+    if (e_ptr->atree.root != 0) {
+        AtreeDelete((atree *)&e_ptr->atree.root);
     }
-    if (enemy->objgrp.node != 0) {
+    if (e_ptr->objgrp.node != 0) {
         enemy_delete_ok = 1;
-        MBRemoveNode(enemy->objgrp.node, 0);
+        MBRemoveNode(e_ptr->objgrp.node, 0);
         enemy_delete_ok = 0;
     }
-    enemy->atree.root = 0;
-    enemy->objgrp.node = 0;
-    enemy->flooroffset = 0.0f;
+    e_ptr->atree.root = 0;
+    e_ptr->objgrp.node = 0;
+    e_ptr->flooroffset = 0.0f;
 
     if (type == 31) {
-        enemy->atree.root = (anode*)AtreeListInit(
-            (u8 *)item_anim, "IT", &enemy->atree, "IT", 2048);
-        enemy->flooroffset = 3.0f;
+        e_ptr->atree.root = (anode*)AtreeListInit(
+            (u8 *)item_anim, "IT", &e_ptr->atree, "IT", 2048);
+        e_ptr->flooroffset = 3.0f;
     } else if (((void**)enemy_anim)[type] != 0) {
         char* name = EnemyDesc(type, level, 0);
-        enemy->atree.root = (anode*)AtreeListInit(
-            ((u8 **)enemy_anim)[type], name, &enemy->atree, name, 2048);
+        e_ptr->atree.root = (anode*)AtreeListInit(
+            ((u8 **)enemy_anim)[type], name, &e_ptr->atree, name, 2048);
     }
 
-    if (enemy->atree.root != 0) {
-        enemy->objgrp.node = MBNewNode(EnemyRootNode,
+    if (e_ptr->atree.root != 0) {
+        e_ptr->objgrp.node = MBNewNode(EnemyRootNode,
                                       unitmat, 1);
-        MBNodeSetParent(enemy->atree.root->obj, enemy->objgrp.node);
-        InitActions(&enemy->atree, enemy->actionlist, EActionDesc);
+        MBNodeSetParent(e_ptr->atree.root->obj, e_ptr->objgrp.node);
+        InitActions(&e_ptr->atree, e_ptr->actionlist, EActionDesc);
     } else {
-        InitActions(0, enemy->actionlist, EActionDesc);
+        InitActions(0, e_ptr->actionlist, EActionDesc);
     }
 
-    if (enemy->objgrp.node == 0) {
+    if (e_ptr->objgrp.node == 0) {
         char* name = EnemyDesc(type, level, 1);
-        enemy->objgrp.node = MBOX_NewObject(name, (f32*)unitmat,
+        e_ptr->objgrp.node = MBOX_NewObject(name, (f32*)unitmat,
                                             EnemyRootNode, 0);
-        MBTreeSetFlags(enemy->objgrp.node, 2048, 0);
+        MBTreeSetFlags(e_ptr->objgrp.node, 2048, 0);
     }
 
-    if (enemy->shadow != 0) {
-        MBRemoveNode(enemy->shadow, 0);
-        enemy->shadow = 0;
+    if (e_ptr->shadow != 0) {
+        MBRemoveNode(e_ptr->shadow, 0);
+        e_ptr->shadow = 0;
     }
 
-    if (enemy->type != 30 && enemy->type != 0 &&
-        enemy->type != 31 && enemy->type != 21) {
+    if (e_ptr->type != 30 && e_ptr->type != 0 &&
+        e_ptr->type != 31 && e_ptr->type != 21) {
         shadowObject = enemy_model[type];
         if (level < 1) {
             shadowLevel = 1;
@@ -6798,9 +6798,9 @@ void SetEnemyObj(Enemy* enemy, s32 type, s32 level)
         level = shadowLevel - 1;
         object = (void *)MBOX_ReallyFindObject(shadowdesc[level],
                                        shadowObject, shadowObject, 1);
-        enemy->shadow = MBNewObject((s32)object, (f32*)unitmat, 0, 2176);
-        enemy->shadow->zsort_add = 3.0f;
-        enemy->shadow->zmod = -32;
+        e_ptr->shadow = MBNewObject((s32)object, (f32*)unitmat, 0, 2176);
+        e_ptr->shadow->zsort_add = 3.0f;
+        e_ptr->shadow->zmod = -32;
     }
 }
 
@@ -6818,13 +6818,13 @@ void SetupEnemyTexMods(void)
     }
 }
 
-void FinishEnemyLoad(s32 id)
+void FinishEnemyLoad(s32 type)
 {
-    enemy_loaded[id] = -enemy_loaded[id];
-    InitEnemyMissiles(id);
+    enemy_loaded[type] = -enemy_loaded[type];
+    InitEnemyMissiles(type);
 }
 
-void AllocEnemy(s32 id, s32 model)
+void AllocEnemy(s32 type, s32 subtype)
 {
     char buf[64]; /* size sets the frame: 56 changes the code */
     u8 unused[4]; /* frame space; removing it changes the code */
@@ -6833,25 +6833,25 @@ void AllocEnemy(s32 id, s32 model)
     if (num_etypes > 8) {
         FatalErrorf("%d > MAX:%d ETYPES\n", num_etypes, 8);
     }
-    enemy_type[num_etypes - 1] = id;
+    enemy_type[num_etypes - 1] = type;
 
-    if (id == E_GOLEM || id == E_GENERAL) {
-        sprintf(buf, "monsters/%s/%s", findWorldName(id), LevelEnemyDesc(id));
-    } else if (id == E_GARGOYLE) {
-        sprintf(buf, "monsters/%s_%s", findWorldName(id), LevelEnemyDesc(id));
-    } else if (model == 4) {
-        sprintf(buf, "monsters/%saux", findWorldName(id));
-    } else if (model > 10) {
-        sprintf(buf, "monsters/%s%d", findWorldName(id), model - 10);
+    if (type == E_GOLEM || type == E_GENERAL) {
+        sprintf(buf, "monsters/%s/%s", findWorldName(type), LevelEnemyDesc(type));
+    } else if (type == E_GARGOYLE) {
+        sprintf(buf, "monsters/%s_%s", findWorldName(type), LevelEnemyDesc(type));
+    } else if (subtype == 4) {
+        sprintf(buf, "monsters/%saux", findWorldName(type));
+    } else if (subtype > 10) {
+        sprintf(buf, "monsters/%s%d", findWorldName(type), subtype - 10);
     } else {
-        sprintf(buf, "monsters/%s", findWorldName(id));
+        sprintf(buf, "monsters/%s", findWorldName(type));
     }
 
-    enemy_model[id] = AllocModel(buf, (void**)&enemy_anim[id]);
-    enemy_loaded[id] = -model;
+    enemy_model[type] = AllocModel(buf, (void**)&enemy_anim[type]);
+    enemy_loaded[type] = -subtype;
 }
 
-void LoadEnemy(s32 id, s32 model)
+void LoadEnemy(s32 type, s32 subtype)
 {
     char buf[64]; /* as in AllocEnemy */
     u8 unused[4]; /* frame space; removing it changes the code */
@@ -6860,49 +6860,49 @@ void LoadEnemy(s32 id, s32 model)
     if (num_etypes > 8) {
         FatalErrorf("%d > MAX:%d ETYPES\n", num_etypes, 8);
     }
-    enemy_type[num_etypes - 1] = id;
+    enemy_type[num_etypes - 1] = type;
 
-    if (id == E_GOLEM || id == E_GENERAL) {
-        sprintf(buf, "monsters/%s/%s", findWorldName(id), LevelEnemyDesc(id));
-    } else if (id == E_GARGOYLE) {
-        sprintf(buf, "monsters/%s_%s", findWorldName(id), LevelEnemyDesc(id));
-    } else if (model == 4) {
-        sprintf(buf, "monsters/%saux", findWorldName(id));
-    } else if (model > 10) {
-        sprintf(buf, "monsters/%s%d", findWorldName(id), model - 10);
+    if (type == E_GOLEM || type == E_GENERAL) {
+        sprintf(buf, "monsters/%s/%s", findWorldName(type), LevelEnemyDesc(type));
+    } else if (type == E_GARGOYLE) {
+        sprintf(buf, "monsters/%s_%s", findWorldName(type), LevelEnemyDesc(type));
+    } else if (subtype == 4) {
+        sprintf(buf, "monsters/%saux", findWorldName(type));
+    } else if (subtype > 10) {
+        sprintf(buf, "monsters/%s%d", findWorldName(type), subtype - 10);
     } else {
-        sprintf(buf, "monsters/%s", findWorldName(id));
+        sprintf(buf, "monsters/%s", findWorldName(type));
     }
 
-    enemy_model[id] = LoadModel(buf, (void**)&enemy_anim[id], 0, -1);
-    enemy_loaded[id] = model;
-    InitEnemyMissiles(id);
+    enemy_model[type] = LoadModel(buf, (void**)&enemy_anim[type], 0, -1);
+    enemy_loaded[type] = subtype;
+    InitEnemyMissiles(type);
 }
 
-void GetEnemyDir(char* buf, s32 id, s32 qty)
+void GetEnemyDir(char* dir, s32 type, s32 subtype)
 {
-    if (id == E_GOLEM || id == E_GENERAL) {
-        sprintf(buf, "monsters/%s/%s", findWorldName(id), LevelEnemyDesc(id));
-    } else if (id == E_GARGOYLE) {
-        sprintf(buf, "monsters/%s_%s", findWorldName(id), LevelEnemyDesc(id));
-    } else if (qty == 4) {
-        sprintf(buf, "monsters/%saux", findWorldName(id));
-    } else if (qty > 10) {
-        sprintf(buf, "monsters/%s%d", findWorldName(id), qty - 10);
+    if (type == E_GOLEM || type == E_GENERAL) {
+        sprintf(dir, "monsters/%s/%s", findWorldName(type), LevelEnemyDesc(type));
+    } else if (type == E_GARGOYLE) {
+        sprintf(dir, "monsters/%s_%s", findWorldName(type), LevelEnemyDesc(type));
+    } else if (subtype == 4) {
+        sprintf(dir, "monsters/%saux", findWorldName(type));
+    } else if (subtype > 10) {
+        sprintf(dir, "monsters/%s%d", findWorldName(type), subtype - 10);
     } else {
-        sprintf(buf, "monsters/%s", findWorldName(id));
+        sprintf(dir, "monsters/%s", findWorldName(type));
     }
 }
 
-s32 GetEnemyType(s32 w, s32 l)
+s32 GetEnemyType(s32 type, s32 subtype)
 {
-    s32 result = w;
+    s32 result = type;
 
-    if (w == 3) {
+    if (type == 3) {
         result = gEnemyTypeToId[1];
     }
-    if ((u32)(w - 4) <= 1) {
-        if (l >= 4 && gEnemyTypeToId[4] >= 0) {
+    if ((u32)(type - 4) <= 1) {
+        if (subtype >= 4 && gEnemyTypeToId[4] >= 0) {
             result = gEnemyTypeToId[4];
         } else if (gEnemyTypeToId[2] >= 0) {
             result = gEnemyTypeToId[2];
@@ -6911,7 +6911,7 @@ s32 GetEnemyType(s32 w, s32 l)
         }
     }
     if (result == -1) {
-        Errorf("No enemy loaded: %s (type=%d subtype=%d)", findWorldName(w), w, l);
+        Errorf("No enemy loaded: %s (type=%d subtype=%d)", findWorldName(type), type, subtype);
     }
     return result;
 }
@@ -6960,7 +6960,7 @@ void InitEnemies(void)
     generator_model = -1;
 }
 
-int find_next_milestone(int milestone, f32 tolerance)
+int find_next_milestone(int current, f32 range)
 {
     /* The milestone ahead of `milestone` (behind its z axis): of those whose
      * bearing is within `tolerance` of that direction, the nearest, or the
@@ -6983,16 +6983,16 @@ int find_next_milestone(int milestone, f32 tolerance)
     bestDy = bestDist;
     second = -1;
     secondDy = bestDist;
-    if (milestone < 0) {
-        return milestone;
+    if (current < 0) {
+        return current;
     }
 
-    pos[0] = Milestones[milestone].objgrp.worldmat[3][0];
-    pos[1] = Milestones[milestone].objgrp.worldmat[3][1];
-    pos[2] = Milestones[milestone].objgrp.worldmat[3][2];
-    temp[2] = Milestones[milestone].objgrp.worldmat[2][2];
-    temp[1] = Milestones[milestone].objgrp.worldmat[2][1];
-    temp[0] = Milestones[milestone].objgrp.worldmat[2][0];
+    pos[0] = Milestones[current].objgrp.worldmat[3][0];
+    pos[1] = Milestones[current].objgrp.worldmat[3][1];
+    pos[2] = Milestones[current].objgrp.worldmat[3][2];
+    temp[2] = Milestones[current].objgrp.worldmat[2][2];
+    temp[1] = Milestones[current].objgrp.worldmat[2][1];
+    temp[0] = Milestones[current].objgrp.worldmat[2][0];
     base = 3.141592654 + atan2(temp[0], temp[2]);
     base = enemy_normalized_heading(base);
     m = Milestones;
@@ -7000,11 +7000,11 @@ int find_next_milestone(int milestone, f32 tolerance)
         f32 d;
         f32 dist;
 
-        if (i == milestone) {
+        if (i == current) {
             continue;
         }
         d = get_yaw(&m->objgrp.worldmat[3][0], pos) - base;
-        if (fabsf_(enemy_normalized_heading(d)) <= tolerance) {
+        if (fabsf_(enemy_normalized_heading(d)) <= range) {
             temp[0] = m->objgrp.worldmat[3][0] - pos[0];
             temp[1] = m->objgrp.worldmat[3][1] - pos[1];
             temp[2] = m->objgrp.worldmat[3][2] - pos[2];
@@ -7029,9 +7029,9 @@ int find_next_milestone(int milestone, f32 tolerance)
     }
     if (best < 0) {
         if ((AuxLevels & 0x10) != 0) {
-            Errorf("Next Milestone Not Found (%02X)", milestone);
+            Errorf("Next Milestone Not Found (%02X)", current);
         }
-        best = milestone;
+        best = current;
     }
     return best;
 }
@@ -7057,9 +7057,9 @@ s32 find_closest_milestone(f32* pos)
     return best_idx;
 }
 
-void find_closest_chest(s32 index)
+void find_closest_chest(s32 idx)
 {
-    Enemy* e = &enemies[index];
+    Enemy* e = &enemies[idx];
     s32 i;
     Item* it;
     iteminfo* hdr;
@@ -7105,7 +7105,7 @@ void find_closest_chest(s32 index)
     }
 }
 
-void find_closest_player(s32 slot)
+void find_closest_player(s32 idx)
 {
     Player* p;
     Enemy* e;
@@ -7116,7 +7116,7 @@ void find_closest_player(s32 slot)
     f32 bestSpecial;
     f32 ad;
 
-    e = &enemies[slot];
+    e = &enemies[idx];
     bestSpecial = 100000.0f;
 
     for (i = 0, p = gPlayers; i < 4; i++, p++) {
@@ -7142,7 +7142,7 @@ void find_closest_player(s32 slot)
     } else {
         s32 go = 1;
         s32 cur;
-        if ((frame_main & 7) != (slot & 7) && e->closest >= 0) {
+        if ((frame_main & 7) != (idx & 7) && e->closest >= 0) {
             go = 0;
         }
         cur = e->closest;
@@ -7248,7 +7248,7 @@ void GetRightPath(void)
 
 /* "<desc><level>" in mbdesc, upper-cased (levels 4..7 as A/B/S/F, 0 as 1),
  * with "L1" appended when flag is set. */
-char* EnemyDesc(s32 world, s32 lvl, s32 flag)
+char* EnemyDesc(s32 type, s32 lvl, s32 l1)
 {
     char* character;
     u32 i;
@@ -7262,16 +7262,16 @@ char* EnemyDesc(s32 world, s32 lvl, s32 flag)
     case 2:
     case 3:
     default:
-        sprintf(mbdesc, "%s%d", findWorldName(world), n);
+        sprintf(mbdesc, "%s%d", findWorldName(type), n);
         break;
     case 4:
     case 5:
     case 6:
     case 7:
-        sprintf(mbdesc, "%s%c", findWorldName(world), lvldesc[n - 4]);
+        sprintf(mbdesc, "%s%c", findWorldName(type), lvldesc[n - 4]);
         break;
     }
-    if (flag != 0) {
+    if (l1 != 0) {
         strcat(mbdesc, "L1");
     }
     for (i = 0; i < strlen(mbdesc); i++) {
@@ -7281,35 +7281,35 @@ char* EnemyDesc(s32 world, s32 lvl, s32 flag)
     return mbdesc;
 }
 
-void* EnemyTypePrefix(s32 id)
+void* EnemyTypePrefix(s32 etype)
 {
     s32 i;
 
     for (i = 0; i < 44; i++) {
-        if (enemy_table[i].type == id) {
+        if (enemy_table[i].type == etype) {
             return enemy_table[i].prefix;
         }
     }
     return 0;
 }
 
-void* EnemyTypeDesc(s32 id)
+void* EnemyTypeDesc(s32 etype)
 {
     s32 i;
 
     for (i = 0; i < 44; i++) {
-        if (enemy_table[i].type == id) {
+        if (enemy_table[i].type == etype) {
             return enemy_table[i].desc;
         }
     }
     return 0;
 }
 
-s32 EnemyDescType(const char* name)
+s32 EnemyDescType(const char* desc)
 {
     u32 i;
 
-    if (stricmp(name, "BOSSGEN") == 0) {
+    if (stricmp(desc, "BOSSGEN") == 0) {
         s32 t = gLevelEnemyIds[0];
         if (t != gBossType) {
             return t;
@@ -7317,7 +7317,7 @@ s32 EnemyDescType(const char* name)
         return -1;
     }
     for (i = 0; i < 44; i++) {
-        if (stricmp(name, enemy_table[i].desc) == 0) {
+        if (stricmp(desc, enemy_table[i].desc) == 0) {
             return enemy_table[i].type;
         }
     }

@@ -664,7 +664,7 @@ void attract_start_screen2d(void) {
     init_attract_mode(-1);
 }
 
-s32 init_screen2d(s32 wave, s32 table) {
+s32 init_screen2d(s32 level, s32 table) {
     Screen2DEntry *levels;
     char buf[0x20];
     s32 i;
@@ -680,7 +680,7 @@ s32 init_screen2d(s32 wave, s32 table) {
         cur_screen2d_scrolltex = MBOX_NewBlit("Scroll_A", 0, 0);
         MBBlitSetHide(cur_screen2d_scrolltex, 1);
     } else {
-        loading_model = LoadGauntWorldStart(wave);
+        loading_model = LoadGauntWorldStart(level);
         cur_screen2d_scrolltex = 0;
     }
     cur_screen2d_table = table;
@@ -811,7 +811,7 @@ s32 do_movie(void) {
 }
 
 
-s32 init_movie(s32 unused, s32 table) {
+s32 init_movie(s32 level, s32 table) {
     char **p;
 
     if (attract_skip != 0) {
@@ -1066,9 +1066,9 @@ s32 attract_advance(s32 nostart) {
 
 /* Xbox ATTRACT.OBJ lists new_attract_mode as a local function between set_logo and attract_advance. */
 
-void new_attract_mode(s32 mode, s32 wave) {
-    attract_mode = mode;
-    game_mode = mode;
+void new_attract_mode(s32 new_mode, s32 wave) {
+    attract_mode = new_mode;
+    game_mode = new_mode;
     paused = 0;
     skip_wave = 0;
     ExitState = 0;

@@ -7,7 +7,7 @@
 extern "C" {
 #endif
 
-/* Options, title and hint menus (OPTIONS.OBJ).  The per-menu OPTMENU/OPTITEM tables and the
+/* Options, title and hint menus (OPTIONS.OBJ).  The per-menu OPTMENU/OPTMENU_ENTRY tables and the
  * control-label tables are only used inside options.c and are not declared here. */
 /* The options block saved to the memory card (SaveRecord.opts): Xbox struct PREFS (misc.h, 0x20,
  * same fields). Field meanings from options.c's menus (difficulty, multiplayer mode, compass). */
@@ -23,7 +23,7 @@ typedef struct PREFS {
 } PREFS;
 
 struct OPTMENU;
-struct VolumeBar;
+struct AUDIO_SLIDER;
 
 extern PREFS GamePrefs;   /* the options block saved to the memory card */
 extern s32 titlemenu_rgb_off[3];
@@ -93,31 +93,31 @@ extern s32 OPTCTL_FONT;
 extern f32 OPTCTL_SCALE;
 extern s32 OPTCTL_DY;
 
-s32 HintMenu(s32 player);
+s32 HintMenu(s32 pidx);
 void TitleMenuEnd(void);
 s32 TitleMenu(s32 y);
-void TitleMenuInit(s32 player);
+void TitleMenuInit(s32 pidx);
 void DeleteOptionBlits(void);
 BOOL OptionsDone(void);
 s32 DoOptions(void);
-s32 OptionsStart(s32 player);
+s32 OptionsStart(s32 pidx);
 void do_screenmenu(void);
-void do_controlsmenu(struct OPTMENU *menu, s32 player);
-void do_audiomenu(struct OPTMENU *obj);
-void position_audioslider(struct VolumeBar *bar, s32 x, s32 y, s32 width, s32 unused, s32 fade);
-void start_audioslider(struct VolumeBar *bar);
-s32 do_optmenu(struct OPTMENU *obj, s32 navigate);
+void do_controlsmenu(struct OPTMENU *menu, s32 p);
+void do_audiomenu(struct OPTMENU *menu);
+void position_audioslider(struct AUDIO_SLIDER *slider, s32 x, s32 y, s32 w, s32 h, s32 a);
+void start_audioslider(struct AUDIO_SLIDER *slider);
+s32 do_optmenu(struct OPTMENU *menu, s32 changeok);
 void show_optmenu(struct OPTMENU *menu);
-void end_optmenu(s32 dir, s32 mode);
-s32 finish_optmenu(struct OPTMENU *obj, s32 force);
+void end_optmenu(s32 dlevel, s32 now);
+s32 finish_optmenu(struct OPTMENU *menu, s32 now);
 void remove_optmenu(struct OPTMENU *menu);
 void end_all_optmenus(void);
-void start_optmenu(struct OPTMENU *menu, s32 player);
-void start_optmenu_nostack(struct OPTMENU *obj, s32 id);
-void next_rune_hint(s32 advance);
-void next_legend_hint(s32 advance);
-void next_boss_hint(s32 advance);
-void next_general_hint(s32 advance);
+void start_optmenu(struct OPTMENU *menu, s32 pidx);
+void start_optmenu_nostack(struct OPTMENU *menu, s32 pidx);
+void next_rune_hint(s32 arg);
+void next_legend_hint(s32 arg);
+void next_boss_hint(s32 arg);
+void next_general_hint(s32 arg);
 void OptionsSetup(void);
 void init_prefs(void);
 

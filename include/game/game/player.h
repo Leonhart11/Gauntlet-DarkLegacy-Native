@@ -664,7 +664,7 @@ typedef struct Player {
                                       * PlayerLoadSaveFile/PlayerWriteSaveFile
                                       * [select.c] */
     /* 0x3358 */ s32 sel_file_cursor;/* file-list menu cursor, copied into
-                                      * OPTMENU.sel by setup_sel_menu; -1 when
+                                      * OPTMENU.choice by setup_sel_menu; -1 when
                                       * no entry is selected [select.c] */
 } Player;                            /* size 0x335C */
 

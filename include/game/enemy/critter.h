@@ -413,60 +413,60 @@ f32 CritterLineRootColSub(Critter *c, f32 *origin, f32 *forward,
 Critter *CritterLineCollide(f32 *origin, f32 *forward, f32 dotThresh,
                            f32 limit, f32 *out, f32 *score);
 s32 CritterCollideItems(Critter *c, f32 *delta, s32 hits);
-void CritterWorldDamage(Critter *c, void *surface, f32 *origin, f32 *contact);
-s32 CritterNodeEnemyCollide(Critter *c, void *damageDef);
+void CritterWorldDamage(Critter *critter, void *wobj, f32 *epos, f32 *colpos);
+s32 CritterNodeEnemyCollide(Critter *critter, void *damage);
 void CritterFirePlayerCollide(Critter *c, struct CritterDamageDef *damage);
-s32 CritterNodePlayerCollide(Critter *c, struct CritterDamageDef *damage,
-                             s32 enabled);
+s32 CritterNodePlayerCollide(Critter *critter, struct CritterDamageDef *damage,
+                             s32 hurt);
 void CritterAwardExp(int who, f32 amount);
-void CritterDamagedPlayer(s32 slot, s32 id, f32 amount);
-void CritterGetSingleTargetPlayer(Critter *c);
-void CritterResolveMultipleTargets(Critter *obj);
-void CritterGetTargetPlayers(Critter *c);
-void CritterInsertTarget(Critter *c, CritterTargetInfo *target);
+void CritterDamagedPlayer(s32 pidx, s32 id, f32 amount);
+void CritterGetSingleTargetPlayer(Critter *critter);
+void CritterResolveMultipleTargets(Critter *critter);
+void CritterGetTargetPlayers(Critter *critter);
+void CritterInsertTarget(Critter *critter, CritterTargetInfo *tgt);
 void *CritterMoveNodeCol(f32 radius, f32 height, f32 *origin,
                          f32 *destination, f32 *contact, s32 ignore,
                          s32 mode);
 void CritterCollideStart(f32 *pt, f32 rad, Critter *skip);
-void CritterSetFxHitTime(f32 add, Critter *c, s32 id);
-void CritterDoKnockback(Critter *c);
-void CritterUpdateCounters(Critter *c);
-s32 CritterGolemAI(Critter *c);
+void CritterSetFxHitTime(f32 dtime, Critter *critter, s32 fxid);
+void CritterDoKnockback(Critter *critter);
+void CritterUpdateCounters(Critter *critter);
+s32 CritterGolemAI(Critter *critter);
 void CritterProcessSafeRocks(void);
-void CritterDropItem(Critter *c);
-void CritterRotate(Critter *c, CritterMove *move);
-void CritterDoActions(Critter *c, CritterMove *move, s32 frame);
-void CritterGetNextMove(Critter *c);
+void CritterDropItem(Critter *critter);
+void CritterRotate(Critter *critter, CritterMove *move);
+void CritterDoActions(Critter *critter, CritterMove *move, s32 frame);
+void CritterGetNextMove(Critter *critter);
 void CritterLookForTranslate(Critter *c);
 void CritterLookForAttack(Critter *c);
-void CritterLookForBlock(Critter *c);
-void CritterChildCriticalMove(Critter *c);
+void CritterLookForBlock(Critter *critter);
+void CritterChildCriticalMove(Critter *critter);
 void CritterLookForCriticalMove(Critter *c);
-void CritterMoveDone(Critter *c, s32 moveIndex);
-void CritterDoDamage(Critter *c, s32 action, s32 phase, s32 active);
-s32 CritterDoDamageFX(Critter *c, s32 action, s32 local, f32 *position);
-Critter *CritterNewInst(s32 type, s32 subtype, f32 (*mat)[4]);
+void CritterMoveDone(Critter *critter, s32 dmoveidx);
+void CritterDoDamage(Critter *critter, s32 dmgidx, s32 action, s32 dofx);
+s32 CritterDoDamageFX(Critter *critter, s32 dmgidx, s32 parent, f32 *loc);
+Critter *CritterNewInst(s32 etype, s32 subtype, f32 (*initmat)[4]);
 void CritterAddHealthMeter(Critter *c);
-void CritterInitInst(Critter *c, struct CritterHeader *hdr);
+void CritterInitInst(Critter *critter, struct CritterHeader *crittype);
 Critter *CritterEmptyInst(void);
-void CritterDelInst(Critter *c);
-void CritterUpdateSkinfx(Critter *c);
-void CritterRemoveColnodeSub(Critter *c, mbnode *node, s32 mode);
-void CritterInitColnodes(Critter *obj);
-void CritterAddAnimInsts(Critter *c, f32 *matrix);
-s32 CritterLoadDone(s32 maxBytes);
+void CritterDelInst(Critter *critter);
+void CritterUpdateSkinfx(Critter *critter);
+void CritterRemoveColnodeSub(Critter *critter, mbnode *node, s32 subtree);
+void CritterInitColnodes(Critter *critter);
+void CritterAddAnimInsts(Critter *critter, f32 *initmat);
+s32 CritterLoadDone(s32 blocksize);
 s32 CritterLoadStartNext(void);
-void CritterLoadAllTypes(s32 loadNow);
-struct CritterHeader *CritterTypeLoaded(s32 type, s32 subtype);
-void CritterAllocType(void *hdr, void *move, s32 loadNow);
-void CritterLoadFinish(CritterPackedType *type);
+void CritterLoadAllTypes(s32 load);
+struct CritterHeader *CritterTypeLoaded(s32 etype, s32 subtype);
+void CritterAllocType(void *header, void *crittype, s32 load);
+void CritterLoadFinish(CritterPackedType *crittype);
 void CritterInitAllMoves(void);
-void CritterInitMoves(CritterPackedType *def);
-void CritterInitHeader(void *hdr, void *file);
-s32 SafeRockNearestTarget(s32 player);
+void CritterInitMoves(CritterPackedType *crittype);
+void CritterInitHeader(void *header, void *mem);
+s32 SafeRockNearestTarget(s32 pidx);
 s32 CritterGetTarget(Critter *c, f32 *out);
 s32 CritterGetTargetSub(Critter *c, CritterTargetCriteria *criteria, s32 fallback);
-f32 CritterReCalcTarget(Critter *c, CritterTargetCriteria *moveTarget, s32 target);
+f32 CritterReCalcTarget(Critter *critter, CritterTargetCriteria *vis, s32 tgtidx);
 f32 CritterCalcTarget(Critter *c, CritterTargetCriteria *moveTarget, f32 *target,
                       CritterTargetInfo *record);
 s32 CritterMoveNodeColSub(Critter *c, f32 radius, f32 height,
@@ -478,27 +478,27 @@ s32 CritterExpNodeColSub(Critter *c, f32 radius, f32 squaredExpand,
 s32 CritterLineNodeColSub(Critter *c, f32 *origin, f32 *forward,
                           f32 *delta, f32 radius, f32 dotThreshold);
 s32 CritterNoHit(Critter *c, s32 id);
-s32 CritterNoHitSub(Critter *c, s32 id);
+s32 CritterNoHitSub(Critter *critter, s32 fxid);
 s32 ProcessCritterList(void);
-s32 CritterBossAI(Critter *c);
-s32 CritterTranslate(Critter *c, CritterMove *move);
-u32 CritterGetDoAction(Critter *c, CritterMove *move, s32 frame);
-s32 CritterAnimInterrupt(CritterMove *a, CritterMove *b);
-s32 CritterFindMoveType(Critter *c, s32 type, s32 mode);
-s32 CritterDoSfx(Critter *c, s32 sfx, f32 *position, s32 parented, s32 parentSfxIndex);
-s32 CritterLoadFile(const char *wad, const char *name);
-void CritterInitGeo(Critter *c, f32 (*mat)[4], s32 subtype);
-void NodeLookAtPos(void *obj, f32 *target, f32 *yaw, f32 *pitch, f32 rotLimitY,
-                   f32 yawOfs, f32 rotLimitX, f32 pitchOfs);
-void CritterAnimate(struct Critter *obj);
-void CritterDoTransition(struct Critter *c, struct CritterMove *move);
-s32 ProcessCritter(Critter *c);
-s32 CritterDamage(Critter *obj, f32 damage, s32 player, u32 flags, f32 *pos, f32 *dir, s32 mode);
-s32 CritterDamagePlayer(s32 *player, struct Critter *c, struct CritterDamageDef *damage, s32 extraFlags, f32 *dir, f32 hitTime, s32 doHitFx);
-void CritterLookAtPlayer(struct Critter *obj, s32 *msg);
-s32 CritterCollideWorld(Critter *c, f32 *delta, s32 hits);
-s32 CritterCollidePlayers(struct Critter *c, f32 *delta, s32 hits);
-s32 CritterCollideEnemies(struct Critter *c, f32 *delta, s32 hits);
+s32 CritterBossAI(Critter *critter);
+s32 CritterTranslate(Critter *critter, CritterMove *move);
+u32 CritterGetDoAction(Critter *critter, CritterMove *move, s32 frame);
+s32 CritterAnimInterrupt(CritterMove *curmove, CritterMove *dmove);
+s32 CritterFindMoveType(Critter *critter, s32 movetype, s32 force);
+s32 CritterDoSfx(Critter *critter, s32 fxidx, f32 *fxpos, s32 parent, s32 psfxidx);
+s32 CritterLoadFile(const char *dir, const char *fname);
+void CritterInitGeo(Critter *critter, f32 (*initmat)[4], s32 subtype);
+void NodeLookAtPos(void *node, f32 *pos, f32 *pyaw, f32 *ppitch, f32 maxyaw,
+                   f32 inityaw, f32 maxpitch, f32 initpitch);
+void CritterAnimate(struct Critter *critter);
+void CritterDoTransition(struct Critter *critter, struct CritterMove *move);
+s32 ProcessCritter(Critter *critter);
+s32 CritterDamage(Critter *critter, f32 amt, s32 pidx, u32 type, f32 *hitpos, f32 *damagedir, s32 audio);
+s32 CritterDamagePlayer(s32 *pp, struct Critter *critter, struct CritterDamageDef *damage, s32 dtype, f32 *damagedir, f32 hittime, s32 dohitfx);
+void CritterLookAtPlayer(struct Critter *critter, s32 *move);
+s32 CritterCollideWorld(Critter *critter, f32 *dpos, s32 hit);
+s32 CritterCollidePlayers(struct Critter *critter, f32 *dpos, s32 hit);
+s32 CritterCollideEnemies(struct Critter *critter, f32 *dpos, s32 hit);
 
 #ifdef __cplusplus
 }

@@ -95,11 +95,11 @@ static void ScreenSaverStart(void);
 static void ScreenSaverEnd(void);
 static void ScreenSaverUpdateWeap(s32 idx);
 static void ScreenSaverStartWeap(s32 idx);
-static void *disp_piece(PanelPiece *piece, s32 xoff, char *suffix);
-s32 draw_inventory_panel(s32 chan);
-static void animate_panel_piece(PanelPiece *piece, void *blit, s32 xoff, s32 state, f32 t);
-void print_n_of_m(s32 idx, s32 val, s32 max, s32 xoff, u32 alpha);
-void *StartFireScroll(char *text, s32 index, s32 x, s32 y, s32 w, s32 h, s32 mode, f32 depth);
+static void *disp_piece(PanelPiece *piece, s32 xp, char *suffix);
+s32 draw_inventory_panel(s32 plr);
+static void animate_panel_piece(PanelPiece *piece, void *blit, s32 xp, s32 fx, f32 vec);
+void print_n_of_m(s32 idx, s32 cnt, s32 max, s32 panel_xp, u32 fade);
+void *StartFireScroll(char *scrollblit, s32 firetype, s32 x, s32 y, s32 w, s32 h, s32 mirror, f32 zz);
 s32 ServeFireScroll(void);
 s32 ticks_for_firescroll(void);
 
@@ -398,7 +398,7 @@ s32 FireScrollActive(void) {
     return 0;
 }
 
-void *StartFireScroll(char *text, s32 index, s32 x, s32 y, s32 w, s32 h, s32 mode, f32 depth) {
+void *StartFireScroll(char *scrollblit, s32 firetype, s32 x, s32 y, s32 w, s32 h, s32 mirror, f32 zz) {
     f32 depth2;
     f32 depth1;
     f32 depth0;
@@ -411,62 +411,62 @@ void *StartFireScroll(char *text, s32 index, s32 x, s32 y, s32 w, s32 h, s32 mod
 
     AudioMenuBurn();
     if (fire_zmask[0] != NULL) {
-        if (mode == 1) {
+        if (mirror == 1) {
             return fire_zmask[1];
         }
         return fire_zmask[0];
     }
-    if (index < 0) {
+    if (firetype < 0) {
         if (++last_fscroll_type >= 4) {
             last_fscroll_type = 0;
         }
-        index = last_fscroll_type;
+        firetype = last_fscroll_type;
     }
-    if (depth < 1.0) {
-        depth = 1.0f;
+    if (zz < 1.0) {
+        zz = 1.0f;
     }
     y2 = y;
     off = 0;
-    depth0 = 0.1875 + (depth - 1.0);
-    depth1 = 0.125 + (depth - 1.0);
-    depth2 = 0.0625 + (depth - 1.0);
+    depth0 = 0.1875 + (zz - 1.0);
+    depth1 = 0.125 + (zz - 1.0);
+    depth2 = 0.0625 + (zz - 1.0);
     if (y < 0) {
         off = y + 0x20;
         y2 = 0;
     }
     h2 = h + off;
-    if (mode == 1) {
+    if (mirror == 1) {
         w2 = w / 2;
     } else {
         w2 = w;
     }
-    n = MBOX_FindTexture(fscroll_descs[index].b, 0);
+    n = MBOX_FindTexture(fscroll_descs[firetype].b, 0);
     fire_zmask[0] = MBCreateBlit(0, n + 1, x, y2, w2, h2);
     MBBlitSetZ(fire_zmask[0], depth0);
     MBBlitSetFlags(fire_zmask[0], -1, 0x10000);
-    if (mode == 1) {
+    if (mirror == 1) {
         fire_zmask[1] = MBCreateBlit(0, n + 1, x + w2, y2, w2, h2);
         MBBlitSetZ(fire_zmask[1], depth0);
         MBBlitSetFlags(fire_zmask[1], -1, 0x10020);
     }
     owner = MBBlitLastNode;
     fscrollmask_base = n + 1;
-    if (*text != 0) {
-        scroll_zmask = MBCreateBlit(owner, MBOX_FindTexture(text, 0), x, y, w, h);
+    if (*scrollblit != 0) {
+        scroll_zmask = MBCreateBlit(owner, MBOX_FindTexture(scrollblit, 0), x, y, w, h);
         MBBlitSetZ(scroll_zmask, depth2);
         MBBlitSetFlags(scroll_zmask, -1, 0x10000);
     }
-    n = MBOX_FindTexture(fscroll_descs[index].a, 0);
+    n = MBOX_FindTexture(fscroll_descs[firetype].a, 0);
     fire_image[0] = MBCreateBlit(owner, n + 1, x, y2, w2, h2);
     MBBlitSetZ(fire_image[0], depth1);
-    if (mode == 1) {
+    if (mirror == 1) {
         fire_image[1] = MBCreateBlit(owner, n + 1, x + w2, y2, w2, h2);
         MBBlitSetZ(fire_image[1], depth1);
         MBBlitSetFlags(fire_image[1], -1, 0x20);
     }
     fscroll_base = n + 1;
     fscroll_vb = 0;
-    if (mode == 1) {
+    if (mirror == 1) {
         return fire_zmask[1];
     }
     return fire_zmask[0];
@@ -547,7 +547,7 @@ static inline void *DrawTextAtScale(f32 scale, s32 x, s32 y, s32 font, u32 color
     return DrawTextKeepScale(x, y, font, color, scale, str);
 }
 
-void print_n_of_m(s32 idx, s32 val, s32 max, s32 xoff, u32 alpha) {
+void print_n_of_m(s32 idx, s32 cnt, s32 max, s32 panel_xp, u32 fade) {
     char buf[0x48];
     s32 x2;
     s32 y;
@@ -556,10 +556,10 @@ void print_n_of_m(s32 idx, s32 val, s32 max, s32 xoff, u32 alpha) {
     s32 w;
     f32 scale;
 
-    if (val < 0 || val > max) {
-        val = max;
+    if (cnt < 0 || cnt > max) {
+        cnt = max;
     }
-    x = xoff + I_Pieces[idx].xp;
+    x = panel_xp + I_Pieces[idx].xp;
     y = I_Pieces[idx].yp;
     scale = I_Pieces[idx].scale;
     x2 = I_Pieces[idx].dx;
@@ -567,16 +567,16 @@ void print_n_of_m(s32 idx, s32 val, s32 max, s32 xoff, u32 alpha) {
     if (scale <= 0.0) {
         return;
     }
-    sprintf(buf, "%d", val);
+    sprintf(buf, "%d", cnt);
     w = DrawNormalText(buf, IFONT_FONT, scale);
     x += x2;
     y += y2;
-    MBFontMsgSetAlpha(DrawTextAtScale(scale, x - w, y, IFONT_FONT, 0xFFFFFF, buf), alpha);
+    MBFontMsgSetAlpha(DrawTextAtScale(scale, x - w, y, IFONT_FONT, 0xFFFFFF, buf), fade);
     sprintf(buf, "/%d", max);
-    MBFontMsgSetAlpha(DrawTextAtScale(scale, x, y, IFONT_FONT, 0xFFFFFF, buf), alpha);
+    MBFontMsgSetAlpha(DrawTextAtScale(scale, x, y, IFONT_FONT, 0xFFFFFF, buf), fade);
 }
 
-static void *disp_piece(PanelPiece *piece, s32 xoff, char *suffix) {
+static void *disp_piece(PanelPiece *piece, s32 xp, char *suffix) {
     char buf[32];
     s32 tex;
     void *obj;
@@ -593,7 +593,7 @@ static void *disp_piece(PanelPiece *piece, s32 xoff, char *suffix) {
     tex = MBOX_FindTexture_Err(buf, 0, 1);
     obj = MBOX_NewBlit(buf, 0, 0);
     info = MBRomTexPtr(tex);
-    MBBlitSetPos(obj, piece->xp + xoff, piece->yp, 3.0f);
+    MBBlitSetPos(obj, piece->xp + xp, piece->yp, 3.0f);
     if (info != NULL) {
         MBBlitSetSize(obj, info->width, info->height);
         piece->wd = info->width;
@@ -602,7 +602,7 @@ static void *disp_piece(PanelPiece *piece, s32 xoff, char *suffix) {
     return obj;
 }
 
-static void animate_panel_piece(PanelPiece *piece, void *blit, s32 xoff, s32 state, f32 t) {
+static void animate_panel_piece(PanelPiece *piece, void *blit, s32 xp, s32 fx, f32 vec) {
     f32 t2;
     f32 s;
     f32 d[2];
@@ -611,13 +611,13 @@ static void animate_panel_piece(PanelPiece *piece, void *blit, s32 xoff, s32 sta
     s32 idx;
 
     if ((unsigned)blit != 0) {
-        switch (state) {
+        switch (fx) {
         case 0:
-            t2 = t * t;
-            idx = (piece->xp + piece->yp + (s32)(60.0f * (3.0f * (t2 * t)))) % 60;
-            s = 1.0f - t;
+            t2 = vec * vec;
+            idx = (piece->xp + piece->yp + (s32)(60.0f * (3.0f * (t2 * vec)))) % 60;
+            s = 1.0f - vec;
             MBBlitSetPos(blit,
-                        (s32)(s * ((f32)swirl_mult * cos_table[idx]) + (f32)(piece->xp + xoff)),
+                        (s32)(s * ((f32)swirl_mult * cos_table[idx]) + (f32)(piece->xp + xp)),
                         (s32)(s * ((f32)swirl_mult * sin_table[idx]) + (f32)piece->yp),
                         3.0f);
             s = 1.0f - t2;
@@ -626,7 +626,7 @@ static void animate_panel_piece(PanelPiece *piece, void *blit, s32 xoff, s32 sta
             MBBlitSetAlpha(blit, (s32)(255.0f * s));
             break;
         case 1:
-            MBBlitSetPos(blit, piece->xp + xoff, piece->yp, 3.0f);
+            MBBlitSetPos(blit, piece->xp + xp, piece->yp, 3.0f);
             MBBlitSetSize(blit, piece->wd, piece->ht);
             break;
         case 2:
@@ -642,58 +642,58 @@ static void animate_panel_piece(PanelPiece *piece, void *blit, s32 xoff, s32 sta
             } else {
                 d[1] = -(180 - y);
             }
-            MBBlitSetPos(blit, (s32)(10.0f * (d[0] * t) + (f32)(x + xoff)),
-                        (s32)(10.0f * (d[1] * t) + (f32)y), 3.0f);
-            MBBlitSetSize(blit, (s32)(5.0f * ((f32)piece->wd * t) + (f32)piece->wd),
-                        (s32)(5.0f * ((f32)piece->ht * t) + (f32)piece->ht));
-            MBBlitSetAlpha(blit, (s32)(255.0f * t));
+            MBBlitSetPos(blit, (s32)(10.0f * (d[0] * vec) + (f32)(x + xp)),
+                        (s32)(10.0f * (d[1] * vec) + (f32)y), 3.0f);
+            MBBlitSetSize(blit, (s32)(5.0f * ((f32)piece->wd * vec) + (f32)piece->wd),
+                        (s32)(5.0f * ((f32)piece->ht * vec) + (f32)piece->ht));
+            MBBlitSetAlpha(blit, (s32)(255.0f * vec));
             break;
         }
     }
 }
 
-s32 draw_inventory_panel(s32 player) {
-    Player *p = &gPlayers[player];
+s32 draw_inventory_panel(s32 plr) {
+    Player *p = &gPlayers[plr];
     s32 ret = 0;
-    s32 xoff = player << 7;
+    s32 xoff = plr << 7;
     s32 alpha = 0;
-    s32 state = panel_fx[player];
+    s32 state = panel_fx[plr];
     f32 t;
     s32 i;
     u32 j;
 
     if (state == 0) {
-        t = (f32)panel_fx_timer[player] / 120.0f;
+        t = (f32)panel_fx_timer[plr] / 120.0f;
     } else {
-        t = (f32)panel_fx_timer[player] / 15.0f;
+        t = (f32)panel_fx_timer[plr] / 15.0f;
     }
     if (p->state == 0) {
         return 1;
     }
-    if (inv_blits[player][0] == 0) {
+    if (inv_blits[plr][0] == 0) {
         for (i = 0; i < 12; i++) {
-            inv_blits[player][i] = disp_piece(&I_Pieces[i], xoff, NULL);
+            inv_blits[plr][i] = disp_piece(&I_Pieces[i], xoff, NULL);
         }
         for (j = 0; j < 12; j++) {
-            s32 has = PlayerHasLegendItem(player, j);
-            quest_blits[player][j] = disp_piece(&Quest_Pieces[j], xoff, has ? NULL : "_empty");
+            s32 has = PlayerHasLegendItem(plr, j);
+            quest_blits[plr][j] = disp_piece(&Quest_Pieces[j], xoff, has ? NULL : "_empty");
         }
         for (j = 0; j < 9; j++) {
-            if (PlayerHasRune(player, j)) {
-                shard_blits[player][j] = disp_piece(&Shard_Pieces[j], xoff, NULL);
+            if (PlayerHasRune(plr, j)) {
+                shard_blits[plr][j] = disp_piece(&Shard_Pieces[j], xoff, NULL);
             } else {
-                shard_blits[player][j] = 0;
+                shard_blits[plr][j] = 0;
             }
         }
     }
     for (i = 0; i < 12; i++) {
-        animate_panel_piece(&I_Pieces[i], inv_blits[player][i], xoff, state, t);
+        animate_panel_piece(&I_Pieces[i], inv_blits[plr][i], xoff, state, t);
     }
     for (j = 0; j < 12; j++) {
-        animate_panel_piece(&Quest_Pieces[j], quest_blits[player][j], xoff, state, t);
+        animate_panel_piece(&Quest_Pieces[j], quest_blits[plr][j], xoff, state, t);
     }
     for (j = 0; j < 9; j++) {
-        animate_panel_piece(&Shard_Pieces[j], shard_blits[player][j], xoff, state, t);
+        animate_panel_piece(&Shard_Pieces[j], shard_blits[plr][j], xoff, state, t);
     }
     switch (state) {
     case 0:
@@ -712,23 +712,23 @@ s32 draw_inventory_panel(s32 player) {
     for (i = 0; i < 8; i++) {
         print_n_of_m(i + 4, p->save.stuff[p->character].completion2[i + 1], MAX_CRYSTALS[i + 1], xoff, alpha);
     }
-    switch (panel_fx[player]) {
+    switch (panel_fx[plr]) {
     case 0:
-        panel_fx_timer[player] += SWIRL_RATE * (u32)vb_elapsed_ctl;
-        if (panel_fx_timer[player] >= 120) {
-            panel_fx[player] = 1;
+        panel_fx_timer[plr] += SWIRL_RATE * (u32)vb_elapsed_ctl;
+        if (panel_fx_timer[plr] >= 120) {
+            panel_fx[plr] = 1;
         }
         break;
     case 1:
         break;
     case 2:
-        panel_fx_timer[player] += SWIRL_RATE * (u32)vb_elapsed_ctl;
-        if (panel_fx_timer[player] >= 15) {
+        panel_fx_timer[plr] += SWIRL_RATE * (u32)vb_elapsed_ctl;
+        if (panel_fx_timer[plr] >= 15) {
             ret = 1;
         }
         break;
     }
-    if (panel_fx[player] != 2) {
+    if (panel_fx[plr] != 2) {
         MBNewTempBlit(button_x_tex, xoff + 0x10, 0x118, 0x10, 0x10);
         DrawGlowText(0.5f, xoff + 0x28, 0x118, "Continue");
     }
@@ -736,16 +736,16 @@ s32 draw_inventory_panel(s32 player) {
     return ret;
 }
 
-void init_panel_blits(s32 player) {
-    panel_fx[player] = 0;
-    panel_fx_timer[player] = 0;
-    panel_blits[player][0] = NULL;
-    inv_blits[player][0] = NULL;
+void init_panel_blits(s32 plr) {
+    panel_fx[plr] = 0;
+    panel_fx_timer[plr] = 0;
+    panel_blits[plr][0] = NULL;
+    inv_blits[plr][0] = NULL;
 }
 
-void init_inventory_panel(s32 player) {
-    panel_fx[player] = 2;
-    panel_fx_timer[player] = 0;
+void init_inventory_panel(s32 i) {
+    panel_fx[i] = 2;
+    panel_fx_timer[i] = 0;
 }
 
 /* Removes and clears the blits of one channel's row. */
@@ -760,11 +760,11 @@ static inline void FreeRow(void **p, s32 count) {
     }
 }
 
-void end_inventory_panel(s32 chan) {
-    FreeRow(panel_blits[chan], 4);
-    FreeRow(inv_blits[chan], 12);
-    FreeRow(quest_blits[chan], 12);
-    FreeRow(shard_blits[chan], 9);
+void end_inventory_panel(s32 i) {
+    FreeRow(panel_blits[i], 4);
+    FreeRow(inv_blits[i], 12);
+    FreeRow(quest_blits[i], 12);
+    FreeRow(shard_blits[i], 9);
 }
 
 static inline BOOL IsBusy(void) {
@@ -1205,7 +1205,7 @@ void EmergencyMessageBox(char *msg) {
     MBKeepTempBlits = e04;
 }
 
-void EmergencyDialogBox(char *msg, char **options, s32 count1, s32 count2) {
+void EmergencyDialogBox(char *pMsg, char **pChoices, s32 nChoices, s32 iCurChoice) {
     s32 boxW;
     s32 savedBusy;
     s32 boxH;
@@ -1251,7 +1251,7 @@ void EmergencyDialogBox(char *msg, char **options, s32 count1, s32 count2) {
         gMemCardMsgScale = 1.3f;
     }
 
-    nLines = FixMLineText(msg, gTextWorkBuf, lines);
+    nLines = FixMLineText(pMsg, gTextWorkBuf, lines);
     widest = 0;
     for (i = 0; i < nLines; i++) {
         char *line = lines[i];
@@ -1267,7 +1267,7 @@ void EmergencyDialogBox(char *msg, char **options, s32 count1, s32 count2) {
         lineH = FontHeight(font, gMemCardMsgScale) + 3;
     }
     {
-        s32 n = count1 + TextMLines(msg);
+        s32 n = nChoices + TextMLines(pMsg);
         boxH = (lineH + 6) * n + 60;
     }
     if (boxW < 256) {
@@ -1288,17 +1288,17 @@ void EmergencyDialogBox(char *msg, char **options, s32 count1, s32 count2) {
     }
 
     y += 32;
-    strcpy(gTextFormatBuf, msg);
+    strcpy(gTextFormatBuf, pMsg);
     for (i = 0; i < nLines; i++) {
         DrawTextSub(-256, y, gMemCardMsgFont, gMemCardMsgScale, 0x160C03, 1.0f, lines[i]);
         y += lineH;
     }
     y += 3;
-    for (i = 0; i < count1; i++) {
-        if (i == count2) {
-            DrawTextSub(-256, y, gMemCardMsgFont, gMemCardMsgScale, 0xFFFFFF, 1.0f, options[i]);
+    for (i = 0; i < nChoices; i++) {
+        if (i == iCurChoice) {
+            DrawTextSub(-256, y, gMemCardMsgFont, gMemCardMsgScale, 0xFFFFFF, 1.0f, pChoices[i]);
         } else {
-            DrawTextSub(-256, y, gMemCardMsgFont, gMemCardMsgScale, 0x160C03, 1.0f, options[i]);
+            DrawTextSub(-256, y, gMemCardMsgFont, gMemCardMsgScale, 0x160C03, 1.0f, pChoices[i]);
         }
         y += lineH;
     }

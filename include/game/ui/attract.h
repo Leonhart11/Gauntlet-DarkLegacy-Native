@@ -100,16 +100,16 @@ s32 scroll_credits(void);
 void init_credits(void);
 void do_screen2d(void);
 void attract_start_screen2d(void);
-s32 init_screen2d(s32 wave, s32 table);
+s32 init_screen2d(s32 level, s32 table);
 void do_flyby(void);
 s32 do_movie(void);
-s32 init_movie(s32 unused, s32 table);
+s32 init_movie(s32 level, s32 table);
 s32 ExitAttract(void);
 s32 init_attract_mode(s32 mode);
 const char *attract_mode_name(s32 mode);
 void reset_attract_mode(void);
 s32 attract_advance(s32 nostart);
-void new_attract_mode(s32 mode, s32 wave);
+void new_attract_mode(s32 new_mode, s32 wave);
 
 #ifdef __cplusplus
 }

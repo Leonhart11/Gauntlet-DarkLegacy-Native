@@ -254,21 +254,21 @@ s32 toupper(s32 c);
 s32 StartMissile(s32 player, f32 *pos, f32 *dir, u32 flags, MissileInfo *def, void *tree,
                  s32 spread, u32 mode, f32 scale, f32 damage);
 
-void PlayerDamagedEnemy(Player *p, Enemy *e, s32 state, s32 damage, s32 alt) {
+void PlayerDamagedEnemy(Player *pp, Enemy *ep, s32 e_oldstate, s32 kill, s32 close) {
     s32 idx;
 
-    if (e->type == gBossType && BossActive == 0) {
+    if (ep->type == gBossType && BossActive == 0) {
         return;
     }
-    if (state != 1 && state != 6) {
+    if (e_oldstate != 1 && e_oldstate != 6) {
         return;
     }
-    if (damage > 0 && e->birth_style == 0) {
-        if (++p->hit_streak >= 10 && gBossType < 0) {
-            NewHelp(0x16, p->index, p->col_pos);
+    if (kill > 0 && ep->birth_style == 0) {
+        if (++pp->hit_streak >= 10 && gBossType < 0) {
+            NewHelp(0x16, pp->index, pp->col_pos);
         }
     }
-    idx = e->type;
+    idx = ep->type;
     if (idx == -2) {
         idx = 1;
     } else if (idx == -3) {
@@ -276,17 +276,17 @@ void PlayerDamagedEnemy(Player *p, Enemy *e, s32 state, s32 damage, s32 alt) {
     } else if (idx < 0) {
         idx = 0;
     }
-    if (alt != 0) {
-        if (damage != 0) {
-            AddExp(p->index, exp_killed_by_attack[idx], 1);
+    if (close != 0) {
+        if (kill != 0) {
+            AddExp(pp->index, exp_killed_by_attack[idx], 1);
         } else {
-            AddExp(p->index, exp_damaged_by_attack[idx], 1);
+            AddExp(pp->index, exp_damaged_by_attack[idx], 1);
         }
     } else {
-        if (damage != 0) {
-            AddExp(p->index, exp_killed_by_weapon[idx], 0);
+        if (kill != 0) {
+            AddExp(pp->index, exp_killed_by_weapon[idx], 0);
         } else {
-            AddExp(p->index, exp_damaged_by_weapon[idx], 0);
+            AddExp(pp->index, exp_damaged_by_weapon[idx], 0);
         }
     }
 }
@@ -297,21 +297,21 @@ typedef struct Vec3f {
 } Vec3f;
 
 
-void PlayerDamagedItem(Player *p, Item *item, s32 noDamage) {
-    iteminfo *info = item->info;
+void PlayerDamagedItem(Player *pp, Item *ip, s32 kill) {
+    iteminfo *info = ip->info;
     s32 idx;
     Vec3f pos;
     Vec3f pos2;
 
     switch (info->type) {
     case 3:
-        if (noDamage != 0) {
-            p->hit_streak = 0;
+        if (kill != 0) {
+            pp->hit_streak = 0;
         }
-        if (noDamage != 0) {
-            p->save.stats[p->character].generators_destroyed++;
+        if (kill != 0) {
+            pp->save.stats[pp->character].generators_destroyed++;
         }
-        idx = item->data.container.index;
+        idx = ip->data.container.index;
         if (idx == -2) {
             idx = 1;
         } else if (idx == -3) {
@@ -319,28 +319,28 @@ void PlayerDamagedItem(Player *p, Item *item, s32 noDamage) {
         } else if (idx < 0) {
             idx = 0;
         }
-        if (noDamage != 0) {
-            AddExp(p->index, exp_killed_by_weapon[idx] * 5, 0);
+        if (kill != 0) {
+            AddExp(pp->index, exp_killed_by_weapon[idx] * 5, 0);
         } else {
-            AddExp(p->index, exp_damaged_by_weapon[idx] * 5, 0);
+            AddExp(pp->index, exp_damaged_by_weapon[idx] * 5, 0);
         }
         break;
     case 1:
-        if (item->activetime > 0) {
+        if (ip->activetime > 0) {
             break;
         }
         switch (info->item.subtype) {
         case 4:
             idx = info->item.properties;
-            pos.x = item->objgrp.attn_pos[0];
-            pos.y = item->objgrp.attn_pos[1];
-            pos.z = item->objgrp.attn_pos[2];
-            pos2.x = p->col_pos[0];
-            pos2.y = p->col_pos[1];
-            pos2.z = p->col_pos[2];
-            start_magic(0.8f, p->index, (f32 *)&pos, idx, 0);
-            NewHelp(0xE, p->index, &pos2);
-            DeleteItem(item, 1);
+            pos.x = ip->objgrp.attn_pos[0];
+            pos.y = ip->objgrp.attn_pos[1];
+            pos.z = ip->objgrp.attn_pos[2];
+            pos2.x = pp->col_pos[0];
+            pos2.y = pp->col_pos[1];
+            pos2.z = pp->col_pos[2];
+            start_magic(0.8f, pp->index, (f32 *)&pos, idx, 0);
+            NewHelp(0xE, pp->index, &pos2);
+            DeleteItem(ip, 1);
             break;
         }
         break;

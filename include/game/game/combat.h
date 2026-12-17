@@ -80,9 +80,9 @@ void CalcTargetDir(f32 *v, f32 a, f32 b, f32 c, f32 d);
 s32 LineCylinderCollide(f32 *pos, f32 radius, f32 height, f32 *a, f32 *b, f32 *out, s32 check);
 s32 MissileCollideEnemy(f32 r, f32 *from, f32 *to, f32 *hitpos, s32 owner, s32 checkHitTime, s32 start);
 Player *MissileCollidePlayer(f32 r, f32 *from, f32 *to, f32 *hitpos);
-void PlayerDamagedEnemy(Player *p, struct Enemy *e, s32 state, s32 damage,
-                        s32 alt);
-void PlayerDamagedItem(Player *p, struct Item *item, s32 noDamage);
+void PlayerDamagedEnemy(Player *pp, struct Enemy *ep, s32 e_oldstate, s32 kill,
+                        s32 close);
+void PlayerDamagedItem(Player *pp, struct Item *ip, s32 kill);
 void ModifyDamage(f32 *pDamage, u32 *pFlags, s32 resist, f32 armor);
 s32 DamageColor(s32 flags);
 
