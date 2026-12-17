@@ -10,21 +10,21 @@ extern "C" {
 
 /* Player select screen and its load/save menus (SELECT.OBJ). bossRuneReqTable is only
  * used inside select.c and is not declared here. */
-extern s32 lbl_80344B90;          /* unnamed; only zeroed, never read (select.c) */
-extern s32 lbl_80344B94;          /* unnamed; only zeroed, never read (select.c) */
-extern s32 lbl_80344B98;          /* unnamed; only zeroed, never read (select.c) */
-extern s32 lbl_80344B9C;          /* unnamed; only zeroed, never read (select.c) */
-extern s32 lbl_80344BA0;          /* unnamed; only zeroed, never read (select.c) */
-extern s32 lbl_80344BA4;          /* unnamed; only zeroed, never read (select.c) */
+extern s32 entini_timer; /* only zeroed, never read; Xbox name by .bss position */
+extern s32 selchar_voice; /* only zeroed, never read; Xbox name by .bss position */
+extern s32 entpass_timer; /* only zeroed, never read; Xbox name by .bss position */
+extern s32 timer_started; /* only zeroed, never read; Xbox name by .bss position */
+extern s32 entpass_flag; /* only zeroed, never read; Xbox name by .bss position */
+extern s32 entini_flag; /* only zeroed, never read; Xbox name by .bss position */
 extern s32 psel_abort_req;
-extern s32 psel_idle_frames;
+extern s32 psel_done;
 extern s32 psel_load_audio;
 extern s32 psel_save_delay;
 extern s32 save_file_size;
 extern s32 sel_attr_lvl_font;
 extern s32 select_load_done;
 extern s32 sel_msg_font;
-extern s32 lbl_80344BC8;          /* unnamed; only zeroed, never read (select.c) */
+extern s32 lbl_80344BC8; /* only zeroed, never read; Xbox name by .bss position */
 extern s32 sel_attr_pos[2];
 extern s32 sel_attr_text_font;
 extern f32 sel_attr_text_scale;

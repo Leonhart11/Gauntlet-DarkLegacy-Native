@@ -251,19 +251,22 @@ s32 sel_attr_lvl_font;
 s32 save_file_size;   /* saveFileSize(), shown in 0x2000-byte blocks */
 s32 psel_save_delay; /* 0x1E-tick lockout after picking a save slot */
 s32 psel_load_audio;   /* frames until AudioSelect(1); "Loading..." shown meanwhile */
-/* frames in a row with nobody selecting; do_player_select returns 1 past 8. The Xbox
- * SELECT.OBJ name in this slot is psel_done: GUESS that it is the same variable. */
-s32 psel_idle_frames;
+/* frames in a row with nobody selecting; do_player_select returns 1 past 8.
+ * Name: Xbox SELECT.OBJ .bss runs psel_abort_req, psel_done, psel_load_audio,
+ * psel_save_delay, save_file_size, sel_attr_lvl_font; GC .sbss has the same run
+ * (0x80344BA8..BBC) with this variable in psel_done's place. */
+s32 psel_done;
 s32 psel_abort_req; /* leave-select request: no active players, or the last one backs out or quits */
-/* lbl_80344B90..BA4 (and lbl_80344BC8 above) are only ever zeroed (init_player_select).
- * GUESS: the six Xbox SELECT.OBJ variables with no GC name (entini_timer, selchar_voice,
- * entpass_timer, timer_started, entpass_flag, entini_flag); nothing reads them to tell. */
-s32 lbl_80344BA4;
-s32 lbl_80344BA0;
-s32 lbl_80344B9C;
-s32 lbl_80344B98;
-s32 lbl_80344B94;
-s32 lbl_80344B90;
+/* Only ever zeroed (init_player_select). Names by position: Xbox SELECT.OBJ .bss
+ * is entini_timer, selchar_voice, entpass_timer, sel_bg (0x210, GC sel_blits,
+ * in .bss here), timer_started, entpass_flag, entini_flag, then the run above;
+ * GC .sbss 0x80344B90..BA4 holds six words right before psel_abort_req. */
+s32 entini_flag;
+s32 entpass_flag;
+s32 timer_started;
+s32 entpass_timer;
+s32 selchar_voice;
+s32 entini_timer;
 
 /* Xbox PDB: useable_class (inlined on GC) */
 static inline s32 useable_class(Player *p, s32 cls) {
@@ -487,7 +490,7 @@ void init_player_select(s32 mode)
     gRecordWorldLevel = -1;
     welcome_timer = 0;
     psel_abort_req = 0;
-    psel_idle_frames = 0;
+    psel_done = 0;
     psel_save_delay = 0;
     if (mode == 1) {
         towerUpdateCurWorldObj();
@@ -544,13 +547,13 @@ void init_player_select(s32 mode)
         mbBlitCalcWidth(sel_blits[i][10].handle, sel_bg_pos[10].x + sel_xpos[i], sel_bg_pos[10].y, sel_bg_pos[10].scale);
     }
     if (!(gGameOptions.skip & 1)) {
-        lbl_80344B90 = 0;
-        lbl_80344B98 = 0;
-        lbl_80344B94 = 0;
-        lbl_80344BA0 = 0;
-        lbl_80344B9C = 0;
+        entini_timer = 0;
+        entpass_timer = 0;
+        selchar_voice = 0;
+        entpass_flag = 0;
+        timer_started = 0;
     }
-    lbl_80344BA4 = 0;
+    entini_flag = 0;
     AllocMBMem();
 }
 
@@ -2579,11 +2582,11 @@ s32 do_player_select(void)
         }
     }
     if (allIdle != 0) {
-        psel_idle_frames++;
+        psel_done++;
     } else {
-        psel_idle_frames = 0;
+        psel_done = 0;
     }
-    if (psel_idle_frames > 8) {
+    if (psel_done > 8) {
         aux_sel_active = 0;
         return 1;
     }
