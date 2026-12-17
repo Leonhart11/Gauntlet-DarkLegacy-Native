@@ -706,7 +706,6 @@ s32 AdsPutBuffer(ADSTREAM *s, u8 *src, u32 len, s32 flags) {
     s32 first;
     s32 saved;
     s32 size;
-    s32 unused[1]; // never accessed; the original frame has these 4 extra bytes
 
     err = 0;
     end = s->buffer + s->ringSize;

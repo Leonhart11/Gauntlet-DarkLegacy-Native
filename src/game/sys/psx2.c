@@ -31,11 +31,9 @@ static void fed_upper(char* text, char c);
 void LoadVU1GameLogic(void) {
 }
 
-/* The caller supplies a legacy boot argument, but this compatibility body
- * intentionally ignores it; the original K&R-style interface accepts it. */
-void init_psx2() {
+/* bootArg (game_init_once passes *arg0) is not used; its home slot is part of the frame. */
+void init_psx2(s32 bootArg) {
     char message[64];
-    u8 unused[4];
     s32 result;
 
     sceSifInitRpc(0);

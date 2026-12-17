@@ -144,7 +144,7 @@ void pbSetDefaultWindow(void);
 void pbUpdateMatricies(void);
 void pbProjCalc(void);
 void pbWinSetup(void);
-void pbCameraUpdate();
+void pbCameraUpdate(u32 *pkt);
 void pbCameraCalc(void);
 void pbInitCamera(f32* pos, f32* look);
 void MBWindowClip(f32 w, f32 h, f32 nearz, f32 farz);

@@ -571,9 +571,9 @@ s32 ProcessCritter(Critter *c);
 s32 CritterDamage(Critter *obj, f32 damage, s32 player, u32 flags, f32 *pos, f32 *dir, s32 mode);
 s32 CritterDamagePlayer(s32 *arg0, struct Critter *arg1, struct CritterDamageDef *arg2, s32 arg3, f32 *arg4, f32 hitTime, s32 arg5);
 void CritterLookAtPlayer(struct Critter *obj, s32 *msg);
-s32 CritterCollideWorld(Critter *c, f32 *delta);
-s32 CritterCollidePlayers(struct Critter *arg0, f32 *arg1);
-s32 CritterCollideEnemies(struct Critter *arg0, f32 *arg1);
+s32 CritterCollideWorld(Critter *c, f32 *delta, s32 hits);
+s32 CritterCollidePlayers(struct Critter *arg0, f32 *arg1, s32 hits);
+s32 CritterCollideEnemies(struct Critter *arg0, f32 *arg1, s32 hits);
 
 #ifdef __cplusplus
 }

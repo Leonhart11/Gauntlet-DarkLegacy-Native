@@ -535,10 +535,7 @@ static inline void Kill383(Critter *obj);
 
 /* -- CRITTER.OBJ internal roster (forward declarations) -- */
 struct CritterDamageDef;
-s32 CritterCollideEnemies();
 s32 CritterCollideItems(Critter *c, f32 *delta, s32 hits);
-s32 CritterCollidePlayers();
-s32 CritterCollideWorld();
 void CritterWorldDamage(Critter *c, void *surface, f32 *origin,
                         f32 *contact);
 s32 CritterNodeEnemyCollide(Critter *c, void *damageDef);
@@ -2956,7 +2953,6 @@ void CritterDoDamage(Critter *c, s32 action, s32 phase, s32 active)
     s16 type;
     s32 i;
     s32 node;
-    u8 unused0[4];
     /* Original coin-velocity local is float[4]; only xyz is consumed. */
     f32 vel[4];
     u8 unused1[8];
@@ -6849,12 +6845,11 @@ void CritterWorldDamage(Critter *c, void *arg1, f32 *arg2, f32 *arg3) {
 }
 
 
-s32 CritterCollideWorld(Critter *c, f32 *delta) {
+s32 CritterCollideWorld(Critter *c, f32 *delta, s32 hits) {
     f32 probe[3];
     f32 direction[3];
     FloorCollisionResult floorResult;
     f32 contact[3];
-    u8 pad[4];
     f32 *cpos;
     f32 *from;
     f32 wallRadius;
@@ -7002,7 +6997,7 @@ s32 CritterCollideWorld(Critter *c, f32 *delta) {
 }
 
 
-s32 CritterCollidePlayers(Critter *arg0, f32 *arg1) {
+s32 CritterCollidePlayers(Critter *arg0, f32 *arg1, s32 hits) {
     s32 found;
     Player *p;
     u8 *q;
@@ -7018,7 +7013,6 @@ s32 CritterCollidePlayers(Critter *arg0, f32 *arg1) {
     f32 diff[3];
     f32 pos[3];
     f32 hit[3];
-    f32 unused;
 
     self = arg0->coll_pos;
     r = arg0->hdr->rad;
@@ -7162,13 +7156,13 @@ s32 CritterCollideItems(Critter *c, f32 *delta, s32 hits)
 /* ==================================================================== */
 
 
-s32 CritterCollideEnemies(Critter *arg0, f32 *arg1) {
+s32 CritterCollideEnemies(Critter *arg0, f32 *arg1, s32 hits) {
     f32 unused[4];
     f32 hit[3];
     f32 unused2;
     f32 pos[3];
     f32 bestHit[3];
-    f32 unused3[2];
+    f32 unused3[1];
     f32 bestDist;
     f32 radius;
     f32 height;

@@ -10,7 +10,7 @@ extern "C" {
 extern s32 dbg_test_2mb;
 
 void LoadVU1GameLogic(void);
-void init_psx2(); /* defined without parameters; main passes one */
+void init_psx2(s32 bootArg);
 
 #ifdef __cplusplus
 }

@@ -729,7 +729,7 @@ static inline f32 pbAtan2Ordered(f32 x, f32 z)
 
 /* needs opt_common_subs off: without it pbCameraUpdate keeps cwin_p+72/+76 in a register (lfsu) for the cam_pitch/cam_yaw scaling, computes fx+fz into f1 plus an fmr ; no pragma-free source found */
 #pragma opt_common_subs off
-void pbCameraUpdate()
+void pbCameraUpdate(u32 *pkt)
 {
     PBGLOBAL* g = gWinGlobals;
     int ri;
@@ -741,7 +741,7 @@ void pbCameraUpdate()
     f32 fz, fx;
     double scale;
     volatile float y;
-    u8 pad1[8]; /* unused, matches original frame */
+    u8 pad1[4]; /* unused, matches original frame */
 
     count = 0;
     ri = 0;
