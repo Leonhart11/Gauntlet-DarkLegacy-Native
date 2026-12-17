@@ -35,7 +35,7 @@ extern "C" {
  * Live effect array : Effects[64]    .bss  0x80285BB8 (64 * 0xF0 = 0x3C00)
  * Active-slot count : NumEffects     .sbss 0x80344BDC (high-water mark:
  *                     FindEffectIdx increments it when it takes slot NumEffects)
- * Effect def table  : EffectInfo[218] .bss 0x80285018 (218 * 0x0C = 0xA38),
+ * Effect def table  : EffectHeaders[218] .bss 0x80285018 (218 * 0x0C = 0xA38),
  *                     followed by two s32[45] per-enemy fx tables (0x80285A50,
  *                     0x80285B04) and then Effects; see sfx.c.
  */
@@ -191,7 +191,7 @@ typedef enum DMG_TYPE {
 
 /*
  * Effect-definition table entry (Xbox `struct EFFECTHEADER`, 0x0C bytes).
- * This is the element type of the runtime EffectInfo[] table @0x80285018:
+ * This is the element type of the runtime EffectHeaders[] table @0x80285018:
  * a resolved animation-tree pointer plus the per-def z-bias and alpha.
  */
 typedef struct EffectHeader {
@@ -251,19 +251,19 @@ typedef struct Effect {
 /*
  * Effect definition source rows. The layout is Xbox `struct EFFECTINFO` (0x28:
  * char desc[32]; int zmod; int alpha). InitEffects resolves each row's name with
- * AtreeMatch into EffectInfo[i].atree and copies a/b into EffectInfo[i].zmod and
+ * AtreeMatch into EffectHeaders[i].atree and copies a/b into EffectHeaders[i].zmod and
  * .alpha, so a = zmod, b = alpha.
  * This table is the Xbox .data object `EffectInfo`: SFX.OBJ .data runs fw_color,
- * light_color, pclr_idx, mclr_idx, EffectInfo, and the GC .data from 0x80122088
- * runs fw_color, light_color, pclr_idx, mclr_idx, gEffectTexDefs. So the GC names
- * are swapped against the Xbox ones (the GC `EffectInfo` is the resolved table).
+ * light_color, pclr_idx, mclr_idx, EffectInfo, as the GC .data from 0x80122088
+ * does. The resolved .bss table has no Xbox global name; its element type is
+ * Xbox EFFECTHEADER, hence EffectHeaders.
  * The Xbox table is longer (0xF5C bytes to the next symbol; 80 rows here).
  */
-typedef struct EffectTexDef {
+typedef struct EffectInfoRow {
     char name[0x20];
     s32 a;
     s32 b;
-} EffectTexDef;
+} EffectInfoRow;
 
 struct Item;
 struct ThrowMagicFxVec;
@@ -272,8 +272,8 @@ struct ParentedNode;
 
 /* -- module globals -- */
 extern Effect Effects[64];              /* live effect pool */
-extern EffectHeader EffectInfo[218];    /* resolved effect definitions */
-extern EffectTexDef gEffectTexDefs[80];
+extern EffectHeader EffectHeaders[218]; /* resolved effect definitions */
+extern EffectInfoRow EffectInfo[80];
 extern s32 NumEffects;
 extern s32 NumCustomEffects;
 extern s32 gEffectIdCounter;

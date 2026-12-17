@@ -845,7 +845,7 @@ s32 PlayerStartMissile(Player *o, f32 *dir, s32 flags, s32 mode, f32 fa, f32 fb)
         e.x = dir[0] * cosTbl.value[i] + dir[2] * sinTbl.value[i];
         e.z = -dir[0] * sinTbl.value[i] + dir[2] * cosTbl.value[i];
         if ((o->char_type == 2 || o->char_type == 6) && WeapThrowFx[o->index][sub] >= 0 && !special) {
-            sound = EffectInfo[0].atree;
+            sound = EffectHeaders[0].atree;
         }
         shot = StartMissile(o->index + 1, (f32 *)&c, (f32 *)&e, flags, cfg, sound, i, var24, weight, power);
         if (shot >= 0) {

@@ -227,7 +227,7 @@ s32 WorldExplosion(f32 *arg0) {
         flags = 0;
         break;
     }
-    if (sound < 0 || EffectInfo[sound].atree == NULL) {
+    if (sound < 0 || EffectHeaders[sound].atree == NULL) {
         sound = 0x16;
         flags = 0x21;
     }
