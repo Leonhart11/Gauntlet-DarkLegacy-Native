@@ -166,7 +166,7 @@ The table summarises the issues; each is described in detail below.
 | R2 | Partial "view" structs | 176 types named `*View*`, 411 address-suffixed identifiers (done) | Large |
 | R3 | Inline helpers with address names | 243 `fn_XXXXXXXX_…` names (done) | Medium |
 | R4 | Raw byte-offset access | 151 casts like `*(s32 *)((u8 *)p + 0x40)`, 147 `M2C_FIELD` macros (done) | Medium |
-| R5 | Leftover unknown names | 210 unknown field uses, 66 data labels (31 labels left) | Small, open-ended |
+| R5 | Leftover unknown names | 210 unknown field uses, 66 data labels (5 labels left) | Small, open-ended |
 | R6 | Decompilation-history comments and banners | 528 process notes, 976 `/* ===== auto/… ===== */` banners (both now removed) | Small |
 | R7 | Macro aliases and dead macros | 31 `#define` name aliases, `#define ASM asm` in 14 files (done) | Small |
 | R8 | Padding arrays | 1119 `pad` arrays in structs and locals | Medium (overlaps F3) |
@@ -247,6 +247,11 @@ The table summarises the issues; each is described in detail below.
   `argN` went from about 6800 uses to 17, and names with an address suffix are gone. 31 `lbl_` labels are
   still referenced from code; they are only zeroed or written and have no Xbox counterpart. The
   remaining field unknowns belong to GameCube- or PS2-only structures and keep `unkXX` names.
+  A third pass audited every name against the Xbox PDB and the unstripped PS2 executable (`SLUS_200.47`
+  on the PS2 disc). About 60 functions turned out to carry a neighbour's or partner's name (for example
+  the boot functions, each one step off, and `pbGetTime`/`pbGetCPUTime`); about 500 globals took their
+  PS2 or Xbox names (`players`, `world_data`, `Cam`, ...); parameters and locals in well over 1,000
+  functions took the PDB's names. Now 5 `lbl_` labels and 4 `argN` parameters are left.
 
 ### R6. Decompilation-history comments and banners
 
@@ -549,16 +554,16 @@ Prefixes you will see everywhere:
 
 `main()` in `sys/main.c` does, in order:
 
-1. `main_init()`: Nintendo's demo library sets up video, the GPU and one memory heap covering all of
+1. `InitDolphinHardware()`: Nintendo's demo library sets up video, the GPU and one memory heap covering all of
    RAM; the game waits until it can open `check.txt` on the disc; audio hardware is initialised.
 2. Controllers (`mbInitControlPads`, `padInit`).
-3. `game_init_once()`: the game takes almost the whole heap for its own allocator (`InitMemHandler`),
+3. `main_init()`: the game takes almost the whole heap for its own allocator (`InitMemHandler`),
    runs the leftover PS2 start-up (`init_psx2`, which "loads" PS2 driver modules that are now stubs but
    starts the real sound driver), sets up the model layer (`MBInit`), loads the **static** model and
    default font that are built into `main.dol`, and loads the sound bank table `audio/audatps2.rom`.
 4. Shows the Sony splash screen, then frees it.
-5. `game_init_data()`: controls, animation, audio, then options and fonts.
-6. `ResetModels()`: loads data used everywhere (player data, player models, weapons, powerups and all
+5. `game_init_once()`: controls, animation, audio, then options and fonts.
+6. `game_init_data()`: loads data used everywhere (player data, player models, weapons, powerups and all
    fourteen world-description files), then starts attract mode.
 
 ### 6.2 The main loop
@@ -572,7 +577,7 @@ Each pass of the loop in `main()` is one frame:
 | 3 | `PlayerControls` | Read controllers (through the PS2 pad shim down to `PADRead`) and handle the reset button |
 | 4 | `ScreenSaver` | Idle screensaver; also advances background level loading |
 | 5 | `DoOptions` | The pause and options menus |
-| 6 | `AudioQueUpdate`, `AudioSysSync` | Sound queue and the sound driver's tick |
+| 6 | `AudioQueUpdate`, `AudioPoll` | Sound queue and the sound driver's tick |
 | 7 | `DoLighting` | Scene lighting |
 | 8 | `game_main` | The game itself: one big switch on the current game mode (6.3) |
 | 9 | Camera update | The camera system for the current mode (gameplay, boss, menu, attract) |
@@ -587,13 +592,13 @@ GPU, which draws them while the CPU runs the next frame's game logic.
 
 ### 6.3 Game modes
 
-The current state is `gGameMode` (`include/game/gamemode.h`), with values taken from the Xbox build.
+The current state is `game_mode` (`include/game/gamemode.h`), with values taken from the Xbox build.
 Attract modes have bit `0x8000` set (`MA_TITLESCREEN`, `MA_MOVIE`, `MA_CREDITS`, `MA_DEMO`, `MA_FLYBY`,
 …), in-game modes bit `0x4000` (`MG_PLAYER_SELECT`, `MG_MAPSCREEN`, `MG_GAMEMOVIE`, `MG_PLAY`,
 `MG_SHOP`, `MG_OVER`, `MG_STATS`, …).
 
 `game_main()` (`game/gamemain.c`) handles the current mode, and functions named `init_*` switch to the
-next one by setting `gGameMode` and preparing it. A typical session flows:
+next one by setting `game_mode` and preparing it. A typical session flows:
 
 ```
 attract (title movie, movies, title screen, flyby demos, credits)
@@ -604,7 +609,7 @@ attract (title movie, movies, title screen, flyby demos, credits)
   -> no players left -> game over -> attract
 ```
 
-The fourteen worlds are listed in `sWorldDataTypes` (`world/gauntworld.c`): Castle, Mountain, Desert,
+The fourteen worlds are listed in `worlddatas` (`world/gauntworld.c`): Castle, Mountain, Desert,
 Forest, Temple, Hell, Town, Battle, Ice, Dream, Sky, Tower (the hub), Secret and a test world. A level is
 identified by `(world << 8) | level`.
 
@@ -633,7 +638,7 @@ Underneath the game sit the PS2 compatibility pieces:
   DualShock report from GameCube controller state; graphics-synchronisation and I/O-processor calls
   are empty stubs.
 - **The DCS sound driver** ran on the PS2's I/O processor. On GameCube, `audio/dcs_ps2.c` calls it
-  directly (`dcsHandleRequest`), and it streams samples into the GameCube's audio RAM and plays them on
+  directly (`IOPHandleAudioRequest`), and it streams samples into the GameCube's audio RAM and plays them on
   hardware voices.
 - **Model geometry** is still in the PS2's packet format. `sDrawGeom` in `pb/pb_objregs.cpp` decodes it
   on the CPU, lights it, and sends triangle strips to the GPU one vertex at a time.
@@ -704,7 +709,7 @@ relative to the file or chunk start and are turned into pointers on load.
 | File | Format | Code |
 |---|---|---|
 | `*.wad` and text `*.rom` | Container: offset and count of a table of contents, then 16-byte entries `{tag, offset, size, pad}` with four-letter tags | `MBSetupWad`, `MBGetFromWad` (`sys/ml_mem.c`) |
-| `wdata/<world>.wad` | Chunks `WRLD`, `LEVL` (one 0x10C-byte `level_data` per level), `ENMY`, `CAMS`, `AUDS`, `SNDS`, `MAPS`, `BCAM` | `ResolveWorldData` (`world/gauntworld.c`) |
+| `wdata/<world>.wad` | Chunks `WRLD`, `LEVL` (one 0x10C-byte `level_data` per level), `ENMY`, `CAMS`, `AUDS`, `SNDS`, `MAPS`, `BCAM` | `LoadWorldData` (`world/gauntworld.c`) |
 | `pdata/<char>.wad` | Player data: `PDAT`, `SFXX`, `DAMG` | `LoadPdataFile` (`sfx/psfx.c`) |
 | `critter/<name>.wad` | Scripted monsters: `SFXX`, `DAMG`, `MOVE`, `PTRN`, `NODE`, `DESC`, `TYPE`, `ADDA` | `critter.c` |
 | `shpdata/shop.wad` | Shop items: `ITEM` | `ShopLoadData` (`shop/shop.c`) |
@@ -713,11 +718,11 @@ relative to the file or chunk start and are turned into pointers on load.
 | `textures.ngc` | Texture pixels, palettes before pixels | `pb/pb_texture.c` |
 | `anim.ps2` | Animation trees, sequences, compressed keyframes, texture animations, particle templates | `anim/atree.c`, `anim/anim.c` |
 | `worlds.ps2` | 0x78-byte header, world objects, collision triangles, a collision grid, items, locators, world animations | `world/world.c`, `world/worldcol.c` |
-| `audio/audatps2.rom` | Sound groups, banks and sounds | `AudioLoadRom` (`audio/audio.c`) |
+| `audio/audatps2.rom` | Sound groups, banks and sounds | `LoadAudioData` (`audio/audio.c`) |
 | `audio/*.vbk` | DCS sound bank (`VBNK`): call list, then samples, each with a `VAGp` header and GameCube ADPCM data | `audio/bank.c` |
 | `streams/*.ads` | Stream header `SShd` and data `SSbd`, GameCube ADPCM per channel | `audio/adstream.c` |
 | `vqmovies/*.avi` | AVI with 512-pixel-wide VQ-compressed video | `movie/movieplayer.cpp` |
-| `fonts/*.fnt` | Font name and height, then 16-byte letter records `{letter, width, x, y}` | `LoadFonts` (`ui/btext.c`) |
+| `fonts/*.fnt` | Font name and height, then 16-byte letter records `{letter, width, x, y}` | `font_init_desc` (`ui/btext.c`) |
 | Memory-card file | `SaveRecord`: checksum, `OKAY`, options, 8 player saves and a directory | `sys/memcard.c` |
 
 Three assets are built into `main.dol` and extracted from your copy at build time (`extract:` in
@@ -745,7 +750,7 @@ and a check of every comment. What is left, roughly in order:
 3. **Per-file compiler flags** (F2).
 4. **Leftover declarations** (R1: standard-library `extern`s into proper headers, a header for
    `g3dMath3D.cpp`) and the last unknown names (R5).
-5. **The rest of faithfulness** (F4 file-scope `volatile`, F5 by reading) and a name audit against the Xbox PDB.
+5. **The rest of faithfulness** (F4 file-scope `volatile`, F5 by reading) and the name audit's leftovers.
 
 Each step is independent enough to be done by different people at the same time, as long as two
 people are not editing the same file.
