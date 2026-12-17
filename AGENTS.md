@@ -240,6 +240,7 @@ Done: R2, R3, R4, R6, R7, F1, F2, F6, F7, F8, C1; H's headers (all 109). What is
 1. F3 remainder (247 unused locals by `-w unusedvar`; most of `camera.c` and `bosscam.c` are the callers' own locals; several pads are original, see the fifth round) and the two F1 near misses.
 2. H open point (SDK/MSL `extern`s) and R5 leftovers (4 `argN`, 5 referenced `lbl_`).
 3. F4 file-scope `volatile`, F5 by reading. The name audit's leftovers (R5 third pass).
+4. objdiff data (`e2a29a205`, `9b59d3c99`): 99.63% (game 99.61%, SDK 100%). objdiff counts a data section only when all of it matches. What is left is not a source difference: 14 game units' `extab`/`extabindex` carry entries for functions dead-stripped from the DOL (`DispChannelInfo`, `SkorneSpewItems`, `CritterReleasePlayer`, `__matherror`/`breakpoint`, `pbObjectBsearch`/`printSelObj`, …; their bodies must stay for their string literals, P12), which the DOL-derived target objects cannot contain; `movieplayer.cpp`'s weak `__dl__`/`__dla__` sit at another index position; `ExceptionPPC` is F8. A `#pragma exceptions off` around each dead function would make the tables match but is not original source. New splits: end each section where its data ends, not on the next unit's alignment boundary.
 
 Parallel safety: assign disjoint TU sets. Shared headers have a single owner per batch. Merge with
 3-way apply; rebuild and verify after every merge.
