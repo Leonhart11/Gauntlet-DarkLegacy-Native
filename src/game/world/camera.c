@@ -5170,7 +5170,8 @@ void get_attn_pos(s32 num, f32 *pos)
   f32 maxy;
   f32 bak[3];
   f32 d[3];
-  u8 unused[0x38];
+  f32 mid[3];
+  u8 unused[0x20];
 
   CopyVec(c_ptr->old_attn, c_ptr->attn);
   a_mode = c_ptr->a_mode;
@@ -5275,9 +5276,10 @@ void get_attn_pos(s32 num, f32 *pos)
     }
   }
 
-  pos[0] = 0.5 * (minx + maxx);
-  pos[1] = 0.5 * (miny + maxy);
-  pos[2] = 0.5 * (minz + maxz);
+  mid[0] = 0.5 * (minx + maxx);
+  mid[1] = 0.5 * (miny + maxy);
+  mid[2] = 0.5 * (minz + maxz);
+  CopyVec(pos, mid);
   CopyVec(c_ptr->attn_dest_no_offset, pos);
   if (c_ptr->c_mode == 3)
   {
@@ -5330,36 +5332,6 @@ void get_attn_pos(s32 num, f32 *pos)
   }
   c_ptr->unvib += (s32)vb_elapsed;
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 extern f64 __frsqrte(f64 x);
 extern f32 atan2(f32 y, f32 x);
