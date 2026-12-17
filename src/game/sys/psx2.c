@@ -1,9 +1,9 @@
-/* game/sys/psx2.c: 0x8008BC50-0x8008BF88. From sabishii-bit's Gauntlet decomp (game/sys/psx2.c), names mapped to this project's symbols. */
 /*
- * psx2.c -- retained PS2/IOP compatibility bootstrap.
+ * psx2.c -- retained PS2/IOP compatibility bootstrap (Xbox PSX2.OBJ).
  *
  * .text       0x8008BC50..0x8008BF88
  * .rodata     0x801142F0..0x801143F8
+ * .sbss       0x80344B48..0x80344B50
  * .sdata2     0x80347E70..0x80347E90
  * extab       0x80006C50..0x80006C60
  * extabindex  0x8000AAC8..0x8000AAE0

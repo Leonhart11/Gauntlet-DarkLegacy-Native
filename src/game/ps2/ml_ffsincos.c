@@ -1,16 +1,13 @@
-/* game/ps2/ml_ffsincos.c: 0x800BC8D8-0x800BCAAC. From sabishii-bit's Gauntlet decomp (game/ps2/ml_ffsincos.c), names mapped to this project's symbols. */
 /*
- * ml_ffsincos.c - Midway fast float sin/cos (ml_ffsincos.obj).
+ * ml_ffsincos.c - Midway fast float sin/cos (Xbox ml_ffsincos.obj).
  *
  * ffsin: polynomial sin over a reduced range with an input-range guard that
  * reports 'sin bad input: %f' via ErrorPrintf; ffcos(x) = ffsin(x + quarter turn).
  * (Xbox SIN_POLY is inlined into ffsin on GC.)
  *
- * Range 0x800BC8D8..0x800BCAAC (2 fns), between ml_error.c and ml_fmath.c. Owns
- * .sdata2 pool 0x80348D68..0x80348D98 (sin polynomial coefficients). Names from
- * Xbox shell3D PDB (ml_ffsincos.obj). cflags_demo, C++ exceptions on.
- *
- * Status: Matching.
+ * .text 0x800BC8D8..0x800BCAAC (2 functions), between ml_error.c and ml_fmath.c.
+ * .sdata2 0x80348D60..0x80348DA0: the pi/2, 2pi, pi and 3pi/2 doubles, 0.0f and
+ * the four polynomial coefficients. configure.py writes out cflags_demo's flags.
  */
 
 #include "game/ps2/ml_ffsincos.h"

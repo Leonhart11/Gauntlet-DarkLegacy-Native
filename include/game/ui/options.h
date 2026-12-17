@@ -11,7 +11,9 @@ extern "C" {
  * control-label tables are only used inside options.c and are not declared here. */
 /* The options block saved to the memory card (SaveRecord.opts). */
 typedef struct GameOpts {
-    s32 data[8]; /* 32-byte options block; [2] = stereo */
+    s32 data[8]; /* [0] sfx vol, [1] music vol, [2] sound mode (1 = stereo, OSSetSoundMode),
+                  * [3]/[4] screen dx/dy, [5] index into gauntworld.c diff_mul_tab (trap
+                  * damage scale), [7] missile mode in combat.c (options.c OPTGLOBALS view) */
 } GameOpts;
 
 struct OPTMENU;

@@ -1,26 +1,18 @@
-/* game/mb/mb_camera.c: 0x800B53B4-0x800B5AA8. From sabishii-bit's Gauntlet decomp (game/mb/mb_camera.c), names mapped to this project's symbols. */
 /*
- * mb_camera.c - MB camera / world<->screen projection (mb_camera.obj).
+ * mb_camera.c - MB camera / world<->screen projection (Xbox mb_camera.obj).
  *
- * The MB library's camera-space helpers: per-frame camera/projection setup
- * (MBCameraUpdate, called from main + camera/newcam/bosscam), world->screen
- * point projection used all over the HUD and menu code (get_screen_pos et al.
- * call these), and bounding-sphere frustum visibility tests. Built on the pb
- * projection primitives (pbProjCalc/pbCameraCalc/pbInitCamera) and vec4ApplyTrans.
+ * Per-frame camera/projection setup (MBCameraUpdate, called from main.c,
+ * camera.c, newcam.c, bosscam.c and mb_window.c), world<->screen point
+ * conversion (camera.c, newcam.c, player.c, options.c) and bounding-sphere
+ * frustum tests. Built on pbProjCalc/pbCameraCalc/pbInitCamera and
+ * vec4ApplyTrans.
  *
- * Address range 0x800B53B4..0x800B5AA8 (6 functions), sitting between mb_blit
- * (ends 0x800B53B0) and mb_font (starts 0x800B5AA8). Delimited from mb_font by
- * its referenced sdata2 run (0x80348B20..0x80348B44, before mb_font's 0x80348B48+)
- * and by callee signature (projection math, no font/message globals). The
- * recovered double half, signed-conversion bias and float half/zero/backoff
- * occupy 0x80348B28..0x80348B44. The earlier 1.0f (mbFloatOne) is a named
- * constant emitted at the end of mb_blit.c's .sdata2. Names come
- * from an earlier Xbox shell3D PDB (mb_camera.obj) correspondence. Some legacy
- * GC names disagree with the actual direction of projection; see below.
+ * .text 0x800B53B4..0x800B5AA8 (6 functions; Xbox mb_camera.obj has 8, also
+ * MBScreenToWorld and MBScreenToWorld3D), between mb_blit (ends 0x800B53B4)
+ * and mb_font. Its .sdata2 is 0x80348B28..0x80348B44; the 1.0f it uses is
+ * mbFloatOne (0x80348B20) at the end of mb_blit.c's .sdata2.
  *
- * Stock GC 1.2.5, cflags_demo (-O4, -Cpp_exceptions on, -str reuse,readonly).
- *
- * All six native bodies are exact under the compiler settings above.
+ * configure.py builds it with cflags_demo's flags written out, plus -lang=c.
  */
 #include "types.h"
 #include "game/mb/mb_camera.h"
@@ -34,7 +26,7 @@
 #define offsetof(type, memb) ((u32) & ((type*)0)->memb)
 #endif
 
-/* .sbss (emitted in reverse definition order) */
+/* .sbss (reverse definition order: mb_camera_set 0x80344E08, mb_camera_origin_fix 0x80344E0C) */
 s32 mb_camera_origin_fix;
 s32 mb_camera_set;
 /* .bss */
@@ -47,15 +39,13 @@ extern void vec4ApplyTrans__FR4vec4R4vec4R5mat44(f32* dst, f32* src, f32* m);
 
 int MBWorldSphereClip(f32* sphere, f32 radius);
 
-/* 0x800B53B4 - legacy GC name retained: this is screen-to-world using the
- * supplied view-space depth (PS2/Xbox MBScreenToWorld), not forward projection.
- * The four-component view matches vec4ApplyTrans's input and the Xbox view[4]
- * local; its fourth component is not initialized because that helper reads
- * only X/Y/Z. Initializing the depth-scaled X numerator in one expression
- * retains the explicit f32 rounding before the multiply and recovers the
- * target's 136-byte frame without the old unused eight-byte reservation.
- * Complete the X viewport centering in double precision before narrowing
- * the coordinate for its depth multiply; the addition is not reassociated. */
+/* 0x800B53B4 - despite the name, screen-to-world: undoes the viewport and
+ * projection for screen X/Y at view depth world[2], then applies icamera.
+ * (GUESS: Xbox MBScreenToWorld or MBScreenToWorld3D; Xbox MBWorldToScreen3D
+ * is only 0x69 bytes.) projected[3] stays unset: vec4ApplyTrans reads only
+ * X/Y/Z. Codegen (each tested): xNumerator as one expression keeps the frame
+ * at 136 (split into two statements: 128); centeredX must be summed in this
+ * order and stay double until the (f32) cast. */
 void MBWorldToScreen3D(f32* dst, f32* world)
 {
     PBGLOBAL* globals = gWinGlobals;
@@ -140,9 +130,8 @@ void MBWorldToScreen(f32* dst, f32* world)
     dst[3] = mbFloatOne;
 }
 
-/* 0x800B56B4 - MBWorldSphereVisible : sphere visibility (calls clip).
- * Xbox MBWorldSphereVisible3 records center_w as float[4]. Only X/Y/Z are
- * copied and consumed by the transform path; the fourth component is unused. */
+/* 0x800B56B4 - MBWorldSphereVisible : sphere visibility (calls clip on a
+ * copy). Only X/Y/Z are copied; vec4ApplyTrans reads only those. */
 int MBWorldSphereVisible(f32* sphere, f32 radius)
 {
     f32 copy[4];
@@ -165,9 +154,10 @@ int MBWorldSphereVisible3(f32* sphere, f32 radius)
     return 1;
 }
 
-/* 0x800B5738 - MBWorldSphereClip : transform a sphere centre and test it
- * against the view frustum. vec4ApplyTrans writes all four components into
- * center_v (also float[4] in the Xbox PDB), though clipping reads only X/Y/Z. */
+/* 0x800B5738 - MBWorldSphereClip : transform a sphere centre into camera space
+ * and test it against the view frustum: 0 inside, else 1-4 for the side planes,
+ * 5 beyond far, 6 before near. vec4ApplyTrans writes all four components;
+ * only X/Y/Z are read. */
 int MBWorldSphereClip(f32* sphere, f32 radius)
 {
     f32 transformed[4];

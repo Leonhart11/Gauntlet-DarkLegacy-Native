@@ -1,4 +1,4 @@
-/* game/ui/options.c: 0x80070a60-0x800745d0, merged from 26 single-function units. */
+/* game/ui/options.c: .text 0x80070A60-0x800745D0 (Xbox OPTIONS.OBJ). */
 #include "common.h"
 #include "game/ui/options.h"
 #include "game/ps2/ml_error.h"
@@ -100,7 +100,9 @@ typedef struct VolumeBar {
     void *win[5];
 } VolumeBar;
 
-/* .bss 0x80274E00: audio sliders / preference block, and the menu stack */
+/* View of .bss 0x80274E00..0x80274EA0: optglobals (0x40; also the "Player %d"
+ * text buffer), optionsStack (menu stack; the two volume-slider VolumeBars at
+ * +0x50/+0x68), then optionsAudioAndPrefs30 (sfx_vol..sel9C). */
 #define OPTG (*(OPTGLOBALS *)optglobals)
 
 typedef struct OPTGLOBALS {
@@ -156,10 +158,6 @@ typedef struct PLAYERREC {
     s32 unk3338;
     u8 pad333C[0x335C - 0x333C];
 } PLAYERREC;
-
-/* ------------------------------------------------------------------ */
-/* data                                                                */
-/* ------------------------------------------------------------------ */
 
 /* ------------------------------------------------------------------ */
 /* functions                                                           */
@@ -425,7 +423,6 @@ void TitleMenuEnd(void) {
     optmenu_abortall = 0;
 }
 
-/* Functions from 0x80070B3C to 0x80070BA4, found by decomp-toolkit. */
 s32 TitleMenu(s32 arg0) {
     s32 ret;
 
@@ -451,7 +448,6 @@ void TitleMenuInit(s32 arg0) {
     start_optmenu(&titlemenu_menu, arg0);
 }
 
-/* Functions from 0x80070BD8 to 0x80070BDC, found by decomp-toolkit. */
 
 void DeleteOptionBlits(void) {
 
@@ -1080,7 +1076,6 @@ s32 DoOptions(void) {
 
 
 s32 OptionsStart(s32 arg0) {
-    u8 *base = (u8 *)optitems_audio; /* the original reaches the OPTMENUs after it from here */
     OPTITEM *e;
     s32 i;
 
@@ -1090,16 +1085,16 @@ s32 OptionsStart(s32 arg0) {
     optmenu_nochoice = 0;
     switch (gGameMode) {
     case 0x8009:
-        start_optmenu((OPTMENU *)(base + 0x338), arg0);
+        start_optmenu(&optmenu_8011E058, arg0);
         break;
     case 0x4010:
         if (sLastWorldLevel == sWorldDataConst) {
-            start_optmenu((OPTMENU *)(base + 0x4F8), arg0);
+            start_optmenu(&optmenu_8011E218, arg0);
         } else {
-            start_optmenu((OPTMENU *)(base + 0x7C4), arg0);
+            start_optmenu(&optmenu_8011E4E4, arg0);
             i = 0;
             while (1) {
-                e = &(*(OPTITEM **)(base + 0x7E0))[i];
+                e = &optmenu_8011E4E4.items[i];
                 if (e->text == NULL) {
                     break;
                 }

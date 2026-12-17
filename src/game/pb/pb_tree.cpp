@@ -1,4 +1,3 @@
-/* game/pb/pb_tree.cpp: 0x800C79E4-0x800C8044. From sabishii-bit's Gauntlet decomp (game/pb/pb_tree.cpp), names mapped to this project's symbols. */
 #include "game/ps2/ml_error.h"
 #include "game/pb/pb_tree.h"
 #include "game/ps2/ml_fmath.h"
@@ -13,30 +12,21 @@
 #include "game/pb/pb_texture.h"
 #include "game/pbwindow.h"
 /*
- * pb_tree.cpp - scene-tree traversal + per-node render dispatch (PB_TREE.OBJ).
+ * pb_tree.cpp - scene-tree traversal + per-node render dispatch (Xbox PB_TREE.OBJ).
  *
- * .text 0x800C79E4-0x800C8044 (the final TU of the pb C++ library run, between
- * pb_texture and PB_UTILS -- exactly where PB_TREE.OBJ sits in the Xbox link
- * order).  Walks the MB tree from the root (gMBTreeRoot), maintaining a
- * 64-level matrix stack, and dispatches each node by type to the MB draw
- * subsystems (objects / psys / polys / blits / text / sort queues).
+ * .text 0x800C79E4-0x800C8044, between pb_texture and pbutils (Xbox
+ * PB_UTILS), the same neighbours PB_TREE.OBJ has in the Xbox link order.
+ * Walks the MB tree from the root (gMBTreeRoot), maintaining a 64-level
+ * matrix stack, and dispatches each node by type to the MB draw subsystems
+ * (objects / psys / polys / blits / text / sort queues).
  *
- * Xbox PDB roster (PB_TREE.OBJ): MBNodeSetVis, MBNodeIsVis, init_geo_traverse,
+ * Xbox PB_TREE.OBJ functions: MBNodeSetVis, MBNodeIsVis, init_geo_traverse,
  * PushMatrix, PopMatrix, CameraFace, pbRenderNode, pbTraverseDrawObjects,
- * pbTreeTraverse; data matrix_level, matrix_stack, node_flags, view_flag,
- * skiped_nodes, alpha_tree_dist, alpha_tree_dist_add, clear_alpha_dist,
- * camfacemat.  On GC the tiny statics (init_geo_traverse/PushMatrix/PopMatrix)
- * are inlined into the two traversal fns ("PushMatrix: Too many levels" now
- * lives in pbTraverseDrawObjects), leaving 4 fns:
- *   pbTreeTraverse = pbTreeTraverse   (kept fn_ name: called by MATCHING mb_main.c)
- *   0x800C7A70  = pbTraverseDrawObjects (recursive walker, Push/Pop inlined)
- *   0x800C7C4C  = pbRenderNode     (type switch, jumptable_80128468)
- *   0x800C7EB0  = CameraFace       (billboard modes, FaceCamMat/TopFaceMat)
- *
- * node_flags (0x802C8CF8, 0x700) = per-level flag stack (64 words) followed
- * by the node-vis bitmask (the MBNodeSetVis/IsVis array); original source
- * addresses it both directly and via matrix_stack+0x1000/+0x1100 byte
- * offsets -- both styles kept (link-identical ...bss.0 relocs).
+ * pbTreeTraverse. GC has only the last four: PushMatrix/PopMatrix are
+ * inlined into pbTraverseDrawObjects (its "PushMatrix: Too many levels"
+ * message); MBNodeSetVis/IsVis and init_geo_traverse are not GC functions
+ * (GUESS: init_geo_traverse is inlined into pbTreeTraverse).
+ * pbRenderNode's switch uses jumptable_80128468.
  */
 
 typedef signed char s8;
@@ -61,7 +51,7 @@ class mat44 {
     f32 m[4][4];
 };
 
-/* g3dMath3D.cpp (C++ linkage) */
+/* g3dMath3D.cpp, by mangled C++ name */
 extern "C" void vec4ApplyTrans__FR4vec4R4vec4R5mat44(vec4& d, vec4& v, mat44& m);
 
 /* Scene-tree node (mb_tree node; local matrix at +0, links at +0x74). */
@@ -81,20 +71,8 @@ typedef struct PBTREENODE {
 
 extern "C" {
 
-/* pb_frame / pb_texture hooks */
-
-
-/* mb_particle.c */
-
-/* mb_blit.c / mb_poly.c / mb_font.c */
-
-/* ps2/ml_fmath.c matrix helpers */
-
-/* ps2/ml_error.c */
-
-
 /* this TU's fns (definitions below, target emission order) */
-void pbTreeTraverse(void); /* = pbTreeTraverse */
+void pbTreeTraverse(void);
 s32 pbTraverseDrawObjects(PBTREENODE* node, PBTREENODE* stop, s32 mode);
 void pbRenderNode(PBTREENODE* node);
 void CameraFace(u32 flags);
@@ -118,17 +96,19 @@ f32 camfacemat[4][4] = {
     { 0.0f, 0.0f, 0.0f, 1.0f },
 };
 
-/* .sbss (C++ strong defs, section-allocated in declaration order) */
+/* .sbss, laid out in declaration order (the C TUs here get reverse order;
+ * GUESS: because this TU is C++) */
 s32 matrix_level;          /* 0x80345120 */
 s32 skiped_nodes;          /* 0x80345124 */
 f32 alpha_tree_dist_add;   /* 0x80345128 */
 s32 clear_alpha_dist;      /* 0x8034512C */
-s32 pb_draw_count;          /* 0x80345130  cleared after each traverse */
+s32 pb_draw_count;          /* 0x80345130  counted up by mb_blit.c/pb_objregs.cpp; cleared after each traverse */
 
 /* .bss: matrix stack, then flag stack + vis bitmask */
 mat44 matrix_stack[64];    /* 0x802C7CF8 */
 u32 node_flags[64];        /* 0x802C8CF8  per-level flag stack */
-u32 view_flag[0x180];      /* 0x802C8DF8  node-vis bitmask (MBNodeSetVis/IsVis) */
+u32 view_flag[0x180];      /* 0x802C8DF8  node-vis bitmask, set in pbRenderNode; nothing on GC reads it
+                              (Xbox MBNodeSetVis/IsVis, not on GC) */
 
 /* ---- code ------------------------------------------------------------ */
 
@@ -153,9 +133,10 @@ void pbTreeTraverse(void)
 }
 
 /* 0x800C7A70  pbTraverseDrawObjects: recursive sibling-list walker with the
- * Xbox PushMatrix/PopMatrix statics inlined.  mode 1 = remember parent and
- * resume upward when the level is exhausted; mode 2 = continue from the
- * node's next sibling (upward resume).  Returns 1 when `stop` is reached. */
+ * Xbox PushMatrix/PopMatrix statics inlined.  mode 0 = walk this sibling
+ * list only; mode 1 = also resume with the parent's next sibling when the
+ * list is exhausted; mode 2 = like 1 but start at node->next (the upward
+ * resume itself).  Returns 1 when `stop` is reached. */
 s32 pbTraverseDrawObjects(PBTREENODE* node, PBTREENODE* stop, s32 mode)
 {
     PBTREENODE* up = 0;
@@ -332,8 +313,8 @@ void pbRenderNode(PBTREENODE* node)
  * camera-facing variant selected by the node's billboard mode bits
  * (flags & 0x0F000000).  Modes 1/3/5/6/7 = FaceCamMat with fixed tilts
  * (0, -1, PI/12, PI/6, PI/4), 2 = QuickYawMat, 8 = TopFaceMat, 4 = the
- * camfacemat default (with optional scale re-apply when the level flag
- * bit 2 is set). */
+ * camfacemat default (re-applying the scale when the level flag 2, set for
+ * scaled nodes, is on). */
 void CameraFace(u32 flags)
 {
     vec3 tmp;

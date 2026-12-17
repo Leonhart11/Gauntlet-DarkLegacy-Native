@@ -1,7 +1,6 @@
-/* pb_window.c -- Midway's window/camera/projection layer (pb_window.obj on
- * Xbox, 26 fns; the GCN build keeps 15). Function names from shell3D.pdb;
- * PBWINDOW layout matches the Xbox PDB struct field-for-field.
- * WIP: pbProjCalc/pbWinSetup still retain matching residuals.
+/* pb_window.c -- window/camera/projection layer (Xbox pb_window.obj: 26
+ * functions; GC has 15). Names are the Xbox ones except pbSetDefaultWindow,
+ * which the Xbox object does not have. PBWINDOW: see game/pb/pb_window.h.
  */
 
 #include "types.h"
@@ -39,9 +38,8 @@ void vec3Scale__FR4vec3R4vec3f(void* d, void* v, f32 s);
 void identity__5mat44Fv(void* m); /* mat44::identity */
 
 
-/* PBWINDOW / FIX115 now live in include/game/pbwindow.h */
-
-/* VU1NEWMTXPACKET heritage: matrix packet as consumed by the renderer */
+/* Same layout as Xbox VU1NEWMTXPACKET (misc.h, 0xA0; hdr = pad0..2, unpack). setupMatrices
+ * fills two of them (PBWINSTATIC quad0/quad1); nothing on GC reads them back. */
 typedef struct MTXPACKET {
     u32 hdr[4];            /* 0x00 */
     f32 mtx[4][4];         /* 0x10 */
@@ -50,7 +48,7 @@ typedef struct MTXPACKET {
     f32 clip2screen[2][4]; /* 0x80 */
 } MTXPACKET;
 
-/* main window packet variant with a larger header */
+/* the same packet with a 0x20-byte header: pbWinSetup's packet (setupMatrices p0) */
 typedef struct MTXPACKET2 {
     u32 hdr[8];            /* 0x00 */
     f32 mtx[4][4];         /* 0x20 */
@@ -102,11 +100,6 @@ typedef struct PBSCREEN {
     s32 dirty;   /* 0x40 */
 } PBSCREEN;
 
-/* PBWINLIST / PBGLOBAL / PBWINSTATIC and the gWinGlobals / gCurWindowMirror
- * / gDefaultWinList / gWindows / gCameraMtx externs now live in
- * include/game/pbwindow.h */
-
-/* --- module data --- */
 /* .data */
 PBWINDEBUG wdb = {
     0, 1, 1, 0.5f, 0.8f, { 0x00, 0xFF, 0xFF, 0xFF, 0x00, 0xFF, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01 },
@@ -142,20 +135,12 @@ void MBWindowViewport(f32 l, f32 r, f32 t, f32 b);
 void MBSetCurrentWindow(void);
 void pbInitWindow(void);
 
-/* The window-defaults reset that MBSetCurrentWindow and pbInitWindow both
-   paste out inline further down this file (see the "written out inline
-   (Midway paste style)" note on MBSetCurrentWindow).  In the original TU
-   this body is a real static helper defined HERE, ahead of every other
-   function: mwld dead-strips its out-of-line copy because both callers
-   inlined it, which is why it contributes no .text to the linked image,
-   but MWCC still walks it first and so it is what CREATES the leading
-   .sdata2 constant-pool entries (0.0f, 1.0f, 90.0f, 2047.0f, 0.0, 4095.0f,
-   65536.0f, in that order).  Its position is load-bearing: MWCC lays the
-   pool out strictly in creation order, and without this function the pool
-   is emitted in debugScissor-first order, which needs two 4-byte alignment
-   pads and comes out 0x78 bytes instead of the target's 0x70.  Do not
-   reorder or delete it without re-checking
-   `python tools/gdl/datadiff.py game/pb/pb_window --sections`. */
+/* Nothing calls pbWindowDefaults (mwld strips it), but MWCC compiles it, and
+   being first it creates the leading .sdata2 literals (0.0f, 1.0f, 90.0f,
+   2047.0f, 0.0, 4095.0f, 65536.0f) in that order; the pool follows literal
+   creation order. Without it the pool starts with debugScissor's literals,
+   needs alignment pads and grows from 0x70 to 0x78 bytes (tested). Keep it
+   here. Its body repeats the reset MBSetCurrentWindow/pbInitWindow write out. */
 static void pbWindowDefaults(void)
 {
     PBGLOBAL* g = gWinGlobals;
@@ -198,7 +183,7 @@ void pbUpdateMatricies(void)
 
     pbProjCalc();
     g = gWinGlobals;
-    /* pbCameraCalc, written out (original pastes the body) */
+    /* pbCameraCalc's body, written out: calling pbCameraCalc() here gives a `bl` (tested) */
     sceSamp0Normalize(g->cwin_p->cam_look, g->cwin_p->cam_look);
     w = g->cwin_p;
     mat44LookAt(w->camera, w->cam_pos, w->cam_look, w->cam_up);
@@ -257,18 +242,9 @@ static void debugScissor(u32* p)
     }
 }
 
-/* The aspect-ratio step that pbProjCalc pastes out inline further down (the
-   same "written out inline" style as pbWindowDefaults and pbCameraCalc): the
-   window's aspect scaled by the port rectangle, doubled when the screen is in
-   the half-width field mode (PBSCREEN flag 2).  Its caller inlined it, so mwld
-   dead-strips the out-of-line copy and it contributes no .text to the linked
-   image - but MWCC still code-generates it here, and that is what CREATES the
-   2.0f .sdata2 pool entry ahead of pbProjCalc's own 0.5f.  Its position
-   between debugScissor and pbProjCalc is load-bearing: MWCC lays the pool out
-   strictly in literal creation order (see the pbWindowDefaults note above),
-   and without it 2.0f and 0.5f come out transposed at .sdata2+0x38.  Re-check
-   `python tools/gdl/datadiff.py game/pb/pb_window --sections` before moving,
-   editing or deleting it. */
+/* Nothing calls pbAspectRatio either (pbProjCalc computes the same ratio
+   itself), but compiling it here creates the 2.0f .sdata2 literal before
+   pbProjCalc's 0.5f; without it the two swap at .sdata2+0x38 (tested). */
 static f32 pbAspectRatio(f32 w, f32 h)
 {
     PBGLOBAL* g = gWinGlobals;
@@ -281,9 +257,10 @@ static f32 pbAspectRatio(f32 w, f32 h)
     return ratio;
 }
 
-/* debugShrink is retained by name and float-pointer signature in the Xbox
-   PDB and PS2. Its six outputs are ordinary projection locals, not volatile
-   device state. */
+/* debugShrink and calcZoom are Xbox pb_window.obj static function names
+   (debugClip is not). pbProjCalc inlines both; the pointer parameters
+   (PROJCALCINFO fields; calcZoom's void*) are a GUESS: the Xbox lists here
+   carry no function types. */
 static inline void debugClip(PBGLOBAL* g, PBWINDEBUG* d, f32* w, f32* h)
 {
     f32* zoom;
@@ -311,9 +288,9 @@ static inline void debugShrink(f32* l, f32* r, f32* t,
     }
 }
 
-/* Xbox PDB type 0x37F3: 50 floats, 200 bytes. The GC projection local
-   starts at SP+0x1C; every accessed field agrees with the recorded offset.
-   cp_tx/cp_ty/cp_tz are genuine, unused fields, not added frame filler. */
+/* Xbox struct PROJCALCINFO (misc.h: 50 floats, 0xC8), same field order. The
+   pbProjCalc local starts at SP+0x1C (right_x, +0x90, is read at 0xAC(r1)).
+   cp_tx/cp_ty/cp_tz are Xbox fields that nothing here uses. */
 typedef struct PROJCALCINFO {
     f32 view_angle_horiz;
     f32 hva_ang_x;
@@ -368,9 +345,6 @@ typedef struct PROJCALCINFO {
 } PROJCALCINFO;
 
 
-/* PDB calcZoom parameter pv has CodeView type 0x403 (void*), also
-   corroborated by the PS2 helper. The opaque entry point is original API,
-   not an invented allocation wrapper; its local view is PROJCALCINFO. */
 static inline void calcZoom(void* pv)
 {
     PROJCALCINFO* p = (PROJCALCINFO*) pv;
@@ -391,8 +365,9 @@ static inline void calcZoom(void* pv)
     }
 }
 
-/* 0x800C84CC: rebuilds scissor, projection, viewport, clipport,
-   clip_screen and the screen-space quads from the window parameters. */
+/* 0x800C84CC: rebuilds scissor, hva sin/cos, projection, viewport, clipport,
+   clip_screen, view_screen, the npc2clip/clip2npc/npc2screen/clip2screen
+   scale-offset rows, gVpScaleY and gPerspProjMtx from the window parameters. */
 void pbProjCalc(void)
 {
   PBGLOBAL *g = gWinGlobals;
@@ -540,9 +515,11 @@ void pbProjCalc(void)
 }
 
 
-/* 0x800C8E4C: builds the frame's matrix packet (GIF-tag heritage),
-   scissor words, directional light matrices, camera matrices and the two
-   small quad packets, then hands everything to setupMatrices. */
+/* 0x800C8E4C (pbWinSetup, below getLights): builds the frame's packet (PS2
+   DMA/VIF codes), its scissor words, the directional light matrices
+   (copied to gLightDirMtx/gLightColorMtx), the camera (gCameraMtx), the two
+   DMA ref tags to quad0/quad1, then fills the three matrix packets with
+   setupMatrices. */
 static inline void getLights(PBGLOBAL* g, f32** lights)
 {
     s32 i;
@@ -720,14 +697,14 @@ static void setupMatrices(MTXPACKET2* p0, MTXPACKET* p1, MTXPACKET* p2)
 }
 
 
-/* 0x800C9448: positional light packets + camera pitch/yaw */
 static inline f32 pbAtan2Ordered(f32 x, f32 z)
 {
     return atan2(x, z);
 }
 
-/* needs opt_common_subs off: without it pbCameraUpdate keeps cwin_p+72/+76 in a register (lfsu) for the cam_pitch/cam_yaw scaling, computes fx+fz into f1 plus an fmr ; no pragma-free source found */
+/* needs opt_common_subs off: without it pbCameraUpdate keeps cwin_p+72/+76 in a register (lfsu) for the cam_pitch/cam_yaw scaling, computes fx+fz into f1 plus an fmr, and moves the volatile y slot from 16(r1) to 20(r1) ; no pragma-free source found */
 #pragma opt_common_subs off
+/* 0x800C9448: positional light packets + camera pitch/yaw */
 void pbCameraUpdate(u32 *pkt)
 {
     PBGLOBAL* g = gWinGlobals;
@@ -740,7 +717,7 @@ void pbCameraUpdate(u32 *pkt)
     f32 fz, fx;
     double scale;
     volatile float y;
-    u8 pad1[4]; /* unused, matches original frame */
+    u8 pad1[4]; /* frame space: removing it fails the build */
 
     count = 0;
     ri = 0;
@@ -866,10 +843,9 @@ void MBWindowViewport(f32 l, f32 r, f32 t, f32 b)
     g->cwin_p->proj_dirty = 1;
 }
 
-/* shared body of MBSetCurrentWindow / pbInitWindow */
-
-/* 0x800C97DC: selects/initializes the current window; the viewport/
-   projection/camera resets are written out inline (Midway paste style). */
+/* 0x800C97DC: selects/initializes the current window. The viewport,
+   projection and camera resets are written out, not called: under
+   dont_inline a call stays a `bl`. MBWindowClip is a real call. */
 void MBSetCurrentWindow(void)
 {
     PBGLOBAL* g = gWinGlobals;

@@ -34,9 +34,9 @@ u8 gGameCameraData[0x1B4];
 u8 gBossCamData[0x60];
 
 
-/* camera tuning (.sdata 0x80343B80; Xbox BOSSCAM.OBJ: BOSS_MIN_FLIP_ANGLE,
- * BOSS_DIST_FACTOR, CAMMAXYAWVEL, CAMYAWACCEL, CAMMAXPITCHVEL, CAMPITCHACCEL,
- * CAMMAXDISTVEL, CAMDISTACCEL, CAMMAXPOSVEL, CAMPOSACCEL, ..., BORDER_HT) */
+/* camera tuning (.sdata 0x80343B80..0x80343BB0). All names are Xbox BOSSCAM.OBJ
+ * data names; Xbox also has CAMMAXPOSVEL/CAMPOSACCEL between CAMDISTACCEL and
+ * CAMMAXDIRVEL, which GC does not. */
 f32 BOSS_MIN_FLIP_ANGLE = 160.0f;
 f32 BOSS_DIST_FACTOR = 0.85f;
 f32 CAMMAXYAWVEL = 1.5707964f;
@@ -277,7 +277,8 @@ s32 CameraLimitPlayerDpos(s32 idx, f32 *pos, s32 arg2) {
     return result;
 }
 
-/* ps is a Player; reading all of it through the type adds 3 instructions. */
+/* ps is a Player; reading col_pos[1]/[2] through the type instead of ps + 0x58/0x5C
+ * makes the function 2 instructions longer (tested). */
 void CamLimitPlayerDpos(u8 *camera, u8 *ps, f32 *dpos, s32 arg) {
     f32 padTop[3];
     f32 world[3];

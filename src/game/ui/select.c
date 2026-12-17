@@ -1,4 +1,4 @@
-/* game/ui/select.c: 0x8008c52c-0x800911c8, merged from 21 single-function units. */
+/* game/ui/select.c: .text 0x8008C52C-0x800911C8 (Xbox SELECT.OBJ). */
 #include "common.h"
 #include "game/ui/select.h"
 #include "game/ps2/ml_error.h"
@@ -25,11 +25,10 @@
 #include "game/crt/vsprintf.h"
 #include "game/game/gamedefs.h"
 #include "game/game/controls.h"
-/* ---- from __va_arg.h ---- */
+/* va_list support for setup_tex. The same block is pasted into Runtime.PPCEABI.H/__va_arg.c;
+ * the repo has no __va_arg.h. Only va_start/va_end are used here. */
 #ifndef __VA_ARG_H
 #define __VA_ARG_H
-
-/* types.h: already included above */
 
 typedef struct __va_list_struct {
     char gpr;
@@ -52,8 +51,8 @@ void* __va_arg(_va_list_struct*, u8);
 #define _var_arg_typeof(...)
 #endif
 
-// from defined-string in mwcceppc.exe:
-// __builtin_va_info: initialize the __va_list_struct
+// both builtin names are strings in mwcceppc.exe (GC/1.2.5):
+// __builtin_va_info: initialize the __va_list_struct (setup_tex: gpr/fpr counts, arg and save areas)
 // _var_arg_typeof: convert type to integer for __va_arg
 #define __va_start(list, fmt) __builtin_va_info(&list)
 #define __va_arg(list, type) (*((type*)__va_arg(list, _var_arg_typeof(type))))
@@ -67,11 +66,11 @@ void* __va_arg(_va_list_struct*, u8);
 
 #endif /* __VA_ARG_H */
 
-/* ---- end __va_arg.h ---- */
+/* ---- end of va_list support ---- */
 #include "game/mbobject.h"
 #include "game/game/player.h"
 
-/* ---- boss-requirement table (this TU, .data 0x80121DD8, 12 x 0x24) ---- */
+/* ---- boss-requirement table (.data 0x80121DD8, 12 x 0x24) ---- */
 typedef struct BossRuneReq {
     s32 boss;      /* +0x00 */
     char letter;   /* +0x04 */
@@ -84,8 +83,6 @@ typedef struct BossRuneReq {
     s32 _20;
 } BossRuneReq;     /* 0x24 */
 
-/* ---- select-screen state (small data / bss, shared other TUs) ---- */
-/* sel_file_items: per-player file-entry menu table, declared below */
 void hide_select_blits(s32 arg0, s32 flag);
 
 typedef struct StrBlock4 {
@@ -94,7 +91,7 @@ typedef struct StrBlock4 {
 
 void setup_tex(s32 id, s32 slot, s32 flags, s32 hide, const char* fmt, ...);
 
-/* menu structures (game/ui/options.c) */
+/* menu structures: same layout as options.c's OPTITEM/OPTMENU (do_optmenu, show_optmenu) */
 typedef struct OPTITEM {
     char *text;    /* 0x00 item label (NULL terminates the array) */
     s32 code;      /* 0x04 selection code returned by do_optmenu */
@@ -174,19 +171,12 @@ typedef struct BlitPlacement {
 } BlitPlacement;
 
 
-/* ---- audio / front-end (other TUs) ---- */
-
-/* ---- text / MB blit library (other TUs) ---- */
+/* MSL string functions */
 extern int  strncmp(const char* a, const char* b, unsigned long n);
 extern void* memcpy(void* dst, const void* src, unsigned long size);
 
-/* ---- async-load primitives (other TUs) ---- */
-
-/* Functions from 0x8008C52C to 0x8008C5CC, found by decomp-toolkit. */
 #include "common.h"
 
-/* ---- declarations used by the functions below ---- */
-extern s32 sFlags;         /* demo / cpu-select flags */
 extern char* strcpy(char* dst, const char* src);
 void setup_sel_menu(s32 player, s32 mode);
 void init_player_change(s32 idx, s32 arg1);
@@ -202,7 +192,8 @@ s32 LimitSeltype(Player *p, s32 sel, s32 step);
 s32 sel_set_choice(s32 player, s32 mode);
 
 /* ------------------------------------------------------------------ */
-/* select.c data (.data 0x80121688-0x80121F88, .bss 0x80284878)       */
+/* select.c data: .data 0x80121688-0x80121F88 (the rest of the split, */
+/* up to 0x80122088, is compiler tables), .bss 0x80284878-0x80285018  */
 /* ------------------------------------------------------------------ */
 
 s32 check_active_players(void);
@@ -275,31 +266,36 @@ static OPTITEM sel_file_items[4][9];
 static OPTITEM sel_vmu_items[1];
 static char sel_vmu_buf[0x5C];
 
-/* .sdata (Xbox PDB names in comments) */
-s32 sel_attr_pos[2] = { 0x54, 0xA2 };  /* sel_attr_pos */
-s32 sel_attr_text_font = 7;                  /* sel_attr_text_font */
-f32 sel_attr_text_scale = 0.5f;               /* sel_attr_text_scale */
-s32 sel_attr_text_dy = 16;                 /* sel_attr_text_dy */
-s32 sel_attr_lvl_y = 0x124;              /* sel_attr_lvl_y */
-f32 sel_attr_lvl_scale = 1.2f;               /* sel_attr_lvl_scale */
-s32 select_model = -1;                 /* select model load handle */
+/* .sdata, in definition order. All names except select_model are Xbox SELECT.OBJ data names. */
+s32 sel_attr_pos[2] = { 0x54, 0xA2 };
+s32 sel_attr_text_font = 7;
+f32 sel_attr_text_scale = 0.5f;
+s32 sel_attr_text_dy = 16;
+s32 sel_attr_lvl_y = 0x124;
+f32 sel_attr_lvl_scale = 1.2f;
+s32 select_model = -1;                 /* MBOX_BGLoadModelStart("select") handle; -1 = not loaded */
 s32 sel_msg_y = 100;
-s32 sel_msg_dy = 10;                 /* sel_msg_dy */
-f32 sel_msg_scale = 1.2f;               /* sel_msg_scale */
+s32 sel_msg_dy = 10;
+f32 sel_msg_scale = 1.2f;
 s32 sel_namemsg_y = 0xB4;
 s32 sel_vmumsg_dy = -8;
-s8 letter[4] = { 'A', 'B', 'C', 'D' }; /* letter */
+s8 letter[4] = { 'A', 'B', 'C', 'D' };
 
 /* .sbss (MWCC lays these out in reverse definition order) */
 s32 lbl_80344BC8;
-s32 sel_msg_font;   /* sel_msg_font */
-s32 select_load_done; /* load-in-progress flag */
-s32 sel_attr_lvl_font;   /* sel_attr_lvl_font */
-s32 save_file_size;   /* save_file_size */
-s32 psel_save_delay; /* save-list debounce timer */
-s32 psel_load_audio;   /* psel_load_audio? */
-s32 psel_idle_frames; /* all-idle frame counter */
-s32 psel_abort_req; /* leave-select flag */
+s32 sel_msg_font;
+s32 select_load_done; /* 1 once SelectLoadDone has seen the select model load finish */
+s32 sel_attr_lvl_font;
+s32 save_file_size;   /* saveFileSize(), shown in 0x2000-byte blocks */
+s32 psel_save_delay; /* 0x1E-tick lockout after picking a save slot */
+s32 psel_load_audio;   /* frames until AudioSelect(1); "Loading..." shown meanwhile */
+/* frames in a row with nobody selecting; do_player_select returns 1 past 8. The Xbox
+ * SELECT.OBJ name in this slot is psel_done: GUESS that it is the same variable. */
+s32 psel_idle_frames;
+s32 psel_abort_req; /* leave-select request: no active players, or the last one backs out or quits */
+/* lbl_80344B90..BA4 (and lbl_80344BC8 above) are only ever zeroed (init_player_select).
+ * GUESS: the six Xbox SELECT.OBJ variables with no GC name (entini_timer, selchar_voice,
+ * entpass_timer, timer_started, entpass_flag, entini_flag); nothing reads them to tell. */
 s32 lbl_80344BA4;
 s32 lbl_80344BA0;
 s32 lbl_80344B9C;
@@ -325,6 +321,8 @@ static inline f32 pulseScale80090D6C(s32 t) {
     return 1.0 + 0.025 * t;
 }
 
+/* Animate this player's 11 select blits (sel_blits[player], 12 bytes each: handle, mode,
+ * timer). Returns how many are still mid-animation (modes 2 and 4-7; mode 3 pulses forever). */
 s32 serve_blits(s32 player) {
     s32 i;
     s32 count = 0;
@@ -510,55 +508,7 @@ void hide_select_blits(s32 arg0, s32 arg1) {
     }
 }
 
-/* auto/text_800907B4.c: init_player_select from sabishii-bit's draft of init_player_select (game/ui/select.c): their file with the other functions removed, names mapped to this project's symbols. */
-/*
- * select.c -- GCN SELECT.OBJ (shell3D.pdb module .\Release\SELECT.OBJ).
- *
- * The player / character-select front-end. do_player_select() is the top
- * level state machine (called from game/game/gamemain.c and the attract
- * sequencer); it drives the per-player class picker do_sel_menu(), the
- * boss-rune requirement queries used by the "good wizard" auxscreen, and the
- * asynchronous tower/geometry load that primes the select scene.
- *
- * GC emits this TU with the two large drivers (do_player_select, do_sel_menu)
- * near the low end of the range and the small blit/query helpers after them --
- * NOT clean reverse shell3D source order, so functions are mapped behaviorally
- * and confirmed against the PDB roster rather than by position.
- *
- * Text range 0x8008C52C-0x800911C8 (NonMatching: the final DOL links the
- * original bytes for this range via the splits.txt claim; these bodies exist
- * only so the unit compiles and objdiff has something to diff against). The
- * camera/world scene helpers just below (0x8008BF88-0x8008C52C) belong to the
- * world system (gauntworld caller), not this TU.
- *
- * Function map (GCN addr -> shell3D name; confidence):
- *   0x8008C52C reset_sel_menu       (G) zero sel-menu state globals            [med]
- *   0x8008C53C GetBossNumRunes      (G) boss-req table getter, field 0x14=count[high]
- *   0x8008C584 GetBossBeatFlag      (G) boss-req table getter, field 0x10=flags[high]
- *   0x8008C5CC do_player_select     (G) top-level select state machine         [high]
- *   0x8008E340 LimitSeltype         (L) clamp/wrap class index, skip locked    [high]
- *   0x8008E3BC init_player_change              welcome-back blit (AudioWelcome[Back])
- *   0x8008E4F4 do_sel_menu          (L) per-player class picker (16x from above)[high]
- *   0x8008F768 setup_file_entries              save-name compare helper (strncmp)
- *   0x8008F914 verify_vmu_file_ok              small select helper
- *   0x8008F984 setup_vmu_entries              save-slot text formatter ("SLOT %d")
- *   0x8008FA70 setup_sel_menu              load/save sub-menu state (jumptable)
- *   0x8008FC5C sel_set_inactive              tiny select helper
- *   0x8008FC78 sel_set_choice              select-blit serve/update
- *   0x8008FE70 other_players_next_level              per-player select-state getter (+0x830)
- *   0x8008FED4 check_active_players              small select helper
- *   0x8008FF58 SelectLoadDone        (G) async-load completion poll            [med]
- *   0x8008FFB0 SelectLoadStart       (G) kick off async tower/geo load         [med]
- *   0x8008FFF0 update_class_attr              class-stat text draw (~update_class_attr)
- *   0x80090450 update_class_spec              class-spec draw (~update_class_spec)
- *   0x800907B4 init_player_select    (G) enter/init the select screen          [high]
- *   0x80090B6C hide_select_blits              blit-init helper (mbBlitInit3414)
- *   0x80090C34 setup_tex              blit text printf (vsprintf/mbInitBlit)
- *   0x80090D6C serve_blits              blit build/project helper (jumptable)
- */
-
 /* Enter / initialise the select screen. */
-
 void init_player_select(s32 mode)
 {
     s32 i;
@@ -642,56 +592,6 @@ void init_player_select(s32 mode)
     AllocMBMem();
 }
 
-/* Animate the per-player select blits (one 12-byte entry per slot: handle,
- * mode, timer).  Returns how many entries are still mid-animation. */
-
-/* auto/text_80090450.c: update_class_spec from sabishii-bit's draft of update_class_spec (game/ui/select.c): their file with the other functions removed, names mapped to this project's symbols. */
-/*
- * select.c -- GCN SELECT.OBJ (shell3D.pdb module .\Release\SELECT.OBJ).
- *
- * The player / character-select front-end. do_player_select() is the top
- * level state machine (called from game/game/gamemain.c and the attract
- * sequencer); it drives the per-player class picker do_sel_menu(), the
- * boss-rune requirement queries used by the "good wizard" auxscreen, and the
- * asynchronous tower/geometry load that primes the select scene.
- *
- * GC emits this TU with the two large drivers (do_player_select, do_sel_menu)
- * near the low end of the range and the small blit/query helpers after them --
- * NOT clean reverse shell3D source order, so functions are mapped behaviorally
- * and confirmed against the PDB roster rather than by position.
- *
- * Text range 0x8008C52C-0x800911C8 (NonMatching: the final DOL links the
- * original bytes for this range via the splits.txt claim; these bodies exist
- * only so the unit compiles and objdiff has something to diff against). The
- * camera/world scene helpers just below (0x8008BF88-0x8008C52C) belong to the
- * world system (gauntworld caller), not this TU.
- *
- * Function map (GCN addr -> shell3D name; confidence):
- *   0x8008C52C reset_sel_menu       (G) zero sel-menu state globals            [med]
- *   0x8008C53C GetBossNumRunes      (G) boss-req table getter, field 0x14=count[high]
- *   0x8008C584 GetBossBeatFlag      (G) boss-req table getter, field 0x10=flags[high]
- *   0x8008C5CC do_player_select     (G) top-level select state machine         [high]
- *   0x8008E340 LimitSeltype         (L) clamp/wrap class index, skip locked    [high]
- *   0x8008E3BC init_player_change              welcome-back blit (AudioWelcome[Back])
- *   0x8008E4F4 do_sel_menu          (L) per-player class picker (16x from above)[high]
- *   0x8008F768 setup_file_entries              save-name compare helper (strncmp)
- *   0x8008F914 verify_vmu_file_ok              small select helper
- *   0x8008F984 setup_vmu_entries              save-slot text formatter ("SLOT %d")
- *   0x8008FA70 setup_sel_menu              load/save sub-menu state (jumptable)
- *   0x8008FC5C sel_set_inactive              tiny select helper
- *   0x8008FC78 sel_set_choice              select-blit serve/update
- *   0x8008FE70 other_players_next_level              per-player select-state getter (+0x830)
- *   0x8008FED4 check_active_players              small select helper
- *   0x8008FF58 SelectLoadDone        (G) async-load completion poll            [med]
- *   0x8008FFB0 SelectLoadStart       (G) kick off async tower/geo load         [med]
- *   0x8008FFF0 update_class_attr              class-stat text draw (~update_class_attr)
- *   0x80090450 update_class_spec              class-spec draw (~update_class_spec)
- *   0x800907B4 init_player_select    (G) enter/init the select screen          [high]
- *   0x80090B6C hide_select_blits              blit-init helper (mbBlitInit3414)
- *   0x80090C34 setup_tex              blit text printf (vsprintf/mbInitBlit)
- *   0x80090D6C serve_blits              blit build/project helper (jumptable)
- */
-
 void update_class_spec(s32 player)
 {
     u8* blitBase = (u8*)sel_blits;
@@ -720,7 +620,8 @@ void update_class_spec(s32 player)
     boff = player * 132;
     eWeap = blitBase;
     eWeap += boff;
-    /* BlitEntry handles of this player; the pointer updates are what the original compiles to */
+    /* BlitEntry handles 2, 7, 6, 5, 8 of this player. `eX += off` inside the dereference gives the
+     * original's lwzu (load with update); indexing sel_blits loads without the update. */
     mbBlitProject(*(void**)(eWeap += 24), -1, 320);
     eA = blitBase;
     eA += boff;
@@ -789,8 +690,8 @@ substate:
         if (texName != 0) {
             char *name = player_desc_uc[pl->respawn_char];
 
-            /* pbLoad is the unsigned frame counter, so this test is always
-             * true; only its (volatile) read survives in the object code. */
+            /* pbLoad is a u32 (60 Hz ticks), so this test is always true; only its (volatile)
+             * read survives in the object code, and dropping the test drops that load. */
             if (*(volatile u32*)&pbLoad >= 0) {
                 setup_tex(player, 8, 0, 0, "%s_NAME", name);
             }
@@ -810,11 +711,6 @@ substate:
         break;
     }
 }
-/* Enter / initialise the select screen. */
-
-/* Animate the per-player select blits (one 12-byte entry per slot: handle,
- * mode, timer).  Returns how many entries are still mid-animation. */
-
 static inline void drawText8008FFF0(s32 x, s32 y, s32 font, char* text, f32 scale) {
     DrawTextKeepScale(x, y, font, 0xFFFFFF, scale, text);
 }
@@ -944,7 +840,9 @@ s32 SelectLoadDone(void) {
 }
 
 
-/* needs auto_inline on: lets init_player_select and do_player_select inline check_active_players while its out-of-line copy (called from gamemain.c) is still emitted; the inline keyword drops that copy ; no pragma-free source found */
+/* needs auto_inline on: init_player_select and do_player_select inline check_active_players while the
+ * out-of-line copy game_main calls is still emitted. Without it both call it; `inline` drops the copy
+ * (link error). No pragma-free source found. */
 #pragma auto_inline on
 s32 check_active_players(void) {
     s32 i;
@@ -967,7 +865,6 @@ s32 check_active_players(void) {
 }
 #pragma auto_inline reset
 
-/* Functions from 0x8008FE70 to 0x8008FED4, found by decomp-toolkit. */
 #include "common.h"
 
 s32 other_players_next_level(s32 arg0) {
@@ -1045,7 +942,6 @@ s32 sel_set_choice(s32 arg0, s32 mode) {
     return result;
 }
 
-/* Functions from 0x8008FC5C to 0x8008FC78, found by decomp-toolkit. */
 #include "common.h"
 
 void sel_set_inactive(s32 arg0) {
@@ -1142,7 +1038,6 @@ void setup_vmu_entries(void) {
     sel_vmu_items[n].text = 0;
 }
 
-/* Functions from 0x8008F914 to 0x8008F984, found by decomp-toolkit. */
 #include "common.h"
 
 s32 verify_vmu_file_ok(Player *arg0, s32 arg1) {
@@ -1597,7 +1492,6 @@ void init_player_change(s32 arg0, s32 arg1) {
     }
 }
 
-/* Functions from 0x8008E340 to 0x8008E3BC, found by decomp-toolkit. */
 #include "common.h"
 
 s32 LimitSeltype(Player *arg0, s32 arg1, s32 arg2) {
@@ -1629,10 +1523,9 @@ s32 LimitSeltype(Player *arg0, s32 arg1, s32 arg2) {
 }
 
 
-/* ---- extra externs / protos used by do_player_select ---- */
-
-/* Top-level select state machine (invoked from gamemain / attract).
- * Returns 1 once every pad has sat idle long enough to leave the screen. */
+/* Top-level select state machine, called each frame by game_main (gamemain.c) in MG_PLAYER_SELECT.
+ * Returns 1 once, for more than 8 frames in a row, no player is selecting (state 2), no select
+ * blit is animating and psel_load_audio has run out. */
 s32 do_player_select(void)
 {
     s32 allIdle = 1;
@@ -1775,7 +1668,7 @@ s32 do_player_select(void)
                     }
                 }
                 break;
-            case 1: { /* load/save menu */
+            case 1: { /* Save / Change / Load / Quit / Done menu */
                 pl->motion_state_save = pl->motion_state;
                 menu = &sel_menu[pnum];
                 if (menu->active == 0) {
@@ -1874,7 +1767,7 @@ s32 do_player_select(void)
                     }
                     pl->motion_state = 5;
                     break;
-                case 1003: /* resume character */
+                case 1003: /* Change: re-enter a hidden character, else class pick (4) */
                     remove_optmenu(menu);
                     if (set_hidden_player(pl) != 0) {
                         s32 pi = pl->index;
@@ -1897,7 +1790,7 @@ s32 do_player_select(void)
                         pl->motion_state = 4;
                     }
                     break;
-                case 1004: /* change character */
+                case 1004: /* Quit: Yes/No confirm (2) */
                     remove_optmenu(menu);
                     if (pl->save.saved != 0) {
                         pl->sel_step = 1;
@@ -1911,7 +1804,7 @@ s32 do_player_select(void)
                 }
                 break;
             }
-            case 2: /* change-character confirm */
+            case 2: /* Quit confirm; Yes drops the player */
                 switch (pl->sel_step) {
                 case 0:
                     menu = &sel_menu[pnum];
@@ -1944,7 +1837,7 @@ s32 do_player_select(void)
                     break;
                 }
                 break;
-            case 5: /* pick a memory card (load) */
+            case 5: /* load: "Current Character Not Saved" Yes/No (sel_step 0), then pick a memory card */
                 switch (pl->sel_step) {
                 case 0:
                     menu = &sel_menu[pnum];
@@ -2029,7 +1922,7 @@ s32 do_player_select(void)
                     }
                 }
                 break;
-            case 7: /* "no files" notice */
+            case 7: /* "No Gauntlet save data" notice, 0x78 ticks */
                 do_sel_menu(pnum, 7);
                 pl->sel_step += gFrameTicks;
                 if (pl->sel_step >= 0x78) {
@@ -2213,7 +2106,7 @@ s32 do_player_select(void)
                     break;
                 }
                 break;
-            case 6:  /* mount / create-file confirm + progress */
+            case 6:  /* format card (6) / format+create or create save file (11, 12): Yes/No, then progress */
             case 11:
             case 12: {
                 s32 t = pl->sel_step;
@@ -2372,7 +2265,7 @@ s32 do_player_select(void)
                     break;
                 }
                 break;
-            case 14: { /* write-file progress */
+            case 14: { /* overwrite Yes/No if the slot is used, then write the save file */
                 s32 t = pl->sel_step;
                 switch (t) {
                 case 0:
@@ -2734,11 +2627,6 @@ s32 do_player_select(void)
     }
     return 0;
 }
-
-/* Enter / initialise the select screen. */
-
-/* Animate the per-player select blits (one 12-byte entry per slot: handle,
- * mode, timer).  Returns how many entries are still mid-animation. */
 
 #undef padoff
 #undef xoff

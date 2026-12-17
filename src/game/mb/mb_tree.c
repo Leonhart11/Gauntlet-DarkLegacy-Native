@@ -1,4 +1,3 @@
-/* game/mb/mb_tree.c: 0x800BA084-0x800BB5F4. From sabishii-bit's Gauntlet decomp (game/mb/mb_tree.c), names mapped to this project's symbols. */
 #include "types.h"
 #include "game/mb/mb_tree.h"
 #include "game/mbnode.h"
@@ -13,28 +12,24 @@
 #include "game/pbwindow.h"
 
 /*
- * mb_tree.c - MB scene-graph node tree (MB_TREE.OBJ).
+ * mb_tree.c - MB scene-graph node tree (Xbox MB_TREE.OBJ).
  *
  * The MB render tree: node alloc/insert/remove, per-node attribute setters
- * (ZMod/Alpha/Color/Flags/Scale/AltTex/AmbientAdd/UVIndex/UVScaleAdd/Texscroll),
- * fog, and the top-level MBTreeInit that also boots the object/blit/poly lists.
- * Node struct: +0x30 pos vec3, +0x60 flags, +0x74 child/next link.
+ * (ZMod/Alpha/Color/Flags/Scale/AltTex/AmbientAdd/UVScaleAdd/Texscroll),
+ * the empty fog hook, and MBTreeInit, which also inits the object/blit/poly
+ * lists. Node: struct mbnode (game/mbnode.h; flags +0x60, parent +0x74,
+ * child +0x78, next +0x7C).
  *
- * Range 0x800BA084..0x800BB5F4 (25 fns). Owns .sbss globals 0x80344EA8..0x80344EE0
- * and its own .sdata2 pool 0x80348CA0..0x80348CC4. Anchored names from the Xbox
- * shell3D PDB (MB_TREE.OBJ): MBTreeInit (biggest fn, inits subsystems),
- * MBTreeSetUVScaleAdd ('Too many UV Scale Add nodes active'). GC emits this module
- * in a scrambled (near-reverse) order; the remaining setter/alloc/remove helpers
- * are left fn_ pending per-field verification. cflags_demo, C++ exceptions on.
+ * .text 0x800BA084..0x800BB5F4 (25 functions), .sbss 0x80344EC8..0x80344EE8,
+ * .sdata2 0x80348CA0..0x80348CC8. Built with cflags_demo's flags written out
+ * plus -lang=c (configure.py).
  *
- * Matching TU. MBNewNode uses documented, user-approved source compatibility
- * factoring below; its original header/inline provenance remains unproven.
+ * GC MBTreeClearUVScaleAdd (0xC0 bytes, recursive, sets tex_shift_idx) does
+ * what its name does not say; GUESS: it is Xbox MBTreeSetUVIndex (0x63),
+ * which GC otherwise lacks, and Xbox MBTreeClearUVScaleAdd (0x2F) is inlined.
  */
 
-
-
-
-/* .sbss (emitted in reverse definition order) */
+/* .sbss (reverse definition order: gMBNodeCount 0x80344EC8 .. gMBFreeNodes 0x80344EE0) */
 mbnode* gMBFreeNodes;
 mbnode* gMBPsysRoot;
 mbnode* gMBPsysDrawNode;
@@ -43,8 +38,8 @@ mbnode* parent_of_remove_node;
 mbnode* gMBTreeRoot;
 s32 gMBNodeCount;
 
-/* .bss: per-texture UV scale/add table and texture-scroll table (the latter
- * is filled by g3d/auxanim.c) */
+/* .bss: UV scale/add slots (selected by a node's tex_shift_idx) and the
+ * per-texture scroll table (filled by g3d/auxanim.c, read by pb_objregs.cpp) */
 MBUVScaleAdd gMBUVScaleAdd[64];
 MBTexScroll gMBTexScroll[64];
 
@@ -541,7 +536,8 @@ void MBTreeInit(void)
     reset_timer_funcFYB(3);
 }
 
-/* 0x800BACF8 - MBNodeOrder: move node immediately before sibling. */
+/* 0x800BACF8 - MBNodeOrder: move `sibling` to just after `node` (both must
+ * have the same parent). */
 void MBNodeOrder(mbnode* node, mbnode* sibling)
 {
     mbnode* previous;
@@ -574,8 +570,8 @@ void MBNodeOrder(mbnode* node, mbnode* sibling)
     node->next = sibling;
 }
 
-/* 0x800BAD90 */
-/* Empty on GameCube; callers still pass the PS2 fog parameters. */
+/* 0x800BAD90 - empty on GC (also on Xbox: 1 byte); gauntworld.c and
+ * gamemain.c still pass fog colour/type/range parameters. */
 void MBCompVertScaleAddUV(s32 color, s32 type, f32 min, f32 max, f32 nearw, f32 farw, f32 density) {}
 
 /* 0x800BAD94 - MBNodeSetParent */
@@ -803,12 +799,12 @@ void MBRemoveNodeChild(mbnode* node)
 }
 
 /*
- * Source compatibility factoring, approved 2026-09-06. MWCC's inline-helper
- * boundaries reproduce MBNewNode's saved-register allocation without object
- * rewriting. These shared bodies also define the public entry points, so
- * allocation/insertion edits have one source of truth. The append argument
- * preserves the two existing call boundaries (last-sibling versus local walk).
- * This is not a claim that these macros appeared in the original source.
+ * MBNewNode needs the create and insert bodies inlined: calling MBCreateNode/
+ * MBNodeInsert instead fails the build (tested). The macros give the inline
+ * copies and the out-of-line definitions one body. The append argument is
+ * the one difference: MBNewNode's copy calls MBNodeLastSibling, MBNodeInsert
+ * walks the list itself (MBNodeAppend, inlined); swapping them fails (tested).
+ * Not a claim that the original source used macros.
  */
 #define MB_NODE_CREATE_BODY \
 { \
@@ -905,7 +901,6 @@ void MBNodeInit(mbnode* node, s32 type)
 mbnode* MBCreateNode(void)
 MB_NODE_CREATE_BODY
 
-/* 0x800BB4CC */
 static void MBNodeAppend(mbnode* node, mbnode* head)
 {
     mbnode* tail = head;
@@ -918,6 +913,7 @@ static void MBNodeAppend(mbnode* node, mbnode* head)
     tail->next = node;
 }
 
+/* 0x800BB4CC */
 void MBNodeInsert(mbnode* node, mbnode* parent)
 MB_NODE_INSERT_BODY(MBNodeAppend(node, head))
 

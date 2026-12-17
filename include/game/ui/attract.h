@@ -37,9 +37,9 @@ extern s32 attract_cycles;
 extern s32 attract_after_game;
 extern s32 screen2d_shown;
 extern s32 force_audio_reset;
-extern s32 lbl_80344204;          /* unnamed */
+extern s32 lbl_80344204;          /* unnamed; set to 1 by do_credits on exit, never read */
 extern void *flyby_logo;
-extern s32 lbl_8034420C;          /* unnamed */
+extern s32 lbl_8034420C;          /* unnamed; zeroed in new_attract_mode, never read */
 extern s32 init_movie_state;
 extern s32 cur_movie_idx;
 extern s32 game_movie_state;

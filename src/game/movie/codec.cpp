@@ -1,15 +1,15 @@
 /*
- * game/movie/codec.cpp: 0x800DBE98-0x800DC180 (merged from 4 single-function units).
+ * game/movie/codec.cpp: .text 0x800DBE98-0x800DC180.
  *
  * The codec half that follows moviestream.cpp: the YCbCr -> RGB convert, the Codec base class
  * dtor/ctor (Codec has its own RTTI and vtable here) and the little-endian readers.
- * It is a separate TU from moviestream.cpp: its sdata2 pool restarts (the 0x4330000000000000 double
- * exists a second time at 0x803493F0) and it carries its own "Codec" RTTI name string.
- * The file name is not known (no symbols); "codec.cpp" is descriptive.
+ * It is a separate TU from moviestream.cpp: its .sdata2 (0x803493D0) starts with its own "Codec"
+ * RTTI name string, although moviestream.cpp's pool already holds one (0x803493C8).
+ * The file name is not known (no Xbox counterpart); "codec.cpp" is descriptive.
  *
- * MWCC GC/1.2.5, cflags_demo (-O4, -Cpp_exceptions on, -str reuse,readonly) + -RTTI on + -inline deferred, C++.
- * Deferred inlining emits the functions in reverse source order and creates the "Codec" RTTI name at
- * parse time, which is why it leads the sdata2 pool; the source below is therefore in reverse address order.
+ * configure.py: cflags_demo + -RTTI on + -inline deferred, C++. The functions come out in
+ * reverse source order (moving the readers to the end of the file fails the build), so the
+ * source below is in reverse address order.
  */
 #include "common.h"
 #include "game/sys/ml_mem.h"
@@ -38,8 +38,8 @@ typedef struct BmpHeader BmpHeader;
 typedef struct VQSetFormatArgs VQSetFormatArgs;
 typedef struct VQDecodeArgs VQDecodeArgs;
 
-/* The decoded-frame buffer: freeing it drops the movie allocation count (matches the extab cleanup
-   actions of ~Codec, which need a class with a destructor here). */
+/* The decoded-frame buffer: freeing it drops the movie allocation count. ~Codec needs this
+   destructor: without it the build fails (tested). */
 class CodecData {
 public:
     ~CodecData() throw() {
@@ -75,7 +75,8 @@ public:
 
 /* ---- data (address order) ---- */
 extern "C" {
-/* gDTextColorRamp: clamp table, 0 below / identity / 0xFF above, plus a 5-bit -> 8-bit ramp. */
+/* .bss 0x80321440 (symbols.txt calls its first 0x100 bytes gDTextColorRamp): clamp table,
+ * 0 below / identity / 0xFF above, plus a 5-bit -> 8-bit ramp. gDTextBuf points at the middle. */
 static u8 sClampLow[0x100];
 static u8 sClampMid[0x100];
 static u8 sClampHigh[0x100];

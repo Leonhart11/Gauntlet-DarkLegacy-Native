@@ -1,4 +1,4 @@
-/* game/ui/attract.c: 0x800137bc-0x8001516c, merged from 16 single-function units. */
+/* game/ui/attract.c: .text 0x800137BC-0x8001516C (Xbox ATTRACT.OBJ). */
 #include "common.h"
 #include "game/ui/attract.h"
 #include "game/ps2/ml_text.h"
@@ -994,7 +994,6 @@ s32 init_attract_mode(s32 arg0) {
     return ret;
 }
 
-/* Functions from 0x80014F34 to 0x80014FC8, found by decomp-toolkit. */
 #include "common.h"
 
 const char *attract_screen_name_80014F34(s32 arg0) {
@@ -1055,7 +1054,7 @@ s32 attract_check_input(s32 arg0) {
     return result;
 }
 
-/* Name from the Xbox PDB: ATTRACT.OBJ's static new_attract_mode (between set_logo and attract_advance). */
+/* Xbox ATTRACT.OBJ lists new_attract_mode as a local function between set_logo and attract_advance. */
 
 void new_attract_mode(s32 mode, s32 wave) {
     attract_mode = mode;

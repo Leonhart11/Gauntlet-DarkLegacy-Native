@@ -7,37 +7,18 @@
 extern "C" {
 #endif
 
-/* Midway's pb rendering window / camera / projection state.
+/* pb window / camera / projection state (Xbox pb_window.obj).
  *
- * Reconstructed struct header for pb_window.obj (shell3D.pdb module name
- * "pb_window"). Layout is offset-exact for the GameCube build (GUNE5D) and
- * matches the Xbox PDB struct PBWINDOW field-for-field.
- *
- * Sources:
- *   - research/xbox_symbols/misc.h : struct PBWINDOW (Size=0x3c0, Id=3397),
- *     the authoritative Xbox PDB transcription (real field names).
- *   - src/game/pb/pb_window.c      : the defining TU.
- *
- * All offsets below were re-verified against the dtk-extracted GameCube object
- * build/GUNE5D/obj/game/pb/pb_window.o via tools/gdl/fnasm.py:
- *   MBWindowClip       -> clip_width@8 clip_height@C near_z@58 far_z@5C proj_dirty@3
- *   MBWindowProjection -> view_angle_horiz@50 aspect@54
- *   MBWindowViewport   -> left@70 right@74 top@78 bottom@7C
- *   pbInitCamera       -> cam_pos@18 cam_look@28 cam_dirty@2
- *   pbUpdateMatricies  -> projection@80 viewport@C0 clipport@140 camera@200
- *                         icamera@240 world_npc@280 world_screen@2C0 world_clip@300
- *   pbProjCalc         -> scissor sth@10/12/14/16 hva@60-6C view_screen@100
- *                         clip_screen@1C0 npc2clip@340 clip2npc@350
- *                         npc2screen@360 clip2screen@380
- *
- * GameCube-vs-Xbox delta: the 8-byte field at 0x10 is the Xbox/PS2
- * `sceGsScissor scissor` (a GS register pair). On GameCube it is stored as four
- * 11.5 fixed-point shorts (FIX115 scissor[4]) -- pbProjCalc writes the four
- * integer parts with `sth` at 0x10/0x12/0x14/0x16. Size and offset are
- * identical (0x8), only the interpretation differs.
+ * PBWINDOW matches the Xbox struct PBWINDOW (misc.h, size 0x3C0) field for
+ * field, names included. The one difference is the 8 bytes at 0x10: Xbox has
+ * `struct sceGsScissor scissor` (a PS2 GS register); here it is four 16-bit
+ * FIX115 halfwords that pbProjCalc fills one by one (lhz/rlwimi/sth at
+ * 0x10/0x12/0x14/0x16).
  */
 
-/* 11.5 fixed-point scissor coordinate (integer part in the low 11 bits). */
+/* One 16-bit scissor coordinate. MWCC allocates bitfields from the MSB, so `i` is
+ * the high 11 bits: pbProjCalc inserts the integer with rlwimi ...,5,16,26. Nothing
+ * writes `f` or reads the scissor on GC; reading it as 11.5 fixed point is a GUESS. */
 typedef struct FIX115 {
     u16 i : 11;
     u16 f : 5;
@@ -86,7 +67,7 @@ typedef struct PBWINDOW {
     /* 0x3A0 */ f32 screen2clip[2][4];
 } PBWINDOW; /* 0x3C0 */
 
-/* Window list node held by PBGLOBAL::list (gDefaultWinList @0x802C9B78). */
+/* Window list held by PBGLOBAL::window_p (gDefaultWinList, 0x802C9B78). */
 typedef struct PBWINLIST { /* Xbox: PBGLOBAL_WINDOW */
     /* 0x0 */ PBWINDOW* list;
     /* 0x4 */ s32 count;
@@ -94,20 +75,23 @@ typedef struct PBWINLIST { /* Xbox: PBGLOBAL_WINDOW */
     /* 0xC */ s32 current_vu1_code;
 } PBWINLIST; /* 0x10 */
 
-/* Cast view over gWindows (@0x802C93F8, size 0x700): the single window
- * followed by the static per-frame packet scratch (GIF/VU1 heritage). */
+/* View of the .bss from gWindows (0x802C93F8) to the end of gPerspProjMtx
+ * (0x802C9C08): the window, the packet scratch gWinPacketScratch (symbols.txt
+ * counts window + scratch as gWindows, size 0x700), then the matrices that
+ * follow it in address order. The scratch holds PS2 DMA/VIF-tagged packets
+ * that pbWinSetup builds. */
 typedef struct PBWINSTATIC {
     /* 0x000 */ PBWINDOW win;
-    /* 0x3C0 */ u32 hdr0[4];         /* 0x802C97B8 */
-    /* 0x3D0 */ u32 hdr1[4];
-    /* 0x3E0 */ u32 quad0[40];       /* 0x802C97D8 */
-    /* 0x480 */ u32 quad1[40];       /* 0x802C9878 */
-    /* 0x520 */ u32 pkt[0x78];       /* 0x802C9918 default matrix packet */
-    /* 0x700 */ f32 lightInv[4][4];  /* 0x802C9AF8 */
-    /* 0x740 */ f32 lightRows[4][4]; /* 0x802C9B38 */
-    /* 0x780 */ PBWINLIST list;      /* gDefaultWinList */
-    /* 0x790 */ f32 camera[4][4];    /* gCameraMtx */
-    /* 0x7D0 */ f32 projD3D[4][4];
+    /* 0x3C0 */ u32 hdr0[4];         /* 0x802C97B8 DMA ref tag -> quad0 */
+    /* 0x3D0 */ u32 hdr1[4];         /* DMA ref tag -> quad1 */
+    /* 0x3E0 */ u32 quad0[40];       /* 0x802C97D8 MTXPACKET (0xA0), setupMatrices p1 */
+    /* 0x480 */ u32 quad1[40];       /* 0x802C9878 MTXPACKET (0xA0), setupMatrices p2 */
+    /* 0x520 */ u32 pkt[0x78];       /* 0x802C9918 pbWinSetup's packet unless pb_spr_use_freelist */
+    /* 0x700 */ f32 lightInv[4][4];  /* 0x802C9AF8 gLightColorMtx */
+    /* 0x740 */ f32 lightRows[4][4]; /* 0x802C9B38 gLightDirMtx */
+    /* 0x780 */ PBWINLIST list;      /* 0x802C9B78 gDefaultWinList */
+    /* 0x790 */ f32 camera[4][4];    /* 0x802C9B88 gCameraMtx */
+    /* 0x7D0 */ f32 projD3D[4][4];   /* 0x802C9BC8 gPerspProjMtx (GXSetProjection) */
 } PBWINSTATIC;
 
 /* Window debug switches (wdb, reached through gWinDebug). */
@@ -117,7 +101,7 @@ typedef struct PBWINDEBUG {
     s32 scissor_fullscreen;  /* 0x08 */
     f32 win_scrn_scale;     /* 0x0C */
     f32 clip_scrn_scale; /* 0x10 */
-    u8 unk14[0xC];
+    u8 unk14[0xC];  /* Xbox: win_box_color, clip_box_color, enable_clip_box */
     f32 x_scale;    /* 0x20 */
     f32 y_scale;    /* 0x24 */
     f32 x_offset;   /* 0x28 */

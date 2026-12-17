@@ -8,7 +8,8 @@
 extern "C" {
 #endif
 
-/* Per-texture UV scale/add entry. */
+/* UV scale/add slot (gMBUVScaleAdd[64]); a node with flag 0x10000000 uses
+ * slot tex_shift_idx; uScale > 1e36 marks a free slot. */
 typedef struct MBUVScaleAdd {
     f32 uScale;
     f32 uAdd;
