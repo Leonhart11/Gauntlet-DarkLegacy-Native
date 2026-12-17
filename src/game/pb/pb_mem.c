@@ -78,25 +78,10 @@ void pbResetMem(void) {
     pb_mem_initialized = 1;
 }
 
-static inline void pbInitMemSet(PBGLOBAL_MEM *s) {
-    PBGLOBAL *p;
-    s32 i;
-
-    gWinGlobals->mem_p = s;
-    p = gWinGlobals;
-    if (pb_spr_buf_sema_id == -1) {
-        pb_spr_buf_sema_id = CreateSema(pb_spr_buf_sema_param);
-    }
-    p->mem_p->sema = pb_spr_buf_sema_id;
-    p->mem_p->head = (Blk800 *)fake_spr_mem0;
-    for (i = 0; i < 7; i++) {
-        p->mem_p->head[i].next = &p->mem_p->head[i + 1];
-    }
-    p->mem_p->head[7].next = 0;
-}
-
 void pbInitMem(void) {
-    s32 pad[2];
-    pbInitMemSet((PBGLOBAL_MEM *)pb_global_mem);
+    PBGLOBAL *p = gWinGlobals;
+
+    p->mem_p = (PBGLOBAL_MEM *)pb_global_mem;
+    pbSPFreeAll();
     pb_mem_initialized = 1;
 }

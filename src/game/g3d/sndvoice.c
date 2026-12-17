@@ -150,14 +150,18 @@ static s32 sndStreamVolTarget;
  * belongs to linker alignment, not to this flag's source type. */
 static u32 sndMixEnabled;
 
-static inline u16 sndDbToMix(s32 db)
+static inline s32 sndDbToMix(s32 db)
 {
+    s32 mix;
+
     if (db <= -0x388) {
-        return 0;
+        mix = 0;
     } else if (db >= 0x3C) {
-        return 0xFF64;
+        mix = 0xFF64;
+    } else {
+        mix = sndDbTable[db + 0x388];
     }
-    return sndDbTable[db + 0x388];
+    return mix;
 }
 
 void sndVoiceInit(void)
@@ -208,7 +212,7 @@ void sndVoiceSetParams(AXVPB* p, u32 flags, s32 vol, s32 auxA, s32 auxB,
     SndVoice* v = &sndVoice[p->index];
     int old;
     u16 ctrl;
-    u8 unused[0xB0];
+    u8 unused[0x30];
 
     v->voice = p;
     v->flags = flags & 7;
@@ -381,7 +385,6 @@ void sndVoiceUpdateAll(void)
     int volDirty;
     u16 ctrl;
     u16* output;
-    u8 unused[0x78];
 
     for (i = 0; i < 64; i++) {
         v = &sndVoice[i];

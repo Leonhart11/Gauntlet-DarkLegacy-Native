@@ -56,9 +56,14 @@ void MovieStreamPopChunk(MovieStream *stream) {
     }
 }
 
+/* GUESS: an inlined accessor; its stored result takes the frame slot */
+static inline s32 MovieStreamAudioUsed(MovieStream *stream) {
+    s32 used = RingBufUsed(&stream->audio);
+    return used;
+}
+
 u8 MovieStreamReadAudio(MovieStream *stream, u8 *dst, s32 unused, s32 size) {
-    s32 pad[2];
-    if (RingBufUsed(&stream->audio) < size) {
+    if (MovieStreamAudioUsed(stream) < size) {
         memset(dst, 0, size);
         return 0;
     }

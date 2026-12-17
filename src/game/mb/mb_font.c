@@ -596,13 +596,11 @@ void MBFontUpdateWindow(f32 sx, f32 sy) {
                 e->y = (s32)(e->y * sy);
                 e->width = (s32)(e->width * sx);
                 if (!(e->flags & 0x100)) {
-                    e->height = (s32)(e->height * sy);
+                    s32 h = e->height * sy;
+                    e->height = h;
                 }
             }
         }
-    }
-    {
-        s32 pad[2];
     }
 }
 

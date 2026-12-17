@@ -43,11 +43,15 @@ void InitLighting(s32 flag)
     AmbientSpecialCurValue = 0.0f;
 }
 
+static inline f32 absf(f32 x)
+{
+    *(u32*)&x &= 0x7FFFFFFF;
+    return x;
+}
+
 void DoLighting(s32 flag)
 {
     u8 unused[16];
-    f32 a;
-    u8 unused2[8];
     f64 step;
     f64 lit;
 
@@ -58,9 +62,7 @@ void DoLighting(s32 flag)
     } else {
         if (sAmbientMinimum != AmbientSpecialValue && gGameTime > AmbientSpecialTime) {
             AmbientSpecialValue = (f32)(AmbientSpecialValue * sAmbientDecay);
-            a = AmbientSpecialValue;
-            *(u32*)&a &= 0x7FFFFFFF;
-            if (a < sAmbientBrightenStep) {
+            if (absf(AmbientSpecialValue) < sAmbientBrightenStep) {
                 AmbientSpecialValue = 0.0f;
             }
         }

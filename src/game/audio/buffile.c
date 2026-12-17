@@ -190,21 +190,10 @@ s32 FileBufReopen(FileBuf* file)
 /* 0x800D4790  reset the handle and open a file (sceOpen) */
 s32 FileBufOpen(FileBuf* file, FILEBUF_OPEN* desc)
 {
-    u8 scratch[16];
+    u8 scratch[8];
     s32 result;
 
-    if (file != 0) {
-        if (file->fd >= 0) {
-            sceClose(file->fd);
-        }
-        file->fd = -1;
-        file->cursor = 0;
-        file->available = 0;
-        file->remaining = 0;
-        file->size = 0;
-        file->bufferSize = 0;
-    }
-
+    FileBufClose(file);
     result = -1;
     file->fd = sceOpen(desc->pathname, 1);
     if (file->fd < 0) {

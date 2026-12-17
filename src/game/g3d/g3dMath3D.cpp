@@ -367,12 +367,16 @@ void identity__5mat44Fv(mat44* self)
     self->m[0][0] = self->m[1][1] = self->m[2][2] = self->m[3][3] = 1.0f;
 }
 
+/* x*x + y*y + z*z; inlined, its result takes a frame slot */
+static inline f32 lengthSquared3(vec4& v)
+{
+    return v.x * v.x + v.y * v.y + v.z * v.z;
+}
+
 /* 0x800AE70C */
 void vec4Normalize__FR4vec4R4vec4(vec4& d, vec4& v)
 {
-    u8 pad[8]; /* unused, matches original frame */
-
-    if (v.x * v.x + v.y * v.y + v.z * v.z >= 0.00000000000001f) {
+    if (lengthSquared3(v) >= 0.00000000000001f) {
         PSVECNormalize((Vec*) &v, (Vec*) &d);
     } else {
         d.x = d.y = d.z = 0.0f;
