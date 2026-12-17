@@ -3180,7 +3180,7 @@ s32 PlayerDamageEnemy(Player *player, s32 target, s32 flags, f32 *effectPos, s32
 
 /* Attack target from pos along dir. Keeps the incoming *hitp (critter if
  * >= 0x10000, else enemy) or *itemp if still in range and in front; else the
- * nearest of closest_enemy, CritterLineCollide and closest_generator within
+ * nearest of closest_enemy, CritterGetTarget and closest_generator within
  * range (30, 200 with a boss); with option data[7] == 2 also the other
  * players. With nothing in range, *out is the facing direction. A hit behind
  * a type-7 collision_item is dropped. Returns the distance (range if none).
@@ -3215,7 +3215,7 @@ f32 PlayerGetTarget(Player *pp, f32 *ppos, f32 *facedir, f32 *attdir, int *enemy
         tpos[0] = ((Critter *)e)->coll_pos[0];
         tpos[1] = ((Critter *)e)->coll_pos[1];
         tpos[2] = ((Critter *)e)->coll_pos[2];
-        best = CritterLineRootColSub((Critter *)e, ppos, facedir, 0.707f, 0.0f, attdir);
+        best = CritterGetTargetSub((Critter *)e, ppos, facedir, 0.707f, 0.0f, attdir);
     } else if (hit >= 0) {
         e = (u8 *)enemies + hit * sizeof(Enemy);
         if ((s32)((Enemy *)e)->type != 0x1F) {
@@ -3255,7 +3255,7 @@ f32 PlayerGetTarget(Player *pp, f32 *ppos, f32 *facedir, f32 *attdir, int *enemy
             cone = 0.5f;
         }
         best = closest_enemy(cone, range, ppos, facedir, attdir, &hit, (s32)pp->stat_armor);
-        p = (u8 *)CritterLineCollide(ppos, facedir, cone, range, vec, &dist);
+        p = (u8 *)CritterGetTarget(ppos, facedir, cone, range, vec, &dist);
         if (p != NULL && dist < best) {
             if ((u32)((Critter *)p)->hdr == 0) {
                 FatalErrorC("Ack!", 0x800000);
@@ -3651,7 +3651,7 @@ s32 PlayerCollideEnemies(Player *pp, f32 *ppos, f32 *npos, f32 *colp, f32 prad, 
         best = -1;
     }
     CritterCollideStart(npos, prad, NULL);
-    obj = CritterMoveNodeCol(prad, 0.0f, ppos, npos, hit, -1, 2);
+    obj = CritterLineCollide(prad, 0.0f, ppos, npos, hit, -1, 2);
     if (obj != NULL && ((Critter *)obj)->hdr->desc->etype == 4 &&
         (pp->damagetype & 0x8000)) {
         obj = NULL;

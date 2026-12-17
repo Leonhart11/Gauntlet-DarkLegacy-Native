@@ -181,7 +181,7 @@ static inline s32 GoodWizSpeechRank(s32 boss, s32 rank) {
 
 void DoGoodWizard(void) {
     AuxScene *menu = (AuxScene *)tbuf;
-    f32 pos[3];
+    f32 tpos[3];
     s32 mask;
     s32 rank;
     s32 mask2;
@@ -237,16 +237,16 @@ void DoGoodWizard(void) {
         MBNodeSetParent((mbnode *)menu->wiz.tree.root->obj, (mbnode *)menu->wiz.node);
         menu->wiz.flags = 0;
         if (gBossType == 0x2A || gBossType == 0x2B) {
-            pos[0] = 0.0f;
-            pos[1] = -12.0f;
-            pos[2] = 6.0f;
+            tpos[0] = 0.0f;
+            tpos[1] = -12.0f;
+            tpos[2] = 6.0f;
         } else {
-            calc_wizard_pos(pos);
-            pos[1] += 3.0;
+            calc_wizard_pos(tpos);
+            tpos[1] += 3.0;
         }
-        (*obj)->mat_pos[0] = pos[0];
-        (*obj)->mat_pos[1] = pos[1];
-        (*obj)->mat_pos[2] = pos[2];
+        (*obj)->mat_pos[0] = tpos[0];
+        (*obj)->mat_pos[1] = tpos[1];
+        (*obj)->mat_pos[2] = tpos[2];
         CopyMat4((f32 *)*obj, (f32 *)menu->wiz.worldmat);
         menu->wiz.attn_pos[0] = (*obj)->mat_pos[0];
         menu->wiz.attn_pos[1] = (*obj)->mat_pos[1];
@@ -620,7 +620,7 @@ void CaptionTextReset(void) {
 }
 
 s32 CaptionText(s32 sidx, s32 msg, s32 msgidx, s32 iframe, s32 y) {
-    s32 msgFont;
+    s32 font;
     f32 scale;
     char *ptr;
     s32 n;
@@ -631,9 +631,9 @@ s32 CaptionText(s32 sidx, s32 msg, s32 msgidx, s32 iframe, s32 y) {
         caption_msgidx = msgidx;
         caption_startframe = 0;
     }
-    ptr = GetScrollText(sidx, msg, caption_msgidx, &msgFont);
+    ptr = GetScrollText(sidx, msg, caption_msgidx, &font);
     scale *= GetScrollScale(sidx, msg, caption_msgidx);
-    result = CaptionTextSub(ptr, msgFont, iframe, y, scale);
+    result = CaptionTextSub(ptr, font, iframe, y, scale);
     if (result != 0 && msgidx < 0) {
         n = ScrollTextNum(sidx, msg);
         if (caption_msgidx + 1 < n) {
@@ -704,7 +704,7 @@ s32 CaptionTextSub(char *text, s32 font, s32 iframe, s32 y, f32 scale)
         tempbuf[n] = 0;
         if (n > 0)
         {
-          DrawTextKeepScale(0x100 - (DrawNormalText(tempbuf, font, scale) >> 1), y, font | 0x100, 0xFFFFFF, scale, tempbuf);
+          DrawTextKeepScale(0x100 - (FontStringWidth(tempbuf, font, scale) >> 1), y, font | 0x100, 0xFFFFFF, scale, tempbuf);
         }
         y = y + lineh;
         start = q;
@@ -742,7 +742,7 @@ s32 CaptionTextSub(char *text, s32 font, s32 iframe, s32 y, f32 scale)
     {
       *nl = 0;
     }
-    DrawTextKeepScale(0x100 - (DrawNormalText(start, font, scale) >> 1), y, font | 0x100, 0xFFFFFF, scale, tempbuf);
+    DrawTextKeepScale(0x100 - (FontStringWidth(start, font, scale) >> 1), y, font | 0x100, 0xFFFFFF, scale, tempbuf);
   }
   return done;
 }

@@ -4135,7 +4135,7 @@ void ProcessEffects(void)
                 }
             } else {
                 CritterCollideStart(pos, radius, 0);
-                critter = CritterMoveNodeCol(radius, fade, oldpos, pos,
+                critter = CritterLineCollide(radius, fade, oldpos, pos,
                                              hitpos, e->id, 0);
                 if (critter != NULL) {
                     CritterSetFxHitTime(fade, (Critter *)critter, e->id);

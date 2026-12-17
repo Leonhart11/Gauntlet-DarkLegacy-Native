@@ -994,7 +994,7 @@ void write_health_and_items(s32 num) {
                 p->health = 9999.0f;
             }
             sprintf(time, "%d", (s32)p->health);
-            DrawText(box_lx[num] + 0x74 - DrawNormalText(time, 4, 1.0f), 0x167, 4, player_pal[p->class_id], time);
+            DrawText(box_lx[num] + 0x74 - FontStringWidth(time, 4, 1.0f), 0x167, 4, player_pal[p->class_id], time);
             MBBlitSetHide((void *)bkg_blit[num][5], 0);
         }
     } else {
@@ -1121,7 +1121,7 @@ void write_gold(s32 i, s32 show) {
         }
         if (show != 0) {
             sprintf(buf, "%d", p->gold);
-            DrawText(box_lx[i] + 0x3C - DrawNormalText(buf, 4, 1.0f), 0x167, 4,
+            DrawText(box_lx[i] + 0x3C - FontStringWidth(buf, 4, 1.0f), 0x167, 4,
                         player_pal[p->class_id], buf);
             MBBlitSetHide((void *)*h, 0);
         } else {
@@ -1741,24 +1741,24 @@ s32 do_players(void) {
                 if (DemoMode != 0) {
                     if (gCurWorldIdx == 0xD) {
                         if (TowerCounter == 1 && !(WelcomeFlag & 1)) {
-                            ControllerMessageBox(-1, FindScrollMessage(0, "DemoWelcome"), 0, -1);
+                            ScrollMessageBox(-1, FindScrollMessage(0, "DemoWelcome"), 0, -1);
                             WelcomeFlag |= 1;
                         }
                     } else if (gCurWorldIdx != 0xC && (WelcomeFlag & 2)) {
-                        ControllerMessageBox(-1, FindScrollMessage(0, "DemoLevel"), 0, -1);
+                        ScrollMessageBox(-1, FindScrollMessage(0, "DemoLevel"), 0, -1);
                         WelcomeFlag &= ~2;
                     }
                 } else {
                     if (gCurWorldIdx == 0xD) {
                         if (TowerNewPlayer != 0) {
-                            ControllerMessageBox(-1, FindScrollMessage(0, "WelcomeMessage"), -1, -1);
+                            ScrollMessageBox(-1, FindScrollMessage(0, "WelcomeMessage"), -1, -1);
                             sumner_anim_idx = 6;
                             SumnerAnimNow = 1;
                             CrystalActiveTime = Time;
                             CrystalCamActivate();
                         }
                         if (gLevelBeatenWorld == 6 && gLevelBeatenLevel == 1) {
-                            ControllerMessageBox(-1, FindScrollMessage(0, "GarmMessage"), -1, -1);
+                            ScrollMessageBox(-1, FindScrollMessage(0, "GarmMessage"), -1, -1);
                         }
                     }
                     WelcomeFlag = 0xFFFFFFFF;

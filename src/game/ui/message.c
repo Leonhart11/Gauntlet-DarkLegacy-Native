@@ -106,7 +106,7 @@ s32 ticks_for_firescroll(void);
 /* ---- .sdata ---- */
 f32 done_scale = 0.5f;                       /* prompt font scale */
 char *donemsg = "Press     Button when done.";
-char *gCtrlMsgScrollImg = "Scroll_A";                /* ControllerMessageBox's box texture */
+char *gCtrlMsgScrollImg = "Scroll_A";                /* ScrollMessageBox's box texture (Xbox static scrollimg) */
 void *fire_zmask[2] = { 0, 0 };
 void *fire_image[2] = { 0, 0 };    /* [0] != NULL: fire scroll active */
 s32 last_fscroll_type = -1;
@@ -254,30 +254,30 @@ static inline void DrawPrompt(void *win) {
     DrawGlowText(done_scale, -0x100, y + 8, donemsg);
 }
 
-s32 ControllerMessageBox(s32 mask, s32 msg, s32 page, s32 sound) {
-    s32 saved;
-    s32 end;
+s32 ScrollMessageBox(s32 pmask, s32 msg, s32 idx, s32 sound) {
+    s32 oldpaused;
+    s32 last;
     s32 i;
-    s32 minW;
-    void *win;
-    void *win2;
+    s32 donew;
+    void *scrollblit;
+    void *xblit;
     s32 w;
     s32 y;
     s32 h;
     s32 x;
-    s32 ty;
+    s32 inity;
     s32 color;
     s32 skip;
-    s32 timer;
+    s32 delay;
     u32 flags;
 
-    saved = paused;
-    if (page < 0) {
-        timer = 0;
-        end = ScrollTextNum(0, msg) - 1;
+    oldpaused = paused;
+    if (idx < 0) {
+        delay = 0;
+        last = ScrollTextNum(0, msg) - 1;
     } else {
-        timer = page;
-        end = page;
+        delay = idx;
+        last = idx;
     }
     EnablePlayerControls();
     for (i = 0; i < 4; i++) {
@@ -289,20 +289,20 @@ s32 ControllerMessageBox(s32 mask, s32 msg, s32 page, s32 sound) {
     MBHideMarkedMessages();
     MBLockMessages(messagebox_state - 1);
     MBKeepTempBlits = 1;
-    minW = DrawNormalText(donemsg, 6, done_scale) + 0x20;
-    win = MBOX_NewBlit(gCtrlMsgScrollImg, 0, 0);
-    win2 = MBCreateBlit(0, button_tri_tex, 0xBE, 8, 0x14, 0x14);
-    for (page = timer; page <= end; page++) {
-        w = ScrollTextWidth(1.0f, 0, msg, page) + 0x60;
-        h = ScrollTextHeight(1.0f, 0, msg, page, 4) + 0x60;
-        w = w < minW ? minW : w > 0x200 ? 0x200 : w;
+    donew = FontStringWidth(donemsg, 6, done_scale) + 0x20;
+    scrollblit = MBOX_NewBlit(gCtrlMsgScrollImg, 0, 0);
+    xblit = MBCreateBlit(0, button_tri_tex, 0xBE, 8, 0x14, 0x14);
+    for (idx = delay; idx <= last; idx++) {
+        w = ScrollTextWidth(1.0f, 0, msg, idx) + 0x60;
+        h = ScrollTextHeight(1.0f, 0, msg, idx, 4) + 0x60;
+        w = w < donew ? donew : w > 0x200 ? 0x200 : w;
         x = 0x100 - w / 2;
         y = 0xA0 - h / 2;
-        ty = y + 0x20;
+        inity = y + 0x20;
         color = 0x160C03;
-        timer = 0xF;
-        MBBlitSetSize(win, w, h);
-        MBBlitSetPos(win, x, y, -1.0f);
+        delay = 0xF;
+        MBBlitSetSize(scrollblit, w, h);
+        MBBlitSetPos(scrollblit, x, y, -1.0f);
         for (;;) {
             serve_busy(-5);
             skip = AudioQueUpdate() ? 0 : 1;
@@ -318,16 +318,16 @@ s32 ControllerMessageBox(s32 mask, s32 msg, s32 page, s32 sound) {
             }
             ScreenSaver();
             BGMusicUpdate();
-            DrawScrollText(0, -0x100, ty, 4, -1, color, msg, page);
-            DrawPrompt(win2);
+            DrawScrollText(0, -0x100, inity, 4, -1, color, msg, idx);
+            DrawPrompt(xblit);
             MBEndFrame();
-            if (timer <= 0) {
+            if (delay <= 0) {
                 s32 n;
 
                 flags = 0;
                 n = 0;
                 for (i = 0; i < 4; i++) {
-                    if ((mask & (1 << i)) && gPlayers[i].state != 0) {
+                    if ((pmask & (1 << i)) && gPlayers[i].state != 0) {
                         n++;
                         flags |= PlayerControl[i].edges;
                     }
@@ -338,8 +338,8 @@ s32 ControllerMessageBox(s32 mask, s32 msg, s32 page, s32 sound) {
                     }
                     break;
                 }
-            } else if (timer > 0) {
-                timer -= vb_elapsed_ctl;
+            } else if (delay > 0) {
+                delay -= vb_elapsed_ctl;
             }
             if (CheckSoftReset() == 0) {
                 if (messagebox_state) {
@@ -354,23 +354,23 @@ s32 ControllerMessageBox(s32 mask, s32 msg, s32 page, s32 sound) {
             ClearAllPlayerControls(2);
         }
     }
-    MBRemoveBlit(win2);
-    MBBlitOrder(StartFireScroll(gCtrlMsgScrollImg, -1, x, y, w, h, 0, 0.0f), win);
+    MBRemoveBlit(xblit);
+    MBBlitOrder(StartFireScroll(gCtrlMsgScrollImg, -1, x, y, w, h, 0, 0.0f), scrollblit);
     for (;;) {
         serve_busy(-1);
         ClockOncePerFrame();
         AudioQueUpdate();
-        DrawScrollText(0, -0x100, ty, 4, -1, color, msg, page - 1);
+        DrawScrollText(0, -0x100, inity, 4, -1, color, msg, idx - 1);
         if (ServeFireScroll() == 0) {
             break;
         }
         MBEndFrame();
     }
-    MBRemoveBlit(win);
+    MBRemoveBlit(scrollblit);
     MBUnlockMessages(messagebox_state - 1);
     messagebox_state--;
     MBKeepTempBlits = 0;
-    paused = saved;
+    paused = oldpaused;
     for (i = 0; i < 4; i++) {
         gPlayers[i].hud_flags2 = 0;
     }
@@ -379,7 +379,7 @@ s32 ControllerMessageBox(s32 mask, s32 msg, s32 page, s32 sound) {
     return 0;
 }
 
-/* needs dont_inline on: without it ControllerMessageBox inlines the empty ticks_for_firescroll
+/* needs dont_inline on: without it ScrollMessageBox inlines the empty ticks_for_firescroll
  * (-inline auto,deferred) ; no pragma-free source found */
 #pragma dont_inline on
 s32 ticks_for_firescroll(void) {
@@ -548,7 +548,7 @@ static inline void *DrawTextAtScale(f32 scale, s32 x, s32 y, s32 font, u32 color
 }
 
 void print_n_of_m(s32 idx, s32 cnt, s32 max, s32 panel_xp, u32 fade) {
-    char buf[0x48];
+    char tmp[0x48];
     s32 x2;
     s32 y;
     s32 x;
@@ -567,17 +567,17 @@ void print_n_of_m(s32 idx, s32 cnt, s32 max, s32 panel_xp, u32 fade) {
     if (scale <= 0.0) {
         return;
     }
-    sprintf(buf, "%d", cnt);
-    w = DrawNormalText(buf, IFONT_FONT, scale);
+    sprintf(tmp, "%d", cnt);
+    w = FontStringWidth(tmp, IFONT_FONT, scale);
     x += x2;
     y += y2;
-    MBFontMsgSetAlpha(DrawTextAtScale(scale, x - w, y, IFONT_FONT, 0xFFFFFF, buf), fade);
-    sprintf(buf, "/%d", max);
-    MBFontMsgSetAlpha(DrawTextAtScale(scale, x, y, IFONT_FONT, 0xFFFFFF, buf), fade);
+    MBFontMsgSetAlpha(DrawTextAtScale(scale, x - w, y, IFONT_FONT, 0xFFFFFF, tmp), fade);
+    sprintf(tmp, "/%d", max);
+    MBFontMsgSetAlpha(DrawTextAtScale(scale, x, y, IFONT_FONT, 0xFFFFFF, tmp), fade);
 }
 
 static void *disp_piece(PanelPiece *piece, s32 xp, char *suffix) {
-    char buf[32];
+    char tmp[32];
     s32 tex;
     void *obj;
     MBRomTexture *info;
@@ -586,12 +586,12 @@ static void *disp_piece(PanelPiece *piece, s32 xp, char *suffix) {
         return 0;
     }
     if (suffix != NULL) {
-        sprintf(buf, "%s%s", piece->name, suffix);
+        sprintf(tmp, "%s%s", piece->name, suffix);
     } else {
-        strcpy(buf, piece->name);
+        strcpy(tmp, piece->name);
     }
-    tex = MBOX_FindTexture_Err(buf, 0, 1);
-    obj = MBOX_NewBlit(buf, 0, 0);
+    tex = MBOX_FindTexture_Err(tmp, 0, 1);
+    obj = MBOX_NewBlit(tmp, 0, 0);
     info = MBRomTexPtr(tex);
     MBBlitSetPos(obj, piece->xp + xp, piece->yp, 3.0f);
     if (info != NULL) {
@@ -603,7 +603,7 @@ static void *disp_piece(PanelPiece *piece, s32 xp, char *suffix) {
 }
 
 static void animate_panel_piece(PanelPiece *piece, void *blit, s32 xp, s32 fx, f32 vec) {
-    f32 t2;
+    f32 sq;
     f32 s;
     f32 d[2];
     s32 x;
@@ -613,14 +613,14 @@ static void animate_panel_piece(PanelPiece *piece, void *blit, s32 xp, s32 fx, f
     if ((unsigned)blit != 0) {
         switch (fx) {
         case 0:
-            t2 = vec * vec;
-            idx = (piece->xp + piece->yp + (s32)(60.0f * (3.0f * (t2 * vec)))) % 60;
+            sq = vec * vec;
+            idx = (piece->xp + piece->yp + (s32)(60.0f * (3.0f * (sq * vec)))) % 60;
             s = 1.0f - vec;
             MBBlitSetPos(blit,
                         (s32)(s * ((f32)swirl_mult * cos_table[idx]) + (f32)(piece->xp + xp)),
                         (s32)(s * ((f32)swirl_mult * sin_table[idx]) + (f32)piece->yp),
                         3.0f);
-            s = 1.0f - t2;
+            s = 1.0f - sq;
             MBBlitSetSize(blit, (s32)((f32)piece->wd * s + (f32)piece->wd),
                         (s32)((f32)piece->ht * s + (f32)piece->ht));
             MBBlitSetAlpha(blit, (s32)(255.0f * s));
@@ -653,21 +653,21 @@ static void animate_panel_piece(PanelPiece *piece, void *blit, s32 xp, s32 fx, f
 }
 
 s32 draw_inventory_panel(s32 plr) {
-    Player *p = &gPlayers[plr];
-    s32 ret = 0;
+    Player *p_ptr = &gPlayers[plr];
+    s32 done = 0;
     s32 xoff = plr << 7;
-    s32 alpha = 0;
-    s32 state = panel_fx[plr];
-    f32 t;
+    s32 fade = 0;
+    s32 fx = panel_fx[plr];
+    f32 vec;
     s32 i;
     u32 j;
 
-    if (state == 0) {
-        t = (f32)panel_fx_timer[plr] / 120.0f;
+    if (fx == 0) {
+        vec = (f32)panel_fx_timer[plr] / 120.0f;
     } else {
-        t = (f32)panel_fx_timer[plr] / 15.0f;
+        vec = (f32)panel_fx_timer[plr] / 15.0f;
     }
-    if (p->state == 0) {
+    if (p_ptr->state == 0) {
         return 1;
     }
     if (inv_blits[plr][0] == 0) {
@@ -687,30 +687,30 @@ s32 draw_inventory_panel(s32 plr) {
         }
     }
     for (i = 0; i < 12; i++) {
-        animate_panel_piece(&I_Pieces[i], inv_blits[plr][i], xoff, state, t);
+        animate_panel_piece(&I_Pieces[i], inv_blits[plr][i], xoff, fx, vec);
     }
     for (j = 0; j < 12; j++) {
-        animate_panel_piece(&Quest_Pieces[j], quest_blits[plr][j], xoff, state, t);
+        animate_panel_piece(&Quest_Pieces[j], quest_blits[plr][j], xoff, fx, vec);
     }
     for (j = 0; j < 9; j++) {
-        animate_panel_piece(&Shard_Pieces[j], shard_blits[plr][j], xoff, state, t);
+        animate_panel_piece(&Shard_Pieces[j], shard_blits[plr][j], xoff, fx, vec);
     }
-    switch (state) {
+    switch (fx) {
     case 0:
-        alpha = (s32)(255.0f * (1.0f - t));
+        fade = (s32)(255.0f * (1.0f - vec));
         break;
     case 1:
-        alpha = 0;
+        fade = 0;
         break;
     case 2:
-        alpha = (s32)(255.0f * t);
+        fade = (s32)(255.0f * vec);
         break;
     }
-    print_n_of_m(1, p->save.stuff[p->character].completion1[0], 0xC, xoff, alpha);
-    print_n_of_m(2, p->save.stuff[p->character].completion1[1], 0x14, xoff, alpha);
-    print_n_of_m(3, p->save.stuff[p->character].completion1[2], 0x1C, xoff, alpha);
+    print_n_of_m(1, p_ptr->save.stuff[p_ptr->character].completion1[0], 0xC, xoff, fade);
+    print_n_of_m(2, p_ptr->save.stuff[p_ptr->character].completion1[1], 0x14, xoff, fade);
+    print_n_of_m(3, p_ptr->save.stuff[p_ptr->character].completion1[2], 0x1C, xoff, fade);
     for (i = 0; i < 8; i++) {
-        print_n_of_m(i + 4, p->save.stuff[p->character].completion2[i + 1], MAX_CRYSTALS[i + 1], xoff, alpha);
+        print_n_of_m(i + 4, p_ptr->save.stuff[p_ptr->character].completion2[i + 1], MAX_CRYSTALS[i + 1], xoff, fade);
     }
     switch (panel_fx[plr]) {
     case 0:
@@ -724,7 +724,7 @@ s32 draw_inventory_panel(s32 plr) {
     case 2:
         panel_fx_timer[plr] += SWIRL_RATE * (u32)vb_elapsed_ctl;
         if (panel_fx_timer[plr] >= 15) {
-            ret = 1;
+            done = 1;
         }
         break;
     }
@@ -733,7 +733,7 @@ s32 draw_inventory_panel(s32 plr) {
         DrawGlowText(0.5f, xoff + 0x28, 0x118, "Continue");
     }
     DrawTextKeepScale(-(xoff + 0x40), 8, 6, 0, 0.45f, "Inv");
-    return ret;
+    return done;
 }
 
 void init_panel_blits(s32 plr) {
@@ -881,17 +881,17 @@ static inline f32 getAngle(s32 idx) {
 }
 
 static void ScreenSaverUpdateWeap(s32 idx) {
-    f32 mtx[4][4];
+    f32 tmat[4][4];
     f32 v[8];
     f32 unused[2];
-    f32 dt;
+    f32 spf;
     f32 speed;
     f32 s;
     s32 side;
     s32 period;
 
-    dt = (f32)(u32)vb_elapsed_ctl / 30.0;
-    speed = dt * ssave_speed;
+    spf = (f32)(u32)vb_elapsed_ctl / 30.0;
+    speed = spf * ssave_speed;
     ssave_weap[idx].timer += vb_elapsed_ctl;
     if (ssave_weap[idx].timer < (period = ssave_weap[idx].period)) {
         return;
@@ -917,11 +917,11 @@ static void ScreenSaverUpdateWeap(s32 idx) {
     ssave_weap[idx].pos.x = ssave_weap[idx].pos.x + speed * ssave_weap[idx].vel.x;
     ssave_weap[idx].pos.y = ssave_weap[idx].pos.y + speed * ssave_weap[idx].vel.y;
     ssave_weap[idx].pos.z = ssave_weap[idx].pos.z + speed * ssave_weap[idx].vel.z;
-    ssave_weap[idx].angle += -ssave_dpitch * dt;
+    ssave_weap[idx].angle += -ssave_dpitch * spf;
     wrapAngle(&ssave_weap[idx].angle);
-    CreateDirMatrix((f32 *)mtx, (f32 *)&ssave_weap[idx].vel, 0);
-    PitchMat3((f32 *)mtx, getAngle(idx));
-    MulMat3((f32 *)mtx, MboxWinPtr->worldcammat.mat, (f32 *)ssave_weap[idx].node);
+    CreateDirMatrix((f32 *)tmat, (f32 *)&ssave_weap[idx].vel, 0);
+    PitchMat3((f32 *)tmat, getAngle(idx));
+    MulMat3((f32 *)tmat, MboxWinPtr->worldcammat.mat, (f32 *)ssave_weap[idx].node);
     MulVec4Mat4((f32 *)&ssave_weap[idx].pos, v, MboxWinPtr->worldcammat.mat);
     if (ssave_weap[idx].pos.z > ssave_max_z) {
         side = 5;
@@ -1093,18 +1093,18 @@ void ScreenSaver(void) {
 /* Xbox MESSAGE.OBJ EmergencyMessageBox (0x306) and EmergencyDialogBox (0x336) follow
  * ScreenSaver; this unit is emitted reversed, and these two (0x31C, 0x330) follow it the same
  * way. This one shows the disc-error text (fakelib.c); the next takes option lines and the
- * selected index (memcard.c prompts). Xbox ScrollMessageBox (0x423, last) has no GC body. */
+ * selected index (memcard.c prompts). */
 void EmergencyMessageBox(char *msg) {
-    char *lines[17];
+    char *mstrp[17];
     u8 pad44[48];
     PBGLOBAL *g;
-    s32 busy;
-    void *blit;
+    s32 oldpaused;
+    void *scrollblit;
     PBMODELINFO *hdr;
-    s32 nlines;
+    s32 max;
     s32 i;
     s32 wmax;
-    s32 e04;
+    s32 last_saveblit_state;
     s32 boxw;
     s32 boxh;
     s32 x;
@@ -1115,10 +1115,10 @@ void EmergencyMessageBox(char *msg) {
 
     gDiskErrorShown = 1;
     g = (PBGLOBAL *)((u8 *)pbg);
-    busy = paused;
-    blit = 0;
+    oldpaused = paused;
+    scrollblit = 0;
     gMsgBoxShown = 1;
-    e04 = MBKeepTempBlits;
+    last_saveblit_state = MBKeepTempBlits;
     hdr = 0;
     sA = 0.9f;
     sB = 1.0f;
@@ -1137,12 +1137,12 @@ void EmergencyMessageBox(char *msg) {
         }
     }
     {
-        void *quad;
+        void *BackDrop;
 
         if (hdr != 0 && hdr->unready == 0 && strcmp(model_name[0], "static") == 0) {
-            blit = MBOX_NewBlit(gScrollMsgScrollImg, 0, 0);
+            scrollblit = MBOX_NewBlit(gScrollMsgScrollImg, 0, 0);
         } else {
-            quad = MBNewTempQuad();
+            BackDrop = MBNewTempQuad();
         }
         if (fonts[6] != NULL) {
             gScrollMsgFont = 6;
@@ -1151,13 +1151,13 @@ void EmergencyMessageBox(char *msg) {
             gScrollMsgFont = 0;
             gScrollMsgScale = 1.3f;
         }
-        nlines = FixMLineText(msg, gTextWorkBuf, lines);
+        max = FixMLineText(msg, gTextWorkBuf, mstrp);
         wmax = 0;
-        for (i = 0; i < nlines; i++) {
-            char *line = lines[i];
+        for (i = 0; i < max; i++) {
+            char *line = mstrp[i];
             s32 font = gScrollMsgFont;
 
-            w = DrawNormalText(line, font, gScrollMsgScale);
+            w = FontStringWidth(line, font, gScrollMsgScale);
             if (w > wmax) {
                 wmax = w;
             }
@@ -1171,21 +1171,21 @@ void EmergencyMessageBox(char *msg) {
         }
         x = 256 - boxw / 2;
         y = 160 - boxh / 2;
-        if (blit != 0) {
-            MBBlitSetSize(blit, boxw, boxh);
-            MBBlitSetPos(blit, x, y, sA);
+        if (scrollblit != 0) {
+            MBBlitSetSize(scrollblit, boxw, boxh);
+            MBBlitSetPos(scrollblit, x, y, sA);
         } else {
-            MBBlitSetSize(quad, boxw, boxh);
-            MBBlitSetPos(quad, x, y, sA);
-            MBBlitSetColor(quad, -1);
+            MBBlitSetSize(BackDrop, boxw, boxh);
+            MBBlitSetPos(BackDrop, x, y, sA);
+            MBBlitSetColor(BackDrop, -1);
         }
     }
     y += 32;
     strcpy(gTextFormatBuf, msg);
-    for (i = 0; i < nlines; i++) {
+    for (i = 0; i < max; i++) {
         s32 font = gScrollMsgFont;
 
-        DrawTextSub(-256, y, font, gScrollMsgScale, 0x160C03, sA, lines[i]);
+        DrawTextSub(-256, y, font, gScrollMsgScale, 0x160C03, sA, mstrp[i]);
         y += wmax;
     }
     {
@@ -1196,35 +1196,35 @@ void EmergencyMessageBox(char *msg) {
         MBBlitSetColor(fade, 0xFF000000);
     }
     MBEndFrame();
-    if (blit != 0) {
-        MBRemoveBlit(blit);
+    if (scrollblit != 0) {
+        MBRemoveBlit(scrollblit);
     }
     MBUnlockMessages(messagebox_state - 1);
-    paused = busy;
+    paused = oldpaused;
     messagebox_state--;
-    MBKeepTempBlits = e04;
+    MBKeepTempBlits = last_saveblit_state;
 }
 
 void EmergencyDialogBox(char *pMsg, char **pChoices, s32 nChoices, s32 iCurChoice) {
     s32 boxW;
-    s32 savedBusy;
+    s32 oldpaused;
     s32 boxH;
     PBGLOBAL *win;
     s32 i;
-    void *blit = 0;
-    char *lines[16];
+    void *scrollblit = 0;
+    char *mstrp[16];
     s32 y;
     s32 widest;
     PBMODELINFO *extra = 0;
     u8 pad[48];
-    void *quad;
+    void *BackDrop;
     s32 x;
     s32 lineH;
-    s32 nLines;
+    s32 max;
 
     win = (PBGLOBAL *)((u8 *)pbg);
     gDiskErrorShown = 1;
-    savedBusy = paused;
+    oldpaused = paused;
     gMsgBoxShown = 1;
     sysResetService();
     vibrators_off();
@@ -1238,9 +1238,9 @@ void EmergencyDialogBox(char *pMsg, char **pChoices, s32 nChoices, s32 iCurChoic
         extra = win->model_p->info;
     }
     if (extra != 0 && extra->unready == 0 && strcmp(model_name[0], "static") == 0) {
-        blit = MBOX_NewBlit(gMemCardMsgScrollImg, 0, 0);
+        scrollblit = MBOX_NewBlit(gMemCardMsgScrollImg, 0, 0);
     } else {
-        quad = MBNewTempQuad();
+        BackDrop = MBNewTempQuad();
     }
 
     if (fonts[6] != NULL) {
@@ -1251,12 +1251,12 @@ void EmergencyDialogBox(char *pMsg, char **pChoices, s32 nChoices, s32 iCurChoic
         gMemCardMsgScale = 1.3f;
     }
 
-    nLines = FixMLineText(pMsg, gTextWorkBuf, lines);
+    max = FixMLineText(pMsg, gTextWorkBuf, mstrp);
     widest = 0;
-    for (i = 0; i < nLines; i++) {
-        char *line = lines[i];
+    for (i = 0; i < max; i++) {
+        char *line = mstrp[i];
         s32 font = gMemCardMsgFont;
-        s32 w = DrawNormalText(line, font, gMemCardMsgScale);
+        s32 w = FontStringWidth(line, font, gMemCardMsgScale);
         if (w > widest) {
             widest = w;
         }
@@ -1278,19 +1278,19 @@ void EmergencyDialogBox(char *pMsg, char **pChoices, s32 nChoices, s32 iCurChoic
     x = 256 - (boxW / 2);
     y = 160 - (boxH / 2);
 
-    if (blit != 0) {
-        MBBlitSetSize(blit, boxW, boxH);
-        MBBlitSetPos(blit, x, y, 1.0f);
+    if (scrollblit != 0) {
+        MBBlitSetSize(scrollblit, boxW, boxH);
+        MBBlitSetPos(scrollblit, x, y, 1.0f);
     } else {
-        MBBlitSetSize(quad, boxW, boxH);
-        MBBlitSetPos(quad, x, y, 1.0f);
-        MBBlitSetColor(quad, -1);
+        MBBlitSetSize(BackDrop, boxW, boxH);
+        MBBlitSetPos(BackDrop, x, y, 1.0f);
+        MBBlitSetColor(BackDrop, -1);
     }
 
     y += 32;
     strcpy(gTextFormatBuf, pMsg);
-    for (i = 0; i < nLines; i++) {
-        DrawTextSub(-256, y, gMemCardMsgFont, gMemCardMsgScale, 0x160C03, 1.0f, lines[i]);
+    for (i = 0; i < max; i++) {
+        DrawTextSub(-256, y, gMemCardMsgFont, gMemCardMsgScale, 0x160C03, 1.0f, mstrp[i]);
         y += lineH;
     }
     y += 3;
@@ -1304,11 +1304,11 @@ void EmergencyDialogBox(char *pMsg, char **pChoices, s32 nChoices, s32 iCurChoic
     }
 
     MBEndFrame();
-    if (blit != 0) {
-        MBRemoveBlit(blit);
+    if (scrollblit != 0) {
+        MBRemoveBlit(scrollblit);
     }
     MBUnlockMessages(messagebox_state - 1);
-    paused = savedBusy;
+    paused = oldpaused;
     messagebox_state--;
 }
 

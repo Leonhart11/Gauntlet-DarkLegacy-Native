@@ -106,7 +106,7 @@ typedef enum CritterInterrupt {
 
 /* CritterTargetCriteria (Xbox crit_vis, 0x20): target-selection limits, in
  * CritterMove (+0x60), CritterPattern (+0x30) and CritterHeader (+0x80).
- * Read by CritterCalcTarget, CritterReCalcTarget and CritterGetTargetSub. */
+ * Read by CritterCalcTarget, CritterReCalcTarget and CritterMoveGetTarget. */
 typedef struct CritterTargetCriteria {
     f32 min;    /* 0x00 CritterCalcTarget: reject if closer          */
     f32 max;    /* 0x04 CritterCalcTarget: reject if farther (<=0 == no cap) */
@@ -399,19 +399,19 @@ extern f32 BossActivateTime;
  * CritterDoSfxSub, CritterInitSfx and CritterBGLoadFile are typed with
  * records critter.c defines for itself (CritterSubnode, CritterFileHeader,
  * CritterSfxRecord, its own MLFILE copy) and have no outside users. */
-Critter *CritterExpCollide(f32 *origin, f32 *forward, f32 *contact, f32 radius,
-                           f32 dot, f32 unused3, s32 timedId);
+Critter *CritterExpCollide(f32 *pos, f32 *zuv, f32 *dmgdir, f32 rad,
+                           f32 mindp, f32 dtime, s32 fxid);
 
 void CritterInit(void);
 
-/* CritterLineRootColSub returns the distance along a line to one critter's
+/* CritterGetTargetSub returns the distance along a line to one critter's
  * best-scoring live node (else its body; 2e21 if neither qualifies);
- * CritterLineCollide returns the nearest critter in state >= 2 (roots and
+ * CritterGetTarget returns the nearest critter in state >= 2 (roots and
  * children). */
-f32 CritterLineRootColSub(Critter *c, f32 *origin, f32 *forward,
-                         f32 dotThresh, f32 limit, f32 *out);
-Critter *CritterLineCollide(f32 *origin, f32 *forward, f32 dotThresh,
-                           f32 limit, f32 *out, f32 *score);
+f32 CritterGetTargetSub(Critter *critter, f32 *pos, f32 *facedir,
+                        f32 maxdp, f32 maxdist, f32 *resdir);
+Critter *CritterGetTarget(f32 *pos, f32 *facedir, f32 maxdp,
+                          f32 maxdist, f32 *resdir, f32 *resdist);
 s32 CritterCollideItems(Critter *c, f32 *delta, s32 hits);
 void CritterWorldDamage(Critter *critter, void *wobj, f32 *epos, f32 *colpos);
 s32 CritterNodeEnemyCollide(Critter *critter, void *damage);
@@ -424,9 +424,9 @@ void CritterGetSingleTargetPlayer(Critter *critter);
 void CritterResolveMultipleTargets(Critter *critter);
 void CritterGetTargetPlayers(Critter *critter);
 void CritterInsertTarget(Critter *critter, CritterTargetInfo *tgt);
-void *CritterMoveNodeCol(f32 radius, f32 height, f32 *origin,
-                         f32 *destination, f32 *contact, s32 ignore,
-                         s32 mode);
+void *CritterLineCollide(f32 tgtrad, f32 dtime, f32 *startp,
+                         f32 *endp, f32 *resp, s32 fxid,
+                         s32 towards);
 void CritterCollideStart(f32 *pt, f32 rad, Critter *skip);
 void CritterSetFxHitTime(f32 dtime, Critter *critter, s32 fxid);
 void CritterDoKnockback(Critter *critter);
@@ -464,19 +464,18 @@ void CritterInitAllMoves(void);
 void CritterInitMoves(CritterPackedType *crittype);
 void CritterInitHeader(void *header, void *mem);
 s32 SafeRockNearestTarget(s32 pidx);
-s32 CritterGetTarget(Critter *c, f32 *out);
-s32 CritterGetTargetSub(Critter *c, CritterTargetCriteria *criteria, s32 fallback);
+s32 CritterMoveTargetPos(Critter *critter, f32 *tgtpos);
+s32 CritterMoveGetTarget(Critter *critter, CritterTargetCriteria *vis, s32 any);
 f32 CritterReCalcTarget(Critter *critter, CritterTargetCriteria *vis, s32 tgtidx);
 f32 CritterCalcTarget(Critter *c, CritterTargetCriteria *moveTarget, f32 *target,
                       CritterTargetInfo *record);
-s32 CritterMoveNodeColSub(Critter *c, f32 radius, f32 height,
-                          f32 *offsetVec, f32 *lineStart, f32 *contact,
-                          s32 first);
-s32 CritterExpNodeColSub(Critter *c, f32 radius, f32 squaredExpand,
-                         f32 height, f32 *origin, f32 *destination,
-                         f32 *contact, s32 mode);
-s32 CritterLineNodeColSub(Critter *c, f32 *origin, f32 *forward,
-                          f32 *delta, f32 radius, f32 dotThreshold);
+s32 CritterMoveNodeCol(Critter *critter, f32 tgtrad, f32 tgthht,
+                       f32 *dpos, f32 *tgtpos, f32 *colp, s32 any);
+s32 CritterLineNodeColSub(Critter *critter, f32 tgtrad, f32 sqspeedxz,
+                          f32 sqspeedy, f32 *startp, f32 *endp,
+                          f32 *resp, s32 towards);
+s32 CritterExpNodeColSub(Critter *critter, f32 *pos, f32 *zuv,
+                         f32 *dmgdir, f32 rad, f32 mindp);
 s32 CritterNoHit(Critter *c, s32 id);
 s32 CritterNoHitSub(Critter *critter, s32 fxid);
 s32 ProcessCritterList(void);

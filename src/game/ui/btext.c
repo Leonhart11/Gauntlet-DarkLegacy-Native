@@ -77,7 +77,7 @@ char *GetStringTextSub(STRINGINFO *sinfo, s32 msg, s32 idx, s32 *font);
 MBTextMsg *DrawStringTextSub(STRINGINFO *sinfo, s32 msg, s32 x, s32 y, s32 dy, s32 font, s32 color);
 MBTextMsg *DrawScrollText(s32 sidx, s32 x, s32 y, s32 dy, s32 font, s32 color, s32 msg, s32 idx);
 s32 FindStringMessageSub(STRINGINFO *sinfo, char *desc);
-void LoadFonts(s32 mode, s32 suffix, s32 space);
+void font_init_desc(s32 idx, char *fontdesc, s32 space);
 void StringInitSub(char *prefix, STRINGINFO *sinfo);
 
 static inline f32 FontHeightF(s32 font) {
@@ -98,18 +98,18 @@ s32 DrawGlowTextMLines(f32 scale, s32 x, s32 y, char *text) {
     s32 step;
     s32 count;
     s32 i;
-    char *toks[16];
+    char *mstrp[16];
     f32 w;
 
     w = FontHeightF(glow_font);
     w *= scale;
     step = w;
-    count = FixMLineText(text, gTextFormatBuf, toks);
+    count = FixMLineText(text, gTextFormatBuf, mstrp);
     if (y < 0) {
         y = -(y + step * count / 2);
     }
     for (i = 0; i < count; i++) {
-        DrawGlowText(scale, x, y, toks[i]);
+        DrawGlowText(scale, x, y, mstrp[i]);
         y += step;
     }
     stringtext_y = y + count * step;
@@ -258,33 +258,33 @@ s32 StringTextWidth(s32 msg, s32 idx, f32 scale) {
     return StringTextWidthSub(scale, &GameText, msg, idx);
 }
 
-static inline s32 GetWordWidth(char *str, s32 font, f32 scale) {
+static inline s32 FontStringWidthCopy(char *s, s32 font, f32 scale) {
     u8 id = font;
     s32 ret;
     s32 old;
 
     old = MBSetFont(id);
     MBSetFontScaleSpace(scale, 0.0f);
-    ret = MBFontStringWidth(str);
+    ret = MBFontStringWidth(s);
     if (old != id) {
         MBSetFont(old);
     }
     return ret;
 }
 
-static inline s32 GetLineWidth(char *str, u32 font, f32 scale) {
-    s32 n;
-    char *words[16];
+static inline s32 ScrollTextWidthSub(char *str, u32 font, f32 scale) {
+    s32 max;
+    char *mstrp[16];
     s32 j;
-    s32 max = 0;
-    n = FixMLineText(str, gTextWorkBuf, words);
-    for (j = 0; j < n; j++) {
-        s32 width = GetWordWidth(words[j], font, scale);
-        if (width > max) {
-            max = width;
+    s32 maxw = 0;
+    max = FixMLineText(str, gTextWorkBuf, mstrp);
+    for (j = 0; j < max; j++) {
+        s32 width = FontStringWidthCopy(mstrp[j], font, scale);
+        if (width > maxw) {
+            maxw = width;
         }
     }
-    return max;
+    return maxw;
 }
 
 static inline f32 GetEntryScale(STRINGMSG *e, f32 scale) {
@@ -302,7 +302,7 @@ s32 StringTextWidthSub(f32 scale, STRINGINFO *sinfo, s32 msg, s32 idx) {
         if (idx >= e->num) {
             return 0;
         }
-        result = GetLineWidth((char *)sinfo->Text + sinfo->TextOff[e->first + idx], font, s);
+        result = ScrollTextWidthSub((char *)sinfo->Text + sinfo->TextOff[e->first + idx], font, s);
     } else {
         i = 0;
         while (1) {
@@ -310,7 +310,7 @@ s32 StringTextWidthSub(f32 scale, STRINGINFO *sinfo, s32 msg, s32 idx) {
             if (i >= e->num) {
                 break;
             }
-            w = GetLineWidth((char *)sinfo->Text + sinfo->TextOff[e->first + i], font, s);
+            w = ScrollTextWidthSub((char *)sinfo->Text + sinfo->TextOff[e->first + i], font, s);
             if (w > result) {
                 result = w;
             }
@@ -324,7 +324,7 @@ s32 DrawStringTextMLines(s32 x, s32 y, s32 dy, s32 font, s32 color, s32 msg, ...
     BTextPoolView *base = (BTextPoolView *)font_info;
     STRINGMSG *t;
     f32 scale;
-    f32 f30;
+    f32 spscale;
     s32 style;
     s32 w;
     s32 j;
@@ -332,7 +332,7 @@ s32 DrawStringTextMLines(s32 x, s32 y, s32 dy, s32 font, s32 color, s32 msg, ...
     char *str;
     u32 rv;
     va_list args;
-    char *lines[16];
+    char *mstrp[16];
     u8 pad[0x14];
 
     j = 0;
@@ -341,7 +341,7 @@ s32 DrawStringTextMLines(s32 x, s32 y, s32 dy, s32 font, s32 color, s32 msg, ...
         dy = stringtext_dy;
     }
     scale = t->scale * DrawStringScale;
-    f30 = t->sscale;
+    spscale = t->sscale;
     style = base->stringList.Fonts[t->font].fontid;
     if (font < 0 || (font < 10 && style >= 10)) {
         font = style;
@@ -371,9 +371,9 @@ s32 DrawStringTextMLines(s32 x, s32 y, s32 dy, s32 font, s32 color, s32 msg, ...
     }
     va_start(args, msg);
     vsprintf(base->workBuf, &base->workBuf[0x400], args);
-    FixMLineText(base->workBuf, base->formatBuf, lines);
+    FixMLineText(base->workBuf, base->formatBuf, mstrp);
     for (j = 0; j < i; j++) {
-        DrawTextSub(x, y, font, scale, color, f30, lines[j]);
+        DrawTextSub(x, y, font, scale, color, spscale, mstrp[j]);
         y += dy;
     }
     stringtext_y = y;
@@ -401,7 +401,7 @@ s32 DrawStringTextMulti(s32 x, s32 y, s32 dy, s32 font, s32 color, s32 msg) {
     STRINGFONT **styles;
     STRINGMSG *t;
     f32 scale;
-    f32 f30;
+    f32 spscale;
     s32 style;
     s32 *pstyle = &style;
     s32 w;
@@ -414,7 +414,7 @@ s32 DrawStringTextMulti(s32 x, s32 y, s32 dy, s32 font, s32 color, s32 msg) {
         dy = stringtext_dy;
     }
     scale = t->scale * DrawStringScale;
-    f30 = t->sscale;
+    spscale = t->sscale;
     style = (*(styles = &base->stringList.Fonts))[t->font].fontid;
     if (font < 0 || (font < 10 && style >= 10)) {
         font = style;
@@ -434,7 +434,7 @@ s32 DrawStringTextMulti(s32 x, s32 y, s32 dy, s32 font, s32 color, s32 msg) {
             }
             break;
         }
-        DrawTextSub(x, y, font, scale, color, f30, str);
+        DrawTextSub(x, y, font, scale, color, spscale, str);
         y += dy;
     }
     stringtext_y = y;
@@ -448,20 +448,20 @@ s32 ScrollTextListMax(s32 scroll, s32 list) {
     return ScrollText[scroll].Lists[list].num;
 }
 
-static inline s32 GetScrollListMsg(BTextPoolView *base, s32 scroll, s32 list, s32 item) {
+static inline s32 GetScrollListMsg(BTextPoolView *base, s32 sidx, s32 list, s32 idx1) {
     u8 *e = (u8 *)&base->stringList;
     STRINGLIST *r;
     s32 idx;
 
-    if (scroll >= 0) {
-        e = (u8 *)base + scroll * sizeof(STRINGINFO);
+    if (sidx >= 0) {
+        e = (u8 *)base + sidx * sizeof(STRINGINFO);
         e += 0x838;
     }
     r = &((STRINGINFO *)e)->Lists[list];
-    if (item >= r->num) {
+    if (idx1 >= r->num) {
         idx = -1;
     } else {
-        idx = ((STRINGINFO *)e)->ListOff[r->first + item];
+        idx = ((STRINGINFO *)e)->ListOff[r->first + idx1];
     }
     return idx;
 }
@@ -519,8 +519,8 @@ MBTextMsg *DrawScrollText(s32 sidx, s32 x, s32 y, s32 dy, s32 font, s32 color, s
     STRINGINFO *e;
     char *data;
     char *tmp;
-    s32 val;
-    s32 *pval = &val;
+    s32 sfont;
+    s32 *pval = &sfont;
 
     e = &base->stringList;
     if (sidx >= 0) {
@@ -538,8 +538,8 @@ MBTextMsg *DrawScrollText(s32 sidx, s32 x, s32 y, s32 dy, s32 font, s32 color, s
         Errorf("DrawScrollText: Msg=%d idx=%d > max", msg, idx);
         return 0;
     }
-    if (font < 0 || (font < 10 && val >= 10)) {
-        font = val;
+    if (font < 0 || (font < 10 && sfont >= 10)) {
+        font = sfont;
     }
     strcpy(base->formatBuf, data);
     return DrawStringTextSub(e, msg, x, y, dy, font, color);
@@ -566,8 +566,8 @@ static inline char *getTextC(STRINGINFO *e, s32 idx, s32 line, s32 *font) {
 MBTextMsg *DrawStringText(s32 x, s32 y, s32 font, s32 color, s32 msg, s32 idx, ...) {
     BTextPoolView *base = (BTextPoolView *)font_info;
     STRINGINFO *e = &base->stringList;
-    s32 val;
-    s32 *pval = &val;
+    s32 sfont;
+    s32 *pval = &sfont;
     char *data;
     va_list args;
 
@@ -576,8 +576,8 @@ MBTextMsg *DrawStringText(s32 x, s32 y, s32 font, s32 color, s32 msg, s32 idx, .
         Errorf("DrawStringText: Msg=%d idx=%d > max", msg, idx);
         return 0;
     }
-    if (font < 0 || (font < 10 && val >= 10)) {
-        font = val;
+    if (font < 0 || (font < 10 && sfont >= 10)) {
+        font = sfont;
     }
     va_start(args, idx);
     vsprintf(base->formatBuf, data, args);
@@ -585,12 +585,12 @@ MBTextMsg *DrawStringText(s32 x, s32 y, s32 font, s32 color, s32 msg, s32 idx, .
 }
 
 MBTextMsg *DrawStringTextSub(STRINGINFO *sinfo, s32 msg, s32 x, s32 y, s32 dy, s32 font, s32 color) {
-    char *toks[16];
-    s32 count;
+    char *mstrp[16];
+    s32 max;
     s32 i;
     MBTextMsg *ret;
-    f32 sx;
-    f32 sy;
+    f32 scale;
+    f32 spscale;
     f32 w;
     STRINGMSG *e;
     s32 unused[3];
@@ -600,14 +600,14 @@ MBTextMsg *DrawStringTextSub(STRINGINFO *sinfo, s32 msg, s32 x, s32 y, s32 dy, s
         dy = stringtext_dy;
     }
     e = &sinfo->Messages[msg];
-    sx = DrawStringScale * e->scale;
-    sy = e->sscale;
+    scale = DrawStringScale * e->scale;
+    spscale = e->sscale;
     w = FontHeightF(font);
-    w *= sx;
+    w *= scale;
     dy += (s32)w;
-    count = FixMLineText(gTextFormatBuf, gTextWorkBuf, toks);
-    for (i = 0; i < count; i++) {
-        MBTextMsg *r = DrawTextSub(x, y, font, sx, color, sy, toks[i]);
+    max = FixMLineText(gTextFormatBuf, gTextWorkBuf, mstrp);
+    for (i = 0; i < max; i++) {
+        MBTextMsg *r = DrawTextSub(x, y, font, scale, color, spscale, mstrp[i]);
         if (ret == 0) {
             ret = r;
         }
@@ -629,10 +629,10 @@ f32 SetDrawStringScale(f32 scale) {
 }
 
 void SetScrollLevelMsgList(s32 sidx, char *leveldesc) {
-    char buf[0x20];
+    char tbuf[0x20];
 
-    sprintf(buf, "SCROLLS%s", leveldesc);
-    scroll_level_msg = FindStringMessageSub(&ScrollText[sidx], buf);
+    sprintf(tbuf, "SCROLLS%s", leveldesc);
+    scroll_level_msg = FindStringMessageSub(&ScrollText[sidx], tbuf);
 }
 
 static inline s32 NameTable_Find(s32 idx, char *name) {
@@ -672,7 +672,7 @@ s32 FindStringMessageSub(STRINGINFO *sinfo, char *desc) {
     return i;
 }
 
-static inline char *getData(STRINGINFO *e, s32 idx, s32 line, s32 *font) {
+static inline char *GetStringTextSubCopy(STRINGINFO *e, s32 idx, s32 line, s32 *font) {
     STRINGMSG *s = &e->Messages[idx];
     s32 off;
     if (line >= s->num) {
@@ -709,7 +709,7 @@ char *GetStringListText(s32 list, s32 idx1, s32 idx2, s32 *font) {
     if (idx < 0) {
         return 0;
     }
-    return getData(&base->stringList, idx, idx2, font);
+    return GetStringTextSubCopy(&base->stringList, idx, idx2, font);
 }
 
 s32 GetStringListMsg(s32 list, s32 idx1) {
@@ -727,12 +727,12 @@ char *GetScrollText(s32 sidx, s32 msg, s32 idx, s32 *font) {
     if (sidx >= 0) {
         e = &ScrollText[sidx];
     }
-    return getData(e, msg, idx, font);
+    return GetStringTextSubCopy(e, msg, idx, font);
 }
 
 char *GetStringText(s32 msg, s32 idx, s32 *font) {
     BTextPoolView *base = (BTextPoolView *)font_info;
-    return getData(&base->stringList, msg, idx, font);
+    return GetStringTextSubCopy(&base->stringList, msg, idx, font);
 }
 
 char *GetStringTextSub(STRINGINFO *sinfo, s32 msg, s32 idx, s32 *font) {
@@ -767,11 +767,11 @@ static inline f32 swapf(f32 v) {
 #define TAG(s) (((s)[0] << 24) | ((s)[1] << 16) | ((s)[2] << 8) | (s)[3])
 
 void StringInitSub(char *prefix, STRINGINFO *sinfo) {
-    char name[64];
-    s32 textSize;
-    s32 textOffsetCount;
-    s32 listOffsetCount;
-    s32 definitionSize;
+    char tbuf[64];
+    s32 ntext;
+    s32 ntextoff;
+    s32 nlistoff;
+    s32 ndefs;
     s32 i;
     u32 font;
     u8 swapped;
@@ -781,38 +781,38 @@ void StringInitSub(char *prefix, STRINGINFO *sinfo) {
     {
         if (prefix != 0) {
             if (language == 1) {
-                sprintf(name, "%s_j.rom", prefix);
+                sprintf(tbuf, "%s_j.rom", prefix);
             } else {
-                sprintf(name, "%s_e.rom", prefix);
+                sprintf(tbuf, "%s_e.rom", prefix);
             }
         } else if (language == 1) {
-            strcpy(name, "japanese.rom");
+            strcpy(tbuf, "japanese.rom");
         } else {
-            strcpy(name, "english.rom");
+            strcpy(tbuf, "english.rom");
         }
     }
 
-    swapped = MBSetupWad(list, AllocFile("text", name));
+    swapped = MBSetupWad(list, AllocFile("text", tbuf));
     list->Fonts = MBGetFromWad(list, TAG("FONT"), &list->NFonts);
-    list->Text = MBGetFromWad(list, TAG("TEXT"), &textSize);
-    list->TextOff = MBGetFromWad(list, TAG("TOFF"), &textOffsetCount);
+    list->Text = MBGetFromWad(list, TAG("TEXT"), &ntext);
+    list->TextOff = MBGetFromWad(list, TAG("TOFF"), &ntextoff);
     list->Messages = MBGetFromWad(list, TAG("STRS"), &list->NMessages);
-    list->ListOff = MBGetFromWad(list, TAG("LOFF"), &listOffsetCount);
+    list->ListOff = MBGetFromWad(list, TAG("LOFF"), &nlistoff);
     list->Lists = MBGetFromWad(list, TAG("LIST"), &list->NLists);
-    list->Defs = MBGetFromWad(list, TAG("DEFS"), &definitionSize);
+    list->Defs = MBGetFromWad(list, TAG("DEFS"), &ndefs);
     list->MsgDefOff = MBGetFromWad(list, TAG("SDEF"), &list->NMsgDefs);
     list->ListDefOff = MBGetFromWad(list, TAG("LDEF"), &list->NListDefs);
 
     if (swapped != 0) {
-        textOffsetCount = ((s32)list->Messages - (s32)list->TextOff) / 4;
-        listOffsetCount = ((s32)list->Lists - (s32)list->ListOff) / 4;
+        ntextoff = ((s32)list->Messages - (s32)list->TextOff) / 4;
+        nlistoff = ((s32)list->Lists - (s32)list->ListOff) / 4;
 
         for (i = 0; i < list->NFonts; i++) {
             STRINGFONT *desc = &list->Fonts[i];
 
             desc->fontid = swap32(desc->fontid);
         }
-        for (i = 0; i < textOffsetCount; i++) {
+        for (i = 0; i < ntextoff; i++) {
             list->TextOff[i] = swap32(list->TextOff[i]);
         }
         for (i = 0; i < list->NMessages; i++) {
@@ -823,7 +823,7 @@ void StringInitSub(char *prefix, STRINGINFO *sinfo) {
             entry->scale = swapf(entry->scale);
             entry->sscale = swapf(entry->sscale);
         }
-        for (i = 0; i < listOffsetCount; i++) {
+        for (i = 0; i < nlistoff; i++) {
             list->ListOff[i] = swap32(list->ListOff[i]);
         }
         for (i = 0; i < list->NLists; i++) {
@@ -903,14 +903,14 @@ s32 FontHeight(s32 font, f32 scale) {
 }
 #pragma pop
 
-s32 DrawNormalText(char *str, s32 font, f32 scale) {
+s32 FontStringWidth(char *s, s32 font, f32 scale) {
     s32 ret;
     s32 old;
     s32 id = font & 0xFF; /* font is a byte; callers pass an int */
 
     old = MBSetFont(id);
     MBSetFontScaleSpace(scale, 0.0f);
-    ret = MBFontStringWidth(str);
+    ret = MBFontStringWidth(s);
     if (old != id) {
         MBSetFont(old);
     }
@@ -918,7 +918,7 @@ s32 DrawNormalText(char *str, s32 font, f32 scale) {
 }
 
 s32 DrawTextMLines(f32 scale, s32 x, s32 y, s32 font, s32 color, char *str) {
-    char *toks[16];
+    char *mstrp[16];
     s32 step;
     s32 count;
     s32 i;
@@ -928,9 +928,9 @@ s32 DrawTextMLines(f32 scale, s32 x, s32 y, s32 font, s32 color, char *str) {
     w = FontHeightF(font);
     w *= scale;
     step = w;
-    count = FixMLineText(str, gTextFormatBuf, toks);
+    count = FixMLineText(str, gTextFormatBuf, mstrp);
     for (i = 0; i < count; i++) {
-        DrawTextSub(x, y, font, scale, color, 1.0f, toks[i]);
+        DrawTextSub(x, y, font, scale, color, 1.0f, mstrp[i]);
         y += step;
     }
     return count * step;
@@ -952,11 +952,11 @@ MBTextMsg *DrawText(s32 xpos, s32 y, s32 font, s32 color, const char *fmt, ...) 
 MBTextMsg *DrawTextSub(s32 x, s32 y, s32 font, f32 scale, s32 color, f32 spscale, char *str) {
     f32 scaleX;
     MBTextMsg *result;
-    s32 old;
+    s32 oldflags;
     u8 fontid;
 
     fontid = font;
-    old = 0;
+    oldflags = 0;
     if (y > 0 && (y & 0x1000)) {
         y &= ~0x1000;
         y -= line_height(font, scale) / 2;
@@ -970,8 +970,8 @@ MBTextMsg *DrawTextSub(s32 x, s32 y, s32 font, f32 scale, s32 color, f32 spscale
     }
     MBSetFont(fontid);
     if (font & 0x200) {
-        old = MBSetFontFlags(0);
-        MBSetFontFlags(old | 0x100);
+        oldflags = MBSetFontFlags(0);
+        MBSetFontFlags(oldflags | 0x100);
     }
     if (font & 0x100) {
         MBSetFontColor(shadow_color);
@@ -984,7 +984,7 @@ MBTextMsg *DrawTextSub(s32 x, s32 y, s32 font, f32 scale, s32 color, f32 spscale
     MBSetFontScale(scaleX, scale);
     result = MBDrawText(x, y, str);
     if (font & 0x200) {
-        MBSetFontFlags(old);
+        MBSetFontFlags(oldflags);
     }
     if (1.0 != scaleX) {
         MBSetFontScale(1.0f, 1.0f);
@@ -1039,12 +1039,12 @@ void FontSetShadowColor(s32 color) {
 }
 
 void FontInitSpecial(char *desc, s32 space) {
-    LoadFonts(0xD, (s32)desc, space);
+    font_init_desc(0xD, desc, space);
 }
 
 void FontInitDefault(void) {
     char **p = font_desc;
-    LoadFonts(0, (s32)*p, font_space[0]);
+    font_init_desc(0, *p, font_space[0]);
 }
 
 static inline void loadTables(void) {
@@ -1061,7 +1061,7 @@ void FontInit(void) {
     StringInitSub(0, &GameText);
     loadTables();
     for (j = 1; j < 13; j++) {
-        LoadFonts(j, (s32)font_desc[j], font_space[j]);
+        font_init_desc(j, font_desc[j], font_space[j]);
     }
     XYPrintfUseMBFonts = 1;
 }
@@ -1084,8 +1084,8 @@ typedef struct FontInfo {
     FontLetter *Letters;
 } FontInfo;
 
-void LoadFonts(s32 idx, s32 id, s32 arg2) {
-    char buf[0x80];
+void font_init_desc(s32 idx, char *fontdesc, s32 space) {
+    char desc[0x80];
     u8 *data;
     FontInfo *h;
     FontLetter *e;
@@ -1093,16 +1093,16 @@ void LoadFonts(s32 idx, s32 id, s32 arg2) {
     s32 count;
     s32 i;
 
-    sprintf(buf, "%s.fnt", id);
+    sprintf(desc, "%s.fnt", fontdesc);
     if (idx == 0) {
         data = gDefaultFontData;
     } else {
-        data = (u8 *)AllocFile("fonts", buf);
+        data = (u8 *)AllocFile("fonts", desc);
     }
     h = (FontInfo *)data;
     h->Height = swap32(h->Height);
     h->Letters = (FontLetter *)swap32((u32)h->Letters);
-    h->Name = id;
+    h->Name = (s32)fontdesc;
     h->Letters = (FontLetter *)(data + sizeof(FontInfo));
     if (idx >= 10 && idx <= 11) {
         count = 0x100;
@@ -1124,7 +1124,7 @@ void LoadFonts(s32 idx, s32 id, s32 arg2) {
         e->X = swap32(e->X);
         e->Y = swap32(e->Y);
     }
-    MBNewFont((MBFontDef *)h, arg2, count, size);
+    MBNewFont((MBFontDef *)h, space, count, size);
     font_info[idx] = h;
 }
 

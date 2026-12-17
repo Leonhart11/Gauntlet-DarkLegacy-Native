@@ -475,7 +475,7 @@ static inline void LoadSprite(CTLBLIT *s) {
 
 s32 DoOptions(void) {
     s32 act;
-    s32 player;
+    s32 pidx;
     s32 freed = 0;
     u8 *data = (u8 *)audio_options_entries;
     OPTGLOBALS *g = &OPTG;
@@ -522,7 +522,7 @@ s32 DoOptions(void) {
         finish_optmenu(g->options_stack[options_level + 1], 0);
     }
     menu = g->options_stack[options_level];
-    player = menu->pidx;
+    pidx = menu->pidx;
     if (full_screen_inventory_up != 0) {
         s32 res;
 
@@ -559,7 +559,7 @@ s32 DoOptions(void) {
             break;
         case 0xC:
             AudioCursorSelect();
-            start_optmenu((OPTMENU *)(data + 0x338), player);
+            start_optmenu((OPTMENU *)(data + 0x338), pidx);
             break;
         case 0xB:
             titlemenu_startgame = 1;
@@ -567,24 +567,24 @@ s32 DoOptions(void) {
             break;
         case -1:
         case -2:
-            start_optmenu(0, player);
-            controls_remove_active_player(player);
+            start_optmenu(0, pidx);
+            controls_remove_active_player(pidx);
             return 1;
         }
         break;
     case 3:
         switch (act) {
         case 0xC:
-            start_optmenu((OPTMENU *)(data + 0x670), player);
+            start_optmenu((OPTMENU *)(data + 0x670), pidx);
             break;
         case 0xD:
             while (options_level >= 0) {
                 end_optmenu(-1, 1);
             }
             init_player_select(1);
-            if (player >= 0) {
-                ((PLAYERREC *)gPlayers)[player].state = 2;
-                ((PLAYERREC *)gPlayers)[player].unk3338 = 1;
+            if (pidx >= 0) {
+                ((PLAYERREC *)gPlayers)[pidx].state = 2;
+                ((PLAYERREC *)gPlayers)[pidx].unk3338 = 1;
             }
             break;
         case 0xE:
@@ -602,7 +602,7 @@ s32 DoOptions(void) {
             init_shop(2);
             break;
         case 0x25:
-            start_optmenu((OPTMENU *)(data + 0xDFC), player);
+            start_optmenu((OPTMENU *)(data + 0xDFC), pidx);
             ((OPTMENU *)(data + 0xDFC))->choice = 0;
             break;
         }
@@ -610,10 +610,10 @@ s32 DoOptions(void) {
     case 4:
         switch (act) {
         case 0xC:
-            start_optmenu((OPTMENU *)(data + 0x918), player);
+            start_optmenu((OPTMENU *)(data + 0x918), pidx);
             break;
         case 0x26:
-            start_optmenu((OPTMENU *)(data + 0xBC0), player);
+            start_optmenu((OPTMENU *)(data + 0xBC0), pidx);
             ((OPTMENU *)(data + 0xBC0))->choice = 0;
             break;
         }
@@ -623,7 +623,7 @@ s32 DoOptions(void) {
     case 7:
         switch (act) {
         case 0x11:
-            start_optmenu((OPTMENU *)(data + 0xCA8), player);
+            start_optmenu((OPTMENU *)(data + 0xCA8), pidx);
             g->music_slider.vol = g->prefs.music_volume;
             g->sfx_slider.vol = g->prefs.sfx_volume;
             start_audioslider(&g->music_slider);
@@ -631,25 +631,25 @@ s32 DoOptions(void) {
             sfx_sound_count = 0;
             break;
         case 0x10:
-            start_optmenu((OPTMENU *)(data + 0xA6C), player);
+            start_optmenu((OPTMENU *)(data + 0xA6C), pidx);
             break;
         case 0x14:
-            start_optmenu((OPTMENU *)(data + 0x1240), player);
+            start_optmenu((OPTMENU *)(data + 0x1240), pidx);
             ((OPTMENU *)(data + 0x1240))->choice = g->prefs.compass;
             break;
         case 0x15:
-            start_optmenu((OPTMENU *)(data + 0x141C), player);
+            start_optmenu((OPTMENU *)(data + 0x141C), pidx);
             break;
         }
         break;
     case 9:
         switch (act) {
         case 0x12:
-            start_optmenu((OPTMENU *)(data + 0xF74), player);
+            start_optmenu((OPTMENU *)(data + 0xF74), pidx);
             ((OPTMENU *)(data + 0xF74))->choice = g->prefs.difficulty;
             break;
         case 0x13:
-            start_optmenu((OPTMENU *)(data + 0x10EC), player);
+            start_optmenu((OPTMENU *)(data + 0x10EC), pidx);
             ((OPTMENU *)(data + 0x10EC))->choice = g->prefs.multiplayer;
             break;
         }
@@ -734,7 +734,7 @@ s32 DoOptions(void) {
             *p = MBRemoveBlit(*p);
             p = &g->sfx_slider.win[3];
             *p = MBRemoveBlit(*p);
-            AudioPlayerStart(player);
+            AudioPlayerStart(pidx);
             freed = 1;
             break;
         case 23:
@@ -771,7 +771,7 @@ s32 DoOptions(void) {
         case 0x1D:
         case 0x1E:
             g->prefs.difficulty = menu->choice;
-            AudioPlayerStart(player);
+            AudioPlayerStart(pidx);
             break;
         }
         break;
@@ -793,7 +793,7 @@ s32 DoOptions(void) {
         case 0x1D:
         case 0x1E:
             g->prefs.multiplayer = menu->choice;
-            AudioPlayerStart(player);
+            AudioPlayerStart(pidx);
             break;
         }
         break;
@@ -813,11 +813,11 @@ s32 DoOptions(void) {
             break;
         case 0x1F:
             g->prefs.compass = 1;
-            AudioPlayerStart(player);
+            AudioPlayerStart(pidx);
             break;
         case 0x20:
             g->prefs.compass = 0;
-            AudioPlayerStart(player);
+            AudioPlayerStart(pidx);
             break;
         }
         break;
@@ -860,32 +860,32 @@ s32 DoOptions(void) {
     case 13:
         switch (act) {
         case 0x21:
-            control_style = PlayerControl[player].scheme;
-            start_optmenu((OPTMENU *)(data + 0x154C), player);
+            control_style = PlayerControl[pidx].scheme;
+            start_optmenu((OPTMENU *)(data + 0x154C), pidx);
             for (i = 0; i < 3; i++) {
                 LoadSprite(&((CTLBLIT *)(data + 0x1DD8))[i]);
             }
-            AudioPlayerStart(player);
+            AudioPlayerStart(pidx);
             break;
         case 0x22:
-            start_optmenu((OPTMENU *)(data + 0x16A0), player);
+            start_optmenu((OPTMENU *)(data + 0x16A0), pidx);
             break;
         case 0x23:
-            start_optmenu((OPTMENU *)(data + 0x17F4), player);
+            start_optmenu((OPTMENU *)(data + 0x17F4), pidx);
             break;
         case 0x24:
-            start_optmenu((OPTMENU *)(data + 0x1948), player);
+            start_optmenu((OPTMENU *)(data + 0x1948), pidx);
             break;
         case -1:
-            player_save_controls(player);
+            player_save_controls(pidx);
             break;
         }
         break;
     case 14: {
-        s32 pl = player;
+        s32 pl = pidx;
         s32 dir = 0;
 
-        if (player >= 0) {
+        if (pidx >= 0) {
             menu->entries->desc = ((char (*)[16])(data + 0x1328))[control_style];
             do_controlsmenu(menu, pl);
         }
@@ -895,7 +895,7 @@ s32 DoOptions(void) {
         case 4:
             switch (entry->arg) {
             case 0x21:
-                if (player >= 0) {
+                if (pidx >= 0) {
                     control_style += dir + 1;
                     if (control_style < 0) {
                         control_style += 3;
@@ -911,7 +911,7 @@ s32 DoOptions(void) {
             break;
         case -2:
         case 0x21:
-            PlayerControl[player].scheme = control_style;
+            PlayerControl[pidx].scheme = control_style;
             for (j = 0; j < 3; j++) {
                 q = &((CTLBLIT *)(data + 0x1DD8))[j].win;
                 p = q;
@@ -919,8 +919,8 @@ s32 DoOptions(void) {
                     *p = MBRemoveBlit(*p);
                 }
             }
-            AudioPlayerStart(player);
-            start_optmenu(0, player);
+            AudioPlayerStart(pidx);
+            start_optmenu(0, pidx);
             break;
         }
         break;
@@ -929,7 +929,7 @@ s32 DoOptions(void) {
         s32 n = 0;
 
         for (; n < menu->nentries; n++) {
-            if (n == PlayerControl[player].rumble) {
+            if (n == PlayerControl[pidx].rumble) {
                 menu->entries[n].set = 1;
             } else {
                 menu->entries[n].set = 0;
@@ -942,8 +942,8 @@ s32 DoOptions(void) {
         case 0x1C:
         case 0x1D:
         case 0x1E:
-            PlayerControl[player].rumble = menu->choice;
-            AudioPlayerStart(player);
+            PlayerControl[pidx].rumble = menu->choice;
+            AudioPlayerStart(pidx);
             break;
         }
         break;
@@ -952,7 +952,7 @@ s32 DoOptions(void) {
         s32 n = 0;
 
         for (; n < menu->nentries; n++) {
-            if (n == !PlayerControl[player].autoaim) {
+            if (n == !PlayerControl[pidx].autoaim) {
                 menu->entries[n].set = 1;
             } else {
                 menu->entries[n].set = 0;
@@ -961,8 +961,8 @@ s32 DoOptions(void) {
         switch (act) {
         case 0x1A:
         case 0x1B:
-            PlayerControl[player].autoaim = !menu->choice;
-            AudioPlayerStart(player);
+            PlayerControl[pidx].autoaim = !menu->choice;
+            AudioPlayerStart(pidx);
             break;
         }
         break;
@@ -971,7 +971,7 @@ s32 DoOptions(void) {
         s32 n = 0;
 
         for (; n < menu->nentries; n++) {
-            if (n == !PlayerControl[player].autoattack) {
+            if (n == !PlayerControl[pidx].autoattack) {
                 menu->entries[n].set = 1;
             } else {
                 menu->entries[n].set = 0;
@@ -980,8 +980,8 @@ s32 DoOptions(void) {
         switch (act) {
         case 0x1A:
         case 0x1B:
-            PlayerControl[player].autoattack = !menu->choice;
-            AudioPlayerStart(player);
+            PlayerControl[pidx].autoattack = !menu->choice;
+            AudioPlayerStart(pidx);
             break;
         }
         break;
@@ -993,30 +993,30 @@ s32 DoOptions(void) {
             next_general_hint(1);
             ((OPTMENU *)(data + 0x1BF0))->title = "A Hint for You";
             ScrollTextListMax(1, 3);
-            start_optmenu((OPTMENU *)(data + 0x1BF0), player);
+            start_optmenu((OPTMENU *)(data + 0x1BF0), pidx);
             break;
         case 0x28:
             next_boss_hint(1);
             ((OPTMENU *)(data + 0x1BF0))->title = GetScrollText(1, 0xC, boss_hint_index, NULL);
             ScrollTextListMax(1, 0);
-            start_optmenu((OPTMENU *)(data + 0x1BF0), player);
+            start_optmenu((OPTMENU *)(data + 0x1BF0), pidx);
             break;
         case 0x29:
             next_legend_hint(1);
             ((OPTMENU *)(data + 0x1BF0))->title = GetScrollText(1, 0x28, legend_hint_index, NULL);
             ScrollTextListMax(1, 2);
-            start_optmenu((OPTMENU *)(data + 0x1BF0), player);
+            start_optmenu((OPTMENU *)(data + 0x1BF0), pidx);
             break;
         case 0x2A:
             next_rune_hint(1);
             ((OPTMENU *)(data + 0x1BF0))->title =
                 GetScrollText(1, 0x1B, ((s32 *)(data + 0x1CD8))[rune_hint_index] - 1, NULL);
             ScrollTextListMax(1, 1);
-            start_optmenu((OPTMENU *)(data + 0x1BF0), player);
+            start_optmenu((OPTMENU *)(data + 0x1BF0), pidx);
             break;
         case -2:
         case -1:
-            SumnerHintsDeActivate(player);
+            SumnerHintsDeActivate(pidx);
             break;
         }
         break;
@@ -1062,7 +1062,7 @@ s32 DoOptions(void) {
     }
     }
     if (act == -2 || act == -1) {
-        start_optmenu(0, player);
+        start_optmenu(0, pidx);
         if (!freed) {
             AudioMenuExit();
         }
@@ -1602,8 +1602,8 @@ void show_optmenu(OPTMENU *menu) {
         MBSetFontScaleSpace(scale, scale);
         MBSetFontScale(menu->scale, menu->scale);
         if (arrow != 0 || (selected && entry->sel > 0)) {
-            x = menu->x + DrawNormalText(entry->desc, OPTMENU_FONT, menu->scale);
-            x += DrawNormalText(" ~ ", OPTMENU_FONT, menu->scale);
+            x = menu->x + FontStringWidth(entry->desc, OPTMENU_FONT, menu->scale);
+            x += FontStringWidth(" ~ ", OPTMENU_FONT, menu->scale);
             str = entry->desc1;
         } else {
             x = menu->x;
@@ -1615,10 +1615,10 @@ void show_optmenu(OPTMENU *menu) {
         } else if (entryTex != 0) {
             obj->z = (s16)entryTex;
         }
-        x += DrawNormalText(str, OPTMENU_FONT, menu->scale);
+        x += FontStringWidth(str, OPTMENU_FONT, menu->scale);
         if (entry->set > 0 && entry->set == arrow + 1) {
             obj = (void *)MBDrawText(x, y, " ~");
-            x += DrawNormalText(" ~", OPTMENU_FONT, menu->scale);
+            x += FontStringWidth(" ~", OPTMENU_FONT, menu->scale);
             if (entryZ != 0) {
                 obj->z = (s16)entryZ;
             } else if (entryTex != 0) {
@@ -1732,13 +1732,13 @@ void show_optmenu(OPTMENU *menu) {
         if (fl & 1) {
             bx += step;
             DrawButtonText(bx, by, color, "Back", tex);
-            ix = bx - DrawNormalText("Back", OPTMENU_FONT, msg_scale) / 2 - bw - 4;
+            ix = bx - FontStringWidth("Back", OPTMENU_FONT, msg_scale) / 2 - bw - 4;
             MBNewTempBlit(button_tri_tex, ix, by, bw, bh);
         }
         if (menu->flags & 4) {
             bx += step;
             DrawButtonText(bx, by, color, "Change", tex);
-            ix = bx - DrawNormalText("Change", OPTMENU_FONT, msg_scale) / 2 - bw - 4;
+            ix = bx - FontStringWidth("Change", OPTMENU_FONT, msg_scale) / 2 - bw - 4;
             MBNewTempBlit(button_l_tex, ix - bw, by, bw, bh);
             MBNewTempBlit(button_r_tex, ix, by, bw, bh);
         }
@@ -1746,14 +1746,14 @@ void show_optmenu(OPTMENU *menu) {
             label = (menu->flags & 0x102) == 0x102 ? "Accept" : "Select";
             bx += step;
             DrawButtonText(bx, by, color, label, tex);
-            ix = bx - DrawNormalText(label, OPTMENU_FONT, msg_scale) / 2 - bw - 4;
+            ix = bx - FontStringWidth(label, OPTMENU_FONT, msg_scale) / 2 - bw - 4;
             MBNewTempBlit(button_x_tex, ix, by, bw, bh);
         }
         if (menu->flags & 8) {
             label = "Center";
             bx += step;
             DrawButtonText(bx, by, color, label, tex);
-            ix = bx - DrawNormalText(label, OPTMENU_FONT, msg_scale) / 2 - bw - 4;
+            ix = bx - FontStringWidth(label, OPTMENU_FONT, msg_scale) / 2 - bw - 4;
             MBNewTempBlit(button_o_tex, ix, by, bw, bh);
         }
     }

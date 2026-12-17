@@ -74,7 +74,7 @@ void FontInitDefault(void);
 void FontInitSpecial(char *desc, s32 space);
 void FontEndFrame(void);
 void FontSetShadowColor(s32 color);
-void LoadFonts(s32 idx, s32 id, s32 arg2);
+void font_init_desc(s32 idx, char *fontdesc, s32 space);
 s32 FontHeight(s32 font, f32 scale);
 
 /* plain text */
@@ -82,7 +82,7 @@ MBTextMsg *DrawText(s32 xpos, s32 y, s32 font, s32 color, const char *fmt, ...);
 MBTextMsg *DrawTextSub(s32 x, s32 y, s32 font, f32 scale, s32 color, f32 spscale, char *str);
 MBTextMsg *DrawTextKeepScale(s32 x, s32 y, s32 font, s32 color, f32 scale, char *str);
 s32 DrawTextMLines(f32 scale, s32 x, s32 y, s32 font, s32 color, char *str);
-s32 DrawNormalText(char *str, s32 font, f32 scale);
+s32 FontStringWidth(char *str, s32 font, f32 scale);
 void DrawGlowText(f32 scale, s32 x, s32 y, char *text);
 s32 DrawGlowTextMLines(f32 scale, s32 x, s32 y, char *text);
 s32 TextMLines(char *instr);

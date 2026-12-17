@@ -626,7 +626,7 @@ s32 PlayerHasShard(s32 pidx, s32 wldidx) {
 void TowerNeedGargItemsMsg(s32 pmask, s32 garg) {
     f32 *p = &tower_garg_mtime[garg];
     if (*p < Time) {
-        ControllerMessageBox(pmask, FindScrollMessage(0, "NeedGargItems"), garg, -1);
+        ScrollMessageBox(pmask, FindScrollMessage(0, "NeedGargItems"), garg, -1);
         *p = 10.0 + Time;
     }
 }
@@ -635,9 +635,9 @@ void TowerNeedCrystalsMsg(s32 pmask, s32 idx) {
     f32 *p = &tower_door_mtime[idx];
     if (*p < Time) {
         if (DemoMode != 0) {
-            ControllerMessageBox(pmask, FindScrollMessage(0, "DemoClosed"), 0, -1);
+            ScrollMessageBox(pmask, FindScrollMessage(0, "DemoClosed"), 0, -1);
         } else {
-            ControllerMessageBox(pmask, FindScrollMessage(0, "NeedCrystals"), idx, -1);
+            ScrollMessageBox(pmask, FindScrollMessage(0, "NeedCrystals"), idx, -1);
         }
         *p = 10.0 + Time;
     }
@@ -906,7 +906,7 @@ void TowerCheckMessages(s32 start) {
             if (best[j] == MAX_GARG_ITEMS[j]) {
                 s32 h = FindScrollMessage(0, "UnlockSection");
 
-                ControllerMessageBox(-1, h, j, AudioGargSpeech(j));
+                ScrollMessageBox(-1, h, j, AudioGargSpeech(j));
                 for (n = 0; n < 4; n++) {
                     Player *p = &gPlayers[n];
                     if (p->save.stuff[p->character].completion1[j] == MAX_GARG_ITEMS[j]) {
@@ -933,7 +933,7 @@ void TowerCheckMessages(s32 start) {
                 if (best2[j] == MAX_CRYSTALS[j]) {
                     s32 h = FindScrollMessage(0, "UnlockLevel");
 
-                    ControllerMessageBox(-1, h, j, AudioCrystalSpeech(j));
+                    ScrollMessageBox(-1, h, j, AudioCrystalSpeech(j));
                     for (n = 0; n < 4; n++) {
                         Player *p = &gPlayers[n];
                         if (p->save.stuff[p->character].completion2[j] == MAX_CRYSTALS[j]) {

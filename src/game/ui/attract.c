@@ -426,7 +426,7 @@ void do_titlescreen(void) {
 
 
 void init_titlescreen(void) {
-    char buf[32];
+    char tbuf[32];
     s32 i;
 
     FreeHiMem(2);
@@ -454,8 +454,8 @@ void init_titlescreen(void) {
     exit_attract = 0;
     titlescreen_timeout = 0x708;
     for (i = 0; i < 4; i++) {
-        sprintf(buf, "%s%02d", "TITLE", i);
-        titleblit[i] = MBOX_NewBlit(buf, screenblitxy[i].x, screenblitxy[i].y);
+        sprintf(tbuf, "%s%02d", "TITLE", i);
+        titleblit[i] = MBOX_NewBlit(tbuf, screenblitxy[i].x, screenblitxy[i].y);
         MBBlitSetZ(titleblit[i], titleblit_z);
     }
     titleglow_texidx = MBOX_FindTexture("GLOWCROP_00", 0);
@@ -590,7 +590,7 @@ s32 scroll_credits(void) {
 }
 
 void init_credits(void) {
-    char buf[32];
+    char tbuf[32];
     s32 i;
 
     SetMaxFPS(0x1E);
@@ -607,8 +607,8 @@ void init_credits(void) {
     AudioStopAll();
     exit_attract = 0;
     for (i = 0; i < 4; i++) {
-        sprintf(buf, "CRED_ALL%02d", i);
-        screen2dblit[i] = MBOX_NewBlit(buf, screenblitxy[i].x, screenblitxy[i].y);
+        sprintf(tbuf, "CRED_ALL%02d", i);
+        screen2dblit[i] = MBOX_NewBlit(tbuf, screenblitxy[i].x, screenblitxy[i].y);
     }
     AudioStreamStart("castle2b", 1);
     AllocMBMem();
@@ -666,7 +666,7 @@ void attract_start_screen2d(void) {
 
 s32 init_screen2d(s32 level, s32 table) {
     Screen2DEntry *levels;
-    char buf[0x20];
+    char tbuf[0x20];
     s32 i;
 
     loading_model = -1;
@@ -691,8 +691,8 @@ s32 init_screen2d(s32 level, s32 table) {
         FontInitSpecial("gaunt", 8);
     }
     for (i = 0; i < 4; i++) {
-        sprintf(buf, "%s%02d", levels[cur_screen2d_idx].tex, i);
-        screen2dblit[i] = MBOX_NewBlit(buf, screenblitxy[i].x, screenblitxy[i].y);
+        sprintf(tbuf, "%s%02d", levels[cur_screen2d_idx].tex, i);
+        screen2dblit[i] = MBOX_NewBlit(tbuf, screenblitxy[i].x, screenblitxy[i].y);
     }
     if ((attract_audio_flag = 1) && screen_list[table][cur_screen2d_idx].stream[0]) {
         AudioStreamStart(levels[cur_screen2d_idx].stream, screen_list[table][cur_screen2d_idx].stereo);
@@ -857,8 +857,8 @@ s32 ExitAttract(void) {
 
 
 s32 init_attract_mode(s32 mode) {
-    s32 ret = 0;
-    s32 cur;
+    s32 res = 0;
+    s32 curattractidx;
     s32 again;
     s32 i;
 
@@ -888,10 +888,10 @@ s32 init_attract_mode(s32 mode) {
     }
     SetMaxFPS(0x1E);
     do {
-        cur = next_attract_idx;
+        curattractidx = next_attract_idx;
         again = 0;
-        attract_mode = attract_tab[cur].mode;
-        next_attract_idx = cur + 1;
+        attract_mode = attract_tab[curattractidx].mode;
+        next_attract_idx = curattractidx + 1;
         switch (attract_mode) {
         case 0x8000:
             if (mode < 0 && (attract_count & 0xF) != 0xF) {
@@ -908,13 +908,13 @@ s32 init_attract_mode(s32 mode) {
             if (attract_skip) {
                 again = 1;
             }
-            if (attract_tab[cur].param == 4 && attract_after_game == 0) {
+            if (attract_tab[curattractidx].param == 4 && attract_after_game == 0) {
                 again = 1;
             }
             break;
         case 0x8004:
             pb_draw_marker = 0;
-            if (attract_tab[cur].param == 0 && screen2d_shown != 0) {
+            if (attract_tab[curattractidx].param == 0 && screen2d_shown != 0) {
                 again = 1;
             }
             break;
@@ -959,7 +959,7 @@ s32 init_attract_mode(s32 mode) {
         init_credits();
         break;
     case 0x8004: {
-        s32 arg = attract_tab[cur].param;
+        s32 arg = attract_tab[curattractidx].param;
         if (arg == 0) {
             loading_wave = -1;
         } else {
@@ -970,7 +970,7 @@ s32 init_attract_mode(s32 mode) {
     }
     case 0x8001:
     case 0x8002:
-        ret = init_movie(-1, attract_tab[cur].param);
+        res = init_movie(-1, attract_tab[curattractidx].param);
         break;
     case 0x8003:
     case 0x8006:
@@ -998,7 +998,7 @@ s32 init_attract_mode(s32 mode) {
         init_titlescreen();
         break;
     }
-    return ret;
+    return res;
 }
 
 #include "common.h"

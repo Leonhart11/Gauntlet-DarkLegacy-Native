@@ -65,7 +65,7 @@ void FireScrollReset(void);
 s32 ticks_for_firescroll(void);
 
 /* message boxes */
-s32 ControllerMessageBox(s32 mask, s32 msg, s32 page, s32 sound);
+s32 ScrollMessageBox(s32 pmask, s32 msg, s32 idx, s32 sound);
 void EmergencyMessageBox(char *msg);
 void EmergencyDialogBox(char *pMsg, char **pChoices, s32 nChoices, s32 iCurChoice);
 

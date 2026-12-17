@@ -3,7 +3,7 @@
  * set and the default font. The game uses them in place of files:
  *   MBOX_AllocModelMem(.., "static") -> gStaticModelData (mb_model.c)
  *   LoadModel("static", ...)         -> gStaticAnimData  (glue.c)
- *   LoadFonts(0, ...)                -> gDefaultFontData (btext.c)
+ *   font_init_desc(0, ...)                -> gDefaultFontData (btext.c)
  * All three are raw little-endian tool output (the model still carries its
  * "E:/GPS2/Disk/static/" source path) and are byte-swapped at load time.
  * The bytes are extracted from the original executable by dtk (config.yml

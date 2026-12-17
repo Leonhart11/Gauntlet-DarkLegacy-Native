@@ -425,14 +425,14 @@ s32 serve_blits(s32 pnum) {
 
 void setup_tex(s32 pnum, s32 idx, s32 mbflags, s32 hide, const char *fmt, ...) {
     va_list args;
-    char buf[32];
+    char desc[32];
     BlitEntry *e;
     s32 r;
 
     va_start(args, fmt);
-    vsprintf(buf, fmt, args);
+    vsprintf(desc, fmt, args);
     va_end(args);
-    r = MBOX_FindTexture_Err(buf, 0, 1);
+    r = MBOX_FindTexture_Err(desc, 0, 1);
     e = &sel_bg[pnum][idx];
     MBBlitSetTex(e->handle, r, 0);
     MBBlitSetHide(e->handle, hide);
@@ -688,8 +688,8 @@ void update_class_attr(s32 ii) {
     s32 level;
     s32 right;
     s32 best;
-    PlayerSaveAttributes* stats;
-    s32 values[4];
+    PlayerSaveAttributes* atts;
+    s32 attval[4];
     char buf[0x2C];
     s32 unused;
 
@@ -705,9 +705,9 @@ void update_class_attr(s32 ii) {
 
             if (useable_class(p, index)) {
                 if (index == 16) {
-                    stats = NULL;
+                    atts = NULL;
                     for (i = 0; i < 4; i++) {
-                        values[i] = 999;
+                        attval[i] = 999;
                     }
                     level = 99;
                     best = -1;
@@ -716,23 +716,23 @@ void update_class_attr(s32 ii) {
                     s32 bonus;
                     s32 max;
 
-                    stats = &p->save.atts[index];
-                    level = ExpToLevel(stats->exp);
+                    atts = &p->save.atts[index];
+                    level = ExpToLevel(atts->exp);
                     LoadPlyrData(ii, p->respawn_char, 0);
                     bonus = (level - 1) * 5;
                     info = PlayerData[ii];
-                    values[0] = stats->fight_add + (info->fight_min + bonus);
-                    values[1] = stats->speed_add + (info->speed_min + bonus);
-                    values[2] = stats->armor_add + (info->armor_min + bonus);
-                    values[3] = stats->magic_add + (info->magic_min + bonus);
+                    attval[0] = atts->fight_add + (info->fight_min + bonus);
+                    attval[1] = atts->speed_add + (info->speed_min + bonus);
+                    attval[2] = atts->armor_add + (info->armor_min + bonus);
+                    attval[3] = atts->magic_add + (info->magic_min + bonus);
                     for (i = 0; i < 4; i++) {
-                        values[i] = values[i] < 999 ? values[i] : 999;
+                        attval[i] = attval[i] < 999 ? attval[i] : 999;
                     }
                     max = 0;
                     best = 0;
                     for (i = 0; i < 4; i++) {
-                        if (values[i] > max) {
-                            max = values[i];
+                        if (attval[i] > max) {
+                            max = attval[i];
                             best = i;
                         }
                     }
@@ -746,7 +746,7 @@ void update_class_attr(s32 ii) {
                     right = sel_xpos[ii] + 0x51;
                     for (i = 0; i < 4; i++) {
                         char* name = GetStringText(0xA7, i, 0);
-                        s32 x = right - DrawNormalText(name, 6, scale);
+                        s32 x = right - FontStringWidth(name, 6, scale);
 
                         if (best == i) {
                             DrawGlowText(scale, x, y - 2, name);
@@ -754,7 +754,7 @@ void update_class_attr(s32 ii) {
                             drawText8008FFF0(x, y - 2, 6, name, scale);
                         }
                         x = sel_attr_pos[0] + sel_xpos[ii];
-                        sprintf(buf, "%03d", values[i]);
+                        sprintf(buf, "%03d", attval[i]);
                         if (best == i) {
                             MBNewTempBlit(MBOX_FindTexture("ATT_GLOW", 0), x - 6, y - 6, 0x44, -1);
                         }
@@ -763,7 +763,7 @@ void update_class_attr(s32 ii) {
                     }
                     ly = sel_attr_lvl_y;
                     lx = -(sel_xpos[ii] + 0x40);
-                    if (stats != NULL && stats->exp > 0) {
+                    if (atts != NULL && atts->exp > 0) {
                         sprintf(buf, "Level %d", level);
                     } else {
                         sprintf(buf, "NEW");
@@ -851,7 +851,7 @@ s32 other_players_next_level(s32 me) {
  * is too small for this body and looks inlined here (the first-active-item loop at the end). */
 s32 sel_activate_loadsave(s32 player, s32 mode) {
     OPTMENU_ENTRY *e;
-    s32 result = -1;
+    s32 res = -1;
     s32 i = 0;
 
     while (1) {
@@ -903,12 +903,12 @@ s32 sel_activate_loadsave(s32 player, s32 mode) {
             e->sel = 0;
             break;
         }
-        if (e->sel >= 0 && result < 0) {
-            result = i;
+        if (e->sel >= 0 && res < 0) {
+            res = i;
         }
         i++;
     }
-    return result;
+    return res;
 }
 
 #include "common.h"
@@ -1097,7 +1097,7 @@ void do_sel_menu(s32 pidx, s32 mode) {
     s32 *pos;
     f32 scale;
     s32 y_12;
-    char buf[32];
+    char tbuf[32];
     s32 y_10;
     s32 y_14;
     s32 y_8;
@@ -1109,27 +1109,27 @@ void do_sel_menu(s32 pidx, s32 mode) {
     s32 h;
     s32 y_2;
     s32 font;
-    s32 showBack;
+    s32 showback;
     s32 y_3;
     s32 cnt_12;
     s32 base_6;
-    Player *p;
+    Player *pp;
 
     labelGap = 8;
     line = sel_msg_dy;
     font = sel_msg_font;
     showSelect = 1;
-    p = &gPlayers[pidx];
+    pp = &gPlayers[pidx];
     pos = &sel_xpos[pidx];
     x = *pos;
     scale = sel_msg_scale;
-    showBack = 0;
+    showback = 0;
     w = 16.0f * sel_msg_scale;
     h = 16.0f * sel_msg_scale;
 
     switch (mode) {
     case 0:
-        showBack = 1;
+        showback = 1;
     case 1:
         sel_activate_loadsave(pidx, mode);
         break;
@@ -1164,7 +1164,7 @@ void do_sel_menu(s32 pidx, s32 mode) {
         MBNewTempBlit(button_l_tex, x2_3 - w, y_3, w, h);
         MBNewTempBlit(button_r_tex, x2_3, y_3, w, h);
         TEXT(x2_3 + w + labelGap, y_3 + 4, "Change");
-        if (useable_class(p, p->respawn_char)) {
+        if (useable_class(pp, pp->respawn_char)) {
             showSelect = 1;
         } else {
             showSelect = 0;
@@ -1172,7 +1172,7 @@ void do_sel_menu(s32 pidx, s32 mode) {
         break;
     }
     case 5:
-        if (p->sel_step == 0) {
+        if (pp->sel_step == 0) {
             y_5 = sel_vmumsg_dy + sel_menus[pidx].y - line * 6;
 
             TEXT(-(x + 0x40), y_5, "Current");
@@ -1197,7 +1197,7 @@ void do_sel_menu(s32 pidx, s32 mode) {
         TEXT(-(x + 0x40), y_10 += line, "POWER Button");
         TEXT(-(x + 0x40), y_10 += line, "or the");
         TEXT(-(x + 0x40), y_10 += line, "Memory Card");
-        showBack = 1;
+        showback = 1;
         break;
     }
     case 7: {
@@ -1214,7 +1214,7 @@ void do_sel_menu(s32 pidx, s32 mode) {
 
         TEXT(-(x + 0x40), y_8, "Choose a");
         TEXT(-(x + 0x40), y_8 += line, "File to Load");
-        showBack = 1;
+        showback = 1;
         break;
     }
     case 13: {
@@ -1223,11 +1223,11 @@ void do_sel_menu(s32 pidx, s32 mode) {
         TEXT(-(x + 0x40), y_13, "Choose a");
         TEXT(-(x + 0x40), y_13 += line, "Location to");
         TEXT(-(x + 0x40), y_13 += line, "Write to");
-        showBack = 1;
+        showback = 1;
         break;
     }
     case 6: {
-        state_6 = p->sel_step;
+        state_6 = pp->sel_step;
         base_6 = sel_msg_y;
         y_6 = base_6 - line * 5;
 
@@ -1268,7 +1268,7 @@ void do_sel_menu(s32 pidx, s32 mode) {
     }
     case 11:
     case 12: {
-        state_12 = p->sel_step;
+        state_12 = pp->sel_step;
         base_12 = sel_msg_y;
         y_12 = base_12 - line * 5;
 
@@ -1283,8 +1283,8 @@ void do_sel_menu(s32 pidx, s32 mode) {
                 TEXT(-(x + 0x40), y_12 += line, "Card");
                 TEXT(-(x + 0x40), y_12 += line, "And Create");
                 y_12 += line;
-                sprintf(buf, "%d Blocks", save_file_size / 0x2000);
-                TEXT(-(x + 0x40), y_12, buf);
+                sprintf(tbuf, "%d Blocks", save_file_size / 0x2000);
+                TEXT(-(x + 0x40), y_12, tbuf);
                 TEXT(-(x + 0x40), y_12 += line, "Save File?");
             } else {
                 TEXT(-(x + 0x40), y_12, "No Gauntlet");
@@ -1294,14 +1294,14 @@ void do_sel_menu(s32 pidx, s32 mode) {
                 y_12 += line;
                 TEXT(-(x + 0x40), y_12 += line, "Create");
                 y_12 += line;
-                sprintf(buf, "%d Blocks", save_file_size / 0x2000);
-                TEXT(-(x + 0x40), y_12, buf);
+                sprintf(tbuf, "%d Blocks", save_file_size / 0x2000);
+                TEXT(-(x + 0x40), y_12, tbuf);
                 TEXT(-(x + 0x40), y_12 += line, "Save File?");
                 y_12 += line;
                 y_12 += line;
-                cnt_12 = saveGetFreeBytes(p->sel_card_chan, p->sel_card_slot);
-                sprintf(buf, "%d Blocks Free", cnt_12 / 0x2000);
-                TEXT(-(x + 0x40), y_12, buf);
+                cnt_12 = saveGetFreeBytes(pp->sel_card_chan, pp->sel_card_slot);
+                sprintf(tbuf, "%d Blocks Free", cnt_12 / 0x2000);
+                TEXT(-(x + 0x40), y_12, tbuf);
             }
             break;
         case 1:
@@ -1337,7 +1337,7 @@ void do_sel_menu(s32 pidx, s32 mode) {
     }
     case 9:
     case 14: {
-        state_14 = p->sel_step;
+        state_14 = pp->sel_step;
         isSave_14 = mode == 14;
 
         switch (state_14) {
@@ -1400,11 +1400,11 @@ void do_sel_menu(s32 pidx, s32 mode) {
         MBNewTempBlit(button_x_tex, px, 0xFC, w, h);
         TEXT(px + w + labelGap, 0x100, "Select");
     }
-    if (showBack) {
+    if (showback) {
         s32 px;
         s32 py;
 
-        if (showBack == 2) {
+        if (showback == 2) {
             py = 0xFC - (line + 0xA);
         } else {
             py = line + 0x106;
@@ -2625,7 +2625,12 @@ s32 GetBossNumRunes(s32 scene) {
     return 0;
 }
 
-void reset_sel_menu(void) {
+/* PS2/Xbox recorder.c CountNumDemos (PS2 0x14 bytes: NumDemos = 0, CurDemoIdx = 0; Xbox
+ * RECORDER.OBJ).  PS2 calls it at the same point of game init, between recorded_wave = -1
+ * and reset_attract_mode.  It is the first function of PS2 recorder.c, so in GC's reversed
+ * emission it is recorder.c's last: the recorder.c/select.c split boundary (0x8008C52C)
+ * likely belongs after it.  gSelMenuResetB/A are NumDemos/CurDemoIdx. */
+void CountNumDemos(void) {
     gSelMenuResetB = 0;
     gSelMenuResetA = 0;
 }

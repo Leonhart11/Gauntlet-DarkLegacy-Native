@@ -270,7 +270,7 @@ static inline void disp_enemies(Player* pp)
     DrawTextKeepScale(stat_lx[pp->index] + 7,
                       stat_yoff[1] + stat_ty[pp->index], 7, TEXT_RGB_WHITE, 0.5f, "ENEMIES");
     sprintf(buf, "%d", tbuf_enemies[pp->index]);
-    width = DrawNormalText(buf, 7, 0.5f);
+    width = FontStringWidth(buf, 7, 0.5f);
     DrawTextKeepScale(stat_rx[pp->index] - width,
                       stat_yoff[1] + stat_ty[pp->index], 7, TEXT_RGB_WHITE, 0.5f, buf);
 }
@@ -284,7 +284,7 @@ static inline void disp_generators(Player* pp)
     DrawTextKeepScale(stat_lx[pp->index] + 7,
                       stat_yoff[2] + stat_ty[pp->index], 7, TEXT_RGB_WHITE, 0.5f, stats_generators_label);
     sprintf(buf, "%d", tbuf_generators[pp->index]);
-    width = DrawNormalText(buf, 7, 0.5f);
+    width = FontStringWidth(buf, 7, 0.5f);
     DrawTextKeepScale(stat_rx[pp->index] - width,
                       stat_yoff[2] + stat_ty[pp->index], 7, TEXT_RGB_WHITE, 0.5f, buf);
 }
@@ -298,7 +298,7 @@ static inline void disp_treasures(Player* pp)
     DrawTextKeepScale(stat_lx[pp->index] + 7,
                       stat_yoff[3] + stat_ty[pp->index], 7, TEXT_RGB_WHITE, 0.5f, stats_treasures_label);
     sprintf(buf, "%d", tbuf_treasures[pp->index]);
-    width = DrawNormalText(buf, 7, 0.5f);
+    width = FontStringWidth(buf, 7, 0.5f);
     DrawTextKeepScale(stat_rx[pp->index] - width,
                       stat_yoff[3] + stat_ty[pp->index], 7, TEXT_RGB_WHITE, 0.5f, buf);
 }
@@ -318,7 +318,7 @@ static inline void disp_playtime(Player* pp)
     DrawTextKeepScale(stat_lx[pp->index] + 7,
                       stat_yoff[5] + stat_ty[pp->index], 7, TEXT_RGB_WHITE, 0.5f, stats_playtime_label);
     sprintf(buf, stats_playtime_format, time, minutes, seconds);
-    width = DrawNormalText(buf, 7, 0.5f);
+    width = FontStringWidth(buf, 7, 0.5f);
     DrawTextKeepScale(stat_rx[pp->index] - width,
                       stat_yoff[5] + stat_ty[pp->index], 7, TEXT_RGB_WHITE, 0.5f, buf);
 }
@@ -1661,7 +1661,7 @@ void game_init_data(void)
     game_mode = MA_MOVIE;
     recording_now = 0;
     recorded_wave = -1;
-    reset_sel_menu();
+    CountNumDemos();
     PlayerWindowsHidden = 0;
     reset_attract_mode();
     ControlsUpdate();

@@ -4721,7 +4721,7 @@ process_item:
         if (gCurWorldIdx == 12) {
             if (PlayersGiveSecretCoin() != 0) {
                 s32 h = AudioSecretChar();
-                ControllerMessageBox(-1,
+                ScrollMessageBox(-1,
                     FindScrollMessage(0, "AllCoins"), 0, h);
                 WaveComplete = 1;
                 WaveTimer = 1.0f;
@@ -4987,7 +4987,7 @@ process_item:
         ret = 1;
         break;
     case 14:
-        ControllerMessageBox(1 << pp->index, -1, item->data.powerup.value - 1, -1);
+        ScrollMessageBox(1 << pp->index, -1, item->data.powerup.value - 1, -1);
         ret = 1;
         break;
     case 15: {

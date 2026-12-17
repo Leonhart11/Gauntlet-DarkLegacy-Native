@@ -534,17 +534,17 @@ f32 closest_enemy(f32 maxdp, f32 maxdist, f32* pos, f32* lookdir,
 {
     s32 item;
     s32 best_index;
-    f32 delta[4];
+    f32 dpos[4];
     u8 unused[4];
     f32 best_x;
     f32 best_y;
     f32 best_z;
-    f32 best_distance;
+    f32 mindist;
     f32 spread;
     f64 maximum_vertical;
 
     best_index = -1;
-    best_distance = maxdist;
+    mindist = maxdist;
     spread = (1.0 - maxdp) / maxdist;
     StartEnemyGrid(pos, maxdist);
     maximum_vertical = 10.0;
@@ -556,34 +556,34 @@ f32 closest_enemy(f32 maxdp, f32 maxdist, f32* pos, f32* lookdir,
                 (enemy->type != E_DEATH || (special & 0x80000) != 0)) {
                 /* |delta[1]| by clearing the sign bit */
                 union { f32 value; u32 bits; } vertical;
-                f32 distance;
+                f32 dist;
 
-                delta[0] = enemy->objgrp.coll_pos[0] - pos[0];
-                delta[1] = enemy->objgrp.coll_pos[1] - pos[1];
-                delta[2] = enemy->objgrp.coll_pos[2] - pos[2];
-                vertical.value = delta[1];
+                dpos[0] = enemy->objgrp.coll_pos[0] - pos[0];
+                dpos[1] = enemy->objgrp.coll_pos[1] - pos[1];
+                dpos[2] = enemy->objgrp.coll_pos[2] - pos[2];
+                vertical.value = dpos[1];
                 vertical.bits &= 0x7FFFFFFF;
                 if ((f64)vertical.value > maximum_vertical) {
                     goto next_enemy;
                 }
-                distance = NormalVector(delta) - enemy->rad;
-                if (distance > maxdist) {
+                dist = NormalVector(dpos) - enemy->rad;
+                if (dist > maxdist) {
                     goto next_enemy;
                 }
                 {
-                    f32 horizontal = fqdist(delta[0], delta[2]);
-                    f32 cone = horizontal * (distance * spread + maxdp);
-                    f32 dot = delta[0] * lookdir[0] +
-                              delta[2] * lookdir[2];
+                    f32 horizontal = fqdist(dpos[0], dpos[2]);
+                    f32 cone = horizontal * (dist * spread + maxdp);
+                    f32 dot = dpos[0] * lookdir[0] +
+                              dpos[2] * lookdir[2];
 
                     if (dot < cone) {
                         goto next_enemy;
                     }
-                    if (distance < best_distance) {
-                        best_distance = distance;
-                        best_x = delta[0];
-                        best_y = delta[1];
-                        best_z = delta[2];
+                    if (dist < mindist) {
+                        mindist = dist;
+                        best_x = dpos[0];
+                        best_y = dpos[1];
+                        best_z = dpos[2];
                         best_index = item;
                     }
                 }
@@ -601,7 +601,7 @@ next_enemy:
     if (enemyidx != 0) {
         *enemyidx = best_index;
     }
-    return best_distance;
+    return mindist;
 }
 
 /* Blocked responses, inlined into do_enemy_move and do_enemy_collide; Xbox
@@ -715,29 +715,29 @@ static inline void blocked07(int i, int short_wait, int long_wait)
 void do_enemy_move(int i)
 {
     Enemy* e;
-    int alg;
-    f32 rad;
-    f32 hht;
+    int ai;
+    f32 erad;
+    f32 ehheight;
     int blocked;
     int collide;
-    f32 moveDistance;
+    f32 moveamt;
     int result;
     int n;
     Enemy* other;
-    f32 mat[16];
+    f32 mat1[16];
     u8 matrixGap[4];
     f32 oldpos[4];
     f32 rad2;
-    f32 oldc[4];
-    f32 newc[4];
-    int hitWorld;
+    f32 ppos[4];
+    f32 npos[4];
+    int slide;
     f32 half[4];
     u8 unused4[12];
 
     e = &enemies[i];
-    alg = e->algorithm;
-    rad = e->rad;
-    hht = e->hht;
+    ai = e->algorithm;
+    erad = e->rad;
+    ehheight = e->hht;
     blocked = 0;
 
     /* stun freeze + knockback integration */
@@ -755,14 +755,14 @@ void do_enemy_move(int i)
     e->trans[0] += e->pushed[0] * SPF;
     e->trans[1] += e->pushed[1] * SPF;
     e->trans[2] += e->pushed[2] * SPF;
-    moveDistance = fqdist(e->trans[0], e->trans[2]);
-    if (moveDistance > 0.001) {
+    moveamt = fqdist(e->trans[0], e->trans[2]);
+    if (moveamt > 0.001) {
         e->moved = 1;
     } else {
         e->moved = 0;
     }
 
-    collide = do_enemy_collide(i, moveDistance);
+    collide = do_enemy_collide(i, moveamt);
 
     /* commit the move to the world matrix + collision point */
     oldpos[0] = e->objgrp.worldmat[3][0];
@@ -771,16 +771,16 @@ void do_enemy_move(int i)
     e->objgrp.worldmat[3][0] += e->trans[0];
     e->objgrp.worldmat[3][1] += e->trans[1];
     e->objgrp.worldmat[3][2] += e->trans[2];
-    oldc[0] = e->objgrp.coll_pos[0];
-    oldc[1] = e->objgrp.coll_pos[1];
-    oldc[2] = e->objgrp.coll_pos[2];
-    newc[0] = oldc[0] + e->trans[0];
-    newc[1] = oldc[1] + e->trans[1];
-    newc[2] = oldc[2] + e->trans[2];
+    ppos[0] = e->objgrp.coll_pos[0];
+    ppos[1] = e->objgrp.coll_pos[1];
+    ppos[2] = e->objgrp.coll_pos[2];
+    npos[0] = ppos[0] + e->trans[0];
+    npos[1] = ppos[1] + e->trans[1];
+    npos[2] = ppos[2] + e->trans[2];
 
     /* player contact: revert, route toward the player, attack */
     if (e->visactive != 0) {
-        e->coll_pnum = EnemyCollidePlayer(i, 0, oldc, newc, (f32)(0.5 + rad), hht);
+        e->coll_pnum = EnemyCollidePlayer(i, 0, ppos, npos, (f32)(0.5 + erad), ehheight);
     } else {
         e->coll_pnum = -1;
     }
@@ -799,7 +799,7 @@ void do_enemy_move(int i)
                                gPlayers[e->coll_pnum].pos);
         do_enemy_attack(i);
     } else {
-        hitWorld = 0;
+        slide = 0;
         if (e->type == E_DEATH && e->specialfx >= 0) {
             e->specialfx = DeleteEffect(e->specialfx, 0);
         }
@@ -809,9 +809,9 @@ void do_enemy_move(int i)
             }
         }
         if (collide == 0) {
-            e->coll_enenum = EnemyCollideEnemy(i, oldc, newc, newc, rad, hht, &hitWorld);
+            e->coll_enenum = EnemyCollideEnemy(i, ppos, npos, npos, erad, ehheight, &slide);
         } else {
-            e->coll_enenum = EnemyCollideEnemy(i, oldc, newc, newc, rad, hht, 0);
+            e->coll_enenum = EnemyCollideEnemy(i, ppos, npos, npos, erad, ehheight, 0);
         }
         if (e->coll_enenum >= 0) {
             /* hit another enemy */
@@ -822,13 +822,13 @@ void do_enemy_move(int i)
                 other = &enemies[n];
                 other->coll_enenum = i;
             }
-            if (hitWorld != 0) {
+            if (slide != 0) {
                 /* EnemyCollideEnemy clipped the move: test the clipped
                  * translation against walls */
-                e->trans[0] = newc[0] - e->objgrp.coll_pos[0];
-                e->trans[1] = newc[1] - e->objgrp.coll_pos[1];
-                e->trans[2] = newc[2] - e->objgrp.coll_pos[2];
-                rad2 = rad;
+                e->trans[0] = npos[0] - e->objgrp.coll_pos[0];
+                e->trans[1] = npos[1] - e->objgrp.coll_pos[1];
+                e->trans[2] = npos[2] - e->objgrp.coll_pos[2];
+                rad2 = erad;
                 rad2 *= 1.5;
                 half[0] = oldpos[0] + e->trans[0];
                 half[1] = oldpos[1] + e->trans[1];
@@ -850,7 +850,7 @@ void do_enemy_move(int i)
                     result = 0;
                 }
                 if (result != 0) {
-                    hitWorld = 0;
+                    slide = 0;
                 } else {
                     /* free half-step along the clipped translation */
                     e->objgrp.worldmat[3][0] = oldpos[0] + 0.5 * e->trans[0];
@@ -858,7 +858,7 @@ void do_enemy_move(int i)
                     e->objgrp.worldmat[3][2] = oldpos[2] + 0.5 * e->trans[2];
                 }
             }
-            if (hitWorld == 0) {
+            if (slide == 0) {
                 if (other != 0 && e->pushmag2 > 1.0 && e->action >= 28) {
                     /* being knocked back: transfer half the push */
                     other->pushed[0] = 0.5 * e->pushed[0] + other->pushed[0];
@@ -880,7 +880,7 @@ void do_enemy_move(int i)
                 }
             }
             UpdateObjColOffset(&e->objgrp, e->coll_offset);
-            if (other != 0 && alg == 0) {
+            if (other != 0 && ai == 0) {
                 e->route = get_turn_dir(&e->objgrp.worldmat[3][0],
                                        &other->objgrp.worldmat[3][0]);
                 if (e->dead_end <= 0) {
@@ -890,19 +890,19 @@ void do_enemy_move(int i)
                     }
                 }
             } else if (other != 0
-                       && (alg == 7 || alg == 8 || alg == 10 || alg == 20)) {
+                       && (ai == 7 || ai == 8 || ai == 10 || ai == 20)) {
                 if (e->route == 0 || __abs(e->route) > 2) {
                     e->route = get_turn_dir(&e->objgrp.worldmat[3][0],
                                            &other->objgrp.worldmat[3][0]);
                     e->collided = 0;
                 }
-                if (alg == 7) {
+                if (ai == 7) {
                     blocked07(i, 15, 50);
-                } else if (alg == 8) {
+                } else if (ai == 8) {
                     blocked08(i, 10, 60);
-                } else if (alg == 10) {
+                } else if (ai == 10) {
                     blocked10(i, 15, 50);
-                } else if (alg == 20) {
+                } else if (ai == 20) {
                     blocked20(i, 10, 30);
                 }
             } else {
@@ -913,7 +913,7 @@ void do_enemy_move(int i)
             e->area = 2;
         }
         if (blocked == 0
-            && DoEnemyItemCollide(i, oldc, newc, e->moved) != 0) {
+            && DoEnemyItemCollide(i, ppos, npos, e->moved) != 0) {
             /* hit an item (coll_ip): full revert + per-algorithm turn logic */
             e->moved = 0;
             blocked = 1;
@@ -924,7 +924,7 @@ void do_enemy_move(int i)
             e->trans[1] = 0.0f;
             e->trans[2] = 0.0f;
             UpdateObjColOffset(&e->objgrp, e->coll_offset);
-            if (alg == 0) {
+            if (ai == 0) {
                 if (e->coll_ip->objgrp.node != 0) {
                     e->route = get_turn_dir(&e->objgrp.worldmat[3][0],
                                            e->coll_ip->objgrp.worldmat[3]);
@@ -935,7 +935,7 @@ void do_enemy_move(int i)
                         e->daction = 0;
                     }
                 }
-            } else if (alg == 7 || alg == 8 || alg == 10 || alg == 20) {
+            } else if (ai == 7 || ai == 8 || ai == 10 || ai == 20) {
                 const Enemy* contactOwner = e;
                 if (e->coll_ip->objgrp.node != 0) {
                     if (e->route == 0 || __abs(e->route) > 2) {
@@ -943,13 +943,13 @@ void do_enemy_move(int i)
                                                contactOwner->coll_ip->objgrp.worldmat[3]);
                         e->collided = 0;
                     }
-                    if (alg == 7) {
+                    if (ai == 7) {
                         blocked07(i, 15, 15);
-                    } else if (alg == 8) {
+                    } else if (ai == 8) {
                         blocked08(i, 15, 15);
-                    } else if (alg == 10) {
+                    } else if (ai == 10) {
                         blocked10(i, 15, 15);
-                    } else if (alg == 20) {
+                    } else if (ai == 20) {
                         blocked20(i, 15, 15);
                     }
                 } else {
@@ -965,10 +965,10 @@ void do_enemy_move(int i)
             e->area = 3;
         }
         if (blocked == 0) {
-            if (alg == 0 && e->dead_end <= 0) {
+            if (ai == 0 && e->dead_end <= 0) {
                 e->route = 1;
                 e->collided = 0;
-            } else if (alg == 2 || alg == 4) {
+            } else if (ai == 2 || ai == 4) {
                 if (--e->play <= 0) {
                     e->count = 0;
                 }
@@ -981,8 +981,8 @@ void do_enemy_move(int i)
         if (e->pushmag2 > 0.1) {
             e->pyr[1] = e->pushang;
         }
-        CreateYPRMatrix(mat, e->pyr);
-        CopyMat3(mat, &e->objgrp.worldmat[0][0]);
+        CreateYPRMatrix(mat1, e->pyr);
+        CopyMat3(mat1, &e->objgrp.worldmat[0][0]);
         if (e->shadow != 0) {
             e->shadow->mat[3][0] = e->objgrp.worldmat[3][0];
             e->shadow->mat[3][1] = e->objgrp.worldmat[3][1];
@@ -1006,7 +1006,7 @@ void do_enemy_move(int i)
         e->stopped = 0;
     }
     if (e->stopped > 60 && (e->daction == 3 || e->daction == 4)
-        && alg != 18 && e->type != E_GOLEM) {
+        && ai != 18 && e->type != E_GOLEM) {
         e->daction = 0;
     }
 }
@@ -1024,7 +1024,7 @@ int do_enemy_collide(int i, f32 moveamt)
     Enemy* enemy;
     s32 type;
     f32* tr;
-    f32 rad;
+    f32 erad;
     f32 dt;
     s32 behavior;
     s32 result = 0;
@@ -1051,7 +1051,7 @@ int do_enemy_collide(int i, f32 moveamt)
         }
     }
 
-    rad = enemy->rad;
+    erad = enemy->rad;
     oldpos[0] = enemy->objgrp.coll_pos[0];
     oldpos[1] = enemy->objgrp.coll_pos[1];
     oldpos[2] = enemy->objgrp.coll_pos[2];
@@ -1063,7 +1063,7 @@ int do_enemy_collide(int i, f32 moveamt)
             u8 npPad[4];
             s32 wallResult;
 
-            slideRad = (f32)(0.5 * rad);
+            slideRad = (f32)(0.5 * erad);
             slideRad *= 1.5;
             np[0] = oldpos[0] + tr[0];
             np[1] = oldpos[1] + tr[1];
@@ -1094,7 +1094,7 @@ int do_enemy_collide(int i, f32 moveamt)
             u8 npPad[4];
             s32 wallResult;
 
-            slideRad = rad;
+            slideRad = erad;
             slideRad *= 1.5;
             np[0] = oldpos[0] + tr[0];
             np[1] = oldpos[1] + tr[1];
@@ -1123,7 +1123,7 @@ int do_enemy_collide(int i, f32 moveamt)
         }
     }
 
-    hit = EnemyCollideFloor(enemy, rad, moveamt, oldpos, tr, result);
+    hit = EnemyCollideFloor(enemy, erad, moveamt, oldpos, tr, result);
     if (hit != NULL) {
         enemy->floor_wobj = hit;
         if ((f64)enemy->hht <= 2.0) {
@@ -1141,7 +1141,7 @@ int do_enemy_collide(int i, f32 moveamt)
         tr[2] = 0.0f;
         tr[0] = 0.0f;
         hit = FloorCollide(oldpos, &enemy_floor_col, 0, 2,
-                           (f32)(0.5 * rad), enemy->hht,
+                           (f32)(0.5 * erad), enemy->hht,
                            (f32)(-enemy->hht - 5.0));
         if (hit != NULL) {
             enemy->floory = enemy_floor_col.mtx[3][1] +
@@ -1236,7 +1236,7 @@ void* EnemyCollideFloor(Enemy* ep, f32 erad, f32 moveamt,
                   f32* ppos, f32* dpos, s32 hitwall)
 {
     f32* floorYAddress;
-    void* floorObject;
+    void* floorcol;
     f32 tolerance;
     f32 distance;
     f32 probe[3];
@@ -1244,7 +1244,7 @@ void* EnemyCollideFloor(Enemy* ep, f32 erad, f32 moveamt,
     u8 unused[8];
     f32 baseY;
     f64 halfRadius;
-    f32 floorY;
+    f32 floory;
 
     tolerance = (f32)(2.0 *
                       (0.1 + (f64)(moveamt + erad)));
@@ -1267,11 +1267,11 @@ void* EnemyCollideFloor(Enemy* ep, f32 erad, f32 moveamt,
     probe[2] = ppos[2] + step[2];
 
     halfRadius = 0.5 * erad;
-    floorObject = FloorCollide(
+    floorcol = FloorCollide(
         probe, &enemy_floor_col, 0, 2, (f32)halfRadius, ep->hht,
         (f32)(-ep->hht - 5.0));
-    if (floorObject != 0) {
-        EnemyWorldDamage(ep, floorObject, ppos,
+    if (floorcol != 0) {
+        EnemyWorldDamage(ep, floorcol, ppos,
                          enemy_floor_col.mtx[3]);
     } else {
         if ((f64)ep->pushmag2 < 0.01) {
@@ -1284,8 +1284,8 @@ void* EnemyCollideFloor(Enemy* ep, f32 erad, f32 moveamt,
 
     floorYAddress = &enemy_floor_col.mtx[3][1];
     baseY = ep->floory - ep->flooroffset;
-    floorY = *floorYAddress;
-    distance = floorY - baseY;
+    floory = *floorYAddress;
+    distance = floory - baseY;
     if (distance < 0.0f) {
         distance = -distance;
     }
@@ -1295,7 +1295,7 @@ void* EnemyCollideFloor(Enemy* ep, f32 erad, f32 moveamt,
             dpos[2] = zero;
             dpos[0] = zero;
         } else {
-            ep->floory = floorY + ep->flooroffset;
+            ep->floory = floory + ep->flooroffset;
         }
         return 0;
     }
@@ -1305,19 +1305,19 @@ void* EnemyCollideFloor(Enemy* ep, f32 erad, f32 moveamt,
             probe[0] = ppos[0] + dpos[0];
             probe[1] = ppos[1] + dpos[1];
             probe[2] = ppos[2] + dpos[2];
-            floorObject = FloorCollide(
+            floorcol = FloorCollide(
                 probe, &enemy_floor_col, 0, 2, (f32)halfRadius,
                 ep->hht, (f32)(-ep->hht - 5.0));
-            if (floorObject == 0) {
+            if (floorcol == 0) {
                 dpos[0] = dpos[2] = 0.0f;
                 return 0;
             }
-            floorY = *floorYAddress;
+            floory = *floorYAddress;
         }
     }
 
     if ((u32)(hitwall - 1) <= 1 ||
-        (hitwall == 3 && enemy_wall_colobj != floorObject)) {
+        (hitwall == 3 && enemy_wall_colobj != floorcol)) {
         if (hitwall != 1 && hitwall != 3) {
             goto collision_blocked;
         }
@@ -1330,7 +1330,7 @@ void* EnemyCollideFloor(Enemy* ep, f32 erad, f32 moveamt,
             dpos[0] = zero;
             return 0;
         }
-        ep->floory = floorY + ep->flooroffset;
+        ep->floory = floory + ep->flooroffset;
         goto collision_done;
     collision_blocked:
         {
@@ -1341,11 +1341,11 @@ void* EnemyCollideFloor(Enemy* ep, f32 erad, f32 moveamt,
         }
     }
 collision_done:
-    ep->floory = floorY + ep->flooroffset;
+    ep->floory = floory + ep->flooroffset;
     if (ep->shadow != 0) {
         CopyMat3(&enemy_floor_col.mtx[0][0], (f32*)ep->shadow);
     }
-    return floorObject;
+    return floorcol;
 }
 
 /* Damage from a touched world object by its flag field 0xF0000: 1 -> 5
@@ -1354,7 +1354,7 @@ collision_done:
 void EnemyWorldDamage(Enemy* ep, void* wobj, f32* epos, f32* colpos)
 {
     u32 flags;
-    f32 dir[3];
+    f32 kbdir[3];
 
     flags = WorldObjGetAllFlags(wobj);
     if (ep->type == E_GARM2) {
@@ -1368,22 +1368,22 @@ void EnemyWorldDamage(Enemy* ep, void* wobj, f32* epos, f32* colpos)
             return;
         }
     }
-    dir[0] = epos[0] - colpos[0];
-    dir[1] = 0.0f;
-    dir[2] = epos[2] - colpos[2];
-    NormalVector2D(dir);
+    kbdir[0] = epos[0] - colpos[0];
+    kbdir[1] = 0.0f;
+    kbdir[2] = epos[2] - colpos[2];
+    NormalVector2D(kbdir);
     flags &= 0xF0000;
     switch (flags) {
     case 0x10000:
-        damage_enemy(ep, 5.0f, -1, 0, colpos, dir, 1);
+        damage_enemy(ep, 5.0f, -1, 0, colpos, kbdir, 1);
         break;
     case 0x20000:
-        damage_enemy(ep, 5.0f, -1, 16, colpos, dir, 1);
+        damage_enemy(ep, 5.0f, -1, 16, colpos, kbdir, 1);
         break;
     case 0x30000:
     case 0x40000:
     case 0x50000:
-        damage_enemy(ep, 15.0f, -1, 32, colpos, dir, 1);
+        damage_enemy(ep, 15.0f, -1, 32, colpos, kbdir, 1);
         break;
     case 0x60000:
         break;
@@ -1502,12 +1502,12 @@ int EnemyCollideEnemy(int idx, f32* ppos, f32* npos, f32* colp, f32 erad, f32 eh
     Enemy* other;
     int st;
     int node;
-    int result = -1;
+    int res = -1;
     int hint = -1;
     int startNode;
     f64 minimum_hht;
     f32 dist;
-    f32 best = 100000.0f;
+    f32 mindist = 100000.0f;
     void* nodeCol;
     u8 stack_top[8];
     f32 scratch[3];
@@ -1520,7 +1520,7 @@ int EnemyCollideEnemy(int idx, f32* ppos, f32* npos, f32* colp, f32 erad, f32 eh
         hint = startNode;
     }
     CritterCollideStart(npos, erad, 0);
-    nodeCol = CritterMoveNodeCol(erad, 0.0f, ppos, npos, scratch, -1, 2);
+    nodeCol = CritterLineCollide(erad, 0.0f, ppos, npos, scratch, -1, 2);
     if (nodeCol != NULL) {
         return *(s16*)nodeCol | 0x10000;
     }
@@ -1558,7 +1558,7 @@ int EnemyCollideEnemy(int idx, f32* ppos, f32* npos, f32* colp, f32 erad, f32 eh
         {
             dist = NormalVector2D(delta);
 
-            if (dist >= best) {
+            if (dist >= mindist) {
                 continue;
             }
             if (LineCylinderCollide(&other->objgrp.coll_pos[0],
@@ -1567,9 +1567,9 @@ int EnemyCollideEnemy(int idx, f32* ppos, f32* npos, f32* colp, f32 erad, f32 eh
                                     npos, scratch, 1) == 0) {
                 continue;
             }
-            best = dist;
+            mindist = dist;
         }
-        result = node;
+        res = node;
         if (slide != NULL) {
             continue;
         }
@@ -1578,7 +1578,7 @@ int EnemyCollideEnemy(int idx, f32* ppos, f32* npos, f32* colp, f32 erad, f32 eh
         }
         break;
     }
-    return result;
+    return res;
 }
 
 /* A weak copy of controls.c's sqrtf (linked one at 0x80034C88; this copy is
@@ -1639,14 +1639,14 @@ static inline int get_actual_closest_player(Enemy* e_ptr)
     Player* p;
     int i;
     int nearest = -1;
-    f32 best = 100000.0f;
+    f32 close_dist = 100000.0f;
     f32 d;
 
     for (i = 0, p = gPlayers; i < 4; i++, p++) {
         if (p->state == 1) {
             d = calc_enemy_to_player_distance(e_ptr, p);
-            if (d < best) {
-                best = d;
+            if (d < close_dist) {
+                close_dist = d;
                 nearest = i;
             }
         }
@@ -1662,10 +1662,10 @@ int EnemyCollidePlayer(int idx, int checkall, f32* ppos, f32* npos, f32 erad, f3
     int j;
     int last;
     Enemy* e = &enemies[idx];
-    int ret = -1;
+    int res = -1;
     int start;
-    f32 best = 100000.0f;
-    f32 hit[3];
+    f32 mindist = 100000.0f;
+    f32 colp[3];
     f32 delta[3];
     f32 d;
 
@@ -1685,19 +1685,19 @@ int EnemyCollidePlayer(int idx, int checkall, f32* ppos, f32* npos, f32 erad, f3
             if (LineCylinderCollide(q->effectpos,
                                     erad + q->col_radius,
                                     ehheight + q->col_height,
-                                    ppos, npos, hit, 1) != 0) {
-                delta[0] = hit[0] - npos[0];
-                delta[1] = hit[1] - npos[1];
-                delta[2] = hit[2] - npos[2];
+                                    ppos, npos, colp, 1) != 0) {
+                delta[0] = colp[0] - npos[0];
+                delta[1] = colp[1] - npos[1];
+                delta[2] = colp[2] - npos[2];
                 d = fqdist(delta[0], delta[2]);
-                if (d < best) {
-                    ret = j;
-                    best = d;
+                if (d < mindist) {
+                    res = j;
+                    mindist = d;
                 }
             }
         }
     }
-    return ret;
+    return res;
 }
 
 /* One-step heading wrap shared by the enemy movement calculations. The
@@ -2271,7 +2271,7 @@ void move_logic05(int i)
     Enemy* e0;
     s32 it = SuicideBomberIndex;
     f32 dist;
-    f32 speed;
+    f32 spd;
     s32 flee;
     f32 probe2[3];
     f32 probe[3];
@@ -2281,7 +2281,7 @@ void move_logic05(int i)
     e0 = &enemies[i];
     e = e0;
     dist = e->rad;
-    speed = FWRDVAL[e->type];
+    spd = FWRDVAL[e->type];
     if (it < 0) {
         flee = 0;
     } else {
@@ -2356,8 +2356,8 @@ void move_logic05(int i)
         probe2[0] = probe[0];
         probe2[1] = probe[1];
         probe2[2] = probe[2];
-        probe2[0] += speed * sin(e->ang);
-        probe2[2] += speed * cos(e->ang);
+        probe2[0] += spd * sin(e->ang);
+        probe2[2] += spd * cos(e->ang);
         if (move_blocked(probe2, i) == 0) {
             e->ang = e->ang - 1.570796327;
             {
@@ -2391,7 +2391,7 @@ void move_logic06(int i)
     s32 it = SuicideBomberIndex;
     s32 type;
     f32 dist;
-    f32 speed;
+    f32 spd;
     s32 flee;
     f32 probe2[3];
     f32 probe[3];
@@ -2402,7 +2402,7 @@ void move_logic06(int i)
     type = e0->type;
     e = e0;
     dist = e->rad;
-    speed = FWRDVAL[type];
+    spd = FWRDVAL[type];
     if (it < 0) {
         flee = 0;
     } else {
@@ -2477,8 +2477,8 @@ void move_logic06(int i)
         probe2[0] = probe[0];
         probe2[1] = probe[1];
         probe2[2] = probe[2];
-        probe2[0] += speed * sin(e->ang);
-        probe2[2] += speed * cos(e->ang);
+        probe2[0] += spd * sin(e->ang);
+        probe2[2] += spd * cos(e->ang);
         if (move_blocked(probe2, i) == 0) {
             e->ang += 1.570796327;
             {
@@ -2509,12 +2509,12 @@ void move_logic06(int i)
 void move_logic07(int index)
 {
     Enemy* e = &enemies[index];
-    f32 speed;
+    f32 spd;
     s32 found = 0;
     f32 cand;
-    f32 probe[3];
+    f32 dest[3];
 
-    speed = FWRDVAL[e->type];
+    spd = FWRDVAL[e->type];
     if (FoundSuicideBomber(index) != 0) {
         e->algorithm = 24;
         do_ai(index);
@@ -2560,15 +2560,15 @@ void move_logic07(int index)
             cand = faceang;
         }
         cand = enemy_normalized_heading(cand);
-        probe[0] = e->objgrp.worldmat[3][0];
-        probe[1] = e->objgrp.worldmat[3][1];
-        probe[2] = e->objgrp.worldmat[3][2];
-        probe[1] += 0.1 + e->rad;
-        probe[0] += speed * sin(cand);
-        probe[2] += speed * cos(cand);
+        dest[0] = e->objgrp.worldmat[3][0];
+        dest[1] = e->objgrp.worldmat[3][1];
+        dest[2] = e->objgrp.worldmat[3][2];
+        dest[1] += 0.1 + e->rad;
+        dest[0] += spd * sin(cand);
+        dest[2] += spd * cos(cand);
         if ((fabsf_(e->ang - e->angbak) > 0.034906585044444445
              && fabsf_(cand - e->angbak) <= 0.034906585044444445)
-            || move_blocked(probe, index) == 0) {
+            || move_blocked(dest, index) == 0) {
             found = 1;
             e->stuck_count++;
         } else {
@@ -2625,11 +2625,11 @@ void move_logic08(int i)
     Enemy* e0;
     s32 it = SuicideBomberIndex;
     s32 type;
-    f32 speed;
+    f32 spd;
     s32 flee;
     s32 found = 0;
     f32 cand;
-    f32 probe[3];
+    f32 dest[3];
     /* frame space; removing either array changes the code */
     u8 unusedA[20];
     f32 d1;
@@ -2639,7 +2639,7 @@ void move_logic08(int i)
     e0 = &enemies[i];
     type = e0->type;
     e = e0;
-    speed = FWRDVAL[type];
+    spd = FWRDVAL[type];
     if (it < 0) {
         flee = 0;
     } else {
@@ -2728,18 +2728,18 @@ void move_logic08(int i)
             }
             cand = a;
         }
-        probe[0] = e->objgrp.worldmat[3][0];
-        probe[1] = e->objgrp.worldmat[3][1];
-        probe[2] = e->objgrp.worldmat[3][2];
-        probe[1] += 0.1 + e->rad;
-        probe[0] += speed * sin(cand);
-        probe[2] += speed * cos(cand);
+        dest[0] = e->objgrp.worldmat[3][0];
+        dest[1] = e->objgrp.worldmat[3][1];
+        dest[2] = e->objgrp.worldmat[3][2];
+        dest[1] += 0.1 + e->rad;
+        dest[0] += spd * sin(cand);
+        dest[2] += spd * cos(cand);
         d1 = e->ang - e->angbak;
         *(u32*)&d1 &= 0x7FFFFFFF;
         if ((d1 > 0.034906585044444445
              && ((d2 = cand - e->angbak), (*(u32*)&d2 &= 0x7FFFFFFF),
                  d2 <= 0.034906585044444445))
-            || move_blocked(probe, i) == 0) {
+            || move_blocked(dest, i) == 0) {
             found = 1;
             e->stuck_count++;
         } else {
@@ -2841,13 +2841,13 @@ static inline int logic10_attacking(int i)
 void move_logic10(int i)
 {
     Enemy* e = &enemies[i];
-    f32 speed;
-    f32 probe[3];
+    f32 spd;
+    f32 dest[3];
     f32 cand;
     f32 faceAngle;
     s32 found = 0;
 
-    speed = FWRDVAL[e->type];
+    spd = FWRDVAL[e->type];
     if (FoundSuicideBomber(i) != 0) {
         e->algorithm = 24;
         do_ai(i);
@@ -2908,17 +2908,17 @@ void move_logic10(int i)
                 cand = faceang;
             }
             cand = enemy_normalized_heading(cand);
-            probe[0] = e->objgrp.worldmat[3][0];
-            probe[1] = e->objgrp.worldmat[3][1];
-            probe[2] = e->objgrp.worldmat[3][2];
-            probe[1] += 0.1 + e->rad;
-            probe[0] += speed * sin(cand);
-            probe[2] += speed * cos(cand);
+            dest[0] = e->objgrp.worldmat[3][0];
+            dest[1] = e->objgrp.worldmat[3][1];
+            dest[2] = e->objgrp.worldmat[3][2];
+            dest[1] += 0.1 + e->rad;
+            dest[0] += spd * sin(cand);
+            dest[2] += spd * cos(cand);
             {
 
                 if ((fabsf_(e->ang - e->angbak) > 0.034906585044444445
                      && fabsf_(cand - e->angbak) <= 0.034906585044444445)
-                    || move_blocked(probe, i) == 0) {
+                    || move_blocked(dest, i) == 0) {
                     found = 1;
                     e->stuck_count++;
                 } else {
@@ -3025,17 +3025,17 @@ void move_logic10(int i)
                 cand = faceang;
             }
             cand = enemy_normalized_heading(cand);
-            probe[0] = e->objgrp.worldmat[3][0];
-            probe[1] = e->objgrp.worldmat[3][1];
-            probe[2] = e->objgrp.worldmat[3][2];
-            probe[1] += 0.1 + e->rad;
-            probe[0] += speed * sin(cand);
-            probe[2] += speed * cos(cand);
+            dest[0] = e->objgrp.worldmat[3][0];
+            dest[1] = e->objgrp.worldmat[3][1];
+            dest[2] = e->objgrp.worldmat[3][2];
+            dest[1] += 0.1 + e->rad;
+            dest[0] += spd * sin(cand);
+            dest[2] += spd * cos(cand);
             {
 
                 if ((fabsf_(e->ang - e->angbak) > 0.034906585044444445
                      && fabsf_(cand - e->angbak) <= 0.034906585044444445)
-                    || move_blocked(probe, i) == 0) {
+                    || move_blocked(dest, i) == 0) {
                     found = 1;
                     e->stuck_count++;
                 } else {
@@ -3134,16 +3134,16 @@ void move_logic10(int i)
                 cand = faceang;
             }
             cand = enemy_normalized_heading(cand);
-            probe[0] = e->objgrp.worldmat[3][0];
-            probe[1] = e->objgrp.worldmat[3][1];
-            probe[2] = e->objgrp.worldmat[3][2];
-            probe[1] += 0.1 + e->rad;
-            probe[0] += speed * sin(cand);
-            probe[2] += speed * cos(cand);
+            dest[0] = e->objgrp.worldmat[3][0];
+            dest[1] = e->objgrp.worldmat[3][1];
+            dest[2] = e->objgrp.worldmat[3][2];
+            dest[1] += 0.1 + e->rad;
+            dest[0] += spd * sin(cand);
+            dest[2] += spd * cos(cand);
             {
                 if ((fabsf_(e->ang - e->angbak) > 0.034906585044444445
                      && fabsf_(cand - e->angbak) <= 0.034906585044444445)
-                    || move_blocked(probe, i) == 0) {
+                    || move_blocked(dest, i) == 0) {
                     found = 1;
                     e->stuck_count++;
                 } else {
@@ -3436,12 +3436,12 @@ void move_logic15(int index)
         LOOKOUT* n = Lookouts;
         int i;
         int best_idx = -1;
-        f32 best_dist;
+        f32 mindist;
 
         pos[0] = e->objgrp.worldmat[3][0];
         pos[1] = e->objgrp.worldmat[3][1];
         pos[2] = e->objgrp.worldmat[3][2];
-        best_dist = 100000.0f;
+        mindist = 100000.0f;
 
         for (i = 0; i < NumLookouts; i++, n++) {
             if (n->next >= 0) {
@@ -3450,8 +3450,8 @@ void move_logic15(int index)
                 tpos[2] = n->worldmat[3][2] - pos[2];
                 d = sqrtf(tpos[0] * tpos[0] +
                                         tpos[1] * tpos[1] + tpos[2] * tpos[2]);
-                if (d < best_dist) {
-                    best_dist = d;
+                if (d < mindist) {
+                    mindist = d;
                     best_idx = i;
                 }
             }
@@ -3760,9 +3760,9 @@ void move_logic20(s32 i)
 {
     Enemy* e = &enemies[i];
     s32 found = 0;
-    f32 speed = FWRDVAL[e->type];
+    f32 spd = FWRDVAL[e->type];
     f32 cand;
-    f32 probe[3];
+    f32 dest[3];
     f32 d1;
     f32 d2;
     s32 col;
@@ -3817,18 +3817,18 @@ void move_logic20(s32 i)
             }
             cand = a;
         }
-        probe[0] = e->objgrp.worldmat[3][0];
-        probe[1] = e->objgrp.worldmat[3][1];
-        probe[2] = e->objgrp.worldmat[3][2];
-        probe[1] += 0.1 + e->rad;
-        probe[0] += speed * sin(cand);
-        probe[2] += speed * cos(cand);
+        dest[0] = e->objgrp.worldmat[3][0];
+        dest[1] = e->objgrp.worldmat[3][1];
+        dest[2] = e->objgrp.worldmat[3][2];
+        dest[1] += 0.1 + e->rad;
+        dest[0] += spd * sin(cand);
+        dest[2] += spd * cos(cand);
         d1 = e->ang - e->angbak;
         *(u32*)&d1 &= 0x7FFFFFFF;
         if ((d1 > 0.034906585044444445
              && ((d2 = cand - e->angbak), (*(u32*)&d2 &= 0x7FFFFFFF),
                  d2 <= 0.034906585044444445))
-            || move_blocked(probe, i) == 0) {
+            || move_blocked(dest, i) == 0) {
             found = 1;
             e->stuck_count++;
         } else {
@@ -5572,9 +5572,9 @@ s32 damage_enemy(Enemy* e, f32 amount, s32 player_index, s32 damage_type,
 {
     Player* player = NULL;
     f32 old_health = e->health;
-    f32 effect_pos[3];
+    f32 tpos[3];
     u8 unused1[4];
-    f32 saved_matrix[16];
+    f32 mat1[16];
 
     if (e->state == DECORATION) {
         return -1;
@@ -5613,9 +5613,9 @@ s32 damage_enemy(Enemy* e, f32 amount, s32 player_index, s32 damage_type,
                     if (play_effects != 0) {
                         AudioDeathShatter(&e->objgrp.worldmat[3][0]);
                     }
-                    CopyMat4(&e->objgrp.worldmat[0][0], saved_matrix);
+                    CopyMat4(&e->objgrp.worldmat[0][0], mat1);
                     SetEnemyObj(e, e->type, 1);
-                    CopyMat4(saved_matrix, &e->objgrp.worldmat[0][0]);
+                    CopyMat4(mat1, &e->objgrp.worldmat[0][0]);
                     UpdateObjWorldMat(&e->objgrp);
                     UpdateObjOffsets(&e->objgrp, e->coll_offset,
                                  e->attn_offset);
@@ -5662,16 +5662,16 @@ s32 damage_enemy(Enemy* e, f32 amount, s32 player_index, s32 damage_type,
     }
 
     if (player_index >= 0 && gCurLevel->plevel > 0.0f) {
-        f32 level = (f32)player->level;
-        f32 target_level = gCurLevel->plevel;
+        f32 plvl = (f32)player->level;
+        f32 dlvl = gCurLevel->plevel;
         f32 scale = 1.0f;
 
-        if (level < target_level) {
+        if (plvl < dlvl) {
             scale = (f32)(1.0 -
-                          0.01 * (target_level - level));
-        } else if (level > target_level) {
+                          0.01 * (dlvl - plvl));
+        } else if (plvl > dlvl) {
             scale = (f32)(1.0 +
-                          0.1 * (level - target_level));
+                          0.1 * (plvl - dlvl));
         }
         amount *= scale;
     }
@@ -5699,9 +5699,9 @@ s32 damage_enemy(Enemy* e, f32 amount, s32 player_index, s32 damage_type,
         e->damagedir[2] = hit_direction[2] + e->damagedir[2];
     }
 
-    effect_pos[0] = e->objgrp.attn_pos[0];
-    effect_pos[1] = e->objgrp.attn_pos[1];
-    effect_pos[2] = e->objgrp.attn_pos[2];
+    tpos[0] = e->objgrp.attn_pos[0];
+    tpos[1] = e->objgrp.attn_pos[1];
+    tpos[2] = e->objgrp.attn_pos[2];
 
     if (e->type == E_GOLEM) {
         if (NumInGamePlayers >= 3) {
@@ -5776,7 +5776,7 @@ s32 damage_enemy(Enemy* e, f32 amount, s32 player_index, s32 damage_type,
                 MBTreeSetAmbientAdd(e->objgrp.node, 999, 1);
             }
             if ((damage_type & 0x1000000) == 0 && e->type != gBossType) {
-                AddEnemyHitCol(effect_pos, &e->objgrp.worldmat[0][0],
+                AddEnemyHitCol(tpos, &e->objgrp.worldmat[0][0],
                             damage_type, 1, e->type, e->hht);
             }
         }
@@ -5788,11 +5788,11 @@ s32 damage_enemy(Enemy* e, f32 amount, s32 player_index, s32 damage_type,
     }
     if ((damage_type & 0x1000000) == 0 && e->type != gBossType) {
         if (effect_position != NULL && (f64)e->hht >= 4.0) {
-            effect_pos[0] = effect_position[0];
-            effect_pos[1] = effect_position[1];
-            effect_pos[2] = effect_position[2];
+            tpos[0] = effect_position[0];
+            tpos[1] = effect_position[1];
+            tpos[2] = effect_position[2];
         }
-        AddEnemyHitCol(effect_pos, &e->objgrp.worldmat[0][0],
+        AddEnemyHitCol(tpos, &e->objgrp.worldmat[0][0],
                     damage_type, 0, e->type, e->hht);
     }
     return 0;
@@ -5808,7 +5808,7 @@ void kill_enemy(s32 num)
     struct Item* item = 0;
     s32 carried = 0;
     char* p;
-    char buf[32];
+    char tbuf[32];
 
     if (trig_cam_active != 0) {
         return;
@@ -5820,11 +5820,11 @@ void kill_enemy(s32 num)
     } else {
         switch (e->type) {
         case E_GARGOYLE:
-            sprintf(buf, "GARG%s", LevelEnemyDesc(e->type));
-            for (p = buf; *p != 0; p++) {
+            sprintf(tbuf, "GARG%s", LevelEnemyDesc(e->type));
+            for (p = tbuf; *p != 0; p++) {
                 *p = toupper(*p);
             }
-            item = (struct Item*)PlaceItem(1, 16, buf, 0);
+            item = (struct Item*)PlaceItem(1, 16, tbuf, 0);
             break;
         }
     }
@@ -5874,7 +5874,7 @@ void kill_enemy(s32 num)
 void enemy_death_fx(Enemy* enemy)
 {
     f32 matrix[4][4];
-    f32 direction[3];
+    f32 tdir[3];
     s32 i;
     Player* player = NULL;
 
@@ -5895,11 +5895,11 @@ void enemy_death_fx(Enemy* enemy)
         matrix[3][0] = enemy->objgrp.worldmat[3][0];
         matrix[3][1] = enemy->objgrp.worldmat[3][1];
         matrix[3][2] = enemy->objgrp.worldmat[3][2];
-        direction[0] = player->pos[0] - matrix[3][0];
-        direction[1] = player->pos[1] - matrix[3][1];
-        direction[2] = player->pos[2] - matrix[3][2];
-        NormalVector(direction);
-        CreateDirMatrix(&matrix[0][0], direction, 0);
+        tdir[0] = player->pos[0] - matrix[3][0];
+        tdir[1] = player->pos[1] - matrix[3][1];
+        tdir[2] = player->pos[2] - matrix[3][2];
+        NormalVector(tdir);
+        CreateDirMatrix(&matrix[0][0], tdir, 0);
         StartEnemyDeathFX((f32 *)matrix);
     }
 }
@@ -5977,9 +5977,9 @@ s32 generate_enemy(f32* pos, s32 type, s32 level, f32* dir, s32 ai,
     s32 slot;
     s32 otype;
     s32 mask = 0;
-    s32 ndirs;
+    s32 dirnum;
     s32 d;
-    s32 start;
+    s32 jstart;
     s32 i;
     s32 r;
     f32 startv[3];
@@ -6046,10 +6046,10 @@ s32 generate_enemy(f32* pos, s32 type, s32 level, f32* dir, s32 ai,
         case 24:
         case 25:
             mask = 0xFFCE;
-            ndirs = 8;
+            dirnum = 8;
             break;
         case 18:
-            ndirs = 2;
+            dirnum = 2;
             break;
         case 0:
         case 2:
@@ -6063,14 +6063,14 @@ s32 generate_enemy(f32* pos, s32 type, s32 level, f32* dir, s32 ai,
         case 21:
         case 22:
         case 23:
-            ndirs = 8;
+            dirnum = 8;
             break;
         default:
-            ndirs = 8;
+            dirnum = 8;
             break;
         }
         if (ai == 12) {
-            ndirs = 1;
+            dirnum = 1;
         }
         startv[0] = pos[0];
         startv[1] = pos[1];
@@ -6087,8 +6087,8 @@ s32 generate_enemy(f32* pos, s32 type, s32 level, f32* dir, s32 ai,
         v[0] = dir[0] * rad;
         v[1] = 0.0f;
         v[2] = dir[2] * rad;
-        start = RandInt(ndirs);
-        d = start;
+        jstart = RandInt(dirnum);
+        d = jstart;
         do {
             if ((mask & 0xFFFF & (1 << d)) == 0) {
                 e->genang_offset = gendir(v, out, d);
@@ -6100,8 +6100,8 @@ s32 generate_enemy(f32* pos, s32 type, s32 level, f32* dir, s32 ai,
                     mask |= 1 << d;
                 }
             }
-            d = (d + 1) % ndirs;
-        } while (d != start);
+            d = (d + 1) % dirnum;
+        } while (d != jstart);
         MBTreeSetFlags(e->objgrp.node, 2, 0);
         if (e->shadow != 0) {
             MBTreeSetFlags(e->shadow, 2, 0);
@@ -6224,30 +6224,30 @@ s32 get_enemy_spew(s32 type, s32 level, s32 spew)
 s32 check_enemy_pos(f32* p1, f32* dpos, s32 ii)
 {
     Enemy* e = &enemies[ii];
-    f32 rad = e->rad;
-    f32 hht = e->hht;
-    f32 pos[3];
+    f32 erad = e->rad;
+    f32 ehheight = e->hht;
+    f32 p2[3];
     u8 _ppad[4];
     f64 half;
     void* obj;
     s32 grounded;
 
     if (dpos != NULL) {
-        pos[0] = dpos[0] + p1[0];
-        pos[1] = dpos[1] + p1[1];
-        pos[2] = dpos[2] + p1[2];
-        if (EnemyWallCollide(rad, p1, pos, 0) != 0) {
+        p2[0] = dpos[0] + p1[0];
+        p2[1] = dpos[1] + p1[1];
+        p2[2] = dpos[2] + p1[2];
+        if (EnemyWallCollide(erad, p1, p2, 0) != 0) {
             return -1;
         }
     } else {
-        pos[0] = p1[0];
-        pos[1] = p1[1];
-        pos[2] = p1[2];
+        p2[0] = p1[0];
+        p2[1] = p1[1];
+        p2[2] = p1[2];
     }
-    e->objgrp.worldmat[3][0] = pos[0];
-    e->objgrp.worldmat[3][1] = pos[1];
-    e->objgrp.worldmat[3][2] = pos[2];
-    if (FloorCollide(pos, 0, 0, 2, 0.1f, 4.0f, (-10.0f))
+    e->objgrp.worldmat[3][0] = p2[0];
+    e->objgrp.worldmat[3][1] = p2[1];
+    e->objgrp.worldmat[3][2] = p2[2];
+    if (FloorCollide(p2, 0, 0, 2, 0.1f, 4.0f, (-10.0f))
         != 0) {
         grounded = 1;
     } else {
@@ -6265,14 +6265,14 @@ s32 check_enemy_pos(f32* p1, f32* dpos, s32 ii)
         e->objgrp.worldmat[3][1] = floorY;
     }
     UpdateObjColOffset(&e->objgrp, e->coll_offset);
-    if (EnemyCollidePlayer(ii, 1, p1, pos, rad, hht) >= 0) {
+    if (EnemyCollidePlayer(ii, 1, p1, p2, erad, ehheight) >= 0) {
         return 0;
     }
-    half = 0.5 * rad;
-    if (EnemyCollideEnemy(ii, p1, pos, 0, (f32)half, hht, 0) >= 0) {
+    half = 0.5 * erad;
+    if (EnemyCollideEnemy(ii, p1, p2, 0, (f32)half, ehheight, 0) >= 0) {
         return 0;
     }
-    obj = ItemCollide(p1, pos, 0, 0, (f32)half);
+    obj = ItemCollide(p1, p2, 0, 0, (f32)half);
     if (obj != NULL && obj != e->generator) {
         if (EnemyItemCollision(-1, obj) != 0) {
             return 0;
@@ -6826,7 +6826,7 @@ void FinishEnemyLoad(s32 type)
 
 void AllocEnemy(s32 type, s32 subtype)
 {
-    char buf[64]; /* size sets the frame: 56 changes the code */
+    char tbuf[64]; /* size sets the frame: 56 changes the code */
     u8 unused[4]; /* frame space; removing it changes the code */
 
     num_etypes++;
@@ -6836,24 +6836,24 @@ void AllocEnemy(s32 type, s32 subtype)
     enemy_type[num_etypes - 1] = type;
 
     if (type == E_GOLEM || type == E_GENERAL) {
-        sprintf(buf, "monsters/%s/%s", findWorldName(type), LevelEnemyDesc(type));
+        sprintf(tbuf, "monsters/%s/%s", findWorldName(type), LevelEnemyDesc(type));
     } else if (type == E_GARGOYLE) {
-        sprintf(buf, "monsters/%s_%s", findWorldName(type), LevelEnemyDesc(type));
+        sprintf(tbuf, "monsters/%s_%s", findWorldName(type), LevelEnemyDesc(type));
     } else if (subtype == 4) {
-        sprintf(buf, "monsters/%saux", findWorldName(type));
+        sprintf(tbuf, "monsters/%saux", findWorldName(type));
     } else if (subtype > 10) {
-        sprintf(buf, "monsters/%s%d", findWorldName(type), subtype - 10);
+        sprintf(tbuf, "monsters/%s%d", findWorldName(type), subtype - 10);
     } else {
-        sprintf(buf, "monsters/%s", findWorldName(type));
+        sprintf(tbuf, "monsters/%s", findWorldName(type));
     }
 
-    enemy_model[type] = AllocModel(buf, (void**)&enemy_anim[type]);
+    enemy_model[type] = AllocModel(tbuf, (void**)&enemy_anim[type]);
     enemy_loaded[type] = -subtype;
 }
 
 void LoadEnemy(s32 type, s32 subtype)
 {
-    char buf[64]; /* as in AllocEnemy */
+    char tbuf[64]; /* as in AllocEnemy */
     u8 unused[4]; /* frame space; removing it changes the code */
 
     num_etypes++;
@@ -6863,18 +6863,18 @@ void LoadEnemy(s32 type, s32 subtype)
     enemy_type[num_etypes - 1] = type;
 
     if (type == E_GOLEM || type == E_GENERAL) {
-        sprintf(buf, "monsters/%s/%s", findWorldName(type), LevelEnemyDesc(type));
+        sprintf(tbuf, "monsters/%s/%s", findWorldName(type), LevelEnemyDesc(type));
     } else if (type == E_GARGOYLE) {
-        sprintf(buf, "monsters/%s_%s", findWorldName(type), LevelEnemyDesc(type));
+        sprintf(tbuf, "monsters/%s_%s", findWorldName(type), LevelEnemyDesc(type));
     } else if (subtype == 4) {
-        sprintf(buf, "monsters/%saux", findWorldName(type));
+        sprintf(tbuf, "monsters/%saux", findWorldName(type));
     } else if (subtype > 10) {
-        sprintf(buf, "monsters/%s%d", findWorldName(type), subtype - 10);
+        sprintf(tbuf, "monsters/%s%d", findWorldName(type), subtype - 10);
     } else {
-        sprintf(buf, "monsters/%s", findWorldName(type));
+        sprintf(tbuf, "monsters/%s", findWorldName(type));
     }
 
-    enemy_model[type] = LoadModel(buf, (void**)&enemy_anim[type], 0, -1);
+    enemy_model[type] = LoadModel(tbuf, (void**)&enemy_anim[type], 0, -1);
     enemy_loaded[type] = subtype;
     InitEnemyMissiles(type);
 }
@@ -6965,31 +6965,31 @@ int find_next_milestone(int current, f32 range)
     /* The milestone ahead of `milestone` (behind its z axis): of those whose
      * bearing is within `tolerance` of that direction, the nearest, or the
      * second nearest if its height difference is smaller. Itself if none. */
-    f32 bestDist;
+    f32 mindist1;
     f32 base;
-    f32 secondDist;
-    f32 bestDy;
-    f32 secondDy;
+    f32 mindist2;
+    f32 dy1;
+    f32 dy2;
     f32 temp[3];
-    f32 pos[3];
+    f32 cpos[3];
     MILESTONE* m;
     int i;
     int best;
     int second;
 
-    bestDist = 100000.0f;
+    mindist1 = 100000.0f;
     best = -1;
-    secondDist = bestDist;
-    bestDy = bestDist;
+    mindist2 = mindist1;
+    dy1 = mindist1;
     second = -1;
-    secondDy = bestDist;
+    dy2 = mindist1;
     if (current < 0) {
         return current;
     }
 
-    pos[0] = Milestones[current].objgrp.worldmat[3][0];
-    pos[1] = Milestones[current].objgrp.worldmat[3][1];
-    pos[2] = Milestones[current].objgrp.worldmat[3][2];
+    cpos[0] = Milestones[current].objgrp.worldmat[3][0];
+    cpos[1] = Milestones[current].objgrp.worldmat[3][1];
+    cpos[2] = Milestones[current].objgrp.worldmat[3][2];
     temp[2] = Milestones[current].objgrp.worldmat[2][2];
     temp[1] = Milestones[current].objgrp.worldmat[2][1];
     temp[0] = Milestones[current].objgrp.worldmat[2][0];
@@ -7003,28 +7003,28 @@ int find_next_milestone(int current, f32 range)
         if (i == current) {
             continue;
         }
-        d = get_yaw(&m->objgrp.worldmat[3][0], pos) - base;
+        d = get_yaw(&m->objgrp.worldmat[3][0], cpos) - base;
         if (fabsf_(enemy_normalized_heading(d)) <= range) {
-            temp[0] = m->objgrp.worldmat[3][0] - pos[0];
-            temp[1] = m->objgrp.worldmat[3][1] - pos[1];
-            temp[2] = m->objgrp.worldmat[3][2] - pos[2];
+            temp[0] = m->objgrp.worldmat[3][0] - cpos[0];
+            temp[1] = m->objgrp.worldmat[3][1] - cpos[1];
+            temp[2] = m->objgrp.worldmat[3][2] - cpos[2];
             if ((dist = sqrtf(temp[2] * temp[2] +
-                    (temp[0] * temp[0] + temp[1] * temp[1]))) < bestDist) {
-                secondDist = bestDist;
+                    (temp[0] * temp[0] + temp[1] * temp[1]))) < mindist1) {
+                mindist2 = mindist1;
                 second = best;
-                secondDy = bestDy;
-                bestDist = dist;
+                dy2 = dy1;
+                mindist1 = dist;
                 best = i;
-                bestDy = fabsf_(temp[1]);
-            } else if (dist < secondDist) {
-                secondDist = dist;
+                dy1 = fabsf_(temp[1]);
+            } else if (dist < mindist2) {
+                mindist2 = dist;
                 second = i;
-                secondDy = fabsf_(temp[1]);
+                dy2 = fabsf_(temp[1]);
             }
         }
     }
 
-    if (bestDy > secondDy) {
+    if (dy1 > dy2) {
         best = second;
     }
     if (best < 0) {
