@@ -424,6 +424,9 @@ static inline void subVec(f32 *r, f32 *a, f32 *b) {
     r[2] = a[2] - b[2];
 }
 
+/* Same computation as Xbox BTRICOL.OBJ static PointLineDist (PDB: float(float
+ * *pt, float *Lpt, float *Ldir, float Llen, float *col), locals dist and
+ * float[4] tvec), which has no GC symbol, so it was inlined. */
 static inline void closestOnSegV(f32 *p, f32 *d, f32 *q, f32 max, f32 *out, f32 *res) {
     f32 tmp[3];
     f32 vx, vy, vz;
@@ -456,39 +459,6 @@ static inline void closestOnSegV(f32 *p, f32 *d, f32 *q, f32 max, f32 *out, f32 
     *res = e[0] * e[0] + e[1] * e[1] + e[2] * e[2];
 }
 
-#define CLOSEST_ON_SEG(res, p, d, q, max, outp)                 \
-    {                                                           \
-        f32 tmp_[3];                                            \
-        f32 v_[3];                                              \
-        f32 e_[3];                                              \
-        f32 t_;                                                 \
-        f32 *o_ = (outp);                                       \
-        if (o_ == NULL) {                                       \
-            o_ = tmp_;                                          \
-        }                                                       \
-        v_[0] = (q)[0] - (p)[0];                                \
-        v_[1] = (q)[1] - (p)[1];                                \
-        v_[2] = (q)[2] - (p)[2];                                \
-        t_ = v_[0] * (d)[0] + v_[1] * (d)[1] + v_[2] * (d)[2];  \
-        if (t_ < 0.0f) {                                        \
-            o_[0] = (p)[0];                                     \
-            o_[1] = (p)[1];                                     \
-            o_[2] = (p)[2];                                     \
-        } else if (t_ >= (max)) {                               \
-            o_[0] = (d)[0] * (max) + (p)[0];                    \
-            o_[1] = (d)[1] * (max) + (p)[1];                    \
-            o_[2] = (d)[2] * (max) + (p)[2];                    \
-        } else {                                                \
-            o_[0] = (d)[0] * t_ + (p)[0];                       \
-            o_[1] = (d)[1] * t_ + (p)[1];                       \
-            o_[2] = (d)[2] * t_ + (p)[2];                       \
-        }                                                       \
-        e_[0] = o_[0] - (q)[0];                                 \
-        e_[1] = o_[1] - (q)[1];                                 \
-        e_[2] = o_[2] - (q)[2];                                 \
-        res = e_[0] * e_[0] + e_[1] * e_[1] + e_[2] * e_[2];    \
-    }
-
 /* Xbox BTRICOL.OBJ static LineLineDist (PDB): float(float *L1pt, float
  * *L1dir, float L1len, float *L1isect, float *L2pt, float *L2dir, float
  * L2len); the only caller passes these 7. pad0..pad6 are not original
@@ -499,7 +469,10 @@ static inline void closestOnSegV(f32 *p, f32 *d, f32 *q, f32 max, f32 *out, f32 
  * Near miss with 7 parameters: Xbox Det3Vectors as an inline for the two
  * m0..m5 determinants, a dot-product inline with a result local for t and
  * for this function's e.e, and n/h kept: frame 408 and identical code except
- * the first two closestOnSegV copies sit 4 bytes high. */
+ * the first two closestOnSegV copies sit 4 bytes high.
+ * Also tried without the pads: closestOnSegV as an f32-returning inline whose
+ * result goes through a dist local (Xbox PointLineDist's shape) gives frame
+ * 408 too, but every local slot moves 4-28 bytes. */
 f32 LineLineDist(f32 *L1pt, f32 *L1dir, f32 L1len, f32 *L1isect, f32 *L2pt, f32 *L2dir, f32 L2len,
                  int pad0, int pad1, int pad2, f32 pad3, f32 pad4, f32 pad5, f32 pad6) {
     f32 w[3];
