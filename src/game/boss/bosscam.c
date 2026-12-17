@@ -500,7 +500,7 @@ static inline void CamTurn(f32 yaw, f32 dist, f32 pitch) {
 }
 
 void BossCamBossCalc(void) {
-    u8 unused0[16];
+    f32 flip[4]; /* look reversed */
     f32 yaw;
     u8 unused[8];
     f32 pitch;
@@ -615,7 +615,6 @@ void BossCamBossCalc(void) {
     if (t == 0.0) {
         yaw = gGameCamera[0xEC / 4];
     } else {
-        f32 fz;
         f32 dot;
         f32 score;
 
@@ -635,23 +634,23 @@ void BossCamBossCalc(void) {
                 score = dot = -1.0f;
             }
             if (!(gBossCamParams->flags & 2)) {
-                f32 fx = -1.0 * look[0];
-                f32 fy = -1.0 * look[1];
                 f32 fdot;
                 f32 fscore;
 
-                fz = -1.0 * look[2];
-                fdot = fx * mtx[0x20 / 4] + fz * mtx[0x28 / 4];
+                flip[0] = -1.0 * look[0];
+                flip[1] = -1.0 * look[1];
+                flip[2] = -1.0 * look[2];
+                fdot = flip[0] * mtx[0x20 / 4] + flip[2] * mtx[0x28 / 4];
                 if (fdot >= gBossCamParams->cosmaxyaw) {
-                    fscore = dir[0] * fx + dir[2] * fz;
+                    fscore = dir[0] * flip[0] + dir[2] * flip[2];
                 } else {
                     fscore = -1.0f;
                 }
                 if (fscore > score) {
-                    look[0] = fx;
+                    look[0] = flip[0];
                     dot = fdot;
-                    look[1] = fy;
-                    look[2] = fz;
+                    look[1] = flip[1];
+                    look[2] = flip[2];
                 }
             }
         } else {

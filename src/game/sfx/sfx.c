@@ -1071,8 +1071,8 @@ s32 StartBagFX(f32 *origin, struct Item *item, f32 scale) {
     f32 spd = 50.0f;
     f32 tm = 1.0f;
     s32 idx;
-    f32 unused[2];
-    f32 pos[3];
+    f32 unused[1];
+    f32 pos[4];
     BagFxVec rot;
 
     if (scale <= 0.0) {
@@ -2108,7 +2108,8 @@ static inline void ScaleFX_Suicide2(SuicideFxPool* data, s32 idx, f32 scale, f32
 
 static inline s32 StartFXSub_ExpRing(f32* pos)
 {
-    return StartFXSub(28, pos, (0, 0), 0x800, 0.0f);
+    s32 idx = StartFXSub(28, pos, (0, 0), 0x800, 0.0f);
+    return idx;
 }
 
 static inline s32 StartFXSub_Suicide(SuicideFxPool* data, f32* pos)
@@ -2155,8 +2156,6 @@ s32 SuicideExplosion(f32* pos, f32 dmg)
     s32 ret;
     u8* ha;
     u8* poolBytes;
-    SuicideFxHeader* sub;
-    SuicideFxHeader* unusedHeader;
     s32 ro;
 
     if (gCurWorldIdx == 11 || gCurWorldIdx == 7) {

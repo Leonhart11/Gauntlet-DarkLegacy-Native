@@ -1694,6 +1694,17 @@ int EnemyCollidePlayer(int index, int b, f32* oldc, f32* newc, f32 rad, f32 hht)
 /* One-step heading wrap shared by the enemy movement calculations. The
  * input and returned heading are floats; the conditional arithmetic uses
  * double constants, with one final float rounding at the join. */
+/* Heading wrap to (-pi, pi] on an f64 value; its parameter takes
+ * move_logic18's frame slot. GUESS: no Xbox counterpart (likely inlined). */
+static inline f64 enemy_wrap_heading(f64 av)
+{
+    if (av > 3.141592654) {
+        av -= 6.283185308;
+    } else if (av <= (-3.141592654)) {
+        av = 6.283185308 + av;
+    }
+    return av;
+}
 static inline f32 enemy_normalized_heading(f32 a)
 {
     return a > 3.141592654 ? a - 6.283185308 :
@@ -3555,7 +3566,6 @@ void move_logic18(s32 index)
     Enemy* e = &gEnemies[index];
     f32 leapspeed = 0.0f;
     s32 dend = e->dead_end;
-    s16 sVar1;
     f32 a;
 
     if (dend > 0) {
@@ -3615,15 +3625,7 @@ void move_logic18(s32 index)
             e->dead_end = 0;
         }
         e->ang = e->ang + leapspeed;
-        {
-            f64 av = e->ang;
-            if (av > 3.141592654) {
-                av -= 6.283185308;
-            } else if (av <= (-3.141592654)) {
-                av = 6.283185308 + av;
-            }
-            e->ang = av;
-        }
+        e->ang = enemy_wrap_heading(e->ang);
     }
     if (e->dead_end <= 0
         || fabsf_(e->ang - e->anghit) >= 0.10471975513333334) {

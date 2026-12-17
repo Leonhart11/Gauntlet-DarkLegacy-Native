@@ -419,8 +419,7 @@ static void SpewIcons(f32 *p, f32 *pos, f32 t);
 
 void BossSpewCoins(f32 *p, f32 *pos, f32 t) {
     s32 snd;
-    s32 a;
-    f32 v[3];
+    f32 v[4];
     s32 m;
     s32 q;
     s32 j;

@@ -261,20 +261,18 @@ static inline f32 fmodTrunc(f32 y, f32 x) {
     return x - y * __cvt_sll_flt(n);
 }
 
-/* needs #pragma opt_lifetimes off: without it PlyrSfxDoDamage gives `end`, reused as the counter of case 10's e->delay loop, f26 instead of f30, reshuffling f26-f31 there; no pragma-free source found */
+/* needs #pragma opt_lifetimes off: without it PlyrSfxDoDamage gives `end` (frames[1]), reused as the counter of case 10's e->delay loop, f26 instead of f30, reshuffling f26-f31 there; no pragma-free source found */
 #pragma opt_lifetimes off
 void PlyrSfxDoDamage(Player *obj, s32 idx, f32 t0, f32 t1, Player *other, f32 *offset) {
     PlyrDamage *e;
-    f32 start;
-    f32 end;
     f32 v[3];
-    u8 pad[8];
+    f32 frames[2]; /* start and end frame */
 
     if (idx >= 0) {
         e = &PSFX_HDR(obj->index)->damage[idx];
-        start = e->startframe;
-        end = e->endframe;
-        if (t1 >= e->startframe && (end < 0.0f || t0 < end)) {
+        frames[0] = e->startframe;
+        frames[1] = e->endframe;
+        if (t1 >= e->startframe && (frames[1] < 0.0f || t0 < frames[1])) {
             if (e->flags & 0x2000) {
                 flashAmbient(obj, other, -0.8f);
             } else if (e->flags & 0x20) {
@@ -283,16 +281,16 @@ void PlyrSfxDoDamage(Player *obj, s32 idx, f32 t0, f32 t1, Player *other, f32 *o
                 flashAmbient(obj, other, -0.4f);
             }
         }
-        if (end < 0.0f) {
-            end = start;
+        if (frames[1] < 0.0f) {
+            frames[1] = frames[0];
         } else {
-            end += 1.0f;
+            frames[1] += 1.0f;
         }
         if (t0 < 1.0f && t1 >= 1.0f && e->helpidx >= 0) {
             msgPost(e->helpidx, obj->index, obj->col_pos);
         }
         if (e->flags & 0x400) {
-            if (t1 >= start && t1 < end) {
+            if (t1 >= frames[0] && t1 < frames[1]) {
                 if (obj->weaphold_node != NULL) {
                     MBTreeSetFlags(obj->weaphold_node, 2, 0);
                 }
@@ -303,9 +301,9 @@ void PlyrSfxDoDamage(Player *obj, s32 idx, f32 t0, f32 t1, Player *other, f32 *o
             }
         }
         if (e->flags & 0x80) {
-            end = start;
+            frames[1] = frames[0];
         }
-        if (t1 >= start && t0 < end) {
+        if (t1 >= frames[0] && t0 < frames[1]) {
             if (0.0f != e->amount) {
                 obj->power_target -= obj->powsub;
                 obj->powsub = 0.0f;
@@ -327,13 +325,13 @@ void PlyrSfxDoDamage(Player *obj, s32 idx, f32 t0, f32 t1, Player *other, f32 *o
                 s32 count = 0;
                 if (t1 != t0) {
                     u32 mask = obj->atts_damagetype & 0xFFB7FFFF;
-                    if (start == end) {
+                    if (frames[0] == frames[1]) {
                         if (0.0 == e->delay) {
                             YawVec3(&obj->mat[8], v, e->angle);
                             count = PlayerStartMissile(obj, v, mask, 0, -1.0f, 2.0f);
                         } else {
-                            for (end = 0.0f; end < 1.0; end += 1.0 / e->delay) {
-                                YawVec3(&obj->mat[8], v, e->angle * end);
+                            for (frames[1] = 0.0f; frames[1] < 1.0; frames[1] += 1.0 / e->delay) {
+                                YawVec3(&obj->mat[8], v, e->angle * frames[1]);
                                 v[0] *= 0.3;
                                 v[1] *= 1.5;
                                 v[2] *= 0.3;
@@ -342,7 +340,7 @@ void PlyrSfxDoDamage(Player *obj, s32 idx, f32 t0, f32 t1, Player *other, f32 *o
                         }
                     } else {
                         if (e->delay > 0.0) {
-                            if ((s32)fmodTrunc(e->delay, t1 - start) != 0) {
+                            if ((s32)fmodTrunc(e->delay, t1 - frames[0]) != 0) {
                                 break;
                             }
                         }
@@ -350,8 +348,8 @@ void PlyrSfxDoDamage(Player *obj, s32 idx, f32 t0, f32 t1, Player *other, f32 *o
                             f32 angle = e->angle;
                             if (e->flags & 0x300) {
                                 f32 scale;
-                                if (end > start) {
-                                    scale = (t1 - start) / (end - start);
+                                if (frames[1] > frames[0]) {
+                                    scale = (t1 - frames[0]) / (frames[1] - frames[0]);
                                 } else {
                                     scale = 1.0f;
                                 }
@@ -384,7 +382,7 @@ void PlyrSfxDoDamage(Player *obj, s32 idx, f32 t0, f32 t1, Player *other, f32 *o
                                 }
                             }
                         }
-                        if (t1 > 1.0f + start) {
+                        if (t1 > 1.0f + frames[0]) {
                             count = 0;
                         }
                     }
@@ -415,11 +413,27 @@ static inline void vecSetScaled(f32 *v, f32 x, f32 y, f32 z, f32 s) {
     v[2] = z * s;
 }
 
+/* Xbox PSFX.OBJ has a static CalcPlayerSfxVel (0x72 bytes); GUESS that this
+ * floor-slope velocity is its body. Its speed parameter takes a frame slot. */
+static inline void CalcPlayerSfxVel(Player *obj, f32 *vel, f32 speed) {
+    f32 y = obj->floorslope;
+
+    if (obj->floor_surf & 8) {
+        if (y > 0.707) {
+            y = 0.707f;
+        }
+        if (y > 0.0f && y < 0.5) {
+            y = 0.5f;
+        }
+    }
+    vecSetScaled(vel, obj->mat[8], y, obj->mat[10], speed);
+}
+
 s32 PlyrSfxDoDamageSub(Player *obj, PlyrDamage *e, s32 flag, f32 *offset) {
     f32 pos[4];
     f32 vel[3];
     f32 rot[3];
-    u8 pad[0x10];
+    u8 pad[12];
     s32 index;
     s32 handle;
     PlyrSfx *anim;
@@ -529,17 +543,7 @@ s32 PlyrSfxDoDamageSub(Player *obj, PlyrDamage *e, s32 flag, f32 *offset) {
                         vel[1] = obj->mat[9];
                         vel[2] = obj->mat[10];
                     } else {
-                        f32 y = obj->floorslope;
-
-                        if (obj->floor_surf & 8) {
-                            if (y > 0.707) {
-                                y = 0.707f;
-                            }
-                            if (y > 0.0f && y < 0.5) {
-                                y = 0.5f;
-                            }
-                        }
-                        vecSetScaled(vel, obj->mat[8], y, obj->mat[10], speed);
+                        CalcPlayerSfxVel(obj, vel, speed);
                     }
                     if (e->type == 2) {
                         if (0.0f != e->angle) {

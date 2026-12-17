@@ -588,12 +588,31 @@ s32 LineCylinderCollide(f32 *pos, f32 radius, f32 height, f32 *a, f32 *b, f32 *o
 }
 
 
+/* Inlined copies of safe_inv and CalcTargetDir (defined below); the copy's
+ * locals take EnemyStartMissile's frame space. */
+static inline f32 safe_invCopy(f32 len) {
+    f32 inv;
+
+    inv = (len > 0.001) ? 1.0 / len : 1.0;
+    return inv;
+}
+
+static inline void CalcTargetDirCopy(f32 *v, f32 a, f32 b, f32 c, f32 d) {
+    f32 len;
+    f32 scale;
+
+    len = fqdist(v[0], v[2]);
+    scale = safe_invCopy(len);
+    v[0] *= scale;
+    v[2] *= scale;
+    v[1] = b * (0.5 * c * (len * b) + (v[1] + d) * (a * scale));
+}
+
 s32 EnemyStartMissile(Enemy *obj, f32 *target, f32 *pos, s32 kind) {
     f32 dir[3];
     f32 start[3];
     f32 end[3];
     f32 unit[3];
-    f32 tmp[3];
     MissileInfo *def = &EnemyMissileInfo[obj->type][kind];
     void *handle = EnemyMissileTree[obj->type][kind];
     s32 shot;
@@ -616,20 +635,15 @@ s32 EnemyStartMissile(Enemy *obj, f32 *target, f32 *pos, s32 kind) {
     if (kind == 2) {
         NormalVector(dir);
     } else {
-        f32 gravity;
-        f32 drop = (kind == 1) ? -5.5f : -3.5f;
-        f32 dist;
-        f32 rdist;
-        f32 time;
+        f32 drop;
 
+        if (kind == 1) {
+            drop = -5.5f;
+        } else {
+            drop = -3.5f;
+        }
         drop += gCurLevel->ene_macc * (-2.5 + Random(5.0f));
-        gravity = def->weight;
-        dist = fqdist(dir[0], dir[2]);
-        rdist = (dist > 0.001) ? 1.0 / dist : 1.0;
-        time = dist * inv;
-        dir[0] *= rdist;
-        dir[2] *= rdist;
-        dir[1] = inv * (0.5 * gravity * time + (dir[1] + drop) * (speed * rdist));
+        CalcTargetDirCopy(dir, speed, inv, def->weight, drop);
     }
     if (dir[1] < 0.0) {
         dir[1] = 0.0f;
