@@ -88,7 +88,7 @@ Two habits save a lot of time:
 |---|---|
 | `src/game/` | The game itself, one file per original source file, grouped by subsystem (see section 6) |
 | `src/dolphin/`, `src/MSL/`, `src/Runtime*`, `src/TRK_MINNOW_DOLPHIN/`, `src/zlib/` | Nintendo SDK, C library, C++ runtime, debugger stub, zlib |
-| `include/game/` | Headers for the game, one per source file (see section 4) |
+| `include/game/` | Headers for the game, one per source file in subdirectories (see section 4), plus a few shared record headers at the top level (`atree.h`, `gamemode.h`, `worlddata.h`, ...) |
 | `config/GUNE5D/symbols.txt` | Every symbol's name, address, size and type. The source of truth for names |
 | `config/GUNE5D/splits.txt` | Which address ranges belong to which source file |
 | `config/GUNE5D/config.yml` | Build tool settings, including assets extracted from the DOL and the `force_active` list |
@@ -162,11 +162,11 @@ The table summarises the issues; each is described in detail below.
 
 | # | Issue | How much | Fix effort |
 |---|---|---|---|
-| R1 | Declarations pasted into `.c` files | 4987 `extern` lines and 2980 bare prototypes (376 `extern` lines left) | Large (section 4) |
-| R2 | Partial "view" structs | 176 types named `*View*`, 411 address-suffixed identifiers | Large |
-| R3 | Inline helpers with address names | 243 `fn_XXXXXXXX_…` names | Medium |
-| R4 | Raw byte-offset access | 151 casts like `*(s32 *)((u8 *)p + 0x40)`, 147 `M2C_FIELD` macros | Medium |
-| R5 | Leftover unknown names | 210 unknown field uses, 66 data labels | Small, open-ended |
+| R1 | Declarations pasted into `.c` files | 4987 `extern` lines and 2980 bare prototypes (313 `extern` lines left) | Large (section 4) |
+| R2 | Partial "view" structs | 176 types named `*View*`, 411 address-suffixed identifiers (done) | Large |
+| R3 | Inline helpers with address names | 243 `fn_XXXXXXXX_…` names (done) | Medium |
+| R4 | Raw byte-offset access | 151 casts like `*(s32 *)((u8 *)p + 0x40)`, 147 `M2C_FIELD` macros (done) | Medium |
+| R5 | Leftover unknown names | 210 unknown field uses, 66 data labels (31 labels left) | Small, open-ended |
 | R6 | Decompilation-history comments and banners | 528 process notes, 976 `/* ===== auto/… ===== */` banners (both now removed) | Small |
 | R7 | Macro aliases and dead macros | 31 `#define` name aliases, `#define ASM asm` in 14 files (done) | Small |
 | R8 | Padding arrays | 1119 `pad` arrays in structs and locals | Medium (overlaps F3) |
@@ -183,7 +183,7 @@ The table summarises the issues; each is described in detail below.
   other files that declared it differently; they keep calling it the old way. Readers have to scroll past
   hundreds of declarations to reach the code, and cannot jump to a single authoritative declaration.
 - **Fix:** section 4.
-- **Status:** the module headers exist. Of the 376 `extern` lines left, most name SDK or standard library
+- **Status:** the module headers exist. Of the 313 `extern` lines left, most name SDK or standard library
   functions. Those that name another game file, or one of the file's own globals, have a comment saying
   why.
 
@@ -227,7 +227,7 @@ The table summarises the issues; each is described in detail below.
   hides the code from searches for a field, and silently breaks if a struct ever changes.
 - **Fix:** give the pointer its real type and use the field. This rarely changes code generation, but
   check: a different pointer type can change aliasing assumptions.
-- **Status:** done. 9 raw dereferences and no `M2C_*` uses are left, each with a comment saying why:
+- **Status:** done. 8 raw dereferences and no `M2C_*` uses are left, each with a comment saying why:
   either the typed form changes the code or the type is not known yet. Along the way `Player` got its
   real animation-tree, `OBJGRP`, skin-effect and scene-node fields, and several private partial copies
   of shared structs were removed. Old comments claiming a typed pointer "changes codegen" were often
@@ -242,6 +242,11 @@ The table summarises the issues; each is described in detail below.
 - **Why it matters:** each one is a small gap in understanding. But a wrong name is worse than an honest
   unknown, so this is the place to stop when the evidence runs out.
 - **Fix:** name what the evidence supports; leave the rest.
+- **Status:** decompiler temporaries (`temp_rN`, `var_rN`, `spXX`) are all named, and the PS2 register
+  block in `pb_objregs.cpp` took its field names from the Xbox `OBJECTINFO` struct. Parameters called
+  `argN` went from about 6800 uses to 17, and names with an address suffix are gone. 31 `lbl_` labels are
+  still referenced from code; they are only zeroed or written and have no Xbox counterpart. The
+  remaining field unknowns belong to GameCube- or PS2-only structures and keep `unkXX` names.
 
 ### R6. Decompilation-history comments and banners
 
@@ -266,9 +271,9 @@ The table summarises the issues; each is described in detail below.
   `va_*` defines in `crt/vsprintf.c` map to compiler built-ins and are legitimate.
 - **Why it matters:** an alias means a reader sees one name and the debugger another; searches miss it.
 - **Fix:** replace each alias's uses with the real name and delete the define.
-- **Status:** done. Seven defines stay on purpose: three in `pb_window.c` that map C names to mangled
-  C++ symbols, two in `sfx.c` that point at still-unnamed `lbl_` data, and `#define __abs abs`, which
-  is the fallback for compilers other than MWCC rather than an alias.
+- **Status:** done. Five defines stay on purpose: three in `pb_window.c` that map C names to mangled
+  C++ symbols, and `#define __abs abs` in `enemy.c` and `g3dpad.c`, which is the fallback for compilers
+  other than MWCC rather than an alias.
 
 ### R8. Padding arrays
 
@@ -309,8 +314,10 @@ include/game/
   mb/ pb/ ps2/ sys/ ui/ sfx/ sound/ shop/ boss/ enemy/ g3d/ movie/ crt/
 ```
 
-Existing headers in `include/game/` (for example `player.h`, `critter.h`, `camera.h`) move into the
-matching subdirectory. A short forwarding header can stay at the old path during the transition.
+Headers that used to sit directly in `include/game/` (for example `player.h`, `critter.h`, `camera.h`)
+have moved into the matching subdirectory, and the forwarding headers left at the old paths are gone.
+What stays at the top level are record types shared by several modules (`atree.h`, `gamemode.h`,
+`leveldata.h`, `worlddata.h`, ...).
 
 ### 4.3 What goes in a module header
 
@@ -381,14 +388,14 @@ on the original team might actually have written, with the compiler settings the
 
 | # | Issue | How much |
 |---|---|---|
-| F1 | Compiler pragmas inside game files | 1722 directive lines (plus 2107 `push`/`pop`); now 123 settings, all explained |
+| F1 | Compiler pragmas inside game files | 1722 directive lines (plus 2107 `push`/`pop`); now 109 settings, all explained |
 | F2 | Per-file compiler flag lists in `configure.py` | 23 different flag expressions for 106 game files |
-| F3 | Stack-padding locals | about 300 |
-| F4 | `volatile` | 275 uses in game code, 76 inside function bodies, 37 casts |
-| F5 | Code shaped for the compiler | for example 28 `(void)` discards, 11 `do { } while (0)` blocks |
-| F6 | `GUESS` items | 17 lines in 13 files |
+| F3 | Stack-padding locals | about 300; about 106 removed so far |
+| F4 | `volatile` | 275 uses in game code, 76 inside function bodies, 37 casts (97 uses left) |
+| F5 | Code shaped for the compiler | for example 28 `(void)` discards, 11 `do { } while (0)` blocks (34 discards left, all explained) |
+| F6 | `GUESS` items | 17 lines in 13 files at the start; 75 lines in 41 files now |
 | F7 | Unknown file names and boundaries | done: `src/auto/` resolved (one merged, one is `game/stats.c`) |
-| F8 | The `ExceptionPPC` padding bytes | 1 build option |
+| F8 | The `ExceptionPPC` padding bytes | 1 build option (settled) |
 
 ### F1. Compiler pragmas
 
@@ -414,7 +421,8 @@ on the original team might actually have written, with the compiler settings the
   3. **Rework the rest.** For a pragma that only one function needs, try to find source for that
      function that matches without it: a different loop shape, declaration order, temporaries,
      expression order. Where no version without it is found, keep it with a comment that says so.
-- **Status:** all three passes are done. Pragma lines went from 3829 to 257. Each of the 123 settings
+- **Status:** all three passes are done. Pragma lines went from 3829 to 257, and to 243 after the F3
+  work removed seven more. Each of the 109 settings
   left has a comment saying which function changes without it and how. Most are `optimize_for_size`,
   which decides whether a function saves registers with `stmw` or with separate stores, something
   source code cannot control. When checking an object by hand, ignore the `.line`/`.debug` sections
@@ -443,6 +451,14 @@ on the original team might actually have written, with the compiler settings the
 - **Fix:** look for what the original locals were. Inlined helpers are the usual cause: when MWCC
   inlines a function, it keeps stack space for the inlined function's locals. Restoring the helper as a
   real inline function often removes the pad and recovers original structure at the same time.
+- **Status:** about 106 padding locals removed and many more shrunk, plus 7 pragmas. Most pads turned
+  out to be one of a few things: a group of scalars the original wrote as an array (`dx, dy, dz` as
+  `d[3]`; MWCC keeps an array's stack slot even when its elements live in registers), the fourth
+  element of a PS2 four-float vector (`f32 v[4]`), the locals of an inlined Xbox helper that has no
+  GameCube symbol (`sinfyb`, `DynGridX`, `MBNewPolyNode`), or a parameter the callers pass but the
+  definition had dropped. The compiler's unused-variable warning still reports 300 unused locals
+  (pads and real unused variables), most in `enemy.c` and `camera.c`. A local still named `pad`,
+  `unused`, `dummy` or `scratch` holds frame space that was tested and found necessary.
 
 ### F4. `volatile`
 
@@ -458,6 +474,10 @@ on the original team might actually have written, with the compiler settings the
   state, frame-sync flags). For the rest, find the source form that produces the same load or store
   without it (often a different variable lifetime, or a value read through a global instead of a
   local copy).
+- **Status:** `volatile` inside functions went from 101 to 68, with 97 uses in game code
+  overall. Those kept are hardware registers, interrupt- or thread-shared state, and the result local
+  of the inlined Newton square root (the C library's own idiom); each other one changes the code
+  without it and says so. File-scope declarations are not reviewed yet.
 
 ### F5. Code shaped for the compiler
 
@@ -468,18 +488,22 @@ on the original team might actually have written, with the compiler settings the
   number of subtler cases that only reading finds.
 - **Why it matters:** same as F3 and F4: they stand in for original code we have not recovered.
 - **Fix:** case by case, usually together with F1, F3 and F4 in the same function.
+- **Status:** 34 `(void)` statements are left, each with a comment on what changes without it. The
+  `do { } while (0)` blocks left are all macro bodies. Other cases still need reading.
 
 ### F6. `GUESS` items
 
-- **What:** 17 places marked `GUESS`: unreferenced buffers with guessed sizes (`dcs.c`, `dcsdrv.c`,
-  `soundmgr.c`, `memcard.c`), unreferenced helpers kept only because their string literals must stay
-  (`ml_error.c`), a hypothetical helper in `bosscam.c`, guessed object placement (`controls.c`,
-  `pb_frame.c`, `pb_global.c`, `pb_objects.c`, `pb_window.c`, `lights.c`) and guessed names
-  (`staticdata.c`).
+- **What:** places marked `GUESS`. There were 17 at the start; checking every comment against the
+  evidence (AGENTS.md C1) turned each statement that could not be proved into a `GUESS`, so there are
+  now 75 in 41 files (`critter.c` 10, `dcsdrv.c` 5, `dynobjgrid.c` 5). They cover unreferenced buffers
+  with guessed sizes, unreferenced helpers kept for their string literals, guessed object placement and
+  names, and parameters callers pass but nothing reads.
 - **Why it matters:** each is an honest admission that the bytes match but the source is a
-  reconstruction. The Xbox symbols can settle several (they list which functions and globals each
+  reconstruction. The Xbox symbols can settle some (they list which functions and globals each
   original file had, and in what order).
 - **Fix:** check each against the Xbox module lists; resolve or keep the marker.
+- **Status:** the `ml_error.c` and `pb_objects.c` helpers now carry their Xbox names (their bodies are
+  still guesses). The rest are questions the Xbox lists do not answer.
 
 ### F7. File names and boundaries
 
@@ -494,8 +518,8 @@ on the original team might actually have written, with the compiler settings the
 ### F8. The `ExceptionPPC` padding bytes
 
 Two bytes of the C++ runtime's exception table come from a build option, because no compiler version
-produces them from source. Building that file with the original compiler on real Windows, or finding
-the exact SDK build that shipped, may explain them. Low priority.
+produces them from source. They are uninitialised compiler padding inside a catch block, not a linker
+fill, so source cannot express them. Settled: the build option stays.
 
 ---
 
@@ -709,15 +733,18 @@ and tool leftovers in `audio/`.
 
 ## 7. Suggested order of work
 
+Done so far: the history cleanups (R6, R7), module headers (section 4), views and offsets (R2, R4),
+address-named helpers (R3), the pragma passes (F1), file names (F7), the `ExceptionPPC` question (F8)
+and a check of every comment. What is left, roughly in order:
+
 1. **Set up CI** so every change is checked against the hash. The build needs the original `main.dol`,
    which must never be public, so CI has to get it from a private source.
-2. **Cleanups that cannot break anything:** remove history banners and dead macros (R6, R7), then the
-   first, mechanical pragma pass (F1 step 1). Done.
-3. **Module headers** (section 4), leaf modules first. This is the largest and most valuable change.
-   Done, except for leftover `extern` lines (section 3, R1).
-4. **Views and offsets** (R2, R4), module by module, right after that module has its header.
-5. **Faithfulness** (F1 steps 2 and 3, F2 to F5), function by function.
-6. **Names** (R3, R5, F6, F7) whenever evidence turns up.
+2. **The remaining padding locals** (F3), together with the pragmas whose functions also have a pad.
+3. **Per-file compiler flags** (F2).
+4. **Leftover declarations** (R1: standard-library `extern`s into proper headers, a header for
+   `g3dMath3D.cpp`) and the last unknown names (R5).
+5. **The rest of faithfulness** (F4 file-scope `volatile`, F5 by reading) and `GUESS` items (F6)
+   whenever evidence turns up.
 
 Each step is independent enough to be done by different people at the same time, as long as two
 people are not editing the same file.
