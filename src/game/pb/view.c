@@ -78,8 +78,9 @@ typedef struct DiagData {
     char* filterNames[4];   /* 0x160 */
 } DiagData;
 
-/* view of the .bss statics view_levels..sDiagSavedPos (0x620 bytes, the
- * whole .bss of this unit), addressed from view_levels */
+/* view of the .bss statics view_levels..sDiagSavedPos (0x61C bytes, the
+ * whole .bss of this unit; unk61C is the alignment padding after it),
+ * addressed from view_levels */
 typedef struct DiagState {
     /* 0x000 */ u32 pad[12];            /* per port: JoyLevels, JoyEdges, JoyRepEdges (view_rep_edges = repeat edges, not release) */
     /* 0x030 */ s32 btnsB8[16];         /* per-model object cursor (whichobject) */
