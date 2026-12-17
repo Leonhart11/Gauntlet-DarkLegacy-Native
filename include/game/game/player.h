@@ -58,7 +58,7 @@ enum PlayerCharType {
 /* Active powerup slot, Xbox struct P_POWERUP (field names from the PDB); 11 per
  * player at +0x130 (the loops in PlayerUsePowerup and PlayerAddPowerup
  * run to 11). timeleft: 0 = free slot, < 0 = no time limit; it counts down by
- * gClockFrameStep in PlayerProcessPowerups. attributeadd: added to magic_power
+ * SPF in PlayerProcessPowerups. attributeadd: added to magic_power
  * (type 8) or light_range (type 7) each frame; PlayerUsePowerup
  * subtracts uses from it and frees the slot when it reaches 0. Type 9 with
  * specialflags 0x100000 is the Mikey powerup (PlayerProcessMikeyPUP); a mask
@@ -115,7 +115,7 @@ typedef struct PlayerCharSave {
  *
  * GC readers: gamemain.c do_stats_display and shop.c show enemies_killed,
  * generators_destroyed, gold_found and total_playtime (an f32 that do_players
- * advances by gFrameTicks and the stats screen divides by 60.0f); items.c adds
+ * advances by vb_elapsed and the stats screen divides by 60.0f); items.c adds
  * to gold_found. No GC code reads +0x04/+0x08/+0x0C; their names are the Xbox
  * ones.
  */
@@ -385,7 +385,7 @@ typedef struct Player {
     /* 0x0064 */ f32 effectpos[3];     /* effect/attach position [sfx.c grid pass] */
     /* 0x0070 */ u8  pad_0070[4];     /* OBJGRP.coll_pos[3] */
     /* 0x0074 */ struct mbnode* node;           /* scene node (parent/grab reparent target) [player.c] */
-    /* 0x0078 */ s32 objgrp_flags;      /* cleared beside p->node in load_player_geo /
+    /* 0x0078 */ s32 objgrp_flags;      /* cleared beside p->node in load_player /
                                       * remove_player_geo (VERIFIED: not padding --
                                       * teardown zero-block) [player.c] */
     /* 0x007C */ struct atree atree;  /* player model tree, ends at 0xC4 */
@@ -415,7 +415,7 @@ typedef struct Player {
     /* 0x0110 */ f32 light_range;    /* derived speed stat (front slice used as light range) */
     /* 0x0114 */ f32 stat_missile_dmg;  /* missile stats; magic-based for classes 2/6 */
     /* 0x0118 */ f32 stat_missile_spd;
-    /* 0x011C */ s32 atts_damagetype;      /* cleared on load_player [player.c] */
+    /* 0x011C */ s32 atts_damagetype;      /* cleared on load_player_geo [player.c] */
     /* 0x0120 */ u32 shield_flags;   /* 0x110000 masks the low-health siren [player.c] */
     /* 0x0124 */ u32 flags;          /* status flags; bit 0x400 tested (VERIFIED @292) */
     /* 0x0128 */ s32 powerused;      /* cleared with the powerup table [player.c] */
@@ -447,8 +447,8 @@ typedef struct Player {
     /* 0x06D0 */ struct mbnode* hand_node;    /* off-hand FX parent: shield objects, weapon-hold tree [player.c] */
     /* 0x06D4 */ struct mbnode* weapon_node;  /* weapon FX parent: wand/gem objects, breath familiars [player.c] */
     /* 0x06D8 */ s32 glow;      /* cleared with grab_node in the teardown block [player.c] */
-    /* 0x06DC */ struct mbnode* grab_node;    /* node handed to PlayerSetGrabbed as the carry parent;
-                                      * stored from the model's node in load_player_geo and
+    /* 0x06DC */ struct mbnode* grab_node;    /* node handed to PlayerSetParent as the carry parent;
+                                      * stored from the model's node in load_player and
                                       * zeroed beside it (VERIFIED: not padding -- teardown
                                       * store/clear pair) [pmotion.c/player.c] */
     /* 0x06E0 */ struct mbnode* weaphold_node;   /* node hidden/shown with the weapon-hold FX tree [player.c] */
@@ -459,18 +459,18 @@ typedef struct Player {
     /* 0x0738 */ s32 death_effect;      /* StartDeathFX effect id, < 0 when off [player.c] */
     /* 0x073C */ struct mbnode* cloak;    /* node handle, MBRemoveNode-cleaned (VERIFIED: not padding -- remove_player_geo teardown) [player.c] */
     /* 0x0740 */ struct mbnode* marker_object;   /* overhead marker model [player.c] */
-    /* 0x0744 */ s32 dmgdbgnode;      /* cleared with the attachment nodes in load_player_geo [player.c] */
-    /* 0x0748 */ struct atree familiar;   /* attached familiar [player.c PlayerProcessSkinFX] */
+    /* 0x0744 */ s32 dmgdbgnode;      /* cleared with the attachment nodes in load_player [player.c] */
+    /* 0x0748 */ struct atree familiar;   /* attached familiar [player.c PlayerProcessScale] */
     /* 0x0790 */ struct atree special_anim; /* runtime powerup overlay, ends at 0x7D8 */
     /* 0x07D8 */ s32 wtreeidx;        /* PDB player.wtreeidx (no GC consumer) */
     /* 0x07DC */ struct skinfx skinfx; /* SetSkinFX/ProcessSkinFX state [player.c] */
     /* 0x07F4 */ s32 geo_handle;     /* loaded model/geo handle (load_player_model) [player.c] */
     /* 0x07F8 */ s32 texmod_id;      /* AddSpecialTexmod result, -1 when none [player.c] */
     /* 0x07FC */ f32 ambientadd;      /* rune-near display pulse [player.c] */
-    /* 0x0800 */ s32 weap_trail_max;  /* PDB player.weap_trail_max; cleared in load_player [player.c] */
+    /* 0x0800 */ s32 weap_trail_max;  /* PDB player.weap_trail_max; cleared in load_player_geo [player.c] */
     /* 0x0804 */ s32 weap_trail_flag; /* PDB player.weap_trail_flag; set by the attack actions [action.c] */
     /* 0x0808 */ struct mbnode* weap_trail_node[8]; /* live weapon-trail nodes; cleared by an
-                                      * 8-iteration loop in load_player [player.c] */
+                                      * 8-iteration loop in load_player_geo [player.c] */
     /* 0x0828 */ f32 power_target;   /* power-meter target [player.c] */
     /* 0x082C */ f32 power_level;    /* power-meter shown level [player.c] */
     /* 0x0830 */ s32 exit_dest;      /* next-level id picked by do_exit [player.c] */
@@ -481,7 +481,7 @@ typedef struct Player {
     /* 0x0854 */ f32 col_height;     /* collision height (FloorCollide height) [pmotion.c] */
     /* 0x0858 */ f32 light_vec[3];   /* beacon light vector (decayed) [player.c] */
     /* 0x0864 */ f32 light_vel[3];   /* beacon light velocity [player.c] */
-    /* 0x0870 */ f32 vel[3];         /* world velocity: scaled by gClockFrameStep into the
+    /* 0x0870 */ f32 vel[3];         /* world velocity: scaled by SPF into the
                                       * frame delta, decayed each frame, and impulse-loaded
                                       * from hit_force by PlayerKnockback (VERIFIED: not
                                       * padding -- integration triad + teardown zero-block)
@@ -492,7 +492,7 @@ typedef struct Player {
     /* 0x0888 */ f32 dpos[3];        /* this frame's clamped position delta, stored back
                                       * after the move-limit clamps [pmotion.c/player.c] */
     /* 0x0894 */ f32 move_yaw;       /* commanded movement yaw [pmotion.c] */
-    /* 0x0898 */ f32 stuntime;      /* reaction deadline on the gGameTime time base:
+    /* 0x0898 */ f32 stuntime;      /* reaction deadline on the Time time base:
                                       * set to base+1.0 (flag 0x800) or base+4.0 (flag
                                       * 0x1000) by damage_player, tested `base < field` to
                                       * force reaction 100 [pmotion.c/player.c] */
@@ -548,7 +548,7 @@ typedef struct Player {
                                       * every positive `dmg` to it, plays the grunt
                                       * and subtracts 45.0 once it reaches 45.0, and
                                       * zeroes it on any grunt/poison/big-hit path;
-                                      * load_player zeroes it. Every GC access is a
+                                      * load_player_geo zeroes it. Every GC access is a
                                       * 4-byte float [player.c] */
     /* 0x0928 */ s32 got_type;       /* last pickup: crystal/boss-item/coin id [player.c] */
     /* 0x092C */ f32 got_timer;      /* pickup ticker time left [player.c] */
@@ -561,7 +561,7 @@ typedef struct Player {
                                       * object's position, then floor-collided and used as the
                                       * warp target by DoTransporter [pmotion.c] */
     /* 0x0950 */ s16 idle_timer;     /* idle speech timer [player.c do_players] */
-    /* 0x0952 */ s16 need_food;      /* cleared in load_player [player.c] */
+    /* 0x0952 */ s16 need_food;      /* cleared in load_player_geo [player.c] */
     /* 0x0954 */ u16 is_it;           /* PDB player.is_it (Xbox 2744 = GC 0x954 + 356, same delta as the 0x96C mikey atree) */
     /* 0x0956 */ s16 start_magic;      /* magic/throw request bitmask: reset to 0x10, ORed with
                                       * 2 on a queued cast, tested for 2, and set to 128 once
@@ -649,7 +649,7 @@ typedef struct Player {
      */
     /* 0x3348 */ s32 sel_step;       /* sub-menu step selector AND tick timer:
                                       * switched on, stepped += 1, accumulated
-                                      * += gFrameTicks vs 0x78/0x460, driven
+                                      * += vb_elapsed vs 0x78/0x460, driven
                                       * negative vs -0x78, -1 = failed,
                                       * 1000 = card full [select.c] */
     /* 0x334C */ s32 sel_card_chan;  /* memory-card channel: 1st arg of
@@ -726,16 +726,16 @@ extern void *player_root_node;
 void reset_players(void);
 void init_players(void);
 s32 do_players(void);
-void load_player(s32 i);
+void load_player_geo(s32 i);
 void new_player(s32 player);
 void change_player(s32 player, s32 character);
 void clear_player(s32 player, s32 wipeSave);
 s32 activate_player(s32 player);
-void inactivate_player(s32 i);
-void abort_player(s32 player);
-void kill_player(s32 idx);
+void kill_player(s32 i);
+void inactivate_player(s32 player);
+void abort_player(s32 idx);
 void UpdatePlayerWorldMat(Player *player, s32 offsets);
-void PlayerProcessScale(struct Player *p);
+void PlayerProcessSkinFX(struct Player *p);
 BOOL PlayerSelecting(s32 player);
 void do_exit(struct Player *p, s32 exitLevel);
 s32 do_weakening(struct Player *obj, s32 isIt);
@@ -744,10 +744,10 @@ s32 PlayerOnMovingObject(void);
 BOOL OtherPlayerOnOtherMovingObject(s32 player, WorldObj *wobj);
 void GetPlayerPos(s32 player, f32 *out);
 void GetPlayerColPos(s32 player, f32 *out);
-void PlayerSetParent(Player *player, void *parent, f32 *offset);
-void PlayerUnsetParent(struct Player *p);
-void PlayerSetGrabbed(Player *player, void *parent, f32 *pos);
-void PlayerUnsetGrabbed(struct Player *p, s32 restorePos);
+void PlayerSetGrabbed(Player *player, void *parent, f32 *offset);
+void PlayerUnsetGrabbed(struct Player *p);
+void PlayerSetParent(Player *player, void *parent, f32 *pos);
+void PlayerUnsetParent(struct Player *p, s32 restorePos);
 void start_magic(f32 vol, s32 player, f32 *pos, u32 flags, s32 mode);
 
 /* health and damage */
@@ -774,7 +774,7 @@ void PlayerUpdateAtts(Player *p, s32 idx, PlayerSaveAttributes *e);
 
 /* powerups */
 void PlayerProcessPowerups(Player *p);
-void PlayerProcessSkinFX(Player *obj);
+void PlayerProcessScale(Player *obj);
 void PlayerProcessMikeyPUP(Player *obj);
 s32 PlayerUsePowerup(Player *p, s32 type, s32 mask, f32 amount);
 void PlayerAddPowerup(Player *p, s32 type, s32 mask, f32 amount, f32 scale);
@@ -798,11 +798,11 @@ void GetMaxPlayerModelSize(void);
 s32 PlayerModel(s32 player);
 s32 load_player_model(s32 player, s32 *obj, s32 unused, s32 override);
 s32 load_player_model_sub(s32 player, Player *p, s32 type, u32 override, PlayerModelSlot *e);
-void load_player_geo(s32 idx, Player *o);
+void load_player(s32 idx, Player *o);
 void remove_player_geo(s32 player);
 s32 set_hidden_player(Player *p);
-void SetupPlayerTexMods(s32 player);
 void DoPlayerTexMods(s32 player);
+void SetupPlayerTexMods(s32 player);
 
 /* HUD */
 void SetPlayerWindows(s32 on);

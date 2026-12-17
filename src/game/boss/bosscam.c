@@ -161,7 +161,7 @@ s32 TriggerCamUpdate(void) {
         return 0;
     }
     if (gTriggerCameraDelay > 0) {
-        gTriggerCameraDelay -= gFrameTicks;
+        gTriggerCameraDelay -= vb_elapsed;
         return 0;
     }
     StdCamFreeze();
@@ -181,21 +181,21 @@ s32 TriggerCamUpdate(void) {
     h = (s32)MBNewTempBlit(gWhiteTex, 0, 0x130, 0x200, 0x50);
     MBBlitSetColor((MBBlit *)h, 0);
     MBBlitSetZ((MBBlit *)h, 0.5f);
-    if (time_stop_active != 0) {
+    if (StopTime != 0) {
         for (i = 0; i < 4; i++) {
             MBBlitSetHide((MBBlit *)SandglassBlit[i], 1);
         }
     }
-    gTriggerCameraTimer -= gFrameTicks;
+    gTriggerCameraTimer -= vb_elapsed;
     if (gTriggerCameraTimer <= 0) {
         if (gTriggerCameraHoldTimer > 0) {
-            gTriggerCameraHoldTimer -= gFrameTicks;
+            gTriggerCameraHoldTimer -= vb_elapsed;
         } else if (gTriggerCameraObject == NULL || !(gTriggerCameraObject->flags & 0x08000000)) {
             if (gTriggerCameraState == 2) {
                 EnablePlayerControls();
             }
             gTriggerCameraState = 0;
-            if (time_stop_active != 0) {
+            if (StopTime != 0) {
                 for (i = 0; i < 4; i++) {
                     MBBlitSetHide((MBBlit *)SandglassBlit[i], 0);
                 }
@@ -397,14 +397,14 @@ s32 BossCameraUpdate(void) {
     f32 pos[3];
     f32 *p;
 
-    if (level_intro_state == 0) {
-        gScriptedCameraState = 0;
+    if (start_of_stage == 0) {
+        cam_wait = 0;
     }
     gCameraWindowScaleX = 0.0f;
     if (gBossCamActive == 0) {
         BossCameraStart();
     }
-    if (gGameMode == 0x4013 || gGameMode == 0x400D || gGameMode == 0x4017) {
+    if (game_mode == 0x4013 || game_mode == 0x400D || game_mode == 0x4017) {
         if (gBossCamActive == 0) {
             gBossCamActive = 1;
         }
@@ -417,7 +417,7 @@ s32 BossCameraUpdate(void) {
                 FatalErrorC("BossCamStartCalc called with no boss", 0x800000);
             }
             p = (f32 *)gStartTransmitter;
-            level_intro_state = 1;
+            start_of_stage = 1;
             GetPlayerAvgPos(pos, 0, 0, 1);
             d[0] = pos[0] - p[1];
             d[1] = pos[1] - p[2];
@@ -521,7 +521,7 @@ void BossCamBossCalc(void) {
     f32 diff;
     s32 i;
 
-    level_intro_state = 0;
+    start_of_stage = 0;
     snap = 0;
     mtx = gBossObj->initmat[0];
     gGameCamera[0xDC / 4] = gBossCamParams->maxdist;
@@ -583,7 +583,7 @@ void BossCamBossCalc(void) {
         dir[1] = gGameCamera[0xA8 / 4] - pos[1];
         dir[2] = gGameCamera[0xAC / 4] - pos[2];
         dist = sqrtf_inline(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
-        if (gClockFrameStep > 0.0 && dist > CAMMAXDISTVEL * gClockFrameStep) {
+        if (SPF > 0.0 && dist > CAMMAXDISTVEL * SPF) {
             snap = level;
         }
     } else {
@@ -813,7 +813,7 @@ void BossCamPlayerCalc(void) {
         gGameCamera[0xDC / 4] *= BOSS_DIST_FACTOR;
     }
     GetPlayerAvgPos(pos, 0, 0, 2);
-    p = (level_intro_state != 0) ? (f32 *)gStartTransmitter : (f32 *)GetTransmitter(pos);
+    p = (start_of_stage != 0) ? (f32 *)gStartTransmitter : (f32 *)GetTransmitter(pos);
     if (p != NULL) {
         f32 ang = p[0x18 / 4];
         ang -= 3.141592654;
@@ -851,8 +851,8 @@ void BossCamPlayerCalc(void) {
     target = (dist < gBossCamParams->minpdist) ? gBossCamParams->minpdist
              : (dist > 2.0 * farDist) ? 2.0 * farDist : dist;
     diff = target - gGameCamera[0xF4 / 4];
-    if (level_intro_state != 0 && fabsf_inline(diff) < 5.0) {
-        level_intro_state = 0;
+    if (start_of_stage != 0 && fabsf_inline(diff) < 5.0) {
+        start_of_stage = 0;
     }
 
     if (gBossCamActive == 0) {
@@ -1220,17 +1220,17 @@ f32 LimitCamVal2(f32 *vel, s32 wrap, f32 cur, f32 target, f32 min, f32 max, f32 
     f32 n;
 
     d = target - cur;
-    half = rate * gClockFrameStep;
+    half = rate * SPF;
     if (wrap) {
         d = (d > 3.141592654) ? d - 6.283185308 : (d <= -3.141592654) ? 6.283185308 + d : d;
     }
     ad = fabsf_ptr(d);
-    n = (g = gClockFrameStep) * (scale * max);
+    n = (g = SPF) * (scale * max);
     av = fabsf_inline(v = *vel);
     if (scale > 0.0 && av < n && ad < n) {
         n = 0.0f;
     } else if (ad < g * (av + half)) {
-        n = d * gClockFrameReciprocal;
+        n = d * FPS;
     } else {
         if (av / rate >= ad / av) {
             if (v > 0.0) {
@@ -1252,6 +1252,6 @@ f32 LimitCamVal2(f32 *vel, s32 wrap, f32 cur, f32 target, f32 min, f32 max, f32 
         n = (n < min) ? min : (n > max) ? max : n;
     }
     *vel = n;
-    cur += n * gClockFrameStep;
+    cur += n * SPF;
     return cur;
 }

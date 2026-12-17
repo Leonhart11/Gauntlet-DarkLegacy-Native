@@ -114,7 +114,7 @@ void SaveAllRecords(s32 excludedItem, s32 recordArg, f32* playerPos, u32 unused)
     sSavedPlayerPos[0] = playerPos[0];
     sSavedPlayerPos[1] = playerPos[1];
     sSavedPlayerPos[2] = playerPos[2];
-    gRecordWorldLevel = sLastWorldLevel;
+    gRecordWorldLevel = game_wave;
     SaveStage();
 
     count = sNumItems;
@@ -182,7 +182,7 @@ void LoadStage(void) {
     }
 
     init_game_cam(1);
-    exit_progress = 0;
+    ExitState = 0;
     GetRightPath();
     CopyCam(&cam_bak, gCameras);
 

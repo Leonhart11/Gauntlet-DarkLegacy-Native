@@ -108,7 +108,7 @@ typedef struct powerupdata {
     /* 0x0C */ struct Item* container;  /* the chest it came from: DeleteItem
                                  * and DamageItem act on it when type == 1   */
     /* 0x10 */ s16 nograb;      /* ProcessItems case 1: `> 0` then
-                                 * `-= gFrameTicks`, a s16 countdown         */
+                                 * `-= vb_elapsed`, a s16 countdown         */
     /* 0x12 */ u8  _pad12[2];   /* PDB: short dummy - unproven               */
 } powerupdata; /* 0x14 */
 
@@ -116,7 +116,7 @@ typedef struct powerupdata {
 typedef struct containerdata {
     /* 0x00 */ s16 index;       /* OpenChest: `>= 0`, then indexes
                                  * gWorldInfo.iteminfo[]                     */
-    /* 0x02 */ s16 timer;       /* ProcessItems case 2: `- gFrameTicks`,
+    /* 0x02 */ s16 timer;       /* ProcessItems case 2: `- vb_elapsed`,
                                  * clamped at 0, then tested `& 8`           */
     /* 0x04 */ f32 yaw;         /* ProcessItems case 2: loaded into the yaw
                                  * slot of the CreateYPRMatrix argument      */
@@ -179,7 +179,7 @@ typedef struct triggerdata {
                                  * successor here; case 5 fans playermask    */
     /* 0x0C */ f32 rad;         /* ItemCollSub case 5: collision radius when
                                  * `> 0`                                     */
-    /* 0x10 */ s16 idletime;    /* case 5: `> 0` then `-= gFrameTicks`       */
+    /* 0x10 */ s16 idletime;    /* case 5: `> 0` then `-= vb_elapsed`       */
     /* 0x12 */ s16 camid;       /* case 5: `>= 0`, then indexes the camera
                                  * record array with stride 0x28             */
 } triggerdata; /* 0x14 */
@@ -197,7 +197,7 @@ typedef struct trapdata {
 typedef struct exitdata {
     /* 0x00 */ s16 wave;        /* wave id (world << 8 | level): HideExits
                                  * splits it; ProcessItems case 9 narrows it
-                                 * to u8 for level_exit_code                 */
+                                 * to u8 for skip_wave                 */
     /* 0x02 */ u8  _align0[2];  /* PDB: unsigned char __align0[2]            */
     /* 0x04 */ s32 onexit;      /* case 9: a player bitmask, compared against
                                  * pmask and cleared with 0                  */
@@ -210,9 +210,9 @@ typedef struct obsticledata {
                                 * against 0x29                              */
     /* 0x02 */ s16 strength;    /* EnemyItemCollision case 10 gates on `> 0` */
     /* 0x04 */ s16 flash;       /* case 0xA: decremented, `== 1`, cleared    */
-    /* 0x06 */ s16 timer;       /* case 0xA: `+= gFrameTicks`, wrapped 0x3C  */
+    /* 0x06 */ s16 timer;       /* case 0xA: `+= vb_elapsed`, wrapped 0x3C  */
     /* 0x08 */ f32 vel[3];      /* case 0xA: velocity, added to the position
-                                 * scaled by gClockFrameStep                 */
+                                 * scaled by SPF                 */
 } obsticledata; /* 0x14 */
 
 /* ITEM_TRANSPORTER (info->type 11).  PDB transdata, misc.h Id=3330, size 0xC.
@@ -229,7 +229,7 @@ typedef struct transdata {
  * All four fields are used by ProcessItems case 12. */
 typedef struct rotdata {
     /* 0x00 */ struct worldobj* target;  /* YawMat3 is applied to its nodeptr*/
-    /* 0x04 */ f32 speed;       /* multiplied by gFrameTicks into an angle   */
+    /* 0x04 */ f32 speed;       /* multiplied by vb_elapsed into an angle   */
     /* 0x08 */ f32 delta;       /* the +/- limit curang is compared against  */
     /* 0x0C */ f32 curang;      /* accumulated by the per-frame angle        */
 } rotdata; /* 0x10 */
@@ -237,12 +237,12 @@ typedef struct rotdata {
 /* ITEM_SOUND (info->type 13).  PDB sounddata, audio.h Id=3331. */
 typedef struct sounddata {
     /* 0x00 */ f32 radius;      /* case 0xD: the attenuation range           */
-    /* 0x04 */ s32 sound;       /* case 0xD: AudioSecretProc's sound argument*/
+    /* 0x04 */ s32 sound;       /* case 0xD: DoItemSound's sound argument*/
     /* 0x08 */ struct mbnode* parent;   /* case 0xD: GetWorldMat's node      */
     /* 0x0C */ s16 musicarea;   /* case 0xD: read as s16 into the sub select */
     /* 0x0E */ s16 active;      /* case 0xD: holds vmask / -vinst / 0 and is
                                  * tested both `< 0` and `> 0`               */
-    /* 0x10 */ s16 fade;        /* case 0xD: AudioSecretProc's state argument*/
+    /* 0x10 */ s16 fade;        /* case 0xD: DoItemSound's state argument*/
     /* 0x12 */ s16 flags;       /* PDB: short flags (no GC consumer)         */
 } sounddata; /* 0x14 */
 
@@ -293,7 +293,7 @@ typedef struct Item {
 extern iteminfo* sDeathItemInfo;
 extern void* sItemsRootNode;
 extern f32 gSafeRockBlastOrigin[3];
-/* per-player see-thru state (player.c do_see_thru, kill_player) */
+/* per-player see-thru state (player.c do_see_thru, abort_player) */
 extern struct atree gSeeThruAtree[4];
 extern struct mbnode* gSeeThruSavedNode[4];
 extern s32 gSeeThruItemParent[4];

@@ -374,7 +374,7 @@ static inline void updateCams(Camera *cam) {
     s32 i;
     for (i = 0; i < 6; i++, cam++) {
         if (cam->state == 1) {
-            if ((gGameBusy | gGameplayPauseTimer) == 0) {
+            if ((paused | help) == 0) {
                 radius_changed = 0;
                 change_camera_mode(i);
                 move_camera(i);
@@ -430,8 +430,8 @@ void do_camera(void) {
         }
     }
     radius_changed = 0;
-    if ((gGameBusy | gGameplayPauseTimer) == 0 && yaw_timer > 0) {
-        yaw_timer -= (s32)gFrameTicks;
+    if ((paused | help) == 0 && yaw_timer > 0) {
+        yaw_timer -= (s32)vb_elapsed;
     }
     updateCams(mgr->cameras);
     {
@@ -492,7 +492,7 @@ void do_camera(void) {
             bossType |= 2;                                                    \
             (cam_)->a_mode = ATN_TARGET;                                      \
         }                                                                     \
-        if (bossType != 0) gScriptedCameraState = 0;                          \
+        if (bossType != 0) cam_wait = 0;                          \
         return;                                                               \
     } while (0)
 
@@ -510,13 +510,13 @@ void do_camera(void) {
             (cam_)->a_mode = ATN_TARGET;                                      \
         }                                                                     \
         if (changed == 0) return;                                             \
-        if (gGameMode == MG_ROUND_START) (cam_)->trans_mode = 3;              \
+        if (game_mode == MG_ROUND_START) (cam_)->trans_mode = 3;              \
         else if ((cam_)->pc_mode == CAM_OBJEYE) (cam_)->trans_mode = 0;       \
         else (cam_)->trans_mode = 1;                                          \
         gCameraTargetPositionCount = 0;                                       \
         gCameraTargetMode = (targetMode_);                                    \
         lock_transmitter = -1;                                                    \
-        gScriptedCameraState = 0;                                             \
+        cam_wait = 0;                                             \
         return;                                                               \
     } while (0)
 
@@ -544,7 +544,7 @@ void change_camera_mode(s32 camIndex)
     s32 bossType;
     s32 bossIndex;
 
-    switch (gGameMode) {
+    switch (game_mode) {
     case MG_PLAYER_SELECT:
     case MG_WORLD_SELECT:
     case MG_SHOP:
@@ -566,13 +566,13 @@ void change_camera_mode(s32 camIndex)
             switch (cam->mode) {
             case 0:
             case 1:
-                gFrameTicks = 1;
+                vb_elapsed = 1;
                 cam->mode++;
                 break;
             default:
                 break;
             }
-            gScriptedCameraState = 0;
+            cam_wait = 0;
             return;
         }
         if (camIndex != 1) return;
@@ -585,7 +585,7 @@ void change_camera_mode(s32 camIndex)
 
 gameplay_mode:
     if (camIndex != 0) return;
-    if (level_intro_state != 0) return;
+    if (start_of_stage != 0) return;
     bossType = gBossType;
     if (bossType >= 0 && boss_target_added != 0) {
         bossIndex = bossType - 0x22;
@@ -625,7 +625,7 @@ general_mode:
             changed |= 2;
             cam->a_mode = ATN_FREE;
         }
-        if (changed != 0) gScriptedCameraState = 0;
+        if (changed != 0) cam_wait = 0;
         return;
     }
     if (cam->c_mode != CAM_FREE) {
@@ -779,7 +779,7 @@ void move_camera(s32 camIdx) {
                 if ((f64)rate < 0.15) {
                     rate = 0.15f;
                 }
-                cam->radius += rate * (f32)gFrameTicks;
+                cam->radius += rate * (f32)vb_elapsed;
                 if ((f64)cam->radius >= 15.0) {
                     cam->radius = 15.0f;
                 }
@@ -806,7 +806,7 @@ void move_camera(s32 camIdx) {
                 (0.5 * guess * (3.0 - guess * guess * distance)));
             distance = rootVector;
         }
-        stepDouble = 0.3 * (f64)gFrameTicks;
+        stepDouble = 0.3 * (f64)vb_elapsed;
         divisor = distance;
         if ((f64)distance >= stepDouble) {
             if ((f64)distance > 12.0) {
@@ -830,9 +830,9 @@ void move_camera(s32 camIdx) {
             cam->attn[1] = destination[1];
             cam->attn[2] = destination[2];
         }
-        if (gGameMode == 0x8008) {
+        if (game_mode == 0x8008) {
             MoveCam_flyby_mode(camIdx);
-        } else if (gGameMode == 0x4010) {
+        } else if (game_mode == 0x4010) {
             MoveCam_satellite(camIdx);
         }
         if (radius_changed != 0) {
@@ -868,9 +868,9 @@ void move_camera(s32 camIdx) {
         if (cam->trans_mode == 0) {
             cam->trans_mode = -1;
         }
-        if (gGameMode == 0x8008) {
+        if (game_mode == 0x8008) {
             MoveCam_flyby_mode(camIdx);
-        } else if (gGameMode == 0x8007) {
+        } else if (game_mode == 0x8007) {
             if (camIdx == 0) {
                 d[0] = cam->wpos[0] - cam->attn[0];
                 d[1] = cam->wpos[1] - cam->attn[1];
@@ -885,7 +885,7 @@ void move_camera(s32 camIdx) {
                         (0.5 * guess * (3.0 - guess * guess * distance)));
                     distance = rootGameMode;
                 }
-                cam->radius = (f32)((f64)distance + 2.0 * (f64)gClockFrameStep);
+                cam->radius = (f32)((f64)distance + 2.0 * (f64)SPF);
                 cameraRadius = cam->radius;
                 cameraPosition = &cam->wpos[0];
                 cameraAttention = &cam->attn[0];
@@ -897,12 +897,12 @@ void move_camera(s32 camIdx) {
                 cameraPosition[1] = cameraAttention[1] + normalizeGameMode[1] * cameraRadius;
                 cameraPosition[2] = cameraAttention[2] + normalizeGameMode[2] * cameraRadius;
             }
-        } else if (gGameMode == 0x400D || gGameMode == 0x4013 ||
-                   gGameMode == 0x4017) {
+        } else if (game_mode == 0x400D || game_mode == 0x4013 ||
+                   game_mode == 0x4017) {
             MoveCam_worldsel(camIdx);
         }
 
-        if (level_intro_state != 0) {
+        if (start_of_stage != 0) {
             if (cam_start_event >= 0) {
                 if (MoveCam_event(camIdx) == 0) {
                     break;
@@ -916,8 +916,8 @@ void move_camera(s32 camIdx) {
             get_attn_pos(camIdx, &cam->attn[0]);
         }
 
-        if (((gGameMode != 0x8008 && gGameMode != 0x400D &&
-              gGameMode != 0x4013 && gGameMode != 0x4017)) ||
+        if (((game_mode != 0x8008 && game_mode != 0x400D &&
+              game_mode != 0x4013 && game_mode != 0x4017)) ||
             cam->c_mode != 2) {
             d[0] = cam->wpos[0] - cam->attn[0];
             d[1] = cam->wpos[1] - cam->attn[1];
@@ -1057,7 +1057,7 @@ free_attention:
             cam->pyr[1] = AddAngle(cam->pyr[1], (f32)3.141592654);
             cam->trans_mode = -1;
         }
-        if (gGameMode == 0x8008 && flyby_walk != 0) {
+        if (game_mode == 0x8008 && flyby_walk != 0) {
             MoveCam_walk(camIdx);
         }
         break;
@@ -1072,7 +1072,7 @@ free_attention:
         cam->attn[0] += (d[0] = d[0]);
         cam->attn[1] += (d[1] = d[1]);
         cam->attn[2] += (d[2] = d[2]);
-        if (gGameMode == 0x8008) {
+        if (game_mode == 0x8008) {
             MoveCam_flyby_mode(camIdx);
         }
         if (radius_changed != 0) {
@@ -1260,7 +1260,7 @@ void StandardCamera(s32 camIdx)
     f32 savedTurn;
 
     if (LockCamReq != 0) {
-        LockCamTimer -= gFrameTicks;
+        LockCamTimer -= vb_elapsed;
         zeroValue = 0.0f;
         cam->delta[0] = zeroValue;
         cam->delta[1] = zeroValue;
@@ -1285,10 +1285,10 @@ void StandardCamera(s32 camIdx)
     }
 
     if (lock_zoom_in == 0 && LockCamReq == 0 &&
-        level_intro_state == 0 && wave_end_state == 0 && camIdx == 0 &&
+        start_of_stage == 0 && end_of_stage == 0 && camIdx == 0 &&
         cam->trans_mode < 0 && SupervisorMode == 0) {
         if (camIdx == 0) {
-            retarget_timer += gFrameTicks;
+            retarget_timer += vb_elapsed;
         }
         if (retarget_timer >= 90) {
             cam->trans_mode = 1;
@@ -1336,7 +1336,7 @@ void StandardCamera(s32 camIdx)
             break;
 
         case 1:
-            if (gScriptedCameraState <= 1) {
+            if (cam_wait <= 1) {
                 oldPos[0] = cam->wpos[0];
                 oldPos[1] = cam->wpos[1];
                 oldPos[2] = cam->wpos[2];
@@ -1350,7 +1350,7 @@ void StandardCamera(s32 camIdx)
                 cam->delta[0] = zeroValue;
                 cam->delta[1] = zeroValue;
                 cam->delta[2] = zeroValue;
-                if (level_intro_state == 0) {
+                if (start_of_stage == 0) {
                     get_cam_wpos(camIdx);
                 }
                 if (adjust_radius(camIdx) == 0) {
@@ -1396,29 +1396,29 @@ void StandardCamera(s32 camIdx)
                 cam->wpos[2] = oldPos[2] + d[2];
                 FollowRender(camIdx, cam);
             } else {
-                gScriptedCameraState -= gFrameTicks;
-                if (gScriptedCameraState <= 1) {
-                    gScriptedCameraState = 1;
+                cam_wait -= vb_elapsed;
+                if (cam_wait <= 1) {
+                    cam_wait = 1;
                 }
-                if (gScriptedCameraState < 45) {
+                if (cam_wait < 45) {
                     for (scriptedPlayer = 0; scriptedPlayer < 4;
                          scriptedPlayer++) {
                         if (gPlayers[scriptedPlayer].state == 1 &&
                             (PlayerControl[scriptedPlayer].edges & 0x020000FF) != 0) {
-                            gScriptedCameraState = 1;
+                            cam_wait = 1;
                         }
                     }
                 }
             }
             if (transitionParts == 0) {
                 cam->trans_mode = -1;
-                if (level_intro_state != 0) {
+                if (start_of_stage != 0) {
                     if (stageinst_blit != 0) {
                         MBRemoveBlit(stageinst_blit);
                         stageinst_blit = 0;
                     }
-                    level_intro_state = 0;
-                    gScriptedCameraState = 0;
+                    start_of_stage = 0;
+                    cam_wait = 0;
                     for (resetPlayer = 0; resetPlayer < 4; resetPlayer++) {
                         if (gPlayers[resetPlayer].state == 1) {
                             gPlayers[resetPlayer].come_to_see = 4;
@@ -1499,10 +1499,10 @@ void StandardCamera(s32 camIdx)
     targetExtent = cam_spd;
     ts_old = trans_speed;
     if (targetExtent < 0.6) {
-        trans_speed = (f32)(0.7 * gFrameTicks);
+        trans_speed = (f32)(0.7 * vb_elapsed);
         ld_max = 16.0f;
     } else if (targetExtent >= 0.9) {
-        trans_speed = (f32)(0.25 * gFrameTicks);
+        trans_speed = (f32)(0.25 * vb_elapsed);
         ld_max = 24.5f;
     } else {
         f64 extentDelta = 0.9 - targetExtent;
@@ -1512,7 +1512,7 @@ void StandardCamera(s32 camIdx)
     }
 
     if (gCamTargetItemIdx < 0 && targetExtent >= 1.0) {
-        trans_speed = targetExtent * (f32)gFrameTicks;
+        trans_speed = targetExtent * (f32)vb_elapsed;
         ld_max = 10.0f;
     } else {
         previousSpeed = ts_old;
@@ -1762,7 +1762,7 @@ void FirstPersonCamera(s32 camIdx) {
         case 2:
             turn = cam->pyr[0];
             if (0.0 != turn) {
-                step = 0.05 * (u32)(s32)gFrameTicks;
+                step = 0.05 * (u32)(s32)vb_elapsed;
                 if (turn < 0.0f) {
                     cam->pyr[0] = AddAngle(turn, step);
                     if (cam->pyr[0] >= 0.0) {
@@ -1777,7 +1777,7 @@ void FirstPersonCamera(s32 camIdx) {
             }
             diff = FixAngle(cam->pyr[1] - base);
             if (0.0 != diff) {
-                step = (3.141592654 / 90.0) * (u32)(s32)gFrameTicks;
+                step = (3.141592654 / 90.0) * (u32)(s32)vb_elapsed;
                 if (diff < 0.0f) {
                     cam->pyr[1] = AddAngle(cam->pyr[1], step);
                     if (FixAngle(cam->pyr[1] - base) >= 0.0) {
@@ -1839,10 +1839,10 @@ static inline f64 speedRange(void) { return 24.5 - 16.0; }
 static inline void getSpeedLimits(void) {
     f64 t;
     if (cam_spd < 0.6) {
-        trans_speed = 0.7 * gFrameTicks;
+        trans_speed = 0.7 * vb_elapsed;
         ld_max = 16.0f;
     } else if (cam_spd >= 0.9) {
-        trans_speed = 0.25 * gFrameTicks;
+        trans_speed = 0.25 * vb_elapsed;
         ld_max = 24.5f;
     } else {
         t = 0.9 - cam_spd;
@@ -1850,7 +1850,7 @@ static inline void getSpeedLimits(void) {
         ld_max = 24.5 - 3.33333333 * (t * speedRange());
     }
     if (gCamTargetItemIdx < 0 && cam_spd >= 1.0) {
-        trans_speed = cam_spd * gFrameTicks;
+        trans_speed = cam_spd * vb_elapsed;
         ld_max = 10.0f;
     }
 }
@@ -2353,7 +2353,7 @@ void init_game_cam(s32 reset)
   gCameraTargetMode = 7;
   lock_transmitter = -1;
   retarget_timer = 0;
-  gScriptedCameraState = 0;
+  cam_wait = 0;
   zeroValue = 0.0f;
   cam0->vel[0] = zeroValue;
   cam0->vel[1] = zeroValue;
@@ -2457,7 +2457,7 @@ void init_game_cam(s32 reset)
 
   cam1->state = 1;
   cam2 = (Camera *) ((state + 0xC8) + (2 * 396));
-  if ((((gGameMode == MA_DEMO) || (gGameMode == MA_INSTRUCT)) || (reset != 0)) || (gStartTransmitter == 0))
+  if ((((game_mode == MA_DEMO) || (game_mode == MA_INSTRUCT)) || (reset != 0)) || (gStartTransmitter == 0))
   {
     cam2->state = 0;
     cur_cam_idx = 0;
@@ -2544,8 +2544,8 @@ void init_game_cam(s32 reset)
     scratch.transmitterDirection.y = scratch.transmitterAttention.y - scratch.transmitterPosition.y;
     scratch.transmitterDirection.z = scratch.transmitterAttention.z - scratch.transmitterPosition.z;
     LookInDirection(&scratch.transmitterDirection.x, &cam2->mat[0][0]);
-    gScriptedCameraState = 91;
-    level_intro_state = 1;
+    cam_wait = 91;
+    start_of_stage = 1;
     init_stage_info();
     cur_cam_idx = 2;
     cam2->state = 1;
@@ -2669,17 +2669,17 @@ void DoShake(f32 *position, f32 *attention) {
     if (shaking == 0) {
         return;
     }
-    switch (gGameBusy | gGameplayPauseTimer) {
+    switch (paused | help) {
     case 0:
         break;
     default:
         return;
     }
-    if ((shake_delay -= (s32)gFrameTicks) < 0) {
+    if ((shake_delay -= (s32)vb_elapsed) < 0) {
         shaking = 0;
         shake_priority = 0;
     }
-    if ((shake_count -= (s32)gFrameTicks) < 0) {
+    if ((shake_count -= (s32)vb_elapsed) < 0) {
         shake_count = 0;
     }
     switch (shake_type) {
@@ -2743,28 +2743,28 @@ void rotate_camera(s32 camIdx) {
 
     if (gNumTransmitters == 0) {
         old = supervisor_yaw;
-        if (gScriptedCameraState == 0 || level_intro_state != 0) {
+        if (cam_wait == 0 || start_of_stage != 0) {
             return;
         }
         if (rot_dir > 0) {
-            supervisor_yaw = old + 0.05235987756666667 * gFrameTicks;
+            supervisor_yaw = old + 0.05235987756666667 * vb_elapsed;
             if (old < tbl[cam_dir] && supervisor_yaw >= tbl[cam_dir]) {
                 supervisor_yaw = tbl[cam_dir];
-                gScriptedCameraState = 0;
+                cam_wait = 0;
             }
         } else {
-            supervisor_yaw = old - 0.05235987756666667 * gFrameTicks;
+            supervisor_yaw = old - 0.05235987756666667 * vb_elapsed;
             switch (cam_dir) {
             case 2:
                 if (old > -3.141592654 && supervisor_yaw <= -3.141592654) {
                     supervisor_yaw = tbl[cam_dir];
-                    gScriptedCameraState = 0;
+                    cam_wait = 0;
                 }
                 break;
             default:
                 if (old > tbl[cam_dir] && supervisor_yaw <= tbl[cam_dir]) {
                     supervisor_yaw = tbl[cam_dir];
-                    gScriptedCameraState = 0;
+                    cam_wait = 0;
                 }
                 break;
             }
@@ -2781,7 +2781,7 @@ void rotate_camera(s32 camIdx) {
         f32 step;
 
         cam = ((CameraStateView *)cam)->cameras;
-        if (level_intro_state != 0 || ignore_cam_limit != 0) {
+        if (start_of_stage != 0 || ignore_cam_limit != 0) {
             return;
         }
         hist = &mgr->yaw_hist[1];
@@ -2797,7 +2797,7 @@ void rotate_camera(s32 camIdx) {
         if (diff < 0.004363323130555556) {
             diff = 0.004363323f;
         }
-        step = diff * gFrameTicks;
+        step = diff * vb_elapsed;
         if (rot_dir > 0 && cam->pyr[1] != supervisor_yaw) {
             cam->pyr[1] += step;
             cam->pyr[1] = cam->pyr[1] > 3.141592654 ? cam->pyr[1] - 6.283185308
@@ -3012,7 +3012,7 @@ s32 receive_yaw(s32 camIdx, f32 blendThreshold)
         delta[2] = bestTrigger->pos[2] - closest[2];
         ratio = cam_sqrtf(delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2]) / segLen;
         trans_ratio = ratio;
-        if ((trans_lock_timer -= gFrameTicks) < 0) {
+        if ((trans_lock_timer -= vb_elapsed) < 0) {
             trans_lock_timer = 0;
         }
 
@@ -3031,7 +3031,7 @@ s32 receive_yaw(s32 camIdx, f32 blendThreshold)
                 lock_transmitter = closest_trans1;
                 trans_lock_timer = 120;
             }
-            if ((gCameraTargetCount > 1 || gGameOptions.players >= 2) &&
+            if ((gCameraTargetCount > 1 || Options.players >= 2) &&
                 supervisor_pitch < cam_min_pitch) {
                 supervisor_pitch = cam_min_pitch;
             }
@@ -3055,7 +3055,7 @@ s32 receive_yaw(s32 camIdx, f32 blendThreshold)
                 lock_transmitter = closest_trans2;
                 trans_lock_timer = 120;
             }
-            if ((gCameraTargetCount > 1 || gGameOptions.players >= 2) &&
+            if ((gCameraTargetCount > 1 || Options.players >= 2) &&
                 supervisor_pitch < cam_min_pitch) {
                 supervisor_pitch = cam_min_pitch;
             }
@@ -3177,7 +3177,7 @@ void MoveCam_worldsel(s32 idx) {
     f32 d[3];
     f32 v[3];
 
-    if (idx == 0 && (gGameMode == 0x400D || gGameMode == 0x4013 || gGameMode == 0x4017)) {
+    if (idx == 0 && (game_mode == 0x400D || game_mode == 0x4013 || game_mode == 0x4017)) {
         e->pyr[1] = turn_wsel_cam(e, e->num1);
         e = &w->cameras[0];
         ang = w->cameras[0].pyr[1];
@@ -3228,7 +3228,7 @@ f32 turn_wsel_cam(Camera *cam, f32 target) {
         wrapped = raw;
     }
     delta = (f32)wrapped;
-    step = (f32)(0.034906585044444445 * (f64)gFrameTicks);
+    step = (f32)(0.034906585044444445 * (f64)vb_elapsed);
     if ((f64)delta >= 0.0) {
         if ((f64)delta <= (f64)step) {
             snap = 1;
@@ -3294,7 +3294,7 @@ void MoveCam_walk(s32 camIdx) {
         s = sin(cam->num1);
         y = 0.0f;
         c = getCos(cam->num1);
-        step = 0.1 * gFrameTicks;
+        step = 0.1 * vb_elapsed;
         s *= step;
         y *= step;
         c *= step;
@@ -3363,7 +3363,7 @@ f32 cam_turn(f32 from, f32 to) {
     if (fabsf_inline(d) <= 0.017453292522222223) {
         done = 1;
     } else {
-        step = 0.017453292522222223 * gFrameTicks;
+        step = 0.017453292522222223 * vb_elapsed;
         if (d >= 0.0f) {
             if (d <= step) {
                 done = 1;
@@ -3451,8 +3451,8 @@ void MoveCam_flyby_mode(s32 camIdx) {
     }
     switch (attract_cam_mode) {
     case 0:
-        speed = 0.2 * gFrameTicks;
-        cam->radius -= (f32)(gFrameTicks * (0.00833333 * (cam->radius - cam->num1)));
+        speed = 0.2 * vb_elapsed;
+        cam->radius -= (f32)(vb_elapsed * (0.00833333 * (cam->radius - cam->num1)));
         radius_changed = 1;
         cam->vel[0] = -speed;
         if (cam->wpos[1] < cam->num2) {
@@ -3460,12 +3460,12 @@ void MoveCam_flyby_mode(s32 camIdx) {
         } else if (cam->wpos[1] > cam->num3) {
             cam->vel[1] = 0.1 * -speed;
         }
-        if ((attract_timer -= gFrameTicks) <= 0) {
-            flyby_seq_done += gFrameTicks;
+        if ((attract_timer -= vb_elapsed) <= 0) {
+            flyby_seq_done += vb_elapsed;
         }
         break;
     case 1:
-        cam->pyr[1] += (f32)(0.0026179938783333335 * gFrameTicks);
+        cam->pyr[1] += (f32)(0.0026179938783333335 * vb_elapsed);
         cam->pyr[1] = WRAP_PI(cam->pyr[1]);
         in[0] = 0.0f;
         in[1] = 0.0f;
@@ -3476,14 +3476,14 @@ void MoveCam_flyby_mode(s32 camIdx) {
         cam->attn[1] = cam->wpos[1] + out[1];
         cam->attn[2] = cam->wpos[2] + out[2];
         SetCamDistCopy(cam, cam->radius);
-        if ((attract_timer -= gFrameTicks) <= 0) {
-            flyby_seq_done += gFrameTicks;
+        if ((attract_timer -= vb_elapsed) <= 0) {
+            flyby_seq_done += vb_elapsed;
         }
         break;
     case -1:
     default:
         stop = 0;
-        speed = 0.2 * gFrameTicks;
+        speed = 0.2 * vb_elapsed;
         cam->pyr[0] = -cam->pyr[0];
         att_rotate_camera(camIdx);
         cam->pyr[0] = -cam->pyr[0];
@@ -3522,7 +3522,7 @@ void MoveCam_flyby_mode(s32 camIdx) {
             out[0] = 0.0f;
             out[1] = 0.0f;
             out[2] = 0.0f;
-            flyby_seq_done += gFrameTicks;
+            flyby_seq_done += vb_elapsed;
         }
         len = sqrtfL(out[0] * out[0] + out[1] * out[1] + out[2] * out[2]);
         if (len >= 4.0 || closest_trans1 != closest_trans2) {
@@ -3530,7 +3530,7 @@ void MoveCam_flyby_mode(s32 camIdx) {
                 if (att_face_pitch_vel < CAM_PI / 360.0) {
                     att_face_pitch_vel += 0.05 * CAM_PI / 180.0;
                 }
-                att_face_pitch += att_face_pitch_vel * gFrameTicks;
+                att_face_pitch += att_face_pitch_vel * vb_elapsed;
                 if (att_face_pitch >= adp) {
                     stop = 1;
                 }
@@ -3538,7 +3538,7 @@ void MoveCam_flyby_mode(s32 camIdx) {
                 if (att_face_pitch_vel > -CAM_PI / 360.0) {
                     att_face_pitch_vel -= 0.05 * CAM_PI / 180.0;
                 }
-                att_face_pitch += att_face_pitch_vel * gFrameTicks;
+                att_face_pitch += att_face_pitch_vel * vb_elapsed;
                 if (att_face_pitch <= adp) {
                     stop = 1;
                 }
@@ -3555,7 +3555,7 @@ void MoveCam_flyby_mode(s32 camIdx) {
             done = 0;
             diff = ady - att_face_yaw;
             diff = WRAP_PI(diff);
-            step = att_face_yaw_vel * gFrameTicks;
+            step = att_face_yaw_vel * vb_elapsed;
             if (diff > 0.0f) {
                 if (att_face_yaw_vel < CAM_PI / 360.0) {
                     att_face_yaw_vel += 0.05 * CAM_PI / 180.0;
@@ -3599,7 +3599,7 @@ void MoveCam_flyby_mode(s32 camIdx) {
         cam->pyr_delta[0] = 0.0f;
         cam->pyr_delta[1] = 0.0f;
         cam->pyr_delta[2] = 0.0f;
-        step = att_unit_dp * gFrameTicks;
+        step = att_unit_dp * vb_elapsed;
         if (supervisor_pitch - game_cam_pitch > 0.0f) {
             game_cam_pitch += step;
             if (supervisor_pitch <= game_cam_pitch) {
@@ -3651,7 +3651,7 @@ void att_rotate_camera(s32 camIdx) {
     mgr->yaw_hist[0] = prev;
     att_receive_yaw(camIdx);
     diff = fabsf_inline2(supervisor_yaw - cam->pyr[1]);
-    step = att_unit_dy * gFrameTicks;
+    step = att_unit_dy * vb_elapsed;
     if (rot_dir > 0 && cam->pyr[1] != supervisor_yaw) {
         cam->pyr[1] += step;
         cam->pyr[1] = cam->pyr[1] > 3.141592654 ? cam->pyr[1] - 6.283185308
@@ -3777,7 +3777,7 @@ void att_receive_yaw(s32 camIdx) {
         p1 = &sTriggerCameras[closest_trans1];
         p2 = &sTriggerCameras[closest_trans2];
         if (n == 1 || 0.0 == sum) {
-            flyby_seq_done += (s32)gFrameTicks;
+            flyby_seq_done += (s32)vb_elapsed;
             return;
         }
         PointLineColl(&cam->wpos[0], p1->pos, p2->pos, out);
@@ -3886,7 +3886,7 @@ void MoveCam_satellite(s32 camIdx) {
     CameraStateView *mgr = (CameraStateView *)gCameraStateRaw;
     Camera *cam = (Camera *)((u8 *)(mgr + 0) + CAMERA_STATE_CAMERAS_OFF) + camIdx;
 
-    if (level_intro_state != 0 || wave_end_state != 0 || gNumTransmitters == 0) {
+    if (start_of_stage != 0 || end_of_stage != 0 || gNumTransmitters == 0) {
         return;
     }
     if (camIdx == 3) {
@@ -3945,10 +3945,10 @@ s32 MoveCam_event(s32 camIdx) {
         break;
     }
     if (ok) {
-        level_intro_state = 0;
+        start_of_stage = 0;
         cam_start_event = -1;
         cam_start_event_step = -1;
-        gScriptedCameraState = 0;
+        cam_wait = 0;
         cur_cam_idx = 0;
         a = cam->c_mode;
         b = cam->a_mode;
@@ -4005,31 +4005,31 @@ s32 MoveCam_startstage(s32 camIdx) {
     if (camIdx != 2) {
         return -1;
     }
-    old = gScriptedCameraState;
+    old = cam_wait;
     if (old > 2) {
-        gScriptedCameraState = old - gFrameTicks;
-        if (gScriptedCameraState < 2) {
-            gScriptedCameraState = 2;
+        cam_wait = old - vb_elapsed;
+        if (cam_wait < 2) {
+            cam_wait = 2;
         }
-        if (gScriptedCameraState < 0x2D) {
+        if (cam_wait < 0x2D) {
             for (i = 0; i < 4; i++) {
                 if (gPlayers[i].state == 1 &&
                     (PlayerControl[i].edges & 0x020000FF)) {
-                    gScriptedCameraState = 2;
+                    cam_wait = 2;
                 }
             }
         }
     }
-    stage_info_timer = gScriptedCameraState;
-    write_stage_info(gScriptedCameraState);
-    if (old > 1 && gScriptedCameraState == 1) {
+    stage_info_timer = cam_wait;
+    write_stage_info(cam_wait);
+    if (old > 1 && cam_wait == 1) {
         for (i = 0; i < 4; i++) {
             if (gPlayers[i].state == 1) {
                 gPlayers[i].come_to_see = 4;
             }
         }
     }
-    if (gScriptedCameraState == 1) {
+    if (cam_wait == 1) {
         dy = base->cameras[0].wpos[1] - p->wpos[1];
         dx = base->cameras[0].wpos[0] - p->wpos[0];
         dz = base->cameras[0].wpos[2] - p->wpos[2];
@@ -4038,7 +4038,7 @@ s32 MoveCam_startstage(s32 camIdx) {
             if (dist > 200.0f) {
                 dist = 200.0f;
             }
-            t = gFrameTicks / (f64)dist;
+            t = vb_elapsed / (f64)dist;
             if (t > 1.0) {
                 t = 1.0f;
             }
@@ -4058,7 +4058,7 @@ s32 MoveCam_startstage(s32 camIdx) {
         len = Length(ex, ey, ez);
         if (len >= 0.3) {
             len = len > 20.0 ? 20.0f : len;
-            t = gFrameTicks / (f64)len;
+            t = vb_elapsed / (f64)len;
             if (t > 1.0) {
                 t = 1.0f;
             }
@@ -4080,7 +4080,7 @@ s32 MoveCam_startstage(s32 camIdx) {
             cam_start_event = *(s8 *)&obj->limits_start_event[1];
             if (cam_start_event >= 0) {
                 cam_start_event_step = 0;
-                level_intro_state = 2;
+                start_of_stage = 2;
                 if (*(s32 *)&p->c_mode != 2) {
                     *(s32 *)&p->pc_mode = *(s32 *)&p->c_mode;
                     *(s32 *)&p->c_mode = 2;
@@ -4091,7 +4091,7 @@ s32 MoveCam_startstage(s32 camIdx) {
                 }
                 cur_cam_idx = 0;
             } else {
-                cur_cam_idx = gScriptedCameraState = level_intro_state = 0;
+                cur_cam_idx = cam_wait = start_of_stage = 0;
                 b = *(s32 *)&p->a_mode;
                 if (*(s32 *)&p->c_mode != 0) {
                     *(s32 *)&p->pc_mode = *(s32 *)&p->c_mode;
@@ -4114,7 +4114,7 @@ void write_stage_info(s32 mode) {
     u32 flags;
 
     prev = stage_scale;
-    stage_scale = 0.025 * gFrameTicks + prev;
+    stage_scale = 0.025 * vb_elapsed + prev;
     if (mode <= 1 || stage_scale > 2.0) {
         stage_scale = 2.0f;
     }
@@ -4236,7 +4236,7 @@ void calc_cam_pyr(s32 camIdx, s32 resetDelta) {
             target = supervisor_pitch;
             diff = target - game_cam_pitch;
             *(u32*)&diff &= 0x7FFFFFFF;
-            rate = 0.0020943951026666666 * gFrameTicks;
+            rate = 0.0020943951026666666 * vb_elapsed;
             step = pitch_step(diff, rate);
             if (target > game_cam_pitch) {
                 game_cam_pitch += step;
@@ -4273,7 +4273,7 @@ void calc_cam_pyr(s32 camIdx, s32 resetDelta) {
                 d = cam->attn[2] - z1;
                 break;
             }
-            if (gScriptedCameraState != 0) {
+            if (cam_wait != 0) {
                 base = supervisor_yaw;
             } else {
                 base = yaw_off[cam_dir];
@@ -4335,7 +4335,7 @@ static inline void TurnToOpenDir(CameraStateView *g) {
     }
     if (found) {
         found = j - cam_dir;
-        gScriptedCameraState = 1;
+        cam_wait = 1;
         if (found == 1 || found == -3) {
             rot_dir = 1;
         } else {
@@ -4396,7 +4396,7 @@ void get_cam_wpos(s32 camIdx) {
     if (gNumTransmitters == 0) {
         if (!cam_collide_to_all_targets(g, cam)) {
             if (cam->timer >= 0) {
-                cam->timer -= (s32)gFrameTicks;
+                cam->timer -= (s32)vb_elapsed;
             }
             if (cam->timer < 0) {
                 if (pitch_dir > 0) {
@@ -4436,7 +4436,7 @@ void get_cam_wpos(s32 camIdx) {
                 }
             }
         } else {
-            cam->timer += (s32)gFrameTicks;
+            cam->timer += (s32)vb_elapsed;
             if (cam->timer > 0xb4) {
                 cam->timer = 0xb4;
             }
@@ -4702,7 +4702,7 @@ void CameraSupervisor(s32 camIdx) {
                 oz = 0.0f;
                 if (0.0 != HorzOffset || 0.0 != VertOffset) {
                     SupervisorMode = 1;
-                    SupervisorTimer += (s32)gFrameTicks;
+                    SupervisorTimer += (s32)vb_elapsed;
                 } else {
                     SupervisorMode = 0;
                     SupervisorTimer = 0;
@@ -5192,7 +5192,7 @@ void get_attn_pos(s32 camIdx, f32 *out)
     CopyVec(cam->attn_dest_no_offset, out);
     return;
   }
-  if ((mode == 1) || ((gGameMode & 0x4000) && (active_player_mask == 0)))
+  if ((mode == 1) || ((game_mode & 0x4000) && (active_players == 0)))
   {
     CopyVec(out, cam->attn);
     CopyVec(cam->attn_dest, out);
@@ -5301,7 +5301,7 @@ void get_attn_pos(s32 camIdx, f32 *out)
   save[1] = out[1];
   save[2] = out[2];
   camhit_edge = 0;
-  if ((level_intro_state == 0) && (camhit_edge_skip < 2))
+  if ((start_of_stage == 0) && (camhit_edge_skip < 2))
   {
     for (i = 0; i < 3; i++)
     {
@@ -5333,7 +5333,7 @@ void get_attn_pos(s32 camIdx, f32 *out)
       out[2] = save[2];
     }
   }
-  cam->unvib += (s32)gFrameTicks;
+  cam->unvib += (s32)vb_elapsed;
 }
 
 
@@ -5461,14 +5461,14 @@ void InitCamera(s32 resetAll)
         yaw_timer = 600;
         cam_dir = 0;
         rot_dir = 1;
-        gScriptedCameraState = 0;
+        cam_wait = 0;
         cam_min_rad = 26.0f;
         cam_max_rad = 32.0f;
         game_cam_pitch = 0.7f;
         supervisor_pitch = 0.7f;
         pitch_dir = 1;
-        wave_end_state = 0;
-        level_intro_state = 0;
+        end_of_stage = 0;
+        start_of_stage = 0;
         lbl_80344550 = 0;
         shake_type = 0;
         shaking = 0;
@@ -5563,7 +5563,7 @@ void InitCamera(s32 resetAll)
         c0->attn[2] = -1.0f;
         c0->state = 1;
     } else {
-        s32 mode = gGameMode;
+        s32 mode = game_mode;
         if (mode == 0x400B) {
             f32 z;
             CAM_SET_CMODE(c0, 2);
@@ -5900,7 +5900,7 @@ void InitCamera(s32 resetAll)
             cam_min_pitch = hdr->minpitch;
             cam_min_rad = hdr->minrad;
             cam_max_rad = hdr->maxrad;
-            lbl_803447F8 = 18000;
+            AutoUnlockReset = 18000;
             NumEnemies = hdr->enemax;
             uiFov = scrH == 256 ? 42 : 64;
             ((CameraStateView*)cs)->cameras[0].state = 1;
@@ -6094,7 +6094,7 @@ void ProcCamera(s32 camIdx, s32 mode) {
         if (cam->a_mode == 0 && cam->c_mode != 4 && cam->c_mode != 5) {
             CreateYPRMatrix(cam->mat[0], cam->pyr);
         }
-        if ((gGameBusy | gGameplayPauseTimer) == 0) {
+        if ((paused | help) == 0) {
             WorldVector(cam->vel, v, cam->mat[0]);
             camAddVec3(cam->wpos, cam->wpos, v);
             WorldVector(cam->avel, v, cam->mat[0]);

@@ -298,7 +298,7 @@ void SetupWeaponPowerupTexMods(void) {
         InitTexMods(sPowerupsBuf, sPowerupsHandle);
     }
     for (i = 0; i < 4; i++) {
-        DoPlayerTexMods(i);
+        SetupPlayerTexMods(i);
     }
 }
 
@@ -809,7 +809,7 @@ void AddLocatorInstList(void) {
             break;
         }
         case 6:
-            if (gGameMode != 0x400B) {
+            if (game_mode != 0x400B) {
                 f32 mtx[4][4];
 
                 CreateYPRMatrix((f32 *)mtx, (f32 *)loc->pyr);
@@ -858,7 +858,7 @@ void AddLocatorInstList(void) {
             break;
         }
     }
-    ShowCameras(gGameOptions.showcam);
+    ShowCameras(Options.showcam);
     SetPlayerStartPos(0);
 }
 
@@ -906,7 +906,7 @@ void (update_player_milestone)(struct Player* obj) {
             idx = obj->milestone[j];
             if (idx >= 0) {
                 if (GetMilestone(sMilestones, idx)->objgrp.node != NULL) {
-                    if (game_frame_count & (1 << j)) {
+                    if (frame_main & (1 << j)) {
                         MBTreeClearFlags(sMilestones[idx].objgrp.node, 2, 0);
                     } else {
                         MBTreeSetFlags(sMilestones[idx].objgrp.node, 2, 0);
@@ -980,17 +980,17 @@ s32 (ItemVisible)(Item *item) {
 
     exact = 0;
     val = item->minplayers;
-    cur = gNumPlayers;
+    cur = NumVirtualPlayers;
     level = val;
-    if (gGameMode & 0x8000) {
+    if (game_mode & 0x8000) {
         cur = 2;
     }
     if (val > 10) {
         exact = 1;
         level -= 10;
     }
-    if (gGameOptions.items > 0) {
-        cur = gGameOptions.items;
+    if (Options.items > 0) {
+        cur = Options.items;
         exact = 1;
     }
     if (exact) {
@@ -1234,7 +1234,7 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
         DATA_F32(12) =
             instance != NULL ? *(f32*)&params[4] : 0.0;
         DATA_S16(16) = PARAM_S16(8, 0);
-        if (gGameOptions.testai != 0 || DATA_S8(3) < 0) {
+        if (Options.testai != 0 || DATA_S8(3) < 0) {
             DATA_S8(3) = (s8)enemy_logic_num[DATA_S16(0)];
         }
         attach_geometry = 0;
@@ -1464,7 +1464,7 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
                 item->info = &gWorldInfo.iteminfo[found];
             }
         }
-        if (gGameOptions.testai != 0 || DATA_S8(7) < 0) {
+        if (Options.testai != 0 || DATA_S8(7) < 0) {
             DATA_S8(7) = (s8)enemy_logic_num[DATA_S16(0)];
         }
         DATA_S8(6) = (s8)PARAM_S16(0, 1);
@@ -2193,7 +2193,7 @@ f32 (DistanceToClosestPlayer)(f32 *pos) {
     f32 dx, dy, dz;
 
     best = 1000.0f;
-    if (gGameMode == 0x8008) {
+    if (game_mode == 0x8008) {
         v[0] = pos[0];
         v[1] = pos[1];
         v[2] = pos[2];
@@ -2223,11 +2223,11 @@ f32 (DistanceToClosestPlayer)(f32 *pos) {
 s32 (generate_now)(Item *item, Vec3f *pos, s32 maxEnemies, s32 arg3) {
     gendata *p = &item->data.gen;
 
-    if ((gGameBusy | gScriptedCameraState) != 0) {
+    if ((paused | cam_wait) != 0) {
         return 0;
     }
     if (p->counter > 0) {
-        p->counter -= gFrameTicks;
+        p->counter -= vb_elapsed;
         return 0;
     }
     if (maxEnemies <= 0) {
@@ -2236,7 +2236,7 @@ s32 (generate_now)(Item *item, Vec3f *pos, s32 maxEnemies, s32 arg3) {
     if (default_gen_count != 0 && arg3 == 0) {
         return 0;
     }
-    if (gGameMode == 0x400C) {
+    if (game_mode == 0x400C) {
         return 0;
     }
     if (DistanceToClosestPlayer(&pos->x) > 1000.0) {
@@ -2490,7 +2490,7 @@ void ProcessItemWobjs(void) {
         info = act->triggertype;
         type = info & 0xFF;
         mode = (info >> 8) & 0xFF;
-        if (t >= 0.0f && lbl_80344A28 == 0 && level_intro_state == 0) {
+        if (t >= 0.0f && lbl_80344A28 == 0 && start_of_stage == 0) {
             if (type == 0x14 || type == 0x16) {
                 if ((state ^ prev) & 0x20) {
                     if (state & 0x20) {
@@ -2502,10 +2502,10 @@ void ProcessItemWobjs(void) {
             } else if (t >= 10.0f) {
                 if (11.0f == t) {
                     if ((state & 0x20) && !(prev & 0x20) && (act->flags & 0xC00000)) {
-                        AudioWorldObjectMotion(pos, t - 10.0f);
+                        AudioTrapSwitch(pos, t - 10.0f);
                     }
                 } else if ((state ^ prev) & 0x10) {
-                    AudioWorldObjectMotion(pos, t - 10.0f);
+                    AudioTrapSwitch(pos, t - 10.0f);
                 }
             } else if (state & 0x10) {
                 if (played == 0) {
@@ -2542,10 +2542,10 @@ void ProcessItemWobjs(void) {
                 }
                 if (open) {
                     if (alpha < 0xFF) {
-                        if (level_intro_state != 0) {
+                        if (start_of_stage != 0) {
                             alpha = 0xFF;
                         } else {
-                            alpha += gFrameTicks * 8;
+                            alpha += vb_elapsed * 8;
                         }
                         if (alpha >= 0xF8) {
                             MBTreeSetFlags(act->nodeptr, 2, 0);
@@ -2559,10 +2559,10 @@ void ProcessItemWobjs(void) {
                 } else {
                     MBTreeClearFlags(act->nodeptr, 2, 0);
                     if (alpha != 0) {
-                        if (level_intro_state != 0) {
+                        if (start_of_stage != 0) {
                             alpha = 0;
                         } else {
-                            alpha -= gFrameTicks * 8;
+                            alpha -= vb_elapsed * 8;
                         }
                         moved = 1;
                         if (alpha < 0) {
@@ -2614,7 +2614,7 @@ void ProcessItemWobjs(void) {
                 d = item_wobj_starty[i] - item_wobj_y[i];
             }
             moved = 1;
-            step = 4.0 * gClockFrameStep;
+            step = 4.0 * SPF;
             if (d > 0.001) {
                 if (d > step) {
                     d = step;
@@ -2803,10 +2803,10 @@ void ProcessItems(void) {
     Vec3f dir;
     s32 unused8C[9];
 
-    if (gGameMode == 0x8008) {
+    if (game_mode == 0x8008) {
         mode = 0;
-    } else if (gGameMode == 0x4010) {
-        mode = level_intro_state;
+    } else if (game_mode == 0x4010) {
+        mode = start_of_stage;
     } else {
         mode = 1;
     }
@@ -2815,10 +2815,10 @@ void ProcessItems(void) {
     find_enemy_slot(0, -1);
     bestTime = -1;
     bestId = 0;
-    if (wave_end_state == 0) {
-        exit_progress = 0;
+    if (end_of_stage == 0) {
+        ExitState = 0;
     }
-    if (num_live_players == 0) {
+    if (NumInGamePlayers == 0) {
         SetPlayerVars();
     }
 
@@ -2853,8 +2853,8 @@ void ProcessItems(void) {
         }
         force = isForced800606FC(o, type);
 
-        if (o->minoff == 1 || (o->minoff == 2 && (force || gGameOptions.items || gGameOptions.players))) {
-            if (!vis || force || gGameOptions.items || gGameOptions.players) {
+        if (o->minoff == 1 || (o->minoff == 2 && (force || Options.items || Options.players))) {
+            if (!vis || force || Options.items || Options.players) {
                 if (!ItemVisible(o)) {
                     continue;
                 }
@@ -2867,7 +2867,7 @@ void ProcessItems(void) {
                 continue;
             }
         } else if (o->minoff == 0) {
-            if (!ItemVisible(o) && (!vis || gGameOptions.items || gGameOptions.players)) {
+            if (!ItemVisible(o) && (!vis || Options.items || Options.players)) {
                 o->minoff = 1;
                 MBTreeSetFlags(o->objgrp.node, 2, 0);
                 continue;
@@ -2881,7 +2881,7 @@ void ProcessItems(void) {
             continue;
         }
         if (o->activetime > 0) {
-            o->activetime -= gFrameTicks;
+            o->activetime -= vb_elapsed;
         }
         if ((o->active & 0x100) && o->activetime <= 0) {
             RemoveItemGeo(o);
@@ -3000,7 +3000,7 @@ void ProcessItems(void) {
         switch (type) {
         case 1:
             if (o->data.powerup.nograb > 0) {
-                o->data.powerup.nograb -= gFrameTicks;
+                o->data.powerup.nograb -= vb_elapsed;
             }
             switch (o->info->item.subtype) {
             case 4:
@@ -3014,7 +3014,7 @@ void ProcessItems(void) {
                     }
                     if (CrystalActiveTime > 0.0) {
                         if (FindLookoutParam(0) != NULL) {
-                            f32 h = 1.75 + (gGameTime - CrystalActiveTime);
+                            f32 h = 1.75 + (Time - CrystalActiveTime);
 
                             if (fqdist(o->objgrp.worldmat[3][0] - zerovector[0], o->objgrp.worldmat[3][2] - zerovector[2]) > 15.0 * h) {
                                 break;
@@ -3041,7 +3041,7 @@ void ProcessItems(void) {
             s32 idx;
             Enemy *e;
 
-            if (gGameOptions.gen_active <= 1 || gGameOptions.gen_active == 2) {
+            if (Options.gen_active <= 1 || Options.gen_active == 2) {
                 break;
             }
             if (s->strength <= 0 || s->etype == -1) {
@@ -3100,7 +3100,7 @@ void ProcessItems(void) {
         }
 
         case 8:
-            if (time_stop_active != 0) {
+            if (StopTime != 0) {
                 o->action = 0;
                 o->daction = 0;
                 ((atree *)o->atree)->animinfo.animseq = 0;
@@ -3127,7 +3127,7 @@ void ProcessItems(void) {
                 rot.x = 0.0f;
                 rot.y = o->data.container.yaw;
                 rot.z = 0.0f;
-                if ((o->data.container.timer -= gFrameTicks) <= 0) {
+                if ((o->data.container.timer -= vb_elapsed) <= 0) {
                     o->data.container.timer = 0;
                 } else {
                     rot.x += ((o->data.container.timer + 4) & 8 ? -3.141592654 / 60 : 3.141592654 / 60);
@@ -3207,7 +3207,7 @@ void ProcessItems(void) {
                 break;
             }
             if (o->data.trigger.idletime > 0) {
-                o->data.trigger.idletime -= gFrameTicks;
+                o->data.trigger.idletime -= vb_elapsed;
             }
             t = o->data.trigger.target;
             if (o->data.trigger.flags & 0x40) {
@@ -3251,7 +3251,7 @@ void ProcessItems(void) {
             }
             fl = o->data.trigger.flags;
             if (fl & 0x400) {
-                if (mask != playing_player_mask) {
+                if (mask != ActivePlayerMask) {
                     o->playermask = 0;
                     mask = 0;
                     if (t != NULL) {
@@ -3281,7 +3281,7 @@ void ProcessItems(void) {
                     } else {
                         o->daction = (s8)((t->triggerstate & 0x20) ? 2 : 0);
                     }
-                    if (sub == 0x17 && !(gGameMode & 0x8000)) {
+                    if (sub == 0x17 && !(game_mode & 0x8000)) {
                         NewHelp(5, -1, o->objgrp.attn_pos);
                     }
                 } else if (fl & 4) {
@@ -3312,7 +3312,7 @@ void ProcessItems(void) {
                     } else {
                         o->daction = 0;
                         if (fl & 0x800) {
-                            o->data.trigger.idletime = (num_live_players - 1) * 60;
+                            o->data.trigger.idletime = (NumInGamePlayers - 1) * 60;
                         }
                     }
                 } else {
@@ -3369,7 +3369,7 @@ void ProcessItems(void) {
                     if (LockCamReq != 0 && (t->flags & 4)) {
                         break;
                     }
-                    fw = o->data.rot.speed * (u32)gFrameTicks;
+                    fw = o->data.rot.speed * (u32)vb_elapsed;
                     o->daction = 2;
                     if (t->nodeptr != NULL) {
                         t->flags &= ~1;
@@ -3385,7 +3385,7 @@ void ProcessItems(void) {
                         o->daction = 2;
                     } else {
                         AudioRotator(0, t->nodeptr->mat[3]);
-                        fw = o->data.rot.speed * (u32)gFrameTicks;
+                        fw = o->data.rot.speed * (u32)vb_elapsed;
                         o->data.rot.curang += fw;
                         o->daction = 2;
                         if (t->nodeptr != NULL) {
@@ -3396,7 +3396,7 @@ void ProcessItems(void) {
                 }
             } else if (o->info->item.subtype == 1) {
                 if (t != NULL) {
-                    if (num_live_players > 1 && did_generate(t, 0)) {
+                    if (NumInGamePlayers > 1 && did_generate(t, 0)) {
                         add_target(o->objgrp.worldmat[0]);
                         gCamTargetItemIdx = i;
                     } else {
@@ -3415,7 +3415,7 @@ void ProcessItems(void) {
             if (o->info->item.subtype == 0x32) {
                 s32 v = o->data.exit.onexit;
 
-                if (v != 0 && level_exit_code < 3 && !(o->active & 1)) {
+                if (v != 0 && skip_wave < 3 && !(o->active & 1)) {
                     s32 w;
 
                     for (k = 0; k < 4; k++) {
@@ -3425,7 +3425,7 @@ void ProcessItems(void) {
                     }
                     o->active |= 1;
                     w = (u8)o->data.exit.wave;
-                    level_exit_code = w + 3;
+                    skip_wave = w + 3;
                     SaveAllRecords(i, k, gPlayers[k].pos, w);
                     init_got_it();
                 }
@@ -3445,7 +3445,7 @@ void ProcessItems(void) {
                     }
                 }
                 if (n != 0) {
-                    exit_progress = 15;
+                    ExitState = 15;
                 } else if (bits != 0 && o->data.exit.onexit == bits) {
                     if (o->daction == 0) {
                         o->activetime = 0;
@@ -3463,12 +3463,12 @@ void ProcessItems(void) {
                             }
                         }
                         if (k >= 4) {
-                            exit_progress = 15;
+                            ExitState = 15;
                         } else {
-                            exit_progress = 14;
+                            ExitState = 14;
                         }
                     } else {
-                        exit_progress = o->action + 10;
+                        ExitState = o->action + 10;
                     }
                 } else if (o->data.exit.onexit != 0) {
                     if (o->activetime <= 0) {
@@ -3479,8 +3479,8 @@ void ProcessItems(void) {
                         }
                     }
                     o->data.exit.onexit = 0;
-                    if (o->action > exit_progress) {
-                        exit_progress = o->action;
+                    if (o->action > ExitState) {
+                        ExitState = o->action;
                     }
                     o->paction = 2;
                 } else {
@@ -3498,8 +3498,8 @@ void ProcessItems(void) {
                         }
                     }
                     o->data.exit.onexit = 0;
-                    if (o->action > exit_progress) {
-                        exit_progress = o->action;
+                    if (o->action > ExitState) {
+                        ExitState = o->action;
                     }
                     o->paction = 0;
                 }
@@ -3550,7 +3550,7 @@ void ProcessItems(void) {
                     } else if (ea != 0) {
                         on = ea;
                     }
-                    AudioSecretProc(o->data.sound.sound, (f32 *)o->objgrp.worldmat[3], o->data.sound.fade, &off, &on, v);
+                    DoItemSound(o->data.sound.sound, (f32 *)o->objgrp.worldmat[3], o->data.sound.fade, &off, &on, v);
                     if (on != 0) {
                         o->data.sound.active = on;
                     } else if (off != 0) {
@@ -3559,7 +3559,7 @@ void ProcessItems(void) {
                         o->data.sound.active = 0;
                     }
                 } else if (o->data.sound.active > 0) {
-                    AudioStopAll(o->data.sound.active);
+                    KillItemSound(o->data.sound.active);
                     o->data.sound.active = 0;
                 }
             }
@@ -3575,7 +3575,7 @@ void ProcessItems(void) {
                     MBTreeSetAltTex(o->objgrp.node, -1, 0, 0);
                     MBTreeClearFlags(o->objgrp.node, 0x4000, 1);
                 }
-                o->data.obsticle.timer += gFrameTicks;
+                o->data.obsticle.timer += vb_elapsed;
                 if (o->data.obsticle.timer > 60) {
                     o->data.obsticle.timer = 0;
                     o->data.obsticle.flash--;
@@ -3654,21 +3654,21 @@ void ProcessItems(void) {
                         o->data.obsticle.vel[1] -= 1.0;
                         /* 10 and 20 degrees in radians; the stored doubles are one ulp above
                          * 3.141592654 / 18 and / 9, so those expressions do not match */
-                        v.x += 0.17453292522222225 * sx * gClockFrameStep;
-                        v.z += 0.17453292522222225 * sz * gClockFrameStep;
+                        v.x += 0.17453292522222225 * sx * SPF;
+                        v.z += 0.17453292522222225 * sz * SPF;
                     } else if (o->info->item.subtype == 0x35) {
                         o->data.obsticle.vel[1] -= 2.0;
-                        v.x += 3.141592654 / 180 * sx * gClockFrameStep;
-                        v.z += 3.141592654 / 180 * sz * gClockFrameStep;
+                        v.x += 3.141592654 / 180 * sx * SPF;
+                        v.z += 3.141592654 / 180 * sz * SPF;
                     } else {
                         o->data.obsticle.vel[1] -= 2.0;
-                        v.x += 0.3490658504444445 * sx * gClockFrameStep;
-                        v.z += 0.3490658504444445 * sz * gClockFrameStep;
+                        v.x += 0.3490658504444445 * sx * SPF;
+                        v.z += 0.3490658504444445 * sz * SPF;
                     }
                     CreateYPRMatrix((f32 *)o->objgrp.worldmat[0], (f32 *)&v);
-                    o->objgrp.worldmat[3][0] += o->data.obsticle.vel[0] * gClockFrameStep;
-                    o->objgrp.worldmat[3][1] += o->data.obsticle.vel[1] * gClockFrameStep;
-                    o->objgrp.worldmat[3][2] += o->data.obsticle.vel[2] * gClockFrameStep;
+                    o->objgrp.worldmat[3][0] += o->data.obsticle.vel[0] * SPF;
+                    o->objgrp.worldmat[3][1] += o->data.obsticle.vel[1] * SPF;
+                    o->objgrp.worldmat[3][2] += o->data.obsticle.vel[2] * SPF;
                     UpdateObjWorldMat(&o->objgrp);
                     if (o->objgrp.worldmat[3][1] < gWorldFloorMinY - 200.0) {
                         RemoveItemGeo(o);
@@ -3757,19 +3757,19 @@ void (ProcessEnemyItem)(Item *item, Vec3f *pos, Vec3f *dir) {
     if (idx < 0) {
         return;
     }
-    if ((gGameMode & 0x8000) && gGameMode != 0x8006 && gGameMode != 0x8003) {
+    if ((game_mode & 0x8000) && game_mode != 0x8006 && game_mode != 0x8003) {
         return;
     }
     if (gEnemiesEnabled == 0) {
         return;
     }
-    if (gGameOptions.gen_active == 0) {
+    if (Options.gen_active == 0) {
         return;
     }
     if (MBWorldSphereVisible3(item->objgrp.worldmat[3], 4.0f * item->visrad) == 0) {
         return;
     }
-    if (item->data.enemy.etype == 0x1F && gNumPlayers <= 1) {
+    if (item->data.enemy.etype == 0x1F && NumVirtualPlayers <= 1) {
         return;
     }
     delta[0] = gCameras[0].attn[0] - item->objgrp.worldmat[3][0];
@@ -3779,8 +3779,8 @@ void (ProcessEnemyItem)(Item *item, Vec3f *pos, Vec3f *dir) {
         return;
     }
     if (type == 0x1D || type == 0x1E || type == 0x20) {
-        if (1.0 != shrink_scale && item->objgrp.node != NULL) {
-            MBTreeSetScale(item->objgrp.node, shrink_scale, shrink_scale, shrink_scale);
+        if (1.0 != EnemyShrink && item->objgrp.node != NULL) {
+            MBTreeSetScale(item->objgrp.node, EnemyShrink, EnemyShrink, EnemyShrink);
         }
         if (!(item->data.enemy.flags & 1)) {
             return;
@@ -3826,7 +3826,7 @@ void (ProcessEnemyItem)(Item *item, Vec3f *pos, Vec3f *dir) {
     if (idx >= 0) {
         initEnt(idx, (f32 *)dir, sub, m);
     } else if (idx > -0x63) {
-        if (sub->strength >= 4 || gGameOptions.gen_active > 1) {
+        if (sub->strength >= 4 || Options.gen_active > 1) {
             if (idx == -5) {
                 Errorf("Bad EnemyInfo: type %s subtype %d not loaded", enemy_names[type], sub->strength);
             } else {
@@ -4102,7 +4102,7 @@ f32 (ItemCollSub)(Item* item, f32* from, f32* pos, f32* out, f32 a, f32 b)
         break;
     case 9:
         if (*sub != 0x32) {
-            R = (f32)(R + ((f64)num_live_players - 1.0));
+            R = (f32)(R + ((f64)NumInGamePlayers - 1.0));
         }
         break;
     case 2:
@@ -4723,8 +4723,8 @@ process_item:
                 s32 h = AudioSecretChar();
                 ControllerMessageBox(-1,
                     FindScrollMessage(0, "AllCoins"), 0, h);
-                wave_timer_muted = 1;
-                wave_time_left = 1.0f;
+                WaveComplete = 1;
+                WaveTimer = 1.0f;
             }
         } else if (b->data.powerup.value >= 25) {
             s8 op;
@@ -5039,7 +5039,7 @@ static inline s32 use_key(Player *w) {
         w->keys--;
         return -1;
     }
-    if (gGameOptions.unlimited & 1) {
+    if (Options.unlimited & 1) {
         return -1;
     }
     return 0;
@@ -5142,7 +5142,7 @@ s32 PlayerItemCollision(Player *w, Item *obj) {
         }
         break;
     case 8:
-        if (!(w->flags & 1) && gGameTime >= w->fxhittime) {
+        if (!(w->flags & 1) && Time >= w->fxhittime) {
             int type = info->subtype;
             s32 mode = 2;
             s32 flags = cmd->item.properties | 0x80;
@@ -5163,7 +5163,7 @@ s32 PlayerItemCollision(Player *w, Item *obj) {
                 type = 6;
             }
             AudioDamageTile(center, type);
-            w->fxhittime = 0.0333333333 * (obj->activetime + 1) + gGameTime;
+            w->fxhittime = 0.0333333333 * (obj->activetime + 1) + Time;
             NewHelp(0x15, w->index, w->col_pos);
         }
         break;
@@ -5227,11 +5227,11 @@ s32 PlayerItemCollision(Player *w, Item *obj) {
                     break;
                 }
             }
-            if (obj->playermask == 0 && num_joined_players > 1 && (obj->data.trigger.flags & 0x400)) {
+            if (obj->playermask == 0 && NumActivePlayers > 1 && (obj->data.trigger.flags & 0x400)) {
                 NewHelp(0x7E, w->index, w->col_pos);
             }
         } else {
-            if (obj->playermask == 0 && num_joined_players > 1 && (obj->data.trigger.flags & 0x400)) {
+            if (obj->playermask == 0 && NumActivePlayers > 1 && (obj->data.trigger.flags & 0x400)) {
                 NewHelp(0x7F, w->index, w->col_pos);
             }
         }
@@ -5429,7 +5429,7 @@ s32 DoEnemyItemCollide(s32 idx, f32 *from, f32 *to, s32 moved) {
         target = ItemCollSub(p->coll_ip, from, to, 0, range, 1.5 * range) >= 0.0 ? p->coll_ip : NULL;
     } else {
         if (moved != 0) {
-            p->skip_itemcol -= gFrameTicks;
+            p->skip_itemcol -= vb_elapsed;
         }
         if (p->skip_itemcol <= 0) {
             target = find_closest_item(to, range, 0, NULL, &dist);
@@ -5736,7 +5736,7 @@ f32 (DamageItem)(Item *o, f32 d, u32 flags, s32 idx) {
         if (def != NULL && (flags & 0x200) && EnemyDescType(def->item.desc) == 0x1E && s->subtype != 0x2B) {
             s->subtype = 1;
             o->data.container.index = (s16)FindDef8005C1DC("APPLE", 3);
-            AudioPlayEvt101(pos);
+            AudioDeathDies(pos);
             show = 1;
             o->data.container.timer = (s32)(3.0f * d);
         } else if (broke && (o->active & 0x200)) {
@@ -6186,7 +6186,7 @@ void HealItem(Item *o, Player *c, f32 unused) {
 void do_items(void) {
     s32 i;
 
-    if ((gGameBusy | gGameplayPauseTimer) == 0) {
+    if ((paused | help) == 0) {
         ProcessItems();
         if (sGoodWizObj != NULL) {
             DoTexMods(sGoodWizObj);
@@ -6201,7 +6201,7 @@ void do_items(void) {
             DoTexMods(sPowerupsBuf);
         }
         for (i = 0; i < 4; i++) {
-            SetupPlayerTexMods(i);
+            DoPlayerTexMods(i);
         }
         DoSpecialTexmods();
     }
@@ -6214,7 +6214,7 @@ s32 player_collis_exit(Player *p) {
     iteminfo *info;
 
     ret = 0;
-    if (level_exit_code != 0) {
+    if (skip_wave != 0) {
         ret = -1;
     }
     obj = p->special_collision_item;
@@ -6224,7 +6224,7 @@ s32 player_collis_exit(Player *p) {
             ret = obj->data.exit.wave;
         }
     }
-    if ((gGameMode & 0x8000) && ret != 0) {
+    if ((game_mode & 0x8000) && ret != 0) {
         NewHelp(0x61, p->index, p->col_pos);
     }
     return ret;

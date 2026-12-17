@@ -333,13 +333,13 @@ void do_titlescreen(void) {
     ok = 1;
     if (exit_attract != 0) {
         TitleMenuEnd();
-        AudioSelectReset();
+        AudioStopAll();
         init_attract_mode(-1);
         aux_sel_active = 0;
         return;
     }
     aux_sel_active = 1;
-    titleglow_frame += gClockStepTicks;
+    titleglow_frame += vb_elapsed_ctl;
     n = 10;
     MBBlitSetTex(titleglow, titleglow_texidx, (titleglow_frame >> 2) % n);
     if (titleglow_frame < 60) {
@@ -380,7 +380,7 @@ void do_titlescreen(void) {
             AudioPlayerStart(ret);
         }
         if (titleglow_fade > 0) {
-            titleglow_fade -= gClockStepTicks;
+            titleglow_fade -= vb_elapsed_ctl;
             fade = 255 - titleglow_fade * 60 / 30;
             alpha = fade;
             if (fade < 8) {
@@ -404,7 +404,7 @@ void do_titlescreen(void) {
         titlescreen_timeout = 1800;
     } else {
         if (optmenu_active == 0 || optmenu_active == 2) {
-            titlescreen_timeout -= gClockStepTicks;
+            titlescreen_timeout -= vb_elapsed_ctl;
         }
         if (ok) {
             if (titlescreen_timeout < 30) {
@@ -417,7 +417,7 @@ void do_titlescreen(void) {
                 exit_attract = 1;
                 aux_sel_active = 0;
                 TitleMenuEnd();
-                AudioSelectReset();
+                AudioStopAll();
                 EndTower();
             }
         }
@@ -447,7 +447,7 @@ void init_titlescreen(void) {
     opt_force_player = 0;
     InitCamera(1);
     bulletproof_printf("Audio Stop.\n");
-    AudioSelectReset();
+    AudioStopAll();
     bulletproof_printf("Audio Select.\n");
     AudioSelect(1);
     did_titlesound = 0;
@@ -474,7 +474,7 @@ void init_titlescreen(void) {
 static inline s32 creditsTextFlags(void) {
     s32 flags;
 
-    if (lbl_803447C0 != 0) {
+    if (low_res != 0) {
         flags = 0x200;
     } else {
         flags = 1;
@@ -495,14 +495,14 @@ void do_credits(void) {
     if (any_level(0x400000) != 0 && any_level(0x800000) != 0) {
         DrawText(0x124, 0x154, textFlags, 0xFFFF80, "Version %s ", Version);
     }
-    if (gGameBusy == 0) {
+    if (paused == 0) {
         scrollState = scroll_credits();
-        game_mode_timer += gFrameTicks;
+        timer1 += vb_elapsed;
     }
     if (AudioStillLoading(0x186A0) != 0) {
         scrollState = -1;
     }
-    if (exit_attract == 0 && gGameBusy == 0 && (AuxLevels & 4) == 0 && scrollState >= 0 && (game_mode_timer >= 0x1518 || scrollState != 0)) {
+    if (exit_attract == 0 && paused == 0 && (AuxLevels & 4) == 0 && scrollState >= 0 && (timer1 >= 0x1518 || scrollState != 0)) {
         exit_attract = 1;
     }
     attract_advance(0);
@@ -579,8 +579,8 @@ s32 scroll_credits(void) {
         }
         y -= 0xF;
     }
-    if ((u32)gFrameTicks != 0) {
-        if (lbl_803447C0 != 0) {
+    if ((u32)vb_elapsed != 0) {
+        if (low_res != 0) {
             credits_scroll += 3;
         } else {
             credits_scroll += extra + 1;
@@ -604,20 +604,20 @@ void init_credits(void) {
     LoadGauntWorldStart(-1);
     cred_model = LoadModel("credits", 0, 1, -1);
     FontInitSpecial("credits", 8);
-    AudioSelectReset();
+    AudioStopAll();
     exit_attract = 0;
     for (i = 0; i < 4; i++) {
         sprintf(buf, "CRED_ALL%02d", i);
         screen2dblit[i] = MBOX_NewBlit(buf, screenblitxy[i].x, screenblitxy[i].y);
     }
-    AudioBuildStreamName("castle2b", 1);
+    AudioStreamStart("castle2b", 1);
     AllocMBMem();
 }
 
 void do_screen2d(void) {
     s32 unused[2];
     if (screen2d_timer > 0) {
-        screen2d_timer -= gClockStepTicks;
+        screen2d_timer -= vb_elapsed_ctl;
     }
     if (screen2d_timer < 0) {
         screen2d_timer = 0;
@@ -636,18 +636,18 @@ void do_screen2d(void) {
         }
     }
     MBOX_FindTexture("FONT32GAR0", 0);
-    screen2dtime += gFrameTicks;
-    if (exit_attract != 0 && screen2dloaddone != 0 && exit_attract_pending == 0) {
+    screen2dtime += vb_elapsed;
+    if (exit_attract != 0 && screen2dloaddone != 0 && start_game == 0) {
         init_attract_mode(-1);
         fly_timing = 1;
         return;
     }
-    screen2dtimeleft -= gFrameTicks;
-    if (exit_attract == 0 && gGameBusy == 0 && (AuxLevels & 4) == 0 && screen2dloaddone != 0 && screen2dtimeleft <= 0) {
+    screen2dtimeleft -= vb_elapsed;
+    if (exit_attract == 0 && paused == 0 && (AuxLevels & 4) == 0 && screen2dloaddone != 0 && screen2dtimeleft <= 0) {
         exit_attract = 1;
     }
     attract_advance(0);
-    if (exit_attract_pending != 0) {
+    if (start_game != 0) {
         DrawGlowTextMLines(1.0f, -0x1A0, -0x140, "Loading...");
         return;
     }
@@ -695,7 +695,7 @@ s32 init_screen2d(s32 wave, s32 table) {
         screen2dblit[i] = MBOX_NewBlit(buf, screenblitxy[i].x, screenblitxy[i].y);
     }
     if ((attract_audio_flag = 1) && screen_list[table][cur_screen2d_idx].stream[0]) {
-        AudioBuildStreamName(levels[cur_screen2d_idx].stream, screen_list[table][cur_screen2d_idx].stereo);
+        AudioStreamStart(levels[cur_screen2d_idx].stream, screen_list[table][cur_screen2d_idx].stereo);
     }
     exit_attract = 0;
     screen2dtimeleft = screen_list[table][cur_screen2d_idx].time;
@@ -714,18 +714,18 @@ s32 init_screen2d(s32 wave, s32 table) {
 
 extern u32 __OSBusClock : 0x800000F8;
 void do_flyby(void) {
-    s32 paused = 0;
+    s32 frozen = 0;
     s32 v;
     f32 secs;
 
-    if (gGameBusy != 0) {
+    if (paused != 0) {
         return;
     }
     if (debugcam_mode != 0 || (pad_levels[0] & 0x300000)) {
-        paused = 1;
+        frozen = 1;
     }
-    if (!paused) {
-        game_mode_timer += gFrameTicks;
+    if (!frozen) {
+        timer1 += vb_elapsed;
     }
     if (exit_attract != 0) {
         fly_total_time += OSGetTime() - fly_start_time;
@@ -733,7 +733,7 @@ void do_flyby(void) {
         fly_timing = 0;
         fly_start_time = 0;
         FlyFrameRate = (f32)(u32)sMainTimerTicks / secs;
-        AudioSelectReset();
+        AudioStopAll();
         init_targets();
         if (logo_blit != NULL) {
             MBRemoveBlit(logo_blit);
@@ -742,11 +742,11 @@ void do_flyby(void) {
         init_attract_mode(-1);
         return;
     }
-    if (!paused && exit_attract == 0 &&
-        ((flyby_seq_done > 0x1E && (AuxLevels & 4) == 0) || game_mode_timer > 0xE10)) {
+    if (!frozen && exit_attract == 0 &&
+        ((flyby_seq_done > 0x1E && (AuxLevels & 4) == 0) || timer1 > 0xE10)) {
         exit_attract = 1;
     }
-    if (game_mode_timer > 0x3C) {
+    if (timer1 > 0x3C) {
         attract_advance(0);
     }
     ProcessEffects();
@@ -775,10 +775,10 @@ s32 do_movie(void) {
         init_attract_mode(-1);
         return 1;
     }
-    if (gGameBusy == 0 && !(AuxLevels & 8) && exit_attract == 0) {
+    if (paused == 0 && !(AuxLevels & 8) && exit_attract == 0) {
         state = 2;
         exit_attract = 1;
-        game_mode_timer += gFrameTicks;
+        timer1 += vb_elapsed;
     }
     if (exit_attract != 0) {
         game_movie_state = 0x15;
@@ -793,11 +793,11 @@ s32 do_movie(void) {
         game_movie_state = 0x1D;
         return 1;
     }
-    if (exit_attract == 0 && gGameBusy == 0 && state == 2) {
+    if (exit_attract == 0 && paused == 0 && state == 2) {
         exit_attract = 1;
     }
     game_movie_state = 0x1F;
-    if (game_mode_timer > 0x1E) {
+    if (timer1 > 0x1E) {
         attract_advance(0);
     }
     game_movie_state = 0x20;
@@ -940,7 +940,7 @@ s32 init_attract_mode(s32 mode) {
         case 0x8006:
         case 0x8008:
             if (gSoftResetPending != 0 || attract_wave < 0) {
-                attract_wave = gGameOptions.startwave;
+                attract_wave = Options.startwave;
             } else if (!(AuxLevels & 0x80)) {
                 attract_wave = NextAttractWave(attract_wave);
             }
@@ -948,7 +948,7 @@ s32 init_attract_mode(s32 mode) {
         }
     }
     if (attract_wave < 0) {
-        attract_wave = gGameOptions.startwave;
+        attract_wave = Options.startwave;
     }
     loading_wave = -1;
     switch (attract_mode) {
@@ -1049,7 +1049,7 @@ s32 attract_advance(s32 nostart) {
     if (AuxLevels & 4) {
         return 0;
     }
-    if (gClockFrameStep > 0.0 && gGameTime > 0.5) {
+    if (SPF > 0.0 && Time > 0.5) {
         if (any(0x0F000000)) {
             result = 2;
         } else if (nostart == 0) {
@@ -1057,7 +1057,7 @@ s32 attract_advance(s32 nostart) {
         }
     }
     if (result) {
-        exit_attract_pending = 1;
+        start_game = 1;
     } else if (any(0x100000) || any(0x200000) || any(0x400000) || any(0x800000)) {
         exit_attract = 1;
     }
@@ -1068,14 +1068,14 @@ s32 attract_advance(s32 nostart) {
 
 void new_attract_mode(s32 mode, s32 wave) {
     attract_mode = mode;
-    gGameMode = mode;
-    gGameBusy = 0;
-    level_exit_code = 0;
-    exit_progress = 0;
+    game_mode = mode;
+    paused = 0;
+    skip_wave = 0;
+    ExitState = 0;
     welcome_timer = 0;
     flyby_seq_done = 0;
-    game_mode_timer = 0;
-    game_over_timer = 0;
+    timer1 = 0;
+    timer2 = 0;
     timer3 = 0;
     text_clear();
     InitErrors(2, -1);

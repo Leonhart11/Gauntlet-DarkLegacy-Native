@@ -416,7 +416,7 @@ void sysAssertFailed(const char *msg, const char *file, s32 line) {
     }
     gSysFlags |= 0x20;
     while (sysFlagTest(0x20) == 1) {
-        game_frame_count++;
+        frame_main++;
         sysResetService();
         MBEndFrame();
     }

@@ -258,13 +258,13 @@ void HealthMeterUpdate(s32 i, f32 target) {
         target = 0.0f;
     }
     if (HealthMeterValue[i] > target) {
-        v = HealthMeterValue[i] - (f32)(gFrameTicks * 3);
+        v = HealthMeterValue[i] - (f32)(vb_elapsed * 3);
         HealthMeterValue[i] = v;
         if (v < target) {
             HealthMeterValue[i] = target;
         }
     } else if (HealthMeterValue[i] < target) {
-        v = HealthMeterValue[i] + (f32)(gFrameTicks * 3);
+        v = HealthMeterValue[i] + (f32)(vb_elapsed * 3);
         HealthMeterValue[i] = v;
         if (v > target) {
             HealthMeterValue[i] = target;
@@ -361,10 +361,10 @@ void ProcessSpewItems(void) {
             sSpewItems[i].item = NULL;
             continue;
         }
-        obj->objgrp.worldmat[3][0] += gClockFrameStep * sSpewItems[i].vx;
-        obj->objgrp.worldmat[3][1] += gClockFrameStep * sSpewItems[i].vy;
-        obj->objgrp.worldmat[3][2] += gClockFrameStep * sSpewItems[i].vz;
-        fr = 0.5 * gClockFrameStep;
+        obj->objgrp.worldmat[3][0] += SPF * sSpewItems[i].vx;
+        obj->objgrp.worldmat[3][1] += SPF * sSpewItems[i].vy;
+        obj->objgrp.worldmat[3][2] += SPF * sSpewItems[i].vz;
+        fr = 0.5 * SPF;
         y = obj->objgrp.worldmat[3][1];
         diff = 10.0f;
         if (sSpewItems[i].vy <= 0.0f) {
@@ -376,11 +376,11 @@ void ProcessSpewItems(void) {
                     sSpewItems[i].vy = 0.0f;
                 }
                 obj->objgrp.worldmat[3][1] = ground;
-                fr = 4.0 * gClockFrameStep;
+                fr = 4.0 * SPF;
             }
         }
         if (diff >= 0.1) {
-            sSpewItems[i].vy -= 32.0f * gClockFrameStep;
+            sSpewItems[i].vy -= 32.0f * SPF;
         }
         damp(&sSpewItems[i].vx, fr);
         damp(&sSpewItems[i].vz, fr);
@@ -431,8 +431,8 @@ void BossSpewCoins(f32 *p, f32 *pos, f32 t) {
     SfxSetDamage(snd, 0, 0, 1000.0f, 1000.0f, 0.0f);
     if (gBossType == 0x2A) {
         SpewIcons(p, pos, t);
-    } else if (num_joined_players != 0) {
-        n = num_joined_players * sCoinCounts[gCurWorldIdx][0];
+    } else if (NumActivePlayers != 0) {
+        n = NumActivePlayers * sCoinCounts[gCurWorldIdx][0];
         if (n != 0) {
             f32 step;
             f32 ang;
@@ -447,7 +447,7 @@ void BossSpewCoins(f32 *p, f32 *pos, f32 t) {
                 ang += step;
             }
         }
-        m = num_joined_players * sCoinCounts[gCurWorldIdx][1];
+        m = NumActivePlayers * sCoinCounts[gCurWorldIdx][1];
         if (m != 0) {
             f32 step;
             f32 ang;
@@ -462,7 +462,7 @@ void BossSpewCoins(f32 *p, f32 *pos, f32 t) {
                 ang += step;
             }
         }
-        q = num_joined_players * sCoinCounts[gCurWorldIdx][2];
+        q = NumActivePlayers * sCoinCounts[gCurWorldIdx][2];
         if (q != 0) {
             f32 step;
             f32 ang;

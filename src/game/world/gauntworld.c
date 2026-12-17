@@ -177,7 +177,7 @@ void DoWorldAnimation(void) {
     if (gWorldInfo.atreelist != NULL) {
         DoTexMods(gWorldInfo.atreelist);
     }
-    if ((num_live_players > 0 || (gGameMode & 0x8000)) &&
+    if ((NumInGamePlayers > 0 || (game_mode & 0x8000)) &&
         (gTriggerCameraTimer <= 10 || gTriggerCameraTimer >= 100000)) {
         p = &gWorldInfo;
         count = &p->nworldanims;
@@ -394,7 +394,7 @@ s32 LoadGauntWorldStart(s32 level) {
     other_mem_size = mlmMemUsed;
     ret = StartWorldLoad(load_world_dir);
     GetEnemyTypes();
-    if (gGameOptions.gen_active < 2 && gBossType < 0 && level != TowerWave && generator_model < 0) {
+    if (Options.gen_active < 2 && gBossType < 0 && level != TowerWave && generator_model < 0) {
         generator_model = LoadModel("gen", 0, 0, -1);
     }
     for (i = 0; i < 8; i++) {
@@ -511,25 +511,25 @@ void world_update(void) {
     f32 t;
     s32 gate = 1;
 
-    if (level_intro_state != 0 && gCurLevel->earlyenemies == 0) {
+    if (start_of_stage != 0 && gCurLevel->earlyenemies == 0) {
         gate = 0;
     }
     gEnemiesEnabled = gate ? 1 : 0;
-    if ((gGameBusy | gGameplayPauseTimer) != 0) {
+    if ((paused | help) != 0) {
         return;
     }
     DoWorldAnimation();
     SetupDynGrid();
     CreateDynobjGrid();
-    if (gBossType >= 0 && gGameMode == 0x4010) {
+    if (gBossType >= 0 && game_mode == 0x4010) {
         if (GoodWizard != 0) {
             DoGoodWizard();
         }
         ProcessSpewItems();
     }
-    if (gGameMode == 0x4010 || gGameMode == 0x400C) {
-        if (level_intro_state != 0) {
-            t = gGameTime - WorldStartTime;
+    if (game_mode == 0x4010 || game_mode == 0x400C) {
+        if (start_of_stage != 0) {
+            t = Time - WorldStartTime;
             if (t < 0.1) {
                 f32 a = 0.5 * t;
                 f32 v = 255.0 * (1.0 - a);
@@ -545,8 +545,8 @@ void world_update(void) {
                     MBCompVertScaleAddUV(color, f->type, f->min, f->max, 0.1 * f->nearw, 0.1 * f->farw, 0.01 * f->density);
                     did_fog_init = 1;
                 }
-                if (level_intro_state == 1) {
-                    level_intro_state = 2;
+                if (start_of_stage == 1) {
+                    start_of_stage = 2;
                     if (CamGetPlayerAvgPos(pos, 2) != 0) {
                         StartEnterFX(pos);
                         AudioPlayerEnter(pos);
@@ -555,8 +555,8 @@ void world_update(void) {
                         AudioPlayerEnter(gDefaultPlayerPosition);
                     }
                 }
-                if (t >= 3.0 && gScriptedCameraState > 1) {
-                    gScriptedCameraState = 1;
+                if (t >= 3.0 && cam_wait > 1) {
+                    cam_wait = 1;
                 }
             }
         } else {
@@ -572,7 +572,7 @@ void world_update(void) {
             }
         }
     }
-    if (LevelNameMatches(gCurLevel, "C5") && gGameMode == 0x4010 && gBossObj != NULL &&
+    if (LevelNameMatches(gCurLevel, "C5") && game_mode == 0x4010 && gBossObj != NULL &&
         gBossObj->state != 0) {
         WorldObj *node = FindWORLDOBJ("C5XCNODE#0");
 
@@ -593,43 +593,43 @@ void world_update(void) {
 
         if (node != NULL && node->nodeptr != NULL) {
             if (node->nodeptr->flags & 2) {
-                if (gGameTime >= lightning_time[i]) {
+                if (Time >= lightning_time[i]) {
                     SetAmbientSpecial(0.1f, 0.5f);
                     MBTreeClearFlags(node->nodeptr, 2, 0);
-                    lightning_time[i] = 0.2 + gGameTime;
+                    lightning_time[i] = 0.2 + Time;
                 }
             } else {
-                if (gGameTime >= lightning_time[i]) {
+                if (Time >= lightning_time[i]) {
                     MBTreeSetFlags(node->nodeptr, 2, 0);
-                    lightning_time[i] = 5.0 + gGameTime + Random(10.0f);
+                    lightning_time[i] = 5.0 + Time + Random(10.0f);
                 }
             }
         }
     }
-    if (gGameMode == 0x4010 && wave_end_state != 0) {
+    if (game_mode == 0x4010 && end_of_stage != 0) {
         if (0.0 == WorldEndTime) {
-            WorldEndTime = gGameTime;
+            WorldEndTime = Time;
             if (gBossType != 0x2C) {
                 TransitionBlitShow(0);
             }
-            if (transition_blit != NULL) {
-                MBBlitSetAlpha(transition_blit, 0xFF);
+            if (TransitionBlit != NULL) {
+                MBBlitSetAlpha(TransitionBlit, 0xFF);
             }
             MBCompVertScaleAddUV(0, 0, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
         } else {
-            t = gGameTime - WorldEndTime;
+            t = Time - WorldEndTime;
             if (t < 2.0) {
-                if (transition_blit != NULL) {
-                    MBBlitSetAlpha(transition_blit, (s32)(255.0 * (1.0 - 0.5 * t)));
+                if (TransitionBlit != NULL) {
+                    MBBlitSetAlpha(TransitionBlit, (s32)(255.0 * (1.0 - 0.5 * t)));
                 }
                 sLevelAmbientScale = 1.0 - t;
             } else {
-                if (transition_blit != NULL) {
-                    MBBlitSetAlpha(transition_blit, 0);
+                if (TransitionBlit != NULL) {
+                    MBBlitSetAlpha(TransitionBlit, 0);
                 }
                 sLevelAmbientScale = -1.0f;
                 if (AudioQueUpdate() == 0) {
-                    wave_end_state = 2;
+                    end_of_stage = 2;
                 }
             }
         }
@@ -644,16 +644,16 @@ void world_update(void) {
             switch (gBossType) {
             case 0x29:
             case 0x2A:
-                gBossRuneTime = 1.0 + gGameTime;
+                gBossRuneTime = 1.0 + Time;
                 break;
             case 0x23:
-                gBossRuneTime = 1.0 + gGameTime;
+                gBossRuneTime = 1.0 + Time;
                 break;
             default:
-                gBossRuneTime = 3.0 + gGameTime;
+                gBossRuneTime = 3.0 + Time;
                 break;
             }
-        } else if (gGameTime >= gBossRuneTime) {
+        } else if (Time >= gBossRuneTime) {
             gBossRuneState = 3;
             gBossRuneTime = 0.0f;
         }
@@ -664,11 +664,11 @@ void world_update(void) {
         break;
     case 4:
         gBossRuneState = 5;
-        gBossRuneTime = gGameTime;
+        gBossRuneTime = Time;
         break;
     case 5: {
         s32 done = 0;
-        f32 elapsed = gGameTime - gBossRuneTime;
+        f32 elapsed = Time - gBossRuneTime;
 
         switch (gBossType) {
         case 0x27:
@@ -711,7 +711,7 @@ void world_update(void) {
         }
         if (gBossRuneBeamEffect >= 0) {
             Effect *shot = &Effects[gBossRuneBeamEffect];
-            f32 left = shot->endtime - gClockTime;
+            f32 left = shot->endtime - ATime;
 
             if (left < 3.0 && !(shot->flags & 0x4020)) {
                 if (shot->node != NULL) {
@@ -759,11 +759,11 @@ void GauntWorldInit(void) {
     s32 i;
     s32 start;
 
-    WorldStartTime = gGameTime;
+    WorldStartTime = Time;
     WorldEndTime = 0.0f;
     did_fog_init = 0;
     gWorldFloorMinY = -100.0f;
-    lbl_803447F8 = lbl_803447FC = 18000;
+    AutoUnlockReset = AutoUnlockTimer = 18000;
     gDefaultPlayerPosition[0] = 0.0f;
     gDefaultPlayerPosition[1] = 0.0f;
     gDefaultPlayerPosition[2] = 0.0f;
@@ -784,7 +784,7 @@ void GauntWorldInit(void) {
     NewWorld();
     gWorldFloorMinY = gWorldInfo.worldmin[1] - 4.5;
     GetEnemyTypes();
-    if (gGameOptions.gen_active < 2 && gBossType < 0 && gCurWorldIdx != 0xD && generator_model < 0) {
+    if (Options.gen_active < 2 && gBossType < 0 && gCurWorldIdx != 0xD && generator_model < 0) {
         generator_model = LoadModel("gen", 0, 0, -1);
     }
     for (i = 0; i < 8; i++) {
@@ -813,7 +813,7 @@ void GauntWorldInit(void) {
         }
     }
     start = BytesFree();
-    if (!(gGameMode & 0x8000)) {
+    if (!(game_mode & 0x8000)) {
         LoadWeapons();
     }
     LoadPowerups(gLevelPowerups);
@@ -828,7 +828,7 @@ void GauntWorldInit(void) {
     SetupWeaponPowerupTexMods();
     SetupItemTexMods();
     for (i = 0; i < 4; i++) {
-        DoPlayerTexMods(i);
+        SetupPlayerTexMods(i);
     }
     InitEffects();
     InitItemInfoData();
@@ -850,7 +850,7 @@ void GauntWorldInit(void) {
         } else {
             Errorf("Can't find WORLDOBJ: %s", tbuf);
         }
-        lightning_time[i] = 5.0 + gGameTime + Random(10.0f);
+        lightning_time[i] = 5.0 + Time + Random(10.0f);
     }
     world_update();
     AddItemInstList();
@@ -869,13 +869,13 @@ void GauntWorldInit(void) {
     if (gCurWorldIdx == 0xD) {
         SumnerInit();
     }
-    if (gGameMode == 0x4010 || gGameMode == 0x400C) {
+    if (game_mode == 0x4010 || game_mode == 0x400C) {
         MBCompVertScaleAddUV(fog_fadein_color, 0, 255.0f, 255.0f, 32.0f, 0.0f, 0.0f);
     } else {
         MBCompVertScaleAddUV(0, 0, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
         sLevelAmbientScale = 1.0f;
     }
-    if (!(gGameMode & 0x8000)) {
+    if (!(game_mode & 0x8000)) {
         print_world_mem_sizes = 1;
     }
     mini_inventory_setup();
@@ -903,7 +903,7 @@ void PrintWorldMemSizes(void) {
         }
         bulletproof_printf("OTHER:         %8d\n", other_mem_size);
         bulletproof_printf("WORLD (COL):   %8d\n", worldcol_mem_size);
-        bulletproof_printf("WORLDNODES:    %8d\n", world_mem_used);
+        bulletproof_printf("WORLDNODES:    %8d\n", node_mem_size);
         bulletproof_printf("WORLDOBJECTS:  %8d\n", worldobj_mem_size);
         bulletproof_printf("WORLDANIM:     %8d\n", worldanim_mem_size);
         bulletproof_printf("ITEMS:         %8d\n", item_mem_size);
@@ -932,14 +932,14 @@ void GetEnemyTypes(void) {
     s32 idx;
     s32 type;
 
-    AudioClearActiveTracks();
+    InitEnemyAudio();
     for (i = 0; i < 8; i++) {
         idx = (i < 6) ? gCurLevel->enemytype[i] : -1;
         if (idx >= 0) {
             gLevelEnemyIds[i] = ents[idx].type;
             gLevelEnemyVariant[i] = ents[idx].subtype;
             if (ents[idx].subtype != 9 && ents[idx].subtype != 5) {
-                AudioSetupBossStreams(i, (char *)ents[idx].audname);
+                SetEnemyAudio(i, (char *)ents[idx].audname);
             }
             gLevelEnemyDesc[i] = &ents[idx];
         } else if (gCurLevel->bosstype < 0 && gWorldData->type != 0xD && found == 0) {
@@ -973,7 +973,7 @@ void GetEnemyTypes(void) {
             gEnemyTypeToId[type] = gLevelEnemyIds[i];
         }
     }
-    if (gGameOptions.gen_active < 2) {
+    if (Options.gen_active < 2) {
         for (i = 0; i < 8; i++) {
             if (gLevelEnemyVariant[i] == 2) {
                 gLevelEnemyVariant[i] = 4;
@@ -1152,7 +1152,7 @@ s32 PrevWorldLevel(s32 mask) {
     s32 v;
 
     if (gWorldData == NULL) {
-        return gGameOptions.startwave;
+        return Options.startwave;
     }
     if (mask == -1) {
         i = -1;
@@ -1187,7 +1187,7 @@ s32 NextWorldLevel(s32 mask) {
     s32 i;
 
     if (gWorldData == NULL) {
-        return gGameOptions.startwave;
+        return Options.startwave;
     }
     if (mask == -1) {
         i = 99;
@@ -1487,7 +1487,7 @@ void LoadWorldData(s32 wave) {
         sub++;
         gCurWorldIdx = id;
         gInWorld12 = id == 0xC;
-        sLastWorldLevel = wave;
+        game_wave = wave;
         gBossType = gCurLevel->bosstype;
         while (sub < gWorldData->numLevels && !((s16)gWorldData->levels[sub].enabled & 1)) {
             sub++;
@@ -1642,7 +1642,7 @@ void GauntInitWorldData(void) {
     sCurLevelHasCameras = -1;
     gWorldData = 0;
     gCurLevel = 0;
-    gGameOptions.startwave = LoadValidWave(gGameOptions.startwave, 1);
+    Options.startwave = LoadValidWave(Options.startwave, 1);
     TowerWave = 0xD00;
 }
 

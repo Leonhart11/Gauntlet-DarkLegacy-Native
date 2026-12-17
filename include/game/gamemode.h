@@ -2,7 +2,7 @@
 #define GAME_GAMEMODE_H
 
 /*
- * e_mode: the values of the global `gGameMode`.
+ * e_mode: the values of the global `game_mode`.
  *
  * Names, values and declaration order are Xbox shell3D.pdb "enum e_mode"
  * (research/xbox_symbols/misc.h, given there in decimal). The PDB lists
@@ -10,7 +10,7 @@
  *
  * 0x8000 marks the attract-loop modes (MA_*), 0x4000 the in-game modes
  * (MG_*); the low bits of a grouped id are its M_* value (MG_SHOP 0x4012,
- * M_SHOP 18). Code classifies a mode with `gGameMode & 0x8000` / `& 0x4000`.
+ * M_SHOP 18). Code classifies a mode with `game_mode & 0x8000` / `& 0x4000`.
  */
 enum e_mode {
     M_CREDITS         = 0,
@@ -67,7 +67,7 @@ enum e_mode {
 };
 
 /*
- * Group masks for gGameMode. Of the 49 e_mode values, 0x8000 is set in
+ * Group masks for game_mode. Of the 49 e_mode values, 0x8000 is set in
  * exactly the 11 MA_* ids and 0x4000 in exactly the 13 MG_* ids; no value
  * has both. Macros, not enumerators: the masks are not modes.
  */

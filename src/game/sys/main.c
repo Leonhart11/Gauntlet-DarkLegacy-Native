@@ -267,7 +267,7 @@ void main(void) {
     for (;;) {
         pbPulseTime();
         srand(pbGetTime() >> 3);
-        gGameBusy = 0;
+        paused = 0;
         sBootPhase = 2;
         ClockOncePerFrame();
         LoadVU1GameLogic();
@@ -280,7 +280,7 @@ void main(void) {
         ScreenSaver();
         sBootPhase = 4;
         if (DoOptions() != 0) {
-            gGameBusy = 1;
+            paused = 1;
         }
         sBootPhase = 5;
         AudioQueUpdate();
@@ -308,9 +308,9 @@ void main(void) {
             }
             sBootPhase = 9;
             if (TriggerCamUpdate() == 0) {
-                if (gGameMode == 0x8009 || gGameMode == 0x400B || gGameMode == 0x4012) {
+                if (game_mode == 0x8009 || game_mode == 0x400B || game_mode == 0x4012) {
                     MBCameraUpdate(zerovector, unitmat);
-                } else if (gGameMode == 0x4013 || gGameMode == 0x400D || gGameMode == 0x4017) {
+                } else if (game_mode == 0x4013 || game_mode == 0x400D || game_mode == 0x4017) {
                     if (BossCameraUpdate() == 0) {
                         do_camera();
                     }
@@ -320,7 +320,7 @@ void main(void) {
                         sSpecialCamInit = 1;
                     }
                     DebugCamUpdate();
-                } else if (gGameMode & 0x8000) {
+                } else if (game_mode & 0x8000) {
                     debugcam_mode = 0;
                     sSpecialCamInit = 0;
                     do_camera();
@@ -347,7 +347,7 @@ void main(void) {
         if (doprint != 0) {
             TimerPrint();
         }
-        EnableTimers = gGameBusy ? 0 : 1;
+        EnableTimers = paused ? 0 : 1;
         DoFingerLoModes();
         MBEndFrame();
         serve_io();
@@ -378,7 +378,7 @@ void main_print_cb(char *text) {
     s32 y;
 
     if (text == NULL) {
-        sDbgPrintPtr = (char *)game_frame_count;
+        sDbgPrintPtr = (char *)frame_main;
         sDbgPrintY = 0x18;
         return;
     }

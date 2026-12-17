@@ -39,7 +39,7 @@ s32 DoGetName(s32 player)
     u8 _spare[8]; /* without it the frame is 8 bytes smaller (0x20, not 0x28);
                    * what it held is not recovered */
 
-    if (gGameOptions.skip & 1) {
+    if (Options.skip & 1) {
         strcpy(p->save.name, default_names[RandInt(20)]);
         return -1;
     }
@@ -54,7 +54,7 @@ s32 DoGetName(s32 player)
             strcpy(p->save.name, default_names[RandInt(20)]);
         }
     } else {
-        t = p->name_timer - gFrameTicks;
+        t = p->name_timer - vb_elapsed;
         p->name_timer = t;
         if (t < 0) {
             p->name_timer = 0;
@@ -129,7 +129,7 @@ s32 get_initials(s32 pnum)
         }
     }
 
-    if ((new_down(pnum) != 0 || new_menu_back(pnum) != 0) &&
+    if ((new_left(pnum) != 0 || new_menu_back(pnum) != 0) &&
         p->world_name_len > 0) {
         p->world_name_len--;
         p->world_name_tail = (s8)p->save.name[p->world_name_len];
@@ -137,7 +137,7 @@ s32 get_initials(s32 pnum)
         AudioCursorH();
     }
 
-    if (accept != 0 || new_up(pnum) != 0) {
+    if (accept != 0 || new_right(pnum) != 0) {
         skip = 0;
         if (p->world_name_tail == '@') {
             if (accept != 0) {
@@ -159,7 +159,7 @@ s32 get_initials(s32 pnum)
         }
         if (skip == 0) {
             p->world_name_tail = '@';
-            AudioClick2(pnum, 1);
+            AudioClick(pnum, 1);
         }
     }
 
@@ -209,7 +209,7 @@ void InitGetName(s32 player)
         p->world_name_tail = 0x40;
     }
 
-    if (gGameMode == MG_PLAYER_SELECT && (AuxLevels & 4) != 0) {
+    if (game_mode == MG_PLAYER_SELECT && (AuxLevels & 4) != 0) {
         p->state = 1;
     }
 }

@@ -271,7 +271,7 @@ s32 ControllerMessageBox(s32 mask, s32 msg, s32 page, s32 sound) {
     s32 timer;
     u32 flags;
 
-    saved = gGameBusy;
+    saved = paused;
     if (page < 0) {
         timer = 0;
         end = ScrollTextNum(0, msg) - 1;
@@ -283,7 +283,7 @@ s32 ControllerMessageBox(s32 mask, s32 msg, s32 page, s32 sound) {
     for (i = 0; i < 4; i++) {
         WritePlayerInfo(i);
     }
-    gGameBusy = 1;
+    paused = 1;
     messagebox_state++;
     DoHelp();
     MBHideMarkedMessages();
@@ -317,7 +317,7 @@ s32 ControllerMessageBox(s32 mask, s32 msg, s32 page, s32 sound) {
                 ticks_for_firescroll();
             }
             ScreenSaver();
-            AudioMusicVolUpdate();
+            BGMusicUpdate();
             DrawScrollText(0, -0x100, ty, 4, -1, color, msg, page);
             DrawPrompt(win2);
             MBEndFrame();
@@ -339,7 +339,7 @@ s32 ControllerMessageBox(s32 mask, s32 msg, s32 page, s32 sound) {
                     break;
                 }
             } else if (timer > 0) {
-                timer -= gClockStepTicks;
+                timer -= vb_elapsed_ctl;
             }
             if (CheckSoftReset() == 0) {
                 if (messagebox_state) {
@@ -370,7 +370,7 @@ s32 ControllerMessageBox(s32 mask, s32 msg, s32 page, s32 sound) {
     MBUnlockMessages(messagebox_state - 1);
     messagebox_state--;
     MBKeepTempBlits = 0;
-    gGameBusy = saved;
+    paused = saved;
     for (i = 0; i < 4; i++) {
         gPlayers[i].hud_flags2 = 0;
     }
@@ -506,7 +506,7 @@ s32 ServeFireScroll(void) {
             fscroll_vb += 2;
         }
     } else {
-        fscroll_vb += gClockStepTicks;
+        fscroll_vb += vb_elapsed_ctl;
     }
     frame = fscroll_vb >> 1;
     if (frame >= 21) {
@@ -714,7 +714,7 @@ s32 draw_inventory_panel(s32 player) {
     }
     switch (panel_fx[player]) {
     case 0:
-        panel_fx_timer[player] += SWIRL_RATE * (u32)gClockStepTicks;
+        panel_fx_timer[player] += SWIRL_RATE * (u32)vb_elapsed_ctl;
         if (panel_fx_timer[player] >= 120) {
             panel_fx[player] = 1;
         }
@@ -722,7 +722,7 @@ s32 draw_inventory_panel(s32 player) {
     case 1:
         break;
     case 2:
-        panel_fx_timer[player] += SWIRL_RATE * (u32)gClockStepTicks;
+        panel_fx_timer[player] += SWIRL_RATE * (u32)vb_elapsed_ctl;
         if (panel_fx_timer[player] >= 15) {
             ret = 1;
         }
@@ -890,9 +890,9 @@ static void ScreenSaverUpdateWeap(s32 idx) {
     s32 side;
     s32 period;
 
-    dt = (f32)(u32)gClockStepTicks / 30.0;
+    dt = (f32)(u32)vb_elapsed_ctl / 30.0;
     speed = dt * ssave_speed;
-    ssave_weap[idx].timer += gClockStepTicks;
+    ssave_weap[idx].timer += vb_elapsed_ctl;
     if (ssave_weap[idx].timer < (period = ssave_weap[idx].period)) {
         return;
     }
@@ -975,7 +975,7 @@ static void ScreenSaverUpdateWeap(s32 idx) {
             ssave_weap[idx].onscreen = -10;
         }
     } else if (ssave_weap[idx].onscreen < 0) {
-        ssave_weap[idx].onscreen = gClockStepTicks;
+        ssave_weap[idx].onscreen = vb_elapsed_ctl;
     } else if (side == 0) {
         ssave_weap[idx].onscreen = 1;
     }
@@ -991,7 +991,7 @@ static void ScreenSaverStart(void) {
     f64 b;
     f64 a;
 
-    AudioSelectReset();
+    AudioStopAll();
     AudioStreamStop();
     old_optmenu_active = optmenu_active;
     optmenu_active = 100;
@@ -1034,7 +1034,7 @@ static void ScreenSaverEnd(void) {
     }
     ClearAllPlayerControls(-2);
     optmenu_active = old_optmenu_active;
-    switch (gGameMode) {
+    switch (game_mode) {
     case MG_SHOP:
         ShopMusicStart();
         break;
@@ -1045,7 +1045,7 @@ static void ScreenSaverEnd(void) {
 }
 
 void ScreenSaver(void) {
-    s32 mode = gGameMode;
+    s32 mode = game_mode;
     s32 changed = 0;
     s32 i;
 
@@ -1053,7 +1053,7 @@ void ScreenSaver(void) {
         saver_timer = 0;
         return;
     }
-    saver_timer += gClockStepTicks;
+    saver_timer += vb_elapsed_ctl;
     for (i = 0; i < 4; i++) {
         if (saver_levels[i] != PlayerControl[i].levels) {
             saver_timer = 0;
@@ -1115,7 +1115,7 @@ void EmergencyMessageBox(char *msg) {
 
     gDiskErrorShown = 1;
     g = (PBGLOBAL *)((u8 *)pbg);
-    busy = gGameBusy;
+    busy = paused;
     blit = 0;
     gMsgBoxShown = 1;
     e04 = MBKeepTempBlits;
@@ -1125,7 +1125,7 @@ void EmergencyMessageBox(char *msg) {
     sysResetService();
     sndTestStopAll();
     vibrators_off();
-    gGameBusy = 1;
+    paused = 1;
     messagebox_state++;
     DoHelp();
     MBHideMarkedMessages();
@@ -1200,7 +1200,7 @@ void EmergencyMessageBox(char *msg) {
         MBRemoveBlit(blit);
     }
     MBUnlockMessages(messagebox_state - 1);
-    gGameBusy = busy;
+    paused = busy;
     messagebox_state--;
     MBKeepTempBlits = e04;
 }
@@ -1224,11 +1224,11 @@ void EmergencyDialogBox(char *msg, char **options, s32 count1, s32 count2) {
 
     win = (PBGLOBAL *)((u8 *)pbg);
     gDiskErrorShown = 1;
-    savedBusy = gGameBusy;
+    savedBusy = paused;
     gMsgBoxShown = 1;
     sysResetService();
     vibrators_off();
-    gGameBusy = 1;
+    paused = 1;
     messagebox_state++;
     DoHelp();
     MBHideMarkedMessages();
@@ -1308,7 +1308,7 @@ void EmergencyDialogBox(char *msg, char **options, s32 count1, s32 count2) {
         MBRemoveBlit(blit);
     }
     MBUnlockMessages(messagebox_state - 1);
-    gGameBusy = savedBusy;
+    paused = savedBusy;
     messagebox_state--;
 }
 

@@ -246,7 +246,7 @@ static inline void TransGetYawPitch(Transmitter *src, f32 *yaw, f32 *pitch) {
     } else {
         *pitch = 0.0f;
     }
-    if (num_live_players > 1) {
+    if (NumInGamePlayers > 1) {
         lim = -gCurLevel->camera->minpitch;
         *pitch = *pitch < lim ? *pitch : lim;
     }
@@ -369,7 +369,7 @@ s32 StdCamUpdate(NcCamera *cam) {
     inner = gCurLevel->camera;
     if (inner->minrad >= inner->maxrad) {
         cam->dist_current = inner->minrad;
-    } else if (num_live_players == 1 && camPerformanceTest == 0) {
+    } else if (NumInGamePlayers == 1 && camPerformanceTest == 0) {
         cam->dist_current = inner->minrad * ADJUST_MAX_RAD_1PLAYER;
     } else if (src->delay == 0) {
         cam->dist_current = inner->maxrad * ADJUST_MAX_RAD;
@@ -391,23 +391,23 @@ s32 StdCamUpdate(NcCamera *cam) {
 s32 UpdateCam(void) {
     s32 skipUpdate;
 
-    if (gGameBusy != 0 || gFrameTicks == 0) {
+    if (paused != 0 || vb_elapsed == 0) {
         return 1;
     }
     if (StdCam == NULL) {
         StdCamInit(0);
     }
-    if (gGameMode != 0x4010) {
+    if (game_mode != 0x4010) {
         skipUpdate = 1;
     } else {
-        if (gScriptedCameraState > 2) {
-            gScriptedCameraState = 2;
+        if (cam_wait > 2) {
+            cam_wait = 2;
         }
-        write_stage_info(gScriptedCameraState);
-        if (gScriptedCameraState == 1) {
+        write_stage_info(cam_wait);
+        if (cam_wait == 1) {
             StdCamStartUpdate();
         }
-        skipUpdate = gScriptedCameraState > 0;
+        skipUpdate = cam_wait > 0;
     }
     if (skipUpdate != 0) {
         return 1;
@@ -454,17 +454,17 @@ static inline void CalcDestination(NcCamera* camera)
 
 
 /*
- * StdCamStartUpdate -- scripted-camera-path update (UpdateCam's gGameMode 0x4010
+ * StdCamStartUpdate -- scripted-camera-path update (UpdateCam's game_mode 0x4010
  * sub-state 1).  On the first frame (ZOOM_FRAMES == MAX_ZOOM_FRAMES) it builds a
  * scratch camera at gStartTransmitter, converges it, and derives the
  * per-frame yaw/pitch/distance/attention rates to walk the live camera over
  * MAX_ZOOM_FRAMES frames; every frame it integrates those rates, re-rings the
  * history, and pushes the result out.  When ZOOM_FRAMES reaches 0 it
- * runs 9 more StdCamUpdate ticks and clears level_intro_state and
- * gScriptedCameraState.
+ * runs 9 more StdCamUpdate ticks and clears start_of_stage and
+ * cam_wait.
  * [caller: UpdateCam]
  */
-/* needs #pragma opt_propagation off: without it StdCamStartUpdate places tmp at sp+64 instead of sp+60, copies StdCam via r4 before r29, and stores 0 to level_intro_state/gScriptedCameraState from r4 after the ZOOM_FRAMES store ; no pragma-free source found */
+/* needs #pragma opt_propagation off: without it StdCamStartUpdate places tmp at sp+64 instead of sp+60, copies StdCam via r4 before r29, and stores 0 to start_of_stage/cam_wait from r4 after the ZOOM_FRAMES store ; no pragma-free source found */
 #pragma opt_propagation off
 void StdCamStartUpdate(void) {
     NcCamera tmp;
@@ -556,10 +556,10 @@ void StdCamStartUpdate(void) {
             pbUpdateMatricies();
         }
         result = ZOOM_FRAMES;
-        level_intro_state = 0;
+        start_of_stage = 0;
         result--;
         ZOOM_FRAMES = result;
-        gScriptedCameraState = 0;
+        cam_wait = 0;
     }
     ZOOM_FRAMES--;
 }
@@ -643,7 +643,7 @@ f32 CalcDist(Vec3 *a, Vec3 *b, NcPlane *planes, f32 angle, f32 z) {
     if (gCurLevel->camera->minrad == gCurLevel->camera->maxrad) {
         return gCurLevel->camera->minrad;
     }
-    if (num_live_players == 1) {
+    if (NumInGamePlayers == 1) {
         if (camPerformanceTest != 0) {
             return z + MAX_ZOOM_ADJUST;
         }
@@ -769,7 +769,7 @@ static inline void TransGetYawPitchInit(Transmitter *src, f32 *yaw, f32 *pitch) 
     } else {
         *pitch = 0.0f;
     }
-    if (num_live_players > 1) {
+    if (NumInGamePlayers > 1) {
         lim = -gCurLevel->camera->minpitch;
         *pitch = *pitch < lim ? *pitch : lim;
     }
@@ -878,7 +878,7 @@ void CamInit(NcCamera *cam, Transmitter *src) {
     } else {
         pitch = 0.0f;
     }
-    if (num_live_players > 1) {
+    if (NumInGamePlayers > 1) {
         lim = -gCurLevel->camera->minpitch;
         pitch = pitch < lim ? pitch : lim;
     }
@@ -1219,10 +1219,10 @@ s32 LimitYawPitch(f32 yaw, f32 pitch, NcCamera *cam) {
     f32 step;
 
     if (ADJUST_SPF != 0) {
-        if (gClockFrameStep <= 0.0) {
+        if (SPF <= 0.0) {
             step = 1.0f;
         } else {
-            step = 30.0 * gClockFrameStep;
+            step = 30.0 * SPF;
         }
     } else {
         step = 1.0f;
@@ -1284,7 +1284,7 @@ void DebugCamControlInputs(void) {
     f32 trig[4];
     f32 rot[4];
 
-    t = (gClockFrameStep > 0.0333) ? gClockFrameStep : 0.0333;
+    t = (SPF > 0.0333) ? SPF : 0.0333;
     trig[0] = cos(DebugCam->yaw);
     trig[1] = sin(DebugCam->yaw);
     trig[2] = cos(DebugCam->pitch);

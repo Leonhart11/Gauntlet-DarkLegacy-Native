@@ -123,7 +123,7 @@ void TowerInit(void) {
 void TowerSetStartPos(void) {
     f32 avgPos[3];
 
-    if (tower_preload_id >= 0) {
+    if (tower_model >= 0) {
         GetPlayerAvgPos(avgPos, 0, 0, 0);
         TowerStartPos = ClosestStartPos(avgPos);
     }
@@ -625,21 +625,21 @@ s32 PlayerHasShard(s32 player, s32 shard) {
 
 void TowerNeedGargItemsMsg(s32 mask, s32 garg) {
     f32 *p = &tower_garg_mtime[garg];
-    if (*p < gGameTime) {
+    if (*p < Time) {
         ControllerMessageBox(mask, FindScrollMessage(0, "NeedGargItems"), garg, -1);
-        *p = 10.0 + gGameTime;
+        *p = 10.0 + Time;
     }
 }
 
 void TowerNeedCrystalsMsg(s32 mask, s32 crystal) {
     f32 *p = &tower_door_mtime[crystal];
-    if (*p < gGameTime) {
+    if (*p < Time) {
         if (gDemoMode != 0) {
             ControllerMessageBox(mask, FindScrollMessage(0, "DemoClosed"), 0, -1);
         } else {
             ControllerMessageBox(mask, FindScrollMessage(0, "NeedCrystals"), crystal, -1);
         }
-        *p = 10.0 + gGameTime;
+        *p = 10.0 + Time;
     }
 }
 
@@ -663,7 +663,7 @@ void TowerCheckMessages(s32 entering) {
     if (gCurWorldIdx != 13) {
         return;
     }
-    if (gGameMode == 0x4010) {
+    if (game_mode == 0x4010) {
         SumnerDoSpeech();
         if (SumnerNode != 0) {
             if (AnimateATree(&bss->sumner_atree, sumner_anim_idx, SumnerAnimNow ? 2 : 0)) {
@@ -677,7 +677,7 @@ void TowerCheckMessages(s32 entering) {
             AnimateATree(&bss->wiz_atree, sumner_wiz_anim, 0);
         }
     }
-    if (gScriptedCameraState != 0 || level_intro_state != 0) {
+    if (cam_wait != 0 || start_of_stage != 0) {
         return;
     }
     {
@@ -783,7 +783,7 @@ void TowerCheckMessages(s32 entering) {
             } else {
                 s32 alpha;
 
-                sumner_event_timer -= gFrameTicks;
+                sumner_event_timer -= vb_elapsed;
                 if (sumner_event_timer <= 0) {
                     sumner_event_timer = 0;
                     sumner_event_flag -= 100;
@@ -797,7 +797,7 @@ void TowerCheckMessages(s32 entering) {
             break;
         }
     }
-    if (gTriggerCameraState != 0 || gGameBusy != 0 || lbl_80344A28 != 0) {
+    if (gTriggerCameraState != 0 || paused != 0 || lbl_80344A28 != 0) {
         return;
     }
     SumnerLevelSpeechStart();
@@ -883,7 +883,7 @@ void TowerCheckMessages(s32 entering) {
             }
         }
     }
-    if (gGameTime - tower_haveall_mtime < 3.0) {
+    if (Time - tower_haveall_mtime < 3.0) {
         return;
     }
     {
@@ -914,7 +914,7 @@ void TowerCheckMessages(s32 entering) {
                         p->save_backup.stuff[p->character].completion1[j] = -1;
                     }
                 }
-                tower_haveall_mtime = gGameTime;
+                tower_haveall_mtime = Time;
             }
         }
         for (j = 0; j < 8; j++) {
@@ -941,7 +941,7 @@ void TowerCheckMessages(s32 entering) {
                             p->save_backup.stuff[p->character].completion2[j] = -1;
                         }
                     }
-                    tower_haveall_mtime = gGameTime;
+                    tower_haveall_mtime = Time;
                 }
             }
         }
@@ -1008,7 +1008,7 @@ static inline s32 ItemStateOf(s32 j, s32 i) {
 }
 
 static inline void PlaceSlot(animinfo *s) {
-    s->starttime = gClockTime - 0.0333333333 * s->numframes;
+    s->starttime = ATime - 0.0333333333 * s->numframes;
     s->frame = s->numframes;
 }
 
@@ -1067,7 +1067,7 @@ void EnterTower(void) {
     }
     SetPlayerStartPos(level);
     TowerStartPos = -1;
-    tower_haveall_mtime = 1.0 + gGameTime;
+    tower_haveall_mtime = 1.0 + Time;
     ClearTimers();
 
     {
@@ -1271,11 +1271,11 @@ void SumnerDoSpeech(void) {
     snd = -1;
     line = 0;
     flag = 0;
-    if (sumner_speech_time <= 0.0f || gScriptedCameraState != 0 || level_intro_state != 0) {
+    if (sumner_speech_time <= 0.0f || cam_wait != 0 || start_of_stage != 0) {
         return;
     }
     if (sumner_delay > 0) {
-        sumner_delay -= gFrameTicks;
+        sumner_delay -= vb_elapsed;
         return;
     }
     if (sumner_pidx >= 0) {
@@ -1315,7 +1315,7 @@ void SumnerDoSpeech(void) {
         p->timer_idle1 = 0;
         p->timer_idle2 = 0;
     }
-    sumner_speech_frame += gFrameTicks;
+    sumner_speech_frame += vb_elapsed;
     time = i = sumner_speech_frame - 120;
     if (i >= 0) {
         if (sumner_pidx >= 0) {
@@ -1338,7 +1338,7 @@ void SumnerDoSpeech(void) {
                     sprintf(buf, fmt, name, name2, p->level, name3);
                     done = CaptionTextSub(buf, 6, time >> 1, 0x138, scale);
                     if (sumner_plyr_sidx < 0) {
-                        sumner_plyr_sidx = AudioGainedLevel(sumner_pidx, p->character, p->level);
+                        sumner_plyr_sidx = AudioExp(sumner_pidx, p->character, p->level);
                     }
                     if (sumner_plyr_fxidx < 0 && time >= 240) {
                         sumner_plyr_fxidx = StartLevelUpFX(0, p->class_id);
@@ -1418,7 +1418,7 @@ void SumnerDoSpeech(void) {
                 }
             }
             if (showLine(snd, line, time)) {
-                sumner_speech_time -= gClockFrameStep;
+                sumner_speech_time -= SPF;
             }
             if (sumner_speech_time <= 0.0f) {
                 SumnerSpeechEnd();
@@ -1579,10 +1579,10 @@ s32 SumnerAnimate(s32 wobj) {
     if (0.0 == SumnerHintTime) {
         sumner_anim_idx = 3;
         SumnerAnimNow = 1;
-        SumnerHintTime = 2.0 + gGameTime;
+        SumnerHintTime = 2.0 + Time;
         return 0;
     }
-    if (gGameTime < SumnerHintTime) {
+    if (Time < SumnerHintTime) {
         return 0;
     }
     HintMenu(wobj); /* r3 still holds wobj here; no instruction sets it */

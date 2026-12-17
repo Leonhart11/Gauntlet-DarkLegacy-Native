@@ -170,7 +170,7 @@ s32 do_shop(void) {
     }
     if (shop_skip_players == 0) {
         TransitionBlitHide();
-        if (gGameBusy != 0 || lbl_80344A28 != 0) {
+        if (paused != 0 || lbl_80344A28 != 0) {
             ret = 0;
         } else {
             for (i = 0, p = gPlayers; i < 4; i++, p++) {
@@ -297,7 +297,7 @@ s32 do_shop(void) {
                     }
                 }
             }
-            AudioCountDown(flag);
+            DoAudioTallySFX(flag);
         }
     }
     if (ShowLoading() == 0) {
@@ -310,7 +310,7 @@ s32 do_shop(void) {
         ret = 0;
     }
     if (ret != 0) {
-        AudioStopMusicA();
+        ShopMusicEnd();
         if (shop_from_menu == 0) {
             ret = 2;
         }
@@ -342,7 +342,7 @@ s32 shop_show_final_stats(Player *p)
     t = p->shop_sub & 0xFFFF;
     stats = &p->save.stats[p->character];
     if (t < 0xF000) {
-        p->shop_sub += gFrameTicks;
+        p->shop_sub += vb_elapsed;
     }
     left = -center;
 
@@ -470,12 +470,12 @@ s32 shop_show_lv(Player *pl, s32 final)
     }
     if (pl->shop_sub == 0) {
         if (final == 0) {
-            AudioExp(pl->index, 1);
+            AudioGainedLevel(pl->index, 1);
         }
         pl->shop_sub += 1;
     }
     if (tick < 0xF000) {
-        pl->shop_sub += gFrameTicks;
+        pl->shop_sub += vb_elapsed;
     }
     sprintf(buf, fmts + 196, pl->level);
     if (anim != 0) {
@@ -638,7 +638,7 @@ s32 show_gold(s32 pidx) {
 
     row = pile_type;
     player = &gPlayers[pidx];
-    step = gFrameTicks + (gFrameTicks >> 1);
+    step = vb_elapsed + (vb_elapsed >> 1);
     ret = 1;
     range = PILE_BOTY - PILE_TOPY - PILE_MINY;
     for (i = 0; i < 3; i++) {
@@ -703,7 +703,7 @@ s32 show_piles(s32 player) {
     s32 obj;
     s32 cur;
 
-    step = gFrameTicks;
+    step = vb_elapsed;
     step += step >> 1;
     y = t->center_x[player];
     done = 0;
@@ -1012,17 +1012,17 @@ void init_shop(s32 from_menu) {
     Player *p;
     s32 n;
     shop_from_menu = from_menu;
-    gGameMode = 0x4012;
-    gGameBusy = 0;
-    good_wiz_exit_timer = 0;
-    good_wiz_exit_now = 0;
+    game_mode = 0x4012;
+    paused = 0;
+    auto_exit_timer = 0;
+    auto_exit_flag = 0;
     shop_skip_players = 0;
     shop_did_setup = 0;
     if (from_menu != 0) {
         TowerSetStartPos();
         PlayersRestoreHealth();
     }
-    if (level_exit_code >= 2 && level_exit_code != 0xC) {
+    if (skip_wave >= 2 && skip_wave != 0xC) {
         shop_skip_players = 1;
         return;
     }
@@ -1031,9 +1031,9 @@ void init_shop(s32 from_menu) {
         if (p->state == 5 || p->state == 1) break;
     }
     if (n == 4) shop_skip_players = 1;
-    level_exit_code = 0;
-    AudioStopSelect();
-    AudioSelectReset();
+    skip_wave = 0;
+    BGMusicStop();
+    AudioStopAll();
     AudioReset(0);
     AudioGameVolume();
     if (shop_skip_players == 0) ShopMusicStart();
@@ -1148,9 +1148,9 @@ s32 do_shopping(s32 player) {
     cursor_y[player] = p->shop_y - top_y[player];
 
     do {
-        if (new_left(player)) {
+        if (new_down(player)) {
             if (!played) {
-                AudioClick(player, 0);
+                AudioClick2(player, 0);
                 played = 1;
             }
             if (curfreeze[player]) {
@@ -1163,9 +1163,9 @@ s32 do_shopping(s32 player) {
                 top_y[player] = 0;
             }
         }
-        if (new_right(player)) {
+        if (new_up(player)) {
             if (!played) {
-                AudioClick(player, 1);
+                AudioClick2(player, 1);
                 played = 1;
             }
             if (curfreeze[player]) {
@@ -1508,7 +1508,7 @@ s32 write_shop_menu(s32 player, s32 speed) {
 
         target = top + target;
         if (shop_deny_timer[player][i] > 0) {
-            if ((shop_deny_timer[player][i] -= gFrameTicks) < 0) {
+            if ((shop_deny_timer[player][i] -= vb_elapsed) < 0) {
                 shop_deny_timer[player][i] = 0;
             }
             color = 0xFF0000;
@@ -1523,13 +1523,13 @@ s32 write_shop_menu(s32 player, s32 speed) {
             } else {
                 scroll_flag[player] = 1;
                 if (y > target) {
-                    y -= gFrameTicks * speed;
+                    y -= vb_elapsed * speed;
                     if (y < target) {
                         y = target;
                     }
                     moved = 1;
                 } else if (y < target) {
-                    y += gFrameTicks * speed;
+                    y += vb_elapsed * speed;
                     if (y > target) {
                         y = target;
                     }

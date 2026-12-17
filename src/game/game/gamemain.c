@@ -70,7 +70,7 @@
  * RGB colour passed to the text calls; WORLD_LOAD_TIMEOUT_ERROR is FatalErrorC's
  * error code in LoadTowerAndSelect; WORLD_RANDOM_SEED is GameDataInit's
  * Randomize seed. next_world stores a start wave from the options as
- * level_exit_code = wave + WORLD_OVERRIDE_BASE, above the exit-code range
+ * skip_wave = wave + WORLD_OVERRIDE_BASE, above the exit-code range
  * that is_level_transition tests. */
 enum {
     TEXT_RGB_WHITE = 0xFFFFFF,
@@ -156,9 +156,9 @@ static int stat_yoff[7] = {4, 26, 46, 66, 86, 106, 126};
  * range are padding after CompassAlpha. */
 s32 game_preload_model = -1;
 s32 game_preload_wave = -1;
-f32 therm_dist_scale = 1.0f;
+f32 therm_const = 1.0f;
 s32 oldfps = 30;
-s32 tower_preload_id = -1;
+s32 tower_model = -1;
 s16 CompassPos[2] = {64, 128};
 f32 CompassScale = 1.5f;
 f32 CompassZ = 10.0f;
@@ -166,8 +166,8 @@ s32 CompassAlpha = 128;
 
 #define CHAR_STAT(p) ((p)->save.stats[(p)->character])
 
-extern void* ThermBlit[2];        /* proximity-meter (thermometer) blits */
-/* The sized ThermBlit declaration must come before the header's unsized one:
+extern void* ThermoBlit[2];        /* proximity-meter (thermometer) blits */
+/* The sized ThermoBlit declaration must come before the header's unsized one:
  * without it main.dol changes. */
 #include "game/game/gamemain.h"
 
@@ -177,7 +177,7 @@ static inline int tally_treasures(Player* pp)
 {
     int amount = tbuf_step[pp->index];
 
-    if (gGameBusy != 0) {
+    if (paused != 0) {
         return 0;
     }
     if (PlayerControl[pp->index].levels & 0x0F000000) {
@@ -196,7 +196,7 @@ static inline int tally_enemies(Player* pp)
 {
     int amount = tbuf_step[pp->index];
 
-    if (gGameBusy != 0) {
+    if (paused != 0) {
         return 0;
     }
     if (PlayerControl[pp->index].levels & 0x0F000000) {
@@ -215,7 +215,7 @@ static inline int tally_generators(Player* pp)
 {
     int amount = tbuf_step[pp->index];
 
-    if (gGameBusy != 0) {
+    if (paused != 0) {
         return 0;
     }
     if (PlayerControl[pp->index].levels & 0x0F000000) {
@@ -234,7 +234,7 @@ static inline int tally_playtime(Player* pp)
 {
     int amount = tbuf_step[pp->index];
 
-    if (gGameBusy != 0) {
+    if (paused != 0) {
         return 0;
     }
     if (PlayerControl[pp->index].levels & 0x0F000000) {
@@ -353,9 +353,9 @@ static inline f32 sqrtf_accurate(f32 value)
     return value;
 }
 
-/* Used for good_wiz_exit_timer (game_main) and game_mode_timer (do_over).
+/* Used for auto_exit_timer (game_main) and timer1 (do_over).
  * Descriptive name. Needed as an inline: writing
- * `(good_wiz_exit_timer -= gFrameTicks) <= 0` in game_main changes main.dol. */
+ * `(auto_exit_timer -= vb_elapsed) <= 0` in game_main changes main.dol. */
 static inline s32 countdown_ticks(s32* timer, s32 ticks)
 {
     return *timer -= ticks;
@@ -363,8 +363,8 @@ static inline s32 countdown_ticks(s32* timer, s32 ticks)
 
 /* Path hint. Unless the milestone arrows are shown already (ShowMilestones),
  * from 1200 ticks into a level and while no boss is active, each time
- * show_path_timer reaches the period (600 the first time, then 420) show the
- * milestone arrows, posting message 29 the first time. show_path_cancel (set
+ * lost_timer1 reaches the period (600 the first time, then 420) show the
+ * milestone arrows, posting message 29 the first time. did_action (set
  * when a player damages a generator or enemy, or when no player is active)
  * hides them at the next period instead. */
 void do_show_path(void)
@@ -379,7 +379,7 @@ void do_show_path(void)
     if (ShowMilestones(-1) != 0) {
         return;
     }
-    if (level_play_ticks < 1200) {
+    if (stage_playtime < 1200) {
         return;
     }
     switch (show_path_count) {
@@ -398,24 +398,24 @@ void do_show_path(void)
         n++;
     }
     if (n == 4) {
-        show_path_timer = limit;
-        show_path_cancel = 1;
+        lost_timer1 = limit;
+        did_action = 1;
     }
-    if (gGameBusy != 0) {
+    if (paused != 0) {
         return;
     }
     if (gBossType >= 0) {
         return;
     }
-    if (show_path_cancel != 0) {
-        show_path = 0;
+    if (did_action != 0) {
+        show_path_flag = 0;
     }
-    n = show_path_timer + gFrameTicks;
-    show_path_timer = n;
+    n = lost_timer1 + vb_elapsed;
+    lost_timer1 = n;
     if (n < limit) {
         return;
     }
-    if (show_path != 0) {
+    if (show_path_flag != 0) {
         ms = sMilestones;
         i = 0;
         while (i < sNumMilestones) {
@@ -436,9 +436,9 @@ void do_show_path(void)
             i++;
         }
     }
-    show_path_old = show_path;
-    show_path = 1;
-    show_path_timer = show_path_timer - limit;
+    show_path_old = show_path_flag;
+    show_path_flag = 1;
+    lost_timer1 = lost_timer1 - limit;
 }
 
 
@@ -455,7 +455,7 @@ void init_thermometer(void)
 
     enabled = 1;
     hot_voice2 = hot_voice1 = 0;
-    if ((gGameMode & MODE_GROUP_GAME) != 0 && sSpecialItem10 != 0) {
+    if ((game_mode & MODE_GROUP_GAME) != 0 && sSpecialItem10 != 0) {
         player = 0;
         do {
             Player* playerData = &gPlayers[player];
@@ -475,14 +475,14 @@ void init_thermometer(void)
         } while (player < 4);
     }
 
-    ThermBlit[0] = MBCreateBlit(0, 0, 392, -1, -1, -1);
-    *(blits = &ThermBlit[1]) = MBCreateBlit(0, 0, 392, -1, -1, -1);
-    MBBlitSetZ(ThermBlit[0], 63912.0f);
+    ThermoBlit[0] = MBCreateBlit(0, 0, 392, -1, -1, -1);
+    *(blits = &ThermoBlit[1]) = MBCreateBlit(0, 0, 392, -1, -1, -1);
+    MBBlitSetZ(ThermoBlit[0], 63912.0f);
     MBBlitSetZ(*blits, 63911.0f);
-    MBBlitSetHide(ThermBlit[0], enabled);
+    MBBlitSetHide(ThermoBlit[0], enabled);
     MBBlitSetHide(*blits, enabled);
     texture = MBOX_FindTexture_Err("THERMBASE", 0, 1);
-    MBBlitSetTex(ThermBlit[0], texture, 0);
+    MBBlitSetTex(ThermoBlit[0], texture, 0);
     MBBlitSetTex(*blits, MBOX_FindTexture_Err("THERMCOL", 0, 1), 0);
     MBBlitSetCrop(*blits, -1.0f, -1.0f,
                      0.7890625f, 1.0f);
@@ -492,46 +492,46 @@ void init_thermometer(void)
     yCoord = gWorldInfo.worldsize[1];
     z = gWorldInfo.worldsize[2];
     length = sqrtf_accurate(x * x + yCoord * yCoord + z * z);
-    therm_dist_scale = (f32)(1.0 / (0.7 * length));
+    therm_const = (f32)(1.0 / (0.7 * length));
 }
 
 /* Update the proximity-meter (thermometer) blits from the distance between
  * the two points, and play the "closer"/"near" voices once each. */
-void modify_thermometer(f32* a, f32* b)
+void modify_thermometer(f32* spos, f32* ppos)
 {
-    f32 d;
+    f32 dist;
     f32 dx;
     f32 dy;
     f32 dz;
 
-    if (MBBlitGetHide(ThermBlit[0]) != 0 || sSpecialItem10 == 0) {
-        MBBlitSetHide(ThermBlit[0], 1);
-        MBBlitSetHide(ThermBlit[1], 1);
+    if (MBBlitGetHide(ThermoBlit[0]) != 0 || sSpecialItem10 == 0) {
+        MBBlitSetHide(ThermoBlit[0], 1);
+        MBBlitSetHide(ThermoBlit[1], 1);
     } else {
-        dx = a[0] - b[0];
-        dy = a[1] - b[1];
-        dz = a[2] - b[2];
-        d = sqrtf_accurate(dx * dx + dy * dy + dz * dz);
-        d = (f32)(d - 8.0);
-        d = d * therm_dist_scale;
+        dx = spos[0] - ppos[0];
+        dy = spos[1] - ppos[1];
+        dz = spos[2] - ppos[2];
+        dist = sqrtf_accurate(dx * dx + dy * dy + dz * dz);
+        dist = (f32)(dist - 8.0);
+        dist = dist * therm_const;
         {
-            f64 clamped = d < 0.0f ? 0.0 : d > 1.0 ? 1.0 : d;
-            d = (f32)clamped;
+            f64 clamped = dist < 0.0f ? 0.0 : dist > 1.0 ? 1.0 : dist;
+            dist = (f32)clamped;
         }
-        d = (f32)(1.0 - (1.0 - d) * (1.0 - d));
-        if (hot_voice1 == 0 && d < 0.25) {
+        dist = (f32)(1.0 - (1.0 - dist) * (1.0 - dist));
+        if (hot_voice1 == 0 && dist < 0.25) {
             hot_voice1 = 1;
-            AudioRuneGetCloser(b);
-        } else if (hot_voice2 == 0 && d < 0.025) {
+            AudioRuneGetCloser(ppos);
+        } else if (hot_voice2 == 0 && dist < 0.025) {
             hot_voice2 = 1;
-            AudioRuneIsNear(b);
+            AudioRuneIsNear(ppos);
         }
-        d = (f32)(1.0 - d);
-        MBBlitSetCrop(ThermBlit[1], -1.0f, -1.0f,
-                         (f32)((101.0 - 73.0 * d) / 128.0),
+        dist = (f32)(1.0 - dist);
+        MBBlitSetCrop(ThermoBlit[1], -1.0f, -1.0f,
+                         (f32)((101.0 - 73.0 * dist) / 128.0),
                          -1.0f);
-        MBBlitSetSize(ThermBlit[1], 0, Round((f32)(73.0 * d)) + 27);
-        MBBlitSetY(ThermBlit[1], 102 - Round((f32)(73.0 * d)));
+        MBBlitSetSize(ThermoBlit[1], 0, Round((f32)(73.0 * dist)) + 27);
+        MBBlitSetY(ThermoBlit[1], 102 - Round((f32)(73.0 * dist)));
     }
 }
 
@@ -545,15 +545,15 @@ void init_wave_timer(void)
 
     if ((gCurLevel->flags & 4) != 0) {
         if ((AuxLevels & 0x10) != 0) {
-            wave_time_total = 100.99f;
+            WaveTimerMax = 100.99f;
         } else {
-            wave_time_total =
+            WaveTimerMax =
                 (f32)(0.99 + (f64)gCurLevel->wavetime);
         }
-        wave_time_left = wave_time_total;
+        WaveTimer = WaveTimerMax;
     }
 
-    wave_timer_muted = 0;
+    WaveComplete = 0;
     SandglassBlit[0] = MBCreateBlit(0, 0, 1, 1, -1, -1);
     SandglassBlit[1] = MBCreateBlit(0, 0, 1, 24, -1, -1);
     SandglassBlit[2] = MBCreateBlit(0, 0, 1, 106, -1, -1);
@@ -597,9 +597,9 @@ void init_wave_timer(void)
 
 /* Resize the two TIMER_SAND halves of the wave-timer sandglass from the
  * fraction of time remaining. */
-void modify_sandglass(f32 total, f32 current)
+void modify_sandglass(f32 total, f32 cur)
 {
-    f32 remaining = total - current;
+    f32 remaining = total - cur;
     f32 progress = remaining / total;
     MBBlitSetCrop(SandglassBlit[1], -1.0f, -1.0f,
                      (f32)((41.0 * progress + 23.0) / 128.0), -1.0f);
@@ -617,7 +617,7 @@ void do_wave_timer(void)
     s32 active;
     s32 i;
 
-    if (level_intro_state != 0) {
+    if (start_of_stage != 0) {
         active = 0;
     } else {
         active = 1;
@@ -628,22 +628,22 @@ void do_wave_timer(void)
             SandglassBlit[3] != 0) {
             MBBlitSetHide(SandglassBlit[3], 0);
         }
-        if (wave_time_left >
+        if (WaveTimer >
             1.0f + (f32)gCurLevel->wavetime) {
-            wave_time_total = 5.0f;
-            wave_time_left = 5.0f;
+            WaveTimerMax = 5.0f;
+            WaveTimer = 5.0f;
         }
     }
 
     if ((gCurLevel->flags & 4) &&
-        (gGameBusy | gGameplayPauseTimer) == 0 &&
+        (paused | help) == 0 &&
         (AuxLevels & 4) == 0 && active != 0) {
         f32 nt;
         s32 oldi;
 
-        oldi = (s32)wave_time_left;
-        wave_time_left -= gClockFrameStep;
-        nt = wave_time_left;
+        oldi = (s32)WaveTimer;
+        WaveTimer -= SPF;
+        nt = WaveTimer;
         if (nt <= 0.0) {
             for (i = 0; i < 4; i++) {
                 if (SandglassBlit[i] != 0) {
@@ -651,14 +651,14 @@ void do_wave_timer(void)
                     SandglassBlit[i] = 0;
                 }
             }
-            wave_time_left = 0.0f;
+            WaveTimer = 0.0f;
             active = 0;
             if ((AuxLevels & 0x10) != 0 &&
-                (gGameOptions.startwave >> 8) == 12) {
+                (Options.startwave >> 8) == 12) {
                 s32 player_index;
                 Player* player;
 
-                level_exit_code = 2;
+                skip_wave = 2;
                 player = gPlayers;
                 for (player_index = 0; player_index < 4;
                      player_index++, player++) {
@@ -669,30 +669,30 @@ void do_wave_timer(void)
                     }
                 }
             } else {
-                level_exit_code = 13;
+                skip_wave = 13;
             }
             init_got_it();
-        } else if (wave_timer_muted == 0) {
+        } else if (WaveComplete == 0) {
             s32 n = (s32)nt;
             if (oldi != (s32)nt) {
-                AudioFootstep(n);
+                AudioSecretTimer(n);
                 if (n == 8) {
                     AudioTimeRunsOut();
-                } else if (n <= 5 && level_exit_code == 0) {
-                    DoAudioTallySFX(n);
+                } else if (n <= 5 && skip_wave == 0) {
+                    AudioCountDown(n);
                 }
             }
         }
 
         if (active != 0) {
-            modify_sandglass((f32)(60.0 * wave_time_total),
-                         (f32)(60.0 * wave_time_left));
+            modify_sandglass((f32)(60.0 * WaveTimerMax),
+                         (f32)(60.0 * WaveTimer));
 
             if ((AuxLevels & 0x10) != 0) {
                 DrawText(-256, 8, 6, TEXT_RGB_WHITE, "%.1f",
-                         wave_time_total - wave_time_left);
+                         WaveTimerMax - WaveTimer);
             } else if ((AuxLevels & 0x10) != 0) {
-                DrawText(-256, 8, 6, TEXT_RGB_WHITE, "%.1f", wave_time_left);
+                DrawText(-256, 8, 6, TEXT_RGB_WHITE, "%.1f", WaveTimer);
             }
         }
     }
@@ -712,7 +712,7 @@ s32 next_world(void)
     s32 world;
     s32 forced;
     s32 transitioning;
-    s32 state = level_exit_code;
+    s32 state = skip_wave;
     s32 t2;
     register s32 selected;
 
@@ -729,13 +729,13 @@ s32 next_world(void)
     if (t2) {
         world = gRecordWorldLevel;
         forced = 1;
-    } else if (sLastWorldLevel < 0) {
-        selected = gGameOptions.startwave;
+    } else if (game_wave < 0) {
+        selected = Options.startwave;
         world = selected;
         if ((selected >> 8) >= NUMWORLDS) {
             world = first_wave;
         }
-        level_exit_code = world + WORLD_OVERRIDE_BASE;
+        skip_wave = world + WORLD_OVERRIDE_BASE;
         forced = 1;
     } else {
         s32 i;
@@ -780,12 +780,14 @@ s32 CheckSoftReset(void)
     return gSoftResetPending;
 }
 
-/* game_main keeps a loop over active_player_mask that calls nothing: an empty
+/* game_main keeps a loop over active_players that calls nothing: an empty
  * call per active player whose argument is read through a Player pointer
  * (main.dol matches with any int field of Player, not with i or a constant;
- * removing the loop changes it). Xbox PDB STATS.OBJ has empty one-int stubs of
- * that shape (HistHero(int hero), HistSessionCredits(int credits)), but the
- * retail Xbox game_main has no call here, so the callee is not known. */
+ * removing the loop changes it). The PS2 game_main has the same 4-iteration
+ * loop with an empty body at this point. It is not STATS.OBJ's HistHero(int
+ * hero): that is an 8-byte out-of-line function in the PS2 stats.c, and the
+ * PS2 loop calls nothing (gcc does not inline across units), so the callee was
+ * a macro or an inline that compiled to nothing; its name is not known. */
 static inline void EmptyPlayerCall(int value) {}
 
 /* Per-frame game-mode dispatcher. */
@@ -802,8 +804,8 @@ void game_main(void)
     s32 all;
     s32 c;
 
-    game_frame_count++;
-    if (gGameMode & MODE_GROUP_GAME) {
+    frame_main++;
+    if (game_mode & MODE_GROUP_GAME) {
         for (i = 0; i < 4; i++) {
             if (soft_reset[i] > 120) {
                 gSoftResetPending = 1;
@@ -812,38 +814,38 @@ void game_main(void)
     }
     if (quit_game && OptionsDone()) {
         quit_game = 0;
-        gGameMode = MG_OVER;
-        gGameBusy = 0;
-        AudioStopSelect();
-        AudioSelectReset();
+        game_mode = MG_OVER;
+        paused = 0;
+        BGMusicStop();
+        AudioStopAll();
         AudioEndGame();
-        game_over_timer = 0;
-        game_mode_timer = 240;
+        timer2 = 0;
+        timer1 = 240;
         for (i = 0; i < 4; i++) {
-            abort_player(i);
+            inactivate_player(i);
         }
-        active_player_mask = 0;
+        active_players = 0;
         TriggerCameraEnd();
     }
     if (quit_level) {
-        if (gGameMode == MG_PLAY && gCurWorldIdx != 13) {
+        if (game_mode == MG_PLAY && gCurWorldIdx != 13) {
             if (OptionsDone()) {
                 for (i = 0; i < 4; i++) {
-                    kill_player(i);
+                    abort_player(i);
                 }
             }
         } else {
             quit_level = 0;
         }
     }
-    if (gGameMode & MODE_GROUP_ATTRACT) {
+    if (game_mode & MODE_GROUP_ATTRACT) {
         if (AuxLevels & 4) {
             if (!assigned_controller(0)) {
                 assign_controller(0);
             }
         }
     }
-    if (gSoftResetPending && gGameMode != MG_GAMEMOVIE) {
+    if (gSoftResetPending && game_mode != MG_GAMEMOVIE) {
         while (!LoadGauntWorldDone(0, 1)) {
             serve_busy(-1);
         }
@@ -860,8 +862,8 @@ void game_main(void)
             serve_busy(-1);
         }
         bulletproof_printf("Audio Stop\n");
-        AudioStopSelect();
-        AudioSelectReset();
+        BGMusicStop();
+        AudioStopAll();
         bulletproof_printf("Reinit stuff\n");
         player_windows_on = 0;
         load_options();
@@ -874,28 +876,28 @@ void game_main(void)
         TriggerCameraEnd();
         TowerInit();
         for (reset_player = 0; reset_player < 4; reset_player++) {
-            abort_player(reset_player);
+            inactivate_player(reset_player);
         }
         bulletproof_printf("Reset Models\n");
         GameDataInit(-1, 0, -1);
         bulletproof_printf("Init attract\n");
-        tower_preload_id = -1;
+        tower_model = -1;
         select_model = -1;
         titlescreen_model = -1;
-        AudioStopSelect();
+        BGMusicStop();
         gLevelBeatenWorld = -1;
         gLevelBeatenLevel = -1;
         while (!MBOX_BGLoadModelDone()) {
         }
         init_attract_mode(MA_TITLESCREEN);
     }
-    cond = is_level_transition(c = level_exit_code);
+    cond = is_level_transition(c = skip_wave);
     flag = cond ? 1 : 0;
     SetPlayerVars();
-    if (shrink_scale > old_shrink_scale && gGameMode == MG_PLAY) {
+    if (EnemyShrink > OldEnemyShrink && game_mode == MG_PLAY) {
         AudioUnshrink();
     }
-    c = gGameMode;
+    c = game_mode;
     switch (c) {
     case MA_CREDITS:
     case MA_TITLEMOVIE:
@@ -938,9 +940,9 @@ void game_main(void)
                 enemy_update();
                 do_flyby();
             attract_tail:
-        if (gGameMode != MA_TITLESCREEN && gGameMode != MG_PLAYER_SELECT && screen2d_shown > 1) {
+        if (game_mode != MA_TITLESCREEN && game_mode != MG_PLAYER_SELECT && screen2d_shown > 1) {
             v = new_start(-1);
-            if (gGameMode & MODE_GROUP_ATTRACT) {
+            if (game_mode & MODE_GROUP_ATTRACT) {
                 if (AuxLevels & 4) {
                     if (assigned_controller(0)) {
                         v = 1;
@@ -948,12 +950,12 @@ void game_main(void)
                 }
             }
             if (v) {
-                exit_attract_pending = 1;
+                start_game = 1;
             }
         }
-                if (exit_attract_pending) {
+                if (start_game) {
                     if (ExitAttract()) {
-                        exit_attract_pending = 0;
+                        start_game = 0;
                         init_titlescreen();
                     }
                 }
@@ -962,14 +964,14 @@ void game_main(void)
         }
         break;
     case MG_PLAYER_SELECT:
-        if (!(gGameOptions.skip & 1)) {
+        if (!(Options.skip & 1)) {
             WritePlayerInfo(-1);
         }
-        if (gGameBusy) {
+        if (paused) {
             break;
         }
         do_players();
-        if (gGameMode == MA_TITLESCREEN) {
+        if (game_mode == MA_TITLESCREEN) {
             break;
         }
         if (!do_player_select()) {
@@ -982,7 +984,7 @@ void game_main(void)
         {
             Player* player = gPlayers;
             for (i = 0; i < 4; i++, player++) {
-                if (active_player_mask & (1 << i)) {
+                if (active_players & (1 << i)) {
                     EmptyPlayerCall(player->character);
                 }
             }
@@ -1009,50 +1011,50 @@ void game_main(void)
         }
         break;
     case MG_ROUND_START:
-        gGameMode = MG_PLAY;
+        game_mode = MG_PLAY;
         WritePlayerInfo(-1);
-        AudioMusicVolUpdate();
-        if (!gGameBusy && gCurWorldIdx != 12) {
-            level_play_ticks += gFrameTicks;
+        BGMusicUpdate();
+        if (!paused && gCurWorldIdx != 12) {
+            stage_playtime += vb_elapsed;
         }
         SetPlayerWindows(0);
         break;
     case MG_PLAY:
-        show_path_cancel = 0;
-        if (!(gGameBusy | gGameplayPauseTimer | gScriptedCameraState)) {
-            if (good_wiz_exit_timer > 0) {
-                if (countdown_ticks(&good_wiz_exit_timer, gFrameTicks) <= 0) {
-                    good_wiz_exit_now = 1;
+        did_action = 0;
+        if (!(paused | help | cam_wait)) {
+            if (auto_exit_timer > 0) {
+                if (countdown_ticks(&auto_exit_timer, vb_elapsed) <= 0) {
+                    auto_exit_flag = 1;
                 }
             }
         }
         do_wave_timer();
         modify_thermometer(gThermometerPos, gCameras[0].attn);
-        if (!level_intro_state) {
+        if (!start_of_stage) {
             StartCompass();
         }
-        if (gCurWorldIdx == 13 && !optmenu_active && !level_intro_state) {
+        if (gCurWorldIdx == 13 && !optmenu_active && !start_of_stage) {
             if (check_active_players()) {
                 init_player_select(1);
                 break;
             }
         }
-        AudioMusicVolUpdate();
-        if (!gGameBusy && gCurWorldIdx != 12) {
-            level_play_ticks += gFrameTicks;
+        BGMusicUpdate();
+        if (!paused && gCurWorldIdx != 12) {
+            stage_playtime += vb_elapsed;
         }
-        if (!active_player_mask) {
-            gGameMode = MG_OVER;
-            gGameBusy = 0;
-            AudioStopSelect();
-            AudioSelectReset();
+        if (!active_players) {
+            game_mode = MG_OVER;
+            paused = 0;
+            BGMusicStop();
+            AudioStopAll();
             AudioEndGame();
-            game_over_timer = 0;
-            game_mode_timer = 240;
+            timer2 = 0;
+            timer1 = 240;
             for (i = 0; i < 4; i++) {
-                abort_player(i);
+                inactivate_player(i);
             }
-            active_player_mask = 0;
+            active_players = 0;
             TriggerCameraEnd();
             break;
         }
@@ -1063,27 +1065,27 @@ void game_main(void)
         if (do_players() && !AudioStillPlaying(1)) {
             s32 flag2;
             lvl = (gLoadedWorld << 8) | (gLoadedLevel & 0xFF);
-            if (!active_player_mask) {
-                gGameMode = MG_OVER;
-                gGameBusy = 0;
-                AudioStopSelect();
-                AudioSelectReset();
+            if (!active_players) {
+                game_mode = MG_OVER;
+                paused = 0;
+                BGMusicStop();
+                AudioStopAll();
                 AudioEndGame();
-                game_over_timer = 0;
-                game_mode_timer = 240;
+                timer2 = 0;
+                timer1 = 240;
                 for (i = 0; i < 4; i++) {
-                    abort_player(i);
+                    inactivate_player(i);
                 }
-                active_player_mask = 0;
+                active_players = 0;
                 TriggerCameraEnd();
                 break;
             }
             AudioExitAnim(2, 0);
             if (lvl == TowerWave) {
-                tower_preload_id = -1;
+                tower_model = -1;
                 select_model = -1;
                 titlescreen_model = -1;
-                AudioStopSelect();
+                BGMusicStop();
                 gLevelBeatenWorld = -1;
                 gLevelBeatenLevel = -1;
                 game_preload_wave = next_world();
@@ -1092,7 +1094,7 @@ void game_main(void)
                 break;
             }
             next = -1;
-            c = level_exit_code;
+            c = skip_wave;
             cond = is_level_transition(c);
             /* Normalized again; without this line main.dol changes. */
             cond = cond ? 1 : 0;
@@ -1113,11 +1115,11 @@ void game_main(void)
             } else if (c == 0 || c == 12) {
                 if (gBossType == E_GARM) {
                     init_gamemovie(E_GARM);
-                    sLastWorldLevel = TowerWave;
+                    game_wave = TowerWave;
                     next = -2;
                 } else if (gBossType == E_SKORNE2) {
                     init_gamemovie(E_SKORNE2);
-                    sLastWorldLevel = TowerWave;
+                    game_wave = TowerWave;
                     next = -2;
                 } else if ((s32)gLoadedWorld == 12) {
                     next = lvl + 1;
@@ -1140,7 +1142,7 @@ void game_main(void)
                         game_preload_wave = next;
                         LoadWorldData(game_preload_wave);
                     } else {
-                        game_preload_wave = sLastWorldLevel;
+                        game_preload_wave = game_wave;
                     }
                     mapLoadTime = 120;
                     game_preload_model = init_mapscreen(mapLoadTime, flag2);
@@ -1179,7 +1181,7 @@ void game_main(void)
         break;
     case MA_VIEWMENU:
         if (MainMenu() == 2) {
-            gGameMode = old_game_mode;
+            game_mode = old_game_mode;
         }
         break;
     default:
@@ -1187,69 +1189,69 @@ void game_main(void)
     }
 }
 
-/* Count players by state for SetNumPlayers; set playing_player_mask,
- * time_stop_active (player flag 0x8) and shrink_scale (x0.667 per player
+/* Count players by state for SetNumPlayers; set ActivePlayerMask,
+ * StopTime (player flag 0x8) and EnemyShrink (x0.667 per player
  * with flag 0x200 when no boss is active); clear each player's hud_flags2. */
 void SetPlayerVars(void)
 {
     s32 bossType = gBossType;
-    s32 count1 = 0;
-    s32 count2 = 0;
-    s32 count3 = 0;
+    s32 nplayers = 0;
+    s32 gameplayers = 0;
+    s32 liveplayers = 0;
     Player* e;
     s32 i;
     s32 type;
     s32 playerFlags;
 
-    old_shrink_scale = shrink_scale;
-    time_stop_active = 0;
-    shrink_scale = 1.0f;
-    playing_player_mask = 0;
+    OldEnemyShrink = EnemyShrink;
+    StopTime = 0;
+    EnemyShrink = 1.0f;
+    ActivePlayerMask = 0;
     for (i = 0; i < 4; i++) {
         type = (e = &gPlayers[i])->state;
         if (type != 0) {
-            count1++;
+            nplayers++;
             if (type != 2 && type != 3) {
-                count2++;
+                gameplayers++;
             }
         }
         if (type == 1 || type == 5) {
-            playing_player_mask |= (1 << i);
-            count3++;
+            ActivePlayerMask |= (1 << i);
+            liveplayers++;
         }
         if (type == 1) {
             playerFlags = e->flags;
             if (playerFlags & 0x8) {
-                time_stop_active = 1;
+                StopTime = 1;
             }
             if (bossType < 0 && (playerFlags & 0x200)) {
-                shrink_scale *= 0.667;
+                EnemyShrink *= 0.667;
             }
         }
         e->hud_flags2 = 0;
     }
-    SetNumPlayers(count1, count2, count3);
+    SetNumPlayers(nplayers, gameplayers, liveplayers);
 }
 
-/* Load a wave, store its heap use in world_mem_used, then reset the path
+/* Load a wave, store its heap use in node_mem_size, then reset the path
  * hint, world, players, enemies, items, controls, boss and cameras. */
-s32 reset_game_data(s32 wave, s32 unused, s32 loadResult)
+s32 reset_game_data(s32 wave, s32 loadplayers, s32 preload_model)
 {
     s32 free;
 
-    world_mem_used = BytesFree();
+    node_mem_size = BytesFree();
     gCurWorldIdx = -1;
     if (wave == TowerWave) {
         LoadValidWave(TowerWave, 0);
     } else if (wave >= 0) {
-        loadResult = GauntLoadWorld(wave, loadResult);
+        preload_model = GauntLoadWorld(wave, preload_model);
     }
     free = BytesFree();
-    world_mem_used = world_mem_used - free;
-    show_path_cancel = 0;
-    show_path = 0;
-    lbl_803447F0 = 0;
-    show_path_timer = 0;
+    node_mem_size = node_mem_size - free;
+    did_action = 0;
+    show_path_flag = 0;
+    lost_timer2 = 0;
+    lost_timer1 = 0;
     ResetWorlds(0);
     reset_players();
     ResetEnemies();
@@ -1258,7 +1260,7 @@ s32 reset_game_data(s32 wave, s32 unused, s32 loadResult)
     BossInit();
     GameCameraInit();
     BossCameraInit();
-    return loadResult;
+    return preload_model;
 }
 
 /* Lock the models (MBOX_LockModels), then the atree lists. */
@@ -1270,7 +1272,7 @@ void LockModels(s32 slot)
 
 /* Tear down the current front-end/world state, load a wave
  * (reset_game_data) and look up the HUD textures. */
-s32 GameDataInit(s32 wave, s32 mode, s32 loadResult)
+s32 GameDataInit(s32 wave, s32 loadplayers, s32 preload_model)
 {
     s32 result;
     f32 zero;
@@ -1279,7 +1281,7 @@ s32 GameDataInit(s32 wave, s32 mode, s32 loadResult)
     DeleteOptionBlits();
     Compass = 0;
     SumnerEnd();
-    AudioStopSelect();
+    BGMusicStop();
     optmenu_disable = 0;
     Randomize(WORLD_RANDOM_SEED);
     GoodWizard = 0;
@@ -1292,26 +1294,26 @@ s32 GameDataInit(s32 wave, s32 mode, s32 loadResult)
         GauntInitWorldData();
     }
 
-    if (tower_preload_id >= 0) {
+    if (tower_model >= 0) {
         WorldRestoreInitState();
         MBOX_ResetUnlockedModels(2);
         AtreeInitLists(2);
         ResetTexmods();
-        result = reset_game_data(wave, mode, loadResult);
-    } else if (loadResult < 0) {
+        result = reset_game_data(wave, loadplayers, preload_model);
+    } else if (preload_model < 0) {
         bulletproof_printf("Starting wave %d... MEM=%d\n", wave, BytesFree());
         if (wave >= 0 && wave != TowerWave) {
             result = -1;
-            tower_preload_id = result;
+            tower_model = result;
             select_model = result;
             titlescreen_model = result;
-            AudioStopSelect();
+            BGMusicStop();
             gLevelBeatenWorld = result;
             gLevelBeatenLevel = result;
         }
 
         InitErrors(2, -1);
-        if (wave == TowerWave && (gGameMode & MODE_GROUP_ATTRACT) == 0) {
+        if (wave == TowerWave && (game_mode & MODE_GROUP_ATTRACT) == 0) {
             MBOX_ResetUnlockedModels(2);
             AtreeInitLists(2);
         } else {
@@ -1331,7 +1333,7 @@ s32 GameDataInit(s32 wave, s32 mode, s32 loadResult)
         bulletproof_printf("  Critters... MEM=%d\n", BytesFree());
         CritterInit();
         bulletproof_printf("  Game... MEM=%d\n", BytesFree());
-        result = reset_game_data(wave, mode, -1);
+        result = reset_game_data(wave, loadplayers, -1);
         bulletproof_printf("  Done. MEM=%d\n", BytesFree());
     } else {
         MBOX_ResetUnlockedModels(2);
@@ -1339,11 +1341,11 @@ s32 GameDataInit(s32 wave, s32 mode, s32 loadResult)
         zero = 0.0f;
         MBCompVertScaleAddUV(0, 0, zero, zero, zero, zero, zero);
         ResetTexmods();
-        result = reset_game_data(wave, mode, loadResult);
+        result = reset_game_data(wave, loadplayers, preload_model);
     }
 
-    transition_blit = 0;
-    white_texture = (void *)MBOX_FindTexture("AAAWHITE", 0);
+    TransitionBlit = 0;
+    white_tex = (void *)MBOX_FindTexture("AAAWHITE", 0);
     hilite_tex = (s32)MBOX_FindTexture("FONT32_GLOW", 0);
     button_x_tex = MBOX_FindTexture("BUTTON_X", 0);
     button_tri_tex = MBOX_FindTexture("BUTTON_TRI", 0);
@@ -1361,7 +1363,7 @@ s32 GameDataInit(s32 wave, s32 mode, s32 loadResult)
 /* Pick the AtreeAlloc sizes from the current game mode. */
 void AllocMBMem(void)
 {
-    switch (gGameMode) {
+    switch (game_mode) {
     case MA_MOVIE:
     case MG_MAPSCREEN:
     case MA_SCREEN2D:
@@ -1393,12 +1395,12 @@ void LoadTowerAndSelect(void)
             }
         }
     }
-    if (tower_preload_id < 0) {
+    if (tower_model < 0) {
         GameDataInit(TowerWave, 1, -1);
         FontInitSpecial("shopatt9", 8);
         ShopLoadData();
         LoadItems();
-        tower_preload_id = LoadGauntWorldStart(TowerWave);
+        tower_model = LoadGauntWorldStart(TowerWave);
         if (gDemoMode == 0) {
             opt_force_player = 0;
         }
@@ -1418,48 +1420,48 @@ s32 ShowLoading(void)
  * stop the select audio. */
 void EndTower(void)
 {
-    tower_preload_id = -1;
+    tower_model = -1;
     select_model = -1;
     titlescreen_model = -1;
-    AudioStopSelect();
+    BGMusicStop();
     gLevelBeatenWorld = -1;
     gLevelBeatenLevel = -1;
 }
 
 /* Create (once) and show the TRANSITION_SCREEN blit: 512x384 at depth 100
  * when fullScreen is set, else 512x320 at depth 64100. */
-void TransitionBlitShow(s32 fullScreen)
+void TransitionBlitShow(s32 fullscreen)
 {
-    f32 coord;
+    f32 z;
     s32 sz;
 
-    if (fullScreen != 0) {
-        coord = 100.0f;
+    if (fullscreen != 0) {
+        z = 100.0f;
         sz = 384;
     } else {
         sz = 320;
-        coord = 64100.0f;
+        z = 64100.0f;
     }
-    if (transition_blit == 0) {
+    if (TransitionBlit == 0) {
         void* tex = (void *)MBOX_FindTexture("TRANSITION_SCREEN", 0);
-        transition_blit = MBCreateBlit(0, (s32)tex, 0, 0, 512, sz);
+        TransitionBlit = MBCreateBlit(0, (s32)tex, 0, 0, 512, sz);
     }
-    MBBlitSetSize(transition_blit, 0, sz);
-    MBBlitSetZ(transition_blit, coord);
-    MBBlitSetAlpha(transition_blit, 0);
-    MBBlitSetHide(transition_blit, 0);
+    MBBlitSetSize(TransitionBlit, 0, sz);
+    MBBlitSetZ(TransitionBlit, z);
+    MBBlitSetAlpha(TransitionBlit, 0);
+    MBBlitSetHide(TransitionBlit, 0);
 }
 
-/* Hide transition_blit if it exists. */
+/* Hide TransitionBlit if it exists. */
 void TransitionBlitHide(void)
 {
-    if (transition_blit != 0) {
-        MBBlitSetHide(transition_blit, 1);
+    if (TransitionBlit != 0) {
+        MBBlitSetHide(TransitionBlit, 1);
     }
 }
 
 /* Mark all 25 enemies inactive and drop their nodes. */
-void init_moving_objects(s32 unused) /* not read; attract.c's only call passes 1 */
+void init_moving_objects(s32 p_flag) /* not read; attract.c's only call passes 1 */
 {
     Enemy* e = enemies;
     s32 i;
@@ -1474,7 +1476,7 @@ void init_moving_objects(s32 unused) /* not read; attract.c's only call passes 1
 void init_next_level(void)
 {
     s32 t;
-    s32 state = level_exit_code;
+    s32 state = skip_wave;
     s32 inTower;
     s32 isSelect;
     s32 i;
@@ -1495,28 +1497,28 @@ void init_next_level(void)
     quit_level = 0;
     AudioReset(0);
     ClearErrors();
-    gGameMode = MG_ROUND_START;
-    gGameBusy = 0;
-    good_wiz_exit_timer = 0;
-    good_wiz_exit_now = 0;
-    players_must_stop = 0;
+    game_mode = MG_ROUND_START;
+    paused = 0;
+    auto_exit_timer = 0;
+    auto_exit_flag = 0;
+    someone_wants_to_exit = 0;
     show_path_count = 0;
     show_path_old = 0;
-    old_shrink_scale = 1.0f;
-    shrink_scale = 1.0f;
-    lbl_803447C8 = 0;
-    lbl_803447C4 = 0;
+    OldEnemyShrink = 1.0f;
+    EnemyShrink = 1.0f;
+    can_join_flag = 0;
+    can_join_timer = 0;
 
-    if (tower_preload_id < 0) {
+    if (tower_model < 0) {
         next_world();
-        if (game_preload_wave != sLastWorldLevel) {
+        if (game_preload_wave != game_wave) {
             game_preload_model = -1;
         }
-        level_exit_code = 0;
-        GameDataInit(sLastWorldLevel, 1, game_preload_model);
+        skip_wave = 0;
+        GameDataInit(game_wave, 1, game_preload_model);
         AllocMBMem();
     } else {
-        GameDataInit(TowerWave, 1, tower_preload_id);
+        GameDataInit(TowerWave, 1, tower_model);
         AllocMBMem();
     }
 
@@ -1553,19 +1555,19 @@ void init_next_level(void)
     }
 
     if (gCurWorldIdx != 12 && inTower == 0) {
-        level_play_ticks = 0;
+        stage_playtime = 0;
     }
 
     InitCamera(0);
     {
         for (i = 0, p = gPlayers; i < 4; i++, p++) {
-            p->exit_dest = sLastWorldLevel;
+            p->exit_dest = game_wave;
             p->node = 0;
             p->atree.root = 0;
-            if ((active_player_mask & (1 << i)) && p->state != INTOWER) {
+            if ((active_players & (1 << i)) && p->state != INTOWER) {
                 Player* player = p;
                 player->state = ACTIVE;
-                load_player(i);
+                load_player_geo(i);
                 add_target(player->mat);
                 LoadPlyrData(i, player->character, 1);
                 if (isSelect != 0) {
@@ -1603,7 +1605,7 @@ void init_next_level(void)
             }
         }
         init_game_cam(0);
-        exit_progress = 0;
+        ExitState = 0;
         GetRightPath();
     } else {
         LoadAllRecords();
@@ -1617,7 +1619,7 @@ void init_next_level(void)
     do_enemies();
     init_wave_timer();
     init_thermometer();
-    AudioMusicVolUpdate();
+    BGMusicUpdate();
     {
         s32 mt = gCurWorldIdx;
         if (mt != 12) {
@@ -1647,24 +1649,24 @@ void game_init_data(void)
     InitGameTimers();
     StatInitFlags();
     InitGameTimers();
-    game_frame_count = 0;
-    lbl_803447C0 = 0;
+    frame_main = 0;
+    low_res = 0;
     language = 0;
-    lbl_80344830 = 99999;
-    sfx_alt_sounds = 0;
-    hidden_chars_allowed = 1;
+    max_health = 99999;
+    gore_level = 0;
+    codes_enabled = 1;
     ControlsUpdate();
     InitLighting(0);
     gSoftResetPending = 0;
-    gGameMode = MA_MOVIE;
-    lbl_80344758 = 0;
+    game_mode = MA_MOVIE;
+    recording_now = 0;
     gRecordWorldLevel = -1;
     reset_sel_menu();
     player_windows_on = 0;
     reset_attract_mode();
     ControlsUpdate();
     bulletproof_printf("Initializing Audio...\n");
-    AudioInit();
+    setup_audio();
     bulletproof_printf("Loading Audio...\n");
     while (AudioStillLoading(1) != 0) {
         serve_busy(-1);
@@ -1776,7 +1778,7 @@ s32 do_stats_display(void)
             disp_generators(p);
             disp_treasures(p);
             disp_playtime(p);
-            if ((tbuf_timer[i] -= gFrameTicks) <= 0) {
+            if ((tbuf_timer[i] -= vb_elapsed) <= 0) {
                 p->shop_x++;
             }
             break;
@@ -1789,30 +1791,30 @@ s32 do_stats_display(void)
         }
     }
     WritePlayerInfo(-1);
-    AudioCountDown(stalled);
+    DoAudioTallySFX(stalled);
     if (done) {
         for (i = 0; i < 4; i++) {
             MBRemoveBlit(stats_bg_blit[i]);
         }
-        AudioStopMusicA();
+        ShopMusicEnd();
     }
     return done;
 }
 
 /* Game over: reveal message 169 one character per 8 ticks after 60 ticks
- * (AudioGameOver at 60), and when game_mode_timer runs out return to
+ * (AudioGameOver at 60), and when timer1 runs out return to
  * attract (MA_MOVIE). */
 void do_over(void)
 {
     s32 idx;
-    s32 flag = gGameBusy;
-    s32 oldTimer = game_over_timer;
+    s32 flag = paused;
+    s32 oldTimer = timer2;
     s32 newTimer;
     MBTextMsg* txt;
     char* textData;
 
-    game_over_timer = oldTimer + gFrameTicks;
-    newTimer = game_over_timer;
+    timer2 = oldTimer + vb_elapsed;
+    newTimer = timer2;
     idx = (newTimer - 60) >> 3;
     if (oldTimer < 60 && newTimer >= 60) {
         AudioGameOver();
@@ -1831,15 +1833,15 @@ void do_over(void)
         return;
     }
     {
-        s32 remaining = countdown_ticks(&game_mode_timer, gFrameTicks);
+        s32 remaining = countdown_ticks(&timer1, vb_elapsed);
         if (remaining > 0) {
             return;
         }
     }
-    tower_preload_id = -1;
+    tower_model = -1;
     select_model = -1;
     titlescreen_model = -1;
-    AudioStopSelect();
+    BGMusicStop();
     gLevelBeatenWorld = -1;
     gLevelBeatenLevel = -1;
     attract_after_game = 1;
@@ -1881,55 +1883,55 @@ void StartCompass(void)
 
 /* This file's .sbss (0x80344760..0x80344838), in reverse address order:
  * MWCC allocates it in reverse order of definition. */
-s32 lbl_80344830;
-s32 sfx_alt_sounds;
-s32 hidden_chars_allowed;
-u32 active_player_mask;
-s32 sLastWorldLevel;
-s32 level_exit_code;
-f32 wave_time_left;
-f32 wave_time_total;
-s32 wave_timer_muted;
-s32 good_wiz_exit_timer;
-s32 good_wiz_exit_now;
-s32 players_must_stop;
-s32 game_frame_count;
-s32 lbl_803447FC;
-s32 lbl_803447F8;
-s32 show_path_timer;
-s32 lbl_803447F0;
-s32 show_path;
+s32 max_health;
+s32 gore_level;
+s32 codes_enabled;
+u32 active_players;
+s32 game_wave;
+s32 skip_wave;
+f32 WaveTimer;
+f32 WaveTimerMax;
+s32 WaveComplete;
+s32 auto_exit_timer;
+s32 auto_exit_flag;
+s32 someone_wants_to_exit;
+s32 frame_main;
+s32 AutoUnlockTimer;
+s32 AutoUnlockReset;
+s32 lost_timer1;
+s32 lost_timer2;
+s32 show_path_flag;
 s32 show_path_count;
-s32 show_path_cancel;
-s32 playing_player_mask;
-s32 time_stop_active;
-f32 shrink_scale;
-f32 old_shrink_scale;
-s32 exit_progress;
-s32 level_play_ticks;
-s32 lbl_803447C8;
-s32 lbl_803447C4;
-s32 lbl_803447C0;
-s32 gScriptedCameraState;
-s32 level_intro_state;
-s32 wave_end_state;
-void* transition_blit;
-void* ThermBlit[2];
-s32 world_mem_used;
-void* white_texture;
+s32 did_action;
+s32 ActivePlayerMask;
+s32 StopTime;
+f32 EnemyShrink;
+f32 OldEnemyShrink;
+s32 ExitState;
+s32 stage_playtime;
+s32 can_join_flag;
+s32 can_join_timer;
+s32 low_res;
+s32 cam_wait;
+s32 start_of_stage;
+s32 end_of_stage;
+void* TransitionBlit;
+void* ThermoBlit[2];
+s32 node_mem_size;
+void* white_tex;
 void* Compass;
 u8 prefs_initted;
-s32 exit_attract_pending;
+s32 start_game;
 s32 hot_voice1;
 s32 hot_voice2;
 s32 old_game_mode;
 s32 ResetCount;
 s32 show_path_old;
-s32 gGameMode;
-s32 game_mode_timer;
-s32 game_over_timer;
-s32 gGameplayPauseTimer;
-s32 num_joined_players;
-s32 num_live_players;
-s32 gNumPlayers;
-s32 num_playing_players;
+s32 game_mode;
+s32 timer1;
+s32 timer2;
+s32 help;
+s32 NumActivePlayers;
+s32 NumInGamePlayers;
+s32 NumVirtualPlayers;
+s32 NumLivePlayers;

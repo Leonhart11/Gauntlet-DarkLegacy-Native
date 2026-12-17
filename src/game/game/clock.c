@@ -11,50 +11,54 @@
 #include "game/game/gamemain.h"
 
 /* CLOCK state, .sbss 0x80344558..0x80344598. MWCC emits these tentative
- * definitions in reverse declaration order (swapping two fails). gGameBusy is
+ * definitions in reverse declaration order (swapping two fails). paused is
  * only used outside this TU (message.c sets it, attract.c, tutorial.c and
- * auxscreen.c wait on it). last_timer_count, last_frame_time, last_vb_counter: Xbox
- * CLOCK.OBJ names, consecutive in both builds and in the same order. */
-f32 gGameTime;
-f32 gClockFrameStep;
-f32 gClockFrameReciprocal;
-s32 gClockFrameNumber;
-f32 gClockTime;
-s32 InfFrame;
-u32 gFrameTicks;
-s32 gClockStepTicks;
-u32 gClockCurrentTime;
-u32 gClockElapsedTime;
-s32 sClockAccumulator;
-s32 gGameBusy;
+ * auxscreen.c wait on it). Names: PS2 clock.c globals (paused, Time, SPF, FPS,
+ * ITime, ATime, AFrame, vb_elapsed, vb_elapsed_ctl, cpu_ticks, ticks_elapsed)
+ * and statics (last_vb_counter, last_ticks, aframe_frac, last_frame_time;
+ * steptime is a function static there), matched by the PS2 ClockOncePerFrame
+ * and ResetClock, which use each in the same place. Xbox PDB has the same
+ * names; Time is `volatile float` there (here three reads use volatile casts). */
+f32 Time;
+f32 SPF;
+f32 FPS;
+s32 ITime;
+f32 ATime;
+s32 AFrame;
+u32 vb_elapsed;
+s32 vb_elapsed_ctl;
+u32 cpu_ticks;
+u32 ticks_elapsed;
+s32 steptime;
+s32 paused;
+s32 aframe_frac;
+u32 last_ticks;
 s32 last_vb_counter;
-u32 last_frame_time;
-s32 last_timer_count;
-f32 gClockPreviousTime;
+f32 last_frame_time;
 
 
 void ResetClock(void)
 {
-    gClockFrameNumber = 0;
-    gGameTime = 0.0f;
-    gClockTime = 0.0f;
-    InfFrame = 0;
-    last_vb_counter = 0;
-    gClockFrameReciprocal = 0.0f;
-    gClockFrameStep = 0.0f;
-    gClockPreviousTime = 0.0f;
+    ITime = 0;
+    Time = 0.0f;
+    ATime = 0.0f;
+    AFrame = 0;
+    aframe_frac = 0;
+    FPS = 0.0f;
+    SPF = 0.0f;
+    last_frame_time = 0.0f;
 }
 
 void InitializeClockIRQ(void)
 {
-    gClockFrameNumber = 0;
-    gGameTime = 0.0f;
-    gClockTime = 0.0f;
-    InfFrame = 0;
-    last_vb_counter = 0;
-    gClockFrameReciprocal = 0.0f;
-    gClockFrameStep = 0.0f;
-    gClockPreviousTime = 0.0f;
+    ITime = 0;
+    Time = 0.0f;
+    ATime = 0.0f;
+    AFrame = 0;
+    aframe_frac = 0;
+    FPS = 0.0f;
+    SPF = 0.0f;
+    last_frame_time = 0.0f;
 }
 
 void ClockOncePerFrame(void)
@@ -65,61 +69,61 @@ void ClockOncePerFrame(void)
     if ((AuxLevels & 8) != 0) {
         freeze = 1;
         if ((AuxEdges & ((u64)8 << 32)) != 0) {
-            sClockAccumulator = 0;
+            steptime = 0;
             freeze = 0;
             resumed = 1;
         } else if ((AuxLevels & ((u64)8 << 32)) != 0) {
-            if (sClockAccumulator >= 60) {
-                sClockAccumulator -= 4;
+            if (steptime >= 60) {
+                steptime -= 4;
                 freeze = 0;
             } else {
-                sClockAccumulator += gClockStepTicks;
+                steptime += vb_elapsed_ctl;
             }
         }
     }
     if ((AuxLevels & 4) != 0 &&
-        gGameMode == MG_PLAY) {
+        game_mode == MG_PLAY) {
         freeze = 1;
     }
 
-    gFrameTicks = *(volatile u32*)&pbLoad - last_timer_count;
-    gClockStepTicks = gFrameTicks;
-    last_timer_count = *(volatile u32*)&pbLoad;
-    gClockCurrentTime = pbGetTime();
-    gClockElapsedTime = gClockCurrentTime - last_frame_time;
-    last_frame_time = gClockCurrentTime;
+    vb_elapsed = *(volatile u32*)&pbLoad - last_vb_counter;
+    vb_elapsed_ctl = vb_elapsed;
+    last_vb_counter = *(volatile u32*)&pbLoad;
+    cpu_ticks = pbGetTime();
+    ticks_elapsed = cpu_ticks - last_ticks;
+    last_ticks = cpu_ticks;
 
     if (optmenu_active != 0 || messagebox_state != 0 || (freeze && !resumed)) {
-        gFrameTicks = 0;
+        vb_elapsed = 0;
         if (optmenu_active != 100) {
-            gClockElapsedTime = 0;
+            ticks_elapsed = 0;
         }
-        gClockFrameStep = 0.0f;
-        gClockFrameReciprocal = 30.0f;
-    } else if (resumed || gFrameTicks > 60 || gFrameTicks == 0) {
-        gFrameTicks = 2;
-        gClockElapsedTime = 10000000;
-        gClockFrameStep = 1.0f / 30.0f;
-        gClockFrameReciprocal = 30.0f;
+        SPF = 0.0f;
+        FPS = 30.0f;
+    } else if (resumed || vb_elapsed > 60 || vb_elapsed == 0) {
+        vb_elapsed = 2;
+        ticks_elapsed = 10000000;
+        SPF = 1.0f / 30.0f;
+        FPS = 30.0f;
     } else {
-        gClockFrameStep = (f32)gFrameTicks / 60.0f;
-        gClockFrameReciprocal = 1.0f / gClockFrameStep;
+        SPF = (f32)vb_elapsed / 60.0f;
+        FPS = 1.0f / SPF;
     }
-    if (gClockElapsedTime > 300000000) {
-        gClockElapsedTime = 10000000;
+    if (ticks_elapsed > 300000000) {
+        ticks_elapsed = 10000000;
     }
     if (!freeze && optmenu_active == 0) {
-        gGameTime += gClockFrameStep;
-        if (gGameTime > 18000.0f) {
-            gGameTime =
-                /* gGameTime is read through a volatile cast here and in the two reads
+        Time += SPF;
+        if (Time > 18000.0f) {
+            Time =
+                /* Time is read through a volatile cast here and in the two reads
                  * below: a plain read changes the code at each of the three */
-                *(volatile f32*)&gGameTime - 18000.0f;
+                *(volatile f32*)&Time - 18000.0f;
         }
-        gClockFrameNumber =
-            (s32)(1000.0f * *(volatile f32 *)&gGameTime + 0.5f);
-        gClockTime = *(volatile f32*)&gGameTime;
-        InfFrame++;
+        ITime =
+            (s32)(1000.0f * *(volatile f32 *)&Time + 0.5f);
+        ATime = *(volatile f32*)&Time;
+        AFrame++;
     }
-    gClockPreviousTime = gGameTime;
+    last_frame_time = Time;
 }

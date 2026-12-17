@@ -44,8 +44,8 @@ s32 PlayerCollideEnemies(Player *player, f32 *from, f32 *to, f32 *out, f32 radiu
 s32 PlayerCollideWalls(f32 range, Player *p, f32 *pos, f32 *dpos);
 s32 PlayerCollideFloor(Player *player, f32 *pos, f32 *dpos, s32 wallHit, f32 radius, f32 height);
 int PlayerNewFloor(FloorCollisionResult *a, Player *b, f32 *out);
-s32 PlayerCheckFloor(Player *player, WorldObj *wobj, f32 *dpos);
-s32 PlayerCheckMovingFloor(Player *player);
+s32 PlayerCheckMovingFloor(Player *player, WorldObj *wobj, f32 *dpos);
+s32 PlayerCheckFloor(Player *player);
 
 #ifdef __cplusplus
 }

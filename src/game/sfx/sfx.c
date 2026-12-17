@@ -267,7 +267,7 @@ void SetSkinFX(skinfx *fx, s32 texidx, s32 nframes, s32 repeat, f32 rate) {
 
 s32 ProcessSkinFX(skinfx *fx, mbnode *node, mbnode *skip) {
     if (fx->nframes > 0.0f) {
-        fx->frame += fx->rate * (f32)(gFrameTicks >> 1);
+        fx->frame += fx->rate * (f32)(vb_elapsed >> 1);
         if (fx->frame >= fx->nframes) {
             if (fx->repeat != 0) {
                 fx->frame = 0.0f;
@@ -671,7 +671,7 @@ s32 StartDeathFX(void *node, s32 mode, s32 treeflags) {
     idx = StartFXSub_Death(t, snd, treeflags);
 
     SfxSetParent_Death(t, idx, (s32)node);
-    t->slots[idx].minendtime = 0.5 + gClockTime;
+    t->slots[idx].minendtime = 0.5 + ATime;
     return idx;
 }
 #undef EffectHeaders
@@ -3115,7 +3115,7 @@ s32 AddPlayerHitCol(f32 *pos, u32 flags, s32 die) {
     PlayerHitFxPool *data = &EffectHeaders;
     s32 type = flags & 0xF;
 
-    if (sfx_alt_sounds != 0) {
+    if (gore_level != 0) {
         if (die != 0) {
             return playerHitStartByType(data, (s32)pos, tbl->kindidB, type);
         }
@@ -3241,7 +3241,7 @@ s32 AddEnemyHitCol(f32 *pos, f32 *mat, s32 flags, s32 die, s32 enemyType, f32 sc
             sound = tbl->kindidE[type];
         }
         vol = 0.5 * scale;
-    } else if (enemyType == 29 || enemyType == 5 || sfx_alt_sounds != 0) {
+    } else if (enemyType == 29 || enemyType == 5 || gore_level != 0) {
         if (die != 0) {
             sound = tbl->kindidB[type];
         } else {
@@ -3425,7 +3425,7 @@ s32 StartFXTree(void *hdr, f32 *pos, s32 flags, s32 treeflags, f32 time) {
     MBNodeSetParent((void *)*p->atree, (void *)p->node);
     sub = &p->animinfo;
     if (time > 0.0) {
-        p->endtime = gClockTime + time;
+        p->endtime = ATime + time;
         sub->repeat = 1;
     } else {
         n = sub->seqheader->numframes;
@@ -3433,12 +3433,12 @@ s32 StartFXTree(void *hdr, f32 *pos, s32 flags, s32 treeflags, f32 time) {
             sub->repeat = 1;
             n = 30;
         }
-        p->endtime = 0.00111111 * ((f32)n * (f32)sub->seqheader->framerate) + gClockTime;
+        p->endtime = 0.00111111 * ((f32)n * (f32)sub->seqheader->framerate) + ATime;
     }
     if (flags & 0x20000000) {
         sub->repeat = 0;
     }
-    p->maxtime = p->endtime - gClockTime;
+    p->maxtime = p->endtime - ATime;
     p->flags = flags;
     if (pos != NULL) {
         *(f32 *)(p->node + 0x30) = pos[0];
@@ -3534,7 +3534,7 @@ void ProcessEffects(void)
     f32 fade;
     f32 collisionDamage;
 
-    if ((gGameBusy | gGameplayPauseTimer) != 0) {
+    if ((paused | help) != 0) {
         return;
     }
 
@@ -3580,24 +3580,24 @@ void ProcessEffects(void)
             e->vel[0] = delta[0] * e->weight;
             e->vel[1] = delta[1] * e->weight;
             e->vel[2] = delta[2] * e->weight;
-            pos[0] = oldpos[0] + e->vel[0] * gClockFrameStep;
-            pos[1] = oldpos[1] + e->vel[1] * gClockFrameStep;
-            pos[2] = oldpos[2] + e->vel[2] * gClockFrameStep;
+            pos[0] = oldpos[0] + e->vel[0] * SPF;
+            pos[1] = oldpos[1] + e->vel[1] * SPF;
+            pos[2] = oldpos[2] + e->vel[2] * SPF;
             moved = 1;
         } else if (!((e->flags & 0x4000) && (e->flags & 0x8000))) {
             if (e->vel[0] || e->vel[1] || e->vel[2]) {
-                pos[0] = oldpos[0] + e->vel[0] * gClockFrameStep;
-                pos[1] = oldpos[1] + e->vel[1] * gClockFrameStep;
-                pos[2] = oldpos[2] + e->vel[2] * gClockFrameStep;
+                pos[0] = oldpos[0] + e->vel[0] * SPF;
+                pos[1] = oldpos[1] + e->vel[1] * SPF;
+                pos[2] = oldpos[2] + e->vel[2] * SPF;
                 moved = 1;
             } else {
                 pos[0] = oldpos[0];
                 pos[1] = oldpos[1];
                 pos[2] = oldpos[2];
             }
-            e->vel[0] -= e->dragx * gClockFrameStep;
-            e->vel[1] -= e->weight * gClockFrameStep;
-            e->vel[2] -= e->dragz * gClockFrameStep;
+            e->vel[0] -= e->dragx * SPF;
+            e->vel[1] -= e->weight * SPF;
+            e->vel[2] -= e->dragz * SPF;
         } else {
             pos[0] = oldpos[0];
             pos[1] = oldpos[1];
@@ -3615,20 +3615,20 @@ void ProcessEffects(void)
             moved = 1;
         } else {
             if (e->pyrvel[0]) {
-                PitchMat3(mat, -e->pyrvel[0] * gClockFrameStep);
+                PitchMat3(mat, -e->pyrvel[0] * SPF);
                 moved = 1;
             }
             if (e->pyrvel[1]) {
-                YawMat3((struct mbnode*)mat, e->pyrvel[1] * gClockFrameStep);
+                YawMat3((struct mbnode*)mat, e->pyrvel[1] * SPF);
                 moved = 1;
             }
             if (e->pyrvel[2]) {
-                RollMat3(mat, e->pyrvel[2] * gClockFrameStep);
+                RollMat3(mat, e->pyrvel[2] * SPF);
                 moved = 1;
             }
         }
 
-        remaining = e->endtime - gClockTime;
+        remaining = e->endtime - ATime;
         {
             f32 lightScale;
             atreeheader* hdr; /* fxhit definition; its first sequence's numframes sizes the hit radius */
@@ -3809,7 +3809,7 @@ void ProcessEffects(void)
                         f32 dp;
 
                         if (player->state != 1 ||
-                            gGameTime < player->fxhittime ||
+                            Time < player->fxhittime ||
                             player->index == e->owner - 1) {
                             continue;
                         }
@@ -3849,9 +3849,9 @@ void ProcessEffects(void)
                                                collisionDamage);
                         }
                         if (e->damagetype & 0x800) {
-                            player->fxhittime = gGameTime + 0.5;
+                            player->fxhittime = Time + 0.5;
                         } else if (collisionDamage > 2.0f) {
-                            player->fxhittime = gGameTime + ageRadius;
+                            player->fxhittime = Time + ageRadius;
                         }
                     }
                 }
@@ -3873,16 +3873,16 @@ void ProcessEffects(void)
                             e->vel[0] = -1.0 * e->vel[0];
                             e->vel[1] = -1.0 * e->vel[1];
                             e->vel[2] = -1.0 * e->vel[2];
-                            pos[0] += e->vel[0] * gClockFrameStep;
-                            pos[1] += e->vel[1] * gClockFrameStep;
-                            pos[2] += e->vel[2] * gClockFrameStep;
+                            pos[0] += e->vel[0] * SPF;
+                            pos[1] += e->vel[1] * SPF;
+                            pos[2] += e->vel[2] * SPF;
                             if (e->flags & 0x20000) {
                                 CreateDirMatrix(mat, e->vel,
                                                 camz);
                                 moved = 1;
                             }
-                            if (e->endtime > gClockTime + 10.0) {
-                                e->endtime = gClockTime + 10.0;
+                            if (e->endtime > ATime + 10.0) {
+                                e->endtime = ATime + 10.0;
                             } else {
                                 e->endtime -= 1.0;
                             }
@@ -3896,7 +3896,7 @@ void ProcessEffects(void)
                             delta[1] = e->vel[1];
                             delta[2] = e->vel[2];
                             NormalVector(delta);
-                            if (gGameTime >= player->fxhittime) {
+                            if (Time >= player->fxhittime) {
                                 if (e->flags & 0x2000) {
                                     playerHit = damage_player(
                                         player->index, 0.0f, 0,
@@ -3918,7 +3918,7 @@ void ProcessEffects(void)
                                         ageRadius = 1.0f;
                                     }
                                     player->fxhittime =
-                                        gGameTime + ageRadius;
+                                        Time + ageRadius;
                                 }
                             } else {
                                 playerHit = 0;
@@ -3992,7 +3992,7 @@ void ProcessEffects(void)
                         continue;
                     }
                     if (!(e->flags & 0x01000000) &&
-                        gGameTime < enemy->fxhittime[owner]) {
+                        Time < enemy->fxhittime[owner]) {
                         continue;
                     }
                     delta[0] = enemy->pos[0] - pos[0];
@@ -4024,7 +4024,7 @@ void ProcessEffects(void)
                         if (collisionDamage > 2.0f &&
                             !(e->flags & 0x00800000)) {
                             enemy->fxhittime[owner] =
-                                gGameTime + fade;
+                                Time + fade;
                         }
                         enemy->fxhitidx = i;
                         if (owner > 0) {
@@ -4070,7 +4070,7 @@ void ProcessEffects(void)
                             if (collisionDamage > 2.0f &&
                                 !(e->flags & 0x00800000)) {
                                 enemy->fxhittime[owner] =
-                                    gGameTime + fade;
+                                    Time + fade;
                                 e->flags &= ~0x01000000;
                             }
                             if (owner > 0) {
@@ -4262,7 +4262,7 @@ void ProcessEffects(void)
                             skip = 0;
                         }
                         if (!(e->flags & DMG_NOHITFX) &&
-                            gGameTime < item->fxhittime) {
+                            Time < item->fxhittime) {
                             continue;
                         }
 
@@ -4309,7 +4309,7 @@ void ProcessEffects(void)
                         if (collisionDamage > 2.0f &&
                             !(e->flags & 0x00800000)) {
                             item->fxhittime =
-                                gGameTime + ageRadius;
+                                Time + ageRadius;
                         }
                     }
                 }
@@ -4350,7 +4350,7 @@ void ProcessEffects(void)
                         if (collisionDamage > 2.0f &&
                             !(e->flags & 0x00800000)) {
                             item->fxhittime =
-                                gGameTime + ageRadius;
+                                Time + ageRadius;
                         }
                         hit = itemHit < -1.0 ? -1
                               : itemHit < 0.0 ? 1
@@ -4403,8 +4403,8 @@ void ProcessEffects(void)
                         CreateDirMatrix(mat, e->vel, camz);
                         moved = 1;
                     }
-                    if (e->endtime > gClockTime + 10.0) {
-                        e->endtime = gClockTime + 10.0;
+                    if (e->endtime > ATime + 10.0) {
+                        e->endtime = ATime + 10.0;
                     } else {
                         e->endtime -= 1.0;
                     }
@@ -4427,7 +4427,7 @@ void ProcessEffects(void)
         }
 
         if (e->damageradius > 0.0 && !(e->flags & 0x4020) &&
-            gClockTime >= e->endtime - 0.0667) {
+            ATime >= e->endtime - 0.0667) {
             if (e->flags & 0x10000000) {
                 s32 c0 = RandInt(6);
                 s32 c1 = RandInt(6);
@@ -4455,12 +4455,12 @@ void ProcessEffects(void)
         if (hit == -1 && e->fxhit > 0 && e->damageradius > 0.0f) {
             hit = 1;
         }
-        if (e->minendtime > 0.0 && gClockTime < e->minendtime) {
+        if (e->minendtime > 0.0 && ATime < e->minendtime) {
             hit = 0;
         }
 
         if (hit < 0) {
-            e->endtime = gClockTime;
+            e->endtime = ATime;
             ((struct fxanim*)&e->atree.animinfo)->oneshot = 0;
         } else if (hit != 0) {
             s32 morph;
@@ -4496,8 +4496,8 @@ void ProcessEffects(void)
                     e->webtime = 20.0f;
                 }
                 if (e->webtime > 0.0) {
-                    e->endtime = gClockTime + e->webtime;
-                    e->maxtime = e->endtime - gClockTime;
+                    e->endtime = ATime + e->webtime;
+                    e->maxtime = e->endtime - ATime;
                     ((struct fxanim*)&e->atree.animinfo)->oneshot = 0;
                     e->flags &= 0xfe7dfbf9;
                     e->flags |= 0x00100000;
@@ -4507,8 +4507,8 @@ void ProcessEffects(void)
                     e->endtime =
                         0.00111111 *
                             ((f32)ai->def->nframes * (f32)ai->def->rate) +
-                        gClockTime;
-                    e->maxtime = e->endtime - gClockTime;
+                        ATime;
+                    e->maxtime = e->endtime - ATime;
                     ai->oneshot = 0;
                     if (e->damageradius > 0.0) {
                         e->flags &= 0xf67cfbfb;
@@ -4551,27 +4551,27 @@ void ProcessEffects(void)
                     e->flags |= 0x400;
                 }
             } else {
-                e->endtime = gClockTime;
+                e->endtime = ATime;
                 ((struct fxanim*)&e->atree.animinfo)->oneshot = 0;
             }
         }
 
-        if (gClockTime >= e->endtime - 0.03332 &&
+        if (ATime >= e->endtime - 0.03332 &&
             !(e->flags & 0x80000)) {
             s32 morph = e->fxmorph;
             if ((e->flags & 0x4000) && morph > 0 &&
                 morph < MAXEFFECTTYPES) {
                 ChangeEffect(i, morph, 0);
                 if (e->morphtime > 0.0) {
-                    e->endtime = gClockTime + e->morphtime;
+                    e->endtime = ATime + e->morphtime;
                 } else {
                     struct fxanim* ai = (struct fxanim*)&e->atree.animinfo;
                     e->endtime =
                         0.00111111 *
                             ((f32)ai->def->nframes * (f32)ai->def->rate) +
-                        gClockTime;
+                        ATime;
                 }
-                e->maxtime = e->endtime - gClockTime;
+                e->maxtime = e->endtime - ATime;
                 if (e->fxmorph2 > 0) {
                     e->fxmorph = e->fxmorph2;
                     e->fxmorph2 = 0;
@@ -4740,7 +4740,7 @@ void UpdateFXStreak(struct StreakUpdateEffect *obj, f32 *off) {
     fwd = 0.8 * obj->streakscale;
     max = 15 * 0.0333333333 * obj->streakscale;
     side = 0.1 * obj->streakscale;
-    t = obj->maxtime - (obj->endtime - gClockTime);
+    t = obj->maxtime - (obj->endtime - ATime);
     back = t;
     if (t > max) {
         back = max;
@@ -4992,7 +4992,7 @@ s32 DeleteEffect(s32 idx, s32 force) {
         return -1;
     }
     p = &Effects[idx];
-    if (force == 0 && p->minendtime > 0.0 && gClockTime < p->minendtime) {
+    if (force == 0 && p->minendtime > 0.0 && ATime < p->minendtime) {
         return idx;
     }
     if (p->hitcount == 0) {
@@ -5271,7 +5271,7 @@ void InitEffects(void) {
     gChromeGoldTex = MBOX_FindTexture_Sub("CHROMEGOLD", 0, sWeaponsHandle, sWeaponsHandle, 1);
     gDeathLightFx = FindTexMod(sWeaponsBuf, "DEATHLIGHT", 0);
     gSplashTex = MBOX_FindTexture_Sub("SPLASH", 0, sPowerupsHandle, sPowerupsHandle, 0);
-    if (sfx_alt_sounds != 0) {
+    if (gore_level != 0) {
         gDeathFx[0] = FindTexMod((void *)sWeaponsBuf, "DEATHMAGIC", 0);
     } else {
         gDeathFx[0] = FindTexMod((void *)sWeaponsBuf, "DEATHBLOOD", 0);

@@ -681,7 +681,7 @@ s32 MBOX_BGLoadModelDone(void) {
         row->unready = 2;
         slot->objRead = (MBFileHandle *)StartFileRead(name, sGeoFileName, 0, size, (void *)addr, BGLoadObjects);
         slot->state = 1;
-        bulletproof_printf("MBOX loading(%d): %s/objects.ps2 [Time=%d]\n", idx, name, gClockFrameNumber);
+        bulletproof_printf("MBOX loading(%d): %s/objects.ps2 [Time=%d]\n", idx, name, ITime);
         break;
     }
     case 1:
@@ -705,7 +705,7 @@ s32 MBOX_BGLoadModelDone(void) {
         row->unready = 3;
         slot->texRead = (MBFileHandle *)StartFileRead(name, sTexFileName, 0, size, (void *)addr, BGLoadTextures);
         slot->state = 3;
-        bulletproof_printf("MBOX loading(%d): %s/textures.ps2 [Time=%d]\n", idx, name, gClockFrameNumber);
+        bulletproof_printf("MBOX loading(%d): %s/textures.ps2 [Time=%d]\n", idx, name, ITime);
         break;
     }
     case 3:
@@ -723,7 +723,7 @@ s32 MBOX_BGLoadModelDone(void) {
         }
         break;
     case 4:
-        bulletproof_printf("MBOX loading(%d) %s: done [TIME=%d]\n", idx, model_name[idx], gClockFrameNumber);
+        bulletproof_printf("MBOX loading(%d) %s: done [TIME=%d]\n", idx, model_name[idx], ITime);
         bg_model = -1;
         slot->done = 1;
         return 1;

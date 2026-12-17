@@ -742,7 +742,7 @@ void do_enemy_move(int index)
 
     /* stun freeze + knockback integration */
     if (e->stun_timer > 0) {
-        e->stun_timer -= gFrameTicks;
+        e->stun_timer -= vb_elapsed;
         e->trans[0] = 0.0f;
         e->trans[1] = 0.0f;
         e->trans[2] = 0.0f;
@@ -752,9 +752,9 @@ void do_enemy_move(int index)
         e->trans[1] = 0.0f;
         e->trans[2] = 0.0f;
     }
-    e->trans[0] += e->pushed[0] * gClockFrameStep;
-    e->trans[1] += e->pushed[1] * gClockFrameStep;
-    e->trans[2] += e->pushed[2] * gClockFrameStep;
+    e->trans[0] += e->pushed[0] * SPF;
+    e->trans[1] += e->pushed[1] * SPF;
+    e->trans[2] += e->pushed[2] * SPF;
     moveDistance = fqdist(e->trans[0], e->trans[2]);
     if (moveDistance > 0.001) {
         e->moved = 1;
@@ -804,7 +804,7 @@ void do_enemy_move(int index)
             e->specialfx = DeleteEffect(e->specialfx, 0);
         }
         if (e->attack_timer > 0) {
-            if ((e->attack_timer -= gFrameTicks) <= 0) {
+            if ((e->attack_timer -= vb_elapsed) <= 0) {
                 e->attack_timer = 0;
             }
         }
@@ -1000,7 +1000,7 @@ void do_enemy_move(int index)
         || (e->action != 3 && e->action != 4 && e->action != 0)) {
         e->stopped = 0;
     } else {
-        e->stopped += gFrameTicks;
+        e->stopped += vb_elapsed;
     }
     if (e->stopped > 180) {
         e->stopped = 0;
@@ -1038,7 +1038,7 @@ int do_enemy_collide(int index, f32 retryThreshold)
     enemy = &enemies[index];
     type = enemy->type;
     tr = enemy->trans;
-    dt = (f32)((-16.0) * gClockFrameStep);
+    dt = (f32)((-16.0) * SPF);
     behavior = enemy->algorithm;
 
     if (type == E_IT || enemy->dead_end <= 0) {
@@ -1420,7 +1420,7 @@ void do_enemy_attack(s32 index)
                 enemy->endurance--;
             } else {
                 RequestEnemyAction(enemy, E_ATTACK);
-                if ((enemy->attack_timer -= gFrameTicks) <= 0) {
+                if ((enemy->attack_timer -= vb_elapsed) <= 0) {
                     enemy->attack_timer += 3;
                     if (enemy->org_lvl == 2) {
                         AddExp(enemy->coll_pnum, -1, -2);
@@ -1434,7 +1434,7 @@ void do_enemy_attack(s32 index)
                     } else {
                         NewHelp(0x82, enemy->coll_pnum, &enemy->objgrp.attn_pos[0]);
                     }
-                    show_path_cancel = 1;
+                    did_action = 1;
                     enemy->attack_count++;
                     if (damaged != 0) {
                         enemy->health = 0.0f;
@@ -1443,12 +1443,12 @@ void do_enemy_attack(s32 index)
                                                        enemy->org_lvl, 0);
                     }
                     if ((f64)(enemy->health -= enemy->atts.fight) >= 0.0) {
-                        AudioPlayEvt102Follow(&enemy->objgrp.worldmat[3][0],
+                        do_death_sound(&enemy->objgrp.worldmat[3][0],
                                               enemy->coll_pnum);
                         death_touch = 1;
                     } else {
                         enemy->flag2 = 1;
-                        AudioPlayEvt104(&enemy->objgrp.worldmat[3][0]);
+                        AudioDeathLaugh(&enemy->objgrp.worldmat[3][0]);
                         enemy_dies(enemy, enemy->coll_pnum);
                     }
                 }
@@ -1733,12 +1733,12 @@ static inline void move_logic11(Enemy* e, int index)
     f32 mat1[4][4];
 
     e->daction = 0;
-    e->ang = 0.005555555555555556 * (3.141592654 * (f32)(u32)gFrameTicks) + e->ang;
+    e->ang = 0.005555555555555556 * (3.141592654 * (f32)(u32)vb_elapsed) + e->ang;
     e->ang = enemy_normalized_heading(e->ang);
     e->pyr[1] = turn_enemy_ang(e, e->ang);
     CreateYPRMatrix(&mat1[0][0], &e->pyr[0]);
     CopyMat3(&mat1[0][0], &e->objgrp.worldmat[0][0]);
-    if (e->generator == 0 || (e->state == 7 && gGameOptions.gen_active > 1)) {
+    if (e->generator == 0 || (e->state == 7 && Options.gen_active > 1)) {
         kill_enemy(index);
     }
 }
@@ -1955,7 +1955,7 @@ void move_logic00(int index)
         format_brain(index);
     }
     if (e->dead_end > 0) {
-        e->dead_end -= gFrameTicks;
+        e->dead_end -= vb_elapsed;
     }
     if (e->dead_end <= 0) {
         {
@@ -2077,7 +2077,7 @@ void move_logic01(s32 index)
     }
     e->ang = a;
     if (e->area == 2 && e->dead_end > 0) {
-        e->dead_end -= gFrameTicks;
+        e->dead_end -= vb_elapsed;
     }
     if (e->dead_end <= 0
         || fabsf_(e->ang - e->anghit) >= 0.10471975513333334) {
@@ -2114,7 +2114,7 @@ void move_logic02(int index)
         format_brain(index);
     }
     if (e->dead_end > 0) {
-        if ((e->dead_end -= gFrameTicks) <= 0) {
+        if ((e->dead_end -= vb_elapsed) <= 0) {
             e->ang += 0.7853981635;
             {
                 f64 a = e->ang;
@@ -2230,7 +2230,7 @@ void move_logic04(int index)
         format_brain(index);
     }
     if (e->dead_end > 0) {
-        if ((e->dead_end -= gFrameTicks) <= 0) {
+        if ((e->dead_end -= vb_elapsed) <= 0) {
             e->ang -= 0.7853981635;
             {
                 f64 a = e->ang;
@@ -2312,7 +2312,7 @@ void move_logic05(int index)
         format_brain(index);
     }
     if (e->dead_end > 0) {
-        if ((e->dead_end -= gFrameTicks) <= 0) {
+        if ((e->dead_end -= vb_elapsed) <= 0) {
             e->ang = e->ang - 1.570796327;
             {
                 f64 a = e->ang;
@@ -2433,7 +2433,7 @@ void move_logic06(int index)
         format_brain(index);
     }
     if (e->dead_end > 0) {
-        if ((e->dead_end -= gFrameTicks) <= 0) {
+        if ((e->dead_end -= vb_elapsed) <= 0) {
             e->ang += 1.570796327;
             {
                 f64 a = e->ang;
@@ -2530,7 +2530,7 @@ void move_logic07(int index)
     }
     faceang = get_face_ang(e, 1);
     if (e->dead_end > 0) {
-        e->dead_end -= gFrameTicks;
+        e->dead_end -= vb_elapsed;
     }
     if (e->dead_end <= 0) {
         if (e->coll_pnum >= 0) {
@@ -2681,7 +2681,7 @@ void move_logic08(int index)
         faceang = get_face_ang(e, 1);
     }
     if (e->dead_end > 0) {
-        e->dead_end -= gFrameTicks;
+        e->dead_end -= vb_elapsed;
     }
     if (e->dead_end <= 0) {
         if (e->coll_pnum >= 0) {
@@ -2880,7 +2880,7 @@ void move_logic10(int index)
             faceang = faceAngle;
         }
         if (e->dead_end > 0) {
-            e->dead_end -= gFrameTicks;
+            e->dead_end -= vb_elapsed;
         }
         if (e->dead_end <= 0) {
             if (e->area == 1) {
@@ -2985,7 +2985,7 @@ void move_logic10(int index)
             }
         }
         if (e->dead_end > 0) {
-            e->dead_end -= gFrameTicks;
+            e->dead_end -= vb_elapsed;
         }
         if (e->dead_end <= 0) {
             if (e->plr_ms >= 0) {
@@ -3094,7 +3094,7 @@ void move_logic10(int index)
             }
         }
         if (e->dead_end > 0) {
-            e->dead_end -= gFrameTicks;
+            e->dead_end -= vb_elapsed;
         }
         if (e->dead_end <= 0) {
             if (e->plr_ms >= 0) {
@@ -3277,7 +3277,7 @@ void move_logic13(int index)
         dist2 = sqrtf(delta[0] * delta[0] +
                            delta[1] * delta[1] + delta[2] * delta[2]);
         if (dist2 >= 15.0) {
-            e->lost += gFrameTicks;
+            e->lost += vb_elapsed;
             if (e->lost >= 180) {
                 int n;
 
@@ -3329,7 +3329,7 @@ void move_logic14(int index)
     }
     face = get_face_ang(e, 1);
     faceang = face;
-    if ((e->count -= gFrameTicks) <= 0) {
+    if ((e->count -= vb_elapsed) <= 0) {
         e->flag1 = -e->flag1;
         if (e->flag1 > 0) {
             e->ang += 1.570796327;
@@ -3394,7 +3394,7 @@ void move_logic14(int index)
         if (e->flag2 > 0) {
             e->flag2--;
         }
-        e->counter1 -= gFrameTicks;
+        e->counter1 -= vb_elapsed;
     }
 }
 
@@ -3531,7 +3531,7 @@ void move_logic16(int index)
                 }
             }
             if (e->flag2 > 0) {
-                e->flag2 -= gFrameTicks;
+                e->flag2 -= vb_elapsed;
             } else if (e->flag1 == 0) {
                 RequestEnemyAction(e, 24);
             } else {
@@ -3613,7 +3613,7 @@ void move_logic18(s32 index)
         goto move;
     case 1:
         if (e->closest >= 0 && e->action != 4
-            && (e->flag1 -= gFrameTicks) <= 0) {
+            && (e->flag1 -= vb_elapsed) <= 0) {
             RequestEnemyAction(e, 9);
         }
         if (e->action != 4) {
@@ -3622,14 +3622,14 @@ void move_logic18(s32 index)
         e->mode1++;
         AudioSuicideYell(&e->objgrp.attn_pos[0]);
     case 2:
-        e->flag2 += gFrameTicks;
+        e->flag2 += vb_elapsed;
     if (e->recognized == 0 || e->closest < 0) {
         e->algorithm = (index & 1) + 5;
         do_ai(index);
         return;
     }
     if (e->area == 2 && e->dead_end > 0) {
-        e->dead_end -= gFrameTicks;
+        e->dead_end -= vb_elapsed;
     }
     if (e->dead_end > 0) {
         s32 leap = e->counter1;
@@ -3722,12 +3722,12 @@ void move_logic19(s32 index)
         break;
     }
     if (e->dead_end > 0) {
-        e->dead_end -= gFrameTicks;
+        e->dead_end -= vb_elapsed;
     }
     if (e->dead_end <= 0) {
         set_enemy_trans(e, 1.0f, e->ang);
     }
-    if ((e->counter1 -= gFrameTicks) <= 0 && e->daction == 3) {
+    if ((e->counter1 -= vb_elapsed) <= 0 && e->daction == 3) {
         e->daction = 0;
     }
     if ((e->dead_end > 0 && e->area == 1) || e->action == 0) {
@@ -3779,7 +3779,7 @@ void move_logic20(s32 index)
     }
     faceang = get_face_ang(e, 1);
     if (e->dead_end > 0) {
-        e->dead_end -= gFrameTicks;
+        e->dead_end -= vb_elapsed;
     }
     if (e->dead_end <= 0) {
         if (e->coll_pnum >= 0) {
@@ -4094,7 +4094,7 @@ void move_logic23(s32 index)
             if (e->flag2 <= 0) {
                 RequestEnemyAction(e, 24);
             } else {
-                e->flag2 -= gFrameTicks;
+                e->flag2 -= vb_elapsed;
             }
         }
     }
@@ -4185,7 +4185,7 @@ void move_logic28(int index)
                     RequestEnemyAction(e, 14);
                 }
             } else {
-                e->flag2 -= gFrameTicks;
+                e->flag2 -= vb_elapsed;
             }
         }
     }
@@ -4260,7 +4260,7 @@ void move_logic29(int index)
                 }
             }
             if (e->flag2 > 0) {
-                e->flag2 -= gFrameTicks;
+                e->flag2 -= vb_elapsed;
             } else if (e->flag1 == 0 || e->area == 1) {
                 if (e->org_lvl >= 3) {
                     RequestEnemyAction(e, 16);
@@ -4344,7 +4344,7 @@ void move_logic30(s32 index)
     if (e->algorithm != e->prev_ai) {
         format_brain(index);
     }
-    if (e->dead_end <= 0 && (e->counter1 -= gFrameTicks) <= 0) {
+    if (e->dead_end <= 0 && (e->counter1 -= vb_elapsed) <= 0) {
         s32 n = (s32)(90.0 * gCurLevel->ene_mrate);
         s32 r = RandInt(10) + 20;
         if (e->dead_end <= 0) {
@@ -4435,7 +4435,7 @@ other_action31:
                     RequestEnemyAction(e, 16);
                 }
             } else if (act != 1) {
-                e->flag2 -= gFrameTicks;
+                e->flag2 -= vb_elapsed;
                 xlate31(e, 0.5f);
             }
 action_done31:
@@ -4585,7 +4585,7 @@ f32 turn_enemy_ang(Enemy* e, f32 want)
         nd = d;
     }
     d32 = (f32)nd;
-    step = rate * (f32)(u32)gFrameTicks;
+    step = rate * (f32)(u32)vb_elapsed;
     if (d32 >= 0.0f) {
         if (d32 <= step) {
             hit = 1;
@@ -4775,12 +4775,12 @@ void do_enemies(void)
     if (gBoss398 >= 0) {
         enemies[gBoss398].state = ACTIVE;
     }
-    if ((gGameBusy | gGameplayPauseTimer) != 0) {
+    if ((paused | help) != 0) {
         return;
     }
 
-    if (gScriptedCameraState != 0) {
-        if (level_intro_state == 0) {
+    if (cam_wait != 0) {
+        if (start_of_stage == 0) {
             return;
         }
         scriptEnemy = enemies;
@@ -4821,7 +4821,7 @@ void do_enemies(void)
 
     death_touch = 0;
     {
-        f32 rate = gCurLevel->ene_speed * (f32)gFrameTicks;
+        f32 rate = gCurLevel->ene_speed * (f32)vb_elapsed;
 
         for (i = 0; i < 45; i++) {
             FWRDVAL[i] =
@@ -4870,9 +4870,9 @@ void do_enemies(void)
 
         for (i = 0; i < NumEnemies; i++, e++) {
             e->old_ai = e->algorithm;
-            e->operation_count += gFrameTicks;
+            e->operation_count += vb_elapsed;
             if (e->idle_secs > 0.0f) {
-                e->idle_secs -= gClockFrameStep;
+                e->idle_secs -= SPF;
             }
             if (e->type == 0) {
                 e->daction = 3;
@@ -4889,8 +4889,8 @@ void do_enemies(void)
                 }
                 GetObjWorldMat(&e->objgrp, e->coll_offset,
                             e->attn_offset);
-                if (time_stop_active != 0) {
-                    e->atree.animinfo.starttime += gClockFrameStep;
+                if (StopTime != 0) {
+                    e->atree.animinfo.starttime += SPF;
                     enemy_knockback_control(e);
                     do_enemy_collide(i, 0.0f);
                 } else if (gTriggerCameraState != 0) {
@@ -4946,9 +4946,9 @@ void do_enemies(void)
                         break;
                     }
                     MBTreeSetAlpha(e->objgrp.node, alpha, 1);
-                    e->alpha = e->alpha + gFrameTicks * 4;
+                    e->alpha = e->alpha + vb_elapsed * 4;
                     e->objgrp.worldmat[3][1] =
-                        (f32)(10.0 * gClockFrameStep +
+                        (f32)(10.0 * SPF +
                               e->objgrp.worldmat[3][1]);
                     UpdateObjWorldMat(&e->objgrp);
                     goto sync;
@@ -5017,24 +5017,24 @@ void do_enemies(void)
             }
             if (e->pushed[1] > 0.0f) {
                 e->pushed[1] =
-                    e->pushed[1] - 100.0f * gClockFrameStep;
+                    e->pushed[1] - 100.0f * SPF;
                 if (e->pushed[1] < 0.0f) {
                     e->pushed[1] = 0.0f;
                 }
             }
             if (gBossType < 0) {
-                if ((f64)shrink_scale != 1.0) {
+                if ((f64)EnemyShrink != 1.0) {
                     if (e->objgrp.node != 0) {
                         MBTreeSetFlags(e->objgrp.node, 8, 0);
-                        e->objgrp.node->scale[0] = shrink_scale;
-                        e->objgrp.node->scale[1] = shrink_scale;
-                        e->objgrp.node->scale[2] = shrink_scale;
+                        e->objgrp.node->scale[0] = EnemyShrink;
+                        e->objgrp.node->scale[1] = EnemyShrink;
+                        e->objgrp.node->scale[2] = EnemyShrink;
                     }
                     if (e->shadow != 0) {
                         MBTreeSetFlags(e->shadow, 8, 0);
-                        e->shadow->scale[0] = shrink_scale;
-                        e->shadow->scale[1] = shrink_scale;
-                        e->shadow->scale[2] = shrink_scale;
+                        e->shadow->scale[0] = EnemyShrink;
+                        e->shadow->scale[1] = EnemyShrink;
+                        e->shadow->scale[2] = EnemyShrink;
                     }
                 } else {
                     if (e->objgrp.node != 0) {
@@ -5055,7 +5055,7 @@ void do_enemies(void)
     }
 
     if (death_touch == 0) {
-        AudioPlayEvt102();
+        kill_death_sound();
     }
     if ((AuxLevels & 0x10) != 0 &&
         (AuxLevels & 1) != 0) {
@@ -5078,7 +5078,7 @@ s32 enemy_ai_control(s32 index)
     s16 t;
     s16 v;
 
-    e->watchdog += gFrameTicks;
+    e->watchdog += vb_elapsed;
     if (e->actual_dist >
         e->sight) {
         if (e->visactive == 0) {
@@ -5116,14 +5116,14 @@ bob:
                 e->endurance = RandInt(60) + 60;
             } else if (t > 0) {
                 enemy_mod_alpha(e, -dir);
-                v = e->endurance - gFrameTicks;
+                v = e->endurance - vb_elapsed;
                 e->endurance = v;
                 if (v < 0) {
                     e->endurance = -(RandInt(60) + 60);
                 }
             } else {
                 enemy_mod_alpha(e, 16);
-                v = e->endurance + gFrameTicks;
+                v = e->endurance + vb_elapsed;
                 e->endurance = v;
                 if (v > 0) {
                     e->endurance = 0;
@@ -5150,7 +5150,7 @@ void enemy_mod_alpha(Enemy* enemy, s32 delta)
     if ((delta > 0 && alpha >= 255) || (delta < 0 && alpha == 0)) {
         return;
     }
-    value = alpha + delta * gFrameTicks;
+    value = alpha + delta * vb_elapsed;
     if (value < 0) {
         delta = 0;
     } else if (value > 255) {
@@ -5317,7 +5317,7 @@ void enemy_attack_control(Enemy* enemy)
         if (player->state == 1) {
             damageMode = 1;
             amount = enemy->atts.fight;
-            if ((f64)shrink_scale < 1.0) {
+            if ((f64)EnemyShrink < 1.0) {
                 playerFlags |= 0x40000000;
                 amount *= 0.5;
             } else {
@@ -5405,7 +5405,7 @@ void enemy_attack_control(Enemy* enemy)
                 damage_player(enemy->attack_index, amount, damageMode,
                               playerFlags, 0);
             }
-            show_path_cancel = 1;
+            did_action = 1;
             enemy->attack_count++;
             enemy->attack_flag &= ~0xF;
         }
@@ -5526,7 +5526,7 @@ void enemy_update(void)
     s32 i;
     s32 idx;
 
-    if ((gGameBusy | gGameplayPauseTimer) == 0) {
+    if ((paused | help) == 0) {
         for (i = 0; i < num_etypes; i++) {
             idx = enemy_type[i];
             if (((void**)enemy_anim)[idx] != 0) {
@@ -5590,7 +5590,7 @@ s32 damage_enemy(Enemy* e, f32 amount, s32 player_index, s32 damage_type,
         player = &gPlayers[player_index];
     }
     if (player != NULL) {
-        show_path_cancel = 1;
+        did_action = 1;
     }
 
     if (e->type == E_DEATH) {
@@ -5611,7 +5611,7 @@ s32 damage_enemy(Enemy* e, f32 amount, s32 player_index, s32 damage_type,
                 if (endurance <= 0) {
                     e->state = ACTIVE;
                     if (play_effects != 0) {
-                        AudioPlayEvt103(&e->objgrp.worldmat[3][0]);
+                        AudioDeathShatter(&e->objgrp.worldmat[3][0]);
                     }
                     CopyMat4(&e->objgrp.worldmat[0][0], saved_matrix);
                     SetEnemyObj(e, e->type, 1);
@@ -5641,7 +5641,7 @@ s32 damage_enemy(Enemy* e, f32 amount, s32 player_index, s32 damage_type,
 
         if (e->health <= 0.0f) {
             if (play_effects != 0) {
-                AudioPlayEvt101(&e->objgrp.worldmat[3][0]);
+                AudioDeathDies(&e->objgrp.worldmat[3][0]);
             }
             enemy_dies(e, player_index);
             if (player != NULL) {
@@ -5680,7 +5680,7 @@ s32 damage_enemy(Enemy* e, f32 amount, s32 player_index, s32 damage_type,
         u32 shield = e->atts.armortype;
         ModifyDamage(&amount, (u32*)&damage_type, shield, e->atts.armor);
     }
-    if ((f64)shrink_scale < 1.0) {
+    if ((f64)EnemyShrink < 1.0) {
         amount *= 2.0;
     }
     if (player_index >= 0 &&
@@ -5704,9 +5704,9 @@ s32 damage_enemy(Enemy* e, f32 amount, s32 player_index, s32 damage_type,
     effect_pos[2] = e->objgrp.attn_pos[2];
 
     if (e->type == E_GOLEM) {
-        if (num_live_players >= 3) {
+        if (NumInGamePlayers >= 3) {
             amount *= 0.75;
-        } else if (num_live_players >= 2) {
+        } else if (NumInGamePlayers >= 2) {
             amount *= 0.5;
         }
     }
@@ -5719,7 +5719,7 @@ s32 damage_enemy(Enemy* e, f32 amount, s32 player_index, s32 damage_type,
     {
         f64 applied;
 
-        if (gGameOptions.no_damage == 3) {
+        if (Options.no_damage == 3) {
             applied = 10000.0;
         } else {
             applied = amount;
@@ -5986,10 +5986,10 @@ s32 generate_enemy(f32* pos, s32 type, s32 level, f32* dir, s32 spew,
     f32 out[3];
     f32 v[3];
 
-    if (gGameMode == MA_HSTABLE) {
+    if (game_mode == MA_HSTABLE) {
         return -1;
     }
-    if (time_stop_active != 0 && gen != 0) {
+    if (StopTime != 0 && gen != 0) {
         return -4;
     }
     if (gBossType >= 0 && gBossDying != 0) {
@@ -7142,7 +7142,7 @@ void find_closest_player(s32 slot)
     } else {
         s32 go = 1;
         s32 cur;
-        if ((game_frame_count & 7) != (slot & 7) && e->closest >= 0) {
+        if ((frame_main & 7) != (slot & 7) && e->closest >= 0) {
             go = 0;
         }
         cur = e->closest;

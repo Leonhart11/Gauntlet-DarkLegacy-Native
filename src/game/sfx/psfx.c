@@ -164,7 +164,7 @@ void PlayerDoWeapTrail(Player *player) {
     u32 object;
 
     lastIndex = player->weap_trail_max;
-    if (player->node == NULL || gFrameTicks == 0) {
+    if (player->node == NULL || vb_elapsed == 0) {
         return;
     }
 
@@ -179,7 +179,7 @@ void PlayerDoWeapTrail(Player *player) {
                 } else {
                     alpha = 0;
                 }
-                alpha += weaptrail_dalpha * gFrameTicks;
+                alpha += weaptrail_dalpha * vb_elapsed;
                 if (alpha >= 255) {
                     alpha = 255;
                     *slot = MBRemoveNode(node, 1);
@@ -515,7 +515,7 @@ s32 PlyrSfxDoDamageSub(Player *obj, PlyrDamage *e, s32 flag, f32 *offset) {
                 Effects[handle].damagetype = e->dmgtype;
                 Effects[handle].damagedelay = e->delay;
                 if (e->mintime > 0.0) {
-                    Effects[handle].minendtime = gClockTime + e->mintime;
+                    Effects[handle].minendtime = ATime + e->mintime;
                 }
                 Effects[handle].owner = index + 1;
                 if (e->hitfxidx >= 0) {
@@ -637,7 +637,7 @@ s32 DoPlyrSfx(s32 *obj, s32 index, f32 *offset, s32 local, s32 effect) {
         result = DoPlyrSfxSub((Player *)obj, entry, final, local, flags, effect);
     }
     if (entry->sndidx >= 0 && !(flags & 0x0F000000)) {
-        AudioPlay3DSel(entry->sndidx, 0xE0, (f32 *)((u8 *)obj + 0x44), 1);
+        AudioPlaySound(entry->sndidx, 0xE0, (f32 *)((u8 *)obj + 0x44), 1);
     }
     if (flags & 2) {
         ShakeCamera(0, 0, 0x5A, 0x64, 0.1f);

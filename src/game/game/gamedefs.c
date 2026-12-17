@@ -6,23 +6,23 @@
 #include "game/ui/options.h"
 
 /* .bss 0x80257590 (0x30 bytes), the whole of this TU's .bss in splits.txt. */
-OPTIONS gGameOptions;
+OPTIONS Options;
 
-void SetNumPlayers(s32 joined, s32 live, s32 playing)
+void SetNumPlayers(s32 nplayers, s32 gameplayers, s32 liveplayers)
 {
-    num_joined_players = joined;
-    if (live < 0) {
-        live = 0;
-    } else if (live > 4) {
-        live = 4;
+    NumActivePlayers = nplayers;
+    if (gameplayers < 0) {
+        gameplayers = 0;
+    } else if (gameplayers > 4) {
+        gameplayers = 4;
     }
-    num_live_players = live;
-    if (gGameOptions.players == 0) {
-        gNumPlayers = joined;
+    NumInGamePlayers = gameplayers;
+    if (Options.players == 0) {
+        NumVirtualPlayers = nplayers;
     } else {
-        gNumPlayers = gGameOptions.players;
+        NumVirtualPlayers = Options.players;
     }
-    num_playing_players = playing;
+    NumLivePlayers = liveplayers;
 }
 
 /* Empty: 4 bytes on GC (blr), 1 byte on Xbox (GAMEDEFS.OBJ). game_main calls it
@@ -33,22 +33,22 @@ void load_options(void)
 
 void default_options(void)
 {
-    gGameOptions.no_damage = 0;
-    gGameOptions.unlimited = 0;
-    gGameOptions.gen_active = 3;
-    gGameOptions.fly = 0;
-    gGameOptions.showfps = 1;
-    gGameOptions.showpos = 0;
-    gGameOptions.players = 0;
-    gGameOptions.items = 0;
-    gGameOptions.showcam = 0;
-    gGameOptions.startwave = 512;
-    gGameOptions.testai = 0;
-    gGameOptions.skip = 0;
+    Options.no_damage = 0;
+    Options.unlimited = 0;
+    Options.gen_active = 3;
+    Options.fly = 0;
+    Options.showfps = 1;
+    Options.showpos = 0;
+    Options.players = 0;
+    Options.items = 0;
+    Options.showcam = 0;
+    Options.startwave = 512;
+    Options.testai = 0;
+    Options.skip = 0;
     init_prefs();
 }
 
 /* this file's .sbss (0x80344758..0x80344760), in reverse address order: MWCC
  * allocates .sbss in reverse order of definition (swapping them fails) */
 s32 doprint;
-s32 lbl_80344758;
+s32 recording_now;

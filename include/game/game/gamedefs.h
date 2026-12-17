@@ -8,7 +8,7 @@ extern "C" {
 #endif
 
 /* Debug/game option words: Xbox misc.h struct OPTIONS (Id=2246, size 0x30, same
- * fields). The GameCube object is gGameOptions (.bss 0x80257590, 0x30 bytes). */
+ * fields). The GameCube object is Options (.bss 0x80257590, 0x30 bytes). */
 typedef struct OPTIONS {
     /* 0x00 */ s32 no_damage;
     /* 0x04 */ s32 unlimited;
@@ -24,14 +24,14 @@ typedef struct OPTIONS {
     /* 0x2C */ s32 skip;
 } OPTIONS;
 
-extern OPTIONS gGameOptions;
+extern OPTIONS Options;
 extern s32 doprint;
 
-extern s32 lbl_80344758;          /* unnamed; cleared by gamemain.c */
+extern s32 recording_now;          /* PS2 gamedefs.c global; game_init_data clears it like PS2 game_init_once */
 
 void default_options(void);
 void load_options(void);
-void SetNumPlayers(s32 joined, s32 live, s32 playing);
+void SetNumPlayers(s32 nplayers, s32 gameplayers, s32 liveplayers);
 
 #ifdef __cplusplus
 }

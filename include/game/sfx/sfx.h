@@ -212,7 +212,7 @@ typedef struct Effect {
     atree atree;              /* 0x18 runtime animation tree (0x48)       */
     fx_type type;              /* 0x60 which effect kind (enum fx_type)   */
     s32 flags;                 /* 0x64 runtime state bits                 */
-    f32 endtime;               /* 0x68 end time (gClockTime units)        */
+    f32 endtime;               /* 0x68 end time (ATime units)        */
     f32 maxtime;               /* 0x6c total lifetime                     */
     f32 minendtime;            /* 0x70 earliest allowed end time          */
     f32 morphtime;             /* 0x74 time to morph into fxmorph         */

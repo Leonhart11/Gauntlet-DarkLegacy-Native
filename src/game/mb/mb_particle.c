@@ -3220,7 +3220,7 @@ void MBPsysStartFrame(void) {
         slow_mode_init = 1;
     }
     psys_num_rendered = 0;
-    t = gClockElapsedTime + 5000000;
+    t = ticks_elapsed + 5000000;
     limit = 150000000;
     if (t > limit) {
         s->frame++;

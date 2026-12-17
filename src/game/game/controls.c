@@ -316,10 +316,10 @@ void controls_remove_active_player(s32 plyr) {
         player_to_pad[plyr] = -1;
     }
 
-    active_player_mask = 0;
+    active_players = 0;
     for (i = 0; i < 4; i++) {
         if (player_to_pad[i] != -1) {
-            active_player_mask |= 1 << i;
+            active_players |= 1 << i;
         }
     }
 }
@@ -382,7 +382,7 @@ s32 new_start(s32 player) {
 
 s32 and_edges(u32 mask);
 
-s32 new_up(s32 player) {
+s32 new_right(s32 player) {
     if (player == -1) {
         return and_edges(0x2000000C);
     }
@@ -395,7 +395,7 @@ s32 new_up(s32 player) {
 
 s32 and_edges(u32 mask);
 
-s32 new_down(s32 player) {
+s32 new_left(s32 player) {
     if (player == -1) {
         return and_edges(0x10000003);
     }
@@ -408,7 +408,7 @@ s32 new_down(s32 player) {
 
 s32 and_edges(u32 mask);
 
-s32 new_left(s32 player) {
+s32 new_down(s32 player) {
     if (player == -1) {
         return and_edges(0x800000C0);
     }
@@ -421,7 +421,7 @@ s32 new_left(s32 player) {
 
 s32 and_edges(u32 mask);
 
-s32 new_right(s32 player) {
+s32 new_up(s32 player) {
     if (player == -1) {
         return and_edges(0x40000030);
     }
@@ -530,7 +530,7 @@ s32 assign_controller(s32 pad) {
         if (player_to_pad[slot] < 0) {
             player_to_pad[slot] = pad;
             *map = slot;
-            active_player_mask |= 1 << slot;
+            active_players |= 1 << slot;
             return slot;
         }
     }
@@ -539,7 +539,7 @@ s32 assign_controller(s32 pad) {
     if (*p == -1) {
         *p = pad;
         *map = slot;
-        active_player_mask |= 1 << slot;
+        active_players |= 1 << slot;
         return slot;
     }
     for (i = 0; i < 4; i++) {
@@ -547,7 +547,7 @@ s32 assign_controller(s32 pad) {
         if (*p == -1) {
             *p = pad;
             *map = i;
-            active_player_mask |= 1 << i;
+            active_players |= 1 << i;
             return i;
         }
     }
@@ -1329,7 +1329,7 @@ void ControlsUpdate(void) {
     }
 
     all_repedges = 0;
-    delta = gClockStepTicks;
+    delta = vb_elapsed_ctl;
     all_levels = 0;
     all_edges = 0;
 

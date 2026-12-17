@@ -220,13 +220,13 @@ void DoGoodWizard(void) {
     switch (GoodWizard) {
     case 1:
         if (gBossType == 0x2A || gBossType == 0x2C) {
-            good_wiz_timer = 10.0 + gGameTime;
+            good_wiz_timer = 10.0 + Time;
         } else {
-            good_wiz_timer = 5.0 + gGameTime;
+            good_wiz_timer = 5.0 + Time;
         }
         GoodWizard++;
     case 2:
-        if (gGameTime >= good_wiz_timer) {
+        if (Time >= good_wiz_timer) {
             GoodWizard++;
         }
         break;
@@ -288,7 +288,7 @@ void DoGoodWizard(void) {
         }
     case 5:
         line = good_wiz_speech_idx;
-        good_wiz_speech_frame += gFrameTicks;
+        good_wiz_speech_frame += vb_elapsed;
         if (line >= 0) {
             time = good_wiz_speech_frame >> 1;
             switch (gBossType) {
@@ -333,7 +333,7 @@ void DoGoodWizard(void) {
                 r = CaptionText(-1, id, line, time, 0x10);
                 if (r > 0) {
                     if (good_wiz_speech_pause < 60) {
-                        good_wiz_speech_pause += gFrameTicks;
+                        good_wiz_speech_pause += vb_elapsed;
                     } else {
                         good_wiz_speech_idx++;
                         good_wiz_speech_pause = 0;
@@ -342,13 +342,13 @@ void DoGoodWizard(void) {
                     }
                 } else if (r < 0) {
                     good_wiz_speech_idx = -1;
-                    good_wiz_timer = 0.5 + gGameTime;
+                    good_wiz_timer = 0.5 + Time;
                 }
             } else {
                 good_wiz_speech_idx = -1;
-                good_wiz_timer = gGameTime;
+                good_wiz_timer = Time;
             }
-        } else if (gGameTime >= good_wiz_timer) {
+        } else if (Time >= good_wiz_timer) {
             NextPage();
             if (gBossType < 0x2A) {
                 AudioGoodWizard(gBossType, rank + 1);
@@ -359,7 +359,7 @@ void DoGoodWizard(void) {
         break;
     case 6:
         line = good_wiz_speech_idx;
-        good_wiz_speech_frame += gFrameTicks;
+        good_wiz_speech_frame += vb_elapsed;
         if (line >= 0) {
             time = good_wiz_speech_frame >> 1;
             id = GoodWizSpeechRank(gBossType, rank);
@@ -367,7 +367,7 @@ void DoGoodWizard(void) {
                 r = CaptionText(-1, id, line, time, 0x10);
                 if (r > 0) {
                     if (good_wiz_speech_pause < 60) {
-                        good_wiz_speech_pause += gFrameTicks;
+                        good_wiz_speech_pause += vb_elapsed;
                     } else {
                         good_wiz_speech_idx++;
                         good_wiz_speech_pause = 0;
@@ -376,13 +376,13 @@ void DoGoodWizard(void) {
                     }
                 } else if (r < 0) {
                     good_wiz_speech_idx = -1;
-                    good_wiz_timer = 1.0 + gGameTime;
+                    good_wiz_timer = 1.0 + Time;
                 }
             } else {
                 good_wiz_speech_idx = -1;
-                good_wiz_timer = gGameTime;
+                good_wiz_timer = Time;
             }
-        } else if (gGameTime >= good_wiz_timer) {
+        } else if (Time >= good_wiz_timer) {
             NextPage();
             time = gBossType;
             if (time < 0x2A) {
@@ -399,11 +399,11 @@ void DoGoodWizard(void) {
         calc_good_wiz_attn(0, 0);
         break;
     case 7:
-        good_wiz_speech_frame += gFrameTicks;
+        good_wiz_speech_frame += vb_elapsed;
         if (good_wiz_speech_idx >= 0) {
             good_wiz_speech_idx = -1;
-            good_wiz_timer = gGameTime;
-        } else if (gGameTime >= good_wiz_timer) {
+            good_wiz_timer = Time;
+        } else if (Time >= good_wiz_timer) {
             NextPage();
         }
         AnimateATree(&menu->wiz.tree, 0, 0);
@@ -411,9 +411,9 @@ void DoGoodWizard(void) {
         break;
     case 8:
         if (IsGoldActive() != 0 || all_rune_stones != 0) {
-            good_wiz_exit_timer = WizDelayGoldLeft;
+            auto_exit_timer = WizDelayGoldLeft;
         } else {
-            good_wiz_exit_timer = WizDelayNoGold;
+            auto_exit_timer = WizDelayNoGold;
         }
         GoodWizard++;
     case 9:
@@ -426,7 +426,7 @@ void DoGoodWizard(void) {
     case 10:
         AnimateATree(&menu->wiz.tree, 0, 0);
         calc_good_wiz_attn(0, 0);
-        if (good_wiz_exit_timer <= EXIT_SKIN_TIME) {
+        if (auto_exit_timer <= EXIT_SKIN_TIME) {
             for (i = 0; i < 4; i++) {
                 if (gPlayers[i].state == 1) {
                     SetSkinFX(&gPlayers[i].skinfx, gDeathLightFx, 10, 1, 0.5f);
@@ -444,7 +444,7 @@ void DoGoodWizard(void) {
         break;
     }
     if (GoodWizard >= 9 && IsGoldActive() == 0) {
-        good_wiz_exit_timer = WizDelayNoGold < good_wiz_exit_timer ? WizDelayNoGold : good_wiz_exit_timer;
+        auto_exit_timer = WizDelayNoGold < auto_exit_timer ? WizDelayNoGold : auto_exit_timer;
     }
 }
 
@@ -507,7 +507,7 @@ void calc_good_wiz_attn(s32 snap, s32 next) {
     d[2] = p->pos[2] - gGoodWiz.worldmat[14];
     delta = atan2(d[0], d[2]) - good_wiz_yaw;
     if (snap == 0) {
-        max = 1.570796327 * gClockFrameStep;
+        max = 1.570796327 * SPF;
         if (delta > max) {
             delta = max;
         }
@@ -567,14 +567,14 @@ s32 do_gamemovie(void) {
 }
 
 s32 init_gamemovie(s32 event) {
-    gGameMode = 0x400E;
+    game_mode = 0x400E;
     movieactive = 0;
-    AudioStopSelect();
-    AudioSelectReset();
+    BGMusicStop();
+    AudioStopAll();
     MBOX_ResetUnlockedModels(2);
     delete_map_blits();
     movietype = 1;
-    if (attract_skip == 0 && !(AuxLevels & 0x10) && level_exit_code == 0) {
+    if (attract_skip == 0 && !(AuxLevels & 0x10) && skip_wave == 0) {
         if (event == 0x2C) {
             PlayVQMovie("victory");
             movieactive = 0;
@@ -637,7 +637,7 @@ s32 CaptionText(s32 list, s32 msg, s32 line, s32 time, s32 y) {
     if (result != 0 && line < 0) {
         n = ScrollTextNum(list, msg);
         if (caption_msgidx + 1 < n) {
-            caption_delay -= gClockStepTicks;
+            caption_delay -= vb_elapsed_ctl;
             if (caption_delay <= 0) {
                 caption_msgidx = caption_msgidx + 1;
                 caption_startframe = time;
@@ -677,7 +677,7 @@ s32 CaptionTextSub(char *str, s32 font, s32 height, s32 y, f32 scale)
   p = textbuf;
   start = p;
   FontSetShadowColor(0);
-  while ((gGameMode != 0x8002) && (room > 0.0))
+  while ((game_mode != 0x8002) && (room > 0.0))
   {
     char *q = p;
     c = *(q++);
@@ -778,7 +778,7 @@ s32 do_mapscreen(s32 noMap) {
         }
         break;
     case 3:
-        AudioRegisterNameBanks((char *)gCurLevel->audio, 1);
+        AudioLoadStage((char *)gCurLevel->audio, 1);
         maploaddone++;
         break;
     case 4:
@@ -790,7 +790,7 @@ s32 do_mapscreen(s32 noMap) {
         maploaddone = 0x63;
         break;
     }
-    maptime += gFrameTicks;
+    maptime += vb_elapsed;
     if (noMap == 0 && gCurLevel->mapdata != NULL) {
         for (i = 0; i < 8; i++) {
             pos = GetMapPos(i);
@@ -810,7 +810,7 @@ s32 do_mapscreen(s32 noMap) {
             }
         }
         if (map_glow_blit != NULL && i == 8) {
-            map_glow_timer += gFrameTicks;
+            map_glow_timer += vb_elapsed;
             if (map_glow_timer > mapglow_tottime) {
                 t = map_glow_timer - mapglow_tottime;
                 if (t < map2_tottime) {
@@ -845,9 +845,9 @@ s32 do_mapscreen(s32 noMap) {
             maptimeleft = 60;
         }
     }
-    maptimeleft -= gFrameTicks;
-    if (gGameBusy == 0 && maploaddone == 0x63 && done && maptimeleft <= 0) {
-        AudioStopMusicB();
+    maptimeleft -= vb_elapsed;
+    if (paused == 0 && maploaddone == 0x63 && done && maptimeleft <= 0) {
+        MapMusicEnd();
         return 1;
     }
     return 0;
@@ -862,8 +862,8 @@ s32 init_mapscreen(s32 loadTime, s32 noMap) {
     AudioGameVolume();
     MapMusicStart();
     next_world();
-    id = sLastWorldLevel;
-    gGameMode = 0x400F;
+    id = game_wave;
+    game_mode = 0x400F;
     GameDataInit(-2, 1, -1);
     for (i = 0; i < 4; i++) {
         setup_player_display(i);

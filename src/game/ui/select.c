@@ -329,7 +329,7 @@ s32 serve_blits(s32 player) {
             s32 v;
             s32 x;
 
-            sel_bg[player][i].timer += gFrameTicks;
+            sel_bg[player][i].timer += vb_elapsed;
             t = sel_bg[player][i].timer;
             v = t * t;
             x = sel_xpos[player] + (sx = v / 8);
@@ -352,7 +352,7 @@ s32 serve_blits(s32 player) {
             s32 t;
             s32 v;
 
-            t = (sel_bg[player][i].timer += gFrameTicks) >> 1;
+            t = (sel_bg[player][i].timer += vb_elapsed) >> 1;
             if (sel_bg[player][i].mode == 7) {
                 t -= 0x10;
                 if (t < 0) {
@@ -377,7 +377,7 @@ s32 serve_blits(s32 player) {
             s32 h;
             f32 scale;
 
-            t = (sel_bg[player][i].timer += gFrameTicks) >> 1;
+            t = (sel_bg[player][i].timer += vb_elapsed) >> 1;
             tex = MBRomTexPtr(obj->tex_idx);
             v = t * t;
             w = tex->width;
@@ -404,7 +404,7 @@ s32 serve_blits(s32 player) {
             s32 sq;
             s32 v;
 
-            t = (sel_bg[player][i].timer += gFrameTicks) >> 1;
+            t = (sel_bg[player][i].timer += vb_elapsed) >> 1;
             sq = t * t;
             v = sq;
             if (sq > 0x100) {
@@ -482,12 +482,12 @@ void init_player_select(s32 mode)
     Player* p;
     u8 _spare[32];
 
-    AudioStopSelect();
+    BGMusicStop();
     save_file_size = saveFileSize();
-    gGameMode = MG_PLAYER_SELECT;
-    gGameBusy = 0;
-    level_exit_code = 0;
-    good_wiz_exit_timer = 0;
+    game_mode = MG_PLAYER_SELECT;
+    paused = 0;
+    skip_wave = 0;
+    auto_exit_timer = 0;
     gRecordWorldLevel = -1;
     welcome_timer = 0;
     psel_abort_req = 0;
@@ -498,8 +498,8 @@ void init_player_select(s32 mode)
         PlayersRestoreHealth();
     }
     for (i = 0, p = gPlayers; i < 4; i++, p++) {
-        if (!(active_player_mask & (1 << i))) {
-            abort_player(i);
+        if (!(active_players & (1 << i))) {
+            inactivate_player(i);
         }
         p->index = i;
         if (p->state == 4) {
@@ -522,7 +522,7 @@ void init_player_select(s32 mode)
     init_targets();
     psel_load_audio = 0;
     if (mode != 0) {
-        AudioSelectReset();
+        AudioStopAll();
         psel_load_audio = 4;
     }
     InitErrors(2, -1);
@@ -536,8 +536,8 @@ void init_player_select(s32 mode)
             MBBlitSetZ(sel_bg[i][j].handle, sel_bg_pos[j].scale);
             sel_bg[i][j].mode = 0;
         }
-        p->exit_dest = sLastWorldLevel;
-        if (!(gGameOptions.skip & 1)) {
+        p->exit_dest = game_wave;
+        if (!(Options.skip & 1)) {
             setup_tex(i, 0, 0, 0, "S1_plyr%d", i + 1);
             setup_tex(i, 1, 0, 0, "S2_plyr%d", i + 1);
             setup_tex(i, 9, 0x4000, 0, "S1_border");
@@ -547,7 +547,7 @@ void init_player_select(s32 mode)
         MBBlitSetPos(sel_bg[i][9].handle, sel_bg_pos[9].x + sel_xpos[i], sel_bg_pos[9].y, sel_bg_pos[9].scale);
         MBBlitSetPos(sel_bg[i][10].handle, sel_bg_pos[10].x + sel_xpos[i], sel_bg_pos[10].y, sel_bg_pos[10].scale);
     }
-    if (!(gGameOptions.skip & 1)) {
+    if (!(Options.skip & 1)) {
         entini_timer = 0;
         entpass_timer = 0;
         selchar_voice = 0;
@@ -602,7 +602,7 @@ void update_class_spec(s32 player)
     eD += boff;
     MBBlitSetHide(*(void**)(eD += 96), 1);
 
-    if (gGameMode == MG_PLAYER_SELECT) {
+    if (game_mode == MG_PLAYER_SELECT) {
         state = pl->state;
         if (state == 3) {
             return;
@@ -820,7 +820,7 @@ s32 check_active_players(void) {
     p = gPlayers;
     i = 0;
     do {
-        if (p->state == 0 && (active_player_mask & (1 << i))) {
+        if (p->state == 0 && (active_players & (1 << i))) {
             new_player(i);
             count++;
         }
@@ -1536,7 +1536,7 @@ s32 do_player_select(void)
             break;
         }
     }
-    if (active_player_mask == 0) {
+    if (active_players == 0) {
         psel_abort_req = 1;
     }
     if (anySelecting) {
@@ -1552,7 +1552,7 @@ s32 do_player_select(void)
         hide_select_blits(-1, 1);
     }
     if (psel_save_delay > 0) {
-        psel_save_delay -= gClockStepTicks;
+        psel_save_delay -= vb_elapsed_ctl;
         if (psel_save_delay < 0) {
             psel_save_delay = 0;
         }
@@ -1615,8 +1615,8 @@ s32 do_player_select(void)
                     switch (choice) {
                     case -1:
                         remove_optmenu(menu);
-                        if ((active_player_mask & ~(1 << pnum)) != 0) {
-                            abort_player(pnum);
+                        if ((active_players & ~(1 << pnum)) != 0) {
+                            inactivate_player(pnum);
                         } else {
                             clear_player(pnum, 1);
                             psel_abort_req = 1;
@@ -1797,8 +1797,8 @@ s32 do_player_select(void)
                     break;
                 case 1:
                 default:
-                    if ((active_player_mask & ~(1 << pnum)) != 0) {
-                        abort_player(pnum);
+                    if ((active_players & ~(1 << pnum)) != 0) {
+                        inactivate_player(pnum);
                     } else {
                         clear_player(pnum, 1);
                         psel_abort_req = 1;
@@ -1893,7 +1893,7 @@ s32 do_player_select(void)
                 break;
             case 7: /* "No Gauntlet save data" notice, 0x78 ticks */
                 do_sel_menu(pnum, 7);
-                pl->sel_step += gFrameTicks;
+                pl->sel_step += vb_elapsed;
                 if (pl->sel_step >= 0x78) {
                     pl->motion_state = pl->motion_state_save;
                     pl->sel_step = 0;
@@ -1949,7 +1949,7 @@ s32 do_player_select(void)
                     break;
                 default:
                 if (t >= 0) {
-                    pl->sel_step += gFrameTicks;
+                    pl->sel_step += vb_elapsed;
                     if (pl->sel_step >= 0x78) {
                         if (set_hidden_player(pl) != 0) {
                             s32 pi = pl->index;
@@ -1975,7 +1975,7 @@ s32 do_player_select(void)
                         pl->sel_step = -1;
                     }
                 } else {
-                    pl->sel_step -= gFrameTicks;
+                    pl->sel_step -= vb_elapsed;
                     if (pl->sel_step <= -0x78) {
                         pl->motion_state = pl->motion_state_save;
                         pl->sel_step = -1;
@@ -2169,13 +2169,13 @@ s32 do_player_select(void)
                 }
                 default:
                     if (t >= 1000) {
-                        pl->sel_step += gFrameTicks;
+                        pl->sel_step += vb_elapsed;
                         if (pl->sel_step >= 0x460) {
                             pl->sel_step = 0;
                             pl->motion_state = pl->motion_state_save;
                         }
                     } else if (t >= 0) {
-                        pl->sel_step += gFrameTicks;
+                        pl->sel_step += vb_elapsed;
                         if (pl->sel_step >= 0x78) {
                             if ((s32)*(u32 *)&pl->motion_state == 6) {
                                 pl->motion_state = 5;
@@ -2187,7 +2187,7 @@ s32 do_player_select(void)
                             }
                         }
                     } else {
-                        pl->sel_step -= gFrameTicks;
+                        pl->sel_step -= vb_elapsed;
                         if (pl->sel_step <= -0x78) {
                             pl->motion_state = pl->motion_state_save;
                             pl->sel_step = 0;
@@ -2280,7 +2280,7 @@ s32 do_player_select(void)
                     break;
                 default:
                     if (t >= 0) {
-                        pl->sel_step += gFrameTicks;
+                        pl->sel_step += vb_elapsed;
                         if (pl->sel_step >= 0x78) {
                             pl->sel_step = 0;
                             pl->motion_state = pl->motion_state_save;
@@ -2306,7 +2306,7 @@ s32 do_player_select(void)
                             }
                         }
                     } else {
-                        pl->sel_step -= gFrameTicks;
+                        pl->sel_step -= vb_elapsed;
                         if (pl->sel_step <= -0x78) {
                             pl->motion_state = pl->motion_state_save;
                             pl->sel_step = 0;
@@ -2562,7 +2562,7 @@ s32 do_player_select(void)
         }
     }
 
-    if (gGameMode == MG_PLAYER_SELECT) {
+    if (game_mode == MG_PLAYER_SELECT) {
         s32 r = ShowLoading();
         if (r == 0) {
             if (allIdle != 0 || psel_abort_req != 0) {
@@ -2574,7 +2574,7 @@ s32 do_player_select(void)
             if (allIdle != 0 || psel_abort_req != 0) {
                 EndTower();
                 for (i = 0; i < 4; i++) {
-                    abort_player(i);
+                    inactivate_player(i);
                 }
                 init_attract_mode(0x8000);
                 aux_sel_active = 0;

@@ -64,7 +64,7 @@ void DoLighting(s32 flag)
         AmbientSpecialCurValue = sNegativeOne;
         AmbientSpecialValue = sNegativeOne;
     } else {
-        if (sAmbientMinimum != AmbientSpecialValue && gGameTime > AmbientSpecialTime) {
+        if (sAmbientMinimum != AmbientSpecialValue && Time > AmbientSpecialTime) {
             AmbientSpecialValue = (f32)(AmbientSpecialValue * sAmbientDecay);
             if (absf(AmbientSpecialValue) < sAmbientBrightenStep) {
                 AmbientSpecialValue = 0.0f;
@@ -116,7 +116,7 @@ f32 AmbientSpecialTime;
 void SetAmbientSpecial(f32 time, f32 value) {
     f32 endTime;
 
-    endTime = (f32) (0.0333333333 + (f64) (gGameTime + time));
+    endTime = (f32) (0.0333333333 + (f64) (Time + time));
     if (endTime > AmbientSpecialTime) {
         AmbientSpecialTime = endTime;
         AmbientSpecialValue = value;

@@ -148,7 +148,7 @@ void get_player_pos(s32 playerIdx, s32 mode) {
     GetObjWorldMat((OBJGRP*)p->mat, p->anchor_fwd, p->anchor_pos);
     rand4 = RandInt(4);
 
-    if (gGameMode == MG_ROUND_START || level_intro_state != 0) {
+    if (game_mode == MG_ROUND_START || start_of_stage != 0) {
         for (i = 0; i < 4; i++) {
             if (i >= playerIdx) {
                 break;
@@ -317,7 +317,7 @@ void get_player_pos(s32 playerIdx, s32 mode) {
             p->angles[2] = 0.0f;
         }
     } else {
-        if (gGameMode == MG_ROUND_START) {
+        if (game_mode == MG_ROUND_START) {
             CopyMat4((f32*)unitmat, mat);
             ang = gPlayerStartYaw;
             YawMat3(mat, ang);
@@ -403,7 +403,7 @@ s32 try_location(Player *a, Player *b, f32 *pos, f32 *out, s32 *outRes, s32 flag
     b->pos[1] = pos[1];
     b->pos[2] = pos[2];
     UpdateObjOffsets((OBJGRP*)b->mat, b->anchor_fwd, b->anchor_pos);
-    if (gGameMode != 0x400C && LockCamReq == 0 && gBossCamActive == 0) {
+    if (game_mode != 0x400C && LockCamReq == 0 && gBossCamActive == 0) {
         get_actual_screen_pos(0, &x, &y, b->col_pos);
         if (x < (f32)(cam_screen_min_x + 0x1E) || x > (f32)(cam_screen_max_x - 0x1E) ||
             y > (f32)(cam_screen_max_y - 0x14) || y < (f32)(cam_screen_min_y + 0x28)) {
@@ -461,7 +461,7 @@ static inline void PlayerSetNodeFlags(Player *obj, s32 a, s32 b) {
 }
 
 void DoPlayerStart(Player *obj) {
-    if (level_intro_state >= 2) {
+    if (start_of_stage >= 2) {
         PlayerClearNodeFlags(obj, 2, 0);
         if (obj->action == 0x7C) {
             obj->hud_flags |= 0x1000;
@@ -691,9 +691,9 @@ void PlayerMotion(Player* p) {
         dpos[2] = 0.0f;
     } else {
         f32 angle;
-        dpos[0] = p->vel[0] * gClockFrameStep;
-        dpos[1] = p->vel[1] * gClockFrameStep;
-        dpos[2] = p->vel[2] * gClockFrameStep;
+        dpos[0] = p->vel[0] * SPF;
+        dpos[1] = p->vel[1] * SPF;
+        dpos[2] = p->vel[2] * SPF;
         if (dpos[0] * dpos[0] + dpos[1] * dpos[1] +
                 dpos[2] * dpos[2] >= 0.0025000000000000005) {
             angle = atan2(dpos[0], dpos[2]) - facing; angle = PlayerMotion_WrapAngle(angle);
@@ -702,8 +702,8 @@ void PlayerMotion(Player* p) {
                 speedScale = 0.0f;
             }
         }
-        dpos[0] += p->light_vec[0] * gClockFrameStep;
-        dpos[2] += p->light_vec[2] * gClockFrameStep;
+        dpos[0] += p->light_vec[0] * SPF;
+        dpos[2] += p->light_vec[2] * SPF;
     }
 
     if (PlayerMotion_FpClassify(dpos[0]) == 1 ||
@@ -715,34 +715,34 @@ void PlayerMotion(Player* p) {
     }
 
     moveLimit = (f32)(1.5 *
-                      (p->light_range * gClockFrameStep));
+                      (p->light_range * SPF));
     if ((p->pdamagetype & 0x18160) != 0) {
-        moveLimit = (f32)(40.0 * gClockFrameStep);
+        moveLimit = (f32)(40.0 * SPF);
     }
     if (gBossRuneState >= 1 && gBossRuneState <= 4 && gBossType == 35 &&
         gBossActive != 0) {
-        moveLimit = 2.0f * gClockFrameStep;
+        moveLimit = 2.0f * SPF;
     }
     dpos[1] = dpos[1] < 0.0f
                   ? 0.0f
                   : (dpos[1] > moveLimit ? moveLimit : dpos[1]);
 
     if (anim == 137) {
-        moveAmount = (f32)(30.0 * gClockFrameStep);
+        moveAmount = (f32)(30.0 * SPF);
         dpos[0] = moveAmount * sin(facing);
         dpos[2] = moveAmount * cos(facing);
     } else if (motionType == 29) {
         moveAmount = (f32)(4.0 *
-                           (gClockFrameStep *
+                           (SPF *
                             (p->light_range * speedScale)));
         dpos[0] = moveAmount * sin(facing);
         dpos[1] = speedScale
                       ? 0.0
-                      : 15.0 * gClockFrameStep;
+                      : 15.0 * SPF;
         dpos[2] = moveAmount * cos(facing);
     } else {
         moveAmount = p->speed_mul *
-                     (gClockFrameStep * (p->light_range * speedScale));
+                     (SPF * (p->light_range * speedScale));
         dpos[0] += moveAmount * sin(facing);
         dpos[2] += moveAmount * cos(facing);
         dpos[0] = dpos[0] < -moveLimit
@@ -773,8 +773,8 @@ void PlayerMotion(Player* p) {
     if ((p->hud_flags & 0x20) != 0) {
         GetObjWorldMat((OBJGRP*)p->mat, p->anchor_fwd,
                     p->anchor_pos);
-        if (level_exit_code != 0 &&
-            (players_must_stop != 0 || good_wiz_exit_now != 0)) {
+        if (skip_wave != 0 &&
+            (someone_wants_to_exit != 0 || auto_exit_flag != 0)) {
             p->state = 4;
             p->timer_exit = 0;
         }
@@ -823,7 +823,7 @@ void PlayerMotion(Player* p) {
             PlayerCollidePlayers(p, oldpos, to, to, 0, radius, height);
         if (otherIndex >= 0 && anim == 137 &&
             p->grab_partner == &gPlayers[otherIndex] &&
-            (f64)gGameTime <
+            (f64)Time <
                 1.5 + p->combo_fade) {
             otherIndex = -1;
         }
@@ -856,7 +856,7 @@ void PlayerMotion(Player* p) {
         }
     }
     if (p->is_it != 0) {
-        p->is_it += gFrameTicks;
+        p->is_it += vb_elapsed;
     }
 
     oldpos[1] += 1.0;
@@ -898,8 +898,8 @@ void PlayerMotion(Player* p) {
         (floorResult == -2 && ((u32)p->floor_wobj == 0 ||
          (p->damagetype & 0x8000) != 0))) {
         f32 rise = p->floor_base - motion->worldmat[3][1];
-        if ((f64)rise < (-16.0) * gClockFrameStep) {
-            rise = (f32)((-16.0) * gClockFrameStep);
+        if ((f64)rise < (-16.0) * SPF) {
+            rise = (f32)((-16.0) * SPF);
         }
         dpos[1] += rise;
     }
@@ -1003,7 +1003,7 @@ void PlayerMotion(Player* p) {
                 dpos[1] = 0.0f;
                 dpos[2] = 0.0f;
             } else if (anim == 137) {
-                if ((f64)gGameTime >
+                if ((f64)Time >
                     1.5 + p->combo_fade) {
                     hitKind = 1;
                     PlayerMotion_ClipDpos(p, (s32)oldpos, dpos, to, hit);
@@ -1132,7 +1132,7 @@ collision_done:
                 reaction = 11;
             } else if (reaction < 10 && anim == 130) {
                 reaction = 10;
-            } else if (gGameTime < p->stuntime &&
+            } else if (Time < p->stuntime &&
                        motionType == 1) {
                 reaction = 100;
             } else if (reaction < 1 && anim == 129) {
@@ -1252,7 +1252,7 @@ collision_done:
         } else if (enemy != NULL) {
             p->coll_flags |= 0x10;
             if (((f64)enemy->hht <= 2.0 ||
-                 (f64)shrink_scale < 1.0) &&
+                 (f64)EnemyShrink < 1.0) &&
                 (f64)targetDistance < 2.0 + radius) {
                 p->coll_flags |= 2;
             }
@@ -1280,7 +1280,7 @@ collision_done:
                 AudioPlayerHalo(index);
                 p->speak_done = 1;
             }
-            AudioPlayEvt101IfIdle(enemy->objgrp.coll_pos);
+            AudioDeathHurt(enemy->objgrp.coll_pos);
             p->powerused |= 1;
             if (enemy->org_lvl == 2) {
                 p->powerused |= 2;
@@ -1369,7 +1369,7 @@ state_selected:
             if (anim == 8) {
                 p->power_target =
                     (f32)(p->power_target -
-                          20.0 * gClockFrameStep);
+                          20.0 * SPF);
                 if ((f64)p->power_target < 0.0) {
                     p->power_target = 0.0f;
                 }
@@ -1378,11 +1378,11 @@ state_selected:
                     if ((AuxLevels & 0x10) != 0) {
                         p->power_target =
                             (f32)(p->power_target +
-                                  15.0 * gClockFrameStep);
+                                  15.0 * SPF);
                     } else {
                         p->power_target =
                             (f32)(p->power_target +
-                                  2.0 * gClockFrameStep);
+                                  2.0 * SPF);
                     }
                 }
                 if ((f64)p->power_target >= 100.0) {
@@ -1391,20 +1391,20 @@ state_selected:
                     }
                     p->power_target = 100.0f;
                 } else if ((f64)p->power_target >= 40.0 &&
-                           num_joined_players > 1 && NumVisibleEnemies >= 15) {
+                           NumActivePlayers > 1 && NumVisibleEnemies >= 15) {
                     NewHelp(111, index, &p->col_pos);
                 }
             }
         }
 
         if (motionType == 8) {
-            p->movetime += gClockFrameStep;
+            p->movetime += SPF;
         } else if (motionType == 13) {
             if ((f64)p->movetime < 0.1 &&
                 gBossType < 0) {
                 motionType = 8;
             }
-            p->movetime += gClockFrameStep;
+            p->movetime += SPF;
         } else {
             p->movetime = 0.0f;
         }
@@ -1651,7 +1651,7 @@ store_motion_state:
             case 25:
             case 26:
                 if (p->numpotions != 0 ||
-                    (gGameOptions.unlimited & 2) != 0) {
+                    (Options.unlimited & 2) != 0) {
                     if (motionType == 25) {
                         p->daction = 117;
                     } else if (motionType == 26) {
@@ -2311,7 +2311,7 @@ store_motion_state:
                                     2.0) {
                                 p->fall_frames +=
                                     damaged != 0 ? 3 : 1;
-                                p->fall_time = gGameTime;
+                                p->fall_time = Time;
                             }
                         }
                     } else if (target != NULL) {
@@ -2326,7 +2326,7 @@ store_motion_state:
             }
 
             if ((p->act_bits & 1) != 0) {
-                p->combo_fade = gGameTime;
+                p->combo_fade = Time;
                 if ((p->flags & 0x400) != 0) {
                     p->act_bits = p->act_bits | 0x20000000;
                 }
@@ -2364,7 +2364,7 @@ store_motion_state:
                 }
                 missileMode = 0;
             } else {
-                missileDamage = gGameTime - p->combo_fade;
+                missileDamage = Time - p->combo_fade;
                 missileDamage = missileDamage - 0.27;
                 if ((f64)missileDamage < 0.0) {
                     missileDamage = 0.0f;
@@ -2464,7 +2464,7 @@ store_motion_state:
                 p->move_yaw = newYaw;
                 p->timer_reflect = 10;
             } else {
-                turnStep = (f32)(15.70796327 * gClockFrameStep *
+                turnStep = (f32)(15.70796327 * SPF *
                                  p->turn_mul);
                 {
                     f64 d = heading - controlYaw;
@@ -2583,7 +2583,7 @@ player_motion_grab_update:
                 case 89:
                     if (p->grab_partner != NULL &&
                         (p->grab_partner->hud_flags & 0x20) == 0) {
-                        PlayerSetGrabbed(p->grab_partner,
+                        PlayerSetParent(p->grab_partner,
                                          p->grab_node, NULL);
                         goto player_motion_grab_done;
                     }
@@ -2597,7 +2597,7 @@ player_motion_grab_update:
                 if (p->grab_partner != NULL &&
                     (p->grab_partner->hud_flags & 0x10) != 0) {
                     if ((p->grab_partner->hud_flags & 0x20) != 0) {
-                        PlayerUnsetGrabbed(p->grab_partner, 1);
+                        PlayerUnsetParent(p->grab_partner, 1);
                     }
                     p->grab_partner->hud_flags &= ~0x10;
                     p->grab_partner->grab_partner = NULL;
@@ -2613,7 +2613,7 @@ player_motion_grab_update:
                     Player* partner = p->grab_partner;
                     if (partner != NULL && (p->hud_flags & 0x20) == 0) {
                         PlayerFacePlayer(p, partner);
-                        PlayerSetGrabbed(p, p->grab_partner->grab_node,
+                        PlayerSetParent(p, p->grab_partner->grab_node,
                                          NULL);
                     }
                     break;
@@ -2622,7 +2622,7 @@ player_motion_grab_update:
                     if (p->grab_partner != NULL &&
                         (p->grab_partner->hud_flags & 0x10) != 0) {
                         if ((p->hud_flags & 0x20) != 0) {
-                            PlayerUnsetGrabbed(p, 1);
+                            PlayerUnsetParent(p, 1);
                         }
                         p->grab_partner->hud_flags &= ~0x10;
                         p->grab_partner->grab_partner = NULL;
@@ -2638,9 +2638,9 @@ player_motion_grab_update:
                     if (stickAngle < 30.0f) {
                         if (p->grab_partner != NULL &&
                             (p->grab_partner->hud_flags & 0x20) == 0) {
-                            PlayerSetGrabbed(p->grab_partner,
+                            PlayerSetParent(p->grab_partner,
                                              p->grab_node, NULL);
-                            p->grab_partner->combo_fade = gGameTime;
+                            p->grab_partner->combo_fade = Time;
                         }
                         break;
                     }
@@ -2650,7 +2650,7 @@ player_motion_grab_update:
                     if (p->grab_partner != NULL) {
                         if ((p->grab_partner->hud_flags & 0x10) != 0) {
                             if ((p->grab_partner->hud_flags & 0x20) != 0) {
-                                PlayerUnsetGrabbed(p->grab_partner, 0);
+                                PlayerUnsetParent(p->grab_partner, 0);
                             }
                             p->grab_partner->hud_flags &= ~0x10;
                             p->grab_partner->hud_flags |= 0x40;
@@ -2674,10 +2674,10 @@ player_motion_grab_update:
                     Player* partner = p->grab_partner;
                     if (partner != NULL && (p->hud_flags & 0x20) == 0) {
                         PlayerFacePlayer(p, partner);
-                        PlayerSetGrabbed(p, p->grab_partner->grab_node,
+                        PlayerSetParent(p, p->grab_partner->grab_node,
                                          NULL);
                         p->hud_flags |= 0x80;
-                        p->grab_partner->combo_fade = gGameTime;
+                        p->grab_partner->combo_fade = Time;
                     }
                     p->timer_move = 240;
                     break;
@@ -2692,7 +2692,7 @@ player_motion_grab_update:
                         } else if ((p->grab_partner->hud_flags & 0x40) != 0 &&
                                    p->timer_move <= 0) {
                             if ((p->hud_flags & 0x20) != 0) {
-                                PlayerUnsetGrabbed(p, 0);
+                                PlayerUnsetParent(p, 0);
                             }
                             p->grab_partner->hud_flags &= ~0x40;
                             p->hud_flags &= ~0x80;
@@ -2861,7 +2861,7 @@ int PlayerMotion_ClipDpos(Player *self, s32 unused, f32 *vel, f32 *a, f32 *b) {
         }
         n = 1;
     } else {
-        self->light_vel[0] += gClockFrameReciprocal * dx;
+        self->light_vel[0] += FPS * dx;
         vel[0] = 0.0f;
     }
     if (dz > 0.0f && vel[2] < 0.0f) {
@@ -2877,7 +2877,7 @@ int PlayerMotion_ClipDpos(Player *self, s32 unused, f32 *vel, f32 *a, f32 *b) {
         }
         n++;
     } else {
-        self->light_vel[2] += gClockFrameReciprocal * (b[2] - a[2]);
+        self->light_vel[2] += FPS * (b[2] - a[2]);
         vel[2] = 0.0f;
     }
     return n;
@@ -2898,7 +2898,7 @@ void PlayerWorldDamage(Player *player, WorldObj *wobj, f32 *pos, f32 *hitPos)
     if (player->pmotion >= 0x1F) {
         return;
     }
-    if (gGameTime < player->floor_fx_time) {
+    if (Time < player->floor_fx_time) {
         return;
     }
     dir[0] = pos[0] - hitPos[0];
@@ -2909,17 +2909,17 @@ void PlayerWorldDamage(Player *player, WorldObj *wobj, f32 *pos, f32 *hitPos)
     case 0x10000:
     case 0x60000:
     default:
-        player->floor_fx_time = 1.0 + gGameTime;
+        player->floor_fx_time = 1.0 + Time;
         damage_player(player->index, 5.0f, 1, 0, NULL);
         break;
     case 0x20000:
         damage_player(player->index, 10.0f, 1, 0x10, dir);
-        player->floor_fx_time = 1.0 + gGameTime;
+        player->floor_fx_time = 1.0 + Time;
         break;
     case 0x30000:
     case 0x40000:
     case 0x50000:
-        player->floor_fx_time = 1.0 + gGameTime;
+        player->floor_fx_time = 1.0 + Time;
         damage_player(player->index, 15.0f, 1, 0x20, dir);
         AudioWorldHitPlyr(player->effectpos);
         break;
@@ -3105,12 +3105,12 @@ void PlayerDamageItem(Player *player, Item *item, f32 damage, s32 flags) {
             obj = (iteminfo *)(item->info);
             type = obj->type;
             if (type == 3) {
-                show_path_cancel = 1;
+                did_action = 1;
             } else if (type == 10) {
                 if (obj->item.desc[0] == 0) {
                     NewHelp(0x14, player->index, pos);
                 }
-                show_path_cancel = 1;
+                did_action = 1;
             }
         }
     }
@@ -3135,7 +3135,7 @@ s32 PlayerDamageEnemy(Player *player, s32 target, s32 flags, f32 *effectPos, s32
     }
     if (delay > 0.0) {
         if (ent != NULL) {
-            if (gGameTime < ent->fxhittime[player->index + 1]) {
+            if (Time < ent->fxhittime[player->index + 1]) {
                 return -1;
             }
         } else if (obj != NULL) {
@@ -3167,7 +3167,7 @@ s32 PlayerDamageEnemy(Player *player, s32 target, s32 flags, f32 *effectPos, s32
             PlayerDamagedEnemy(player, ent, type, ret, altExp);
         }
         if (delay > 0.0) {
-            ent->fxhittime[player->index + 1] = gGameTime + delay;
+            ent->fxhittime[player->index + 1] = Time + delay;
         }
     } else if (obj != NULL) {
         ret = CritterDamage(obj, damage, player->index, flags, effectPos, vec, 1);
@@ -3370,7 +3370,7 @@ s32 DoTransporter(Player *player, f32 *from, f32 *dpos, f32 radius) {
 
     prev = player->trans_count;
     if (prev > 0) {
-        if ((player->trans_count = prev - gFrameTicks * 2) < 0) {
+        if ((player->trans_count = prev - vb_elapsed * 2) < 0) {
             player->trans_count = 0;
         }
         if (player->trans_count >= 30) {
@@ -3413,7 +3413,7 @@ s32 DoTransporter(Player *player, f32 *from, f32 *dpos, f32 radius) {
 
 
 static inline s32 DoAutoExit(Player *player) {
-    if (level_exit_code != 0 && (players_must_stop != 0 || good_wiz_exit_now != 0)) {
+    if (skip_wave != 0 && (someone_wants_to_exit != 0 || auto_exit_flag != 0)) {
         player->state = 4;
         player->timer_exit = 0;
         return 1;
@@ -3425,11 +3425,11 @@ void DoExit(Player *player) {
     if (DoAutoExit(player) || SumnerActive() || gTriggerCameraState != 0) {
         return;
     }
-    if (good_wiz_exit_now != 0) {
-        player->idle_timer += gFrameTicks;
+    if (auto_exit_flag != 0) {
+        player->idle_timer += vb_elapsed;
     } else if (player_collis_exit(player) != 0) {
-        if (players_must_stop != 0 || PlayerControl[player->index].joymag == 0.0) {
-            player->idle_timer += gFrameTicks;
+        if (someone_wants_to_exit != 0 || PlayerControl[player->index].joymag == 0.0) {
+            player->idle_timer += vb_elapsed;
         }
     } else {
         player->idle_timer = 0;
@@ -3437,7 +3437,7 @@ void DoExit(Player *player) {
     if (player->idle_timer >= 6) {
         player->state = 4;
         player->timer_exit = 0;
-        if (gBossType < 0 && num_live_players > 1 && wave_end_state == 0 && level_exit_code < 3) {
+        if (gBossType < 0 && NumInGamePlayers > 1 && end_of_stage == 0 && skip_wave < 3) {
             NewHelp(0xB, player->index, player->col_pos);
         }
     } else if (player->state == 4) {
@@ -3622,7 +3622,7 @@ s32 PlayerCollideEnemies(Player *player, f32 *from, f32 *to, f32 *out, f32 radiu
     while ((idx = NextGridEnemy()) >= 0) {
         e = (u8 *)enemies + idx * sizeof(Enemy);
         if ((s32)((Enemy *)e)->state == 1 || (s32)((Enemy *)e)->state == 6 ||
-            ((s32)((Enemy *)e)->state == 8 && time_stop_active != 0)) {
+            ((s32)((Enemy *)e)->state == 8 && StopTime != 0)) {
             if ((s32)((Enemy *)e)->type != 0x1F) {
                 rad = radius + EntRadius((Enemy *)e);
                 h = height + EntHeight((Enemy *)e);
@@ -3708,7 +3708,7 @@ s32 PlayerCollideEnemies(Player *player, f32 *from, f32 *to, f32 *out, f32 radiu
 }
 
 
-s32 PlayerCheckFloor(Player *p, WorldObj *obj, f32 *dpos);
+s32 PlayerCheckMovingFloor(Player *p, WorldObj *obj, f32 *dpos);
 int PlayerNewFloor(FloorCollisionResult *a, Player *b, f32 *out) {
     WorldObj *obj;
     s32 ret;
@@ -3724,7 +3724,7 @@ int PlayerNewFloor(FloorCollisionResult *a, Player *b, f32 *out) {
         return 0;
     }
     CopyMat3(a->mtx[0], b->shadow->mat[0]);
-    ret = PlayerCheckFloor(b, a->obj, out);
+    ret = PlayerCheckMovingFloor(b, a->obj, out);
     if (a->obj != NULL && (a->obj->flags & 8)) {
         h = fqdist(out[0], out[2]);
         len = fqdist(h, out[1]);
@@ -3743,7 +3743,7 @@ int PlayerNewFloor(FloorCollisionResult *a, Player *b, f32 *out) {
     return ret;
 }
 
-s32 PlayerCheckFloor(Player *player, WorldObj *wobj, f32 *dpos) {
+s32 PlayerCheckMovingFloor(Player *player, WorldObj *wobj, f32 *dpos) {
     s32 found;
     WorldObj *cur;
 
@@ -3978,10 +3978,10 @@ s32 PlayerCollideFloor(Player *player, f32 *pos, f32 *dpos, s32 wallHit, f32 rad
   }
 }
 
-s32 PlayerCheckMovingFloor(Player *player) {
+s32 PlayerCheckFloor(Player *player) {
     f32 angle = -(3.0 + player->col_height);
 
-    if (gGameMode == 0x4010) {
+    if (game_mode == 0x4010) {
         player->floor_wobj = FloorCollide(player->pos, NULL, 1, 0, player->col_radius, 0.0f, angle);
         player->hud_flags |= 1;
     }
@@ -4084,7 +4084,7 @@ s32 GetPlayerDMotion(Player *obj, f32 dir) {
         pad->levels &= ~0x400;
         pad->levels |= 0x200;
     }
-    if (((AuxLevels & 0x10) || gGameOptions.fly != 0) && (pad->edges & 0x2000)) {
+    if (((AuxLevels & 0x10) || Options.fly != 0) && (pad->edges & 0x2000)) {
         pad->edges &= ~0x2000;
         pad->edges |= 0x800;
     }
@@ -4095,7 +4095,7 @@ s32 GetPlayerDMotion(Player *obj, f32 dir) {
         action = 0x26;
     } else if (obj->hud_flags & 0x80) {
         action = 0x17;
-    } else if (((AuxLevels & 0x10) || gGameOptions.fly != 0) && (pad->levels & 0x08000000)) {
+    } else if (((AuxLevels & 0x10) || Options.fly != 0) && (pad->levels & 0x08000000)) {
         action = 0x1D;
     }
     if (action <= 0) {
@@ -4196,7 +4196,7 @@ s32 GetPlayerDMotion(Player *obj, f32 dir) {
     case 0x75:
         if (action == 0x18 || action == 0x19) {
             if (!(obj->start_magic & 8)) {
-                obj->throw_str += gFrameTicks;
+                obj->throw_str += vb_elapsed;
             }
         } else {
             obj->start_magic |= 8;

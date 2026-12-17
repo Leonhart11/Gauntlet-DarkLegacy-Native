@@ -94,10 +94,10 @@ typedef struct plyr_data {
     /* 0x03C */ f32 armor_max;
     /* 0x040 */ f32 magic_min;
     /* 0x044 */ f32 magic_max;
-    /* 0x048 */ f32 height;        /* load_player: Player.col_height = h*0.5 */
-    /* 0x04C */ f32 width;         /* load_player: Player.col_radius         */
-    /* 0x050 */ f32 attny;         /* load_player: Player.anchor_pos[1]      */
-    /* 0x054 */ f32 coly;          /* load_player: Player.anchor_fwd[1]      */
+    /* 0x048 */ f32 height;        /* load_player_geo: Player.col_height = h*0.5 */
+    /* 0x04C */ f32 width;         /* load_player_geo: Player.col_radius         */
+    /* 0x050 */ f32 attny;         /* load_player_geo: Player.anchor_pos[1]      */
+    /* 0x054 */ f32 coly;          /* load_player_geo: Player.anchor_fwd[1]      */
     /* 0x058 */ f32 powerup_time;  /* PlayerAddPowerup multiplies its scale by it */
     /* 0x05C */ f32 weapon_offset[3];  /* PlayerStartMissile mode 1 origin */
     /* 0x068 */ f32 weapon_fx_offset[10][3]; /* weapon-hold FX, by level / 10 */

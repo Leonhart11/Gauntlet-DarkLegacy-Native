@@ -317,8 +317,8 @@ void DoHelp(void) {
     int state;
 
     border = help_border;
-    if (gGameBusy == 0) {
-        if ((help_interval -= gFrameTicks) < 0) {
+    if (paused == 0) {
+        if ((help_interval -= vb_elapsed) < 0) {
             help_interval = 0;
         }
     }
@@ -343,7 +343,7 @@ void DoHelp(void) {
         if (border[help_lang] != NULL) {
             MBBlitSetHide(border[help_lang], 1);
         }
-    } else if (gGameBusy != 0) {
+    } else if (paused != 0) {
         if (help_time > 0) {
             write_text();
             if (border[help_lang] != NULL) {
@@ -351,10 +351,10 @@ void DoHelp(void) {
             }
         }
     } else {
-        if ((gGameplayPauseTimer -= gFrameTicks) < 0) {
-            gGameplayPauseTimer = 0;
+        if ((help -= vb_elapsed) < 0) {
+            help = 0;
         }
-        if ((help_time -= gFrameTicks) > 0) {
+        if ((help_time -= vb_elapsed) > 0) {
             write_text();
             if (border[help_lang] != NULL) {
                 MBBlitSetHide(border[help_lang], 0);
@@ -367,7 +367,7 @@ void DoHelp(void) {
                 }
             }
             help_flag = 0;
-            gGameplayPauseTimer = 0;
+            help = 0;
             help_testflag = 0;
         }
     }
@@ -394,7 +394,7 @@ int NewHelp(int msg, int player, void *pos) {
     if (msg < 0 || msg >= num_helps) return 0;
     if (e->msg < 0) return 0;
     if (gTriggerCameraState != 0) return 0;
-    flags = lbl_803447C0 != 0 ? 0xC : 8;
+    flags = low_res != 0 ? 0xC : 8;
     if (language == 1) flags = 0xE;
     switch (e->freq) {
     case 0:
@@ -414,7 +414,7 @@ int NewHelp(int msg, int player, void *pos) {
         if (helptab[help_num].pri >= helptab[msg].pri) return 0;
     }
     if ((msg <= 0x1C || (msg >= 0x2C && msg <= 0x2D) || msg == 0x37 || msg == 0x50)
-        && gGameMode != 0x8006 && gGameMode != 0x8003 && help_interval > 0) return 0;
+        && game_mode != 0x8006 && game_mode != 0x8003 && help_interval > 0) return 0;
     font = player >= 0 ? player : 4;
     if (player < 0) player = 0;
     help_lang = 0;
@@ -487,23 +487,23 @@ int NewHelp(int msg, int player, void *pos) {
         break;
     }
     mode = e->pause;
-    if (gGameMode == 0x8003 || help_testflag != 0) mode = -1;
+    if (game_mode == 0x8003 || help_testflag != 0) mode = -1;
     switch (mode) {
     default:
-    case 0: gGameplayPauseTimer = 0; break;
-    case 1: gGameplayPauseTimer = 0x1E; break;
-    case -1: gGameplayPauseTimer = 0x3C; break;
+    case 0: help = 0; break;
+    case 1: help = 0x1E; break;
+    case -1: help = 0x3C; break;
     }
     mode = e->sound;
     if (mode != 0) {
         if (msg == 0x65 && help_lv >= 10) {
-            if (help_lv >= 0x63) AudioGainedLevel(player, 0, 0x63);
-            else AudioGainedLevel(player, gPlayers[player].character, help_lv);
+            if (help_lv >= 0x63) AudioExp(player, 0, 0x63);
+            else AudioExp(player, gPlayers[player].character, help_lv);
         } else {
             AudioHelp(player, mode, -1);
         }
         if ((AuxLevels & 0x10) == 0) {
-            if (gGameMode == 0x8003 || gGameMode == 0x8006) {
+            if (game_mode == 0x8003 || game_mode == 0x8006) {
                 help_interval = 0x3C;
             } else {
                 help_interval = announcer_interval_tab[help_interval_idx++];
@@ -546,7 +546,7 @@ void write_text(void)
     playerClass = gPlayers[help_player].character;
     playerWorld = gPlayers[help_player].class_id;
 
-    if (((gGameMode & MODE_GROUP_ATTRACT) == 0 || exit_attract == 0) && desc->msg >= 0) {
+    if (((game_mode & MODE_GROUP_ATTRACT) == 0 || exit_attract == 0) && desc->msg >= 0) {
         oldFlags = MBSetFontFlags(0x02000000);
         if (help_num == 0x65 && help_lv >= 10) {
         tens = help_lv / 10;
@@ -639,7 +639,7 @@ void InitHelp(void) {
     for (i = 0; i < 4; i++) {
         help_border[i] = 0;
     }
-    gGameplayPauseTimer = 0;
+    help = 0;
     help_flag = 0;
     help_interval = 0;
     help_interval_idx = 0;

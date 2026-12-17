@@ -358,7 +358,7 @@ s32 AudioMenu(void)
     e = AudioData->subs + seq->slots[gDiag_D34];
     f = AudioData->voices + e->firstSound;
     v = gDiag_D58;
-    if (v != 0 && gGameTime >= waittime) {
+    if (v != 0 && Time >= waittime) {
         if (v >= 2 && v <= 4) {
             gDiag_D30 = gDiag_D30 + 1;
         } else if (v > 4) {
@@ -389,11 +389,11 @@ s32 AudioMenu(void)
             gDiag_D54 = (v >> 8) & 0xFF;
             if (gDiag_D58 <= 2) {
                 dur = f[gDiag_D30].dur;
-                waittime = (f32)(gGameTime + DiagMin(10.0, dur));
+                waittime = (f32)(Time + DiagMin(10.0, dur));
             } else if (gDiag_D58 == 4) {
-                waittime = (f32)(0.1 + gGameTime);
+                waittime = (f32)(0.1 + Time);
             } else {
-                waittime = (f32)(1.0 + gGameTime + Random(2.0f));
+                waittime = (f32)(1.0 + Time + Random(2.0f));
             }
         }
     }
@@ -471,25 +471,25 @@ s32 AudioMenu(void)
                 gDiag_D54 = (v >> 8) & 0xFF;
                 dur = f[gDiag_D30].dur;
                 if (dur > 0.0) {
-                    waittime = (f32)(gGameTime + DiagMin(10.0, dur));
+                    waittime = (f32)(Time + DiagMin(10.0, dur));
                 } else {
-                    waittime = 10.0f + gGameTime;
+                    waittime = 10.0f + Time;
                 }
             }
         }
         break;
     }
     if ((view_edges[0] & 0x02000000) ||
-        ((view_levels[0] & 0x02000000) && gGameTime >= waittime)) {
+        ((view_levels[0] & 0x02000000) && Time >= waittime)) {
         id = CurVoiceId();
         v = AudioTrack4(gDiag_D4C, id, gDiag_D40, 0, gDiag_D44, gDiag_D50);
         ack = v;
         gDiag_D54 = (v >> 8) & 0xFF;
         dur = f[gDiag_D30].dur;
         if (dur > 0.0) {
-            waittime = (f32)(gGameTime + DiagMin(10.0, dur));
+            waittime = (f32)(Time + DiagMin(10.0, dur));
         } else {
-            waittime = 10.0f + gGameTime;
+            waittime = 10.0f + Time;
         }
     }
     if (view_edges[0] & 0x04000000) {
@@ -551,16 +551,16 @@ s32 AudioMenu(void)
         }
     }
     if ((view_edges[1] & 0x02000000) ||
-        ((view_levels[1] & 0x02000000) && gGameTime >= waittime)) {
+        ((view_levels[1] & 0x02000000) && Time >= waittime)) {
         id = CurVoiceId();
         v = AudioTrack4(gDiag_D4C, id, gDiag_D40, 0, gDiag_D44, gDiag_D50);
         ack = v;
         gDiag_D54 = (v >> 8) & 0xFF;
         dur = f[gDiag_D30].dur;
         if (dur > 0.0) {
-            waittime = (f32)(gGameTime + DiagMin(10.0, dur));
+            waittime = (f32)(Time + DiagMin(10.0, dur));
         } else {
-            waittime = 10.0f + gGameTime;
+            waittime = 10.0f + Time;
         }
     }
     if (view_edges[1] & 0x01000000) {
@@ -912,16 +912,16 @@ s32 AnimMenu(void)
   }
   if (seq != ((void *) 0))
   {
-    if (gGameBusy == 0)
+    if (paused == 0)
     {
       s16 rate = work->anim.animinfo.seqheader[animseqidx].framerate;
       if (rate > 0)
       {
-        atree_frame += (30.0 / rate) * (30.0 * gClockFrameStep);
+        atree_frame += (30.0 / rate) * (30.0 * SPF);
       }
       else
       {
-        atree_frame += 30.0 * gClockFrameStep;
+        atree_frame += 30.0 * SPF;
       }
       if (atree_frame < 0.0)
       {
@@ -1666,8 +1666,8 @@ s32 MainMenu(void)
 void InitMenu(s32 menu) {
     DiagData *src = (DiagData *)bg_colors;
     DiagState *dst = (DiagState *)view_levels;
-    AudioStopSelect();
-    AudioSelectReset();
+    BGMusicStop();
+    AudioStopAll();
     text_clear();
     MBTreeInit();
     DebugCamInit();

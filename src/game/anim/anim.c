@@ -178,7 +178,7 @@ s32 InitAnim(f32 time, animinfo* info, s32 seq, s32 frame, s32 active)
         }
         seq = 0;
     }
-    info->atime = gClockTime;
+    info->atime = ATime;
     info->active = (s16)active;
     s = info->seqheader + seq;
     nf = s->numframes;
@@ -234,7 +234,7 @@ s32 CalcAnimInfo(animinfo* info)
     if (info == NULL) {
         return 0;
     }
-    info->atime = gClockTime;
+    info->atime = ATime;
     if (info->setpanim == 2) {
         info->setpanim = 0;
     }

@@ -45,7 +45,7 @@ void DoSpecialTexmods(void)
     for (i = 0; i < special_texmod_num; i++) {
         tm = &special_texmods[i];
         rate = tm->rate;
-        if ((int)rate <= 0 || InfFrame % rate == 0) {
+        if ((int)rate <= 0 || AFrame % rate == 0) {
             tex = tm->texidx;
             if (tex >= 0) {
                 p = MBRomTexPtr(tm->sourceidx + tm->frame);
@@ -194,7 +194,7 @@ void DoTexModSub(TEXMOD* tm)
         return;
     }
     rate = tm->rate;
-    if ((int)rate > 0 && InfFrame % rate != 0) {
+    if ((int)rate > 0 && AFrame % rate != 0) {
         return;
     }
 

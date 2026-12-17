@@ -1333,7 +1333,7 @@ void AudioTrackInit(void) {
 u16 AudioSFX(s32 id, f32 *pos, s32 vol, s32 pri) {
     s32 pan;
 
-    if ((gGameMode & 0x8000) && attract_audio_flag == 0) {
+    if ((game_mode & 0x8000) && attract_audio_flag == 0) {
         return 0;
     }
     if (id < 0) {
@@ -1344,7 +1344,7 @@ u16 AudioSFX(s32 id, f32 *pos, s32 vol, s32 pri) {
 }
 
 u16 AudioSFX2(s32 id, s32 pan, s32 vol, s32 pri) {
-    if ((gGameMode & 0x8000) && attract_audio_flag == 0) {
+    if ((game_mode & 0x8000) && attract_audio_flag == 0) {
         return 0;
     }
     if (id < 0) {
@@ -1358,7 +1358,7 @@ u16 AudioSFX3(s32 id, f32 *pos, s32 volume, s32 pri) {
     s32 pan;
     s32 v;
 
-    if ((gGameMode & 0x8000) && attract_audio_flag == 0) {
+    if ((game_mode & 0x8000) && attract_audio_flag == 0) {
         return 0;
     }
     if (id < 0) {
@@ -1378,7 +1378,7 @@ u16 AudioFX(s32 id, s32 vol, s32 pri) {
 }
 
 u16 AudioLOOP(s32 id, f32 *pos, s32 vol, s32 pri) {
-    if ((gGameMode & 0x8000) && attract_audio_flag == 0) {
+    if ((game_mode & 0x8000) && attract_audio_flag == 0) {
         return 0;
     }
     return AudioTrack4(-1, id, vol, pos, AudioAngCopy(pos), pri);
@@ -1468,8 +1468,8 @@ s32 AudioStillPlaying(s32 ticks) {
     for (i = 0; i < 12; i++) {
         audiotrackdata *p = (audiotrackdata *)((u8 *)audioTrackData + off);
         f32 f = p->endtime;
-        /* gGameTime is read through a volatile cast here: a plain read changes the code */
-        if (p->idx != 0 && f > 0.0f && (*(volatile f32 *)&gGameTime) < f) {
+        /* Time is read through a volatile cast here: a plain read changes the code */
+        if (p->idx != 0 && f > 0.0f && (*(volatile f32 *)&Time) < f) {
             break;
         }
         off += 0x14;
@@ -1504,7 +1504,7 @@ f32 AudioAnyQueAdd4(s32 queue, s32 id, s32 vol, s32 pan, s32 pri, f32 duration, 
     s32 old;
 
     old = audQueMod;
-    if ((gGameMode & 0x8000) && attract_audio_flag == 0) {
+    if ((game_mode & 0x8000) && attract_audio_flag == 0) {
         return 0.0f;
     }
     count = &audQuePos[queue];

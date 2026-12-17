@@ -134,7 +134,7 @@ static inline int sWorldFloatEqual(f32 a, f32 b) {
 }
 
 /* DoWorldAnimSub: pose one animated world object at wa->curframe, then advance
- * curframe by 30 * gClockFrameStep (forward or reverse; loop, ping-pong or
+ * curframe by 30 * SPF (forward or reverse; loop, ping-pong or
  * one-shot). `panim` is the object's animdata (panim[0] = its seq, the
  * little-endian animseqinfo); `animBase` is the animheader's key block that
  * animidx is an offset into (gauntworld.c passes hdr->blocks). Returns the
@@ -226,7 +226,7 @@ s32 DoWorldAnimSub(struct worldanim* wa, void** panim, u8* animBase) {
 
     /* No time step while time stop holds a looping track, or when the frame
      * step is not positive. */
-    if ((time_stop_active != 0 && (wa->state & 0x100)) || gClockFrameStep <= 0.0) {
+    if ((StopTime != 0 && (wa->state & 0x100)) || SPF <= 0.0) {
         return mode;
     }
 
@@ -235,7 +235,7 @@ s32 DoWorldAnimSub(struct worldanim* wa, void** panim, u8* animBase) {
 
     if (wa->state & 2) {
         /* Reverse. */
-        wa->curframe = wa->curframe - 30.0 * gClockFrameStep;
+        wa->curframe = wa->curframe - 30.0 * SPF;
         if (wa->curframe < 0.0) {
             if (wa->state & 0x200) {          /* ping-pong */
                 wa->curframe = 0.0f;
@@ -260,7 +260,7 @@ s32 DoWorldAnimSub(struct worldanim* wa, void** panim, u8* animBase) {
         }
     } else {
         /* Forward. */
-        wa->curframe = wa->curframe + 30.0 * gClockFrameStep;
+        wa->curframe = wa->curframe + 30.0 * SPF;
         if ((s16)wa->curframe >= wa->nframes - 1) {
             if (wa->state & 0x200) {          /* ping-pong */
                 wa->curframe = (f32)(wa->nframes - 1);

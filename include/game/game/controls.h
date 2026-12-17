@@ -95,10 +95,10 @@ BOOL active_player_edge(u32 mask);
 s32 and_edges(u32 mask);
 s32 new_ctrl(u32 mask, s32 player);
 s32 new_start(s32 player);
-s32 new_up(s32 player);
-s32 new_down(s32 player);
-s32 new_left(s32 player);
 s32 new_right(s32 player);
+s32 new_left(s32 player);
+s32 new_down(s32 player);
+s32 new_up(s32 player);
 s32 new_menu_accept(s32 player, s32 withStart);
 s32 new_menu_back(s32 player);
 

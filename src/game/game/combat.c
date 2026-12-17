@@ -484,7 +484,7 @@ s32 MissileCollideEnemy(f32 r, f32 *from, f32 *to, f32 *hitpos, s32 owner, s32 c
         if (p->state != 1 && p->state != 6) {
             continue;
         }
-        if (checkHitTime != 0 && gGameTime < p->fxhittime[owner]) {
+        if (checkHitTime != 0 && Time < p->fxhittime[owner]) {
             continue;
         }
         sz[0] = r + p->rad;
@@ -719,7 +719,7 @@ s32 EnemyStartMissile(Enemy *obj, f32 *target, f32 *pos, s32 kind) {
         return 0;
     }
     scale = def->damage;
-    if (shrink_scale < 1.0) {
+    if (EnemyShrink < 1.0) {
         scale *= 0.5;
     }
     if (kind == 0) {
@@ -729,8 +729,8 @@ s32 EnemyStartMissile(Enemy *obj, f32 *target, f32 *pos, s32 kind) {
         flags |= 0x40000;
     }
     shot = StartMissile(0, end, dir, flags, def, handle, 0, mode, speed, scale);
-    if (shrink_scale < 1.0) {
-        ScaleFX(shot, shrink_scale, shrink_scale, shrink_scale);
+    if (EnemyShrink < 1.0) {
+        ScaleFX(shot, EnemyShrink, EnemyShrink, EnemyShrink);
     }
     if (kind == 1) {
         SfxSetLight(shot, shot_light_color, 5.0f);

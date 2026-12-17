@@ -494,18 +494,18 @@ s32 DoOptions(void) {
             vb_elapsed_menu = 0;
         }
     } else {
-        vb_elapsed_menu = gClockStepTicks;
+        vb_elapsed_menu = vb_elapsed_ctl;
     }
     state = ServeFireScroll();
     if (optmenu_active == 0 && optmenu_disable == 0 && (s32)opt_force_player < 0 &&
-        !(gGameMode == 0x4010 && level_intro_state != 0)) {
+        !(game_mode == 0x4010 && start_of_stage != 0)) {
         for (i = 0; i < 4; i++) {
             if (((PLAYERREC *)gPlayers)[i].state == 1 && (PlayerControl[i].edges & 0x40000) && OptionsStart(i) != 0) {
                 break;
             }
         }
     }
-    if (pad_lost_mask != 0 && ((gGameMode != 0x4010 && gGameMode != 0x400C) || optmenu_active != 0)) {
+    if (pad_lost_mask != 0 && ((game_mode != 0x4010 && game_mode != 0x400C) || optmenu_active != 0)) {
         ticks_for_firescroll();
     }
     if (optmenu_active == 0) {
@@ -546,7 +546,7 @@ s32 DoOptions(void) {
         act = do_optmenu(menu, 1);
     }
     entry = &menu->items[menu->sel];
-    AudioClampMusicVol(0.1f, -1.0f);
+    LowerBGMusic(0.1f, -1.0f);
     switch (optmenu_active) {
     case 2:
         if (AuxLevels & 4) {
@@ -672,7 +672,7 @@ s32 DoOptions(void) {
     case 8: {
         s32 dir = 0;
 
-        AudioClampMusicVol(0.0f, 1.0f);
+        LowerBGMusic(0.0f, 1.0f);
         do_audiomenu(menu);
         switch (act) {
         case 3:
@@ -696,7 +696,7 @@ s32 DoOptions(void) {
                 g->music_slider.value += (dir + 1) * vb_elapsed_menu;
                 g->music_slider.value = ClampInt(g->music_slider.value, 0, 0xFF);
                 AudioSetVolMusic(g->music_slider.value);
-                AudioSetEvt1(0x80);
+                AudioTuneUpdateVol(0x80);
                 g->prefs.music_volume = g->music_slider.value;
                 break;
             case 0x19:
@@ -1078,12 +1078,12 @@ s32 OptionsStart(s32 player) {
         return optmenu_active;
     }
     optmenu_abortall = 0;
-    switch (gGameMode) {
+    switch (game_mode) {
     case 0x8009:
         start_optmenu(&title_options, player);
         break;
     case 0x4010:
-        if (sLastWorldLevel == TowerWave) {
+        if (game_wave == TowerWave) {
             start_optmenu(&tower_menu, player);
         } else {
             start_optmenu(&game_menu, player);
@@ -1105,7 +1105,7 @@ s32 OptionsStart(s32 player) {
                 i++;
             }
         }
-        AudioSelectReset();
+        AudioStopAll();
         break;
     }
     if (optmenu_active != 0) {
@@ -1299,7 +1299,7 @@ s32 do_optmenu(OPTMENU *obj, s32 navigate) {
             vb_elapsed_menu = 0;
         }
     } else {
-        vb_elapsed_menu = gClockStepTicks;
+        vb_elapsed_menu = vb_elapsed_ctl;
     }
     obj->time += vb_elapsed_menu;
     if (obj->player >= 0) {
@@ -1320,7 +1320,7 @@ s32 do_optmenu(OPTMENU *obj, s32 navigate) {
     if (obj->sel >= obj->num_items) {
         obj->sel = 0;
     }
-    if (obj->player >= 0 && !(active_player_mask & (1 << obj->player))) {
+    if (obj->player >= 0 && !(active_players & (1 << obj->player))) {
         optmenu_abortall = 1;
     } else if (obj->state == 2) {
         if (held & 0x40000) {
