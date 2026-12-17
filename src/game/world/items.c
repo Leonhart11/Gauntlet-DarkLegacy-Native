@@ -69,9 +69,9 @@ void OpenChest(Item *, s32 *);
 int WeaponCheckItemCollision(Item *, int);
 f32 ItemCollSub(Item *, f32*, f32*, f32*, f32, f32);
 f32 ItemObjectCol(Item *, f32 *, f32 *, f32 *, f32 *, f32);
-void ProcessEnemyItem(Item *, Vec3f *, Vec3f *);
+void ProcessEnemyItem(Item *, f32 *, f32 *);
 Item *find_closest_item(f32 *, f32, s32, f32 *, f32 *);
-s32 generate_now(Item *, Vec3f *, s32, s32);
+s32 generate_now(Item *, f32 *, s32, s32);
 void generate_single(Item *, s32, s32);
 void* memset(void*, s32, u32);
 void place_logic12(gendata *, s32);
@@ -2220,7 +2220,7 @@ f32 (DistanceToClosestPlayer)(f32 *pos) {
     return min_dist;
 }
 
-s32 (generate_now)(Item *item, Vec3f *ipos, s32 max, s32 onscreen) {
+s32 (generate_now)(Item *item, f32 *ipos, s32 max, s32 onscreen) {
     gendata *p = &item->data.gen;
 
     if ((paused | cam_wait) != 0) {
@@ -2239,7 +2239,7 @@ s32 (generate_now)(Item *item, Vec3f *ipos, s32 max, s32 onscreen) {
     if (game_mode == 0x400C) {
         return 0;
     }
-    if (DistanceToClosestPlayer(&ipos->x) > 1000.0) {
+    if (DistanceToClosestPlayer(ipos) > 1000.0) {
         return 0;
     }
     return 1;
@@ -2410,6 +2410,12 @@ static inline void GetItemPos(Item *item, f32 *pos) {
     pos[0] = item->objgrp.coll_pos[0];
     pos[1] = item->objgrp.coll_pos[1];
     pos[2] = item->objgrp.coll_pos[2];
+}
+
+static inline void GetItemDir(Item *item, f32 *dir) {
+    dir[0] = item->objgrp.worldmat[2][0];
+    dir[1] = item->objgrp.worldmat[2][1];
+    dir[2] = item->objgrp.worldmat[2][2];
 }
 
 Item *(find_closest_item)(f32 *pos, f32 rad, s32 type, f32 *mindist, f32 *mindist2) {
@@ -2812,11 +2818,11 @@ void ProcessItems(void) {
     s32 n;
     s32 tt;
     f32 fw;
-    s32 unusedD0[4];
-    Vec3f pos;
-    s32 unusedC0;
-    Vec3f dir;
-    s32 unused8C[9];
+    f32 dpos[3];
+    f32 ipos[4];
+    f32 idir[4];
+    f32 camdelta[3];
+    s32 unused8C[6];
 
     if (game_mode == 0x8008) {
         mode = 0;
@@ -2851,11 +2857,10 @@ void ProcessItems(void) {
         }
         vis = MBWorldSphereVisible(o->objgrp.attn_pos, o->visrad);
         if (vis != 0 && StdCam != NULL && (u32)(newcam_mode - 1) <= 1) {
-            f32 dx = StdCam->attn.x - o->objgrp.attn_pos[0];
-            f32 dy = StdCam->attn.y - o->objgrp.attn_pos[1];
-            f32 dz = StdCam->attn.z - o->objgrp.attn_pos[2];
-
-            if (dx * dx + dy * dy + dz * dz > debugcam_item_dist_sq) {
+            camdelta[0] = StdCam->attn.x - o->objgrp.attn_pos[0];
+            camdelta[1] = StdCam->attn.y - o->objgrp.attn_pos[1];
+            camdelta[2] = StdCam->attn.z - o->objgrp.attn_pos[2];
+            if (camdelta[0] * camdelta[0] + camdelta[1] * camdelta[1] + camdelta[2] * camdelta[2] > debugcam_item_dist_sq) {
                 vis = 0;
             }
         }
@@ -3070,22 +3075,18 @@ void ProcessItems(void) {
             if (s->numenemies >= cnt) {
                 break;
             }
-            pos.x = o->objgrp.coll_pos[0];
-            pos.y = o->objgrp.coll_pos[1];
-            pos.z = o->objgrp.coll_pos[2];
-            if (!generate_now(o, &pos, cnt, f)) {
+            GetItemPos(o, ipos);
+            if (!generate_now(o, ipos, cnt, f)) {
                 break;
             }
             ic = o->info->info.radius;
-            dir.x = o->objgrp.worldmat[2][0];
-            dir.y = o->objgrp.worldmat[2][1];
-            dir.z = o->objgrp.worldmat[2][2];
+            GetItemDir(o, idir);
             if (s->ai == 12 && s->num_generated >= 3) {
                 s->num_generated -= 3;
                 s->flags = 0;
             }
             imp = f ? 0 : -1;
-            idx = generate_enemy((f32 *)&pos, s->etype, s->strength, (f32 *)&dir, s->ai, o, imp, ic);
+            idx = generate_enemy(ipos, s->etype, s->strength, idir, s->ai, o, imp, ic);
             if (idx < 0) {
                 break;
             }
@@ -3121,11 +3122,10 @@ void ProcessItems(void) {
                 ((atree *)o->atree)->animinfo.animseq = 0;
                 o->activetime = 30;
             } else if (o->paction == 0 && o->action == 1 && o->info->info.subtype == 4) {
-                f32 dx = Cam[0].attn[0] - o->objgrp.worldmat[3][0];
-                f32 dy = Cam[0].attn[1] - o->objgrp.worldmat[3][1];
-                f32 dz = Cam[0].attn[2] - o->objgrp.worldmat[3][2];
-
-                if (sqrtf(dx * dx + dy * dy + dz * dz) < 40.0) {
+                dpos[0] = Cam[0].attn[0] - o->objgrp.worldmat[3][0];
+                dpos[1] = Cam[0].attn[1] - o->objgrp.worldmat[3][1];
+                dpos[2] = Cam[0].attn[2] - o->objgrp.worldmat[3][2];
+                if (sqrtf(dpos[0] * dpos[0] + dpos[1] * dpos[1] + dpos[2] * dpos[2]) < 40.0) {
                     AudioTentacle(o->objgrp.worldmat[3]);
                 }
             }
@@ -3183,11 +3183,9 @@ void ProcessItems(void) {
                 if (sub == 0x2C) {
                     f32 amt = 50.0 * level_data->trap_damage;
 
-                    pos.x = o->objgrp.coll_pos[0];
-                    pos.y = o->objgrp.coll_pos[1];
-                    pos.z = o->objgrp.coll_pos[2];
+                    GetItemPos(o, ipos);
                     StartExplosion((u8 *)o->objgrp.worldmat, 0x1D, amt);
-                    AudioBarrelExplode((f32 *)&pos);
+                    AudioBarrelExplode(ipos);
                     RemoveItemGeo(o);
                     NewHelp(0x89, -1, 0);
                 } else if (o->data.container.contents == NULL && sub != 0x2B && sub != 0x2F) {
@@ -3208,7 +3206,7 @@ void ProcessItems(void) {
         }
 
         case 4:
-            ProcessEnemyItem(o, &pos, &dir);
+            ProcessEnemyItem(o, ipos, idir);
             break;
 
         case 5: {
@@ -3760,7 +3758,7 @@ static inline void freeItem(Item *p) {
     }
 }
 
-void (ProcessEnemyItem)(Item *item, Vec3f *ipos, Vec3f *idir) {
+void (ProcessEnemyItem)(Item *item, f32 *ipos, f32 *idir) {
     enemydata *sub = &item->data.enemy;
     s32 type;
     f32 delta[4];
@@ -3810,12 +3808,8 @@ void (ProcessEnemyItem)(Item *item, Vec3f *ipos, Vec3f *idir) {
         }
     }
     obj = NULL;
-    ipos->x = item->objgrp.coll_pos[0];
-    ipos->y = item->objgrp.coll_pos[1];
-    ipos->z = item->objgrp.coll_pos[2];
-    idir->x = item->objgrp.worldmat[2][0];
-    idir->y = item->objgrp.worldmat[2][1];
-    idir->z = item->objgrp.worldmat[2][2];
+    GetItemPos(item, ipos);
+    GetItemDir(item, idir);
     switch (type) {
     case 0x1D:
         obj = CritterNewInst(3, 0, item->objgrp.worldmat);
@@ -3837,9 +3831,9 @@ void (ProcessEnemyItem)(Item *item, Vec3f *ipos, Vec3f *idir) {
         }
         return;
     }
-    idx = generate_enemy((f32 *)ipos, type, sub->strength, (f32 *)idir, sub->ai, NULL, 1, 1.0f);
+    idx = generate_enemy(ipos, type, sub->strength, idir, sub->ai, NULL, 1, 1.0f);
     if (idx >= 0) {
-        initEnt(idx, (f32 *)idir, sub, mat1);
+        initEnt(idx, idir, sub, mat1);
     } else if (idx > -0x63) {
         if (sub->strength >= 4 || Options.gen_active > 1) {
             if (idx == -5) {

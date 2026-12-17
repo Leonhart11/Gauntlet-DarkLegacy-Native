@@ -404,8 +404,8 @@ u32 WorldCollide(f32 rad, void* pstartp, void* pendp, f32* col,
     s32 z;
     WObj* obj;
     u32 oflags;
-    u8 _pad[28];
-    f32 tdir[3];
+    u8 _pad[24];
+    f32 tdir[4];
     f32 tmat[16];
     WorldCollisionResult* wcEnd;
 
