@@ -667,9 +667,9 @@ s32 show_gold(s32 pidx) {
             cur = target;
         }
         f = (f32)cur / 256.0;
-        mbBlitCalcY((MBBlit *)obj, PILE_BOTY - cur);
-        mbBlitProject((MBBlit *)obj, 0, cur);
-        mbBlitSetupVerts((MBBlit *)obj, 0.0f, 1.0f, 0.0f, f);
+        MBBlitSetY((MBBlit *)obj, PILE_BOTY - cur);
+        MBBlitSetSize((MBBlit *)obj, 0, cur);
+        MBBlitSetCrop((MBBlit *)obj, 0.0f, 1.0f, 0.0f, f);
         pile_cury[pidx][i] = cur;
     }
     return ret;
@@ -734,9 +734,9 @@ s32 show_piles(s32 player) {
                 cur = max;
             }
             scale = (f32)cur / 256.0;
-            mbBlitCalcY((MBBlit *)obj, PILE_BOTY - cur);
-            mbBlitProject((MBBlit *)obj, 0, cur);
-            mbBlitSetupVerts((MBBlit *)obj, 0.0f, 1.0f, 0.0f, scale);
+            MBBlitSetY((MBBlit *)obj, PILE_BOTY - cur);
+            MBBlitSetSize((MBBlit *)obj, 0, cur);
+            MBBlitSetCrop((MBBlit *)obj, 0.0f, 1.0f, 0.0f, scale);
             *pCur = cur;
         }
         n = t->label_y[*pIdx];
@@ -932,27 +932,27 @@ void shop_setup(void)
     {
       s32 cls = gPlayers[i].class_id;
       sprintf(buf, "S1_PLYR%d", i + 1);
-      shop_top_blits[i][0] = (s32)mbNewBlitSized(buf, shop_lx[i], 0, 0x80, -1);
+      shop_top_blits[i][0] = (s32)MBOX_NewBlitSized(buf, shop_lx[i], 0, 0x80, -1);
       sprintf(buf, "S2_PLYR%d", i + 1);
-      shop_top_blits[i][1] = (s32)mbNewBlitSized(buf, shop_lx[i], 0x100, 0x80, -1);
+      shop_top_blits[i][1] = (s32)MBOX_NewBlitSized(buf, shop_lx[i], 0x100, 0x80, -1);
       sprintf(buf, "S1_BORDER");
-      shop_top_blits[i][2] = (s32)mbNewBlitSized(buf, shop_lx[i], 0, 0x80, -1);
+      shop_top_blits[i][2] = (s32)MBOX_NewBlitSized(buf, shop_lx[i], 0, 0x80, -1);
       sprintf(buf, "S2_BORDER");
-      shop_top_blits[i][3] = (s32)mbNewBlitSized(buf, shop_lx[i], 0x100, 0x80, -1);
+      shop_top_blits[i][3] = (s32)MBOX_NewBlitSized(buf, shop_lx[i], 0x100, 0x80, -1);
       sprintf(buf, "SHOP_TOP_%s", pcol[cls]);
       shop_top_blits[i][4] = (s32)MBNewBlit(buf, shop_lx[i] + 0x20, 0);
       if (gPlayers[i].state == 0)
       {
         MBBlitSetHide((MBBlit *)shop_top_blits[i][4], 1);
       }
-      mbBlitCvtCoord((MBBlit *)shop_top_blits[i][0], 64000.0f);
-      mbBlitCvtCoord((MBBlit *)shop_top_blits[i][1], 64000.0f);
-      mbBlitCvtCoord((MBBlit *)shop_top_blits[i][2], 63900.0f);
-      mbBlitCvtCoord((MBBlit *)shop_top_blits[i][3], 63900.0f);
-      mbBlitCvtCoord((MBBlit *)shop_top_blits[i][4], 63800.0f);
-      mbBlitUpdateEntry((MBBlit *)shop_top_blits[i][2], -1, 0x4000);
+      MBBlitSetZ((MBBlit *)shop_top_blits[i][0], 64000.0f);
+      MBBlitSetZ((MBBlit *)shop_top_blits[i][1], 64000.0f);
+      MBBlitSetZ((MBBlit *)shop_top_blits[i][2], 63900.0f);
+      MBBlitSetZ((MBBlit *)shop_top_blits[i][3], 63900.0f);
+      MBBlitSetZ((MBBlit *)shop_top_blits[i][4], 63800.0f);
+      MBBlitSetFlags((MBBlit *)shop_top_blits[i][2], -1, 0x4000);
       MBBlitSetColor4((MBBlit *)shop_top_blits[i][2], 0x80808080, 0x80808080, 0x80808080, 0x80808080);
-      mbBlitUpdateEntry((MBBlit *)shop_top_blits[i][3], -1, 0x4000);
+      MBBlitSetFlags((MBBlit *)shop_top_blits[i][3], -1, 0x4000);
       MBBlitSetColor4((MBBlit *)shop_top_blits[i][3], 0x80808080, 0x80808080, 0x80808080, 0x80808080);
     }
   }
@@ -980,8 +980,8 @@ void shop_setup(void)
         ShopItem *item;
         for (k = 0, part = shop_parts; k < 6; k++, part++)
         {
-          shop_player_blits[i][k] = (s32)mbNewBlitSized(part->blit, shop_lx[i], part->yoff, -1, -1);
-          mbBlitCalcWidth((MBBlit *)shop_player_blits[i][k], part->xoff + shop_lx[i], part->yoff, part->zoff + 0xFA00);
+          shop_player_blits[i][k] = (s32)MBOX_NewBlitSized(part->blit, shop_lx[i], part->yoff, -1, -1);
+          MBBlitSetPos((MBBlit *)shop_player_blits[i][k], part->xoff + shop_lx[i], part->yoff, part->zoff + 0xFA00);
           MBBlitSetHide((MBBlit *)shop_player_blits[i][k], 1);
         }
 
@@ -1516,7 +1516,7 @@ s32 write_shop_menu(s32 player, s32 speed) {
             color = 0;
         }
         selected = is_selected_item(i, p);
-        mbBlitCalcRect((MBBlit *)obj, 0, &y, 0);
+        MBBlitGetPos((MBBlit *)obj, 0, &y, 0);
         if (y - target < -1 || y - target > 1) {
             if (speed < 0) {
                 y = target;
@@ -1536,7 +1536,7 @@ s32 write_shop_menu(s32 player, s32 speed) {
                     moved = 1;
                 }
             }
-            mbBlitCalcY((MBBlit *)obj, y);
+            MBBlitSetY((MBBlit *)obj, y);
         }
 
         if (y < shop_topy - shop_dim_dy) {

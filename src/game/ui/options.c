@@ -474,7 +474,7 @@ static inline s32 ClampInt(s32 v, s32 lo, s32 hi) {
 
 static inline void LoadSprite(CTLBLIT *s) {
     s->win = MBNewBlit(s->name, s->x, s->y);
-    mbBlitProject(s->win, s->w, s->h);
+    MBBlitSetSize(s->win, s->w, s->h);
 }
 
 s32 DoOptions(void) {
@@ -1123,7 +1123,7 @@ s32 OptionsStart(s32 player) {
 static inline void DrawSprite(s32 tex, s32 x, s32 y, s32 w, s32 h, f32 scale) {
     void *p = MBNewTempBlit(tex, x, y, w, h);
     if (p != NULL) {
-        mbBlitCvtCoord(p, scale);
+        MBBlitSetZ(p, scale);
     }
 }
 
@@ -1172,8 +1172,8 @@ void do_controlsmenu(OPTMENU *menu, s32 player) {
         font = control_style;
         for (i = 0; i < 3; i++) {
             s = &((CTLBLIT *)(d + 0x1DD8))[i];
-            mbBlitCalcWidth(s->win, s->x, s->y, -1.0f);
-            mbBlitProject(s->win, s->w, s->h);
+            MBBlitSetPos(s->win, s->x, s->y, -1.0f);
+            MBBlitSetSize(s->win, s->w, s->h);
         }
         SetDrawStringScale(OPTCTL_SCALE);
         gLineSpacing = OPTCTL_DY;
@@ -1261,13 +1261,13 @@ void position_audioslider(VolumeBar *bar, s32 x, s32 y, s32 width, s32 unused, s
     MBBlitSetHide(bar->win[1], 0);
     MBBlitSetHide(bar->win[2], 0);
     MBBlitSetHide(bar->win[3], 0);
-    mbBlitCalcWidth(bar->win[0], x + slider_dxl, y, -1.0f);
-    mbBlitCalcWidth(bar->win[4], x + width + slider_dxr, y, -1.0f);
-    mbBlitCalcWidth(bar->win[1], x, y + 0xB, -1.0f);
-    mbBlitProject(bar->win[1], width, 0x20);
-    mbBlitCalcWidth(bar->win[2], x, y + 0xF, -1.0f);
-    mbBlitProject(bar->win[2], fillWidth, 0x20);
-    mbBlitCalcWidth(bar->win[3], x + fillWidth - 0x14, y + 2, -1.0f);
+    MBBlitSetPos(bar->win[0], x + slider_dxl, y, -1.0f);
+    MBBlitSetPos(bar->win[4], x + width + slider_dxr, y, -1.0f);
+    MBBlitSetPos(bar->win[1], x, y + 0xB, -1.0f);
+    MBBlitSetSize(bar->win[1], width, 0x20);
+    MBBlitSetPos(bar->win[2], x, y + 0xF, -1.0f);
+    MBBlitSetSize(bar->win[2], fillWidth, 0x20);
+    MBBlitSetPos(bar->win[3], x + fillWidth - 0x14, y + 2, -1.0f);
     alpha = fade * 100;
     MBBlitSetAlpha(bar->win[0], alpha);
     MBBlitSetAlpha(bar->win[4], alpha);
@@ -1701,7 +1701,7 @@ void show_optmenu(OPTMENU *menu) {
         AnimateATree((atree *)&menu->anim, 0, 0);
     }
     if (menu->burn_blit != NULL) {
-        mbInitBlitEntry(menu->burn_blit, (u32)menu->burn_frames, (menu->time >> 3) % 5);
+        MBBlitSetTex(menu->burn_blit, (u32)menu->burn_frames, (menu->time >> 3) % 5);
     }
     if ((menu->flags & 0xF) && menu->finish_timer == 0) {
         s32 step;
@@ -1998,15 +1998,15 @@ void start_optmenu_nostack(OPTMENU *obj, s32 id) {
         if (obj->by < 0) {
             obj->by = 0xC0 - obj->bh / 2;
         }
-        obj->title_blit = mbNewBlitSized(obj->blit_name, obj->bx, obj->by, obj->bw, obj->bh);
-        mbBlitCvtCoord(obj->title_blit, OPTMENU_SCROLLZ);
+        obj->title_blit = MBOX_NewBlitSized(obj->blit_name, obj->bx, obj->by, obj->bw, obj->bh);
+        MBBlitSetZ(obj->title_blit, OPTMENU_SCROLLZ);
     } else {
         obj->title_blit = 0;
     }
     if (obj->burn_name != 0) {
-        obj->burn_blit = mbNewBlitSized(obj->burn_name, obj->ux, obj->uy, obj->uw, obj->uh);
+        obj->burn_blit = MBOX_NewBlitSized(obj->burn_name, obj->ux, obj->uy, obj->uw, obj->uh);
         obj->burn_frames = MBBlitGetTex(obj->burn_blit);
-        mbBlitCvtCoord(obj->title_blit, OPTMENU_SCROLLZ - 1.0);
+        MBBlitSetZ(obj->title_blit, OPTMENU_SCROLLZ - 1.0);
     } else {
         obj->burn_blit = 0;
     }

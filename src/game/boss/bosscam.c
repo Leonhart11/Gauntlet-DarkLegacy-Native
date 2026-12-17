@@ -177,10 +177,10 @@ s32 TriggerCamUpdate(void) {
     gCameras[0].mat[3][2] = fz;
     h = (s32)MBNewTempBlit(gWhiteTex, 0, 0, 0x200, BORDER_HT);
     MBBlitSetColor((MBBlit *)h, 0);
-    mbBlitCvtCoord((MBBlit *)h, 0.5f);
+    MBBlitSetZ((MBBlit *)h, 0.5f);
     h = (s32)MBNewTempBlit(gWhiteTex, 0, 0x130, 0x200, 0x50);
     MBBlitSetColor((MBBlit *)h, 0);
-    mbBlitCvtCoord((MBBlit *)h, 0.5f);
+    MBBlitSetZ((MBBlit *)h, 0.5f);
     if (time_stop_active != 0) {
         for (i = 0; i < 4; i++) {
             MBBlitSetHide((MBBlit *)SandglassBlit[i], 1);

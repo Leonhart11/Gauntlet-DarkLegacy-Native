@@ -800,7 +800,7 @@ s32 do_mapscreen(s32 noMap) {
                 sprintf(tempbuf, "dash_%s_%d", gCurLevel->name, i + 1);
                 tex = MBOX_FindTexture_Sub(tempbuf, 0, mapmodel, mapmodel, 1);
                 map_dash_blit[i] = MBCreateBlit(0, tex, pos->x, pos->y, -1, -1);
-                mbBlitCvtCoord(map_dash_blit[i], 64060.0f);
+                MBBlitSetZ(map_dash_blit[i], 64060.0f);
                 AudioMapDot();
             }
         }
@@ -870,15 +870,15 @@ s32 init_mapscreen(s32 loadTime, s32 noMap) {
         for (i = 0; i < 4; i++) {
             sprintf(tempbuf, "map_%s_%02d", gCurLevel->name, i);
             mapblit[i] = MBNewBlit(tempbuf, screen_quad_pos[i].x, screen_quad_pos[i].y);
-            mbBlitCvtCoord(mapblit[i], 64100.0f);
+            MBBlitSetZ(mapblit[i], 64100.0f);
             sprintf(tempbuf, "ldmap_%s_%02d", gCurLevel->name, i);
             mapblit2[i] = MBNewBlit(tempbuf, screen_quad_pos[i].x, screen_quad_pos[i].y);
-            mbBlitCvtCoord(mapblit2[i], 63950.0f);
+            MBBlitSetZ(mapblit2[i], 63950.0f);
             MBBlitSetAlpha(mapblit2[i], 0xFF);
         }
     } else {
         mapblit[0] = MBCreateBlit(0, MBOX_FindTexture("TRANSITION_SCREEN", 0), 0, 0, 0x200, 0x140);
-        mbBlitCvtCoord(mapblit[0], 64100.0f);
+        MBBlitSetZ(mapblit[0], 64100.0f);
         mapblit[3] = 0;
         mapblit[2] = 0;
         mapblit[1] = 0;
@@ -903,7 +903,7 @@ s32 init_mapscreen(s32 loadTime, s32 noMap) {
             MBBlitSetHide(map_glow_blit, 1);
         }
         MBBlitSetAlpha(map_glow_blit, 0xFF);
-        mbBlitCvtCoord(map_glow_blit, 64080.0f);
+        MBBlitSetZ(map_glow_blit, 64080.0f);
     }
     for (i = 0; i < 8; i++) {
         map_dash_blit[i] = 0;

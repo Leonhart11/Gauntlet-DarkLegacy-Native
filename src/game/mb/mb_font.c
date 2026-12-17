@@ -113,7 +113,7 @@ s32 MBFontStringWidth(const char* str) {
                     break;
                 }
             }
-            mbBlitCalcX((MBBlit *)&font->cells[c], &width, 0);
+            MBBlitGetSize((MBBlit *)&font->cells[c], &width, 0);
             width = (f32)width * font_xscale;
             if (width == 0 && c == ' ') {
                 width = font_xscale * (f32)mbfont_space[current_font_index];
@@ -320,16 +320,16 @@ void MBRenderText(void)
                         goto next_char;
                     }
                     y -= 2;
-                    mbInitBlitEntry((MBBlit *)ent, hb, 0);
-                    mbBlitProject((MBBlit *)ent, glyph, glyph);
-                    mbBlitSetupVerts((MBBlit *)ent, 0.0f, 1.0f, 0.0f, 1.0f);
+                    MBBlitSetTex((MBBlit *)ent, hb, 0);
+                    MBBlitSetSize((MBBlit *)ent, glyph, glyph);
+                    MBBlitSetCrop((MBBlit *)ent, 0.0f, 1.0f, 0.0f, 1.0f);
                     ent->color = white;
                     glyph -= 2;
                 } else {
                     if (msg->seq >= 0) {
-                        mbInitBlitEntry((MBBlit *)ent, msg->seq, 0);
+                        MBBlitSetTex((MBBlit *)ent, msg->seq, 0);
                     } else if (extra > 0) {
-                        mbInitBlitEntry((MBBlit *)ent, -1, extra);
+                        MBBlitSetTex((MBBlit *)ent, -1, extra);
                     }
                 }
                 wp = (f32 *)wg->blit_p;
@@ -340,7 +340,7 @@ void MBRenderText(void)
                     (s16)(s32)(0.5 + (f32)y * wp[1]);
                 ent->depth = (s32)(32.0 * msg->z);
                 if (doClip) {
-                    mbBlitCalcClip((MBBlit *)ent, clip[0], clip[1]);
+                    MBBlitScaleSize((MBBlit *)ent, clip[0], clip[1]);
                 }
                 if (msg->flags & 0x4000) {
                     ent->x -= sx;
@@ -548,11 +548,11 @@ s32 MBNewFont(MBFontDef* desc, s32 key, s32 n, s32 perRow) {
     for (i = 0; i < n && (id = cell->code) != 0; i++, cell++) {
         item = (MBBlitCell *)((u8*)set->cells + id * 0x24);
         memcpy(item, base, 0x24);
-        mbInitBlitEntry((MBBlit *)item, -1, i / perRow);
-        mbBlitProject((MBBlit *)item, cell->w, set->height);
+        MBBlitSetTex((MBBlit *)item, -1, i / perRow);
+        MBBlitSetSize((MBBlit *)item, cell->w, set->height);
         item->w = cell->w;
         item->h = set->height;
-        mbBlitSetupVerts((MBBlit *)item, (f32)cell->u * su, su * (f32)(cell->u + cell->w),
+        MBBlitSetCrop((MBBlit *)item, (f32)cell->u * su, su * (f32)(cell->u + cell->w),
                     (f32)cell->v * sv, sv * (f32)(cell->v + set->height));
     }
     MBRemoveBlit(base);

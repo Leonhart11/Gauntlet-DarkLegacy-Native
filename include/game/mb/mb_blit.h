@@ -51,25 +51,25 @@ void *MBNewTempQuad(void);
 /* Always returns NULL, so callers clear their handle: b = MBRemoveBlit(b). */
 MBBlit *MBRemoveBlit(MBBlit *node);
 void MBResetBlits(void);
-void mbBlitCalcClip(MBBlit *blit, f32 sx, f32 sy);
-s32 mbBlitCalcLight(s32 x, s32 y);
-void mbBlitCalcRect(MBBlit *blit, s32 *x, s32 *y, f32 *z);
-void mbBlitCalcWidth(MBBlit *blit, s32 x, s32 y, f32 z);
-void mbBlitCalcX(MBBlit *blit, s32 *w, s32 *h);
-void mbBlitCalcY(MBBlit *blit, s32 y);
-void mbBlitCvtCoord(MBBlit *blit, f32 z);
+void MBBlitScaleSize(MBBlit *blit, f32 sx, f32 sy);
+s32 corner_hilite(s32 x, s32 y);
+void MBBlitGetPos(MBBlit *blit, s32 *x, s32 *y, f32 *z);
+void MBBlitSetPos(MBBlit *blit, s32 x, s32 y, f32 z);
+void MBBlitGetSize(MBBlit *blit, s32 *w, s32 *h);
+void MBBlitSetY(MBBlit *blit, s32 y);
+void MBBlitSetZ(MBBlit *blit, f32 z);
 void mbBlitGetPage(void);
 void MBBlitSetHide(MBBlit *blit, s32 hide);
-void mbBlitProject(MBBlit *blit, s32 w, s32 h);
+void MBBlitSetSize(MBBlit *blit, s32 w, s32 h);
 s32 MBBlitGetHide(MBBlit *blit);
 void mbBlitSetPage(void);
-void mbBlitSetupVerts(MBBlit *blit, f32 u0, f32 u1, f32 v0, f32 v1);
+void MBBlitSetCrop(MBBlit *blit, f32 u0, f32 u1, f32 v0, f32 v1);
 s32 MBBlitGetFlags(MBBlit *blit);
 void pbBlitNewPage(void);
-s32 mbBlitUpdateEntry(MBBlit *blit, s32 mask, s32 bits);
-s32 mbInitBlitEntry(MBBlit *blit, s32 tex, s32 delta);
+s32 MBBlitSetFlags(MBBlit *blit, s32 mask, s32 bits);
+s32 MBBlitSetTex(MBBlit *blit, s32 tex, s32 delta);
 void mbInitControlPads(void);
-MBBlit *mbNewBlitSized(const char *name, s32 x, s32 y, s32 width, s32 height);
+MBBlit *MBOX_NewBlitSized(const char *name, s32 x, s32 y, s32 width, s32 height);
 void pbBlitSetTexture(u32 tex);
 
 #ifdef __cplusplus

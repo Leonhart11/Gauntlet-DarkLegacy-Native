@@ -145,7 +145,7 @@ static inline mbnode *MBNewBlitNode(void) {
     }
     return p;
 }
-static inline void mbBlitCalcWidthCopy(MBBlit *blit, s32 x, s32 y, f32 z) {
+static inline void MBBlitSetPosCopy(MBBlit *blit, s32 x, s32 y, f32 z) {
     PBGLOBAL *g = gWinGlobals;
 
     if (blit->flags & 0x40) {
@@ -165,8 +165,8 @@ static inline void mbBlitCalcWidthCopy(MBBlit *blit, s32 x, s32 y, f32 z) {
         blit->z = __cvt_fp2unsigned(w);
     }
 }
-s32 mbInitBlitEntry(MBBlit *blit, s32 tex, s32 delta) {
-    void mbBlitProject(MBBlit *, s32, s32);
+s32 MBBlitSetTex(MBBlit *blit, s32 tex, s32 delta) {
+    void MBBlitSetSize(MBBlit *, s32, s32);
     s32 old;
     s32 w;
     s32 h;
@@ -198,7 +198,7 @@ s32 mbInitBlitEntry(MBBlit *blit, s32 tex, s32 delta) {
         fy = -1;
     }
     if (fx == -1 || fy == -1) {
-        mbBlitProject(blit, fx, fy);
+        MBBlitSetSize(blit, fx, fy);
     }
     if (old >= 0) {
         info = MBRomTexPtr(old);
@@ -223,7 +223,7 @@ s32 mbInitBlitEntry(MBBlit *blit, s32 tex, s32 delta) {
     }
     return old;
 }
-void mbBlitSetupVerts(MBBlit *blit, f32 u0, f32 u1, f32 v0, f32 v1) {
+void MBBlitSetCrop(MBBlit *blit, f32 u0, f32 u1, f32 v0, f32 v1) {
     MBRomTexture *info;
     s16 t;
     f32 w;
@@ -255,7 +255,7 @@ void mbBlitSetupVerts(MBBlit *blit, f32 u0, f32 u1, f32 v0, f32 v1) {
         blit->t_bot = 16.0 * (v1 * h) + 0.5;
     }
 }
-void mbBlitCalcRect(MBBlit *blit, s32 *x, s32 *y, f32 *z) {
+void MBBlitGetPos(MBBlit *blit, s32 *x, s32 *y, f32 *z) {
     PBGLOBAL *g = gWinGlobals;
     s32 v;
     s32 res;
@@ -288,7 +288,7 @@ void mbBlitCalcRect(MBBlit *blit, s32 *x, s32 *y, f32 *z) {
     }
 }
 
-void mbBlitCalcWidth(MBBlit *blit, s32 x, s32 y, f32 z) {
+void MBBlitSetPos(MBBlit *blit, s32 x, s32 y, f32 z) {
     PBGLOBAL *g = gWinGlobals;
     s32 v;
 
@@ -310,7 +310,7 @@ void mbBlitCalcWidth(MBBlit *blit, s32 x, s32 y, f32 z) {
     }
 }
 
-void mbBlitCvtCoord(MBBlit *blit, f32 z) {
+void MBBlitSetZ(MBBlit *blit, f32 z) {
     if (z >= 0.0) {
         s32 v = 32.0 * z;
         blit->z = __cvt_fp2unsigned(v);
@@ -320,7 +320,7 @@ void mbBlitCvtCoord(MBBlit *blit, f32 z) {
     }
 }
 
-void mbBlitCalcY(MBBlit *blit, s32 y) {
+void MBBlitSetY(MBBlit *blit, s32 y) {
     PBGLOBAL *g = gWinGlobals;
     s32 v;
 
@@ -332,7 +332,7 @@ void mbBlitCalcY(MBBlit *blit, s32 y) {
     blit->y = v;
 }
 
-void mbBlitCalcClip(MBBlit *blit, f32 sx, f32 sy) {
+void MBBlitScaleSize(MBBlit *blit, f32 sx, f32 sy) {
     f32 f;
     u16 v;
     f64 w;
@@ -358,7 +358,7 @@ void mbBlitCalcClip(MBBlit *blit, f32 sx, f32 sy) {
     }
 }
 
-void mbBlitCalcX(MBBlit *blit, s32 *w, s32 *h) {
+void MBBlitGetSize(MBBlit *blit, s32 *w, s32 *h) {
     PBGLOBAL *g = gWinGlobals;
     s32 v;
 
@@ -382,7 +382,7 @@ void mbBlitCalcX(MBBlit *blit, s32 *w, s32 *h) {
     }
 }
 
-void mbBlitProject(MBBlit *blit, s32 w, s32 h) {
+void MBBlitSetSize(MBBlit *blit, s32 w, s32 h) {
     PBGLOBAL *g;
     s32 flags;
     MBRomTexture *info;
@@ -453,7 +453,7 @@ static inline void SwapU16(u16 *a, u16 *b) {
     *a = *b;
     *b = t;
 }
-s32 mbBlitUpdateEntry(MBBlit *blit, s32 mask, s32 bits) {
+s32 MBBlitSetFlags(MBBlit *blit, s32 mask, s32 bits) {
     s32 diff;
     s32 old;
     s32 sx;
@@ -470,11 +470,11 @@ s32 mbBlitUpdateEntry(MBBlit *blit, s32 mask, s32 bits) {
         return old;
     }
     if (diff & 0x140) {
-        mbBlitCalcRect(blit, &sx, &sy, NULL);
-        mbBlitCalcX(blit, &w, &h);
+        MBBlitGetPos(blit, &sx, &sy, NULL);
+        MBBlitGetSize(blit, &w, &h);
         blit->flags = mask;
-        mbBlitCalcWidthCopy(blit, sx, sy, f);
-        mbBlitProject(blit, w, h);
+        MBBlitSetPosCopy(blit, sx, sy, f);
+        MBBlitSetSize(blit, w, h);
     } else {
         blit->flags = mask;
     }
@@ -504,10 +504,10 @@ MBBlit *MBNewTempBlit(s32 tex, s32 x, s32 y, s32 w, s32 h) {
     p[8] = 0x80808080;
     p[9] = 0x80808080;
     p[10] = 0x80808080;
-    mbInitBlitEntry((MBBlit *)p, tex, 0);
-    mbBlitCalcWidthCopy((MBBlit *)p, x, y, f);
-    mbBlitProject((MBBlit *)p, w, h);
-    mbBlitSetupVerts((MBBlit *)p, 0.0f, 1.0f, 0.0f, 1.0f);
+    MBBlitSetTex((MBBlit *)p, tex, 0);
+    MBBlitSetPosCopy((MBBlit *)p, x, y, f);
+    MBBlitSetSize((MBBlit *)p, w, h);
+    MBBlitSetCrop((MBBlit *)p, 0.0f, 1.0f, 0.0f, 1.0f);
     return (MBBlit *)p;
 }
 
@@ -530,7 +530,7 @@ void *MBNewTempQuad(void) {
 }
 
 
-MBBlit *mbNewBlitSized(const char *name, s32 x, s32 y, s32 width, s32 height) {
+MBBlit *MBOX_NewBlitSized(const char *name, s32 x, s32 y, s32 width, s32 height) {
     return MBCreateBlit(0, MBOX_FindTexture_Err(name, 0, 1), x, y, width, height);
 }
 
@@ -638,10 +638,10 @@ MBBlit *MBCreateBlit(mbnode *node, s32 tex, s32 x, s32 y, s32 w, s32 h) {
         ((MBBlit *)p)->prev = NULL;
     }
     ((MBBlit *)p)->node = node;
-    mbInitBlitEntry((MBBlit *)p, tex, 0);
-    mbBlitCalcWidthCopy((MBBlit *)p, x, y, f);
-    mbBlitProject((MBBlit *)p, w, h);
-    mbBlitSetupVerts((MBBlit *)p, 0.0f, 1.0f, 0.0f, 1.0f);
+    MBBlitSetTex((MBBlit *)p, tex, 0);
+    MBBlitSetPosCopy((MBBlit *)p, x, y, f);
+    MBBlitSetSize((MBBlit *)p, w, h);
+    MBBlitSetCrop((MBBlit *)p, 0.0f, 1.0f, 0.0f, 1.0f);
     return (MBBlit *)p;
 }
 
@@ -829,7 +829,7 @@ volatile PPCWGPipe GXWGFifo : 0xCC008000;
 
 void DrawBlit(MBBlit* b) {
     void pbBlitSetTexture(u32);
-    s32 mbBlitCalcLight(s32, s32);
+    s32 corner_hilite(s32, s32);
     void PSMTXIdentity(void *);
     void GXLoadPosMtxImm(void *, s32);
     void GXSetChanMatColor(s32, void *);
@@ -915,7 +915,7 @@ void DrawBlit(MBBlit* b) {
 
         flags &= 0x4000;
         if (flags != 0) {
-            light = mbBlitCalcLight(
+            light = corner_hilite(
                 lightX = x0i - window->blit_p->screen_left,
                 lightY = window->blit_p->screen_height -
                          (y0i - window->blit_p->screen_top));
@@ -946,7 +946,7 @@ void DrawBlit(MBBlit* b) {
         }
 
         if (flags != 0) {
-            light = mbBlitCalcLight(x1i - window->blit_p->screen_left, lightY);
+            light = corner_hilite(x1i - window->blit_p->screen_left, lightY);
         }
         {
             s32 color;
@@ -974,7 +974,7 @@ void DrawBlit(MBBlit* b) {
         }
 
         if (flags != 0) {
-            light = mbBlitCalcLight(
+            light = corner_hilite(
                 lightX = x0i - window->blit_p->screen_left,
                 lightY = window->blit_p->screen_height -
                          (y1i - window->blit_p->screen_top));
@@ -1005,7 +1005,7 @@ void DrawBlit(MBBlit* b) {
         }
 
         if (flags != 0) {
-            light = mbBlitCalcLight(x1i - window->blit_p->screen_left, lightY);
+            light = corner_hilite(x1i - window->blit_p->screen_left, lightY);
         }
         {
             s32 color;
@@ -1082,7 +1082,7 @@ void DrawBlit(MBBlit* b) {
 }
 
 
-s32 mbBlitCalcLight(s32 x, s32 y) {
+s32 corner_hilite(s32 x, s32 y) {
     f32 s;
     f32 h;
     f32 v;

@@ -466,7 +466,7 @@ int NewHelp(int msg, int player, void *pos) {
         gMsgBoxes[gMsgIndex] = NULL;
     }
     gMsgBoxes[gMsgIndex] = MBNewBlit(sMsgCfg.fonts[font], left, top);
-    mbBlitProject(gMsgBoxes[gMsgIndex], w, h);
+    MBBlitSetSize(gMsgBoxes[gMsgIndex], w, h);
     MBBlitSetAlpha(gMsgBoxes[gMsgIndex], 0x40);
     MBBlitSetHide(gMsgBoxes[gMsgIndex], 0);
     gMessageTextArg = 1;

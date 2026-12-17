@@ -95,8 +95,8 @@ static TimerDesc timerFYB_descs[24] = {
 static inline void QD(s32 x, s32 y, s32 w, s32 h, u32 c)
 {
     void* q = MBNewTempQuad();
-    mbBlitCalcWidth(q, x, y, 1.0f);
-    mbBlitProject(q, w, h);
+    MBBlitSetPos(q, x, y, 1.0f);
+    MBBlitSetSize(q, w, h);
     MBBlitSetColor(q, c);
 }
 

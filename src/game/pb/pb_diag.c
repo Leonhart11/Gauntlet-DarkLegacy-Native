@@ -806,7 +806,7 @@ s32 AnimMenu(void)
   {
     s32 tex = MBOX_FindTexture_Err("AAAWHITE", 0, 1);
     gDiag_D00 = (u32)MBCreateBlit(gDiag_DEC, tex, 0, 0, 0x200, 0x180);
-    mbBlitCvtCoord((MBBlit *)gDiag_D00, -1.0f);
+    MBBlitSetZ((MBBlit *)gDiag_D00, -1.0f);
   }
   if (gDiag_D00 != 0)
   {
@@ -1146,7 +1146,7 @@ s32 TextureMenu(void)
   {
     tex = MBOX_FindTexture_Err("AAAWHITE", 0, 1);
     gDiag_D00 = (u32)MBCreateBlit(gDiag_DEC, tex, 0, 0, 512, 384);
-    mbBlitCvtCoord((MBBlit *)gDiag_D00, -1.0f);
+    MBBlitSetZ((MBBlit *)gDiag_D00, -1.0f);
   }
   if (gDiag_D00 != 0)
   {
@@ -1169,7 +1169,7 @@ s32 TextureMenu(void)
         blit = (u32)MBCreateBlit(gDiag_DE8, 0, ((s16 *) (&gd[i * 4]))[108], ((s16 *) (&gd[i * 4]))[109], tw, th);
         bp = &b[i];
         bp[98] = blit;
-        mbBlitUpdateEntry((MBBlit *)bp[98], -1, 0x01000200);
+        MBBlitSetFlags((MBBlit *)bp[98], -1, 0x01000200);
       }
 
     }
@@ -1184,7 +1184,7 @@ s32 TextureMenu(void)
     if (gDiag_D04 == 0)
     {
       gDiag_D04 = (u32)MBCreateBlit(gDiag_DE8, 0, 256, 64, -2, -2);
-      mbBlitUpdateEntry((MBBlit *)gDiag_D04, -1, 0x01000000);
+      MBBlitSetFlags((MBBlit *)gDiag_D04, -1, 0x01000000);
       gDiag_D8 = 0;
     }
     if (((u32) (&b[0])[98]) != 0)
@@ -1224,14 +1224,14 @@ s32 TextureMenu(void)
       {
         bp = &b[i];
         cp = &b[gDiag_F4];
-        mbInitBlitEntry((MBBlit *)bp[98], ((u16) cp[28]) | (gDiag_F4 << 16), 0);
+        MBBlitSetTex((MBBlit *)bp[98], ((u16) cp[28]) | (gDiag_F4 << 16), 0);
       }
 
     }
     else
       if (gDiag_D04 != 0)
     {
-      mbInitBlitEntry((MBBlit *)gDiag_D04, ((u16) (&b[gDiag_F4])[28]) | (gDiag_F4 << 16), 0);
+      MBBlitSetTex((MBBlit *)gDiag_D04, ((u16) (&b[gDiag_F4])[28]) | (gDiag_F4 << 16), 0);
     }
   }
   for (i = 0; i < gDiag_F0; i++)
@@ -1266,7 +1266,7 @@ s32 TextureMenu(void)
   }
   if (gDiag_D04 != 0)
   {
-    mbBlitCalcRect((MBBlit *)gDiag_D04, &rectX, &rectY, 0);
+    MBBlitGetPos((MBBlit *)gDiag_D04, &rectX, &rectY, 0);
     w = b[1];
     if (w & 3)
     {
@@ -1284,7 +1284,7 @@ s32 TextureMenu(void)
     {
       rectY = rectY - 1;
     }
-    mbBlitCalcWidth((MBBlit *)gDiag_D04, rectX, rectY, -1.0f);
+    MBBlitSetPos((MBBlit *)gDiag_D04, rectX, rectY, -1.0f);
   }
   if (b[0] & 0x01000000)
   {
@@ -1313,7 +1313,7 @@ s32 TextureMenu(void)
   {
     if (gDiag_D04 != 0)
     {
-      mbBlitUpdateEntry((MBBlit *)gDiag_D04, -1, MBBlitGetFlags((MBBlit *)gDiag_D04) ^ 256);
+      MBBlitSetFlags((MBBlit *)gDiag_D04, -1, MBBlitGetFlags((MBBlit *)gDiag_D04) ^ 256);
     }
   }
   if ((*bp) & 0x02000000)
@@ -1425,7 +1425,7 @@ s32 ObjectMenu(void) {
         gDiag_D0C = 0;
         tex = (char *)MBOX_FindTexture_Err("AAAWHITE", 0, 1);
         gDiag_D00 = (u32)MBCreateBlit(gDiag_DEC, (s32)tex, 0, 0, 0x200, 0x180);
-        mbBlitCvtCoord((MBBlit *)gDiag_D00, -1.0f);
+        MBBlitSetZ((MBBlit *)gDiag_D00, -1.0f);
     }
     MBSetBGColor(bg_colors[gDiag_D8].r, bg_colors[gDiag_D8].g,
                 bg_colors[gDiag_D8].b);

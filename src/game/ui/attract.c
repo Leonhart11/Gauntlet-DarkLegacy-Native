@@ -341,12 +341,12 @@ void do_titlescreen(void) {
     aux_sel_active = 1;
     titleglow_frame += gClockStepTicks;
     n = 10;
-    mbInitBlitEntry(titleglow, titleglow_texidx, (titleglow_frame >> 2) % n);
+    MBBlitSetTex(titleglow, titleglow_texidx, (titleglow_frame >> 2) % n);
     if (titleglow_frame < 60) {
         MBBlitSetAlpha(titleglow, 255 - titleglow_frame * 255 / 60);
     }
     for (i = 0; i < 4; i++) {
-        mbBlitCvtCoord(titleblit[i], titleblit_z);
+        MBBlitSetZ(titleblit[i], titleblit_z);
     }
     if (SelectLoadDone() == 0) {
         ok = 0;
@@ -456,7 +456,7 @@ void init_titlescreen(void) {
     for (i = 0; i < 4; i++) {
         sprintf(buf, "%s%02d", "TITLE", i);
         titleblit[i] = MBNewBlit(buf, screen_quad_pos[i].x, screen_quad_pos[i].y);
-        mbBlitCvtCoord(titleblit[i], titleblit_z);
+        MBBlitSetZ(titleblit[i], titleblit_z);
     }
     titleglow_texidx = MBOX_FindTexture("GLOWCROP_00", 0);
     titleglow = MBCreateBlit(0, titleglow_texidx, 0xC0, 0, 0x80, 0x80);

@@ -477,16 +477,16 @@ void init_thermometer(void)
 
     ThermBlit[0] = MBCreateBlit(0, 0, 392, -1, -1, -1);
     *(blits = &ThermBlit[1]) = MBCreateBlit(0, 0, 392, -1, -1, -1);
-    mbBlitCvtCoord(ThermBlit[0], 63912.0f);
-    mbBlitCvtCoord(*blits, 63911.0f);
+    MBBlitSetZ(ThermBlit[0], 63912.0f);
+    MBBlitSetZ(*blits, 63911.0f);
     MBBlitSetHide(ThermBlit[0], enabled);
     MBBlitSetHide(*blits, enabled);
     texture = MBOX_FindTexture_Err("THERMBASE", 0, 1);
-    mbInitBlitEntry(ThermBlit[0], texture, 0);
-    mbInitBlitEntry(*blits, MBOX_FindTexture_Err("THERMCOL", 0, 1), 0);
-    mbBlitSetupVerts(*blits, -1.0f, -1.0f,
+    MBBlitSetTex(ThermBlit[0], texture, 0);
+    MBBlitSetTex(*blits, MBOX_FindTexture_Err("THERMCOL", 0, 1), 0);
+    MBBlitSetCrop(*blits, -1.0f, -1.0f,
                      0.7890625f, 1.0f);
-    mbBlitProject(*blits, 0, 27);
+    MBBlitSetSize(*blits, 0, 27);
 
     x = gWorldInfo.worldsize[0];
     yCoord = gWorldInfo.worldsize[1];
@@ -527,11 +527,11 @@ void modify_thermometer(f32* a, f32* b)
             AudioRuneIsNear(b);
         }
         d = (f32)(1.0 - d);
-        mbBlitSetupVerts(ThermBlit[1], -1.0f, -1.0f,
+        MBBlitSetCrop(ThermBlit[1], -1.0f, -1.0f,
                          (f32)((101.0 - 73.0 * d) / 128.0),
                          -1.0f);
-        mbBlitProject(ThermBlit[1], 0, Round((f32)(73.0 * d)) + 27);
-        mbBlitCalcY(ThermBlit[1], 102 - Round((f32)(73.0 * d)));
+        MBBlitSetSize(ThermBlit[1], 0, Round((f32)(73.0 * d)) + 27);
+        MBBlitSetY(ThermBlit[1], 102 - Round((f32)(73.0 * d)));
     }
 }
 
@@ -559,10 +559,10 @@ void init_wave_timer(void)
     SandglassBlit[2] = MBCreateBlit(0, 0, 1, 106, -1, -1);
     SandglassBlit[3] = MBCreateBlit(0, 0, 63, 58, -1, -1);
 
-    mbBlitCvtCoord(SandglassBlit[0], 63913.0f);
-    mbBlitCvtCoord(SandglassBlit[1], 63911.0f);
-    mbBlitCvtCoord(SandglassBlit[2], 63911.0f);
-    mbBlitCvtCoord(SandglassBlit[3], 63912.0f);
+    MBBlitSetZ(SandglassBlit[0], 63913.0f);
+    MBBlitSetZ(SandglassBlit[1], 63911.0f);
+    MBBlitSetZ(SandglassBlit[2], 63911.0f);
+    MBBlitSetZ(SandglassBlit[3], 63912.0f);
 
     if ((gControllerButtons & 0x10) == 0) {
         if ((gCurLevel->flags & 4) != 0) {
@@ -579,20 +579,20 @@ void init_wave_timer(void)
     MBBlitSetHide(SandglassBlit[3], 1);
 
     texture = MBOX_FindTexture_Err("TIMER", 0, 1);
-    mbInitBlitEntry(SandglassBlit[0], texture, 0);
-    mbInitBlitEntry(SandglassBlit[1],
+    MBBlitSetTex(SandglassBlit[0], texture, 0);
+    MBBlitSetTex(SandglassBlit[1],
                     MBOX_FindTexture_Err("TIMER_SAND", 0, 1), 0);
-    mbInitBlitEntry(SandglassBlit[2],
+    MBBlitSetTex(SandglassBlit[2],
                     MBOX_FindTexture_Err("TIMER_SAND", 0, 1), 0);
-    mbInitBlitEntry(SandglassBlit[3],
+    MBBlitSetTex(SandglassBlit[3],
                     MBOX_FindTexture_Err("SAND_ANIM", 0, 1), 0);
 
-    mbBlitSetupVerts(SandglassBlit[1], -1.0f, -1.0f,
+    MBBlitSetCrop(SandglassBlit[1], -1.0f, -1.0f,
                      0.1796875f, 0.5f);
-    mbBlitProject(SandglassBlit[1], 0, 41);
-    mbBlitSetupVerts(SandglassBlit[2], -1.0f, -1.0f,
+    MBBlitSetSize(SandglassBlit[1], 0, 41);
+    MBBlitSetCrop(SandglassBlit[2], -1.0f, -1.0f,
                      0.8203125f, 1.0f);
-    mbBlitProject(SandglassBlit[2], 0, 23);
+    MBBlitSetSize(SandglassBlit[2], 0, 23);
 }
 
 /* Resize the two TIMER_SAND halves of the wave-timer sandglass from the
@@ -601,14 +601,14 @@ void modify_sandglass(f32 total, f32 current)
 {
     f32 remaining = total - current;
     f32 progress = remaining / total;
-    mbBlitSetupVerts(SandglassBlit[1], -1.0f, -1.0f,
+    MBBlitSetCrop(SandglassBlit[1], -1.0f, -1.0f,
                      (f32)((41.0 * progress + 23.0) / 128.0), -1.0f);
-    mbBlitProject(SandglassBlit[1], 0, 41 - Round((f32)(39.0 * progress)));
-    mbBlitCalcY(SandglassBlit[1], Round((f32)(39.0 * progress)) + 24);
-    mbBlitSetupVerts(SandglassBlit[2], -1.0f, -1.0f,
+    MBBlitSetSize(SandglassBlit[1], 0, 41 - Round((f32)(39.0 * progress)));
+    MBBlitSetY(SandglassBlit[1], Round((f32)(39.0 * progress)) + 24);
+    MBBlitSetCrop(SandglassBlit[2], -1.0f, -1.0f,
                      (f32)((105.0 - 38.0 * progress) / 128.0), -1.0f);
-    mbBlitProject(SandglassBlit[2], 0, Round((f32)(38.0 * progress)) + 23);
-    mbBlitCalcY(SandglassBlit[2], 106 - Round((f32)(38.0 * progress)));
+    MBBlitSetSize(SandglassBlit[2], 0, Round((f32)(38.0 * progress)) + 23);
+    MBBlitSetY(SandglassBlit[2], 106 - Round((f32)(38.0 * progress)));
 }
 
 
@@ -1442,8 +1442,8 @@ void TransitionBlitShow(s32 fullScreen)
         void* tex = (void *)MBOX_FindTexture("TRANSITION_SCREEN", 0);
         transition_blit = MBCreateBlit(0, (s32)tex, 0, 0, 512, sz);
     }
-    mbBlitProject(transition_blit, 0, sz);
-    mbBlitCvtCoord(transition_blit, coord);
+    MBBlitSetSize(transition_blit, 0, sz);
+    MBBlitSetZ(transition_blit, coord);
     MBBlitSetAlpha(transition_blit, 0);
     MBBlitSetHide(transition_blit, 0);
 }

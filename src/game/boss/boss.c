@@ -280,22 +280,22 @@ void HealthMeterUpdate(s32 i, f32 target) {
         x = (f >= 1.0) ? -1.0f : f * (f32)(0x100 - a) + (f32)a;
         f -= 1.0;
         y = (f <= 0.0) ? 0.0f : f * (f32)(0x100 - b);
-        mbBlitProject(HealthMeterFG[i][0], x, 0);
+        MBBlitSetSize(HealthMeterFG[i][0], x, 0);
         if (x < 0) {
-            mbBlitSetupVerts(HealthMeterFG[i][0], -1.0f, 1.0f, -1.0f, -1.0f);
+            MBBlitSetCrop(HealthMeterFG[i][0], -1.0f, 1.0f, -1.0f, -1.0f);
         } else {
-            mbBlitSetupVerts(HealthMeterFG[i][0], -1.0f, 0.00390625 * (f32)x, -1.0f, -1.0f);
+            MBBlitSetCrop(HealthMeterFG[i][0], -1.0f, 0.00390625 * (f32)x, -1.0f, -1.0f);
         }
-        mbBlitProject(HealthMeterFG[i][1], y, 0);
-        mbBlitSetupVerts(HealthMeterFG[i][1], -1.0f, 0.00390625 * y, -1.0f, -1.0f);
+        MBBlitSetSize(HealthMeterFG[i][1], y, 0);
+        MBBlitSetCrop(HealthMeterFG[i][1], -1.0f, 0.00390625 * y, -1.0f, -1.0f);
     } else {
         if (HealthMeterFG[i][0] == NULL) {
             return;
         }
         f = HealthMeterValue[i] / HealthMeterMaxValue[i];
         x = (f <= 0.0) ? 0.0f : f * (f32)(0x100 - (a + b));
-        mbBlitProject(HealthMeterFG[i][0], x, 0);
-        mbBlitSetupVerts(HealthMeterFG[i][0], -1.0f, 0.00390625 * x, -1.0f, -1.0f);
+        MBBlitSetSize(HealthMeterFG[i][0], x, 0);
+        MBBlitSetCrop(HealthMeterFG[i][0], -1.0f, 0.00390625 * x, -1.0f, -1.0f);
     }
     for (j = 0; j < HealthMeterNPieces[i]; j++) {
         if (HealthMeterBG[i][j] != NULL) {

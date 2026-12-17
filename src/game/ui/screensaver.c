@@ -250,7 +250,7 @@ static inline void DrawPrompt(void *win) {
     s32 y = gDrawTextY;
 
     MBBlitSetHide(win, 0);
-    mbBlitCalcWidth(win, 0xBE, y + 8, -1.0f);
+    MBBlitSetPos(win, 0xBE, y + 8, -1.0f);
     DrawGlowText(gDoneMsgScale, -0x100, y + 8, donemsg);
 }
 
@@ -301,8 +301,8 @@ s32 ControllerMessageBox(s32 mask, s32 msg, s32 page, s32 sound) {
         ty = y + 0x20;
         color = 0x160C03;
         timer = 0xF;
-        mbBlitProject(win, w, h);
-        mbBlitCalcWidth(win, x, y, -1.0f);
+        MBBlitSetSize(win, w, h);
+        MBBlitSetPos(win, x, y, -1.0f);
         for (;;) {
             serve_busy(-5);
             skip = AudioQueUpdate() ? 0 : 1;
@@ -442,27 +442,27 @@ void *StartFireScroll(char *text, s32 index, s32 x, s32 y, s32 w, s32 h, s32 mod
     }
     n = MBOX_FindTexture(sFireScrollNames[index].b, 0);
     gFireScrollMaskBlits[0] = MBCreateBlit(0, n + 1, x, y2, w2, h2);
-    mbBlitCvtCoord(gFireScrollMaskBlits[0], depth0);
-    mbBlitUpdateEntry(gFireScrollMaskBlits[0], -1, 0x10000);
+    MBBlitSetZ(gFireScrollMaskBlits[0], depth0);
+    MBBlitSetFlags(gFireScrollMaskBlits[0], -1, 0x10000);
     if (mode == 1) {
         gFireScrollMaskBlits[1] = MBCreateBlit(0, n + 1, x + w2, y2, w2, h2);
-        mbBlitCvtCoord(gFireScrollMaskBlits[1], depth0);
-        mbBlitUpdateEntry(gFireScrollMaskBlits[1], -1, 0x10020);
+        MBBlitSetZ(gFireScrollMaskBlits[1], depth0);
+        MBBlitSetFlags(gFireScrollMaskBlits[1], -1, 0x10020);
     }
     owner = gDiag_DE8;
     gFireScrollMaskFrame = n + 1;
     if (*text != 0) {
         gFireScrollImageBlit = MBCreateBlit(owner, MBOX_FindTexture(text, 0), x, y, w, h);
-        mbBlitCvtCoord(gFireScrollImageBlit, depth2);
-        mbBlitUpdateEntry(gFireScrollImageBlit, -1, 0x10000);
+        MBBlitSetZ(gFireScrollImageBlit, depth2);
+        MBBlitSetFlags(gFireScrollImageBlit, -1, 0x10000);
     }
     n = MBOX_FindTexture(sFireScrollNames[index].a, 0);
     gFireScrollCircleBlits[0] = MBCreateBlit(owner, n + 1, x, y2, w2, h2);
-    mbBlitCvtCoord(gFireScrollCircleBlits[0], depth1);
+    MBBlitSetZ(gFireScrollCircleBlits[0], depth1);
     if (mode == 1) {
         gFireScrollCircleBlits[1] = MBCreateBlit(owner, n + 1, x + w2, y2, w2, h2);
-        mbBlitCvtCoord(gFireScrollCircleBlits[1], depth1);
-        mbBlitUpdateEntry(gFireScrollCircleBlits[1], -1, 0x20);
+        MBBlitSetZ(gFireScrollCircleBlits[1], depth1);
+        MBBlitSetFlags(gFireScrollCircleBlits[1], -1, 0x20);
     }
     gFireScrollCircleFrame = n + 1;
     gFireScrollTicks = 0;
@@ -531,14 +531,14 @@ s32 ServeFireScroll(void) {
         return 0;
     }
     n = gFireScrollCircleFrame + frame;
-    mbInitBlitEntry(gFireScrollCircleBlits[0], n, 0);
+    MBBlitSetTex(gFireScrollCircleBlits[0], n, 0);
     if (gFireScrollCircleBlits[1] != NULL) {
-        mbInitBlitEntry(gFireScrollCircleBlits[1], n, 0);
+        MBBlitSetTex(gFireScrollCircleBlits[1], n, 0);
     }
     n = gFireScrollMaskFrame + frame;
-    mbInitBlitEntry(gFireScrollMaskBlits[0], n, 0);
+    MBBlitSetTex(gFireScrollMaskBlits[0], n, 0);
     if (gFireScrollMaskBlits[1] != NULL) {
-        mbInitBlitEntry(gFireScrollMaskBlits[1], n, 0);
+        MBBlitSetTex(gFireScrollMaskBlits[1], n, 0);
     }
     if (!(gControllerButtons & 8)) {
         ClearAllPlayerControls(2);
@@ -596,9 +596,9 @@ static void *disp_piece(PanelPiece *piece, s32 xoff, char *suffix) {
     tex = MBOX_FindTexture_Err(buf, 0, 1);
     obj = MBNewBlit(buf, 0, 0);
     info = MBRomTexPtr(tex);
-    mbBlitCalcWidth(obj, piece->x + xoff, piece->y, 3.0f);
+    MBBlitSetPos(obj, piece->x + xoff, piece->y, 3.0f);
     if (info != NULL) {
-        mbBlitProject(obj, info->width, info->height);
+        MBBlitSetSize(obj, info->width, info->height);
         piece->w = info->width;
         piece->h = info->height;
     }
@@ -619,18 +619,18 @@ static void animate_panel_piece(PanelPiece *piece, void *blit, s32 xoff, s32 sta
             t2 = t * t;
             idx = (piece->x + piece->y + (s32)(60.0f * (3.0f * (t2 * t)))) % 60;
             s = 1.0f - t;
-            mbBlitCalcWidth(blit,
+            MBBlitSetPos(blit,
                         (s32)(s * ((f32)gPanelPieceRadius * sCosTable[idx]) + (f32)(piece->x + xoff)),
                         (s32)(s * ((f32)gPanelPieceRadius * sSinTable[idx]) + (f32)piece->y),
                         3.0f);
             s = 1.0f - t2;
-            mbBlitProject(blit, (s32)((f32)piece->w * s + (f32)piece->w),
+            MBBlitSetSize(blit, (s32)((f32)piece->w * s + (f32)piece->w),
                         (s32)((f32)piece->h * s + (f32)piece->h));
             MBBlitSetAlpha(blit, (s32)(255.0f * s));
             break;
         case 1:
-            mbBlitCalcWidth(blit, piece->x + xoff, piece->y, 3.0f);
-            mbBlitProject(blit, piece->w, piece->h);
+            MBBlitSetPos(blit, piece->x + xoff, piece->y, 3.0f);
+            MBBlitSetSize(blit, piece->w, piece->h);
             break;
         case 2:
             x = piece->x;
@@ -645,9 +645,9 @@ static void animate_panel_piece(PanelPiece *piece, void *blit, s32 xoff, s32 sta
             } else {
                 d[1] = -(180 - y);
             }
-            mbBlitCalcWidth(blit, (s32)(10.0f * (d[0] * t) + (f32)(x + xoff)),
+            MBBlitSetPos(blit, (s32)(10.0f * (d[0] * t) + (f32)(x + xoff)),
                         (s32)(10.0f * (d[1] * t) + (f32)y), 3.0f);
-            mbBlitProject(blit, (s32)(5.0f * ((f32)piece->w * t) + (f32)piece->w),
+            MBBlitSetSize(blit, (s32)(5.0f * ((f32)piece->w * t) + (f32)piece->w),
                         (s32)(5.0f * ((f32)piece->h * t) + (f32)piece->h));
             MBBlitSetAlpha(blit, (s32)(255.0f * t));
             break;
@@ -1175,11 +1175,11 @@ void EmergencyMessageBox(char *msg) {
         x = 256 - boxw / 2;
         y = 160 - boxh / 2;
         if (blit != 0) {
-            mbBlitProject(blit, boxw, boxh);
-            mbBlitCalcWidth(blit, x, y, sA);
+            MBBlitSetSize(blit, boxw, boxh);
+            MBBlitSetPos(blit, x, y, sA);
         } else {
-            mbBlitProject(quad, boxw, boxh);
-            mbBlitCalcWidth(quad, x, y, sA);
+            MBBlitSetSize(quad, boxw, boxh);
+            MBBlitSetPos(quad, x, y, sA);
             MBBlitSetColor(quad, -1);
         }
     }
@@ -1194,8 +1194,8 @@ void EmergencyMessageBox(char *msg) {
     {
         void *fade = MBNewTempBlit(gWhiteTex, 0, 0, 640, 480);
 
-        mbBlitProject(fade, 640, 480);
-        mbBlitCalcWidth(fade, 0, 0, sB);
+        MBBlitSetSize(fade, 640, 480);
+        MBBlitSetPos(fade, 0, 0, sB);
         MBBlitSetColor(fade, 0xFF000000);
     }
     MBEndFrame();
@@ -1282,11 +1282,11 @@ void EmergencyDialogBox(char *msg, char **options, s32 count1, s32 count2) {
     y = 160 - (boxH / 2);
 
     if (blit != 0) {
-        mbBlitProject(blit, boxW, boxH);
-        mbBlitCalcWidth(blit, x, y, 1.0f);
+        MBBlitSetSize(blit, boxW, boxH);
+        MBBlitSetPos(blit, x, y, 1.0f);
     } else {
-        mbBlitProject(quad, boxW, boxH);
-        mbBlitCalcWidth(quad, x, y, 1.0f);
+        MBBlitSetSize(quad, boxW, boxH);
+        MBBlitSetPos(quad, x, y, 1.0f);
         MBBlitSetColor(quad, -1);
     }
 

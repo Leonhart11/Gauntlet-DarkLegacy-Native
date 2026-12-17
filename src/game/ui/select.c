@@ -317,9 +317,9 @@ s32 serve_blits(s32 player) {
                 s32 nh = h * scale;
                 BlitPlacement *s = &sel_bg_pos[i];
 
-                mbBlitCalcWidth(obj, s->x - nw / 2 + sel_xpos[player],
+                MBBlitSetPos(obj, s->x - nw / 2 + sel_xpos[player],
                             s->y - nh / 2, s->scale);
-                mbBlitProject(obj, nw, nh);
+                MBBlitSetSize(obj, nw, nh);
             }
             break;
         }
@@ -334,9 +334,9 @@ s32 serve_blits(s32 player) {
             v = t * t;
             x = sel_xpos[player] + (sx = v / 8);
             sx = sel_bg_pos[i].x;
-            mbBlitCalcWidth(obj, sx + x, v + t * 3, sel_bg_pos[i].scale);
+            MBBlitSetPos(obj, sx + x, v + t * 3, sel_bg_pos[i].scale);
             MBBlitSetAlpha(obj, v);
-            mbBlitProject(obj, 0x80, 0x100 - v);
+            MBBlitSetSize(obj, 0x80, 0x100 - v);
             if (v >= 0x100) {
                 sel_bg[player][i].mode = 0;
                 sel_bg[player][i].timer = 0;
@@ -387,9 +387,9 @@ s32 serve_blits(s32 player) {
                 s32 nw = w * scale;
                 s32 nh = h * scale;
 
-                mbBlitCalcWidth(obj, w / 2 + sel_bg_pos[i].x - nw / 2 + sel_xpos[player],
+                MBBlitSetPos(obj, w / 2 + sel_bg_pos[i].x - nw / 2 + sel_xpos[player],
                             h / 2 + sel_bg_pos[i].y - nh / 2, sel_bg_pos[i].scale);
-                mbBlitProject(obj, nw, nh);
+                MBBlitSetSize(obj, nw, nh);
             }
             if (v >= 0x100) {
                 sel_bg[player][i].mode = 0;
@@ -434,10 +434,10 @@ void setup_tex(s32 a, s32 b, s32 flags, s32 hide, const char *fmt, ...) {
     va_end(args);
     r = MBOX_FindTexture_Err(buf, 0, 1);
     e = &sel_bg[a][b];
-    mbInitBlitEntry(e->handle, r, 0);
+    MBBlitSetTex(e->handle, r, 0);
     MBBlitSetHide(e->handle, hide);
-    mbBlitProject(e->handle, -1, -1);
-    mbBlitUpdateEntry(e->handle, -1, flags);
+    MBBlitSetSize(e->handle, -1, -1);
+    MBBlitSetFlags(e->handle, -1, flags);
     MBBlitSetAlpha(e->handle, 0);
     if (flags & 0x4000) {
         MBBlitSetColor4(e->handle, 0x80808080, 0x80808080, 0x80808080, 0x80808080);
@@ -533,7 +533,7 @@ void init_player_select(s32 mode)
         for (j = 0; j < 11; j++) {
             sel_bg[i][j].handle = (void*)MBCreateBlit(0, 0, sel_bg_pos[j].x + sel_xpos[i], sel_bg_pos[j].y, -1, -1);
             MBBlitSetHide(sel_bg[i][j].handle, 1);
-            mbBlitCvtCoord(sel_bg[i][j].handle, sel_bg_pos[j].scale);
+            MBBlitSetZ(sel_bg[i][j].handle, sel_bg_pos[j].scale);
             sel_bg[i][j].mode = 0;
         }
         p->exit_dest = sLastWorldLevel;
@@ -544,8 +544,8 @@ void init_player_select(s32 mode)
             setup_tex(i, 10, 0x4000, 0, "S2_border");
             update_class_spec(i);
         }
-        mbBlitCalcWidth(sel_bg[i][9].handle, sel_bg_pos[9].x + sel_xpos[i], sel_bg_pos[9].y, sel_bg_pos[9].scale);
-        mbBlitCalcWidth(sel_bg[i][10].handle, sel_bg_pos[10].x + sel_xpos[i], sel_bg_pos[10].y, sel_bg_pos[10].scale);
+        MBBlitSetPos(sel_bg[i][9].handle, sel_bg_pos[9].x + sel_xpos[i], sel_bg_pos[9].y, sel_bg_pos[9].scale);
+        MBBlitSetPos(sel_bg[i][10].handle, sel_bg_pos[10].x + sel_xpos[i], sel_bg_pos[10].y, sel_bg_pos[10].scale);
     }
     if (!(gGameOptions.skip & 1)) {
         entini_timer = 0;
@@ -588,7 +588,7 @@ void update_class_spec(s32 player)
     eWeap += boff;
     /* BlitEntry handles 2, 7, 6, 5, 8 of this player. `eX += off` inside the dereference gives the
      * original's lwzu (load with update); indexing sel_bg loads without the update. */
-    mbBlitProject(*(void**)(eWeap += 24), -1, 320);
+    MBBlitSetSize(*(void**)(eWeap += 24), -1, 320);
     eA = blitBase;
     eA += boff;
     MBBlitSetHide(*(void**)(eA += 84), 1);
@@ -1452,7 +1452,7 @@ void init_player_change(s32 player, s32 character) {
     change_player(player, character);
     p->hidden_code = saved;
     setup_tex(player, 2, 0, 0, "S12_WEAP_%s", player_desc_uc[character & 7]);
-    mbBlitProject(sel_bg[player][2].handle, -1, 0x140);
+    MBBlitSetSize(sel_bg[player][2].handle, -1, 0x140);
     flag = HasUnkF0(p);
     if (p->exp == 0) {
         AudioWelcomeBack(player, flag);
@@ -2473,7 +2473,7 @@ s32 do_player_select(void)
                             }
                             setup_tex(pnum, 2, 0, 0, "S12_WEAP_%s",
                                       player_desc_uc[pl->respawn_char & 7]);
-                            mbBlitProject(sel_bg[pnum][2].handle, -1, 320);
+                            MBBlitSetSize(sel_bg[pnum][2].handle, -1, 320);
                             if (pl->respawn_char == 16 ||
                                 (u32)pl->hidden_code != 0) {
                                 wflag = 0;
@@ -2495,7 +2495,7 @@ s32 do_player_select(void)
                             p2->hidden_code = (char *)saved;
                             setup_tex(pnum, 2, 0, 0, "S12_WEAP_%s",
                                       player_desc_uc[picked & 7]);
-                            mbBlitProject(sel_bg[pnum][2].handle,
+                            MBBlitSetSize(sel_bg[pnum][2].handle,
                                           -1, 320);
                             if ((u32)p2->hidden_code != 0) {
                                 wflag = 0;

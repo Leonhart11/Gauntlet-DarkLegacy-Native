@@ -815,8 +815,8 @@ void WritePlayerInfo(s32 player) {
         idx = it_player;
         if (idx >= 0 && (active_player_mask & (1 << idx))) {
             it_blit = MBNewBlit("IT", box_lx[idx] + 0x22, -0x15D);
-            mbBlitProject(it_blit, 0x20, 0x20);
-            mbBlitCvtCoord(it_blit, 64000.0f);
+            MBBlitSetSize(it_blit, 0x20, 0x20);
+            MBBlitSetZ(it_blit, 64000.0f);
         }
     }
 }
@@ -1039,12 +1039,12 @@ void write_health_and_items(s32 player) {
     }
     if (p->state != 2 && p->display_mode != 0 && player_windows_on == 0) {
         if (p->keys > 0) {
-            mbBlitCvtCoord(MBNewTempBlit(key_blit_idx, box_lx[player] + 8, 0x143, -1, -1), 64000.0f);
+            MBBlitSetZ(MBNewTempBlit(key_blit_idx, box_lx[player] + 8, 0x143, -1, -1), 64000.0f);
             sprintf(text, "%d", p->keys);
             DrawTextKeepScale(box_lx[player] + 0x1A, 0x147, 4, color, 0.8f, text);
         }
         if (p->numpotions > 0) {
-            mbBlitCvtCoord(MBNewTempBlit((s32)potion_blit_idx[p->potion_type[p->numpotions - 1]], box_lx[player] + 0x66, 0x143, -1, -1), 64000.0f);
+            MBBlitSetZ(MBNewTempBlit((s32)potion_blit_idx[p->potion_type[p->numpotions - 1]], box_lx[player] + 0x66, 0x143, -1, -1), 64000.0f);
             sprintf(text, "%d", p->numpotions);
             DrawTextKeepScale(box_lx[player] + 0x5C, 0x147, 4, color, 0.8f, text);
         }
@@ -1231,9 +1231,9 @@ void draw_power_meter(s32 idx) {
         if (w < 1) {
             half = 1;
         }
-        mbBlitCalcWidth(getRow(pm_blit, idx)[0], tb_info[0].x + (idx << 7) + width / 2 - half, tb_info[0].y, tb_info[0].z);
-        mbBlitProject(getRow(pm_blit, idx)[0], half * 2, 0);
-        mbBlitCalcWidth(pm_blit[idx][1], tb_info[1].x + (idx << 7), tb_info[1].y, tb_info[1].z);
+        MBBlitSetPos(getRow(pm_blit, idx)[0], tb_info[0].x + (idx << 7) + width / 2 - half, tb_info[0].y, tb_info[0].z);
+        MBBlitSetSize(getRow(pm_blit, idx)[0], half * 2, 0);
+        MBBlitSetPos(pm_blit[idx][1], tb_info[1].x + (idx << 7), tb_info[1].y, tb_info[1].z);
         MBBlitSetColor(getRow(pm_blit, idx)[0], color);
         MBBlitSetColor(pm_blit[idx][1], color2);
         break;
@@ -1245,7 +1245,7 @@ void draw_power_meter(s32 idx) {
         }
         if (frame < 5) {
             MBBlitSetHide(pm_blit[idx][6], 0);
-            mbInitBlitEntry(pm_blit[idx][6], tb_info[6].tex, frame);
+            MBBlitSetTex(pm_blit[idx][6], tb_info[6].tex, frame);
         } else {
             p->power_bar_mode = 0;
         }
@@ -1290,23 +1290,23 @@ void setup_player_display(s32 player) {
     del_player_blits(player);
     idx2 = p->character;
     p->display_mode = type;
-    mbInitBlitEntry((void *)frame_blit[player][0], getStr("S3"), 0);
+    MBBlitSetTex((void *)frame_blit[player][0], getStr("S3"), 0);
     MBBlitSetHide((void *)frame_blit[player][0], 0);
-    mbInitBlitEntry((void *)frame_blit[player][1], getStr("S4"), 0);
+    MBBlitSetTex((void *)frame_blit[player][1], getStr("S4"), 0);
     MBBlitSetHide((void *)frame_blit[player][1], 0);
     if (p->state == 0) {
         MBBlitSetColor((void *)frame_blit[player][1], player_inactive_rgb[idx]);
     } else {
         MBBlitSetColor((void *)frame_blit[player][1], player_rgb[idx]);
     }
-    mbInitBlitEntry((void *)frame_blit[player][2], getStr("S4_FRAME"), 0);
+    MBBlitSetTex((void *)frame_blit[player][2], getStr("S4_FRAME"), 0);
     MBBlitSetHide((void *)frame_blit[player][2], 0);
-    mbInitBlitEntry((void *)frame_blit[player][4], getStr("coin"), 0);
+    MBBlitSetTex((void *)frame_blit[player][4], getStr("coin"), 0);
     MBBlitSetHide((void *)frame_blit[player][4], 0);
-    mbBlitCalcWidth((void *)frame_blit[player][4], x + 6, 0x165, 63990.0f);
-    mbInitBlitEntry((void *)frame_blit[player][5], getStr("heart"), 0);
+    MBBlitSetPos((void *)frame_blit[player][4], x + 6, 0x165, 63990.0f);
+    MBBlitSetTex((void *)frame_blit[player][5], getStr("heart"), 0);
     MBBlitSetHide((void *)frame_blit[player][5], 0);
-    mbBlitCalcWidth((void *)frame_blit[player][5], x + 0x3D, 0x165, 63990.0f);
+    MBBlitSetPos((void *)frame_blit[player][5], x + 0x3D, 0x165, 63990.0f);
     switch (type) {
     case 0:
     case 3:
@@ -1322,9 +1322,9 @@ void setup_player_display(s32 player) {
         MBBlitSetHide((void *)coinBlit, 0);
         MBBlitSetHide((void *)frame_blit[player][5], 0);
         sprintf(buf, "BK_RUNE_STONE_02");
-        mbInitBlitEntry((void *)frame_blit[player][0], (u32)MBOX_FindTexture_Sub(buf, 0, 0, 0, 1), 0);
+        MBBlitSetTex((void *)frame_blit[player][0], (u32)MBOX_FindTexture_Sub(buf, 0, 0, 0, 1), 0);
         sprintf(buf, "S4_%s", player_desc_uc[idx2]);
-        mbInitBlitEntry((void *)frame_blit[player][1], getStr(buf), 0);
+        MBBlitSetTex((void *)frame_blit[player][1], getStr(buf), 0);
         if (!(gGameMode & 0x8000)) {
             for (i = 0; i < 12; i++) {
                 s32 hide = (p->shards & (1 << i)) ? 0 : 1;
@@ -1334,15 +1334,15 @@ void setup_player_display(s32 player) {
         if (active_player_mask & (1 << player)) {
             MBBlitSetHide((void *)rune13_blit[player], 0);
         }
-        mbInitBlitEntry((void *)quest_blit[player], (u32)MBOX_FindTexture_Err("QUEST_ICON", 0, 0), 0);
+        MBBlitSetTex((void *)quest_blit[player], (u32)MBOX_FindTexture_Err("QUEST_ICON", 0, 0), 0);
         break;
     }
     if (gGameMode == 0x400B || gGameMode == 0x4012) {
-        mbBlitUpdateEntry((void *)frame_blit[player][0], -1, 0x4010);
-        mbBlitUpdateEntry((void *)frame_blit[player][2], -1, 0x4010);
+        MBBlitSetFlags((void *)frame_blit[player][0], -1, 0x4010);
+        MBBlitSetFlags((void *)frame_blit[player][2], -1, 0x4010);
     } else {
-        mbBlitUpdateEntry((void *)frame_blit[player][0], -0x4011, 0);
-        mbBlitUpdateEntry((void *)frame_blit[player][2], -0x4011, 0);
+        MBBlitSetFlags((void *)frame_blit[player][0], -0x4011, 0);
+        MBBlitSetFlags((void *)frame_blit[player][2], -0x4011, 0);
     }
 }
 
@@ -4366,19 +4366,19 @@ static void reset_players_sub(s32 i) {
     frame_blit[i][5] = MBCreateBlit(0, 0, box_lx[i], 0x148, 0x14, 0x14);
     for (j = 0; j < 6; j++) {
         MBBlitSetHide((void *)frame_blit[i][j], 1);
-        mbBlitCvtCoord((void *)frame_blit[i][j], 64000.0f);
+        MBBlitSetZ((void *)frame_blit[i][j], 64000.0f);
     }
     for (j = 0; j < 12; j++) {
         sprintf(tbuf, "SM_RUNE_%s_%02d", rune_color[j / 3], j % 3 + 1);
         rune_blit[i][j] = MBCreateBlit(0, (u32)MBOX_FindTexture_Err(tbuf, NULL, 1), box_lx[i] + 0xF + j * 8 + j / 3, 0x132, -1, -1);
         MBBlitSetHide((void *)rune_blit[i][j], 1);
-        mbBlitCvtCoord((void *)rune_blit[i][j], 64000.0f);
+        MBBlitSetZ((void *)rune_blit[i][j], 64000.0f);
     }
     for (j = 0; j < 8; j++) {
         sprintf(tbuf, "SM_KEY_%s", key_color[j]);
         crystal_blit[i][j] = MBCreateBlit(0, (u32)MBOX_FindTexture_Err(tbuf, NULL, 1), box_lx[i] + 0xC + j * 12, 300, -1, -1);
         MBBlitSetHide((void *)crystal_blit[i][j], 1);
-        mbBlitCvtCoord((void *)crystal_blit[i][j], 64000.0f);
+        MBBlitSetZ((void *)crystal_blit[i][j], 64000.0f);
     }
     /* Key icons hang 2 px below the frame top (y 0x140), 3 px apart. The
      * base held in a local is what makes MWCC reassociate the y argument
@@ -4388,14 +4388,14 @@ static void reset_players_sub(s32 i) {
     for (j = 0; j < 4; j++) {
         key_blit[i][j] = MBCreateBlit(0, 0, box_lx[i] + 0x1A, frame_y + 2 + j * 3, -1, -1);
         MBBlitSetHide((void *)key_blit[i][j], 1);
-        mbBlitCvtCoord((void *)key_blit[i][j], 64000.0f);
+        MBBlitSetZ((void *)key_blit[i][j], 64000.0f);
     }
     for (j = 0; j < 7; j++) {
         pm_blit[i][j] = MBNewBlit(tb_info[j].name, i * 0x80 + tb_info[j].x,
                                     tb_info[j].y);
         tb_info[j].tex = MBBlitGetTex(pm_blit[i][j]);
         MBBlitSetHide((void *)pm_blit[i][j], 1);
-        mbBlitCvtCoord((void *)pm_blit[i][j], (f32)tb_info[j].z);
+        MBBlitSetZ((void *)pm_blit[i][j], (f32)tb_info[j].z);
     }
     gPlayers[i].power_bar_mode = 0;
     lx = box_cx[i] - 0x40;
@@ -4411,20 +4411,20 @@ static void reset_players_sub(s32 i) {
     mini_inv[i].depth_z[1] = 0xF9F2;
     mini_inv[i].label_string = NULL;
     rune13_blit[i] = MBCreateBlit(0, 0, box_cx[i] - 0xE, -box_cy, -1, -1);
-    mbInitBlitEntry((void *)rune13_blit[i], (u32)MBOX_FindTexture_Err("BTMBK_LEVL", NULL, 1), 0);
+    MBBlitSetTex((void *)rune13_blit[i], (u32)MBOX_FindTexture_Err("BTMBK_LEVL", NULL, 1), 0);
     MBBlitSetHide((void *)rune13_blit[i], 1);
-    mbBlitCvtCoord((void *)rune13_blit[i], 64000.0f);
+    MBBlitSetZ((void *)rune13_blit[i], 64000.0f);
     if (lbl_803447C0 != 0) {
-        mbBlitUpdateEntry((void *)rune13_blit[i], -1, 0x100);
+        MBBlitSetFlags((void *)rune13_blit[i], -1, 0x100);
     }
     gPlayers[i].is_it = 0;
     hod_blit[i] = MBCreateBlit(0, 0, box_lx[i] + 8, 0x154, 0x10, 0x10);
-    mbInitBlitEntry((void *)hod_blit[i], (u32)MBOX_FindTexture_Err("RUNE13", NULL, 1), 0);
+    MBBlitSetTex((void *)hod_blit[i], (u32)MBOX_FindTexture_Err("RUNE13", NULL, 1), 0);
     MBBlitSetHide((void *)hod_blit[i], 1);
-    mbBlitCvtCoord((void *)hod_blit[i], 64000.0f);
+    MBBlitSetZ((void *)hod_blit[i], 64000.0f);
     quest_blit[i] = MBCreateBlit(0, 0, box_lx[i] + 0x68, 0x152, 0x10, 0x10);
     MBBlitSetHide((void *)quest_blit[i], 1);
-    mbBlitCvtCoord((void *)quest_blit[i], 64000.0f);
+    MBBlitSetZ((void *)quest_blit[i], 64000.0f);
     gPlayers[i].node = NULL;
     gPlayers[i].index = i;
 }
@@ -5567,14 +5567,14 @@ void do_got_it(void) {
         case 4:
             p = gotItBlit1Ptr(e);
             if (*p) {
-                mbBlitCalcRect(*p, NULL, &y, NULL);
+                MBBlitGetPos(*p, NULL, &y, NULL);
                 y += gFrameTicks;
                 t = y;
                 if (t >= 400) {
                     e->state = -1;
                 }
-                mbBlitCalcY(*p, t);
-                mbBlitCalcY(e->blit2, y + 16);
+                MBBlitSetY(*p, t);
+                MBBlitSetY(e->blit2, y + 16);
             }
             break;
         case 3:
@@ -5585,15 +5585,15 @@ void do_got_it(void) {
         case 2:
             p = gotItBlit1Ptr(e);
             if (*p) {
-                mbBlitCalcRect(*p, NULL, &y, NULL);
+                MBBlitGetPos(*p, NULL, &y, NULL);
                 y -= gFrameTicks;
                 if (y <= 0x130) {
                     y = 0x130;
                     e->state++;
                     e->timer = 90;
                 }
-                mbBlitCalcY(*p, y);
-                mbBlitCalcY(e->blit2, y + 16);
+                MBBlitSetY(*p, y);
+                MBBlitSetY(e->blit2, y + 16);
             }
             break;
         case 1:
@@ -5664,13 +5664,13 @@ void do_got_it(void) {
             }
             p = gotItBlit1Ptr(e);
             if (*p) {
-                mbBlitProject((void *)*p, 0x80, 0);
-                mbBlitCalcWidth((void *)*p, x, 0x180, 63980.0f);
+                MBBlitSetSize((void *)*p, 0x80, 0);
+                MBBlitSetPos((void *)*p, x, 0x180, 63980.0f);
             }
             p = gotItBlit2Ptr(e);
             if (*p) {
-                mbBlitProject((void *)*p, 0x80, 0);
-                mbBlitCalcWidth((void *)*p, x, 0x190, 63979.0f);
+                MBBlitSetSize((void *)*p, 0x80, 0);
+                MBBlitSetPos((void *)*p, x, 0x190, 63979.0f);
             }
             e->state++;
             break;
