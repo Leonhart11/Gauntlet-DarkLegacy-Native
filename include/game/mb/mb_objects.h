@@ -10,17 +10,17 @@ extern "C" {
 
 extern f32 ALPHADISTMAX;
 extern f32 ALPHADIST2MAX;
-extern mbnode* gMBPreSceneRoot;
-extern mbnode* gSceneRoot;
-extern mbnode* gMBPostSceneRoot;
-extern mbnode* gMBSortObjNode;
-extern mbnode* gMBDistObjNode;
-extern mbnode* gMBOverlayDistObjNode;
-extern s32 mbNumSortObjects;
-extern s32 mbNumDistObjects;
-extern s32 mbNumPsysObjects;
-extern f32 front_face_sin;
-extern f32 front_face_cos;
+extern mbnode* MBFirstParentNode;
+extern mbnode* MBObjectParentNode;
+extern mbnode* MBPreSortParentNode;
+extern mbnode* MBSortObjParentNode;
+extern mbnode* MBDistObjParentNode;
+extern mbnode* MBLastObjParentNode;
+extern s32 sort_object_count;
+extern s32 dist_object_count;
+extern s32 psys_object_count;
+extern f32 cam_yaw_sin;
+extern f32 cam_yaw_cos;
 extern s32 dbg_sync_sort_objects;
 
 int AddDistObject(void* mtx, mbnode* obj, f32 dist);

@@ -9,14 +9,14 @@ extern "C" {
 
 extern s32 mb_frame_timeout;
 extern u32 mb_init_cpu_time;
-extern s32 mb_cpu_time_idx;
-extern vs32 mb_render_busy;
+extern s32 MB_IndexProfileFrameRate;
+extern vs32 SwapBuf;
 extern s32 firsttime;
 extern s8 firsttime_init;
 extern s32 mb_slow_frame;
 extern u32 LastFrame;
-extern s32 mb_blit_page[6];
-extern u32 mb_cpu_time_hist[128];
+extern s32 MboxGlobal[6];
+extern u32 MB_ProfileFrameRate[128];
 extern f32 mb_invsqrt_table[1001];
 
 void MBEndFrame(void);

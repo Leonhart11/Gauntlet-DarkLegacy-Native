@@ -2,7 +2,7 @@
  * ml_ffsincos.c - Midway fast float sin/cos (Xbox ml_ffsincos.obj).
  *
  * ffsin: polynomial sin over a reduced range with an input-range guard that
- * reports 'sin bad input: %f' via ErrorPrintf; ffcos(x) = ffsin(x + quarter turn).
+ * reports 'sin bad input: %f' via Errorf; ffcos(x) = ffsin(x + quarter turn).
  * (Xbox SIN_POLY is inlined into ffsin on GC.)
  *
  * .text 0x800BC8D8..0x800BCAAC (2 functions), between ml_error.c and ml_fmath.c.
@@ -28,7 +28,7 @@ float ffsin(float x)
     float y;
 
     if (!((x <= 0.0f) || (x >= 0.0f))) {
-        ErrorPrintf("sin bad input: %f", x);
+        Errorf("sin bad input: %f", x);
         return 0.0f;
     }
 

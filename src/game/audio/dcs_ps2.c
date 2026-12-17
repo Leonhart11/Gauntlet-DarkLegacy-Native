@@ -8,9 +8,9 @@
 /*
  * game/audio/dcs_ps2.c: .text 0x8004239C-0x800433EC (27 functions).
  *
- * Client of the DCS sound driver: each aud_* call fills the 32-byte block sIn,
- * calls dcsHandleRequest(cmd, sIn, sOut) and returns from sOut. Command
- * words can also be queued in sCmdQueue with a DcsResp to complete, and are
+ * Client of the DCS sound driver: each aud_* call fills the 32-byte block rpc_tx_arg_buf,
+ * calls IOPHandleAudioRequest(cmd, rpc_tx_arg_buf, rpc_rx_ret_buf) and returns from rpc_rx_ret_buf. Command
+ * words can also be queued in rpc_tx_mbuf with a DcsResp to complete, and are
  * sent as one cmd 0x11 by mput_flush. Also owns the 14 sound-test AX voices.
  * It links where Xbox DCS_PS2.OBJ (the PS2 IOP client, aud_* functions) and
  * DEBUGIO.OBJ do, between DBMODES and DYNGRID. Functions take the DCS_PS2.OBJ
@@ -42,14 +42,18 @@ void* ARGetBaseAddress(void);
 /* Xbox DCS_PS2.OBJ rpc_string, char[0x400] in the PDB: the name buffer
  * aud_stream_set_file/aud_load_bank send (strncpy 0x3FF). */
 static char rpc_string[0x400];
-/* 0x28 bytes after rpc_string that no GC code references; the PDB lists no
- * DCS_PS2 object of this size (GC-only). Name and type unknown. */
-static u8 unk_rpc_after[0x28];
+/* 0x28 bytes after rpc_string that no GC code references: PS2 dcs_ps2.c's
+ * rpcEntryDCS (the SIF RPC client block) sits right after rpc_string and is
+ * 0x28 bytes (PS2 nm). Type not reproduced. */
+static u8 rpcEntryDCS[0x28];
 static DcsResp* _mresp[0x20];
-static s32 sDefer[0x100];
-static s32 sCmdQueue[0x100];
-static s32 sOut[8];
-static s32 sIn[8];
+/* PS2 dcs_ps2.c statics (0x400 each): rpc_tx_mbuf is the aud_mput word queue
+ * mput_flush sends, rpc_rx_mbuf the status/response pairs it gets back;
+ * rpc_tx_arg_buf/rpc_rx_ret_buf the request's argument and result words. */
+static s32 rpc_rx_mbuf[0x100];
+static s32 rpc_tx_mbuf[0x100];
+static s32 rpc_rx_ret_buf[8];
+static s32 rpc_tx_arg_buf[8];
 AXVPB* sVoice[14];
 
 /* .sbss 0x80344670..0x803446A0, allocated in reverse order of definition */
@@ -60,8 +64,12 @@ s32 sFramePend;
 s32 block_reent;
 s32 _mbuf_z;
 s32 _mresp_z;
-DcsResp* sFrameCb;
-DcsResp* sHeldNode;
+/* Xbox/PS2 _resp and _dcsresp: the stream's DcsResp (aud_stream_play's
+ * streamresp) and the bank load's (aud_load_bank's dcsresp); which name goes
+ * with which is by those parameter names. sFramePend is stream_playing's
+ * static `last`. */
+DcsResp* _resp;
+DcsResp* _dcsresp;
 s32 disable_iop;
 s32 sBankLock;
 u8  sSndActive;
@@ -72,7 +80,7 @@ u8  sSndActive;
  * bytes (PDB): the request sender that every aud_* function calls. Inlined on
  * GC (no symbol), where some callers carry an open-coded copy; the
  * want_result parameter is not reproduced. Sends `cmd` with the arguments
- * already in sIn and returns the first result word (a zeroed sOut while
+ * already in rpc_tx_arg_buf and returns the first result word (a zeroed rpc_rx_ret_buf while
  * disable_iop is set). Its result local is the 8-byte stack slot of each caller. */
 static inline s32 audIOP(s32 cmd)
 {
@@ -80,12 +88,12 @@ static inline s32 audIOP(s32 cmd)
 
     aux_update();
     if (disable_iop != 0) {
-        memset(sOut, 0, 0x20);
+        memset(rpc_rx_ret_buf, 0, 0x20);
     } else {
         mput_flush();
-        dcsHandleRequest(cmd, sIn, sOut);
+        IOPHandleAudioRequest(cmd, rpc_tx_arg_buf, rpc_rx_ret_buf);
     }
-    rv = sOut[0];
+    rv = rpc_rx_ret_buf[0];
     return rv;
 }
 
@@ -94,7 +102,7 @@ static inline s32 audIOP(s32 cmd)
  * (inlined source only). */
 static inline void sndQueueWord(s32 w)
 {
-    sCmdQueue[_mbuf_z++] = w;
+    rpc_tx_mbuf[_mbuf_z++] = w;
 }
 
 /* 0x8004239C */
@@ -103,9 +111,9 @@ s32 stream_playing(void)
     s32 pend = sConfig & 1;
 
     if (sFramePend != 0 && pend == 0) {
-        if (sFrameCb != 0 && sFrameCb->complete != 0) {
-            sFrameCb->complete(sFrameCb);
-            sFrameCb = 0;
+        if (_resp != 0 && _resp->complete != 0) {
+            _resp->complete(_resp);
+            _resp = 0;
         }
     }
     sFramePend = pend;
@@ -129,9 +137,9 @@ void set_stream_playing(s32 v)
 /* 0x8004245C  cmd 0x17 */
 s32 aud_stream_put_buffer(u8* a, s32 b)
 {
-    memset(sIn, 0, 0x20);
-    sIn[0] = (s32)a;
-    sIn[1] = b;
+    memset(rpc_tx_arg_buf, 0, 0x20);
+    rpc_tx_arg_buf[0] = (s32)a;
+    rpc_tx_arg_buf[1] = b;
     if (disable_iop != 0) {
         return b;
     }
@@ -142,19 +150,19 @@ s32 aud_stream_put_buffer(u8* a, s32 b)
 s32 aud_stream_set_buffer(s32 a)
 {
 
-    memset(sIn, 0, 0x20);
+    memset(rpc_tx_arg_buf, 0, 0x20);
     if (a <= 0) {
         return -1;
     }
-    sIn[0] = a;
+    rpc_tx_arg_buf[0] = a;
     aux_update();
     if (disable_iop != 0) {
-        memset(sOut, 0, 0x20);
+        memset(rpc_rx_ret_buf, 0, 0x20);
     } else {
         mput_flush();
-        dcsHandleRequest(0x16, sIn, sOut);
+        IOPHandleAudioRequest(0x16, rpc_tx_arg_buf, rpc_rx_ret_buf);
     }
-    return sOut[0];
+    return rpc_rx_ret_buf[0];
 }
 
 /* 0x80042588  queue 0x55AB and a | 0xFFFF0000, then flush */
@@ -170,13 +178,13 @@ s32 aud_stream_volume(s32 a)
 s32 aud_stream_rewind(void)
 {
 
-    memset(sIn, 0, 0x20);
+    memset(rpc_tx_arg_buf, 0, 0x20);
     aux_update();
     if (disable_iop != 0) {
-        memset(sOut, 0, 0x20);
+        memset(rpc_rx_ret_buf, 0, 0x20);
     } else {
         mput_flush();
-        dcsHandleRequest(0xb, sIn, sOut);
+        IOPHandleAudioRequest(0xb, rpc_tx_arg_buf, rpc_rx_ret_buf);
     }
     return 0;
 }
@@ -186,23 +194,23 @@ s32 aud_stream_play(s32 a, s32 b, s32 c, DcsResp* cb)
 {
     s32 r;
 
-    memset(sIn, 0, 0x20);
+    memset(rpc_tx_arg_buf, 0, 0x20);
     if (cb == 0) {
         return -3;
     }
-    sIn[0] = a;
-    sIn[1] = b;
-    sIn[2] = c;
+    rpc_tx_arg_buf[0] = a;
+    rpc_tx_arg_buf[1] = b;
+    rpc_tx_arg_buf[2] = c;
     aux_update();
     if (disable_iop != 0) {
-        memset(sOut, 0, 0x20);
+        memset(rpc_rx_ret_buf, 0, 0x20);
     } else {
         mput_flush();
-        dcsHandleRequest(0xa, sIn, sOut);
+        IOPHandleAudioRequest(0xa, rpc_tx_arg_buf, rpc_rx_ret_buf);
     }
     {
-        s32 r2 = sOut[0];
-        *(DcsResp* volatile*)&sFrameCb = cb;
+        s32 r2 = rpc_rx_ret_buf[0];
+        *(DcsResp* volatile*)&_resp = cb;
         r = r2;
     }
     return r;
@@ -213,23 +221,23 @@ s32 aud_stream_set_file(char* name, s32 b, s32 c)
 {
     s32 rv = -4;
 
-    memset(sIn, 0, 0x20);
+    memset(rpc_tx_arg_buf, 0, 0x20);
     if (name == 0) {
         rv = -1;
     } else if (sBankLock == 0) {
         strncpy(rpc_string, name, 0x3ff);
-        sIn[0] = (s32)rpc_string;
-        sIn[1] = strlen(rpc_string) + 1;
-        sIn[2] = b;
-        sIn[3] = c;
+        rpc_tx_arg_buf[0] = (s32)rpc_string;
+        rpc_tx_arg_buf[1] = strlen(rpc_string) + 1;
+        rpc_tx_arg_buf[2] = b;
+        rpc_tx_arg_buf[3] = c;
         aux_update();
         if (disable_iop != 0) {
-            memset(sOut, 0, 0x20);
+            memset(rpc_rx_ret_buf, 0, 0x20);
         } else {
             mput_flush();
-            dcsHandleRequest(0x8, sIn, sOut);
+            IOPHandleAudioRequest(0x8, rpc_tx_arg_buf, rpc_rx_ret_buf);
         }
-        rv = sOut[0];
+        rv = rpc_rx_ret_buf[0];
     }
     return rv;
 }
@@ -237,16 +245,16 @@ s32 aud_stream_set_file(char* name, s32 b, s32 c)
 /* 0x800427E0  cmd 0xc */
 s32 aud_stream_stop(void)
 {
-    memset(sIn, 0, 0x20);
+    memset(rpc_tx_arg_buf, 0, 0x20);
     return audIOP(0xc);
 }
 
 /* 0x80042858  cmd 0xd, then clear pending callbacks */
 s32 aud_stop_all_sounds(void)
 {
-    memset(sIn, 0, 0x20);
+    memset(rpc_tx_arg_buf, 0, 0x20);
     audIOP(0xd);
-    memset(sCmdQueue, 0, 0x400);
+    memset(rpc_tx_mbuf, 0, 0x400);
     _mbuf_z = 0;
     while (_mresp_z-- > 0) {
         DcsResp* node;
@@ -257,7 +265,7 @@ s32 aud_stop_all_sounds(void)
         node->complete(node);
     }
     _mresp_z = 0;
-    memset(sDefer, 0, 0x400);
+    memset(rpc_rx_mbuf, 0, 0x400);
     return 0;
 }
 
@@ -295,28 +303,28 @@ s32 aud_mput(u32* items, s32 count)
 /* 0x80042A5C  cmd 0x4, by name */
 s32 aud_load_bank(char* name, s32 b, s32 c, DcsResp* outp, s32 mode)
 {
-    if (sHeldNode != 0) {
+    if (_dcsresp != 0) {
         return -1;
     }
-    memset(sIn, 0, 0x20);
+    memset(rpc_tx_arg_buf, 0, 0x20);
     strncpy(rpc_string, name, 0x3ff);
-    sIn[0] = (s32)rpc_string;
-    sIn[1] = strlen(rpc_string) + 1;
-    sIn[2] = b;
-    sIn[3] = c;
+    rpc_tx_arg_buf[0] = (s32)rpc_string;
+    rpc_tx_arg_buf[1] = strlen(rpc_string) + 1;
+    rpc_tx_arg_buf[2] = b;
+    rpc_tx_arg_buf[3] = c;
     aux_update();
     if (disable_iop != 0) {
-        memset(sOut, 0, 0x20);
+        memset(rpc_rx_ret_buf, 0, 0x20);
     } else {
         mput_flush();
-        dcsHandleRequest(0x4, sIn, sOut);
+        IOPHandleAudioRequest(0x4, rpc_tx_arg_buf, rpc_rx_ret_buf);
     }
     {
-        u32 value = sOut[0];
+        u32 value = rpc_rx_ret_buf[0];
         s32 r = value;
         if ((s32)value >= 0) {
-            outp->status = sOut[1];
-            sHeldNode = outp;
+            outp->status = rpc_rx_ret_buf[1];
+            _dcsresp = outp;
         }
         return r;
     }
@@ -326,20 +334,20 @@ s32 aud_load_bank(char* name, s32 b, s32 c, DcsResp* outp, s32 mode)
 s32 aud_bank_info(s32 a, u16* w1, u16* w2)
 {
 
-    memset(sIn, 0, 0x20);
-    sIn[0] = a;
+    memset(rpc_tx_arg_buf, 0, 0x20);
+    rpc_tx_arg_buf[0] = a;
     if (disable_iop == 0) {
         s32 r;
         aux_update();
         if (disable_iop != 0) {
-            memset(sOut, 0, 0x20);
+            memset(rpc_rx_ret_buf, 0, 0x20);
         } else {
             mput_flush();
-            dcsHandleRequest(0x7, sIn, sOut);
+            IOPHandleAudioRequest(0x7, rpc_tx_arg_buf, rpc_rx_ret_buf);
         }
-        r = sOut[0];
-        *w1 = sOut[1];
-        *w2 = sOut[2];
+        r = rpc_rx_ret_buf[0];
+        *w1 = rpc_rx_ret_buf[1];
+        *w2 = rpc_rx_ret_buf[2];
         return r;
     }
     *w1 = 0;
@@ -351,13 +359,13 @@ s32 aud_bank_info(s32 a, u16* w1, u16* w2)
 s32 aud_flush_banks(void)
 {
 
-    memset(sIn, 0, 0x20);
+    memset(rpc_tx_arg_buf, 0, 0x20);
     aux_update();
     if (disable_iop != 0) {
-        memset(sOut, 0, 0x20);
+        memset(rpc_rx_ret_buf, 0, 0x20);
     } else {
         mput_flush();
-        dcsHandleRequest(0x6, sIn, sOut);
+        IOPHandleAudioRequest(0x6, rpc_tx_arg_buf, rpc_rx_ret_buf);
     }
     return 0;
 }
@@ -366,17 +374,17 @@ s32 aud_flush_banks(void)
 s32 aud_remove_bank(s32 bankidx)
 {
 
-    memset(sIn, 0, 0x20);
-    sIn[0] = bankidx;
+    memset(rpc_tx_arg_buf, 0, 0x20);
+    rpc_tx_arg_buf[0] = bankidx;
     if (disable_iop == 0) {
         aux_update();
         if (disable_iop != 0) {
-            memset(sOut, 0, 0x20);
+            memset(rpc_rx_ret_buf, 0, 0x20);
         } else {
             mput_flush();
-            dcsHandleRequest(0x18, sIn, sOut);
+            IOPHandleAudioRequest(0x18, rpc_tx_arg_buf, rpc_rx_ret_buf);
         }
-        return sOut[0];
+        return rpc_rx_ret_buf[0];
     }
     return 0;
 }
@@ -385,10 +393,10 @@ s32 aud_remove_bank(s32 bankidx)
 s32 aud_reset(void)
 {
     sPending = -2;
-    memset(sIn, 0, 0x20);
-    sIn[0] = 1;
+    memset(rpc_tx_arg_buf, 0, 0x20);
+    rpc_tx_arg_buf[0] = 1;
     audIOP(0x1);
-    memset(sCmdQueue, 0, 0x400);
+    memset(rpc_tx_mbuf, 0, 0x400);
     _mbuf_z = 0;
     while (_mresp_z-- > 0) {
         DcsResp* node;
@@ -399,7 +407,7 @@ s32 aud_reset(void)
         node->complete(node);
     }
     _mresp_z = 0;
-    memset(sDefer, 0, 0x400);
+    memset(rpc_rx_mbuf, 0, 0x400);
     return 0;
 }
 
@@ -408,8 +416,8 @@ s32 aud_poll(f32 time)
 {
     adsPoll();
     if (sReset != 0) {
-        DcsResp* held = sHeldNode;
-        sHeldNode = 0;
+        DcsResp* held = _dcsresp;
+        _dcsresp = 0;
         if (sReset < 0) {
             held->status = 2;
             held->response = 0;
@@ -421,16 +429,16 @@ s32 aud_poll(f32 time)
         held->complete(held);
     }
     if (sPending > 0) {
-        sCmdQueue[_mbuf_z++] = 0x55af;
-        sCmdQueue[_mbuf_z++] = PlayerControl[0].levels;
+        rpc_tx_mbuf[_mbuf_z++] = 0x55af;
+        rpc_tx_mbuf[_mbuf_z++] = PlayerControl[0].levels;
         if (mput_flush() == 0) {
-            memset(sIn, 0, 0x20);
+            memset(rpc_tx_arg_buf, 0, 0x20);
             aux_update();
             if (disable_iop != 0) {
-                memset(sOut, 0, 0x20);
+                memset(rpc_rx_ret_buf, 0, 0x20);
             } else {
                 mput_flush();
-                dcsHandleRequest(0x2, sIn, sOut);
+                IOPHandleAudioRequest(0x2, rpc_tx_arg_buf, rpc_rx_ret_buf);
             }
         }
     }
@@ -441,14 +449,14 @@ s32 aud_poll(f32 time)
 s32 aud_set_output_mode(s32 a)
 {
 
-    memset(sIn, 0, 0x20);
-    sIn[0] = a;
+    memset(rpc_tx_arg_buf, 0, 0x20);
+    rpc_tx_arg_buf[0] = a;
     aux_update();
     if (disable_iop != 0) {
-        memset(sOut, 0, 0x20);
+        memset(rpc_rx_ret_buf, 0, 0x20);
     } else {
         mput_flush();
-        dcsHandleRequest(0x3, sIn, sOut);
+        IOPHandleAudioRequest(0x3, rpc_tx_arg_buf, rpc_rx_ret_buf);
     }
     return 0;
 }
@@ -496,16 +504,16 @@ s32 aud_init(s32 arg)
     }
     sReset = 0;
     sPending = 0;
-    memset(sIn, 0, 0x20);
-    sIn[1] = 0x40000;
-    sIn[2] = 0x18000;
-    sIn[3] = 0x100;
+    memset(rpc_tx_arg_buf, 0, 0x20);
+    rpc_tx_arg_buf[1] = 0x40000;
+    rpc_tx_arg_buf[2] = 0x18000;
+    rpc_tx_arg_buf[3] = 0x100;
     aux_update();
     if (disable_iop != 0) {
-        memset(sOut, 0, 0x20);
+        memset(rpc_rx_ret_buf, 0, 0x20);
     } else {
         mput_flush();
-        dcsHandleRequest(0x13, sIn, sOut);
+        IOPHandleAudioRequest(0x13, rpc_tx_arg_buf, rpc_rx_ret_buf);
     }
     return 0;
 }
@@ -518,18 +526,18 @@ void sndTestAXCallback(void)
 }
 
 /* 0x8004318C  send the queued words as cmd 0x11 and complete the pending
- * DcsResps with the status/response pairs it returns in sDefer */
+ * DcsResps with the status/response pairs it returns in rpc_rx_mbuf */
 s32 mput_flush(void)
 {
     s32 ret = 0;
     s32 i;
     s32 n;
-    s32* e = sDefer;
+    s32* e = rpc_rx_mbuf;
     s32 _fpad[2];
 
     if (_mbuf_z > 0) {
-        sCmdQueue[_mbuf_z] = 0;
-        dcsHandleRequest(0x11, sCmdQueue, e);
+        rpc_tx_mbuf[_mbuf_z] = 0;
+        IOPHandleAudioRequest(0x11, rpc_tx_mbuf, e);
         _mbuf_z = 0;
         ret = 1;
         n = e[0];
@@ -554,7 +562,7 @@ s32 mput_flush(void)
 void mput_reset(void)
 {
 
-    memset(sCmdQueue, 0, 0x400);
+    memset(rpc_tx_mbuf, 0, 0x400);
     _mbuf_z = 0;
     while (_mresp_z-- > 0) {
         DcsResp* node;
@@ -565,14 +573,14 @@ void mput_reset(void)
         node->complete(node);
     }
     _mresp_z = 0;
-    memset(sDefer, 0, 0x400);
+    memset(rpc_rx_mbuf, 0, 0x400);
 }
 
 /* 0x800432EC  Xbox DCS_PS2.OBJ aux_update (0x46 bytes; the PDB scopes the
  * static block_reent inside it, the re-entry guard this function tests).
  * disable_iop follows AuxLevels & 0x20; on entering it,
  * send cmds 0xc and 0xd and clear the queue. While disable_iop is set the aud_*
- * functions skip dcsHandleRequest and read a zeroed sOut. */
+ * functions skip IOPHandleAudioRequest and read a zeroed rpc_rx_ret_buf. */
 void aux_update(void)
 {
     s32 _fpad[2];
@@ -583,9 +591,9 @@ void aux_update(void)
     }
     if (want != 0 && disable_iop == 0) {
         block_reent = 1;
-        memset(sIn, 0, 0x20);
+        memset(rpc_tx_arg_buf, 0, 0x20);
         audIOP(0xc);
-        memset(sIn, 0, 0x20);
+        memset(rpc_tx_arg_buf, 0, 0x20);
         audIOP(0xd);
         mput_reset();
         block_reent = 0;

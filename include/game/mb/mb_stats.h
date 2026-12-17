@@ -7,9 +7,9 @@
 extern "C" {
 #endif
 
-extern u32 mbStats[4];
-extern u32 mbFrameCountersPrev[12];
-extern s32 mbFrameCounters[12];
+extern u32 MboxStats[4];
+extern u32 MboxTimers[12];
+extern s32 MboxCounts[12];
 extern s32 pixelsDrawn;
 
 void MBInitStats(void);

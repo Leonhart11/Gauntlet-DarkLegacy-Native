@@ -1803,7 +1803,7 @@ void init_controls(void) {
     scePadPortClose(0);
     if (mtap_enabled < 0) {
         mtap_enabled = 0;
-        ErrorPrintf("Disabling MTAP (load IRX failed)\n");
+        Errorf("Disabling MTAP (load IRX failed)\n");
     } else {
         mtap_enabled = sceMtapInit();
     }

@@ -44,13 +44,10 @@ typedef struct PBObject {
     PBRomObject *data;
 } PBObject;
 
-/* Object-debug control block (0xE4 bytes, .data 0x801281AC). */
+/* Object-debug control block (0xE4 bytes, .data 0x801281AC); Xbox PB_OBJ_DEBUG. */
 typedef struct PBObjDebug {
-    s32 state;      /* 0x00 : single-step level */
-    /* 0x04..0x28: Xbox PDB PB_OBJ_DEBUG enable, sel_modeln, sel_modelx,
-     * sel_objn, sel_objx, sel_subobj, sel_tri, sel_nobj, sel_nsubobj, sel_ntri
-     * (its sstep, cur_state, cur_node, cur_obj are at this struct's 0x00,
-     * 0x34, 0x38, 0x3C too) */
+    /* Field names: Xbox PDB struct PB_OBJ_DEBUG (0xD4 there; GC 0xE4). */
+    s32 sstep;      /* 0x00 : single-step level */
     s32 enable;     /* 0x04 */
     s32 sel_modeln; /* 0x08 */
     s32 sel_modelx; /* 0x0C */
@@ -61,16 +58,17 @@ typedef struct PBObjDebug {
     s32 sel_nobj;   /* 0x20 */
     s32 sel_nsubobj; /* 0x24 */
     s32 sel_ntri;   /* 0x28 */
-    u8 pad2C[8];    /* 0x2C */
-    s32 step;       /* 0x34 : current PB_ODB_* state */
-    void *obj;      /* 0x38 */
-    char *defName;  /* 0x3C */
+    s32 mode;       /* 0x2C : PB_ODB_MODE; not used on GC */
+    s32 selected;   /* 0x30 : not used on GC */
+    s32 cur_state;  /* 0x34 : current PB_ODB_* state */
+    void *cur_node; /* 0x38 */
+    char *cur_obj;  /* 0x3C : object definition name */
     u8 pad40[0xA4]; /* 0x40 */
 } PBObjDebug;
 
 
 /* .data */
-char *pb_odb_state_names[7] = {
+char *pbobjstatStr[7] = {
     "PB_ODB_NOT_DRAWING_OBJECT",
     "PB_ODB_DONE",
     "PB_ODB_OBJ_GETTEX",
@@ -85,7 +83,7 @@ PBObjDebug odb = {0, 0, 0, 0, 0, 0, -1, -1, -1, -1, -1};
 s32 pb_win_setup_pending = -1;  /* cleared at the end of pbWinSetup (pb_window.c) */
 s32 pb_do_poslights = 1;        /* nonzero: pbDrawObject calls pbSetupPosLights. Xbox PDB global
                                  * pb_do_poslights (int), in pb_objects' .data just before odb */
-PBObjDebug *odb_p = &odb;
+PBObjDebug *pb_obj_debug = &odb;
 
 /* pb/pb_objregs.cpp; typed with its local records, see game/pb/pb_objregs.h. */
 s32 pbSetDORegs(s32 a, u32 b, s32 c, u32 d, u32 e, u32 f, f32 *g, void *h, void *i);
@@ -220,18 +218,18 @@ s32 pbObjTexSub(PBObject *obj, s32 texIdx, s32 model, u32 *flags) {
 }
 
 static inline void pbDebugObjStart(s32 state, PBObject *obj, char *name) {
-    odb_p->step = state;
-    odb_p->obj = obj;
-    odb_p->defName = name ? name : "NO-ObjDef";
-    if (odb_p->state != 0) {
+    pb_obj_debug->cur_state = state;
+    pb_obj_debug->cur_node = obj;
+    pb_obj_debug->cur_obj = name ? name : "NO-ObjDef";
+    if (pb_obj_debug->sstep != 0) {
         pbDebugObjSStep(obj, state);
     }
 }
 
 /* Xbox pb_objects.obj pbDebugObjEnd (L, 0x1C), inlined on GC. */
 static inline void pbDebugObjEnd(PBObject *obj) {
-    odb_p->step = 3;
-    if (odb_p->state != 0) {
+    pb_obj_debug->cur_state = 3;
+    if (pb_obj_debug->sstep != 0) {
         pbDebugObjSStep(obj, 3);
     }
 }
@@ -284,7 +282,7 @@ s32 pbSendObjTextures(PBObject *obj) {
                 ok = pbSendObjTexturesSub(obj->index >> 16, obj->data);
             }
             if (ok == 0) {
-                FatalError("Obj Textures Larger than a page", 0x800000);
+                FatalErrorC("Obj Textures Larger than a page", 0x800000);
             }
         }
     }
@@ -330,11 +328,11 @@ void pbDebugObjSStep(PBObject *obj, s32 state) {
 
     switch (state) {
     case 2:
-        if (odb_p->state < 4) return;
+        if (pb_obj_debug->sstep < 4) return;
     case 3:
-        if (odb_p->state < 3) return;
+        if (pb_obj_debug->sstep < 3) return;
     case 4:
-        if (odb_p->state < 2) return;
+        if (pb_obj_debug->sstep < 2) return;
     case 5:
     case 6:
         break;
@@ -347,7 +345,7 @@ void pbDebugObjSStep(PBObject *obj, s32 state) {
         if (pbGetTime() - time > 0x23C34600U) {
             time = pbGetTime();
             bulletproof_printf("OBJECT SINGLE STEP TIMEOUT\n");
-            bulletproof_printf("STATE:    %s\n", state <= 6 ? pb_odb_state_names[state] : "???");
+            bulletproof_printf("STATE:    %s\n", state <= 6 ? pbobjstatStr[state] : "???");
             bulletproof_printf("  node=   0x%08x\n", obj);
             bulletproof_printf("  objidx= 0x%08x\n", obj->index);
             if ((u32)obj->data->ObjDef != 0) {

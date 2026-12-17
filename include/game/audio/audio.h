@@ -29,7 +29,7 @@ typedef struct SndMode { /* Xbox s_audmode */
 } SndMode;
 
 typedef struct SndBank { /* Xbox s_audbank, which names +0x00 fname and +0x10 name:
-                          * AudioLoadPart opens "<+0x00>.vbk" */
+                          * AudioLoadBank opens "<+0x00>.vbk" */
     /* 0x00 */ char name[0x10];
     /* 0x10 */ char file[0x10];
     /* 0x20 */ u32 size;
@@ -110,46 +110,46 @@ typedef struct dcsloaddata {
     DcsResp dcsresp;
 } dcsloaddata;
 
-extern s32 sAudioVolSfx;
-extern s32 sAudioVolMusic;
+extern s32 volSFX;
+extern s32 volMusic;
 extern s32 lbl_8034430C;
-extern s32 sAudioInitFlag;
-extern SndMode * gAudioBankTbl;
-extern s32 sAudioMute;
-extern s32 sAudioQueBusy;
-extern s32 sMusicLastStreamPart;
-extern s32 sMusicStreamPart;
-extern s32 sMusicRepeat;
+extern s32 mono_flag;
+extern SndMode * CurMode;
+extern s32 AudioLoading;
+extern s32 audQueMod;
+extern s32 oldstreampart;
+extern s32 streampart;
+extern s32 streamloopcnt;
 extern s32 audQueLine;
 extern s32 audQuePos[2];
 extern f32 audQueEndtime[2];
 extern u16 sAudioVoiceSeq;
 extern s32 sAudioResetClear;
-extern s32 sAudioReady;
-extern s32 sAudioResetErrs;
-extern s32 sAudioLoadFails;
-extern s32 sAudioResetCount;
-extern s32 sAudioErrFlags;
-extern s32 sAudioTimeoutErrs;
-extern s32 sAudioTimeoutAcc;
-extern s32 sAudioMuteFrames;
-extern SndHeader * sAudioBankTable;
-extern s32 sAudioOverride;
+extern s32 AudioBusy;
+extern s32 AudioTimeout;
+extern s32 AudioLoadError;
+extern s32 AudioResets;
+extern s32 AudioErr;
+extern s32 AudioPlayError;
+extern s32 AudioPlayTimeout;
+extern s32 AudioLoadTimeout;
+extern SndHeader * AudioData;
+extern s32 attract_audio_flag;
 extern s32 WDOG;
-extern s32 sAudioDisabled;
-extern s32 sAudioSuspend;
-extern audiotrackdata sUpd[12];
-extern temptrackdata sFxVoice[32];
-extern dcsloaddata sStrm[4];
-extern char sStreamNameBuf[0x80];
+extern s32 NO_STREAM;
+extern s32 NO_AUDIO;
+extern audiotrackdata audioTrackData[12];
+extern temptrackdata tempTrackData[32];
+extern dcsloaddata DcsLoadData[4];
+extern char streambuf[0x80];
 extern AudioQueEntry audioQue[2][16];
 extern CH_INFO ch_info[12];
 extern DcsResp streamresp;
 
 s32 AudioAng(f32 *pos);
 s32 AudioQueUpdate(void);
-void sndFxVoiceUpdateCb(DcsResp *msg);
-void sndFxInitVoices(void);
+void AudioTrackSet(DcsResp *msg);
+void AudioTrackInit(void);
 void AudioStreamStop(void);
 void AudioLoadComplete(DcsResp *msg);
 void AudioUnloadPart(const char *name);
@@ -168,37 +168,37 @@ s32 AudioSetVolMusic(s32 vol);
 s32 AudioSetVolSfx(s32 vol);
 s32 AudioSetStereo(s32 enable);
 void audio_init(void);
-void AudioSysSync(s32 time);
+void AudioPoll(s32 time);
 void AudioReset(s32 force);
-s32 AudioSysUpdate(s32 time);
-void AudioClearTracks(void);
+s32 AudioStillLoading(s32 time);
+void AudioUnloadAll(void);
 s32 AudioStreamPlay(u16 vol, s32 loop, s32 track);
 void AudioStreamSetVolume(s32 slot, f32 volume);
-s32 AudioLoadPart(s32 part, s32 bank, s32 mode, s32 attempt);
-s32 AudioBankQueueName(const char *part, const char *bank, s32 mode);
-s32 AudioBankLoadName(char *part, char *bank, s32 mode);
-void AudioLoadRom(void);
-s32 AudioKillMask(u32 mask);
-void AudioKillByBank(s32 bank);
-s32 AudioKillBySound(s32 sound);
-s32 AudioKillByEvent(s32 event);
-s32 AudioMaskByInstance(s32 instance);
-s32 AudioMaskByEvent(s32 event);
+s32 AudioLoadBank(s32 part, s32 bank, s32 mode, s32 attempt);
+s32 AudioLoadBankDesc(const char *part, const char *bank, s32 mode);
+s32 AudioReplaceBank(char *part, char *bank, s32 mode);
+void LoadAudioData(void);
+s32 AudioTrackKill(u32 mask);
+void AudioClearTracks(s32 bank);
+s32 AudioSoundKill(s32 sound);
+s32 AudioPriKill(s32 event);
+s32 AudioFindTID(s32 instance);
+s32 AudioPriExists(s32 event);
 s32 AudioSoundPlaying(s32 sound);
 s32 AudioSoundExists(s32 sound);
-s32 AudioMaskBySound(s32 sound);
-s32 AudioSetTrackVolSfx(u32 mask, s32 volume);
-s32 AudioSetTrackVolMusic(u32 mask, s32 volume);
-/* AudioSetTrackPan(u32, u16) is left out: sound/sounds.c passes the pan
+s32 AudioFindSoundTracks(s32 sound);
+s32 AudioTrackVol(u32 mask, s32 volume);
+s32 AudioTrackMusicVol(u32 mask, s32 volume);
+/* AudioTrackPan(u32, u16) is left out: sound/sounds.c passes the pan
  * as s32 (no zero-extension at its calls) and keeps its own declaration. */
-u16 sndFxStartVoice(s32 track, s32 id, s32 vol, f32 *pos, s32 pan, s32 pri);
-u16 sndFxPlayEx(s32 id, s32 pan, s32 vol, s32 pri);
-u16 sndFxPlayHandle(s32 id, s32 vol, s32 pri);
-/* sndFxPlay3D and sndFxPlay3DAtten return u16 but are left out: their only
+u16 AudioTrack4(s32 track, s32 id, s32 vol, f32 *pos, s32 pan, s32 pri);
+u16 AudioSFX2(s32 id, s32 pan, s32 vol, s32 pri);
+u16 AudioFX(s32 id, s32 vol, s32 pri);
+/* AudioSFX and AudioSFX3 return u16 but are left out: their only
  * caller, sound/sounds.c, was compiled against s32 returns (no
  * zero-extension at the calls) and keeps its own declarations. */
-u16 sndFxPlay3DTracked(s32 id, f32 *pos, s32 vol, s32 pri);
-void sndFxResetVoices(void);
+u16 AudioLOOP(s32 id, f32 *pos, s32 vol, s32 pri);
+void audio_stop_all(void);
 s32 AudioStillPlaying(s32 ticks);
 void AudioQueEmpty(void);
 f32 AudioAnyQueAdd4(s32 queue, s32 id, s32 vol, s32 pan, s32 pri, f32 duration, f32 maxDelay);

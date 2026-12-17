@@ -3244,13 +3244,13 @@ void move_logic13(int index)
     }
     if (AuxLevels & 0x10) {
         if (index == e->prev_enemy) {
-            ErrorPrintf("E%02X==PREV", index);
+            Errorf("E%02X==PREV", index);
         }
         if (index == e->next_enemy) {
-            ErrorPrintf("E%02X==NEXT", index);
+            Errorf("E%02X==NEXT", index);
         }
         if (e->prev_enemy >= 0 && e->prev_enemy == e->next_enemy) {
-            ErrorPrintf("E%02X: prev==next (%02X)", index, e->prev_enemy);
+            Errorf("E%02X: prev==next (%02X)", index, e->prev_enemy);
         }
     }
     if (gen == 0 || e->prev_enemy < 0) {
@@ -5936,7 +5936,7 @@ void uncouple_enemy(s32 index) {
                 e->generator->data.gen.numenemies--;
             }
         } else {
-            ErrorPrintf("Enemy has non generator generator", e->generator);
+            Errorf("Enemy has non generator generator", e->generator);
         }
         e->generator = 0;
     }
@@ -6766,7 +6766,7 @@ void SetEnemyObj(Enemy* enemy, s32 type, s32 level)
 
     if (enemy->atree.root != 0) {
         enemy->objgrp.node = MBNewNode(EnemyRootNode,
-                                      gIdentityMatrix, 1);
+                                      unitmat, 1);
         MBNodeSetParent(enemy->atree.root->obj, enemy->objgrp.node);
         InitActions(&enemy->atree, enemy->actionlist, e_actnames);
     } else {
@@ -6775,7 +6775,7 @@ void SetEnemyObj(Enemy* enemy, s32 type, s32 level)
 
     if (enemy->objgrp.node == 0) {
         char* name = EnemyDesc(type, level, 1);
-        enemy->objgrp.node = MBOX_NewObject(name, (f32*)gIdentityMatrix,
+        enemy->objgrp.node = MBOX_NewObject(name, (f32*)unitmat,
                                             EnemyRootNode, 0);
         MBTreeSetFlags(enemy->objgrp.node, 2048, 0);
     }
@@ -6798,7 +6798,7 @@ void SetEnemyObj(Enemy* enemy, s32 type, s32 level)
         level = shadowLevel - 1;
         object = (void *)MBOX_ReallyFindObject(shadowdesc[level],
                                        shadowObject, shadowObject, 1);
-        enemy->shadow = MBNewObject((s32)object, (f32*)gIdentityMatrix, 0, 2176);
+        enemy->shadow = MBNewObject((s32)object, (f32*)unitmat, 0, 2176);
         enemy->shadow->zsort_add = 3.0f;
         enemy->shadow->zmod = -32;
     }
@@ -6911,7 +6911,7 @@ s32 GetEnemyType(s32 w, s32 l)
         }
     }
     if (result == -1) {
-        ErrorPrintf("No enemy loaded: %s (type=%d subtype=%d)", findWorldName(w), w, l);
+        Errorf("No enemy loaded: %s (type=%d subtype=%d)", findWorldName(w), w, l);
     }
     return result;
 }
@@ -6931,7 +6931,7 @@ void ResetEnemies(void)
         e->shadow = 0;
         e++;
     }
-    EnemyRootNode = MBNewNode(gSceneRoot, gIdentityMatrix, 1);
+    EnemyRootNode = MBNewNode(MBObjectParentNode, unitmat, 1);
     NumEnemies = gCurLevel->maxenemies;
     NumVisibleEnemies = 0;
     SuicideBomberIndex = -1;
@@ -7029,7 +7029,7 @@ int find_next_milestone(int milestone, f32 tolerance)
     }
     if (best < 0) {
         if ((AuxLevels & 0x10) != 0) {
-            ErrorPrintf("Next Milestone Not Found (%02X)", milestone);
+            Errorf("Next Milestone Not Found (%02X)", milestone);
         }
         best = milestone;
     }

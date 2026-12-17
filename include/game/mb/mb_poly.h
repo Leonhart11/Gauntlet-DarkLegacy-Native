@@ -27,7 +27,7 @@ typedef struct PolyVert {
 
 typedef struct PolyHeader {
     struct PolyInstance* polys; /* +0x00 instance list */
-    PolyVert* vertlist;        /* +0x04 base into gPolyVerts */
+    PolyVert* vertlist;        /* +0x04 base into PolyVertPool */
     s32 maxverts;              /* +0x08 vertex capacity */
     s32 numverts;              /* +0x0C vertices handed out */
 } PolyHeader;                  /* 0x10 */
@@ -38,7 +38,7 @@ typedef struct PolyInstance {
     s32 tex_idx;               /* +0x04 texture id, -1 = none */
     u32 argb;                  /* +0x08 RGB; alpha stored as (255 - a) / 2 */
     s16 zmod;                  /* +0x0C cleared by MBNewPoly, never read */
-    s16 dzmod;                 /* +0x0E added to gPolyTexOfs in pass 11 */
+    s16 dzmod;                 /* +0x0E added to PolyTypeZMod in pass 11 */
     s32 vertidx;               /* +0x10 first vertex index in the header's arena */
     PolyVert* verts;           /* +0x14 */
     struct PolyInstance* prev; /* +0x18 */
@@ -66,7 +66,7 @@ typedef union PolyContextSlot {
     u64 storage;
 } PolyContextSlot;
 
-extern PolyContextSlot gPolyCtx;
+extern PolyContextSlot MBPolyDefaultNode;
 
 PolyHeader* MBCreatePolyHeader(s32 capacity);
 void MBPolyInstUpdateTex(PolyInstance* inst, s32 tex);

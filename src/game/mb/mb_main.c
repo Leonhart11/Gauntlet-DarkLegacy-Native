@@ -38,16 +38,16 @@ s32 mb_frame_timeout = 2000;         /* frame-budget threshold (0 = disabled) */
 
 /* .sbss */
 u32 mb_init_cpu_time;                /* MBInit CPU-time base */
-s32 mb_cpu_time_idx;                /* CPU-time history write cursor (0..0x7F) */
-vs32 mb_render_busy;               /* MBEndFrame spins while nonzero; nothing on GC sets it */
+s32 MB_IndexProfileFrameRate;                /* CPU-time history write cursor (0..0x7F) */
+vs32 SwapBuf;               /* PS2 SwapBuf (by position and use); MBEndFrame spins while nonzero; nothing on GC sets it */
 s32 firsttime;                /* 1 until the first MBInit; later calls tear down instead */
 s8 firsttime_init;                 /* init guard for firsttime */
 s32 mb_slow_frame;                /* slow-frame (over-budget) counter */
 u32 LastFrame;                /* sSeconds latch for the frame gate */
 
 /* .bss */
-s32 mb_blit_page[6];             /* [1] is the blit page the object queues record */
-u32 mb_cpu_time_hist[128];           /* per-frame pbGetCPUTime history ring */
+s32 MboxGlobal[6];             /* PS2 MboxGlobal (0x18 bytes); [1] is the blit page the object queues record */
+u32 MB_ProfileFrameRate[128];           /* per-frame pbGetCPUTime history ring */
 f32 mb_invsqrt_table[1001];          /* MB 1/sqrt lookup table (built by mbInitInvSqrtTable) */
 
 /* ---- declarations from other units ---- */
@@ -134,12 +134,12 @@ void MBEndFrame(void) {
     }
 
     pbDiagMenu();
-    mb_cpu_time_idx = mb_cpu_time_idx + 1;
-    mb_cpu_time_idx = mb_cpu_time_idx & 0x7F;
-    mb_cpu_time_hist[mb_cpu_time_idx] = pbGetCPUTime();
+    MB_IndexProfileFrameRate = MB_IndexProfileFrameRate + 1;
+    MB_IndexProfileFrameRate = MB_IndexProfileFrameRate & 0x7F;
+    MB_ProfileFrameRate[MB_IndexProfileFrameRate] = pbGetCPUTime();
 
-    while (mb_render_busy != 0) {
-        /* nothing on GC sets mb_render_busy */
+    while (SwapBuf != 0) {
+        /* nothing on GC sets SwapBuf */
     }
     pbResetSeqCnt();
 
@@ -185,7 +185,7 @@ void MBEndFrame(void) {
     reset_timer_funcFYB(0x15);
 
     pbResetTextures();
-    InitFrontFaceYaw(&gMBCurWindow->worldcammat.mat[8]);
+    InitFrontFaceYaw(&MboxWinPtr->worldcammat.mat[8]);
     pbTreeTraverse();
     MBClearText();
     MBResetBlits();
@@ -212,7 +212,7 @@ void MBInit(void) {
         pbCloseGlobal();
     }
 
-    mb_blit_page[0] = 0;
+    MboxGlobal[0] = 0;
     mb_init_cpu_time = pbGetCPUTime();
     MBInitStats();
     mbInitInvSqrtTable();

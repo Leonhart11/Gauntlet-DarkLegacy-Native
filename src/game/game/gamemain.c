@@ -67,7 +67,7 @@
  */
 
 /* Descriptive names, not recovered identifiers. TEXT_RGB_WHITE is the packed
- * RGB colour passed to the text calls; WORLD_LOAD_TIMEOUT_ERROR is FatalError's
+ * RGB colour passed to the text calls; WORLD_LOAD_TIMEOUT_ERROR is FatalErrorC's
  * error code in LoadTowerAndSelect; WORLD_RANDOM_SEED is GameDataInit's
  * Randomize seed. next_world stores a start wave from the options as
  * level_exit_code = wave + WORLD_OVERRIDE_BASE, above the exit-code range
@@ -853,7 +853,7 @@ void game_main(void)
         while (FileSystemBusy()) {
             serve_busy(-1);
         }
-        while (AudioSysUpdate(10)) {
+        while (AudioStillLoading(10)) {
             serve_busy(-1);
         }
         while (FileSystemBusy()) {
@@ -975,7 +975,7 @@ void game_main(void)
         if (!do_player_select()) {
             break;
         }
-        if (AudioSysUpdate(100000)) {
+        if (AudioStillLoading(100000)) {
             break;
         }
         /* Empty loop needed for main.dol; see EmptyPlayerCall. */
@@ -991,7 +991,7 @@ void game_main(void)
         break;
     case MG_MAPSCREEN:
         WritePlayerInfo(-1);
-        if (do_mapscreen(flag) && !AudioSysUpdate(100000)) {
+        if (do_mapscreen(flag) && !AudioStillLoading(100000)) {
             LoadWorldData(game_preload_wave);
             if (!init_gamemovie(flag)) {
                 init_next_level();
@@ -1377,7 +1377,7 @@ void AllocMBMem(void)
     }
 }
 
-/* If the player-select data is not loaded, load it (blocking; FatalError
+/* If the player-select data is not loaded, load it (blocking; FatalErrorC
  * after 900 pbLoad ticks). If the tower is not preloaded, load the shop data
  * and start the background load of the tower wave (0xD00). */
 void LoadTowerAndSelect(void)
@@ -1389,7 +1389,7 @@ void LoadTowerAndSelect(void)
         SelectLoadStart();
         while (SelectLoadDone() == 0) {
             if (pbLoad > timeout) {
-                FatalError("LoadTowerAndSelect Timeout", WORLD_LOAD_TIMEOUT_ERROR);
+                FatalErrorC("LoadTowerAndSelect Timeout", WORLD_LOAD_TIMEOUT_ERROR);
             }
         }
     }
@@ -1570,7 +1570,7 @@ void init_next_level(void)
                 LoadPlyrData(i, player->character, 1);
                 if (isSelect != 0) {
                     f32* v;
-                    CopyMat3(gIdentityMatrix, player->mat);
+                    CopyMat3(unitmat, player->mat);
                     v = restore_pos[i];
                     player->pos[0] = v[0];
                     player->pos[1] = v[1];
@@ -1666,7 +1666,7 @@ void game_init_data(void)
     bulletproof_printf("Initializing Audio...\n");
     AudioInit();
     bulletproof_printf("Loading Audio...\n");
-    while (AudioSysUpdate(1) != 0) {
+    while (AudioStillLoading(1) != 0) {
         serve_busy(-1);
     }
     bulletproof_printf("Loading Game.\n");
@@ -1859,7 +1859,7 @@ void UpdateCompass(void)
             MBTreeSetFlags(Compass, 1, 0);
         } else {
             MBTreeClearFlags(Compass, 1, 0);
-            MBWindowTo3D(CompassPos, &gMBCurWindow->worldcammat,
+            MBWindowTo3D(CompassPos, &MboxWinPtr->worldcammat,
                          ((mbnode*)Compass)->mat[3], CompassZ);
             for (i = 0; i < 3; i++) {
                 ((mbnode*)Compass)->scale[i] = CompassScale;
@@ -1875,7 +1875,7 @@ void UpdateCompass(void)
 void StartCompass(void)
 {
     if (Compass == 0) {
-        Compass = MBOX_NewObject("COMPASS", 0, gMBOverlayDistObjNode, 8);
+        Compass = MBOX_NewObject("COMPASS", 0, MBLastObjParentNode, 8);
     }
 }
 

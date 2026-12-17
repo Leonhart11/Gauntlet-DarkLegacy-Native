@@ -16,9 +16,9 @@ static struct MBBlit* TimerHashBlits[3];
 TimerSample TimersFYB[24];
 
 /* .sbss is laid out in reverse definition order. */
-s32 timers_enabled;
-TimerSample* extern_timers;
-TimerDesc* extern_timerdescs;
+s32 EnableTimers;
+TimerSample* extern_timersFYB;
+TimerDesc* extern_timerFYB_descs;
 u32 extern_num;
 struct MBBlit** extern_timerblits;
 
@@ -40,8 +40,8 @@ static inline void init_timersFYB(TimerSample* tmrs, s32 num)
  * the samples and the separate fixed platform-timer array. */
 void TimersAddList(TimerSample* timers, TimerDesc* descriptors, struct MBBlit** blits, s32 count)
 {
-    extern_timers = timers;
-    extern_timerdescs = descriptors;
+    extern_timersFYB = timers;
+    extern_timerFYB_descs = descriptors;
     extern_timerblits = blits;
     extern_num = count;
     init_timersFYB(timers, count);
@@ -50,7 +50,7 @@ void TimersAddList(TimerSample* timers, TimerDesc* descriptors, struct MBBlit** 
 
 void TimerPrint(void)
 {
-    if (timers_enabled != 0) {
+    if (EnableTimers != 0) {
         TimersFYB[23].last_frame = TimersFYB[23].frame;
         TimersFYB[23].frame = 0;
         TimersFYB[23].count = 0;
@@ -65,7 +65,7 @@ static const u32 TimerColor[8] = {
 };
 /* timerFYB_descs (Xbox ML_TIMER.OBJ data): one TIMERDESCFYB per Xbox enum
  * timersFYB entry, .data 0x80127DE8..0x80128088. color is a packed RGB
- * value passed to dbgTextPrintfPx and MBBlitSetColor. */
+ * value passed to xyechofc1 and MBBlitSetColor. */
 static TimerDesc timerFYB_descs[24] = {
     { "TEMP1          ", 1, 0xFF00FF, 0 },
     { "TEMP2          ", 1, 0xFF00FF, 0 },
@@ -135,29 +135,29 @@ s32 timer_print(s32 line)
         div = 1000000;
     }
     line = 20;
-    dbgTextFlagA = 1;
+    XYPrintBlackBG = 1;
     qline = 20;
 
     if (doprint == 3) {
-        dbgTextPrintfPx(0xFFFFFF, 240, 12, "   60          30          20 ");
+        xyechofc1(0xFFFFFF, 240, 12, "   60          30          20 ");
         for (i = 0; (i < 74); i++) {
             s32 id;
             s32 w;
-            if (extern_timerdescs[i].level < 0) {
+            if (extern_timerFYB_descs[i].level < 0) {
                 goto next3;
             }
-            id = extern_timerdescs[i].level;
-            dv = extern_timers[i].last_frame;
+            id = extern_timerFYB_descs[i].level;
+            dv = extern_timersFYB[i].last_frame;
             scale = 4882;
             pct = dv >> 10;
             if (dv != 0 && pct == 0) {
                 pct = 1;
             }
             k = 0;
-            dbgTextPrintfPx(extern_timerdescs[i].color, k * 8, line, "(%03d)%d",
+            xyechofc1(extern_timerFYB_descs[i].color, k * 8, line, "(%03d)%d",
                             pct * 100 / div, pct);
-            dbgTextPrintfPx(extern_timerdescs[i].color, (id + 11) * 8, line,
-                            extern_timerdescs[i].name);
+            xyechofc1(extern_timerFYB_descs[i].color, (id + 11) * 8, line,
+                            extern_timerFYB_descs[i].name);
             w = pct * 96;
             j = (s32)(w / scale);
             if ((0 < j)) {
@@ -165,7 +165,7 @@ s32 timer_print(s32 line)
                 x = 30;
                 QD(x * 8 + 1, qline + 1, w / scale, 4, 0x10101);
             }
-            color = extern_timerdescs[i].color;
+            color = extern_timerFYB_descs[i].color;
             if (0 < j) {
                 s16 x;
                 x = 30;
@@ -183,7 +183,7 @@ s32 timer_print(s32 line)
     }
 
     if (doprint == 2) {
-        dbgTextPrintfPx(0xFFFFFF, 240, line - 8, "   60    30    20    15    12 ");
+        xyechofc1(0xFFFFFF, 240, line - 8, "   60    30    20    15    12 ");
         for (i = 0; i < 24; i++) {
             s32 w;
             id = tblB[i].level;
@@ -194,9 +194,9 @@ s32 timer_print(s32 line)
             dv = tblA[i].last_frame;
             pct = dv >> 10;
             scale = 4882;
-            dbgTextPrintfPx(tblB[i].color, textX * 8, line, "(%03d)%d",
+            xyechofc1(tblB[i].color, textX * 8, line, "(%03d)%d",
                             pct * 100 / div, pct);
-            dbgTextPrintfPx(tblB[i].color, (id + 11) * 8, line,
+            xyechofc1(tblB[i].color, (id + 11) * 8, line,
                             tblB[i].name);
             w = pct * 48;
             j = (s32)(w / scale);
@@ -230,7 +230,7 @@ s32 timer_print(s32 line)
             row = &tblB[i];
             dv = tblA[i].last_frame;
             textX = 0;
-            dbgTextPrintfPx(row->color, textX * 8, line, "%d",
+            xyechofc1(row->color, textX * 8, line, "%d",
                             dv >> shift);
             line += 8;
             qline += 8;
@@ -243,28 +243,28 @@ s32 timer_print(s32 line)
         id = tblB[k].level;
         dv = tblA[k].last_frame;
         pct = dv >> 10;
-        dbgTextPrintfPx(0xFFFFFF, i * 8, line, "(%03d)%d",
+        xyechofc1(0xFFFFFF, i * 8, line, "(%03d)%d",
                         pct * 100 / div, pct);
         j = (id + 9) * 8;
-        dbgTextPrintfPx(0xFFFFFF, j, line, tblB[k].name);
+        xyechofc1(0xFFFFFF, j, line, tblB[k].name);
         k = 5;
         dv = tblA[k].last_frame;
         pct = dv >> 10;
-        dbgTextPrintfPx(0xFFFFFF, i * 8, line + 8, "(%03d)%d",
+        xyechofc1(0xFFFFFF, i * 8, line + 8, "(%03d)%d",
                         pct * 100 / div, pct);
-        dbgTextPrintfPx(0xFFFFFF, j, line + 8, tblB[k].name);
+        xyechofc1(0xFFFFFF, j, line + 8, tblB[k].name);
         k = 8;
         dv = tblA[k].last_frame;
         pct = dv >> 10;
-        dbgTextPrintfPx(0xFFFFFF, i * 8, line + 16, "(%03d)%d",
+        xyechofc1(0xFFFFFF, i * 8, line + 16, "(%03d)%d",
                         pct * 100 / div, pct);
-        dbgTextPrintfPx(0xFFFFFF, j, line + 16, tblB[k].name);
+        xyechofc1(0xFFFFFF, j, line + 16, tblB[k].name);
         k = 0;
         dv = tblA[k].last_frame;
         pct = dv >> 10;
-        dbgTextPrintfPx(0xFFFFFF, i * 8, line + 24, "(%03d)%d",
+        xyechofc1(0xFFFFFF, i * 8, line + 24, "(%03d)%d",
                         pct * 100 / div, pct);
-        dbgTextPrintfPx(0xFFFFFF, j, line + 24, tblB[k].name);
+        xyechofc1(0xFFFFFF, j, line + 24, tblB[k].name);
         line += 32;
         qline += 32;
     }
@@ -298,14 +298,14 @@ s32 timer_print(s32 line)
 
     for (i = 74; 0 < i; i--) {
     }
-    dbgTextFlagA = 0;
+    XYPrintBlackBG = 0;
     return line;
 }
 
 /* TimersFYB[idx].last_frame = frame, then clear frame and count. */
 void reset_timer_funcFYB(s32 idx)
 {
-    if (timers_enabled == 0) {
+    if (EnableTimers == 0) {
         return;
     }
     TimersFYB[idx].last_frame = TimersFYB[idx].frame;

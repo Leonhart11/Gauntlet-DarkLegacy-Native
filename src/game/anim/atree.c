@@ -130,7 +130,7 @@ animdata *GetAnimData(void) {
     if (i >= AnimDataNum) {
         if (AnimDataNum >= AnimDataMax) {
             gErrorCode = 0xFFFF00;
-            FatalError("Too Many AnimDataNodes", 0x804060);
+            FatalErrorC("Too Many AnimDataNodes", 0x804060);
         }
         AnimDataNum++;
         if (AnimDataNum > AnimDataPeak) {
@@ -159,7 +159,7 @@ void AtreeNodeInit(anode *inst, anode *parent, char *name, s32 *bases, AtreeNode
     }
     if (inst->obj == NULL) {
         gErrorCode = 0xFFFF00;
-        FatalError("AtreeNodeInit: MBNewObject return 0 (too many nodes)", 0x804060);
+        FatalErrorC("AtreeNodeInit: MBNewObject return 0 (too many nodes)", 0x804060);
     }
     MBTreeSetFlags(inst->obj, def->mbflags, 0);
     if (def != NULL) {
@@ -232,7 +232,7 @@ anode *AtreeNewNode(s32 count) {
         }
     }
     if (found + count > AnodeMax) {
-        ErrorPrintf("Attempt to add > %d Atree nodes", i + count);
+        Errorf("Attempt to add > %d Atree nodes", i + count);
         return NULL;
     }
     if (found + count >= end) {
@@ -332,7 +332,7 @@ anode *AtreeInitSub(atreeheader *definition, atree *tree, char *objectPrefix, s3
 
     if (definition->numnodes > 0x200) {
         gErrorCode = 0xFFFF00;
-        FatalError("> MAX NODES IN ATREE", 0x804060);
+        FatalErrorC("> MAX NODES IN ATREE", 0x804060);
     }
 
     bases = (s32 *)&tree->animinfo;
@@ -346,7 +346,7 @@ anode *AtreeInitSub(atreeheader *definition, atree *tree, char *objectPrefix, s3
     if (nodes == NULL) {
         if (reportError != 0) {
             gErrorCode = 0xFFFF00;
-            FatalError("ERROR ADDING NEW ANODES", 0x804060);
+            FatalErrorC("ERROR ADDING NEW ANODES", 0x804060);
         } else {
             return NULL;
         }
@@ -358,12 +358,12 @@ anode *AtreeInitSub(atreeheader *definition, atree *tree, char *objectPrefix, s3
         nodeDefinition = &definition->nodeinfo[i];
 
         if (nodeDefinition->parentidx >= i) {
-            FatalError("NODE HAS PARENT > NODE", 0x804060);
+            FatalErrorC("NODE HAS PARENT > NODE", 0x804060);
         }
 
         if (nodeDefinition->parentidx >= 0) {
             if (root == NULL) {
-                FatalError("NODE HAS PARENT BEFORE ROOT", 0x804060);
+                FatalErrorC("NODE HAS PARENT BEFORE ROOT", 0x804060);
             }
             parent = &nodes[nodeDefinition->parentidx];
         } else {
@@ -401,7 +401,7 @@ anode *AtreeInitSub(atreeheader *definition, atree *tree, char *objectPrefix, s3
                 rootIndex = i;
                 root = node;
             } else {
-                ErrorPrintf("ATREE: %s HAS MULTIPLE ROOTS: %d AND %d", name, i, rootIndex);
+                Errorf("ATREE: %s HAS MULTIPLE ROOTS: %d AND %d", name, i, rootIndex);
             }
         }
 
@@ -412,7 +412,7 @@ anode *AtreeInitSub(atreeheader *definition, atree *tree, char *objectPrefix, s3
     tree->anodeinfo = (struct anodeinfo *)definition->nodeinfo;
     tree->firstanode = nodes;
     if (root == NULL) {
-        FatalError("ATREE HAS NO ROOT", 0x804060);
+        FatalErrorC("ATREE HAS NO ROOT", 0x804060);
     }
     return root;
 }
@@ -534,7 +534,7 @@ s32 SetupAtreeList(atreelist *hdr, s32 model, s32 slot) {
             slot = natreelists++;
         } else {
             gErrorCode = 0xFFFF80;
-            FatalError("Too many Atrees\n", 0x804060);
+            FatalErrorC("Too many Atrees\n", 0x804060);
         }
     }
     whichatree[slot] = hdr;
@@ -597,7 +597,7 @@ atreeheader *AtreeMatch(atreelist *list, char *name, s32 reportError) {
     atreeinfo *base;
 
     if (list == NULL) {
-        FatalError("AtreeMatch with NULL atree", 0x804060);
+        FatalErrorC("AtreeMatch with NULL atree", 0x804060);
     }
     base = list->atreeinfo;
     for (i = 0; i < list->natrees; i++) {
@@ -606,7 +606,7 @@ atreeheader *AtreeMatch(atreelist *list, char *name, s32 reportError) {
         }
     }
     if (reportError != 0) {
-        ErrorPrintf("No AtreeMatch: %s", name);
+        Errorf("No AtreeMatch: %s", name);
     }
     return NULL;
 }
@@ -1101,7 +1101,7 @@ s32 AtreeFindNodeIdx(char *nodeinfo, s32 count, char *name, s32 len) {
             return i;
         }
     }
-    ErrorPrintf("AtreeFindNodeIdx can not find node %s", name);
+    Errorf("AtreeFindNodeIdx can not find node %s", name);
     return -1;
 }
 
@@ -1117,7 +1117,7 @@ static inline s32 findName(char *names, s32 count, char *name, s32 len) {
             return i;
         }
     }
-    ErrorPrintf("AtreeFindNodeIdx can not find node %s", name);
+    Errorf("AtreeFindNodeIdx can not find node %s", name);
     return -1;
 }
 

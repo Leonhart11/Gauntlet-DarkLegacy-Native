@@ -12,9 +12,9 @@ extern void* ads;
 extern u32 gDcsCommand;
 extern u8 sWorkerThreadCreated;
 
-void dcsMain(void);
-void dcsHandleRequest(u32 request, s32* input, s32* output);
-void dcsInit(void);
+void IOPWorkerThread(void);
+void IOPHandleAudioRequest(u32 request, s32* input, s32* output);
+void IOPInitSound(void);
 
 #ifdef __cplusplus
 }

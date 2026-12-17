@@ -288,7 +288,7 @@ s32 ControllerMessageBox(s32 mask, s32 msg, s32 page, s32 sound) {
     DoHelp();
     MBHideMarkedMessages();
     MBLockMessages(messagebox_state - 1);
-    tempBlitHold = 1;
+    MBKeepTempBlits = 1;
     minW = DrawNormalText(donemsg, 6, done_scale) + 0x20;
     win = MBOX_NewBlit(gCtrlMsgScrollImg, 0, 0);
     win2 = MBCreateBlit(0, button_tri_tex, 0xBE, 8, 0x14, 0x14);
@@ -306,7 +306,7 @@ s32 ControllerMessageBox(s32 mask, s32 msg, s32 page, s32 sound) {
         for (;;) {
             serve_busy(-5);
             skip = AudioQueUpdate() ? 0 : 1;
-            AudioSysSync(1);
+            AudioPoll(1);
             if (sound < 0) {
                 skip = 1;
             }
@@ -334,7 +334,7 @@ s32 ControllerMessageBox(s32 mask, s32 msg, s32 page, s32 sound) {
                 }
                 if ((flags & 0x08000000) || n == 0) {
                     if (sound >= 0 && skip == 0) {
-                        AudioKillBySound(sound);
+                        AudioSoundKill(sound);
                     }
                     break;
                 }
@@ -369,7 +369,7 @@ s32 ControllerMessageBox(s32 mask, s32 msg, s32 page, s32 sound) {
     MBRemoveBlit(win);
     MBUnlockMessages(messagebox_state - 1);
     messagebox_state--;
-    tempBlitHold = 0;
+    MBKeepTempBlits = 0;
     gGameBusy = saved;
     for (i = 0; i < 4; i++) {
         gPlayers[i].hud_flags2 = 0;
@@ -449,7 +449,7 @@ void *StartFireScroll(char *text, s32 index, s32 x, s32 y, s32 w, s32 h, s32 mod
         MBBlitSetZ(fire_zmask[1], depth0);
         MBBlitSetFlags(fire_zmask[1], -1, 0x10020);
     }
-    owner = gDiag_DE8;
+    owner = MBBlitLastNode;
     fscrollmask_base = n + 1;
     if (*text != 0) {
         scroll_zmask = MBCreateBlit(owner, MBOX_FindTexture(text, 0), x, y, w, h);
@@ -921,8 +921,8 @@ static void ScreenSaverUpdateWeap(s32 idx) {
     wrapAngle(&ssave_weap[idx].angle);
     CreateDirMatrix((f32 *)mtx, (f32 *)&ssave_weap[idx].vel, 0);
     PitchMat3((f32 *)mtx, getAngle(idx));
-    MulMat3((f32 *)mtx, gMBCurWindow->worldcammat.mat, (f32 *)ssave_weap[idx].node);
-    MulVec4Mat4((f32 *)&ssave_weap[idx].pos, v, gMBCurWindow->worldcammat.mat);
+    MulMat3((f32 *)mtx, MboxWinPtr->worldcammat.mat, (f32 *)ssave_weap[idx].node);
+    MulVec4Mat4((f32 *)&ssave_weap[idx].pos, v, MboxWinPtr->worldcammat.mat);
     if (ssave_weap[idx].pos.z > ssave_max_z) {
         side = 5;
     } else if (ssave_weap[idx].pos.z < ssave_min_z) {
@@ -995,13 +995,13 @@ static void ScreenSaverStart(void) {
     AudioStreamStop();
     old_optmenu_active = optmenu_active;
     optmenu_active = 100;
-    for (p = gMBTreeRoot; p != NULL; p = p->next) {
+    for (p = MBNodeHead; p != NULL; p = p->next) {
         if (p->type != 7 && p->type != 9 && p != gMBPsysRoot) {
             MBTreeSetFlags(p, 2, 0);
         }
     }
     saverroot = MBNewNode(0, 0, 0);
-    MBNodeOrder((mbnode *)gMBTreeRoot, saverroot);
+    MBNodeOrder((mbnode *)MBNodeHead, saverroot);
     a = 0.5;
     b = 60.0;
     for (i = 0; i < 4; i++) {
@@ -1029,7 +1029,7 @@ static void ScreenSaverEnd(void) {
         ssave_weap[i].node = (void *)MBRemoveNode((mbnode *)ssave_weap[i].node, 1);
     }
     MBRemoveNode(saverroot, 1);
-    for (p = gMBTreeRoot; p != NULL; p = p->next) {
+    for (p = MBNodeHead; p != NULL; p = p->next) {
         MBTreeClearFlags(p, 2, 0);
     }
     ClearAllPlayerControls(-2);
@@ -1118,7 +1118,7 @@ void EmergencyMessageBox(char *msg) {
     busy = gGameBusy;
     blit = 0;
     gMsgBoxShown = 1;
-    e04 = tempBlitHold;
+    e04 = MBKeepTempBlits;
     hdr = 0;
     sA = 0.9f;
     sB = 1.0f;
@@ -1130,7 +1130,7 @@ void EmergencyMessageBox(char *msg) {
     DoHelp();
     MBHideMarkedMessages();
     MBLockMessages(messagebox_state - 1);
-    tempBlitHold = 0;
+    MBKeepTempBlits = 0;
     if (pbg != 0) {
         if (g->model_p != 0) {
             hdr = g->model_p->info;
@@ -1139,12 +1139,12 @@ void EmergencyMessageBox(char *msg) {
     {
         void *quad;
 
-        if (hdr != 0 && hdr->unready == 0 && strcmp(mbox_model_names[0], "static") == 0) {
+        if (hdr != 0 && hdr->unready == 0 && strcmp(model_name[0], "static") == 0) {
             blit = MBOX_NewBlit(gScrollMsgScrollImg, 0, 0);
         } else {
             quad = MBNewTempQuad();
         }
-        if (mbfonts[6] != NULL) {
+        if (fonts[6] != NULL) {
             gScrollMsgFont = 6;
             gScrollMsgScale = 0.5f;
         } else {
@@ -1202,7 +1202,7 @@ void EmergencyMessageBox(char *msg) {
     MBUnlockMessages(messagebox_state - 1);
     gGameBusy = busy;
     messagebox_state--;
-    tempBlitHold = e04;
+    MBKeepTempBlits = e04;
 }
 
 void EmergencyDialogBox(char *msg, char **options, s32 count1, s32 count2) {
@@ -1237,13 +1237,13 @@ void EmergencyDialogBox(char *msg, char **options, s32 count1, s32 count2) {
     if (pbg != 0 && win->model_p != 0) {
         extra = win->model_p->info;
     }
-    if (extra != 0 && extra->unready == 0 && strcmp(mbox_model_names[0], "static") == 0) {
+    if (extra != 0 && extra->unready == 0 && strcmp(model_name[0], "static") == 0) {
         blit = MBOX_NewBlit(gMemCardMsgScrollImg, 0, 0);
     } else {
         quad = MBNewTempQuad();
     }
 
-    if (mbfonts[6] != NULL) {
+    if (fonts[6] != NULL) {
         gMemCardMsgFont = 6;
         gMemCardMsgScale = 0.5f;
     } else {

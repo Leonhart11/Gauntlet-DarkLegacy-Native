@@ -172,7 +172,7 @@ s32 InitAnim(f32 time, animinfo* info, s32 seq, s32 frame, s32 active)
     f32 sc;
 
     if (seq >= info->numseqs) {
-        ErrorPrintf("Init Anim: seq %d > Max %d Using 0", seq, info->numseqs - 1);
+        Errorf("Init Anim: seq %d > Max %d Using 0", seq, info->numseqs - 1);
         if (info->numseqs < 1) {
             return 0;
         }
@@ -364,7 +364,7 @@ u32 DoAnimation(int* node, animinfo* info, f32* outmtx, s32* outrot,
     }
     if ((flags & 0xFFF) == 0) {
         if (outmtx != NULL) {
-            CopyMat3(gIdentityMatrix, outmtx);
+            CopyMat3(unitmat, outmtx);
             if (posoff != NULL) {
                 outmtx[0xC] = posoff[0];
                 outmtx[0xD] = posoff[1];

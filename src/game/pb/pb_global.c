@@ -159,7 +159,7 @@ void pbInitGlobal(void)
     pbSetDefaultWindow();
     g->status = 0x3FFFF;
     if (g->status != 0x3FFFF) {
-        ErrorPrintf("ERROR: pbInitGlobal did not init all modules: %08x\n", g->status);
+        Errorf("ERROR: pbInitGlobal did not init all modules: %08x\n", g->status);
     }
     p->dst[0] = g->src[0];
     p->dst[1] = g->src[1];

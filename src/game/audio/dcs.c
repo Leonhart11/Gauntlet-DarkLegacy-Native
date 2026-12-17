@@ -1,6 +1,6 @@
 /*
  * game/audio/dcs.c - DCS driver request layer, GameCube port; .text
- * 0x800D4960-0x800D5260. Driver init, the per-frame poll (dcsMain), and the
+ * 0x800D4960-0x800D5260. Driver init, the per-frame poll (IOPWorkerThread), and the
  * numeric request dispatcher that dcs_ps2.c posts sound/resource requests
  * through. Xbox DCS.OBJ (the PS2 IOP-side code) has fileopen, bankInfo and
  * the .sbss names below; its worker-thread functions are not on GC.
@@ -34,19 +34,19 @@ typedef struct BankInitInfo {
 /* .bss: fileopen and bankInfo are Xbox DCS.OBJ names (PDB statics). The two
  * 240-byte buffers are GC-only (the PDB's DCS.OBJ statics are fileopen,
  * bankInfo, gDcsThid and the .sbss words below): requests 4 and 8 copy the
- * caller's name into sFileName and build "/gauntlet/" + name in sFilePath
+ * caller's name into file and build "/gauntlet/" + name in path
  * for fileopen.pathname; descriptive names. The functions address them from
  * one pooled base. */
 static FILEBUF_OPEN fileopen;
 static BankInitInfo bankInfo;
-static char sFilePath[240];
-static char sFileName[240];
+static char path[240];
+static char file[240];
 /* 0x804 bytes at the end of this unit's .bss that no code on GC references;
  * without them main.dol changes. GC-only (no DCS.OBJ object of this size in
  * the PDB); type unknown. Any size 0x7FD-0x804 matches, since intq.o's .bss
  * starts 8-aligned (0x800 and 0x804 tested). */
 static u8 sDcsUnused[0x804];
-/* "dcs_driver" leads this unit's .rodata and is the base the dcsMain strings
+/* "dcs_driver" leads this unit's .rodata and is the base the IOPWorkerThread strings
  * are addressed from; no GC code references it (an unreferenced static
  * function using the literal matches as well). Descriptive name. */
 static const char sDcsDriverName[] = "dcs_driver";
@@ -67,7 +67,7 @@ char* strcat(char* dst, const char* src);
     (*(s32*)((u8*)(base) + ((n) * sizeof(s32))))
 
 /* 0x800D4960  init driver + block pool (-> pool_init) */
-void dcsInit(void)
+void IOPInitSound(void)
 {
     s32 i;
 
@@ -84,7 +84,7 @@ void dcsInit(void)
 }
 
 /* 0x800D49E4  per-frame driver tick: runs the pending gDcsCommand */
-void dcsMain(void)
+void IOPWorkerThread(void)
 {
     u8 scratch[12];
     void* stream;
@@ -172,8 +172,8 @@ void dcsMain(void)
 }
 
 /* Descriptive inline name; no Xbox function matches it. Needed: making this
- * the body of dcsHandleRequest (dropping the wrapper) changes main.dol. */
-static inline void dcsHandleRequestImpl(u32 request, s32* input, s32* output)
+ * the body of IOPHandleAudioRequest (dropping the wrapper) changes main.dol. */
+static inline void IOPHandleAudioRequestImpl(u32 request, s32* input, s32* output)
 {
     s32 resultIndex;
     u32 index;
@@ -194,7 +194,7 @@ static inline void dcsHandleRequestImpl(u32 request, s32* input, s32* output)
     case 1:
         BankCancelLoad();
         gDcsCommand = request;
-        dcsMain();
+        IOPWorkerThread();
         break;
 
     case 25:
@@ -222,18 +222,18 @@ static inline void dcsHandleRequestImpl(u32 request, s32* input, s32* output)
         break;
 
     case 4:
-        memcpy(sFileName, (void*)input[0],
+        memcpy(file, (void*)input[0],
                input[1] < 240 ? input[1] : 240);
-        strcpy(sFilePath, "/gauntlet/");
-        strcat(sFilePath, sFileName);
-        fileopen.pathname = sFilePath;
+        strcpy(path, "/gauntlet/");
+        strcat(path, file);
+        fileopen.pathname = path;
         fileopen.start = input[2];
         fileopen.length = input[3];
         output[0] = 0;
         output[1] = 1;
         sPending = -1;
         gDcsCommand = request;
-        dcsMain();
+        IOPWorkerThread();
         break;
 
     case 7:
@@ -304,7 +304,7 @@ static inline void dcsHandleRequestImpl(u32 request, s32* input, s32* output)
                 break;
 
             case 0x55AF:
-                dcsChannelPlay(DCS_REQUEST_ARG(input, index + 1));
+                skew_correct(DCS_REQUEST_ARG(input, index + 1));
                 index += 2;
                 break;
 
@@ -339,11 +339,11 @@ static inline void dcsHandleRequestImpl(u32 request, s32* input, s32* output)
 
     case 8:
         value = input[1];
-        memcpy(sFileName, (void*)input[0],
+        memcpy(file, (void*)input[0],
                value < 240 ? value : 240);
-        strcpy(sFilePath, "/gauntlet/");
-        strcat(sFilePath, sFileName);
-        fileopen.pathname = sFilePath;
+        strcpy(path, "/gauntlet/");
+        strcat(path, file);
+        fileopen.pathname = path;
         fileopen.start = input[2];
         fileopen.length = input[3];
         if (ads == 0) {
@@ -359,7 +359,7 @@ static inline void dcsHandleRequestImpl(u32 request, s32* input, s32* output)
             result = AdsOpen(ads, &fileopen);
             if (result >= 0) {
                 gDcsCommand = request;
-                dcsMain();
+                IOPWorkerThread();
                 output[0] = 0;
             } else {
                 AdsClose(ads);
@@ -411,7 +411,7 @@ static inline void dcsHandleRequestImpl(u32 request, s32* input, s32* output)
         if (ads != 0) {
             AdsSetVolumeDirect(ads, 0);
             gDcsCommand = request;
-            dcsMain();
+            IOPWorkerThread();
             result = 0;
         } else {
             result = -2;
@@ -427,8 +427,8 @@ static inline void dcsHandleRequestImpl(u32 request, s32* input, s32* output)
 }
 
 /* 0x800D4BF4  dispatch a numeric request (id,in,out) */
-void dcsHandleRequest(u32 request, s32* input, s32* output)
+void IOPHandleAudioRequest(u32 request, s32* input, s32* output)
 {
     s32* out = output;
-    dcsHandleRequestImpl(request, input, out);
+    IOPHandleAudioRequestImpl(request, input, out);
 }

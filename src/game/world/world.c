@@ -195,7 +195,7 @@ s32 DoWorldAnimSub(struct worldanim* wa, void** panim, u8* animBase) {
 
     if ((mode & 0xFFF) == 0) {
         /* No keyed channels: identity matrix, cleared anim data. */
-        CopyMat4(gIdentityMatrix, (f32 *)node);
+        CopyMat4(unitmat, (f32 *)node);
         ZeroAnimData((animdata*)panim);
     } else {
         curframe = wa->curframe;
@@ -355,13 +355,13 @@ void InitWorlds(void) {
 }
 
 /* ResetWorlds: create the two scene-root nodes under `parent` (default
- * gSceneRoot). */
+ * MBObjectParentNode). */
 void ResetWorlds(void* parent) {
     if (parent == 0) {
-        parent = gSceneRoot;
+        parent = MBObjectParentNode;
     }
-    world_root0 = MBNewNode(parent, gIdentityMatrix, 1);
-    world_root1 = MBNewNode(parent, gIdentityMatrix, 1);
+    world_root0 = MBNewNode(parent, unitmat, 1);
+    world_root1 = MBNewNode(parent, unitmat, 1);
 }
 
 /* Snapshot of each object's parent and position, inlined into NewWorld.
@@ -1100,7 +1100,7 @@ static inline s32 GetWorldPsysIdx(s8 id, WorldStaticsView* base, struct WORLDPSY
             return i;
         }
     }
-    ErrorPrintf("Unable to find world psys '%c'", id);
+    Errorf("Unable to find world psys '%c'", id);
     return -1;
 }
 
@@ -1121,7 +1121,7 @@ s32 WorldPsysActivate(WorldObj* obj) {
 
     tag = strstr((char*)obj, "PSYS");
     if (tag == NULL) {
-        ErrorPrintf("World psys: bad name: %s", obj);
+        Errorf("World psys: bad name: %s", obj);
         return 0;
     }
 
@@ -1169,7 +1169,7 @@ void* NewWorldObject(WorldObj* obj, WorldObj* parent) {
     if (parent != 0) {
         if (!(obj->flags & 0x01001000)) {
             if (parent->flags & 0x01001000) {
-                ErrorPrintf("World obj with dynamic parent");
+                Errorf("World obj with dynamic parent");
             }
             obj->pos[0] = parent->pos[0] + obj->pos[0];
             obj->pos[1] = parent->pos[1] + obj->pos[1];

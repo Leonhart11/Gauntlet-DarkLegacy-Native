@@ -1,6 +1,6 @@
 /* Polygon instances: Xbox MB_POLY.OBJ. .text 0x800DDE34..0x800DE928. A pool of
  * 128 tri/quad instances whose vertices live in per-header arenas carved from
- * gPolyVerts. MBInitPolys creates the poly node gPolyCtx (mbnode type 10);
+ * PolyVertPool. MBInitPolys creates the poly node MBPolyDefaultNode (mbnode type 10);
  * pb_tree.cpp draws it with MBDrawPolyInsts. sfx.c uses the instances for
  * effect streaks. */
 #include "types.h"
@@ -172,18 +172,18 @@ static const f32 stvals[2][4][2] = {
     { { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 1.0f }, { 0.0f, 1.0f } },
 };
 
-static PolyInstance gPolyHash[128];   /* 0x80321C30 (0x1200) */
-static PolyHeader   gPolyHeaders[16]; /* 0x80322E30 (0x100)  */
-static PolyVert     gPolyVerts[512];  /* 0x80322F30 (0x4000) */
-static s32          gPolyState;       /* 0x80345300 high-water instance count */
-static s32          gPolyHeaderCount; /* 0x80345304 */
-static s16          gPolyTexOfs;      /* 0x80345308 context zmod plus dzmods; never read */
-static s32          gPolyVertOffset;  /* 0x8034530C arena allocation cursor */
-PolyContextSlot     gPolyCtx;         /* 0x80345310 default context storage */
+static PolyInstance PolyInstanceList[128];   /* 0x80321C30 (0x1200) */
+static PolyHeader   PolyHeaderList[16]; /* 0x80322E30 (0x100)  */
+static PolyVert     PolyVertPool[512];  /* 0x80322F30 (0x4000) */
+static s32          NumPolyInsts;       /* 0x80345300 high-water instance count */
+static s32          NumPolyHeaders; /* 0x80345304 */
+static s16          PolyTypeZMod;      /* 0x80345308 context zmod plus dzmods; never read */
+static s32          NumPolyVerts;  /* 0x8034530C arena allocation cursor */
+PolyContextSlot     MBPolyDefaultNode;         /* 0x80345310 default context storage */
 
 /* Xbox MBNewPolyNode (0x4D bytes), inlined on GC. */
 static inline PolyContext* MBNewPolyNode(s32 maxverts) {
-    PolyContext* ctx = (void *)MBNewNode(0, gIdentityMatrix, 10);
+    PolyContext* ctx = (void *)MBNewNode(0, unitmat, 10);
 
     if (ctx != NULL) {
         PolyHeader* h = MBCreatePolyHeader(maxverts);
@@ -194,23 +194,23 @@ static inline PolyContext* MBNewPolyNode(s32 maxverts) {
     return ctx;
 }
 
-/* 0x800DDE34 - reset the pool; with useHash, create gPolyCtx: a type-10 node
+/* 0x800DDE34 - reset the pool; with useHash, create MBPolyDefaultNode: a type-10 node
  * with a 256-vertex header */
 void MBInitPolys(BOOL useHash) {
     PolyContext* ctx;
 
-    memset(gPolyHash, 0, sizeof(gPolyHash));
-    gPolyHash[0].nverts = -1;
-    gPolyState = 0;
-    gPolyHeaderCount = 0;
-    gPolyVertOffset = 0;
+    memset(PolyInstanceList, 0, sizeof(PolyInstanceList));
+    PolyInstanceList[0].nverts = -1;
+    NumPolyInsts = 0;
+    NumPolyHeaders = 0;
+    NumPolyVerts = 0;
 
     if (useHash) {
         ctx = MBNewPolyNode(256);
-        gPolyCtx.value = ctx;
+        MBPolyDefaultNode.value = ctx;
         ctx->flags |= 4;
     } else {
-        gPolyCtx.value = NULL;
+        MBPolyDefaultNode.value = NULL;
     }
 }
 
@@ -218,16 +218,16 @@ void MBInitPolys(BOOL useHash) {
 PolyHeader* MBCreatePolyHeader(s32 capacity) {
     PolyHeader* h;
 
-    if (gPolyHeaderCount >= 16) {
-        ErrorPrintf("PolyHeaderList Full");
+    if (NumPolyHeaders >= 16) {
+        Errorf("PolyHeaderList Full");
         return NULL;
     }
-    h = &gPolyHeaders[gPolyHeaderCount++];
+    h = &PolyHeaderList[NumPolyHeaders++];
     h->polys = NULL;
-    h->vertlist = &gPolyVerts[gPolyVertOffset];
+    h->vertlist = &PolyVertPool[NumPolyVerts];
     h->maxverts = capacity;
     h->numverts = 0;
-    gPolyVertOffset += capacity;
+    NumPolyVerts += capacity;
     return h;
 }
 
@@ -245,30 +245,30 @@ PolyInstance* MBNewPoly(PolyContext* ctx, s32 type, s32 tex, f32* verts) {
         return NULL;
     }
     if (ctx == NULL) {
-        ctx = gPolyCtx.value;
+        ctx = MBPolyDefaultNode.value;
     }
     header = ctx->header;
 
     /* find the first free hash slot */
     free = 0;
-    for (i = 0; i < gPolyState; i++) {
-        if (gPolyHash[i].nverts <= 0) {
+    for (i = 0; i < NumPolyInsts; i++) {
+        if (PolyInstanceList[i].nverts <= 0) {
             break;
         }
         free++;
     }
     if (free >= 128) {
-        ErrorPrintf("PolyInstanceList Full");
+        Errorf("PolyInstanceList Full");
         return NULL;
     }
-    if (free == gPolyState) {
-        gPolyState++;
+    if (free == NumPolyInsts) {
+        NumPolyInsts++;
     }
-    gPolyHash[gPolyState].nverts = -1;
-    inst = &gPolyHash[free];
+    PolyInstanceList[NumPolyInsts].nverts = -1;
+    inst = &PolyInstanceList[free];
 
     if (inst->verts == NULL && header->numverts + 4 > header->maxverts) {
-        ErrorPrintf("PolyInstanceList Vertlist Full");
+        Errorf("PolyInstanceList Vertlist Full");
         return NULL;
     }
 
@@ -405,9 +405,9 @@ s32 MBDrawPolyInsts(PolyContext* ctx) {
     if (header->polys == NULL) {
         return 0;
     }
-    mbBlitGetPage();
+    MBStartBlits();
     PolyXfrmVerts(header->vertlist, header->numverts);
-    gPolyTexOfs = ctx->texBase;
+    PolyTypeZMod = ctx->texBase;
 
     for (inst = header->polys; inst != NULL; inst = inst->next) {
         DoPolyInst(inst, ctx->pass, 0);
@@ -417,7 +417,7 @@ s32 MBDrawPolyInsts(PolyContext* ctx) {
             DoPolyInst(inst, ctx->pass, 1);
         }
     }
-    mbBlitSetPage();
+    MBEndBlits();
     return 0;
 }
 
@@ -431,7 +431,7 @@ void DoPolyInst(PolyInstance* inst, s32 mode, s32 phase) {
             DoPolyInstSub(inst, 0);
         }
     } else if (mode == 11) {
-        gPolyTexOfs = (s16)(gPolyTexOfs + inst->dzmod);
+        PolyTypeZMod = (s16)(PolyTypeZMod + inst->dzmod);
         DoPolyInstSub(inst, 0);
     } else {
         DoPolyInstSub(inst, 0);

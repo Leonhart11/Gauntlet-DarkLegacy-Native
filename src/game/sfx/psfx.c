@@ -756,7 +756,7 @@ void PsfxDoParticle(Player *player, PlyrSfx *sfx, s32 effect) {
     }
     switch (type) {
     case 0x2000000:
-        p = MBNewPsysDefault(gIdentityMatrix, model, 0, 1);
+        p = MBNewPsysDefault(unitmat, model, 0, 1);
         if (p != NULL) {
             MBPsysSetPTime(p, 0.2f, 0.0f);
             if (1.0 != f48) {
@@ -768,7 +768,7 @@ void PsfxDoParticle(Player *player, PlyrSfx *sfx, s32 effect) {
         break;
     case 0x1000000:
     default:
-        p = MBNewPsysDefault(gIdentityMatrix, model, 0, 1);
+        p = MBNewPsysDefault(unitmat, model, 0, 1);
         MBPsysSetEAngle(p, 360.0f);
         if (1.0 != f48) {
             MBPsysScalePParm(p, 4, f48);
@@ -779,7 +779,7 @@ void PsfxDoParticle(Player *player, PlyrSfx *sfx, s32 effect) {
         break;
     }
     if (p == NULL) {
-        ErrorPrintf(psfx_str_psys);
+        Errorf(psfx_str_psys);
         return;
     }
     p->mat[3][0] = sfx->offset[0];
@@ -941,7 +941,7 @@ static inline s32 LoadPdata(s32 i) {
             FatalErrorf(psfx_str_toolarge, tbuf);
         }
     } else {
-        ErrorPrintf(psfx_str_nofile, tbuf);
+        Errorf(psfx_str_nofile, tbuf);
         plyr_data_type[i] = NULL;
         pdata_size[i] = 0;
     }

@@ -1,7 +1,7 @@
 /*
  * mb_struct.c (.text 0x800B9EBC..0x800BA084, between mb_stats.c and mb_tree.c):
  * the MB library's ROM-texture table accessors. MBRomTexPtr returns a pointer
- * to a texture's 16-byte entry (FatalError "MBRomTexPtr: texidx < 0" for a
+ * to a texture's 16-byte entry (FatalErrorC "MBRomTexPtr: texidx < 0" for a
  * negative index); MBCopyTexture copies one entry over another;
  * MBSetRomTexture stores a caller's entry but keeps the slot's flags and
  * _unk08. Names from the Xbox mb_struct.obj (MBRomTexPtr, MBGetRomTexture,
@@ -36,7 +36,7 @@ static inline MBRomTexture* romTexPtr(s32 texidx, PBGLOBAL* globals)
     MBRomTexture* tex;
 
     if (texidx < 0) {
-        FatalError("MBRomTexPtr: texidx < 0", 0x800000);
+        FatalErrorC("MBRomTexPtr: texidx < 0", 0x800000);
     }
     pageOffset = (texidx >> 16) << 4;
     page = (MBRomTexturePage*)globals->model_p;

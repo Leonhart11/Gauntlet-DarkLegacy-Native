@@ -49,26 +49,26 @@ extern f64 __sin(f64 angle);
 extern f64 __cos(f64 angle);
 
 /* .bss */
-static MBObjEntry mbPsysObjects[256];
-static MBObjEntry mbDistObjects[256];
-static MBObjEntry mbSortObjects[1024];
+static MBObjEntry psys_objects[256];
+static MBObjEntry dist_objects[256];
+static MBObjEntry sort_objects[1024];
 
 /* .sdata (Xbox MB_OBJECTS.OBJ data: ALPHADISTMAX, ALPHADIST2MAX) */
 f32 ALPHADISTMAX = 100.0f;
 f32 ALPHADIST2MAX = 200.0f;
 
 /* .sbss (emitted in reverse definition order) */
-mbnode* gMBPreSceneRoot;          /* MBNewObject's default parent when flags & 0x2000 */
-mbnode* gSceneRoot;            /* ... and otherwise */
-mbnode* gMBPostSceneRoot;
-mbnode* gMBSortObjNode;
-mbnode* gMBDistObjNode;
-mbnode* gMBOverlayDistObjNode;
-s32 mbNumSortObjects;
-s32 mbNumDistObjects;
-s32 mbNumPsysObjects;
-f32 front_face_sin;
-f32 front_face_cos;
+mbnode* MBFirstParentNode;          /* MBNewObject's default parent when flags & 0x2000 */
+mbnode* MBObjectParentNode;            /* ... and otherwise */
+mbnode* MBPreSortParentNode;
+mbnode* MBSortObjParentNode;
+mbnode* MBDistObjParentNode;
+mbnode* MBLastObjParentNode;
+s32 sort_object_count;
+s32 dist_object_count;
+s32 psys_object_count;
+f32 cam_yaw_sin;
+f32 cam_yaw_cos;
 s32 dbg_sync_sort_objects;                /* nonzero: DrawSortObjectsSub calls pbGsSyncPath after each entry */
 
 /* forward declarations */
@@ -90,24 +90,24 @@ static int feq(f32 a, f32 b) {
  * the sort-queue node (type 7) and two dist-queue nodes (type 8). */
 void MBInitObjects(int enable) {
     if (enable) {
-        gMBPreSceneRoot = MBNewNode(0, gIdentityMatrix, 1);
-        gSceneRoot = MBNewNode(0, gIdentityMatrix, 1);
-        gMBPostSceneRoot = MBNewNode(0, gIdentityMatrix, 1);
-        gMBSortObjNode = MBNewNode(0, gIdentityMatrix, 7);
-        gMBDistObjNode = MBNewNode(0, gIdentityMatrix, 8);
-        gMBOverlayDistObjNode = MBNewNode(0, gIdentityMatrix, 8);
-        gSceneRoot->flags |= 4;
-        gMBPreSceneRoot->flags |= 4;
-        gMBSortObjNode->flags |= 4;
-        gMBDistObjNode->flags |= 4;
-        gMBOverlayDistObjNode->flags |= 4;
+        MBFirstParentNode = MBNewNode(0, unitmat, 1);
+        MBObjectParentNode = MBNewNode(0, unitmat, 1);
+        MBPreSortParentNode = MBNewNode(0, unitmat, 1);
+        MBSortObjParentNode = MBNewNode(0, unitmat, 7);
+        MBDistObjParentNode = MBNewNode(0, unitmat, 8);
+        MBLastObjParentNode = MBNewNode(0, unitmat, 8);
+        MBObjectParentNode->flags |= 4;
+        MBFirstParentNode->flags |= 4;
+        MBSortObjParentNode->flags |= 4;
+        MBDistObjParentNode->flags |= 4;
+        MBLastObjParentNode->flags |= 4;
     } else {
-        gMBPreSceneRoot = 0;
-        gSceneRoot = 0;
-        gMBPostSceneRoot = 0;
-        gMBSortObjNode = 0;
-        gMBDistObjNode = 0;
-        gMBOverlayDistObjNode = 0;
+        MBFirstParentNode = 0;
+        MBObjectParentNode = 0;
+        MBPreSortParentNode = 0;
+        MBSortObjParentNode = 0;
+        MBDistObjParentNode = 0;
+        MBLastObjParentNode = 0;
     }
 }
 
@@ -117,7 +117,7 @@ void MBInitObjects(int enable) {
 static void SetObjectGuts(mbnode* obj, s32 objid) {
     PBGLOBAL *mgr = (PBGLOBAL *)((u8*)pbg);
     if (objid < 0) {
-        FatalError("Bad MBSetObject", 0x800000);
+        FatalErrorC("Bad MBSetObject", 0x800000);
         obj->index = objid;
         obj->data.romobj = 0;
     } else {
@@ -137,7 +137,7 @@ mbnode* MBNewObject(s32 objid, void* matrix, void* parent, u32 flags) {
     mbnode* obj;
 
     if (parent == 0) {
-        parent = (flags & 0x00002000) ? gMBPreSceneRoot : gSceneRoot;
+        parent = (flags & 0x00002000) ? MBFirstParentNode : MBObjectParentNode;
     }
 
     if (objid == -1) {
@@ -185,10 +185,10 @@ void MBSetupObject(mbnode* obj, MBObjEntry* entry, int allowDefer,
     f32 fade;
     f32 key;
 
-    mbFrameCounters[0]++;
-    mbFrameCounters[5]++;
-    if (mb_blit_page[1] == 0) {
-        mbFrameCounters[6]++;
+    MboxCounts[0]++;
+    MboxCounts[5]++;
+    if (MboxGlobal[1] == 0) {
+        MboxCounts[6]++;
     }
     if ((obj->flags & 0x00100400) != 0) {
         f32 transformed[4];
@@ -245,9 +245,9 @@ void TopFaceMat(f32* mtx) {
     f32 side[3];
     f32 length;
 
-    d[0] = gMBCurWindow->worldcammat.pos[0] - mtx[12];
-    d[1] = gMBCurWindow->worldcammat.pos[1] - mtx[13];
-    d[2] = gMBCurWindow->worldcammat.pos[2] - mtx[14];
+    d[0] = MboxWinPtr->worldcammat.pos[0] - mtx[12];
+    d[1] = MboxWinPtr->worldcammat.pos[1] - mtx[13];
+    d[2] = MboxWinPtr->worldcammat.pos[2] - mtx[14];
     CrossVec(side, d, &mtx[8]);
     length = NormalVector(side);
     if (length < 0.01) {
@@ -275,9 +275,9 @@ void FaceCamMat(f32* mtx, f32 limit) {
     f32 cameraYaw;
     f32 cameraPitch;
 
-    toCamera[0] = gMBCurWindow->worldcammat.pos[0] - mtx[12];
-    toCamera[1] = gMBCurWindow->worldcammat.pos[1] - mtx[13];
-    toCamera[2] = gMBCurWindow->worldcammat.pos[2] - mtx[14];
+    toCamera[0] = MboxWinPtr->worldcammat.pos[0] - mtx[12];
+    toCamera[1] = MboxWinPtr->worldcammat.pos[1] - mtx[13];
+    toCamera[2] = MboxWinPtr->worldcammat.pos[2] - mtx[14];
     if (feq(limit, sZero)) {
         goto no_pitch;
     } else {
@@ -314,8 +314,8 @@ void InitFrontFaceYaw(f32* cam) {
     f32 yaw;
 
     GetYawPitch(cam, &yaw, &pitch);
-    front_face_sin = (f32)__sin(3.141592654 + yaw);
-    front_face_cos = (f32)__cos(3.141592654 + yaw);
+    cam_yaw_sin = (f32)__sin(3.141592654 + yaw);
+    cam_yaw_cos = (f32)__cos(3.141592654 + yaw);
 }
 
 static inline f32 WrapYaw(f32 yaw) {
@@ -333,7 +333,7 @@ static inline f32 WrapYaw(f32 yaw) {
 
 void QuickYawMat(f32* mtx) {
     f32 objectYaw = YawOf(mtx[8], mtx[10]);
-    f32 cameraYaw = YawOf(gMBCurWindow->worldcammat.mat[8], gMBCurWindow->worldcammat.mat[10]);
+    f32 cameraYaw = YawOf(MboxWinPtr->worldcammat.mat[8], MboxWinPtr->worldcammat.mat[10]);
     f32 yaw = (f32)(3.141592654 + cameraYaw) - objectYaw;
 
     YawMat3(mtx, WrapYaw(yaw));
@@ -342,21 +342,21 @@ void QuickYawMat(f32* mtx) {
 /* Queue flushes; pbRenderNode calls them for node types 9, 8 and 7. */
 
 void MBDrawPsysObjects(void) {
-    mbBlitGetPage();
-    DrawSortObjectsSub(0, mbPsysObjects, mbNumPsysObjects);
-    mbBlitSetPage();
+    MBStartBlits();
+    DrawSortObjectsSub(0, psys_objects, psys_object_count);
+    MBEndBlits();
 }
 
 void MBDrawDistObjects(void) {
-    s32 n = mbNumDistObjects;
-    qsort(mbDistObjects, n, sizeof(MBObjEntry), CmpDist);
-    DrawSortObjectsSub(0, mbDistObjects, n);
+    s32 n = dist_object_count;
+    qsort(dist_objects, n, sizeof(MBObjEntry), CmpDist);
+    DrawSortObjectsSub(0, dist_objects, n);
 }
 
 void MBDrawSortObjects(void) {
-    s32 n = mbNumSortObjects;
-    qsort(mbSortObjects, n, sizeof(MBObjEntry), CmpDist);
-    DrawSortObjectsSub(0, mbSortObjects, n);
+    s32 n = sort_object_count;
+    qsort(sort_objects, n, sizeof(MBObjEntry), CmpDist);
+    DrawSortObjectsSub(0, sort_objects, n);
 }
 
 /* Draw a run of queue entries, dispatching on each object's drawType. */
@@ -368,14 +368,14 @@ static void DrawSortObjectsSub(int start, MBObjEntry* base, int count) {
         if (t == 12) {
             /* nothing */
         } else if (t == 14) {
-            if (draw_psys_on != 0) {
+            if (EnableDrawPsys != 0) {
                 MBDrawPsys(e->obj, e);
             }
         } else if (t == 2) {
             pbSendObjTextures((struct PBObject *)e->obj);
-            mb_blit_page[1] = e->page;
+            MboxGlobal[1] = e->page;
             pbDrawObject(e->mtx, (struct PBObject *)e->obj, NULL);
-            mbFrameCounters[7]++;
+            MboxCounts[7]++;
         }
         if (dbg_sync_sort_objects != 0) {
             pbGsSyncPath(0, 0, "mb_objects.c:__LINE__");
@@ -387,32 +387,32 @@ static void DrawSortObjectsSub(int start, MBObjEntry* base, int count) {
 
 int AddPsysObject(void* mtx, mbnode* obj) {
     MBObjEntry* e;
-    if (mbNumPsysObjects >= 0xFF) {
-        ErrorPrintf("TOO MANY PSYS OBJECTS: %d", mbNumPsysObjects);
+    if (psys_object_count >= 0xFF) {
+        Errorf("TOO MANY PSYS OBJECTS: %d", psys_object_count);
         return 0;
     }
-    e = &mbPsysObjects[mbNumPsysObjects++];
+    e = &psys_objects[psys_object_count++];
     CopyMat4(mtx, (f32 *)e);
     e->key = sZero;
     e->obj = obj;
-    e->page = mb_blit_page[1];
+    e->page = MboxGlobal[1];
     return 1;
 }
 
 int AddDistObject(void* mtx, mbnode* obj, f32 dist) {
     MBObjEntry* e;
-    if (mbNumDistObjects >= 0xFF) {
-        ErrorPrintf("TOO MANY ALPHA DIST OBJECTS: %d", mbNumDistObjects);
+    if (dist_object_count >= 0xFF) {
+        Errorf("TOO MANY ALPHA DIST OBJECTS: %d", dist_object_count);
         return 0;
     }
     if (dist > 536870912.0f) {
         dist = 536870912.0f;
     }
-    e = &mbDistObjects[mbNumDistObjects++];
+    e = &dist_objects[dist_object_count++];
     CopyMat4(mtx, (f32 *)e);
     e->key = dist + obj->zsort_add;
     e->obj = obj;
-    e->page = mb_blit_page[1];
+    e->page = MboxGlobal[1];
     if (e->obj->flags & 0x00400000) {
         e->key *= 1e-05;
     } else if (e->obj->flags & 0x00080000) {
@@ -423,18 +423,18 @@ int AddDistObject(void* mtx, mbnode* obj, f32 dist) {
 
 int AddSortObject(void* mtx, mbnode* obj, f32 key) {
     MBObjEntry* e;
-    if (mbNumSortObjects >= 1023) {
-        ErrorPrintf("TOO MANY ALPHA SORT OBJECTS: %d", mbNumSortObjects);
+    if (sort_object_count >= 1023) {
+        Errorf("TOO MANY ALPHA SORT OBJECTS: %d", sort_object_count);
         return 0;
     }
     if (key > 536870912.0f) {
         key = 536870912.0f;
     }
-    e = &mbSortObjects[mbNumSortObjects++];
+    e = &sort_objects[sort_object_count++];
     CopyMat4(mtx, (f32 *)e);
     e->key = key + obj->zsort_add;
     e->obj = obj;
-    e->page = mb_blit_page[1];
+    e->page = MboxGlobal[1];
     if (e->obj->flags & 0x00100400) {
         e->key = e->key - 30000.0;
     } else if (e->obj->flags & 0x00400000) {
@@ -447,9 +447,9 @@ int AddSortObject(void* mtx, mbnode* obj, f32 key) {
 
 /* Empty the three queues; pbTreeTraverse calls it first. */
 void InitSortObjects(void) {
-    mbNumSortObjects = 0;
-    mbNumDistObjects = 0;
-    mbNumPsysObjects = 0;
+    sort_object_count = 0;
+    dist_object_count = 0;
+    psys_object_count = 0;
 }
 
 /* qsort comparator: descending key (larger w first). */

@@ -650,7 +650,7 @@ static inline void loadWizard(void) {
 
     if (SumnerGhostNode == 0 && (h = (u32)AtreeMatch((atreelist *)sGoodWizObj, "WIZARD", 0)) != 0) {
         bss->wiz_atree.root = (anode *)AtreeInit((atreeheader *)h, &bss->wiz_atree, 0, 0xC00880);
-        SumnerGhostNode = (u32)MBNewNode((mbnode *)(s32)gSceneRoot, gIdentityMatrix, 1);
+        SumnerGhostNode = (u32)MBNewNode((mbnode *)(s32)MBObjectParentNode, unitmat, 1);
         MBNodeSetParent((mbnode *)bss->wiz_atree.root->obj, (mbnode *)SumnerGhostNode);
     }
 }
@@ -1017,7 +1017,7 @@ static inline s32 AddIcon(WorldObj *obj, const char *name, void *info) {
     if (obj != NULL && h >= 0) {
         s32 idx = StartFXSub(h, info, 0x80000, 0x800, 0.0f);
         Effect *e;
-        SfxSetParent(idx, gSceneRoot);
+        SfxSetParent(idx, MBObjectParentNode);
         e = &Effects[idx];
         PlaceSlot(&e->atree.animinfo);
         return idx;
@@ -1030,7 +1030,7 @@ static inline void AddShardIcon(WorldObj *obj, const char *name, void *info) {
     if (obj != NULL && h >= 0) {
         s32 idx = StartFXSub(h, info, 0x80000, 0x800, 0.0f);
         Effect *s;
-        SfxSetParent(idx, gSceneRoot);
+        SfxSetParent(idx, MBObjectParentNode);
         s = &Effects[idx];
         PlaceSlot(&s->atree.animinfo);
         AtreeKillPsys(&s->atree);
@@ -1138,7 +1138,7 @@ void EnterTower(void) {
                 }
             }
         } else {
-            ErrorPrintf("No object: WINDOWFRAME");
+            Errorf("No object: WINDOWFRAME");
         }
     }
     if ((m & 0x1FE) != 0x1FE) {
@@ -1176,7 +1176,7 @@ void EnterTower(void) {
                 }
             }
         } else {
-            ErrorPrintf("No object: RUNEPLACE");
+            Errorf("No object: RUNEPLACE");
         }
         obj = FindWORLDOBJ("L1RUNE13");
         if (obj != NULL) {
@@ -1185,7 +1185,7 @@ void EnterTower(void) {
                 AddIcon(obj, "RUNE13", info);
             }
         } else {
-            ErrorPrintf("No object: RUNE13");
+            Errorf("No object: RUNE13");
         }
     }
     HideExits();
@@ -1292,7 +1292,7 @@ void SumnerDoSpeech(void) {
             TowerStaticsView *data = (TowerStaticsView *)tower_door_mtime;
 
             data->wiz_atree.root = (anode *)AtreeInit((atreeheader *)h, &data->wiz_atree, 0, 0xC00880);
-            SumnerGhostNode = (u32)MBNewNode((mbnode *)(s32)gSceneRoot, gIdentityMatrix, 1);
+            SumnerGhostNode = (u32)MBNewNode((mbnode *)(s32)MBObjectParentNode, unitmat, 1);
             MBNodeSetParent((mbnode *)data->wiz_atree.root->obj, (mbnode *)SumnerGhostNode);
         }
         GetPlayerAvgPos(pos, 0, 0, 0);
@@ -1448,7 +1448,7 @@ void SumnerSpeechEnd(void) {
             GetWorldMat(obj->nodeptr, (f32 *)buf, 0);
             h = InitCustomEffect(NULL, "RUNE13", 0, 0);
             if (obj != NULL && h >= 0) {
-                SfxSetParent(StartFXSub(h, (f32 *)info, 0x80000, 0x800, 0.0f), gSceneRoot);
+                SfxSetParent(StartFXSub(h, (f32 *)info, 0x80000, 0x800, 0.0f), MBObjectParentNode);
             }
             RuneCamActivate(1);
             MBTreeSetAlpha(((Item *)FindExit(0x803))->objgrp.node, 0xFF, 1);
@@ -1458,7 +1458,7 @@ void SumnerSpeechEnd(void) {
                 sumner_event_flag = 0x20;
             }
         } else {
-            ErrorPrintf("No object: RUNE13");
+            Errorf("No object: RUNE13");
         }
     } else if (n >= 0x64) {
         n -= 0x64;
@@ -1468,7 +1468,7 @@ void SumnerSpeechEnd(void) {
                 sprintf(data->effect_name, "RUNE%d", n + 1);
                 h = InitCustomEffect(NULL, data->effect_name, 0, 0);
                 if (obj != NULL && h >= 0) {
-                    SfxSetParent(StartFXSub(h, (f32 *)info, 0x80000, 0x800, 0.0f), gSceneRoot);
+                    SfxSetParent(StartFXSub(h, (f32 *)info, 0x80000, 0x800, 0.0f), MBObjectParentNode);
                 }
                 RuneCamActivate(0);
                 AudioTowerFX(0x15);
@@ -1490,7 +1490,7 @@ void SumnerSpeechEnd(void) {
                 MBTreeSetAlpha(((Item *)FindExit(0x600))->objgrp.node, 0xFF, 1);
             }
         } else if (n < 0xD) {
-            ErrorPrintf("No object: RUNEPLACE");
+            Errorf("No object: RUNEPLACE");
         }
     } else if (n >= 0) {
         if (n < 9 && (obj = (WorldObj *)FindWORLDOBJ("L1WINDOWFRAME")) != NULL) {
@@ -1498,7 +1498,7 @@ void SumnerSpeechEnd(void) {
             sprintf(data->effect_name, "SHARD%d", n);
             h = InitCustomEffect(NULL, data->effect_name, 0, 0);
             if (obj != NULL && h >= 0) {
-                SfxSetParent(StartFXSub(h, (f32 *)info, 0x80000, 0x800, 0.0f), gSceneRoot);
+                SfxSetParent(StartFXSub(h, (f32 *)info, 0x80000, 0x800, 0.0f), MBObjectParentNode);
             }
             WindowCamActivate(0);
             if ((obj = (WorldObj *)FindWORLDOBJ("L1XPLIGHTRAY01")) != NULL) {
@@ -1513,7 +1513,7 @@ void SumnerSpeechEnd(void) {
                 AudioTowerFX(0xE);
             }
         } else if (n < 9) {
-            ErrorPrintf("No object: WINDOWFRAME");
+            Errorf("No object: WINDOWFRAME");
         }
     }
 }
@@ -1558,7 +1558,7 @@ s32 SumnerLevelSpeechStart(void) {
     }
     if (SumnerGhostNode == 0 && (h = (u32)AtreeMatch((atreelist *)sGoodWizObj, "WIZARD", 0)) != 0) {
         *(s32 **)(base + 0x5C) = (s32 *)AtreeInit((atreeheader *)h, (atree *)(base + 0x5C), 0, 0xC00880);
-        SumnerGhostNode = (u32)MBNewNode((mbnode *)(s32)gSceneRoot, gIdentityMatrix, 1);
+        SumnerGhostNode = (u32)MBNewNode((mbnode *)(s32)MBObjectParentNode, unitmat, 1);
         MBNodeSetParent((mbnode *)**(s32 **)(base + 0x5C), (mbnode *)SumnerGhostNode);
     }
     sumner_speech_frame = 0;
@@ -1602,7 +1602,7 @@ void SumnerInit(void) {
     void *h;
 
     base->sumner_atree.root = (anode *)AtreeInit(AtreeMatch((atreelist *)sGoodWizObj, "GWIZ", 0), &base->sumner_atree, 0, 0x800);
-    SumnerNode = (u32)MBNewNode((mbnode *)(s32)gSceneRoot, gIdentityMatrix, 1);
+    SumnerNode = (u32)MBNewNode((mbnode *)(s32)MBObjectParentNode, unitmat, 1);
     MBNodeSetParent((mbnode *)base->sumner_atree.root->obj, (mbnode *)SumnerNode);
     if ((h = FindLookoutParam(0)) != 0) {
         CopyMat4((f32 *)h, (f32 *)SumnerNode);

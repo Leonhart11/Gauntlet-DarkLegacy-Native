@@ -27,7 +27,7 @@
 
 /* game/pb/view.c: .text 0x800A5734-0x800A87C8 (16 functions). The debug
  * menu reached from main.c: Objects, Texture, Anims and Audio browsers plus
- * Exit (Menu), driven by the pads latched into sPadHeld/sPadDown/sPadUp.
+ * Exit (Menu), driven by the pads latched into view_levels/view_edges/view_rep_edges.
  * MenuModD/MenuModFP step a value up or down from a button pair, with repeat
  * delay and wrap. This is Xbox VIEW.OBJ, not PB_DIAG.OBJ: its .data sits
  * between version.c and world.c where VIEW sorts, the functions line up with
@@ -66,7 +66,7 @@ typedef struct DiagMenuEntry {
     s32 (*fn)(void);
 } DiagMenuEntry;
 
-/* view of the .data statics bg_colors..sDiagFilterNames (0x170 bytes),
+/* view of the .data statics bg_colors..clampStr (0x170 bytes),
  * addressed from bg_colors */
 typedef struct DiagData {
     DiagBgColor bg[9];      /* 0x00 */
@@ -78,14 +78,14 @@ typedef struct DiagData {
     char* filterNames[4];   /* 0x160 */
 } DiagData;
 
-/* view of the .bss statics sPadHeld..sDiagSavedPos (0x620 bytes, the
- * whole .bss of this unit), addressed from sPadHeld */
+/* view of the .bss statics view_levels..sDiagSavedPos (0x620 bytes, the
+ * whole .bss of this unit), addressed from view_levels */
 typedef struct DiagState {
-    /* 0x000 */ u32 pad[12];            /* per port: pad_levels, pad_edges, pad_repedges (sPadUp = repeat edges, not release) */
-    /* 0x030 */ s32 btnsB8[16];         /* per-model object cursor (gDiagBtns_B8) */
-    /* 0x070 */ s32 btnsF8[16];         /* per-model texture cursor (gDiagBtns_F8) */
+    /* 0x000 */ u32 pad[12];            /* per port: pad_levels, pad_edges, pad_repedges (view_rep_edges = repeat edges, not release) */
+    /* 0x030 */ s32 btnsB8[16];         /* per-model object cursor (whichobject) */
+    /* 0x070 */ s32 btnsF8[16];         /* per-model texture cursor (whichtex) */
     /* 0x0B0 */ s32 menuList[24];       /* per-list tree cursor (gDiagMenuList) */
-    /* 0x110 */ s32 menuSub[24];        /* per-list sequence cursor (gDiagMenuSub) */
+    /* 0x110 */ s32 menuSub[24];        /* per-list sequence cursor (whichseq) */
     /* 0x170 */ f32 rot[3];
     /* 0x17C */ f32 pos[3];
     /* 0x188 */ s32 blits[8];
@@ -123,9 +123,9 @@ typedef struct DiagTexDef {
 
 /* ---- data ---- */
 /* audio/audio.c. game/audio/audio.h is not included: its prototypes
- * conflict with the ones below (AudioSetMode, sndFxStartVoice, ...). */
-extern s32 sAudioQueBusy;
-extern s32 sAudioMute;
+ * conflict with the ones below (AudioSetMode, AudioTrack4, ...). */
+extern s32 audQueMod;
+extern s32 AudioLoading;
 
 /* ---- functions ---- */
 extern int strlen(const char* s);
@@ -133,12 +133,12 @@ extern int printf(const char* fmt, ...);
 /* audio/audio.c, with this file's own argument types. */
 extern void audio_init(void);
 extern void AudioGameVolume(void);
-extern void AudioClearTracks(void);
-extern s32 AudioBankQueueName(u8* snd, u8* name, int a);
-extern s32 sndFxStartVoice(s32 slot, u32 id, s32 volA, s32 a, s32 volB, s32 pan);
+extern void AudioUnloadAll(void);
+extern s32 AudioLoadBankDesc(u8* snd, u8* name, int a);
+extern s32 AudioTrack4(s32 slot, u32 id, s32 volA, s32 a, s32 volB, s32 pan);
 extern s32 AudioSetMode(u8* bank);
-extern void AudioKillMask(u32 mask);
-extern void sndFxResetVoices(void);
+extern void AudioTrackKill(u32 mask);
+extern void audio_stop_all(void);
 f32 MenuModFP(s32 axis, s32 pad, f32 value, f32 step, f32 min, f32 max);
 s32 MenuModD(s32 axis, s32 pad, s32 value, s32 step, s32 min, s32 max);
 void mod_objpos(void);
@@ -169,7 +169,7 @@ static DiagMenuEntry Menu[5] = {
     { "Audio", AudioMenu },
     { "Exit", ExitMenu },
 };
-static s16 sDiagTilePos[56] = {
+static s16 screen[56] = {
     0x100, 0x000, 0x1FF, 0x000, 0x1FF, 0x0FF, 0x100, 0x0FF,
     0x100, 0x100, 0x17F, 0x100, 0x17F, 0x17F, 0x100, 0x17F,
     0x180, 0x100, 0x1BF, 0x100, 0x1BF, 0x13F, 0x180, 0x13F,
@@ -178,59 +178,59 @@ static s16 sDiagTilePos[56] = {
     0x1C0, 0x130, 0x1C7, 0x130, 0x1C7, 0x137, 0x1C0, 0x137,
     0x1C0, 0x138, 0x1C3, 0x138, 0x1C3, 0x13B, 0x1C0, 0x13B,
 };
-static s16 sDiagTileSize[12] = { 0x100, 0x100, 0x80, 0x80, 0x40, 0x40, 0x20, 0x20, 0x10, 0x10, 0x8, 0x8 };
-static char* sDiagFilterNames[4] = { "WRAP", "CLAMP S", "CLAMP T", "CLAMP ST" };
-static char* sDiagTrackNames[8] = {
+static s16 blitsize[12] = { 0x100, 0x100, 0x80, 0x80, 0x40, 0x40, 0x20, 0x20, 0x10, 0x10, 0x8, 0x8 };
+static char* clampStr[4] = { "WRAP", "CLAMP S", "CLAMP T", "CLAMP ST" };
+static char* TrackDesc[8] = {
     "DYNAMIC", "TRACK0 ", "TRACK1 ", "TRACK2 ", "TRACK3 ", "TRACK4 ", "TRACK5 ", NULL,
 };
 
 /* ---- .bss ---- */
-static u32 sPadHeld[4];
-static u32 sPadDown[4];
-static u32 sPadUp[4];
-static s32 gDiagBtns_B8[16];
-static s32 gDiagBtns_F8[16];
+static u32 view_levels[4];
+static u32 view_edges[4];
+static u32 view_rep_edges[4];
+static s32 whichobject[16];
+static s32 whichtex[16];
 static s32 gDiagMenuList[24];
-static s32 gDiagMenuSub[24];
+static s32 whichseq[24];
 static f32 objpyr[3];
 static f32 objpos[3];
-static s32 sDiagBlits[8];
+static s32 view_mipblits[8];
 static s32 sDiagBlitFlags[8];
 static atree sDiagAnim;
-static s32 sDiagFrames[0x100];
+static s32 anim_frame[0x100];
 static f32 sDiagSavedPos[3];
 
 /* ---- .sdata ---- */
 static s32 gDiagTurbo = 1;
-static s32 gDiagMenuIdx = 1;
+static s32 whichatreelist = 1;
 static f32 ac_speedup = 1.0f;
-static s32 gDiag_E6C = -1;
-static s32 gDiag_E70 = -1;
+static s32 lastmodel = -1;
+static s32 lastobj = -1;
 
 /* ---- .sbss ---- */
-static s32 gDiagWhiteObj;
-static s32 gDiag_D4;
-static u32 gDiag_D8;
+static s32 TexWhite;
+static s32 texwhiteon;
+static u32 bgcolor;
 static s32 MenuSelect;
 static s32 MenuActive;
 static s32 MenuPrev;
 static s32 inputdelay;
 static s32 nextdelay;
-static s32 gDiag_F0;
-static s32 gDiag_F4;
+static s32 mbmodels;
+static s32 whichmodel;
 static s32 sDiagTreeListCount;
-static mbnode* gDiag_FC;
-static u32 gDiag_D00;
-static u32 gDiag_D04;
+static mbnode* objnode;
+static u32 view_bgblit;
+static u32 view_blit;
 static s32 gDiag_D08;
 static s32 gDiag_D0C;
-static s32 gDiag_D10;
-static u8* gDiag_D14;
-static s32 gDiagListSel;
-static atreeheader* gDiag_D1C;
-static f32 gDiag_D20;
-static f32 gDiag_D24;
-static s32 gDiag_D28;
+static s32 tex_poly_mode;
+static u8* last_seealpha;
+static s32 animseqidx;
+static atreeheader* oldheader;
+static f32 ambient_add;
+static f32 atree_frame;
+static s32 AudViewModeIdx;
 static s32 gDiag_D2C;
 static s32 gDiag_D30;
 static s32 gDiag_D34;
@@ -243,10 +243,10 @@ static s32 gDiag_D4C;
 static s32 gDiag_D50;
 static s32 gDiag_D54;
 static s32 gDiag_D58;
-static f32 gDiag_D5C;
-static u16 gDiag_D60;
+static f32 waittime;
+static u16 ack;
 
-/* The sound tables of audatps2.rom, as loaded by audio.c AudioLoadRom.
+/* The sound tables of audatps2.rom, as loaded by audio.c LoadAudioData.
  * Local copies of the game/audio/audio.h records: SndSlots = SndPart,
  * AudioRomMode = SndMode, AudioSubEntry = SndBank, VoiceRec = SndSound,
  * AudioBankTable = SndHeader. */
@@ -259,14 +259,14 @@ typedef struct SndSlots {
     s32 loadedHandle;/* 0x120 (288) */
 } SndSlots;            /* 0x124 (292): one of AudioRomMode.banks[32] */
 
-/* sAudioBankTable->banks[] element: SndMode, 0x2494 bytes */
+/* AudioData->banks[] element: SndMode, 0x2494 bytes */
 typedef struct AudioRomMode {
     char     name[16];  /* 0x00 */
     s32      bankCount; /* 0x10 (16): valid banks[] entries */
     SndSlots banks[32]; /* 0x14 (20) */
 } AudioRomMode;          /* 0x2494 (9364) */
 
-/* sAudioBankTable->subs[] element: SndBank (Xbox s_audbank), 0x2C bytes */
+/* AudioData->subs[] element: SndBank (Xbox s_audbank), 0x2C bytes */
 typedef struct AudioSubEntry {
     u8  _pad0[16];
     char name[20];   /* 0x10: SndBank file */
@@ -289,7 +289,7 @@ typedef struct AudioBankTable {
     VoiceRec* voices;
 } AudioBankTable;
 /* audio/audio.c; see above. */
-extern AudioBankTable* sAudioBankTable;
+extern AudioBankTable* AudioData;
 
 
 /* Inline helpers of AudioMenu. Calling MenuModD directly instead
@@ -301,7 +301,7 @@ static inline s32 DiagCtrl(s32 row, s32 pad, s32 cur, s32 max)
 
 static inline u32 CurVoiceId(void)
 {
-    return gDiag_D30 | (sAudioBankTable->banks[gDiag_D28].banks[gDiag_D2C].slots[gDiag_D34] << 16);
+    return gDiag_D30 | (AudioData->banks[AudViewModeIdx].banks[gDiag_D2C].slots[gDiag_D34] << 16);
 }
 
 static inline f64 DiagMin(f64 a, f64 b)
@@ -311,7 +311,7 @@ static inline f64 DiagMin(f64 a, f64 b)
 
 static inline AudioRomMode* CurAudioMode(void)
 {
-    return sAudioBankTable->banks + gDiag_D28;
+    return AudioData->banks + AudViewModeIdx;
 }
 
 s32 ExitMenu(void) {
@@ -335,7 +335,7 @@ s32 AudioMenu(void)
         gDiag_D34 = v;
         gDiag_D30 = v;
         gDiag_D2C = v;
-        gDiag_D28 = v;
+        AudViewModeIdx = v;
         gDiag_D38 = 2;
         gDiag_D3C = v;
         gDiag_D40 = 127;
@@ -347,18 +347,18 @@ s32 AudioMenu(void)
         gDiag_D58 = v;
         audio_init();
         AudioGameVolume();
-        gDiag_D60 = v;
-        gDiag_D5C = 0.0f;
+        ack = v;
+        waittime = 0.0f;
     }
     xyechofc(0x0000FF00, -1, 1, "AUDIO VIEW");
     xyechofc(0x00FF0000, 2, 4, "MODE    PART/BANK      Sound NAME         NUM       LENGTH");
     DispAudioMenu();
     grp = CurAudioMode();
     seq = &grp->banks[gDiag_D2C];
-    e = sAudioBankTable->subs + seq->slots[gDiag_D34];
-    f = sAudioBankTable->voices + e->firstSound;
+    e = AudioData->subs + seq->slots[gDiag_D34];
+    f = AudioData->voices + e->firstSound;
     v = gDiag_D58;
-    if (v != 0 && gGameTime >= gDiag_D5C) {
+    if (v != 0 && gGameTime >= waittime) {
         if (v >= 2 && v <= 4) {
             gDiag_D30 = gDiag_D30 + 1;
         } else if (v > 4) {
@@ -374,26 +374,26 @@ s32 AudioMenu(void)
                 gDiag_D2C = v;
             }
             seq = &grp->banks[gDiag_D2C];
-            e = sAudioBankTable->subs +
+            e = AudioData->subs +
                 grp->banks[gDiag_D2C].slots[gDiag_D34];
         }
-        f = sAudioBankTable->voices + e->firstSound;
+        f = AudioData->voices + e->firstSound;
         if (f[gDiag_D30].dur > 0.0) {
             if (seq->loadedPart != gDiag_D34) {
-                AudioClearTracks();
-                gDiag_D60 = AudioBankQueueName((u8*)seq, (u8*)e + 16, 0);
+                AudioUnloadAll();
+                ack = AudioLoadBankDesc((u8*)seq, (u8*)e + 16, 0);
             }
-            id = gDiag_D30 | (sAudioBankTable->banks[gDiag_D28].banks[gDiag_D2C].slots[gDiag_D34] << 16);
-            v = sndFxStartVoice(gDiag_D4C, id, gDiag_D40, 0, gDiag_D44, gDiag_D50);
-            gDiag_D60 = v;
+            id = gDiag_D30 | (AudioData->banks[AudViewModeIdx].banks[gDiag_D2C].slots[gDiag_D34] << 16);
+            v = AudioTrack4(gDiag_D4C, id, gDiag_D40, 0, gDiag_D44, gDiag_D50);
+            ack = v;
             gDiag_D54 = (v >> 8) & 0xFF;
             if (gDiag_D58 <= 2) {
                 dur = f[gDiag_D30].dur;
-                gDiag_D5C = (f32)(gGameTime + DiagMin(10.0, dur));
+                waittime = (f32)(gGameTime + DiagMin(10.0, dur));
             } else if (gDiag_D58 == 4) {
-                gDiag_D5C = (f32)(0.1 + gGameTime);
+                waittime = (f32)(0.1 + gGameTime);
             } else {
-                gDiag_D5C = (f32)(1.0 + gGameTime + Random(2.0f));
+                waittime = (f32)(1.0 + gGameTime + Random(2.0f));
             }
         }
     }
@@ -405,42 +405,42 @@ s32 AudioMenu(void)
     xyechofc((gDiag_D3C == 2) ? 0x0000FF00 : 0x00FFFFFF, 26, 37, buf);
     sprintf(buf, "TESTMODE:%2d  ", gDiag_D58);
     xyechofc(0x00FF0000, 45, 37, buf);
-    sprintf(buf, "TRACK:%s", sDiagTrackNames[gDiag_D4C + 1]);
+    sprintf(buf, "TRACK:%s", TrackDesc[gDiag_D4C + 1]);
     xyechofc((gDiag_D3C == 3) ? 0x0000FF00 : 0x00FFFFFF, 2, 38, buf);
     sprintf(buf, "PRI:%03d", gDiag_D50);
     xyechofc((gDiag_D3C == 4) ? 0x0000FF00 : 0x00FFFFFF, 16, 38, buf);
     switch (gDiag_D38 = DiagCtrl(0, 0, gDiag_D38, 3)) {
     case 0:
-        v = DiagCtrl(1, 0, gDiag_D28, sAudioBankTable->count);
-        if (v != gDiag_D28) {
-            gDiag_D28 = v;
+        v = DiagCtrl(1, 0, AudViewModeIdx, AudioData->count);
+        if (v != AudViewModeIdx) {
+            AudViewModeIdx = v;
             gDiag_D30 = 0;
             gDiag_D34 = 0;
             gDiag_D2C = 0;
-            gDiag_D60 = AudioSetMode((u8*)(sAudioBankTable->banks + v));
+            ack = AudioSetMode((u8*)(AudioData->banks + v));
         }
         break;
     case 1:
         if (inputdelay != 0) {
             break;
         }
-        w = sPadHeld[0];
+        w = view_levels[0];
         if (w & 0xC0) {
             inputdelay = nextdelay;
             if (gDiag_D34 < seq->numParts - 1) {
                 gDiag_D34 = gDiag_D34 + 1;
-                e = sAudioBankTable->subs + seq->slots[gDiag_D34];
+                e = AudioData->subs + seq->slots[gDiag_D34];
             } else {
                 gDiag_D2C = (gDiag_D2C + 1) % grp->bankCount;
                 gDiag_D34 = 0;
                 seq = &grp->banks[gDiag_D2C];
-                e = sAudioBankTable->subs + seq->slots[0];
+                e = AudioData->subs + seq->slots[0];
             }
         } else if (w & 0x30) {
             inputdelay = nextdelay;
             if (gDiag_D34 > 0) {
                 gDiag_D34 = gDiag_D34 - 1;
-                e = sAudioBankTable->subs + seq->slots[gDiag_D34];
+                e = AudioData->subs + seq->slots[gDiag_D34];
             } else {
                 gDiag_D2C = gDiag_D2C - 1;
                 if (gDiag_D2C < 0) {
@@ -448,15 +448,15 @@ s32 AudioMenu(void)
                 }
                 seq = &grp->banks[gDiag_D2C];
                 gDiag_D34 = seq->numParts - 1;
-                e = sAudioBankTable->subs + seq->slots[gDiag_D34];
+                e = AudioData->subs + seq->slots[gDiag_D34];
             }
         } else {
             break;
         }
         gDiag_D30 = 0;
         if (seq->loadedPart != gDiag_D34) {
-            AudioClearTracks();
-            gDiag_D60 = AudioBankQueueName((u8*)seq, (u8*)e + 16, 0);
+            AudioUnloadAll();
+            ack = AudioLoadBankDesc((u8*)seq, (u8*)e + 16, 0);
         }
         break;
     case 2:
@@ -464,45 +464,45 @@ s32 AudioMenu(void)
         v = DiagCtrl(1, 0, gDiag_D30, w);
         if (v != gDiag_D30) {
             gDiag_D30 = v;
-            if (sPadHeld[0] & 0x02000000) {
+            if (view_levels[0] & 0x02000000) {
                 id = CurVoiceId();
-                v = sndFxStartVoice(gDiag_D4C, id, gDiag_D40, 0, gDiag_D44, gDiag_D50);
-                gDiag_D60 = v;
+                v = AudioTrack4(gDiag_D4C, id, gDiag_D40, 0, gDiag_D44, gDiag_D50);
+                ack = v;
                 gDiag_D54 = (v >> 8) & 0xFF;
                 dur = f[gDiag_D30].dur;
                 if (dur > 0.0) {
-                    gDiag_D5C = (f32)(gGameTime + DiagMin(10.0, dur));
+                    waittime = (f32)(gGameTime + DiagMin(10.0, dur));
                 } else {
-                    gDiag_D5C = 10.0f + gGameTime;
+                    waittime = 10.0f + gGameTime;
                 }
             }
         }
         break;
     }
-    if ((sPadDown[0] & 0x02000000) ||
-        ((sPadHeld[0] & 0x02000000) && gGameTime >= gDiag_D5C)) {
+    if ((view_edges[0] & 0x02000000) ||
+        ((view_levels[0] & 0x02000000) && gGameTime >= waittime)) {
         id = CurVoiceId();
-        v = sndFxStartVoice(gDiag_D4C, id, gDiag_D40, 0, gDiag_D44, gDiag_D50);
-        gDiag_D60 = v;
+        v = AudioTrack4(gDiag_D4C, id, gDiag_D40, 0, gDiag_D44, gDiag_D50);
+        ack = v;
         gDiag_D54 = (v >> 8) & 0xFF;
         dur = f[gDiag_D30].dur;
         if (dur > 0.0) {
-            gDiag_D5C = (f32)(gGameTime + DiagMin(10.0, dur));
+            waittime = (f32)(gGameTime + DiagMin(10.0, dur));
         } else {
-            gDiag_D5C = 10.0f + gGameTime;
+            waittime = 10.0f + gGameTime;
         }
     }
-    if (sPadDown[0] & 0x04000000) {
+    if (view_edges[0] & 0x04000000) {
         if (gDiag_D4C < 0) {
-            AudioKillMask(gDiag_D54);
+            AudioTrackKill(gDiag_D54);
         } else {
-            AudioKillMask(1 << gDiag_D4C);
+            AudioTrackKill(1 << gDiag_D4C);
         }
-        sAudioQueBusy = 0;
-        gDiag_D5C = 0.0f;
+        audQueMod = 0;
+        waittime = 0.0f;
     }
-    if (sPadDown[0] & 0x01000000) {
-        sndFxResetVoices();
+    if (view_edges[0] & 0x01000000) {
+        audio_stop_all();
         gDiag_D58 = 0;
     }
     switch (gDiag_D3C = DiagCtrl(0, 1, gDiag_D3C, 5)) {
@@ -514,10 +514,10 @@ s32 AudioMenu(void)
         break;
     case 2:
         v = DiagCtrl(1, 1, gDiag_D48, 255);
-        if (v != gDiag_D48 && sAudioMute == 0) {
+        if (v != gDiag_D48 && AudioLoading == 0) {
             gDiag_D48 = v;
             AudioGameVolume();
-            sAudioQueBusy = 0;
+            audQueMod = 0;
         }
         break;
     case 3:
@@ -527,7 +527,7 @@ s32 AudioMenu(void)
         gDiag_D50 = DiagCtrl(1, 1, gDiag_D50, 127);
         break;
     }
-    if (sPadDown[1] & 0x04000000) {
+    if (view_edges[1] & 0x04000000) {
         switch (gDiag_D3C) {
         case 0:
             gDiag_D40 = 127;
@@ -536,10 +536,10 @@ s32 AudioMenu(void)
             gDiag_D44 = 127;
             break;
         case 2:
-            if (gDiag_D48 != 127 && sAudioMute == 0) {
+            if (gDiag_D48 != 127 && AudioLoading == 0) {
                 gDiag_D48 = 127;
                 AudioGameVolume();
-                sAudioQueBusy = 0;
+                audQueMod = 0;
             }
             break;
         case 3:
@@ -550,20 +550,20 @@ s32 AudioMenu(void)
             break;
         }
     }
-    if ((sPadDown[1] & 0x02000000) ||
-        ((sPadHeld[1] & 0x02000000) && gGameTime >= gDiag_D5C)) {
+    if ((view_edges[1] & 0x02000000) ||
+        ((view_levels[1] & 0x02000000) && gGameTime >= waittime)) {
         id = CurVoiceId();
-        v = sndFxStartVoice(gDiag_D4C, id, gDiag_D40, 0, gDiag_D44, gDiag_D50);
-        gDiag_D60 = v;
+        v = AudioTrack4(gDiag_D4C, id, gDiag_D40, 0, gDiag_D44, gDiag_D50);
+        ack = v;
         gDiag_D54 = (v >> 8) & 0xFF;
         dur = f[gDiag_D30].dur;
         if (dur > 0.0) {
-            gDiag_D5C = (f32)(gGameTime + DiagMin(10.0, dur));
+            waittime = (f32)(gGameTime + DiagMin(10.0, dur));
         } else {
-            gDiag_D5C = 10.0f + gGameTime;
+            waittime = 10.0f + gGameTime;
         }
     }
-    if (sPadDown[1] & 0x01000000) {
+    if (view_edges[1] & 0x01000000) {
         switch (gDiag_D58) {
         case 0:
             gDiag_D58 = 1;
@@ -588,12 +588,12 @@ s32 AudioMenu(void)
             gDiag_D58 = 0;
             break;
         }
-        gDiag_D5C = 0.0f;
+        waittime = 0.0f;
     }
-    sprintf(buf, "ACK: 0x%04x ", gDiag_D60);
+    sprintf(buf, "ACK: 0x%04x ", ack);
     xyechofc(0x00FF0000, 2, 39, buf);
-    if (sPadHeld[0] & 0x08000000) {
-        sndFxResetVoices();
+    if (view_levels[0] & 0x08000000) {
+        audio_stop_all();
         return 1;
     }
     return 0;
@@ -618,13 +618,13 @@ void DispAudioMenu(void)
   s32 n;
   AudioSubEntry *c;
   color = (gDiag_D38 == 0) ? (0xFFFF00) : (0xFF00);
-  for (i = 0; i < sAudioBankTable->count; i++)
+  for (i = 0; i < AudioData->count; i++)
   {
-    sprintf(buf, "%-19s", sAudioBankTable->banks[i].name);
-    xyechofc((i == gDiag_D28) ? (color) : (0xFFFFFF), 2, i + 5, buf);
+    sprintf(buf, "%-19s", AudioData->banks[i].name);
+    xyechofc((i == AudViewModeIdx) ? (color) : (0xFFFFFF), 2, i + 5, buf);
   }
 
-  a = &sAudioBankTable->banks[gDiag_D28];
+  a = &AudioData->banks[AudViewModeIdx];
   color = (gDiag_D38 == 1) ? (0xFFFF00) : (0xFF00);
   selB = gDiag_D2C;
   sel = -1;
@@ -661,7 +661,7 @@ void DispAudioMenu(void)
     n++;
     for (j = 0; j < b->numParts; j++)
     {
-      c = &sAudioBankTable->subs[b->slots[j]];
+      c = &AudioData->subs[b->slots[j]];
       if ((n >= start) && (n <= end))
       {
         sprintf(buf, "  %-17s", c->name);
@@ -678,10 +678,10 @@ void DispAudioMenu(void)
   }
 
   {
-    SndSlots *b = &sAudioBankTable->banks[gDiag_D28].banks[gDiag_D2C];
-    AudioSubEntry *c = &sAudioBankTable->subs[b->slots[gDiag_D34]];
+    SndSlots *b = &AudioData->banks[AudViewModeIdx].banks[gDiag_D2C];
+    AudioSubEntry *c = &AudioData->subs[b->slots[gDiag_D34]];
     s32 j;
-    VoiceRec *d = &sAudioBankTable->voices[c->firstSound];
+    VoiceRec *d = &AudioData->voices[c->firstSound];
     s32 end;
     s32 count;
     color = (gDiag_D38 == 2) ? (0xFFFF00) : (0xFF00);
@@ -720,14 +720,14 @@ void DispAudioMenu(void)
 }
 
 
-#define DBG_SEQ() ((atreeheader *)((u8 *)list + list->atreeinfo[work->menuList[gDiagMenuIdx]].offset))
+#define DBG_SEQ() ((atreeheader *)((u8 *)list + list->atreeinfo[work->menuList[whichatreelist]].offset))
 
 static inline void DbgClearFrames(void)
 {
     s32 i;
 
     for (i = 0; i < 0x100; i++) {
-        sDiagFrames[i] = 0;
+        anim_frame[i] = 0;
     }
 }
 static inline atreeheader *DbgGetSeq(atreelist *list, DiagState *work)
@@ -742,7 +742,7 @@ static inline s32 DiagListCount(atreeheader *seq)
 
 static inline void DbgNextItem(DiagState *work, atreelist *list)
 {
-    s32 *item = (s32 *)((u8 *)work + gDiagMenuIdx * 4);
+    s32 *item = (s32 *)((u8 *)work + whichatreelist * 4);
 
     if (++*(item += 0xB0 / 4) >= list->natrees) {
         *item = 0;
@@ -751,7 +751,7 @@ static inline void DbgNextItem(DiagState *work, atreelist *list)
 
 static inline void DbgPrevItem(DiagState *work, atreelist *list)
 {
-    s32 *item = (s32 *)((u8 *)work + gDiagMenuIdx * 4);
+    s32 *item = (s32 *)((u8 *)work + whichatreelist * 4);
 
     if (--*(item += 0xB0 / 4) < 0) {
         *item = list->natrees - 1;
@@ -769,7 +769,7 @@ s32 AnimMenu(void)
   char numText[0x44];
   char infoLine[0x54];
   DiagData *data = (DiagData *)bg_colors;
-  DiagState *work = (DiagState *)sPadHeld;
+  DiagState *work = (DiagState *)view_levels;
   f32 *posZ;
   f32 *posY;
   s32 y = 0;
@@ -781,17 +781,17 @@ s32 AnimMenu(void)
   s32 i;
   s32 changed;
   s32 buttons;
-  if (gDiag_FC == ((void *) 0))
+  if (objnode == ((void *) 0))
   {
     MBSetAmbient(0.8f, 0);
     MBAddLight(0, 0, 1.0f);
-    gDiag_D20 = 0.0f;
-    gDiag_FC = MBOX_NewObject("AAANULLOBJ", gIdentityMatrix, 0, 0);
-    gDiag_D8 = 1;
+    ambient_add = 0.0f;
+    objnode = MBOX_NewObject("AAANULLOBJ", unitmat, 0, 0);
+    bgcolor = 1;
     sDiagTreeListCount = natreelists;
-    gDiagMenuIdx = 1;
-    gDiagListSel = 0;
-    gDiag_D1C = (void *) 0;
+    whichatreelist = 1;
+    animseqidx = 0;
+    oldheader = (void *) 0;
     sDiagAnim.root = (void *) 0;
     sDiagSavedPos[0] = objstartpos[0];
     sDiagSavedPos[1] = objstartpos[1];
@@ -799,38 +799,38 @@ s32 AnimMenu(void)
     objpos[0] = sDiagSavedPos[0];
     objpos[1] = sDiagSavedPos[1];
     objpos[2] = sDiagSavedPos[2];
-    gDiag_D24 = -1.0f;
+    atree_frame = -1.0f;
     DbgClearFrames();
   }
-  if (gDiag_D00 == 0)
+  if (view_bgblit == 0)
   {
     s32 tex = MBOX_FindTexture_Err("AAAWHITE", 0, 1);
-    gDiag_D00 = (u32)MBCreateBlit(gDiag_DEC, tex, 0, 0, 0x200, 0x180);
-    MBBlitSetZ((MBBlit *)gDiag_D00, -1.0f);
+    view_bgblit = (u32)MBCreateBlit(MBBlitFirstNode, tex, 0, 0, 0x200, 0x180);
+    MBBlitSetZ((MBBlit *)view_bgblit, -1.0f);
   }
-  if (gDiag_D00 != 0)
+  if (view_bgblit != 0)
   {
-    MBBlitSetColor((MBBlit *)gDiag_D00, data->bgColor[gDiag_D8]);
+    MBBlitSetColor((MBBlit *)view_bgblit, data->bgColor[bgcolor]);
   }
-  MBSetBGColor(data->bg[gDiag_D8].r, data->bg[gDiag_D8].g, data->bg[gDiag_D8].b);
-  prev = gDiagMenuIdx;
+  MBSetBGColor(data->bg[bgcolor].r, data->bg[bgcolor].g, data->bg[bgcolor].b);
+  prev = whichatreelist;
   sel = MenuModD(0, 0, prev, 1, 0, sDiagTreeListCount);
-  gDiagMenuIdx = sel;
+  whichatreelist = sel;
   list = whichatree[sel];
   if ((sel != prev) && (list != ((void *) 0)))
   {
-    gDiagListSel = work->menuSub[sel];
+    animseqidx = work->menuSub[sel];
     if ((atree_handles[sel] >= 0) && (list->natrees != 0))
     {
-      InitTexMods(list, atree_handles[gDiagMenuIdx]);
+      InitTexMods(list, atree_handles[whichatreelist]);
     }
-    gDiag_D24 = -1.0f;
-    printf("ATREE %s\n", &list->atreeinfo[work->menuList[gDiagMenuIdx]]);
+    atree_frame = -1.0f;
+    printf("ATREE %s\n", &list->atreeinfo[work->menuList[whichatreelist]]);
     gDiag_D0C = 0;
   }
   if ((list == ((void *) 0)) || (list->natrees == 0))
   {
-    work->menuList[gDiagMenuIdx] = 0;
+    work->menuList[whichatreelist] = 0;
     seq = (void *) 0;
   }
   else
@@ -838,21 +838,21 @@ s32 AnimMenu(void)
     s32 frame;
     if (list->atreeinfo != ((void *) 0))
     {
-      s32 cur = gDiagListSel;
+      s32 cur = animseqidx;
 
       seq = DbgGetSeq(list, work);
-      gDiagListSel = DbgMenu(1, cur, DiagListCount(seq));
+      animseqidx = DbgMenu(1, cur, DiagListCount(seq));
     }
     else
     {
-      gDiagListSel = 0;
+      animseqidx = 0;
       seq = (void *) 0;
     }
-    frame = gDiagListSel;
-    if (frame != work->menuSub[gDiagMenuIdx])
+    frame = animseqidx;
+    if (frame != work->menuSub[whichatreelist])
     {
-      work->menuSub[gDiagMenuIdx] = frame;
-      gDiag_D24 = work->frames[frame];
+      work->menuSub[whichatreelist] = frame;
+      atree_frame = work->frames[frame];
     }
   }
   if ((list != ((void *) 0)) && (seq != ((void *) 0)))
@@ -871,16 +871,16 @@ s32 AnimMenu(void)
     }
     if (changed)
     {
-      seq = (atreeheader *) (((u8 *) list) + list->atreeinfo[work->menuList[gDiagMenuIdx]].offset);
-      if (gDiagListSel >= seq->numseqs)
+      seq = (atreeheader *) (((u8 *) list) + list->atreeinfo[work->menuList[whichatreelist]].offset);
+      if (animseqidx >= seq->numseqs)
       {
-        gDiagListSel = 0;
-        work->menuSub[gDiagMenuIdx] = 0;
-        gDiag_D24 = work->frames[0];
+        animseqidx = 0;
+        work->menuSub[whichatreelist] = 0;
+        atree_frame = work->frames[0];
       }
     }
   }
-  if ((work->anim.root == ((void *) 0)) || (seq != gDiag_D1C))
+  if ((work->anim.root == ((void *) 0)) || (seq != oldheader))
   {
     if (work->anim.root != ((void *) 0))
     {
@@ -888,102 +888,102 @@ s32 AnimMenu(void)
     }
     if (seq != ((void *) 0))
     {
-      s32 old = gDiag_F00;
+      s32 old = DoPrintErrors;
       if (AuxLevels & 1)
       {
         work->anim.root = AtreeInit(seq, &work->anim, (void *) 0, 0);
       }
       else
       {
-        work->anim.root = AtreeInit(seq, &work->anim, atree_scroll[gDiagMenuIdx], 0);
+        work->anim.root = AtreeInit(seq, &work->anim, atree_scroll[whichatreelist], 0);
       }
-      if (gDiag_F00 != 0)
+      if (DoPrintErrors != 0)
       {
-        gDiag_F00 = old;
+        DoPrintErrors = old;
       }
-      MBNodeSetParent((mbnode *)work->anim.root->obj, (mbnode *)gDiag_FC);
+      MBNodeSetParent((mbnode *)work->anim.root->obj, (mbnode *)objnode);
     }
     else
     {
       work->anim.root = (void *) 0;
     }
-    gDiag_D1C = seq;
-    gDiag_D24 = -1.0f;
+    oldheader = seq;
+    atree_frame = -1.0f;
   }
   if (seq != ((void *) 0))
   {
     if (gGameBusy == 0)
     {
-      s16 rate = work->anim.animinfo.seqheader[gDiagListSel].framerate;
+      s16 rate = work->anim.animinfo.seqheader[animseqidx].framerate;
       if (rate > 0)
       {
-        gDiag_D24 += (30.0 / rate) * (30.0 * gClockFrameStep);
+        atree_frame += (30.0 / rate) * (30.0 * gClockFrameStep);
       }
       else
       {
-        gDiag_D24 += 30.0 * gClockFrameStep;
+        atree_frame += 30.0 * gClockFrameStep;
       }
-      if (gDiag_D24 < 0.0)
+      if (atree_frame < 0.0)
       {
-        gDiag_D24 = 0.0f;
+        atree_frame = 0.0f;
       }
     }
     work->anim.animinfo.repeat = 1;
-    if (gDiag_D24 >= work->anim.animinfo.numframes)
+    if (atree_frame >= work->anim.animinfo.numframes)
     {
-      gDiag_D24 = 0.0f;
+      atree_frame = 0.0f;
     }
-    if (gDiag_D24 >= 0.0)
+    if (atree_frame >= 0.0)
     {
-      DoAnimateTreeFrame(&work->anim, gDiagListSel, gDiag_D24, 2);
+      DoAnimateTreeFrame(&work->anim, animseqidx, atree_frame, 2);
     }
-    MBTreeSetAmbientAdd((mbnode *)work->anim.root->obj, 255.0 * gDiag_D20, 1);
+    MBTreeSetAmbientAdd((mbnode *)work->anim.root->obj, 255.0 * ambient_add, 1);
     if (list != ((void *) 0))
     {
       DoTexMods(list);
     }
   }
-  work->frames[gDiagListSel] = gDiag_D24;
+  work->frames[animseqidx] = atree_frame;
   mod_objpos();
-  CreatePYRMatrix((f32 *)gDiag_FC, (f32 *)work->rot);
+  CreatePYRMatrix((f32 *)objnode, (f32 *)work->rot);
   posY = &work->pos[1];
   posZ = &work->pos[2];
-  gDiag_FC->mat[3][0] = work->pos[0];
-  gDiag_FC->mat[3][1] = *posY;
-  gDiag_FC->mat[3][2] = *posZ;
+  objnode->mat[3][0] = work->pos[0];
+  objnode->mat[3][1] = *posY;
+  objnode->mat[3][2] = *posZ;
   {
     s32 held = work->pad[8];
     if (held & 0x400000)
     {
-      gDiag_D20 += 0.05;
+      ambient_add += 0.05;
     }
     if (held & 0x800000)
     {
-      gDiag_D20 -= 0.05;
+      ambient_add -= 0.05;
     }
   }
   if (AuxLevels & 1)
   {
-    MBTreeSetAltTex(gDiag_FC, -2, gDiagWhiteObj, 1);
-    gDiag_D4 = 1;
+    MBTreeSetAltTex(objnode, -2, TexWhite, 1);
+    texwhiteon = 1;
   }
   else
-    if (gDiag_D4 != 0)
+    if (texwhiteon != 0)
   {
-    MBTreeSetAltTex(gDiag_FC, -1, 0, 1);
-    gDiag_D4 = 0;
+    MBTreeSetAltTex(objnode, -1, 0, 1);
+    texwhiteon = 0;
   }
   for (i = 0; i < sDiagTreeListCount; i++)
   {
     sprintf(numText, "%d ", i);
-    xyechofc((i == gDiagMenuIdx) ? (0xFFFF00) : (0xFFFFFF), y, 2, numText);
+    xyechofc((i == whichatreelist) ? (0xFFFF00) : (0xFFFFFF), y, 2, numText);
     y += 3;
   }
 
   color = text_set_color(0xFFFFFF);
   if (seq != ((void *) 0))
   {
-    char *name = (char *) pbg->model_p->info[gDiag_F4].header;
+    char *name = (char *) pbg->model_p->info[whichmodel].header;
     if (name[0x20] != 0)
     {
       xyechofc(0xFFFF00, 0x3D - strlen(name + 0x20), 3, name + 0x20);
@@ -993,7 +993,7 @@ s32 AnimMenu(void)
     s32 rate;
     if (seq != ((void *) 0))
     {
-      rate = seq->seq[gDiagListSel].framerate;
+      rate = seq->seq[animseqidx].framerate;
     }
     else
     {
@@ -1016,8 +1016,8 @@ s32 AnimMenu(void)
   if (work->pad[0] & 0x08000000)
   {
     MBTreeInit();
-    gDiag_FC = (void *) 0;
-    gDiag_D00 = 0;
+    objnode = (void *) 0;
+    view_bgblit = 0;
     return 1;
   }
   return 0;
@@ -1031,7 +1031,7 @@ static inline s32 GetListStart(s32 count, s32 *end) {
         *end = count;
         start = 0;
     } else {
-        s32 last = gDiagListSel + 0x13;
+        s32 last = animseqidx + 0x13;
         *end = last;
         if (last < 0x26) {
             *end = 0x26;
@@ -1057,7 +1057,7 @@ void DispAnimMenu2(atreeheader *list) {
     off = (i = GetListStart(count, &end)) * 48;
     colorBase = 0x01000000;
     for (; i < end;) {
-        if (i == gDiagListSel) {
+        if (i == animseqidx) {
             xyechofc(colorBase - 0x100, 18, y, (char *)list->seq + off);
         } else {
             xyechofc(colorBase - 1, 18, y, (char *)list->seq + off);
@@ -1077,7 +1077,7 @@ static inline s32 GetListWindow(atreelist *list, s32 *count, s32 *end) {
         total = 0;
         *end = *count;
     } else {
-        total = gDiagMenuList[gDiagMenuIdx] + 19;
+        total = gDiagMenuList[whichatreelist] + 19;
         *end = total;
         if (total < 38) {
             *end = 38;
@@ -1100,7 +1100,7 @@ void DispAnimMenu1(atreelist *list) {
     start = GetListWindow(list, &count, &end);
     if (list != NULL && list->atreeinfo != NULL) {
         for (i = start; i < end; i++) {
-            if (i == gDiagMenuList[gDiagMenuIdx]) {
+            if (i == gDiagMenuList[whichatreelist]) {
                 xyechofc(0xFFFF00, 1, line, list->atreeinfo[i].name);
                 strlen(list->atreeinfo[i].name);
             } else {
@@ -1115,8 +1115,8 @@ s32 TextureMenu(void)
 {
   char buf[60];
   register s32 *gdi = (s32 *) bg_colors;
-  u32 *b = sPadHeld;
-  register DiagState *bv = (DiagState *) sPadHeld;
+  u32 *b = view_levels;
+  register DiagState *bv = (DiagState *) view_levels;
   register u8 *texdef;
   register PBGLOBAL *wg;
   register int x;
@@ -1142,21 +1142,21 @@ s32 TextureMenu(void)
   wg = pbg;
   x = 0;
   texdef = 0;
-  if (gDiag_D00 == 0)
+  if (view_bgblit == 0)
   {
     tex = MBOX_FindTexture_Err("AAAWHITE", 0, 1);
-    gDiag_D00 = (u32)MBCreateBlit(gDiag_DEC, tex, 0, 0, 512, 384);
-    MBBlitSetZ((MBBlit *)gDiag_D00, -1.0f);
+    view_bgblit = (u32)MBCreateBlit(MBBlitFirstNode, tex, 0, 0, 512, 384);
+    MBBlitSetZ((MBBlit *)view_bgblit, -1.0f);
   }
-  if (gDiag_D00 != 0)
+  if (view_bgblit != 0)
   {
-    MBBlitSetColor((MBBlit *)gDiag_D00, (&gdi[gDiag_D8])[27]);
+    MBBlitSetColor((MBBlit *)view_bgblit, (&gdi[bgcolor])[27]);
   }
-  if (gDiag_D14 != 0)
+  if (last_seealpha != 0)
   {
-    *((u16 *) (gDiag_D14 + ((u32) (&((DiagTexDef *) 0)->flags)))) &= ~2;
+    *((u16 *) (last_seealpha + ((u32) (&((DiagTexDef *) 0)->flags)))) &= ~2;
   }
-  if (gDiag_D10 >= 2)
+  if (tex_poly_mode >= 2)
   {
     if (((u32) (&b[0])[98]) == 0)
     {
@@ -1166,26 +1166,26 @@ s32 TextureMenu(void)
         u32 *bp;
         tw = ((s16 *) (&gd[i]))[164];
         th = ((s16 *) (&gd[i]))[165];
-        blit = (u32)MBCreateBlit(gDiag_DE8, 0, ((s16 *) (&gd[i * 4]))[108], ((s16 *) (&gd[i * 4]))[109], tw, th);
+        blit = (u32)MBCreateBlit(MBBlitLastNode, 0, ((s16 *) (&gd[i * 4]))[108], ((s16 *) (&gd[i * 4]))[109], tw, th);
         bp = &b[i];
         bp[98] = blit;
         MBBlitSetFlags((MBBlit *)bp[98], -1, 0x01000200);
       }
 
     }
-    if (gDiag_D04 != 0)
+    if (view_blit != 0)
     {
-      MBRemoveBlit((MBBlit *)gDiag_D04);
-      gDiag_D04 = 0;
+      MBRemoveBlit((MBBlit *)view_blit);
+      view_blit = 0;
     }
   }
   else
   {
-    if (gDiag_D04 == 0)
+    if (view_blit == 0)
     {
-      gDiag_D04 = (u32)MBCreateBlit(gDiag_DE8, 0, 256, 64, -2, -2);
-      MBBlitSetFlags((MBBlit *)gDiag_D04, -1, 0x01000000);
-      gDiag_D8 = 0;
+      view_blit = (u32)MBCreateBlit(MBBlitLastNode, 0, 256, 64, -2, -2);
+      MBBlitSetFlags((MBBlit *)view_blit, -1, 0x01000000);
+      bgcolor = 0;
     }
     if (((u32) (&b[0])[98]) != 0)
     {
@@ -1198,46 +1198,46 @@ s32 TextureMenu(void)
       (&b[0])[98] = 0;
     }
   }
-  old = *((s32 *) ((((u8 *) gd) + (gDiag_D8 * 12)) + ((u32) (&((DiagBgColor *) 0)->g))));
-  MBSetBGColor(*((s32 *) ((((u32) gd) + (gDiag_D8 * 12)) + ((u32) (&((DiagBgColor *) 0)->r)))), old, *((s32 *) ((((u8 *) gd) + (gDiag_D8 * 12)) + ((u32) (&((DiagBgColor *) 0)->b)))));
-  old2 = gDiag_F0;
-  v = MenuModD(0, 0, gDiag_F4, 1, 0, old2);
-  gDiag_F4 = v;
+  old = *((s32 *) ((((u8 *) gd) + (bgcolor * 12)) + ((u32) (&((DiagBgColor *) 0)->g))));
+  MBSetBGColor(*((s32 *) ((((u32) gd) + (bgcolor * 12)) + ((u32) (&((DiagBgColor *) 0)->r)))), old, *((s32 *) ((((u8 *) gd) + (bgcolor * 12)) + ((u32) (&((DiagBgColor *) 0)->b)))));
+  old2 = mbmodels;
+  v = MenuModD(0, 0, whichmodel, 1, 0, old2);
+  whichmodel = v;
   tb = wg->model_p->info[v].header;
   old = (s32) (&b[v])[28];
   if (wg->model_p->info[v].unready == 0)
   {
     old2 = MenuModD(1, 0, old, 1, 0, tb->romtex_cnt);
-    v = gDiag_F4;
+    v = whichmodel;
     (&b[v])[28] = old2;
     old2 = MenuModD(4, 0, (&b[v])[28], 10, 0, tb->romtex_cnt);
-    v = gDiag_F4;
+    v = whichmodel;
     (&b[v])[28] = old2;
     if (old != ((s32) (&b[v])[28]))
     {
       printf("TEX %s\n", MBOX_GetTexDef(((u16) (&b[v])[28]) | (v << 16)));
       gDiag_D0C = 0;
     }
-    if (gDiag_D10 >= 2)
+    if (tex_poly_mode >= 2)
     {
       for (i = 0; i < 6; i++)
       {
         bp = &b[i];
-        cp = &b[gDiag_F4];
-        MBBlitSetTex((MBBlit *)bp[98], ((u16) cp[28]) | (gDiag_F4 << 16), 0);
+        cp = &b[whichmodel];
+        MBBlitSetTex((MBBlit *)bp[98], ((u16) cp[28]) | (whichmodel << 16), 0);
       }
 
     }
     else
-      if (gDiag_D04 != 0)
+      if (view_blit != 0)
     {
-      MBBlitSetTex((MBBlit *)gDiag_D04, ((u16) (&b[gDiag_F4])[28]) | (gDiag_F4 << 16), 0);
+      MBBlitSetTex((MBBlit *)view_blit, ((u16) (&b[whichmodel])[28]) | (whichmodel << 16), 0);
     }
   }
-  for (i = 0; i < gDiag_F0; i++)
+  for (i = 0; i < mbmodels; i++)
   {
     sprintf(buf, "M%d ", i);
-    xyechofc((i == gDiag_F4) ? (0x00FFFF00) : (0x00FFFFFF), x, 2, buf);
+    xyechofc((i == whichmodel) ? (0x00FFFF00) : (0x00FFFFFF), x, 2, buf);
     x += 4;
   }
 
@@ -1245,28 +1245,28 @@ s32 TextureMenu(void)
   {
     xyechofc(0x00FFFF00, 61 - strlen(tb->ModelName), 3, tb->ModelName);
   }
-  if (wg->model_p->info[gDiag_F4].unready == 0)
+  if (wg->model_p->info[whichmodel].unready == 0)
   {
-    DispTexMenu(tb, gDiag_F4);
+    DispTexMenu(tb, whichmodel);
     saved = text_set_color(0x00FFFFFF);
     if (tb->romtex_cnt != 0)
     {
-      texdef = tb->romtexs + ((&b[gDiag_F4])[28] * 16);
+      texdef = tb->romtexs + ((&b[whichmodel])[28] * 16);
     }
     else
     {
       texdef = 0;
     }
-    if ((texdef != 0) && (gDiag_D14 != 0))
+    if ((texdef != 0) && (last_seealpha != 0))
     {
       text_set_color(0x00FF0000);
       xyechof(30, 43, "VIEWING ALHA CHANNEL");
     }
     text_set_color(saved);
   }
-  if (gDiag_D04 != 0)
+  if (view_blit != 0)
   {
-    MBBlitGetPos((MBBlit *)gDiag_D04, &rectX, &rectY, 0);
+    MBBlitGetPos((MBBlit *)view_blit, &rectX, &rectY, 0);
     w = b[1];
     if (w & 3)
     {
@@ -1284,62 +1284,62 @@ s32 TextureMenu(void)
     {
       rectY = rectY - 1;
     }
-    MBBlitSetPos((MBBlit *)gDiag_D04, rectX, rectY, -1.0f);
+    MBBlitSetPos((MBBlit *)view_blit, rectX, rectY, -1.0f);
   }
   if (b[0] & 0x01000000)
   {
-    if (gDiag_D10 == 1)
+    if (tex_poly_mode == 1)
     {
-      gDiag_D10 = 2;
+      tex_poly_mode = 2;
     }
     else
-      if (gDiag_D10 == 3)
+      if (tex_poly_mode == 3)
     {
-      gDiag_D10 = 0;
+      tex_poly_mode = 0;
     }
   }
   else
-    if (gDiag_D10 == 0)
+    if (tex_poly_mode == 0)
   {
-    gDiag_D10 = 1;
+    tex_poly_mode = 1;
   }
   else
-    if (gDiag_D10 == 2)
+    if (tex_poly_mode == 2)
   {
-    gDiag_D10 = 3;
+    tex_poly_mode = 3;
   }
   bp = &b[5];
   if (b[5] & 0x04000000)
   {
-    if (gDiag_D04 != 0)
+    if (view_blit != 0)
     {
-      MBBlitSetFlags((MBBlit *)gDiag_D04, -1, MBBlitGetFlags((MBBlit *)gDiag_D04) ^ 256);
+      MBBlitSetFlags((MBBlit *)view_blit, -1, MBBlitGetFlags((MBBlit *)view_blit) ^ 256);
     }
   }
   if ((*bp) & 0x02000000)
   {
-    if (gDiag_D14 != 0)
+    if (last_seealpha != 0)
     {
-      gDiag_D14 = 0;
+      last_seealpha = 0;
     }
     else
     {
-      gDiag_D14 = texdef;
+      last_seealpha = texdef;
     }
   }
   if (b[0] & 0x08000000)
   {
     MBTreeInit();
-    gDiag_D04 = 0;
-    gDiag_D00 = 0;
+    view_blit = 0;
+    view_bgblit = 0;
     (&b[0])[106] = 0;
     (&b[0])[98] = 0;
-    gDiag_D14 = 0;
+    last_seealpha = 0;
     return 1;
   }
-  if (gDiag_D14 != 0)
+  if (last_seealpha != 0)
   {
-    gDiag_D14 = texdef;
+    last_seealpha = texdef;
     *((u16 *) (texdef + ((u32) (&((DiagTexDef *) 0)->flags)))) |= 2;
   }
   return 0;
@@ -1379,7 +1379,7 @@ void DispTexMenu(MODELHEADER *hdr, s32 model) {
         end = ((MODELHEADER *)hdr)->romtex_cnt;
         start = 0;
     } else {
-        t = gDiagBtns_F8[gDiag_F4] + 19;
+        t = whichtex[whichmodel] + 19;
         end = t;
         if (t < 38) {
             end = 38;
@@ -1391,7 +1391,7 @@ void DispTexMenu(MODELHEADER *hdr, s32 model) {
     }
     for (i = start; i < end; i++) {
         register id = (u16)i | (model << 16);
-        xyechofc(i == gDiagBtns_F8[gDiag_F4] ? 0xFFFF00 : 0xFFFFFF, 1, line, "%04d %s", i, MBOX_GetTexDef(id));
+        xyechofc(i == whichtex[whichmodel] ? 0xFFFF00 : 0xFFFFFF, 1, line, "%04d %s", i, MBOX_GetTexDef(id));
         line++;
     }
 }
@@ -1414,83 +1414,83 @@ s32 ObjectMenu(void) {
     ROMOBJECT *anim;
     col = 0;
     list = pbg;
-    if (gDiag_FC == NULL) {
+    if (objnode == NULL) {
         char *tex;
 
         MBSetAmbient(0.8f, 0);
         MBAddLight(0, 0, 1.0f);
         MBWindowViewport(0.0f, 0.0f, 0.0f, 0.0f);
-        gDiag_FC = MBOX_NewObject("AAANULLOBJ", gIdentityMatrix, 0, 0);
-        gDiag_D8 = 1;
+        objnode = MBOX_NewObject("AAANULLOBJ", unitmat, 0, 0);
+        bgcolor = 1;
         gDiag_D0C = 0;
         tex = (char *)MBOX_FindTexture_Err("AAAWHITE", 0, 1);
-        gDiag_D00 = (u32)MBCreateBlit(gDiag_DEC, (s32)tex, 0, 0, 0x200, 0x180);
-        MBBlitSetZ((MBBlit *)gDiag_D00, -1.0f);
+        view_bgblit = (u32)MBCreateBlit(MBBlitFirstNode, (s32)tex, 0, 0, 0x200, 0x180);
+        MBBlitSetZ((MBBlit *)view_bgblit, -1.0f);
     }
-    MBSetBGColor(bg_colors[gDiag_D8].r, bg_colors[gDiag_D8].g,
-                bg_colors[gDiag_D8].b);
-    if (gDiag_D00 != NULL) {
-        MBBlitSetColor((MBBlit *)gDiag_D00, bg_colors32[gDiag_D8]);
+    MBSetBGColor(bg_colors[bgcolor].r, bg_colors[bgcolor].g,
+                bg_colors[bgcolor].b);
+    if (view_bgblit != NULL) {
+        MBBlitSetColor((MBBlit *)view_bgblit, bg_colors32[bgcolor]);
     }
-    max = gDiag_F0;
-    sel = MenuModD(0, 0, gDiag_F4, 1, 0, max);
-    gDiag_F4 = sel;
+    max = mbmodels;
+    sel = MenuModD(0, 0, whichmodel, 1, 0, max);
+    whichmodel = sel;
     model = list->model_p->info[sel].header;
-    i = gDiagBtns_B8[sel];
-    gDiagBtns_B8[gDiag_F4] = MenuModD(1, 0, gDiagBtns_B8[gDiag_F4], 1, 0, model->objdef_cnt);
-    gDiagBtns_B8[gDiag_F4] = MenuModD(4, 0, gDiagBtns_B8[gDiag_F4], 10, 0, model->objdef_cnt);
-    if (i != gDiagBtns_B8[gDiag_F4]) {
-        printf("OBJ %s\n", &model->objdefs[gDiagBtns_B8[gDiag_F4]]);
+    i = whichobject[sel];
+    whichobject[whichmodel] = MenuModD(1, 0, whichobject[whichmodel], 1, 0, model->objdef_cnt);
+    whichobject[whichmodel] = MenuModD(4, 0, whichobject[whichmodel], 10, 0, model->objdef_cnt);
+    if (i != whichobject[whichmodel]) {
+        printf("OBJ %s\n", &model->objdefs[whichobject[whichmodel]]);
         gDiag_D0C = 0;
     }
-    frame = MBOX_ReallyFindObject((const char *)&model->objdefs[gDiagBtns_B8[gDiag_F4]], gDiag_F4, gDiag_F4, 1);
+    frame = MBOX_ReallyFindObject((const char *)&model->objdefs[whichobject[whichmodel]], whichmodel, whichmodel, 1);
     frame += gDiag_D0C;
-    if (gDiag_F4 != gDiag_E6C || gDiag_E70 != gDiagBtns_B8[gDiag_F4]) {
-        gDiag_E6C = gDiag_F4;
-        gDiag_E70 = gDiagBtns_B8[gDiag_F4];
+    if (whichmodel != lastmodel || lastobj != whichobject[whichmodel]) {
+        lastmodel = whichmodel;
+        lastobj = whichobject[whichmodel];
     }
-    MBSetObject(gDiag_FC, frame);
+    MBSetObject(objnode, frame);
     if (AuxLevels & 1) {
-        MBTreeSetAltTex(gDiag_FC, -2, gDiagWhiteObj, 1);
-        gDiag_D4 = 1;
-    } else if (gDiag_D4 != 0) {
-        MBTreeSetAltTex(gDiag_FC, -1, 0, 1);
-        gDiag_D4 = 0;
+        MBTreeSetAltTex(objnode, -2, TexWhite, 1);
+        texwhiteon = 1;
+    } else if (texwhiteon != 0) {
+        MBTreeSetAltTex(objnode, -1, 0, 1);
+        texwhiteon = 0;
     }
-    if (sPadUp[0] & 0x1000000) {
-        if (++gDiag_D0C > model->objdefs[gDiagBtns_B8[gDiag_F4]].nframes) {
+    if (view_rep_edges[0] & 0x1000000) {
+        if (++gDiag_D0C > model->objdefs[whichobject[whichmodel]].nframes) {
             gDiag_D0C = 0;
         }
     }
     mod_objpos();
-    CreatePYRMatrix((f32 *)gDiag_FC, objpyr);
-    gDiag_FC->mat[3][0] = objpos[0];
-    gDiag_FC->mat[3][1] = objpos[1];
-    gDiag_FC->mat[3][2] = objpos[2];
-    for (i = 0; i < gDiag_F0; col += 4, i++) {
+    CreatePYRMatrix((f32 *)objnode, objpyr);
+    objnode->mat[3][0] = objpos[0];
+    objnode->mat[3][1] = objpos[1];
+    objnode->mat[3][2] = objpos[2];
+    for (i = 0; i < mbmodels; col += 4, i++) {
         sprintf(buf, "M%d ", i);
-        xyechofc(i == gDiag_F4 ? 0xFFFF00 : 0xFFFFFF, col, 2, buf);
+        xyechofc(i == whichmodel ? 0xFFFF00 : 0xFFFFFF, col, 2, buf);
     }
     oldColour = text_set_color(0xFFFFFF);
     if (model->ModelName[0] != 0) {
-        xyechofc(0xFFFF00, 0x39 - strlen(model->ModelName), 3, "%s M%d", model->ModelName, gDiag_F4);
+        xyechofc(0xFFFF00, 0x39 - strlen(model->ModelName), 3, "%s M%d", model->ModelName, whichmodel);
     }
-    anim = (ROMOBJECT *)gDiag_FC->data.romobj;
+    anim = (ROMOBJECT *)objnode->data.romobj;
     if (anim->ObjDef != NULL) {
         index = anim->ObjDef - model->objdefs;
     } else {
         index = -1;
     }
-    xyechof(2, 0x2B, "RAD:%6.2f VERTS:%-3d TRIS:%-3d OBJ:%-3d DEF:%-3d IDnum:%-4d", anim->BndRad, anim->VertCount, anim->TriCount, (u16)gDiag_FC->index, index,
+    xyechof(2, 0x2B, "RAD:%6.2f VERTS:%-3d TRIS:%-3d OBJ:%-3d DEF:%-3d IDnum:%-4d", anim->BndRad, anim->VertCount, anim->TriCount, (u16)objnode->index, index,
                 anim->IDnum);
     xyechof(2, 0x2C, "POS:%7.2f %7.2f %7.2f  PYR:%7.2f %7.2f %7.2f", objpos[0], objpos[1], objpos[2], objpyr[0],
                 objpyr[1], objpyr[2]);
     text_set_color(oldColour);
     DispObjMenu(model);
-    if (sPadHeld[0] & 0x08000000) {
+    if (view_levels[0] & 0x08000000) {
         MBTreeInit();
-        gDiag_FC = NULL;
-        gDiag_D00 = NULL;
+        objnode = NULL;
+        view_bgblit = NULL;
         return 1;
     }
     return 0;
@@ -1507,7 +1507,7 @@ void mod_objpos(void) {
     } else {
         ac_speedup = 1.0f;
     }
-    if (sPadDown[1] & 0x40000) {
+    if (view_edges[1] & 0x40000) {
         objpyr[2] = objpyr[1] = objpyr[0] = 0.0f;
         objpos[0] = objstartpos[0];
         objpos[1] = objstartpos[1];
@@ -1537,7 +1537,7 @@ static inline s32 DiagObjListWindow(MODELHEADER *list, u32 *count, s32 *end) {
         total = 0;
         *end = *count;
     } else {
-        total = gDiagBtns_B8[gDiag_F4] + 19;
+        total = whichobject[whichmodel] + 19;
         *end = total;
         if (total < 38) {
             *end = 38;
@@ -1559,7 +1559,7 @@ void DispObjMenu(MODELHEADER *hdr) {
 
     start = DiagObjListWindow(hdr, &count, &end);
     for (i = start; i < end; i++) {
-        if (i == gDiagBtns_B8[gDiag_F4]) {
+        if (i == whichobject[whichmodel]) {
             xyechofc(0xFFFF00, 1, line, hdr->objdefs[i].name);
             start = strlen(hdr->objdefs[i].name) + 3;
             if (hdr->objdefs[i].nframes > 0) {
@@ -1615,9 +1615,9 @@ s32 MainMenu(void)
   }
   for (i = zero; i < 4; i++)
   {
-    sPadHeld[i] = pad_levels[i];
-    sPadDown[i] = getPadDown(i);
-    sPadUp[i] = getPadUp(i);
+    view_levels[i] = pad_levels[i];
+    view_edges[i] = getPadDown(i);
+    view_rep_edges[i] = getPadUp(i);
   }
 
   if (MenuActive < zero)
@@ -1631,7 +1631,7 @@ s32 MainMenu(void)
       printf("MenuSelect = %s\n", Menu[MenuSelect].name);
     }
     DisplayMenu();
-    if ((inputdelay == 0) && (sPadDown[0] & 0x2000000))
+    if ((inputdelay == 0) && (view_edges[0] & 0x2000000))
     {
       MenuActive = MenuSelect;
       printf("MenuActive = %s\n", Menu[MenuActive].name);
@@ -1651,11 +1651,11 @@ s32 MainMenu(void)
       return 2;
     }
     MenuPrev = MenuActive;
-    if (sPadDown[zero] & 0x100000)
+    if (view_edges[zero] & 0x100000)
     {
-      if ((++gDiag_D8) >= 9)
+      if ((++bgcolor) >= 9)
       {
-        gDiag_D8 = 0;
+        bgcolor = 0;
       }
     }
   }
@@ -1665,7 +1665,7 @@ s32 MainMenu(void)
 
 void InitMenu(s32 menu) {
     DiagData *src = (DiagData *)bg_colors;
-    DiagState *dst = (DiagState *)sPadHeld;
+    DiagState *dst = (DiagState *)view_levels;
     AudioStopSelect();
     AudioSelectReset();
     text_clear();
@@ -1678,34 +1678,34 @@ void InitMenu(s32 menu) {
     MenuSelect = 0;
     MenuActive = menu;
     MenuPrev = -2;
-    gDiagWhiteObj = MBOX_FindTexture("aaawhite", 0);
-    gDiag_D4 = 0;
+    TexWhite = MBOX_FindTexture("aaawhite", 0);
+    texwhiteon = 0;
     MenuGetModelInfo();
 }
 
 void MenuGetModelInfo(void) {
     s32 i;
 
-    gDiag_F0 = pbg->model_p->count;
-    gDiag_F4 = 0;
+    mbmodels = pbg->model_p->count;
+    whichmodel = 0;
     for (i = 0; i < 16; i++) {
-        gDiagBtns_B8[i] = 0;
-        gDiagBtns_F8[i] = 0;
+        whichobject[i] = 0;
+        whichtex[i] = 0;
         gDiagMenuList[i] = 0;
     }
     for (i = 0; i < 24; i++) {
         gDiagMenuList[i] = 0;
-        gDiagMenuSub[i] = 0;
+        whichseq[i] = 0;
     }
-    gDiag_FC = 0;
+    objnode = 0;
     gDiag_D08 = 0;
     inputdelay = 0xF;
     nextdelay = 8;
-    gDiag_D04 = 0;
-    gDiag_D00 = 0;
-    sDiagBlits[0] = 0;
+    view_blit = 0;
+    view_bgblit = 0;
+    view_mipblits[0] = 0;
     sDiagBlitFlags[0] = 0;
-    gDiag_D8 = 0;
+    bgcolor = 0;
 }
 f32 MenuModFP(s32 axis, s32 pad, f32 value, f32 step, f32 min, f32 max) {
     s32 inc;
@@ -1715,7 +1715,7 @@ f32 MenuModFP(s32 axis, s32 pad, f32 value, f32 step, f32 min, f32 max) {
     if (inputdelay != 0) {
         return value;
     }
-    if (gDiagTurbo != 0 && (sPadHeld[pad] & 0x100000)) {
+    if (gDiagTurbo != 0 && (view_levels[pad] & 0x100000)) {
         step *= 5.0f;
     }
     switch (axis) {
@@ -1741,7 +1741,7 @@ f32 MenuModFP(s32 axis, s32 pad, f32 value, f32 step, f32 min, f32 max) {
         dec = 0x800000;
         break;
     }
-    buttons = sPadHeld[pad];
+    buttons = view_levels[pad];
     if (inc & buttons) {
         value += step;
         inputdelay = nextdelay;
@@ -1767,7 +1767,7 @@ s32 MenuModD(s32 axis, s32 pad, s32 value, s32 step, s32 min, s32 max) {
     if (inputdelay != 0) {
         return value;
     }
-    if (gDiagTurbo != 0 && (sPadHeld[pad] & 0x100000)) {
+    if (gDiagTurbo != 0 && (view_levels[pad] & 0x100000)) {
         step *= 5;
     }
     switch (axis) {
@@ -1793,7 +1793,7 @@ s32 MenuModD(s32 axis, s32 pad, s32 value, s32 step, s32 min, s32 max) {
         inc = 0x800000;
         break;
     }
-    buttons = sPadHeld[pad];
+    buttons = view_levels[pad];
     if (inc & buttons) {
         value += step;
         inputdelay = nextdelay;

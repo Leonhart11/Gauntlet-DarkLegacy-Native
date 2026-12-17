@@ -15,10 +15,12 @@
 extern "C" {
 #endif
 
-/* .bss */
-u32 mbStats[4];
-u32 mbFrameCountersPrev[12];
-s32 mbFrameCounters[12];           /* frame counters (incremented in mb_blit.c, mb_objects.c) */
+/* .bss: PS2/Xbox mb_stats globals MboxStats (0x10), MboxTimers and MboxCounts
+ * (0x30 each); MboxCounts is the one the blit/object code increments, so the
+ * other 0x30 array is MboxTimers (by elimination; GC only clears it). */
+u32 MboxStats[4];
+u32 MboxTimers[12];
+s32 MboxCounts[12];           /* frame counters (incremented in mb_blit.c, mb_objects.c) */
 
 /* .sbss */
 s32 pixelsDrawn;               /* cleared each MBInit (mb_main.c) */
@@ -26,30 +28,30 @@ s32 pixelsDrawn;               /* cleared each MBInit (mb_main.c) */
 /* 0x800B9E4C */
 void MBInitStats(void)
 {
-    mbFrameCounters[0] = 0;
-    mbFrameCounters[1] = 0;
-    mbFrameCounters[2] = 0;
-    mbFrameCounters[3] = 0;
-    mbFrameCounters[4] = 0;
-    mbFrameCounters[5] = 0;
-    mbFrameCounters[6] = 0;
-    mbFrameCounters[7] = 0;
-    mbFrameCounters[9] = 0;
-    mbFrameCounters[8] = 0;
-    mbFrameCounters[10] = 0;
-    mbFrameCounters[11] = 0;
-    mbFrameCountersPrev[0] = 0;
-    mbFrameCountersPrev[1] = 0;
-    mbFrameCountersPrev[2] = 0;
-    mbFrameCountersPrev[3] = 0;
-    mbFrameCountersPrev[4] = 0;
-    mbFrameCountersPrev[5] = 0;
-    mbFrameCountersPrev[6] = 0;
-    mbFrameCountersPrev[7] = 0;
-    mbFrameCountersPrev[9] = 0;
-    mbFrameCountersPrev[10] = 0;
-    mbFrameCountersPrev[11] = 0;
-    mbFrameCountersPrev[8] = 0;
+    MboxCounts[0] = 0;
+    MboxCounts[1] = 0;
+    MboxCounts[2] = 0;
+    MboxCounts[3] = 0;
+    MboxCounts[4] = 0;
+    MboxCounts[5] = 0;
+    MboxCounts[6] = 0;
+    MboxCounts[7] = 0;
+    MboxCounts[9] = 0;
+    MboxCounts[8] = 0;
+    MboxCounts[10] = 0;
+    MboxCounts[11] = 0;
+    MboxTimers[0] = 0;
+    MboxTimers[1] = 0;
+    MboxTimers[2] = 0;
+    MboxTimers[3] = 0;
+    MboxTimers[4] = 0;
+    MboxTimers[5] = 0;
+    MboxTimers[6] = 0;
+    MboxTimers[7] = 0;
+    MboxTimers[9] = 0;
+    MboxTimers[10] = 0;
+    MboxTimers[11] = 0;
+    MboxTimers[8] = 0;
 }
 
 #ifdef __cplusplus

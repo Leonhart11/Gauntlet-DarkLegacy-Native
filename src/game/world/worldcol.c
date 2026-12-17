@@ -120,8 +120,8 @@ extern WorldGridInfo gWorldInfo; /* world/world.c WorldInfo, through this file's
  * different parameter order. */
 extern f32 col_end_local[4];   /* query end, in the object's space */
 extern f32 col_start_local[4];   /* query origin, in the object's space */
-extern f32 gIdentityMatrix[16];
-extern f32 gFlipYZMatrix[16];
+extern f32 unitmat[16];
+extern f32 downmat[16];
 
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
@@ -699,7 +699,7 @@ s32 NextGrid(s32* colp, s32* rowp, f32 a, f32 b, f32 c, f32 d) {
     *colp = col + 1;
     *rowp = newRow;
     if (col + 1 < 0 || newRow < 0) {
-        FatalError("GRID ERROR", 0x800000);
+        FatalErrorC("GRID ERROR", 0x800000);
     }
     return 1;
 }
@@ -908,11 +908,11 @@ void CreateMat3Norm(f32 s, f32* m, f32* v) {
     f32 zs;
 
     if (y > 0.999) {
-        CopyMat3(gIdentityMatrix, m);
+        CopyMat3(unitmat, m);
         return;
     }
     if (y < -0.999) {
-        CopyMat3(gFlipYZMatrix, m);
+        CopyMat3(downmat, m);
         return;
     }
     z = v[2];

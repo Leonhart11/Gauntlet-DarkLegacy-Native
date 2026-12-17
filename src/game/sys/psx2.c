@@ -77,7 +77,7 @@ void init_psx2(s32 bootArg) {
     load_irx_args("cdrom0:\\\\IRX\\", "mcserv.irx", 1, 0, 0);
     load_irx_args("cdrom0:\\\\IRX\\", "padman.irx", 1, 0, 0);
     load_irx_args("cdrom0:\\\\IRX\\", "libsd.irx", 1, 0, 0);
-    dcsInit();
+    IOPInitSound();
     load_irx_args("cdrom0:\\\\IRX\\", "dcs.irx", 1, 0, 0);
     *fake_T0_MODE = 0x83;
 }

@@ -294,8 +294,8 @@ cflags_game_noauto = [*cflags_demo, "-inline noauto"]
 # expansions change (critter.c CritterBossAI, CritterInit).
 cflags_game_deferred = [*cflags_demo, "-inline auto,deferred"]
 
-# Deferred, no auto-inlining. audio.c: AudioReset, sndFxStartVoice and
-# sndFxVoiceUpdateCb change with auto-inlining; select.c: do_sel_menu and
+# Deferred, no auto-inlining. audio.c: AudioReset, AudioTrack4 and
+# AudioTrackSet change with auto-inlining; select.c: do_sel_menu and
 # do_player_select change.
 cflags_game_noauto_deferred = [*cflags_demo, "-inline noauto,deferred"]
 

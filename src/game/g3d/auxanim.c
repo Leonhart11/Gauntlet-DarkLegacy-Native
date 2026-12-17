@@ -81,7 +81,7 @@ int AddSpecialTexmod(int texidx1, char* name1, int texidx2, char* name2, int fra
     }
     if (slot >= special_texmod_num) {
         if (special_texmod_num >= 5) {
-            ErrorPrintf("> Max %d Special Texmods", special_texmod_num);
+            Errorf("> Max %d Special Texmods", special_texmod_num);
             return -1;
         }
         slot = special_texmod_num++;
@@ -113,7 +113,7 @@ void InitTexMod(TEXMOD* tm, int texidx)
         tex = MBOX_FindTexture_Sub(tm->name, 0, texidx, texidx, 1);
     }
     if (tex == 0) {
-        ErrorPrintf("TEXMOD with 0 texidx, tex:%s srx:%s", tm->name, tm->sourcename);
+        Errorf("TEXMOD with 0 texidx, tex:%s srx:%s", tm->name, tm->sourcename);
         tm->texidx = -1;
     } else {
         tm->texidx = tex;
@@ -139,15 +139,15 @@ void InitTexMod(TEXMOD* tm, int texidx)
                     tm->seqidx = t->scrollIdx.s;
                 } else {
                     if ((scrIdx = texmod_scrollidx) >= 0x40) {
-                        ErrorPrintf("> Max %d scrolling textures", scrIdx);
+                        Errorf("> Max %d scrolling textures", scrIdx);
                     } else {
                         texmod_scrollidx = scrIdx + 1;
                         t->flags |= 0x40;
                         t->scrollIdx.u = scrIdx;
-                        gMBTexScroll[scrIdx].y0 = 0.0f;
-                        gMBTexScroll[scrIdx].y1 = 0.0f;
-                        gMBTexScroll[scrIdx].x0 = 1.0f;
-                        gMBTexScroll[scrIdx].x1 = 1.0f;
+                        MB_tex_shift_tex[scrIdx].y0 = 0.0f;
+                        MB_tex_shift_tex[scrIdx].y1 = 0.0f;
+                        MB_tex_shift_tex[scrIdx].x0 = 1.0f;
+                        MB_tex_shift_tex[scrIdx].x1 = 1.0f;
                         tm->seqidx = (short)scrIdx;
                     }
                 }
@@ -163,7 +163,7 @@ void InitTexMod(TEXMOD* tm, int texidx)
     }
 }
 
-/* Xbox DoTexScroll2Sub, inlined into DoTexModSub; writes gMBTexScroll[idx].
+/* Xbox DoTexScroll2Sub, inlined into DoTexModSub; writes MB_tex_shift_tex[idx].
  * Parameters (texmod, iframe, idx, V) and locals fframe, mul, nframes as in
  * the Xbox PDB. */
 static inline void DoTexScroll2Sub(TEXMOD* texmod, int iframe, int idx, int V)
@@ -178,9 +178,9 @@ static inline void DoTexScroll2Sub(TEXMOD* texmod, int iframe, int idx, int V)
     }
     nframes = mul * CalcTexScroll(fframe, 0.0f, nframes, iframe, (float*)0);
     if (V) {
-        gMBTexScroll[idx].y1 = nframes;
+        MB_tex_shift_tex[idx].y1 = nframes;
     } else {
-        gMBTexScroll[idx].y0 = nframes;
+        MB_tex_shift_tex[idx].y0 = nframes;
     }
 }
 
@@ -441,7 +441,7 @@ void InitOAnimList(OANIMHDR* hdr, int arg)
     OANIM* p;
 
     if (hdr == 0) {
-        FatalError("Bad header passed in to InitOAnimList.", 0x804060);
+        FatalErrorC("Bad header passed in to InitOAnimList.", 0x804060);
     }
     p = (OANIM*)((char*)hdr + hdr->oanims);
     for (i = 0; i < hdr->numoanims; i++) {
@@ -454,7 +454,7 @@ void InitOAnimList(OANIMHDR* hdr, int arg)
         if (p->name[0] != '\0') {
             p->tex = MBOX_ReallyFindObject((const char *)p, arg, arg, -1);
             if (p->tex == -1) {
-                ErrorPrintf("InitOAnimList: Unable to find %s (%d)", p->name, i);
+                Errorf("InitOAnimList: Unable to find %s (%d)", p->name, i);
             }
         } else {
             p->tex = -1;

@@ -73,7 +73,7 @@ typedef struct MBObjEntry {
     /* 0x00 */ f32 mtx[16];          /* 4x4 transform */
     /* 0x40 */ f32 key;              /* sort key (distance or given z, + zsort_add) */
     /* 0x44 */ struct mbnode* obj;
-    /* 0x48 */ u32 page;             /* mb_blit_page[1] when queued (Xbox: clipmask) */
+    /* 0x48 */ u32 page;             /* MboxGlobal[1] when queued (Xbox: clipmask) */
 } MBObjEntry;                        /* 0x4C */
 
 #endif /* GAME_MBOBJECT_H */

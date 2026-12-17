@@ -16,14 +16,14 @@ extern s32 pb_scrn_border_x;
 extern s32 pb_scrn_smode;
 extern volatile u32 pb_swap_ok;
 extern volatile u32 pb_swapping;
-extern char* pb_frame_mode_names[8];
-extern char* pb_frame_mode_name;
+extern char* MB_frame_mode_string_list[8];
+extern char* MB_frame_mode_string;
 extern s32 pb_gs_omode;
 extern s32 pb_screen_width;
 extern s32 pb_fb_height;
 extern s32 pb_screen_height;
 extern struct PBWINDOW** gCurWindowMirror;
-/* Not declared here: fdb, pb_swap_debug, pb_frame_unused8 and double_buf,
+/* Not declared here: fdb, pb_frame_debug, pb_frame_unused8 and double_buf,
  * whose types are local to pb_frame.c; no other file uses them. */
 extern u32* gCurFrameMirror;
 

@@ -125,9 +125,9 @@ static inline void SnapCam(f32 *pos) {
     gGameCamera[0xB0 / 4] = pos[0];
     gGameCamera[0xB4 / 4] = pos[1];
     gGameCamera[0xB8 / 4] = pos[2];
-    dir[0] = gGameCamera[0xA4 / 4] - gMBCurWindow->worldcammat.pos[0];
-    dir[1] = gGameCamera[0xA8 / 4] - gMBCurWindow->worldcammat.pos[1];
-    dir[2] = gGameCamera[0xAC / 4] - gMBCurWindow->worldcammat.pos[2];
+    dir[0] = gGameCamera[0xA4 / 4] - MboxWinPtr->worldcammat.pos[0];
+    dir[1] = gGameCamera[0xA8 / 4] - MboxWinPtr->worldcammat.pos[1];
+    dir[2] = gGameCamera[0xAC / 4] - MboxWinPtr->worldcammat.pos[2];
     gGameCamera[0xF4 / 4] = sqrtf_inline(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
     GetYawPitch(dir, &gGameCamera[0xEC / 4], &gGameCamera[0x104 / 4]);
 }
@@ -138,7 +138,7 @@ static inline void CamDebug(f32 yaw, f32 dist, f32 pitch) {
     /* discarded: without it BossCamBossCalc and BossCamPlayerCalc, which inline this, change */
     (void)unused;
     if ((AuxLevels & 1) && (AuxLevels & 0x10)) {
-        dbgTextPrintfCell(0xFFFF00, 1, 0x21, "BCAM DY:%.2f DD:%.2f DP:%.2f ", 0.31830988614222805 * (180.0 * yaw), dist,
+        xyprintfc(0xFFFF00, 1, 0x21, "BCAM DY:%.2f DD:%.2f DP:%.2f ", 0.31830988614222805 * (180.0 * yaw), dist,
                     0.31830988614222805 * (180.0 * pitch));
     }
 }
@@ -243,7 +243,7 @@ void TriggerCameraActivate(u8 *obj, f32 *pos, f32 *pyr, s32 time, s32 delay, s32
     gTriggerCameraDelay = delay;
     gTriggerCameraHoldTimer = hold;
     gTriggerCameraObject = (WorldObj *)obj;
-    YawVec3(gZAxis, q, 3.141592654 - pyr[1]);
+    YawVec3(fvector, q, 3.141592654 - pyr[1]);
     PitchVec3(q, q, pyr[0]);
     gTriggerCameraMatrix.m[3][0] = pos[0];
     gTriggerCameraMatrix.m[3][1] = pos[1];
@@ -365,19 +365,19 @@ f32 PointViewDist(f32 *pos, f32 radius) {
     f32 best = 1.0e20f;
     f32 d, x, y, hz, vz;
 
-    d = z - gMBCurWindow->frontclip - radius;
+    d = z - MboxWinPtr->frontclip - radius;
     CheckPlane(d, 1, &best, &side, &mask);
-    hz = z * gMBCurWindow->hvam;
-    vz = z * gMBCurWindow->vvam;
+    hz = z * MboxWinPtr->hvam;
+    vz = z * MboxWinPtr->vvam;
     x = pos[0];
-    d = gMBCurWindow->hcos * (x + hz) - radius;
+    d = MboxWinPtr->hcos * (x + hz) - radius;
     CheckPlane(d, 0x10, &best, &side, &mask);
-    d = gMBCurWindow->hcos * (hz - x) - radius;
+    d = MboxWinPtr->hcos * (hz - x) - radius;
     CheckPlane(d, 0x20, &best, &side, &mask);
     y = pos[1];
-    d = gMBCurWindow->vcos * (y + vz) - radius;
+    d = MboxWinPtr->vcos * (y + vz) - radius;
     CheckPlane(d, 0x200, &best, &side, &mask);
-    d = gMBCurWindow->vcos * (vz - y) - radius;
+    d = MboxWinPtr->vcos * (vz - y) - radius;
     CheckPlane(d, 0x100, &best, &side, &mask);
     gPointViewNearPlane = side;
     gPointViewClipFlags = mask;
@@ -414,7 +414,7 @@ s32 BossCameraUpdate(void) {
         }
         if (gBossCamActive == 0) {
             if (gBossObj == NULL) {
-                FatalError("BossCamStartCalc called with no boss", 0x800000);
+                FatalErrorC("BossCamStartCalc called with no boss", 0x800000);
             }
             p = (f32 *)gStartTransmitter;
             level_intro_state = 1;
@@ -443,7 +443,7 @@ s32 BossCameraUpdate(void) {
     }
     wrapAngle(&gGameCamera[0xEC / 4]);
     wrapAngle(&gGameCamera[0x104 / 4]);
-    YawVec3(gZAxis, &gGameCamera[0xE0 / 4], -gGameCamera[0xEC / 4]);
+    YawVec3(fvector, &gGameCamera[0xE0 / 4], -gGameCamera[0xEC / 4]);
     PitchVec3(&gGameCamera[0xE0 / 4], &gGameCamera[0xE0 / 4], -gGameCamera[0x104 / 4]);
     DoShake(&gGameCamera[0x30 / 4], &gGameCamera[0xA4 / 4]);
     gGameCamera[0x30 / 4] = gGameCamera[0xE0 / 4] * -gGameCamera[0xF4 / 4] + gGameCamera[0xA4 / 4];
@@ -463,7 +463,7 @@ s32 BossCameraUpdate(void) {
     MBCameraUpdate(&gGameCamera[0x30 / 4], gGameCamera);
     gBossCamActive = 1;
     if ((AuxLevels & 1) && (AuxLevels & 0x10)) {
-        dbgTextPrintfCell(0xFFFF00, 1, 0x20, "BCAM Y:%.0f P:%.0f D:%.2f(%.2f)  ATN:%.1f %.1f %.1f  ",
+        xyprintfc(0xFFFF00, 1, 0x20, "BCAM Y:%.0f P:%.0f D:%.2f(%.2f)  ATN:%.1f %.1f %.1f  ",
                     0.31830988614222805 * (180.0 * gGameCamera[0xEC / 4]),
                     0.31830988614222805 * (180.0 * gGameCamera[0x104 / 4]),
                     gGameCamera[0xF4 / 4], gGameCamera[0x100 / 4], gGameCamera[0xA4 / 4],
@@ -674,9 +674,9 @@ void BossCamBossCalc(void) {
     }
 
     if (gBossCamActive == 0) {
-        dir[0] = gGameCamera[0xA4 / 4] - gMBCurWindow->worldcammat.pos[0];
-        dir[1] = gGameCamera[0xA8 / 4] - gMBCurWindow->worldcammat.pos[1];
-        dir[2] = gGameCamera[0xAC / 4] - gMBCurWindow->worldcammat.pos[2];
+        dir[0] = gGameCamera[0xA4 / 4] - MboxWinPtr->worldcammat.pos[0];
+        dir[1] = gGameCamera[0xA8 / 4] - MboxWinPtr->worldcammat.pos[1];
+        dir[2] = gGameCamera[0xAC / 4] - MboxWinPtr->worldcammat.pos[2];
         dist = sqrtf_inline(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
         gGameCamera[0x100 / 4] = 0.0f;
     } else {
@@ -745,7 +745,7 @@ void BossCamBossCalc(void) {
             gGameCamera[0xF4 / 4] = dist;
         }
         if ((AuxLevels & 1) && (AuxLevels & 0x10)) {
-            dbgTextPrintfCell(0xFFFF00, 1, 0x21, "BCAM DY:%.2f DD:%.2f DP:%.2f", 0.31830988614222805 * (180.0 * yaw), dist,
+            xyprintfc(0xFFFF00, 1, 0x21, "BCAM DY:%.2f DD:%.2f DP:%.2f", 0.31830988614222805 * (180.0 * yaw), dist,
                         0.31830988614222805 * (180.0 * pitch));
         }
     } else {
@@ -929,9 +929,9 @@ void BossCamLimitAttn(f32 *pos) {
         sprintf(buf, " ATN:%.2Lf %.2Lf %.2Lf", pos[0], pos[1], pos[2]);
         len = strlen(buf) + 2;
         if (AuxLevels & 1) {
-            dbgTextPrintfCell(0xFFFF00, 0x3F - len, 0x22, " REF:%.2f %.2f %.2f",
+            xyprintfc(0xFFFF00, 0x3F - len, 0x22, " REF:%.2f %.2f %.2f",
                         gGameCamera[0xB0 / 4], gGameCamera[0xB4 / 4], gGameCamera[0xB8 / 4]);
-            dbgTextPrintfCell(0xFFFF00, 0x3F - len, 0x23, buf);
+            xyprintfc(0xFFFF00, 0x3F - len, 0x23, buf);
         }
     }
 }
@@ -1166,7 +1166,7 @@ f32 GetActualAvgVec(f32 *out, f32 *pos, s32 flag)
       angle = a1;
       if ((AuxLevels & 1) != 0)
       {
-        dbgTextPrintfCell(0xFFFF00, 1, 0x22, "YAW1: %.2f VEC1: %.2f %.2f %.2f ", 0.31830988614222805 * (180.0 * angle), x1, y1, z1);
+        xyprintfc(0xFFFF00, 1, 0x22, "YAW1: %.2f VEC1: %.2f %.2f %.2f ", 0.31830988614222805 * (180.0 * angle), x1, y1, z1);
       }
     }
     else
@@ -1191,8 +1191,8 @@ f32 GetActualAvgVec(f32 *out, f32 *pos, s32 flag)
       }
       if ((AuxLevels & 1) != 0)
       {
-        dbgTextPrintfCell(0xFFFF00, 1, 0x22, "YAW1: %.2f VEC1: %.2f %.2f %.2f ", 0.31830988614222805 * (180.0 * a1), x1, y1, z1);
-        dbgTextPrintfCell(0xFFFF00, 1, 0x23, "YAW2: %.2f VEC2: %.2f %.2f %.2f ", 0.31830988614222805 * (180.0 * a2), x2, y2, z2);
+        xyprintfc(0xFFFF00, 1, 0x22, "YAW1: %.2f VEC1: %.2f %.2f %.2f ", 0.31830988614222805 * (180.0 * a1), x1, y1, z1);
+        xyprintfc(0xFFFF00, 1, 0x23, "YAW2: %.2f VEC2: %.2f %.2f %.2f ", 0.31830988614222805 * (180.0 * a2), x2, y2, z2);
       }
     }
     out[0] = -sin(angle);

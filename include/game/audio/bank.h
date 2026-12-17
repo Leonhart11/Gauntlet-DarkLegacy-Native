@@ -91,8 +91,8 @@ void SetChannelVolume(s32 voice, u32 left, u32 right);
 void voiceSetVolPan(s32 idx);
 BOOL voiceInUse(s32 voice);
 s32 VagParseHeader(FileBuf* file, VagHeader* hdr, DcsSample* info);
-void dcsSetStreamFlag(void* file, s32 on);
-void dcsChannelPlay(u32 input);
+void FileBufAsync(void* file, s32 async);
+void skew_correct(u32 input);
 s32 VoiceVolume(s32 mask, s32 target);
 s32 BankReadHeader(FileBuf* file, BankHeader* hdr);
 

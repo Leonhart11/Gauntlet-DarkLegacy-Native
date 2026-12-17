@@ -26,9 +26,9 @@ void ZeroAnimData(animdata* data)
     data->xpos[0] = zero;
     data->xpos[1] = zero;
     data->xpos[2] = zero;
-    data->xscale[0] = gOneVector[0];
-    data->xscale[1] = gOneVector[1];
-    data->xscale[2] = gOneVector[2];
+    data->xscale[0] = unitvector[0];
+    data->xscale[1] = unitvector[1];
+    data->xscale[2] = unitvector[2];
     data->pidx = -1;
     data->nidx = 0;
 }
@@ -36,7 +36,7 @@ void ZeroAnimData(animdata* data)
 #define STUB(address, name) void name(void) {}
 
 /* InitAnimData @0x8000F678 -- set seq, no keys (pidx -1, nidx 0, keycount -1),
- * the PYR and position channels to zero and the scale channels to gOneVector. */
+ * the PYR and position channels to zero and the scale channels to unitvector. */
 void InitAnimData(animdata* data, u32 arg)
 {
     f32 zero;
@@ -64,15 +64,15 @@ void InitAnimData(animdata* data, u32 arg)
     data->ppos[0] = zero;
     data->ppos[1] = zero;
     data->ppos[2] = zero;
-    data->xscale[0] = gOneVector[0];
-    data->xscale[1] = gOneVector[1];
-    data->xscale[2] = gOneVector[2];
-    data->nscale[0] = gOneVector[0];
-    data->nscale[1] = gOneVector[1];
-    data->nscale[2] = gOneVector[2];
-    data->pscale[0] = gOneVector[0];
-    data->pscale[1] = gOneVector[1];
-    data->pscale[2] = gOneVector[2];
+    data->xscale[0] = unitvector[0];
+    data->xscale[1] = unitvector[1];
+    data->xscale[2] = unitvector[2];
+    data->nscale[0] = unitvector[0];
+    data->nscale[1] = unitvector[1];
+    data->nscale[2] = unitvector[2];
+    data->pscale[0] = unitvector[0];
+    data->pscale[1] = unitvector[1];
+    data->pscale[2] = unitvector[2];
 }
 
 /* CalcAnimData @0x8000F72C -- straight passthrough into GetAnimAngXYZVal. */

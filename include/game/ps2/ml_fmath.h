@@ -7,19 +7,19 @@
 extern "C" {
 #endif
 
-extern f32 sYawSin;
-extern f32 sYawCos;
-extern u32 sRandom;
+extern f32 sint;
+extern f32 cost;
+extern u32 latest_seed;
 
 /* Shared unit vectors and basis matrices. */
-extern f32 gZeroVector[4];
-extern f32 gOneVector[4];
-extern f32 gYAxis[4];
-extern f32 gNegXAxis[4];
-extern f32 gZAxis[4];
-extern f32 gNegZAxis[4];
-extern f32 gIdentityMatrix[16];
-extern f32 gFlipYZMatrix[16];
+extern f32 zerovector[4];
+extern f32 unitvector[4];
+extern f32 uvector[4];
+extern f32 lvector[4];
+extern f32 fvector[4];
+extern f32 bvector[4];
+extern f32 unitmat[16];
+extern f32 downmat[16];
 
 f32 smallsqrt(f32 value);
 f32 fqdist(f32 x, f32 y);

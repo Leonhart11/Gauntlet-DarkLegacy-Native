@@ -177,7 +177,7 @@ typedef struct PBFRAMEDEBUG {
 
 
 /* Names of the Xbox enum PBFRAMEMODE values (PBFB_*), indexed by mode. */
-char* pb_frame_mode_names[8] = {
+char* MB_frame_mode_string_list[8] = {
     "PBFB_NOCHANGE", "PBFB_CLOSED", "PBFB_FIRST", "PBFB_640_224_C16_Z24",
     "PBFB_640_448_C16_Z24", "PBFB_640_224_C16_Z16",
     "PBFB_640_448_C16_Z16", "PBFB_LAST"
@@ -188,8 +188,8 @@ char* pb_frame_mode_names[8] = {
 PBFRAMEDEBUG fdb = {0, 0, 0, 0, 1, 1, {0}, 0xC000};
 
 /* .sdata */
-char* pb_frame_mode_name = "";
-PBFRAMEDEBUG* pb_swap_debug = &fdb;
+char* MB_frame_mode_string = "";
+PBFRAMEDEBUG* pb_frame_debug = &fdb;
 s32 pb_gs_omode = 2;
 s32 pb_screen_width = 640;
 s32 pb_fb_height = 448;
@@ -198,7 +198,7 @@ struct PBWINDOW** gCurWindowMirror = &pbg_cwin;
 /* Unreferenced 8-byte zero .sdata object at 0x80343F18, 8-aligned (the 4
  * bytes before it are padding). A zero scalar (u64) would go to .sbss: the
  * aggregate keeps it in .sdata. No counterpart in the Xbox PDB's PB_FRAME data
- * (pb_swap_debug, fdb, pb_frame_debug, MB_frame_mode_string*, video_*), so the
+ * (pb_frame_debug, fdb, pb_frame_debug, MB_frame_mode_string*, video_*), so the
  * original name and type are not known: the name is descriptive, and PBGSReg
  * only supplies an 8-aligned 8-byte aggregate. */
 /* needs force_active on: without it the unreferenced object is dropped and .sdata shifts ; no pragma-free source found */
@@ -272,7 +272,7 @@ void ipbSwapBuffer(s32 which)
         pb_swapping = 0;
         return;
     }
-    pb_swap_debug->frminfo.current_display_buf = which;
+    pb_frame_debug->frminfo.current_display_buf = which;
     g->cfrm_p = g->frame_p->buf + which * 0x200;
     *gCurFrameMirror = (u32)(g->frame_p->buf + which * 0x200);
     frame = (PBFRAMEBUF*)g->cfrm_p;
@@ -309,7 +309,7 @@ void pbSetupFrame(void)
     if (*q != 0) {
         pbFrameMode(*q, 1);
         g->frame_p->new_mode = 0;
-        if (pb_swap_debug->grab_frminfo != 0) {
+        if (pb_frame_debug->grab_frminfo != 0) {
             pbFrameDebugGrab();
         }
         DIntr();
@@ -319,7 +319,7 @@ void pbSetupFrame(void)
     } else if (s->reset != 0) {
         pbFrameMode(s->mode, 0);
     }
-    if (pb_swap_debug->enable != 0) {
+    if (pb_frame_debug->enable != 0) {
         pbFrameDebugSet();
     }
 }
@@ -441,7 +441,7 @@ void pbFrameMode(s32 mode, s32 flag)
         break;
     case 1:
         g->frame_p->mode = mode;
-        pb_frame_mode_name = pb_frame_mode_names[mode];
+        MB_frame_mode_string = MB_frame_mode_string_list[mode];
         return;
     case 0:
     case 2:
@@ -451,7 +451,7 @@ void pbFrameMode(s32 mode, s32 flag)
 
     blocks = ((loopW + 63) >> 6) * loopH + 31 >> 5;
     halfBlocks = blocks;
-    pb_frame_mode_name = pb_frame_mode_names[mode];
+    MB_frame_mode_string = MB_frame_mode_string_list[mode];
     if (loopCnt == 2 || loopCnt == 10) {
         blocks = (blocks + 1) >> 1;
     }
@@ -761,8 +761,8 @@ void pbFrameDebugSet(void)
     PBFRAMEINFO* s;
     u8 unused[4];
 
-    if (pb_swap_debug->use_frminfo != 0) {
-        s = &pb_swap_debug->frminfo;
+    if (pb_frame_debug->use_frminfo != 0) {
+        s = &pb_frame_debug->frminfo;
         if (s->buf != 0) {
             s->out1.pixel_width_ref = (f32)(s32)s->out1.dw / (f32)(s32)s->out1.magh;
             s->out1.line_height_ref = (f32)(s32)s->out1.dh / (f32)(s32)s->out1.magv;
@@ -843,7 +843,7 @@ void pbFrameDebugSet(void)
  * values (and packet 1's frame base) into fdb.frminfo and derive the ratios. */
 void pbFrameDebugGrab(void)
 {
-    PBFRAMEINFO* s = &pb_swap_debug->frminfo;
+    PBFRAMEINFO* s = &pb_frame_debug->frminfo;
     u8 unused[4];
 
     if (s->buf != 0) {
@@ -948,8 +948,8 @@ void pbResetFrame(void)
     g->frame_p->mode = 0;
     g->frame_p->new_mode = 4;
     g->frame_p->default_mode = 4;
-    pb_swap_debug->frminfo.buf = fb;
-    pb_swap_debug->frminfo.buf_u = (u8*)fb;
+    pb_frame_debug->frminfo.buf = fb;
+    pb_frame_debug->frminfo.buf_u = (u8*)fb;
 }
 
 /* pbInitFrame: as pbResetFrame, but always sets frame_p. */
@@ -971,8 +971,8 @@ void pbInitFrame(void)
     g->frame_p->mode = zero;
     g->frame_p->new_mode = 4;
     g->frame_p->default_mode = 4;
-    pb_swap_debug->frminfo.buf = fb;
-    pb_swap_debug->frminfo.buf_u = (u8*)fb;
+    pb_frame_debug->frminfo.buf = fb;
+    pb_frame_debug->frminfo.buf_u = (u8*)fb;
 }
 
 /* pbResetGeom: point geom_p at pb_global_geom (Xbox PBGLOBAL_GEOM, one dummy

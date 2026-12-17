@@ -343,23 +343,23 @@ void LookInDirection(f32 *d, f32 *mtx) {
     fwd->y = dir->y;
     fwd->z = dir->z;
     if (SlowNormalVector((f32 *)fwd) < 0.001) {
-        CopyMat3(gIdentityMatrix, mtx);
+        CopyMat3(unitmat, mtx);
         return;
     }
     if (fwd->x * fwd->x + fwd->z * fwd->z < 0.0001) {
         if (fwd->y > 0.0f) {
-            up->x = gZAxis[0];
-            up->y = gZAxis[1];
-            up->z = gZAxis[2];
+            up->x = fvector[0];
+            up->y = fvector[1];
+            up->z = fvector[2];
         } else {
-            up->x = gNegZAxis[0];
-            up->y = gNegZAxis[1];
-            up->z = gNegZAxis[2];
+            up->x = bvector[0];
+            up->y = bvector[1];
+            up->z = bvector[2];
         }
     } else {
-        up->x = gYAxis[0];
-        up->y = gYAxis[1];
-        up->z = gYAxis[2];
+        up->x = uvector[0];
+        up->y = uvector[1];
+        up->z = uvector[2];
     }
     right->x = up->y * fwd->z - up->z * fwd->y;
     right->y = up->z * fwd->x - up->x * fwd->z;
@@ -1902,13 +1902,13 @@ static inline void checkOnScreen(Player *p, f32 *mtx, s32 cam, s32 i, s32 *ret) 
         lock_zoom_in = 0;
         *ret = 1;
         if (lbl_80344A28 == 0) {
-            dbgTextPrintfCol(0xA, i + 0xB, "PLR %d WILL BE OUT", i);
+            xyprintf(0xA, i + 0xB, "PLR %d WILL BE OUT", i);
         }
     } else if (lbl_80344A28 == 0) {
-        dbgTextPrintfCol(0xA, i + 0xB, "                 ");
+        xyprintf(0xA, i + 0xB, "                 ");
     }
     if (lbl_80344A28 == 0) {
-        dbgTextPrintfCol(0x28, i + 0xB, "X=%3d, Y=%3d, C=%d  ", (s32)v[0], (s32)v[1], *ret);
+        xyprintf(0x28, i + 0xB, "X=%3d, Y=%3d, C=%d  ", (s32)v[0], (s32)v[1], *ret);
     }
 }
 
@@ -1971,8 +1971,8 @@ s32 someone_will_be_off_screen(s32 player) {
     updateView(b);
     ProcCamera(5, 0);
     if (lbl_80344A28 == 0) {
-        dbgTextPrintfCol(0x28, 9, "PRE CAM=(%3d,%3d,%3d)", (s32)b->wpos[0], (s32)b->wpos[1], (s32)b->wpos[2]);
-        dbgTextPrintfCol(0x28, 0xA, "PRE ATN=(%3d,%3d,%3d)", (s32)b->attn[0], (s32)b->attn[1], (s32)b->attn[2]);
+        xyprintf(0x28, 9, "PRE CAM=(%3d,%3d,%3d)", (s32)b->wpos[0], (s32)b->wpos[1], (s32)b->wpos[2]);
+        xyprintf(0x28, 0xA, "PRE ATN=(%3d,%3d,%3d)", (s32)b->attn[0], (s32)b->attn[1], (s32)b->attn[2]);
     }
     for (i = 0, p = gPlayers; i <= player; i++, p++) {
         if (p->state == 1) {
@@ -2089,7 +2089,7 @@ s32 screen_limitation(s32 player, f32 *move) {
     }
 
     if (prev[0] > MIN_X && prev[0] < MAX_X && x > MIN_X && x < MAX_X &&
-        fabsf_inline(prev[1] - gMBCurWindow->vcenter) > fabsf_inline(y - gMBCurWindow->vcenter)) {
+        fabsf_inline(prev[1] - MboxWinPtr->vcenter) > fabsf_inline(y - MboxWinPtr->vcenter)) {
         if (gCameraTargetCount > 1 && (prev[1] <= MIN_Y || prev[1] >= MAX_Y) &&
             (mgr->cameras[0].radius >= 80.0 || gCamTargetItemIdx < 0)) {
             LockCameraCopy(60, 1);
@@ -2098,7 +2098,7 @@ s32 screen_limitation(s32 player, f32 *move) {
     }
 
     if (prev[1] > MIN_Y && prev[1] < MAX_Y && y > MIN_Y && y < MAX_Y &&
-        fabsf_inline(prev[0] - gMBCurWindow->hcenter) > fabsf_inline(x - gMBCurWindow->hcenter)) {
+        fabsf_inline(prev[0] - MboxWinPtr->hcenter) > fabsf_inline(x - MboxWinPtr->hcenter)) {
         if (gCameraTargetCount > 1 && (prev[0] <= MIN_X || prev[0] >= MAX_X) &&
             (mgr->cameras[0].radius >= 80.0 || gCamTargetItemIdx < 0)) {
             LockCameraCopy(60, 1);
@@ -2106,8 +2106,8 @@ s32 screen_limitation(s32 player, f32 *move) {
         return 3;
     }
 
-    if (fabsf_inline(prev[1] - gMBCurWindow->vcenter) > fabsf_inline(y - gMBCurWindow->vcenter) &&
-        fabsf_inline(prev[0] - gMBCurWindow->hcenter) > fabsf_inline(x - gMBCurWindow->hcenter)) {
+    if (fabsf_inline(prev[1] - MboxWinPtr->vcenter) > fabsf_inline(y - MboxWinPtr->vcenter) &&
+        fabsf_inline(prev[0] - MboxWinPtr->hcenter) > fabsf_inline(x - MboxWinPtr->hcenter)) {
         if (gCameraTargetCount > 1 && (prev[0] <= MIN_X || prev[0] >= MAX_X || prev[1] <= MIN_Y || prev[1] >= MAX_Y) &&
             (mgr->cameras[0].radius >= 80.0 || gCamTargetItemIdx < 0)) {
             LockCameraCopy(60, 1);
@@ -3499,7 +3499,7 @@ void MoveCam_flyby_mode(s32 camIdx) {
                 a = 0.0f;
             }
             if (lbl_80344A28 == 0) {
-                dbgTextPrintfCol(2, 3, "DEST P=%d, Y=%4.1f", (s32)RAD2DEG(adp), a);
+                xyprintf(2, 3, "DEST P=%d, Y=%4.1f", (s32)RAD2DEG(adp), a);
             }
         }
         if (closest_trans1 != closest_trans2) {
@@ -5480,7 +5480,7 @@ void InitCamera(s32 resetAll)
         cam = ((CameraStateView*)cs)->cameras;
         for (i = 0; i < 6; i++, cam++) {
             cam->state = 0;
-            CopyMat4((f32*)gIdentityMatrix, &cam->mat[0][0]);
+            CopyMat4((f32*)unitmat, &cam->mat[0][0]);
             cam->limit_pos[0] = 0.0f;
             cam->limit_pos[1] = 0.0f;
             cam->limit_pos[2] = 0.0f;
@@ -5860,7 +5860,7 @@ void InitCamera(s32 resetAll)
                             v = 0.0f;
                         }
                         if (lbl_80344A28 == 0) {
-                            dbgTextPrintfCol(2, 3, "DEST P=%d, Y=%4.1f",
+                            xyprintf(2, 3, "DEST P=%d, Y=%4.1f",
                                 (s32)(0.31830988614222805 * (180.0 *
                                                      (f64)adp)),
                                 v);
@@ -5938,7 +5938,7 @@ void InitCamera(s32 resetAll)
         WindowFudge = zi;
         ChangeWindow();
         MBWindowZoom(1.0471976f);
-        win = gMBCurWindow;
+        win = MboxWinPtr;
         q20 = &win->width;
         q8 = &win->hcenter;
         q24 = &win->height;
@@ -6138,75 +6138,75 @@ void debug_camera_pos(void) {
             deg = 0.0f;
         }
         text_set_color(0xFF00);
-        dbgTextPrintfCol(1, row - 12, "CAM: %.2f %.2f %.2f    ", cam->wpos[0], cam->wpos[1], cam->wpos[2]);
-        dbgTextPrintfCol(1, row - 11, "ATN: %.2f %.2f %.2f    ", cam->attn[0], cam->attn[1], cam->attn[2]);
-        dbgTextPrintfCol(1, row - 10, "YAW=%.1f(%.2f)    ", deg, cam->pyr[1]);
-        dbgTextPrintfCol(1, row - 9, "PITCH=%d    ", (s32)((1.0 / 3.141592654) * (180.0 * cam->pyr[0])));
-        dbgTextPrintfCol(1, row - 8, "DISTANCE:  %.2f    ", cam->radius);
-        dbgTextPrintfCol(1, row - 7, "CAM=");
+        xyprintf(1, row - 12, "CAM: %.2f %.2f %.2f    ", cam->wpos[0], cam->wpos[1], cam->wpos[2]);
+        xyprintf(1, row - 11, "ATN: %.2f %.2f %.2f    ", cam->attn[0], cam->attn[1], cam->attn[2]);
+        xyprintf(1, row - 10, "YAW=%.1f(%.2f)    ", deg, cam->pyr[1]);
+        xyprintf(1, row - 9, "PITCH=%d    ", (s32)((1.0 / 3.141592654) * (180.0 * cam->pyr[0])));
+        xyprintf(1, row - 8, "DISTANCE:  %.2f    ", cam->radius);
+        xyprintf(1, row - 7, "CAM=");
         switch (cam->c_mode) {
-        case 0: dbgTextPrintfCol(5, row - 7, "OFF    "); break;
-        case 1: dbgTextPrintfCol(5, row - 7, "FREE   "); break;
-        case 2: dbgTextPrintfCol(5, row - 7, "LOCK   "); break;
-        case 3: dbgTextPrintfCol(5, row - 7, "GAME   "); break;
-        case 4: dbgTextPrintfCol(5, row - 7, "OBJEYE "); break;
-        case 5: dbgTextPrintfCol(5, row - 7, "VECDIST"); break;
-        case 6: dbgTextPrintfCol(5, row - 7, "POINT  "); break;
-        case 7: dbgTextPrintfCol(5, row - 7, "DRAGON "); break;
-        case 8: dbgTextPrintfCol(5, row - 7, "CHIMERA"); break;
-        case 9: dbgTextPrintfCol(5, row - 7, "GENIE  "); break;
-        case 10: dbgTextPrintfCol(5, row - 7, "DRIDER "); break;
-        case 11: dbgTextPrintfCol(5, row - 7, "DEMON  "); break;
-        case 12: dbgTextPrintfCol(5, row - 7, "BOSS   "); break;
-        default: dbgTextPrintfCol(5, row - 7, "UNKNOWN"); break;
+        case 0: xyprintf(5, row - 7, "OFF    "); break;
+        case 1: xyprintf(5, row - 7, "FREE   "); break;
+        case 2: xyprintf(5, row - 7, "LOCK   "); break;
+        case 3: xyprintf(5, row - 7, "GAME   "); break;
+        case 4: xyprintf(5, row - 7, "OBJEYE "); break;
+        case 5: xyprintf(5, row - 7, "VECDIST"); break;
+        case 6: xyprintf(5, row - 7, "POINT  "); break;
+        case 7: xyprintf(5, row - 7, "DRAGON "); break;
+        case 8: xyprintf(5, row - 7, "CHIMERA"); break;
+        case 9: xyprintf(5, row - 7, "GENIE  "); break;
+        case 10: xyprintf(5, row - 7, "DRIDER "); break;
+        case 11: xyprintf(5, row - 7, "DEMON  "); break;
+        case 12: xyprintf(5, row - 7, "BOSS   "); break;
+        default: xyprintf(5, row - 7, "UNKNOWN"); break;
         }
-        dbgTextPrintfCol(14, row - 7, "ATN=");
+        xyprintf(14, row - 7, "ATN=");
         switch (cam->a_mode) {
         case 0:
-            dbgTextPrintfCol(18, row - 7, "FREE        ");
-            dbgTextPrintfCol(14, row - 6, "                               ");
+            xyprintf(18, row - 7, "FREE        ");
+            xyprintf(14, row - 6, "                               ");
             break;
         case 1:
-            dbgTextPrintfCol(18, row - 7, "LOCK        ");
-            dbgTextPrintfCol(14, row - 6, "                               ");
+            xyprintf(18, row - 7, "LOCK        ");
+            xyprintf(14, row - 6, "                               ");
             break;
         case 3:
-            dbgTextPrintfCol(18, row - 7, "OBJECT      ");
-            dbgTextPrintfCol(14, row - 6, "                               ");
+            xyprintf(18, row - 7, "OBJECT      ");
+            xyprintf(14, row - 6, "                               ");
             break;
         case 2:
-            dbgTextPrintfCol(18, row - 7, "TARGET      ");
-            dbgTextPrintfCol(14, row - 6, "                               ");
+            xyprintf(18, row - 7, "TARGET      ");
+            xyprintf(14, row - 6, "                               ");
             break;
         case 4:
-            dbgTextPrintfCol(18, row - 7, "POINT       ");
-            dbgTextPrintfCol(14, row - 6, "                               ");
+            xyprintf(18, row - 7, "POINT       ");
+            xyprintf(14, row - 6, "                               ");
             break;
         case 5:
-            dbgTextPrintfCol(18, row - 7, "PLAYER %02X   ", cam->pn);
-            dbgTextPrintfCol(14, row - 6, "                               ");
+            xyprintf(18, row - 7, "PLAYER %02X   ", cam->pn);
+            xyprintf(14, row - 6, "                               ");
             break;
         case 6: {
             Enemy *p = (Enemy *)((u8 *)enemies + cam->en * 0x394);
-            dbgTextPrintfCol(18, row - 7, "ENEMY %02X    ", cam->en);
-            dbgTextPrintfCol(14, row - 6, "%s (AI=%d)                     ", enemy_names[p->type], p->algorithm);
+            xyprintf(18, row - 7, "ENEMY %02X    ", cam->en);
+            xyprintf(14, row - 6, "%s (AI=%d)                     ", enemy_names[p->type], p->algorithm);
             break;
         }
         case 8:
-            dbgTextPrintfCol(18, row - 7, "MILESTONE %02X", cam->mn);
-            dbgTextPrintfCol(14, row - 6, "                               ");
+            xyprintf(18, row - 7, "MILESTONE %02X", cam->mn);
+            xyprintf(14, row - 6, "                               ");
             break;
         case 9:
-            dbgTextPrintfCol(18, row - 7, "LOOKOUT %02X  ", cam->ln);
-            dbgTextPrintfCol(14, row - 6, "                               ");
+            xyprintf(18, row - 7, "LOOKOUT %02X  ", cam->ln);
+            xyprintf(14, row - 6, "                               ");
             break;
         case 10:
-            dbgTextPrintfCol(18, row - 7, "CAMERA %02X   ", cam->cn);
-            dbgTextPrintfCol(14, row - 6, "                               ");
+            xyprintf(18, row - 7, "CAMERA %02X   ", cam->cn);
+            xyprintf(14, row - 6, "                               ");
             break;
         case 7:
             obj = &sItems[cam->gn];
-            dbgTextPrintfCol(18, row - 7, "ITEM %02X (%dP)", cam->gn, obj->minplayers);
+            xyprintf(18, row - 7, "ITEM %02X (%dP)", cam->gn, obj->minplayers);
             n = obj->info->type;
             if (n < 0) {
                 n = 0;
@@ -6221,20 +6221,20 @@ void debug_camera_pos(void) {
                 switch (k) {
                 case 4: {
                     int item = EnemyDescType((char *)e->item.desc);
-                    dbgTextPrintfCol(14, row - 6, "%s (%s)                        ", obj_type_names[n], enemy_names[item]);
+                    xyprintf(14, row - 6, "%s (%s)                        ", obj_type_names[n], enemy_names[item]);
                     break;
                 }
                 case 1: {
                     int sub = e->item.subtype;
-                    dbgTextPrintfCol(14, row - 6, "%s (%s)                        ", obj_type_names[n], obj_sub_names[sub]);
+                    xyprintf(14, row - 6, "%s (%s)                        ", obj_type_names[n], obj_sub_names[sub]);
                     break;
                 }
                 default:
                     if (obj->info->item.subtype == 0x30) {
-                        dbgTextPrintfCol(14, row - 6, "%s (%s)                        ", obj_type_names[n], obj_type_names[k]);
+                        xyprintf(14, row - 6, "%s (%s)                        ", obj_type_names[n], obj_type_names[k]);
                     } else {
                         int link = e->item.coltype;
-                        dbgTextPrintfCol(14, row - 6, "%s (%s)                        ", obj_type_names[n],
+                        xyprintf(14, row - 6, "%s (%s)                        ", obj_type_names[n],
                                     obj_sub_names[gWorldInfo.iteminfo[link].item.subtype]);
                     }
                     break;
@@ -6245,39 +6245,39 @@ void debug_camera_pos(void) {
                 char *name = obj_type_names[n];
                 char *item = enemy_names[obj->data.gen.etype];
                 int count = obj->data.gen.ai;
-                dbgTextPrintfCol(14, row - 6, "%s (%s-%d) Lv%d Max=%d   ", name, item,
+                xyprintf(14, row - 6, "%s (%s-%d) Lv%d Max=%d   ", name, item,
                             count, obj->data.gen.strength, obj->data.gen.maxenemies);
                 break;
             }
             case 7:
-                dbgTextPrintfCol(14, row - 6, "%s (%s)                      ", obj_type_names[n], door_status[obj->action]);
+                xyprintf(14, row - 6, "%s (%s)                      ", obj_type_names[n], door_status[obj->action]);
                 break;
             case 11:
-                dbgTextPrintfCol(14, row - 6, "%s (%d)                      ", obj_type_names[n], obj->data.trans.id);
+                xyprintf(14, row - 6, "%s (%d)                      ", obj_type_names[n], obj->data.trans.id);
                 break;
             case 8:
             case 9:
-                dbgTextPrintfCol(14, row - 6, "%s                          ", obj_type_names[n]);
+                xyprintf(14, row - 6, "%s                          ", obj_type_names[n]);
                 break;
             case 10:
                 if (obj->armor >= 0) {
-                    dbgTextPrintfCol(14, row - 6, "%s (HP=%d)                    ", obj_type_names[n], obj->health);
+                    xyprintf(14, row - 6, "%s (HP=%d)                    ", obj_type_names[n], obj->health);
                 } else {
-                    dbgTextPrintfCol(14, row - 6, "%s (%s)            ", obj_type_names[n], obj->info->item.desc);
+                    xyprintf(14, row - 6, "%s (%s)            ", obj_type_names[n], obj->info->item.desc);
                 }
                 break;
             case 12:
-                dbgTextPrintfCol(14, row - 6, "%s (GRP=%d)                  ", obj_type_names[n], obj->info->item.subtype);
+                xyprintf(14, row - 6, "%s (GRP=%d)                  ", obj_type_names[n], obj->info->item.subtype);
                 break;
             case 13:
-                dbgTextPrintfCol(14, row - 6, "%s (%s: RAD=%d)             ", obj_type_names[n], obj->info->item.desc, (s32)obj->data.sound.radius);
+                xyprintf(14, row - 6, "%s (%s: RAD=%d)             ", obj_type_names[n], obj->info->item.desc, (s32)obj->data.sound.radius);
                 break;
             case -1: {
                 int k = obj->info->item.subtype;
                 if (k < 0) {
                     k = 0;
                 }
-                dbgTextPrintfCol(14, row - 6, "%s (%s)                      ", obj_type_names[n], obj_sub_names[k]);
+                xyprintf(14, row - 6, "%s (%s)                      ", obj_type_names[n], obj_sub_names[k]);
                 break;
             }
             default: {
@@ -6285,17 +6285,17 @@ void debug_camera_pos(void) {
                 if (k < 0) {
                     k = 0;
                 }
-                dbgTextPrintfCol(14, row - 6, "%s (%s)                      ", obj_type_names[n], obj_sub_names[k]);
+                xyprintf(14, row - 6, "%s (%s)                      ", obj_type_names[n], obj_sub_names[k]);
                 break;
             }
             }
             break;
         default:
-            dbgTextPrintfCol(18, row - 7, "UNKNOWN     ");
-            dbgTextPrintfCol(14, row - 6, "                               ");
+            xyprintf(18, row - 7, "UNKNOWN     ");
+            xyprintf(14, row - 6, "                               ");
             break;
         }
-        dbgTextPrintfCol(1, row - 6, "MODE=%d ", cam->mode);
+        xyprintf(1, row - 6, "MODE=%d ", cam->mode);
         text_set_color(-1);
     }
 }

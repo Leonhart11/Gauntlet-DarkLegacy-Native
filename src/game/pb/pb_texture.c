@@ -602,8 +602,8 @@ void pbRemoveAllTextures(s32 lock) {
     sNum16EntryPalettes = 0;
     sNum256EntryPalettes = 0;
     memset(sScratch, 0, 0x24);
-    for (mbox_num_models = mbox_locked_models[lock]; p->model_p->count > mbox_num_models; mbox_num_models++) {
-        pbDeleteModelTextures(mbox_num_models);
+    for (model_count = lock_model_count[lock]; p->model_p->count > model_count; model_count++) {
+        pbDeleteModelTextures(model_count);
     }
 }
 

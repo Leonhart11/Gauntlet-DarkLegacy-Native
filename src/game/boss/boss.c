@@ -220,7 +220,7 @@ s32 HealthMeterStart(char *name, s32 n, s32 size, s32 bordl, s32 bordr, s32 flag
 
     idx = HealthMeterNum;
     if (HealthMeterNum >= 3) {
-        ErrorPrintf("Too many health meters: %d", HealthMeterNum);
+        Errorf("Too many health meters: %d", HealthMeterNum);
         return -1;
     }
     HealthMeterNum++;
@@ -315,7 +315,7 @@ s32 StartSpewItem(s32 a, s32 b, char *name, s32 d, s32 e, f32 *p, f32 *q, f32 f)
     if (gNumSpewItems >= 0x20) {
         return -1;
     }
-    CopyMat4(gIdentityMatrix, (f32 *)mtx);
+    CopyMat4(unitmat, (f32 *)mtx);
     mtx[3][0] = p[0];
     mtx[3][1] = p[1];
     mtx[3][2] = p[2];
@@ -394,7 +394,7 @@ static inline s32 AddCoin2(s32 a, s32 b, char *name, s32 value, s32 e, f32 *p, f
     if (gNumSpewItems >= 0x20) {
         return -1;
     }
-    CopyMat4(gIdentityMatrix, (f32 *)mtx);
+    CopyMat4(unitmat, (f32 *)mtx);
     mtx[3][0] = p[0];
     mtx[3][1] = p[1];
     mtx[3][2] = p[2];

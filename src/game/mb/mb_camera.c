@@ -27,9 +27,9 @@
 #define offsetof(type, memb) ((u32) & ((type*)0)->memb)
 #endif
 
-/* .sbss (reverse definition order: mb_camera_set 0x80344E08, mb_camera_origin_fix 0x80344E0C) */
-s32 mb_camera_origin_fix;
-s32 mb_camera_set;
+/* .sbss (reverse definition order: pb_use_mb_camera 0x80344E08, pb_fix_camera_hack 0x80344E0C) */
+s32 pb_fix_camera_hack;
+s32 pb_use_mb_camera;
 /* .bss */
 f32 mb_saved_camera[20];
 
@@ -201,9 +201,9 @@ void MBCameraUpdate(f32* position, f32* matrix)
 {
     f32* saved = mb_saved_camera;
     int row;
-    f32 (*copied)[4] = (f32 (*)[4])&gMBCurWindow->worldcammat;
-    f32 (*view3)[4] = (f32 (*)[4])gMBCurWindow->invcammat;
-    f32 (*traversal)[4] = (f32 (*)[4])gMBCurWindow->cammat;
+    f32 (*copied)[4] = (f32 (*)[4])&MboxWinPtr->worldcammat;
+    f32 (*view3)[4] = (f32 (*)[4])MboxWinPtr->invcammat;
+    f32 (*traversal)[4] = (f32 (*)[4])MboxWinPtr->cammat;
     f32 y;
     f32 x;
     f32 z;
@@ -217,7 +217,7 @@ void MBCameraUpdate(f32* position, f32* matrix)
     matrix[15] = mbFloatOne;
     pbInitCamera(position, &matrix[8]);
 
-    mb_camera_set = 1;
+    pb_use_mb_camera = 1;
     saved[16] = position[0];
     saved[17] = -position[1];
     saved[18] = position[2];
@@ -234,13 +234,13 @@ void MBCameraUpdate(f32* position, f32* matrix)
     saved[13] = matrix[13];
     saved[14] = matrix[14];
 
-    if (mb_camera_origin_fix != 0) {
+    if (pb_fix_camera_hack != 0) {
         if (0.0f == position[0] &&
             0.0f == position[1] &&
             0.0f == position[2]) {
             position[2] = -30.0f;
         } else {
-            mb_camera_origin_fix = 0;
+            pb_fix_camera_hack = 0;
         }
     }
 

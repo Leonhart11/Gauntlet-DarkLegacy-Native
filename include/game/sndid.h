@@ -20,7 +20,7 @@
  *   - every decoded name matches the identifier holding it (snd_eat[0][0]
  *     -> S_WAREAT, snd_eatsfx[0] -> S_WAREATSFX, snd_turboA[0][0] ->
  *     S_WARTURBOA2, snd_rune (AudioNumRunesFound) -> S_RUNE2..);
- *   - sounds.c passes bare 0x53 and 0x65..0x68 (83, 101..104) to sndFxPlay3D*, all
+ *   - sounds.c passes bare 0x53 and 0x65..0x68 (83, 101..104) to AudioSFX*, all
  *     below COMMON's 105 samples, i.e. bank 0 with the bank half omitted.
  *
  * Bank order (index: NAME, samples):

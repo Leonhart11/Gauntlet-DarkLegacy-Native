@@ -1,6 +1,6 @@
 /* MB windows: Xbox mb_window.obj. .text 0x800BB804..0x800BC2EC. Four MBWINDOWs
- * (gMBWindows, 0x1A8 each, the Xbox `window` record) and the current one,
- * gMBCurWindow. Of the Xbox object's functions, MBWindowSetHang and
+ * (MboxWindow, 0x1A8 each, the Xbox `window` record) and the current one,
+ * MboxWinPtr. Of the Xbox object's functions, MBWindowSetHang and
  * MBPointOnScreen have no GC copy. */
 #include "types.h"
 #include "game/mb/mb_window.h"
@@ -19,8 +19,8 @@ extern double __atan(double);
 
 
 
-MBWINDOW* gMBCurWindow;                 /* current window (.sbss) */
-MBWINDOW gMBWindows[4];               /* window array (.bss) */
+MBWINDOW* MboxWinPtr;                 /* current window (.sbss) */
+MBWINDOW MboxWindow[4];               /* window array (.bss) */
 f32 mbWindowAspect = 1.0f;                /* projection aspect (.sdata) */
 
 MBWINDOW* MBWindowInit(f32 ang, f32 hang);
@@ -31,7 +31,7 @@ void MBWindowSetAng(f32 ang, f32 hang);
 void MBWindowTo3D(s16* scr, MBCamNode* node, f32* out, f32 depth) {
     f32 tmp[3];
     f32 in[3];
-    MBWINDOW* w = gMBCurWindow;
+    MBWINDOW* w = MboxWinPtr;
 
     if (node == 0) {
         node = &w->worldcammat;
@@ -50,7 +50,7 @@ void MBWindowProject(f32* pt, MBCamNode* node, f32* outEye, s16* outScr) {
     f32 rel[3];
     f32 scr[2];
     f32 eye[3];
-    MBWINDOW* w = gMBCurWindow;
+    MBWINDOW* w = MboxWinPtr;
     f32 persp;
 
     rel[0] = pt[0] - node->pos[0];
@@ -90,7 +90,7 @@ static f32 mbWindowOne(void) {
 /* 0x800BBA34 - set up the current window: size from the frame (pb_screen_width
  * and _height if 0), rects, angles, clip planes, identity cammat. Returns it. */
 MBWINDOW* MBWindowInit(f32 ang, f32 hang) {
-    MBWINDOW* w = gMBCurWindow;
+    MBWINDOW* w = MboxWinPtr;
     s32 wpx;
     s32 hpx;
     u8 unused[16];
@@ -120,7 +120,7 @@ MBWINDOW* MBWindowInit(f32 ang, f32 hang) {
     w->invunitscale = 1.0f;
     w->lightmultiplier = 1.0f;
     w->lodbias = -0.5f;
-    CopyMat4(gIdentityMatrix, w->cammat);
+    CopyMat4(unitmat, w->cammat);
     return w;
 }
 
@@ -141,7 +141,7 @@ static double muld(double a, double b) {
  * vertical one; zoom <= 0 uses -zoom and the frame's aspect. */
 void MBWindowZoom(f32 zoom) {
     PBGLOBAL* g = pbg;
-    MBWINDOW* w = gMBCurWindow;
+    MBWINDOW* w = MboxWinPtr;
     f32 z;
     f32 aspect;
     f32 hang;
@@ -163,13 +163,13 @@ void MBWindowZoom(f32 zoom) {
 /* 0x800BBCA8 - set view angles (radians): tan, cot and cos of the half
  * angles, pixel scale and centre, viewport scale and offset. */
 void MBWindowSetAng(f32 ang, f32 hang) {
-    MBWINDOW* w = gMBCurWindow;
+    MBWINDOW* w = MboxWinPtr;
     f32 half;
     f32 c;
     f32 s;
 
-    mb_blit_page[2] = 0;
-    mb_blit_page[3] = 0;
+    MboxGlobal[2] = 0;
+    MboxGlobal[3] = 0;
 
     w->hviewang = ang;
     half = 0.5 * ang;
@@ -212,7 +212,7 @@ void MBWindowSetAng(f32 ang, f32 hang) {
  * twice e vertically), angles and viewport values. */
 void MBWindowSetRegion(f32 x0, f32 x1, f32 y1, f32 y0, f32 e) {
     PBGLOBAL* g = pbg;
-    MBWINDOW* w = gMBCurWindow;
+    MBWINDOW* w = MboxWinPtr;
     s32 dw;
     s32 dh;
     f32 vx;
@@ -306,15 +306,15 @@ void MBInitWindows(void) {
     s32 i;
     u8 unused[24];
 
-    mb_blit_page[2] = 0;
-    mb_blit_page[3] = 0;
+    MboxGlobal[2] = 0;
+    MboxGlobal[3] = 0;
     for (i = 0; i < 4; i++) {
-        gMBCurWindow = &gMBWindows[i];
-        gMBCurWindow->widx = i;
-        gMBCurWindow->active = 0;
+        MboxWinPtr = &MboxWindow[i];
+        MboxWinPtr->widx = i;
+        MboxWinPtr->active = 0;
         MBWindowInit(0.78539818525314331f, 0.58904862403869629f);
-        MBCameraUpdate(gZeroVector, gIdentityMatrix);
+        MBCameraUpdate(zerovector, unitmat);
     }
-    gMBCurWindow = gMBWindows;
-    gMBCurWindow->active = 1;
+    MboxWinPtr = MboxWindow;
+    MboxWinPtr->active = 1;
 }

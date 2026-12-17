@@ -199,7 +199,7 @@ s32 NextDynGrid(s32* cellx, s32* cellz, f32 vx, f32 vy, f32 vz, f32 r,
     *cellx = x + 1;
     *cellz = z;
     if (x + 1 < 0 || z < 0)
-        FatalError("GRID ERROR", 0x800000);
+        FatalErrorC("GRID ERROR", 0x800000);
     return 1;
 }
 

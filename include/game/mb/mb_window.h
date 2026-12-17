@@ -62,8 +62,8 @@ typedef struct MBWINDOW {
     /* 0x1A4 */ f32 vp_zscale;       /* = invunitscale */
 } MBWINDOW;
 
-extern MBWINDOW* gMBCurWindow;
-extern MBWINDOW gMBWindows[4];
+extern MBWINDOW* MboxWinPtr;
+extern MBWINDOW MboxWindow[4];
 extern f32 mbWindowAspect;
 
 MBWINDOW* MBWindowInit(f32 ang, f32 hang);

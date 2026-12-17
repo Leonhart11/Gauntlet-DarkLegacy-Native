@@ -1,6 +1,7 @@
 /* game/audio/audio.c: audio engine, sound-effect/voice front end and bank/stream loader
- * (0x8001516C-0x800183FC).  The Audio* half shares many function names with Xbox
- * AUDIO.OBJ; the sndFx* half has no Xbox counterpart.
+ * (0x8001516C-0x800183FC).  Xbox AUDIO.OBJ / PS2 audio.c: every function named after
+ * the PS2 mdebug list (same order, reversed here) and the Xbox PDB signatures; the
+ * globals after PS2 audio.c's data in definition order.
  *
  * Built with -inline deferred: functions are emitted in the reverse of their order in
  * this file, and uninitialised globals are laid out in reverse definition order. */
@@ -20,18 +21,18 @@
 #include "game/crt/vsprintf.h"
 
 /* .sdata */
-s32 sAudioVolSfx = 0x80;
-s32 sAudioVolMusic = 100;
+s32 volSFX = 0x80;
+s32 volMusic = 100;
 
 /* .sbss (uninitialized globals are laid out in reverse definition order) */
 s32 lbl_8034430C;
-s32 sAudioInitFlag;
-SndMode *gAudioBankTbl;
-s32 sAudioMute;
-s32 sAudioQueBusy;
-s32 sMusicLastStreamPart;
-s32 sMusicStreamPart;
-s32 sMusicRepeat;
+s32 mono_flag;
+SndMode *CurMode;
+s32 AudioLoading;
+s32 audQueMod;
+s32 oldstreampart;
+s32 streampart;
+s32 streamloopcnt;
 /* audQueEndtime, audQuePos, audQueLine: Xbox AUDIO.OBJ data in that order, as
  * here by address. audQueEndtime[queue] is the time the queue runs out,
  * audQuePos[queue] its entry count (Xbox audQuePos is 8 bytes). audQueLine is
@@ -39,34 +40,34 @@ s32 sMusicRepeat;
 s32 audQueLine;
 s32 audQuePos[2];
 f32 audQueEndtime[2];
-/* sndFxStartVoice's temptrackdata req.tid counter; Xbox has a `tid` static in
+/* AudioTrack4's temptrackdata req.tid counter; Xbox has a `tid` static in
  * AudioTempTrackSet, which fills temptrackdata the same way. File scope here
  * (a function static would sit elsewhere in .sbss). */
 u16 sAudioVoiceSeq;
 s32 sAudioResetClear;
-s32 sAudioReady;
-s32 sAudioResetErrs;
-s32 sAudioLoadFails;
-s32 sAudioResetCount;
-s32 sAudioErrFlags;
-s32 sAudioTimeoutErrs;
-s32 sAudioTimeoutAcc;
-s32 sAudioMuteFrames;
-SndHeader *sAudioBankTable;
-s32 sAudioOverride;
+s32 AudioBusy;
+s32 AudioTimeout;
+s32 AudioLoadError;
+s32 AudioResets;
+s32 AudioErr;
+s32 AudioPlayError;
+s32 AudioPlayTimeout;
+s32 AudioLoadTimeout;
+SndHeader *AudioData;
+s32 attract_audio_flag;
 s32 WDOG;
-s32 sAudioDisabled;
-s32 sAudioSuspend;
+s32 NO_STREAM;
+s32 NO_AUDIO;
 
 /* .bss 0x8023D200-0x8023DE18: audio-core state block (reverse definition order, so
- * streamresp is first at 0x8023D200 and sUpd last at 0x8023DD28). sStreamNameBuf is also
+ * streamresp is first at 0x8023D200 and audioTrackData last at 0x8023DD28). streambuf is also
  * written by the stream-name builders in other files. Xbox AUDIO.OBJ names by size
  * and use: audioQue 0x280, ch_info 0x180 (CH_INFO[12]), streamresp 0x18 (the
  * stream's DcsResp, passed to aud_stream_play). */
-audiotrackdata sUpd[12];
-temptrackdata sFxVoice[32];
-dcsloaddata sStrm[4];
-char sStreamNameBuf[0x80];
+audiotrackdata audioTrackData[12];
+temptrackdata tempTrackData[32];
+dcsloaddata DcsLoadData[4];
+char streambuf[0x80];
 AudioQueEntry audioQue[2][16];
 CH_INFO ch_info[12];
 DcsResp streamresp;
@@ -76,18 +77,18 @@ int strncmp(const char *, const char *, s32);
 /* Definitions that audio.h leaves out (see the notes there). */
 void AudioSetListenerPos(mbnode *node, s32 psys, f32 *pos);
 static void DispChannelInfo(void);
-s32 AudioSetTrackPan(u32 mask, u16 pan);
-u16 sndFxPlay3D(s32 id, f32 *pos, s32 vol, s32 pri);
-u16 sndFxPlay3DAtten(s32 id, f32 *pos, s32 volume, s32 pri);
+s32 AudioTrackPan(u32 mask, u16 pan);
+u16 AudioSFX(s32 id, f32 *pos, s32 vol, s32 pri);
+u16 AudioSFX3(s32 id, f32 *pos, s32 volume, s32 pri);
 
 /* inlined copy of AudioAng (sound pan from camera-relative position) */
-static inline s32 calcPan(f32 *pos) {
+static inline s32 AudioAngCopy(f32 *pos) {
     f32 v[3];
     f32 dist;
     f32 dot;
     s32 pan;
 
-    if (sAudioInitFlag != 0 || pos == NULL) {
+    if (mono_flag != 0 || pos == NULL) {
         return 0x7F;
     }
     v[0] = pos[0] - gCameras[0].attn[0];
@@ -103,7 +104,7 @@ static inline s32 calcPan(f32 *pos) {
     return pan < -0x100 ? -0x100 : (pan > 0xFF ? 0xFF : pan);
 }
 
-static inline f32 calcVolume(f32 *pos) {
+static inline f32 AudioVolMul(f32 *pos) {
     f32 v;
     f32 vol;
     f64 d;
@@ -118,11 +119,11 @@ static inline f32 calcVolume(f32 *pos) {
     return vol;
 }
 
-static inline s32 findFreeSlot(void) {
+static inline s32 EmptyTempTrack(void) {
     s32 i;
 
     for (i = 0; i < 32; i++) {
-        if (sFxVoice[i].req.pri == 0) {
+        if (tempTrackData[i].req.pri == 0) {
             return i;
         }
     }
@@ -139,7 +140,7 @@ static inline s32 findFreeSlot(void) {
 static inline u16 GetPanVolume(u16 v) {
     u16 ret = v;
 
-    if (sAudioInitFlag != 0) {
+    if (mono_flag != 0) {
         ret = 0x7F;
     }
     return ret;
@@ -182,61 +183,62 @@ static inline u16 swap16(u16 value) {
     return src[0] | (src[1] << 8);
 }
 
-static inline s32 AudioPoll(void) {
+/* inlined copy of AudioStillLoading(1) */
+static inline s32 AudioStillLoadingCopy(void) {
     s32 i;
 
-    if (sAudioSuspend != 0) {
+    if (NO_AUDIO != 0) {
         return 0;
     }
     WDOG = 0;
     aud_poll(1.0f);
-    if (sAudioMute != 0) {
-        sAudioMuteFrames++;
+    if (AudioLoading != 0) {
+        AudioLoadTimeout++;
         for (i = 0; i < 10000; i++) {
         }
     } else {
-        sAudioMuteFrames = 0;
+        AudioLoadTimeout = 0;
     }
-    return sAudioMute;
+    return AudioLoading;
 }
 
-static inline s32 FindPart(const char *name) {
+static inline s32 AudioFindPart(const char *name) {
     s32 i;
     SndPart *e;
-    for (i = 0; i < gAudioBankTbl->count; i++) {
-        e = &gAudioBankTbl->parts[i];
+    for (i = 0; i < CurMode->count; i++) {
+        e = &CurMode->parts[i];
         if (strncmp(e->name, name, 0x10) == 0) {
             break;
         }
     }
-    if (i == gAudioBankTbl->count) {
-        sAudioSuspend = 1;
+    if (i == CurMode->count) {
+        NO_AUDIO = 1;
         i = -1;
     }
     return i;
 }
 
-static inline int FindItem(SndPart *entry, const char *name) {
+static inline int AudioFindBank(SndPart *entry, const char *name) {
     int j;
     SndBank *item;
     for (j = 0; j < entry->count; j++) {
-        item = &sAudioBankTable->entries[entry->ids[j]];
+        item = &AudioData->entries[entry->ids[j]];
         if (strncmp(item->file, name, 0x10) == 0) {
             break;
         }
     }
     if (j == entry->count) {
-        sAudioSuspend = 1;
+        NO_AUDIO = 1;
         return -1;
     }
     return j;
 }
 
-static inline s32 findFreeStrmSlot(void) {
+static inline s32 EmptyDcsLoad(void) {
     s32 i;
 
     for (i = 0; i < 4; i++) {
-        if (sStrm[i].req.pidx < 0) {
+        if (DcsLoadData[i].req.pidx < 0) {
             return i;
         }
     }
@@ -245,36 +247,36 @@ static inline s32 findFreeStrmSlot(void) {
 
 static inline void ResetQueue(f32 *fade, s32 *count) {
     count[0] = 0;
-    sAudioQueBusy = 1;
+    audQueMod = 1;
     count[1] = 0;
     fade[0] = 0.0f;
     fade[1] = 0.0f;
     audQueLine = 0;
 }
 
-static inline void ResetQueueRestore(void) {
-    s32 old = sAudioQueBusy;
+static inline void AudioQueEmptyCopy(void) {
+    s32 old = audQueMod;
     audQuePos[0] = 0;
-    sAudioQueBusy = 1;
+    audQueMod = 1;
     audQuePos[1] = 0;
     audQueEndtime[0] = 0.0f;
     audQueEndtime[1] = 0.0f;
     audQueLine = 0;
     if (old == 0) {
-        sAudioQueBusy = 0;
+        audQueMod = 0;
     }
 }
 
 static inline SndBank *GetEntry(s32 idx) {
-    return &sAudioBankTable->entries[idx];
+    return &AudioData->entries[idx];
 }
 
 static inline s32 TrackBase(s32 id) {
-    return (id & 0xFFF) + sAudioBankTable->entries[id >> 16].index;
+    return (id & 0xFFF) + AudioData->entries[id >> 16].index;
 }
 
 static inline f32 TrackLen(s32 n) {
-    return sAudioBankTable->sounds[n].len;
+    return AudioData->sounds[n].len;
 }
 
 static inline void TrackSetSearch(CH_INFO *p, s32 num, s32 vol, s32 pan, s32 pri) {
@@ -324,7 +326,7 @@ void AudioSetListenerPos(mbnode *node, s32 psys, f32 *pos) {
 }
 
 s32 AudioEnabled(void) {
-    if (sAudioSuspend != 0) {
+    if (NO_AUDIO != 0) {
         return 0;
     }
     return 1;
@@ -353,7 +355,7 @@ static void DispChannelInfo(void) {
     bulletproof_printf("C NAME               PRI VOL PAN FRAME  END   ");
     bulletproof_printf("- ------------------ --- --- --- ------ ------");
     for (i = 0; i < 12; i++) {
-        if (sUpd[i].pri != 0) {
+        if (audioTrackData[i].pri != 0) {
             sprintf(buf, "%d %-18s  %02X %3d %3d %6d %6d", i, ch_info[i].num, ch_info[i].pan, ch_info[i].vol, ch_info[i].pri, ch_info[i].frame, ch_info[i].endframe);
         } else {
             sprintf(buf, "%d                                             ", i);
@@ -374,24 +376,24 @@ s32 AudioFindSound(char *name, s32 len, s32 warn) {
     }
     i = 0;
     off = 0;
-    for (; i < sAudioBankTable->numEntries; i++, off += 0x2c) {
-        grp = (SndBank *)((u8 *)sAudioBankTable->entries + off);
+    for (; i < AudioData->numEntries; i++, off += 0x2c) {
+        grp = (SndBank *)((u8 *)AudioData->entries + off);
         for (j = 0; j < grp->numsounds; j++) {
-            ent = (SndSound *)((u8 *)sAudioBankTable->sounds + (grp->index + j) * 0x1c);
+            ent = (SndSound *)((u8 *)AudioData->sounds + (grp->index + j) * 0x1c);
             if (strncmp((char *)ent, name, len) == 0) {
                 return ent->idx;
             }
         }
     }
     if (warn != 0 && (AuxLevels & 0x10) == 0) {
-        ErrorPrintf("UNABLE TO FIND SOUND: %s\n", name);
+        Errorf("UNABLE TO FIND SOUND: %s\n", name);
     }
     return -1;
 }
 
 f32 AudioSoundLength(s32 id) {
     SndBank *entry = GetEntry(id >> 16);
-    return sAudioBankTable->sounds[(id & 0xFFF) + entry->index].len;
+    return AudioData->sounds[(id & 0xFFF) + entry->index].len;
 }
 
 void AudioGameVolume(void) {
@@ -401,34 +403,34 @@ void AudioAttractVolume(void) {
 }
 
 s32 AudioSetVolMusic(s32 vol) {
-    sAudioVolMusic = vol;
+    volMusic = vol;
     if (vol < 0) {
-        ErrorPrintf("AUDIO music volume can't be less than 0  (%d)\n", vol);
-        sAudioVolMusic = 0;
+        Errorf("AUDIO music volume can't be less than 0  (%d)\n", vol);
+        volMusic = 0;
     } else if (vol > 0xFF) {
-        ErrorPrintf("AUDIO music volume can't be greater than %d  (%d)\n", 0xFF, vol);
-        sAudioVolMusic = 0xFF;
+        Errorf("AUDIO music volume can't be greater than %d  (%d)\n", 0xFF, vol);
+        volMusic = 0xFF;
     }
     return 1;
 }
 
 s32 AudioSetVolSfx(s32 vol) {
-    sAudioVolSfx = vol;
+    volSFX = vol;
     if (vol < 0) {
-        ErrorPrintf("AUDIO sfx volume can't be less than 0  (%d)\n", vol);
-        sAudioVolSfx = 0;
+        Errorf("AUDIO sfx volume can't be less than 0  (%d)\n", vol);
+        volSFX = 0;
     } else if (vol > 0xFF) {
-        ErrorPrintf("AUDIO sfx volume can't be greater than %d  (%d)\n", 0xFF, vol);
-        sAudioVolSfx = 0xFF;
+        Errorf("AUDIO sfx volume can't be greater than %d  (%d)\n", 0xFF, vol);
+        volSFX = 0xFF;
     }
     return 1;
 }
 
 s32 AudioSetStereo(s32 enable) {
-    if (sAudioSuspend != 0) {
+    if (NO_AUDIO != 0) {
         return 1;
     }
-    sAudioInitFlag = !enable;
+    mono_flag = !enable;
     aud_set_output_mode(enable);
     return 1;
 }
@@ -436,39 +438,39 @@ s32 AudioSetStereo(s32 enable) {
 void audio_init(void) {
     s32 v;
 
-    sAudioQueBusy = 1;
+    audQueMod = 1;
     if (AuxLevels & 0x20) {
-        sAudioSuspend = 1;
-        sAudioDisabled = 1;
+        NO_AUDIO = 1;
+        NO_STREAM = 1;
         audio_suspend_seen = 1;
     }
-    if (sAudioSuspend == 0) {
+    if (NO_AUDIO == 0) {
         aud_init(0);
     }
-    sAudioMute = 0;
-    sndFxInitVoices();
-    ResetQueueRestore();
+    AudioLoading = 0;
+    AudioTrackInit();
+    AudioQueEmptyCopy();
     AudioSetMode("ALL");
-    sAudioErrFlags = 0;
-    sAudioLoadFails = 0;
-    sAudioResetErrs = 0;
-    sAudioReady = 0;
+    AudioErr = 0;
+    AudioLoadError = 0;
+    AudioTimeout = 0;
+    AudioBusy = 0;
     sAudioResetClear = 0;
-    if (sAudioSuspend == 0) {
+    if (NO_AUDIO == 0) {
         set_stream_playing(0);
         set_stream_looping(0);
         streamresp.status = 0;
-        v = sAudioInitFlag != 0 ? 0 : 1;
+        v = mono_flag != 0 ? 0 : 1;
         aud_set_output_mode(v);
     }
-    sAudioQueBusy = 0;
+    audQueMod = 0;
 }
 
-void AudioSysSync(s32 time) {
-    if (sAudioSuspend == 0) {
-        sAudioReady = aud_poll(time);
-        if (sAudioReady == -2) {
-            sAudioErrFlags |= 1;
+void AudioPoll(s32 time) {
+    if (NO_AUDIO == 0) {
+        AudioBusy = aud_poll(time);
+        if (AudioBusy == -2) {
+            AudioErr |= 1;
             FatalErrorf("Audio Busy = -2");
         }
     }
@@ -478,63 +480,63 @@ void AudioReset(s32 force) {
     s32 i;
     s32 tries = 0;
 
-    if (sAudioSuspend == 0 && (force != 0 || sAudioErrFlags != 0 || sAudioResetErrs != 0 || sAudioLoadFails != 0)) {
+    if (NO_AUDIO == 0 && (force != 0 || AudioErr != 0 || AudioTimeout != 0 || AudioLoadError != 0)) {
         if (force == 0) {
-            sAudioResetCount++;
+            AudioResets++;
         }
-        sAudioErrFlags = 0;
-        sAudioResetErrs = 0;
-        sAudioTimeoutAcc = 0;
-        sAudioLoadFails = 0;
-        sAudioTimeoutErrs = 0;
-        sAudioQueBusy = 1;
+        AudioErr = 0;
+        AudioTimeout = 0;
+        AudioPlayTimeout = 0;
+        AudioLoadError = 0;
+        AudioPlayError = 0;
+        audQueMod = 1;
         aud_reset();
-        AudioClearTracks();
+        AudioUnloadAll();
         for (;;) {
             if (aud_poll(0.0f) == 1) {
                 break;
             }
             tries++;
             if (tries > 400000000.0) {
-                ErrorPrintf("Audio Reset Error\n", sAudioResetErrs++);
+                Errorf("Audio Reset Error\n", AudioTimeout++);
                 return;
             }
             for (i = 0; i < 10000; i++) {
             }
         }
-        sAudioMute = 0;
-        sndFxInitVoices();
+        AudioLoading = 0;
+        AudioTrackInit();
         ResetQueue(audQueEndtime, audQuePos);
         sAudioResetClear = 0;
-        sAudioQueBusy = 0;
+        audQueMod = 0;
         set_stream_playing(0);
         set_stream_looping(0);
         streamresp.status = 0;
-        sMusicRepeat = -1;
-        for (i = 0; i < gAudioBankTbl->count; i++) {
-            if (AudioLoadPart(i, gAudioBankTbl->parts[i].cur, 0, 0) == 0) {
-                sAudioLoadFails++;
+        streamloopcnt = -1;
+        for (i = 0; i < CurMode->count; i++) {
+            if (AudioLoadBank(i, CurMode->parts[i].cur, 0, 0) == 0) {
+                AudioLoadError++;
             }
         }
     }
 }
 
-s32 AudioSysUpdate(s32 time) {
+s32 AudioStillLoading(s32 time) {
     s32 i;
 
-    if (sAudioSuspend != 0) {
+    if (NO_AUDIO != 0) {
         return 0;
     }
     WDOG = 0;
     aud_poll(time);
-    if (sAudioMute != 0) {
-        sAudioMuteFrames += time;
+    if (AudioLoading != 0) {
+        AudioLoadTimeout += time;
         for (i = 0; i < 10000; i++) {
         }
     } else {
-        sAudioMuteFrames = 0;
+        AudioLoadTimeout = 0;
     }
-    return sAudioMute;
+    return AudioLoading;
 }
 
 void AudioUnloadPart(const char *name) {
@@ -544,16 +546,16 @@ void AudioUnloadPart(const char *name) {
     s32 j;
     s32 bank;
 
-    if (sAudioSuspend == 0) {
-        i = FindPart(name);
-        p = &gAudioBankTbl->parts[i];
+    if (NO_AUDIO == 0) {
+        i = AudioFindPart(name);
+        p = &CurMode->parts[i];
         if (p->cur >= 0) {
             bank = p->ids[p->cur];
-            entry = &sAudioBankTable->entries[bank];
+            entry = &AudioData->entries[bank];
             if ((entry->handle != 0) && (entry->handle != 0xFFFF)) {
-                for (j = gAudioBankTbl->count - 1; j >= 0; j--) {
+                for (j = CurMode->count - 1; j >= 0; j--) {
                     if (j != i) {
-                        p = &gAudioBankTbl->parts[j];
+                        p = &CurMode->parts[j];
                         if (bank == p->ids[p->cur]) {
                             bulletproof_printf("AudioUnloadPart skipped bank, still in use\n");
                             break;
@@ -561,7 +563,7 @@ void AudioUnloadPart(const char *name) {
                     }
                 }
                 if (j < 0) {
-                    AudioKillByBank(bank);
+                    AudioClearTracks(bank);
                     aud_remove_bank(entry->bankidx);
                     entry->bankidx = 0;
                     entry->handle = 0;
@@ -569,28 +571,28 @@ void AudioUnloadPart(const char *name) {
                 /* A comparison whose result is unused. It emits no instruction, but keeps
                  * `bank` alive past the handle reset; without it, or as `bank;`,
                  * `if (bank) {}` or `if (bank == 0) {}`, main.dol changes. What source
-                 * statement produced it is unknown (AudioLoadPart has the same
+                 * statement produced it is unknown (AudioLoadBank has the same
                  * construct; the PDB keeps no trace of it). */
                 (void)(bank == 0);
             }
-            p = &gAudioBankTbl->parts[i];
+            p = &CurMode->parts[i];
             p->cur = -1;
             p->handle = -1;
         }
     }
 }
 
-void AudioClearTracks(void) {
+void AudioUnloadAll(void) {
     s32 i;
 
-    if (sAudioSuspend == 0) {
-        for (i = 0; i < gAudioBankTbl->count; i++) {
-            gAudioBankTbl->parts[i].cur = -1;
-            gAudioBankTbl->parts[i].handle = -1;
+    if (NO_AUDIO == 0) {
+        for (i = 0; i < CurMode->count; i++) {
+            CurMode->parts[i].cur = -1;
+            CurMode->parts[i].handle = -1;
         }
-        for (i = 0; i < sAudioBankTable->numEntries; i++) {
-            sAudioBankTable->entries[i].bankidx = 0;
-            sAudioBankTable->entries[i].handle = 0;
+        for (i = 0; i < AudioData->numEntries; i++) {
+            AudioData->entries[i].bankidx = 0;
+            AudioData->entries[i].handle = 0;
         }
         aud_flush_banks();
     }
@@ -605,21 +607,21 @@ void AudioLoadComplete(DcsResp *msg) {
     u16 extra;
     s32 id;
 
-    p = &gAudioBankTbl->parts[req->pidx];
+    p = &CurMode->parts[req->pidx];
     snd = req->bidx;
     id = p->ids[snd];
-    entry = &sAudioBankTable->entries[id];
+    entry = &AudioData->entries[id];
     if (msg->status) {
-        ErrorPrintf("DCS Audio Bank load failed:%s (%d): %d", entry->file, req->attempt, msg->status);
-        sAudioLoadFails++;
+        Errorf("DCS Audio Bank load failed:%s (%d): %d", entry->file, req->attempt, msg->status);
+        AudioLoadError++;
         entry->bankidx = -2;
-        sAudioMuteFrames = 0;
-        sAudioMute--;
+        AudioLoadTimeout = 0;
+        AudioLoading--;
         if (req->attempt < 5) {
-            AudioLoadPart(req->pidx, req->bidx, 2, req->attempt + 1);
+            AudioLoadBank(req->pidx, req->bidx, 2, req->attempt + 1);
         } else {
-            sAudioSuspend = 1;
-            sAudioDisabled = 1;
+            NO_AUDIO = 1;
+            NO_STREAM = 1;
             return;
         }
     } else {
@@ -628,8 +630,8 @@ void AudioLoadComplete(DcsResp *msg) {
         aud_bank_info(entry->bankidx, &size, &extra);
         entry->handle = size;
         p->handle = entry->handle;
-        sAudioMuteFrames = 0;
-        sAudioMute--;
+        AudioLoadTimeout = 0;
+        AudioLoading--;
     }
     req->pidx = -1;
 }
@@ -640,10 +642,10 @@ void AudioStreamStop(void) {
     s32 i;
 
     start = *(volatile u32*)&pbLoad;
-    if (sAudioSuspend != 0) {
+    if (NO_AUDIO != 0) {
         return;
     }
-    if (sAudioDisabled != 0) {
+    if (NO_STREAM != 0) {
         set_stream_playing(0);
         return;
     }
@@ -654,13 +656,13 @@ void AudioStreamStop(void) {
     if (result < 0) {
         set_stream_playing(0);
         if (result != -2) {
-            ErrorPrintf("aud_stream_stop failed: %d", result);
+            Errorf("aud_stream_stop failed: %d", result);
         }
     }
     while (stream_playing() != 0) {
         serve_busy(-1);
         if ((*(volatile u32*)&pbLoad - start) * 2 > 900) {
-            ErrorPrintf("AudioStreamStop: Timeout");
+            Errorf("AudioStreamStop: Timeout");
             set_stream_playing(0);
         } else {
             for (i = 0; i < 10000; i++) {
@@ -671,7 +673,7 @@ void AudioStreamStop(void) {
 }
 
 void PlayStreamComplete(void) {
-    sMusicStreamPart++;
+    streampart++;
     set_stream_playing(0);
     set_stream_looping(0);
 }
@@ -688,20 +690,20 @@ s32 AudioStreamPlay(u16 vol, s32 loop, s32 track) {
     s32 data;
     s32 result;
 
-    if (sAudioSuspend != 0) {
+    if (NO_AUDIO != 0) {
         return 0;
     }
-    if (sAudioDisabled != 0) {
+    if (NO_STREAM != 0) {
         return 0;
     }
-    if (FileMap("streams", sStreamNameBuf, buf, 0x100, (u32 *)&size, &data) == 0) {
-        ErrorPrintf("Audio Stream bad file: %s", sStreamNameBuf);
+    if (FileMap("streams", streambuf, buf, 0x100, (u32 *)&size, &data) == 0) {
+        Errorf("Audio Stream bad file: %s", streambuf);
     } else {
         result = aud_stream_set_file(buf, size, data);
         if (result == -4) {
-            ErrorPrintf("Audio Stream no buffer memory: %s", sStreamNameBuf);
+            Errorf("Audio Stream no buffer memory: %s", streambuf);
         } else if (result < 0) {
-            ErrorPrintf("Audio Stream bad file: %s", sStreamNameBuf);
+            Errorf("Audio Stream bad file: %s", streambuf);
         } else {
             aud_stream_rewind();
             streamresp.complete = loop ? PlayStreamDone : PlayStreamComplete;
@@ -712,7 +714,7 @@ s32 AudioStreamPlay(u16 vol, s32 loop, s32 track) {
                 set_stream_playing(1);
                 ret = 1;
             } else {
-                ErrorPrintf("Audio Stream Err: %s", sStreamNameBuf);
+                Errorf("Audio Stream Err: %s", streambuf);
             }
         }
     }
@@ -721,8 +723,8 @@ s32 AudioStreamPlay(u16 vol, s32 loop, s32 track) {
 }
 
 void AudioStreamSetVolume(s32 slot, f32 volume) {
-    if (sAudioSuspend == 0) {
-        switch (sAudioDisabled) {
+    if (NO_AUDIO == 0) {
+        switch (NO_STREAM) {
         case 0:
             aud_stream_volume(slot);
             break;
@@ -730,7 +732,7 @@ void AudioStreamSetVolume(s32 slot, f32 volume) {
     }
 }
 
-s32 AudioLoadPart(s32 part, s32 bank, s32 mode, s32 attempt) {
+s32 AudioLoadBank(s32 part, s32 bank, s32 mode, s32 attempt) {
     char name[0x40];
     char path[0x100];
     s32 size;
@@ -745,13 +747,13 @@ s32 AudioLoadPart(s32 part, s32 bank, s32 mode, s32 attempt) {
     s32 r;
     s32 off;
 
-    if (sAudioSuspend != 0) {
+    if (NO_AUDIO != 0) {
         return 0;
     }
-    if (!sAudioDisabled) {
+    if (!NO_STREAM) {
         AudioStreamStop();
     }
-    i = findFreeStrmSlot();
+    i = EmptyDcsLoad();
     if (0 > i) {
         return 0;
     }
@@ -759,9 +761,9 @@ s32 AudioLoadPart(s32 part, s32 bank, s32 mode, s32 attempt) {
     if (0 > bank) {
         bank = 0;
     }
-    p = &gAudioBankTbl->parts[part];
+    p = &CurMode->parts[part];
     off = bank * 4;
-    entry = &sAudioBankTable->entries[p->ids[bank]];
+    entry = &AudioData->entries[p->ids[bank]];
     if (entry->handle != 0 && entry->handle != 0xFFFF) {
         p->cur = bank;
         p->handle = entry->handle;
@@ -769,36 +771,36 @@ s32 AudioLoadPart(s32 part, s32 bank, s32 mode, s32 attempt) {
     }
     entry->bankidx = -1;
     entry->handle = 0;
-    prev = sAudioQueBusy;
-    sAudioQueBusy = 1;
+    prev = audQueMod;
+    audQueMod = 1;
     sprintf(name, "%s.vbk", entry);
     if (FileMap("audio", name, path, 0x100, (u32 *)&size, &data) == 0) {
-        ErrorPrintf("Audio Bank bad file: %s", name);
+        Errorf("Audio Bank bad file: %s", name);
     } else {
-        sStrm[i].req.attempt = attempt;
-        sStrm[i].req.pidx = part;
-        sStrm[i].req.bidx = bank;
+        DcsLoadData[i].req.attempt = attempt;
+        DcsLoadData[i].req.pidx = part;
+        DcsLoadData[i].req.bidx = bank;
         tries = 0;
-        sStrm[i].dcsresp.complete = AudioLoadComplete;
-        sStrm[i].dcsresp.user = &sStrm[i].req;
-        serial = ++sAudioMute;
+        DcsLoadData[i].dcsresp.complete = AudioLoadComplete;
+        DcsLoadData[i].dcsresp.user = &DcsLoadData[i].req;
+        serial = ++AudioLoading;
         for (;;) {
-            r = aud_load_bank(path, size, data, &sStrm[i].dcsresp, mode);
+            r = aud_load_bank(path, size, data, &DcsLoadData[i].dcsresp, mode);
             if (0 <= r) {
                 break;
             }
             if (r < 0) {
-                ErrorPrintf("aud_load_bank failed: %d", r);
+                Errorf("aud_load_bank failed: %d", r);
             }
             if (++tries > 10000) {
-                FatalError("aud_load_bank failed", 0x8000);
+                FatalErrorC("aud_load_bank failed", 0x8000);
             }
         }
         /* Discarded comparison, as in AudioUnloadPart: no instruction, but it keeps
          * the id-table offset alive across the retry loop (removing it changes main.dol). */
         (void)(off == 0);
         if (2 > mode) {
-            while (serial == AudioPoll()) {
+            while (serial == AudioStillLoadingCopy()) {
                 WDOG = 0;
                 FreeHiMem(1);
             }
@@ -807,50 +809,50 @@ s32 AudioLoadPart(s32 part, s32 bank, s32 mode, s32 attempt) {
             }
         }
     }
-    sAudioQueBusy = prev;
+    audQueMod = prev;
     return ret;
 }
 
-s32 AudioBankQueueName(const char *part, const char *bank, s32 mode) {
+s32 AudioLoadBankDesc(const char *part, const char *bank, s32 mode) {
     s32 i;
     s32 j;
     SndPart *e;
-    if (sAudioSuspend != 0) {
+    if (NO_AUDIO != 0) {
         return 1;
     }
-    i = FindPart(part);
-    e = &gAudioBankTbl->parts[i];
-    j = FindItem(e, bank);
-    return AudioLoadPart(i, j, mode, 0);
+    i = AudioFindPart(part);
+    e = &CurMode->parts[i];
+    j = AudioFindBank(e, bank);
+    return AudioLoadBank(i, j, mode, 0);
 }
 
-s32 AudioBankLoadName(char *part, char *bank, s32 mode) {
+s32 AudioReplaceBank(char *part, char *bank, s32 mode) {
     s32 target;
     s32 j;
     s32 i;
     SndPart *entry;
     SndBank *item;
 
-    if (sAudioSuspend != 0) {
+    if (NO_AUDIO != 0) {
         return 1;
     }
-    i = FindPart(part);
-    entry = &gAudioBankTbl->parts[i];
+    i = AudioFindPart(part);
+    entry = &CurMode->parts[i];
     for (j = 0; j < entry->count; j++) {
-        item = &sAudioBankTable->entries[entry->ids[j]];
+        item = &AudioData->entries[entry->ids[j]];
         if (strncmp(item->file, bank, 0x10) == 0) {
             break;
         }
     }
     if (j == entry->count) {
-        sAudioSuspend = 1;
+        NO_AUDIO = 1;
         j = -1;
     }
     target = j;
     if (entry->cur == target) {
         return 2;
     }
-    while (AudioPoll()) {
+    while (AudioStillLoadingCopy()) {
         WDOG = 0;
         FreeHiMem(1);
     }
@@ -858,10 +860,10 @@ s32 AudioBankLoadName(char *part, char *bank, s32 mode) {
         return 2;
     }
     AudioUnloadPart(part);
-    return AudioLoadPart(i, target, mode, 0);
+    return AudioLoadBank(i, target, mode, 0);
 }
 
-void AudioLoadRom(void) {
+void LoadAudioData(void) {
     s32 i;
     s32 j;
     s32 k;
@@ -870,21 +872,21 @@ void AudioLoadRom(void) {
     SndBank *b;
     SndSound *c;
 
-    sAudioBankTable = AllocFile("audio", "audatps2.rom");
+    AudioData = AllocFile("audio", "audatps2.rom");
 
-    sAudioBankTable->numModes = swap32(sAudioBankTable->numModes);
-    sAudioBankTable->numEntries = swap32(sAudioBankTable->numEntries);
-    sAudioBankTable->numSounds = swap32(sAudioBankTable->numSounds);
-    sAudioBankTable->modes = (SndMode *)swap32((u32)sAudioBankTable->modes);
-    sAudioBankTable->entries = (SndBank *)swap32((u32)sAudioBankTable->entries);
-    sAudioBankTable->sounds = (SndSound *)swap32((u32)sAudioBankTable->sounds);
+    AudioData->numModes = swap32(AudioData->numModes);
+    AudioData->numEntries = swap32(AudioData->numEntries);
+    AudioData->numSounds = swap32(AudioData->numSounds);
+    AudioData->modes = (SndMode *)swap32((u32)AudioData->modes);
+    AudioData->entries = (SndBank *)swap32((u32)AudioData->entries);
+    AudioData->sounds = (SndSound *)swap32((u32)AudioData->sounds);
 
-    sAudioBankTable->modes = (SndMode *)((u8 *)sAudioBankTable + (u32)sAudioBankTable->modes);
-    sAudioBankTable->entries = (SndBank *)((u8 *)sAudioBankTable + (u32)sAudioBankTable->entries);
-    sAudioBankTable->sounds = (SndSound *)((u8 *)sAudioBankTable + (u32)sAudioBankTable->sounds);
+    AudioData->modes = (SndMode *)((u8 *)AudioData + (u32)AudioData->modes);
+    AudioData->entries = (SndBank *)((u8 *)AudioData + (u32)AudioData->entries);
+    AudioData->sounds = (SndSound *)((u8 *)AudioData + (u32)AudioData->sounds);
 
-    for (i = 0; i < sAudioBankTable->numModes; i++) {
-        mode = &sAudioBankTable->modes[i];
+    for (i = 0; i < AudioData->numModes; i++) {
+        mode = &AudioData->modes[i];
         mode->count = swap32(mode->count);
         for (j = 0; j < mode->count; j++) {
             part = &mode->parts[j];
@@ -899,8 +901,8 @@ void AudioLoadRom(void) {
         }
     }
 
-    for (i = 0; i < sAudioBankTable->numEntries; i++) {
-        b = &sAudioBankTable->entries[i];
+    for (i = 0; i < AudioData->numEntries; i++) {
+        b = &AudioData->entries[i];
         b->size = swap32(b->size);
         b->numsounds = swap16(b->numsounds);
         b->index = swap16(b->index);
@@ -908,8 +910,8 @@ void AudioLoadRom(void) {
         b->handle = swap16(b->handle);
     }
 
-    for (i = 0; i < sAudioBankTable->numSounds; i++) {
-        c = &sAudioBankTable->sounds[i];
+    for (i = 0; i < AudioData->numSounds; i++) {
+        c = &AudioData->sounds[i];
         c->idx = swap32(c->idx);
         c->len = swapF32(c->len);
         c->time = swapF32(c->time);
@@ -921,21 +923,21 @@ s32 AudioSetMode(const char *name) {
     s32 attempt;
     s32 i;
 
-    gAudioBankTbl = 0;
+    CurMode = 0;
     for (attempt = 0; attempt < 2; attempt++) {
-        for (i = 0; i < sAudioBankTable->numModes; i++) {
-            if (strncmp(sAudioBankTable->modes[i].name, name, 16) == 0) {
-                gAudioBankTbl = &sAudioBankTable->modes[i];
+        for (i = 0; i < AudioData->numModes; i++) {
+            if (strncmp(AudioData->modes[i].name, name, 16) == 0) {
+                CurMode = &AudioData->modes[i];
                 break;
             }
         }
-        if (gAudioBankTbl == 0) {
+        if (CurMode == 0) {
             FatalErrorf("AUDIO: UNABLE TO FIND MODE %s", name);
         }
         result = 0;
         i = 0;
-        while (i < gAudioBankTbl->count) {
-            result = AudioLoadPart(i, 0, 0, 0);
+        while (i < CurMode->count) {
+            result = AudioLoadBank(i, 0, 0, 0);
             if (result != 0) {
                 i++;
             }
@@ -946,7 +948,7 @@ s32 AudioSetMode(const char *name) {
         if (result != 0) {
             break;
         }
-        ErrorPrintf("RESETTING AUDIO AND TRYING AGAIN");
+        Errorf("RESETTING AUDIO AND TRYING AGAIN");
         aud_init(0);
     }
     return result;
@@ -958,7 +960,7 @@ s32 AudioAng(f32 *pos) {
     f32 dot;
     s32 pan;
 
-    if (sAudioInitFlag != 0 || pos == NULL) {
+    if (mono_flag != 0 || pos == NULL) {
         return 0x7F;
     }
     v[0] = pos[0] - gCameras[0].attn[0];
@@ -974,98 +976,98 @@ s32 AudioAng(f32 *pos) {
     return pan < -0x100 ? -0x100 : (pan > 0xFF ? 0xFF : pan);
 }
 
-s32 AudioKillMask(u32 mask) {
-    s32 prev = sAudioQueBusy;
+s32 AudioTrackKill(u32 mask) {
+    s32 prev = audQueMod;
     u32 cmd[2];
     s32 i;
 
-    if (sAudioMute == 0) {
+    if (AudioLoading == 0) {
         if (!(mask & 0x1FFF)) {
             return 0;
         }
         cmd[0] = 0x55AE;
         cmd[1] = mask << 16;
-        sAudioQueBusy = 1;
-        if (sAudioSuspend == 0) {
+        audQueMod = 1;
+        if (NO_AUDIO == 0) {
             aud_mput(cmd, 2);
         }
         for (i = 0; i < 12; i++) {
             if (mask & (1 << i)) {
-                sUpd[i].pri = 0;
+                audioTrackData[i].pri = 0;
             }
         }
         if (prev == 0) {
-            sAudioQueBusy = 0;
+            audQueMod = 0;
         }
     }
     return 0;
 }
 
-void AudioKillByBank(s32 bank) {
+void AudioClearTracks(s32 bank) {
     s32 i;
     s32 mask = 0;
 
     for (i = 0; i < 12; i++) {
-        if (bank == sUpd[i].idx >> 16) {
+        if (bank == audioTrackData[i].idx >> 16) {
             mask |= 1 << i;
         }
     }
     if (mask != 0) {
-        AudioKillMask(mask);
+        AudioTrackKill(mask);
     }
     for (i = 0; i < 32; i++) {
-        if (bank == sFxVoice[i].req.idx >> 16) {
-            sFxVoice[i].req.tid = 0;
+        if (bank == tempTrackData[i].req.idx >> 16) {
+            tempTrackData[i].req.tid = 0;
         }
     }
 }
 
-s32 AudioKillBySound(s32 sound) {
+s32 AudioSoundKill(s32 sound) {
     s32 i;
     s32 mask = 0;
 
     for (i = 0; i < 12; i++) {
-        if (sound == sUpd[i].idx && sUpd[i].pri != 0) {
+        if (sound == audioTrackData[i].idx && audioTrackData[i].pri != 0) {
             mask |= 1 << i;
         }
     }
     if (mask != 0) {
-        AudioKillMask(mask);
+        AudioTrackKill(mask);
     }
     for (i = 0; i < 32; i++) {
-        if (sound == sFxVoice[i].req.idx && sFxVoice[i].req.pri != 0) {
-            sFxVoice[i].req.tid = 0;
+        if (sound == tempTrackData[i].req.idx && tempTrackData[i].req.pri != 0) {
+            tempTrackData[i].req.tid = 0;
         }
     }
     return mask;
 }
 
-s32 AudioKillByEvent(s32 event) {
+s32 AudioPriKill(s32 event) {
     s32 i;
     s32 mask = 0;
 
     for (i = 0; i < 12; i++) {
-        if (event == sUpd[i].pri) {
+        if (event == audioTrackData[i].pri) {
             mask |= 1 << i;
         }
     }
     if (mask != 0) {
-        AudioKillMask(mask);
+        AudioTrackKill(mask);
     }
     for (i = 0; i < 32; i++) {
-        if (event == sFxVoice[i].req.pri) {
-            sFxVoice[i].req.tid = 0;
+        if (event == tempTrackData[i].req.pri) {
+            tempTrackData[i].req.tid = 0;
         }
     }
     return mask;
 }
 
-s32 AudioMaskBySound(s32 sound) {
+s32 AudioFindSoundTracks(s32 sound) {
     s32 i;
     s32 mask = 0;
 
     for (i = 0; i < 12; i++) {
-        if (sound == sUpd[i].idx && sUpd[i].pri != 0) {
+        if (sound == audioTrackData[i].idx && audioTrackData[i].pri != 0) {
             mask |= 1 << i;
         }
     }
@@ -1076,13 +1078,13 @@ s32 AudioSoundExists(s32 sound) {
     s32 i;
 
     for (i = 0; i < 12; i++) {
-        if (sound == sUpd[i].idx && sUpd[i].pri != 0) {
-            return sUpd[i].tid;
+        if (sound == audioTrackData[i].idx && audioTrackData[i].pri != 0) {
+            return audioTrackData[i].tid;
         }
     }
     for (i = 0; i < 32; i++) {
-        if (sound == sFxVoice[i].req.idx && sFxVoice[i].req.pri != 0) {
-            return sFxVoice[i].req.tid;
+        if (sound == tempTrackData[i].req.idx && tempTrackData[i].req.pri != 0) {
+            return tempTrackData[i].req.tid;
         }
     }
     return 0;
@@ -1092,112 +1094,112 @@ s32 AudioSoundPlaying(s32 sound) {
     s32 i;
 
     for (i = 0; i < 12; i++) {
-        if (sound == sUpd[i].idx && (f32)*(volatile u32*)&pbLoad < sUpd[i].endtime) {
+        if (sound == audioTrackData[i].idx && (f32)*(volatile u32*)&pbLoad < audioTrackData[i].endtime) {
             return 1;
         }
     }
     return 0;
 }
 
-s32 AudioMaskByEvent(s32 event) {
+s32 AudioPriExists(s32 event) {
     s32 i;
     s32 mask = 0;
 
     for (i = 0; i < 12; i++) {
-        if (event == sUpd[i].pri) {
+        if (event == audioTrackData[i].pri) {
             mask |= 1 << i;
         }
     }
     return mask;
 }
 
-s32 AudioMaskByInstance(s32 instance) {
+s32 AudioFindTID(s32 instance) {
     s32 i;
     s32 mask = 0;
 
     for (i = 0; i < 12; i++) {
-        if (instance == sUpd[i].tid && sUpd[i].pri != 0) {
+        if (instance == audioTrackData[i].tid && audioTrackData[i].pri != 0) {
             mask |= 1 << i;
         }
     }
     return mask;
 }
 
-s32 AudioSetTrackVolSfx(u32 mask, s32 volume) {
+s32 AudioTrackVol(u32 mask, s32 volume) {
     u32 cmd[2];
-    s32 prev = sAudioQueBusy;
+    s32 prev = audQueMod;
     s32 vol;
 
-    volume = (volume * sAudioVolSfx) >> 8;
+    volume = (volume * volSFX) >> 8;
     vol = ClampVolume(volume);
 
-    if (sAudioMute == 0) {
+    if (AudioLoading == 0) {
         if (!(mask & 0x1FFF)) {
             return 0;
         }
         cmd[0] = 0x55AB;
         cmd[1] = (mask << 16) | (vol & 0xFF);
-        sAudioQueBusy = 1;
-        if (sAudioSuspend == 0) {
+        audQueMod = 1;
+        if (NO_AUDIO == 0) {
             aud_mput(cmd, 2);
         }
         if (prev == 0) {
-            sAudioQueBusy = 0;
+            audQueMod = 0;
         }
     }
     return 0;
 }
 
-s32 AudioSetTrackVolMusic(u32 mask, s32 volume) {
+s32 AudioTrackMusicVol(u32 mask, s32 volume) {
     u32 cmd[2];
-    s32 prev = sAudioQueBusy;
+    s32 prev = audQueMod;
     s32 vol;
 
-    volume = (volume * sAudioVolMusic) >> 8;
+    volume = (volume * volMusic) >> 8;
     vol = ClampVolume(volume);
 
-    if (sAudioMute == 0) {
+    if (AudioLoading == 0) {
         if (!(mask & 0x1FFF)) {
             return 0;
         }
         cmd[0] = 0x55AB;
         cmd[1] = (mask << 16) | (vol & 0xFF);
-        sAudioQueBusy = 1;
-        if (sAudioSuspend == 0) {
+        audQueMod = 1;
+        if (NO_AUDIO == 0) {
             aud_mput(cmd, 2);
         }
         if (prev == 0) {
-            sAudioQueBusy = 0;
+            audQueMod = 0;
         }
     }
     return 0;
 }
 
-s32 AudioSetTrackPan(u32 mask, u16 pan) {
-    s32 prev = sAudioQueBusy;
+s32 AudioTrackPan(u32 mask, u16 pan) {
+    s32 prev = audQueMod;
     u16 vol = GetPanVolume(pan);
     u32 cmd[2];
 
-    if (sAudioMute == 0) {
+    if (AudioLoading == 0) {
         if (!(mask & 0x1FFF)) {
             return 0;
         }
         cmd[0] = 0x55AC;
         cmd[1] = (mask << 16) | vol;
-        sAudioQueBusy = 1;
-        if (sAudioSuspend == 0) {
+        audQueMod = 1;
+        if (NO_AUDIO == 0) {
             aud_mput(cmd, 2);
         }
         if (prev == 0) {
-            sAudioQueBusy = 0;
+            audQueMod = 0;
         }
     }
     return 0;
 }
 
-/* ---- sndFx* functions, 0x8001516C-0x800160F0 ---- */
+/* ---- track/SFX functions, 0x8001516C-0x800160F0 ---- */
 
-void sndFxVoiceUpdateCb(DcsResp *msg) {
+void AudioTrackSet(DcsResp *msg) {
     TempTrack *req;
     u16 mask;
     s32 i;
@@ -1208,21 +1210,21 @@ void sndFxVoiceUpdateCb(DcsResp *msg) {
     req = msg->user;
     id = req->idx;
     mask = msg->response >> 16;
-    idx = (id & 0xFFF) + sAudioBankTable->entries[id >> 16].index;
-    sAudioBankTable->sounds[idx].time = (f32)*(volatile u32*)&pbLoad;
+    idx = (id & 0xFFF) + AudioData->entries[id >> 16].index;
+    AudioData->sounds[idx].time = (f32)*(volatile u32*)&pbLoad;
     played = 0;
     for (i = 0; i < 12; i++) {
         if (mask & (1 << i)) {
-            sUpd[i].idx = id;
-            sUpd[i].pri = req->pri;
-            sUpd[i].endtime = 60.0f * sAudioBankTable->sounds[idx].len + (f32)*(volatile u32*)&pbLoad;
-            sUpd[i].pos = req->pos;
-            sUpd[i].pri = req->pri;
-            sUpd[i].tid = req->tid;
+            audioTrackData[i].idx = id;
+            audioTrackData[i].pri = req->pri;
+            audioTrackData[i].endtime = 60.0f * AudioData->sounds[idx].len + (f32)*(volatile u32*)&pbLoad;
+            audioTrackData[i].pos = req->pos;
+            audioTrackData[i].pri = req->pri;
+            audioTrackData[i].tid = req->tid;
             update_chinfo(i, id, req->vol, req->pan, req->pri);
             played = 1;
             if (req->tid == 0 || req->pri == 0) {
-                AudioKillMask(1 << i);
+                AudioTrackKill(1 << i);
             }
         }
     }
@@ -1233,7 +1235,7 @@ void sndFxVoiceUpdateCb(DcsResp *msg) {
     req->tid = 0;
 }
 
-u16 sndFxStartVoice(s32 track, s32 id, s32 vol, f32 *pos, s32 pan, s32 pri) {
+u16 AudioTrack4(s32 track, s32 id, s32 vol, f32 *pos, s32 pan, s32 pri) {
     s32 handle;
     s32 prev;
     s32 i;
@@ -1243,15 +1245,15 @@ u16 sndFxStartVoice(s32 track, s32 id, s32 vol, f32 *pos, s32 pan, s32 pri) {
     s32 bank;
 
     handle = 0;
-    prev = sAudioQueBusy;
-    if (sAudioMute == 0 && sAudioReady >= 0) {
-        off = sAudioBankTable->entries[id >> 16].handle;
+    prev = audQueMod;
+    if (AudioLoading == 0 && AudioBusy >= 0) {
+        off = AudioData->entries[id >> 16].handle;
         if (off == 0 || off == 0xFFFF) {
             if (off == 0) {
                 bank = id >> 16;
-                ErrorPrintf("AUDIO: BANK %s NOT LOADED. SOUND:%s\n", sAudioBankTable->entries[bank].file,
-                            &sAudioBankTable->sounds[(id & 0xFFF) + sAudioBankTable->entries[bank].index]);
-                sAudioBankTable->entries[bank].handle = 0xFFFF;
+                Errorf("AUDIO: BANK %s NOT LOADED. SOUND:%s\n", AudioData->entries[bank].file,
+                            &AudioData->sounds[(id & 0xFFF) + AudioData->entries[bank].index]);
+                AudioData->entries[bank].handle = 0xFFFF;
             }
             return 0;
         }
@@ -1262,39 +1264,39 @@ u16 sndFxStartVoice(s32 track, s32 id, s32 vol, f32 *pos, s32 pan, s32 pri) {
         } else {
             prio = pri;
         }
-        sAudioQueBusy = 1;
-        vol = (vol * sAudioVolSfx) >> 8;
-        if (sAudioInitFlag != 0) {
+        audQueMod = 1;
+        vol = (vol * volSFX) >> 8;
+        if (mono_flag != 0) {
             pan = 0x7F;
         }
         params[0] = off;
         params[1] = (vol << 16) | (pan & 0xFFFF);
         params[2] = prio;
-        i = findFreeSlot();
-        if (i >= 0 && sAudioSuspend == 0) {
+        i = EmptyTempTrack();
+        if (i >= 0 && NO_AUDIO == 0) {
             if (pos != NULL) {
                 pan = AudioAng(pos);
             }
             if (++sAudioVoiceSeq > 0x3FFF) {
                 sAudioVoiceSeq = 1;
             }
-            sFxVoice[i].dcsresp.complete = sndFxVoiceUpdateCb;
-            sFxVoice[i].dcsresp.user = &sFxVoice[i].req;
-            sFxVoice[i].req.idx = id;
-            sFxVoice[i].req.vol = vol;
-            sFxVoice[i].req.pos = (s32)pos;
-            sFxVoice[i].req.pan = pan;
-            sFxVoice[i].req.pri = pri;
-            sFxVoice[i].req.tid = sAudioVoiceSeq;
-            handle = sFxVoice[i].req.tid;
-            if (aud_mput_cb(params, 3, &sFxVoice[i].dcsresp) <= 0) {
-                sAudioErrFlags |= 2;
-                sFxVoice[i].req.pri = 0;
-                sFxVoice[i].req.tid = 0;
+            tempTrackData[i].dcsresp.complete = AudioTrackSet;
+            tempTrackData[i].dcsresp.user = &tempTrackData[i].req;
+            tempTrackData[i].req.idx = id;
+            tempTrackData[i].req.vol = vol;
+            tempTrackData[i].req.pos = (s32)pos;
+            tempTrackData[i].req.pan = pan;
+            tempTrackData[i].req.pri = pri;
+            tempTrackData[i].req.tid = sAudioVoiceSeq;
+            handle = tempTrackData[i].req.tid;
+            if (aud_mput_cb(params, 3, &tempTrackData[i].dcsresp) <= 0) {
+                AudioErr |= 2;
+                tempTrackData[i].req.pri = 0;
+                tempTrackData[i].req.tid = 0;
             }
         }
         if (prev == 0) {
-            sAudioQueBusy = 0;
+            audQueMod = 0;
         }
     } else if (track < 0 && pos == NULL) {
         AudioAnyQueAdd4(0, id, vol, pan, pri, -1.0f, 2.0f);
@@ -1302,17 +1304,17 @@ u16 sndFxStartVoice(s32 track, s32 id, s32 vol, f32 *pos, s32 pan, s32 pri) {
     return handle;
 }
 
-void sndFxInitVoices(void) {
+void AudioTrackInit(void) {
     CH_INFO *p;
     s32 i;
     for (i = 0; i < 12; i++) {
-        sUpd[i].pri = 0;
+        audioTrackData[i].pri = 0;
     }
     for (i = 0; i < 32; i++) {
-        sFxVoice[i].req.pri = 0;
+        tempTrackData[i].req.pri = 0;
     }
     for (i = 0; i < 4; i++) {
-        sStrm[i].req.pidx = -1;
+        DcsLoadData[i].req.pidx = -1;
     }
     p = ch_info;
     for (i = 0; i < 12; i++) {
@@ -1328,78 +1330,78 @@ void sndFxInitVoices(void) {
     }
 }
 
-u16 sndFxPlay3D(s32 id, f32 *pos, s32 vol, s32 pri) {
+u16 AudioSFX(s32 id, f32 *pos, s32 vol, s32 pri) {
     s32 pan;
 
-    if ((gGameMode & 0x8000) && sAudioOverride == 0) {
+    if ((gGameMode & 0x8000) && attract_audio_flag == 0) {
         return 0;
     }
     if (id < 0) {
         return 0;
     }
-    pan = calcPan(pos);
-    return sndFxStartVoice(-1, id, vol, pos, pan, pri);
+    pan = AudioAngCopy(pos);
+    return AudioTrack4(-1, id, vol, pos, pan, pri);
 }
 
-u16 sndFxPlayEx(s32 id, s32 pan, s32 vol, s32 pri) {
-    if ((gGameMode & 0x8000) && sAudioOverride == 0) {
+u16 AudioSFX2(s32 id, s32 pan, s32 vol, s32 pri) {
+    if ((gGameMode & 0x8000) && attract_audio_flag == 0) {
         return 0;
     }
     if (id < 0) {
         return 0;
     }
-    return sndFxStartVoice(-1, id, vol, 0, pan, pri);
+    return AudioTrack4(-1, id, vol, 0, pan, pri);
 }
 
-u16 sndFxPlay3DAtten(s32 id, f32 *pos, s32 volume, s32 pri) {
+u16 AudioSFX3(s32 id, f32 *pos, s32 volume, s32 pri) {
     f32 vol;
     s32 pan;
     s32 v;
 
-    if ((gGameMode & 0x8000) && sAudioOverride == 0) {
+    if ((gGameMode & 0x8000) && attract_audio_flag == 0) {
         return 0;
     }
     if (id < 0) {
         return 0;
     }
-    vol = calcVolume(pos);
+    vol = AudioVolMul(pos);
     if (vol <= 0.0) {
         return 0;
     }
-    pan = calcPan(pos);
+    pan = AudioAngCopy(pos);
     v = volume * vol;
-    return sndFxStartVoice(-1, id, v, pos, pan, pri);
+    return AudioTrack4(-1, id, v, pos, pan, pri);
 }
 
-u16 sndFxPlayHandle(s32 id, s32 vol, s32 pri) {
-    return sndFxStartVoice(-1, id, vol, 0, 0x7F, pri);
+u16 AudioFX(s32 id, s32 vol, s32 pri) {
+    return AudioTrack4(-1, id, vol, 0, 0x7F, pri);
 }
 
-u16 sndFxPlay3DTracked(s32 id, f32 *pos, s32 vol, s32 pri) {
-    if ((gGameMode & 0x8000) && sAudioOverride == 0) {
+u16 AudioLOOP(s32 id, f32 *pos, s32 vol, s32 pri) {
+    if ((gGameMode & 0x8000) && attract_audio_flag == 0) {
         return 0;
     }
-    return sndFxStartVoice(-1, id, vol, pos, calcPan(pos), pri);
+    return AudioTrack4(-1, id, vol, pos, AudioAngCopy(pos), pri);
 }
 
-void sndFxResetVoices(void) {
+void audio_stop_all(void) {
     s32 wasBusy;
 
-    sAudioQueBusy = 1;
+    audQueMod = 1;
     aud_stop_all_sounds();
-    wasBusy = sAudioQueBusy;
+    wasBusy = audQueMod;
     audQuePos[0] = 0;
-    sAudioQueBusy = 1;
+    audQueMod = 1;
     audQuePos[1] = 0;
     audQueEndtime[0] = 0.0f;
     audQueEndtime[1] = 0.0f;
     audQueLine = 0;
     if (wasBusy == 0) {
-        sAudioQueBusy = 0;
+        audQueMod = 0;
     }
-    AudioKillMask(0x1FFF);
-    sndFxInitVoices();
-    sAudioQueBusy = 0;
+    AudioTrackKill(0x1FFF);
+    AudioTrackInit();
+    audQueMod = 0;
 }
 
 /* AudioQueUpdate, AudioQueEmpty, AudioAnyQueAdd4 and AudioQueAdd4 take Xbox
@@ -1410,10 +1412,10 @@ s32 AudioQueUpdate(void) {
     int mode;
     int did = 0;
 
-    if (sAudioSuspend != 0) {
+    if (NO_AUDIO != 0) {
         return 0;
     }
-    if (sAudioMute == 0 && sAudioQueBusy == 0) {
+    if (AudioLoading == 0 && audQueMod == 0) {
         for (mode = 0; mode < 2; mode++) {
             int n = audQuePos[mode];
             f32* fade;
@@ -1426,7 +1428,7 @@ s32 AudioQueUpdate(void) {
             if (*fade == 0.0) {
                 AudioQueEntry* slots = audioQue[mode];
                 if (slots[0].idx >= 0) {
-                    sndFxStartVoice(-1, slots[0].idx, slots[0].vol, 0, slots[0].pan, slots[0].pri);
+                    AudioTrack4(-1, slots[0].idx, slots[0].vol, 0, slots[0].pan, slots[0].pri);
                 }
                 *fade = (f32)pbLoad + slots[0].duration;
             } else {
@@ -1450,21 +1452,21 @@ s32 AudioStillPlaying(s32 ticks) {
     s32 off;
 
     WDOG = off = 0;
-    if (sAudioSuspend != 0) {
+    if (NO_AUDIO != 0) {
         return 0;
     }
     aud_poll(1.0f);
     if (AudioQueUpdate() != 0) {
-        sAudioTimeoutAcc += ticks;
-        if (sAudioTimeoutAcc > 50000000) {
-            ErrorPrintf("Audio Play Timeout");
-            sAudioTimeoutErrs++;
+        AudioPlayTimeout += ticks;
+        if (AudioPlayTimeout > 50000000) {
+            Errorf("Audio Play Timeout");
+            AudioPlayError++;
             return 0;
         }
         return 1;
     }
     for (i = 0; i < 12; i++) {
-        audiotrackdata *p = (audiotrackdata *)((u8 *)sUpd + off);
+        audiotrackdata *p = (audiotrackdata *)((u8 *)audioTrackData + off);
         f32 f = p->endtime;
         /* gGameTime is read through a volatile cast here: a plain read changes the code */
         if (p->idx != 0 && f > 0.0f && (*(volatile f32 *)&gGameTime) < f) {
@@ -1472,22 +1474,22 @@ s32 AudioStillPlaying(s32 ticks) {
         }
         off += 0x14;
     }
-    sAudioTimeoutAcc = 0;
+    AudioPlayTimeout = 0;
     return 0;
 }
 
 void AudioQueEmpty(void) {
     s32 wasBusy;
 
-    wasBusy = sAudioQueBusy;
-    sAudioQueBusy = 1;
+    wasBusy = audQueMod;
+    audQueMod = 1;
     audQuePos[0] = 0;
     audQuePos[1] = 0;
     audQueEndtime[0] = 0.0f;
     audQueEndtime[1] = 0.0f;
     audQueLine = 0;
     if (wasBusy == 0) {
-        sAudioQueBusy = 0;
+        audQueMod = 0;
     }
 }
 
@@ -1501,8 +1503,8 @@ f32 AudioAnyQueAdd4(s32 queue, s32 id, s32 vol, s32 pan, s32 pri, f32 duration, 
     s32 n;
     s32 old;
 
-    old = sAudioQueBusy;
-    if ((gGameMode & 0x8000) && sAudioOverride == 0) {
+    old = audQueMod;
+    if ((gGameMode & 0x8000) && attract_audio_flag == 0) {
         return 0.0f;
     }
     count = &audQuePos[queue];
@@ -1526,14 +1528,14 @@ f32 AudioAnyQueAdd4(s32 queue, s32 id, s32 vol, s32 pan, s32 pri, f32 duration, 
         sum = (f32)*(volatile u32*)&pbLoad;
     }
     if (id >= 0) {
-        b0 = sAudioBankTable;
+        b0 = AudioData;
         idx = (id & 0xFFF) + b0->entries[id >> 16].index;
         if (duration <= 0.0) {
             duration = 60.0f * b0->sounds[idx].len;
         }
         b0->sounds[idx].time = sum;
     }
-    sAudioQueBusy = 1;
+    audQueMod = 1;
     audioQue[queue][n].idx = id;
     audioQue[queue][n].vol = vol;
     audioQue[queue][n].pan = pan;
@@ -1541,7 +1543,7 @@ f32 AudioAnyQueAdd4(s32 queue, s32 id, s32 vol, s32 pan, s32 pri, f32 duration, 
     audioQue[queue][n].duration = duration;
     *count += 1;
     if (old == 0) {
-        sAudioQueBusy = 0;
+        audQueMod = 0;
     }
     return duration;
 }

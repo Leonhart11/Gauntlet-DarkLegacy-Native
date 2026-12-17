@@ -1383,7 +1383,7 @@ bool MoviePlayer::Update(void* buf, f32 dt) {
                 lock->pending -= aud_stream_put_buffer(lock->buffer, 0x6000);
                 lock->pending -= aud_stream_put_buffer(lock->buffer + 0x6000, 0x6000);
                 MovieServeAudio(lock);
-                aud_stream_play(sAudioVolMusic, 0, 1, (DcsResp*)gMovieAudioCallback);
+                aud_stream_play(volMusic, 0, 1, (DcsResp*)gMovieAudioCallback);
             }
         }
         this_->firstUpdate = 0;

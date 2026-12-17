@@ -635,7 +635,7 @@ static PupCheat Cheats[18] = {
 };
 
 /* .sbss 0x80344AF8..0x80344B30; MWCC places these in reverse declaration order */
-void* player_root_node; /* parent node of the player models, under gSceneRoot */
+void* player_root_node; /* parent node of the player models, under MBObjectParentNode */
 s32 inventory_model; /* "INVENTORY" model slot (MBOX_LoadModelFixed) */
 s32 it_player;
 f32 xray_time_total;
@@ -700,7 +700,7 @@ static inline void attachToParentAt(u8 *obj, s32 parent, f32 *pos) {
     ((Player *)obj)->saved_pos[1] = ((Player *)obj)->pos[1];
     ((Player *)obj)->saved_pos[2] = ((Player *)obj)->pos[2];
     MBNodeSetParent((void *)((Player *)obj)->node, (void *)parent);
-    CopyMat4((f32 *)gIdentityMatrix, *(void **)(obj + 0x74));
+    CopyMat4((f32 *)unitmat, *(void **)(obj + 0x74));
     *(f32 *)(*(u8 **)(obj + 0x74) + 0x30) = pos[0];
     *(f32 *)(*(u8 **)(obj + 0x74) + 0x34) = pos[1];
     *(f32 *)(*(u8 **)(obj + 0x74) + 0x38) = pos[2];
@@ -713,7 +713,7 @@ void PlayerSetParent(Player *player, void *parent, f32 *offset) {
     f32 v[3];
 
     if (offset == NULL) {
-        offset = gZeroVector;
+        offset = zerovector;
     }
     Vec3f_Sub((Vec3f *)v, (Vec3f *)offset, (Vec3f *)(obj + 0x838));
     attachToParentAt(obj, (s32)parent, v);
@@ -727,7 +727,7 @@ void PlayerSetGrabbed(Player *player, void *parent, f32 *pos) {
     p->saved_pos[1] = p->pos[1];
     p->saved_pos[2] = p->pos[2];
     MBNodeSetParent((void *)p->node, parent);
-    CopyMat4((f32 *)gIdentityMatrix, (void *)p->node);
+    CopyMat4((f32 *)unitmat, (void *)p->node);
     if (pos != NULL) {
         p->node->mat[3][0] = pos[0];
         p->node->mat[3][1] = pos[1];
@@ -1083,7 +1083,7 @@ void debug_player_pos(s32 player) {
     if (gGameMode == 0x4010) {
         text_set_color(0x80FF80);
         get_actual_screen_pos(0, &x, &y, p->col_pos);
-        dbgTextFlagA = 1;
+        XYPrintBlackBG = 1;
         if ((char *)p->wall_wobj && PlayerControl[player].joymag) {
             name = (char *)p->wall_wobj;
         } else if ((char *)p->floor_wobj) {
@@ -1870,7 +1870,7 @@ s32 do_players(void) {
             ignore_cam_limit = 0;
             exit_level = all_players_go_to_same_level();
             if (!(AuxLevels & 4)) {
-                dbgTextPrintfCol(2, 2, "TRANSMITTER: CT=%02X, C1=%02X, C2=%02X, RATIO=%4.2f",
+                xyprintf(2, 2, "TRANSMITTER: CT=%02X, C1=%02X, C2=%02X, RATIO=%4.2f",
                                  lock_transmitter, closest_trans1, closest_trans2, trans_ratio);
             }
         }
@@ -2815,7 +2815,7 @@ void kill_player(s32 idx) {
             gSeeThruItem[idx] = NULL;
             clearPlayerGotIts(idx);
             if (p->keys > 0 && gCurWorldIdx != 13) {
-                CopyMat4((f32 *)gIdentityMatrix, (f32 *)&obj);
+                CopyMat4((f32 *)unitmat, (f32 *)&obj);
                 copyVec3(obj.mat[3], gDefaultPlayerPosition);
                 CopyMat4((f32 *)p->mat, (f32 *)&obj);
                 if (gBossType < 0) {
@@ -2891,7 +2891,7 @@ static inline void player_dies(s32 i) {
         }
     }
     if (p->keys > 0 && gCurWorldIdx != 0xD) {
-        CopyMat4((void *)gIdentityMatrix, m);
+        CopyMat4((void *)unitmat, m);
         get_death_pos(&m[12], pos);
         CopyMat4((void *)p->mat, m);
         if (gBossType < 0) {
@@ -3023,7 +3023,7 @@ void abort_player(s32 player) {
         gSeeThruItem[player] = NULL;
         clearPlayerGotItsAbort(player);
         if (p->keys > 0 && gCurWorldIdx != 13) {
-            CopyMat4((void *)gIdentityMatrix, mtx);
+            CopyMat4((void *)unitmat, mtx);
             copyVec3Abort(&mtx[12], gDefaultPlayerPosition);
             CopyMat4((f32 *)p->mat, mtx);
             if (gBossType < 0) {
@@ -3126,7 +3126,7 @@ void remove_player_geo(s32 player) {
         p->mikey_objgrp.node = NULL;
     }
     if (p->mikey_objgrp.node != NULL && p->mikey_objgrp.node->child != NULL) {
-        ErrorPrintf("mikey_objgrp OBJ NODE HAS KIDS AFTER ATREEDELETE");
+        Errorf("mikey_objgrp OBJ NODE HAS KIDS AFTER ATREEDELETE");
     }
     if (p->node != NULL && p->node->child != NULL) {
         while (p->node->child->next != NULL) {
@@ -3137,7 +3137,7 @@ void remove_player_geo(s32 player) {
     AtreeDelete(&p->atree);
     if (p->node != NULL) {
         if (p->node != NULL && p->node->child != NULL) {
-            ErrorPrintf("PLAYER OBJ NODE HAS KIDS AFTER ATREEDELETE");
+            Errorf("PLAYER OBJ NODE HAS KIDS AFTER ATREEDELETE");
         }
         MBRemoveNode((void *)p->node, 1);
         p->node = NULL;
@@ -3814,7 +3814,7 @@ void load_player_geo(s32 idx, Player *o)
   u8 pad[0xC];
   if (o->node != NULL)
   {
-    FatalError("PLAYER OBJ NODE EXISTS BEFORE LOAD_PLAYER", 0x800000);
+    FatalErrorC("PLAYER OBJ NODE EXISTS BEFORE LOAD_PLAYER", 0x800000);
   }
   if (hidden_chars_allowed > 0)
   {
@@ -3855,7 +3855,7 @@ void load_player_geo(s32 idx, Player *o)
   }
   sprintf(tbuf, "%s_%s", player_desc_uc[b], buf);
   strncpy(o->prefix, tbuf, 8);
-  o->node = MBNewNode(player_root_node, (f32 *)gIdentityMatrix, 1);
+  o->node = MBNewNode(player_root_node, (f32 *)unitmat, 1);
   o->objgrp_flags = 0;
   player = o;
   player->atree.root = AtreeListInit((u8 *)player_model_slots[idx].model_buf, player_desc_uc[player->char_type], &player->atree, tbuf, 0x800);
@@ -3973,7 +3973,7 @@ void load_player_geo(s32 idx, Player *o)
   o->hand_of_death_flag = 0;
   o->mikey_obj_atree.root = NULL;
   player->mikey_objgrp.node = NULL;
-  o->shadow = MBNewObject(MBOX_ReallyFindObject("SHADOWL1", player->geo_handle, o->geo_handle, 1), (f32 *)gIdentityMatrix, 0, 0x880);
+  o->shadow = MBNewObject(MBOX_ReallyFindObject("SHADOWL1", player->geo_handle, o->geo_handle, 1), (f32 *)unitmat, 0, 0x880);
   player->shadow->zmod = -0x24;
   player->ambientadd = 0.0f;
   if (player->hand_node != 0)
@@ -4320,7 +4320,7 @@ void reset_players(void) {
     for (i = 0; i < 2; i++) {
         ThermBlit[i] = 0;
     }
-    player_root_node = MBNewNode(gSceneRoot, (f32 *)gIdentityMatrix, 1);
+    player_root_node = MBNewNode(MBObjectParentNode, (f32 *)unitmat, 1);
     ClearGotIt();
     welcome_timer = 0;
     player_windows_on = 0;
@@ -5094,7 +5094,7 @@ hatch:
     obj->mikey_obj_atree.root = AtreeInit((atreeheader *)atree, &obj->mikey_obj_atree, 0, 0);
     one = 1;
     obj->mikey_obj_atree.animinfo.repeat = one;
-    obj->mikey_objgrp.node = MBNewNode(gFxNodeRoot, gIdentityMatrix, 1);
+    obj->mikey_objgrp.node = MBNewNode(gFxNodeRoot, unitmat, 1);
     obj->mikey_objgrp.flags = 0;
     MBNodeSetParent((mbnode *)obj->mikey_obj_atree.root->obj, (mbnode *)(u8 *)obj->mikey_objgrp.node);
     {
@@ -5272,7 +5272,7 @@ void do_see_thru(u8 *obj) {
                 gSeeThruSavedNode[player]->mat[3][0] = ent->objgrp.node->mat[3][0];
                 gSeeThruSavedNode[player]->mat[3][1] = ent->objgrp.node->mat[3][1];
                 gSeeThruSavedNode[player]->mat[3][2] = ent->objgrp.node->mat[3][2];
-                CopyMat4((f32 *)gIdentityMatrix, ent->objgrp.node->mat[0]);
+                CopyMat4((f32 *)unitmat, ent->objgrp.node->mat[0]);
                 gSeeThruItem[player] = ent;
                 changed = 1;
             }

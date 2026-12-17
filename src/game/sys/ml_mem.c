@@ -378,7 +378,7 @@ int FileSystemBusy(void)
 void LockMem(int slot)
 {
     if (slot >= 8) {
-        FatalError("Too Many Mem locks", 0x800000);
+        FatalErrorC("Too Many Mem locks", 0x800000);
     }
     mlmLockStack[slot] = mlmMemUsed;
     mlmLockSaveTop = mlmLockSave;
@@ -623,13 +623,13 @@ int xReadFileSection(const char* wad, const char* name, int maxLen, void* dest)
     strcat(full, tmp);
     fd = sceOpen(full, 1);
     if (fd < 0) {
-        ErrorPrintf("Can't load: %s, failed on open.\n", full);
+        Errorf("Can't load: %s, failed on open.\n", full);
         return -1;
     }
     size = sceLseek(fd, 0, 2);
     if (size < 0) {
         sceClose(fd);
-        ErrorPrintf("Can't load: %s, failed on Lseek for size.\n", full);
+        Errorf("Can't load: %s, failed on Lseek for size.\n", full);
         return -1;
     }
     sceLseek(fd, 0, 0);

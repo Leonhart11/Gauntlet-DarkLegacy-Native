@@ -7,8 +7,8 @@
 extern "C" {
 #endif
 
-extern s32 mb_camera_origin_fix;
-extern s32 mb_camera_set;
+extern s32 pb_fix_camera_hack;
+extern s32 pb_use_mb_camera;
 extern f32 mb_saved_camera[20];
 
 int MBWorldSphereClip(f32* sphere, f32 radius);

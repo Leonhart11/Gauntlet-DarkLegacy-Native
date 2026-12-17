@@ -998,7 +998,7 @@ s32 pbSetDORegs(s32 a, u32 b, s32 c, u32 d, u32 flags, u32 id, f32 (*g)[4], u32 
         if (diff & 0x10000000) {
             diff &= ~0x10000000;
             if (flags & 0x10000000) {
-                ctx->o_texsh_obj = &gMBUVScaleAdd[mat->tex_shift_idx];
+                ctx->o_texsh_obj = &MB_tex_shift_node[mat->tex_shift_idx];
                 ctx->send_prim = 4;
             } else if (ctx->o_texsh_obj != NULL) {
                 ctx->o_texsh_obj = NULL;
@@ -1513,7 +1513,7 @@ void setTexInfo(DoRegs *ctx, u32 id) {
         v = set->texbits[id & 0xFFFF];
     }
     if (!v) {
-        FatalError("pbSetDODrawRegs: Texture not loaded", 0x800000);
+        FatalErrorC("pbSetDODrawRegs: Texture not loaded", 0x800000);
     }
     ctx->reg_nums[n] = 0x3F;
     n++;
@@ -1530,7 +1530,7 @@ void setTexInfo(DoRegs *ctx, u32 id) {
     ctx->nregs = n;
     if (ent->flags & 0x40) {
         ctx->send_prim = 4;
-        ctx->o_texsh_tex = &gMBTexScroll[ent->tex_shift_idx];
+        ctx->o_texsh_tex = &MB_tex_shift_tex[ent->tex_shift_idx];
     } else if (ctx->o_texsh_tex != NULL) {
         ctx->send_prim = 4;
         ctx->o_texsh_tex = NULL;

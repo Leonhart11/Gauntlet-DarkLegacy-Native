@@ -233,7 +233,7 @@ void DoGoodWizard(void) {
     case 3:
         menu->wiz.tree.root = AtreeInit(AtreeMatch((atreelist *)sItemFile1Buf, "WIZARD", 1), &menu->wiz.tree, 0, 0x881880);
         menu->wiz.tree.animinfo.repeat = 1;
-        *(obj = &menu->wiz.node) = (void *)MBNewNode(gFxNodeRoot, gIdentityMatrix, 1);
+        *(obj = &menu->wiz.node) = (void *)MBNewNode(gFxNodeRoot, unitmat, 1);
         MBNodeSetParent((mbnode *)menu->wiz.tree.root->obj, (mbnode *)menu->wiz.node);
         menu->wiz.flags = 0;
         if (gBossType == 0x2A || gBossType == 0x2B) {
@@ -782,7 +782,7 @@ s32 do_mapscreen(s32 noMap) {
         maploaddone++;
         break;
     case 4:
-        if (AudioSysUpdate(10) == 0) {
+        if (AudioStillLoading(10) == 0) {
             maploaddone++;
         }
         break;

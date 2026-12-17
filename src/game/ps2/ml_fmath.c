@@ -12,29 +12,30 @@
 #include "game/g3d/g3dMath3D.h"
 
 /* .sbss (emitted in reverse definition order) */
-f32 sYawSin;
-f32 sYawCos;
-u32 sRandom;
+f32 sint;
+f32 cost;
+u32 latest_seed;
 extern f64 sqrt(f64 x);
 extern f64 __fabs(f64 x);
 extern f64 __frsqrte(f64 x);
 extern f32 sin(f32 x);
 extern f32 cos(f32 x);
 extern f32 atan2(f32 y, f32 x);
-/* .data: shared unit vectors and basis matrices */
-f32 gZeroVector[4] = {0.0f, 0.0f, 0.0f, 0.0f};
-f32 gOneVector[4] = {1.0f, 1.0f, 1.0f, 0.0f};
-f32 gYAxis[4] = {0.0f, 1.0f, 0.0f, 0.0f};
-f32 gNegXAxis[4] = {-1.0f, 0.0f, 0.0f, 0.0f};
-f32 gZAxis[4] = {0.0f, 0.0f, 1.0f, 0.0f};
-f32 gNegZAxis[4] = {0.0f, 0.0f, -1.0f, 0.0f};
-f32 gIdentityMatrix[16] = {
+/* .data: shared unit vectors and basis matrices; PS2/Xbox ML_FMATH names (values
+ * read from the PS2 ELF; dvector, rvector, hugevector and lrmat are not on GC) */
+f32 zerovector[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+f32 unitvector[4] = {1.0f, 1.0f, 1.0f, 0.0f};
+f32 uvector[4] = {0.0f, 1.0f, 0.0f, 0.0f};
+f32 lvector[4] = {-1.0f, 0.0f, 0.0f, 0.0f};
+f32 fvector[4] = {0.0f, 0.0f, 1.0f, 0.0f};
+f32 bvector[4] = {0.0f, 0.0f, -1.0f, 0.0f};
+f32 unitmat[16] = {
     1.0f, 0.0f, 0.0f, 0.0f,
     0.0f, 1.0f, 0.0f, 0.0f,
     0.0f, 0.0f, 1.0f, 0.0f,
     0.0f, 0.0f, 0.0f, 1.0f,
 };
-f32 gFlipYZMatrix[16] = {
+f32 downmat[16] = {
     1.0f, 0.0f, 0.0f, 0.0f,
     0.0f, -1.0f, 0.0f, 0.0f,
     0.0f, 0.0f, -1.0f, 0.0f,
@@ -101,14 +102,14 @@ f32 fqdist(f32 x, f32 y)
 
 /* 0x800BCCA8 */
 u32 RandInt(u32 n) {
-    sRandom = pbRand();
-    return sRandom % n;
+    latest_seed = pbRand();
+    return latest_seed % n;
 }
 
 /* 0x800BCCE8 */
 f32 Random(f32 scale) {
-    sRandom = pbRand();
-    return (sRandom & 0x7FFF) * scale / 32767.0;
+    latest_seed = pbRand();
+    return (latest_seed & 0x7FFF) * scale / 32767.0;
 }
 
 /* 0x800BCD48 */
@@ -440,7 +441,7 @@ void CreateDirMatrix(f32* matrix, f32* direction, f32* up)
               direction[1] * direction[1] +
               direction[2] * direction[2];
     if ((f64)length2 < 0.001) {
-        sceSamp0CopyMatrix34((f32 (*)[4]) matrix, (f32 (*)[4]) gIdentityMatrix);
+        sceSamp0CopyMatrix34((f32 (*)[4]) matrix, (f32 (*)[4]) unitmat);
         matrix[15] = 1.0f;
         return;
     }
@@ -916,7 +917,7 @@ void PitchMat3(f32* matrix, f32 angle)
 }
 
 /* Rotate rows 0 and 2 (x and z axes): yaw about the matrix's own y axis; leaves
- * sin and cos in sYawSin and sYawCos. */
+ * sin and cos in sint and cost. */
 void YawMat3(f32* matrix, f32 angle)
 {
     s32 i;
@@ -924,11 +925,11 @@ void YawMat3(f32* matrix, f32 angle)
 
     if (fabsfInline(angle) < 0.0001)
         return;
-    sYawSin = sinfyb(angle);
-    sYawCos = cosfyb(angle);
+    sint = sinfyb(angle);
+    cost = cosfyb(angle);
     for (i = 0; i < 3; i++) {
-        t = sYawCos * matrix[i] - (matrix + 8)[i] * sYawSin;
-        (matrix + 8)[i] = (matrix + 8)[i] * sYawCos + sYawSin * matrix[i];
+        t = cost * matrix[i] - (matrix + 8)[i] * sint;
+        (matrix + 8)[i] = (matrix + 8)[i] * cost + sint * matrix[i];
         matrix[i] = t;
     }
 }

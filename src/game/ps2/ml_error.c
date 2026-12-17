@@ -11,35 +11,38 @@ void pbFatalErrorf(); /* called with two arguments and with one; see pb_error.h 
 /*
  * game/ps2/ml_error.c: Xbox ML_ERROR.OBJ, .text 0x800BC2EC-0x800BC8D8 (8
  * functions). Midway error/log subsystem: bulletproof_printf (vsprintf,
- * printf, and append to the log file error_log_path through the sce* file
- * API), ErrorPrintf (adds a line to the error ring and prints it after
+ * printf, and append to the log file strLogfile through the sce* file
+ * API), Errorf (adds a line to the error ring and prints it after
  * "--> ERROR: "), FatalErrorf (adds the line, prints all errors, appends
  * " VERSION %s", calls pbFatalErrorf, prints a FATAL ERROR banner and stops
  * in pbErrorDie; both in pb_error.c), and
  * the on-screen error list (PrintErrors: MBSetFontColor/MBDrawText).
- * InitErrors, ClearErrors, ClearErrorsSub, PrintErrors and FatalErrorf are
- * Xbox ML_ERROR.OBJ names; bulletproof_printf, FatalError and ErrorPrintf
- * are not in that module.
+ * InitErrors, ClearErrors, ClearErrorsSub, PrintErrors, FatalErrorf,
+ * FatalErrorC (const char *, uint) and Errorf are PS2/Xbox ML_ERROR names, in
+ * the PS2 list's order (reversed here; LogErrorf, after Errorf, is not on GC).
+ * Data: PS2 ml_error.c globals strLogfile, fdLog, logSema, max_scrolling_errors
+ * (InitErrors' max_scroll_err), ErrorLine (its errline), DoPrintErrors (set when
+ * an error is added); bulletproof_printf is not a PS2/Xbox ML_ERROR function.
  */
 
 #include "__va_arg.h"
 
 
 /* .data */
-char error_log_path[0x100] = "";  /* log file path (empty: no log file) */
+char strLogfile[0x100] = "";  /* log file path (empty: no log file) */
 
 /* .bss */
 char errorlist[0x240];       /* error line ring (64-byte lines) */
 char empty_line[0x840];
 
 /* .sdata */
-s32 error_log_fd = -1;          /* log file descriptor, -1 if none */
+s32 fdLog = -1;          /* log file descriptor, -1 if none */
 
 /* .sbss 0x80344EF0..0x80344F08 (emitted in reverse definition order) */
-s32 error_row;
-s32 gDiag_F00;
-s32 error_max_lines;
-s32 error_sema;
+s32 ErrorLine;
+s32 DoPrintErrors;
+s32 max_scrolling_errors;
+s32 logSema;
 s32 errors_inited;
 u8 num_errors;
 u8 next_error;
@@ -57,8 +60,8 @@ void bulletproof_printf(const char* format, ...)
     va_list args;
 
     base = errorlist;
-    if (error_sema != 0) {
-        WaitSema(error_sema);
+    if (logSema != 0) {
+        WaitSema(logSema);
     }
 
     va_start(args, format);
@@ -66,22 +69,22 @@ void bulletproof_printf(const char* format, ...)
     base[0xA7F] = 0;
     printf(base + 0x280);
 
-    if (error_log_path[0] != 0) {
-        error_log_fd = sceOpen(error_log_path, 2);
+    if (strLogfile[0] != 0) {
+        fdLog = sceOpen(strLogfile, 2);
     }
-    if (error_log_fd >= 0) {
-        sceLseek(error_log_fd, 0, 2);
-        sceWrite(error_log_fd, base + 0x280, strlen(base + 0x280));
-        sceClose(error_log_fd);
+    if (fdLog >= 0) {
+        sceLseek(fdLog, 0, 2);
+        sceWrite(fdLog, base + 0x280, strlen(base + 0x280));
+        sceClose(fdLog);
     }
 
-    if (error_sema != 0) {
-        SignalSema(error_sema);
+    if (logSema != 0) {
+        SignalSema(logSema);
     }
 }
 
 /* 0x800BC418 */
-void InitErrors(s32 startLine, s32 count)
+void InitErrors(s32 errline, s32 max_scroll_err)
 {
     PBGLOBAL* globals;
     s32 i;
@@ -93,19 +96,19 @@ void InitErrors(s32 startLine, s32 count)
             empty_line[i] = ' ';
         }
         empty_line[63] = 0;
-        gDiag_F00 = 0;
+        DoPrintErrors = 0;
         ClearErrorsSub();
-        error_max_lines = 8;
+        max_scrolling_errors = 8;
         InitFileSystem();
     }
 
-    if (startLine >= 0) {
-        error_row = error_max_lines + startLine;
+    if (errline >= 0) {
+        ErrorLine = max_scrolling_errors + errline;
     } else {
-        error_row = globals->frame_p->height / 8 - 2;
+        ErrorLine = globals->frame_p->height / 8 - 2;
     }
-    if (count > 0) {
-        error_max_lines = count;
+    if (max_scroll_err > 0) {
+        max_scrolling_errors = max_scroll_err;
     }
 }
 
@@ -114,14 +117,14 @@ void ClearErrors(void)
 {
     s32 i;
 
-    gDiag_F00 = 0;
+    DoPrintErrors = 0;
     for (i = 0; i < 8; i++) {
         errorlist[i * 64] = 0;
     }
     first_error = 0;
     next_error = 0;
     num_errors = 0;
-    error_max_lines = 8;
+    max_scrolling_errors = 8;
 }
 
 /* 0x800BC52C */
@@ -138,7 +141,7 @@ void ClearErrorsSub(void)
 }
 
 /* 0x800BC568 */
-void FatalError(const char* text, s32 errorCode)
+void FatalErrorC(const char* text, s32 errorCode)
 {
     gErrorCode = errorCode;
     pbFatalErrorf(text, errorCode);
@@ -152,7 +155,7 @@ void FatalError(const char* text, s32 errorCode)
  * the body is a stand-in that emits that literal, not a recovered body. */
 static double __matherror(void* ptr, char* name, double arg1, double arg2, s32 type, double ret)
 {
-    FatalError("MATH ERROR", 0);
+    FatalErrorC("MATH ERROR", 0);
     return ret;
 }
 
@@ -167,7 +170,7 @@ void FatalErrorf(const char* format, ...)
     s32 next;
 
     index = next_error;
-    limit = error_max_lines;
+    limit = max_scrolling_errors;
     next = index + 1;
     next_error = next;
     if ((u8)next >= limit) {
@@ -194,7 +197,7 @@ void FatalErrorf(const char* format, ...)
 }
 
 /* 0x800BC6E0 */
-void ErrorPrintf(const char* format, ...)
+void Errorf(const char* format, ...)
 {
     char* error;
     u8 index;
@@ -203,7 +206,7 @@ void ErrorPrintf(const char* format, ...)
     va_list args;
 
     index = next_error;
-    limit = error_max_lines;
+    limit = max_scrolling_errors;
     next = index + 1;
     next_error = next;
     if ((u8)next >= limit) {
@@ -222,7 +225,7 @@ void ErrorPrintf(const char* format, ...)
     bulletproof_printf("\n--> ERROR: ");
     bulletproof_printf(error);
     bulletproof_printf("\n");
-    gDiag_F00 = 1;
+    DoPrintErrors = 1;
 }
 
 /* 0x800BC7FC */
@@ -232,9 +235,9 @@ void PrintErrors(s32 print)
     s32 index;
     s32 row;
 
-    row = error_row - (num_errors - 1);
-    dbgTextFlagA = 1;
-    dbgTextFlagB = 1;
+    row = ErrorLine - (num_errors - 1);
+    XYPrintBlackBG = 1;
+    XYPrintPriority = 1;
     MBSetFontColor(0x00FF0000);
     if (print != 0) {
         bulletproof_printf("\n========== ERRORS ========== \n");
@@ -247,13 +250,13 @@ void PrintErrors(s32 print)
         }
         MBDrawText(2, row << 3, errorlist + index * 64);
         index++;
-        if (index >= error_max_lines) {
+        if (index >= max_scrolling_errors) {
             index = 0;
         }
         row++;
     }
-    dbgTextFlagA = 0;
-    dbgTextFlagB = 0;
+    XYPrintBlackBG = 0;
+    XYPrintPriority = 0;
 }
 
 /* Xbox ML_ERROR.OBJ breakpoint (PDB: void(), 0x23 bytes, no locals),

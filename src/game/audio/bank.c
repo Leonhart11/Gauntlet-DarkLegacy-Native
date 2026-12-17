@@ -9,8 +9,8 @@
  * pool_garbage_collect move callback), samplePlayOnVoice, voiceSetVolPan,
  * voiceInUse, SetChannelVolume (linear level -> hundredths of a dB, called with
  * left/right levels by adstream.c; Xbox order puts it next to voiceInUse after
- * the three header parsers, which is this file's tail reversed). dcsChannelPlay,
- * dcsSetStreamFlag and the dcsAram* functions have no Xbox counterpart. */
+ * the three header parsers, which is this file's tail reversed). skew_correct,
+ * FileBufAsync and the dcsAram* functions have no Xbox counterpart. */
 #include "types.h"
 #include "game/audio/bank.h"
 #include "dolphin/ax.h"
@@ -150,14 +150,14 @@ s32 readCalls(FileBuf*, BankHeader*);
 s32 BankReadHeader(FileBuf*, BankHeader*);
 s32 BankParseHeader(BankHeader*, s32*, s32*);
 s32 VagParseHeader(FileBuf*, VagHeader*, DcsSample*);
-void dcsSetStreamFlag(void*, s32);
+void FileBufAsync(void*, s32);
 void dcsSampleCallback(void);
 void dcsAramCallback(void);
 
 #define SWAP32(x) (((x) << 24) | (((x) << 8) & 0xFF0000) | ((x) >> 24) | (((x) >> 8) & 0xFF00))
 
 /* 0x800D1E04 */
-void dcsChannelPlay(u32 input) {
+void skew_correct(u32 input) {
     if (input != dcsCodeLastInput) {
         dcsCodeLastInput = input;
         dcsCodeRepeat = 0;
@@ -548,7 +548,7 @@ s32 BankLoad(FILEBUF_OPEN* file) {
 
     h = FileBufStart(file);
     if (h != NULL && FileBufReopen(h) != 0) {
-        dcsSetStreamFlag(h, 0);
+        FileBufAsync(h, 0);
         err = BankReadHeader(h, &header);
         if (err == 0) {
             err = readCalls(h, &header);
@@ -1389,11 +1389,11 @@ s32 VagParseHeader(FileBuf* file, VagHeader* hdr, DcsSample* info) {
 }
 
 /* 0x800D42E4 */
-void dcsSetStreamFlag(void* file, s32 on) {
+void FileBufAsync(void* file, s32 async) {
     s32 flag;
 
     if (file != NULL) {
-        if (on != 0) {
+        if (async != 0) {
             flag = 0;
         } else {
             flag = 1;

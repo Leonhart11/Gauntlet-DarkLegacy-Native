@@ -225,7 +225,7 @@ void InitItems(void) {
 }
 
 void ResetItems(void) {
-    sItemsRootNode = MBNewNode(gSceneRoot, gIdentityMatrix, 1);
+    sItemsRootNode = MBNewNode(MBObjectParentNode, unitmat, 1);
     MBTreeSetFlags(sItemsRootNode, 4, 0);
     sItems = 0;
     sNumItems = 0;
@@ -429,7 +429,7 @@ LookoutParam* (FindLookoutParam)(s32 param) {
         }
         p++;
     }
-    ErrorPrintf("CAN'T FIND LOOKPUT PARAM:%d", param);
+    Errorf("CAN'T FIND LOOKPUT PARAM:%d", param);
     return NULL;
 }
 
@@ -580,7 +580,7 @@ void LinkTriggerToCam(s32 cam, s32 id) {
     for (i = 0; i < sNumItems; i++, p++) {
         if (p->active != -1 && p->info->type == 5 && p->data.trigger.id == id) {
             if (p->data.trigger.camid >= 0) {
-                ErrorPrintf("Two cameras link to trigger %d: %d and %d", i, p->data.trigger.camid, cam);
+                Errorf("Two cameras link to trigger %d: %d and %d", i, p->data.trigger.camid, cam);
             }
             p->data.trigger.camid = cam;
         }
@@ -699,7 +699,7 @@ static inline Transmitter *AddTransmitter(locator *loc) {
     Transmitter *cam;
 
     if (++sNumTriggerCameras > 0x100) {
-        FatalError("> MAX TRANSMITTERS", 0x800000);
+        FatalErrorC("> MAX TRANSMITTERS", 0x800000);
     }
     cam = &sTriggerCameras[sNumTriggerCameras - 1];
     cam->pos[0] = loc->pos[0];
@@ -795,7 +795,7 @@ void AddLocatorInstList(void) {
             MILESTONE *ms;
 
             if (++sNumMilestones > 0x80) {
-                FatalError("> MAX MILESTONES", 0x800000);
+                FatalErrorC("> MAX MILESTONES", 0x800000);
             }
             ms = &sMilestones[sNumMilestones - 1];
             ms->objgrp.node = add_arrow(0, 0, 1, loc->pyr, loc->pos, ms);
@@ -835,7 +835,7 @@ void AddLocatorInstList(void) {
         case 8:
         case 10:
             if (sNumLookoutParams >= 20) {
-                ErrorPrintf("> %d LOOKOUTS", 20);
+                Errorf("> %d LOOKOUTS", 20);
             } else {
                 LookoutParam *lp;
 
@@ -854,7 +854,7 @@ void AddLocatorInstList(void) {
             }
             break;
         default:
-            ErrorPrintf("Bad Locator (%d)", loc->type);
+            Errorf("Bad Locator (%d)", loc->type);
             break;
         }
     }
@@ -931,7 +931,7 @@ s32 (AddItemWobj)(WorldObj* obj, s16 type, s32 x, s32 y, s32 z) {
     s32 t = type & 0xFF;
 
     if (obj->nodeptr == NULL) {
-        ErrorPrintf("TARGET WOBJ %s HAS NO NODE", obj);
+        Errorf("TARGET WOBJ %s HAS NO NODE", obj);
         return -1;
     }
     for (i = 0; i < sNumItemWobjs; i++) {
@@ -942,7 +942,7 @@ s32 (AddItemWobj)(WorldObj* obj, s16 type, s32 x, s32 y, s32 z) {
                     obj->triggertype &= ~0xFF;
                     obj->triggertype |= 0x1B;
                 } else {
-                    ErrorPrintf("ITEM WOBJ %s TRIGGER TYPES DIFFER: 0x%x != 0x%x", obj, cur, t);
+                    Errorf("ITEM WOBJ %s TRIGGER TYPES DIFFER: 0x%x != 0x%x", obj, cur, t);
                 }
             }
             if (item_wobj_starty[i] == 0.0) {
@@ -959,7 +959,7 @@ s32 (AddItemWobj)(WorldObj* obj, s16 type, s32 x, s32 y, s32 z) {
         }
     }
     if (++sNumItemWobjs >= 150) {
-        FatalError("TOO MANY ITEM WOBJS", 0x800000);
+        FatalErrorC("TOO MANY ITEM WOBJS", 0x800000);
     }
     sItemWobjTargets[i] = obj;
     item_wobj_inity[i] = obj->nodeptr->mat[3][1];
@@ -1004,7 +1004,7 @@ s32 (ItemVisible)(Item *item) {
 
 static inline void InitSnd(Item *obj, s32 mode) {
     if (obj->objgrp.node == NULL) {
-        obj->objgrp.node = MBNewNode(sItemsRootNode, gIdentityMatrix, mode);
+        obj->objgrp.node = MBNewNode(sItemsRootNode, unitmat, mode);
     } else {
         obj->objgrp.node->type = 1;
     }
@@ -1058,10 +1058,10 @@ void (SetItemGeo)(Item *obj, void *model, char *name, u32 flags) {
         s32 handle = result;
 
         if (result < 0) {
-            ErrorPrintf("SetItem: %s failed", name);
+            Errorf("SetItem: %s failed", name);
             InitSnd(obj, 1);
         } else if (obj->objgrp.node == NULL) {
-            obj->objgrp.node = MBNewObject(handle, gIdentityMatrix, 0, 0);
+            obj->objgrp.node = MBNewObject(handle, unitmat, 0, 0);
             MBTreeSetFlags(obj->objgrp.node, allFlags, 0);
         } else {
             MBSetObject(obj->objgrp.node, handle);
@@ -1157,7 +1157,7 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
             }
             break;
         case 12:
-            ErrorPrintf("Obelisk at %.2f %.2f %.2f", matrix[12], matrix[13], matrix[14]);
+            Errorf("Obelisk at %.2f %.2f %.2f", matrix[12], matrix[13], matrix[14]);
             item->active = -1;
             return;
         case 15:
@@ -1341,13 +1341,13 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
             wobj_index = *(s16*)&params[0];
             if (wobj_index >= 0) {
                 if (wobj_index >= gWorldInfo.nwobjs) {
-                    ErrorPrintf("Item has wobjidx > max: %d",
+                    Errorf("Item has wobjidx > max: %d",
                                 gWorldInfo.nwobjs, wobj_index);
                 } else {
                     u8* w = (u8*)gWorldInfo.wobjs + wobj_index * 0x3C;
                     wobj = w;
                     if (((WorldObj*)w)->nodeptr == NULL) {
-                        ErrorPrintf("ITEM TARGET WOBJ %s: OBJECT NOT FOUND", wobj);
+                        Errorf("ITEM TARGET WOBJ %s: OBJECT NOT FOUND", wobj);
                         wobj = NULL;
                     }
                 }
@@ -1472,7 +1472,7 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
             s8 n = DATA_S8(6);
             if (n < 1) {
                 char* fmt = "Generator at %.1f %.1f %.1f has strength %d";
-                ErrorPrintf(fmt, n,
+                Errorf(fmt, n,
                             matrix[12], matrix[13], matrix[14]);
                 DATA_S8(6) = 1;
             }
@@ -1672,7 +1672,7 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
         SetItemGeo(item, atree_header, name, flags);
     } else if (item->objgrp.node == NULL) {
         item->objgrp.node =
-            MBNewNode(sItemsRootNode, gIdentityMatrix, 1);
+            MBNewNode(sItemsRootNode, unitmat, 1);
     } else {
         *((u8*)item->objgrp.node + 0x52) = 1;
     }
@@ -1747,7 +1747,7 @@ void MatchTransporters(void) {
                 }
             }
             if (j >= sNumItems) {
-                ErrorPrintf("Transporter id %d: no dest %d", p->data.trans.id, p->data.trans.destid);
+                Errorf("Transporter id %d: no dest %d", p->data.trans.id, p->data.trans.destid);
             }
         }
     }
@@ -1782,9 +1782,9 @@ void LinkTriggers(void) {
             }
             if (n > 0) {
                 if (p->data.trigger.flags & 0x40) {
-                    ErrorPrintf("%d special triggers with id = %d", n + 1, p->data.trigger.id);
+                    Errorf("%d special triggers with id = %d", n + 1, p->data.trigger.id);
                 } else {
-                    ErrorPrintf("%d triggers with id = %d", n + 1, p->data.trigger.id);
+                    Errorf("%d triggers with id = %d", n + 1, p->data.trigger.id);
                 }
             }
         }
@@ -1798,7 +1798,7 @@ void LinkTriggers(void) {
                     found = 0;
                     for (r = q; r != NULL; r = r->data.trigger.next) {
                         if (r->data.trigger.next == p) {
-                            ErrorPrintf("Linked Triggers loop, id=%d->id=%d", p->data.trigger.nextid, q->data.trigger.nextid);
+                            Errorf("Linked Triggers loop, id=%d->id=%d", p->data.trigger.nextid, q->data.trigger.nextid);
                             found = 1;
                             break;
                         }
@@ -1811,7 +1811,7 @@ void LinkTriggers(void) {
                 }
             }
             if (j >= sNumItems) {
-                ErrorPrintf("Trigger id %d: no next %d", p->data.trigger.id, p->data.trigger.nextid);
+                Errorf("Trigger id %d: no next %d", p->data.trigger.id, p->data.trigger.nextid);
             }
         }
     }
@@ -1828,7 +1828,7 @@ Item* (NewItemPtr)(void) {
         }
     }
     if (i >= gMaxItems) {
-        FatalError("> MAX ITEMS", 0x800000);
+        FatalErrorC("> MAX ITEMS", 0x800000);
     }
     if (i == sNumItems) {
         sNumItems++;
@@ -1861,7 +1861,7 @@ void (AddItemSub)(Item *obj) {
         obj->objgrp.worldmat[3][1] = 0.1 + FloorPos(pos, 0, pos[1], 1.0f);
         hitp = &gFloorCollisionResult.obj;
         if (*hitp == NULL && (AuxLevels & 0x10)) {
-            ErrorPrintf("Bad Item floor pos: '%s'  POS: %.0f %.0f %.0f", obj->info->item.desc, pos[0], pos[1], pos[2]);
+            Errorf("Bad Item floor pos: '%s'  POS: %.0f %.0f %.0f", obj->info->item.desc, pos[0], pos[1], pos[2]);
         }
         if (*hitp != NULL && (m = (*hitp)->nodeptr) != NULL && ((*hitp)->flags & 0x1000)) {
             MBNodeSetParent(obj->objgrp.node, m);
@@ -1900,9 +1900,9 @@ static inline Item *NewItem(iteminst *ents, s32 i) {
     obj = NewItemPtr();
     FetchItemInst(ents, i, &e);
     if (e->index < 0) {
-        FatalError("NewItem: bad index", 0x800000);
+        FatalErrorC("NewItem: bad index", 0x800000);
     }
-    CopyMat3(gIdentityMatrix, m[0]);
+    CopyMat3(unitmat, m[0]);
     /* angle loaded before the matrix address, as the original evaluates it */
     angle = e->pyr[0];
     WPitchMat3(m[0], angle);
@@ -2113,7 +2113,7 @@ Item* (AddItem)(void* info, void *mat) {
         SetItem(ret, 0, info, mat);
         AddItemSub(ret);
     } else {
-        SetItem(ret, 0, info, gIdentityMatrix);
+        SetItem(ret, 0, info, unitmat);
     }
     return (Item*)(ret);
 }
@@ -2142,7 +2142,7 @@ static inline Item *AddItemCopy(iteminfo *entry, f32 *mat) {
         SetItem(ret, 0, entry, mat);
         AddItemSub(ret);
     } else {
-        SetItem(ret, 0, entry, gIdentityMatrix);
+        SetItem(ret, 0, entry, unitmat);
     }
     return ret;
 }
@@ -2154,7 +2154,7 @@ Item* (PlaceItem)(s32 type, s32 id, char *name, void *mat) {
 
     i = FindInfoIndexCopy(type, id, name);
     if (i < 0) {
-        ErrorPrintf("Unable to AddItem '%s'", name);
+        Errorf("Unable to AddItem '%s'", name);
         return NULL;
     }
     ret = AddItemCopy(&gWorldInfo.iteminfo[i], mat);
@@ -3016,7 +3016,7 @@ void ProcessItems(void) {
                         if (FindLookoutParam(0) != NULL) {
                             f32 h = 1.75 + (gGameTime - CrystalActiveTime);
 
-                            if (fqdist(o->objgrp.worldmat[3][0] - gZeroVector[0], o->objgrp.worldmat[3][2] - gZeroVector[2]) > 15.0 * h) {
+                            if (fqdist(o->objgrp.worldmat[3][0] - zerovector[0], o->objgrp.worldmat[3][2] - zerovector[2]) > 15.0 * h) {
                                 break;
                             }
                         }
@@ -3828,9 +3828,9 @@ void (ProcessEnemyItem)(Item *item, Vec3f *pos, Vec3f *dir) {
     } else if (idx > -0x63) {
         if (sub->strength >= 4 || gGameOptions.gen_active > 1) {
             if (idx == -5) {
-                ErrorPrintf("Bad EnemyInfo: type %s subtype %d not loaded", enemy_names[type], sub->strength);
+                Errorf("Bad EnemyInfo: type %s subtype %d not loaded", enemy_names[type], sub->strength);
             } else {
-                ErrorPrintf("EnemyInfo didn't generate %s(ai=%d, reason=%s)", enemy_names[type], sub->ai, reason_tab[-(idx + 1)]);
+                Errorf("EnemyInfo didn't generate %s(ai=%d, reason=%s)", enemy_names[type], sub->ai, reason_tab[-(idx + 1)]);
             }
         }
     }
@@ -3884,7 +3884,7 @@ void ActivateSpecialTrigger(s32 id, s32 toEnd) {
                     }
                 }
             } else {
-                ErrorPrintf("Special trigger has no target");
+                Errorf("Special trigger has no target");
             }
         }
     }
@@ -3917,7 +3917,7 @@ f32 (ItemObjectCol)(Item *item, f32 *from, f32 *to, f32 *hitPos, f32 *hitNorm, f
 
     m = item->objgrp.node->mat[0];
     if (item->ctriidx < 0) {
-        FatalError("COL_OBJECT Item: idx < 0", 0x800000);
+        FatalErrorC("COL_OBJECT Item: idx < 0", 0x800000);
     }
     if (from[1] < to[1]) {
         lo = from[1] - radius;
@@ -6341,7 +6341,7 @@ void HideExits(void) {
             if ((res = FindWORLDOBJ(name)) != NULL) {
                 MBTreeSetFlags(res->nodeptr, 2, 0);
             } else {
-                ErrorPrintf("No Exit Obj: %s", name);
+                Errorf("No Exit Obj: %s", name);
             }
         }
     }

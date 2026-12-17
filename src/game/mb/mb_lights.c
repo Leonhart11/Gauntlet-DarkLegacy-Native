@@ -82,7 +82,7 @@ int MBAddLight(f32* dir, f32* color, f32 intensity)
     int idx;
 
     if (wg->attribute_p->lightCount >= 3) {
-        ErrorPrintf("Too many lights");
+        Errorf("Too many lights");
         return -1;
     }
     idx = wg->attribute_p->lightCount++;

@@ -274,11 +274,11 @@ void get_player_pos(s32 playerIdx, s32 mode) {
                 p->pos[1] = p->floor_base;
                 MBNodeSetParent(p->node, other->node->parent);
                 p->floor_wobj = other->floor_wobj;
-                ErrorPrintf("Can't find start near other player");
+                Errorf("Can't find start near other player");
             }
         } else {
             f32 r;
-            CopyMat4((f32*)gIdentityMatrix, mat);
+            CopyMat4((f32*)unitmat, mat);
             ang = gPlayerStartYaw;
             YawMat3(mat, ang);
             r = 0.5 + p->col_radius;
@@ -318,7 +318,7 @@ void get_player_pos(s32 playerIdx, s32 mode) {
         }
     } else {
         if (gGameMode == MG_ROUND_START) {
-            CopyMat4((f32*)gIdentityMatrix, mat);
+            CopyMat4((f32*)unitmat, mat);
             ang = gPlayerStartYaw;
             YawMat3(mat, ang);
             CopyMat3(mat, p->mat);
@@ -608,12 +608,12 @@ void PlayerMotion(Player* p) {
     anim = p->action;
     motion = (OBJGRP *)((u8*)p + 0x14);
     if (CheckMat4(p->mat) == 0) {
-        FatalError("Bad Player Matrix", 0x800000);
+        FatalErrorC("Bad Player Matrix", 0x800000);
         get_player_pos(index, 0);
     }
 
     p->hud_flags &= ~1;
-    camYaw = (f32)(atan2_inline(gMBCurWindow->worldcammat.mat[8], gMBCurWindow->worldcammat.mat[10]) + 3.141592654);
+    camYaw = (f32)(atan2_inline(MboxWinPtr->worldcammat.mat[8], MboxWinPtr->worldcammat.mat[10]) + 3.141592654);
     motionType = GetPlayerDMotion(p, camYaw);
     if (motionType == 15) {
         directionKind = 1;
@@ -757,7 +757,7 @@ void PlayerMotion(Player* p) {
         get_player_pos(index, 0);
     }
     if (PlayerMotion_FpClassify(motion->worldmat[2][1]) == 1) {
-        FatalError("Bad Player Matrix", 0x800000);
+        FatalErrorC("Bad Player Matrix", 0x800000);
         get_player_pos(index, 0);
     }
 
@@ -2052,7 +2052,7 @@ store_motion_state:
                     MBTreeSetAmbientAdd(Effects[effect].node, 0x1FF, 1);
                     if (particleTexture >= 0) {
                         void* psys = MBNewPsysDefault(
-                            (f32*)gIdentityMatrix,
+                            (f32*)unitmat,
                             Effects[effect].node, 0, 1);
                         if (psys != NULL) {
                             MBTreeSetFlags(psys, 0x880, 1);
@@ -2394,7 +2394,7 @@ store_motion_state:
         /* PlayerMotion+0x3CE4: act_bits 0x10000 (StartMagicPlayerFX, start_magic). */
         if ((p->act_bits & 0x10000) != 0) {
             s32 effect;
-            if ((effect = StartMagicPlayerFX(gZeroVector)) >= 0) {
+            if ((effect = StartMagicPlayerFX(zerovector)) >= 0) {
                 if (p->lhand != NULL) {
                     MBNodeSetParent(
                         Effects[effect].node,
@@ -3258,7 +3258,7 @@ f32 PlayerGetTarget(Player *self, f32 *pos, f32 *dir, f32 *out, int *hitp, Item 
         p = (u8 *)CritterLineCollide(pos, dir, cone, range, vec, &dist);
         if (p != NULL && dist < best) {
             if ((u32)((Critter *)p)->hdr == 0) {
-                FatalError("Ack!", 0x800000);
+                FatalErrorC("Ack!", 0x800000);
             }
             best = dist;
             out[0] = vec[0];

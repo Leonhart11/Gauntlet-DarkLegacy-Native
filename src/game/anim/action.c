@@ -1787,11 +1787,11 @@ void DoPlayerAction(Player* pl)
 
     if ((AuxLevels & 1) != 0 &&
         (AuxLevels & 8) != 0 && pl->index == 0) {
-        dbgTextPrintfCol(1, 0x1C,
+        xyprintf(1, 0x1C,
                          "ACTION:%s NEXT:%s D:%s INT:%d RPT:%d DIDT:%d",
                          action_names[cur], action_names[act],
                          action_names[next], mode, didt, adv);
-        dbgTextPrintfCol(1, 0x1D, "  SEQ:%s  frame:%.1f/%d      ",
+        xyprintf(1, 0x1D, "  SEQ:%s  frame:%.1f/%d      ",
                          atree->seqheader[atree->animseq].name,
                          atree->frame, (s32)atree->numframes);
     }

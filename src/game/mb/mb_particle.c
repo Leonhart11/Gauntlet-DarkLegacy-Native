@@ -1004,7 +1004,7 @@ void DrawPsysSub(f32 *pos, u32 color, s32 unused, s32 s, s32 t, f32 size) {
     u8 red;
     u8 green;
     PBGLOBAL *mgr = pbg;
-    f32 *cam = gMBCurWindow->worldcammat.mat;
+    f32 *cam = MboxWinPtr->worldcammat.mat;
     f32 p[4];
     f32 q[4];
     f32 a[4];
@@ -1682,7 +1682,7 @@ s32 MBTraversePsys(mbnode *node, s32 mtx) {
     g = &psi;
     if (p == NULL || g->disabled != 0) {
         if (p == NULL) {
-            ErrorPrintf("MBTraversePsys: PSYS node with psys=0");
+            Errorf("MBTraversePsys: PSYS node with psys=0");
             return 1;
         }
         if (g->disabled != p->id) {
@@ -2139,9 +2139,9 @@ static void setupNewPMode(Psys* p) {
     }
     if (buf == NULL) {
         if (p->worldname != NULL) {
-            ErrorPrintf("No mem for world psys %s", p->worldname);
+            Errorf("No mem for world psys %s", p->worldname);
         } else {
-            ErrorPrintf("No mem for psys id=%d", p->id);
+            Errorf("No mem for psys id=%d", p->id);
         }
         p->p_lst = NULL;
         return;
@@ -2173,7 +2173,7 @@ static void setupNewPMode(Psys* p) {
     ab = 16 - p->dir_bits - p->pos_bits;
     p->age_bits = ab;
     if (ab < 1) {
-        ErrorPrintf("PSYS requires too many bits (%d+%d+1=%d > %d)\n", p->pos_bits, p->dir_bits,
+        Errorf("PSYS requires too many bits (%d+%d+1=%d > %d)\n", p->pos_bits, p->dir_bits,
                     psysDirPosBits(p, p) + 1, 16);
         {
             Psys* q = (Psys*)((mbnode*)p->node)->data.psys;
@@ -2352,7 +2352,7 @@ static inline void MBPsysSetPParmCopy(PsysDataView *defs, mbnode *obj, s32 type,
     Psys *mat = obj->data.psys;
 
     if (mat->e_phase > 1) {
-        ErrorPrintf("Setting PSYS attribute after draw begins");
+        Errorf("Setting PSYS attribute after draw begins");
     } else {
         f32 scale = defs->psi.ranges[type].scale;
         f32 min = defs->psi.ranges[type].min;
@@ -2379,7 +2379,7 @@ void setWorldParms(mbnode *obj_, Psys *emit_, PsysDescrip *param_, f32 *dir) {
     if (param->version < 0x100 || (u8 *)&param->preset - (u8 *)param != 4 || (u8 *)&param->flags - (u8 *)param != 8 ||
         (u8 *)&param->flag_enables - (u8 *)param != 0xC || (u8 *)&param->enables - (u8 *)param != 0x10 ||
         (u8 *)&param->e_delay - (u8 *)param != 0xB8) {
-        ErrorPrintf("setWorldParms: WORLDPSYS type is bad");
+        Errorf("setWorldParms: WORLDPSYS type is bad");
         return;
     }
     if (param->enables & 1) {
@@ -2637,7 +2637,7 @@ mbnode *MBPsysFirework(s32 mtx, s32 parent, f32 f1, f32 f2, s32 maxParticles, s3
 #define PSYS_BYTE(c, shift) ((1.0f / 255.0f) * (u8)((c) >> (shift)))
 
 
-#define PSYS_ERRORS() ErrorPrintf("Setting PSYS attribute after draw begins")
+#define PSYS_ERRORS() Errorf("Setting PSYS attribute after draw begins")
 
 static inline void psysSetLifeS(Psys *s, f32 a, f32 b) {
     if (s->e_phase > 1) {
@@ -2894,7 +2894,7 @@ mbnode *MBNewPsysDefault(void *mtx, void *parent, s32 flags, s32 unused) {
     void *def;
 
     if (parent == NULL) {
-        def = (flags & 0x2000) ? gMBPreSceneRoot : gSceneRoot;
+        def = (flags & 0x2000) ? MBFirstParentNode : MBObjectParentNode;
         parent = def;
     }
     ret = createPsysNode(mtx, parent, 0);
@@ -3041,9 +3041,9 @@ void MBPsysSetPTex(mbnode *node, u32 tex) {
 void MBPsysScalePParm(mbnode *node, s32 parm, f32 scale) {
     Psys *p = node->data.psys;
     if (p->e_phase > 1) {
-        ErrorPrintf("Setting PSYS attribute after draw begins");
+        Errorf("Setting PSYS attribute after draw begins");
     } else if (parm >= 5) {
-        ErrorPrintf("MBPsysSetPParm: parm %d too big");
+        Errorf("MBPsysSetPParm: parm %d too big");
     } else {
         p->p_parms[parm].v[0] *= scale;
         p->p_parms[parm].v[1] *= scale;
@@ -3058,11 +3058,11 @@ void MBPsysSetPParm(mbnode *node, int parm, float a, float b, float c, float d) 
     PsysDataView *tb = (PsysDataView *)preset_list;
     float s, lo, hi, v;
     if (p->e_phase > 1) {
-        ErrorPrintf("Setting PSYS attribute after draw begins");
+        Errorf("Setting PSYS attribute after draw begins");
         return;
     }
     if (parm >= 5) {
-        ErrorPrintf("MBPsysSetPParm: parm %d too big");
+        Errorf("MBPsysSetPParm: parm %d too big");
         return;
     }
     s = tb->psi.ranges[parm].scale;
@@ -3086,7 +3086,7 @@ void MBPsysSetPParm(mbnode *node, int parm, float a, float b, float c, float d) 
 void MBPsysSetEAngle(mbnode *node, f32 angle) {
     Psys *p = node->data.psys;
     if (p->e_phase > 1) {
-        ErrorPrintf("Setting PSYS attribute after draw begins");
+        Errorf("Setting PSYS attribute after draw begins");
     } else if (angle < 0.0f) {
         p->e_angle = -1.0f;
     } else if (angle < 1.0f) {
@@ -3118,7 +3118,7 @@ void setAngle(Psys *e, f32 angle) {
 void MBPsysSetPSpeed(mbnode *node, f32 speed) {
     Psys *p = node->data.psys;
     if (p->e_phase > 1) {
-        ErrorPrintf("Setting PSYS attribute after draw begins");
+        Errorf("Setting PSYS attribute after draw begins");
     } else {
         p->p_speed = (1.0 / 30.0) * speed;
     }
@@ -3127,7 +3127,7 @@ void MBPsysSetPSpeed(mbnode *node, f32 speed) {
 void MBPsysSetERate4(mbnode *node, f32 r, f32 g, f32 b, f32 a) {
     Psys *p = node->data.psys;
     if (p->e_phase > 1) {
-        ErrorPrintf("Setting PSYS attribute after draw begins");
+        Errorf("Setting PSYS attribute after draw begins");
     } else {
         f64 scale = (1.0 / 30.0);
         p->e_rate.v[0] = scale * r;
@@ -3141,7 +3141,7 @@ void MBPsysSetPTime(mbnode *node, f32 x, f32 y) {
     Psys *p = node->data.psys;
     f64 v;
     if (p->e_phase > 1) {
-        ErrorPrintf("Setting PSYS attribute after draw begins");
+        Errorf("Setting PSYS attribute after draw begins");
         return;
     }
     v = 30.0 * x;
@@ -3155,7 +3155,7 @@ void MBPsysSetETime(mbnode *node, f32 x, f32 y) {
     Psys *p = node->data.psys;
     f64 v;
     if (p->e_phase > 1) {
-        ErrorPrintf("Setting PSYS attribute after draw begins");
+        Errorf("Setting PSYS attribute after draw begins");
         return;
     }
     v = 30.0 * x;
@@ -3264,7 +3264,7 @@ void MBRemovePsys(u8 *obj) {
         obj = (u8 *)((mbnode *)obj)->child;
     }
     if (obj == NULL || (s32)((mbnode *)obj)->type != 0xE) {
-        ErrorPrintf("MBRemovePsys: Non psys node");
+        Errorf("MBRemovePsys: Non psys node");
         return;
     }
     p = ((mbnode *)obj)->data.psys;

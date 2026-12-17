@@ -37,9 +37,9 @@ void mbInitControlPads(void);
 gcontrolpadmanager gPadManager;
 
 extern "C" {
-s32 blitPool[0x1500];     /* 0x180 blits of 0x38 bytes */
-u8 tempBlitPool[0x700];   /* 0x20 blits of 0x38 bytes */
-u8 tempQuadPool[0x2400];  /* 0x100 quads of 0x24 bytes */
+s32 BlitInstanceList[0x1500];     /* 0x180 blits of 0x38 bytes */
+u8 TempBlitList[0x700];   /* 0x20 blits of 0x38 bytes */
+u8 TempQuadList[0x2400];  /* 0x100 quads of 0x24 bytes */
 
 /* .rodata */
 static const char str_TooManyTempBlits[] = "Too Many Temp Blits";
@@ -126,18 +126,18 @@ s32 blit_lastzflags = -1;
 f32 HILITE_FRAC;
 f32 HILITE_END;
 f32 HILITE_END_INV;
-mbnode *defaultBlitList;
-mbnode *gDiag_DE8;
-mbnode *gDiag_DEC;
-s32 blitCount;
-s32 tempBlitCount;
-s32 tempBlitsDrawn;
-s32 tempQuadCount;
-s32 tempQuadsDrawn;
-s32 tempBlitHold;
+mbnode *MBBlitDefaultNode;
+mbnode *MBBlitLastNode;
+mbnode *MBBlitFirstNode;
+s32 NumBlitInsts;
+s32 NumTempBlits;
+s32 DidTempBlits;
+s32 NumTempQuads;
+s32 DidTempQuads;
+s32 MBKeepTempBlits;
 
 static inline mbnode *MBNewBlitNode(void) {
-    mbnode *p = (mbnode *)MBNewNode(0, (const f32 *)gIdentityMatrix, 0xD);
+    mbnode *p = (mbnode *)MBNewNode(0, (const f32 *)unitmat, 0xD);
     if (p != NULL) {
         p->flags = 0;
         p->data.blit = 0;
@@ -491,11 +491,11 @@ MBBlit *MBNewTempBlit(s32 tex, s32 x, s32 y, s32 w, s32 h) {
     s32 *p;
     f32 f = 1.0f;
 
-    if (tempBlitCount >= 0x20) {
-        FatalError(str_TooManyTempBlits, 0x800000);
+    if (NumTempBlits >= 0x20) {
+        FatalErrorC(str_TooManyTempBlits, 0x800000);
     }
-    tempBlitCount++;
-    p = (s32 *)(tempBlitPool + (tempBlitCount - 1) * 0x38);
+    NumTempBlits++;
+    p = (s32 *)(TempBlitList + (NumTempBlits - 1) * 0x38);
     p[0] = 0;
     p[11] = 0;
     p[12] = 0;
@@ -513,11 +513,11 @@ MBBlit *MBNewTempBlit(s32 tex, s32 x, s32 y, s32 w, s32 h) {
 
 void *MBNewTempQuad(void) {
     s32 *p;
-    if (tempQuadCount >= 0x100) {
-        FatalError(str_TooManyQuads, 0x800000);
+    if (NumTempQuads >= 0x100) {
+        FatalErrorC(str_TooManyQuads, 0x800000);
     }
-    tempQuadCount++;
-    p = (s32 *)(tempQuadPool + (tempQuadCount - 1) * 0x24);
+    NumTempQuads++;
+    p = (s32 *)(TempQuadList + (NumTempQuads - 1) * 0x24);
     p[0] = 0;
     p[11] = 0;
     p[12] = 0;
@@ -526,7 +526,7 @@ void *MBNewTempQuad(void) {
     p[8] = 0x80808080;
     p[9] = 0x80808080;
     p[10] = 0x80808080;
-    return tempQuadPool + (tempQuadCount - 1) * 0x24;
+    return TempQuadList + (NumTempQuads - 1) * 0x24;
 }
 
 
@@ -542,46 +542,46 @@ MBBlit *MBOX_NewBlit(const char *name, s32 x, s32 y) {
 
 void *memset(void *, int, unsigned long);
 void MBInitBlits(s32 makeNodes) {
-    memset(blitPool, 0, 0x5400);
-    blitPool[1] = -1;
-    blitCount = 0;
+    memset(BlitInstanceList, 0, 0x5400);
+    BlitInstanceList[1] = -1;
+    NumBlitInsts = 0;
     if (makeNodes != 0) {
-        gDiag_DEC = MBNewBlitNode();
-        gDiag_DEC->flags |= 4;
-        defaultBlitList = MBNewBlitNode();
-        defaultBlitList->flags |= 4;
-        gDiag_DE8 = MBNewBlitNode();
-        gDiag_DE8->flags |= 4;
+        MBBlitFirstNode = MBNewBlitNode();
+        MBBlitFirstNode->flags |= 4;
+        MBBlitDefaultNode = MBNewBlitNode();
+        MBBlitDefaultNode->flags |= 4;
+        MBBlitLastNode = MBNewBlitNode();
+        MBBlitLastNode->flags |= 4;
     } else {
-        gDiag_DEC = NULL;
-        defaultBlitList = NULL;
-        gDiag_DE8 = NULL;
+        MBBlitFirstNode = NULL;
+        MBBlitDefaultNode = NULL;
+        MBBlitLastNode = NULL;
     }
-    tempQuadCount = 0;
-    tempQuadsDrawn = 0;
-    tempBlitCount = 0;
-    tempBlitsDrawn = 0;
-    tempBlitHold = 0;
+    NumTempQuads = 0;
+    DidTempQuads = 0;
+    NumTempBlits = 0;
+    DidTempBlits = 0;
+    MBKeepTempBlits = 0;
 }
 
 static inline s32 *AllocBlit(void) {
     s32 *p;
-    s32 n = blitCount;
+    s32 n = NumBlitInsts;
     s32 i;
 
     for (i = 0; i < n; i++) {
-        if (((MBBlit *)blitPool)[i].flags & 2) {
+        if (((MBBlit *)BlitInstanceList)[i].flags & 2) {
             break;
         }
     }
     if (i >= 0x17F) {
-        FatalError(str_TooManyBlits, 0x800000);
+        FatalErrorC(str_TooManyBlits, 0x800000);
         return NULL;
     }
     if (i >= n) {
-        blitCount++;
+        NumBlitInsts++;
     }
-    p = (s32 *)((u8 *)blitPool + i * 0x38);
+    p = (s32 *)((u8 *)BlitInstanceList + i * 0x38);
     p[0] = 0;
     p[11] = 0;
     p[12] = 0;
@@ -594,7 +594,7 @@ static inline s32 *AllocBlit(void) {
 }
 void MBBlitOrder(MBBlit *after, MBBlit *blit) {
     if (after->node != blit->node) {
-        ErrorPrintf(str_BlitOrderDiffNodes);
+        Errorf(str_BlitOrderDiffNodes);
         return;
     }
     if (blit->prev != NULL) {
@@ -622,7 +622,7 @@ MBBlit *MBCreateBlit(mbnode *node, s32 tex, s32 x, s32 y, s32 w, s32 h) {
     f32 f = 1.0f;
 
     if (node == NULL) {
-        node = (mbnode *)defaultBlitList;
+        node = (mbnode *)MBBlitDefaultNode;
     }
     p = AllocBlit();
     if (p == NULL) {
@@ -681,18 +681,18 @@ static inline void MBBlitUpdateWindowSub(MBBlit *o, f32 sx, f32 sy) {
 void MBBlitUpdateWindow(f32 sx, f32 sy) {
     s32 i;
 
-    for (i = 0; i < blitCount; i++) {
-        MBBlitUpdateWindowSub((MBBlit *)((u8 *)blitPool + i * 0x38), sx, sy);
+    for (i = 0; i < NumBlitInsts; i++) {
+        MBBlitUpdateWindowSub((MBBlit *)((u8 *)BlitInstanceList + i * 0x38), sx, sy);
     }
-    for (i = 0; i < tempBlitCount; i++) {
-        MBBlitUpdateWindowSub((MBBlit *)(tempBlitPool + i * 0x38), sx, sy);
+    for (i = 0; i < NumTempBlits; i++) {
+        MBBlitUpdateWindowSub((MBBlit *)(TempBlitList + i * 0x38), sx, sy);
     }
 }
 void MBResetBlits(void) {
-    if (tempBlitHold == 0) {
-        tempBlitCount = tempQuadCount = 0;
+    if (MBKeepTempBlits == 0) {
+        NumTempBlits = NumTempQuads = 0;
     }
-    tempBlitsDrawn = tempQuadsDrawn = 0;
+    DidTempBlits = DidTempQuads = 0;
 }
 
 float floorf(float x);
@@ -705,7 +705,7 @@ s32 MBDrawBlits(mbnode *list) {
     f32 q;
     s32 i;
 
-    if (list->data.blit == NULL && list != (mbnode *)gDiag_DE8) {
+    if (list->data.blit == NULL && list != (mbnode *)MBBlitLastNode) {
         return 0;
     }
     blit_lasttex = -1;
@@ -718,21 +718,21 @@ s32 MBDrawBlits(mbnode *list) {
     HILITE_FRAC = t / HILITE_FRAMES;
     for (node = list->data.blit; node != NULL; node = node->next) {
         if (!(node->flags & 1)) {
-            mbFrameCounters[10]++;
+            MboxCounts[10]++;
             DrawBlit((struct MBBlit *)node);
         }
     }
-    if (list == (mbnode *)gDiag_DE8) {
-        for (i = 0; i < tempQuadCount; i++) {
-            DrawBlitFlatQuad(tempQuadPool + i * 0x24);
+    if (list == (mbnode *)MBBlitLastNode) {
+        for (i = 0; i < NumTempQuads; i++) {
+            DrawBlitFlatQuad(TempQuadList + i * 0x24);
         }
-        tempQuadsDrawn = 1;
+        DidTempQuads = 1;
     }
-    if (list == (mbnode *)gDiag_DE8) {
-        for (i = 0; i < tempBlitCount; i++) {
-            DrawBlit((struct MBBlit *)(tempBlitPool + i * 0x38));
+    if (list == (mbnode *)MBBlitLastNode) {
+        for (i = 0; i < NumTempBlits; i++) {
+            DrawBlit((struct MBBlit *)(TempBlitList + i * 0x38));
         }
-        tempBlitsDrawn = 1;
+        DidTempBlits = 1;
     }
     blit_lasttex = -1;
     blit_lastflags = -1;
@@ -742,7 +742,7 @@ s32 MBDrawBlits(mbnode *list) {
     return 0;
 }
 
-void mbBlitSetPage(void) {
+void MBEndBlits(void) {
     blit_lasttex = -1;
     blit_lastflags = -1;
     blit_lastzflags = -1;
@@ -750,7 +750,7 @@ void mbBlitSetPage(void) {
     pbResetDORegs();
 }
 
-void mbBlitGetPage(void) {
+void MBStartBlits(void) {
     blit_lasttex = -1;
     blit_lastflags = -1;
     blit_lastzflags = -1;
@@ -1260,7 +1260,7 @@ void pbBlitSetTexture(u32 tex) {
             if (pbLoadTex(tex) == 0) {
                 pbPageEnd(0);
                 if (pbLoadTex(tex) == 0) {
-                    FatalError(str_DrawBlitNoTex, 0x800000);
+                    FatalErrorC(str_DrawBlitNoTex, 0x800000);
                 }
             }
             pbTexLoaded(hi, lo, -1);

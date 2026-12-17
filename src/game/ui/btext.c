@@ -362,7 +362,7 @@ s32 DrawStringTextMLines(s32 x, s32 y, s32 spacing, s32 size, s32 color, s32 id,
         str = (char *)rv;
         if (rv == 0) {
             if (i == 0) {
-                ErrorPrintf("DrawStringTextMLines: Msg=%d idx=%d > max", id, j);
+                Errorf("DrawStringTextMLines: Msg=%d idx=%d > max", id, j);
             }
             break;
         }
@@ -430,7 +430,7 @@ s32 DrawStringTextMulti(s32 x, s32 y, s32 spacing, s32 size, s32 color, s32 id) 
         str = getStringP(base, texts, styles, id, i, pstyle);
         if (str == 0) {
             if (i == 0) {
-                ErrorPrintf("DrawStringTextMulti: Msg=%d idx=%d > max", id, i);
+                Errorf("DrawStringTextMulti: Msg=%d idx=%d > max", id, i);
             }
             break;
         }
@@ -535,7 +535,7 @@ MBTextMsg *DrawScrollText(s32 scroll, s32 x, s32 y, s32 spacing, s32 font, s32 c
     tmp = getData3(selectEntryA(base, scroll), msg, line, pval);
     data = tmp;
     if (tmp == NULL) {
-        ErrorPrintf("DrawScrollText: Msg=%d idx=%d > max", msg, line);
+        Errorf("DrawScrollText: Msg=%d idx=%d > max", msg, line);
         return 0;
     }
     if (font < 0 || (font < 10 && val >= 10)) {
@@ -573,7 +573,7 @@ MBTextMsg *DrawStringText(s32 x, s32 y, s32 font, s32 color, s32 msg, s32 line, 
 
     data = getTextC(&base->stringList, msg, line, pval);
     if (data == NULL) {
-        ErrorPrintf("DrawStringText: Msg=%d idx=%d > max", msg, line);
+        Errorf("DrawStringText: Msg=%d idx=%d > max", msg, line);
         return 0;
     }
     if (font < 0 || (font < 10 && val >= 10)) {
@@ -1063,7 +1063,7 @@ void FontInit(void) {
     for (j = 1; j < 13; j++) {
         LoadFonts(j, (s32)font_desc[j], font_space[j]);
     }
-    gFontsInited = 1;
+    XYPrintfUseMBFonts = 1;
 }
 
 void FontEndFrame(void) {

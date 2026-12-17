@@ -35,11 +35,11 @@ typedef struct MBTexDef {
     u16 Height;
 } MBTexDef;
 
-extern s32 mbox_num_models;
+extern s32 model_count;
 extern s32 bg_model;
-extern MBBgLoadInfo mbBgLoadInfo[21];
-extern char mbox_model_names[21][0x20];
-extern s32 mbox_locked_models[4];
+extern MBBgLoadInfo model_info[21];
+extern char model_name[21][0x20];
+extern s32 lock_model_count[4];
 extern s32 mb_model_unused[7];
 
 void BGLoadTextures(MBFileHandle *fh);

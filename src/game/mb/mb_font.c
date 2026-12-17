@@ -23,13 +23,13 @@ s32 message_lock_level = -1;
 f32 font_screen_scale = 2.0f;
 
 /* .sbss (emitted in reverse definition order) */
-f32 font_xspace;
-f32 font_yspace;
-f32 font_xscale;
-f32 font_yscale;
-u32 font_color;
-s32 font_flags;
-f32 font_z;
+f32 scaleX_sp;
+f32 scaleY_sp;
+f32 scaleX;
+f32 scaleY;
+u32 fontColor;
+s32 fontFlags;
+f32 fontZ;
 s32 button_x_tex;
 s32 button_tri_tex;
 s32 button_sq_tex;
@@ -38,7 +38,7 @@ s32 button_l_tex;
 s32 button_r_tex;
 s32 button_u_tex;
 s32 button_d_tex;
-s32 fonts_changed;
+s32 fonts_just_removed;
 s32 save_message_count;
 s32 message_count;
 s32 save_textbuf_count;
@@ -52,7 +52,7 @@ extern char* strcpy(char* d, const char* s);
 extern void* memset(void* p, s32 c, u32 n);
 extern void* memcpy(void* d, const void* s, u32 n);
 
-/* .bss, laid out in declaration order; mbfonts is also read by
+/* .bss, laid out in declaration order; fonts is also read by
  * message.c. */
 static s32 mbfont_space[35];
 static s32 lock_font_count[8];
@@ -60,7 +60,7 @@ static char textbuf[4096];
 static s32 lock_textbuf_count[8];
 static MBTextMsg messages[500];
 static s32 lock_message_count[8];
-MBFont* mbfonts[35];
+MBFont* fonts[35];
 
 s32 MBFontStringWidth(const char* str);
 
@@ -77,7 +77,7 @@ s32 MBFontHeight(s32 font) {
     if (font < 0) {
         font = current_font_index;
     }
-    return mbfonts[font]->height;
+    return fonts[font]->height;
 }
 
 s32 MBFontStringWidth(const char* str) {
@@ -90,14 +90,14 @@ s32 MBFontStringWidth(const char* str) {
     if (current_font_index < 0) {
         current_font_index = 0;
     }
-    font = mbfonts[current_font_index];
+    font = fonts[current_font_index];
     while (*p != 0) {
         c = *p;
         switch (c) {
         case '*':
             if (p[1] >= 'A' && p[1] <= 'Z') {
                 p++;
-                width = font_xscale * (f32)mbfonts[current_font_index]->height;
+                width = scaleX * (f32)fonts[current_font_index]->height;
             }
             break;
         default:
@@ -114,9 +114,9 @@ s32 MBFontStringWidth(const char* str) {
                 }
             }
             MBBlitGetSize((MBBlit *)&font->cells[c], &width, 0);
-            width = (f32)width * font_xscale;
+            width = (f32)width * scaleX;
             if (width == 0 && c == ' ') {
-                width = font_xscale * (f32)mbfont_space[current_font_index];
+                width = scaleX * (f32)mbfont_space[current_font_index];
             }
             break;
         }
@@ -139,7 +139,7 @@ void MBUnlockMessages(s32 level) {
 
 void MBLockMessages(s32 level) {
     if (level >= 8) {
-        FatalError("MBLockMessages > max", 0x800000);
+        FatalErrorC("MBLockMessages > max", 0x800000);
     }
     lock_textbuf_count[level] = textbuf_count;
     lock_message_count[level] = message_count;
@@ -195,14 +195,14 @@ void MBRenderText(void)
     MBTextMsg* msg;
     u32 ch;
 
-    if (fonts_changed) {
-        fonts_changed = 0;
+    if (fonts_just_removed) {
+        fonts_just_removed = 0;
         return;
     }
     wp = (f32 *)wg->blit_p;
     sx = (s32)(0.5 + font_screen_scale * wp[0]);
     sy = (s32)(0.5 + font_screen_scale * wp[1]);
-    mbBlitGetPage();
+    MBStartBlits();
     pRec = (u8*)&e.tex;
     sx2 = sx << 1;
     sy2 = sy << 1;
@@ -226,7 +226,7 @@ void MBRenderText(void)
             t = msg->font;
             y = msg->y;
             x = msg->x;
-            font = mbfonts[t];
+            font = fonts[t];
             baseY = y;
             clip[0] = msg->xspace;
             clip[1] = msg->yspace;
@@ -358,7 +358,7 @@ void MBRenderText(void)
             }
         }
     } while (--layer == 0);
-    mbBlitSetPage();
+    MBEndBlits();
 }
 
 s32 MBSetFont(s32 font) {
@@ -372,54 +372,54 @@ s32 MBSetFont(s32 font) {
 s32 MBSetFontColor(u32 color) {
     s32 prevColor;
 
-    prevColor = font_color;
-    font_color = prevColor & 0xFF000000;
-    font_color |= ((color >> 1U) & 0x7F7F7F) + 0x10101;
+    prevColor = fontColor;
+    fontColor = prevColor & 0xFF000000;
+    fontColor |= ((color >> 1U) & 0x7F7F7F) + 0x10101;
     return prevColor & 0xFFFFFF;
 }
 
 f32 MBSetFontZ(f32 z) {
     f32 prevZ;
 
-    prevZ = font_z;
-    font_z = z;
+    prevZ = fontZ;
+    fontZ = z;
     return prevZ;
 }
 
 s32 MBSetFontFlags(s32 flags) {
     s32 prevFlags;
 
-    prevFlags = font_flags;
-    font_flags = flags;
+    prevFlags = fontFlags;
+    fontFlags = flags;
     return prevFlags;
 }
 
 s32 MBSetFontAlpha(u32 alpha) {
-    u32 old = font_color;
+    u32 old = fontColor;
     alpha >>= 1;
-    font_color = old & 0xFFFFFF;
+    fontColor = old & 0xFFFFFF;
     old = 0x80 - (old >> 24);
-    font_color |= (0x80 - alpha) << 24;
+    fontColor |= (0x80 - alpha) << 24;
     return old << 1;
 }
 
 void MBSetFontScale(f32 xscale, f32 yscale) {
     if (xscale > 0.0f) {
-        font_xscale = xscale;
+        scaleX = xscale;
     }
     if (yscale > 0.0f) {
-        font_yscale = yscale;
+        scaleY = yscale;
     }
 }
 
 void MBSetFontScaleSpace(f32 xscale, f32 yscale) {
     if (xscale > 0.0f) {
-        font_xspace = xscale;
-        font_xscale = xscale;
+        scaleX_sp = xscale;
+        scaleX = xscale;
     }
     if (yscale > 0.0f) {
-        font_yspace = yscale;
-        font_yscale = yscale;
+        scaleY_sp = yscale;
+        scaleY = yscale;
     }
 }
 
@@ -446,13 +446,13 @@ MBTextMsg* MBDrawSysText(s32 x, s32 y, char* str) {
     e = &messages[message_count++];
     e->x = x;
     e->y = y;
-    e->z = font_z;
+    e->z = fontZ;
     e->font = 0;
     e->xspace = e->yspace = 1.0f;
     e->xscale = e->yscale = 1.0f;
     e->text = textbuf + textbuf_count;
-    e->color = font_color;
-    e->flags = font_flags;
+    e->color = fontColor;
+    e->flags = fontFlags;
     e->seq = -1;
     strcpy(e->text, str);
     textbuf_count += len;
@@ -464,12 +464,12 @@ MBTextMsg* MBDrawText(s32 x, s32 y, const char* str) {
     MBTextMsg* e;
 
     if (message_count >= 499) {
-        ErrorPrintf("TOO MANY DRAWTEXT MESSAGES: %d", message_count);
+        Errorf("TOO MANY DRAWTEXT MESSAGES: %d", message_count);
         return NULL;
     }
     len = strlen(str) + 1;
     if (textbuf_count + len >= 0xFFF) {
-        ErrorPrintf("TOO MANY DRAWTEXT CHARACTERS: %d", textbuf_count + len);
+        Errorf("TOO MANY DRAWTEXT CHARACTERS: %d", textbuf_count + len);
         return NULL;
     }
     if (x < 0) {
@@ -481,15 +481,15 @@ MBTextMsg* MBDrawText(s32 x, s32 y, const char* str) {
     e = &messages[message_count++];
     e->x = x;
     e->y = y;
-    e->z = font_z;
+    e->z = fontZ;
     e->font = current_font_index;
-    e->xspace = font_xspace;
-    e->yspace = font_yspace;
-    e->xscale = font_xscale;
-    e->yscale = font_yscale;
+    e->xspace = scaleX_sp;
+    e->yspace = scaleY_sp;
+    e->xscale = scaleX;
+    e->yscale = scaleY;
     e->text = textbuf + textbuf_count;
-    e->color = font_color;
-    e->flags = font_flags;
+    e->color = fontColor;
+    e->flags = fontFlags;
     e->seq = -1;
     strcpy(e->text, str);
     textbuf_count += len;
@@ -518,7 +518,7 @@ s32 MBNewFont(MBFontDef* desc, s32 key, s32 n, s32 perRow) {
     sv = su;
     base = MBCreateBlit(0, MBOX_FindTexture_Err(desc->texname, &tex, 1), 0, 0, -1, -1);
     if (base == NULL) {
-        FatalError("MBNewFont: MBNewBlit failed", 0x800000);
+        FatalErrorC("MBNewFont: MBNewBlit failed", 0x800000);
     }
     if (tex != NULL) {
         su = 1.0 / tex->Width;
@@ -561,10 +561,10 @@ s32 MBNewFont(MBFontDef* desc, s32 key, s32 n, s32 perRow) {
         current_font_index = font_count;
     }
     mbfont_space[font_count] = key;
-    mbfonts[font_count] = set;
+    fonts[font_count] = set;
     font_count++;
     if (font_count >= 0x23) {
-        FatalError("Too many fonts", 0x800000);
+        FatalErrorC("Too many fonts", 0x800000);
     }
     return font_count - 1;
 }
@@ -587,7 +587,7 @@ void MBFontUpdateWindow(f32 sx, f32 sy) {
     s32 i, j;
 
     for (i = 0; i < font_count; i++) {
-        MBFont* g = mbfonts[i];
+        MBFont* g = fonts[i];
         for (j = 0; j < g->count; j++) {
             MBBlitCellU* e = &((MBBlitCellU*)g->cells)[j];
             if (e->width != 0 && !(e->flags & 0x40)) {
@@ -610,17 +610,17 @@ void MBInitFonts(void) {
     for (i = 0; i < 8; i++) {
         lock_font_count[i] = 0;
     }
-    fonts_changed = 1;
+    fonts_just_removed = 1;
     message_count = 0;
     textbuf_count = 0;
     current_font_index = -1;
-    font_yspace = 1.0f;
-    font_xspace = 1.0f;
-    font_yscale = 1.0f;
-    font_xscale = 1.0f;
-    font_flags = 0;
-    font_z = 0.25f;
-    font_color = 0x80808080;
+    scaleY_sp = 1.0f;
+    scaleX_sp = 1.0f;
+    scaleY = 1.0f;
+    scaleX = 1.0f;
+    fontFlags = 0;
+    fontZ = 0.25f;
+    fontColor = 0x80808080;
 }
 
 void MBHideMarkedMessages(void) {
@@ -637,13 +637,13 @@ void MBResetFonts(void) {
     message_count = 0;
     textbuf_count = 0;
     current_font_index = -1;
-    font_yspace = 1.0f;
-    font_xspace = 1.0f;
-    font_yscale = 1.0f;
-    font_xscale = 1.0f;
-    font_flags = 0;
-    font_z = 0.25f;
-    font_color = 0x80808080;
+    scaleY_sp = 1.0f;
+    scaleX_sp = 1.0f;
+    scaleY = 1.0f;
+    scaleX = 1.0f;
+    fontFlags = 0;
+    fontZ = 0.25f;
+    fontColor = 0x80808080;
 }
 
 void MBLockFonts(s32 level) {
@@ -653,7 +653,7 @@ void MBLockFonts(s32 level) {
 void MBResetUnlockedFonts(s32 level) {
     if (font_count != lock_font_count[level]) {
         font_count = lock_font_count[level];
-        fonts_changed = 1;
+        fonts_just_removed = 1;
     }
     MBResetFonts();
     message_lock_level = -1;

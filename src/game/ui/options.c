@@ -1783,7 +1783,7 @@ void end_optmenu(s32 dir, s32 mode) {
     void *ret;
 
     if (options_level < 0 || options_stack[options_level] == NULL) {
-        FatalError("end_optmenu called with bad options_level", 0x800000);
+        FatalErrorC("end_optmenu called with bad options_level", 0x800000);
     }
     if (mode < 0) {
         for (i = 0; i < options_level; i++) {
@@ -1905,7 +1905,7 @@ void start_optmenu(OPTMENU *menu, s32 player) {
         }
     }
     if (options_level >= 4) {
-        FatalError("OPTONS_MAXLEVEL EXCEEDED MAX", 0x800000);
+        FatalErrorC("OPTONS_MAXLEVEL EXCEEDED MAX", 0x800000);
     }
     options_stack[options_level] = menu;
     optmenu_active = menu->state;

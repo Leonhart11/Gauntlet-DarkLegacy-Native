@@ -78,7 +78,7 @@ void GetObjWorldMat(OBJGRP* group, f32* collOffset, f32* attnOffset)
         UpdateObjColOffset(group, collOffset);
         UpdateObjAttnOffset(group, attnOffset);
     } else if (group != 0) {
-        CopyMat4(gIdentityMatrix, &group->worldmat[0][0]);
+        CopyMat4(unitmat, &group->worldmat[0][0]);
     }
 }
 

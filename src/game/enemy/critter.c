@@ -306,7 +306,7 @@ struct mbnode;
 /* MWCC intrinsic: compiles to an inline fabs (no call). */
 extern f64   __fabs(f64 x);
 /* ps2/ml_fmath.c; see the note at AllocFile. */
-extern f32   gIdentityMatrix[12];
+extern f32   unitmat[12];
 /* Xbox CRITTER.OBJ data (shadowdesc, crit_player_roar_damage_mul,
  * crit_player_damage_mul); GC .data 0x8011AEA0..0x8011AED4. */
 static char *shadowdesc[3] = { "SHADOW1L1", "SHADOW2L1", "SHADOW3L1" };
@@ -456,7 +456,7 @@ void CritterInitHeader(void *hdr, void *file);
 /* -- externs used by CritterDoDamage -- */
 extern f32   acosf(f32 x);
 /* ps2/ml_fmath.c; see the note at AllocFile. */
-extern f32   gZeroVector[];
+extern f32   zerovector[];
 
 
 #define CRITTER_SFX_TAG(s) \
@@ -623,7 +623,7 @@ static inline CritterSubnode *CritterNewAnimInst(void)
         }
     }
     if (i >= 1) {
-        ErrorPrintf("Too many Critter Anim Insts: %d", i);
+        Errorf("Too many Critter Anim Insts: %d", i);
         return NULL;
     }
     if (i == total) {
@@ -1069,8 +1069,8 @@ void CritterInitHeader(void *hdr, void *file)
                                               CritterWadTag("ADDA"),
                                               &header->naddanim);
         if (header->crittypes == NULL) {
-            /* lint-allow-next-line FM007: FatalError status code, passed to the API verbatim */
-            FatalError("Critter Header has no types", 0x800000);
+            /* lint-allow-next-line FM007: FatalErrorC status code, passed to the API verbatim */
+            FatalErrorC("Critter Header has no types", 0x800000);
         }
         header->initialized = 1;
     }
@@ -1287,7 +1287,7 @@ void CritterInitHeader(void *hdr, void *file)
     for (i = 0; i < header->naddanim; i++) {
         anim = &header->addanim[i];
         if ((typeIndex = anim->addtoidx) > header->ncrittypes) {
-            ErrorPrintf("CRITTER: AddAnim has addto idx %d > max %d",
+            Errorf("CRITTER: AddAnim has addto idx %d > max %d",
                         typeIndex, header->ncrittypes);
         } else {
             owner = &header->crittypes[typeIndex];
@@ -1367,7 +1367,7 @@ static inline void Def3FC_InitNodeAt(CritterPackedType *def, CritterFileHeader *
         if (n->anim[0] != 0) {
             n->seqidx = AtreeHeaderFindSeq(info, n->anim);
             if (n->seqidx < 0) {
-                ErrorPrintf("Critter %s: unable to find anim %s", def->desc->prefix, n->anim);
+                Errorf("Critter %s: unable to find anim %s", def->desc->prefix, n->anim);
                 n->seqidx = 0;
             }
         }
@@ -1480,13 +1480,13 @@ void CritterLoadFinish(CritterPackedType *type) {
             sprintf(buf, "%s%s", type->desc->prefix, type->suffix);
             type->atreehdr = AtreeMatch((atreelist *)type->desc->atreelist, buf, 0);
             if (type->atreehdr == NULL) {
-                ErrorPrintf("Critter can not find atree %s", buf);
+                Errorf("Critter can not find atree %s", buf);
             }
         } else {
             CritterPackedType *p = &type->header->crittypes[type->parenttype];
             type->atreehdr = p->atreehdr;
             if (p->atreehdr == NULL) {
-                FatalError("Child critter defined before parent", 0x800000);
+                FatalErrorC("Child critter defined before parent", 0x800000);
             }
         }
         for (n = type->addanim; n != NULL; n = n->next) {
@@ -1718,7 +1718,7 @@ void CritterAddAnimInsts(Critter *c, f32 *matrix)
                     AtreeInit(node->atreehdr, &record->atree, 0, 0x800);
                 MBNodeSetParent(record->atree.root->obj, record->root);
             } else {
-                ErrorPrintf("Bad critter anim inst: %s", node->desc);
+                Errorf("Bad critter anim inst: %s", node->desc);
             }
         }
         node = node->next;
@@ -2078,10 +2078,10 @@ void CritterInitGeo(Critter *c, f32 (*mat)[4], s32 subtype) {
     s32 hit;
     s32 id;
 
-    c->mbnode = (struct mbnode *)MBNewNode(EnemyRootNode, gIdentityMatrix, 1);
+    c->mbnode = (struct mbnode *)MBNewNode(EnemyRootNode, unitmat, 1);
     c->inityaw = yaw2(mat[2][0], mat[2][2]);
     c->curyaw = c->inityaw;
-    CopyMat3((f32 *)gIdentityMatrix, c->mtx[0]);
+    CopyMat3((f32 *)unitmat, c->mtx[0]);
     c->worldpos[0] = mat[3][0];
     c->worldpos[1] = mat[3][1];
     c->worldpos[2] = mat[3][2];
@@ -2095,7 +2095,7 @@ void CritterInitGeo(Critter *c, f32 (*mat)[4], s32 subtype) {
     if (def->flags & 1) {
         id = c->hdr->desc->model;
         c->shadow = (struct mbnode *)MBNewObject(
-            MBOX_ReallyFindObject(shadowdesc[subtype > 2 ? 1 : subtype], id, id, 1), gIdentityMatrix, 0, 0x880);
+            MBOX_ReallyFindObject(shadowdesc[subtype > 2 ? 1 : subtype], id, id, 1), unitmat, 0, 0x880);
         c->shadow->mat[3][0] = c->worldpos[0];
         c->shadow->mat[3][1] = c->worldpos[1];
         c->shadow->mat[3][2] = c->worldpos[2];
@@ -2165,7 +2165,7 @@ Critter *CritterEmptyInst(void)
         }
     }
     if (i >= 16) {
-        ErrorPrintf("Too many Critter Insts: %d", i, count);
+        Errorf("Too many Critter Insts: %d", i, count);
         return NULL;
     }
     if (i == count) {
@@ -2211,7 +2211,7 @@ Critter *CritterNewInst(s32 type, s32 subtype, f32 (*mat)[4]) {
 
     def = CritterETypes[type][subtype];
     if (def == NULL) {
-        ErrorPrintf("No Critter type %d subtype %d loaded", type, subtype);
+        Errorf("No Critter type %d subtype %d loaded", type, subtype);
         return NULL;
     }
     if (def->atreehdr == NULL) {
@@ -2293,7 +2293,7 @@ void CritterDoParticle(Critter *c, CritterSfxRecord *sfx, s32 node)
     }
     switch (kind) {
     case 0x02000000:
-        psys = MBNewPsysDefault(gIdentityMatrix, parent, 0, 1);
+        psys = MBNewPsysDefault(unitmat, parent, 0, 1);
         if (psys != NULL) {
             MBPsysSetPTime(psys, 0.2f, 0.2f);
             MBTreeSetFlags(psys, 0x880, 1);
@@ -2302,12 +2302,12 @@ void CritterDoParticle(Critter *c, CritterSfxRecord *sfx, s32 node)
         break;
     case 0x01000000:
     default:
-        psys = MBNewPsysDefault(gIdentityMatrix, parent, 0, 1);
+        psys = MBNewPsysDefault(unitmat, parent, 0, 1);
         MBPsysSetPTime(psys, 0.5f, 0.5f);
         break;
     }
     if (psys == NULL) {
-        ErrorPrintf("Critter unable to generate psys");
+        Errorf("Critter unable to generate psys");
     } else {
         ((mbnode *)psys)->mat[3][0] = sfx->offset[0];
         ((mbnode *)psys)->mat[3][1] = sfx->offset[1];
@@ -2357,7 +2357,7 @@ s32 CritterDoSfxSub(Critter *c, CritterSfxRecord *sfx, f32 *position,
                         sfx->maxlen);
     SfxSetOwner(result, c->id | 0x1000);
     if (useSceneRoot != 0) {
-        SfxSetParent(result, gMBPostSceneRoot);
+        SfxSetParent(result, MBPreSortParentNode);
     } else if ((flags & 0x40) != 0) {
         SfxSetMat(result, (u8 *)c->mbnode, NULL);
     } else if (parented) {
@@ -2519,7 +2519,7 @@ s32 CritterDoSfx(Critter *c, s32 sfx, f32 *position, s32 parented, s32 parentSfx
     }
     if ((entry->flags & 0x40000) != 0) {
         if (c->killfxidx >= 0) {
-            ErrorPrintf("Critter: > 1 killfx");
+            Errorf("Critter: > 1 killfx");
         } else {
             c->killfxidx = (s16)result;
         }
@@ -2804,7 +2804,7 @@ void CritterDoDamage(Critter *c, s32 action, s32 phase, s32 active)
     case 5:
         if (active) {
             for (i = 0; i < SafeRockNum; i++) {
-                node = CritterDoDamageFX((Critter *)c, action, 0, gZeroVector);
+                node = CritterDoDamageFX((Critter *)c, action, 0, zerovector);
                 if (node >= 0) {
                     MBNodeSetParent(SfxGetNode(node),
                                     ItemGetNode(SafeRockItemIdx[i]));
@@ -2817,7 +2817,7 @@ void CritterDoDamage(Critter *c, s32 action, s32 phase, s32 active)
             if (SafeRockNum != 0) {
                 SafeRockIdx = SafeRockNearestTarget(c->tgtpidx);
                 if (SafeRockIdx >= 0) {
-                    node = CritterDoDamageFX((Critter *)c, action, 0, gZeroVector);
+                    node = CritterDoDamageFX((Critter *)c, action, 0, zerovector);
                     if (node >= 0) {
                         MBNodeSetParent(
                             SfxGetNode(node),
@@ -2957,7 +2957,7 @@ s32 CritterFindMoveType(Critter *c, s32 type, s32 mode)
     }
 
     if (result < 0 && mode != 0) {
-        ErrorPrintf("Critter can not find move type: %d", type, mode);
+        Errorf("Critter can not find move type: %d", type, mode);
         result = CritterFindMoveType(c, MOVE_READY, 1);
     }
     return result;
@@ -3136,7 +3136,7 @@ void CritterAnimate(Critter *obj) {
         }
     }
     if (anim < 0) {
-        FatalError("Critter has seq < 0 (shouldn't happen)", 0x800000);
+        FatalErrorC("Critter has seq < 0 (shouldn't happen)", 0x800000);
     }
     if (cur != next && mode == 0 && gGameTime > (obj)->holdtime && AnimDone(&(obj)->atree.animinfo) != 0) {
         mode = 1;
@@ -3875,7 +3875,7 @@ void CritterRotate(Critter *c, CritterMove *move)
         }
         c->curyaw =
             c->curyaw + delta;
-        CopyMat3((f32 *)gIdentityMatrix, &c->mtx[0][0]);
+        CopyMat3((f32 *)unitmat, &c->mtx[0][0]);
         YawMat3(c->curyaw, &c->mtx[0][0]);
     }
 }

@@ -433,7 +433,7 @@ void init_titlescreen(void) {
     if (titlescreen_model < 0) {
         EndTower();
         new_attract_mode(0x8009, -1);
-        MBOX_NewObject("AAANULLOBJ", (char *)gIdentityMatrix, 0, 0);
+        MBOX_NewObject("AAANULLOBJ", (char *)unitmat, 0, 0);
         bulletproof_printf("Load titlescreen.\n");
         titlescreen_model = LoadModel("title", 0, 1, -1);
     } else {
@@ -499,7 +499,7 @@ void do_credits(void) {
         scrollState = scroll_credits();
         game_mode_timer += gFrameTicks;
     }
-    if (AudioSysUpdate(0x186A0) != 0) {
+    if (AudioStillLoading(0x186A0) != 0) {
         scrollState = -1;
     }
     if (exit_attract == 0 && gGameBusy == 0 && (AuxLevels & 4) == 0 && scrollState >= 0 && (game_mode_timer >= 0x1518 || scrollState != 0)) {
@@ -600,7 +600,7 @@ void init_credits(void) {
     preload_wave = -1;
     preload_model = -1;
     new_attract_mode(0x8000, -1);
-    MBOX_NewObject("AAANULLOBJ", (char *)gIdentityMatrix, 0, 0);
+    MBOX_NewObject("AAANULLOBJ", (char *)unitmat, 0, 0);
     LoadGauntWorldStart(-1);
     cred_model = LoadModel("credits", 0, 1, -1);
     FontInitSpecial("credits", 8);
@@ -674,7 +674,7 @@ s32 init_screen2d(s32 wave, s32 table) {
     preload_wave = -1;
     preload_model = -1;
     new_attract_mode(0x8004, -2);
-    MBOX_NewObject("AAANULLOBJ", (char *)gIdentityMatrix, 0, 0);
+    MBOX_NewObject("AAANULLOBJ", (char *)unitmat, 0, 0);
     if (table == 0) {
         screen2d_shown = 1;
         cur_screen2d_scrolltex = MBOX_NewBlit("Scroll_A", 0, 0);
@@ -694,7 +694,7 @@ s32 init_screen2d(s32 wave, s32 table) {
         sprintf(buf, "%s%02d", levels[cur_screen2d_idx].tex, i);
         screen2dblit[i] = MBOX_NewBlit(buf, screenblitxy[i].x, screenblitxy[i].y);
     }
-    if ((sAudioOverride = 1) && screen_list[table][cur_screen2d_idx].stream[0]) {
+    if ((attract_audio_flag = 1) && screen_list[table][cur_screen2d_idx].stream[0]) {
         AudioBuildStreamName(levels[cur_screen2d_idx].stream, screen_list[table][cur_screen2d_idx].stereo);
     }
     exit_attract = 0;
@@ -991,7 +991,7 @@ s32 init_attract_mode(s32 mode) {
         if (AuxLevels & 4) {
             AuxEdges |= 4;
         }
-        sAudioOverride = 0;
+        attract_audio_flag = 0;
         exit_attract = 0;
         break;
     case 0x8009:
@@ -1031,7 +1031,7 @@ void reset_attract_mode(void) {
     loading_model = -1;
     next_attract_idx = 0;
     attract_mode = 0;
-    sAudioOverride = 0;
+    attract_audio_flag = 0;
     loading_wave = -1;
     preload_wave = -1;
     preload_model = -1;

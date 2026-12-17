@@ -67,7 +67,7 @@
  *   CamReset               zero a camera; yaw pi, zoom pi/3
  *
  * .rodata: sZeroLook, then the "CAM Y:" debug HUD format (0x801137D0) and
- * CalcDist's FatalError text (0x80113808).
+ * CalcDist's FatalErrorC text (0x80113808).
  */
 
 
@@ -295,7 +295,7 @@ static inline f32 StdCamAvgDistDelta(NcCamera *cam) {
 }
 
 static inline void CalcLookdirUpdate(f32 yaw, Vec3 *dir, f32 pitch) {
-    YawVec3(gZAxis, (f32 *)dir, -yaw);
+    YawVec3(fvector, (f32 *)dir, -yaw);
     PitchVec3((f32 *)dir, (f32 *)dir, -pitch);
 }
 
@@ -319,7 +319,7 @@ static inline void StdCamApplyView(NcCamera *cam) {
         MBWindowProjection(0.31830988614222805 * (180.0 * cam->zoom), 1.0 / cam->aspect);
     }
     if (AuxLevels & 1) {
-        dbgTextPrintfCell(0xFFFF00, 1, 0x20, "CAM Y:%.0f P:%.0f D:%.2f(%.2f)  ATN:%.1f %.1f %.1f  ",
+        xyprintfc(0xFFFF00, 1, 0x20, "CAM Y:%.0f P:%.0f D:%.2f(%.2f)  ATN:%.1f %.1f %.1f  ",
                     0.31830988614222805 * (180.0 * cam->yaw),
                     0.31830988614222805 * (180.0 * cam->pitch),
                     cam->distance, cam->viewdist, cam->attention.x, cam->attention.y, cam->attention.z);
@@ -352,7 +352,7 @@ s32 StdCamUpdate(NcCamera *cam) {
     MBTreeSetAlpha(sTriggerCameras[Cur3DTransmitter].node, curTransAlpha, 0);
     curTransAlpha += 8;
     if (CamAvgPosArrow != NULL) {
-        CopyMat4(gIdentityMatrix, CamAvgPosArrow);
+        CopyMat4(unitmat, CamAvgPosArrow);
         ((f32 *)CamAvgPosArrow)[12] = v[0];
         ((f32 *)CamAvgPosArrow)[13] = v[1];
         ((f32 *)CamAvgPosArrow)[14] = v[2];
@@ -582,7 +582,7 @@ void StdCamAddAvgArrow(s32 show) {
     sp = sZeroLook;
     if (show != 0) {
         if (CamAvgPosArrow == NULL) {
-            CamAvgPosArrow = add_arrow(2, 1, 0, gZAxis, (f32 *)&sp, (f32 *)buf);
+            CamAvgPosArrow = add_arrow(2, 1, 0, fvector, (f32 *)&sp, (f32 *)buf);
             MBTreeSetAlpha(CamAvgPosArrow, 0, 0);
         }
         MBTreeClearFlags(CamAvgPosArrow, 2, 0);
@@ -667,7 +667,7 @@ f32 CalcDist(Vec3 *a, Vec3 *b, NcPlane *planes, f32 angle, f32 z) {
         }
     }
     if (gCurLevel == NULL || gCurLevel->camera == NULL) {
-        FatalError("level_data or level_data->camera NULL", 0x800000);
+        FatalErrorC("level_data or level_data->camera NULL", 0x800000);
     }
     c = gCurLevel->camera->minrad;
     if (best <= c - ZOOM_ADJUST && c < z) {
@@ -682,9 +682,9 @@ f32 CalcDist(Vec3 *a, Vec3 *b, NcPlane *planes, f32 angle, f32 z) {
     return best + MAX_ZOOM_ADJUST;
 }
 
-/* pos is the look direction, angle the camera yaw: v = gNegXAxis turned by
+/* pos is the look direction, angle the camera yaw: v = lvector turned by
  * -yaw (right), c = pos x v (up); scaled by tan(hviewang/2) and
- * tan(vviewang/2) of gMBCurWindow they give the 4 frustum edge directions,
+ * tan(vviewang/2) of MboxWinPtr they give the 4 frustum edge directions,
  * whose neighbouring cross products are the plane normals. */
 void CalcFrustrumNormals(Vec3 *pos, Vec3 *unused, NcPlane *out, f32 angle) {
     Vec3 v;
@@ -695,12 +695,12 @@ void CalcFrustrumNormals(Vec3 *pos, Vec3 *unused, NcPlane *out, f32 angle) {
     Vec3 e;
     f32 sx, sy;
 
-    YawVec3(gNegXAxis, (f32 *)&v, -angle);
+    YawVec3(lvector, (f32 *)&v, -angle);
     c.x = pos->y * v.z - pos->z * v.y;
     c.y = pos->z * v.x - pos->x * v.z;
     c.z = pos->x * v.y - pos->y * v.x;
-    sx = tan(gMBCurWindow->hviewang / 2.0);
-    sy = tan(gMBCurWindow->vviewang / 2.0);
+    sx = tan(MboxWinPtr->hviewang / 2.0);
+    sy = tan(MboxWinPtr->vviewang / 2.0);
     v.x *= sx;
     v.y *= sx;
     v.z *= sx;
@@ -776,7 +776,7 @@ static inline void TransGetYawPitchInit(Transmitter *src, f32 *yaw, f32 *pitch) 
 }
 
 static inline void CalcLookdirInit(f32 yaw, Vec3 *dir, f32 pitch) {
-    YawVec3(gZAxis, (f32 *)dir, -yaw);
+    YawVec3(fvector, (f32 *)dir, -yaw);
     PitchVec3((f32 *)dir, (f32 *)dir, -pitch);
 }
 
@@ -882,7 +882,7 @@ void CamInit(NcCamera *cam, Transmitter *src) {
         lim = -gCurLevel->camera->minpitch;
         pitch = pitch < lim ? pitch : lim;
     }
-    YawVec3(gZAxis, (f32 *)&cam->direction, -yaw);
+    YawVec3(fvector, (f32 *)&cam->direction, -yaw);
     PitchVec3(&cam->direction.x, &cam->direction.x, -pitch);
     cam->yaw = yaw;
     cam->pitch = pitch;
@@ -1150,10 +1150,10 @@ void DebugCamExtract(void) {
         CamReset(DebugCam);
         newcam_inited = 1;
     }
-    CopyMat3(gMBCurWindow->worldcammat.mat, (f32 *)DebugCam);
-    DebugCam->position.x = gMBCurWindow->worldcammat.pos[0];
-    DebugCam->position.y = gMBCurWindow->worldcammat.pos[1];
-    DebugCam->position.z = gMBCurWindow->worldcammat.pos[2];
+    CopyMat3(MboxWinPtr->worldcammat.mat, (f32 *)DebugCam);
+    DebugCam->position.x = MboxWinPtr->worldcammat.pos[0];
+    DebugCam->position.y = MboxWinPtr->worldcammat.pos[1];
+    DebugCam->position.z = MboxWinPtr->worldcammat.pos[2];
     DebugCam->direction.x = ((f32 *)DebugCam)[8];
     DebugCam->direction.y = ((f32 *)DebugCam)[9];
     DebugCam->direction.z = ((f32 *)DebugCam)[10];
@@ -1177,7 +1177,7 @@ s32 DebugCamUpdate(void) {
     curTransAlpha += 8;
     DebugCamControlInputs();
     pitch = (cam = DebugCam)->pitch;
-    YawVec3(gZAxis, (f32 *)&cam->direction, -cam->yaw);
+    YawVec3(fvector, (f32 *)&cam->direction, -cam->yaw);
     PitchVec3(&cam->direction.x, &cam->direction.x, -pitch);
     DoShake((f32 *)&cam->position, (f32 *)&cam->attention);
     cam->position.x = cam->direction.x * -cam->distance + cam->attention.x;
@@ -1197,7 +1197,7 @@ s32 DebugCamUpdate(void) {
         MBWindowProjection(0.31830988614222805 * (180.0 * cam->zoom), 1.0 / cam->aspect);
     }
     if (AuxLevels & 1) {
-        dbgTextPrintfCell(0xFFFF00, 1, 0x20, "CAM Y:%.0f P:%.0f D:%.2f(%.2f)  ATN:%.1f %.1f %.1f  ",
+        xyprintfc(0xFFFF00, 1, 0x20, "CAM Y:%.0f P:%.0f D:%.2f(%.2f)  ATN:%.1f %.1f %.1f  ",
                     0.31830988614222805 * (180.0 * cam->yaw),
                     0.31830988614222805 * (180.0 * cam->pitch),
                     cam->distance, cam->viewdist, cam->attention.x, cam->attention.y, cam->attention.z);
@@ -1252,23 +1252,23 @@ void CamLookInDir(f32 *dir, NcCamera *camera) {
     fwd->y = dir[1];
     fwd->z = dir[2];
     if (SlowNormalVector((f32 *)fwd) < 0.001) {
-        CopyMat3(gIdentityMatrix, (f32 *)camera);
+        CopyMat3(unitmat, (f32 *)camera);
         return;
     }
     if (fwd->x * fwd->x + fwd->z * fwd->z < 0.0001) {
         if (fwd->y > 0.0f) {
-            up->x = gZAxis[0];
-            up->y = gZAxis[1];
-            up->z = gZAxis[2];
+            up->x = fvector[0];
+            up->y = fvector[1];
+            up->z = fvector[2];
         } else {
-            up->x = gNegZAxis[0];
-            up->y = gNegZAxis[1];
-            up->z = gNegZAxis[2];
+            up->x = bvector[0];
+            up->y = bvector[1];
+            up->z = bvector[2];
         }
     } else {
-        up->x = gYAxis[0];
-        up->y = gYAxis[1];
-        up->z = gYAxis[2];
+        up->x = uvector[0];
+        up->y = uvector[1];
+        up->z = uvector[2];
     }
     right->x = up->y * fwd->z - up->z * fwd->y;
     right->y = up->z * fwd->x - up->x * fwd->z;

@@ -28,9 +28,9 @@ struct MBBlit;
 /* 24 engine profiling samples, indexed like Xbox enum timersFYB; separate from
  * the timers registered through TimersAddList. */
 extern TimerSample TimersFYB[24];
-extern s32 timers_enabled;
-extern TimerSample* extern_timers;
-extern TimerDesc* extern_timerdescs;
+extern s32 EnableTimers;
+extern TimerSample* extern_timersFYB;
+extern TimerDesc* extern_timerFYB_descs;
 extern u32 extern_num;
 extern struct MBBlit** extern_timerblits;
 

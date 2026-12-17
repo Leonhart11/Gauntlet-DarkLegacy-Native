@@ -64,13 +64,13 @@ typedef struct MBFontDef {
 
 extern s32 message_lock_level;
 extern f32 font_screen_scale;
-extern f32 font_xspace;
-extern f32 font_yspace;
-extern f32 font_xscale;
-extern f32 font_yscale;
-extern u32 font_color;
-extern s32 font_flags;
-extern f32 font_z;
+extern f32 scaleX_sp;
+extern f32 scaleY_sp;
+extern f32 scaleX;
+extern f32 scaleY;
+extern u32 fontColor;
+extern s32 fontFlags;
+extern f32 fontZ;
 extern s32 button_x_tex;
 extern s32 button_tri_tex;
 extern s32 button_sq_tex;
@@ -79,14 +79,14 @@ extern s32 button_l_tex;
 extern s32 button_r_tex;
 extern s32 button_u_tex;
 extern s32 button_d_tex;
-extern s32 fonts_changed;
+extern s32 fonts_just_removed;
 extern s32 save_message_count;
 extern s32 message_count;
 extern s32 save_textbuf_count;
 extern s32 textbuf_count;
 extern s32 current_font_index;
 extern s32 font_count;
-extern MBFont* mbfonts[35];
+extern MBFont* fonts[35];
 
 s32 MBFontStringWidth(const char* str);
 s32 MBFontMsgSetAlpha(MBTextMsg* msg, u32 alpha);

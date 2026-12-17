@@ -284,7 +284,7 @@ void main(void) {
         }
         sBootPhase = 5;
         AudioQueUpdate();
-        AudioSysSync(1);
+        AudioPoll(1);
         if (sDiagPending != 0) {
             sBootPhase = 6;
             if (MainMenu() != 0) {
@@ -309,7 +309,7 @@ void main(void) {
             sBootPhase = 9;
             if (TriggerCamUpdate() == 0) {
                 if (gGameMode == 0x8009 || gGameMode == 0x400B || gGameMode == 0x4012) {
-                    MBCameraUpdate(gZeroVector, gIdentityMatrix);
+                    MBCameraUpdate(zerovector, unitmat);
                 } else if (gGameMode == 0x4013 || gGameMode == 0x400D || gGameMode == 0x4017) {
                     if (BossCameraUpdate() == 0) {
                         do_camera();
@@ -347,7 +347,7 @@ void main(void) {
         if (doprint != 0) {
             TimerPrint();
         }
-        timers_enabled = gGameBusy ? 0 : 1;
+        EnableTimers = gGameBusy ? 0 : 1;
         DoFingerLoModes();
         MBEndFrame();
         serve_io();
@@ -405,14 +405,14 @@ void game_init_once(s32 *bootArg) {
     sprintf(buf, "Free memory %d K,  %d MB ", mlmMemLimit / 1024, mlmMemLimit / 1048576);
     bulletproof_printf(buf);
     InitErrors(2, -1);
-    dbgTextInit();
+    text_init();
     MBInit();
     bulletproof_printf("LoadModel");
     LoadModel("static", &sBootModelHandle, 1, -1);
     FontEndFrame();
     FontInitDefault();
     bulletproof_printf("Loading audio...\n");
-    AudioLoadRom();
+    LoadAudioData();
     bulletproof_printf("Initializing controls...\n");
     InitControls();
     MBWindowZoom(1.0471976f);

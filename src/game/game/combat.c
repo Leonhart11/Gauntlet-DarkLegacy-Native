@@ -624,7 +624,7 @@ s32 EnemyStartMissile(Enemy *obj, f32 *target, f32 *pos, s32 kind) {
     f32 scale;
 
     if (handle == NULL) {
-        ErrorPrintf("ENEMY %d HAS NO MISSILE TYPE %d", obj->type, kind);
+        Errorf("ENEMY %d HAS NO MISSILE TYPE %d", obj->type, kind);
         return 0;
     }
     speed = def->speed * gCurLevel->ene_mspeed;
@@ -940,7 +940,7 @@ s32 StartMissile(s32 player, f32 *pos, f32 *dir, u32 flags, MissileInfo *def, vo
     v[1] = dir[1] * scale;
     v[2] = dir[2] * scale;
     if (v[0] * v[0] + v[1] * v[1] + v[2] * v[2] < 0.001) {
-        FatalError("ERROR: ZERO LENGTH MISSILE VEL", 0x800000);
+        FatalErrorC("ERROR: ZERO LENGTH MISSILE VEL", 0x800000);
     }
     if (player > 0) {
         if (GamePrefs.multiplayer == 1) {
@@ -1060,7 +1060,7 @@ void InitPlayerMissiles(void* player)
         PlayerMissileTreeInfo[idx].throwHeader = AtreeMatch((atreelist *)powerupWad, buf, 0);
     }
     if (PlayerMissileTreeInfo[idx].throwHeader == 0) {
-        ErrorPrintf("Player Missile not found: %s", buf);
+        Errorf("Player Missile not found: %s", buf);
         missing = 1;
     }
     PlayerMissileTreeInfo[idx].throwFlags = ((MissileDescription*)(data + 0x30))[charType].flags;
@@ -1103,7 +1103,7 @@ void InitPlayerMissiles(void* player)
     FamiliarSpit[idx] = AtreeMatch((atreelist *)weaponWad, "FAMILIAR_SPIT", 1);
     FamiliarSpit[4] = AtreeMatch((atreelist *)sWeaponsBuf, "PHOENIX_FBALL", 1);
     if (missing) {
-        FatalError("InitPlayerMissiles failed.", 0x800000);
+        FatalErrorC("InitPlayerMissiles failed.", 0x800000);
     }
 }
 

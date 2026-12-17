@@ -850,7 +850,7 @@ s32 AdsOpen(ADSTREAM *s, FILEBUF_OPEN *open) {
     } else {
         s->file = FileBufStart(open);
         if (s->file != NULL) {
-            dcsSetStreamFlag(s->file, 1);
+            FileBufAsync(s->file, 1);
             ret = 1;
         }
     }

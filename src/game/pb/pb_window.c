@@ -864,7 +864,7 @@ void MBSetCurrentWindow(void)
     g->window_p->current_vu1_code = 0;
     g = pbg;
     if (g->window_p->count <= 0) {
-        ErrorPrintf("MBSetCurrentWindow: Bad window id.\n");
+        Errorf("MBSetCurrentWindow: Bad window id.\n");
     } else {
         g->cwin_p = g->window_p->list;
         *gCurWindowMirror = g->window_p->list;
@@ -914,7 +914,7 @@ void pbInitWindow(void)
     g->window_p->current_vu1_code = 0;
     g = pbg;
     if (g->window_p->count <= 0) {
-        ErrorPrintf("MBSetCurrentWindow: Bad window id.\n");
+        Errorf("MBSetCurrentWindow: Bad window id.\n");
     } else {
         g->cwin_p = g->window_p->list;
         *gCurWindowMirror = g->window_p->list;

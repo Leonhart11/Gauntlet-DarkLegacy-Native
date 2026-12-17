@@ -32,19 +32,19 @@
  * flags test). Restoring it as a function matches.
  */
 
-/* .sbss (reverse definition order: gMBNodeCount 0x80344EC8 .. gMBFreeNodes 0x80344EE0) */
-mbnode* gMBFreeNodes;
+/* .sbss (reverse definition order: MBNumNodes 0x80344EC8 .. MBEmptyNodes 0x80344EE0) */
+mbnode* MBEmptyNodes;
 mbnode* gMBPsysRoot;
-mbnode* gMBPsysDrawNode;
-mbnode* gMBFontNode;
+mbnode* MBPsysDrawNode;
+mbnode* MBFontNode;
 mbnode* parent_of_remove_node;
-mbnode* gMBTreeRoot;
-s32 gMBNodeCount;
+mbnode* MBNodeHead;
+s32 MBNumNodes;
 
 /* .bss: UV scale/add slots (selected by a node's tex_shift_idx) and the
  * per-texture scroll table (filled by g3d/auxanim.c, read by pb_objregs.cpp) */
-MBUVScaleAdd gMBUVScaleAdd[64];
-MBTexScroll gMBTexScroll[64];
+MBUVScaleAdd MB_tex_shift_node[64];
+MBTexScroll MB_tex_shift_tex[64];
 
 const char sTooManyUVScaleAddStr[] = "Too many UV Scale Add nodes active\n";
 const char sTooManyNodesStr[] = "Too many nodes";
@@ -144,7 +144,7 @@ done:
 void MBTreeClearUVScaleAdd(mbnode* node, s32 recurse)
 {
     if (node->flags & 0x10000000) {
-        gMBUVScaleAdd[node->tex_shift_idx].uScale = 1e37f;
+        MB_tex_shift_node[node->tex_shift_idx].uScale = 1e37f;
         MBTreeSetUVIndex(node, -1, recurse);
     }
 }
@@ -156,7 +156,7 @@ void MBTreeSetUVScaleAdd(f32 uScale, f32 uAdd, f32 vScale, f32 vAdd,
     MBUVScaleAdd* entries;
     MBUVScaleAdd* entry;
 
-    entries = gMBUVScaleAdd;
+    entries = MB_tex_shift_node;
     if (1.0 == uScale && 0.0 == uAdd && 1.0 == vScale && 0.0 == vAdd) {
         if (node->flags & 0x10000000) {
             /* MBTreeClearUVScaleAdd written out: the call stores with add+stfs
@@ -186,7 +186,7 @@ void MBTreeSetUVScaleAdd(f32 uScale, f32 uAdd, f32 vScale, f32 vAdd,
         }
     }
 
-    ErrorPrintf(sTooManyUVScaleAddStr);
+    Errorf(sTooManyUVScaleAddStr);
 }
 
 /* 0x800BA2C4 */
@@ -496,7 +496,7 @@ static inline void MBTreeMoveAfter(mbnode* node, mbnode* after)
 
 static inline mbnode* MBTreeCreateInitializedNode(s32 type)
 {
-    const f32* matrix = gIdentityMatrix;
+    const f32* matrix = unitmat;
     mbnode* node = MBCreateNode();
 
     if (node != 0) {
@@ -513,39 +513,39 @@ void MBTreeInit(void)
     mbnode* node;
     s32 i;
 
-    gMBNodeCount = 0;
-    gMBTreeRoot = 0;
-    gMBFreeNodes = 0;
+    MBNumNodes = 0;
+    MBNodeHead = 0;
+    MBEmptyNodes = 0;
     MBInitObjects(1);
     MBInitBlits(1);
     MBInitPolys(1);
 
     node = MBTreeCreateInitializedNode(9);
-    gMBPsysDrawNode = node;
+    MBPsysDrawNode = node;
     node->flags |= 4;
 
     node = MBTreeCreateInitializedNode(15);
-    gMBFontNode = node;
+    MBFontNode = node;
     node->flags |= 4;
 
     node = MBTreeCreateInitializedNode(1);
     gMBPsysRoot = node;
 
-    MBTreeMoveAfter(gDiag_DEC, gMBPreSceneRoot);
-    MBTreeMoveAfter(gSceneRoot, gDiag_DEC);
-    MBTreeMoveAfter(gMBPsysRoot, gSceneRoot);
-    MBTreeMoveAfter(gMBPostSceneRoot, gMBPsysRoot);
-    MBTreeMoveAfter(gMBSortObjNode, gMBPostSceneRoot);
-    MBTreeMoveAfter((mbnode *)gPolyCtx.value, gMBSortObjNode);
-    MBTreeMoveAfter(gMBDistObjNode, (mbnode *)gPolyCtx.value);
-    MBTreeMoveAfter((mbnode *)gPolyCtx.value, gMBPsysDrawNode);
-    MBTreeMoveAfter(defaultBlitList, gMBDistObjNode);
-    MBTreeMoveAfter(gMBFontNode, defaultBlitList);
-    MBTreeMoveAfter(gDiag_DE8, gMBFontNode);
-    MBTreeMoveAfter(gMBOverlayDistObjNode, gDiag_DE8);
+    MBTreeMoveAfter(MBBlitFirstNode, MBFirstParentNode);
+    MBTreeMoveAfter(MBObjectParentNode, MBBlitFirstNode);
+    MBTreeMoveAfter(gMBPsysRoot, MBObjectParentNode);
+    MBTreeMoveAfter(MBPreSortParentNode, gMBPsysRoot);
+    MBTreeMoveAfter(MBSortObjParentNode, MBPreSortParentNode);
+    MBTreeMoveAfter((mbnode *)MBPolyDefaultNode.value, MBSortObjParentNode);
+    MBTreeMoveAfter(MBDistObjParentNode, (mbnode *)MBPolyDefaultNode.value);
+    MBTreeMoveAfter((mbnode *)MBPolyDefaultNode.value, MBPsysDrawNode);
+    MBTreeMoveAfter(MBBlitDefaultNode, MBDistObjParentNode);
+    MBTreeMoveAfter(MBFontNode, MBBlitDefaultNode);
+    MBTreeMoveAfter(MBBlitLastNode, MBFontNode);
+    MBTreeMoveAfter(MBLastObjParentNode, MBBlitLastNode);
 
     for (i = 0; i < 64; i++)
-        gMBUVScaleAdd[i].uScale = 1e37f;
+        MB_tex_shift_node[i].uScale = 1e37f;
 
     reset_timer_funcFYB(3);
 }
@@ -561,7 +561,7 @@ void MBNodeOrder(mbnode* node, mbnode* sibling)
         return;
 
     if (parent == 0)
-        previous = gMBTreeRoot;
+        previous = MBNodeHead;
     else
         previous = parent->child;
 
@@ -594,7 +594,7 @@ static inline mbnode* MBNodePrevSibling(mbnode* node)
     mbnode* previous;
 
     if (node->parent == 0)
-        current = gMBTreeRoot;
+        current = MBNodeHead;
     else
         current = node->parent->child;
     if (current == 0) {
@@ -631,10 +631,10 @@ void MBNodeSetParent(mbnode* node, mbnode* new_parent)
         node->next = 0;
         node->parent = new_parent;
         if (new_parent == 0) {
-            if (gMBTreeRoot == 0) {
-                gMBTreeRoot = node;
+            if (MBNodeHead == 0) {
+                MBNodeHead = node;
             } else {
-                previous = MBNodeLastSibling(gMBTreeRoot);
+                previous = MBNodeLastSibling(MBNodeHead);
                 previous->next = node;
             }
         } else if (new_parent->child == 0) {
@@ -702,12 +702,12 @@ mbnode* MBRemoveNode(mbnode* node, s32 remove_children)
             child->parent = parent;
             child->next = node->next;
         }
-    } else if (node == gMBTreeRoot) {
+    } else if (node == MBNodeHead) {
         child = node->child;
         if (child == 0) {
-            gMBTreeRoot = node->next;
+            MBNodeHead = node->next;
         } else {
-            gMBTreeRoot = child;
+            MBNodeHead = child;
             child = node->child;
             while (child->next != 0) {
                 child->parent = 0;
@@ -738,8 +738,8 @@ mbnode* MBRemoveNode(mbnode* node, s32 remove_children)
     node->type = 0;
     node->child = 0;
     node->parent = 0;
-    node->next = gMBFreeNodes;
-    gMBFreeNodes = node;
+    node->next = MBEmptyNodes;
+    MBEmptyNodes = node;
     return 0;
 }
 
@@ -778,8 +778,8 @@ void MBRemoveNodeChild(mbnode* node)
             node->type = 0;
             node->child = 0;
             node->parent = 0;
-            node->next = gMBFreeNodes;
-            gMBFreeNodes = node;
+            node->next = MBEmptyNodes;
+            MBEmptyNodes = node;
         }
     }
 }
@@ -796,15 +796,15 @@ void MBRemoveNodeChild(mbnode* node)
 { \
     mbnode* node; \
  \
-    if (gMBFreeNodes != 0) { \
-        node = gMBFreeNodes; \
-        gMBFreeNodes = node->next; \
+    if (MBEmptyNodes != 0) { \
+        node = MBEmptyNodes; \
+        MBEmptyNodes = node->next; \
     } else { \
         node = AllocMem(0x80); \
-        node->id = gMBNodeCount; \
-        gMBNodeCount++; \
-        if (gMBNodeCount >= 0x3000) \
-            FatalError(sTooManyNodesStr, 0x804000); \
+        node->id = MBNumNodes; \
+        MBNumNodes++; \
+        if (MBNumNodes >= 0x3000) \
+            FatalErrorC(sTooManyNodesStr, 0x804000); \
     } \
     return node; \
 }
@@ -815,8 +815,8 @@ void MBRemoveNodeChild(mbnode* node)
     if (parent == 0) { \
         mbnode* head; \
  \
-        if ((head = gMBTreeRoot) == 0) { \
-            gMBTreeRoot = node; \
+        if ((head = MBNodeHead) == 0) { \
+            MBNodeHead = node; \
             return; \
         } \
         append_statement; \
@@ -847,7 +847,7 @@ mbnode* MBNewNode(mbnode* parent, const f32* matrix, s32 type)
     mbnode* node;
 
     if (matrix == 0)
-        matrix = gIdentityMatrix;
+        matrix = unitmat;
     if (type == 0)
         type = 1;
 
@@ -865,10 +865,10 @@ mbnode* MBNewNode(mbnode* parent, const f32* matrix, s32 type)
 void MBNodeInit(mbnode* node, s32 type)
 {
     node->type = type;
-    CopyMat4(gIdentityMatrix, node->mat[0]);
-    node->scale[0] = gOneVector[0];
-    node->scale[1] = gOneVector[1];
-    node->scale[2] = gOneVector[2];
+    CopyMat4(unitmat, node->mat[0]);
+    node->scale[0] = unitvector[0];
+    node->scale[1] = unitvector[1];
+    node->scale[2] = unitvector[2];
     node->flags = 0;
     node->color = 0;
     node->alpha = 0;
@@ -924,7 +924,7 @@ mbnode* MBNodePrevNode(mbnode* node)
     mbnode* current;
 
     if (node->parent == 0) {
-        current = gMBTreeRoot;
+        current = MBNodeHead;
     } else {
         current = node->parent->child;
     }

@@ -8,7 +8,7 @@
 extern "C" {
 #endif
 
-/* UV scale/add slot (gMBUVScaleAdd[64]); a node with flag 0x10000000 uses
+/* UV scale/add slot (MB_tex_shift_node[64]); a node with flag 0x10000000 uses
  * slot tex_shift_idx; uScale > 1e36 marks a free slot. */
 typedef struct MBUVScaleAdd {
     f32 uScale;
@@ -25,15 +25,15 @@ typedef struct MBTexScroll {
     f32 y1;
 } MBTexScroll;
 
-extern mbnode* gMBFreeNodes;
+extern mbnode* MBEmptyNodes;
 extern mbnode* gMBPsysRoot;
-extern mbnode* gMBPsysDrawNode;
-extern mbnode* gMBFontNode;
+extern mbnode* MBPsysDrawNode;
+extern mbnode* MBFontNode;
 extern mbnode* parent_of_remove_node;
-extern mbnode* gMBTreeRoot;
-extern s32 gMBNodeCount;
-extern MBUVScaleAdd gMBUVScaleAdd[64];
-extern MBTexScroll gMBTexScroll[64];
+extern mbnode* MBNodeHead;
+extern s32 MBNumNodes;
+extern MBUVScaleAdd MB_tex_shift_node[64];
+extern MBTexScroll MB_tex_shift_tex[64];
 extern const char sTooManyUVScaleAddStr[];
 extern const char sTooManyNodesStr[];
 

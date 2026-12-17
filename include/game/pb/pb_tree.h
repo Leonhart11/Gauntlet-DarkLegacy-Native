@@ -11,12 +11,12 @@ extern "C" {
  * (mat44[64], a C++ class) stays declared in pb_tree.cpp. */
 struct PBTREENODE;
 
-extern s32 draw_blits_on;
-extern s32 draw_text_on;
-extern s32 draw_polys_on;
-extern s32 draw_psys_on;
-extern s32 draw_sortobjs_on;
-extern s32 draw_distobjs_on;
+extern s32 EnableDrawBlit;
+extern s32 EnableDrawFont;
+extern s32 EnableDrawPoly;
+extern s32 EnableDrawPsys;
+extern s32 EnableDrawSort;
+extern s32 EnableDrawDist;
 extern f32 alpha_tree_dist;
 extern f32 camfacemat[4][4];
 extern s32 matrix_level;

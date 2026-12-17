@@ -579,13 +579,13 @@ void world_update(void) {
         if (node != NULL && node->nodeptr != NULL) {
             node->nodeptr->flags |= 2;
         } else {
-            ErrorPrintf("Can't find WORLDOBJ: C5XCNODE#0");
+            Errorf("Can't find WORLDOBJ: C5XCNODE#0");
         }
         node = FindWORLDOBJ("C5XCNODE#1");
         if (node != NULL && node->nodeptr != NULL) {
             node->nodeptr->flags |= 2;
         } else {
-            ErrorPrintf("Can't find WORLDOBJ: C5XCNODE#1");
+            Errorf("Can't find WORLDOBJ: C5XCNODE#1");
         }
     }
     for (i = 0; i < lightning_num; i++) {
@@ -848,7 +848,7 @@ void GauntWorldInit(void) {
         if (lightning_wobj[i] != NULL && lightning_wobj[i]->nodeptr != NULL) {
             MBTreeSetFlags(lightning_wobj[i]->nodeptr, 2, 0);
         } else {
-            ErrorPrintf("Can't find WORLDOBJ: %s", tbuf);
+            Errorf("Can't find WORLDOBJ: %s", tbuf);
         }
         lightning_time[i] = 5.0 + gGameTime + Random(10.0f);
     }
@@ -898,7 +898,7 @@ void PrintWorldMemSizes(void) {
 
     if (print_world_mem_sizes != 0) {
         total = 0;
-        if (dbgTextEnable == 0) {
+        if (DoDebug == 0) {
             print_world_mem_sizes = 0;
         }
         bulletproof_printf("OTHER:         %8d\n", other_mem_size);
@@ -960,7 +960,7 @@ void GetEnemyTypes(void) {
                 gLevelEnemyVariant[i] = GetEnemySubtype(id);
             }
             if (gLevelEnemyVariant[i] <= 0) {
-                ErrorPrintf("Enemy type %d has bad subtype %d", gLevelEnemyIds[i], gLevelEnemyVariant[i]);
+                Errorf("Enemy type %d has bad subtype %d", gLevelEnemyIds[i], gLevelEnemyVariant[i]);
             }
         }
     }
@@ -1229,7 +1229,7 @@ s32 LoadValidWave(s32 wave, s32 enableMask) {
                 }
             }
             if (i == 14) {
-                FatalError("No valid worlds", 0x800000);
+                FatalErrorC("No valid worlds", 0x800000);
             }
         } else if (gWorldData != 0) {
             if (result >= gWorldData->numLevels) result = 0;
@@ -1631,7 +1631,7 @@ void GauntInitWorldData(void) {
             }
             MLMReadFile("wdata", tbuf, size, sWorldDataBufs[i]);
         } else {
-            ErrorPrintf("No world data file: %s", tbuf);
+            Errorf("No world data file: %s", tbuf);
             sWorldDataBufs[i] = NULL;
         }
     }

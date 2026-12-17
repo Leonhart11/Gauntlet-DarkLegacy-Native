@@ -17,7 +17,7 @@
  *
  * .text 0x800C79E4-0x800C8044, between pb_texture and pbutils (Xbox
  * PB_UTILS), the same neighbours PB_TREE.OBJ has in the Xbox link order.
- * Walks the MB tree from the root (gMBTreeRoot), maintaining a 64-level
+ * Walks the MB tree from the root (MBNodeHead), maintaining a 64-level
  * matrix stack, and dispatches each node by type to the MB draw subsystems
  * (objects / psys / polys / blits / text / sort queues).
  *
@@ -82,12 +82,12 @@ void CameraFace(u32 flags);
 /* ---- data ------------------------------------------------------------ */
 
 /* .sdata draw-enable toggles + alpha-tree distance (forward order) */
-s32 draw_blits_on = 1;
-s32 draw_text_on = 1;
-s32 draw_polys_on = 1;
-s32 draw_psys_on = 1;
-s32 draw_sortobjs_on = 1;
-s32 draw_distobjs_on = 1;
+s32 EnableDrawBlit = 1;
+s32 EnableDrawFont = 1;
+s32 EnableDrawPoly = 1;
+s32 EnableDrawPsys = 1;
+s32 EnableDrawSort = 1;
+s32 EnableDrawDist = 1;
 f32 alpha_tree_dist = -1.0f;
 
 /* .data default camera-facing matrix (mirrored X/Z) */
@@ -121,7 +121,7 @@ u32 view_flag[0x180];      /* 0x802C8DF8  node-vis bitmask, set in pbRenderNode;
 void pbTreeTraverse(void)
 {
     InitSortObjects();
-    CopyMat4(gMBCurWindow->cammat, (f32 *)matrix_stack);
+    CopyMat4(MboxWinPtr->cammat, (f32 *)matrix_stack);
     node_flags[0] = 1;
     matrix_level = 0;
     alpha_tree_dist = -1.0f;
@@ -130,7 +130,7 @@ void pbTreeTraverse(void)
     pbLoadPalettes();
     pbLoadLightMaps();
     pbPageEnd(0);
-    pbTraverseDrawObjects((PBTREENODE *)gMBTreeRoot, 0, 1);
+    pbTraverseDrawObjects((PBTREENODE *)MBNodeHead, 0, 1);
     pb_draw_count = 0;
     pbPageEnd(1);
 }
@@ -164,7 +164,7 @@ s32 pbTraverseDrawObjects(PBTREENODE* node, PBTREENODE* stop, s32 mode)
         /* PushMatrix (inlined) */
         matrix_level++;
         if (matrix_level >= 64) {
-            FatalError("PushMatrix: Too many levels", 0x800000);
+            FatalErrorC("PushMatrix: Too many levels", 0x800000);
         }
         l = matrix_level;
         node_flags[l] = node_flags[l - 1];
@@ -231,7 +231,7 @@ void pbRenderNode(PBTREENODE* node)
     switch (node->type) {
     case 3:
         if (alpha_tree_dist >= 0.0) {
-            ErrorPrintf("ALPHATREE_NODE child of ALPHATREE_NODE");
+            Errorf("ALPHATREE_NODE child of ALPHATREE_NODE");
         }
         vec4ApplyTrans__FR4vec4R4vec4R5mat44(res, *(vec4*)mat->m[3],
                        *(mat44*)win->cwin_p->world_screen);
@@ -265,43 +265,43 @@ void pbRenderNode(PBTREENODE* node)
             skiped_nodes++;
             break;
         }
-        if (draw_psys_on != 0) {
+        if (EnableDrawPsys != 0) {
             MBTraversePsys((mbnode*)node, (s32)mat);
         }
         break;
 
     case 7:
-        if (draw_sortobjs_on != 0) {
+        if (EnableDrawSort != 0) {
             MBDrawSortObjects();
         }
         break;
 
     case 8:
-        if (draw_distobjs_on != 0) {
+        if (EnableDrawDist != 0) {
             MBDrawDistObjects();
         }
         break;
 
     case 9:
-        if (draw_psys_on != 0) {
+        if (EnableDrawPsys != 0) {
             MBDrawPsysObjects();
         }
         break;
 
     case 10:
-        if (draw_polys_on != 0) {
+        if (EnableDrawPoly != 0) {
             MBDrawPolyInsts((PolyContext *)node);
         }
         break;
 
     case 13:
-        if (draw_blits_on != 0) {
+        if (EnableDrawBlit != 0) {
             MBDrawBlits((mbnode *)node);
         }
         break;
 
     case 15:
-        if (draw_text_on != 0) {
+        if (EnableDrawFont != 0) {
             MBRenderText();
         }
         break;
