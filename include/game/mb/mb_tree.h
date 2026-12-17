@@ -42,7 +42,8 @@ mbnode* MBNodeLastSibling(mbnode* node);
 mbnode* MBNodePrevNode(mbnode* node);
 void MBNodeInit(mbnode* node, s32 type);
 void MBClearTexscroll(void);
-void MBTreeClearUVScaleAdd(mbnode* node, s32 index, s32 recurse);
+void MBTreeSetUVIndex(mbnode* node, s32 index, s32 recurse);
+void MBTreeClearUVScaleAdd(mbnode* node, s32 recurse);
 void MBTreeSetUVScaleAdd(f32 uScale, f32 uAdd, f32 vScale, f32 vAdd,
                          mbnode* node, s32 recurse);
 void MBTreeClearFlags(mbnode* node, u32 flags, s32 recurse);

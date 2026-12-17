@@ -24,9 +24,12 @@
  * .sdata2 0x80348CA0..0x80348CC8. Built with cflags_demo's flags written out
  * plus -lang=c (configure.py).
  *
- * GC MBTreeClearUVScaleAdd (0xC0 bytes, recursive, sets tex_shift_idx) does
- * what its name does not say; GUESS: it is Xbox MBTreeSetUVIndex (0x63),
- * which GC otherwise lacks, and Xbox MBTreeClearUVScaleAdd (0x2F) is inlined.
+ * MBTreeSetUVIndex (0x800BA0FC) is the recursive setter of tex_shift_idx,
+ * shaped like the other MBTreeSet* (Xbox 0x63, like SetColor/SetAltTex).
+ * Xbox MBTreeClearUVScaleAdd (0x2F) frees a node's slot and calls it with -1;
+ * GC has no copy of its own (dead-stripped) but inlines it in MBRemoveNode,
+ * MBRemoveNodeChild and, written out, MBTreeSetUVScaleAdd (its doubled
+ * flags test). Restoring it as a function matches.
  */
 
 /* .sbss (reverse definition order: gMBNodeCount 0x80344EC8 .. gMBFreeNodes 0x80344EE0) */
@@ -100,7 +103,7 @@ void MBClearTexscroll(void)
 
 
 /* 0x800BA0FC */
-void MBTreeClearUVScaleAdd(mbnode* node, s32 index, s32 recurse)
+void MBTreeSetUVIndex(mbnode* node, s32 index, s32 recurse)
 {
     mbnode* child;
 
@@ -114,7 +117,7 @@ outer_body:
     }
     if (recurse != 0 && (child = node->child) != 0 &&
         (child->flags & 0x10) == 0) {
-        MBTreeClearUVScaleAdd(child, index, 2);
+        MBTreeSetUVIndex(child, index, 2);
     }
     if (recurse != 2) {
         goto done;
@@ -137,6 +140,15 @@ done:
     return;
 }
 
+/* Inlined in its callers; the GC DOL has no copy (see the file comment). */
+void MBTreeClearUVScaleAdd(mbnode* node, s32 recurse)
+{
+    if (node->flags & 0x10000000) {
+        gMBUVScaleAdd[node->tex_shift_idx].uScale = 1e37f;
+        MBTreeSetUVIndex(node, -1, recurse);
+    }
+}
+
 /* 0x800BA1BC */
 void MBTreeSetUVScaleAdd(f32 uScale, f32 uAdd, f32 vScale, f32 vAdd,
                          mbnode* node, s32 recurse)
@@ -147,9 +159,11 @@ void MBTreeSetUVScaleAdd(f32 uScale, f32 uAdd, f32 vScale, f32 vAdd,
     entries = gMBUVScaleAdd;
     if (1.0 == uScale && 0.0 == uAdd && 1.0 == vScale && 0.0 == vAdd) {
         if (node->flags & 0x10000000) {
+            /* MBTreeClearUVScaleAdd written out: the call stores with add+stfs
+             * instead of stfsx through `entries` */
             if (node->flags & 0x10000000) {
                 entries[node->tex_shift_idx].uScale = 1e37f;
-                MBTreeClearUVScaleAdd(node, -1, recurse);
+                MBTreeSetUVIndex(node, -1, recurse);
             }
         }
         return;
@@ -167,7 +181,7 @@ void MBTreeSetUVScaleAdd(f32 uScale, f32 uAdd, f32 vScale, f32 vAdd,
             entry->vAdd = vAdd;
             if (entry->uScale > 1e36)
                 entry->uScale = 1e36f;
-            MBTreeClearUVScaleAdd(node, entry - entries, recurse);
+            MBTreeSetUVIndex(node, entry - entries, recurse);
             return;
         }
     }
@@ -646,10 +660,7 @@ mbnode* MBRemoveNode(mbnode* node, s32 remove_children)
         return 0;
 
     if (node->flags & 0x10000000) {
-        if (node->flags & 0x10000000) {
-            gMBUVScaleAdd[node->tex_shift_idx].uScale = 1e37f;
-            MBTreeClearUVScaleAdd(node, -1, 0);
-        }
+        MBTreeClearUVScaleAdd(node, 0);
     }
 
     parent = node->parent;
@@ -737,9 +748,6 @@ void MBRemoveNodeChild(mbnode* node)
 {
     u8 unused[8];
     mbnode* current = node;
-    MBUVScaleAdd* entries = gMBUVScaleAdd;
-    MBUVScaleAdd* entry;
-    f32 default_scale = 1e37f;
 
     while (current != 0) {
         node = current;
@@ -747,10 +755,7 @@ void MBRemoveNodeChild(mbnode* node)
         if (node->child != 0)
             MBRemoveNodeChild(node->child);
         if (node->flags & 0x10000000) {
-            if (node->flags & 0x10000000) {
-                (entry = &entries[node->tex_shift_idx])->uScale = default_scale;
-                MBTreeClearUVScaleAdd(node, -1, 1);
-            }
+            MBTreeClearUVScaleAdd(node, 1);
         }
         current = node->next;
         if (node->type == 14 && node->data.psys != 0) {
