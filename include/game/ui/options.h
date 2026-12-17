@@ -25,7 +25,6 @@ typedef struct PREFS {
 struct OPTMENU;
 struct VolumeBar;
 
-extern char optglobals[0x40];
 extern PREFS optionsAudioAndPrefs30;   /* the options block saved to the memory card */
 extern s32 titlemenu_rgb_off[3];
 extern s32 titlemenu_rgb_on[3];

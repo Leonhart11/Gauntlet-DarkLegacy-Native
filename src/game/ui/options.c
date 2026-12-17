@@ -100,15 +100,17 @@ typedef struct VolumeBar {
     void *win[5];
 } VolumeBar;
 
-/* View of .bss 0x80274E00..0x80274EA0: optglobals (0x40; also the "Player %d"
- * text buffer), optionsStack (menu stack; the two volume-slider VolumeBars at
- * +0x50/+0x68), then optionsAudioAndPrefs30 (PREFS). */
-#define OPTG (*(OPTGLOBALS *)optglobals)
+/* View of .bss 0x80274E00..0x80274EA0: tbuf (0x40; the "Player %d" text
+ * buffer), options_stack, music_slider, sfx_slider, then optionsAudioAndPrefs30
+ * (PREFS). Xbox OPTIONS.OBJ names and order: tbuf 0x40, options_stack 0x10,
+ * music_slider 0x18 (Xbox spacing); sfx_slider follows music_slider in both. */
+#define OPTG (*(OPTGLOBALS *)tbuf)
 
 typedef struct OPTGLOBALS {
-    u8 pad0[0x40];
-    OPTMENU *stack[4];
-    VolumeBar bar[2];
+    char tbuf[0x40];
+    OPTMENU *options_stack[4];
+    VolumeBar music_slider;
+    VolumeBar sfx_slider;
     PREFS prefs;       /* 0x80: optionsAudioAndPrefs30 */
 } OPTGLOBALS;
 
@@ -384,8 +386,8 @@ s32 good_wiz_enabled;
 s32 options_state;
 
 /* ---- .bss ---- */
-char optglobals[0x40];
-OPTMENU *optionsStack[16];
+char tbuf[0x40];
+OPTMENU *options_stack[16]; /* Xbox options_stack is 0x10 (4 menus, the depth start_optmenu allows); 16 keeps the 0x40 symbol that covers music_slider/sfx_slider */
 PREFS optionsAudioAndPrefs30;
 
 s32 HintMenu(s32 player) {
@@ -510,15 +512,15 @@ s32 DoOptions(void) {
         return state;
     }
     if (options_state == 1) {
-        return finish_optmenu(g->stack[0], 0);
+        return finish_optmenu(g->options_stack[0], 0);
     }
-    if (options_level > 0 && g->stack[options_level - 1] != NULL) {
-        finish_optmenu(g->stack[options_level - 1], 0);
+    if (options_level > 0 && g->options_stack[options_level - 1] != NULL) {
+        finish_optmenu(g->options_stack[options_level - 1], 0);
     }
-    if (options_level < 3 && g->stack[options_level + 1] != NULL) {
-        finish_optmenu(g->stack[options_level + 1], 0);
+    if (options_level < 3 && g->options_stack[options_level + 1] != NULL) {
+        finish_optmenu(g->options_stack[options_level + 1], 0);
     }
-    menu = g->stack[options_level];
+    menu = g->options_stack[options_level];
     player = menu->player;
     if (gInventoryPanelsShown != 0) {
         s32 res;
@@ -621,10 +623,10 @@ s32 DoOptions(void) {
         switch (act) {
         case 0x11:
             start_optmenu((OPTMENU *)(data + 0xCA8), player);
-            g->bar[0].value = g->prefs.music_volume;
-            g->bar[1].value = g->prefs.sfx_volume;
-            start_audioslider(&g->bar[0]);
-            start_audioslider(&g->bar[1]);
+            g->music_slider.value = g->prefs.music_volume;
+            g->sfx_slider.value = g->prefs.sfx_volume;
+            start_audioslider(&g->music_slider);
+            start_audioslider(&g->sfx_slider);
             sfx_sound_count = 0;
             break;
         case 0x10:
@@ -680,22 +682,22 @@ s32 DoOptions(void) {
         case 6:
             switch (entry->code) {
             case 0x18:
-                g->bar[1].value += (dir + 1) * vb_elapsed_menu;
-                g->bar[1].value = ClampInt(g->bar[1].value, 0, 0xFF);
-                if (g->prefs.sfx_volume != g->bar[1].value) {
-                    AudioSetVolSfx(g->bar[1].value);
-                    g->prefs.sfx_volume = g->bar[1].value;
+                g->sfx_slider.value += (dir + 1) * vb_elapsed_menu;
+                g->sfx_slider.value = ClampInt(g->sfx_slider.value, 0, 0xFF);
+                if (g->prefs.sfx_volume != g->sfx_slider.value) {
+                    AudioSetVolSfx(g->sfx_slider.value);
+                    g->prefs.sfx_volume = g->sfx_slider.value;
                 } else if (sfx_sound_count > 0xF) {
                     AudioVolSfx(1);
                     sfx_sound_count = 0;
                 }
                 break;
             case 0x17:
-                g->bar[0].value += (dir + 1) * vb_elapsed_menu;
-                g->bar[0].value = ClampInt(g->bar[0].value, 0, 0xFF);
-                AudioSetVolMusic(g->bar[0].value);
+                g->music_slider.value += (dir + 1) * vb_elapsed_menu;
+                g->music_slider.value = ClampInt(g->music_slider.value, 0, 0xFF);
+                AudioSetVolMusic(g->music_slider.value);
                 AudioSetEvt1(0x80);
-                g->prefs.music_volume = g->bar[0].value;
+                g->prefs.music_volume = g->music_slider.value;
                 break;
             case 0x19:
                 if (act == 3 || act == 4) {
@@ -711,25 +713,25 @@ s32 DoOptions(void) {
             break;
         case -2:
         case -1:
-            p = &g->bar[0].win[1];
+            p = &g->music_slider.win[1];
             *p = MBRemoveBlit(*p);
-            p = &g->bar[0].win[2];
+            p = &g->music_slider.win[2];
             *p = MBRemoveBlit(*p);
-            p = &g->bar[0].win[0];
+            p = &g->music_slider.win[0];
             *p = MBRemoveBlit(*p);
-            p = &g->bar[0].win[4];
+            p = &g->music_slider.win[4];
             *p = MBRemoveBlit(*p);
-            p = &g->bar[0].win[3];
+            p = &g->music_slider.win[3];
             *p = MBRemoveBlit(*p);
-            p = &g->bar[1].win[1];
+            p = &g->sfx_slider.win[1];
             *p = MBRemoveBlit(*p);
-            p = &g->bar[1].win[2];
+            p = &g->sfx_slider.win[2];
             *p = MBRemoveBlit(*p);
-            p = &g->bar[1].win[0];
+            p = &g->sfx_slider.win[0];
             *p = MBRemoveBlit(*p);
-            p = &g->bar[1].win[4];
+            p = &g->sfx_slider.win[4];
             *p = MBRemoveBlit(*p);
-            p = &g->bar[1].win[3];
+            p = &g->sfx_slider.win[3];
             *p = MBRemoveBlit(*p);
             AudioPlayerStart(player);
             freed = 1;
@@ -1207,7 +1209,7 @@ void do_audiomenu(OPTMENU *obj) {
     OPTITEM *e;
     s32 unused[2];
 
-    base = (u8 *)optglobals;
+    base = (u8 *)tbuf;
     i = 0;
     t = FontHeight(OPTMENU_FONT, obj->scale);
     p = (s32 *)(base + 0x88);
@@ -1647,8 +1649,8 @@ void show_optmenu(OPTMENU *menu) {
             s32 py = menu->by + OPTMENU_MARGIN_PLAYER;
             TextObj *obj;
 
-            sprintf(optglobals, "Player %d", player + 1);
-            obj = (TextObj *)DrawTextKeepScale(-px, py, OPTMENU_FONT, PackColor(colors->color), optplyr_scale, optglobals);
+            sprintf(tbuf, "Player %d", player + 1);
+            obj = (TextObj *)DrawTextKeepScale(-px, py, OPTMENU_FONT, PackColor(colors->color), optplyr_scale, tbuf);
             SetTextZ(obj, tex);
         }
     }
@@ -1780,19 +1782,19 @@ void end_optmenu(s32 dir, s32 mode) {
     s32 i;
     void *ret;
 
-    if (options_level < 0 || optionsStack[options_level] == NULL) {
+    if (options_level < 0 || options_stack[options_level] == NULL) {
         FatalError("end_optmenu called with bad options_level", 0x800000);
     }
     if (mode < 0) {
         for (i = 0; i < options_level; i++) {
-            if (optionsStack[i] != NULL) {
-                remove_optmenu_copy(optionsStack[i]);
+            if (options_stack[i] != NULL) {
+                remove_optmenu_copy(options_stack[i]);
             }
         }
-        optionsStack[0] = optionsStack[options_level];
+        options_stack[0] = options_stack[options_level];
         options_level = 0;
     }
-    obj = optionsStack[options_level];
+    obj = options_stack[options_level];
     AtreeDelete((atree *)&obj->anim);
     if (obj->icon_node != NULL) {
         obj->icon_node = (void *)MBRemoveNode((mbnode *)obj->icon_node, 1);
@@ -1807,7 +1809,7 @@ void end_optmenu(s32 dir, s32 mode) {
     }
     if (dir < 0) {
         options_level--;
-        top = optionsStack[options_level];
+        top = options_stack[options_level];
         if (options_level >= 0) {
             options_state = top->state;
         } else {
@@ -1831,7 +1833,7 @@ static inline s32 reset_options_stack(void) {
     if (options_state == 1) {
         options_state = 0;
         for (i = 0; i < 4; i++) {
-            optionsStack[i] = NULL;
+            options_stack[i] = NULL;
         }
     }
     return 0;
@@ -1897,7 +1899,7 @@ void start_optmenu(OPTMENU *menu, s32 player) {
     } else {
         end_optmenu(-1, 0);
         if (options_level >= 0) {
-            menu = optionsStack[options_level];
+            menu = options_stack[options_level];
         } else {
             return;
         }
@@ -1905,7 +1907,7 @@ void start_optmenu(OPTMENU *menu, s32 player) {
     if (options_level >= 4) {
         FatalError("OPTONS_MAXLEVEL EXCEEDED MAX", 0x800000);
     }
-    optionsStack[options_level] = menu;
+    options_stack[options_level] = menu;
     options_state = menu->state;
     start_optmenu_nostack(menu, player);
     menu->active = options_level + 1;

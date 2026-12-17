@@ -216,7 +216,7 @@ Done: R2, R3, R4, R6, R7, F1, F2, F7, F8, C1; H's headers (all 109). What is ope
 1. F3 remainder (281 unused locals by `-w unusedvar`; `select.c` and about half of the `ui`/`mb`/`pb`/`audio`/`ps2` files were not reached in the second round) and the two F1 near misses.
 2. H open point (SDK/MSL `extern`s) and R5 leftovers (17 `argN`, 31 referenced `lbl_`).
 3. F4 file-scope `volatile`, F5 by reading, F6 opportunistically.
-4. File renames by link order (F7, decision pending). Leads: `fakelib.c` `exceptions on` pragmas may be redundant under its flags; `gClockStepTicks` may be `steptime` (by meaning only). `LineLineDist`'s 7 extra parameters are frame slots (best 7-parameter source is 4 bytes off in two inlined copies).
+4. File renames by link order (F7, decision pending). Leads: `fakelib.c` `exceptions on` pragmas may be redundant under its flags. `LineLineDist`'s 7 extra parameters are frame slots (best 7-parameter source is 4 bytes off in two inlined copies).
 
 Parallel safety: assign disjoint TU sets. Shared headers have a single owner per batch. Merge with
 3-way apply; rebuild and verify after every merge.
