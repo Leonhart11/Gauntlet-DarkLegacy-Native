@@ -214,14 +214,14 @@ void SetupDynGrid(void)
  * pads are the per-object-class query margins. */
 void InitDynGrid(f32 maxerad, f32 maxirad)
 {
-    f32 ext_x, ext_z, ext;
+    f32 ext_x, dz, ext;
 
     DynGridMinX = gWorldInfo.worldmin[0];
     DynGridMinZ = gWorldInfo.worldmin[2];
 
     ext_x = gWorldInfo.worldmax[0] - DynGridMinX;
-    ext_z = gWorldInfo.worldmax[2] - DynGridMinZ;
-    ext = (ext_x > ext_z) ? ext_x : ext_z;
+    dz = gWorldInfo.worldmax[2] - DynGridMinZ;
+    ext = (ext_x > dz) ? ext_x : dz;
 
     MaxEnemyRad = maxerad;
     MaxItemRad = maxirad;

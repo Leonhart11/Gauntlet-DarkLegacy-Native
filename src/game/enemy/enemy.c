@@ -5824,7 +5824,7 @@ void kill_enemy(s32 num)
             for (p = tbuf; *p != 0; p++) {
                 *p = toupper(*p);
             }
-            item = (struct Item*)PlaceItem(1, 16, tbuf, 0);
+            item = (struct Item*)AddItem(1, 16, tbuf, 0);
             break;
         }
     }
@@ -5841,7 +5841,7 @@ void kill_enemy(s32 num)
             item->objgrp.worldmat[3][0] = e->objgrp.worldmat[3][0];
             item->objgrp.worldmat[3][1] = e->objgrp.worldmat[3][1];
             item->objgrp.worldmat[3][2] = e->objgrp.worldmat[3][2];
-            AddItemSub(item);
+            PlaceItem(item);
         }
     }
     if (e->type == 27) {

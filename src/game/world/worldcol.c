@@ -126,18 +126,15 @@ extern f32 downmat[16];
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
 void GetWorldMat(void* node, f32* mtx, s32 mode);
-s32 TriLineCol(WorldTri* tri, f32* hit);
+s32 TriLineCol(WorldTri* tri, f32 *col);
 f32 BTriLineCol(f32 radius, WorldTri* tri, f32* hit);
-void WorldDynCollide(s32 flags, s32 mode, f32 minx, f32 maxx, f32 minz,
-                     f32 maxz, f32 dx, f32 dz, f32 slope, f32 rad);
+void WorldDynCollide(s32 flags, s32 mode, f32 dstartx, f32 dendx, f32 dstartz, f32 dendz, f32 dx, f32 dz, f32 slope, f32 rad);
 
-u32 WorldCollide(f32 radius, void* from, void* to, f32* result, s32 flags, s32 mode);
-void CreateMat3Norm(f32 scale, f32* mtx, f32* normal);
-s32 NextGrid(s32* gx, s32* gz, f32 dx, f32 dz, f32 slope, f32 radius);
-void WorldObjCollide(f32 rad, WObj* wobj, s32 ntris, s16* list, f32* tmat);
-f32 CTriListCollide(f32 rad, s32 ctriidx, s32 ntris, WorldTri** coltri,
-                    s16* idxList, f32* outPt, s32 tcolminy, s32 tcolmaxy,
-                    s32 ignorenorm);
+u32 WorldCollide(f32 rad, void* pstartp, void* pendp, f32* col, s32 mask, s32 nocol);
+void CreateMat3Norm(f32 s, f32* m, f32* n);
+s32 NextGrid(s32* gridx, s32* gridz, f32 dx, f32 dz, f32 slope, f32 rad);
+void WorldObjCollide(f32 rad, WObj* wobj, s32 ntris, s16* trilist, f32* tmat);
+f32 CTriListCollide(f32 rad, s32 ctriidx, s32 ntris, WorldTri** coltri, s16* trilist, f32* colpos, s32 tcolminy, s32 tcolmaxy, s32 ignorenorm);
 
 /* This file's .sbss: MWCC allocates it in reverse order of definition, so these
  * are listed from the highest address (0x803441A0) down to 0x80344160. */
@@ -189,10 +186,10 @@ struct worldobj* WeaponWallCollide(f32 rad, f32* startp, f32* endp, f32* collp) 
     return (struct worldobj*)res;
 }
 
-/* If pos + vel ends closer than `dist` to the wall plane (through `point`,
- * unit `normal`; XZ only), push vel's X and Z back out along the normal.
- * The minor axis is pushed only when vel moves the same way as the push. An
- * axis whose push is not smaller than 0.5 * dist + |vel| is zeroed instead.
+/* If ppos + dpos ends closer than `rad` to the wall plane (through `colp`,
+ * unit `wallnorm`; XZ only), push dpos's X and Z back out along the normal.
+ * The minor axis is pushed only when dpos moves the same way as the push. An
+ * axis whose push is not smaller than 0.5 * rad + |dpos| is zeroed instead.
  * Returns 0 for no contact, 1 when slid, -1 when an axis was zeroed. */
 s32 SlideAlongWall(f32 *ppos, f32 *dpos, f32 *colp, f32 *wallnorm, f32 rad) {
     s32 ret;
@@ -343,30 +340,30 @@ f32 FloorPos(f32* pos, s32 nocol, f32 defy, f32 rad) {
     return defy;
 }
 
-struct worldobj* FloorCollide(f32* point, FloorCollisionResult* obj, s32 flag, s32 mode, f32 radius, f32 dy1, f32 dy2) {
-    CollisionPoint* pos = (CollisionPoint*)point;
-    CollisionPoint a;
-    CollisionPoint b;
+struct worldobj* FloorCollide(f32* pos, FloorCollisionResult* floorcol, s32 line, s32 nocol, f32 rad, f32 topdy, f32 botdy) {
+    CollisionPoint* cpos = (CollisionPoint*)pos;
+    CollisionPoint ltop;
+    CollisionPoint lbot;
 
-    if (obj == NULL) {
-        obj = &gFloorCollisionResult;
+    if (floorcol == NULL) {
+        floorcol = &gFloorCollisionResult;
     }
-    obj->obj = NULL;
-    a.x = pos->x;
-    a.y = pos->y;
-    a.z = pos->z;
-    b.x = pos->x;
-    b.y = pos->y;
-    b.z = pos->z;
-    a.y += dy1;
-    b.y += dy2;
+    floorcol->obj = NULL;
+    ltop.x = cpos->x;
+    ltop.y = cpos->y;
+    ltop.z = cpos->z;
+    lbot.x = cpos->x;
+    lbot.y = cpos->y;
+    lbot.z = cpos->z;
+    ltop.y += topdy;
+    lbot.y += botdy;
     CheckFlags = 7;
-    if (flag != 0) {
+    if (line != 0) {
         CheckFlags |= 0x10;
     }
     ColMinNormY = 0.5f;
     ColMaxNormY = 2.0f;
-    return (struct worldobj*)WorldCollide(radius, &a, &b, (f32*)obj, 0x23C, mode);
+    return (struct worldobj*)WorldCollide(rad, &ltop, &lbot, (f32*)floorcol, 0x23C, nocol);
 }
 
 static inline void copyVec(f32* dst, f32* src) {
@@ -383,18 +380,18 @@ static inline void subVec(f32* dst, f32* a, f32* b) {
 
 /* Sweep a sphere/line query from `from` to `to` through the static world grid
  * (then the dynamic objects), recording the closest hit in col_obj/col_dist.
- * On a hit with `result` given: CheckFlags 4 writes the hit basis and 2 the
+ * On a hit with `col` given: CheckFlags 4 writes the hit basis and 2 the
  * hit point into it, then obj and hitScore. Returns the hit object (0 for none). */
 #define colDirV (((WorldCollisionResult*)(s32)wb)->dirV)
 #define colEndV (((WorldCollisionResult*)(s32)wb)->endV)
 #define colStartV (((WorldCollisionResult*)(s32)wb)->startV)
-u32 WorldCollide(f32 radius, void* fromv, void* tov, f32* result,
-                 s32 flags, s32 mode) {
+u32 WorldCollide(f32 rad, void* pstartp, void* pendp, f32* col,
+                 s32 mask, s32 nocol) {
     u8 _padTop[16];
     u8* wb = col_pos;
 
-    f32* from = (f32*)fromv;
-    f32* to = (f32*)tov;
+    f32* from = (f32*)pstartp;
+    f32* to = (f32*)pendp;
     s32 i = 0;
     f32 originX;
     f32 oz;
@@ -403,13 +400,13 @@ u32 WorldCollide(f32 radius, void* fromv, void* tov, f32* result,
     f32 slope;
     f32 t;
     f32 clipT;
-    s32 gx;
-    s32 gz;
+    s32 x;
+    s32 z;
     WObj* obj;
     u32 oflags;
     u8 _pad[28];
-    f32 vecBuf[3];
-    f32 mtxBuf[16];
+    f32 tdir[3];
+    f32 tmat[16];
     WorldCollisionResult* wcEnd;
 
     copyVec(colStartV, from);
@@ -430,25 +427,25 @@ u32 WorldCollide(f32 radius, void* fromv, void* tov, f32* result,
         startz = to[2];
     }
     if (from[1] < to[1]) {
-        ColMinY = from[1] - radius;
-        ColMaxY = to[1] + radius;
+        ColMinY = from[1] - rad;
+        ColMaxY = to[1] + rad;
     } else {
-        ColMinY = to[1] - radius;
-        ColMaxY = from[1] + radius;
+        ColMinY = to[1] - rad;
+        ColMaxY = from[1] + rad;
     }
 
     dx = endx - startx;
     dz = endz - startz;
     originX = dx ? dz / dx : 0.0f;
     slope = originX;
-    startx -= radius;
-    endx += radius;
+    startx -= rad;
+    endx += rad;
     if (dz >= 0.0f) {
-        startz -= radius;
-        endz += radius;
+        startz -= rad;
+        endz += rad;
     } else {
-        startz += radius;
-        endz -= radius;
+        startz += rad;
+        endz -= rad;
     }
 
     worldminx = gWorldInfo.originX;
@@ -498,16 +495,16 @@ u32 WorldCollide(f32 radius, void* fromv, void* tov, f32* result,
     ((WorldCollisionResult*)(s32)wb)->bestAlt = 1e21f;
 
     if (i == 0) {
-        gx = (s32)(gWorldInfo.invgridsize * (startx - originX));
-        gz = (s32)(gWorldInfo.invgridsize * (startz - oz));
-        gx = gx < 0 ? 0 :
-             (gx > gWorldInfo.gridnumx - 1 ? gWorldInfo.gridnumx - 1 : gx);
-        gz = gz < 0 ? 0 :
-             (gz > gWorldInfo.gridnumz - 1 ? gWorldInfo.gridnumz - 1 : gz);
+        x = (s32)(gWorldInfo.invgridsize * (startx - originX));
+        z = (s32)(gWorldInfo.invgridsize * (startz - oz));
+        x = x < 0 ? 0 :
+             (x > gWorldInfo.gridnumx - 1 ? gWorldInfo.gridnumx - 1 : x);
+        z = z < 0 ? 0 :
+             (z > gWorldInfo.gridnumz - 1 ? gWorldInfo.gridnumz - 1 : z);
         do {
-            WorldGridCol* col = &gWorldInfo.gridrow[gz];
-            if (gx >= col->first && gx <= col->last) {
-                u32 word = gWorldInfo.grid[col->offset + (gx - col->first)];
+            WorldGridCol* gcol = &gWorldInfo.gridrow[z];
+            if (x >= gcol->first && x <= gcol->last) {
+                u32 word = gWorldInfo.grid[gcol->offset + (x - gcol->first)];
                 s32 off = word & 0x3FFFFF;
                 s32 cnt = word >> 22;
                 for (i = 0; i < cnt; i++) {
@@ -520,9 +517,9 @@ u32 WorldCollide(f32 radius, void* fromv, void* tov, f32* result,
                         if (obj->parent != 0) {
                             grp |= (s8)obj->parent->nocol;
                         }
-                        if ((obj->flags & flags) != 0 && (grp & mode) == 0 &&
+                        if ((obj->flags & mask) != 0 && (grp & nocol) == 0 &&
                             obj->ctriidx >= 0) {
-                            WorldObjCollide(radius, obj, tcount,
+                            WorldObjCollide(rad, obj, tcount,
                                             (s16*)(entry + 2), 0);
                         }
                         if ((CheckFlags & 0x20) != 0 &&
@@ -537,65 +534,65 @@ u32 WorldCollide(f32 radius, void* fromv, void* tov, f32* result,
             if ((CheckFlags & 0x20) != 0 && 0.0 == col_dist) {
                 break;
             }
-        } while (NextGrid(&gx, &gz, dx, dz, slope, radius) != 0);
+        } while (NextGrid(&x, &z, dx, dz, slope, rad) != 0);
     }
 
     if ((CheckFlags & 0x20) == 0 || 0.0 != col_dist) {
-        WorldDynCollide(flags, mode, startx, endx, startz,
-                        endz, dx, dz, slope, radius);
+        WorldDynCollide(mask, nocol, startx, endx, startz,
+                        endz, dx, dz, slope, rad);
     }
 
-    if (result != 0 && col_obj != 0) {
+    if (col != 0 && col_obj != 0) {
         obj = col_obj;
         if ((obj->flags & 0x1000000) != 0 && (CheckFlags & 6) != 0) {
-            GetWorldMat(obj->nodeptr, mtxBuf, 0);
+            GetWorldMat(obj->nodeptr, tmat, 0);
         }
         if ((CheckFlags & 4) != 0) {
             obj = col_obj;
             oflags = obj->flags;
             if ((oflags & 0x1000000) != 0) {
-                WorldVector(&col_tri->nx, vecBuf, mtxBuf);
-                CreateMat3Norm(col_tri->scale, result, vecBuf);
-                NormalVector(result);
-                NormalVector(result + 8);
+                WorldVector(&col_tri->nx, tdir, tmat);
+                CreateMat3Norm(col_tri->scale, col, tdir);
+                NormalVector(col);
+                NormalVector(col + 8);
             } else if ((oflags & 0x1000) != 0) {
                 if ((oflags & 1) == 0) {
-                    WorldVector(&col_tri->nx, vecBuf, obj->nodeptr);
-                    CreateMat3Norm(col_tri->scale, result, vecBuf);
-                    NormalVector(result);
-                    NormalVector(result + 8);
+                    WorldVector(&col_tri->nx, tdir, obj->nodeptr);
+                    CreateMat3Norm(col_tri->scale, col, tdir);
+                    NormalVector(col);
+                    NormalVector(col + 8);
                 } else {
-                    CreateMat3Norm(col_tri->scale, result,
+                    CreateMat3Norm(col_tri->scale, col,
                                    &col_tri->nx);
                 }
             } else {
-                CreateMat3Norm(col_tri->scale, result,
+                CreateMat3Norm(col_tri->scale, col,
                                &col_tri->nx);
             }
         }
         if ((CheckFlags & 2) != 0) {
             oflags = col_obj->flags;
             if ((oflags & 0x1000000) != 0) {
-                MulVec4Mat4(((WorldCollisionResult*)(s32)wb)->hitPt, result + 12, mtxBuf);
+                MulVec4Mat4(((WorldCollisionResult*)(s32)wb)->hitPt, col + 12, tmat);
             } else if ((oflags & 0x1000) != 0) {
                 if ((oflags & 1) == 0) {
-                    MulVec4Mat4(((WorldCollisionResult*)(s32)wb)->hitPt, result + 12,
+                    MulVec4Mat4(((WorldCollisionResult*)(s32)wb)->hitPt, col + 12,
                                 col_obj->nodeptr);
                 } else {
-                    result[12] = ((WorldCollisionResult*)(s32)wb)->hitPt[0] + col_obj->nodeptr[12];
-                    result[13] = ((WorldCollisionResult*)(s32)wb)->hitPt[1] + col_obj->nodeptr[13];
-                    result[14] = ((WorldCollisionResult*)(s32)wb)->hitPt[2] + col_obj->nodeptr[14];
-                    result[15] = 1.0f;
+                    col[12] = ((WorldCollisionResult*)(s32)wb)->hitPt[0] + col_obj->nodeptr[12];
+                    col[13] = ((WorldCollisionResult*)(s32)wb)->hitPt[1] + col_obj->nodeptr[13];
+                    col[14] = ((WorldCollisionResult*)(s32)wb)->hitPt[2] + col_obj->nodeptr[14];
+                    col[15] = 1.0f;
                 }
             } else {
-                result[12] = ((WorldCollisionResult*)(s32)wb)->hitPt[0];
-                result[13] = ((WorldCollisionResult*)(s32)wb)->hitPt[1];
-                result[14] = wcEnd->hitPt[2];
-                result[15] = 1.0f;
+                col[12] = ((WorldCollisionResult*)(s32)wb)->hitPt[0];
+                col[13] = ((WorldCollisionResult*)(s32)wb)->hitPt[1];
+                col[14] = wcEnd->hitPt[2];
+                col[15] = 1.0f;
             }
         }
-        ((FloorCollisionResult*)result)->obj = (struct worldobj*)col_obj;
-        ((FloorCollisionResult*)result)->hitScore = col_dist;
+        ((FloorCollisionResult*)col)->obj = (struct worldobj*)col_obj;
+        ((FloorCollisionResult*)col)->hitScore = col_dist;
     }
     return (u32)col_obj;
 }
@@ -707,13 +704,13 @@ s32 NextGrid(s32* gridx, s32* gridz, f32 dx, f32 dz, f32 slope, f32 rad) {
 void WorldObjCollide(f32 rad, WObj* wobj, s32 ntris, s16* trilist, f32* tmat) {
     f32 start[3];
     f32 v[3];
-    f32 buf[16];
+    f32 mat[16];
     WorldTri* ent;
     WorldCollisionResult* cam = WCHAN;
     f32* p;
     f32 dx, dy, dz;
-    f32 r;
-    f32 dot;
+    f32 radius;
+    f32 dp;
     f32 hi;
     f32 lo;
     f32 res;
@@ -724,8 +721,8 @@ void WorldObjCollide(f32 rad, WObj* wobj, s32 ntris, s16* trilist, f32* tmat) {
     flags = wobj->flags;
     if (flags & 0x1000000) {
         if (tmat == NULL) {
-            GetWorldMat(wobj->nodeptr, buf, 0);
-            tmat = buf;
+            GetWorldMat(wobj->nodeptr, mat, 0);
+            tmat = mat;
         }
         p = tmat + 12;
     } else if (flags & 0x1000) {
@@ -736,18 +733,18 @@ void WorldObjCollide(f32 rad, WObj* wobj, s32 ntris, s16* trilist, f32* tmat) {
     v[0] = p[0] - (start[0] = cam->startV[0]);
     v[1] = p[1] - (start[1] = cam->startV[1]);
     v[2] = p[2] - (start[2] = cam->startV[2]);
-    r = wobj->rad + rad;
-    dot = v[0] * (dx = cam->dirV[0]) + v[1] * (dy = cam->dirV[1]) + v[2] * (dz = cam->dirV[2]);
-    if (dot > r + ColVecLen || dot < -r) {
+    radius = wobj->rad + rad;
+    dp = v[0] * (dx = cam->dirV[0]) + v[1] * (dy = cam->dirV[1]) + v[2] * (dz = cam->dirV[2]);
+    if (dp > radius + ColVecLen || dp < -radius) {
         return;
     }
-    v[0] = dx * dot + start[0];
-    v[1] = dy * dot + start[1];
-    v[2] = dz * dot + start[2];
+    v[0] = dx * dp + start[0];
+    v[1] = dy * dp + start[1];
+    v[2] = dz * dp + start[2];
     v[0] = p[0] - v[0];
     v[1] = p[1] - v[1];
     v[2] = p[2] - v[2];
-    if (!(v[0] * v[0] + v[1] * v[1] + v[2] * v[2] < r * r)) {
+    if (!(v[0] * v[0] + v[1] * v[1] + v[2] * v[2] < radius * radius)) {
         return;
     }
     flags = wobj->flags;
@@ -817,12 +814,12 @@ f32 CTriListCollide(f32 rad, s32 ctriidx, s32 ntris, WorldTri** coltri,
     f32 dist;
     f32 dot;
     f32 dx, dy, dz;
-    f32 best;
-    f32 result;
-    f32 pos[9];
+    f32 mindist;
+    f32 res;
+    f32 tpos[9];
 
-    result = -1.0f;
-    best = 1e21f;
+    res = -1.0f;
+    mindist = 1e21f;
     for (i = 0; i < ntris; i++) {
         if (trilist != NULL) {
             idx = ctriidx + trilist[i];
@@ -843,38 +840,38 @@ f32 CTriListCollide(f32 rad, s32 ctriidx, s32 ntris, WorldTri** coltri,
             }
         }
         if (CheckFlags & 0x20) {
-            d = TriLineCol(ent, pos) ? 0.0 : -1.0;
+            d = TriLineCol(ent, tpos) ? 0.0 : -1.0;
         } else {
-            d = BTriLineCol(rad, ent, pos);
+            d = BTriLineCol(rad, ent, tpos);
         }
         if (!(d >= 0.0)) {
             continue;
         }
         if (CheckFlags & 0x20) {
-            result = d;
+            res = d;
             if (coltri != NULL) {
                 *coltri = ent;
             }
             if (colpos != NULL) {
-                colpos[0] = pos[0];
-                colpos[1] = pos[1];
-                colpos[2] = pos[2];
+                colpos[0] = tpos[0];
+                colpos[1] = tpos[1];
+                colpos[2] = tpos[2];
             }
             break;
         }
         if (CheckFlags & 0x10) {
             if (0.0 == d) {
-                dx = pos[0] - TColFirstP[0];
-                dy = pos[1] - TColFirstP[1];
-                dz = pos[2] - TColFirstP[2];
+                dx = tpos[0] - TColFirstP[0];
+                dy = tpos[1] - TColFirstP[1];
+                dz = tpos[2] - TColFirstP[2];
                 dist = dx * dx + dy * dy + dz * dz;
             } else {
                 dist = 10000.0 * d;
             }
         } else {
-            dx = pos[0] - TColFirstP[0];
-            dy = pos[1] - TColFirstP[1];
-            dz = pos[2] - TColFirstP[2];
+            dx = tpos[0] - TColFirstP[0];
+            dy = tpos[1] - TColFirstP[1];
+            dz = tpos[2] - TColFirstP[2];
             dist = dx * dx + dy * dy + dz * dz;
         }
         dot = cam->dirV[0] * ent->nx + cam->dirV[1] * ent->ny + cam->dirV[2] * ent->nz;
@@ -884,20 +881,20 @@ f32 CTriListCollide(f32 rad, s32 ctriidx, s32 ntris, WorldTri** coltri,
         if (dot < 0.25) {
             dist *= 0.95;
         }
-        if (dist < best) {
-            best = dist;
-            result = dist;
+        if (dist < mindist) {
+            mindist = dist;
+            res = dist;
             if (coltri != NULL) {
                 *coltri = ent;
             }
             if (colpos != NULL) {
-                colpos[0] = pos[0];
-                colpos[1] = pos[1];
-                colpos[2] = pos[2];
+                colpos[0] = tpos[0];
+                colpos[1] = tpos[1];
+                colpos[2] = tpos[2];
             }
         }
     }
-    return result;
+    return res;
 }
 
 void CreateMat3Norm(f32 s, f32* m, f32* n) {
@@ -934,25 +931,25 @@ void CreateMat3Norm(f32 s, f32* m, f32* n) {
 }
 
 f32 PointLineColl(f32 *pt, f32 *linea, f32 *lineb, f32 *colpt) {
-    f32 dir[3];
-    f32 d[3];
-    f32 tmp[3];
+    f32 linevec[3];
+    f32 dvec[3];
+    f32 tcolpt[3];
     f32 len;
     f32 t;
     f32 dx;
     f32 dy;
     f32 dz;
 
-    dir[0] = lineb[0] - linea[0];
-    dir[1] = lineb[1] - linea[1];
-    dir[2] = lineb[2] - linea[2];
-    len = NormalVector(dir);
-    d[0] = pt[0] - linea[0];
-    d[1] = pt[1] - linea[1];
-    d[2] = pt[2] - linea[2];
-    t = d[0] * dir[0] + d[1] * dir[1] + d[2] * dir[2];
+    linevec[0] = lineb[0] - linea[0];
+    linevec[1] = lineb[1] - linea[1];
+    linevec[2] = lineb[2] - linea[2];
+    len = NormalVector(linevec);
+    dvec[0] = pt[0] - linea[0];
+    dvec[1] = pt[1] - linea[1];
+    dvec[2] = pt[2] - linea[2];
+    t = dvec[0] * linevec[0] + dvec[1] * linevec[1] + dvec[2] * linevec[2];
     if (t <= 0.0f) {
-        len = fqdist(fqdist(d[0], d[2]), d[1]);
+        len = fqdist(fqdist(dvec[0], dvec[2]), dvec[1]);
         if (colpt != NULL) {
             colpt[0] = linea[0];
             colpt[1] = linea[1];
@@ -970,11 +967,11 @@ f32 PointLineColl(f32 *pt, f32 *linea, f32 *lineb, f32 *colpt) {
         }
     } else {
         if (colpt == NULL) {
-            colpt = tmp;
+            colpt = tcolpt;
         }
-        colpt[0] = dir[0] * t + linea[0];
-        colpt[1] = dir[1] * t + linea[1];
-        colpt[2] = dir[2] * t + linea[2];
+        colpt[0] = linevec[0] * t + linea[0];
+        colpt[1] = linevec[1] * t + linea[1];
+        colpt[2] = linevec[2] * t + linea[2];
         dx = pt[0] - colpt[0];
         dy = pt[1] - colpt[1];
         dz = pt[2] - colpt[2];

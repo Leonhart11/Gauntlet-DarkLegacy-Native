@@ -1,7 +1,8 @@
 /* Animation playback: Xbox ANIM.OBJ. .text 0x8000E8E8..0x8000F628 (splits.txt);
  * anim_play.c follows from ZeroAnimData on. The Xbox object's AnimSeqType,
- * AnimCompressSetup, AnimateTreeFrameInterp(2), FreezeAnim and UnFreezeAnim
- * have no GC copy. */
+ * AnimCompressSetup, AnimateTreeFrameInterp2, FreezeAnim and UnFreezeAnim
+ * have no GC copy; AnimateTreeFrame (Xbox: AnimateTreeFrameInterp(info, seq,
+ * frame, frame, 0)) only exists inlined in AnimateATreeFrame. */
 #include "game/ps2/ml_error.h"
 #include "game/anim/anim.h"
 #include "game/ps2/ml_fmath.h"
@@ -49,7 +50,7 @@ void InitAnimInfo(animinfo* info, u8 flags)
 
 /* SetupAnimHeader @0x8000E994 -- byte-swap the animheader's first 7 words
  * (loaded little-endian), then relocate its 5 section pointers to absolute
- * addresses in `dst` (in place when dst is NULL). */
+ * addresses in `newheader` (in place when newheader is NULL). */
 static inline u32 swapw(u32 w)
 {
     u32 out;
@@ -62,9 +63,9 @@ static inline u32 swapw(u32 w)
     return out;
 }
 
-int* SetupAnimHeader(int* hdr, int* dst)
+int* SetupAnimHeader(int* addr, int* newheader)
 {
-    int* p = (int*)(int)hdr;
+    int* p = (int*)(int)addr;
     p[0] = swapw(p[0]);
     p[1] = swapw(p[1]);
     p[2] = swapw(p[2]);
@@ -72,17 +73,17 @@ int* SetupAnimHeader(int* hdr, int* dst)
     p[4] = swapw(p[4]);
     p[5] = swapw(p[5]);
     p[6] = swapw(p[6]);
-    if (dst == NULL) {
-        dst = p;
+    if (newheader == NULL) {
+        newheader = p;
     }
-    dst[0] = p[0] + (int)hdr;
-    dst[1] = p[1] + (int)hdr;
-    dst[2] = p[2] + (int)hdr;
-    dst[3] = p[3] + (int)hdr;
-    dst[4] = p[4] + (int)hdr;
-    dst[5] = p[5];
-    dst[6] = p[6];
-    return dst;
+    newheader[0] = p[0] + (int)addr;
+    newheader[1] = p[1] + (int)addr;
+    newheader[2] = p[2] + (int)addr;
+    newheader[3] = p[3] + (int)addr;
+    newheader[4] = p[4] + (int)addr;
+    newheader[5] = p[5];
+    newheader[6] = p[6];
+    return newheader;
 }
 
 s32 AnimDone(animinfo* info)
@@ -93,28 +94,28 @@ s32 AnimDone(animinfo* info)
     return 0;
 }
 
-/* AnimateTree @0x8000EB70 -- advance one animinfo, then restart it on `seq` if
- * `mode` says so (0: ended and seq differs, 1: ended, 2: ended or seq differs,
- * else always). Returns a mask: 1 restarted, 2 restarted and the sequence had
- * ended, 4 ended and (repeating or seq unchanged), 8 restarted from a sequence
+/* AnimateTree @0x8000EB70 -- advance one animinfo, then restart it on `nextseq` if
+ * `interrupt` says so (0: ended and nextseq differs, 1: ended, 2: ended or nextseq
+ * differs, else always). Returns a mask: 1 restarted, 2 restarted and the sequence
+ * had ended, 4 ended and (repeating or nextseq unchanged), 8 restarted from a sequence
  * whose fixpos bit 0 is set. */
 u32 AnimateTree(f32 time, animinfo* info, s32 nextseq, s32 frame, s32 interrupt)
 {
     s32 result = 0;
     s32 restart = 0;
-    s32 status;
+    s32 animres;
     s32 curseq;
     s32 done;
-    s32 rep;
+    s32 repeat;
     u8 unused[8];
 
     CompressAng = ((f32 **)info->animheader)[0];
     CompressPos = ((f32 **)info->animheader)[1];
     CompressUnit = ((f32 **)info->animheader)[2];
-    status = CalcAnimInfo(info);
+    animres = CalcAnimInfo(info);
     curseq = info->animseq;
     done = ((info->stage & 0xFF) == 0xFF) ? 1 : 0;
-    rep = info->repeat;
+    repeat = info->repeat;
     switch (interrupt) {
     case 0:
         if (done && nextseq != curseq) {
@@ -151,13 +152,13 @@ u32 AnimateTree(f32 time, animinfo* info, s32 nextseq, s32 frame, s32 interrupt)
         }
         result |= 1;
     }
-    if (((result & 1) != 0 || status == 0xF) && CalcAnimInfo(info) == 0xF) {
+    if (((result & 1) != 0 || animres == 0xF) && CalcAnimInfo(info) == 0xF) {
         CalcAnimInfo(info);
     }
     if (result != 0 && (done || (info->stage & 0xFF) == 0xFF)) {
         result |= 2;
     }
-    if ((rep != 0 || nextseq == curseq) && done) {
+    if ((repeat != 0 || nextseq == curseq) && done) {
         result |= 4;
     }
     return result;
@@ -224,9 +225,9 @@ static inline f32 AnimFabs(f32 x)
  * transition fraction while the trans window is open. */
 s32 CalcAnimInfo(animinfo* info)
 {
-    f32 scf;
+    f32 timescale;
     f32 inv;
-    f32 t;
+    f32 frame;
     f32 fl;
     u8 unused[12];
     s32 nf;
@@ -255,28 +256,28 @@ s32 CalcAnimInfo(animinfo* info)
         info->starttime = info->atime;
         return 0;
     }
-    scf = info->seqscale * AnimTimeScale;
-    inv = (f32)(1.0 / (f64)scf);
+    timescale = info->seqscale * AnimTimeScale;
+    inv = (f32)(1.0 / (f64)timescale);
     if (info->transtime > info->atime) {
         info->transfrac = (info->atime - info->starttime) /
                           (info->transtime - info->starttime);
     } else {
     if (info->animseq0 != info->animseq) {
-        info->starttime = -(info->frame * scf - info->atime);
+        info->starttime = -(info->frame * timescale - info->atime);
         info->transtime = 0.0f;
         info->transfrac = 0.0f;
         info->animseq0 = info->animseq;
         info->setpanim = 1;
     }
     fl = info->atime - info->starttime;
-    t = fl * inv;
-    fl = floorf((f32)(0.5 + t));
+    frame = fl * inv;
+    fl = floorf((f32)(0.5 + frame));
     if ((info->flags & 2) == 0 ||
-        (f64)AnimFabs(t - fl) < 0.125 ||
-        scf < AnimTimeScale) {
-        t = fl;
+        (f64)AnimFabs(frame - fl) < 0.125 ||
+        timescale < AnimTimeScale) {
+        frame = fl;
     }
-    if ((f64)t >= 0.5 + (f64)(f32)(nf - 1)) {
+    if ((f64)frame >= 0.5 + (f64)(f32)(nf - 1)) {
         info->stage |= 0xFF;
         info->frame = (f32)(nf - 1);
         if (info->repeat != 0) {
@@ -289,17 +290,17 @@ s32 CalcAnimInfo(animinfo* info)
         info->transfrac = 0.0f;
         return 0;
     }
-    if (t < 0.0f) {
-        t = 0.0f;
+    if (frame < 0.0f) {
+        frame = 0.0f;
     }
-    info->frame = t;
+    info->frame = frame;
     }
     return 1;
 }
-/* AnimateTreeFrame @0x8000F184 -- put an animinfo on sequence `seq` at frame
- * lo + time * (hi - lo), clamped to the sequence, and load CompressAng,
+/* AnimateTreeFrameInterp @0x8000F184 -- put an animinfo on sequence `seq` at frame
+ * frame0 + frac * (frame1 - frame0), clamped to the sequence, and load CompressAng,
  * CompressPos and CompressUnit from the animheader's first three words. */
-s32 AnimateTreeFrame(f32 time, animinfo* info, s32 seq, s32 lo, s32 hi)
+s32 AnimateTreeFrameInterp(f32 frac, animinfo* info, s32 seq, s32 frame0, s32 frame1)
 {
     if (seq >= info->numseqs) {
         return 0;
@@ -311,16 +312,16 @@ s32 AnimateTreeFrame(f32 time, animinfo* info, s32 seq, s32 lo, s32 hi)
     info->numframes =
         *(s16*)((u8*)info->seqheader + info->animseq * 0x30 + 0x20); /* seqheader[animseq].numframes gives add + lha 32 instead of addi + lhax */
     info->transfrac = 0.0f;
-    if (hi > lo) {
-        info->frame = time * (f32)(hi - lo) + (f32)lo;
+    if (frame1 > frame0) {
+        info->frame = frac * (f32)(frame1 - frame0) + (f32)frame0;
     } else {
-        info->frame = (f32)lo;
+        info->frame = (f32)frame0;
     }
     if (info->frame > (f32)(info->numframes - 1)) {
         info->frame = (f32)(info->numframes - 1);
     }
-    time = info->frame;
-    if (time < 0.0f) {
+    frac = info->frame;
+    if (frac < 0.0f) {
         info->frame = 0.0f;
     }
     info->transtime = 0.0f;
@@ -339,78 +340,78 @@ static inline u16 swaph(u16 h)
 }
 
 /* DoAnimation @0x8000F2D8 -- evaluate one tree node's animation for this
- * frame: locate the (byte-swapped) key data, blend the pose, and build the
+ * frame: locate the (byte-swapped) key data, blend the pose (tdata), and build the
  * output transform (or the identity when the node has no animation). */
-u32 DoAnimation(int* node, animinfo* info, f32* outmtx, s32* outrot,
-                f32* posoff)
+u32 DoAnimation(int* animdata, animinfo* info, f32* mat, s32* scale,
+                f32* initpos)
 {
     animseqinfo* key;
     void* data;
-    u32 flags;
-    u32 next;
-    s32 pose[12];
+    u32 type;
+    u32 count;
+    s32 tdata[12];
 
-    if (*(u32*)node == 0) {
+    if (*(u32*)animdata == 0) {
         return 0;
     }
-    key = (animseqinfo*)(*node + info->animseq * sizeof(animseqinfo));
+    key = (animseqinfo*)(*animdata + info->animseq * sizeof(animseqinfo));
     data = (void*)(((s32*)info->animheader)[3] + swapw(key->animidx));
-    flags = swaph(key->type);
-    next = swaph(key->size);
+    type = swaph(key->type);
+    count = swaph(key->size);
     if (info->setpanim != 0) {
-        ((animdata*)node)->pidx = -1;
-        ((animdata*)node)->nidx = 0;
+        ((struct animdata*)animdata)->pidx = -1;
+        ((struct animdata*)animdata)->nidx = 0;
         info->setpanim = 2;
     }
-    if ((flags & 0xFFF) == 0) {
-        if (outmtx != NULL) {
-            CopyMat3(unitmat, outmtx);
-            if (posoff != NULL) {
-                outmtx[0xC] = posoff[0];
-                outmtx[0xD] = posoff[1];
-                outmtx[0xE] = posoff[2];
+    if ((type & 0xFFF) == 0) {
+        if (mat != NULL) {
+            CopyMat3(unitmat, mat);
+            if (initpos != NULL) {
+                mat[0xC] = initpos[0];
+                mat[0xD] = initpos[1];
+                mat[0xE] = initpos[2];
             } else {
-                outmtx[0xC] = 0.0f;
-                outmtx[0xD] = 0.0f;
-                outmtx[0xE] = 0.0f;
+                mat[0xC] = 0.0f;
+                mat[0xD] = 0.0f;
+                mat[0xE] = 0.0f;
             }
         }
-        ZeroAnimData((animdata*)node);
-    } else if (CalcAnimation(node, pose, data, info, flags, next) != 0) {
-        if (outmtx != NULL) {
-            if ((flags & 0x8000) != 0) {
-                CreatePYRMatrix(outmtx, (f32*)pose);
+        ZeroAnimData((struct animdata*)animdata);
+    } else if (CalcAnimation(animdata, tdata, data, info, type, count) != 0) {
+        if (mat != NULL) {
+            if ((type & 0x8000) != 0) {
+                CreatePYRMatrix(mat, (f32*)tdata);
             } else {
-                CreateRYPMatrix(outmtx, (f32*)pose);
+                CreateRYPMatrix(mat, (f32*)tdata);
             }
-            if (posoff != NULL) {
-                outmtx[0xC] = *(f32*)&pose[4] + posoff[0];
-                outmtx[0xD] = *(f32*)&pose[5] + posoff[1];
-                outmtx[0xE] = *(f32*)&pose[6] + posoff[2];
+            if (initpos != NULL) {
+                mat[0xC] = *(f32*)&tdata[4] + initpos[0];
+                mat[0xD] = *(f32*)&tdata[5] + initpos[1];
+                mat[0xE] = *(f32*)&tdata[6] + initpos[2];
             } else {
-                outmtx[0xC] = *(f32*)&pose[4];
-                outmtx[0xD] = *(f32*)&pose[5];
-                outmtx[0xE] = *(f32*)&pose[6];
+                mat[0xC] = *(f32*)&tdata[4];
+                mat[0xD] = *(f32*)&tdata[5];
+                mat[0xE] = *(f32*)&tdata[6];
             }
-            if (outrot != NULL) {
-                *(f32*)&outrot[0] = *(f32*)&pose[8];
-                *(f32*)&outrot[1] = *(f32*)&pose[9];
-                *(f32*)&outrot[2] = *(f32*)&pose[10];
+            if (scale != NULL) {
+                *(f32*)&scale[0] = *(f32*)&tdata[8];
+                *(f32*)&scale[1] = *(f32*)&tdata[9];
+                *(f32*)&scale[2] = *(f32*)&tdata[10];
             }
         }
         if (!info->transfrac) {
-            *(f32*)&node[0xC] = *(f32*)&pose[0];
-            *(f32*)&node[0xD] = *(f32*)&pose[1];
-            *(f32*)&node[0xE] = *(f32*)&pose[2];
-            *(f32*)&node[0x18] = *(f32*)&pose[4];
-            *(f32*)&node[0x19] = *(f32*)&pose[5];
-            *(f32*)&node[0x1A] = *(f32*)&pose[6];
-            *(f32*)&node[0x24] = *(f32*)&pose[8];
-            *(f32*)&node[0x25] = *(f32*)&pose[9];
-            *(f32*)&node[0x26] = *(f32*)&pose[10];
+            *(f32*)&animdata[0xC] = *(f32*)&tdata[0];
+            *(f32*)&animdata[0xD] = *(f32*)&tdata[1];
+            *(f32*)&animdata[0xE] = *(f32*)&tdata[2];
+            *(f32*)&animdata[0x18] = *(f32*)&tdata[4];
+            *(f32*)&animdata[0x19] = *(f32*)&tdata[5];
+            *(f32*)&animdata[0x1A] = *(f32*)&tdata[6];
+            *(f32*)&animdata[0x24] = *(f32*)&tdata[8];
+            *(f32*)&animdata[0x25] = *(f32*)&tdata[9];
+            *(f32*)&animdata[0x26] = *(f32*)&tdata[10];
         }
     }
-    return flags;
+    return type;
 }
 
 /* CalcAnimation @0x8000F534 -- evaluate the node's pose, blend its three
@@ -419,23 +420,23 @@ u32 DoAnimation(int* node, animinfo* info, f32* outmtx, s32* outrot,
 s32 CalcAnimation(register u8* data, register u8* tdata, u32* anim,
                   register animinfo* info, u32 type, s32 count)
 {
-    s32 ok;
+    s32 res;
     register u8* poseLocal = tdata;
     register u8* pyrMtx = data + 48;
     register f32* pyr = (f32*)(tdata + 16);
     register u8* xyzMtx = data + 96;
     register f32* xyz = (f32*)(tdata + 32);
     register u8* xyzMtx2 = data + 144;
-    f32 tf;
+    f32 transfrac;
 
-    tf = info->transfrac;
-    ok = GetAnimAngXYZVal(info->frame, (animdata*)data, (f32*)tdata, anim, type, count,
+    transfrac = info->transfrac;
+    res = GetAnimAngXYZVal(info->frame, (animdata*)data, (f32*)tdata, anim, type, count,
                           info->numframes);
-    if (ok != 0) {
-        if (0.0 != (f64)tf) {
-            InterpPYR(tf, (f32*)pyrMtx, (f32*)poseLocal, (f32*)poseLocal);
-            InterpXYZ(tf, (f32*)xyzMtx, pyr, pyr);
-            InterpXYZ(tf, (f32*)xyzMtx2, xyz, xyz);
+    if (res != 0) {
+        if (0.0 != (f64)transfrac) {
+            InterpPYR(transfrac, (f32*)pyrMtx, (f32*)poseLocal, (f32*)poseLocal);
+            InterpXYZ(transfrac, (f32*)xyzMtx, pyr, pyr);
+            InterpXYZ(transfrac, (f32*)xyzMtx2, xyz, xyz);
         }
         if ((info->flags & 1) != 0) {
             ((f32*)poseLocal)[1] = -((f32*)poseLocal)[1];
@@ -444,6 +445,6 @@ s32 CalcAnimation(register u8* data, register u8* tdata, u32* anim,
             *xyz = -*xyz;
         }
     }
-    return ok;
+    return res;
 }
 

@@ -44,9 +44,9 @@ struct worldanim {
 };
 
 WorldObj* InitWorldInfo(WorldInfo* winfo, void* whdr);
-void* NewWorldObject(WorldObj* obj, WorldObj* parent);
-WorldObj* FindWorldObject(WorldObj* node, char* name);
-s32 DoWorldAnimSub(struct worldanim* wa, void** panim, u8* animBase);
+void* CreateWorldNode(WorldObj* wobj, WorldObj* parent);
+WorldObj* FindWORLDOBJ(WorldObj* wobj, char* desc);
+s32 DoWorldAnimSub(struct worldanim* wanim, void** animdata, u8* blocks);
 struct mbnode* FindWorldAnimNode(f32* pos, f32 rad);
 void InitWorlds(void);
 void ResetWorlds(void* parent);
@@ -60,9 +60,9 @@ void WorldLoadModelStart(const char *dir);
 s32 LoadWorldDone(s32 abort);
 void BGLoadWorldFile(struct fileinfo* finfo);
 s32 StartWorldLoad(char* dir);
-WorldObj* FindWORLDOBJ(char* name);
+WorldObj* FindWorldObject(char* desc);
 u32 WorldObjGetAllFlags(WorldObj* wobj);
-void CreateWorldNode(WorldObj* base, WorldObj* obj, void* parent);
+void NewWorldObject(WorldObj* root, WorldObj* wobj, void* parent);
 s32 WorldPsysDeActivate(WorldObj* wobj);
 s32 WorldPsysActivate(WorldObj* wobj);
 

@@ -69,7 +69,7 @@ WorldObj* WorldBase; /* gWorldInfo.wobjs                            */
 WorldObj* ColWorldBase;  /* colinfo.wobjs                           */
 void*  WorldRoot;      /* scene root of the worlds tree               */
 void*  ColWorldRoot;      /* scene root of the colworlds tree            */
-void*  CurWorldRoot;  /* parent for objects without a parent (NewWorldObject) */
+void*  CurWorldRoot;  /* parent for objects without a parent (CreateWorldNode) */
 s32    world_mem_size;   /* bytes: "worlds" buffer  */
 s32    worldanim_mem_size;  /* bytes: "anim" buffer    */
 s32    worldobj_mem_size;   /* bytes: world model slot */
@@ -124,14 +124,14 @@ static inline int sWorldFloatEqual(f32 a, f32 b) {
     return a == b;
 }
 
-/* DoWorldAnimSub: pose one animated world object at wa->frame, then advance
+/* DoWorldAnimSub: pose one animated world object at wanim->frame, then advance
  * frame by 30 * SPF (forward or reverse; loop, ping-pong or
- * one-shot). `panim` is the object's animdata (panim[0] = its seq, the
- * little-endian animseqinfo); `animBase` is the animheader's key block that
+ * one-shot). `animdata` is the object's animdata (its first word = its seq, the
+ * little-endian animseqinfo); `blocks` is the animheader's key block that
  * animidx is an offset into (gauntworld.c passes hdr->blocks). Returns the
  * animseqinfo type word, or 0 when nothing was posed. */
-s32 DoWorldAnimSub(struct worldanim* wa, void** panim, u8* animBase) {
-    s32 mode;
+s32 DoWorldAnimSub(struct worldanim* wanim, void** animdata, u8* blocks) {
+    s32 type;
     WorldObj* obj;
     mbnode* node;
     void* data;
@@ -141,10 +141,10 @@ s32 DoWorldAnimSub(struct worldanim* wa, void** panim, u8* animBase) {
     s32 m1;
     s32 hdr2;
     f32 curframe;
-    f32 xf[11]; /* CalcAnimData output: pyr [0..2], pos [4..6], scale [8..10] */
+    f32 tdata[11]; /* CalcAnimData output: pyr [0..2], pos [4..6], scale [8..10] */
 
-    obj = &gWorldInfo.wobjs[wa->wobjidx];
-    data = panim[0];
+    obj = &gWorldInfo.wobjs[wanim->wobjidx];
+    data = animdata[0];
 
     if (data == NULL) {
         return 0;
@@ -158,92 +158,92 @@ s32 DoWorldAnimSub(struct worldanim* wa, void** panim, u8* animBase) {
     f = obj->flags;
     m1 = f & 0x00100000;
     if (m1 && (f & 0x00200000)) {
-        wa->state &= ~1;
+        wanim->state &= ~1;
     } else if (m1) {
-        wa->state |= 1;
-        wa->state &= ~0x300;
-        wa->state |= 2;
+        wanim->state |= 1;
+        wanim->state &= ~0x300;
+        wanim->state |= 2;
     } else if (f & 0x00200000) {
-        wa->state |= 1;
-        wa->state &= ~0x300;
-        wa->state &= ~2;
+        wanim->state |= 1;
+        wanim->state &= ~0x300;
+        wanim->state &= ~2;
     } else {
-        wa->state |= 1;
-        wa->state &= ~2;
-        wa->state |= 0x100;
+        wanim->state |= 1;
+        wanim->state &= ~2;
+        wanim->state |= 0x100;
     }
 
-    if (!(wa->state & 1)) {
+    if (!(wanim->state & 1)) {
         obj->flags &= ~0x08000000;
         return 0;
     }
 
     /* The animseqinfo is little-endian. */
     d = (animseqinfo*)data;
-    sequence = animBase + sSwapU32(d->animidx);
-    mode = sSwapU16(d->type);
+    sequence = blocks + sSwapU32(d->animidx);
+    type = sSwapU16(d->type);
     hdr2 = sSwapU16(d->size);
 
-    if ((mode & 0xFFF) == 0) {
+    if ((type & 0xFFF) == 0) {
         /* No keyed channels: identity matrix, cleared anim data. */
         CopyMat4(unitmat, (f32 *)node);
-        ZeroAnimData((animdata*)panim);
+        ZeroAnimData((struct animdata*)animdata);
     } else {
-        curframe = wa->frame;
-        if (CalcAnimData(curframe, (animdata*)panim, xf, (u32*)sequence, mode, hdr2, wa->nframes) != 0) {
+        curframe = wanim->frame;
+        if (CalcAnimData(curframe, (struct animdata*)animdata, tdata, (u32*)sequence, type, hdr2, wanim->nframes) != 0) {
             /* Rotation. */
-            if (mode & 7) {
-                if (mode & 0x8000) {
-                    CreatePYRMatrix((f32 *)node, xf);
+            if (type & 7) {
+                if (type & 0x8000) {
+                    CreatePYRMatrix((f32 *)node, tdata);
                 } else {
-                    CreateRYPMatrix((f32 *)node, xf);
+                    CreateRYPMatrix((f32 *)node, tdata);
                 }
             }
             /* Translation = object origin + sampled offset. */
-            if (mode & 0x70) {
-                node->mat[3][0] = obj->pos[0] + xf[4];
-                node->mat[3][1] = obj->pos[1] + xf[5];
-                node->mat[3][2] = obj->pos[2] + xf[6];
+            if (type & 0x70) {
+                node->mat[3][0] = obj->pos[0] + tdata[4];
+                node->mat[3][1] = obj->pos[1] + tdata[5];
+                node->mat[3][2] = obj->pos[2] + tdata[6];
             }
             /* Scale. */
-            if (mode & 0x700) {
+            if (type & 0x700) {
                 node->flags |= 8;
-                node->scale[0] = xf[8];
-                node->scale[1] = xf[9];
-                node->scale[2] = xf[10];
+                node->scale[0] = tdata[8];
+                node->scale[1] = tdata[9];
+                node->scale[2] = tdata[10];
             }
         }
     }
 
     /* No time step while time stop holds a looping track, or when the frame
      * step is not positive. */
-    if ((StopTime != 0 && (wa->state & 0x100)) || SPF <= 0.0) {
-        return mode;
+    if ((StopTime != 0 && (wanim->state & 0x100)) || SPF <= 0.0) {
+        return type;
     }
 
     obj->flags &= ~0x00C00000;
     obj->flags |= 0x08000000;
 
-    if (wa->state & 2) {
+    if (wanim->state & 2) {
         /* Reverse. */
-        wa->frame = wa->frame - 30.0 * SPF;
-        if (wa->frame < 0.0) {
-            if (wa->state & 0x200) {          /* ping-pong */
-                wa->frame = 0.0f;
-                wa->state ^= 2;
-            } else if (wa->state & 0x100) {   /* loop */
-                wa->frame = (f32)(wa->nframes - 1);
+        wanim->frame = wanim->frame - 30.0 * SPF;
+        if (wanim->frame < 0.0) {
+            if (wanim->state & 0x200) {          /* ping-pong */
+                wanim->frame = 0.0f;
+                wanim->state ^= 2;
+            } else if (wanim->state & 0x100) {   /* loop */
+                wanim->frame = (f32)(wanim->nframes - 1);
                 if ((obj->flags & 0x100F0000) == 0x00050000) {
-                    f32 m[16];
-                    GetWorldMat(obj->nodeptr, m, 0);
-                    WorldObjectExplode(obj, m + 12);
+                    f32 tmat[16];
+                    GetWorldMat(obj->nodeptr, tmat, 0);
+                    WorldObjectExplode(obj, tmat + 12);
                 }
             } else {                          /* one-shot: stop at start */
-                wa->frame = 0.0f;
+                wanim->frame = 0.0f;
                 obj->flags &= ~0x08000000;
             }
             obj->flags |= 0x00400000;
-        } else if ((s16)wa->frame >= wa->nframes - 2) {
+        } else if ((s16)wanim->frame >= wanim->nframes - 2) {
             if (obj->flags & 0x10000000) {
                 obj->flags &= ~0x10000000;
                 MBTreeClearFlags(obj->nodeptr, 2, 0);
@@ -251,48 +251,48 @@ s32 DoWorldAnimSub(struct worldanim* wa, void** panim, u8* animBase) {
         }
     } else {
         /* Forward. */
-        wa->frame = wa->frame + 30.0 * SPF;
-        if ((s16)wa->frame >= wa->nframes - 1) {
-            if (wa->state & 0x200) {          /* ping-pong */
-                wa->frame = (f32)(wa->nframes - 1);
-                wa->state ^= 2;
-            } else if (wa->state & 0x100) {   /* loop */
-                wa->frame = 0.0f;
+        wanim->frame = wanim->frame + 30.0 * SPF;
+        if ((s16)wanim->frame >= wanim->nframes - 1) {
+            if (wanim->state & 0x200) {          /* ping-pong */
+                wanim->frame = (f32)(wanim->nframes - 1);
+                wanim->state ^= 2;
+            } else if (wanim->state & 0x100) {   /* loop */
+                wanim->frame = 0.0f;
                 if ((obj->flags & 0x100F0000) == 0x00050000) {
-                    f32 m[16];
-                    GetWorldMat(obj->nodeptr, m, 0);
-                    WorldObjectExplode(obj, m + 12);
+                    f32 tmat[16];
+                    GetWorldMat(obj->nodeptr, tmat, 0);
+                    WorldObjectExplode(obj, tmat + 12);
                 }
             } else {                          /* one-shot: clamp at end */
-                wa->frame = (f32)(wa->nframes - 1);
+                wanim->frame = (f32)(wanim->nframes - 1);
                 obj->flags &= ~0x08000000;
             }
             obj->flags |= 0x00800000;
-        } else if ((s16)wa->frame <= 1) {
+        } else if ((s16)wanim->frame <= 1) {
             if (obj->flags & 0x10000000) {
                 obj->flags &= ~0x10000000;
                 MBTreeClearFlags(obj->nodeptr, 2, 0);
             }
         }
     }
-    return mode;
+    return type;
 }
 
 /* FindWorldAnimNode: return the node of the animated world object nearest to
- * `point` and closer than `maxdist`, or NULL. The distance is the inlined
+ * `pos` and closer than `rad`, or NULL. The distance is the inlined
  * sqrt: frsqrte and four Newton steps. */
 struct mbnode* FindWorldAnimNode(f32* pos, f32 rad) {
     WorldStaticsView* base = (WorldStaticsView*)WorldDir;
     WorldObj* obj;
-    WorldObj* best = NULL;
-    f32 bestd = rad;
+    WorldObj* res = NULL;
+    f32 mindist = rad;
     s32 i;
 
     /* nworldanims, worldanims and wobjs are re-read every iteration */
     for (i = 0; i < base->info.nworldanims; i++) {
         struct worldanim* wa =
             base->info.worldanims + i;
-        f32 m[16]; /* node's world matrix; translation at m[12..14] */
+        f32 tmat[16]; /* node's world matrix; translation at tmat[12..14] */
         f32 d[4];
         volatile f32 tmp;
         f32 d2;
@@ -301,10 +301,10 @@ struct mbnode* FindWorldAnimNode(f32* pos, f32 rad) {
             continue;
         }
         obj = base->info.wobjs + wa->wobjidx;
-        GetWorldMat(obj->nodeptr, m, 0);
-        d[0] = m[12] - pos[0];
-        d[1] = m[13] - pos[1];
-        d[2] = m[14] - pos[2];
+        GetWorldMat(obj->nodeptr, tmat, 0);
+        d[0] = tmat[12] - pos[0];
+        d[1] = tmat[13] - pos[1];
+        d[2] = tmat[14] - pos[2];
         d2 = d[2] * d[2] + (d2 = d[0] * d[0] + d[1] * d[1]);
         if (d2 > sWorldZeroF) {
             f64 y = __frsqrte(d2);
@@ -314,13 +314,13 @@ struct mbnode* FindWorldAnimNode(f32* pos, f32 rad) {
             tmp = (f32)(d2 * (sWorldHalf * y * (sWorldThree - y * y * d2)));
             d2 = tmp;
         }
-        if (d2 < bestd) {
-            best = obj;
-            bestd = d2;
+        if (d2 < mindist) {
+            res = obj;
+            mindist = d2;
         }
     }
-    if (best != NULL) {
-        return (struct mbnode*)best->nodeptr;
+    if (res != NULL) {
+        return (struct mbnode*)res->nodeptr;
     }
     return NULL;
 }
@@ -391,7 +391,7 @@ void NewWorld(void) {
         WorldBase = InitWorldInfo(&base->info, WorldHeader);
         WorldSaveInitState();
         CurWorldRoot = WorldRoot;
-        CreateWorldNode(WorldBase, WorldBase, 0);
+        NewWorldObject(WorldBase, WorldBase, 0);
         MBTreeSetFlags(WorldRoot, 0x1000, 1);
         WorldDisplay = 1;
     } else {
@@ -401,7 +401,7 @@ void NewWorld(void) {
     if (ColWorldHeader != 0) {
         ColWorldBase = InitWorldInfo(&base->colinfo, ColWorldHeader);
         CurWorldRoot = ColWorldRoot;
-        CreateWorldNode(ColWorldBase, ColWorldBase, 0);
+        NewWorldObject(ColWorldBase, ColWorldBase, 0);
         MBTreeSetAltTex(ColWorldRoot, -2,
                         base->info.whitetex, 1);
         WorldDisplay = 2;
@@ -514,7 +514,7 @@ typedef struct WorldNameRef {
 
 /* LoadWorldDone: per-call state machine that reads "worlds" (states 0, 1) and
  * "colworlds" (2, 3), swapping each header, then finds the AAAWHITE texture
- * (4). With `arg` set it stops after "worlds" (state 100) without swapping.
+ * (4). With `abort` set it stops after "worlds" (state 100) without swapping.
  * Returns 1 when done (state 5, 100 or -1). */
 s32 LoadWorldDone(s32 abort) {
     WorldNameRef load;
@@ -583,7 +583,7 @@ void BGLoadWorldFile(MLFILE* finfo) {
     finfo->destbuf = finfo->destbuf + finfo->destbufsize;
 }
 
-/* StartWorldLoad: set up the load of world `name`: allocate its model slot and
+/* StartWorldLoad: set up the load of world `dir`: allocate its model slot and
  * the "worlds" and "anim" buffers, store the name, set world_load_state 0 (or
  * -1 and return -1 without a "worlds" file), print the memory used. Returns the
  * model index. */
@@ -663,26 +663,26 @@ static void sSetupWorldHeader(u32* wheader) {
     }
 }
 
-/* sFindWorldObj: FindWorldObject's walk as an inline copy, used by
- * FindWORLDOBJ. Calling FindWorldObject there instead is not inlined and
- * changes the code; FindWorldObject using this copy changes it too. */
-static inline WorldObj* sFindWorldObj(WorldObj* node, char* name) {
+/* FindWORLDOBJCopy: FindWORLDOBJ's walk as an inline copy, used by
+ * FindWorldObject. Calling FindWORLDOBJ there instead is not inlined and
+ * changes the code; FindWORLDOBJ using this copy changes it too. */
+static inline WorldObj* FindWORLDOBJCopy(WorldObj* wobj, char* desc) {
     s16 index;
 
-    while (node != 0) {
-        if (strcmp(name, node->desc) == 0) {
-            return node;
+    while (wobj != 0) {
+        if (strcmp(desc, wobj->desc) == 0) {
+            return wobj;
         }
-        index = node->childidx;
+        index = wobj->childidx;
         if (index >= 0) {
-            WorldObj* r = FindWorldObject(&WorldBase[index], name);
+            WorldObj* r = FindWORLDOBJ(&WorldBase[index], desc);
             if (r != 0) {
                 return r;
             }
         }
-        index = node->nextidx;
+        index = wobj->nextidx;
         if (index >= 0) {
-            node = &WorldBase[index];
+            wobj = &WorldBase[index];
         } else {
             return 0;
         }
@@ -690,23 +690,25 @@ static inline WorldObj* sFindWorldObj(WorldObj* node, char* name) {
     return 0;
 }
 
-/* FindWORLDOBJ: find an object by name in the worlds tree. */
-WorldObj* FindWORLDOBJ(char* name) {
-    return sFindWorldObj(WorldBase, name);
+/* FindWorldObject: find an object by name in the worlds tree. */
+WorldObj* FindWorldObject(char* desc) {
+    return FindWORLDOBJCopy(WorldBase, desc);
 }
 
-/* FindWorldObject: by-name search of `node`, its siblings and their subtrees. */
-WorldObj* FindWorldObject(WorldObj* node, char* name) {
-    while (node != 0) {
-        if (strcmp(name, node->desc) == 0)
-            return node;
-        if (node->childidx >= 0) {
-            WorldObj* r = FindWorldObject(&WorldBase[node->childidx], name);
+/* FindWORLDOBJ: by-name search of `wobj`, its siblings and their subtrees
+ * (Xbox/PS2 FindWORLDOBJ(wobj, desc) is this recursive walk, FindWorldObject(desc)
+ * the wrapper; GC emits the pair in reverse order). */
+WorldObj* FindWORLDOBJ(WorldObj* wobj, char* desc) {
+    while (wobj != 0) {
+        if (strcmp(desc, wobj->desc) == 0)
+            return wobj;
+        if (wobj->childidx >= 0) {
+            WorldObj* r = FindWORLDOBJ(&WorldBase[wobj->childidx], desc);
             if (r != 0)
                 return r;
         }
-        if (node->nextidx >= 0) {
-            node = &WorldBase[node->nextidx];
+        if (wobj->nextidx >= 0) {
+            wobj = &WorldBase[wobj->nextidx];
         } else {
             return 0;
         }
@@ -714,23 +716,23 @@ WorldObj* FindWorldObject(WorldObj* node, char* name) {
     return 0;
 }
 
-/* InitWorldInfo: fill `wi` from a loaded world file (header already swapped):
+/* InitWorldInfo: fill `winfo` from a loaded world file (header already swapped):
  * offsets become pointers; the tables are byte-swapped only while
  * gWorldInfo.inited is 0 (for both WorldInfos); bounds and grid constants are
  * derived; coltrichecked and animdata are allocated; animation tracks and
- * particle templates are set up. Returns wi->wobjs. */
+ * particle templates are set up. Returns winfo->wobjs. */
 
 
 WorldObj* InitWorldInfo(WorldInfo* winfo, void* whdr) {
     s32* blob = (s32*)whdr;
     u8* base = (u8*)whdr;
     f32* fblob = (f32*)whdr;
-    s32 memBase = mem_count;
+    s32 memstart = mem_count;
     WorldStaticsView* wg = (WorldStaticsView*)WorldDir;
     s32 i;
     s32 k;
     s32 n;
-    s32 version;
+    s32 format;
     f64 inv;
     f32 gsz;
 
@@ -945,12 +947,12 @@ WorldObj* InitWorldInfo(WorldInfo* winfo, void* whdr) {
     /* worldformat: with all bits of 0xF00BAB00 set, the low byte is the
      * format version; otherwise version 0 */
     if (((u32)blob[0x18] & 0xF00BAB00) == 0xF00BAB00) {
-        version = blob[0x18] & 0xFF;
+        format = blob[0x18] & 0xFF;
     } else {
-        version = 0;
+        format = 0;
     }
 
-    if (version >= 1 && blob[0x19] != 0) {
+    if (format >= 1 && blob[0x19] != 0) {
         if (wg->info.inited == 0) {
             winfo->animheader = (struct animheader *)SetupAnimHeader((int *)(base + blob[0x19]), 0);
         }
@@ -1009,7 +1011,7 @@ WorldObj* InitWorldInfo(WorldInfo* winfo, void* whdr) {
         winfo->animdata = 0;
     }
 
-    if (version >= 2 && blob[0x1D] != 0) {
+    if (format >= 2 && blob[0x1D] != 0) {
         winfo->worldpsys = (struct WORLDPSYS*)(base + blob[0x1D]);
         winfo->nworldpsys = blob[0x1C];
         if (wg->info.inited == 0) {
@@ -1023,11 +1025,11 @@ WorldObj* InitWorldInfo(WorldInfo* winfo, void* whdr) {
     }
 
     winfo->inited = 1;
-    bulletproof_printf("---- ALLOC World Data [%dK]\n", (mem_count - memBase) >> 10);
+    bulletproof_printf("---- ALLOC World Data [%dK]\n", (mem_count - memstart) >> 10);
     return winfo->wobjs;
 }
 
-/* WorldObjGetAllFlags: the flags of `o` and all its parents, ORed. */
+/* WorldObjGetAllFlags: the flags of `wobj` and all its parents, ORed. */
 u32 WorldObjGetAllFlags(WorldObj* wobj) {
     u32 acc = 0;
     while (wobj != 0) {
@@ -1037,34 +1039,36 @@ u32 WorldObjGetAllFlags(WorldObj* wobj) {
     return acc;
 }
 
-/* CreateWorldNode: create the nodes of `obj`, its siblings and their subtrees;
+/* NewWorldObject: create the nodes of `wobj`, its siblings and their subtrees
+ * (Xbox NewWorldObject(root, wobj, parent) is this walker and CreateWorldNode(wobj,
+ * parent) the single-node creator; PS2 sizes 0x140/0x168 agree);
  * flag 0x800 starts the object's particle system; a file nodeptr of 1 or flag
  * 0x80000000 gives the node the model object named by desc. */
-void CreateWorldNode(WorldObj* base, WorldObj* obj, void* parent) {
+void NewWorldObject(WorldObj* root, WorldObj* wobj, void* parent) {
     while (1) {
-        if (obj->flags & 0x800) {
-            obj->nodeptr = NewWorldObject(obj, parent);
-            if (!(obj->flags & 0x10000000)) {
-                WorldPsysActivate(obj);
+        if (wobj->flags & 0x800) {
+            wobj->nodeptr = CreateWorldNode(wobj, parent);
+            if (!(wobj->flags & 0x10000000)) {
+                WorldPsysActivate(wobj);
             }
-        } else if (obj->nodeptr == (struct mbnode*)1 ||
-                   (obj->flags & 0x80000000)) {
-            obj->nodeptr = NewWorldObject(obj, parent);
-            MBOX_SetObject((mbnode *)obj->nodeptr, (const char *)obj);
-            obj->flags |= 0x80000000;
+        } else if (wobj->nodeptr == (struct mbnode*)1 ||
+                   (wobj->flags & 0x80000000)) {
+            wobj->nodeptr = CreateWorldNode(wobj, parent);
+            MBOX_SetObject((mbnode *)wobj->nodeptr, (const char *)wobj);
+            wobj->flags |= 0x80000000;
         } else {
-            obj->nodeptr = NewWorldObject(obj, parent);
+            wobj->nodeptr = CreateWorldNode(wobj, parent);
         }
-        if (obj->flags & 0x100) {
-            obj->flags &= -59;
+        if (wobj->flags & 0x100) {
+            wobj->flags &= -59;
         }
-        if (obj->childidx >= 0) {
-            CreateWorldNode(base, &base[obj->childidx], obj);
+        if (wobj->childidx >= 0) {
+            NewWorldObject(root, &root[wobj->childidx], wobj);
         }
-        if (obj->nextidx < 0) {
+        if (wobj->nextidx < 0) {
             return;
         }
-        obj = &base[obj->nextidx];
+        wobj = &root[wobj->nextidx];
     }
 }
 
@@ -1102,7 +1106,7 @@ s32 WorldPsysActivate(WorldObj* wobj) {
     WorldStaticsView* base = (WorldStaticsView*)WorldDir;
     char* tag;
     s32 i;
-    f32 pos[3];
+    f32 tvec[3];
     f32* posp;
     struct WORLDPSYS** wpsp;
 
@@ -1126,10 +1130,10 @@ s32 WorldPsysActivate(WorldObj* wobj) {
     if (wobj->nctris > 0) {
         f32* norm = base->info.ctris[wobj->ctriidx].norm;
 
-        pos[0] = (f32)(-1.0 * norm[0]);
-        pos[1] = (f32)(-1.0 * norm[1]);
-        pos[2] = (f32)(-1.0 * norm[2]);
-        posp = pos;
+        tvec[0] = (f32)(-1.0 * norm[0]);
+        tvec[1] = (f32)(-1.0 * norm[1]);
+        tvec[2] = (f32)(-1.0 * norm[2]);
+        posp = tvec;
     }
     MBNewWorldPsys(0, wobj->nodeptr,
                    (PsysDescrip *)&(*wpsp)[i],
@@ -1142,10 +1146,10 @@ done:
     return 1;
 }
 
-/* NewWorldObject: create one object's node at its position, make the position
+/* CreateWorldNode: create one object's node at its position, make the position
  * absolute (parent's added) and link the parent. The parent word it replaces
  * (the file's value) is ORed into the node's flags. */
-void* NewWorldObject(WorldObj* obj, WorldObj* parent) {
+void* CreateWorldNode(WorldObj* wobj, WorldObj* parent) {
     mbnode* node;
     void* p;
     WorldObj* tmp;
@@ -1154,34 +1158,34 @@ void* NewWorldObject(WorldObj* obj, WorldObj* parent) {
     else
         p = parent->nodeptr;
     node = (void *)MBNewNode(p, 0, 1);
-    node->mat[3][0] = obj->pos[0];
-    node->mat[3][1] = obj->pos[1];
-    node->mat[3][2] = obj->pos[2];
+    node->mat[3][0] = wobj->pos[0];
+    node->mat[3][1] = wobj->pos[1];
+    node->mat[3][2] = wobj->pos[2];
     if (parent != 0) {
-        if (!(obj->flags & 0x01001000)) {
+        if (!(wobj->flags & 0x01001000)) {
             if (parent->flags & 0x01001000) {
                 Errorf("World obj with dynamic parent");
             }
-            obj->pos[0] = parent->pos[0] + obj->pos[0];
-            obj->pos[1] = parent->pos[1] + obj->pos[1];
-            obj->pos[2] = parent->pos[2] + obj->pos[2];
+            wobj->pos[0] = parent->pos[0] + wobj->pos[0];
+            wobj->pos[1] = parent->pos[1] + wobj->pos[1];
+            wobj->pos[2] = parent->pos[2] + wobj->pos[2];
         }
     }
-    tmp = obj->parent;
-    obj->parent = parent;
+    tmp = wobj->parent;
+    wobj->parent = parent;
     MBTreeSetFlags((mbnode *)node, (u32)tmp, 0);
     if (parent != 0) {
         if (parent->flags & 0x02000000) {
-            obj->flags |= 0x02000000;
+            wobj->flags |= 0x02000000;
         }
     }
-    if ((obj->flags & 1) && !(obj->flags & 0x1000)) {
+    if ((wobj->flags & 1) && !(wobj->flags & 0x1000)) {
         MBTreeSetFlags((mbnode *)node, 4, 0);
     }
-    if (obj->flags & 0x8000) {
+    if (wobj->flags & 0x8000) {
         MBTreeSetFlags((mbnode *)node, 1, 0);
     }
-    if (obj->flags & 0x400) {
+    if (wobj->flags & 0x400) {
         MBTreeSetZMod((mbnode *)node, -2, 1);
     }
     return node;

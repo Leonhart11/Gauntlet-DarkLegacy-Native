@@ -3510,7 +3510,7 @@ static inline f32 fabsf_pe(f32 x) { *(u32*)&x &= 0x7fffffff; return x; }
 
 /* Per-frame walk of Effects[0..NumEffects): motion (vel/pyrvel/weight/drag),
  * floor and wall collision, damage to players, enemies, critters and items,
- * morphs (ChangeEffect), streaks (UpdateFXStreak), item spawning (PlaceItem,
+ * morphs (ChangeEffect), streaks (UpdateFXStreak), item spawning (AddItem,
  * additem) and boss hooks. Frame 0x2F0 bytes. */
 void ProcessEffects(void)
 {
@@ -4585,7 +4585,7 @@ void ProcessEffects(void)
                 struct fxitem* item;
 
                 if (e->flags & 0x02000000) {
-                    PlaceItem(3, 0, "BOSSGEN", mat);
+                    AddItem(3, 0, "BOSSGEN", mat);
                 }
                 if (e->flags & 0x04000000) {
                     BossGenerateEnemy((f32 (*)[4])mat);
@@ -4600,7 +4600,7 @@ void ProcessEffects(void)
                     item->worldmat[12] = mat[12];
                     item->worldmat[13] = mat[13];
                     item->worldmat[14] = mat[14];
-                    AddItemSub((Item *)((struct item*)spawned));
+                    PlaceItem((Item *)((struct item*)spawned));
                 }
                 DeleteEffect(i, 1);
                 continue;

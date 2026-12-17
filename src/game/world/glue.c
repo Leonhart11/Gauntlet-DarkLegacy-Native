@@ -129,7 +129,7 @@ void UpdateObjOffsets(OBJGRP* obj, f32* coll_offset, f32* attn_offset)
 
 void UpdateObjAttnOffset(OBJGRP* obj, f32* attn_offset)
 {
-    f32 transformed[3];
+    f32 offset[3];
 
     if (attn_offset == 0 || (obj->flags & 1) != 0) {
         obj->attn_pos[0] = obj->worldmat[3][0];
@@ -140,16 +140,16 @@ void UpdateObjAttnOffset(OBJGRP* obj, f32* attn_offset)
         obj->attn_pos[1] = obj->worldmat[3][1] + attn_offset[1];
         obj->attn_pos[2] = obj->worldmat[3][2] + attn_offset[2];
     } else {
-        WorldVector(attn_offset, transformed, &obj->worldmat[0][0]);
-        obj->attn_pos[0] = obj->worldmat[3][0] + transformed[0];
-        obj->attn_pos[1] = obj->worldmat[3][1] + transformed[1];
-        obj->attn_pos[2] = obj->worldmat[3][2] + transformed[2];
+        WorldVector(attn_offset, offset, &obj->worldmat[0][0]);
+        obj->attn_pos[0] = obj->worldmat[3][0] + offset[0];
+        obj->attn_pos[1] = obj->worldmat[3][1] + offset[1];
+        obj->attn_pos[2] = obj->worldmat[3][2] + offset[2];
     }
 }
 
 void UpdateObjColOffset(OBJGRP* obj, f32* coll_offset)
 {
-    f32 transformed[3];
+    f32 offset[3];
 
     if (coll_offset == 0 || (obj->flags & 1) != 0) {
         obj->coll_pos[0] = obj->worldmat[3][0];
@@ -160,10 +160,10 @@ void UpdateObjColOffset(OBJGRP* obj, f32* coll_offset)
         obj->coll_pos[1] = obj->worldmat[3][1] + coll_offset[1];
         obj->coll_pos[2] = obj->worldmat[3][2] + coll_offset[2];
     } else {
-        WorldVector(coll_offset, transformed, &obj->worldmat[0][0]);
-        obj->coll_pos[0] = obj->worldmat[3][0] + transformed[0];
-        obj->coll_pos[1] = obj->worldmat[3][1] + transformed[1];
-        obj->coll_pos[2] = obj->worldmat[3][2] + transformed[2];
+        WorldVector(coll_offset, offset, &obj->worldmat[0][0]);
+        obj->coll_pos[0] = obj->worldmat[3][0] + offset[0];
+        obj->coll_pos[1] = obj->worldmat[3][1] + offset[1];
+        obj->coll_pos[2] = obj->worldmat[3][2] + offset[2];
     }
 }
 

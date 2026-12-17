@@ -16,7 +16,7 @@ extern s32 e_actpri[33];
 enemy_action_type DoEnemyAction(Enemy *ep);
 void DoPlayerAction(Player* pp);
 s32 PlayerAttackType(s32 action);
-void InitActions(atree *tree, ACTIONANIM *out, char **names);
+void InitActions(struct atree *atree, ACTIONANIM *actions, char **actiondesc);
 void RequestEnemyAction(Enemy *ep, s32 act);
 
 #ifdef __cplusplus

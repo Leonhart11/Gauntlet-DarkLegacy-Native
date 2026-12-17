@@ -935,7 +935,7 @@ s32 AnimMenu(void)
     }
     if (atree_frame >= 0.0)
     {
-      DoAnimateTreeFrame(&work->anim, animseqidx, atree_frame, 2);
+      AnimateATreeFrame(&work->anim, animseqidx, atree_frame, 2);
     }
     MBTreeSetAmbientAdd((mbnode *)work->anim.root->obj, 255.0 * ambient_add, 1);
     if (list != ((void *) 0))

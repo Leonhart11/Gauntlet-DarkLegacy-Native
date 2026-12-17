@@ -363,30 +363,30 @@ void WorldVectorNorm(f32 *uvec, f32 *n, f32 bv0, f32 bv1, f32 bv2, f32 s) {
 }
 
 
-f32 PointLineDist2D(f32 *, f32 *, f32 *, f32 *);
+f32 PointLineDist2D(f32 *pt, f32 *lA, f32 *dA, f32 *col);
 /* Not via game/ps2/ml_fmath.h: this code was compiled against an f32 return
  * (no frsp after the call; the f64 prototype changes the code); ml_fmath.c
  * defines it returning f64. */
 f32 SlowNormalVector(f32 *);
 f32 LineLineDist3D2D(f32 *l1A, f32 *l1B, f32 *col, f32 *l2A, f32 *l2B, s32 onplane) {
-    f32 ab[4];
-    f32 cd[4];
+    f32 l1d[4];
+    f32 l2d[4];
     f32 dist;
     /* the original's 7 parameters (Xbox PDB); the definition below adds
      * 7 frame-pad parameters, so it cannot share this prototype */
     f32 LineLineDist(f32 *L1pt, f32 *L1dir, f32 L1len, f32 *L1isect,
                      f32 *L2pt, f32 *L2dir, f32 L2len);
 
-    ab[0] = l1B[0] - l1A[0];
-    ab[1] = l1B[1] - l1A[1];
-    ab[2] = l1B[2] - l1A[2];
-    cd[0] = l2B[0] - l2A[0];
-    cd[1] = l2B[1] - l2A[1];
-    cd[2] = l2B[2] - l2A[2];
-    dist = sqrtf_accurate(ab[0] * ab[0] + ab[2] * ab[2]);
+    l1d[0] = l1B[0] - l1A[0];
+    l1d[1] = l1B[1] - l1A[1];
+    l1d[2] = l1B[2] - l1A[2];
+    l2d[0] = l2B[0] - l2A[0];
+    l2d[1] = l2B[1] - l2A[1];
+    l2d[2] = l2B[2] - l2A[2];
+    dist = sqrtf_accurate(l1d[0] * l1d[0] + l1d[2] * l1d[2]);
     if (dist < 0.001) {
         f32 y;
-        f32 r = PointLineDist2D(l1A, l2A, cd, col);
+        f32 r = PointLineDist2D(l1A, l2A, l2d, col);
         if (onplane) {
             y = 0.0f;
         } else if (fabsf_inline(l1A[1]) <= fabsf_inline(l1B[1])) {
@@ -398,16 +398,16 @@ f32 LineLineDist3D2D(f32 *l1A, f32 *l1B, f32 *col, f32 *l2A, f32 *l2B, s32 onpla
         return y * y + r;
     } else {
         f32 tmp[2];
-        f32 p[4];
-        f32 l1, l2;
-        p[0] = l2A[0];
-        p[1] = l2A[1];
-        p[2] = l2A[2];
-        p[1] = 0.0f;
-        cd[1] = 0.0f;
-        l1 = SlowNormalVector(cd);
-        l2 = SlowNormalVector(ab);
-        return LineLineDist(p, cd, l1, col, l1A, ab, l2);
+        f32 l2pt[4];
+        f32 l2len, l1len;
+        l2pt[0] = l2A[0];
+        l2pt[1] = l2A[1];
+        l2pt[2] = l2A[2];
+        l2pt[1] = 0.0f;
+        l2d[1] = 0.0f;
+        l2len = SlowNormalVector(l2d);
+        l1len = SlowNormalVector(l1d);
+        return LineLineDist(l2pt, l2d, l2len, col, l1A, l1d, l1len);
     }
 }
 
@@ -616,14 +616,14 @@ f32 LineLineDist(f32 *L1pt, f32 *L1dir, f32 L1len, f32 *L1isect, f32 *L2pt, f32 
 }
 f32 PointLineDist2D(f32 *pt, f32 *lA, f32 *dA, f32 *col) {
     f32 d[3];
-    f32 n[3];
-    f32 len;
+    f32 dirA[3];
+    f32 llen;
     f32 inv;
     f32 t;
     f32 e[3];
 
-    len = sqrtf_accurate(dA[0] * dA[0] + dA[2] * dA[2]);
-    if (0.0 == len) {
+    llen = sqrtf_accurate(dA[0] * dA[0] + dA[2] * dA[2]);
+    if (0.0 == llen) {
         d[0] = lA[0] - pt[0];
         d[2] = lA[2] - pt[2];
         col[0] = lA[0];
@@ -631,26 +631,26 @@ f32 PointLineDist2D(f32 *pt, f32 *lA, f32 *dA, f32 *col) {
         col[2] = lA[2];
         return d[0] * d[0] + d[2] * d[2];
     }
-    inv = 1.0 / len;
-    n[0] = dA[0] * inv;
-    n[1] = dA[1] * inv;
-    n[2] = dA[2] * inv;
+    inv = 1.0 / llen;
+    dirA[0] = dA[0] * inv;
+    dirA[1] = dA[1] * inv;
+    dirA[2] = dA[2] * inv;
     d[0] = pt[0] - lA[0];
     d[1] = pt[1] - lA[1];
     d[2] = pt[2] - lA[2];
-    t = d[0] * n[0] + d[2] * n[2];
+    t = d[0] * dirA[0] + d[2] * dirA[2];
     if (t < 0.0f) {
         col[0] = lA[0];
         col[1] = lA[1];
         col[2] = lA[2];
-    } else if (t >= len) {
+    } else if (t >= llen) {
         col[0] = dA[0] + lA[0];
         col[1] = dA[1] + lA[1];
         col[2] = dA[2] + lA[2];
     } else {
-        col[0] = n[0] * t + lA[0];
-        col[1] = n[1] * t + lA[1];
-        col[2] = n[2] * t + lA[2];
+        col[0] = dirA[0] * t + lA[0];
+        col[1] = dirA[1] * t + lA[1];
+        col[2] = dirA[2] * t + lA[2];
     }
     e[0] = pt[0] - col[0];
     e[2] = pt[2] - col[2];

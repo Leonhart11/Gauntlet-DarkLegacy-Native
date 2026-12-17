@@ -71,13 +71,13 @@ s32 ExitCollisionEarly(void);
 s32 NextGrid(s32* gridx, s32* gridz, f32 dx, f32 dz, f32 slope, f32 rad);
 void CreateMat3Norm(f32 s, f32* m, f32* n);
 f32 PointLineColl(f32 *pt, f32 *linea, f32 *lineb, f32 *colpt);
-u32 WorldCollide(f32 radius, void* from, void* to, f32* result, s32 flags, s32 mode);
+u32 WorldCollide(f32 rad, void* pstartp, void* pendp, f32* col, s32 mask, s32 nocol);
 
 /* Surface probes: each returns the surface hit (NULL for none) and fills the
  * matching record above. EnemyWallCollide and WeaponWallCollide take the radius
  * first, PlayerWallCollide last; moving it (definition and all callers) leaves
  * main.dol unchanged for each of the three, so the order is not evidence. */
-struct worldobj* FloorCollide(f32* point, FloorCollisionResult* obj, s32 flag, s32 mode, f32 radius, f32 dy1, f32 dy2);
+struct worldobj* FloorCollide(f32* pos, FloorCollisionResult* floorcol, s32 line, s32 nocol, f32 rad, f32 topdy, f32 botdy);
 struct worldobj* PlayerWallCollide(f32* startp, f32* endp, f32* collp, f32 rad);
 struct worldobj* EnemyWallCollide(f32 rad, f32* startp, f32* endp, f32* collp);
 struct worldobj* WeaponWallCollide(f32 rad, f32* startp, f32* endp, f32* collp);

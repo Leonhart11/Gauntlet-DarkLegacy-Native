@@ -56,7 +56,7 @@ f32 PointViewDist(f32 *pt, f32 rad);
 /* game camera */
 void BossCameraInit(void);
 s32 CameraLimitPlayerDpos(s32 pidx, f32 *dpos, s32 slideok);
-void CamLimitPlayerDpos(u8 *camera, u8 *ps, f32 *dpos, s32 arg);
+void CamLimitPlayerDpos(u8 *cam, u8 *pp, f32 *dpos, s32 slideok);
 f32 LimitCamVal2(f32 *vel, s32 isang, f32 curval, f32 destval, f32 maxveln, f32 maxvelp, f32 accel, f32 slowstart);
 
 #ifdef __cplusplus

@@ -51,7 +51,7 @@ typedef struct Vec3f {
     f32 x, y, z;
 } Vec3f;
 
-void AddItemSub(Item *);
+void PlaceItem(Item *);
 void SetSafeRock(Item *);
 struct atreeheader * AtreeMatchAnyHeader(char *, s32);
 void DeleteItem(Item *, s32);
@@ -120,7 +120,7 @@ LOOKOUT Lookouts[20];
 f32 PlayerInitStartPos[14][3];
 
 void ProcessItems(void);
-s32 EnemyItemCollision(s32, Item *);
+s32 EnemyItemCollision(s32 num, Item *item);
 extern s32            sWindowCameraVariant0;
 extern s32            sWindowCameraVariant1;
 extern u32   strlen(const char* text);
@@ -205,8 +205,8 @@ extern f64 __fabs(f64 value);
 extern f64   __frsqrte(f64 x);
 extern char* strcpy(char* d, const char* s);
 extern f32 atan2(f32 y, f32 x);
-void LinkTriggerToCam(s32, s32);
-s32 ShowCameras(s32);
+void LinkTriggerToCam(s32 tidx, s32 trigid);
+s32 ShowCameras(s32 show);
 void SetPlayerStartPos(s32 id);
 
 /* .rodata (sObjectsFile), then .data.  The three s32 tables have the size and
@@ -312,26 +312,26 @@ s32 RandItemIdx(s32 idx, s32 max, s32 use) {
 }
 
 
-struct atreeheader * (AtreeMatchAnyHeader)(char *name, s32 searchAll) {
+struct atreeheader * (AtreeMatchAnyHeader)(char *desc, s32 checkene) {
     struct atreeheader *res = NULL;
     s32 i;
 
-    if (name == NULL || *name == 0) {
+    if (desc == NULL || *desc == 0) {
         return NULL;
     }
     if (item_anim != NULL) {
-        res = AtreeMatch((atreelist *)item_anim, name, 0);
+        res = AtreeMatch((atreelist *)item_anim, desc, 0);
     }
     if (res == NULL && powerup_anim != NULL) {
-        res = AtreeMatch((atreelist *)powerup_anim, name, 0);
+        res = AtreeMatch((atreelist *)powerup_anim, desc, 0);
     }
     if (res == NULL && item_anim2 != NULL) {
-        res = AtreeMatch((atreelist *)item_anim2, name, 0);
+        res = AtreeMatch((atreelist *)item_anim2, desc, 0);
     }
-    if (res == NULL && searchAll != 0) {
+    if (res == NULL && checkene != 0) {
         for (i = 0; i < 45; i++) {
             if (enemy_anim[i] != 0) {
-                res = AtreeMatch((atreelist *)enemy_anim[i], name, 0);
+                res = AtreeMatch((atreelist *)enemy_anim[i], desc, 0);
                 if (res != NULL) {
                     break;
                 }
@@ -434,37 +434,37 @@ LOOKOUT* (FindLookoutParam)(s32 param) {
 }
 
 
-void * (add_arrow)(int a0, int a1, int a2, f32 *a3, f32 *a4, f32 *m) {
-    f32 v[3];
-    char buf[0x40];
+void * (add_arrow)(int color, int on, int flip, f32 *pyr, f32 *pos, f32 *tmat) {
+    f32 tpyr[3];
+    char ttmat[0x40];
     void *r = 0;
-    if (m == 0) {
-        m = (f32 *)buf;
+    if (tmat == 0) {
+        tmat = (f32 *)ttmat;
     }
-    if (a3 != 0) {
-        if (a2 != 0) {
-            v[0] = a3[0];
-            v[1] = a3[1];
-            v[2] = a3[2];
-            v[1] += 3.141592654;
-            v[1] = FixAngle(v[1]);
-            v[0] = -v[0];
-            v[0] = FixAngle(v[0]);
-            CreateYPRMatrix(m, v);
-            a3 = v;
+    if (pyr != 0) {
+        if (flip != 0) {
+            tpyr[0] = pyr[0];
+            tpyr[1] = pyr[1];
+            tpyr[2] = pyr[2];
+            tpyr[1] += 3.141592654;
+            tpyr[1] = FixAngle(tpyr[1]);
+            tpyr[0] = -tpyr[0];
+            tpyr[0] = FixAngle(tpyr[0]);
+            CreateYPRMatrix(tmat, tpyr);
+            pyr = tpyr;
         }
-        CreateYPRMatrix(m, a3);
-        m[12] = a4[0];
-        m[13] = a4[1];
-        m[14] = a4[2];
+        CreateYPRMatrix(tmat, pyr);
+        tmat[12] = pos[0];
+        tmat[13] = pos[1];
+        tmat[14] = pos[2];
     }
-    if (a0 == 0) {
-        m[13] = 0.5 + FloorPos(&m[12], 0, m[13], 0.2f);
+    if (color == 0) {
+        tmat[13] = 0.5 + FloorPos(&tmat[12], 0, tmat[13], 0.2f);
     }
-    if (a1 != 0) {
-        r = MBOX_NewObject(arrow_coltab[a0], m, 0, 0);
+    if (on != 0) {
+        r = MBOX_NewObject(arrow_coltab[color], tmat, 0, 0);
         MBTreeSetAlpha(r, 0x64, 0);
-        if (a1 == 2) {
+        if (on == 2) {
             MBTreeSetFlags(r, 2, 0);
         }
     }
@@ -477,7 +477,7 @@ s32 ShowCameras(s32 show) {
     TRANSMITTER *p;
     s32 type;
     s32 flag;
-    u8 buf[0x40];
+    u8 tmat[0x40];
     s32 old = cam_arrows_on;
 
     if (show < 0) {
@@ -497,7 +497,7 @@ s32 ShowCameras(s32 show) {
             }
             if (cam_arrows_on != 0) {
                 if (p->node == NULL) {
-                    p->node = add_arrow(type, 1, flag, p->pyr, p->pos, (f32 *)buf);
+                    p->node = add_arrow(type, 1, flag, p->pyr, p->pos, (f32 *)tmat);
                 }
                 MBTreeClearFlags(p->node, 2, 0);
             } else if (p->node != NULL) {
@@ -589,19 +589,19 @@ void LinkTriggerToCam(s32 tidx, s32 trigid) {
 
 void RuneCamActivate(s32 arg) {
     TRANSMITTER *p = RuneCam[arg];
-    s32 colors[3] = {300, 300, 300};
+    s32 hold[3] = {300, 300, 300};
 
     while (p == NULL && arg > 0) {
         p = RuneCam[--arg];
     }
     if (p != NULL) {
-        TriggerCameraActivate(0, p->pos, p->pyr, 0, 0, colors[arg]);
+        TriggerCameraActivate(0, p->pos, p->pyr, 0, 0, hold[arg]);
     }
 }
 
 void WindowCamActivate(s32 arg) {
     TRANSMITTER *p = WindowCam[arg];
-    s32 colors[2] = {300, 300};
+    s32 hold[2] = {300, 300};
     TRANSMITTER *q;
 
     q = p;
@@ -609,7 +609,7 @@ void WindowCamActivate(s32 arg) {
         q = WindowCam[0];
     }
     if (q != NULL) {
-        TriggerCameraActivate(0, q->pos, q->pyr, 0, 0, colors[arg]);
+        TriggerCameraActivate(0, q->pos, q->pyr, 0, 0, hold[arg]);
     }
 }
 
@@ -671,12 +671,12 @@ static inline f32 distSq3(f32 *a, f32 *b) {
     return dx * dx + dy * dy + dz * dz;
 }
 s32 (ClosestStartPos)(f32 *pos) {
-    f32 best;
+    f32 mindist;
     f32 d;
     s32 i;
     s32 found;
 
-    best = -1.0f;
+    mindist = -1.0f;
     found = 0;
     for (i = 0; i < 14; i++) {
         if (PlayerInitStartPos[i][1] <= -100000.0) {
@@ -686,8 +686,8 @@ s32 (ClosestStartPos)(f32 *pos) {
             continue;
         }
         d = distSq3(PlayerInitStartPos[i], pos);
-        if (best < 0.0 || d < best) {
-            best = d;
+        if (mindist < 0.0 || d < mindist) {
+            mindist = d;
             found = i;
         }
     }
@@ -810,13 +810,13 @@ void AddLocatorInstList(void) {
         }
         case 6:
             if (game_mode != 0x400B) {
-                f32 mtx[4][4];
+                f32 tmat[4][4];
 
-                CreateYPRMatrix((f32 *)mtx, (f32 *)loc->pyr);
-                mtx[3][0] = loc->pos[0];
-                mtx[3][1] = loc->pos[1];
-                mtx[3][2] = loc->pos[2];
-                AddBoss(mtx);
+                CreateYPRMatrix((f32 *)tmat, (f32 *)loc->pyr);
+                tmat[3][0] = loc->pos[0];
+                tmat[3][1] = loc->pos[1];
+                tmat[3][2] = loc->pos[2];
+                AddBoss(tmat);
             }
             break;
         case 7:
@@ -867,26 +867,26 @@ static inline MILESTONE *GetMilestone(MILESTONE *table, s32 idx) {
     return &table[idx];
 }
 
-void (update_player_milestone)(struct Player* obj) {
-    f32 pos[3];
-    f32 d[3];
+void (update_player_milestone)(struct Player* pp) {
+    f32 ppos[3];
+    f32 dpos[3];
     f32 ady;
     s32 i;
     s32 j;
     s32 idx;
 
-    GetPlayerPos(obj->index, pos);
+    GetPlayerPos(pp->index, ppos);
     for (i = 0; i < NumMilestones; i++) {
-        d[0] = pos[0] - Milestones[i].objgrp.worldmat[3][0];
-        d[1] = pos[1] - Milestones[i].objgrp.worldmat[3][1];
-        d[2] = pos[2] - Milestones[i].objgrp.worldmat[3][2];
-        ady = d[1];
+        dpos[0] = ppos[0] - Milestones[i].objgrp.worldmat[3][0];
+        dpos[1] = ppos[1] - Milestones[i].objgrp.worldmat[3][1];
+        dpos[2] = ppos[2] - Milestones[i].objgrp.worldmat[3][2];
+        ady = dpos[1];
         *(u32 *)&ady &= 0x7FFFFFFF;
-        if (ady < 3.5 && fqdist(d[0], d[2]) < 4.5) {
-            if (obj->milestone[0] < 0 || (obj->milestone[0] >= 0 && obj->milestone[0] != i)) {
-                if (ShowMilestones(-1) != 0 && obj->index == 0) {
+        if (ady < 3.5 && fqdist(dpos[0], dpos[2]) < 4.5) {
+            if (pp->milestone[0] < 0 || (pp->milestone[0] >= 0 && pp->milestone[0] != i)) {
+                if (ShowMilestones(-1) != 0 && pp->index == 0) {
                     for (j = 0; j < 5; j++) {
-                        idx = obj->milestone[j];
+                        idx = pp->milestone[j];
                         if (idx >= 0) {
                             if (GetMilestone(Milestones, idx)->objgrp.node != NULL) {
                                 MBTreeClearFlags(Milestones[idx].objgrp.node, 2, 0);
@@ -895,15 +895,15 @@ void (update_player_milestone)(struct Player* obj) {
                     }
                 }
                 for (j = 4; j > 0; j--) {
-                    obj->milestone[j] = obj->milestone[j - 1];
+                    pp->milestone[j] = pp->milestone[j - 1];
                 }
-                obj->milestone[0] = i;
+                pp->milestone[0] = i;
             }
         }
     }
-    if (ShowMilestones(-1) != 0 && obj->index == 0) {
+    if (ShowMilestones(-1) != 0 && pp->index == 0) {
         for (j = 0; j < 5; j++) {
-            idx = obj->milestone[j];
+            idx = pp->milestone[j];
             if (idx >= 0) {
                 if (GetMilestone(Milestones, idx)->objgrp.node != NULL) {
                     if (frame_main & (1 << j)) {
@@ -917,43 +917,43 @@ void (update_player_milestone)(struct Player* obj) {
     }
 }
 
-void (GetMilestonePos)(s32 idx, f32* pos) {
-    pos[0] = Milestones[idx].objgrp.worldmat[3][0];
-    pos[1] = Milestones[idx].objgrp.worldmat[3][1];
-    pos[2] = Milestones[idx].objgrp.worldmat[3][2];
+void (GetMilestonePos)(s32 ms, f32* mpos) {
+    mpos[0] = Milestones[ms].objgrp.worldmat[3][0];
+    mpos[1] = Milestones[ms].objgrp.worldmat[3][1];
+    mpos[2] = Milestones[ms].objgrp.worldmat[3][2];
 }
 
 
-s32 (AddItemWobj)(WorldObj* obj, s16 type, s32 x, s32 y, s32 z) {
+s32 (AddItemWobj)(WorldObj* wobj, s16 triggertypeflags, s32 starty, s32 endy, s32 snd) {
     s32 i;
-    f32 fx = 0.1 * (f32)x;
-    f32 fy = 0.1 * (f32)y;
-    s32 t = type & 0xFF;
+    f32 fstarty = 0.1 * (f32)starty;
+    f32 fendy = 0.1 * (f32)endy;
+    s32 t = triggertypeflags & 0xFF;
 
-    if (obj->nodeptr == NULL) {
-        Errorf("TARGET WOBJ %s HAS NO NODE", obj);
+    if (wobj->nodeptr == NULL) {
+        Errorf("TARGET WOBJ %s HAS NO NODE", wobj);
         return -1;
     }
     for (i = 0; i < num_item_wobjs; i++) {
-        if (item_wobjs[i] == obj) {
-            s32 cur = obj->triggertype & 0xFF;
+        if (item_wobjs[i] == wobj) {
+            s32 cur = wobj->triggertype & 0xFF;
             if (cur != t) {
                 if (cur >= 0x1B && cur <= 0x1D && t >= 0x1B && t <= 0x1D) {
-                    obj->triggertype &= ~0xFF;
-                    obj->triggertype |= 0x1B;
+                    wobj->triggertype &= ~0xFF;
+                    wobj->triggertype |= 0x1B;
                 } else {
-                    Errorf("ITEM WOBJ %s TRIGGER TYPES DIFFER: 0x%x != 0x%x", obj, cur, t);
+                    Errorf("ITEM WOBJ %s TRIGGER TYPES DIFFER: 0x%x != 0x%x", wobj, cur, t);
                 }
             }
             if (item_wobj_starty[i] == 0.0) {
-                item_wobj_starty[i] = fx;
-                item_wobj_y[i] = fx;
+                item_wobj_starty[i] = fstarty;
+                item_wobj_y[i] = fstarty;
             }
             if (item_wobj_endy[i] == 0.0) {
-                item_wobj_endy[i] = fy;
+                item_wobj_endy[i] = fendy;
             }
             if (item_wobj_snd[i] <= 0.0f) {
-                item_wobj_snd[i] = z;
+                item_wobj_snd[i] = snd;
             }
             return -1;
         }
@@ -961,13 +961,13 @@ s32 (AddItemWobj)(WorldObj* obj, s16 type, s32 x, s32 y, s32 z) {
     if (++num_item_wobjs >= 150) {
         FatalErrorC("TOO MANY ITEM WOBJS", 0x800000);
     }
-    item_wobjs[i] = obj;
-    item_wobj_inity[i] = obj->nodeptr->mat[3][1];
-    item_wobj_y[i] = fx;
-    item_wobj_starty[i] = fx;
-    item_wobj_endy[i] = fy;
-    item_wobj_snd[i] = z;
-    obj->triggertype = type;
+    item_wobjs[i] = wobj;
+    item_wobj_inity[i] = wobj->nodeptr->mat[3][1];
+    item_wobj_y[i] = fstarty;
+    item_wobj_starty[i] = fstarty;
+    item_wobj_endy[i] = fendy;
+    item_wobj_snd[i] = snd;
+    wobj->triggertype = triggertypeflags;
     return i;
 }
 
@@ -1036,39 +1036,39 @@ static inline void LoadItemModel(Item *obj, void *model, char *name, u32 flags, 
     AnimateATree((atree *)obj->atree, obj->daction, 2);
 }
 
-void (SetItemGeo)(Item *obj, void *model, char *name, u32 flags) {
+void (SetItemGeo)(Item *item, void *header, char *name, u32 mbflags) {
     s32 mode = 1;
     u32 allFlags;
 
     if (name == NULL) {
-        name = obj->info->info.desc;
+        name = item->info->info.desc;
     }
-    if (model == NULL) {
-        model = obj->info->info.atreeheader;
+    if (header == NULL) {
+        header = item->info->info.atreeheader;
     }
-    allFlags = flags | 0x800;
-    allFlags |= obj->info->info.mbflags;
-    if (obj->info->type != 2) {
+    allFlags = mbflags | 0x800;
+    allFlags |= item->info->info.mbflags;
+    if (item->info->type != 2) {
         mode = 3;
     }
-    if (model != NULL) {
-        LoadItemModel(obj, model, name, allFlags, mode);
+    if (header != NULL) {
+        LoadItemModel(item, header, name, allFlags, mode);
     } else {
         s32 result = FindSound(name);
         s32 handle = result;
 
         if (result < 0) {
             Errorf("SetItem: %s failed", name);
-            InitSnd(obj, 1);
-        } else if (obj->objgrp.node == NULL) {
-            obj->objgrp.node = MBNewObject(handle, unitmat, 0, 0);
-            MBTreeSetFlags(obj->objgrp.node, allFlags, 0);
+            InitSnd(item, 1);
+        } else if (item->objgrp.node == NULL) {
+            item->objgrp.node = MBNewObject(handle, unitmat, 0, 0);
+            MBTreeSetFlags(item->objgrp.node, allFlags, 0);
         } else {
-            MBSetObject(obj->objgrp.node, handle);
-            obj->objgrp.node->type = 2;
-            MBTreeSetFlags(obj->objgrp.node, allFlags, 0);
+            MBSetObject(item->objgrp.node, handle);
+            item->objgrp.node->type = 2;
+            MBTreeSetFlags(item->objgrp.node, allFlags, 0);
         }
-        ((atree *)obj->atree)->root = NULL;
+        ((atree *)item->atree)->root = NULL;
     }
 }
 
@@ -1124,7 +1124,7 @@ static inline s32 GeneratorLevel(s32 level)
  * Construct one live item from a serialized placement and its static
  * descriptor.  The Item.data union is interpreted by info->type below.
  */
-void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
+void (SetItem)(Item* item, iteminst* inst, iteminfo* info, f32* mat)
 {
     char name[36];
     char child_name[32];
@@ -1149,7 +1149,7 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
     if (info->type == 1) {
         switch (subtype) {
         case 2:
-            if (instance != NULL && *(s16*)&instance->params[0] > 1) {
+            if (inst != NULL && *(s16*)&inst->params[0] > 1) {
                 info = &gWorldInfo.iteminfo[
                     FindInfoIndex(type, subtype, "KEYRING")];
                 type = info->type;
@@ -1157,7 +1157,7 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
             }
             break;
         case 12:
-            Errorf("Obelisk at %.2f %.2f %.2f", matrix[12], matrix[13], matrix[14]);
+            Errorf("Obelisk at %.2f %.2f %.2f", mat[12], mat[13], mat[14]);
             item->active = -1;
             return;
         case 15:
@@ -1177,20 +1177,20 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
     item->coll_offset[2] = info->info.coloffset[2];
     item->coll_offset[1] += 1.0;
     item->visrad =
-        (f32)(2.0 * wfmax3_(info->info.height, info->info.radius, matrix[0]));
+        (f32)(2.0 * wfmax3_(info->info.height, info->info.radius, mat[0]));
     item->objgrp.flags = 0;
     if (wfabsf_(item->coll_offset[0]) + wfabsf_(item->coll_offset[2]) < 0.01) {
         item->objgrp.flags = 2;
     }
-    item->ctriidx = instance != NULL ? instance->ctriidx : -1;
-    item->nctris = instance != NULL ? instance->nctris : 0;
+    item->ctriidx = inst != NULL ? inst->ctriidx : -1;
+    item->nctris = inst != NULL ? inst->nctris : 0;
     item->active = info->info.activetype;
     item->activetime = 0;
     item->action = 0;
     item->paction = 0;
     item->daction = 0;
-    item->minplayers = instance != NULL ? instance->minplayers : 0;
-    if (instance != NULL && (instance->flags & 1)) {
+    item->minplayers = inst != NULL ? inst->minplayers : 0;
+    if (inst != NULL && (inst->flags & 1)) {
         item->active |= 0x40;
     }
     item->playermask = 0;
@@ -1198,8 +1198,8 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
     item->minoff = ItemVisible((Item*)&item->info) ? 0 : 1;
 
     atree_header = info->info.atreeheader;
-    if (instance != NULL && instance->desc[0] != '\0') {
-        strncpy(name, instance->desc, sizeof(instance->desc));
+    if (inst != NULL && inst->desc[0] != '\0') {
+        strncpy(name, inst->desc, sizeof(inst->desc));
     } else {
         strcpy(name, info->info.desc);
     }
@@ -1213,11 +1213,11 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
 #define DATA_F32(off) (*(f32*)&item->data.raw[(off)])
 #define DATA_S8(off)  (*(s8*)&item->data.raw[(off)])
 #define DATA_U8(off)  (*(u8*)&item->data.raw[(off)])
-#define params (instance->params)
+#define params (inst->params)
 #define PARAM_S16(off, fallback) \
-    (instance != NULL ? *(s16*)&params[(off)] : (fallback))
+    (inst != NULL ? *(s16*)&params[(off)] : (fallback))
 #define PARAM_S32(off, fallback) \
-    (instance != NULL ? *(s32*)&params[(off)] : (fallback))
+    (inst != NULL ? *(s32*)&params[(off)] : (fallback))
 
     switch (type) {
     case 4:
@@ -1227,12 +1227,12 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
         DATA_S8(3) = (s8)PARAM_S16(2, -1);
         DATA_S16(0) = (s16)EnemyDescType(info->info.desc);
         {
-            f32 z = matrix[10];
-            DATA_F32(4) = atan2(matrix[8], z);
+            f32 z = mat[10];
+            DATA_F32(4) = atan2(mat[8], z);
         }
         DATA_S32(8) = 0;
         DATA_F32(12) =
-            instance != NULL ? *(f32*)&params[4] : 0.0;
+            inst != NULL ? *(f32*)&params[4] : 0.0;
         DATA_S16(16) = PARAM_S16(8, 0);
         if (Options.testai != 0 || DATA_S8(3) < 0) {
             DATA_S8(3) = (s8)enemy_logic_num[DATA_S16(0)];
@@ -1306,8 +1306,8 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
         DATA_S32(8) = 0;
         DATA_S32(12) = 0;
         {
-            f32 z = matrix[10];
-            DATA_F32(4) = atan2(matrix[8], z);
+            f32 z = mat[10];
+            DATA_F32(4) = atan2(mat[8], z);
         }
         DATA_S16(16) = PARAM_S16(4, 0);
         break;
@@ -1318,7 +1318,7 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
         u8* wobj = NULL;
         s16 wobj_index;
 
-        if (instance != NULL) {
+        if (inst != NULL) {
             switch (subtype) {
             case 22: trigger_flags = 0x12; break;
             case 20: trigger_flags = 0x10; break;
@@ -1427,7 +1427,7 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
     }
 
     case 12:
-        if (instance != NULL && *(s32*)&params[0] >= 0) {
+        if (inst != NULL && *(s32*)&params[0] >= 0) {
             DATA_S32(0) =
                 (s32)((u8*)gWorldInfo.wobjs +
                       *(s32*)&params[0] * 0x3C);
@@ -1437,7 +1437,7 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
             DATA_F32(4) = 0.0f;
         }
         DATA_F32(8) =
-            instance != NULL ? *(f32*)&params[8] : 0.0;
+            inst != NULL ? *(f32*)&params[8] : 0.0;
         DATA_F32(12) = 0.0f;
         if (item->info->info.subtype != 2) {
             attach_geometry = 0;
@@ -1473,7 +1473,7 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
             if (n < 1) {
                 char* fmt = "Generator at %.1f %.1f %.1f has strength %d";
                 Errorf(fmt, n,
-                            matrix[12], matrix[13], matrix[14]);
+                            mat[12], mat[13], mat[14]);
                 DATA_S8(6) = 1;
             }
         }
@@ -1482,8 +1482,8 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
         DATA_S16(8) = 0;
         DATA_U8(10) = 0;
         {
-            f32 z = matrix[10];
-            DATA_F32(16) = atan2(matrix[8], z);
+            f32 z = mat[10];
+            DATA_F32(16) = atan2(mat[8], z);
         }
         item->activetime = 40;
         item->health *= DATA_S8(6);
@@ -1527,7 +1527,7 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
     case 8:
     {
         s32 scaled;
-        DATA_F32(0) = instance != NULL ?
+        DATA_F32(0) = inst != NULL ?
                       (f32)*(s16*)&params[0] : 0.0f;
         if (!DATA_F32(0)) {
             DATA_F32(0) = (f32)item->info->info.value;
@@ -1566,23 +1566,23 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
 
     case 13:
         DATA_F32(0) =
-            instance != NULL ? *(f32*)&params[0] : 0.0f;
+            inst != NULL ? *(f32*)&params[0] : 0.0f;
         DATA_S16(12) = (s16)PARAM_S32(4, 0);
-        if (instance != NULL && DATA_S16(12) == 0) {
-            for (i = 0; i < strlen(instance->desc); i++) {
-                instance->desc[i] = (char)toupper(instance->desc[i]);
+        if (inst != NULL && DATA_S16(12) == 0) {
+            for (i = 0; i < strlen(inst->desc); i++) {
+                inst->desc[i] = (char)toupper(inst->desc[i]);
             }
             DATA_S32(4) =
-                AudioFindSound(instance->desc,
-                               sizeof(instance->desc), 1);
+                AudioFindSound(inst->desc,
+                               sizeof(inst->desc), 1);
         } else {
             DATA_S32(4) = -1;
         }
         DATA_S16(14) = 0;
         DATA_S16(16) = PARAM_S16(8, 0);
         DATA_S16(18) = PARAM_S16(10, 0);
-        strncpy(item->info->info.desc, instance->desc, 16);
-        DATA_S32(8) = (s32)FindWorldAnimNode(&matrix[12], 10.0f);
+        strncpy(item->info->info.desc, inst->desc, 16);
+        DATA_S32(8) = (s32)FindWorldAnimNode(&mat[12], 10.0f);
         attach_geometry = 0;
         item->active |= 0x40;
         break;
@@ -1625,18 +1625,18 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
         subtype = st;
         switch (st) {
         case 10:
-            RunePos[0] = matrix[12];
-            RunePos[1] = matrix[13];
-            RunePos[2] = matrix[14];
+            RunePos[0] = mat[12];
+            RunePos[1] = mat[13];
+            RunePos[2] = mat[14];
             RuneItem = item;
             break;
         case 14:
-            if (instance != NULL) {
+            if (inst != NULL) {
                 DATA_S32(4) = *(s16*)&params[0];
             }
             break;
         case 2:
-            if (instance != NULL) {
+            if (inst != NULL) {
                 DATA_S32(4) = *(s16*)&params[0];
             }
             if (DATA_S32(4) < 1) {
@@ -1664,9 +1664,9 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
     }
 
     if (attach_geometry &&
-        (instance == NULL || (instance->flags & 2) == 0)) {
+        (inst == NULL || (inst->flags & 2) == 0)) {
         u32 flags = 0;
-        if (instance != NULL && (instance->flags & 4)) {
+        if (inst != NULL && (inst->flags & 4)) {
             flags |= 0x80000;
         }
         SetItemGeo(item, atree_header, name, flags);
@@ -1677,8 +1677,8 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
         *((u8*)item->objgrp.node + 0x52) = 1;
     }
 
-    CopyMat4(matrix, (f32*)item->objgrp.node);
-    CopyMat4(matrix, &item->objgrp.worldmat[0][0]);
+    CopyMat4(mat, (f32*)item->objgrp.node);
+    CopyMat4(mat, &item->objgrp.worldmat[0][0]);
     if (item->minoff) {
         MBTreeSetFlags(item->objgrp.node, 2, 0);
     }
@@ -1847,34 +1847,34 @@ static inline s32 ItemInfoType(Item *obj) {
     return type;
 }
 
-void (AddItemSub)(Item *obj) {
+void (PlaceItem)(Item *item) {
     f32 pos[3];
     WorldObj **hitp;
     WorldObj *t;
     WorldObj *hit;
     struct mbnode *m;
 
-    if (obj != NULL && obj->objgrp.node != NULL && !(obj->info->info.colflags & 1)) {
-        pos[0] = obj->objgrp.worldmat[3][0];
-        pos[1] = obj->objgrp.worldmat[3][1];
-        pos[2] = obj->objgrp.worldmat[3][2];
-        obj->objgrp.worldmat[3][1] = 0.1 + FloorPos(pos, 0, pos[1], 1.0f);
+    if (item != NULL && item->objgrp.node != NULL && !(item->info->info.colflags & 1)) {
+        pos[0] = item->objgrp.worldmat[3][0];
+        pos[1] = item->objgrp.worldmat[3][1];
+        pos[2] = item->objgrp.worldmat[3][2];
+        item->objgrp.worldmat[3][1] = 0.1 + FloorPos(pos, 0, pos[1], 1.0f);
         hitp = &gFloorCollisionResult.obj;
         if (*hitp == NULL && (AuxLevels & 0x10)) {
-            Errorf("Bad Item floor pos: '%s'  POS: %.0f %.0f %.0f", obj->info->info.desc, pos[0], pos[1], pos[2]);
+            Errorf("Bad Item floor pos: '%s'  POS: %.0f %.0f %.0f", item->info->info.desc, pos[0], pos[1], pos[2]);
         }
         if (*hitp != NULL && (m = (*hitp)->nodeptr) != NULL && ((*hitp)->flags & 0x1000)) {
-            MBNodeSetParent(obj->objgrp.node, m);
+            MBNodeSetParent(item->objgrp.node, m);
         }
-        UpdateObjWorldMat(&obj->objgrp);
-        switch (ItemInfoType(obj)) {
+        UpdateObjWorldMat(&item->objgrp);
+        switch (ItemInfoType(item)) {
         case 5:
-            if (obj->data.trigger.flags & 0x400) {
-                t = obj->data.trigger.target;
+            if (item->data.trigger.flags & 0x400) {
+                t = item->data.trigger.target;
                 if (t != NULL) {
                     hit = *hitp;
                     if (hit != NULL && (t == hit || t == hit->parent)) {
-                        obj->data.trigger.flags |= 0x100;
+                        item->data.trigger.flags |= 0x100;
                     }
                 }
             }
@@ -1894,7 +1894,7 @@ static inline void FetchItemInst(iteminst *ents, s32 i, iteminst **out) {
 static inline Item *NewItem(iteminst *ents, s32 i) {
     Item *obj;
     iteminst *e;
-    f32 m[4][4];
+    f32 tmat[4][4];
     f32 angle;
 
     obj = NewItemPtr();
@@ -1902,18 +1902,18 @@ static inline Item *NewItem(iteminst *ents, s32 i) {
     if (e->index < 0) {
         FatalErrorC("NewItem: bad index", 0x800000);
     }
-    CopyMat3(unitmat, m[0]);
+    CopyMat3(unitmat, tmat[0]);
     /* angle loaded before the matrix address, as the original evaluates it */
     angle = e->pyr[0];
-    WPitchMat3(m[0], angle);
+    WPitchMat3(tmat[0], angle);
     angle = e->pyr[1];
-    WYawMat3(m[0], angle);
+    WYawMat3(tmat[0], angle);
     angle = e->pyr[2];
-    WRollMat3(m[0], angle);
-    m[3][0] = e->pos[0];
-    m[3][1] = e->pos[1];
-    m[3][2] = e->pos[2];
-    SetItem(obj, e, &gWorldInfo.iteminfo[e->index], m);
+    WRollMat3(tmat[0], angle);
+    tmat[3][0] = e->pos[0];
+    tmat[3][1] = e->pos[1];
+    tmat[3][2] = e->pos[2];
+    SetItem(obj, e, &gWorldInfo.iteminfo[e->index], tmat);
     return obj;
 }
 
@@ -1943,7 +1943,7 @@ void AddItemInstList(void) {
     MaxLevelCoins = count;
     ProcessItemWobjs();
     for (j = 0; j < NumItems; j++) {
-        AddItemSub(&Items[j]);
+        PlaceItem(&Items[j]);
     }
     MatchTransporters();
     LinkTriggers();
@@ -2002,15 +2002,15 @@ static inline s32 ItemFindMBObjectL1Copy(char *buf) {
 }
 
 void (SetSafeRock)(Item *item) {
-    char buf[0x20];
+    char tname[0x20];
     s32 level;
     int id;
 
     level = ItemDamageLevel(item);
     if (level != item->data.obsticle.strength) {
         item->data.obsticle.strength = level;
-        sprintf(buf, "%s%d", item->info->info.desc, item->data.obsticle.strength);
-        id = ItemFindMBObjectL1Copy(buf);
+        sprintf(tname, "%s%d", item->info->info.desc, item->data.obsticle.strength);
+        id = ItemFindMBObjectL1Copy(tname);
         if (id < 0) {
             MBTreeSetFlags(item->objgrp.node, 1, 1);
             item->data.obsticle.strength = -1;
@@ -2055,13 +2055,13 @@ void DoWorldEffects(void) {
         DoRockFly++;
         break;
     case 41:
-        obj = (WorldObj *)FindWORLDOBJ("G5BIGDIRT");
+        obj = (WorldObj *)FindWorldObject("G5BIGDIRT");
         if (obj != NULL && obj->nodeptr != NULL) {
             MBTreeSetFlags(obj->nodeptr, 1, 0);
         }
         break;
     case 44:
-        obj = (WorldObj *)FindWORLDOBJ("H4NSFFXL_PURPLE");
+        obj = (WorldObj *)FindWorldObject("H4NSFFXL_PURPLE");
         if (obj != NULL && obj->nodeptr != NULL) {
             MBTreeSetFlags(obj->nodeptr, 1, 0);
         }
@@ -2093,8 +2093,8 @@ static inline void RemoveItemGeo(Item *item) {
     }
 }
 
-void (DeleteItem)(Item *item, s32 withContents) {
-    if (withContents != 0) {
+void (DeleteItem)(Item *item, s32 delchest) {
+    if (delchest != 0) {
         if (item->info->type == 1 && item->data.powerup.container != NULL) {
             RemoveItemGeo(item->data.powerup.container);
         }
@@ -2105,13 +2105,13 @@ void (DeleteItem)(Item *item, s32 withContents) {
     RemoveItemGeo(item);
 }
 
-Item* (AddItem)(void* info, void *mat) {
+Item* (AddItemSub)(void* info, void *mat) {
     void *ret;
 
     ret = NewItemPtr();
     if (mat != NULL) {
         SetItem(ret, 0, info, mat);
-        AddItemSub(ret);
+        PlaceItem(ret);
     } else {
         SetItem(ret, 0, info, unitmat);
     }
@@ -2134,30 +2134,30 @@ static inline s32 FindInfoIndexCopy(s32 type, s32 id, char *name) {
     return -1;
 }
 
-static inline Item *AddItemCopy(iteminfo *entry, f32 *mat) {
+static inline Item *AddItemSubCopy(iteminfo *info, f32 *mat) {
     Item *ret;
 
     ret = NewItemPtr();
     if (mat != NULL) {
-        SetItem(ret, 0, entry, mat);
-        AddItemSub(ret);
+        SetItem(ret, 0, info, mat);
+        PlaceItem(ret);
     } else {
-        SetItem(ret, 0, entry, unitmat);
+        SetItem(ret, 0, info, unitmat);
     }
     return ret;
 }
 
 /* Look up an item definition by name, type and (if > 0) level, and spawn it. */
-Item* (PlaceItem)(s32 type, s32 id, char *name, void *mat) {
+Item* (AddItem)(s32 type, s32 subtype, char *desc, void *mat) {
     s32 i;
     Item *ret;
 
-    i = FindInfoIndexCopy(type, id, name);
+    i = FindInfoIndexCopy(type, subtype, desc);
     if (i < 0) {
-        Errorf("Unable to AddItem '%s'", name);
+        Errorf("Unable to AddItem '%s'", desc);
         return NULL;
     }
-    ret = AddItemCopy(&gWorldInfo.iteminfo[i], mat);
+    ret = AddItemSubCopy(&gWorldInfo.iteminfo[i], mat);
     return ret;
 }
 
@@ -2188,11 +2188,11 @@ s32 (did_generate)(void *wobj, s32 checkEnemies) {
 f32 (DistanceToClosestPlayer)(f32 *pos) {
     Player *p;
     s32 i;
-    f32 best;
+    f32 min_dist;
     f32 v[9];
     f32 dx, dy, dz;
 
-    best = 1000.0f;
+    min_dist = 1000.0f;
     if (game_mode == 0x8008) {
         v[0] = pos[0];
         v[1] = pos[1];
@@ -2202,7 +2202,7 @@ f32 (DistanceToClosestPlayer)(f32 *pos) {
         dy = gCameras[0].mat[3][1] - v[1];
         dz = gCameras[0].mat[3][2] - v[2];
         if (sqrtf(dx * dx + dy * dy + dz * dz) < 100.0 && MBWorldSphereVisible3(v, 2.0f) != 0) {
-            best = 10.0f;
+            min_dist = 10.0f;
         }
     } else {
         for (i = 0, p = gPlayers; i < 4; i++, p++) {
@@ -2211,16 +2211,16 @@ f32 (DistanceToClosestPlayer)(f32 *pos) {
                 dy = p->pos[1] - pos[1];
                 dz = p->pos[2] - pos[2];
                 dx = sqrtf(dx * dx + dy * dy + dz * dz);
-                if (dx < best) {
-                    best = dx;
+                if (dx < min_dist) {
+                    min_dist = dx;
                 }
             }
         }
     }
-    return best;
+    return min_dist;
 }
 
-s32 (generate_now)(Item *item, Vec3f *pos, s32 maxEnemies, s32 arg3) {
+s32 (generate_now)(Item *item, Vec3f *ipos, s32 max, s32 onscreen) {
     gendata *p = &item->data.gen;
 
     if ((paused | cam_wait) != 0) {
@@ -2230,22 +2230,22 @@ s32 (generate_now)(Item *item, Vec3f *pos, s32 maxEnemies, s32 arg3) {
         p->counter -= vb_elapsed;
         return 0;
     }
-    if (maxEnemies <= 0) {
+    if (max <= 0) {
         return 0;
     }
-    if (no_enemy_slot != 0 && arg3 == 0) {
+    if (no_enemy_slot != 0 && onscreen == 0) {
         return 0;
     }
     if (game_mode == 0x400C) {
         return 0;
     }
-    if (DistanceToClosestPlayer(&pos->x) > 1000.0) {
+    if (DistanceToClosestPlayer(&ipos->x) > 1000.0) {
         return 0;
     }
     return 1;
 }
 
-void (generate_single)(Item *item, s32 ai, s32 imp) {
+void (generate_single)(Item *item, s32 algorithm, s32 must) {
     gendata *sub = &item->data.gen;
     Vec3f pos;
     Vec3f vel;
@@ -2264,14 +2264,14 @@ void (generate_single)(Item *item, s32 ai, s32 imp) {
     vel.x = item->objgrp.worldmat[2][0];
     vel.y = item->objgrp.worldmat[2][1];
     vel.z = item->objgrp.worldmat[2][2];
-    idx = generate_enemy((f32 *)&pos, sub->etype, sub->strength, (f32 *)&vel, sub->ai, item, imp, scale);
+    idx = generate_enemy((f32 *)&pos, sub->etype, sub->strength, (f32 *)&vel, sub->ai, item, must, scale);
     if (idx < 0) {
         return;
     }
     q = &enemies[idx];
-    q->birth_style = (ai == 0xF) ? 2 : 0;
-    q->algorithm = ai;
-    if (ai == 0xB) {
+    q->birth_style = (algorithm == 0xF) ? 2 : 0;
+    q->algorithm = algorithm;
+    if (algorithm == 0xB) {
         q->state = 7;
     }
     q->ang = sub->ang + q->genang_offset;
@@ -2293,26 +2293,26 @@ void (generate_single)(Item *item, s32 ai, s32 imp) {
 }
 
 
-void (place_logic12)(gendata *act, s32 idx) {
-    Enemy *p;
-    f32 m[4][4];
+void (place_logic12)(gendata *gen, s32 e) {
+    Enemy *ep;
+    f32 xform[4][4];
     f32 pos[3];
     f32 out[3];
     f32 rot[3];
-    f32 in[3];
+    f32 svec[3];
     f32 unused;
     f64 a;
 
-    p = &enemies[idx];
-    p->flag1 = 0;
-    switch (act->num_generated) {
+    ep = &enemies[e];
+    ep->flag1 = 0;
+    switch (gen->num_generated) {
     case 0: {
         {
             a = 1.570796327;
-            a += act->ang;
-            pos[0] = p->objgrp.worldmat[3][0];
-            pos[1] = p->objgrp.worldmat[3][1];
-            pos[2] = p->objgrp.worldmat[3][2];
+            a += gen->ang;
+            pos[0] = ep->objgrp.worldmat[3][0];
+            pos[1] = ep->objgrp.worldmat[3][1];
+            pos[2] = ep->objgrp.worldmat[3][2];
             if (a > 3.141592654) {
                 a -= 6.283185308;
             } else if (a <= -3.141592654) {
@@ -2321,27 +2321,27 @@ void (place_logic12)(gendata *act, s32 idx) {
             rot[0] = 0.0f;
             rot[1] = a;
             rot[2] = 0.0f;
-            CreateYPRMatrix((f32 *)&m[0][0], rot);
-            in[0] = 0.0f;
-            in[1] = 0.0f;
-            in[2] = 3.5f;
-            WorldVector(in, out, (f32 *)m);
-            p->dest[0] = pos[0] + out[0];
-            p->dest[1] = pos[1] + out[1];
-            p->dest[2] = pos[2] + out[2];
+            CreateYPRMatrix((f32 *)&xform[0][0], rot);
+            svec[0] = 0.0f;
+            svec[1] = 0.0f;
+            svec[2] = 3.5f;
+            WorldVector(svec, out, (f32 *)xform);
+            ep->dest[0] = pos[0] + out[0];
+            ep->dest[1] = pos[1] + out[1];
+            ep->dest[2] = pos[2] + out[2];
         }
-        if (check_vacancy(idx, p->dest) != 0) {
-            p->flag1 = 1;
+        if (check_vacancy(e, ep->dest) != 0) {
+            ep->flag1 = 1;
         }
         break;
     }
     case 1: {
         {
-            a = act->ang;
+            a = gen->ang;
             a -= 1.570796327;
-            pos[0] = p->objgrp.worldmat[3][0];
-            pos[1] = p->objgrp.worldmat[3][1];
-            pos[2] = p->objgrp.worldmat[3][2];
+            pos[0] = ep->objgrp.worldmat[3][0];
+            pos[1] = ep->objgrp.worldmat[3][1];
+            pos[2] = ep->objgrp.worldmat[3][2];
             if (a > 3.141592654) {
                 a -= 6.283185308;
             } else if (a <= -3.141592654) {
@@ -2350,44 +2350,44 @@ void (place_logic12)(gendata *act, s32 idx) {
             rot[0] = 0.0f;
             rot[1] = a;
             rot[2] = 0.0f;
-            CreateYPRMatrix((f32 *)&m[0][0], rot);
-            in[0] = 0.0f;
-            in[1] = 0.0f;
-            in[2] = 3.5f;
-            WorldVector(in, out, (f32 *)m);
-            p->dest[0] = pos[0] + out[0];
-            p->dest[1] = pos[1] + out[1];
-            p->dest[2] = pos[2] + out[2];
+            CreateYPRMatrix((f32 *)&xform[0][0], rot);
+            svec[0] = 0.0f;
+            svec[1] = 0.0f;
+            svec[2] = 3.5f;
+            WorldVector(svec, out, (f32 *)xform);
+            ep->dest[0] = pos[0] + out[0];
+            ep->dest[1] = pos[1] + out[1];
+            ep->dest[2] = pos[2] + out[2];
         }
-        if (check_vacancy(idx, p->dest) != 0) {
-            p->flag1 = 2;
+        if (check_vacancy(e, ep->dest) != 0) {
+            ep->flag1 = 2;
         }
         break;
     }
     default:
-        p->dest[0] = p->objgrp.worldmat[3][0];
-        p->dest[1] = p->objgrp.worldmat[3][1];
-        p->dest[2] = p->objgrp.worldmat[3][2];
-        p->flag1 = 4;
+        ep->dest[0] = ep->objgrp.worldmat[3][0];
+        ep->dest[1] = ep->objgrp.worldmat[3][1];
+        ep->dest[2] = ep->objgrp.worldmat[3][2];
+        ep->flag1 = 4;
         break;
     }
-    if (p->flag1 != 0) {
-        act->numenemies++;
-        act->num_generated++;
-        p->birth_pos[0] = p->objgrp.worldmat[3][0];
-        p->birth_pos[1] = p->objgrp.worldmat[3][1];
-        p->birth_pos[2] = p->objgrp.worldmat[3][2];
-        if (act->numenemies >= act->maxenemies) {
-            act->flags = 7;
-            act->num_generated = 3;
+    if (ep->flag1 != 0) {
+        gen->numenemies++;
+        gen->num_generated++;
+        ep->birth_pos[0] = ep->objgrp.worldmat[3][0];
+        ep->birth_pos[1] = ep->objgrp.worldmat[3][1];
+        ep->birth_pos[2] = ep->objgrp.worldmat[3][2];
+        if (gen->numenemies >= gen->maxenemies) {
+            gen->flags = 7;
+            gen->num_generated = 3;
         }
     }
 }
 
 
-Item *(find_closest_item)(f32 *pos, f32 radius, s32 type, f32 *outNear, f32 *outMin) {
-    f32 nearest;
-    f32 minDist;
+Item *(find_closest_item)(f32 *pos, f32 rad, s32 type, f32 *mindist, f32 *mindist2) {
+    f32 mind;
+    f32 mind2;
     f32 d;
     Item *p;
     Item *best;
@@ -2396,9 +2396,9 @@ Item *(find_closest_item)(f32 *pos, f32 radius, s32 type, f32 *outNear, f32 *out
     s32 kind;
     s32 unused[10];
 
-    minDist = nearest = 100000.0f;
+    mind2 = mind = 100000.0f;
     best = NULL;
-    StartItemGrid(pos, radius);
+    StartItemGrid(pos, rad);
     while ((i = NextGridItem()) >= 0) {
         p = &Items[i];
         if (p->active == -1 || (p->active & 0x8100)) {
@@ -2439,19 +2439,19 @@ Item *(find_closest_item)(f32 *pos, f32 radius, s32 type, f32 *outNear, f32 *out
             continue;
         }
         d = fqdist(p->objgrp.coll_pos[0] - pos[0], p->objgrp.coll_pos[2] - pos[2]) - p->info->info.radius;
-        if (d < minDist) {
-            minDist = d;
+        if (d < mind2) {
+            mind2 = d;
         }
-        if (((p->active & 0x40) || (p->active & 0x4000)) && d < nearest) {
-            nearest = d;
+        if (((p->active & 0x40) || (p->active & 0x4000)) && d < mind) {
+            mind = d;
             best = p;
         }
     }
-    if (outNear != NULL) {
-        *outNear = nearest;
+    if (mindist != NULL) {
+        *mindist = mind;
     }
-    if (outMin != NULL) {
-        *outMin = minDist;
+    if (mindist2 != NULL) {
+        *mindist2 = mind2;
     }
     return best;
 }
@@ -2732,35 +2732,35 @@ static inline void wrapP(f32 *a) {
     *a = wrapAngle(*a);
 }
 
-static inline void place_logic13(gendata *s, s32 idx) {
-    Enemy *e = &enemies[idx];
+static inline void place_logic13(gendata *gen, s32 e) {
+    Enemy *ep = &enemies[e];
 
-    if (s->tail < 0) {
-        e->prev_enemy = -1;
+    if (gen->tail < 0) {
+        ep->prev_enemy = -1;
     } else {
-        enemies[s->tail].next_enemy = idx;
-        e->prev_enemy = s->tail;
+        enemies[gen->tail].next_enemy = e;
+        ep->prev_enemy = gen->tail;
     }
-    e->next_enemy = -1;
-    s->tail = idx;
-    s->numenemies++;
-    s->num_generated++;
+    ep->next_enemy = -1;
+    gen->tail = e;
+    gen->numenemies++;
+    gen->num_generated++;
 }
 
-static inline void place_logic14(gendata *s, s32 idx) {
-    Enemy *e = &enemies[idx];
+static inline void place_logic14(gendata *gen, s32 e) {
+    Enemy *ep = &enemies[e];
 
-    if (s->num_generated & 1) {
-        e->ang -= 0.7853981635;
-        e->flag1 = -1;
+    if (gen->num_generated & 1) {
+        ep->ang -= 0.7853981635;
+        ep->flag1 = -1;
     } else {
-        e->ang += 0.7853981635;
-        e->flag1 = 1;
+        ep->ang += 0.7853981635;
+        ep->flag1 = 1;
     }
-    e->ang = wrapAngle(e->ang);
-    e->angbak = e->ang;
-    s->numenemies++;
-    s->num_generated++;
+    ep->ang = wrapAngle(ep->ang);
+    ep->angbak = ep->ang;
+    gen->numenemies++;
+    gen->num_generated++;
 }
 
 static inline void setmin_(f32 *a, f32 b) {
@@ -3745,11 +3745,11 @@ static inline void freeItem(Item *p) {
     }
 }
 
-void (ProcessEnemyItem)(Item *item, Vec3f *pos, Vec3f *dir) {
+void (ProcessEnemyItem)(Item *item, Vec3f *ipos, Vec3f *idir) {
     enemydata *sub = &item->data.enemy;
     s32 type;
     f32 delta[4];
-    f32 m[4][4];
+    f32 mat1[4][4];
     Critter *obj;
     s32 idx;
 
@@ -3795,12 +3795,12 @@ void (ProcessEnemyItem)(Item *item, Vec3f *pos, Vec3f *dir) {
         }
     }
     obj = NULL;
-    pos->x = item->objgrp.coll_pos[0];
-    pos->y = item->objgrp.coll_pos[1];
-    pos->z = item->objgrp.coll_pos[2];
-    dir->x = item->objgrp.worldmat[2][0];
-    dir->y = item->objgrp.worldmat[2][1];
-    dir->z = item->objgrp.worldmat[2][2];
+    ipos->x = item->objgrp.coll_pos[0];
+    ipos->y = item->objgrp.coll_pos[1];
+    ipos->z = item->objgrp.coll_pos[2];
+    idir->x = item->objgrp.worldmat[2][0];
+    idir->y = item->objgrp.worldmat[2][1];
+    idir->z = item->objgrp.worldmat[2][2];
     switch (type) {
     case 0x1D:
         obj = CritterNewInst(3, 0, item->objgrp.worldmat);
@@ -3822,9 +3822,9 @@ void (ProcessEnemyItem)(Item *item, Vec3f *pos, Vec3f *dir) {
         }
         return;
     }
-    idx = generate_enemy((f32 *)pos, type, sub->strength, (f32 *)dir, sub->ai, NULL, 1, 1.0f);
+    idx = generate_enemy((f32 *)ipos, type, sub->strength, (f32 *)idir, sub->ai, NULL, 1, 1.0f);
     if (idx >= 0) {
-        initEnt(idx, (f32 *)dir, sub, m);
+        initEnt(idx, (f32 *)idir, sub, mat1);
     } else if (idx > -0x63) {
         if (sub->strength >= 4 || Options.gen_active > 1) {
             if (idx == -5) {
@@ -3839,10 +3839,10 @@ void (ProcessEnemyItem)(Item *item, Vec3f *pos, Vec3f *dir) {
 
 
 /* Fire every trigger item whose (u8) id is id, and the triggers linked to it;
- * toEnd != 0 jumps their targets to the end state. */
+ * now != 0 jumps their targets to the end state. */
 void ActivateSpecialTrigger(s32 id, s32 now) {
     s32 i;
-    Item *p;
+    Item *item;
     Item *q;
     WorldObj *act;
     struct worldanim *sub;
@@ -3850,11 +3850,11 @@ void ActivateSpecialTrigger(s32 id, s32 now) {
     s32 j;
     s32 unused;
 
-    for (i = 0, p = Items; i < NumItems; i++, p++) {
-        if (p->active == -1 || (p->active & 0x8100) || p->info->type != 5 || (u8)p->data.trigger.id != id) {
+    for (i = 0, item = Items; i < NumItems; i++, item++) {
+        if (item->active == -1 || (item->active & 0x8100) || item->info->type != 5 || (u8)item->data.trigger.id != id) {
             continue;
         }
-        for (q = p; q != NULL; q = q->data.trigger.next) {
+        for (q = item; q != NULL; q = q->data.trigger.next) {
             q->active |= 0x400;
             q->action = 2;
             q->daction = 2;
@@ -3905,12 +3905,12 @@ static inline void SetColNormalYRange(f32 min, f32 max) {
     ColMaxNormY = max;
 }
 
-f32 (ItemObjectCol)(Item *item, f32 *from, f32 *to, f32 *hitPos, f32 *hitNorm, f32 radius) {
-    f32 hitLocal[5];
+f32 (ItemObjectCol)(Item *item, f32 *startp, f32 *endp, f32 *colpos, f32 *coldir, f32 rad) {
+    f32 tpos[5];
     coltri *tri;
-    f32 lo;
-    f32 hi;
-    f32 result;
+    f32 miny;
+    f32 maxy;
+    f32 res;
     f32 *m;
     s16 ylo;
     s16 yhi;
@@ -3919,29 +3919,29 @@ f32 (ItemObjectCol)(Item *item, f32 *from, f32 *to, f32 *hitPos, f32 *hitNorm, f
     if (item->ctriidx < 0) {
         FatalErrorC("COL_OBJECT Item: idx < 0", 0x800000);
     }
-    if (from[1] < to[1]) {
-        lo = from[1] - radius;
-        hi = to[1] + radius;
+    if (startp[1] < endp[1]) {
+        miny = startp[1] - rad;
+        maxy = endp[1] + rad;
     } else {
-        lo = to[1] - radius;
-        hi = from[1] + radius;
+        miny = endp[1] - rad;
+        maxy = startp[1] + rad;
     }
     NewColStamp(&gWorldInfo.checknum, 0);
-    MulBodyVecMat4(from, TColFirstP, (f32 *)m);
-    MulBodyVecMat4(to, TColLastP, (f32 *)m);
-    ylo = 64.0 * (m[5] * (lo - m[13]));
-    yhi = 64.0 * (m[5] * (hi - m[13]));
+    MulBodyVecMat4(startp, TColFirstP, (f32 *)m);
+    MulBodyVecMat4(endp, TColLastP, (f32 *)m);
+    ylo = 64.0 * (m[5] * (miny - m[13]));
+    yhi = 64.0 * (m[5] * (maxy - m[13]));
     SetColNormalYRange(-0.5f, 2.0f);
-    result = CTriListCollide(radius, item->ctriidx, item->nctris, &tri, 0, hitLocal, ylo, yhi, 0);
-    if (result >= 0.0) {
-        if (hitNorm != NULL) {
-            WorldVector(tri->norm, hitNorm, m);
+    res = CTriListCollide(rad, item->ctriidx, item->nctris, &tri, 0, tpos, ylo, yhi, 0);
+    if (res >= 0.0) {
+        if (coldir != NULL) {
+            WorldVector(tri->norm, coldir, m);
         }
-        if (hitPos != NULL) {
-            MulVecMat4(hitLocal, hitPos, m);
+        if (colpos != NULL) {
+            MulVecMat4(tpos, colpos, m);
         }
     }
-    return result;
+    return res;
 }
 
 
@@ -3967,7 +3967,7 @@ static inline s32 ItemLineHits(Item *p, f32 *pos, f32 *end, f32 *out, f32 radius
 }
 
 s32 ItemLineCollide(f32 *startpos, f32 *endpos, f32 *tgtpos, s32 any, f32 rad) {
-    f32 v[3];
+    f32 tpos[3];
     Item *p;
     s32 i;
     s32 result = -1;
@@ -3976,8 +3976,8 @@ s32 ItemLineCollide(f32 *startpos, f32 *endpos, f32 *tgtpos, s32 any, f32 rad) {
     f32 d;
 
     if (tgtpos != NULL) {
-        flatDelta(v, tgtpos, startpos);
-        maxDist = flatLength(v);
+        flatDelta(tpos, tgtpos, startpos);
+        maxDist = flatLength(tpos);
     } else {
         maxDist = 1000000000000000000000.0f;
     }
@@ -4018,9 +4018,9 @@ s32 ItemLineCollide(f32 *startpos, f32 *endpos, f32 *tgtpos, s32 any, f32 rad) {
         default:
             continue;
         }
-        if (ItemLineHits(p, startpos, endpos, v, rad)) {
-            flatDelta(v, p->objgrp.coll_pos, startpos);
-            d = flatLength(v);
+        if (ItemLineHits(p, startpos, endpos, tpos, rad)) {
+            flatDelta(tpos, p->objgrp.coll_pos, startpos);
+            d = flatLength(tpos);
             if (result >= 0 && d >= 0.0f) {
                 continue;
             }
@@ -4045,7 +4045,7 @@ static inline f32 dotXZ_(f32* a, f32* b)
 /* Collision/visibility probe of one item against the segment from -> pos.
  * Returns the XZ distance to the item, or -1 for no hit; when `out` is not NULL
  * it receives the pushed-out target position. */
-f32 (ItemCollSub)(Item* item, f32* from, f32* pos, f32* out, f32 a, f32 b)
+f32 (ItemCollSub)(Item* item, f32* startp, f32* endp, f32* colp, f32 rad, f32 hht)
 {
     iteminfo* info;
     iteminfodata* data;
@@ -4167,21 +4167,21 @@ f32 (ItemCollSub)(Item* item, f32* from, f32* pos, f32* out, f32 a, f32 b)
         return -1.0f;
     }
 
-    Rsum = (f32)(a + R);
+    Rsum = (f32)(rad + R);
     c[0] = item->objgrp.coll_pos[0];
     c[2] = item->objgrp.coll_pos[2];
-    f1 = (f32)(c[0] - pos[0]);
-    f2 = (f32)(c[2] - pos[2]);
+    f1 = (f32)(c[0] - endp[0]);
+    f2 = (f32)(c[2] - endp[2]);
     if (f1 * f1 + f2 * f2 > Rsum * Rsum) {
         return -1.0f;
     }
 
     c[1] = item->objgrp.coll_pos[1];
-    nv[0] = (f32)(pos[0] - c[0]);
-    nv[1] = pos[1] - c[1];
-    nv[2] = (f32)(pos[2] - c[2]);
+    nv[0] = (f32)(endp[0] - c[0]);
+    nv[1] = endp[1] - c[1];
+    nv[2] = (f32)(endp[2] - c[2]);
     if (coltype != 2) {
-        if (wfabsf_(nv[1]) > (f32)(data->height + b)) {
+        if (wfabsf_(nv[1]) > (f32)(data->height + hht)) {
             return -1.0f;
         }
     }
@@ -4202,17 +4202,17 @@ f32 (ItemCollSub)(Item* item, f32* from, f32* pos, f32* out, f32 a, f32 b)
         /* oriented box footprint */
         if (wfabsf_(nv[0] * item->objgrp.worldmat[0][0] +
                     nv[2] * item->objgrp.worldmat[0][2]) >
-            (f32)(data->xdim + a)) {
+            (f32)(data->xdim + rad)) {
             keep = 0;
         } else if (wfabsf_(nv[0] * item->objgrp.worldmat[2][0] +
                            nv[2] * item->objgrp.worldmat[2][2]) >
-                   (f32)(data->zdim + a)) {
+                   (f32)(data->zdim + rad)) {
             keep = 0;
         }
         break;
     case 4:
         /* the item's own collision triangles (ItemObjectCol) */
-        if (ItemObjectCol(item, from, pos, hitpt, norm, a) < 0.0) {
+        if (ItemObjectCol(item, startp, endp, hitpt, norm, rad) < 0.0) {
             keep = 0;
         }
         break;
@@ -4244,10 +4244,10 @@ f32 (ItemCollSub)(Item* item, f32* from, f32* pos, f32* out, f32 a, f32 b)
             }
         } else if (type < 0xC) {
 accept_at_pos:
-            if (out != 0) {
-                out[0] = pos[0];
-                out[1] = pos[1];
-                out[2] = pos[2];
+            if (colp != 0) {
+                colp[0] = endp[0];
+                colp[1] = endp[1];
+                colp[2] = endp[2];
             }
             return dist;
         }
@@ -4257,24 +4257,24 @@ los_check:
     /* if `from` is already inside the footprint, no hit when from -> pos moves
      * away from the item centre */
     keep = 0;
-    nv[0] = (f32)(from[0] - c[0]);
+    nv[0] = (f32)(startp[0] - c[0]);
     nv[1] = 0.0f;
-    nv[2] = (f32)(from[2] - c[2]);
+    nv[2] = (f32)(startp[2] - c[2]);
     switch (coltype) {
     case 3:
         f1 = nv[0] * item->objgrp.worldmat[0][0] +
              nv[2] * item->objgrp.worldmat[0][2];
-        if (wfabsf_(f1) > (f32)(data->xdim + a)) {
+        if (wfabsf_(f1) > (f32)(data->xdim + rad)) {
             goto los_done;
         }
         f2 = nv[0] * item->objgrp.worldmat[2][0] +
              nv[2] * item->objgrp.worldmat[2][2];
-        if (wfabsf_(f2) > (f32)(data->zdim + a)) {
+        if (wfabsf_(f2) > (f32)(data->zdim + rad)) {
             goto los_done;
         }
-        nv[0] = (f32)(pos[0] - c[0]);
+        nv[0] = (f32)(endp[0] - c[0]);
         nv[1] = 0.0f;
-        nv[2] = (f32)(pos[2] - c[2]);
+        nv[2] = (f32)(endp[2] - c[2]);
         f3 = nv[0] * item->objgrp.worldmat[0][0] +
              nv[2] * item->objgrp.worldmat[0][2];
         if (f1 < 0.0f) {
@@ -4312,12 +4312,12 @@ los_check:
 
 los_done:
     if (keep != 0) {
-        nv[0] = pos[0] - from[0];
+        nv[0] = endp[0] - startp[0];
         nv[1] = 0.0f;
-        nv[2] = pos[2] - from[2];
-        mv[0] = (f32)(c[0] - from[0]);
+        nv[2] = endp[2] - startp[2];
+        mv[0] = (f32)(c[0] - startp[0]);
         mv[1] = 0.0f;
-        mv[2] = (f32)(c[2] - from[2]);
+        mv[2] = (f32)(c[2] - startp[2]);
         NormalVector2D(nv);
         NormalVector2D(mv);
         if (dotXZ_(nv, mv) < 0.0f) {
@@ -4325,79 +4325,79 @@ los_done:
         }
     }
 
-    if (out != 0) {
+    if (colp != 0) {
         switch (coltype) {
         case 3: {
             f32 px, pz;
-            nv[0] = (f32)(pos[0] - c[0]);
+            nv[0] = (f32)(endp[0] - c[0]);
             nv[1] = 0.0f;
-            nv[2] = (f32)(pos[2] - c[2]);
+            nv[2] = (f32)(endp[2] - c[2]);
             f3 = nv[0] * item->objgrp.worldmat[0][0] +
                  nv[2] * item->objgrp.worldmat[0][2];
             f4 = nv[0] * item->objgrp.worldmat[2][0] +
                  nv[2] * item->objgrp.worldmat[2][2];
-            px = (f32)(data->xdim + a) - wfabsf_(f3);
-            pz = (f32)(data->zdim + a) - wfabsf_(f4);
+            px = (f32)(data->xdim + rad) - wfabsf_(f3);
+            pz = (f32)(data->zdim + rad) - wfabsf_(f4);
             if (px > 0.0f || pz > 0.0f) {
                 if (px < pz && px > 0.0f) {
                     if (f3 > 0.0f) {
-                        out[0] = item->objgrp.worldmat[0][0] * px + pos[0];
-                        out[1] = item->objgrp.worldmat[0][1] * px + pos[1];
-                        out[2] = item->objgrp.worldmat[0][2] * px + pos[2];
+                        colp[0] = item->objgrp.worldmat[0][0] * px + endp[0];
+                        colp[1] = item->objgrp.worldmat[0][1] * px + endp[1];
+                        colp[2] = item->objgrp.worldmat[0][2] * px + endp[2];
                     } else {
                         px = -px;
-                        out[0] = item->objgrp.worldmat[0][0] * px + pos[0];
-                        out[1] = item->objgrp.worldmat[0][1] * px + pos[1];
-                        out[2] = item->objgrp.worldmat[0][2] * px + pos[2];
+                        colp[0] = item->objgrp.worldmat[0][0] * px + endp[0];
+                        colp[1] = item->objgrp.worldmat[0][1] * px + endp[1];
+                        colp[2] = item->objgrp.worldmat[0][2] * px + endp[2];
                     }
                 } else if (pz < px && pz > 0.0f) {
                     if (f4 > 0.0f) {
-                        out[0] = item->objgrp.worldmat[2][0] * pz + pos[0];
-                        out[1] = item->objgrp.worldmat[2][1] * pz + pos[1];
-                        out[2] = item->objgrp.worldmat[2][2] * pz + pos[2];
+                        colp[0] = item->objgrp.worldmat[2][0] * pz + endp[0];
+                        colp[1] = item->objgrp.worldmat[2][1] * pz + endp[1];
+                        colp[2] = item->objgrp.worldmat[2][2] * pz + endp[2];
                     } else {
                         pz = -pz;
-                        out[0] = item->objgrp.worldmat[2][0] * pz + pos[0];
-                        out[1] = item->objgrp.worldmat[2][1] * pz + pos[1];
-                        out[2] = item->objgrp.worldmat[2][2] * pz + pos[2];
+                        colp[0] = item->objgrp.worldmat[2][0] * pz + endp[0];
+                        colp[1] = item->objgrp.worldmat[2][1] * pz + endp[1];
+                        colp[2] = item->objgrp.worldmat[2][2] * pz + endp[2];
                     }
                 } else {
-                    out[0] = from[0];
-                    out[1] = from[1];
-                    out[2] = from[2];
+                    colp[0] = startp[0];
+                    colp[1] = startp[1];
+                    colp[2] = startp[2];
                 }
             } else {
-                out[0] = from[0];
-                out[1] = from[1];
-                out[2] = from[2];
+                colp[0] = startp[0];
+                colp[1] = startp[1];
+                colp[2] = startp[2];
             }
             break;
         }
         case 4: {
             /* push the target out along the tri-list hit normal */
-            nv[0] = hitpt[0] - pos[0];
-            nv[1] = hitpt[1] - pos[1];
-            nv[2] = hitpt[2] - pos[2];
+            nv[0] = hitpt[0] - endp[0];
+            nv[1] = hitpt[1] - endp[1];
+            nv[2] = hitpt[2] - endp[2];
             f1 = dotXZ_(nv, norm);
-            f1 += a;
-            out[0] = pos[0];
-            out[1] = pos[1];
-            out[2] = pos[2];
+            f1 += rad;
+            colp[0] = endp[0];
+            colp[1] = endp[1];
+            colp[2] = endp[2];
             if (f1 > 0.0f) {
-                out[0] = norm[0] * f1 + out[0];
-                out[2] = norm[2] * f1 + out[2];
+                colp[0] = norm[0] * f1 + colp[0];
+                colp[2] = norm[2] * f1 + colp[2];
             }
             break;
         }
         case 1:
         default: {
             if (keep == 0) {
-                nv[0] = pos[0] - from[0];
+                nv[0] = endp[0] - startp[0];
                 nv[1] = 0.0f;
-                nv[2] = pos[2] - from[2];
-                mv[0] = (f32)(c[0] - from[0]);
+                nv[2] = endp[2] - startp[2];
+                mv[0] = (f32)(c[0] - startp[0]);
                 mv[1] = 0.0f;
-                mv[2] = (f32)(c[2] - from[2]);
+                mv[2] = (f32)(c[2] - startp[2]);
             }
             if (nv[2] * mv[0] - nv[0] * mv[2] > 0.0f) {
                 f1 = mv[0];
@@ -4410,9 +4410,9 @@ los_done:
             }
             NormalVector2D(mv);
             f1 = dotXZ_(nv, mv);
-            out[0] = mv[0] * f1 + from[0];
-            out[1] = mv[1] * f1 + from[1];
-            out[2] = mv[2] * f1 + from[2];
+            colp[0] = mv[0] * f1 + startp[0];
+            colp[1] = mv[1] * f1 + startp[1];
+            colp[2] = mv[2] * f1 + startp[2];
             break;
         }
         }
@@ -4442,39 +4442,39 @@ static inline s32 SkipItem(Item *item) {
 }
 
 Item *ItemCollide(f32 *startp, f32 *endp, f32 *colp, s32 all, f32 rad) {
-    f32 best;
-    f32 height;
+    f32 mindist;
+    f32 hht;
     Item *p;
-    Item *result;
+    Item *colitem;
     s32 i;
     f32 d;
 
-    best = 100000.0f;
-    height = 1.5 * rad;
-    result = NULL;
+    mindist = 100000.0f;
+    hht = 1.5 * rad;
+    colitem = NULL;
     StartItemGrid(endp, rad);
     while ((i = NextGridItem()) >= 0) {
         p = &Items[i];
         if (!SkipItem(p)) {
-            d = ItemCollSub(p, startp, endp, colp, rad, height);
-            if (d >= 0.0 && d < best) {
-                best = d;
-                result = p;
+            d = ItemCollSub(p, startp, endp, colp, rad, hht);
+            if (d >= 0.0 && d < mindist) {
+                mindist = d;
+                colitem = p;
                 if (!all) {
                     break;
                 }
             }
         }
     }
-    return result;
+    return colitem;
 }
 
 static inline int genStrengthIsZero(Item *o) {
     return o->data.gen.strength ? 0 : 1;
 }
 
-int (WeaponCheckItemCollision)(Item *o, int arg) {
-    iteminfo *info = o->info;
+int (WeaponCheckItemCollision)(Item *item, int pidx) {
+    iteminfo *info = item->info;
     iteminfodata *data = &info->info;
     int ret = 0;
 
@@ -4482,9 +4482,9 @@ int (WeaponCheckItemCollision)(Item *o, int arg) {
     case -1:
         break;
     case 1:
-        if (o->activetime > 0) {
+        if (item->activetime > 0) {
             ret = 0;
-        } else if (o->data.powerup.container != NULL) {
+        } else if (item->data.powerup.container != NULL) {
             ret = 0;
         } else {
             switch (data->subtype) {
@@ -4499,7 +4499,7 @@ int (WeaponCheckItemCollision)(Item *o, int arg) {
         ret = 1;
         break;
     case 3:
-        if (genStrengthIsZero(o) == 0) {
+        if (genStrengthIsZero(item) == 0) {
             ret = 1;
         }
         break;
@@ -4511,14 +4511,14 @@ int (WeaponCheckItemCollision)(Item *o, int arg) {
         case 0x1e:
             break;
         case 0x29:
-            if (o->data.obsticle.strength > 0) {
+            if (item->data.obsticle.strength > 0) {
                 ret = 1;
             }
             break;
         case 0x34:
-            if (arg >= 0 && !(o->active & 1)) {
-                AudioRockFall(o->objgrp.worldmat[3]);
-                o->active |= 1;
+            if (pidx >= 0 && !(item->active & 1)) {
+                AudioRockFall(item->objgrp.worldmat[3]);
+                item->active |= 1;
             }
             ret = 0;
             break;
@@ -4535,8 +4535,8 @@ int (WeaponCheckItemCollision)(Item *o, int arg) {
         break;
     case 8:
         if (data->subtype == 5) {
-            if (o->action == 1 || o->action == 2) {
-                o->daction = 3;
+            if (item->action == 1 || item->action == 2) {
+                item->daction = 3;
                 ret = 1;
             }
         }
@@ -4552,21 +4552,21 @@ int (WeaponCheckItemCollision)(Item *o, int arg) {
 
 
 Item *WeaponItemCollide(f32 rad, f32 *startp, f32 *endp, f32 *colp, s32 all, s32 pidx) {
-    f32 best;
+    f32 mindist;
     Item *p;
     Item *result;
     s32 i;
     f32 d;
 
-    best = 100000.0f;
+    mindist = 100000.0f;
     result = NULL;
     StartItemGrid(endp, rad);
     while ((i = NextGridItem()) >= 0) {
         p = &Items[i];
         if (WeaponCheckItemCollision(p, pidx)) {
             d = ItemCollSub(p, startp, endp, colp, rad, rad);
-            if (d >= 0.0 && d < best) {
-                best = d;
+            if (d >= 0.0 && d < mindist) {
+                mindist = d;
                 result = p;
                 if (!all) {
                     break;
@@ -4584,84 +4584,84 @@ static inline s32 ItemIndexOf(Item *obj, Item *base) {
 /* Open a chest: resolve its contents (rolling random group entries), then
  * spawn the item, under container.attatch when that is set.  A group entry
  * (type -1) keeps its member count in subtype and s16 member indices from +8. */
-void (OpenChest)(Item *obj, s32 *opener) {
-    iteminfo *def;
+void (OpenChest)(Item *item, s32 *pp) {
+    iteminfo *info;
     iteminfo *entry;
     Item *child;
     u32 flags;
 
-    def = obj->info;
-    if (obj->data.container.index >= 0) {
-        entry = &gWorldInfo.iteminfo[obj->data.container.index];
+    info = item->info;
+    if (item->data.container.index >= 0) {
+        entry = &gWorldInfo.iteminfo[item->data.container.index];
     } else {
         return;
     }
     while (entry->type == -1) {
-        obj->data.container.index = (&entry->info.coltype)[RandItemIdxCopy(ItemIndexOf(obj, Items), entry->info.subtype, 1)];
-        entry = &gWorldInfo.iteminfo[obj->data.container.index];
+        item->data.container.index = (&entry->info.coltype)[RandItemIdxCopy(ItemIndexOf(item, Items), entry->info.subtype, 1)];
+        entry = &gWorldInfo.iteminfo[item->data.container.index];
     }
-    if (def->info.subtype == 0x30 && entry->type == 1 && entry->info.subtype == 1) {
+    if (info->info.subtype == 0x30 && entry->type == 1 && entry->info.subtype == 1) {
         flags = 0;
         if (rand_chest_gold_atree != NULL) {
-            if (((atree *)obj->atree)->root != NULL) {
-                AtreeDelete((atree *)obj->atree);
+            if (((atree *)item->atree)->root != NULL) {
+                AtreeDelete((atree *)item->atree);
             }
             flags |= 0x800;
-            flags |= def->info.mbflags;
-            ((atree *)obj->atree)->root = AtreeInit(rand_chest_gold_atree, obj->atree, NULL, flags);
-            MBNodeSetParent(((atree *)obj->atree)->root->obj, obj->objgrp.node);
+            flags |= info->info.mbflags;
+            ((atree *)item->atree)->root = AtreeInit(rand_chest_gold_atree, item->atree, NULL, flags);
+            MBNodeSetParent(((atree *)item->atree)->root->obj, item->objgrp.node);
         }
-        obj->info = chest_gold_info;
-        obj->data.powerup.value = entry->info.value;
+        item->info = chest_gold_info;
+        item->data.powerup.value = entry->info.value;
         return;
     }
-    if (def->info.subtype == 0x2F) {
-        obj->data.powerup.value = entry->info.value;
+    if (info->info.subtype == 0x2F) {
+        item->data.powerup.value = entry->info.value;
         return;
     }
-    if (def->info.subtype == 0x2C) {
-        obj->active |= 0x40;
+    if (info->info.subtype == 0x2C) {
+        item->active |= 0x40;
         AudioTimeBomb();
         return;
     }
     if (entry->type == 1) {
         switch (entry->info.subtype) {
         case 2:
-            if (obj->data.container.value > 1) {
+            if (item->data.container.value > 1) {
                 entry = &gWorldInfo.iteminfo[FindInfoIndexCopy(1, 2, "KEYRING")];
             }
             break;
         }
     }
-    if (entry->type == 1 && obj->data.container.attatch != NULL) {
-        child = AddItemCopy(entry, NULL);
-        MBNodeSetParent(child->objgrp.node, obj->data.container.attatch);
-        obj->data.container.contents = child;
-        child->data.powerup.container = obj;
-        child->opener = opener != NULL ? *opener : -1;
+    if (entry->type == 1 && item->data.container.attatch != NULL) {
+        child = AddItemSubCopy(entry, NULL);
+        MBNodeSetParent(child->objgrp.node, item->data.container.attatch);
+        item->data.container.contents = child;
+        child->data.powerup.container = item;
+        child->opener = pp != NULL ? *pp : -1;
         MBTreeSetFlags(child->objgrp.node, 8, 0);
         child->objgrp.node->scale[0] = 0.2f;
         child->objgrp.node->scale[1] = 0.2f;
         child->objgrp.node->scale[2] = 0.2f;
     } else {
-        child = AddItemCopy(entry, obj->objgrp.worldmat[0]);
-        if (def->info.subtype == 0x2B) {
-            child->opener = opener != NULL ? *opener : -2;
+        child = AddItemSubCopy(entry, item->objgrp.worldmat[0]);
+        if (info->info.subtype == 0x2B) {
+            child->opener = pp != NULL ? *pp : -2;
         } else {
             if (entry->type == 1) {
-                child->data.powerup.container = obj;
+                child->data.powerup.container = item;
             }
-            child->opener = opener != NULL ? *opener : -1;
+            child->opener = pp != NULL ? *pp : -1;
         }
     }
     switch (entry->type) {
     case 1:
         switch (entry->info.subtype) {
         case 14:
-            child->data.powerup.value = obj->data.container.value;
+            child->data.powerup.value = item->data.container.value;
             break;
         case 2:
-            child->data.powerup.value = obj->data.container.value;
+            child->data.powerup.value = item->data.container.value;
             if (child->data.powerup.value < 1) {
                 child->data.powerup.value = 1;
             }
@@ -4673,7 +4673,7 @@ void (OpenChest)(Item *obj, s32 *opener) {
         child->data.enemy.flags |= 1;
         if (child->data.enemy.etype == 0x1E && enemy_anim[0x1E] != 0) {
             MBTreeSetFlags(((atree *)child->atree)->root->obj, 2, 0);
-            if (obj->data.container.value != 0) {
+            if (item->data.container.value != 0) {
                 child->data.enemy.strength = 2;
                 child->data.enemy.ai = enemy_logic_num[0x1E];
             }
@@ -4684,7 +4684,7 @@ void (OpenChest)(Item *obj, s32 *opener) {
 }
 
 
-/* Pick up the item PlayerItemCollision queued in a->speech_req (called from
+/* Pick up the item PlayerItemCollision queued in pp->speech_req (called from
  * do_players, player.c).  Dispatches on info->info.subtype, then reparents a
  * chest's item under ItemRootNode. */
 void GrabPowerup(Player* pp, Item* item)
@@ -5422,25 +5422,25 @@ s32 DoEnemyItemCollide(s32 num, f32 *startp, f32 *endp, s32 didmove) {
     Enemy *p = &enemies[num];
     Item *target = NULL;
     s32 result = 0;
-    f32 range = 0.5 * p->rad;
-    f32 dist;
+    f32 rad = 0.5 * p->rad;
+    f32 mindist;
 
     if (didmove == 0 && p->coll_ip != NULL) {
-        target = ItemCollSub(p->coll_ip, startp, endp, 0, range, 1.5 * range) >= 0.0 ? p->coll_ip : NULL;
+        target = ItemCollSub(p->coll_ip, startp, endp, 0, rad, 1.5 * rad) >= 0.0 ? p->coll_ip : NULL;
     } else {
         if (didmove != 0) {
             p->skip_itemcol -= vb_elapsed;
         }
         if (p->skip_itemcol <= 0) {
-            target = find_closest_item(endp, range, 0, NULL, &dist);
-            dist -= range;
-            if (dist > 0.0f) {
-                f64 t = dist * (0.5 * p->atts.invspeed);
+            target = find_closest_item(endp, rad, 0, NULL, &mindist);
+            mindist -= rad;
+            if (mindist > 0.0f) {
+                f64 t = mindist * (0.5 * p->atts.invspeed);
                 s32 n = t;
                 p->skip_itemcol = (s32)t < 30 ? n : 30;
             }
             if (target != NULL) {
-                target = ItemCollSub(target, startp, endp, 0, range, 1.5 * range) >= 0.0 ? target : NULL;
+                target = ItemCollSub(target, startp, endp, 0, rad, 1.5 * rad) >= 0.0 ? target : NULL;
             }
         }
     }
@@ -5461,18 +5461,18 @@ static inline f32 fabsf_inline(f32 x) {
     return x;
 }
 
-s32 (EnemyPickupItem)(s32 type, f32 *pos) {
+s32 (EnemyPickupItem)(s32 etype, f32 *pos) {
     f32 lim;
     f32 dy;
-    f32 best = 2.0f;
+    f32 mind = 2.0f;
     s32 result = -1;
     s32 i;
     Item *p;
-    f32 v[3];
+    f32 tpos[3];
     f32 d;
     f32 ady;
 
-    if (type != 0x21 && type != 0x20 && type != 0x1D) {
+    if (etype != 0x21 && etype != 0x20 && etype != 0x1D) {
         return -1;
     }
     StartItemGrid(pos, -1.0f);
@@ -5481,14 +5481,14 @@ s32 (EnemyPickupItem)(s32 type, f32 *pos) {
         p = &Items[i];
         if (p->active != -1 && !(p->active & 0x8100) &&
             p->minoff == 0 && p->info->type == 1) {
-            v[0] = p->objgrp.worldmat[3][0] - pos[0];
-            v[2] = p->objgrp.worldmat[3][2] - pos[2];
+            tpos[0] = p->objgrp.worldmat[3][0] - pos[0];
+            tpos[2] = p->objgrp.worldmat[3][2] - pos[2];
             dy = p->objgrp.worldmat[3][1] - pos[1];
-            d = fqdist(v[0], v[2]);
-            if (d < best) {
+            d = fqdist(tpos[0], tpos[2]);
+            if (d < mind) {
                 ady = fabsf_inline(dy);
                 if (ady < lim) {
-                    best = d;
+                    mind = d;
                     result = i;
                 }
             }
@@ -5621,21 +5621,21 @@ static inline s32 LookupModel8005C1DC(char *buf, s32 *out) {
 /* Apply a hit of `d` to one world item.  Returns the item's remaining health,
  * -1 (no damage: flags & 0x800 with d <= 2, or armor -1) or -2 (flags & 0x800
  * with d > 2, or an exploding barrel). */
-f32 (DamageItem)(Item *o, f32 d, u32 flags, s32 idx) {
+f32 (DamageItem)(Item *item, f32 damage, u32 dmgtype, s32 player) {
     s32 nodmg;
     s32 broke = 0;
     s32 hp;
-    iteminfodata *s = &o->info->info;
-    char buf[0x24];
-    f32 pos[3];
+    iteminfodata *data = &item->info->info;
+    char tname[0x24];
+    f32 ipos[3];
     s32 show;
 
-    if (o->info->type == 3 && idx >= 0) {
+    if (item->info->type == 3 && player >= 0) {
         f32 t = gCurLevel->plevel;
 
         if (t > 0.0f) {
             f32 k = 1.0f;
-            s32 level = gPlayers[idx].level;
+            s32 level = gPlayers[player].level;
             f32 lv = level;
 
             if (level < t) {
@@ -5643,80 +5643,80 @@ f32 (DamageItem)(Item *o, f32 d, u32 flags, s32 idx) {
             } else if (lv > t) {
                 k = 1.0 + 0.1 * (lv - t);
             }
-            d *= k;
-            if (d < 1.0) {
-                d = 1.0f;
+            damage *= k;
+            if (damage < 1.0) {
+                damage = 1.0f;
             }
         }
     }
 
-    nodmg = flags & 0x800;
+    nodmg = dmgtype & 0x800;
     if (nodmg) {
-        if (d <= 2.0f) {
+        if (damage <= 2.0f) {
             hp = -1;
         } else {
             hp = -2;
         }
-        d = 0.0f;
+        damage = 0.0f;
         show = 0;
     } else {
-        if (o->armor >= 0) {
-            d -= o->armor;
-            if (d <= 0.0f) {
-                d = 1.0f;
+        if (item->armor >= 0) {
+            damage -= item->armor;
+            if (damage <= 0.0f) {
+                damage = 1.0f;
             }
-            broke = Damage8005C1DC(o, d);
+            broke = Damage8005C1DC(item, damage);
         }
-        if (o->armor == -1) {
+        if (item->armor == -1) {
             hp = -1;
             show = 0;
         } else {
             show = 1;
-            hp = (f32)o->health;
+            hp = (f32)item->health;
         }
     }
 
-    pos[0] = o->objgrp.coll_pos[0];
-    pos[1] = o->objgrp.coll_pos[1];
-    pos[2] = o->objgrp.coll_pos[2];
-    pos[1] += 2.0;
+    ipos[0] = item->objgrp.coll_pos[0];
+    ipos[1] = item->objgrp.coll_pos[1];
+    ipos[2] = item->objgrp.coll_pos[2];
+    ipos[1] += 2.0;
 
-    switch (o->info->type) {
+    switch (item->info->type) {
     case 1:
-        switch (s->subtype) {
+        switch (data->subtype) {
         case 4:
             if (hp == 0) {
-                start_magic(0.8f, -1, o->objgrp.attn_pos, o->info->info.properties, 0);
-                Remove8005C1DC(o);
+                start_magic(0.8f, -1, item->objgrp.attn_pos, item->info->info.properties, 0);
+                Remove8005C1DC(item);
             }
             break;
         case 3:
             if (hp == -2) {
-                if (o->health == 2) {
-                    PlayAnim8005C1DC(o, powerup_anim, "BADMEAT");
-                    o->data.powerup.value = -100;
+                if (item->health == 2) {
+                    PlayAnim8005C1DC(item, powerup_anim, "BADMEAT");
+                    item->data.powerup.value = -100;
                 } else {
-                    PlayAnim8005C1DC(o, powerup_anim, "GAPPLE");
-                    o->data.powerup.value = -50;
+                    PlayAnim8005C1DC(item, powerup_anim, "GAPPLE");
+                    item->data.powerup.value = -50;
                 }
                 broke = 1;
                 NewHelp(0x88, -1, 0);
             }
         default:
-            if ((flags & 0x400) && d >= 5.0f) {
-                StartFXMat(0x20, (u8 *)o->objgrp.worldmat);
-                StartFXMat(0x21, (u8 *)o->objgrp.worldmat);
-                MBOX_NewObject("ITEMEXP0", o->objgrp.node, o->objgrp.node->parent, 0x80800);
-                Remove8005C1DC(o);
+            if ((dmgtype & 0x400) && damage >= 5.0f) {
+                StartFXMat(0x20, (u8 *)item->objgrp.worldmat);
+                StartFXMat(0x21, (u8 *)item->objgrp.worldmat);
+                MBOX_NewObject("ITEMEXP0", item->objgrp.node, item->objgrp.node->parent, 0x80800);
+                Remove8005C1DC(item);
                 NewHelp(0x87, -1, 0);
             }
             break;
         case 1:
-            if ((flags & 0x400) && d >= 5.0f) {
-                StartFXMat(0x20, (u8 *)o->objgrp.worldmat);
-                StartFXMat(0x21, (u8 *)o->objgrp.worldmat);
-                PlayAnim8005C1DC(o, powerup_anim, "TREAS_JUNK");
-                o->data.powerup.value = 10;
+            if ((dmgtype & 0x400) && damage >= 5.0f) {
+                StartFXMat(0x20, (u8 *)item->objgrp.worldmat);
+                StartFXMat(0x21, (u8 *)item->objgrp.worldmat);
+                PlayAnim8005C1DC(item, powerup_anim, "TREAS_JUNK");
+                item->data.powerup.value = 10;
             }
             break;
         case 2:
@@ -5731,189 +5731,189 @@ f32 (DamageItem)(Item *o, f32 d, u32 flags, s32 idx) {
         }
         break;
     case 2: {
-        iteminfo *def = GetDef8005C1DC(o->data.container.index);
+        iteminfo *def = GetDef8005C1DC(item->data.container.index);
 
-        if (def != NULL && (flags & 0x200) && EnemyDescType(def->info.desc) == 0x1E && s->subtype != 0x2B) {
-            s->subtype = 1;
-            o->data.container.index = (s16)FindDef8005C1DC("APPLE", 3);
-            AudioDeathDies(pos);
+        if (def != NULL && (dmgtype & 0x200) && EnemyDescType(def->info.desc) == 0x1E && data->subtype != 0x2B) {
+            data->subtype = 1;
+            item->data.container.index = (s16)FindDef8005C1DC("APPLE", 3);
+            AudioDeathDies(ipos);
             show = 1;
-            o->data.container.timer = (s32)(3.0f * d);
-        } else if (broke && (o->active & 0x200)) {
-            if (!(o->active & 1)) {
-                o->active |= 1;
-                OpenChest(o, NULL);
-                if (s->subtype == 0x2B) {
-                    AudioWoodBarrel(pos);
-                    NewHelp(0x1B, -1, pos);
+            item->data.container.timer = (s32)(3.0f * damage);
+        } else if (broke && (item->active & 0x200)) {
+            if (!(item->active & 1)) {
+                item->active |= 1;
+                OpenChest(item, NULL);
+                if (data->subtype == 0x2B) {
+                    AudioWoodBarrel(ipos);
+                    NewHelp(0x1B, -1, ipos);
                 }
             }
-        } else if ((flags & 0x400) && d >= 5.0f) {
-            if (s->subtype == 0x2C) {
-                o->action = o->daction = 2;
-                o->active |= 1;
-                OpenChest(o, NULL);
+        } else if ((dmgtype & 0x400) && damage >= 5.0f) {
+            if (data->subtype == 0x2C) {
+                item->action = item->daction = 2;
+                item->active |= 1;
+                OpenChest(item, NULL);
             } else {
                 if (def != NULL && EnemyDescType(def->info.desc) == 0x1E) {
-                    OpenChest(o, NULL);
+                    OpenChest(item, NULL);
                 }
-                StartFXMat(0x1F, (u8 *)o->objgrp.worldmat);
-                StartFXMat(0x21, (u8 *)o->objgrp.worldmat);
-                if (s->subtype == 0x30) {
-                    MBOX_NewObject("CHESTSEXP0", o->objgrp.node, o->objgrp.node->parent, 0x80800);
+                StartFXMat(0x1F, (u8 *)item->objgrp.worldmat);
+                StartFXMat(0x21, (u8 *)item->objgrp.worldmat);
+                if (data->subtype == 0x30) {
+                    MBOX_NewObject("CHESTSEXP0", item->objgrp.node, item->objgrp.node->parent, 0x80800);
                 } else {
-                    MBOX_NewObject("CHESTGEXP0", o->objgrp.node, o->objgrp.node->parent, 0x80800);
+                    MBOX_NewObject("CHESTGEXP0", item->objgrp.node, item->objgrp.node->parent, 0x80800);
                 }
-                Remove8005C1DC(o);
+                Remove8005C1DC(item);
             }
         }
         break;
     }
     case 3: {
         s32 level;
-        s32 max = o->info->info.hitpoints * gCurLevel->gen_health;
-        s16 *pdc = &o->data.gen.etype;
+        s32 max = item->info->info.hitpoints * gCurLevel->gen_health;
+        s16 *pdc = &item->data.gen.etype;
 
         if (hp >= 0) {
             if (broke) {
                 level = 0;
-            } else if (o->health <= max) {
+            } else if (item->health <= max) {
                 level = 1;
-            } else if (o->health <= max * 2) {
+            } else if (item->health <= max * 2) {
                 level = 2;
             } else {
                 level = 3;
             }
-            if (level != o->data.gen.strength) {
+            if (level != item->data.gen.strength) {
                 s32 anim;
 
-                o->data.gen.strength = level;
+                item->data.gen.strength = level;
                 if (level == 0) {
-                    o->armor = -1;
+                    item->armor = -1;
                 } else {
-                    o->data.gen.maxenemies *= 2;
+                    item->data.gen.maxenemies *= 2;
                 }
-                if (o->data.gen.ai == 0x1C || o->data.gen.ai == 0x1D) {
-                    o->data.gen.ai = 0;
+                if (item->data.gen.ai == 0x1C || item->data.gen.ai == 0x1D) {
+                    item->data.gen.ai = 0;
                 }
-                if ((o->data.gen.ai & 0xFF) == 0x1E) {
-                    o->data.gen.ai = 0;
+                if ((item->data.gen.ai & 0xFF) == 0x1E) {
+                    item->data.gen.ai = 0;
                 }
-                if (stricmp(buf, "BOSSGEN") != 0) {
-                    if (o->data.gen.etype < -1) {
-                        sprintf(buf, "GEN_SPECIAL%d", o->data.gen.strength);
+                if (stricmp(tname, "BOSSGEN") != 0) {
+                    if (item->data.gen.etype < -1) {
+                        sprintf(tname, "GEN_SPECIAL%d", item->data.gen.strength);
                     } else {
-                        sprintf(buf, "GEN_%s%d", EnemyTypePrefix(o->data.gen.etype), o->data.gen.strength);
+                        sprintf(tname, "GEN_%s%d", EnemyTypePrefix(item->data.gen.etype), item->data.gen.strength);
                     }
                 }
-                anim = (s32)AtreeMatchAnyHeader(buf, 1);
+                anim = (s32)AtreeMatchAnyHeader(tname, 1);
                 if (anim != 0) {
-                    SetAnim8005C1DC(o, anim);
+                    SetAnim8005C1DC(item, anim);
                 } else {
                     s32 n;
 
-                    if (LookupModel8005C1DC(buf, &n)) {
-                        Free8005C1DC(o);
+                    if (LookupModel8005C1DC(tname, &n)) {
+                        Free8005C1DC(item);
                     } else {
-                        MBSetObject(o->objgrp.node, n);
+                        MBSetObject(item->objgrp.node, n);
                     }
                 }
                 if (level == 0) {
-                    o->active &= ~1;
-                    o->armor = -1;
+                    item->active &= ~1;
+                    item->armor = -1;
                 }
                 if (level == 0) {
-                    StartGenHitFx((u8 *)o->objgrp.worldmat, *pdc, 1);
+                    StartGenHitFx((u8 *)item->objgrp.worldmat, *pdc, 1);
                 } else {
-                    StartGenHitFx((u8 *)o->objgrp.worldmat, *pdc, 0);
+                    StartGenHitFx((u8 *)item->objgrp.worldmat, *pdc, 0);
                 }
             }
             if (level == 0) {
                 s32 i;
 
-                AudioGeneratorDies(pos, *pdc);
+                AudioGeneratorDies(ipos, *pdc);
                 for (i = 0; i < NumEnemies; i++) {
-                    if (o == enemies[i].generator) {
+                    if (item == enemies[i].generator) {
                         enemies[i].generator = NULL;
                     }
                 }
             } else {
-                AudioGeneratorDamaged(pos, *pdc);
+                AudioGeneratorDamaged(ipos, *pdc);
             }
         }
         break;
     }
     case 10:
         if (hp >= 0) {
-            if (show && !broke && o->info->info.subtype != 0x29) {
-                o->data.obsticle.flash = 1;
+            if (show && !broke && item->info->info.subtype != 0x29) {
+                item->data.obsticle.flash = 1;
             }
-            switch (o->info->info.subtype) {
+            switch (item->info->info.subtype) {
             case 0x2B:
             default:
                 if (broke) {
-                    o->active |= 1;
-                    AudioWoodBarrel(pos);
+                    item->active |= 1;
+                    AudioWoodBarrel(ipos);
                     broke = 0;
                 } else {
-                    AudioWeaponHitBarrel(pos);
+                    AudioWeaponHitBarrel(ipos);
                 }
                 break;
             case 0x2C:
                 if (broke) {
                     f32 time = 30.0 * gCurLevel->trap_damage;
 
-                    o->active |= 1;
-                    StartExplosion((u8 *)o->objgrp.worldmat, 0x18, time);
-                    AudioBarrelExplode(pos);
-                    MBOX_NewObject("BAREXP0", o->objgrp.node, o->objgrp.node->parent, 0x80800);
+                    item->active |= 1;
+                    StartExplosion((u8 *)item->objgrp.worldmat, 0x18, time);
+                    AudioBarrelExplode(ipos);
+                    MBOX_NewObject("BAREXP0", item->objgrp.node, item->objgrp.node->parent, 0x80800);
                     show = 0;
                     hp = -2;
                     broke = 0;
                 } else {
-                    AudioWeaponHitBarrel(pos);
+                    AudioWeaponHitBarrel(ipos);
                 }
                 break;
             case 0x2D:
                 if (broke) {
                     f32 time = 10.0 * gCurLevel->trap_damage;
 
-                    o->active |= 1;
-                    StartExplosion((u8 *)o->objgrp.worldmat, 0x19, time);
-                    AudioPoisonBarrel(pos);
-                    MBOX_NewObject("BARPOI0", o->objgrp.node, o->objgrp.node->parent, 0x80800);
+                    item->active |= 1;
+                    StartExplosion((u8 *)item->objgrp.worldmat, 0x19, time);
+                    AudioPoisonBarrel(ipos);
+                    MBOX_NewObject("BARPOI0", item->objgrp.node, item->objgrp.node->parent, 0x80800);
                     show = 0;
                     hp = -2;
                     broke = 0;
                 } else {
-                    AudioWeaponHitBarrel(pos);
+                    AudioWeaponHitBarrel(ipos);
                 }
                 break;
             case 0x2A:
-                AudioExplodeWall(pos, o->health);
+                AudioExplodeWall(ipos, item->health);
                 break;
             case 0x29:
-                if (o->data.obsticle.strength >= 0) {
-                    SetSafeRock(o);
+                if (item->data.obsticle.strength >= 0) {
+                    SetSafeRock(item);
                     broke = 0;
                 }
                 break;
             }
             if (broke) {
-                Free8005C1DC(o);
+                Free8005C1DC(item);
             }
         }
         break;
     case 4:
-        o->data.enemy.flags |= 1;
+        item->data.enemy.flags |= 1;
         break;
     case 5:
         if (!nodmg) {
-            if (o->info->info.subtype == 0x1F) {
+            if (item->info->info.subtype == 0x1F) {
                 Item *p;
 
                 hp = 1;
-                for (p = o; p != NULL; p = p->data.trigger.next) {
+                for (p = item; p != NULL; p = p->data.trigger.next) {
                     p->playermask |= 0xF;
                 }
             }
@@ -5922,10 +5922,10 @@ f32 (DamageItem)(Item *o, f32 d, u32 flags, s32 idx) {
     }
 
     if (show) {
-        s32 n = AddItemHitCol(pos, flags, broke);
+        s32 n = AddItemHitCol(ipos, dmgtype, broke);
 
         if (n >= 0) {
-            MBTreeSetZMod(Effects[n].node, -64.0f * s->radius, 1);
+            MBTreeSetZMod(Effects[n].node, -64.0f * data->radius, 1);
         }
     }
     return hp;
@@ -6245,9 +6245,9 @@ Item *player_collis_trans(Player *p_ptr) {
 
 
 void HideExits(void) {
-    s32 mask[14];
-    char name[32];
-    u8 buf[64];
+    s32 waves[14];
+    char tbuf[32];
+    u8 tmat[64];
     s32 i;
     s32 j;
     Player *p;
@@ -6260,13 +6260,13 @@ void HideExits(void) {
     WorldObj *res;
 
     for (i = 0; i < 14; i++) {
-        mask[i] = 0;
+        waves[i] = 0;
     }
     for (j = 0; j < 4; j++) {
         p = &gPlayers[j];
         if (p->state != 0) {
             for (i = 0; i < 14; i++) {
-                mask[i] |= PlayerWaves(p, i);
+                waves[i] |= PlayerWaves(p, i);
             }
         }
     }
@@ -6301,7 +6301,7 @@ void HideExits(void) {
             switch (hi) {
             case 7:
             default:
-                if (lo - 1 >= 0 && !((1 << (lo - 1)) & mask[hi])) {
+                if (lo - 1 >= 0 && !((1 << (lo - 1)) & waves[hi])) {
                     doit = 1;
                 }
                 break;
@@ -6318,7 +6318,7 @@ void HideExits(void) {
                     if (PlayerHasShard(-1, 0x1FFF) == 0) {
                         doit = 1;
                     }
-                } else if (lo - 1 >= 0 && !((1 << (lo - 1)) & mask[hi])) {
+                } else if (lo - 1 >= 0 && !((1 << (lo - 1)) & waves[hi])) {
                     doit = 1;
                 }
                 break;
@@ -6326,7 +6326,7 @@ void HideExits(void) {
         }
         if (doit) {
             val = (s32)obj->objgrp.node->parent;
-            CopyMat4((f32 *)obj->objgrp.node, (f32 *)buf);
+            CopyMat4((f32 *)obj->objgrp.node, (f32 *)tmat);
             if (((atree *)obj->atree)->root != NULL) {
                 AtreeDelete((atree *)obj->atree);
                 ((atree *)obj->atree)->root = NULL;
@@ -6335,13 +6335,13 @@ void HideExits(void) {
                 MBRemoveNode(obj->objgrp.node, 0);
                 obj->objgrp.node = NULL;
             }
-            obj->objgrp.node = MBOX_NewObject("EXIT_OFF", buf, val, 0);
+            obj->objgrp.node = MBOX_NewObject("EXIT_OFF", tmat, val, 0);
             obj->active = -0x8000;
-            sprintf(name, "L1NSNC%c%d_ACTIVE", hi + 0x40, lo + 1);
-            if ((res = FindWORLDOBJ(name)) != NULL) {
+            sprintf(tbuf, "L1NSNC%c%d_ACTIVE", hi + 0x40, lo + 1);
+            if ((res = FindWorldObject(tbuf)) != NULL) {
                 MBTreeSetFlags(res->nodeptr, 2, 0);
             } else {
-                Errorf("No Exit Obj: %s", name);
+                Errorf("No Exit Obj: %s", tbuf);
             }
         }
     }
@@ -6366,21 +6366,21 @@ static inline f32 fabs_inline(f32 x) {
 }
 
 f32 closest_generator(f32 *pos, f32 *lookdir, f32 *dir, Item **colitem, f32 maxdp, f32 maxdist) {
-    f32 d[3];
+    f32 dpos[3];
     Item *obj;
     iteminfodata *data;
     s32 i;
-    s32 bestIdx;
+    s32 closest;
     f32 b[3];
     f32 dist;
-    f32 best;
+    f32 mindist;
     f32 k;
     f32 h;
     s32 type;
     s16 flags;
 
-    best = maxdist;
-    bestIdx = -1;
+    mindist = maxdist;
+    closest = -1;
     k = (1.0 - maxdp) / maxdist;
     StartItemGrid(pos, maxdist);
     while ((i = NextGridItem()) >= 0) {
@@ -6407,11 +6407,11 @@ f32 closest_generator(f32 *pos, f32 *lookdir, f32 *dir, Item **colitem, f32 maxd
         default:
             continue;
         }
-        d[0] = obj->objgrp.coll_pos[0] - pos[0];
-        d[1] = obj->objgrp.coll_pos[1] - pos[1];
-        d[2] = obj->objgrp.coll_pos[2] - pos[2];
-        if (fabs_inline(d[1]) > 2.0 * data->height) continue;
-        dist = NormalVector(d);
+        dpos[0] = obj->objgrp.coll_pos[0] - pos[0];
+        dpos[1] = obj->objgrp.coll_pos[1] - pos[1];
+        dpos[2] = obj->objgrp.coll_pos[2] - pos[2];
+        if (fabs_inline(dpos[1]) > 2.0 * data->height) continue;
+        dist = NormalVector(dpos);
         if (obj->info->type != 3) {
             if (data->subtype == 0x2C) {
                 dist *= 0.9;
@@ -6423,56 +6423,56 @@ f32 closest_generator(f32 *pos, f32 *lookdir, f32 *dir, Item **colitem, f32 maxd
         }
         dist -= data->radius < 5.0 ? data->radius : 5.0;
         if (dist > maxdist) continue;
-        h = fqdist(d[0], d[2]);
-        if (d[0] * lookdir[0] + d[2] * lookdir[2] < h * (dist * k + maxdp)) continue;
-        if (dist < best) {
-            best = dist;
-            b[0] = d[0];
-            b[1] = d[1];
-            bestIdx = i;
-            b[2] = d[2];
+        h = fqdist(dpos[0], dpos[2]);
+        if (dpos[0] * lookdir[0] + dpos[2] * lookdir[2] < h * (dist * k + maxdp)) continue;
+        if (dist < mindist) {
+            mindist = dist;
+            b[0] = dpos[0];
+            b[1] = dpos[1];
+            closest = i;
+            b[2] = dpos[2];
         }
     }
-    if (bestIdx >= 0) {
+    if (closest >= 0) {
         dir[0] = b[0];
         dir[1] = b[1];
         dir[2] = b[2];
         if (colitem != NULL) {
-            *colitem = &Items[bestIdx];
+            *colitem = &Items[closest];
         }
     } else if (colitem != NULL) {
         *colitem = NULL;
     }
-    return best;
+    return mindist;
 }
 
 
-f32 (print_closest_item)(f32 radius, f32 *pos, Item **out) {
-    f32 best;
+f32 (print_closest_item)(f32 maxdist, f32 *pos, Item **colitem) {
+    f32 mindist;
     Item *p;
     Item *result;
     s32 i;
     f32 d;
-    f32 v[3];
+    f32 dpos[3];
 
-    best = -1.0f;
+    mindist = -1.0f;
     result = NULL;
-    StartItemGrid(pos, radius);
+    StartItemGrid(pos, maxdist);
     while ((i = NextGridItem()) >= 0) {
         p = &Items[i];
         if (p->active != -1 && p->minoff == 0) {
-            v[0] = p->objgrp.coll_pos[0] - pos[0];
-            v[1] = p->objgrp.coll_pos[1] - pos[1];
-            v[2] = p->objgrp.coll_pos[2] - pos[2];
-            d = NormalVector(v);
-            if (best < 0.0f || d < best) {
+            dpos[0] = p->objgrp.coll_pos[0] - pos[0];
+            dpos[1] = p->objgrp.coll_pos[1] - pos[1];
+            dpos[2] = p->objgrp.coll_pos[2] - pos[2];
+            d = NormalVector(dpos);
+            if (mindist < 0.0f || d < mindist) {
                 result = p;
-                best = d;
+                mindist = d;
             }
         }
     }
-    *out = result;
-    return best;
+    *colitem = result;
+    return mindist;
 }
 
 
@@ -6504,7 +6504,7 @@ static inline iteminfo *childNode(iteminfo *node, s32 i) {
     return getNodes() + (&node->info.coltype)[i];
 }
 
-void (get_info_type)(iteminfo *info, s32 *type, s32 *subtype, s32 *value, s32 *props, char **desc) {
+void (get_info_type)(iteminfo *info, s32 *typep, s32 *subtypep, s32 *valuep, s32 *propertyp, char **desc) {
     s32 unused[2]; /* never accessed; removing it shrinks the frame by 8 */
     s32 a0, b0, c0, d0;
     s32 a1, b1, c1, d1;
@@ -6538,23 +6538,23 @@ void (get_info_type)(iteminfo *info, s32 *type, s32 *subtype, s32 *value, s32 *p
                 name0 = name1 = NULL;
             }
         }
-        *type = a0;
-        *subtype = b0;
-        *value = c0;
-        *props = d0;
+        *typep = a0;
+        *subtypep = b0;
+        *valuep = c0;
+        *propertyp = d0;
         *desc = name0;
         return;
     }
-    leafInfo(info, type, subtype, value, props, desc);
+    leafInfo(info, typep, subtypep, valuep, propertyp, desc);
 }
 
 
 void print_item_info(f32 *pos) {
-    Item *obj;
+    Item *item;
     s32 type;
-    s32 sub;
+    s32 subtype;
     s32 id;
-    s32 props;
+    s32 property;
     s32 x;
     s32 y;
     char *desc;
@@ -6563,14 +6563,14 @@ void print_item_info(f32 *pos) {
     s32 sy;
     s32 kind;
 
-    print_closest_item(20.0f, pos, &obj);
-    if (obj == NULL) {
+    print_closest_item(20.0f, pos, &item);
+    if (item == NULL) {
         return;
     }
-    get_info_type(obj->info, &type, &sub, &id, &props, &desc);
-    get_screen_pos(0, &x, &y, obj->objgrp.worldmat[3]);
-    if (type == 2 && (idx = obj->data.container.index) >= 0) {
-        get_info_type(&gWorldInfo.iteminfo[idx], &type, &sub, &id, &props, &desc);
+    get_info_type(item->info, &type, &subtype, &id, &property, &desc);
+    get_screen_pos(0, &x, &y, item->objgrp.worldmat[3]);
+    if (type == 2 && (idx = item->data.container.index) >= 0) {
+        get_info_type(&gWorldInfo.iteminfo[idx], &type, &subtype, &id, &property, &desc);
     }
     if ((sx = x) <= 32 || sx >= 480 || (sy = y) < 0 || sy >= 384) {
         return;
@@ -6578,31 +6578,31 @@ void print_item_info(f32 *pos) {
     kind = type;
     switch (kind) {
     case 1:
-        if ((u32)sub < 17) {
-            DrawText(-sx, sy, 0, 0xFFFFFF, "%s:%s:%d(%d)", item_type_desc[kind], item_subtype_desc[sub], id, obj->minplayers);
+        if ((u32)subtype < 17) {
+            DrawText(-sx, sy, 0, 0xFFFFFF, "%s:%s:%d(%d)", item_type_desc[kind], item_subtype_desc[subtype], id, item->minplayers);
         }
         break;
     case 5:
     case 12:
-        if (obj->data.trigger.target != NULL) {
+        if (item->data.trigger.target != NULL) {
             if (kind == 12) {
                 sprintf(tbuf, "ROT:");
-            } else if (sub == 20 || sub == 22) {
+            } else if (subtype == 20 || subtype == 22) {
                 sprintf(tbuf, "BRID:");
-            } else if (sub == 21 || sub == 23) {
+            } else if (subtype == 21 || subtype == 23) {
                 sprintf(tbuf, "DOOR:");
-            } else if (sub == 25 || sub == 26) {
+            } else if (subtype == 25 || subtype == 26) {
                 sprintf(tbuf, "ELEV:");
-            } else if (sub >= 27 && sub <= 29) {
+            } else if (subtype >= 27 && subtype <= 29) {
                 sprintf(tbuf, "LIFT:");
             } else {
                 sprintf(tbuf, "TRIG:");
             }
-            DrawText(-x, y, 0, 0xFFFFFF, "%s:%s(%d)", tbuf, obj->data.trigger.target, obj->minplayers);
+            DrawText(-x, y, 0, 0xFFFFFF, "%s:%s(%d)", tbuf, item->data.trigger.target, item->minplayers);
         }
         break;
     default:
-        DrawText(-sx, sy, 0, 0xFFFFFF, "%s(%d)", item_type_desc[kind], obj->minplayers);
+        DrawText(-sx, sy, 0, 0xFFFFFF, "%s(%d)", item_type_desc[kind], item->minplayers);
         break;
     }
 }

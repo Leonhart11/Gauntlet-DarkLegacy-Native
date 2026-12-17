@@ -400,36 +400,36 @@ Item *FindExit(s32 wave);
 f32 closest_generator(f32 *pos, f32 *lookdir, f32 *dir, Item **colitem, f32 maxdp, f32 maxdist);
 void print_item_info(f32 *pos);
 LOOKOUT* FindLookoutParam(s32 id);
-Item *AddItem(void *info, void *mat);
-void AddItemSub(Item *obj);
+Item *AddItemSub(void *info, void *mat);
+void PlaceItem(Item *item);
 void SetSafeRock(Item *item);
-struct atreeheader *AtreeMatchAnyHeader(char *name, s32 searchAll);
+struct atreeheader *AtreeMatchAnyHeader(char *desc, s32 checkene);
 s32 ClosestStartPos(f32 *pos);
-f32 DamageItem(Item *o, f32 d, u32 flags, s32 idx);
-void DeleteItem(Item *item, s32 withContents);
+f32 DamageItem(Item *item, f32 damage, u32 dmgtype, s32 player);
+void DeleteItem(Item *item, s32 delchest);
 f32 DistanceToClosestPlayer(f32 *pos);
-s32 EnemyPickupItem(s32 type, f32 *pos);
-void GetMilestonePos(s32 idx, f32 *pos);
-f32 ItemCollSub(Item *item, f32 *from, f32 *pos, f32 *out, f32 a, f32 b);
+s32 EnemyPickupItem(s32 etype, f32 *pos);
+void GetMilestonePos(s32 ms, f32 *mpos);
+f32 ItemCollSub(Item *item, f32 *startp, f32 *endp, f32 *colp, f32 rad, f32 hht);
 struct mbnode *ItemGetNode(s32 idx);
-f32 ItemObjectCol(Item *item, f32 *from, f32 *to, f32 *hitPos, f32 *hitNorm, f32 radius);
+f32 ItemObjectCol(Item *item, f32 *startp, f32 *endp, f32 *colpos, f32 *coldir, f32 rad);
 s32 ItemVisible(Item *item);
 void MatchTransporters(void);
 Item *NewItemPtr(void);
-void OpenChest(Item *obj, s32 *opener);
-Item *PlaceItem(s32 type, s32 id, char *name, void *mat);
-s32 AddItemWobj(WorldObj *obj, s16 type, s32 x, s32 y, s32 z);
-void SetItem(Item *item, iteminst *instance, iteminfo *info, f32 *matrix);
-void SetItemGeo(Item *obj, void *model, char *name, u32 flags);
-int WeaponCheckItemCollision(Item *o, int arg);
-void *add_arrow(int a0, int a1, int a2, f32 *a3, f32 *a4, f32 *m);
+void OpenChest(Item *item, s32 *pp);
+Item *AddItem(s32 type, s32 subtype, char *desc, void *mat);
+s32 AddItemWobj(WorldObj *wobj, s16 triggertypeflags, s32 starty, s32 endy, s32 snd);
+void SetItem(Item *item, iteminst *inst, iteminfo *info, f32 *mat);
+void SetItemGeo(Item *item, void *header, char *name, u32 mbflags);
+int WeaponCheckItemCollision(Item *item, int pidx);
+void *add_arrow(int color, int on, int flip, f32 *pyr, f32 *pos, f32 *tmat);
 s32 did_generate(void *wobj, s32 checkEnemies);
-Item *find_closest_item(f32 *pos, f32 radius, s32 type, f32 *outNear, f32 *outMin);
-void generate_single(Item *item, s32 ai, s32 imp);
-void get_info_type(iteminfo *info, s32 *type, s32 *subtype, s32 *value, s32 *props, char **desc);
-void place_logic12(gendata *act, s32 idx);
-f32 print_closest_item(f32 radius, f32 *pos, Item **out);
-void update_player_milestone(struct Player *obj);
+Item *find_closest_item(f32 *pos, f32 rad, s32 type, f32 *mindist, f32 *mindist2);
+void generate_single(Item *item, s32 algorithm, s32 must);
+void get_info_type(iteminfo *info, s32 *typep, s32 *subtypep, s32 *valuep, s32 *propertyp, char **desc);
+void place_logic12(gendata *gen, s32 e);
+f32 print_closest_item(f32 maxdist, f32 *pos, Item **colitem);
+void update_player_milestone(struct Player *pp);
 
 /* A trigger camera (Xbox struct TRANSMITTER, misc.h, 0x28). */
 typedef struct TRANSMITTER {
@@ -457,7 +457,7 @@ extern TRANSMITTER *StartAttTransmitter;
 extern TRANSMITTER *CrystalCam;
 
 void HealItem(Item *item, struct Player *pp, f32 frac);
-Item *WeaponItemCollide(f32 rad, f32 *startp, f32 *endp, f32 *hit, s32 all, s32 pidx);
+Item *WeaponItemCollide(f32 rad, f32 *startp, f32 *endp, f32 *colp, s32 all, s32 pidx);
 
 /* Left out: ProcessEnemyItem and generate_now, which take items.c's local
  * Vec3f and have no callers outside items.c. */

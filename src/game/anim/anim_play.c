@@ -37,11 +37,11 @@ void ZeroAnimData(animdata* data)
 
 /* InitAnimData @0x8000F678 -- set seq, no keys (pidx -1, nidx 0, keycount -1),
  * the PYR and position channels to zero and the scale channels to unitvector. */
-void InitAnimData(animdata* data, u32 arg)
+void InitAnimData(animdata* data, u32 animseq)
 {
     f32 zero;
 
-    data->seq = (void *)arg;
+    data->seq = (void *)animseq;
     data->pidx = 0xFFFF;
     data->nidx = 0;
     data->keycount = 0xFFFFFFFF;
@@ -120,8 +120,8 @@ void InterpPYR(f32 frac, f32* pyr0, f32* pyr1, f32* res)
 }
 /*
  * GetAnimAngXYZVal @0x8000F7F4 -- evaluate one node's anim channels at
- * `frame`, writing the PYR/XYZ/scale triples into `pose`.  Channel records
- * are packed: a set bitmask in `flags` (low 16 bits) selects which of the
+ * `frame`, writing the PYR/XYZ/scale triples into `tdata`.  Channel records
+ * are packed: a set bitmask in `type` (low 16 bits) selects which of the
  * nine channels carry data; TypeFlags maps channel slot to mask bit.
  * When the 0x2000 flag is set the records after key 0 hold per-channel byte
  * indices into the shared delta tables (CompressAng, CompressPos, CompressUnit) instead of
@@ -141,7 +141,7 @@ f32* CompressPos;
 f32* CompressUnit;
 f32 invdelta[256]; /* Xbox anim_play.obj */
 
-int PrevKey(u32* bits, s32 n, s32* out);
+int PrevKey(u32* keys, s32 last, s32* keycount);
 u32 NextKey(u32* keys, s32 first, s32 numframes);
 
 /* Byte-swap a word through memory (anim data is little-endian). */
@@ -322,17 +322,17 @@ s32 GetAnimAngXYZVal(f32 frame, animdata* data, f32* tdata, u32* anim, s32 type,
                      s32 numframes)
 {
     u8 unused0[4];
-    s32 curkey = data->pidx;
-    s32 prevkey = data->nidx;
-    s32 keynum = data->keycount;
-    u32* bits = anim;
+    s32 pidx = data->pidx;
+    s32 nidx = data->nidx;
+    s32 keycount = data->keycount;
+    u32* keys = anim;
     u32* mask = TypeFlags;
     f32* cpyr = data->ppyr;
     f32* ppyr = data->npyr;
-    f32* oxyz = tdata + 4;
+    f32* tpos = tdata + 4;
     f32* cxyz = data->ppos;
     f32* pxyz = data->npos;
-    f32* oscale = tdata + 8;
+    f32* tscale = tdata + 8;
     f32* cscale = data->pscale;
     f32* pscale = data->nscale;
     s32 comp;
@@ -346,13 +346,13 @@ s32 GetAnimAngXYZVal(f32 frame, animdata* data, f32* tdata, u32* anim, s32 type,
 
     if (type & 0x4000) {
         n = GetPYR(tdata, (f32*)anim, type, 0, mask);
-        n = GetXYZ(oxyz, (f32*)anim, type, n, mask);
-        GetScale(oscale, (f32*)anim, type, n, mask);
+        n = GetXYZ(tpos, (f32*)anim, type, n, mask);
+        GetScale(tscale, (f32*)anim, type, n, mask);
         data->pidx = 0;
         return 1;
     }
     if (0.0 == frame) {
-        if (curkey != 0 || prevkey != 0) {
+        if (pidx != 0 || nidx != 0) {
         anim += (numframes + 31) >> 5;
         n = GetPYR(cpyr, (f32*)anim, type, 0, mask);
         tdata[0] = cpyr[0];
@@ -362,16 +362,16 @@ s32 GetAnimAngXYZVal(f32 frame, animdata* data, f32* tdata, u32* anim, s32 type,
         ppyr[1] = cpyr[1];
         ppyr[2] = cpyr[2];
         n = GetXYZ(cxyz, (f32*)anim, type, n, mask);
-        oxyz[0] = cxyz[0];
-        oxyz[1] = cxyz[1];
-        oxyz[2] = cxyz[2];
+        tpos[0] = cxyz[0];
+        tpos[1] = cxyz[1];
+        tpos[2] = cxyz[2];
         pxyz[0] = cxyz[0];
         pxyz[1] = cxyz[1];
         pxyz[2] = cxyz[2];
         GetScale(cscale, (f32*)anim, type, n, mask);
-        oscale[0] = cscale[0];
-        oscale[1] = cscale[1];
-        oscale[2] = cscale[2];
+        tscale[0] = cscale[0];
+        tscale[1] = cscale[1];
+        tscale[2] = cscale[2];
         pscale[0] = cscale[0];
         pscale[1] = cscale[1];
         pscale[2] = cscale[2];
@@ -386,7 +386,7 @@ s32 GetAnimAngXYZVal(f32 frame, animdata* data, f32* tdata, u32* anim, s32 type,
         }
     } else {
     anim += (numframes + 31) >> 5;
-    if (curkey < 0) {
+    if (pidx < 0) {
         n = GetPYR(cpyr, (f32*)anim, type, 0, mask);
         ppyr[0] = cpyr[0];
         ppyr[1] = cpyr[1];
@@ -399,12 +399,12 @@ s32 GetAnimAngXYZVal(f32 frame, animdata* data, f32* tdata, u32* anim, s32 type,
         pscale[0] = cscale[0];
         pscale[1] = cscale[1];
         pscale[2] = cscale[2];
-        curkey = 0;
-        prevkey = 0;
+        pidx = 0;
+        nidx = 0;
         if (type & 0x2000) {
-            keynum = -1;
+            keycount = -1;
         } else {
-            keynum = 0;
+            keycount = 0;
         }
     }
     comp = type & 0x2000;
@@ -413,8 +413,8 @@ s32 GetAnimAngXYZVal(f32 frame, animdata* data, f32* tdata, u32* anim, s32 type,
     }
     {
 
-        while (prevkey < frame) {
-        if (prevkey > curkey) {
+        while (nidx < frame) {
+        if (nidx > pidx) {
             cpyr[0] = ppyr[0];
             cpyr[1] = ppyr[1];
             cpyr[2] = ppyr[2];
@@ -424,31 +424,31 @@ s32 GetAnimAngXYZVal(f32 frame, animdata* data, f32* tdata, u32* anim, s32 type,
             cscale[0] = pscale[0];
             cscale[1] = pscale[1];
             cscale[2] = pscale[2];
-            curkey = prevkey;
+            pidx = nidx;
         }
-        next = NextKey(bits, prevkey, numframes);
+        next = NextKey(keys, nidx, numframes);
         if (next >= 0) {
-            prevkey = next;
-            keynum++;
+            nidx = next;
+            keycount++;
             if (comp) {
-                rec = (u8*)anim + keynum * count;
+                rec = (u8*)anim + keycount * count;
                 n = GetPYRComp(ppyr, rec, type, 0, mask);
                 n = GetXYZComp(pxyz, rec + n, type, n, mask);
                 GetScaleComp(pscale, rec + n, type, n, mask);
             } else {
-                n = GetPYRDflt(ppyr, (f32*)anim + keynum * count, type, 0, mask, 0.0f);
-                n = GetXYZDflt(pxyz, (f32*)anim + keynum * count, type, n, mask, 0.0f);
-                GetScaleDflt(pscale, (f32*)anim + keynum * count, type, n, mask, 1.0f);
+                n = GetPYRDflt(ppyr, (f32*)anim + keycount * count, type, 0, mask, 0.0f);
+                n = GetXYZDflt(pxyz, (f32*)anim + keycount * count, type, n, mask, 0.0f);
+                GetScaleDflt(pscale, (f32*)anim + keycount * count, type, n, mask, 1.0f);
             }
         } else {
-            frame = prevkey;
+            frame = nidx;
         }
         }
     }
     {
 
-        while (curkey > frame) {
-        if (curkey < prevkey) {
+        while (pidx > frame) {
+        if (pidx < nidx) {
             ppyr[0] = cpyr[0];
             ppyr[1] = cpyr[1];
             ppyr[2] = cpyr[2];
@@ -458,58 +458,58 @@ s32 GetAnimAngXYZVal(f32 frame, animdata* data, f32* tdata, u32* anim, s32 type,
             pscale[0] = cscale[0];
             pscale[1] = cscale[1];
             pscale[2] = cscale[2];
-            prevkey = curkey;
+            nidx = pidx;
         }
-        next = PrevKey(bits, curkey, &keynum);
+        next = PrevKey(keys, pidx, &keycount);
         if (next >= 0) {
-            curkey = next;
+            pidx = next;
             if (comp) {
-                rec = (u8*)anim + keynum * count;
+                rec = (u8*)anim + keycount * count;
                 n = GetPYRComp(cpyr, rec, type, 0, mask);
                 n = GetXYZComp(cxyz, rec + n, type, n, mask);
                 GetScaleComp(cscale, rec + n, type, n, mask);
             } else {
-                n = GetPYRDflt(cpyr, (f32*)anim + keynum * count, type, 0, mask, 0.0f);
-                n = GetXYZDflt(cxyz, (f32*)anim + keynum * count, type, n, mask, 0.0f);
-                GetScaleDflt(cscale, (f32*)anim + keynum * count, type, n, mask, 1.0f);
+                n = GetPYRDflt(cpyr, (f32*)anim + keycount * count, type, 0, mask, 0.0f);
+                n = GetXYZDflt(cxyz, (f32*)anim + keycount * count, type, n, mask, 0.0f);
+                GetScaleDflt(cscale, (f32*)anim + keycount * count, type, n, mask, 1.0f);
             }
         } else {
-            frame = curkey;
+            frame = pidx;
         }
         }
     }
-    if (curkey < prevkey && prevkey - frame > 0.125) {
-        diff = prevkey - curkey;
+    if (pidx < nidx && nidx - frame > 0.125) {
+        diff = nidx - pidx;
         if (diff < 256) {
-            t = (frame - curkey) * invdelta[diff];
+            t = (frame - pidx) * invdelta[diff];
         } else {
-            t = (frame - curkey) / diff;
+            t = (frame - pidx) / diff;
         }
         for (i = 0; i < 3; i++) {
-            f32 d = ppyr[i] - cpyr[i];
+            f32 dang = ppyr[i] - cpyr[i];
 
-            if (d > -1.570796327 && d < 1.570796327) {
-                tdata[i] = d * t + cpyr[i];
+            if (dang > -1.570796327 && dang < 1.570796327) {
+                tdata[i] = dang * t + cpyr[i];
             } else {
                 tdata[i] = cpyr[i];
             }
         }
         for (i = 0; i < 3; i++) {
-            oxyz[i] = t * (pxyz[i] - cxyz[i]) + cxyz[i];
+            tpos[i] = t * (pxyz[i] - cxyz[i]) + cxyz[i];
         }
         for (i = 0; i < 3; i++) {
-            oscale[i] = t * (pscale[i] - cscale[i]) + cscale[i];
+            tscale[i] = t * (pscale[i] - cscale[i]) + cscale[i];
         }
     } else {
         tdata[0] = ppyr[0];
         tdata[1] = ppyr[1];
         tdata[2] = ppyr[2];
-        oxyz[0] = pxyz[0];
-        oxyz[1] = pxyz[1];
-        oxyz[2] = pxyz[2];
-        oscale[0] = pscale[0];
-        oscale[1] = pscale[1];
-        oscale[2] = pscale[2];
+        tpos[0] = pxyz[0];
+        tpos[1] = pxyz[1];
+        tpos[2] = pxyz[2];
+        tscale[0] = pscale[0];
+        tscale[1] = pscale[1];
+        tscale[2] = pscale[2];
     }
     {
 
@@ -524,46 +524,46 @@ s32 GetAnimAngXYZVal(f32 frame, animdata* data, f32* tdata, u32* anim, s32 type,
         tdata[i] = v;
         }
     }
-    data->pidx = curkey;
-    data->nidx = prevkey;
-    data->keycount = keynum;
+    data->pidx = pidx;
+    data->nidx = nidx;
+    data->keycount = keycount;
     return 1;
     }
     return 0;
 }
-/* PrevKey @0x80010850 -- scan `n` bits of a byte-swapped bitfield; return
- * the index of the highest set bit and store the total set count via `out`. */
-int PrevKey(u32* bits, s32 n, s32* out)
+/* PrevKey @0x80010850 -- scan `last` bits of a byte-swapped bitfield; return
+ * the index of the highest set bit and store the total set count via `keycount`. */
+int PrevKey(u32* keys, s32 last, s32* keycount)
 {
     u32 word;
-    s32 last = 0;
+    s32 lastidx = 0;
     s32 i = 0;
     s32 count = 0;
     s32 bit = 0;
 
-    word = SwapKeyWord(bits);
+    word = SwapKeyWord(keys);
     while (1) {
-        if (i >= n) {
+        if (i >= last) {
             break;
         }
         if ((word & (1 << bit)) != 0) {
             count++;
-            last = i;
+            lastidx = i;
         }
         bit++;
         if (bit >= 32) {
-            bits++;
-            word = SwapKeyWord(bits);
+            keys++;
+            word = SwapKeyWord(keys);
             bit = 0;
         }
         i++;
     }
-    *out = count;
-    return last;
+    *keycount = count;
+    return lastidx;
 }
 
 /* NextKey @0x80010904 -- return the index of the next set bit strictly
- * after `start` in the byte-swapped bitfield, or -1 if none within `total`. */
+ * after `first` in the byte-swapped bitfield, or -1 if none within `numframes`. */
 u32 NextKey(u32* keys, s32 first, s32 numframes)
 {
     u32 word;

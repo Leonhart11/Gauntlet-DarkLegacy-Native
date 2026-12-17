@@ -86,13 +86,13 @@ typedef struct TowerStaticsView {
     /* 0xA4 */ atree sumner_atree;
 } TowerStaticsView; /* 0xEC */
 
-s32 PlayerHasRune(s32, s32);
-s32 PlayerHasShard(s32, s32);
-s32 PlayerHasAllCrystals(s32, s32);
+s32 PlayerHasRune(s32 pidx, s32 runeidx);
+s32 PlayerHasShard(s32 pidx, s32 wldidx);
+s32 PlayerHasAllCrystals(s32 pidx, s32 idx);
 s32 SumnerLevelSpeechStart(void);
 void SumnerDoSpeech(void);
 void SumnerSpeechEnd(void);
-void TowerCheckMessages(s32);
+void TowerCheckMessages(s32 start);
 
 
 void TowerInit(void) {
@@ -121,11 +121,11 @@ void TowerInit(void) {
 }
 
 void TowerSetStartPos(void) {
-    f32 avgPos[3];
+    f32 avgpos[3];
 
     if (tower_model >= 0) {
-        GetPlayerAvgPos(avgPos, 0, 0, 0);
-        TowerStartPos = ClosestStartPos(avgPos);
+        GetPlayerAvgPos(avgpos, 0, 0, 0);
+        TowerStartPos = ClosestStartPos(avgpos);
     }
 }
 
@@ -214,7 +214,7 @@ s32 WorldOpen(s32 wld) {
 
 s32 PlayersGiveSecretCoin(void) {
     s32 id = secret_char[gCurLevelIdx];
-    s32 ret = 0;
+    s32 unlock = 0;
     s32 i;
     Player *p;
     f32 f;
@@ -230,11 +230,11 @@ s32 PlayersGiveSecretCoin(void) {
             p->got_type = id + 0x200;
             p->got_timer = f;
             if (p->got_count >= MaxLevelCoins) {
-                ret = 1;
+                unlock = 1;
             }
         }
     }
-    if (ret) {
+    if (unlock) {
         for (i = 0; i < 4; i++) {
             p = gPlayers + i;
             if (p->state == 1) {
@@ -242,7 +242,7 @@ s32 PlayersGiveSecretCoin(void) {
             }
         }
     }
-    return ret;
+    return unlock;
 }
 s32 PlayerWaves(Player *pp, s32 wld) {
     if (pp->hidden_code == player_sumner_desc) {
@@ -699,7 +699,7 @@ void TowerCheckMessages(s32 start) {
                 WindowCamActivate(1);
                 sumner_event_showitem = (u8 *)FindExit(0x500);
                 MBTreeSetAlpha((mbnode *)(s32)((Item *)sumner_event_showitem)->objgrp.node, 0xFF, 1);
-                obj = (WorldObj *)(u8 *)FindWORLDOBJ("L1XPLIGHTRAY01");
+                obj = (WorldObj *)(u8 *)FindWorldObject("L1XPLIGHTRAY01");
                 if (obj != NULL) {
                     MBTreeClearFlags((mbnode *)(s32)obj->nodeptr, 2, 0);
                 }
@@ -887,23 +887,23 @@ void TowerCheckMessages(s32 start) {
         return;
     }
     {
-        s32 best[3];
-        s32 best2[8];
+        s32 num_garg_items[3];
+        s32 num_crystals[8];
         s32 n;
 
         for (j = 0; j < 3; j++) {
-            best[j] = 0;
+            num_garg_items[j] = 0;
             for (n = 0; n < 4; n++) {
                 Player *p = &gPlayers[n];
                 if (p->state != 0 && p->hidden_code != player_sumner_desc) {
                     s32 v = p->save.stuff[p->character].completion1[j];
-                    s32 cur = best[j];
+                    s32 cur = num_garg_items[j];
                     if (cur >= 0 && (v < 0 || v > cur)) {
-                        best[j] = v;
+                        num_garg_items[j] = v;
                     }
                 }
             }
-            if (best[j] == MAX_GARG_ITEMS[j]) {
+            if (num_garg_items[j] == MAX_GARG_ITEMS[j]) {
                 s32 h = FindScrollMessage(0, "UnlockSection");
 
                 ScrollMessageBox(-1, h, j, AudioGargSpeech(j));
@@ -919,18 +919,18 @@ void TowerCheckMessages(s32 start) {
         }
         for (j = 0; j < 8; j++) {
             if (MAX_CRYSTALS[j] != 0) {
-                best2[j] = 0;
+                num_crystals[j] = 0;
                 for (n = 0; n < 4; n++) {
                     Player *p = &gPlayers[n];
                     if (p->state != 0 && p->hidden_code != player_sumner_desc) {
                         s32 v = p->save.stuff[p->character].completion2[j];
-                        s32 cur = best2[j];
+                        s32 cur = num_crystals[j];
                         if (cur >= 0 && (v < 0 || v > cur)) {
-                            best2[j] = v;
+                            num_crystals[j] = v;
                         }
                     }
                 }
-                if (best2[j] == MAX_CRYSTALS[j]) {
+                if (num_crystals[j] == MAX_CRYSTALS[j]) {
                     s32 h = FindScrollMessage(0, "UnlockLevel");
 
                     ScrollMessageBox(-1, h, j, AudioCrystalSpeech(j));
@@ -1127,7 +1127,7 @@ void EnterTower(void) {
         }
     }
     if ((u16)m != 0) {
-        WorldObj *obj = FindWORLDOBJ("L1WINDOWFRAME");
+        WorldObj *obj = FindWorldObject("L1WINDOWFRAME");
         if (obj != NULL) {
             GetWorldMat(obj->nodeptr, (f32 *)buf, 0);
             pinfo = info;
@@ -1142,7 +1142,7 @@ void EnterTower(void) {
         }
     }
     if ((m & 0x1FE) != 0x1FE) {
-        MBTreeSetFlags((mbnode *)FindWORLDOBJ("L1XPLIGHTRAY01")->nodeptr, 2, 0);
+        MBTreeSetFlags((mbnode *)FindWorldObject("L1XPLIGHTRAY01")->nodeptr, 2, 0);
     }
 
     m = 0;
@@ -1163,7 +1163,7 @@ void EnterTower(void) {
         if (f != 0) {
             ActivateSpecialTrigger(0xFF, 1);
         }
-        if ((obj = FindWORLDOBJ("L1RUNEPLACE")) != NULL) {
+        if ((obj = FindWorldObject("L1RUNEPLACE")) != NULL) {
             GetWorldMat(obj->nodeptr, (f32 *)buf, 0);
             pinfo2 = info;
             {
@@ -1178,7 +1178,7 @@ void EnterTower(void) {
         } else {
             Errorf("No object: RUNEPLACE");
         }
-        obj = FindWORLDOBJ("L1RUNE13");
+        obj = FindWorldObject("L1RUNE13");
         if (obj != NULL) {
             if (f != 0) {
                 GetWorldMat(obj->nodeptr, (f32 *)buf, 0);
@@ -1263,9 +1263,9 @@ void SumnerDoSpeech(void) {
     s32 done;
     LOOKOUT *obj;
     s32 kind;
-    s32 msgFont;
-    char buf[0x100];
-    f32 pos[4];
+    s32 font;
+    char tstring[0x100];
+    f32 avgpos[4];
     f32 scale;
 
     snd = -1;
@@ -1295,8 +1295,8 @@ void SumnerDoSpeech(void) {
             SumnerGhostNode = (u32)MBNewNode((mbnode *)(s32)MBObjectParentNode, unitmat, 1);
             MBNodeSetParent((mbnode *)data->wiz_atree.root->obj, (mbnode *)SumnerGhostNode);
         }
-        GetPlayerAvgPos(pos, 0, 0, 0);
-        obj = (LOOKOUT *)(u8 *)FindClosestWaypoint(100000.0f, pos, 1);
+        GetPlayerAvgPos(avgpos, 0, 0, 0);
+        obj = (LOOKOUT *)(u8 *)FindClosestWaypoint(100000.0f, avgpos, 1);
         if (obj != NULL) {
             kind = 0;
             CopyMat4((f32 *)obj, (f32 *)SumnerGhostNode);
@@ -1326,7 +1326,7 @@ void SumnerDoSpeech(void) {
                     s32 level;
 
                     p = &gPlayers[i];
-                    fmt = GetScrollText(-1, 0x18, 0, &msgFont);
+                    fmt = GetScrollText(-1, 0x18, 0, &font);
                     name = GetStringText(0x16, p->class_id, 0);
                     name2 = GetStringText(0x17, p->character, 0);
                     level = p->level / 10;
@@ -1335,8 +1335,8 @@ void SumnerDoSpeech(void) {
                     } else {
                         name3 = GetStringListText(0, p->character, level >> 1, 0);
                     }
-                    sprintf(buf, fmt, name, name2, p->level, name3);
-                    done = CaptionTextSub(buf, 6, time >> 1, 0x138, scale);
+                    sprintf(tstring, fmt, name, name2, p->level, name3);
+                    done = CaptionTextSub(tstring, 6, time >> 1, 0x138, scale);
                     if (sumner_plyr_sidx < 0) {
                         sumner_plyr_sidx = AudioExp(sumner_pidx, p->character, p->level);
                     }
@@ -1444,7 +1444,7 @@ void SumnerSpeechEnd(void) {
     EnablePlayerControls();
     n = sumner_speech_idx;
     if (n == 0x70) {
-        if ((obj = (WorldObj *)FindWORLDOBJ("L1RUNE13")) != NULL) {
+        if ((obj = (WorldObj *)FindWorldObject("L1RUNE13")) != NULL) {
             GetWorldMat(obj->nodeptr, (f32 *)buf, 0);
             h = InitCustomEffect(NULL, "RUNE13", 0, 0);
             if (obj != NULL && h >= 0) {
@@ -1462,7 +1462,7 @@ void SumnerSpeechEnd(void) {
         }
     } else if (n >= 0x64) {
         n -= 0x64;
-        if (n <= 0xE && (obj = (WorldObj *)FindWORLDOBJ("L1RUNEPLACE")) != NULL) {
+        if (n <= 0xE && (obj = (WorldObj *)FindWorldObject("L1RUNEPLACE")) != NULL) {
             if (n < 0xD) {
                 GetWorldMat(obj->nodeptr, (f32 *)buf, 0);
                 sprintf(data->effect_name, "RUNE%d", n + 1);
@@ -1493,7 +1493,7 @@ void SumnerSpeechEnd(void) {
             Errorf("No object: RUNEPLACE");
         }
     } else if (n >= 0) {
-        if (n < 9 && (obj = (WorldObj *)FindWORLDOBJ("L1WINDOWFRAME")) != NULL) {
+        if (n < 9 && (obj = (WorldObj *)FindWorldObject("L1WINDOWFRAME")) != NULL) {
             GetWorldMat(obj->nodeptr, (f32 *)buf, 0);
             sprintf(data->effect_name, "SHARD%d", n);
             h = InitCustomEffect(NULL, data->effect_name, 0, 0);
@@ -1501,7 +1501,7 @@ void SumnerSpeechEnd(void) {
                 SfxSetParent(StartFXSub(h, (f32 *)info, 0x80000, 0x800, 0.0f), MBObjectParentNode);
             }
             WindowCamActivate(0);
-            if ((obj = (WorldObj *)FindWORLDOBJ("L1XPLIGHTRAY01")) != NULL) {
+            if ((obj = (WorldObj *)FindWorldObject("L1XPLIGHTRAY01")) != NULL) {
                 MBTreeSetFlags((mbnode *)(s32)obj->nodeptr, 2, 0);
             }
             if (PlayerHasRune(-1, 0x1FE)) {

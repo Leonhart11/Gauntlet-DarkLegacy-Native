@@ -136,15 +136,15 @@ s32 first_wave = -1;
 s32 load_model_state = -1;
 
 /* ---- functions defined in this file ---- */
-s32 LoadGauntWorldDone(s32, s32);
+s32 LoadGauntWorldDone(s32 p, s32 abort);
 void BGLoadFile();
-s32 LoadGauntWorldStart(s32);
+s32 LoadGauntWorldStart(s32 wave);
 void world_update(void);
 void GetEnemyTypes(void);
-s32 GetEnemySubtype(u32);
-s32 NextWorldLevel(s32);
-s32 LoadValidWave(s32, s32);
-void LoadWorldData(s32);
+s32 GetEnemySubtype(u32 type);
+s32 NextWorldLevel(s32 enabledonly);
+s32 LoadValidWave(s32 wave, s32 enabledonly);
+void LoadWorldData(s32 wave);
 void ResolveWorldData(void);
 void DoWorldAnimation(void);
 void PrintWorldMemSizes(void);
@@ -207,7 +207,7 @@ void WorldObjectExplode(WorldObj *wobj, f32 *colp) {
 s32 WorldExplosion(f32 *pos) {
     s32 handle;
     s32 flags;
-    f32 rate;
+    f32 rad;
     f32 scale;
     s32 sound;
 
@@ -215,13 +215,13 @@ s32 WorldExplosion(f32 *pos) {
     switch (gCurWorldIdx) {
     case 9:
     case 11:
-        rate = 6.0f;
+        rad = 6.0f;
         sound = 0x5E;
         flags = 0x800;
         break;
     case 10:
     default:
-        rate = 5.0f;
+        rad = 5.0f;
         sound = -1;
         scale = 1.5f;
         flags = 0;
@@ -232,7 +232,7 @@ s32 WorldExplosion(f32 *pos) {
         flags = 0x21;
     }
     handle = StartFXMissile(sound, (s32)pos, NULL, 0x2B, 0, 4, 0, 0.0f);
-    SfxSetDamage(handle, flags, 0, 50.0f, rate, 0.0f);
+    SfxSetDamage(handle, flags, 0, 50.0f, rad, 0.0f);
     ScaleFX(handle, scale, 1.0f, scale);
     AudioWorldExplosion(pos);
     return handle;
@@ -240,7 +240,7 @@ s32 WorldExplosion(f32 *pos) {
 
 s32 LoadGauntWorldDone(s32 p, s32 abort) {
     s32 id;
-    char buf[0x108];
+    char tdir[0x108];
     s32 slot;
     s32 ret;
 
@@ -295,8 +295,8 @@ s32 LoadGauntWorldDone(s32 p, s32 abort) {
         slot = gLevelEnemyIds[enemy_typeidx];
         id = slot;
         if (slot >= 0) {
-            GetEnemyDir(buf, id, gLevelEnemyVariant[enemy_typeidx]);
-            MBOX_BGLoadModelStart(buf, (s32)enemy_model[id]);
+            GetEnemyDir(tdir, id, gLevelEnemyVariant[enemy_typeidx]);
+            MBOX_BGLoadModelStart(tdir, (s32)enemy_model[id]);
             load_model_state = 11;
         } else {
             load_model_state = 14;
@@ -311,8 +311,8 @@ s32 LoadGauntWorldDone(s32 p, s32 abort) {
     case 12: {
         u32 *res = &enemy_anim[gLevelEnemyIds[enemy_typeidx]];
         if (*res != 0) {
-            GetEnemyDir(buf, gLevelEnemyIds[enemy_typeidx], gLevelEnemyVariant[enemy_typeidx]);
-            load_model_read = StartFileRead(buf, "anim", 0, FileSize(buf, "anim"), (void *)*res, BGLoadFile);
+            GetEnemyDir(tdir, gLevelEnemyIds[enemy_typeidx], gLevelEnemyVariant[enemy_typeidx]);
+            load_model_read = StartFileRead(tdir, "anim", 0, FileSize(tdir, "anim"), (void *)*res, BGLoadFile);
             load_model_state = 13;
         } else {
             load_model_state = 14;
@@ -374,7 +374,7 @@ s32 LoadGauntWorldStart(s32 wave) {
     s32 ret;
     s32 clear;
     s32 id;
-    char buf[0x10];
+    char tbuf[0x10];
 
     load_model_time = pbLoad;
     if (wave < 0) {
@@ -448,8 +448,8 @@ s32 LoadGauntWorldStart(s32 wave) {
             CritterLoadFile("critter", "general.wad");
             break;
         case 0x20:
-            sprintf(buf, "gar_%s.wad", (char *)gLevelEnemyDesc[i] + 0x10);
-            CritterLoadFile("critter", buf);
+            sprintf(tbuf, "gar_%s.wad", (char *)gLevelEnemyDesc[i] + 0x10);
+            CritterLoadFile("critter", tbuf);
             break;
         default:
             clear = 0;
@@ -506,7 +506,7 @@ static inline s32 LevelNameMatches(level_data *level, const char *b) {
 }
 
 void world_update(void) {
-    f32 pos[4];
+    f32 avgpos[4];
     s32 i;
     f32 t;
     s32 gate = 1;
@@ -547,9 +547,9 @@ void world_update(void) {
                 }
                 if (start_of_stage == 1) {
                     start_of_stage = 2;
-                    if (CamGetPlayerAvgPos(pos, 2) != 0) {
-                        StartEnterFX(pos);
-                        AudioPlayerEnter(pos);
+                    if (CamGetPlayerAvgPos(avgpos, 2) != 0) {
+                        StartEnterFX(avgpos);
+                        AudioPlayerEnter(avgpos);
                     } else {
                         StartEnterFX(PlayerStartPos);
                         AudioPlayerEnter(PlayerStartPos);
@@ -574,14 +574,14 @@ void world_update(void) {
     }
     if (LevelNameMatches(gCurLevel, "C5") && game_mode == 0x4010 && BossCritInst != NULL &&
         BossCritInst->state != 0) {
-        WorldObj *node = FindWORLDOBJ("C5XCNODE#0");
+        WorldObj *node = FindWorldObject("C5XCNODE#0");
 
         if (node != NULL && node->nodeptr != NULL) {
             node->nodeptr->flags |= 2;
         } else {
             Errorf("Can't find WORLDOBJ: C5XCNODE#0");
         }
-        node = FindWORLDOBJ("C5XCNODE#1");
+        node = FindWorldObject("C5XCNODE#1");
         if (node != NULL && node->nodeptr != NULL) {
             node->nodeptr->flags |= 2;
         } else {
@@ -668,29 +668,29 @@ void world_update(void) {
         break;
     case 5: {
         s32 done = 0;
-        f32 elapsed = Time - gBossRuneTime;
+        f32 dtime = Time - gBossRuneTime;
 
         switch (gBossType) {
         case 0x27:
         case 0x28:
-            if ((f32)(29.0 - elapsed) <= 0.0) {
+            if ((f32)(29.0 - dtime) <= 0.0) {
                 done = 1;
                 BossCritInst->maxfballtime = 0.0f;
             }
             break;
         case 0x2A:
-            if ((f32)(29.0 - elapsed) <= 0.0) {
+            if ((f32)(29.0 - dtime) <= 0.0) {
                 done = 1;
                 BossCritInst->maxfballtime = 0.0f;
             }
             break;
         case 0x24:
-            if ((f32)(29.0 - elapsed) <= 0.0) {
+            if ((f32)(29.0 - dtime) <= 0.0) {
                 done = 1;
             }
             break;
         case 0x26:
-            if ((f32)(29.0 - elapsed) <= 0.0) {
+            if ((f32)(29.0 - dtime) <= 0.0) {
                 s32 anim = MBOX_FindObject("PBOSSEYEBALL");
 
                 if (BossCritInst->eyenode != NULL && BossCritInst->eyenode->child != NULL) {
@@ -844,7 +844,7 @@ void GauntWorldInit(void) {
     }
     for (i = 0; i < lightning_num; i++) {
         sprintf(tbuf, "%s%d", lightning_desc, i + 1);
-        lightning_wobj[i] = FindWORLDOBJ(tbuf);
+        lightning_wobj[i] = FindWorldObject(tbuf);
         if (lightning_wobj[i] != NULL && lightning_wobj[i]->nodeptr != NULL) {
             MBTreeSetFlags(lightning_wobj[i]->nodeptr, 2, 0);
         } else {
@@ -926,7 +926,7 @@ void PrintWorldMemSizes(void) {
 
 void GetEnemyTypes(void) {
     s32 i;
-    s32 found = 0;
+    s32 havedeath = 0;
     enemy_data *ents = gWorldData->enemies;
     s32 id;
     s32 idx;
@@ -942,7 +942,7 @@ void GetEnemyTypes(void) {
                 SetEnemyAudio(i, (char *)ents[idx].audname);
             }
             gLevelEnemyDesc[i] = &ents[idx];
-        } else if (gCurLevel->bosstype < 0 && gWorldData->type != 0xD && found == 0) {
+        } else if (gCurLevel->bosstype < 0 && gWorldData->type != 0xD && havedeath == 0) {
             gLevelEnemyIds[i] = 0x1E;
             gLevelEnemyVariant[i] = 0;
             gLevelEnemyDesc[i] = 0;
@@ -953,7 +953,7 @@ void GetEnemyTypes(void) {
         }
         id = gLevelEnemyIds[i];
         if (id == 0x1E) {
-            found = 1;
+            havedeath = 1;
         }
         if (id >= 0) {
             if (gLevelEnemyVariant[i] == 0) {

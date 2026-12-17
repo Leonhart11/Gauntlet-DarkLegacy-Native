@@ -182,7 +182,7 @@ extern s32 rot_dir;
 extern s32 zoom_dir;
 extern s32 yaw_timer;
 extern s32 radius_changed;
-extern s32 lbl_803443F0;
+extern s32 camedit_style;
 extern f32 gCameraTargetPositions[9][3];
 extern f32 gRecorderCameraPosition[3];
 
@@ -190,7 +190,7 @@ void get_attn_pos(s32 num, f32 *pos);
 s32 MoveCam_event(s32 num);
 void MoveCam_satellite(s32 num);
 void adjust_position(f32 *pos);
-void calc_cam_pyr(s32 camIdx, s32 resetDelta);
+void calc_cam_pyr(s32 num, s32 resetDelta);
 void get_cam_wpos(s32 num);
 s32 adjust_radius(s32 num);
 void init_stage_info(void);
@@ -217,7 +217,7 @@ void att_receive_yaw(s32 num);
 void att_rotate_camera(s32 num);
 s32 MoveCam_startstage(s32 num);
 void write_stage_info(s32 timer);
-void chg_target_state(s32 mode);
+void CameraNewPos(s32 tag);
 f32 get_cam_dist(s32 num);
 f32 DiffRate(s32 num, f32 *wpos);
 void del_target(void *gp);
@@ -229,7 +229,7 @@ void InitCamera(s32 lock);
 void CopyCam(void *c1, void *c2);
 void ProcCamera(s32 num, s32 supervisor_on);
 void init_game_cam(s32 skip_initview);
-s32 screen_limitation(s32 player, f32 *move);
+s32 screen_limitation(s32 i, f32 *trans);
 
 #ifdef __cplusplus
 }

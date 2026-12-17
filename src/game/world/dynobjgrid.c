@@ -48,7 +48,7 @@ static inline s32 DynClampZ(s32 v)
 void WorldDynCollide(int mask, int nocol, f32 dstartx, f32 dendx, f32 dstartz, f32 dendz,
                     f32 dx, f32 dz, f32 slope, f32 rad)
 {
-    s32 cx, cz;
+    s32 x, z;
     GRID_DYN_ENTRY* e;
     DYNOBJ* d;
     WorldObj* o;
@@ -60,15 +60,15 @@ void WorldDynCollide(int mask, int nocol, f32 dstartx, f32 dendx, f32 dstartz, f
     if (ObjCheckNum > 64000)
         ObjCheckNum = 1;
 
-    cx = (s32)((dstartx - gWorldInfo.worldmin[0]) * dyngrid_invwidth);
-    cz = (s32)((dstartz - gWorldInfo.worldmin[2]) * dyngrid_invwidth);
+    x = (s32)((dstartx - gWorldInfo.worldmin[0]) * dyngrid_invwidth);
+    z = (s32)((dstartz - gWorldInfo.worldmin[2]) * dyngrid_invwidth);
     /* only the X clamp through the inline: both inlined makes the frame 8
      * bytes too big, neither 8 bytes too small */
-    cx = DynClampX(cx);
-    cz = (cz < 0) ? 0 : (cz > num_dyngridz - 1 ? num_dyngridz - 1 : cz);
+    x = DynClampX(x);
+    z = (z < 0) ? 0 : (z > num_dyngridz - 1 ? num_dyngridz - 1 : z);
 
     for (;;) {
-        head = dyngrid[cz * num_dyngridx + cx];
+        head = dyngrid[z * num_dyngridx + x];
         while (head != 0) {
             e = &dyngrid_list[head];
             d = &dynobj_list[e->dynobj_idx];
@@ -91,7 +91,7 @@ void WorldDynCollide(int mask, int nocol, f32 dstartx, f32 dendx, f32 dstartz, f
         ret = ExitCollisionEarly();
         if (ret)
             break;
-        ret = NextDynGrid(&cx, &cz, dx, dz, slope, rad, (s32)dstartx, (s32)dendx, (s32)dstartz, (s32)dendx);
+        ret = NextDynGrid(&x, &z, dx, dz, slope, rad, (s32)dstartx, (s32)dendx, (s32)dstartz, (s32)dendx);
         if (!ret)
             break;
     }
@@ -223,7 +223,7 @@ void CreateDynobjGrid(void)
 {
     s32 i;
     s32 cx, cz;
-    s32 xlo, xhi, zlo, zhi;
+    s32 minGx, maxGx, zlo, zhi;
     WorldObj* o;
     DYNOBJ* d;
     f32* p;
@@ -239,18 +239,18 @@ void CreateDynobjGrid(void)
             GetWorldMat(o->nodeptr, &d->mat[0][0], 0);
         d->visited = 0;
         p = DynObjPos(o, d);
-        xlo = (s32)((p[0] - o->rad - gWorldInfo.worldmin[0]) * dyngrid_invwidth);
-        xhi = (s32)((p[0] + o->rad - gWorldInfo.worldmin[0]) * dyngrid_invwidth);
+        minGx = (s32)((p[0] - o->rad - gWorldInfo.worldmin[0]) * dyngrid_invwidth);
+        maxGx = (s32)((p[0] + o->rad - gWorldInfo.worldmin[0]) * dyngrid_invwidth);
         zlo = (s32)((p[2] - o->rad - gWorldInfo.worldmin[2]) * dyngrid_invwidth);
         zhi = (s32)((p[2] + o->rad - gWorldInfo.worldmin[2]) * dyngrid_invwidth);
         /* The clamp inlines' parameter slots make lower X's fctiwz result
          * be stored twice (stfd at +0x10C and +0x120). */
-        xlo = DynClampX(xlo);
-        xhi = DynClampX(xhi);
+        minGx = DynClampX(minGx);
+        maxGx = DynClampX(maxGx);
         zlo = DynClampZ(zlo);
         zhi = DynClampZ(zhi);
         for (cz = zlo; cz <= zhi; cz++) {
-            for (cx = xlo; cx <= xhi; cx++) {
+            for (cx = minGx; cx <= maxGx; cx++) {
                 u16* cell;
                 dyngrid_index++;
                 dyngrid_list[dyngrid_index].dynobj_idx = (s16)i;

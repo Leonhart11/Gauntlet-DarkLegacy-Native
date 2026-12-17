@@ -2821,7 +2821,7 @@ void abort_player(s32 num) {
                 copyVec3(obj.mat[3], PlayerStartPos);
                 CopyMat4((f32 *)p->mat, (f32 *)&obj);
                 if (gBossType < 0) {
-                    Item *fx = PlaceItem(1, 2, (char *)(p->keys == 1 ? "KEY" : "KEYRING"), &obj);
+                    Item *fx = AddItem(1, 2, (char *)(p->keys == 1 ? "KEY" : "KEYRING"), &obj);
 
                     if (fx != NULL) {
                         fx->data.powerup.value = p->keys;
@@ -2897,7 +2897,7 @@ static inline void player_dies(s32 i) {
         get_death_pos(&m[12], pos);
         CopyMat4((void *)p->mat, m);
         if (gBossType < 0) {
-            chest = (s32*)PlaceItem(1, 2,
+            chest = (s32*)AddItem(1, 2,
                                     (p->keys == 1) ? "KEY" : "KEYRING",
                                     m);
             if (chest != NULL) {
@@ -3029,7 +3029,7 @@ void inactivate_player(s32 num) {
             copyVec3Abort(&mtx[12], PlayerStartPos);
             CopyMat4((f32 *)p->mat, mtx);
             if (gBossType < 0) {
-                Item *fx = PlaceItem(1, 2, (char *)(p->keys == 1 ? "KEY" : "KEYRING"), mtx);
+                Item *fx = AddItem(1, 2, (char *)(p->keys == 1 ? "KEY" : "KEYRING"), mtx);
 
                 if (fx != NULL) {
                     fx->data.powerup.value = p->keys;
@@ -5189,7 +5189,7 @@ void AppendItemToLevel(const char *desc, s32 props, f32 px, f32 py, f32 pz) {
     appended_item_template.info.activeoff = 0;
     appended_item_template.info.activeon = 0x1E;
     appended_item_template.info.atreeheader = AtreeMatch((atreelist *)powerup_anim, buf, 0);
-    obj = AddItem(&appended_item_template, 0);
+    obj = AddItemSub(&appended_item_template, 0);
     obj->minoff = 0;
     MBTreeClearFlags(obj->objgrp.node, 2, 0);
     if (obj->info->type == 1) {
@@ -5198,7 +5198,7 @@ void AppendItemToLevel(const char *desc, s32 props, f32 px, f32 py, f32 pz) {
     obj->objgrp.worldmat[3][0] = px;
     obj->objgrp.worldmat[3][1] = py;
     obj->objgrp.worldmat[3][2] = pz;
-    AddItemSub(obj);
+    PlaceItem(obj);
 }
 
 

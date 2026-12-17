@@ -686,7 +686,7 @@ static inline f32 CritterAnimMod(s32 delta, f32 period)
  * inlined into CritterBossAI. */
 static inline void CritterCopyAnim(Critter *parent, Critter *child)
 {
-    DoAnimateTreeFrame(&child->atree, parent->atree.animinfo.animseq,
+    AnimateATreeFrame(&child->atree, parent->atree.animinfo.animseq,
                        (s32)(0.5 + (f64)parent->atree.animinfo.frame), 1);
     child->didtrans = parent->didtrans;
     child->move = -1;
@@ -4104,7 +4104,7 @@ void CritterDropItem(Critter *critter) {
             for (p = tbuf; *p != 0; p++) {
                 *p = toupper(*p);
             }
-            obj = (Item *)PlaceItem(1, 0x10, tbuf, 0);
+            obj = (Item *)AddItem(1, 0x10, tbuf, 0);
             mode = 2;
             break;
         }
@@ -4131,7 +4131,7 @@ void CritterDropItem(Critter *critter) {
         obj->objgrp.worldmat[3][0] = critter->floorpos[0];
         obj->objgrp.worldmat[3][1] = critter->floorpos[1];
         obj->objgrp.worldmat[3][2] = critter->floorpos[2];
-        AddItemSub((Item *)obj);
+        PlaceItem((Item *)obj);
     }
 }
 

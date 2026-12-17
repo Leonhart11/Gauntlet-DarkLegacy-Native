@@ -136,7 +136,7 @@ s32 NextAttractWave(s32 wave);
 s32 PrevWorldLevel(s32 enabledonly);
 s32 NextWorldLevel(s32 enabledonly);
 s32 LoadValidWave(s32 wave, s32 enabledonly);
-void LoadWorldData(s32 idx);
+void LoadWorldData(s32 wave);
 void GauntInitWorldData(void);
 
 #ifdef __cplusplus
