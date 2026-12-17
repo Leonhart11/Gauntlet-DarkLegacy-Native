@@ -496,27 +496,30 @@ void ReflectVector(const f32* vector, const f32* normal, f32* out)
     out[2] = vector[2] + normal[2] * scale;
 }
 
+/* Newton-refined sqrt (the MSL sqrtf idiom); inlined in SlowNormalVector*. */
+static inline f32 mlSqrtfInline(f32 x)
+{
+    volatile f32 y;
+
+    if (x > 0.0f) {
+        f64 guess = __frsqrte(x);
+        guess = 0.5 * guess * (3.0 - x * (guess * guess));
+        guess = 0.5 * guess * (3.0 - x * (guess * guess));
+        guess = 0.5 * guess * (3.0 - x * (guess * guess));
+        y = (f32)(x * (0.5 * guess * (3.0 - x * (guess * guess))));
+        return y;
+    }
+    return x;
+}
+
 /* 0x800BD860 */
 f64 SlowNormalVector2D(f32* vector)
 {
     f32 magnitude = vector[0] * vector[0] + vector[2] * vector[2];
-    f64 original = magnitude;
-    f64 length;
+    f32 length;
     f32 scale;
-    u8 unused[8];
-    volatile f32 root;
 
-    if (magnitude > 0.0f) {
-        f64 guess = __frsqrte(original);
-        guess = 0.5 * guess * (3.0 - original * (guess * guess));
-        guess = 0.5 * guess * (3.0 - original * (guess * guess));
-        guess = 0.5 * guess * (3.0 - original * (guess * guess));
-        root = (f32)(original *
-                     (0.5 * guess * (3.0 - original * (guess * guess))));
-        length = root;
-    } else {
-        length = original;
-    }
+    length = mlSqrtfInline(magnitude);
     if (length <= 0.0)
         scale = 1.0f;
     else
@@ -548,23 +551,10 @@ f64 SlowNormalVector(f32* vector)
 {
     f32 magnitude = vector[0] * vector[0] + vector[1] * vector[1] +
                     vector[2] * vector[2];
-    f64 original = magnitude;
-    f64 length;
+    f32 length;
     f32 scale;
-    u8 unused[8];
-    volatile f32 root;
 
-    if (magnitude > 0.0f) {
-        f64 guess = __frsqrte(original);
-        guess = 0.5 * guess * (3.0 - original * (guess * guess));
-        guess = 0.5 * guess * (3.0 - original * (guess * guess));
-        guess = 0.5 * guess * (3.0 - original * (guess * guess));
-        root = (f32)(original *
-                     (0.5 * guess * (3.0 - original * (guess * guess))));
-        length = root;
-    } else {
-        length = original;
-    }
+    length = mlSqrtfInline(magnitude);
     if (length <= 0.0)
         scale = 1.0f;
     else
@@ -879,196 +869,127 @@ void MulMat4(f32* lhs, f32* rhs, f32* out)
     mat44Mult__FR5mat44R5mat44R5mat44(out, lhs, rhs);
 }
 
+/* fabsf as a bit mask through memory; inlined in the six *Mat3 rotations. */
+static inline f32 fabsfInline(f32 x)
+{
+    *(u32*)&x &= 0x7FFFFFFF;
+    return x;
+}
+
 /* Rotate rows 0 and 1 (x and y axes) by angle: roll about the matrix's own z
  * axis. |angle| < 0.0001 leaves it unchanged; the same holds for the five
  * functions below. */
-/* needs opt_propagation off: without it RollMat3's stack frame grows from 64 to 72 bytes (magnitude slot 24 -> 32) ; no pragma-free source found */
-#pragma opt_propagation off
 void RollMat3(f32* matrix, f32 angle)
 {
-    u8 unused0[8];
-    f32 magnitude = angle;
-    u8 unused1[8];
     s32 i;
+    f32 s;
+    f32 c;
+    f32 t;
 
-    *(u32*)&magnitude &= 0x7FFFFFFF;
-    if ((f64)magnitude < 0.0001)
+    if (fabsfInline(angle) < 0.0001)
         return;
-    {
-        f32 s = sin(angle);
-        f32 c = cos(angle);
-        for (i = 0; i < 3; i++) {
-            f32 a = matrix[i];
-            f32 b = matrix[4 + i];
-            f32 newB;
-            f32 newA;
-            newA = c * a - b * s;
-            newB = b * c + s * a;
-            matrix[4 + i] = newB;
-            matrix[i] = newA;
-        }
+    s = sinfyb(angle);
+    c = cosfyb(angle);
+    for (i = 0; i < 3; i++) {
+        t = c * matrix[i] - (matrix + 4)[i] * s;
+        (matrix + 4)[i] = (matrix + 4)[i] * c + s * matrix[i];
+        matrix[i] = t;
     }
 }
-#pragma opt_propagation reset
 
 /* Rotate rows 1 and 2 (y and z axes): pitch about the matrix's own x axis. */
-/* needs opt_propagation off: without it PitchMat3's stack frame grows from 64 to 72 bytes (magnitude slot 24 -> 32) ; no pragma-free source found */
-#pragma opt_propagation off
 void PitchMat3(f32* matrix, f32 angle)
 {
-    u8 unused0[8];
-    f32 magnitude = angle;
-    u8 unused1[8];
     s32 i;
+    f32 s;
+    f32 c;
+    f32 t;
 
-    *(u32*)&magnitude &= 0x7FFFFFFF;
-    if ((f64)magnitude < 0.0001)
+    if (fabsfInline(angle) < 0.0001)
         return;
-    {
-        f32 s = sin(angle);
-        f32 c = cos(angle);
-        for (i = 0; i < 3; i++) {
-            f32 a = matrix[4 + i];
-            f32 b = matrix[8 + i];
-            f32 newB;
-            f32 newA;
-            newA = a * c - b * s;
-            newB = b * c + a * s;
-            matrix[8 + i] = newB;
-            matrix[4 + i] = newA;
-        }
+    s = sinfyb(angle);
+    c = cosfyb(angle);
+    for (i = 0; i < 3; i++) {
+        t = (matrix + 4)[i] * c - (matrix + 8)[i] * s;
+        (matrix + 8)[i] = (matrix + 8)[i] * c + (matrix + 4)[i] * s;
+        (matrix + 4)[i] = t;
     }
 }
-#pragma opt_propagation reset
 
 /* Rotate rows 0 and 2 (x and z axes): yaw about the matrix's own y axis; leaves
  * sin and cos in sYawSin and sYawCos. */
-/* needs opt_propagation off: without it YawMat3's stack frame grows from 48 to 56 bytes (magnitude slot 24 -> 36) ; no pragma-free source found */
-#pragma opt_propagation off
 void YawMat3(f32* matrix, f32 angle)
 {
-    f32 magnitude = angle;
-    u8 unused1[8];
     s32 i;
+    f32 t;
 
-    *(u32*)&magnitude &= 0x7FFFFFFF;
-    if ((f64)magnitude < 0.0001)
+    if (fabsfInline(angle) < 0.0001)
         return;
-    sYawSin = sin(angle);
-    sYawCos = cos(angle);
+    sYawSin = sinfyb(angle);
+    sYawCos = cosfyb(angle);
     for (i = 0; i < 3; i++) {
-        f32 s;
-        f32 a;
-        f32 c;
-        f32 b;
-        f32 newB;
-        f32 newA;
-
-        s = sYawSin;
-        c = sYawCos;
-        a = matrix[i];
-        b = matrix[8 + i];
-        newA = c * a - b * s;
-        newB = b * c + s * a;
-
-        matrix[8 + i] = newB;
-        matrix[i] = newA;
+        t = sYawCos * matrix[i] - (matrix + 8)[i] * sYawSin;
+        (matrix + 8)[i] = (matrix + 8)[i] * sYawCos + sYawSin * matrix[i];
+        matrix[i] = t;
     }
 }
-#pragma opt_propagation reset
 
 /* Rotate columns 0 and 1 of each row: roll about the world z axis. */
-/* needs opt_propagation off: without it WRollMat3's stack frame grows from 64 to 72 bytes (magnitude slot 24 -> 32) ; no pragma-free source found */
-#pragma opt_propagation off
 void WRollMat3(f32* matrix, f32 angle)
 {
-    u8 unused0[8];
-    f32 magnitude;
-    u8 unused1[8];
     s32 row;
+    f32 s;
+    f32 c;
+    f32 t;
 
-    magnitude = angle;
-    *(u32*)&magnitude &= 0x7FFFFFFF;
-    if ((f64)magnitude < 0.0001)
+    if (fabsfInline(angle) < 0.0001)
         return;
-    {
-        f32 s = sin(angle);
-        f32 c = cos(angle);
-        for (row = 0; row < 3; row++) {
-            f32* v = matrix + row * 4;
-            f32 a = v[0];
-            f32 b = v[1];
-            f32 newB;
-            f32 newA;
-            newA = c * a - s * b;
-            newB = c * b + s * a;
-            v[1] = newB;
-            v[0] = newA;
-        }
+    s = sinfyb(angle);
+    c = cosfyb(angle);
+    for (row = 0; row < 3; row++) {
+        t = c * matrix[row * 4 + 0] - s * matrix[row * 4 + 1];
+        matrix[row * 4 + 1] = c * matrix[row * 4 + 1] + s * matrix[row * 4 + 0];
+        matrix[row * 4 + 0] = t;
     }
 }
-#pragma opt_propagation reset
 
 /* Rotate columns 1 and 2 of each row: pitch about the world x axis. */
-/* needs opt_propagation off: without it WPitchMat3's stack frame grows from 64 to 72 bytes (magnitude slot 24 -> 32) ; no pragma-free source found */
-#pragma opt_propagation off
 void WPitchMat3(f32* matrix, f32 angle)
 {
-    u8 unused0[8];
-    f32 magnitude = angle;
-    u8 unused1[8];
     s32 row;
+    f32 s;
+    f32 c;
+    f32 t;
 
-    *(u32*)&magnitude &= 0x7FFFFFFF;
-    if ((f64)magnitude < 0.0001)
+    if (fabsfInline(angle) < 0.0001)
         return;
-    {
-        f32 s = sin(angle);
-        f32 c = cos(angle);
-        for (row = 0; row < 3; row++) {
-            f32 a = matrix[row * 4 + 1];
-            f32 b = matrix[row * 4 + 2];
-            f32 newB;
-            f32 newA;
-            newA = c * a - s * b;
-            newB = c * b + s * a;
-            matrix[row * 4 + 2] = newB;
-            matrix[row * 4 + 1] = newA;
-        }
+    s = sinfyb(angle);
+    c = cosfyb(angle);
+    for (row = 0; row < 3; row++) {
+        t = c * matrix[row * 4 + 1] - s * matrix[row * 4 + 2];
+        matrix[row * 4 + 2] = c * matrix[row * 4 + 2] + s * matrix[row * 4 + 1];
+        matrix[row * 4 + 1] = t;
     }
 }
-#pragma opt_propagation reset
 
 /* Rotate columns 0 and 2 of each row: yaw about the world y axis. */
-/* needs opt_propagation off: without it WYawMat3's stack frame grows from 64 to 72 bytes (magnitude slot 24 -> 32) ; no pragma-free source found */
-#pragma opt_propagation off
 void WYawMat3(f32* matrix, f32 angle)
 {
-    u8 unused0[8];
-    f32 magnitude = angle;
-    u8 unused1[8];
     s32 row;
+    f32 s;
+    f32 c;
+    f32 t;
 
-    *(u32*)&magnitude &= 0x7FFFFFFF;
-    if ((f64)magnitude < 0.0001)
+    if (fabsfInline(angle) < 0.0001)
         return;
-    {
-        f32 s = sin(angle);
-        f32 c = cos(angle);
-        for (row = 0; row < 3; row++) {
-            f32* v = matrix + row * 4;
-            f32 a = v[0];
-            f32 b = v[2];
-            f32 newB;
-            f32 newA;
-            newA = c * a - s * b;
-            newB = c * b + s * a;
-            v[2] = newB;
-            v[0] = newA;
-        }
+    s = sinfyb(angle);
+    c = cosfyb(angle);
+    for (row = 0; row < 3; row++) {
+        t = c * matrix[row * 4 + 0] - s * matrix[row * 4 + 2];
+        matrix[row * 4 + 2] = c * matrix[row * 4 + 2] + s * matrix[row * 4 + 0];
+        matrix[row * 4 + 0] = t;
     }
 }
-#pragma opt_propagation reset
 
 /* 0x800BE79C */
 void ScaleMat3Vec3(const f32* matrix, f32* out, const f32* scale)

@@ -1389,7 +1389,6 @@ void sndFxResetVoices(void) {
 s32 sndFxQueUpdate(void) {
     int mode;
     int did = 0;
-    u8 unused[8];
 
     if (sAudioSuspend != 0) {
         return 0;
@@ -1410,13 +1409,16 @@ s32 sndFxQueUpdate(void) {
                     sndFxStartVoice(-1, slots[0].idx, slots[0].vol, 0, slots[0].pan, slots[0].pri);
                 }
                 *fade = (f32)pbLoad + slots[0].duration;
-            } else if ((f32)*(volatile u32*)&pbLoad >= *fade) {
-                int j;
-                for (j = 1; j < n; j++) {
-                    sQue[mode][j - 1] = sQue[mode][j];
+            } else {
+                f32 now = pbLoad;
+                if (now >= *fade) {
+                    int j;
+                    for (j = 1; j < n; j++) {
+                        sQue[mode][j - 1] = sQue[mode][j];
+                    }
+                    *fade = 0.0f;
+                    sAudioQueCount[mode] = sAudioQueCount[mode] - 1;
                 }
-                *fade = 0.0f;
-                sAudioQueCount[mode] = sAudioQueCount[mode] - 1;
             }
         }
     }

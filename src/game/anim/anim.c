@@ -212,6 +212,13 @@ s32 InitAnim(f32 time, animinfo* info, s32 seq, s32 frame, s32 active)
     info->numframes = nf;
     return 1;
 }
+/* fabsf as a bit mask through memory */
+static inline f32 AnimFabs(f32 x)
+{
+    *(u32*)&x &= 0x7FFFFFFF;
+    return x;
+}
+
 /* CalcAnimInfo @0x8000EF18 -- advance one animinfo along the game clock:
  * step/quantize the frame, honour looping/one-shot, and cross-fade the
  * transition fraction while the trans window is open. */
@@ -221,9 +228,7 @@ s32 CalcAnimInfo(animinfo* info)
     f32 inv;
     f32 t;
     f32 fl;
-    u8 unused1[16];
-    f32 d;
-    u8 unused2[8];
+    u8 unused[12];
     s32 nf;
 
     if (info == NULL) {
@@ -267,7 +272,7 @@ s32 CalcAnimInfo(animinfo* info)
     t = fl * inv;
     fl = floorf((f32)(0.5 + t));
     if ((info->flags & 2) == 0 ||
-        (d = t - fl, *(u32*)&d &= 0x7FFFFFFF, (f64)d < 0.125) ||
+        (f64)AnimFabs(t - fl) < 0.125 ||
         scf < AnimTimeScale) {
         t = fl;
     }
@@ -326,6 +331,13 @@ s32 AnimateTreeFrame(f32 time, animinfo* info, s32 seq, s32 lo, s32 hi)
     return 1;
 }
 
+/* byte-swapped halfword, read through a byte pointer */
+static inline u16 swaph(u16 h)
+{
+    u8* b = (u8*)&h;
+    return (u16)(b[0] | (b[1] << 8));
+}
+
 /* DoAnimation @0x8000F2D8 -- evaluate one tree node's animation for this
  * frame: locate the (byte-swapped) key data, blend the pose, and build the
  * output transform (or the identity when the node has no animation). */
@@ -337,33 +349,14 @@ u32 DoAnimation(int* node, animinfo* info, f32* outmtx, s32* outrot,
     u32 flags;
     u32 next;
     s32 pose[12];
-    union WordBytes {
-        u32 w;
-        u8 b[4];
-    };
-    volatile union WordBytes sd;
-    volatile union WordBytes so;
-    u16 flagRaw;
-    u16 nextRaw;
-    u8* bytes;
-    u8 unused[16];
 
     if (*(u32*)node == 0) {
         return 0;
     }
     key = (animseqinfo*)(*node + info->animseq * sizeof(animseqinfo));
-    so.w = key->animidx;
-    sd.b[0] = so.b[3];
-    sd.b[1] = so.b[2];
-    sd.b[2] = so.b[1];
-    sd.b[3] = so.b[0];
-    data = (void*)(((s32*)info->animheader)[3] + sd.w);
-    flagRaw = key->type;
-    bytes = (u8*)&flagRaw;
-    flags = (u16)(bytes[0] | (bytes[1] << 8));
-    nextRaw = key->size;
-    bytes = (u8*)&nextRaw;
-    next = (u16)(bytes[0] | (bytes[1] << 8));
+    data = (void*)(((s32*)info->animheader)[3] + swapw(key->animidx));
+    flags = swaph(key->type);
+    next = swaph(key->size);
     if (info->setpanim != 0) {
         ((animdata*)node)->pidx = -1;
         ((animdata*)node)->nidx = 0;

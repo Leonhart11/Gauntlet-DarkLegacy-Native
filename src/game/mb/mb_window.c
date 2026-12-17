@@ -46,16 +46,12 @@ void MBWindowTo3D(s16* scr, MBCamNode* node, f32* out, f32 depth) {
 }
 
 /* 0x800BB8E8 - 3D world point -> screen (s16 x,y), optional eye-space out */
-/* needs opt_propagation off: without it MBWindowProject copies sx to f0 (extra fmr) before clamping it ; no pragma-free source found */
-#pragma opt_propagation off
 void MBWindowProject(f32* pt, MBCamNode* node, f32* outEye, s16* outScr) {
     f32 rel[3];
-    u8 unusedd[8];
+    f32 scr[2];
     f32 eye[3];
     MBWINDOW* w = gMBCurWindow;
     f32 persp;
-    f32 sx;
-    f32 sy;
 
     rel[0] = pt[0] - node->pos[0];
     rel[1] = pt[1] - node->pos[1];
@@ -66,13 +62,13 @@ void MBWindowProject(f32* pt, MBCamNode* node, f32* outEye, s16* outScr) {
         eye[2] = 3.0f;
     }
     persp = 1.0 / eye[2];
-    sx = w->wwidth * (eye[0] * persp) + w->hcenter;
-    sy = w->wheight * (eye[1] * persp) + w->vcenter;
+    scr[0] = w->wwidth * (eye[0] * persp) + w->hcenter;
+    scr[1] = w->wheight * (eye[1] * persp) + w->vcenter;
 
-    outScr[0] = (s16)(sx < -32767.0 ? -32767.0 :
-                      sx > 32767.0 ? 32767.0 : sx);
-    outScr[1] = (s16)(sy < -32767.0 ? -32767.0 :
-                      sy > 32767.0 ? 32767.0 : sy);
+    outScr[0] = (s16)(scr[0] < -32767.0 ? -32767.0 :
+                      scr[0] > 32767.0 ? 32767.0 : scr[0]);
+    outScr[1] = (s16)(scr[1] < -32767.0 ? -32767.0 :
+                      scr[1] > 32767.0 ? 32767.0 : scr[1]);
 
     if (outEye != 0) {
         outEye[0] = eye[0];
@@ -80,7 +76,6 @@ void MBWindowProject(f32* pt, MBCamNode* node, f32* outEye, s16* outScr) {
         outEye[2] = eye[2];
     }
 }
-#pragma opt_propagation reset
 
 /* Unused; they place 0.5 and 1.0f first in .sdata2. Without them the .sdata2
  * literals come out in another order. */
@@ -220,12 +215,8 @@ void MBWindowSetRegion(f32 x0, f32 x1, f32 y1, f32 y0, f32 e) {
     MBWINDOW* w = gMBCurWindow;
     s32 dw;
     s32 dh;
-    f32 a;
-    f32 b;
-    f32 c;
-    f32 d;
     f32 vx;
-    u8 unused[16];
+    f32 clip[4]; /* x0, x1, y1, y0 clamped to the frame */
 
     if (x0 == -1.0) {
         x0 = 0.0f;
@@ -244,50 +235,50 @@ void MBWindowSetRegion(f32 x0, f32 x1, f32 y1, f32 y0, f32 e) {
         y0 = 0.0f;
     }
 
-    a = x0;
-    d = y0;
-    b = x1;
-    c = y1;
+    clip[0] = x0;
+    clip[3] = y0;
+    clip[1] = x1;
+    clip[2] = y1;
     if (x0 < 0.0f) {
-        a = 0.0f;
+        clip[0] = 0.0f;
     }
     if (x1 < 0.0f) {
-        b = 0.0f;
+        clip[1] = 0.0f;
     }
     if (y1 < 0.0f) {
-        c = 0.0f;
+        clip[2] = 0.0f;
     }
     if (y0 < 0.0f) {
-        d = 0.0f;
+        clip[3] = 0.0f;
     }
 
     dw = g->frame_p->width;
-    if (a > (f32)dw) {
-        a = (f32)dw;
+    if (clip[0] > (f32)dw) {
+        clip[0] = (f32)dw;
     }
-    if (b > (f32)dw) {
-        b = (f32)dw;
+    if (clip[1] > (f32)dw) {
+        clip[1] = (f32)dw;
     }
     dh = g->frame_p->height;
-    if (c > (f32)dh) {
-        c = (f32)dh;
+    if (clip[2] > (f32)dh) {
+        clip[2] = (f32)dh;
     }
-    if (d > (f32)dh) {
-        d = (f32)dh;
+    if (clip[3] > (f32)dh) {
+        clip[3] = (f32)dh;
     }
 
-    if (a < b) {
-        vx = a;
-        b = (f32)dw - b;
+    if (clip[0] < clip[1]) {
+        vx = clip[0];
+        clip[1] = (f32)dw - clip[1];
     } else {
-        vx = (f32)dw - a;
+        vx = (f32)dw - clip[0];
     }
-    if (c < d) {
-        d = (f32)dh - d;
+    if (clip[2] < clip[3]) {
+        clip[3] = (f32)dh - clip[3];
     } else {
-        c = (f32)dh - c;
+        clip[2] = (f32)dh - clip[2];
     }
-    MBWindowViewport(vx, b, c, d);
+    MBWindowViewport(vx, clip[1], clip[2], clip[3]);
 
     w->left = x0 - e;
     w->right = x1 + e;

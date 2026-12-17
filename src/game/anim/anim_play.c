@@ -162,6 +162,22 @@ static inline u32 SwapWord(const u32* input)
     return d.w;
 }
 
+/* Byte swap through byte pointers: the two copies in PrevKey/NextKey keep their
+ * loads and stores in order (the union form of SwapWord interleaves them). */
+static inline u32 SwapKeyWord(const u32* input)
+{
+    u32 s, d;
+    u8* sp = (u8*)&s;
+    u8* dp = (u8*)&d;
+
+    s = *input;
+    dp[0] = sp[3];
+    dp[1] = sp[2];
+    dp[2] = sp[1];
+    dp[3] = sp[0];
+    return d;
+}
+
 static inline f32 SwapFloat(f32 v)
 {
     u32 w;
@@ -524,18 +540,8 @@ int PrevKey(u32* bits, s32 n, s32* out)
     s32 i = 0;
     s32 count = 0;
     s32 bit = 0;
-    volatile union {
-        u32 w;
-        u8 b[4];
-    } d0, s0, d1, s1;
-    u8 unused[16];
 
-    s0.w = *bits;
-    d0.b[0] = s0.b[3];
-    d0.b[1] = s0.b[2];
-    d0.b[2] = s0.b[1];
-    d0.b[3] = s0.b[0];
-    word = d0.w;
+    word = SwapKeyWord(bits);
     while (1) {
         if (i >= n) {
             break;
@@ -547,12 +553,7 @@ int PrevKey(u32* bits, s32 n, s32* out)
         bit++;
         if (bit >= 32) {
             bits++;
-            s1.w = *bits;
-            d1.b[0] = s1.b[3];
-            d1.b[1] = s1.b[2];
-            d1.b[2] = s1.b[1];
-            d1.b[3] = s1.b[0];
-            word = d1.w;
+            word = SwapKeyWord(bits);
             bit = 0;
         }
         i++;
@@ -568,11 +569,6 @@ u32 NextKey(u32* bits, s32 start, s32 total)
     u32 word;
     u32 result;
     u32 bit;
-    volatile union {
-        u32 w;
-        u8 b[4];
-    } d0, s0, d1, s1;
-    u8 unused[16];
 
     bit = start + 1;
     result = bit;
@@ -585,12 +581,7 @@ u32 NextKey(u32* bits, s32 start, s32 total)
             bit -= 0x20;
             total -= 0x20;
         }
-        s0.w = *bits;
-        d0.b[0] = s0.b[3];
-        d0.b[1] = s0.b[2];
-        d0.b[2] = s0.b[1];
-        d0.b[3] = s0.b[0];
-        word = d0.w;
+        word = SwapKeyWord(bits);
         while (1) {
             if ((word & (1 << bit)) != 0) {
                 return result;
@@ -603,12 +594,7 @@ u32 NextKey(u32* bits, s32 start, s32 total)
                 bits++;
                 bit -= 0x20;
                 total -= 0x20;
-                s1.w = *bits;
-                d1.b[0] = s1.b[3];
-                d1.b[1] = s1.b[2];
-                d1.b[2] = s1.b[1];
-                d1.b[3] = s1.b[0];
-                word = d1.w;
+                word = SwapKeyWord(bits);
             }
             result++;
         }

@@ -29,6 +29,20 @@ extern void* memset(void* p, s32 c, s32 n);
 s32 NextDynGrid(s32* cellx, s32* cellz, f32 vx, f32 vy, f32 vz, f32 r,
                 s32 ix, s32 iy, s32 iz, s32 iy2);
 
+/* Grid clamps, inlined into WorldDynCollide and CreateDynobjGrid; no Xbox
+ * symbols, names GUESS. WorldDynCollide matches only with its X clamp through
+ * DynClampX and its Z clamp written out (both inlined: frame 8 bytes too big;
+ * neither: 8 too small), so how the original wrote it there is GUESS too. */
+static inline s32 DynClampX(s32 v)
+{
+    return (v < 0) ? 0 : (v > num_dyngridx - 1 ? num_dyngridx - 1 : v);
+}
+
+static inline s32 DynClampZ(s32 v)
+{
+    return (v < 0) ? 0 : (v > num_dyngridz - 1 ? num_dyngridz - 1 : v);
+}
+
 void WorldDynCollide(int objmask, int sidemask, f32 x, f32 y, f32 z, f32 f4,
                     f32 vx, f32 vy, f32 vz, f32 r)
 {
@@ -39,7 +53,6 @@ void WorldDynCollide(int objmask, int sidemask, f32 x, f32 y, f32 z, f32 f4,
     s32 side;
     s32 head;
     s32 ret;
-    u8 unused[8];
 
     ObjCheckNum = ObjCheckNum + 1;
     if (ObjCheckNum > 64000)
@@ -47,7 +60,9 @@ void WorldDynCollide(int objmask, int sidemask, f32 x, f32 y, f32 z, f32 f4,
 
     cx = (s32)((x - gWorldInfo.worldmin[0]) * dyngrid_invwidth);
     cz = (s32)((z - gWorldInfo.worldmin[2]) * dyngrid_invwidth);
-    cx = (cx < 0) ? 0 : (cx > num_dyngridx - 1 ? num_dyngridx - 1 : cx);
+    /* only the X clamp through the inline: both inlined makes the frame 8
+     * bytes too big, neither 8 bytes too small */
+    cx = DynClampX(cx);
     cz = (cz < 0) ? 0 : (cz > num_dyngridz - 1 ? num_dyngridz - 1 : cz);
 
     for (;;) {
@@ -82,6 +97,13 @@ exit:
     return;
 }
 
+/* Grid row of a world z; inlined in NextDynGrid's candidate tests (using it
+ * for the final edge row too makes the frame bigger); name GUESS. */
+static inline s32 DynRowOf(f32 v)
+{
+    return (s32)((v - gWorldInfo.worldmin[2]) * dyngrid_invwidth);
+}
+
 /* DDA step: advance (*cellx,*cellz) to the next grid cell the swept segment
  * crosses, returning 1 while still inside the grid and 0 once it leaves.
  *
@@ -97,7 +119,6 @@ s32 NextDynGrid(s32* cellx, s32* cellz, f32 vx, f32 vy, f32 vz, f32 r,
     f32 candidate;
     f32 step;
     f32 delta;
-    u8 unused[8];
 
     x = *cellx;
     z = *cellz;
@@ -132,14 +153,14 @@ s32 NextDynGrid(s32* cellx, s32* cellz, f32 vx, f32 vy, f32 vz, f32 r,
         if (forward) {
             if (candidate > (f32)iy2)
                 candidate = (f32)iy2;
-            if (z <= (s32)((candidate - gWorldInfo.worldmin[2]) * dyngrid_invwidth)) {
+            if (z <= DynRowOf(candidate)) {
                 *cellz = z;
                 return 1;
             }
         } else {
             if (candidate < (f32)iy2)
                 candidate = (f32)iy2;
-            if (z >= (s32)((candidate - gWorldInfo.worldmin[2]) * dyngrid_invwidth)) {
+            if (z >= DynRowOf(candidate)) {
                 *cellz = z;
                 return 1;
             }
@@ -179,6 +200,20 @@ s32 NextDynGrid(s32* cellx, s32* cellz, f32 vx, f32 vy, f32 vz, f32 r,
     return 1;
 }
 
+/* Inlined into CreateDynobjGrid; no Xbox symbol, name GUESS. */
+static inline f32* DynObjPos(WorldObj* o, DynObj* d)
+{
+    f32* p;
+
+    if (o->flags & 0x01000000)
+        p = d->mat[3];
+    else if (o->flags & 0x00001000)
+        p = ((mbnode*)o->nodeptr)->mat[3];
+    else
+        p = o->pos;
+    return p;
+}
+
 /* Per-frame rebuild: clear the entry pool and grid, then rasterize each live
  * object's footprint bbox into every cell it overlaps. */
 void CreateDynobjGrid(void)
@@ -189,7 +224,6 @@ void CreateDynobjGrid(void)
     WorldObj* o;
     DynObj* d;
     f32* p;
-    u8 unused[16];
 
     memset(dyngrid_list, 0, (dyngrid_index + 1) * 4);
     memset(dyngrid, 0, dyngridsize * 2);
@@ -201,24 +235,17 @@ void CreateDynobjGrid(void)
         if (o->flags & 0x01000000)
             GetWorldMat(o->nodeptr, &d->mat[0][0], 0);
         d->mark = 0;
-        if (o->flags & 0x01000000)
-            p = d->mat[3];
-        else if (o->flags & 0x00001000)
-            p = ((mbnode*)o->nodeptr)->mat[3];
-        else
-            p = o->pos;
+        p = DynObjPos(o, d);
         xlo = (s32)((p[0] - o->rad - gWorldInfo.worldmin[0]) * dyngrid_invwidth);
         xhi = (s32)((p[0] + o->rad - gWorldInfo.worldmin[0]) * dyngrid_invwidth);
         zlo = (s32)((p[2] - o->rad - gWorldInfo.worldmin[2]) * dyngrid_invwidth);
         zhi = (s32)((p[2] + o->rad - gWorldInfo.worldmin[2]) * dyngrid_invwidth);
-        /* The original stores lower X's fctiwz result twice (stfd at +0x10C and
-         * +0x120); only recomputing it in the test reproduces that (testing xlo
-         * changes main.dol). */
-        xlo = ((s32)((p[0] - o->rad - gWorldInfo.worldmin[0]) * dyngrid_invwidth) < 0)
-                  ? 0 : (xlo > num_dyngridx - 1 ? num_dyngridx - 1 : xlo);
-        xhi = (xhi < 0) ? 0 : (xhi > num_dyngridx - 1 ? num_dyngridx - 1 : xhi);
-        zlo = (zlo < 0) ? 0 : (zlo > num_dyngridz - 1 ? num_dyngridz - 1 : zlo);
-        zhi = (zhi < 0) ? 0 : (zhi > num_dyngridz - 1 ? num_dyngridz - 1 : zhi);
+        /* The clamp inlines' parameter slots make lower X's fctiwz result
+         * be stored twice (stfd at +0x10C and +0x120). */
+        xlo = DynClampX(xlo);
+        xhi = DynClampX(xhi);
+        zlo = DynClampZ(zlo);
+        zhi = DynClampZ(zhi);
         for (cz = zlo; cz <= zhi; cz++) {
             for (cx = xlo; cx <= xhi; cx++) {
                 u16* cell;
@@ -234,17 +261,25 @@ void CreateDynobjGrid(void)
     }
 }
 
-/* Fills dynobj_list[].obj_idx from the grid header's object list and returns
- * the entry-pool size.  GUESS: name; it does the work of the Xbox
- * CalcMaxObjSize and InitDynobjList, which GC does not have as functions. */
-static inline s32 CalcMaxObjSize(void)
+/* Xbox CalcMaxObjSize (0x37) and InitDynobjList (no GC symbols: inlined).
+ * CalcMaxObjSize: entry-pool cells an object of this radius can cover.
+ * InitDynobjList: fill dynobj_list[].obj_idx from the grid header's object
+ * list and return the entry-pool size (GUESS: the Xbox InitDynobjList is
+ * 0x1AD bytes, so it may have done more). */
+static inline s32 CalcMaxObjSize(WorldObj* o)
+{
+    s32 n = (s32)(2.0 * o->rad / dyngrid_width);
+
+    return (n + 2) * (n + 2);
+}
+
+static inline s32 InitDynobjList(void)
 {
     s32 i;
     u32 hdr;
     s32 count;
     s32 total;
     s32 ofs;
-    s32 n;
     s16 objidx;
 
     hdr = *(u32*)gWorldInfo.grid;
@@ -255,9 +290,7 @@ static inline s32 CalcMaxObjSize(void)
         objidx = *(s16*)(gWorldInfo.gridobjlist + ofs);
         ofs += 2;
         dynobj_list[i].obj_idx = objidx;
-        n = (s32)(2.0 * gWorldInfo.wobjs[objidx].rad /
-                  dyngrid_width);
-        total += (n + 2) * (n + 2);
+        total += CalcMaxObjSize(&gWorldInfo.wobjs[objidx]);
     }
     return total;
 }
@@ -267,7 +300,7 @@ static inline s32 CalcMaxObjSize(void)
 void InitDynobjGrid(void)
 {
     s32 total;
-    u8 unused[40];
+    u8 unused[24];
 
     num_dyngridx = (s32)((gWorldInfo.worldmax[0] - gWorldInfo.worldmin[0]) / dyngrid_width) + 1;
     num_dyngridz = (s32)((gWorldInfo.worldmax[2] - gWorldInfo.worldmin[2]) / dyngrid_width) + 1;
@@ -277,7 +310,7 @@ void InitDynobjGrid(void)
     dynobj_count = *(u32*)gWorldInfo.grid >> 22;
     dynobj_list = (DynObj*)AllocMem(dynobj_count * 68);
 
-    total = CalcMaxObjSize();
+    total = InitDynobjList();
     dyngrid_count = total + 1;
     dyngrid_list = (DynGridEntry*)AllocMem(dyngrid_count * 4);
     memset(dyngrid_list, 0, dyngrid_count * 4);

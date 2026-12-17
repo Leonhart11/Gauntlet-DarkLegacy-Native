@@ -490,10 +490,16 @@ void EndFireScroll(void) {
     }
 }
 
+/* GUESS: an inlined helper with one local (its slot is ServeFireScroll's 8
+ * bytes of frame padding); no Xbox symbol. */
+static inline s32 FireScrollFrame(void) {
+    s32 f = gFireScrollTicks >> 1;
+    return f;
+}
+
 s32 ServeFireScroll(void) {
     s32 frame;
     s32 n;
-    char unused[8];
 
     if (gFireScrollCircleBlits[0] == NULL) {
         return 0;
@@ -505,7 +511,7 @@ s32 ServeFireScroll(void) {
     } else {
         gFireScrollTicks += gClockStepTicks;
     }
-    frame = gFireScrollTicks >> 1;
+    frame = FireScrollFrame();
     if (frame >= 21) {
         if (gFireScrollImageBlit != NULL) {
             gFireScrollImageBlit = MBRemoveBlit(gFireScrollImageBlit);
