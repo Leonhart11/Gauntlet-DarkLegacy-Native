@@ -534,7 +534,9 @@ MBBlit *MBOX_NewBlitSized(const char *name, s32 x, s32 y, s32 width, s32 height)
     return MBCreateBlit(0, MBOX_FindTexture_Err(name, 0, 1), x, y, width, height);
 }
 
-MBBlit *MBNewBlit(const char *name, s32 x, s32 y) {
+/* Xbox MBOX_NewBlit (0x28; MBOX_NewBlitSized 0x2E, same ratio as here), next to MBOX_NewBlitSized in
+ * MB_BLIT order. Xbox MBNewBlit (0x9D) has no GC copy; MBNewFont's "MBNewBlit failed" call is inlined. */
+MBBlit *MBOX_NewBlit(const char *name, s32 x, s32 y) {
     return MBCreateBlit(0, MBOX_FindTexture_Err(name, 0, 1), x, y, -1, -1);
 }
 

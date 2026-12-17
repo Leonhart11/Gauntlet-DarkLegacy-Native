@@ -940,7 +940,7 @@ void shop_setup(void)
       sprintf(buf, "S2_BORDER");
       shop_top_blits[i][3] = (s32)MBOX_NewBlitSized(buf, shop_lx[i], 0x100, 0x80, -1);
       sprintf(buf, "SHOP_TOP_%s", pcol[cls]);
-      shop_top_blits[i][4] = (s32)MBNewBlit(buf, shop_lx[i] + 0x20, 0);
+      shop_top_blits[i][4] = (s32)MBOX_NewBlit(buf, shop_lx[i] + 0x20, 0);
       if (gPlayers[i].state == 0)
       {
         MBBlitSetHide((MBBlit *)shop_top_blits[i][4], 1);
@@ -992,7 +992,7 @@ void shop_setup(void)
           {
             last_available[i]++;
           }
-          shop_item_blits[i][j] = (void *)MBNewBlit(item->blit, x, 0);
+          shop_item_blits[i][j] = (void *)MBOX_NewBlit(item->blit, x, 0);
           MBBlitSetHide((MBBlit *)shop_item_blits[i][j], 1);
         }
 

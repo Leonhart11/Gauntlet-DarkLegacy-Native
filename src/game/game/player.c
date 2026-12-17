@@ -814,7 +814,7 @@ void WritePlayerInfo(s32 player) {
         }
         idx = it_player;
         if (idx >= 0 && (active_player_mask & (1 << idx))) {
-            it_blit = MBNewBlit("IT", box_lx[idx] + 0x22, -0x15D);
+            it_blit = MBOX_NewBlit("IT", box_lx[idx] + 0x22, -0x15D);
             MBBlitSetSize(it_blit, 0x20, 0x20);
             MBBlitSetZ(it_blit, 64000.0f);
         }
@@ -4391,7 +4391,7 @@ static void reset_players_sub(s32 i) {
         MBBlitSetZ((void *)key_blit[i][j], 64000.0f);
     }
     for (j = 0; j < 7; j++) {
-        pm_blit[i][j] = MBNewBlit(tb_info[j].name, i * 0x80 + tb_info[j].x,
+        pm_blit[i][j] = MBOX_NewBlit(tb_info[j].name, i * 0x80 + tb_info[j].x,
                                     tb_info[j].y);
         tb_info[j].tex = MBBlitGetTex(pm_blit[i][j]);
         MBBlitSetHide((void *)pm_blit[i][j], 1);
@@ -5601,37 +5601,37 @@ void do_got_it(void) {
             sprintf(buf, "S3");
             switch (e->type) {
             case 2:
-                e->blit1 = MBNewBlit(buf, x, 0);
+                e->blit1 = MBOX_NewBlit(buf, x, 0);
                 if (e->count > 1) {
-                    e->blit2 = MBNewBlit("KEY_RING", x, 0);
+                    e->blit2 = MBOX_NewBlit("KEY_RING", x, 0);
                 } else {
-                    e->blit2 = MBNewBlit("KEY", x, 0);
+                    e->blit2 = MBOX_NewBlit("KEY", x, 0);
                 }
                 break;
             case 3:
-                e->blit1 = MBNewBlit(buf, x, 0);
+                e->blit1 = MBOX_NewBlit(buf, x, 0);
                 if (e->count >= 100) {
-                    e->blit2 = MBNewBlit("MEAT", x, 0);
+                    e->blit2 = MBOX_NewBlit("MEAT", x, 0);
                 } else if (e->count <= -100) {
-                    e->blit2 = MBNewBlit("BADMEAT", x, 0);
+                    e->blit2 = MBOX_NewBlit("BADMEAT", x, 0);
                 } else if (e->count >= 0) {
-                    e->blit2 = MBNewBlit("FRUIT", x, 0);
+                    e->blit2 = MBOX_NewBlit("FRUIT", x, 0);
                 } else {
-                    e->blit2 = MBNewBlit("BADFRUIT", x, 0);
+                    e->blit2 = MBOX_NewBlit("BADFRUIT", x, 0);
                 }
                 break;
             case 4:
-                e->blit1 = MBNewBlit(buf, x, 0);
-                e->blit2 = MBNewBlit("MAGIC", x, 0);
+                e->blit1 = MBOX_NewBlit(buf, x, 0);
+                e->blit2 = MBOX_NewBlit("MAGIC", x, 0);
                 break;
             case 1:
-                e->blit1 = MBNewBlit(buf, x, 0);
+                e->blit1 = MBOX_NewBlit(buf, x, 0);
                 if (gCurWorldIdx == 12) {
-                    e->blit2 = MBNewBlit("COINHUD", x, 0);
+                    e->blit2 = MBOX_NewBlit("COINHUD", x, 0);
                 } else if (e->count > 10) {
-                    e->blit2 = MBNewBlit("GOLD", x, 0);
+                    e->blit2 = MBOX_NewBlit("GOLD", x, 0);
                 } else {
-                    e->blit2 = MBNewBlit("JUNK", x, 0);
+                    e->blit2 = MBOX_NewBlit("JUNK", x, 0);
                 }
                 break;
             case 5:
@@ -5639,24 +5639,24 @@ void do_got_it(void) {
             case 7:
             case 8:
             case 9:
-                e->blit1 = MBNewBlit(buf, x, 0);
-                e->blit2 = MBNewBlit("SPECIALS", x, 0);
+                e->blit1 = MBOX_NewBlit(buf, x, 0);
+                e->blit2 = MBOX_NewBlit("SPECIALS", x, 0);
                 break;
             case 10:
-                e->blit1 = MBNewBlit(buf, x, 0);
-                e->blit2 = MBNewBlit("RUNESTONE", x, 0);
+                e->blit1 = MBOX_NewBlit(buf, x, 0);
+                e->blit2 = MBOX_NewBlit("RUNESTONE", x, 0);
                 break;
             case 15:
-                e->blit1 = MBNewBlit(buf, x, 0);
-                e->blit2 = MBNewBlit("CRYSTAL", x, 0);
+                e->blit1 = MBOX_NewBlit(buf, x, 0);
+                e->blit2 = MBOX_NewBlit("CRYSTAL", x, 0);
                 break;
             case 16:
-                e->blit1 = MBNewBlit(buf, x, 0);
-                e->blit2 = MBNewBlit("GOLDNICON", x, 0);
+                e->blit1 = MBOX_NewBlit(buf, x, 0);
+                e->blit2 = MBOX_NewBlit("GOLDNICON", x, 0);
                 break;
             case 13:
-                e->blit1 = MBNewBlit(buf, x, 0);
-                e->blit2 = MBNewBlit("LEGEND", x, 0);
+                e->blit1 = MBOX_NewBlit(buf, x, 0);
+                e->blit2 = MBOX_NewBlit("LEGEND", x, 0);
                 break;
             default:
                 e->state = 0;

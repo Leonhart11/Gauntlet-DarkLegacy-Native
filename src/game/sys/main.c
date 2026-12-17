@@ -227,10 +227,10 @@ void main(void) {
     sBootPhase = 0;
     game_init_once((s32*)"Gauntlet");
     LoadModel("sony", NULL, 0, -1);
-    MBNewBlit("sony_screen00", 0, 0);
-    MBNewBlit("sony_screen01", 0x100, 0);
-    MBNewBlit("sony_screen02", 0, 0x100);
-    MBNewBlit("sony_screen03", 0x100, 0x100);
+    MBOX_NewBlit("sony_screen00", 0, 0);
+    MBOX_NewBlit("sony_screen01", 0x100, 0);
+    MBOX_NewBlit("sony_screen02", 0, 0x100);
+    MBOX_NewBlit("sony_screen03", 0x100, 0x100);
     MBEndFrame();
     MBEndFrame();
     MBOX_ResetUnlockedModels(0);

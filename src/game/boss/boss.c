@@ -229,13 +229,13 @@ s32 HealthMeterStart(char *name, s32 n, s32 size, s32 bordl, s32 bordr, s32 flag
         HealthMeterNextX += size;
         for (i = 0; i < n; i++) {
             sprintf(buf, "%s%sMETER_BG%d", name, *name ? "_" : "", i + 1);
-            HealthMeterBG[idx][i] = (void *)MBNewBlit(buf, HealthMeterX + i * 0x100, HealthMeterY);
+            HealthMeterBG[idx][i] = (void *)MBOX_NewBlit(buf, HealthMeterX + i * 0x100, HealthMeterY);
             MBBlitSetAlpha((MBBlit *)HealthMeterBG[idx][i], 0x70);
         }
     }
     for (i = 0; i < n; i++) {
         sprintf(buf, "%s%sMETER_FG%d", name, *name ? "_" : "", i + 1);
-        HealthMeterFG[idx][i] = (void *)MBNewBlit(buf, HealthMeterX + i * 0x100, HealthMeterY);
+        HealthMeterFG[idx][i] = (void *)MBOX_NewBlit(buf, HealthMeterX + i * 0x100, HealthMeterY);
         MBBlitSetAlpha((MBBlit *)HealthMeterFG[idx][i], 0x70);
     }
     HealthMeterNPieces[idx] = n;

@@ -4169,7 +4169,7 @@ void init_stage_info(void) {
         h += 0x10;
         pos[0] = 0x100 - w / 2;
         pos[1] = 0x6C - h / 2;
-        stageinst_blit = MBNewBlit("SCROLL_A", pos[0], pos[1]);
+        stageinst_blit = MBOX_NewBlit("SCROLL_A", pos[0], pos[1]);
         MBBlitSetSize(stageinst_blit, w, h);
     }
 }

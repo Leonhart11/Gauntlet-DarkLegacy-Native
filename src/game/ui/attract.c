@@ -455,7 +455,7 @@ void init_titlescreen(void) {
     titlescreen_timeout = 0x708;
     for (i = 0; i < 4; i++) {
         sprintf(buf, "%s%02d", "TITLE", i);
-        titleblit[i] = MBNewBlit(buf, screen_quad_pos[i].x, screen_quad_pos[i].y);
+        titleblit[i] = MBOX_NewBlit(buf, screen_quad_pos[i].x, screen_quad_pos[i].y);
         MBBlitSetZ(titleblit[i], titleblit_z);
     }
     titleglow_texidx = MBOX_FindTexture("GLOWCROP_00", 0);
@@ -608,7 +608,7 @@ void init_credits(void) {
     attract_exit = 0;
     for (i = 0; i < 4; i++) {
         sprintf(buf, "CRED_ALL%02d", i);
-        screen2dblit[i] = MBNewBlit(buf, screen_quad_pos[i].x, screen_quad_pos[i].y);
+        screen2dblit[i] = MBOX_NewBlit(buf, screen_quad_pos[i].x, screen_quad_pos[i].y);
     }
     AudioBuildStreamName("castle2b", 1);
     AllocMBMem();
@@ -677,7 +677,7 @@ s32 init_screen2d(s32 wave, s32 table) {
     MBOX_NewObject("AAANULLOBJ", (char *)gIdentityMatrix, 0, 0);
     if (table == 0) {
         screen2d_shown = 1;
-        cur_screen2d_scrolltex = MBNewBlit("Scroll_A", 0, 0);
+        cur_screen2d_scrolltex = MBOX_NewBlit("Scroll_A", 0, 0);
         MBBlitSetHide(cur_screen2d_scrolltex, 1);
     } else {
         loading_model = LoadGauntWorldStart(wave);
@@ -692,7 +692,7 @@ s32 init_screen2d(s32 wave, s32 table) {
     }
     for (i = 0; i < 4; i++) {
         sprintf(buf, "%s%02d", levels[cur_screen2d_idx].tex, i);
-        screen2dblit[i] = MBNewBlit(buf, screen_quad_pos[i].x, screen_quad_pos[i].y);
+        screen2dblit[i] = MBOX_NewBlit(buf, screen_quad_pos[i].x, screen_quad_pos[i].y);
     }
     if ((sAudioOverride = 1) && screen2d_tables[table][cur_screen2d_idx].stream[0]) {
         AudioBuildStreamName(levels[cur_screen2d_idx].stream, screen2d_tables[table][cur_screen2d_idx].stereo);
@@ -987,7 +987,7 @@ s32 init_attract_mode(s32 mode) {
         AllocMBMem();
         GauntWorldInit();
         InitCamera(0);
-        flyby_logo = MBNewBlit("LOGO_B", 0x170, -0x130);
+        flyby_logo = MBOX_NewBlit("LOGO_B", 0x170, -0x130);
         if (gControllerButtons & 4) {
             sPreviousFlags |= 4;
         }

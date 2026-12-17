@@ -465,7 +465,7 @@ int NewHelp(int msg, int player, void *pos) {
         MBRemoveBlit(gMsgBoxes[gMsgIndex]);
         gMsgBoxes[gMsgIndex] = NULL;
     }
-    gMsgBoxes[gMsgIndex] = MBNewBlit(sMsgCfg.fonts[font], left, top);
+    gMsgBoxes[gMsgIndex] = MBOX_NewBlit(sMsgCfg.fonts[font], left, top);
     MBBlitSetSize(gMsgBoxes[gMsgIndex], w, h);
     MBBlitSetAlpha(gMsgBoxes[gMsgIndex], 0x40);
     MBBlitSetHide(gMsgBoxes[gMsgIndex], 0);

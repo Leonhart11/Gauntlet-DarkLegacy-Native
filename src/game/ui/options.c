@@ -473,7 +473,7 @@ static inline s32 ClampInt(s32 v, s32 lo, s32 hi) {
 }
 
 static inline void LoadSprite(CTLBLIT *s) {
-    s->win = MBNewBlit(s->name, s->x, s->y);
+    s->win = MBOX_NewBlit(s->name, s->x, s->y);
     MBBlitSetSize(s->win, s->w, s->h);
 }
 
@@ -1278,11 +1278,11 @@ void position_audioslider(VolumeBar *bar, s32 x, s32 y, s32 width, s32 unused, s
 
 
 void start_audioslider(VolumeBar *bar) {
-    bar->win[1] = MBNewBlit("empty_bar", 0, 0);
-    bar->win[2] = MBNewBlit("pink_bar", 0, 0);
-    bar->win[0] = MBNewBlit("marker_left", 0, 0);
-    bar->win[4] = MBNewBlit("marker_right", 0, 0);
-    bar->win[3] = MBNewBlit("slider", 0, 0);
+    bar->win[1] = MBOX_NewBlit("empty_bar", 0, 0);
+    bar->win[2] = MBOX_NewBlit("pink_bar", 0, 0);
+    bar->win[0] = MBOX_NewBlit("marker_left", 0, 0);
+    bar->win[4] = MBOX_NewBlit("marker_right", 0, 0);
+    bar->win[3] = MBOX_NewBlit("slider", 0, 0);
     MBBlitSetHide(bar->win[0], 1);
     MBBlitSetHide(bar->win[4], 1);
     MBBlitSetHide(bar->win[1], 1);

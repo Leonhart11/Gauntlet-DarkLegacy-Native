@@ -869,10 +869,10 @@ s32 init_mapscreen(s32 loadTime, s32 noMap) {
         mapmodel = LoadModel(tempbuf, 0, 0, -1);
         for (i = 0; i < 4; i++) {
             sprintf(tempbuf, "map_%s_%02d", gCurLevel->name, i);
-            mapblit[i] = MBNewBlit(tempbuf, screen_quad_pos[i].x, screen_quad_pos[i].y);
+            mapblit[i] = MBOX_NewBlit(tempbuf, screen_quad_pos[i].x, screen_quad_pos[i].y);
             MBBlitSetZ(mapblit[i], 64100.0f);
             sprintf(tempbuf, "ldmap_%s_%02d", gCurLevel->name, i);
-            mapblit2[i] = MBNewBlit(tempbuf, screen_quad_pos[i].x, screen_quad_pos[i].y);
+            mapblit2[i] = MBOX_NewBlit(tempbuf, screen_quad_pos[i].x, screen_quad_pos[i].y);
             MBBlitSetZ(mapblit2[i], 63950.0f);
             MBBlitSetAlpha(mapblit2[i], 0xFF);
         }
@@ -898,7 +898,7 @@ s32 init_mapscreen(s32 loadTime, s32 noMap) {
     if (noMap == 0 && pos != NULL && pos->x >= 0.0f) {
         sprintf(tempbuf, "map_%s", gCurLevel->name);
         strcat(tempbuf, "glow");
-        map_glow_blit = MBNewBlit(tempbuf, pos->x, pos->y);
+        map_glow_blit = MBOX_NewBlit(tempbuf, pos->x, pos->y);
         if ((void *)map_glow_blit != NULL) {
             MBBlitSetHide(map_glow_blit, 1);
         }

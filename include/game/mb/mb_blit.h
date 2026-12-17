@@ -45,7 +45,7 @@ void MBBlitUpdateWindow(f32 sx, f32 sy);
 MBBlit *MBCreateBlit(mbnode *node, s32 tex, s32 x, s32 y, s32 w, s32 h);
 s32 MBDrawBlits(mbnode *list);
 void MBInitBlits(s32 makeNodes);
-MBBlit *MBNewBlit(const char *name, s32 x, s32 y);
+MBBlit *MBOX_NewBlit(const char *name, s32 x, s32 y);
 MBBlit *MBNewTempBlit(s32 tex, s32 x, s32 y, s32 w, s32 h);
 void *MBNewTempQuad(void);
 /* Always returns NULL, so callers clear their handle: b = MBRemoveBlit(b). */

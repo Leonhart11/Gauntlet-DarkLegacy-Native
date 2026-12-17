@@ -290,7 +290,7 @@ s32 ControllerMessageBox(s32 mask, s32 msg, s32 page, s32 sound) {
     MBLockMessages(gModalRenderDepth - 1);
     tempBlitHold = 1;
     minW = DrawNormalText(donemsg, 6, gDoneMsgScale) + 0x20;
-    win = MBNewBlit(gCtrlMsgScrollImg, 0, 0);
+    win = MBOX_NewBlit(gCtrlMsgScrollImg, 0, 0);
     win2 = MBCreateBlit(0, button_tri_tex, 0xBE, 8, 0x14, 0x14);
     for (page = timer; page <= end; page++) {
         w = ScrollTextWidth(1.0f, 0, msg, page) + 0x60;
@@ -594,7 +594,7 @@ static void *disp_piece(PanelPiece *piece, s32 xoff, char *suffix) {
         strcpy(buf, piece->name);
     }
     tex = MBOX_FindTexture_Err(buf, 0, 1);
-    obj = MBNewBlit(buf, 0, 0);
+    obj = MBOX_NewBlit(buf, 0, 0);
     info = MBRomTexPtr(tex);
     MBBlitSetPos(obj, piece->x + xoff, piece->y, 3.0f);
     if (info != NULL) {
@@ -1143,7 +1143,7 @@ void EmergencyMessageBox(char *msg) {
         void *quad;
 
         if (hdr != 0 && hdr->unready == 0 && strcmp(mbox_model_names[0], "static") == 0) {
-            blit = MBNewBlit(gScrollMsgScrollImg, 0, 0);
+            blit = MBOX_NewBlit(gScrollMsgScrollImg, 0, 0);
         } else {
             quad = MBNewTempQuad();
         }
@@ -1241,7 +1241,7 @@ void EmergencyDialogBox(char *msg, char **options, s32 count1, s32 count2) {
         extra = win->model_p->info;
     }
     if (extra != 0 && extra->unready == 0 && strcmp(mbox_model_names[0], "static") == 0) {
-        blit = MBNewBlit(gMemCardMsgScrollImg, 0, 0);
+        blit = MBOX_NewBlit(gMemCardMsgScrollImg, 0, 0);
     } else {
         quad = MBNewTempQuad();
     }
