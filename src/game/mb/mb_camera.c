@@ -8,7 +8,7 @@
  * vec4ApplyTrans.
  *
  * .text 0x800B53B4..0x800B5AA8 (6 functions; Xbox mb_camera.obj has 8, also
- * MBScreenToWorld and MBScreenToWorld3D), between mb_blit (ends 0x800B53B4)
+ * MBWorldToScreen3D and MBScreenToWorld3D), between mb_blit (ends 0x800B53B4)
  * and mb_font. Its .sdata2 is 0x80348B28..0x80348B44; the 1.0f it uses is
  * mbFloatOne (0x80348B20) at the end of mb_blit.c's .sdata2.
  *
@@ -39,14 +39,17 @@ extern void vec4ApplyTrans__FR4vec4R4vec4R5mat44(f32* dst, f32* src, f32* m);
 
 int MBWorldSphereClip(f32* sphere, f32 radius);
 
-/* 0x800B53B4 - despite the name, screen-to-world: undoes the viewport and
- * projection for screen X/Y at view depth world[2], then applies icamera.
- * (GUESS: Xbox MBScreenToWorld or MBScreenToWorld3D; Xbox MBWorldToScreen3D
- * is only 0x69 bytes.) projected[3] stays unset: vec4ApplyTrans reads only
- * X/Y/Z. Codegen (each tested): xNumerator as one expression keeps the frame
+/* 0x800B53B4 - MBScreenToWorld: undoes the viewport and projection for
+ * screen X/Y at view depth world[2], then applies icamera; the inverse of
+ * MBWorldToScreen (newcam.c runs points through both). Xbox name by position:
+ * Xbox mb_camera.obj has MBWorldToScreen, MBScreenToWorld (0xF3 bytes),
+ * MBWorldToScreen3D, MBScreenToWorld3D, and GC's order is the reverse, so this
+ * function, linked next to MBWorldToScreen, is MBScreenToWorld; the two 3D
+ * variants are not linked on GC. projected[3] stays unset: vec4ApplyTrans
+ * reads only X/Y/Z. Codegen (each tested): xNumerator as one expression keeps the frame
  * at 136 (split into two statements: 128); centeredX must be summed in this
  * order and stay double until the (f32) cast. */
-void MBWorldToScreen3D(f32* dst, f32* world)
+void MBScreenToWorld(f32* dst, f32* world)
 {
     PBGLOBAL* globals = gWinGlobals;
     PBGLOBAL_FRAME* viewport;

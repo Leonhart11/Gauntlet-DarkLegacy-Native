@@ -2288,7 +2288,7 @@ void CritterDoParticle(Critter *c, CritterSfxRecord *sfx, s32 node)
     case 0x02000000:
         psys = MBNewPsysDefault(gIdentityMatrix, parent, 0, 1);
         if (psys != NULL) {
-            MBPsysSetEVolume(psys, 0.2f, 0.2f);
+            MBPsysSetPTime(psys, 0.2f, 0.2f);
             MBTreeSetFlags(psys, 0x880, 1);
             MBPsysSetPParm(psys, 3, 1.0f, 1.0f, 1.0f, 0.0f);
         }
@@ -2296,7 +2296,7 @@ void CritterDoParticle(Critter *c, CritterSfxRecord *sfx, s32 node)
     case 0x01000000:
     default:
         psys = MBNewPsysDefault(gIdentityMatrix, parent, 0, 1);
-        MBPsysSetEVolume(psys, 0.5f, 0.5f);
+        MBPsysSetPTime(psys, 0.5f, 0.5f);
         break;
     }
     if (psys == NULL) {

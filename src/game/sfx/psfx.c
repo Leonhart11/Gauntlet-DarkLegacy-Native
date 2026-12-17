@@ -752,7 +752,7 @@ void PsfxDoParticle(Player *arg0, PlyrSfx *arg1, s32 arg2) {
     case 0x2000000:
         p = MBNewPsysDefault(gIdentityMatrix, model, 0, 1);
         if (p != NULL) {
-            MBPsysSetEVolume(p, 0.2f, 0.0f);
+            MBPsysSetPTime(p, 0.2f, 0.0f);
             if (1.0 != f48) {
                 MBPsysScalePParm(p, 4, f48);
             }
@@ -763,13 +763,13 @@ void PsfxDoParticle(Player *arg0, PlyrSfx *arg1, s32 arg2) {
     case 0x1000000:
     default:
         p = MBNewPsysDefault(gIdentityMatrix, model, 0, 1);
-        MBPsysSetPTime(p, 360.0f);
+        MBPsysSetEAngle(p, 360.0f);
         if (1.0 != f48) {
             MBPsysScalePParm(p, 4, f48);
         }
         MBPsysSetERate4(p, scale, scale, scale, scale);
         MBPsysSetETime(p, f40, 0.034f);
-        MBPsysSetEVolume(p, 0.5f, 0.5f);
+        MBPsysSetPTime(p, 0.5f, 0.5f);
         break;
     }
     if (p == NULL) {

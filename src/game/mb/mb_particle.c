@@ -410,7 +410,7 @@ void freePsys(Psys* p);
 void* allocPsysMem(s32 size, s32 tag);
 void freePsysMem(void* blk);
 void initPresetList(void);
-void setPTimeVal(Psys* p, f32 sec);
+void setAngle(Psys* p, f32 deg);
 
 
 void* createPsysNode();  /* 4 params; two callers pass only three */
@@ -2658,7 +2658,7 @@ static inline void psysSetUnk40S(Psys *s, f32 v) {
     if (s->e_phase > 1) {
         PSYS_ERRORS();
     } else {
-        setPTimeVal(s, v);
+        setAngle(s, v);
     }
 }
 
@@ -3062,7 +3062,7 @@ void MBPsysSetPParm(mbnode *node, int arg1, float a, float b, float c, float d) 
 }
 
 
-void MBPsysSetPTime(mbnode *node, f32 arg1) {
+void MBPsysSetEAngle(mbnode *node, f32 arg1) {
     Psys *p = node->data.psys;
     if (p->e_phase > 1) {
         ErrorPrintf("Setting PSYS attribute after draw begins");
@@ -3078,7 +3078,7 @@ void MBPsysSetPTime(mbnode *node, f32 arg1) {
 }
 
 
-void setPTimeVal(Psys *arg0, f32 farg0) {
+void setAngle(Psys *arg0, f32 farg0) {
     if (farg0 < 0.0f) {
         arg0->e_angle = (f32) -1.0f;
         return;
@@ -3116,7 +3116,7 @@ void MBPsysSetERate4(mbnode *node, f32 r, f32 g, f32 b, f32 a) {
     }
 }
 
-void MBPsysSetEVolume(mbnode *node, f32 x, f32 y) {
+void MBPsysSetPTime(mbnode *node, f32 x, f32 y) {
     Psys *p = node->data.psys;
     f64 v;
     if (p->e_phase > 1) {

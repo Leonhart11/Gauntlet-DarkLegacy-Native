@@ -12,7 +12,7 @@ extern s32 mb_camera_set;
 extern f32 mb_saved_camera[20];
 
 int MBWorldSphereClip(f32* sphere, f32 radius);
-void MBWorldToScreen3D(f32* dst, f32* world);
+void MBScreenToWorld(f32* dst, f32* world);
 void MBWorldToScreen(f32* dst, f32* world);
 int MBWorldSphereVisible(f32* sphere, f32 radius);
 int MBWorldSphereVisible3(f32* sphere, f32 radius);

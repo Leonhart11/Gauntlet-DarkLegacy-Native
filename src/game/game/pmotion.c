@@ -2067,7 +2067,7 @@ store_motion_state:
                             Effects[effect].node, 0, 1);
                         if (psys != NULL) {
                             MBTreeSetFlags(psys, 0x880, 1);
-                            MBPsysSetEVolume(psys, 0.5f, 0.5f);
+                            MBPsysSetPTime(psys, 0.5f, 0.5f);
                             MBPsysSetPParm(psys, 3, 1.0f, 1.0f, 1.0f, 0.0f);
                             MBPsysSetPParm(psys, 4, 2.0f, 2.0f, 2.0f, 2.0f);
                             MBPsysSetPTex(psys, particleTexture);

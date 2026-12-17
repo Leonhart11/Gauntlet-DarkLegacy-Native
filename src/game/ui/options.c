@@ -1691,7 +1691,7 @@ void show_optmenu(OPTMENU *menu) {
         pos[0] = mx + menu->icon_dx;
         pos[1] = my;
         pos[2] = optmenu_icon_z;
-        MBWorldToScreen3D(menu->icon_node->pos, pos);
+        MBScreenToWorld(menu->icon_node->pos, pos);
         menu->icon_node->scale[2] = menu->icon_node->scale[1] = menu->icon_node->scale[0] = menu->icon_scale;
         CopyMat3(game->cwin_p->icamera[0], (f32 *)menu->icon_node);
         {

@@ -31,11 +31,15 @@ extern "C" {
  *   p_tex     @ 0x8c  ROMTEX*, stw                      0x800D0B3C
  *   e_rate    @ 0xd0  4 x f32                           0x800D0E84..
  *   p_parms   @ 0xe0  5 x 4 x f32                       0x800D0B98..
- * Three setters' symbol names do not match the field they write:
- * MBPsysSetPTime (0x800D0CF0) and setPTimeVal (0x800D0D8C) store e_angle
- * (pi*deg/360, the half-angle in radians), MBPsysSetEVolume (0x800D0EB0) stores
- * p_life/p_fade. GUESS: they are Xbox MBPsysSetEAngle, setAngle and
- * MBPsysSetPTime; the Xbox bodies would settle it.
+ * Setter names (Xbox mb_particle.obj; its setter run, read backwards, is the
+ * GC run's order): ETime, PTime, ERate4, PSpeed, setAngle, EAngle, PParm,
+ * ScalePParm, PTex. EForever, EOneshot, EVolume and EDirection are not linked
+ * on GC; EDirection, EAngle and EVolume bodies survive as inline copies in
+ * MBNewPsysDescrip. By position: MBPsysSetPTime (0x800D0EB0, Xbox 0xA3 bytes)
+ * stores p_life/p_fade, as MBPsysSetETime stores e_life/e_fade; setAngle
+ * (0x800D0D8C, Xbox 0x51; static there, global here) and MBPsysSetEAngle
+ * (0x800D0CF0, setAngle inlined) store e_angle = pi*deg/360, the half-angle
+ * in radians.
  */
 struct mbnode;
 struct MBRomTexture; /* game/mb/mb_struct.h */
@@ -300,12 +304,12 @@ void *allocPsys(s32 arg0);
 void MBPsysSetPTex(struct mbnode *node, u32 arg1);
 void MBPsysScalePParm(struct mbnode *node, s32 arg1, f32 arg2);
 void MBPsysSetPParm(struct mbnode *node, int arg1, float a, float b, float c, float d);
-void MBPsysSetPTime(struct mbnode *node, f32 arg1);
-void setPTimeVal(Psys *arg0, f32 farg0);
+void MBPsysSetEAngle(struct mbnode *node, f32 arg1);
+void setAngle(Psys *arg0, f32 farg0);
 void MBPsysSetPSpeed(struct mbnode *node, f32 arg1);
 void MBPsysSetERate4(struct mbnode *node, f32 r, f32 g, f32 b, f32 a);
 void MBPsysSetETime(struct mbnode *node, f32 x, f32 y);
-void MBPsysSetEVolume(struct mbnode *node, f32 x, f32 y);
+void MBPsysSetPTime(struct mbnode *node, f32 x, f32 y);
 void MBPsysStartFrame(void);
 void MBRemovePsys(u8 *obj);
 void **listFindHandle(void *node_, void *list_);

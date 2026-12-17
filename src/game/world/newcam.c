@@ -1085,7 +1085,7 @@ s32 CamGetPlayerAvgPos(f32 *out, s32 flags) {
         mid[j] = 0.5 * (min[j] + max[j]);
     }
     if (flags & 1) {
-        MBWorldToScreen3D((f32 *)out, (f32 *)mid);
+        MBScreenToWorld((f32 *)out, (f32 *)mid);
     } else {
         out[0] = mid[0];
         out[1] = mid[1];
