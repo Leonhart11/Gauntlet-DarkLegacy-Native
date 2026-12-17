@@ -365,8 +365,8 @@ u32 DoAnimation(int* node, animinfo* info, f32* outmtx, s32* outrot,
     bytes = (u8*)&nextRaw;
     next = (u16)(bytes[0] | (bytes[1] << 8));
     if (info->setpanim != 0) {
-        ((AnimData*)node)->pidx = -1;
-        ((AnimData*)node)->nidx = 0;
+        ((animdata*)node)->pidx = -1;
+        ((animdata*)node)->nidx = 0;
         info->setpanim = 2;
     }
     if ((flags & 0xFFF) == 0) {
@@ -382,7 +382,7 @@ u32 DoAnimation(int* node, animinfo* info, f32* outmtx, s32* outrot,
                 outmtx[0xE] = 0.0f;
             }
         }
-        ZeroAnimData((AnimData*)node);
+        ZeroAnimData((animdata*)node);
     } else if (CalcAnimation(node, pose, data, info, flags, next) != 0) {
         if (outmtx != NULL) {
             if ((flags & 0x8000) != 0) {
@@ -436,7 +436,7 @@ s32 CalcAnimation(register u8* mtx, register u8* pose, u32* p3,
     f32 tf;
 
     tf = info->transfrac;
-    ok = GetAnimAngXYZVal(info->frame, (AnimData*)mtx, (f32*)pose, p3, p5, p6,
+    ok = GetAnimAngXYZVal(info->frame, (animdata*)mtx, (f32*)pose, p3, p5, p6,
                           info->numframes);
     if (ok != 0) {
         if (0.0 != (f64)tf) {

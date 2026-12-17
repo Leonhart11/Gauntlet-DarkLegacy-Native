@@ -191,10 +191,10 @@ s32 DoWorldAnimSub(struct worldanim* wa, void** panim, u8* animBase) {
     if ((mode & 0xFFF) == 0) {
         /* No keyed channels: identity matrix, cleared anim data. */
         CopyMat4(gIdentityMatrix, (f32 *)node);
-        ZeroAnimData((AnimData*)panim);
+        ZeroAnimData((animdata*)panim);
     } else {
         curframe = wa->curframe;
-        if (CalcAnimData(curframe, (AnimData*)panim, xf, (u32*)sequence, mode, hdr2, wa->nframes) != 0) {
+        if (CalcAnimData(curframe, (animdata*)panim, xf, (u32*)sequence, mode, hdr2, wa->nframes) != 0) {
             /* Rotation. */
             if (mode & 7) {
                 if (mode & 0x8000) {
@@ -1004,7 +1004,7 @@ WorldObj* InitWorldInfo(WorldInfo* wi, void* data) {
                     base + (s32)wi->worldanims[i].data;
                 wi->worldanims[i].fixed |= 0x8000;
             }
-            InitAnimData((AnimData*)&wi->animdata[i], (u32)wi->worldanims[i].data);
+            InitAnimData(&wi->animdata[i], (u32)wi->worldanims[i].data);
             wi->worldanims[i].state = 0x101;
             wi->wobjs[wi->worldanims[i].objidx].flags |=
                 0x2000000;

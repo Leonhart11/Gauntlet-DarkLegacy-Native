@@ -20,7 +20,9 @@ typedef struct atreelist {
     /* 0x14 */ u8 *psys;        /* WORLDPSYS records (0x138 each) */
 } atreelist; /* 0x18 */
 
-/* animdata: playback record in the AnimData pool. Xbox: struct animdata (0xA0). */
+/* animdata: per-node animation channel state: three channel groups (PYR,
+ * position, scale), each with the previous/next keyframe values and the x
+ * vector CalcAnimation blends from. Xbox: struct animdata (0xA0). */
 typedef struct animdata {
     /* 0x00 */ void *seq;
     /* 0x04 */ s32 used;

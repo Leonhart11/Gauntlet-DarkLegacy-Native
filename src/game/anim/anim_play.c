@@ -13,10 +13,10 @@
 #include "game/ps2/ml_fmath.h"
 
 
-s32 GetAnimAngXYZVal(f32 frame, AnimData* data, f32* pose, u32* keydata, s32 flags, s32 keysize,
+s32 GetAnimAngXYZVal(f32 frame, animdata* data, f32* pose, u32* keydata, s32 flags, s32 keysize,
                      s32 numframes);
 
-void ZeroAnimData(AnimData* data)
+void ZeroAnimData(animdata* data)
 {
     f32 zero = 0.0f;
 
@@ -37,11 +37,11 @@ void ZeroAnimData(AnimData* data)
 
 /* InitAnimData @0x8000F678 -- set seq, no keys (pidx -1, nidx 0, keycount -1),
  * the PYR and position channels to zero and the scale channels to gOneVector. */
-void InitAnimData(AnimData* data, u32 arg)
+void InitAnimData(animdata* data, u32 arg)
 {
     f32 zero;
 
-    data->seq = arg;
+    data->seq = (void *)arg;
     data->pidx = 0xFFFF;
     data->nidx = 0;
     data->keycount = 0xFFFFFFFF;
@@ -76,7 +76,7 @@ void InitAnimData(AnimData* data, u32 arg)
 }
 
 /* CalcAnimData @0x8000F72C -- straight passthrough into GetAnimAngXYZVal. */
-s32 CalcAnimData(f32 frame, AnimData* data, f32* pose, u32* keydata, s32 flags, s32 keysize,
+s32 CalcAnimData(f32 frame, animdata* data, f32* pose, u32* keydata, s32 flags, s32 keysize,
                  s32 numframes)
 {
     return GetAnimAngXYZVal(frame, data, pose, keydata, flags, keysize, numframes);
@@ -302,7 +302,7 @@ static inline s32 GetScaleComp(f32* dst, u8* src, s32 flags, s32 n, u32* mask)
     return n;
 }
 
-s32 GetAnimAngXYZVal(f32 frame, AnimData* data, f32* pose, u32* keydata, s32 flags, s32 keysize,
+s32 GetAnimAngXYZVal(f32 frame, animdata* data, f32* pose, u32* keydata, s32 flags, s32 keysize,
                      s32 numframes)
 {
     u8 unused0[4];
