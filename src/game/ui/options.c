@@ -473,6 +473,52 @@ static inline void LoadSprite(CTLBLIT *s) {
     MBBlitSetSize(s->win, s->w, s->h);
 }
 
+/* Xbox OPTIONS.OBJ update_options_time(): sets vb_elapsed_menu (under
+ * AuxLevels bit 8: 2 while pad 0 holds 0x01000000 or presses 0x02000000,
+ * else 0; otherwise vb_elapsed_ctl). */
+static inline void update_options_time(void) {
+    if (AuxLevels & 8) {
+        if ((JoyEdges[0] & 0x02000000) || (JoyLevels[0] & 0x01000000)) {
+            vb_elapsed_menu = 2;
+        } else {
+            vb_elapsed_menu = 0;
+        }
+    } else {
+        vb_elapsed_menu = vb_elapsed_ctl;
+    }
+}
+
+/* Xbox OPTIONS.OBJ hide_optmenu(menu): hides the menu's icon, burn and
+ * scroll blits. */
+static inline void hide_optmenu(OPTMENU *menu) {
+    if (menu->icon != NULL) {
+        MBTreeSetFlags((mbnode *)menu->icon, 2, 0);
+    }
+    if (menu->burn != NULL) {
+        MBBlitSetHide(menu->burn, 1);
+    }
+    if (menu->blit != NULL) {
+        MBBlitSetHide(menu->blit, 1);
+    }
+}
+
+/* Xbox OPTIONS.OBJ end_audioslider(slider): removes the blits
+ * start_audioslider created, in creation order. */
+static inline void end_audioslider(AUDIO_SLIDER *slider) {
+    void **p;
+
+    p = &slider->win[1];
+    *p = MBRemoveBlit(*p);
+    p = &slider->win[2];
+    *p = MBRemoveBlit(*p);
+    p = &slider->win[0];
+    *p = MBRemoveBlit(*p);
+    p = &slider->win[4];
+    *p = MBRemoveBlit(*p);
+    p = &slider->win[3];
+    *p = MBRemoveBlit(*p);
+}
+
 s32 DoOptions(void) {
     s32 act;
     s32 pidx;
@@ -488,6 +534,8 @@ s32 DoOptions(void) {
     void **q;
     s32 i;
 
+    /* update_options_time() written out: with the call (act = 0 before or
+     * after it) the code changes. */
     if ((AuxLevels & 8) != ((u32)(act = 0) | (u32)(act = 0))) {
         if ((JoyEdges[0] & 0x02000000) || (JoyLevels[0] & 0x01000000)) {
             vb_elapsed_menu = 2;
@@ -528,15 +576,7 @@ s32 DoOptions(void) {
 
         draw_fullscreen_inventory();
         res = do_optmenu(menu, 0);
-        if (menu->icon != NULL) {
-            MBTreeSetFlags((mbnode *)menu->icon, 2, 0);
-        }
-        if (menu->burn != NULL) {
-            MBBlitSetHide(menu->burn, 1);
-        }
-        if (menu->blit != NULL) {
-            MBBlitSetHide(menu->blit, 1);
-        }
+        hide_optmenu(menu);
         if (res == -2 || res == -1 || res == 0xF) {
             end_fullscreen_inventory();
         }
@@ -714,26 +754,8 @@ s32 DoOptions(void) {
             break;
         case -2:
         case -1:
-            p = &g->music_slider.win[1];
-            *p = MBRemoveBlit(*p);
-            p = &g->music_slider.win[2];
-            *p = MBRemoveBlit(*p);
-            p = &g->music_slider.win[0];
-            *p = MBRemoveBlit(*p);
-            p = &g->music_slider.win[4];
-            *p = MBRemoveBlit(*p);
-            p = &g->music_slider.win[3];
-            *p = MBRemoveBlit(*p);
-            p = &g->sfx_slider.win[1];
-            *p = MBRemoveBlit(*p);
-            p = &g->sfx_slider.win[2];
-            *p = MBRemoveBlit(*p);
-            p = &g->sfx_slider.win[0];
-            *p = MBRemoveBlit(*p);
-            p = &g->sfx_slider.win[4];
-            *p = MBRemoveBlit(*p);
-            p = &g->sfx_slider.win[3];
-            *p = MBRemoveBlit(*p);
+            end_audioslider(&g->music_slider);
+            end_audioslider(&g->sfx_slider);
             AudioPlayerStart(pidx);
             freed = 1;
             break;
@@ -1293,15 +1315,7 @@ s32 do_optmenu(OPTMENU *menu, s32 changeok) {
     s32 n;
     s32 start;
 
-    if (AuxLevels & 8) {
-        if ((JoyEdges[0] & 0x02000000) || (JoyLevels[0] & 0x01000000)) {
-            vb_elapsed_menu = 2;
-        } else {
-            vb_elapsed_menu = 0;
-        }
-    } else {
-        vb_elapsed_menu = vb_elapsed_ctl;
-    }
+    update_options_time();
     menu->timer += vb_elapsed_menu;
     if (menu->pidx >= 0) {
         held = PlayerControl[menu->pidx].edges;
@@ -1761,7 +1775,7 @@ void show_optmenu(OPTMENU *menu) {
 #pragma pop
 
 /* same as remove_optmenu */
-inline void remove_optmenu_copy(OPTMENU *menu) {
+inline void remove_optmenuCopy(OPTMENU *menu) {
     AtreeDelete((atree *)&menu->icontree);
     if (menu->icon != NULL) {
         menu->icon = (void *)MBRemoveNode((mbnode *)menu->icon, 1);
@@ -1789,7 +1803,7 @@ void end_optmenu(s32 dlevel, s32 now) {
     if (now < 0) {
         for (i = 0; i < options_level; i++) {
             if (options_stack[i] != NULL) {
-                remove_optmenu_copy(options_stack[i]);
+                remove_optmenuCopy(options_stack[i]);
             }
         }
         options_stack[0] = options_stack[options_level];
@@ -1806,7 +1820,7 @@ void end_optmenu(s32 dlevel, s32 now) {
     if (now <= 0 && (obj->flags & 0x20)) {
         obj->finish = 1;
     } else {
-        remove_optmenu_copy(obj);
+        remove_optmenuCopy(obj);
     }
     if (dlevel < 0) {
         options_level--;

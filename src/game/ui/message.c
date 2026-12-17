@@ -872,6 +872,25 @@ static void ScreenSaverStartWeap(s32 idx) {
 }
 #pragma dont_inline reset
 
+/* Xbox MESSAGE.OBJ ScreenSaverEndWeap(idx): frees a weapon's animation and
+ * node. */
+static inline void ScreenSaverEndWeap(s32 idx) {
+    AtreeDelete(&ssave_weap[idx].anim);
+    ssave_weap[idx].node = (void *)MBRemoveNode((mbnode *)ssave_weap[idx].node, 1);
+}
+
+/* Xbox MESSAGE.OBJ ScreenSaverResetWeap(idx): back to the start position,
+ * a random delay and lifetime, weapon freed. */
+static inline void ScreenSaverResetWeap(s32 idx) {
+    ssave_weap[idx].pos.x = ssave_initpos[idx].x;
+    ssave_weap[idx].pos.y = ssave_initpos[idx].y;
+    ssave_weap[idx].pos.z = ssave_initpos[idx].z;
+    ssave_weap[idx].timer = 0;
+    ssave_weap[idx].period = (s32)(60.0 * (ssave_delay * (0.5 + Random(1.0f)))) + 1;
+    ssave_weap[idx].endtime = (s32)(60.0 * (ssave_endtime * (0.5 + Random(1.0f))));
+    ScreenSaverEndWeap(idx);
+}
+
 static inline void wrapAngle(f32 *a) {
     *a = *a > 3.141592654 ? *a - 6.283185308 : *a <= -3.141592654 ? 6.283185308 + *a : *a;
 }
@@ -955,14 +974,7 @@ static void ScreenSaverUpdateWeap(s32 idx) {
         case 5:
             ssave_weap[idx].vel.z = -(0.5 + Random(0.5f));
             if (ssave_weap[idx].timer > ssave_weap[idx].endtime) {
-                ssave_weap[idx].pos.x = ssave_initpos[idx].x;
-                ssave_weap[idx].pos.y = ssave_initpos[idx].y;
-                ssave_weap[idx].pos.z = ssave_initpos[idx].z;
-                ssave_weap[idx].timer = 0;
-                ssave_weap[idx].period = (s32)(60.0 * (ssave_delay * (0.5 + Random(1.0f)))) + 1;
-                ssave_weap[idx].endtime = (s32)(60.0 * (ssave_endtime * (0.5 + Random(1.0f))));
-                AtreeDelete(&ssave_weap[idx].anim);
-                ssave_weap[idx].node = (void *)MBRemoveNode((mbnode *)ssave_weap[idx].node, 1);
+                ScreenSaverResetWeap(idx);
                 return;
             }
             break;
@@ -1007,14 +1019,15 @@ static void ScreenSaverStart(void) {
     for (i = 0; i < 4; i++) {
         s32 r;
         ScreenSaverStartWeap(i);
+        /* ScreenSaverResetWeap(i) written out with the constants in a and b:
+         * the call changes the code. */
         ssave_weap[i].pos.x = ssave_initpos[i].x;
         ssave_weap[i].pos.y = ssave_initpos[i].y;
         ssave_weap[i].pos.z = ssave_initpos[i].z;
         ssave_weap[i].timer = 0;
         ssave_weap[i].period = (s32)(b * (ssave_delay * (a + Random(1.0f)))) + 1;
         ssave_weap[i].endtime = (s32)(b * (ssave_endtime * (a + Random(1.0f))));
-        AtreeDelete(&ssave_weap[i].anim);
-        ssave_weap[i].node = (void *)MBRemoveNode((mbnode *)ssave_weap[i].node, 1);
+        ScreenSaverEndWeap(i);
         r = i * 30 + RandInt(15);
         ssave_weap[i].period = r + 1;
     }
@@ -1025,8 +1038,7 @@ static void ScreenSaverEnd(void) {
     s32 i;
 
     for (i = 0; i < 4; i++) {
-        AtreeDelete(&ssave_weap[i].anim);
-        ssave_weap[i].node = (void *)MBRemoveNode((mbnode *)ssave_weap[i].node, 1);
+        ScreenSaverEndWeap(i);
     }
     MBRemoveNode(saverroot, 1);
     for (p = MBNodeHead; p != NULL; p = p->next) {
@@ -1041,6 +1053,19 @@ static void ScreenSaverEnd(void) {
     case MG_PLAYER_SELECT:
         AudioSelect(1);
         break;
+    }
+}
+
+/* Xbox MESSAGE.OBJ ScreenSaverUpdate(): texture animation, then moves the
+ * four weapons. */
+static inline void ScreenSaverUpdate(void) {
+    s32 i;
+
+    if (powerup_anim != NULL) {
+        DoTexMods(powerup_anim);
+    }
+    for (i = 0; i < 4; i++) {
+        ScreenSaverUpdateWeap(i);
     }
 }
 
@@ -1072,12 +1097,7 @@ void ScreenSaver(void) {
     while (changed == 0) {
         serve_busy(-1);
         ClockOncePerFrame();
-        if (powerup_anim != NULL) {
-            DoTexMods(powerup_anim);
-        }
-        for (i = 0; i < 4; i++) {
-            ScreenSaverUpdateWeap(i);
-        }
+        ScreenSaverUpdate();
         PlayerControls();
         for (i = 0; i < 4; i++) {
             if (PlayerControl[i].levels != saver_levels[i]) {

@@ -321,7 +321,7 @@ void *titleblit[4];
 
 
 void do_titlescreen(void) {
-    s32 ok;
+    s32 alldone;
     s32 ret;
     s32 state;
     s32 i;
@@ -330,7 +330,7 @@ void do_titlescreen(void) {
     s32 n;
 
     (void)screen2dblit; /* first reference: places screen2dblit before titleblit in .bss */
-    ok = 1;
+    alldone = 1;
     if (exit_attract != 0) {
         TitleMenuEnd();
         AudioStopAll();
@@ -349,10 +349,10 @@ void do_titlescreen(void) {
         MBBlitSetZ(titleblit[i], titleblit_z);
     }
     if (SelectLoadDone() == 0) {
-        ok = 0;
+        alldone = 0;
     }
     if (LoadGauntWorldDone(1, 0) == 0) {
-        ok = 0;
+        alldone = 0;
     }
     ret = controls_first_active_player();
     if (ret < 0) {
@@ -387,10 +387,10 @@ void do_titlescreen(void) {
                 MBBlitSetHide(titleglow, 1);
             } else {
                 MBBlitSetAlpha(titleglow, alpha);
-                ok = 0;
+                alldone = 0;
             }
         }
-        if (ok) {
+        if (alldone) {
             DrawGlowText(1.0f, -0x100, 0x140, "Loading...");
             TitleMenuEnd();
             GauntInitWorldData();
@@ -406,7 +406,7 @@ void do_titlescreen(void) {
         if (optmenu_active == 0 || optmenu_active == 2) {
             titlescreen_timeout -= vb_elapsed_ctl;
         }
-        if (ok) {
+        if (alldone) {
             if (titlescreen_timeout < 30) {
                 MBBlitSetAlpha(titleglow, 255 - titlescreen_timeout * 255 / 30);
             } else {

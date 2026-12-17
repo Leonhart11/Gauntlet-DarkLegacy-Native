@@ -3488,7 +3488,7 @@ void move_logic16(int i)
 {
     s32 stuck;
     Enemy* e;
-    f32 leapspeed = 0.0f;
+    f32 offset = 0.0f;
     f32 a;
 
     e = &enemies[i];
@@ -3524,7 +3524,7 @@ void move_logic16(int i)
                 s32 leap = e->counter1;
                 if (leap < 8) {
                     e->counter1 = leap + 1;
-                    leapspeed = offset_step5[leap];
+                    offset = offset_step5[leap];
                     e->dead_end = 0;
                 } else {
                     e->flag1 = 0;
@@ -3535,7 +3535,7 @@ void move_logic16(int i)
             } else if (e->flag1 == 0) {
                 RequestEnemyAction(e, 24);
             } else {
-                f32 v = 3.141592654 + e->ang + leapspeed;
+                f32 v = 3.141592654 + e->ang + offset;
                 f32 la;
                 {
                     f64 nv;
@@ -3576,16 +3576,16 @@ void move_logic16(int i)
  * SuicideBomberIndex and deals itself 999 damage. */
 void move_logic18(s32 i)
 {
-    s32 stuck;
+    s32 flag;
     Enemy* e = &enemies[i];
-    f32 leapspeed = 0.0f;
+    f32 offset = 0.0f;
     s32 dend = e->dead_end;
     f32 a;
 
     if (dend > 0) {
-        stuck = 1;
+        flag = 1;
     } else {
-        stuck = 0;
+        flag = 0;
     }
     if (e->algorithm != e->prev_ai) {
         format_brain(i);
@@ -3635,10 +3635,10 @@ void move_logic18(s32 i)
         s32 leap = e->counter1;
         if (leap < 16) {
             e->counter1 = leap + 1;
-            leapspeed = offset_step5[leap];
+            offset = offset_step5[leap];
             e->dead_end = 0;
         }
-        e->ang = e->ang + leapspeed;
+        e->ang = e->ang + offset;
         e->ang = enemy_wrap_heading(e->ang);
     }
     if (e->dead_end <= 0
@@ -3656,7 +3656,7 @@ move:
     if ((f64)e->flag2 >= 240.0 || e->coll_pnum >= 0) {
         SuicideBomberIndex = -1;
         damage_enemy(e, 999.0f, -2, 1, 0, 0, 0);
-    } else if (stuck == 0 && e->dead_end > 0) {
+    } else if (flag == 0 && e->dead_end > 0) {
         e->anghit = e->ang;
         e->counter1 = 0;
     }
@@ -3877,7 +3877,7 @@ void move_logic21(int i)
 {
     s32 stuck;
     Enemy* e = &enemies[i];
-    f32 spd = 0.0f;
+    f32 offset = 0.0f;
     s32 c;
 
     if (e->dead_end > 0) {
@@ -3895,10 +3895,10 @@ void move_logic21(int i)
     }
     if (e->dead_end > 0 && (c = e->counter1) < 8) {
         e->counter1 = c + 1;
-        spd = offset_step5[c];
+        offset = offset_step5[c];
         e->dead_end = 0;
     }
-    e->ang = spd + (3.141592654 + get_face_ang(e, 1));
+    e->ang = offset + (3.141592654 + get_face_ang(e, 1));
     {
         f64 a;
 
@@ -3935,35 +3935,39 @@ static inline f32 m22_sqrtf(f32 x) {
     return x;
 }
 
-static inline s32 m22_closest(Enemy* e) {
+/* find_closest_milestone (defined below) inlined into move_logic22; this
+ * copy sums the squares in another order and uses its own sqrt. */
+static inline s32 find_closest_milestoneCopy(f32* pos) {
     MILESTONE* node = Milestones;
-    f32 bestDist = 100000.0f;
+    f32 mindist = 100000.0f;
     s32 best = -1;
     s32 i;
     f32 dist;
     struct { f32 x, y, z; } d;
 
     for (i = 0; i < NumMilestones; i++, node++) {
-        d.x = e->objgrp.worldmat[3][0] - node->objgrp.worldmat[3][0];
-        d.y = e->objgrp.worldmat[3][1] - node->objgrp.worldmat[3][1];
-        d.z = e->objgrp.worldmat[3][2] - node->objgrp.worldmat[3][2];
+        d.x = pos[0] - node->objgrp.worldmat[3][0];
+        d.y = pos[1] - node->objgrp.worldmat[3][1];
+        d.z = pos[2] - node->objgrp.worldmat[3][2];
         dist = m22_sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
-        if (dist < bestDist) {
+        if (dist < mindist) {
             best = i;
-            bestDist = dist;
+            mindist = dist;
         }
     }
     return best;
 }
 
-static inline f32 m22_node_angle(Enemy* e) {
-    f32 pos[3];
+/* Same as get_milestone_ang without its result local (with it the code
+ * changes). */
+static inline f32 get_milestone_angCopy(Enemy* e_ptr, int ms) {
+    f32 mpos[3];
 
-    GetMilestonePos(e->flag1, pos);
-    return get_yaw(pos, &e->objgrp.worldmat[3][0]);
+    GetMilestonePos(ms, mpos);
+    return get_yaw(mpos, &e_ptr->objgrp.worldmat[3][0]);
 }
 
-static inline f32 m22_node_dist(Enemy* e) {
+static inline f32 milestone_dist_xz(Enemy* e) {
     MILESTONE* node = Milestones;
 
     node += e->flag1;
@@ -3971,16 +3975,18 @@ static inline f32 m22_node_dist(Enemy* e) {
                   node->objgrp.worldmat[3][2] - e->objgrp.worldmat[3][2]);
 }
 
-static inline f32 m22_target_angle(Enemy* e) {
-    s16 t = e->closest;
+/* Xbox ENEMY.OBJ get_target_ang(e_ptr): yaw to the closest player (or its
+ * dropped mikey), else the current heading. */
+static inline f32 get_target_ang(Enemy* e_ptr) {
+    s16 t = e_ptr->closest;
 
     if (t >= 0) {
         if (gPlayers[t].mikey_dropped_flag > 2) {
-            return get_yaw(gPlayers[t].mikey_objgrp.worldmat[3], &e->objgrp.worldmat[3][0]);
+            return get_yaw(gPlayers[t].mikey_objgrp.worldmat[3], &e_ptr->objgrp.worldmat[3][0]);
         }
-        return get_yaw(gPlayers[t].pos, &e->objgrp.worldmat[3][0]);
+        return get_yaw(gPlayers[t].pos, &e_ptr->objgrp.worldmat[3][0]);
     }
-    return e->ang;
+    return e_ptr->ang;
 }
 
 /* move_logic22 @0x8004B788 (algorithm 22). Bomber flee / recognized gates.
@@ -4038,11 +4044,11 @@ void move_logic22(int i)
     }
     switch (e->mode1) {
     case 0:
-        e->flag1 = m22_closest(e);
-        e->ang = m22_node_angle(e);
+        e->flag1 = find_closest_milestoneCopy(e->objgrp.worldmat[3]);
+        e->ang = get_milestone_angCopy(e, e->flag1);
         e->mode1 = 1;
     default:
-        if (m22_node_dist(e) <= 1.5) {
+        if (milestone_dist_xz(e) <= 1.5) {
             s32 old = e->flag1;
             e->flag1 = find_next_milestone(old, 0.17453292f);
             if (e->flag1 != old) {
@@ -4051,10 +4057,10 @@ void move_logic22(int i)
                 e->mode1 = -1;
             }
         }
-        e->ang = m22_node_angle(e);
+        e->ang = get_milestone_angCopy(e, e->flag1);
         break;
     case -1:
-        e->ang = m22_target_angle(e);
+        e->ang = get_target_ang(e);
         break;
     }
     if (e->mode1 >= 0) {
@@ -4088,9 +4094,9 @@ void move_logic23(s32 i)
     if (e->closest >= 0) {
         Player* player = &gPlayers[e->closest];
         f32 sight = e->sight;
-        f32 dy = e->objgrp.worldmat[3][1] - player->pos[1];
+        f32 diff = e->objgrp.worldmat[3][1] - player->pos[1];
         if (e->visactive != 0 && e->actual_dist <= sight
-            && dy >= -10.0 && dy <= 10.0) {
+            && diff >= -10.0 && diff <= 10.0) {
             if (e->flag2 <= 0) {
                 RequestEnemyAction(e, 24);
             } else {
@@ -4109,7 +4115,7 @@ void move_logic24(s32 i)
 {
     s32 stuck;
     Enemy* e = &enemies[i];
-    f32 spd = 0.0f;
+    f32 offset = 0.0f;
     s32 c;
 
     if (e->dead_end > 0) {
@@ -4122,10 +4128,10 @@ void move_logic24(s32 i)
     }
     if (e->dead_end > 0 && (c = e->counter1) < 8) {
         e->counter1 = c + 1;
-        spd = offset_step5[c];
+        offset = offset_step5[c];
         e->dead_end = 0;
     }
-    e->ang = spd
+    e->ang = offset
         + (3.141592654
            + get_yaw(&enemies[SuicideBomberIndex].objgrp.worldmat[3][0],
                          &e->objgrp.worldmat[3][0]));
@@ -4173,9 +4179,9 @@ void move_logic28(int i)
     if (e->closest >= 0) {
         Player* player = &gPlayers[e->closest];
         f32 sight = e->sight;
-        f32 dy = e->objgrp.worldmat[3][1] - player->pos[1];
+        f32 diff = e->objgrp.worldmat[3][1] - player->pos[1];
         if (e->visactive != 0 && e->actual_dist <= sight
-            && dy >= -10.0 && dy <= 10.0) {
+            && diff >= -10.0 && diff <= 10.0) {
             if (e->flag2 <= 0) {
                 if (e->org_lvl >= 3) {
                     RequestEnemyAction(e, 16);
@@ -4200,16 +4206,16 @@ void move_logic28(int i)
  * (flag1 2), plus an offset_step5 ramp while dead-ended. */
 void move_logic29(int i)
 {
-    int stuck;
+    int flag;
     Enemy* e;
-    f32 leapspeed = 0.0f;
+    f32 offset = 0.0f;
     f32 a;
 
     e = &enemies[i];
     if (e->dead_end > 0) {
-        stuck = 1;
+        flag = 1;
     } else {
-        stuck = 0;
+        flag = 0;
     }
     if (FoundSuicideBomber(i) != 0) {
         e->algorithm = 24;
@@ -4230,9 +4236,9 @@ void move_logic29(int i)
     s16 c29 = e->closest;
     if (c29 >= 0) {
         Player* gp = &gPlayers[c29];
-        f32 dvert = e->objgrp.worldmat[3][1] -
+        f32 diff = e->objgrp.worldmat[3][1] -
                     gp->pos[1];
-        if (e->visactive != 0 && dvert >= -10.0 && dvert <= 10.0) {
+        if (e->visactive != 0 && diff >= -10.0 && diff <= 10.0) {
             if (e->flag1 == 0) {
                 if (e->actual_dist <= 8.0) {
                     e->flag1 = 1;
@@ -4252,7 +4258,7 @@ void move_logic29(int i)
                     s32 leap = e->counter1;
                     if (leap < 8) {
                         e->counter1 = leap + 1;
-                        leapspeed = offset_step5[leap];
+                        offset = offset_step5[leap];
                         e->dead_end = 0;
                     } else {
                         e->flag1 = 0;
@@ -4271,9 +4277,9 @@ void move_logic29(int i)
                 }
             } else {
                 if (e->flag1 == 1) {
-                    a = 3.141592654 + e->ang + leapspeed;
+                    a = 3.141592654 + e->ang + offset;
                 } else {
-                    a = e->ang + leapspeed;
+                    a = e->ang + offset;
                 }
                 a = enemy_normalized_heading(a);
                 set_enemy_trans(e, 0.8f, a);
@@ -4288,7 +4294,7 @@ void move_logic29(int i)
     if (e->moved != 0) {
         e->dead_end = 0;
     }
-    if (stuck == 0 && e->dead_end > 0) {
+    if (flag == 0 && e->dead_end > 0) {
         e->anghit = e->ang;
         e->counter1 = 0;
     }
@@ -4766,7 +4772,7 @@ void do_enemies(void)
     Enemy* e;
     Enemy* visibleEnemy;
     Enemy* scriptEnemy;
-    s32 shown = 0;
+    s32 cnt = 0;
     s32 i;
     u8 unused[8];
 
@@ -4848,17 +4854,17 @@ void do_enemies(void)
 
         NumVisibleEnemies = 0;
         for (i = 0; i < NumEnemies; i++, visibleEnemy++) {
-            f32 r;
+            f32 rad;
 
             if (visibleEnemy->state == 0) {
                 continue;
             }
-            r = 2.0f * visibleEnemy->rad;
+            rad = 2.0f * visibleEnemy->rad;
             visibleEnemy->visible =
-                (s16)MBWorldSphereVisible3(visibleEnemy->objgrp.attn_pos, r);
-            r += 15.0;
+                (s16)MBWorldSphereVisible3(visibleEnemy->objgrp.attn_pos, rad);
+            rad += 15.0;
             visibleEnemy->visactive =
-                (s16)MBWorldSphereVisible3(visibleEnemy->objgrp.attn_pos, r);
+                (s16)MBWorldSphereVisible3(visibleEnemy->objgrp.attn_pos, rad);
             if (visibleEnemy->visible != 0) {
                 NumVisibleEnemies++;
             }
@@ -4883,7 +4889,7 @@ void do_enemies(void)
             switch (e->state) {
             case 1:
             case 7:
-                shown++;
+                cnt++;
                 if (e->type == gBossType) {
                     break;
                 }
@@ -4916,12 +4922,12 @@ void do_enemies(void)
             case 6:
                 GetObjWorldMat(&e->objgrp, e->coll_offset,
                             e->attn_offset);
-                shown++;
+                cnt++;
                 break;
             case 8:
                 GetObjWorldMat(&e->objgrp, e->coll_offset,
                             e->attn_offset);
-                shown++;
+                cnt++;
                 if (e->type == gBossType) {
                     goto sync;
                 }
@@ -5060,7 +5066,7 @@ void do_enemies(void)
     if ((AuxLevels & 0x10) != 0 &&
         (AuxLevels & 1) != 0) {
         MBTextMsg* message;
-        sprintf(gTextFormatBuf, "%d", shown);
+        sprintf(gTextFormatBuf, "%d", cnt);
         message = DrawTextKeepScale(-0x100, 0x144, 0, 0xFF0000, 1.2f,
                                     gTextFormatBuf);
         message->flags |= 0x40000;
@@ -7040,7 +7046,7 @@ s32 find_closest_milestone(f32* pos)
     f32 delta[3];
     f32 d;
     s32 best_idx = -1;
-    f32 best_dist = 100000.0f;
+    f32 mindist = 100000.0f;
     MILESTONE* node = Milestones;
     s32 i;
 
@@ -7049,9 +7055,9 @@ s32 find_closest_milestone(f32* pos)
         delta[1] = pos[1] - node->objgrp.worldmat[3][1];
         delta[2] = pos[2] - node->objgrp.worldmat[3][2];
         if ((d = sqrtf(delta[2] * delta[2] +
-                    (delta[0] * delta[0] + delta[1] * delta[1]))) < best_dist) {
+                    (delta[0] * delta[0] + delta[1] * delta[1]))) < mindist) {
             best_idx = i;
-            best_dist = d;
+            mindist = d;
         }
     }
     return best_idx;
