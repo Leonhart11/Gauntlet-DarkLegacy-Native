@@ -53,7 +53,7 @@ typedef struct PBGLOBAL_TEXTURE {
     /* 0x2C4 */ u8 _pad2c4[4];
 } PBGLOBAL_TEXTURE;
 
-/* Lighting. mb_lights.c, pb_winglobals.c and pb_objregs.cpp each define the part
+/* Lighting. mb_lights.c, pb_attribute.c and pb_objregs.cpp each define the part
  * they use: their light arrays overlap, so the full layout is not settled. */
 struct PBGLOBAL_ATTRIBUTE;
 struct PBGLOBAL_MEM; /* scratch-buffer pool; defined in pb_mem.c */

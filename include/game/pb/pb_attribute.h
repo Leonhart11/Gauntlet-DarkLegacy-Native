@@ -1,5 +1,5 @@
-#ifndef GAME_PB_PB_WINGLOBALS_H
-#define GAME_PB_PB_WINGLOBALS_H
+#ifndef GAME_PB_PB_ATTRIBUTE_H
+#define GAME_PB_PB_ATTRIBUTE_H
 
 #include "types.h"
 
@@ -7,7 +7,7 @@
 extern "C" {
 #endif
 
-/* Not declared: pb_global_attribute (its type is local to pb_winglobals.c),
+/* Not declared: pb_global_attribute (its type is local to pb_attribute.c),
  * pb_global_blit, sPbBlitOne and sPbLightZFar; no other file uses them. */
 extern s32 pos_light_id;
 extern u32 pb_global_diag[2];

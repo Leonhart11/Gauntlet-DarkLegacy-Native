@@ -36,7 +36,7 @@
  * their own; DisplayMenu is the inline MainMenu calls), and
  * the "MenuSelect = %s"/"MenuActive = %s" strings name VIEW's data. Xbox
  * PB_DIAG's pbInitDiag/pbInitDiagMenu/pbDiagMenu are stubs; only pbDiagMenu
- * has a GC copy (pb_winglobals.c). */
+ * has a GC copy (pb_attribute.c). */
 
 
 /* Xbox OBJDEF (0x18): name[16], bndrad and index folded into name[22] */

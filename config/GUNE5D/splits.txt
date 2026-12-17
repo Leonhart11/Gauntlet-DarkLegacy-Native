@@ -703,7 +703,7 @@ game/ps2/ml_timer.c:
 	.sbss       start:0x80344F70 end:0x80344F88
 	.sdata2     start:0x80348EF0 end:0x80348EF8
 
-game/pb/pb_winglobals.c:
+game/pb/pb_attribute.c:
 	extab       start:0x80007BA8 end:0x80007BD8
 	extabindex  start:0x8000C1CC end:0x8000C214
 	.text       start:0x800C0ADC end:0x800C1174

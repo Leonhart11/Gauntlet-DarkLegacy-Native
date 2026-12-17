@@ -4,7 +4,7 @@
 #include "game/ps2/fakelib.h"
 #include "game/sys/rfont.h"
 #include "game/pb/pb_frame.h"
-#include "game/pb/pb_winglobals.h"
+#include "game/pb/pb_attribute.h"
 #include "game/pbwindow.h"
 
 typedef struct {

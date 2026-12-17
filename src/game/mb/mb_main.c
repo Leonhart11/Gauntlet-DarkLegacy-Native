@@ -25,7 +25,7 @@ extern "C" {
 #include "game/pb/pb_irqhandle.h"
 #include "game/pb/pbutils.h"
 #include "game/pb/pb_frame.h"
-#include "game/pb/pb_winglobals.h"
+#include "game/pb/pb_attribute.h"
 #include "game/pb/pb_global.h"
 #include "game/pb/pb_tree.h"
 #include "game/pb/pb_texture.h"

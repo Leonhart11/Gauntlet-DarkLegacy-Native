@@ -27,7 +27,7 @@ typedef struct MBLight {   /* 0x20 */
 } MBLight;
 
 /* The part of PBGLOBAL_ATTRIBUTE used here.  lightCount, ambient and lights are
- * Xbox ndlights, amb and dlights (Xbox offsets minus 0x28; see pb_winglobals.c).
+ * Xbox ndlights, amb and dlights (Xbox offsets minus 0x28; see pb_attribute.c).
  * Xbox dlights is 0x20 bytes, room for one light, so lights[1] and lights[2]
  * overlap the next fields (plights_vu). */
 typedef struct PBGLOBAL_ATTRIBUTE {

@@ -8,7 +8,7 @@
 #include "game/mb/mb_tree.h"
 #include "game/mb/mb_particle.h"
 #include "game/mb/mb_blit.h"
-#include "game/pb/pb_winglobals.h"
+#include "game/pb/pb_attribute.h"
 #include "game/pb/pb_objects.h"
 #include "game/pb/pb_tree.h"
 #include "game/pb/pb_window.h"

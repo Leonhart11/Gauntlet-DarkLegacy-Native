@@ -5,7 +5,7 @@
 #include "game/pb/pb_mem.h"
 #include "game/pb/pb_error.h"
 #include "game/pb/pb_frame.h"
-#include "game/pb/pb_winglobals.h"
+#include "game/pb/pb_attribute.h"
 #include "game/pb/pb_texture.h"
 #include "game/pb/pb_window.h"
 #include "game/pb/pb_objregs.h"

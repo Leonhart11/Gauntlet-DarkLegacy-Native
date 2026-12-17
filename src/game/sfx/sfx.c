@@ -7,7 +7,7 @@
 #include "game/mb/mb_model.h"
 #include "game/mb/mb_tree.h"
 #include "game/mb/mb_particle.h"
-#include "game/pb/pb_winglobals.h"
+#include "game/pb/pb_attribute.h"
 #include "game/anim/atree.h"
 #include "game/sound/sounds.h"
 #include "game/world/dyngrid.h"

@@ -1,4 +1,4 @@
-/* game/pb/pb_winglobals.c: .text 0x800C0ADC-0x800C1174.  The Xbox modules
+/* game/pb/pb_attribute.c: .text 0x800C0ADC-0x800C1174.  The Xbox modules
  * pb_attribute.obj (positional lights, pbResetLights, pbInit/ResetAttribute),
  * PB_BLIT.OBJ (pbInit/ResetBlit), PB_DIAG.OBJ (pbDiagMenu, pbResetDiag) and
  * PB_DMA.OBJ (pbNextTexPage .. pbDmaSchedule), in Xbox link order.
@@ -9,7 +9,7 @@
  */
 
 #include "types.h"
-#include "game/pb/pb_winglobals.h"
+#include "game/pb/pb_attribute.h"
 #include "game/ps2/fakelib.h"
 #include "game/mb/mb_blit.h"
 #include "game/pb/pb_frame.h"

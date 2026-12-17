@@ -8,7 +8,7 @@
 #include "game/mb/mb_font.h"
 #include "game/mb/mb_particle.h"
 #include "game/mb/mb_blit.h"
-#include "game/pb/pb_winglobals.h"
+#include "game/pb/pb_attribute.h"
 #include "game/pb/pb_texture.h"
 #include "game/pbwindow.h"
 #include "game/g3d/g3dMath3D.h"

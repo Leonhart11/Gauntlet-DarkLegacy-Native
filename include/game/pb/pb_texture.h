@@ -27,7 +27,7 @@ extern s32 loading_lightmaps;
 extern s32 sNum256EntryPalettes;
 extern s32 sNum16EntryPalettes;
 extern u8 sBlitTexChanged;
-/* sTexPageCur[2] and sTexPageStart[2] are not declared here: pb_winglobals.c
+/* sTexPageCur[2] and sTexPageStart[2] are not declared here: pb_attribute.c
  * declares them unsized and so addresses them as non-small data, and a
  * sized declaration in its scope moves them to r13. */
 extern s32 sDefaultTexIndex;

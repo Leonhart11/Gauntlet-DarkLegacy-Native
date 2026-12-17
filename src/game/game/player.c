@@ -17,7 +17,7 @@
 #include "game/mb/mb_particle.h"
 #include "game/mb/mb_blit.h"
 #include "game/pb/pbutils.h"
-#include "game/pb/pb_winglobals.h"
+#include "game/pb/pb_attribute.h"
 #include "game/g3d/auxanim.h"
 #include "game/anim/action.h"
 #include "game/anim/atree.h"

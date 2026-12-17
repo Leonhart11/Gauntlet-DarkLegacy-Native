@@ -3,7 +3,7 @@
 #include "game/world/lights.h"
 #include "game/leveldata.h"
 #include "game/mb/mb_lights.h"
-#include "game/pb/pb_winglobals.h"
+#include "game/pb/pb_attribute.h"
 #include "game/world/gauntworld.h"
 #include "game/game/clock.h"
 

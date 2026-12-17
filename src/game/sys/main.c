@@ -18,7 +18,7 @@
 #include "game/pb/view.h"
 #include "game/pb/pb_error.h"
 #include "game/pb/pbutils.h"
-#include "game/pb/pb_winglobals.h"
+#include "game/pb/pb_attribute.h"
 #include "game/pb/pb_texture.h"
 #include "game/g3d/sndvoice.h"
 #include "game/anim/atree.h"

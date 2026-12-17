@@ -3,7 +3,7 @@
 #include "game/pb/pb_frame.h"
 #include "game/mb/mb_font.h"
 #include "game/mb/mb_blit.h"
-#include "game/pb/pb_winglobals.h"
+#include "game/pb/pb_attribute.h"
 #include "game/pb/pb_global.h"
 #include "game/pbwindow.h"
 /* Xbox PB_FRAME.OBJ, whose assert string "PB_FRAME.C:__LINE__" (0x8011656C)

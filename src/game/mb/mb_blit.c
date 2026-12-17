@@ -14,7 +14,7 @@
 #include "game/mb/mb_tree.h"
 #include "game/mbobject.h"
 #include "game/pb/pb_mem.h"
-#include "game/pb/pb_winglobals.h"
+#include "game/pb/pb_attribute.h"
 #include "game/pb/pb_tree.h"
 #include "game/pb/pb_texture.h"
 #include "game/pb/pb_objregs.h"

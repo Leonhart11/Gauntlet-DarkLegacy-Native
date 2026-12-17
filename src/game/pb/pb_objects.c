@@ -4,7 +4,7 @@
 #include "game/ps2/ml_error.h"
 #include "game/pb/pb_model.h"
 #include "game/pb/pbutils.h"
-#include "game/pb/pb_winglobals.h"
+#include "game/pb/pb_attribute.h"
 #include "game/pb/pb_texture.h"
 #include "game/pb/pb_objregs.h"
 #include "game/pbwindow.h"
