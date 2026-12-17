@@ -5049,11 +5049,14 @@ void PlayerProcessFamiliar(Player *pp) {
     }
 }
 
-static inline s32 findMikeyPowerup(Player *obj) {
+/* Xbox PLAYER.OBJ player_find_powerup_from_typemask (0x2C bytes, no GC
+ * symbol, PDB parameters pp, type, mask): the powerup slot holding type with
+ * special flags mask, or -1. */
+static inline s32 player_find_powerup_from_typemask(Player *pp, s32 type, s32 mask) {
     s32 i;
 
     for (i = 0; i < 11; i++) {
-        if (obj->powerup[i].type == 9 && obj->powerup[i].specialflags == 0x100000) {
+        if (pp->powerup[i].type == type && pp->powerup[i].specialflags == mask) {
             return i;
         }
     }
@@ -5062,7 +5065,6 @@ static inline s32 findMikeyPowerup(Player *obj) {
 
 
 void PlayerProcessMikeyPUP(Player *pp) {
-    u8 unused[8];
     s32 t = pp->mikey_dropped_flag;
     void *atree;
     s32 slot;
@@ -5086,7 +5088,7 @@ void PlayerProcessMikeyPUP(Player *pp) {
     goto live;
 
 hatch:
-    slot = findMikeyPowerup(pp);
+    slot = player_find_powerup_from_typemask(pp, 9, 0x100000);
     if (slot < 0) {
         return;
     }
@@ -5101,12 +5103,14 @@ hatch:
     pp->mikey_objgrp.flags = 0;
     MBNodeSetParent((mbnode *)pp->mikey_obj_atree.root->node, (mbnode *)(u8 *)pp->mikey_objgrp.node);
     {
-        f32 x = pp->effectpos[0];
-        f32 y = pp->effectpos[1];
-        f32 z = pp->effectpos[2];
-        pp->mikey_objgrp.node->mat[3][0] = x;
-        pp->mikey_objgrp.node->mat[3][1] = y;
-        pp->mikey_objgrp.node->mat[3][2] = z;
+        f32 pos[3];
+
+        pos[0] = pp->effectpos[0];
+        pos[1] = pp->effectpos[1];
+        pos[2] = pp->effectpos[2];
+        pp->mikey_objgrp.node->mat[3][0] = pos[0];
+        pp->mikey_objgrp.node->mat[3][1] = pos[1];
+        pp->mikey_objgrp.node->mat[3][2] = pos[2];
     }
     CopyMat4((f32 *)(u8 *)pp->mikey_objgrp.node, pp->mikey_objgrp.worldmat[0]);
     pp->mikey_objgrp.attn_pos[0] = pp->mikey_objgrp.node->mat[3][0];
@@ -5120,7 +5124,7 @@ hatch:
     return;
 
 despawn:
-    slot = findMikeyPowerup(pp);
+    slot = player_find_powerup_from_typemask(pp, 9, 0x100000);
     AtreeDelete(&pp->mikey_obj_atree);
     MBRemoveNode((mbnode *)(u8 *)pp->mikey_objgrp.node, 1);
     pp->mikey_objgrp.node = NULL;
@@ -5138,7 +5142,7 @@ live:
         }
     }
     (pp->mikey_dropped_flag)++;
-    slot = findMikeyPowerup(pp);
+    slot = player_find_powerup_from_typemask(pp, 9, 0x100000);
     if (slot >= 0 && pp->powerup_state[slot] == 2) {
         pp->mikey_dropped_flag = 300;
     }

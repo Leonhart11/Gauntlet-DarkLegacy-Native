@@ -3191,7 +3191,7 @@ f32 PlayerGetTarget(Player *pp, f32 *ppos, f32 *facedir, f32 *attdir, int *enemy
     f32 maxdist;
     f32 maxdp;
     f32 tdist;
-    u8 pad[12];
+    f32 trans[3];
     f32 tdir[4];
     s32 eidx;
     Item *item;
@@ -3300,20 +3300,17 @@ f32 PlayerGetTarget(Player *pp, f32 *ppos, f32 *facedir, f32 *attdir, int *enemy
             eidx = *(s16 *)BossCritInst | 0x10000;
         }
     } else if (dist >= maxdist) {
-        f32 dx;
-        f32 dy;
-        f32 dz;
         f32 len;
 
         eidx = -1;
-        dx = ppos[0] - pp->effectpos[0];
-        dz = ppos[2] - pp->effectpos[2];
-        dy = ppos[1] - pp->effectpos[1];
-        len = fqdist(dx, dz);
+        trans[0] = ppos[0] - pp->effectpos[0];
+        trans[2] = ppos[2] - pp->effectpos[2];
+        trans[1] = ppos[1] - pp->effectpos[1];
+        len = fqdist(trans[0], trans[2]);
         if (len < 0.05) {
             attdir[1] = 0.0f;
         } else {
-            attdir[1] = dy / len;
+            attdir[1] = trans[1] / len;
         }
         attdir[0] = sin(pp->angles[1]);
         attdir[2] = cos(pp->angles[1]);

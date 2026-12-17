@@ -3887,6 +3887,25 @@ void CritterRotate(Critter *critter, CritterMove *move)
 }
 
 
+/* Xbox CRITTER.OBJ static GetVectorNormalXZ (0x6B bytes, no GC symbol):
+ * the xz direction of v, normalized; inlined into CritterTranslate. */
+static inline void GetVectorNormalXZ(f32 *v, f32 *x, f32 *z) {
+    f32 xx;
+    f32 zz;
+    f32 tdist;
+
+    xx = v[0];
+    zz = v[2];
+    tdist = fqdist(xx, zz);
+    if (tdist > 0.0) {
+        f32 inv = 1.0 / tdist;
+        xx *= inv;
+        zz *= inv;
+    }
+    *x = xx;
+    *z = zz;
+}
+
 s32 CritterTranslate(Critter *critter, CritterMove *move) {
     CritterMove *mv = (CritterMove *)((u8 *)move);
     f32 newpos[3];
@@ -3919,75 +3938,41 @@ s32 CritterTranslate(Critter *critter, CritterMove *move) {
         dpos[0] = critter->tgtpos[0] - critter->worldpos[0];
         dpos[1] = critter->tgtpos[1] - critter->worldpos[1];
         dpos[2] = critter->tgtpos[2] - critter->worldpos[2];
-        xdir = dpos[0];
-        zdir = dpos[2];
-        tdist = fqdist(xdir, zdir);
-        if (tdist > 0.0) {
-            f32 inv = 1.0 / tdist;
-            xdir *= inv;
-            zdir *= inv;
-        }
+        GetVectorNormalXZ(dpos, &xdir, &zdir);
         vel[0] = xdir * trans;
         vel[2] = zdir * trans;
     } else {
-        f32 fx;
-        f32 fz;
-
         if (critter->hdr->flags & 0x40) {
-            f32 z;
-            f32 x;
-
-            x = critter->initmat[2][0];
-            z = critter->initmat[2][2];
-            tdist = fqdist(x, z);
-            if (tdist > 0.0) {
-                f32 inv = 1.0 / tdist;
-                x *= inv;
-                z *= inv;
-            }
-            fx = x;
-            fz = z;
+            GetVectorNormalXZ(critter->initmat[2], &xdir, &zdir);
         } else {
-            f32 z;
-            f32 x;
-
-            x = critter->mtx[2][0];
-            z = critter->mtx[2][2];
-            tdist = fqdist(x, z);
-            if (tdist > 0.0) {
-                f32 inv = 1.0 / tdist;
-                x *= inv;
-                z *= inv;
-            }
-            fx = x;
-            fz = z;
+            GetVectorNormalXZ(critter->mtx[2], &xdir, &zdir);
         }
         switch (mv->type) {
         default:
-            vel[0] = trans * fx;
-            vel[2] = trans * fz;
+            vel[0] = trans * xdir;
+            vel[2] = trans * zdir;
             break;
         case 0x35:
-            vel[0] = -trans * fx;
-            vel[2] = -trans * fz;
+            vel[0] = -trans * xdir;
+            vel[2] = -trans * zdir;
             break;
         case 0x32:
-            vel[2] = trans * fx;
-            vel[0] = -trans * fz;
+            vel[2] = trans * xdir;
+            vel[0] = -trans * zdir;
             break;
         case 0x33:
-            vel[0] = trans * fz;
-            vel[2] = -trans * fx;
+            vel[0] = trans * zdir;
+            vel[2] = -trans * xdir;
             break;
         case 0x36:
-            vel[0] = trans * fx;
-            vel[2] = trans * fz;
+            vel[0] = trans * xdir;
+            vel[2] = trans * zdir;
             vel[2] += vel[0];
-            vel[0] = -trans * fz + vel[0];
+            vel[0] = -trans * zdir + vel[0];
             break;
         case 0x37:
-            vel[0] = trans * fx;
-            vel[2] = trans * fz;
+            vel[0] = trans * xdir;
+            vel[2] = trans * zdir;
             break;
         }
     }
@@ -6523,8 +6508,9 @@ void CritterLookAtPlayer(Critter *critter, s32 *move) {
 s32 SafeRockNearestTarget(s32 pidx)
 {
     f32 tmat[16];
-    u8 unused[28];
-    f32 pos[3];
+    f32 ppos[4];
+    f32 dpos[4];
+    u8 unused[8];
     f32 distance;
     f32 mindist;
     s32 i;
@@ -6546,8 +6532,8 @@ s32 SafeRockNearestTarget(s32 pidx)
         }
         return -1;
     }
-    pos[0] = players[pidx].pos[0];
-    pos[2] = players[pidx].pos[2];
+    ppos[0] = players[pidx].pos[0];
+    ppos[2] = players[pidx].pos[2];
     for (i = 0; i < SafeRockNum; i++) {
         if (SafeRockActive(SafeRockItemIdx[i]) != 0) {
             continue;
@@ -6557,7 +6543,9 @@ s32 SafeRockNearestTarget(s32 pidx)
             continue;
         }
         GetWorldMat(node, tmat, NULL);
-        distance = fqdist(tmat[12] - pos[0], tmat[14] - pos[2]);
+        dpos[0] = tmat[12] - ppos[0];
+        dpos[2] = tmat[14] - ppos[2];
+        distance = fqdist(dpos[0], dpos[2]);
         if (distance < mindist) {
             bestIndex = i;
             mindist = distance;
@@ -6979,7 +6967,7 @@ s32 CritterCollideItems(Critter *c, f32 *delta, s32 hits)
 
 
 s32 CritterCollideEnemies(Critter *critter, f32 *dpos, s32 hit) {
-    f32 unused[3];
+    f32 tpos[3];
     f32 colp[4];
     f32 npos[4];
     f32 tcol[3];
@@ -7032,7 +7020,9 @@ s32 CritterCollideEnemies(Critter *critter, f32 *dpos, s32 hit) {
         if (res == 0) {
             continue;
         }
-        d = fqdist(colp[0] - npos[0], colp[2] - npos[2]);
+        tpos[0] = colp[0] - npos[0];
+        tpos[2] = colp[2] - npos[2];
+        d = fqdist(tpos[0], tpos[2]);
         if (best < 0 || d < mindist) {
             mindist = d;
             best = idx;

@@ -409,34 +409,34 @@ void PlyrSfxDoDamage(Player *pp, s32 dmgidx, f32 pframe, f32 frame, Player *part
 
 s32 DoPlyrSfx(s32 *pp, s32 fxidx, f32 *fxpos, s32 attatch, s32 pfxidx);
 
-static inline void vecSetScaled(f32 *v, f32 x, f32 y, f32 z, f32 s) {
-    v[0] = x * s;
-    v[1] = y * s;
-    v[2] = z * s;
-}
-
 /* Xbox PSFX.OBJ static CalcPlayerSfxVel (0x72 bytes): it sits right before
  * PlyrSfxDoDamageSub, this helper's only caller, and its name and size fit
- * this launch-velocity body. Its speed parameter takes a frame slot. */
-static inline void CalcPlayerSfxVel(Player *obj, f32 *vel, f32 speed) {
-    f32 y = obj->floorslope;
+ * this launch-velocity body. Parameter order and the local dir are the
+ * PDB's; dir is f32[4] here (Xbox float[3]) like the other PS2 qword vectors,
+ * and its frame slot replaces a padding local in the caller. */
+static inline void CalcPlayerSfxVel(Player *pp, f32 speed, f32 *vel) {
+    f32 dir[4];
 
-    if (obj->floor_surf & 8) {
-        if (y > 0.707) {
-            y = 0.707f;
+    dir[1] = pp->floorslope;
+    if (pp->floor_surf & 8) {
+        if (dir[1] > 0.707) {
+            dir[1] = 0.707f;
         }
-        if (y > 0.0f && y < 0.5) {
-            y = 0.5f;
+        if (dir[1] > 0.0f && dir[1] < 0.5) {
+            dir[1] = 0.5f;
         }
     }
-    vecSetScaled(vel, obj->mat[8], y, obj->mat[10], speed);
+    dir[0] = pp->mat[8];
+    dir[2] = pp->mat[10];
+    vel[0] = dir[0] * speed;
+    vel[1] = dir[1] * speed;
+    vel[2] = dir[2] * speed;
 }
 
 s32 PlyrSfxDoDamageSub(Player *pp, PlyrDamage *damage, s32 attatch, f32 *loc) {
     f32 pos[4];
     f32 vel[3];
     f32 pyrvel[3];
-    u8 pad[12];
     s32 index;
     s32 handle;
     PlyrSfx *sfx;
@@ -546,7 +546,7 @@ s32 PlyrSfxDoDamageSub(Player *pp, PlyrDamage *damage, s32 attatch, f32 *loc) {
                         vel[1] = pp->mat[9];
                         vel[2] = pp->mat[10];
                     } else {
-                        CalcPlayerSfxVel(pp, vel, speed);
+                        CalcPlayerSfxVel(pp, speed, vel);
                     }
                     if (damage->type == 2) {
                         if (0.0f != damage->angle) {
