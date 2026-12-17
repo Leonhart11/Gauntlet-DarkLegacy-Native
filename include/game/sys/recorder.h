@@ -16,17 +16,17 @@ extern s32 SupervisorModebak;
 extern f32 HorzOffsetbak;
 extern f32 VertOffsetbak;
 extern s32 posbak_idx;
-extern s32 sNumItemWobjsBak;
-extern s32 sNumItemsBak;
+extern s32 numwobjbak;
+extern s32 numitembak;
 extern s32 gSelMenuResetA;
 extern s32 gSelMenuResetB;
-extern s32 gRecordWorldLevel;
-extern s32 gRecordArg[2];
+extern s32 recorded_wave;
+extern s32 secret_leader[2];
 
-void LoadStage(void);
-void SaveStage(void);
 void LoadAllRecords(void);
-void SaveAllRecords(s32 excludedItem, s32 recordArg, f32* playerPos, u32 unused);
+void SaveAllRecords(void);
+void LoadStage(void);
+void SaveStage(s32 exitidx, s32 player, f32* pos, u32 unused);
 
 #ifdef __cplusplus
 }

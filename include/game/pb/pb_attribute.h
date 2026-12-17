@@ -9,7 +9,7 @@ extern "C" {
 
 /* Not declared: pb_global_attribute (its type is local to pb_attribute.c),
  * pb_global_blit, sPbBlitOne and sPbLightZFar; no other file uses them. */
-extern s32 pos_light_id;
+extern s32 seq;
 extern u32 pb_global_diag[2];
 
 s32 MBPosLightDelete(u32 sel);

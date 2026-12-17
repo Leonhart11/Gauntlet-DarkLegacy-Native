@@ -488,7 +488,7 @@ void init_player_select(s32 fromtower)
     paused = 0;
     skip_wave = 0;
     auto_exit_timer = 0;
-    gRecordWorldLevel = -1;
+    recorded_wave = -1;
     welcome_timer = 0;
     psel_abort_req = 0;
     psel_done = 0;
@@ -864,7 +864,7 @@ s32 sel_activate_loadsave(s32 player, s32 mode) {
             e->sel = 0;
             break;
         case 0x3E9:
-            if (gDemoMode != 0) {
+            if (DemoMode != 0) {
                 e->sel = -1;
             } else if (gLevelBeatenWorld == 8 && gLevelBeatenLevel == 3) {
                 e->sel = -1;
@@ -875,7 +875,7 @@ s32 sel_activate_loadsave(s32 player, s32 mode) {
             }
             break;
         case 0x3EA:
-            if (gDemoMode != 0) {
+            if (DemoMode != 0) {
                 e->sel = -1;
             } else if (vmu_directory_exists() >= 1) {
                 e->sel = 0;
@@ -1381,7 +1381,7 @@ void do_sel_menu(s32 pidx, s32 mode) {
     case 4: {
         y_4 = sel_msg_y;
 
-        if (gDemoMode != 0) {
+        if (DemoMode != 0) {
             TEXT(-(x + 0x40), y_4, "Are you sure");
             TEXT(-(x + 0x40), y_4 += line, "you want");
             TEXT(-(x + 0x40), y_4 += line, "to Quit?");
@@ -1466,7 +1466,7 @@ void init_player_change(s32 player, s32 character) {
 s32 LimitSeltype(Player *pp, s32 seltype, s32 dsel) {
     s32 done;
 
-    if (gDemoMode != 0) {
+    if (DemoMode != 0) {
         if (seltype < 4) {
             seltype = 7;
         } else if (seltype > 7) {

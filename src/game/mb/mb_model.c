@@ -382,7 +382,7 @@ s32 MBOX_AllocModelMem(s32 addr, s32 size, const char *name) {
     if (strcmp(name, "static") != 0) {
         end = addr + size;
         avail = BytesFree();
-        before = mlmMemUsed;
+        before = mem_count;
         if (idx >= 21) {
             FatalErrorC("MBOX_AllocModel: > max models", 0x800000);
         }
@@ -401,7 +401,7 @@ s32 MBOX_AllocModelMem(s32 addr, s32 size, const char *name) {
     g->model_p->info[idx].geo_size = addr;
     g->model_p->info[idx].tex_size = size;
     bulletproof_printf("==== ALLOC model[%d]=%-16s, MEM:%06dk -> ", idx, name ? name : "<NO DESC>", before >> 10);
-    bulletproof_printf("%06dK  [GEO=%dK TEX=%dK]\n", mlmMemUsed >> 10, addr >> 10, size >> 10);
+    bulletproof_printf("%06dK  [GEO=%dK TEX=%dK]\n", mem_count >> 10, addr >> 10, size >> 10);
     return idx;
 }
 

@@ -1162,7 +1162,7 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
             return;
         case 15:
             if (gCurWorldIdx == 13 &&
-                (gDemoMode != 0 ||
+                (DemoMode != 0 ||
                  AnyPlayerHasAllCrystals(1) != 0)) {
                 item->active = -1;
                 return;
@@ -3426,7 +3426,7 @@ void ProcessItems(void) {
                     o->active |= 1;
                     w = (u8)o->data.exit.wave;
                     skip_wave = w + 3;
-                    SaveAllRecords(i, k, gPlayers[k].pos, w);
+                    SaveStage(i, k, gPlayers[k].pos, w);
                     init_got_it();
                 }
             } else {
@@ -6278,7 +6278,7 @@ void HideExits(void) {
         }
         hi = obj->data.exit.wave >> 8;
         lo = obj->data.exit.wave & 0xFF;
-        if (gDemoMode != 0) {
+        if (DemoMode != 0) {
             doit = 1;
             switch (hi) {
             case 7:

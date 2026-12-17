@@ -936,7 +936,7 @@ static inline s32 LoadPdata(s32 i) {
     if (FileExists("pdata", tbuf) != 0) {
         if (plyr_data_type[i] == NULL) {
             plyr_data_type[i] = AllocFile("pdata", tbuf);
-            pdata_size[i] = mlmLastFileSize;
+            pdata_size[i] = last_allocfile_read_size;
         } else if (MLMReadFile("pdata", tbuf, pdata_size[i], plyr_data_type[i]) == 0) {
             FatalErrorf(psfx_str_toolarge, tbuf);
         }

@@ -8,7 +8,7 @@ extern "C" {
 #endif
 
 extern u8 pbMeasureLoad;
-extern u32 gWinDefault;
+extern u32 pb_global_utils;
 extern u32 sSeconds;
 
 int rand(void);
@@ -16,7 +16,7 @@ void srand(u32 seed);
 int stricmp(const char* a, const char* b);
 u32 pbRand(void);
 u32 pbGetTime(void);
-void pbSetTime(long t);
+void pbSetTime(long Time);
 u32 pbGetCPUTime(void);
 u32 pbPulseTime(void);
 

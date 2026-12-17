@@ -161,7 +161,7 @@ void MBSetObject(mbnode* obj, s32 objid) {
 int MBDrawObjectTest(mbnode* obj, void* cam, int allowDefer) {
     int cull;
     cull = !MBWorldSphereVisible3((f32*)((u8*)cam + 48), ((MBRomObj*)obj->data.romobj)->BndRad);
-    if (gWinDebug->enable != 0 && gWinDebug->no_view_cull != 0) {
+    if (pb_window_debug->enable != 0 && pb_window_debug->no_view_cull != 0) {
         cull = 0;
     }
     if (cull) {

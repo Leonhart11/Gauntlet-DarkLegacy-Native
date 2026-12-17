@@ -1,6 +1,9 @@
 /* pb_window.c -- window/camera/projection layer (Xbox pb_window.obj: 26
- * functions; GC has 15). Names are the Xbox ones except pbSetDefaultWindow,
- * which the Xbox object does not have. PBWINDOW: see game/pb/pb_window.h.
+ * functions; GC has 15). PBWINDOW: see game/pb/pb_window.h. The first two
+ * functions of this split, pbResetUtils and pbInitUtils, are Xbox PB_UTILS.OBJ
+ * functions (they set utils_p, and pbCloseGlobal/pbInitGlobal call them last,
+ * where the utils module comes in the module order); they stay in this unit's
+ * split.
  */
 
 #include "types.h"
@@ -97,19 +100,19 @@ PBWINDEBUG wdb = {
     1.0f, 1.0f, 0.0f, 0.0f,
 };
 f32 blacklight[8] = { 0 };   /* default dir-light node (vec at +0x10) */
-f32 gClip2NpcDefault[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
+f32 unit_vec4[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
 
 /* .sdata */
-PBWINDEBUG* gWinDebug = &wdb;
+PBWINDEBUG* pb_window_debug = &wdb;
 
 /* .sbss (reverse definition order) */
 f32 gVpScaleY;
 int cnt;
-int print_cam_angles;
+int pb_print_cam_ang;
 
 
-void pbCloseWindow(void);
-void pbSetDefaultWindow(void);
+void pbResetUtils(void);
+void pbInitUtils(void);
 void pbUpdateMatricies(void);
 static void debugScissor(u32* p);
 void pbProjCalc(void);
@@ -147,20 +150,20 @@ static void pbWindowDefaults(void)
 }
 
 /* 0x800C8294 */
-void pbCloseWindow(void)
+void pbResetUtils(void)
 {
     PBGLOBAL* g = pbg;
 
     if (g->utils_p != 0) {
         return;
     }
-    g->utils_p = &gWinDefault;
+    g->utils_p = &pb_global_utils;
 }
 
 /* 0x800C82B0 */
-void pbSetDefaultWindow(void)
+void pbInitUtils(void)
 {
-    pbg->utils_p = &gWinDefault;
+    pbg->utils_p = &pb_global_utils;
 }
 
 /* 0x800C82C0 */
@@ -192,7 +195,7 @@ void pbUpdateMatricies(void)
 static inline void shrinkRect(f32* l, f32* r, f32* t, f32* b)
 {
     PBGLOBAL* g = pbg;
-    PBWINDEBUG* d = gWinDebug;
+    PBWINDEBUG* d = pb_window_debug;
     f32 s2, s1;
     if (d->enable != 0) {
         s1 = (f32) (0.5 * (1.0 - (double) d->win_scrn_scale));
@@ -214,15 +217,15 @@ static void debugScissor(u32* p)
     int x0, x1, y0, y1;
     f32 fx0, fx1, fy0, fy1;
 
-    mode = gWinDebug->enable;
+    mode = pb_window_debug->enable;
     if (mode != 0) {
-        if (gWinDebug->scissor_fullscreen != 0) {
+        if (pb_window_debug->scissor_fullscreen != 0) {
             x0 = 0;
             y0 = 0;
             x1 = ((PBSCREEN*) g->frame_p)->w;
             y1 = ((PBSCREEN*) g->frame_p)->h;
         } else {
-            if (gWinDebug->win_scrn_scale) {
+            if (pb_window_debug->win_scrn_scale) {
                 shrinkRect(&fx0, &fx1, &fy0, &fy1);
                 x0 = (s32) fx0;
                 x1 = (s32) fx1;
@@ -273,7 +276,7 @@ static inline void debugShrink(f32* l, f32* r, f32* t,
                                    f32* b, f32* cw, f32* ch)
 {
     PBGLOBAL* g = pbg;
-    PBWINDEBUG* d = gWinDebug;
+    PBWINDEBUG* d = pb_window_debug;
     if (d->enable != 0) {
         f32 sc = (f32) (0.5 * (1.0 - (double) d->win_scrn_scale));
         if (0.0 != (double) d->win_scrn_scale) {
@@ -346,13 +349,13 @@ typedef struct PROJCALCINFO {
 static inline void calcZoom(void* pv)
 {
     PROJCALCINFO* p = (PROJCALCINFO*) pv;
-    if (gWinDebug->enable == 2) {
+    if (pb_window_debug->enable == 2) {
         f32 t1 = p->vp_sx;
         f32 t2 = p->vp_sy;
-        p->vp_sx = t1 * gWinDebug->x_scale;
-        p->vp_sy = p->vp_sy * gWinDebug->y_scale;
+        p->vp_sx = t1 * pb_window_debug->x_scale;
+        p->vp_sy = p->vp_sy * pb_window_debug->y_scale;
         {
-            PBWINDEBUG* d = gWinDebug;
+            PBWINDEBUG* d = pb_window_debug;
             f32 ex = d->x_scale - 1.0f;
             f32 ey = d->y_scale - 1.0f;
             ex -= 2.0f * d->x_offset;
@@ -369,7 +372,7 @@ static inline void calcZoom(void* pv)
 void pbProjCalc(void)
 {
   PBGLOBAL *g = pbg;
-  PBWINSTATIC *ws = (PBWINSTATIC *) gWindows;
+  PBWINSTATIC *ws = (PBWINSTATIC *) window_list;
   PROJCALCINFO p;
   u8 argpad[4];
   p.frm_width = (f32) ((PBSCREEN *) g->frame_p)->w;
@@ -389,7 +392,7 @@ void pbProjCalc(void)
   g->cwin_p->scissor[1].i = (s32) p.right_x;
   g->cwin_p->scissor[2].i = (s32) p.top_y;
   g->cwin_p->scissor[3].i = (s32) p.bottom_y;
-  if (gWinDebug->enable != 0)
+  if (pb_window_debug->enable != 0)
   {
     debugShrink(&p.left_x, &p.right_x, &p.top_y, &p.bottom_y, &p.clip_width, &p.clip_height);
   }
@@ -435,7 +438,7 @@ void pbProjCalc(void)
   p.vp_tx = p.center_x;
   p.vp_ty = p.center_y;
   p.vp_tz = 0.5f * (p.zmin + p.zmax);
-  if (gWinDebug->enable != 0)
+  if (pb_window_debug->enable != 0)
   {
     calcZoom(&p);
   }
@@ -532,10 +535,10 @@ static inline void getLights(PBGLOBAL* g, f32** lights)
 
 void pbWinSetup(void)
 {
-    /* The packets and matrices after gWindows are reached as base + offset
+    /* The packets and matrices after window_list are reached as base + offset
      * (PBWINSTATIC layout): naming pb_scrn_clip_mtx_ref etc. directly costs a
-     * lis/addi pair per object; the original uses the one gWindows base. */
-    u8* base = (u8*) gWindows;
+     * lis/addi pair per object; the original uses the one window_list base. */
+    u8* base = (u8*) window_list;
     PBGLOBAL* g = pbg;
     u32* pkt;
     PBSCREEN* o = (PBSCREEN*) g->cfrm_p;
@@ -543,7 +546,7 @@ void pbWinSetup(void)
     f32* lights[3];
 
     pbResetDORegs();
-    if (pb_spr_use_freelist != 0) {
+    if (pb_use_dma_scheduler_obj_safe != 0) {
         pkt = pbSPBufMalloc();
     } else {
         pkt = (u32*) (base + 0x520);
@@ -619,7 +622,7 @@ void pbWinSetup(void)
         pkt[0x1D0 / 4] = x0 | (x1 << 16);
         pkt[0x1D4 / 4] = y0 | (y1 << 16);
     }
-    if (gWinDebug->enable != 0) {
+    if (pb_window_debug->enable != 0) {
         debugScissor(pkt);
     }
     pbProjCalc();
@@ -679,7 +682,7 @@ static void setupMatrices(MTXPACKET2* p0, MTXPACKET* p1, MTXPACKET* p2)
     mat44Mult(w->world_clip, w->clipport, w->world_npc);
     __as__4vec4FRC4vec4(p0->clip2npc, g->cwin_p->clip2npc);
     __as__4vec4FRC4vec4(p1->clip2npc, g->cwin_p->clip2npc);
-    __as__4vec4FRC4vec4(p2->clip2npc, gClip2NpcDefault);
+    __as__4vec4FRC4vec4(p2->clip2npc, unit_vec4);
     __as__4vec4FRC4vec4(p0->npc2screen[0], g->cwin_p->npc2screen[0]);
     __as__4vec4FRC4vec4(p1->npc2screen[0], g->cwin_p->npc2screen[0]);
     __as__4vec4FRC4vec4(p2->npc2screen[0], g->cwin_p->npc2screen[0]);
@@ -762,7 +765,7 @@ void pbCameraUpdate(u32 *pkt)
     scale = 0.15915494307111402;
     one = g->cwin_p->cam_yaw;
     g->cwin_p->cam_yaw = (f32) ((double) one * scale);
-    if (print_cam_angles != 0) {
+    if (pb_print_cam_ang != 0) {
         cnt = cnt + 1;
         if (cnt > 0x14) {
             cnt = 0;
@@ -856,9 +859,9 @@ void MBSetCurrentWindow(void)
     PBGLOBAL* g = pbg;
 
     if (g->window_p == 0) {
-        g->window_p = &gDefaultWinList;
+        g->window_p = &pb_global_window;
     }
-    g->window_p->list = gWindows;
+    g->window_p->list = window_list;
     g->window_p->count = 1;
     g->window_p->current_vu0_code = 0;
     g->window_p->current_vu1_code = 0;
@@ -907,8 +910,8 @@ void pbInitWindow(void)
 {
     PBGLOBAL* g = pbg;
 
-    g->window_p = &gDefaultWinList;
-    g->window_p->list = gWindows;
+    g->window_p = &pb_global_window;
+    g->window_p->list = window_list;
     g->window_p->count = 1;
     g->window_p->current_vu0_code = 0;
     g->window_p->current_vu1_code = 0;
@@ -953,17 +956,17 @@ void pbInitWindow(void)
 }
 
 /* .bss. These are defined after all uses, so MWCC lays them out in reverse
- * definition order (gWindows first). The five packet objects after the window
+ * definition order (window_list first). The five packet objects after the window
  * (hdr0/hdr1/quad0/quad1/pkt of the PBWINSTATIC view) take the Xbox
  * pb_window.obj data names whose sizes they match one for one (Xbox address
  * gaps 0x10, 0x10, 0xA0, 0xA0, 0x1E0). scrn before gard follows the Xbox
  * address order and the contents: quad0 gets the window's world_clip, quad1
  * world_npc with the default clip2npc. They are reached only through the
- * gWindows-based view, so config.yml force_active keeps mwld from stripping
+ * window_list-based view, so config.yml force_active keeps mwld from stripping
  * them. */
 f32 gPerspProjMtx[4][4];
 f32 gCameraMtx[4][4];
-PBWINLIST gDefaultWinList;
+PBGLOBAL_WINDOW pb_global_window;
 f32 gLightDirMtx[4][4];
 f32 gLightColorMtx[4][4];
 u32 vinit_static[0x78];
@@ -971,4 +974,4 @@ u32 pb_gard_clip_mtx_pkt[40];
 u32 pb_scrn_clip_mtx_pkt[40];
 u32 pb_gard_clip_mtx_ref[4];
 u32 pb_scrn_clip_mtx_ref[4];
-PBWINDOW gWindows[1];
+PBWINDOW window_list[1];

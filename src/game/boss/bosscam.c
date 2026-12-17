@@ -294,7 +294,7 @@ void CamLimitPlayerDpos(u8 *camera, u8 *ps, f32 *dpos, s32 arg) {
 
     Camera *cam = (Camera *)camera;
 
-    if (newcam != 0) {
+    if (new_camera_switch != 0) {
         CalcFrustrumNormals((NcVec3 *)(((u8 *)cam) + 0xE0), (NcVec3 *)(((u8 *)cam) + 0xA4), (NcPlane *)(((u8 *)cam) + 64), *(f32 *)&cam->c_mode);
         NewCamLimitPlayerDpos((NcCamera *)camera, (struct NcPlayer *)ps, dpos, arg);
         return;
@@ -525,7 +525,7 @@ void BossCamBossCalc(void) {
     snap = 0;
     mtx = BossCritInst->initmat[0];
     BossCam[0xDC / 4] = BossCamData->maxdist;
-    if (newcam != 0) {
+    if (new_camera_switch != 0) {
         BossCam[0xDC / 4] *= BOSS_DIST_FACTOR;
     }
     for (i = 0; i < 3; i++) {
@@ -809,7 +809,7 @@ void BossCamPlayerCalc(void) {
     boss_target_added = 0;
     farDist = 1.5 * BossCamData->maxpdist;
     BossCam[0xDC / 4] = farDist;
-    if (newcam != 0) {
+    if (new_camera_switch != 0) {
         BossCam[0xDC / 4] *= BOSS_DIST_FACTOR;
     }
     GetPlayerAvgPos(pos, 0, 0, 2);
@@ -954,7 +954,7 @@ void BossCameraStart(void) {
             BossCamData->maxattn[2] = BossCamData->minattn[2];
         }
         BossCam[0xDC / 4] = 1.5 * BossCamData->maxpdist;
-        if (newcam != 0) {
+        if (new_camera_switch != 0) {
             BossCam[0xDC / 4] *= BOSS_DIST_FACTOR;
         }
     }

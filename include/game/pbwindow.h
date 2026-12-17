@@ -3,7 +3,7 @@
 
 /* pbwindow.h: the pb module-global block
  * (*pbg, Xbox struct PBGLOBAL), included by most mb and pb units.
- * The window types (PBWINDOW, PBWINLIST, PBWINSTATIC) and the
+ * The window types (PBWINDOW, PBGLOBAL_WINDOW, PBWINSTATIC) and the
  * pb_window.c globals are in game/pb/pb_window.h. */
 
 #include "types.h"
@@ -67,7 +67,7 @@ typedef struct PBGLOBAL {
     /* 0x0C */ void* error_p;
     /* 0x10 */ PBGLOBAL_FRAME* frame_p;
     /* 0x14 */ void* render_p;
-    /* 0x18 */ PBWINLIST* window_p; /* Xbox: PBGLOBAL_WINDOW *             */
+    /* 0x18 */ PBGLOBAL_WINDOW* window_p;
     /* 0x1C */ struct PBGLOBAL_ATTRIBUTE* attribute_p;
     /* 0x20 */ void* screen_p;
     /* 0x24 */ void* stats_p;
@@ -79,7 +79,7 @@ typedef struct PBGLOBAL {
     /* 0x3C */ void* geom_p;
     /* 0x40 */ PBGLOBAL_TEXTURE* texture_p;
     /* 0x44 */ void* utils_p;       /* Xbox: PBGLOBAL_UTILS * (one int, dummy);
-                                     * GC points it at gWinDefault (pbutils.c) */
+                                     * GC points it at pb_global_utils (pbutils.c) */
 } PBGLOBAL;
 
 

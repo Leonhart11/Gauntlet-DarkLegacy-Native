@@ -727,7 +727,7 @@ s32 next_world(void)
         forced = 1;
     }
     if (t2) {
-        world = gRecordWorldLevel;
+        world = recorded_wave;
         forced = 1;
     } else if (game_wave < 0) {
         selected = Options.startwave;
@@ -1109,7 +1109,7 @@ void game_main(void)
             if (all) {
                 next = TowerWave;
             } else if (cond) {
-                next = gRecordWorldLevel;
+                next = recorded_wave;
             } else if (quit_level) {
                 next = TowerWave;
             } else if (c == 0 || c == 12) {
@@ -1401,7 +1401,7 @@ void LoadTowerAndSelect(void)
         ShopLoadData();
         LoadItems();
         tower_model = LoadGauntWorldStart(TowerWave);
-        if (gDemoMode == 0) {
+        if (DemoMode == 0) {
             opt_force_player = 0;
         }
     } else {
@@ -1608,8 +1608,8 @@ void init_next_level(void)
         ExitState = 0;
         GetRightPath();
     } else {
-        LoadAllRecords();
-        gRecordWorldLevel = -1;
+        LoadStage();
+        recorded_wave = -1;
     }
 
     BGMusicStart();
@@ -1660,7 +1660,7 @@ void game_init_data(void)
     gSoftResetPending = 0;
     game_mode = MA_MOVIE;
     recording_now = 0;
-    gRecordWorldLevel = -1;
+    recorded_wave = -1;
     reset_sel_menu();
     player_windows_on = 0;
     reset_attract_mode();

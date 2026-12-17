@@ -55,12 +55,13 @@
 void* memset(void* p, int c, u32 n);
 void  GXBegin(s32 prim, s32 fmt, s32 count);
 
-/* Module .bss, in address order: an unidentified 0xE8-byte block (no code
- * reads it; MBPsysSetDebugNode uses its address as the base for
- * debug_node_list, at +0x108), psd (0x20 bytes; MBInitPsys clears the word at
+/* Module .bss, in address order: descr1 (PS2 mb_particle.c static, 0xE8 =
+ * PSYSDESCRIP, between `list` and psd in the PS2 .bss; no GC code reads it;
+ * MBPsysSetDebugNode uses its address as the base for debug_node_list, at
+ * +0x108), psd (0x20 bytes; MBInitPsys clears the word at
  * +0x14; symbols.txt sizes psd 0x1B0 because it includes debug_node_list), and
  * MBPsysSetDebugNode's 100-entry node stack (Xbox: its static `list`). */
-static u8 sPsysBss0[0xE8];
+static u8 descr1[0xE8];
 static u8 psd[0x20];
 static void *debug_node_list[100];
 
@@ -109,18 +110,18 @@ typedef struct PsysPresetBlock {
     PsysDescrip flame;
     u32 rest[32];
 } PsysPresetBlock;
-/* The module's .data as the original addresses it from preset_list: three consecutive
- * variables, for the functions that reach psi and psysPresetTable from that base. */
+/* The module's .data as the original addresses it from psyspreset_list: three consecutive
+ * variables, for the functions that reach psi and preset_list from that base. */
 typedef struct PsysDataView {
-    /* 0x000 */ PSYSPRESETDEF preset_list[8];
+    /* 0x000 */ PSYSPRESETDEF psyspreset_list[8];
     /* 0x040 */ PsysModuleGlobals psi;
-    /* 0x12C */ PsysPresetBlock presets; /* psysPresetTable; its rec[] are WorldPsys */
+    /* 0x12C */ PsysPresetBlock presets; /* preset_list (Xbox WORLDPSYS[9], 0xAF8) and the firework/flame `descr` statics */
 } PsysDataView;
 
 
 /* Definitions in the order that gives the original layout; the .sbss
  * variables land in reverse definition order. */
-PSYSPRESETDEF preset_list[8] = {
+PSYSPRESETDEF psyspreset_list[8] = {
     {0, "FIREWORK"}, {1, "CANNON"}, {2, "SPRAY"}, {3, "SMOKE"},
     {4, "FIREWORKG"}, {5, "CANNONG"}, {6, "SPRAYG"}, {7, "SMOKEG"},
 };
@@ -139,7 +140,7 @@ PsysModuleGlobals psi = {
      {255.0f, 0.0f, 255.0f, 255.0f}, {450.0f, 1.0f, 100000.0f, 225.0f}},
 };
 
-PsysPresetBlock psysPresetTable = {
+PsysPresetBlock preset_list = {
     {
         { 0x00000100,
           {
@@ -370,23 +371,25 @@ f32 psys_proj16pix_y;
 f32 psys_proj16pix_x;
 f32 psys_projpix_y; /* min quad height */
 f32 psys_projpix_x; /* min quad width */
-f32 psys_clip_bot; /* screen cull max y */
-f32 psys_clip_top; /* screen cull min y */
-f32 psys_clip_right; /* screen cull max x */
-f32 psys_clip_left; /* screen cull min x */
-s32 psys_proj_bot;
-s32 psys_proj_top;
-s32 psys_proj_right;
-s32 psys_proj_left;
+f32 psys_proj_bot; /* screen cull max y */
+f32 psys_proj_top; /* screen cull min y */
+f32 psys_proj_right; /* screen cull max x */
+f32 psys_proj_left; /* screen cull min x (Xbox: psys_proj_* float, psys_clip_* int) */
+s32 psys_clip_bot;
+s32 psys_clip_top;
+s32 psys_clip_right;
+s32 psys_clip_left;
 s8 debug_node_cnt_init;
 s32 debug_node_cnt;
-s8 new_world_psys_unused_init;
-s32 new_world_psys_unused;
+s8 presetting_init;
+s32 presetting;
 s8 slow_mode_init;
 s32 slow_mode;
-s8 start_frame_unused_init;
-s32 start_frame_unused;
-s32 MBdebugPsys;
+/* PS2 MBPsysStartFrame function statics last_ticks/slow_mode; psys_ prefix: the global
+ * last_ticks is Xbox CLOCK's. */
+s8 psys_last_ticks_init;
+s32 psys_last_ticks;
+s32 DiagMenuSaveThePsysNode;
 s32 MBdebugTask;
 s8 preset_list_done_init;
 s32 preset_list_done;
@@ -439,7 +442,7 @@ static inline void psysListAdd(PsysList* l, Psys* p) {
  * pass: spawn particles through pos_func/dir_func, place each live one with
  * ppos_func and draw it with DrawPsysSub. */
 s32 MBDrawPsys(mbnode* node, void* arg) {
-    PsysDataView* pi = (PsysDataView*)preset_list;
+    PsysDataView* pi = (PsysDataView*)psyspreset_list;
     Psys* p = node->data.psys;
     f32 rate = 1000.0f;
     u32 dt;
@@ -821,22 +824,22 @@ phaseD:
             PBGLOBAL* g = pbg;
             PBGLOBAL_BLIT* w = g->blit_p;
             PBGLOBAL_BLIT** gp = &pbg->blit_p;
-            psys_proj_left = w->screen_left - 256;
-            psys_proj_right = (*gp)->screen_left +
+            psys_clip_left = w->screen_left - 256;
+            psys_clip_right = (*gp)->screen_left +
                            (*gp)->screen_width + 256;
-            psys_proj_top = (*gp)->screen_top - 256;
-            psys_proj_bot = (*gp)->screen_top +
+            psys_clip_top = (*gp)->screen_top - 256;
+            psys_clip_bot = (*gp)->screen_top +
                            (*gp)->screen_height - 256;
             psys_proj16pix_x = 16.0f /
                            ((f32)((*gp)->screen_width) / 16.0f / 2.0f);
             psys_projpix_x = psys_proj16pix_x / 16.0f;
-            psys_clip_left = -1.0f - psys_proj16pix_x;
-            psys_clip_right = 1.0f + psys_proj16pix_x;
+            psys_proj_left = -1.0f - psys_proj16pix_x;
+            psys_proj_right = 1.0f + psys_proj16pix_x;
             psys_proj16pix_y = 16.0f /
                            ((f32)((*gp)->screen_height) / 16.0f / 2.0f);
             psys_projpix_y = psys_proj16pix_y / 16.0f;
-            psys_clip_top = -1.0f - psys_proj16pix_y;
-            psys_clip_bot = 1.0f + psys_proj16pix_y;
+            psys_proj_top = -1.0f - psys_proj16pix_y;
+            psys_proj_bot = 1.0f + psys_proj16pix_y;
         }
         p->p_nactive = 0;
         if (oldest != NULL) {
@@ -917,7 +920,7 @@ phaseD:
 /* Xbox WORLDPSYS (0x138): a particle-system record from the game data
  * (world.c hands one per world object to MBNewWorldPsys). setWorldParms
  * applies one to a live psys, walking `enables` (WORLDPSYS_EN_*);
- * psysPresetTable.rec[] holds nine of them. */
+ * preset_list.rec[] holds nine of them. */
 typedef struct WorldPsys { /* Id=3284 */
     /* 0x00 */ u32 version;
     /* 0x04 */ s16 preset;
@@ -1047,10 +1050,10 @@ void DrawPsysSub(f32 *pos, u32 color, s32 unused, s32 s, s32 t, f32 size) {
         }
         x0 = a[0] * mgr->cwin_p->projection[0][0] / a[2];
         y0 = a[1] * mgr->cwin_p->projection[1][1] / a[2];
-        if (x0 < psys_clip_left || x0 >= psys_clip_right) {
+        if (x0 < psys_proj_left || x0 >= psys_proj_right) {
             return;
         }
-        if (y0 < psys_clip_top || y0 >= psys_clip_bot) {
+        if (y0 < psys_proj_top || y0 >= psys_proj_bot) {
             return;
         }
         VecScaleAdd(p, cam, size, pos);
@@ -1059,10 +1062,10 @@ void DrawPsysSub(f32 *pos, u32 color, s32 unused, s32 s, s32 t, f32 size) {
         sceSamp0MultVec(b, gCameraMtx, q);
         x1 = b[0] * mgr->cwin_p->projection[0][0] / b[2];
         y1 = b[1] * mgr->cwin_p->projection[1][1] / b[2];
-        if (x1 < psys_clip_left || x1 >= psys_clip_right) {
+        if (x1 < psys_proj_left || x1 >= psys_proj_right) {
             return;
         }
-        if (y1 < psys_clip_top || y1 >= psys_clip_bot) {
+        if (y1 < psys_proj_top || y1 >= psys_proj_bot) {
             return;
         }
         {
@@ -1749,7 +1752,7 @@ static void setupNewPMode(Psys* p) {
     f32 el;
     f32 t;
     f32 pt;
-    s32*  pi = (s32*)preset_list;
+    s32*  pi = (s32*)psyspreset_list;
     u16 fl = p->flags;
     s32 posUse;
     s32 hasDir;
@@ -2318,9 +2321,9 @@ mbnode *MBNewWorldPsys(s32 mtx, void *parent, PsysDescrip *descrip, s32 unused, 
     Psys *data;
     mbnode *obj;
 
-    if (new_world_psys_unused_init == 0) {
-        new_world_psys_unused = 0;
-        new_world_psys_unused_init = 1;
+    if (presetting_init == 0) {
+        presetting = 0;
+        presetting_init = 1;
     }
     obj = createPsysNode(mtx, parent, name != 0 ? 1 : 0);
     if (obj == 0) {
@@ -2344,7 +2347,7 @@ mbnode *MBNewWorldPsys(s32 mtx, void *parent, PsysDescrip *descrip, s32 unused, 
 /* Texture lookup through the pb model table: a texture handle is
  * (model index << 16) | rom-texture index.  Xbox: PBGLOBAL.model_p (@0x30) ->
  * PBGLOBAL_MODEL { count; PBMODELINFO info[21]; } -> MODELHEADER.romtexs (@0x58). */
-/* psi's clamp ranges and the WORLDPSYS preset records, addressed from preset_list's base. */
+/* psi's clamp ranges and the WORLDPSYS preset records, addressed from psyspreset_list's base. */
 #define WPSYS_CLAMP(x, lo, hi) ((x) < (lo) ? (lo) : (x) > (hi) ? (hi) : (x))
 
 static inline void MBPsysSetPParmCopy(PsysDataView *defs, mbnode *obj, s32 type, f32 a, f32 b,
@@ -2370,7 +2373,7 @@ void setWorldParms(mbnode *obj_, Psys *emit_, PsysDescrip *param_, f32 *dir) {
     mbnode *obj = (mbnode *)obj_;
     Psys *emit = (Psys *)emit_;
     WorldPsys *param = (WorldPsys *)param_;
-    PsysDataView *defs = (PsysDataView *)preset_list;
+    PsysDataView *defs = (PsysDataView *)psyspreset_list;
     u32 flags;
     s32 i;
     WorldPsys *def;
@@ -2570,7 +2573,7 @@ static inline void normalize(f32 *out, f32 *in) {
     out[2] = z;
 }
 mbnode *MBPsysFlame(s32 mtx, s32 parent, f32 *dir, f32 f1, f32 f2, f32 f3) {
-    PsysDataView *g = (PsysDataView *)preset_list;
+    PsysDataView *g = (PsysDataView *)psyspreset_list;
 
     if (f3 <= 0.0f) {
         g->presets.flame.p_lifefade[0] = 0.3f;
@@ -2607,7 +2610,7 @@ mbnode *MBPsysFlame(s32 mtx, s32 parent, f32 *dir, f32 f1, f32 f2, f32 f3) {
 }
 
 mbnode *MBPsysFirework(s32 mtx, s32 parent, f32 f1, f32 f2, s32 maxParticles, s32 rgba0, s32 rgba1, s32 rgba3, f32 f3, f32 f4, f32 f5) {
-    PsysDataView *g = (PsysDataView *)preset_list;
+    PsysDataView *g = (PsysDataView *)psyspreset_list;
     mbnode *r;
 
     g->presets.firework.p_width[0] = f3;
@@ -2764,7 +2767,7 @@ static inline void psysSetTexName(mbnode *obj, char *name) {
 }
 
 mbnode *MBNewPsysDescrip(s32 mtx, u32 parent, s32 unused, void *params) {
-    PsysDataView *g = (PsysDataView *)preset_list;
+    PsysDataView *g = (PsysDataView *)psyspreset_list;
     PsysDescrip *p = params;
     Psys *psys;
     mbnode *obj;
@@ -3055,7 +3058,7 @@ void MBPsysScalePParm(mbnode *node, s32 parm, f32 scale) {
 
 void MBPsysSetPParm(mbnode *node, int parm, float a, float b, float c, float d) {
     Psys *p = node->data.psys;
-    PsysDataView *tb = (PsysDataView *)preset_list;
+    PsysDataView *tb = (PsysDataView *)psyspreset_list;
     float s, lo, hi, v;
     if (p->e_phase > 1) {
         Errorf("Setting PSYS attribute after draw begins");
@@ -3206,14 +3209,14 @@ static inline void flushPendingDebugPsys(PsysDataView *b, PsysModuleGlobals *s) 
 }
 
 void MBPsysStartFrame(void) {
-    PsysDataView *b = (PsysDataView *)preset_list;
+    PsysDataView *b = (PsysDataView *)psyspreset_list;
     PsysModuleGlobals *s = &b->psi;
     u32 t;
     u32 limit;
 
-    if (!start_frame_unused_init) {
-        start_frame_unused = 0;
-        start_frame_unused_init = 1;
+    if (!psys_last_ticks_init) {
+        psys_last_ticks = 0;
+        psys_last_ticks_init = 1;
     }
     if (!slow_mode_init) {
         slow_mode = 0;
@@ -3243,9 +3246,9 @@ void MBPsysStartFrame(void) {
     flushPendingDebugPsys(b, s);
     if (MBdebugTask != 0) {
         if (MBdebugTask == 1) {
-            MBdebugPsys = (s32)MBPsysFirework(0, MBPsysSetDebugNode(0, 0), dbg_fw_rate, dbg_fw_power, dbg_fw_count, dbg_fw_color0, dbg_fw_color1, dbg_fw_color2, dbg_fw_scale0, dbg_fw_scale1, dbg_fw_scale2);
+            DiagMenuSaveThePsysNode = (s32)MBPsysFirework(0, MBPsysSetDebugNode(0, 0), dbg_fw_rate, dbg_fw_power, dbg_fw_count, dbg_fw_color0, dbg_fw_color1, dbg_fw_color2, dbg_fw_scale0, dbg_fw_scale1, dbg_fw_scale2);
         } else if (MBdebugTask == 2) {
-            MBdebugPsys = (s32)MBPsysFlame(0, MBPsysSetDebugNode(0, 0), NULL, 10.0f, dbg_flame_f2, dbg_flame_f3);
+            DiagMenuSaveThePsysNode = (s32)MBPsysFlame(0, MBPsysSetDebugNode(0, 0), NULL, 10.0f, dbg_flame_f2, dbg_flame_f3);
         }
         MBdebugTask = 0;
     }
@@ -3482,7 +3485,7 @@ void initPresetList(void) {
     }
     if (preset_list_done == 0) {
         for (i = 8; i >= 0; i--) {
-            if ((e = (WorldPsys*)((u32)&psysPresetTable + i * sizeof(WorldPsys)))->version < 0x101) {
+            if ((e = (WorldPsys*)((u32)&preset_list + i * sizeof(WorldPsys)))->version < 0x101) {
                 e->checksum = 0;
                 continue;
             }
@@ -3564,7 +3567,7 @@ typedef struct {
 
 
 void MBInitPsys(void) {
-    PsysDataView *g = (PsysDataView *)preset_list;
+    PsysDataView *g = (PsysDataView *)psyspreset_list;
     u32 *psize = &g->psi.pool.free_bytes;
     PsysModuleGlobals *m = &g->psi;
     s32 size;

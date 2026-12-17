@@ -68,15 +68,15 @@ typedef struct PBWINDOW {
     /* 0x3A0 */ f32 screen2clip[2][4];
 } PBWINDOW; /* 0x3C0 */
 
-/* Window list held by PBGLOBAL::window_p (gDefaultWinList, 0x802C9B78). */
-typedef struct PBWINLIST { /* Xbox: PBGLOBAL_WINDOW */
+/* Window list held by PBGLOBAL::window_p (pb_global_window, 0x802C9B78). */
+typedef struct PBGLOBAL_WINDOW { /* Xbox name */
     /* 0x0 */ PBWINDOW* list;
     /* 0x4 */ s32 count;
     /* 0x8 */ s32 current_vu0_code;
     /* 0xC */ s32 current_vu1_code;
-} PBWINLIST; /* 0x10 */
+} PBGLOBAL_WINDOW; /* 0x10 */
 
-/* View of the .bss from gWindows (0x802C93F8) to the end of gPerspProjMtx
+/* View of the .bss from window_list (0x802C93F8) to the end of gPerspProjMtx
  * (0x802C9C08): the window, five packet objects (pb_scrn/pb_gard_clip_mtx_ref,
  * pb_scrn/pb_gard_clip_mtx_pkt, vinit_static), then the matrices that follow
  * in address order. The packets are PS2 DMA/VIF-tagged data that pbWinSetup
@@ -87,15 +87,15 @@ typedef struct PBWINSTATIC {
     /* 0x3D0 */ u32 hdr1[4];         /* 0x802C97C8 pb_gard_clip_mtx_ref: DMA ref tag -> quad1 */
     /* 0x3E0 */ u32 quad0[40];       /* 0x802C97D8 pb_scrn_clip_mtx_pkt: MTXPACKET (0xA0), setupMatrices p1 */
     /* 0x480 */ u32 quad1[40];       /* 0x802C9878 pb_gard_clip_mtx_pkt: MTXPACKET (0xA0), setupMatrices p2 */
-    /* 0x520 */ u32 pkt[0x78];       /* 0x802C9918 vinit_static: pbWinSetup's packet unless pb_spr_use_freelist */
+    /* 0x520 */ u32 pkt[0x78];       /* 0x802C9918 vinit_static: pbWinSetup's packet unless pb_use_dma_scheduler_obj_safe */
     /* 0x700 */ f32 lightInv[4][4];  /* 0x802C9AF8 gLightColorMtx */
     /* 0x740 */ f32 lightRows[4][4]; /* 0x802C9B38 gLightDirMtx */
-    /* 0x780 */ PBWINLIST list;      /* 0x802C9B78 gDefaultWinList */
+    /* 0x780 */ PBGLOBAL_WINDOW list;      /* 0x802C9B78 pb_global_window */
     /* 0x790 */ f32 camera[4][4];    /* 0x802C9B88 gCameraMtx */
     /* 0x7D0 */ f32 projD3D[4][4];   /* 0x802C9BC8 gPerspProjMtx (GXSetProjection) */
 } PBWINSTATIC;
 
-/* Window debug switches (wdb, reached through gWinDebug). */
+/* Window debug switches (wdb, reached through pb_window_debug). */
 typedef struct PBWINDEBUG {
     s32 enable;     /* 0x00 */
     s32 no_view_cull;    /* 0x04 */
@@ -110,21 +110,21 @@ typedef struct PBWINDEBUG {
 } PBWINDEBUG;
 
 extern f32 blacklight[8];
-extern f32 gClip2NpcDefault[4];
+extern f32 unit_vec4[4];
 extern PBWINDEBUG wdb;
-extern PBWINDEBUG* gWinDebug;
+extern PBWINDEBUG* pb_window_debug;
 extern f32 gVpScaleY;
 extern int cnt;
-extern int print_cam_angles;
+extern int pb_print_cam_ang;
 extern f32 gPerspProjMtx[4][4];
 extern f32 gCameraMtx[4][4];
-extern PBWINLIST gDefaultWinList;
+extern PBGLOBAL_WINDOW pb_global_window;
 extern f32 gLightDirMtx[4][4];
 extern f32 gLightColorMtx[4][4];
-extern PBWINDOW gWindows[1];
+extern PBWINDOW window_list[1];
 
-void pbCloseWindow(void);
-void pbSetDefaultWindow(void);
+void pbResetUtils(void);
+void pbInitUtils(void);
 void pbUpdateMatricies(void);
 void pbProjCalc(void);
 void pbWinSetup(void);

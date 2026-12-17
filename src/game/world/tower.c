@@ -634,7 +634,7 @@ void TowerNeedGargItemsMsg(s32 mask, s32 garg) {
 void TowerNeedCrystalsMsg(s32 mask, s32 crystal) {
     f32 *p = &tower_door_mtime[crystal];
     if (*p < Time) {
-        if (gDemoMode != 0) {
+        if (DemoMode != 0) {
             ControllerMessageBox(mask, FindScrollMessage(0, "DemoClosed"), 0, -1);
         } else {
             ControllerMessageBox(mask, FindScrollMessage(0, "NeedCrystals"), crystal, -1);
@@ -1074,7 +1074,7 @@ void EnterTower(void) {
         s32 k;
         for (k = 0; k < 3; k++) {
             for (j = 0; j < 4; j++) {
-                if (gDemoMode != 0) {
+                if (DemoMode != 0) {
                     break;
                 }
                 if (ItemStateOf(j, k) == 2) {
@@ -1098,7 +1098,7 @@ void EnterTower(void) {
             s32 lv = WorldOrder[k];
             if (t != 0) {
                 for (n = 0; n < 4; n++) {
-                    if (gDemoMode != 0 && (lv == 7 || lv == 10 || lv == 11)) {
+                    if (DemoMode != 0 && (lv == 7 || lv == 10 || lv == 11)) {
                         break;
                     }
                     if (ShardStateOf(n, k, t) == 2) {

@@ -165,7 +165,7 @@ void GXBegin(s32 prim, s32 fmt, s32 count);
 
 /* pb_objregs.cpp defines it as DrawVtx * (a type local to that file); here it
  * is scratch of 5 floats per vertex (u, v, x, y, z). */
-extern f32* sVertBufferPtr;
+extern f32* VertBufferLoc;
 /* Unit texcoords of each vertex: [0] triangle, [1] quad (Xbox name). */
 static const f32 stvals[2][4][2] = {
     { { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 0.5f, 1.0f }, { 0.0f, 0.0f } },
@@ -474,7 +474,7 @@ s32 DoPolyInstSub(PolyInstance* inst, s32 useScratch) {
     PSMTXIdentity(mtx);
     GXLoadPosMtxImm(mtx, 0);
 
-    scratch = sVertBufferPtr;
+    scratch = VertBufferLoc;
     if (useScratch == 0) {
         pbBlitSetTexture(inst->tex_idx);
         pbBlitSetDrawRegs(0, 0, 0);

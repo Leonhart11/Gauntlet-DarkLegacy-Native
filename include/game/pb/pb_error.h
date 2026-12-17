@@ -8,10 +8,10 @@ extern "C" {
 #endif
 
 extern const char sPbErrorLineTag[];
-/* pb_error_dbuff is a PS2 sceGsDBuff view local to pb_error.c. */
-extern s32 fb_clear_flush;
-extern s32 fb_clear_sync;
-extern u32 gErrorCode;
+/* dispenv is a PS2 sceGsDBuff view local to pb_error.c. */
+extern s32 LFtest1;
+extern s32 LFtest2;
+extern u32 bp_error_rgb;
 extern u32 pb_global_error;
 extern volatile s32 pb_error_die_mode;
 

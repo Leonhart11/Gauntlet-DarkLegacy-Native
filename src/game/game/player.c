@@ -1738,7 +1738,7 @@ s32 do_players(void) {
         } else {
             welcome_delay += vb_elapsed;
             if (welcome_delay >= 1) {
-                if (gDemoMode != 0) {
+                if (DemoMode != 0) {
                     if (gCurWorldIdx == 0xD) {
                         if (TowerCounter == 1 && !(opt_force_player & 1)) {
                             ControllerMessageBox(-1, FindScrollMessage(0, "DemoWelcome"), 0, -1);
@@ -2289,7 +2289,7 @@ void do_exit(Player *p, s32 exitLevel) {
         if (skip_wave >= 0x10000) {
             p->exit_dest = skip_wave - 0x10000;
         } else if (skip_wave >= 13) {
-            p->exit_dest = gRecordWorldLevel;
+            p->exit_dest = recorded_wave;
         } else if (skip_wave >= 12) {
             p->exit_dest = TowerWave;
         } else if (skip_wave >= 3) {
@@ -3245,7 +3245,7 @@ void clear_player(s32 player, s32 wipeSave) {
     for (i = 0; i < 9; i++) {
         p->potion_type[i] = i & 3;
     }
-    if (gDemoMode != 0) {
+    if (DemoMode != 0) {
         p->gold = 0x9C4;
     } else {
         p->gold = 0;
@@ -3471,7 +3471,7 @@ void load_player_geo(s32 i) {
 
     p = P(i);
     cp = P(i);
-    if (gDemoMode != 0 && gCurWorldIdx != 0xD) {
+    if (DemoMode != 0 && gCurWorldIdx != 0xD) {
         /* demo mode: use the level's plevel; opt_force_player |= 2 marks a change */
         if ((f32)p->level != gCurLevel->plevel) {
             opt_force_player |= 2;

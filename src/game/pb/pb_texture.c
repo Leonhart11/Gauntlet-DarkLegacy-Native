@@ -53,12 +53,15 @@ typedef struct PbSpecialTlut {
 /* ---- sdata ---- */
 s32 sCurrentWidth = 256;
 s32 sCurrentHeight = 256;
-s32 sTexPage = -1;
-s32 sPrevTexPage = -1;
-s32 lbl_80343F80 = -1;
-s32 lbl_80343F84 = -1;
-s32 lbl_80343F88 = -1;
-s32 lbl_80343F8C = -1;
+/* PS2 pb_texture.c globals, same order and initial values (pb_default_tex_idx,
+ * initialised 0, is in .sbss here); pbResetTextures and pbNextTexPage store
+ * them in the PS2 order. */
+s32 tex_load_page = -1;
+s32 tex_draw_page = -1;
+s32 tex_last_width = -1;
+s32 tex_last_height = -1;
+s32 pb_last_tex = -1;
+s32 pb_last_drawmode = -1;
 
 /* ---- rodata ---- */
 const u64 sTlutRegionMasks[2] = { 0x000000000000FFFFULL, 0x00007FFFFFFF0000ULL };
@@ -103,9 +106,9 @@ s32 loading_lightmaps;
 s32 sNum256EntryPalettes;
 s32 sNum16EntryPalettes;
 u8 sBlitTexChanged;
-u32 sTexPageCur[2];
-u32 sTexPageStart[2];
-s32 sDefaultTexIndex;
+u32 tex_page_addr[2];
+u32 tex_page_start[2];
+s32 pb_default_tex_idx;
 u16 *sSpecialTlut256;
 u16 *sSpecialTlut16;
 u64 sTlutRegionsLocked;
@@ -118,8 +121,8 @@ static u32 sTlutHandles[0x83];
 static PbTextureObject *sTlutOwners[21];
 static u16 sTlutKeys[21];
 static PbSpecialTlut sTlutSpecial[2];
-static PBGLOBAL_TEXTURE sDefaultCtx __attribute__((aligned(8)));
-static u8 sScratch[0x28];
+static PBGLOBAL_TEXTURE pb_global_texture __attribute__((aligned(8)));
+static u8 sTextureCacheEntries[0x28]; /* Xbox int[3][3] (0x24, cleared by pbRemoveAllTextures) */
 
 void pbInitTlutRegions(void) {
     s32 i;
@@ -350,12 +353,12 @@ void pbResetTextures(void) {
             memset(((MODELHEADER *)e->header)->texbits, 0, (((MODELHEADER *)e->header)->romtex_cnt + 7) & ~7);
         }
     }
-    sTexPage = -1;
-    sPrevTexPage = -1;
-    lbl_80343F88 = -1;
-    lbl_80343F8C = -1;
-    lbl_80343F80 = -1;
-    lbl_80343F84 = -1;
+    tex_load_page = -1;
+    tex_draw_page = -1;
+    pb_last_tex = -1;
+    pb_last_drawmode = -1;
+    tex_last_width = -1;
+    tex_last_height = -1;
 }
 
 void pbDeleteTexture(s32 texidx) {
@@ -509,7 +512,7 @@ s32 pbLoadTex(u32 id) {
         item = MBRomTexPtr(0);
     }
     if (loading_lightmaps == 0) {
-        ((MODELHEADER *)mgr->model_p->info[hi].header)->texbits[lo] |= 1 << sTexPage;
+        ((MODELHEADER *)mgr->model_p->info[hi].header)->texbits[lo] |= 1 << tex_load_page;
     }
     type = item->format >> 4;
     if (!(type & 8) && type <= 0) {
@@ -601,7 +604,7 @@ void pbRemoveAllTextures(s32 lock) {
 
     sNum16EntryPalettes = 0;
     sNum256EntryPalettes = 0;
-    memset(sScratch, 0, 0x24);
+    memset(sTextureCacheEntries, 0, 0x24);
     for (model_count = lock_model_count[lock]; p->model_p->count > model_count; model_count++) {
         pbDeleteModelTextures(model_count);
     }
@@ -619,14 +622,14 @@ void pbSetTexture(s32 tex, s32 texmap) {
 void pbResetTexture(void) {
     PBGLOBAL *p = pbg;
     if (p->texture_p == NULL) {
-        p->texture_p = &sDefaultCtx;
+        p->texture_p = &pb_global_texture;
     }
     p->texture_p->last_tex = -1;
 }
 
 void pbInitTexture(void) {
     PBGLOBAL *p = pbg;
-    p->texture_p = &sDefaultCtx;
+    p->texture_p = &pb_global_texture;
     p->texture_p->last_tex = -1;
     p->texture_p->mip_k = 0;
     p->texture_p->mip_l = 0;

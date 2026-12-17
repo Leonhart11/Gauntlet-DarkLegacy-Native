@@ -10,15 +10,15 @@ extern "C" {
 /* Not declared here: main() itself, and sBootClearColor (a GXColor only
  * main.c uses; main.c has its own GXColor typedef). */
 extern s32 sMovieIdx1;
-extern s32 gDemoMode;
+extern s32 DemoMode;
 extern u32 sMainFrames;
-extern s32 sDiagPending;
-extern s32 sSpecialCamInit;
-extern s32 sBootPhase;
+extern s32 view_mode;
+extern s32 newcam;
+extern s32 main_state;
 extern s32 sMainTimerTicks;
 extern s32 sDbgPrintY;
 extern s32 dbg_test_movies;
-extern s32 newcam;
+extern s32 new_camera_switch;
 extern s32 sMovieIdx2;
 extern char* movie_list1[];
 extern char* movie_list2[];

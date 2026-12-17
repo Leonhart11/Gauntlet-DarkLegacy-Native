@@ -1,7 +1,7 @@
 /* game/pb/pb_mem.c: Xbox PB_MEM.OBJ, .text 0x800C3680-0x800C3880 (4
  * functions, all Xbox names): the scratch push-buffer allocator. The 4 zero
  * bytes after spaddr_mem in .sdata (0x80343F34) and after
- * pb_spr_use_freelist in .sbss (0x8034502C) pad this unit's sections to the
+ * pb_use_dma_scheduler_obj_safe in .sbss (0x8034502C) pad this unit's sections to the
  * next unit's 8-byte-aligned start. */
 #include "common.h"
 #include "game/pb/pb_mem.h"
@@ -29,9 +29,9 @@ static s32 pb_spr_buf_sema_param[6] = {0, 8, 8, 0, 0, 0};
 /* .bss */
 u8 pb_global_mem[0x18];
 /* .sbss (reverse definition order) */
-s32 pb_spr_use_freelist; /* alloc mode: 0 = ping-pong, else free list (also read by pb_window.c) */
-s32 pb_spr_buf_toggle; /* ping-pong toggle */
-s32 pb_mem_initialized; /* module open flag */
+s32 pb_use_dma_scheduler_obj_safe; /* alloc mode: 0 = ping-pong, else free list (also read by pb_window.c); PS2 defines it in pb_objects.c, pbSPBufMalloc tests it */
+s32 sp_mem_idx; /* ping-pong index into spaddr_mem (PS2 pbSPNextBuf) */
+s32 pb_mem_tracking_enabled; /* set by pbInitMem/pbResetMem, cleared by PS2 pbCloseMem */
 
 
 void *pbSPBufMalloc(void) {
@@ -40,9 +40,9 @@ void *pbSPBufMalloc(void) {
     Blk800 *node;
     void *result;
 
-    if (pb_spr_use_freelist == 0) {
-        result = spaddr_mem[pb_spr_buf_toggle];
-        pb_spr_buf_toggle ^= 1;
+    if (pb_use_dma_scheduler_obj_safe == 0) {
+        result = spaddr_mem[sp_mem_idx];
+        sp_mem_idx ^= 1;
         return result;
     }
     p = pbg;
@@ -75,7 +75,7 @@ void pbResetMem(void) {
     if (p->mem_p == NULL) {
         p->mem_p = (PBGLOBAL_MEM *)pb_global_mem;
     }
-    pb_mem_initialized = 1;
+    pb_mem_tracking_enabled = 1;
 }
 
 void pbInitMem(void) {
@@ -83,5 +83,5 @@ void pbInitMem(void) {
 
     p->mem_p = (PBGLOBAL_MEM *)pb_global_mem;
     pbSPFreeAll();
-    pb_mem_initialized = 1;
+    pb_mem_tracking_enabled = 1;
 }

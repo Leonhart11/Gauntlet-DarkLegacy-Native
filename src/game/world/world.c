@@ -372,7 +372,7 @@ static inline void WorldSaveInitState(void) {
     WorldStaticsView* base = (WorldStaticsView*)WorldDir;
     WorldObj** wobjsp;
 
-    memBase = mlmMemUsed;
+    memBase = mem_count;
     WorldMBFlags = AllocMem(*(s32*)WorldHeader * 4);
     WorldInitPos = AllocMem(*(s32*)WorldHeader * 12);
     /* Through wobjsp: the code keeps &wobjs in a register and reloads the
@@ -385,7 +385,7 @@ static inline void WorldSaveInitState(void) {
         ((f32 (*)[3])WorldInitPos)[i][1] = (*wobjsp)[i].pos[1];
         ((f32 (*)[3])WorldInitPos)[i][2] = (*wobjsp)[i].pos[2];
     }
-    bulletproof_printf("---- ALLOC World Save State [%dK]\n", (mlmMemUsed - memBase) >> 10);
+    bulletproof_printf("---- ALLOC World Save State [%dK]\n", (mem_count - memBase) >> 10);
 }
 
 /* NewWorld: InitWorldInfo both loaded files, snapshot the worlds
@@ -610,7 +610,7 @@ s32 StartWorldLoad(char* name) {
         freeBefore = BytesFree();
         *(modelp = &load.base->info.model) = MBOX_AllocModel(name);
         worldobj_mem_size += freeBefore - BytesFree();
-        memBase = mlmMemUsed;
+        memBase = mem_count;
         bulletproof_printf("----- WORLD %s, MEM: %d -> ", name, memBase);
         size = FileSize(name, "worlds");
         WorldHeader = AllocMem(size);
@@ -630,8 +630,8 @@ s32 StartWorldLoad(char* name) {
     } else {
         load.base->info.atreelist = 0;
     }
-    bulletproof_printf("%d  [WORLD=%dK]\n", mlmMemUsed,
-                       (mlmMemUsed - memBase) >> 10);
+    bulletproof_printf("%d  [WORLD=%dK]\n", mem_count,
+                       (mem_count - memBase) >> 10);
     return *modelp;
 }
 
@@ -734,7 +734,7 @@ WorldObj* InitWorldInfo(WorldInfo* wi, void* data) {
     s32* blob = (s32*)data;
     u8* base = (u8*)data;
     f32* fblob = (f32*)data;
-    s32 memBase = mlmMemUsed;
+    s32 memBase = mem_count;
     WorldStaticsView* wg = (WorldStaticsView*)WorldDir;
     s32 i;
     s32 k;
@@ -1032,7 +1032,7 @@ WorldObj* InitWorldInfo(WorldInfo* wi, void* data) {
     }
 
     wi->inited = 1;
-    bulletproof_printf("---- ALLOC World Data [%dK]\n", (mlmMemUsed - memBase) >> 10);
+    bulletproof_printf("---- ALLOC World Data [%dK]\n", (mem_count - memBase) >> 10);
     return wi->wobjs;
 }
 

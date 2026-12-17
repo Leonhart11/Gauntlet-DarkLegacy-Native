@@ -143,7 +143,7 @@ void ClearErrorsSub(void)
 /* 0x800BC568 */
 void FatalErrorC(const char* text, s32 errorCode)
 {
-    gErrorCode = errorCode;
+    bp_error_rgb = errorCode;
     pbFatalErrorf(text, errorCode);
     pbErrorDie();
 }

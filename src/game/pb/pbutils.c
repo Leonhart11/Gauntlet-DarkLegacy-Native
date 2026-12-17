@@ -11,26 +11,30 @@ OSTime OSGetTime(void);
 long time(long* t);
 
 
-static u8 sNeedSeed = 1;
+/* Xbox PB_UTILS.OBJ names: FirstTime (u8, initialised; seeds on first use),
+ * sStartTime (pbSetTime stores sCPUTime - Time in it; Xbox pbSetTime is
+ * 0xF bytes, the same load/sub/store), StartTime (pbPulseTime's static,
+ * latched on the first measured frame), sCPUTime. */
+static u8 FirstTime = 1;
 
 u8 pbMeasureLoad = 0;
-static long sCPUBase;
+static long sStartTime;
 static long sTime;
 static long sCPUTime;
-static u32 sLoadBase;
+static u32 StartTime;
 static u32 sSeed;
 /* The PBGLOBAL_UTILS block PBGLOBAL.utils_p (+0x44) points to (pb_window.c);
  * the last word of this unit's .sbss, right before pb_window's. */
-u32 gWinDefault;
+u32 pb_global_utils;
 u32 sSeconds;
 
 int rand(void)
 {
     long t;
 
-    if (sNeedSeed) {
+    if (FirstTime) {
         sSeed = time(&t);
-        sNeedSeed = 0;
+        FirstTime = 0;
     }
     sSeed = sSeed * 0x343FD + 0x269EC3;
     return sSeed & 0x7fff;
@@ -40,9 +44,9 @@ void srand(u32 seed)
 {
     long t;
 
-    if (sNeedSeed) {
+    if (FirstTime) {
         time(&t);
-        sNeedSeed = 0;
+        FirstTime = 0;
     }
     sSeed = seed;
 }
@@ -73,9 +77,9 @@ u32 pbRand(void)
     long t;
     u8 unused2[4];
 
-    if (sNeedSeed) {
+    if (FirstTime) {
         sSeed = time(&t);
-        sNeedSeed = 0;
+        FirstTime = 0;
     }
     sSeed = sSeed * 0x343FD + 0x269EC3;
     return sSeed & 0x7fff;
@@ -86,14 +90,14 @@ u32 pbGetTime(void)
     return sTime;
 }
 
-void pbSetTime(long t)
+void pbSetTime(long Time)
 {
-    sCPUBase = sCPUTime - t;
+    sStartTime = sCPUTime - Time;
 }
 
 u32 pbGetCPUTime(void)
 {
-    return sCPUTime - sCPUBase;
+    return sCPUTime - sStartTime;
 }
 
 u32 pbPulseTime(void)
@@ -103,10 +107,10 @@ u32 pbPulseTime(void)
     sCPUTime = ((u64) (u32) sSeconds * 15720 + 500) / 1000;
     if (pbMeasureLoad) {
         u32 load;
-        if (sLoadBase == 0) {
-            sLoadBase = sSeconds;
+        if (StartTime == 0) {
+            StartTime = sSeconds;
         }
-        load = (sSeconds - sLoadBase) * 3;
+        load = (sSeconds - StartTime) * 3;
         pbLoad = load / 0x32;
         return load;
     }

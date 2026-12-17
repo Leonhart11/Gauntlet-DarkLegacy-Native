@@ -60,13 +60,13 @@ typedef struct MODELHEADER {
 PBGLOBAL_ATTRIBUTE pb_global_attribute;          /* default attribute_p block (0x650) */
 PBGLOBAL_BLIT pb_global_blit;         /* default blit_p block */
 
-s32 pos_light_id = 1;          /* light id generation: counts down, wraps 0 -> 0xFFF1 */
+s32 seq = 1;          /* Xbox/PS2: MBPosLightNew static `seq`; light id generation: counts down, wraps 0 -> 0xFFF1 */
 
 u32 pb_global_diag[2];           /* default diag_p block (PBGLOBAL+0x28) */
 /* pb_texture.c's u32[2] tables.  Unsized, so they are addressed absolutely;
  * declared [2] they move to r13 and main.dol changes. */
-extern u32 sTexPageStart[];     /* per-flip source values */
-extern u32 sTexPageCur[];     /* per-flip current values */
+extern u32 tex_page_start[];     /* per-flip source values */
+extern u32 tex_page_addr[];     /* per-flip current values */
 
 s32 MBPosLightDelete(u32 sel);
 void MBPosLightDeleteAll(void);
@@ -74,7 +74,7 @@ void pbResetLights(void);
 void pbNextTexPage(void);
 
 /* Take a light from plight_free (deleting the oldest active one if none is
- * free), give it id (pos_light_id << 16) + slot, push it on plight_list and
+ * free), give it id (seq << 16) + slot, push it on plight_list and
  * set its color, position, radius and attenuation.  Returns the id. */
 s32 MBPosLightNew(f32* a, f32* b, f32 c, f32 d)
 {
@@ -89,11 +89,11 @@ s32 MBPosLightNew(f32* a, f32* b, f32 c, f32 d)
     head = &g->attribute_p->plight_free;
     w = *head;
     *head = w->next;
-    pos_light_id = pos_light_id - 1;
-    if (pos_light_id == 0) {
-        pos_light_id = 0xFFF1;
+    seq = seq - 1;
+    if (seq == 0) {
+        seq = 0xFFF1;
     }
-    id = (pos_light_id << 16) + (w - g->attribute_p->plights);
+    id = (seq << 16) + (w - g->attribute_p->plights);
     w->id = id;
     w->next = g->attribute_p->plight_list;
     g->attribute_p->plight_list = w;
@@ -298,7 +298,7 @@ void pbResetDiag(void)
     g->diag_p = pb_global_diag;
 }
 
-/* Flip sTexPage between 0 and 1 and clear its bit in every loaded model's
+/* Flip tex_load_page between 0 and 1 and clear its bit in every loaded model's
  * texbits bytes (eight at a time, as u64). */
 void pbNextTexPage(void)
 {
@@ -306,14 +306,14 @@ void pbNextTexPage(void)
     s32 t;
     s32 i;
 
-    t = sTexPage + 1;
-    sPrevTexPage = sTexPage;
-    sTexPage = t;
+    t = tex_load_page + 1;
+    tex_draw_page = tex_load_page;
+    tex_load_page = t;
     if (t >= 2) {
-        sTexPage = 0;
+        tex_load_page = 0;
     }
-    if (sTexPage >= 0) {
-        u32 b = 1 << sTexPage;
+    if (tex_load_page >= 0) {
+        u32 b = 1 << tex_load_page;
         u32 m;
         u32 mm[2];
         u64 mk;
@@ -338,7 +338,7 @@ void pbNextTexPage(void)
             }
         }
     }
-    sTexPageCur[sTexPage] = sTexPageStart[sTexPage];
+    tex_page_addr[tex_load_page] = tex_page_start[tex_load_page];
 }
 
 /* End of a render page (pb_objects.c): reset the DO registers, flip the tex page. */

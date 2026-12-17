@@ -38,18 +38,18 @@ typedef struct fileinfo {
 } MLFILE; /* 0x12C */
 
 /* Allocator state. */
-extern u8* mlmMemBase;      /* base of the managed block */
-extern int mlmMemUsed;      /* low watermark; lo-alloc increments it */
-extern int mlmMemLimit;     /* high boundary; hi-alloc decrements it */
-extern int mlmMemReserved;  /* nonzero prohibits allocation */
-extern int mlmLastFileSize;
-extern int mlmCurFileSlot;
+extern u8* mem_pool;      /* base of the managed block */
+extern int mem_count;      /* low watermark; lo-alloc increments it */
+extern int MEM_BYTES;     /* high boundary; hi-alloc decrements it */
+extern int mem_reserved;  /* nonzero prohibits allocation */
+extern int last_allocfile_read_size;
+extern int curr_finfo;
 extern u32 pbLoad;          /* 60 Hz ticks, written by pbPulseTime */
 extern int mlmReadRes;
 extern int mlmCloseRes;
 extern int busy_loop;
-extern int mlmLockSaveTop;
-extern int mlmLockSave;     /* only copied to and from mlmLockSaveTop */
+extern int alloclock;
+extern int mlmLockSave;     /* only copied to and from alloclock */
 extern int alloctot;        /* bytes taken from the high pool */
 extern char mlmRootPath[8];
 

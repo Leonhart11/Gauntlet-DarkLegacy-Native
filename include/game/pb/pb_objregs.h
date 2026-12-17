@@ -9,15 +9,15 @@ extern "C" {
 
 /* Not declared here: the functions and data whose types (DrawVtx, DoRegs,
  * Material, GfxEnv, TexShiftCtx) are local to pb_objregs.cpp, among them
- * pbSetDORegs, pbDrawVerts, sDrawGeom and sVertBufferPtr. pb_objects.c
- * declares its own pbSetDORegs and mb_poly.c its own sVertBufferPtr; no other
+ * pbSetDORegs, sFlushSubVertBuffer, sDrawGeom and VertBufferLoc. pb_objects.c
+ * declares its own pbSetDORegs and mb_poly.c its own VertBufferLoc; no other
  * file uses the rest. */
 extern u8 rdb[0xF8];
 extern f32 sChromeS[4];
 extern f32 sChromeT[16];
 extern u32 sDrawTexIds[0x18];
 extern f32 texsh_def[4];
-extern s32 sCullModeTable[4];
+extern s32 CullModes[4];
 extern s32 pb_lm_tex_alpha_reg;
 extern f32 sIntensity;
 extern u8 sZWriteEnable;
@@ -35,16 +35,16 @@ extern u8 sDoChrome;
 extern s32 sNumPointLights;
 extern f32 sAmbientAdd;
 extern u32 sCtrl;
-extern f32 sObjRegM40;
-extern s32 sObjRegM44;
-extern f64 sObjRegR30;
+extern f32 sTest;
+extern s32 sPrim;
+extern f64 sAlpha;
 extern f32 sZMod;
 extern f32 sZMod1;
-extern s32 sLmapRegR00Lo;
-extern s32 sLmapRegR00Hi;
-extern f64 sLmapRegR08;
-extern f64 sObjRegR60;
-extern f64 sObjRegR50;
+extern s32 sLightMapTest;
+extern s32 sLightMapAlpha;
+extern f64 sLightMapTex0;
+extern f64 sObjTex0;
+extern f64 sObjTex1;
 extern u32 sRegsObjId;
 extern u32 sDrawObjId;
 extern u32 sRegsTex;
@@ -55,8 +55,8 @@ extern u16 LowChunk;
 extern u16 LowVert;
 extern s32 sPerspMode;
 extern s8 sPerspModeInit;
-extern f32 sVpHeightScale;
-extern s8 sVpHeightInit;
+extern f32 CurPercentage;
+extern s8 CurPercentageInit;
 extern s32 pb_global_render[2];
 extern s32 pb_global_screen[2];
 extern s32 pb_global_stats[2];

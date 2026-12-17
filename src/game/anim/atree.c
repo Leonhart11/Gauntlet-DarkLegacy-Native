@@ -129,7 +129,7 @@ animdata *GetAnimData(void) {
     }
     if (i >= AnimDataNum) {
         if (AnimDataNum >= AnimDataMax) {
-            gErrorCode = 0xFFFF00;
+            bp_error_rgb = 0xFFFF00;
             FatalErrorC("Too Many AnimDataNodes", 0x804060);
         }
         AnimDataNum++;
@@ -158,7 +158,7 @@ void AtreeNodeInit(anode *inst, anode *parent, char *name, s32 *bases, AtreeNode
         inst->obj = MBNewObject(res, 0, parent != NULL ? parent->obj : 0, 0);
     }
     if (inst->obj == NULL) {
-        gErrorCode = 0xFFFF00;
+        bp_error_rgb = 0xFFFF00;
         FatalErrorC("AtreeNodeInit: MBNewObject return 0 (too many nodes)", 0x804060);
     }
     MBTreeSetFlags(inst->obj, def->mbflags, 0);
@@ -331,7 +331,7 @@ anode *AtreeInitSub(atreeheader *definition, atree *tree, char *objectPrefix, s3
     objectIndex = definition->model;
 
     if (definition->numnodes > 0x200) {
-        gErrorCode = 0xFFFF00;
+        bp_error_rgb = 0xFFFF00;
         FatalErrorC("> MAX NODES IN ATREE", 0x804060);
     }
 
@@ -345,7 +345,7 @@ anode *AtreeInitSub(atreeheader *definition, atree *tree, char *objectPrefix, s3
     nodes = AtreeNewNode(definition->numnodes);
     if (nodes == NULL) {
         if (reportError != 0) {
-            gErrorCode = 0xFFFF00;
+            bp_error_rgb = 0xFFFF00;
             FatalErrorC("ERROR ADDING NEW ANODES", 0x804060);
         } else {
             return NULL;
@@ -533,7 +533,7 @@ s32 SetupAtreeList(atreelist *hdr, s32 model, s32 slot) {
         if (NumAtreeList < 24) {
             slot = NumAtreeList++;
         } else {
-            gErrorCode = 0xFFFF80;
+            bp_error_rgb = 0xFFFF80;
             FatalErrorC("Too many Atrees\n", 0x804060);
         }
     }

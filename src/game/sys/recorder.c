@@ -1,7 +1,7 @@
 /*
  * recorder.c (Xbox RECORDER.OBJ): saves camera, player and item state when a
- * player takes a level exit (items.c calls SaveAllRecords) and restores it in
- * gamemain.c (LoadAllRecords).
+ * player takes a level exit (items.c calls SaveStage) and restores it in
+ * gamemain.c (LoadStage).
  *
  * .text       0x8008BF88..0x8008C52C
  * .bss        0x80282940..0x80284878
@@ -27,11 +27,11 @@ static Camera cam_bak;
 static f32 SuperWposbak[3];
 static f32 posbak[7][3];
 static f32 lenbak[11];
-static u8 sPlayerByte17[152];
-static u8 sPlayerByte16[152];
-static s32 sItemType[1024];
-static s16 sItemActive[1520];
-static f32 sSavedPlayerPos[4];
+static u8 wobjptrg[152];
+static u8 wobjtrg[152];
+static s32 itemtype[1024];
+static s16 itemstatus[1520];
+static f32 secret_pos[4];
 
 
 
@@ -44,36 +44,36 @@ s32 SupervisorModebak = 0;
 f32 HorzOffsetbak = 0.0f;
 f32 VertOffsetbak = 0.0f;
 s32 posbak_idx = 0;
-s32 sNumItemWobjsBak = 0;
-s32 sNumItemsBak = 0;
+s32 numwobjbak = 0;
+s32 numitembak = 0;
 s32 gSelMenuResetA = 0;
 s32 gSelMenuResetB = 0;
-s32 gRecordWorldLevel = 0;
-s32 gRecordArg[2];
+s32 recorded_wave = 0;
+s32 secret_leader[2];
 
 
 
-void LoadStage(void);
-void SaveStage(void);
+void LoadAllRecords(void);
+void SaveAllRecords(void);
 
-void LoadAllRecords(void) {
+void LoadStage(void) {
     Item* item;
     s32 i;
 
-    LoadWorldData(gRecordWorldLevel);
-    LoadStage();
+    LoadWorldData(recorded_wave);
+    LoadAllRecords();
 
     item = Items;
     i = 0;
     while (i < NumItems) {
         if (item->info == 0 ||
-            item->info->type != sItemType[i]) {
+            item->info->type != itemtype[i]) {
             item->active = -1;
             if (item->objgrp.node != 0) {
                 MBTreeSetFlags(item->objgrp.node, 2, 0);
             }
         } else {
-            item->active = sItemActive[i];
+            item->active = itemstatus[i];
             if (item->active == -1 && item->objgrp.node != 0) {
                 MBTreeSetFlags(item->objgrp.node, 2, 0);
             }
@@ -97,25 +97,30 @@ void LoadAllRecords(void) {
              playerIndex < num_item_wobjs;
              playerIndex++) {
             item_wobjs[playerIndex]->triggerstate =
-                sPlayerByte16[playerIndex];
+                wobjtrg[playerIndex];
             item_wobjs[playerIndex]->ptriggerstate =
-                sPlayerByte17[playerIndex];
+                wobjptrg[playerIndex];
         }
     }
 }
 
-void SaveAllRecords(s32 excludedItem, s32 recordArg, f32* playerPos, u32 unused) {
+/* Xbox RECORDER.OBJ: SaveStage(int exitidx, int player, float *pos) saves the
+ * items and calls the static SaveAllRecords() (the camera state); LoadStage and
+ * LoadAllRecords pair the same way. PS2 recorder.c names for the backups:
+ * itemstatus, itemtype, wobjtrg, wobjptrg, numitembak, numwobjbak,
+ * recorded_wave, secret_leader, secret_pos. */
+void SaveStage(s32 exitidx, s32 player, f32* pos, u32 unused) {
     s32 count;
     Item* item;
-    WorldObj* player;
+    WorldObj* wobj;
     s32 i;
 
-    gRecordArg[0] = recordArg;
-    sSavedPlayerPos[0] = playerPos[0];
-    sSavedPlayerPos[1] = playerPos[1];
-    sSavedPlayerPos[2] = playerPos[2];
-    gRecordWorldLevel = game_wave;
-    SaveStage();
+    secret_leader[0] = player;
+    secret_pos[0] = pos[0];
+    secret_pos[1] = pos[1];
+    secret_pos[2] = pos[2];
+    recorded_wave = game_wave;
+    SaveAllRecords();
 
     count = NumItems;
     item = Items;
@@ -126,21 +131,21 @@ void SaveAllRecords(s32 excludedItem, s32 recordArg, f32* playerPos, u32 unused)
     }
 
     for (i = 0; i < count; i++, item++) {
-        if (i == excludedItem || item->info == 0) {
-            sItemActive[i] = -1;
+        if (i == exitidx || item->info == 0) {
+            itemstatus[i] = -1;
         } else if (item->info->type == 2 && item->action > 0) {
-            sItemActive[i] = -1;
+            itemstatus[i] = -1;
         } else {
-            sItemActive[i] = item->active;
-            sItemType[i] = item->info->type;
+            itemstatus[i] = item->active;
+            itemtype[i] = item->info->type;
         }
     }
 
     for (; i < 1024; i++) {
-        sItemActive[i] = -1;
-        sItemType[i] = 1;
+        itemstatus[i] = -1;
+        itemtype[i] = 1;
     }
-    sNumItemsBak = count;
+    numitembak = count;
 
     count = num_item_wobjs;
     if (count < 0) {
@@ -154,15 +159,15 @@ void SaveAllRecords(s32 excludedItem, s32 recordArg, f32* playerPos, u32 unused)
         for (playerIndex = 0;
              playerIndex < count;
              playerIndex++) {
-            player = item_wobjs[playerIndex];
-            sPlayerByte16[playerIndex] = player->triggerstate;
-            sPlayerByte17[playerIndex] = player->ptriggerstate;
+            wobj = item_wobjs[playerIndex];
+            wobjtrg[playerIndex] = wobj->triggerstate;
+            wobjptrg[playerIndex] = wobj->ptriggerstate;
         }
     }
-    sNumItemWobjsBak = count;
+    numwobjbak = count;
 }
 
-void LoadStage(void) {
+void LoadAllRecords(void) {
     u8 unused[16];
     s32 i;
     s32 first = 1;
@@ -170,10 +175,10 @@ void LoadStage(void) {
     for (i = 0; i < 4; i++) {
         if (gPlayers[i].state == 1) {
             if (first != 0) {
-                gPlayers[i].pos[0] = sSavedPlayerPos[0];
+                gPlayers[i].pos[0] = secret_pos[0];
                 first = 0;
-                gPlayers[i].pos[1] = sSavedPlayerPos[1];
-                gPlayers[i].pos[2] = sSavedPlayerPos[2];
+                gPlayers[i].pos[1] = secret_pos[1];
+                gPlayers[i].pos[2] = secret_pos[2];
             } else {
                 get_player_pos(i, 2);
             }
@@ -207,7 +212,7 @@ void LoadStage(void) {
     VertOffset = VertOffsetbak;
 }
 
-void SaveStage(void) {
+void SaveAllRecords(void) {
     s32 i;
 
     CopyCam(gCameras, &cam_bak);

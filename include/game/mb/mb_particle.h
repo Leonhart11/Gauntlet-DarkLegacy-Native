@@ -232,21 +232,21 @@ typedef struct PsysMemPool { /* 0x24 - PSYSMEMPOOL (Id=3547) */
 
 typedef struct PSYSPRESETDEF { s32 id; char* name; } PSYSPRESETDEF;
 
-/* Not declared here: psi and psysPresetTable (their types are local to
+/* Not declared here: psi and preset_list (their types are local to
  * mb_particle.c), the getNewPos and getNewDir generators other than the two
  * Single2 stubs (used only in mb_particle.c; getNewPosFrame and
  * getNewPosSingle1 take a matrix view local to it), and createPsysNode, which
  * mb_particle.c calls with three and with four arguments. */
 
-extern s32 psys_proj_left;
-extern s32 psys_proj_right;
-extern s32 psys_proj_top;
-extern s32 psys_proj_bot;
+extern s32 psys_clip_left;
+extern s32 psys_clip_right;
+extern s32 psys_clip_top;
+extern s32 psys_clip_bot;
 extern f32 psys_proj16pix_x;
 extern f32 psys_proj16pix_y;
 extern s32 preset_list_done;
 extern s8 preset_list_done_init;
-extern PSYSPRESETDEF preset_list[8];
+extern PSYSPRESETDEF psyspreset_list[8];
 extern f32 dbg_fw_rate;
 extern f32 dbg_fw_power;
 extern s32 dbg_fw_count;
@@ -260,19 +260,19 @@ extern f32 dbg_flame_f2;
 extern f32 dbg_flame_f3;
 extern f32 psys_projpix_y;
 extern f32 psys_projpix_x;
-extern f32 psys_clip_bot;
-extern f32 psys_clip_top;
-extern f32 psys_clip_right;
-extern f32 psys_clip_left;
+extern f32 psys_proj_bot;
+extern f32 psys_proj_top;
+extern f32 psys_proj_right;
+extern f32 psys_proj_left;
 extern s8 debug_node_cnt_init;
 extern s32 debug_node_cnt;
-extern s8 new_world_psys_unused_init;
-extern s32 new_world_psys_unused;
+extern s8 presetting_init;
+extern s32 presetting;
 extern s8 slow_mode_init;
 extern s32 slow_mode;
-extern s8 start_frame_unused_init;
-extern s32 start_frame_unused;
-extern s32 MBdebugPsys;
+extern s8 psys_last_ticks_init;
+extern s32 psys_last_ticks;
+extern s32 DiagMenuSaveThePsysNode;
 extern s32 MBdebugTask;
 extern s32 debug_node_pushed;
 extern s32 MBdebugFlag;

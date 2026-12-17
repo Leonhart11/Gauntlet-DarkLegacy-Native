@@ -303,14 +303,14 @@ ObjRegsUv ordb = {
     256.0f, 256.0f, { 0x0, 0x0 }, 0.0f, 0.0f, 1.0f, 0x0
 };
 f32 texsh_def[4] = { 1.0f, 0.0f, 1.0f, 0.0f };
-s32 sCullModeTable[4] = { 0, 2, 1, 0 };
+s32 CullModes[4] = { 0, 2, 1, 0 };
 
 s32 pb_lm_tex_alpha_reg = 0x44;
 DoRegs *spaddr_doregs = (DoRegs *)rdb;
 TexShiftCtx *texsh = (TexShiftCtx *)&ordb.words[0x2A];
 f32 sIntensity = 1.0f;
 u8 sZWriteEnable = 1;
-DrawVtx *sVertBufferPtr = sVertBuffer;
+DrawVtx *VertBufferLoc = sVertBuffer;
 u8 clampval[4] = { 0, 1, 4, 5 };
 u16 LowId = 1000;
 u16 HighId = 1000;
@@ -327,16 +327,16 @@ PBPOSLIGHTVU *sPointLights;
 s32 sNumPointLights;
 f32 sAmbientAdd;
 u32 sCtrl;
-f32 sObjRegM40;
-s32 sObjRegM44;
-f64 sObjRegR30;
+f32 sTest;
+s32 sPrim;
+f64 sAlpha;
 f32 sZMod;
 f32 sZMod1;
-s32 sLmapRegR00Lo;
-s32 sLmapRegR00Hi;
-f64 sLmapRegR08;
-f64 sObjRegR60;
-f64 sObjRegR50;
+s32 sLightMapTest;
+s32 sLightMapAlpha;
+f64 sLightMapTex0;
+f64 sObjTex0;
+f64 sObjTex1;
 u32 sRegsObjId;
 u32 sDrawObjId;
 u32 sRegsTex;
@@ -347,8 +347,8 @@ u16 LowChunk;
 u16 LowVert;
 s32 sPerspMode;
 s8 sPerspModeInit;
-f32 sVpHeightScale;
-s8 sVpHeightInit;
+f32 CurPercentage;
+s8 CurPercentageInit;
 s32 pb_global_render[2];
 s32 pb_global_screen[2];
 s32 pb_global_stats[2];
@@ -360,7 +360,7 @@ f32 atan2(f32, f32);
 f32 atan(f32);
 
 
-void pbDrawVerts(s32, DrawVtx *);
+void sFlushSubVertBuffer(s32, DrawVtx *);
 void sSetGFXEnv(GfxEnv *);
 void SetViewportHeight(f32);
 void SetPerspectiveMode(s32);
@@ -377,15 +377,16 @@ void setTexShift(DoRegs *obj, f32 *a, f32 *b, s32 c);
 void setTexInfo(DoRegs *ctx, u32 id);
 void setLmapInfo(DoRegs *ctx, s32 model, s32 tex);
 
-/* pbDrawVerts (0x800C3F58) */
-void pbDrawVerts(s32 n, DrawVtx *v) {
+/* sFlushSubVertBuffer (0x800C3F58): Xbox static void(int, struct sVertInfo *),
+ * the callee of sFlushVertBuffer (inlined below), which splits the buffer. */
+void sFlushSubVertBuffer(s32 n, DrawVtx *v) {
     s32 i;
     s32 tex;
     if (n >= 3) {
         tex = v->tex + 1;
         if (tex != sCullMode) {
             sCullMode = tex;
-            GXSetCullMode(sCullModeTable[tex]);
+            GXSetCullMode(CullModes[tex]);
         }
         GXBegin(0x98, 0, n);
         for (i = 0; i < n; i++) {
@@ -429,12 +430,12 @@ void SetViewportHeight(f32 x) {
     f32 *p2;
     f32 *p3;
 
-    if (sVpHeightInit == 0) {
-        sVpHeightInit = 1;
-        sVpHeightScale = 1.0f;
+    if (CurPercentageInit == 0) {
+        CurPercentageInit = 1;
+        CurPercentage = 1.0f;
     }
-    if (x != sVpHeightScale) {
-        sVpHeightScale = x;
+    if (x != CurPercentage) {
+        CurPercentage = x;
         p0 = &gScreenData[0];
         p1 = &gScreenData[1];
         p2 = &gScreenData[2];
@@ -464,7 +465,7 @@ void SetPerspectiveMode(s32 mode) {
 void SetCullMode(s32 mode) {
     if (mode != sCullMode) {
         sCullMode = mode;
-        GXSetCullMode(sCullModeTable[mode]);
+        GXSetCullMode(CullModes[mode]);
     }
 }
 
@@ -559,11 +560,11 @@ static inline void sFlushVertBuffer(ObjRegsWork *w, s32 count) {
 
     for (k = start; k < count; k++) {
         if (((DrawVtx *)((u8 *)w->verts + k * 0x24))->restart && k - start > 1) {
-            pbDrawVerts(k - start, (DrawVtx *)((u8 *)w->verts + start * 0x24));
+            sFlushSubVertBuffer(k - start, (DrawVtx *)((u8 *)w->verts + start * 0x24));
             start = k - 1;
         }
     }
-    pbDrawVerts(count - start, (DrawVtx *)((u8 *)w->verts + start * 0x24));
+    sFlushSubVertBuffer(count - start, (DrawVtx *)((u8 *)w->verts + start * 0x24));
 }
 
 static inline u32 Swap32(u32 v) {
@@ -645,31 +646,31 @@ void sDrawGeom(u32 *dl, void *mtx, DoRegs *p, u32 mode) {
     f32 diff[4];
     f32 lit[4];
 
-    sObjRegR60 = p->tex0.d;
+    sObjTex0 = p->tex0.d;
     w->state.m00 = w->defState.m00;
-    sObjRegR50 = p->tex1.d;
+    sObjTex1 = p->tex1.d;
     blend = (p->ctrl & 0x80) != 0;
     w->defState.blendOn = 1;
     w->defState.colorUpd = 1;
     w->defState.alphaUpd = 0;
     if (mode & 4) {
         sZMod = p->zmod;
-        sObjRegM40 = p->test;
+        sTest = p->test;
         sAmbientAdd = p->ambient_add;
         sIntensity = p->intensity;
         uvw->offU = p->tx_shift_adds;
         uvw->offV = p->tx_shift_addt;
-        sObjRegM44 = p->prim;
-        sObjRegR30 = p->alpha.d;
+        sPrim = p->prim;
+        sAlpha = p->alpha.d;
         __as__4vec4FRC4vec4(w->unk118, p->node_color);
         uvw->scaleU = p->tx_shift_muls;
         uvw->scaleV = p->tx_shift_mult;
         w->state = w->defState;
     }
     if (mode & 8) {
-        sLmapRegR00Lo = p->lm_test_alpha.w[0];
-        sLmapRegR00Hi = p->lm_test_alpha.w[1];
-        sLmapRegR08 = p->lm_tex0.d;
+        sLightMapTest = p->lm_test_alpha.w[0];
+        sLightMapAlpha = p->lm_test_alpha.w[1];
+        sLightMapTex0 = p->lm_tex0.d;
         w->state2 = w->defState2;
     }
     if (mtx != NULL) {
@@ -1506,7 +1507,7 @@ void setTexInfo(DoRegs *ctx, u32 id) {
 
     if (ent->flags & 0x100) {
         PBModelHeader *def = (PBModelHeader *)model->info[0].header;
-        s32 idx = sDefaultTexIndex;
+        s32 idx = pb_default_tex_idx;
         ent = &def->romtexs[idx];
         v = def->texbits[idx];
     } else {

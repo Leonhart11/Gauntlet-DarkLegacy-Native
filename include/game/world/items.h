@@ -247,7 +247,7 @@ typedef struct sounddata {
 } sounddata; /* 0x14 */
 
 /* `raw` is not a PDB member: SetItem's DATA_* macros (items.c) and
- * LoadAllRecords (recorder.c) still write through it. */
+ * LoadStage (recorder.c) still write through it. */
 typedef union itemdata {
     powerupdata   powerup;
     containerdata container;

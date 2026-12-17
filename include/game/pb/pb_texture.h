@@ -9,12 +9,12 @@ extern "C" {
 
 extern s32 sCurrentWidth;
 extern s32 sCurrentHeight;
-extern s32 sTexPage;
-extern s32 sPrevTexPage;
-extern s32 lbl_80343F80;
-extern s32 lbl_80343F84;
-extern s32 lbl_80343F88;
-extern s32 lbl_80343F8C;
+extern s32 tex_load_page;
+extern s32 tex_draw_page;
+extern s32 tex_last_width;
+extern s32 tex_last_height;
+extern s32 pb_last_tex;
+extern s32 pb_last_drawmode;
 extern const u64 sTlutRegionMasks[2];
 extern const s32 sTlutRegionFirst[2];
 extern const s32 sTlutRegionEnd[2];
@@ -27,10 +27,10 @@ extern s32 loading_lightmaps;
 extern s32 sNum256EntryPalettes;
 extern s32 sNum16EntryPalettes;
 extern u8 sBlitTexChanged;
-/* sTexPageCur[2] and sTexPageStart[2] are not declared here: pb_attribute.c
+/* tex_page_addr[2] and tex_page_start[2] are not declared here: pb_attribute.c
  * declares them unsized and so addresses them as non-small data, and a
  * sized declaration in its scope moves them to r13. */
-extern s32 sDefaultTexIndex;
+extern s32 pb_default_tex_idx;
 extern u16 * sSpecialTlut256;
 extern u16 * sSpecialTlut16;
 extern u64 sTlutRegionsLocked;

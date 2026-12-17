@@ -89,7 +89,7 @@ void pbSetupPBGPtrs(void)
 }
 
 /* Not running (status != PB_GLOBAL_RUNNING): pbInitGlobal. Otherwise the module
- * resets and pbCloseWindow, twice (the second pass has no pbResetDiag and calls
+ * resets and pbResetUtils, twice (the second pass has no pbResetDiag and calls
  * pbResetMem second). */
 void pbCloseGlobal(void)
 {
@@ -112,7 +112,7 @@ void pbCloseGlobal(void)
         pbResetBlit();
         pbResetGeom();
         pbResetTexture();
-        pbCloseWindow();
+        pbResetUtils();
         pbResetError();
         pbResetMem();
         pbResetFrame();
@@ -126,7 +126,7 @@ void pbCloseGlobal(void)
         pbResetBlit();
         pbResetGeom();
         pbResetTexture();
-        pbCloseWindow();
+        pbResetUtils();
         pb_global_ok = 1;
     }
 }
@@ -156,7 +156,7 @@ void pbInitGlobal(void)
     pbInitBlit();
     pbInitGeom();
     pbInitTexture();
-    pbSetDefaultWindow();
+    pbInitUtils();
     g->status = 0x3FFFF;
     if (g->status != 0x3FFFF) {
         Errorf("ERROR: pbInitGlobal did not init all modules: %08x\n", g->status);

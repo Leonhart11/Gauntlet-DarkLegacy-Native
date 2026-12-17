@@ -16,15 +16,15 @@ typedef struct {
     u8 bgcolor_g;
     u8 bgcolor_b;
     u8 pad23[5];
-} PbErrorDBuff;
+} PbErrorDispEnv;
 
 void fb_all_clear(void);
 void pbFatalErrorf(const char *str, s32 errorCode);
 const char sPbErrorLineTag[] = "PB_ERROR.C:__LINE__";
-PbErrorDBuff pb_error_dbuff;
-s32 fb_clear_flush = 1;
-s32 fb_clear_sync = 1;
-u32 gErrorCode = 0xFF;
+PbErrorDispEnv dispenv;
+s32 LFtest1 = 1;
+s32 LFtest2 = 1;
+u32 bp_error_rgb = 0xFF;
 static inline void DrawChar(u32 *data, s32 off, char c) {
     s32 row;
     s32 col;
@@ -44,7 +44,7 @@ static inline void DrawChar(u32 *data, s32 off, char c) {
     }
 }
 void pbFatalErrorf(const char *str, s32 errorCode) {
-    PbErrorDBuff *p = &pb_error_dbuff;
+    PbErrorDispEnv *p = &dispenv;
     u8 buf[0x50];
     u32 data[0x802];
     s32 i;
@@ -57,9 +57,9 @@ void pbFatalErrorf(const char *str, s32 errorCode) {
     sceGsResetGraph(0, 0, 2, 1);
     fb_all_clear();
     sceGsSetDefDBuff(p, 0, pb_screen_width, pb_fb_height / 2, 0, 0);
-    p->bgcolor_r = (gErrorCode >> 17) & 0x7F;
-    p->bgcolor_g = (gErrorCode >> 9) & 0x7F;
-    p->bgcolor_b = (gErrorCode >> 1) & 0x7F;
+    p->bgcolor_r = (bp_error_rgb >> 17) & 0x7F;
+    p->bgcolor_g = (bp_error_rgb >> 9) & 0x7F;
+    p->bgcolor_b = (bp_error_rgb >> 1) & 0x7F;
     p->unk10_hi = 0;
     FlushCache(0);
     sceGsSwapDBuff(p);
@@ -116,11 +116,11 @@ void fb_all_clear(void) {
     FlushCache(0);
     for (i = 0; i < 0x1000; i++) {
         sceGsSetDefLoadImage(buf, i * 16, 4, 0, 0, 0, 0x20, 0x20);
-        if (fb_clear_flush != 0) {
+        if (LFtest1 != 0) {
             FlushCache(0);
         }
         sceGsExecLoadImage(buf, data);
-        if (fb_clear_sync != 0) {
+        if (LFtest2 != 0) {
             pbGsSyncPath(0, 0, sPbErrorLineTag);
         }
     }

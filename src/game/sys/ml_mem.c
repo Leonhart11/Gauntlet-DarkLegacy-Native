@@ -10,8 +10,8 @@
  *
  * Two layers in one TU:
  *   1. A bump/stack allocator carved out of one big OS heap block:
- *      - low allocations grow  mlmMemUsed  upward   (AllocMem/AllocMem32/AllocFile)
- *      - high allocations grow mlmMemLimit downward (AllocHiMem)
+ *      - low allocations grow  mem_count  upward   (AllocMem/AllocMem32/AllocFile)
+ *      - high allocations grow MEM_BYTES downward (AllocHiMem)
  *      - a lock stack lets callers pin/unwind the low watermark (LockMem/...)
  *   2. An async file reader with WAD-directory + zlib(uncompress) support,
  *      serviced a chunk at a time by serve_io()/do_threaded_io().
@@ -37,13 +37,16 @@ extern int uncompress(void* dest, int* destLen, void* src, int srcLen);
 
 /* ================= allocator state (.sbss) ================= */
 /* Emitted in reverse definition order: alloctot at 0x80344F18 up to
- * mlmMemBase at 0x80344F48, then 4 bytes of padding to 0x80344F50. */
-u8* mlmMemBase;    /* base of the managed block */
-int mlmMemUsed;    /* low watermark; lo-alloc increments it */
-int mlmMemLimit;   /* high boundary; hi-alloc decrements it */
-int mlmMemReserved; /* nonzero prohibits allocation */
-int mlmLastFileSize;
-int mlmCurFileSlot;
+ * mem_pool at 0x80344F48, then 4 bytes of padding to 0x80344F50. Names are
+ * the PS2 ml_mem.c globals, by use in the PS2 BytesFree (MEM_BYTES -
+ * mem_count), GetMemBase (mem_reserved, mem_pool), LockMem (mem_lock_count),
+ * AllocFile (last_allocfile_read_size) and serve_io (curr_finfo). */
+u8* mem_pool;    /* base of the managed block */
+int mem_count;    /* low watermark; lo-alloc increments it */
+int MEM_BYTES;   /* high boundary; hi-alloc decrements it */
+int mem_reserved; /* nonzero prohibits allocation */
+int last_allocfile_read_size;
+int curr_finfo;
 /* 60 Hz tick count, written by pbPulseTime (pbutils.c), reset by
  * InitMemHandler */
 u32 pbLoad;
@@ -54,8 +57,10 @@ int mlmCloseRes;
 /* Xbox ML_MEM.OBJ busy_loop: do_threaded_io's wait counter, in the same
  * place among the Xbox data (alloctot, alloclock, busy_err, busy_loop, io_res). */
 int busy_loop;
-int mlmLockSaveTop;
-int mlmLockSave;   /* only copied to and from mlmLockSaveTop */
+int alloclock;
+int mlmLockSave;   /* only copied to and from alloclock; on PS2 LockMem copies
+                    * alloctot to alloclock and FreeUnlockedMem copies it back,
+                    * here this word stands in for alloctot */
 int alloctot;      /* bytes taken from the high pool */
 extern int __OSCurrHeap;
 
@@ -66,7 +71,7 @@ extern int __OSCurrHeap;
  * fileinfo each, then the 8 lock watermarks. */
 static MLFILE finfo_list[1];
 static MLFILE temp_finfo;
-static int mlmLockStack[8];
+static int mem_lock_count[8];
 
 /* empty root path; without the section attribute it goes to .sdata */
 __declspec(section ".data") char mlmRootPath[8] = "";
@@ -87,12 +92,12 @@ void serve_io(void)
     i = 0;
     served = 0;
     while (i++ < 1 && served == 0) {
-        MLFILE* f = &finfo_list[mlmCurFileSlot];
+        MLFILE* f = &finfo_list[curr_finfo];
         if (f->done != FINFO_FREE && f->done != FINFO_READY) {
             served = do_threaded_io(f);
         }
-        if (++mlmCurFileSlot >= 1) {
-            mlmCurFileSlot = 0;
+        if (++curr_finfo >= 1) {
+            curr_finfo = 0;
         }
     }
 }
@@ -175,7 +180,7 @@ u8 MBSetupWad(void* table, char* base)
     *wad = (int)base;
     MB_SWAP32_AT(wad[2], *(u32*)*wad, work.pair[5]);
     MB_SWAP32_AT(wad[1], *(u32*)(*wad + 4), work.pair[4]);
-    if ((u32)wad[2] >= (u32)mlmMemBase) {
+    if ((u32)wad[2] >= (u32)mem_pool) {
         return 0;
     }
     wad[2] += (int)base;
@@ -202,7 +207,7 @@ MLFILE* StartFileRead(const char* wad, const char* name, int mode, int sizeHint,
     int fd;
 
     if (alloctot != 0) {
-        gErrorCode = 0xff;
+        bp_error_rgb = 0xff;
         FatalErrorf("Temporary high memory in use by somebody else when "
                     "StartFileRead called.  Check if another file is being "
                     "read!");
@@ -214,7 +219,7 @@ MLFILE* StartFileRead(const char* wad, const char* name, int mode, int sizeHint,
         }
     }
     if (slot == 1) {
-        gErrorCode = 0xff;
+        bp_error_rgb = 0xff;
         FatalErrorf("Too many open files: %d", slot);
         return NULL;
     }
@@ -235,7 +240,7 @@ MLFILE* StartFileRead(const char* wad, const char* name, int mode, int sizeHint,
     strcat(full, path);
     fd = sceOpen(full, 1);
     if (fd < 0) {
-        gErrorCode = 0xff;
+        bp_error_rgb = 0xff;
         FatalErrorf("Can't open: %s.\n", full);
         return NULL;
     }
@@ -254,7 +259,7 @@ MLFILE* StartFileRead(const char* wad, const char* name, int mode, int sizeHint,
     sceClose(fd);
     fd = sceOpen(full, 0x8001);
     if (fd < 0) {
-        gErrorCode = 0xff;
+        bp_error_rgb = 0xff;
         FatalErrorf("Can't open: %s.\n", full);
         return NULL;
     }
@@ -283,7 +288,7 @@ int do_threaded_io(MLFILE* f)
                 destLen[0] = f->decomp_size;
                 if (uncompress(f->destbuf, destLen, f->comp_buff,
                                f->file_len) != 0) {
-                    gErrorCode = 0x80;
+                    bp_error_rgb = 0x80;
                     FatalErrorf("Error decompressing file. Can not contine.");
                 }
             }
@@ -291,12 +296,12 @@ int do_threaded_io(MLFILE* f)
             while ((mlmReadRes = sceSifLoadElfPart(f->fd, 1, (s32*)&waitStatus),
                     waitStatus != 0)) {
                 if (++busy_loop > 1500000000) {
-                    gErrorCode = 0xa0;
+                    bp_error_rgb = 0xa0;
                     FatalErrorf("Timeout serving file %s (1)", f->filename);
                 }
             }
             mlmCloseRes = sceClose(f->fd);
-            mlmMemLimit += alloctot;
+            MEM_BYTES += alloctot;
             alloctot = 0;
             f->done = FINFO_READY;
         } else {
@@ -326,32 +331,32 @@ static inline void InitMemHandlerClearLocks(void)
     int i;
 
     for (i = 0; i < 8; i++) {
-        mlmLockStack[i] = 0;
+        mem_lock_count[i] = 0;
     }
 }
 
 void InitMemHandler(void)
 {
-    mlmMemLimit = 0x1c00000;
-    mlmMemLimit += 0x8000;
-    mlmMemLimit += 0x80000;
-    if (gDemoMode != 0) {
-        mlmMemLimit -= 0x100000;
+    MEM_BYTES = 0x1c00000;
+    MEM_BYTES += 0x8000;
+    MEM_BYTES += 0x80000;
+    if (DemoMode != 0) {
+        MEM_BYTES -= 0x100000;
     }
-    mlmMemLimit = OSCheckHeap(DemoHeap);
-    mlmMemLimit -= 0x1000;
-    mlmMemBase = OSAllocFromHeap(__OSCurrHeap, mlmMemLimit);
-    if (mlmMemBase == NULL) {
-        while (mlmMemBase == NULL) {
-            mlmMemLimit -= 0x4000;
-            mlmMemBase = OSAllocFromHeap(__OSCurrHeap, mlmMemLimit);
+    MEM_BYTES = OSCheckHeap(DemoHeap);
+    MEM_BYTES -= 0x1000;
+    mem_pool = OSAllocFromHeap(__OSCurrHeap, MEM_BYTES);
+    if (mem_pool == NULL) {
+        while (mem_pool == NULL) {
+            MEM_BYTES -= 0x4000;
+            mem_pool = OSAllocFromHeap(__OSCurrHeap, MEM_BYTES);
         }
     }
-    memset(mlmMemBase, 0, mlmMemLimit);
-    bulletproof_printf("Available Memory = %d\n", mlmMemLimit);
-    mlmMemUsed = 0;
-    mlmMemBase = (u8*)(((u32)mlmMemBase + 0x3f) & 0xffffffc0);
-    mlmMemLimit = (mlmMemLimit & 0xffffffc0) - 0x40;
+    memset(mem_pool, 0, MEM_BYTES);
+    bulletproof_printf("Available Memory = %d\n", MEM_BYTES);
+    mem_count = 0;
+    mem_pool = (u8*)(((u32)mem_pool + 0x3f) & 0xffffffc0);
+    MEM_BYTES = (MEM_BYTES & 0xffffffc0) - 0x40;
     InitMemHandlerClearLocks();
     finfo_list[0].done = FINFO_FREE;
     pbLoad = 0;
@@ -380,52 +385,52 @@ void LockMem(int slot)
     if (slot >= 8) {
         FatalErrorC("Too Many Mem locks", 0x800000);
     }
-    mlmLockStack[slot] = mlmMemUsed;
-    mlmLockSaveTop = mlmLockSave;
+    mem_lock_count[slot] = mem_count;
+    alloclock = mlmLockSave;
 }
 
 void FreeUnlockedMem(int slot)
 {
     int i;
 
-    mlmMemUsed = mlmLockStack[slot];
+    mem_count = mem_lock_count[slot];
     for (i = slot + 1; i < 8; i++) {
-        mlmLockStack[i] = 0;
+        mem_lock_count[i] = 0;
     }
-    mlmLockSave = mlmLockSaveTop;
+    mlmLockSave = alloclock;
 }
 
 int BytesFree(void)
 {
-    return mlmMemLimit - mlmMemUsed;
+    return MEM_BYTES - mem_count;
 }
 
 void* GetMemBase(void)
 {
-    if (mlmMemReserved != 0) {
-        gErrorCode = 0xe0e000;
+    if (mem_reserved != 0) {
+        bp_error_rgb = 0xe0e000;
         FatalErrorf("GetMemBase() called while mem reserved");
     }
-    return mlmMemBase + (mlmMemUsed / 4) * 4;
+    return mem_pool + (mem_count / 4) * 4;
 }
 
 void* AllocMem(int size)
 {
     void* result;
 
-    if (mlmMemReserved != 0) {
-        gErrorCode = 0xa0a000;
+    if (mem_reserved != 0) {
+        bp_error_rgb = 0xa0a000;
         FatalErrorf("AllocMem() called while mem reserved");
     }
     if (size & 0xf) {
         size += 0x10 - (size & 0xf);
     }
-    result = mlmMemBase + (mlmMemUsed / 4) * 4;
-    mlmMemUsed += size;
-    if (mlmMemUsed > mlmMemLimit) {
-        gErrorCode = 0xc0c000;
+    result = mem_pool + (mem_count / 4) * 4;
+    mem_count += size;
+    if (mem_count > MEM_BYTES) {
+        bp_error_rgb = 0xc0c000;
         FatalErrorf("AllocMem failed: %d bytes, exceeds free by %d bytes",
-                    size, mlmMemUsed - mlmMemLimit);
+                    size, mem_count - MEM_BYTES);
     }
     return result;
 }
@@ -436,10 +441,10 @@ void* AllocMem32(int size)
     int pad;
     void* result;
 
-    aligned = (mlmMemUsed + 0x1f) & 0xffffffe0;
-    pad = aligned - mlmMemUsed;
+    aligned = (mem_count + 0x1f) & 0xffffffe0;
+    pad = aligned - mem_count;
     size += pad;
-    if (mlmMemLimit - mlmMemUsed < size) {
+    if (MEM_BYTES - mem_count < size) {
         return NULL;
     }
     result = AllocMem(size);
@@ -454,34 +459,34 @@ void* AllocHiMem(u32 size)
     u32 tmp;
     u32 result;
 
-    if (mlmMemReserved != 0) {
-        gErrorCode = 0x808000;
+    if (mem_reserved != 0) {
+        bp_error_rgb = 0x808000;
         FatalErrorf("AllocMem() called while mem reserved");
     }
     if (size & 0xf) {
         size += 0x10 - (size & 0xf);
     }
-    if ((int)(mlmMemUsed + size) > mlmMemLimit) {
-        gErrorCode = 0x909000;
+    if ((int)(mem_count + size) > MEM_BYTES) {
+        bp_error_rgb = 0x909000;
         FatalErrorf("AllocHiMem failed: %d bytes, exceeds free by %d bytes",
-                    size, (mlmMemUsed + size) - mlmMemLimit);
+                    size, (mem_count + size) - MEM_BYTES);
     }
-    tmp = ((u32)mlmMemBase + mlmMemLimit) - size;
+    tmp = ((u32)mem_pool + MEM_BYTES) - size;
     result = tmp & 0xffffff80;
     size += tmp - result;
-    mlmMemLimit -= size;
+    MEM_BYTES -= size;
     alloctot += size;
     return (void*)result;
 }
 
 u8* GetHiMemCacheTop(void)
 {
-    return mlmMemBase + mlmMemLimit;
+    return mem_pool + MEM_BYTES;
 }
 
 void ResetAllocTot(void)
 {
-    mlmMemLimit += alloctot;
+    MEM_BYTES += alloctot;
     alloctot = 0;
 }
 
@@ -565,7 +570,7 @@ static inline int MLMReadFileInline(const char* wad, const char* name, int maxLe
 
     read = xReadFileSection(wad, name, maxLen, dest);
     if (maxLen > 0 && read > maxLen) {
-        gErrorCode = 0x80;
+        bp_error_rgb = 0x80;
         FatalErrorf("File read overflowed: %s size:%d max:%d",
                     temp_finfo.filename, read, maxLen);
     }
@@ -583,14 +588,14 @@ void* AllocFile(const char* wad, const char* name)
     avail = BytesFree();
     read = MLMReadFileInline(wad, name, avail, dest);
     if (read < 0) {
-        gErrorCode = 0xff;
+        bp_error_rgb = 0xff;
         FatalErrorf("AllocFile: Read failed.");
     }
-    used0 = mlmMemUsed;
+    used0 = mem_count;
     AllocMem(read);
     bulletproof_printf("==== ALLOC FILE=%s/%s, MEM:%06dk -> %06dk [%dk]\n",
-                       wad, name, used0 >> 10, mlmMemUsed >> 10, read >> 10);
-    mlmLastFileSize = read;
+                       wad, name, used0 >> 10, mem_count >> 10, read >> 10);
+    last_allocfile_read_size = read;
     return dest;
 }
 
@@ -649,7 +654,7 @@ int xReadFileSection(const char* wad, const char* name, int maxLen, void* dest)
 void InitFileSystem(void)
 {
     mlmLockSave = 0;
-    mlmLockSaveTop = 0;
+    alloclock = 0;
 }
 
 void get_path(char* out, const char* wad, const char* name)

@@ -85,7 +85,7 @@ typedef struct GXColor {
 
 /* .sdata */
 s32 dbg_test_movies = 1;
-s32 newcam = 1;
+s32 new_camera_switch = 1;
 s32 sMovieIdx2 = -1;
 GXColor sBootClearColor = {0, 0, 0, 0};
 
@@ -223,8 +223,8 @@ void main(void) {
     sysSetResetCallback(main_report_cb);
     sysSetMsgCallback((void (*)(const char *))main_print_cb);
     pbPulseTime();
-    gErrorCode = 0xFF;
-    sBootPhase = 0;
+    bp_error_rgb = 0xFF;
+    main_state = 0;
     game_init_once((s32*)"Gauntlet");
     LoadModel("sony", NULL, 0, -1);
     MBOX_NewBlit("sony_screen00", 0, 0);
@@ -239,8 +239,8 @@ void main(void) {
     game_init_data();
     OptionsSetup();
     FontInit();
-    heap = (s32 *)mlmMemBase;
-    bulletproof_printf("INITIALIZATION DONE. MEM=%d START=%08d END=%08d\n", BytesFree(), heap, heap + mlmMemLimit / 4);
+    heap = (s32 *)mem_pool;
+    bulletproof_printf("INITIALIZATION DONE. MEM=%d START=%08d END=%08d\n", BytesFree(), heap, heap + MEM_BYTES / 4);
     ControlsUpdate();
     if (all_levels & 0x02000000) {
         dbg_test_movies = 1;
@@ -250,7 +250,7 @@ void main(void) {
     if (dbg_test_movies != 0) {
         test_movies();
     }
-    if (sDiagPending != 0) {
+    if (view_mode != 0) {
         AtreeAlloc(0x400, 0x400);
         LoadModel("test", &data, 1, -1);
         InitMenu(2);
@@ -261,32 +261,32 @@ void main(void) {
         init_attract_mode(-1);
     }
     bulletproof_printf("Inital load done. MEM=%d\n", BytesFree());
-    gErrorCode = 0xFF0000;
+    bp_error_rgb = 0xFF0000;
     pbMeasureLoad = 1;
 
     for (;;) {
         pbPulseTime();
         srand(pbGetTime() >> 3);
         paused = 0;
-        sBootPhase = 2;
+        main_state = 2;
         ClockOncePerFrame();
         LoadVU1GameLogic();
-        sBootPhase = 3;
+        main_state = 3;
         PlayerControls();
-        if (gDemoMode == 0) {
+        if (DemoMode == 0) {
             CheckFingerLoModes();
         }
-        sBootPhase = 0xB;
+        main_state = 0xB;
         ScreenSaver();
-        sBootPhase = 4;
+        main_state = 4;
         if (DoOptions() != 0) {
             paused = 1;
         }
-        sBootPhase = 5;
+        main_state = 5;
         AudioQueUpdate();
         AudioPoll(1);
-        if (sDiagPending != 0) {
-            sBootPhase = 6;
+        if (view_mode != 0) {
+            main_state = 6;
             if (MainMenu() != 0) {
                 attract_wave = -1;
                 MBOX_ResetUnlockedModels(0);
@@ -296,17 +296,17 @@ void main(void) {
                 ResetModels();
                 LockModels(1);
                 init_attract_mode(0x8004);
-                sDiagPending = 0;
+                view_mode = 0;
             }
             DebugCamUpdate();
         } else {
-            sBootPhase = 7;
+            main_state = 7;
             DoLighting(0);
-            sBootPhase = 8;
+            main_state = 8;
             if (sysTestFlags(0x20) == 0) {
                 game_main();
             }
-            sBootPhase = 9;
+            main_state = 9;
             if (TriggerCamUpdate() == 0) {
                 if (game_mode == 0x8009 || game_mode == 0x400B || game_mode == 0x4012) {
                     MBCameraUpdate(zerovector, unitmat);
@@ -315,23 +315,23 @@ void main(void) {
                         do_camera();
                     }
                 } else if (newcam_mode == 1) {
-                    if (sSpecialCamInit == 0) {
+                    if (newcam == 0) {
                         DebugCamExtract();
-                        sSpecialCamInit = 1;
+                        newcam = 1;
                     }
                     DebugCamUpdate();
                 } else if (game_mode & 0x8000) {
                     newcam_mode = 0;
-                    sSpecialCamInit = 0;
+                    newcam = 0;
                     do_camera();
                 } else {
-                    sSpecialCamInit = 0;
+                    newcam = 0;
                     if (BossCritInst != NULL) {
                         newcam_mode = 0;
                         if (BossCameraUpdate() == 0) {
                             do_camera();
                         }
-                    } else if (newcam == 0) {
+                    } else if (new_camera_switch == 0) {
                         newcam_mode = 0;
                         boss_target_added = 0;
                         do_camera();
@@ -402,7 +402,7 @@ void game_init_once(s32 *bootArg) {
     init_psx2(*bootArg);
     AdsAllocBuffer();
     pbLoadPalettes();
-    sprintf(buf, "Free memory %d K,  %d MB ", mlmMemLimit / 1024, mlmMemLimit / 1048576);
+    sprintf(buf, "Free memory %d K,  %d MB ", MEM_BYTES / 1024, MEM_BYTES / 1048576);
     bulletproof_printf(buf);
     InitErrors(2, -1);
     text_init();
@@ -422,16 +422,20 @@ void game_init_once(s32 *bootArg) {
 }
 
 /* this file's .sbss (0x803449A0..0x803449D0), defined after the code and in
- * reverse address order (MWCC allocates .sbss in reverse order of definition) */
+ * reverse address order (MWCC allocates .sbss in reverse order of definition).
+ * PS2 main.c names by use in the PS2 main(): DemoMode (tested before
+ * CheckFingerLoModes), view_mode (before MainMenu, cleared after it),
+ * main_state (the phase stores), newcam (main()'s static, set once
+ * DebugCamExtract ran); new_camera_switch (.sdata, = 1) picks StdCamUpdate. */
 s32 sMainTimerTicks;
 void * sBootModelHandle;
-s32 sBootPhase;
+s32 main_state;
 s32 sMovieIdx1;
-s32 sSpecialCamInit;
+s32 newcam;
 s32 sDbgPrintY;
 char * sDbgPrintPtr;
-s32 sDiagPending;
+s32 view_mode;
 u32 sMainFrames;
 s32 audio_suspend_seen;
 s32 attract_skip;
-s32 gDemoMode;
+s32 DemoMode;

@@ -391,7 +391,7 @@ s32 LoadGauntWorldStart(s32 level) {
     }
     sprintf(load_world_dir, "levels/level%s", gCurLevel->name);
     load_model_state = 0;
-    other_mem_size = mlmMemUsed;
+    other_mem_size = mem_count;
     ret = StartWorldLoad(load_world_dir);
     GetEnemyTypes();
     if (Options.gen_active < 2 && gBossType < 0 && level != TowerWave && generator_model < 0) {
@@ -919,7 +919,7 @@ void PrintWorldMemSizes(void) {
             }
         }
         bulletproof_printf("               --------\n");
-        bulletproof_printf("TOTAL:         %8d\n", mlmMemUsed);
+        bulletproof_printf("TOTAL:         %8d\n", mem_count);
         print_world_mem_sizes = 0;
     }
 }
