@@ -1,6 +1,7 @@
-/* game/sys/recorder.c: 0x8008BF88-0x8008C52C. From sabishii-bit's Gauntlet decomp (game/sys/recorder.c), names mapped to this project's symbols. */
 /*
- * recorder.c -- demo-stage snapshot storage.
+ * recorder.c (Xbox RECORDER.OBJ): saves camera, player and item state when a
+ * player takes a level exit (items.c calls SaveAllRecords) and restores it in
+ * gamemain.c (LoadAllRecords).
  *
  * .text       0x8008BF88..0x8008C52C
  * .bss        0x80282940..0x80284878

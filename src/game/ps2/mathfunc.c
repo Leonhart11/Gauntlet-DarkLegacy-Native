@@ -1,9 +1,9 @@
-/* game/ps2/mathfunc.c: 0x800D190C-0x800D1E04. From sabishii-bit's Gauntlet decomp (game/ps2/mathfunc.c), names mapped to this project's symbols. */
-/* mathfunc.c -- Midway's GCN port of the PS2 SDK sample math library
- * (sceSamp0*, the C reference of libvu0). On GCN most functions are thin
- * adapters over the dolphin paired-single MTX/VEC library, keeping the PS2
- * dst-first argument order and 4x4 column-vector matrix convention.
- * Names from the Xbox build's MATHFUNC.OBJ (shell3D.pdb).
+/* mathfunc.c (.text 0x800D190C-0x800D1E04): the PS2 SDK sample math library
+ * (sceSamp0*) on the GameCube. Most functions are thin adapters over the
+ * Dolphin paired-single PSMTX/PSVEC library, keeping the PS2 destination-first
+ * argument order and 4x4 matrices with the translation in m[3].
+ * Names: 8 of the 10 are in the Xbox build's MATHFUNC.OBJ; sceSamp0MultVec and
+ * sceSamp0CopyMatrix34 are not (GUESS: those two names have no Xbox evidence).
  */
 #include "types.h"
 #include "game/ps2/mathfunc.h"
@@ -32,11 +32,13 @@ void PSVECCrossProduct(Vec* a, Vec* b, Vec* axb);
 #define MTX(m) ((MtxPtr) (m))
 #define VEC(v) ((Vec*) (v))
 
-/* g3dMath3D's vec3 copy (12 bytes); real C++ name pending that TU */
-/* vec3::operator= from g3dMath3D.cpp (mangled name callable from C) */
+/* vec3::operator= (12-byte memcpy), defined with C linkage under its mangled
+ * name in g3dMath3D.cpp */
 void __as__4vec3FRC4vec3(void* dst, const void* src);
 
-/* static helper, always inlined then stripped -- pools 0.0f first */
+/* Inlined at every call and dead-stripped at link. Writing the stores inline
+ * instead puts 0.0f after 1e-14f in .sdata2 (0.0f must come first).
+ * GUESS: name; no Xbox MATHFUNC.OBJ symbol. */
 static void sceSamp0ZeroVector(SAMPVECTOR v)
 {
     v[0] = v[1] = v[2] = 0.0f;

@@ -8,8 +8,8 @@ extern "C" {
 #endif
 
 /* One 16-byte entry of a model's ROM texture table (GameCube layout; the
- * Xbox ROMTEX is 0x40 bytes). Field names from pb_texture.c, which reads
- * format/flags/data/width/height/index; mb_blit, mb_poly, select and
+ * Xbox ROMTEX is 0x40 bytes). Field names describe pb_texture.c's use of
+ * format/model/flags/data/width/height/index; mb_blit, mb_poly, select and
  * screensaver read width at 0x0A and height at 0x0C. */
 typedef struct MBRomTexture {
     /* 0x00 */ u8 format;

@@ -12,37 +12,16 @@
 extern "C" {
 #endif
 
-/* Gauntlet Dark Legacy - enemy record (the "Enemy" / ENEMY.OBJ struct).
+/* Enemy: the enemy record, Xbox `struct enemy` (research/xbox_symbols/game.h,
+ * Size=0x394, Id=3245), sub-structs from misc.h and graphics.h. Field names
+ * and offsets are the Xbox ones (the Xbox `__align0` is pad0x31a); the GC code
+ * that uses them (enemy.c and its callers) matches with this layout.
  *
- * Reconstructed from the Xbox debug PDB (research/xbox_symbols/game.h,
- * `struct enemy` Size=0x394 Id=3245) with the sub-structs pulled from
- * research/xbox_symbols/{misc,graphics}.h.  Field names and offsets are the
- * real Midway source names.
- *
- * GameCube (GUNE5D) anchor:
- *   gEnemies    @0x80251C18  Enemy[25]  (stride 0x394, total size 0x5978)
- *   gNumEnemies @0x80344744  s32
- *
- * Offsets VERIFIED against the GC DOL asm (dtk-extracted game/enemy/enemy.o,
- * via tools/gdl/fnasm.py) in uncouple_enemy / do_enemies / generate_enemy:
- *   type        0x000  lwz  (== 0/E_SCORP, 29/E_GOLEM, gBossType compares)
- *   atree.root  0x06C  lwz  (non-null test before animate)
- *   state       0x0B4  lwz  (== 1/ACTIVE)
- *   action      0x0CC  stw  (result of AI dispatch)
- *   daction     0x0D0  stw  (0/1/3)
- *   coll_offset 0x230  lfs  (Y collision offset add)
- *   rad         0x238  lfs
- *   genang_off  0x258  stfs
- *   generator   0x290  lwz/stw (item*)
- *   algorithm   0x310  lha/sth (short)
- *   prev_enemy  0x334  lwz/stw (int)
- *   next_enemy  0x338  lwz/stw (int)
- * GC-vs-Xbox delta: NONE observed - the GC build uses the identical layout.
- * (On GC the array base is materialised as 0x80250E00 + 0xE18; 0x80250E00 is a
- * separate preceding global, and gEnemies == 0x80250E00 + 0xE18.)
+ * gEnemies @0x80251C18 is Enemy[25] (0x5978 bytes); gNumEnemies @0x80344744.
+ * Some enemy.c accesses form gEnemies from its .bss base 0x80250E00 + 0xE18.
  */
 
-/* -- enemy type ids (research/xbox_symbols/misc.h enum e_e_tpye Id=... ) -- */
+/* -- enemy type ids (research/xbox_symbols/misc.h enum e_e_tpye; the typo is the original spelling) -- */
 typedef enum e_e_tpye {
     E_SCORP = 0,   E_TROLL = 1,     E_DEMON = 2,      E_RAT = 3,
     E_GRUNT = 4,   E_KNIGHT = 5,    E_SNAKE = 6,      E_SORCERER = 7,
@@ -80,13 +59,8 @@ typedef enum enemy_action_type {
 
 /* forward decls for pointer-only members (defined by their own modules) */
 struct mbnode;
-struct Item;   /* include/game/item.h: the shipped tag is `Item` */
+struct Item;   /* game/world/items.h (Xbox tag `item`) */
 struct worldobj;
-struct anode;
-struct anodeinfo;
-struct atreeseq;
-struct animheader;
-struct objanimheader;
 
 /* -- E_ATTRIBUTES (misc.h Id=3246, 0x14): per-enemy combat attributes -- */
 typedef struct E_ATTRIBUTES {
@@ -122,10 +96,10 @@ typedef struct Enemy {
     s16 area;                          /* 0x1FE                          */
     f32 health;                        /* 0x200                          */
     s16 damage_count;                  /* 0x204                          */
-    s16 org_lvl;                       /* 0x206 original level           */
+    s16 org_lvl;                       /* 0x206 level tier (get_enemy_level) */
     s32 attack_timer;                  /* 0x208                          */
     s32 stun_timer;                    /* 0x20C                          */
-    f32 trans[3];                      /* 0x210 world position           */
+    f32 trans[3];                      /* 0x210 this frame's move (added to objgrp.worldmat[3]) */
     f32 flooroffset;                   /* 0x21C                          */
     f32 attn_offset[3];                /* 0x220                          */
     f32 coll_offset[3];                /* 0x22C                          */
@@ -136,7 +110,7 @@ typedef struct Enemy {
     f32 angbak;                        /* 0x250                          */
     f32 anghit;                        /* 0x254                          */
     f32 genang_offset;                 /* 0x258                          */
-    f32 pushed[3];                     /* 0x25C knockback vector         */
+    f32 pushed[3];                     /* 0x25C push velocity (x frame step into trans) */
     f32 pushang;                       /* 0x268                          */
     f32 pushmag2;                      /* 0x26C                          */
     s32 push_cnt;                      /* 0x270                          */
@@ -203,7 +177,7 @@ typedef struct Enemy {
     s16 stuck_count;                   /* 0x366                          */
     s32 operation_speed;               /* 0x368                          */
     s32 operation_count;               /* 0x36C                          */
-    s32 lv;                            /* 0x370 level                    */
+    s32 lv;                            /* 0x370 PlayersAverageLevel() at init */
     s32 play;                          /* 0x374                          */
     f32 idle_time;                     /* 0x378                          */
     f32 idle_secs;                     /* 0x37C                          */
@@ -223,7 +197,7 @@ typedef struct EnemyTypeName {
 
 /* -- module globals (GC GUNE5D) -- */
 extern Enemy gEnemies[25];  /* 0x80251C18 active enemy records */
-extern s32 gNumEnemies;     /* 0x80344744 number of active slots */
+extern s32 gNumEnemies;     /* 0x80344744 usable slots (level's maxenemies) */
 extern u32 gWadAtreeHeaders[0x8B4 / 4];   /* 0x80251364 */
 extern s32 etype_model[45];
 extern s32 etype_model_variant[45];

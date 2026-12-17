@@ -1,19 +1,11 @@
-/* game/mb/mb_struct.c: 0x800B9EBC-0x800BA084. From sabishii-bit's Gauntlet decomp (game/mb/mb_struct.c), names mapped to this project's symbols. */
 /*
- * mb_struct.c - MB rom-texture descriptor management (mb_struct.obj).
- *
- * The MB library's ROM-texture table accessors: MBRomTexPtr returns a pointer
- * to a texture descriptor entry (indexed via the model-manager's texture table,
- * asserting texidx >= 0 with 'MBRomTexPtr: texidx < 0' via FatalError), and the
- * Set/Copy helpers move 16-byte descriptors between slots. MBInitStats, the
- * counter reset before them, is in mb_stats.c.
- *
- * Range 0x800B9EBC..0x800BA084 (3 fns), between mb_stats.c (ends 0x800B9EBC)
- * and mb_tree.c (starts 0x800BA084). Names from the Xbox shell3D PDB
- * (mb_struct.obj: MBRomTexPtr/MBGetRomTexture/MBSetRomTexture/MBCopyTexture;
- * MBGetRomTexture appears inlined on GC). cflags_demo, C++ exceptions on.
- *
- * Status: NonMatching wired skeleton (stubs). Full bodies not reconstructed.
+ * mb_struct.c (.text 0x800B9EBC..0x800BA084, between mb_stats.c and mb_tree.c):
+ * the MB library's ROM-texture table accessors. MBRomTexPtr returns a pointer
+ * to a texture's 16-byte entry (FatalError "MBRomTexPtr: texidx < 0" for a
+ * negative index); MBCopyTexture copies one entry over another;
+ * MBSetRomTexture stores a caller's entry but keeps the slot's flags and
+ * _unk08. Names from the Xbox mb_struct.obj (MBRomTexPtr, MBGetRomTexture,
+ * MBSetRomTexture, MBCopyTexture); MBGetRomTexture has no GC symbol.
  */
 
 #include "types.h"

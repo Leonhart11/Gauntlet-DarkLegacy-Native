@@ -30,6 +30,9 @@ public:
     void Initialize() { mNumActiveControlPads = 0; }
 };
 
+/* 0x00/0x04 are the Xbox gcontrolpadmanager_c fields; Xbox gcontrolpadmanager
+ * has XBGAMEPAD data from 0x08, so status/map are GameCube-only (offsets from
+ * Initialize and g3d/gcontrolpads.c's GPADMANAGER view). */
 class gcontrolpadmanager : public gcontrolpadmanager_c {
 public:
     /* 0x08 */ PADStatus *status;

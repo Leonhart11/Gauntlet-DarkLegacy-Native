@@ -36,12 +36,11 @@
 #include "game/game/gamemain.h"
 #include "game/crt/vsprintf.h"
 
-/* ENEMY.OBJ owns the parallel type tables at 0x8011AF48..0x8011BFF8.
- * The Xbox PDB corroborates the 36-byte type/desc/prefix record and the
- * 34-entry attribute arrays. GameCube values, ordering and pointer targets
- * come from its .data; its 45 name pointers precede 11 state-name pointers.
- * Existing exported labels stay stable for other TUs while their declarations
- * are recovered. These are separate globals, not members of one large struct. */
+/* The type tables at .data 0x8011AF48..0x8011BFF8, separate globals in this
+ * order. The Xbox PDB has enemy_table and offset_step5 (ENEMY.OBJ data) and an
+ * unnamed 36-byte {type, desc[16], prefix[16]} struct; the per-type arrays
+ * have no Xbox symbol, their 34-entry size is from the GC .data spans. The 45
+ * type-name pointers precede the 11 state-name pointers. */
 
 EnemyTypeName enemy_table[44] = {
     { E_SCORP, "sco", "SCO" },
@@ -90,10 +89,10 @@ EnemyTypeName enemy_table[44] = {
     { E_GARM, "garm", "GARM1" },
 };
 
-/* These literals own .rodata 0x80112370..0x80112538 and the leading
- * .sdata2 strings at 0x803466D0..0x80346810. MWCC places strings of at most
- * eight bytes including the terminator in .sdata2; the later debug formats
- * share this same TU pool. */
+/* The type and state names are the TU's first string literals: MWCC puts
+ * strings of at most eight bytes (with terminator) in .sdata2, where these fill
+ * 0x803466D0..0x80346810, and the longer ones start .rodata at 0x80112370
+ * (the shadow names and debug formats follow them there). */
 char* enemy_type_names[45] = {
     "SCORPION",
     "TROLL",
@@ -310,7 +309,8 @@ f32 ene_turn_rate[34] = {
     0.0490873866f, 0.0490873866f, 0.0490873866f, 0.0490873866f,
 };
 
-/* imp retreat-speed ramp table */
+/* +/-5-degree steps in radians (k*pi/36, alternating sign); read as a speed or
+ * leap-speed ramp by move_logic03, 16, 18, 21, 24 and 29 */
 f32 offset_step5[38] = {
     0.0872664601f, -0.0872664601f, 0.17453292f, -0.17453292f, 0.261799395f, -0.261799395f,
     0.34906584f, -0.34906584f, 0.436332315f, -0.436332315f, 0.52359879f, -0.52359879f,
@@ -325,130 +325,38 @@ f32 offset_step5[38] = {
 #define offsetof(type, memb) ((u32) & ((type*)0)->memb)
 #endif
 
-/* Gauntlet Dark Legacy enemy module (Xbox ENEMY.OBJ / enemy.c).
+/* Enemy module (Xbox ENEMY.OBJ): .text 0x800444C0..0x8005207C, between
+ * dynobjgrid.c and gamedefs.c. Function names are the Xbox ones except
+ * move_blocked and get_enemy_spew, which have no Xbox symbol.
  *
- * ENEMY.OBJ is a single very large translation unit.  On the GameCube build it
- * occupies one contiguous .text run, 0x800444C0 - 0x8005207C, sitting between
- * dynobjgrid.c and gamedefs.c. The separate GAMEDEFS tail formerly assigned
- * here has been recovered with its option record and default_options. This file
- * remains NonMatching while native instruction differences are reconstructed.
- * The default build links the extracted fallback object. Postprocessing is
- * retired; promotion requires exact native code, data, relocations and EH.
- *
- * Data used throughout:
- *   gEnemies        0x80251C18  active enemy records, stride 0x394 (916) bytes.
- *                               The compiler often addresses them via the base
- *                               mbdesc (= gEnemies - 0xE18) + 0xE18.
- *   gNumEnemies     0x80344744  number of active enemy slots.
- *   generator table 0x80275AE0  four 0x335C (13148) byte "generator/head" recs.
- *   jumptable_8011C0EC          32-entry AI move-logic dispatch table (see below).
- *   enemy type names 0x80112370 "SCORPION","SORCERER","LIZARDMAN","TREEFOLK",
- *                               "ICE GRUNT","ICE DEMON","SKELETON","WHIRLWIND",
- *                               "GARGOYLE" ... (debug names, GetEnemyType).
- *
- * ---------------------------------------------------------------------------
- * AI MOVE-LOGIC DISPATCH  (do_ai @0x80046854)
- * ---------------------------------------------------------------------------
- * do_ai reads the enemy's behaviour/state index at record offset 0x310 (0..31)
- * and jumps through jumptable_8011C0EC[state] to the matching move_logicNN
- * handler.  Each handler sets a desired facing/velocity and calls do_enemy_move
- * to commit the move + resolve collisions.  Verified state -> handler mapping
- * (jumptable read directly from the DOL):
- *
- *   state  0 -> move_logic00  0x80046B54      state 16 -> move_logic16 0x8004A78C
- *   state  1 -> move_logic01  0x80046F24      state 17 -> move_logic23 (shared)
- *   state  2 -> move_logic02  0x800471A4      state 18 -> move_logic18 0x8004AB20
- *   state  3 -> move_logic03  0x800473E8      state 19 -> move_logic19 0x8004AE94
- *   state  4 -> move_logic04  0x800475FC      state 20 -> move_logic20 0x8004B19C
- *   state  5 -> move_logic05  0x80047844      state 21 -> move_logic21 0x8004B5AC
- *   state  6 -> move_logic06  0x80047BF0      state 22 -> move_logic22 0x8004B788
- *   state  7 -> move_logic07  0x80047F9C      state 23 -> move_logic23 0x8004BB14
- *   state  8 -> move_logic08  0x80048408      state 24 -> move_logic24 0x8004BC5C
- *   state  9 -> move_logic00 (shared)         state 25 -> kill_enemy (inline)
- *   state 10 -> move_logic10  0x80048928      state 26 -> move_logic16 (shared)
- *   state 11 -> (inlined into do_ai)          state 27 -> (inlined into do_ai)
- *   state 12 -> move_logic12  0x80049A1C      state 28 -> move_logic28 0x8004BDDC
- *   state 13 -> move_logic13  0x80049C70      state 29 -> move_logic29 0x8004BF9C
- *   state 14 -> move_logic14  0x80049FD4      state 30 -> move_logic30 0x8004C3E4
- *   state 15 -> move_logic15  0x8004A430      state 31 -> move_logic31 0x8004C650
- *
- * move_logic09/11/17/25/26/27 have no distinct GC function: 09 reuses 00, 17
- * reuses 23, 26 reuses 16, and 11/25/27 are inlined into do_ai.  Sizes cross-
- * check against the Xbox PDB (e.g. move_logic05 and move_logic06 are 0x218 in
- * Xbox and both 0x3AC on GC; move_logic10 is the biggest handler in both).
- * move_logic13 ErrorPrintf's an enemy type name from the 0x80112370 table.
- *
- * ---------------------------------------------------------------------------
- * IDENTIFIED FUNCTIONS (real Xbox-PDB names, mapped in config symbols.txt)
- * ---------------------------------------------------------------------------
- *   closest_enemy     0x800444C0 - grid-iterate gEnemies within a firing cone;
- *                                  returns the closest enemy + its offset.
- *                                  Global (weapon/targeting callers).
- *   do_enemy_move     0x80044664 - central per-enemy move + collision commit,
- *                                  called by every move_logicNN and do_enemies
- *                                  (28 callers). Local. REAL BODY BELOW
- *                                  (final address-fold residual remains).
- *   do_enemy_collide  0x80045488 - collision core called by do_enemy_move;
- *                                  drives the EnemyCollide* helpers. Local.
- *   EnemyWorldDamage  0x80045FE4 - enemy-vs-world-object damage/push
- *                                  (WorldObjGetAllFlags -> damage_enemy). Local.
- *   do_ai             0x80046854 - the jumptable move-logic dispatcher above.
- *   move_logic00..31  0x80046B54..0x8004C650 - per-behaviour handlers (map above).
- *   find_neighbor_milestone 0x8004C9DC     turn_enemy_ang        0x8004CBB8
- *   do_enemies        0x8004D078 - per-frame master loop; global.
- *   update_enemy_milestone 0x8004E514
- *   damage_enemy      0x8004E6F8 - apply damage + knockback; global, called from
- *                                  weapons/effects/world (cross-module).
- *   kill_enemy        0x8004EFE4      uncouple_enemy   0x8004F2D8
- *   generate_enemy    0x8004F4B4      check_enemy_pos  0x8004F9AC
- *   find_enemy_slot   0x8004FD00      init_enemy      0x8004FE34
- *
- * Still fn_XXXXXXXX (behaviour understood, exact PDB name not yet pinned):
- *   EnemyCollideFloor - distance/proximity collision + damage helper called by
- *                 do_enemy_collide (EnemyCollidePlayer or EnemyCollideEnemy).
- *   do_enemy_attack - per-type (type==30) generator/timer tick with audio + msgPost.
- *   EnemyCollideEnemy - world-grid query (StartItemGrid/NextGridItem).
- *   EnemyCollidePlayer - small gEnemies helper called by do_enemy_move.
- *   move_blocked - wall/object collision probe shared by the move_logic set.
- *   set_enemy_trans - accelerate along an angle (cos/sin -> velocity).
- *   set_turn_dir - left/right look-ahead probe angle helper.
- *   enemy_ai_control - per-enemy tick wrapper (drives do_ai).
- *   enemy_knockback_control/enemy_attack_control/shoot_missile - move post-processing / FX helpers.
- *   get_enemy_spew - generate_enemy type-resolution support.
- *   plus small state/timer pokes: get_turn_dir, DeadEnd, enemy_mod_alpha,
- *   adjust_msidx, enemy_update, enemy_death_fx, check_vacancy.
- *
- * The complete TU must match code and data before being linked from source.
+ * AI dispatch: do_ai switches on Enemy.algorithm (0x310) through the 32-entry
+ * jump table at 0x8011C0EC:
+ *   0, 9 -> move_logic00   11 -> inline (spin; kill without a generator)
+ *   17, 23 -> move_logic23 16, 26 -> move_logic16
+ *   27 -> inline (wait for a closest player, then algorithm 0)
+ *   25 -> default (kill_enemy); every other n -> move_logicNN.
+ * The Xbox build has separate move_logic09 (5 bytes), 11 and 27, and no
+ * move_logic17/25/26.
  */
 
-/* --- enemy record array + counts (module data) ---
- * gEnemies[25] @0x80251C18 (stride 0x394) and gNumEnemies @0x80344744 are
- * declared by "game/enemy/enemy.h" (the reconstructed Enemy struct header). */
-
-/* Initialized enemy data immediately preceding the AI jump tables. The
- * old broad shadowdesc symbol incorrectly covered all these objects.
- * Keep the established retention policy while some legacy consumers still
- * address tables through unrelated data anchors rather than their symbols.
- * Remaining placeholder names await independent identity evidence. */
+/* .data 0x8011BFF8..0x8011C0EC, just before do_ai's jump tables. All names
+ * below are Xbox ENEMY.OBJ data symbols. */
 char* shadowdesc[3] = { "SHADOW1L1", "SHADOW2L1", "SHADOW3L1" };
-/* needs #pragma force_active on: keeps the spawn-choice and angoff tables in the link although their remaining users reach them only through another symbol plus a byte offset ; no pragma-free source found */
-#pragma force_active on
-/* Four file-local spawn choices, corroborated by the Xbox enemy.obj
- * int[4] declarations and both targets' -2/-3 branch table accesses. */
+/* Spawn choices for generate_enemy's random types -2 (cathedral) and -3
+ * (hell); 16 bytes apart in the Xbox data too. */
 static int cathedral_rand_enemy[4] = { 16, 23, 14, 13 };
 static int cathedral_rand_ai[4] = { 7, 7, 7, 7 };
 static int hell_rand_enemy[4] = { 2, 24, 20, 25 };
 static int hell_rand_ai[4] = { 30, 30, 7, 7 };
-/* flee corner search-angle offsets */
+/* flee (move_logic20) corner search-angle offsets */
 f32 angoff20[8] = { 0.0f, 0.392699093f, 0.785398185f, 1.17809725f, 1.57079637f, 1.96349537f, 2.3561945f, 2.7488935f };
-/* pack-hunter turn-step ramp */
+/* pack-hunter (move_logic10) corner search-angle offsets */
 f32 angoff10[8] = { 0.0f, 0.392699093f, 0.785398185f, 1.17809725f, 1.57079637f, 1.96349537f, 2.3561945f, 2.7488935f };
-/* guard corner search-angle offsets */
+/* guard (move_logic08) corner search-angle offsets */
 f32 angoff08[8] = { 0.0f, 0.392699093f, 0.785398185f, 1.17809725f, 1.57079637f, 1.96349537f, 2.3561945f, 2.7488935f };
-/* corner search-angle offsets */
+/* move_logic07 corner search-angle offsets */
 f32 angoff07[8] = { 0.0f, 0.392699093f, 0.785398185f, 1.17809725f, 1.57079637f, 1.96349537f, 2.3561945f, 2.7488935f };
-#pragma force_active reset
-/* wander search-angle offsets */
+/* move_logic00 wander search-angle offsets */
 f32 angoff00[10] = { 0.0f, 0.392699093f, 0.392699093f, 0.392699093f, 0.392699093f, 0.392699093f, 0.392699093f, 0.392699093f, 0.392699093f, 0.392699093f };
 
 /* forward decls for the cross-referenced enemy entry points */
@@ -470,7 +378,7 @@ void move_logic22(int index); void move_logic23(s32 index); void move_logic24(s3
 void move_logic28(int index); void move_logic29(int index); void move_logic30(s32 index);
 void move_logic31(int index);
 
-/* MWCC provides the integer route-magnitude operation directly. */
+/* MWCC has __abs as an intrinsic; other compilers get abs. */
 #ifdef __MWERKS__
 extern int __abs(int value);
 #else
@@ -482,54 +390,41 @@ extern int abs(int value);
 #define __abs abs
 #endif
 
-/* blocked10 retains this expanded form: replacing its inlined magnitude
- * with __abs currently shrinks do_enemy_move's frame by eight bytes. Its
- * original local/helper storage remains unresolved; direct callers use __abs. */
+/* blocked10 needs this written-out abs: __abs there shrinks do_enemy_move's
+ * frame by 8 bytes (208 -> 200). The other callers use __abs. */
 #define ABS_REVERSED(x) ((((x) >> 31) ^ (x)) - ((x) >> 31))
 
 /* --- defined later in this file --- */
-s32 get_turn_dir(f32* pos, f32* target);             /* turn direction (route) */
+s32 get_turn_dir(f32* pos, f32* target);             /* turn direction (+1/-1) */
 void DeadEnd(s32 index, s32 ticks);             /* set dead_end/turn timer */
 void enemy_mod_alpha(Enemy* enemy, s32 delta);           /* fade enemy tree alpha */
 void shoot_missile(Enemy* enemy, f32* aimPosition, f32* pos); /* missile/audio dispatch */
-void adjust_msidx(Enemy* enemy);                     /* update milestone history */
+void adjust_msidx(Enemy* enemy);                     /* ms_idx from player's milestone list */
 void enemy_update(void);                             /* update enemy texmods */
 s32 check_vacancy(s32 index, f32* pos);             /* validate spawn position */
 void enemy_death_fx(Enemy* enemy);                     /* garm2 death-direction FX */
 
-/* --- cross-module callees --- */
-                                                    /* wall slide/deflect */
-                                                    /* player collide + damage */
-
-/* --- module data shared with other enemy helpers --- */
-/* GC-owned module locals, corroborated by Xbox death_touch, num_etypes,
- * and faceang. All target references are direct accesses inside this TU. */
+/* Xbox ENEMY.OBJ data names; .sbss, used only in this file. */
 static s32 death_touch;
 static s32 num_etypes;
 static f32 faceang;      /* current retreat/turn base angle */
 
-/* gEnemies is a separate object at .bss +0xE18. MWCC can address several
- * globals through one section anchor; this is not evidence of an enclosing
- * C pool object. Legacy consumers below still spell that addressing manually.
- * Retire them against the complete native object: typed player/milestone views
- * are neutral in move_logic15/22, but their enemy-entry aliases still change
- * instruction counts or allocation (measured 2026-09-09). */
+/* gEnemies is at .bss +0xE18. move_logic01, move_logic22 and ResetEnemies
+ * form enemy addresses as mbdesc (the .bss start) + 0xE18, as the target does;
+ * spelling the base as (u8 *)gEnemies - 0xE18 in move_logic01 changes the code. */
 #define ENEMY_POOL_OFF 0xE18
-#define OFF_E(field) (ENEMY_POOL_OFF + offsetof(Enemy, field))
 
-/* TU .bss objects. The five module-local arrays below have Xbox LDATA32
- * evidence and no external GC consumers. MWCC allocates file-scope statics
- * at their definitions, in order: description buffer, loaded type indices,
- * type speeds, milestone route, wall-contact vector. These are separate
- * objects, not one BSS pool. The external globals still use the historical
- * referencer until their original declaration/initialization context is found. */
+/* .bss, addresses checked against the built object. The statics take the low
+ * addresses in definition order; the globals above them are placed by
+ * enemy_bss_order below. mbdesc, enemy_type, right_path and enemy_wall_collp
+ * are Xbox ENEMY.OBJ data names; etype_speed and the globals are not. */
 Enemy gEnemies[25];            /* 0x80251C18 */
 u32 gWadAtreeHeaders[0x8B4 / 4];   /* 0x80251364 */
-s32 etype_model[45];          /* 0x802512B0 per-type spawn-allowed */
-s32 etype_model_variant[45];          /* 0x802511FC per-type min-level class */
-s32 etype_has_genfx[45];          /* 0x80251148 per-type generator-fx enable */
-/* PDB enemy_floor_col is a worldcol: matrix, squared distance and hit object.
- * GC passes this 72-byte record to FloorCollide and reads mtx[3][1] at +0x34. */
+s32 etype_model[45];          /* 0x802512B0 per-type model slot (AllocModel; <0 not loaded) */
+s32 etype_model_variant[45];          /* 0x802511FC per-type model variant (LoadEnemy; AllocEnemy stores it negated until FinishEnemyLoad) */
+s32 etype_has_genfx[45];          /* 0x80251148 generate_enemy starts StartGenFX if set; no writer found */
+/* 72 bytes, the size of the Xbox `worldcol` struct (mat, sqdist, wobj); GC
+ * passes it to FloorCollide and reads mtx[3][1] at +0x34. */
 FloorCollisionResult enemy_floor_col; /* 0x80251100 */
 static char mbdesc[32];              /* 0x80250E00 description scratch */
 static s32 enemy_type[8];            /* 0x80250E20 loaded type indices */
@@ -537,27 +432,13 @@ static f32 etype_speed[45];          /* 0x80250E40 per-type speed */
 static s32 right_path[128]; /* 0x80250EF4 */
 static f32 enemy_wall_collp[3];       /* 0x802510F4 world-probe contact */
 
-/* Legacy accesses below still compute other objects from mbdesc's address.
- * They are unreconstructed cross-object arithmetic, not fields of this real
- * 32-byte buffer. Replace each with its actual owner and whole-TU validation;
- * the shared target BSS addressing base is not a source-level aggregate. */
+/* ResetEnemies and move_logic01/22 reach other objects from mbdesc's address
+ * (+0x618/+0xA18: two 256-word areas inside what gWadAtreeHeaders covers;
+ * +0xE18: gEnemies); those are not mbdesc fields. */
 
-/* Remaining external .bss first-use-order referencer. MWCC's global-object
- * placement is distinct from the declaration-order placement of statics above.
- * The original source responsible for this global ordering is UNRECOVERED.
- * Earlier discarded code is one hypothesis, not proof of this helper's
- * provenance. This historical unreferenced static is reconstruction debt: it
- * reproduces the order and is stripped by mwld. Its presence is not permission
- * to add similar referencers elsewhere.
- *
- * It must stay a LEAF, and it must not create a constant: a call here gives it
- * an unwind record the linked image has none for, so the object carries one
- * extab/extabindex record more than the target (measured 0x248/0x36C vs
- * 0x240/0x360, 73 vs 72 records); and an `f32` zero here enters the anonymous
- * constant pool at a new creation point, renumbering .sdata2 and moving every
- * @sda21 displacement in the linked image (measured 183 differing DOL bytes).
- * The existing integer store below references the floor record without doing
- * either. Four former stores were retired by recovering the statics above. */
+/* Unreferenced (dead-stripped): its stores give the .bss globals their
+ * target order. Each of the five stores is needed. An f32 store here instead of
+ * the u32 one adds a 0.0f to .sdata2 and changes the DOL. */
 static void enemy_bss_order(void)
 {
     *(u32*)&enemy_floor_col = 0;
@@ -565,109 +446,13 @@ static void enemy_bss_order(void)
     etype_model_variant[0] = 0;
     etype_model[0] = 0;
     gWadAtreeHeaders[0] = 0;
-    gEnemies[0].type = E_SCORP;
 }
-
-/* ---------------------------------------------------------------------------
- * Declarations hoisted out of the old inter-function gaps so the function
- * DEFINITION ORDER below can follow the target's .text order (verified by
- * tools/gdl/textorder.py).  Relative order is unchanged, and none of these
- * emit storage, so the compiler sees the same declaration sequence as before.
- * --------------------------------------------------------------------------- */
-
-
-/* do_enemy_collide @0x80045488 - the enemy collision core.  Sweeps the pending
- * move (e->trans) against the world: probes walls (splitting the swept box for
- * the 0x1d flyer type), resolves wall hits by damage + slide-or-stop, tests
- * enemy-vs-enemy via EnemyCollideFloor, snaps to the floor, reparents the mb-node to
- * whatever surface it landed on, and - when the residual slide is tiny - runs
- * the per-behaviour dead-end timers (turn/reverse).  Finally applies gravity
- * toward the floor target, dealing fall damage past the drop threshold.
- * Returns the collision class (0 none, 1 wall, 2 blocked). */
-s32 damage_enemy(Enemy* e, f32 amount, s32 player_index, s32 damage_type,
-                 f32* effect_position, f32* hit_direction, s32 play_effects);
-
-/* ===================================================================== *
- *  AI MOVE-LOGIC STATE HANDLERS  (do_ai jumptable, 0x80046B54..0x8004C650)
- *  Each takes the enemy slot index, sets a desired facing/velocity, then
- *  calls do_enemy_move(index) to commit the move + resolve collisions.
- * ===================================================================== */
 
 extern f32 sin(f32 x);
 extern f32 cos(f32 x);
-s32 damage_enemy(Enemy* e, f32 amount, s32 player_index, s32 damage_type,
-                 f32* effect_position, f32* hit_direction, s32 play_effects);
-struct Item;
 extern f64 __frsqrte(f64 x);
-extern s32 sFlags;            /* 0x803445CC packed config flags */
-
-/* move_logic05 @0x80047844 (state 5, one of the two "wander" fallbacks reached
- * from the recognized/closest gate).  IT-flee, drift a heading on a dead_end
- * timer (rotating -pi/2 and cycling a 4-count), then sweep two clearance probes:
- * a near ray (rad+0.5) via FastWallCollide and a far ray (speed) via the shared
- * object probe; a block on either rotates the heading and re-arms the timer. */
-
-
-/* move_logic10 @0x80048928 (state 10, lizardman "captain").
- * The reconstructed multi-mode pack hunter follows player milestones and
- * tests alternative headings when blocked. The target has 1085 instructions.
- *
- * Full-body call inventory (from tools/gdl/fnasm.py game/enemy/enemy move_logic10):
- *   get_yaw x18  - face/milestone bearings for each sub-mode
- *   sin/cos     x7   - heading projection for the wander + corner probes
- *   GetMilestonePos x6, find_neighbor_milestone x2, update_enemy_milestone x1
- *                     - milestone-network navigation (shares the move_logic22 stack)
- *   turn_enemy_ang x5, set_enemy_trans x5, do_enemy_move x5 - one move per sub-mode
- *   format_brain x5   - AI-change transition per sub-mode
- *   fqdist x4, set_turn_dir x3, move_blocked x3 - dist checks + corner probes
- *   do_ai x2         - the flee/chase bail-outs
- * Frame: 392 bytes, saves r25-r31 (_savefpr_25), pool base enemy_table held in a
- * nonvolatile.  Uses the mbdesc + index*916 + 3608 anchor like the others.
- * The entry's pointer-copy shape remains unresolved; exact count alone is
- * not a complete register-renaming proof. */
-
-/* --- kill_enemy externs --- */
 extern int toupper(int c);
-struct Item;
-
-/* kill_enemy @0x8004EFE4.  Drop the carried item (or place a "GARG<level>"
- * egg for gargoyles), then tear the enemy down: health/state clear, grid
- * release, shadow + special fx + scene node deletion, generator uncouple. */
-
-extern u32 jumptable_8011C25C[];
-
-/* check_enemy_pos @0x8004F9AC -- validate a candidate spawn point for enemy
- * `slot`: optionally offset it, reject wall/floor failures and steep drops,
- * snap Y to the floor, then reject overlaps with world objects or other
- * enemies (unless the overlap is the enemy's own generator).  Returns 1 when
- * the position is usable, 0 when blocked by geometry/occupant, -1 on failure. */
-/* FloorCollisionResult is declared near do_enemy_collide above. */
-
-/* 0x8004C8CC - wall/object clearance probe shared by the move_logic set */
-
-/* 0x80045FE4 - enemy-vs-world-object damage (type from wobj flag nibble) */
-
-/* 0x8004CE38 - pick turn direction: which of +/-step headings nears the player */
-
-/* do_enemies @0x8004D078 -- per-frame master enemy loop.  Runs the critter
- * list, then (when not paused) sweeps every enemy: a scripted-camera fast path,
- * otherwise a player-aggro reset, an aggro-decay ramp, a milestone/aim probe,
- * a two-radius visibility cull, and the main per-enemy state machine (alive /
- * stunned / dying) with knockback damping and boss fade-out.  Draws the live
- * enemy count when the debug flags are set. */
-s32 enemy_ai_control(s32 index);
 extern f32 atan2(f32 y, f32 x);
-
-/* 0x8004D958 - per-enemy frame update: lifetime, owner change, boss-death
- * cull, AI step + type-24 hover bob timer */
-
-
-/* EnemyCollideEnemy @0x8004646C -- sweep the enemy's move (oldc->newc) against the
- * critter-node mesh and the neighbouring enemies pulled from the item grid,
- * returning the id of the closest blocking enemy (or a node hit tagged with
- * 0x10000), skipping self, dead/idle occupants, already-linked pack members,
- * and short obstacles when charging.  -1 = clear. */
-struct Critter;
 
 /* Forward declarations for the whole TU.  The definition order below is
  * the target's .text order, so a callee is routinely defined after its
@@ -766,7 +551,7 @@ f32 closest_enemy(f32 width, f32 range, f32* position, f32* direction,
         if (enemy->state == ACTIVE || enemy->state == SLEEP) {
             if (enemy->type != E_IT &&
                 (enemy->type != E_DEATH || (flags & 0x80000) != 0)) {
-                /* GC clears the IEEE single-precision sign bit. */
+                /* |delta[1]| by clearing the sign bit */
                 union { f32 value; u32 bits; } vertical;
                 f32 distance;
 
@@ -816,11 +601,9 @@ next_enemy:
     return best_distance;
 }
 
-/* Distinct blocked responses from the original helper family. GC repeats
- * these index/short-wait/long-wait bodies at both movement collision sites;
- * Xbox ENEMY.OBJ corroborates blocked00/07/08/10/20 and their integer APIs.
- * blocked00 takes only the enemy index; PS2 retains its collision-core call.
- * blocked20 preserves GC's float store/reload before the double wrap. */
+/* Blocked responses, inlined into do_enemy_move and do_enemy_collide; Xbox
+ * ENEMY.OBJ has blocked00/07/08/10/20 as functions. blocked20 must store
+ * e->ang as a float before the wrap (wrapping the double changes the code). */
 static inline void blocked00(int i)
 {
     Enemy* e = &gEnemies[i];
@@ -939,7 +722,7 @@ void do_enemy_move(int index)
     int n;
     Enemy* other;
     f32 mat[16];
-    u8 matrixGap[8]; /* Unrecovered local space above the movement vectors. */
+    u8 matrixGap[8]; /* frame space; removing it changes the code */
     f32 oldpos[3];
     f32 rad2;
     u8 unused1[4];
@@ -995,7 +778,7 @@ void do_enemy_move(int index)
     newc[1] = oldc[1] + e->trans[1];
     newc[2] = oldc[2] + e->trans[2];
 
-    /* generator contact: full revert + retreat toward the generator */
+    /* player contact: revert, route toward the player, attack */
     if (e->visactive != 0) {
         e->coll_pnum = EnemyCollidePlayer(index, 0, oldc, newc, (f32)(0.5 + rad), hht);
     } else {
@@ -1040,8 +823,8 @@ void do_enemy_move(int index)
                 other->coll_enenum = index;
             }
             if (hitWorld != 0) {
-                /* the probe clipped the move against the world: retry the
-                 * clipped translation against world objects */
+                /* EnemyCollideEnemy clipped the move: test the clipped
+                 * translation against walls */
                 e->trans[0] = newc[0] - e->objgrp.coll_pos[0];
                 e->trans[1] = newc[1] - e->objgrp.coll_pos[1];
                 e->trans[2] = newc[2] - e->objgrp.coll_pos[2];
@@ -1131,7 +914,7 @@ void do_enemy_move(int index)
         }
         if (blocked == 0
             && DoEnemyItemCollide(index, oldc, newc, e->moved) != 0) {
-            /* hit a player: full revert + per-algorithm turn logic */
+            /* hit an item (coll_ip): full revert + per-algorithm turn logic */
             e->moved = 0;
             blocked = 1;
             e->objgrp.worldmat[3][0] = oldpos[0];
@@ -1228,6 +1011,14 @@ void do_enemy_move(int index)
     }
 }
 
+/* Sweep this frame's move (trans) against walls (golems with half the
+ * radius): a wall hit calls EnemyWorldDamage, then slides (SlideAlongWall) or
+ * stops. EnemyCollideFloor finds the floor object (else FloorCollide below);
+ * the node is parented to a moving floor object (flag 0x1000) or to
+ * enemy_root_node. If less than 0.01 of horizontal move is left, runs the
+ * algorithm's blocked response. Then moves toward floory (at most 16 units
+ * per second down); a drop of more than 5 kills the enemy (99999 damage).
+ * Returns 0 clear, 1 wall slide, 2 blocked. */
 int do_enemy_collide(int index, f32 retryThreshold)
 {
     Enemy* enemy;
@@ -1384,10 +1175,8 @@ reparent:
     } else if (behavior == 8) {
         blocked08(index, 5, 60);
     } else if (behavior == 0xA) {
-        /* Keep this expanded response until the shared blocked10 helper's
-         * retained manual magnitude is recovered. Calling that helper here
-         * creates a four-byte receiver clone and shifts all three vectors;
-         * the real __abs operation in this branch preserves retail storage. */
+        /* blocked10 written out with __abs: calling blocked10(index, 0xA,
+         * 0x3C) here moves this function's stack vectors by 4 bytes. */
         if (__abs(enemy->route) <= 2) {
             enemy->collided++;
             DeadEnd(index, 0xA);
@@ -1560,6 +1349,9 @@ collision_done:
     return floorObject;
 }
 
+/* Damage from a touched world object by its flag field 0xF0000: 1 -> 5
+ * (type 0), 2 -> 5 (type 16), 3..5 -> 15 (type 32). Never for garm2; an
+ * object with flag 0x02000000 also needs 0x08000000. */
 void EnemyWorldDamage(Enemy* e, void* wobj, f32* oldpos, f32* hitnrm)
 {
     u32 flags;
@@ -1599,8 +1391,8 @@ void EnemyWorldDamage(Enemy* e, void* wobj, f32* oldpos, f32* hitnrm)
     }
 }
 
-/* PS2 enemy_dies and the Xbox pointer/int formals corroborate
- * this death-state, optional explosion and generator-detach boundary. */
+/* Xbox ENEMY.OBJ has enemy_dies as a function; inlined here. GUESS:
+ * parameter types (the Xbox symbol files here have no prototypes). */
 static inline void enemy_dies(Enemy* enemy, s32 player)
 {
     s32 index = enemy - gEnemies;
@@ -1663,8 +1455,6 @@ void do_enemy_attack(s32 index)
             }
         }
     } else if (enemy->type == E_IT) {
-        /* +0x954 is also the IT-transfer timer in PlayerMotion. Keep the
-         * canonical header's speak_timer name; this is not a second field. */
         if (it_player >= 0) {
             gPlayers[it_player].is_it = 0;
         }
@@ -1685,9 +1475,8 @@ void do_enemy_attack(s32 index)
 }
 
 
-/* Xbox ENEMY.OBJ names this source helper is_tail(int, int).  The retail
- * Xbox body and the GC inlined body both walk next_enemy through a pointer;
- * retaining that source-level helper also preserves the GC loop topology. */
+/* Xbox ENEMY.OBJ has is_tail as a function; inlined here. Nonzero if chk_idx
+ * is down my_idx's next_enemy chain. */
 static inline int is_tail(int my_idx, int chk_idx)
 {
     Enemy* enemy;
@@ -1703,6 +1492,10 @@ static inline int is_tail(int my_idx, int chk_idx)
     return 0;
 }
 
+/* Sweep oldc->newc against critter nodes (returns node | 0x10000) and the
+ * enemies in the item grid, trying the last hit (coll_enenum) first; skips
+ * self, inactive/dying enemies, chain links (is_tail) and low golems.
+ * Returns the nearest hit enemy, or -1. */
 int EnemyCollideEnemy(int index, f32* oldc, f32* newc, f32* newc2, f32 rad, f32 hht,
                 int* hitWorld)
 {
@@ -1788,16 +1581,10 @@ int EnemyCollideEnemy(int index, f32* oldc, f32* newc, f32* newc2, f32 rad, f32 
     return result;
 }
 
-/* Compiler-compatibility exception approved by the user, 2026-09-05.
- * Emit the existing controls.c sqrt body here so MWCC creates the 3.0
- * constant at the observed point in this TU's pool. mwld discards this weak
- * duplicate in favor of the original controls implementation at 0x80034C88;
- * its code and exception entries are not linked. Full-image comparison
- * verifies the resulting pool and metadata. Original header provenance is
- * UNPROVEN: this is documented compatibility scaffolding, not a claim that
- * Midway wrote a second definition here. Other compilers use the extern
- * declaration above instead. The real distance-helper call hierarchy below
- * now preserves the target's outlined/inline uses without dont_inline. */
+/* A weak copy of controls.c's sqrtf (linked one at 0x80034C88; this copy is
+ * discarded at link). Its body puts the 3.0 constant at the right place in
+ * this TU's .sdata2; without it the DOL changes. GUESS: how the original got
+ * this body into the TU. */
 #ifdef __MWERKS__
 __declspec(weak) f32 sqrtf(f32 x)
 {
@@ -1817,11 +1604,9 @@ __declspec(weak) f32 sqrtf(f32 x)
 
 #endif
 
-/* Xbox retains calc_enemy_to_player_distance(Enemy*, Player*). Both GC
- * player searches use the same live-mikey choice and collision positions.
- * With the TU's verified inline depth, the nearest-player search retains
- * the sqrt call through this extra helper level, while find_closest_player inlines
- * it. Keep the actual call hierarchy instead of forcing sqrt not to inline. */
+/* Xbox ENEMY.OBJ has calc_enemy_to_player_distance; inlined here. Through
+ * this extra level EnemyCollidePlayer calls sqrtf (bl), while
+ * find_closest_player inlines it (frsqrte). */
 static inline f32 calc_enemy_to_player_distance(Enemy* e, Player* p)
 {
     f32 delta[3];
@@ -1843,10 +1628,8 @@ static inline f32 calc_enemy_to_player_distance(Enemy* e, Player* p)
     return distance;
 }
 
-/* Xbox retains an int-returning get_actual_closest_player(Enemy*), with
- * nearest initialized before the distance bound (source lines 278/279).
- * GC inlines that search. Its vector arithmetic and the caller's real hit
- * and delta vectors replace the former output-parameter and padding trick. */
+/* Xbox ENEMY.OBJ has get_actual_closest_player; inlined into
+ * EnemyCollidePlayer. */
 static inline int get_actual_closest_player(Enemy* e)
 {
     Player* p;
@@ -1867,8 +1650,8 @@ static inline int get_actual_closest_player(Enemy* e)
     return nearest;
 }
 
-/* 0x80046680 - pick the player hit by the enemy's swept collision cylinder;
- * b==0 restricts the sweep to the nearest live player. */
+/* Pick the player hit by the enemy's swept collision cylinder; b == 0
+ * restricts the sweep to the nearest live player. */
 int EnemyCollidePlayer(int index, int b, f32* oldc, f32* newc, f32 rad, f32 hht)
 {
     Player* q;
@@ -1913,10 +1696,9 @@ int EnemyCollidePlayer(int index, int b, f32* oldc, f32* newc, f32 rad, f32 hht)
     return ret;
 }
 
-/* do_ai @0x80046854 - central AI dispatcher.  Zeroes the per-frame translation,
- * then jumps through jumptable_8011C0EC[algorithm] to the matching move_logicNN
- * handler (0xB idle-wobble and 0x1B spawn are handled inline).  Returns -1 if the
- * enemy dropped to INACTIVE this tick, else 0. */
+/* AI dispatcher (see the table at the top of the file). Zeroes trans, runs the
+ * algorithm's handler (11 and 27 inline). Returns -1 if the enemy became
+ * INACTIVE, else 0. */
 s32 do_ai(s32 index)
 {
     Enemy* e = &gEnemies[index];
@@ -2056,7 +1838,7 @@ s32 do_ai(s32 index)
     return 0;
 }
 
-/* float magnitude via sign-bit clear (matches the enemy AI's inline fabs). */
+/* fabs by clearing the sign bit; inlined everywhere and dead-stripped. */
 static f32 fabsf_(f32 x)
 {
     *(u32*)&x &= 0x7FFFFFFF;
@@ -2072,11 +1854,10 @@ static inline f32 enemy_normalized_heading(f32 a)
           (a <= -3.141592654 ? 6.283185308 + a : a);
 }
 
-/* The retained Xbox helper and repeated GC caller expansions identify this
- * bomber query. Its parameter/result are int, not the project's signed-long
- * s32: equal ABI widths do not give MWCC identical inline argument lifetimes.
- * The real three-dimensional delta replaces the callers' old frame padding.
- * Preserve GC's early greater-than rejection, including unordered inputs. */
+/* Xbox ENEMY.OBJ has FoundSuicideBomber; inlined here. -1 when the running
+ * suicide bomber is active, within this enemy's sight and closer than 10.
+ * Parameter and locals must be int: s32 (long) for num or `it` changes the
+ * code. */
 static inline int FoundSuicideBomber(int num)
 {
     Enemy* self = &gEnemies[num];
@@ -2103,20 +1884,16 @@ static inline int FoundSuicideBomber(int num)
     return 0;
 }
 
-/* The Xbox/PS2 turn_enemy wrapper takes the enemy's stored heading and returns
- * turn_enemy_ang's float result. Keep that returned value's inline lifetime;
- * flattening this real call boundary loses part of the caller's local frame.
- * The retained debug records omit optimized locals, so this explicit result
- * declaration and its name are a reconstruction, not recovered source text. */
+/* Xbox ENEMY.OBJ has turn_enemy; inlined here. The `angle` local is needed:
+ * returning the call directly changes the code. */
 static inline f32 turn_enemy(Enemy* e)
 {
     f32 angle = turn_enemy_ang(e, e->ang);
     return angle;
 }
 
-/* get_face_ang(Enemy*, int) is retained in the Xbox executable. GC callers
- * inline this same player/mikey selection and yaw fallback. Keep the returned
- * float's lifetime at callers; manually flattening it loses inline locals. */
+/* Xbox ENEMY.OBJ has get_face_ang; inlined here. Yaw to the closest player
+ * (or its dropped mikey), else the current heading. */
 static inline f32 get_face_ang(Enemy* e, int always)
 {
     f32 angle;
@@ -2132,10 +1909,11 @@ static inline f32 get_face_ang(Enemy* e, int always)
     return angle;
 }
 
-/* move_logic00 @0x80046B54 (state 0 + 9, base wander/seek).  IT-flee / chase
- * gates, then face the closest player and sweep up to 9 offset headings,
- * projecting each with sin/cos and probing for wall clearance; commit the first
- * clear heading (recording the try count), else keep the straight bearing. */
+/* move_logic00 @0x80046B54 (algorithms 0 and 9, also 27 once a player is
+ * closest). Flee a nearby suicide bomber (algorithm 24); unrecognized: fall
+ * back to 5/6. Face the closest player and try up to 9 headings off it
+ * (angoff00, side by route), taking the first that move_blocked passes
+ * (collided = try count), else the straight bearing. */
 void move_logic00(int index)
 {
     Enemy* e = &gEnemies[index];
@@ -2206,9 +1984,10 @@ void move_logic00(int index)
     do_enemy_move(index);
 }
 
-/* move_logic01 @0x80046F24 (state 1, patrol-toward-milestone).  IT-flee / chase
- * gates, then face a milestone only after an operation-speed cadence, run down a
- * short area-2 timer, and re-lock the heading when it drifts past pi/30. */
+/* move_logic01 @0x80046F24 (algorithm 1). Bomber flee / recognized gates,
+ * then face the closest player (or its dropped mikey) only once
+ * operation_count reaches operation_speed; dead_end counts down only in area
+ * 2; re-arms the move when the heading is pi/30 or more off anghit. */
 void move_logic01(s32 index)
 {
     s32 stuck;
@@ -2297,10 +2076,10 @@ void move_logic01(s32 index)
         e->anghit = e->ang;
     }
 }
-/* move_logic02 @0x800471A4 (state 2, demon-flee-from-IT).  If the "IT" enemy is
- * active, close, at the same height and this enemy is fresh, flee it (algorithm
- * 24); once it has closed on a player switch to chase; otherwise drift on a
- * timer, wobbling the heading by pi/4 and periodically re-rolling to ON_EXIT. */
+/* move_logic02 @0x800471A4 (algorithm 2). Flee a nearby suicide bomber
+ * (algorithm 24); switch to algorithm 0 within 8 of the closest player;
+ * otherwise turn +pi/4 each time dead_end runs out, switching to algorithm 4
+ * every fourth turn; face a player it touched (coll_pnum). */
 void move_logic02(int index)
 {
     Enemy* e;
@@ -2348,10 +2127,10 @@ void move_logic02(int index)
     do_enemy_move(index);
 }
 
-/* move_logic03 @0x800473E8 (state 3, rat-scatter flee).  Bounce to the chase
- * or wander algorithms unless it is actively fleeing a milestone target; ramp
- * a retreat speed, face away from that target (facing + pi), normalize,
- * accelerate, damp the resulting velocity to 0.9, turn + move, refresh. */
+/* move_logic03 @0x800473E8 (algorithm 3). Recognized: switch to algorithm 0.
+ * Otherwise (fallback 5/6 if counter2 < 0) run from player counter2: face
+ * away (+pi, plus an offset_step5 ramp of up to 8 steps while dead-ended),
+ * move at 0.9 speed. */
 void move_logic03(s32 index)
 {
     Enemy* e = &gEnemies[index];
@@ -2416,9 +2195,8 @@ void move_logic03(s32 index)
     }
 }
 
-/* move_logic04 @0x800475FC (state 4, sibling of move_logic02).  Same IT-flee /
- * chase gating, but the drift-timer wobbles the heading the other way (-pi/4)
- * and, on expiry, rolls to the ON_EXIT taunt (algorithm/old_ai = 2, play = 4). */
+/* move_logic04 @0x800475FC (algorithm 4): move_logic02 turning -pi/4 and
+ * switching to algorithm 2. */
 void move_logic04(int index)
 {
     Enemy* e;
@@ -2465,6 +2243,12 @@ void move_logic04(int index)
     do_enemy_move(index);
 }
 
+/* move_logic05 (algorithm 5; unrecognized enemies of many algorithms fall
+ * back to 5 or 6 by index parity). Flees a nearby suicide bomber
+ * (algorithm 24). When the dead_end timer runs out, turns -pi/2 and cycles
+ * count 0..3. Then probes ahead: a wall within rad+0.5 (FastWallCollide) or a
+ * blocked point one speed step ahead (move_blocked) turns -pi/2 and arms
+ * dead_end = 20. */
 /* needs #pragma opt_propagation off: without it move_logic05 folds the gEnemies+3608 offset into each access (lwz 3608 / lfs 4176 then addi) instead of forming e with lwzu 3608(r31) ; no pragma-free source found */
 #pragma opt_propagation off
 void move_logic05(int index)
@@ -2582,9 +2366,8 @@ void move_logic05(int index)
 }
 #pragma opt_propagation reset
 
-/* move_logic06 @0x80047BF0 (state 6, mirror of move_logic05).  Same IT-flee and
- * two-probe clearance search, but every heading correction rotates +pi/2 instead
- * of -pi/2, so it sweeps the opposite way around an obstacle. */
+/* move_logic06 @0x80047BF0 (algorithm 6): move_logic05 turning +pi/2 instead
+ * of -pi/2. */
 /* needs #pragma opt_propagation off: without it move_logic06 folds the gEnemies+3608 offset into each access instead of forming e with lwzu, and grows its frame from 128 to 136 bytes ; no pragma-free source found */
 #pragma opt_propagation off
 void move_logic06(int index)
@@ -2704,11 +2487,11 @@ void move_logic06(int index)
 }
 #pragma opt_propagation reset
 
-/* move_logic07 @0x80047F9C (state 7, rat-style corner-hugging chase).  IT-flee /
- * recognized gates, face a milestone/player, then when the dead_end timer allows
- * pick a corner-avoidance heading (set_turn_dir route + angoff07 offset table),
- * normalize it, probe clearance, and count consecutive stuck frames; bail back to
- * the straight bearing after 10.  Rats (type 3) poke a walk action at the end. */
+/* move_logic07 @0x80047F9C (algorithm 7, the default for most types). Bomber
+ * flee / recognized gates; face the closest player; when not dead-ended, pick
+ * a heading around what it hit (angoff07, side from set_turn_dir), probe it,
+ * and after more than 10 stuck frames go straight at the player. Rats request
+ * action 3 (walk) when idle. */
 void move_logic07(int index)
 {
     Enemy* e = &gEnemies[index];
@@ -2798,8 +2581,7 @@ void move_logic07(int index)
     }
 }
 
-/* Xbox symbols and the PS2 callers retain these two helpers. GC inlines the
- * same item validation and translation-vector inputs into move_logic08. */
+/* Xbox ENEMY.OBJ has get_chest_ang and is_chest; inlined into move_logic08. */
 static inline f32 get_chest_ang(Enemy* e)
 {
     return get_yaw(sItems[e->guard_closest].objgrp.worldmat[3],
@@ -2817,11 +2599,10 @@ static inline int is_chest(Item* ip)
     return -1;
 }
 
-/* move_logic08 @0x80048408 (state 8, guard/warlock corner-hug chase).  Sibling of
- * move_logic07 but with a guard target: find_closest_chest refreshes guard_closest, which
- * (when >=0) overrides the milestone bearing with the guarded item's heading.  When
- * cornered it also validates the collided item (a live spawner of type 2) before
- * choosing a corner-avoidance offset from angoff08. */
+/* move_logic08 @0x80048408 (algorithm 8): move_logic07 with a guard target.
+ * find_closest_chest sets guard_closest, whose bearing replaces the player's;
+ * a collided item counts only if it is a chest (is_chest: item type 2). Uses
+ * angoff08. */
 /* needs #pragma opt_propagation off: without it move_logic08 grows its frame from 112 to 128 bytes, keeps e in r30 instead of r6, and recomputes the player pointer from e->628 for each position access ; no pragma-free source found */
 #pragma opt_propagation off
 void move_logic08(int index)
@@ -2835,8 +2616,7 @@ void move_logic08(int index)
     s32 found = 0;
     f32 cand;
     f32 probe[3];
-    /* Unrecovered local storage. The real helper graph without these arrays
-     * still places probe four bytes late under normal propagation. */
+    /* frame space; removing either array changes the code */
     u8 unusedA[20];
     f32 d1;
     f32 d2;
@@ -2970,11 +2750,9 @@ void move_logic08(int index)
 }
 #pragma opt_propagation reset
 
-/* Xbox retains set_turn_to_ms(Enemy*) with mpos, trans and dtrans as
- * three 12-byte vectors. Both GC route tests inline that same operation.
- * These real vectors replace the old 24-byte reservations at each callsite;
- * only their X/Z components participate in the horizontal distance test.
- * Preserve float rounding both before and after double heading wrapping. */
+/* Xbox ENEMY.OBJ has set_turn_to_ms; inlined into move_logic10. Like
+ * set_turn_dir, but toward milestone plr_ms: -1 if turning -pi/6 gets nearer
+ * than +pi/6, else 1. */
 static inline int set_turn_to_ms(Enemy* e)
 {
     f32 mpos[3];
@@ -3004,10 +2782,9 @@ static inline int set_turn_to_ms(Enemy* e)
     return fqdist(trans[0], trans[2]) <= len_r ? -1 : 1;
 }
 
-/* Xbox retains these two local helpers; the GC move_logic10 body contains
- * four milestone-angle queries and two expansions of the attack gate.
- * Keeping those boundaries recovers their actual inline locals instead of
- * the old caller padding and duplicated raw-field expansions. */
+/* Xbox ENEMY.OBJ has get_milestone_ang and logic10_attacking (face_player
+ * has no Xbox symbol); all are inlined into move_logic10, which has four
+ * get_milestone_ang and two logic10_attacking uses. */
 static inline f32 get_milestone_ang(Enemy* e_ptr, int ms)
 {
     f32 mpos[3];
@@ -3042,6 +2819,11 @@ static inline int logic10_attacking(int index)
     return 0;
 }
 
+/* move_logic10 (algorithm 10): multi-mode hunter that follows the closest
+ * player's milestones and tries other headings (angoff10) when blocked.
+ * 1085 instructions, 392-byte frame (f25-f31 via _savefpr_25, r27-r31 stmw);
+ * the code forms enemy addresses from the .bss base and keeps the .data base
+ * in r31. */
 void move_logic10(int index)
 {
     Enemy* e = &gEnemies[index];
@@ -3374,9 +3156,10 @@ void move_logic10(int index)
     }
     }
 }
-/* move_logic12 @0x80049A1C (state 12, maggot-egg tether).  Shares the IT-flee /
- * chase gate, then runs a small generator-egg state machine: snap to the dest,
- * flag the egg, and hatch back when the egg reports ready. */
+/* move_logic12 @0x80049A1C (algorithm 12). Bomber flee; algorithm 0 once
+ * mode1 >= 2 or without a generator. Faces the closest player. Mode 0: OR
+ * flag1 into the generator's flags and snap to dest; mode 1: when those flags
+ * reach 7, clear dest and go to mode 2. */
 void move_logic12(int index)
 {
     Enemy* e = &gEnemies[index];
@@ -3422,18 +3205,18 @@ void move_logic12(int index)
         break;
     }
 }
-/* move_logic13 @0x80049C70 (state 13, zombie chain-follower).  Follows its
- * prev_enemy link toward the chain head; if the debug flag is set it dumps the
- * prev/next indices.  Each frame it faces its parent, measures the gap (inline
- * sqrt), and after 180 frames "lost" (parent too far) snaps the whole downstream
- * chain to the idle algorithm and cuts itself loose. */
+/* move_logic13 @0x80049C70 (algorithm 13, chain follower). Bomber flee /
+ * recognized gates; with gControllerButtons bit 0x10 reports broken prev/next
+ * links. Without a generator or prev_enemy: algorithm 7. Otherwise walks at
+ * prev_enemy; after 180 ticks 15 or more away from it, sets the whole chain
+ * ahead to algorithm 7, unlinks it and cuts loose. */
 void move_logic13(int index)
 {
     Enemy* e;
     struct Item* gen;
 
     e = &gEnemies[index];
-    /* This snapshot survives the bomber query and diagnostic calls. */
+    /* read before the bomber test: reading it later changes the code */
     gen = e->generator;
     if (FoundSuicideBomber(index) != 0) {
         e->algorithm = 24;
@@ -3466,7 +3249,6 @@ void move_logic13(int index)
     }
     {
         Enemy* prev;
-        /* PS2 also materializes this three-component post-move delta. */
         f32 delta[3];
         f32 dist2;
 
@@ -3500,10 +3282,11 @@ void move_logic13(int index)
     }
 }
 
-/* move_logic14 @0x80049FD4 (state 14, plague zig-zag skirmisher).  If a player is
- * within 8 units it switches to the chase algorithm; otherwise it strafes: swing
- * the heading +/-pi/2 on a count timer, and once mode1 has built up (and the
- * drift has opened past pi/2) re-seed the strafe with a flag2-scaled offset. */
+/* move_logic14 @0x80049FD4 (algorithm 14). Bomber flee / recognized gates;
+ * algorithm 0 within 8 of the closest player. Otherwise zig-zags: every 45
+ * ticks turns +/-pi/2 (flag1 sign); when dead-ended, or after 4 turns with the
+ * heading more than pi/2 off the player, re-aims at the player
+ * +/-(pi/4 + flag2*pi/12). */
 void move_logic14(int index)
 {
     Enemy* e;
@@ -3601,15 +3384,14 @@ void move_logic14(int index)
     }
 }
 
-/* move_logic15 @0x8004A430 (state 15, wolf prowl patrol).  When it loses the
- * player it walks a linked prowl-node path: on entry (mode1==0) it scans the node
- * table for the nearest active node, then each frame faces the current node and
- * advances to the node's link when it arrives.  A player inside 0.8*sight (and its
- * milestone likewise) snaps it back to the chase algorithm. */
+/* move_logic15 @0x8004A430 (algorithm 15). Bomber flee; algorithm 0 when the
+ * closest player is within 0.8*sight (close_dist and horizontally). Otherwise
+ * walks the lookout nodes (sLookoutParams): mode 0 picks the nearest node with
+ * a next link, mode 1 walks to it and moves on to its next node on arrival
+ * (within 1 horizontally, 4 vertically). */
 void move_logic15(int index)
 {
     Enemy* e;
-    /* Xbox records both as float[3]; GC reuses the same delta across tests. */
     f32 pos[3];
     f32 tpos[3];
     f32 d;
@@ -3683,10 +3465,11 @@ void move_logic15(int index)
     do_enemy_move(index);
 }
 
-/* move_logic16 @0x8004A78C (state 16, ice leap-attacker).  Faces the target, and
- * when the player is at a shallow height difference it arms (flag1) inside 0.6*
- * sight; once armed and inside 0.8*sight it charges a leap speed off offset_step5,
- * then fires a run-attack action, aiming the leap 180deg + a ramp offset. */
+/* move_logic16 @0x8004A78C (algorithms 16 and 26). Bomber flee; faces the
+ * closest player. Within 10 in height: arms (flag1) inside 0.6*sight, disarms
+ * beyond 0.8*sight. Unarmed: requests action 24 (E_THROW); armed: requests 22
+ * (E_RUNATTACK) and during 22/23 moves at 0.8 at heading +pi plus an
+ * offset_step5 ramp (up to 8 steps, while dead-ended). flag2 is a cooldown. */
 void move_logic16(int index)
 {
     s32 stuck;
@@ -3771,11 +3554,12 @@ void move_logic16(int index)
     }
 }
 
-/* move_logic18 @0x8004AB20 (state 18, dog stalk-and-pounce).  Creeps to a crouch
- * (mode1 1) inside sight, holds a ready pose (RequestEnemyAction 9) until the run
- * anim fires, then charges: it ramps a leap speed off offset_step5 and after 240
- * frames of pursuit (or a player contact) turns "IT" - clearing the IT slot and
- * dealing 999 damage to the caught player. */
+/* move_logic18 @0x8004AB20 (algorithm 18, suicide bomber). Mode 0: waits for
+ * a player in sight. Mode 1: after 60 ticks requests action 9 until action 4
+ * (run) starts, then yells (AudioSuicideYell). Mode 2: runs at 1.5 speed
+ * (offset_step5 ramp of up to 16 steps while dead-ended); do_enemies records
+ * it as suicide_bomber_idx. After 240 ticks or on touching a player it clears
+ * suicide_bomber_idx and deals itself 999 damage. */
 void move_logic18(s32 index)
 {
     s32 stuck;
@@ -3873,9 +3657,11 @@ move:
     }
 }
 
-/* move_logic19 @0x8004AE94 (state 19, skeleton assemble-and-fight).  Wait
- * dormant until a player is in sight, then rise (flag1), face the closest
- * player, run a 3-phase attack cadence, and spawn bone FX on the anim frames. */
+/* move_logic19 @0x8004AE94 (algorithm 19). Dormant (animation stopped) until
+ * a visible player is in sight, then AudioGolemBorn. Recognized gate; faces
+ * the closest player, walks (action 3) for 30..119 ticks at a time; walk
+ * sounds at frames 10 and 25, AudioGolemSwing at frame 2 of actions
+ * 12/14/16. */
 void move_logic19(s32 index)
 {
     Enemy* e = &gEnemies[index];
@@ -3961,10 +3747,8 @@ move:
     e->prev_frame = ai->frame;
 }
 
-/* move_logic20 @0x8004B19C (state 20, ghost flee-drift).  Sibling of move_logic07
- * but it always heads 180deg away from the target (pi + the facing bearing) and
- * corner-hugs that flee heading, counting stuck frames and snapping back to the
- * straight flee bearing after 10. */
+/* move_logic20 @0x8004B19C (algorithm 20): move_logic07 heading away from the
+ * player (pi + its bearing), with angoff20 and the same 10-frame stuck limit. */
 /* needs #pragma opt_propagation off: without it move_logic20 grows its frame from 88 to 104 bytes and computes the wrapped heading in f0/f1 with an extra fmr instead of f2 ; no pragma-free source found */
 #pragma opt_propagation off
 void move_logic20(s32 index)
@@ -4081,10 +3865,9 @@ skip20:
 }
 #pragma opt_propagation reset
 
-/* move_logic21 @0x8004B5AC (state 21, acid-splat flee-and-face).  If it hasn't
- * recognized a target yet, bounce to a wander algorithm; otherwise ramp a
- * retreat speed, face away from the closest player (facing + pi), normalize,
- * accelerate + turn + move, and refresh the corner state. */
+/* move_logic21 @0x8004B5AC (algorithm 21). Recognized gate; runs from the
+ * closest player at 2.0 speed (pi + its bearing, plus an offset_step5 ramp of
+ * up to 8 steps while dead-ended). */
 void move_logic21(int index)
 {
     s32 stuck;
@@ -4195,10 +3978,10 @@ static inline f32 m22_target_angle(Enemy* e) {
     return e->ang;
 }
 
-/* move_logic22 @0x8004B788 (state 22, hand milestone-crawler).  On entry (mode1 0)
- * it scans the milestone-node network for the nearest node, then walks the linked
- * path: when it reaches a node (within 1.5) it asks find_next_milestone for the next node,
- * ending (mode1 -1) when the path loops back on itself. */
+/* move_logic22 @0x8004B788 (algorithm 22). Bomber flee / recognized gates.
+ * Mode 0 picks the nearest milestone; each node reached (within 1.5) asks
+ * find_next_milestone for the next; when it returns the same node, mode -1:
+ * face the closest player and stop moving. */
 void move_logic22(int index)
 {
     u8* row22;
@@ -4222,9 +4005,7 @@ void move_logic22(int index)
         } else if (index == it || ((Enemy *)e0)->birth_style != 0 || ((Enemy *)e0)->dead_end > 0) {
             goto flee_zero22;
         } else {
-            /* Same proximity delta as FoundSuicideBomber. The caller still
-             * expands that helper; this real vector replaces an old unused
-             * 12-byte reservation, not the unrecovered high reservation. */
+            /* FoundSuicideBomber's distance test, written out here */
             f32 delta[3];
             delta[0] = ((Enemy *)(other + ENEMY_POOL_OFF))->objgrp.worldmat[3][0] - ((Enemy *)e0)->objgrp.worldmat[3][0];
             delta[1] = ((Enemy *)(other + ENEMY_POOL_OFF))->objgrp.worldmat[3][1] - ((Enemy *)e0)->objgrp.worldmat[3][1];
@@ -4278,10 +4059,9 @@ void move_logic22(int index)
     do_enemy_move(index);
 }
 
-/* move_logic23 @0x8004BB14 (state 17 + 23 share it, imp behaviour).  Face the
- * closest player (via a milestone position when it has one), and if the player
- * is within sight and roughly the same height, count down flag2 / poke a
- * throw action; then turn + move. */
+/* move_logic23 @0x8004BB14 (algorithms 17 and 23). Faces the closest player
+ * (or its dropped mikey); when it is visible, in sight and within 10 in
+ * height, requests action 24 (E_THROW) once the flag2 cooldown is over. */
 void move_logic23(s32 index)
 {
     Enemy* e = &gEnemies[index];
@@ -4317,9 +4097,9 @@ void move_logic23(s32 index)
     do_enemy_move(index);
 }
 
-/* move_logic24 @0x8004BC5C (state 24, "IT"/warlock chase).  Ramp a retreat
- * speed the first frames after being cornered, face the IT enemy plus pi,
- * normalize, then accelerate + turn + move; refresh the corner state after. */
+/* move_logic24 @0x8004BC5C (algorithm 24: the flee the other algorithms
+ * switch to). Runs from the suicide bomber at 2.0 speed (pi + its bearing,
+ * plus an offset_step5 ramp of up to 8 steps while dead-ended). */
 void move_logic24(s32 index)
 {
     s32 stuck;
@@ -4366,9 +4146,10 @@ void move_logic24(s32 index)
     }
 }
 
-/* move_logic28 @0x8004BDDC (state 28, imp close-quarters).  If the target is
- * in melee range, switch to the run algorithm and re-dispatch; otherwise face
- * the target and, when lined up, throw / power-attack on a cadence. */
+/* move_logic28 @0x8004BDDC (algorithm 28). Algorithm 7 within 6 of the
+ * closest player; otherwise faces it and, when visible, in sight and within
+ * 10 in height, attacks after the flag2 cooldown: action 16 (E_ATTACK_PWR) at
+ * org_lvl 3+, else alternating 12/14. */
 void move_logic28(int index)
 {
     Enemy* e = &gEnemies[index];
@@ -4407,10 +4188,11 @@ void move_logic28(int index)
     do_enemy_move(index);
 }
 
-/* move_logic29 @0x8004BF9C (state 29, golem swing-attacker).  Approaches until the
- * player is within 6, then runs a range state machine (flag1): near hits swing
- * attacks (alternating 12/14, or a heavy 16 at high level); at leap range it charges
- * off offset_step5 and fires a lunge (action 3) aimed 180deg + ramp when flag1==1. */
+/* move_logic29 @0x8004BF9C (algorithm 29). Bomber flee; algorithm 7 within 6.
+ * Range state (flag1): 1 inside 8 (until beyond 10), 2 beyond 18 (until
+ * within 16). In between (or in area 1) attacks like move_logic28; otherwise
+ * walks (action 3) at 0.8 speed away from the player (flag1 1) or toward it
+ * (flag1 2), plus an offset_step5 ramp while dead-ended. */
 void move_logic29(int index)
 {
     int stuck;
@@ -4507,9 +4289,10 @@ void move_logic29(int index)
     }
 }
 
-/* move_logic30 @0x8004C3E4 (state 30, death-lure wander).  IT-flee / chase /
- * melee gates, then a randomized roam timer scaled by level, taunt cues, and a
- * delegated base wander (move_logic00) with the algorithm parked at 30. */
+/* move_logic30 @0x8004C3E4 (algorithm 30). Bomber flee / recognized gates;
+ * algorithm 7 within 6. A random timer scaled by the level's ene_mrate arms
+ * dead_end for 20..29 ticks, during which a visible enemy attacks (16 at
+ * org_lvl 2+, else 12); then moves as move_logic00. */
 void move_logic30(s32 index)
 {
     Enemy* e = &gEnemies[index];
@@ -4581,9 +4364,8 @@ void move_logic30(s32 index)
     e->algorithm = 30;
 }
 
-/* Integrate the heading into a horizontal velocity, refreshing the cached
- * sin/cos when the heading changed; scaled by k and the per-type speed table
- * at etype_speed (= mbdesc + 64).  Inlined into move_logic31. */
+/* Add k * etype_speed along the heading `ang` to trans (sin/cos cached in
+ * xspd/zspd). Inlined into move_logic31. */
 static inline void update_vel(Enemy* e, f32 k)
 {
     f32 ang = e->ang;
@@ -4603,9 +4385,10 @@ static inline void update_vel(Enemy* e, f32 k)
     e->trans[2] += vz;
 }
 
-/* move_logic31 @0x8004C650 (state 31, IT tag-runner).  Face the closest player,
- * then per current action integrate a sin/cos velocity along the heading (scaled
- * by a per-type speed table), roll cooldown timers, and cue attacks. */
+/* move_logic31 @0x8004C650 (algorithm 31). Faces the closest player; when
+ * visible: moves at full speed during actions 12/13 (attack_index set within
+ * 7.5), restarts the flag2 cooldown during 12/13/16/17, after the cooldown
+ * requests 12 (within 10) or 16, else moves at half speed. */
 void move_logic31(int index)
 {
     Enemy* e = &gEnemies[index];
@@ -4656,6 +4439,9 @@ action_done31:
     do_enemy_move(index);
 }
 
+/* Clearance probe for the move_logic set: 0 if moving from the enemy's
+ * collision point to pos (at pos's height) hits an enemy, an item or a wall,
+ * else -1. */
 s32 move_blocked(f32* pos, s32 index)
 {
     Enemy* e = &gEnemies[index];
@@ -4691,9 +4477,9 @@ s32 move_blocked(f32* pos, s32 index)
     return result;
 }
 
-/* find_neighbor_milestone @0x8004C9DC -- locate milestone id `ms` in the active
- * milestone list, then return the id `nth` slots away (reflecting at the ends),
- * preferring whichever candidate sits closer to the world origin. */
+/* find_neighbor_milestone @0x8004C9DC: find milestone `ms` in right_path and
+ * return the one `nth` slots before or after it: the one that exists if the
+ * other is off the end, else the one nearer the world origin; -1 if absent. */
 s32 find_neighbor_milestone(s32 ms, s32 nth)
 {
     s32 count = MaxRightPathIndex;
@@ -4701,8 +4487,6 @@ s32 find_neighbor_milestone(s32 ms, s32 nth)
     s32 lo;
     s32 hi;
     s32 i;
-    /* Xbox retains p2 as float[3]; PS2 and arcade both materialize two
-     * three-float positions before computing their lengths. */
     f32 p1[3];
     f32 p2[3];
 
@@ -4724,12 +4508,9 @@ s32 find_neighbor_milestone(s32 ms, s32 nth)
         return right_path[lo];
     }
     {
-        /* These component bases still preserve an unrecovered address-sharing
-         * form. Direct MILESTONE fields change the GC indexed loads;
-         * the vector copies and magnitude calls below are independently
-         * recoverable without retaining the old padding or math expansion.
-         * Derive byte views from the whole array, not a four-byte component
-         * object; use the verified member offsets and complete record stride. */
+        /* Per-component byte bases into sMilestones: reading
+         * sMilestones[m].objgrp.worldmat[3][i] directly changes the indexed
+         * loads. */
         u8* milestoneY;
         u8* milestoneX;
         u8* milestoneZ;
@@ -4739,7 +4520,6 @@ s32 find_neighbor_milestone(s32 ms, s32 nth)
         f32 dhi;
 
         m_lo = right_path[lo];
-        /* sMilestones[m].objgrp.worldmat[3]; indexed through the type, the code changes */
         milestoneX = (u8*)&sMilestones + offsetof(MILESTONE, objgrp.worldmat[3][0]);
         milestoneY = (u8*)&sMilestones + offsetof(MILESTONE, objgrp.worldmat[3][1]);
         milestoneZ = (u8*)&sMilestones + offsetof(MILESTONE, objgrp.worldmat[3][2]);
@@ -4761,10 +4541,10 @@ s32 find_neighbor_milestone(s32 ms, s32 nth)
     }
 }
 
-/* turn_enemy_ang @0x8004CBB8 (14 callers: the move_logic set).  Rotate the
- * enemy's yaw toward `want` at the per-type turn rate (ene_turn_rate table,
- * 3x rate while running/reacting), clamping to `want` when within one step,
- * and normalize the result to (-pi, pi]. */
+/* turn_enemy_ang @0x8004CBB8 (31 calls, all in this file). Turn the yaw
+ * (pyr[1]) toward `want` by ene_turn_rate per tick (3x while running, action
+ * 4), reaching `want` when within one step; no turn in action 1 or 28+.
+ * Result wrapped to (-pi, pi]. */
 f32 turn_enemy_ang(Enemy* e, f32 want)
 {
     s32 act = e->action;
@@ -4828,7 +4608,10 @@ f32 turn_enemy_ang(Enemy* e, f32 want)
     return r;
 }
 
-/* Accelerate an enemy along an angle, caching the trig pair between calls. */
+/* Request walk (action 3) or, at speed >= 1.25, run (4); then, if walking,
+ * running, in action 22/23 or touching a player, add speed * etype_speed
+ * along `angle` to trans (sin/cos cached in xspd/zspd). Not for the boss or in
+ * action 1. */
 void set_enemy_trans(Enemy* enemy, f32 speed, f32 angle)
 {
     if (enemy->type != gBossType && enemy->action != 1) {
@@ -4861,6 +4644,8 @@ void set_enemy_trans(Enemy* enemy, f32 speed, f32 angle)
     }
 }
 
+/* Pick the turn direction: which of the headings +/-pi/6 brings the enemy
+ * nearer the closest player. */
 s32 set_turn_dir(Enemy* e)
 {
     Player* p;
@@ -4875,9 +4660,8 @@ s32 set_turn_dir(Enemy* e)
     f32 z2;
 
     p = &gPlayers[e->closest];
-    /* When the closest player's mikey is live (field_A1C > 2) the chase
-     * bearing is taken from the mikey object's world translation
-     * (mikey_worldmat[3], the mikey OBJGRP embed) rather than from pos[]. */
+    /* While mikey_dropped_flag > 2 the bearing is taken from the dropped
+     * mikey (mikey_objgrp.worldmat[3]) instead of pos. */
     if (p->mikey_dropped_flag > 2) {
         dx = e->objgrp.worldmat[3][0] -
              p->mikey_objgrp.worldmat[3][0];
@@ -4917,10 +4701,8 @@ s32 set_turn_dir(Enemy* e)
     return 1;
 }
 
-/* Choose the turn direction on the axis with the larger separation.
- * Xbox get_turn_dir corroborates the two point inputs and absolute differences.
- * The GC inline magnitude calls supply their own temporaries; the former
- * caller padding and manually expanded sign-bit writes are not needed. */
+/* Turn direction (+1/-1) from which side of pos the target lies on, along
+ * the axis (x or z) with the larger separation. */
 s32 get_turn_dir(f32* pos, f32* target)
 {
     f32 x = pos[0];
@@ -4966,9 +4748,14 @@ void DeadEnd(s32 index, s32 ticks)
     }
 }
 
+/* Per-frame enemy loop: ProcessCritterList; unless paused, either the
+ * scripted-camera pass (intro actions only) or: reset the players' approach
+ * counters, recompute etype_speed, find the running suicide bomber
+ * (algorithm 18), set visible/visactive (radius 2*rad and +15), and update
+ * each enemy by state (1/7 active, 6, 8 dying). Draws the shown count while
+ * gControllerButtons has bits 0x10 and 1 set. */
 void do_enemies(void)
 {
-    /* Independent cursors for the update, visibility and scripted passes. */
     Enemy* e;
     Enemy* visibleEnemy;
     Enemy* scriptEnemy;
@@ -5273,6 +5060,9 @@ void do_enemies(void)
     }
 }
 
+/* Per-enemy AI step: watchdog, milestone reset when the closest player
+ * changes, kill on boss death, do_ai, and the type 24 (warlock) fade
+ * in/out timer. */
 s32 enemy_ai_control(s32 index)
 {
     Enemy* e = &gEnemies[index];
@@ -5343,7 +5133,8 @@ stop:
     return index;
 }
 
-/* Fade an enemy and its shadow, hiding both when fully opaque. */
+/* Fade an enemy and its shadow by delta per tick: at alpha 255 both are
+ * hidden (tree flag 2, skipped by pbTreeTraverse), else shown with the alpha. */
 void enemy_mod_alpha(Enemy* enemy, s32 delta)
 {
     s32 alpha = MBTreeGetAlpha(enemy->objgrp.node);
@@ -5635,9 +5426,8 @@ void enemy_attack_control(Enemy* enemy)
     }
 }
 
-/* Select and launch an enemy missile, then dispatch its positional sound.
- * GC forwards the caller's three-float aim position in r4; combat's
- * EnemyStartMissile subtracts pos from it. It is not an integer handle. */
+/* Launch a missile (kind by algorithm) and play its sound. aimPosition is a
+ * 3-float target point: EnemyStartMissile aims along aimPosition - pos. */
 void shoot_missile(Enemy* enemy, f32* aimPosition, f32* pos)
 {
     s32 kind;
@@ -5666,9 +5456,9 @@ void shoot_missile(Enemy* enemy, f32* aimPosition, f32* pos)
     }
 }
 
-/* Advance an enemy after it reaches its assigned milestone. The Xbox locals
- * corroborate pos/mpos as three-float vectors; GC keeps the horizontal delta
- * in registers and passes the vertical component through fabsf_. */
+/* When the enemy reaches its milestone plr_ms (within 2.5 vertically and 1.4
+ * horizontally): update ms_idx (adjust_msidx), clear plr_ms, step ms_idx back
+ * and reset algorithm 10's route state. */
 void update_enemy_milestone(Enemy* enemy)
 {
     f32 pos[3];
@@ -5698,7 +5488,8 @@ void update_enemy_milestone(Enemy* enemy)
     }
 }
 
-/* Track this enemy's target milestone in the player's recent-history ring. */
+/* ms_idx = position of plr_ms in the closest player's last-5 milestone list
+ * (max_msidx keeps the highest); if absent, reset ms_idx/max_msidx/plr_ms. */
 void adjust_msidx(Enemy* enemy)
 {
     Player* player = &gPlayers[enemy->closest];
@@ -5721,11 +5512,8 @@ void adjust_msidx(Enemy* enemy)
     }
 }
 
-/* Update texture animations for the loaded enemy types. GC reads the
- * eight-slot enemy_type array at .bss +0x20, then the corresponding animation
- * header at .bss +0x564. PDB names/types and AllocEnemy/LoadEnemy/InitEnemies
- * corroborate the two distinct arrays. The target's shared section base does
- * not imply an enclosing source object. */
+/* Run DoTexMods for each loaded enemy type (enemy_type[], .bss +0x20) on its
+ * atree header (gWadAtreeHeaders, .bss +0x564); not while busy or paused. */
 void enemy_update(void)
 {
     s32 i;
@@ -5741,9 +5529,9 @@ void enemy_update(void)
     }
 }
 
-/* The Xbox PDB names this helper get_enemy_fight(type, health), and the Xbox
- * executable computes both the base fight value and its health thresholds in
- * the helper.  The GameCube compiler inlines it into damage_enemy. */
+/* Xbox ENEMY.OBJ has get_enemy_fight; inlined into damage_enemy and
+ * init_enemy_vars. Full fight above 2/3 of the level's type health, else
+ * 2/3 or 1/3 of it (E_DEATH always full). */
 static inline f32 get_enemy_fight(e_e_tpye type, f32 health)
 {
     f32 fight;
@@ -5769,8 +5557,9 @@ done:
     return fight;
 }
 
-/* Apply damage and accumulated hit direction, then run the enemy-specific
- * heal, reaction, death, sound, skin and burst-effect cascades. */
+/* Apply damage (ModifyDamage) and hit direction, then player healing
+ * (heal_player, do_heal_players), level/model change (SetEnemyObj, fight),
+ * death (enemy_dies, AddExp), sounds, skin FX and AddEnemyHitCol. */
 s32 damage_enemy(Enemy* e, f32 amount, s32 player_index, s32 damage_type,
                  f32* effect_position, f32* hit_direction, s32 play_effects)
 {
@@ -6002,6 +5791,10 @@ s32 damage_enemy(Enemy* e, f32 amount, s32 player_index, s32 damage_type,
     return 0;
 }
 
+/* Drop the carried item (gotitem, with bag FX), or for a gargoyle place a
+ * "GARG<LevelEnemyDesc>" item; garm2 death FX; then clear health and state,
+ * del_target, remove the shadow, delete the special FX (and garm2's parented
+ * sfx), the atree and the node, and uncouple from the generator. */
 void kill_enemy(s32 index)
 {
     Enemy* e = &gEnemies[index];
@@ -6068,9 +5861,9 @@ void kill_enemy(s32 index)
     uncouple_enemy(index);
 }
 
-/* Point the Garm death effect toward its target (or the first active player).
- * The translation is part of the same 4x4 matrix passed to the effect: GC
- * stores it at matrix+48/52/56, and Xbox enemy_death_fx names tmat[4][4]. */
+/* Garm2 (type 27) death effect: a 4x4 matrix at the enemy's position facing
+ * the closest player (else the first active one), passed to
+ * StartEnemyDeathFX. */
 void enemy_death_fx(Enemy* enemy)
 {
     f32 matrix[4][4];
@@ -6104,9 +5897,9 @@ void enemy_death_fx(Enemy* enemy)
     }
 }
 
-/* Detach an enemy from its generator's spawn list. Retail clears prev_enemy
- * before the following neighbor and generator-tail updates read it; preserve
- * that order, including the resulting -1 assignments. */
+/* Detach an enemy from its generator's spawn list. prev_enemy is cleared
+ * before the next neighbour's prev_enemy and the generator tail are set from
+ * it, so both get -1 (the target's order). */
 void uncouple_enemy(s32 index) {
     Enemy* e = &gEnemies[index];
 
@@ -6164,14 +5957,12 @@ s32 check_vacancy(s32 index, f32* pos)
     return -1;
 }
 
-/* generate_enemy @0x8004F4B4 (global).  Spawn an enemy of `type` at `pos`:
- * validate world/boss state and per-type limits, resolve random types
- * (-2/-3), take a slot, then for generator spawns search the 8 (or 2)
- * directions around the generator for a free position; finish by claiming
- * the grid cell, starting the E_START anim and the generator fx.
- *
- * The arrays and enemy records below are separate BSS objects. Their shared
- * target addressing base does not imply a source-level containing struct. */
+/* generate_enemy @0x8004F4B4. Spawn an enemy of `type` at `pos`: check
+ * world/boss state and per-type limits, resolve random types (-2/-3), take a
+ * slot; for generator spawns try 8 directions around the generator (2 for
+ * type 18, 1 for spew 12) for a free position. Then start the E_START
+ * animation and, for tall low-level types with etype_has_genfx, StartGenFX.
+ * Returns the slot or a negative error. */
 s32 generate_enemy(f32* pos, s32 type, s32 level, f32* dir, s32 spew,
                    struct Item* gen, s32 imp, f32 ang)
 {
@@ -6316,8 +6107,9 @@ placed:
     UpdateObjOffsets(&e->objgrp, e->coll_offset, e->attn_offset);
     e->action = 1;
     {
+        /* u32 local tested as signed (negative: no animation); an s32 local
+         * changes the code */
         u32 animation = e->actionlist[1].animidx;
-        /* Animation indices use a negative signed sentinel for no sequence. */
         if ((s32)animation >= 0) {
             InitAnim(0.0f, &e->atree.animinfo, animation, 0, 1);
         }
@@ -6328,7 +6120,9 @@ placed:
     return slot;
 }
 
-/* Resolve the generator/spew class shared by groups of enemy types. */
+/* Default AI algorithm (spew) for a spawn, by type group and level: some
+ * types get 2 or 4 at random unless given one of those, others a
+ * level-dependent algorithm when spew is 0. */
 s32 get_enemy_spew(s32 type, s32 level, s32 spew)
 {
     switch (type) {
@@ -6416,6 +6210,10 @@ s32 get_enemy_spew(s32 type, s32 level, s32 spew)
     return spew;
 }
 
+/* Validate a spawn point for enemy `slot`, optionally offset by `out`.
+ * Returns -1 for a wall in the way, no floor, or a floor more than 6 away
+ * (else snaps Y to it); 0 when a player, an enemy or an item (other than the
+ * enemy's own generator) overlaps; 1 when usable. */
 s32 check_enemy_pos(f32* start, f32* out, s32 slot)
 {
     Enemy* e = &gEnemies[slot];
@@ -6522,9 +6320,10 @@ static f32 gendir_8004FBC8(f32* input, f32* output, s32 direction)
     }
 }
 
-/* find_enemy_slot: return a free/recyclable enemy slot for a new spawn.
- * Recycles the least-important live enemy through kill_enemy when the array is
- * full; returns -1 when the request cannot be satisfied. */
+/* Return the first INACTIVE slot; else recycle (kill_enemy) the farthest
+ * non-IT enemy (dying/sleeping/being born count 1/100 of their distance,
+ * off-screen +10000). Returns -1 instead when that enemy is visible and
+ * `level` is 0 for a regular type (below E_NTYPES). */
 s32 find_enemy_slot(s32 type, s32 level) {
     s32 enemy_state;
     Enemy* enemy;
@@ -6588,17 +6387,12 @@ s32 find_enemy_slot(s32 type, s32 level) {
     return best_index;
 }
 
-/* 0x8004FE34 - initialise a freshly claimed enemy slot's object state.
- *
- * Zeroes the attention/collision offsets and orientation, takes the type's
- * attention and collision heights from the per-type tables, hands the slot to
- * SetEnemyObj to build the model and animation tree, then derives the starting
- * hit points: the type's base health, scaled by the level's ene_health rate for
- * everything but Death, and by 0.333 * difficulty for the ordinary (non-boss)
- * types.  If SetEnemyObj produced a scene node the enemy is dropped onto the
- * floor at `pos`, its per-type variables are initialised, and its shadow node
- * is parked underneath it.
- */
+/* init_enemy @0x8004FE34: set up a claimed slot. Attention/collision heights
+ * from ene_attn/ene_coll, orientation zeroed, SetEnemyObj builds the model and
+ * atree. Health: ene_health_scale, times the level's ene_health (not for
+ * E_DEATH), times 0.333 * level for regular types (level > 3 counts as 2,
+ * spew 18 as 1). With a node: placed on the floor at `pos`, init_enemy_vars,
+ * and the shadow moved to the node's position. */
 void init_enemy(s32 slot, f32* pos, s32 type, s32 level, s32 spew)
 {
     Enemy* e = &gEnemies[slot];
@@ -6628,7 +6422,8 @@ void init_enemy(s32 slot, f32* pos, s32 type, s32 level, s32 spew)
         health = health * gCurLevel->ene_health;
     }
     if (type < E_NTYPES) {
-        /* Both multiplies precede the final single-precision rounding. */
+        /* one rounding to float after both multiplies; rounding the first
+         * product changes the code */
         health = (f32)((0.333 * health) * level);
     }
     GetObjWorldMat(&e->objgrp, e->coll_offset, e->attn_offset);
@@ -6649,9 +6444,8 @@ void init_enemy(s32 slot, f32* pos, s32 type, s32 level, s32 spew)
     UpdateObjOffsets(&e->objgrp, e->coll_offset, e->attn_offset);
     e->floory = e->objgrp.worldmat[3][1];
     if (e->shadow != NULL) {
-        /* Park the shadow on the body node's world translation. The target
-         * reloads both node fields for each component; ordinary mbnode field
-         * access preserves those loads without unrelated pointer casts. */
+        /* reloads e->shadow and e->objgrp.node per component; caching them
+         * in locals changes the code */
         e->shadow->mat[3][0] = e->objgrp.node->mat[3][0];
         e->shadow->mat[3][1] = e->objgrp.node->mat[3][1];
         e->shadow->mat[3][2] = e->objgrp.node->mat[3][2];
@@ -6661,11 +6455,10 @@ void init_enemy(s32 slot, f32* pos, s32 type, s32 level, s32 spew)
     }
 }
 
-/* Enemy loading, targeting and milestone tail: recovered TU ownership. */
 s32 lbl_80344750;
 s32 lbl_8034474C;
 struct atreeheader;
-/* Level variants 4..7 use the retail suffixes A/B/S/F, not a numeric level. */
+/* EnemyDesc's suffixes for level variants 4..7 (1..3 are numbered) */
 char desc_suffix_chars[5] = "ABSF";
 #define DIST3(dst, av, bv, kZ, kH, kT)     {         f32 dy_ = (av)[1] - (bv)[1];         f32 dx_ = (av)[0] - (bv)[0];         f32 dz_ = (av)[2] - (bv)[2];         (dst) = dx_ * dx_ + dy_ * dy_;         (dst) = dz_ * dz_ + (dst);         if ((dst) > (kZ)) {             volatile f32 tmp_;             f64 y_ = __frsqrte((dst));             y_ = (kH) * y_ * ((kT) - y_ * y_ * (dst));             y_ = (kH) * y_ * ((kT) - y_ * y_ * (dst));             y_ = (kH) * y_ * ((kT) - y_ * y_ * (dst));             tmp_ = (f32)((dst) * ((kH) * y_ * ((kT) - y_ * y_ * (dst))));             (dst) = tmp_;         }     }
 
@@ -6703,9 +6496,8 @@ static char* findWorldName(s32 world)
     return 0;
 }
 
-/* The PDB identifies get_enemy_level(enum type, float health) -> int.
- * GC's caller expands its level-scaled health thresholds here. Keep the
- * operation together rather than passing cached thresholds to a made-up ABI. */
+/* Xbox ENEMY.OBJ has get_enemy_level; inlined into init_enemy_vars. Tier
+ * 3/2/1/0 by health against thirds of the level's health for the type. */
 static inline int get_enemy_level(e_e_tpye type, f32 health)
 {
     f32 full = gCurLevel->ene_health * ene_health_scale[type];
@@ -6725,8 +6517,6 @@ static inline int get_enemy_level(e_e_tpye type, f32 health)
 
 void init_enemy_vars(int slot, f32 scale, int spew)
 {
-    /* The real tier helper and direct field constants reproduce the native
-     * frame without a local reservation or propagation override. */
     Enemy* enemy;
     s32 i4;
     s16 sv;
@@ -6806,7 +6596,7 @@ void init_enemy_vars(int slot, f32 scale, int spew)
     sv = enemy->algorithm;
     enemy->old_ai = sv;
     enemy->prev_ai = sv;
-    /* Retail keeps the incoming slot in r3 through this call (+0x254). */
+    /* slot is still in r3 here: r3 is not written before this call */
     format_brain(slot);
     enemy->atts.invspeed = (f32)(1.0 / ene_base_speed[enemy->type]);
     enemy->atts.fight = get_enemy_fight(enemy->type, enemy->health);
@@ -7032,8 +6822,8 @@ void FinishEnemyLoad(s32 arg0)
 
 void AllocEnemy(s32 id, s32 model)
 {
-    char buf[64]; /* Xbox tbuf[64], also sufficient for the GC frame. */
-    u8 unused[4]; /* Unrecovered inline-local space; not part of buf. */
+    char buf[64]; /* size sets the frame: 56 changes the code */
+    u8 unused[4]; /* frame space; removing it changes the code */
 
     num_etypes++;
     if (num_etypes > 8) {
@@ -7059,8 +6849,8 @@ void AllocEnemy(s32 id, s32 model)
 
 void LoadEnemy(s32 id, s32 model)
 {
-    char buf[64]; /* Same directory buffer as AllocEnemy. */
-    u8 unused[4]; /* Unrecovered inline-local space; not part of buf. */
+    char buf[64]; /* as in AllocEnemy */
+    u8 unused[4]; /* frame space; removing it changes the code */
 
     num_etypes++;
     if (num_etypes > 8) {
@@ -7125,7 +6915,7 @@ s32 GetEnemyType(s32 w, s32 l)
 void ResetEnemies(void)
 {
     s32* pool = (s32*)mbdesc;
-    Enemy* e = (Enemy*)((u8*)pool + 3608);   /* = gEnemies */
+    Enemy* e = (Enemy*)((u8*)pool + 3608);   /* = gEnemies; spelling it gEnemies changes the code */
     s32 i;
 
     for (i = 0; i < 25; i++) {
@@ -7144,13 +6934,12 @@ void ResetEnemies(void)
     lbl_80344750 = -1;
     lbl_8034474C = 0;
     for (i = 0; i < 256; i++) {
-        pool[390 + i] = 0;   /* +0x618 */
-        pool[646 + i] = 0;   /* +0xA18 */
+        pool[390 + i] = 0;   /* .bss +0x618 */
+        pool[646 + i] = 0;   /* .bss +0xA18 */
     }
 }
 
-/* InitEnemies in the Xbox symbols corroborates these as three distinct
- * 45-entry resource arrays.  GC combines their stores into one counted loop. */
+/* Clears the three 45-entry per-type arrays in one loop, and enemy_type. */
 void InitEnemies(void)
 {
     s32 i;
@@ -7169,11 +6958,9 @@ void InitEnemies(void)
 
 int find_next_milestone(int milestone, f32 tolerance)
 {
-    /* find_next_milestone's Xbox locals identify the distance/height scalars
-     * and two float[3] vectors. GC passes pos to get_yaw and scalarizes temp.
-     * Reusing temp for the initial direction is a plausible reconstruction,
-     * not proof of the original statement order. Shared math helpers replace
-     * the former manual expansions, constant caches and frame reservation. */
+    /* The milestone ahead of `milestone` (behind its z axis): of those whose
+     * bearing is within `tolerance` of that direction, the nearest, or the
+     * second nearest if its height difference is smaller. Itself if none. */
     f32 bestDist;
     f32 base;
     f32 secondDist;
@@ -7276,9 +7063,7 @@ void find_closest_chest(s32 index)
     f32 dy;
     f32 dz;
     f32 dist2;
-    /* Pre-existing unrecovered local extent, not an identified game object.
-     * Sharing the real sqrt removes the old additional eight-byte reservation;
-     * these remaining 24 bytes still lack original-local provenance. */
+    /* frame space; removing it changes the code */
     u8 _spare[24];
 
     if (e->closest >= 0 &&
@@ -7426,9 +7211,8 @@ void find_closest_player(s32 slot)
     }
 }
 
-/* Build the route in the same milestone-index array used by the neighbor
- * lookup. Its stores are .bss-anchor-relative in the target; that addressing
- * does not imply a larger enclosing object. */
+/* Build right_path: from the milestone nearest gDefaultPlayerPosition, follow
+ * find_next_milestone until a milestone repeats; MaxRightPathIndex = length. */
 void GetRightPath(void)
 {
     s32 cur;
@@ -7458,8 +7242,8 @@ void GetRightPath(void)
     }
 }
 
-/* EnemyDesc formats into the shared mbdesc buffer. Numbered levels share
- * the default arm; lettered levels use the existing suffix map. */
+/* "<desc><level>" in mbdesc, upper-cased (levels 4..7 as A/B/S/F, 0 as 1),
+ * with "L1" appended when flag is set. */
 char* EnemyDesc(s32 world, s32 lvl, s32 flag)
 {
     char* character;
@@ -7536,15 +7320,15 @@ s32 EnemyDescType(const char* name)
     return -1;
 }
 
-/* this file's .sbss (0x80344724..0x80344758), defined after the code and in
- * reverse address order (MWCC allocates .sbss in reverse order of definition) */
+/* .sbss 0x80344724..0x8034474C, in reverse address order: MWCC places these
+ * globals in reverse order of definition (swapping two changes the DOL). */
 s32 suicide_bomber_idx; /* current suicide-bomber slot; -1 when absent */
 s32 gNumEnemies;
 s32 num_visible_enemies;
 struct mbnode* enemy_root_node;
 s32 gen_model;
-s32 enemy_node_deleting; /* node-delete reentry guard */
+s32 enemy_node_deleting; /* 1 while kill_enemy or SetEnemyObj removes the node (MBRemoveNode); no reader in GC code */
 WorldObj* enemy_wall_colobj; /* last world object hit by an enemy move */
 s32 RandCnt; /* random-type rotation counter */
 s32 slot_steal_count;
-s32 MaxRightPathIndex; /* active milestone count */
+s32 MaxRightPathIndex; /* length of right_path */
