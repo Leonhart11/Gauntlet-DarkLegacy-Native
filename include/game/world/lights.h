@@ -26,6 +26,7 @@ extern const f64 sAmbientMaximum;
 
 void DoLighting(s32 flag);
 void InitLighting(s32 flag);
+void SetAmbientSpecial(f32 time, f32 value);
 
 #ifdef __cplusplus
 }

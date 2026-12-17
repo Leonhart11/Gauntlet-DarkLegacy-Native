@@ -15,6 +15,7 @@
 #include "game/ps2/ml_fmath.h"
 #include "game/sys/ml_mem.h"
 #include "game/sys/main.h"
+#include "game/world/lights.h"
 #include "game/mb/mb_util.h"
 #include "game/mb/mb_poly.h"
 #include "game/mb/mb_objects.h"

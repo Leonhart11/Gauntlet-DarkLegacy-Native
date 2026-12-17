@@ -1,4 +1,4 @@
-/* game/world/lights.c: .text 0x80067904..0x80067AE0. */
+/* game/world/lights.c: .text 0x80067904..0x80067B0C. */
 #include "types.h"
 #include "game/world/lights.h"
 #include "game/leveldata.h"
@@ -11,8 +11,9 @@
 #define offsetof(type, memb) ((u32)&((type*)0)->memb)
 #endif
 
-/* Xbox LIGHTS.OBJ (AmbientSpecial* are its names; its SetBackgroundColor and
- * SetAmbientSpecial are not in the GC binary). Follows items.c in the image. */
+/* Xbox LIGHTS.OBJ: SetBackgroundColor, SetAmbientSpecial, DoLighting,
+ * InitLighting; GC has the last three in reverse order (SetBackgroundColor is
+ * not in the GC binary). Follows items.c in the image. */
 /* sOne/sNegativeHalf sit in .sdata2 ahead of InitLighting's 0.0f literal and
  * are loaded from memory: declared const (with or without the section), the
  * code changes; as 1.0f/-0.5f literals the pool order becomes 1.0, 0.0, -0.5
@@ -109,3 +110,14 @@ f32 sLightingScratchX;
 f32 AmbientSpecialCurValue;
 f32 AmbientSpecialValue;
 f32 AmbientSpecialTime;
+
+/* Defined last: its 0.0333 literal follows sAmbientMaximum in .sdata2. */
+void SetAmbientSpecial(f32 time, f32 value) {
+    f32 endTime;
+
+    endTime = (f32) (0.0333333333 + (f64) (gGameTime + time));
+    if (endTime > AmbientSpecialTime) {
+        AmbientSpecialTime = endTime;
+        AmbientSpecialValue = value;
+    }
+}

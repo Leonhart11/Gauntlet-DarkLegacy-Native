@@ -32,7 +32,6 @@ extern s32 attract_skip;
 
 void main_init(void);
 void test_movies(void);
-void SetAmbientSpecial(f32 time, f32 value);
 void serve_busy(s32 mask);
 void main_report_cb(char **lines, s32 state);
 void main_print_cb(char *text);

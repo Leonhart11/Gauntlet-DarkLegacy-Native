@@ -1,4 +1,4 @@
-/* game/sys/main.c: .text 0x80067AE0..0x800685EC. */
+/* game/sys/main.c: .text 0x80067B0C..0x800685EC. */
 #include "common.h"
 #include "game/sys/main.h"
 #include "game/ps2/ml_timer.h"
@@ -90,16 +90,6 @@ s32 sMovieIdx2 = -1;
 GXColor sBootClearColor = {0, 0, 0, 0};
 
 
-
-void SetAmbientSpecial(f32 time, f32 value) {
-    f32 endTime;
-
-    endTime = (f32) (0.0333333333 + (f64) (gGameTime + time));
-    if (endTime > AmbientSpecialTime) {
-        AmbientSpecialTime = endTime;
-        AmbientSpecialValue = value;
-    }
-}
 
 void serve_busy(s32 mask) {
     if (mask & 1) {

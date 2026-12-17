@@ -271,20 +271,20 @@ game/world/items.c:
 game/world/lights.c:
 	extab       start:0x80006608 end:0x80006618
 	extabindex  start:0x8000A15C end:0x8000A174
-	.text       start:0x80067904 end:0x80067AE0
+	.text       start:0x80067904 end:0x80067B0C
 	.sbss       start:0x80344980 end:0x803449A0
-	.sdata2     start:0x80347180 end:0x803471B8
+	.sdata2     start:0x80347180 end:0x803471C0
 
 game/sys/main.c:
 	extab       start:0x80006618 end:0x80006650
 	extabindex  start:0x8000A174 end:0x8000A1C8
-	.text       start:0x80067AE0 end:0x800685EC
+	.text       start:0x80067B0C end:0x800685EC
 	.rodata     start:0x80113028 end:0x801131C0
 	.data       start:0x8011CD58 end:0x8011CDE0
 	.bss        start:0x8025EDE8 end:0x8025EE80
 	.sdata      start:0x80343C58 end:0x80343C68
 	.sbss       start:0x803449A0 end:0x803449D0
-	.sdata2     start:0x803471B8 end:0x803472D8
+	.sdata2     start:0x803471C0 end:0x803472D8
 
 game/sys/memcard.c:
 	extab       start:0x80006650 end:0x80006718
