@@ -1,9 +1,8 @@
 /*
- * mempool.c - Xbox ERR.OBJ, INTQ.OBJ and MEMPOOL.OBJ code: the DCS block-pool
- * allocator and its intrusive lists, preceded by the PS2 SPU interrupt/key-off
- * shims and an empty error stop.
+ * mempool.c - Xbox MEMPOOL.OBJ code: the DCS block-pool allocator and its
+ * intrusive lists.
  *
- * .text 0x800D5260-0x800D6234. The pool manages ARAM address ranges for dcs.c:
+ * .text 0x800D52C4-0x800D6234. The pool manages ARAM address ranges for dcs.c:
  * a free list (primary, sorted by size) and a used list (secondary), both
  * circular doubly-linked lists of MemListNode taken from a node table that
  * pool_init allocates with AllocMem. pool_garbage_collect compacts the used
@@ -12,18 +11,15 @@
  * your skin!" when another thread holds the lock (Xbox LOCK/UNLOCK, inlined).
  *
  * Names: Xbox lists ERR.OBJ, INTQ.OBJ and MEMPOOL.OBJ consecutively, right
- * after DCS.OBJ (GC dcsdrv.c, which ends at 0x800D5260). Every function here
- * is in the reverse of the Xbox order, which gives each one its name:
- *   ERR     ErrorDie (one of ErrorDie/Assert, see below)
- *   INTQ    spuIntRemoveMany spuIntRemoveOne spuIntAdd spuIntEnable spuSetKOFF
- *           (spuSetKON is absent)
- *   MEMPOOL pool_available_largest pool_garbage_collect pool_touch pool_free
- *           pool_alloc_at pool_alloc pool_new pool_init list_insert_size
- *           list_insert_tail list_remove list_verify memblk_cmpaddr
- *           (no separate function on GC, inlined or unused: memblk_discard,
- *           memblk_obtain, LOCK, UNLOCK, list_insert_head, bite_free,
- *           collapse, pool_available_total, disposer,
- *           pool_alloc_keep_largest_free, pool_dispose, pool_dispose_and_alloc)
+ * after DCS.OBJ; on GC ERR and INTQ are err.c and intq.c. Every function here
+ * is in the reverse of the Xbox MEMPOOL order, which gives each one its name:
+ *   pool_available_largest pool_garbage_collect pool_touch pool_free
+ *   pool_alloc_at pool_alloc pool_new pool_init list_insert_size
+ *   list_insert_tail list_remove list_verify memblk_cmpaddr
+ *   (no separate function on GC, inlined or unused: memblk_discard,
+ *   memblk_obtain, LOCK, UNLOCK, list_insert_head, bite_free,
+ *   collapse, pool_available_total, disposer,
+ *   pool_alloc_keep_largest_free, pool_dispose, pool_dispose_and_alloc)
  * The printed messages agree: pool_free prints "pool_free ran out of FREE
  * blocks!", pool_alloc and pool_alloc_at "pool_alloc ...", pool_new "WARNING:
  * pool_new rounding ...", memblk_obtain "No more free MemBlk's". The string
@@ -31,9 +27,9 @@
  */
 #include "types.h"
 #include "game/audio/mempool.h"
+#include "game/audio/err.h"
 #include "game/ps2/fakelib.h"
 #include "game/sys/ml_mem.h"
-#include "game/audio/dcsdrv.h"
 #include "game/g3d/g3dMath3D.h"
 
 struct MemListNode;
@@ -77,47 +73,6 @@ void list_verify(MemList* list);
 void list_insert_size(MemList* list, MemListNode* node);
 void list_insert_tail(MemList* list, MemListNode* node);
 void list_remove(MemList* list, MemListNode* node);
-
-/* 0x800D5260  empty error stop, called after every "DCSFATAL: " message
- * (list_verify, dcs.c). Xbox ERR.OBJ has two empty functions, ErrorDie and
- * Assert (1 byte each); GC keeps one. GUESS: ErrorDie rather than Assert,
- * because it ends fatal messages and takes no condition; both would sit here
- * (GC reverses Xbox function order inside INTQ and MEMPOOL). */
-void ErrorDie(void) {
-}
-
-/* 0x800D5264  Xbox INTQ spuIntRemoveMany: stub, returns 1. Called with a
- * voice bit mask (update_chinfo). */
-s32 spuIntRemoveMany(s32 bits) {
-    return 1;
-}
-
-/* 0x800D526C  Xbox INTQ spuIntRemoveOne: stub, returns 1. Called with one
- * voice index (dcs.c). */
-s32 spuIntRemoveOne(s32 voice) {
-    return 1;
-}
-
-/* 0x800D5274  Xbox INTQ spuIntAdd: stub, returns 1. adstream.c registers an
- * SPU address interrupt for a voice with a callback. */
-s32 spuIntAdd(u32 address, s32 voice, void* callback, s32 arg) {
-    return 1;
-}
-
-/* 0x800D527C  Xbox INTQ spuIntEnable: returns sIntEnable and ignores both
- * arguments. adstream.c calls it as r = spuIntEnable(0, 0) ...
- * spuIntEnable(0, r), the save/restore pattern of an interrupt enable. */
-s32 spuIntEnable(s32 core, s32 enable) {
-    return sIntEnable;
-}
-
-/* 0x800D5284  Xbox INTQ spuSetKOFF: OR the voice bits into ap.koff[core],
- * then call the empty g3dMath3D stub mathStub1 with core | 0x1600 (the PS2
- * libsd SD_S_KOFF switch, as in sceSdSetSwitch(core | SD_S_KOFF, bits)). */
-void spuSetKOFF(s32 core, u32 bits) {
-    ap.koff[core] |= bits;
-    mathStub1__Fv(core | 0x1600);
-}
 
 /* 0x800D52C4  size of the largest free block (free list sorted by size:
  * head->prev), 0 if none. */

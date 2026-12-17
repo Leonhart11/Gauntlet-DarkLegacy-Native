@@ -5,6 +5,8 @@
 #include "game/g3d/sndvoice.h"
 #include "game/sys/ml_mem.h"
 #include "game/audio/mempool.h"
+#include "game/audio/intq.h"
+#include "game/audio/err.h"
 #include "game/audio/buffile.h"
 #include "game/audio/soundmgr.h"
 

@@ -450,6 +450,8 @@ config.libs = [
             Object(Matching, "game/g3d/gcontrolpads.c", mw_version="GC/1.2.5n", cflags=cflags_demo),
             Object(Matching, "game/mb/mb_particle.c", cflags=cflags_demo),
             Object(Matching, "game/audio/dcs.c", cflags=cflags_game_noauto),
+            Object(Matching, "game/audio/err.c", cflags=cflags_game_noauto),
+            Object(Matching, "game/audio/intq.c", cflags=cflags_game_noauto),
             Object(Matching, "game/audio/mempool.c", cflags=cflags_game_noauto),
             Object(Matching, "game/audio/adstream.c", cflags=cflags_demo),
             Object(Matching, "game/g3d/g3dpad.c", cflags=cflags_demo),

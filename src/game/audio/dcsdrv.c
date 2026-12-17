@@ -40,30 +40,18 @@ static FILEBUF_OPEN fileopen;
 static BankInitInfo bankInfo;
 static char sStreamPath[240];
 static char sStreamName[240];
-/* 0x804 bytes before ap that no code on GC references; without
- * them main.dol changes. GUESS: name, type and size split unknown (Xbox
- * DCS.OBJ has no data of this size). */
+/* 0x804 bytes at the end of this unit's .bss that no code on GC references;
+ * without them main.dol changes. GUESS: name, type and size unknown (Xbox
+ * DCS.OBJ has no data of this size); any size 0x7FD-0x804 matches, since
+ * intq.o's .bss starts 8-aligned (0x800 and 0x804 tested). */
 static u8 sDcsDrvUnused[0x804];
-/* Xbox INTQ.OBJ's ap (alarm_param_s), written by mempool.c's spuSetKOFF.
- * Not definable in mempool.c (tested): a global lands after gcSort, a static
- * ahead of gcSort changes pool_garbage_collect's gcSort addressing. GUESS:
- * here, or in a separate INTQ unit between dcsdrv.o and mempool.o as on Xbox
- * (ERR, INTQ, MEMPOOL objects); both give this layout. */
-alarm_param_s ap;
 /* GUESS: "dcs_driver" leads this unit's .rodata and is the base the
  * dcsMain strings are addressed from, but nothing on GC names it. An
  * unreferenced static function using the literal (MWCC drops the function,
  * keeps the literal, as with ml_error.c's __matherror) matches as well; Xbox
  * DCS.OBJ's worker-thread code (static StartWorkThread) would be its user. */
 static const char sDcsDriverName[] = "dcs_driver";
-/* .sbss (reverse definition order). sIntEnable is the Xbox INTQ.OBJ
- * global returned by mempool.c's spuIntEnable. Not definable in mempool.c
- * (tested): a global lands after gnLock; a static needs a 4-byte filler
- * before gBlk, and an unreferenced static filler is dropped at link. GUESS:
- * here (the 4-byte gap after it is this unit's 8-byte padding) or in a
- * separate INTQ unit, as for ap. GUESS also: sIntEnable rather than INTQ's
- * bIRQ/sNumActiveEndFuncs (Xbox spuIntEnable is 6 bytes; not disassembled). */
-s32 sIntEnable;
+/* .sbss (reverse definition order). */
 s32 mono_forced;
 void* ads;
 u32 gDcsCommand;
