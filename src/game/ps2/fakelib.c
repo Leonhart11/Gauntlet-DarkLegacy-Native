@@ -596,7 +596,7 @@ s32 sceMtapInit(void) {
     return 1;
 }
 
-void sceMtapPortClose(void* env, s16 cnt, s16 w, s16 h, s32 psm, s16 chan, s32 e) {
+void sceGsSetDefDBuffDc(void* db, s16 psm, s16 w, s16 h, s32 ztest, s16 zpsm, s32 clear) {
 
 }
 

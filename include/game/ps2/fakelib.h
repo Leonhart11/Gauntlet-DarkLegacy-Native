@@ -86,9 +86,6 @@ s32 scePadPortClose(s32 port);
 BOOL sceMtapPortOpen(s32 arg0);
 BOOL sceMtapGetConnection(s32 arg0);
 s32 sceMtapInit(void);
-/* pb_frame.c calls this with the PS2 sceGsSetDefDBuff argument list (db, psm,
- * w, h, ztest, zpsm, clear). */
-void sceMtapPortClose(void* env, s16 cnt, s16 w, s16 h, s32 psm, s16 chan, s32 e);
 
 /* GS */
 void sceGsSyncPath(s32 mode);
@@ -97,6 +94,9 @@ s32 sceGsSetDefLoadImage(void* buf, s16 dbp, s16 dbw, s16 dpsm, s16 x, s16 y, s1
 s32 sceGsSyncV(s32 mode);
 void sceGsSwapDBuff(void* db);
 void sceGsSetDefDBuff(void* db, s32 psm, s16 w, s16 h, s32 ztest, s32 zpsm);
+/* Xbox fakelib.obj: a 1-byte stub, like this 4-byte one (Xbox sceMtapPortClose is
+ * 0x1A bytes); pb_frame.c calls it with the PS2 argument list. */
+void sceGsSetDefDBuffDc(void* db, s16 psm, s16 w, s16 h, s32 ztest, s16 zpsm, s32 clear);
 void sceGsResetPath(void);
 void sceGsResetGraph(s32 mode, s16 inter, s16 omode, s16 ffmode);
 

@@ -348,8 +348,8 @@ void pbFrameMode(s32 mode, s32 flag)
     PBGLOBAL* g;
     s32 sync0;
     PBGLOBAL_FRAME* scr;
-    /* Stack buffers filled by the SDK double-buffer setup call (a 4-byte stub
-     * on GC, linked as sceMtapPortClose) and read as templates. GUESS: one
+    /* Stack buffers filled by the SDK double-buffer setup call
+     * (sceGsSetDefDBuffDc, a 4-byte stub on GC) and read as templates. GUESS: one
      * sceGsDBuffDc in the original; its GC layout is not recovered. Offsets
      * and registers below are from the built code. */
     u8 tplC2[64];                         /* 616..679 */
@@ -460,7 +460,7 @@ void pbFrameMode(s32 mode, s32 flag)
         sceGsResetGraph(0, (s16)fieldA, (s16)sync0, (s16)fieldB);
         sceGsResetPath();
     }
-    sceMtapPortClose(dispenv, (s16)loopCnt, (s16)loopW, (s16)loopH, 3,
+    sceGsSetDefDBuffDc(dispenv, (s16)loopCnt, (s16)loopW, (s16)loopH, 3,
                      (s16)loopChan, 1);
 
     tplA2p = (PbDrawEnv1Tpl*)tplA2;
