@@ -87,18 +87,11 @@ s32 sceFsReset(void) {
     return 0;
 }
 
-/* needs exceptions on: emits the extab/extabindex entry for sceFileExists (exception tables only, no source construct controls them) ; no pragma-free source found */
-#pragma push
-#pragma exceptions on
-
 u8 sceFileExists(const char* FileName) {
     return DVDConvertPathToEntrynum() >= 0;
 }
-#pragma pop
 
-/* needs exceptions on: emits the extab/extabindex entry for sceFileSize (exception tables only, no source construct controls them) ; no pragma-free source found */
 #pragma push
-#pragma exceptions on
 
 /* needs optimize_for_size on: without it sceFileSize saves/restores r28-r31 with 4 stw/lwz pairs instead of stmw/lmw ; no pragma-free source found */
 #pragma optimize_for_size on
@@ -157,10 +150,6 @@ s32 sceLseek(s32 fd, s32 offset, s32 whence) {
 s32 sceWrite(s32 fd, const void* buf, s32 nbyte) {
     return 0;
 }
-
-/* needs exceptions on: emits the extab/extabindex entry for sDvdReadSync (exception tables only, no source construct controls them) ; no pragma-free source found */
-#pragma push
-#pragma exceptions on
 
 const char sStopWatchNames[11][16] = {
     "Stop Watch #0", "Stop Watch #1", "Stop Watch #2", "Stop Watch #3", "Stop Watch #4", "Stop Watch #5",
@@ -223,9 +212,6 @@ s32 sDvdReadSync(void *fileInfo, void *addr, s32 length, s32 offset) {
     }
     return length;
 }
-#pragma pop
-
-#pragma push
 
 
 // How much of the request the buffer already holds past the current position.
@@ -238,8 +224,6 @@ static inline s32 StreamAvail(StreamEntry *e, s32 left) {
 }
 
 
-/* needs exceptions on: emits the extab/extabindex entry for sceRead (exception tables only, no source construct controls them) ; no pragma-free source found */
-#pragma exceptions on
 s32 sceRead(s32 fd, u8 *buf, s32 nbyte) {
     s32 toRead;
     s32 left;
@@ -304,7 +288,6 @@ s32 sceRead(s32 fd, u8 *buf, s32 nbyte) {
     }
     return n;
 }
-#pragma pop
 
 /* Unreferenced (Xbox fakelib.obj has it), so the linker strips the code;
  * its message stays at the end of this file's .rodata: without the function
@@ -313,10 +296,6 @@ s32 sceIoctl(s32 fd, s32 req, void *p) {
     EmergencyMessageBox("Unsupported function.");
     return -1;
 }
-
-/* needs exceptions on: emits the extab/extabindex entry for sceClose (exception tables only, no source construct controls them) ; no pragma-free source found */
-#pragma push
-#pragma exceptions on
 
 /* needs optimize_for_size on: without it sceClose saves/restores r28-r31 with 4 stw/lwz pairs instead of stmw/lmw ; no pragma-free source found */
 #pragma push
@@ -339,9 +318,6 @@ s32 sceClose(s32 fd) {
     return 0;
 }
 #pragma pop
-#pragma pop
-
-#pragma push
 
 /* DMAChannel: 0x5A0 bytes no code references, ahead of sStreams; without it
  * main.dol changes. Name from Xbox fakelib.obj, whose DMAChannel is 0x5A0 apart
@@ -372,8 +348,6 @@ u32* fake_GS_DISPLAY1 = fake_reg_dummy;
 u32* fake_GS_DISPFB2 = fake_reg_dummy;
 u32* fake_GS_DISPLAY2 = fake_reg_dummy;
 
-/* needs exceptions on: emits the extab/extabindex entry for sceOpen (exception tables only, no source construct controls them) ; no pragma-free source found */
-#pragma exceptions on
 s32 sceOpen(char *path, u32 flags, ...) {
     StreamEntry *e;
     s32 i;
@@ -417,7 +391,6 @@ s32 sceOpen(char *path, u32 flags, ...) {
     e->bufStart = 0;
     return (u32)e >> 1;
 }
-#pragma pop
 
 
 s32 WaitSema(s32 n) {
@@ -478,32 +451,22 @@ void sceVu0ITOF0Vector(f32 *vOut, s32 *vIn) {
     vOut[3] = vIn[3];
 }
 
-/* needs exceptions on: emits the extab/extabindex entry for scePadGetState (exception tables only, no source construct controls them) ; no pragma-free source found */
-#pragma push
-#pragma exceptions on
-
 s32 scePadGetState(s32 port, s32* slot) {
     if (G3DIsPadEnabled(&slot[port]) != 0) {
         return 6;
     }
     return 0;
 }
-#pragma pop
 
 
 s32 scePadSetActAlign(s32 port, s32 slot, u8* data) {
     return 1;
 }
 
-/* needs exceptions on: emits the extab/extabindex entry for scePadSetActDirect (exception tables only, no source construct controls them) ; no pragma-free source found */
-#pragma push
-#pragma exceptions on
-
 s32 scePadSetActDirect(s32 port, s32 slot, u8 *data) {
     G3DSetRumble(data[0] != 0, data[1] / 255.0f, slot + port * 4);
     return 1;
 }
-#pragma pop
 
 
 s32 scePadInfoMode(s32 port, s32 slot, s32 term, s32 offs) {
@@ -514,9 +477,7 @@ s32 scePadInfoAct(s32 port, s32 slot, s32 actno, s32 term) {
     return 0;
 }
 
-/* needs exceptions on: emits the extab/extabindex entry for scePadRead (exception tables only, no source construct controls them) ; no pragma-free source found */
 #pragma push
-#pragma exceptions on
 
 /* needs opt_strength_reduction off: without it scePadRead walks sce_button_bits/sce_pressure_ids with a pointer instead of base + i*4 offset registers ; no pragma-free source found */
 #pragma opt_strength_reduction off
@@ -550,9 +511,7 @@ s32 scePadRead(s32 port, s32 *slot, u8 *rdata) {
 }
 #pragma pop
 
-/* needs exceptions on: emits the extab/extabindex entry for scePadPortOpen (exception tables only, no source construct controls them) ; no pragma-free source found */
 #pragma push
-#pragma exceptions on
 /* needs optimize_for_size on: without it scePadPortOpen saves/restores r30-r31 with 2 stw/lwz pairs instead of stmw/lmw ; no pragma-free source found */
 #pragma optimize_for_size on
 BOOL scePadPortOpen(s32 port, s32 slot, void* addr) {
@@ -571,28 +530,19 @@ s32 scePadPortClose(s32 port) {
     return 1;
 }
 
-/* needs exceptions on: emits the extab/extabindex entry for sceMtapPortOpen (exception tables only, no source construct controls them) ; no pragma-free source found */
-#pragma push
-#pragma exceptions on
-
 BOOL sceMtapPortOpen(s32 port) {
     if (port * 4 < G3DGetActivePadCount()) {
         return TRUE;
     }
     return FALSE;
 }
-#pragma pop
 
-/* needs exceptions on: emits the extab/extabindex entry for sceMtapGetConnection (exception tables only, no source construct controls them) ; no pragma-free source found */
-#pragma push
-#pragma exceptions on
 BOOL sceMtapGetConnection(s32 port) {
     if (port * 4 < G3DGetActivePadCount()) {
         return TRUE;
     }
     return FALSE;
 }
-#pragma pop
 
 
 s32 sceMtapInit(void) {
