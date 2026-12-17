@@ -393,7 +393,7 @@ on the original team might actually have written, with the compiler settings the
 
 | # | Issue | How much |
 |---|---|---|
-| F1 | Compiler pragmas inside game files | 1722 directive lines (plus 2107 `push`/`pop`); now 97 settings, all explained |
+| F1 | Compiler pragmas inside game files | 1722 directive lines (plus 2107 `push`/`pop`); now 91 settings, all explained |
 | F2 | Per-file compiler flag lists in `configure.py` | 23 different flag expressions for 106 game files |
 | F3 | Stack-padding locals | about 300; about 106 removed so far |
 | F4 | `volatile` | 275 uses in game code, 76 inside function bodies, 37 casts (97 uses left) |
@@ -428,7 +428,8 @@ on the original team might actually have written, with the compiler settings the
      expression order. Where no version without it is found, keep it with a comment that says so.
 - **Status:** all three passes are done. Pragma lines went from 3829 to 257, to 243 after the F3
   work removed seven more, and to 211 once `fakelib.c` took `-Cpp_exceptions on` as a file flag
-  instead of 12 per-function pragmas. Each of the 97 settings
+  instead of 12 per-function pragmas, and to 205 when padding work in `enemy.c` made three
+  `opt_propagation off` pragmas unnecessary. Each of the 91 settings
   left has a comment saying which function changes without it and how. Most are `optimize_for_size`,
   which decides whether a function saves registers with `stmw` or with separate stores, something
   source code cannot control. When checking an object by hand, ignore the `.line`/`.debug` sections
@@ -463,7 +464,7 @@ on the original team might actually have written, with the compiler settings the
   element of a PS2 four-float vector (`f32 v[4]`), the locals of an inlined Xbox helper that has no
   GameCube symbol (`sinfyb`, `DynGridX`, `MBNewPolyNode`), or a parameter the callers pass but the
   definition had dropped. The compiler's unused-variable warning reported 300 unused locals
-  after the first pass 265 after the third and 258 after the fourth (pads and real unused variables), most in `enemy.c`
+  after the first pass, 265 after the third and 247 after the fifth (pads and real unused variables), most in `enemy.c`
   and `camera.c`. The third round used the Xbox PDB's list of each function's locals and the PS2
   build's function list to find the arrays and inlined helpers the pads stood for. A local still named `pad`,
   `unused`, `dummy` or `scratch` holds frame space that was tested and found necessary.
