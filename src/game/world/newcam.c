@@ -265,41 +265,13 @@ static inline void SetScaledVec3(f32 *v, f32 x, f32 y, f32 z, f64 s) {
     v[2] = c;
 }
 
-static inline void StdCamAvgAttnDelta(struct newcam *cam, f32 *d) {
-    f32 z;
-    f32 y;
-    f32 x;
-    s8 i;
-
-    x = 0.0f;
-    y = 0.0f;
-    z = 0.0f;
-    for (i = cam->histIndex; i < cam->histIndex + CAM_HIST_SIZE; i++) {
-        x += cam->histAttnPos[i % CAM_HIST_SIZE].x - cam->attn.x;
-        y += cam->histAttnPos[i % CAM_HIST_SIZE].y - cam->attn.y;
-        z += cam->histAttnPos[i % CAM_HIST_SIZE].z - cam->attn.z;
-    }
-    SetScaledVec3(d, x, y, z, 1.0 / CAM_HIST_SIZE);
-}
-
-static inline f32 StdCamAvgDistDelta(struct newcam *cam) {
-    f32 sum;
-    s8 i;
-
-    sum = 0.0f;
-    for (i = cam->histIndex; i < cam->histIndex + CAM_HIST_SIZE; i++) {
-        sum += cam->histDist[i % CAM_HIST_SIZE] - cam->dist;
-    }
-    sum *= 1.0 / CAM_HIST_SIZE;
-    return sum;
-}
-
 static inline void CalcLookdirUpdate(f32 yaw, Vec3 *dir, f32 pitch) {
     YawVec3(fvector, (f32 *)dir, -yaw);
     PitchVec3((f32 *)dir, (f32 *)dir, -pitch);
 }
 
-static inline void StdCamApplyView(struct newcam *cam) {
+/* PS2/Xbox CamUpdate (no GC symbol: inlined; same calls in the same order). */
+static inline void CamUpdate(struct newcam *cam) {
     CalcLookdirUpdate(cam->yaw, &cam->lookdir, cam->pitch);
     DoShake((f32 *)&cam->pos, (f32 *)&cam->attn);
     cam->pos.x = cam->lookdir.x * -cam->dist + cam->attn.x;
@@ -327,17 +299,52 @@ static inline void StdCamApplyView(struct newcam *cam) {
 }
 
 
+/* PS2/Xbox LimitTranslate (no GC symbol: inlined). accl is not read. */
+static inline s32 LimitTranslate(struct newcam *cam, f32 *accl) {
+    f32 vel[3];
+    f32 desiredVel[3];
+    s8 i;
+
+    vel[0] = 0.0f;
+    vel[1] = 0.0f;
+    vel[2] = 0.0f;
+    for (i = cam->histIndex; i < cam->histIndex + CAM_HIST_SIZE; i++) {
+        desiredVel[0] = cam->histAttnPos[i % CAM_HIST_SIZE].x - cam->attn.x;
+        desiredVel[1] = cam->histAttnPos[i % CAM_HIST_SIZE].y - cam->attn.y;
+        desiredVel[2] = cam->histAttnPos[i % CAM_HIST_SIZE].z - cam->attn.z;
+        vel[0] += desiredVel[0];
+        vel[1] += desiredVel[1];
+        vel[2] += desiredVel[2];
+    }
+    SetScaledVec3(vel, vel[0], vel[1], vel[2], 1.0 / CAM_HIST_SIZE);
+    cam->attn.x += vel[0];
+    cam->attn.y += vel[1];
+    cam->attn.z += vel[2];
+    return 0.0 != vel[0] || 0.0 != vel[1] || 0.0 != vel[2];
+}
+
+/* PS2/Xbox LimitDist (no GC symbol: inlined). accl is not read. */
+static inline s32 LimitDist(struct newcam *cam, f32 accl) {
+    f32 sum;
+    s8 i;
+
+    sum = 0.0f;
+    for (i = cam->histIndex; i < cam->histIndex + CAM_HIST_SIZE; i++) {
+        sum += cam->histDist[i % CAM_HIST_SIZE] - cam->dist;
+    }
+    sum *= 1.0 / CAM_HIST_SIZE;
+    cam->dist += sum;
+    return 0.0 != sum;
+}
+
 s32 UpdateCam(struct newcam *cam) {
-    f32 avgpos[5];
-    u8 unused[12];
-    f32 d[3];
+    f32 avgpos[4];
     TRANSMITTER *src;
     f32 yaw;
     f32 pitch;
     s32 turning;
     s32 moved;
     s32 zoomed;
-    f32 total;
     camera_data *inner;
 
     if (!CamGetPlayerAvgPos(avgpos, 5)) {
@@ -360,11 +367,9 @@ s32 UpdateCam(struct newcam *cam) {
     TransGetYawPitch(src, &yaw, &pitch);
     turning = LimitYawPitch(yaw, pitch, cam);
 
-    StdCamAvgAttnDelta(cam, d);
-    cam->attn.x += d[0];
-    cam->attn.y += d[1];
-    cam->attn.z += d[2];
-    moved = 0.0 != d[0] || 0.0 != d[1] || 0.0 != d[2];
+    /* PS2 passes &MAX_ATTN_ACCL and MAX_DIST_ACCL; neither is read and GC has
+     * neither variable, so NULL and 0.0f stand in for them */
+    moved = LimitTranslate(cam, NULL);
 
     inner = level_data->camera;
     if (inner->minrad >= inner->maxrad) {
@@ -379,11 +384,9 @@ s32 UpdateCam(struct newcam *cam) {
     cam->histDist[cam->histIndex] =
         CalcDist(&cam->lookdir, &cam->histAttnPos[cam->histIndex], cam->normal, cam->yaw, cam->cur_max_dist);
 
-    total = StdCamAvgDistDelta(cam);
-    cam->dist += total;
-    zoomed = 0.0 != total;
+    zoomed = LimitDist(cam, 0.0f);
 
-    StdCamApplyView(cam);
+    CamUpdate(cam);
     return zoomed || turning || moved;
 }
 
@@ -548,7 +551,7 @@ void StdCamStartUpdate(void) {
         StdCam->dist;
 
     cam = StdCam;
-    StdCamApplyView(cam);
+    CamUpdate(cam);
 
     if (ZOOM_FRAMES <= 0) {
         for (i = 0; i < 9; i++) {
@@ -1279,16 +1282,28 @@ void CamLookInDir(f32 *lookdir, struct newcam *mat) {
     up->z = fwd->x * right->y - fwd->y * right->x;
 }
 
+/* Xbox ML_FMATH cosfyb/sinfyb (no GC symbol; inlined, as in ml_fmath.c):
+ * their parameters take the frame slots. */
+static inline f32 cosfyb(f32 angle) {
+    return cos(angle);
+}
+
+static inline f32 sinfyb(f32 angle) {
+    return sin(angle);
+}
+
 void DebugCamControlInputs(void) {
     f32 t;
-    f32 trig[4];
-    f32 rot[4];
+    f32 cosyaw;
+    f32 sinyaw;
+    f32 cospitch;
+    f32 sinpitch;
 
     t = (SPF > 0.0333) ? SPF : 0.0333;
-    trig[0] = cos(DebugCam->yaw);
-    trig[1] = sin(DebugCam->yaw);
-    trig[2] = cos(DebugCam->pitch);
-    trig[3] = sin(DebugCam->pitch);
+    cosyaw = cosfyb(DebugCam->yaw);
+    sinyaw = sinfyb(DebugCam->yaw);
+    cospitch = cosfyb(DebugCam->pitch);
+    sinpitch = sinfyb(DebugCam->pitch);
     if (newcam_mode != 0) {
         if (joycam_levels & 0x40000) {
             CamReset(DebugCam);
@@ -1313,32 +1328,32 @@ void DebugCamControlInputs(void) {
             DebugCam->pitch -= 0.3490658504444445 * t;
         }
         if (joycam_levels & 0x4000000) {
-            DebugCam->attn.x -= 10.0 * trig[0] * t;
-            DebugCam->attn.z += 10.0 * trig[1] * t;
+            DebugCam->attn.x -= 10.0 * cosyaw * t;
+            DebugCam->attn.z += 10.0 * sinyaw * t;
         }
         if (joycam_levels & 0x1000000) {
-            DebugCam->attn.x += 10.0 * trig[0] * t;
-            DebugCam->attn.z -= 10.0 * trig[1] * t;
+            DebugCam->attn.x += 10.0 * cosyaw * t;
+            DebugCam->attn.z -= 10.0 * sinyaw * t;
         }
         if (joycam_levels & 0x8000000) {
-            DebugCam->attn.x += 10.0 * trig[1] * t;
-            DebugCam->attn.y += 10.0 * trig[3] * t;
-            DebugCam->attn.z += 10.0 * trig[0] * t;
+            DebugCam->attn.x += 10.0 * sinyaw * t;
+            DebugCam->attn.y += 10.0 * sinpitch * t;
+            DebugCam->attn.z += 10.0 * cosyaw * t;
         }
         if (joycam_levels & 0x2000000) {
-            DebugCam->attn.x -= 10.0 * trig[1] * t;
-            DebugCam->attn.y -= 10.0 * trig[3] * t;
-            DebugCam->attn.z -= 10.0 * trig[0] * t;
+            DebugCam->attn.x -= 10.0 * sinyaw * t;
+            DebugCam->attn.y -= 10.0 * sinpitch * t;
+            DebugCam->attn.z -= 10.0 * cosyaw * t;
         }
         if (joycam_levels & 0x400000) {
-            DebugCam->attn.x -= t * (10.0 * trig[1] * trig[3]);
-            DebugCam->attn.y += 10.0 * trig[2] * t;
-            DebugCam->attn.z -= t * (10.0 * trig[0] * trig[3]);
+            DebugCam->attn.x -= t * (10.0 * sinyaw * sinpitch);
+            DebugCam->attn.y += 10.0 * cospitch * t;
+            DebugCam->attn.z -= t * (10.0 * cosyaw * sinpitch);
         }
         if (joycam_levels & 0x800000) {
-            DebugCam->attn.x += t * (10.0 * trig[1] * trig[3]);
-            DebugCam->attn.y -= 10.0 * trig[2] * t;
-            DebugCam->attn.z += t * (10.0 * trig[0] * trig[3]);
+            DebugCam->attn.x += t * (10.0 * sinyaw * sinpitch);
+            DebugCam->attn.y -= 10.0 * cospitch * t;
+            DebugCam->attn.z += t * (10.0 * cosyaw * sinpitch);
         }
         if (joycam_levels & 0x100000) {
             DebugCam->hang += 1.0 * t;
