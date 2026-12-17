@@ -1,5 +1,7 @@
 # Gauntlet - Dark Legacy (GUNE5D) decompilation
 
+[![Progress](https://bytematch.dev/TechLovin/gauntlet-dark-legacy-gune5d.svg)](https://bytematch.dev/TechLovin/gauntlet-dark-legacy-gune5d)
+
 A matching decompilation of the GameCube version of Gauntlet - Dark Legacy (USA, Revision 1), built with
 [decomp.wtf](https://decomp.wtf) on [dtk-template](https://github.com/encounter/dtk-template), the layout
 GameCube and Wii decomps use. Every build rebuilds `main.dol` from C/C++ source and checks it against your
@@ -26,6 +28,13 @@ rebuilt `main.dol` is identical to the original. It is a base for ports and mods
 Three assets embedded in `main.dol` (the "static" model, its animation set and the default font) are extracted
 from your copy at build time (`extract:` in `config/GUNE5D/config.yml`) and included by
 `src/game/sys/staticdata.c`; they are not in the repository.
+
+## Progress
+
+The badge above is from [ByteMatch](https://bytematch.dev/TechLovin/gauntlet-dark-legacy-gune5d), which reads
+objdiff's `build/GUNE5D/report.json`. CI cannot build it without the original `main.dol`, so the maintainer uploads
+it after pushing: `BYTEMATCH_TOKEN=bm_... python3 tools/upload_report.py` (builds the report with `ninja`, checks
+that the commit is on `origin/main`, then uploads; `--dry-run` does the checks only).
 
 ## Compilers
 
