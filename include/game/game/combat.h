@@ -44,9 +44,8 @@ extern MissileDescription PlayerMissileDesc[16];
 extern MissileTreeInfo PlayerMissileTreeInfo[4];
 extern char DmgTypeDesc[5][8];
 extern char EnemyMissileDesc[3][8];
-extern f32 combat_data_start[12];
-extern f32 missile_start_offset[3];
-extern f32 shot_light_color[3];
+extern f32 wizlight_color[12];
+extern f32 pojo_offset[3];
 extern s32 pmissile_sfxidx[5];
 extern s32 WeapThrowFx[4][5];
 extern void *WeapHoldFxTree[4][5];
@@ -64,27 +63,27 @@ extern void *BossAcidTree;
 extern void *BossElecTree;
 extern void *BallistaTree;
 extern s32 WeaponStreakTex;
-extern u32 class_color[4];
-extern u32 class_color_alpha[8];
+extern u32 streak_color[4];
+extern u32 streak_alpha[8];
 
-void InitPlayerMissiles(void *player);
+void InitPlayerMissiles(void *pp);
 void ResetPlayerMissiles(void);
 void InitEnemyMissiles(s32 type);
 s32 StartMissile(s32 player, f32 *pos, f32 *dir, u32 flags, MissileInfo *def, void *tree,
                  s32 spread, u32 mode, f32 scale, f32 damage);
 s32 PlayerStartMissile(Player *o, f32 *dir, s32 flags, s32 mode, f32 fa, f32 fb);
-s32 EnemyStartMissile(struct Enemy *obj, f32 *target, f32 *pos, s32 kind);
-void CalcTargetDir(f32 *v, f32 a, f32 b, f32 c, f32 d);
+s32 EnemyStartMissile(struct Enemy *ep, f32 *target, f32 *startpos, s32 mtype);
+void CalcTargetDir(f32 *dvec, f32 speed, f32 invspeed, f32 weight, f32 deltay);
 
 /* hits and damage */
-s32 LineCylinderCollide(f32 *pos, f32 radius, f32 height, f32 *a, f32 *b, f32 *out, s32 check);
-s32 MissileCollideEnemy(f32 r, f32 *from, f32 *to, f32 *hitpos, s32 owner, s32 checkHitTime, s32 start);
-Player *MissileCollidePlayer(f32 r, f32 *from, f32 *to, f32 *hitpos);
+s32 LineCylinderCollide(f32 *ppos, f32 rad, f32 hheight, f32 *startp, f32 *endp, f32 *resp, s32 towards);
+s32 MissileCollideEnemy(f32 weaprad, f32 *startp, f32 *endp, f32 *resp, s32 owner, s32 check, s32 first);
+Player *MissileCollidePlayer(f32 weaprad, f32 *startp, f32 *endp, f32 *resp);
 void PlayerDamagedEnemy(Player *pp, struct Enemy *ep, s32 e_oldstate, s32 kill,
                         s32 close);
 void PlayerDamagedItem(Player *pp, struct Item *ip, s32 kill);
-void ModifyDamage(f32 *pDamage, u32 *pFlags, s32 resist, f32 armor);
-s32 DamageColor(s32 flags);
+void ModifyDamage(f32 *dmgp, u32 *typep, s32 armortype, f32 armor);
+s32 DamageColor(s32 dmgtype);
 
 #ifdef __cplusplus
 }

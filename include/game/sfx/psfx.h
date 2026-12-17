@@ -123,26 +123,26 @@ struct Player;
 struct PsfxLightColors;
 
 /* The loaded record for each active player. */
-extern plyr_data *gPlyrData[4];
+extern plyr_data *PlayerData[4];
 extern u8 *partner_parent;
 extern s32 weaptrail_dalpha;
 extern struct PsfxLightColors plight_color;
-extern void *plyr_data_type[16];
+extern void *plyr_data_mem[16];
 
 void LoadPdataFile(void);
-void LoadPlyrData(s32 player, s32 type, s32 init);
-void ClearPlyrData(s32 idx);
+void LoadPlyrData(s32 index, s32 alttype, s32 doresolve);
+void ClearPlyrData(s32 index);
 void ClearAllPlyrData(void);
-void PlayerSfxClearData(struct PlyrSfx *p, s32 n);
-void PlayerSfxInitData(struct Player *player, struct PlyrSfx *sfx, s32 count, void *hdr);
-void PlayerSfxInit(struct Player *ctx, struct PlyrSfx *e, void *arg);
-void PlayerDoWeapTrail(struct Player *player);
-s32 PlyrSfxDoDamageSub(struct Player *obj, struct PlyrDamage *e, s32 flag, f32 *offset);
-void PlyrSfxDoDamage(struct Player *obj, s32 idx, f32 t0, f32 t1,
-                     struct Player *other, f32 *offset);
-s32 DoPlyrSfx(s32 *obj, s32 index, f32 *offset, s32 local, s32 effect);
-s32 DoPlyrSfxSub(struct Player *obj, struct PlyrSfx *info, f32 *pos, s32 flag, u32 flags, s32 idx);
-void PsfxDoParticle(struct Player *player, struct PlyrSfx *sfx, s32 effect);
+void PlayerSfxClearData(struct PlyrSfx *sfx, s32 num);
+void PlayerSfxInitData(struct Player *pp, struct PlyrSfx *sfx, s32 num, void *atreelist);
+void PlayerSfxInit(struct Player *pp, struct PlyrSfx *sfx, void *list);
+void PlayerDoWeapTrail(struct Player *pp);
+s32 PlyrSfxDoDamageSub(struct Player *pp, struct PlyrDamage *damage, s32 attatch, f32 *loc);
+void PlyrSfxDoDamage(struct Player *pp, s32 dmgidx, f32 pframe, f32 frame,
+                     struct Player *partner, f32 *loc);
+s32 DoPlyrSfx(s32 *pp, s32 fxidx, f32 *fxpos, s32 attatch, s32 pfxidx);
+s32 DoPlyrSfxSub(struct Player *pp, struct PlyrSfx *sfx, f32 *tpos, s32 attatch, u32 fxflags, s32 pfxidx);
+void PsfxDoParticle(struct Player *pp, struct PlyrSfx *sfx, s32 pfxidx);
 
 #ifdef __cplusplus
 }

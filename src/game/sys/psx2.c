@@ -71,7 +71,7 @@ void init_psx2(s32 bootArg) {
     sprintf(message, "LOAD IRX (%s)", "cdrom0:\\\\IRX\\");
     load_irx_args("cdrom0:\\\\IRX\\", "sio2man.irx", 1, 0, 0);
     if (load_irx_args("cdrom0:\\\\IRX\\", "mtapman.irx", 0, 0, 0) == 0) {
-        mtap_enabled = -1;
+        mtap_lib = -1;
     }
     load_irx_args("cdrom0:\\\\IRX\\", "mcman.irx", 1, 0, 0);
     load_irx_args("cdrom0:\\\\IRX\\", "mcserv.irx", 1, 0, 0);

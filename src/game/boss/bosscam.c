@@ -175,10 +175,10 @@ s32 TriggerCamUpdate(void) {
     gCameras[0].mat[3][0] = fx;
     gCameras[0].mat[3][1] = fy;
     gCameras[0].mat[3][2] = fz;
-    h = (s32)MBNewTempBlit(gWhiteTex, 0, 0, 0x200, BORDER_HT);
+    h = (s32)MBNewTempBlit(TextureWhite, 0, 0, 0x200, BORDER_HT);
     MBBlitSetColor((MBBlit *)h, 0);
     MBBlitSetZ((MBBlit *)h, 0.5f);
-    h = (s32)MBNewTempBlit(gWhiteTex, 0, 0x130, 0x200, 0x50);
+    h = (s32)MBNewTempBlit(TextureWhite, 0, 0x130, 0x200, 0x50);
     MBBlitSetColor((MBBlit *)h, 0);
     MBBlitSetZ((MBBlit *)h, 0.5f);
     if (StopTime != 0) {

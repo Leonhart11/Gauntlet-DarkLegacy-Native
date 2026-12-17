@@ -176,7 +176,7 @@ void test_movies(void) {
         if (sMovieIdx1 >= 0) {
             PlayVQMovie(movie_list1[sMovieIdx1]);
             FreeUnlockedMem(1);
-            if (all_levels & 0x10000000) {
+            if (JoyAnyLevel & 0x10000000) {
                 sMovieIdx1--;
             } else {
                 sMovieIdx1++;
@@ -193,7 +193,7 @@ void test_movies(void) {
             }
             PlayVQMovie(movie_list2[sMovieIdx2]);
             FreeUnlockedMem(1);
-            if (all_levels & 0x10000000) {
+            if (JoyAnyLevel & 0x10000000) {
                 sMovieIdx2--;
             } else {
                 sMovieIdx2++;
@@ -205,7 +205,7 @@ void test_movies(void) {
                 sMovieIdx1 = 5;
             }
         }
-        if ((all_levels & 0x40000) || (AuxLevels & 4)) {
+        if ((JoyAnyLevel & 0x40000) || (AuxLevels & 4)) {
             break;
         }
     }
@@ -242,7 +242,7 @@ void main(void) {
     heap = (s32 *)mem_pool;
     bulletproof_printf("INITIALIZATION DONE. MEM=%d START=%08d END=%08d\n", BytesFree(), heap, heap + MEM_BYTES / 4);
     ControlsUpdate();
-    if (all_levels & 0x02000000) {
+    if (JoyAnyLevel & 0x02000000) {
         dbg_test_movies = 1;
     } else {
         dbg_test_movies = 0;

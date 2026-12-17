@@ -211,8 +211,8 @@ s32 NewCamLimitPlayerDpos(NcCamera *cam, NcPlayer *obj, f32 *vel, s32 slide) {
                             vel[2] = 0.0f;
                         }
                     }
-                    if (last_floor_obj != 0) {
-                        obj->camera_floor_y = last_floor_y;
+                    if (player_water_wobj != 0) {
+                        obj->camera_floor_y = player_water_y;
                     } else {
                         obj->camera_floor_y = obj->floor_y;
                     }
@@ -945,9 +945,9 @@ f32 GetPlayerAvgPos(f32 *out, f32 *outMin, f32 *outMax, s32 mode) {
         }
     }
     if (0.0 == count) {
-        out[0] = gDefaultPlayerPosition[0];
-        out[1] = gDefaultPlayerPosition[1];
-        out[2] = gDefaultPlayerPosition[2];
+        out[0] = PlayerStartPos[0];
+        out[1] = PlayerStartPos[1];
+        out[2] = PlayerStartPos[2];
     } else {
         count = 1.0 / count;
         if (mode == 0) {

@@ -31,10 +31,10 @@ typedef struct ShopPair {
 } ShopPair;
 
 /* The between-levels shop (SHOP.OBJ). */
-extern ShopItem *shop_items;
-extern s32 shop_nitems;
+extern ShopItem *shop_itemtab;
+extern s32 ITEMTAB_NUM;
 extern s32 shop_minprice;
-extern ShopMisc shop_parts[6];
+extern ShopMisc shop_misctab[6];
 extern ShopPair shop_powerup_map[64];
 extern s32 shop_lx[4];
 extern s32 shop_cx[4];
@@ -44,10 +44,10 @@ extern s32 pile_ypos[4];
 extern const char sShpGold[12];
 extern const char sShopText[0x98];
 extern const char sShopContinue[12];
-extern s32 timer;
+extern s32 buyvoice;
 extern s32 shop_did_setup;
 extern s32 shop_from_menu;
-extern s32 shop_skip_players;
+extern s32 skip_shop;
 extern s32 shop_dim_dy;
 extern s32 shop_topy;
 extern s32 shop_boty;
@@ -56,7 +56,7 @@ extern s32 PILE_BOTY;
 extern s32 PILE_MINY;
 
 void ShopLoadData(void);
-void init_shop(s32 from_menu);
+void init_shop(s32 frommenu);
 void shop_setup(void);
 s32 do_shop(void);
 s32 do_shopping(s32 player);
@@ -65,12 +65,12 @@ void calc_shop_ypos(s32 player);
 s32 calculate_player_shopping_parameters(s32 player, ShopItem *item);
 s32 item_is_powerup(void *arg);
 s32 player_owns_item(s32 pidx, void *arg);
-s32 player_has_powerup(s32 pidx, s32 class_, s32 type);
+s32 player_has_powerup(s32 player, s32 pup_type, s32 pup_flags);
 void init_piles(s32 player);
 s32 show_gold(s32 pidx);
 s32 show_piles(s32 player);
-s32 shop_show_lv(Player *pl, s32 final);
-s32 shop_show_final_stats(Player *p);
+s32 shop_show_lv(Player *pp, s32 arg);
+s32 shop_show_final_stats(Player *pp);
 
 #ifdef __cplusplus
 }

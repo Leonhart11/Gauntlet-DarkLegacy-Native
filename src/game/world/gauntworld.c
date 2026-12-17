@@ -551,8 +551,8 @@ void world_update(void) {
                         StartEnterFX(pos);
                         AudioPlayerEnter(pos);
                     } else {
-                        StartEnterFX(gDefaultPlayerPosition);
-                        AudioPlayerEnter(gDefaultPlayerPosition);
+                        StartEnterFX(PlayerStartPos);
+                        AudioPlayerEnter(PlayerStartPos);
                     }
                 }
                 if (t >= 3.0 && cam_wait > 1) {
@@ -764,10 +764,10 @@ void GauntWorldInit(void) {
     did_fog_init = 0;
     gWorldFloorMinY = -100.0f;
     AutoUnlockReset = AutoUnlockTimer = 18000;
-    gDefaultPlayerPosition[0] = 0.0f;
-    gDefaultPlayerPosition[1] = 0.0f;
-    gDefaultPlayerPosition[2] = 0.0f;
-    gPlayerStartYaw = 0.0f;
+    PlayerStartPos[0] = 0.0f;
+    PlayerStartPos[1] = 0.0f;
+    PlayerStartPos[2] = 0.0f;
+    PlayerStartYaw = 0.0f;
     BossIndex = -1;
     gBossRuneState = 0;
     gBossRuneTime = 0.0f;

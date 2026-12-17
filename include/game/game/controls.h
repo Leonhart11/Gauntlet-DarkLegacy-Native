@@ -37,26 +37,26 @@ typedef struct PadButton {
 extern PLAYERCONTROL PlayerControl[4];
 extern u64 AuxLevels;     /* flag word; nothing writes it (see controls.c) */
 extern u64 AuxEdges;
-extern u32 pad_levels[4];
-extern u32 pad_edges[4];
-extern u32 pad_repedges[4];
-extern u32 all_levels;
-extern u32 all_edges;
-extern u32 all_repedges;
-extern s32 pad_lost_mask;
+extern u32 JoyLevels[4];
+extern u32 JoyEdges[4];
+extern u32 JoyRepEdges[4];
+extern u32 JoyAnyLevel;
+extern u32 JoyAnyEdge;
+extern u32 JoyAnyRepEdge;
+extern s32 controller_lost;
 extern s32 aux_sel_active;
-extern volatile u32 pad_lock;
-extern s32 pad_trace_point;
+extern volatile u32 joy_port_busy;
+extern s32 joy_port_state;
 extern u8 abHasActuator[4];
-extern s32 mtap_enabled;
-extern s32 mtap_state[2];
-extern s32 mtap_aux_state[2];
+extern s32 mtap_lib;
+extern s32 mtap_status[2];
+extern s32 mtap_card_status[2];
 extern s32 ctrls_initialized;
-extern s32 ctrls_updating;
+extern s32 ctrls_mutex;
 extern s32 updated;
 extern s32 disable_player_controls;
 extern s32 allow_assignments;
-extern s32 pad_read_count;
+extern s32 reads_last_frame;
 
 void InitControls(void);
 void init_controls(void);
@@ -65,25 +65,25 @@ void ControlsUpdate(void);
 void PlayerControls(void);
 void InitPlayerControls(void);
 void ResetPlayerControls(void);
-void ClearAllPlayerControls(s32 inactive);
-void ClearPlayerControl(s32 player, s32 inactive);
+void ClearAllPlayerControls(s32 inactive_frames);
+void ClearPlayerControl(s32 idx, s32 inactive_frames);
 void EnablePlayerControls(void);
 void DisablePlayerControls(void);
 void InitJoyAng(void);
-s32 CheckSpecials(s32 player, u32 buttons);
+s32 CheckSpecials(s32 plyridx, u32 levels);
 
 /* pads and the multitap */
-u8 joyGetStatus(s32 chan, PadButton *out);
+u8 joyGetStatus(s32 idx, PadButton *pbuttonlist);
 s32 joyReadPad(s32 chan, PadButton *out);
 s32 get_button(PadButton *btn, s32 low);
 void serve_mtap(void);
 void MtapOpenPort(s32 i);
 void vibrators_off(void);
-void do_vibe(s32 player, s32 level, s32 time);
+void do_vibe(s32 p, s32 amt, s32 ticks);
 
 /* controller assignment */
-BOOL assigned_controller(s32 pad);
-s32 assign_controller(s32 pad);
+BOOL assigned_controller(s32 ctrl);
+s32 assign_controller(s32 ctrl);
 s32 start_no_assignment(void);
 s32 controls_first_active_player(void);
 void controls_remove_active_player(s32 plyr);
@@ -93,14 +93,14 @@ BOOL any(u32 mask);
 BOOL any_level(u32 mask);
 BOOL active_player_edge(u32 mask);
 s32 and_edges(u32 mask);
-s32 new_ctrl(u32 mask, s32 player);
-s32 new_start(s32 player);
-s32 new_right(s32 player);
-s32 new_left(s32 player);
-s32 new_down(s32 player);
-s32 new_up(s32 player);
-s32 new_menu_accept(s32 player, s32 withStart);
-s32 new_menu_back(s32 player);
+s32 new_ctrl(u32 mask, s32 hc);
+s32 new_start(s32 hc);
+s32 new_right(s32 hc);
+s32 new_left(s32 hc);
+s32 new_down(s32 hc);
+s32 new_up(s32 hc);
+s32 new_menu_accept(s32 hc, s32 startok);
+s32 new_menu_back(s32 hc);
 
 f32 sqrtf(f32 x);
 

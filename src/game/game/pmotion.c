@@ -46,14 +46,14 @@
 #include "game/enemy/enemy.h"
 #include "game/sfx/sfx.h"
 
-/* Collision scratch, .bss 0x80282850 (0x60 bytes, floor_col at +0x18);
+/* Collision scratch, .bss 0x80282850 (0x60 bytes, player_floor_col at +0x18);
  * wall_collp, wall_normal and wall_colobj are Xbox PMOTION.OBJ names.
  * PlayerCollideWalls stores the wall hit point, normal and object;
- * PlayerMotion and PlayerCollideFloor read them. floor_col is the FloorCollide
+ * PlayerMotion and PlayerCollideFloor read them. player_floor_col is the FloorCollide
  * result record of get_player_pos, PlayerMotion and PlayerCollideFloor. */
 static f32 wall_collp[3];
 static f32 wall_normal[3];
-static FloorCollisionResult floor_col;
+static FloorCollisionResult player_floor_col;
 static void* wall_colobj;
 extern f32 atan2(f32 y, f32 x);
 static f32 startxz[4][2] = {
@@ -77,8 +77,8 @@ extern f32 cos(f32 angle);
 /* Floor object and height (mtx[3][1]) in water_col after
  * PlayerCollideFloor's first FloorCollide probe; PlayerMotion and newcam.c read
  * them. */
-WorldObj* last_floor_obj;
-f32 last_floor_y;
+WorldObj* player_water_wobj;
+f32 player_water_y;
 
 
 static inline f32 fabsf_param(f32 x) {
@@ -111,9 +111,9 @@ static inline s32 test_location(f32 *pos, f32 radius) {
  * a random start. If none fits but a partner exists, take the partner's
  * matrix, and either try_location's blocked spot (killing the critter or enemy
  * there) or the partner's position. With no partner, use the level's default
- * start: gDefaultPlayerPosition if its floor is within 3 units, else the first
+ * start: PlayerStartPos if its floor is within 3 units, else the first
  * new_offset spot around it that is, else PlayerInitStartPos[0]. */
-void get_player_pos(s32 playerIdx, s32 mode) {
+void get_player_pos(s32 num, s32 start_mode) {
     f32 pos2[3];
     f32 pos[3];
     f32 resultPos[3];
@@ -140,7 +140,7 @@ void get_player_pos(s32 playerIdx, s32 mode) {
     if (gCurWorldIdx < 0) {
         return;
     }
-    p = &gPlayers[playerIdx];
+    p = &gPlayers[num];
     p->floor_wobj = NULL;
     if (p->state != 1 && p->state != 4) {
         return;
@@ -150,7 +150,7 @@ void get_player_pos(s32 playerIdx, s32 mode) {
 
     if (game_mode == MG_ROUND_START || start_of_stage != 0) {
         for (i = 0; i < 4; i++) {
-            if (i >= playerIdx) {
+            if (i >= num) {
                 break;
             }
             other = &gPlayers[i];
@@ -160,10 +160,10 @@ void get_player_pos(s32 playerIdx, s32 mode) {
                 }
             }
         }
-        if (mode == 1) {
+        if (start_mode == 1) {
             found = -2;
         }
-        if (i != playerIdx && i < 4) {
+        if (i != num && i < 4) {
             Player* o = &gPlayers[i];
             o->floor_base = o->pos[1];
             CopyMat4(o->mat, p->mat);
@@ -174,8 +174,8 @@ void get_player_pos(s32 playerIdx, s32 mode) {
             pos[0] = o->effectpos[0];
             pos[1] = o->effectpos[1];
             pos[2] = o->effectpos[2];
-            offset[0] = r * (new_offset_start[playerIdx][0] - new_offset_start[i][0]);
-            offset[1] = r * (new_offset_start[playerIdx][1] - new_offset_start[i][1]);
+            offset[0] = r * (new_offset_start[num][0] - new_offset_start[i][0]);
+            offset[1] = r * (new_offset_start[num][1] - new_offset_start[i][1]);
             ang = StartTransmitter != NULL ? StartTransmitter->pyr[1] : 0.0;
             sincos[0] = sin(ang);
             sincos[1] = cos(ang);
@@ -185,7 +185,7 @@ void get_player_pos(s32 playerIdx, s32 mode) {
             pos[2] += -offset[0] * sincos[0] + offset[1] * sincos[1];
             if (try_location(o, p, pos, resultPos, &resultItem, 1) != 0) {
                 found = i;
-            } else if (mode == 2) {
+            } else if (start_mode == 2) {
                 CopyMat4(o->mat, p->mat);
                 found = i;
             }
@@ -196,7 +196,7 @@ void get_player_pos(s32 playerIdx, s32 mode) {
         players = gPlayers;
         for (n = 0; n < 4; n++) {
             i = (rand4 + n) % 4;
-            if (i == playerIdx) {
+            if (i == num) {
                 continue;
             }
             other = &players[i];
@@ -216,12 +216,12 @@ void get_player_pos(s32 playerIdx, s32 mode) {
                 pos2[1] = other->pos[1];
                 pos2[2] = other->pos[2];
             }
-            other->floor_wobj = FloorCollide(pos2, &floor_col, 1, 1,
+            other->floor_wobj = FloorCollide(pos2, &player_floor_col, 1, 1,
                 0.5f, 4.0f, (-10.0f));
-            other->floor_surf = (floor_col.obj != NULL)
-                                         ? floor_col.obj->flags
+            other->floor_surf = (player_floor_col.obj != NULL)
+                                         ? player_floor_col.obj->flags
                                          : 0;
-            other->floor_base = floor_col.mtx[3][1];
+            other->floor_base = player_floor_col.mtx[3][1];
             CopyMat3(other->mat, p->mat);
             p->pos[0] = pos2[0];
             p->pos[1] = pos2[1];
@@ -279,12 +279,12 @@ void get_player_pos(s32 playerIdx, s32 mode) {
         } else {
             f32 r;
             CopyMat4((f32*)unitmat, mat);
-            ang = gPlayerStartYaw;
+            ang = PlayerStartYaw;
             YawMat3(mat, ang);
             r = 0.5 + p->col_radius;
-            pos[0] = gDefaultPlayerPosition[0];
-            pos[1] = gDefaultPlayerPosition[1];
-            pos[2] = gDefaultPlayerPosition[2];
+            pos[0] = PlayerStartPos[0];
+            pos[1] = PlayerStartPos[1];
+            pos[2] = PlayerStartPos[2];
             halfR = 0.5 * r;
             ok = test_location(pos, halfR);
             i = 0;
@@ -292,9 +292,9 @@ void get_player_pos(s32 playerIdx, s32 mode) {
                 if (ok != 0) {
                     break;
                 }
-                pos[0] = gDefaultPlayerPosition[0];
-                pos[1] = gDefaultPlayerPosition[1];
-                pos[2] = gDefaultPlayerPosition[2];
+                pos[0] = PlayerStartPos[0];
+                pos[1] = PlayerStartPos[1];
+                pos[2] = PlayerStartPos[2];
                 pos[0] += r * new_offset[i][0];
                 pos[2] += r * new_offset[i][1];
                 ok = test_location(pos, halfR);
@@ -313,17 +313,17 @@ void get_player_pos(s32 playerIdx, s32 mode) {
             p->floor_base = y;
             CopyMat4(mat, p->mat);
             p->angles[0] = 0.0f;
-            p->angles[1] = gPlayerStartYaw;
+            p->angles[1] = PlayerStartYaw;
             p->angles[2] = 0.0f;
         }
     } else {
         if (game_mode == MG_ROUND_START) {
             CopyMat4((f32*)unitmat, mat);
-            ang = gPlayerStartYaw;
+            ang = PlayerStartYaw;
             YawMat3(mat, ang);
             CopyMat3(mat, p->mat);
             p->angles[0] = 0.0f;
-            p->angles[1] = gPlayerStartYaw;
+            p->angles[1] = PlayerStartYaw;
             p->angles[2] = 0.0f;
         }
     }
@@ -342,7 +342,7 @@ static inline s32 PlayerMotion_SfxIndex(Player* p) {
     s32 sfx;
 
     if (other != NULL) {
-        sfx = *(s16*)(((u8 *)gPlyrData[other->index]) + 0x20);
+        sfx = *(s16*)(((u8 *)PlayerData[other->index]) + 0x20);
     } else {
         sfx = -1;
     }
@@ -362,7 +362,7 @@ static inline f32 fabsf_inline(f32 x) {
     return x;
 }
 
-s32 try_location(Player *a, Player *b, f32 *pos, f32 *out, s32 *outRes, s32 flag) {
+s32 try_location(Player *pp, Player *new_plyr, f32 *tpos, f32 *altpos, s32 *foundalt, s32 floor) {
     f32 x;
     f32 y;
     f32 dy;
@@ -375,58 +375,58 @@ s32 try_location(Player *a, Player *b, f32 *pos, f32 *out, s32 *outRes, s32 flag
     f32 height;
     s32 mask;
 
-    mask = a->floor_surf & 0x38;
-    radius = b->col_radius;
-    height = b->col_height;
-    from[0] = a->effectpos[0];
-    from[1] = a->effectpos[1];
-    from[2] = a->effectpos[2];
-    if (flag) {
-        y = FloorPos(pos, 1, gWorldFloorMinY, 0.5 * radius);
+    mask = pp->floor_surf & 0x38;
+    radius = new_plyr->col_radius;
+    height = new_plyr->col_height;
+    from[0] = pp->effectpos[0];
+    from[1] = pp->effectpos[1];
+    from[2] = pp->effectpos[2];
+    if (floor) {
+        y = FloorPos(tpos, 1, gWorldFloorMinY, 0.5 * radius);
         if (gFloorCollisionResult.obj == NULL) {
             return 0;
         }
-        obj = (WorldObj *)a->floor_wobj;
+        obj = (WorldObj *)pp->floor_wobj;
         if (obj != NULL && (obj->flags & 0x1000) && obj != gFloorCollisionResult.obj) {
             return 0;
         }
-        dy = y - a->floor_base;
+        dy = y - pp->floor_base;
         d = fabsf_inline(dy);
         if (d > 6.0 || (d > 3.0 && mask == 0)) {
             return 0;
         }
-        pos[1] = y;
+        tpos[1] = y;
     } else {
-        pos[1] = a->floor_base;
+        tpos[1] = pp->floor_base;
     }
-    b->pos[0] = pos[0];
-    b->pos[1] = pos[1];
-    b->pos[2] = pos[2];
-    UpdateObjOffsets((OBJGRP*)b->mat, b->anchor_fwd, b->anchor_pos);
+    new_plyr->pos[0] = tpos[0];
+    new_plyr->pos[1] = tpos[1];
+    new_plyr->pos[2] = tpos[2];
+    UpdateObjOffsets((OBJGRP*)new_plyr->mat, new_plyr->anchor_fwd, new_plyr->anchor_pos);
     if (game_mode != 0x400C && LockCamReq == 0 && BossCameraMode == 0) {
-        get_actual_screen_pos(0, &x, &y, b->col_pos);
+        get_actual_screen_pos(0, &x, &y, new_plyr->col_pos);
         if (x < (f32)(cam_screen_min_x + 0x1E) || x > (f32)(cam_screen_max_x - 0x1E) ||
             y > (f32)(cam_screen_max_y - 0x14) || y < (f32)(cam_screen_min_y + 0x28)) {
             return 0;
         }
     }
-    pos[1] += b->anchor_fwd[1];
-    if (PlayerWallCollide(from, pos, NULL, 1.0f) != NULL) {
+    tpos[1] += new_plyr->anchor_fwd[1];
+    if (PlayerWallCollide(from, tpos, NULL, 1.0f) != NULL) {
         return 0;
     }
-    if (PlayerCollidePlayers(b, pos, pos, tmp, 1, radius, height) >= 0) {
+    if (PlayerCollidePlayers(new_plyr, tpos, tpos, tmp, 1, radius, height) >= 0) {
         return 0;
     }
-    b->collision_item = ItemCollide(from, pos, NULL, 0, radius);
-    if (b->collision_item != NULL && PlayerItemCollision(b, b->collision_item) != 0) {
+    new_plyr->collision_item = ItemCollide(from, tpos, NULL, 0, radius);
+    if (new_plyr->collision_item != NULL && PlayerItemCollision(new_plyr, new_plyr->collision_item) != 0) {
         return 0;
     }
-    res = PlayerCollideEnemies(b, pos, pos, tmp, radius, height);
+    res = PlayerCollideEnemies(new_plyr, tpos, tpos, tmp, radius, height);
     if (res >= 0) {
-        out[0] = pos[0];
-        out[1] = pos[1];
-        out[2] = pos[2];
-        *outRes = res;
+        altpos[0] = tpos[0];
+        altpos[1] = tpos[1];
+        altpos[2] = tpos[2];
+        *foundalt = res;
         return 0;
     }
     return 1;
@@ -460,22 +460,22 @@ static inline void PlayerSetNodeFlags(Player *obj, s32 a, s32 b) {
     }
 }
 
-void DoPlayerStart(Player *obj) {
+void DoPlayerStart(Player *pp) {
     if (start_of_stage >= 2) {
-        PlayerClearNodeFlags(obj, 2, 0);
-        if (obj->action == 0x7C) {
-            obj->hud_flags |= 0x1000;
+        PlayerClearNodeFlags(pp, 2, 0);
+        if (pp->action == 0x7C) {
+            pp->hud_flags |= 0x1000;
         }
-        if (!(obj->hud_flags & 0x1000)) {
-            obj->daction = 0x7C;
+        if (!(pp->hud_flags & 0x1000)) {
+            pp->daction = 0x7C;
         } else {
-            obj->daction = 0;
+            pp->daction = 0;
         }
     } else {
-        obj->daction = 0;
-        PlayerSetNodeFlags(obj, 2, 0);
+        pp->daction = 0;
+        PlayerSetNodeFlags(pp, 2, 0);
     }
-    DoPlayerAction(obj);
+    DoPlayerAction(pp);
 }
 
 
@@ -549,17 +549,17 @@ static inline void PlayerFacePlayer(Player* p, Player* partner) {
  * floor and items, handles transporters and exits, knockback and attack
  * targets, runs the quest_state and act_bits effect triggers, and calls
  * DoPlayerAction. Its three switch jump tables follow new_offset in .data. */
-void PlayerMotion(Player* p) {
+void PlayerMotion(Player* pp) {
     /* The call passes the collision height as a fifth argument (f2) that
      * DoTransporter never reads. Adding that parameter to the definition moves
      * DoTransporter's pos local 4 bytes up its frame, so the call goes through
      * this unprototyped declaration. */
     extern s32 DoTransporter();
-    PLAYERCONTROL* ctl = &PlayerControl[p->index];
+    PLAYERCONTROL* ctl = &PlayerControl[pp->index];
     s32 index;
     OBJGRP *motion;
-    f32 radius = p->col_radius;
-    f32 height = p->col_height;
+    f32 radius = pp->col_radius;
+    f32 height = pp->col_height;
     f32 savedHeading;
     f32 unusedPos[3];
     f32 oldpos[3];
@@ -603,18 +603,18 @@ void PlayerMotion(Player* p) {
     f32 moveAmount;
     f32 moveLimit;
 
-    index = p->index;
+    index = pp->index;
     target = NULL;
-    anim = p->action;
-    motion = (OBJGRP *)((u8*)p + 0x14);
-    if (CheckMat4(p->mat) == 0) {
+    anim = pp->action;
+    motion = (OBJGRP *)((u8*)pp + 0x14);
+    if (CheckMat4(pp->mat) == 0) {
         FatalErrorC("Bad Player Matrix", 0x800000);
         get_player_pos(index, 0);
     }
 
-    p->hud_flags &= ~1;
+    pp->hud_flags &= ~1;
     camYaw = (f32)(atan2_inline(MboxWinPtr->worldcammat.mat[8], MboxWinPtr->worldcammat.mat[10]) + 3.141592654);
-    motionType = GetPlayerDMotion(p, camYaw);
+    motionType = GetPlayerDMotion(pp, camYaw);
     if (motionType == 15) {
         directionKind = 1;
     } else if (motionType == 16) {
@@ -624,28 +624,28 @@ void PlayerMotion(Player* p) {
     }
 
     controlYaw = atan2_inline(motion->worldmat[2][0], motion->worldmat[2][2]);
-    if (p->action == 143 && p->grab_partner != NULL &&
-        PlayerControl[p->grab_partner->index].joymag > 0.0f) {
+    if (pp->action == 143 && pp->grab_partner != NULL &&
+        PlayerControl[pp->grab_partner->index].joymag > 0.0f) {
         PLAYERCONTROL* otherCtl =
-            &PlayerControl[p->grab_partner->index];
+            &PlayerControl[pp->grab_partner->index];
         movement = otherCtl->joymag;
         stickAngle = otherCtl->joyang;
-    } else if (p->action == 8) {
+    } else if (pp->action == 8) {
         if ((f64)ctl->joymag < 0.25) {
-            stickAngle = p->move_yaw - camYaw;
+            stickAngle = pp->move_yaw - camYaw;
         } else {
             stickAngle = ctl->joyang;
         }
         movement = 1.0f;
-    } else if (!ctl->joymag && p->char_type == 0 &&
-               (p->action == 35 || p->action == 37)) {
+    } else if (!ctl->joymag && pp->char_type == 0 &&
+               (pp->action == 35 || pp->action == 37)) {
         movement = 0.5f;
-        stickAngle = p->move_yaw - camYaw;
+        stickAngle = pp->move_yaw - camYaw;
     } else {
         movement = ctl->joymag;
         stickAngle = ctl->joyang;
     }
-    speedScale = movement * p->joy_mul;
+    speedScale = movement * pp->joy_mul;
 
     if (gBossRuneState == 2) {
         dpos[0] = BossCritInst->worldpos[0] - motion->worldmat[3][0];
@@ -661,7 +661,7 @@ void PlayerMotion(Player* p) {
     } else if ((motionType >= 2 && motionType <= 6) ||
                (motionType >= 9 && motionType <= 12) ||
                (motionType >= 17 && motionType <= 20)) {
-        heading = p->move_yaw;
+        heading = pp->move_yaw;
         facing = PlayerMotion_WrapAngle(stickAngle + camYaw);
     } else if ((f64)speedScale > 0.0) {
         {
@@ -678,22 +678,22 @@ void PlayerMotion(Player* p) {
         }
         facing = heading;
     } else {
-        facing = heading = p->move_yaw;
+        facing = heading = pp->move_yaw;
         if (anim >= 62 && anim < 79) {
             speedScale = 0.5f;
         }
     }
 
-    if (p->attack_type >= 11 &&
-        (p->pdamagetype & 0x8000) == 0) {
+    if (pp->attack_type >= 11 &&
+        (pp->pdamagetype & 0x8000) == 0) {
         dpos[0] = 0.0f;
         dpos[1] = 0.0f;
         dpos[2] = 0.0f;
     } else {
         f32 angle;
-        dpos[0] = p->vel[0] * SPF;
-        dpos[1] = p->vel[1] * SPF;
-        dpos[2] = p->vel[2] * SPF;
+        dpos[0] = pp->vel[0] * SPF;
+        dpos[1] = pp->vel[1] * SPF;
+        dpos[2] = pp->vel[2] * SPF;
         if (dpos[0] * dpos[0] + dpos[1] * dpos[1] +
                 dpos[2] * dpos[2] >= 0.0025000000000000005) {
             angle = atan2(dpos[0], dpos[2]) - facing; angle = PlayerMotion_WrapAngle(angle);
@@ -702,21 +702,21 @@ void PlayerMotion(Player* p) {
                 speedScale = 0.0f;
             }
         }
-        dpos[0] += p->light_vec[0] * SPF;
-        dpos[2] += p->light_vec[2] * SPF;
+        dpos[0] += pp->light_vec[0] * SPF;
+        dpos[2] += pp->light_vec[2] * SPF;
     }
 
     if (PlayerMotion_FpClassify(dpos[0]) == 1 ||
         PlayerMotion_FpClassify(dpos[1]) == 1 ||
         PlayerMotion_FpClassify(dpos[2]) == 1) {
-        dpos[0] = dpos[1] = dpos[2] = p->light_vec[0] = p->light_vec[1] =
-            p->light_vec[2] = p->light_vel[0] = p->light_vel[1] =
-            p->light_vel[2] = 0.0f;
+        dpos[0] = dpos[1] = dpos[2] = pp->light_vec[0] = pp->light_vec[1] =
+            pp->light_vec[2] = pp->light_vel[0] = pp->light_vel[1] =
+            pp->light_vel[2] = 0.0f;
     }
 
     moveLimit = (f32)(1.5 *
-                      (p->light_range * SPF));
-    if ((p->pdamagetype & 0x18160) != 0) {
+                      (pp->light_range * SPF));
+    if ((pp->pdamagetype & 0x18160) != 0) {
         moveLimit = (f32)(40.0 * SPF);
     }
     if (gBossRuneState >= 1 && gBossRuneState <= 4 && gBossType == 35 &&
@@ -734,15 +734,15 @@ void PlayerMotion(Player* p) {
     } else if (motionType == 29) {
         moveAmount = (f32)(4.0 *
                            (SPF *
-                            (p->light_range * speedScale)));
+                            (pp->light_range * speedScale)));
         dpos[0] = moveAmount * sin(facing);
         dpos[1] = speedScale
                       ? 0.0
                       : 15.0 * SPF;
         dpos[2] = moveAmount * cos(facing);
     } else {
-        moveAmount = p->speed_mul *
-                     (SPF * (p->light_range * speedScale));
+        moveAmount = pp->speed_mul *
+                     (SPF * (pp->light_range * speedScale));
         dpos[0] += moveAmount * sin(facing);
         dpos[2] += moveAmount * cos(facing);
         dpos[0] = dpos[0] < -moveLimit
@@ -763,20 +763,20 @@ void PlayerMotion(Player* p) {
 
     moveX = ((PMVec*)dpos)->x;
     moveZ = ((PMVec*)dpos)->z;
-    p->dpos[0] = dpos[0];
-    p->dpos[1] = dpos[1];
-    p->dpos[2] = dpos[2];
-    oldpos[0] = p->effectpos[0];
-    oldpos[1] = p->effectpos[1];
-    oldpos[2] = p->effectpos[2];
+    pp->dpos[0] = dpos[0];
+    pp->dpos[1] = dpos[1];
+    pp->dpos[2] = dpos[2];
+    oldpos[0] = pp->effectpos[0];
+    oldpos[1] = pp->effectpos[1];
+    oldpos[2] = pp->effectpos[2];
 
-    if ((p->hud_flags & 0x20) != 0) {
-        GetObjWorldMat((OBJGRP*)p->mat, p->anchor_fwd,
-                    p->anchor_pos);
+    if ((pp->hud_flags & 0x20) != 0) {
+        GetObjWorldMat((OBJGRP*)pp->mat, pp->anchor_fwd,
+                    pp->anchor_pos);
         if (skip_wave != 0 &&
             (someone_wants_to_exit != 0 || auto_exit_flag != 0)) {
-            p->state = 4;
-            p->timer_exit = 0;
+            pp->state = 4;
+            pp->timer_exit = 0;
         }
         goto collision_done;
     }
@@ -787,14 +787,14 @@ void PlayerMotion(Player* p) {
     to[0] = oldpos[0] + dpos[0];
     to[1] = oldpos[1] + dpos[1];
     to[2] = oldpos[2] + dpos[2];
-    p->special_collision_item = 0;
+    pp->special_collision_item = 0;
     floorBlocked = 0;
     firstEnemyHits = PlayerCollideItems(
-        p, oldpos, to, to, 0, &firstEnemy, radius, height);
+        pp, oldpos, to, to, 0, &firstEnemy, radius, height);
     if (firstEnemyHits != 0) {
         Item* object = firstEnemy;
         if ((s8)object->armor >= 0 && object->health > 0 &&
-            (directionKind != 0 || p->attack_type != 0)) {
+            (directionKind != 0 || pp->attack_type != 0)) {
             dpos[0] = 0.0f;
             dpos[2] = 0.0f;
         } else {
@@ -803,12 +803,12 @@ void PlayerMotion(Player* p) {
         }
         if (anim == 137 || anim == 143) {
             s32 sfx;
-            PlayerDamageItem(p, firstEnemy, (f32)(anim == 137 ? 50.0 : 10.0), 32);
+            PlayerDamageItem(pp, firstEnemy, (f32)(anim == 137 ? 50.0 : 10.0), 32);
             {
-                s32 sfxProbe = PlayerMotion_SfxIndex(p);
+                s32 sfxProbe = PlayerMotion_SfxIndex(pp);
                 sfx = sfxProbe;
                 if (sfxProbe >= 0) {
-                    PlyrSfxDoDamage(p->grab_partner, sfx, (-1.0f), 1.0f, p, to);
+                    PlyrSfxDoDamage(pp->grab_partner, sfx, (-1.0f), 1.0f, pp, to);
                 }
             }
             hitKind = 1;
@@ -820,11 +820,11 @@ void PlayerMotion(Player* p) {
     to[2] = oldpos[2] + dpos[2];
     {
         s32 otherIndex =
-            PlayerCollidePlayers(p, oldpos, to, to, 0, radius, height);
+            PlayerCollidePlayers(pp, oldpos, to, to, 0, radius, height);
         if (otherIndex >= 0 && anim == 137 &&
-            p->grab_partner == &gPlayers[otherIndex] &&
+            pp->grab_partner == &gPlayers[otherIndex] &&
             (f64)Time <
-                1.5 + p->combo_fade) {
+                1.5 + pp->combo_fade) {
             otherIndex = -1;
         }
         if (otherIndex >= 0) {
@@ -845,25 +845,25 @@ void PlayerMotion(Player* p) {
             if (anim == 137) {
                 hitKind = 1;
             }
-            if (p->is_it > 60) {
-                it_player = otherIndex;
+            if (pp->is_it > 60) {
+                It = otherIndex;
                 gPlayers[otherIndex].is_it = 1;
-                p->is_it = 0;
-                NewHelp(50, gPlayers[it_player].index,
-                        &gPlayers[it_player].col_pos);
-                AudioItSwap((f32 *)&gPlayers[it_player].col_pos);
+                pp->is_it = 0;
+                NewHelp(50, gPlayers[It].index,
+                        &gPlayers[It].col_pos);
+                AudioItSwap((f32 *)&gPlayers[It].col_pos);
             }
         }
     }
-    if (p->is_it != 0) {
-        p->is_it += vb_elapsed;
+    if (pp->is_it != 0) {
+        pp->is_it += vb_elapsed;
     }
 
     oldpos[1] += 1.0;
-    wallResult = PlayerCollideWalls(radius, p, oldpos, dpos);
+    wallResult = PlayerCollideWalls(radius, pp, oldpos, dpos);
     if (wallResult != 0) {
-        p->wall_wobj = (WorldObj*)wall_colobj;
-        PlayerWorldDamage(p, (WorldObj*)wall_colobj, oldpos,
+        pp->wall_wobj = (WorldObj*)wall_colobj;
+        PlayerWorldDamage(pp, (WorldObj*)wall_colobj, oldpos,
                              wall_collp);
         if (anim == 137) {
             hitKind = 2;
@@ -872,32 +872,32 @@ void PlayerMotion(Player* p) {
             reflection[2] = wall_normal[2];
         }
     } else {
-        p->wall_wobj = NULL;
+        pp->wall_wobj = NULL;
     }
 
     oldpos[1] = (f32)((f64)oldpos[1] - 1.0);
-    floorResult = PlayerCollideFloor(p, oldpos, dpos, wallResult,
+    floorResult = PlayerCollideFloor(pp, oldpos, dpos, wallResult,
                                      radius, height);
-    if (last_floor_obj != 0) {
+    if (player_water_wobj != 0) {
         hit[0] = oldpos[0];
         hit[1] = oldpos[1];
         hit[2] = oldpos[2];
-        hit[1] = p->floor_base;
-        PlayerWorldDamage(p, last_floor_obj, oldpos, hit);
-        p->floor_cur = last_floor_y;
+        hit[1] = pp->floor_base;
+        PlayerWorldDamage(pp, player_water_wobj, oldpos, hit);
+        pp->floor_cur = player_water_y;
     } else {
-        p->floor_cur = p->floor_base;
+        pp->floor_cur = pp->floor_base;
     }
-    if (p->floor_wobj != NULL) {
-        PlayerWorldDamage(p, p->floor_wobj, oldpos,
-                             floor_col.mtx[3]);
+    if (pp->floor_wobj != NULL) {
+        PlayerWorldDamage(pp, pp->floor_wobj, oldpos,
+                             player_floor_col.mtx[3]);
     }
     if ((floorResult >= 1) ||
-        (floorResult >= 0 && (p->floor_wobj == NULL ||
-         (((WorldObj *)p->floor_wobj)->flags & 0x1000) == 0)) ||
-        (floorResult == -2 && ((u32)p->floor_wobj == 0 ||
-         (p->damagetype & 0x8000) != 0))) {
-        f32 rise = p->floor_base - motion->worldmat[3][1];
+        (floorResult >= 0 && (pp->floor_wobj == NULL ||
+         (((WorldObj *)pp->floor_wobj)->flags & 0x1000) == 0)) ||
+        (floorResult == -2 && ((u32)pp->floor_wobj == 0 ||
+         (pp->damagetype & 0x8000) != 0))) {
+        f32 rise = pp->floor_base - motion->worldmat[3][1];
         if ((f64)rise < (-16.0) * SPF) {
             rise = (f32)((-16.0) * SPF);
         }
@@ -907,19 +907,19 @@ void PlayerMotion(Player* p) {
         wallResult = 1;
     }
 
-    if ((p->pdamagetype & 0x8000) == 0) {
+    if ((pp->pdamagetype & 0x8000) == 0) {
         s32 cameraArg = wallResult != 0 ? 0 : 1;
         s32 camLimit;
-        p->camera_limit = CameraLimitPlayerDpos(index, dpos, cameraArg);
-        camLimit = p->camera_limit;
+        pp->camera_limit = CameraLimitPlayerDpos(index, dpos, cameraArg);
+        camLimit = pp->camera_limit;
         if (!(camLimit < 5 || camLimit > 5) && anim == 137) {
             hitKind = 1;
         }
         if (wallResult != 0) {
-            p->camera_limit = -camLimit;
+            pp->camera_limit = -camLimit;
         }
     } else {
-        p->camera_limit = 0;
+        pp->camera_limit = 0;
     }
 
     if ((f64)dpos[1] > 0.1 * moveAmount) {
@@ -931,18 +931,18 @@ void PlayerMotion(Player* p) {
         }
     }
     if (floorResult > 0) {
-        floorBlocked = PlayerNewFloor(&floor_col,
-                                      p, dpos);
+        floorBlocked = PlayerNewFloor(&player_floor_col,
+                                      pp, dpos);
     }
 
     if (floorBlocked == 0) {
-        s32* savedFloor = p->speech_req;
+        s32* savedFloor = pp->speech_req;
         s32 collision;
         to[0] = oldpos[0] + dpos[0];
         to[1] = oldpos[1] + dpos[1];
         to[2] = oldpos[2] + dpos[2];
         collision = PlayerCollideItems(
-            p, oldpos, to, hit, 1, &firstEnemy,
+            pp, oldpos, to, hit, 1, &firstEnemy,
             (f32)(0.9 * radius), height);
         if (collision != 0) {
             collision = 1;
@@ -954,39 +954,39 @@ void PlayerMotion(Player* p) {
             }
         }
         if (collision != 0) {
-            if (directionKind == 0 && p->attack_type == 0 &&
-                p->camera_limit == 0) {
-                PlayerMotion_ClipDpos(p, (s32)oldpos, dpos, to, hit);
+            if (directionKind == 0 && pp->attack_type == 0 &&
+                pp->camera_limit == 0) {
+                PlayerMotion_ClipDpos(pp, (s32)oldpos, dpos, to, hit);
             } else {
                 dpos[0] = 0.0f;
                 dpos[2] = 0.0f;
             }
             if (anim == 137 || anim == 143) {
                 s32 sfx;
-                PlayerDamageItem(p, firstEnemy, (f32)(anim == 137 ? 50.0 : 10.0), 32);
+                PlayerDamageItem(pp, firstEnemy, (f32)(anim == 137 ? 50.0 : 10.0), 32);
                 {
-                    s32 sfxProbe = PlayerMotion_SfxIndex(p);
+                    s32 sfxProbe = PlayerMotion_SfxIndex(pp);
                     sfx = sfxProbe;
                     if (sfxProbe >= 0) {
-                        PlyrSfxDoDamage(p->grab_partner, sfx, (-1.0f), 1.0f, p, to);
+                        PlyrSfxDoDamage(pp->grab_partner, sfx, (-1.0f), 1.0f, pp, to);
                     }
                 }
                 hitKind = 1;
             }
         }
         if (firstEnemyHits != 0) {
-            p->speech_req = savedFloor;
+            pp->speech_req = savedFloor;
         }
     }
 
-    transporter = DoTransporter(p, oldpos, dpos, radius, height);
-    DoExit(p);
+    transporter = DoTransporter(pp, oldpos, dpos, radius, height);
+    DoExit(pp);
     if (floorBlocked == 0 && transporter != 1) {
         s32 otherIndex;
         if (transporter != 0) {
-            oldpos[0] = p->effectpos[0] + dpos[0];
-            oldpos[1] = p->effectpos[1] + dpos[1];
-            oldpos[2] = p->effectpos[2] + dpos[2];
+            oldpos[0] = pp->effectpos[0] + dpos[0];
+            oldpos[1] = pp->effectpos[1] + dpos[1];
+            oldpos[2] = pp->effectpos[2] + dpos[2];
             to[0] = oldpos[0];
             to[1] = oldpos[1];
             to[2] = oldpos[2];
@@ -996,7 +996,7 @@ void PlayerMotion(Player* p) {
             to[2] = oldpos[2] + dpos[2];
         }
         otherIndex = PlayerCollidePlayers(
-            p, oldpos, to, hit, 1, (f32)(0.9 * radius), height);
+            pp, oldpos, to, hit, 1, (f32)(0.9 * radius), height);
         if (otherIndex >= 0) {
             if (transporter != 0) {
                 dpos[0] = 0.0f;
@@ -1004,12 +1004,12 @@ void PlayerMotion(Player* p) {
                 dpos[2] = 0.0f;
             } else if (anim == 137) {
                 if ((f64)Time >
-                    1.5 + p->combo_fade) {
+                    1.5 + pp->combo_fade) {
                     hitKind = 1;
-                    PlayerMotion_ClipDpos(p, (s32)oldpos, dpos, to, hit);
+                    PlayerMotion_ClipDpos(pp, (s32)oldpos, dpos, to, hit);
                 }
             } else {
-                PlayerMotion_ClipDpos(p, (s32)oldpos, dpos, to, hit);
+                PlayerMotion_ClipDpos(pp, (s32)oldpos, dpos, to, hit);
             }
             transporter = 0;
         }
@@ -1027,7 +1027,7 @@ void PlayerMotion(Player* p) {
         to[0] = oldpos[0] + dpos[0];
         to[1] = oldpos[1] + dpos[1];
         to[2] = oldpos[2] + dpos[2];
-        item = PlayerCollideEnemies(p, oldpos, to, hit, itemRadius, height);
+        item = PlayerCollideEnemies(pp, oldpos, to, hit, itemRadius, height);
         if (item >= 0) {
             specialCritter = 0;
             if (item >= 0x10000) {
@@ -1039,7 +1039,7 @@ void PlayerMotion(Player* p) {
                 critterIndex = -1;
             }
             if (transporter != 0) {
-                PlayerDamageEnemy(p, item, 0, 0, 0,
+                PlayerDamageEnemy(pp, item, 0, 0, 0,
                                           9999.0f, 0.0f);
             } else if (anim == 8 && specialCritter == 0 &&
                        critterIndex < 0) {
@@ -1048,16 +1048,16 @@ void PlayerMotion(Player* p) {
             } else if (anim == 137 || anim == 143) {
                 s32 sfx;
                 s32 damaged = PlayerDamageEnemy(
-                    p, item, 32, hit, 0,
+                    pp, item, 32, hit, 0,
                     (f32)(anim == 137 ? 50.0
                                   : 20.0),
                     1.0f);
                 if (damaged >= 0) {
                     {
-                        s32 sfxProbe = PlayerMotion_SfxIndex(p);
+                        s32 sfxProbe = PlayerMotion_SfxIndex(pp);
                         sfx = sfxProbe;
                         if (sfxProbe >= 0) {
-                            PlyrSfxDoDamage(p->grab_partner, sfx, (-1.0f), 1.0f, p, hit);
+                            PlyrSfxDoDamage(pp->grab_partner, sfx, (-1.0f), 1.0f, pp, hit);
                         }
                     }
                 }
@@ -1070,7 +1070,7 @@ void PlayerMotion(Player* p) {
                 dpos[0] = 0.0f;
                 dpos[2] = 0.0f;
             } else {
-                PlayerMotion_ClipDpos(p, (s32)oldpos, dpos, to, hit);
+                PlayerMotion_ClipDpos(pp, (s32)oldpos, dpos, to, hit);
             }
         }
     } else {
@@ -1078,24 +1078,24 @@ void PlayerMotion(Player* p) {
     }
 
     if (transporter == 2) {
-        p->floor_base = gFloorCollisionResult.mtx[3][1];
-        if (last_floor_obj != 0) {
-            p->floor_cur = last_floor_y;
+        pp->floor_base = gFloorCollisionResult.mtx[3][1];
+        if (player_water_wobj != 0) {
+            pp->floor_cur = player_water_y;
         } else {
-            p->floor_cur = p->floor_base;
+            pp->floor_cur = pp->floor_base;
         }
     }
     goto collision_done;
 
 detach_floor:
-    p->floor_wobj = NULL;
-    MBNodeSetParent(p->node, (mbnode *)player_root_node);
-    p->hud_flags |= 1;
-    p->floor_base = gWorldFloorMinY;
-    p->floor_cur = gWorldFloorMinY;
+    pp->floor_wobj = NULL;
+    MBNodeSetParent(pp->node, (mbnode *)PlayerRootNode);
+    pp->hud_flags |= 1;
+    pp->floor_base = gWorldFloorMinY;
+    pp->floor_cur = gWorldFloorMinY;
 
 collision_done:
-    *(s32*)&p->coll_flags = 0;
+    *(s32*)&pp->coll_flags = 0;
 
     {
         f32 targetAngle;
@@ -1108,8 +1108,8 @@ collision_done:
         s32 specialCritter;
         Enemy* enemy;
 
-        if ((p->hud_flags & 0x20) != 0 &&
-            (p->damagetype & 0x4000) == 0) {
+        if ((pp->hud_flags & 0x20) != 0 &&
+            (pp->damagetype & 0x4000) == 0) {
             contactRadius = 0.0f;
             movingBias = 0.0f;
             reaction = 0;
@@ -1120,10 +1120,10 @@ collision_done:
         targetAngle = heading;
 
         savedHeading = heading;
-        p->vel[0] = (f32)(0.667 * p->vel[0]);
-        p->vel[1] = (f32)(0.667 * p->vel[1]);
-        p->vel[2] = (f32)(0.667 * p->vel[2]);
-        reaction = PlayerKnockback(p, &savedHeading, controlYaw);
+        pp->vel[0] = (f32)(0.667 * pp->vel[0]);
+        pp->vel[1] = (f32)(0.667 * pp->vel[1]);
+        pp->vel[2] = (f32)(0.667 * pp->vel[2]);
+        reaction = PlayerKnockback(pp, &savedHeading, controlYaw);
 
         if (reaction < 300) {
             if (anim == 131) {
@@ -1132,7 +1132,7 @@ collision_done:
                 reaction = 11;
             } else if (reaction < 10 && anim == 130) {
                 reaction = 10;
-            } else if (Time < p->stuntime &&
+            } else if (Time < pp->stuntime &&
                        motionType == 1) {
                 reaction = 100;
             } else if (reaction < 1 && anim == 129) {
@@ -1217,8 +1217,8 @@ collision_done:
         targetDir[0] = sin(heading);
         targetDir[1] = 0.0f;
         targetDir[2] = cos(heading);
-        target = p->collision_item;
-        targetDistance = PlayerGetTarget(p, to, targetDir, attackDir,
+        target = pp->collision_item;
+        targetDistance = PlayerGetTarget(pp, to, targetDir, attackDir,
                                          &item, &target);
         if (item >= 0x10000) {
             critterIndex = item & 0xFFFF;
@@ -1231,7 +1231,7 @@ collision_done:
             enemy = NULL;
         }
 
-        if ((p->hud_flags & 0xC000) != 0 ||
+        if ((pp->hud_flags & 0xC000) != 0 ||
             (ctl->levels & 0x5000) != 0 ||
             ctl->autoaim == 0 ||
             (f64)ctl->firemag > 0.0) {
@@ -1239,69 +1239,69 @@ collision_done:
             attackDir[2] = targetDir[2];
         }
         { f32 tz_ = attackDir[2]; targetAngle = atan2(attackDir[0], tz_); }
-        p->melee_yaw = targetAngle - controlYaw;
-        p->melee_yaw =
-            WRAPM(p->melee_yaw);
+        pp->melee_yaw = targetAngle - controlYaw;
+        pp->melee_yaw =
+            WRAPM(pp->melee_yaw);
 
         if (critterIndex >= 0) {
-            p->coll_flags |= 0x10;
+            pp->coll_flags |= 0x10;
             if (CritterInsts[critterIndex].hdr->desc->etype ==
                 4) {
                 specialCritter = 1;
             }
         } else if (enemy != NULL) {
-            p->coll_flags |= 0x10;
+            pp->coll_flags |= 0x10;
             if (((f64)enemy->hht <= 2.0 ||
                  (f64)EnemyShrink < 1.0) &&
                 (f64)targetDistance < 2.0 + radius) {
-                p->coll_flags |= 2;
+                pp->coll_flags |= 2;
             }
         } else if (target != NULL) {
-            p->coll_flags |= 0x20;
+            pp->coll_flags |= 0x20;
             if ((f64)*(f32*)(*(u8**)target + 0x10) <= 3.5 &&
                 (f64)targetDistance < 2.0 + radius) {
-                p->coll_flags |= 2;
+                pp->coll_flags |= 2;
             }
         }
 
         if ((AuxLevels & 0x80) != 0) {
-            p->coll_flags |= 2;
+            pp->coll_flags |= 2;
         }
 
-        closeTarget = p->coll_flags & 2;
-        if ((p->shield_flags & 0x80000) != 0 && enemy != NULL &&
+        closeTarget = pp->coll_flags & 2;
+        if ((pp->shield_flags & 0x80000) != 0 && enemy != NULL &&
             (s32)enemy->type == 30 &&
-            (f64)fabsf_(p->melee_yaw) < 1.570796327) {
+            (f64)fabsf_(pp->melee_yaw) < 1.570796327) {
             heading = targetAngle;
             motionType = 1;
             damage_enemy(enemy, 1.0f, index, 0, NULL, NULL,
                          1);
-            if (p->speak_done == 0) {
+            if (pp->speak_done == 0) {
                 AudioPlayerHalo(index);
-                p->speak_done = 1;
+                pp->speak_done = 1;
             }
             AudioDeathHurt(enemy->objgrp.coll_pos);
-            p->powerused |= 1;
+            pp->powerused |= 1;
             if (enemy->org_lvl == 2) {
-                p->powerused |= 2;
+                pp->powerused |= 2;
             }
-            p->speak_kind = 2;
+            pp->speak_kind = 2;
             goto state_selected;
         }
 
         if ((f64)targetDistance < 1.0 + radius) {
-            if ((p->shield_flags & 0x200000) != 0 && item >= 0) {
+            if ((pp->shield_flags & 0x200000) != 0 && item >= 0) {
                 if (motionType == 1) {
                     motionType = 8;
                 }
                 if (motionType == 8 || motionType == 13) {
-                    PlayerDamageEnemy(p, item, 1, to, 0,
+                    PlayerDamageEnemy(pp, item, 1, to, 0,
                                               3.0f,
                                               0.0f);
                 }
-            } else if ((p->shield_flags & 0x400000) != 0 && item >= 0) {
+            } else if ((pp->shield_flags & 0x400000) != 0 && item >= 0) {
                 s32 damaged = PlayerDamageEnemy(
-                    p, item, 34, to, 0, 20.0f,
+                    pp, item, 34, to, 0, 20.0f,
                     1.0f);
                 if (damaged >= 0) {
                     s32 effect = StartFXNoLoop(55, NULL);
@@ -1327,17 +1327,17 @@ collision_done:
                         hit[2] = to[2] - motion->worldmat[3][2];
                     }
                     CreateDirMatrix((f32*)Effects[effect].node, hit, NULL);
-                    GetWorldMat(p->lhand, effectMatrix, NULL);
+                    GetWorldMat(pp->lhand, effectMatrix, NULL);
                     Effects[effect].node->mat[3][0] = effectMatrix[12];
                     Effects[effect].node->mat[3][1] = effectMatrix[13];
                     Effects[effect].node->mat[3][2] = effectMatrix[14];
                 }
             } else if (anim == 8 && item >= 0 && specialCritter == 0) {
-                PlayerDamageEnemy(p, item, 32, to, 0,
+                PlayerDamageEnemy(pp, item, 32, to, 0,
                                           3.0f,
                                           1.0f);
             } else if ((motionType == 8 || motionType == 13) &&
-                p->attack_btn_hit == 0 &&
+                pp->attack_btn_hit == 0 &&
                 (anim < 39 || anim > 114) && ctl->autoattack != 0) {
                 if ((item >= 0 &&
                      (specialCritter == 0 || gBossType == 37 ||
@@ -1353,71 +1353,71 @@ collision_done:
 
 state_selected:
         if (motionType < 31) {
-            if (p->speak_kind == 2) {
-                p->speak_kind = 0;
+            if (pp->speak_kind == 2) {
+                pp->speak_kind = 0;
                 motionType = 27;
-            } else if (p->speak_kind == 3) {
-                p->speak_kind = 0;
+            } else if (pp->speak_kind == 3) {
+                pp->speak_kind = 0;
                 motionType = 32;
-            } else if (p->speak_kind == 1 && gInWorld12 == 0) {
-                p->speak_kind = 0;
+            } else if (pp->speak_kind == 1 && gInWorld12 == 0) {
+                pp->speak_kind = 0;
                 motionType = 14;
             }
         }
 
-        if (p->attack_type < 11) {
+        if (pp->attack_type < 11) {
             if (anim == 8) {
-                p->power_target =
-                    (f32)(p->power_target -
+                pp->power_target =
+                    (f32)(pp->power_target -
                           20.0 * SPF);
-                if ((f64)p->power_target < 0.0) {
-                    p->power_target = 0.0f;
+                if ((f64)pp->power_target < 0.0) {
+                    pp->power_target = 0.0f;
                 }
             } else if (anim < 120 || anim >= 8) {
-                if ((f64)p->power_target < 100.0) {
+                if ((f64)pp->power_target < 100.0) {
                     if ((AuxLevels & 0x10) != 0) {
-                        p->power_target =
-                            (f32)(p->power_target +
+                        pp->power_target =
+                            (f32)(pp->power_target +
                                   15.0 * SPF);
                     } else {
-                        p->power_target =
-                            (f32)(p->power_target +
+                        pp->power_target =
+                            (f32)(pp->power_target +
                                   2.0 * SPF);
                     }
                 }
-                if ((f64)p->power_target >= 100.0) {
+                if ((f64)pp->power_target >= 100.0) {
                     if (NumVisibleEnemies >= 15) {
-                        NewHelp(110, index, &p->col_pos);
+                        NewHelp(110, index, &pp->col_pos);
                     }
-                    p->power_target = 100.0f;
-                } else if ((f64)p->power_target >= 40.0 &&
+                    pp->power_target = 100.0f;
+                } else if ((f64)pp->power_target >= 40.0 &&
                            NumActivePlayers > 1 && NumVisibleEnemies >= 15) {
-                    NewHelp(111, index, &p->col_pos);
+                    NewHelp(111, index, &pp->col_pos);
                 }
             }
         }
 
         if (motionType == 8) {
-            p->movetime += SPF;
+            pp->movetime += SPF;
         } else if (motionType == 13) {
-            if ((f64)p->movetime < 0.1 &&
+            if ((f64)pp->movetime < 0.1 &&
                 gBossType < 0) {
                 motionType = 8;
             }
-            p->movetime += SPF;
+            pp->movetime += SPF;
         } else {
-            p->movetime = 0.0f;
+            pp->movetime = 0.0f;
         }
 
         if (gBossType >= 0 && BossIndex >= 0 && GoodWizard <= 1 &&
-            BossIsDead != 0 && (p->hud_flags & 0x800) == 0) {
+            BossIsDead != 0 && (pp->hud_flags & 0x800) == 0) {
             motionType = 28;
         }
 
 store_motion_state:
-        p->pmotion = motionType;
+        pp->pmotion = motionType;
 
-        if (p->quest_state >= 2) {
+        if (pp->quest_state >= 2) {
             motionType = 1;
         }
         if (motionType == 21) {
@@ -1433,36 +1433,36 @@ store_motion_state:
         }
         if ((f64)targetDistance <
             1.0 + contactRadius + movingBias) {
-            p->coll_flags |= 1;
+            pp->coll_flags |= 1;
         } else if ((f64)targetDistance <
                    2.0 + contactRadius + movingBias) {
-            p->coll_flags |= 4;
+            pp->coll_flags |= 4;
         } else {
-            p->coll_flags |= 8;
+            pp->coll_flags |= 8;
         }
 
         {
             s32 forcedAnim;
             if (forceState == 0 &&
-                (p->flags & 0x1000) != 0) {
+                (pp->flags & 0x1000) != 0) {
                 forcedAnim = 110;
             } else if (forceState == 0 &&
-                       (p->flags & 0x2000) != 0) {
+                       (pp->flags & 0x2000) != 0) {
                 forcedAnim = 110;
             } else if (forceState == 0 &&
-                       (p->flags & 0x8000) != 0) {
+                       (pp->flags & 0x8000) != 0) {
                 forcedAnim = 103;
             } else if (forceState == 0 &&
-                       (p->flags & 0x4000) != 0) {
+                       (pp->flags & 0x4000) != 0) {
                 forcedAnim = 104;
             } else if (forceState == 0 &&
-                       (p->atts_damagetype & 0x100000) != 0) {
+                       (pp->atts_damagetype & 0x100000) != 0) {
                 forcedAnim = 107;
             } else if (forceState == 0 &&
-                       (p->atts_damagetype & 0x10000000) != 0) {
+                       (pp->atts_damagetype & 0x10000000) != 0) {
                 forcedAnim = 112;
             } else if (forceState == 0 &&
-                       (p->flags & 0x70) != 0) {
+                       (pp->flags & 0x70) != 0) {
                 forcedAnim = 110;
             } else {
                 forcedAnim = 0;
@@ -1470,199 +1470,199 @@ store_motion_state:
 
             switch (motionType) {
             case 28:
-                p->daction = 123;
+                pp->daction = 123;
                 break;
             case 41:
-                p->daction = 148;
+                pp->daction = 148;
                 break;
             case 33:
-                p->daction = 128;
+                pp->daction = 128;
                 break;
             case 14:
-                p->daction = 28;
+                pp->daction = 28;
                 break;
             case 27:
-                p->daction = 29;
+                pp->daction = 29;
                 break;
             case 7:
-                p->daction = 8;
+                pp->daction = 8;
                 break;
             case 2:
-                p->daction = 119;
+                pp->daction = 119;
                 break;
             case 3:
-                p->daction = 4;
+                pp->daction = 4;
                 break;
             case 4:
-                p->daction = 5;
+                pp->daction = 5;
                 break;
             case 5:
-                p->daction = 6;
+                pp->daction = 6;
                 break;
             case 6:
-                p->daction = 7;
+                pp->daction = 7;
                 break;
             case 9:
-                p->daction = 9;
+                pp->daction = 9;
                 break;
             case 10:
-                p->daction = 11;
+                pp->daction = 11;
                 break;
             case 11:
-                p->daction = 13;
+                pp->daction = 13;
                 break;
             case 12:
-                p->daction = 15;
+                pp->daction = 15;
                 break;
             case 17:
                 if (forcedAnim != 0) {
-                    p->daction = forcedAnim;
+                    pp->daction = forcedAnim;
                 } else {
-                    p->daction = 71;
+                    pp->daction = 71;
                 }
                 break;
             case 18:
                 if (forcedAnim != 0) {
-                    p->daction = forcedAnim;
+                    pp->daction = forcedAnim;
                 } else {
-                    p->daction = 73;
+                    pp->daction = 73;
                 }
                 break;
             case 19:
                 if (forcedAnim != 0) {
-                    p->daction = forcedAnim;
+                    pp->daction = forcedAnim;
                 } else {
-                    p->daction = 75;
+                    pp->daction = 75;
                 }
                 break;
             case 20:
                 if (forcedAnim != 0) {
-                    p->daction = forcedAnim;
+                    pp->daction = forcedAnim;
                 } else {
-                    p->daction = 77;
+                    pp->daction = 77;
                 }
                 break;
             case 38:
-                if (p->grab_partner == NULL) {
-                    p->daction = 0;
+                if (pp->grab_partner == NULL) {
+                    pp->daction = 0;
                 } else {
-                    switch (p->grab_partner->char_type) {
-                    default: p->daction = 0; break;
-                    case 2: p->daction = 140; break;
-                    case 1: p->daction = 139; break;
-                    case 3: p->daction = 141; break;
-                    case 0: p->daction = 136; break;
-                    case 6: p->daction = 146; break;
-                    case 4: p->daction = 142; break;
-                    case 5: p->daction = 145; break;
-                    case 7: p->daction = 147; break;
+                    switch (pp->grab_partner->char_type) {
+                    default: pp->daction = 0; break;
+                    case 2: pp->daction = 140; break;
+                    case 1: pp->daction = 139; break;
+                    case 3: pp->daction = 141; break;
+                    case 0: pp->daction = 136; break;
+                    case 6: pp->daction = 146; break;
+                    case 4: pp->daction = 142; break;
+                    case 5: pp->daction = 145; break;
+                    case 7: pp->daction = 147; break;
                     }
                 }
                 break;
             case 39:
-                if (p->grab_partner == NULL) {
-                    p->daction = 0;
+                if (pp->grab_partner == NULL) {
+                    pp->daction = 0;
                 } else {
-                    switch (p->grab_partner->char_type) {
-                    default: p->daction = 0; break;
-                    case 0: p->daction = 137; break;
-                    case 4: p->daction = 143; break;
+                    switch (pp->grab_partner->char_type) {
+                    default: pp->daction = 0; break;
+                    case 0: pp->daction = 137; break;
+                    case 4: pp->daction = 143; break;
                     }
                 }
                 break;
             case 22:
-                p->daction = 88;
-                p->powsub = 50.0f;
+                pp->daction = 88;
+                pp->powsub = 50.0f;
                 break;
             case 23:
-                p->daction = 89;
+                pp->daction = 89;
                 break;
             case 21:
-                if ((p->flags & 0x400) != 0) {
-                    if ((f64)p->power_target >= 40.0) {
-                        p->powsub = 40.0f;
-                        p->daction = 110;
+                if ((pp->flags & 0x400) != 0) {
+                    if ((f64)pp->power_target >= 40.0) {
+                        pp->powsub = 40.0f;
+                        pp->daction = 110;
                     }
-                } else if ((f64)p->power_target >= 100.0) {
-                    p->daction = 87;
-                    p->powsub = 100.0f;
-                } else if ((f64)p->power_target >= 40.0) {
-                    p->daction = 86;
-                    p->powsub = 40.0f;
+                } else if ((f64)pp->power_target >= 100.0) {
+                    pp->daction = 87;
+                    pp->powsub = 100.0f;
+                } else if ((f64)pp->power_target >= 40.0) {
+                    pp->daction = 86;
+                    pp->powsub = 40.0f;
                 }
                 break;
             case 16:
                 if (forcedAnim != 0) {
-                    p->daction = forcedAnim;
+                    pp->daction = forcedAnim;
                 } else if (forceState == 0 &&
-                           (p->atts_damagetype & 0x480000) != 0) {
-                    p->daction = 92;
-                } else if (p->attack_count != 0 && movement &&
-                           (p->coll_flags & 5) != 0) {
-                    p->daction = 32;
-                } else if ((p->coll_flags & 4) != 0 &&
+                           (pp->atts_damagetype & 0x480000) != 0) {
+                    pp->daction = 92;
+                } else if (pp->attack_count != 0 && movement &&
+                           (pp->coll_flags & 5) != 0) {
+                    pp->daction = 32;
+                } else if ((pp->coll_flags & 4) != 0 &&
                            !closeTarget && movement) {
-                    p->melee_yaw = heading - controlYaw;
-                    p->melee_yaw =
-                        WRAPM(p->melee_yaw);
-                    p->daction = 62;
-                } else if ((p->coll_flags & 1) != 0) {
+                    pp->melee_yaw = heading - controlYaw;
+                    pp->melee_yaw =
+                        WRAPM(pp->melee_yaw);
+                    pp->daction = 62;
+                } else if ((pp->coll_flags & 1) != 0) {
                     if (closeTarget) {
-                        p->daction = 79;
+                        pp->daction = 79;
                     } else {
-                        p->daction = 32;
+                        pp->daction = 32;
                     }
                 } else if (forceState != 0) {
                     if (closeTarget) {
-                        p->daction = 79;
+                        pp->daction = 79;
                     } else {
-                        p->daction = 32;
+                        pp->daction = 32;
                     }
                 } else {
-                    p->daction = 99;
+                    pp->daction = 99;
                 }
                 break;
             case 15:
                 if (forcedAnim != 0) {
-                    p->daction = forcedAnim;
-                } else if ((p->coll_flags & 4) != 0 &&
+                    pp->daction = forcedAnim;
+                } else if ((pp->coll_flags & 4) != 0 &&
                            !closeTarget && movement) {
-                    p->melee_yaw = heading - controlYaw;
-                    p->melee_yaw =
-                        PlayerMotion_WrapAngle(p->melee_yaw);
-                    p->daction = 62;
-                } else if ((p->coll_flags & 1) != 0) {
+                    pp->melee_yaw = heading - controlYaw;
+                    pp->melee_yaw =
+                        PlayerMotion_WrapAngle(pp->melee_yaw);
+                    pp->daction = 62;
+                } else if ((pp->coll_flags & 1) != 0) {
                     if (closeTarget) {
-                        p->daction = 82;
+                        pp->daction = 82;
                     } else {
-                        p->daction = 39;
+                        pp->daction = 39;
                     }
                 } else if (forceState != 0) {
                     if (closeTarget) {
-                        p->daction = 82;
+                        pp->daction = 82;
                     } else {
-                        p->daction = 39;
+                        pp->daction = 39;
                     }
                 } else {
-                    p->daction = 92;
+                    pp->daction = 92;
                 }
                 break;
             case 24:
             case 25:
             case 26:
-                if (p->numpotions != 0 ||
+                if (pp->numpotions != 0 ||
                     (Options.unlimited & 2) != 0) {
                     if (motionType == 25) {
-                        p->daction = 117;
+                        pp->daction = 117;
                     } else if (motionType == 26) {
-                        p->daction = 115;
-                        p->start_magic |= 2;
+                        pp->daction = 115;
+                        pp->start_magic |= 2;
                     } else {
-                        p->daction = 115;
+                        pp->daction = 115;
                     }
                     break;
                 }
-                NewHelp(6, index, &p->col_pos);
+                NewHelp(6, index, &pp->col_pos);
                 if ((f64)ctl->joymag > 0.75) {
                     motionType = 13;
                 } else if ((f64)ctl->joymag > 0.0) {
@@ -1675,57 +1675,57 @@ store_motion_state:
             case 8:
             case 13:
                 if ((f64)fqdist(dpos[0], dpos[2]) > 0.01 &&
-                    (p->hud_flags & 8) != 0) {
-                    p->daction = 26;
+                    (pp->hud_flags & 8) != 0) {
+                    pp->daction = 26;
                     { f32 tz_ = dpos[2]; heading = atan2(dpos[0], tz_); }
                 } else if (reaction == 3) {
-                    p->daction = 129;
+                    pp->daction = 129;
                     heading = savedHeading;
                 } else if (reaction != 0) {
-                    p->daction = 27;
+                    pp->daction = 27;
                     heading = savedHeading;
                 } else if (motionType == 13) {
-                    p->daction = 19;
+                    pp->daction = 19;
                 } else if (motionType == 8) {
-                    p->daction = 17;
+                    pp->daction = 17;
                 } else {
-                    p->daction = 0;
+                    pp->daction = 0;
                 }
                 break;
             case 31:
                 if (reaction == 3) {
-                    p->daction = 129;
+                    pp->daction = 129;
                 } else {
-                    p->daction = 127;
+                    pp->daction = 127;
                 }
                 break;
             case 32:
-                p->daction = 122;
+                pp->daction = 122;
                 break;
             case 34:
-                p->daction = 130;
+                pp->daction = 130;
                 heading = savedHeading;
                 break;
             case 35:
-                p->daction = 131;
+                pp->daction = 131;
                 heading = savedHeading;
                 break;
             case 36:
-                p->daction = 133;
+                pp->daction = 133;
                 heading = savedHeading;
                 break;
             case 37:
-                p->daction = 135;
+                pp->daction = 135;
                 heading = savedHeading;
                 break;
             default:
-                p->daction = 0;
+                pp->daction = 0;
                 break;
             }
         }
         /* PlayerMotion+0x2624: quest_state on a boss level, then DoPlayerAction. */
-        if (p->quest_state != 0 && (bossType = gBossType) >= 0) {
-            if (gBossRuneEffect < 0 && p->quest_state < 4) {
+        if (pp->quest_state != 0 && (bossType = gBossType) >= 0) {
+            if (gBossRuneEffect < 0 && pp->quest_state < 4) {
                 switch (bossType) {
                 case 34:
                 case 35:
@@ -1740,8 +1740,8 @@ store_motion_state:
                             Effects[gBossRuneEffect].node,
                             0x1FF, 1);
                         SfxSetParent(gBossRuneEffect,
-                                     p->hand_node);
-                        p->shield_object =
+                                     pp->hand_node);
+                        pp->shield_object =
                             Effects[gBossRuneEffect].node;
                     }
                     break;
@@ -1756,83 +1756,83 @@ store_motion_state:
                             Effects[gBossRuneEffect].node,
                             0x1FF, 1);
                         SfxSetParent(gBossRuneEffect,
-                                     p->node);
+                                     pp->node);
                     }
                     break;
                 }
                 }
             }
 
-            if (p->quest_state == 2) {
-                s32 combo = StartComboFX(p->col_pos,
-                                         p->class_id, p->class_id);
+            if (pp->quest_state == 2) {
+                s32 combo = StartComboFX(pp->col_pos,
+                                         pp->class_id, pp->class_id);
                 if (combo >= 0) {
                     Effects[combo].atree.animinfo.animscale =
                         0.333f;
                 }
-                p->quest_state = 3;
-                p->timer_move = 60;
-                AudioLegendItem(0, p->col_pos);
+                pp->quest_state = 3;
+                pp->timer_move = 60;
+                AudioLegendItem(0, pp->col_pos);
             }
-            if (p->quest_state == 3 && p->timer_move <= 0) {
-                p->quest_state = 4;
-                AudioLegendItem(1, p->col_pos);
+            if (pp->quest_state == 3 && pp->timer_move <= 0) {
+                pp->quest_state = 4;
+                AudioLegendItem(1, pp->col_pos);
             }
-            if (p->quest_state >= 4 &&
-                (p->act_bits & ~1U) == 0) {
+            if (pp->quest_state >= 4 &&
+                (pp->act_bits & ~1U) == 0) {
                 switch (gBossType) {
                 case 36:
                 case 37:
-                    if (p->action != 107) {
-                        p->action = 0;
-                        p->daction = 107;
+                    if (pp->action != 107) {
+                        pp->action = 0;
+                        pp->daction = 107;
                     }
                     break;
                 case 34:
                 case 35:
                 case 38:
                 case 39:
-                    if (p->action != 99 &&
-                        p->action != 100) {
-                        p->action = 0;
-                        p->daction = 99;
+                    if (pp->action != 99 &&
+                        pp->action != 100) {
+                        pp->action = 0;
+                        pp->daction = 99;
                     }
                     break;
                 default:
-                    if (p->action != 115 &&
-                        p->action != 116) {
-                        p->action = 0;
-                        p->daction = 115;
+                    if (pp->action != 115 &&
+                        pp->action != 116) {
+                        pp->action = 0;
+                        pp->daction = 115;
                     }
                     break;
                 }
             }
         }
 
-        DoPlayerAction(p);
+        DoPlayerAction(pp);
 
         /* PlayerMotion+0x2870: quest_state >= 4. */
-        if (p->quest_state >= 4) {
-            if (p->floor_cur > p->floor_base) {
-                p->shadow->mat[3][0] = motion->worldmat[3][0];
-                p->shadow->mat[3][1] = motion->worldmat[3][1];
-                p->shadow->mat[3][2] = motion->worldmat[3][2];
-                p->shadow->mat[3][1] =
-                    (f32)(0.1 + p->floor_cur);
-                MBTreeSetAltTex(p->shadow, -2,
-                                gSplashTex, 1);
-                MBTreeClearFlags(p->shadow, 2, 0);
+        if (pp->quest_state >= 4) {
+            if (pp->floor_cur > pp->floor_base) {
+                pp->shadow->mat[3][0] = motion->worldmat[3][0];
+                pp->shadow->mat[3][1] = motion->worldmat[3][1];
+                pp->shadow->mat[3][2] = motion->worldmat[3][2];
+                pp->shadow->mat[3][1] =
+                    (f32)(0.1 + pp->floor_cur);
+                MBTreeSetAltTex(pp->shadow, -2,
+                                TextureSplash, 1);
+                MBTreeClearFlags(pp->shadow, 2, 0);
             } else {
-                p->shadow->mat[3][0] = motion->worldmat[3][0];
-                p->shadow->mat[3][1] = motion->worldmat[3][1];
-                p->shadow->mat[3][2] = motion->worldmat[3][2];
-                p->shadow->mat[3][1] =
-                    (f32)(0.1 + p->floor_base);
-                MBTreeSetAltTex(p->shadow, -1, 0, 1);
-                MBTreeClearFlags(p->shadow, 2, 0);
+                pp->shadow->mat[3][0] = motion->worldmat[3][0];
+                pp->shadow->mat[3][1] = motion->worldmat[3][1];
+                pp->shadow->mat[3][2] = motion->worldmat[3][2];
+                pp->shadow->mat[3][1] =
+                    (f32)(0.1 + pp->floor_base);
+                MBTreeSetAltTex(pp->shadow, -1, 0, 1);
+                MBTreeClearFlags(pp->shadow, 2, 0);
             }
 
-            if ((p->act_bits & ~1U) != 0) {
+            if ((pp->act_bits & ~1U) != 0) {
                 f32 bossDamage = 0.0f;
                 f32 damageScale = 0.0f;
                 f32 weight = 0.0f;
@@ -1852,15 +1852,15 @@ store_motion_state:
                 case 41:
                     if (gBossRuneEffect >= 0) {
                         gBossRuneEffect = DeleteEffect(gBossRuneEffect, 1);
-                        p->shield_object = 0;
+                        pp->shield_object = 0;
                     }
                     break;
                 default:
                     break;
                 }
-                p->quest_state = 0;
-                p->act_bits = 0;
-                AudioLegendItem(2, p->col_pos);
+                pp->quest_state = 0;
+                pp->act_bits = 0;
+                AudioLegendItem(2, pp->col_pos);
 
                 bossColor[0] = 0.0f;
                 bossColor[1] = 0.0f;
@@ -1924,7 +1924,7 @@ store_motion_state:
                     }
                     damageScale =
                         (f32)(0.25 * BossCritInst->health);
-                    CritterDamage(BossCritInst, damageScale, p->index, 0, NULL,
+                    CritterDamage(BossCritInst, damageScale, pp->index, 0, NULL,
                                   NULL, 0);
                     break;
                 case 39:
@@ -1945,7 +1945,7 @@ store_motion_state:
                     }
                     damageScale =
                         (f32)(0.1 * BossCritInst->health);
-                    CritterDamage(BossCritInst, damageScale, p->index, 0, NULL,
+                    CritterDamage(BossCritInst, damageScale, pp->index, 0, NULL,
                                   NULL, 0);
                     BossCritInst->maxfballtime = 0.5f;
                     hit[0] = BossCritInst->initpos[0];
@@ -1969,7 +1969,7 @@ store_motion_state:
                     }
                     damageScale =
                         (f32)(0.1 * BossCritInst->health);
-                    CritterDamage(BossCritInst, 500.0f, p->index, 0, NULL,
+                    CritterDamage(BossCritInst, 500.0f, pp->index, 0, NULL,
                                   NULL, 0);
                     BossCritInst->maxfballtime = 0.25f;
                     break;
@@ -1987,7 +1987,7 @@ store_motion_state:
                     }
                     damageScale =
                         (f32)(0.1 * BossCritInst->health);
-                    CritterDamage(BossCritInst, damageScale, p->index, 0, NULL,
+                    CritterDamage(BossCritInst, damageScale, pp->index, 0, NULL,
                                   NULL, 0);
                     BossCritInst->maxfballtime = 0.1f;
                     break;
@@ -1998,7 +1998,7 @@ store_motion_state:
                     effect = StartFXSub(93, hit, 0, 0x80880,
                                         0.0f);
                     if (effect >= 0) {
-                        SfxSetParent(effect, p->node);
+                        SfxSetParent(effect, pp->node);
                         SfxSetMorph(effect, 90, 0, 3.0f);
                     }
                     MBTreeSetColor(BossCritInst->mbnode, 0xFF40FF40, 1);
@@ -2011,7 +2011,7 @@ store_motion_state:
                         0.800000011920929f;
                     damageScale =
                         (f32)(0.1 * BossCritInst->health);
-                    CritterDamage(BossCritInst, damageScale, p->index, 0, NULL,
+                    CritterDamage(BossCritInst, damageScale, pp->index, 0, NULL,
                                   NULL, 0);
                     BossCritInst->maxfballtime = 0.5f;
                     break;
@@ -2019,13 +2019,13 @@ store_motion_state:
 
                 if ((f64)bossDamage > 0.0) {
                     if (hitNode == NULL) {
-                        effectVelocity[0] = hit[0] - p->col_pos[0];
-                        effectVelocity[1] = hit[1] - p->col_pos[1];
-                        effectVelocity[2] = hit[2] - p->col_pos[2];
+                        effectVelocity[0] = hit[0] - pp->col_pos[0];
+                        effectVelocity[1] = hit[1] - pp->col_pos[1];
+                        effectVelocity[2] = hit[2] - pp->col_pos[2];
                         NormalVector(effectVelocity);
-                        hit[0] = (f32)((f64)effectVelocity[0] + p->col_pos[0]);
-                        hit[1] = (f32)((f64)effectVelocity[1] + p->col_pos[1]);
-                        hit[2] = (f32)((f64)effectVelocity[2] + p->col_pos[2]);
+                        hit[0] = (f32)((f64)effectVelocity[0] + pp->col_pos[0]);
+                        hit[1] = (f32)((f64)effectVelocity[1] + pp->col_pos[1]);
+                        hit[2] = (f32)((f64)effectVelocity[2] + pp->col_pos[2]);
                         hit[1] += 2.0;
                         effect = StartFXSub(93, hit, effectFlags | 8, 0,
                                             6.0f);
@@ -2035,9 +2035,9 @@ store_motion_state:
                         SfxSetPhysics(effect, effectVelocity, bossColor,
                                     weight, effectRadius);
                     } else {
-                        hit[0] = (f32)(p->mat[8] + (f64)p->col_pos[0]);
-                        hit[1] = (f32)(p->mat[9] + (f64)p->col_pos[1]);
-                        hit[2] = (f32)(p->mat[10] + (f64)p->col_pos[2]);
+                        hit[0] = (f32)(pp->mat[8] + (f64)pp->col_pos[0]);
+                        hit[1] = (f32)(pp->mat[9] + (f64)pp->col_pos[1]);
+                        hit[2] = (f32)(pp->mat[10] + (f64)pp->col_pos[2]);
                         hit[1] += 2.0;
                         effect = StartFXSub(93, hit, effectFlags | 8, 0,
                                             6.0f);
@@ -2045,7 +2045,7 @@ store_motion_state:
                                     effectRadius);
                         SfxSetHitTarget(effect, hitNode, bossDamage);
                     }
-                    SfxSetDamage(effect, 0, p->index, damageScale, 0.0f, 0.0f);
+                    SfxSetDamage(effect, 0, pp->index, damageScale, 0.0f, 0.0f);
                 }
 
                 if (effect >= 0) {
@@ -2068,39 +2068,39 @@ store_motion_state:
                 }
             }
 
-            p->move_yaw = heading;
-            p->angles[1] = heading;
-            CreateYPRMatrix((f32*)((u8*)p + 0x14),
-                            p->angles);
-            p->hud_flags |= 1;
+            pp->move_yaw = heading;
+            pp->angles[1] = heading;
+            CreateYPRMatrix((f32*)((u8*)pp + 0x14),
+                            pp->angles);
+            pp->hud_flags |= 1;
             goto player_motion_grab_update;
         }
 
         /* PlayerMotion+0x31D4: hud_flags 0x20, act_bits 0x02000000 and 0x01000000. */
-        if ((p->hud_flags & 0x20) != 0) {
-            if (p->floor_cur > p->floor_base) {
-                p->shadow->mat[3][0] = motion->worldmat[3][0];
-                p->shadow->mat[3][1] = motion->worldmat[3][1];
-                p->shadow->mat[3][2] = motion->worldmat[3][2];
-                p->shadow->mat[3][1] =
-                    (f32)(0.1 + p->floor_cur);
-                MBTreeSetAltTex(p->shadow, -2,
-                                gSplashTex, 1);
-                MBTreeClearFlags(p->shadow, 2, 0);
+        if ((pp->hud_flags & 0x20) != 0) {
+            if (pp->floor_cur > pp->floor_base) {
+                pp->shadow->mat[3][0] = motion->worldmat[3][0];
+                pp->shadow->mat[3][1] = motion->worldmat[3][1];
+                pp->shadow->mat[3][2] = motion->worldmat[3][2];
+                pp->shadow->mat[3][1] =
+                    (f32)(0.1 + pp->floor_cur);
+                MBTreeSetAltTex(pp->shadow, -2,
+                                TextureSplash, 1);
+                MBTreeClearFlags(pp->shadow, 2, 0);
             } else {
-                p->shadow->mat[3][0] = motion->worldmat[3][0];
-                p->shadow->mat[3][1] = motion->worldmat[3][1];
-                p->shadow->mat[3][2] = motion->worldmat[3][2];
-                p->shadow->mat[3][1] =
-                    (f32)(0.1 + p->floor_base);
-                MBTreeSetAltTex(p->shadow, -1, 0, 1);
-                MBTreeClearFlags(p->shadow, 2, 0);
+                pp->shadow->mat[3][0] = motion->worldmat[3][0];
+                pp->shadow->mat[3][1] = motion->worldmat[3][1];
+                pp->shadow->mat[3][2] = motion->worldmat[3][2];
+                pp->shadow->mat[3][1] =
+                    (f32)(0.1 + pp->floor_base);
+                MBTreeSetAltTex(pp->shadow, -1, 0, 1);
+                MBTreeClearFlags(pp->shadow, 2, 0);
             }
             goto player_motion_grab_update;
         }
 
-        if (p->attack_type > 0 && p->attack_type < 11 &&
-            p->attack_type != 7 &&
+        if (pp->attack_type > 0 && pp->attack_type < 11 &&
+            pp->attack_type != 7 &&
             (ctl->levels & 0x5000) == 0 && ctl->autoaim != 0 &&
             0.0 == speedScale &&
             0.0 == ctl->firemag) {
@@ -2111,62 +2111,62 @@ store_motion_state:
         to[1] = oldpos[1] + dpos[1];
         to[2] = oldpos[2] + dpos[2];
 
-        if ((p->act_bits & 0x02000000) != 0) {
+        if ((pp->act_bits & 0x02000000) != 0) {
             s32 effect = StartFXSub(28, NULL, 42, 0x880, 0.0f);
-            SfxSetParent(effect, p->node);
+            SfxSetParent(effect, pp->node);
             SfxSetDamage(effect, 32, index + 1, 100.0f, 35.0f, 0.1f);
-            p->act_bits = p->act_bits & ~0x02000000;
-            PlayerUsePowerup(p, 5, 0x10000000, 1.0f);
+            pp->act_bits = pp->act_bits & ~0x02000000;
+            PlayerUsePowerup(pp, 5, 0x10000000, 1.0f);
             ShakeCamera(0, 0, 30, 200, 0.3f);
-            AudioThunderHammer(p->index);
+            AudioThunderHammer(pp->index);
         }
 
-        if ((p->act_bits & 0x01000000) != 0) {
+        if ((pp->act_bits & 0x01000000) != 0) {
             s32 effect = -1;
-            if ((p->flags & 0x3000) != 0) {
+            if ((pp->flags & 0x3000) != 0) {
                 effect = StartFXSub(56, NULL, 42, 0x800, 0.0f);
                 SfxSetDamage(effect, 33, index + 1, 50.0f, 20.0f, 0.0f);
-                if ((p->flags & 0x1000) != 0) {
+                if ((pp->flags & 0x1000) != 0) {
                     AudioHorn(index);
                 } else {
                     AudioMask(index);
                 }
-            } else if ((p->flags & 0x410) != 0) {
+            } else if ((pp->flags & 0x410) != 0) {
                 effect = StartFXSub(52, NULL, 42, 0x800, 0.0f);
                 SfxSetDamage(effect, 33, index + 1, 40.0f, 20.0f, 0.0f);
                 AudioPlayerBreath(index);
-            } else if ((p->flags & 0x20) != 0) {
+            } else if ((pp->flags & 0x20) != 0) {
                 effect = StartFXSub(53, NULL, 42, 0x800, 0.0f);
                 SfxSetDamage(effect, 36, index + 1, 40.0f, 20.0f, 0.0f);
                 AudioPlayerBreath(index);
-            } else if ((p->flags & 0x40) != 0) {
+            } else if ((pp->flags & 0x40) != 0) {
                 effect = StartFXSub(54, NULL, 42, 0x800, 0.0f);
                 SfxSetDamage(effect, 34, index + 1, 40.0f, 20.0f, 0.0f);
                 AudioPlayerBreath(index);
             }
 
             if (effect >= 0) {
-                if ((p->flags & 0x400) != 0 &&
-                    p->special_anim.root != NULL) {
+                if ((pp->flags & 0x400) != 0 &&
+                    pp->special_anim.root != NULL) {
                     s32 object = MBOX_ReallyFindObject(
                         "POJOBODY1_HE#1", powerup_model,
                         powerup_model, 1);
                     s32* found;
-                    if ((found = (s32 *)AtreeFindMbidxNode(p->special_anim.root,
+                    if ((found = (s32 *)AtreeFindMbidxNode(pp->special_anim.root,
                                                     object)) != NULL) {
                         SfxSetParent(effect, (void*)*found);
                     }
-                    p->power_target -= p->powsub;
-                    p->powsub = 0.0f;
-                    AudioPlayerTurbo(p->index, 0, 0);
+                    pp->power_target -= pp->powsub;
+                    pp->powsub = 0.0f;
+                    AudioPlayerTurbo(pp->index, 0, 0);
                 } else {
-                    SfxSetParent(effect, p->weapon_node);
+                    SfxSetParent(effect, pp->weapon_node);
                 }
                 Effects[effect].mindp =
                     0.866f;
-                PlayerUsePowerup(p, 9, 0x70, 1.0f);
+                PlayerUsePowerup(pp, 9, 0x70, 1.0f);
             }
-            p->act_bits = p->act_bits & ~0x01000000;
+            pp->act_bits = pp->act_bits & ~0x01000000;
         }
 
         targetDir[0] = sin(controlYaw);
@@ -2174,24 +2174,24 @@ store_motion_state:
         targetDir[2] = cos(controlYaw);
 
         /* PlayerMotion+0x3600: act_bits 0x10000000 (StartFamiliarFireBall). */
-        if ((p->act_bits & 0x10000000) != 0) {
-            if ((p->flags & 0x80) != 0 ||
-                p->familiar.root != NULL) {
+        if ((pp->act_bits & 0x10000000) != 0) {
+            if ((pp->flags & 0x80) != 0 ||
+                pp->familiar.root != NULL) {
                 f32 projectileHeight;
                 f32 adjusted;
-                localVector[0] = p->node->scale[0] *
-                                 gPlyrData[p->index]->fam_proj_offset[0];
-                localVector[1] = p->node->scale[1] *
-                                 gPlyrData[p->index]->fam_proj_offset[1];
-                localVector[2] = p->node->scale[2] *
-                                 gPlyrData[p->index]->fam_proj_offset[2];
-                MulVecMat4(localVector, hit, (f32*)((u8*)p + 0x14));
+                localVector[0] = pp->node->scale[0] *
+                                 PlayerData[pp->index]->fam_proj_offset[0];
+                localVector[1] = pp->node->scale[1] *
+                                 PlayerData[pp->index]->fam_proj_offset[1];
+                localVector[2] = pp->node->scale[2] *
+                                 PlayerData[pp->index]->fam_proj_offset[2];
+                MulVecMat4(localVector, hit, (f32*)((u8*)pp + 0x14));
                 localVector[0] = attackDir[0];
                 localVector[1] = attackDir[1];
                 localVector[2] = attackDir[2];
 
                 if (gBossType >= 0) {
-                    adjusted = ModifyPlayerDpos(p, targetDir, localVector, targetDistance, 0.03f, p->atts_damagetype, item, (u32)target);
+                    adjusted = ModifyPlayerDpos(pp, targetDir, localVector, targetDistance, 0.03f, pp->atts_damagetype, item, (u32)target);
                     projectileHeight = 0.0f;
                     missileVelocity[0] = localVector[0] * adjusted;
                     missileVelocity[1] = localVector[1] * adjusted;
@@ -2200,7 +2200,7 @@ store_motion_state:
                                   0.02f, projectileHeight,
                                   projectileHeight);
                 } else {
-                    adjusted = ModifyPlayerDpos(p, targetDir, localVector, targetDistance, 0.03f, p->atts_damagetype, item, (u32)target);
+                    adjusted = ModifyPlayerDpos(pp, targetDir, localVector, targetDistance, 0.03f, pp->atts_damagetype, item, (u32)target);
                     projectileHeight = 10.0f;
                     missileVelocity[0] = localVector[0] * adjusted;
                     missileVelocity[1] = localVector[1] * adjusted;
@@ -2210,48 +2210,48 @@ store_motion_state:
                                   (-0.5f));
                 }
 
-                if ((p->flags & 0x80) != 0) {
+                if ((pp->flags & 0x80) != 0) {
                     StartFamiliarFireBall(4, index, hit, missileVelocity,
                                 35.0f, 10.0f,
                                 projectileHeight);
                 } else {
                     f32 shotSpeed =
                         (f32)(0.1 *
-                              (f32)(p->level - 25) +
+                              (f32)(pp->level - 25) +
                               2.5);
                     StartFamiliarFireBall(index, index, hit,
                                 missileVelocity, 35.0f,
                                 shotSpeed, projectileHeight);
                 }
             }
-            p->act_bits = p->act_bits & ~0x10000000;
+            pp->act_bits = pp->act_bits & ~0x10000000;
         }
 
         /* PlayerMotion+0x3824: act_bits & 0xFF (melee: PlayerGetTarget, damage). */
-        if ((p->act_bits & 0xFF) != 0) {
-            if ((p->act_bits & 0xFE) != 0) {
-                f32 damage = p->stat_damage;
-                u32 damageFlags = p->atts_damagetype;
+        if ((pp->act_bits & 0xFF) != 0) {
+            if ((pp->act_bits & 0xFE) != 0) {
+                f32 damage = pp->stat_damage;
+                u32 damageFlags = pp->atts_damagetype;
                 f32 hitRange;
                 s32 critterIndex;
                 Enemy* enemy;
 
-                if (p->collision_item == NULL && !ctl->joymag) {
+                if (pp->collision_item == NULL && !ctl->joymag) {
                     hit[0] = (f32)(targetDir[0] *
-                                   (2.0 * p->col_radius) +
+                                   (2.0 * pp->col_radius) +
                                    oldpos[0]);
                     hit[1] = (f32)(targetDir[1] *
-                                   (2.0 * p->col_radius) +
+                                   (2.0 * pp->col_radius) +
                                    oldpos[1]);
                     hit[2] = (f32)(targetDir[2] *
-                                   (2.0 * p->col_radius) +
+                                   (2.0 * pp->col_radius) +
                                    oldpos[2]);
-                    PlayerCollideItems(p, oldpos, hit, NULL, 0,
+                    PlayerCollideItems(pp, oldpos, hit, NULL, 0,
                                          NULL, radius, height);
                 }
 
                 targetDistance = PlayerGetTarget(
-                    p, to, targetDir, attackDir, &item, &target);
+                    pp, to, targetDir, attackDir, &item, &target);
                 if (item >= 0x10000) {
                     critterIndex = item & 0xFFFF;
                     enemy = NULL;
@@ -2263,21 +2263,21 @@ store_motion_state:
                     enemy = NULL;
                 }
 
-                if ((p->act_bits & 0xF0) != 0) {
+                if ((pp->act_bits & 0xF0) != 0) {
                     damage *= 3.0;
-                    p->power_target -= p->powsub;
-                    p->powsub = 0.0f;
+                    pp->power_target -= pp->powsub;
+                    pp->powsub = 0.0f;
                     damageFlags |= 0x20;
-                } else if ((p->act_bits & 4) != 0) {
+                } else if ((pp->act_bits & 4) != 0) {
                     damageFlags |= 0x10;
                     damage *= 2.0;
-                } else if ((p->act_bits & 8) != 0 &&
+                } else if ((pp->act_bits & 8) != 0 &&
                            enemy != NULL &&
                            (f64)enemy->hht <= 2.0) {
                     damageFlags |= 0x20;
                 }
 
-                if ((p->act_bits & 2) != 0) {
+                if ((pp->act_bits & 2) != 0) {
                     hitRange = (f32)(1.0 + (1.0 + radius));
                 } else {
                     hitRange = (f32)(2.0 + radius);
@@ -2304,55 +2304,55 @@ store_motion_state:
                         }
                         if (FastWallCollide(oldpos, hit, NULL, 0) == 0) {
                             s32 damaged = PlayerDamageEnemy(
-                                p, item, damageFlags, to, 1,
+                                pp, item, damageFlags, to, 1,
                                 damage, 0.0f);
                             if (enemy == NULL ||
                                 (f64)enemy->hht >
                                     2.0) {
-                                p->fall_frames +=
+                                pp->fall_frames +=
                                     damaged != 0 ? 3 : 1;
-                                p->fall_time = Time;
+                                pp->fall_time = Time;
                             }
                         }
                     } else if (target != NULL) {
-                        PlayerDamageItem(p, target, damage,
+                        PlayerDamageItem(pp, target, damage,
                                                damageFlags);
                     } else if (GamePrefs.multiplayer == 2) {
-                        PlayerDamagePlayer(p, targetDir,
+                        PlayerDamagePlayer(pp, targetDir,
                                                        damageFlags,
                                                        damage);
                     }
                 }
             }
 
-            if ((p->act_bits & 1) != 0) {
-                p->combo_fade = Time;
-                if ((p->flags & 0x400) != 0) {
-                    p->act_bits = p->act_bits | 0x20000000;
+            if ((pp->act_bits & 1) != 0) {
+                pp->combo_fade = Time;
+                if ((pp->flags & 0x400) != 0) {
+                    pp->act_bits = pp->act_bits | 0x20000000;
                 }
             }
-            p->act_bits = p->act_bits & ~0xFFU;
+            pp->act_bits = pp->act_bits & ~0xFFU;
         }
 
         /* PlayerMotion+0x3B80: act_bits & 0xFF00 (PlayerStartMissile). */
-        if ((p->act_bits & 0xFF00) != 0) {
+        if ((pp->act_bits & 0xFF00) != 0) {
             s32 missileMode = 1;
-            u32 missileFlags = p->atts_damagetype;
+            u32 missileFlags = pp->atts_damagetype;
             f32 missileDamage;
             f32 missileScale;
 
-            if ((p->act_bits & 0x6000) != 0) {
+            if ((pp->act_bits & 0x6000) != 0) {
                 missileDamage = 0.06f;
                 missileMode = 0;
                 missileScale = 1.0f;
-            } else if ((p->act_bits & 0x1000) != 0) {
+            } else if ((pp->act_bits & 0x1000) != 0) {
                 missileFlags |= 0x02000010;
                 missileDamage = 0.06f;
                 missileScale = 2.0f;
                 missileMode = 2;
-            } else if ((p->act_bits & 0x800) != 0) {
+            } else if ((pp->act_bits & 0x800) != 0) {
                 missileDamage = 0.0f;
-                if (PlayerUsePowerup(p, 5, 0x00100000, 1.0f) != 0) {
+                if (PlayerUsePowerup(pp, 5, 0x00100000, 1.0f) != 0) {
                     if (gBossType >= 0) {
                         missileScale = 1.5f;
                     } else {
@@ -2364,7 +2364,7 @@ store_motion_state:
                 }
                 missileMode = 0;
             } else {
-                missileDamage = Time - p->combo_fade;
+                missileDamage = Time - pp->combo_fade;
                 missileDamage = missileDamage - 0.27;
                 if ((f64)missileDamage < 0.0) {
                     missileDamage = 0.0f;
@@ -2376,61 +2376,61 @@ store_motion_state:
             }
 
             {
-                f32 adjusted = ModifyPlayerDpos(p, targetDir, attackDir, targetDistance, missileDamage, missileFlags, item, (u32)target);
-                PlayerStartMissile(p, attackDir, missileFlags,
+                f32 adjusted = ModifyPlayerDpos(pp, targetDir, attackDir, targetDistance, missileDamage, missileFlags, item, (u32)target);
+                PlayerStartMissile(pp, attackDir, missileFlags,
                                    missileMode, adjusted, missileScale);
             }
-            if ((p->flags & 0x8000) != 0) {
+            if ((pp->flags & 0x8000) != 0) {
                 AudioGauntletL(index);
-            } else if ((p->flags & 0x4000) != 0) {
+            } else if ((pp->flags & 0x4000) != 0) {
                 AudioGauntletR(index);
             } else {
-                AudioPlayerEatSFX(index);
+                AudioThrowWeapon(index);
             }
-            p->act_bits = p->act_bits & ~0xFF00U;
-            p->act_bits = p->act_bits | 0x10000000;
+            pp->act_bits = pp->act_bits & ~0xFF00U;
+            pp->act_bits = pp->act_bits | 0x10000000;
         }
 
         /* PlayerMotion+0x3CE4: act_bits 0x10000 (StartMagicPlayerFX, start_magic). */
-        if ((p->act_bits & 0x10000) != 0) {
+        if ((pp->act_bits & 0x10000) != 0) {
             s32 effect;
             if ((effect = StartMagicPlayerFX(zerovector)) >= 0) {
-                if (p->lhand != NULL) {
+                if (pp->lhand != NULL) {
                     MBNodeSetParent(
                         Effects[effect].node,
-                        p->lhand);
+                        pp->lhand);
                 }
                 MBTreeSetFlags(Effects[effect].node,
                                0x04000000, 0);
             }
-            p->act_bits = p->act_bits & ~0x10000U;
+            pp->act_bits = pp->act_bits & ~0x10000U;
         }
 
-        if ((p->act_bits & 0x60000) != 0) {
-            if (p->quest_state == 0 &&
+        if ((pp->act_bits & 0x60000) != 0) {
+            if (pp->quest_state == 0 &&
                 (gBossRuneState <= 0 || gBossRuneState >= 5)) {
                 s32 magicMode;
-                if ((p->act_bits & 0x40000) != 0) {
+                if ((pp->act_bits & 0x40000) != 0) {
                     magicMode = (ctl->levels & 0x10000) != 0 ? 3 : 2;
-                } else if ((p->start_magic & 2) != 0) {
+                } else if ((pp->start_magic & 2) != 0) {
                     magicMode = 1;
-                    AudioTurboDefense(p->index);
+                    AudioTurboDefense(pp->index);
                 } else {
                     magicMode = 0;
                 }
 
-                if (p->numpotions > 0) {
-                    p->numpotions--;
+                if (pp->numpotions > 0) {
+                    pp->numpotions--;
                     start_magic(1.0f, index, motion->worldmat[3],
-                                p->potion_type[p->numpotions],
+                                pp->potion_type[pp->numpotions],
                                 magicMode);
                 } else {
                     start_magic(1.0f, index, motion->worldmat[3],
                                 0, magicMode);
                 }
-                p->start_magic = 128;
+                pp->start_magic = 128;
             }
-            p->act_bits = p->act_bits & ~0x60000U;
+            pp->act_bits = pp->act_bits & ~0x60000U;
         }
 
         {
@@ -2439,33 +2439,33 @@ store_motion_state:
             f32 turnStep;
             s32 grabKind;
 
-            p->prev_pos[0] = motion->worldmat[3][0];
-            p->prev_pos[1] = motion->worldmat[3][1];
-            p->prev_pos[2] = motion->worldmat[3][2];
+            pp->prev_pos[0] = motion->worldmat[3][0];
+            pp->prev_pos[1] = motion->worldmat[3][1];
+            pp->prev_pos[2] = motion->worldmat[3][2];
             motion->worldmat[3][0] += dpos[0];
             motion->worldmat[3][1] += dpos[1];
             motion->worldmat[3][2] += dpos[2];
 
             if ((f64)(dpos[0] * dpos[0] + dpos[1] * dpos[1] +
                       dpos[2] * dpos[2]) > 0.0001) {
-                p->hud_flags |= 1;
+                pp->hud_flags |= 1;
             }
 
-            if (hitKind != 0 && p->timer_reflect <= 0) {
+            if (hitKind != 0 && pp->timer_reflect <= 0) {
                 f32 yaw;
                 if (hitKind == 2) {
                     NormalVector2D(reflection);
                     ReflectVector2D(motion->worldmat[2], reflection, hit);
                     { f32 tz_ = hit[2]; yaw = atan2(hit[0], tz_); }
                 } else {
-                    yaw = (f32)(2.3561944905 + p->move_yaw);
+                    yaw = (f32)(2.3561944905 + pp->move_yaw);
                 }
                 newYaw = PlayerMotion_WrapAngle(yaw);
-                p->move_yaw = newYaw;
-                p->timer_reflect = 10;
+                pp->move_yaw = newYaw;
+                pp->timer_reflect = 10;
             } else {
                 turnStep = (f32)(15.70796327 * SPF *
-                                 p->turn_mul);
+                                 pp->turn_mul);
                 {
                     f64 d = heading - controlYaw;
                     if (d > 3.141592654) {
@@ -2483,93 +2483,93 @@ store_motion_state:
                     newYaw = heading;
                 }
                 if ((u32)(motionType - 34) <= 1) {
-                    p->move_yaw = heading;
+                    pp->move_yaw = heading;
                 } else {
-                    p->move_yaw = newYaw;
+                    pp->move_yaw = newYaw;
                 }
             }
 
             {
-                if ((f64)fabsf_param(p->angles[1] - newYaw) > 0.0001) {
-                    p->hud_flags |= 1;
+                if ((f64)fabsf_param(pp->angles[1] - newYaw) > 0.0001) {
+                    pp->hud_flags |= 1;
                 }
             }
-            p->angles[1] = newYaw;
-            CreateYPRMatrix((f32*)((u8*)p + 0x14), p->angles);
+            pp->angles[1] = newYaw;
+            CreateYPRMatrix((f32*)((u8*)pp + 0x14), pp->angles);
 
             {
-                if (p->floor_cur > p->floor_base) {
-                    p->shadow->mat[3][0] = motion->worldmat[3][0];
-                    p->shadow->mat[3][1] = motion->worldmat[3][1];
-                    p->shadow->mat[3][2] = motion->worldmat[3][2];
-                    p->shadow->mat[3][1] =
-                        (f32)(0.1 + p->floor_cur);
-                    MBTreeSetAltTex(p->shadow, -2,
-                                    gSplashTex, 1);
-                    MBTreeClearFlags(p->shadow, 2, 0);
+                if (pp->floor_cur > pp->floor_base) {
+                    pp->shadow->mat[3][0] = motion->worldmat[3][0];
+                    pp->shadow->mat[3][1] = motion->worldmat[3][1];
+                    pp->shadow->mat[3][2] = motion->worldmat[3][2];
+                    pp->shadow->mat[3][1] =
+                        (f32)(0.1 + pp->floor_cur);
+                    MBTreeSetAltTex(pp->shadow, -2,
+                                    TextureSplash, 1);
+                    MBTreeClearFlags(pp->shadow, 2, 0);
                 } else {
-                    p->shadow->mat[3][0] = motion->worldmat[3][0];
-                    p->shadow->mat[3][1] = motion->worldmat[3][1];
-                    p->shadow->mat[3][2] = motion->worldmat[3][2];
-                    p->shadow->mat[3][1] =
-                        (f32)(0.1 + p->floor_base);
-                    MBTreeSetAltTex(p->shadow, -1, 0, 1);
-                    MBTreeClearFlags(p->shadow, 2, 0);
+                    pp->shadow->mat[3][0] = motion->worldmat[3][0];
+                    pp->shadow->mat[3][1] = motion->worldmat[3][1];
+                    pp->shadow->mat[3][2] = motion->worldmat[3][2];
+                    pp->shadow->mat[3][1] =
+                        (f32)(0.1 + pp->floor_base);
+                    MBTreeSetAltTex(pp->shadow, -1, 0, 1);
+                    MBTreeClearFlags(pp->shadow, 2, 0);
                 }
             }
 
-            if ((p->flags & 1) != 0) {
-                anode* root = p->atree.root;
+            if ((pp->flags & 1) != 0) {
+                anode* root = pp->atree.root;
                 ((mbnode *)root->obj)->mat[3][1] =
                     (f32)(1.5 + ((animdata *)root->anim)->xpos[1]);
             } else {
-                anode* root = p->atree.root;
+                anode* root = pp->atree.root;
                 ((mbnode *)root->obj)->mat[3][1] =
                     ((animdata *)root->anim)->xpos[1];
             }
 
-            if ((p->grab_flags & 3) != 0) {
+            if ((pp->grab_flags & 3) != 0) {
                 s32 kind;
                 s32 variant;
-                if (p->floor_cur > p->floor_base) {
+                if (pp->floor_cur > pp->floor_base) {
                     kind = 4;
-                } else if ((p->shield_flags & 0x10000) != 0) {
+                } else if ((pp->shield_flags & 0x10000) != 0) {
                     kind = 3;
-                } else if ((p->floor_surf & 8) != 0) {
+                } else if ((pp->floor_surf & 8) != 0) {
                     kind = 2;
                 } else {
                     kind = 0;
                 }
-                variant = (p->grab_flags & 2) ? 1 : 0;
-                if ((p->flags & 1) == 0) {
+                variant = (pp->grab_flags & 2) ? 1 : 0;
+                if ((pp->flags & 1) == 0) {
                     AudioWalk(index, variant, kind);
                 }
-                p->grab_flags &= ~3;
+                pp->grab_flags &= ~3;
             }
 
 player_motion_grab_update:
-            if ((p->flags & 0x400) != 0 &&
-                p->grab_partner == NULL) {
+            if ((pp->flags & 0x400) != 0 &&
+                pp->grab_partner == NULL) {
                 grabKind = -1;
             } else {
-                grabKind = p->char_type;
+                grabKind = pp->char_type;
             }
-            stickAngle = p->atree.animinfo.frame;
+            stickAngle = pp->atree.animinfo.frame;
 
-            switch (p->action) {
+            switch (pp->action) {
             case 88:
             case 89:
-                if (p->grab_pending != NULL) {
-                    p->grab_partner = p->grab_pending;
-                    p->grab_partner->hud_flags |= 0x10;
-                    p->grab_partner->grab_partner = p;
-                    p->grab_pending = NULL;
-                    p->power_target -= p->powsub;
-                    p->powsub = 0.0f;
+                if (pp->grab_pending != NULL) {
+                    pp->grab_partner = pp->grab_pending;
+                    pp->grab_partner->hud_flags |= 0x10;
+                    pp->grab_partner->grab_partner = pp;
+                    pp->grab_pending = NULL;
+                    pp->power_target -= pp->powsub;
+                    pp->powsub = 0.0f;
                 }
                 break;
             default:
-                p->grab_pending = NULL;
+                pp->grab_pending = NULL;
                 break;
             }
 
@@ -2578,13 +2578,13 @@ player_motion_grab_update:
             case 5:
             case 6:
             case 7:
-                switch (p->action) {
+                switch (pp->action) {
                 case 88:
                 case 89:
-                    if (p->grab_partner != NULL &&
-                        (p->grab_partner->hud_flags & 0x20) == 0) {
-                        PlayerSetParent(p->grab_partner,
-                                         p->grab_node, NULL);
+                    if (pp->grab_partner != NULL &&
+                        (pp->grab_partner->hud_flags & 0x20) == 0) {
+                        PlayerSetParent(pp->grab_partner,
+                                         pp->grab_node, NULL);
                         goto player_motion_grab_done;
                     }
                     if (grabKind != 7) {
@@ -2594,74 +2594,74 @@ player_motion_grab_update:
                 default:
                     break;
                 }
-                if (p->grab_partner != NULL &&
-                    (p->grab_partner->hud_flags & 0x10) != 0) {
-                    if ((p->grab_partner->hud_flags & 0x20) != 0) {
-                        PlayerUnsetParent(p->grab_partner, 1);
+                if (pp->grab_partner != NULL &&
+                    (pp->grab_partner->hud_flags & 0x10) != 0) {
+                    if ((pp->grab_partner->hud_flags & 0x20) != 0) {
+                        PlayerUnsetParent(pp->grab_partner, 1);
                     }
-                    p->grab_partner->hud_flags &= ~0x10;
-                    p->grab_partner->grab_partner = NULL;
-                    p->grab_partner = NULL;
+                    pp->grab_partner->hud_flags &= ~0x10;
+                    pp->grab_partner->grab_partner = NULL;
+                    pp->grab_partner = NULL;
                 }
                 break;
 
             case 1:
             case 3:
-                switch (p->action) {
+                switch (pp->action) {
                 case 88:
                 case 89: {
-                    Player* partner = p->grab_partner;
-                    if (partner != NULL && (p->hud_flags & 0x20) == 0) {
-                        PlayerFacePlayer(p, partner);
-                        PlayerSetParent(p, p->grab_partner->grab_node,
+                    Player* partner = pp->grab_partner;
+                    if (partner != NULL && (pp->hud_flags & 0x20) == 0) {
+                        PlayerFacePlayer(pp, partner);
+                        PlayerSetParent(pp, pp->grab_partner->grab_node,
                                          NULL);
                     }
                     break;
                 }
                 default:
-                    if (p->grab_partner != NULL &&
-                        (p->grab_partner->hud_flags & 0x10) != 0) {
-                        if ((p->hud_flags & 0x20) != 0) {
-                            PlayerUnsetParent(p, 1);
+                    if (pp->grab_partner != NULL &&
+                        (pp->grab_partner->hud_flags & 0x10) != 0) {
+                        if ((pp->hud_flags & 0x20) != 0) {
+                            PlayerUnsetParent(pp, 1);
                         }
-                        p->grab_partner->hud_flags &= ~0x10;
-                        p->grab_partner->grab_partner = NULL;
-                        p->grab_partner = NULL;
+                        pp->grab_partner->hud_flags &= ~0x10;
+                        pp->grab_partner->grab_partner = NULL;
+                        pp->grab_partner = NULL;
                     }
                     break;
                 }
                 break;
 
             case 0:
-                switch (p->action) {
+                switch (pp->action) {
                 case 88:
                     if (stickAngle < 30.0f) {
-                        if (p->grab_partner != NULL &&
-                            (p->grab_partner->hud_flags & 0x20) == 0) {
-                            PlayerSetParent(p->grab_partner,
-                                             p->grab_node, NULL);
-                            p->grab_partner->combo_fade = Time;
+                        if (pp->grab_partner != NULL &&
+                            (pp->grab_partner->hud_flags & 0x20) == 0) {
+                            PlayerSetParent(pp->grab_partner,
+                                             pp->grab_node, NULL);
+                            pp->grab_partner->combo_fade = Time;
                         }
                         break;
                     }
                     /* fall through */
                 case 89:
                 default:
-                    if (p->grab_partner != NULL) {
-                        if ((p->grab_partner->hud_flags & 0x10) != 0) {
-                            if ((p->grab_partner->hud_flags & 0x20) != 0) {
-                                PlayerUnsetParent(p->grab_partner, 0);
+                    if (pp->grab_partner != NULL) {
+                        if ((pp->grab_partner->hud_flags & 0x10) != 0) {
+                            if ((pp->grab_partner->hud_flags & 0x20) != 0) {
+                                PlayerUnsetParent(pp->grab_partner, 0);
                             }
-                            p->grab_partner->hud_flags &= ~0x10;
-                            p->grab_partner->hud_flags |= 0x40;
-                            p->timer_move = 240;
+                            pp->grab_partner->hud_flags &= ~0x10;
+                            pp->grab_partner->hud_flags |= 0x40;
+                            pp->timer_move = 240;
                         }
-                        if ((p->grab_partner->hud_flags & 0x40) != 0 &&
-                            p->timer_move <= 0) {
-                            p->grab_partner->hud_flags &= ~0x40;
-                            p->grab_partner->grab_partner = NULL;
-                            p->grab_partner = NULL;
-                            p->hud_flags &= ~0x80;
+                        if ((pp->grab_partner->hud_flags & 0x40) != 0 &&
+                            pp->timer_move <= 0) {
+                            pp->grab_partner->hud_flags &= ~0x40;
+                            pp->grab_partner->grab_partner = NULL;
+                            pp->grab_partner = NULL;
+                            pp->hud_flags &= ~0x80;
                         }
                     }
                     break;
@@ -2669,35 +2669,35 @@ player_motion_grab_update:
                 break;
 
             case 4:
-                switch (p->action) {
+                switch (pp->action) {
                 case 88: {
-                    Player* partner = p->grab_partner;
-                    if (partner != NULL && (p->hud_flags & 0x20) == 0) {
-                        PlayerFacePlayer(p, partner);
-                        PlayerSetParent(p, p->grab_partner->grab_node,
+                    Player* partner = pp->grab_partner;
+                    if (partner != NULL && (pp->hud_flags & 0x20) == 0) {
+                        PlayerFacePlayer(pp, partner);
+                        PlayerSetParent(pp, pp->grab_partner->grab_node,
                                          NULL);
-                        p->hud_flags |= 0x80;
-                        p->grab_partner->combo_fade = Time;
+                        pp->hud_flags |= 0x80;
+                        pp->grab_partner->combo_fade = Time;
                     }
-                    p->timer_move = 240;
+                    pp->timer_move = 240;
                     break;
                 }
                 case 89:
                 case 90:
                 default:
-                    if (p->grab_partner != NULL) {
-                        if ((p->grab_partner->hud_flags & 0x10) != 0) {
-                            p->grab_partner->hud_flags &= ~0x10;
-                            p->grab_partner->hud_flags |= 0x40;
-                        } else if ((p->grab_partner->hud_flags & 0x40) != 0 &&
-                                   p->timer_move <= 0) {
-                            if ((p->hud_flags & 0x20) != 0) {
-                                PlayerUnsetParent(p, 0);
+                    if (pp->grab_partner != NULL) {
+                        if ((pp->grab_partner->hud_flags & 0x10) != 0) {
+                            pp->grab_partner->hud_flags &= ~0x10;
+                            pp->grab_partner->hud_flags |= 0x40;
+                        } else if ((pp->grab_partner->hud_flags & 0x40) != 0 &&
+                                   pp->timer_move <= 0) {
+                            if ((pp->hud_flags & 0x20) != 0) {
+                                PlayerUnsetParent(pp, 0);
                             }
-                            p->grab_partner->hud_flags &= ~0x40;
-                            p->hud_flags &= ~0x80;
-                            p->grab_partner->grab_partner = NULL;
-                            p->grab_partner = NULL;
+                            pp->grab_partner->hud_flags &= ~0x40;
+                            pp->hud_flags &= ~0x80;
+                            pp->grab_partner->grab_partner = NULL;
+                            pp->grab_partner = NULL;
                         }
                     }
                     break;
@@ -2709,77 +2709,77 @@ player_motion_grab_update:
             }
 
 player_motion_grab_done:
-            if (p->quest_state < 2) {
+            if (pp->quest_state < 2) {
                 s32 sfx1 = -1;
                 s32 sfx2 = -1;
                 s32 comboMode = 0;
 
-                switch (p->action) {
+                switch (pp->action) {
                 case 60:
-                    sfx1 = *(s16*)(((u8 *)gPlyrData[index]) + 18);
+                    sfx1 = *(s16*)(((u8 *)PlayerData[index]) + 18);
                     break;
                 case 35:
-                    sfx1 = *(s16*)(((u8 *)gPlyrData[index]) + 12);
+                    sfx1 = *(s16*)(((u8 *)PlayerData[index]) + 12);
                     break;
                 case 37:
-                    sfx1 = *(s16*)(((u8 *)gPlyrData[index]) + 16);
+                    sfx1 = *(s16*)(((u8 *)PlayerData[index]) + 16);
                     break;
                 case 99:
-                    sfx1 = *(s16*)(((u8 *)gPlyrData[index]) + 20);
+                    sfx1 = *(s16*)(((u8 *)PlayerData[index]) + 20);
                     break;
                 case 84:
-                    sfx1 = *(s16*)(((u8 *)gPlyrData[index]) + 14);
+                    sfx1 = *(s16*)(((u8 *)PlayerData[index]) + 14);
                     break;
                 case 86:
-                    sfx1 = *(s16*)(((u8 *)gPlyrData[index]) + 22);
+                    sfx1 = *(s16*)(((u8 *)PlayerData[index]) + 22);
                     break;
                 case 87:
-                    sfx1 = *(s16*)(((u8 *)gPlyrData[index]) + 24);
-                    sfx2 = *(s16*)(((u8 *)gPlyrData[index]) + 26);
+                    sfx1 = *(s16*)(((u8 *)PlayerData[index]) + 24);
+                    sfx2 = *(s16*)(((u8 *)PlayerData[index]) + 26);
                     break;
                 case 88:
-                    sfx1 = *(s16*)(((u8 *)gPlyrData[index]) + 28);
+                    sfx1 = *(s16*)(((u8 *)PlayerData[index]) + 28);
                     comboMode = 1;
                     break;
                 case 90:
-                    sfx1 = *(s16*)(((u8 *)gPlyrData[index]) + 30);
+                    sfx1 = *(s16*)(((u8 *)PlayerData[index]) + 30);
                     break;
                 case 123:
-                    sfx1 = *(s16*)(((u8 *)gPlyrData[index]) + 34);
+                    sfx1 = *(s16*)(((u8 *)PlayerData[index]) + 34);
                     break;
                 }
 
                 if (comboMode == 1) {
-                    if (stickAngle >= 0.0f && p->combo_cd < 0.0f) {
-                        if (p->char_type == 4 || p->char_type == 7) {
-                            hit[0] = p->beacon_pos[0] + p->anchor_pos[0];
-                            hit[1] = p->beacon_pos[1] + p->anchor_pos[1];
-                            hit[2] = p->beacon_pos[2] + p->anchor_pos[2];
-                            StartComboFX(hit, p->class_id,
-                                         p->grab_partner->class_id);
+                    if (stickAngle >= 0.0f && pp->combo_cd < 0.0f) {
+                        if (pp->char_type == 4 || pp->char_type == 7) {
+                            hit[0] = pp->beacon_pos[0] + pp->anchor_pos[0];
+                            hit[1] = pp->beacon_pos[1] + pp->anchor_pos[1];
+                            hit[2] = pp->beacon_pos[2] + pp->anchor_pos[2];
+                            StartComboFX(hit, pp->class_id,
+                                         pp->grab_partner->class_id);
                         } else {
-                            StartComboFX(p->col_pos, p->class_id,
-                                         p->grab_partner->class_id);
+                            StartComboFX(pp->col_pos, pp->class_id,
+                                         pp->grab_partner->class_id);
                         }
                     }
                 } else if (comboMode >= 2 && stickAngle >= 0.0f &&
-                           p->combo_cd < 0.0f) {
+                           pp->combo_cd < 0.0f) {
                     f32 scale =
                         (f32)(1.0 + (f32)(comboMode - 2));
-                    s32 effect = StartComboFX(p->col_pos, -1,
-                                              p->class_id);
+                    s32 effect = StartComboFX(pp->col_pos, -1,
+                                              pp->class_id);
                     Effects[effect].flags = 552;
-                    SfxSetDamage(effect, 32, p->index + 1, p->stat_damage * scale, (f32)(2.0 * scale), 0.0f);
+                    SfxSetDamage(effect, 32, pp->index + 1, pp->stat_damage * scale, (f32)(2.0 * scale), 0.0f);
                 }
 
                 if (sfx1 >= 0) {
-                    PlyrSfxDoDamage(p, sfx1, p->combo_cd, stickAngle, p->grab_partner, NULL);
+                    PlyrSfxDoDamage(pp, sfx1, pp->combo_cd, stickAngle, pp->grab_partner, NULL);
                 }
                 if (sfx2 >= 0) {
-                    PlyrSfxDoDamage(p, sfx2, p->combo_cd, stickAngle, p->grab_partner, NULL);
+                    PlyrSfxDoDamage(pp, sfx2, pp->combo_cd, stickAngle, pp->grab_partner, NULL);
                 }
             }
-            p->combo_cd = stickAngle;
+            pp->combo_cd = stickAngle;
         }
     }
 }
@@ -2883,7 +2883,7 @@ int PlayerMotion_ClipDpos(Player *self, s32 unused, f32 *vel, f32 *a, f32 *b) {
     return n;
 }
 
-void PlayerWorldDamage(Player *player, WorldObj *wobj, f32 *pos, f32 *hitPos)
+void PlayerWorldDamage(Player *pp, WorldObj *wobj, f32 *ppos, f32 *colpos)
 {
     f32 dir[3];
     u32 flags;
@@ -2895,33 +2895,33 @@ void PlayerWorldDamage(Player *player, WorldObj *wobj, f32 *pos, f32 *hitPos)
     if ((flags & 0x02000000) && !(flags & 0x08000000)) {
         return;
     }
-    if (player->pmotion >= 0x1F) {
+    if (pp->pmotion >= 0x1F) {
         return;
     }
-    if (Time < player->floor_fx_time) {
+    if (Time < pp->floor_fx_time) {
         return;
     }
-    dir[0] = pos[0] - hitPos[0];
+    dir[0] = ppos[0] - colpos[0];
     dir[1] = 0.0f;
-    dir[2] = pos[2] - hitPos[2];
+    dir[2] = ppos[2] - colpos[2];
     NormalVector2D(dir);
     switch ((s32)flags & 0xF0000) {
     case 0x10000:
     case 0x60000:
     default:
-        player->floor_fx_time = 1.0 + Time;
-        damage_player(player->index, 5.0f, 1, 0, NULL);
+        pp->floor_fx_time = 1.0 + Time;
+        damage_player(pp->index, 5.0f, 1, 0, NULL);
         break;
     case 0x20000:
-        damage_player(player->index, 10.0f, 1, 0x10, dir);
-        player->floor_fx_time = 1.0 + Time;
+        damage_player(pp->index, 10.0f, 1, 0x10, dir);
+        pp->floor_fx_time = 1.0 + Time;
         break;
     case 0x30000:
     case 0x40000:
     case 0x50000:
-        player->floor_fx_time = 1.0 + Time;
-        damage_player(player->index, 15.0f, 1, 0x20, dir);
-        AudioWorldHitPlyr(player->effectpos);
+        pp->floor_fx_time = 1.0 + Time;
+        damage_player(pp->index, 15.0f, 1, 0x20, dir);
+        AudioWorldHitPlyr(pp->effectpos);
         break;
     }
 }
@@ -2935,7 +2935,7 @@ void PlayerWorldDamage(Player *player, WorldObj *wobj, f32 *pos, f32 *hitPos)
  * *out gets the hit_force yaw, turned around (and the code + 1) when it is
  * more than 90 degrees from facing. At 1 or less: 2 for flag 0x80, else 200
  * for 0x4000000, else 0. Clears the queue and returns the code. */
-s32 PlayerKnockback(Player *obj, f32 *out, f32 facing) {
+s32 PlayerKnockback(Player *pp, f32 *kbyaw, f32 pyaw) {
     s32 ret = 0;
     u32 prev;
     u32 flags;
@@ -2944,62 +2944,62 @@ s32 PlayerKnockback(Player *obj, f32 *out, f32 facing) {
     f32 diff;
     f64 d;
 
-    if (obj->hit_force[1] > 0.0) {
-        obj->hit_force[1] = 0.0f;
+    if (pp->hit_force[1] > 0.0) {
+        pp->hit_force[1] = 0.0f;
     }
-    prev = obj->pdamagetype;
-    obj->pdamagetype = obj->damagetype;
-    if (obj->damagetype & 0x4000) {
-        obj->damagetype &= 0x4000;
+    prev = pp->pdamagetype;
+    pp->pdamagetype = pp->damagetype;
+    if (pp->damagetype & 0x4000) {
+        pp->damagetype &= 0x4000;
         return 0x12C;
     }
-    if (obj->damagetype & 0x8000) {
-        obj->damagetype &= 0x8000;
+    if (pp->damagetype & 0x8000) {
+        pp->damagetype &= 0x8000;
         if (!(prev & 0x8000)) {
-            obj->vel[0] = obj->hit_force[0];
-            obj->vel[1] = obj->hit_force[1];
-            obj->vel[2] = obj->hit_force[2];
+            pp->vel[0] = pp->hit_force[0];
+            pp->vel[1] = pp->hit_force[1];
+            pp->vel[2] = pp->hit_force[2];
         }
         return 0x12D;
     }
     if (prev & 0x8000) {
-        damage_player(obj->index, obj->hit_damage, 1, 0, NULL);
-        obj->hit_damage = 0.0f;
+        damage_player(pp->index, pp->hit_damage, 1, 0, NULL);
+        pp->hit_damage = 0.0f;
     }
-    if (obj->shield_flags & 0x10000) {
-        obj->hit_damage = 0.0f;
-        obj->damagetype = 0;
+    if (pp->shield_flags & 0x10000) {
+        pp->hit_damage = 0.0f;
+        pp->damagetype = 0;
         return 0;
     }
-    flags = obj->damagetype;
+    flags = pp->damagetype;
     if (flags & 0x4000000) {
         ret = 200;
     }
-    if (obj->hit_damage > 1.0f) {
+    if (pp->hit_damage > 1.0f) {
         if (flags & 0x10000) {
             ret = 30;
             k = 100.0f;
-            obj->vel[0] += obj->hit_force[0] * k;
-            obj->vel[1] += obj->hit_force[1] * k;
-            obj->vel[2] += obj->hit_force[2] * k;
+            pp->vel[0] += pp->hit_force[0] * k;
+            pp->vel[1] += pp->hit_force[1] * k;
+            pp->vel[2] += pp->hit_force[2] * k;
         } else if (flags & 0x40) {
             ret = 20;
             k = 100.0f;
-            obj->vel[0] += obj->hit_force[0] * k;
-            obj->vel[1] += obj->hit_force[1] * k;
-            obj->vel[2] += obj->hit_force[2] * k;
+            pp->vel[0] += pp->hit_force[0] * k;
+            pp->vel[1] += pp->hit_force[1] * k;
+            pp->vel[2] += pp->hit_force[2] * k;
         } else if (flags & 0x120) {
             ret = 20;
-            k = (obj->flags & 0x400) ? 80.0 : 32.0;
-            obj->vel[0] += obj->hit_force[0] * k;
-            obj->vel[1] += obj->hit_force[1] * k;
-            obj->vel[2] += obj->hit_force[2] * k;
+            k = (pp->flags & 0x400) ? 80.0 : 32.0;
+            pp->vel[0] += pp->hit_force[0] * k;
+            pp->vel[1] += pp->hit_force[1] * k;
+            pp->vel[2] += pp->hit_force[2] * k;
         } else if (flags & 0x10) {
             ret = 10;
             k = 16.0f;
-            obj->vel[0] += obj->hit_force[0] * k;
-            obj->vel[1] += obj->hit_force[1] * k;
-            obj->vel[2] += obj->hit_force[2] * k;
+            pp->vel[0] += pp->hit_force[0] * k;
+            pp->vel[1] += pp->hit_force[1] * k;
+            pp->vel[2] += pp->hit_force[2] * k;
         } else if (flags & 0x2000) {
             ret = 3;
         } else if (flags & 0x80) {
@@ -3008,8 +3008,8 @@ s32 PlayerKnockback(Player *obj, f32 *out, f32 facing) {
             ret = 1;
         }
         if (ret >= 10) {
-            angle = atan2_inline(obj->hit_force[0], obj->hit_force[2]);
-            diff = angle - facing;
+            angle = atan2_inline(pp->hit_force[0], pp->hit_force[2]);
+            diff = angle - pyaw;
             if (diff > 3.141592654) {
                 d = diff - 6.283185308;
             } else if (diff <= (-3.141592654)) {
@@ -3028,21 +3028,21 @@ s32 PlayerKnockback(Player *obj, f32 *out, f32 facing) {
             } else {
                 d = angle;
             }
-            *out = d;
+            *kbyaw = d;
         }
-        prev = obj->damagetype;
+        prev = pp->damagetype;
         if (!(prev & 0x1000000)) {
-            AddPlayerHitCol(obj->col_pos, prev, 0);
+            AddPlayerHitCol(pp->col_pos, prev, 0);
         }
-        SetSkinFX(&obj->skinfx, gWhiteTex, 1, 1, 1.0f);
+        SetSkinFX(&pp->skinfx, TextureWhite, 1, 1, 1.0f);
     } else if (flags & 0x80) {
         ret = 2;
     }
-    obj->hit_force[0] = 0.0f;
-    obj->hit_force[1] = 0.0f;
-    obj->hit_force[2] = 0.0f;
-    obj->hit_damage = 0.0f;
-    obj->damagetype = 0;
+    pp->hit_force[0] = 0.0f;
+    pp->hit_force[1] = 0.0f;
+    pp->hit_force[2] = 0.0f;
+    pp->hit_damage = 0.0f;
+    pp->damagetype = 0;
     return ret;
 }
 
@@ -3051,7 +3051,7 @@ static inline f32 DotVec(f32 *a, f32 *b) {
     return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 }
 
-void PlayerDamagePlayer(Player *self, f32 *dir, s32 flags, f32 damage) {
+void PlayerDamagePlayer(Player *pp, f32 *facedir, s32 dmgtype, f32 amt) {
     f32 v[4];
     s32 i;
     s32 best_i;
@@ -3059,16 +3059,16 @@ void PlayerDamagePlayer(Player *self, f32 *dir, s32 flags, f32 damage) {
     f32 best;
     f32 d;
 
-    best = 2.0 + self->col_radius;
+    best = 2.0 + pp->col_radius;
     best_i = -1;
     for (i = 0; i < 4; i++) {
         p = &gPlayers[i];
-        if (p != self && p->state == 1) {
-            v[0] = p->pos[0] - self->pos[0];
-            v[1] = p->pos[1] - self->pos[1];
-            v[2] = p->pos[2] - self->pos[2];
+        if (p != pp && p->state == 1) {
+            v[0] = p->pos[0] - pp->pos[0];
+            v[1] = p->pos[1] - pp->pos[1];
+            v[2] = p->pos[2] - pp->pos[2];
             d = NormalVector(v);
-            if (!(DotVec(v, dir) < 0.707)) {
+            if (!(DotVec(v, facedir) < 0.707)) {
                 d = d - p->col_radius;
                 if (!(d >= best)) {
                     best = d;
@@ -3078,7 +3078,7 @@ void PlayerDamagePlayer(Player *self, f32 *dir, s32 flags, f32 damage) {
         }
     }
     if (best_i >= 0) {
-        damage_player(best_i, damage, 2, flags, v);
+        damage_player(best_i, amt, 2, dmgtype, v);
     }
 }
 
@@ -3185,7 +3185,7 @@ s32 PlayerDamageEnemy(Player *player, s32 target, s32 flags, f32 *effectPos, s32
  * players. With nothing in range, *out is the facing direction. A hit behind
  * a type-7 collision_item is dropped. Returns the distance (range if none).
  * `force` is never set, so the BossCritInst block under it is dead code. */
-f32 PlayerGetTarget(Player *self, f32 *pos, f32 *dir, f32 *out, int *hitp, Item **itemp) {
+f32 PlayerGetTarget(Player *pp, f32 *ppos, f32 *facedir, f32 *attdir, int *enemyidx, Item **tgtitem) {
     s32 force;
     f32 best;
     f32 range;
@@ -3201,9 +3201,9 @@ f32 PlayerGetTarget(Player *self, f32 *pos, f32 *dir, f32 *out, int *hitp, Item 
     u8 *p;
     s32 i;
 
-    hit = *hitp;
+    hit = *enemyidx;
     force = FALSE;
-    item = itemp != NULL ? *itemp : NULL;
+    item = tgtitem != NULL ? *tgtitem : NULL;
     range = 30.0f;
     best = range;
     if (BossCritInst != NULL) {
@@ -3215,19 +3215,19 @@ f32 PlayerGetTarget(Player *self, f32 *pos, f32 *dir, f32 *out, int *hitp, Item 
         tpos[0] = ((Critter *)e)->coll_pos[0];
         tpos[1] = ((Critter *)e)->coll_pos[1];
         tpos[2] = ((Critter *)e)->coll_pos[2];
-        best = CritterLineRootColSub((Critter *)e, pos, dir, 0.707f, 0.0f, out);
+        best = CritterLineRootColSub((Critter *)e, ppos, facedir, 0.707f, 0.0f, attdir);
     } else if (hit >= 0) {
         e = (u8 *)enemies + hit * sizeof(Enemy);
         if ((s32)((Enemy *)e)->type != 0x1F) {
             tpos[0] = ((Enemy *)e)->objgrp.coll_pos[0];
             tpos[1] = ((Enemy *)e)->objgrp.coll_pos[1];
             tpos[2] = ((Enemy *)e)->objgrp.coll_pos[2];
-            out[0] = tpos[0] - pos[0];
-            out[1] = tpos[1] - pos[1];
-            out[2] = tpos[2] - pos[2];
-            best = NormalVector(out) - ((Enemy *)e)->rad;
+            attdir[0] = tpos[0] - ppos[0];
+            attdir[1] = tpos[1] - ppos[1];
+            attdir[2] = tpos[2] - ppos[2];
+            best = NormalVector(attdir) - ((Enemy *)e)->rad;
             if (best > 0.0f || (s32)((Enemy *)e)->type == 0x1E) {
-                if (out[0] * dir[0] + out[1] * dir[1] + out[2] * dir[2] < 0.5f) {
+                if (attdir[0] * facedir[0] + attdir[1] * facedir[1] + attdir[2] * facedir[2] < 0.5f) {
                     best = range;
                 } else {
                     force = FALSE;
@@ -3238,11 +3238,11 @@ f32 PlayerGetTarget(Player *self, f32 *pos, f32 *dir, f32 *out, int *hitp, Item 
         }
     }
     if (best >= range && item != NULL && item->armor >= 0) {
-        out[0] = item->objgrp.coll_pos[0] - pos[0];
-        out[1] = item->objgrp.coll_pos[1] - pos[1];
-        out[2] = item->objgrp.coll_pos[2] - pos[2];
-        best = NormalVector2D(out) - *(f32 *)(*(u8 **)item + 0xC);
-        if (out[0] * dir[0] + out[1] * dir[1] + out[2] * dir[2] < 0.707f) {
+        attdir[0] = item->objgrp.coll_pos[0] - ppos[0];
+        attdir[1] = item->objgrp.coll_pos[1] - ppos[1];
+        attdir[2] = item->objgrp.coll_pos[2] - ppos[2];
+        best = NormalVector2D(attdir) - *(f32 *)(*(u8 **)item + 0xC);
+        if (attdir[0] * facedir[0] + attdir[1] * facedir[1] + attdir[2] * facedir[2] < 0.707f) {
             best = range;
         } else {
             force = FALSE;
@@ -3254,37 +3254,37 @@ f32 PlayerGetTarget(Player *self, f32 *pos, f32 *dir, f32 *out, int *hitp, Item 
         } else {
             cone = 0.5f;
         }
-        best = closest_enemy(cone, range, pos, dir, out, &hit, (s32)self->stat_armor);
-        p = (u8 *)CritterLineCollide(pos, dir, cone, range, vec, &dist);
+        best = closest_enemy(cone, range, ppos, facedir, attdir, &hit, (s32)pp->stat_armor);
+        p = (u8 *)CritterLineCollide(ppos, facedir, cone, range, vec, &dist);
         if (p != NULL && dist < best) {
             if ((u32)((Critter *)p)->hdr == 0) {
                 FatalErrorC("Ack!", 0x800000);
             }
             best = dist;
-            out[0] = vec[0];
-            out[1] = vec[1];
-            out[2] = vec[2];
+            attdir[0] = vec[0];
+            attdir[1] = vec[1];
+            attdir[2] = vec[2];
             hit = ((Critter *)p)->index | 0x10000;
         }
-        dist = closest_generator(pos, dir, vec, &item, cone, range);
+        dist = closest_generator(ppos, facedir, vec, &item, cone, range);
         if (dist < best) {
             best = dist;
-            out[0] = vec[0];
+            attdir[0] = vec[0];
             force = FALSE;
-            out[1] = vec[1];
-            out[2] = vec[2];
+            attdir[1] = vec[1];
+            attdir[2] = vec[2];
             hit = -1;
         }
     }
     if (GamePrefs.multiplayer == 2 && best >= range) {
         for (i = 0; i < 4; i++) {
             p = (u8 *)gPlayers + i * 0x335C;
-            if (p != (u8 *)self && ((Player *)p)->state == 1) {
-                out[0] = ((Player *)p)->pos[0] - pos[0];
-                out[1] = ((Player *)p)->pos[1] - pos[1];
-                out[2] = ((Player *)p)->pos[2] - pos[2];
-                dist = NormalVector(out);
-                if (out[0] * dir[0] + out[1] * dir[1] + out[2] * dir[2] < 0.707f) {
+            if (p != (u8 *)pp && ((Player *)p)->state == 1) {
+                attdir[0] = ((Player *)p)->pos[0] - ppos[0];
+                attdir[1] = ((Player *)p)->pos[1] - ppos[1];
+                attdir[2] = ((Player *)p)->pos[2] - ppos[2];
+                dist = NormalVector(attdir);
+                if (attdir[0] * facedir[0] + attdir[1] * facedir[1] + attdir[2] * facedir[2] < 0.707f) {
                     continue;
                 }
                 dist -= ((Player *)p)->col_radius;
@@ -3306,41 +3306,41 @@ f32 PlayerGetTarget(Player *self, f32 *pos, f32 *dir, f32 *out, int *hitp, Item 
         f32 len;
 
         hit = -1;
-        dx = pos[0] - self->effectpos[0];
-        dz = pos[2] - self->effectpos[2];
-        dy = pos[1] - self->effectpos[1];
+        dx = ppos[0] - pp->effectpos[0];
+        dz = ppos[2] - pp->effectpos[2];
+        dy = ppos[1] - pp->effectpos[1];
         len = fqdist(dx, dz);
         if (len < 0.05) {
-            out[1] = 0.0f;
+            attdir[1] = 0.0f;
         } else {
-            out[1] = dy / len;
+            attdir[1] = dy / len;
         }
-        out[0] = sin(self->angles[1]);
-        out[2] = cos(self->angles[1]);
-        NormalVector(out);
+        attdir[0] = sin(pp->angles[1]);
+        attdir[2] = cos(pp->angles[1]);
+        NormalVector(attdir);
     }
     if (hit >= 0) {
-        if (self->collision_item != NULL && self->collision_item->info->type == 7) {
-            vec[0] = tpos[0] - pos[0];
-            vec[1] = tpos[1] - pos[1];
-            vec[2] = tpos[2] - pos[2];
+        if (pp->collision_item != NULL && pp->collision_item->info->type == 7) {
+            vec[0] = tpos[0] - ppos[0];
+            vec[1] = tpos[1] - ppos[1];
+            vec[2] = tpos[2] - ppos[2];
             NormalVector(vec);
-            vec[0] = vec[0] * (2.0 * self->col_radius) + pos[0];
-            vec[1] = vec[1] * (2.0 * self->col_radius) + pos[1];
-            vec[2] = vec[2] * (2.0 * self->col_radius) + pos[2];
-            dist = ItemCollSub(self->collision_item, pos, vec, NULL, self->col_radius,
-                               self->col_height);
+            vec[0] = vec[0] * (2.0 * pp->col_radius) + ppos[0];
+            vec[1] = vec[1] * (2.0 * pp->col_radius) + ppos[1];
+            vec[2] = vec[2] * (2.0 * pp->col_radius) + ppos[2];
+            dist = ItemCollSub(pp->collision_item, ppos, vec, NULL, pp->col_radius,
+                               pp->col_height);
             if (dist >= 0.0) {
                 hit = -1;
                 best = range;
             }
         }
     }
-    if (hitp != NULL) {
-        *hitp = hit;
+    if (enemyidx != NULL) {
+        *enemyidx = hit;
     }
-    if (itemp != NULL) {
-        *itemp = item;
+    if (tgtitem != NULL) {
+        *tgtitem = item;
     }
     return best;
 }
@@ -3421,32 +3421,32 @@ static inline s32 DoAutoExit(Player *player) {
     return 0;
 }
 
-void DoExit(Player *player) {
-    if (DoAutoExit(player) || SumnerActive() || trig_cam_active != 0) {
+void DoExit(Player *pp) {
+    if (DoAutoExit(pp) || SumnerActive() || trig_cam_active != 0) {
         return;
     }
     if (auto_exit_flag != 0) {
-        player->idle_timer += vb_elapsed;
-    } else if (player_collis_exit(player) != 0) {
-        if (someone_wants_to_exit != 0 || PlayerControl[player->index].joymag == 0.0) {
-            player->idle_timer += vb_elapsed;
+        pp->idle_timer += vb_elapsed;
+    } else if (player_collis_exit(pp) != 0) {
+        if (someone_wants_to_exit != 0 || PlayerControl[pp->index].joymag == 0.0) {
+            pp->idle_timer += vb_elapsed;
         }
     } else {
-        player->idle_timer = 0;
+        pp->idle_timer = 0;
     }
-    if (player->idle_timer >= 6) {
-        player->state = 4;
-        player->timer_exit = 0;
+    if (pp->idle_timer >= 6) {
+        pp->state = 4;
+        pp->timer_exit = 0;
         if (gBossType < 0 && NumInGamePlayers > 1 && end_of_stage == 0 && skip_wave < 3) {
-            NewHelp(0xB, player->index, player->col_pos);
+            NewHelp(0xB, pp->index, pp->col_pos);
         }
-    } else if (player->state == 4) {
-        player->state = 1;
+    } else if (pp->state == 4) {
+        pp->state = 1;
     }
 }
 
 
-s32 PlayerCollideItems(Player *player, f32 *from, f32 *to, f32 *out, s32 first, Item **hitItem, f32 radius, f32 height) {
+s32 PlayerCollideItems(Player *pp, f32 *ppos, f32 *npos, f32 *colp, s32 any, Item **res, f32 rad, f32 hht) {
     f32 pos[3];
     Item *p;
     Item *result;
@@ -3463,9 +3463,9 @@ s32 PlayerCollideItems(Player *player, f32 *from, f32 *to, f32 *out, s32 first, 
     resultHit = 0;
     count = 0;
     if ((u32)(gBossType - 0x2A) <= 1) {
-        StartItemGrid(to, 50.0 + radius);
+        StartItemGrid(npos, 50.0 + rad);
     } else {
-        StartItemGrid(to, radius);
+        StartItemGrid(npos, rad);
     }
     while ((i = NextGridItem()) >= 0) {
         p = (Item *)((u8 *)Items + i * sizeof(Item));
@@ -3485,11 +3485,11 @@ s32 PlayerCollideItems(Player *player, f32 *from, f32 *to, f32 *out, s32 first, 
         if (skip) {
             continue;
         }
-        d = ItemCollSub(p, from, to, pos, radius, height);
+        d = ItemCollSub(p, ppos, npos, pos, rad, hht);
         if (!(d >= 0.0)) {
             continue;
         }
-        hit = PlayerItemCollision(player, p);
+        hit = PlayerItemCollision(pp, p);
         if (hit != 0) {
             if (hit == 1) {
                 count++;
@@ -3499,7 +3499,7 @@ s32 PlayerCollideItems(Player *player, f32 *from, f32 *to, f32 *out, s32 first, 
                 break;
             case 9:
             case 11:
-                player->special_collision_item = p;
+                pp->special_collision_item = p;
                 break;
             }
         }
@@ -3507,27 +3507,27 @@ s32 PlayerCollideItems(Player *player, f32 *from, f32 *to, f32 *out, s32 first, 
             best = d;
             result = p;
             resultHit = hit;
-            if (out != NULL) {
-                out[0] = pos[0];
-                out[1] = pos[1];
-                out[2] = pos[2];
+            if (colp != NULL) {
+                colp[0] = pos[0];
+                colp[1] = pos[1];
+                colp[2] = pos[2];
             }
-            if (first != 0 && count != 0) {
+            if (any != 0 && count != 0) {
                 break;
             }
         }
     }
-    if (first == 0) {
-        player->collision_item = result;
+    if (any == 0) {
+        pp->collision_item = result;
     }
-    if (hitItem != NULL) {
-        *hitItem = result;
+    if (res != NULL) {
+        *res = result;
     }
     return count;
 }
 
 
-s32 PlayerCollidePlayers(Player *self, f32 *a, f32 *b, f32 *out, s32 first, f32 radius, f32 height) {
+s32 PlayerCollidePlayers(Player *pp, f32 *ppos, f32 *npos, f32 *colp, s32 any, f32 prad, f32 phheight) {
     f32 v1[3];
     f32 hit[3];
     f32 v2[4];
@@ -3543,7 +3543,7 @@ s32 PlayerCollidePlayers(Player *self, f32 *a, f32 *b, f32 *out, s32 first, f32 
     result = -1;
     for (i = 0; i < 4; i++) {
         q = &gPlayers[i];
-        if (i == self->index) {
+        if (i == pp->index) {
             continue;
         }
         if (q->state != 1 && q->state != 4) {
@@ -3552,41 +3552,41 @@ s32 PlayerCollidePlayers(Player *self, f32 *a, f32 *b, f32 *out, s32 first, f32 
         if (q->hud_flags & 0x20) {
             continue;
         }
-        v1[0] = q->effectpos[0] - a[0];
+        v1[0] = q->effectpos[0] - ppos[0];
         v1[1] = 0.0f;
-        v1[2] = q->effectpos[2] - a[2];
-        v2[0] = b[0] - a[0];
+        v1[2] = q->effectpos[2] - ppos[2];
+        v2[0] = npos[0] - ppos[0];
         v2[1] = 0.0f;
-        v2[2] = b[2] - a[2];
+        v2[2] = npos[2] - ppos[2];
         if (v1[0] * v2[0] + v1[2] * v2[2] < 0.0f) {
             continue;
         }
-        if (LineCylinderCollide(q->effectpos, radius + q->col_radius, height, a, b, hit, 1) != 0) {
-            d = fqdist(hit[0] - b[0], hit[2] - b[2]);
+        if (LineCylinderCollide(q->effectpos, prad + q->col_radius, phheight, ppos, npos, hit, 1) != 0) {
+            d = fqdist(hit[0] - npos[0], hit[2] - npos[2]);
             if (result < 0 || d < best) {
                 result = i;
                 best = d;
             }
-            if (first != 0) {
+            if (any != 0) {
                 break;
             }
         }
     }
     if (result >= 0) {
         q = &gPlayers[result];
-        dir[0] = b[0] - q->effectpos[0];
+        dir[0] = npos[0] - q->effectpos[0];
         dir[1] = 0.0f;
-        dir[2] = b[2] - q->effectpos[2];
+        dir[2] = npos[2] - q->effectpos[2];
         d = fqdist(dir[0], dir[2]);
         if (d > 0.001) {
-            t = (radius + q->col_radius - d) / d;
-            out[0] = dir[0] * t + b[0];
-            out[1] = dir[1] * t + b[1];
-            out[2] = dir[2] * t + b[2];
+            t = (prad + q->col_radius - d) / d;
+            colp[0] = dir[0] * t + npos[0];
+            colp[1] = dir[1] * t + npos[1];
+            colp[2] = dir[2] * t + npos[2];
         } else {
-            out[0] = a[0];
-            out[1] = a[1];
-            out[2] = a[2];
+            colp[0] = ppos[0];
+            colp[1] = ppos[1];
+            colp[2] = ppos[2];
         }
     }
     return result;
@@ -3601,7 +3601,7 @@ static inline f32 EntHeight(Enemy *e) {
     return e->hht;
 }
 
-s32 PlayerCollideEnemies(Player *player, f32 *from, f32 *to, f32 *out, f32 radius, f32 height) {
+s32 PlayerCollideEnemies(Player *pp, f32 *ppos, f32 *npos, f32 *colp, f32 prad, f32 phheight) {
     f32 bestDist = 0.0f;
     s32 best = -1;
     s32 count = 0;
@@ -3618,90 +3618,90 @@ s32 PlayerCollideEnemies(Player *player, f32 *from, f32 *to, f32 *out, f32 radiu
     f32 hit[3];
     f32 dir[3];
 
-    StartEnemyGrid(to, radius);
+    StartEnemyGrid(npos, prad);
     while ((idx = NextGridEnemy()) >= 0) {
         e = (u8 *)enemies + idx * sizeof(Enemy);
         if ((s32)((Enemy *)e)->state == 1 || (s32)((Enemy *)e)->state == 6 ||
             ((s32)((Enemy *)e)->state == 8 && StopTime != 0)) {
             if ((s32)((Enemy *)e)->type != 0x1F) {
-                rad = radius + EntRadius((Enemy *)e);
-                h = height + EntHeight((Enemy *)e);
-                delta[0] = ((Enemy *)e)->objgrp.coll_pos[0] - to[0];
-                delta[2] = ((Enemy *)e)->objgrp.coll_pos[2] - to[2];
-                delta[1] = ((Enemy *)e)->objgrp.coll_pos[1] - to[1];
+                rad = prad + EntRadius((Enemy *)e);
+                h = phheight + EntHeight((Enemy *)e);
+                delta[0] = ((Enemy *)e)->objgrp.coll_pos[0] - npos[0];
+                delta[2] = ((Enemy *)e)->objgrp.coll_pos[2] - npos[2];
+                delta[1] = ((Enemy *)e)->objgrp.coll_pos[1] - npos[1];
                 if (delta[0] * delta[0] + delta[2] * delta[2] < rad * rad &&
                     fabsf_inline(delta[1]) < *(f32 *)(e + 0x23C) /* Enemy.hht; ((Enemy *)e)->hht reorders the loads and adds 4 bytes */ &&
-                    LineCylinderCollide((f32 *)(e + 0x54), rad, h, from, to, hit, 1) != 0) {
-                    diff1[0] = hit[0] - to[0];
-                    diff1[2] = hit[2] - to[2];
+                    LineCylinderCollide((f32 *)(e + 0x54), rad, h, ppos, npos, hit, 1) != 0) {
+                    diff1[0] = hit[0] - npos[0];
+                    diff1[2] = hit[2] - npos[2];
                     d = fqdist(diff1[0], diff1[2]);
                     if (best < 0 || d < bestDist) {
                         bestDist = d;
                         best = idx;
-                        out[0] = hit[0];
-                        out[1] = hit[1];
-                        out[2] = hit[2];
+                        colp[0] = hit[0];
+                        colp[1] = hit[1];
+                        colp[2] = hit[2];
                     }
                     count++;
                 }
             }
         }
     }
-    if (best >= 0 && FastWallCollide(from, (f32 *)((u8 *)enemies + best * sizeof(Enemy) + 0x54), NULL, 0) != 0) {
+    if (best >= 0 && FastWallCollide(ppos, (f32 *)((u8 *)enemies + best * sizeof(Enemy) + 0x54), NULL, 0) != 0) {
         best = -1;
     }
-    CritterCollideStart(to, radius, NULL);
-    obj = CritterMoveNodeCol(radius, 0.0f, from, to, hit, -1, 2);
+    CritterCollideStart(npos, prad, NULL);
+    obj = CritterMoveNodeCol(prad, 0.0f, ppos, npos, hit, -1, 2);
     if (obj != NULL && ((Critter *)obj)->hdr->desc->etype == 4 &&
-        (player->damagetype & 0x8000)) {
+        (pp->damagetype & 0x8000)) {
         obj = NULL;
     }
     if (obj != NULL) {
-        diff2[0] = hit[0] - to[0];
-        diff2[2] = hit[2] - to[2];
+        diff2[0] = hit[0] - npos[0];
+        diff2[2] = hit[2] - npos[2];
         d = fqdist(diff2[0], diff2[2]);
         if (best < 0 || d < bestDist) {
             best = *obj | 0x10000;
-            out[0] = hit[0];
-            out[1] = hit[1];
-            out[2] = hit[2];
+            colp[0] = hit[0];
+            colp[1] = hit[1];
+            colp[2] = hit[2];
         }
         count++;
     }
     if (best < 0) {
-        out[0] = from[0];
-        out[1] = from[1];
-        out[2] = from[2];
-    } else if (PlayerControl[player->index].autoattack == 0) {
+        colp[0] = ppos[0];
+        colp[1] = ppos[1];
+        colp[2] = ppos[2];
+    } else if (PlayerControl[pp->index].autoattack == 0) {
         if (count == 1) {
             if (best >= 0x10000) {
                 e = (u8 *)CritterInsts + (u16)best * sizeof(Critter);
-                dir[0] = to[0] - ((Critter *)e)->coll_pos[0];
+                dir[0] = npos[0] - ((Critter *)e)->coll_pos[0];
                 dir[1] = 0.0f;
-                dir[2] = to[2] - ((Critter *)e)->coll_pos[2];
+                dir[2] = npos[2] - ((Critter *)e)->coll_pos[2];
                 r = ((Critter *)e)->hdr->rad;
             } else {
                 e = (u8 *)enemies + best * sizeof(Enemy);
-                dir[0] = to[0] - ((Enemy *)e)->objgrp.coll_pos[0];
+                dir[0] = npos[0] - ((Enemy *)e)->objgrp.coll_pos[0];
                 dir[1] = 0.0f;
-                dir[2] = to[2] - ((Enemy *)e)->objgrp.coll_pos[2];
+                dir[2] = npos[2] - ((Enemy *)e)->objgrp.coll_pos[2];
                 r = ((Enemy *)e)->rad;
             }
             d = fqdist(dir[0], dir[2]);
             if (d > 0.001) {
-                d = (radius + r - d) / d;
-                out[0] = dir[0] * d + to[0];
-                out[1] = dir[1] * d + to[1];
-                out[2] = dir[2] * d + to[2];
+                d = (prad + r - d) / d;
+                colp[0] = dir[0] * d + npos[0];
+                colp[1] = dir[1] * d + npos[1];
+                colp[2] = dir[2] * d + npos[2];
             } else {
-                out[0] = from[0];
-                out[1] = from[1];
-                out[2] = from[2];
+                colp[0] = ppos[0];
+                colp[1] = ppos[1];
+                colp[2] = ppos[2];
             }
         } else {
-            out[0] = from[0];
-            out[1] = from[1];
-            out[2] = from[2];
+            colp[0] = ppos[0];
+            colp[1] = ppos[1];
+            colp[2] = ppos[2];
         }
     }
     return best;
@@ -3709,64 +3709,64 @@ s32 PlayerCollideEnemies(Player *player, f32 *from, f32 *to, f32 *out, f32 radiu
 
 
 s32 PlayerCheckMovingFloor(Player *p, WorldObj *obj, f32 *dpos);
-int PlayerNewFloor(FloorCollisionResult *a, Player *b, f32 *out) {
+int PlayerNewFloor(FloorCollisionResult *floor, Player *pp, f32 *dpos) {
     WorldObj *obj;
     s32 ret;
     f32 h;
     f32 len;
     f32 cross[3];
 
-    obj = b->floor_wobj;
-    if (obj != NULL && (obj->flags & 0x0C000000) && (obj->flags & 0x20000000) && obj != a->obj) {
-        out[0] = 0.0f;
-        out[1] = 0.0f;
-        out[2] = 0.0f;
+    obj = pp->floor_wobj;
+    if (obj != NULL && (obj->flags & 0x0C000000) && (obj->flags & 0x20000000) && obj != floor->obj) {
+        dpos[0] = 0.0f;
+        dpos[1] = 0.0f;
+        dpos[2] = 0.0f;
         return 0;
     }
-    CopyMat3(a->mtx[0], b->shadow->mat[0]);
-    ret = PlayerCheckMovingFloor(b, a->obj, out);
-    if (a->obj != NULL && (a->obj->flags & 8)) {
-        h = fqdist(out[0], out[2]);
-        len = fqdist(h, out[1]);
+    CopyMat3(floor->mtx[0], pp->shadow->mat[0]);
+    ret = PlayerCheckMovingFloor(pp, floor->obj, dpos);
+    if (floor->obj != NULL && (floor->obj->flags & 8)) {
+        h = fqdist(dpos[0], dpos[2]);
+        len = fqdist(h, dpos[1]);
         if (h > 0.01 && len > 0.01) {
-            if (!(b->floor_surf & 8) || fabsf_inline(out[1]) > 0.01) {
-                b->floorslope = out[1] / len;
+            if (!(pp->floor_surf & 8) || fabsf_inline(dpos[1]) > 0.01) {
+                pp->floorslope = dpos[1] / len;
             }
         }
     } else {
-        cross[0] = a->mtx[1][1] * b->mat[10] - a->mtx[1][2] * b->mat[9];
-        cross[1] = a->mtx[1][2] * b->mat[8] - a->mtx[1][0] * b->mat[10];
-        cross[2] = a->mtx[1][0] * b->mat[9] - a->mtx[1][1] * b->mat[8];
-        b->floorslope = cross[2] * a->mtx[1][0] - cross[0] * a->mtx[1][2];
+        cross[0] = floor->mtx[1][1] * pp->mat[10] - floor->mtx[1][2] * pp->mat[9];
+        cross[1] = floor->mtx[1][2] * pp->mat[8] - floor->mtx[1][0] * pp->mat[10];
+        cross[2] = floor->mtx[1][0] * pp->mat[9] - floor->mtx[1][1] * pp->mat[8];
+        pp->floorslope = cross[2] * floor->mtx[1][0] - cross[0] * floor->mtx[1][2];
     }
-    b->floor_surf = a->obj != NULL ? a->obj->flags : 0;
+    pp->floor_surf = floor->obj != NULL ? floor->obj->flags : 0;
     return ret;
 }
 
-s32 PlayerCheckMovingFloor(Player *player, WorldObj *wobj, f32 *dpos) {
+s32 PlayerCheckMovingFloor(Player *pp, WorldObj *wobj, f32 *dpos) {
     s32 found;
     WorldObj *cur;
 
     found = 0;
     if (wobj != NULL && wobj->nodeptr != NULL && (wobj->flags & 0x1000)) {
-        if (OtherPlayerOnOtherMovingObject(player->index, (WorldObj *)wobj) != 0) {
+        if (OtherPlayerOnOtherMovingObject(pp->index, (WorldObj *)wobj) != 0) {
             found = 1;
         } else {
-            MBNodeSetParent((mbnode *)player->node, (mbnode *)wobj->nodeptr);
+            MBNodeSetParent((mbnode *)pp->node, (mbnode *)wobj->nodeptr);
         }
     }
     if (found != 0) {
-        cur = player->floor_wobj;
+        cur = pp->floor_wobj;
     } else {
         cur = wobj;
     }
     if (cur == NULL || !(cur->flags & 0x1000)) {
-        MBNodeSetParent((mbnode *)player->node, (mbnode *)player_root_node);
+        MBNodeSetParent((mbnode *)pp->node, (mbnode *)PlayerRootNode);
     }
-    if (wobj != player->floor_wobj) {
-        player->hud_flags |= 1;
+    if (wobj != pp->floor_wobj) {
+        pp->hud_flags |= 1;
     }
-    player->floor_wobj = wobj;
+    pp->floor_wobj = wobj;
     if (found != 0) {
         dpos[2] = dpos[0] = 0.0f;
     }
@@ -3777,7 +3777,7 @@ static inline f32 AbsF(f32 x) { *(u32 *)&x &= 0x7FFFFFFF; return x; }
 static inline f32 VelAngle(f32 *v) { return fqdist(v[0], v[2]); }
 static inline f32 AbsDiff(f32 a, f32 b) { f32 d = a - b; *(u32 *)&d &= 0x7FFFFFFF; return d; }
 
-s32 PlayerCollideFloor(Player *player, f32 *pos, f32 *dpos, s32 wallHit, f32 radius, f32 height)
+s32 PlayerCollideFloor(Player *pp, f32 *ppos, f32 *dpos, s32 hitwall, f32 prad, f32 phheight)
 {
   WorldObj *h;
   s32 floorFlags0C;
@@ -3794,18 +3794,18 @@ s32 PlayerCollideFloor(Player *player, f32 *pos, f32 *dpos, s32 wallHit, f32 rad
   f32 heightDiff;
   f32 dist;
   f32 stackPad;
-  probeDepth = -(3.0 + height);
-  p[0] = pos[0] + dpos[0];
-  p[1] = pos[1] + dpos[1];
-  p[2] = pos[2] + dpos[2];
-  h = FloorCollide(p, &floor_col, 1, 1, radius, 0.0f, probeDepth);
-  last_floor_obj = ((FloorCollisionResult *)water_col)->obj;
-  last_floor_y = ((FloorCollisionResult *)water_col)->mtx[3][1];
+  probeDepth = -(3.0 + phheight);
+  p[0] = ppos[0] + dpos[0];
+  p[1] = ppos[1] + dpos[1];
+  p[2] = ppos[2] + dpos[2];
+  h = FloorCollide(p, &player_floor_col, 1, 1, prad, 0.0f, probeDepth);
+  player_water_wobj = ((FloorCollisionResult *)water_col)->obj;
+  player_water_y = ((FloorCollisionResult *)water_col)->mtx[3][1];
   horizSpeed = VelAngle(dpos);
-  t = WorldObjGetAllFlags(player->floor_wobj);
+  t = WorldObjGetAllFlags(pp->floor_wobj);
   floorFlags0C = t & 0x0C000000;
   floorFlag20 = t & 0x20000000;
-  if (((floorFlags0C != 0) && (floorFlag20 != 0)) && (player->floor_wobj != h))
+  if (((floorFlags0C != 0) && (floorFlag20 != 0)) && (pp->floor_wobj != h))
   {
     dpos[0] = 0.0f;
     dpos[1] = 0.0f;
@@ -3820,34 +3820,34 @@ s32 PlayerCollideFloor(Player *player, f32 *pos, f32 *dpos, s32 wallHit, f32 rad
   {
     if (horizSpeed < 0.001)
     {
-      player->floor_wobj = 0;
+      pp->floor_wobj = 0;
     }
-    if (!(player->damagetype & 0x8000))
+    if (!(pp->damagetype & 0x8000))
     {
       dpos[0] = 0.0f;
       dpos[2] = 0.0f;
     }
-    player->floor_base = gWorldFloorMinY;
+    pp->floor_base = gWorldFloorMinY;
     return -2;
   }
-  floorY = *(py = &floor_col.mtx[3][1]);
-  heightDiff = AbsF(floorY - player->floor_base);
-  if (player->damagetype & 0x8000)
+  floorY = *(py = &player_floor_col.mtx[3][1]);
+  heightDiff = AbsF(floorY - pp->floor_base);
+  if (pp->damagetype & 0x8000)
   {
-    if ((player->pos[1] - floorY) < 0.2)
+    if ((pp->pos[1] - floorY) < 0.2)
     {
-      player->damagetype &= 0xFFFF7FFF;
+      pp->damagetype &= 0xFFFF7FFF;
     }
     else
     {
       return 0;
     }
   }
-  if ((horizSpeed < 0.001) && (player->prev_state == 1))
+  if ((horizSpeed < 0.001) && (pp->prev_state == 1))
   {
     if ((heightDiff > 3.0) || (h->flags & 0x1000))
     {
-      player->floor_base = floorY;
+      pp->floor_base = floorY;
     }
     if (heightDiff > 0.001)
     {
@@ -3856,26 +3856,26 @@ s32 PlayerCollideFloor(Player *player, f32 *pos, f32 *dpos, s32 wallHit, f32 rad
     return 0;
   }
   dist = 3.0f;
-  if (floor_col.obj == player->floor_wobj)
+  if (player_floor_col.obj == pp->floor_wobj)
   {
     dist += 1.0;
   }
   if (heightDiff > dist)
   {
-    player->floor_base = player->pos[1];
+    pp->floor_base = pp->pos[1];
     dpos[0] = 0.0f;
     dpos[2] = 0.0f;
     return 0;
   }
-  if ((wallHit == 2) && (h != wall_colobj))
+  if ((hitwall == 2) && (h != wall_colobj))
   {
     WorldObj *h2;
-    SlideAlongWall(pos, dpos, wall_collp, wall_col.mtx[1], radius);
-    p[0] = pos[0] + dpos[0];
-    p[1] = pos[1] + dpos[1];
-    p[2] = pos[2] + dpos[2];
-    h2 = FloorCollide(p, &floor_col, 0, 1, radius, 0.0f, probeDepth);
-    if (((floorFlags0C != 0) && (floorFlag20 != 0)) && (player->floor_wobj != h2))
+    SlideAlongWall(ppos, dpos, wall_collp, wall_col.mtx[1], prad);
+    p[0] = ppos[0] + dpos[0];
+    p[1] = ppos[1] + dpos[1];
+    p[2] = ppos[2] + dpos[2];
+    h2 = FloorCollide(p, &player_floor_col, 0, 1, prad, 0.0f, probeDepth);
+    if (((floorFlags0C != 0) && (floorFlag20 != 0)) && (pp->floor_wobj != h2))
     {
       dpos[0] = 0.0f;
       dpos[1] = 0.0f;
@@ -3884,7 +3884,7 @@ s32 PlayerCollideFloor(Player *player, f32 *pos, f32 *dpos, s32 wallHit, f32 rad
     }
     if (h2 != ((void *) 0))
     {
-      player->floor_base = *py;
+      pp->floor_base = *py;
       return 2;
     }
     dpos[0] = 0.0f;
@@ -3893,25 +3893,25 @@ s32 PlayerCollideFloor(Player *player, f32 *pos, f32 *dpos, s32 wallHit, f32 rad
   }
   {
     f32 dot;
-    dx = p[0] - floor_col.mtx[3][0];
-    dz = p[2] - floor_col.mtx[3][2];
+    dx = p[0] - player_floor_col.mtx[3][0];
+    dz = p[2] - player_floor_col.mtx[3][2];
     dot = ((dpos[0] * dx) + (dpos[1] * (p[1] - (*py)))) + (dpos[2] * dz);
     dist = fqdist(dx, dz);
-    if ((dist < 0.001) && (wallHit == 0))
+    if ((dist < 0.001) && (hitwall == 0))
     {
       WorldObj *h2;
       d[0] = dpos[0];
       d[1] = dpos[1];
       d[2] = dpos[2];
       NormalVector(d);
-      d[0] *= radius;
-      d[1] *= radius;
-      d[2] *= radius;
+      d[0] *= prad;
+      d[1] *= prad;
+      d[2] *= prad;
       p[0] += d[0];
       p[1] += d[1];
       p[2] += d[2];
-      h2 = FloorCollide(p, (void *) 0, 1, 1, radius, 0.0f, probeDepth);
-      if (((floorFlags0C != 0) && (floorFlag20 != 0)) && (player->floor_wobj != h2))
+      h2 = FloorCollide(p, (void *) 0, 1, 1, prad, 0.0f, probeDepth);
+      if (((floorFlags0C != 0) && (floorFlag20 != 0)) && (pp->floor_wobj != h2))
       {
         dpos[0] = 0.0f;
         dpos[1] = 0.0f;
@@ -3936,7 +3936,7 @@ s32 PlayerCollideFloor(Player *player, f32 *pos, f32 *dpos, s32 wallHit, f32 rad
       }
       else
       {
-        dist = radius;
+        dist = prad;
         dx = d[0];
         dz = d[2];
         dot = 0.0f;
@@ -3944,7 +3944,7 @@ s32 PlayerCollideFloor(Player *player, f32 *pos, f32 *dpos, s32 wallHit, f32 rad
     }
     if ((dist < 0.001) || (dot < 0.0f))
     {
-      player->floor_base = floorY;
+      pp->floor_base = floorY;
       if ((dist < 0.001) || (dot < (-0.25)))
       {
         return 1;
@@ -3956,11 +3956,11 @@ s32 PlayerCollideFloor(Player *player, f32 *pos, f32 *dpos, s32 wallHit, f32 rad
   }
   {
     WorldObj *h2;
-    p[0] = pos[0] + dpos[0];
-    p[1] = pos[1] + dpos[1];
-    p[2] = pos[2] + dpos[2];
-    h2 = FloorCollide(p, &floor_col, 0, 1, radius, 0.0f, probeDepth);
-    if (((floorFlags0C != 0) && (floorFlag20 != 0)) && (player->floor_wobj != h2))
+    p[0] = ppos[0] + dpos[0];
+    p[1] = ppos[1] + dpos[1];
+    p[2] = ppos[2] + dpos[2];
+    h2 = FloorCollide(p, &player_floor_col, 0, 1, prad, 0.0f, probeDepth);
+    if (((floorFlags0C != 0) && (floorFlag20 != 0)) && (pp->floor_wobj != h2))
     {
       dpos[0] = 0.0f;
       dpos[1] = 0.0f;
@@ -3969,7 +3969,7 @@ s32 PlayerCollideFloor(Player *player, f32 *pos, f32 *dpos, s32 wallHit, f32 rad
     }
     if (h2 != ((void *) 0))
     {
-      player->floor_base = *py;
+      pp->floor_base = *py;
       return 2;
     }
     dpos[0] = 0.0f;
@@ -3978,14 +3978,14 @@ s32 PlayerCollideFloor(Player *player, f32 *pos, f32 *dpos, s32 wallHit, f32 rad
   }
 }
 
-s32 PlayerCheckFloor(Player *player) {
-    f32 angle = -(3.0 + player->col_height);
+s32 PlayerCheckFloor(Player *pp) {
+    f32 angle = -(3.0 + pp->col_height);
 
     if (game_mode == 0x4010) {
-        player->floor_wobj = FloorCollide(player->pos, NULL, 1, 0, player->col_radius, 0.0f, angle);
-        player->hud_flags |= 1;
+        pp->floor_wobj = FloorCollide(pp->pos, NULL, 1, 0, pp->col_radius, 0.0f, angle);
+        pp->hud_flags |= 1;
     }
-    if (player->floor_wobj != NULL) {
+    if (pp->floor_wobj != NULL) {
         return 1;
     }
     return 0;
@@ -4011,16 +4011,16 @@ s32 PlayerCheckFloor(Player *player) {
  * onto the wall plane (flags & 0x1000) or slid with SlideAlongWall, then
  * tested again at 0.95 * range; if that wall's normal is more than 60 degrees
  * from the first, dpos is zeroed. Returns 1. */
-s32 PlayerCollideWalls(f32 range, Player* p, f32* pos, f32* dpos) {
+s32 PlayerCollideWalls(f32 prad, Player* pp, f32* ppos, f32* dpos) {
     f32 to[3];
     u8 unused[20];
     WorldObj* wall;
     s32 result = 0;
 
-    to[0] = pos[0] + dpos[0];
-    to[1] = pos[1] + dpos[1];
-    to[2] = pos[2] + dpos[2];
-    wall_colobj = PlayerWallCollide(pos, to, wall_collp, range);
+    to[0] = ppos[0] + dpos[0];
+    to[1] = ppos[1] + dpos[1];
+    to[2] = ppos[2] + dpos[2];
+    wall_colobj = PlayerWallCollide(ppos, to, wall_collp, prad);
     wall = (WorldObj*)wall_colobj;
     if (wall != NULL) {
         wall_normal[0] = wall_col.mtx[1][0];
@@ -4029,7 +4029,7 @@ s32 PlayerCollideWalls(f32 range, Player* p, f32* pos, f32* dpos) {
         result = 1;
 
         if ((wall->flags & 0x38) != 0) {
-            return p->action == 0x8F ? 1 : 2;
+            return pp->action == 0x8F ? 1 : 2;
         } else {
             if ((wall->flags & 0x1000) != 0) {
                 f32 d = -(dpos[0] * wall_normal[0] +
@@ -4039,15 +4039,15 @@ s32 PlayerCollideWalls(f32 range, Player* p, f32* pos, f32* dpos) {
                 dpos[1] = wall_normal[1] * d + dpos[1];
                 dpos[2] = wall_normal[2] * d + dpos[2];
             } else {
-                SlideAlongWall(pos, dpos, wall_collp, wall_normal, range);
+                SlideAlongWall(ppos, dpos, wall_collp, wall_normal, prad);
             }
 
-            to[0] = pos[0] + dpos[0];
-            to[1] = pos[1] + dpos[1];
-            to[2] = pos[2] + dpos[2];
+            to[0] = ppos[0] + dpos[0];
+            to[1] = ppos[1] + dpos[1];
+            to[2] = ppos[2] + dpos[2];
             gWorldInfo.coltrichecked[col_tri_idx]++;
             wall = (WorldObj*)PlayerWallCollide(
-                pos, to, wall_collp, (f32)(0.95 * range));
+                ppos, to, wall_collp, (f32)(0.95 * prad));
             if (wall != NULL) {
                 wall_colobj = wall;
                 if (wall_col.mtx[1][0] * wall_normal[0] + wall_col.mtx[1][1] * wall_normal[1] +
@@ -4069,18 +4069,18 @@ s32 PlayerCollideWalls(f32 range, Player* p, f32* pos, f32* dpos) {
 #define WRAP_ANGLE(a) ((a) > PI ? (a) - 2 * PI : (a) <= -PI ? 2 * PI + (a) : (a))
 
 
-s32 GetPlayerDMotion(Player *obj, f32 dir) {
-    PLAYERCONTROL *pad = &PlayerControl[obj->index];
-    f32 angle = dir + pad->joyang - obj->move_yaw;
+s32 GetPlayerDMotion(Player *pp, f32 camyaw) {
+    PLAYERCONTROL *pad = &PlayerControl[pp->index];
+    f32 angle = camyaw + pad->joyang - pp->move_yaw;
     s32 action;
     s32 target;
 
     angle = WRAP_ANGLE(angle);
-    if (obj->quest_state != 0 && gBossType >= 0) {
+    if (pp->quest_state != 0 && gBossType >= 0) {
         pad->edges &= ~0x900;
         pad->levels &= ~0x900;
     }
-    if ((obj->flags & 0x400) && (pad->levels & 0x400)) {
+    if ((pp->flags & 0x400) && (pad->levels & 0x400)) {
         pad->levels &= ~0x400;
         pad->levels |= 0x200;
     }
@@ -4089,36 +4089,36 @@ s32 GetPlayerDMotion(Player *obj, f32 dir) {
         pad->edges |= 0x800;
     }
     action = 0;
-    if (obj->hud_flags & 0x40) {
+    if (pp->hud_flags & 0x40) {
         action = 0x27;
-    } else if (obj->hud_flags & 0x10) {
+    } else if (pp->hud_flags & 0x10) {
         action = 0x26;
-    } else if (obj->hud_flags & 0x80) {
+    } else if (pp->hud_flags & 0x80) {
         action = 0x17;
     } else if (((AuxLevels & 0x10) || Options.fly != 0) && (pad->levels & 0x08000000)) {
         action = 0x1D;
     }
     if (action <= 0) {
         if (pad->levels & 0x10000) {
-            if (!(obj->start_magic & 0x80)) {
+            if (!(pp->start_magic & 0x80)) {
                 action = 0x19;
             }
         } else if (pad->levels & 0x8000) {
-            if (!(obj->start_magic & 0x80)) {
+            if (!(pp->start_magic & 0x80)) {
                 action = 0x1A;
             }
         } else if (pad->levels & 0x100) {
-            if (!(obj->start_magic & 0x80)) {
+            if (!(pp->start_magic & 0x80)) {
                 action = 0x18;
             }
-        } else if (obj->start_magic == 0x80) {
-            obj->start_magic = 0;
+        } else if (pp->start_magic == 0x80) {
+            pp->start_magic = 0;
         }
         if (action <= 0) {
-            if ((pad->levels & 0x20000) && obj->power_target >= 50.0 && (target = combo_player(obj, 5.0f, 0.707f)) >= 0) {
-                obj->grab_pending = &gPlayers[target];
+            if ((pad->levels & 0x20000) && pp->power_target >= 50.0 && (target = combo_player(pp, 5.0f, 0.707f)) >= 0) {
+                pp->grab_pending = &gPlayers[target];
                 action = 0x16;
-            } else if ((pad->levels & 0x800) && (pad->edges & 0x200) && obj->power_target >= 0.0) {
+            } else if ((pad->levels & 0x800) && (pad->edges & 0x200) && pp->power_target >= 0.0) {
                 action = 0x15;
             } else if (pad->edges & 0x1000) {
                 action = 2;
@@ -4162,7 +4162,7 @@ s32 GetPlayerDMotion(Player *obj, f32 dir) {
                             action = 9;
                         }
                     }
-                } else if ((pad->edges & 0x2000) && obj->power_target >= 5.0) {
+                } else if ((pad->edges & 0x2000) && pp->power_target >= 5.0) {
                     action = 7;
                 } else if (pad->levels & 0x200) {
                     action = 0xF;
@@ -4181,33 +4181,33 @@ s32 GetPlayerDMotion(Player *obj, f32 dir) {
             }
         }
     }
-    switch (obj->action) {
+    switch (pp->action) {
     case 0x73:
         if (action == 0x18) {
-            if (obj->start_magic & 4) {
-                obj->start_magic |= 2;
+            if (pp->start_magic & 4) {
+                pp->start_magic |= 2;
             }
         } else {
-            obj->start_magic |= 4;
+            pp->start_magic |= 4;
         }
         break;
     case 0x74:
         break;
     case 0x75:
         if (action == 0x18 || action == 0x19) {
-            if (!(obj->start_magic & 8)) {
-                obj->throw_str += vb_elapsed;
+            if (!(pp->start_magic & 8)) {
+                pp->throw_str += vb_elapsed;
             }
         } else {
-            obj->start_magic |= 8;
+            pp->start_magic |= 8;
         }
         break;
     }
     if (pad->levels & 0x600) {
-        obj->attack_btn_hit |= pad->levels ^ obj->attack_btn_held;
-        obj->attack_btn_held |= pad->levels;
-    } else if (obj->attack_btn_held != 0) {
-        obj->attack_btn_held = 0;
+        pp->attack_btn_hit |= pad->levels ^ pp->attack_btn_held;
+        pp->attack_btn_held |= pad->levels;
+    } else if (pp->attack_btn_held != 0) {
+        pp->attack_btn_held = 0;
     }
     return action;
 }
@@ -4220,7 +4220,7 @@ static inline f32 fabsf_combo(f32 x) {
 }
 
 
-s32 combo_player(Player *p, f32 maxDist, f32 minDot) {
+s32 combo_player(Player *pp, f32 maxdist, f32 mindp) {
     f32 bestDist;
     s32 i;
     s32 best;
@@ -4231,31 +4231,31 @@ s32 combo_player(Player *p, f32 maxDist, f32 minDot) {
     f32 d[3];
     f32 dir[3];
 
-    bestDist = maxDist;
+    bestDist = maxdist;
     best = -1;
-    if (p->grab_partner != NULL || p->grab_pending != NULL || p->grab_node == NULL) {
+    if (pp->grab_partner != NULL || pp->grab_pending != NULL || pp->grab_node == NULL) {
         return -1;
     }
-    if (p->flags & 0x400) {
+    if (pp->flags & 0x400) {
         return -1;
     }
-    if (p->state != 1) {
+    if (pp->state != 1) {
         return -1;
     }
-    if (p->power_target < 50.0) {
+    if (pp->power_target < 50.0) {
         return -1;
     }
-    obj = p->floor_wobj;
+    obj = pp->floor_wobj;
     if (obj == NULL || (obj->flags & 0x1000)) {
         return -1;
     }
-    dir[0] = p->mat[8];
-    dir[1] = p->mat[9];
-    dir[2] = p->mat[10];
+    dir[0] = pp->mat[8];
+    dir[1] = pp->mat[9];
+    dir[2] = pp->mat[10];
     NormalVector2D(dir);
     for (i = 0; i < 4; i++) {
         q = &gPlayers[i];
-        if (i == p->index) {
+        if (i == pp->index) {
             continue;
         }
         if (q->state != 1) {
@@ -4277,16 +4277,16 @@ s32 combo_player(Player *p, f32 maxDist, f32 minDot) {
         if (q->flags & 0x400) {
             continue;
         }
-        if (p->quest_state != 0 && gBossType >= 0) {
+        if (pp->quest_state != 0 && gBossType >= 0) {
             continue;
         }
         obj = q->floor_wobj;
         if (obj == NULL || (obj->flags & 0x1000)) {
             continue;
         }
-        d[0] = q->pos[0] - p->pos[0];
-        d[1] = q->pos[1] - p->pos[1];
-        d[2] = q->pos[2] - p->pos[2];
+        d[0] = q->pos[0] - pp->pos[0];
+        d[1] = q->pos[1] - pp->pos[1];
+        d[2] = q->pos[2] - pp->pos[2];
         if (fabsf_combo(d[1]) > 3.0) {
             continue;
         }
@@ -4294,7 +4294,7 @@ s32 combo_player(Player *p, f32 maxDist, f32 minDot) {
         if (dist > bestDist) {
             continue;
         }
-        if (d[0] * dir[0] + d[2] * dir[2] < minDot) {
+        if (d[0] * dir[0] + d[2] * dir[2] < mindp) {
             continue;
         }
         best = i;

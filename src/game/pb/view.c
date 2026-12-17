@@ -81,7 +81,7 @@ typedef struct DiagData {
 /* view of the .bss statics view_levels..sDiagSavedPos (0x620 bytes, the
  * whole .bss of this unit), addressed from view_levels */
 typedef struct DiagState {
-    /* 0x000 */ u32 pad[12];            /* per port: pad_levels, pad_edges, pad_repedges (view_rep_edges = repeat edges, not release) */
+    /* 0x000 */ u32 pad[12];            /* per port: JoyLevels, JoyEdges, JoyRepEdges (view_rep_edges = repeat edges, not release) */
     /* 0x030 */ s32 btnsB8[16];         /* per-model object cursor (whichobject) */
     /* 0x070 */ s32 btnsF8[16];         /* per-model texture cursor (whichtex) */
     /* 0x0B0 */ s32 menuList[24];       /* per-list tree cursor (gDiagMenuList) */
@@ -1502,7 +1502,7 @@ s32 ObjectMenu(void) {
 void mod_objpos(void) {
     f32 step;
 
-    if (pad_levels[1] != 0) {
+    if (JoyLevels[1] != 0) {
         ac_speedup += 0.05;
     } else {
         ac_speedup = 1.0f;
@@ -1577,11 +1577,11 @@ typedef struct DiagPadSet {
 } DiagPadSet;
 
 static inline u32 getPadDown(s32 i) {
-    return pad_edges[i];
+    return JoyEdges[i];
 }
 
 static inline u32 getPadUp(s32 i) {
-    return pad_repedges[i];
+    return JoyRepEdges[i];
 }
 
 static inline void DisplayMenu(void) {
@@ -1615,7 +1615,7 @@ s32 MainMenu(void)
   }
   for (i = zero; i < 4; i++)
   {
-    view_levels[i] = pad_levels[i];
+    view_levels[i] = JoyLevels[i];
     view_edges[i] = getPadDown(i);
     view_rep_edges[i] = getPadUp(i);
   }

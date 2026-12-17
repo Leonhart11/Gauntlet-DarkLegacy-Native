@@ -313,7 +313,7 @@ s32 ControllerMessageBox(s32 mask, s32 msg, s32 page, s32 sound) {
             ClockOncePerFrame();
             AudioQueUpdate();
             PlayerControls();
-            if (pad_lost_mask != 0) {
+            if (controller_lost != 0) {
                 ticks_for_firescroll();
             }
             ScreenSaver();
@@ -502,7 +502,7 @@ s32 ServeFireScroll(void) {
         return 0;
     }
     if (AuxLevels & 8) {
-        if ((pad_edges[0] & 0x02000000) || (pad_levels[0] & 0x01000000)) {
+        if ((JoyEdges[0] & 0x02000000) || (JoyLevels[0] & 0x01000000)) {
             fscroll_vb += 2;
         }
     } else {
@@ -1189,7 +1189,7 @@ void EmergencyMessageBox(char *msg) {
         y += wmax;
     }
     {
-        void *fade = MBNewTempBlit(gWhiteTex, 0, 0, 640, 480);
+        void *fade = MBNewTempBlit(TextureWhite, 0, 0, 640, 480);
 
         MBBlitSetSize(fade, 640, 480);
         MBBlitSetPos(fade, 0, 0, sB);

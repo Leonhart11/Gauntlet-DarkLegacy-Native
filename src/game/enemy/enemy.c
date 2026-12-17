@@ -1455,15 +1455,15 @@ void do_enemy_attack(s32 i)
             }
         }
     } else if (enemy->type == E_IT) {
-        if (it_player >= 0) {
-            gPlayers[it_player].is_it = 0;
+        if (It >= 0) {
+            gPlayers[It].is_it = 0;
         }
-        it_player = enemy->coll_pnum;
-        gPlayers[it_player].is_it = 1;
-        NewHelp(0x32, gPlayers[it_player].index,
-                &gPlayers[it_player].col_pos[0]);
+        It = enemy->coll_pnum;
+        gPlayers[It].is_it = 1;
+        NewHelp(0x32, gPlayers[It].index,
+                &gPlayers[It].col_pos[0]);
 
-        enemy_dies(enemy, it_player);
+        enemy_dies(enemy, It);
     } else if (enemy->algorithm != 31) {
         enemy->attack_index = (s16)enemy->coll_pnum;
         if ((enemy->attack_count & 7) == 7) {
@@ -5267,7 +5267,7 @@ void enemy_knockback_control(Enemy* e_ptr)
         if (e_ptr->health <= scale) {
             RequestEnemyAction(e_ptr, E_DYING);
         } else {
-            SetSkinFX(&e_ptr->skinfx, gWhiteTex, 1, 1, 1.0f);
+            SetSkinFX(&e_ptr->skinfx, TextureWhite, 1, 1, 1.0f);
         }
     }
     e_ptr->pushmag2 = e_ptr->pushed[0] * e_ptr->pushed[0] +
@@ -5758,19 +5758,19 @@ s32 damage_enemy(Enemy* e, f32 amount, s32 player_index, s32 damage_type,
         if (player_index >= -1) {
             if (e->objgrp.node != NULL) {
                 if (e->type == E_GOLEM && (damage_type & 0xF) == 0) {
-                    SetSkinFX(&e->skinfx, gDeathGolemFx, 15, 0,
+                    SetSkinFX(&e->skinfx, GolemTexDeath, 15, 0,
                               0.5f);
                 } else if (e->type == E_TREEFOLK &&
                            (damage_type & 0xF) == 0) {
-                    SetSkinFX(&e->skinfx, gDeathAltFx, 10, 0,
+                    SetSkinFX(&e->skinfx, AltTexDeath, 10, 0,
                               0.5f);
                 } else if (e->type == E_KNIGHT &&
                            (damage_type & 0xF) == 0) {
-                    SetSkinFX(&e->skinfx, gDeathAltFx, 10, 0,
+                    SetSkinFX(&e->skinfx, AltTexDeath, 10, 0,
                               0.5f);
                 } else if ((f64)e->hht > 2.0) {
                     SetSkinFX(&e->skinfx,
-                              gDeathFx[damage_type & 0xF], 10, 0,
+                              TextureDeath[damage_type & 0xF], 10, 0,
                               0.5f);
                 }
                 MBTreeSetAmbientAdd(e->objgrp.node, 999, 1);
@@ -7128,17 +7128,17 @@ void find_closest_player(s32 idx)
         e->recognized = 0;
     }
 
-    t = it_player;
+    t = It;
     if (t >= 0 && gPlayers[t].state == ACTIVE &&
         !(gPlayers[t].flags & 4) &&
         !(e->type == 30 && (gPlayers[t].shield_flags & 0x80000))) {
         Player* q;
         e->prev_closest = e->closest;
-        e->closest = (s16)it_player;
-        q = &gPlayers[it_player];
+        e->closest = (s16)It;
+        q = &gPlayers[It];
         e->actual_dist = calc_enemy_to_player_distance(e, q);
         e->close_dist = e->actual_dist +
-                           gPlayers[it_player].dist_offset;
+                           gPlayers[It].dist_offset;
     } else {
         s32 go = 1;
         s32 cur;
@@ -7215,7 +7215,7 @@ void find_closest_player(s32 idx)
     }
 }
 
-/* Build right_path: from the milestone nearest gDefaultPlayerPosition, follow
+/* Build right_path: from the milestone nearest PlayerStartPos, follow
  * find_next_milestone until a milestone repeats; MaxRightPathIndex = length. */
 void GetRightPath(void)
 {
@@ -7226,7 +7226,7 @@ void GetRightPath(void)
         right_path[i] = -1;
     }
     MaxRightPathIndex = 0;
-    cur = find_closest_milestone(gDefaultPlayerPosition);
+    cur = find_closest_milestone(PlayerStartPos);
     for (;;) {
         s32 prev = cur;
 

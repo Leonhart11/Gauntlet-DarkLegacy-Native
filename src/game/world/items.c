@@ -653,10 +653,10 @@ void SetPlayerStartPos(s32 idx) {
     if (WorldOpen(WorldOrder[idx]) == 0) {
         idx = 0;
     }
-    gDefaultPlayerPosition[0] = PlayerInitStartPos[idx][0];
-    gDefaultPlayerPosition[1] = PlayerInitStartPos[idx][1];
-    gDefaultPlayerPosition[2] = PlayerInitStartPos[idx][2];
-    gPlayerStartYaw = PlayerInitStartYaw[idx];
+    PlayerStartPos[0] = PlayerInitStartPos[idx][0];
+    PlayerStartPos[1] = PlayerInitStartPos[idx][1];
+    PlayerStartPos[2] = PlayerInitStartPos[idx][2];
+    PlayerStartYaw = PlayerInitStartYaw[idx];
     if (StartTransmitterList[idx] == NULL) {
         idx = 0;
     }
@@ -830,7 +830,7 @@ void AddLocatorInstList(void) {
             PlayerInitStartPos[loc->index][1] = loc->pos[1];
             PlayerInitStartPos[loc->index][2] = loc->pos[2];
             PlayerInitStartYaw[loc->index] = loc->pyr[1];
-            gPlayerStartYaw = loc->pyr[1];
+            PlayerStartYaw = loc->pyr[1];
             break;
         case 8:
         case 10:
@@ -4821,7 +4821,7 @@ process_item:
         add_got_it(a->index, it->subtype, (s32)amt);
         if (amt < 0.0) {
             a->speak_kind = 3;
-            AudioPlayerSeverePain(a->index);
+            AudioPlayerPoison(a->index);
         } else {
             s32 kind = 0;
             a->speak_kind = 1;
@@ -4831,7 +4831,7 @@ process_item:
                 kind = 1;
             else if (strcmp(it->desc, "BANANA") == 0)
                 kind = 2;
-            AudioPlayerEatFood(a->index, kind);
+            AudioPlayerEatSFX(a->index, kind);
         }
         ret = 1;
         break;
@@ -4962,7 +4962,7 @@ process_item:
             PlayerGiveShard(i, b->info->item.value);
         AudioPickupRune(a->index);
         add_got_it(a->index, it->subtype, b->data.powerup.value);
-        welcome_timer = 300;
+        RuneDispTimer = 300;
         StartGemFX(b->objgrp.worldmat[3], 1024);
         RuneItem = 0;
         count = 0;

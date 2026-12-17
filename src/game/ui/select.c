@@ -489,7 +489,7 @@ void init_player_select(s32 fromtower)
     skip_wave = 0;
     auto_exit_timer = 0;
     recorded_wave = -1;
-    welcome_timer = 0;
+    RuneDispTimer = 0;
     psel_abort_req = 0;
     psel_done = 0;
     psel_save_delay = 0;
@@ -720,7 +720,7 @@ void update_class_attr(s32 ii) {
                     level = ExpToLevel(stats->exp);
                     LoadPlyrData(ii, p->respawn_char, 0);
                     bonus = (level - 1) * 5;
-                    info = gPlyrData[ii];
+                    info = PlayerData[ii];
                     values[0] = stats->fight_add + (info->fight_min + bonus);
                     values[1] = stats->speed_add + (info->speed_min + bonus);
                     values[2] = stats->armor_add + (info->armor_min + bonus);
@@ -977,7 +977,7 @@ void setup_sel_menu(s32 pidx, s32 mode) {
 
 void setup_vmu_entries(void) {
     char *buf = sel_vmu_buf;
-    s32 *state = mtap_state;
+    s32 *state = mtap_status;
     s32 *res = &gCardPresent[0][0];
     s32 i;
     s32 n = 0;

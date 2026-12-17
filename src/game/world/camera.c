@@ -1433,9 +1433,9 @@ void StandardCamera(s32 camIdx)
             if (gCameraTargetCount > 0) {
                 get_attn_pos(camIdx, cam->attn);
             } else {
-                cam->attn[0] = gDefaultPlayerPosition[0];
-                cam->attn[1] = gDefaultPlayerPosition[1];
-                cam->attn[2] = gDefaultPlayerPosition[2];
+                cam->attn[0] = PlayerStartPos[0];
+                cam->attn[1] = PlayerStartPos[1];
+                cam->attn[2] = PlayerStartPos[2];
                 cam->attn_dest[0] = cam->attn[0];
                 cam->attn_dest[1] = cam->attn[1];
                 cam->attn_dest[2] = cam->attn[2];
@@ -2364,9 +2364,9 @@ void init_game_cam(s32 reset)
   boss_target_added = 0;
   if (gCameraTargetCount == 0)
   {
-    cam0->attn[0] = gDefaultPlayerPosition[0];
-    cam0->attn[1] = gDefaultPlayerPosition[1];
-    cam0->attn[2] = gDefaultPlayerPosition[2];
+    cam0->attn[0] = PlayerStartPos[0];
+    cam0->attn[1] = PlayerStartPos[1];
+    cam0->attn[2] = PlayerStartPos[2];
     cam0->attn_dest[0] = cam0->attn[0];
     cam0->attn_dest[1] = cam0->attn[1];
     cam0->attn_dest[2] = cam0->attn[2];
@@ -2486,9 +2486,9 @@ void init_game_cam(s32 reset)
     }
     cam2->pyr[1] = (f32) wrappedAngle;
     CreateYPRMatrix(scratch.transmitterMatrix, cam2->pyr);
-    dx = cam2->wpos[0] - gDefaultPlayerPosition[0];
-    dy = cam2->wpos[1] - gDefaultPlayerPosition[1];
-    dz = cam2->wpos[2] - gDefaultPlayerPosition[2];
+    dx = cam2->wpos[0] - PlayerStartPos[0];
+    dy = cam2->wpos[1] - PlayerStartPos[1];
+    dz = cam2->wpos[2] - PlayerStartPos[2];
     distance = (dx * dx) + (dy * dy) + (dz * dz);
     if (distance > 0.0f)
     {
@@ -5646,7 +5646,7 @@ void InitCamera(s32 resetAll)
                 f32* dpp;
                 CAM_SET_CMODE(c0, 2);
                 CAM_SET_AMODE(c0, 0);
-                dpp = gDefaultPlayerPosition;
+                dpp = PlayerStartPos;
                 c0->wpos[0] = dpp[0];
                 c0->wpos[1] = dpp[1];
                 c0->wpos[2] = dpp[2];
@@ -5728,8 +5728,8 @@ void InitCamera(s32 resetAll)
                     } else {
                         CAM0(attn[1]) = gWorldInfo.worldcenter[1];
                     }
-                    if (CAM0(attn[1]) < gDefaultPlayerPosition[1]) {
-                        CAM0(attn[1]) = gDefaultPlayerPosition[1];
+                    if (CAM0(attn[1]) < PlayerStartPos[1]) {
+                        CAM0(attn[1]) = PlayerStartPos[1];
                     }
                     CAM0(radius) = hdr->att_data;
                     CAM0(num1) = (f32)(0.666667 * CAM0(radius));
@@ -5766,7 +5766,7 @@ void InitCamera(s32 resetAll)
                     CAM_SET_CMODE(cm, 2);
                     CAM_SET_AMODE(cm, 1);
                     wi = &gWorldInfo;
-                    dpp = gDefaultPlayerPosition;
+                    dpp = PlayerStartPos;
                     CAM0(wpos[0]) = wi->worldcenter[0];
                     CAM0(wpos[1]) = wi->worldcenter[1];
                     CAM0(wpos[2]) = wi->worldcenter[2];

@@ -360,7 +360,7 @@ f32 OPTCTL_SCALE = 1.0f;
 s32 OPTCTL_DY = 2;
 
 /* ---- .sbss (reverse definition order) ---- */
-/* opt_force_player (0x80344AF8) is defined in player.c: do_players drives it. */
+/* WelcomeFlag (0x80344AF8) is defined in player.c: do_players drives it. */
 s32 quit_game;
 s32 quit_level;
 s32 hints_inited;
@@ -489,7 +489,7 @@ s32 DoOptions(void) {
     s32 i;
 
     if ((AuxLevels & 8) != ((u32)(act = 0) | (u32)(act = 0))) {
-        if ((pad_edges[0] & 0x02000000) || (pad_levels[0] & 0x01000000)) {
+        if ((JoyEdges[0] & 0x02000000) || (JoyLevels[0] & 0x01000000)) {
             vb_elapsed_menu = 2;
         } else {
             vb_elapsed_menu = 0;
@@ -498,7 +498,7 @@ s32 DoOptions(void) {
         vb_elapsed_menu = vb_elapsed_ctl;
     }
     state = ServeFireScroll();
-    if (optmenu_active == 0 && optmenu_disable == 0 && (s32)opt_force_player < 0 &&
+    if (optmenu_active == 0 && optmenu_disable == 0 && (s32)WelcomeFlag < 0 &&
         !(game_mode == 0x4010 && start_of_stage != 0)) {
         for (i = 0; i < 4; i++) {
             if (((PLAYERREC *)gPlayers)[i].state == 1 && (PlayerControl[i].edges & 0x40000) && OptionsStart(i) != 0) {
@@ -506,7 +506,7 @@ s32 DoOptions(void) {
             }
         }
     }
-    if (pad_lost_mask != 0 && ((game_mode != 0x4010 && game_mode != 0x400C) || optmenu_active != 0)) {
+    if (controller_lost != 0 && ((game_mode != 0x4010 && game_mode != 0x400C) || optmenu_active != 0)) {
         ticks_for_firescroll();
     }
     if (optmenu_active == 0) {
@@ -1294,7 +1294,7 @@ s32 do_optmenu(OPTMENU *menu, s32 changeok) {
     s32 start;
 
     if (AuxLevels & 8) {
-        if ((pad_edges[0] & 0x02000000) || (pad_levels[0] & 0x01000000)) {
+        if ((JoyEdges[0] & 0x02000000) || (JoyLevels[0] & 0x01000000)) {
             vb_elapsed_menu = 2;
         } else {
             vb_elapsed_menu = 0;
@@ -1307,8 +1307,8 @@ s32 do_optmenu(OPTMENU *menu, s32 changeok) {
         held = PlayerControl[menu->pidx].edges;
         pressed = PlayerControl[menu->pidx].levels;
     } else {
-        held = all_edges;
-        pressed = all_levels;
+        held = JoyAnyEdge;
+        pressed = JoyAnyLevel;
     }
     if (menu->nentries == 0) {
         for (n = 0; menu->entries[n].desc != 0; n++) {

@@ -364,7 +364,7 @@ void do_titlescreen(void) {
     }
     if (optmenu_active == 0 && titlemenu_startgame == 0) {
         DrawGlowText(1.0f, -0x100, 0x140, "Press Start");
-        if ((AuxLevels & 0x10) && (all_levels & 0x0F000000)) {
+        if ((AuxLevels & 0x10) && (JoyAnyLevel & 0x0F000000)) {
             titlescreen_timeout = 0;
         }
     }
@@ -444,7 +444,7 @@ void init_titlescreen(void) {
     gLevelBeatenWorld = -1;
     gLevelBeatenLevel = -1;
     TowerCounter = 0;
-    opt_force_player = 0;
+    WelcomeFlag = 0;
     InitCamera(1);
     bulletproof_printf("Audio Stop.\n");
     AudioStopAll();
@@ -721,7 +721,7 @@ void do_flyby(void) {
     if (paused != 0) {
         return;
     }
-    if (newcam_mode != 0 || (pad_levels[0] & 0x300000)) {
+    if (newcam_mode != 0 || (JoyLevels[0] & 0x300000)) {
         frozen = 1;
     }
     if (!frozen) {
@@ -751,12 +751,12 @@ void do_flyby(void) {
     }
     ProcessEffects();
     v = MBGetTexMipK();
-    if (pad_edges[1] & 0x400000) {
+    if (JoyEdges[1] & 0x400000) {
         v += 4;
         bulletproof_printf("tex_mip_k = %d\n", v);
         MBSetTexMipK(v);
     }
-    if (pad_edges[1] & 0x800000) {
+    if (JoyEdges[1] & 0x800000) {
         bulletproof_printf("tex_mip_k = %d\n", v - 4);
         MBSetTexMipK(v - 4);
     }
@@ -1072,7 +1072,7 @@ void new_attract_mode(s32 new_mode, s32 wave) {
     paused = 0;
     skip_wave = 0;
     ExitState = 0;
-    welcome_timer = 0;
+    RuneDispTimer = 0;
     flyby_seq_done = 0;
     timer1 = 0;
     timer2 = 0;

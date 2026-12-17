@@ -865,7 +865,7 @@ void game_main(void)
         BGMusicStop();
         AudioStopAll();
         bulletproof_printf("Reinit stuff\n");
-        player_windows_on = 0;
+        PlayerWindowsHidden = 0;
         load_options();
         StatCloseAll();
         init_targets();
@@ -1156,7 +1156,7 @@ void game_main(void)
     case MG_SHOP:
         c = do_shop();
         if (c) {
-            if (c == 2 && !shop_skip_players) {
+            if (c == 2 && !skip_shop) {
                 init_player_select(2);
             } else {
                 init_next_level();
@@ -1402,7 +1402,7 @@ void LoadTowerAndSelect(void)
         LoadItems();
         tower_model = LoadGauntWorldStart(TowerWave);
         if (DemoMode == 0) {
-            opt_force_player = 0;
+            WelcomeFlag = 0;
         }
     } else {
         GameDataInit(-1, 1, -1);
@@ -1623,7 +1623,7 @@ void init_next_level(void)
     {
         s32 mt = gCurWorldIdx;
         if (mt != 12) {
-            welcome_timer = 300;
+            RuneDispTimer = 300;
         }
         if (mt == 13) {
             for (i = 0, p = gPlayers; i < 4; i++, p++) {
@@ -1662,7 +1662,7 @@ void game_init_data(void)
     recording_now = 0;
     recorded_wave = -1;
     reset_sel_menu();
-    player_windows_on = 0;
+    PlayerWindowsHidden = 0;
     reset_attract_mode();
     ControlsUpdate();
     bulletproof_printf("Initializing Audio...\n");

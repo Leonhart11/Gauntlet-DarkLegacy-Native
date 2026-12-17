@@ -61,4 +61,4 @@ force_active:
   - BallistaMissileInfo
   - BossElecMissileInfo
   - BossAcidMissileInfo
-  - missile_start_offset
+  - pojo_offset

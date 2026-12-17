@@ -1867,7 +1867,7 @@ void CritterUpdateSkinfx(Critter *critter)
         if (counter > 0) {
             /* MBTreeSetAltTex index -4: draw with `texture`; -1: own
              * textures (pb_objects.c's texchangeidx switch). */
-            MBTreeSetAltTex(node->flashnode, -4, gWhiteTex, 1);
+            MBTreeSetAltTex(node->flashnode, -4, TextureWhite, 1);
             MBTreeSetAmbientAdd(node->flashnode, 0xFF, 1);
             node->flashwhite--;
         } else if (node->flashwhite == 0) {
@@ -1878,7 +1878,7 @@ void CritterUpdateSkinfx(Critter *critter)
     }
 
     if (critter->flashwhite > 0) {
-        MBTreeSetAltTex(critter->root, -4, gWhiteTex, 1);
+        MBTreeSetAltTex(critter->root, -4, TextureWhite, 1);
         MBTreeSetAmbientAdd(critter->root, 0xFF, 1);
         critter->flashwhite--;
     } else if (critter->flashwhite == 0) {
@@ -2441,7 +2441,7 @@ s32 CritterDoSfx(Critter *critter, s32 fxidx, f32 *fxpos, s32 parent, s32 psfxid
             SetSkinFX(&critter->skinfx, entry->sfxidx,
                       nodeCount, skinParam, skinValue);
         } else {
-            SetSkinFX(&critter->skinfx, gDeathFx[critter->dmgtype & 0xF], 10,
+            SetSkinFX(&critter->skinfx, TextureDeath[critter->dmgtype & 0xF], 10,
                       0, 0.5f);
         }
     } else if ((flags & 0x200) != 0) {
