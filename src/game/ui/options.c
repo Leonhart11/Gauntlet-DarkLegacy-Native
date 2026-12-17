@@ -1083,7 +1083,7 @@ s32 OptionsStart(s32 player) {
         start_optmenu(&optmenu_options, player);
         break;
     case 0x4010:
-        if (sLastWorldLevel == sWorldDataConst) {
+        if (sLastWorldLevel == TowerWave) {
             start_optmenu(&optmenu_tower, player);
         } else {
             start_optmenu(&optmenu_game, player);
@@ -2099,8 +2099,8 @@ retry:
         next = 1;
     }
     for (i = next; i < 10; i++) {
-        id = crystal_order[i];
-        if (WorldOpen(id) != 0 && (legend_hint_num != 0 || towerGetRuneNearStat(-1, id) == 0)) {
+        id = WorldOrder[i];
+        if (WorldOpen(id) != 0 && (legend_hint_num != 0 || PlayerHasLegendItem(-1, id) == 0)) {
             break;
         }
     }
@@ -2118,7 +2118,7 @@ retry:
     }
     for (j = 0; j < 4; j++) {
         PLAYERREC *p = &((PLAYERREC *)gPlayers)[j];
-        s32 mask = (long long)(1 << (id = crystal_order[legend_hint_index]));
+        s32 mask = (long long)(1 << (id = WorldOrder[legend_hint_index]));
         if (result == 0 && (p->save[p->character].legend[0] & mask)) {
             result = 1;
         }
@@ -2151,7 +2151,7 @@ retry:
         next = 1;
     }
     for (i = next; i < 11; i++) {
-        id = crystal_order[i];
+        id = WorldOrder[i];
         if (WorldOpen(id) != 0 && (boss_hint_num != 0 || PlayerHasRune(-1, id) == 0)) {
             break;
         }
@@ -2170,7 +2170,7 @@ retry:
     }
     for (j = 0; j < 4; j++) {
         PLAYERREC *p = &((PLAYERREC *)gPlayers)[j];
-        s32 mask = (long long)(1 << (id = crystal_order[boss_hint_index]));
+        s32 mask = (long long)(1 << (id = WorldOrder[boss_hint_index]));
         if (result == 0 && (p->save[p->character].boss[0] & mask)) {
             result = 1;
         }
@@ -2194,7 +2194,7 @@ void next_general_hint(s32 advance) {
         if (general_hint_index < 0) {
             general_hint_index = 3;
         }
-        while (general_hint_index > 0 && !towerAllPlayersMetLevelReq(general_hint_index - 1)) {
+        while (general_hint_index > 0 && !AnyPlayerHasAllGargItems(general_hint_index - 1)) {
             general_hint_num = -1;
             general_hint_index--;
         }

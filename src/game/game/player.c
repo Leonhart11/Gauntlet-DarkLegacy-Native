@@ -854,13 +854,13 @@ void show_crystals(Player *p) {
                 sprintf(tbuf, "16_SUM");
             }
         } else if (type >= 0x100) {
-            cnt = towerGetLevelRecord(i, type -= 0x100);
-            total = garg_item_totals[type];
-            sprintf(tbuf, "SM_%s", garg_item_names[type]);
+            cnt = PlayerNumGargItems(i, type -= 0x100);
+            total = MAX_GARG_ITEMS[type];
+            sprintf(tbuf, "SM_%s", GargItemDesc[type]);
         } else {
-            cnt = towerBossStatus(i, type);
-            total = tower_boss_req[type];
-            sprintf(tbuf, "SM_CRYSTAL_%s", crystal_names[type]);
+            cnt = PlayerNumCrystals(i, type);
+            total = MAX_CRYSTALS[type];
+            sprintf(tbuf, "SM_CRYSTAL_%s", CrystalDesc[type]);
         }
         tbuf[14] = 0;
         tex = (void *)MBOX_FindTexture(tbuf, 0);
@@ -1740,7 +1740,7 @@ s32 do_players(void) {
             if (welcome_delay >= 1) {
                 if (gDemoMode != 0) {
                     if (gCurWorldIdx == 0xD) {
-                        if (tower_enter_count == 1 && !(opt_force_player & 1)) {
+                        if (TowerCounter == 1 && !(opt_force_player & 1)) {
                             ControllerMessageBox(-1, FindScrollMessage(0, "DemoWelcome"), 0, -1);
                             opt_force_player |= 1;
                         }
@@ -1750,11 +1750,11 @@ s32 do_players(void) {
                     }
                 } else {
                     if (gCurWorldIdx == 0xD) {
-                        if (gSumnerReady != 0) {
+                        if (TowerNewPlayer != 0) {
                             ControllerMessageBox(-1, FindScrollMessage(0, "WelcomeMessage"), -1, -1);
                             sumner_anim_idx = 6;
-                            sumner_anim_oneshot = 1;
-                            sumner_appear_time = gGameTime;
+                            SumnerAnimNow = 1;
+                            CrystalActiveTime = gGameTime;
                             CrystalCamActivate();
                         }
                         if (gLevelBeatenWorld == 6 && gLevelBeatenLevel == 1) {
@@ -2040,7 +2040,7 @@ s32 do_players(void) {
                     if (r->quest_state != 0) {
                         if (r->quest_state == 1) {
                             r->quest_state = 2;
-                            towerClearRuneNear(i, gCurWorldIdx);
+                            PlayerUseLegendItem(i, gCurWorldIdx);
                         }
                         r->ambientadd = 2.0f;
                     } else {
@@ -2223,8 +2223,8 @@ s32 do_players(void) {
     }
     if (gGameMode != MG_WORLD_SELECT && gGameMode != MG_SHOP && gGameMode != MG_STATS &&
         level_intro_state == 0) {
-        if (need_camreset == 0 && camreset_timer <= 0) {
-            camreset_mode = 0;
+        if (need_camreset == 0 && LockCamTimer <= 0) {
+            LockCamReq = 0;
         }
         WritePlayerInfo(-1);
         do_got_it();
@@ -2291,7 +2291,7 @@ void do_exit(Player *p, s32 exitLevel) {
         } else if (level_exit_code >= 13) {
             p->exit_dest = gRecordWorldLevel;
         } else if (level_exit_code >= 12) {
-            p->exit_dest = sWorldDataConst;
+            p->exit_dest = TowerWave;
         } else if (level_exit_code >= 3) {
             p->exit_dest = (u8)(level_exit_code - 3) | 0xC00;
         } else if (level_exit_code == 2) {
@@ -2942,7 +2942,7 @@ void inactivate_player(s32 i) {
         restore_inactive_player(i);
         return;
     }
-    playerGiveGargItem(i, gCurWorldIdx, gCurLevelIdx);
+    PlayersSetWaveDied(i, gCurWorldIdx, gCurLevelIdx);
     p->state = 0xB;
     p->motion_state = 1;
     setup_player_display(i);

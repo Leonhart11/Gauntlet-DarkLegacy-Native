@@ -85,7 +85,7 @@ extern f64   __frsqrte(f64 x);
 
 /* World ids: Xbox enum WAVETYPE (misc.h). The WRLD chunk's first word (LE) in
  * each of the 14 Gauntlet/WDATA/*.WAD files on the disc holds the same value
- * (MOUNT.WAD 2 = MOUNTAIN, TEMPLE.WAD 5 = BOSSWAVE). ResolveWorldData stores
+ * (MOUNT.WAD 2 = MOUNTAIN, TEMPLE.WAD 5 = BOSSWAVE). LoadWorldData stores
  * the world id (wave >> 8) in gCurWorldIdx, which these values are compared
  * with. */
 enum WAVETYPE {
@@ -733,7 +733,7 @@ s32 next_world(void)
         selected = gGameOptions.startwave;
         world = selected;
         if ((selected >> 8) >= NUMWORLDS) {
-            world = sFirstWorldId;
+            world = first_wave;
         }
         level_exit_code = world + WORLD_OVERRIDE_BASE;
         forced = 1;
@@ -752,16 +752,16 @@ s32 next_world(void)
             }
         }
         if (world < 0) {
-            world = sWorldDataConst;
+            world = TowerWave;
         }
         if ((world >> 8) >= NUMWORLDS) {
-            world = sFirstWorldId;
+            world = first_wave;
         }
     }
-    ResolveWorldData(world);
+    LoadWorldData(world);
     if (!forced && ((gCurLevel->enabled & 1) == 0)) {
         world = NextWorldLevel(1);
-        ResolveWorldData(world);
+        LoadWorldData(world);
     }
     return world;
 }
@@ -992,7 +992,7 @@ void game_main(void)
     case MG_MAPSCREEN:
         WritePlayerInfo(-1);
         if (do_mapscreen(flag) && !AudioSysUpdate(100000)) {
-            ResolveWorldData(game_preload_wave);
+            LoadWorldData(game_preload_wave);
             if (!init_gamemovie(flag)) {
                 init_next_level();
             }
@@ -1079,7 +1079,7 @@ void game_main(void)
                 break;
             }
             AudioExitAnim(2, 0);
-            if (lvl == sWorldDataConst) {
+            if (lvl == TowerWave) {
                 tower_preload_id = -1;
                 select_model = -1;
                 title_model = -1;
@@ -1087,7 +1087,7 @@ void game_main(void)
                 gLevelBeatenWorld = -1;
                 gLevelBeatenLevel = -1;
                 game_preload_wave = next_world();
-                ResolveWorldData(game_preload_wave);
+                LoadWorldData(game_preload_wave);
                 game_preload_model = init_mapscreen(120, 0);
                 break;
             }
@@ -1105,19 +1105,19 @@ void game_main(void)
                 }
             }
             if (all) {
-                next = sWorldDataConst;
+                next = TowerWave;
             } else if (cond) {
                 next = gRecordWorldLevel;
             } else if (opt_restart_request) {
-                next = sWorldDataConst;
+                next = TowerWave;
             } else if (c == 0 || c == 12) {
                 if (gBossType == E_GARM) {
                     init_gamemovie(E_GARM);
-                    sLastWorldLevel = sWorldDataConst;
+                    sLastWorldLevel = TowerWave;
                     next = -2;
                 } else if (gBossType == E_SKORNE2) {
                     init_gamemovie(E_SKORNE2);
-                    sLastWorldLevel = sWorldDataConst;
+                    sLastWorldLevel = TowerWave;
                     next = -2;
                 } else if ((s32)gLoadedWorld == 12) {
                     next = lvl + 1;
@@ -1126,19 +1126,19 @@ void game_main(void)
                 } else if ((s32)gLoadedWorld == 6 && gLoadedLevel == 0) {
                     next = lvl + 1;
                 } else {
-                    next = sWorldDataConst;
+                    next = TowerWave;
                 }
             }
             if (!all) {
-                towerRecordLevelBeaten(gLoadedWorld, gLoadedLevel);
+                PlayersSetWaveFinished(gLoadedWorld, gLoadedLevel);
             }
             if (next != -2) {
-                if (next == sWorldDataConst) {
+                if (next == TowerWave) {
                     init_shop(0);
                 } else {
                     if (next >= 0) {
                         game_preload_wave = next;
-                        ResolveWorldData(game_preload_wave);
+                        LoadWorldData(game_preload_wave);
                     } else {
                         game_preload_wave = sLastWorldLevel;
                     }
@@ -1239,8 +1239,8 @@ s32 reset_game_data(s32 wave, s32 unused, s32 loadResult)
 
     world_mem_used = BytesFree();
     gCurWorldIdx = -1;
-    if (wave == sWorldDataConst) {
-        LoadValidWave(sWorldDataConst, 0);
+    if (wave == TowerWave) {
+        LoadValidWave(TowerWave, 0);
     } else if (wave >= 0) {
         loadResult = GauntLoadWorld(wave, loadResult);
     }
@@ -1289,7 +1289,7 @@ s32 GameDataInit(s32 wave, s32 mode, s32 loadResult)
     vibrators_off();
 
     if ((AuxLevels & 0x10) != 0) {
-        LoadWorldData();
+        GauntInitWorldData();
     }
 
     if (tower_preload_id >= 0) {
@@ -1300,7 +1300,7 @@ s32 GameDataInit(s32 wave, s32 mode, s32 loadResult)
         result = reset_game_data(wave, mode, loadResult);
     } else if (loadResult < 0) {
         bulletproof_printf("Starting wave %d... MEM=%d\n", wave, BytesFree());
-        if (wave >= 0 && wave != sWorldDataConst) {
+        if (wave >= 0 && wave != TowerWave) {
             result = -1;
             tower_preload_id = result;
             select_model = result;
@@ -1311,7 +1311,7 @@ s32 GameDataInit(s32 wave, s32 mode, s32 loadResult)
         }
 
         InitErrors(2, -1);
-        if (wave == sWorldDataConst && (gGameMode & MODE_GROUP_ATTRACT) == 0) {
+        if (wave == TowerWave && (gGameMode & MODE_GROUP_ATTRACT) == 0) {
             MBOX_ResetUnlockedModels(2);
             AtreeInitLists(2);
         } else {
@@ -1394,11 +1394,11 @@ void LoadTowerAndSelect(void)
         }
     }
     if (tower_preload_id < 0) {
-        GameDataInit(sWorldDataConst, 1, -1);
+        GameDataInit(TowerWave, 1, -1);
         FontInitSpecial("shopatt9", 8);
         ShopLoadData();
         LoadItems();
-        tower_preload_id = LoadGauntWorldStart(sWorldDataConst);
+        tower_preload_id = LoadGauntWorldStart(TowerWave);
         if (gDemoMode == 0) {
             opt_force_player = 0;
         }
@@ -1516,7 +1516,7 @@ void init_next_level(void)
         GameDataInit(sLastWorldLevel, 1, game_preload_model);
         AllocMBMem();
     } else {
-        GameDataInit(sWorldDataConst, 1, tower_preload_id);
+        GameDataInit(TowerWave, 1, tower_preload_id);
         AllocMBMem();
     }
 
@@ -1602,7 +1602,7 @@ void init_next_level(void)
                 }
             }
         }
-        camera_mode_level(0);
+        init_game_cam(0);
         exit_progress = 0;
         GetRightPath();
     } else {
@@ -1683,7 +1683,7 @@ void ResetModels(void)
     UnloadWeaponsPowerups();
     LoadPowerups(0);
     LoadWeapons();
-    LoadWorldData();
+    GauntInitWorldData();
 }
 
 

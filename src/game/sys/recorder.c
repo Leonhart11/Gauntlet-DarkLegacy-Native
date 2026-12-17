@@ -60,7 +60,7 @@ void LoadAllRecords(void) {
     Item* item;
     s32 i;
 
-    ResolveWorldData(gRecordWorldLevel);
+    LoadWorldData(gRecordWorldLevel);
     LoadStage();
 
     item = sItems;
@@ -181,7 +181,7 @@ void LoadStage(void) {
         UpdatePlayerWorldMat(&gPlayers[i], 1);
     }
 
-    camera_mode_level(1);
+    init_game_cam(1);
     exit_progress = 0;
     GetRightPath();
     CopyCam(&cam_bak, gCameras);

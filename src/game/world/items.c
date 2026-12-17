@@ -210,11 +210,10 @@ s32 ShowCameras(s32);
 void SetPlayerStartPos(s32 idx);
 
 /* .rodata (sObjectsFile), then .data.  The three s32 tables have the size and
- * order of Xbox ITEMS.OBJ crystal_order[8], gen_maxenemies[3], gen_mininterval[3];
- * the first is items_crystal_order here because tower.c owns a global crystal_order. */
+ * order of Xbox ITEMS.OBJ crystal_order[8], gen_maxenemies[3], gen_mininterval[3]. */
 const char sObjectsFile[] = "objects.ngc";
 char *sArrowObjectNames[4] = { "RED_ARROWL1", "BLU_ARROWL1", "YEL_ARROWL1", "GRE_ARROWL1" };
-s32 items_crystal_order[8] = { 4, 2, 6, 5, 1, 7, 8, 3 }; /* SetItem case 15 remaps value */
+s32 crystal_order[8] = { 4, 2, 6, 5, 1, 7, 8, 3 }; /* SetItem case 15 remaps value */
 s32 gen_maxenemies[3] = { 10, 5, 2 };  /* default gendata.maxenemies by strength */
 s32 gen_mininterval[3] = { 5, 10, 15 }; /* default gendata.interval by strength */
 
@@ -651,7 +650,7 @@ void SetPlayerStartPos(s32 idx) {
     if (sPlayerStartPositions[idx][1] <= -100000.0) {
         idx = 0;
     }
-    if (WorldOpen(crystal_order[idx]) == 0) {
+    if (WorldOpen(WorldOrder[idx]) == 0) {
         idx = 0;
     }
     gDefaultPlayerPosition[0] = sPlayerStartPositions[idx][0];
@@ -683,7 +682,7 @@ s32 (ClosestStartPos)(f32 *pos) {
         if (sPlayerStartPositions[i][1] <= -100000.0) {
             continue;
         }
-        if (WorldOpen(crystal_order[i]) == 0) {
+        if (WorldOpen(WorldOrder[i]) == 0) {
             continue;
         }
         d = distSq3(sPlayerStartPositions[i], pos);
@@ -1164,7 +1163,7 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
         case 15:
             if (gCurWorldIdx == 13 &&
                 (gDemoMode != 0 ||
-                 towerAllPlayersMetBossReq(1) != 0)) {
+                 AnyPlayerHasAllCrystals(1) != 0)) {
                 item->active = -1;
                 return;
             }
@@ -1402,7 +1401,7 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
                     if (((Player*)q)->state != 0) {
                         u8* p = q;
                         s32 player_index;
-                        flags |= towerGetLevelFlag((Player *)p, 8);
+                        flags |= PlayerWaves((Player *)p, 8);
                         player_index = ((Player*)p)->character;
                         player_flags |=
                             ((Player*)p)->save_backup.stuff[player_index].rune_stones2;
@@ -1645,7 +1644,7 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
             }
             break;
         case 15:
-            DATA_S32(4) = items_crystal_order[DATA_S32(4)];
+            DATA_S32(4) = crystal_order[DATA_S32(4)];
             break;
         case 13:
             sSpecialItem13 = item;
@@ -1709,7 +1708,7 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
     case 1:
         switch (subtype) {
         case 15:
-            if (gCurWorldIdx == 13 && gSumnerReady != 0) {
+            if (gCurWorldIdx == 13 && TowerNewPlayer != 0) {
                 item->active |= 0x800;
                 MBTreeSetAlpha(item->objgrp.node, 255, 1);
             }
@@ -3010,12 +3009,12 @@ void ProcessItems(void) {
                 if (o->active & 0x800) {
                     s32 n;
 
-                    if (sumner_appear_time == 0.0) {
+                    if (CrystalActiveTime == 0.0) {
                         break;
                     }
-                    if (sumner_appear_time > 0.0) {
+                    if (CrystalActiveTime > 0.0) {
                         if (FindLookoutParam(0) != NULL) {
-                            f32 h = 1.75 + (gGameTime - sumner_appear_time);
+                            f32 h = 1.75 + (gGameTime - CrystalActiveTime);
 
                             if (fqdist(o->objgrp.worldmat[3][0] - gZeroVector[0], o->objgrp.worldmat[3][2] - gZeroVector[2]) > 15.0 * h) {
                                 break;
@@ -3216,14 +3215,14 @@ void ProcessItems(void) {
                 Item *p;
 
                 if (o->data.trigger.id < 100) {
-                    if (o->playermask != 0 && towerAllPlayersMetBossReq(o->data.trigger.id) == 0) {
+                    if (o->playermask != 0 && AnyPlayerHasAllCrystals(o->data.trigger.id) == 0) {
                         TowerNeedCrystalsMsg(o->playermask, o->data.trigger.id);
                         o->playermask = 0;
                     }
                 } else {
                     s32 w = v - 101;
 
-                    if (o->playermask != 0 && towerAllPlayersMetLevelReq(w) == 0) {
+                    if (o->playermask != 0 && AnyPlayerHasAllGargItems(w) == 0) {
                         if (w < 3) {
                             TowerNeedGargItemsMsg(o->playermask, w);
                         }
@@ -3367,7 +3366,7 @@ void ProcessItems(void) {
 
             if (o->info->item.subtype == 0) {
                 if (t != NULL) {
-                    if (camreset_mode != 0 && (t->flags & 4)) {
+                    if (LockCamReq != 0 && (t->flags & 4)) {
                         break;
                     }
                     fw = o->data.rot.speed * (u32)gFrameTicks;
@@ -4159,7 +4158,7 @@ f32 (ItemCollSub)(Item* item, f32* from, f32* pos, f32* out, f32 a, f32 b)
             keep = 0;
         } else if ((item->data.trigger.flags & 0x40) != 0 &&
                    item->data.trigger.id < 100 &&
-                   towerAllPlayersMetBossReq(item->data.trigger.id) != 0) {
+                   AnyPlayerHasAllCrystals(item->data.trigger.id) != 0) {
             R *= 2.0;
         }
         break;
@@ -4720,7 +4719,7 @@ process_item:
         add_got_it(a->index, it->subtype, b->data.powerup.value);
         a->speak_kind = 1;
         if (gCurWorldIdx == 12) {
-            if (towerAwardWorldRunes() != 0) {
+            if (PlayersGiveSecretCoin() != 0) {
                 s32 h = AudioSecretChar();
                 ControllerMessageBox(-1,
                     FindScrollMessage(0, "AllCoins"), 0, h);
@@ -4982,7 +4981,7 @@ process_item:
     }
     case 13:
         NewHelp(b->data.powerup.value + 113, a->index, (char*)a->col_pos);
-        towerSetRuneNear(a->index, b->data.powerup.value);
+        PlayerGiveLegendItem(a->index, b->data.powerup.value);
         AudioPickup(a->index);
         add_got_it(a->index, it->subtype, b->data.powerup.value);
         ret = 1;
@@ -4995,13 +4994,13 @@ process_item:
         s32 amount = b->data.powerup.value;
         ret = 1;
         StartGemFX(b->objgrp.worldmat[3], amount);
-        towerAdvanceBossRecord(-1, amount);
+        PlayerGiveCrystal(-1, amount);
         AudioPickup(a->index);
         add_got_it(a->index, it->subtype, amount);
         break;
     }
     case 16:
-        towerAdvanceLevelRecord(-1, b->data.powerup.value);
+        PlayerGiveGargItem(-1, b->data.powerup.value);
         AudioPickup(a->index);
         add_got_it(a->index, it->subtype, b->data.powerup.value);
         ret = 1;
@@ -6267,7 +6266,7 @@ void HideExits(void) {
         p = &gPlayers[j];
         if (p->state != 0) {
             for (i = 0; i < 14; i++) {
-                mask[i] |= towerGetLevelFlag(p, i);
+                mask[i] |= PlayerWaves(p, i);
             }
         }
     }

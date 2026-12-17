@@ -83,7 +83,7 @@ typedef struct PlayerPowerup {
  *
  * completion1 (Xbox garg_items) has 3 entries, matching max_garg_items[3]
  * (tower.c); completion2 (Xbox crystals plus its alignment halfword) has 9,
- * matching tower_boss_req[9]. Both are signed (tower.c tests v < 0).
+ * matching MAX_CRYSTALS[9]. Both are signed (tower.c tests v < 0).
  */
 typedef struct PlayerCharSave {
     /* 0x00 */ s16 potions;          /* saved item_body_hi [player_store_in_save] */

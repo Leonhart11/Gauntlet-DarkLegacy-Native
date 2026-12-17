@@ -403,7 +403,7 @@ s32 try_location(Player *a, Player *b, f32 *pos, f32 *out, s32 *outRes, s32 flag
     b->pos[1] = pos[1];
     b->pos[2] = pos[2];
     UpdateObjOffsets((OBJGRP*)b->mat, b->anchor_fwd, b->anchor_pos);
-    if (gGameMode != 0x400C && camreset_mode == 0 && gBossCamActive == 0) {
+    if (gGameMode != 0x400C && LockCamReq == 0 && gBossCamActive == 0) {
         get_actual_screen_pos(0, &x, &y, b->col_pos);
         if (x < (f32)(cam_screen_min_x + 0x1E) || x > (f32)(cam_screen_max_x - 0x1E) ||
             y > (f32)(cam_screen_max_y - 0x14) || y < (f32)(cam_screen_min_y + 0x28)) {

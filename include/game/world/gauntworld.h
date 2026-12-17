@@ -43,7 +43,7 @@ typedef struct world_data {
     /* 0x34 */ struct bosscam_data *bosscams;
 } world_data;
 
-/* ---- world / level table (sWorldDataTypes) ---- */
+/* ---- world / level table (worlddatas) ---- */
 typedef struct WorldTypeList {
     /* 0x00 */ s32 nlevels;
     /* 0x04 */ s32 difficulty;
@@ -58,8 +58,8 @@ typedef struct WorldType {
     /* 0x14 */ WorldTypeList list;
 } WorldType;
 
-extern s32 sWorldLevelTable[0x3A];
-extern WorldType sWorldDataTypes[14];
+extern s32 new_waves[0x3A];
+extern WorldType worlddatas[14];
 extern void * sWorldDataBufs[14];
 extern f32 diff_mul_tab[3];
 extern enemy_data * gLevelEnemyDesc[8];
@@ -70,8 +70,8 @@ extern f32 WorldStartTime;
 extern f32 WorldEndTime;
 extern f32 gWorldFloorMinY;
 extern f32 gBossRuneTime;
-extern s32 sCurWorldType;
-extern s32 sFirstWorldId;
+extern s32 world_data_type;
+extern s32 first_wave;
 extern s32 load_model_state;
 extern s32 gNumType7Items;
 extern s32 lightning_num;
@@ -100,7 +100,7 @@ extern s32 sCurLevelHasCameras;
 extern s32 sCurWorldIndex;
 extern s32 gCurWorldIdx;
 extern s32 gCurLevelIdx;
-extern s32 sWorldDataConst;
+extern s32 TowerWave;
 extern s32 gNextLevelWorld;
 extern s32 gNextLevelLevel;
 extern s32 gLevelBeatenWorld;
@@ -113,7 +113,7 @@ void world_update(void);
 struct fileinfo; /* MLFILE, game/sys/ml_mem.h */
 void BGLoadFile(struct fileinfo *f);
 void GetEnemyTypes(void);
-void ResolveWorldDataPointers(void);
+void ResolveWorldData(void);
 void DoWorldAnimation(void);
 void PrintWorldMemSizes(void);
 struct worldanim *FindWobjWanim(s32 wobj);
@@ -135,8 +135,8 @@ s32 NextAttractWave(s32 wave);
 s32 PrevWorldLevel(s32 mask);
 s32 NextWorldLevel(s32 mask);
 s32 LoadValidWave(s32 wave, s32 enableMask);
-void ResolveWorldData(s32 idx);
-void LoadWorldData(void);
+void LoadWorldData(s32 idx);
+void GauntInitWorldData(void);
 
 #ifdef __cplusplus
 }

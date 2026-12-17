@@ -1,18 +1,19 @@
 /* game/world/camera.c: .text 0x80022734-0x8002EFE8, Xbox CAMERA.OBJ (the game camera).
  * Built with cflags_demo (-O4, -Cpp_exceptions on, -str reuse,readonly).
  *
- * Function names that are in the Xbox CAMERA.OBJ list: get_screen_pos, get_actual_screen_pos,
- * LookInDirection, do_camera, debug_camera_pos, DoShake, ShakeCamera, CopyCam, get_pitch, get_yaw,
- * init_targets, add_target, del_target, recalc_lookat, init_game_cam, CameraSupervisor,
- * someone_will_be_off_screen, ChangeWindow, init_stage_info, write_stage_info, InitCamera,
- * screen_limitation, DiffRate, MoveCam_walk, ProcCamera, StandardCamera, adjust_radius,
- * calc_cam_pyr, cam_orient_to, get_attn_pos and get_cam_wpos. The last nine are static on Xbox
- * and are named here by position: DiffRate, CameraSupervisor, cam_orient_to, MoveCam_walk,
- * init_game_cam are in Xbox order; get_yaw, get_pitch, get_attn_pos, ChangeWindow, CopyCam,
- * ProcCamera in reverse Xbox order; chg_target_state, calc_cam_pyr, get_cam_wpos, adjust_radius
- * and get_cam_dist form one group in both; StandardCamera (0x958 bytes; Xbox 0x93C) is next to
- * someone_will_be_off_screen in both. AverageCameraTargetPosition and the camera_* names
- * are descriptive, not Xbox names.
+ * All function names are Xbox CAMERA.OBJ names (PS2 camera.c has the same set). The static
+ * ones are placed by signature, size (GC 1.2-1.6x PS2), callers and body, not by position:
+ * the GC unit follows neither the Xbox nor its reverse order. change_camera_mode uses the
+ * static boss_cam table; move_camera dispatches StandardCamera, FirstPersonCamera,
+ * MoveCam_walk (milestone walk, calls cam_turn) and MoveCam_flyby_mode; init_game_cam(skip_initview)
+ * is the global called from gamemain/recorder; screen_limitation(i, trans) is the global
+ * bosscam calls and calls someone_will_be_off_screen; rotate_camera/receive_yaw(num, div_point)
+ * and att_rotate_camera/att_receive_yaw are the two yaw pairs; MoveCam_worldsel calls
+ * turn_wsel_cam(c_ptr, desty) (calc_wsel_pos is inlined); MoveCam_event and MoveCam_startstage
+ * are the two int-returning level-intro steps; CameraSupervisor calls DiffRate(num, pos);
+ * adjust_position has the Xbox locals sum/scale; debug_camera_pos prints the camera state.
+ * set_camera_mode and LockCameraCopy are inlined copies. Xbox statics with no GC body: fix_radius, calc_wsel_pos,
+ * MoveCam_hstable/radius/pyr/forward/orbit/wpos, cam_orient_to, calc_cam_speed, and others.
  */
 #include "common.h"
 #include "game/world/items.h"
@@ -60,7 +61,7 @@
  *   0x80240218  gCameraTargets           size 0x348   block +0xA10
  *
  * CameraStateView (below) describes the whole block; functions reach it through
- * a cast of gCameraState. Which base a function uses matters: camera_collide_step
+ * a cast of gCameraState. Which base a function uses matters: receive_yaw
  * works from gCameras, and reaching its camera through gCameraState changes its code.
  */
 
@@ -71,9 +72,9 @@
 
 /*
  * Evidence for the CameraStateView field names (no Xbox record was found):
- *   yaw_hist       zeroed by InitCamera; camera_orbit_update and DiffRate
+ *   yaw_hist       zeroed by InitCamera; rotate_camera and att_rotate_camera
  *                  shift cameras[0].pyr[1] through it, newest first.
- *   start_wpos     set by InitCamera; InitCamera and camera_mode_spin seed
+ *   start_wpos     set by InitCamera; InitCamera and MoveCam_worldsel seed
  *                  cameras[0].wpos from it (x by sin, z by cos of the yaw).
  *   start_attn     same for cameras[0].attn.
  *   attn_max/min   get_attn_pos clamps the attention point down to
@@ -134,7 +135,7 @@ typedef struct CameraStateHead {
 CameraStateHead gCameraState;
 
 /* .sdata */
-s32 camera_change_enabled = 1; /* do_camera clears it while a player is on a moving object */
+s32 LockCamEnable = 1; /* do_camera clears it while a player is on a moving object */
 
 /* .sbss */
 s32 lbl_80344550;
@@ -157,9 +158,9 @@ s32 closest_trans1;
 s32 closest_trans2;
 s32 lock_transmitter;
 f32 trans_ratio;
-s32 camreset_mode;
+s32 LockCamReq;
 s32 need_camreset;
-s32 camreset_timer;
+s32 LockCamTimer;
 s32 lock_zoom_in;
 s32 cam_start_event;
 s32 cam_start_event_step;
@@ -248,47 +249,47 @@ extern f64 __fabs(f64 x);
 extern f32 atan2(f32 y, f32 x);
 
 f32 get_yaw(f32* to, f32* from);
-void StandardCamera(s32 camIdx);
+void CameraSupervisor(s32 camIdx);
 f32 get_pitch(f32* from, f32* to);
 void get_attn_pos(s32 camIdx, f32* out);
-s32 init_game_cam(s32 camIdx);
-s32 MoveCam_walk(s32 camIdx);
-void cam_orient_to(s32 camIdx);
+s32 MoveCam_startstage(s32 camIdx);
+s32 MoveCam_event(s32 camIdx);
+void MoveCam_satellite(s32 camIdx);
 void ProcCamera(s32 camIdx, s32 mode);
-void screen_limitation(void);
-void AverageCameraTargetPosition(f32* out);
+void debug_camera_pos(void);
+void adjust_position(f32* out);
 void calc_cam_pyr(s32 camIdx, s32 resetDelta);
 void get_cam_wpos(s32 camIdx);
 s32 adjust_radius(s32 camIdx);
 void CopyCam(void* source, void* destination);
 void init_stage_info(void);
-void DiffRate(s32 camIdx);
+void att_rotate_camera(s32 camIdx);
 
-f32 camera_approach_yaw(Camera *cam, f32 target);
-f32 camera_lerp_yaw(f32 current, f32 target);
-void camera_orbit_update(s32 camIdx);
-s32 camera_collide_step(s32 camIdx, f32 blendThreshold);
+f32 turn_wsel_cam(Camera *cam, f32 target);
+f32 cam_turn(f32 current, f32 target);
+void rotate_camera(s32 camIdx);
+s32 receive_yaw(s32 camIdx, f32 blendThreshold);
 void LookInDirection(f32* dir, f32* matrix);
 void DoShake(f32* position, f32* attention);
-void camera_init_for_gamemode(s32 camIdx);
-void camera_run_mode(s32 camIdx);
-void camera_mode_follow(s32 camIdx);
-void camera_mode_target(s32 camIdx);
-void camera_mode_dest(s32 camIdx);
-void camera_mode_spin(s32 camIdx);
-void camera_mode_orbit(s32 camIdx);
+void change_camera_mode(s32 camIdx);
+void move_camera(s32 camIdx);
+void StandardCamera(s32 camIdx);
+void FirstPersonCamera(s32 camIdx);
+void MoveCam_flyby_mode(s32 camIdx);
+void MoveCam_worldsel(s32 camIdx);
+void MoveCam_walk(s32 camIdx);
 static inline void LevelBoundAdd(f32 *d, f32 *s, f32 x, f32 y, f32 z) {
     d[0] = s[0] + x;
     d[1] = s[1] + y;
     d[2] = s[2] + z;
 }
 
-s32 debug_camera_pos(s32 lastPlayer);
+s32 someone_will_be_off_screen(s32 lastPlayer);
 
 
 
 
-/* .data 0x80118B60: yaw offset per cam_dir, the name tables screen_limitation prints and
+/* .data 0x80118B60: yaw offset per cam_dir, the name tables debug_camera_pos prints and
  * obj_type_class (0x178 bytes together), then the boss-type camera-mode map (0x80118CD8). */
 static f32 yaw_off[4] = { 0.0f, 1.5707964f, 3.1415927f, -1.5707964f };
 static char *obj_type_names[14] = {
@@ -305,7 +306,7 @@ static char *obj_sub_names[59] = {
 };
 static char *door_status[3] = { "CLOSED", "OPENING", "OPEN" };
 static s32 obj_type_class[14] = { 5, 1, 2, 4, 0, 2, 1, 3, 5, 6, 7, 8, 9, 10 };
-static s32 boss_cam_mode[8] = { 12, 12, 12, 10, 12, 12, 12, 12 };
+static s32 boss_cam[8] = { 12, 12, 12, 10, 12, 12, 12, 12 };
 
 typedef struct Vec4f {
     f32 x, y, z, w;
@@ -375,8 +376,8 @@ static inline void updateCams(Camera *cam) {
         if (cam->state == 1) {
             if ((gGameBusy | gGameplayPauseTimer) == 0) {
                 radius_changed = 0;
-                camera_init_for_gamemode(i);
-                camera_run_mode(i);
+                change_camera_mode(i);
+                move_camera(i);
             }
             if (cam->c_mode != 0) {
                 ProcCamera(i, SupervisorMode);
@@ -390,7 +391,7 @@ void do_camera(void) {
     f32 *view;
     f32 unused[2];
 
-    camera_change_enabled = PlayerOnMovingObject() ? 0 : 1;
+    LockCamEnable = PlayerOnMovingObject() ? 0 : 1;
     view = mgr->cameras[0].mat[0];
     {
         s32 i;
@@ -469,7 +470,7 @@ void do_camera(void) {
             }
         }
     }
-    screen_limitation();
+    debug_camera_pos();
     MBCameraUpdate(mgr->cameras[cur_cam_idx].mat[3], mgr->cameras[cur_cam_idx].mat[0]);
 }
 
@@ -479,7 +480,7 @@ void do_camera(void) {
 
 #define CAMERA_SET_TABLE_MODE(cam_)                                           \
     do {                                                                      \
-        bossIndex = boss_cam_mode[bossIndex];                                  \
+        bossIndex = boss_cam[bossIndex];                                  \
         bossType = 0;                                                         \
         if ((CAM_MODE)bossIndex != (cam_)->c_mode) {                          \
             (cam_)->pc_mode = (cam_)->c_mode;                                 \
@@ -519,7 +520,7 @@ void do_camera(void) {
         return;                                                               \
     } while (0)
 
-static inline void camera_set_modes_idx(CameraStateView* state, s32 idx, s32 c, s32 a)
+static inline void set_camera_mode(CameraStateView* state, s32 idx, s32 c, s32 a)
 {
     Camera* cam = &state->cameras[idx];
 
@@ -535,7 +536,7 @@ static inline void camera_set_modes_idx(CameraStateView* state, s32 idx, s32 c, 
 }
 
 /* Select the camera/attention modes required by the current game state. */
-void camera_init_for_gamemode(s32 camIndex)
+void change_camera_mode(s32 camIndex)
 {
     CameraStateView* state = (CameraStateView*)gCameraStateRaw;
     Camera* cam = &state->cameras[camIndex];
@@ -575,7 +576,7 @@ void camera_init_for_gamemode(s32 camIndex)
             return;
         }
         if (camIndex != 1) return;
-        camera_set_modes_idx(state, 1, CAM_OFF, state->cameras[1].a_mode);
+        set_camera_mode(state, 1, CAM_OFF, state->cameras[1].a_mode);
         cur_cam_idx = 0;
         return;
     default:
@@ -674,7 +675,7 @@ void recalc_lookat(s32 camIdx, s32 snap);
 void init_targets(void);
 
 
-void CameraSupervisor(s32 camIdx);
+void att_receive_yaw(s32 camIdx);
 
 
 
@@ -701,13 +702,13 @@ typedef struct DebugNameTables {
 
 #pragma push
 
-/* needs #pragma opt_propagation off: without it camera_run_mode swaps r5/r7 in the case-4 player search, keeping the gCameras[0].pn cursor in r5 and the player index in r7 ; no pragma-free source found */
+/* needs #pragma opt_propagation off: without it move_camera swaps r5/r7 in the case-4 player search, keeping the gCameras[0].pn cursor in r5 and the player index in r7 ; no pragma-free source found */
 #pragma opt_propagation off
 static f32 yaw_from_offset(f32 base, f32 d, f32 scale) {
     return FixAngle(base + d / (10.0 * scale));
 }
 
-void camera_run_mode(s32 camIdx) {
+void move_camera(s32 camIdx) {
     Camera *cam = &gCameras[camIdx];
     s32 attentionMode = cam->a_mode;
     s32 playerIndex;
@@ -830,9 +831,9 @@ void camera_run_mode(s32 camIdx) {
             cam->attn[2] = destination[2];
         }
         if (gGameMode == 0x8008) {
-            camera_mode_dest(camIdx);
+            MoveCam_flyby_mode(camIdx);
         } else if (gGameMode == 0x4010) {
-            cam_orient_to(camIdx);
+            MoveCam_satellite(camIdx);
         }
         if (radius_changed != 0) {
             cameraRadius = cam->radius;
@@ -853,7 +854,7 @@ void camera_run_mode(s32 camIdx) {
         vectorAttention.x = cam->attn[0];
         vectorAttention.y = cam->attn[1];
         vectorAttention.z = cam->attn[2];
-        StandardCamera(camIdx);
+        CameraSupervisor(camIdx);
         DoShake(&vectorPosition.x, &vectorAttention.x);
         vectorDirection.x = vectorAttention.x - vectorPosition.x;
         vectorDirection.y = vectorAttention.y - vectorPosition.y;
@@ -868,7 +869,7 @@ void camera_run_mode(s32 camIdx) {
             cam->trans_mode = -1;
         }
         if (gGameMode == 0x8008) {
-            camera_mode_dest(camIdx);
+            MoveCam_flyby_mode(camIdx);
         } else if (gGameMode == 0x8007) {
             if (camIdx == 0) {
                 d[0] = cam->wpos[0] - cam->attn[0];
@@ -898,16 +899,16 @@ void camera_run_mode(s32 camIdx) {
             }
         } else if (gGameMode == 0x400D || gGameMode == 0x4013 ||
                    gGameMode == 0x4017) {
-            camera_mode_spin(camIdx);
+            MoveCam_worldsel(camIdx);
         }
 
         if (level_intro_state != 0) {
             if (cam_start_event >= 0) {
-                if (MoveCam_walk(camIdx) == 0) {
+                if (MoveCam_event(camIdx) == 0) {
                     break;
                 }
             } else {
-                if (init_game_cam(camIdx) == 0) {
+                if (MoveCam_startstage(camIdx) == 0) {
                     break;
                 }
             }
@@ -951,7 +952,7 @@ void camera_run_mode(s32 camIdx) {
         gameAttention[0] = cam->attn[0];
         gameAttention[1] = cam->attn[1];
         gameAttention[2] = cam->attn[2];
-        StandardCamera(camIdx);
+        CameraSupervisor(camIdx);
         DoShake(gamePosition, gameAttention);
         gameDirection[0] = gameAttention[0] - gamePosition[0];
         gameDirection[1] = gameAttention[1] - gamePosition[1];
@@ -1018,7 +1019,7 @@ found_player_object:
         objectAttention[0] = cam->attn[0];
         objectAttention[1] = cam->attn[1];
         objectAttention[2] = cam->attn[2];
-        StandardCamera(camIdx);
+        CameraSupervisor(camIdx);
         DoShake(objectPosition, objectAttention);
         objectDirection[0] = objectAttention[0] - objectPosition[0];
         objectDirection[1] = objectAttention[1] - objectPosition[1];
@@ -1033,7 +1034,7 @@ found_player_object:
     case 10:
     case 11:
     case 12:
-        camera_mode_follow(camIdx);
+        StandardCamera(camIdx);
         break;
 
     case 0:
@@ -1057,7 +1058,7 @@ free_attention:
             cam->trans_mode = -1;
         }
         if (gGameMode == 0x8008 && flyby_orbit != 0) {
-            camera_mode_orbit(camIdx);
+            MoveCam_walk(camIdx);
         }
         break;
 
@@ -1072,7 +1073,7 @@ free_attention:
         cam->attn[1] += (d[1] = d[1]);
         cam->attn[2] += (d[2] = d[2]);
         if (gGameMode == 0x8008) {
-            camera_mode_dest(camIdx);
+            MoveCam_flyby_mode(camIdx);
         }
         if (radius_changed != 0) {
             cameraRadius = cam->radius;
@@ -1093,7 +1094,7 @@ free_attention:
         freeAttention[0] = cam->attn[0];
         freeAttention[1] = cam->attn[1];
         freeAttention[2] = cam->attn[2];
-        StandardCamera(camIdx);
+        CameraSupervisor(camIdx);
         DoShake(freePosition, freeAttention);
         freeDirection[0] = freeAttention[0] - freePosition[0];
         freeDirection[1] = freeAttention[1] - freePosition[1];
@@ -1102,7 +1103,7 @@ free_attention:
         break;
 
     case 4:
-        camera_mode_target(camIdx);
+        FirstPersonCamera(camIdx);
         break;
 
     case 0:
@@ -1153,7 +1154,7 @@ static inline f32 sqrtf(f32 x) {
     return x;
 }
 
-/* Inlined at each early-out and transition arm of camera_mode_follow. */
+/* Inlined at each early-out and transition arm of StandardCamera. */
 
 
 static inline void FollowRender(s32 camIdx, Camera* cam) {
@@ -1167,7 +1168,7 @@ static inline void FollowRender(s32 camIdx, Camera* cam) {
     attention.x = cam->attn[0];
     attention.y = cam->attn[1];
     attention.z = cam->attn[2];
-    StandardCamera(camIdx);
+    CameraSupervisor(camIdx);
     DoShake(&position.x, &attention.x);
     direction.x = attention.x - position.x;
     direction.y = attention.y - position.y;
@@ -1197,7 +1198,7 @@ static inline void FollowGetScreenPos(Camera* cameras, s32 camIdx, f32* x, f32* 
     *y = pos[1];
 }
 
-static inline void camera_set_modes_idxCopy(CameraStateView* state, s32 idx, s32 c, s32 a)
+static inline void set_camera_modeCopy(CameraStateView* state, s32 idx, s32 c, s32 a)
 {
     Camera* cam = &state->cameras[idx];
     s32 changed = 0;
@@ -1229,7 +1230,7 @@ static f32 cam_turn_rate(f32 diff, f32 rate) {
 /* Main gameplay camera: keeps a short focus history (followPositions), runs the
  * trans_mode transitions, sets the camera speed from cam_spd and checks that live
  * players stay inside the viewport. */
-void camera_mode_follow(s32 camIdx)
+void StandardCamera(s32 camIdx)
 {
     u8* state = gCameraStateRaw;
     Camera* cam = (Camera*)((u8*)(((CameraStateView*)state)->cameras) + camIdx * sizeof(Camera));
@@ -1258,8 +1259,8 @@ void camera_mode_follow(s32 camIdx)
     f32 savedYaw;
     f32 savedTurn;
 
-    if (camreset_mode != 0) {
-        camreset_timer -= gFrameTicks;
+    if (LockCamReq != 0) {
+        LockCamTimer -= gFrameTicks;
         zeroValue = 0.0f;
         cam->delta[0] = zeroValue;
         cam->delta[1] = zeroValue;
@@ -1283,7 +1284,7 @@ void camera_mode_follow(s32 camIdx)
         return;
     }
 
-    if (lock_zoom_in == 0 && camreset_mode == 0 &&
+    if (lock_zoom_in == 0 && LockCamReq == 0 &&
         level_intro_state == 0 && wave_end_state == 0 && camIdx == 0 &&
         cam->trans_mode < 0 && SupervisorMode == 0) {
         if (camIdx == 0) {
@@ -1309,7 +1310,7 @@ void camera_mode_follow(s32 camIdx)
         savedYaw = supervisor_yaw;
     }
 
-    camera_orbit_update(camIdx);
+    rotate_camera(camIdx);
     if (cam->trans_mode >= 0) {
         transitionParts = 2;
         switch (cam->trans_mode) {
@@ -1485,7 +1486,7 @@ void camera_mode_follow(s32 camIdx)
         gCameraTargetPositionCount++;
     }
 
-    AverageCameraTargetPosition(focus);
+    adjust_position(focus);
     cam->delta[0] = focus[0] - cam->attn[0];
     cam->delta[1] = focus[1] - cam->attn[1];
     cam->delta[2] = focus[2] - cam->attn[2];
@@ -1553,7 +1554,7 @@ void camera_mode_follow(s32 camIdx)
     }
     FollowRender(camIdx, cam);
 
-    if (camera_change_enabled != 0 && gNumTransmitters != 0 &&
+    if (LockCamEnable != 0 && gNumTransmitters != 0 &&
         ((cam->radius >= cam_max_rad && gCamTargetItemIdx < 0) ||
          ((f64)cam->radius >= 80.0 && gCamTargetItemIdx >= 0)) &&
         (lock_zoom_in == 0 || supervisor_yaw != savedYaw)) {
@@ -1578,7 +1579,7 @@ void camera_mode_follow(s32 camIdx)
             supervisor_pitch = savedPitch;
             supervisor_yaw = savedYaw;
         }
-        camera_set_modes_idxCopy((CameraStateView*)state, 5, CAM_OFF,
+        set_camera_modeCopy((CameraStateView*)state, 5, CAM_OFF,
                              ((CameraStateView*)state)->cameras[5].a_mode);
     }
 }
@@ -1610,7 +1611,7 @@ void recalc_lookat(s32 camIdx, s32 snap);
 void init_targets(void);
 
 
-void CameraSupervisor(s32 camIdx);
+void att_receive_yaw(s32 camIdx);
 
 
 
@@ -1674,7 +1675,7 @@ static inline void SetView(s32 camIdx, Camera *cam) {
     b[0] = cam->attn[0];
     b[1] = cam->attn[1];
     b[2] = cam->attn[2];
-    StandardCamera(camIdx);
+    CameraSupervisor(camIdx);
     DoShake(a, b);
     dir[0] = b[0] - a[0];
     dir[1] = b[1] - a[1];
@@ -1682,7 +1683,7 @@ static inline void SetView(s32 camIdx, Camera *cam) {
     LookInDirection(dir, &cam->mat[0][0]);
 }
 
-void camera_mode_target(s32 camIdx) {
+void FirstPersonCamera(s32 camIdx) {
     Camera *cam = &gCameras[camIdx];
     f32 unused[2];
     f32 d[3];
@@ -1882,7 +1883,7 @@ static inline void updateView(Camera *b) {
     to[0] = b->attn[0];
     to[1] = b->attn[1];
     to[2] = b->attn[2];
-    StandardCamera(5);
+    CameraSupervisor(5);
     DoShake(from, to);
     d[0] = to[0] - from[0];
     d[1] = to[1] - from[1];
@@ -1923,7 +1924,7 @@ static inline void shiftState(Camera *b, s32 mode) {
     b->state = 0;
 }
 
-s32 debug_camera_pos(s32 player) {
+s32 someone_will_be_off_screen(s32 player) {
     u8 *base = gCameraStateRaw;
     Camera *b = &((CameraStateView *)gCameraStateRaw)->cameras[5];
     Player *p;
@@ -2005,15 +2006,15 @@ static inline f32 sqrtfCopy4(f32 x) {
     return x;
 }
 
-static inline void RequestCamReset(s32 time, s32 mode) {
-    if (camera_change_enabled != 0) {
-        camreset_mode = mode;
+static inline void LockCameraCopy(s32 time, s32 mode) {
+    if (LockCamEnable != 0) {
+        LockCamReq = mode;
         need_camreset = 1;
-        if (camreset_timer < time) {
-            camreset_timer = time;
+        if (LockCamTimer < time) {
+            LockCamTimer = time;
         }
         if (mode < 2 && cam_spd < 0.9) {
-            camreset_timer = 0;
+            LockCamTimer = 0;
         }
     }
 }
@@ -2024,7 +2025,7 @@ static inline f32 VecLen(f32 *v) { return sqrtfCopy4(v[0] * v[0] + v[1] * v[1] +
 #define MIN_Y (cam_screen_min_y + 0x28)
 #define MAX_Y (cam_screen_max_y - 0x14)
 
-s32 camera_debug_supervisor(s32 player, f32 *move) {
+s32 screen_limitation(s32 player, f32 *move) {
     CameraStateView *mgr = (CameraStateView *)gCameraStateRaw;
     Player *p = &gPlayers[player];
     s32 h = MBScreenHeight();
@@ -2082,7 +2083,7 @@ s32 camera_debug_supervisor(s32 player, f32 *move) {
     if (x > MIN_X && x < MAX_X && y > MIN_Y && y < MAX_Y) {
         if (gCameraTargetCount > 1 && (prev[0] <= MIN_X || prev[0] >= MAX_X || prev[1] <= MIN_Y || prev[1] >= MAX_Y) &&
             (mgr->cameras[0].radius >= 80.0 || gCamTargetItemIdx < 0)) {
-            RequestCamReset(60, 1);
+            LockCameraCopy(60, 1);
         }
         return 1;
     }
@@ -2091,7 +2092,7 @@ s32 camera_debug_supervisor(s32 player, f32 *move) {
         fabsf_inline(prev[1] - gMBCurWindow->vcenter) > fabsf_inline(y - gMBCurWindow->vcenter)) {
         if (gCameraTargetCount > 1 && (prev[1] <= MIN_Y || prev[1] >= MAX_Y) &&
             (mgr->cameras[0].radius >= 80.0 || gCamTargetItemIdx < 0)) {
-            RequestCamReset(60, 1);
+            LockCameraCopy(60, 1);
         }
         return 2;
     }
@@ -2100,7 +2101,7 @@ s32 camera_debug_supervisor(s32 player, f32 *move) {
         fabsf_inline(prev[0] - gMBCurWindow->hcenter) > fabsf_inline(x - gMBCurWindow->hcenter)) {
         if (gCameraTargetCount > 1 && (prev[0] <= MIN_X || prev[0] >= MAX_X) &&
             (mgr->cameras[0].radius >= 80.0 || gCamTargetItemIdx < 0)) {
-            RequestCamReset(60, 1);
+            LockCameraCopy(60, 1);
         }
         return 3;
     }
@@ -2109,7 +2110,7 @@ s32 camera_debug_supervisor(s32 player, f32 *move) {
         fabsf_inline(prev[0] - gMBCurWindow->hcenter) > fabsf_inline(x - gMBCurWindow->hcenter)) {
         if (gCameraTargetCount > 1 && (prev[0] <= MIN_X || prev[0] >= MAX_X || prev[1] <= MIN_Y || prev[1] >= MAX_Y) &&
             (mgr->cameras[0].radius >= 80.0 || gCamTargetItemIdx < 0)) {
-            RequestCamReset(60, 1);
+            LockCameraCopy(60, 1);
         }
         return 4;
     }
@@ -2177,25 +2178,25 @@ s32 camera_debug_supervisor(s32 player, f32 *move) {
         if (prev[0] <= MIN_X || prev[0] >= MAX_X || prev[1] <= MIN_Y || prev[1] >= MAX_Y) {
             ignore_cam_limit = 1;
         } else if (gBossType >= 0) {
-            debug_camera_pos(player);
+            someone_will_be_off_screen(player);
         }
         if (gBossType < 0) {
-            debug_camera_pos(player);
+            someone_will_be_off_screen(player);
         }
         if ((gCamTargetItemIdx < 0 && mgr->cameras[0].radius >= cam_max_rad) || (gCamTargetItemIdx >= 0 && mgr->cameras[0].radius >= 80.0)) {
             if (cam_spd >= 0.85) {
                 if (gBossType >= 0) {
                     if (gCameraTargetCount > 1) {
                         if (ignore_cam_limit == 0) {
-                            RequestCamReset(60, 1);
+                            LockCameraCopy(60, 1);
                         } else {
-                            camreset_mode = 0;
+                            LockCamReq = 0;
                             need_camreset = 0;
-                            camreset_timer = 0;
+                            LockCamTimer = 0;
                         }
                     }
                 } else if (gCameraTargetCount > 1) {
-                    RequestCamReset(60, 1);
+                    LockCameraCopy(60, 1);
                 }
             }
         }
@@ -2209,8 +2210,8 @@ s32 camera_debug_supervisor(s32 player, f32 *move) {
     p->pos[1] += move[1];
     p->pos[2] += move[2];
     UpdateObjAttnOffset((struct OBJGRP *)p->mat, p->anchor_pos);
-    if (debug_camera_pos(player) != 0) {
-        RequestCamReset(60, 1);
+    if (someone_will_be_off_screen(player) != 0) {
+        LockCameraCopy(60, 1);
     }
     p->pos[0] = pos[0];
     p->pos[1] = pos[1];
@@ -2221,15 +2222,15 @@ s32 camera_debug_supervisor(s32 player, f32 *move) {
 
 #include "common.h"
 
-void camera_request_change(s32 time, s32 mode) {
-    if (camera_change_enabled != 0) {
-        camreset_mode = mode;
+void LockCamera(s32 time, s32 mode) {
+    if (LockCamEnable != 0) {
+        LockCamReq = mode;
         need_camreset = 1;
-        if (camreset_timer < time) {
-            camreset_timer = time;
+        if (LockCamTimer < time) {
+            LockCamTimer = time;
         }
         if (mode < 2 && cam_spd < 0.9) {
-            camreset_timer = 0;
+            LockCamTimer = 0;
         }
     }
 }
@@ -2237,7 +2238,7 @@ void camera_request_change(s32 time, s32 mode) {
 #pragma push
 
 
-/* Address-taken locals of camera_mode_level (frame 0x198). The stack offsets are
+/* Address-taken locals of init_game_cam (frame 0x198). The stack offsets are
  * those of its code. */
 typedef struct CameraLevelScratch {
     u8 _pad00[0x0C];
@@ -2282,9 +2283,9 @@ typedef struct CameraLevelScratch {
 
 
 
-/* needs #pragma opt_common_subs off: without it camera_mode_level needs one more saved register (stmw r26 instead of r27) and shifts its player/camera pointers down one register ; no pragma-free source found */
+/* needs #pragma opt_common_subs off: without it init_game_cam needs one more saved register (stmw r26 instead of r27) and shifts its player/camera pointers down one register ; no pragma-free source found */
 #pragma opt_common_subs off
-void camera_mode_level(s32 reset)
+void init_game_cam(s32 reset)
 {
   Player *player;
   f32 dy;
@@ -2381,7 +2382,7 @@ void camera_mode_level(s32 reset)
   if (gNumTransmitters != 0)
   {
     gStartTransmitter->active = 0;
-    camera_collide_step(0, 0.5f);
+    receive_yaw(0, 0.5f);
     game_cam_pitch = supervisor_pitch;
     cam0->pyr[0] = game_cam_pitch;
     cam0->pyr[1] = supervisor_yaw;
@@ -2411,7 +2412,7 @@ void camera_mode_level(s32 reset)
   scratch.levelAttention.x = cam0->attn[0];
   scratch.levelAttention.y = cam0->attn[1];
   scratch.levelAttention.z = cam0->attn[2];
-  StandardCamera(0);
+  CameraSupervisor(0);
   DoShake(&scratch.levelPosition.x, &scratch.levelAttention.x);
   scratch.levelDirection.x = scratch.levelAttention.x - scratch.levelPosition.x;
   scratch.levelDirection.y = scratch.levelAttention.y - scratch.levelPosition.y;
@@ -2537,7 +2538,7 @@ void camera_mode_level(s32 reset)
     scratch.transmitterAttention.x = cam2->attn[0];
     scratch.transmitterAttention.y = cam2->attn[1];
     scratch.transmitterAttention.z = cam2->attn[2];
-    StandardCamera(2);
+    CameraSupervisor(2);
     DoShake(&scratch.transmitterPosition.x, &scratch.transmitterAttention.x);
     scratch.transmitterDirection.x = scratch.transmitterAttention.x - scratch.transmitterPosition.x;
     scratch.transmitterDirection.y = scratch.transmitterAttention.y - scratch.transmitterPosition.y;
@@ -2593,7 +2594,7 @@ void camera_mode_level(s32 reset)
   scratch.overheadAttention.x = cam3->attn[0];
   scratch.overheadAttention.y = cam3->attn[1];
   scratch.overheadAttention.z = cam3->attn[2];
-  StandardCamera(3);
+  CameraSupervisor(3);
   DoShake(&scratch.overheadPosition.x, &scratch.overheadAttention.x);
   scratch.overheadDirection.x = scratch.overheadAttention.x - scratch.overheadPosition.x;
   scratch.overheadDirection.y = scratch.overheadAttention.y - scratch.overheadPosition.y;
@@ -2643,7 +2644,7 @@ void recalc_lookat(s32 camIdx, s32 snap);
 void init_targets(void);
 
 
-void CameraSupervisor(s32 camIdx);
+void att_receive_yaw(s32 camIdx);
 
 
 
@@ -2724,7 +2725,7 @@ void ShakeCamera(s32 type, s32 count, s32 delay, s32 priority, f32 radius) {
 #pragma push
 
 
-/* needs #pragma opt_lifetimes off: without it camera_orbit_update splits cam, forming the slot pointer in r4 and the cams pointer in r30 instead of reusing r30 for both ; no pragma-free source found */
+/* needs #pragma opt_lifetimes off: without it rotate_camera splits cam, forming the slot pointer in r4 and the cams pointer in r30 instead of reusing r30 for both ; no pragma-free source found */
 #pragma opt_lifetimes off
 static f32 nearest_dist(f32 *a, f32 *b) {
     f32 best = 100000.0f;
@@ -2735,7 +2736,7 @@ static f32 nearest_dist(f32 *a, f32 *b) {
     return best;
 }
 
-void camera_orbit_update(s32 camIdx) {
+void rotate_camera(s32 camIdx) {
     f32 *tbl = yaw_off;
     CameraStateView *mgr = (CameraStateView *)gCameraStateRaw;
     f32 old;
@@ -2787,7 +2788,7 @@ void camera_orbit_update(s32 camIdx) {
         mgr->yaw_hist[2] = mgr->yaw_hist[1];
         mgr->yaw_hist[1] = mgr->yaw_hist[0];
         mgr->yaw_hist[0] = prev;
-        camera_collide_step(camIdx, 0.33333334f);
+        receive_yaw(camIdx, 0.33333334f);
         diff = fabsf_inline(supervisor_yaw - cam->pyr[1]);
         if (diff > 3.141592654) {
             diff = 6.283185308 - diff;
@@ -2885,7 +2886,7 @@ static inline f64 cam_fabs(f64 x) {
 
 /* Pick the two active trigger cameras (sTriggerCameras) nearest the attention
  * destination and blend between them. */
-s32 camera_collide_step(s32 camIdx, f32 blendThreshold)
+s32 receive_yaw(s32 camIdx, f32 blendThreshold)
 {
     Camera* cam = &gCameras[camIdx];
     f32 nearestYaw = 0.0f;
@@ -3111,7 +3112,7 @@ void recalc_lookat(s32 camIdx, s32 snap);
 void init_targets(void);
 
 
-void CameraSupervisor(s32 camIdx);
+void att_receive_yaw(s32 camIdx);
 
 
 
@@ -3158,7 +3159,7 @@ static inline void MoveCamBy(Camera *e, f32 x, f32 y, f32 z) {
     e->attn[2] += z;
 }
 
-/* needs #pragma opt_propagation off: without it pitch_step multiplies into f0 and rounds into f1 instead of working in f1, and camera_mode_spin grows its frame from 72 to 80 bytes; reusing diff fixes pitch_step but shrinks calc_cam_pyr's frame, which inlines it ; no pragma-free source found */
+/* needs #pragma opt_propagation off: without it pitch_step multiplies into f0 and rounds into f1 instead of working in f1, and MoveCam_worldsel grows its frame from 72 to 80 bytes; reusing diff fixes pitch_step but shrinks calc_cam_pyr's frame, which inlines it ; no pragma-free source found */
 #pragma opt_propagation off
 static f32 pitch_step(f32 diff, f32 rate) {
     f32 step = 0.02 * diff;
@@ -3168,7 +3169,7 @@ static f32 pitch_step(f32 diff, f32 rate) {
     return step;
 }
 
-void camera_mode_spin(s32 idx) {
+void MoveCam_worldsel(s32 idx) {
     CameraStateView *w = (CameraStateView *)gCameraStateRaw;
     Camera *e = (Camera *)((u8 *)w + CAMERA_STATE_CAMERAS_OFF) + idx;
     f32 ang;
@@ -3177,7 +3178,7 @@ void camera_mode_spin(s32 idx) {
     f32 v[3];
 
     if (idx == 0 && (gGameMode == 0x400D || gGameMode == 0x4013 || gGameMode == 0x4017)) {
-        e->pyr[1] = camera_approach_yaw(e, e->num1);
+        e->pyr[1] = turn_wsel_cam(e, e->num1);
         e = &w->cameras[0];
         ang = w->cameras[0].pyr[1];
         s = sin(ang);
@@ -3204,9 +3205,9 @@ void camera_mode_spin(s32 idx) {
 
 
 
-/* needs #pragma opt_propagation off: without it camera_approach_yaw swaps f4/f5, keeping the current yaw in f4 and the wrapped delta in f5 ; no pragma-free source found */
+/* needs #pragma opt_propagation off: without it turn_wsel_cam swaps f4/f5, keeping the current yaw in f4 and the wrapped delta in f5 ; no pragma-free source found */
 #pragma opt_propagation off
-f32 camera_approach_yaw(Camera *cam, f32 target) {
+f32 turn_wsel_cam(Camera *cam, f32 target) {
     s32 snap;
     s32 direction;
     f32 delta;
@@ -3271,7 +3272,7 @@ static inline MILESTONE *getMilestone(s32 idx) {
     return &nodes[idx];
 }
 
-void camera_mode_orbit(s32 camIdx) {
+void MoveCam_walk(s32 camIdx) {
     Camera *cam = &gCameras[camIdx];
     f32 m[16];
     f32 in[3];
@@ -3308,7 +3309,7 @@ void camera_mode_orbit(s32 camIdx) {
             cam->mode = find_next_milestone(cam->mode, 0.17453292f);
         }
         cam->num1 = get_yaw(getMilestone(cam->mode)->objgrp.worldmat[3], &cam->wpos[0]);
-        cam->pyr[1] = camera_lerp_yaw(cam->pyr[1], cam->num1);
+        cam->pyr[1] = cam_turn(cam->pyr[1], cam->num1);
         CreateYPRMatrix(m, &cam->pyr[0]);
         in[0] = 0.0f;
         in[1] = 0.0f;
@@ -3331,7 +3332,7 @@ void camera_mode_orbit(s32 camIdx) {
         b[0] = cam->attn[0];
         b[1] = cam->attn[1];
         b[2] = cam->attn[2];
-        StandardCamera(camIdx);
+        CameraSupervisor(camIdx);
         DoShake(a, b);
         dir[0] = b[0] - a[0];
         dir[1] = b[1] - a[1];
@@ -3343,7 +3344,7 @@ void camera_mode_orbit(s32 camIdx) {
 #include "common.h"
 
 
-f32 camera_lerp_yaw(f32 from, f32 to) {
+f32 cam_turn(f32 from, f32 to) {
     s32 done = 0;
     s32 dir = 1;
     f32 d;
@@ -3423,7 +3424,7 @@ static inline void SetCamDistCopy(Camera *cam, f32 dist) {
     cam->attn[2] = d[2] * dist + cam->wpos[2];
 }
 
-void camera_mode_dest(s32 camIdx) {
+void MoveCam_flyby_mode(s32 camIdx) {
     Camera *cam = &gCameras[camIdx];
     f32 m[16];
     f32 in[3];
@@ -3484,7 +3485,7 @@ void camera_mode_dest(s32 camIdx) {
         stop = 0;
         speed = 0.2 * gFrameTicks;
         cam->pyr[0] = -cam->pyr[0];
-        DiffRate(camIdx);
+        att_rotate_camera(camIdx);
         cam->pyr[0] = -cam->pyr[0];
         if (closest_trans1 != closest_trans2) {
             f32 a;
@@ -3625,7 +3626,7 @@ void camera_mode_dest(s32 camIdx) {
 }
 
 #pragma push
-void CameraSupervisor(s32 camIdx);
+void att_receive_yaw(s32 camIdx);
 
 static inline f32 fabsf_inline2(f32 x) {
     f32 y = x;
@@ -3634,9 +3635,9 @@ static inline f32 fabsf_inline2(f32 x) {
 }
 
 #pragma push
-/* needs #pragma opt_lifetimes off: without it DiffRate splits cam, forming the slot pointer in r4 and the cams pointer in r30 instead of reusing r29 for both ; no pragma-free source found */
+/* needs #pragma opt_lifetimes off: without it att_rotate_camera splits cam, forming the slot pointer in r4 and the cams pointer in r30 instead of reusing r29 for both ; no pragma-free source found */
 #pragma opt_lifetimes off
-void DiffRate(s32 camIdx) {
+void att_rotate_camera(s32 camIdx) {
     CameraStateView *mgr = (CameraStateView *)gCameraStateRaw;
     f32 *hist = &mgr->yaw_hist[1];
     Camera *cam = (Camera *)((u8 *)mgr + camIdx * sizeof(Camera));
@@ -3648,7 +3649,7 @@ void DiffRate(s32 camIdx) {
     mgr->yaw_hist[2] = mgr->yaw_hist[1];
     mgr->yaw_hist[1] = mgr->yaw_hist[0];
     mgr->yaw_hist[0] = prev;
-    CameraSupervisor(camIdx);
+    att_receive_yaw(camIdx);
     diff = fabsf_inline2(supervisor_yaw - cam->pyr[1]);
     step = att_unit_dy * gFrameTicks;
     if (rot_dir > 0 && cam->pyr[1] != supervisor_yaw) {
@@ -3724,7 +3725,7 @@ static inline f32 dist_l(f32 *a, f32 *b) {
     return x;
 }
 
-void CameraSupervisor(s32 camIdx) {
+void att_receive_yaw(s32 camIdx) {
     Camera *cam = &gCameras[camIdx];
     f32 sum;
     f32 hi = 100000.0f;
@@ -3878,7 +3879,7 @@ static f32 nonzero_dist(f32 z) {
     return z;
 }
 
-void cam_orient_to(s32 camIdx) {
+void MoveCam_satellite(s32 camIdx) {
     f32 m[16];
     f32 in[3];
     f32 out[3];
@@ -3919,7 +3920,7 @@ void cam_orient_to(s32 camIdx) {
 #include "common.h"
 
 
-s32 MoveCam_walk(s32 camIdx) {
+s32 MoveCam_event(s32 camIdx) {
     s32 a;
     s32 b;
     Camera *cam = &gCameras[camIdx];
@@ -3983,7 +3984,7 @@ static inline void SetState1(Camera *p, s32 b) {
     }
 }
 
-s32 init_game_cam(s32 camIdx) {
+s32 MoveCam_startstage(s32 camIdx) {
     s32 unused[1];
     CameraStateView *base;
     s32 old;
@@ -4176,7 +4177,7 @@ void init_stage_info(void) {
 
 #include "common.h"
 
-void AverageCameraTargetPosition(f32 *out) {
+void adjust_position(f32 *out) {
     s32 n = gCameraTargetPositionCount;
     s32 i;
     s32 j;
@@ -4667,7 +4668,7 @@ static inline void setDist(f32* x, f32* y, f32* z, f32 cx, f32 cy, f32 cz, f32 k
 }
 
 
-void StandardCamera(s32 camIdx) {
+void CameraSupervisor(s32 camIdx) {
     CameraStateView *mgr = (CameraStateView *)gCameraStateRaw;
     Camera *c = (Camera *)((u8 *)mgr + CAMERA_STATE_CAMERAS_OFF) + camIdx;
     s32 prev = SupervisorMode;
@@ -4722,7 +4723,7 @@ void StandardCamera(s32 camIdx) {
                     dx = (f32)(0.5 * (minX + maxX)) - (f32)(w / 2);
                     dy = (f32)(0.5 * (maxY + minY)) - (f32)(h - (h - 0x40) / 2);
                 }
-                if (gCameraTargetCount < 1 || c->radius <= p->mat[3][0] || (camreset_mode == 0 && lock_zoom_in != 0 && SupervisorMode == 0) || cam_spd < 0.6) {
+                if (gCameraTargetCount < 1 || c->radius <= p->mat[3][0] || (LockCamReq == 0 && lock_zoom_in != 0 && SupervisorMode == 0) || cam_spd < 0.6) {
                     if (dx >= 6.0) {
                         decay(&HorzOffset, 0.02f);
                     }
@@ -4797,8 +4798,8 @@ void StandardCamera(s32 camIdx) {
                     setDist(&mgr->recorder_wpos[0], py, pz, tx, ty, tz, c->radius);
                 }
                 if (SupervisorMode != 0) {
-                    f32 a = someone_will_be_off_screen(camIdx, &c->wpos[0]);
-                    if (a < someone_will_be_off_screen(camIdx, &mgr->recorder_wpos[0])) {
+                    f32 a = DiffRate(camIdx, &c->wpos[0]);
+                    if (a < DiffRate(camIdx, &mgr->recorder_wpos[0])) {
                         SupervisorMode = 0;
                         SupervisorTimer = 0;
                         HorzOffset = 0.0f;
@@ -4825,7 +4826,7 @@ void StandardCamera(s32 camIdx) {
 }
 
 
-f32 someone_will_be_off_screen(s32 camIdx, f32 *pos) {
+f32 DiffRate(s32 camIdx, f32 *pos) {
     s32 h;
     s32 w;
     CameraStateView *mgr = (CameraStateView *)gCameraStateRaw;
@@ -5378,7 +5379,7 @@ void recalc_lookat(s32 camIdx, s32 snap);
 void init_targets(void);
 
 
-void CameraSupervisor(s32 camIdx);
+void att_receive_yaw(s32 camIdx);
 
 
 
@@ -5443,8 +5444,8 @@ void InitCamera(s32 resetAll)
         cam_start_event = -1;
         cur_cam_idx = 0;
         boss_target_added = 0;
-        camreset_mode = 0;
-        camreset_timer = 0;
+        LockCamReq = 0;
+        LockCamTimer = 0;
         lock_zoom_in = 1;
         ignore_cam_limit = 0;
         trans_lock_timer = 0;
@@ -5682,7 +5683,7 @@ void InitCamera(s32 resetAll)
                 saveA[0] = c0->attn[0];
                 saveA[1] = c0->attn[1];
                 saveA[2] = c0->attn[2];
-                StandardCamera(0);
+                CameraSupervisor(0);
                 DoShake((f32*)saveW, (f32*)saveA);
                 look[0] = saveA[0] - saveW[0];
                 look[1] = saveA[1] - saveW[1];
@@ -5826,7 +5827,7 @@ void InitCamera(s32 resetAll)
                     saveA[0] = dc->attn[0];
                     saveA[1] = dc->attn[1];
                     saveA[2] = dc->attn[2];
-                    StandardCamera(0);
+                    CameraSupervisor(0);
                     DoShake((f32*)saveW, (f32*)saveA);
                     d2[0] = saveA[0] - saveW[0];
                     d2[1] = saveA[1] - saveW[1];
@@ -5841,7 +5842,7 @@ void InitCamera(s32 resetAll)
                     att_unit_dy = 0.0f;
                     att_unit_dp_old = 0.0f;
                     att_unit_dp = 0.0f;
-                    CameraSupervisor(0);
+                    att_receive_yaw(0);
                     if (closest_trans1 != closest_trans2) {
                         f32 v;
                         Transmitter* tp;
@@ -6112,7 +6113,7 @@ static inline f64 radToDeg(f32 x) {
     return (1.0 / 3.141592654) * (180.0 * x);
 }
 
-void screen_limitation(void) {
+void debug_camera_pos(void) {
 
     if (AuxLevels & 1) {
         Item *obj;

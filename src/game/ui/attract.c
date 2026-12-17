@@ -393,7 +393,7 @@ void do_titlescreen(void) {
         if (ok) {
             DrawGlowText(1.0f, -0x100, 0x140, "Loading...");
             TitleMenuEnd();
-            LoadWorldData();
+            GauntInitWorldData();
             aux_sel_active = 0;
             init_player_select(0);
             HintMenu(-1);
@@ -443,7 +443,7 @@ void init_titlescreen(void) {
     gLastRealmWorld = 0xD;
     gLevelBeatenWorld = -1;
     gLevelBeatenLevel = -1;
-    tower_enter_count = 0;
+    TowerCounter = 0;
     opt_force_player = 0;
     InitCamera(1);
     bulletproof_printf("Audio Stop.\n");

@@ -675,7 +675,7 @@ s32 draw_inventory_panel(s32 player) {
             sPieceBlits[player][i] = disp_piece(&sStatPieces[i], xoff, NULL);
         }
         for (j = 0; j < 12; j++) {
-            s32 has = towerGetRuneNearStat(player, j);
+            s32 has = PlayerHasLegendItem(player, j);
             sStatBlits[player][j] = disp_piece(&sItemPieces[j], xoff, has ? NULL : "_empty");
         }
         for (j = 0; j < 9; j++) {
@@ -710,7 +710,7 @@ s32 draw_inventory_panel(s32 player) {
     print_n_of_m(2, p->save.stuff[p->character].completion1[1], 0x14, xoff, alpha);
     print_n_of_m(3, p->save.stuff[p->character].completion1[2], 0x1C, xoff, alpha);
     for (i = 0; i < 8; i++) {
-        print_n_of_m(i + 4, p->save.stuff[p->character].completion2[i + 1], tower_boss_req[i + 1], xoff, alpha);
+        print_n_of_m(i + 4, p->save.stuff[p->character].completion2[i + 1], MAX_CRYSTALS[i + 1], xoff, alpha);
     }
     switch (sState[player]) {
     case 0:

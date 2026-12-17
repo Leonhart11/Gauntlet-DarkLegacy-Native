@@ -271,7 +271,7 @@ s32 CameraLimitPlayerDpos(s32 idx, f32 *pos, s32 slide) {
     } else if (debugcam_mode == 2) {
         result = StdCamLimitPlayerDpos((struct NcPlayer *)obj, pos, slide);
     } else {
-        result = camera_debug_supervisor(*obj, pos);
+        result = screen_limitation(*obj, pos);
         pos[1] = y;
     }
     return result;

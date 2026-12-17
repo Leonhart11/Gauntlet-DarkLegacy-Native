@@ -775,7 +775,7 @@ void init_piles(s32 player) {
 
     p = &gPlayers[player];
     range = PILE_BOTY - PILE_TOPY;
-    ResolveWorldData((gLastRealmWorld << 8) | (u8)gLastRealmLevel);
+    LoadWorldData((gLastRealmWorld << 8) | (u8)gLastRealmLevel);
     dA = p->gold - p->save_backup.stuff[p->character].gold;
     dB = (p->save.stats[p->character].enemies_killed + p->save.stats[p->character].generators_destroyed)
        - (p->save_backup.stats[p->character].enemies_killed + p->save_backup.stats[p->character].generators_destroyed);
@@ -827,7 +827,7 @@ void init_piles(s32 player) {
     pile_val[player][iA] = dA;
     pile_val[player][iC] = dC;
     pile_val[player][iB] = dB;
-    ResolveWorldData(sWorldDataConst);
+    LoadWorldData(TowerWave);
 }
 
 
@@ -1019,7 +1019,7 @@ void init_shop(s32 from_menu) {
     shop_skip_players = 0;
     shop_did_setup = 0;
     if (from_menu != 0) {
-        towerUpdateCurWorldObj();
+        TowerSetStartPos();
         PlayersRestoreHealth();
     }
     if (level_exit_code >= 2 && level_exit_code != 0xC) {

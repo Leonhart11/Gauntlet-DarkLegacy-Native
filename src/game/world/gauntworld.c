@@ -75,9 +75,9 @@ struct animheader {
 
 
 
-/* ---- .data.  No code names sWorldLevelTable; the functions address the .data
+/* ---- .data.  No code names new_waves; the functions address the .data
  * objects after it from the section start, where it sits. ---- */
-s32 sWorldLevelTable[0x3A] = {
+s32 new_waves[0x3A] = {
     0, 0x100, 0x101, 0x102, 0x103, 0x104,
     0x105, 0x200, 0x201, 0x202, 0x203, 0x204,
     0x205, 0x300, 0x301, 0x302, 0x303, 0x304,
@@ -90,7 +90,7 @@ s32 sWorldLevelTable[0x3A] = {
     0xC02, 0xC03, 0xC04, 0,
 };
 
-WorldType sWorldDataTypes[14] = {
+WorldType worlddatas[14] = {
     { 1, "castle\0\0\0\0\0A", 0, { -1, 0, "powerups", 0 } },
     { 2, "mount\0\0\0\0\0\0B", 0, { -1, -1, "powerups", 0 } },
     { 3, "desert\0\0\0\0\0C", 0, { -1, 1, "powerups", 0 } },
@@ -115,13 +115,13 @@ f32 diff_mul_tab[3] = { 0.667f, 1.0f, 1.5f };
  * Seven file statics in definition order, then four globals that other files
  * use (critter.c, enemy.c, sounds.c), in order of first reference (see
  * LoadGauntWorldDone). */
-static char sBuf[0x40];
+static char tbuf[0x40];
 static s32 world_data_wad[3];
 static WorldObj *lightning_wobj[4];
 static f32 lightning_time[4];
 static char lightning_desc[0x20];
-static s32 sMemUsed[8];
-static char sPath[0x40];
+static s32 enemy_mem_size[8];
+static char load_world_dir[0x40];
 enemy_data *gLevelEnemyDesc[8];
 s32 gLevelEnemyVariant[8];
 s32 gEnemyTypeToId[8];
@@ -131,8 +131,8 @@ s32 gLevelEnemyIds[9];
 /* Defined with the .sbss block at the end; defining it here changes main.dol. */
 extern MLFILE *load_model_read;
 /* this file's .sdata (0x80343C28..0x80343C38) */
-s32 sCurWorldType = -1;
-s32 sFirstWorldId = -1;
+s32 world_data_type = -1;
+s32 first_wave = -1;
 s32 load_model_state = -1;
 
 /* ---- functions defined in this file ---- */
@@ -144,8 +144,8 @@ void GetEnemyTypes(void);
 s32 GetEnemySubtype(u32);
 s32 NextWorldLevel(s32);
 s32 LoadValidWave(s32, s32);
-void ResolveWorldData(s32);
-void ResolveWorldDataPointers(void);
+void LoadWorldData(s32);
+void ResolveWorldData(void);
 void DoWorldAnimation(void);
 void PrintWorldMemSizes(void);
 
@@ -261,7 +261,7 @@ s32 LoadGauntWorldDone(s32 unused, s32 modelOnly) {
     }
     switch (load_model_state) {
     case 0:
-        WorldLoadModelStart(sPath);
+        WorldLoadModelStart(load_world_dir);
         load_model_state = 1;
         break;
     case 1:
@@ -277,7 +277,7 @@ s32 LoadGauntWorldDone(s32 unused, s32 modelOnly) {
         }
         break;
     case 3:
-        if (StartLoadWorldAnim(sPath) != 0) {
+        if (StartLoadWorldAnim(load_world_dir) != 0) {
             load_model_state = 4;
         } else {
             load_model_state = 5;
@@ -382,24 +382,24 @@ s32 LoadGauntWorldStart(s32 level) {
         load_model_state = -1;
         return -1;
     }
-    ResolveWorldData(level);
+    LoadWorldData(level);
     gLoadedWorld = gCurWorldIdx;
     gLoadedLevel = gCurLevelIdx;
     if (gCurWorldIdx != 0xD) {
         gLastRealmWorld = gCurWorldIdx;
         gLastRealmLevel = gCurLevelIdx;
     }
-    sprintf(sPath, "levels/level%s", gCurLevel->name);
+    sprintf(load_world_dir, "levels/level%s", gCurLevel->name);
     load_model_state = 0;
     other_mem_size = mlmMemUsed;
-    ret = StartWorldLoad(sPath);
+    ret = StartWorldLoad(load_world_dir);
     GetEnemyTypes();
-    if (gGameOptions.gen_active < 2 && gBossType < 0 && level != sWorldDataConst && gen_model < 0) {
+    if (gGameOptions.gen_active < 2 && gBossType < 0 && level != TowerWave && gen_model < 0) {
         gen_model = LoadModel("gen", 0, 0, -1);
     }
     for (i = 0; i < 8; i++) {
         id = gLevelEnemyIds[i];
-        sMemUsed[i] = 0;
+        enemy_mem_size[i] = 0;
         clear = 1;
         switch (id) {
         case 0x22:
@@ -454,9 +454,9 @@ s32 LoadGauntWorldStart(s32 level) {
         default:
             clear = 0;
             if (id >= 0) {
-                sMemUsed[i] = BytesFree();
+                enemy_mem_size[i] = BytesFree();
                 AllocEnemy(id, gLevelEnemyVariant[i]);
-                sMemUsed[i] -= BytesFree();
+                enemy_mem_size[i] -= BytesFree();
             }
             break;
         }
@@ -466,7 +466,7 @@ s32 LoadGauntWorldStart(s32 level) {
     }
     CritterLoadAllTypes(0);
     enemy_typeidx = 0;
-    if (level != sWorldDataConst) {
+    if (level != TowerWave) {
         InitItems();
     }
     weap_mem_size = 0;
@@ -477,7 +477,7 @@ s32 LoadGauntWorldStart(s32 level) {
 s32 GauntLoadWorld(s32 wave, s32 arg1) {
     s32 total = 0;
 
-    ResolveWorldData(wave);
+    LoadWorldData(wave);
     if (arg1 < 0) {
         LoadGauntWorldStart(wave);
         while (LoadGauntWorldDone(0, 0) == 0) {
@@ -743,7 +743,7 @@ static inline void CheckPlayer80057024(s32 i) {
     if (p->state == 1 || p->state == 5 || p->state == 3) {
         if (gBossRuneState != 0) {
             p->quest_state = 0;
-        } else if (towerGetRuneNearStat(i, gCurWorldIdx) != 0) {
+        } else if (PlayerHasLegendItem(i, gCurWorldIdx) != 0) {
             p->quest_state = 1;
             gBossRuneState = 1;
             gBossRuneTime = 0.0f;
@@ -843,12 +843,12 @@ void GauntWorldInit(void) {
         lightning_num = 0;
     }
     for (i = 0; i < lightning_num; i++) {
-        sprintf(sBuf, "%s%d", lightning_desc, i + 1);
-        lightning_wobj[i] = FindWORLDOBJ(sBuf);
+        sprintf(tbuf, "%s%d", lightning_desc, i + 1);
+        lightning_wobj[i] = FindWORLDOBJ(tbuf);
         if (lightning_wobj[i] != NULL && lightning_wobj[i]->nodeptr != NULL) {
             MBTreeSetFlags(lightning_wobj[i]->nodeptr, 2, 0);
         } else {
-            ErrorPrintf("Can't find WORLDOBJ: %s", sBuf);
+            ErrorPrintf("Can't find WORLDOBJ: %s", tbuf);
         }
         lightning_time[i] = 5.0 + gGameTime + Random(10.0f);
     }
@@ -884,7 +884,7 @@ void GauntWorldInit(void) {
 
 
 void PrintWorldMemSizes(void) {
-    /* sMemUsed and gLevelEnemyIds, addressed from sBuf; naming them directly
+    /* enemy_mem_size and gLevelEnemyIds, addressed from tbuf; naming them directly
      * changes main.dol */
     typedef struct {
         char pad0[0x8C];
@@ -892,7 +892,7 @@ void PrintWorldMemSizes(void) {
         char padAC[0xA0];
         s32 id[8];
     } ScratchView;
-    ScratchView *p = (ScratchView *)sBuf;
+    ScratchView *p = (ScratchView *)tbuf;
     s32 i;
     s32 total;
 
@@ -1033,7 +1033,7 @@ char LevelLetter(s32 arg0) {
     if (sCurWorldIndex < 0) {
         c = 'A';
     } else {
-        c = sWorldDataTypes[sCurWorldIndex].name[0xB];
+        c = worlddatas[sCurWorldIndex].name[0xB];
     }
     if (c == 'T' && arg0 == 0) {
         c = 'G';
@@ -1067,8 +1067,8 @@ s32 FindWave(s8 *str) {
     s8 c = toupper(str[0]);
 
     for (i = 0; i < 14; i++) {
-        if (c == sWorldDataTypes[i].name[0xB]) {
-            id = sWorldDataTypes[i].type;
+        if (c == worlddatas[i].name[0xB]) {
+            id = worlddatas[i].type;
             break;
         }
     }
@@ -1082,11 +1082,11 @@ s32 WorldNumLevels(s32 world) {
     s32 i;
 
     for (i = 0; i < 14; i++) {
-        if (world == sWorldDataTypes[i].type) {
+        if (world == worlddatas[i].type) {
             break;
         }
     }
-    return sWorldDataTypes[i].list.nlevels;
+    return worlddatas[i].list.nlevels;
 }
 
 s32 NextAttractWave(s32 wave) {
@@ -1097,7 +1097,7 @@ s32 NextAttractWave(s32 wave) {
     s32 j;
 
     for (j = 0; (u32)j < 14; j++) {
-        if (bank == sWorldDataTypes[j].type) {
+        if (bank == worlddatas[j].type) {
             break;
         }
     }
@@ -1110,16 +1110,16 @@ again:
         if ((u32)++j >= 14) {
             j = 0;
         }
-    } while (sWorldDataTypes[j].exists == 0 && j != startj);
-    i = sWorldDataTypes[j].list.attlevel;
-    bank = sWorldDataTypes[j].type;
-    if (i >= sWorldDataTypes[j].list.nlevels) {
+    } while (worlddatas[j].exists == 0 && j != startj);
+    i = worlddatas[j].list.attlevel;
+    bank = worlddatas[j].type;
+    if (i >= worlddatas[j].list.nlevels) {
         i = 0;
     }
     id = (bank << 8) | (u8)i;
-    ResolveWorldData(id);
+    LoadWorldData(id);
     if (!(AuxLevels & 0x10)) {
-        s32 n = sWorldDataTypes[j].list.nlevels;
+        s32 n = worlddatas[j].list.nlevels;
         level_data *ents = gWorldData->levels;
         s32 start = i;
 
@@ -1136,11 +1136,11 @@ again:
         }
     }
     id = (bank << 8) | (u8)i;
-    ResolveWorldData(id);
-    if (++i >= sWorldDataTypes[j].list.nlevels) {
+    LoadWorldData(id);
+    if (++i >= worlddatas[j].list.nlevels) {
         i = 0;
     }
-    sWorldDataTypes[j].list.attlevel = i;
+    worlddatas[j].list.attlevel = i;
     return id;
 }
 
@@ -1170,16 +1170,16 @@ s32 PrevWorldLevel(s32 mask) {
             if (--j < 0) {
                 j = 13;
             }
-            if (sWorldDataTypes[j].exists != 0 || j == sCurWorldIndex) {
+            if (worlddatas[j].exists != 0 || j == sCurWorldIndex) {
                 break;
             }
         }
-        v = sWorldDataTypes[j].list.nlevels;
+        v = worlddatas[j].list.nlevels;
         if (v >= 0) {
             i = v - 1;
         }
     }
-    return (sWorldDataTypes[j].type << 8) | (i & 0xFF);
+    return (worlddatas[j].type << 8) | (i & 0xFF);
 }
 
 s32 NextWorldLevel(s32 mask) {
@@ -1205,12 +1205,12 @@ s32 NextWorldLevel(s32 mask) {
             if ((u32)++j >= 14) {
                 j = 0;
             }
-            if (sWorldDataTypes[j].exists != 0 || j == sCurWorldIndex) {
+            if (worlddatas[j].exists != 0 || j == sCurWorldIndex) {
                 break;
             }
         }
     }
-    return (sWorldDataTypes[j].type << 8) | (i & 0xFF);
+    return (worlddatas[j].type << 8) | (i & 0xFF);
 }
 
 s32 LoadValidWave(s32 wave, s32 enableMask) {
@@ -1219,13 +1219,13 @@ s32 LoadValidWave(s32 wave, s32 enableMask) {
     s32 id;
     while (1) {
         result = wave & 0xFF;
-        if (sCurWorldType != (id = wave >> 8)) {
+        if (world_data_type != (id = wave >> 8)) {
             for (i = 0; i < 14; i++) {
-                if (id == sWorldDataTypes[i].type && sWorldDataTypes[i].exists != 0) break;
+                if (id == worlddatas[i].type && worlddatas[i].exists != 0) break;
             }
             if (i == 14) {
                 for (i = 0; i < 14; i++) {
-                    if (sWorldDataTypes[i].exists != 0) { id = sWorldDataTypes[i].type; break; }
+                    if (worlddatas[i].exists != 0) { id = worlddatas[i].type; break; }
                 }
             }
             if (i == 14) {
@@ -1237,7 +1237,7 @@ s32 LoadValidWave(s32 wave, s32 enableMask) {
             result = 0;
         }
         result = (id << 8) | (u8)result;
-        ResolveWorldData(result);
+        LoadWorldData(result);
         if (enableMask != 0 && !(gCurLevel->enabled & enableMask)) {
             wave = NextWorldLevel(enableMask);
             continue;
@@ -1270,17 +1270,17 @@ static inline f32 SwapF32(f32 f) {
     return *(f32 *)&r;
 }
 
-void ResolveWorldData(s32 idx) {
+void LoadWorldData(s32 wave) {
     s32 id;
     WorldType *level;
     s32 i;
     s32 sub;
 
-    if (idx >= 0) {
-        sub = idx & 0xFF;
-        if (sCurWorldType != (id = idx >> 8)) {
+    if (wave >= 0) {
+        sub = wave & 0xFF;
+        if (world_data_type != (id = wave >> 8)) {
             for (i = 0; i < 14u; i++) {
-                level = &sWorldDataTypes[i];
+                level = &worlddatas[i];
                 if (id == level->type) {
                     if (level->exists != 0) {
                         void *table = world_data_wad;
@@ -1304,7 +1304,7 @@ void ResolveWorldData(s32 idx) {
                         gWorldData->sounds = MBGetFromWad(table, TAG("SNDS"), NULL);
                         gWorldData->maps = MBGetFromWad(table, TAG("MAPS"), NULL);
                         gWorldData->bosscams = MBGetFromWad(table, TAG("BCAM"), NULL);
-                        sCurWorldType = id;
+                        world_data_type = id;
                         sCurWorldIndex = i;
                         if (ok) {
                             s32 n;
@@ -1464,10 +1464,10 @@ void ResolveWorldData(s32 idx) {
                                 }
                             }
                         }
-                        if (sWorldDataTypes[i].list.nlevels < 0) {
-                            sWorldDataTypes[i].list.nlevels = gWorldData->numLevels;
+                        if (worlddatas[i].list.nlevels < 0) {
+                            worlddatas[i].list.nlevels = gWorldData->numLevels;
                         }
-                        ResolveWorldDataPointers();
+                        ResolveWorldData();
                         gLevelPowerups = level->list.powerups;
                         break;
                     }
@@ -1487,7 +1487,7 @@ void ResolveWorldData(s32 idx) {
         sub++;
         gCurWorldIdx = id;
         gInWorld12 = id == 0xC;
-        sLastWorldLevel = idx;
+        sLastWorldLevel = wave;
         gBossType = gCurLevel->bosstype;
         while (sub < gWorldData->numLevels && !((s16)gWorldData->levels[sub].enabled & 1)) {
             sub++;
@@ -1499,19 +1499,19 @@ void ResolveWorldData(s32 idx) {
     }
 }
 
-void ResolveWorldDataPointers(void) {
+void ResolveWorldData(void) {
     level_data *e;
     sound_data *e2;
     s32 i;
     f32 def;
     f32 scale;
-    char buf[0x10];
+    char tbuf[0x10];
 
     if (gWorldData->cameras == NULL) {
-        FatalErrorf("World Data %s has no cameras", buf);
+        FatalErrorf("World Data %s has no cameras", tbuf);
     }
     if (gWorldData->audio == NULL) {
-        FatalErrorf("World Data %s has no audio", buf);
+        FatalErrorf("World Data %s has no audio", tbuf);
     }
     sCurLevelHasCameras = -1;
     for (i = 0; i < gWorldData->numLevels; i++) {
@@ -1538,8 +1538,8 @@ void ResolveWorldDataPointers(void) {
             sCurLevelHasCameras = i;
         }
         if (e->enabled != 0 && gCurWorldIdx != 12) {
-            sprintf(buf, "S_%sNAME", e->name);
-            e->audio->namesnd = AudioFindSound(buf, 0, 1);
+            sprintf(tbuf, "S_%sNAME", e->name);
+            e->audio->namesnd = AudioFindSound(tbuf, 0, 1);
         } else {
             e->audio->namesnd = -1;
         }
@@ -1612,30 +1612,30 @@ void ResolveWorldDataPointers(void) {
     }
 }
 
-void LoadWorldData(void) {
+void GauntInitWorldData(void) {
     u32 i;
     WorldType *e;
     s32 size;
 
     for (i = 0; i < 14; i++) {
-        e = &sWorldDataTypes[i];
-        sprintf(sBuf, "%s.wad", e->name);
-        if (FileExists("wdata", sBuf) != 0) {
-            size = FileSize("wdata", sBuf);
+        e = &worlddatas[i];
+        sprintf(tbuf, "%s.wad", e->name);
+        if (FileExists("wdata", tbuf) != 0) {
+            size = FileSize("wdata", tbuf);
             e->exists = 1;
-            if (sFirstWorldId < 0) {
-                sFirstWorldId = e->type << 8;
+            if (first_wave < 0) {
+                first_wave = e->type << 8;
             }
             if (sWorldDataBufs[i] == NULL) {
                 sWorldDataBufs[i] = AllocMem(size);
             }
-            MLMReadFile("wdata", sBuf, size, sWorldDataBufs[i]);
+            MLMReadFile("wdata", tbuf, size, sWorldDataBufs[i]);
         } else {
-            ErrorPrintf("No world data file: %s", sBuf);
+            ErrorPrintf("No world data file: %s", tbuf);
             sWorldDataBufs[i] = NULL;
         }
     }
-    sCurWorldType = -1;
+    world_data_type = -1;
     sCurWorldIndex = -1;
     gCurWorldIdx = -1;
     gCurLevelIdx = -1;
@@ -1643,7 +1643,7 @@ void LoadWorldData(void) {
     gWorldData = 0;
     gCurLevel = 0;
     gGameOptions.startwave = LoadValidWave(gGameOptions.startwave, 1);
-    sWorldDataConst = 0xD00;
+    TowerWave = 0xD00;
 }
 
 /* this file's .sbss (0x80344838..0x803448E0), defined after the code and in
@@ -1684,7 +1684,7 @@ s32 weap_mem_size;
 s32 other_mem_size;
 s32 print_world_mem_sizes;
 s32 lightning_num;
-s32 sWorldDataConst;
+s32 TowerWave;
 s32 sCurWorldIndex;
 level_data * gNextLevel;
 level_data * gCurLevel;

@@ -4216,7 +4216,7 @@ s32 CritterBossAI(Critter *c)
     }
 
     if (c->grabpidx >= 0) {
-        camera_request_change(30, 2);
+        LockCamera(30, 2);
     }
 
     moveIndex = c->move >= 0 ? c->move : 0;

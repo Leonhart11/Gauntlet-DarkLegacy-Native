@@ -494,7 +494,7 @@ void init_player_select(s32 mode)
     psel_done = 0;
     psel_save_delay = 0;
     if (mode == 1) {
-        towerUpdateCurWorldObj();
+        TowerSetStartPos();
         PlayersRestoreHealth();
     }
     for (i = 0, p = gPlayers; i < 4; i++, p++) {

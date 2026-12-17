@@ -4,7 +4,7 @@
 #include "types.h"
 
 /* level_data - the active level descriptor (gCurLevel @ 0x8034483C points
- * at one of these; ResolveWorldData selects it from the wdata LEVL chunk).
+ * at one of these; LoadWorldData selects it from the wdata LEVL chunk).
  *
  * Field names and offsets: Xbox misc.h "struct level_data // Size=0x10c
  * (Id=3267)"; xbox_structs.tsv gives the same offsets for every field.

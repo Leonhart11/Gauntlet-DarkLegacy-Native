@@ -29,18 +29,18 @@
  * Sumner's speeches. */
 
 /* ---- .data ---- */
-s32 tower_boss_req[9] = { 0, 15, 100, 125, 150, 175, 200, 225, 250 };
-char crystal_names[9][8] = { "TOWER", "ORANGE", "RED", "PURPLE", "BLUE", "GREEN", "YELLOW", "WHITE", "BLACK" };
-s32 garg_item_totals[3] = { 12, 20, 28 };
-char garg_item_names[3][14] = { "FANGS", "FEATHERS", "CLAWS" };
-s32 crystal_order[14] = { 13, 7, 2, 1, 11, 4, 3, 9, 10, 5, 6, 8, 0, 0 };
-s32 world_open_req[14] = { 0, 3, 2, 6, 5, 0, 0, 1, 0, 7, 8, 4, 0, 0 };
+s32 MAX_CRYSTALS[9] = { 0, 15, 100, 125, 150, 175, 200, 225, 250 };
+char CrystalDesc[9][8] = { "TOWER", "ORANGE", "RED", "PURPLE", "BLUE", "GREEN", "YELLOW", "WHITE", "BLACK" };
+s32 MAX_GARG_ITEMS[3] = { 12, 20, 28 };
+char GargItemDesc[3][14] = { "FANGS", "FEATHERS", "CLAWS" };
+s32 WorldOrder[14] = { 13, 7, 2, 1, 11, 4, 3, 9, 10, 5, 6, 8, 0, 0 };
+s32 WorldCrystal[14] = { 0, 3, 2, 6, 5, 0, 0, 1, 0, 7, 8, 4, 0, 0 };
 s32 gem_color[4] = { 6, 4, 2, 5 };
 s32 max_garg_items[3] = { 12, 20, 28 };
-s32 level_rune_ids[9] = { 10, 11, 9, 8, 16, 12, 15, 14, 13 };
+s32 secret_char[9] = { 10, 11, 9, 8, 16, 12, 15, 14, 13 };
 
 /* ---- .sdata ---- */
-s32 tower_start_pos = -1;
+s32 TowerStartPos = -1;
 s32 sumner_pidx = -1;
 s32 sumner_plyr_fxidx = -1;
 s32 sumner_plyr_fxidx2 = -1;
@@ -58,22 +58,22 @@ s32 sumner_cam_active;
 s32 sumner_speech_frame;
 s32 sumner_speech_idx;
 f32 sumner_speech_time;
-u32 sumner_wiz_node;
-s32 gSumnerReady;
-f32 sumner_appear_time;
-f32 sumner_hint_time;
-s32 sumner_anim_oneshot;
-u32 sSumnerObj;
-s32 tower_enter_count;
+u32 SumnerGhostNode;
+s32 TowerNewPlayer;
+f32 CrystalActiveTime;
+f32 SumnerHintTime;
+s32 SumnerAnimNow;
+u32 SumnerNode;
+s32 TowerCounter;
 f32 tower_haveall_mtime;
 
 /* ---- .bss ---- */
 static f32 tower_door_mtime[8];
 static f32 tower_garg_mtime[3];
-static char sRuneEffectName[0x20]; /* "RUNE%d" / "SHARD%d" scratch */
-static s32 sLevelUp[4];           /* per player: the new level if it crossed a multiple of 10 or reached 99, else 0 */
-static atree sWizAtree;           /* the "WIZARD" atree shown during the level-up speech */
-static atree sSumnerAtree;        /* Sumner (the "GWIZ" atree) */
+static char tbuf[0x20]; /* "RUNE%d" / "SHARD%d" scratch */
+static s32 sumner_plyr_newlevel[4];           /* per player: the new level if it crossed a multiple of 10 or reached 99, else 0 */
+static atree SumnerGhostAtree;           /* the "WIZARD" atree shown during the level-up speech */
+static atree SumnerAtree;        /* Sumner (the "GWIZ" atree) */
 
 /* The statics above as one record: some functions address them all from
  * tower_door_mtime, the first. */
@@ -88,8 +88,8 @@ typedef struct TowerStaticsView {
 
 s32 PlayerHasRune(s32, s32);
 s32 PlayerHasShard(s32, s32);
-s32 towerLevelStatus(s32, s32);
-s32 sumnerCheckLevelUp(void);
+s32 PlayerHasAllCrystals(s32, s32);
+s32 SumnerLevelSpeechStart(void);
 void SumnerDoSpeech(void);
 void SumnerSpeechEnd(void);
 void TowerCheckMessages(s32);
@@ -97,14 +97,14 @@ void TowerCheckMessages(s32);
 
 void TowerInit(void) {
     f32 zero = 0.0f;
-    tower_start_pos = -1;
-    tower_enter_count = 0;
-    sSumnerObj = 0;
-    sumner_anim_oneshot = 0;
-    sumner_hint_time = zero;
-    sumner_appear_time = zero;
-    gSumnerReady = 0;
-    sumner_wiz_node = 0;
+    TowerStartPos = -1;
+    TowerCounter = 0;
+    SumnerNode = 0;
+    SumnerAnimNow = 0;
+    SumnerHintTime = zero;
+    CrystalActiveTime = zero;
+    TowerNewPlayer = 0;
+    SumnerGhostNode = 0;
     sumner_speech_time = zero;
     sumner_speech_idx = 0;
     sumner_speech_frame = 0;
@@ -120,12 +120,12 @@ void TowerInit(void) {
     sumner_event_showitem = 0;
 }
 
-void towerUpdateCurWorldObj(void) {
+void TowerSetStartPos(void) {
     f32 avgPos[3];
 
     if (tower_preload_id >= 0) {
         GetPlayerAvgPos(avgPos, 0, 0, 0);
-        tower_start_pos = ClosestStartPos(avgPos);
+        TowerStartPos = ClosestStartPos(avgPos);
     }
 }
 
@@ -160,7 +160,7 @@ void DoWaveEndAudio(void) {
 }
 
 
-static inline s32 towerWorldReqMet(s32 id) {
+static inline s32 AnyPlayerHasAllCrystalsCopy(s32 id) {
     s32 i;
     s32 max = 0;
 
@@ -169,13 +169,13 @@ static inline s32 towerWorldReqMet(s32 id) {
     for (i = 0; i < 4; i++) {
         p = (Player *)((u8 *)gPlayers + i * sizeof(Player));
         if (p->state != 0) {
-            if (towerLevelStatus(i, id) != 0) {
+            if (PlayerHasAllCrystals(i, id) != 0) {
                 return 1;
             }
             max = (max > p->save.stuff[p->character].completion2[id]) ? max : p->save.stuff[p->character].completion2[id];
         }
     }
-    if (max >= tower_boss_req[id]) {
+    if (max >= MAX_CRYSTALS[id]) {
         return 1;
     }
     return 0;
@@ -203,7 +203,7 @@ s32 WorldOpen(s32 world) {
         }
         break;
     default:
-        if (towerWorldReqMet(world_open_req[world])) {
+        if (AnyPlayerHasAllCrystalsCopy(WorldCrystal[world])) {
             result = 1;
         }
         break;
@@ -212,8 +212,8 @@ s32 WorldOpen(s32 world) {
 }
 
 
-s32 towerAwardWorldRunes(void) {
-    s32 id = level_rune_ids[gCurLevelIdx];
+s32 PlayersGiveSecretCoin(void) {
+    s32 id = secret_char[gCurLevelIdx];
     s32 ret = 0;
     s32 i;
     Player *p;
@@ -244,7 +244,7 @@ s32 towerAwardWorldRunes(void) {
     }
     return ret;
 }
-s32 towerGetLevelFlag(Player *p, s32 world) {
+s32 PlayerWaves(Player *p, s32 world) {
     if (p->hidden_code == player_sumner_desc) {
         return -1;
     }
@@ -253,11 +253,11 @@ s32 towerGetLevelFlag(Player *p, s32 world) {
 
 #include "game/leveldata.h"
 
-void towerRecordLevelBeaten(s32 world, s32 level) {
+void PlayersSetWaveFinished(s32 world, s32 level) {
     s32 i;
     gLevelBeatenWorld = world;
     gLevelBeatenLevel = level;
-    ResolveWorldData((world << 8) | (level & 0xFF));
+    LoadWorldData((world << 8) | (level & 0xFF));
     for (i = 0; i < 4; i++) {
         Player *p = &gPlayers[i];
         if (p->state == 1 || p->state == 4 || p->state == 5) {
@@ -287,7 +287,7 @@ void towerRecordLevelBeaten(s32 world, s32 level) {
 }
 
 
-void playerGiveGargItem(s32 player, s32 world, s32 level) {
+void PlayersSetWaveDied(s32 player, s32 world, s32 level) {
     Player *p = &gPlayers[player];
 
     if (level == WorldNumLevels(world) - 1) {
@@ -301,7 +301,7 @@ void playerGiveGargItem(s32 player, s32 world, s32 level) {
 
 
 
-s32 towerAllPlayersMetLevelReq(s32 garg) {
+s32 AnyPlayerHasAllGargItems(s32 garg) {
     s32 i;
     Player *p;
     s32 max = 0;
@@ -343,13 +343,13 @@ s32 towerAllPlayersMetLevelReq(s32 garg) {
     return 0;
 }
 
-s32 towerGetLevelRecord(s32 player, s32 garg) {
+s32 PlayerNumGargItems(s32 player, s32 garg) {
     Player *p = &gPlayers[player];
     return p->save.stuff[p->character].completion1[garg];
 }
 
 
-void towerAdvanceLevelRecord(s32 player, s32 garg) {
+void PlayerGiveGargItem(s32 player, s32 garg) {
     s32 i;
     s32 end;
     Player *p;
@@ -375,7 +375,7 @@ void towerAdvanceLevelRecord(s32 player, s32 garg) {
 }
 
 
-s32 towerAllPlayersMetBossReq(s32 crystal) {
+s32 AnyPlayerHasAllCrystals(s32 crystal) {
     s32 i;
     Player *p;
     s32 max = 0;
@@ -392,7 +392,7 @@ s32 towerAllPlayersMetBossReq(s32 crystal) {
                 v = p->save.stuff[p->character].completion2[crystal];
                 if (v < 0) {
                     status = 2;
-                } else if (v == tower_boss_req[crystal]) {
+                } else if (v == MAX_CRYSTALS[crystal]) {
                     status = 1;
                 } else {
                     status = 0;
@@ -408,14 +408,14 @@ s32 towerAllPlayersMetBossReq(s32 crystal) {
             max = v;
         }
     }
-    if (max >= tower_boss_req[crystal]) {
+    if (max >= MAX_CRYSTALS[crystal]) {
         return 1;
     }
     return 0;
 }
 
 
-s32 towerLevelStatus(s32 player, s32 crystal) {
+s32 PlayerHasAllCrystals(s32 player, s32 crystal) {
     Player *p = &gPlayers[player];
     s32 v;
     if (p->state == 0) {
@@ -428,24 +428,24 @@ s32 towerLevelStatus(s32 player, s32 crystal) {
     if (v < 0) {
         return 2;
     }
-    if (v == tower_boss_req[crystal]) {
+    if (v == MAX_CRYSTALS[crystal]) {
         return 1;
     }
     return 0;
 }
 
-s32 towerBossStatus(s32 player, s32 crystal) {
+s32 PlayerNumCrystals(s32 player, s32 crystal) {
     Player *p = &gPlayers[player];
     s32 v = p->save.stuff[p->character].completion2[crystal];
     s32 r = v;
     if (v < 0) {
-        r = tower_boss_req[crystal];
+        r = MAX_CRYSTALS[crystal];
     }
     return r;
 }
 
 
-void towerAdvanceBossRecord(s32 player, s32 crystal) {
+void PlayerGiveCrystal(s32 player, s32 crystal) {
     s32 i;
     s32 end;
     Player *p;
@@ -458,7 +458,7 @@ void towerAdvanceBossRecord(s32 player, s32 crystal) {
     for (i = player; i <= end; i++) {
         p = &gPlayers[i];
         if (p->state == 1 || p->state == 4) {
-            if ((s32)p->save.stuff[p->character].completion2[crystal] >= 0 && p->save.stuff[p->character].completion2[crystal] < tower_boss_req[crystal]) {
+            if ((s32)p->save.stuff[p->character].completion2[crystal] >= 0 && p->save.stuff[p->character].completion2[crystal] < MAX_CRYSTALS[crystal]) {
                 p->save.stuff[p->character].completion2[crystal]++;
                 if (gCurWorldIdx == 0xD) {
                     p->save_backup.stuff[p->character].completion2[crystal]++;
@@ -470,7 +470,7 @@ void towerAdvanceBossRecord(s32 player, s32 crystal) {
     }
 }
 
-void towerClearRuneNear(s32 player, s32 rune) {
+void PlayerUseLegendItem(s32 player, s32 rune) {
     s32 i;
     s32 end;
     Player *p;
@@ -486,7 +486,7 @@ void towerClearRuneNear(s32 player, s32 rune) {
     }
 }
 
-void towerSetRuneNear(s32 player, s32 rune) {
+void PlayerGiveLegendItem(s32 player, s32 rune) {
     s32 i;
     s32 end;
     Player *p;
@@ -504,7 +504,7 @@ void towerSetRuneNear(s32 player, s32 rune) {
     }
 }
 
-s32 towerGetRuneNearStat(s32 player, s32 rune) {
+s32 PlayerHasLegendItem(s32 player, s32 rune) {
     s32 i;
     s32 end;
     Player *p;
@@ -648,10 +648,10 @@ static inline void loadWizard(void) {
     TowerStaticsView *bss = (TowerStaticsView *)tower_door_mtime;
     u32 h;
 
-    if (sumner_wiz_node == 0 && (h = (u32)AtreeMatch((atreelist *)sGoodWizObj, "WIZARD", 0)) != 0) {
+    if (SumnerGhostNode == 0 && (h = (u32)AtreeMatch((atreelist *)sGoodWizObj, "WIZARD", 0)) != 0) {
         bss->wiz_atree.root = (anode *)AtreeInit((atreeheader *)h, &bss->wiz_atree, 0, 0xC00880);
-        sumner_wiz_node = (u32)MBNewNode((mbnode *)(s32)gSceneRoot, gIdentityMatrix, 1);
-        MBNodeSetParent((mbnode *)bss->wiz_atree.root->obj, (mbnode *)sumner_wiz_node);
+        SumnerGhostNode = (u32)MBNewNode((mbnode *)(s32)gSceneRoot, gIdentityMatrix, 1);
+        MBNodeSetParent((mbnode *)bss->wiz_atree.root->obj, (mbnode *)SumnerGhostNode);
     }
 }
 
@@ -665,15 +665,15 @@ void TowerCheckMessages(s32 entering) {
     }
     if (gGameMode == 0x4010) {
         SumnerDoSpeech();
-        if (sSumnerObj != 0) {
-            if (AnimateATree(&bss->sumner_atree, sumner_anim_idx, sumner_anim_oneshot ? 2 : 0)) {
+        if (SumnerNode != 0) {
+            if (AnimateATree(&bss->sumner_atree, sumner_anim_idx, SumnerAnimNow ? 2 : 0)) {
                 if (++sumner_anim_idx > 2) {
                     sumner_anim_idx = 0;
                 }
-                sumner_anim_oneshot = 0;
+                SumnerAnimNow = 0;
             }
         }
-        if (sumner_wiz_node != 0) {
+        if (SumnerGhostNode != 0) {
             AnimateATree(&bss->wiz_atree, sumner_wiz_anim, 0);
         }
     }
@@ -800,7 +800,7 @@ void TowerCheckMessages(s32 entering) {
     if (gTriggerCameraState != 0 || gGameBusy != 0 || lbl_80344A28 != 0) {
         return;
     }
-    sumnerCheckLevelUp();
+    SumnerLevelSpeechStart();
     if (entering != 0) {
         u16 trig;
         u16 prev = 0;
@@ -903,13 +903,13 @@ void TowerCheckMessages(s32 entering) {
                     }
                 }
             }
-            if (best[j] == garg_item_totals[j]) {
+            if (best[j] == MAX_GARG_ITEMS[j]) {
                 s32 h = FindScrollMessage(0, "UnlockSection");
 
                 ControllerMessageBox(-1, h, j, AudioGargSpeech(j));
                 for (n = 0; n < 4; n++) {
                     Player *p = &gPlayers[n];
-                    if (p->save.stuff[p->character].completion1[j] == garg_item_totals[j]) {
+                    if (p->save.stuff[p->character].completion1[j] == MAX_GARG_ITEMS[j]) {
                         p->save.stuff[p->character].completion1[j] = -1;
                         p->save_backup.stuff[p->character].completion1[j] = -1;
                     }
@@ -918,7 +918,7 @@ void TowerCheckMessages(s32 entering) {
             }
         }
         for (j = 0; j < 8; j++) {
-            if (tower_boss_req[j] != 0) {
+            if (MAX_CRYSTALS[j] != 0) {
                 best2[j] = 0;
                 for (n = 0; n < 4; n++) {
                     Player *p = &gPlayers[n];
@@ -930,13 +930,13 @@ void TowerCheckMessages(s32 entering) {
                         }
                     }
                 }
-                if (best2[j] == tower_boss_req[j]) {
+                if (best2[j] == MAX_CRYSTALS[j]) {
                     s32 h = FindScrollMessage(0, "UnlockLevel");
 
                     ControllerMessageBox(-1, h, j, AudioCrystalSpeech(j));
                     for (n = 0; n < 4; n++) {
                         Player *p = &gPlayers[n];
-                        if (p->save.stuff[p->character].completion2[j] == tower_boss_req[j]) {
+                        if (p->save.stuff[p->character].completion2[j] == MAX_CRYSTALS[j]) {
                             p->save.stuff[p->character].completion2[j] = -1;
                             p->save_backup.stuff[p->character].completion2[j] = -1;
                         }
@@ -962,7 +962,7 @@ static inline void ClearTimers(void) {
 static inline s32 FindLevel(s32 v) {
     s32 i;
     for (i = 0; i < 14; i++) {
-        if (v == crystal_order[i]) {
+        if (v == WorldOrder[i]) {
             return i;
         }
     }
@@ -1056,9 +1056,9 @@ void EnterTower(void) {
     s32 i;
     s32 v;
 
-    tower_enter_count++;
-    sumner_hint_time = 0.0f;
-    v = tower_start_pos;
+    TowerCounter++;
+    SumnerHintTime = 0.0f;
+    v = TowerStartPos;
     if (v >= 0) {
         level = v;
     } else {
@@ -1066,7 +1066,7 @@ void EnterTower(void) {
         level = FindLevel(v);
     }
     SetPlayerStartPos(level);
-    tower_start_pos = -1;
+    TowerStartPos = -1;
     tower_haveall_mtime = 1.0 + gGameTime;
     ClearTimers();
 
@@ -1093,9 +1093,9 @@ void EnterTower(void) {
     {
         s32 k;
         for (k = 0; k < 8; k++) {
-            s32 t = tower_boss_req[k];
+            s32 t = MAX_CRYSTALS[k];
             s32 n;
-            s32 lv = crystal_order[k];
+            s32 lv = WorldOrder[k];
             if (t != 0) {
                 for (n = 0; n < 4; n++) {
                     if (gDemoMode != 0 && (lv == 7 || lv == 10 || lv == 11)) {
@@ -1133,8 +1133,8 @@ void EnterTower(void) {
             pinfo = info;
             for (i = 1; i < 9; i++) {
                 if ((u16)m & (1 << i)) {
-                    sprintf(sRuneEffectName, "SHARD%d", i);
-                    SpawnShardIcon(obj, sRuneEffectName, pinfo);
+                    sprintf(tbuf, "SHARD%d", i);
+                    SpawnShardIcon(obj, tbuf, pinfo);
                 }
             }
         } else {
@@ -1170,8 +1170,8 @@ void EnterTower(void) {
                 s32 q;
                 for (q = 0; q < 12; q++) {
                     if (m & (1 << q)) {
-                        sprintf(sRuneEffectName, "RUNE%d", q + 1);
-                        SpawnRuneIcon(obj, sRuneEffectName, pinfo2);
+                        sprintf(tbuf, "RUNE%d", q + 1);
+                        SpawnRuneIcon(obj, tbuf, pinfo2);
                     }
                 }
             }
@@ -1195,31 +1195,31 @@ void EnterTower(void) {
 
 
 /* GC-only; not Xbox SumnerGhostStart (static on Xbox; this one is called from
- * gamemain.c) and Xbox TOWER.OBJ has no gSumnerReady/sumner_appear_time. */
+ * gamemain.c). TowerNewPlayer/CrystalActiveTime are PS2 tower.c globals (order). */
 void sumnerUpdatePresence(void) {
     s32 i;
     s32 j;
     Player *p;
 
-    if (tower_enter_count == 0) {
-        gSumnerReady = 1;
+    if (TowerCounter == 0) {
+        TowerNewPlayer = 1;
         for (i = 0; i < 4; i++) {
             p = gPlayers + i;
             if (p->state != 0) {
                 for (j = 0; j < 16; j++) {
                     if (p->save.atts[j].exp > 0) {
-                        gSumnerReady = 0;
+                        TowerNewPlayer = 0;
                     }
                 }
             }
         }
     } else {
-        gSumnerReady = 0;
+        TowerNewPlayer = 0;
     }
-    if (gSumnerReady != 0) {
-        sumner_appear_time = 0.0f;
+    if (TowerNewPlayer != 0) {
+        CrystalActiveTime = 0.0f;
     } else {
-        sumner_appear_time = -1.0f;
+        CrystalActiveTime = -1.0f;
     }
 }
 
@@ -1227,7 +1227,7 @@ s32 GetWorldOrder(s32 world) {
     s32 i;
 
     for (i = 0; i < 14; i++) {
-        if (world == crystal_order[i]) {
+        if (world == WorldOrder[i]) {
             return i;
         }
     }
@@ -1280,7 +1280,7 @@ void SumnerDoSpeech(void) {
     }
     if (sumner_pidx >= 0) {
         for (i = 0; i < 4; i++) {
-            if (sLevelUp[i] > 0) {
+            if (sumner_plyr_newlevel[i] > 0) {
                 flag = 1;
             }
         }
@@ -1288,18 +1288,18 @@ void SumnerDoSpeech(void) {
     if (sumner_cam_active == 0) {
         u32 h;
 
-        if (sumner_wiz_node == 0 && (h = (u32)AtreeMatch((atreelist *)sGoodWizObj, "WIZARD", 0)) != 0) {
+        if (SumnerGhostNode == 0 && (h = (u32)AtreeMatch((atreelist *)sGoodWizObj, "WIZARD", 0)) != 0) {
             TowerStaticsView *data = (TowerStaticsView *)tower_door_mtime;
 
             data->wiz_atree.root = (anode *)AtreeInit((atreeheader *)h, &data->wiz_atree, 0, 0xC00880);
-            sumner_wiz_node = (u32)MBNewNode((mbnode *)(s32)gSceneRoot, gIdentityMatrix, 1);
-            MBNodeSetParent((mbnode *)data->wiz_atree.root->obj, (mbnode *)sumner_wiz_node);
+            SumnerGhostNode = (u32)MBNewNode((mbnode *)(s32)gSceneRoot, gIdentityMatrix, 1);
+            MBNodeSetParent((mbnode *)data->wiz_atree.root->obj, (mbnode *)SumnerGhostNode);
         }
         GetPlayerAvgPos(pos, 0, 0, 0);
         obj = (LookoutParam *)(u8 *)FindClosestWaypoint(100000.0f, pos, 1);
         if (obj != NULL) {
             kind = 0;
-            CopyMat4((f32 *)obj, (f32 *)sumner_wiz_node);
+            CopyMat4((f32 *)obj, (f32 *)SumnerGhostNode);
             if (flag != 0) {
                 kind = 0;
             } else if (sumner_speech_idx >= 100) {
@@ -1321,7 +1321,7 @@ void SumnerDoSpeech(void) {
         if (sumner_pidx >= 0) {
             scale = 0.667f;
             while ((i = sumner_pidx) < 4) {
-                if (sLevelUp[i] > 0) {
+                if (sumner_plyr_newlevel[i] > 0) {
                     char *name3;
                     s32 level;
 
@@ -1435,9 +1435,9 @@ void SumnerSpeechEnd(void) {
     u8 info[0x18];
     u8 buf[0x30];
 
-    if (sumner_wiz_node != 0) {
+    if (SumnerGhostNode != 0) {
         AtreeDelete(&data->wiz_atree);
-        sumner_wiz_node = (u32)MBRemoveNode((mbnode *)sumner_wiz_node, 1);
+        SumnerGhostNode = (u32)MBRemoveNode((mbnode *)SumnerGhostNode, 1);
     }
     TriggerCameraEnd();
     sumner_cam_active = 0;
@@ -1519,7 +1519,7 @@ void SumnerSpeechEnd(void) {
 }
 
 
-s32 sumnerCheckLevelUp(void) {
+s32 SumnerLevelSpeechStart(void) {
     u8 *base = (u8 *)tower_door_mtime; /* a TowerStaticsView; the typed pointer adds an instruction (113 -> 114) */
     s32 count = 0;
     s32 i;
@@ -1556,10 +1556,10 @@ s32 sumnerCheckLevelUp(void) {
     if (count == 0) {
         return 0;
     }
-    if (sumner_wiz_node == 0 && (h = (u32)AtreeMatch((atreelist *)sGoodWizObj, "WIZARD", 0)) != 0) {
+    if (SumnerGhostNode == 0 && (h = (u32)AtreeMatch((atreelist *)sGoodWizObj, "WIZARD", 0)) != 0) {
         *(s32 **)(base + 0x5C) = (s32 *)AtreeInit((atreeheader *)h, (atree *)(base + 0x5C), 0, 0xC00880);
-        sumner_wiz_node = (u32)MBNewNode((mbnode *)(s32)gSceneRoot, gIdentityMatrix, 1);
-        MBNodeSetParent((mbnode *)**(s32 **)(base + 0x5C), (mbnode *)sumner_wiz_node);
+        SumnerGhostNode = (u32)MBNewNode((mbnode *)(s32)gSceneRoot, gIdentityMatrix, 1);
+        MBNodeSetParent((mbnode *)**(s32 **)(base + 0x5C), (mbnode *)SumnerGhostNode);
     }
     sumner_speech_frame = 0;
     sumner_speech_time = 0.5f;
@@ -1572,28 +1572,28 @@ s32 sumnerCheckLevelUp(void) {
 
 void SumnerHintsActivate(s32 player) {
     sumner_anim_idx = 4;
-    sumner_anim_oneshot = 1;
+    SumnerAnimNow = 1;
 }
 
 s32 SumnerAnimate(s32 wobj) {
-    if (0.0 == sumner_hint_time) {
+    if (0.0 == SumnerHintTime) {
         sumner_anim_idx = 3;
-        sumner_anim_oneshot = 1;
-        sumner_hint_time = 2.0 + gGameTime;
+        SumnerAnimNow = 1;
+        SumnerHintTime = 2.0 + gGameTime;
         return 0;
     }
-    if (gGameTime < sumner_hint_time) {
+    if (gGameTime < SumnerHintTime) {
         return 0;
     }
     HintMenu(wobj); /* r3 still holds wobj here; no instruction sets it */
-    sumner_hint_time = 0.0f;
+    SumnerHintTime = 0.0f;
     return 1;
 }
 
 
 void SumnerEnd(void) {
-        sSumnerObj = 0;
-    sumner_wiz_node = 0;
+        SumnerNode = 0;
+    SumnerGhostNode = 0;
 }
 
 
@@ -1602,14 +1602,14 @@ void SumnerInit(void) {
     void *h;
 
     base->sumner_atree.root = (anode *)AtreeInit(AtreeMatch((atreelist *)sGoodWizObj, "GWIZ", 0), &base->sumner_atree, 0, 0x800);
-    sSumnerObj = (u32)MBNewNode((mbnode *)(s32)gSceneRoot, gIdentityMatrix, 1);
-    MBNodeSetParent((mbnode *)base->sumner_atree.root->obj, (mbnode *)sSumnerObj);
+    SumnerNode = (u32)MBNewNode((mbnode *)(s32)gSceneRoot, gIdentityMatrix, 1);
+    MBNodeSetParent((mbnode *)base->sumner_atree.root->obj, (mbnode *)SumnerNode);
     if ((h = FindLookoutParam(0)) != 0) {
-        CopyMat4((f32 *)h, (f32 *)sSumnerObj);
+        CopyMat4((f32 *)h, (f32 *)SumnerNode);
     }
     sumner_anim_idx = 0;
-    sumner_anim_oneshot = 0;
-    sumner_wiz_node = 0;
+    SumnerAnimNow = 0;
+    SumnerGhostNode = 0;
     sumner_cam_active = 0;
     sumner_pidx = 0;
     sumner_plyr_fxidx = -1;
