@@ -2385,16 +2385,43 @@ void (place_logic12)(gendata *gen, s32 e) {
 }
 
 
+static inline s32 SkipItem(Item *item) {
+    s32 skip = 0;
+
+    switch (item->info->type) {
+    case 13:
+        skip = 1;
+        break;
+    case 1:
+        if (item->data.powerup.container != NULL) {
+            skip = 1;
+        }
+        break;
+    case 8:
+        if ((item->action != 2 && item->action != 4) || !(item->active & 1)) {
+            skip = 1;
+        }
+        break;
+    }
+    return skip;
+}
+
+static inline void GetItemPos(Item *item, f32 *pos) {
+    pos[0] = item->objgrp.coll_pos[0];
+    pos[1] = item->objgrp.coll_pos[1];
+    pos[2] = item->objgrp.coll_pos[2];
+}
+
 Item *(find_closest_item)(f32 *pos, f32 rad, s32 type, f32 *mindist, f32 *mindist2) {
+    f32 ipos[3];
+    f32 tpos[3];
     f32 mind;
     f32 mind2;
     f32 d;
     Item *p;
     Item *best;
     s32 i;
-    s32 skip;
     s32 kind;
-    s32 unused[10];
 
     mind2 = mind = 100000.0f;
     best = NULL;
@@ -2419,26 +2446,14 @@ Item *(find_closest_item)(f32 *pos, f32 rad, s32 type, f32 *mindist, f32 *mindis
         if (kind == -1 || p->minoff != 0) {
             continue;
         }
-        skip = 0;
-        switch (kind) {
-        case 13:
-            skip = 1;
-            break;
-        case 1:
-            if (p->data.powerup.container != NULL) {
-                skip = 1;
-            }
-            break;
-        case 8:
-            if ((p->action != 2 && p->action != 4) || !(p->active & 1)) {
-                skip = 1;
-            }
-            break;
-        }
-        if (skip) {
+        if (SkipItem(p)) {
             continue;
         }
-        d = fqdist(p->objgrp.coll_pos[0] - pos[0], p->objgrp.coll_pos[2] - pos[2]) - p->info->info.radius;
+        GetItemPos(p, ipos);
+        tpos[0] = ipos[0] - pos[0];
+        tpos[1] = ipos[1] - pos[1];
+        tpos[2] = ipos[2] - pos[2];
+        d = fqdist(tpos[0], tpos[2]) - p->info->info.radius;
         if (d < mind2) {
             mind2 = d;
         }
@@ -4420,27 +4435,6 @@ los_done:
     return dist;
 }
 
-static inline s32 SkipItem(Item *item) {
-    s32 skip = 0;
-
-    switch (item->info->type) {
-    case 13:
-        skip = 1;
-        break;
-    case 1:
-        if (item->data.powerup.container != NULL) {
-            skip = 1;
-        }
-        break;
-    case 8:
-        if ((item->action != 2 && item->action != 4) || !(item->active & 1)) {
-            skip = 1;
-        }
-        break;
-    }
-    return skip;
-}
-
 Item *ItemCollide(f32 *startp, f32 *endp, f32 *colp, s32 all, f32 rad) {
     f32 mindist;
     f32 hht;
@@ -4469,8 +4463,9 @@ Item *ItemCollide(f32 *startp, f32 *endp, f32 *colp, s32 all, f32 rad) {
     return colitem;
 }
 
-static inline int genStrengthIsZero(Item *o) {
-    return o->data.gen.strength ? 0 : 1;
+/* Xbox ITEMS.OBJ static FlatGenerator(struct item *) int; PS2 WeaponCheckItemCollision calls it here */
+static inline int FlatGenerator(Item *item) {
+    return item->data.gen.strength ? 0 : 1;
 }
 
 int (WeaponCheckItemCollision)(Item *item, int pidx) {
@@ -4499,7 +4494,7 @@ int (WeaponCheckItemCollision)(Item *item, int pidx) {
         ret = 1;
         break;
     case 3:
-        if (genStrengthIsZero(item) == 0) {
+        if (FlatGenerator(item) == 0) {
             ret = 1;
         }
         break;
