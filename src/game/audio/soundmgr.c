@@ -52,6 +52,31 @@ u8  sSndActive;
 
 
 
+/* Sends command `cmd` with the arguments already in sIn and returns the
+ * first result word (a zeroed sOut while sMode is set). Its result local is
+ * the 8-byte stack slot of each caller. GUESS: name (no Xbox counterpart). */
+static inline s32 sndSendCmd(s32 cmd)
+{
+    s32 rv;
+
+    sndSysSync();
+    if (sMode != 0) {
+        memset(sOut, 0, 0x20);
+    } else {
+        sndSysFlush();
+        dcsHandleRequest(cmd, sIn, sOut);
+    }
+    rv = sOut[0];
+    return rv;
+}
+
+/* Appends one word to the command queue. Its parameter takes the stack
+ * slot in sndRegisterList. GUESS: name (no Xbox counterpart). */
+static inline void sndQueueWord(s32 w)
+{
+    sCmdQueue[sCount2++] = w;
+}
+
 /* 0x8004239C */
 s32 sndSysFrameCallback(void)
 {
@@ -84,22 +109,13 @@ void sndSysSetBit0(s32 v)
 /* 0x8004245C  cmd 0x17 */
 s32 sndCmd17(u8* a, s32 b)
 {
-    s32 _fpad[2];
-
     memset(sIn, 0, 0x20);
     sIn[0] = (s32)a;
     sIn[1] = b;
     if (sMode != 0) {
         return b;
     }
-    sndSysSync();
-    if (sMode != 0) {
-        memset(sOut, 0, 0x20);
-    } else {
-        sndSysFlush();
-        dcsHandleRequest(0x17, sIn, sOut);
-    }
-    return sOut[0];
+    return sndSendCmd(0x17);
 }
 
 /* 0x800424F8  cmd 0x16 */
@@ -124,8 +140,8 @@ s32 sndCmd16(s32 a)
 /* 0x80042588  queue 0x55AB and a | 0xFFFF0000, then flush */
 s32 sndDeferSlot(s32 a)
 {
-    sCmdQueue[sCount2++] = 0x55ab;
-    sCmdQueue[sCount2++] = a | 0xffff0000;
+    sndQueueWord(0x55ab);
+    sndQueueWord(a | 0xffff0000);
     sndSysFlush();
     return 0;
 }
@@ -201,32 +217,15 @@ s32 sndCmd8(char* name, s32 b, s32 c)
 /* 0x800427E0  cmd 0xc */
 s32 sndCmdC(void)
 {
-    s32 _fpad[2];
-
     memset(sIn, 0, 0x20);
-    sndSysSync();
-    if (sMode != 0) {
-        memset(sOut, 0, 0x20);
-    } else {
-        sndSysFlush();
-        dcsHandleRequest(0xc, sIn, sOut);
-    }
-    return sOut[0];
+    return sndSendCmd(0xc);
 }
 
 /* 0x80042858  cmd 0xd, then clear pending callbacks */
 s32 sndCmdD(void)
 {
-    s32 _fpad[2];
-
     memset(sIn, 0, 0x20);
-    sndSysSync();
-    if (sMode != 0) {
-        memset(sOut, 0, 0x20);
-    } else {
-        sndSysFlush();
-        dcsHandleRequest(0xd, sIn, sOut);
-    }
+    sndSendCmd(0xd);
     memset(sCmdQueue, 0, 0x400);
     sCount2 = 0;
     while (sCount1-- > 0) {
@@ -254,7 +253,7 @@ s32 sndRegisterPair(s32* items, s32 count, DcsResp* tag)
         return 0;
     }
     for (i = 0; i < count; i++) {
-        sCmdQueue[sCount2++] = items[i];
+        sndQueueWord(items[i]);
     }
     sPendingNodes[sCount1++] = tag;
     sndSysFlush();
@@ -264,11 +263,10 @@ s32 sndRegisterPair(s32* items, s32 count, DcsResp* tag)
 /* 0x800429F4 */
 s32 sndRegisterList(u32* items, s32 count)
 {
-    s32 _fpad[2];
     s32 i;
 
     for (i = 0; i < count; i++) {
-        sCmdQueue[sCount2++] = items[i];
+        sndQueueWord(items[i]);
     }
     sndSysFlush();
     return count;
@@ -366,18 +364,10 @@ s32 sndCmd18(s32 a)
 /* 0x80042D00  cmd 0x1, then clear pending callbacks */
 s32 sndCmd1(void)
 {
-    s32 _fpad[2];
-
     sPending = -2;
     memset(sIn, 0, 0x20);
     sIn[0] = 1;
-    sndSysSync();
-    if (sMode != 0) {
-        memset(sOut, 0, 0x20);
-    } else {
-        sndSysFlush();
-        dcsHandleRequest(0x1, sIn, sOut);
-    }
+    sndSendCmd(0x1);
     memset(sCmdQueue, 0, 0x400);
     sCount2 = 0;
     while (sCount1-- > 0) {
@@ -538,6 +528,8 @@ s32 sndSysFlush(void)
     return ret;
 }
 
+/* needs auto_inline off: without it sndSysSync inlines sndSysClear instead of calling it ; no pragma-free source found */
+#pragma auto_inline off
 /* 0x80043250  drop the queue; complete the pending DcsResps with status 0 */
 void sndSysClear(void)
 {
@@ -561,7 +553,7 @@ void sndSysClear(void)
  * functions skip dcsHandleRequest and read a zeroed sOut. */
 void sndSysSync(void)
 {
-    s32 _fpad[4];
+    s32 _fpad[2];
     s32 want = gControllerButtons & 0x20;
 
     if (sInSync != 0) {
@@ -569,24 +561,10 @@ void sndSysSync(void)
     }
     if (want != 0 && sMode == 0) {
         sInSync = 1;
-        /* command 0xc */
         memset(sIn, 0, 0x20);
-        sndSysSync();
-        if (sMode != 0) {
-            memset(sOut, 0, 0x20);
-        } else {
-            sndSysFlush();
-            dcsHandleRequest(0xc, sIn, sOut);
-        }
-        /* command 0xd */
+        sndSendCmd(0xc);
         memset(sIn, 0, 0x20);
-        sndSysSync();
-        if (sMode != 0) {
-            memset(sOut, 0, 0x20);
-        } else {
-            sndSysFlush();
-            dcsHandleRequest(0xd, sIn, sOut);
-        }
+        sndSendCmd(0xd);
         sndSysClear();
         sInSync = 0;
     }

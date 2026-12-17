@@ -287,8 +287,7 @@ cflags_demo = [
 # in place of -O4.)
 
 # Auto-inlining off. Without it, dcs.c inlines ShiftSlots into AudioQueUpdate
-# and changes dcsVoiceUpdate, mempool.c changes list_verify, soundmgr.c
-# inlines a callee into sndSysSync.
+# and changes dcsVoiceUpdate, mempool.c changes list_verify.
 cflags_game_noauto = [*cflags_demo, "-inline noauto"]
 
 # Deferred inlining: functions come out in reverse source order, and some
@@ -387,7 +386,7 @@ config.libs = [
             Object(Matching, "game/game/controls.c", cflags=cflags_demo),
             Object(Matching, "game/enemy/critter.c", cflags=cflags_game_deferred),
             Object(Matching, "game/sys/dbmodes.c", cflags=cflags_demo),
-            Object(Matching, "game/audio/soundmgr.c", cflags=cflags_game_noauto),
+            Object(Matching, "game/audio/soundmgr.c", cflags=cflags_demo),
             Object(Matching, "game/world/dyngrid.c", cflags=cflags_demo),
             Object(Matching, "game/enemy/enemy.c", cflags=cflags_enemy),
             Object(Matching, "game/game/gamedefs.c", cflags=cflags_demo),
