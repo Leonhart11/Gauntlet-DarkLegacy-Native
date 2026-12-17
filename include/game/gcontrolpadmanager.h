@@ -41,8 +41,6 @@ public:
     gcontrolpadmanager() {}
     ~gcontrolpadmanager() {}
 
-#pragma push
-#pragma optimize_for_size on
     void Initialize() {
         u32 maskA;
         u32 maskB;
@@ -69,7 +67,6 @@ public:
             }
         }
     }
-#pragma pop
 };
 
 #endif
