@@ -427,7 +427,7 @@ void pbSetupTexture(s32 model) {
 }
 
 void pbLoadLightMaps(void) {
-    PBGLOBAL *mgr;
+    PBGLOBAL *pbg_p;
     s32 i;
     s32 found;
     PBMODELINFO *entry;
@@ -435,15 +435,15 @@ void pbLoadLightMaps(void) {
     u16 base;
 
     found = 0;
-    mgr = pbg;
+    pbg_p = pbg;
     loading_lightmaps = 1;
-    for (i = 0; i < mgr->model_p->count; i++) {
-        entry = &mgr->model_p->info[i];
+    for (i = 0; i < pbg_p->model_p->count; i++) {
+        entry = &pbg_p->model_p->info[i];
         if (entry->unready == 0 && ((MODELHEADER *)entry->header)->lmtex_num != 0) {
             base = ((MODELHEADER *)entry->header)->lmtex_first;
             for (j = 0; j < ((MODELHEADER *)entry->header)->lmtex_num; j++) {
                 if (pbLoadTex((i << 16) | (u16)(base + j)) == 0) {
-                    FatalErrorf("Lightmaps > %dK, %d/%d: %s", 0x200, j + 1, ((MODELHEADER *)entry->header)->lmtex_num, mgr->model_p->info[i].header);
+                    FatalErrorf("Lightmaps > %dK, %d/%d: %s", 0x200, j + 1, ((MODELHEADER *)entry->header)->lmtex_num, pbg_p->model_p->info[i].header);
                 }
                 found++;
             }

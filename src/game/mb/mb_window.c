@@ -30,16 +30,16 @@ void MBWindowSetAng(f32 hang, f32 vang);
  * window's camera */
 void MBWindowTo3D(s16* screen, MBCamNode* mat, f32* point, f32 zdist) {
     f32 tmp[3];
-    f32 in[3];
+    f32 bvec[3];
     MBWINDOW* w = MboxWinPtr;
 
     if (mat == 0) {
         mat = &w->worldcammat;
     }
-    in[0] = (((f32)screen[0] - w->hcenter) * zdist) / w->wwidth;
-    in[1] = (((f32)screen[1] - w->vcenter) * zdist) / w->wheight;
-    in[2] = zdist;
-    WorldVector(in, tmp, mat->mat);
+    bvec[0] = (((f32)screen[0] - w->hcenter) * zdist) / w->wwidth;
+    bvec[1] = (((f32)screen[1] - w->vcenter) * zdist) / w->wheight;
+    bvec[2] = zdist;
+    WorldVector(bvec, tmp, mat->mat);
     point[0] = tmp[0] + mat->pos[0];
     point[1] = tmp[1] + mat->pos[1];
     point[2] = tmp[2] + mat->pos[2];
@@ -48,7 +48,7 @@ void MBWindowTo3D(s16* screen, MBCamNode* mat, f32* point, f32 zdist) {
 /* 0x800BB8E8 - 3D world point -> screen (s16 x,y), optional eye-space out */
 void MBWindowProject(f32* point, MBCamNode* mat, f32* body, s16* screen) {
     f32 rel[3];
-    f32 scr[2];
+    f32 scrn[2];
     f32 eye[3];
     MBWINDOW* w = MboxWinPtr;
     f32 persp;
@@ -62,13 +62,13 @@ void MBWindowProject(f32* point, MBCamNode* mat, f32* body, s16* screen) {
         eye[2] = 3.0f;
     }
     persp = 1.0 / eye[2];
-    scr[0] = w->wwidth * (eye[0] * persp) + w->hcenter;
-    scr[1] = w->wheight * (eye[1] * persp) + w->vcenter;
+    scrn[0] = w->wwidth * (eye[0] * persp) + w->hcenter;
+    scrn[1] = w->wheight * (eye[1] * persp) + w->vcenter;
 
-    screen[0] = (s16)(scr[0] < -32767.0 ? -32767.0 :
-                      scr[0] > 32767.0 ? 32767.0 : scr[0]);
-    screen[1] = (s16)(scr[1] < -32767.0 ? -32767.0 :
-                      scr[1] > 32767.0 ? 32767.0 : scr[1]);
+    screen[0] = (s16)(scrn[0] < -32767.0 ? -32767.0 :
+                      scrn[0] > 32767.0 ? 32767.0 : scrn[0]);
+    screen[1] = (s16)(scrn[1] < -32767.0 ? -32767.0 :
+                      scrn[1] > 32767.0 ? 32767.0 : scrn[1]);
 
     if (body != 0) {
         body[0] = eye[0];
@@ -91,25 +91,25 @@ static f32 mbWindowOne(void) {
  * and _height if 0), rects, angles, clip planes, identity cammat. Returns it. */
 MBWINDOW* MBWindowInit(f32 hang, f32 vang) {
     MBWINDOW* w = MboxWinPtr;
-    s32 wpx;
-    s32 hpx;
+    s32 width;
+    s32 height;
     u8 unused[16];
 
-    wpx = pbg->frame_p->width;
-    hpx = pbg->frame_p->height;
-    if (wpx == 0 || hpx == 0) {
-        wpx = pb_screen_width;
-        hpx = pb_screen_height;
+    width = pbg->frame_p->width;
+    height = pbg->frame_p->height;
+    if (width == 0 || height == 0) {
+        width = pb_screen_width;
+        height = pb_screen_height;
     }
-    w->width = (f32)wpx;
-    w->height = (f32)hpx;
+    w->width = (f32)width;
+    w->height = (f32)height;
     w->vp_xoffset = 0.5 * w->width;
     w->vp_yoffset = 0.5 * w->height;
     w->vp_zoffset = 0.0f;
     w->left = 0.0f;
     w->sleft = 0.0f;
-    w->sright = w->right = (f32)wpx;
-    w->stop = w->top = (f32)hpx;
+    w->sright = w->right = (f32)width;
+    w->stop = w->top = (f32)height;
     w->bot = 0.0f;
     w->sbot = 0.0f;
     MBWindowSetAng(hang, vang);

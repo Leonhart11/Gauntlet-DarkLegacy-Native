@@ -214,29 +214,29 @@ static void debugScissor(u32* vinit)
 {
     PBGLOBAL* g = pbg;
     s32 mode;
-    int x0, x1, y0, y1;
+    int scax0, scax1, scay0, scay1;
     f32 fx0, fx1, fy0, fy1;
 
     mode = pb_window_debug->enable;
     if (mode != 0) {
         if (pb_window_debug->scissor_fullscreen != 0) {
-            x0 = 0;
-            y0 = 0;
-            x1 = ((PBSCREEN*) g->frame_p)->w;
-            y1 = ((PBSCREEN*) g->frame_p)->h;
+            scax0 = 0;
+            scay0 = 0;
+            scax1 = ((PBSCREEN*) g->frame_p)->w;
+            scay1 = ((PBSCREEN*) g->frame_p)->h;
         } else {
             if (pb_window_debug->win_scrn_scale) {
                 shrinkRect(&fx0, &fx1, &fy0, &fy1);
-                x0 = (s32) fx0;
-                x1 = (s32) fx1;
-                y0 = (s32) fy0;
-                y1 = (s32) fy1;
+                scax0 = (s32) fx0;
+                scax1 = (s32) fx1;
+                scay0 = (s32) fy0;
+                scay1 = (s32) fy1;
             }
         }
-        vinit[0x70] = x0 | (x1 << 16);
-        vinit[0x71] = y0 | (y1 << 16);
-        vinit[0x74] = x0 | (x1 << 16);
-        vinit[0x75] = y0 | (y1 << 16);
+        vinit[0x70] = scax0 | (scax1 << 16);
+        vinit[0x71] = scay0 | (scay1 << 16);
+        vinit[0x74] = scax0 | (scax1 << 16);
+        vinit[0x75] = scay0 | (scay1 << 16);
     }
 }
 

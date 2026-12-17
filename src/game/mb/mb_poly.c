@@ -373,7 +373,7 @@ void MBPolyInstUpdateVerts(PolyInstance* poly, s32 nverts, f32* xyz) {
 /* 0x800DE2D4 - recompute per-vertex texcoords for the instance's texture */
 void MBPolyInstUpdateTex(PolyInstance* poly, s32 texidx) {
     s32 n = poly->nverts;
-    PolyVert* v = poly->verts;
+    PolyVert* pverts = poly->verts;
     MBRomTexture* t;
     s32 i;
     u8 unused[8];
@@ -384,14 +384,14 @@ void MBPolyInstUpdateTex(PolyInstance* poly, s32 texidx) {
         /* map each vertex against the per-type UV template, scaled by the
            bound texture's dimensions into fixed-point texcoords. */
         for (i = 0; i < n; i++) {
-            v[i].u = (s16)((f64)t->width * (16.0 * stvals[n - 3][i][0]) + 0.5);
-            v[i].v = (s16)((f64)t->height * (16.0 * stvals[n - 3][i][1]) + 0.5);
+            pverts[i].u = (s16)((f64)t->width * (16.0 * stvals[n - 3][i][0]) + 0.5);
+            pverts[i].v = (s16)((f64)t->height * (16.0 * stvals[n - 3][i][1]) + 0.5);
         }
     } else {
         poly->tex_idx = -1;
         for (i = 0; i < n; i++) {
-            v[i].u = 0;
-            v[i].v = 0;
+            pverts[i].u = 0;
+            pverts[i].v = 0;
         }
     }
 }
@@ -528,8 +528,8 @@ void PolyXfrmVerts(PolyVert* verts, s32 nverts) {
     PolyVert* v;
     s32 i;
     PBGLOBAL* wg = pbg;
-    f32 out[4];
-    f32 scale;
+    f32 xpos[4];
+    f32 invw;
     u32 sx;
     u32 sy;
 
@@ -538,20 +538,20 @@ void PolyXfrmVerts(PolyVert* verts, s32 nverts) {
             continue;
         }
         v->sClip = 1.0f;
-        MulVec4Mat4((f32 *)v, out, (f32 *)wg->cwin_p->world_screen);
-        if (out[3] <= 0.0) {
+        MulVec4Mat4((f32 *)v, xpos, (f32 *)wg->cwin_p->world_screen);
+        if (xpos[3] <= 0.0) {
             v->sz = 0;
             continue;
         }
-        scale = (f32)(1.0 / out[3]);
-        sx = (u32)(16.0 * (out[0] * scale));
-        sy = (u32)(16.0 * (out[1] * scale));
-        if ((u32)(16.0 * (out[0] * scale)) >= 0x10000 || sy >= 0x10000) {
+        invw = (f32)(1.0 / xpos[3]);
+        sx = (u32)(16.0 * (xpos[0] * invw));
+        sy = (u32)(16.0 * (xpos[1] * invw));
+        if ((u32)(16.0 * (xpos[0] * invw)) >= 0x10000 || sy >= 0x10000) {
             v->sz = 0;
         } else {
             v->sx = sx;
             v->sy = sy;
-            v->sz = (u32)(out[2] * scale);
+            v->sz = (u32)(xpos[2] * invw);
         }
     }
 }

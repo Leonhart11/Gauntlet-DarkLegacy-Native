@@ -27,9 +27,9 @@ extern s32 pb_draw_count;
 extern u32 node_flags[64];
 extern u32 view_flag[0x180];
 
-void CameraFace(u32 flags);
+void CameraFace(u32 mode);
 void pbRenderNode(struct PBTREENODE* node);
-s32 pbTraverseDrawObjects(struct PBTREENODE* node, struct PBTREENODE* stop, s32 mode);
+s32 pbTraverseDrawObjects(struct PBTREENODE* node, struct PBTREENODE* last, s32 doparent);
 void pbTreeTraverse(void);
 
 #ifdef __cplusplus

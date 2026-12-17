@@ -1118,9 +1118,9 @@ s32 TextureMenu(void)
   u32 *b = view_levels;
   register DiagState *bv = (DiagState *) view_levels;
   register u8 *texdef;
-  register PBGLOBAL *wg;
+  register PBGLOBAL *pbg_p;
   register int x;
-  register MODELHEADER *tb;
+  register MODELHEADER *mh;
   register f32 *gd;
   register int i;
   register s32 old;
@@ -1139,7 +1139,7 @@ s32 TextureMenu(void)
   register u32 blit;
   register u32 *cp;
   gd = (f32 *) gdi;
-  wg = pbg;
+  pbg_p = pbg;
   x = 0;
   texdef = 0;
   if (view_bgblit == 0)
@@ -1203,14 +1203,14 @@ s32 TextureMenu(void)
   old2 = mbmodels;
   v = MenuModD(0, 0, whichmodel, 1, 0, old2);
   whichmodel = v;
-  tb = wg->model_p->info[v].header;
+  mh = pbg_p->model_p->info[v].header;
   old = (s32) (&b[v])[28];
-  if (wg->model_p->info[v].unready == 0)
+  if (pbg_p->model_p->info[v].unready == 0)
   {
-    old2 = MenuModD(1, 0, old, 1, 0, tb->romtex_cnt);
+    old2 = MenuModD(1, 0, old, 1, 0, mh->romtex_cnt);
     v = whichmodel;
     (&b[v])[28] = old2;
-    old2 = MenuModD(4, 0, (&b[v])[28], 10, 0, tb->romtex_cnt);
+    old2 = MenuModD(4, 0, (&b[v])[28], 10, 0, mh->romtex_cnt);
     v = whichmodel;
     (&b[v])[28] = old2;
     if (old != ((s32) (&b[v])[28]))
@@ -1241,17 +1241,17 @@ s32 TextureMenu(void)
     x += 4;
   }
 
-  if ((*((s8 *) tb->ModelName)) != 0)
+  if ((*((s8 *) mh->ModelName)) != 0)
   {
-    xyechofc(0x00FFFF00, 61 - strlen(tb->ModelName), 3, tb->ModelName);
+    xyechofc(0x00FFFF00, 61 - strlen(mh->ModelName), 3, mh->ModelName);
   }
-  if (wg->model_p->info[whichmodel].unready == 0)
+  if (pbg_p->model_p->info[whichmodel].unready == 0)
   {
-    DispTexMenu(tb, whichmodel);
+    DispTexMenu(mh, whichmodel);
     saved = text_set_color(0x00FFFFFF);
-    if (tb->romtex_cnt != 0)
+    if (mh->romtex_cnt != 0)
     {
-      texdef = tb->romtexs + ((&b[whichmodel])[28] * 16);
+      texdef = mh->romtexs + ((&b[whichmodel])[28] * 16);
     }
     else
     {

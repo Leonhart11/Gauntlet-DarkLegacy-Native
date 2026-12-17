@@ -173,7 +173,7 @@ void AudioReset(s32 force);
 s32 AudioStillLoading(s32 dtime);
 void AudioUnloadAll(void);
 s32 AudioStreamPlay(u16 volume, s32 loop, s32 mode);
-void AudioStreamSetVolume(s32 slot, f32 volume);
+void AudioStreamSetVolume(s32 slot, f32 vol);
 s32 AudioLoadBank(s32 pidx, s32 bidx, s32 play, s32 attempt);
 s32 AudioLoadBankDesc(const char *pname, const char *bname, s32 play);
 s32 AudioReplaceBank(char *pname, char *bname, s32 play);

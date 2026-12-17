@@ -616,14 +616,14 @@ void adsInitFromHeader(ADSTREAM *ads) {
 }
 
 /* 0x800D719C */
-s32 AdsKeyVoices(ADSTREAM *s) {
+s32 AdsKeyVoices(ADSTREAM *ads) {
     s32 ret = -1;
 
-    if (s->status == 0x1000) {
-        s->keyCount = 0;
+    if (ads->status == 0x1000) {
+        ads->keyCount = 0;
         ret = 0;
-        s->endCount = 0;
-        s->loopCount++;
+        ads->endCount = 0;
+        ads->loopCount++;
     }
     return ret;
 }
@@ -698,16 +698,16 @@ static inline void adsReadHeader(ADSTREAM *s, u8 *dst, s32 size, u8 *end) {
  * header copy length in r27 instead of r31 (7 instructions). Left on to the end of the file; the functions
  * after it compile the same either way ; no pragma-free source found */
 #pragma opt_lifetimes off
-s32 AdsPutBuffer(ADSTREAM *ads, u8 *src, u32 len, s32 local) {
+s32 AdsPutBuffer(ADSTREAM *ads, u8 *src, u32 size, s32 local) {
     u8 *end;
-    s32 n;
+    s32 sent;
     s32 err;
     s32 over;
-    s32 aligned;
+    s32 xfer;
     u8 *wp;
-    s32 first;
+    s32 room;
     s32 saved;
-    s32 size;
+    s32 hdrsize;
 
     err = 0;
     end = ads->buffer + ads->ringSize;
@@ -715,35 +715,35 @@ s32 AdsPutBuffer(ADSTREAM *ads, u8 *src, u32 len, s32 local) {
     if (wp > end) {
         wp -= ads->ringSize;
     }
-    first = end - wp;
-    over = ads->ringRead + len - ads->ringSize;
-    if (len >= ads->fileRemaining && (s32)ads->fileRemaining > 0) {
+    room = end - wp;
+    over = ads->ringRead + size - ads->ringSize;
+    if (size >= ads->fileRemaining && (s32)ads->fileRemaining > 0) {
         printf("DCS: ");
-        printf("AdsPutBuffer EOF -- %d bytes UNSENT\n", len - ads->fileRemaining);
-        n = ads->fileRemaining;
-        aligned = (n + 15) & ~15;
+        printf("AdsPutBuffer EOF -- %d bytes UNSENT\n", size - ads->fileRemaining);
+        sent = ads->fileRemaining;
+        xfer = (sent + 15) & ~15;
     } else {
         if (over > 0) {
-            len -= over;
+            size -= over;
         }
-        aligned = len & ~15;
+        xfer = size & ~15;
         if (over > 0) {
             printf("DCSERROR: ");
-            printf("AdsPutBuffer overrun! %d bytes UNSENT\n", len - aligned);
+            printf("AdsPutBuffer overrun! %d bytes UNSENT\n", size - xfer);
         }
-        n = aligned;
-        len = aligned;
+        sent = xfer;
+        size = xfer;
     }
-    if (aligned > 0) {
-        if (aligned > first) {
-            memcpy(wp, src, first);
-            memcpy(ads->buffer, src + first, aligned - first);
+    if (xfer > 0) {
+        if (xfer > room) {
+            memcpy(wp, src, room);
+            memcpy(ads->buffer, src + room, xfer - room);
         } else {
-            memcpy(wp, src, aligned);
+            memcpy(wp, src, xfer);
         }
     }
-    ads->ringRead += n;
-    ads->fileRemaining -= n;
+    ads->ringRead += sent;
+    ads->fileRemaining -= sent;
     ads->loopMarker = ads->ringPtr + ads->ringRead;
     if (ads->loopMarker > ads->buffer + ads->ringSize) {
         ads->loopMarker -= ads->ringSize;
@@ -752,26 +752,26 @@ s32 AdsPutBuffer(ADSTREAM *ads, u8 *src, u32 len, s32 local) {
         ads->fileRemaining += 0x28;
         src = (u8 *)&ads->hd;
         adsReadHeader(ads, src, 0x28, end);
-        size = (u32)(ads->hd.channels * 0xC0) / 2;
+        hdrsize = (u32)(ads->hd.channels * 0xC0) / 2;
         src = (u8 *)ads->ADPCMInfo;
-        ads->fileRemaining += size;
-        adsReadHeader(ads, src, size, end);
+        ads->fileRemaining += hdrsize;
+        adsReadHeader(ads, src, hdrsize, end);
         saved = ads->hd.format;
         ads->hd.format = 0x10;
         err = AdsParseHeader(ads, &ads->hd, &ads->bd);
         ads->hd.format = saved;
         if (err < 0) {
-            len = err;
+            size = err;
         } else {
             s32 res = adsAllocSpu(ads);
 
             err = res;
             if (res < 0) {
-                len = res;
+                size = res;
             }
         }
     }
-    if (n > 0 && err >= 0) {
+    if (sent > 0 && err >= 0) {
         switch (ads->status) {
         case 0:
             if (adsMoveRawToCooked(ads) == 0) {
@@ -785,7 +785,7 @@ s32 AdsPutBuffer(ADSTREAM *ads, u8 *src, u32 len, s32 local) {
             break;
         }
     }
-    return len;
+    return size;
 }
 
 /* 0x800D76A4 */
@@ -942,19 +942,19 @@ static inline void IdToTag(char *tag, u32 id) {
 
 s32 AdsParseHeader(ADSTREAM *ads, AdsHeader *hd, AdsBody *bd) {
     s32 ret = 0;
-    char tag[4];
-    char tag2[4];
+    char SwapStr[4];
+    char SwapStr2[4];
     u32 v = hd->id;
     u32 w = bd->id;
 
-    IdToTag(tag, v);
-    IdToTag(tag2, w);
-    if (strncmp(tag, "dhSS", 4) == 0) {
-        if (strncmp(tag2, "dbSS", 4) != 0) {
+    IdToTag(SwapStr, v);
+    IdToTag(SwapStr2, w);
+    if (strncmp(SwapStr, "dhSS", 4) == 0) {
+        if (strncmp(SwapStr2, "dbSS", 4) != 0) {
             ret = -1;
         }
-    } else if (strncmp(tag, "SShd", 4) == 0) {
-        if (strncmp(tag2, "SSbd", 4) != 0) {
+    } else if (strncmp(SwapStr, "SShd", 4) == 0) {
+        if (strncmp(SwapStr2, "SSbd", 4) != 0) {
             ret = -1;
         } else {
             hd->size = SWAP32(hd->size);

@@ -1170,19 +1170,19 @@ static inline PsysVec3* Emitter_GetPoint(Psys* e, s32 idx) {
     return (PsysVec3*)e->init_pos_lst[idx];
 }
 
-s32 getNewPosRectShare(Psys* e, f32 (*m)[4]) {
+s32 getNewPosRectShare(Psys* psys, f32 (*mmtx)[4]) {
     s32 idx;
 
-    idx = Emitter_PopIndex(e);
+    idx = Emitter_PopIndex(psys);
     if (idx < 0) {
         return idx;
     }
-    Emitter_InitPoint(e, Emitter_GetPoint(e, idx), m);
+    Emitter_InitPoint(psys, Emitter_GetPoint(psys, idx), mmtx);
     return idx;
 }
 
 
-s32 getNewPosRectUnique(Psys *e, f32 (*m)[4]) {
+s32 getNewPosRectUnique(Psys *psys, f32 (*mmtx)[4]) {
     s32 count;
     s32 idx;
     u8 *used;
@@ -1192,8 +1192,8 @@ s32 getNewPosRectUnique(Psys *e, f32 (*m)[4]) {
     f32 z, y, x;
     u8 pad[4];
 
-    used = e->pos_use_lst;
-    count = e->pos_max;
+    used = psys->pos_use_lst;
+    count = psys->pos_max;
     idx = (1.0 / 32767.0) * (f32)count * (f32)(pbRand() & 0x7FFF);
     if (idx >= count) {
         idx = count - 1;
@@ -1217,16 +1217,16 @@ done:
     if (idx < 0) {
         return idx;
     }
-    if (e->pos_use_lst[idx] > 1) {
+    if (psys->pos_use_lst[idx] > 1) {
         return idx;
     }
-    p = e->init_pos_lst[idx];
-    x = e->e_vol[0] * ((1.0 / 32767.0) * (f32)(pbRand() & 0x7FFF) - 0.5);
-    y = e->e_vol[1] * ((1.0 / 32767.0) * (f32)(pbRand() & 0x7FFF) - 0.5);
-    z = e->e_vol[2] * ((1.0 / 32767.0) * (f32)(pbRand() & 0x7FFF) - 0.5);
-    p[0] = x * m[0][0] + y * m[1][0] + z * m[2][0] + m[3][0];
-    p[1] = x * m[0][1] + y * m[1][1] + z * m[2][1] + m[3][1];
-    p[2] = x * m[0][2] + y * m[1][2] + z * m[2][2] + m[3][2];
+    p = psys->init_pos_lst[idx];
+    x = psys->e_vol[0] * ((1.0 / 32767.0) * (f32)(pbRand() & 0x7FFF) - 0.5);
+    y = psys->e_vol[1] * ((1.0 / 32767.0) * (f32)(pbRand() & 0x7FFF) - 0.5);
+    z = psys->e_vol[2] * ((1.0 / 32767.0) * (f32)(pbRand() & 0x7FFF) - 0.5);
+    p[0] = x * mmtx[0][0] + y * mmtx[1][0] + z * mmtx[2][0] + mmtx[3][0];
+    p[1] = x * mmtx[0][1] + y * mmtx[1][1] + z * mmtx[2][1] + mmtx[3][1];
+    p[2] = x * mmtx[0][2] + y * mmtx[1][2] + z * mmtx[2][2] + mmtx[3][2];
     return idx;
 }
 
@@ -1254,7 +1254,7 @@ static inline s32 prevPosSlot(Psys *e) {
     return idx;
 }
 
-s32 getNewPosFrame(Psys *e, PsysMtxTrans *mtx) {
+s32 getNewPosFrame(Psys *psys, PsysMtxTrans *mmtx) {
     PsysModuleGlobals *s = &psi;
     s32 idx;
     f32 *v;
@@ -1262,14 +1262,14 @@ s32 getNewPosFrame(Psys *e, PsysMtxTrans *mtx) {
     if (s->posSlot >= 0) {
         return s->posSlot;
     }
-    idx = prevPosSlot(e);
+    idx = prevPosSlot(psys);
     if (idx < 0) {
         return idx;
     }
-    v = e->init_pos_lst[idx];
-    v[0] = mtx->trans_x;
-    v[1] = mtx->trans_y;
-    v[2] = mtx->trans_z;
+    v = psys->init_pos_lst[idx];
+    v[0] = mmtx->trans_x;
+    v[1] = mmtx->trans_y;
+    v[2] = mmtx->trans_z;
     s->posSlot = idx;
     return idx;
 }
@@ -1278,15 +1278,15 @@ s32 getNewPosSingle2(void) {
     return 0;
 }
 
-s32 getNewPosSingle1(Psys *e, PsysMtxTrans *mtx) {
+s32 getNewPosSingle1(Psys *psys, PsysMtxTrans *mmtx) {
     f32 *v;
 
-    e->pos_func = (PsysPosFunc)getNewPosSingle2;
-    e->flags &= ~8;
-    v = e->init_pos_lst[0];
-    v[0] = mtx->trans_x;
-    v[1] = mtx->trans_y;
-    v[2] = mtx->trans_z;
+    psys->pos_func = (PsysPosFunc)getNewPosSingle2;
+    psys->flags &= ~8;
+    v = psys->init_pos_lst[0];
+    v[0] = mmtx->trans_x;
+    v[1] = mmtx->trans_y;
+    v[2] = mmtx->trans_z;
     return 0;
 }
 
@@ -1310,7 +1310,7 @@ static inline PsysVec3 *dirSlotPoint(Psys *e, s32 idx) {
 }
 
 
-s32 getNewDirConeShare(Psys *e, s32 mtx) {
+s32 getNewDirConeShare(Psys *psys, s32 mmtx) {
     s32 idx;
     f32 v38[3];
     f32 v2C[3];
@@ -1324,14 +1324,14 @@ s32 getNewDirConeShare(Psys *e, s32 mtx) {
     f32 s1;
     f32 s2;
 
-    idx = prevDirSlotCopy(e);
+    idx = prevDirSlotCopy(psys);
     if (idx < 0) {
         return idx;
     }
-    getCurrentDir(e, (f32 *)mtx, v20);
+    getCurrentDir(psys, (f32 *)mmtx, v20);
     getOrthoVecs(v38, v2C, v20);
-    scale = e->e_angle;
-    p = dirSlotPoint(e, idx);
+    scale = psys->e_angle;
+    p = dirSlotPoint(psys, idx);
     a = (1.0 / 32767.0) * scale * (f32)(pbRand() & 0x7FFF);
     s1 = getSinCos(&c1, a);
     a = (3.1415927f / 32767.0) * (f32)(pbRand() & 0x7FFF);
@@ -1379,7 +1379,7 @@ static inline s32 getRandomIdx(Psys *e) {
 }
 
 
-s32 getNewDirConeUnique(Psys *e, s32 mtx)
+s32 getNewDirConeUnique(Psys *psys, s32 mmtx)
 {
   s32 idx;
   f32 v38[4];
@@ -1393,21 +1393,21 @@ s32 getNewDirConeUnique(Psys *e, s32 mtx)
   f32 a;
   f32 s1;
   f32 s2;
-  idx = getRandomIdx(e);
+  idx = getRandomIdx(psys);
   if (idx < 0)
   {
     return idx;
   }
-  if (e->dir_use_lst[idx] > 1)
+  if (psys->dir_use_lst[idx] > 1)
   {
     return idx;
   }
-  getCurrentDir(e, (f32 *)(mtx & 0xFFFFFFFFFFFFFFFF), v20);
+  getCurrentDir(psys, (f32 *)(mmtx & 0xFFFFFFFFFFFFFFFF), v20);
   orthoA = v38;
   getOrthoVecs(orthoA, v2C, v20);
-  p = (PsysVec3 *)e->init_dir_lst[idx];
+  p = (PsysVec3 *)psys->init_dir_lst[idx];
   {
-    f32 scale = e->e_angle;
+    f32 scale = psys->e_angle;
     a = ((1.0 / 32767.0) * scale) * ((f32) (pbRand() & 0x7FFF));
   }
   s1 = getSinCos(&c1, a);
@@ -1474,7 +1474,7 @@ static void getConeDir(f32 *newvec, f32 (*mmtx)[4], f32 a, f32 *dir, f32 *o1, f3
     newvec[2] = pitch_cos * dir[2] + yaw_cos * o1[2] + yaw_sin * o2[2];
 }
 
-s32 getNewDirSphere(Psys *e) {
+s32 getNewDirSphere(Psys *psys) {
     s32 count;
     s32 idx;
     u8 *used;
@@ -1483,8 +1483,8 @@ s32 getNewDirSphere(Psys *e) {
     f32 *p;
     f32 x, y, z, len, inv;
 
-    used = e->dir_use_lst;
-    count = e->dir_max;
+    used = psys->dir_use_lst;
+    count = psys->dir_max;
     idx = (1.0 / 32767.0) * (f32)count * (f32)(pbRand() & 0x7FFF);
     if (idx >= count) {
         idx = count - 1;
@@ -1508,10 +1508,10 @@ done:
     if (idx < 0) {
         return idx;
     }
-    if (e->dir_use_lst[idx] > 1) {
+    if (psys->dir_use_lst[idx] > 1) {
         return idx;
     }
-    p = e->init_dir_lst[idx];
+    p = psys->init_dir_lst[idx];
     {
         f32 v[4];
         v[0] = (0.2f / 32767.0) * (f32)(pbRand() & 0x7FFF) - 0.1;
@@ -1551,18 +1551,18 @@ static inline s32 prevDirSlot(Psys *e) {
     return idx;
 }
 
-s32 getNewDirFrame(Psys *e, s32 mtx) {
+s32 getNewDirFrame(Psys *psys, s32 mmtx) {
     PsysModuleGlobals *s = &psi;
     s32 idx;
 
     if (s->dirSlot >= 0) {
         return s->dirSlot;
     }
-    idx = prevDirSlot(e);
+    idx = prevDirSlot(psys);
     if (idx < 0) {
         return idx;
     }
-    getCurrentDir(e, (f32 *)mtx, e->init_dir_lst[idx]);
+    getCurrentDir(psys, (f32 *)mmtx, psys->init_dir_lst[idx]);
     s->dirSlot = idx;
     return idx;
 }
@@ -1572,10 +1572,10 @@ s32 getNewDirSingle2(void) {
     return 0;
 }
 
-s32 getNewDirSingle1(Psys *e, s32 mtx) {
-    e->dir_func = (PsysDirFunc)getNewDirSingle2;
-    e->flags &= ~8;
-    getCurrentDir(e, (f32 *)mtx, e->init_dir_lst[0]);
+s32 getNewDirSingle1(Psys *psys, s32 mmtx) {
+    psys->dir_func = (PsysDirFunc)getNewDirSingle2;
+    psys->flags &= ~8;
+    getCurrentDir(psys, (f32 *)mmtx, psys->init_dir_lst[0]);
     return 0;
 }
 

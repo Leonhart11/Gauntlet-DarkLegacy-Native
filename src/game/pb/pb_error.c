@@ -106,12 +106,12 @@ void pbFatalErrorf(const char *str, s32 errorCode) {
 }
 
 void fb_all_clear(void) {
-    u32 data[0x400];
+    u32 zero[0x400];
     u8 buf[0xA4];
     u32 i;
 
     for (i = 0; i < 0x400; i++) {
-        data[i] = 0;
+        zero[i] = 0;
     }
     FlushCache(0);
     for (i = 0; i < 0x1000; i++) {
@@ -119,7 +119,7 @@ void fb_all_clear(void) {
         if (LFtest1 != 0) {
             FlushCache(0);
         }
-        sceGsExecLoadImage(buf, data);
+        sceGsExecLoadImage(buf, zero);
         if (LFtest2 != 0) {
             pbGsSyncPath(0, 0, sPbErrorLineTag);
         }

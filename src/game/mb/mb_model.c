@@ -120,7 +120,7 @@ void BGLoadObjects(MBFileHandle *);
 void SetupModel(s32 model, const char *name);
 s32 MBOX_AllocModelMem(s32 geosize, s32 texsize, const char *desc);
 s32 MBOX_AllocModel(const char *dir);
-s32 MBOX_ReallyFindObject(const char *name, s32 start, s32 end, s32 flag);
+s32 MBOX_ReallyFindObject(const char *string, s32 start, s32 end, s32 flag);
 s32 MBOX_FindTexture_Sub(const char *name, MBTexDef **tex, s32 mbidx_min, s32 mbidx_max, s32 err);
 s32 MBOX_LoadModelFixed(const char *dir, s32 obj_size, s32 tex_size, s32 texcount_max, s32 model);
 s32 texcmp(const void *, const void *);
@@ -158,7 +158,7 @@ s32 objcmp(const void *obj1, const void *obj2) {
     return strncmp(obj1, obj2, 15);
 }
 
-s32 MBOX_ReallyFindObject(const char *name, s32 start, s32 end, s32 flag) {
+s32 MBOX_ReallyFindObject(const char *string, s32 start, s32 end, s32 flag) {
     PBGLOBAL *g;
     MBObjDef *rec;
     s32 i;
@@ -174,10 +174,10 @@ s32 MBOX_ReallyFindObject(const char *name, s32 start, s32 end, s32 flag) {
     if (end < 0 || end >= model_count) {
         end = model_count - 1;
     }
-    if (name == NULL || *name == '\0') {
+    if (string == NULL || *string == '\0') {
         strcpy(key, "AAANULLOBJ");
     } else {
-        strncpy(key, name, 0x10);
+        strncpy(key, string, 0x10);
     }
     for (i = start; i <= end; i++) {
         if (g->model_p->info[i].unready == 0) {
@@ -204,7 +204,7 @@ s32 MBOX_ReallyFindObject(const char *name, s32 start, s32 end, s32 flag) {
         }
     }
     if (rec == NULL) {
-        FatalErrorf("MBOX_FindObject: %s(%s)", name, key);
+        FatalErrorf("MBOX_FindObject: %s(%s)", string, key);
     }
     m = (MBModelHeader *)g->model_p->info[i].header;
     if (m->objdef_cnt == 0) {
@@ -272,7 +272,7 @@ s32 MBOX_FindTexture_Sub(const char *name, MBTexDef **tex, s32 mbidx_min, s32 mb
     char *d;
     char buf[0x2C];
     char *s;
-    PBGLOBAL *mgr;
+    PBGLOBAL *pbg_p;
     MBTexDef *found;
     s32 i;
     s32 ret;
@@ -280,7 +280,7 @@ s32 MBOX_FindTexture_Sub(const char *name, MBTexDef **tex, s32 mbidx_min, s32 mb
     s = name;
     found = NULL;
     d = buf;
-    mgr = pbg;
+    pbg_p = pbg;
     while (*s == ' ' || *s == '\t' || *s == '\n') {
         s += 1;
     }
@@ -297,8 +297,8 @@ s32 MBOX_FindTexture_Sub(const char *name, MBTexDef **tex, s32 mbidx_min, s32 mb
         mbidx_max = model_count - 1;
     }
     for (i = mbidx_min; i <= mbidx_max; i++) {
-        if (mgr->model_p->info[i].unready == 0) {
-            MBModelHeader *m = (MBModelHeader *)mgr->model_p->info[i].header;
+        if (pbg_p->model_p->info[i].unready == 0) {
+            MBModelHeader *m = (MBModelHeader *)pbg_p->model_p->info[i].header;
 
             found = bsearch(buf, m->texdefs, m->texdef_cnt, 0x24, texcmp);
             if (found != NULL) {

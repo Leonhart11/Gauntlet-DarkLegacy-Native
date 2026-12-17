@@ -28,7 +28,7 @@ void pbResetDiag(void);
 void pbPageEnd(s32 framedone);
 s32 pbGsSyncPath(s32 no_block, s32 timeout, const char *from);
 void pbPathWait(s32 units, const char *from);
-void pbDmaSchedule(s32 path, void *packet, s32 count);
+void pbDmaSchedule(s32 mode, void *addr, s32 qwc);
 
 #ifdef __cplusplus
 }

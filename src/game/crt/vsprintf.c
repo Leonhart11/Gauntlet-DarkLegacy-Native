@@ -22,7 +22,7 @@ int sprintf(char *str, const char *fmt, ...) {
 
 
 char *exponent(char *p, s32 exp, s32 fmtch) {
-    char buf[308];
+    char expbuf[308];
     char *q;
 
     *p++ = (s8)fmtch;
@@ -32,14 +32,14 @@ char *exponent(char *p, s32 exp, s32 fmtch) {
     } else {
         *p++ = '+';
     }
-    q = buf + sizeof(buf);
+    q = expbuf + sizeof(expbuf);
     if (exp > 9) {
         do {
             *--q = exp % 10 + '0';
             exp /= 10;
         } while (exp > 9);
         *--q = exp + '0';
-        while (q < buf + sizeof(buf)) {
+        while (q < expbuf + sizeof(expbuf)) {
             *p++ = *q++;
         }
     } else {
@@ -51,14 +51,14 @@ char *exponent(char *p, s32 exp, s32 fmtch) {
 
 
 char *sRound(s32 *exp, char *start, char *end, s8 ch, char *signp, f64 fract) {
-    f64 d;
+    f64 tmp;
     s8 t;
     if (fract) {
-        modf(10.0 * fract, &d);
+        modf(10.0 * fract, &tmp);
     } else {
-        d = (f64)(ch - 0x30);
+        tmp = (f64)(ch - 0x30);
     }
-    if (d > 4.0) {
+    if (tmp > 4.0) {
         for (;;) {
             if (*end == '.') end--;
             t = *end + 1;

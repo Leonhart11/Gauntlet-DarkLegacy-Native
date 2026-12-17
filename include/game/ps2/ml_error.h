@@ -26,8 +26,8 @@ void InitErrors(s32 startLine, s32 count);
 void ClearErrors(void);
 void ClearErrorsSub(void);
 void FatalErrorC(const char* str, s32 color);
-void FatalErrorf(const char* format, ...);
-void Errorf(const char* format, ...);
+void FatalErrorf(const char* fmt, ...);
+void Errorf(const char* fmt, ...);
 void PrintErrors(s32 fatal);
 
 #ifdef __cplusplus

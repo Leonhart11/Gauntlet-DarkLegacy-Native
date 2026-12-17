@@ -94,12 +94,12 @@ s32 FileBufGet(FileBuf* file, void* dst0, s32 size)
     s32 readSize;
     char* strings;
     s32 readResult;
-    u8* output;
+    u8* dst;
     u8* outputStart;
     s32 available;
 
     outputStart = dst0;
-    output = outputStart;
+    dst = outputStart;
     strings = "DCSERROR: ";
 
     if (file == 0 || file->fd < 0 || file->cursor == 0) {
@@ -111,8 +111,8 @@ s32 FileBufGet(FileBuf* file, void* dst0, s32 size)
     } else {
         while (size > (available = file->available) && file->remaining > 0) {
             if (available > 0) {
-                memcpy(output, file->cursor, available);
-                output += file->available;
+                memcpy(dst, file->cursor, available);
+                dst += file->available;
                 size -= file->available;
                 file->available = 0;
             }
@@ -153,13 +153,13 @@ s32 FileBufGet(FileBuf* file, void* dst0, s32 size)
             size = file->available;
         }
         if (size > 0) {
-            memcpy(output, file->cursor, size);
-            output += size;
+            memcpy(dst, file->cursor, size);
+            dst += size;
             file->cursor += size;
             file->available -= size;
         }
     }
-    return output - outputStart;
+    return dst - outputStart;
 }
 
 /* 0x800D46E8  after opening: find the size (sceLseek to end) if unknown, set
@@ -188,21 +188,21 @@ s32 FileBufReopen(FileBuf* file)
 }
 
 /* 0x800D4790  reset the handle and open a file (sceOpen) */
-s32 FileBufOpen(FileBuf* file, FILEBUF_OPEN* desc)
+s32 FileBufOpen(FileBuf* file, FILEBUF_OPEN* fo)
 {
     u8 scratch[8];
     s32 result;
 
     FileBufClose(file);
     result = -1;
-    file->fd = sceOpen(desc->pathname, 1);
+    file->fd = sceOpen(fo->pathname, 1);
     if (file->fd < 0) {
         printf("DCSERROR: ");
-        printf("OPEN FILE %s\n", desc->pathname);
+        printf("OPEN FILE %s\n", fo->pathname);
     } else {
         result = 1;
-        file->start = desc->start;
-        file->size = desc->length;
+        file->start = fo->start;
+        file->size = fo->length;
     }
     return result;
 }

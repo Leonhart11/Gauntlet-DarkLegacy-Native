@@ -47,7 +47,7 @@ void BGLoadObjects(MBFileHandle *finfo);
 void SetupModel(s32 model, const char *name);
 s32 MBOX_AllocModelMem(s32 geosize, s32 texsize, const char *desc);
 s32 MBOX_AllocModel(const char *dir);
-s32 MBOX_ReallyFindObject(const char *name, s32 start, s32 end, s32 flag);
+s32 MBOX_ReallyFindObject(const char *string, s32 start, s32 end, s32 flag);
 s32 MBOX_FindTexture_Sub(const char *name, MBTexDef **tex, s32 mbidx_min, s32 mbidx_max, s32 err);
 s32 MBOX_LoadModelFixed(const char *dir, s32 obj_size, s32 tex_size, s32 texcount_max, s32 model);
 s32 objcmp(const void *obj1, const void *obj2);

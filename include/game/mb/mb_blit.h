@@ -11,7 +11,7 @@ extern "C" {
 /* gPadManager (a gcontrolpadmanager, game/gcontrolpadmanager.h) is defined in
  * mb_blit.c; g3d/gcontrolpads.c declares it with its own view GPADMANAGER. */
 
-void pbBlitSetDrawRegs(u32 flags, u32 zflags, u32 unused);
+void pbBlitSetDrawRegs(u32 flags, u32 zflags, u32 k);
 
 extern s32 BlitInstanceList[0x1500];
 extern u8 TempBlitList[0x700];
@@ -34,43 +34,43 @@ extern f32 HILITE_END_INV;
 extern s32 NumBlitInsts;
 extern const f32 mbFloatOne;
 
-void DrawBlit(MBBlit* b);
+void DrawBlit(MBBlit* blit);
 void DrawBlitFlatQuad(void *quad);
 s32 MBBlitGetTex(MBBlit *blit);
-void MBBlitOrder(MBBlit *after, MBBlit *blit);
+void MBBlitOrder(MBBlit *first, MBBlit *second);
 void MBBlitSetAlpha(MBBlit *blit, u32 alpha);
 void MBBlitSetColor(MBBlit *blit, u32 color);
-void MBBlitSetColor4(MBBlit *blit, u32 c0, u32 c1, u32 c2, u32 c3);
-void MBBlitUpdateWindow(f32 sx, f32 sy);
+void MBBlitSetColor4(MBBlit *blit, u32 color0, u32 color1, u32 color2, u32 color3);
+void MBBlitUpdateWindow(f32 scalex, f32 scaley);
 MBBlit *MBCreateBlit(mbnode *node, s32 tex, s32 x, s32 y, s32 w, s32 h);
-s32 MBDrawBlits(mbnode *list);
-void MBInitBlits(s32 makeNodes);
+s32 MBDrawBlits(mbnode *node);
+void MBInitBlits(s32 create);
 MBBlit *MBOX_NewBlit(const char *name, s32 x, s32 y);
-MBBlit *MBNewTempBlit(s32 tex, s32 x, s32 y, s32 w, s32 h);
+MBBlit *MBNewTempBlit(s32 texidx, s32 x, s32 y, s32 w, s32 h);
 void *MBNewTempQuad(void);
 /* Always returns NULL, so callers clear their handle: b = MBRemoveBlit(b). */
-MBBlit *MBRemoveBlit(MBBlit *node);
+MBBlit *MBRemoveBlit(MBBlit *blit);
 void MBResetBlits(void);
-void MBBlitScaleSize(MBBlit *blit, f32 sx, f32 sy);
+void MBBlitScaleSize(MBBlit *blit, f32 scalex, f32 scaley);
 s32 corner_hilite(s32 x, s32 y);
-void MBBlitGetPos(MBBlit *blit, s32 *x, s32 *y, f32 *z);
+void MBBlitGetPos(MBBlit *blit, s32 *xp, s32 *yp, f32 *zp);
 void MBBlitSetPos(MBBlit *blit, s32 x, s32 y, f32 z);
-void MBBlitGetSize(MBBlit *blit, s32 *w, s32 *h);
+void MBBlitGetSize(MBBlit *blit, s32 *wp, s32 *hp);
 void MBBlitSetY(MBBlit *blit, s32 y);
 void MBBlitSetZ(MBBlit *blit, f32 z);
 void MBStartBlits(void);
 void MBBlitSetHide(MBBlit *blit, s32 hide);
-void MBBlitSetSize(MBBlit *blit, s32 w, s32 h);
+void MBBlitSetSize(MBBlit *blit, s32 width, s32 height);
 s32 MBBlitGetHide(MBBlit *blit);
 void MBEndBlits(void);
-void MBBlitSetCrop(MBBlit *blit, f32 u0, f32 u1, f32 v0, f32 v1);
+void MBBlitSetCrop(MBBlit *blit, f32 left, f32 right, f32 top, f32 bot);
 s32 MBBlitGetFlags(MBBlit *blit);
 void pbBlitNewPage(void);
-s32 MBBlitSetFlags(MBBlit *blit, s32 mask, s32 bits);
-s32 MBBlitSetTex(MBBlit *blit, s32 tex, s32 delta);
+s32 MBBlitSetFlags(MBBlit *blit, s32 mask, s32 add);
+s32 MBBlitSetTex(MBBlit *blit, s32 texidx, s32 texadd);
 void mbInitControlPads(void);
-MBBlit *MBOX_NewBlitSized(const char *name, s32 x, s32 y, s32 width, s32 height);
-void pbBlitSetTexture(u32 tex);
+MBBlit *MBOX_NewBlitSized(const char *name, s32 x, s32 y, s32 w, s32 h);
+void pbBlitSetTexture(u32 texidx);
 
 #ifdef __cplusplus
 }

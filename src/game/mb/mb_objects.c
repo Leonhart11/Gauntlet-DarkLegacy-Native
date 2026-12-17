@@ -72,7 +72,7 @@ f32 cam_yaw_cos;
 s32 dbg_sync_sort_objects;                /* nonzero: DrawSortObjectsSub calls pbGsSyncPath after each entry */
 
 /* forward declarations */
-static void DrawSortObjectsSub(int start, MBObjEntry* base, int count);
+static void DrawSortObjectsSub(int start, MBObjEntry* list, int count);
 static int CmpDist(const void* va, const void* vb);
 int AddDistObject(void* mat, mbnode* node, f32 distsq);
 int AddSortObject(void* mat, mbnode* node, f32 distsq);
@@ -360,9 +360,9 @@ void MBDrawSortObjects(void) {
 }
 
 /* Draw a run of queue entries, dispatching on each object's drawType. */
-static void DrawSortObjectsSub(int start, MBObjEntry* base, int count) {
+static void DrawSortObjectsSub(int start, MBObjEntry* list, int count) {
     int i;
-    MBObjEntry* e = &base[start];
+    MBObjEntry* e = &list[start];
     for (i = start; i < count; i++, e++) {
         s8 t = e->obj->type;
         if (t == 12) {

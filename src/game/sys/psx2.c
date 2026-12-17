@@ -24,20 +24,20 @@ extern s32 memcmp(const void*, const void*, u32);
 
 static s32 load_irx_args(char* dir, char* fname, s32 fatal,
                          s32 argc, void* argv);
-static void fed_upper(char* text, char c);
+static void fed_upper(char* s, char c);
 
 void LoadVU1GameLogic(void) {
 }
 
 /* bootArg (game_init_once passes *bootArg) is not used; its home slot is part of the frame. */
 void init_psx2(s32 bootArg) {
-    char message[64];
+    char tbuf[64];
     s32 result;
 
     sceSifInitRpc(0);
     mathStub3__Fv(0);
     mathStub2__Fv(1);
-    sprintf(message, "REBOOT IOP (%s%s)", "cdrom0:\\\\", "IOPRP21.IMG");
+    sprintf(tbuf, "REBOOT IOP (%s%s)", "cdrom0:\\\\", "IOPRP21.IMG");
 
     do {
         result = sceSifRebootIop("cdrom0:\\\\IOPRP21.IMG");
@@ -68,7 +68,7 @@ void init_psx2(s32 bootArg) {
     }
 
     sceSifInitIopHeap();
-    sprintf(message, "LOAD IRX (%s)", "cdrom0:\\\\IRX\\");
+    sprintf(tbuf, "LOAD IRX (%s)", "cdrom0:\\\\IRX\\");
     load_irx_args("cdrom0:\\\\IRX\\", "sio2man.irx", 1, 0, 0);
     if (load_irx_args("cdrom0:\\\\IRX\\", "mtapman.irx", 0, 0, 0) == 0) {
         mtap_lib = -1;
@@ -82,12 +82,12 @@ void init_psx2(s32 bootArg) {
     *fake_T0_MODE = 0x83;
 }
 
-static void fed_upper(char* text, char c) {
-    while ((c = *text) != 0) {
+static void fed_upper(char* s, char c) {
+    while ((c = *s) != 0) {
         if (c >= 'a' && c <= 'z') {
-            *text = c - 0x20;
+            *s = c - 0x20;
         }
-        text++;
+        s++;
     }
 }
 
@@ -96,18 +96,18 @@ static s32 load_irx_args(char* dir, char* fname, s32 fatal,
     s32 tries;
     s32 result;
     s32 delay = 0x100000;
-    char path[128];
+    char tmp[128];
 
     if (memcmp(dir, "cdrom", 5) == 0) {
         fed_upper(fname, 0);
-        sprintf(path, "%s%s;1", dir, fname);
+        sprintf(tmp, "%s%s;1", dir, fname);
     } else {
-        sprintf(path, "%s%s", dir, fname);
+        sprintf(tmp, "%s%s", dir, fname);
     }
 
     tries = 0;
     do {
-        result = sceSifLoadModule(path, argc, argv);
+        result = sceSifLoadModule(tmp, argc, argv);
         if (result >= 0) {
             break;
         }
@@ -120,10 +120,10 @@ static s32 load_irx_args(char* dir, char* fname, s32 fatal,
     } while (tries < 100);
 
     if (result < 0) {
-        bulletproof_printf("Can't load module: %s (%d) (%s)\n", path,
+        bulletproof_printf("Can't load module: %s (%d) (%s)\n", tmp,
                            result, "IOPRP21.IMG");
         if (fatal != 0) {
-            FatalErrorf("%s(%d)(%s)\n", path, result, "IOPRP21.IMG");
+            FatalErrorf("%s(%d)(%s)\n", tmp, result, "IOPRP21.IMG");
         }
     }
     return result >= 0;

@@ -882,17 +882,17 @@ static inline f32 fabsfInline(f32 x)
 void RollMat3(f32* uv, f32 angle)
 {
     s32 i;
-    f32 s;
+    f32 sint;
     f32 c;
     f32 t;
 
     if (fabsfInline(angle) < 0.0001)
         return;
-    s = sinfyb(angle);
+    sint = sinfyb(angle);
     c = cosfyb(angle);
     for (i = 0; i < 3; i++) {
-        t = c * uv[i] - (uv + 4)[i] * s;
-        (uv + 4)[i] = (uv + 4)[i] * c + s * uv[i];
+        t = c * uv[i] - (uv + 4)[i] * sint;
+        (uv + 4)[i] = (uv + 4)[i] * c + sint * uv[i];
         uv[i] = t;
     }
 }
@@ -901,17 +901,17 @@ void RollMat3(f32* uv, f32 angle)
 void PitchMat3(f32* uv, f32 angle)
 {
     s32 i;
-    f32 s;
+    f32 sint;
     f32 c;
     f32 t;
 
     if (fabsfInline(angle) < 0.0001)
         return;
-    s = sinfyb(angle);
+    sint = sinfyb(angle);
     c = cosfyb(angle);
     for (i = 0; i < 3; i++) {
-        t = (uv + 4)[i] * c - (uv + 8)[i] * s;
-        (uv + 8)[i] = (uv + 8)[i] * c + (uv + 4)[i] * s;
+        t = (uv + 4)[i] * c - (uv + 8)[i] * sint;
+        (uv + 8)[i] = (uv + 8)[i] * c + (uv + 4)[i] * sint;
         (uv + 4)[i] = t;
     }
 }
@@ -938,17 +938,17 @@ void YawMat3(f32* uv, f32 angle)
 void WRollMat3(f32* uv, f32 angle)
 {
     s32 row;
-    f32 s;
+    f32 sint;
     f32 c;
     f32 t;
 
     if (fabsfInline(angle) < 0.0001)
         return;
-    s = sinfyb(angle);
+    sint = sinfyb(angle);
     c = cosfyb(angle);
     for (row = 0; row < 3; row++) {
-        t = c * uv[row * 4 + 0] - s * uv[row * 4 + 1];
-        uv[row * 4 + 1] = c * uv[row * 4 + 1] + s * uv[row * 4 + 0];
+        t = c * uv[row * 4 + 0] - sint * uv[row * 4 + 1];
+        uv[row * 4 + 1] = c * uv[row * 4 + 1] + sint * uv[row * 4 + 0];
         uv[row * 4 + 0] = t;
     }
 }
@@ -957,17 +957,17 @@ void WRollMat3(f32* uv, f32 angle)
 void WPitchMat3(f32* uv, f32 angle)
 {
     s32 row;
-    f32 s;
+    f32 sint;
     f32 c;
     f32 t;
 
     if (fabsfInline(angle) < 0.0001)
         return;
-    s = sinfyb(angle);
+    sint = sinfyb(angle);
     c = cosfyb(angle);
     for (row = 0; row < 3; row++) {
-        t = c * uv[row * 4 + 1] - s * uv[row * 4 + 2];
-        uv[row * 4 + 2] = c * uv[row * 4 + 2] + s * uv[row * 4 + 1];
+        t = c * uv[row * 4 + 1] - sint * uv[row * 4 + 2];
+        uv[row * 4 + 2] = c * uv[row * 4 + 2] + sint * uv[row * 4 + 1];
         uv[row * 4 + 1] = t;
     }
 }
@@ -976,17 +976,17 @@ void WPitchMat3(f32* uv, f32 angle)
 void WYawMat3(f32* uv, f32 angle)
 {
     s32 row;
-    f32 s;
+    f32 sint;
     f32 c;
     f32 t;
 
     if (fabsfInline(angle) < 0.0001)
         return;
-    s = sinfyb(angle);
+    sint = sinfyb(angle);
     c = cosfyb(angle);
     for (row = 0; row < 3; row++) {
-        t = c * uv[row * 4 + 0] - s * uv[row * 4 + 2];
-        uv[row * 4 + 2] = c * uv[row * 4 + 2] + s * uv[row * 4 + 0];
+        t = c * uv[row * 4 + 0] - sint * uv[row * 4 + 2];
+        uv[row * 4 + 2] = c * uv[row * 4 + 2] + sint * uv[row * 4 + 0];
         uv[row * 4 + 0] = t;
     }
 }

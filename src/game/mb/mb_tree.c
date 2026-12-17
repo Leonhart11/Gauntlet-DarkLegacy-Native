@@ -83,12 +83,12 @@ typedef struct MBClearRecord {
 
 void MBClearTexscroll(void)
 {
-    PBGLOBAL* globals = pbg;
+    PBGLOBAL* pbg_p = pbg;
     MBClearModel** model;
     s32 i;
 
-    for (i = 0; i < ((MBClearRecord*)globals->model_p)[0].state; i++) {
-        MBClearRecord* record = &((MBClearRecord*)globals->model_p)[i];
+    for (i = 0; i < ((MBClearRecord*)pbg_p->model_p)[0].state; i++) {
+        MBClearRecord* record = &((MBClearRecord*)pbg_p->model_p)[i];
 
         model = &record->model;
         if (record[1].state == 0) {

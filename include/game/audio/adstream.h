@@ -99,7 +99,7 @@ u32 AdsGetMode(ADSTREAM *ads);
 void AdsSetMode(ADSTREAM *ads, u32 mode);
 void AdsSetVolume(ADSTREAM *ads, u32 vol);
 void adsInitFromHeader(ADSTREAM *ads);
-s32 AdsKeyVoices(ADSTREAM *s);
+s32 AdsKeyVoices(ADSTREAM *ads);
 s32 adsUpdateStream(ADSTREAM *s);
 s32 AdsPutBuffer(ADSTREAM *ads, u8 *src, u32 size, s32 local);
 s32 AdsStart(ADSTREAM *ads);

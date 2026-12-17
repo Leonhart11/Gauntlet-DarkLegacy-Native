@@ -167,26 +167,26 @@ typedef struct MbSwapWorkspace {
     (output) = (swap).dst.word; \
 } while (0)
 
-u8 MBSetupWad(void* table, char* base)
+u8 MBSetupWad(void* wad, char* base)
 {
-    int* wad = (int*)table;
+    int* words = (int*)wad;
     u32 i;
     u32 offset;
     MbSwapWorkspace work;
 
-    if (wad == NULL) {
+    if (words == NULL) {
         return 0;
     }
-    *wad = (int)base;
-    MB_SWAP32_AT(wad[2], *(u32*)*wad, work.pair[5]);
-    MB_SWAP32_AT(wad[1], *(u32*)(*wad + 4), work.pair[4]);
-    if ((u32)wad[2] >= (u32)mem_pool) {
+    *words = (int)base;
+    MB_SWAP32_AT(words[2], *(u32*)*words, work.pair[5]);
+    MB_SWAP32_AT(words[1], *(u32*)(*words + 4), work.pair[4]);
+    if ((u32)words[2] >= (u32)mem_pool) {
         return 0;
     }
-    wad[2] += (int)base;
-    MB_SWAP32_AT(*(u32*)*wad, wad[2], work.pair[3]);
-    for (i = 0, offset = 0; i < (u32)wad[1]; i++, offset += 0x10) {
-        int* e = (int*)(wad[2] + offset);
+    words[2] += (int)base;
+    MB_SWAP32_AT(*(u32*)*words, words[2], work.pair[3]);
+    for (i = 0, offset = 0; i < (u32)words[1]; i++, offset += 0x10) {
+        int* e = (int*)(words[2] + offset);
         MB_SWAP32_AT(e[0], e[0], work.pair[2]);
         MB_SWAP32_AT(e[1], e[1], work.pair[1]);
         MB_SWAP32_AT(e[2], e[2], work.pair[0]);
@@ -199,7 +199,7 @@ u8 MBSetupWad(void* table, char* base)
 MLFILE* StartFileRead(const char* dir, const char* name, int XXXstart, int destbufsize,
                       void* destbuf, void* complete)
 {
-    char full[256];
+    char fullpath[256];
     char path[256];
     int slot;
     MLFILE* f;
@@ -233,22 +233,22 @@ MLFILE* StartFileRead(const char* dir, const char* name, int XXXstart, int destb
         strrchr(path, '.') == NULL) {
         strcat(path, ".ps2");
     }
-    strcpy(full, mlmRootPath);
+    strcpy(fullpath, mlmRootPath);
     if (path[0] != '/') {
-        strcat(full, "/gauntlet/");
+        strcat(fullpath, "/gauntlet/");
     }
-    strcat(full, path);
-    fd = sceOpen(full, 1);
+    strcat(fullpath, path);
+    fd = sceOpen(fullpath, 1);
     if (fd < 0) {
         bp_error_rgb = 0xff;
-        FatalErrorf("Can't open: %s.\n", full);
+        FatalErrorf("Can't open: %s.\n", fullpath);
         return NULL;
     }
     size = sceLseek(fd, 0, 2);
     if (size & 0xf) {
         size += 0x10 - (size & 0xf);
     }
-    strncpy(f->filename, full, 0x100);
+    strncpy(f->filename, fullpath, 0x100);
     f->destbuf = destbuf;
     f->destbufsize = destbufsize;
     sceLseek(fd, 0, 0);
@@ -257,10 +257,10 @@ MLFILE* StartFileRead(const char* dir, const char* name, int XXXstart, int destb
     f->bytes_read = 0;
     f->compressed = 0;
     sceClose(fd);
-    fd = sceOpen(full, 0x8001);
+    fd = sceOpen(fullpath, 0x8001);
     if (fd < 0) {
         bp_error_rgb = 0xff;
-        FatalErrorf("Can't open: %s.\n", full);
+        FatalErrorf("Can't open: %s.\n", fullpath);
         return NULL;
     }
     f->fd = fd;
@@ -272,7 +272,7 @@ MLFILE* StartFileRead(const char* dir, const char* name, int XXXstart, int destb
 /* serve one chunk of an open file; decompress on completion */
 int do_threaded_io(MLFILE* finfo)
 {
-    int destLen[1];
+    int dest_len[1];
     int initialStatus;
     int waitStatus;
     u8 unused[4];
@@ -285,8 +285,8 @@ int do_threaded_io(MLFILE* finfo)
     if (status == 0) {
         if (finfo->bytes_read >= finfo->file_len) {
             if (finfo->compressed) {
-                destLen[0] = finfo->decomp_size;
-                if (uncompress(finfo->destbuf, destLen, finfo->comp_buff,
+                dest_len[0] = finfo->decomp_size;
+                if (uncompress(finfo->destbuf, dest_len, finfo->comp_buff,
                                finfo->file_len) != 0) {
                     bp_error_rgb = 0x80;
                     FatalErrorf("Error decompressing file. Can not contine.");
@@ -543,11 +543,11 @@ int FileMap(const char* dir, const char* name, char* fsname, s32 fsname_z, u32* 
 int FileSize(const char* dir, const char* name)
 {
     u8 unused[8];
-    char full[256];
+    char fullpath[256];
     u32 size;
 
-    get_path_inline(full, dir, name);
-    size = sceFileSize(full);
+    get_path_inline(fullpath, dir, name);
+    size = sceFileSize(fullpath);
     if (size & 0xf) {
         size += 0x10 - (size & 0xf);
     }
@@ -556,10 +556,10 @@ int FileSize(const char* dir, const char* name)
 
 int FileExists(const char* dir, const char* name)
 {
-    char full[256];
+    char fullpath[256];
 
-    get_path_inline(full, dir, name);
-    return sceFileExists(full) & 0xff;
+    get_path_inline(fullpath, dir, name);
+    return sceFileExists(fullpath) & 0xff;
 }
 
 /* MLMReadFile's body; AllocFile has it inlined (it calls xReadFileSection,
@@ -606,7 +606,7 @@ int MLMReadFile(const char* dir, const char* name, int maxsize, void* dest)
 
 int xReadFileSection(const char* dir, const char* name, int maxsize, void* dest)
 {
-    char full[256];
+    char fullpath[256];
     char tmp[256];
     int fd;
     int size;
@@ -621,20 +621,20 @@ int xReadFileSection(const char* dir, const char* name, int maxsize, void* dest)
         strrchr(tmp, '.') == NULL) {
         strcat(tmp, ".ps2");
     }
-    strcpy(full, mlmRootPath);
+    strcpy(fullpath, mlmRootPath);
     if (tmp[0] != '/') {
-        strcat(full, "/gauntlet/");
+        strcat(fullpath, "/gauntlet/");
     }
-    strcat(full, tmp);
-    fd = sceOpen(full, 1);
+    strcat(fullpath, tmp);
+    fd = sceOpen(fullpath, 1);
     if (fd < 0) {
-        Errorf("Can't load: %s, failed on open.\n", full);
+        Errorf("Can't load: %s, failed on open.\n", fullpath);
         return -1;
     }
     size = sceLseek(fd, 0, 2);
     if (size < 0) {
         sceClose(fd);
-        Errorf("Can't load: %s, failed on Lseek for size.\n", full);
+        Errorf("Can't load: %s, failed on Lseek for size.\n", fullpath);
         return -1;
     }
     sceLseek(fd, 0, 0);

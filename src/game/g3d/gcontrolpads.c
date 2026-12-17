@@ -21,7 +21,7 @@ typedef struct GPADMANAGER {
 extern GPADMANAGER gPadManager;
 
 
-void G3DSetRumble(int pad, int rumble)
+void G3DSetRumble(int padID, int rumble)
 {
 }
 

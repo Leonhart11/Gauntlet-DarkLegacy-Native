@@ -86,7 +86,7 @@ s32 pb_do_poslights = 1;        /* nonzero: pbDrawObject calls pbSetupPosLights.
 PBObjDebug *pb_obj_debug = &odb;
 
 /* pb/pb_objregs.cpp; typed with its local records, see game/pb/pb_objregs.h. */
-s32 pbSetDORegs(s32 a, u32 b, s32 c, u32 d, u32 e, u32 f, f32 *g, void *h, void *i);
+s32 pbSetDORegs(s32 base, u32 texidx, s32 lodk, u32 lmidx, u32 e, u32 f, f32 *mtx, void *geom, void *i);
 
 s32 pbObjTexSub(PBObject *node, s32 texidx, s32 model, u32 *zatr_flags);
 s32 pbSendObjTexturesSub(s32 model, PBRomObject *obj);
@@ -99,15 +99,15 @@ static inline s32 pbDrawObjectExtra(PBRomObject *data) {
 s32 pbDrawObject(f32 *mtx, PBObject *node, u32 *buffer) {
     PBGLOBAL *mgr = pbg;
     u32 pad0[1];
-    u32 flags;
+    u32 zatr_flags;
     PBRomObject *data;
     int id;
     PBSubObject *sub;
-    s32 n;
-    s32 tex;
-    register u32 *ptr;
-    s32 s;
-    u32 t;
+    s32 so_cnt;
+    s32 texidx;
+    register u32 *geom;
+    s32 lodk;
+    u32 lmidx;
 
     if (node->index == 0) {
         return 0;
@@ -120,35 +120,35 @@ s32 pbDrawObject(f32 *mtx, PBObject *node, u32 *buffer) {
     if (data->SubObjCnt == 0) {
         return 0;
     }
-    flags = node->flags & 0x1090D7C0;
-    tex = pbObjTexSub(node, data->SubObj0_TexIdx, id, &flags);
-    s = data->SubObj0_LodK;
-    ptr = data->DataPtr;
-    t = data->SubObj0_LMIdx;
+    zatr_flags = node->flags & 0x1090D7C0;
+    texidx = pbObjTexSub(node, data->SubObj0_TexIdx, id, &zatr_flags);
+    lodk = data->SubObj0_LodK;
+    geom = data->DataPtr;
+    lmidx = data->SubObj0_LMIdx;
     if (data->Flags & 0x100) {
-        flags |= 0x20000;
+        zatr_flags |= 0x20000;
     }
-    if (flags & 0x8000) {
-        flags |= 0x20000;
+    if (zatr_flags & 0x8000) {
+        zatr_flags |= 0x20000;
     }
     if ((int)pb_do_poslights != 0) {
         pbSetupPosLights(0, (s32)node, (f32 (*)[4])mtx, data->BndRad);
     }
-    pbSetDORegs(0, tex, s, t, flags, id, mtx, ptr, node);
-    n = pbDrawObjectExtra(data);
-    if (n) {
+    pbSetDORegs(0, texidx, lodk, lmidx, zatr_flags, id, mtx, geom, node);
+    so_cnt = pbDrawObjectExtra(data);
+    if (so_cnt) {
         unsigned long w;
         sub = data->SubObjPtr;
         w = data->SubObj0_QWC;
         do {
-            ptr += (s32)w * 4;
-            tex = pbObjTexSub(node, sub->TexIdx, id, &flags);
-            s = sub->LodK;
-            t = sub->LMIdx;
+            geom += (s32)w * 4;
+            texidx = pbObjTexSub(node, sub->TexIdx, id, &zatr_flags);
+            lodk = sub->LodK;
+            lmidx = sub->LMIdx;
             w = sub->QWC;
-            pbSetDORegs(0, tex, s, t, flags, id, 0, ptr, 0);
+            pbSetDORegs(0, texidx, lodk, lmidx, zatr_flags, id, 0, geom, 0);
             sub++;
-        } while (--n);
+        } while (--so_cnt);
     }
     return 0;
 }
@@ -217,20 +217,20 @@ s32 pbObjTexSub(PBObject *node, s32 texidx, s32 model, u32 *zatr_flags) {
     return result;
 }
 
-static inline void pbDebugObjStart(s32 state, PBObject *obj, char *name) {
+static inline void pbDebugObjStart(s32 state, PBObject *node, char *name) {
     pb_obj_debug->cur_state = state;
-    pb_obj_debug->cur_node = obj;
+    pb_obj_debug->cur_node = node;
     pb_obj_debug->cur_obj = name ? name : "NO-ObjDef";
     if (pb_obj_debug->sstep != 0) {
-        pbDebugObjSStep(obj, state);
+        pbDebugObjSStep(node, state);
     }
 }
 
 /* Xbox pb_objects.obj pbDebugObjEnd (L, 0x1C), inlined on GC. */
-static inline void pbDebugObjEnd(PBObject *obj) {
+static inline void pbDebugObjEnd(PBObject *node) {
     pb_obj_debug->cur_state = 3;
     if (pb_obj_debug->sstep != 0) {
-        pbDebugObjSStep(obj, 3);
+        pbDebugObjSStep(node, 3);
     }
 }
 

@@ -36,7 +36,7 @@ void text_init(void)
 }
 
 /* Formatted debug text at (cell x, cell line) while DoDebug; line==-1 auto-advances. */
-void xyprintfc(s32 color, s32 x, s32 line, const char* fmt, ...)
+void xyprintfc(s32 color, s32 x, s32 y, const char* fmt, ...)
 {
     char buf[70];
     MBTextMsg* h;
@@ -47,17 +47,17 @@ void xyprintfc(s32 color, s32 x, s32 line, const char* fmt, ...)
         return;
     }
     if (DoDebug) {
-        if (line == -1) {
-            line = text_y;
-            text_y = line + 1;
+        if (y == -1) {
+            y = text_y;
+            text_y = y + 1;
         } else {
-            text_y = line + 1;
+            text_y = y + 1;
         }
         va_start(ap, fmt);
         vsprintf(buf, fmt, ap);
         va_end(ap);
         old = MBSetFontColor(color);
-        h = MBDrawSysText(x << 3, line << 3, buf);
+        h = MBDrawSysText(x << 3, y << 3, buf);
         MBSetFontColor(old);
         if (h && XYPrintBlackBG) {
             h->flags |= 0x40000;
@@ -72,7 +72,7 @@ void xyprintfc(s32 color, s32 x, s32 line, const char* fmt, ...)
 }
 
 /* Formatted debug text in the current colour at cell coordinates. */
-void xyprintf(s32 x, s32 line, const char* fmt, ...)
+void xyprintf(s32 x, s32 y, const char* fmt, ...)
 {
     char buf[70];
     MBTextMsg* h;
@@ -83,17 +83,17 @@ void xyprintf(s32 x, s32 line, const char* fmt, ...)
         return;
     }
     if (DoDebug) {
-        if (line == -1) {
-            line = text_y;
-            text_y = line + 1;
+        if (y == -1) {
+            y = text_y;
+            text_y = y + 1;
         } else {
-            text_y = line + 1;
+            text_y = y + 1;
         }
         va_start(ap, fmt);
         vsprintf(buf, fmt, ap);
         va_end(ap);
         old = MBSetFontColor(text_color);
-        h = MBDrawSysText(x << 3, line << 3, buf);
+        h = MBDrawSysText(x << 3, y << 3, buf);
         MBSetFontColor(old);
         if (h && XYPrintBlackBG) {
             h->flags |= 0x40000;
@@ -108,7 +108,7 @@ void xyprintf(s32 x, s32 line, const char* fmt, ...)
 }
 
 /* Formatted debug text at pixel coordinates. */
-void xyechofc1(s32 color, s32 x, s32 line, const char* fmt, ...)
+void xyechofc1(s32 color, s32 x, s32 y, const char* fmt, ...)
 {
     char buf[70];
     MBTextMsg* h;
@@ -118,17 +118,17 @@ void xyechofc1(s32 color, s32 x, s32 line, const char* fmt, ...)
     if (!DoPrint) {
         return;
     }
-    if (line == -1) {
-        line = text_y;
-        text_y = line + 1;
+    if (y == -1) {
+        y = text_y;
+        text_y = y + 1;
     } else {
-        text_y = line + 1;
+        text_y = y + 1;
     }
     va_start(ap, fmt);
     vsprintf(buf, fmt, ap);
     va_end(ap);
     old = MBSetFontColor(color);
-    h = MBDrawSysText(x, line, buf);
+    h = MBDrawSysText(x, y, buf);
     MBSetFontColor(old);
     if (h && XYPrintBlackBG) {
         h->flags |= 0x40000;
@@ -138,7 +138,7 @@ void xyechofc1(s32 color, s32 x, s32 line, const char* fmt, ...)
     }
 }
 
-void xyechofc(s32 color, s32 x, s32 line, const char* fmt, ...)
+void xyechofc(s32 color, s32 x, s32 y, const char* fmt, ...)
 {
     char buf[70];
     MBTextMsg* h;
@@ -148,17 +148,17 @@ void xyechofc(s32 color, s32 x, s32 line, const char* fmt, ...)
     if (!DoPrint) {
         return;
     }
-    if (line == -1) {
-        line = text_y;
-        text_y = line + 1;
+    if (y == -1) {
+        y = text_y;
+        text_y = y + 1;
     } else {
-        text_y = line + 1;
+        text_y = y + 1;
     }
     va_start(ap, fmt);
     vsprintf(buf, fmt, ap);
     va_end(ap);
     old = MBSetFontColor(color);
-    h = MBDrawSysText(x << 3, line << 3, buf);
+    h = MBDrawSysText(x << 3, y << 3, buf);
     MBSetFontColor(old);
     if (h && XYPrintBlackBG) {
         h->flags |= 0x40000;
@@ -168,7 +168,7 @@ void xyechofc(s32 color, s32 x, s32 line, const char* fmt, ...)
     }
 }
 
-void xyechof(s32 x, s32 line, const char* fmt, ...)
+void xyechof(s32 x, s32 y, const char* fmt, ...)
 {
     char buf[70];
     MBTextMsg* h;
@@ -178,17 +178,17 @@ void xyechof(s32 x, s32 line, const char* fmt, ...)
     if (!DoPrint) {
         return;
     }
-    if (line == -1) {
-        line = text_y;
-        text_y = line + 1;
+    if (y == -1) {
+        y = text_y;
+        text_y = y + 1;
     } else {
-        text_y = line + 1;
+        text_y = y + 1;
     }
     va_start(ap, fmt);
     vsprintf(buf, fmt, ap);
     va_end(ap);
     old = MBSetFontColor(text_color);
-    h = MBDrawSysText(x << 3, line << 3, buf);
+    h = MBDrawSysText(x << 3, y << 3, buf);
     MBSetFontColor(old);
     if (h && XYPrintBlackBG) {
         h->flags |= 0x40000;

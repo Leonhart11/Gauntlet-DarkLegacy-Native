@@ -502,7 +502,7 @@ MBTextMsg* MBDrawText(s32 x, s32 y, const char* str) {
 s32 MBNewFont(MBFontDef* font_info, s32 space, s32 font_max, s32 blit_max) {
     s32 i;
     MBGlyphDef* cell;
-    MBFont* set;
+    MBFont* font;
     void* base;
     s32 max;
     MBBlitCell *item;
@@ -533,27 +533,27 @@ s32 MBNewFont(MBFontDef* font_info, s32 space, s32 font_max, s32 blit_max) {
         }
     }
 
-    set = AllocMem(sizeof(MBFont));
-    memset(set, 0, sizeof(MBFont));
+    font = AllocMem(sizeof(MBFont));
+    memset(font, 0, sizeof(MBFont));
     max++;
-    set->cells = AllocMem(max * 0x24);
-    set->count = max;
-    memset(set->cells, 0, max * 0x24);
+    font->cells = AllocMem(max * 0x24);
+    font->count = max;
+    memset(font->cells, 0, max * 0x24);
     if (font_info->flags & 0x100) {
-        set->flags |= 1;
+        font->flags |= 1;
     }
-    set->height = font_info->flags & 0xFF;
+    font->height = font_info->flags & 0xFF;
 
     cell = font_info->glyphs;
     for (i = 0; i < font_max && (id = cell->code) != 0; i++, cell++) {
-        item = (MBBlitCell *)((u8*)set->cells + id * 0x24);
+        item = (MBBlitCell *)((u8*)font->cells + id * 0x24);
         memcpy(item, base, 0x24);
         MBBlitSetTex((MBBlit *)item, -1, i / blit_max);
-        MBBlitSetSize((MBBlit *)item, cell->w, set->height);
+        MBBlitSetSize((MBBlit *)item, cell->w, font->height);
         item->w = cell->w;
-        item->h = set->height;
+        item->h = font->height;
         MBBlitSetCrop((MBBlit *)item, (f32)cell->u * su, su * (f32)(cell->u + cell->w),
-                    (f32)cell->v * sv, sv * (f32)(cell->v + set->height));
+                    (f32)cell->v * sv, sv * (f32)(cell->v + font->height));
     }
     MBRemoveBlit(base);
 
@@ -561,7 +561,7 @@ s32 MBNewFont(MBFontDef* font_info, s32 space, s32 font_max, s32 blit_max) {
         current_font_index = font_count;
     }
     mbfont_space[font_count] = space;
-    fonts[font_count] = set;
+    fonts[font_count] = font;
     font_count++;
     if (font_count >= 0x23) {
         FatalErrorC("Too many fonts", 0x800000);

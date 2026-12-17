@@ -80,7 +80,7 @@ s32 scePadSetActAlign(s32 port, s32 slot, u8* data);
 s32 scePadSetActDirect(s32 port, s32 slot, u8* data);
 s32 scePadInfoMode(s32 port, s32 slot, s32 term, s32 offs);
 s32 scePadInfoAct(s32 port, s32 slot, s32 actno, s32 term);
-s32 scePadRead(s32 index, s32* pads, u8* out);
+s32 scePadRead(s32 port, s32* slot, u8* rdata);
 BOOL scePadPortOpen(s32 port, s32 slot, void* addr);
 s32 scePadPortClose(s32 port);
 BOOL sceMtapPortOpen(s32 port);
@@ -93,7 +93,7 @@ s32 sceGsExecLoadImage(void* lp, void* srcaddr);
 s32 sceGsSetDefLoadImage(void* lp, s16 dbp, s16 dbw, s16 dpsm, s16 x, s16 y, s16 w, s16 h);
 s32 sceGsSyncV(s32 mode);
 void sceGsSwapDBuff(void* db);
-void sceGsSetDefDBuff(void* db, s32 psm, s16 w, s16 h, s32 ztest, s32 zpsm);
+void sceGsSetDefDBuff(void* dp, s32 psm, s16 w, s16 h, s32 ztest, s32 zpsm);
 /* Xbox fakelib.obj: a 1-byte stub, like this 4-byte one (Xbox sceMtapPortClose is
  * 0x1A bytes); pb_frame.c calls it with the PS2 argument list. */
 void sceGsSetDefDBuffDc(void* db, s16 psm, s16 w, s16 h, s32 ztest, s16 zpsm, s32 clear);

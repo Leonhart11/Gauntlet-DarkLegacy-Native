@@ -160,7 +160,7 @@ static double __matherror(void* ptr, char* name, double arg1, double arg2, s32 t
 }
 
 /* 0x800BC590 */
-void FatalErrorf(const char* format, ...)
+void FatalErrorf(const char* fmt, ...)
 {
     va_list args;
     char version[32];
@@ -183,8 +183,8 @@ void FatalErrorf(const char* format, ...)
     }
 
     error = errorlist + index * 64;
-    va_start(args, format);
-    vsprintf(error, format, args);
+    va_start(args, fmt);
+    vsprintf(error, fmt, args);
     error[63] = 0;
     PrintErrors(1);
     sprintf(version, " VERSION %s", Version);
@@ -197,7 +197,7 @@ void FatalErrorf(const char* format, ...)
 }
 
 /* 0x800BC6E0 */
-void Errorf(const char* format, ...)
+void Errorf(const char* fmt, ...)
 {
     char* error;
     u8 index;
@@ -219,8 +219,8 @@ void Errorf(const char* format, ...)
     }
 
     error = errorlist + index * 64;
-    va_start(args, format);
-    vsprintf(error, format, args);
+    va_start(args, fmt);
+    vsprintf(error, fmt, args);
     error[63] = 0;
     bulletproof_printf("\n--> ERROR: ");
     bulletproof_printf(error);

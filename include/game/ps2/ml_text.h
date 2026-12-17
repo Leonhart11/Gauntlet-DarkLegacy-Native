@@ -20,11 +20,11 @@ extern s32 text_color;
 
 /* ML_TEXT entry points. The color setter returns the previous color. */
 void text_init(void);
-void xyprintfc(s32 color, s32 x, s32 line, const char* fmt, ...);
-void xyprintf(s32 x, s32 line, const char* fmt, ...);
-void xyechofc1(s32 color, s32 x, s32 line, const char* fmt, ...);
-void xyechofc(s32 color, s32 x, s32 line, const char* fmt, ...);
-void xyechof(s32 x, s32 line, const char* fmt, ...);
+void xyprintfc(s32 color, s32 x, s32 y, const char* fmt, ...);
+void xyprintf(s32 x, s32 y, const char* fmt, ...);
+void xyechofc1(s32 color, s32 x, s32 y, const char* fmt, ...);
+void xyechofc(s32 color, s32 x, s32 y, const char* fmt, ...);
+void xyechof(s32 x, s32 y, const char* fmt, ...);
 s32 text_set_color(s32 color);
 void text_clear(void);
 

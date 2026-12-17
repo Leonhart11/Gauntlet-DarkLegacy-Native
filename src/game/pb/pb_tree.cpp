@@ -75,9 +75,9 @@ extern "C" {
 
 /* this TU's fns (definitions below, target emission order) */
 void pbTreeTraverse(void);
-s32 pbTraverseDrawObjects(PBTREENODE* node, PBTREENODE* stop, s32 mode);
+s32 pbTraverseDrawObjects(PBTREENODE* node, PBTREENODE* last, s32 doparent);
 void pbRenderNode(PBTREENODE* node);
-void CameraFace(u32 flags);
+void CameraFace(u32 mode);
 
 /* ---- data ------------------------------------------------------------ */
 
@@ -136,24 +136,24 @@ void pbTreeTraverse(void)
 }
 
 /* 0x800C7A70  pbTraverseDrawObjects: recursive sibling-list walker with the
- * Xbox PushMatrix/PopMatrix statics inlined.  mode 0 = walk this sibling
- * list only; mode 1 = also resume with the parent's next sibling when the
- * list is exhausted; mode 2 = like 1 but start at node->next (the upward
- * resume itself).  Returns 1 when `stop` is reached. */
-s32 pbTraverseDrawObjects(PBTREENODE* node, PBTREENODE* stop, s32 mode)
+ * Xbox PushMatrix/PopMatrix statics inlined.  doparent 0 = walk this sibling
+ * list only; doparent 1 = also resume with the parent's next sibling when the
+ * list is exhausted; doparent 2 = like 1 but start at node->next (the upward
+ * resume itself).  Returns 1 when `last` is reached. */
+s32 pbTraverseDrawObjects(PBTREENODE* node, PBTREENODE* last, s32 doparent)
 {
     PBTREENODE* up = 0;
     s32 l;
 
-    if (mode != 0) {
+    if (doparent != 0) {
         up = node->parent;
-        if (mode == 2) {
+        if (doparent == 2) {
             node = node->next;
         }
     }
 
     while (node != 0) {
-        if (node == stop) {
+        if (node == last) {
             return 1;
         }
         if (node->flags & 2) {
@@ -185,7 +185,7 @@ s32 pbTraverseDrawObjects(PBTREENODE* node, PBTREENODE* stop, s32 mode)
         }
 
         if (node->child != 0) {
-            if (pbTraverseDrawObjects(node->child, stop, 0)) {
+            if (pbTraverseDrawObjects(node->child, last, 0)) {
                 return 1;
             }
         }
@@ -201,7 +201,7 @@ s32 pbTraverseDrawObjects(PBTREENODE* node, PBTREENODE* stop, s32 mode)
 
     if (up != 0) {
         matrix_level--;
-        if (pbTraverseDrawObjects(up, stop, 2)) {
+        if (pbTraverseDrawObjects(up, last, 2)) {
             return 1;
         }
     }
@@ -318,14 +318,14 @@ void pbRenderNode(PBTREENODE* node)
  * (0, -1, PI/12, PI/6, PI/4), 2 = QuickYawMat, 8 = TopFaceMat, 4 = the
  * camfacemat default (re-applying the scale when the level flag 2, set for
  * scaled nodes, is on). */
-void CameraFace(u32 flags)
+void CameraFace(u32 mode)
 {
-    vec3 tmp;
+    vec3 tscale;
     PBGLOBAL* win = pbg;
     mat44* mat = &matrix_stack[matrix_level];
     u32 fl = node_flags[matrix_level];
 
-    switch (u32 mode = flags & 0x0F000000) {
+    switch (u32 facemode = mode & 0x0F000000) {
     case 0x01000000:
         FaceCamMat((f32 *)mat, 0.0f);
         break;
@@ -340,9 +340,9 @@ void CameraFace(u32 flags)
         break;
     case 0x04000000:
         if (fl & 2) {
-            ExtractScaleMat4((f32 *)mat, (f32 *)&tmp);
+            ExtractScaleMat4((f32 *)mat, (f32 *)&tscale);
             MulMat3((f32 *)camfacemat, (f32 *)win->cwin_p->icamera, (f32 *)mat);
-            ScaleMat3Vec3((f32 *)mat, (f32 *)mat, (f32 *)&tmp);
+            ScaleMat3Vec3((f32 *)mat, (f32 *)mat, (f32 *)&tscale);
         } else {
             MulMat3((f32 *)camfacemat, (f32 *)win->cwin_p->icamera, (f32 *)mat);
         }

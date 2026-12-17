@@ -302,7 +302,7 @@ void pbResetDiag(void)
  * texbits bytes (eight at a time, as u64). */
 void pbNextTexPage(void)
 {
-    PBGLOBAL* g = pbg;
+    PBGLOBAL* pbg_p = pbg;
     s32 t;
     s32 i;
 
@@ -323,9 +323,9 @@ void pbNextTexPage(void)
         mm[0] = m;
         mm[1] = mm[0];
         mk = *(u64*)mm;
-        for (i = 0; i < g->model_p->count; i++) {
-            PBMODELINFO* ref = &g->model_p->info[i];
-            if (g->model_p->info[i].unready == 0) {
+        for (i = 0; i < pbg_p->model_p->count; i++) {
+            PBMODELINFO* ref = &pbg_p->model_p->info[i];
+            if (pbg_p->model_p->info[i].unready == 0) {
                 MODELHEADER* bank = ref->header;
                 if (bank->romtex_cnt != 0) {
                     u64* stamps = (u64*)bank->texbits;
@@ -358,6 +358,6 @@ void pbPathWait(s32 units, const char *from)
 {
 }
 
-void pbDmaSchedule(s32 path, void *packet, s32 count)
+void pbDmaSchedule(s32 mode, void *addr, s32 qwc)
 {
 }

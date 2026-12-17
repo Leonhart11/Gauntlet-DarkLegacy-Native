@@ -221,13 +221,13 @@ s32 VoiceStop(s32 voice_mask) {
 }
 
 /* 0x800D1FFC */
-s32 VoicePan(s32 voice_mask, s16 target) {
+s32 VoicePan(s32 voice_mask, s16 pan) {
     u16 vol[2];
     DcsChannel* e;
     s32 i;
     s32 mask;
     AXVPB** h;
-    s16* pan;
+    s16* curpan;
     s16 d;
     s32 v;
     s32 l;
@@ -238,8 +238,8 @@ s32 VoicePan(s32 voice_mask, s16 target) {
             continue;
         }
         e = &gVoice[i];
-        pan = &e->pan;
-        d = target - *pan;
+        curpan = &e->pan;
+        d = pan - *curpan;
         if (d == 0) {
             continue;
         }
@@ -258,12 +258,12 @@ s32 VoicePan(s32 voice_mask, s16 target) {
         if (d > 8) {
             d = 8;
         }
-        *pan += d;
-        if (*pan > 0x1FF) {
-            *pan -= 0x400;
+        *curpan += d;
+        if (*curpan > 0x1FF) {
+            *curpan -= 0x400;
         }
-        if (*pan < -0x200) {
-            *pan += 0x400;
+        if (*curpan < -0x200) {
+            *curpan += 0x400;
         }
         v = e->volume;
         if (v < 0) {
@@ -289,8 +289,8 @@ s32 VoicePan(s32 voice_mask, s16 target) {
 
 /* 0x800D21B4 */
 #define IABS(x) ((((x) >> 31) ^ (x)) - ((x) >> 31))
-s32 VoiceVolume(s32 voice_mask, s32 target) {
-    u16 vol[2];
+s32 VoiceVolume(s32 voice_mask, s32 vol) {
+    u16 lr[2];
     DcsChannel* voice;
     s32 i;
     s32 diff;
@@ -299,10 +299,10 @@ s32 VoiceVolume(s32 voice_mask, s32 target) {
     AXVPB** handle;
 
     voice_mask &= 0xFFF;
-    target -= gVolDuck;
+    vol -= gVolDuck;
     for (i = 0; voice_mask != 0; voice_mask >>= 1, i++) {
         voice = &gVoice[i];
-        diff = target - voice->volume;
+        diff = vol - voice->volume;
         if ((voice_mask & 1) && diff != 0) {
             if (diff < -8) {
                 diff = -8;
@@ -316,20 +316,20 @@ s32 VoiceVolume(s32 voice_mask, s32 target) {
                 v = 0;
             }
             v = (v * 0x3FFF) / 255;
-            vol[0] = vol[1] = v;
-            if (vol[0] > 0x3FFF) {
-                vol[1] -= 0x3FFF - vol[0];
-                vol[0] = 0x3FFF;
+            lr[0] = lr[1] = v;
+            if (lr[0] > 0x3FFF) {
+                lr[1] -= 0x3FFF - lr[0];
+                lr[0] = 0x3FFF;
             }
-            if (vol[1] > 0x3FFF) {
-                vol[0] -= 0x3FFF - vol[1];
+            if (lr[1] > 0x3FFF) {
+                lr[0] -= 0x3FFF - lr[1];
             }
             handle = &sVoice[i];
             p = 0x100 - ((voice->pan + 0x100) & 0x1FF);
             sndVoiceSetVolume(*handle, IABS(p) >> 1);
             p = 0x100 - ((voice->pan + 0x180) & 0x1FF);
             sndVoiceSetPan(*handle, IABS(p) >> 1);
-            SetChannelVolume(i, vol[0], vol[0]);
+            SetChannelVolume(i, lr[0], lr[0]);
         }
     }
     return 0;
@@ -537,8 +537,8 @@ static inline s32 findFreeSlot(DcsBankEntry* banks) {
     return i;
 }
 
-s32 BankLoad(FILEBUF_OPEN* file) {
-    BankHeader header;
+s32 BankLoad(FILEBUF_OPEN* fileopen) {
+    BankHeader hd;
     s32 ret = 0;
     s32 err = 0;
     FileBuf* h;
@@ -546,12 +546,12 @@ s32 BankLoad(FILEBUF_OPEN* file) {
     s32 i;
     DcsBankEntry* e;
 
-    h = FileBufStart(file);
+    h = FileBufStart(fileopen);
     if (h != NULL && FileBufReopen(h) != 0) {
         FileBufAsync(h, 0);
-        err = BankReadHeader(h, &header);
+        err = BankReadHeader(h, &hd);
         if (err == 0) {
-            err = readCalls(h, &header);
+            err = readCalls(h, &hd);
         }
         if (err == 0) {
             i = findFreeSlot(gBank);
@@ -566,7 +566,7 @@ s32 BankLoad(FILEBUF_OPEN* file) {
                 e->start = start;
                 iFixup = sChainStarts[start];
                 ret = (e - gBank) + 1;
-                err = readVags(h, &header);
+                err = readVags(h, &hd);
                 if (err != 0) {
                     BankUnload(ret);
                 }
@@ -623,33 +623,33 @@ static inline s32 sampleAlloc(void) {
 }
 
 s32 readVags(FileBuf* file, BankHeader* vbk) {
-    s32 idx;
+    s32 iSample;
     DcsSample* slot;
     s32 err;
     s32 n;
     s32 start;
     s32 alloc;
     s32 size;
-    u8 buf[0x30];
+    u8 hd[0x30];
 
     err = 0;
     start = 0;
     n = vbk->extra;
     while (n--) {
-        if ((u32)FileBufGet(file, buf, 0x30) != 0x30) {
+        if ((u32)FileBufGet(file, hd, 0x30) != 0x30) {
             break;
         }
-        idx = sampleAlloc();
-        if (idx < 0) {
+        iSample = sampleAlloc();
+        if (iSample < 0) {
             err = 1;
             break;
         }
-        if ((slot = &gSample[idx])->memSPU.address != 0 || slot->memEE.address != 0) {
+        if ((slot = &gSample[iSample])->memSPU.address != 0 || slot->memEE.address != 0) {
             printf("DCSFATAL: ");
-            printf("OVERWRITE existing SAMPLE (%d)\n", idx);
+            printf("OVERWRITE existing SAMPLE (%d)\n", iSample);
             ErrorDie();
         }
-        if (VagParseHeader(file, (VagHeader*)buf, slot) >= 0) {
+        if (VagParseHeader(file, (VagHeader*)hd, slot) >= 0) {
             size = slot->length;
             if (BytesFree() >= (alloc = (size + 0x3F) & ~0x3F)) {
                 slot->memEE.address = (u32)AllocHiMem(alloc);
@@ -661,8 +661,8 @@ s32 readVags(FileBuf* file, BankHeader* vbk) {
                     sampleEEToSpu(&slot->memEE, 0);
                     slot->memEE.address = 0;
                     slot->memEE.size = 0;
-                    if (sample_z <= idx) {
-                        sample_z = idx + 1;
+                    if (sample_z <= iSample) {
+                        sample_z = iSample + 1;
                     }
                 } else {
                     err = 1;
@@ -675,7 +675,7 @@ s32 readVags(FileBuf* file, BankHeader* vbk) {
             err = 1;
         }
         if (err != 0 || gCancelLoad != 0) {
-            if (idx >= 0 && idx < 0x800) {
+            if (iSample >= 0 && iSample < 0x800) {
                 if (slot->rate != 0) {
                     if (slot->memSPU.address != 0) {
                         pool_free(&poolSPU, &slot->memSPU);
@@ -683,17 +683,17 @@ s32 readVags(FileBuf* file, BankHeader* vbk) {
                     slot->rate = 0;
                     slot->predScale = 0;
                 }
-                if (iSampleFree > idx) {
-                    iSampleFree = idx;
+                if (iSampleFree > iSample) {
+                    iSampleFree = iSample;
                 }
             }
             callFixup(start, 0);
             break;
         }
-        if (idx != start) {
-            callFixup(start, idx - start);
+        if (iSample != start) {
+            callFixup(start, iSample - start);
         }
-        start = idx + 1;
+        start = iSample + 1;
     }
     if (n > 0) {
         printf("DCSERROR: ");
@@ -1138,7 +1138,7 @@ s32 samplePlayOnVoice(s32 voice) {
     char unused[4];
     s32 l;
     s32 v;
-    f32 f;
+    f32 freq;
 
     v = e->volume;
     obj = e->sample;
@@ -1159,10 +1159,10 @@ s32 samplePlayOnVoice(s32 voice) {
     sndVoiceSetPan(*h, __abs(0x100 - ((e->pan + 0x180) & 0x1FF)) >> 1);
     l = left;
     SetChannelVolume(voice, l, l);
-    f = (f32)(((obj->rate << pitchSkew) * 48000) >> 12) / 32000.0f;
-    sp.ratioHi = f;
-    f -= (s32)f;
-    sp.ratioLo = 65536.0 * f;
+    freq = (f32)(((obj->rate << pitchSkew) * 48000) >> 12) / 32000.0f;
+    sp.ratioHi = freq;
+    freq -= (s32)freq;
+    sp.ratioLo = 65536.0 * freq;
     sp.currentAddressFrac = 0;
     sp.last_samples[0] = 0;
     sp.last_samples[1] = 0;
@@ -1214,17 +1214,17 @@ static inline void setVoiceVol(u16* vol, s32 v) {
     }
 }
 
-void voiceSetVolPan(s32 idx) {
+void voiceSetVolPan(s32 voice) {
     u16 vol[2];
     AXVPB** handle;
-    DcsChannel* voice = getChannel(idx);
+    DcsChannel* channel = getChannel(voice);
     u8 unused[4];
 
-    setVoiceVol(vol, voice->volume);
-    handle = &sVoice[idx];
-    sndVoiceSetVolume(*handle, __abs(0x100 - ((voice->pan + 0x100) & 0x1FF)) >> 1);
-    sndVoiceSetPan(*handle, __abs(0x100 - ((voice->pan + 0x180) & 0x1FF)) >> 1);
-    SetChannelVolume(idx, vol[0], vol[0]);
+    setVoiceVol(vol, channel->volume);
+    handle = &sVoice[voice];
+    sndVoiceSetVolume(*handle, __abs(0x100 - ((channel->pan + 0x100) & 0x1FF)) >> 1);
+    sndVoiceSetPan(*handle, __abs(0x100 - ((channel->pan + 0x180) & 0x1FF)) >> 1);
+    SetChannelVolume(voice, vol[0], vol[0]);
 }
 
 /* 0x800D3DC4 */
@@ -1246,7 +1246,7 @@ BOOL voiceInUse(s32 voice) {
 s32 BankReadHeader(FileBuf* file, BankHeader* bank) {
     s32 ret;
     s32 swap;
-    char tag[4];
+    char SwapStr[4];
     u32 v;
 
     ret = 0;
@@ -1257,13 +1257,13 @@ s32 BankReadHeader(FileBuf* file, BankHeader* bank) {
         ret = -1;
     } else {
         v = bank->id;
-        tag[0] = (s8)(v >> 24);
-        tag[1] = (v >> 16) & 0xFF;
-        tag[2] = (v >> 8) & 0xFF;
-        tag[3] = v & 0xFF;
-        if (strncmp(tag, "VBNK", 4) == 0) {
+        SwapStr[0] = (s8)(v >> 24);
+        SwapStr[1] = (v >> 16) & 0xFF;
+        SwapStr[2] = (v >> 8) & 0xFF;
+        SwapStr[3] = v & 0xFF;
+        if (strncmp(SwapStr, "VBNK", 4) == 0) {
             swap = 1;
-        } else if (strncmp(tag, "KNBV", 4) == 0) {
+        } else if (strncmp(SwapStr, "KNBV", 4) == 0) {
             swap = 0;
         } else {
             printf("DCSERROR: ");
@@ -1313,17 +1313,17 @@ s32 BankReadHeader(FileBuf* file, BankHeader* bank) {
 
 /* 0x800D4048 */
 s32 BankParseHeader(BankHeader* bank, s32* swap, s32* version) {
-    char tag[4];
+    char SwapStr[4];
     s32 ret = 0;
     u32 v = bank->id;
 
-    tag[0] = (s8)(v >> 24);
-    tag[1] = (v >> 16) & 0xFF;
-    tag[2] = (v >> 8) & 0xFF;
-    tag[3] = v & 0xFF;
-    if (strncmp(tag, "VBNK", 4) == 0) {
+    SwapStr[0] = (s8)(v >> 24);
+    SwapStr[1] = (v >> 16) & 0xFF;
+    SwapStr[2] = (v >> 8) & 0xFF;
+    SwapStr[3] = v & 0xFF;
+    if (strncmp(SwapStr, "VBNK", 4) == 0) {
         *swap = TRUE;
-    } else if (strncmp(tag, "KNBV", 4) == 0) {
+    } else if (strncmp(SwapStr, "KNBV", 4) == 0) {
         *swap = FALSE;
     } else {
         printf("DCSERROR: ");
@@ -1343,25 +1343,25 @@ s32 BankParseHeader(BankHeader* bank, s32* swap, s32* version) {
 /* 0x800D415C */
 s32 VagParseHeader(FileBuf* file, VagHeader* vag, DcsSample* sample) {
     s32 ret;
-    char tag[4];
-    u8 buf[0x60];
+    char SwapStr[4];
+    u8 ADPCMInfo[0x60];
     u32 v;
 
     ret = 0;
     v = vag->id;
-    tag[0] = v >> 24;
-    tag[1] = (v >> 16) & 0xFF;
-    tag[2] = (v >> 8) & 0xFF;
-    tag[3] = v & 0xFF;
+    SwapStr[0] = v >> 24;
+    SwapStr[1] = (v >> 16) & 0xFF;
+    SwapStr[2] = (v >> 8) & 0xFF;
+    SwapStr[3] = v & 0xFF;
     sample->predScale = 0;
-    if (strncmp(tag, "pGAV", 4) == 0) {
+    if (strncmp(SwapStr, "pGAV", 4) == 0) {
         v = vag->dataSize;
         sample->memSPU.size = sample->length = SWAP32(v);
         v = vag->sampleRate;
         sample->rate = (SWAP32(v) << 12) / 48000;
         v = vag->type;
         vag->type = SWAP32(v);
-    } else if (strncmp(tag, "VAGp", 4) == 0) {
+    } else if (strncmp(SwapStr, "VAGp", 4) == 0) {
         v = vag->dataSize;
         sample->length = v;
         sample->memSPU.size = v;
@@ -1375,13 +1375,13 @@ s32 VagParseHeader(FileBuf* file, VagHeader* vag, DcsSample* sample) {
         sample->memSPU.size = 0;
     }
     if (vag->type == 0x28) {
-        if ((u32)FileBufGet(file, buf, 0x60) != 0x60) {
+        if ((u32)FileBufGet(file, ADPCMInfo, 0x60) != 0x60) {
             ret = -1;
         }
-        memcpy(sample->coef, buf + 0x1C, 0x20);
+        memcpy(sample->coef, ADPCMInfo + 0x1C, 0x20);
         /* buf has the layout of Nintendo's 0x60-byte DSP-ADPCM header (coef[16] at
          * 0x1C, ps at 0x3E); no struct for it here */
-        sample->predScale = *(u16*)(buf + 0x3E);
+        sample->predScale = *(u16*)(ADPCMInfo + 0x3E);
     } else if (vag->type == 0x29) {
         sample->predScale = 1;
     }

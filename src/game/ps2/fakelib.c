@@ -520,31 +520,31 @@ s32 scePadInfoAct(s32 port, s32 slot, s32 actno, s32 term) {
 
 /* needs opt_strength_reduction off: without it scePadRead walks sce_button_bits/sce_pressure_ids with a pointer instead of base + i*4 offset registers ; no pragma-free source found */
 #pragma opt_strength_reduction off
-s32 scePadRead(s32 index, s32 *pads, u8 *out) {
-    f32 x;
-    f32 y;
+s32 scePadRead(s32 port, s32 *slot, u8 *rdata) {
+    f32 StickX;
+    f32 StickY;
     s32 *pad;
     s32 buttons;
     s32 i;
 
     buttons = 0;
-    out[0] = 0;
-    pad = &pads[index];
-    out[1] = 0x74;
+    rdata[0] = 0;
+    pad = &slot[port];
+    rdata[1] = 0x74;
     for (i = 0; i < 16; i++) {
         if (G3DControlPadButtonPressed(pad, i)) {
             buttons |= sce_button_bits[i].mask;
         }
     }
-    out[2] = ~buttons;
-    out[3] = ~(buttons >> 8);
-    G3DGetControlPadAnalogStick(&x, &y, pad, 0);
-    out[4] = -127.0f * G3DGetControlPadAnalog(pad, 2) + 128.0f;
-    out[5] = -127.0f * G3DGetControlPadAnalog(pad, 3) + 128.0f;
-    out[6] = 127.0f * x + 128.0f;
-    out[7] = -127.0f * y + 128.0f;
+    rdata[2] = ~buttons;
+    rdata[3] = ~(buttons >> 8);
+    G3DGetControlPadAnalogStick(&StickX, &StickY, pad, 0);
+    rdata[4] = -127.0f * G3DGetControlPadAnalog(pad, 2) + 128.0f;
+    rdata[5] = -127.0f * G3DGetControlPadAnalog(pad, 3) + 128.0f;
+    rdata[6] = 127.0f * StickX + 128.0f;
+    rdata[7] = -127.0f * StickY + 128.0f;
     for (i = 8; i < 20; i++) {
-        out[i] = G3DControlPadButtonPressed(pad, sce_pressure_ids[i - 8].mask) ? 0xFF : 0;
+        rdata[i] = G3DControlPadButtonPressed(pad, sce_pressure_ids[i - 8].mask) ? 0xFF : 0;
     }
     return 0x20;
 }
@@ -623,7 +623,7 @@ void sceGsSwapDBuff(void* db) {
 
 }
 
-void sceGsSetDefDBuff(void* db, s32 psm, s16 w, s16 h, s32 ztest, s32 zpsm) {
+void sceGsSetDefDBuff(void* dp, s32 psm, s16 w, s16 h, s32 ztest, s32 zpsm) {
 
 }
 

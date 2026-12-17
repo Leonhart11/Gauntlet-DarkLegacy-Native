@@ -82,7 +82,7 @@ u8  sSndActive;
  * want_result parameter is not reproduced. Sends `cmd` with the arguments
  * already in rpc_tx_arg_buf and returns the first result word (a zeroed rpc_rx_ret_buf while
  * disable_iop is set). Its result local is the 8-byte stack slot of each caller. */
-static inline s32 audIOP(s32 cmd)
+static inline s32 audIOP(s32 dcsCommand)
 {
     s32 rv;
 
@@ -91,7 +91,7 @@ static inline s32 audIOP(s32 cmd)
         memset(rpc_rx_ret_buf, 0, 0x20);
     } else {
         mput_flush();
-        IOPHandleAudioRequest(cmd, rpc_tx_arg_buf, rpc_rx_ret_buf);
+        IOPHandleAudioRequest(dcsCommand, rpc_tx_arg_buf, rpc_rx_ret_buf);
     }
     rv = rpc_rx_ret_buf[0];
     return rv;
