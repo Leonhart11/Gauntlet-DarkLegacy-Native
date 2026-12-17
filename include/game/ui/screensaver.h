@@ -66,8 +66,8 @@ s32 ticks_for_firescroll(void);
 
 /* message boxes */
 s32 ControllerMessageBox(s32 mask, s32 msg, s32 page, s32 sound);
-void ScrollMessageBox(char *msg);
-void drawMemCardMessage(char *msg, char **options, s32 count1, s32 count2);
+void EmergencyMessageBox(char *msg);
+void EmergencyDialogBox(char *msg, char **options, s32 count1, s32 count2);
 
 #ifdef __cplusplus
 }

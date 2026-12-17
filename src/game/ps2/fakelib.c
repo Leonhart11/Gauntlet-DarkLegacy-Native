@@ -188,7 +188,7 @@ static inline void sDiskError(s32 status) {
         break;
     }
     if (msg != NULL) {
-        ScrollMessageBox(msg);
+        EmergencyMessageBox(msg);
     }
 }
 
@@ -310,7 +310,7 @@ s32 sceRead(s32 fd, u8 *dst, s32 size) {
  * its message stays at the end of this file's .rodata: without the function
  * main.dol changes. */
 s32 sceIoctl(s32 fd, s32 req, void *arg) {
-    ScrollMessageBox("Unsupported function.");
+    EmergencyMessageBox("Unsupported function.");
     return -1;
 }
 

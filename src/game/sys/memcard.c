@@ -891,7 +891,7 @@ static inline void drawCardMessageBothBuffers(char *msg) {
 
     for (i = 0; i < 2; i++) {
         pageSaveCacheOut();
-        drawMemCardMessage(msg, 0, 0, 0);
+        EmergencyDialogBox(msg, 0, 0, 0);
         pageSaveCacheIn();
     }
 }
@@ -1219,7 +1219,7 @@ u8 writeGauntletSave(void) {
     while (1) {
         for (i = 0; i < 2; i++) {
             pageSaveCacheOut();
-            drawMemCardMessage(msgs + 0x598, 0, 0, 0);
+            EmergencyDialogBox(msgs + 0x598, 0, 0, 0);
             pageSaveCacheIn();
         }
         cardMount(0, gCardWorkArea, cardRemovedCallback);
@@ -1243,7 +1243,7 @@ u8 writeGauntletSave(void) {
         *dst = *gSaveRecordPtr;
         for (i = 0; i < 2; i++) {
             pageSaveCacheOut();
-            drawMemCardMessage(msgs + 0x6B0, 0, 0, 0);
+            EmergencyDialogBox(msgs + 0x6B0, 0, 0, 0);
             pageSaveCacheIn();
         }
         cardWriteFile(0, &sSaveHdr, gSaveWriteBuf);
@@ -1325,7 +1325,7 @@ void cardRemovedCallback(s32 chan, s32 result) {
     if (chan == 0) {
         pageSaveCacheOut();
         while (CARDProbe(0) == 0) {
-            drawMemCardMessage(sPromptPool.text, 0, 0, 0);
+            EmergencyDialogBox(sPromptPool.text, 0, 0, 0);
         }
         pageSaveCacheIn();
     }
@@ -1512,7 +1512,7 @@ s32 saveMenuPrompt(const char *msg, char **options, s32 count) {
         sysClearFlags(0x40);
     }
     do {
-        drawMemCardMessage(msg, options, count, sel);
+        EmergencyDialogBox(msg, options, count, sel);
         stick = padMenuStickY(-1);
         if (padButtonPressed(-1, 4) != 0 || stick > 0) {
             sel++;

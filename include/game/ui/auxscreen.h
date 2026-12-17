@@ -29,8 +29,8 @@ typedef struct AuxWiz {
 } AuxWiz;
 
 extern AuxWiz gGoodWiz;
-extern void *map_route_blit;
-extern s32 map_bg_blit;
+extern void *map_glow_blit;
+extern s32 mapmodel;
 extern s32 map_load_timer;
 extern s32 map_load_progress;
 extern s32 map_load_delay;
@@ -52,11 +52,11 @@ extern s32 good_wiz_speech_pause;
 extern f32 good_wiz_yaw;
 extern s32 good_wiz_plyr_attn;
 extern s32 good_wiz_state;
-extern s32 map_fade_a;
-extern s32 map_fade_b;
-extern s32 map_load_len;
-extern s32 map_load_step;
-extern s32 wiz_exit_min;
+extern s32 mapglow_fade;
+extern s32 mapglow_fade_hold;
+extern s32 mapglow_tottime;
+extern s32 map2_tottime;
+extern s32 EXIT_SKIN_TIME;
 extern s32 WizDelayGoldLeft;
 extern s32 WizDelayNoGold;
 

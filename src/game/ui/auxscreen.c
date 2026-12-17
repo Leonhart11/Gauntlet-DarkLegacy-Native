@@ -54,21 +54,24 @@ typedef struct MapPosList {
 
 
 
-/* .bss */
-static char sMapBuf[0x40];
-static void *sBlit40[4];
-static void *sBlit50[4];
-static void *sBlit60[8];
-static char sCaptionText[0x400];
-static char sCaptionLine[0x108];
+/* .bss. Xbox auxscreen.obj names, by size and use: tempbuf 0x40, mapblit/mapblit2
+ * ("map_"/"ldmap_" blits; GUESS which is mapblit2, read as the second layer),
+ * map_dash_blit 0x20, textbuf 0x400 (CaptionTextSub). */
+static char tempbuf[0x40];
+static void *mapblit[4];
+static void *mapblit2[4];
+static void *map_dash_blit[8];
+static char textbuf[0x400];
+static char tbuf[0x108];
 AuxWiz gGoodWiz;
 
-/* .sdata */
-s32 map_fade_a = 60;
-s32 map_fade_b = 10;
-s32 map_load_len = 210;
-s32 map_load_step = 180;
-s32 wiz_exit_min = 35;
+/* .sdata: Xbox auxscreen.obj names in the same order (glow pulse fade/hold, glow time,
+ * map2 crossfade time, wizard exit time). */
+s32 mapglow_fade = 60;
+s32 mapglow_fade_hold = 10;
+s32 mapglow_tottime = 210;
+s32 map2_tottime = 180;
+s32 EXIT_SKIN_TIME = 35;
 s32 WizDelayGoldLeft = 600;
 s32 WizDelayNoGold = 120;
 
@@ -94,8 +97,8 @@ s32 map_load_state;
 s32 map_load_delay;
 s32 map_load_progress;
 s32 map_load_timer;
-s32 map_bg_blit;
-void *map_route_blit;
+s32 mapmodel;
+void *map_glow_blit;
 
 
 
@@ -172,7 +175,7 @@ static inline s32 GoodWizSpeechRank(s32 boss, s32 rank) {
 }
 
 void DoGoodWizard(void) {
-    AuxScene *menu = (AuxScene *)sMapBuf;
+    AuxScene *menu = (AuxScene *)tempbuf;
     f32 pos[3];
     s32 mask;
     s32 rank;
@@ -418,7 +421,7 @@ void DoGoodWizard(void) {
     case 10:
         AnimateATree(&menu->wiz.tree, 0, 0);
         calc_good_wiz_attn(0, 0);
-        if (good_wiz_exit_timer <= wiz_exit_min) {
+        if (good_wiz_exit_timer <= EXIT_SKIN_TIME) {
             for (i = 0; i < 4; i++) {
                 if (gPlayers[i].state == 1) {
                     SetSkinFX(&gPlayers[i].skinfx, gDeathLightFx, 10, 1, 0.5f);
@@ -589,16 +592,16 @@ void delete_map_blits(void) {
     s32 i;
 
     for (i = 0; i < 4; i++) {
-        if (sBlit40[i] != NULL) {
-            MBRemoveBlit(sBlit40[i]);
-            MBRemoveBlit(sBlit50[i]);
+        if (mapblit[i] != NULL) {
+            MBRemoveBlit(mapblit[i]);
+            MBRemoveBlit(mapblit2[i]);
         }
-        sBlit40[i] = NULL;
-        sBlit50[i] = NULL;
+        mapblit[i] = NULL;
+        mapblit2[i] = NULL;
     }
-    freeHandle(&map_route_blit);
+    freeHandle(&map_glow_blit);
     for (i = 0; i < 8; i++) {
-        freeHandle(&sBlit60[i]);
+        freeHandle(&map_dash_blit[i]);
     }
     for (j = 0; j < 4; j++) {
         del_player_blits(j);
@@ -664,9 +667,9 @@ s32 CaptionTextSub(char *str, s32 font, s32 height, s32 y, f32 scale)
     charw = 5.5f;
   }
   lineh *= scale;
-  sCaptionLine[0] = 0;
-  strcpy(sCaptionText, str);
-  p = sCaptionText;
+  tbuf[0] = 0;
+  strcpy(textbuf, str);
+  p = textbuf;
   start = p;
   FontSetShadowColor(0);
   while ((gGameMode != 0x8002) && (room > 0.0))
@@ -677,12 +680,12 @@ s32 CaptionTextSub(char *str, s32 font, s32 height, s32 y, f32 scale)
     {
       case '\r':
         room -= 30.0;
-        sCaptionLine[n] = 0;
+        tbuf[n] = 0;
         if (room < 0.0f)
         {
           break;
         }
-        sCaptionLine[0] = 0;
+        tbuf[0] = 0;
         n = 0;
         if ((*q) == '\n')
         {
@@ -693,15 +696,15 @@ s32 CaptionTextSub(char *str, s32 font, s32 height, s32 y, f32 scale)
 
       case '\n':
       case '\0':
-        sCaptionLine[n] = 0;
+        tbuf[n] = 0;
         if (n > 0)
         {
-          DrawTextKeepScale(0x100 - (DrawNormalText(sCaptionLine, font, scale) >> 1), y, font | 0x100, 0xFFFFFF, scale, sCaptionLine);
+          DrawTextKeepScale(0x100 - (DrawNormalText(tbuf, font, scale) >> 1), y, font | 0x100, 0xFFFFFF, scale, tbuf);
         }
         y = y + lineh;
         start = q;
         n = 0;
-        sCaptionLine[0] = 0;
+        tbuf[0] = 0;
         break;
 
       case '\t':
@@ -714,7 +717,7 @@ s32 CaptionTextSub(char *str, s32 font, s32 height, s32 y, f32 scale)
 
       default:
         room -= charw;
-        sCaptionLine[n++] = c;
+        tbuf[n++] = c;
         break;
     }
 
@@ -726,7 +729,7 @@ s32 CaptionTextSub(char *str, s32 font, s32 height, s32 y, f32 scale)
     p = q;
   }
 
-  sCaptionLine[n] = 0;
+  tbuf[n] = 0;
   if (n > 0)
   {
     char *nl = strchr(start, '\n');
@@ -734,7 +737,7 @@ s32 CaptionTextSub(char *str, s32 font, s32 height, s32 y, f32 scale)
     {
       *nl = 0;
     }
-    DrawTextKeepScale(0x100 - (DrawNormalText(start, font, scale) >> 1), y, font | 0x100, 0xFFFFFF, scale, sCaptionLine);
+    DrawTextKeepScale(0x100 - (DrawNormalText(start, font, scale) >> 1), y, font | 0x100, 0xFFFFFF, scale, tbuf);
   }
   return done;
 }
@@ -790,29 +793,29 @@ s32 do_mapscreen(s32 noMap) {
                 i = 8;
                 break;
             }
-            if (sBlit60[i] == NULL) {
+            if (map_dash_blit[i] == NULL) {
                 if (map_load_progress <= i * 30) {
                     break;
                 }
-                sprintf(sMapBuf, "dash_%s_%d", gCurLevel->name, i + 1);
-                tex = MBOX_FindTexture_Sub(sMapBuf, 0, map_bg_blit, map_bg_blit, 1);
-                sBlit60[i] = MBCreateBlit(0, tex, pos->x, pos->y, -1, -1);
-                mbBlitCvtCoord(sBlit60[i], 64060.0f);
+                sprintf(tempbuf, "dash_%s_%d", gCurLevel->name, i + 1);
+                tex = MBOX_FindTexture_Sub(tempbuf, 0, mapmodel, mapmodel, 1);
+                map_dash_blit[i] = MBCreateBlit(0, tex, pos->x, pos->y, -1, -1);
+                mbBlitCvtCoord(map_dash_blit[i], 64060.0f);
                 AudioMapDot();
             }
         }
-        if (map_route_blit != NULL && i == 8) {
+        if (map_glow_blit != NULL && i == 8) {
             map_fade_frame += gFrameTicks;
-            if (map_fade_frame > map_load_len) {
-                t = map_fade_frame - map_load_len;
-                if (t < map_load_step) {
+            if (map_fade_frame > mapglow_tottime) {
+                t = map_fade_frame - mapglow_tottime;
+                if (t < map2_tottime) {
                     done = 0;
                 }
                 map_fade_alpha = t * 4;
                 map_fade_alpha = ClampInt(map_fade_alpha, 0, 255);
-                MBBlitSetAlpha(map_route_blit, map_fade_alpha);
+                MBBlitSetAlpha(map_glow_blit, map_fade_alpha);
                 for (i = 0; i < 4; i++) {
-                    MBBlitSetAlpha(sBlit50[i], 255 - map_fade_alpha);
+                    MBBlitSetAlpha(mapblit2[i], 255 - map_fade_alpha);
                 }
                 if (map_fade_alpha == 255) {
                     DrawGlowText(1.0f, 0x154, 0x140, "Loading...");
@@ -820,17 +823,17 @@ s32 do_mapscreen(s32 noMap) {
                     map_load_timer = 60;
                 }
             } else {
-                t = map_fade_frame % (map_fade_b + map_fade_a * 2);
-                if (t > map_fade_a * 2) {
+                t = map_fade_frame % (mapglow_fade_hold + mapglow_fade * 2);
+                if (t > mapglow_fade * 2) {
                     t = 0;
-                } else if (t > map_fade_a) {
-                    t = map_fade_a * 2 - t;
+                } else if (t > mapglow_fade) {
+                    t = mapglow_fade * 2 - t;
                 }
-                t = (t * 255 + map_fade_a - 1) / map_fade_a;
+                t = (t * 255 + mapglow_fade - 1) / mapglow_fade;
                 t = t < 4 ? 4 : (t > 250 ? 250 : t);
                 i = 255 - t;
-                mbBlitInit3414(map_route_blit, 0);
-                MBBlitSetAlpha(map_route_blit, i);
+                mbBlitInit3414(map_glow_blit, 0);
+                MBBlitSetAlpha(map_glow_blit, i);
                 map_load_timer = 60;
             }
         } else {
@@ -862,48 +865,48 @@ s32 init_mapscreen(s32 loadTime, s32 noMap) {
     }
     ret = LoadGauntWorldStart(id);
     if (noMap == 0 && gCurLevel->mapdata != NULL) {
-        sprintf(sMapBuf, "maps/level%s", gCurLevel->name);
-        map_bg_blit = LoadModel(sMapBuf, 0, 0, -1);
+        sprintf(tempbuf, "maps/level%s", gCurLevel->name);
+        mapmodel = LoadModel(tempbuf, 0, 0, -1);
         for (i = 0; i < 4; i++) {
-            sprintf(sMapBuf, "map_%s_%02d", gCurLevel->name, i);
-            sBlit40[i] = MBNewBlit(sMapBuf, screen_quad_pos[i].x, screen_quad_pos[i].y);
-            mbBlitCvtCoord(sBlit40[i], 64100.0f);
-            sprintf(sMapBuf, "ldmap_%s_%02d", gCurLevel->name, i);
-            sBlit50[i] = MBNewBlit(sMapBuf, screen_quad_pos[i].x, screen_quad_pos[i].y);
-            mbBlitCvtCoord(sBlit50[i], 63950.0f);
-            MBBlitSetAlpha(sBlit50[i], 0xFF);
+            sprintf(tempbuf, "map_%s_%02d", gCurLevel->name, i);
+            mapblit[i] = MBNewBlit(tempbuf, screen_quad_pos[i].x, screen_quad_pos[i].y);
+            mbBlitCvtCoord(mapblit[i], 64100.0f);
+            sprintf(tempbuf, "ldmap_%s_%02d", gCurLevel->name, i);
+            mapblit2[i] = MBNewBlit(tempbuf, screen_quad_pos[i].x, screen_quad_pos[i].y);
+            mbBlitCvtCoord(mapblit2[i], 63950.0f);
+            MBBlitSetAlpha(mapblit2[i], 0xFF);
         }
     } else {
-        sBlit40[0] = MBCreateBlit(0, MBOX_FindTexture("TRANSITION_SCREEN", 0), 0, 0, 0x200, 0x140);
-        mbBlitCvtCoord(sBlit40[0], 64100.0f);
-        sBlit40[3] = 0;
-        sBlit40[2] = 0;
-        sBlit40[1] = 0;
-        sBlit50[3] = 0;
-        sBlit50[2] = 0;
-        sBlit50[1] = 0;
-        sBlit50[0] = 0;
+        mapblit[0] = MBCreateBlit(0, MBOX_FindTexture("TRANSITION_SCREEN", 0), 0, 0, 0x200, 0x140);
+        mbBlitCvtCoord(mapblit[0], 64100.0f);
+        mapblit[3] = 0;
+        mapblit[2] = 0;
+        mapblit[1] = 0;
+        mapblit2[3] = 0;
+        mapblit2[2] = 0;
+        mapblit2[1] = 0;
+        mapblit2[0] = 0;
     }
     map_load_timer = loadTime;
     map_load_progress = 0;
     map_load_delay = 2;
     map_load_state = 0;
-    map_route_blit = 0;
+    map_glow_blit = 0;
     map_fade_frame = 0;
     map_fade_alpha = 0;
     pos = GetStartPos();
     if (noMap == 0 && pos != NULL && pos->x >= 0.0f) {
-        sprintf(sMapBuf, "map_%s", gCurLevel->name);
-        strcat(sMapBuf, "glow");
-        map_route_blit = MBNewBlit(sMapBuf, pos->x, pos->y);
-        if ((void *)map_route_blit != NULL) {
-            mbBlitInit3414(map_route_blit, 1);
+        sprintf(tempbuf, "map_%s", gCurLevel->name);
+        strcat(tempbuf, "glow");
+        map_glow_blit = MBNewBlit(tempbuf, pos->x, pos->y);
+        if ((void *)map_glow_blit != NULL) {
+            mbBlitInit3414(map_glow_blit, 1);
         }
-        MBBlitSetAlpha(map_route_blit, 0xFF);
-        mbBlitCvtCoord(map_route_blit, 64080.0f);
+        MBBlitSetAlpha(map_glow_blit, 0xFF);
+        mbBlitCvtCoord(map_glow_blit, 64080.0f);
     }
     for (i = 0; i < 8; i++) {
-        sBlit60[i] = 0;
+        map_dash_blit[i] = 0;
     }
     AllocMBMem();
     return ret;

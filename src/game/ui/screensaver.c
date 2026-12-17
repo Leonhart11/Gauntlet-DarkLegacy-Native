@@ -130,8 +130,8 @@ u8 gMsgBoxShown;
 u8 gDiskErrorShown;
 f32 gMemCardMsgScale;       /* memcard message font scale */
 s32 gMemCardMsgFont;       /* memcard message font */
-f32 gScrollMsgScale;       /* ScrollMessageBox font scale */
-s32 gScrollMsgFont;       /* ScrollMessageBox font */
+f32 gScrollMsgScale;       /* EmergencyMessageBox font scale */
+s32 gScrollMsgFont;       /* EmergencyMessageBox font */
 u32 gScreenSaverIdleTicks;       /* idle ticks; the saver starts at 36000 */
 s32 gInventoryPanelsShown;       /* inventory panels built */
 s32 gFireScrollTicks;
@@ -1093,7 +1093,11 @@ void ScreenSaver(void) {
     gScreenSaverIdleTicks = 0;
 }
 
-void ScrollMessageBox(char *msg) {
+/* Xbox MESSAGE.OBJ EmergencyMessageBox (0x306) and EmergencyDialogBox (0x336) follow
+ * ScreenSaver; this unit is emitted reversed, and these two (0x31C, 0x330) follow it the same
+ * way. This one shows the disc-error text (fakelib.c); the next takes option lines and the
+ * selected index (memcard.c prompts). Xbox ScrollMessageBox (0x423, last) has no GC body. */
+void EmergencyMessageBox(char *msg) {
     char *lines[17];
     u8 pad44[48];
     PBGLOBAL *g;
@@ -1204,7 +1208,7 @@ void ScrollMessageBox(char *msg) {
     tempBlitHold = e04;
 }
 
-void drawMemCardMessage(char *msg, char **options, s32 count1, s32 count2) {
+void EmergencyDialogBox(char *msg, char **options, s32 count1, s32 count2) {
     s32 boxW;
     s32 savedBusy;
     s32 boxH;
