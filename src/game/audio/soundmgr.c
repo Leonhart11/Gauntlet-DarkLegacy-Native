@@ -28,7 +28,10 @@ void* ARGetBaseAddress(void);
 
 /* module .bss (0x8024C0E0..0x8024CE00); MWCC addresses these through one
  * pool base once a function touches several of them */
-static char gSndState[0x428]; /* GUESS: size (0x400..0x428 is never referenced) */
+/* GUESS: size. The code uses 0x400 bytes (strncpy 0x3FF); 0x400..0x428 is
+ * never referenced, and a separate unreferenced 0x28-byte static after a
+ * 0x400 buffer matches as well (tested). No Xbox counterpart. */
+static char gSndState[0x428];
 static DcsResp* sPendingNodes[0x20];
 static s32 sDefer[0x100];
 static s32 sCmdQueue[0x100];

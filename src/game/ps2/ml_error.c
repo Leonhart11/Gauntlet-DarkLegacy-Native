@@ -147,7 +147,7 @@ void FatalError(const char* text, s32 errorCode)
 
 /* Xbox ML_ERROR.OBJ __matherror, unreferenced on GC: MWCC drops the function
  * but still emits its string literal, which heads this file's .rodata
- * (without it main.dol fails). GUESS: the body. */
+ * (without it main.dol fails). GUESS: the body (Xbox's is 0x14 bytes). */
 static void __matherror(void)
 {
     FatalError("MATH ERROR", 0);
@@ -255,7 +255,7 @@ void PrintErrors(s32 print)
 
 /* Xbox ML_ERROR.OBJ breakpoint, unreferenced on GC: its literal ends this
  * file's .rodata (MWCC drops the function, keeps the literal; without it
- * main.dol fails). GUESS: the body. */
+ * main.dol fails). GUESS: the body (Xbox's is 0x23 bytes). */
 static void breakpoint(void)
 {
     bulletproof_printf("\n>>> BREAKPOINT! <<<\n\n");

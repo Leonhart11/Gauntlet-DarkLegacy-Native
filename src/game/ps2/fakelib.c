@@ -342,7 +342,8 @@ s32 sceClose(s32 fd) {
 #pragma push
 
 /* sFileSlots: 0x5A0 bytes no code references, ahead of sStreams; without it
- * main.dol changes. The name is descriptive (GUESS: unused file slots). */
+ * main.dol changes. The name is descriptive (GUESS: unused file slots;
+ * 0x5A0 is 24 DVDFileInfo of 0x3C bytes, but nothing shows the type). */
 static u8 sFileSlots[0x5A0];
 static StreamEntry sStreams[1];
 static u8 sStreamBuffers[1][0x4020];

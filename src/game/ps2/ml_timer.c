@@ -7,7 +7,8 @@
 #include "game/game/gamedefs.h"
 
 /* 12-byte .bss object at 0x802C45C0 that puts TimersFYB at 0x802C45CC.
- * No code reads it; GUESS: name and type unknown. */
+ * No code reads it (the functions only use its address as the pooled base);
+ * GUESS: name and type unknown. Xbox ML_TIMER.OBJ data has no 12-byte object. */
 static u32 timer_graph_head[3];
 
 /* TimersFYB: 24 platform profiling samples (TIMERFYB). */

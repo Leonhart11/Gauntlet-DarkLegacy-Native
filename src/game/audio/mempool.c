@@ -80,8 +80,9 @@ void list_remove(MemList* list, MemListNode* node);
 
 /* 0x800D5260  empty error stop, called after every "DCSFATAL: " message
  * (list_verify, dcs.c). Xbox ERR.OBJ has two empty functions, ErrorDie and
- * Assert; GC keeps one. GUESS: ErrorDie rather than Assert, because it ends
- * fatal messages and takes no condition. */
+ * Assert (1 byte each); GC keeps one. GUESS: ErrorDie rather than Assert,
+ * because it ends fatal messages and takes no condition; both would sit here
+ * (GC reverses Xbox function order inside INTQ and MEMPOOL). */
 void ErrorDie(void) {
 }
 

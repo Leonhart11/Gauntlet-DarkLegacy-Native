@@ -12,7 +12,8 @@ enum { DEBUG_TEXT_DEFAULT_COLOR = 0x00FF0000 };
 
 /* Xbox ML_TEXT.OBJ data has text_y, text_color and screen_dirty; the other
  * five names in the comments below are not in research/xbox_symbols (GUESS,
- * from the sibling project; a PS2/Xbox symbol list with them would settle it). */
+ * from the sibling project; a PS2/Xbox symbol list with them would settle it).
+ * Only DoPrint has indirect support: Xbox GAMEDEFS.OBJ has UpdateDoPrint. */
 s32 gDbgTextOn = 1;       /* DoPrint */
 s32 dbgTextActive;       /* screen_dirty */
 s32 dbgTextFlagB;        /* XYPrintPriority */

@@ -60,7 +60,9 @@ static ARQRequest dcsSampleReq;
 static ARQRequest dcsAramReq;
 /* GUESS: a 32-byte-aligned 0x8000-byte buffer that no code on GC references
  * (symbols.txt 0x802F60A0; name and type unknown; ARAM transfers need 32-byte
- * alignment). */
+ * alignment). The data before it match Xbox BANK.OBJ by size (gBank 0x80,
+ * gSample 0x26000, sChainStarts 0x1000, sChainLinks 0x5000, gVoice 0xF0);
+ * BANK.OBJ has no 0x8000-byte object, so it is GC-only. */
 static u8 dcsUnusedBuf[0x8000] ATTRIBUTE_ALIGN(32);
 
 
